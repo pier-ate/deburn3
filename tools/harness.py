@@ -11,6 +11,11 @@ files. The build directory is named after the first file.
 A case file declares its targets in comments, one per line:
     // TARGET 0x00017390 ?IsFoo@CThing@@QAE_NXZ
 (original VA, then a substring of the symbol name to find in the linker map).
+Game source in src/ instead annotates each function directly above its definition:
+    // FUNCTION: 0x00017390
+    bool CThing::IsFoo()
+and the map symbol is derived from the definition (give it explicitly after the
+address for operators, constructors and destructors).
 
 The case must also define an exported, extern "C" entry point that calls the
 targets the way the game does, so LTCG sees real call sites:
@@ -145,6 +150,35 @@ def compare(orig_ins, new_ins, orig_img, new_img, show):
     return ok
 
 
+FUNC_RE = re.compile(r"//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)(?:[ \t]+(\S+))?[ \t]*\n((?:[ \t]*//[^\n]*\n|[ \t]*\n)*)([^\n{;]*\()")
+
+
+def symbol_hint(decl):
+    """Map-symbol substring for a definition line like 'bool CRaceObj::Is390(' or 'int Foo('.
+    MSVC mangles A::B::f as ?f@B@A@@ and a free function f as ?f@@."""
+    head = decl[:decl.rindex("(")].strip()
+    name = re.split(r"[\s*&]+", head)[-1]
+    parts = name.split("::")
+    last = parts[-1]
+    if last.startswith("operator") or last.startswith("~") or (len(parts) > 1 and last == parts[-2]):
+        return None  # operators, constructors and destructors need an explicit symbol
+    return "?" + "@".join([last] + parts[-2::-1]) + "@@"
+
+
+def find_targets(paths):
+    """TARGET lines (research cases) and FUNCTION annotations (src/ files) from the given files."""
+    out = []
+    for c in paths:
+        text = open(c, encoding="utf-8", errors="replace").read()
+        out += re.findall(r"//\s*TARGET\s+(0x[0-9a-fA-F]+)\s+(\S+)", text)
+        for va, sym, _, decl in FUNC_RE.findall(text):
+            sym = sym or symbol_hint(decl)
+            if sym is None:
+                sys.exit(f"{c}: FUNCTION {va}: give an explicit symbol substring (operator/ctor/dtor)")
+            out.append((va, sym))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cases", nargs="+")
@@ -152,7 +186,7 @@ def main():
     ap.add_argument("--show", action="store_true")
     args = ap.parse_args()
 
-    targets = [t for c in args.cases for t in re.findall(r"//\s*TARGET\s+(0x[0-9a-fA-F]+)\s+(\S+)", open(c).read())]
+    targets = find_targets(args.cases)
     outdir = os.path.join(ROOT, "build", "harness", os.path.splitext(os.path.basename(args.cases[0]))[0])
     dll, mapf = build(args.cases, args.flags, outdir)
     base, tva, text = pe_text(dll)
