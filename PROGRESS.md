@@ -30,12 +30,23 @@ The current status comes first, followed by a dated log of session milestones (n
 - [ ] Function ID databases from the XDK libs (or import libmatch hits as names)
 - [x] RenderWare boundaries (about `0x1D7030`–`0x20F9A0`, by the alignment tell) and the game↔RenderWare boundary: 598 call sites, **0 custom conventions**, so RenderWare can stay a blob for matching
 - [x] Recover functions reached through pointers: seeded 14.7k into Ghidra; vtables/classes recovered (298 vtables, `classes.md`)
-- [ ] Ghidra cleanup: fix false starts and split functions using `config/function_starts_vtable_agent.csv`
+- [x] Ghidra cleanup: function list reconciled with the vetted start set (`tools/ghidra_fixstarts.py`; 2 starts unresolved: `0x76A10`, `0x1BCDD0`)
+- [x] Byte-complete `.text` region map (`docs/research/text-regions.md`); EA DirtySock online SDK identified (blob)
 - [x] Segment `.CRT$XCU` into source files: **about 527 source files** in link order; 7 header blocks (`docs/research/xcu-segmentation.md`)
 - [x] Subsystem map (57 ranges) and the ValueDB system decoded (`docs/research/subsystems.md`)
 - [ ] First split of game code into source files
 
 ## Log
+
+### 2026-10-01: Session 1, Phase 2 research integrated
+
+Subagent research merged (each has a doc in `docs/research/` and data in `config/`):
+- `.CRT$XCU` → **about 527 source files** in link order, with 7 shared header blocks (`xcu-segmentation.md`).
+- **Subsystem map** of 57 ranges, plus the ValueDB tuning system decoded (`subsystems.md`).
+- **Byte-complete `.text` region map.** The "island" was Ghidra fragments. EA's DirtySock online SDK sits at `0x210710`–`0x2276E9`. A libmatch dedupe bug was fixed, adding 15 KB of coverage (`text-regions.md`).
+- **298 vtables and class families.** Objects live only in 7 global containers; there are no virtual destructors (`classes.md`).
+- The Ghidra function list was reconciled with the vetted start set. Relocations were regenerated, and the delinked relink is still byte-identical.
+- Still running: the compiler-flags matrix, LTCG data-placement rules, and the first file split (game code → source files).
 
 ### 2026-10-01: Session 1, byte-identical relink
 
