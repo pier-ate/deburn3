@@ -1,0 +1,37 @@
+// Harness driver for src/render/render_020.cpp (run with d3d.standins.cpp and rw.standins.cpp).
+// 0x17F840: DrawSparks(pool) for 4 pools (stride 0xE150), then EndSparks.
+#include "render/sparkpool.h"
+#include "common/pin.h"
+
+// The game calls DrawSparks with a plain cdecl push (0x17F850) and it reuses its argument slot as a
+// local, so its convention is fixed: pinned here (the real reason, e.g. a function-pointer use, is
+// not known).
+PIN_FUNC(DrawSparks);
+
+struct CSparkSet { char pad[0x1890]; struct { CSparkPool pool; char pad[0xE150 - sizeof(CSparkPool)]; } pools[4]; };
+CSparkSet g_set;
+
+// Stand-in for 0x44170: keeps the pool live across calls (the real one uses ESI/EDI and calls
+// D3D's push-buffer helpers), so LTCG passes it in a callee-saved register.
+void (*g_pushHook)(int);
+int g_sinkA, g_sinkB;
+void DrawSparkList(CSparkPool *pool)
+{
+    g_pushHook(0x1908);
+    for (int i = 0; i < 4; i++) {
+        g_sinkA += pool->blocks[i].spark[0].landVelY > 0.0f;
+        g_pushHook(pool->next + i);
+        g_sinkB = pool->blocks[i + 1].spark[1].landY > 0.0f;
+    }
+}
+
+float g_d3dMaxPointSize = 64.0f;
+void BeginSparks();
+
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    BeginSparks();
+    for (int i = 0; i < 4; i++)
+        DrawSparks(&g_set.pools[i].pool);
+    EndSparks();
+}

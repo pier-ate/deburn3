@@ -1,0 +1,66 @@
+// Mesh particles: four pools of small particles drawn with one of four built-in shape meshes.
+// The pool set is built by 0x17E970 (a loop over 4 pools, stride 0x18). Names are placeholders.
+#ifndef RENDER_SHAPEPARTICLES_H
+#define RENDER_SHAPEPARTICLES_H
+
+#include <xtl.h>
+#include "rw/rwcore_min.h"
+#include "core/vec4.h"
+
+// One built-in shape (table at 0x00387358, 16 bytes each): a vertex list and a triangle list
+// of byte indices into it.
+struct CShapeDef
+{
+    int            numVerts;        // +0x0
+    int            numIndices;      // +0x4
+    const RwV3d   *verts;           // +0x8
+    const RwUInt8 *indices;         // +0xC
+};
+
+// One particle (0x60 bytes); written by AddParticle (0x3C0D0).
+struct __declspec(align(16)) CShapeParticle
+{
+    RwV3d    pos;                   // +0x00
+    float    landY;                 // +0x0C: y at the first bounce (or the start y)
+    RwV3d    vel;                   // +0x10
+    float    landVelY;              // +0x1C: y velocity after the first bounce
+    RwV3d    spin;                  // +0x20
+    float    size;                  // +0x2C (stack arg)
+    float    startTime;             // +0x30
+    float    endTime;               // +0x34 = start + 4 seconds
+    char     _pad38[8];
+    CVec4    colour;                // +0x40
+    float    alpha;                 // +0x50
+    char     _pad54[0xC];
+};
+
+// One pool (0x18 bytes).
+struct CShapeParticlePool
+{
+    D3DVertexBuffer *vb;            // +0x00: the shape, unindexed (numTriVerts * 12 bytes)
+    CShapeParticle  *particles;     // +0x04
+    int              maxParticles;  // +0x08
+    int              next;          // +0x0C: ring-buffer index
+    int              numTriVerts;   // +0x10
+    float            radius;        // +0x14: bounding radius of the shape
+
+    void CreateShape(int shape);    // 0x3BFB0 (this in EDI, shape in EAX)
+    // 0x3C0D0: this ECX, pos EAX, vel EDX, spin EDI, height XMM5, the rest on the stack (ret 0xC)
+    void AddParticle(const RwV3d &pos, const RwV3d &vel, const RwV3d &spin, float height,
+                     const CVec4 &colour, float size, float time);
+};
+
+// Float max as SSE inline asm (operands and result go through stack slots).
+inline float MaxF(float a, float b)
+{
+    float r;
+    __asm movss xmm0, a
+    __asm maxss xmm0, b
+    __asm movss r, xmm0
+    return r;
+}
+
+// Gravity for the particle physics (m/s^2, y up).
+extern const float kParticleGravity;            // 0x00387464 (-9.8)
+
+#endif

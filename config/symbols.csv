@@ -270,3 +270,42 @@ address,name,kind,convention,confidence,source,notes
 0x00384168,g_menuButtons,data,,likely,game_009,"31 ints"
 0x0073A1C0,g_numLocalRacers,data,,likely,game_003,
 0x0073A1D0,g_racers,data,,likely,game_003,"stride 0x27E0"
+0x0003B060,IsNearZero(CVec4),func,"v=eax ret al",matched,src/render/render_011.cpp,"likely CVec4 header inline (19 callers)"
+0x000328B0,CVec4::operator*=(const CVec4&),func,"this=ecx o=stack ret 4 slot=eax",matched-as-member,src/render/render_005.cpp,"free form NONMATCHING; member form matches"
+0x000328F0,Cross(CVec4),func,"a=ecx b=stack(caller pops) slot=eax",matched,src/render/render_005.cpp,
+0x00038BC0,LengthSq(CVec4),func,"v=eax ret xmm0",matched,src/render/render_008.cpp,"header inline copy"
+0x00038C00,TransformPointsSSE,func,cdecl,matched,src/render/render_008.cpp,"SSE asm; (m, dst, src, n)"
+0x000389E0,ResetEffectStates,func,,matched,src/render/render_008.cpp,
+0x0003C810,CGraphicsManager::PushRenderTarget,func,"this=edi ret 4",matched,src/render/render_015.cpp,
+0x0003BFB0,CShapeParticlePool::CreateShape,func,"this=edi shape=eax",guess,src/render/render_012.cpp,"NONMATCHING: loop regs"
+0x0003C0D0,CShapeParticlePool::AddParticle,func,"this=ecx pos=eax vel=edx spin=edi height=xmm5 ret 0xC",guess,src/render/render_013.cpp,"NONMATCHING: convention"
+0x0003C2A0,BeginShapeParticleDraw,func,,matched,src/render/render_014.cpp,
+0x0003C390,CShapeParticlePool::Draw,func,"this=edi time=stack",likely,disasm,
+0x0003C790,EndShapeParticleDraw,func,,matched,src/render/render_014.cpp,
+0x00043020,BeginShapeParticles,func,,guess,src/render/render_018.cpp,"NONMATCHING: 6 insns scheduling"
+0x00043280,EndShapeParticles,func,,matched,src/render/render_018.cpp,
+0x00043FC0,CSparkPool::Add,func,"this=stack pos=eax vel=edi height=xmm5 ret 8",guess,src/render/render_019.cpp,"NONMATCHING: convention"
+0x00044170,DrawSparkList,func,"pool=ebx",likely,disasm,"push-buffer writer"
+0x00044470,BeginSparks,func,,guess,src/render/render_020.cpp,"NONMATCHING: 6 insns scheduling"
+0x00044860,DrawSparks,func,cdecl,matched,src/render/render_020.cpp,
+0x00044A20,EndSparks,func,,matched,src/render/render_020.cpp,
+0x000323D0,BeginEffectPass,func,,matched,src/render/render_004.cpp,
+0x000324A0,EndEffectPass,func,,matched,src/render/render_004.cpp,
+0x00032810,PushEffectTarget,func,,matched,src/render/render_004.cpp,
+0x00048090,TransformPoints(CVec2),func,"dst,src=stack(caller pops) n=ecx m=eax",matched,src/render/render_024.cpp,
+0x001DBB70,RwV3dLength,func,cdecl,likely,disasm,"RW API name; sqrtss, result on x87"
+0x001DABA0,RwXbSetVertexShader,func,cdecl,guess,disasm,"cached; current at 0x41AAB8; RW name unknown"
+0x001DABD0,RwXbSetPixelShader,func,cdecl,guess,disasm,"cached; current at 0x41AABC"
+0x001D7040,RwXbFlushRenderStates,func,cdecl,guess,disasm,"applies the dirty render-state list"
+0x0034C860,D3DResource_AddRef,func,stdcall,confirmed,disasm+xbsymbol,
+0x0034D410,D3DDevice_SetTransform,func,stdcall,confirmed,ghidra,"transforms at device+0xC60, dirty table 0x35BEB4"
+0x00351770,D3D_BlockOnTime,func,"time=eax flags=stack ret 4",likely,ghidra,
+0x003518E0,D3D_MakeRequestedSpace,func,"stdcall ret 8",likely,ghidra,
+0x00387358,g_shapeDefs,data,"CShapeDef[4]",likely,disasm,
+0x00387464,kParticleGravity,data,float -9.8,likely,disasm,
+0x003FBEE0,kParticleColourScale,data,"CVec4 {.5,.5,.5,0}",likely,disasm,
+0x004A1D04,g_effectTarget,data,D3DSurface*,likely,disasm,"+0x4A1D08/0C saved target/depth"
+0x004D65E0,g_shapeParticleVS,data,,guess,disasm,"inside g_graphicsManager (+0x470)?"
+0x0035BF1C,g_d3dMaxPointSize,data,float 64,guess,disasm,"d3d8ltcg.lib data"
+0x0075D4A0,g_rwXbRenderState,data,"[168]",likely,disasm,"RW Xbox state cache (see above)"
+0x0075DB70,g_rwXbStageTexture,data,"[4]",guess,disasm,
