@@ -1,0 +1,24 @@
+// Distance widget (vtable 0x3AB314, V069), src/hud/hud_004.cpp. One static instance at 0x3FE410.
+// Shows the distance still to go for the leading active racer, in miles or kilometres.
+#ifndef HUD_DISTANCEWIDGET_H
+#define HUD_DISTANCEWIDGET_H
+
+#include "hud/hudwidget.h"
+
+class CDistanceWidget : public CHudWidget
+{
+public:
+    virtual void Update(float dt);
+
+    void Init();
+    void Refresh();
+
+    enum { NUMBER, LABEL, UNIT, BAR, NUM_SPRITES };
+    CHudSprite *m_sprites[NUM_SPRITES]; // 0x20
+    wchar_t     m_text[8];              // 0x30 the distance, e.g. L"-12.3"
+    bool        m_active;               // 0x40
+    int         m_initAnchor;           // 0x44 set by the HUD manager before Init
+    int         m_initFlags;            // 0x48
+};
+
+#endif

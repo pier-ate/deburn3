@@ -131,3 +131,35 @@ address,name,kind,convention,confidence,source,notes
 0x002434C0,qsort,func,cdecl,likely,net/net_015,
 0x00244C51,_stricmp,func,cdecl,likely,net/net_017,
 0x00243880,strncpy,func,cdecl,likely,net/net_017,
+0x001B4170,CStateMachine::Init,func,"thiscall ret 0xC",matched,src/cg1/fs/statemachine.cpp,"F03 slot 0; table walk, STATEMSG_INIT"
+0x001B41F0,CStateMachine::Shutdown,func,thiscall,matched,src/cg1/fs/statemachine.cpp,"F03 slot 1; msg 1 to all"
+0x00015570,CStateMachine::Update,func,thiscall,likely,disasm,"F03 slot 2; msg 4 to current"
+0x001B4230,CStateMachine::Notify,func,"thiscall ret 8",matched,src/cg1/fs/statemachine.cpp,"F03 slot 3; msg 5"
+0x001B4260,CStateMachine::FindState,func,"this=ebx ret 8",matched,src/cg1/fs/statemachine.cpp,
+0x001B42B0,CStateMachine::OnLeave,func,"thiscall ret 8",matched,src/cg1/fs/statemachine.cpp,"F03 slot 4; msg 2 (a=next)"
+0x001B42E0,CStateMachine::OnEnter,func,"thiscall ret 8",matched,src/cg1/fs/statemachine.cpp,"F03 slot 5; msg 3 (a=prev)"
+0x000146E0,CStateMachine::SetState,func,"this=stack id=stack arg=edi ret 0xC",likely,disasm,
+0x004AE1E0,g_stateClock,data,,likely,disasm,"clock passed to every F03 Init; +0x20 float time"
+0x001C8C10,CRenderTarget::Create,func,"this=esi w=ebx h=edi depth=stack ret 4",guess,src/cg1/movie/movie_001.cpp,"RW camera + raster + z-raster"
+0x001C8CF0,CRenderTarget::CreateFromRasters,func,"this=esi raster=edi z=ebx",matched,src/cg1/movie/movie_002.cpp,
+0x001C8DA0,CPackedTexture::Unfixup,func,"this=edi",guess,src/cg1/movie/movie_003.cpp,"addresses -> offsets"
+0x001C8E20,CPackedTexture::Fixup,func,"this=ecx",guess,src/cg1/movie/movie_004.cpp,"offsets -> addresses via D3DResource::Register"
+0x001C8E90,CPackedTexture::GetMipChainSize,func,"this=ecx",matched,src/cg1/movie/movie_004.cpp,"P8 / DXT1 / DXTn sizes"
+0x001C8F20,CPackedTexture::GetDataSize,func,"this=edi",matched,src/cg1/movie/movie_004.cpp,
+0x001B2B90,UnicodeToUtf8,func,"src=eax dst=ecx size=stack",matched,src/cg1/string/unicode.cpp,"ConvertUTF-style"
+0x001B2C60,Utf8ToUnicode,func,"dst=eax src=edx size=stack",guess,src/cg1/string/unicode.cpp,"100 callers"
+0x001B2CE0,Utf8ToUnicodeChecked,func,"dst=eax src=edx size=stack",guess,src/cg1/string/unicode.cpp,"returns ConversionResult"
+0x003A6868,kTrailingBytesForUTF8,data,,likely,disasm,"then offsetsFromUTF8 0x3A6968, firstByteMark 0x3A6980"
+0x001B2DF0,WStrCpy,func,"dst=eax src=ecx",guess,src/cg1/string/string_001.cpp,"header-inline out-of-line copy"
+0x001B2E20,WStrNCpy,func,"dst=eax src=ecx size=stack",guess,src/cg1/string/string_001.cpp,
+0x001B2E60,WStrCat,func,"dst=eax src=ecx",matched,src/cg1/string/string_001.cpp,
+0x001B2EA0,WStrNCat,func,"dst=eax src=ecx size=stack",guess,src/cg1/string/string_001.cpp,
+0x001B2EF0,IntToWStr,func,"dst=eax value=ecx stack2",guess,src/cg1/string/string_001.cpp,"thousands separator"
+0x001B2F90,CopyToNextArg,func,"dst=edi(&) fmt=esi(&)",guess,src/cg1/string/string_001.cpp,"static"
+0x001B2FF0,WStrFormat,func,"5 stack + arg4=ebx caller-pop",matched,src/cg1/string/string_001.cpp,"%1..%4"
+0x001B5880,CFrameTimer::Init,func,"this=esi 2 floats ret 8",matched,src/cg1/timer/timer.cpp,"QPF * ms * 0.001 -> int64"
+0x001B58E0,CFrameTimer::Update,func,"this=esi ret 8",guess,src/cg1/timer/timer.cpp,"fixed-step frame count"
+0x004CF338,g_game.frameTimer,data,,likely,disasm,"game object 0x4A71A0 + 0x2E198"
+0x001B57E0,CPadMgr::PollDevices,func,"stack1 ret 4",likely,disasm,"XGetDeviceChanges/XInputOpen/Close/GetState x4"
+0x00351B50,D3DResource_BlockUntilNotBusy,func,"res=ecx",likely,disasm,"d3d8ltcg"
+0x0034C970,D3DResource_IsBusy,func,"res=ecx",likely,disasm,"d3d8ltcg"

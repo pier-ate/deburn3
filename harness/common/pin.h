@@ -10,7 +10,8 @@
 // indirect call); otherwise LTCG may keep caller values live in EDX across the call (wave1-net.md).
 //
 //   PIN_FUNC(MyFreeFunction);                                  // free / static functions
-//   PIN_METHOD(CObj, SetState, void (CObj::*)(int));            // member functions
+//   typedef void (CObj::*PFN_CObj_SetState)(int);             // member functions need a typedef'd
+//   PIN_METHOD(CObj, SetState, PFN_CObj_SetState);              // member-pointer type
 #ifndef HARNESS_PIN_H
 #define HARNESS_PIN_H
 

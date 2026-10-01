@@ -1,0 +1,158 @@
+// Wide-string helpers, config/tu_split.csv tu 523.
+#include "core/defs.h"
+#include "cg1/wstring.h"
+
+// FUNCTION: 0x001b2df0 ?WStrCpy@@YAXPAGPBG@Z  (NONMATCHING: the out-of-line copy gets src in EAX and dst in ECX, the game the reverse; the body matches)
+HEADER_INLINE(void WStrCpy(UTF16 *dst, const UTF16 *src))
+
+// FUNCTION: 0x001b2e20  (NONMATCHING: the game passes size on the stack, LTCG here passes it in EDX; the body matches)
+// Returns the terminator written, or the end of the copy.
+UTF16 *WStrNCpy(UTF16 *dst, const UTF16 *src, int size)
+{
+    UTF16 *last = dst + size - 1;
+    *dst = *src;
+    while (dst < last) {
+        if (*src == 0)
+            return dst;
+        *++dst = *++src;
+    }
+    *last = 0;
+    return last;
+}
+
+// FUNCTION: 0x001b2e60
+void WStrCat(UTF16 *dst, const UTF16 *src)
+{
+    while (*dst != 0)
+        dst++;
+    *dst = *src;
+    while (*src != 0)
+        *++dst = *++src;
+}
+
+// FUNCTION: 0x001b2ea0  (NONMATCHING: the game passes size on the stack, LTCG here passes it in EDX; the body matches)
+UTF16 *WStrNCat(UTF16 *dst, const UTF16 *src, int size)
+{
+    UTF16 *last = dst + size - 1;
+    while (*dst != 0)
+        dst++;
+    *dst = *src;
+    while (dst < last) {
+        if (*src == 0)
+            return dst;
+        *++dst = *++src;
+    }
+    *last = 0;
+    return last;
+}
+
+// FUNCTION: 0x001b2ef0  (NONMATCHING: convention. The game passes dst in EAX and value in ECX with minDigits/separator on the stack; the harness passes dst on the stack, which renumbers the registers. Loop order matches)
+// Decimal, at most 12 digits, a separator every three digits if one is given, zero-padded to
+// minDigits. Returns the terminator.
+UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+{
+    UTF16 digits[16];
+    int group  = 0;
+    int count  = 0;
+    int length = 0;
+    do {
+        unsigned rest = value / 10;
+        digits[length] = (UTF16)(value - rest * 10 + '0');
+        if (rest == 0) {
+            count++;
+            length++;
+            break;
+        }
+        if (separator != 0 && ++group == 3) {
+            group = 0;
+            digits[++length] = separator;
+        }
+        count++;
+        length++;
+        value = rest;
+    } while (count < 12);
+
+    if (minDigits > count) {
+        int pad = minDigits - count;
+        for (int i = 0; i < pad; i++)
+            dst[i] = '0';
+        dst += pad;
+    }
+    while (length > 0)
+        *dst++ = digits[--length];
+    *dst = 0;
+    return dst;
+}
+
+// FUNCTION: 0x001b2f90  (NONMATCHING: register choice only. The game keeps the format pointer in EAX and the character in DX; the harness uses ECX and AX. Block layout matches)
+// Copies format text up to the next "%1".."%9" and returns the digit, or 0 at the end of the
+// format. "%%" is a literal '%'; a '%' before anything else is dropped.
+static int CopyToNextArg(UTF16 **dst, const UTF16 **fmt)
+{
+    const UTF16 *s = *fmt;
+    UTF16 c = *s;
+    UTF16 *d = *dst;
+    while (c != 0) {
+        s++;
+        if (c == '%') {
+            c = *s;
+            if (c == '%') {
+                s++;
+            } else {
+                if (c >= '1' && c <= '9') {
+                    s++;
+                    *dst = d;
+                    *fmt = s;
+                    return c - '0';
+                }
+                goto next;
+            }
+        }
+        *d++ = c;
+    next:
+        c = *s;
+    }
+    *d = 0;
+    *dst = d;
+    *fmt = s;
+    return 0;
+}
+
+// FUNCTION: 0x001b2ff0
+// Expands "%1".."%4" in fmt with the given strings. Returns the terminator.
+UTF16 *WStrFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *arg1, const UTF16 *arg2,
+                  const UTF16 *arg3, const UTF16 *arg4)
+{
+    for (;;) {
+        switch (CopyToNextArg(&dst, &fmt)) {
+        case 0:
+            return dst;
+        case 1:
+            if (!arg1)
+                goto fail;
+            WStrCpy(dst, arg1);
+            break;
+        case 2:
+            if (!arg2)
+                goto fail;
+            WStrCpy(dst, arg2);
+            break;
+        case 3:
+            if (!arg3)
+                goto fail;
+            WStrCpy(dst, arg3);
+            break;
+        case 4:
+            if (!arg4)
+                goto fail;
+            WStrCpy(dst, arg4);
+            break;
+        default:
+            goto fail;
+        }
+        dst += WStrLen(dst);
+    }
+fail:
+    *dst = 0;
+    return dst;
+}

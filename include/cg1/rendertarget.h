@@ -1,0 +1,41 @@
+// An off-screen render target: a RenderWare camera with its own frame, colour raster and
+// z-raster. Built by 0x1C8C10 (new rasters) or 0x1C8CF0 (existing rasters); instances live in the
+// render code (three at +0x310/+0x90/+0x130 of the object set up by 0x2ECC0, one at +0x8F0 of the
+// one set up around 0x3D3CF). Callers set m_90 = 1.0f right after creating one.
+#ifndef CG1_RENDERTARGET_H
+#define CG1_RENDERTARGET_H
+
+#include "cg1/rwcore.h"
+
+class CRenderTarget
+{
+public:
+    void Create(int width, int height, int depth);              // 0x1C8C10 (this=ESI, EBX, EDI, stack)
+    void CreateFromRasters(RwRaster *raster, RwRaster *zRaster); // 0x1C8CF0 (this=ESI, EDI, EBX)
+
+    void SetNearClip(float z) { m_nearClip = z; RwCameraSetNearClipPlane(m_camera, z); }
+    void SetFarClip(float z)  { m_farClip = z; RwCameraSetFarClipPlane(m_camera, z); }
+
+public:
+    char      m_pad00[0x40];
+    float     m_offsetX;                // +0x40
+    float     m_offsetY;                // +0x44
+    char      m_pad48[0x10];
+    RwCamera *m_camera;                 // +0x58
+    RwFrame  *m_frame;                  // +0x5C
+    RwRaster *m_raster;                 // +0x60
+    RwRaster *m_zRaster;                // +0x64
+    int       m_68;                     // +0x68
+    int       m_6C;
+    float     m_viewScale;              // +0x70, 1.0
+    float     m_aspect;                 // +0x74, 4/3
+    int       m_width;                  // +0x78
+    int       m_height;                 // +0x7C
+    int       m_depth;                  // +0x80
+    float     m_nearClip;               // +0x84, 0.25
+    float     m_farClip;                // +0x88, 2000
+    int       m_8C;
+    float     m_90;                     // +0x90, set to 1.0 by the creators' callers
+};
+
+#endif

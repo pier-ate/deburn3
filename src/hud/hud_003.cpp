@@ -1,0 +1,90 @@
+// Boost icon renderer (provisional; config/tu_split.csv tu 95, 0x4FCA0-0x50200, .CRT$XCU seg 89).
+// One function: the custom draw callback that hud_006 installs on its icon sprite. The icon is
+// four polygons (left/right/up/down arrows) that light up with the player's steering, pulsing
+// twice a second, then drawn a second time mirrored as a glow.
+#include "hud/hudwidget.h"
+#include "hud/screenlayout.h"
+#include "hud/racestate.h"
+
+// Texture coordinates of the icon in its 128x128 texture (seg 89 entries 1496-1501).
+static float kBoostU0   = 0.5078125f;   // 0x0054F6D4  65/128
+static float kBoostU1   = 0.9921875f;   // 0x0054F678 127/128
+static float kBoostV0   = 0.0078125f;   // 0x0054F664   1/128
+static float kBoostV1   = 0.9921875f;   // 0x0054F6E0 127/128
+static float kBoostVMid = (kBoostV1 - kBoostV0) * 0.45f + kBoostV0; // 0x0054F6BC
+
+static CVec2 s_boostUV[7] =             // 0x0054F680
+{
+    CVec2(kBoostU1, kBoostV0), CVec2(kBoostU0, kBoostV0), CVec2(kBoostU1, kBoostV0),
+    CVec2(kBoostU0, kBoostVMid),
+    CVec2(kBoostU1, kBoostV1), CVec2(kBoostU0, kBoostV1), CVec2(kBoostU1, kBoostV1),
+};
+
+// The icon's vertices as fractions of the sprite size (0x003FCF38) and its polygons
+// (0x00388928: vertex count, then up to four vertex indices).
+static float s_boostVerts[7][2] =
+{
+    { 0.0f, 0.0f }, { 0.5f, 0.0f }, { 1.0f, 0.0f }, { 0.5f, 0.45f },
+    { 0.0f, 1.0f }, { 0.5f, 1.0f }, { 1.0f, 1.0f },
+};
+static const unsigned char s_boostPolys[4][5] =
+{
+    { 4, 0, 1, 3, 2 }, { 4, 4, 5, 3, 6 }, { 3, 0, 3, 4, 7 }, { 3, 2, 3, 6, 7 },
+};
+__declspec(align(16)) static float s_boostTint[4] = { 0.2764706f, 0.3627451f, 0.5f, 1.0f }; // 0x003FCF70
+__declspec(align(16)) static float s_boostGlow[4] = { 0.8f, 0.7f, 0.6f, 1.0f };            // 0x003FCF80
+
+// FUNCTION: 0x0004fca0  (NONMATCHING: best-effort; scheduling of the prologue, frame size and the polygon loops)
+void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
+{
+    float t = g_padTime * 2.0f;
+    float f = t - (float)(int)t;
+    float pulse = 1.0f - f * f;
+
+    float right = GetPlayerCar(0)->steerRight;
+    float left = 0.0f - GetPlayerCar(0)->steerLeft;
+    float fade[4];
+    fade[0] = MaxF(0.0f - left, 0.0f);
+    fade[1] = MaxF(left, 0.0f);
+    fade[2] = MaxF(0.0f - right, 0.0f);
+    fade[3] = MaxF(right, 0.0f);
+
+    CVec4 dim, lit;
+    dim.v = _mm_mul_ps(_mm_load_ps(s_boostTint), spr->colour.v);
+    lit.v = _mm_mul_ps(g_hudColourLo.v, spr->colour.v);
+    CVec2 verts[7];
+    for (int i = 0; i < 7; i++)
+        verts[i] = CVec2(s_boostVerts[i][0] * spr->size.x, spr->size.y * s_boostVerts[i][1]);
+
+    HudSetTexture(g_boostTexture);
+
+    CVec2 pos[4][4];
+    CVec2 uv[4][4];
+    for (int k = 0; k < 4; k++) {
+        const unsigned char *poly = s_boostPolys[k];
+        int n = poly[0];
+        for (int j = n; j != 0; j--) {
+            pos[k][n - j] = verts[poly[j]];
+            uv[k][n - j] = s_boostUV[poly[j]];
+        }
+        float a = fade[k] * pulse;
+        a = a * 2.0f - a * a;
+        fade[k] = a;
+        CVec4 colour = Lerp(dim, lit, a);
+        HudDrawPoly(spr, n, uv[k], pos[k], &colour);
+    }
+    HudFlush(1);
+
+    CVec4 glow;
+    glow.v = _mm_mul_ps(_mm_load_ps(s_boostGlow), spr->colour.v);
+    for (int k = 0; k < 4; k++) {
+        if (fade[k] > 0.01f) {
+            int n = s_boostPolys[k][0];
+            for (int j = 0; j < n; j++)
+                uv[k][j].x = 1.0f - uv[k][j].x;
+            glow.w = fade[k] * fade[k];
+            HudDrawPoly(spr, n, uv[k], pos[k], &glow);
+        }
+    }
+    HudFlush(0);
+}
