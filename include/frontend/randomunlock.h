@@ -1,0 +1,28 @@
+// Random pick among unlocked items (wave 1, screens_031, 0x0008D630). Names are placeholders.
+#ifndef FRONTEND_RANDOMUNLOCK_H
+#define FRONTEND_RANDOMUNLOCK_H
+
+#include "core/random.h"
+
+typedef unsigned __int64 CgsID;
+
+enum { kNumUnlockables = 100 };
+
+// 0x0044D068: one flag per entry (inside the profile block at 0x44CB20, +0x548).
+extern char         g_unlocked[kNumUnlockables];
+// 0x0039D870: the id of each entry (const u64 table).
+extern const CgsID  g_unlockableIds[kNumUnlockables];
+// 0x004D1FD8: the front end's random generator.
+extern CRandom      g_feRandom;
+
+// Index -1 means "none" and is never locked.
+inline bool IsLocked(int index)
+{
+    if (index == -1)
+        return false;
+    return g_unlocked[index] == 0;
+}
+
+CgsID PickRandomUnlocked();             // 0x0008D630 (8 callers, no arguments, u64 in EDX:EAX)
+
+#endif

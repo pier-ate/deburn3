@@ -45,7 +45,7 @@ Work top-down and tick items off. Follow `docs/DECOMP_WORKFLOW.md`. Fan out suba
 the persistent rule: harness MATCH is evidence, not proof; only the final full-link SHA-1 proves
 byte-identity.
 
-0. [~] **Recover from the session-limit interruption (C net, A cg1, E audio/vehicle/camera and the HUD pilot finished and committed; B render, D game and F world/modes/fe are still running) (2026-10-01, reset about 1am Sydney).** Wave-1 agents stopped
+0. [~] **Recover from the session-limit interruption (C, A, E, F and the HUD pilot finished and committed; B render and D game are still running) (2026-10-01, reset about 1am Sydney).** Wave-1 agents stopped
    mid-task on HTTP 429. D (game/app/assets/track) and F (world/modes/fe) are confirmed; check A (cg1), B (render),
    C (net), E (audio/vehicle/camera) and the HUD pilot too. For each: inspect its partial files (`git status`; src/,
    harness/, include/ and its docs/research/wave1-*.md). Resume it by messaging the same agent (it keeps its context)
@@ -67,6 +67,12 @@ byte-identity.
      +0x4E4/+0x534;
    - `raceobj.h`: `CLink` is really the polymorphic game mode, and `Is370` is probably a header inline;
    - move `include/cg1/rwcore.h` to a shared RenderWare header (`include/rw/`);
+   - unify the three `CRacer` layouts (`gamemodes/gamemode.h`, `hud/racestate.h`, `gamemodes/racer.h`) and fold
+     `gamemodes/moderules.h`'s re-declared `CGameMode` into one header;
+   - move `NormaliseLength` (0x2C0D0) into `core/vec4.h` as a `CVec4` member;
+   - frontend: `feheap.h`'s `g_feHeapLayers` is the same global as `fecommon.h`'s `g_feLayers`, and `CFeWidget` is
+     `widgetmgr.h`'s `CWidget`. `widgetmgr.h` should include the per-widget headers;
+   - split refinements: move 0xEF060 (`C_vt_003AB4C8::Init`) into its class's file; world_011 and world_012 may be one TU;
 
    Re-run `tools/progress.py` and make sure nothing regresses.
 3. [ ] Tooling:

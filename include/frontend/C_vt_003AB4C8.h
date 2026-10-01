@@ -1,0 +1,27 @@
+// Widget C_vt_003AB4C8 (g_widgetMgr+0xB9C, size 0xF0; slots 0xEFF90/0xF0910).
+// MERGE ITEM: replaces the opaque declaration in include/frontend/widgetmgr.h.
+#ifndef FRONTEND_C_VT_003AB4C8_H
+#define FRONTEND_C_VT_003AB4C8_H
+
+#include "frontend/feheap.h"
+
+class C_vt_003AB4C8 : public CFeWidget
+{
+public:
+    int  Slot0(int arg);                // 0xEFF90
+    void Release();                     // 0xF0910
+    void Init();                        // 0xEF060 (this EAX; called from 0x60784)
+
+    int   m_0C;
+    int   m_10;
+    void *m_lists[4][9];                // +0x14
+    int   m_A4;
+    int   m_A8;
+    void *m_extra[9];                   // +0xAC
+    int   m_D0;
+    int   m_D4;
+    int   m_D8;
+    char  m_DC[0xF0 - 0xDC];
+};
+
+#endif

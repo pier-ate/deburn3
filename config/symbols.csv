@@ -198,5 +198,37 @@ address,name,kind,convention,confidence,source,notes
 0x00158CC0,CTrackSplines::Relocate,func,"this=ecx base=edx",matched,src/camera/camera_005.cpp,
 0x00158D10,CTrackSceneItem::Relocate,func,"this=eax base=edx",matched,src/camera/camera_005.cpp,
 0x00734FC0,g_vehicleModelSet,data,,guess,src/vehicle/vehicle_010.cpp,
-0x0064B380,g_playerSlots,data,,guess,camera_010/vehicle_003,"stride 0x30; car at +0xC"
+0x0064B380,g_racerSlots,data,,likely,,0x30-byte records
 0x0039FC90,g_carIds,data,,likely,src/camera/camera_005.cpp,"67 x u64"
+0x00028440,C_vt_003A9280::Slot63,func,thiscall,matched,src/gamemodes/gamemodes_010.cpp,"state(+0x60) == 8"
+0x0002C070,C_vt_003A98A0::Slot63,func,thiscall,matched,src/gamemodes/gamemodes_014.cpp,"state(+0x68) == 8"
+0x000243A0,CGameModeB::BothKindZero,func,"ret 8 (this dropped)",matched,src/gamemodes/gamemodes_006.cpp,slot 65
+0x000241A0,RefillBoost,func,"racer=edx",matched,src/gamemodes/gamemodes_004.cpp,
+0x000241D0,CGameMode::GetQueryValue,func,"ret 0xC (this dropped)",matched,src/gamemodes/gamemodes_004.cpp,slot 57
+0x0002C0D0,NormaliseLength,func,"vec=eax ret xmm0",matched,src/gamemodes/gamemodes_016.cpp,"CVec4 header inline; out-of-line copy"
+0x0019E210,CDistancePath::DistanceBetween,func,"this=eax a=xmm2 b=stack ret 4",matched,src/world/world_012.cpp,
+0x0019E160,CDistancePath::ParamAt,func,"this=eax d=xmm0",guess,src/world/world_011.cpp,"NONMATCHING: loop pointer bias"
+0x0018B150,CWorldEnv::Reset,func,"this=eax",matched,src/world/world_003.cpp,
+0x0019B1E0,CTexAnimator::Update,func,"ret 4 (this dropped)",guess,src/world/world_006.cpp,"NONMATCHING"
+0x0019E2A0,CTrafficPath::CarNear,func,"this=eax param=stack ret 4",matched,src/world/world_013.cpp,
+0x0019E430,CTraffic::NearestNeighbour,func,"ret 8 (this dropped)",guess,src/world/world_013.cpp,"NONMATCHING: regalloc"
+0x0019E5B0,CRoadNetwork::FindLinkAtOrBefore,func,"ret 0x10 (this dropped)",matched,src/world/world_013.cpp,
+0x0019E640,CRoadNetwork::FindLinkAfter,func,"ret 0x10 (this dropped)",matched,src/world/world_013.cpp,
+0x0019E6D0,CTrafficLight::Update,func,"this=esi now=stack ret 4",matched,src/world/world_013.cpp,
+0x0019E800,CTrafficLight::ReleaseCars,func,"this=edx",matched,src/world/world_013.cpp,
+0x0019E860,CTrafficLights::QueueCars,func,"ret 4 (this dropped)",guess,src/world/world_013.cpp,"NONMATCHING: one hoisted cvttss2si"
+0x0008D630,PickRandomUnlocked,func,"ret edx:eax",guess,src/frontend/screens/screens_031.cpp,"NONMATCHING"
+0x000EEFD0,C_vt_003AB528::Release,func,thiscall,guess,src/frontend/widgets/C_vt_003AB528.cpp,"NONMATCHING: FeFree folding"
+0x000EF060,C_vt_003AB4C8::Init,func,"this=eax",matched,src/frontend/widgets/C_vt_003AB528.cpp,"probably C_vt_003AB4C8's own TU"
+0x000EE490,C_vt_003AB548::Release,func,thiscall,guess,src/frontend/widgets/C_vt_003AB548.cpp,"NONMATCHING: FeFree folding"
+0x0060EC2C,g_trafficPaths,data,,likely,,0x4C-byte records; CDistancePath first
+0x0063DCB0,g_trafficCars,data,,likely,,0x50-byte records
+0x00649B7C,g_laneCars,data,,likely,,unsigned char*
+0x006137E4,g_roadNodes,data,,likely,,0x118-byte records
+0x004D6664,g_texAnimTick,data,,likely,,
+0x004D6660,g_texAnimPhase,data,,likely,,
+0x0044D068,g_unlocked,data,,guess,,char[100] inside profile 0x44CB20
+0x0039D870,g_unlockableIds,data,,guess,,u64[100]
+0x004D1FD8,g_feRandom,data,,likely,,CRandom
+0x00557A54,g_feNextLayer,data,,likely,,
+0x00557A58,g_feWidgets,data,,likely,,
