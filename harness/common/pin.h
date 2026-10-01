@@ -1,0 +1,17 @@
+// Harness helpers for stand-in callees.
+//
+// Under LTCG a function whose address is taken keeps its *declared* (standard) calling
+// convention: thiscall = this in ECX + stack args, cdecl/stdcall = all args on the stack.
+// Use this when the game calls a callee with standard conventions (e.g. `this` pushed on the
+// stack, or `push arg; mov ecx, obj; call`) but a plain stand-in would get a custom register
+// convention. Verified in research/phase4/pin_convention.cpp.
+//
+//   PIN_FUNC(MyFreeFunction);                                  // free / static functions
+//   PIN_METHOD(CObj, SetState, void (CObj::*)(int));            // member functions
+#ifndef HARNESS_PIN_H
+#define HARNESS_PIN_H
+
+#define PIN_FUNC(f) void *volatile harness_pin_##f = (void *)&f
+#define PIN_METHOD(cls, m, type) type volatile harness_pin_##cls##_##m = &cls::m
+
+#endif

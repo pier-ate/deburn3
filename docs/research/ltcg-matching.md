@@ -76,6 +76,13 @@ which makes it easy to compare source shapes side by side.
   `return a && b;` gives a different shape (cases 01 and 02). Early returns
   (`if (bad) return 0; ...; return value;`) reproduced `0x18BB0`'s layout (case 07, `TryA` and `TryC`).
 
+## Pinning a callee's convention
+
+**Taking a function's address makes LTCG keep its declared convention** (`research/phase4/pin_convention.cpp`).
+An identical member function called directly got `this` in EAX and its argument in ECX; the address-taken copy
+kept `thiscall` (ECX plus a stack argument, `ret 4`). The game itself relies on this: virtual methods and
+callbacks always use standard conventions. Harness stand-ins use it through `harness/common/pin.h`.
+
 ## More rules (from `flags-investigation.md`, 15 more functions matched)
 
 - **x87 code doesn't mean `/Op`.** The game's float `abs`, `floor`, `atan` and so on are **inline-asm

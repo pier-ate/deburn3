@@ -59,10 +59,26 @@ CRaceObj::CRaceObj()
   `.CRT$XCU` table depends on them, so define them the way the header blocks in
   `xcu-segmentation.md` show.
 
+## Stand-ins and calling conventions (the hard part)
+
+The pilots found that most effort goes into stand-in callees, because the callee's convention
+shapes the caller's code.
+
+- **Callee uses the standard convention** (`push` arguments; `this` in ECX or pushed): pin the
+  stand-in by taking its address with `harness/common/pin.h` (`PIN_FUNC` / `PIN_METHOD`). LTCG keeps
+  declared conventions for address-taken functions.
+- **Callee uses a custom register convention:** the stand-in must have the same *body shape*,
+  i.e. the same registers read and clobbered (a copy of a callee came out byte-identical in the
+  render pilot). Better still, decompile the callee first.
+- **Work bottom-up.** Decompile callees before callers where you can. A matched callee is the
+  perfect stand-in, and `harness/<path>.<name>.cpp` files can `#include` another TU's source.
+- **Tail calls** (`jmp other_function` at the end) are handled by the harness.
+- `_purecall`, `_ftol2`, `_chkstk`, `atexit`, `memset` and `memcpy` stubs are supplied automatically.
+
 ## When it won't match
 
 After a reasonable number of attempts (about 15 variations), leave the best attempt in place. Mark
-the annotation `// FUNCTION: 0x<va>  (NONMATCHING: <what differs>)` and move on. Record anything
+the annotation `// FUNCTION: 0x<va>  (NONMATCHING: <what differs>)` (the harness still compiles and compares it) and move on. Record anything
 learned in `docs/research/ltcg-matching.md`.
 
 ## Parallel work (subagents)
