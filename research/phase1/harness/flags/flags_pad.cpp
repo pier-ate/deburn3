@@ -5,7 +5,26 @@
 // TARGET 0x00019fb0 ?IsNearZero@@
 // TARGET 0x00020db0 ?AxisA0@CPad@@
 // TARGET 0x00020ce0 ?AnyButton@CPad@@
+
+// NOINL is empty normally. The flag matrix defines it as __declspec(noinline) for /Ob2 runs,
+// so that the targets survive as functions.
+#ifndef NOINL
+#define NOINL
+#endif
 #include <math.h>
+
+// The game's float abs is an inline-asm helper, not the fabs intrinsic: the operand is
+// spilled, `fld/fabs/fstp` run on the slot, and the result is reloaded into SSE. Two uses
+// are never CSE'd (asm is opaque), see 0x11FB0.
+inline float Abs(float x)
+{
+    __asm fld x
+    __asm fabs
+    __asm fstp x
+    return x;
+}
+
+const float kButtonThreshold = 0.15f;
 
 struct CPadDev
 {
@@ -13,6 +32,11 @@ struct CPadDev
     bool  connected;            // +0x08
     char  pad1[0x44 - 9];
     float button[28];           // +0x44; button[23] (+0xA0) is an analogue axis
+
+    // Two inline layers matter: with a single combined predicate the threshold and the
+    // button value swap XMM0/XMM1 (see flags_btn_try notes in flags-investigation.md).
+    float Get(int i) const { if (i >= 0 && i < 28) return button[i]; return 0.0f; }
+    int   Down(int i) const { return Get(i) > kButtonThreshold; }
 };
 
 struct CPad
@@ -22,8 +46,7 @@ struct CPad
     char     pad[0x184 - 8];
     float    lastActive;        // +0x184
 
-    float ButtonValue(int i) const
-    { return (i >= 0 && i < 28 && dev->button[i] > 0.15f) ? 1.0f : 0.0f; }
+    int   Down(int i) const { return dev->Down(i); }
     float AxisA0();
     bool  AnyButton();
 };
@@ -33,28 +56,30 @@ CPad  g_pads[4];
 volatile int g_sink;
 float g_f[4];
 
-bool IsNearZero(float v)
+NOINL bool IsNearZero(float v)
 {
-    if (fabsf(v) <= 1.52587890625e-05f)
+    if (Abs(v) <= 1.52587890625e-05f)
         return true;
     return false;
 }
 
-float CPad::AxisA0()
+NOINL float CPad::AxisA0()
 {
-    float v = dev->connected ? dev->button[23] : 0.0f;
-    if (fabsf(v) > 0.15f)
+    float v = 0.0f;
+    if (dev->connected)
+        v = dev->button[23];
+    if (Abs(v) > 0.15f)
         lastActive = g_time;
     if (v > 1.0f)
         v = 1.0f;
     return v;
 }
 
-bool CPad::AnyButton()
+NOINL bool CPad::AnyButton()
 {
     if (dev->connected) {
         for (int i = 0; i < 28; i++)
-            if (fabsf(ButtonValue(i)) != 0.0f)
+            if (fabsf((float)Down(i)) != 0.0f)   // intrinsic fabs here, not Abs()
                 return true;
     }
     return false;

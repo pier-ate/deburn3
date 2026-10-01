@@ -2,6 +2,12 @@
 // this in EAX; returns float in ST0 (callers continue in x87: `fmul [k]; fstp`).
 // TARGET 0x00048760 ?Float@CRandom@@
 
+// NOINL is empty normally. The flag matrix defines it as __declspec(noinline) for /Ob2 runs,
+// so that the targets survive as functions.
+#ifndef NOINL
+#define NOINL
+#endif
+
 struct CRandom
 {
     int a, b;
@@ -13,7 +19,7 @@ float g_k1 = 1.2f, g_k2 = 0.6f;
 CRandom g_rng[2];
 float g_out[4];
 
-float CRandom::Float()
+NOINL float CRandom::Float()
 {
     a = (a << 16) + (a >> 16) + b;
     b = a + b;

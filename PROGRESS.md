@@ -13,12 +13,12 @@ The current status comes first, followed by a dated log of session milestones (n
 | 4. Decompile everything | ⏳ |
 | 5. The final link | ⏳ |
 
-**Matched in harness (Phase 1 tests):** 7 real game functions. **In the build:** 0 (no build yet).
+**Matched in harness (research cases):** 22 real game functions (7 Phase 1 + 15 from the flags investigation). **In the build:** 0 (no build yet).
 
 ### Phase 1 checklist
 
 - [x] 1.1 Recreate the XBE wrapper. Header layout, certificate, logo, title/save images and init flags are reproducible with imagebld options; the signature, certificate timestamp and tail are copied. See `docs/research/phase1-xbe-container.md`.
-- [~] 1.2 Determine the compiler flags. Best guess `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, no `/GS`, no exceptions. `/O2` vs `/Ox` and `/G5` vs `/G6` vs `/GB` not yet distinguished.
+- [x] 1.2 Compiler flags settled: `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL` (the remaining alternatives produce identical code; see `docs/research/flags-investigation.md`)
 - [x] 1.3 Check XDK library code against the real `.lib` files. XMV, WMADEC, XPP and DSOUND match 99–100%; XONLINE and XNET match 91–95% (the hotfix differences); D3D is LTCG and only checkable at link time. Tool: `tools/libmatch.py`; table in `docs/research/xbox-platform.md`.
 - [~] 1.4 Test the LTCG harness on 5–10 real game functions. 7 functions match, covering custom conventions (EAX/ECX/EDX/ESI `this`, a float in XMM0, callee-pop). **Verdict so far: option A is viable.** Still to do: multi-file cases to test cross-file inlining.
 - [x] 1.5 Work out how LTCG orders functions. It keeps object link order and definition order, just like non-LTCG builds, so source files are contiguous runs (see `docs/research/ltcg-matching.md`).

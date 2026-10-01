@@ -72,9 +72,27 @@ which makes it easy to compare source shapes side by side.
   `return a && b;` gives a different shape (cases 01 and 02). Early returns
   (`if (bad) return 0; ...; return value;`) reproduced `0x18BB0`'s layout (case 07, `TryA` and `TryC`).
 
+## More rules (from `flags-investigation.md`, 15 more functions matched)
+
+- **x87 code doesn't mean `/Op`.** The game's float `abs`, `floor`, `atan` and so on are **inline-asm
+  helpers** (`fabs`, `fpatan`, `frndint` in `__asm` blocks), and VC 7.1 inlines functions containing
+  `__asm`. 277 of the 280 `fabs` instructions follow that pattern.
+- **Float→unsigned goes through x87 and `_ftol2`** (`0x244DF0`); float→signed uses `cvttss2si`.
+- **Constant multiplies are folded** unless written as separate statements.
+- **VC 7.1 has no NRVO.** An EBP frame without `and esp` means an 8-byte-aligned local.
+- **The register LTCG picks for `this` depends on what its callees clobber**, so stand-in callees in a
+  harness case must use registers like the real ones.
+- **The order of loads reveals the order of source statements.** The jump-table range shows which
+  `case` labels were written out explicitly.
+- **Known failures:** `0x2AEA0` (memcpy source/destination loads swapped) and `0x4E300` (the harness
+  passes the `bool` in EBX, the original on the stack).
+
 ## Flags (current best guess)
 
-`/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS` and no C++ exceptions.
+**Settled:** `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS`, `/EH`, `/Op` or `/J` (21 flag sets
+tested in `flags-investigation.md`). `/O2` and `/Ox` produce identical code given `/GF /Gy`, and
+`/G5`/`/G6`/`/GB` produce identical code in VC 7.1. `/Gy` is required: without it there's no ICF,
+and LTCG reverses function order. `/Zp` is still undetermined.
 
 | Flag | Status | Evidence |
 |---|---|---|
