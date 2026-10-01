@@ -33,6 +33,19 @@ Boundaries are approximate (±0x8000) until they're refined function by function
 The library code in its own sections (XMV, DSOUND, WMADEC, XONLINE, XNET, D3D, XGRPH, XPP) is covered in
 `xbox-platform.md`.
 
+## C++ object model (see `classes.md`)
+
+- **298 vtables, all in `.rdata` `0x3A9044`–`0x3B1268`.** There are none in RenderWare (it's C).
+- **No virtual destructors, no `_purecall`, no heap-allocated polymorphic objects.** Every polymorphic
+  object is a member of 7 global containers, built by constructors `0x15790` (the game object
+  `0x4A71A0`), `0x603A0`, `0x63B80`, `0x64230`, `0xFC3D0`, `0x134F80` and `0x1A9930`; or it's one of 37
+  constant-initialised `.data` objects.
+- **`this` is always in ECX at virtual call sites** (1,874 vtable-shaped `call [reg+N]` sites). Only
+  non-virtual calls get LTCG's custom conventions.
+- **LTCG removed most base-vtable stores**, so inheritance is mostly inferred from shared slot functions.
+- **Small inline virtuals are emitted next to the constructor that installs their vtable**, and vtable
+  order in `.rdata` follows the order of the installing functions. Both are useful for file splitting.
+
 ## Subsystems
 
 See `subsystems.md`: 57 ranges cover all game code.

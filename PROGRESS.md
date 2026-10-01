@@ -29,7 +29,8 @@ The current status comes first, followed by a dated log of session milestones (n
 - [x] Coarse `.text` map: game / XAPI / RenderWare core / RenderWare plugins? / XVOICE + CRT / dynamic initialisers (see `docs/research/game-architecture.md`)
 - [ ] Function ID databases from the XDK libs (or import libmatch hits as names)
 - [x] RenderWare boundaries (about `0x1D7030`–`0x20F9A0`, by the alignment tell) and the game↔RenderWare boundary: 598 call sites, **0 custom conventions**, so RenderWare can stay a blob for matching
-- [ ] Recover functions only reached through pointers (vtables, callbacks) that analysis missed
+- [x] Recover functions reached through pointers: seeded 14.7k into Ghidra; vtables/classes recovered (298 vtables, `classes.md`)
+- [ ] Ghidra cleanup: fix false starts and split functions using `config/function_starts_vtable_agent.csv`
 - [x] Segment `.CRT$XCU` into source files: **about 527 source files** in link order; 7 header blocks (`docs/research/xcu-segmentation.md`)
 - [x] Subsystem map (57 ranges) and the ValueDB system decoded (`docs/research/subsystems.md`)
 - [ ] First split of game code into source files

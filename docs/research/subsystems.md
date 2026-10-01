@@ -219,7 +219,7 @@ sub-objects of `0x4A71A0`. The vtable addresses and their offsets inside the gam
 |---|---|---|---|---|---|---|---|---|
 | address | `0x3AA130` | `0x3A9FB8` | `0x3A9B18` | `0x3A9528` | `0x3AA240`* | `0x3A9EA0`* | `0x3A9280` | `0x3A98A0` |
 
-\* These vtables have a 2-slot prefix: the run starts at `0x3AA248`/`0x3A9EAC` but the pointer is installed
+\* **Correction (from `classes.md`):** `0x3AA240` and `0x3A9EA0` are ordinary 65-slot vtables, *not* "2-slot prefix" vtables. The original note came from an incomplete function list.
 8 or 12 bytes earlier.
 
 What is known:

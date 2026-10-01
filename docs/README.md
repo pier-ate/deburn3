@@ -12,6 +12,7 @@
 | [research/xcu-segmentation.md](research/xcu-segmentation.md) | Splitting the 13,959-entry `.CRT$XCU` table into about 527 source files in link order; the 7 shared header blocks (`config/xcu/`, scripts in `tools/research/xcu/`) |
 | [research/subsystems.md](research/subsystems.md) | Subsystem map of game code (57 ranges), ValueDB tuning system (hash, registry, `vdb.xml`), asset loaders (`config/subsystems/`) |
 | [research/text-regions.md](research/text-regions.md) | Byte-complete `.text` region table (`config/text_regions.csv`): game, RenderWare, XDK libs, EA online SDK, CRT, initialisers; island and QFE analysis |
+| [research/classes.md](research/classes.md) | 298 vtables / C++ class families, constructors, virtual calls, 7 global containers (`config/vtables.csv`, `config/vtable_slots.csv`) |
 | [../config/symbols.csv](../config/symbols.csv) | Identified addresses: name, kind, calling convention, confidence, source |
 
 Conventions: give evidence for claims (addresses, harness case files), mark confidence, and keep
