@@ -61,7 +61,7 @@ byte-identity.
    Re-run `tools/progress.py` and make sure nothing regresses.
 3. [ ] Tooling:
    - (a) harness/progress read `// FUNCTION:` annotations from included headers;
-   - (b) `tools/xbedata.py` to dump data at a VA (dwords, floats, strings, `.CRT$XCU` entries);
+   - [x] (b) `tools/xbedata.py` to dump data at a VA (dwords, floats, strings, `.CRT$XCU` entries);
    - (c) auto-include matched callee TUs as stand-ins;
    - (d) an `ltcg-full` link-and-diff build of all `src/` against the original.
 4. [~] Rollout wave 1 **launched** (6 agents, 94 leaf TUs; `config/waves/wave1.json`; bottom-up levels in `config/waves/tu_levels.json`, 100 level-0 TUs). When they report: integrate, apply the state-machine migration from wave1-cg1.md, commit, then plan wave 2 (the remaining level-0 TUs plus level 1+). Original wave-1 plan: compute a bottom-up TU order (callees first) from `build/map/calls.csv` and

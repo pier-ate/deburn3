@@ -31,7 +31,7 @@ CRaceObj::CRaceObj()
 
 1. **Pick a TU** from `config/tu_split.csv`. Prefer high confidence and small size to start with.
 2. **Read** its `build/decomp/…c`, the disassembly (`python tools/xbedis.py orig/default.xbe 0x<va> 80`),
-   and the callers (`--callers 0x<va>`). Check `config/symbols.csv`, `config/vtables.csv` and the
+   and the callers (`--callers 0x<va>`). Dump constants, tables and strings with `python tools/xbedata.py 0x<va> N --as float|ptr|str|…`. Check `config/symbols.csv`, `config/vtables.csv` and the
    research docs for names and types.
 3. **Write the functions** in `src/…cpp`, with the types in `include/`. Aim for **plausible original
    source**: readable, typed, idiomatic 2004 C++ (no exceptions, no RTTI, no STL), shaped to match.
