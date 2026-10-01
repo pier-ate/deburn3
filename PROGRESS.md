@@ -45,7 +45,7 @@ Work top-down and tick items off. Follow `docs/DECOMP_WORKFLOW.md`. Fan out suba
 the persistent rule: harness MATCH is evidence, not proof; only the final full-link SHA-1 proves
 byte-identity.
 
-0. [~] **Recover from the session-limit interruption (C, A, E, F and the HUD pilot finished and committed; B render and D game are still running) (2026-10-01, reset about 1am Sydney).** Wave-1 agents stopped
+0. [~] **Recover from the session-limit interruption (C, A, D, E, F and the HUD pilot finished and committed; only B render is still running) (2026-10-01, reset about 1am Sydney).** Wave-1 agents stopped
    mid-task on HTTP 429. D (game/app/assets/track) and F (world/modes/fe) are confirmed; check A (cg1), B (render),
    C (net), E (audio/vehicle/camera) and the HUD pilot too. For each: inspect its partial files (`git status`; src/,
    harness/, include/ and its docs/research/wave1-*.md). Resume it by messaging the same agent (it keeps its context)
@@ -72,6 +72,12 @@ byte-identity.
    - move `NormaliseLength` (0x2C0D0) into `core/vec4.h` as a `CVec4` member;
    - frontend: `feheap.h`'s `g_feHeapLayers` is the same global as `fecommon.h`'s `g_feLayers`, and `CFeWidget` is
      `widgetmgr.h`'s `CWidget`. `widgetmgr.h` should include the per-widget headers;
+   - input: merge `include/app/pad.h`, `include/game/input.h` and the `CPadSlot`/`CPadDevice`/`CInput` parts of
+     `include/frontend/fecommon.h` into one input header; move `MaxF` to `core/maths.h`; app_001's 8 maths header-inline
+     copies go into `core/vec4.h`/`matrix.h` (with the `CVec4` `+`/`+=` operators that `CSkinData::Skin` needs);
+   - `raceobj.h`: `CLapCounter` at +0x2E0D0, `CInput` at +0x706C, and `g_thing` is `g_feLoader`;
+     `game/racers.h` duplicates the racer block in `hud/racestate.h` and `vehicle/netsnapshot.h`;
+     move `CTexDict` out of `hud/hudwidget.h`;
    - split refinements: move 0xEF060 (`C_vt_003AB4C8::Init`) into its class's file; world_011 and world_012 may be one TU;
 
    Re-run `tools/progress.py` and make sure nothing regresses.

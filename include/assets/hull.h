@@ -1,0 +1,49 @@
+// CHull: a convex collision hull (vertices, face planes, triangles, edges) built in place into
+// buffers owned by the caller (world entities, 0x106A90 etc.). Placeholder names.
+#ifndef ASSETS_HULL_H
+#define ASSETS_HULL_H
+
+struct CHullVec                         // 16 bytes; w is the plane distance for planes
+{
+    float x, y, z, w;
+
+    CHullVec &Set(float ax, float ay, float az) { x = ax; y = ay; z = az; return *this; }
+    CHullVec &Set(const CHullVec &v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+
+struct CHullTri
+{
+    unsigned char a, b, c;
+    CHullTri &Set(unsigned char aa, unsigned char ab, unsigned char ac) { a = aa; b = ab; c = ac; return *this; }
+};
+
+struct CHullEdge
+{
+    unsigned char a, b;
+    CHullEdge &Set(unsigned char aa, unsigned char ab) { a = aa; b = ab; return *this; }
+};
+
+struct CHull
+{
+    CHullTri      *tris;                // +0x00
+    CHullVec      *planes;              // +0x04 one per triangle
+    CHullVec      *verts;               // +0x08
+    CHullEdge     *edges;               // +0x0C
+    void          *f10;                 // +0x10
+    int            f14;                 // +0x14
+    unsigned char  numVerts;            // +0x18
+    unsigned char  numTris;             // +0x19
+    unsigned char  numEdges;            // +0x1A
+
+    void MakeBox(const CHullVec &mn, const CHullVec &mx);   // 0x00156510 (this=EAX, mn=EDX, mx=ECX)
+};
+
+// Unit axis directions (0x004130C0, 16 bytes apart).
+extern CHullVec g_axisNegZ;             // 0x004130C0
+extern CHullVec g_axisPosX;             // 0x004130D0
+extern CHullVec g_axisNegX;             // 0x004130E0
+extern CHullVec g_axisPosZ;             // 0x004130F0
+extern CHullVec g_axisPosY;             // 0x00413100
+extern CHullVec g_axisNegY;             // 0x00413110
+
+#endif

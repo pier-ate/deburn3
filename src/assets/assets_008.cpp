@@ -1,0 +1,51 @@
+// Vehicle database checks and lookups (config/tu_split.csv tu 426, 0x157680-0x157850).
+#include "assets/vehicledb.h"
+
+// FUNCTION: 0x00157680  (NONMATCHING: first loop matches; in the second the inlined FindVehicleIndex search is unrolled x5 here, the original keeps a simple pointer loop and re-reads numClasses)
+// Start-up consistency check of the player-vehicle group (group 1). The results only fed
+// asserts, which are compiled out of the retail build; the loops remain.
+void CheckVehicleDb()
+{
+    CVehicleGroup *groups = g_vehicleDb->groups;
+    for (int i = 0; i < kNumVehicleIds; i++) {
+        int n = i;
+        for (int c = 0; c < groups[1].numClasses; c++) {
+            if (n < groups[1].classes[c].numVehicles)
+                break;
+            n -= groups[1].classes[c].numVehicles;
+        }
+    }
+    for (int c = 0; c < groups[1].numClasses; c++) {
+        CVehicleClass *cls = &groups[1].classes[c];
+        for (int v = 0; v < cls->numVehicles; v++)
+            FindVehicleIndex(cls->vehicles[v].info->id);
+    }
+}
+
+// FUNCTION: 0x00157720
+// Declared `inline` here: the two lookups in this file inline it, other files call this copy.
+inline int FindVehicleIndex(CgsID id)
+{
+    for (int i = 0; i < kNumVehicleIds; i++)
+        if (g_vehicleIds[i] == id)
+            return i;
+    return -1;
+}
+
+// FUNCTION: 0x00157760
+CVehicle *FindVehicle(int index)
+{
+    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
+        CVehicleGroup *group = &g_vehicleDb->groups[g];
+        for (int c = 0; c < group->numClasses; c++) {
+            CVehicleClass *cls = &group->classes[c];
+            for (int v = 0; v < cls->numVehicles; v++) {
+                CVehicle *veh = &cls->vehicles[v];
+                CgsID id = veh->info->id;
+                if (FindVehicleIndex(id) == index)
+                    return veh;
+            }
+        }
+    }
+    return 0;
+}

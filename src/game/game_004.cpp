@@ -1,0 +1,43 @@
+// Rumble jolts (config/tu_split.csv tu 10, 0x17EC0-0x17FF0). See include/game/input.h.
+#include "game/input.h"
+
+enum { kJoltSmall = 0, kJoltLarge = 1 };
+
+// FUNCTION: 0x00017ec0  (NONMATCHING: convention only. The original keeps `type` and the unused 4th argument on the stack, ret 0x14; LTCG here passes type in ECX and drops the unused argument, ret 0xC)
+// Called with the rumble.cfg values ("Big Air jolt type", "... Jolt Amount", "... Jolt time",
+// "... Fade time"), e.g. from 0x196B47.
+void CInput::Jolt(int type, char player, float amount, float time, float delay, float fade,
+                  unsigned mask)
+{
+    switch (type) {
+    case kJoltSmall:
+        JoltSmall(player, time, mask);
+        break;
+    case kJoltLarge:
+        JoltLarge(player, amount, time, fade, mask);
+        break;
+    }
+}
+
+// FUNCTION: 0x00017f00
+void CInput::JoltSmall(char player, float time, unsigned mask)
+{
+    if (rumbleOff || g_752D33 || g_557A70)
+        return;
+    if (CanRumble(player, mask) && time > smallTime[player])
+        smallTime[player] = time;
+}
+
+// FUNCTION: 0x00017f60
+void CInput::JoltLarge(char player, float amount, float time, float fade, unsigned mask)
+{
+    if (rumbleOff || g_752D33 || g_557A70)
+        return;
+    if (CanRumble(player, mask) && amount > largeAmount[player]) {
+        largeTime[player] = time;
+        largeFade[player] = fade;
+        largeAmount[player] = amount;
+        if (amount > 0.999999f)
+            largeAmount[player] = 0.999999f;
+    }
+}
