@@ -52,7 +52,7 @@ def build(cases, flags, outdir):
     for i, case in enumerate(cases):
         obj = os.path.join(outdir, f"case{i}.obj" if i else "case.obj")
         r = xdk.run("cl", ["/nologo", "/c", *shlex.split(flags), "/D_XBOX", "/DNDEBUG",
-                           f"/I{os.path.join(ROOT, 'include')}", case, f"/Fo{obj}"],
+                           f"/I{os.path.join(ROOT, 'include')}", f"/I{os.path.join(ROOT, 'harness')}", case, f"/Fo{obj}"],
                     capture_output=True, text=True)
         if r.returncode:
             sys.exit(r.stdout + r.stderr)
