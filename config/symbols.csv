@@ -33,3 +33,7 @@ address,name,kind,convention,confidence,source,notes
 0x00257470,__allshr,func,,confirmed,Ghidra FID,
 0x00257580,__dynamic_initializer_for__g_raceObj,func,,likely,.CRT$XCU[0],
 0x003B2390,__xc_a?/.CRT$XCU table,data,,confirmed,scan,"13959 initializer pointers to 0x3BFDAC"
+0x00020CD0,nullsub (ICF-folded empty function),func,,confirmed,disasm,"called from RW too"
+0x00175A00,float_wrapper_175A00,func,cdecl,likely,disasm,"fld [esp+4]; call 0x2574B0 - ICF-shared with RW"
+0x001D7030,RW_BEGIN,label,,approx,alignment tell,"RenderWare LTCG block start"
+0x0020F9A0,RW_END,label,,approx,alignment tell,"last aligned func of RW block"

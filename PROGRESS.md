@@ -28,7 +28,7 @@ The current status comes first, followed by a dated log of session milestones (n
 - [x] Ghidra 12.0.3 + ghidra-xbe + PyGhidra set up; project auto-analysed; export tool (8,318 functions, 31k calls, 70k data refs)
 - [x] Coarse `.text` map: game / XAPI / RenderWare core / RenderWare plugins? / XVOICE + CRT / dynamic initialisers (see `docs/research/game-architecture.md`)
 - [ ] Function ID databases from the XDK libs (or import libmatch hits as names)
-- [ ] Exact RenderWare boundaries; measure game↔RenderWare custom-convention calls (the blob-feasibility question)
+- [x] RenderWare boundaries (about `0x1D7030`–`0x20F9A0`, by the alignment tell) and the game↔RenderWare boundary: 598 call sites, **0 custom conventions**, so RenderWare can stay a blob for matching
 - [ ] Recover functions only reached through pointers (vtables, callbacks) that analysis missed
 - [ ] Segment `.CRT$XCU` into source files by recurring header blocks
 - [ ] First split of game code into source files
@@ -38,6 +38,7 @@ The current status comes first, followed by a dated log of session milestones (n
 ### 2026-10-01: Session 1, Phase 2 start
 
 - Installed the Temurin JDK 21, Ghidra 12.0.3 (`C:\Tools\ghidra`), ghidra-xbe (XboxDev build for 12.0.3) and PyGhidra; hashes checked against GitHub digests. Auto-analysis takes about 100 s; XbSymbolDatabase names about 245 XAPI functions.
+- **RenderWare can stay a blob:** none of the 598 game→RenderWare call sites uses a custom convention; the RenderWare→game calls are ICF-folded duplicates. Also found the alignment tell: LTCG functions are 16-byte aligned, library functions are packed.
 - Coarse map of `.text`: game code is `0x11000`–`~0x1CC000` (about 1.7 MB); RenderWare is about `0x1D8000`–`0x220000`; XVOICE and the CRT follow; `0x257580`–`0x2CC1F0` is 13,959 compiler-generated dynamic initialisers (mostly per-file copies of header `const float`s). Details in `docs/research/game-architecture.md`.
 
 ### 2026-10-01: Session 1, Phase 1 exit gate

@@ -33,6 +33,40 @@ Boundaries are approximate (±0x8000) until they're refined function by function
 The library code in its own sections (XMV, DSOUND, WMADEC, XONLINE, XNET, D3D, XGRPH, XPP) is covered in
 `xbox-platform.md`.
 
+## LTCG vs library code: the alignment tell
+
+LTCG-generated functions (game and RenderWare) are **16-byte aligned** with `int3` padding. Functions from
+prebuilt non-LTCG libraries (XAPI, CRT, DSOUND, Xbox Live) are **packed with no alignment**. Mapping runs
+of aligned vs packed functions over `.text`:
+
+| Range | Kind | Contents |
+|---|---|---|
+| `0x011000`–`0x1CEFC0` | aligned | **game** (3,766 functions, about 1.69 MB). There's a packed island at `0x6CDA8`–`0x6D41E` (7 functions, about 900 B), possibly hand-written assembly or a file built without `/GL` (to investigate). |
+| `0x1CF05E`–`0x1D702A` | packed | XAPI (171 `xapilib` matches) plus a little DSOUND |
+| `0x1D7030`–`0x20F9A0` | aligned | **RenderWare** (883 functions, about 178 KB) |
+| `0x20F9AE`–`0x2574CD` | mixed | Xbox Live, voice (many voice functions are aligned too, so the tell is weaker here), CRT |
+
+LTCG code forms two blocks separated by XAPI, which suggests a link line like: game `.obj` files,
+`xapilib.lib`, RenderWare as **`/GL` static libraries**, then the Xbox Live, voice and CRT libraries.
+
+## Game ↔ RenderWare boundary (can RenderWare stay a blob?)
+
+Measured from the Ghidra call graph, with game = `0x11000`–`0x1CF05E` and RenderWare = `0x1D7030`–`0x20F9AE`:
+- **598 direct call sites from game code into 99 RenderWare functions; none of the callees takes register
+  arguments.** The RenderWare API boundary uses standard conventions.
+- 8 direct calls go from RenderWare into game code, all to ICF-folded duplicates:
+  - `0x20CD0` is a lone `ret` (every empty function folded into one copy);
+  - `0x175A00` is a cdecl `float` wrapper (`fld [esp+4]; call 0x2574B0`).
+
+  Both use standard conventions.
+- With `/Ob1`, only functions declared `inline` get inlined across files. RenderWare's inline helpers live
+  in headers that game files compile themselves.
+
+**Conclusion:** for the matching build RenderWare can stay as an object extracted from the XBE, and the
+game side will see ordinary external calls. (For the PC port it still has to become source; see PLAN
+Phase 6.) The remaining risk is ICF: a game function that the original folded with a RenderWare one has
+to fold the same way in our link, which is a Phase 5 concern.
+
 ## Dynamic initialisers (`.CRT$XCU`) — 478 KB of compiler-generated code
 
 The C runtime's initialiser table (`.CRT$XCU`, merged into `.data`) is at `0x3B2390`–`0x3BFDAC` and holds
