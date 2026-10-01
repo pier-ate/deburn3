@@ -57,12 +57,29 @@ def build(cases, flags, outdir):
         if r.returncode:
             sys.exit(r.stdout + r.stderr)
         objs.append(obj)
-    # CRT symbols the compiler references implicitly (we link with /NODEFAULTLIB).
-    support_c = os.path.join(outdir, "support.c")
-    support_obj = os.path.join(outdir, "support.obj")
-    with open(support_c, "w") as f:
-        f.write("int _fltused = 0x9875;\n")
-    r = xdk.run("cl", ["/nologo", "/c", support_c, f"/Fo{support_obj}"], capture_output=True, text=True)
+    # CRT symbols the compiler references implicitly (we link with /NODEFAULTLIB). They go in a .lib, one
+    # object per stub, so a stub is pulled in only when unresolved and a case's own definition wins.
+    stubs = {
+        "fltused": "int _fltused = 0x9875;\n",
+        "purecall": "int __cdecl _purecall(void) { return 0; }\n",
+        "ftol2": "long __cdecl _ftol2(void) { return 0; }\n",
+        "chkstk": "void __cdecl _chkstk(void) { }\n",
+        "atexit": "int __cdecl atexit(void (__cdecl *f)(void)) { return f != 0; }\n",
+        "memset": "void *__cdecl memset(void *d, int c, unsigned n) { char *p = (char *)d; while (n--) *p++ = (char)c; return d; }\n",
+        "memcpy": "void *__cdecl memcpy(void *d, const void *s, unsigned n) { char *p = (char *)d; const char *q = (const char *)s; while (n--) *p++ = *q++; return d; }\n",
+    }
+    stub_objs = []
+    for name, body in stubs.items():
+        c = os.path.join(outdir, f"crt_{name}.c")
+        o = os.path.join(outdir, f"crt_{name}.obj")
+        with open(c, "w") as f:
+            f.write("#pragma function(memset, memcpy)\n" + body)
+        r = xdk.run("cl", ["/nologo", "/c", "/O1", c, f"/Fo{o}"], capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(r.stdout + r.stderr)
+        stub_objs.append(o)
+    support_obj = os.path.join(outdir, "support.lib")
+    r = xdk.run("lib", ["/nologo", f"/OUT:{support_obj}", *stub_objs], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stdout + r.stderr)
     ltcg = ["/LTCG"] if "/GL" in flags else []
@@ -97,15 +114,25 @@ def map_symbols(mapf):
     return syms
 
 
-def func_insns(code, va, limit=4096):
-    """Linear disassembly until a ret/jmp that isn't skipped over by an earlier forward branch."""
+def func_insns(code, va, end=None, limit=4096):
+    """Linear disassembly until a ret/jmp that isn't skipped over by an earlier forward branch.
+    A jmp to a target outside [va, end) at that point is a tail call and also ends the function
+    (end = next function start when known, otherwise only the branch-reach rule applies)."""
     out, reach = [], va
     for ins in md.disasm(code[:limit], va):
+        if end is not None and ins.address >= end:
+            break
         out.append(ins)
-        if ins.mnemonic.startswith("j") and ins.operands and ins.operands[0].type == capstone.x86.X86_OP_IMM:
-            reach = max(reach, ins.operands[0].imm)
+        is_imm = bool(ins.operands) and ins.operands[0].type == capstone.x86.X86_OP_IMM
+        if ins.mnemonic.startswith("j") and is_imm:
+            t = ins.operands[0].imm
+            outside = t < va or (end is not None and t >= end)
+            if not outside:
+                reach = max(reach, t)
+            elif ins.mnemonic == "jmp" and ins.address >= reach:
+                break  # tail call
         if ins.mnemonic in ("ret", "jmp") and ins.address >= reach:
-            if ins.mnemonic == "ret" or ins.operands[0].type != capstone.x86.X86_OP_IMM:
+            if ins.mnemonic == "ret" or not is_imm:
                 break
     return out
 
@@ -114,23 +141,35 @@ NUM = re.compile(r"0x[0-9a-f]+|\b\d+\b")
 
 
 def text(ins, lo, hi):
-    """Instruction text, with branch/call targets made function-relative or <ext>."""
+    """Instruction text, with in-function branch targets made relative; external call/jump targets
+    stay absolute so the address mapping check below can tell different callees apart."""
     if ins.mnemonic == "call" or ins.mnemonic.startswith("j"):
         if ins.operands and ins.operands[0].type == capstone.x86.X86_OP_IMM:
             t = ins.operands[0].imm
-            return f"{ins.mnemonic} " + (f"+{t - lo:#x}" if lo <= t < hi else "<ext>")
+            return f"{ins.mnemonic} " + (f"+{t - lo:#x}" if lo <= t < hi else f"ext {t:#x}")
     return f"{ins.mnemonic} {ins.op_str}"
 
 
-def same(x, y, orig_img, new_img):
-    """Equal, or equal once numbers that are image addresses on *both* sides are treated as alike."""
-    if x == y:
-        return True
+def same(x, y, orig_img, new_img, pairs):
+    """Equal, or equal once numbers that are image addresses on *both* sides are treated as alike.
+    Address pairs are recorded so compare() can insist on a consistent 1:1 mapping."""
     if NUM.sub("#", x) != NUM.sub("#", y):
         return False
     for a, b in zip(NUM.findall(x), NUM.findall(y)):
         va, vb = int(a, 0), int(b, 0)
-        if va != vb and not (orig_img[0] <= va < orig_img[1] and new_img[0] <= vb < new_img[1]):
+        in_img = orig_img[0] <= va < orig_img[1] and new_img[0] <= vb < new_img[1]
+        if in_img:
+            pairs.append((va, vb))
+        elif va != vb:
+            return False
+    return True
+
+
+def consistent(pairs):
+    """Every original address maps to one new address and vice versa (catches swapped globals/callees)."""
+    fwd, back = {}, {}
+    for a, b in pairs:
+        if fwd.setdefault(a, b) != b or back.setdefault(b, a) != a:
             return False
     return True
 
@@ -140,8 +179,12 @@ def compare(orig_ins, new_ins, orig_img, new_img, show):
     n_lo, n_hi = new_ins[0].address, new_ins[-1].address + new_ins[-1].size
     a = [text(i, o_lo, o_hi) for i in orig_ins]
     b = [text(i, n_lo, n_hi) for i in new_ins]
-    eq = [k < len(a) and k < len(b) and same(a[k], b[k], orig_img, new_img) for k in range(max(len(a), len(b)))]
-    ok = all(eq) and [i.size for i in orig_ins] == [i.size for i in new_ins]
+    pairs = []
+    eq = [k < len(a) and k < len(b) and same(a[k], b[k], orig_img, new_img, pairs) for k in range(max(len(a), len(b)))]
+    mapping_ok = consistent(pairs)
+    ok = all(eq) and [i.size for i in orig_ins] == [i.size for i in new_ins] and mapping_ok
+    if all(eq) and not mapping_ok:
+        print("    !! instructions agree but addresses map inconsistently (swapped globals or callees)")
     if show or not ok:
         w = max(len(s) for s in a) + 2
         for k in range(len(eq)):
@@ -151,7 +194,8 @@ def compare(orig_ins, new_ins, orig_img, new_img, show):
     return ok
 
 
-FUNC_RE = re.compile(r"//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)(?:[ \t]+(\S+))?[ \t]*\n((?:[ \t]*//[^\n]*\n|[ \t]*\n)*)([^\n{;]*\()")
+# "// FUNCTION: 0x<va> [symbol] [(NONMATCHING: note)]": the symbol is optional and must not start with "(".
+FUNC_RE = re.compile(r"//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)(?:[ \t]+(?!\()(\S+))?[^\n]*\n((?:[ \t]*//[^\n]*\n|[ \t]*\n)*)([^\n{;]*\()")
 
 
 def symbol_hint(decl):
@@ -194,6 +238,9 @@ def main():
     base, tva, text = pe_text(dll)
     syms = map_symbols(mapf)
     orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    fcsv = os.path.join(ROOT, "build", "map", "functions.csv")
+    orig_starts = sorted(int(r.split(",")[0], 16) for r in open(fcsv).read().splitlines()[1:]) if os.path.exists(fcsv) else []
+    new_starts = sorted(set(syms.values()))
     orig_img = (orig.base, orig.base + orig.hdr["size_image"])
     new_img = (base, base + 0x1000000)
 
@@ -206,8 +253,10 @@ def main():
             print(f"  {va:#010x} {name}: symbol {'not found' if not cand else 'ambiguous: ' + str(cand)}")
             continue
         sva = syms[cand[0]]
-        o = func_insns(orig.read_va(va, 4096), va)
-        n = func_insns(text[sva - tva:], sva)
+        o_end = next((f for f in orig_starts if f > va), None)
+        n_end = next((v for v in new_starts if v > sva), None)
+        o = func_insns(orig.read_va(va, 4096), va, o_end)
+        n = func_insns(text[sva - tva:], sva, n_end)
         ok = compare(o, n, orig_img, new_img, args.show)
         matched += ok
         print(f"  {va:#010x} {cand[0]}: {'MATCH' if ok else 'differs'}")
