@@ -15,6 +15,7 @@
 | [research/text-regions.md](research/text-regions.md) | Byte-complete `.text` region table (`config/text_regions.csv`): game, RenderWare, XDK libs, EA online SDK, CRT, initialisers; island and QFE analysis |
 | [research/classes.md](research/classes.md) | 298 vtables / C++ class families, constructors, virtual calls, 7 global containers (`config/vtables.csv`, `config/vtable_slots.csv`) |
 | [research/flags-investigation.md](research/flags-investigation.md) | Compiler-flag matrix (21 sets) on 17 game functions; x87/inline-asm, `_ftol2`, NRVO and other matching rules |
+| [research/file-split.md](research/file-split.md) | First split of game code into **561 source files** (`config/tu_split.csv`); anchoring method, proposed `src/` layout, problem areas |
 | [../config/symbols.csv](../config/symbols.csv) | Identified addresses: name, kind, calling convention, confidence, source |
 
 Conventions: give evidence for claims (addresses, harness case files), mark confidence, and keep

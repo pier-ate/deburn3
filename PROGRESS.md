@@ -8,7 +8,7 @@ The current status comes first, followed by a dated log of session milestones (n
 |---|---|
 | 0. Setup and investigation | ✅ done |
 | 1. Prove the pipeline | ✅ go (multi-file harness cases carried into Phase 3) |
-| 2. Map the binary | 🔄 in progress |
+| 2. Map the binary | ✅ exit gate met (refinement continues during Phase 4) |
 | 3. Rebuild the original from extracted pieces | 🔄 **baseline proven: blob relink is byte-identical** |
 | 4. Decompile everything | ⏳ |
 | 5. The final link | ⏳ |
@@ -35,9 +35,14 @@ The current status comes first, followed by a dated log of session milestones (n
 - [x] Byte-complete `.text` region map (`docs/research/text-regions.md`); EA DirtySock online SDK identified (blob)
 - [x] Segment `.CRT$XCU` into source files: **about 527 source files** in link order; 7 header blocks (`docs/research/xcu-segmentation.md`)
 - [x] Subsystem map (57 ranges) and the ValueDB system decoded (`docs/research/subsystems.md`)
-- [ ] First split of game code into source files
+- [x] First split of game code: **561 source files** (526 with code, contiguous over `0x11000`–`0x1CF05E`); 143 anchored by data, the rest interpolated (`docs/research/file-split.md`)
 
 ## Log
+
+### 2026-10-01: Session 1, Phase 2 exit gate
+
+- **First file split:** 4,349 game functions go into 561 source files (526 with code), contiguous and in link order. The main anchor is that the `.CRT$XCU` destination ranges tile `.bss` `0x4A71A0`–`0x754798` with no gaps, in link order. Confidence: 88 high, 86 medium, 352 low. The front end looks like one class per file (137 single-class files).
+- Phase 2 exit criteria are met: every `.text` byte is labelled (`text-regions.md`), the game function list is reconciled, and there is a first split. Next: Phase 3 tooling for per-file work (source tree scaffold, match-status database, ltcg-full build), then Phase 4.
 
 ### 2026-10-01: Session 1, correction: RenderWare is not LTCG
 
