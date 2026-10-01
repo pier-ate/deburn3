@@ -87,7 +87,10 @@ What it means for the project:
 - This code comes for free from correct global and header definitions; nobody decompiles it by hand.
   It is still a big part of the byte-identical target: `.data`/`.bss` layout and the order of the table.
 - The table is in link order, so it encodes the **order of source files and their header include
-  sets**. Splitting it by recurring header blocks is a Phase 2 task.
+  sets**. **Done:** `xcu-segmentation.md` splits it into about 527 source files (a lower bound on the
+  game's `.cpp` count), using 7 shared header blocks (H1 = 1/2³²; H3 = 22.352 m/s, i.e. 50 mph; H5 =
+  640×480 screen layout; H6/H7 = HUD/front-end layout). Constructor targets and referenced globals
+  confirm that table order matches `.text` order.
 - The order of destination globals is *not* monotonic in table order (6,918 increasing vs 7,003
   decreasing steps), so `.bss` layout under LTCG doesn't simply follow file order.
 - Constructors run with `this` in ESI (custom convention again), and destructors are registered

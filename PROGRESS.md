@@ -30,7 +30,7 @@ The current status comes first, followed by a dated log of session milestones (n
 - [ ] Function ID databases from the XDK libs (or import libmatch hits as names)
 - [x] RenderWare boundaries (about `0x1D7030`–`0x20F9A0`, by the alignment tell) and the game↔RenderWare boundary: 598 call sites, **0 custom conventions**, so RenderWare can stay a blob for matching
 - [ ] Recover functions only reached through pointers (vtables, callbacks) that analysis missed
-- [ ] Segment `.CRT$XCU` into source files by recurring header blocks
+- [x] Segment `.CRT$XCU` into source files: **about 527 source files** in link order; 7 header blocks (`docs/research/xcu-segmentation.md`)
 - [ ] First split of game code into source files
 
 ## Log
