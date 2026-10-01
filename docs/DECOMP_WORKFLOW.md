@@ -39,7 +39,8 @@ CRaceObj::CRaceObj()
    registers, and how it uses the result. Define stand-ins for globals owned by other TUs here, not
    in `src/`.
 5. **Run** `python tools/harness.py src/x/y.cpp harness/x/y.drv.cpp [extra stand-ins] --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL" --show`
-   and iterate until it reports `MATCH`.
+   and iterate until it reports `MATCH`. Add `--dump <symbol-substring>` (repeatable) to see the code LTCG built for any
+   function in the case, e.g. a stand-in or `HarnessEntry`, which shows the convention it chose.
 6. **Check progress** across the tree with `python tools/progress.py [filter]`. `python tools/ltcgfull.py` links *all*
    of `src/` together with LTCG and diffs every annotated function. Functions whose callers aren't decompiled
    yet are expected to differ there; the count rises with coverage.

@@ -270,6 +270,9 @@ def main():
     ap.add_argument("cases", nargs="+")
     ap.add_argument("--flags", default=DEFAULT_FLAGS)
     ap.add_argument("--show", action="store_true")
+    ap.add_argument("--dump", action="append", default=[], metavar="SUBSTRING",
+                    help="disassemble every built function whose map symbol contains SUBSTRING (stand-ins, callers, "
+                         "HarnessEntry...) to see the convention LTCG chose; may be repeated")
     args = ap.parse_args()
 
     targets = find_targets(args.cases)
@@ -285,6 +288,15 @@ def main():
     new_img = (base, base + 0x1000000)
 
     print(f"flags: {args.flags}")
+    for want in args.dump:
+        for sym in sorted(k for k in syms if want in k):
+            sva = syms[sym]
+            if not tva <= sva < tva + len(text):
+                continue
+            n_end = next((v for v in new_starts if v > sva), None)
+            print(f"  --- dump {sym} @ {sva:#x}")
+            for ins in func_insns(text[sva - tva:], sva, n_end):
+                print(f"      {ins.address:#x}  {ins.mnemonic} {ins.op_str}")
     matched = 0
     for va_s, name in targets:
         va = int(va_s, 16)
