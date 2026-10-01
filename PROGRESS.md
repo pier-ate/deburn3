@@ -45,7 +45,7 @@ Work top-down and tick items off. Follow `docs/DECOMP_WORKFLOW.md`. Fan out suba
 the persistent rule: harness MATCH is evidence, not proof; only the final full-link SHA-1 proves
 byte-identity.
 
-0. [~] **Recover from the session-limit interruption (C net, A cg1 and the HUD pilot finished and committed; B render, D game, E audio/vehicle/camera and F world/modes/fe are still running after resume) (2026-10-01, reset about 1am Sydney).** Wave-1 agents stopped
+0. [~] **Recover from the session-limit interruption (C net, A cg1, E audio/vehicle/camera and the HUD pilot finished and committed; B render, D game and F world/modes/fe are still running) (2026-10-01, reset about 1am Sydney).** Wave-1 agents stopped
    mid-task on HTTP 429. D (game/app/assets/track) and F (world/modes/fe) are confirmed; check A (cg1), B (render),
    C (net), E (audio/vehicle/camera) and the HUD pilot too. For each: inspect its partial files (`git status`; src/,
    harness/, include/ and its docs/research/wave1-*.md). Resume it by messaging the same agent (it keeps its context)
@@ -56,7 +56,17 @@ byte-identity.
    - change `CLink::owner` to `CTask*`;
    - move `CStateMachine`/`CgsID`, the 2D library and the sound engine to shared headers;
    - pick one name for the 0x4D4008 global (`g_thing` vs `g_feLoader`);
-   - add an `include/core/hconst.h` with the H1–H7 header-constant blocks (`xcu-segmentation.md`).
+   - add an `include/core/hconst.h` with the H1–H7 header-constant blocks (`xcu-segmentation.md`). Per the HUD pilot these
+     are non-const `static float`s (a `const float` with a literal gets folded); `include/hud/screenlayout.h` (H5) is the start;
+   - move `Vec4Add`/`Vec4Sub`/`Vec4Cross` (`include/vehicle/carentity.h`) to `core/vec4.h`, keeping `Vec4Add` a by-value helper;
+     move `Lerp`, `MinF`/`MaxF` and the `CVec2` component product (hud) to core; reconcile hud `MinInt`/`MaxInt` (`__forceinline`,
+     operand order) with core `Min`/`Max`;
+   - `hud/racestate.h`: `CRaceState::racers` is `racers[6]`, followed by the local/remote counts at 0x73A1C0/4; the header
+     belongs to race code;
+   - fold `g_soundBanks`/`g_soundPlayer` (`audio/soundparams.h`) into `CSoundMgr` (`audio/soundmgr.h`, 0x40B310) at
+     +0x4E4/+0x534;
+   - `raceobj.h`: `CLink` is really the polymorphic game mode, and `Is370` is probably a header inline;
+   - move `include/cg1/rwcore.h` to a shared RenderWare header (`include/rw/`);
 
    Re-run `tools/progress.py` and make sure nothing regresses.
 3. [ ] Tooling:
