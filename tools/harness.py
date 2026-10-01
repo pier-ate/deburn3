@@ -1,7 +1,12 @@
 """LTCG matching harness: compile a case file with /GL, link /LTCG, and compare
 selected functions against the original XBE.
 
-usage: python tools/harness.py <case.cpp> [--flags "<cl flags>"] [--show]
+usage: python tools/harness.py <case.cpp> [more.cpp ...] [--flags "<cl flags>"] [--show]
+
+Several source files may be given; each compiles to its own object and all
+are linked together with /LTCG, which is how cross-file inlining and
+cross-file calling conventions are tested. TARGET lines are read from all
+files. The build directory is named after the first file.
 
 A case file declares its targets in comments, one per line:
     // TARGET 0x00017390 ?IsFoo@CThing@@QAE_NXZ
@@ -34,15 +39,18 @@ md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 md.detail = True
 
 
-def build(case, flags, outdir):
+def build(cases, flags, outdir):
     os.makedirs(outdir, exist_ok=True)
-    obj = os.path.join(outdir, "case.obj")
     dll = os.path.join(outdir, "case.dll")
     mapf = os.path.join(outdir, "case.map")
-    r = xdk.run("cl", ["/nologo", "/c", *shlex.split(flags), "/D_XBOX", "/DNDEBUG", case, f"/Fo{obj}"],
-                capture_output=True, text=True)
-    if r.returncode:
-        sys.exit(r.stdout + r.stderr)
+    objs = []
+    for i, case in enumerate(cases):
+        obj = os.path.join(outdir, f"case{i}.obj" if i else "case.obj")
+        r = xdk.run("cl", ["/nologo", "/c", *shlex.split(flags), "/D_XBOX", "/DNDEBUG", case, f"/Fo{obj}"],
+                    capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(r.stdout + r.stderr)
+        objs.append(obj)
     # CRT symbols the compiler references implicitly (we link with /NODEFAULTLIB).
     support_c = os.path.join(outdir, "support.c")
     support_obj = os.path.join(outdir, "support.obj")
@@ -53,7 +61,7 @@ def build(case, flags, outdir):
         sys.exit(r.stdout + r.stderr)
     ltcg = ["/LTCG"] if "/GL" in flags else []
     r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:REF", *ltcg,
-                         f"/MAP:{mapf}", f"/OUT:{dll}", obj, support_obj], capture_output=True, text=True)
+                         f"/MAP:{mapf}", f"/OUT:{dll}", *objs, support_obj], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stdout + r.stderr)
     return dll, mapf
@@ -139,14 +147,14 @@ def compare(orig_ins, new_ins, orig_img, new_img, show):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("case")
+    ap.add_argument("cases", nargs="+")
     ap.add_argument("--flags", default=DEFAULT_FLAGS)
     ap.add_argument("--show", action="store_true")
     args = ap.parse_args()
 
-    targets = re.findall(r"//\s*TARGET\s+(0x[0-9a-fA-F]+)\s+(\S+)", open(args.case).read())
-    outdir = os.path.join(ROOT, "build", "harness", os.path.splitext(os.path.basename(args.case))[0])
-    dll, mapf = build(args.case, args.flags, outdir)
+    targets = [t for c in args.cases for t in re.findall(r"//\s*TARGET\s+(0x[0-9a-fA-F]+)\s+(\S+)", open(c).read())]
+    outdir = os.path.join(ROOT, "build", "harness", os.path.splitext(os.path.basename(args.cases[0]))[0])
+    dll, mapf = build(args.cases, args.flags, outdir)
     base, tva, text = pe_text(dll)
     syms = map_symbols(mapf)
     orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))

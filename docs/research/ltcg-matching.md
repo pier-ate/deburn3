@@ -48,6 +48,11 @@ target in the map file, and compares instructions. Two kinds of difference are m
 python tools/harness.py research/phase1/harness/case01_raceobj.cpp --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL" --show
 ```
 
+The harness accepts **several source files** (`harness.py a.cpp b.cpp …`). Each compiles to its own
+object and they're linked together with `/LTCG`, which is how cross-file conventions and inlining are
+tested. `research/phase1/harness/multi01/` puts case 01's methods and their callers in different files
+with a shared header; **4/4 still match**, so the custom conventions behave the same across files.
+
 Declare targets as `// TARGET 0x<va> <map-symbol-substring>`. Several variants can point at the same VA,
 which makes it easy to compare source shapes side by side.
 
@@ -95,5 +100,5 @@ same with and without `/GL` + `/LTCG`:
 
 ## Open questions
 
-- Does the harness reproduce cross-file inlining decisions? It needs multi-file case support, which is planned for Phase 3 tooling.
+- Does the harness reproduce cross-file *inlining* decisions (header `inline` functions used from several files)? Multi-file support exists now; cases are still to be written.
 - How do header-defined inline functions that weren't inlined get placed (first file to use them?), and how does ICF interact with them?
