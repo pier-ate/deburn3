@@ -14,7 +14,7 @@ The current status comes first, followed by a dated log of session milestones (n
 | 5. The final link | ⏳ |
 
 **Matched in harness (research cases):** 22 real game functions (7 Phase 1 + 15 from the flags investigation).
-**Matched in `src/` (`tools/progress.py`, harness evidence only):** 99 / 145 attempted; 2.27% of 4,358 game functions; 10,958 / 1,755,448 bytes (0.62%). **Whole-program LTCG link (`tools/ltcgfull.py`):** 70 / 156 annotated functions match. Nothing is proven byte-identical until the final full-link SHA-1. **In the build:** 0 (no build yet).
+**Matched in `src/` (`tools/progress.py`, harness evidence only):** 138 / 198 attempted; 3.17% of 4,358 game functions; 19,882 / 1,755,448 bytes (1.13%). **Whole-program LTCG link (`tools/ltcgfull.py`):** 87 / 213 annotated functions match. Nothing is proven byte-identical until the final full-link SHA-1. **In the build:** 0 (no build yet).
 
 ### Phase 1 checklist
 
