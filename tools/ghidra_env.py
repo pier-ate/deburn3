@@ -3,7 +3,7 @@
 Paths can be overridden with GHIDRA_INSTALL_DIR and JAVA_HOME. The Ghidra
 project lives in build/ghidra/b3.gpr; create and analyse it with:
 
-    python tools/ghidra_env.py import     # import orig/default.xbe (XBE loader) and auto-analyse
+    python tools/ghidra_env.py import     # import orig/default.xbe (XBE loader) and auto-analyse (~2 min)
 
 Use from other tools:
 
@@ -18,20 +18,34 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 os.environ.setdefault("GHIDRA_INSTALL_DIR", r"C:\Tools\ghidra\ghidra_12.0.3_PUBLIC")
 os.environ.setdefault("JAVA_HOME", r"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot")
+os.environ["PATH"] = os.path.join(os.environ["JAVA_HOME"], "bin") + os.pathsep + os.environ.get("PATH", "")
 PROJECT_DIR = os.path.join(ROOT, "build", "ghidra")
 PROJECT_NAME = "b3"
 XBE = os.path.join(ROOT, "orig", "default.xbe")
 
 
 @contextlib.contextmanager
-def open_program(analyze=False):
-    """Open default.xbe from the project (importing it if needed). Yields (FlatProgramAPI, Program)."""
+def open_program(path="/default.xbe"):
+    """Open an analysed program from the project. Yields (FlatProgramAPI, Program).
+    Changes made inside the block are saved on exit."""
     import pyghidra
     pyghidra.start()
+    project = pyghidra.open_project(PROJECT_DIR, PROJECT_NAME)
+    try:
+        with pyghidra.program_context(project, path) as program:
+            from ghidra.program.flatapi import FlatProgramAPI
+            yield FlatProgramAPI(program), program
+    finally:
+        project.close()
+
+
+def import_and_analyze():
+    """(Re)create the project with orig/default.xbe imported by the XBE loader and fully analysed."""
+    import subprocess
     os.makedirs(PROJECT_DIR, exist_ok=True)
-    with pyghidra.open_program(XBE, project_location=PROJECT_DIR, project_name=PROJECT_NAME,
-                               analyze=analyze) as flat:
-        yield flat, flat.getCurrentProgram()
+    tool = os.path.join(os.environ["GHIDRA_INSTALL_DIR"], "support", "analyzeHeadless.bat")
+    return subprocess.call([tool, PROJECT_DIR, PROJECT_NAME, "-import", XBE, "-overwrite",
+                            "-analysisTimeoutPerFile", "7200"])
 
 
 def addr(program, va):
@@ -40,7 +54,6 @@ def addr(program, va):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["import"]:
-        with open_program(analyze=True) as (flat, program):
-            print(program.getName(), program.getFunctionManager().getFunctionCount(), "functions")
+        sys.exit(import_and_analyze())
     else:
         sys.exit(__doc__)

@@ -8,7 +8,7 @@ The current status comes first, followed by a dated log of session milestones (n
 |---|---|
 | 0. Setup and investigation | ✅ done |
 | 1. Prove the pipeline | ✅ go (multi-file harness cases carried into Phase 3) |
-| 2. Map the binary | ⏳ next |
+| 2. Map the binary | 🔄 in progress |
 | 3. Rebuild the original from extracted pieces | ⏳ |
 | 4. Decompile everything | ⏳ |
 | 5. The final link | ⏳ |
@@ -23,7 +23,22 @@ The current status comes first, followed by a dated log of session milestones (n
 - [~] 1.4 Test the LTCG harness on 5–10 real game functions. 7 functions match, covering custom conventions (EAX/ECX/EDX/ESI `this`, a float in XMM0, callee-pop). **Verdict so far: option A is viable.** Still to do: multi-file cases to test cross-file inlining.
 - [x] 1.5 Work out how LTCG orders functions. It keeps object link order and definition order, just like non-LTCG builds, so source files are contiguous runs (see `docs/research/ltcg-matching.md`).
 
+### Phase 2 checklist
+
+- [x] Ghidra 12.0.3 + ghidra-xbe + PyGhidra set up; project auto-analysed; export tool (8,318 functions, 31k calls, 70k data refs)
+- [x] Coarse `.text` map: game / XAPI / RenderWare core / RenderWare plugins? / XVOICE + CRT / dynamic initialisers (see `docs/research/game-architecture.md`)
+- [ ] Function ID databases from the XDK libs (or import libmatch hits as names)
+- [ ] Exact RenderWare boundaries; measure game↔RenderWare custom-convention calls (the blob-feasibility question)
+- [ ] Recover functions only reached through pointers (vtables, callbacks) that analysis missed
+- [ ] Segment `.CRT$XCU` into source files by recurring header blocks
+- [ ] First split of game code into source files
+
 ## Log
+
+### 2026-10-01: Session 1, Phase 2 start
+
+- Installed the Temurin JDK 21, Ghidra 12.0.3 (`C:\Tools\ghidra`), ghidra-xbe (XboxDev build for 12.0.3) and PyGhidra; hashes checked against GitHub digests. Auto-analysis takes about 100 s; XbSymbolDatabase names about 245 XAPI functions.
+- Coarse map of `.text`: game code is `0x11000`–`~0x1CC000` (about 1.7 MB); RenderWare is about `0x1D8000`–`0x220000`; XVOICE and the CRT follow; `0x257580`–`0x2CC1F0` is 13,959 compiler-generated dynamic initialisers (mostly per-file copies of header `const float`s). Details in `docs/research/game-architecture.md`.
 
 ### 2026-10-01: Session 1, Phase 1 exit gate
 

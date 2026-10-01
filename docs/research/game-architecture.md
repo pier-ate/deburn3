@@ -17,15 +17,47 @@ machine-readable source of truth. This page explains the bigger picture.
 
 ## Memory map (`.text`)
 
-Coarse picture; to be refined in Phase 2.
+From Phase 2 mapping. Inputs: the Ghidra export (`tools/ghidra_export.py`, 8,318 functions), library
+matches (`tools/libmatch.py`), XbSymbolDatabase names, and which `.rdata` blocks each function references.
+Boundaries are approximate (±0x8000) until they're refined function by function.
 
-| Range | Contents (current belief) | Evidence |
+| Range | Contents | Evidence |
 |---|---|---|
-| `0x11000`–`~0x1DA000` | game code (LTCG) | custom conventions throughout; game objects |
-| `~0x1DB000`–`?` | RenderWare core (LTCG) | `RwEngineInit` at `0x1DB200`, `RwEngineOpen` at `0x1DD490` |
-| `0x1CF843`… | XAPI functions (save signatures) | called from the save code at `0x185F0` |
-| entry `0x1D2807` | XAPI or CRT startup | XBE entry point |
-| `0x2442A0` | CRT `memcpy` | sp00nznet notes; jump-table arms are not separate functions |
+| `0x011000`–`~0x1CC000` | **Criterion game code**, about 1.7 MB | functions consistently reference game `.rdata` (≥ `0x375000`); no library matches |
+| `~0x1CC000`–`~0x1D8000` | **XAPI** (`xapilib.lib`) and startup; entry at `0x1D2807` | 171 `xapilib` matches; XbSymbolDatabase names (`XCreateSaveGame`, `XMountUtilityDrive`, file I/O…) |
+| `~0x1D8000`–`~0x1F8000` | **RenderWare core** (`src/`, `plcore`, `world/`, Xbox driver) | functions reference the rcsid block `0x36C397`–`0x36DBB0`; `RwEngineInit` at `0x1DB200` |
+| `~0x1F8000`–`~0x220000` | probably RenderWare plugins and toolkits (no rcsid), possibly mixed | functions reference `.rdata` `0x36DBB0`–`0x374CE5` |
+| `~0x220000`–`~0x258000` | **XVOICE** (`xvoice.lib`, about 430 functions matched despite QFE 4) and the **CRT** (`libcmt`; `memcpy` `0x2442A0`, `atexit` `0x24334D`, `__allshr` `0x257470`) | library matches |
+| `0x257580`–`0x2CC1F0` | **C++ dynamic initialisers**: 13,959 tiny functions, see below | every one is referenced only from the `.CRT$XCU` table |
+
+The library code in its own sections (XMV, DSOUND, WMADEC, XONLINE, XNET, D3D, XGRPH, XPP) is covered in
+`xbox-platform.md`.
+
+## Dynamic initialisers (`.CRT$XCU`) — 478 KB of compiler-generated code
+
+The C runtime's initialiser table (`.CRT$XCU`, merged into `.data`) is at `0x3B2390`–`0x3BFDAC` and holds
+13,959 entries. Its targets fill the end of `.text` (`0x257580`–`0x2CC1F0`), padded to 16 bytes each.
+
+| Kind | Count | Shape |
+|---|---|---|
+| float = constant | 8,378 | `movss xmm0,[k]; movss [g],xmm0; ret` |
+| float = expression | 5,521 | for example `movss xmm0,[a]; subss xmm0,[b]; movss [g],xmm0` |
+| constructor + `atexit` | a few | for example entry 0: `mov esi,0x4A71A0; call 0x15790` (constructs the global at `0x4A71A0`), then `atexit(0x2CC1F0)` |
+| other | about 55 | |
+
+Interpretation: headers define `const float` values from other constants or expressions. VC 7.1
+initialises those at runtime, and **each including source file gets its own copy**. The same fingerprint
+recurs up to 823 times (the constant at `0x3B1CA8`).
+
+What it means for the project:
+- This code comes for free from correct global and header definitions; nobody decompiles it by hand.
+  It is still a big part of the byte-identical target: `.data`/`.bss` layout and the order of the table.
+- The table is in link order, so it encodes the **order of source files and their header include
+  sets**. Splitting it by recurring header blocks is a Phase 2 task.
+- The order of destination globals is *not* monotonic in table order (6,918 increasing vs 7,003
+  decreasing steps), so `.bss` layout under LTCG doesn't simply follow file order.
+- Constructors run with `this` in ESI (custom convention again), and destructors are registered
+  through `atexit`.
 
 ## RenderWare source files present
 

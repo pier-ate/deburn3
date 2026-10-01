@@ -28,3 +28,8 @@ address,name,kind,convention,confidence,source,notes
 0x004A4B90,g_manager_4A4B90,data,,guess,disasm,"first byte = flag"
 0x004A71A0,g_raceObj,data,,guess,disasm,"size > 0x2E220"
 0x004D6170,g_graphicsManager,data,,confirmed,disasm,
+0x00015790,CRaceObj::CRaceObj,func,"this=esi",likely,dynamic initializer 0x257580,"constructor of g_raceObj"
+0x0024334D,atexit,func,cdecl,likely,dynamic initializer pattern,
+0x00257470,__allshr,func,,confirmed,Ghidra FID,
+0x00257580,__dynamic_initializer_for__g_raceObj,func,,likely,.CRT$XCU[0],
+0x003B2390,__xc_a?/.CRT$XCU table,data,,confirmed,scan,"13959 initializer pointers to 0x3BFDAC"
