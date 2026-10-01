@@ -7,8 +7,8 @@ The current status comes first, followed by a dated log of session milestones (n
 | Phase | State |
 |---|---|
 | 0. Setup and investigation | ✅ done |
-| 1. Prove the pipeline | 🔄 in progress |
-| 2. Map the binary | ⏳ |
+| 1. Prove the pipeline | ✅ go (multi-file harness cases carried into Phase 3) |
+| 2. Map the binary | ⏳ next |
 | 3. Rebuild the original from extracted pieces | ⏳ |
 | 4. Decompile everything | ⏳ |
 | 5. The final link | ⏳ |
@@ -21,9 +21,19 @@ The current status comes first, followed by a dated log of session milestones (n
 - [~] 1.2 Determine the compiler flags. Best guess `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, no `/GS`, no exceptions. `/O2` vs `/Ox` and `/G5` vs `/G6` vs `/GB` not yet distinguished.
 - [x] 1.3 Check XDK library code against the real `.lib` files. XMV, WMADEC, XPP and DSOUND match 99–100%; XONLINE and XNET match 91–95% (the hotfix differences); D3D is LTCG and only checkable at link time. Tool: `tools/libmatch.py`; table in `docs/research/xbox-platform.md`.
 - [~] 1.4 Test the LTCG harness on 5–10 real game functions. 7 functions match, covering custom conventions (EAX/ECX/EDX/ESI `this`, a float in XMM0, callee-pop). **Verdict so far: option A is viable.** Still to do: multi-file cases to test cross-file inlining.
-- [ ] 1.5 Work out how LTCG orders functions in the output
+- [x] 1.5 Work out how LTCG orders functions. It keeps object link order and definition order, just like non-LTCG builds, so source files are contiguous runs (see `docs/research/ltcg-matching.md`).
 
 ## Log
+
+### 2026-10-01: Session 1, Phase 1 exit gate
+
+**Verdict: GO with option A** (per-function matching in an LTCG harness, then a byte-identical final link).
+- XBE wrapper: reproducible (1.1).
+- Flags: `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`; `/O2`↔`/Ox` and `/G5`/`/G6`/`/GB` still interchangeable on everything tested (1.2).
+- Stock XDK libraries: byte-identical. The hotfixed Live and voice objects get extracted as blobs (1.3).
+- Harness: 7 real functions matched; every mismatch was source shape (1.4).
+- Layout: source files are contiguous runs in link order (1.5).
+- Scope risk carried into Phase 2: RenderWare is LTCG-compiled with the game, so the game↔RenderWare call boundary must be measured.
 
 ### 2026-10-01: Session 1, Phase 1 progress
 

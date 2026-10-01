@@ -80,7 +80,20 @@ which makes it easy to compare source shapes side by side.
 | `/arch:SSE` | confirmed | about 79k `movss` |
 | `/GS` | off | cookie at `0x3C6F44` is never referenced |
 
+## Function layout under LTCG
+
+Tested with `research/phase1/order/` (three files of four functions that call each other in a cycle,
+plus an entry file), using `/O2 /Ob1 /G6 /Gy` and linking with `/OPT:REF`. The output order is the
+same with and without `/GL` + `/LTCG`:
+**object files in link-command order, and functions in definition order within each file.** So:
+
+- Each original `.cpp` should be one contiguous run of functions in `.text`, and the runs follow the
+  project's link order. The game agrees: `CRaceObj` methods sit together at `0x172D0`–`0x17390`, and
+  the save functions at `0x18510`–`0x185F0`.
+- Expect holes. Functions that were inlined everywhere (or unreferenced and dropped by `/OPT:REF`) don't
+  appear, and `/OPT:ICF` can fold identical functions into one copy.
+
 ## Open questions
 
-- Does the harness reproduce cross-file inlining decisions? That needs multi-file cases.
-- Does LTCG's function placement keep source files together? (Phase 1.5.)
+- Does the harness reproduce cross-file inlining decisions? It needs multi-file case support, which is planned for Phase 3 tooling.
+- How do header-defined inline functions that weren't inlined get placed (first file to use them?), and how does ICF interact with them?
