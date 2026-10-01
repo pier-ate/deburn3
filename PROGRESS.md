@@ -38,6 +38,34 @@ The current status comes first, followed by a dated log of session milestones (n
 - [x] Subsystem map (57 ranges) and the ValueDB system decoded (`docs/research/subsystems.md`)
 - [x] First split of game code: **561 source files** (526 with code, contiguous over `0x11000`–`0x1CF05E`); 143 anchored by data, the rest interpolated (`docs/research/file-split.md`)
 
+## Next actions (autonomous work queue; keep this current)
+
+Work top-down and tick items off. Follow `docs/DECOMP_WORKFLOW.md`. Fan out subagents for parallel work
+(rules: agents never open Ghidra, never run git, and own disjoint files). Commit at milestones. Remember
+the persistent rule: harness MATCH is evidence, not proof; only the final full-link SHA-1 proves
+byte-identity.
+
+1. [ ] Integrate the HUD pilot (src/hud, include/hud, harness/hud, docs/research/pilot-hud.md) when it reports; commit.
+2. [ ] Merge shared headers from the pilots:
+   - replace `include/render/vec2.h` and `vec4.h` with `include/core`;
+   - change `CLink::owner` to `CTask*`;
+   - move `CStateMachine`/`CgsID`, the 2D library and the sound engine to shared headers;
+   - pick one name for the 0x4D4008 global (`g_thing` vs `g_feLoader`);
+   - add an `include/core/hconst.h` with the H1–H7 header-constant blocks (`xcu-segmentation.md`).
+
+   Re-run `tools/progress.py` and make sure nothing regresses.
+3. [ ] Tooling:
+   - (a) harness/progress read `// FUNCTION:` annotations from included headers;
+   - (b) `tools/xbedata.py` to dump data at a VA (dwords, floats, strings, `.CRT$XCU` entries);
+   - (c) auto-include matched callee TUs as stand-ins;
+   - (d) an `ltcg-full` link-and-diff build of all `src/` against the original.
+4. [ ] Rollout wave 1: compute a bottom-up TU order (callees first) from `build/map/calls.csv` and
+   `config/tu_split.csv`. Launch about 6 agents per wave with about 8 TUs each, in disjoint subsystems.
+   Integrate, commit, update progress. Repeat waves.
+5. [ ] Research agent: identify the `.bss` per-module name hash (`ltcg-data-layout.md` open question).
+6. [ ] Regularly: `python tools/relocs.py && python tools/delink.py` (must stay byte-identical);
+   `python tools/progress.py`; update the status line above and the session log below.
+
 ## Log
 
 ### 2026-10-01: Session 1, Phase 2 exit gate
