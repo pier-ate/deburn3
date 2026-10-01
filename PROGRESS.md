@@ -67,7 +67,7 @@ byte-identity.
 4. [~] Rollout wave 1 **launched** (6 agents, 94 leaf TUs; `config/waves/wave1.json`; bottom-up levels in `config/waves/tu_levels.json`, 100 level-0 TUs). When they report: integrate, apply the state-machine migration from wave1-cg1.md, commit, then plan wave 2 (the remaining level-0 TUs plus level 1+). Original wave-1 plan: compute a bottom-up TU order (callees first) from `build/map/calls.csv` and
    `config/tu_split.csv`. Launch about 6 agents per wave with about 8 TUs each, in disjoint subsystems.
    Integrate, commit, update progress. Repeat waves.
-5. [ ] Research agent: identify the `.bss` per-module name hash (`ltcg-data-layout.md` open question).
+5. [~] Research agent **launched** (2026-10-02): identify the `.bss` per-module name hash (`ltcg-data-layout.md` open question).
 6. [ ] Regularly: `python tools/relocs.py && python tools/delink.py` (must stay byte-identical);
    `python tools/progress.py`; update the status line above and the session log below.
 
