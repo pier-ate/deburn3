@@ -3,7 +3,7 @@
 #ifndef RENDER_TWOD_H
 #define RENDER_TWOD_H
 
-#include "render/vec2.h"
+#include "core/vec2.h"
 
 struct D3DPalette;
 

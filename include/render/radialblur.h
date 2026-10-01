@@ -2,7 +2,7 @@
 #ifndef RENDER_RADIALBLUR_H
 #define RENDER_RADIALBLUR_H
 
-#include "render/vec4.h"
+#include "core/vec4.h"
 
 // Small SSE helpers kept out of line in this TU.
 CVec4 DivideInPlace(CVec4 &v, float s);     // 0x458C0 (v in ECX, s in XMM0, result slot EAX)

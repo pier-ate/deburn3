@@ -3,7 +3,7 @@
 #ifndef AUDIO_PROXIMITYAUDIO_H
 #define AUDIO_PROXIMITYAUDIO_H
 
-#include "render/vec4.h"
+#include "core/vec4.h"
 
 class CProximityAudio
 {

@@ -47,7 +47,7 @@ byte-identity.
 
 1. [ ] Integrate the HUD pilot (src/hud, include/hud, harness/hud, docs/research/pilot-hud.md) when it reports; commit.
 2. [ ] Merge shared headers from the pilots:
-   - replace `include/render/vec2.h` and `vec4.h` with `include/core`;
+   - [x] replace `include/render/vec2.h` and `vec4.h` with `include/core` (added `CVec2::operator+`);
    - change `CLink::owner` to `CTask*`;
    - move `CStateMachine`/`CgsID`, the 2D library and the sound engine to shared headers;
    - pick one name for the 0x4D4008 global (`g_thing` vs `g_feLoader`);

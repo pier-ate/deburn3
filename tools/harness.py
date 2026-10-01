@@ -114,23 +114,40 @@ def map_symbols(mapf):
     return syms
 
 
+LTCG_REGIONS = [(0x11000, 0x1CF05E), (0x1D7030, 0x20F9AE), (0x257580, 0x2CC200)]
+
+
+def original_function_starts():
+    """Function starts for ending original functions: the vetted start set inside the aligned code regions
+    (Ghidra's list still has a few fragments there, e.g. 0x484C5 inside 0x48430), Ghidra's list elsewhere."""
+    vetted_csv = os.path.join(ROOT, "config", "function_starts_vtable_agent.csv")
+    ghidra_csv = os.path.join(ROOT, "build", "map", "functions.csv")
+    inside = lambda v: any(lo <= v < hi for lo, hi in LTCG_REGIONS)
+    starts = set()
+    if os.path.exists(vetted_csv):
+        starts |= {int(l, 16) for l in open(vetted_csv).read().split()[1:]}
+    if os.path.exists(ghidra_csv):
+        starts |= {v for v in (int(l.split(",")[0], 16) for l in open(ghidra_csv).read().splitlines()[1:])
+                   if not (inside(v) and os.path.exists(vetted_csv))}
+    return sorted(starts)
+
+
 def func_insns(code, va, end=None, limit=4096):
     """Linear disassembly until a ret/jmp that isn't skipped over by an earlier forward branch.
-    A jmp to a target outside [va, end) at that point is a tail call and also ends the function
-    (end = next function start when known, otherwise only the branch-reach rule applies)."""
+    `end` (the next known function start) is only used to recognise tail calls: an unconditional jmp
+    past all earlier branches whose target lies outside [va, end) ends the function. Conditional
+    branches always extend the function, so a wrong start in the start list can't truncate it."""
     out, reach = [], va
     for ins in md.disasm(code[:limit], va):
-        if end is not None and ins.address >= end:
-            break
         out.append(ins)
         is_imm = bool(ins.operands) and ins.operands[0].type == capstone.x86.X86_OP_IMM
         if ins.mnemonic.startswith("j") and is_imm:
             t = ins.operands[0].imm
-            outside = t < va or (end is not None and t >= end)
-            if not outside:
+            tail = ins.mnemonic == "jmp" and ins.address >= reach and (t < va or (end is not None and t >= end))
+            if tail:
+                break
+            if t > va:
                 reach = max(reach, t)
-            elif ins.mnemonic == "jmp" and ins.address >= reach:
-                break  # tail call
         if ins.mnemonic in ("ret", "jmp") and ins.address >= reach:
             if ins.mnemonic == "ret" or not is_imm:
                 break
@@ -238,8 +255,7 @@ def main():
     base, tva, text = pe_text(dll)
     syms = map_symbols(mapf)
     orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
-    fcsv = os.path.join(ROOT, "build", "map", "functions.csv")
-    orig_starts = sorted(int(r.split(",")[0], 16) for r in open(fcsv).read().splitlines()[1:]) if os.path.exists(fcsv) else []
+    orig_starts = original_function_starts()
     new_starts = sorted(set(syms.values()))
     orig_img = (orig.base, orig.base + orig.hdr["size_image"])
     new_img = (base, base + 0x1000000)

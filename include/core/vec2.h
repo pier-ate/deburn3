@@ -16,6 +16,15 @@ struct __declspec(align(8)) CVec2
     CVec2() {}
     CVec2(float ax, float ay) : x(ax), y(ay) {}
 
+    // No out-of-line copy found yet; placed first, as in the render pilot's header (header order is address order).
+    CVec2 operator+(const CVec2 &o) const
+    {
+        CVec2 r;
+        r.x = x + o.x;
+        r.y = y + o.y;
+        return r;
+    }
+
     // 0x0002DD80
     CVec2 operator-(const CVec2 &o) const
     {
