@@ -18,6 +18,7 @@
 | [research/flags-investigation.md](research/flags-investigation.md) | Compiler-flag matrix (21 sets) on 17 game functions; x87/inline-asm, `_ftol2`, NRVO and other matching rules |
 | [research/file-split.md](research/file-split.md) | First split of game code into **561 source files** (`config/tu_split.csv`); anchoring method, proposed `src/` layout, problem areas |
 | [research/pilot-core.md](research/pilot-core.md), [pilot-frontend](research/pilot-frontend.md), [pilot-render](research/pilot-render.md) | Phase 4 pilot reports: shared `include/core` maths API, matching rules found, workflow friction |
+| [research/bss-order.md](research/bss-order.md) | **`.bss` order solved:** the front-end identifier hash (1,024 buckets) orders zero-initialised globals; `$S<n>` rule for dynamically initialised ones; `research/phase1/bsshash/predict.py` |
 | [../config/symbols.csv](../config/symbols.csv) | Identified addresses: name, kind, calling convention, confidence, source |
 
 Conventions: give evidence for claims (addresses, harness case files), mark confidence, and keep

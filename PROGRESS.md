@@ -92,7 +92,7 @@ byte-identity.
    Integrate, commit, update progress. Repeat waves.
 5b. [~] **Convention-selection research launched** (2026-10-02): how LTCG picks custom register conventions, plus recipes and a `convprobe` tool for stand-ins. This is the biggest blocker every agent reported (`docs/research/ltcg-conventions.md` when done). Fold the recipes into DECOMP_WORKFLOW.md and pin.h.
 5c. [~] (handed to the consolidation agent) **State-machine migration** once agent F finishes: switch include/frontend and include/gamemodes users to `include/cg1/statemachine.h`, following the per-file list in `docs/research/wave1-cg1.md`. That includes the menuflow driver stub writing +1.0f instead of -1.0f. Re-run progress; nothing may regress.
-5. [~] Research agent **launched** (2026-10-02): identify the `.bss` per-module name hash (`ltcg-data-layout.md` open question).
+5. [x] **`.bss` order solved** (2026-10-02, `docs/research/bss-order.md`). It's a Jenkins-style hash of the plain identifier from C1xx.Dll (seed 0xB170A1BF, 1,024 buckets): zero-initialised globals go by bucket ascending, then most recently declared first. Dynamically initialised (`$S<n>`) globals use min(bucket(name), bucket($S<n>)) descending. Independently re-verified on 200 fresh names (exact). The original fits 498/526 TUs; open items: 28 TUs that don't fit, and about 11 hidden initialisers before H1. `predict.py` can pick names that land in a required bucket. Was: identify the `.bss` per-module name hash (`ltcg-data-layout.md` open question).
 6. [ ] Regularly: `python tools/relocs.py && python tools/delink.py` (must stay byte-identical);
    `python tools/progress.py`; update the status line above and the session log below.
 
