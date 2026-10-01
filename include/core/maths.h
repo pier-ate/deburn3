@@ -60,6 +60,13 @@ inline int Max(int a, int b)
     return r;
 }
 
+// 0x00013B80 (out-of-line copy, head of app_001's module): Max then Min, both expanded (cdecl,
+// three ints on the stack).
+inline int Clamp(int x, int lo, int hi)
+{
+    return Min(Max(x, lo), hi);
+}
+
 // ---------------------------------------------------------------------------------------------
 // x87 helpers.
 
@@ -99,6 +106,33 @@ inline float ATan2(float y, float x)
     return r;
 }
 
+// SSE float min/max, also inline asm: arguments spilled, result through memory
+// (`movss [a]; movss xmm0,[a]; maxss xmm0,[b]; movss [r]`, 0xF6954, 0x4FD36). Out-of-line copy of
+// MaxF at 0x000198E0 (start of game_009, cdecl). MinF has no known copy; it is placed next to MaxF.
+// From include/hud/hudmath.h and include/app/pad.h.
+inline float MinF(float a, float b)
+{
+    float r;
+    __asm movss xmm0, a
+    __asm minss xmm0, b
+    __asm movss r, xmm0
+    return r;
+}
+
+// MERGE (render): include/render/shapeparticles.h still defines an identical MaxF after this
+// header has been included (its guard is defined first), so skip this copy there. Remove the
+// guard once the render header uses this one.
+#ifndef RENDER_SHAPEPARTICLES_H
+inline float MaxF(float a, float b)
+{
+    float r;
+    __asm movss xmm0, a
+    __asm maxss xmm0, b
+    __asm movss r, xmm0
+    return r;
+}
+#endif
+
 // Floor via fist/fisub and the sign of the remainder; out-of-line copy at 0x0001AF40.
 inline float Floor(float x)
 {
@@ -133,5 +167,9 @@ inline float Sqrt(float x)
     __asm movss r, xmm0
     return r;
 }
+
+// acos in degrees (0x000FEFD0; callers are the car physics, 0x118BA8 and 0x12A60D, which push the
+// float and read XMM0). Defined in src/net/net_018.cpp.
+float ACosDeg(float c);
 
 #endif

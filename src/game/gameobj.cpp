@@ -12,7 +12,7 @@ int CRaceObj::Check2d0()
 }
 
 // FUNCTION: 0x000172f0
-void CRaceObj::Set2f0(CThing *t)
+void CRaceObj::Set2f0(CFeLoader *t)
 {
     if (mode == 5) {
         thing = t;
@@ -23,7 +23,7 @@ void CRaceObj::Set2f0(CThing *t)
 // FUNCTION: 0x00017370
 bool CRaceObj::Is370()
 {
-    if (current && current->owner == &sub)
+    if (current && current->owner == reinterpret_cast<CTask *>(&sub))
         return true;
     return false;
 }

@@ -2,7 +2,7 @@
 #include "hud/speedwidget.h"
 
 // Stand-ins for globals owned by other TUs.
-CGameMode     *g_currentMode;
+CRaceObj       g_race;                  // 0x004A71A0 (current, sub)
 CTextDB       *g_textDB;
 CFont         *g_hudFont;
 CRaceState     g_raceState;
@@ -14,8 +14,6 @@ CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
 CTexDict      *g_hudTextures;
-CRaceSub       g_raceSub;
-CRaceObjHud    g_raceObj;
 CPlayerInput **g_playerInputs;
 float          g_padTime, g_worldTime;
 bool           g_hudShowIcon;

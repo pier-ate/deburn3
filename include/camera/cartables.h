@@ -6,7 +6,7 @@
 #ifndef CAMERA_CARTABLES_H
 #define CAMERA_CARTABLES_H
 
-typedef unsigned __int64 CgsID;
+#include "core/defs.h"                // CgsID
 
 enum { NUM_CARS = 67, NUM_TRAFFIC_IDS = 40 };
 

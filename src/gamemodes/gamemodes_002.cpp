@@ -1,8 +1,8 @@
 // Game-mode rules TU (config/tu_split.csv tu 34, 0x23BD0-0x23CF0, .CRT$XCU segment 28).
-// TODO(merge): include the H1 H2 H3 H5 H4 header-constant headers once include/core has them.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "game/raceobj.h"
 #include "gamemodes/gamemode.h"
-#include "gamemodes/statemachine.h"
+#include "cg1/statemachine.h"
 #include "gamemodes/task.h"
 
 struct CFrontEndRequest;
@@ -27,7 +27,7 @@ static float s_boostDrain[BOOSTDRAIN_COUNT] = {
 void ReturnToFrontEnd()
 {
     if (!g_noFrontEndReturn) {
-        reinterpret_cast<CTask *>(g_race.current->owner)->Slot7();
+        g_race.current->owner->Slot7();
         SetupFrontEnd(&g_frontEndRequest);
         g_frontEndFlow.SetState(kFrontEndReturnState, 0);
     }
@@ -43,7 +43,7 @@ bool CGameMode::Slot63()
 // FUNCTION: 0x00023c20
 void CGameMode::DrainBoost(CRacer *racer, int unused, int reason)
 {
-    bool nearlyEmpty = racer->m_boost < 0.1f;
+    bool nearlyEmpty = racer->progress.boost < 0.1f;
     float amount;
 
     switch (reason) {
@@ -67,12 +67,12 @@ void CGameMode::DrainBoost(CRacer *racer, int unused, int reason)
 
     if (reason == BOOSTDRAIN_7 || reason == BOOSTDRAIN_8) {
         if (nearlyEmpty)
-            amount = racer->m_boost;
-        else if (amount >= racer->m_boost)
-            amount = racer->m_boost - 0.01f;
+            amount = racer->progress.boost;
+        else if (amount >= racer->progress.boost)
+            amount = racer->progress.boost - 0.01f;
     }
 
-    racer->m_boost -= amount;
-    if (racer->m_boost < 0.0f)
-        racer->m_boost = 0.0f;
+    racer->progress.boost -= amount;
+    if (racer->progress.boost < 0.0f)
+        racer->progress.boost = 0.0f;
 }

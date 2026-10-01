@@ -1,12 +1,12 @@
 // Stand-ins with the register usage of the real callees, so LTCG picks the same conventions.
-#include "gamemodes/statemachine.h"
+#include "cg1/statemachine.h"
 
 struct CFrontEndRequest { int m_data[8]; };
 
 // 0x1B4260: walk the { id, offset } table; this in EBX, callee-pop.
 CState *CStateMachine::FindState(CgsID id)
 {
-    for (CStateEntry *e = m_table; e->m_id != 0; e++) {
+    for (const CStateEntry *e = m_table; e->m_id != 0; e++) {
         if (e->m_id == id)
             return reinterpret_cast<CState *>(reinterpret_cast<char *>(this) + e->m_offset);
     }
@@ -22,10 +22,10 @@ void CStateMachine::SetState(CgsID id, int arg)
     OnLeave(next, arg);
     CState *prev = m_current;
     m_current = next;
-    if (m_context) {
-        m_contextValue = m_context->m_value;
+    if (m_clock) {
+        m_enterTime = m_clock->m_time;
         if (next)
-            next->m_context = m_context->m_value;
+            next->m_enterTime = m_clock->m_time;
     }
     OnEnter(prev, arg);
 }

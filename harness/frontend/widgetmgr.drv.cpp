@@ -5,7 +5,7 @@
 extern "C" int __cdecl _purecall() { return 0; }
 
 // Stand-ins for the widget virtuals (each lives in its own src/frontend/widgets/ TU).
-#define WIDGET_STUBS(C) int C::Slot0(int arg) { return arg; } void C::Slot1() {}
+#define WIDGET_STUBS(C) int C::Slot0(int arg) { return arg; } void C::Release() {}
 WIDGET_STUBS(C_vt_003AB478)
 WIDGET_STUBS(C_vt_003AB480)
 WIDGET_STUBS(C_vt_003AB488)

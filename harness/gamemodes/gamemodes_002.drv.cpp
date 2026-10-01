@@ -1,7 +1,7 @@
 // Harness driver for src/gamemodes/gamemodes_002.cpp.
 #include "game/raceobj.h"
 #include "gamemodes/gamemode.h"
-#include "gamemodes/statemachine.h"
+#include "cg1/statemachine.h"
 #include "gamemodes/task.h"
 
 struct CFrontEndRequest { int m_data[8]; };
@@ -14,12 +14,15 @@ CStateMachine    g_frontEndFlow;
 float            g_frameTime;
 int              g_sink;
 
-void CStateMachine::Init(int, int, int) {}
-void CStateMachine::Slot1() {}
-void CStateMachine::Slot2() {}
-void CStateMachine::Slot3(int, int) {}
+void CStateMachine::Init(int, const CStateEntry *, CStateClock *) {}
+void CStateMachine::Shutdown() {}
+void CStateMachine::Update() {}
+void CStateMachine::Notify(int, int) {}
 void CStateMachine::OnLeave(CState *, int) {}
 void CStateMachine::OnEnter(CState *, int) {}
+
+void CGameMode::GetQueryValue(int, const CModeQuery *, int *out) { *out = 1; }
+int  CGameMode::BothKindZero(const CRacer *a, const CRacer *) { return a->progress.kind; }
 
 void ReturnToFrontEnd();
 
@@ -33,7 +36,7 @@ public:
 
 void CModeStub::DrainBoost(CRacer *racer, int unused, int reason)
 {
-    if (!racer->m_boostLocked)
+    if (!racer->progress.finished)
         CGameMode::DrainBoost(racer, unused, reason);
 }
 

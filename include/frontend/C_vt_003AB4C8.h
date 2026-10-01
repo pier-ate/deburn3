@@ -1,5 +1,5 @@
 // Widget C_vt_003AB4C8 (g_widgetMgr+0xB9C, size 0xF0; slots 0xEFF90/0xF0910).
-// MERGE ITEM: replaces the opaque declaration in include/frontend/widgetmgr.h.
+// Included by include/frontend/widgetmgr.h (it replaced the opaque declaration there).
 #ifndef FRONTEND_C_VT_003AB4C8_H
 #define FRONTEND_C_VT_003AB4C8_H
 

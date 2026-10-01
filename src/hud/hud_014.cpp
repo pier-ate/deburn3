@@ -1,6 +1,6 @@
 // Speedometer widget (provisional; config/tu_split.csv tu 108, 0x59850-0x59D20, .CRT$XCU seg 102).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "hud/speedwidget.h"
-#include "hud/screenlayout.h"
 
 #include <float.h>
 

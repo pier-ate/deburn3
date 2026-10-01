@@ -4,15 +4,13 @@
 #include "game/racers.h"
 
 // Stand-ins for globals owned by other TUs.
-CInput       g_input;                   // 0x004AE20C
 bool         g_752D33, g_752D80;
 int          g_557A70;
 volatile float g_timeNow;
 float g_timeStep;              // 0x004AE1FC
 CRaceObj     g_race;                    // 0x004A71A0
-CThing       g_thing;                   // 0x004D4008
-int          g_numLocalRacers;          // 0x0073A1C0
-CRacerRecord g_racers[8];               // 0x0073A1D0
+CFeLoader    g_feLoader;                // 0x004D4008
+CRaceState   g_raceState;               // 0x0073A184 (numLocal 0x73A1C0, racerPool 0x73A1D0)
 volatile int g_sink;
 
 void SendRumble(CInput *in, char player) { g_sink = player; }

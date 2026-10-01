@@ -5,7 +5,7 @@
 #ifndef ASSETS_VEHICLEDB_H
 #define ASSETS_VEHICLEDB_H
 
-typedef unsigned __int64 CgsID;
+#include "core/defs.h"                // CgsID
 
 struct CVehicleInfo
 {

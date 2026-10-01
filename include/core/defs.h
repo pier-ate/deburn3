@@ -18,4 +18,8 @@
 //     HEADER_INLINE(float CVec4::GetX() const)
 #define HEADER_INLINE(decl)
 
+// 64-bit hashed identifier (base-40 names; subsystems.md section 5.7): states, vehicles, sounds,
+// unlockables. One typedef for what several headers declared on their own.
+typedef unsigned __int64 CgsID;
+
 #endif

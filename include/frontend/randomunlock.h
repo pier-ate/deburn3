@@ -4,7 +4,7 @@
 
 #include "core/random.h"
 
-typedef unsigned __int64 CgsID;
+#include "core/defs.h"                // CgsID
 
 enum { kNumUnlockables = 100 };
 

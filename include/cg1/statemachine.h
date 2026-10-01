@@ -1,6 +1,6 @@
 // State machines: the F03 owner (interface I07, six virtual slots) and its I01 states.
 //
-// Authoritative shared header (replaces include/frontend/statemachine.h and
+// Authoritative shared header (it replaced the deleted include/frontend/statemachine.h and
 // include/gamemodes/statemachine.h). The base methods are matched in src/cg1/fs/statemachine.cpp
 // (0x1B4170-0x1B42E0); see docs/research/wave1-cg1.md for the evidence behind every name below.
 //
@@ -13,7 +13,7 @@
 #ifndef CG1_STATEMACHINE_H
 #define CG1_STATEMACHINE_H
 
-typedef unsigned __int64 CgsID;         // 64-bit hashed identifier (subsystems.md section 5.7)
+#include "core/defs.h"                // CgsID
 
 // Messages delivered to CState::OnMessage. `context` is always the owner's m_context.
 enum EStateMsg

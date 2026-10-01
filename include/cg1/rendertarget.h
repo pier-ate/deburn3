@@ -5,7 +5,7 @@
 #ifndef CG1_RENDERTARGET_H
 #define CG1_RENDERTARGET_H
 
-#include "cg1/rwcore.h"
+#include "rw/rwcore.h"
 
 class CRenderTarget
 {

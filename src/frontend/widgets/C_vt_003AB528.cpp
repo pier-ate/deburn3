@@ -1,8 +1,9 @@
 // Front-end widget TU (config/tu_split.csv tu 330, 0xEEFD0-0xEF170, .CRT$XCU segment 311; header
 // blocks H1 H2 H3 H5 H4 H6).
-// TODO(merge): include the header-constant headers once include/core has them.
 // The split puts C_vt_003AB4C8::Init (0xEF060) here; it is more likely the first function of
 // C_vt_003AB4C8's own file (its virtuals follow at 0xEFF90 and 0xF0910).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
 #include "frontend/C_vt_003AB528.h"
 #include "frontend/C_vt_003AB4C8.h"
 

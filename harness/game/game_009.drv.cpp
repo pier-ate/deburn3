@@ -1,5 +1,5 @@
 // Harness driver for src/game/game_009.cpp: call sites shaped like the originals.
-#include "app/pad.h"
+#include "game/input.h"
 
 volatile float g_timeNow;               // 0x004AE200
 float g_timeStep;                       // 0x004AE1FC

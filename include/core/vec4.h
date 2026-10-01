@@ -95,6 +95,51 @@ struct __declspec(align(16)) CVec4
 
     float GetZ() const { return z; }                        // 0x000116D0
 
+    // 0x00013BD0 (app_001): this in ECX, o pushed, return slot in EAX (ret 4). Returns by value,
+    // like operator*=.
+    CVec4 operator+=(const CVec4 &o)
+    {
+        v = _mm_add_ps(v, o.v);
+        return *this;
+    }
+
+    // 0x00013C10 (app_001): |xyz| (this in EAX, result in XMM0).
+    float Length() const
+    {
+        __m128 sq = _mm_mul_ps(v, v);
+        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+        __m128 len = _mm_add_ss(sq, yzwx);
+        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+        CVec4 t;
+        t.v = _mm_add_ss(len, zwxy);
+        t.v = _mm_sqrt_ss(t.v);
+        float r;
+        _mm_store_ss(&r, t.v);
+        return r;
+    }
+
+    // 0x00013C60 (app_001): xyz dot product (this in ECX, o in EAX, result in XMM0).
+    float Dot(const CVec4 &o) const
+    {
+        __m128 sq = _mm_mul_ps(v, o.v);
+        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+        __m128 len = _mm_add_ss(sq, yzwx);
+        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+        len = _mm_add_ss(len, zwxy);
+        float r;
+        _mm_store_ss(&r, len);
+        return r;
+    }
+
+    // 0x0002C0D0: Normalise that also returns the length (this in EAX, length in XMM0; 54 callers
+    // across the game). Defined in src/gamemodes/gamemodes_016.cpp, the module holding the code;
+    // LTCG still inlines it across modules.
+    float NormaliseLength();
+
+    // 0x000FF030: fast normalise with the rsqrtss estimate, returning the inverse length (this in
+    // EAX, result in XMM0). Defined in src/net/net_019.cpp.
+    float NormaliseFast();
+
     // Componentwise product.
     CVec4 operator*(const CVec4 &o) const
     {
@@ -111,5 +156,62 @@ struct __declspec(align(16)) CVec4
         return r;
     }
 };
+
+// ---------------------------------------------------------------------------------------------
+// Free helpers (from the vehicle wave; carentity.h).
+
+// a + b. Kept a by-value helper: accumulating through it (`m_force = Vec4Add(m_force, f)`) keeps
+// the store ahead of later loads from the same object, as in 0x106500; a direct
+// `m_force.v = _mm_add_ps(...)` lets VC hoist them (wave1-audio-vehicle-camera.md rule 2).
+inline CVec4 Vec4Add(const CVec4 &a, const CVec4 &b)
+{
+    CVec4 r;
+    r.v = _mm_add_ps(a.v, b.v);
+    return r;
+}
+
+inline CVec4 Vec4Sub(const CVec4 &a, const CVec4 &b)
+{
+    CVec4 r;
+    r.v = _mm_sub_ps(a.v, b.v);
+    return r;
+}
+
+// 0x000328F0 (render_005): a x b with SSE shuffles, a.yzx * b.zxy - a.zxy * b.yzx (w = 0).
+// include/render/vec4ext.h still has the same body as `Cross` (render merge item).
+inline CVec4 Vec4Cross(const CVec4 &a, const CVec4 &b)
+{
+    __m128 a1 = _mm_shuffle_ps(a.v, a.v, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(b.v, b.v, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    CVec4 r;
+    r.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    return r;
+}
+
+// a + (b - a) * t in SSE inline asm (from the HUD pilot). The HUD code spills both addresses to
+// stack slots (b's first) and reloads them into ESI/EDI. Referencing the parameters directly in
+// the asm (as references or as pointers) lets VC fold a constant address into `mov esi, imm`;
+// going through pointer locals reproduces the spill. No out-of-line copy found.
+inline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
+{
+    const CVec4 *pb = &b;
+    const CVec4 *pa = &a;
+    CVec4 r;
+    __asm
+    {
+        mov     esi, pa
+        mov     edi, pb
+        movaps  xmm0, [edi]
+        subps   xmm0, [esi]
+        movss   xmm1, t
+        shufps  xmm1, xmm1, 0
+        mulps   xmm0, xmm1
+        addps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+}
 
 #endif

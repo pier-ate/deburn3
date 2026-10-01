@@ -5,6 +5,8 @@
 #ifndef AUDIO_SOUNDMGR_H
 #define AUDIO_SOUNDMGR_H
 
+#include "audio/soundparams.h"
+
 extern "C" void AudioBeginFrame();      // 0x001F5810 (RW audio side; sets 0x41B41C)
 extern "C" void AudioEndFrame();        // 0x001F5840 (clears 0x41B41C, counts frames in 0x41B418)
 
@@ -47,7 +49,10 @@ public:
     }
 
     bool          m_surround;           // +0x0004 (XGetAudioFlags reported Dolby surround)
-    char          m_pad0005[0x2DFC - 0x5];
+    char          m_pad0005[0x4E4 - 0x5];
+    CSoundBankList m_banks;             // +0x04E4 (0x0040B7F4), was g_soundBanks
+    CSoundPlayer  m_player;             // +0x0534 (0x0040B844), was g_soundPlayer
+    char          m_pad2DC4[0x2DFC - 0x2DC4];
     void         *m_effects;            // +0x2DFC DSP effect image from 0x209FF0
     char          m_pad2E00[4];
     bool          m_effectsOn;          // +0x2E04

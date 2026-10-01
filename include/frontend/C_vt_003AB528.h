@@ -1,5 +1,5 @@
 // Widget C_vt_003AB528 (g_widgetMgr+0xE38, size 0x38): a list of up to 9 heap blocks.
-// MERGE ITEM: replaces the opaque declaration in include/frontend/widgetmgr.h.
+// Included by include/frontend/widgetmgr.h (it replaced the opaque declaration there).
 #ifndef FRONTEND_C_VT_003AB528_H
 #define FRONTEND_C_VT_003AB528_H
 

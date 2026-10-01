@@ -1,8 +1,8 @@
 // Harness driver for src/game/game_005.cpp: call sites shaped like the originals.
-#include "game/input.h"
+#include "game/raceobj.h"
 
 // Stand-ins for globals owned by other TUs.
-CInput     g_input;                     // 0x004AE20C
+CRaceObj   g_race;                      // 0x004A71A0 (input at +0x706C = 0x004AE20C)
 CPadDevice g_padDevices[kNumPads];      // 0x004AE2A4
 bool       g_752D33;
 int        g_557A70;
@@ -39,8 +39,8 @@ bool ResetInput(CInput *in)
 extern "C" __declspec(dllexport) bool HarnessEntry(CCar *car)
 {
     // 0x18d9a0: mov dl,[ebx+0x27d0]; xorps xmm0,xmm0; push 0xffff; mov ecx,0x4ae20c; call
-    g_input.SetLargeHold(car->player, 0.0f, 0xffff);
+    g_race.input.SetLargeHold(car->player, 0.0f, 0xffff);
     if (!car->b19a8)
         car->b18f8 = false;
-    return ResetInput(&g_input);
+    return ResetInput(&g_race.input);
 }

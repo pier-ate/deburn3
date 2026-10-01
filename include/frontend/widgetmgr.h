@@ -6,129 +6,119 @@
 #define FRONTEND_WIDGETMGR_H
 
 #include "frontend/component.h"
+#include "frontend/feheap.h"            // CFeWidget, the I11 base (was CWidget here)
+#include "frontend/C_vt_003AB4C8.h"
+#include "frontend/C_vt_003AB528.h"
+#include "frontend/C_vt_003AB548.h"
 
-// I11: slot 0 pops 4 bytes of arguments, slot 1 none. Roles still unknown.
-class CWidget
-{
-public:
-    virtual int  Slot0(int arg) = 0;
-    virtual void Slot1() = 0;
-};
+// I11 (CFeWidget, include/frontend/feheap.h): slot 0 pops 4 bytes of arguments, slot 1 (Release)
+// none. The widgets with known layouts have their own headers (included above); the rest are
+// opaque here: the base takes 0xC bytes (vptr, m_next, m_layer, m_active, m_0B).
+#define DECLARE_WIDGET_METHODS public:     int  Slot0(int arg);     void Release();
 
-#define DECLARE_WIDGET_METHODS public:     int  Slot0(int arg);     void Slot1();
-
-class C_vt_003AB478 : public CWidget       // size <= 0x88
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x84];
-};
-
-class C_vt_003AB480 : public CWidget       // size <= 0x6c
+class C_vt_003AB478 : public CFeWidget       // size <= 0x88
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x68];
+    char m_data[0x7c];
 };
 
-class C_vt_003AB488 : public CWidget       // size <= 0xe0
+class C_vt_003AB480 : public CFeWidget       // size <= 0x6c
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0xdc];
+    char m_data[0x60];
 };
 
-class C_vt_003AB490 : public CWidget       // size <= 0x2c
+class C_vt_003AB488 : public CFeWidget       // size <= 0xe0
+{
+    DECLARE_WIDGET_METHODS
+private:
+    char m_data[0xd4];
+};
+
+class C_vt_003AB490 : public CFeWidget       // size <= 0x2c
 {
     DECLARE_WIDGET_METHODS
 public:
     void SetText(int style, const unsigned short *text);   // 0xC9240 (this ECX, style EAX)
 private:
-    char m_data[0x28];
+    char m_data[0x20];
 };
 
-class C_vt_003AB498 : public CWidget       // size <= 0x30
+class C_vt_003AB498 : public CFeWidget       // size <= 0x30
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x2c];
+    char m_data[0x24];
 };
 
-class C_vt_003AB4A0 : public CWidget       // size <= 0x1c
+class C_vt_003AB4A0 : public CFeWidget       // size <= 0x1c
 {
     DECLARE_WIDGET_METHODS
 public:
     void Refresh();                                         // 0xD3AF0 (this EDI)
 private:
-    char m_data[0x18];
+    char m_data[0x10];
 };
 
-class C_vt_003AB4A8 : public CWidget       // size <= 0x40
+class C_vt_003AB4A8 : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x3c];
+    char m_data[0x34];
 };
 
-class C_vt_003AB4B0 : public CWidget       // size <= 0x1c
+class C_vt_003AB4B0 : public CFeWidget       // size <= 0x1c
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x18];
+    char m_data[0x10];
 };
 
-class C_vt_003AB4B8 : public CWidget       // size <= 0x258
+class C_vt_003AB4B8 : public CFeWidget       // size <= 0x258
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x254];
+    char m_data[0x24c];
 };
 
-class C_vt_003AB4C0 : public CWidget       // size <= 0x78
+class C_vt_003AB4C0 : public CFeWidget       // size <= 0x78
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x74];
+    char m_data[0x6c];
 };
 
-class C_vt_003AB4C8 : public CWidget       // size <= 0xf0
+class C_vt_003AB4D0 : public CFeWidget       // size <= 0x9f0
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0xec];
+    char m_data[0x9e4];
 };
 
-class C_vt_003AB4D0 : public CWidget       // size <= 0x9f0
+class C_vt_003AB4D8 : public CFeWidget       // size <= 0xc
+{
+    DECLARE_WIDGET_METHODS
+};
+
+class C_vt_003AB4E0 : public CFeWidget       // size <= 0x268
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x9ec];
+    char m_data[0x25c];
 };
 
-class C_vt_003AB4D8 : public CWidget       // size <= 0xc
+class C_vt_003AB4E8 : public CFeWidget       // size <= 0x100
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x8];
-};
-
-class C_vt_003AB4E0 : public CWidget       // size <= 0x268
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x264];
-};
-
-class C_vt_003AB4E8 : public CWidget       // size <= 0x100
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char             m_data04[0x1c];
+    char             m_data0C[0x14];
     C_vt_003A9AEC    m_component;          // +0x20
     char             m_data70[0x90];
 };
 
-class C_vt_003AB4F0 : public CWidget       // size <= 0x70
+class C_vt_003AB4F0 : public CFeWidget       // size <= 0x70
 {
     DECLARE_WIDGET_METHODS
 public:
@@ -138,11 +128,8 @@ public:
     void Start(int mode);                                   // 0xB9C30 (this ESI)
     void Update();                                          // 0xBA100 (this ESI)
 
-    // Fields as used by the screens that drive it inline (placeholders).
-    char   m_04[4];
-    short  m_layer;                     // +0x08
-    bool   m_active;                    // +0x0A
-    bool   m_0b;                        // +0x0B
+    // Fields as used by the screens that drive it inline (placeholders); m_layer, m_active and
+    // m_0B are CFeWidget's.
     char   m_0c[0x20 - 0x0c];
     int    m_handle;                    // +0x20
     char   m_24[0x5c - 0x24];
@@ -157,214 +144,200 @@ public:
     char   m_6a[6];
 };
 
-class C_vt_003AB4F8 : public CWidget       // size <= 0x20
+class C_vt_003AB4F8 : public CFeWidget       // size <= 0x20
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x1c];
+    char m_data[0x14];
 };
 
-class C_vt_003AB500 : public CWidget       // size <= 0x208
+class C_vt_003AB500 : public CFeWidget       // size <= 0x208
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x204];
+    char m_data[0x1fc];
 };
 
-class C_vt_003AB508 : public CWidget       // size <= 0x50
+class C_vt_003AB508 : public CFeWidget       // size <= 0x50
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x4c];
+    char m_data[0x44];
 };
 
-class C_vt_003AB510 : public CWidget       // size <= 0x30
+class C_vt_003AB510 : public CFeWidget       // size <= 0x30
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x2c];
+    char m_data[0x24];
 };
 
-class C_vt_003AB518 : public CWidget       // size <= 0xb4
+class C_vt_003AB518 : public CFeWidget       // size <= 0xb4
 {
     DECLARE_WIDGET_METHODS
 public:
     bool IsDone();                                          // 0xC3C70 (this EAX)
 private:
-    char m_data[0xb0];
+    char m_data[0xa8];
 };
 
-class C_vt_003AB520 : public CWidget       // size <= 0x1c8
+class C_vt_003AB520 : public CFeWidget       // size <= 0x1c8
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x1c4];
+    char m_data[0x1bc];
 };
 
-class C_vt_003AB528 : public CWidget       // size <= 0x38
+class C_vt_003AB530 : public CFeWidget       // size <= 0xc0
+{
+    DECLARE_WIDGET_METHODS
+private:
+    char m_data[0xb4];
+};
+
+class C_vt_003AB538 : public CFeWidget       // size <= 0x5e0
+{
+    DECLARE_WIDGET_METHODS
+private:
+    char m_data[0x5d4];
+};
+
+class C_vt_003AB540 : public CFeWidget       // size <= 0x870
+{
+    DECLARE_WIDGET_METHODS
+private:
+    char m_data[0x864];
+};
+
+class C_vt_003AB550 : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 private:
     char m_data[0x34];
 };
 
-class C_vt_003AB530 : public CWidget       // size <= 0xc0
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0xbc];
-};
-
-class C_vt_003AB538 : public CWidget       // size <= 0x5e0
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x5dc];
-};
-
-class C_vt_003AB540 : public CWidget       // size <= 0x870
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x86c];
-};
-
-class C_vt_003AB548 : public CWidget       // size <= 0x30
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x2c];
-};
-
-class C_vt_003AB550 : public CWidget       // size <= 0x40
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x3c];
-};
-
-class C_vt_003AB558 : public CWidget       // size <= 0xd8
+class C_vt_003AB558 : public CFeWidget       // size <= 0xd8
 {
     DECLARE_WIDGET_METHODS
 public:
     // 0xF0EA0 (this ESI, flag CL, the rest on the stack): lays out a vertical menu.
     void Setup(float x, float y, float itemH, float gap, short *cursor, struct CMenuItem *items, bool flag, float width);
 private:
-    char m_data[0xd4];
+    char m_data[0xcc];
 };
 
-class C_vt_003AB560 : public CWidget       // size <= 0xe90
+class C_vt_003AB560 : public CFeWidget       // size <= 0xe90
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0xe8c];
+    char m_data[0xe84];
 };
 
-class C_vt_003AB568 : public CWidget       // size <= 0x690
+class C_vt_003AB568 : public CFeWidget       // size <= 0x690
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x68c];
+    char m_data[0x684];
 };
 
-class C_vt_003AB570 : public CWidget       // size <= 0x40
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x3c];
-};
-
-class C_vt_003AB578 : public CWidget       // size <= 0x40
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x3c];
-};
-
-class C_vt_003AB580 : public CWidget       // size <= 0x40
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x3c];
-};
-
-class C_vt_003AB588 : public CWidget       // size <= 0x5c
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x58];
-};
-
-class C_vt_003AB590 : public CWidget       // size <= 0x20
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x1c];
-};
-
-class C_vt_003AB598 : public CWidget       // size <= 0x1c
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x18];
-};
-
-class C_vt_003AB5A0 : public CWidget       // size <= 0x98
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x94];
-};
-
-class C_vt_003AB5A8 : public CWidget       // size <= 0x3220
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x321c];
-};
-
-class C_vt_003AB5B0 : public CWidget       // size <= 0x20
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x1c];
-};
-
-class C_vt_003AB5B8 : public CWidget       // size <= 0xf0
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0xec];
-};
-
-class C_vt_003AB5C0 : public CWidget       // size <= 0x38
+class C_vt_003AB570 : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 private:
     char m_data[0x34];
 };
 
-class C_vt_003AB5C8 : public CWidget       // size <= 0xd8
+class C_vt_003AB578 : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0xd4];
+    char m_data[0x34];
 };
 
-class C_vt_003AB5D0 : public CWidget       // size <= 0xb8
+class C_vt_003AB580 : public CFeWidget       // size <= 0x40
+{
+    DECLARE_WIDGET_METHODS
+private:
+    char m_data[0x34];
+};
+
+class C_vt_003AB588 : public CFeWidget       // size <= 0x5c
+{
+    DECLARE_WIDGET_METHODS
+private:
+    char m_data[0x50];
+};
+
+class C_vt_003AB590 : public CFeWidget       // size <= 0x20
+{
+    DECLARE_WIDGET_METHODS
+private:
+    char m_data[0x14];
+};
+
+class C_vt_003AB598 : public CFeWidget       // size <= 0x1c
+{
+    DECLARE_WIDGET_METHODS
+private:
+    char m_data[0x10];
+};
+
+class C_vt_003AB5A0 : public CFeWidget       // size <= 0x98
+{
+    DECLARE_WIDGET_METHODS
+private:
+    char m_data[0x8c];
+};
+
+class C_vt_003AB5A8 : public CFeWidget       // size <= 0x3220
+{
+    DECLARE_WIDGET_METHODS
+private:
+    char m_data[0x3214];
+};
+
+class C_vt_003AB5B0 : public CFeWidget       // size <= 0x20
+{
+    DECLARE_WIDGET_METHODS
+private:
+    char m_data[0x14];
+};
+
+class C_vt_003AB5B8 : public CFeWidget       // size <= 0xf0
+{
+    DECLARE_WIDGET_METHODS
+private:
+    char m_data[0xe4];
+};
+
+class C_vt_003AB5C0 : public CFeWidget       // size <= 0x38
+{
+    DECLARE_WIDGET_METHODS
+private:
+    char m_data[0x2c];
+};
+
+class C_vt_003AB5C8 : public CFeWidget       // size <= 0xd8
+{
+    DECLARE_WIDGET_METHODS
+private:
+    char m_data[0xcc];
+};
+
+class C_vt_003AB5D0 : public CFeWidget       // size <= 0xb8
 {
     DECLARE_WIDGET_METHODS
 public:
     void Func_D4700(int a, int b, int c);                   // 0xD4700 (this on the stack, c in EDX)
 private:
-    char m_data[0xb4];
+    char m_data[0xac];
 };
 
-class C_vt_003AB5D8 : public CWidget       // size <= 0x48
+class C_vt_003AB5D8 : public CFeWidget       // size <= 0x48
 {
     DECLARE_WIDGET_METHODS
 private:
-    char m_data[0x44];
+    char m_data[0x3c];
 };
 
 #undef DECLARE_WIDGET_METHODS

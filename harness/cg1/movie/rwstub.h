@@ -1,7 +1,7 @@
 // RenderWare stand-ins shared by the cg1 harness drivers: pinned so they keep cdecl, like the
 // extracted RenderWare code the game calls.
 #include "common/pin.h"
-#include "cg1/rwcore.h"
+#include "rw/rwcore.h"
 
 int g_rwSink;
 volatile double g_rwDouble;

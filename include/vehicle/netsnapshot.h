@@ -5,7 +5,9 @@
 #ifndef VEHICLE_NETSNAPSHOT_H
 #define VEHICLE_NETSNAPSHOT_H
 
-enum { SNAP_MAX_RACERS = 6 };
+#include "game/racers.h"
+
+enum { SNAP_MAX_RACERS = kMaxRacers };
 
 struct CSnapRacer                       // 8 bytes per racer at header+0x28
 {
@@ -44,31 +46,8 @@ struct CSnapshotBuffer
 
 extern CSnapshotBuffer g_snapshot;      // 0x0064B288
 
-// --- Other modules' state read by FillHeader (TODO(merge): owners' headers) -----------------
-// Race state at 0x0073A184 (include/hud/racestate.h has the HUD's view as CRaceState; its
-// racers[10] is really racers[6] followed by the two counts below).
-struct CSnapRaceRacer
-{
-    char pad000[0x69];
-    char flag;                          // +0x69
-    char pad06A[0x1970 - 0x6A];
-    int  snapA;                         // +0x1970
-    int  snapB;                         // +0x1974
-};
-
-struct CSnapRaceState                   // view of 0x0073A184
-{
-    char            pad00[0x0C];
-    int             f0c, f10;           // 0x73A190, 0x73A194
-    char            pad14[0x18 - 0x14];
-    int             numRacers;          // 0x73A19C
-    char            pad1C[0x24 - 0x1C];
-    CSnapRaceRacer *racers[SNAP_MAX_RACERS];   // 0x73A1A8
-    int             numLocal;           // 0x73A1C0
-    int             numRemote;          // 0x73A1C4
-};
-extern CSnapRaceState g_snapRaceState;  // 0x0073A184
-
+// --- Other modules' state read by FillHeader -----------------
+// The race state (counts at 0x73A1C0/4, racers) is include/game/racers.h.
 struct CSnapSession { char pad[0x70]; __int64 id; };
 extern CSnapSession *g_session;         // 0x004D5370
 

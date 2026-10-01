@@ -1,6 +1,6 @@
 // Button-prompt widget (provisional; config/tu_split.csv tu 99, 0x511C0-0x51650, .CRT$XCU seg 93).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "hud/buttonwidget.h"
-#include "hud/screenlayout.h"
 
 #include <float.h>
 
@@ -20,8 +20,8 @@ bool CButtonWidget::Init(int player, int anchor, int flags)
     m_sprites[BONUS] = 0;
     m_button = g_hudTextures->Find("A_Button");
     m_bonusEvent = false;
-    if (g_currentMode && g_currentMode->owner == &g_raceSub && g_raceSub.event)
-        m_bonusEvent = IsBonusEvent(g_raceSub.event->id);
+    if (g_race.current && g_race.current->owner == reinterpret_cast<CTask *>(&g_race.sub) && g_race.sub.event)
+        m_bonusEvent = IsBonusEvent(g_race.sub.event->id);
     return true;
 }
 
@@ -34,7 +34,7 @@ void CButtonWidget::Update(float dt)
     CPlayerInput *pad = *g_playerInputs;
     bool recent = false;
 
-    if (g_raceObj.IsShowingReplay()) {
+    if (g_race.IsShowingReplay()) {
         CPlayerCar *car = GetPlayerCar(0);
         float since = g_worldTime - car->lastBoostTime;
         if (since >= 0.0f && since <= 0.9f)
@@ -69,7 +69,7 @@ void CButtonWidget::Update(float dt)
     if (stick > 1.0f)
         stick = 1.0f;
 
-    if (stick == 0.0f && !recent && !(g_hudShowIcon && g_raceObj.IsShowingReplay())) {
+    if (stick == 0.0f && !recent && !(g_hudShowIcon && g_race.IsShowingReplay())) {
         CVec4 white;
         white.x = white.y = white.z = white.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);

@@ -17,7 +17,7 @@ float      g_feScreenTimer;
 int        g_feScreenPhase;
 bool       g_feFlag_55927D;
 bool       g_feFlag_55927F;
-CInput     g_input;
+CRaceObj   g_race;                      // 0x004A71A0 (input at +0x706C)
 CTextBank *g_textBank;
 int        g_feSink[16];
 

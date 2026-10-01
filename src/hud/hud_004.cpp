@@ -1,6 +1,6 @@
 // Distance widget (provisional; config/tu_split.csv tu 96, 0x50200-0x50790, .CRT$XCU seg 90).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "hud/distancewidget.h"
-#include "hud/screenlayout.h"
 
 #include <float.h>
 

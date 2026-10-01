@@ -1,9 +1,12 @@
-// Minimal RenderWare 3.6 declarations used by the engine-services code (cg1). RenderWare itself
-// stays as extracted code; its API is plain C (cdecl, arguments pushed, caller-pop), even though
-// it sits inside the LTCG image. Only the fields the game touches directly are declared.
-// MERGE ITEM: move to a shared include/rw/ header once one exists.
-#ifndef CG1_RWCORE_H
-#define CG1_RWCORE_H
+// Minimal RenderWare 3.6 declarations (cameras and rasters, first used by the engine-services code
+// in cg1). RenderWare itself stays as extracted code; its API is plain C (cdecl, arguments
+// pushed, caller-pop), even though it sits inside the LTCG image. Only the fields the game
+// touches directly are declared. Moved from include/cg1/rwcore.h (header consolidation).
+// MERGE ITEM (render): include/rw/rwcore_min.h holds the render side's RW declarations (vectors,
+// Xbox driver state caches); the two should become one rwcore.h. The shared typedefs are
+// identical, so both headers can be included together meanwhile.
+#ifndef RW_RWCORE_H
+#define RW_RWCORE_H
 
 typedef float RwReal;
 typedef int   RwInt32;

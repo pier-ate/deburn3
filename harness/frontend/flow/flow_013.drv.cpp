@@ -59,15 +59,15 @@ void SetRect(float *r) { g_flowMessage.value = r[0] + r[1]; }
 C_vt_003AC158 g_state478;
 C_vt_003AC140 g_state490;
 
-// Other ChangeState callers, as in the game (270 sites, various owners and args).
+// Other SetState callers, as in the game (270 sites, various owners and args).
 extern "C" __declspec(dllexport) void OtherCaller1(CStateMachine *sm, int arg)
 {
-    sm->ChangeState(kState_138, arg);
+    sm->SetState(kState_138, arg);
 }
 extern "C" __declspec(dllexport) void OtherCaller2(CStateMachine **psm)
 {
-    psm[1]->ChangeState(kState_0C0, 1);
-    psm[2]->ChangeState(kState_490, 0);
+    psm[1]->SetState(kState_0C0, 1);
+    psm[2]->SetState(kState_490, 0);
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b)

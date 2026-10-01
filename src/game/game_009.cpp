@@ -1,8 +1,8 @@
 // Menu input from a pad (config/tu_split.csv tu 17, 0x198E0-0x19FB0). The first two functions are
-// out-of-line copies of header inlines (include/app/pad.h), placed at the start of the first
+// out-of-line copies of header inlines (include/game/input.h), placed at the start of the first
 // module that calls them out of line.
 #include "core/defs.h"
-#include "app/pad.h"
+#include "game/input.h"
 
 // FUNCTION: 0x000198e0 ?MaxF@@
 HEADER_INLINE(float MaxF(float a, float b))

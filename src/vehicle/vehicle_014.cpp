@@ -8,10 +8,10 @@ bool CSnapshotBuffer::FillHeader()
 {
     hdr.f08 = f80;
     hdr.state = 1;
-    hdr.numLocal = g_snapRaceState.numLocal;
-    hdr.numRemote = g_snapRaceState.numRemote;
-    hdr.f18 = g_snapRaceState.f0c;
-    hdr.f1c = g_snapRaceState.f10;
+    hdr.numLocal = g_raceState.numLocal;
+    hdr.numRemote = g_raceState.numRemote;
+    hdr.f18 = g_raceState.f0c;
+    hdr.f1c = g_raceState.f10;
     hdr.sessionId = g_session->id;
 
     // A switch that sets a flag, with case 1 written out: its label survives lowering and gives the
@@ -41,16 +41,16 @@ bool CSnapshotBuffer::FillHeader()
     }
 
     hdr.size = highWater - base;
-    if (hdr.numLocal + hdr.numRemote != g_snapRaceState.numRacers)
+    if (hdr.numLocal + hdr.numRemote != g_raceState.numRacers)
         return false;
 
     for (int i = 0; i < SNAP_MAX_RACERS; i++) {
         CSnapRacer &out = hdr.racers[i];
-        if (i < g_snapRaceState.numRacers) {
-            CSnapRaceRacer *r = g_snapRaceState.racers[i];
-            out.a = r->snapA;
-            out.b = r->snapB;
-            hdr.racerFlag[i] = r->flag;
+        if (i < g_raceState.numRacers) {
+            CRacer *r = g_raceState.racers[i];
+            out.a = r->progress.snapA;
+            out.b = r->progress.snapB;
+            hdr.racerFlag[i] = r->snapFlag;
         } else {
             out.a = 0;
             out.b = 0;

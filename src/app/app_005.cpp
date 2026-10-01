@@ -1,5 +1,5 @@
 // Controller queries, part 3 (config/tu_split.csv tu 26, 0x21030-0x211B0). See app_003.cpp.
-#include "app/pad.h"
+#include "game/input.h"
 
 // FUNCTION: 0x00021030
 float CPad::Button14()

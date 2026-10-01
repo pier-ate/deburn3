@@ -1,6 +1,10 @@
 // World streaming / traffic TU (config/tu_split.csv tu 512, 0x19E2A0-0x19EBA0, .CRT$XCU
 // segment 493; header blocks H1 H2 H3 H4 H5).
-// TODO(merge): include the header-constant headers once include/core has them.
+#include "core/hconst/h1.h"
+#include "core/hconst/h2.h"
+#include "core/hconst/h3.h"
+#include "core/hconst/h4.h"
+#include "core/hconst/h5.h"
 #include "world/roadnet.h"
 #include "world/trafficlight.h"
 

@@ -415,8 +415,8 @@ bool IsBonusEvent(unsigned __int64 id)
     return false;
 }
 
-// ---- 0x17310 CRaceObjHud::IsShowingReplay (this=EAX, ret AL)
-bool CRaceObjHud::IsShowingReplay()
+// ---- 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL)
+bool CRaceObj::IsShowingReplay()
 {
     return *(int *)((char *)this + 0x2E1D0) != 0;
 }

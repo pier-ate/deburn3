@@ -277,4 +277,73 @@ inline CVec4 QuatUp(const CVec4 &q)
     return r;
 }
 
+// 0x00013CA0 (app_001): p * m for a point (w ignored): x*right + pos + y*up + z*at. SSE inline
+// asm that names m and p, so both stay on the stack (cdecl) and the result goes through a local
+// copied out with integer moves; return slot in EAX.
+inline CVec4 TransformPoint(const CMatrix &m, const CVec4 &p)
+{
+    CVec4 r;
+    __asm {
+        mov     esi, m
+        mov     edi, p
+        movss   xmm0, [edi]
+        shufps  xmm0, xmm0, 0
+        mulps   xmm0, [esi]
+        addps   xmm0, [esi + 0x30]
+        movss   xmm1, [edi + 4]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, [esi + 0x10]
+        addps   xmm0, xmm1
+        movss   xmm1, [edi + 8]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, [esi + 0x20]
+        addps   xmm0, xmm1
+        movaps  r, xmm0
+    }
+    return r;
+}
+
+// 0x00013D10 (app_001): rotation matrix of a unit quaternion (rows as QuatRight, QuatUp and the
+// at row; w and the translation row are left unset). q in EDX, return slot in EAX.
+inline CMatrix QuatToMatrix(const CVec4 &q)
+{
+    CVec4 s = q * SQRT2;
+    float xx = s.x * s.x;
+    float yz = s.z * s.y;
+    float xy = s.y * s.x;
+    float wx = s.w * s.x;
+    float xz = s.z * s.x;
+    float wz = s.w * s.z;
+    float wy = s.w * s.y;
+    float yy = s.y * s.y;
+    float zz = s.z * s.z;
+    CMatrix m;
+    m.row[0].x = 1.0f - yy - zz;
+    m.row[0].y = wz + xy;
+    m.row[0].z = xz - wy;
+    m.row[1].x = xy - wz;
+    m.row[1].y = 1.0f - xx - zz;
+    m.row[1].z = wx + yz;
+    m.row[2].x = wy + xz;
+    m.row[2].y = yz - wx;
+    m.row[2].z = 1.0f - xx - yy;
+    return m;
+}
+
+// A rotation (unit quaternion) and a position. Placeholder name.
+struct CQuatPos
+{
+    CVec4 rot;                          // +0x00
+    CVec4 pos;                          // +0x10
+
+    // 0x00013E50 (app_001): this in EAX, return slot pushed (ret 4).
+    CMatrix ToMatrix() const
+    {
+        CMatrix m;
+        m = QuatToMatrix(rot);
+        m.row[3].v = pos.v;
+        return m;
+    }
+};
+
 #endif

@@ -2,8 +2,12 @@
 // One function: the custom draw callback that hud_006 installs on its icon sprite. The icon is
 // four polygons (left/right/up/down arrows) that light up with the player's steering, pulsing
 // twice a second, then drawn a second time mirrored as a glow.
+#include "core/hconst/h1.h"
+#include "core/hconst/h2.h"
+#include "core/hconst/h3.h"
+#include "core/hconst/h4.h"
+#include "core/hconst/h5.h"
 #include "hud/hudwidget.h"
-#include "hud/screenlayout.h"
 #include "hud/racestate.h"
 
 // Texture coordinates of the icon in its 128x128 texture (seg 89 entries 1496-1501).

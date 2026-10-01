@@ -15,11 +15,11 @@ bool CInput::UpdateRumble(char player)
         return false;
 
     // Stop rumbling outside the race, or when this player is out of it.
-    if (g_race.current && g_race.current != (CLink *)&g_thing) {
-        CRacerRecord *racer = GetRacer(player);
-        if (racer && (racer->out || racer->state == 3))
+    if (g_race.current && g_race.current != (CLink *)&g_feLoader) {
+        CRacer *racer = GetRacer(player);
+        if (racer && (racer->progress.out || racer->progress.state == 3))
             stop[player] = true;
-        if (!racer || g_752D80 || g_752D33 || racer->state == 0)
+        if (!racer || g_752D80 || g_752D33 || racer->progress.state == 0)
             stop[player] = true;
     }
 

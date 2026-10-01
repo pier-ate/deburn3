@@ -18,11 +18,11 @@ float      g_feScreenTimer;
 int        g_feScreenPhase;
 bool       g_feFlag_55927D;
 bool       g_feFlag_55927F;
-CInput     g_input;
+CRaceObj   g_race;                      // 0x004A71A0 (input at +0x706C)
 CFeLoader  g_feLoader;
 CFeCamera  g_feCamera;
 CFeTexDict g_feTexDict;
-CFeLayer  *g_feLayers;
+CFeHeapLayer *g_feHeapLayers;
 int        g_feTextureId;
 char       g_feCameraTarget[0x40];
 float      g_fe_56FD58;
@@ -33,8 +33,8 @@ bool       g_fe_4D4239;
 CFe411560  g_fe411560;
 int        g_sink[8];
 
-bool CInput::AnyPressed(bool flag) { return pads[0].m_00 != 0 || flag; }
-bool CInput::Func_179D0(bool flag) { return pads[1].m_00 != 0 && flag; }
+bool CInput::AnyPressed(bool flag) { return pads[0].index != 0 || flag; }
+bool CInput::Func_179D0(bool flag) { return pads[1].index != 0 && flag; }
 bool CFeLoader::LoadMovie() { pad[0] = 1; return pad[1] != 0; }
 bool CFeLoader::StreamReady() { return pad[2] != 0; }
 void CFeLoader::Func_154A0() { pad[3] = 0; }

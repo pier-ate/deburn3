@@ -6,34 +6,7 @@
 
 #include "core/matrix.h"
 
-// CVec4 add/sub/cross are not in core/vec4.h yet (TODO(merge): move them there).
-// Accumulating through Vec4Add (`m_force = Vec4Add(m_force, f)`) keeps the store ahead of later
-// loads from the same object, as in 0x106500; a direct `m_force.v = _mm_add_ps(...)` lets VC hoist them.
-inline CVec4 Vec4Add(const CVec4 &a, const CVec4 &b)
-{
-    CVec4 r;
-    r.v = _mm_add_ps(a.v, b.v);
-    return r;
-}
-
-inline CVec4 Vec4Sub(const CVec4 &a, const CVec4 &b)
-{
-    CVec4 r;
-    r.v = _mm_sub_ps(a.v, b.v);
-    return r;
-}
-
-// a x b with SSE shuffles: a.yzx * b.zxy - a.zxy * b.yzx (w = 0).
-inline CVec4 Vec4Cross(const CVec4 &a, const CVec4 &b)
-{
-    __m128 a1 = _mm_shuffle_ps(a.v, a.v, 0xC9);
-    __m128 b1 = _mm_shuffle_ps(b.v, b.v, 0xD2);
-    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
-    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
-    CVec4 r;
-    r.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
-    return r;
-}
+// Vec4Add/Vec4Sub/Vec4Cross are in include/core/vec4.h.
 
 struct CCarEntity
 {

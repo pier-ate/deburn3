@@ -1,10 +1,13 @@
 // Harness driver for src/audio/audio_022.cpp.
-#include "audio/soundparams.h"
+#include "audio/soundmgr.h"
 #include "audio/proximityaudio.h"
 
 
-CSoundBankList g_soundBanks;
-CSoundPlayer   g_soundPlayer;
+// g_soundMgr is owned by the audio TUs; only its m_banks/m_player addresses matter here, so
+// alias it to raw storage instead of pulling in its vtable.
+extern "C" char g_soundMgrStorage[0x6B68];
+char g_soundMgrStorage[0x6B68];
+#pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
 float          g_pitch[8];              // 0x0040E310
 CVec4          g_points[8];
 CProximityAudio g_prox;

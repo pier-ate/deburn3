@@ -1,6 +1,7 @@
 // Front-end screens TU (config/tu_split.csv tu 242, 0x8D630-0x8D6C0, .CRT$XCU segment 231;
 // header blocks H1 H2 H3 H5 H4 H6).
-// TODO(merge): include the header-constant headers once include/core has them.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
 #include "frontend/randomunlock.h"
 
 // FUNCTION: 0x0008d630  (NONMATCHING: RNG adds reassociated (hi loaded after a/b), pick kept in EDX and id high half in EDI instead of EDI/EDX)

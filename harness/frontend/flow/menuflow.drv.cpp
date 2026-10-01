@@ -1,25 +1,14 @@
 // Harness driver for src/frontend/flow/menuflow.cpp.
 #include "frontend/menuflow.h"
 
-// Stand-ins for the CStateMachine base (0x1B4170-0x1B42E0, engine services) and 0x15570.
-// Shaped like 0x1B4170: store the arguments, then send message 0 to every state in the table.
-void CStateMachine::Init(int arg0, const CStateEntry *states, CStateClock *clock)
+// The CStateMachine base (0x1B4170-0x1B42E0) is the matched src/cg1/fs/statemachine.cpp, linked
+// as an extra stand-in (menuflow.statemachine.cpp). Slot 2 (0x15570) is owned by the game-object
+// TU: send STATEMSG_UPDATE to the current state.
+void CStateMachine::Update()
 {
-    m_clock = clock;
-    m_arg0 = arg0;
-    m_states = states;
-    m_current = 0;
-    m_14 = 1.0f;
-    for (const CStateEntry *e = states; e->id != 0; e++) {
-        CState *s = (CState *)((char *)this + e->offset);
-        s->OnMessage(0, m_arg0, 0, 0);
-    }
+    if (m_current)
+        m_current->OnMessage(STATEMSG_UPDATE, m_context, 0, 0);
 }
-void CStateMachine::Slot1() {}
-void CStateMachine::Slot2() {}
-void CStateMachine::Slot3(int a, int b) {}
-void CStateMachine::Enter(CState *s, int arg) {}
-void CStateMachine::Leave(CState *s, int arg) {}
 
 // Stand-ins for the menu states (src/frontend/flow/ TUs).
 void C_vt_003AC160::OnMessage(int msg, int a, int b, int c) {}

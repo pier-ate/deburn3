@@ -78,10 +78,10 @@ CMenuFlow::CMenuFlow()
 // FUNCTION: 0x00064470
 // Slot 0 override: a tail jump to the base. (tools/harness.py does not stop disassembling at a
 // tail jmp, so it reports "differs"; it matches with tail-call-aware end detection.)
-void CMenuFlow::Init(int arg0, const CStateEntry *states, CStateClock *clock)
+void CMenuFlow::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
     m_968 = 0;
-    CStateMachine::Init(arg0, states, clock);
+    CStateMachine::Init(context, table, clock);
 }
 
 // FUNCTION: 0x00064480

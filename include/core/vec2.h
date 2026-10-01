@@ -44,4 +44,15 @@ struct __declspec(align(8)) CVec2
     }
 };
 
+// Component-wise product (from the HUD pilot). Used as `size * CVec2(1.0f, 0.5f)` in sprite
+// placement: x*1 folds away, but the operand is still built in memory and copied, which is the
+// pattern at 0x51790/0x50300. No out-of-line copy found.
+inline CVec2 operator*(const CVec2 &a, const CVec2 &b)
+{
+    CVec2 r;
+    r.x = a.x * b.x;
+    r.y = a.y * b.y;
+    return r;
+}
+
 #endif

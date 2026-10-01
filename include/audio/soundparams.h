@@ -4,7 +4,7 @@
 #ifndef AUDIO_SOUNDPARAMS_H
 #define AUDIO_SOUNDPARAMS_H
 
-typedef unsigned __int64 CgsID;
+#include "core/defs.h"                // CgsID
 
 struct CSoundData
 {
@@ -56,7 +56,8 @@ struct CSoundParams
     }
 };
 
-// Sound manager sub-objects (manager at 0x0040B310).
+// Sound manager sub-objects: CSoundMgr::m_banks (+0x4E4, 0x0040B7F4) and CSoundMgr::m_player
+// (+0x534, 0x0040B844), include/audio/soundmgr.h.
 struct CSoundBankList
 {
     CSound *FindSound(const CgsID *id, int flags);     // 0x1C9E50 (this EAX, id EBX, ret 4)
@@ -68,8 +69,5 @@ struct CSoundPlayer
     void Play(const CSoundParams *params);              // 0x1CD8D0 (this ESI, params EDI)
     char m_pad[0x2890];
 };
-
-extern CSoundBankList g_soundBanks;     // 0x0040B7F4
-extern CSoundPlayer   g_soundPlayer;    // 0x0040B844
 
 #endif

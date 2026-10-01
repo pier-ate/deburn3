@@ -1,10 +1,13 @@
 // Menu-flow states C_vt_003AC158 and C_vt_003AC140 (config/tu_split.csv tu 155,
 // 0x698E0-0x69E40, .CRT$XCU segment 148: headers H1 H2 H3 H5 H4 H6 H7).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "core/hconst/h7.h"
 #include "frontend/flow.h"
 #include "frontend/musicplayer.h"
 
 // FUNCTION: 0x000698e0
-// NONMATCHING: ChangeState (0x146E0) gets sm in EAX here, on the stack in the game; and both language switches are tail-duplicated, while the game shares the second one
+// NONMATCHING: SetState (0x146E0) gets sm in EAX here, on the stack in the game; and both language switches are tail-duplicated, while the game shares the second one
 // State at g_menuFlow+0x478: a two-item choice on screen 0x3ABFE4 (g_screenMgr+0x2324).
 void C_vt_003AC158::OnMessage(int msg, int a, int b, int c)
 {
@@ -48,14 +51,14 @@ void C_vt_003AC158::OnMessage(int msg, int a, int b, int c)
                 break;
 
             default:
-                g_menuFlow.ChangeState(kState_0C0, 0);
+                g_menuFlow.SetState(kState_0C0, 0);
                 return;
             }
-            g_menuFlow.ChangeState(kState_490, 0);
+            g_menuFlow.SetState(kState_490, 0);
             break;
 
         case 3:
-            g_menuFlow.ChangeState(kState_138, 0);
+            g_menuFlow.SetState(kState_138, 0);
             break;
         }
         break;
@@ -83,7 +86,7 @@ void C_vt_003AC140::OnMessage(int msg, int a, int b, int c)
         switch (b) {
         case 0:
         case 2:
-            g_menuFlow.ChangeState(m_returnId, 0);
+            g_menuFlow.SetState(m_returnId, 0);
             break;
         }
         break;

@@ -1,6 +1,7 @@
 // Vehicle audio manager TU (config/tu_split.csv tu 389, 0x134ED0-0x135040, .CRT$XCU segment 370).
 // Owns g_vehicleAudioMgr and constructs every vehicle sound object (vtables 0x3AD130-0x3AD190).
-// TODO(merge): include the H1 H2 H3 H5 H4 H6 header-constant headers once include/core has them.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
 #include "audio/vehicleaudiomgr.h"
 
 CVehicleAudioMgr g_vehicleAudioMgr;     // 0x0040E120, constructed by this TU's .CRT$XCU segment 370

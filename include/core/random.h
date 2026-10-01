@@ -2,10 +2,8 @@
 #ifndef CORE_RANDOM_H
 #define CORE_RANDOM_H
 
-// Scale from a uint32 to [0,1). This is header block H1 of xcu-segmentation.md: every including
-// module gets its own copy with a dynamic initialiser (1/2^32 is pool constant 0x3B191C); the
-// copy read by CRandom::Float is 0x0054F46C.
-const float kRandScale = 1.0f / 4294967296.0f;
+// kRandScale (uint32 -> [0,1)) is header block H1, include/core/hconst/h1.h.
+#include "core/hconst/h1.h"
 
 struct CRandom
 {

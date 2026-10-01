@@ -1,0 +1,18 @@
+// CFeLoader: the front-end loader task at 0x004D4008 (vtable 0x3A9E7C, src/app/feloadtask.cpp;
+// loads Data/Frontend.txd and Data/stagehed.bin, classes.md). CRaceObj::current is compared
+// with its address and CRaceObj::Set2f0 stores it.
+// Moved from include/frontend/fecommon.h; it was also `CThing g_thing` in include/game/raceobj.h.
+#ifndef APP_FELOADER_H
+#define APP_FELOADER_H
+
+struct CFeLoader
+{
+    bool LoadMovie();                   // 0x14FB0 (this on the stack)
+    bool StreamReady();                 // 0x151D0 (this ESI)
+    void Func_154A0();                  // 0x154A0
+    void StopMovie();                   // 0x152E0 (this on the stack; inlines SetMode(1))
+    char pad[0x260];
+};
+extern CFeLoader g_feLoader;            // 0x004D4008
+
+#endif

@@ -1,6 +1,9 @@
 // World streaming / traffic TU (config/tu_split.csv tu 510, 0x19E160-0x19E210, .CRT$XCU
 // segment 491; header blocks H1 H2 H3 H4).
-// TODO(merge): include the header-constant headers once include/core has them.
+#include "core/hconst/h1.h"
+#include "core/hconst/h2.h"
+#include "core/hconst/h3.h"
+#include "core/hconst/h4.h"
 #include "world/distancetable.h"
 
 // FUNCTION: 0x0019e160  (NONMATCHING: loop pointers biased by one entry (-8/+8) and the final i<=0 test's block order)

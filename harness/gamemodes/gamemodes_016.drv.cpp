@@ -1,19 +1,20 @@
-// Harness driver for src/gamemodes/gamemodes_016.cpp.
+// Harness driver for src/gamemodes/gamemodes_016.cpp (CVec4::NormaliseLength; inline_depth(0)
+// keeps the calls out of line, as in harness/core/vec4.drv.cpp).
 #include "core/vec4.h"
-
-float NormaliseLength(CVec4 &vec);
 
 CVec4 g_vec[3];
 float g_len[3];
 float g_cap;
 
+#pragma inline_depth(0)
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     // 0xFF27D: three normalises in a row, each length stored.
-    g_len[0] = NormaliseLength(g_vec[0]);
-    g_len[1] = NormaliseLength(g_vec[1]);
-    float l = NormaliseLength(g_vec[2]);
+    g_len[0] = g_vec[0].NormaliseLength();
+    g_len[1] = g_vec[1].NormaliseLength();
+    float l = g_vec[2].NormaliseLength();
     if (l > g_cap)
         l = g_cap;
     g_len[2] = l;
 }
+#pragma inline_depth()

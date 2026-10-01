@@ -2,7 +2,7 @@
 #include "vehicle/netsnapshot.h"
 
 CSnapshotBuffer g_snapshot;
-CSnapRaceState  g_snapRaceState;
+CRaceState      g_raceState;
 CSnapSession   *g_session;
 int g_gameMode, g_gameSubMode;
 int g_sink;
@@ -20,4 +20,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
 
 // The race state, session pointer and mode globals are address-taken elsewhere in the game, so
 // stores through `this` may alias them. Escape them here too.
-void *volatile g_escape[] = { &g_snapRaceState, &g_session, &g_gameMode, &g_gameSubMode };
+void *volatile g_escape[] = { &g_raceState, &g_session, &g_gameMode, &g_gameSubMode };

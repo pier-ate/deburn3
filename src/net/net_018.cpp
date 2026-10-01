@@ -1,10 +1,6 @@
-// 0xFEFD0: acos in degrees. Not online code: a lone maths helper, almost certainly the
-// out-of-line copy of a core/maths.h inline (like AtanDeg at 0xBFAE0) placed at the start of the
-// module whose own code follows (0xFF090), see docs/research/wave1-net.md. Callers: the car
-// physics (0x118BA8, 0x12A60D), which push the float and read XMM0.
-//
-// MERGE: move ACosDeg into include/core/maths.h (after AtanDeg) and turn this into a
-// HEADER_INLINE marker.
+// 0xFEFD0: acos in degrees. Not online code: a lone maths helper (declared in include/core/maths.h)
+// placed at the start of the module whose own code follows (0xFF090), like AtanDeg at 0xBFAE0;
+// see docs/research/wave1-net.md. Defined here so that tools/ltcgfull.py emits it.
 #include "core/maths.h"
 
 // FUNCTION: 0x000FEFD0

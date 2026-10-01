@@ -1,27 +1,130 @@
-// The racer records the rumble and race code index by player (0x0073A1D0, stride 0x27E0) and the
-// number of local players (0x0073A1C0). Only the fields used so far are named.
+// The race state at 0x0073A184 and its racers (0x27E0 bytes each).
 //
-// MERGE ITEM: include/hud/racestate.h (CRaceState at 0x73A184, CRacer racerPool[8] at +0x4C) and
-// include/vehicle/netsnapshot.h (numLocal at 0x73A1C0) describe the same block; unify.
+// One layout for what were four partial views (header consolidation):
+//   - include/hud/racestate.h (CRaceState, CRacer/CRaceProgress, from hud_004/hud_007);
+//   - include/gamemodes/gamemode.h and include/gamemodes/racer.h (CRacer: boost, kind, slot);
+//   - this header's CRacerRecord (rumble: state, out) and g_racers/g_numLocalRacers;
+//   - include/vehicle/netsnapshot.h's CSnapRaceState/CSnapRaceRacer (counts, snapshot words).
+// Only fields used by decompiled code are named; the names are placeholders.
 #ifndef GAME_RACERS_H
 #define GAME_RACERS_H
 
-struct CRacerRecord                     // 0x27E0 bytes
+struct CRacerAI
 {
-    char pad0000[0x134c];
-    int  state;                         // +0x134C 0 = not racing, 3 = (crashed/finished?)
-    char pad1350[0x27d8 - 0x1350];
-    bool out;                           // +0x27D8
-    char pad27d9[0x27e0 - 0x27d9];
+    char  pad[0x4D8C];
+    bool  disabled;                     // 0x4D8C
 };
 
-extern int          g_numLocalRacers;   // 0x0073A1C0
-extern CRacerRecord g_racers[8];        // 0x0073A1D0
-
-inline CRacerRecord *GetRacer(int i)
+// Per-racer race state, embedded at CRacer+0x10D0 and running to the end of the racer.
+// CRaceProgress::LapDistance (0x194380) takes this sub-object in ECX.
+struct CRaceProgress
 {
-    if (i < g_numLocalRacers)
-        return &g_racers[i];
+    short     rank;                     // 0x000 (racer+0x10D0; compared as a short, lower is ahead)
+    char      pad002[0x14 - 0x2];
+    int       lap;                      // 0x014 (racer+0x10E4)
+    char      pad018[0xA0 - 0x18];
+    bool      finished;                 // 0x0A0 (racer+0x1170; the boost-drain override 0x29810
+                                        //        skips a finished racer)
+    bool      retired;                  // 0x0A1 (racer+0x1171)
+    char      pad0A2[0x27C - 0xA2];
+    int       state;                    // 0x27C (racer+0x134C) 0 = not racing, 3 = crashed/finished?
+    char      pad280[0x28C - 0x280];
+    float     lapStart;                 // 0x28C distance at the start of the lap, -1 if none
+    char      pad290[0x2C4 - 0x290];
+    int       numLaps;                  // 0x2C4
+    char      pad2C8[0x348 - 0x2C8];
+    float     splitFrac;                // 0x348 fraction through the current split
+    int       split;                    // 0x34C current split index
+    char      pad350[0x5F4 - 0x350];
+    float     boost;                    // 0x5F4 (racer+0x16C4) boost bar fill, 0..1
+    char      pad5F8[0x5FC - 0x5F8];
+    float     distanceOffset;           // 0x5FC
+    char      pad600[0x850 - 0x600];
+    int       kind;                     // 0x850 (racer+0x1920) 0 = human player?, 2 = AI-controlled
+    char      pad854[0x8A0 - 0x854];
+    int       snapA;                    // 0x8A0 (racer+0x1970) sent in the net snapshot
+    int       snapB;                    // 0x8A4 (racer+0x1974)
+    char      pad8A8[0x8EC - 0x8A8];
+    char      slot;                     // 0x8EC (racer+0x19BC) index into g_racerSlots (signed)
+    char      pad8ED[0x9C8 - 0x8ED];
+    CRacerAI *ai;                       // 0x9C8 (racer+0x1A98)
+    char      pad9CC[0x1708 - 0x9CC];
+    bool      out;                      // 0x1708 (racer+0x27D8) out of the race (rumble stops)
+    char      pad1709[0x1710 - 0x1709];
+
+    float LapDistance();                // 0x00194380 (this=ECX, ret XMM0)
+
+    // Distance covered within the current lap, interpolated between splits.
+    inline float SplitDistance();
+    // Distance covered since lapStart, or 0 if there is no lap start.
+    float LapProgress()
+    {
+        if (lapStart == -1.0f)
+            return 0.0f;
+        return LapDistance() - lapStart;
+    }
+};
+typedef char CheckSize_CRaceProgress[sizeof(CRaceProgress) == 0x1710 ? 1 : -1];
+
+struct CRacer                           // 0x27E0 bytes
+{
+    char          pad0000[0x69];
+    char          snapFlag;             // 0x0069 sent in the net snapshot
+    char          pad006A[0x10D0 - 0x6A];
+    CRaceProgress progress;             // 0x10D0
+};
+typedef char CheckSize_CRacer[sizeof(CRacer) == 0x27E0 ? 1 : -1];
+
+struct CSplit
+{
+    float distance;
+    float pad;
+};
+
+enum { kMaxRacers = 6 };
+
+// At 0x0073A184.
+struct CRaceState
+{
+    CSplit  *splits;                    // 0x00 (0x73A184)
+    int      numSplits;                 // 0x04 (0x73A188)
+    char     pad08[0x0C - 0x08];
+    int      f0c;                       // 0x0C (0x73A190) copied into the net snapshot header
+    int      f10;                       // 0x10 (0x73A194)
+    bool     pointToPoint;              // 0x14 (0x73A198) placeholder meaning
+    char     pad15[0x18 - 0x15];
+    int      numRacers;                 // 0x18 (0x73A19C)
+    char     pad1C[0x20 - 0x1C];
+    int      numHumanRacers;            // 0x20 (0x73A1A4) placeholder meaning
+    CRacer  *racers[kMaxRacers];        // 0x24 (0x73A1A8)
+    int      numLocal;                  // 0x3C (0x73A1C0) local racers
+    int      numRemote;                 // 0x40 (0x73A1C4) remote (network) racers
+    char     pad44[0x4C - 0x44];
+    CRacer   racerPool[8];              // 0x4C (0x73A1D0) indexed by local player
+};
+extern CRaceState g_raceState;          // 0x0073A184
+
+inline float CRaceProgress::SplitDistance()
+{
+    if (g_raceState.numSplits == 0)
+        return 0.0f;
+    float start = 0.0f;
+    if (split)
+        start = g_raceState.splits[split - 1].distance;
+    return splitFrac * (g_raceState.splits[split].distance - start) + start;
+}
+
+// Total race distance for numLaps laps.
+inline float RaceLength(int numLaps)
+{
+    return (float)numLaps * g_raceState.splits[g_raceState.numSplits - 1].distance;
+}
+
+// The racer of a local player, or 0 (the rumble code, 0x17C50).
+inline CRacer *GetRacer(int i)
+{
+    if (i < g_raceState.numLocal)
+        return &g_raceState.racerPool[i];
     return 0;
 }
 

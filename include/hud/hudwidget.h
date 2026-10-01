@@ -13,7 +13,9 @@
 #include <stddef.h>          // wchar_t (not a built-in type in VC 7.1 by default)
 
 #include "hud/hudmath.h"
+#include "track/texdict.h"
 #include "hud/racestate.h"
+#include "game/raceobj.h"
 
 struct CHudSprite;
 struct CSpriteLayer;
@@ -90,14 +92,6 @@ public:
 void HudDrawBar(CHudSprite *spr, void *ctx);                    // 0x00048430
 void HudDrawBoostIcon(CHudSprite *spr, void *ctx);              // 0x0004FCA0 (hud_003)
 
-struct CTexture
-{
-    char  pad[0x14];
-    void *palette;                      // 0x14
-    char  pad18[0x48 - 0x18];
-    char  name[32];                     // 0x48
-};
-
 // Texture binding for HUD batches (the same inline is in 0x4FCA0 and 0x1C1A60).
 extern CTexture *g_hudBoundTexture;     // 0x004A1B78
 extern unsigned  g_hudBatchCount;       // 0x004A1B9C
@@ -123,15 +117,7 @@ inline void HudSetTexture(CTexture *tex)
 void HudDrawPoly(CHudSprite *spr, int n, const CVec2 *uv, const CVec2 *pos, const CVec4 *colour);
 void HudFlush(int mode);
 
-// A texture dictionary: named textures, searched with _stricmp.
-struct CTexDict
-{
-    char      pad[8];
-    int       count;                    // 0x08
-    struct Entry { int a, b; CTexture *tex; int c; } *entries; // 0x0C
-
-    CTexture *Find(const char *name);   // 0x0002DDF0 (this=ESI, ret 4)
-};
+// The HUD's texture dictionary (CTexDict, include/track/texdict.h).
 extern CTexDict *g_hudTextures;         // 0x004D1FE0
 
 // A texture sub-rectangle in UV space, built from texel coordinates (ctor 0x0004D990).
@@ -149,43 +135,8 @@ wchar_t *FormatNumber(wchar_t *out, unsigned value, int minDigits, wchar_t separ
 
 // ---- globals owned by other TUs (MERGE ITEM: move next to their owners) ----
 
-// The current game mode (F01 family). This is g_race.current (CRaceObj+0x2E1D0, raceobj.h has it
-// as a non-polymorphic CLink*); declared separately here so the virtual call can be written.
-class CGameMode
-{
-public:
-    virtual void V00();
-    virtual void V01();
-    virtual void V02();
-    virtual void V03();
-    virtual void V04();
-    virtual void V05();
-    virtual int  GetLapCount();                                 // slot 6 (+0x18)
-
-    char  pad004[0x1BC - 4];
-    void *owner;                        // 0x1BC (raceobj.h CLink::owner)
-};
-extern CGameMode *g_currentMode;        // 0x004D5370
-
-// g_race (0x4A71A0) members the HUD reads, declared here until raceobj.h grows them.
-struct CEventInfo
-{
-    char             pad[8];
-    unsigned __int64 id;                // 0x08
-};
-struct CRaceSub                         // CRaceObj+0x2E070 (raceobj.h CSub)
-{
-    char        pad[0xC];
-    CEventInfo *event;                  // 0x0C (0x4D521C)
-};
-extern CRaceSub g_raceSub;              // 0x004D5210
-
-struct CRaceObjHud                      // the HUD's view of CRaceObj (g_race, 0x004A71A0)
-{
-    bool IsShowingReplay();             // 0x00017310 (this=EAX, ret AL); placeholder name
-};
-extern CRaceObjHud g_raceObj;           // 0x004A71A0
-
+// The current mode (g_race.current, a CLink), g_race.sub (event at +0xC) and
+// CRaceObj::IsShowingReplay are in include/game/raceobj.h.
 bool IsBonusEvent(unsigned __int64 id); // 0x001585A0 (cdecl)
 
 // The player's input device as the HUD sees it.

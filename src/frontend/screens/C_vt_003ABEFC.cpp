@@ -1,5 +1,7 @@
 // Attract/intro movie screen C_vt_003ABEFC (config/tu_split.csv tu 202, 0x787C0-0x78D50,
 // .CRT$XCU segment 194: headers H1 H2 H3 H5 H4 H6).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
@@ -34,11 +36,11 @@ void C_vt_003ABEFC::Slot0()
         fader.m_64 = g_feFlag_55927D;
         fader.m_fadeTime = -1.0f;
         fader.m_active = true;
-        fader.m_0b = false;
+        fader.m_0B = false;
         fader.m_style = 10;
         fader.m_68 = false;
-        g_feLayers[layer + 2].mode = 0x10;
-        g_feLayers[layer + 1].mode = 8;
+        g_feHeapLayers[layer + 2].mode = 0x10;
+        g_feHeapLayers[layer + 1].mode = 8;
         fader.m_67 = true;
         fader.m_66 = true;
         fader.m_fade = 0.0f;
@@ -55,7 +57,7 @@ void C_vt_003ABEFC::Slot0()
 
     case 2:
         if (!g_fe_4D4239) {
-            if ((g_input.AnyPressed(false) || g_input.Func_179D0(true)) && m_skippable) {
+            if ((g_race.input.AnyPressed(false) || g_race.input.Func_179D0(true)) && m_skippable) {
                 g_fe411560.Func_141440();
                 m_phase = 4;
                 return;
@@ -78,13 +80,13 @@ void C_vt_003ABEFC::Slot0()
         int layer = fader.m_layer;
         fader.m_64 = g_feFlag_55927D;
         fader.m_active = true;
-        fader.m_0b = false;
+        fader.m_0B = false;
         fader.m_style = 4;
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
-        g_feLayers[layer + 2].mode = 0x10;
-        g_feLayers[layer + 1].mode = 8;
+        g_feHeapLayers[layer + 2].mode = 0x10;
+        g_feHeapLayers[layer + 1].mode = 8;
         fader.Start(0);
         fader.Update();
         g_feScreenPhase = 3;
@@ -93,9 +95,9 @@ void C_vt_003ABEFC::Slot0()
         g_feScreenTimer = 0.0f;
         if (m_phase == 3) {
             g_fe_557A68 = 2;
-            g_fe_557A6C = g_input.m_b38;
+            g_fe_557A6C = g_race.input.m_b38;
         } else {
-            g_fe_557A6C = g_input.m_b38;
+            g_fe_557A6C = g_race.input.m_b38;
             g_fe_557A68 = 0;
         }
         break;

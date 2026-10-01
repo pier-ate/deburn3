@@ -1,8 +1,8 @@
 // Lap counter widget (provisional; config/tu_split.csv tu 100, 0x51650-0x51C70, .CRT$XCU seg 94).
 // Class with vtable 0x3AB3A4 (V081); static instances at 0x3FD4F8 (player 0) and 0x3FE648 (player 1).
 // Shows "LAP", the current lap and "/<laps>", and pulses the lap number when it changes.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "hud/lapwidget.h"
-#include "hud/screenlayout.h"
 
 #include <float.h>
 
@@ -21,7 +21,7 @@ bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
     for (int i = NUM_SPRITES - 1; i >= 0; i--)
         m_sprites[i] = view->AllocSprite(pool, m_root);
 
-    m_totalText[1] = (wchar_t)(g_currentMode->GetLapCount() + '0');
+    m_totalText[1] = (wchar_t)(g_race.current->GetLapCount() + '0');
     m_totalText[0] = '/';
     m_totalText[2] = 0;
     m_currentText[1] = 0;
@@ -106,7 +106,7 @@ void CLapWidget::Refresh()
         pivot.x = 1.0f;
         height = 56.0f;
     }
-    int last = g_currentMode->GetLapCount() - 1;
+    int last = g_race.current->GetLapCount() - 1;
     m_shownLap = MinInt(MaxInt(0, m_progress->lap), last);
     m_currentText[0] = (wchar_t)(m_shownLap + '1');
     {

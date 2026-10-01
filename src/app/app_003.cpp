@@ -1,7 +1,7 @@
 // Controller queries, part 1 (config/tu_split.csv tu 24, 0x20CD0-0x20F50).
 // The CPad methods are split over app_003..app_006 by the .CRT$XCU segmentation; they probably
-// come from one pad source file. All of them inline CPad::Value (include/app/pad.h).
-#include "app/pad.h"
+// come from one pad source file. All of them inline CPad::Value (include/game/input.h).
+#include "game/input.h"
 
 // FUNCTION: 0x00020cd0
 // The single ICF-folded copy of every empty function in the game (11 direct callers, from game

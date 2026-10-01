@@ -5,13 +5,13 @@
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"
 
-// I01 messages, as far as they are understood.
+// I01 messages (EStateMsg in cg1/statemachine.h), under the flow states' names.
 enum
 {
-    FLOW_MSG_INIT   = 0,                // sent to every state by CStateMachine::Init
-    FLOW_MSG_2      = 2,
-    FLOW_MSG_ENTER  = 3,                // b = the state being left (CState *)
-    FLOW_MSG_RESULT = 5                 // b = the screen's result code
+    FLOW_MSG_INIT   = STATEMSG_INIT,    // sent to every state by CStateMachine::Init
+    FLOW_MSG_2      = STATEMSG_LEAVE,   // a = the next state
+    FLOW_MSG_ENTER  = STATEMSG_ENTER,   // b = the state being left (CState *)
+    FLOW_MSG_RESULT = STATEMSG_NOTIFY   // b = the screen's result code
 };
 
 // Menu-flow state ids (64-bit hashes; the source names are unknown). Named after the state's
@@ -31,13 +31,6 @@ extern CFlowMessage g_flowMessage;      // 0x00463C48
 
 extern int g_language;                  // 0x0045B9BC
 
-// Header block H2 (docs/research/xcu-segmentation.md): two per-TU float constants,
-// 98.4985 and 123.7237. MERGE ITEM: belongs in the shared H2 header once one exists.
-// Initialised from other constants so that, as in the game, each TU gets a dynamically
-// initialised copy (0x569208 / 0x5691DC for flow_013).
-const float kH2_A_Literal = 98.4985f;
-const float kH2_B_Literal = 123.7237f;
-const float kH2_A = kH2_A_Literal;
-const float kH2_B = kH2_B_Literal;
+// kH2_A/kH2_B are header block H2 (include/core/hconst/h2.h); each TU includes its blocks.
 
 #endif

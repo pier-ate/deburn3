@@ -5,7 +5,8 @@
 #ifndef FRONTEND_MENUFLOW_H
 #define FRONTEND_MENUFLOW_H
 
-#include "frontend/statemachine.h"
+#include <stddef.h>
+#include "cg1/statemachine.h"
 
 class C_vt_003AC160 : public CState       // +0x18, size <= 0x18
 {
@@ -421,7 +422,7 @@ class CMenuFlow : public CStateMachine
 public:
     CMenuFlow();
 
-    void Init(int arg0, const CStateEntry *states, CStateClock *clock);
+    void Init(int context, const CStateEntry *table, CStateClock *clock);
     virtual const CStateEntry *GetStates();     // slot 6, new in this class
 
 private:
