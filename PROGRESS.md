@@ -31,6 +31,7 @@ The current status comes first, followed by a dated log of session milestones (n
 - [x] RenderWare boundaries (about `0x1D7030`–`0x20F9A0`, by the alignment tell) and the game↔RenderWare boundary: 598 call sites, **0 custom conventions**, so RenderWare can stay a blob for matching
 - [ ] Recover functions only reached through pointers (vtables, callbacks) that analysis missed
 - [x] Segment `.CRT$XCU` into source files: **about 527 source files** in link order; 7 header blocks (`docs/research/xcu-segmentation.md`)
+- [x] Subsystem map (57 ranges) and the ValueDB system decoded (`docs/research/subsystems.md`)
 - [ ] First split of game code into source files
 
 ## Log

@@ -1,0 +1,2144 @@
+va,encoding,text,referencing_funcs
+0x0036ba10,ascii,\SaveMeta.xbx,
+0x0036ba24,ascii,\TitleMeta.xbx,
+0x0036ba38,ascii,\TitleImage.xbx,
+0x0036ba4c,ascii,\SaveImage.xbx,
+0x0036ba60,ascii,\ContentMeta.xbx,
+0x0036ba78,utf16le,Name,
+0x0036ba84,utf16le,TitleName,
+0x0036bab4,utf16le,[Default],
+0x0036bad0,utf16le,"NoCopy=1
+",
+0x0036bb00,ascii,\Device\Harddisk0\Partition%d\,0x001cfccb
+0x0036bb28,ascii,\Device\Harddisk0\partition0,0x0033bab7
+0x0036bb48,ascii,\??\X:,
+0x0036bb50,ascii,\??\W:,
+0x0036bb58,ascii,\??\N:,0x001cfccb@tbl0x0036baf0
+0x0036bb60,ascii,\??\Z:,0x001cfccb@tbl0x0036baf0
+0x0036bb68,ascii,%08lx,0x001d2e1a
+0x0036bb78,ascii,\Device\Cdrom0,0x001cffca
+0x0036bb8c,ascii,\??\D:,0x001d2e1a@tbl0x0036bb68 0x001d2ee5@tbl0x003c02e8 0x001d3547@tbl0x003c02e8 0x001d3664@tbl0x003c02e8 0x001d3af1@tbl0x003c02e8
+0x0036bb94,ascii,\Device\Harddisk0\Partition1\TDATA\FFFE0000\MUSIC\,0x001d0554
+0x0036bbd0,ascii,\Device\Harddisk0\Partition1\TDATA\FFFE0000\MUSIC\ST.DB,0x001d0172@tbl0x0036bbc8
+0x0036bc08,ascii,%s%04x\%08x.WMA,0x001d0554
+0x0036bc18,ascii,\SaveMeta.xbx,0x001d0855 0x001d0a32
+0x0036bc19,ascii,SaveMeta.xbx,0x001d0855 0x001d0a32
+0x0036bc2c,ascii,\TitleMeta.xbx,
+0x0036bc40,ascii,\TitleImage.xbx,
+0x0036bc54,ascii,\SaveImage.xbx,
+0x0036bc68,ascii,\ContentMeta.xbx,
+0x0036bc80,utf16le,Name,0x001d0855 0x001d0956 0x001d0a32
+0x0036bc8c,utf16le,TitleName,
+0x0036bcbc,utf16le,[Default],
+0x0036bcd8,utf16le,"NoCopy=1
+",0x001d0a32
+0x0036bcf8,utf16le,%lc%ls%lc%ls%ls,0x001d0a32 0x001d2ae6
+0x0036bd18,utf16le,%lc%ls%lc%ls%ls%ls,0x001d0a32
+0x0036bd4c,ascii,\Device\Harddisk0\partition1\UDATA,0x001d2e1a@tbl0x003c0318
+0x0036bd70,ascii,\??\U:,0x001d2e1a@tbl0x003c0310
+0x0036bd78,ascii,\Device\Harddisk0\partition1\TDATA,0x001d2e1a@tbl0x003c0308 0x0031b0ef@tbl0x003c4428
+0x0036bd9c,ascii,\??\T:,0x001d2e1a@tbl0x003c0300
+0x0036bda4,ascii,\Device\Harddisk0\partition1\,0x001d2ee5@tbl0x003c02f8
+0x0036bdc4,ascii,\Device\CdRom0,0x001d2ee5@tbl0x003c02f0
+0x0036bdd4,ascii,\SaveMeta.xbx,
+0x0036bde8,ascii,\TitleMeta.xbx,0x001d2ae6
+0x0036bdfc,ascii,\TitleImage.xbx,0x001d2ae6
+0x0036be10,ascii,\SaveImage.xbx,0x001d2ae6
+0x0036be24,ascii,\ContentMeta.xbx,
+0x0036be3c,utf16le,Name,
+0x0036be48,utf16le,TitleName,0x001d2ae6
+0x0036be78,utf16le,[Default],
+0x0036be94,utf16le,"NoCopy=1
+",
+0x0036beb4,ascii,$$XSIMAGE,0x001d2ae6
+0x0036bec0,ascii,$$XTIMAGE,0x001d2ae6
+0x0036becc,ascii,$$XTINFO,0x001d2ae6
+0x0036bee4,ascii,\??\Y:,0x001d33fc@tbl0x003c0370
+0x0036beec,ascii,t:\$u\%s,0x001d33b2
+0x0036bef8,ascii,\Device\Cdrom0,0x001d3547 0x001d3664
+0x0036bf08,ascii,contentmeta.xbx,0x001d3777 0x0033416d 0x003342eb 0x0033448b 0x00334dfb 0x00335795
+0x0036bf18,ascii,y:\XODash\xonlinedash.xbe,0x001d38f9
+0x0036bf34,ascii,y:\xboxdash.xbe,0x001d38f9
+0x0036bf44,ascii,d:\dashupdate.xbe,0x001d38f9
+0x0036bf58,ascii,t:\$u\,0x001d3af1
+0x0036bfec,ascii,\SaveMeta.xbx,
+0x0036c000,ascii,\TitleMeta.xbx,
+0x0036c014,ascii,\TitleImage.xbx,
+0x0036c028,ascii,\SaveImage.xbx,
+0x0036c03c,ascii,\ContentMeta.xbx,
+0x0036c054,utf16le,Name,
+0x0036c060,utf16le,TitleName,
+0x0036c090,utf16le,[Default],
+0x0036c0ac,utf16le,"NoCopy=1
+",
+0x0036c2fc,ascii,fff?,0x0022a6d0 0x0022a780 0x0030a951
+0x0036c390,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/driver/xbox/xbcache.c#1 $,
+0x0036c3d4,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/bacamera.c#2 $,
+0x0036c420,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/driver/xbox/xbrendst.c#1 $,
+0x0036c598,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/badevice.c#1 $,
+0x0036c5d4,ascii,"
+Core built at Jul 24 2003 06:46:14
+",
+0x0036c600,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/bavector.c#1 $,
+0x0036c648,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/driver/xbox/xbraster.c#1 $,
+0x0036c690,ascii,Failed to create surface.,0x001dc9b0
+0x0036c6ac,ascii,Failed to create palette.,0x001dc9b0
+0x0036c6c8,ascii,Failed to create depth stencil surface.,0x001dcb00
+0x0036c6f0,ascii,The minimun pitch for a ZBuffer is 64.,
+0x0036c718,ascii,The minimun pitch for a camera texture is 64.,
+0x0036c748,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/baframe.c#1 $,
+0x0036c788,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/driver/xbox/xbdevice.c#1 $,
+0x0036c7f0,ascii,Xbox,0x001dd4f0
+0x0036c7fc,ascii,Invalid subsystem number,0x001de3c0
+0x0036c818,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/baraster.c#1 $,
+0x0036c858,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/bastream.c#1 $,
+0x0036c8a0,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/bafsys.c#1 $,
+0x0036c8e0,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/baimras.c#1 $,
+0x0036c91c,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/baimage.c#1 $,
+0x0036c958,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/bamatrix.c#1 $,
+0x0036c99c,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/batypehf.c#1 $,
+0x0036c9d8,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/bamemory.c#2 $,
+0x0036ca20,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/babinary.c#1 $,
+0x0036ca64,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/babbox.c#1 $,
+0x0036caa0,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/pipe/p2/bapipe.c#1 $,
+0x0036cae4,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/basync.c#1 $,
+0x0036cb20,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/baerr.c#1 $,
+0x0036cb60,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/batkreg.c#2 $,
+0x0036cba8,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/baresour.c#1 $,
+0x0036cbf0,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/pipe/p2/baim3d.c#1 $,
+0x0036cc34,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/batextur.c#2 $,
+0x0036cc70,ascii,0123456789abcdef,
+0x0036cc88,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/bacolor.c#1 $,
+0x0036ccd0,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/rwstring.c#1 $,
+0x0036cd18,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/driver/xbox/xbmemory.c#1 $,
+0x0036cd60,ascii,Failed to create a vertex buffer.,0x001e4460
+0x0036cd88,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/driver/xbox/xbconvrt.c#1 $,
+0x0036cdd0,ascii,Conversion from non palettised rasters to 8bit images is not supported,0x001e5080
+0x0036ce18,ascii,Conversion from rasters to 4bit images is not supported,
+0x0036ce50,ascii,Conversion from compressed rasters is not supported.,
+0x0036ce88,ascii,Conversion to compressed rasters is not supported.,0x001e5870
+0x0036cec0,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/driver/xbox/xb2drend.c#1 $,
+0x0036cf58,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/driver/xbox/xbtexdic.c#1 $,
+0x0036cff8,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/driver/xbox/xbsprite.c#1 $,
+0x0036d040,ascii,"SRC, DST Raster render combination not supported",0x001e75f0
+0x0036d074,ascii,Only the entire raster can be cleared,0x001e7790
+0x0036d09c,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/baresamp.c#1 $,
+0x0036d0db,ascii,7@@(#)$Id: //RenderWare/RW36Active/rwsdk/os/xbox/osintf.c#1 $,
+0x0036d120,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/pipe/p2/p2core.c#1 $,
+0x0036d168,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/resmem.c#1 $,
+0x0036d1b0,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/pipe/p2/p2heap.c#1 $,
+0x0036d1f8,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/pipe/p2/xbox/im3dpipe.c#1 $,
+0x0036d248,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/driver/common/palquant.c#1 $,
+0x0036d29f,ascii,?@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/pipe/p2/p2renderstate.c#1 $,
+0x0036d2e8,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/pipe/p2/xbox/nodeXBoxSubmitNoLight.c#1 $,
+0x0036d340,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/pipe/p2/p2dep.c#1 $,
+0x0036d380,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/pipe/p2/p2resort.c#1 $,
+0x0036d3c4,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/baworld.c#2 $,
+0x0036d400,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/baclump.c#1 $,
+0x0036d43c,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/basector.c#1 $,
+0x0036d47c,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/bamesh.c#1 $,
+0x0036d4b8,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/bameshop.c#1 $,
+0x0036d4f8,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/baworobj.c#1 $,
+0x0036d538,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/pipe/p2/bapipew.c#1 $,
+0x0036d57c,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/bamatlst.c#1 $,
+0x0036d5c0,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/pipe/p2/xbox/wrldpipe.c#1 $,
+0x0036d60c,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/babinwor.c#2 $,
+0x0036d64c,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/balight.c#1 $,
+0x0036d6be,ascii,I@@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/bageomet.c#1 $,
+0x0036d700,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/bamateri.c#1 $,
+0x0036d740,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/pipe/p2/xbox/native.c#1 $,
+0x0036d790,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/pipe/p2/xbox/xbvtxfmt.c#1 $,
+0x0036d80e,ascii,q=@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/pipe/p2/xbox/xbpixelshader.c#1 $,
+0x0036d958,ascii,XboxWorldSectorAllInOne.csl,0x001f3d30@tbl0x003c0ec8
+0x0036d978,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/pipe/p2/xbox/nodeXBoxWorldSectorAllInOne.c#1 $,
+0x0036da17,ascii,?@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/pipe/p2/xbox/xblights.c#1 $,
+0x0036da64,ascii,XboxAtomicAllInOne.csl,0x001f4a40@tbl0x003c0fd8
+0x0036da80,ascii,@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/pipe/p2/xbox/nodeXBoxAtomicAllInOne.c#1 $,
+0x0036dadc,ascii,33s?@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/world/pipe/p2/xbox/xbpipe.c#1 $,0x001f4710
+0x0036df7c,ascii,"failed to open stream file [%s]
+",0x001fd130
+0x0036e3a0,ascii,rws;1,0x002043f0
+0x0036ea38,ascii,d:\data\dsstdfx.bin,0x0020a3f0
+0x0036eae4,ascii,"bufferDesc = 0x%lx
+",0x0020beb0
+0x0036eaf8,ascii,"buffer create fail state = 0x%lx buffer count = %d error = %d
+",0x0020beb0
+0x0036eb38,ascii,"SetMixBinVolumes failed. state = 0x%lx
+",
+0x0036eb60,ascii,"SetMixBinVolumes failed in pan state = 0x%lx
+",
+0x0036eb90,ascii,"SetMixBinVolumes failed in reverb state = 0x%lx
+",
+0x0036ebcb,ascii,"?SetMixBinVolumes failed in update pos state = 0x%lx
+",
+0x0036ef78,ascii,Unable to load Gamertags.,0x001b5ee0@tbl0x0036eee8
+0x0036ef94,ascii,Error Loading,0x001b5ee0@tbl0x0036eee8
+0x0036efa8,ascii,You were signed out of Xbox Live because another player signed in using your account.,0x001b5ee0@tbl0x0036eee8
+0x0036f000,ascii,Sign in Error,0x001b5ee0@tbl0x0036eee8
+0x0036f010,ascii,The Pass Code you entered is incorrect.,0x001b5ee0@tbl0x0036eee8
+0x0036f038,ascii,Incorrect Pass Code,0x001b5ee0@tbl0x0036eee8
+0x0036f050,ascii,You can choose to update the account in Account Recovery or cancel.,0x001b5ee0@tbl0x0036eee8
+0x0036f094,ascii,This account is not current.,0x001b5ee0@tbl0x0036eee8
+0x0036f0b4,ascii,Account Error,0x001b5ee0@tbl0x0036eee8
+0x0036f0c4,ascii,You have a new Xbox Live message.,0x001b5ee0@tbl0x0036eee8
+0x0036f0e8,ascii,New Message,0x001b5ee0@tbl0x0036eee8
+0x0036f0f4,ascii,You have an important message from Xbox Live.,0x001b5ee0@tbl0x0036eee8
+0x0036f124,ascii,Important Message,0x001b5ee0@tbl0x0036eee8
+0x0036f138,ascii,The Xbox Live service is busy.,0x001b5ee0@tbl0x0036eee8
+0x0036f158,ascii,You cannot connect to Xbox Live until the update is installed.,0x001b5ee0@tbl0x0036eee8
+0x0036f198,ascii,A required update is available for the Xbox Live service.,0x001b5ee0@tbl0x0036eee8
+0x0036f1d4,ascii,Update Required,0x001b5ee0@tbl0x0036eee8
+0x0036f1e4,ascii,Your Xbox console cannot connect to Xbox Live.,0x001b5ee0@tbl0x0036eee8
+0x0036f214,ascii,Cannot Connect,0x001b5ee0@tbl0x0036eee8
+0x0036f308,ascii,Your account information will be emailed to you shortly.,0x001ba970@tbl0x0036f228
+0x0036f348,ascii,Your password will be sent to the email address associated with this account.,0x001ba970@tbl0x0036f228
+0x0036f398,ascii,Information,0x001ba970@tbl0x0036f228
+0x0036f3a8,ascii,You will now be disconnected from the EA server. Remove the device if you want to reconnect.,0x001ba970@tbl0x0036f228
+0x0036f408,ascii,A cheat device has been detected on your system.,0x001ba970@tbl0x0036f228
+0x0036f43c,ascii,Invalid Device,0x001ba970@tbl0x0036f228
+0x0036f450,ascii,Please check to see if you are still connected to your ISP or try again later.,0x001ba970@tbl0x0036f228
+0x0036f4a0,ascii,Your connection has been interrupted.,0x001ba970@tbl0x0036f228
+0x0036f4c8,ascii,The EA server is currently down.,0x001ba970@tbl0x0036f228
+0x0036f4ec,ascii,Please check your network connection or try again later.,0x001ba970@tbl0x0036f228
+0x0036f528,ascii,You are unable to connect to the EA server at this time.,0x001ba970@tbl0x0036f228
+0x0036f564,ascii,Server Error,0x001ba970@tbl0x0036f228
+0x0036f574,ascii,Please enter another Gamertag and try again.,0x001ba970@tbl0x0036f228
+0x0036f5a4,ascii,The Gamertag you selected is reserved.,0x001ba970@tbl0x0036f228
+0x0036f5cc,ascii,Reserved,0x001ba970@tbl0x0036f228
+0x0036f5d8,ascii,Please contact EA customer support.,0x001ba970@tbl0x0036f228
+0x0036f5fc,ascii,Your account has been locked by Electronic Arts.,0x001ba970@tbl0x0036f228
+0x0036f630,ascii,Locked Account,0x001ba970@tbl0x0036f228
+0x0036f640,ascii,Someone is already logged in with this Gamertag.,0x001ba970@tbl0x0036f228
+0x0036f674,ascii,Missing parameter(s).,0x001ba970@tbl0x0036f228
+0x0036f68c,ascii,Please enter a valid Gamertag and try again.,0x001ba970@tbl0x0036f228
+0x0036f6bc,ascii,The Gamertag you selected is invalid.,0x001ba970@tbl0x0036f228
+0x0036f6e4,ascii,Please enter a different Gamertag and try again.,0x001ba970@tbl0x0036f228
+0x0036f718,ascii,The Gamertag you selected is not appropriate.,0x001ba970@tbl0x0036f228
+0x0036f748,ascii,Invalid Gamertag,0x001ba970@tbl0x0036f228
+0x0036f75c,ascii,Please try again later.,0x001ba970@tbl0x0036f228
+0x0036f774,ascii,A database error has occured.,0x001ba970@tbl0x0036f228
+0x0036f794,ascii,Error,0x001ba970@tbl0x0036f228
+0x0036f79c,ascii,Please retry again later.,0x001ba970@tbl0x0036f228
+0x0036f7b8,ascii,An unknown error occurred.,0x001ba970@tbl0x0036f228
+0x0036f7d4,ascii,Unknown Error,0x001ba970@tbl0x0036f228
+0x0036f7ec,ascii,ysb-tca-gsm-vni-nip-pud-,0x00210bb0
+0x0036f808,ascii,VOCBAN,0x002109f0
+0x0036f814,ascii,USER,0x002120c0 0x00212e10 0x0021cb70 0x0021d2f0 0x0021d550 0x0021d840 0x0021dbd0 0x0021e1e0 0x0021e6e0 0x0021e8c0 0x0021ebd0 0x0021efa0 0x0021f3a0
+0x0036f820,ascii,Received unknown response '%c%c%c%c',
+0x0036f848,ascii,NOREPLY,0x00212c60
+0x0036f850,ascii,0000000000000000111111111111111122222222222222223333333333333333444444444444444455555555555555556666666666666666777777777777777788888888888888889999999999999999aaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbccccccccccccccccddddddddddddddddeeeeeeeeeeeeeeeeffffffffffffffff0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef,0x00213970 0x00213ab0 0x00213b70
+0x0036fa47,ascii,789abcdef,0x002142b0
+0x0036fd91,ascii,ABCDEFGHIJKLMNOPQRSTUVWXYZ,
+0x0036fdb1,ascii,ABCDEFGHIJKLMNOPQRSTUVWXYZ,
+0x0036fe50,ascii,@ABCDEFGHIJKLMNOPQRSTUVWXYZ0123,0x002136e0
+0x0036fe51,ascii,ABCDEFGHIJKLMNOPQRSTUVWXYZ0123,0x002136e0
+0x0036ffd4,ascii,%d.%d.%d %d:%02d:%02d,0x00213c50
+0x0036fffc,ascii,-nosecure,0x002151d0
+0x00370008,ascii,-coop,0x002151d0
+0x00370010,ascii,0123456789abcdefPING,0x002157e0
+0x00370020,ascii,PING,0x00215cd0
+0x00370028,ascii,ADDR,0x00215cd0 0x00217360 0x0021f630 0x00222450
+0x00370048,ascii,CHAN,0x00216500 0x00217360 0x00219f10 0x0021a8b0
+0x00370050,ascii,MASK,0x00216500 0x00217360
+0x00370058,ascii,%s-%s-%08x,0x00216810
+0x00370064,ascii,SESS,0x00216810 0x00217360 0x0021d0e0
+0x0037006c,ascii,PARTPARAMS%d,0x00216810
+0x0037007c,ascii,PARTSIZE%d,0x00216810
+0x00370088,ascii,OPFLAG%d,0x00216810
+0x00370094,ascii,OPPARAM%d,0x00216810
+0x003700a0,ascii,OPPART%d,0x00216810
+0x003700ac,ascii,MADDR%d,0x00216810
+0x003700b4,ascii,LADDR%d,0x00216810
+0x003700bc,ascii,ADDR%d,0x00216810
+0x003700c4,ascii,OPPO%d,0x00216810
+0x003700cc,ascii,OPID%d,0x00216810
+0x003700d4,ascii,SEED,0x00216810
+0x003700dc,ascii,NUMPART,0x00216810
+0x003700e4,ascii,CUSTFLAGS,0x00216810
+0x003700f0,ascii,SELF,0x00216810
+0x00370100,ascii,%03d,0x00217070
+0x00370128,ascii,FLAGS,0x00217360
+0x00370130,ascii,LCOUNT,0x00217360
+0x00370138,ascii,LIDENT,0x00217360
+0x00370158,ascii,~%dms,0x00217360
+0x00370174,ascii,STATS,0x00217360
+0x0037017c,ascii,SLOTS,0x00217360
+0x00370184,ascii,MORE,0x00217360
+0x0037018c,ascii,NAME=7,0x00217360
+0x00370194,ascii,SKEY,0x00217360
+0x0037019c,ascii,Public Key,0x00217360
+0x003701a8,ascii,DOWN,0x00217360
+0x003701b0,ascii,DIRECT,0x00217360
+0x003701b8,ascii,RC4+MD5-V2,0x00217360
+0x003701c8,ascii,"
+Connection: close",0x002190e0
+0x003701dc,ascii,"
+Content-Length:",0x002190e0
+0x003701f0,ascii,https,0x00219570
+0x003701f1,ascii,ttps,0x00219570
+0x003701f8,ascii,GET ,0x00219570
+0x00370200,ascii,HEAD ,0x00219570
+0x00370208,ascii," HTTP/1.0
+Accept: */*
+%sContent-Length: 0
+User-Agent: Custom/1.0
+
+",0x00219570
+0x00370250,ascii,"Connection: Keep-Alive
+",0x00219570
+0x00370278,ascii,COLWIDTH%d,0x00219f10
+0x00370284,ascii,COLPARAM%d,0x00219f10
+0x00370290,ascii,COLDESC%d,0x00219f10
+0x0037029c,ascii,COLNAME%d,0x00219f10
+0x003702ac,ascii,DESC,0x00219f10
+0x003702b4,ascii,RANGE,0x00219f10 0x0021a8b0
+0x003702bc,ascii,SEQN,0x00219f10 0x0021a8b0
+0x003702c4,ascii,VIEW,0x0021a5d0 0x0021bc50
+0x003702cc,ascii,BUDDIES,0x0021a8b0
+0x003702d4,ascii,FIND,0x0021a8b0
+0x003702e0,ascii,COLS,0x0021a8b0
+0x0037030c,ascii,"%s %s %s,",0x0021aeb0
+0x00370318,ascii,"10.40.0.0 255.255.0.0 45410000,159.153.224.0 255.255.240.0 45410000",0x0021aeb0
+0x0037035c,ascii,XBOX_REMAP,0x0021aeb0
+0x0037036c,ascii,XFLAGS,0x0021afe0
+0x00370374,ascii,PURCHBAN,0x0021afe0
+0x00370380,ascii,XUID,0x0021afe0
+0x00370388,ascii,CDEV,
+0x00370390,ascii,PERSONAS,
+0x0037039c,ascii,SHARE,0x0021b5d0
+0x003703a4,ascii,WIDTHS,0x0021b860
+0x003703ac,ascii,DESCS,0x0021b860
+0x003703b4,ascii,NAMES,0x0021b860
+0x003703bc,ascii,SLOT,0x0021bd40
+0x003703c4,ascii,reconnect wait,
+0x003703d4,ascii,disconnected,
+0x003703e4,ascii,online,
+0x003703ec,ascii,misc connection fail,
+0x00370404,ascii,server timeout,
+0x00370414,ascii,name lookup fail,
+0x00370428,ascii,connecting,
+0x00370434,ascii,idle,
+0x00370448,ascii,AWAY,0x0021ccf0@tbl0x003c5e38 0x0021e3a0@tbl0x003c5e38
+0x00370450,ascii,CHAT,0x0021ccf0@tbl0x003c5e38 0x0021e3a0@tbl0x003c5e38
+0x00370458,ascii,$%c%c%c%c,0x0021ca20
+0x00370464,ascii,RSRC,0x0021cb70 0x0021d840 0x0021dbd0 0x0021e1e0 0x0021e3a0 0x0021e8c0
+0x0037046c,ascii,DOMN,0x0021cb70
+0x00370478,ascii,STAT,0x0021ccf0 0x0021d0e0
+0x00370480,ascii,EXTR,0x0021ccf0 0x0021d0e0
+0x00370488,ascii,PROD,0x0021ccf0 0x0021d0e0 0x0021ebd0
+0x00370490,ascii,TITL,0x0021ccf0
+0x00370498,ascii,Server Missing Title,0x0021ccf0
+0x003704b0,ascii,CHNG,0x0021ccf0 0x0021e6e0
+0x003704b8,ascii,SHOW,0x0021ccf0 0x0021e3a0
+0x003704c8,ascii,SUBJ,0x0021d780 0x0021e4c0
+0x003704d0,ascii,PRES,0x0021d840 0x0021df60 0x0021ebd0 0x0021efa0 0x0021f3a0
+0x003704d8,ascii,ANSW,0x0021d840
+0x003704e0,ascii,LRSC,0x0021d840 0x0021df60 0x0021efa0 0x0021f3a0
+0x003704e8,ascii,PEND,0x0021df60
+0x003704f0,ascii,LIST,0x0021df60 0x0021efa0 0x0021f3a0
+0x003704f8,ascii,MAXR,0x0021e1e0
+0x00370500,ascii,ENAB,0x0021f630
+0x00370508,ascii,BuddyApi: Doing %s Action,0x0021efa0 0x0021f210 0x0021f290 0x0021f320 0x0021f3a0 0x00220460
+0x00370524,ascii,Bud ,0x0021efa0 0x0021f210 0x0021f3a0
+0x0037052c,ascii,Game,0x0021f290 0x0021f320 0x00220460
+0x00370534,ascii,"%s|%c|%x|%x,",0x0021e8c0
+0x00370544,ascii,FUSR,0x0021f630
+0x0037054c,ascii,TIID,0x0021f630
+0x00370a58,ascii,hello world,0x00222820
+0x00370a64,ascii,ru paranoid?,0x002229c0
+0x00370e80,ascii,OTG Certificate Authority,0x00223500@tbl0x00370e38
+0x00370e9c,ascii,Secure Server Certification Authority,0x00223500@tbl0x00370e18
+0x00370ec4,ascii,"RSA Data Security, Inc.",0x00223500@tbl0x00370e18
+0x00370edc,ascii,OTG3 Certificate Authority,0x00223500
+0x00370edf,ascii,3 Certificate Authority,0x00223500
+0x00370ef8,ascii,Online Technology Group,0x00223500@tbl0x00370dfc 0x00223500@tbl0x00370e38
+0x00370f10,ascii,"Electronic Arts, Inc.",0x00223500
+0x00370f13,ascii,"ctronic Arts, Inc.",0x00223500
+0x00370f28,ascii,Redwood City,0x00223500
+0x00370f2b,ascii,wood City,0x00223500
+0x00370f38,ascii,California,0x00223500
+0x00370f3b,ascii,ifornia,0x00223500
+0x00370f44,ascii,0123456789abcdef,0x002255e0
+0x00370f58,ascii," **** ENUM
+",0x00225760
+0x00370f64,ascii,"**** %s %x tid:%x xuid:%I64u  $%016I64x 
+",0x00225760
+0x00370f90,ascii," **** ENUM COUNT *** %d 
+",0x00225760
+0x00370fac,ascii," ERROR: XOnlineTaskContinue(hFriends) returned FAILURE
+",0x00225760
+0x00370fe4,ascii,"%I64x,",0x002258e0
+0x00370fec,ascii," ERROR: XOnlineFriendsStartup returned FAILURE
+",0x002259f0
+0x0037101c,ascii,EA::CrossGame,0x00225d20
+0x0037102c,ascii,"
+ UNKNOWN ACTION TYPE --- NOT DONE 
+",0x00225bd0 0x00225d20
+0x00371054,ascii," **** DOING Operation On  %d:%c  on:%s: 
+",0x00225bd0
+0x00371080,ascii,"
+ *****Did Action %d:%c  status is: %d 
+",0x00225d20
+0x003710ac,ascii," **** DOING Game On  %d:%c  on:%s: 
+",0x00225d20
+0x00373124,ascii,"=
+W?",0x00231270 0x00231480
+0x003731f8,ascii,UUU=,0x00231c90
+0x00374144,ascii,(null),0x00246622 0x0024877e
+0x00374146,ascii,ull),0x0024877e
+0x0037414c,utf16le,(null),0x00246622 0x0024877e
+0x0037414e,utf16le,null),0x00246622
+0x0037417c,ascii,_nextafter,0x002473e6@tbl0x003c63cc
+0x00374188,ascii,_logb,0x002473e6@tbl0x003c63cc
+0x0037419c,ascii,frexp,0x002473e6@tbl0x003c63cc
+0x003741a4,ascii,fmod,0x002473e6@tbl0x003c63cc
+0x003741ac,ascii,_hypot,0x002473e6@tbl0x003c63cc
+0x003741b4,ascii,_cabs,0x002473e6@tbl0x003c63cc
+0x003741bc,ascii,ldexp,0x002473e6@tbl0x003c63cc
+0x003741c4,ascii,modf,0x002473e6@tbl0x003c63cc
+0x003741cc,ascii,fabs,0x002473e6@tbl0x003c63cc
+0x003741d4,ascii,floor,0x002473e6@tbl0x003c63cc
+0x003741dc,ascii,ceil,0x002473e6@tbl0x003c63cc
+0x003741f0,ascii,sqrt,0x002473e6@tbl0x003c63cc
+0x003741f8,ascii,atan2,0x002473e6@tbl0x003c63cc
+0x00374200,ascii,atan,0x002473e6@tbl0x003c63cc
+0x00374208,ascii,acos,0x002473e6@tbl0x003c63cc
+0x00374210,ascii,asin,0x002473e6@tbl0x003c63cc
+0x00374218,ascii,tanh,0x002473e6@tbl0x003c63cc
+0x00374220,ascii,cosh,0x002473e6@tbl0x003c63cc
+0x00374228,ascii,sinh,0x002473e6@tbl0x003c63cc
+0x00374230,ascii,log10,0x002473e6@tbl0x003c63cc
+0x0037477c,ascii,e+000,0x0024915c
+0x00374864,ascii,SunMonTueWedThuFriSat,
+0x0037487c,ascii,JanFebMarAprMayJunJulAugSepOctNovDec,
+0x003748d4,ascii,runtime error ,0x0024b275@tbl0x003c6a04
+0x003748e4,ascii,"TLOSS error
+",0x0024b275@tbl0x003c6a04
+0x003748f4,ascii,"SING error
+",0x0024b275@tbl0x003c6a04
+0x00374900,ascii,"DOMAIN error
+",0x0024b275@tbl0x003c6a04
+0x00374910,ascii,"R6029
+- This application cannot run using the active version of the Microsoft .NET Runtime
+Please contact the application's support team for more information.
+",0x0024b275@tbl0x003c6a04
+0x003749b0,ascii,"R6028
+- unable to initialize heap
+",0x0024b275@tbl0x003c6a04
+0x003749d4,ascii,"R6027
+- not enough space for lowio initialization
+",0x0024b275@tbl0x003c6a04
+0x00374a08,ascii,"R6026
+- not enough space for stdio initialization
+",0x0024b275@tbl0x003c6a04
+0x00374a3c,ascii,"R6025
+- pure virtual function call
+",0x0024b275@tbl0x003c6a04
+0x00374a60,ascii,"R6024
+- not enough space for _onexit/atexit table
+",0x0024b275@tbl0x003c6a04
+0x00374a94,ascii,"R6019
+- unable to open console device
+",0x0024b275@tbl0x003c6a04
+0x00374abc,ascii,"R6018
+- unexpected heap error
+",0x0024b275@tbl0x003c6a04
+0x00374adc,ascii,"R6017
+- unexpected multithread lock error
+",0x0024b275@tbl0x003c6a04
+0x00374b08,ascii,"R6016
+- not enough space for thread data
+",0x0024b275@tbl0x003c6a04
+0x00374b38,ascii,"
+This application has requested the Runtime to terminate it in an unusual way.
+Please contact the application's support team for more information.
+",0x0024b275@tbl0x003c6a04
+0x00374bcc,ascii,"R6009
+- not enough space for environment
+",0x0024b275
+0x00374bf8,ascii,"R6008
+- not enough space for arguments
+",0x0024b275
+0x00374c20,ascii,"R6002
+- floating point not loaded
+",0x0024b275@tbl0x003c69f0
+0x00374c9c,ascii,1#QNAN,0x0024cb0f
+0x00374ca4,ascii,1#INF,0x0024cb0f
+0x00374cac,ascii,1#IND,0x0024cb0f
+0x00374cb4,ascii,1#SNAN,0x0024cb0f
+0x00374ce0,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/batkbin.c#1 $,
+0x00374d24,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/babinfrm.c#1 $,
+0x00374d60,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/babincam.c#1 $,
+0x00374d9c,ascii,@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/babintex.c#1 $,
+0x0037a52e,ascii,L>fff>fff>fff>fff>,
+0x0037e146,utf16le,vng`[WTRR,
+0x0037e1ae,utf16le,  %%++1177>>FFNNWWbbmmx,
+0x00384b48,ascii,There is a problem with the disc you are using.,0x000214b0
+0x00384b78,ascii,It may be dirty or damaged.,0x000214b0
+0x00384ba6,ascii,nder har ett fel.,
+0x00384bb8,ascii,Den kan vara smutsig eller skadad.,0x000214b0
+0x00384bdc,ascii,Bei der benutzten CD ist ein Problem aufgetreten.,0x000214b0
+0x00384c59,ascii,sente une anomalie.,
+0x00384c94,ascii,Il disco in uso ha qualche problema.,0x000214b0
+0x00384cbc,ascii,Potrebbe essere sporco o danneggiato.,0x000214b0
+0x00384d09,ascii, usando.,
+0x00384d30,ascii,Er is een probleem met de disc die jij gebruikt.,0x000214b0
+0x00384d64,ascii,De disc is mogelijk vuil of beschadigd.,0x000214b0
+0x00386720,utf16le,LOADING,0x0002f650
+0x0038a26c,ascii,Data\LoadScrn.bin,0x00062bd0 0x00062ee0
+0x0038f9d8,utf16le,CHEATS,0x000769f0
+0x0039213c,ascii,CPU 1,0x0006a130 0x0006a480
+0x00392150,ascii,CPU 3,
+0x00392164,ascii,CPU 5,
+0x00393090,ascii,xblburnout05.ea.com,0x000962c0
+0x00395580,ascii,HUD_Strikeout,0x000b6f90
+0x00395e88,ascii,333@,0x00027ad0 0x000c0230 0x0025ee20
+0x00397414,ascii,TButton,0x000ce2b0
+0x0039741d,ascii,TButton,0x000ce2b0
+0x00397426,ascii,Buttons,0x000ce2b0
+0x0039742f,ascii,Buttons,0x000ce2b0
+0x0039cbec,ascii,;IPY,
+0x0039ce44,ascii,'gqv,
+0x0039ce64,ascii,'gqv,
+0x0039e814,ascii,jASP,0x00158120
+0x003a0cb7,ascii,?Stagedat.bgd,
+0x003a15dd,ascii,./Export/ValueDB/Camera/,0x00160790 0x00160b90
+0x003a2d54,ascii,ff&?,0x000459c0 0x00049fd0 0x00056cf0 0x00115130 0x0025ee20 0x002ad7c0
+0x003a2e48,ascii,../Export/ValueDB/Score.cfg,0x0017a0f0
+0x003a3a5f,ascii,?333?fff?,
+0x003a3a97,ascii,?333?fff?,
+0x003a4990,ascii,../Export/ValueDB/Score.cfg,0x00190430
+0x003a4af0,ascii,efffgh,
+0x003a4afc,ascii,ikmnop,
+0x003a4b04,ascii,789:;<=>?DDD@@@,0x0019a050
+0x003a4b0a,ascii,=>?DDD@@@,0x00199460
+0x003a6598,ascii,Header,
+0x003a65b8,ascii,Value,
+0x003a65d8,ascii,Array,
+0x003a65f8,ascii,None,
+0x003a6618,ascii,SignedInteger,
+0x003a6638,ascii,UnsignedInteger,
+0x003a6658,ascii,SingleFloat,
+0x003a6a98,ascii,"M-SEARCH * HTTP/1.1
+Host:239.255.255.250:1900
+ST:urn:schemas-upnp-org:device:WANConnectionDevice:1
+Man:""ssdp:discover""
+MX:3
+
+",
+0x003a6b1c,ascii,GET ,
+0x003a6b28,ascii," HTTP/1.1
+Accept: text/xml, application/xml
+User-Agent: PS2
+",
+0x003a6b68,ascii,"Connection: Keep-Alive
+
+",
+0x003a6b84,ascii,POST ,
+0x003a6b90,ascii," HTTP/1.1
+Content-Type: text/xml; charset=""utf-8""
+SOAPAction: """,
+0x003a6bd4,ascii,"#AddPortMapping""
+User-Agent: PS2
+",
+0x003a6bf8,ascii,"Connection: Keep-Alive
+Cache-Control: no-cache
+
+",
+0x003a6c30,ascii,"<?xml version=""1.0""?>
+<SOAP-ENV:Envelope xmlns:SOAP-ENV=""http://schemas.xmlsoap.org/soap/envelope/"" SOAP-ENV:encodingStyle=""http://schemas.xmlsoap.org/soap/encoding/""><SOAP-ENV:Body><m:AddPortMapping xmlns:m=""",
+0x003a6d08,ascii,"""><NewRemoteHost xmlns:dt=""urn:schemas-microsoft-com:datatypes"" dt:dt=""string"">",
+0x003a6d58,ascii,"</NewRemoteHost><NewExternalPort xmlns:dt=""urn:schemas-microsoft-com:datatypes"" dt:dt=""ui2"">",
+0x003a6db8,ascii,"</NewExternalPort><NewProtocol xmlns:dt=""urn:schemas-microsoft-com:datatypes"" dt:dt=""string"">UDP</NewProtocol><NewInternalPort xmlns:dt=""urn:schemas-microsoft-com:datatypes"" dt:dt=""ui2"">",
+0x003a6e78,ascii,"</NewInternalPort><NewInternalClient xmlns:dt=""urn:schemas-microsoft-com:datatypes"" dt:dt=""string"">",
+0x003a6ee0,ascii,"</NewInternalClient><NewEnabled xmlns:dt=""urn:schemas-microsoft-com:datatypes"" dt:dt=""boolean"">1</NewEnabled><NewPortMappingDescription xmlns:dt=""urn:schemas-microsoft-com:datatypes"" dt:dt=""string"">Criterion Games port mapping</NewPortMappingDescription><NewLeaseDuration xmlns:dt=""urn:schemas-microsoft-com:datatypes"" dt:dt=""ui4"">0</NewLeaseDuration></m:AddPortMapping></SOAP-ENV:Body></SOAP-ENV:Envelope>
+
+",
+0x003a707c,ascii,POST ,
+0x003a7088,ascii," HTTP/1.1
+Content-Type: text/xml; charset=""utf-8""
+SOAPAction: """,
+0x003a70cc,ascii,"#GetSpecificPortMappingEntry""
+User-Agent: PS2
+",
+0x003a7100,ascii,"Connection: Keep-Alive
+Cache-Control: no-cache
+
+",
+0x003a7138,ascii,"<?xml version=""1.0""?>
+<SOAP-ENV:Envelope xmlns:SOAP-ENV=""http://schemas.xmlsoap.org/soap/envelope/"" SOAP-ENV:encodingStyle=""http://schemas.xmlsoap.org/soap/encoding/""><SOAP-ENV:Body><m:GetSpecificPortMappingEntry xmlns:m=""",
+0x003a7218,ascii,"""><NewRemoteHost xmlns:dt=""urn:schemas-microsoft-com:datatypes"" dt:dt=""string"">",
+0x003a7268,ascii,"</NewRemoteHost><NewExternalPort xmlns:dt=""urn:schemas-microsoft-com:datatypes"" dt:dt=""ui2"">",
+0x003a7325,ascii,"UDP</NewProtocol></m:GetSpecificPortMappingEntry></SOAP-ENV:Body></SOAP-ENV:Envelope>
+
+",0x000c1ed0@tbl0x003ac6c0
+0x003a7380,ascii,POST ,
+0x003a7388,ascii," HTTP/1.1
+Content-Type: text/xml; charset=""utf-8""
+SOAPAction: """,
+0x003a73cc,ascii,"#DeletePortMapping""
+User-Agent: PS2
+",
+0x003a73f4,ascii,"Connection: Keep-Alive
+Cache-Control: no-cache
+
+",
+0x003a74b6,ascii,"lsoap.org/soap/encoding/""><SOAP-ENV:Body><m:DeletePortMapping xmlns:m=""",
+0x003a7500,ascii,"""><NewRemoteHost xmlns:dt=""urn:schemas-microsoft-com:datatypes"" dt:dt=""string"">",
+0x003a7550,ascii,"</NewRemoteHost><NewExternalPort xmlns:dt=""urn:schemas-microsoft-com:datatypes"" dt:dt=""ui2"">",
+0x003a75b0,ascii,"</NewExternalPort><NewProtocol xmlns:dt=""urn:schemas-microsoft-com:datatypes"" dt:dt=""string"">UDP</NewProtocol></m:DeletePortMapping></SOAP-ENV:Body></SOAP-ENV:Envelope>
+
+",
+0x003a7660,ascii,POST ,
+0x003a7668,ascii," HTTP/1.1
+Content-Type: text/xml; charset=""utf-8""
+SOAPAction: """,
+0x003a76ac,ascii,"#GetExternalIPAddress""
+User-Agent: PS2
+",
+0x003a76d8,ascii,"Connection: Keep-Alive
+Cache-Control: no-cache
+
+",
+0x003a7772,ascii,"/"" SOAP-ENV:encodingStyle=""http://schemas.xmlsoap.org/soap/encoding/""><SOAP-ENV:Body><m:GetExternalIPAddress xmlns:m=""",0x00021790@tbl0x003aadb0
+0x003a77ec,ascii,"""/></SOAP-ENV:Body></SOAP-ENV:Envelope>
+
+",
+0x003a7818,ascii,urn:schemas-upnp-org:device:wanconnectiondevice,
+0x003a78d4,ascii,/XBL/BURNOUT-CONSOLE-2005,0x001bdbd0
+0x003a8300,ascii,%.03f,0x00014470
+0x003a8308,ascii, Auto ,
+0x003a8310,ascii, Variable Absolute ,
+0x003a8324,ascii, Variable Relative ,
+0x003a832e,ascii,Relative ,
+0x003a8338,ascii, Constant ,
+0x003a8344,ascii,7 - Misc,
+0x003a8350,ascii,6 - Traffic,
+0x003a835c,ascii,5 - Sound,
+0x003a8368,ascii,4 - Physics,
+0x003a8374,ascii,3 - Networking,
+0x003a8384,ascii,2 - Graphics,
+0x003a8394,ascii,1 - AI,
+0x003a839c,ascii,0 - General,
+0x003a83a8,ascii,A:Select   B:Cancel   X:Back   Y:Log   B/W:Win Select   Left Trig Pin Window,
+0x003a83f8,ascii,Data/stagehed.bin,0x00014860
+0x003a840c,ascii,Data/Frontend.txd,0x00014860
+0x003a8420,ascii,Gain,0x0001476a
+0x003a8428,ascii,Sound/Front End,0x0001476a@tbl0x003c8388 0x00071000@tbl0x003eaf54
+0x003a8438,ascii,../export/ValueDB/Sound/Movie.cfg,0x0001476a 0x00071000
+0x003a845c,ascii,tracks\_femain.rws,0x00014fb0@tbl0x003c837c
+0x003a8470,ascii,ovid\movie.xwb,0x00014fb0 0x00071000
+0x003a8480,ascii,D:\tracks\Static.xmv,0x000151d0@tbl0x00383600
+0x003a8498,ascii,D:\tracks\Waterfr4.xmv,0x000151d0@tbl0x00383600
+0x003a84b0,ascii,D:\tracks\Waterfr3.xmv,0x000151d0@tbl0x00383600
+0x003a84c8,ascii,D:\tracks\Waterfr2.xmv,0x000151d0@tbl0x00383600
+0x003a84e0,ascii,D:\tracks\Waterfr1.xmv,0x000151d0@tbl0x00383600
+0x003a84f8,ascii,D:\tracks\SilverL4.xmv,0x000151d0@tbl0x00383600
+0x003a8510,ascii,D:\tracks\SilverL3.xmv,0x000151d0@tbl0x00383600
+0x003a8528,ascii,D:\tracks\SilverL2.xmv,0x000151d0@tbl0x00383600
+0x003a8540,ascii,D:\tracks\SilverL1.xmv,0x000151d0@tbl0x00383600
+0x003a8558,ascii,D:\tracks\Downtow3.xmv,0x000151d0@tbl0x00383600
+0x003a8570,ascii,D:\tracks\Downtow2.xmv,0x000151d0@tbl0x00383600
+0x003a8588,ascii,D:\tracks\Downtow1.xmv,0x000151d0@tbl0x00383600
+0x003a85a0,ascii,D:\tracks\IslandP4.xmv,0x000151d0@tbl0x00383600
+0x003a85b8,ascii,D:\tracks\IslandP3.xmv,0x000151d0@tbl0x00383600
+0x003a85d0,ascii,D:\tracks\IslandP2.xmv,0x000151d0@tbl0x00383600
+0x003a85e8,ascii,D:\tracks\IslandP1.xmv,0x000151d0@tbl0x00383600
+0x003a8600,ascii,D:\tracks\GoldenC6.xmv,0x000151d0@tbl0x00383600
+0x003a8618,ascii,D:\tracks\GoldenC5.xmv,0x000151d0@tbl0x00383600
+0x003a8630,ascii,D:\tracks\GoldenC4.xmv,0x000151d0@tbl0x00383600
+0x003a8648,ascii,D:\tracks\GoldenC3.xmv,0x000151d0@tbl0x00383600
+0x003a8660,ascii,D:\tracks\GoldenC2.xmv,0x000151d0@tbl0x00383600
+0x003a8678,ascii,D:\tracks\GoldenC1.xmv,0x000151d0@tbl0x00383600
+0x003a8690,ascii,D:\tracks\Docksid5.xmv,0x000151d0@tbl0x00383600
+0x003a86a8,ascii,D:\tracks\Docksid4.xmv,0x000151d0@tbl0x00383600
+0x003a86c0,ascii,D:\tracks\Docksid3.xmv,0x000151d0@tbl0x00383600
+0x003a86d8,ascii,D:\tracks\Docksid2.xmv,0x000151d0@tbl0x00383600
+0x003a86f0,ascii,D:\tracks\Docksid1.xmv,0x000151d0@tbl0x00383600
+0x003a8708,ascii,D:\tracks\WinterC6.xmv,0x000151d0@tbl0x00383600
+0x003a8720,ascii,D:\tracks\WinterC5.xmv,0x000151d0@tbl0x00383600
+0x003a8738,ascii,D:\tracks\WinterC4.xmv,0x000151d0@tbl0x00383600
+0x003a8750,ascii,D:\tracks\WinterC3.xmv,0x000151d0@tbl0x00383600
+0x003a8768,ascii,D:\tracks\WinterC2.xmv,0x000151d0@tbl0x00383600
+0x003a8780,ascii,D:\tracks\WinterC1.xmv,0x000151d0@tbl0x00383600
+0x003a8798,ascii,D:\tracks\Vineyar5.xmv,0x000151d0@tbl0x00383600
+0x003a87b0,ascii,D:\tracks\Vineyar4.xmv,0x000151d0@tbl0x00383600
+0x003a87c8,ascii,D:\tracks\Vineyar3.xmv,0x000151d0@tbl0x00383600
+0x003a87e0,ascii,D:\tracks\Vineyar2.xmv,0x000151d0@tbl0x00383600
+0x003a87f8,ascii,D:\tracks\Vineyar1.xmv,0x000151d0@tbl0x00383600
+0x003a8810,ascii,D:\tracks\Riviera5.xmv,0x000151d0@tbl0x00383600
+0x003a8828,ascii,D:\tracks\Riviera4.xmv,0x000151d0@tbl0x00383600
+0x003a8840,ascii,D:\tracks\Riviera3.xmv,0x000151d0@tbl0x00383600
+0x003a8858,ascii,D:\tracks\Riviera2.xmv,0x000151d0@tbl0x00383600
+0x003a8870,ascii,D:\tracks\Riviera1.xmv,0x000151d0@tbl0x00383600
+0x003a8888,ascii,D:\tracks\Alpine4.xmv,0x000151d0@tbl0x00383600
+0x003a88a0,ascii,D:\tracks\Alpine3.xmv,0x000151d0@tbl0x00383600
+0x003a88b8,ascii,D:\tracks\Alpine2.xmv,0x000151d0@tbl0x00383600
+0x003a88d0,ascii,D:\tracks\Alpine1.xmv,0x000151d0@tbl0x00383600
+0x003a88e8,ascii,D:\ovid\CrshHd10.xmv,0x000151d0@tbl0x00383600
+0x003a8900,ascii,D:\ovid\CrshHd09.xmv,0x000151d0@tbl0x00383600
+0x003a8918,ascii,D:\ovid\CrshHd08.xmv,0x000151d0@tbl0x00383600
+0x003a8930,ascii,D:\ovid\CrshHd07.xmv,0x000151d0@tbl0x00383600
+0x003a8948,ascii,D:\ovid\CrshHd06.xmv,0x000151d0@tbl0x00383600
+0x003a8960,ascii,D:\ovid\CrshHd05.xmv,0x000151d0@tbl0x00383600
+0x003a8978,ascii,D:\ovid\CrshHd04.xmv,0x000151d0@tbl0x00383600
+0x003a8990,ascii,D:\ovid\CrshHd03.xmv,0x000151d0@tbl0x00383600
+0x003a89a8,ascii,D:\ovid\CrshHd02.xmv,0x000151d0@tbl0x00383600
+0x003a89c0,ascii,D:\ovid\CrshHd01.xmv,0x000151d0@tbl0x00383600
+0x003a89d8,ascii,D:\ovid\TkdTrp04.xmv,0x000151d0@tbl0x00383600
+0x003a89e8,ascii,.xmv,
+0x003a89f0,ascii,D:\ovid\TkdTrp03.xmv,0x000151d0@tbl0x00383600
+0x003a8a08,ascii,D:\ovid\TkdTrp02.xmv,0x000151d0@tbl0x00383600
+0x003a8a20,ascii,D:\ovid\TkdTrp01.xmv,0x000151d0@tbl0x00383600
+0x003a8a38,ascii,D:\ovid\SigTkd20.xmv,0x000151d0@tbl0x00383600
+0x003a8a50,ascii,D:\ovid\SigTkd19.xmv,0x000151d0@tbl0x00383600
+0x003a8a68,ascii,D:\ovid\SigTkd18.xmv,0x000151d0@tbl0x00383600
+0x003a8a80,ascii,D:\ovid\SigTkd17.xmv,0x000151d0@tbl0x00383600
+0x003a8a98,ascii,D:\ovid\SigTkd16.xmv,0x000151d0@tbl0x00383600
+0x003a8ab0,ascii,D:\ovid\SigTkd15.xmv,0x000151d0@tbl0x00383600
+0x003a8ac8,ascii,D:\ovid\SigTkd14.xmv,0x000151d0@tbl0x00383600
+0x003a8ae0,ascii,D:\ovid\SigTkd13.xmv,0x000151d0@tbl0x00383600
+0x003a8af8,ascii,D:\ovid\SigTkd12.xmv,0x000151d0@tbl0x00383600
+0x003a8b10,ascii,D:\ovid\SigTkd11.xmv,0x000151d0@tbl0x00383600
+0x003a8b28,ascii,D:\ovid\SigTkd10.xmv,0x000151d0@tbl0x00383600
+0x003a8b40,ascii,D:\ovid\SigTkd09.xmv,0x000151d0@tbl0x00383600
+0x003a8b58,ascii,D:\ovid\SigTkd08.xmv,0x000151d0@tbl0x00383600
+0x003a8b70,ascii,D:\ovid\SigTkd07.xmv,0x000151d0@tbl0x00383600
+0x003a8b88,ascii,D:\ovid\SigTkd06.xmv,0x000151d0@tbl0x00383600
+0x003a8ba0,ascii,D:\ovid\SigTkd05.xmv,0x000151d0@tbl0x00383600
+0x003a8bb8,ascii,D:\ovid\SigTkd04.xmv,0x000151d0@tbl0x00383600
+0x003a8bd0,ascii,D:\ovid\SigTkd03.xmv,0x000151d0@tbl0x00383600
+0x003a8be8,ascii,D:\ovid\SigTkd02.xmv,0x000151d0@tbl0x00383600
+0x003a8c00,ascii,D:\ovid\SigTkd01.xmv,0x000151d0@tbl0x00383600
+0x003a8c18,ascii,D:\ovid\SpcPst10.xmv,0x000151d0@tbl0x00383600
+0x003a8c30,ascii,D:\ovid\SpcPst09.xmv,0x000151d0@tbl0x00383600
+0x003a8c48,ascii,D:\ovid\SpcPst08.xmv,0x000151d0@tbl0x00383600
+0x003a8c60,ascii,D:\ovid\SpcPst07.xmv,0x000151d0@tbl0x00383600
+0x003a8c78,ascii,D:\ovid\SpcPst06.xmv,0x000151d0@tbl0x00383600
+0x003a8c90,ascii,D:\ovid\SpcPst05.xmv,0x000151d0@tbl0x00383600
+0x003a8ca8,ascii,D:\ovid\SpcPst04.xmv,0x000151d0@tbl0x00383600
+0x003a8cc0,ascii,D:\ovid\SpcPst03.xmv,0x000151d0@tbl0x00383600
+0x003a8cd8,ascii,D:\ovid\SpcPst02.xmv,0x000151d0@tbl0x00383600
+0x003a8cf0,ascii,D:\ovid\SpcPst01.xmv,0x000151d0@tbl0x00383600
+0x003a8d08,ascii,D:\ovid\SpcInv03.xmv,0x000151d0@tbl0x00383600
+0x003a8d20,ascii,D:\ovid\SpcInv02.xmv,0x000151d0@tbl0x00383600
+0x003a8d38,ascii,D:\ovid\SpcInv01.xmv,0x000151d0@tbl0x00383600
+0x003a8d50,ascii,D:\ovid\credits.xmv,0x000151d0@tbl0x00383600
+0x003a8d64,ascii,D:\ovid\EndCrsh.xmv,0x000151d0@tbl0x00383600
+0x003a8d78,ascii,D:\ovid\EndRace.xmv,0x000151d0@tbl0x00383600
+0x003a8d8c,ascii,D:\ovid\suunlock.xmv,0x000151d0@tbl0x00383600
+0x003a8da4,ascii,D:\ovid\spunlock.xmv,0x000151d0@tbl0x00383600
+0x003a8dbc,ascii,D:\ovid\counlock.xmv,0x000151d0@tbl0x00383600
+0x003a8dd4,ascii,D:\ovid\muunlock.xmv,0x000151d0@tbl0x00383600
+0x003a8dec,ascii,D:\ovid\complock.xmv,0x000151d0@tbl0x00383600
+0x003a8e04,ascii,D:\tracks\_FEMain.xmv,0x000151d0@tbl0x00383600
+0x003a8e1c,ascii,D:\ovid\TrD_SWE.xmv,0x000151d0@tbl0x00383600
+0x003a8e30,ascii,D:\ovid\TrD_SPA.xmv,0x000151d0@tbl0x00383600
+0x003a8e44,ascii,D:\ovid\TrD_JAP.xmv,0x000151d0@tbl0x00383600
+0x003a8e58,ascii,D:\ovid\TrD_ITA.xmv,0x000151d0@tbl0x00383600
+0x003a8e6c,ascii,D:\ovid\TrD_GER.xmv,0x000151d0@tbl0x00383600
+0x003a8e80,ascii,D:\ovid\TrD_FRA.xmv,0x000151d0@tbl0x00383600
+0x003a8e94,ascii,D:\ovid\TrD_ENG.xmv,0x000151d0@tbl0x00383600
+0x003a8ea8,ascii,D:\ovid\TrD_DUT.xmv,0x000151d0@tbl0x00383600
+0x003a8ebc,ascii,D:\ovid\TrC_SWE.xmv,0x000151d0@tbl0x00383600
+0x003a8ed0,ascii,D:\ovid\TrC_SPA.xmv,0x000151d0@tbl0x00383600
+0x003a8ee4,ascii,D:\ovid\TrC_JAP.xmv,0x000151d0@tbl0x00383600
+0x003a8ef8,ascii,D:\ovid\TrC_ITA.xmv,0x000151d0@tbl0x00383600
+0x003a8f0c,ascii,D:\ovid\TrC_GER.xmv,0x000151d0@tbl0x00383600
+0x003a8f20,ascii,D:\ovid\TrC_FRA.xmv,0x000151d0@tbl0x00383600
+0x003a8f34,ascii,D:\ovid\TrC_ENG.xmv,0x000151d0@tbl0x00383600
+0x003a8f48,ascii,D:\ovid\TrC_DUT.xmv,0x000151d0@tbl0x00383600
+0x003a8f5c,ascii,D:\ovid\cri_rw%d.xmv,0x000151d0@tbl0x00383600
+0x003a8f74,ascii,D:\ovid\swedis%d.xmv,0x000151d0@tbl0x00383600
+0x003a8f8c,ascii,D:\ovid\spanis%d.xmv,0x000151d0@tbl0x00383600
+0x003a8fa4,ascii,D:\ovid\japan%d.xmv,0x000151d0@tbl0x00383600
+0x003a8fb8,ascii,D:\ovid\italia%d.xmv,0x000151d0@tbl0x00383600
+0x003a8fd0,ascii,D:\ovid\german%d.xmv,0x000151d0@tbl0x00383600
+0x003a8fe8,ascii,D:\ovid\french%d.xmv,0x000151d0@tbl0x00383600
+0x003a9000,ascii,D:\ovid\englis%d.xmv,0x000151d0@tbl0x00383600
+0x003a9018,ascii,D:\ovid\dutch%d.xmv,0x000151d0@tbl0x00383600
+0x003a902c,ascii,D:\ovid\Titles%d.xmv,0x000151d0@tbl0x00383600
+0x003aa344,ascii,Data/vdb.xml,0x00015f10
+0x003aa354,ascii,Data/EALogin.ico,0x00015f10
+0x003aa368,ascii,Data/PrgData.bin,0x00015f10
+0x003aa37c,ascii,Tracks/tlist.bin,0x00015f10
+0x003aa390,ascii,pveh/vlist.bin,0x00015f10
+0x003aa3a0,ascii,Data/Global.txd,0x00015f10
+0x003aa3b0,ascii,Data/HeadIt.bin,
+0x003aa3c0,ascii,Data/HeadGe.bin,
+0x003aa3d0,ascii,Data/HeadFr.bin,
+0x003aa3e0,ascii,Data/HeadJa.bin,
+0x003aa3f0,ascii,Data/HeadUs.bin,0x000173b0
+0x003aa400,ascii,Data/HeadSw.bin,
+0x003aa410,ascii,Data/HeadSp.bin,0x000776d0
+0x003aa420,ascii,Data/HeadDu.bin,0x000776d0
+0x003aa430,ascii,Data/HeadEn.bin,0x000776d0
+0x003aa440,ascii,Data/GlobalIt.bin,
+0x003aa454,ascii,Data/GlobalGe.bin,
+0x003aa468,ascii,Data/GlobalFr.bin,
+0x003aa47c,ascii,Data/GlobalJa.bin,
+0x003aa490,ascii,Data/GlobalUs.bin,0x000173b0
+0x003aa4a4,ascii,Data/GlobalSw.bin,
+0x003aa4b8,ascii,Data/GlobalSp.bin,0x000776d0
+0x003aa4cc,ascii,Data/GlobalDu.bin,0x000776d0
+0x003aa4e0,ascii,Data/GlobalEn.bin,0x000776d0
+0x003aa4f4,ascii,%s/%s,0x00132d10 0x00134ac0 0x002120c0
+0x003aa4fc,ascii,World Time %.5f,0x0001a590
+0x003aa50c,ascii,AWESOME NEAR MISS!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa520,ascii,FANTASTIC NEAR MISS!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa538,ascii,GREAT NEAR MISS!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa54c,ascii,GOOD NEAR MISS!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa55c,ascii,AWESOME ONCOMING!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa570,ascii,FANTASTIC ONCOMING!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa584,ascii,GREAT ONCOMING!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa594,ascii,GOOD ONCOMING!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa5a4,ascii,AWESOME DRIFT!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa5b4,ascii,FANTASTIC DRIFT!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa5c8,ascii,GREAT DRIFT!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa5d8,ascii,GOOD DRIFT!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa5e4,ascii,AWESOME AIR!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa5f4,ascii,FANTASTIC AIR!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa604,ascii,GREAT AIR!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa610,ascii,GOOD AIR!,0x000165f0@tbl0x003c838c 0x00021c20@tbl0x003c838c 0x00021ce0@tbl0x003c838c
+0x003aa61c,ascii,Menu test Jolt time (s),0x0001f7c0
+0x003aa634,ascii,Crashing Car v. World Fade time (s),0x0001f7c0
+0x003aa658,ascii,Crashing Car v. World Jolt time (s),0x0001f7c0
+0x003aa67c,ascii,Crashing Car v. World Jolt Amount (0.0 to 1.0),0x0001f7c0
+0x003aa6ac,ascii,"Crashing Car v. World jolt type (0=samll,1=large)",0x0001f7c0
+0x003aa6e0,ascii,Car v. World Fade time (s),0x0001f7c0
+0x003aa6fc,ascii,Car v. World Jolt time (s),0x0001f7c0
+0x003aa718,ascii,Car v. World Jolt Amount (0.0 to 1.0),0x0001f7c0
+0x003aa740,ascii,"Car v. World jolt type (0=samll,1=large)",0x0001f7c0
+0x003aa76c,ascii,Crashing Car v. Car Fade time (s),0x0001f7c0
+0x003aa790,ascii,Crashing Car v. Car Jolt time (s),0x0001f7c0
+0x003aa7b4,ascii,Crashing Car v. Car Jolt Amount (0.0 to 1.0),0x0001f7c0
+0x003aa7e4,ascii,"Crashing Car v. Car jolt type (0=samll,1=large)",0x0001f7c0
+0x003aa814,ascii,Car v. Traffic Fade time (s),0x0001f7c0
+0x003aa834,ascii,Car v. Traffic Jolt time (s),0x0001f7c0
+0x003aa854,ascii,Car v. Traffic Jolt Amount (0.0 to 1.0),0x0001f7c0
+0x003aa87c,ascii,"Car v. Traffic jolt type (0=samll,1=large)",0x0001f7c0
+0x003aa883,ascii,"Traffic jolt type (0=samll,1=large)",
+0x003aa8a8,ascii,Car v. Car Fade time (s),0x0001f7c0
+0x003aa8c4,ascii,Car v. Car Jolt time (s),0x0001f7c0
+0x003aa8e0,ascii,Car v. Car Jolt Amount (0.0 to 1.0),0x0001f7c0
+0x003aa904,ascii,"Car v. Car jolt type (0=samll,1=large)",0x0001f7c0
+0x003aa92c,ascii,Crash Fade time (s),0x0001f7c0
+0x003aa940,ascii,Crash Jolt time (s),0x0001f7c0
+0x003aa954,ascii,Crash Jolt Amount (0.0 to 1.0),0x0001f7c0
+0x003aa974,ascii,"Crash jolt type (0=samll,1=large)",0x0001f7c0
+0x003aa998,ascii,Big Air Fade time (s),0x0001f7c0
+0x003aa9b0,ascii,Big Air Jolt time (s),0x0001f7c0
+0x003aa9c8,ascii,Big Air Base Jolt Amount (0.0 to 1.0),0x0001f7c0
+0x003aa9f0,ascii,"Big Air jolt type (0=samll,1=large)",0x0001f7c0
+0x003aaa14,ascii,Off-line Dirt rumble (0.0 to 1.0),0x0001f7c0
+0x003aaa38,ascii,Racing Line Dirt rumble (0.0 to 1.0),0x0001f7c0
+0x003aaa60,ascii,Wheel Drift rumble (0.0 to 1.0),0x0001f7c0
+0x003aaa80,ascii,Wheel Skid rumble (0.0 to 1.0),0x0001f7c0
+0x003aaaa0,ascii,Kerb Fade time (s),0x0001f7c0
+0x003aaab4,ascii,Kerb Jolt time (s),0x0001f7c0
+0x003aaac8,ascii,Kerb Jolt Amount (0.0 to 1.0),0x0001f7c0
+0x003aaae8,ascii,"Kerb jolt type (0=samll,1=large)",0x0001f7c0
+0x003aab0c,ascii,Chain Fade time (s),0x0001f7c0
+0x003aab20,ascii,Chain Jolt time (s),0x0001f7c0
+0x003aab34,ascii,Chain Jolt Amount (0.0 to 1.0),0x0001f7c0
+0x003aab54,ascii,"Chain Boost jolt type (0=samll,1=large)",0x0001f7c0
+0x003aab7c,ascii,Boost start Brakes Released Rumble (0.0 to 1.0),0x0001f7c0
+0x003aabac,ascii,Boost start Accelerator Rumble (0.0 to 1.0),0x0001f7c0
+0x003aabd8,ascii,Boost Fade time (s),0x0001f7c0
+0x003aabec,ascii,Boost Jolt time (s),0x0001f7c0
+0x003aac00,ascii,Boost Jolt Amount (0.0 to 1.0),0x0001f7c0
+0x003aac20,ascii,"Boost jolt type (0=samll,1=large)",0x0001f7c0
+0x003aac44,ascii,../Export/ValueDB/Input/rumble.cfg,0x0001f7c0
+0x003aac68,ascii,Rumble/Menu,0x0001f7c0@tbl0x003c840c
+0x003aac74,ascii,Rumble/Collision/CarVWorld,0x0001f7c0
+0x003aac90,ascii,Rumble/Collision/CarVTraffic,0x0001f7c0
+0x003aacb0,ascii,Rumble/Collision/CarVCar,0x0001f7c0
+0x003aaccc,ascii,Rumble/Collision/Crash,0x0001f7c0
+0x003aace4,ascii,Rumble/Car/Air,0x0001f7c0
+0x003aacf4,ascii,Rumble/Car/Surface,0x0001f7c0@tbl0x003c83f4
+0x003aad08,ascii,Rumble/Car/Kerb,0x0001f7c0
+0x003aad18,ascii,Rumble/Car/Chain,0x0001f7c0
+0x003aad2c,ascii,Rumble/Car/BoostStart,0x0001f7c0@tbl0x003c83e8
+0x003aad44,ascii,Rumble/Car/Boost,0x0001f7c0
+0x003aadb4,ascii,dvd:,0x00021790
+0x003aadc8,ascii,Profile 3,0x00021c20
+0x003aadd4,ascii,Profile 2,0x00021c20
+0x003aade0,ascii,Profile 1,0x00021c20
+0x003aae64,ascii,None,0x00137f50
+0x003aae6c,ascii,EATrax,0x0002de40 0x00152e00
+0x003aae74,ascii,VehicleUnderside,0x0002f260
+0x003aae88,ascii,SmashedGlass,0x0002f260
+0x003aae98,ascii,CrackedGlass,0x0002f260
+0x003aaea8,ascii,UnbrokenGlass,0x0002f260
+0x003aaeb8,ascii,SmallFont,0x0002ef90
+0x003aaec4,ascii,HeadFont,0x0002ef90
+0x003aaed0,ascii,GlobalFont,0x0002ef90
+0x003aaedc,ascii,.cfg,0x00160790 0x0019ae10
+0x003aaee4,ascii,../export/ValueDB/VehicleMaterial/default.cfg,0x0003c8a0@tbl0x003e7bb8
+0x003aaf14,ascii,../export/ValueDB/VehicleMaterial/,0x0003c8a0@tbl0x003e7bb8
+0x003aaf38,ascii,envmapsun,0x00032d80
+0x003aaf44,ascii,fxdebris2,0x0025ee20
+0x003aaf50,ascii,fxgravel,0x0025ee20
+0x003aaf5c,ascii,fxsnow,0x0025ee20
+0x003aaf64,ascii,fxglass,0x0025ee20
+0x003aaf6c,ascii,fxsmoke,0x0025ee20
+0x003aaf74,ascii,fxexplosionsmoke,0x0025ee20
+0x003aaf88,ascii,fxfire,0x0025ee20
+0x003aaf90,ascii,fxexplosionfire,0x0025ee20
+0x003aafa0,ascii,fxexplosionflash,0x0025ee20
+0x003aafb4,ascii,fxdebris1,0x00035740@tbl0x004182a0
+0x003aafc0,ascii,fxspark,0x00261360
+0x003aafc8,ascii,Graphics/%d.bum,0x00040820
+0x003aafd8,ascii,WaterFresnel,0x00040820
+0x003aafe8,ascii,radialblurmask,0x0002ebe0
+0x003aaff8,ascii,blobbyshadow,0x00043350
+0x003ab008,ascii,fxpopcorndebris,0x0017e8a0@tbl0x003eae38 0x0017e8a0@tbl0x003eae88 0x0017e8a0@tbl0x003eaed8
+0x003ab018,ascii,fxpopcornspark,0x0017e8a0@tbl0x003eade8
+0x003ab028,ascii,fxscrape,0x00044bf0
+0x003ab02c,ascii,rape,0x00044bf0
+0x003ab12c,ascii,HUD_crash_stealer,0x0004dd00@tbl0x00388564 0x000b5770@tbl0x003eb124
+0x003ab140,ascii,HUD_crash_skull,0x0004dd00@tbl0x00388564 0x000b5770@tbl0x003eb124
+0x003ab150,ascii,HUD_crash_breaker,0x0004f020
+0x003ab164,ascii,HUD_crash_x4,0x0004dd00@tbl0x00388564 0x000b5770@tbl0x003eb124
+0x003ab174,ascii,HUD_crash_x2,0x0004dd00@tbl0x00388564 0x000b5770@tbl0x003eb124
+0x003ab184,ascii,HUD_crash_score03,0x0004dd00@tbl0x00388564 0x000b5770@tbl0x003eb124
+0x003ab198,ascii,HUD_crash_score02,0x000b5770
+0x003ab1ac,ascii,HUD_crash_score01,0x000b5770
+0x003ab1c0,ascii,HUD_crash_boost,0x0004dd00@tbl0x00388564
+0x003ab1d0,ascii,MedalBronze,0x0004dd00@tbl0x00388564 0x00062da0@tbl0x0038a4c4
+0x003ab1dc,ascii,MedalSilver,0x0004dd00@tbl0x00388564 0x00062da0@tbl0x0038a4c4
+0x003ab1e8,ascii,MedalGold,0x0004dd00@tbl0x00388564 0x00062da0@tbl0x0038a4c4
+0x003ab1f4,ascii,hud_signs_td,0x0004dd00@tbl0x00388564
+0x003ab204,ascii,hud_award_star,0x0004dd00@tbl0x00388564
+0x003ab214,ascii,hud_sign_skull,0x0004dd00
+0x003ab224,ascii,hud_sign_flame,0x0004dd00
+0x003ab234,ascii,boostearnflame,0x0004dd00
+0x003ab244,ascii,boostbits,0x0004dd00
+0x003ab250,ascii,boostfireover%02d,0x0004dd00
+0x003ab264,ascii,boostfireedge%02d,0x0004dd00
+0x003ab278,ascii,boostfirecore%02d,0x0004dd00
+0x003ab28c,ascii,hud_boost_stars,0x0004dd00
+0x003ab29c,ascii,Aftertouch,0x0004dd00
+0x003ab2a8,ascii,hud_element01,0x0004dd00
+0x003ab2b8,ascii,health_bar,0x0004dd00
+0x003ab2c4,ascii,boostflare,0x0004dd00
+0x003ab2d4,ascii,B_Button,0x0004f020
+0x003ab2e0,ascii,A_Button,0x000511c0
+0x003ab2ec,ascii,%02d:%02d:%02d,0x00052620
+0x003ab3d4,ascii,HUD_Strikeout,0x00054d90
+0x003ab3e8,ascii, AWARDED AT ,0x0005a010
+0x003ab3f0,ascii, AT ,0x0005a010
+0x003ab3f8,ascii,%01d:%02d,0x0005a640
+0x003ab404,ascii,COMPCAR1,0x000eb5e0 0x000ed280
+0x003ab414,ascii,Gamedata.bgd,0x0002d5b0 0x0002db60 0x0005f0a0 0x0005f4a0 0x0005f7b0 0x0005fb20 0x0005fd30
+0x003ab415,ascii,amedata.bgd,0x0002d5b0 0x0002db60 0x0005f4a0 0x0005f7b0 0x0005fb20 0x0005fd30
+0x003ab430,ascii,TSPC,0x00157300
+0x003ab438,ascii,TRAF,0x00157300
+0x003ab440,ascii,HEVY,0x000a3b30 0x0011fc60 0x0011fe90 0x001203a0 0x00157300
+0x003ab448,ascii,HSPC,0x000a3b30 0x00157300
+0x003ab450,ascii,SUPR,0x000a3b30 0x00157300
+0x003ab458,ascii,SPRT,0x000a3b30 0x00157300
+0x003ab460,ascii,CUPE,0x000a3b30 0x00157300
+0x003ab468,ascii,MSCL,0x000a3b30 0x00157300
+0x003ab470,ascii,COMP,0x000a3b30 0x00157300
+0x003ab5e0,ascii,Arrow,0x00062da0@tbl0x0038a4c4
+0x003ab5e8,ascii,FE_Element01,0x00062da0@tbl0x0038a4c4
+0x003ab5f8,ascii,LOADCAR1,0x00062da0@tbl0x0038a4c4
+0x003ab604,ascii,LOADCAR2,0x00062da0@tbl0x0038a4c4
+0x003ab614,ascii,cross,0x00062da0@tbl0x0038a4c4
+0x003ab61c,ascii,sign_tip,0x00062da0@tbl0x0038a4c4
+0x003ab628,ascii,HUD_Sign_Crash,0x00062da0@tbl0x0038a4c4
+0x003ab638,ascii,HUD_Signs_TD,0x00062da0@tbl0x0038a4c4
+0x003ab648,ascii,HUD_Sign_Flame,0x00062da0@tbl0x0038a4c4
+0x003ab658,ascii,hud_sign_exclam,0x00062da0@tbl0x0038a4c4
+0x003ab668,ascii,lobby,0x00062da0@tbl0x0038a4c4
+0x003ab670,ascii,Tick,0x00062da0@tbl0x0038a4c4
+0x003ab678,ascii,dpad,0x00062da0@tbl0x0038a4c4
+0x003ab680,ascii,buttons,0x00062da0@tbl0x0038a4c4
+0x003ab688,ascii,shutter,0x00062da0@tbl0x0038a4c4
+0x003ab690,ascii,circle,0x00062da0@tbl0x0038a4c4
+0x003ab698,ascii,16_curveb,0x00062da0@tbl0x0038a4c4
+0x003ab6a4,ascii,box_curveb,0x00062da0@tbl0x0038a4c4
+0x003ab6b0,ascii,16_curve,0x00062da0@tbl0x0038a4c4
+0x003ab6bc,ascii,box_curve,0x00062da0@tbl0x0038a4c4
+0x003ab6c8,ascii,big_curve,0x00062da0@tbl0x0038a4c4
+0x003ab6d4,ascii,small_curve,0x00062da0@tbl0x0038a4c4
+0x003ab6e0,ascii,grid,0x00062da0@tbl0x0038a4c4
+0x003ab6e8,ascii,b3logo,0x00062da0@tbl0x0038a4c4
+0x003ab6f8,ascii,points_globe,0x00062d60@tbl0x0038a284
+0x003ab708,ascii,Newspaper,0x00062d60@tbl0x0038a284
+0x003ab714,ascii,Letter,0x00062d60@tbl0x0038a284
+0x003ab71c,ascii,Polariods,0x00062d60@tbl0x0038a284
+0x003ab72c,ascii,Trophy,0x00062d60@tbl0x0038a284
+0x003ab734,ascii,Globe,0x00062d60@tbl0x0038a284
+0x003ab73c,ascii,DD_Icons,0x00062d60@tbl0x0038a284
+0x003ab748,ascii,TrainingCar,0x00062d60@tbl0x0038a284
+0x003ab754,ascii,Toolbox,0x00062d60@tbl0x0038a284
+0x003ab75c,ascii,Memory_Card,0x00062d60@tbl0x0038a284
+0x003ab768,ascii,GotInvitation,0x00062d60@tbl0x0038a284
+0x003ab778,ascii,Friendonline,0x00062d60@tbl0x0038a284
+0x003ab788,ascii,Voiceenabled,0x00062d60@tbl0x0038a284
+0x003ab798,ascii,Sentfriendrequest,0x00062d60@tbl0x0038a284
+0x003ab7ac,ascii,Mail,0x00062d60@tbl0x0038a284
+0x003ab7b4,ascii,Invitation,0x00062d60@tbl0x0038a284
+0x003ab7c0,ascii,Gotfriendrequest,0x00062d60@tbl0x0038a284
+0x003ab7d4,ascii,Blocked,0x00062d60@tbl0x0038a284
+0x003ab7dc,ascii,CarArrow,0x000bcf50 0x000bd180 0x000bec10 0x000cb040 0x000dc3e0 0x000ecb60
+0x003ab7e8,ascii,ProgMap,0x00062d60@tbl0x0038a284
+0x003ab7f0,ascii,ProgDots,0x00062d60@tbl0x0038a284
+0x003ab7fc,ascii,Japanese,0x00062d60@tbl0x0038a284
+0x003ab800,ascii,nese,
+0x003ab808,ascii,Italian,0x00062d60@tbl0x0038a284
+0x003ab810,ascii,Germany,0x00062d60@tbl0x0038a284
+0x003ab818,ascii,France,0x00062d60@tbl0x0038a284
+0x003ab820,ascii,Swedish,0x00062d60@tbl0x0038a284
+0x003ab828,ascii,Spanish,0x00062d60@tbl0x0038a284
+0x003ab830,ascii,Dutch,0x00062d60@tbl0x0038a284
+0x003ab83c,ascii,Circuit_line,0x00062d60@tbl0x0038a284
+0x003ab84c,ascii,Circuit_glow,0x00062d60@tbl0x0038a284
+0x003ab85c,ascii,titlescreen_logo,0x00062d60@tbl0x0038a284
+0x003ab870,ascii,FE_element03,0x00062d60@tbl0x0038a284
+0x003ab880,ascii,Completion_icons,0x00062d60@tbl0x0038a284
+0x003ab894,ascii,Halo,0x00062d60@tbl0x0038a284
+0x003ab89c,ascii,Europe,0x00062d60@tbl0x0038a284
+0x003ab8a4,ascii,FarEast,0x00062d60@tbl0x0038a284
+0x003ab8ac,ascii,Alaska,0x00062d60@tbl0x0038a284
+0x003ab8b8,ascii,World_Map,0x00062d60@tbl0x0038a284
+0x003ab8c4,ascii,SatMapA3_2,0x00062d60@tbl0x0038a284
+0x003ab8d0,ascii,SatMapA2_2,0x00062d60@tbl0x0038a284
+0x003ab8dc,ascii,SatMapA1_2,0x00062d60@tbl0x0038a284
+0x003ab8e8,ascii,SatMapA3_1,0x00062d60@tbl0x0038a284
+0x003ab8f4,ascii,SatMapA2_1,0x00062d60@tbl0x0038a284
+0x003ab900,ascii,SatMapA1_1,0x00062d60@tbl0x0038a284
+0x003ab90c,ascii,SatMapA_L4,0x00062d60@tbl0x0038a284
+0x003ab918,ascii,SatMapA_L3,0x00062d60@tbl0x0038a284
+0x003ab924,ascii,SatMapA_L2,0x00062d60@tbl0x0038a284
+0x003ab930,ascii,SatMapA_L1,0x00062d60@tbl0x0038a284
+0x003ab93c,ascii,AU_LSat,0x00062d60@tbl0x0038a284
+0x003ab944,ascii,ASIA1,0x00062d60@tbl0x0038a284
+0x003ab94c,ascii,SatMapE3_2,0x00062d60@tbl0x0038a284
+0x003ab958,ascii,SatMapE2_2,0x00062d60@tbl0x0038a284
+0x003ab964,ascii,SatMapE1_2,0x00062d60@tbl0x0038a284
+0x003ab970,ascii,SatMapE3_1,0x00062d60@tbl0x0038a284
+0x003ab97c,ascii,SatMapE2_1,0x00062d60@tbl0x0038a284
+0x003ab988,ascii,SatMapE1_1,0x00062d60@tbl0x0038a284
+0x003ab994,ascii,SatMapE_L4,0x00062d60@tbl0x0038a284
+0x003ab9a0,ascii,SatMapE_L3,0x00062d60@tbl0x0038a284
+0x003ab9ac,ascii,SatMapE_L2,0x00062d60@tbl0x0038a284
+0x003ab9b8,ascii,SatMapE_L1,0x00062d60@tbl0x0038a284
+0x003ab9c4,ascii,EU_LSat,0x00062d60@tbl0x0038a284
+0x003ab9cc,ascii,Europe1,0x00062d60@tbl0x0038a284
+0x003ab9d4,ascii,SatMapU3_2,0x00062d60@tbl0x0038a284
+0x003ab9e0,ascii,SatMapU2_2,0x00062d60@tbl0x0038a284
+0x003ab9ec,ascii,SatMapU1_2,0x00062d60@tbl0x0038a284
+0x003ab9f8,ascii,SatMapU3_1,0x00062d60@tbl0x0038a284
+0x003aba04,ascii,SatMapU2_1,0x00062d60@tbl0x0038a284
+0x003aba10,ascii,SatMapU1_1,0x00062d60@tbl0x0038a284
+0x003aba1c,ascii,SatMapU_L4,0x00062d60@tbl0x0038a284
+0x003aba28,ascii,SatMapU_L3,0x00062d60@tbl0x0038a284
+0x003aba34,ascii,SatMapU_L2,0x00062d60@tbl0x0038a284
+0x003aba40,ascii,SatMapU_L1,0x00062d60@tbl0x0038a284
+0x003aba4c,ascii,US_LSat,0x00062d60@tbl0x0038a284
+0x003aba54,ascii,USA1,0x00062d60@tbl0x0038a284
+0x003aba5c,ascii,Takedown,0x00062d60@tbl0x0038a284
+0x003aba68,ascii,Traffic_Cam,0x00062d60@tbl0x0038a284
+0x003aba74,ascii,WinCar_icon,0x00062d60@tbl0x0038a284
+0x003aba80,ascii,Padlock,0x00062d60@tbl0x0038a284
+0x003aba88,ascii,Car_MedalEmpty,0x00062d60@tbl0x0038a284
+0x003aba98,ascii,Car_Medalgold,0x00062d60@tbl0x0038a284
+0x003abaa8,ascii,Tick_MedalG,0x00062d60@tbl0x0038a284
+0x003abab4,ascii,Tick_MedalS,0x00062d60@tbl0x0038a284
+0x003abac0,ascii,Tick_MedalB,0x00062d60@tbl0x0038a284
+0x003abacc,ascii,Tick_MedalEmpty,0x00062d60@tbl0x0038a284
+0x003abadc,ascii,StartFlag,0x00062d60@tbl0x0038a284
+0x003abae8,ascii,GPPulse,0x00062d60@tbl0x0038a284
+0x003abaf0,ascii,GPIcon,0x00062d60@tbl0x0038a284
+0x003abaf8,ascii,CrashHollow,0x00062d60@tbl0x0038a284
+0x003abb04,ascii,CrashPulse,0x00062d60@tbl0x0038a284
+0x003abb10,ascii,CrashIcon,0x00062d60@tbl0x0038a284
+0x003abb1c,ascii,RaceHollow,0x00062d60@tbl0x0038a284
+0x003abb28,ascii,RacePulse,0x00062d60@tbl0x0038a284
+0x003abb34,ascii,RaceIcon,0x00062d60@tbl0x0038a284
+0x003abb40,ascii,PCSpecialGP1,0x00062d60@tbl0x0038a284
+0x003abb50,ascii,PCSilverLake,0x00062d60@tbl0x0038a284
+0x003abb60,ascii,PCeu-p2p2,0x00062d60@tbl0x0038a284
+0x003abb6c,ascii,PCus-p2p2a,0x00062d60@tbl0x0038a284
+0x003abb78,ascii,PCGoldenCity,0x00062d60@tbl0x0038a284
+0x003abb88,ascii,PCIslandParadise,0x00062d60@tbl0x0038a284
+0x003abb9c,ascii,PCDockside,0x00062d60@tbl0x0038a284
+0x003abba8,ascii,PCVineyard,0x00062d60@tbl0x0038a284
+0x003abbb4,ascii,PCAlpine,0x00062d60@tbl0x0038a284
+0x003abbc0,ascii,PCWinterCity,0x00062d60@tbl0x0038a284
+0x003abbd0,ascii,driving-skills,0x00062d60@tbl0x0038a284
+0x003abbe0,ascii,champion,0x00062d60@tbl0x0038a284
+0x003abbec,ascii,expert,0x00062d60@tbl0x0038a284
+0x003abbf4,ascii,advanced,0x00062d60@tbl0x0038a284
+0x003abc00,ascii,easy,0x00062d60@tbl0x0038a284
+0x003abc08,ascii,SilverCup,0x00062d60@tbl0x0038a284
+0x003abc14,ascii,HDIslandParadise,0x00062d60@tbl0x0038a284
+0x003abc28,ascii,HDDockside,0x00062d60@tbl0x0038a284
+0x003abc34,ascii,HDGoldenCity,0x00062d60@tbl0x0038a284
+0x003abc44,ascii,HDVineyard,0x00062d60@tbl0x0038a284
+0x003abc50,ascii,HDRiviera,0x00062d60@tbl0x0038a284
+0x003abc5c,ascii,HDAlpine,0x00062d60@tbl0x0038a284
+0x003abc68,ascii,HDWinterCity,0x00062d60@tbl0x0038a284
+0x003abc78,ascii,HDSilverLake,0x00062d60@tbl0x0038a284
+0x003abc88,ascii,HDDowntown,0x00062d60@tbl0x0038a284
+0x003abc94,ascii,HDWaterfront,0x00062d60@tbl0x0038a284
+0x003abca4,ascii,shadow,0x00062d60@tbl0x0038a284
+0x003abcac,ascii,wintercity-st2,0x00062d60@tbl0x0038a284
+0x003abcbc,ascii,wintercity-st1,0x00062d60@tbl0x0038a284
+0x003abccc,ascii,waterfront-st2,0x00062d60@tbl0x0038a284
+0x003abcdc,ascii,waterfront-st1,0x00062d60@tbl0x0038a284
+0x003abcec,ascii,vineyard-st2,0x00062d60@tbl0x0038a284
+0x003abcfc,ascii,vineyard-st1,0x00062d60@tbl0x0038a284
+0x003abd0c,ascii,silverlake-ST2,0x00062d60@tbl0x0038a284
+0x003abd1c,ascii,silverlake-ST1,0x00062d60@tbl0x0038a284
+0x003abd2c,ascii,riviera-st2,0x00062d60@tbl0x0038a284
+0x003abd38,ascii,riviera-st1,0x00062d60@tbl0x0038a284
+0x003abd44,ascii,islandparadise-st2,0x00062d60@tbl0x0038a284
+0x003abd58,ascii,islandparadise-st1,0x00062d60@tbl0x0038a284
+0x003abd6c,ascii,goldencity-st2,0x00062d60@tbl0x0038a284
+0x003abd7c,ascii,goldencity-st1,0x00062d60@tbl0x0038a284
+0x003abd8c,ascii,downtown-st2,0x00062d60@tbl0x0038a284
+0x003abd9c,ascii,downtown-st1,0x00062d60@tbl0x0038a284
+0x003abdac,ascii,dockside-st2,0x00062d60@tbl0x0038a284
+0x003abdbc,ascii,dockside-st1,0x00062d60@tbl0x0038a284
+0x003abdcc,ascii,alpine-st2,0x00062d60
+0x003abdd8,ascii,alpine-st1,0x00062d60
+0x003ac234,ascii,PS2.en,0x0006f900
+0x003ac23c,ascii,Movie Gain,0x00071000
+0x003ac248,ascii,Intro Gain,0x00071000
+0x003ac25c,ascii,Pending,0x000755e0
+0x003ac264,ascii,%s: %02d:%02d:%02d,0x00077340
+0x003ac278,ascii,%s: %s,0x000772c0
+0x003ac288,ascii,%s: %d,0x00077260
+0x003ac290,ascii,LT. CRASH,0x000769f0
+0x003ac29c,ascii,LT. MESSAGES,0x000769f0
+0x003ac2ac,ascii,SHOW POSITION,0x000769f0
+0x003ac2bc,ascii,R.RAGE INVINCIBLE,0x000769f0
+0x003ac2d0,ascii,FIN. TIME,0x000769f0
+0x003ac2dc,ascii,FIN. TAKEDOWNS,0x000769f0
+0x003ac2ec,ascii,FIN. CASH,0x000769f0
+0x003ac2f8,ascii,FIN. SCORE,0x000769f0
+0x003ac304,ascii,FIN. POSITION,0x000769f0
+0x003ac314,ascii,FORCE COMPLETION,0x000769f0
+0x003ac328,ascii,CARS,0x00077bc0
+0x003ac330,ascii,GNRL,0x00077bc0
+0x003ac338,ascii,DNAS err : %u,0x0007b320
+0x003ac348,ascii,[%s] ,0x0007b320
+0x003ac358,ascii,C$s: %u,0x0007b320
+0x003ac360,ascii,BPs : %u,0x0007b320
+0x003ac36c,ascii,Show All Crash Awards,0x0007adf0
+0x003ac384,ascii,Show All Race Awards,0x0007adf0
+0x003ac39c,ascii,Lock All,0x0007adf0
+0x003ac3a8,ascii,Unlock All,0x0007adf0
+0x003ac3b8,ascii,http://msgconn.beta.ea.com/easo/cso05/pub/TOSAC.txt,0x00090bc0 0x000a6e50
+0x003ac3f0,ascii,%4d%02d%02d,0x0008f580 0x00091f10
+0x003ac400,ascii,x0.5,0x00096fe0
+0x003ac418,ascii,password,0x000991f0
+0x003ac424,ascii,%d/%d,0x0009e7d0 0x000ab2a0
+0x003ac438,ascii,https://msgconn.beta.ea.com/easo/cso05/pub/fifa05/tos-.txt,0x000a5800
+0x003ac474,ascii,0000,0x000b3e70
+0x003ac47c,ascii,CRASHEXTRA,0x000b4b10
+0x003ac488,ascii,DCDP2NAME,0x000b4b10
+0x003ac494,ascii,DCDP2VEH,0x000b4b10
+0x003ac4a0,ascii,DCDP1VEH,0x000b4b10
+0x003ac4b0,ascii,CDVEH,0x000b4b10
+0x003ac4bc,ascii,CTRACK,0x000b4b10
+0x003ac4c4,ascii,RACEEXTRA,0x000b4b10
+0x003ac4d0,ascii,RSURVDISTVEH,0x000b4b10
+0x003ac4e0,ascii,RSURVDIST,0x000b4b10
+0x003ac4ec,ascii,RLAPVEH,0x000b4b10
+0x003ac4f4,ascii,RLAPTIME,0x000b4b10
+0x003ac500,ascii,RTRACK,0x000b4b10
+0x003ac508,ascii,DISC,0x000b4b10 0x0021ccf0
+0x003ac510,ascii,MISC,0x000b4b10
+0x003ac518,ascii,COMPLETED,0x000b4b10
+0x003ac524,ascii,COMPLETEN,0x000b4b10
+0x003ac530,ascii,TROPHIES,0x000b4b10
+0x003ac53c,ascii,SIGTDCOM,0x000b4b10
+0x003ac548,ascii,GOLDS,0x000b4b10
+0x003ac550,ascii,CRASHEVENTSCOM,0x000b4b10
+0x003ac560,ascii,RACEEVENTSCOM,0x000b4b10
+0x003ac570,ascii,ONLINECRASHES,0x000b4b10
+0x003ac580,ascii,ONLINERACES,0x000b4b10
+0x003ac58c,ascii,DRIFTCAR,0x000b4b10
+0x003ac598,ascii,DRIFT,0x000b4b10
+0x003ac5a0,ascii,ONCOMINGTRACK,0x000b4b10
+0x003ac5b0,ascii,ONCOMING,0x000b4b10
+0x003ac5bc,ascii,ONLINETAKEDOWNS,0x000b4b10
+0x003ac5cc,ascii,FAVVEH,0x000b4b10
+0x003ac5d4,ascii,CRASHDAMAGE,0x000b4b10
+0x003ac5e0,ascii,POINTS,0x000b4b10
+0x003ac5ec,ascii,BURNOUT3,0x000b4b10 0x001bdbd0
+0x003ac5f8,ascii,Message is empty,0x000bc4f0
+0x003ac60c,ascii,Unknown,0x000bc4f0
+0x003ac614,ascii,Max Speed In Boost,0x000c0080 0x00132d10
+0x003ac628,ascii,Physics/Race Car/Misc,0x000c0080 0x00132d10
+0x003ac640,ascii,Mass (Kg),0x000c0080 0x00132d10 0x00134ac0
+0x003ac64c,ascii,Physics/Vehicle,0x000c0080 0x00132d10 0x00134ac0
+0x003ac65c,ascii,../Export/ValueDB/VehiclePhysics/%s.cfg,0x000c0080 0x00132d10 0x00134ac0
+0x003ac684,ascii,Camchange5,0x000bfcb0
+0x003ac690,ascii,Camchange4,0x000bfcb0
+0x003ac69c,ascii,Camchange3,0x000bfcb0
+0x003ac6a8,ascii,Camchange2,0x000bfcb0
+0x003ac6b4,ascii,Camchange,0x000bfcb0
+0x003ac6cc,ascii,loading_bars,0x000eddc0
+0x003ac6dc,ascii,volumebar,0x000ef600
+0x003ac804,ascii,%d.%d.%d.%d,0x000fbdd0 0x000fbe20 0x000fbe80 0x000fd760 0x001006c0 0x001b5ee0 0x001b6e10
+0x003ac818,ascii,Air Ram Low Speed Multiplier,0x0010c5f0
+0x003ac838,ascii,Air Ram World,0x0010c5f0
+0x003ac848,ascii,Air Ram Back,0x0010c5f0
+0x003ac858,ascii,Air Ram Front,0x0010c5f0
+0x003ac868,ascii,Air Ram Side,0x0010c5f0
+0x003ac878,ascii,Air Ram Back Corner,0x0010c5f0
+0x003ac88c,ascii,Air Ram Front Corner,0x0010c5f0
+0x003ac8a4,ascii,CAD Properties,0x0010c5f0
+0x003ac8b4,ascii,../Export/ValueDB/Physics/cad.cfg,0x0010c5f0
+0x003ac8dc,ascii,Normal,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003ac8e4,ascii,Camera Collision Only,0x00115130@tbl0x003ebe9c
+0x003ac8fc,ascii,Crashing Collision Only,0x00115130@tbl0x003ebe9c
+0x003ac914,ascii,Driving Collision Only,0x00115130@tbl0x003ebe9c
+0x003ac92c,ascii,All Collision,0x00115130@tbl0x003ebe9c
+0x003ac93c,ascii,Crane-Drop,0x00115130@tbl0x003ebe9c
+0x003ac948,ascii,Rear-Ender,0x00115130@tbl0x003ebe9c
+0x003ac954,ascii,T-Bone,0x00115130@tbl0x003ebe9c
+0x003ac95c,ascii,Head-On,0x00115130@tbl0x003ebe9c
+0x003ac964,ascii,eCS_CrashRamp,0x00115130@tbl0x003ebe9c
+0x003ac974,ascii,eCS_Foliage,0x00115130@tbl0x003ebe9c
+0x003ac980,ascii,eCS_DriveCollideOnly,0x00115130@tbl0x003ebe9c
+0x003ac998,ascii,eCS_Shadow,0x00115130@tbl0x003ebe9c
+0x003ac9a4,ascii,eCS_CameraCollisionOnly,0x00115130@tbl0x003ebe9c
+0x003ac9bc,ascii,eCS_Invisible,0x00115130@tbl0x003ebe9c
+0x003ac9cc,ascii,eCS_GameChevrons,0x00115130@tbl0x003ebe9c
+0x003ac9e0,ascii,eCS_WallTrees,0x00115130@tbl0x003ebe9c
+0x003ac9f0,ascii,eCS_WallBarriers,0x00115130@tbl0x003ebe9c
+0x003aca04,ascii,eCS_WallBillBoards,0x00115130@tbl0x003ebe9c
+0x003aca18,ascii,eCS_WallCorrMetal,0x00115130@tbl0x003ebe9c
+0x003aca2c,ascii,eCS_WallChainFence,0x00115130@tbl0x003ebe9c
+0x003aca40,ascii,eCS_WallWoodFence,0x00115130@tbl0x003ebe9c
+0x003aca54,ascii,eCS_WallHedge,0x00115130@tbl0x003ebe9c
+0x003aca64,ascii,eCS_WallStone,0x00115130@tbl0x003ebe9c
+0x003aca74,ascii,eCS_WallArmco,0x00115130@tbl0x003ebe9c
+0x003aca84,ascii,eCS_WallRailings,0x00115130@tbl0x003ebe9c
+0x003aca98,ascii,eCS_WallDirtBank,0x00115130@tbl0x003ebe9c
+0x003acaac,ascii,eCS_OfflineRumbleStrip,0x00115130@tbl0x003ebe9c
+0x003acac4,ascii,eCS_OfflineSnow,0x00115130@tbl0x003ebe9c
+0x003acad4,ascii,eCS_OfflineSand,0x00115130@tbl0x003ebe9c
+0x003acae4,ascii,eCS_OfflinePavement,0x00115130@tbl0x003ebe9c
+0x003acaf8,ascii,eCS_OfflineGravel,0x00115130@tbl0x003ebe9c
+0x003acb0c,ascii,eCS_OfflineGrass,0x00115130@tbl0x003ebe9c
+0x003acb20,ascii,eCS_OfflineDirt,0x00115130@tbl0x003ebe9c
+0x003acb30,ascii,eCS_OfflineConcrete,0x00115130@tbl0x003ebe9c
+0x003acb44,ascii,eCS_OfflineTarmac,0x00115130@tbl0x003ebe9c
+0x003acb58,ascii,eCS_RoadSnow,0x00115130@tbl0x003ebe9c
+0x003acb68,ascii,eCS_RoadMetalGrille,0x00115130@tbl0x003ebe9c
+0x003acb7c,ascii,eCS_RoadRumbleStrip,0x00115130@tbl0x003ebe9c
+0x003acb90,ascii,eCS_RoadPaving,0x00115130@tbl0x003ebe9c
+0x003acba0,ascii,eCS_RoadSnowyCobbles,0x00115130@tbl0x003ebe9c
+0x003acbb8,ascii,eCS_RoadCobbles,0x00115130@tbl0x003ebe9c
+0x003acbc8,ascii,eCS_RoadGravel,0x00115130@tbl0x003ebe9c
+0x003acbd8,ascii,eCS_RoadDirt,0x00115130@tbl0x003ebe9c
+0x003acbe8,ascii,eCS_RoadChevrons,0x00115130@tbl0x003ebe9c
+0x003acbfc,ascii,eCS_RoadConcrete,0x00115130@tbl0x003ebe9c
+0x003acc10,ascii,eCS_RoadTarmac,0x00115130@tbl0x003ebe9c
+0x003acc20,ascii,eCS_None = 0,0x00115130@tbl0x003ebe9c
+0x003acc30,ascii,HEVYCAR6,0x001203a0
+0x003acc31,ascii,EVYCAR6,0x001203a0
+0x003acc3c,ascii,HEVYCAR5,0x001203a0
+0x003acc3d,ascii,EVYCAR5,0x001203a0
+0x003acc48,ascii,HEVYCAR36,0x0011d460
+0x003acc49,ascii,EVYCAR36,0x0011d460
+0x003acc54,ascii,HEVYCAR9,0x0011d460
+0x003acc55,ascii,EVYCAR9,0x0011d460
+0x003acc60,ascii,Steering Drag Coef,0x00132d10
+0x003acc74,ascii,Steering Max Velocity,0x00132d10
+0x003acc8c,ascii,Steering Max Angle (degrees),0x00132d10
+0x003accac,ascii,Total Out-Of-Control Time (s),0x00132d10
+0x003acccc,ascii,Steer Away Time (s),0x00132d10
+0x003acce0,ascii,Physics/Aggressive Driving Reaction,0x00132d10
+0x003acce8,ascii,Aggressive Driving Reaction,
+0x003acd04,ascii,Max Drift Angle,0x00132d10
+0x003acd14,ascii,Max Speed Pressure,0x00132d10
+0x003acd28,ascii,Min Drift Speed,0x00132d10
+0x003acd38,ascii,Turn Rate,0x00132d10
+0x003acd44,ascii,Auto Drift Delay,0x00132d10
+0x003acd58,ascii,Turn Momentum Fast,0x00132d10
+0x003acd6c,ascii,Turn Momentum Slow,0x00132d10
+0x003acd80,ascii,Slide Min,0x00132d10
+0x003acd8c,ascii,Slide Max,0x00132d10
+0x003acd98,ascii,Physics/Drift,0x00132d10
+0x003acda8,ascii,Response,0x00132d10
+0x003acdb4,ascii,Max Velocity,0x00132d10
+0x003acdc4,ascii,Min Velocity,0x00132d10
+0x003acdd4,ascii,Max Angle (degrees),0x00132d10
+0x003acde8,ascii,Min Angle (degrees),0x00132d10
+0x003acdfc,ascii,Physics/Steering,0x00132d10
+0x003ace10,ascii,Boost Kick Time,0x00132d10
+0x003ace20,ascii,Boost Kick Torque,0x00132d10
+0x003ace34,ascii,Physics/Transmission/Boost Kick,0x00132d10
+0x003ace54,ascii,Final Gear,0x00132d10
+0x003ace60,ascii,6th Gear,0x00132d10
+0x003ace6c,ascii,5th Gear,0x00132d10
+0x003ace78,ascii,4th Gear,0x00132d10
+0x003ace84,ascii,3rd Gear,0x00132d10
+0x003ace90,ascii,2nd Gear,0x00132d10
+0x003ace9c,ascii,1st Gear,0x00132d10
+0x003acea8,ascii,Neutral,0x00132d10
+0x003aceb0,ascii,Reverse,0x00132d10
+0x003aceb8,ascii,Physics/Transmission/Gear Ratios,0x00132d10
+0x003acedc,ascii,Change Up RPM,0x00132d10
+0x003aceec,ascii,Change Down RPM,0x00132d10
+0x003acefc,ascii,Max RPM,0x00132d10
+0x003acf04,ascii,Idle RPM,0x00132d10
+0x003acf10,ascii,Fall Off Torque Revs,0x00132d10
+0x003acf28,ascii,Peak Torque Revs,0x00132d10
+0x003acf3c,ascii,Torque,0x00132d10
+0x003acf44,ascii,Physics/Transmission/Engine,0x00132d10
+0x003acf60,ascii,In Air Corkscrew Damping,0x00132d10
+0x003acf7c,ascii,Min Drift Angle In Air,0x00132d10
+0x003acf94,ascii,Engine Braking Factor,0x00132d10
+0x003acfac,ascii,Braking Factor,0x00132d10
+0x003acfbc,ascii,Accel Multiplier,0x00132d10
+0x003acfd0,ascii,Wall Collsion Penalty,0x00132d10
+0x003acfe8,ascii,Downforce Coef,0x00132d10
+0x003acff8,ascii,Drag Coef,0x00132d10
+0x003ad004,ascii,Torque 2,0x00132d10
+0x003ad010,ascii,Torque 1,0x00132d10
+0x003ad01c,ascii,Steering Angle,0x00132d10
+0x003ad02c,ascii,Speed Limit,0x00132d10
+0x003ad038,ascii,Physics/Race Car/LSDM,0x00132d10
+0x003ad050,ascii,Drift Force Height,0x00132d10
+0x003ad064,ascii,Steer Force Height,0x00132d10
+0x003ad078,ascii,Accel Force Height,0x00132d10
+0x003ad08c,ascii,Brake Force Height,0x00132d10
+0x003ad0a0,ascii,Physics/Race Car/Body Roll,0x00132d10
+0x003ad0bc,ascii,Physics/Suspension/Rear,0x00132d10 0x00134ac0
+0x003ad0d4,ascii,Spring Damping,0x00132d10 0x00134ac0
+0x003ad0e4,ascii,Spring Force,0x00132d10 0x00134ac0
+0x003ad0f4,ascii,Spring Length,0x00132d10 0x00134ac0
+0x003ad104,ascii,Attatch Height,0x00132d10 0x00134ac0
+0x003ad114,ascii,Physics/Suspension/Front,0x00132d10 0x00134ac0
+0x003ad1a4,ascii,Master Sfx Volume,0x00135040
+0x003ad1b8,ascii,Sound/Voice,0x00135040@tbl0x003ebfd8
+0x003ad1c4,ascii,../export/ValueDB/Sound/Voice.cfg,0x00135040
+0x003ad1e8,ascii,sound\generic.awd,0x00135240 0x001357e0 0x0013dbc0 0x00142550
+0x003ad1fc,ascii,Car Volume,0x00135b40 0x00136210
+0x003ad208,ascii,VehicleAudioAI,0x00135b40
+0x003ad218,ascii,../Export/ValueDB/VehicleAudioAI/%s.cfg,0x00135b40
+0x003ad240,ascii,crashescap,0x001357e0 0x00142550
+0x003ad24c,ascii,[%s],0x00136610
+0x003ad254,ascii,Gear Change Volume,0x00136210
+0x003ad268,ascii,Dump Valve Volume Max,0x00136210
+0x003ad280,ascii,Dump Valve Volume Min,0x00136210
+0x003ad298,ascii,Dump Valve Kick-in Max Falloff,0x00136210
+0x003ad2b8,ascii,Dump Valve Kick-in Min Falloff,0x00136210
+0x003ad2d8,ascii,Rpm to Turbo Max Rpm Volume,0x00136210
+0x003ad2f4,ascii,Rpm to Turbo Min Rpm,0x00136210
+0x003ad30c,ascii,Rpm to Turbo Rising Lag,0x00136210
+0x003ad324,ascii,Rpm to Turbo Falloff Lag,0x00136210
+0x003ad340,ascii,Wave Attack Offset,0x00136210
+0x003ad354,ascii,VehicleAudio/Turbo,0x00136210
+0x003ad368,ascii,VehicleAudio,0x00136210
+0x003ad378,ascii,../Export/ValueDB/VehicleAudio/%s.cfg,0x00136210
+0x003ad3a0,ascii,Sound/Misc,0x00136da0@tbl0x003ec084 0x00137f50@tbl0x003ec068
+0x003ad3ac,ascii,../export/ValueDB/Sound/Misc.cfg,0x00136da0 0x00137f50
+0x003ad3d0,ascii,BoostBig,0x00137600
+0x003ad3dc,ascii,BoostSml,0x00137600
+0x003ad3e8,ascii,BoostOut,0x00136f80
+0x003ad3f4,ascii,BoostIn,0x00136f80
+0x003ad3fc,ascii,fire,0x00136f80
+0x003ad404,ascii,BoostLoop,0x00136f80
+0x003ad410,ascii,AI Boost Loop Volume,0x00136da0
+0x003ad428,ascii,AI Boost Out Volume,0x00136da0
+0x003ad43c,ascii,AI Boost In Volume,0x00136da0
+0x003ad450,ascii,Boost Loop Volume,0x00136da0
+0x003ad464,ascii,Boost Chain Volume,0x00136da0
+0x003ad478,ascii,Boost Out Volume,0x00136da0
+0x003ad48c,ascii,Boost In Volume,0x00136da0
+0x003ad49c,ascii,Boost Ready Volume,0x00136da0
+0x003ad4b0,ascii,Boost Volume,0x00136da0
+0x003ad4c0,ascii,Sound/Boost,0x001434e0
+0x003ad4cc,ascii,Max Pitch,0x00137f50 0x001434e0
+0x003ad4d8,ascii,Min Pitch,0x00137f50 0x001434e0
+0x003ad4e4,ascii,Max Vol,0x00137f50
+0x003ad4ec,ascii,Min Vol,0x00137f50
+0x003ad4f4,ascii,Max Speed,0x00137f50 0x001434e0
+0x003ad500,ascii,Min Speed,0x00137f50 0x001434e0
+0x003ad50c,ascii,Tarmac Max Pitch,0x00137f50
+0x003ad520,ascii,Tarmac Min Pitch,0x00137f50
+0x003ad534,ascii,Tarmac Max Vol,0x00137f50
+0x003ad544,ascii,Tarmac Min Vol,0x00137f50
+0x003ad554,ascii,Tarmac Max Speed,0x00137f50
+0x003ad568,ascii,Tarmac Min Speed,0x00137f50
+0x003ad57c,ascii,Low Detail ESM 2 player gain,0x00137f50
+0x003ad59c,ascii,High Detail ESM 2 player gain,0x00137f50
+0x003ad5bc,ascii,Race Car Master Gain,0x00137f50
+0x003ad5d4,ascii,End Volume,0x00137f50
+0x003ad5e0,ascii,End Speed (Percent of MaxSpeed),0x00137f50
+0x003ad600,ascii,Start Speed (Percent of MaxSpeed),0x00137f50
+0x003ad624,ascii,Concrete,0x00137f50
+0x003ad630,ascii,Wood,0x00137f50@tbl0x003ec0b8
+0x003ad638,ascii,Metal,0x00137f50@tbl0x003ec0b4
+0x003ad640,ascii,Offline Gravel,0x00137f50
+0x003ad650,ascii,Snow,0x00137f50@tbl0x003ec0ac
+0x003ad658,ascii,Pavement,0x00137f50@tbl0x003ec0a8
+0x003ad664,ascii,Gravel,0x00137f50
+0x003ad66c,ascii,Offline Tarmac,0x00137f50
+0x003ad67c,ascii,Tarmac,0x00137f50
+0x003ad684,ascii,../export/ValueDB/Sound/Surface.cfg,0x00137f50
+0x003ad6a8,ascii,Sound/Misc/Vehicle Volume Tailoff,0x00137f50
+0x003ad6cc,ascii,Sample 3 Spin Frequency Output Point 1 (Y),0x0013b480
+0x003ad6f8,ascii,Sample 3 Spin Frequency Input Point  1 (X),0x0013b480
+0x003ad724,ascii,Sample 3 Spin Frequency Output Point 0 (Y),0x0013b480
+0x003ad750,ascii,Sample 3 Spin Frequency Input Point  0 (X),0x0013b480
+0x003ad77c,ascii,Sample 3 Spin Volume Output Point 1 (Y),0x0013b480
+0x003ad7a4,ascii,Sample 3 Spin Volume Input Point  1 (X),0x0013b480
+0x003ad7cc,ascii,Sample 3 Spin Volume Output Point 0 (Y),0x0013b480
+0x003ad7f4,ascii,Sample 3 Spin Volume Input Point  0 (X),0x0013b480
+0x003ad81c,ascii,Sample 3 Slip Frequency Output Point 1 (Y),0x0013b480
+0x003ad848,ascii,Sample 3 Slip Frequency Input Point  1 (X),0x0013b480
+0x003ad874,ascii,Sample 3 Slip Frequency Output Point 0 (Y),0x0013b480
+0x003ad8a0,ascii,Sample 3 Slip Frequency Input Point  0 (X),0x0013b480
+0x003ad8cc,ascii,Sample 3 Slip Volume Output Point 1 (Y),0x0013b480
+0x003ad8f4,ascii,Sample 3 Slip Volume Input Point  1 (X),0x0013b480
+0x003ad91c,ascii,Sample 3 Slip Volume Output Point 0 (Y),0x0013b480
+0x003ad944,ascii,Sample 3 Slip Volume Input Point  0 (X),0x0013b480
+0x003ad96c,ascii,Sample 2 Spin Frequency Output Point 1 (Y),0x0013b480
+0x003ad998,ascii,Sample 2 Spin Frequency Input Point  1 (X),0x0013b480
+0x003ad9c4,ascii,Sample 2 Spin Frequency Output Point 0 (Y),0x0013b480
+0x003ad9f0,ascii,Sample 2 Spin Frequency Input Point  0 (X),0x0013b480
+0x003ada1c,ascii,Sample 2 Spin Volume Output Point 1 (Y),0x0013b480
+0x003ada44,ascii,Sample 2 Spin Volume Input Point  1 (X),0x0013b480
+0x003ada6c,ascii,Sample 2 Spin Volume Output Point 0 (Y),0x0013b480
+0x003ada94,ascii,Sample 2 Spin Volume Input Point  0 (X),0x0013b480
+0x003adabc,ascii,Sample 2 Slip Frequency Output Point 1 (Y),0x0013b480
+0x003adae8,ascii,Sample 2 Slip Frequency Input Point  1 (X),0x0013b480
+0x003adb14,ascii,Sample 2 Slip Frequency Output Point 0 (Y),0x0013b480
+0x003adb40,ascii,Sample 2 Slip Frequency Input Point  0 (X),0x0013b480
+0x003adb6c,ascii,Sample 2 Slip Volume Output Point 1 (Y),0x0013b480
+0x003adb94,ascii,Sample 2 Slip Volume Input Point  1 (X),0x0013b480
+0x003adbbc,ascii,Sample 2 Slip Volume Output Point 0 (Y),0x0013b480
+0x003adbe4,ascii,Sample 2 Slip Volume Input Point  0 (X),0x0013b480
+0x003adc0c,ascii,Sample 1 Spin Frequency Output Point 1 (Y),0x0013b480
+0x003adc38,ascii,Sample 1 Spin Frequency Input Point  1 (X),0x0013b480
+0x003adc64,ascii,Sample 1 Spin Frequency Output Point 0 (Y),0x0013b480
+0x003adc90,ascii,Sample 1 Spin Frequency Input Point  0 (X),0x0013b480
+0x003adcbc,ascii,Sample 1 Spin Volume Output Point 1 (Y),0x0013b480
+0x003adce4,ascii,Sample 1 Spin Volume Input Point  1 (X),0x0013b480
+0x003add0c,ascii,Sample 1 Spin Volume Output Point 0 (Y),0x0013b480
+0x003add34,ascii,Sample 1 Spin Volume Input Point  0 (X),0x0013b480
+0x003add5c,ascii,Sample 1 Slip Frequency Output Point 1 (Y),0x0013b480
+0x003add88,ascii,Sample 1 Slip Frequency Input Point  1 (X),0x0013b480
+0x003addb4,ascii,Sample 1 Slip Frequency Output Point 0 (Y),0x0013b480
+0x003adde0,ascii,Sample 1 Slip Frequency Input Point  0 (X),0x0013b480
+0x003ade0c,ascii,Sample 1 Slip Volume Output Point 1 (Y),0x0013b480
+0x003ade34,ascii,Sample 1 Slip Volume Input Point  1 (X),0x0013b480
+0x003ade5c,ascii,Sample 1 Slip Volume Output Point 0 (Y),0x0013b480
+0x003ade84,ascii,Sample 1 Slip Volume Input Point  0 (X),0x0013b480
+0x003adeac,ascii,Slip Speed Multipler,0x0013b480
+0x003adec4,ascii,Crash Volume Multipler,0x0013b480
+0x003adedc,ascii,Right Pitch Offset,0x0013b480
+0x003adef0,ascii,Left Pitch Offset,0x0013b480
+0x003adf04,ascii,Wheel Mode 'OutOfControl' Multipler,0x0013b480
+0x003adf28,ascii,Wheel Mode 'LockUp' Multipler,0x0013b480
+0x003adf48,ascii,Wheel Mode 'Skid' Multipler,0x0013b480
+0x003adf64,ascii,Wheel Mode 'Drift' Multipler,0x0013b480
+0x003adf84,ascii,Wheel Mode 'Donuts' Multipler,0x0013b480
+0x003adfa4,ascii,Wheel Mode 'StartLine' Multipler,0x0013b480
+0x003adfc8,ascii,Wheel Mode 'Driving' Multipler,0x0013b480
+0x003adfe8,ascii,SlipSpin Lag Max,0x0013b480
+0x003adffc,ascii,SlipSpin Lag Min,0x0013b480
+0x003ae010,ascii,Emitter Distance RIGHT,0x0013b480
+0x003ae028,ascii,Emitter Distance AT,0x0013b480
+0x003ae03c,ascii,Maximum Spin,0x0013b480
+0x003ae04c,ascii,Maximum Slip,0x0013b480
+0x003ae05c,ascii,Sound/Skids/Sample3/Variant1,0x0013b480@tbl0x003ec0fc
+0x003ae07c,ascii,Sound/Skids/Sample3,0x0013b480@tbl0x003ec0f8
+0x003ae090,ascii,Sound/Skids/Sample2/Variant1,0x0013b480
+0x003ae0b0,ascii,Sound/Skids/Sample2,0x0013b480
+0x003ae0c4,ascii,Sound/Skids/Sample1/Variant1,0x0013b480
+0x003ae0e4,ascii,Sound/Skids/Sample1,0x0013b480
+0x003ae0f8,ascii,Sound/Skids,0x0013b480
+0x003ae104,ascii,../export/ValueDB/Sound/Skids.cfg,0x0013b480
+0x003ae128,ascii,Sound/Turbo,0x0013b480@tbl0x003ec220 0x0013de10@tbl0x003ec220
+0x003ae134,ascii,../export/ValueDB/Sound/Turbo.cfg,0x0013b480@tbl0x003ec220 0x0013de10@tbl0x003ec220
+0x003ae158,ascii,%ssound.awd,0x0013ea20
+0x003ae170,ascii,tracks\,0x0013ea20 0x001513e0 0x00153390 0x001537c0 0x00155060 0x001550b0 0x001551e0 0x001554a0
+0x003ae178,ascii,sound\elim.awd,0x0013f9c0
+0x003ae188,ascii,sound\crash.awd,0x0013f9c0
+0x003ae198,ascii,sound\roadrage.awd,0x0013f9c0
+0x003ae1ac,ascii,sound\single.awd,0x0013f9c0
+0x003ae1c0,ascii,3d Slam Vol,0x0013fe10
+0x003ae1cc,ascii,3d Shunt Vol,0x0013fe10
+0x003ae1dc,ascii,Gained Boost Segment Gain,0x0013fe10
+0x003ae1f8,ascii,Lost Boost Segment Gain,0x0013fe10
+0x003ae210,ascii,Crash Bonus Message Volume,0x0013fe10
+0x003ae22c,ascii,Crash Escape Message Volume,0x0013fe10
+0x003ae248,ascii,Taken out Message Volume,0x0013fe10
+0x003ae264,ascii,Taken down Message Volume,0x0013fe10
+0x003ae280,ascii,Slammed Message Volume,0x0013fe10
+0x003ae298,ascii,Slam Message Volume,0x0013fe10
+0x003ae2ac,ascii,Touch Message Volume,0x0013fe10
+0x003ae2c4,ascii,Lap Message Volume,0x0013fe10
+0x003ae2d8,ascii,Position Message Volume,0x0013fe10
+0x003ae2f0,ascii,Popup Message Volume,0x0013fe10
+0x003ae308,ascii,sound\fe.awd,0x00140110
+0x003ae318,ascii,Sound/Hud/General,0x0013fe10@tbl0x003ec260
+0x003ae32c,ascii,Sound/Hud/Aggressive Driving,0x0013fe10@tbl0x003ec25c
+0x003ae34c,ascii,../export/ValueDB/Sound/HUD.cfg,0x0013fe10
+0x003ae36c,ascii,lrgtrafskd,0x00142550
+0x003ae378,ascii,smltrafskd22,0x00142550
+0x003ae388,ascii,smltrafskd12,0x00142550
+0x003ae398,ascii,Base Pitch,0x001434e0
+0x003ae3a4,ascii,Point Scalar,0x001434e0
+0x003ae3b4,ascii,Point Distances,0x001434e0
+0x003ae3c4,ascii,Small Crashing Traffic Max Pitch,0x001434e0
+0x003ae3e8,ascii,Small Crashing Traffic Min Pitch,0x001434e0
+0x003ae40c,ascii,Small Crashing Traffic Max Vol,0x001434e0
+0x003ae42c,ascii,Small Crashing Traffic Min Vol,0x001434e0
+0x003ae44c,ascii,Small Crashing Traffic Max Speed,0x001434e0
+0x003ae470,ascii,Small Crashing Traffic Min Speed,0x001434e0
+0x003ae494,ascii,Large Crashing Traffic Max Pitch,0x001434e0
+0x003ae4b8,ascii,Large Crashing Traffic Min Pitch,0x001434e0
+0x003ae4dc,ascii,Large Crashing Traffic Max Vol,0x001434e0
+0x003ae4fc,ascii,Large Crashing Traffic Min Vol,0x001434e0
+0x003ae51c,ascii,Large Crashing Traffic Max Speed,0x001434e0
+0x003ae540,ascii,Large Crashing Traffic Min Speed,0x001434e0
+0x003ae564,ascii,Horn Linear Scalar,0x001434e0
+0x003ae578,ascii,Car Horn Volume,0x001434e0
+0x003ae588,ascii,Truck Horn Volume,0x001434e0
+0x003ae59c,ascii,Horn Pitch Variance,0x001434e0
+0x003ae5b0,ascii,Horn Max Distance,0x001434e0
+0x003ae5c4,ascii,Horn Speed of Sound,0x001434e0
+0x003ae5d8,ascii,Horn Max Off Time,0x001434e0
+0x003ae5ec,ascii,Horn Max On Time,0x001434e0
+0x003ae600,ascii,Horn Min Off Time,0x001434e0
+0x003ae614,ascii,Horn Min On Time,0x001434e0
+0x003ae628,ascii,Big Pass Scalar,0x001434e0
+0x003ae638,ascii,Little Pass Scalar,0x001434e0
+0x003ae64c,ascii,Edge Pitch,0x001434e0
+0x003ae658,ascii,Centre Pitch,0x001434e0
+0x003ae668,ascii,Plane Width,0x001434e0
+0x003ae674,ascii,Max Volume,0x001434e0 0x0014a710 0x0014b600
+0x003ae680,ascii,Min Volume,0x001434e0 0x0014a710 0x0014b600
+0x003ae68c,ascii,DampTime,0x001434e0
+0x003ae698,ascii,Car Length,0x001434e0
+0x003ae6a4,ascii,Sample Midpoint,0x001434e0
+0x003ae6b4,ascii,Lorry Engine Volume,0x001434e0
+0x003ae6c8,ascii,Lorry Engine Pitch,0x001434e0
+0x003ae6dc,ascii,Bus Engine Volume,0x001434e0
+0x003ae6f0,ascii,Bus Engine Pitch,0x001434e0
+0x003ae704,ascii,Car Pitch,0x001434e0
+0x003ae710,ascii,Van Pitch,0x001434e0
+0x003ae71c,ascii,Lorry Pitch,0x001434e0
+0x003ae728,ascii,Bus Pitch,0x001434e0
+0x003ae734,ascii,Car volume,0x001434e0
+0x003ae740,ascii,Van volume,0x001434e0
+0x003ae74c,ascii,Lorry volume,0x001434e0
+0x003ae75c,ascii,Bus volume,0x001434e0
+0x003ae768,ascii,Sound/Doppler,0x001434e0@tbl0x003ec28c
+0x003ae778,ascii,../export/ValueDB/Sound/Boost.cfg,0x001434e0
+0x003ae79c,ascii,Sound/CrashingTraffic/Skids/Small,0x001434e0
+0x003ae7c0,ascii,Sound/CrashingTraffic/Skids/Large,0x001434e0
+0x003ae7e4,ascii,Sound/Traffic,0x001434e0
+0x003ae7f4,ascii,../export/ValueDB/Sound/Traffic.cfg,0x001434e0
+0x003ae804,ascii,B/Sound/Traffic.cfg,
+0x003ae818,ascii,bstpss01,0x00146530
+0x003ae824,ascii,bstpsl0%i,0x00146530
+0x003ae830,ascii,bstpss0%i,0x00146530
+0x003ae83c,ascii,cardry1,0x00146530
+0x003ae844,ascii,trkeng01,0x00147800
+0x003ae850,ascii,buseng01,0x00147800
+0x003ae851,ascii,useng01,
+0x003ae85c,ascii,cartar0%i,0x00147800
+0x003ae868,ascii,Squeak volume range,0x00146a70
+0x003ae87c,ascii,Squeak base volume,0x00146a70
+0x003ae890,ascii,Rails volume,0x00146a70
+0x003ae8a0,ascii,Time between squeaks variation (frames),0x00146a70
+0x003ae8c8,ascii,Squeak duration variation (frames),0x00146a70
+0x003ae8de,ascii,ion (frames),
+0x003ae8ec,ascii,Frames between squeaks,0x00146a70
+0x003ae904,ascii,Length of squeak (frames),0x00146a70
+0x003ae920,ascii,Squeak pitch range,0x00146a70
+0x003ae934,ascii,Squeak base pitch,0x00146a70
+0x003ae948,ascii,Pitch gain step,0x00146a70
+0x003ae958,ascii,Min pitch gain,0x00146a70
+0x003ae968,ascii,Max pitch gain,0x00146a70
+0x003ae978,ascii,Min distance,0x00146a70
+0x003ae988,ascii,Max distance,0x00146a70
+0x003ae998,ascii,../export/ValueDB/Sound/LTrain.cfg,0x00146a70
+0x003ae9bc,ascii,Sound/L Train/,0x00146a70
+0x003ae9cc,ascii,%s%s,0x001490e0 0x001d3970 0x001d3af1 0x0031b0ef
+0x003ae9d4,ascii,%swd,0x00148ee0
+0x003ae9dc,ascii,Offroad Lerp time,0x00148c10
+0x003ae9f0,ascii,Offroad Modulation Period Max,0x00148c10
+0x003aea10,ascii,Offroad Modulation Period Min,0x00148c10
+0x003aea30,ascii,Offroad Modulation End Speed (percent of top),0x00148c10
+0x003aea60,ascii,Offroad Modulation Start Speed (percent of top),0x00148c10
+0x003aea90,ascii,Offroad Max Amplitude,0x00148c10
+0x003aeaa8,ascii,Offroad Oscillator period,0x00148c10
+0x003aeac4,ascii,Time Till Full Offroad Saturation,0x00148c10
+0x003aeae8,ascii,Time to modulate on landing,0x00148c10
+0x003aeb04,ascii,Full Air Saturation Scalar,0x00148c10
+0x003aeb20,ascii,Time Till Full Air Saturation,0x00148c10
+0x003aeb40,ascii,Total Modulation Time (seconds),0x00148c10
+0x003aeb60,ascii,Oscillator period,0x00148c10
+0x003aeb74,ascii,Rpm Modulation Max Amplitude,0x00148c10
+0x003aeb94,ascii,Sound/Esm,0x00148c10@tbl0x003ec2e0
+0x003aeba0,ascii,../export/ValueDB/Sound/Esm.cfg,0x00148c10
+0x003aebc8,ascii,Sound/DSP/B3XboxFx.bin,0x0014a4e0
+0x003aebe0,ascii,crash%d.rws,0x00150e80
+0x003aebec,ascii,AS_m1_v2,0x0014c4e0
+0x003aebf8,ascii,AS_m1_v1,0x0014c4e0
+0x003aec04,ascii,AS_c3_v2,0x0014c4e0
+0x003aec10,ascii,AS_c3_v1,0x0014c4e0
+0x003aec1c,ascii,AS_c2_v2,0x0014c4e0
+0x003aec28,ascii,AS_c2_v1,0x0014c4e0
+0x003aec34,ascii,AS_c1_v2,0x0014c4e0
+0x003aec40,ascii,AS_c1_v1,0x0014c4e0
+0x003aec4c,ascii,eu_p1_v2,0x0014c4e0
+0x003aec58,ascii,eu_p1_v1,0x0014c4e0
+0x003aec64,ascii,eu_m2_v2,0x0014c4e0
+0x003aec70,ascii,eu_m2_v1,0x0014c4e0
+0x003aec7c,ascii,eu_m1_v2,0x0014c4e0
+0x003aec88,ascii,eu_m1_v1,0x0014c4e0
+0x003aec94,ascii,eu_c4_v2,0x0014c4e0
+0x003aeca0,ascii,eu_c4_v1,0x0014c4e0
+0x003aecac,ascii,eu_c3_v2,0x0014c4e0
+0x003aecb8,ascii,eu_c3_v1,0x0014c4e0
+0x003aecc4,ascii,eu_c2_v2,0x0014c4e0
+0x003aecd0,ascii,eu_c2_v1,0x0014c4e0
+0x003aecdc,ascii,eu_c1_v2,0x0014c4e0
+0x003aece8,ascii,eu_c1_v1,0x0014c4e0
+0x003aecf4,ascii,us_p1_v2,0x0014c4e0
+0x003aed00,ascii,us_p1_v1,0x0014c4e0
+0x003aed0c,ascii,us_m2_v2,0x0014c4e0
+0x003aed18,ascii,us_m2_v1,0x0014c4e0
+0x003aed24,ascii,us_m1_v2,0x0014c4e0
+0x003aed30,ascii,us_m1_v1,0x0014c4e0
+0x003aed3c,ascii,us_c3_v2,0x0014c4e0
+0x003aed48,ascii,us_c3_v1,0x0014c4e0
+0x003aed54,ascii,us_c2_v2,0x0014c4e0
+0x003aed60,ascii,us_c2_v1,0x0014c4e0
+0x003aed6c,ascii,us_c1_v2,0x0014c4e0
+0x003aed78,ascii,us_c1_v1,0x0014c4e0
+0x003aed84,ascii,tracks\crash%d.rws,0x0014b600 0x00150e80
+0x003aed98,ascii,../export/ValueDB/Sound/Tracks/%s.cfg,0x0014b600
+0x003aedc0,ascii,sound\,0x0014b600 0x001543b0
+0x003aedc8,ascii,g_crsh04,0x0014b600
+0x003aedd4,ascii,.awd,0x0014b600
+0x003aeddc,ascii,sound\crashmod.awd,0x0014b600
+0x003aedf0,ascii,Min Impulse,0x0014a710 0x0014b600
+0x003aedfc,ascii,Max Impulse,0x0014a710 0x0014b600
+0x003aee08,ascii,crash3.rws,0x0014b600
+0x003aee09,ascii,rash3.rws,0x0014b600
+0x003aee14,ascii,Sound/Crash Stream/,0x0014a710@tbl0x003ec3c0
+0x003aee28,ascii,Sound/Prop/Log/,0x0014a710@tbl0x003ec3c0
+0x003aee38,ascii,Sound/Prop/Container/,0x0014a710@tbl0x003ec3bc
+0x003aee50,ascii,Sound/Prop/Cable Drum/,0x0014a710@tbl0x003ec3b8
+0x003aee68,ascii,Sound/Prop/Hay Drum/,0x0014a710@tbl0x003ec3b4
+0x003aee80,ascii,Sound/Prop/Hay Bale/,0x0014a710@tbl0x003ec3b0
+0x003aee98,ascii,Sound/Prop/Boat/,0x0014a710@tbl0x003ec3ac
+0x003aeeac,ascii,Sound/Prop/Crate/,0x0014a710@tbl0x003ec3a8
+0x003aeec0,ascii,Sound/Prop/Barrel/,0x0014a710@tbl0x003ec3a4
+0x003aeed4,ascii,Sound/Prop/Metal Barrier/,0x0014b600@tbl0x003ec3a0
+0x003aeef0,ascii,Sound/Prop/Barrier/,0x0014b600@tbl0x003ec39c
+0x003aef04,ascii,Sound/Prop/Signpost/,0x0014b600@tbl0x003ec398
+0x003aef1c,ascii,Sound/Prop/Woodbox/,0x0014b600@tbl0x003ec394
+0x003aef30,ascii,Sound/Prop/Metal Box/,0x0014b600@tbl0x003ec390
+0x003aef48,ascii,Sound/Prop/Card Box/,0x0014b600@tbl0x003ec38c
+0x003aef60,ascii,Sound/Prop/Cone/,0x0014b600@tbl0x003ec388
+0x003aef74,ascii,Sound/Explosion/,0x0014a710@tbl0x003ec32c
+0x003aef88,ascii,Sound/Crash Extra/,0x0014a710@tbl0x003ec32c
+0x003aef9c,ascii,Sound/Kerb/,0x0014a710@tbl0x003ec32c
+0x003aefa8,ascii,Sound/Particulate Glass/,0x0014a710@tbl0x003ec32c
+0x003aefc4,ascii,Sound/Prop/BodyPart/Wheel,0x0014a710@tbl0x003ec32c
+0x003aefe0,ascii,Sound/Prop/BodyPart/Small,0x0014a710@tbl0x003ec32c
+0x003aeffc,ascii,Sound/Prop/BodyPart/Large,0x0014a710@tbl0x003ec32c
+0x003af018,ascii,Sound/Car/Crash,0x0014a710@tbl0x003ec32c
+0x003af028,ascii,Sound/World/Crash,0x0014a710@tbl0x003ec32c
+0x003af03c,ascii,Sound/Car/Nudge,0x0014a710@tbl0x003ec32c
+0x003af04c,ascii,Sound/Traffic/World,0x0014a710@tbl0x003ec32c
+0x003af060,ascii,Sound/World/Nudge,0x0014a710@tbl0x003ec32c
+0x003af074,ascii,Sound/Component/Small/Remove,0x0014a710@tbl0x003ec32c
+0x003af094,ascii,Sound/Component/Large/Remove,0x0014a710@tbl0x003ec32c
+0x003af0b4,ascii,Sound/Component/Small/Deform,0x0014a710@tbl0x003ec32c
+0x003af0d4,ascii,Sound/Component/Large/Deform,0x0014a710@tbl0x003ec32c
+0x003af0f4,ascii,Sound/Component/Glass,0x0014a710@tbl0x003ec32c
+0x003af10c,ascii,Sound/Crash,0x0014a710@tbl0x003ec32c
+0x003af118,ascii,Sound/Scrape,0x0014a710@tbl0x003ec32c
+0x003af128,ascii,Sound/Scrape/High,0x0014a710@tbl0x003ec32c
+0x003af13c,ascii,Sound/Scrape/Low,0x0014a710@tbl0x003ec32c
+0x003af150,ascii,Sound,0x0014a710@tbl0x003ec32c
+0x003af158,ascii,../export/ValueDB/Sound/Payload.cfg,0x0014a710
+0x003af17c,ascii,../export/ValueDB/Sound/Crash.cfg,0x00148c10@tbl0x003ec324 0x00148ee0@tbl0x003ec324 0x00149270@tbl0x003ec324
+0x003af1a0,ascii,%s%s%s%s,0x00153390 0x001537c0 0x00155060 0x001550b0 0x001551e0 0x001554a0
+0x003af1ac,ascii,Sound/Radio,0x00154800@tbl0x003ec960 0x00154a70@tbl0x003ec960
+0x003af1b8,ascii,../export/ValueDB/Sound/Radio.cfg,0x00154800@tbl0x003ec960 0x00154a70@tbl0x003ec960
+0x003af1dc,ascii,.xwb,0x00153390 0x001537c0 0x00155060 0x001550b0 0x001551e0 0x001554a0
+0x003af1e8,ascii,EATraxD,0x00153390
+0x003af1f0,ascii,_EATrax,0x00153390 0x001537c0
+0x003af1f8,ascii,djmcr,0x001551e0
+0x003af200,ascii,djmbl,0x001551e0
+0x003af208,ascii,djmrr,0x001551e0
+0x003af210,ascii,djmel,0x001551e0
+0x003af218,ascii,djmra,0x001551e0
+0x003af220,ascii,djmgp,0x001551e0
+0x003af228,ascii,djmfo,0x001551e0
+0x003af230,ascii,%s%s%d.awd,0x001543b0
+0x003af254,ascii,DJAS,0x00155060@tbl0x003ec8ec
+0x003af25c,ascii,DJEU,0x00155060@tbl0x003ec8ec
+0x003af264,ascii,DJUS,0x00155060@tbl0x003ec8ec
+0x003af26c,ascii,djrace,0x001550b0
+0x003af274,ascii,djgen,0x001554a0
+0x003af27c,ascii,djwww,0x001554a0
+0x003af284,ascii,ident,0x001543b0
+0x003af28c,ascii,tracks/,0x001574f0
+0x003af298,ascii,pveh/,0x00157210
+0x003af2a0,ascii,/Stage,
+0x003af2a8,ascii,/Chall,
+0x003af2b0,ascii,/Series,
+0x003af2b8,ascii,/Champ,
+0x003af2c0,ascii,/ProgData,
+0x003af2cc,ascii,Player 2,0x0015bff0
+0x003af2d0,ascii,er 2,0x0015bff0
+0x003af2d8,ascii,Player 1,0x0015bff0
+0x003af2dc,ascii,er 1,0x0015bff0
+0x003af2e4,ascii,InGame/Effect/Shake/Angular/,0x00160b90
+0x003af304,ascii,InGame/Effect/Shake/Position/,0x00160b90
+0x003af324,ascii,InGame/Effect/Slam/Angular/,0x00160b90
+0x003af340,ascii,InGame/Effect/Slam/Position/,0x00160b90
+0x003af360,ascii,InGame/Effect/Shunted/Angular/,0x00160b90
+0x003af380,ascii,InGame/Effect/Shunted/Position/,0x00160b90
+0x003af3a0,ascii,InGame/Effect/Shunt/Angular/,0x00160b90
+0x003af3c0,ascii,InGame/Effect/Shunt/Position/,0x00160b90
+0x003af3e0,ascii,InGame/Effect/Burnout/Angular/,0x00160b90
+0x003af400,ascii,Force,0x00160b90
+0x003af408,ascii,InGame/Effect/Burnout/Position/,0x00160b90
+0x003af428,ascii,Safe FOV Vert,0x00160b90
+0x003af438,ascii,Safe FOV Horiz,0x00160b90
+0x003af448,ascii,Damping,0x00160b90
+0x003af450,ascii,Crash/HandyCam/,0x00160b90
+0x003af460,ascii,Camera.cfg,0x00160b90
+0x003af46c,ascii,Down Angle,0x00160840
+0x003af478,ascii,Spring Coeff,0x00160840 0x00160b90
+0x003af488,ascii,Focus Offset,0x00160840
+0x003af498,ascii,Camera/Follow/,0x00160840
+0x003af4a8,ascii,Camera/Look Back/,0x00160840
+0x003af4bc,ascii,Camera Offset,0x00160840
+0x003af4cc,ascii,Camera/Bumper/,0x00160840
+0x003af4dc,ascii,%012d,0x00161de0
+0x003af4e4,ascii,Data\Replay.kfs,0x00161de0
+0x003af4f4,ascii,Data\After.kfs,0x00161de0
+0x003af504,ascii,Data\Intro.kfs,0x00161de0
+0x003af514,ascii,KeyFrames.dat,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af524,ascii,Aftermath,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af530,ascii,Video,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af538,ascii,Intro,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af540,ascii,Replay,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af548,ascii,Recording End,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af558,ascii,Recording Start,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af568,ascii,World Unfreeze,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af578,ascii,World Freeze,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af588,ascii,Catmull,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af590,ascii,Smooth In/Out,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af5a0,ascii,Linear,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af5ac,ascii,Rig Orientation,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af5bc,ascii,Rig Position,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af5cc,ascii,Static,0x0015f5e0@tbl0x003f722c 0x00160080@tbl0x003f722c
+0x003af5d4,ascii,How long a rubbed AI car goes blind for (seconds),0x0016afd0
+0x003af608,ascii,How soon after starting to slam is the AI car committed and can't stop,0x0016afd0
+0x003af650,ascii,Max. cos angle off lane to stop attack,0x0016afd0
+0x003af678,ascii,Slam time (seconds),0x0016afd0
+0x003af68c,ascii,Steer out time (seconds),0x0016afd0
+0x003af6a8,ascii,Steer out distance (meters),0x0016afd0
+0x003af6c4,ascii,Max. difference in speeds (MPH),0x0016afd0
+0x003af6e4,ascii,"Max. distance between cars, when ahead (meters)",0x0016afd0
+0x003af714,ascii,Max. time to try and get into slamming position (seconds),0x0016afd0
+0x003af750,ascii,Preferred car separation when getting into slam position (meters),0x0016afd0
+0x003af794,ascii,Max distance ahead to start blocking you (meters),0x0016afd0
+0x003af7c8,ascii,Max time to try and block you for (seconds),0x0016afd0
+0x003af7f4,ascii,Min time to try and block you for (seconds),0x0016afd0
+0x003af820,ascii,How long after hitting something to disable immunity (seconds),0x0016afd0
+0x003af860,ascii,How long to wait at the start of the race before doing aggressive driving (seconds),0x0016afd0
+0x003af8b8,ascii,Extra distance in front to boost relative to aggression (meters),0x0016afd0
+0x003af8fc,ascii,How far in front to boost when speed matching the player,0x0016afd0
+0x003af938,ascii,How much slower than the player to drive while speed matching to attack position,0x0016afd0
+0x003af98c,ascii,Min. target speed to consider attacking (mph),0x0016afd0
+0x003af9c0,ascii,Max. distance apart to begin attacking when behind of target (meters),0x0016afd0
+0x003afa08,ascii,Max. distance apart to begin attacking when ahead of target (meters),0x0016afd0
+0x003afa50,ascii,Max. time to wait between attacks (seconds),0x0016afd0
+0x003afa7c,ascii,Min. time to wait between attacks (seconds),0x0016afd0
+0x003afaa8,ascii,Min. aggression before we start attacking,0x0016afd0
+0x003afad4,ascii,Maximum diffence in speeds for sticky speed matching (MPH),0x0016afd0
+0x003afb10,ascii,Maximum distance from player to start doing sticky speed matching (metres),0x0016afd0
+0x003afb60,ascii,How close the target car must be to start proper speed matching (meters),0x0016afd0
+0x003afbb0,ascii,How far away from the true apex to move the apex point of a corner when drifting (meters),0x0016afd0
+0x003afc10,ascii,Max. number of extra segments to extend the corner based on your speed (when drifting),0x0016afd0
+0x003afc68,ascii,Number of segments to extend the start of any corner (when drifting),0x0016afd0
+0x003afcb0,ascii,Max. number of extra segments to extend the corner based on your speed,0x0016afd0
+0x003afcf8,ascii,Number of segments to extend the start of any corner,0x0016afd0
+0x003afd30,ascii,Time until we hit the apex at which to start drifting (seconds),0x0016afd0
+0x003afd70,ascii,Corner radius to give max offset pos,0x0016afd0
+0x003afd98,ascii,Perp dist to update target pos,0x0016afd0
+0x003afdb8,ascii,Dist to update target pos,0x0016afd0
+0x003afdd4,ascii,Drift speed threshold,0x0016afd0
+0x003afdec,ascii,Dist to brake speed factor big=>fast,0x0016afd0
+0x003afe14,ascii,Aggression dist variation offset,0x0016afd0
+0x003afe38,ascii,Aggression time variation offset,0x0016afd0
+0x003afe5c,ascii,Aggression dist variation factor,0x0016afd0
+0x003afe80,ascii,Aggression time variation factor,0x0016afd0
+0x003afea4,ascii,Steering factor big=>extreme,0x0016afd0
+0x003afec4,ascii,Speed when risk is >0.9,0x0016afd0
+0x003afedc,ascii,Speed when risk is >0.95,0x0016afd0
+0x003afef8,ascii,Speed when car is <30m away,0x0016afd0
+0x003aff14,ascii,Speed when car is <20m away,0x0016afd0
+0x003aff30,ascii,Speed when car is <10m away,0x0016afd0
+0x003aff4c,ascii,dt between start and end vehicle,0x0016afd0
+0x003aff70,ascii,Vert dist to discard traffic and racecars,0x0016afd0
+0x003aff9c,ascii,Distance to discard fatally colliding racecar,0x0016afd0
+0x003affcc,ascii,Hard No Go offset distance,0x0016afd0
+0x003affe8,ascii,Hard No Go offset time,0x0016afd0
+0x003b0000,ascii,Extra softNoGo offset time for future,0x0016afd0
+0x003b001c,ascii,or future,
+0x003b0028,ascii,Extra softNoGo offset dist for future,0x0016afd0
+0x003b003a,ascii,set dist for future,0x001ffe00@tbl0x003c2040
+0x003b0050,ascii,AVOID: Soft No Go offset distance,0x0016afd0
+0x003b005c,ascii,No Go offset distance,
+0x003b0074,ascii,AVOID: Soft No Go offset time,0x0016afd0
+0x003b0075,ascii,VOID: Soft No Go offset time,
+0x003b0094,ascii,AVOID: LookAhead dist racecars,0x0016afd0
+0x003b00b4,ascii,Current corner risk threshold,0x0016afd0
+0x003b00b8,ascii,ent corner risk threshold,0x001994d0@tbl0x003a4bd4
+0x003b00d4,ascii,Total corner risk threshold,0x0016afd0
+0x003b00f0,ascii,Corner Risk threshold,0x0016afd0
+0x003b0108,ascii,Current risk threshold,0x0016afd0
+0x003b0120,ascii,Total risk threshold,0x0016afd0
+0x003b0138,ascii,Risk threshold,0x0016afd0
+0x003b0148,ascii,Drift Max lock at 180 x degrees,0x0016afd0
+0x003b0168,ascii,Max lock at 180 x degrees,0x0016afd0
+0x003b0184,ascii,Angle at which drift is started,0x0016afd0
+0x003b01a4,ascii,How much carAt affects steering,0x0016afd0
+0x003b01c4,ascii,Min speed mps,0x0016afd0
+0x003b01d4,ascii,Top speed mps,0x0016afd0
+0x003b01e4,ascii,Angle you want min spd at,0x0016afd0
+0x003b01e8,ascii,e you want min spd at,
+0x003b0200,ascii,Max desDir angle change OOR,0x0016afd0
+0x003b021c,ascii,Out of range speed decrease rate,0x0016afd0
+0x003b0240,ascii,../Export/ValueDB/AI/defaults.cfg,0x0016afd0
+0x003b0264,ascii,AI/Aggressive Driving/Reactions,0x0016afd0@tbl0x003f72b8
+0x003b0284,ascii,AI/Aggressive Driving/Slam,0x0016afd0@tbl0x003f72b4
+0x003b02a0,ascii,AI/Aggressive Driving,0x0016afd0@tbl0x003f72b0
+0x003b02b8,ascii,AI/Driver,0x0016afd0@tbl0x003f72ac
+0x003b02c4,ascii,AI/Tracks,0x0016afd0@tbl0x003f72a0
+0x003b02d0,ascii,AI/Cars,0x0016afd0@tbl0x003f72a0
+0x003b02d8,ascii,AI/Car,0x0016afd0@tbl0x003f72a0
+0x003b02e0,ascii,AI/Target,0x0016afd0
+0x003b02ec,ascii,AI/Avoidance,0x0016afd0@tbl0x003f7298
+0x003b02fc,ascii,AI/Arbitrator,0x0016afd0@tbl0x003f7294
+0x003b030c,ascii,Boost Rate (Boost Units per Second),0x0017a0f0
+0x003b0330,ascii,Boost Earning Multiplier,0x0017a0f0
+0x003b034c,ascii,Boost Bar sizes (Boost Units),0x0017a0f0
+0x003b036c,ascii,Minimum Boost Recovery Time (seconds),0x0017a0f0
+0x003b0394,ascii,Minimum Boost Time (seconds),0x0017a0f0
+0x003b03b4,ascii,Boost Bar,0x0017a0f0
+0x003b03dc,ascii,%.1f,0x0017a480 0x0017a720
+0x003b040c,ascii,coronaboostred,0x0017ee00@tbl0x003a3e84
+0x003b041c,ascii,coronaboost,0x0017ee00
+0x003b0428,ascii,coronaglow,0x0017ee00
+0x003b043c,ascii,sunblob,0x001888f0
+0x003b0444,ascii,enviro.dat,0x001888f0
+0x003b0450,ascii,ramp,0x0018b250
+0x003b0458,ascii,pickup_stealer,0x0018b250@tbl0x003f7348
+0x003b0468,ascii,pickup_gamebreaker,0x0018b250@tbl0x003f7348
+0x003b047c,ascii,pickup_multiplierx4,0x0018b250@tbl0x003f7348
+0x003b0490,ascii,pickup_multiplierx2,0x0018b250@tbl0x003f7348
+0x003b04a4,ascii,pickup_multiplier_skull,0x0018b250@tbl0x003f7348
+0x003b04bc,ascii,pickup_score03,0x0018b250@tbl0x003f7348
+0x003b04cc,ascii,pickup_score02,0x0018b250@tbl0x003f7348
+0x003b04dc,ascii,pickup_score01,0x0018b250
+0x003b04ec,ascii,pickup_boost,0x0018b250
+0x003b04fc,ascii,.bgv,0x0018d0e0
+0x003b0504,ascii,Distance Travelled Medals (Miles),0x00190430
+0x003b0528,ascii,Score/Distance Travelled,0x00190430
+0x003b0544,ascii,Minimum time to grind before scoring (Seconds),0x00190430
+0x003b0574,ascii,Score/Grinding,0x00190430
+0x003b0584,ascii,Minimum tailgating time to count as tailgating (Seconds),0x00190430
+0x003b05c0,ascii,Extra boost per second,0x00190430
+0x003b05d8,ascii,Cone angle behind for tailgating (Degrees),0x00190430
+0x003b0604,ascii,Min distance behind for psyche-out when tailgating (Metres),0x00190430
+0x003b0640,ascii,Max distance behind for tailgating (Metres),0x00190430
+0x003b066c,ascii,Score/Tailgating,0x00190430
+0x003b0680,ascii,Near Miss Category Minima (Counts),0x00190430
+0x003b06a4,ascii,Grinding Category Minima (Seconds),0x00190430
+0x003b06c8,ascii,Rubbing Category Minima (Seconds),0x00190430
+0x003b06ec,ascii,Tailgate Category Minima (Seconds),0x00190430
+0x003b0710,ascii,Drift Category Minima (Metres),0x00190430
+0x003b0730,ascii,Oncoming Category Minima (Metres),0x00190430
+0x003b0754,ascii,Air Category Minima (Metres),0x00190430
+0x003b0774,ascii,Score/BP Categories,0x00190430
+0x003b0788,ascii,Road Rage Takedown BP,0x00190430
+0x003b07a0,ascii,Double Revenge BP,0x00190430
+0x003b07b4,ascii,Takedown Spree BP,0x00190430
+0x003b07c8,ascii,Double Takedown BP,0x00190430
+0x003b07dc,ascii,Take Race Position BP,0x00190430
+0x003b07f4,ascii,Near Miss Category BP,0x00190430
+0x003b080c,ascii,Grinding Category BP,0x00190430
+0x003b0824,ascii,Rubbing Category BP,0x00190430
+0x003b0838,ascii,Tailgate Category BP,0x00190430
+0x003b0850,ascii,Drift Category BP,0x00190430
+0x003b0864,ascii,Oncoming Category BP,0x00190430
+0x003b087c,ascii,Super Slam Type BP,0x00190430
+0x003b0890,ascii,Slam Type BP,0x00190430
+0x003b08a0,ascii,Air Category BP,0x00190430
+0x003b08b0,ascii,Leading Race At End Of Lap BP,0x00190430
+0x003b08d0,ascii,Near Miss BP,0x00190430
+0x003b08e0,ascii,Burnout Lap BP,0x00190430
+0x003b08f0,ascii,Denied (Takedown Denied) BP,0x00190430
+0x003b090c,ascii,Denied (You Were Lucky) BP,0x00190430
+0x003b0928,ascii,No Mercy BP,0x00190430
+0x003b0934,ascii,Aftertouch Takedown BP,0x00190430
+0x003b094c,ascii,Psyche Out BP,0x00190430
+0x003b095c,ascii,Revenge Takedown Bonus BP,0x00190430
+0x003b0978,ascii,Takedown BP,0x00190430
+0x003b0984,ascii,Perfect Lap BP,0x00190430
+0x003b0994,ascii,Burning Slam Extra BP,0x00190430
+0x003b09ac,ascii,Crash Escape BP,0x00190430
+0x003b09bc,ascii,Boost Start BP,0x00190430
+0x003b09cc,ascii,Tradin' Paint BP,0x00190430
+0x003b09e0,ascii,Rubbing BP,0x00190430
+0x003b09ec,ascii,Prop Hit BP,0x00190430
+0x003b09f8,ascii,Score/Burnout Points,0x00190430
+0x003b0a10,ascii,Ratio of Boost Lost After Crash,0x00190430
+0x003b0a30,ascii,Score/Boost/Crashing,0x00190430
+0x003b0a48,ascii,Burnout Lap Boost value (Boost units),0x00190430
+0x003b0a70,ascii,Perfect Lap Boost value (Boost units),0x00190430
+0x003b0a98,ascii,Score/Boost/Lap,0x00190430
+0x003b0aa8,ascii,Prop Hit Boost value (Boost units),0x00190430
+0x003b0acc,ascii,Prop Hit Chain time (Seconds),0x00190430
+0x003b0aec,ascii,Score/Boost/Props,0x00190430
+0x003b0b00,ascii,Time window for getting a double revenge takedown (Seconds),0x00190430
+0x003b0b3c,ascii,Time window for getting a takedown spree (Seconds),0x00190430
+0x003b0b70,ascii,Time window for getting a double takedown(Seconds),0x00190430
+0x003b0ba4,ascii,Race Car Clear Wait Time (Seconds),0x00190430
+0x003b0bc8,ascii,Minimum Collide Time to enable Takedown - No Slam (Seconds),0x00190430
+0x003b0c04,ascii,Maximum Crash Wait Time - No Slam (Seconds),0x00190430
+0x003b0c30,ascii,Maximum Crash Wait Time (Seconds),0x00190430
+0x003b0c54,ascii,Takedown Boost value (Boost units),0x00190430
+0x003b0c78,ascii,Score/Boost/Takedowns,0x00190430
+0x003b0c90,ascii,Boost Start Boost value (Boost units),0x00190430
+0x003b0cb8,ascii,Score/Boost/Boost Start,0x00190430
+0x003b0cd0,ascii,Trading Paint Boost value (Boost units),0x00190430
+0x003b0cf8,ascii,Min Contact Time For Rubbing (Seconds),0x00190430
+0x003b0d20,ascii,Boost value for rubbing (Boost units),0x00190430
+0x003b0d48,ascii,Boost value lost or gained per Slam (Boost units),0x00190430
+0x003b0d7c,ascii,Score/Boost/Aggressive,0x00190430
+0x003b0d94,ascii,Boost value per Crash Escape (Boost units),0x00190430
+0x003b0dc0,ascii,Minimum Crash Escape Speed (MPH),0x00190430
+0x003b0de4,ascii,Minimum Time Clear After Crash Escape,0x00190430
+0x003b0e0c,ascii,Time Between Crashing Near Misses (Seconds),0x00190430
+0x003b0e38,ascii,Crash Escape Radius,0x00190430
+0x003b0e4c,ascii,Score/Boost/Crash Escape,0x00190430
+0x003b0e68,ascii,Near Miss Chain Time (Seconds),0x00190430
+0x003b0e88,ascii,Boost value per Near Miss (Boost units),0x00190430
+0x003b0eb0,ascii,Minimum Near Miss Chain Speed (MPH),0x00190430
+0x003b0ed4,ascii,Minimum Near Miss Speed (MPH),0x00190430
+0x003b0ef4,ascii,Near Miss Distance (Metres),0x00190430
+0x003b0f10,ascii,Score/Boost/Near Miss,0x00190430
+0x003b0f28,ascii,Boost value per Drift metre (Boost units),0x00190430
+0x003b0f3e,ascii,metre (Boost units),0x00342669
+0x003b0f54,ascii,Minimum Drift Distance (Metres),0x00190430
+0x003b0f74,ascii,Minimum Drift Speed (MPH),0x00190430
+0x003b0f90,ascii,Score/Boost/Drift,0x00190430
+0x003b0fa4,ascii,Boost value per Oncoming metre (Boost units),0x00190430
+0x003b0fd4,ascii,Minimum Oncoming Distance (Metres),0x00190430
+0x003b0ff8,ascii,Minimum Oncoming Speed (MPH),0x00190430
+0x003b1000,ascii,Oncoming Speed (MPH),0x00022f60
+0x003b1018,ascii,Score/Boost/Oncoming,0x00190430
+0x003b1030,ascii,Boost value per Air metre (Boost units),0x00190430
+0x003b1058,ascii,Minimum Air Distance (Metres),0x00190430
+0x003b1078,ascii,Score/Boost/Air,0x00190430
+0x003b1088,ascii,check,0x0018b250
+0x003b1090,ascii,finish,0x0018b250
+0x003b1098,ascii,static.dat,0x0019ae10
+0x003b10a4,ascii,Intensity,0x0019ae10
+0x003b10b0,ascii,Threshold,0x0019ae10
+0x003b10bc,ascii,Bloom Parameters,0x0019ae10
+0x003b10d0,ascii,../export/ValueDB/TrackBloom/,0x0019ae10
+0x003b10d1,ascii,./export/ValueDB/TrackBloom/,0x0019ae10
+0x003b10f0,ascii,streamed.dat,0x0019d870
+0x003b10f8,ascii,.dat,0x0019d870
+0x003b1100,ascii,.btv,0x001a4260
+0x003b1268,ascii,Ghost car,0x001aa100
+0x003b1278,ascii, -/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ01234567890_,0x001ac430@tbl0x003f76b8
+0x003b12c0,ascii,GtCommVa%04d,0x0010c5f0 0x00137f50 0x0013b480 0x001434e0 0x001aedb0
+0x003b12f0,ascii,0.0.0.0,0x00102470 0x001b5e70 0x001b6db0
+0x003b12fc,ascii,PASSCODE,0x001b6750 0x00210a80
+0x003b1308,ascii,SERVICEID,0x001b6640 0x00210a80
+0x003b1314,ascii,prod,0x001b6640 0x00214db0
+0x003b131c,ascii,NETCFG,0x001b6640 0x001b6750 0x00210a80
+0x003b1324,ascii,GAMERTAG,0x001b5ee0 0x002109f0
+0x003b1330,ascii,USRPTR,0x001b5ee0 0x001b64e0 0x002109f0
+0x003b1338,ascii,NUMUSR,0x001b5ee0 0x001b64e0 0x002109f0
+0x003b1340,ascii,CONTENT-LENGTH,0x00331d40@tbl0x003c5cdc
+0x003b1350,ascii,serviceType,0x00331e42
+0x003b135c,ascii,errorDescription,0x00332684
+0x003b1370,ascii,errorCode,0x00332684
+0x003b137c,ascii,<html>,0x001bd6f0
+0x003b137d,ascii,html>,0x001bd6f0
+0x003b1384,ascii,<!DOCTYPE,0x001bd6f0
+0x003b1385,ascii,!DOCTYPE,0x001bd6f0
+0x003b1390,ascii,TYPE,0x00097ee0 0x001bd630 0x001bddb0 0x002120c0 0x0021f630
+0x003b1398,ascii,harassment,0x001bd630
+0x003b13a4,ascii,screaming,0x001bd630
+0x003b13b0,ascii,cheating,0x001bd630
+0x003b13bc,ascii,language,0x00097ee0 0x001bd630
+0x003b13c8,ascii,badname,0x001bd630
+0x003b13d0,ascii,goodsession,0x001bd630
+0x003b13dc,ascii,honest,0x001bd630
+0x003b13e4,ascii,WEIGHT%d,0x001bd420
+0x003b13f0,ascii,TEAM%d,0x001bd420
+0x003b13f8,ascii,NAME%d,0x001bd420
+0x003b1400,ascii,VENUE,0x001bd420
+0x003b1408,ascii,AUTH,0x001bd420 0x00216810
+0x003b1410,ascii,REPT,0x001bd420
+0x003b1418,ascii,WHEN,0x001bd420 0x00216810
+0x003b1420,ascii,KICK,0x001bc900
+0x003b1428,ascii,PRIV,0x001bc900
+0x003b143c,ascii,PERS,0x00097ee0 0x001bbd20 0x001bd630 0x00217360 0x0021bd40
+0x003b1444,ascii,ATTR,0x001bb9f0 0x001bc820 0x001bc900 0x0021c9a0 0x0021ccf0 0x0021d0e0 0x0021e6e0 0x0021e8c0
+0x003b144c,ascii,TEXT,0x001bb9f0 0x001bc820 0x001bc900
+0x003b1458,ascii,ASYNC,0x001bb1e0
+0x003b1460,ascii,COUNT,0x001bb1e0 0x00216810 0x00217360
+0x003b1468,ascii,START,0x001bb1e0 0x0021a8b0
+0x003b1470,ascii,FORCE_LOCK,0x001baf70
+0x003b147c,ascii,USERPARAMS,0x001bad70 0x001bc3a0
+0x003b1488,ascii,SYSFLAGS,0x001baaf0 0x001bb980 0x001bd870 0x001bd8f0 0x00216810
+0x003b1494,ascii,MAXSIZE,0x001baaf0 0x001bc480 0x00216810
+0x003b149c,ascii,MINSIZE,0x001baaf0 0x001bc480 0x00216810
+0x003b14a4,ascii,PARAMS,0x001baaf0 0x001bc480 0x00216810 0x0021b860
+0x003b14ac,ascii,TIME,0x001ba970 0x001be240 0x00217360 0x0021b5d0 0x0021cb70
+0x003b14b4,ascii,PORT,0x001ba970 0x00217360 0x0021b5d0
+0x003b14bc,ascii,MYGAME=1 GAMES=1 ROOMS=1 USERS=1 MESGS=1 STATS=1 RANKS=0,
+0x003b14f8,ascii,GTAG,0x001ba7e0 0x0021b470
+0x003b1500,ascii,CPAT,
+0x003b1508,ascii,BUDDY_SERVER,0x001ba780
+0x003b1518,ascii,NEWS_URL,0x001ba710 0x001bc250
+0x003b1524,ascii,TOSAC_URL,0x001ba6a0
+0x003b1538,ascii,LKEY,0x0021ebd0
+0x003b1540,ascii,ROOM,0x001baaf0 0x001bb1e0 0x001bc480 0x00216810
+0x003b1548,ascii,ALTS,0x001ba310
+0x003b1550,ascii,SPAM,0x001ba310 0x001ba620 0x0021b5d0
+0x003b1558,ascii,DEFPER,0x001ba310
+0x003b1560,ascii,GEND,0x001ba310
+0x003b1568,ascii,BORN,0x001ba310
+0x003b1570,ascii,PMAIL,0x001ba310
+0x003b1578,ascii,MAIL,0x001ba310 0x001bbc40
+0x003b1580,ascii,PASS,0x001ba310 0x001ba7e0 0x001baaf0 0x001bad70 0x001bc480 0x00216500 0x0021ebd0
+0x003b1588,ascii,unknown%d,0x001ba230
+0x003b1594,ascii,OPTS,0x001ba230
+0x003b159c,ascii,IDENT,0x001b9c80 0x001baa70 0x001bbf20 0x001bc150 0x00216500 0x00216810 0x00217360
+0x003b15a4,ascii,FORCE,0x001b9970 0x001baf70 0x001bd550
+0x003b15ac,ascii,NAME,0x001b9970 0x001b9c80 0x001ba310 0x001ba7e0 0x001ba970 0x001baa70 0x001baaf0 0x001bad70 0x001baf70 0x001bb920 0x001bb980 0x001bbca0 0x001bc250 0x001bc3a0 0x001bc480 0x001bc900 0x001bd550 0x001bd870 0x001bd8f0 0x00215cd0 0x00216500 0x00216810 0x00217360 0x0021b5d0
+0x003b15b8,ascii,FROM,0x001b9480 0x001ba310
+0x003b15c0,ascii,LANG,0x001b9480 0x001ba310
+0x003b15c8,ascii,SLUS,0x001b9480
+0x003b15d0,ascii,SLUS-FLAME,0x001b9480
+0x003b15dc,ascii,FLAME,0x001b9480
+0x003b15e4,ascii,VERS,0x001b9480 0x00216e10 0x0021ebd0
+0x003b15ec,ascii,FLM/A1,0x001b9480
+0x003b15fc,ascii,BUDDY_PORT,0x001b90f0 0x001ba780
+0x003b1608,ascii,BUDDY_URL,0x001b90f0
+0x003b1614,ascii,REASON,0x001b90f0
+0x003b1620,ascii,BODY,0x001be240 0x002120c0 0x0021d780 0x0021e4c0
+0x003b1628,ascii,Not Present,0x001be240 0x00212e10
+0x003b1634,ascii,%02d/%02d/%04d,0x001be240
+0x003b1644,ascii,DUPL,0x0021f630
+0x003b164c,ascii,SECS,0x001bddb0 0x002120c0
+0x003b1654,ascii,Offline,0x000bbb90
+0x003b165c,ascii,%s:%s,0x001bdbd0 0x003597f0
+0x003b1664,ascii,Burnout3,0x001bda80
+0x003b1674,ascii,%s%s%s,0x001cc260
+0x003b167c,ascii,unknown,0x00212e60
+0x003b17e0,ascii,fff>,0x00030150 0x001a10e0
+0x003b186c,ascii,UUU?,0x00116080 0x00116520 0x00231270
+0x003b18a4,ascii,fff@,0x00059bd0
+0x003b20ac,ascii,"q=
+>",0x00051c70
+0x003b228c,ascii,333C,0x00297560
+0x003b22c8,ascii,gff?,0x002ade20
+0x003c0320,ascii,\Device\Harddisk0\Partition2\,0x001d33fc 0x001d3970
+0x003c0340,ascii,\Device\Harddisk0\Partition1\TDATA\%08x\$u\%s,0x001d3970
+0x003c0d18,ascii,ImmInstance.csl,0x001ebe80@tbl0x003c0d28
+0x003c0d68,ascii,XboxSubmitNoLight.csl,0x001ebe90@tbl0x003c0d80
+0x003c1120,ascii,Function %s not implemented,
+0x003c4428,ascii,\Device\Harddisk0\Partition2\,0x0031b0ef
+0x003c4458,ascii,\Device\Harddisk0\Partition1\TDATA\%08x\$u\%s,0x0031b0ef
+0x003c5dac,ascii,enon,
+0x003c5db4,ascii,rebd,
+0x003c5dbc,ascii,tlif,
+0x003c5dc4,ascii,tsmi,
+0x003c5dcc,ascii,ssim,
+0x003c5dd4,ascii,ngol,
+0x003c5ddc,ascii,kcol,
+0x003c5de4,ascii,vrsr,
+0x003c5dec,ascii,emit,
+0x003c5df4,ascii,nwod,
+0x003c5dfc,ascii,csid,
+0x003c5e04,ascii,vedc,
+0x003c5e0c,ascii,sap+,
+0x003c5e14,ascii,ofn+,
+0x003c63b0,ascii,asin,0x002450ad 0x002463cd
+0x003c84d8,ascii,3rev,0x0002ef90
+0x003c9c80,ascii,GlobalFont,
+0x003d1374,ascii,UUUU,
+0x003d2974,ascii,UUUU,
+0x003d3f74,ascii,UUUU,
+0x003d9cb8,ascii,3rev,0x0002ef90
+0x003da380,ascii,HeadFont,
+0x003e23b8,ascii,3rev,0x0002ef90
+0x003e3b60,ascii,SmallFont,
+0x003e7bc8,ascii,fxskid,0x0003b240 0x0003b2b0
+0x003e7c66,ascii,pAfxskid,
+0x003e7cb6,ascii,pAfxskid,
+0x003ebcfc,utf16le,%1 Hour %2 Min,
+0x003ebd1c,utf16le,%1 Hour %2 Mins,
+0x003ebd3c,utf16le,%1 Hours %2 Min,
+0x003ebd5c,utf16le,%1 Hours %2 Mins,
+0x003ebd80,utf16le,Medals Awarded,
+0x003ebf6c,ascii,333?,0x00126520
+0x003ec0c0,ascii,ff&?,0x00137f50 0x0013b270
+0x003ec164,ascii,33s?,0x0013b480
+0x003ec418,ascii,333?,0x0014a710 0x00150e80
+0x003ec978,ascii,OffSgRcF,0x0005f4a0 0x0005f7b0
+0x003ec981,ascii,OffSgRcR,
+0x003ec98a,ascii,OffLpElF,
+0x003ec993,ascii,OffLpElR,
+0x003ec99c,ascii,OffBtRcF,
+0x003ec9a5,ascii,OffBtRcR,
+0x003ec9ae,ascii,OffRRgeF,0x0005f4a0 0x0005f7b0
+0x003ec9b7,ascii,OffRRgeR,
+0x003ec9c0,ascii,OffBrLpF,0x0005f4a0
+0x003ec9c9,ascii,OffBrLpR,
+0x003ec9d2,ascii,OffSrvlF,
+0x003ec9db,ascii,OffSrvlR,
+0x003ec9e4,ascii,OffCrshF,
+0x003ec9ed,ascii,OffCrshR,
+0x003ec9f8,ascii,OnSgRcF,0x0005fd30
+0x003eca1c,ascii,OnSgRcF,
+0x003eca40,ascii,OnSgRcF,
+0x003f1d08,ascii,MUmC,0x002c0840
+0x003f7c68,ascii,\Device\Harddisk0\Partition1\devkit\xbmovie.dat,0x003597f0@tbl0x003f7c98
+0x003ffac0,ascii,333?333?333?,0x0005ca10
+0x003ffad0,ascii,33s?33s?33s?,0x0005ca10
+0x003ffaf0,ascii,fff?fff?fff?,0x0005ca10
+0x004036a4,ascii,33sB,0x0007c210
+0x0040696c,ascii,ff&?ff&?ff&?ff&?,0x000bcba0
+0x00406970,ascii,ff&?ff&?ff&?,0x000bcba0
+0x0040af20,ascii,fff?fff?fff?,0x00128d40 0x0012ad60 0x0012c860 0x0012eba0
+0x004161f0,ascii,fff?fff?fff?,0x00187c70
+0x00418ea8,ascii,333?,0x00036450
+0x00418ec4,ascii,333?,0x00036450
+0x0041a544,ascii,fff?,0x00181a80

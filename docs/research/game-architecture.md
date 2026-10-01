@@ -33,6 +33,19 @@ Boundaries are approximate (±0x8000) until they're refined function by function
 The library code in its own sections (XMV, DSOUND, WMADEC, XONLINE, XNET, D3D, XGRPH, XPP) is covered in
 `xbox-platform.md`.
 
+## Subsystems
+
+See `subsystems.md`: 57 ranges cover all game code.
+- **Front end:** about a third of it (`0x60000`–`0x105000`).
+- **Engine services sit at the end of the game block:** ValueDB tuning, file I/O, input, online
+  client, 2D, movie and audio.
+- **Game modes:** the game object's constructor (`0x15790`) installs 16 vtables of 62–68 slots,
+  probably the game-mode or event classes.
+
+**Open conflict:** `subsystems.md` suggests `0x1F5000`–`0x20D000` (counted as RenderWare below) is
+audio library code, and that an EA online/lobby library sits at `0x210000`–`0x221000`. The
+text-regions research decides this.
+
 ## LTCG vs library code: the alignment tell
 
 LTCG-generated functions (game and RenderWare) are **16-byte aligned** with `int3` padding. Functions from

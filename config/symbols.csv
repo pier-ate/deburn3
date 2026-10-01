@@ -37,3 +37,9 @@ address,name,kind,convention,confidence,source,notes
 0x00175A00,float_wrapper_175A00,func,cdecl,likely,disasm,"fld [esp+4]; call 0x2574B0 - ICF-shared with RW"
 0x001D7030,RW_BEGIN,label,,approx,alignment tell,"RenderWare LTCG block start"
 0x0020F9A0,RW_END,label,,approx,alignment tell,"last aligned func of RW block"
+0x001AEDB0,ValueDB_Register,func,,likely,subsystems.md,"registers (name,group,cfg) key; often inlined"
+0x001AEE20,ValueDB_RegisterFloat,func,,likely,subsystems.md,
+0x001AF200,ValueDB_LoadFile,func,,likely,subsystems.md,"loads Data/vdb.xml values into registered globals"
+0x001AEAA0,AssetId_Encode40,func,,likely,subsystems.md,"64-bit asset IDs, base-40"
+0x001AECC0,AssetId_Decode40,func,,likely,subsystems.md,
+0x004D4788,g_currentGameMode,data,,guess,subsystems.md,"current mode object; one of 16 mode vtables installed by 0x15790"

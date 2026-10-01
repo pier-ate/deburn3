@@ -1,0 +1,541 @@
+func,site,cfg,group,name,type,var,default,count,rmin,rmax
+0x1476a,0x147b6,../export/ValueDB/Sound/Movie.cfg,Sound/Front End,Gain,2,0x3c8380,1.0,,,
+0x1f7c0,0x1f7e2,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Boost,"Boost jolt type (0=samll,1=large)",1,0x3c8414,1,,,
+0x1f7c0,0x1f846,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Boost,Boost Jolt Amount (0.0 to 1.0),2,0x3c8418,0.800000011920929,0,0.0,0.0
+0x1f7c0,0x1f870,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Boost,Boost Jolt time (s),2,0x3c841c,0.6000000238418579,0,0.0,0.0
+0x1f7c0,0x1f89b,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Boost,Boost Fade time (s),2,0x3c8420,0.20000000298023224,0,0.0,0.0
+0x1f7c0,0x1f8c5,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/BoostStart,Boost start Accelerator Rumble (0.0 to 1.0),2,0x3c8424,0.30000001192092896,0,0.0,0.0
+0x1f7c0,0x1f8ef,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/BoostStart,Boost start Brakes Released Rumble (0.0 to 1.0),2,0x3c8428,0.3799999952316284,0,0.0,0.0
+0x1f7c0,0x1f913,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Chain,"Chain Boost jolt type (0=samll,1=large)",1,0x3c842c,1,,,
+0x1f7c0,0x1f977,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Chain,Chain Jolt Amount (0.0 to 1.0),2,0x3c8430,0.6000000238418579,0,0.0,0.0
+0x1f7c0,0x1f9a1,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Chain,Chain Jolt time (s),2,0x3c8434,0.3499999940395355,0,0.0,0.0
+0x1f7c0,0x1f9cc,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Chain,Chain Fade time (s),2,0x3c8438,0.10000000149011612,0,0.0,0.0
+0x1f7c0,0x1f9f0,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Kerb,"Kerb jolt type (0=samll,1=large)",1,0x4a1ca0,,,,
+0x1f7c0,0x1fa54,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Kerb,Kerb Jolt Amount (0.0 to 1.0),2,0x3c843c,1.0,0,0.0,0.0
+0x1f7c0,0x1fa7e,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Kerb,Kerb Jolt time (s),2,0x3c8440,0.15000000596046448,0,0.0,0.0
+0x1f7c0,0x1faa9,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Kerb,Kerb Fade time (s),2,0x4a1ca4,,0,0.0,0.0
+0x1f7c0,0x1fad3,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Surface,Wheel Skid rumble (0.0 to 1.0),2,0x3c8444,0.699999988079071,0,0.0,0.0
+0x1f7c0,0x1fafd,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Surface,Wheel Drift rumble (0.0 to 1.0),2,0x3c8448,0.6000000238418579,0,0.0,0.0
+0x1f7c0,0x1fb28,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Surface,Racing Line Dirt rumble (0.0 to 1.0),2,0x3c844c,0.4000000059604645,0,0.0,0.0
+0x1f7c0,0x1fb52,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Surface,Off-line Dirt rumble (0.0 to 1.0),2,0x3c8450,0.550000011920929,0,0.0,0.0
+0x1f7c0,0x1fb76,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Air,"Big Air jolt type (0=samll,1=large)",1,0x4a1ca8,,,,
+0x1f7c0,0x1fbdb,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Air,Big Air Base Jolt Amount (0.0 to 1.0),2,0x3c8454,1.0,0,0.0,0.0
+0x1f7c0,0x1fc05,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Air,Big Air Jolt time (s),2,0x3c8458,0.05000000074505806,0,0.0,0.0
+0x1f7c0,0x1fc2f,../Export/ValueDB/Input/rumble.cfg,Rumble/Car/Air,Big Air Fade time (s),2,0x4a1cac,,0,0.0,0.0
+0x1f7c0,0x1fc53,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/Crash,"Crash jolt type (0=samll,1=large)",1,0x3c845c,1,,,
+0x1f7c0,0x1fcb7,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/Crash,Crash Jolt Amount (0.0 to 1.0),2,0x3c8460,0.800000011920929,0,0.0,0.0
+0x1f7c0,0x1fce1,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/Crash,Crash Jolt time (s),2,0x3c8464,0.6000000238418579,0,0.0,0.0
+0x1f7c0,0x1fd0c,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/Crash,Crash Fade time (s),2,0x3c8468,0.20000000298023224,0,0.0,0.0
+0x1f7c0,0x1fd30,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVCar,"Car v. Car jolt type (0=samll,1=large)",1,0x4a1cb0,,,,
+0x1f7c0,0x1fd94,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVCar,Car v. Car Jolt Amount (0.0 to 1.0),2,0x3c846c,1.0,0,0.0,0.0
+0x1f7c0,0x1fdbe,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVCar,Car v. Car Jolt time (s),2,0x3c8470,0.10000000149011612,0,0.0,0.0
+0x1f7c0,0x1fde9,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVCar,Car v. Car Fade time (s),2,0x4a1cb4,,0,0.0,0.0
+0x1f7c0,0x1fe0d,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVTraffic,"Car v. Traffic jolt type (0=samll,1=large)",1,0x4a1cb8,,,,
+0x1f7c0,0x1fe71,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVTraffic,Car v. Traffic Jolt Amount (0.0 to 1.0),2,0x3c8474,1.0,0,0.0,0.0
+0x1f7c0,0x1fe9b,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVTraffic,Car v. Traffic Jolt time (s),2,0x3c8478,0.05000000074505806,0,0.0,0.0
+0x1f7c0,0x1fec6,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVTraffic,Car v. Traffic Fade time (s),2,0x4a1cbc,,0,0.0,0.0
+0x1f7c0,0x1feea,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVTraffic,"Crashing Car v. Car jolt type (0=samll,1=large)",1,0x4a1cc0,,,,
+0x1f7c0,0x1ff4e,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVTraffic,Crashing Car v. Car Jolt Amount (0.0 to 1.0),2,0x3c847c,1.0,0,0.0,0.0
+0x1f7c0,0x1ff78,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVTraffic,Crashing Car v. Car Jolt time (s),2,0x3c8480,0.10000000149011612,0,0.0,0.0
+0x1f7c0,0x1ffa3,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVTraffic,Crashing Car v. Car Fade time (s),2,0x4a1cc4,,0,0.0,0.0
+0x1f7c0,0x1ffc7,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVWorld,"Car v. World jolt type (0=samll,1=large)",1,0x4a1cc8,,,,
+0x1f7c0,0x2002b,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVWorld,Car v. World Jolt Amount (0.0 to 1.0),2,0x3c8484,1.0,0,0.0,0.0
+0x1f7c0,0x20055,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVWorld,Car v. World Jolt time (s),2,0x3c8488,0.05000000074505806,0,0.0,0.0
+0x1f7c0,0x20080,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVWorld,Car v. World Fade time (s),2,0x4a1ccc,,0,0.0,0.0
+0x1f7c0,0x200a4,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVWorld,"Crashing Car v. World jolt type (0=samll,1=large)",1,0x3c848c,1,,,
+0x1f7c0,0x20108,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVWorld,Crashing Car v. World Jolt Amount (0.0 to 1.0),2,0x3c8490,0.800000011920929,0,0.0,0.0
+0x1f7c0,0x20132,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVWorld,Crashing Car v. World Jolt time (s),2,0x3c8494,0.10000000149011612,0,0.0,0.0
+0x1f7c0,0x2015d,../Export/ValueDB/Input/rumble.cfg,Rumble/Collision/CarVWorld,Crashing Car v. World Fade time (s),2,0x4a1cd0,,0,0.0,0.0
+0x1f7c0,0x20187,../Export/ValueDB/Input/rumble.cfg,Rumble/Menu,Menu test Jolt time (s),2,0x3c8498,0.30000001192092896,0,0.0,0.0
+0x71000,0x7103f,../export/ValueDB/Sound/Movie.cfg,Sound/Front End,Intro Gain,2,0x3eaf48,0.5,0,0.0,0.0
+0x71000,0x7106c,../export/ValueDB/Sound/Movie.cfg,Sound/Front End,Movie Gain,2,0x3eaf4c,0.5,0,0.0,0.0
+0xc0080,0xc010f,,Physics/Vehicle,Mass (Kg),2,,,,,
+0xc0080,0xc017f,,Physics/Race Car/Misc,Max Speed In Boost,2,,,0,,
+0x132d10,0x132dc8,,Physics/Vehicle,Mass (Kg),2,,,0,0.0,0.0
+0x132d10,0x132e0d,,Physics/Suspension/Front,Attatch Height,2,,,0,0.0,0.0
+0x132d10,0x132e52,,Physics/Suspension/Front,Spring Length,2,,,0,0.0,0.0
+0x132d10,0x132e96,,Physics/Suspension/Front,Spring Force,2,,,0,0.0,0.0
+0x132d10,0x132edb,,Physics/Suspension/Front,Spring Damping,2,,,0,0.0,0.0
+0x132d10,0x132f20,,Physics/Suspension/Rear,Attatch Height,2,,,0,0.0,0.0
+0x132d10,0x132f64,,Physics/Suspension/Rear,Spring Length,2,,,0,0.0,0.0
+0x132d10,0x132fa9,,Physics/Suspension/Rear,Spring Force,2,,,0,0.0,0.0
+0x132d10,0x132fee,,Physics/Suspension/Rear,Spring Damping,2,,,0,0.0,0.0
+0x132d10,0x133032,,Physics/Race Car/Body Roll,Brake Force Height,2,,,0,0.0,0.0
+0x132d10,0x133077,,Physics/Race Car/Body Roll,Accel Force Height,2,,,0,0.0,0.0
+0x132d10,0x1330bc,,Physics/Race Car/Body Roll,Steer Force Height,2,,,0,0.0,0.0
+0x132d10,0x133100,,Physics/Race Car/Body Roll,Drift Force Height,2,,,0,0.0,0.0
+0x132d10,0x133145,,Physics/Race Car/LSDM,Speed Limit,2,,,0,0.0,0.0
+0x132d10,0x13318a,,Physics/Race Car/LSDM,Steering Angle,2,,,0,0.0,0.0
+0x132d10,0x1331ce,,Physics/Race Car/LSDM,Torque 1,2,,,0,0.0,0.0
+0x132d10,0x133213,,Physics/Race Car/LSDM,Torque 2,2,,,0,0.0,0.0
+0x132d10,0x133258,,Physics/Race Car/Misc,Drag Coef,2,,,0,0.0,0.0
+0x132d10,0x13329c,,Physics/Race Car/Misc,Downforce Coef,2,,,0,0.0,0.0
+0x132d10,0x1332e1,,Physics/Race Car/Misc,Wall Collsion Penalty,2,,,0,0.0,0.0
+0x132d10,0x133326,,Physics/Race Car/Misc,Accel Multiplier,2,,,0,0.0,0.0
+0x132d10,0x13336a,,Physics/Race Car/Misc,Braking Factor,2,,,0,0.0,0.0
+0x132d10,0x1333af,,Physics/Race Car/Misc,Engine Braking Factor,2,,,0,0.0,0.0
+0x132d10,0x1333f4,,Physics/Race Car/Misc,Max Speed In Boost,2,,,0,0.0,0.0
+0x132d10,0x133438,,Physics/Race Car/Misc,Min Drift Angle In Air,2,,,0,0.0,0.0
+0x132d10,0x13347d,,Physics/Race Car/Misc,In Air Corkscrew Damping,2,,,0,0.0,0.0
+0x132d10,0x1334c2,,Physics/Transmission/Engine,Torque,2,,,0,0.0,0.0
+0x132d10,0x133506,,Physics/Transmission/Engine,Peak Torque Revs,2,,,0,0.0,0.0
+0x132d10,0x13354b,,Physics/Transmission/Engine,Fall Off Torque Revs,2,,,0,0.0,0.0
+0x132d10,0x133590,,Physics/Transmission/Engine,Idle RPM,2,,,0,0.0,0.0
+0x132d10,0x1335d4,,Physics/Transmission/Engine,Max RPM,2,,,0,0.0,0.0
+0x132d10,0x133619,,Physics/Transmission/Engine,Change Down RPM,2,,,0,0.0,0.0
+0x132d10,0x13365e,,Physics/Transmission/Engine,Change Up RPM,2,,,0,0.0,0.0
+0x132d10,0x1336a2,,Physics/Transmission/Gear Ratios,Reverse,2,,,0,0.0,0.0
+0x132d10,0x1336e7,,Physics/Transmission/Gear Ratios,Neutral,2,,,0,0.0,0.0
+0x132d10,0x13372c,,Physics/Transmission/Gear Ratios,1st Gear,2,,,0,0.0,0.0
+0x132d10,0x133770,,Physics/Transmission/Gear Ratios,2nd Gear,2,,,0,0.0,0.0
+0x132d10,0x1337b5,,Physics/Transmission/Gear Ratios,3rd Gear,2,,,0,0.0,0.0
+0x132d10,0x1337fa,,Physics/Transmission/Gear Ratios,4th Gear,2,,,0,0.0,0.0
+0x132d10,0x13383e,,Physics/Transmission/Gear Ratios,5th Gear,2,,,0,0.0,0.0
+0x132d10,0x133883,,Physics/Transmission/Gear Ratios,6th Gear,2,,,0,0.0,0.0
+0x132d10,0x1338c8,,Physics/Transmission/Gear Ratios,Final Gear,2,,,0,0.0,0.0
+0x132d10,0x13390c,,Physics/Transmission/Boost Kick,Boost Kick Torque,2,,,0,0.0,0.0
+0x132d10,0x133951,,Physics/Transmission/Boost Kick,Boost Kick Time,2,,,0,0.0,0.0
+0x132d10,0x133996,,Physics/Steering,Min Angle (degrees),2,,,0,0.0,0.0
+0x132d10,0x1339da,,Physics/Steering,Max Angle (degrees),2,,,0,0.0,0.0
+0x132d10,0x133a1f,,Physics/Steering,Min Velocity,2,,,0,0.0,0.0
+0x132d10,0x133a64,,Physics/Steering,Max Velocity,2,,,0,0.0,0.0
+0x132d10,0x133aa8,,Physics/Steering,Response,2,,,0,0.0,0.0
+0x132d10,0x133aed,,Physics/Steering,Drag Coef,2,,,0,0.0,0.0
+0x132d10,0x133b32,,Physics/Drift,Slide Max,2,,,0,0.0,0.0
+0x132d10,0x133b76,,Physics/Drift,Slide Min,2,,,0,0.0,0.0
+0x132d10,0x133bbb,,Physics/Drift,Turn Momentum Slow,2,,,0,0.0,0.0
+0x132d10,0x133c00,,Physics/Drift,Turn Momentum Fast,2,,,0,0.0,0.0
+0x132d10,0x133c44,,Physics/Drift,Auto Drift Delay,2,,,0,0.0,0.0
+0x132d10,0x133c89,,Physics/Drift,Turn Rate,2,,,0,0.0,0.0
+0x132d10,0x133cce,,Physics/Drift,Min Drift Speed,2,,,0,0.0,0.0
+0x132d10,0x133d12,,Physics/Drift,Max Speed Pressure,2,,,0,0.0,0.0
+0x132d10,0x133d57,,Physics/Drift,Max Drift Angle,2,,,0,0.0,0.0
+0x132d10,0x133d9c,,Physics/Aggressive Driving Reaction,Steer Away Time (s),2,,,0,0.0,0.0
+0x132d10,0x133de0,,Physics/Aggressive Driving Reaction,Total Out-Of-Control Time (s),2,,,0,0.0,0.0
+0x132d10,0x133e25,,Physics/Aggressive Driving Reaction,Steering Max Angle (degrees),2,,,0,0.0,0.0
+0x132d10,0x133e6a,,Physics/Aggressive Driving Reaction,Steering Max Velocity,2,,,0,0.0,0.0
+0x132d10,0x133eaf,,Physics/Aggressive Driving Reaction,Steering Drag Coef,2,,,0,0.0,0.0
+0x134ac0,0x134b64,,Physics/Vehicle,Mass (Kg),2,,,0,0.0,0.0
+0x134ac0,0x134ba9,,Physics/Suspension/Front,Attatch Height,2,,,0,0.0,0.0
+0x134ac0,0x134bee,,Physics/Suspension/Front,Spring Length,2,,,0,0.0,0.0
+0x134ac0,0x134c32,,Physics/Suspension/Front,Spring Force,2,,,0,0.0,0.0
+0x134ac0,0x134c77,,Physics/Suspension/Front,Spring Damping,2,,,0,0.0,0.0
+0x134ac0,0x134cbc,,Physics/Suspension/Rear,Attatch Height,2,,,0,0.0,0.0
+0x134ac0,0x134d00,,Physics/Suspension/Rear,Spring Length,2,,,0,0.0,0.0
+0x134ac0,0x134d45,,Physics/Suspension/Rear,Spring Force,2,,,0,0.0,0.0
+0x134ac0,0x134d8a,,Physics/Suspension/Rear,Spring Damping,2,,,0,0.0,0.0
+0x135040,0x13521f,../export/ValueDB/Sound/Voice.cfg,Sound/Voice,Master Sfx Volume,2,0x3ebfcc,1.0,0,0.0,0.0
+0x135b40,0x135ba9,,VehicleAudioAI,Car Volume,2,,,0,0.0,0.0
+0x136210,0x13627e,,VehicleAudio,Car Volume,2,,,0,0.0,0.0
+0x136210,0x1362a1,,VehicleAudio/Turbo,Wave Attack Offset,1,,,0,,
+0x136210,0x136306,,VehicleAudio/Turbo,Rpm to Turbo Falloff Lag,2,,,0,0.0,0.0
+0x136210,0x13632e,,VehicleAudio/Turbo,Rpm to Turbo Rising Lag,2,,,0,0.0,0.0
+0x136210,0x136357,,VehicleAudio/Turbo,Rpm to Turbo Min Rpm,2,,,0,0.0,0.0
+0x136210,0x136380,,VehicleAudio/Turbo,Rpm to Turbo Max Rpm Volume,2,,,0,0.0,0.0
+0x136210,0x1363a8,,VehicleAudio/Turbo,Dump Valve Kick-in Min Falloff,2,,,0,0.0,0.0
+0x136210,0x1363d1,,VehicleAudio/Turbo,Dump Valve Kick-in Max Falloff,2,,,0,0.0,0.0
+0x136210,0x1363fa,,VehicleAudio/Turbo,Dump Valve Volume Min,2,,,0,0.0,0.0
+0x136210,0x136422,,VehicleAudio/Turbo,Dump Valve Volume Max,2,,,0,0.0,0.0
+0x136210,0x13644b,,VehicleAudio,Gear Change Volume,2,,,0,0.0,0.0
+0x136da0,0x136e1e,../export/ValueDB/Sound/Misc.cfg,Sound/Misc,Boost Volume,2,0x47a024,,0,0.0,0.0
+0x136da0,0x136e48,../export/ValueDB/Sound/Misc.cfg,Sound/Boost,Boost Ready Volume,2,0x47a01c,,0,0.0,0.0
+0x136da0,0x136e73,../export/ValueDB/Sound/Misc.cfg,Sound/Boost,Boost In Volume,2,0x47a030,,0,0.0,0.0
+0x136da0,0x136e9d,../export/ValueDB/Sound/Misc.cfg,Sound/Boost,Boost Out Volume,2,0x479ec4,,0,0.0,0.0
+0x136da0,0x136ec7,../export/ValueDB/Sound/Misc.cfg,Sound/Boost,Boost Chain Volume,2,0x47a028,,0,0.0,0.0
+0x136da0,0x136ef2,../export/ValueDB/Sound/Misc.cfg,Sound/Boost,Boost Loop Volume,2,0x479ec0,,0,0.0,0.0
+0x136da0,0x136f1c,../export/ValueDB/Sound/Misc.cfg,Sound/Boost,AI Boost In Volume,2,0x47a02c,,0,0.0,0.0
+0x136da0,0x136f46,../export/ValueDB/Sound/Misc.cfg,Sound/Boost,AI Boost Out Volume,2,0x47a020,,0,0.0,0.0
+0x136da0,0x136f71,../export/ValueDB/Sound/Misc.cfg,Sound/Boost,AI Boost Loop Volume,2,0x47a018,,0,0.0,0.0
+0x137f50,0x13a312,../export/ValueDB/Sound/Surface.cfg,Offline Gravel,Tarmac Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13a33e,../export/ValueDB/Sound/Surface.cfg,Offline Gravel,Tarmac Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13a36a,../export/ValueDB/Sound/Surface.cfg,Offline Gravel,Tarmac Max Pitch,2,,,0,0.0,0.0
+0x137f50,0x13a393,../export/ValueDB/Sound/Surface.cfg,Pavement,Tarmac Min Speed,2,,,0,0.0,0.0
+0x137f50,0x13a3bc,../export/ValueDB/Sound/Surface.cfg,Pavement,Tarmac Max Speed,2,,,0,0.0,0.0
+0x137f50,0x13a3e5,../export/ValueDB/Sound/Surface.cfg,Pavement,Tarmac Min Vol,2,,,0,0.0,0.0
+0x137f50,0x13a411,../export/ValueDB/Sound/Surface.cfg,Pavement,Tarmac Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13a43d,../export/ValueDB/Sound/Surface.cfg,Pavement,Tarmac Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13a469,../export/ValueDB/Sound/Surface.cfg,Pavement,Tarmac Max Pitch,2,,,0,0.0,0.0
+0x137f50,0x13a492,../export/ValueDB/Sound/Surface.cfg,Snow,Tarmac Min Speed,2,,,0,0.0,0.0
+0x137f50,0x13a4bb,../export/ValueDB/Sound/Surface.cfg,Snow,Tarmac Max Speed,2,,,0,0.0,0.0
+0x137f50,0x13a4e4,../export/ValueDB/Sound/Surface.cfg,Snow,Tarmac Min Vol,2,,,0,0.0,0.0
+0x137f50,0x13a510,../export/ValueDB/Sound/Surface.cfg,Snow,Tarmac Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13a53c,../export/ValueDB/Sound/Surface.cfg,Snow,Tarmac Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13a568,../export/ValueDB/Sound/Surface.cfg,Snow,Tarmac Max Pitch,2,,,0,0.0,0.0
+0x137f50,0x13a591,../export/ValueDB/Sound/Surface.cfg,Metal,Tarmac Min Speed,2,,,0,0.0,0.0
+0x137f50,0x13a5ba,../export/ValueDB/Sound/Surface.cfg,Metal,Tarmac Max Speed,2,,,0,0.0,0.0
+0x137f50,0x13a5e3,../export/ValueDB/Sound/Surface.cfg,Metal,Tarmac Min Vol,2,,,0,0.0,0.0
+0x137f50,0x13a60f,../export/ValueDB/Sound/Surface.cfg,Metal,Tarmac Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13a63b,../export/ValueDB/Sound/Surface.cfg,Metal,Tarmac Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13a667,../export/ValueDB/Sound/Surface.cfg,Metal,Tarmac Max Pitch,2,,,0,0.0,0.0
+0x137f50,0x13a690,../export/ValueDB/Sound/Surface.cfg,Wood,Tarmac Min Speed,2,,,0,0.0,0.0
+0x137f50,0x13a6b9,../export/ValueDB/Sound/Surface.cfg,Wood,Tarmac Max Speed,2,,,0,0.0,0.0
+0x137f50,0x13a6e2,../export/ValueDB/Sound/Surface.cfg,Wood,Tarmac Min Vol,2,,,0,0.0,0.0
+0x137f50,0x13a70e,../export/ValueDB/Sound/Surface.cfg,Wood,Tarmac Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13a73a,../export/ValueDB/Sound/Surface.cfg,Wood,Tarmac Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13a766,../export/ValueDB/Sound/Surface.cfg,Wood,Tarmac Max Pitch,2,,,0,0.0,0.0
+0x137f50,0x13a792,../export/ValueDB/Sound/Surface.cfg,None,Min Speed,2,,,0,0.0,0.0
+0x137f50,0x13a7be,../export/ValueDB/Sound/Surface.cfg,None,Max Speed,2,,,0,0.0,0.0
+0x137f50,0x13a7ea,../export/ValueDB/Sound/Surface.cfg,None,Min Vol,2,,,0,0.0,0.0
+0x137f50,0x13a816,../export/ValueDB/Sound/Surface.cfg,None,Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13a842,../export/ValueDB/Sound/Surface.cfg,None,Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13a86e,../export/ValueDB/Sound/Surface.cfg,None,Max Pitch,2,,,0,0.0,0.0
+0x137f50,0x13a89a,../export/ValueDB/Sound/Surface.cfg,Tarmac,Min Speed,2,,,0,0.0,0.0
+0x137f50,0x13a8c6,../export/ValueDB/Sound/Surface.cfg,Tarmac,Max Speed,2,,,0,0.0,0.0
+0x137f50,0x13a8f2,../export/ValueDB/Sound/Surface.cfg,Tarmac,Min Vol,2,,,0,0.0,0.0
+0x137f50,0x13a91e,../export/ValueDB/Sound/Surface.cfg,Tarmac,Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13a94a,../export/ValueDB/Sound/Surface.cfg,Tarmac,Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13a976,../export/ValueDB/Sound/Surface.cfg,Tarmac,Max Pitch,2,,,0,0.0,0.0
+0x137f50,0x13a9a2,../export/ValueDB/Sound/Surface.cfg,Concrete,Min Speed,2,,,0,0.0,0.0
+0x137f50,0x13a9ce,../export/ValueDB/Sound/Surface.cfg,Concrete,Max Speed,2,,,0,0.0,0.0
+0x137f50,0x13a9fa,../export/ValueDB/Sound/Surface.cfg,Concrete,Min Vol,2,,,0,0.0,0.0
+0x137f50,0x13aa26,../export/ValueDB/Sound/Surface.cfg,Concrete,Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13aa52,../export/ValueDB/Sound/Surface.cfg,Concrete,Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13aa7e,../export/ValueDB/Sound/Surface.cfg,Concrete,Max Pitch,2,,,0,0.0,0.0
+0x137f50,0x13aaaa,../export/ValueDB/Sound/Surface.cfg,Offline Tarmac,Min Speed,2,,,0,0.0,0.0
+0x137f50,0x13aad6,../export/ValueDB/Sound/Surface.cfg,Offline Tarmac,Max Speed,2,,,0,0.0,0.0
+0x137f50,0x13ab02,../export/ValueDB/Sound/Surface.cfg,Offline Tarmac,Min Vol,2,,,0,0.0,0.0
+0x137f50,0x13ab2e,../export/ValueDB/Sound/Surface.cfg,Offline Tarmac,Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13ab5a,../export/ValueDB/Sound/Surface.cfg,Offline Tarmac,Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13ab86,../export/ValueDB/Sound/Surface.cfg,Offline Tarmac,Max Pitch,2,,,0,0.0,0.0
+0x137f50,0x13abb2,../export/ValueDB/Sound/Surface.cfg,Gravel,Min Speed,2,,,0,0.0,0.0
+0x137f50,0x13abde,../export/ValueDB/Sound/Surface.cfg,Gravel,Max Speed,2,,,0,0.0,0.0
+0x137f50,0x13ac0a,../export/ValueDB/Sound/Surface.cfg,Gravel,Min Vol,2,,,0,0.0,0.0
+0x137f50,0x13ac36,../export/ValueDB/Sound/Surface.cfg,Gravel,Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13ac62,../export/ValueDB/Sound/Surface.cfg,Gravel,Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13ac8e,../export/ValueDB/Sound/Surface.cfg,Gravel,Max Pitch,2,,,0,0.0,0.0
+0x137f50,0x13acba,../export/ValueDB/Sound/Surface.cfg,Offline Gravel,Min Speed,2,,,0,0.0,0.0
+0x137f50,0x13ace6,../export/ValueDB/Sound/Surface.cfg,Offline Gravel,Max Speed,2,,,0,0.0,0.0
+0x137f50,0x13ad12,../export/ValueDB/Sound/Surface.cfg,Offline Gravel,Min Vol,2,,,0,0.0,0.0
+0x137f50,0x13ad3e,../export/ValueDB/Sound/Surface.cfg,Offline Gravel,Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13ad6a,../export/ValueDB/Sound/Surface.cfg,Offline Gravel,Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13ad96,../export/ValueDB/Sound/Surface.cfg,Offline Gravel,Max Pitch,2,,,0,0.0,0.0
+0x137f50,0x13adc2,../export/ValueDB/Sound/Surface.cfg,Pavement,Min Speed,2,,,0,0.0,0.0
+0x137f50,0x13adee,../export/ValueDB/Sound/Surface.cfg,Pavement,Max Speed,2,,,0,0.0,0.0
+0x137f50,0x13ae1a,../export/ValueDB/Sound/Surface.cfg,Pavement,Min Vol,2,,,0,0.0,0.0
+0x137f50,0x13ae46,../export/ValueDB/Sound/Surface.cfg,Pavement,Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13ae72,../export/ValueDB/Sound/Surface.cfg,Pavement,Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13ae9e,../export/ValueDB/Sound/Surface.cfg,Pavement,Max Pitch,2,,,0,0.0,0.0
+0x137f50,0x13aeca,../export/ValueDB/Sound/Surface.cfg,Snow,Min Speed,2,,,0,0.0,0.0
+0x137f50,0x13aef6,../export/ValueDB/Sound/Surface.cfg,Snow,Max Speed,2,,,0,0.0,0.0
+0x137f50,0x13af22,../export/ValueDB/Sound/Surface.cfg,Snow,Min Vol,2,,,0,0.0,0.0
+0x137f50,0x13af4e,../export/ValueDB/Sound/Surface.cfg,Snow,Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13af7a,../export/ValueDB/Sound/Surface.cfg,Snow,Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13afa6,../export/ValueDB/Sound/Surface.cfg,Snow,Max Pitch,2,,,0,0.0,0.0
+0x137f50,0x13afd2,../export/ValueDB/Sound/Surface.cfg,Metal,Min Speed,2,,,0,0.0,0.0
+0x137f50,0x13affe,../export/ValueDB/Sound/Surface.cfg,Metal,Max Speed,2,,,0,0.0,0.0
+0x137f50,0x13b02a,../export/ValueDB/Sound/Surface.cfg,Metal,Min Vol,2,,,0,0.0,0.0
+0x137f50,0x13b056,../export/ValueDB/Sound/Surface.cfg,Metal,Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13b082,../export/ValueDB/Sound/Surface.cfg,Metal,Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13b0ae,../export/ValueDB/Sound/Surface.cfg,Metal,Max Pitch,2,,,0,0.0,0.0
+0x137f50,0x13b0da,../export/ValueDB/Sound/Surface.cfg,Wood,Min Speed,2,,,0,0.0,0.0
+0x137f50,0x13b106,../export/ValueDB/Sound/Surface.cfg,Wood,Max Speed,2,,,0,0.0,0.0
+0x137f50,0x13b132,../export/ValueDB/Sound/Surface.cfg,Wood,Min Vol,2,,,0,0.0,0.0
+0x137f50,0x13b15e,../export/ValueDB/Sound/Surface.cfg,Wood,Max Vol,2,,,0,0.0,0.0
+0x137f50,0x13b18a,../export/ValueDB/Sound/Surface.cfg,Wood,Min Pitch,2,,,0,0.0,0.0
+0x137f50,0x13b1b6,../export/ValueDB/Sound/Surface.cfg,Wood,Max Pitch,2,,,0,0.0,0.0
+0x13b480,0x13d828,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample2,Sample 2 Spin Volume Input Point  1 (X),2,0x3ec180,15.0,0,0.0,0.0
+0x13b480,0x13d852,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample2,Sample 2 Spin Volume Output Point 1 (Y),2,0x3ec184,0.75,0,0.0,0.0
+0x13b480,0x13d87c,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample2/Variant1,Sample 2 Spin Frequency Input Point  0 (X),2,0x3ec188,3.0,0,0.0,0.0
+0x13b480,0x13d8a7,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample2/Variant1,Sample 2 Spin Frequency Output Point 0 (Y),2,0x3ec18c,300.0,0,0.0,0.0
+0x13b480,0x13d8d1,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample2/Variant1,Sample 2 Spin Frequency Input Point  1 (X),2,0x3ec190,15.0,0,0.0,0.0
+0x13b480,0x13d8fb,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample2/Variant1,Sample 2 Spin Frequency Output Point 1 (Y),2,0x3ec194,-4500.0,0,0.0,0.0
+0x13b480,0x13d926,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3,Sample 3 Slip Volume Input Point  0 (X),2,0x3ec1a0,6.0,0,0.0,0.0
+0x13b480,0x13d950,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3,Sample 3 Slip Volume Output Point 0 (Y),2,0x3ec1a4,0.0,0,0.0,0.0
+0x13b480,0x13d97a,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3,Sample 3 Slip Volume Input Point  1 (X),2,0x3ec1a8,10.0,0,0.0,0.0
+0x13b480,0x13d9a5,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3,Sample 3 Slip Volume Output Point 1 (Y),2,0x3ec1ac,1.0,0,0.0,0.0
+0x13b480,0x13d9cf,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3/Variant1,Sample 3 Slip Frequency Input Point  0 (X),2,0x3ec1b0,4.0,0,0.0,0.0
+0x13b480,0x13d9f9,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3/Variant1,Sample 3 Slip Frequency Output Point 0 (Y),2,0x3ec1b4,400.0,0,0.0,0.0
+0x13b480,0x13da24,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3/Variant1,Sample 3 Slip Frequency Input Point  1 (X),2,0x3ec1b8,15.0,0,0.0,0.0
+0x13b480,0x13da4e,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3/Variant1,Sample 3 Slip Frequency Output Point 1 (Y),2,0x3ec1bc,-500.0,0,0.0,0.0
+0x13b480,0x13da78,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3,Sample 3 Spin Volume Input Point  0 (X),2,0x3ec1c0,5.0,0,0.0,0.0
+0x13b480,0x13daa3,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3,Sample 3 Spin Volume Output Point 0 (Y),2,0x3ec1c4,0.0,0,0.0,0.0
+0x13b480,0x13dacd,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3,Sample 3 Spin Volume Input Point  1 (X),2,0x3ec1c8,10.0,0,0.0,0.0
+0x13b480,0x13daf7,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3,Sample 3 Spin Volume Output Point 1 (Y),2,0x3ec1cc,0.75,0,0.0,0.0
+0x13b480,0x13db22,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3/Variant1,Sample 3 Spin Frequency Input Point  0 (X),2,0x3ec1d0,5.0,0,0.0,0.0
+0x13b480,0x13db4c,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3/Variant1,Sample 3 Spin Frequency Output Point 0 (Y),2,0x3ec1d4,100.0,0,0.0,0.0
+0x13b480,0x13db76,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3/Variant1,Sample 3 Spin Frequency Input Point  1 (X),2,0x3ec1d8,10.0,0,0.0,0.0
+0x13b480,0x13dba1,../export/ValueDB/Sound/Skids.cfg,Sound/Skids/Sample3/Variant1,Sample 3 Spin Frequency Output Point 1 (Y),2,0x3ec1dc,-200.0,0,0.0,0.0
+0x13fe10,0x13feea,../export/ValueDB/Sound/HUD.cfg,Sound/Hud/General,Popup Message Volume,2,,,0,0.0,0.0
+0x13fe10,0x13ff10,../export/ValueDB/Sound/HUD.cfg,Sound/Hud/General,Position Message Volume,2,,,0,0.0,0.0
+0x13fe10,0x13ff3a,../export/ValueDB/Sound/HUD.cfg,Sound/Hud/General,Lap Message Volume,2,,,0,0.0,0.0
+0x13fe10,0x13ff64,../export/ValueDB/Sound/HUD.cfg,Sound/Hud/General,Touch Message Volume,2,,,0,0.0,0.0
+0x13fe10,0x13ff8e,../export/ValueDB/Sound/HUD.cfg,Sound/Hud/General,Slam Message Volume,2,,,0,0.0,0.0
+0x13fe10,0x13ffb8,../export/ValueDB/Sound/HUD.cfg,Sound/Hud/General,Slammed Message Volume,2,,,0,0.0,0.0
+0x13fe10,0x13ffe2,../export/ValueDB/Sound/HUD.cfg,Sound/Hud/General,Taken down Message Volume,2,,,0,0.0,0.0
+0x13fe10,0x14000c,../export/ValueDB/Sound/HUD.cfg,Sound/Hud/General,Taken out Message Volume,2,,,0,0.0,0.0
+0x13fe10,0x140036,../export/ValueDB/Sound/HUD.cfg,Sound/Hud/General,Crash Escape Message Volume,2,,,0,0.0,0.0
+0x13fe10,0x140060,../export/ValueDB/Sound/HUD.cfg,Sound/Hud/General,Crash Bonus Message Volume,2,,,0,0.0,0.0
+0x13fe10,0x14008b,../export/ValueDB/Sound/HUD.cfg,Sound/Hud/General,Lost Boost Segment Gain,2,0x3ec268,0.800000011920929,0,0.0,0.0
+0x13fe10,0x1400b5,../export/ValueDB/Sound/HUD.cfg,Sound/Hud/General,Gained Boost Segment Gain,2,0x3ec26c,1.0,0,0.0,0.0
+0x13fe10,0x1400db,../export/ValueDB/Sound/HUD.cfg,Sound/Hud/Aggressive Driving,3d Shunt Vol,2,,,0,0.0,0.0
+0x13fe10,0x140102,../export/ValueDB/Sound/HUD.cfg,Sound/Hud/Aggressive Driving,3d Slam Vol,2,,,0,0.0,0.0
+0x1434e0,0x145d0b,../export/ValueDB/Sound/Traffic.cfg,Sound/CrashingTraffic/Skids/Small,Small Crashing Traffic Max Speed,2,,,,,
+0x1434e0,0x145d35,../export/ValueDB/Sound/Traffic.cfg,Sound/CrashingTraffic/Skids/Small,Small Crashing Traffic Min Vol,2,,,,,
+0x1434e0,0x145d5f,../export/ValueDB/Sound/Traffic.cfg,Sound/CrashingTraffic/Skids/Small,Small Crashing Traffic Max Vol,2,,,,,
+0x1434e0,0x145d89,../export/ValueDB/Sound/Traffic.cfg,Sound/CrashingTraffic/Skids/Small,Small Crashing Traffic Min Pitch,2,,,,,
+0x1434e0,0x145db3,../export/ValueDB/Sound/Traffic.cfg,Sound/CrashingTraffic/Skids/Small,Small Crashing Traffic Max Pitch,2,,,,,
+0x1434e0,0x145e81,../export/ValueDB/Sound/Traffic.cfg,Sound/Doppler,Point Distances,2,0x47a054,,4,,
+0x1434e0,0x145eac,../export/ValueDB/Sound/Traffic.cfg,Sound/Doppler,Point Scalar,2,0x47a034,,4,,
+0x1434e0,0x145ed8,../export/ValueDB/Sound/Traffic.cfg,Sound/Doppler,Base Pitch,2,0x47a044,,4,,
+0x146a70,0x146ab1,../export/ValueDB/Sound/LTrain.cfg,Sound/L Train/,Max distance,2,0x3ec2b4,100.0,0,0.0,0.0
+0x146a70,0x146ade,../export/ValueDB/Sound/LTrain.cfg,Sound/L Train/,Min distance,2,0x3ec2b8,70.0,0,0.0,0.0
+0x146a70,0x146b0b,../export/ValueDB/Sound/LTrain.cfg,Sound/L Train/,Max pitch gain,2,0x3ec294,1.0499999523162842,0,0.0,0.0
+0x146a70,0x146b39,../export/ValueDB/Sound/LTrain.cfg,Sound/L Train/,Min pitch gain,2,0x3ec298,0.949999988079071,0,0.0,0.0
+0x146a70,0x146b66,../export/ValueDB/Sound/LTrain.cfg,Sound/L Train/,Pitch gain step,2,0x3ec29c,0.009999999776482582,0,0.0,0.0
+0x146a70,0x146b93,../export/ValueDB/Sound/LTrain.cfg,Sound/L Train/,Squeak base pitch,2,0x3ec2c4,0.8999999761581421,0,0.0,0.0
+0x146a70,0x146bc1,../export/ValueDB/Sound/LTrain.cfg,Sound/L Train/,Squeak pitch range,2,0x3ec2c8,0.20000000298023224,0,0.0,0.0
+0x146a70,0x146be4,../export/ValueDB/Sound/LTrain.cfg,Sound/L Train/,Length of squeak (frames),1,0x3ec2a0,45,,,
+0x146a70,0x146c42,../export/ValueDB/Sound/LTrain.cfg,Sound/L Train/,Frames between squeaks,1,0x3ec2a4,120,,,
+0x146a70,0x146ca0,../export/ValueDB/Sound/LTrain.cfg,Sound/L Train/,Squeak duration variation (frames),1,0x3ec2bc,30,,,
+0x146a70,0x146cfe,../export/ValueDB/Sound/LTrain.cfg,Sound/L Train/,Time between squeaks variation (frames),1,0x3ec2c0,30,,,
+0x146a70,0x146d62,../export/ValueDB/Sound/LTrain.cfg,Sound/L Train/,Rails volume,2,0x3ec2b0,1.0,0,0.0,0.0
+0x146a70,0x146d8c,../export/ValueDB/Sound/LTrain.cfg,Sound/L Train/,Squeak base volume,2,0x3ec2a8,0.8999999761581421,0,0.0,0.0
+0x146a70,0x146db7,../export/ValueDB/Sound/LTrain.cfg,Sound/L Train/,Squeak volume range,2,0x3ec2ac,0.10000000149011612,0,0.0,0.0
+0x148c10,0x148ca3,../export/ValueDB/Sound/Esm.cfg,Sound/Esm,Rpm Modulation Max Amplitude,2,0x3ec2ec,250.0,0,0.0,0.0
+0x148c10,0x148ccd,../export/ValueDB/Sound/Esm.cfg,Sound/Esm,Oscillator period,2,0x3ec2f0,1.2000000476837158,0,0.0,0.0
+0x148c10,0x148cf8,../export/ValueDB/Sound/Esm.cfg,Sound/Esm,Total Modulation Time (seconds),2,0x3ec2f4,0.5,0,0.0,0.0
+0x148c10,0x148d22,../export/ValueDB/Sound/Esm.cfg,Sound/Esm,Time Till Full Air Saturation,2,0x3ec2fc,0.5,0,0.0,0.0
+0x148c10,0x148d4c,../export/ValueDB/Sound/Esm.cfg,Sound/Esm,Full Air Saturation Scalar,2,0x3ec300,1.0800000429153442,0,0.0,0.0
+0x148c10,0x148d77,../export/ValueDB/Sound/Esm.cfg,Sound/Esm,Time to modulate on landing,2,0x3ec304,1.0,0,0.0,0.0
+0x148c10,0x148da1,../export/ValueDB/Sound/Esm.cfg,Sound/Esm,Time Till Full Offroad Saturation,2,0x3ec308,2.0,0,0.0,0.0
+0x148c10,0x148dcb,../export/ValueDB/Sound/Esm.cfg,Sound/Esm,Offroad Oscillator period,2,0x3ec30c,1.2000000476837158,0,0.0,0.0
+0x148c10,0x148df6,../export/ValueDB/Sound/Esm.cfg,Sound/Esm,Offroad Max Amplitude,2,0x3ec310,250.0,0,0.0,0.0
+0x148c10,0x148e20,../export/ValueDB/Sound/Esm.cfg,Sound/Esm,Offroad Modulation Start Speed (percent of top),2,0x3ec314,0.30000001192092896,0,0.0,0.0
+0x148c10,0x148e4a,../export/ValueDB/Sound/Esm.cfg,Sound/Esm,Offroad Modulation End Speed (percent of top),2,0x3ec318,0.800000011920929,0,0.0,0.0
+0x148c10,0x148e75,../export/ValueDB/Sound/Esm.cfg,Sound/Esm,Offroad Modulation Period Min,2,0x3ec320,10.0,0,0.0,0.0
+0x148c10,0x148e9f,../export/ValueDB/Sound/Esm.cfg,Sound/Esm,Offroad Modulation Period Max,2,0x3ec324,40.0,0,0.0,0.0
+0x148c10,0x148ec9,../export/ValueDB/Sound/Esm.cfg,Sound/Esm,Offroad Lerp time,2,0x3ec31c,0.5,0,0.0,0.0
+0x14a710,0x14ae0b,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Barrel/,Max Impulse,2,,,0,0.0,0.0
+0x14a710,0x14ae3a,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Barrel/,Min Impulse,2,,,0,0.0,0.0
+0x14a710,0x14ae69,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Barrel/,Max Volume,2,,,0,0.0,0.0
+0x14a710,0x14ae98,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Barrel/,Min Volume,2,,,0,0.0,0.0
+0x14a710,0x14aec7,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Crate/,Max Impulse,2,,,0,0.0,0.0
+0x14a710,0x14aef6,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Crate/,Min Impulse,2,,,0,0.0,0.0
+0x14a710,0x14af25,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Crate/,Max Volume,2,,,0,0.0,0.0
+0x14a710,0x14af54,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Crate/,Min Volume,2,,,0,0.0,0.0
+0x14a710,0x14af83,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Boat/,Max Impulse,2,,,0,0.0,0.0
+0x14a710,0x14afb2,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Boat/,Min Impulse,2,,,0,0.0,0.0
+0x14a710,0x14afe1,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Boat/,Max Volume,2,,,0,0.0,0.0
+0x14a710,0x14b010,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Boat/,Min Volume,2,,,0,0.0,0.0
+0x14a710,0x14b03f,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Hay Bale/,Max Impulse,2,,,0,0.0,0.0
+0x14a710,0x14b06e,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Hay Bale/,Min Impulse,2,,,0,0.0,0.0
+0x14a710,0x14b09d,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Hay Bale/,Max Volume,2,,,0,0.0,0.0
+0x14a710,0x14b0cc,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Hay Bale/,Min Volume,2,,,0,0.0,0.0
+0x14a710,0x14b0fb,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Hay Drum/,Max Impulse,2,,,0,0.0,0.0
+0x14a710,0x14b12a,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Hay Drum/,Min Impulse,2,,,0,0.0,0.0
+0x14a710,0x14b159,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Hay Drum/,Max Volume,2,,,0,0.0,0.0
+0x14a710,0x14b188,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Hay Drum/,Min Volume,2,,,0,0.0,0.0
+0x14a710,0x14b1b7,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Cable Drum/,Max Impulse,2,,,0,0.0,0.0
+0x14a710,0x14b1e6,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Cable Drum/,Min Impulse,2,,,0,0.0,0.0
+0x14a710,0x14b215,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Cable Drum/,Max Volume,2,,,0,0.0,0.0
+0x14a710,0x14b244,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Cable Drum/,Min Volume,2,,,0,0.0,0.0
+0x14a710,0x14b273,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Container/,Max Impulse,2,,,0,0.0,0.0
+0x14a710,0x14b2a2,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Container/,Min Impulse,2,,,0,0.0,0.0
+0x14a710,0x14b2d1,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Container/,Max Volume,2,,,0,0.0,0.0
+0x14a710,0x14b300,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Container/,Min Volume,2,,,0,0.0,0.0
+0x14a710,0x14b32f,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Log/,Max Impulse,2,,,0,0.0,0.0
+0x14a710,0x14b35e,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Log/,Min Impulse,2,,,0,0.0,0.0
+0x14a710,0x14b38d,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Log/,Max Volume,2,,,0,0.0,0.0
+0x14a710,0x14b3bc,../export/ValueDB/Sound/Payload.cfg,Sound/Prop/Log/,Min Volume,2,,,0,0.0,0.0
+0x160840,0x16088d,,Camera/Bumper/,Camera Offset,5,,,,,
+0x160840,0x1608fd,,Camera/Look Back/,Camera Offset,5,,,,,
+0x160840,0x1609d5,,Camera/Follow/,Camera Offset,5,,,,,
+0x160840,0x160a1b,,Camera/Follow/,Focus Offset,5,,,,,
+0x160840,0x160a65,,Camera/Follow/,Spring Coeff,5,,,,,
+0x160840,0x160abc,,Camera/Follow/,Down Angle,2,,,0,0.0,0.0
+0x160b90,0x160c3f,,Crash/HandyCam/,Spring Coeff,5,,,,,
+0x160b90,0x160c8f,,Crash/HandyCam/,Damping,5,,,,,
+0x160b90,0x160ceb,,Crash/HandyCam/,Safe FOV Horiz,2,,,0,0.0,0.0
+0x160b90,0x160d10,,Crash/HandyCam/,Safe FOV Vert,2,,,0,0.0,0.0
+0x160b90,0x160dbb,,InGame/Effect/Burnout/Position/,Spring Coeff,5,,,,,
+0x160b90,0x160e0b,,InGame/Effect/Burnout/Position/,Damping,5,,,,,
+0x160b90,0x160e55,,InGame/Effect/Burnout/Position/,Force,5,,,,,
+0x160b90,0x160e9f,,InGame/Effect/Burnout/Angular/,Spring Coeff,5,,,,,
+0x160b90,0x160ee9,,InGame/Effect/Burnout/Angular/,Damping,5,,,,,
+0x160b90,0x160f33,,InGame/Effect/Burnout/Angular/,Force,5,,,,,
+0x160b90,0x161031,,InGame/Effect/Shunt/Position/,Spring Coeff,5,,,,,
+0x160b90,0x161081,,InGame/Effect/Shunt/Position/,Damping,5,,,,,
+0x160b90,0x1610ce,,InGame/Effect/Shunt/Position/,Force,5,,,,,
+0x160b90,0x16111b,,InGame/Effect/Shunt/Angular/,Spring Coeff,5,,,,,
+0x160b90,0x161168,,InGame/Effect/Shunt/Angular/,Damping,5,,,,,
+0x160b90,0x1611b5,,InGame/Effect/Shunt/Angular/,Force,5,,,,,
+0x160b90,0x1612bb,,InGame/Effect/Shunted/Position/,Spring Coeff,5,,,,,
+0x160b90,0x16130b,,InGame/Effect/Shunted/Position/,Damping,5,,,,,
+0x160b90,0x161358,,InGame/Effect/Shunted/Position/,Force,5,,,,,
+0x160b90,0x1613a5,,InGame/Effect/Shunted/Angular/,Spring Coeff,5,,,,,
+0x160b90,0x1613f2,,InGame/Effect/Shunted/Angular/,Damping,5,,,,,
+0x160b90,0x16143f,,InGame/Effect/Shunted/Angular/,Force,5,,,,,
+0x160b90,0x16153d,,InGame/Effect/Slam/Position/,Spring Coeff,5,,,,,
+0x160b90,0x16158d,,InGame/Effect/Slam/Position/,Damping,5,,,,,
+0x160b90,0x1615da,,InGame/Effect/Slam/Position/,Force,5,,,,,
+0x160b90,0x161627,,InGame/Effect/Slam/Angular/,Spring Coeff,5,,,,,
+0x160b90,0x161674,,InGame/Effect/Slam/Angular/,Damping,5,,,,,
+0x160b90,0x1616c1,,InGame/Effect/Slam/Angular/,Force,5,,,,,
+0x160b90,0x1617dd,,InGame/Effect/Shake/Position/,Spring Coeff,5,,,,,
+0x160b90,0x161824,,InGame/Effect/Shake/Position/,Damping,5,,,,,
+0x160b90,0x16186e,,InGame/Effect/Shake/Position/,Force,5,,,,,
+0x160b90,0x1618b8,,InGame/Effect/Shake/Angular/,Spring Coeff,5,,,,,
+0x160b90,0x161902,,InGame/Effect/Shake/Angular/,Damping,5,,,,,
+0x160b90,0x16194c,,InGame/Effect/Shake/Angular/,Force,5,,,,,
+0x16afd0,0x16b5a7,../Export/ValueDB/AI/defaults.cfg,AI/Car,Out of range speed decrease rate,2,,,0,0.0,0.0
+0x16afd0,0x16b5d0,../Export/ValueDB/AI/defaults.cfg,AI/Car,Max desDir angle change OOR,2,,,0,0.0,0.0
+0x16afd0,0x16b5f9,../Export/ValueDB/AI/defaults.cfg,AI/Car,Angle you want min spd at,2,,,0,0.0,0.0
+0x16afd0,0x16b623,../Export/ValueDB/AI/defaults.cfg,AI/Car,Top speed mps,2,,,0,0.0,0.0
+0x16afd0,0x16b64c,../Export/ValueDB/AI/defaults.cfg,AI/Car,Min speed mps,2,,,0,0.0,0.0
+0x16afd0,0x16b67d,../Export/ValueDB/AI/defaults.cfg,AI/Car,How much carAt affects steering,2,,,0,0.0,0.0
+0x16afd0,0x16b6ab,../Export/ValueDB/AI/defaults.cfg,AI/Car,Angle at which drift is started,2,,,0,0.0,0.0
+0x16afd0,0x16b6dc,../Export/ValueDB/AI/defaults.cfg,AI/Car,Max lock at 180 x degrees,2,,,0,0.0,0.0
+0x16afd0,0x16b70a,../Export/ValueDB/AI/defaults.cfg,AI/Car,Drift Max lock at 180 x degrees,2,,,0,0.0,0.0
+0x16afd0,0x16b73b,../Export/ValueDB/AI/defaults.cfg,AI/Arbitrator,Risk threshold,2,,,0,0.0,0.0
+0x16afd0,0x16b769,../Export/ValueDB/AI/defaults.cfg,AI/Arbitrator,Total risk threshold,2,,,0,0.0,0.0
+0x16afd0,0x16b79a,../Export/ValueDB/AI/defaults.cfg,AI/Arbitrator,Current risk threshold,2,,,0,0.0,0.0
+0x16afd0,0x16b7c8,../Export/ValueDB/AI/defaults.cfg,AI/Arbitrator,Corner Risk threshold,2,,,0,0.0,0.0
+0x16afd0,0x16b7f9,../Export/ValueDB/AI/defaults.cfg,AI/Arbitrator,Total corner risk threshold,2,,,0,0.0,0.0
+0x16afd0,0x16b827,../Export/ValueDB/AI/defaults.cfg,AI/Arbitrator,Current corner risk threshold,2,,,0,0.0,0.0
+0x16afd0,0x16b858,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,AVOID: LookAhead dist racecars,2,,,0,0.0,0.0
+0x16afd0,0x16b886,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,AVOID: Soft No Go offset time,2,,,0,0.0,0.0
+0x16afd0,0x16b8b7,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,AVOID: Soft No Go offset distance,2,,,0,0.0,0.0
+0x16afd0,0x16b8e5,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Extra softNoGo offset dist for future,2,,,0,0.0,0.0
+0x16afd0,0x16b916,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Extra softNoGo offset time for future,2,,,0,0.0,0.0
+0x16afd0,0x16b944,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Hard No Go offset time,2,,,0,0.0,0.0
+0x16afd0,0x16b975,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Hard No Go offset distance,2,,,0,0.0,0.0
+0x16afd0,0x16b9a3,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Distance to discard fatally colliding racecar,2,,,0,0.0,0.0
+0x16afd0,0x16b9d4,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Vert dist to discard traffic and racecars,2,,,0,0.0,0.0
+0x16afd0,0x16ba02,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,dt between start and end vehicle,2,,,0,0.0,0.0
+0x16afd0,0x16ba33,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Speed when car is <10m away,2,,,0,0.0,0.0
+0x16afd0,0x16ba61,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Speed when car is <20m away,2,,,0,0.0,0.0
+0x16afd0,0x16ba92,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Speed when car is <30m away,2,,,0,0.0,0.0
+0x16afd0,0x16bac0,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Speed when risk is >0.95,2,,,0,0.0,0.0
+0x16afd0,0x16baf1,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Speed when risk is >0.9,2,,,0,0.0,0.0
+0x16afd0,0x16bb1f,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Steering factor big=>extreme,2,,,0,0.0,0.0
+0x16afd0,0x16bb50,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Aggression time variation factor,2,,,0,0.0,0.0
+0x16afd0,0x16bb81,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Aggression dist variation factor,2,,,0,0.0,0.0
+0x16afd0,0x16bbb2,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Aggression time variation offset,2,,,0,0.0,0.0
+0x16afd0,0x16bbe3,../Export/ValueDB/AI/defaults.cfg,AI/Avoidance,Aggression dist variation offset,2,,,0,0.0,0.0
+0x16afd0,0x16bc14,../Export/ValueDB/AI/defaults.cfg,AI/Target,Dist to brake speed factor big=>fast,2,,,0,0.0,0.0
+0x16afd0,0x16bc45,../Export/ValueDB/AI/defaults.cfg,AI/Target,Drift speed threshold,2,,,0,0.0,0.0
+0x16afd0,0x16bc76,../Export/ValueDB/AI/defaults.cfg,AI/Target,Dist to update target pos,2,,,0,0.0,0.0
+0x16afd0,0x16bca4,../Export/ValueDB/AI/defaults.cfg,AI/Target,Perp dist to update target pos,2,,,0,0.0,0.0
+0x16afd0,0x16bcd2,../Export/ValueDB/AI/defaults.cfg,AI/Target,Corner radius to give max offset pos,2,,,0,0.0,0.0
+0x16afd0,0x16bd00,../Export/ValueDB/AI/defaults.cfg,AI/Target,Time until we hit the apex at which to start drifting (seconds),2,,,0,0.0,0.0
+0x16afd0,0x16bd24,../Export/ValueDB/AI/defaults.cfg,AI/Target,Number of segments to extend the start of any corner,1,,,,,
+0x16afd0,0x16bd82,../Export/ValueDB/AI/defaults.cfg,AI/Target,Max. number of extra segments to extend the corner based on your speed,1,,,,,
+0x16afd0,0x16bde0,../Export/ValueDB/AI/defaults.cfg,AI/Target,Number of segments to extend the start of any corner (when drifting),1,,,,,
+0x16afd0,0x16be3e,../Export/ValueDB/AI/defaults.cfg,AI/Target,Max. number of extra segments to extend the corner based on your speed (when drifting),1,,,,,
+0x16afd0,0x16bea2,../Export/ValueDB/AI/defaults.cfg,AI/Target,How far away from the true apex to move the apex point of a corner when drifting (meters),2,,,0,0.0,0.0
+0x16afd0,0x16becc,../Export/ValueDB/AI/defaults.cfg,AI/Driver,How close the target car must be to start proper speed matching (meters),2,,,0,0.0,0.0
+0x16afd0,0x16bef6,../Export/ValueDB/AI/defaults.cfg,AI/Driver,Maximum distance from player to start doing sticky speed matching (metres),2,,,0,0.0,0.0
+0x16afd0,0x16bf20,../Export/ValueDB/AI/defaults.cfg,AI/Driver,Maximum diffence in speeds for sticky speed matching (MPH),2,,,0,0.0,0.0
+0x16afd0,0x16bf51,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving,Min. aggression before we start attacking,2,,,0,0.0,1.0
+0x16afd0,0x16bf7b,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving,Min. time to wait between attacks (seconds),2,,,0,0.0,0.0
+0x16afd0,0x16bfa5,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving,Max. time to wait between attacks (seconds),2,,,0,0.0,0.0
+0x16afd0,0x16bfcf,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving,Max. distance apart to begin attacking when ahead of target (meters),2,,,0,0.0,0.0
+0x16afd0,0x16bffc,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving,Max. distance apart to begin attacking when behind of target (meters),2,,,0,0.0,0.0
+0x16afd0,0x16c029,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving,Min. target speed to consider attacking (mph),2,,,0,0.0,0.0
+0x16afd0,0x16c056,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving,How much slower than the player to drive while speed matching to attack position,2,,,0,0.0,0.0
+0x16afd0,0x16c083,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving,How far in front to boost when speed matching the player,2,,,0,0.0,0.0
+0x16afd0,0x16c0b0,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving,Extra distance in front to boost relative to aggression (meters),2,,,0,0.0,0.0
+0x16afd0,0x16c0dd,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving,How long to wait at the start of the race before doing aggressive driving (seconds),2,,,0,0.0,0.0
+0x16afd0,0x16c10a,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving,How long after hitting something to disable immunity (seconds),2,,,0,0.0,0.0
+0x16afd0,0x16c137,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving/Slam,Min time to try and block you for (seconds),2,,,0,0.0,0.0
+0x16afd0,0x16c164,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving/Slam,Max time to try and block you for (seconds),2,,,0,0.0,0.0
+0x16afd0,0x16c191,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving/Slam,Max distance ahead to start blocking you (meters),2,,,0,0.0,0.0
+0x16afd0,0x16c1be,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving/Slam,Preferred car separation when getting into slam position (meters),2,,,0,0.0,0.0
+0x16afd0,0x16c1eb,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving/Slam,Max. time to try and get into slamming position (seconds),2,,,0,0.0,0.0
+0x16afd0,0x16c218,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving/Slam,"Max. distance between cars, when ahead (meters)",2,,,0,0.0,0.0
+0x16afd0,0x16c245,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving/Slam,Max. difference in speeds (MPH),2,,,0,0.0,0.0
+0x16afd0,0x16c272,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving/Slam,Steer out distance (meters),2,,,0,0.0,0.0
+0x16afd0,0x16c29f,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving/Slam,Steer out time (seconds),2,,,0,0.0,0.0
+0x16afd0,0x16c2cc,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving/Slam,Slam time (seconds),2,,,0,0.0,0.0
+0x16afd0,0x16c2f9,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving/Slam,Max. cos angle off lane to stop attack,2,,,0,0.0,0.0
+0x16afd0,0x16c32d,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving/Slam,How soon after starting to slam is the AI car committed and can't stop,2,,,0,0.0,1.0
+0x16afd0,0x16c35a,../Export/ValueDB/AI/defaults.cfg,AI/Aggressive Driving/Reactions,How long a rubbed AI car goes blind for (seconds),2,,,0,0.0,0.0
+0x17a0f0,0x17a10d,../Export/ValueDB/Score.cfg,Boost Bar,Minimum Boost Time (seconds),2,0x3f72dc,1.0,,,
+0x17a0f0,0x17a170,../Export/ValueDB/Score.cfg,Boost Bar,Minimum Boost Recovery Time (seconds),2,0x3f72e0,0.5,,,
+0x17a0f0,0x17a1d3,../Export/ValueDB/Score.cfg,Boost Bar,Boost Bar sizes (Boost Units),2,0x3f72e4,240.0,4,,
+0x17a0f0,0x17a244,../Export/ValueDB/Score.cfg,Boost Bar,Boost Earning Multiplier,2,0x3f72f4,1.0,4,,
+0x17a0f0,0x17a2b4,../Export/ValueDB/Score.cfg,Boost Bar,Boost Rate (Boost Units per Second),2,0x3f7304,36.0,4,,
+0x190430,0x19044d,../Export/ValueDB/Score.cfg,Score/Boost/Air,Minimum Air Distance (Metres),2,0x3f73a0,5.0,,,
+0x190430,0x1904b0,../Export/ValueDB/Score.cfg,Score/Boost/Air,Boost value per Air metre (Boost units),2,0x3f73a4,2.0,,,
+0x190430,0x190513,../Export/ValueDB/Score.cfg,Score/Boost/Oncoming,Minimum Oncoming Speed (MPH),2,0x3f73a8,30.0,,,
+0x190430,0x190576,../Export/ValueDB/Score.cfg,Score/Boost/Oncoming,Minimum Oncoming Distance (Metres),2,0x3f73ac,10.0,,,
+0x190430,0x1905d9,../Export/ValueDB/Score.cfg,Score/Boost/Oncoming,Boost value per Oncoming metre (Boost units),2,0x3f73b0,0.30000001192092896,,,
+0x190430,0x19063c,../Export/ValueDB/Score.cfg,Score/Boost/Drift,Minimum Drift Speed (MPH),2,0x3f73b4,30.0,,,
+0x190430,0x19069f,../Export/ValueDB/Score.cfg,Score/Boost/Drift,Minimum Drift Distance (Metres),2,0x3f73b8,10.0,,,
+0x190430,0x190702,../Export/ValueDB/Score.cfg,Score/Boost/Drift,Boost value per Drift metre (Boost units),2,0x3f73bc,1.0,,,
+0x190430,0x190765,../Export/ValueDB/Score.cfg,Score/Boost/Near Miss,Near Miss Distance (Metres),2,0x3f73c0,2.0,,,
+0x190430,0x1907c8,../Export/ValueDB/Score.cfg,Score/Boost/Near Miss,Minimum Near Miss Speed (MPH),2,0x3f73c4,30.0,,,
+0x190430,0x19082b,../Export/ValueDB/Score.cfg,Score/Boost/Near Miss,Minimum Near Miss Chain Speed (MPH),2,0x3f73c8,30.0,,,
+0x190430,0x19088e,../Export/ValueDB/Score.cfg,Score/Boost/Near Miss,Boost value per Near Miss (Boost units),2,0x3f73cc,60.0,,,
+0x190430,0x1908f1,../Export/ValueDB/Score.cfg,Score/Boost/Near Miss,Near Miss Chain Time (Seconds),2,0x3f73d0,5.0,,,
+0x190430,0x190954,../Export/ValueDB/Score.cfg,Score/Boost/Crash Escape,Crash Escape Radius,2,0x3f73d4,8.0,,,
+0x190430,0x1909b7,../Export/ValueDB/Score.cfg,Score/Boost/Crash Escape,Time Between Crashing Near Misses (Seconds),2,0x3f73d8,1.0,,,
+0x190430,0x190a1a,../Export/ValueDB/Score.cfg,Score/Boost/Crash Escape,Minimum Time Clear After Crash Escape,2,0x3f73dc,3.0,,,
+0x190430,0x190a7d,../Export/ValueDB/Score.cfg,Score/Boost/Crash Escape,Minimum Crash Escape Speed (MPH),2,0x3f73e0,70.0,,,
+0x190430,0x190ae0,../Export/ValueDB/Score.cfg,Score/Boost/Crash Escape,Boost value per Crash Escape (Boost units),2,0x3f73e4,120.0,,,
+0x190430,0x190b43,../Export/ValueDB/Score.cfg,Score/Boost/Aggressive,Boost value lost or gained per Slam (Boost units),2,0x3f73ec,360.0,,,
+0x190430,0x190ba6,../Export/ValueDB/Score.cfg,Score/Boost/Aggressive,Boost value for rubbing (Boost units),2,0x3f73f4,15.0,,,
+0x190430,0x190c09,../Export/ValueDB/Score.cfg,Score/Boost/Aggressive,Min Contact Time For Rubbing (Seconds),2,0x3f73f0,0.30000001192092896,,,
+0x190430,0x190c6c,../Export/ValueDB/Score.cfg,Score/Boost/Aggressive,Trading Paint Boost value (Boost units),2,0x3f742c,3.0,,,
+0x190430,0x190ccf,../Export/ValueDB/Score.cfg,Score/Boost/Boost Start,Boost Start Boost value (Boost units),2,0x3f73f8,50.0,,,
+0x190430,0x190d32,../Export/ValueDB/Score.cfg,Score/Boost/Takedowns,Takedown Boost value (Boost units),2,0x3f73fc,720.0,,,
+0x190430,0x190d95,../Export/ValueDB/Score.cfg,Score/Boost/Takedowns,Maximum Crash Wait Time (Seconds),2,0x3f7404,1.0,,,
+0x190430,0x190df8,../Export/ValueDB/Score.cfg,Score/Boost/Takedowns,Maximum Crash Wait Time - No Slam (Seconds),2,0x3f7408,0.5,,,
+0x190430,0x190e5b,../Export/ValueDB/Score.cfg,Score/Boost/Takedowns,Minimum Collide Time to enable Takedown - No Slam (Seconds),2,0x3f740c,0.5,,,
+0x190430,0x190ebe,../Export/ValueDB/Score.cfg,Score/Boost/Takedowns,Race Car Clear Wait Time (Seconds),2,0x3f7400,1.0,,,
+0x190430,0x190f21,../Export/ValueDB/Score.cfg,Score/Boost/Takedowns,Time window for getting a double takedown(Seconds),2,0x3f7410,1.0,,,
+0x190430,0x190f84,../Export/ValueDB/Score.cfg,Score/Boost/Takedowns,Time window for getting a takedown spree (Seconds),2,0x3f7414,30.0,,,
+0x190430,0x190fe7,../Export/ValueDB/Score.cfg,Score/Boost/Takedowns,Time window for getting a double revenge takedown (Seconds),2,0x3f7418,60.0,,,
+0x190430,0x19104a,../Export/ValueDB/Score.cfg,Score/Boost/Props,Prop Hit Chain time (Seconds),2,0x3f741c,2.0,,,
+0x190430,0x1910ad,../Export/ValueDB/Score.cfg,Score/Boost/Props,Prop Hit Boost value (Boost units),2,0x3f7420,3.0,,,
+0x190430,0x191110,../Export/ValueDB/Score.cfg,Score/Boost/Lap,Perfect Lap Boost value (Boost units),2,0x3f7424,120.0,,,
+0x190430,0x191173,../Export/ValueDB/Score.cfg,Score/Boost/Lap,Burnout Lap Boost value (Boost units),2,0x3f7428,240.0,0,,
+0x190430,0x1911d7,../Export/ValueDB/Score.cfg,Score/Boost/Crashing,Ratio of Boost Lost After Crash,2,0x3f73e8,0.5,0,,
+0x190430,0x19124b,../Export/ValueDB/Score.cfg,Score/Burnout Points,Prop Hit BP,1,0x3f7430,10,0,,
+0x190430,0x1912a7,../Export/ValueDB/Score.cfg,Score/Burnout Points,Rubbing BP,1,0x3f7434,5,0,,
+0x190430,0x191303,../Export/ValueDB/Score.cfg,Score/Burnout Points,Tradin' Paint BP,1,0x3f7438,25,0,,
+0x190430,0x19135f,../Export/ValueDB/Score.cfg,Score/Burnout Points,Boost Start BP,1,0x3f743c,50,0,,
+0x190430,0x1913bb,../Export/ValueDB/Score.cfg,Score/Burnout Points,Crash Escape BP,1,0x3f7440,100,0,,
+0x190430,0x191417,../Export/ValueDB/Score.cfg,Score/Burnout Points,Burning Slam Extra BP,1,0x3f7444,15,0,,
+0x190430,0x191473,../Export/ValueDB/Score.cfg,Score/Burnout Points,Perfect Lap BP,1,0x3f7468,500,0,,
+0x190430,0x1914cf,../Export/ValueDB/Score.cfg,Score/Burnout Points,Takedown BP,1,0x3f746c,1000,0,,
+0x190430,0x19152b,../Export/ValueDB/Score.cfg,Score/Burnout Points,Revenge Takedown Bonus BP,1,0x3f7470,350,0,,
+0x190430,0x191587,../Export/ValueDB/Score.cfg,Score/Burnout Points,Psyche Out BP,1,0x3f7474,150,0,,
+0x190430,0x1915e3,../Export/ValueDB/Score.cfg,Score/Burnout Points,Aftertouch Takedown BP,1,0x3f7478,250,0,,
+0x190430,0x19163f,../Export/ValueDB/Score.cfg,Score/Burnout Points,No Mercy BP,1,0x4a1e2c,,0,,
+0x190430,0x19169b,../Export/ValueDB/Score.cfg,Score/Burnout Points,Denied (You Were Lucky) BP,1,0x3f7488,15,0,,
+0x190430,0x1916f7,../Export/ValueDB/Score.cfg,Score/Burnout Points,Denied (Takedown Denied) BP,1,0x3f748c,10,0,,
+0x190430,0x191753,../Export/ValueDB/Score.cfg,Score/Burnout Points,Burnout Lap BP,1,0x3f747c,1000,0,,
+0x190430,0x1917af,../Export/ValueDB/Score.cfg,Score/Burnout Points,Near Miss BP,1,0x3f7480,20,0,,
+0x190430,0x19180b,../Export/ValueDB/Score.cfg,Score/Burnout Points,Leading Race At End Of Lap BP,1,0x3f7484,250,0,,
+0x190430,0x191867,../Export/ValueDB/Score.cfg,Score/Burnout Points,Air Category BP,1,0x3f7490,100,4,,
+0x190430,0x1918c4,../Export/ValueDB/Score.cfg,Score/Burnout Points,Slam Type BP,1,0x3f7448,20,4,,
+0x190430,0x191921,../Export/ValueDB/Score.cfg,Score/Burnout Points,Super Slam Type BP,1,0x3f7458,30,4,,
+0x190430,0x19197e,../Export/ValueDB/Score.cfg,Score/Burnout Points,Oncoming Category BP,1,0x3f74a0,100,4,,
+0x190430,0x1919db,../Export/ValueDB/Score.cfg,Score/Burnout Points,Drift Category BP,1,0x3f74b0,100,4,,
+0x190430,0x191a38,../Export/ValueDB/Score.cfg,Score/Burnout Points,Tailgate Category BP,1,0x3f74c0,5,3,,
+0x190430,0x191a95,../Export/ValueDB/Score.cfg,Score/Burnout Points,Rubbing Category BP,1,0x3f74cc,5,3,,
+0x190430,0x191af2,../Export/ValueDB/Score.cfg,Score/Burnout Points,Grinding Category BP,1,0x3f74d8,5,3,,
+0x190430,0x191b4f,../Export/ValueDB/Score.cfg,Score/Burnout Points,Near Miss Category BP,1,0x3f74e4,5,4,,
+0x190430,0x191bac,../Export/ValueDB/Score.cfg,Score/Burnout Points,Take Race Position BP,1,0x3f74f4,500,5,,
+0x190430,0x191c09,../Export/ValueDB/Score.cfg,Score/Burnout Points,Double Takedown BP,1,0x3f7508,300,4,,
+0x190430,0x191c66,../Export/ValueDB/Score.cfg,Score/Burnout Points,Takedown Spree BP,1,0x3f7518,300,4,,
+0x190430,0x191cc3,../Export/ValueDB/Score.cfg,Score/Burnout Points,Double Revenge BP,1,0x3f7528,300,2,,
+0x190430,0x191d20,../Export/ValueDB/Score.cfg,Score/Burnout Points,Road Rage Takedown BP,1,0x3f7530,100,8,,
+0x190430,0x191d7d,../Export/ValueDB/Score.cfg,Score/BP Categories,Air Category Minima (Metres),2,0x3f7550,15.0,4,,
+0x190430,0x191ddd,../Export/ValueDB/Score.cfg,Score/BP Categories,Oncoming Category Minima (Metres),2,0x3f7560,50.0,4,,
+0x190430,0x191e3d,../Export/ValueDB/Score.cfg,Score/BP Categories,Drift Category Minima (Metres),2,0x3f7570,45.0,4,,
+0x190430,0x191e9d,../Export/ValueDB/Score.cfg,Score/BP Categories,Tailgate Category Minima (Seconds),2,0x3f7580,1.0,3,,
+0x190430,0x191efd,../Export/ValueDB/Score.cfg,Score/BP Categories,Rubbing Category Minima (Seconds),2,0x3f758c,0.10000000149011612,3,,
+0x190430,0x191f5d,../Export/ValueDB/Score.cfg,Score/BP Categories,Grinding Category Minima (Seconds),2,0x3f7598,0.10000000149011612,3,,
+0x190430,0x191fbd,../Export/ValueDB/Score.cfg,Score/BP Categories,Near Miss Category Minima (Counts),2,0x3f75a4,999.0,4,,
+0x190430,0x19201d,../Export/ValueDB/Score.cfg,Score/Tailgating,Max distance behind for tailgating (Metres),2,0x3f75b4,15.0,0,,
+0x190430,0x192080,../Export/ValueDB/Score.cfg,Score/Tailgating,Min distance behind for psyche-out when tailgating (Metres),2,0x3f75b8,7.0,0,,
+0x190430,0x1920e3,../Export/ValueDB/Score.cfg,Score/Tailgating,Cone angle behind for tailgating (Degrees),2,0x3f75bc,15.0,0,,
+0x190430,0x192146,../Export/ValueDB/Score.cfg,Score/Tailgating,Extra boost per second,2,0x3f75c0,15.0,0,,
+0x190430,0x1921a9,../Export/ValueDB/Score.cfg,Score/Tailgating,Minimum tailgating time to count as tailgating (Seconds),2,0x3f75c4,0.5,0,,
+0x190430,0x19220c,../Export/ValueDB/Score.cfg,Score/Grinding,Minimum time to grind before scoring (Seconds),2,0x3f75c8,3.0,0,,
+0x190430,0x19226f,../Export/ValueDB/Score.cfg,Score/Grinding,Extra boost per second,2,0x3f75cc,15.0,0,,
+0x190430,0x1922d2,../Export/ValueDB/Score.cfg,Score/Distance Travelled,Distance Travelled Medals (Miles),2,0x3f75d0,4.0,3,,
+0x19ae10,0x19af11,,Bloom Parameters,Threshold,2,,,0,0.0,1.0
+0x19ae10,0x19af3d,,Bloom Parameters,Intensity,2,,,0,0.0,1.0

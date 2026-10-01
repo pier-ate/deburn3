@@ -10,6 +10,7 @@
 | [research/phase1-xbe-container.md](research/phase1-xbe-container.md) | Where each XBE header field comes from and how to reproduce it |
 | [research/phase3-relink.md](research/phase3-relink.md) | How the PE→XBE pipeline works and how the byte-identical blob relink is built and verified |
 | [research/xcu-segmentation.md](research/xcu-segmentation.md) | Splitting the 13,959-entry `.CRT$XCU` table into about 527 source files in link order; the 7 shared header blocks (`config/xcu/`, scripts in `tools/research/xcu/`) |
+| [research/subsystems.md](research/subsystems.md) | Subsystem map of game code (57 ranges), ValueDB tuning system (hash, registry, `vdb.xml`), asset loaders (`config/subsystems/`) |
 | [../config/symbols.csv](../config/symbols.csv) | Identified addresses: name, kind, calling convention, confidence, source |
 
 Conventions: give evidence for claims (addresses, harness case files), mark confidence, and keep
