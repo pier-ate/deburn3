@@ -130,12 +130,13 @@ def main():
     for lib in args.libs:
         data = open(lib, "rb").read()
         total = found = unique = skipped = 0
-        seen_names = set()
+        seen_bodies = set()  # dedupe identical masked bodies, not names: same-named functions in other
+                             # members, and MASM sections all called ".text#1", must still be tried
         for member, obj in archive_members(data):
             for name, body, mask in coff_code_sections(obj, args.data):
-                if len(body) < args.min or name in seen_names:
+                if len(body) < args.min or (body, mask) in seen_bodies:
                     continue
-                seen_names.add(name)
+                seen_bodies.add((body, mask))
                 total += 1
                 rx, anchor, aoff = pattern(body, mask)
                 if len(anchor) < 6:

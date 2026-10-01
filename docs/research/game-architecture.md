@@ -54,10 +54,24 @@ of aligned vs packed functions over `.text`:
 
 | Range | Kind | Contents |
 |---|---|---|
-| `0x011000`–`0x1CEFC0` | aligned | **game** (3,766 functions, about 1.69 MB). There's a packed island at `0x6CDA8`–`0x6D41E` (7 functions, about 900 B), possibly hand-written assembly or a file built without `/GL` (to investigate). |
+| `0x011000`–`0x1CEFC0` | aligned | **game** (about 1.69 MB). The apparent packed "island" at `0x6CDA8`–`0x6D41E` turned out to be Ghidra fragments of one game function (`0x6CC60`, a front-end message handler); see `text-regions.md`. |
 | `0x1CF05E`–`0x1D702A` | packed | XAPI (171 `xapilib` matches) plus a little DSOUND |
 | `0x1D7030`–`0x20F9A0` | aligned | **RenderWare** (883 functions, about 178 KB) |
 | `0x20F9AE`–`0x2574CD` | mixed | Xbox Live, voice (many voice functions are aligned too, so the tell is weaker here), CRT |
+
+**Superseded by `text-regions.md`**, which accounts for every byte of `.text` (`config/text_regions.csv`,
+393 rows). Corrections to the table above:
+- `0x1CF05E`–`0x1CF537` is `xgmath.obj` from **`xgraphicsltcg.lib`**: LTCG, but size-optimised and packed.
+- **`0x210710`–`0x2276E9` (94 KB) is EA's online SDK** (the DirtySock family: "BuddyApi", EA root
+  certificates, lobby). It's LTCG code from neither the XDK nor the game, so it has to be extracted
+  from the XBE like RenderWare.
+- `0x241FE0`–`0x243215` is an Xbox voice (XHV) wrapper (game or EA).
+- `0x24D5A0`–`0x24DAD2` is RenderWare placed *after* the CRT (plugin-stream registration).
+- Inside the RenderWare block, about `0x209FF0`–`0x20D0AB` is an audio layer of unknown origin that calls
+  DirectSound directly. `subsystems.md` suggests more audio code around `0x1F5000`–`0x20D000`, which
+  isn't settled yet.
+- Library alignment isn't a perfect tell: MASM objects (libcmt, xapilib) and xvoice's codec, Fonix and
+  IPP objects ask for 16-byte alignment, and about 1 in 16 packed functions is aligned by chance.
 
 LTCG code forms two blocks separated by XAPI, which suggests a link line like: game `.obj` files,
 `xapilib.lib`, RenderWare as **`/GL` static libraries**, then the Xbox Live, voice and CRT libraries.

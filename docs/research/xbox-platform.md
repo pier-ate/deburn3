@@ -85,3 +85,10 @@ fields as wildcards. With `--data`, initialised data sections are included too.
 So the stock libraries can be relinked as-is. For the hotfixed Live and voice libraries, each object
 that contains a changed function has to be extracted from the XBE as a blob, because a COFF object is
 linked as a unit.
+
+### QFE differences, measured (text-regions research)
+
+After rematching (with libmatch's dedupe-by-name bug fixed), xapilib, xonlines, xvoice and libcmt code
+is 98–100% matched. The only real `.text` change from QFEs is about 410 bytes in xvoice QFE4's
+`localtalker.obj`: an allocated object grew from `0x58` to `0x94` bytes, which changes four functions.
+xonlines QFE7 shows no `.text` change; its differences are in the XONLINE, XNET and XON_RD sections.
