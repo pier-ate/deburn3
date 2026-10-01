@@ -1,0 +1,44 @@
+// A DSP effect instance driven through the RenderWare-audio-side DSP calls (provisional;
+// src/audio/audio_019.cpp). Two live at manager+0xB8 and +0x12C (0x1526A0); the vehicle audio
+// code at 0x159250/0x159304 updates them (manager = 0x411C20 + player offset).
+// Parameters are 24-bit DSP fixed point: (int)(min(x, 1) * 8388607).
+#ifndef AUDIO_DSPFILTER_H
+#define AUDIO_DSPFILTER_H
+
+// minss in inline asm: both operands go through stack slots, as at 0x152B00.
+inline float MinSS(float a, float b)
+{
+    float r;
+    __asm movss xmm0, a
+    __asm minss xmm0, b
+    __asm movss r, xmm0
+    return r;
+}
+
+struct CDspFilter
+{
+    int      m_mode;                    // +0x00 (1 = filter parameters are live)
+    int      m_param[5];                // +0x04..+0x14 fixed-point parameters
+    char     pad18[0x3C - 0x18];
+    int      m_gainA;                   // +0x3C
+    int      m_gainB;                   // +0x40
+    char     pad44[0x50 - 0x44];
+    unsigned m_sampleRate;              // +0x50 (48000)
+
+    // 0x00152B00: a member that doesn't use `this` (no this set-up, ret 4). Inlined in most places.
+    inline int ToFixed(float x);
+
+    void SetGains(float a, float b);    // 0x00152B50 (this=ECX, a=XMM0, b on the stack)
+    void SetParam(int id, float value); // 0x00152BE0 (this=ESI, id=EAX, value on the stack)
+};
+
+// NONMATCHING: the game stores the product back to the argument's stack slot and converts from
+// memory (`movss [x],xmm0; cvttss2si eax,[x]`); this converts straight from XMM0. Tried: writing
+// back into x, a by-reference converter, explicit asm, an Abs-style asm min.
+inline int CDspFilter::ToFixed(float x)
+{
+    float v = MinSS(x, 1.0f) * 8388607.0f;
+    return (int)v;
+}
+
+#endif

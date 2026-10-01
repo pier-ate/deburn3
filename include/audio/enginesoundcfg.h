@@ -1,0 +1,54 @@
+// Engine-sound configuration block (provisional), as loaded into memory. One per car; the vehicle
+// audio object keeps a pointer to it at +0x34 (callers 0x1498B7, 0x1498E2).
+//
+// - limits: per-parameter limits on the change between two frames (LimitParamChange, 0x1595A0);
+// - groups: per sound layer, a list of curves mapping one input parameter to one output slot
+//   (EvaluateCurves 0x158E30, EvaluateCurve 0x158F40).
+// Pointers are stored as offsets relative to the structure that holds them and are fixed up once
+// after loading (Relocate, 0x159470, called from 0x31313 with this in EDI).
+#ifndef AUDIO_ENGINESOUNDCFG_H
+#define AUDIO_ENGINESOUNDCFG_H
+
+struct CParamRange { float min, max; };
+
+struct CCurvePoint { float x, y; };
+
+struct CSoundCurve                      // 8 bytes
+{
+    CCurvePoint  *points;               // +0x0 offset from this curve until relocated
+    unsigned char numPoints;            // +0x4
+    signed char   input;                // +0x5 index into the input parameters
+    signed char   output;               // +0x6 output slot: 0 multiplies, others assign
+    char          pad7;
+};
+
+struct CCurveGroup                      // 16 bytes
+{
+    int           pad00[2];
+    CSoundCurve  *curves;               // +0x8 offset from this group until relocated
+    unsigned char numCurves;            // +0xC
+    char          pad0D[3];
+};
+
+enum { CURVE_OUTPUTS = 20 };
+
+struct CEngineSoundCfg
+{
+    CParamRange   limits[6];            // +0x00
+    char          pad30[0x3C - 0x30];
+    CCurveGroup  *groups;               // +0x3C offset from this block until relocated
+    unsigned char numGroups;            // +0x40
+
+    void Relocate();
+};
+
+// Engine-sound evaluator (placeholder class; the caller at 0x1498E2 is the vehicle audio update).
+struct CEngineSoundEval
+{
+    // 0x00158E30: evaluates every group into CURVE_OUTPUTS floats per group (initialised to 1).
+    // A member that doesn't use `this`: LTCG drops it but keeps callee-pop (ret 0xC).
+    void EvaluateCurves(const CEngineSoundCfg *cfg, const float *inputs,
+                        float (*out)[CURVE_OUTPUTS]);
+};
+
+#endif

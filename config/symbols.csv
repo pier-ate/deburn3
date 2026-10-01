@@ -163,3 +163,40 @@ address,name,kind,convention,confidence,source,notes
 0x001B57E0,CPadMgr::PollDevices,func,"stack1 ret 4",likely,disasm,"XGetDeviceChanges/XInputOpen/Close/GetState x4"
 0x00351B50,D3DResource_BlockUntilNotBusy,func,"res=ecx",likely,disasm,"d3d8ltcg"
 0x0034C970,D3DResource_IsBusy,func,"res=ecx",likely,disasm,"d3d8ltcg"
+0x00106600,CCarEntity::GetPosition,func,"this=ecx ret=eax",matched,src/vehicle/vehicle_003.cpp,"header inline copy"
+0x001064B0,CCarEntity::ApplyImpulse,func,"this=esi imp=eax pt=stack ret 4",matched,src/vehicle/vehicle_002.cpp,"header inline copy"
+0x00106500,CCarEntity::ApplyForce,func,"this=eax f=ecx pt=stack ret 4",matched,src/vehicle/vehicle_002.cpp,
+0x00106590,CCarEntity::TorqueAt,func,"this=eax out,pt,f=stack ret 0xC",matched,src/vehicle/vehicle_002.cpp,
+0x0018C260,CVehicleModelSet::GetAltValue,func,"this=ecx",matched,src/vehicle/vehicle_010.cpp,"set at 0x734FC0"
+0x0018C280,CVehicleModelSet::GetStats,func,"this=eax ret 0xC",matched,src/vehicle/vehicle_010.cpp,
+0x00190110,CSnapshotBuffer::FillHeader,func,"this=eax ret=al",matched,src/vehicle/vehicle_014.cpp,
+0x001354A0,CSoundMgr::Service,func,"this=esi",guess,src/audio/audio_001.cpp,"NONMATCHING: stand-in convention"
+0x001CA530,CSoundMgr::UpdateEngine,func,"this=eax stack4 ret 0x10",likely,disasm,
+0x001F5810,AudioBeginFrame,func,cdecl,likely,disasm,"RW audio side"
+0x001F5840,AudioEndFrame,func,cdecl,likely,disasm,"RW audio side; frame counter 0x41B418"
+0x0014A4E0,CSoundMgr::LoadEffects,func,thiscall,matched,src/audio/b3xboxfx.cpp,"vtable 0x3AD174 slot 3"
+0x0014A6A0,CSoundMgr::DisableEffects,func,thiscall,likely,disasm,"vtable 0x3AD174 slot 4"
+0x00152B00,CDspFilter::ToFixed,func,"x=stack ret 4",guess,src/audio/audio_019.cpp,"NONMATCHING"
+0x00152B50,CDspFilter::SetGains,func,"this=ecx a=xmm0 b=stack ret 4",guess,src/audio/audio_019.cpp,"NONMATCHING"
+0x00152BE0,CDspFilter::SetParam,func,"this=esi id=eax v=stack ret 4",matched,src/audio/audio_019.cpp,
+0x00159470,CEngineSoundCfg::Relocate,func,"this=edi",matched,src/camera/camera_010.cpp,
+0x001594E0,CEngineAudioSource::GetEngineParams,func,"this=eax out=edx f=stack ret 4",matched,src/camera/camera_010.cpp,
+0x001595A0,LimitParamChange,func,"cur=ecx prev=edx limits=eax",matched,src/camera/camera_011.cpp,
+0x001596B0,CRelocGroup::Relocate,func,"this=ebx base=edi",matched,src/camera/camera_011.cpp,
+0x00159710,CRelocSet::Relocate,func,"this=esi base=eax",matched,src/camera/camera_011.cpp,"block at g_race+0x2E204"
+0x001587E0,GetLayoutPoint,func,"layout=ecx ret=eax idx=stack",guess,src/camera/camera_003.cpp,"NONMATCHING; header inline copy"
+0x00158840,GetLayoutBoxPos,func,"layout=ecx ret=eax idx=stack",matched,src/camera/camera_003.cpp,"header inline copy"
+0x001588A0,GetLayoutBoxEnd,func,"layout=ecx idx=edx ret=eax",guess,src/camera/camera_003.cpp,"NONMATCHING"
+0x00158DE0,CTrackData::Relocate,func,"this=ecx",matched,src/camera/camera_006.cpp,
+0x00158E30,CEngineSoundEval::EvaluateCurves,func,"stack3 ret 0xC (no this)",matched,src/camera/camera_006.cpp,
+0x00158F40,EvaluateCurve,func,"curve=edi inputs=ecx out=ebx",guess,src/camera/camera_006.cpp,"NONMATCHING: ESI/EDX"
+0x00158A60,FindCarIndex,func,cdecl,matched,src/camera/camera_005.cpp,
+0x00158AA0,GetCarId,func,"idx=ecx ret=edx:eax",matched,src/camera/camera_005.cpp,
+0x00158AD0,FindTrafficIndex,func,cdecl,matched,src/camera/camera_005.cpp,
+0x00158B10,FindNextCar,func,"cls=ebx cur=edi limit=stack",matched,src/camera/camera_005.cpp,
+0x00158B70,CTrackScene::Relocate,func,"this=esi base=edx",matched,src/camera/camera_005.cpp,"block at [0x6137E0]"
+0x00158CC0,CTrackSplines::Relocate,func,"this=ecx base=edx",matched,src/camera/camera_005.cpp,
+0x00158D10,CTrackSceneItem::Relocate,func,"this=eax base=edx",matched,src/camera/camera_005.cpp,
+0x00734FC0,g_vehicleModelSet,data,,guess,src/vehicle/vehicle_010.cpp,
+0x0064B380,g_playerSlots,data,,guess,camera_010/vehicle_003,"stride 0x30; car at +0xC"
+0x0039FC90,g_carIds,data,,likely,src/camera/camera_005.cpp,"67 x u64"
