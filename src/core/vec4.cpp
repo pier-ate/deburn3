@@ -1,0 +1,85 @@
+// Out-of-line copies of the core maths header inlines, 0x114E0-0x11FA8.
+//
+// This is not a translation unit of its own. config/tu_split.csv calls 0x113F0-0x116A0
+// "vec4.cpp", but:
+// - 0x113F0 is CLoadQueue::Cancel, the end of the load queue (src/core/loadqueue.cpp);
+// - 0x114E0-0x11FA8 are out-of-line copies of inline functions from
+//   include/core/{maths,vec4,matrix,colour}.h. Under /LTCG such a copy lands at the header's
+//   textual position, before the module's own functions, in the first module (link order) that
+//   uses the function. So these belong to the module whose own code starts at 0x11FB0
+//   (the pad helpers called from 0x12AC0; src/app/boottask.cpp in the CSV).
+//
+// The functions are defined in the headers. This file only records where their copies are, with
+// HEADER_INLINE markers (core/defs.h). The harness driver (harness/core/vec4.drv.cpp) calls them
+// under `#pragma inline_depth(0)`, so the calls use out-of-line copies, which keep the same LTCG
+// register conventions as the game's.
+#include "core/defs.h"
+#include "core/maths.h"
+#include "core/vec4.h"
+#include "core/matrix.h"
+#include "core/colour.h"
+
+// FUNCTION: 0x000114e0 ?Min@@YAHHH@Z
+HEADER_INLINE(int Min(int a, int b))
+
+// FUNCTION: 0x00011510 ?Max@@YAHHH@Z
+HEADER_INLINE(int Max(int a, int b))
+
+// FUNCTION: 0x00011540 ?GetX@CVec4@@
+HEADER_INLINE(float CVec4::GetX() const)
+
+// FUNCTION: 0x00011550 ?GetY@CVec4@@
+HEADER_INLINE(float CVec4::GetY() const)
+
+// FUNCTION: 0x00011560 ?SetY@CVec4@@
+HEADER_INLINE(void CVec4::SetY(float a))
+
+// FUNCTION: 0x00011570 ??GCVec4@@
+HEADER_INLINE(CVec4 CVec4::operator-() const)
+
+// FUNCTION: 0x000115c0 ??XCVec4@@
+HEADER_INLINE(CVec4 CVec4::operator*=(float s))
+
+// FUNCTION: 0x00011610 ??DCVec4@@
+HEADER_INLINE(CVec4 CVec4::operator*(float s) const)
+
+// FUNCTION: 0x00011640 ?Normalise@CVec4@@
+HEADER_INLINE(void CVec4::Normalise())
+
+// FUNCTION: 0x000116a0 ??4CVec4@@
+HEADER_INLINE(CVec4 CVec4::operator=(const CVec4 &o))
+
+// FUNCTION: 0x000116d0 ?GetZ@CVec4@@
+HEADER_INLINE(float CVec4::GetZ() const)
+
+// FUNCTION: 0x000116e0 ??DCMatrix@@
+HEADER_INLINE(CMatrix CMatrix::operator*(const CMatrix &b) const)
+
+// FUNCTION: 0x000117e0 ??XCMatrix@@
+HEADER_INLINE(CMatrix CMatrix::operator*=(const CMatrix &b))
+
+// FUNCTION: 0x00011900 ?Rotation@CMatrix@@  (NONMATCHING: calls Normalise, ret slot on stack)
+// The original calls the out-of-line Normalise (0x11640) instead of inlining it,
+// and takes the return slot on the stack (caller-pop) instead of in a register; the body is
+// otherwise the same shape.
+HEADER_INLINE(CMatrix CMatrix::Rotation(const CVec4 &axis, float degrees))
+
+// FUNCTION: 0x00011af0 ??4CMatrix@@
+HEADER_INLINE(CMatrix &CMatrix::operator=(const CMatrix &o))
+
+// FUNCTION: 0x00011b10 ?GetQuat@CMatrix@@  (NONMATCHING: case 1 sum operand order)
+// Only the operand order of `m00 + m22` in case 1 differs. VC 7.1 reassociates and
+// canonicalises these float sums, so source order has no effect (64 orderings tried); the m[i][j]
+// array view gets the trace and case 2 right, the row[i].x view gets case 1 right.
+HEADER_INLINE(void CMatrix::GetQuat(CVec4 &q) const)
+
+// FUNCTION: 0x00011d90 ?QuatRight@@  (NONMATCHING: 1.0f load scheduled early)
+// The 1.0f for r.x is loaded at the top (into xmm3) instead of after y*y, which
+// shifts the register allocation; 128 operand orders and float-local variants tried.
+HEADER_INLINE(CVec4 QuatRight(const CVec4 &q))
+
+// FUNCTION: 0x00011e50 ?QuatUp@@
+HEADER_INLINE(CVec4 QuatUp(const CVec4 &q))
+
+// FUNCTION: 0x00011f10 ?Set@CRGBA@@
+HEADER_INLINE(void CRGBA::Set(const CVec4 &colour))

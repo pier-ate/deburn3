@@ -1,0 +1,137 @@
+// Scalar maths helpers and constants.
+//
+// The game's float helpers are inline asm on the x87 stack (fabs, fsin, fcos, fpatan, fist),
+// not CRT calls or compiler intrinsics. VC 7.1 inlines functions that contain __asm, and the asm
+// takes the address of its operands, so callers spill the value to a stack slot and reload it
+// (`movss [esp],xmm0; fld [esp]; fabs; fstp [esp]; movss xmm0,[esp]`). The asm is opaque to the
+// optimiser, so two calls on one value are never merged (0x11FB0).
+//
+// Each __asm statement runs to the end of its line, so one-line asm statements can't share a line
+// with the closing brace. Min/Max are MMX asm (pcmpgtd select), with params on the stack.
+#ifndef CORE_MATHS_H
+#define CORE_MATHS_H
+
+#include <xmmintrin.h>
+#include "core/defs.h"
+
+// Float constants. Literal width matters: a float literal gives a dword pool constant, a double
+// literal a qword one (flags-investigation.md rule 6).
+#define PI              3.1415927f
+#define DEG_TO_RAD      0.017453292f    // 0x3A1248 (pool)
+#define RAD_TO_DEG      57.29578f
+#define SQRT2           1.4142135f      // 0x3A34B8 (pool)
+
+// ---------------------------------------------------------------------------------------------
+// Integer min/max: MMX compare-and-select in inline asm. cdecl with both ints on the stack
+// (the asm reads them in place; `pandn mm0, a` reads a qword, so the upper half is b and is
+// ignored). The result goes through a stack slot because of the emms.
+
+// 0x000114E0 (out-of-line copy)
+inline int Min(int a, int b)
+{
+    int r;
+    __asm {
+        movd    mm0, a
+        movd    mm1, b
+        pcmpgtd mm0, mm1        // mask = a > b
+        pand    mm1, mm0        // b & mask
+        pandn   mm0, a          // a & ~mask
+        por     mm0, mm1
+        movd    r, mm0
+        emms
+    }
+    return r;
+}
+
+// 0x00011510 (out-of-line copy)
+inline int Max(int a, int b)
+{
+    int r;
+    __asm {
+        movd    mm0, b
+        movd    mm1, b
+        pcmpgtd mm0, a          // mask = b > a
+        pand    mm1, mm0        // b & mask
+        pandn   mm0, a          // a & ~mask
+        por     mm0, mm1
+        movd    r, mm0
+        emms
+    }
+    return r;
+}
+
+// ---------------------------------------------------------------------------------------------
+// x87 helpers.
+
+inline float Abs(float x)
+{
+    __asm fld x
+    __asm fabs
+    __asm fstp x
+    return x;
+}
+
+inline float Sin(float x)
+{
+    float r;
+    __asm fld x
+    __asm fsin
+    __asm fstp r
+    return r;
+}
+
+inline float Cos(float x)
+{
+    float r;
+    __asm fld x
+    __asm fcos
+    __asm fstp r
+    return r;
+}
+
+inline float ATan2(float y, float x)
+{
+    float r;
+    __asm fld y
+    __asm fld x
+    __asm fpatan
+    __asm fstp r
+    return r;
+}
+
+// Floor via fist/fisub and the sign of the remainder; out-of-line copy at 0x0001AF40.
+inline float Floor(float x)
+{
+    int i;
+    float rem;
+    __asm {
+        fld   x
+        fist  i
+        fisub i
+        fstp  rem
+        mov   eax, i
+        mov   edx, rem
+        add   edx, 0x7fffffff     // carry if rem < 0 (sign bit set, nonzero)
+        sbb   eax, 0
+        mov   i, eax
+    }
+    return (float)i;
+}
+
+// atan in degrees; out-of-line copy at 0x000BFAE0.
+inline float AtanDeg(float t)
+{
+    return ATan2(t, 1.0f) * RAD_TO_DEG;
+}
+
+// Square root: SSE, but also inline asm, so the argument and result go through stack slots
+// (`movss [x],xmm0; sqrtss xmm0,[x]; movss [r],xmm0`, as in 0x11B10).
+inline float Sqrt(float x)
+{
+    float r;
+    __asm sqrtss xmm0, x
+    __asm movss r, xmm0
+    return r;
+}
+
+#endif

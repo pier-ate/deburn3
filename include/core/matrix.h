@@ -1,0 +1,280 @@
+// CMatrix: 4x4 row-major affine matrix of four CVec4 rows (right, up, at, pos), 64 bytes,
+// 16-byte aligned. Rows 0-2 hold the rotation; row 3 the translation. Vectors are row vectors
+// (v' = v * M), so `a * b` applies a first, then b.
+//
+// All methods are header inlines; out-of-line copies sit at 0x116E0-0x11E4F
+// (see src/core/vec4.cpp). The returned-by-value matrix is built in a local and block-copied to
+// the return slot (rep movsd): VC 7.1 has no NRVO.
+//
+// operator* and operator*= are hand-written SSE inline asm. Because the asm names `this` and `b`,
+// they keep the standard __thiscall convention (this in ECX, spilled to a stack slot for the asm;
+// hidden return pointer and b on the stack, ret 8), unlike the compiler-written methods, which get
+// LTCG register conventions. operator*= repeats the asm instead of calling operator*.
+#ifndef CORE_MATRIX_H
+#define CORE_MATRIX_H
+
+#include "core/vec4.h"
+
+struct __declspec(align(16)) CMatrix
+{
+    CVec4 row[4];
+
+    CMatrix() {}
+
+    // 0x000116E0: affine product; the translation row of `this` picks up b's translation.
+    CMatrix operator*(const CMatrix &b) const
+    {
+        CMatrix r;
+        __asm {
+            mov     esi, this
+            mov     edi, b
+
+            movss   xmm0, [esi]
+            shufps  xmm0, xmm0, 0
+            mulps   xmm0, [edi]
+            movss   xmm1, [esi+4]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+16]
+            addps   xmm0, xmm1
+            movss   xmm1, [esi+8]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+32]
+            addps   xmm0, xmm1
+            movaps  r.row[0], xmm0
+
+            movss   xmm0, [esi+16]
+            shufps  xmm0, xmm0, 0
+            mulps   xmm0, [edi]
+            movss   xmm1, [esi+20]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+16]
+            addps   xmm0, xmm1
+            movss   xmm1, [esi+24]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+32]
+            addps   xmm0, xmm1
+            movaps  r.row[16], xmm0
+
+            movss   xmm0, [esi+32]
+            shufps  xmm0, xmm0, 0
+            mulps   xmm0, [edi]
+            movss   xmm1, [esi+36]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+16]
+            addps   xmm0, xmm1
+            movss   xmm1, [esi+40]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+32]
+            addps   xmm0, xmm1
+            movaps  r.row[32], xmm0
+
+            movss   xmm0, [esi+48]
+            shufps  xmm0, xmm0, 0
+            mulps   xmm0, [edi]
+            movss   xmm1, [esi+52]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+16]
+            addps   xmm0, xmm1
+            movss   xmm1, [esi+56]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+32]
+            addps   xmm0, xmm1
+            addps   xmm0, [edi+48]
+            movaps  r.row[48], xmm0
+        }
+        return r;
+    }
+
+    // 0x000117E0: same asm as operator*, then *this = r; returns a copy.
+    CMatrix operator*=(const CMatrix &b)
+    {
+        CMatrix r;
+        __asm {
+            mov     esi, this
+            mov     edi, b
+
+            movss   xmm0, [esi]
+            shufps  xmm0, xmm0, 0
+            mulps   xmm0, [edi]
+            movss   xmm1, [esi+4]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+16]
+            addps   xmm0, xmm1
+            movss   xmm1, [esi+8]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+32]
+            addps   xmm0, xmm1
+            movaps  r.row[0], xmm0
+
+            movss   xmm0, [esi+16]
+            shufps  xmm0, xmm0, 0
+            mulps   xmm0, [edi]
+            movss   xmm1, [esi+20]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+16]
+            addps   xmm0, xmm1
+            movss   xmm1, [esi+24]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+32]
+            addps   xmm0, xmm1
+            movaps  r.row[16], xmm0
+
+            movss   xmm0, [esi+32]
+            shufps  xmm0, xmm0, 0
+            mulps   xmm0, [edi]
+            movss   xmm1, [esi+36]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+16]
+            addps   xmm0, xmm1
+            movss   xmm1, [esi+40]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+32]
+            addps   xmm0, xmm1
+            movaps  r.row[32], xmm0
+
+            movss   xmm0, [esi+48]
+            shufps  xmm0, xmm0, 0
+            mulps   xmm0, [edi]
+            movss   xmm1, [esi+52]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+16]
+            addps   xmm0, xmm1
+            movss   xmm1, [esi+56]
+            shufps  xmm1, xmm1, 0
+            mulps   xmm1, [edi+32]
+            addps   xmm0, xmm1
+            addps   xmm0, [edi+48]
+            movaps  r.row[48], xmm0
+        }
+        *this = r;
+        return *this;
+    }
+
+    // 0x00011900: rotation by `degrees` about `axis` (normalised here), translation zero.
+    // Rows 0-2 leave w unset.
+    static CMatrix Rotation(const CVec4 &axis, float degrees)
+    {
+        float rad = degrees * DEG_TO_RAD;
+        CVec4 n;
+        n = axis;
+        n.Normalise();
+        float s = Sin(rad);
+        float c = Cos(rad);
+        float t = 1.0f - c;
+
+        CVec4 diag = (-(n * n) + 1.0f) * t;     // t * (1 - n^2) = 1 - (c + t n^2)
+        CVec4 cross;
+        cross.x = n.y * n.z;
+        cross.y = n.z * n.x;
+        cross.z = n.x * n.y;
+        cross *= t;
+        n *= s;
+
+        CMatrix r;
+        r.row[0].x = 1.0f - diag.x;
+        r.row[0].y = cross.z + n.z;
+        r.row[0].z = cross.y - n.y;
+        r.row[1].x = cross.z - n.z;
+        r.row[1].y = 1.0f - diag.y;
+        r.row[1].z = cross.x + n.x;
+        r.row[2].x = cross.y + n.y;
+        r.row[2].y = cross.x - n.x;
+        r.row[2].z = 1.0f - diag.z;
+        r.row[3].v = _mm_setzero_ps();
+        return r;
+    }
+
+    // 0x00011AF0
+    CMatrix &operator=(const CMatrix &o)
+    {
+        row[0].v = o.row[0].v;
+        row[1].v = o.row[1].v;
+        row[2].v = o.row[2].v;
+        row[3].v = o.row[3].v;
+        return *this;
+    }
+
+    // 0x00011B10: rotation part to a unit quaternion (x, y, z, w), Shoemake's method.
+    void GetQuat(CVec4 &q) const
+    {
+        const float (*m)[4] = (const float (*)[4])this;
+        float trace = m[0][0] + m[1][1] + m[2][2];
+        if (trace > 0.0f) {
+            float s = Sqrt(trace + 1.0f);
+            q.x = m[1][2] - m[2][1];
+            q.y = m[2][0] - m[0][2];
+            q.z = m[0][1] - m[1][0];
+            q *= 0.5f / s;
+            q.w = s * 0.5f;
+            return;
+        }
+
+        int i;
+        if (m[1][1] > m[0][0]) {
+            if (m[2][2] > m[1][1])
+                i = 2;
+            else
+                i = 1;
+        } else {
+            if (m[2][2] > m[0][0])
+                i = 2;
+            else
+                i = 0;
+        }
+
+        float s, t;
+        switch (i) {
+        case 0:
+            s = Sqrt(m[0][0] - (m[1][1] + m[2][2]) + 1.0f);
+            q.x = s * 0.5f;
+            t = 0.5f / s;
+            q.w = (m[1][2] - m[2][1]) * t;
+            q.y = (m[1][0] + m[0][1]) * t;
+            q.z = (m[2][0] + m[0][2]) * t;
+            break;
+        case 1:
+            s = Sqrt(m[1][1] - (m[0][0] + m[2][2]) + 1.0f);
+            q.y = s * 0.5f;
+            t = 0.5f / s;
+            q.w = (m[2][0] - m[0][2]) * t;
+            q.z = (m[2][1] + m[1][2]) * t;
+            q.x = (m[1][0] + m[0][1]) * t;
+            break;
+        case 2:
+            s = Sqrt(m[2][2] - (m[0][0] + m[1][1]) + 1.0f);
+            q.z = s * 0.5f;
+            t = 0.5f / s;
+            q.w = (m[0][1] - m[1][0]) * t;
+            q.x = (m[2][0] + m[0][2]) * t;
+            q.y = (m[2][1] + m[1][2]) * t;
+            break;
+        }
+    }
+};
+
+// Rows of the rotation matrix of a unit quaternion q = (x, y, z, w). Scaling q by sqrt(2) first
+// turns every 2*a*b term into a plain product.
+
+// 0x00011D90: right vector (row 0); w is left unset.
+inline CVec4 QuatRight(const CVec4 &q)
+{
+    CVec4 s = q * SQRT2;
+    CVec4 r;
+    r.x = 1.0f - s.y * s.y - s.z * s.z;
+    r.y = s.w * s.z + s.y * s.x;
+    r.z = s.z * s.x - s.w * s.y;
+    return r;
+}
+
+// 0x00011E50: up vector (row 1); w is left unset.
+inline CVec4 QuatUp(const CVec4 &q)
+{
+    CVec4 s = q * SQRT2;
+    CVec4 r;
+    r.x = s.x * s.y - s.z * s.w;
+    r.y = 1.0f - s.x * s.x - s.z * s.z;
+    r.z = s.z * s.y + s.w * s.x;
+    return r;
+}
+
+#endif

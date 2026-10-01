@@ -1,7 +1,7 @@
 address,name,kind,convention,confidence,source,notes
-0x00011610,operator*(CVec4 const&,float),func,"a=edx ret=eax s=xmm0",matched,harness case08,"CopyLocal shape matches"
-0x000114E0,MaxInt_MMX?,func,cdecl,guess,disasm,"MMX pcmpgtd select; 26 callers"
-0x00011510,MinInt_MMX?,func,cdecl,guess,disasm,"MMX pcmpgtd select; 80 callers"
+0x00011610,CVec4::operator*,func,"this=edx s=xmm0 ret=eax",matched,core/vec4,
+0x000114E0,Min,func,cdecl,matched,core/vec4,"MMX inline asm (symbols.csv had MaxInt_MMX?)"
+0x00011510,Max,func,cdecl,matched,core/vec4,"MMX inline asm"
 0x000172D0,CRaceObj::Check2d0,func,"this=eax",matched,harness case01,"placeholder name"
 0x000172F0,CRaceObj::Set2f0,func,"this=eax stack1 callee-pop",matched,harness case01,"placeholder name; mode==5 -> state=6"
 0x00017370,CRaceObj::Is370,func,"this=ecx",matched,harness case01,"placeholder name"
@@ -43,7 +43,7 @@ address,name,kind,convention,confidence,source,notes
 0x001AEAA0,AssetId_Encode40,func,,likely,subsystems.md,"64-bit asset IDs, base-40"
 0x001AECC0,AssetId_Decode40,func,,likely,subsystems.md,
 0x004D4788,g_currentGameMode,data,,guess,subsystems.md,"current mode object; one of 16 mode vtables installed by 0x15790"
-0x00048760,CRandom::Float,func,"this=eax ret=st0",matched,flags_rng,"2-word additive RNG; (float)(unsigned)a * g_randScale(0x54F46C)"
+0x00048760,CRandom::Float,func,"this=eax ret=st0",matched,core/random,
 0x00019FB0,IsNearZero,func,"v=xmm0 ret=al",matched,flags_pad,"Abs(v) <= 1/65536 via inline-asm Abs"
 0x00020DB0,CPad::AxisA0,func,"this=ecx ret=xmm0",matched,flags_pad,"pad axis at dev+0xA0; activity time 0x4AE200; clamp 1"
 0x00020CE0,CPad::AnyButton,func,"this=eax ret=al",matched,flags_pad,"28 buttons at dev+0x44, threshold 0.15 (0x384A80)"
@@ -64,3 +64,27 @@ address,name,kind,convention,confidence,source,notes
 0x00244C10,_chkstk,func,"size=eax",likely,disasm,"19 game call sites, e.g. 0x134D0"
 0x002574B0,_CIacos,func,"x=st0",likely,disasm,"fld1/fsqrt/fpatan body"
 0x00243373,ceil_or_floor,func,cdecl,guess,disasm,"CRT double rounding; called from 0xA59A0"
+0x00011000,`vector constructor iterator',func,stdcall,likely,disasm,"compiler-generated ??_H; ctor 0x1A9C40"
+0x00011030,CLoadQueue::CLoadQueue,func,this=edx,guess,core/loadqueue,"queue at 0x4AEDDC (CRaceObj+0x7C3C)"
+0x00011080,CLoadQueue::Abort,func,this=esi,matched,core/loadqueue,
+0x000110E0,CLoadQueue::Update,func,this=edi,guess,core/loadqueue,
+0x00011240,CLoadQueue::Load,func,"all stack, ret 0x14",guess,core/loadqueue,"returns request id"
+0x000113F0,CLoadQueue::Cancel,func,"this=esi id=edi ret=al",guess,core/loadqueue,
+0x00011540,CVec4::GetX,func,"this=eax ret=xmm0",matched,core/vec4,
+0x00011550,CVec4::GetY,func,"this=eax ret=xmm0",matched,core/vec4,
+0x00011560,CVec4::SetY,func,"this=eax a=xmm0",matched,core/vec4,
+0x00011570,CVec4::operator-,func,"this=stack ret=eax callee-pop",matched,core/vec4,"inline asm"
+0x000115C0,CVec4::operator*=,func,"this=ecx s=xmm0 ret=eax",matched,core/vec4,
+0x00011640,CVec4::Normalise,func,this=eax,matched,core/vec4,"1.0f at 0x3832AC"
+0x000116A0,CVec4::operator=,func,"this=ecx o=stack ret=eax callee-pop",matched,core/vec4,
+0x000116D0,CVec4::GetZ,func,"this=eax ret=xmm0",matched,core/vec4,
+0x000116E0,CMatrix::operator*,func,thiscall,matched,core/vec4,"SSE inline asm"
+0x000117E0,CMatrix::operator*=,func,thiscall,matched,core/vec4,"SSE inline asm"
+0x00011900,CMatrix::Rotation,func,"axis=eax deg=xmm0 ret=stack",guess,core/vec4,
+0x00011AF0,CMatrix::operator=,func,"this=eax o=ecx",matched,core/vec4,
+0x00011B10,CMatrix::GetQuat,func,"this=eax q=ecx",guess,core/vec4,
+0x00011D90,QuatRight,func,"q=edx ret=eax",guess,core/vec4,
+0x00011E50,QuatUp,func,"q=edx ret=eax",matched,core/vec4,
+0x00011F10,CRGBA::Set,func,"this=esi c=ecx",matched,core/vec4,
+0x004AEDDC,g_loadQueue,data,,likely,core/loadqueue,"CRaceObj+0x7C3C"
+0x004AED9C,g_fileDevice,data,,guess,core/loadqueue,"CFileDevice*"

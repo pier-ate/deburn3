@@ -1,0 +1,38 @@
+// CVec2: 2D float vector, 8-byte aligned.
+//
+// The 8-byte alignment is what gives the EBP frame without `and esp` seen in 0x2DDC0/0x2DD80
+// (an __m64 member or a double would do the same; the MMX-using caller at 0x51970 hints at an
+// __m64 union, unconfirmed). Results are built in a named local, which VC 7.1 copies out through
+// two integer registers (no NRVO). Out-of-line copies: operator- at 0x2DD80 (this on the stack,
+// operand in ECX, return slot in EAX, ret 4), operator* at 0x2DDC0 (this in ECX, s in XMM0).
+// See research/phase1/harness/flags/flags_vec2.cpp and harness/core/maths.verify.cpp.
+#ifndef CORE_VEC2_H
+#define CORE_VEC2_H
+
+struct __declspec(align(8)) CVec2
+{
+    float x, y;
+
+    CVec2() {}
+    CVec2(float ax, float ay) : x(ax), y(ay) {}
+
+    // 0x0002DD80
+    CVec2 operator-(const CVec2 &o) const
+    {
+        CVec2 r;
+        r.x = x - o.x;
+        r.y = y - o.y;
+        return r;
+    }
+
+    // 0x0002DDC0
+    CVec2 operator*(float s) const
+    {
+        CVec2 r;
+        r.x = x * s;
+        r.y = y * s;
+        return r;
+    }
+};
+
+#endif

@@ -76,6 +76,19 @@ which makes it easy to compare source shapes side by side.
   `return a && b;` gives a different shape (cases 01 and 02). Early returns
   (`if (bad) return 0; ...; return value;`) reproduced `0x18BB0`'s layout (case 07, `TryA` and `TryC`).
 
+## Header inline functions (from `pilot-core.md`)
+
+- **Placement of out-of-line copies.** When some call site doesn't inline an `inline`/in-class function,
+  the linker keeps one out-of-line copy (COMDAT). It goes in the **first module in link order that uses
+  it**, at the header's position, before that module's own functions. So **the order of definitions in a
+  header becomes address order**. Keep header order when adding functions. Lone small functions at the start
+  of a split file are usually such copies (for example the maths block at `0x114E0`–`0x11FB0`).
+- **Forcing those copies in a harness:** `#pragma inline_depth(0)` before `HarnessEntry` (restore with
+  `#pragma inline_depth()`).
+- **Inline asm forces memory.** Asm that names `this` or a parameter forces it into memory, which changes the
+  convention (CMatrix::operator* keeps `__thiscall`; CVec4::operator- gets `this` on the stack).
+- **Float `+` is reassociated** by VC 7.1, so operand order in sums often has no effect on the code.
+
 ## Pinning a callee's convention
 
 **Taking a function's address makes LTCG keep its declared convention** (`research/phase4/pin_convention.cpp`).
