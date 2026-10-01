@@ -51,6 +51,7 @@ python tools/xbedis.py orig/default.xbe --callers 0x3c8a0   # direct call/jmp si
 python tools/xbe.py dump orig/default.xbe          # every header/cert/section/library field
 python tools/xbe.py diff orig/default.xbe other.xbe
 python tools/xdk.py {cl|link|lib|imagebld} ...     # run an XDK tool with INCLUDE/LIB/PATH set
+python tools/libmatch.py orig/default.xbe sdk/xdk5849/XDK/xbox/lib/dsound.lib --data --symbols build/hits.csv  # locate library code/data in the XBE
 python tools/harness.py research/phase1/harness/case01_raceobj.cpp --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL" --show
 ```
 

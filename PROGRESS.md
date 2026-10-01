@@ -19,7 +19,7 @@ The current status comes first, followed by a dated log of session milestones (n
 
 - [x] 1.1 Recreate the XBE wrapper. Header layout, certificate, logo, title/save images and init flags are reproducible with imagebld options; the signature, certificate timestamp and tail are copied. See `docs/research/phase1-xbe-container.md`.
 - [~] 1.2 Determine the compiler flags. Best guess `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, no `/GS`, no exceptions. `/O2` vs `/Ox` and `/G5` vs `/G6` vs `/GB` not yet distinguished.
-- [ ] 1.3 Check that XDK library code matches when linked from the real `.lib` files
+- [x] 1.3 Check XDK library code against the real `.lib` files. XMV, WMADEC, XPP and DSOUND match 99–100%; XONLINE and XNET match 91–95% (the hotfix differences); D3D is LTCG and only checkable at link time. Tool: `tools/libmatch.py`; table in `docs/research/xbox-platform.md`.
 - [~] 1.4 Test the LTCG harness on 5–10 real game functions. 7 functions match, covering custom conventions (EAX/ECX/EDX/ESI `this`, a float in XMM0, callee-pop). **Verdict so far: option A is viable.** Still to do: multi-file cases to test cross-file inlining.
 - [ ] 1.5 Work out how LTCG orders functions in the output
 

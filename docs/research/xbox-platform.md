@@ -64,3 +64,24 @@ Discs often carry `dashupdate.xbe` and `update.xbe`. These are Microsoft dashboa
 XDK libraries put their code in named sections, which imagebld keeps as separate XBE sections:
 `XMV`, `DSOUND`, `WMADEC`, `XONLINE`, `XNET`, `D3D`, `XGRPH`, `XPP`, `DOLBY` and `XON_RD`.
 The C runtime and LTCG'd code go into `.text`.
+
+## Which XDK library code can be relinked from the stock libraries
+
+`tools/libmatch.py` searches the XBE for each COFF section from the libraries, treating relocated
+fields as wildcards. With `--data`, initialised data sections are included too.
+
+| XBE section | Comes from | Matched by stock 5849 libs | Notes |
+|---|---|---|---|
+| `XMV` | `xmv.lib` (`XMV`, `XMV_RD`, `XMV_RW`, `XMV_URW` merged) | 100% | |
+| `WMADEC` | `dsound.lib` | 99.9% | |
+| `XPP` | `xapilib.lib` (USB peripheral drivers) | 99.5% | |
+| `DSOUND` | `dsound.lib` | 99.3% | remainder: stubs under 8 bytes |
+| `XNET` | `xonlines.lib` | 95.1% | QFE 7 vs QFE 1 |
+| `XONLINE` | `xonlines.lib` | 91.6% | about 10.6 KB of changed functions |
+| `XON_RD` | `xonlines.lib` | 74.6% | QFE |
+| `D3D` | `d3d8ltcg.lib` | n/a | LTCG intermediate code; only comparable after a real `/LTCG` link |
+| `DOLBY` | ? | 0.7% | not yet identified (DSP image?) |
+
+So the stock libraries can be relinked as-is. For the hotfixed Live and voice libraries, each object
+that contains a changed function has to be extracted from the XBE as a blob, because a COFF object is
+linked as a unit.
