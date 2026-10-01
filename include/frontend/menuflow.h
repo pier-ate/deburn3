@@ -1,0 +1,492 @@
+// Front-end menu flow: the state-machine owner at 0x00567170 (vtable 0x3AC188, family F03)
+// and its 57 menu states (interface I01: one OnMessage slot each). Built by 0x00064230 from
+// .CRT$XCU segment 115. State class names are the vtable placeholders from config/vtables.csv;
+// sizes come from the member offsets in the constructor (upper bounds).
+#ifndef FRONTEND_MENUFLOW_H
+#define FRONTEND_MENUFLOW_H
+
+#include "frontend/statemachine.h"
+
+class C_vt_003AC160 : public CState       // +0x18, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC148 : public CState       // +0x30, size <= 0x60
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x48];
+};
+
+class C_vt_003AC118 : public CState       // +0x90, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC100 : public CState       // +0xa8, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC12C : public CState       // +0xc0, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC1F0 : public CState       // +0xe0, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC1D4 : public CState       // +0x100, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC1B8 : public CState       // +0x120, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC178 : public CState       // +0x138, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC16C : public CState       // +0x158, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC150 : public CState       // +0x178, size <= 0x30
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x18];
+};
+
+class C_vt_003AC13C : public CState       // +0x1a8, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC124 : public CState       // +0x1c8, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC110 : public CState       // +0x1e0, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC1FC : public CState       // +0x1f8, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC1E8 : public CState       // +0x210, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC1D8 : public CState       // +0x228, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC1C4 : public CState       // +0x240, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC15C : public CState       // +0x260, size <= 0x30
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x18];
+};
+
+class C_vt_003AC11C : public CState       // +0x290, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC104 : public CState       // +0x2b0, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC1F4 : public CState       // +0x2c8, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC1D0 : public CState       // +0x2e8, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC1BC : public CState       // +0x300, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC138 : public CState       // +0x318, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC114 : public CState       // +0x338, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC200 : public CState       // +0x350, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC1EC : public CState       // +0x368, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC1DC : public CState       // +0x380, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC1C0 : public CState       // +0x398, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC134 : public CState       // +0x3b0, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC1AC : public CState       // +0x3c8, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC184 : public CState       // +0x3e0, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC174 : public CState       // +0x400, size <= 0x60
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x48];
+};
+
+class C_vt_003AC168 : public CState       // +0x460, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC158 : public CState       // +0x478, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC140 : public CState       // +0x490, size <= 0x28
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    int              m_18;
+    unsigned __int64 m_returnId;        // +0x20: id of the state that entered this one
+};
+
+class C_vt_003AC120 : public CState       // +0x4b8, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC10C : public CState       // +0x4d8, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC1F8 : public CState       // +0x4f0, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC1E0 : public CState       // +0x508, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC1C8 : public CState       // +0x528, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC1B4 : public CState       // +0x548, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC1A4 : public CState       // +0x568, size <= 0x28
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x10];
+};
+
+class C_vt_003AC1E4 : public CState       // +0x590, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC164 : public CState       // +0x5b0, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC1A8 : public CState       // +0x5d0, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC144 : public CState       // +0x5f0, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC17C : public CState       // +0x610, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC170 : public CState       // +0x630, size <= 0x90
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x78];
+};
+
+class C_vt_003AC128 : public CState       // +0x6c0, size <= 0x18
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+};
+
+class C_vt_003AC108 : public CState       // +0x6d8, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC1CC : public CState       // +0x6f8, size <= 0x110
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0xf8];
+};
+
+class C_vt_003AC180 : public CState       // +0x808, size <= 0x28
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x10];
+};
+
+class C_vt_003AC154 : public CState       // +0x830, size <= 0xf8
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0xe0];
+};
+
+class C_vt_003AC130 : public CState       // +0x928, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class C_vt_003AC1B0 : public CState       // +0x948, size <= 0x20
+{
+public:
+    void OnMessage(int msg, int a, int b, int c);
+private:
+    char m_data[0x8];
+};
+
+class CMenuFlow : public CStateMachine
+{
+public:
+    CMenuFlow();
+
+    void Init(int arg0, const CStateEntry *states, CStateClock *clock);
+    virtual const CStateEntry *GetStates();     // slot 6, new in this class
+
+private:
+    static const CStateEntry ms_states[];
+
+    C_vt_003AC160  m_state018;
+    C_vt_003AC148  m_state030;
+    C_vt_003AC118  m_state090;
+    C_vt_003AC100  m_state0A8;
+    C_vt_003AC12C  m_state0C0;
+    C_vt_003AC1F0  m_state0E0;
+    C_vt_003AC1D4  m_state100;
+    C_vt_003AC1B8  m_state120;
+    C_vt_003AC178  m_state138;
+    C_vt_003AC16C  m_state158;
+    C_vt_003AC150  m_state178;
+    C_vt_003AC13C  m_state1A8;
+    C_vt_003AC124  m_state1C8;
+    C_vt_003AC110  m_state1E0;
+    C_vt_003AC1FC  m_state1F8;
+    C_vt_003AC1E8  m_state210;
+    C_vt_003AC1D8  m_state228;
+    C_vt_003AC1C4  m_state240;
+    C_vt_003AC15C  m_state260;
+    C_vt_003AC11C  m_state290;
+    C_vt_003AC104  m_state2B0;
+    C_vt_003AC1F4  m_state2C8;
+    C_vt_003AC1D0  m_state2E8;
+    C_vt_003AC1BC  m_state300;
+    C_vt_003AC138  m_state318;
+    C_vt_003AC114  m_state338;
+    C_vt_003AC200  m_state350;
+    C_vt_003AC1EC  m_state368;
+    C_vt_003AC1DC  m_state380;
+    C_vt_003AC1C0  m_state398;
+    C_vt_003AC134  m_state3B0;
+    C_vt_003AC1AC  m_state3C8;
+    C_vt_003AC184  m_state3E0;
+    C_vt_003AC174  m_state400;
+    C_vt_003AC168  m_state460;
+    C_vt_003AC158  m_state478;
+    C_vt_003AC140  m_state490;
+    C_vt_003AC120  m_state4B8;
+    C_vt_003AC10C  m_state4D8;
+    C_vt_003AC1F8  m_state4F0;
+    C_vt_003AC1E0  m_state508;
+    C_vt_003AC1C8  m_state528;
+    C_vt_003AC1B4  m_state548;
+    C_vt_003AC1A4  m_state568;
+    C_vt_003AC1E4  m_state590;
+    C_vt_003AC164  m_state5B0;
+    C_vt_003AC1A8  m_state5D0;
+    C_vt_003AC144  m_state5F0;
+    C_vt_003AC17C  m_state610;
+    C_vt_003AC170  m_state630;
+    C_vt_003AC128  m_state6C0;
+    C_vt_003AC108  m_state6D8;
+    C_vt_003AC1CC  m_state6F8;
+    C_vt_003AC180  m_state808;
+    C_vt_003AC154  m_state830;
+    C_vt_003AC130  m_state928;
+    C_vt_003AC1B0  m_state948;
+    int            m_968;
+};
+
+extern CMenuFlow g_menuFlow;            // 0x00567170
+
+#endif

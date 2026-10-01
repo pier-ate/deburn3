@@ -1,0 +1,42 @@
+// Vehicle audio manager TU (config/tu_split.csv tu 389, 0x134ED0-0x135040, .CRT$XCU segment 370).
+// Owns g_vehicleAudioMgr and constructs every vehicle sound object (vtables 0x3AD130-0x3AD190).
+// TODO(merge): include the H1 H2 H3 H5 H4 H6 header-constant headers once include/core has them.
+#include "audio/vehicleaudiomgr.h"
+
+CVehicleAudioMgr g_vehicleAudioMgr;     // 0x0040E120, constructed by this TU's .CRT$XCU segment 370
+
+// FUNCTION: 0x00134ed0
+// Car in EAX, record in ECX. The first two wheels take the front value, the rest the rear one.
+void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *params)
+{
+    car->m_model = params->m_model;
+    car->m_front[3] = params->m_front[3];
+    car->m_front[2] = params->m_front[1];
+    car->m_front[1] = params->m_front[2];
+    car->m_front[0] = params->m_front[0];
+    car->m_rear[3] = params->m_rear[2];
+    car->m_rear[2] = params->m_rear[0];
+    car->m_rear[1] = params->m_rear[1];
+    car->m_rear[0] = params->m_rear[3];
+
+    for (int i = 0; i < car->m_numWheels; i++) {
+        if (i < 2)
+            car->m_wheels[i].m_param = car->m_front[0];
+        else
+            car->m_wheels[i].m_param = car->m_rear[0];
+    }
+}
+
+// FUNCTION: 0x00134f80 ??0CVehicleAudioMgr@@
+// NONMATCHING: LTCG passes this in EDX and the dynamic initialiser tail-jumps; the original uses
+// ESI, saved by the initialiser 0x2BB180. The body is otherwise identical. (The annotation can't
+// carry "(NONMATCHING ...)" after an explicit symbol: harness.py's FUNC_RE then skips the function.)
+// The base-class vtable stores (CVehicleSound/CVehicleSoundSet) are dead and vanish, as in the game.
+CVehicleAudioMgr::CVehicleAudioMgr()
+{
+}
+
+// FUNCTION: 0x00134fe0 ??0CVehicleAudioSet@@
+CVehicleAudioSet::CVehicleAudioSet()
+{
+}

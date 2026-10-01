@@ -1,0 +1,64 @@
+// Harness driver for src/frontend/screens/C_vt_003ABEFC.cpp. Stand-in bodies are minimal:
+// their LTCG conventions do not match the game's yet (see docs/research/pilot-frontend.md).
+#include "frontend/screenmgr.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/fecommon.h"
+
+extern "C" char g_screenMgrStorage[0xDD70];
+extern "C" char g_widgetMgrStorage[0x7640];
+char g_screenMgrStorage[0xDD70];
+char g_widgetMgrStorage[0x7640];
+#pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+extern "C" int __cdecl _purecall() { return 0; }
+
+CFeFade    g_feFade;
+void      *g_feCurrentScreen;
+float      g_feScreenTimer;
+int        g_feScreenPhase;
+bool       g_feFlag_55927D;
+bool       g_feFlag_55927F;
+CInput     g_input;
+CFeLoader  g_feLoader;
+CFeCamera  g_feCamera;
+CFeTexDict g_feTexDict;
+CFeLayer  *g_feLayers;
+int        g_feTextureId;
+char       g_feCameraTarget[0x40];
+float      g_fe_56FD58;
+float      g_fe_557A60;
+int        g_fe_557A68;
+int        g_fe_557A6C;
+bool       g_fe_4D4239;
+CFe411560  g_fe411560;
+int        g_sink[8];
+
+bool CInput::AnyPressed(bool flag) { return pads[0].m_00 != 0 || flag; }
+bool CInput::Func_179D0(bool flag) { return pads[1].m_00 != 0 && flag; }
+bool CFeLoader::LoadMovie() { pad[0] = 1; return pad[1] != 0; }
+bool CFeLoader::StreamReady() { return pad[2] != 0; }
+void CFeLoader::Func_154A0() { pad[3] = 0; }
+void CFeLoader::StopMovie() { pad[4] = 0; }
+void CFeCamera::Setup(const CVec2f &a, const CVec2f &b, const CVec2f &c, void *target)
+{
+    g_sink[0] = (int)(a.x + b.y + c.x);
+    g_sink[1] = (int)target;
+}
+int  CFeTexDict::Find(int id) { return id + g_sink[2]; }
+void CFe411560::Func_141440() { g_sink[3] = 0; }
+void C_vt_003AB4F0::Close() { m_active = false; m_handle = 0; }
+void C_vt_003AB4F0::FadeTo(float target) { m_fade = target; }
+void C_vt_003AB4F0::Start(int mode) { m_style = (char)mode; }
+void C_vt_003AB4F0::Update() { m_fade += m_fadeTime; }
+bool C_vt_003AB518::IsDone() { return m_data[0] != 0; }
+
+void C_vt_003ABEFC::Slot1() {}       // 0x20CD0, the shared empty function
+
+C_vt_003ABEFC g_movieScreen;
+
+// Reached through the vtable (slot 0).
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    CScreen *s = &g_movieScreen;
+    s->Slot0();
+}

@@ -1,0 +1,1147 @@
+// Front-end screen manager: the global at 0x00559390 that holds one instance of every
+// front-end screen class (mostly interface I13, two virtual slots; slot 1 is the screen's main
+// method per docs/research/subsystems.md) and the items some screens embed (I14/I15).
+// Built by 0x00063B80 from .CRT$XCU segment 113. Class names are the vtable placeholders from
+// config/vtables.csv; sizes come from the member offsets in the constructor (upper bounds).
+#ifndef FRONTEND_SCREENMGR_H
+#define FRONTEND_SCREENMGR_H
+
+// I13: two slots, no stack arguments.
+class CScreen
+{
+public:
+    virtual void Slot0() = 0;
+    virtual void Slot1() = 0;
+};
+
+// I12: two slots; slot 0's argument bytes are unknown (tail jumps).
+class CScreenI12
+{
+public:
+    virtual void Slot0() = 0;
+    virtual void Slot1() = 0;
+};
+
+// I14 (family F07, shares slot functions): four slots, 0/0/4/4 argument bytes.
+class CScreenItemI14
+{
+public:
+    virtual void Slot0() = 0;
+    virtual void Slot1() = 0;
+    virtual void Slot2(int arg) = 0;
+    virtual void Slot3(int arg) = 0;
+};
+
+// I15: four slots, 0/0/0/4 argument bytes.
+class CScreenItemI15
+{
+public:
+    virtual void Slot0() = 0;
+    virtual void Slot1() = 0;
+    virtual void Slot2() = 0;
+    virtual void Slot3(int arg) = 0;
+};
+
+// size <= 0x10
+class C_vt_003ABF24 : public CScreenItemI15
+{
+public:
+    void Slot0();
+    void Slot1();
+    void Slot2();
+    void Slot3(int arg);
+private:
+    char m_data[0xc];
+};
+
+// size <= 0x18
+class C_vt_003ABF64 : public CScreenItemI15
+{
+public:
+    void Slot0();
+    void Slot1();
+    void Slot2();
+    void Slot3(int arg);
+private:
+    char m_data[0x14];
+};
+
+// size <= 0xc
+class C_vt_003AC01C : public CScreenItemI15
+{
+public:
+    void Slot0();
+    void Slot1();
+    void Slot2();
+    void Slot3(int arg);
+private:
+    char m_data[0x8];
+};
+
+// size <= 0x18
+class C_vt_003AC074 : public CScreenItemI15
+{
+public:
+    void Slot0();
+    void Slot1();
+    void Slot2();
+    void Slot3(int arg);
+private:
+    char m_data[0x14];
+};
+
+// size <= 0x154; its items are nested members (stores 0x63B97-0x63BDF)
+class C_vt_003ABF74 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    C_vt_003ABF24  m_item04;   // +0x4
+    C_vt_003AC074  m_item14;   // +0x14
+    C_vt_003AC074  m_item2C;   // +0x2c
+    C_vt_003AC074  m_item44;   // +0x44
+    C_vt_003AC074  m_item5C;   // +0x5c
+    C_vt_003ABF64  m_item74;   // +0x74
+    C_vt_003AC01C  m_item8C;   // +0x8c
+    C_vt_003AC01C  m_item98;   // +0x98
+    C_vt_003AC01C  m_itemA4;   // +0xa4
+    C_vt_003AC01C  m_itemB0;   // +0xb0
+    char           m_dataBC[0x98];
+};
+
+// size <= 0x8
+class C_vt_003ABDE4 : public CScreenI12
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x4];
+};
+
+// size <= 0x38
+class C_vt_003ABDEC : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x34];
+};
+
+// size <= 0x470
+class C_vt_003ABDF4 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x46c];
+};
+
+// size <= 0x3c
+class C_vt_003ABDFC : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x38];
+};
+
+// size <= 0x5c
+class C_vt_003ABE04 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x58];
+};
+
+// size <= 0xc
+class C_vt_003ABE0C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x8];
+};
+
+// size <= 0x2c
+class C_vt_003ABE14 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x28];
+};
+
+// size <= 0xa4
+// One entry of a vertical menu (built for C_vt_003AB558::Setup).
+struct CMenuItem
+{
+    const unsigned short *text;         // +0x0
+    bool                  enabled;      // +0x4
+    bool                  highlight;    // +0x5
+};
+
+// A menu screen of up to 10 items (g_screenMgr+0x214); the flow states set m_cursor and
+// call Activate (0x765E0, this in EAX).
+class C_vt_003ABE1C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+    bool Activate();
+
+    int        m_count;                 // +0x04
+    int        m_cursor;                // +0x08
+    int        m_titleId;               // +0x0C
+    int        m_textIds[10];           // +0x10
+    bool       m_alwaysEnabled[10];     // +0x38
+    bool       m_multiOnly[10];         // +0x42: enabled only with fewer than two pads
+    bool       m_singlePad;             // +0x4C
+    short      m_cursorShort;           // +0x4E
+    short      m_countShort;            // +0x50
+    CMenuItem  m_items[10];             // +0x54
+};
+
+// size <= 0x8
+class C_vt_003ABE24 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x4];
+};
+
+// size <= 0xa4
+class C_vt_003ABE2C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xa0];
+};
+
+// size <= 0x394
+class C_vt_003ABE34 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x390];
+};
+
+// size <= 0x50
+class C_vt_003ABE3C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x4c];
+};
+
+// size <= 0xc
+class C_vt_003ABE44 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x8];
+};
+
+// size <= 0x10
+class C_vt_003ABE4C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xc];
+};
+
+// size <= 0xf0
+class C_vt_003ABE54 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xec];
+};
+
+// size <= 0x8
+class C_vt_003ABE5C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x4];
+};
+
+// size <= 0xd0
+class C_vt_003ABE64 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xcc];
+};
+
+// size <= 0xc
+class C_vt_003ABE6C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x8];
+};
+
+// size <= 0x1950
+class C_vt_003ABE74 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x194c];
+};
+
+// size <= 0x1b20
+class C_vt_003ABE7C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x1b1c];
+};
+
+// size <= 0x660
+class C_vt_003ABE84 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x65c];
+};
+
+// size <= 0x34
+class C_vt_003ABE8C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x30];
+};
+
+// size <= 0x4
+class C_vt_003ABE94 : public CScreenI12
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+};
+
+// size <= 0x38
+class C_vt_003ABE9C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x34];
+};
+
+// size <= 0x40
+class C_vt_003ABEA4 : public CScreenItemI14
+{
+public:
+    void Slot0();
+    void Slot1();
+    void Slot2(int arg);
+    void Slot3(int arg);
+private:
+    char m_data[0x3c];
+};
+
+// size <= 0x730
+class C_vt_003ABEB4 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x72c];
+};
+
+// size <= 0x4cc
+class C_vt_003ABEBC : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x4c8];
+};
+
+// size <= 0x58
+class C_vt_003ABEC4 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x54];
+};
+
+// size <= 0x708
+class C_vt_003ABECC : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x704];
+};
+
+// size <= 0x9d0
+class C_vt_003ABED4 : public CScreenI12
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x9cc];
+};
+
+// size <= 0x10
+class C_vt_003ABEDC : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xc];
+};
+
+// size <= 0x850
+class C_vt_003ABEE4 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x84c];
+};
+
+// size <= 0x6c
+class C_vt_003ABEEC : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x68];
+};
+
+// size <= 0x24
+class C_vt_003ABEF4 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x20];
+};
+
+// size <= 0x10
+// Attract/intro movie screen (g_screenMgr+0x37E4): slot 0 is its per-frame update.
+typedef char CheckSize_C_vt_003ABE1C[sizeof(C_vt_003ABE1C) == 0xA4 ? 1 : -1];
+
+class C_vt_003ABEFC : public CScreen
+{
+public:
+    void Slot0();                       // 0x787C0
+    void Slot1();                       // 0x20CD0 (empty)
+
+    int   m_phase;                      // +0x04
+    float m_fadeTime;                   // +0x08
+    bool  m_streamReady;                // +0x0C
+    bool  m_movieReady;                 // +0x0D
+    bool  m_skippable;                  // +0x0E
+    bool  m_keepMusic;                  // +0x0F
+};
+typedef char CheckSize_C_vt_003ABEFC[sizeof(C_vt_003ABEFC) == 0x10 ? 1 : -1];
+
+// size <= 0x40
+class C_vt_003ABF04 : public CScreenItemI14
+{
+public:
+    void Slot0();
+    void Slot1();
+    void Slot2(int arg);
+    void Slot3(int arg);
+private:
+    char m_data[0x3c];
+};
+
+// size <= 0x1c
+class C_vt_003ABF14 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x18];
+};
+
+// size <= 0x6c8
+class C_vt_003ABF1C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x6c4];
+};
+
+// size <= 0x13b0
+class C_vt_003ABF34 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x13ac];
+};
+
+// size <= 0xe8
+class C_vt_003ABF3C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xe4];
+};
+
+// size <= 0x2c
+class C_vt_003ABF44 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x28];
+};
+
+// size <= 0x4
+class C_vt_003ABF4C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+};
+
+// size <= 0x28
+class C_vt_003ABF54 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x24];
+};
+
+// size <= 0x18
+class C_vt_003ABF5C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x14];
+};
+
+// size <= 0x70
+class C_vt_003ABF7C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x6c];
+};
+
+// size <= 0x50
+class C_vt_003ABF84 : public CScreenItemI14
+{
+public:
+    void Slot0();
+    void Slot1();
+    void Slot2(int arg);
+    void Slot3(int arg);
+private:
+    char m_data[0x4c];
+};
+
+// size <= 0x160
+class C_vt_003ABF94 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x15c];
+};
+
+// size <= 0xf30
+class C_vt_003ABF9C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xf2c];
+};
+
+// size <= 0x38
+class C_vt_003ABFA4 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x34];
+};
+
+// size <= 0x58
+class C_vt_003ABFAC : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x54];
+};
+
+// size <= 0xc
+class C_vt_003ABFB4 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x8];
+};
+
+// size <= 0x84
+class C_vt_003ABFBC : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x80];
+};
+
+// size <= 0x48
+class C_vt_003ABFC4 : public CScreenItemI14
+{
+public:
+    void Slot0();
+    void Slot1();
+    void Slot2(int arg);
+    void Slot3(int arg);
+private:
+    char m_data[0x44];
+};
+
+// size <= 0x58
+class C_vt_003ABFD4 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x54];
+};
+
+// size <= 0x50
+class C_vt_003ABFDC : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x4c];
+};
+
+// size <= 0x1c
+class C_vt_003ABFE4 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+    void Activate();                    // 0x85440 (this in EAX): becomes the current screen
+
+    int  m_selection;                   // +0x04
+private:
+    char m_data[0x14];
+};
+
+// size <= 0x54
+class C_vt_003ABFEC : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x50];
+};
+
+// size <= 0x10
+class C_vt_003ABFF4 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xc];
+};
+
+// size <= 0x4
+class C_vt_003ABFFC : public CScreen
+{
+public:
+    void Slot0();                       // 0x20CD0 (empty)
+    void Slot1();                       // 0x20CD0 (empty)
+};
+
+// A second screen class with both slots empty. Its vtable is identical to 0x3ABFFC, so the
+// linker's ICF folded the two (the constructor stores 0x3ABFFC twice, as immediates: the
+// compiler still saw two different vtables).
+class C_vt_003ABFFC_2 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+};
+
+// size <= 0x10
+class C_vt_003AC004 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xc];
+};
+
+// size <= 0x4
+class C_vt_003AC00C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+};
+
+// size <= 0x10
+class C_vt_003AC014 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xc];
+};
+
+// size <= 0xcc
+class C_vt_003AC02C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xc8];
+};
+
+// size <= 0x94
+class C_vt_003AC034 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x90];
+};
+
+// size <= 0x10
+class C_vt_003AC03C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xc];
+};
+
+// size <= 0x38
+class C_vt_003AC044 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x34];
+};
+
+// size <= 0x3c
+class C_vt_003AC04C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x38];
+};
+
+// size <= 0x8
+class C_vt_003AC054 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x4];
+};
+
+// size <= 0x4
+class C_vt_003AC05C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+};
+
+// size <= 0x8
+class C_vt_003AC064 : public CScreenI12
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x4];
+};
+
+// size <= 0x18
+class C_vt_003AC06C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+    // 0x86F70 (this in ECX, textId in EAX, the rest on the stack, ret 0xC): becomes the
+    // current screen showing a message.
+    void Show(int textId, int style, bool arg, float value);
+private:
+    char m_data[0x14];
+};
+
+// size <= 0x18
+class C_vt_003AC084 : public CScreen
+{
+public:
+    void Slot0();                       // 0x968F0
+    void Slot1();                       // 0x20CD0 (empty)
+private:
+    char m_data[0x14];
+};
+
+// Derived without overrides, so its vtable equals 0x3AC084 and ICF folded the two (stored as
+// two separate immediates in the constructor, unlike the CSE'd runs of one class).
+class C_vt_003AC084_2 : public C_vt_003AC084
+{
+};
+
+// size <= 0x1790
+class C_vt_003AC08C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x178c];
+};
+
+// size <= 0xc20
+class C_vt_003AC094 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xc1c];
+};
+
+// size <= 0x4
+class C_vt_003AC09C : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+};
+
+// size <= 0x17c
+class C_vt_003AC0A4
+{
+public:
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+private:
+    char m_data[0x178];
+};
+
+// size <= 0xc
+class C_vt_003AC0B0 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x8];
+};
+
+// size <= 0x54
+class C_vt_003AC0B8 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x50];
+};
+
+// size <= 0x20
+class C_vt_003AC0C0 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x1c];
+};
+
+// size <= 0x28
+class C_vt_003AC0C8 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x24];
+};
+
+// size <= 0x60
+class C_vt_003AC0D0 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x5c];
+};
+
+// size <= 0x30
+class C_vt_003AC0D8 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x2c];
+};
+
+// size <= 0xbc
+class C_vt_003AC0E0 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xb8];
+};
+
+// size <= 0x10
+class C_vt_003AC0E8 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xc];
+};
+
+// size <= 0xd50
+class C_vt_003AC0F0 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0xd4c];
+};
+
+// size <= 0x6c8
+class C_vt_003AC0F8 : public CScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+private:
+    char m_data[0x6c4];
+};
+
+// Front-end screen state at 0x557880..0x557A70 (owned elsewhere; names are placeholders).
+struct CFeFade { char data[0x10]; void Reset(); };     // 0x557880, Reset = 0x63670 (this EAX)
+extern CFeFade g_feFade;                // 0x00557880
+extern void   *g_feCurrentScreen;       // 0x00557A70
+extern float   g_feScreenTimer;         // 0x00557A5C
+extern int     g_feScreenPhase;         // 0x00557A64
+extern bool    g_feFlag_55927D;         // 0x0055927D
+extern bool    g_feFlag_55927F;         // 0x0055927F
+
+class CScreenMgr
+{
+public:
+    CScreenMgr();
+
+    C_vt_003ABFEC  m_s0000;
+    C_vt_003ABEEC  m_s0054;
+    C_vt_003ABF74  m_s00C0;
+    C_vt_003ABE1C  m_s0214;
+    C_vt_003AC044  m_s02B8;
+    C_vt_003ABEE4  m_s02F0;
+    C_vt_003AC0E0  m_s0B40;
+    C_vt_003AC014  m_s0BFC;
+    C_vt_003AC054  m_s0C0C;
+    C_vt_003AC00C  m_s0C14;
+    C_vt_003ABEA4  m_s0C18;
+    C_vt_003ABFC4  m_s0C58;
+    C_vt_003ABF04  m_s0CA0;
+    C_vt_003AC0D8  m_s0CE0;
+    C_vt_003ABE6C  m_s0D10;
+    C_vt_003ABE0C  m_s0D1C;
+    C_vt_003ABE3C  m_s0D28;
+    C_vt_003ABEDC  m_s0D78;
+    C_vt_003AC064  m_s0D88;
+    C_vt_003AC0A4  m_s0D90;
+    C_vt_003ABDE4  m_s0F0C;
+    C_vt_003ABFBC  m_s0F14;
+    C_vt_003ABEC4  m_s0F98;
+    C_vt_003ABE24  m_s0FF0;
+    C_vt_003ABFB4  m_s0FF8;
+    C_vt_003ABF44  m_s1004;
+    C_vt_003ABE9C  m_s1030;
+    C_vt_003AC004  m_s1068;
+    C_vt_003ABF5C  m_s1078;
+    C_vt_003AC03C  m_s1090;
+    C_vt_003ABEB4  m_s10A0;
+    C_vt_003ABE5C  m_s17D0;
+    C_vt_003AC0B0  m_s17D8;
+    C_vt_003ABF54  m_s17E4;
+    C_vt_003AC09C  m_s180C;
+    C_vt_003ABEF4  m_s1810;
+    C_vt_003AC0C8  m_s1834;
+    C_vt_003ABFD4  m_s185C;
+    C_vt_003AC04C  m_s18B4;
+    C_vt_003ABED4  m_s18F0;
+    C_vt_003AC0D0  m_s22C0;
+    C_vt_003AC05C  m_s2320;
+    C_vt_003ABFE4  m_s2324;
+    C_vt_003ABF1C  m_s2340;
+    C_vt_003AC0F8  m_s2A08;
+    C_vt_003ABE2C  m_s30D0;
+    C_vt_003ABE4C  m_s3174;
+    C_vt_003AC0E8  m_s3184;
+    C_vt_003ABFDC  m_s3194;
+    C_vt_003ABF14  m_s31E4;
+    C_vt_003AC034  m_s3200;
+    C_vt_003ABF7C  m_s3294;
+    C_vt_003ABEBC  m_s3304;
+    C_vt_003ABFF4  m_s37D0;
+    C_vt_003ABF4C  m_s37E0;
+    C_vt_003ABEFC  m_s37E4;
+    C_vt_003ABE94  m_s37F4;
+    C_vt_003AC06C  m_s37F8;
+    C_vt_003ABF34  m_s3810;
+    C_vt_003ABDFC  m_s4BC0;
+    C_vt_003ABE54  m_s4BFC;
+    C_vt_003ABE8C  m_s4CEC;
+    C_vt_003ABE7C  m_s4D20;
+    C_vt_003ABE44  m_s6840;
+    C_vt_003ABE34  m_s684C;
+    C_vt_003ABE04  m_s6BE0;
+    C_vt_003AC0C0  m_s6C3C;
+    C_vt_003ABF94  m_s6C5C;
+    C_vt_003ABDEC  m_s6DBC;
+    C_vt_003ABE14  m_s6DF4;
+    C_vt_003AC084  m_s6E20;
+    char           m_pad6E38[0x8];
+    C_vt_003ABF9C  m_s6E40;
+    C_vt_003AC08C  m_s7D70;
+    C_vt_003AC084_2  m_s9500;
+    C_vt_003ABFA4  m_s9518;
+    C_vt_003ABE74  m_s9550;
+    C_vt_003AC0B8  m_sAEA0;
+    C_vt_003AC02C  m_sAEF4;
+    C_vt_003ABF3C  m_sAFC0;
+    C_vt_003ABFAC  m_sB0A8;
+    C_vt_003ABDF4  m_sB100;
+    C_vt_003ABECC  m_sB570;
+    C_vt_003ABFFC  m_sBC78;
+    C_vt_003ABFFC_2  m_sBC7C;
+    C_vt_003ABF84  m_sBC80;
+    C_vt_003ABE64  m_sBCD0;
+    C_vt_003AC094  m_sBDA0;
+    C_vt_003ABE84  m_sC9C0;
+    C_vt_003AC0F0  m_sD020;
+};
+
+extern CScreenMgr g_screenMgr;         // 0x00559390
+
+// Inlined at the top of every screen's activation (0x85440, 0x86F70, 0x765E0, ...).
+inline void SetCurrentScreen(void *screen)
+{
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = screen;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+}
+
+#endif

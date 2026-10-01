@@ -1,0 +1,104 @@
+// Attract/intro movie screen C_vt_003ABEFC (config/tu_split.csv tu 202, 0x787C0-0x78D50,
+// .CRT$XCU segment 194: headers H1 H2 H3 H5 H4 H6).
+#include "frontend/screenmgr.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/fecommon.h"
+#include "frontend/musicplayer.h"
+
+// FUNCTION: 0x000787c0
+// NONMATCHING: frame and block structure match; register allocation differs (this in ESI not EBX, the SetMode "restarted" flag in BL not a stack slot), most likely because the stand-ins for the loader, widget and music callees do not get the game's conventions
+// Per-frame update: 0 load the movie, 1 fade in, 2 play until skipped or done, 3/4 leave.
+void C_vt_003ABEFC::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+
+    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    switch (m_phase) {
+    case 0:
+        if (!m_keepMusic)
+            g_musicPlayer.SetMode(3);
+        if (!m_movieReady)
+            m_movieReady = g_feLoader.LoadMovie();
+        else if (!m_streamReady)
+            m_streamReady = g_feLoader.StreamReady();
+        if (m_streamReady && m_movieReady)
+            m_phase = 1;
+        break;
+
+    case 1: {
+        fader.m_active = false;
+        fader.Close();
+        int texture = g_feTextureId;
+        int layer = fader.m_layer;
+        fader.m_64 = g_feFlag_55927D;
+        fader.m_fadeTime = -1.0f;
+        fader.m_active = true;
+        fader.m_0b = false;
+        fader.m_style = 10;
+        fader.m_68 = false;
+        g_feLayers[layer + 2].mode = 0x10;
+        g_feLayers[layer + 1].mode = 8;
+        fader.m_67 = true;
+        fader.m_66 = true;
+        fader.m_fade = 0.0f;
+        fader.m_handle = g_feTexDict.Find(texture);
+        CFeRect r = { { 0.0f, 64.0f }, { g_fe_56FD58, 352.0f } };
+        CVec2f offset = { 0.0f, 0.0f };
+        g_feCamera.Setup(r.min, r.max, offset, g_feCameraTarget);
+        fader.FadeTo(-1.0f);
+        fader.Update();
+        fader.m_fadeTime = m_fadeTime;
+        m_phase = 2;
+        break;
+    }
+
+    case 2:
+        if (!g_fe_4D4239) {
+            if ((g_input.AnyPressed(false) || g_input.Func_179D0(true)) && m_skippable) {
+                g_fe411560.Func_141440();
+                m_phase = 4;
+                return;
+            }
+            if (!m_keepMusic)
+                return;
+            if (!g_widgetMgr.m_w7580.IsDone())
+                return;
+        }
+        m_phase = 3;
+        break;
+
+    case 3:
+    case 4: {
+        fader.m_active = false;
+        fader.Close();
+        g_feLoader.Func_154A0();
+        g_feLoader.StopMovie();
+        g_musicPlayer.SetMode(1);
+        int layer = fader.m_layer;
+        fader.m_64 = g_feFlag_55927D;
+        fader.m_active = true;
+        fader.m_0b = false;
+        fader.m_style = 4;
+        fader.m_fade = -1.0f;
+        fader.m_fadeTime = -1.0f;
+        fader.m_68 = false;
+        g_feLayers[layer + 2].mode = 0x10;
+        g_feLayers[layer + 1].mode = 8;
+        fader.Start(0);
+        fader.Update();
+        g_feScreenPhase = 3;
+        g_feFlag_55927F = false;
+        g_fe_557A60 = 0.0f;
+        g_feScreenTimer = 0.0f;
+        if (m_phase == 3) {
+            g_fe_557A68 = 2;
+            g_fe_557A6C = g_input.m_b38;
+        } else {
+            g_fe_557A6C = g_input.m_b38;
+            g_fe_557A68 = 0;
+        }
+        break;
+    }
+    }
+}
