@@ -46,7 +46,7 @@ the persistent rule: harness MATCH is evidence, not proof; only the final full-l
 byte-identity.
 
 1. [ ] Integrate the HUD pilot (src/hud, include/hud, harness/hud, docs/research/pilot-hud.md) when it reports; commit.
-2. [ ] Merge shared headers from the pilots:
+2. [~] Merge shared headers from the pilots (the state machine is being resolved by wave-1 agent A as `include/cg1/statemachine.h`):
    - [x] replace `include/render/vec2.h` and `vec4.h` with `include/core` (added `CVec2::operator+`);
    - change `CLink::owner` to `CTask*`;
    - move `CStateMachine`/`CgsID`, the 2D library and the sound engine to shared headers;
@@ -59,7 +59,7 @@ byte-identity.
    - (b) `tools/xbedata.py` to dump data at a VA (dwords, floats, strings, `.CRT$XCU` entries);
    - (c) auto-include matched callee TUs as stand-ins;
    - (d) an `ltcg-full` link-and-diff build of all `src/` against the original.
-4. [ ] Rollout wave 1: compute a bottom-up TU order (callees first) from `build/map/calls.csv` and
+4. [~] Rollout wave 1 **launched** (6 agents, 94 leaf TUs; `config/waves/wave1.json`; bottom-up levels in `config/waves/tu_levels.json`, 100 level-0 TUs). When they report: integrate, apply the state-machine migration from wave1-cg1.md, commit, then plan wave 2 (the remaining level-0 TUs plus level 1+). Original wave-1 plan: compute a bottom-up TU order (callees first) from `build/map/calls.csv` and
    `config/tu_split.csv`. Launch about 6 agents per wave with about 8 TUs each, in disjoint subsystems.
    Integrate, commit, update progress. Repeat waves.
 5. [ ] Research agent: identify the `.bss` per-module name hash (`ltcg-data-layout.md` open question).
