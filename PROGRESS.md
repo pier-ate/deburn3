@@ -51,7 +51,7 @@ byte-identity.
    harness/, include/ and its docs/research/wave1-*.md). Resume it by messaging the same agent (it keeps its context)
    or relaunch it with "continue from the existing partial files". Then integrate and commit as usual.
 1. [ ] Integrate the HUD pilot (src/hud, include/hud, harness/hud, docs/research/pilot-hud.md) when it reports; commit.
-2. [~] Merge shared headers from the pilots (the state machine is being resolved by wave-1 agent A as `include/cg1/statemachine.h`):
+2. [~] **Consolidation agent launched** (2026-10-02; report in docs/research/header-consolidation.md; render excluded while the render agent runs). Merge shared headers from the pilots (the state machine is being resolved by wave-1 agent A as `include/cg1/statemachine.h`):
    - [x] replace `include/render/vec2.h` and `vec4.h` with `include/core` (added `CVec2::operator+`);
    - change `CLink::owner` to `CTask*`;
    - move `CStateMachine`/`CgsID`, the 2D library and the sound engine to shared headers;
@@ -90,7 +90,7 @@ byte-identity.
    `config/tu_split.csv`. Launch about 6 agents per wave with about 8 TUs each, in disjoint subsystems.
    Integrate, commit, update progress. Repeat waves.
 5b. [~] **Convention-selection research launched** (2026-10-02): how LTCG picks custom register conventions, plus recipes and a `convprobe` tool for stand-ins. This is the biggest blocker every agent reported (`docs/research/ltcg-conventions.md` when done). Fold the recipes into DECOMP_WORKFLOW.md and pin.h.
-5c. [ ] **State-machine migration** once agent F finishes: switch include/frontend and include/gamemodes users to `include/cg1/statemachine.h`, following the per-file list in `docs/research/wave1-cg1.md`. That includes the menuflow driver stub writing +1.0f instead of -1.0f. Re-run progress; nothing may regress.
+5c. [~] (handed to the consolidation agent) **State-machine migration** once agent F finishes: switch include/frontend and include/gamemodes users to `include/cg1/statemachine.h`, following the per-file list in `docs/research/wave1-cg1.md`. That includes the menuflow driver stub writing +1.0f instead of -1.0f. Re-run progress; nothing may regress.
 5. [~] Research agent **launched** (2026-10-02): identify the `.bss` per-module name hash (`ltcg-data-layout.md` open question).
 6. [ ] Regularly: `python tools/relocs.py && python tools/delink.py` (must stay byte-identical);
    `python tools/progress.py`; update the status line above and the session log below.
