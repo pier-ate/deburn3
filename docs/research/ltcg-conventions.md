@@ -1,0 +1,352 @@
+# How VC 7.1 LTCG chooses calling conventions
+
+How MSVC 7.1 (13.10.3077, XDK 5849) under `/GL` + `/LTCG` decides a function's custom calling
+convention, measured by controlled experiment, with recipes to make a harness stand-in (or a target)
+get exactly the convention the game shows. Flags throughout: `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`.
+
+- Experiments: `research/phase4/conventions/eNN_*.cpp`, run with `research/phase4/conventions/run.py`.
+- Probe tool: `research/phase4/convprobe.py` (see [convprobe](#convprobe)).
+- Pin macros: `research/phase4/conventions/conv.h`.
+- Reproducible validation: `python research/phase4/conventions/validate.py`.
+- Builds go to `build/agent_conv/`.
+
+## The model in one paragraph
+
+LTCG compiles functions **bottom-up** (callees before callers, in a depth-first post-order of the call
+graph). When a function is compiled, the register allocator decides where each parameter lives at entry,
+and **that is the convention**: a parameter arrives in the register the allocator homes it in at entry,
+or stays in its stack slot if the allocator keeps it in memory. Callers are compiled later and simply
+adapt. They spill, reload or hold values in callee-saved registers as needed. They also learn exactly
+which registers the callee clobbers and exploit it. Callers therefore never influence a callee's
+convention. Only three things do:
+
+1. the callee's own IL (its body, and what its own callees take and clobber);
+2. whether the function has to keep its declared convention;
+3. its declared convention, but only for callee-pop.
+
+Everything below is a consequence of this, and every "unreproducible" convention the pilots hit turned
+out to be a body or stand-in difference, not a property of the game's link.
+
+## Rules
+
+### R1. Who gets a custom convention at all
+
+| Situation | Convention | Evidence |
+|---|---|---|
+| All callers visible to LTCG | custom (allocation-driven) | e01 |
+| Address taken (`&f` anywhere, including `pin.h`) | declared, unchanged | `research/phase4/pin_convention.cpp` |
+| `dllexport`, virtual, called from non-`/GL` code | declared | `HarnessEntry`; ltcg-matching.md |
+| Member of a recursive cycle | **one** function per cycle keeps the plain declared convention; the others get custom ones | e04, e07, e09 |
+
+Cycles in detail. The function compiled first in a cycle must call a cycle member that isn't compiled
+yet, so that member's convention is fixed to the declared one: cdecl, arguments pushed right to left.
+In a 3-cycle entered from outside at F, F is the one fixed (e09: entering at H or G fixes H or G
+instead). The other members still get register conventions.
+
+### R2. Where each parameter goes: register or stack
+
+A parameter is passed **in a register** when its first use wants a register *and* that register is free
+from the function entry to that use. Otherwise it stays **on the stack** and the callee loads it when
+needed. Concretely, a parameter stays on the stack when:
+
+| Cause | Example (experiment) |
+|---|---|
+| Its address is taken: `int *p = &x;`, `const int &r = x;`, even an unused local, even in dead code (`if (0) { int *p = &x; }`) | e19 V3/V4, e23 V4, e28. Passing `&x` to an inline helper does *not* pin (e19 V1/V2) |
+| It's named in inline asm, even dead asm (`if (0) { __asm mov eax, x }`) | e24 V3 |
+| Its first use is a memory operand | `imul eax,[esp+4]` (e25 M_ab), `idiv [esp+4]` (D_ab), `mulss xmm0,[esp+4]` (e32 FR) |
+| It's only used at byte/word width | `mov al,[esp+4]` (e27 S_byte), `mov dx,[esp+4]` (S_outp), `short` (e32 B3) |
+| It's first used late: after a loop, on one branch only, or in the return value while EAX is busy | e06 B, e13 (conditional use), e25 R_b/S_c |
+| It's live across a call and used only **once** after it | e06 C, e26 L1 |
+| Its type is `double`, `__int64` or a struct passed by value | e32 D1/DR/Q1/S2/S3/SB |
+| Every eligible register is taken | 4th+ simple int (e01) |
+
+An **unused** parameter disappears entirely, with no register and no stack slot (e06 G). A member
+function keeps its `ret N` anyway (see R5).
+
+### R3. Which register
+
+**Scratch registers (EAX, ECX, EDX).** For parameters used early and without constraints (plain loads
+and stores), registers go in **declaration order**: the first register parameter gets EAX, then ECX,
+then EDX. The order in which the body uses them doesn't matter (e01, e25 `U_abc/U_cab/U_cba/U_bca`).
+Constraints override the order. A parameter takes the register its first use needs:
+
+- a shift count → ECX (e27 S_shift, e06 F);
+- the `this` of a pinned thiscall callee → ECX (e27 S_this);
+- the arguments of a pinned `__fastcall` → ECX/EDX (e27 S_fast1/S_fast2);
+- a byte use → a byte-addressable register;
+- an argument passed straight to a custom-convention callee → that callee's register (render pilot,
+  `Draw2DRects` colour → ECX).
+
+If the wanted register is occupied at entry, the parameter goes to the stack (R2). Parameter order is
+otherwise irrelevant: all six orders of `WStrNCpy`'s parameters give size=EDX (e18).
+
+**Callee-saved registers (ESI, EDI, EBX; never EBP).** A parameter that is live across a call and
+used **two or more times** after it is homed in a callee-saved register (e26 L2, e35). The homes are
+handed out in **reverse declaration order**: the last long-lived parameter gets ESI, the one before it
+EDI, then EBX (e35: `K1(a)` a=ESI; `K2(a,b)` a=EDI, b=ESI; `K3` a=EBX, b=EDI, c=ESI;
+`S::M2(a)` this=EDI, a=ESI). Locals created after the parameters (e.g. a loop variable) take ESI before
+them (e31 `F_ab`: n=ESI, a=EBX, b=EDI).
+
+**Direct arrival vs copy.** A parameter arrives *directly* in its callee-saved home only if the
+callee **never writes that register**: it then needs no push/pop, and callers rely on the register
+still holding the parameter afterwards (e26 L2: no prologue at all). If the callee writes the register
+anywhere, the parameter arrives in a scratch register (EAX first) and is copied (`push esi; mov esi,eax`).
+Writes that count:
+
+- reuse of the register after the parameter's last use (e29 B, C);
+- modifying the parameter itself (pointer walk, e29 D);
+- a tail call that must restore it first (0x155330: `mov ecx,ebx; pop ebx; jmp`).
+
+The game shows both forms: 0x86F70 `mov esi,eax` / `mov ebx,ecx`; 0x110E0 `this`=EDI direct.
+
+**XMM.** Floats and `__m128` follow the same allocation rule in XMM0/XMM1. `D(float a, float b)`
+takes a=XMM0, b=XMM1 (e33). `A(a, b) = a*a + b*b` takes a=XMM1 because XMM0 is wanted for the result,
+and b on the stack. `double` is always on the stack (e32).
+
+**Returns.** `float` → XMM0; 8-byte struct → EDX:EAX (e32 RV2); larger struct → hidden slot pointer
+in EAX (RV3, RB); `bool` → AL or EAX depending on how callers use it (ltcg-matching case 01).
+
+### R4. There is no "two register" limit
+
+e01 gives EAX, ECX, EDX and then the stack. e26 gives EBX, EDI, ESI at the same time, and e31 `H_zab`
+gives EAX+EBX+EDI. In the game, 46 caller-pop and 48 callee-pop functions read all of EAX+ECX+EDX at entry
+(`scan_game.py`; this is a heuristic count, and clean examples include 0xFBE60 and 0x1AF250), and net_006's `0xFBCE0` (EAX/ECX/EDX) matches in the harness. When the game passes
+the third int on the stack, the cause is in the body (R2), not a limit.
+
+Game-wide tally, from `scan_game.py` over the 4345 function starts in 0x11000-0x1CF05E:
+
+| Register parameters | Count |
+|---|---|
+| EAX | 1601 |
+| ECX | 1543 (includes thiscall/virtual) |
+| ESI | 751 |
+| EDI | 526 |
+| EBX | 403 |
+| EDX | 396 |
+| at least one XMM | 147 |
+
+### R5. Callee-pop comes only from the declared convention
+
+| Declared | Stack remainder popped by |
+|---|---|
+| non-static member (thiscall) | callee (`ret N`), also when `this` moved to a register or was dropped as unused |
+| `__stdcall`, `__fastcall` | callee (e15 F4: `ret 4`) |
+| free / static member / `__cdecl` | caller |
+| `__declspec(noreturn)` | nobody: the caller doesn't pop after the call (e30) |
+
+LTCG does **not** infer noreturn from an infinite loop: the caller still pops (e30 V0). So a call with
+pushed arguments, no `add esp` and a callee with no `ret` means the declaration says
+`__declspec(noreturn)`. Example: 0x214B0 `ShowDiscError`, previously misread as "callee-popped".
+
+Explicit `__cdecl`/`__stdcall`/`__fastcall` keywords change *only* callee-pop. Registers are still
+chosen freely (e15: `__fastcall F3` gets EAX/ECX/EDX).
+
+### R6. Callers learn the callee's clobber set
+
+Callers keep values in EAX/ECX/EDX across a call when LTCG knows the callee doesn't touch them. They
+also rely on callee-saved parameter registers being preserved. The game does this all the time:
+about 5,200 of 21,734 direct calls read ECX/EDX after the call before writing them
+(`scan_livescratch.py`). So **a stand-in's clobber set is part of its interface**:
+
+- A stand-in for `0x63670` that didn't call anything let LTCG keep `this` in EDX across it, and that
+  changed 0x86F70's convention. Adding one opaque call fixed it (flow_013 case).
+- Transitively, a stand-in's convention depends on its own callees' conventions and clobbers. That is
+  why "the same stand-in gets different conventions in different builds" (R7).
+
+### R7. Things that do **not** change a convention
+
+All of these were tested against a fixed callee body:
+
+- **Callers:** their number (1 to 300 caller functions; e03, e14), their register pressure, values
+  already in registers at the call, nested calls in the argument list (e12 W1-W5), and whether they
+  pass constants, globals or stack values.
+- **Order and placement:** definition order, module order, the callee coming from a `.lib`, call depth
+  up to 80 (e13), and program size up to 12,000 functions in 40 modules (e16).
+- **Flags:** the callee's or caller's module flags (`/Os /O1 /Ot /Ob0 /Oy- /Og /G7 /GA /Gs /Zi /Z7 /GR
+  /GX /Gm /Oi- /Op /Zp4 /J /vd0 /GF- /Gy- /Oa /Ow`; e05, e08) and link options (`/OPT:ICF /OPT:NOREF
+  /FIXED:NO /DEBUG`).
+- **Names and noise:** symbol names, unrelated functions (e17), and the convention keywords (except
+  for callee-pop, R5).
+
+### Why the pilots' symptoms happened
+
+| Reported symptom | Actual cause | Fix |
+|---|---|---|
+| "The game passes at most two int args in registers; the harness uses EDX for the third" (`WStrNCpy`, `WStrNCat`, `IntToWStr`, `Utf8ToUnicode`, 0x32D80) | In the original the third parameter was address-taken (or otherwise memory-homed, R2). The body is identical either way | `CONV_STACK(size)`: `WStrNCpy`/`WStrNCat` now **match**. e19 V3/V4 reproduce 0x1B2E20's entry `mov edx,[esp+4]; push esi; mov si,[ecx]` byte for byte |
+| "`out` in EAX in the game, on the stack for the stand-in" (FormatNumber = 0x1B2EF0) | The stand-in used `out` late (after the digit loop, R2) | A stand-in that uses `out` and `value` first: 0x59BD0 **matches** |
+| "Same stand-in, different conventions in different TU builds" / "`this` in EBX in one build, on the stack in another" (CHudWidget::Init) | The stand-in's allocation depends on its callees and on which uses can be memory operands, and those differ per build | Pin every stack parameter and `this`: SAME in hud_004/006/007/014 |
+| "`this` on the stack in the game, EAX in the harness" (0x146E0, 0x155420, 0x1552E0, CLoadQueue::Load) | `this` memory-homed in the original, most likely by inline asm or code naming it | `CONV_STACK_THIS()`: all SAME |
+| "ESI/EDX swapped" / "`this` in EDX instead of ESI" | A stand-in callee clobbers less than the real one (R6), so LTCG keeps the value in a scratch register | Give stand-ins an opaque call |
+| "Callee-popped stack args" for ShowDiscError | It never returns (R5) | `__declspec(noreturn)` |
+| `ret 4` with no `this` (0x61FC0) | The original is a member with unused `this`, or `__stdcall`. A cdecl free function can never be callee-pop | `__stdcall` (or a member) |
+
+## Recipes
+
+### Reading the original
+
+Run `python research/phase4/convprobe.py xbe 0x<va> --callers 3 --dis x` and read:
+
+- `regs[...]`: argument registers;
+- `stack[+4,...]`: stack arguments;
+- `ret N`: callee-pop;
+- the call sites, which give the value-to-register mapping. The last push is `[esp+4]`.
+
+Then decide per parameter, using the table below.
+
+### Stand-in recipes (the body is free; only the interface must match)
+
+Write the stand-in in this order, then check with `convprobe match ... --target 0x<va>=<symbol>`:
+
+1. **Declaration.** Callee-pop: a member function (or `__stdcall`). Caller-pop: a free or static
+   function. No `ret`: `__declspec(noreturn)`, with an infinite loop in the body.
+2. **Stack parameters.** Put `CONV_STACK(p)` on *every* parameter the original takes on the stack, and
+   `CONV_STACK_THIS()` if `this` is on the stack. Use `CONV_STACK_ASM(r)` for reference parameters.
+   Pin all of them, not just the one that moved, so other builds can't move them back.
+3. **Scratch-register parameters (EAX/ECX/EDX).** Use them **first**, before any call, in declaration
+   order: first declared → EAX, then ECX, then EDX. For a register out of order, make the first use
+   demand it. To give `p` ECX, pass it as `this` to a pinned method (or as a shift count). For EDX,
+   make it the second argument of a pinned `__fastcall` function.
+4. **Callee-saved parameters (ESI/EDI/EBX).** Use the parameter at least twice *after* an opaque call
+   and never write the register again. Reverse declaration order decides which register: the last such
+   parameter → ESI, the one before → EDI, then EBX.
+5. **Scratch arrival copied to callee-saved** (the original starts `mov ebx,ecx` / `mov esi,eax`). Do
+   as in step 4, but make the callee write that register later: reuse it in a loop after the
+   parameter's last use, or end with a tail call.
+6. **Clobbers.** If the original calls anything, include an opaque call
+   (`static void (*volatile g_fp)(); ... g_fp();`). That clobbers EAX/ECX/EDX and preserves
+   callee-saved registers, like a real call. Otherwise mirror the original's register use.
+7. **Distinct bodies.** ICF folds identical stand-ins, so give each one its own globals.
+
+| Original (from convprobe) | Stand-in shape |
+|---|---|
+| `this`=stack, `ret 4` | member; `CONV_STACK_THIS();` |
+| `this` + id on stack, arg=EDI, `ret 0xC` (0x146E0) | member; `CONV_STACK_THIS(); CONV_STACK(id);` and the real body (`arg` used after calls) |
+| `regs[eax ecx]`, 2 stack args, caller-pop (0x1B2EF0) | free; pin the last two; `g_a = out; g_b = value; g_fp(); g_c = p3; g_d = p4;` |
+| `this`=ECX, int=EAX, 3 stack args, callee-pop, copies to EBX/ESI (0x86F70) | member; pin the three; body uses `this`/int after an opaque call, then a loop that reuses EBX/ESI |
+| `this`=ESI, 2 stack args, `ret 8` (0x1B33A0) | member; pin both; opaque call; `this` used twice and to the very end |
+| stack args, no `ret`, caller doesn't pop (0x214B0) | `__declspec(noreturn)` declaration; pins; `for (;;) g_fp();` |
+| only `push`ed args, `ret N`, no `this` (0x61FC0) | `__stdcall` or a member with unused `this`; pins |
+| all standard (`push`, `this`=ECX) | `PIN_FUNC` / `PIN_METHOD` (address taken), plus an opaque call |
+
+### Target recipes (the body must match)
+
+- If the convention differs but the body is identical, the original memory-homed a parameter. Add
+  `CONV_STACK(p)` (or `CONV_STACK_THIS()`): it emits no code. In the original this was probably debug
+  code or a macro that takes the address, which the compiler sees even after the code is removed.
+- If the convention differs *and* registers inside the body differ, fix the body first.
+  `Utf8ToUnicode`, `IntToWStr`'s `dst` and `CLoadQueue::Cancel` all differ in internal allocation too,
+  and the entry follows the allocation.
+- Check the stand-ins first (`--target` lines). A target can't match while a callee's convention or
+  clobber set is wrong.
+- Proposed home for the macros: `include/core/conv.h` (usable from `src/`), plus a note in
+  `DECOMP_WORKFLOW.md`. They're in `research/phase4/conventions/conv.h` until someone who owns
+  `include/` moves them.
+
+```cpp
+#define CONV_STACK(x)      { const void *conv_pin_##x = (const void *)&(x); (void)conv_pin_##x; }
+#define CONV_STACK_THIS()  if (0) { __asm mov eax, this }
+#define CONV_STACK_ASM(x)  if (0) { __asm mov eax, x }
+```
+
+## convprobe
+
+`research/phase4/convprobe.py` reads a convention off machine code. It reports:
+
+- `regs[...]`: registers read before written, with pushes of popped callee-saved registers excluded and
+  registers forwarded to direct callees included;
+- `xmm[...]`;
+- `stack[+4,...]`: stack slots read above the return address;
+- `ret N`.
+
+It follows jump tables and treats `lea r,[r]` / `mov r,r` padding as no-ops.
+
+```sh
+# the original: convention, 3 call sites with their argument set-up, disassembly
+python research/phase4/convprobe.py xbe 0x146E0 --callers 3 --dis x
+
+# a scratch build: conventions of chosen symbols, the original next to it
+python research/phase4/convprobe.py build my.cpp --sym WStrNCpy --target 0x1b2e20=WStrNCpy --callers 2
+
+# harness.py's comparison (into build/agent_conv/match/), with per-target conventions and stand-in checks
+python research/phase4/convprobe.py match src/gamemodes/gamemodes_002.cpp \
+    harness/gamemodes/gamemodes_002.drv.cpp harness/gamemodes/gamemodes_002.statemachine.cpp \
+    --target 0x146e0=?SetState --target 0x61fc0=SetupFrontEnd
+```
+
+`match` prints `MATCH`/`differs` per target. For each differing target it prints
+`conv orig`/`conv build`, and for each `--target` a `[check] SAME|DIFF` line comparing a stand-in with
+the original it replaces.
+
+Limits:
+
+- `maybe[ecx]` is a prologue `push ecx` (a stack reservation or a spill);
+- stack offsets after calls through unknown pointers can be off, so `[check]` compares only the
+  argument area;
+- a function with no `ret` shows `no ret (noreturn?)`.
+
+Helpers in `research/phase4/conventions/`:
+
+| Script | Does |
+|---|---|
+| `run.py` | Builds experiment files (`-D`, per-file flags `file.cpp@/Os`) and prints conventions |
+| `scan_game.py` | Tallies the whole game |
+| `nested.py` | Finds stack arguments pushed before a nested call |
+| `scan_livescratch.py` | Counts scratch values kept live across calls |
+| `validate.py` | Runs the validations below |
+
+## Validation
+
+`python research/phase4/conventions/validate.py` copies the current `src/` and `harness/` files, runs
+the match, applies the recipe as scripted edits, and matches again. Results on 2026-10-02:
+
+| Case | Recipe | Before → after |
+|---|---|---|
+| `string_001` 0x1B2E20 `WStrNCpy` | `CONV_STACK(size)` in the target | differs → **MATCH** |
+| `string_001` 0x1B2EA0 `WStrNCat` | `CONV_STACK(size)` | differs → **MATCH** (TU 2/7 → 4/7) |
+| `hud_014` 0x59BD0 `CSpeedWidget::Update` | FormatNumber stand-in: out/value first, two pins, opaque call | differs → **MATCH**; stand-in DIFF → SAME |
+| `gamemodes_002` 0x23BD0 `ReturnToFrontEnd` | SetState `CONV_STACK_THIS(); CONV_STACK(id);`, SetupFrontEnd `__stdcall` | differs → **MATCH** (TU 3/3); both stand-ins SAME |
+| `hud_006` 0x511C0 `CButtonWidget::Init` | CHudWidget::Init: `this` + 4 stack ints pinned | stand-in DIFF → SAME in hud_004/006/007/014. The target still differs in the scheduling of the `Find` set-up, a non-convention difference |
+| `core/loadqueue` | Load `CONV_STACK_THIS()`; `__declspec(noreturn) ShowDiscError` (header shadowed in the case dir); Open: pins + `this` used after calls and to the end | Load: convention now SAME (remaining: `push edi` placement). Update: `this` now EDI like the game, first half matches. Open stand-in SAME |
+| `flow_013` stand-ins 0x146E0/0x155420/0x1552E0/0x86F70 | stack pins; `Reset` stand-in clobbers; Show reuses EBX/ESI | all four DIFF → SAME. Targets still differ in their own bodies (tail duplication, allocation) |
+| `flags_loops` 0x4E300 `SetHidden` | `CONV_STACK(hide)` | bool now on the stack, `ret 4` as in the game; `this` EDX vs EDI is body allocation (the game's loop keeps `i` in EBP) |
+
+Score: 4 targets newly match, and 10 stand-ins move from DIFF to SAME. Everything that still differs
+is a body or allocation difference, not an unexplained convention.
+
+## Open questions
+
+- **Container constructors take `this` in a callee-saved register in the game** (0x134F80 ESI,
+  0x15790, 0x1A9930, 0xFC3D0). The out-of-line sub-constructor (0x134FE0, a leaf touching only
+  EAX/ECX) leaves EDX intact, and the harness exploits that (`this`=EDX, tail-jump initialiser). The
+  game doesn't, although it exploits scratch preservation elsewhere (R6). One hypothesis: the
+  `.CRT$XCU` initialisers and constructors are compiled in an order where the sub-constructor's clobber
+  set isn't known yet. Untested.
+- **A tie between homes:** in `FindSound` (0x1C9E50) the game homes stack-arriving `flags` in EDI and
+  register-arriving `id` in EBX. The harness swaps them, and body orderings don't change that. The
+  reverse-declaration rule of R3 predicts the game's version, so stack-arriving parameters are probably
+  allocated in a different pass.
+- `CLoadQueue::CLoadQueue` (`this` EDX in the game, EAX in the harness) and `IntToWStr`'s `dst` (EAX in
+  the game, stack in the harness) look like body-shape differences. Not resolved.
+- `d3d8ltcg.lib` callees take the resource in ECX in the game. The real library is CIL and takes part
+  in LTCG, so linking it into the harness, instead of stand-ins, should reproduce this. Untested.
+
+## Experiments index (`research/phase4/conventions/`)
+
+| File | Question |
+|---|---|
+| e01_argcount | How many ints go in registers (3, EAX/ECX/EDX) |
+| e02/e03_ncpy_callers | WStrNCpy alone; caller populations |
+| e04_order, e07_cycle, e09_cycle3 | Definition order, recursion, which cycle member stays standard |
+| e05_callee/e05_caller | Per-module flags |
+| e06_body | Body shapes: late use, use across a call, pressure, shift, unused |
+| e08_32d80, e11, e12_nested | 0x32D80 reproduced; type and nested-call variants |
+| e13_deep, e14_many, e16 (gen_big.py) | Depth, 300 callers, 12,000-function program |
+| e15_keywords | `__cdecl`/`__stdcall`/`__fastcall` on internal functions |
+| e17_u2u | Irrelevant perturbations |
+| e18_perm | Parameter order |
+| e19_ref, e20_natural, e23_noop, e28_pinforms | What pins a parameter to the stack |
+| e21_this, e22_thisstack, e24_deadasm | Getting `this` onto the stack |
+| e25_order, e27_sinks | Register choice by first use (shift, pinned thiscall/fastcall, memset/memcpy, partial width) |
+| e26_saved, e29_copy, e31_tiebreak, e35_savedorder | Callee-saved homes, order, direct vs copied |
+| e30_noreturn | Callee-pop and noreturn |
+| e32_types, e33_floats, e34_pins | float/double/bool/char/short/__int64/struct/`__m128`; pins on each kind |

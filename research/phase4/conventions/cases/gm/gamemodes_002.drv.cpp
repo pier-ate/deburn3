@@ -1,0 +1,50 @@
+// Harness driver for src/gamemodes/gamemodes_002.cpp.
+#include "game/raceobj.h"
+#include "gamemodes/gamemode.h"
+#include "cg1/statemachine.h"
+#include "gamemodes/task.h"
+
+struct CFrontEndRequest { int m_data[8]; };
+
+// Stand-ins for globals owned by other TUs.
+CRaceObj         g_race;
+bool             g_noFrontEndReturn;
+CFrontEndRequest g_frontEndRequest;
+CStateMachine    g_frontEndFlow;
+float            g_frameTime;
+int              g_sink;
+
+void CStateMachine::Init(int, const CStateEntry *, CStateClock *) {}
+void CStateMachine::Shutdown() {}
+void CStateMachine::Update() {}
+void CStateMachine::Notify(int, int) {}
+void CStateMachine::OnLeave(CState *, int) {}
+void CStateMachine::OnEnter(CState *, int) {}
+
+void ReturnToFrontEnd();
+
+// A mode that overrides slot 64 like 0x29810: skip the drain while the racer's boost is locked,
+// otherwise tail-call the base.
+class CModeStub : public CGameMode
+{
+public:
+    virtual void DrainBoost(CRacer *racer, int unused, int reason);
+};
+
+void CModeStub::DrainBoost(CRacer *racer, int unused, int reason)
+{
+    if (!racer->m_boostLocked)
+        CGameMode::DrainBoost(racer, unused, reason);
+}
+
+CModeStub g_mode;
+CRacer    g_racer;
+
+extern "C" __declspec(dllexport) void HarnessEntry(CGameMode *mode, int reason)
+{
+    if (!g_noFrontEndReturn)            // 0x267F6: the caller tests the flag too
+        ReturnToFrontEnd();
+    mode->DrainBoost(&g_racer, 0, reason);
+    if (mode->Slot63())
+        g_sink++;
+}

@@ -52,6 +52,7 @@ MSYS_NO_PATHCONV=1 python tools/xdvdfs.py extract /default.xbe orig/default.xbe
 python tools/xbeinfo.py orig/default.xbe           # header, sections, cert, XDK library versions
 python tools/xbedis.py orig/default.xbe 0x3c8a0 40 # disassemble 40 instructions at a virtual address
 python tools/xbedis.py orig/default.xbe --callers 0x3c8a0   # direct call/jmp sites targeting an address
+python tools/convprobe.py xbe 0x146E0 --callers 3        # the original's calling convention for a function, plus call sites
 python tools/xbedata.py 0x3B191C 4 --as float     # dump data at a VA (dword|ptr|float|double|word|byte|str|wstr); also --xcu N, --find-float V
 python tools/xbe.py dump orig/default.xbe          # every header/cert/section/library field
 python tools/xbe.py diff orig/default.xbe other.xbe

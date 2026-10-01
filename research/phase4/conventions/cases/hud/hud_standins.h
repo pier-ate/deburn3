@@ -1,0 +1,475 @@
+// Stand-ins shared by the HUD widget drivers (included by harness/hud/<tu>.standins.cpp).
+// They are definitions of functions owned by other TUs, written so that LTCG gives them the same
+// register conventions as the originals. Each notes the original convention.
+#include <xmmintrin.h>
+
+#include "hud/hudwidget.h"
+#include "../../conv.h"
+
+// ---- sprite pools (0x1C6850 alloc: this=ECX, pool=EAX, parent on stack, ret 4;
+//      0x1C68C0 free: this on stack, pool=ECX, sprite=EAX, ret 4)
+struct CPoolNode
+{
+    CPoolNode  *next;
+    CPoolNode  *prev;
+    CHudSprite  spr;
+};
+struct CPoolHeader
+{
+    char        pad[0x10];
+    CPoolNode  *freeList;
+};
+struct CPoolRec
+{
+    int          id;
+    CPoolHeader *hdr;
+    CPoolNode   *used;
+    int          pad;
+};
+
+CHudSprite *CHudView::AllocSprite(int pool, CHudSprite *parent)
+{
+    CPoolRec *rec = &((CPoolRec *)pools)[pool];
+    CPoolNode *n = rec->hdr->freeList;
+    if (n) {
+        rec->hdr->freeList = n->next;
+        if (n->next)
+            n->next->prev = 0;
+        n->next = rec->used;
+        if (rec->used)
+            rec->used->prev = n;
+        rec->used = n;
+    }
+    n->spr.parent = parent;
+    return &n->spr;
+}
+
+void CHudView::FreeSprite(int pool, CHudSprite *spr)
+{
+    CPoolRec *rec = &((CPoolRec *)pools)[pool];
+    CPoolNode *n = (CPoolNode *)((char *)spr - 8);
+    if (n->next)
+        n->next->prev = n->prev;
+    if (n->prev) {
+        n->prev->next = n->next;
+        n->prev = 0;
+    } else {
+        rec->used = n->next;
+    }
+    n->next = rec->hdr->freeList;
+    if (n->next)
+        n->next->prev = n;
+    rec->hdr->freeList = n;
+}
+
+// ---- 0xF67B0 text measure (text=EAX, flags on the stack, caller pops, ret XMM0) and 0xF68E0
+//      text layout (sprite + 7 more on the stack, ret 0x20, pivot=ECX, text=EAX)
+struct CGlyph
+{
+    float  advance;     // 0x00
+    char   pad04[0x10 - 4];
+    float  left;        // 0x10
+    char   pad14[0x18 - 0x14];
+    float  width;       // 0x18
+    unsigned short ch;  // 0x1C
+    char   pad1e[2];
+};
+
+struct CFontGlyphs
+{
+    char    pad[0x1C];
+    CGlyph *end;        // 0x1C
+    CGlyph *hash[128];  // 0x20
+};
+
+static CGlyph *FindGlyph(CFontGlyphs *f, unsigned short c)
+{
+    CGlyph *g = f->hash[c & 0x7F];
+    while (g->ch != c && g != f->end)
+        g++;
+    return g;
+}
+
+float HudMeasureText(const wchar_t *text, unsigned char flags)
+{
+    CFontGlyphs *font = (CFontGlyphs *)g_hudFont;
+    float spacing = 0.0f;
+    if (flags & 0x20)
+        spacing = FindGlyph(font, ' ')->width * 0.5f;
+    CGlyph *g = FindGlyph(font, *text);
+    bool any = g->advance >= 0.0f;
+    float w = 0.0f;
+    if (!(flags & 0x40))
+        w -= g->left;
+    for (text++; *text; text++) {
+        w = g->width + w + spacing;
+        g = FindGlyph(font, *text);
+        if (!any && g->advance >= 0.0f)
+            any = true;
+    }
+    if (!any)
+        return 0.0f;
+    return w + g->left + g->width;
+}
+
+inline CVec4 MinV(const CVec4 *a, const CVec4 *b)
+{
+    CVec4 r;
+    __asm
+    {
+        mov     esi, a
+        mov     edi, b
+        movaps  xmm0, [esi]
+        minps   xmm0, [edi]
+        movaps  r, xmm0
+    }
+    return r;
+}
+
+inline CVec4 Scale(const CVec4 &a, float s)
+{
+    CVec4 r;
+    float t = s;
+    *(__m128 *)&r = _mm_mul_ps(*(const __m128 *)&a, _mm_load1_ps(&t));
+    return r;
+}
+
+void HudDrawText(CHudSprite *spr, void *ctx);
+void HudDrawTextClipped(CHudSprite *spr, void *ctx);
+void HudDrawNothing(CHudSprite *spr, void *ctx);
+
+void CHudSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
+                         float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
+                         const wchar_t *text)
+{
+    CHudSprite *spr = this;
+    CVec4 white;
+    white.x = white.y = white.z = white.w = 1.0f;
+    float w = HudMeasureText(text, flags);
+    float sx, inv = 0.0f;
+    HudDrawFn fn;
+    if (w > 0.0f) {
+        sx = MinF(w * height * scale, maxWidth);
+        inv = 1.0f / w;
+        fn = (flags & 0x10) ? HudDrawTextClipped : HudDrawText;
+    } else {
+        sx = height;
+        fn = HudDrawNothing;
+    }
+    CVec4 c;
+    if (flags & 8) {
+        c = *colour;
+    } else {
+        c.x = c.y = c.z = 1.0f;
+        c.w = colour->w;
+    }
+    CVec2 offset(pivot->x * sx, pivot->y * height);
+    spr->pos = CVec2(pos->x - offset.x, pos->y - offset.y);
+    spr->size = CVec2(sx, height);
+    spr->colour = c;
+    spr->draw = fn;
+    *(const wchar_t **)&spr->u = text;
+    unsigned char *b = (unsigned char *)spr + 0x30;
+    float *f = (float *)((char *)spr + 0x24);
+    f[1] = 1.0f / sx;
+    f[2] = 1.0f / height;
+    f[0] = inv;
+    CVec4 c1 = Scale(MinV(colour, &white), 255.0f);
+    b[0] = (unsigned char)c1.x;
+    b[1] = (unsigned char)c1.y;
+    b[2] = (unsigned char)c1.z;
+    CVec4 c2 = Scale(MinV(colour2, &white), 255.0f);
+    b[4] = (unsigned char)c2.x;
+    b[5] = (unsigned char)c2.y;
+    b[6] = (unsigned char)c2.z;
+    b[3] = flags;
+    b[7] = 0;
+}
+
+void HudDrawText(CHudSprite *spr, void *ctx) { spr->v = 1.0f; }
+void HudDrawTextClipped(CHudSprite *spr, void *ctx) { spr->v = 2.0f; }
+void HudDrawNothing(CHudSprite *spr, void *ctx) {}
+
+extern "C" __declspec(naked) void _ftol2()
+{
+    __asm
+    {
+        fistp   qword ptr [esp - 8]
+        mov     eax, [esp - 8]
+        mov     edx, [esp - 4]
+        ret
+    }
+}
+
+void HudDrawBar(CHudSprite *spr, void *ctx)
+{
+    spr->u = *(float *)ctx;
+}
+
+// ---- 0x4E100 CHudWidget::Init: this + 4 ints on the stack (ret 0x14), nPools=CX, player=AL
+//      0x53DE0 CHudWidget::Register: this=ECX, owner=EDX, player=EAX, 3 ints on the stack (ret 0xC)
+//      0x53BE0 CHudView::AnchorPos: this on the stack, return slot=EAX, anchor=EDX (ret 4)
+//      0x1C15A0 CSpriteLayer::CreateNode: this=EDX, pos=EDI, scale=ESI, colour on the stack (ret 4)
+struct CSpriteLayer
+{
+    char        pad[0x40];
+    CPoolHeader *pool;      // 0x40
+    CPoolNode   *used;      // 0x44
+
+    CHudSprite *CreateNode(const CVec2 &pos, const CVec2 &scale, const CVec4 &colour);
+};
+
+int g_hudMaxPools, g_hudMaxSprites, g_hudMaxTexts;
+
+void CHudWidget::Register(CHud *owner, int player, int nPools, int nSprites, int nTexts)
+{
+    char *v = (char *)&owner->views[player];
+    m_poolId = *(short *)(v + 0x58);
+    *(int *)(v + 0x58) += nPools;
+    *(int *)(v + 0x5C) += nSprites;
+    *(int *)(v + 0x60) += nTexts;
+    m_next = *(CHudWidget **)(v + 0x68);
+    *(CHudWidget **)(v + 0x68) = this;
+    g_hudMaxTexts = Max(*(int *)(v + 0x60), g_hudMaxTexts);
+    g_hudMaxSprites = Max(*(int *)(v + 0x5C), g_hudMaxSprites);
+    g_hudMaxPools = Max(*(int *)(v + 0x58), g_hudMaxPools);
+}
+
+CVec2 CHudView::AnchorPos(int anchor)
+{
+    if (anchor == 8)
+        return CVec2(0.0f, 0.0f);
+    float *r = (float *)((char *)this + 0x48);
+    CVec2 size(r[2] - r[0], r[3] - r[1]);
+    CVec2 off(g_hudAnchors[anchor].x * size.x, g_hudAnchors[anchor].y * size.y);
+    return CVec2(r[0] + off.x, r[1] + off.y);
+}
+
+CHudSprite *CSpriteLayer::CreateNode(const CVec2 &pos, const CVec2 &scale, const CVec4 &colour)
+{
+    CPoolNode *n = pool->freeList;
+    if (n) {
+        pool->freeList = n->next;
+        if (n->next)
+            n->next->prev = 0;
+        n->next = used;
+        if (used)
+            used->prev = n;
+        used = n;
+    }
+    CHudSprite *s = &n->spr;
+    *(CSpriteLayer **)((char *)s + 0x48) = this;
+    s->pos = pos;
+    s->size = scale;
+    s->colour = colour;
+    return s;
+}
+
+bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(nSprites);
+    CONV_STACK(nTexts);
+    CONV_STACK(anchor);
+    CONV_STACK(flags);
+    m_flags = flags;
+    m_anchor = anchor;
+    m_nPools = nPools;
+    m_player = player;
+    Register(m_owner, player, nPools, nSprites, nTexts + 1);
+    CVec2 pos = m_owner->views[m_player].AnchorPos(m_anchor);
+    CVec4 white;
+    white.x = white.y = white.z = white.w = 1.0f;
+    CVec2 scale(1.0f, 1.0f);
+    m_root = m_owner->views[m_player].layer->CreateNode(pos, scale, white);
+    return true;
+}
+
+// ---- 0x4E1B0 slot 1 (virtual, so thiscall)
+void CHudWidget::SetFade(float t, bool fadeIn, int a, int b)
+{
+    if (fadeIn)
+        t = 1.0f - t * t;
+    m_root->colour.w = t;
+}
+
+// ---- 0x194380 CRaceProgress::LapDistance (this=ECX, ret XMM0)
+float CRaceProgress::LapDistance()
+{
+    int n = g_raceState.numSplits;
+    if (n == 0)
+        return 0.0f;
+    CSplit *splits = g_raceState.splits;
+    float start = 0.0f;
+    if (split)
+        start = splits[split - 1].distance;
+    float len = splits[split].distance - start;
+    if (g_raceState.pointToPoint)
+        return splitFrac * len + start;
+    return (float)lap * splits[n - 1].distance + splitFrac * len + start;
+}
+
+// ---- 0x1B2EF0 FormatNumber (out=EAX, value=ECX, minDigits and separator on the stack, cdecl)
+inline void FillWide(wchar_t *dst, wchar_t c, int n)
+{
+    __asm
+    {
+        mov     edx, n
+        mov     ecx, edx
+        shr     ecx, 1
+        mov     edi, dst
+        movzx   eax, c
+        mov     ebx, eax
+        shl     eax, 16
+        or      eax, ebx
+        rep     stosd
+        adc     ecx, ecx
+        rep     stosw
+    }
+}
+
+// Convention-shaped stand-in (ltcg-conventions.md recipe): out=EAX, value=ECX (first uses, in
+// declaration order), minDigits/separator pinned to the stack, an opaque call to clobber EAX/ECX/EDX.
+#include "../../conv.h"
+wchar_t *volatile g_fmtOut;
+volatile unsigned g_fmtVal;
+volatile int g_fmtMin;
+volatile wchar_t g_fmtSep;
+void (*volatile g_fmtClobber)();
+wchar_t *FormatNumber(wchar_t *out, unsigned value, int minDigits, wchar_t separator)
+{
+    CONV_STACK(minDigits);
+    CONV_STACK(separator);
+    g_fmtOut = out;
+    g_fmtVal = value;
+    g_fmtClobber();
+    g_fmtMin = minDigits;
+    g_fmtSep = separator;
+    return g_fmtOut;
+}
+
+// ---- 0x1C19A0 CHudSprite::SetImage (this on the stack, ret 0x18; size=ECX, pivot=EDI, uv1=EDX)
+void HudDrawImage(CHudSprite *spr, void *ctx) { spr->v = 3.0f; }
+
+void CHudSprite::SetImage(const CVec2 *pos, const CVec4 *colour, CTexture *texture,
+                          const CVec2 *uv0, int flags, const CVec2 *size, const CVec2 *pivot,
+                          const CVec2 *uv1)
+{
+    *(CTexture **)((char *)this + 0x30) = texture;
+    *(int *)((char *)this + 0x34) = flags;
+    *(CVec2 *)&u = *uv0;
+    *(CVec2 *)((char *)this + 0x28) = *uv1;
+    CVec2 off(size->x * pivot->x, pivot->y * size->y);
+    this->pos = CVec2(pos->x - off.x, pos->y - off.y);
+    this->size = *size;
+    this->colour = *colour;
+    draw = HudDrawImage;
+}
+
+// ---- 0x2DDF0 CTexDict::Find (this=ESI, name on the stack, ret 4)
+extern "C" int __cdecl _stricmp(const char *a, const char *b);
+CTexture *CTexDict::Find(const char *name)
+{
+    for (int i = 0; i < count; i++) {
+        CTexture *t = entries[i].tex;
+        if (_stricmp(t->name, name) == 0)
+            return t;
+    }
+    return 0;
+}
+// The CRT's _stricmp (0x244C51) is outside LTCG, so it gets a standard cdecl stand-in: naked,
+// so LTCG cannot see which registers it leaves alone.
+extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
+{
+    __asm
+    {
+        mov     ecx, [esp + 4]
+        mov     edx, [esp + 8]
+    again:
+        mov     al, [ecx]
+        cmp     al, [edx]
+        jne     done
+        inc     ecx
+        inc     edx
+        test    al, al
+        jne     again
+    done:
+        movsx   eax, al
+        ret
+    }
+}
+
+// ---- 0x1585A0 IsBonusEvent (cdecl)
+static const unsigned __int64 s_bonusEvents[] = { 0x135D8070768040D4ui64, 0 };
+bool IsBonusEvent(unsigned __int64 id)
+{
+    for (const unsigned __int64 *p = s_bonusEvents; *p; p++)
+        if (*p == id)
+            return true;
+    return false;
+}
+
+// ---- 0x17310 CRaceObjHud::IsShowingReplay (this=EAX, ret AL)
+bool CRaceObjHud::IsShowingReplay()
+{
+    return *(int *)((char *)this + 0x2E1D0) != 0;
+}
+
+// ---- 0x4D990 CUVRect::CUVRect
+CUVRect::CUVRect(const CVec2 &texSize, const CVec2 &topLeft, const CVec2 &bottomRight)
+{
+    float sx = 1.0f / texSize.x;
+    float sy = 1.0f / texSize.y;
+    uv0 = CVec2(topLeft.x * sx, topLeft.y * sy);
+    uv1 = CVec2(bottomRight.x * sx, bottomRight.y * sy);
+}
+
+
+// ---- Extra callers of shared callees. Under LTCG a callee's convention depends on all of its
+// callers; the game calls CHudWidget::Init from 19 places, so a TU's single call site is not
+// representative. These exported callers stand in for the rest of the HUD.
+struct CStandinWidget : CHudWidget
+{
+    int extra[16];
+};
+CStandinWidget g_standinWidgets[4];
+
+extern "C" __declspec(dllexport) void StandinHudCallers(CStandinWidget *a, CStandinWidget *b,
+                                                      int player, int anchor)
+{
+    a->Init(1, player, 2, 1, anchor, 1);
+    b->Init(2, 0, 4, 0, 7, 2);
+    a[1].Init(1, player, 3, 1, anchor, player);
+    b[2].Init(3, 1, 1, 2, 5, anchor);
+    g_standinWidgets[0].Init(1, player, 3, 1, 7, 1);
+}
+
+// ---- HUD batch rendering (0x1C69C0 flush, 0x1C7710 polygon: pos=EAX colour=ECX, 0x1C82E0 mode=ESI)
+CVec2 g_polyPos[8];
+CVec4 g_polyColour;
+int   g_polyMode;
+void HudFlushBatch()
+{
+    g_hudBatchCount = 0;
+}
+void HudDrawPoly(CHudSprite *spr, int n, const CVec2 *uv, const CVec2 *pos, const CVec4 *colour)
+{
+    if (g_polyMode == 2)
+        return;
+    for (int i = 0; i < n; i++)
+        g_polyPos[i] = CVec2(pos[i].x + spr->pos.x + uv[i].x, pos[i].y + spr->pos.y + uv[i].y);
+    g_polyColour = *colour;
+    g_hudBatchCount++;
+}
+void HudFlush(int mode)
+{
+    if (mode == g_polyMode)
+        return;
+    if (g_hudBatchCount)
+        HudFlushBatch();
+    g_polyMode = mode;
+}
+extern "C" __declspec(naked) void __stdcall D3DDevice_SetPalette(unsigned stage, void *palette)
+{
+    __asm ret 8
+}

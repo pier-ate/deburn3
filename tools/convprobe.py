@@ -1,0 +1,516 @@
+"""convprobe: report the calling convention LTCG gave a function (or the original game used).
+
+A function's convention is read off its machine code:
+  * reg-in   registers read before they are written on some path from the entry (argument registers);
+             pushes of EBX/ESI/EDI/EBP that are popped again are saves, not reads;
+  * stack    stack slots above the return address that the body reads ([esp+4] = first stack argument);
+  * ret N    callee-pop bytes (`ret 8` = the callee pops 8 bytes);
+  * xmm-in   XMM registers read before written (float arguments).
+Call sites show which value lands in which register: for each `call` the slice of instructions since the
+previous call/label that set an argument register or push a stack argument (last push = [esp+4]).
+
+usage:
+  python tools/convprobe.py xbe 0x4E300 [0x146E0 ...] [--callers N] [--dis x]
+  python tools/convprobe.py build a.cpp [b.cpp ...] [--sym SUBSTR ...] [--callers N]
+          [--flags "/O2 ..."] [--out DIR] [--target 0xVA=SUBSTR ...] [--dis SUBSTR]
+  python tools/convprobe.py match src/x/y.cpp harness/x/y.drv.cpp [stand-ins.cpp ...]
+          [--target 0xVA=SUBSTR ...] [--sym SUBSTR ...] [--callers N] [--show]
+
+`xbe` reports the original's convention for each VA (`--callers N`: N call sites with their argument
+set-up; `--dis x`: the disassembly).
+`build` compiles the files with /GL like tools/harness.py (each file its own object, /I include and harness,
+the same CRT stubs), links a DLL with /LTCG into build/agent_conv/probe/<first file> (or --out) and
+reports every symbol matching --sym. `--target 0xVA=SUBSTR` puts the original's convention next to the
+build's. `--dis SUBSTR` also prints the disassembly of that symbol.
+`match` is tools/harness.py's comparison (same targets, same masking) built into build/agent_conv/match/,
+printing each differing target's convention (orig vs build) and, for every `--target 0xVA=SUBSTR`, a
+SAME/DIFF line comparing a *stand-in's* convention with the original it stands in for. Check the stand-ins
+first: a target can't match while a callee's convention differs.
+
+Known limits: the analysis is per function and conservative. `maybe[ecx]` marks a prologue `push ecx`
+(a 4-byte stack reservation or a spill of ECX). Stack offsets read after calls through unknown function
+pointers can be off (the probe assumes the callee popped what was pushed for it); `[check]` therefore
+compares only the argument area (`ret N` bytes for callee-pop functions). A function with no `ret`
+(never returns) is shown as `no ret (noreturn?)`; declare it `__declspec(noreturn)`.
+"""
+import argparse
+import os
+import re
+import struct
+import sys
+
+import capstone
+from capstone import x86
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import harness  # noqa: E402
+from xbe import Xbe  # noqa: E402
+
+FLAGS = "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL"
+md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+md.detail = True
+
+GPR = ["eax", "ecx", "edx", "ebx", "esi", "edi", "ebp"]
+SAVED = {"ebx", "esi", "edi", "ebp"}
+PARENT = {}
+for r in GPR + ["esp"]:
+    PARENT[r] = r
+for full, subs in {"eax": "ax al ah", "ecx": "cx cl ch", "edx": "dx dl dh", "ebx": "bx bl bh",
+                   "esi": "si", "edi": "di", "ebp": "bp", "esp": "sp"}.items():
+    for s in subs.split():
+        PARENT[s] = full
+for i in range(8):
+    PARENT[f"xmm{i}"] = f"xmm{i}"
+TRACKED = GPR + [f"xmm{i}" for i in range(8)]
+CLOBBER_ON_CALL = {"eax", "ecx", "edx"} | {f"xmm{i}" for i in range(8)}
+
+
+class Image:
+    """Code image: read(va, n), function starts (sorted), a name per start."""
+
+    def __init__(self, read, starts, names, lo, hi):
+        self.read, self.starts, self.names, self.lo, self.hi = read, starts, names, lo, hi
+        self._cache = {}
+
+    def next_start(self, va):
+        import bisect
+        i = bisect.bisect_right(self.starts, va)
+        return self.starts[i] if i < len(self.starts) else None
+
+    def func(self, va):
+        if va not in self._cache:
+            try:
+                self._cache[va] = harness.func_insns(self.read(va, 0x4000), va, self.next_start(va))
+            except ValueError:
+                self._cache[va] = []
+        return self._cache[va]
+
+    def ret_bytes(self, va):
+        """Callee-pop bytes of a function (0 for caller-pop), or None if unknown."""
+        rets = [i for i in self.func(va) if i.mnemonic == "ret"]
+        if not rets:
+            return None
+        r = rets[0]
+        return r.operands[0].imm if r.operands else 0
+
+
+def xbe_image():
+    xb = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    starts = harness.original_function_starts()
+    return Image(xb.read_va, starts, {}, 0x11000, 0x2CC200)
+
+
+def dll_image(dll, mapf):
+    base, tva, text = harness.pe_text(dll)
+    syms = harness.map_symbols(mapf)
+    names = {}
+    for s, v in syms.items():
+        names.setdefault(v, s)
+
+    def read(va, n):
+        o = va - tva
+        if not 0 <= o < len(text):
+            raise ValueError(hex(va))
+        return text[o:o + n]
+    return Image(read, sorted(set(v for v in syms.values() if tva <= v < tva + len(text))), names, tva, tva + len(text)), syms
+
+
+def regs_rw(ins):
+    try:
+        r, w = ins.regs_access()
+    except capstone.CsError:
+        return set(), set()
+    rd = {PARENT.get(ins.reg_name(x)) for x in r} - {None}
+    wr = {PARENT.get(ins.reg_name(x)) for x in w} - {None}
+    ops = ins.operands
+    # zeroing idioms read nothing
+    if ins.mnemonic in ("xor", "sub", "sbb", "pxor", "xorps") and len(ops) == 2 and \
+            ops[0].type == x86.X86_OP_REG and ops[1].type == x86.X86_OP_REG and ops[0].reg == ops[1].reg:
+        rd.discard(PARENT.get(ins.reg_name(ops[0].reg)))
+    # partial writes (mov al, x) keep the rest of the register: treat as read+write only for 8/16-bit
+    return rd, wr
+
+
+_ANALYSING = set()
+_CONV = {}
+
+
+def analyse(img, va):
+    """Convention of the function at va: dict(reg_in, xmm_in, stack, ret, n_ins). Registers that are only
+    forwarded to a direct callee count as read (the callee's own reg-in, followed recursively)."""
+    key = (id(img), va)
+    if key in _CONV:
+        return _CONV[key]
+    if va in _ANALYSING:
+        return None
+    _ANALYSING.add(va)
+    try:
+        _CONV[key] = r = _analyse(img, va)
+    finally:
+        _ANALYSING.discard(va)
+    return r
+
+
+def _analyse(img, va):
+    ins = img.func(va)
+    if not ins:
+        return None
+    by_addr = {i.address: k for k, i in enumerate(ins)}
+    pops = {ins_.op_str for ins_ in ins if ins_.mnemonic == "pop"}
+    # successors
+    succ = []
+    for k, i in enumerate(ins):
+        s = []
+        m = i.mnemonic
+        is_imm = bool(i.operands) and i.operands[0].type == x86.X86_OP_IMM
+        if m == "jmp" and not is_imm and i.operands[0].type == x86.X86_OP_MEM and i.operands[0].mem.index                 and i.operands[0].mem.scale == 4 and not i.operands[0].mem.base:
+            tbl = i.operands[0].mem.disp & 0xFFFFFFFF  # jump table: follow entries inside the function
+            try:
+                raw = img.read(tbl, 4 * 256)
+            except ValueError:
+                raw = b""
+            for n in range(len(raw) // 4):
+                t = struct.unpack_from("<I", raw, 4 * n)[0]
+                if t not in by_addr:
+                    break
+                s.append(by_addr[t])
+        elif m == "ret" or (m == "jmp" and not is_imm):
+            pass
+        elif m.startswith("j") and is_imm:
+            t = i.operands[0].imm
+            if t in by_addr:
+                s.append(by_addr[t])
+            if m != "jmp" and k + 1 < len(ins):
+                s.append(k + 1)
+        elif k + 1 < len(ins):
+            s.append(k + 1)
+        succ.append(s)
+    # forward must-defined analysis + esp tracking (entry: esp delta 0, [esp] = return address)
+    ALL = frozenset(TRACKED)
+    defined = [None] * len(ins)
+    delta = [None] * len(ins)
+    ebpd = [None] * len(ins)
+    defined[0], delta[0], ebpd[0] = frozenset(), 0, None
+    reg_in, stack, maybe = set(), set(), set()
+    pushes_since_call = [0] * len(ins)
+    work = [0]
+    while work:
+        k = work.pop()
+        i = ins[k]
+        d, dl, eb, psc = set(defined[k]), delta[k], ebpd[k], pushes_since_call[k]
+        rd, wr = regs_rw(i)
+        m = i.mnemonic
+        prologue = all(x.mnemonic == "push" for x in ins[:k])
+        if m == "push" and i.operands[0].type == x86.X86_OP_REG and i.op_str not in d:
+            if i.op_str in SAVED and (i.op_str in pops or prologue):
+                rd = set()  # save of a callee-saved register
+            elif prologue and i.op_str in ("eax", "ecx", "edx"):
+                maybe.add(i.op_str)  # `push ecx` = reserve 4 bytes, or a spill of an argument register
+                rd = set()
+        if m == "lea" and len(i.operands) == 2 and i.operands[1].type == x86.X86_OP_MEM \
+                and i.operands[1].mem.base == i.operands[0].reg and not i.operands[1].mem.index \
+                and i.operands[1].mem.disp == 0:
+            rd = set()  # lea ecx,[ecx]: alignment padding
+        if m == "mov" and len(i.operands) == 2 and i.operands[0].type == x86.X86_OP_REG                 and i.operands[1].type == x86.X86_OP_REG and i.operands[0].reg == i.operands[1].reg:
+            rd = set()  # mov edi,edi: alignment padding
+        if m in ("call", "jmp") and i.operands and i.operands[0].type == x86.X86_OP_IMM:
+            t = i.operands[0].imm
+            if img.lo <= t < img.hi and t != va and (m == "call" or t not in by_addr):
+                sub = analyse(img, t)
+                if sub:
+                    rd |= set(sub["reg_in"]) | set(sub["xmm_in"])
+        for r in rd:
+            if r in TRACKED and r not in d:
+                reg_in.add(r)
+        # stack argument reads
+        for op in i.operands:
+            if op.type == x86.X86_OP_MEM:
+                b = i.reg_name(op.mem.base) if op.mem.base else None
+                off = None
+                if b == "esp" and dl is not None:
+                    off = op.mem.disp + dl
+                elif b == "ebp" and eb is not None:
+                    off = op.mem.disp + eb
+                if off is not None and off >= 4 and not op.mem.index:
+                    stack.add(off)
+        d |= wr
+        if m == "call":
+            d |= CLOBBER_ON_CALL
+        # esp bookkeeping
+        ndl, neb = dl, eb
+        if dl is not None:
+            if m == "push":
+                ndl = dl - 4
+                psc += 1
+            elif m == "pop":
+                ndl = dl + 4
+            elif m in ("sub", "add") and i.operands[0].type == x86.X86_OP_REG and i.op_str.startswith("esp,"):
+                if i.operands[1].type == x86.X86_OP_IMM:
+                    ndl = dl - i.operands[1].imm if m == "sub" else dl + i.operands[1].imm
+                else:
+                    ndl = None
+            elif m == "and" and i.op_str.startswith("esp,"):
+                ndl = None
+            elif m == "mov" and i.op_str == "ebp, esp":
+                neb = dl
+            elif m == "mov" and i.op_str == "esp, ebp":
+                ndl = eb
+            elif m == "call":
+                t = i.operands[0].imm if i.operands[0].type == x86.X86_OP_IMM else None
+                rb = img.ret_bytes(t) if t is not None and img.lo <= t < img.hi else None
+                if rb is None:  # unknown callee: assume it pops what was pushed for it unless an add esp follows
+                    nx = ins[k + 1] if k + 1 < len(ins) else None
+                    rb = 0 if nx is not None and nx.mnemonic == "add" and nx.op_str.startswith("esp,") else 4 * psc
+                ndl = dl + rb
+                psc = 0
+            elif "esp" in wr and m not in ("push", "pop", "call", "ret"):
+                if m == "lea" and i.op_str.startswith("esp, [ebp") and eb is not None:
+                    ndl = eb + i.operands[1].mem.disp
+                else:
+                    ndl = None
+        elif m == "mov" and i.op_str == "esp, ebp":
+            ndl = eb
+        elif m == "lea" and i.op_str.startswith("esp, [ebp") and eb is not None:
+            ndl = eb + i.operands[1].mem.disp
+        if m == "pop" and i.op_str == "ebp":
+            neb = None
+        for s in succ[k]:
+            nd = frozenset(d)
+            if defined[s] is None:
+                defined[s], delta[s], ebpd[s], pushes_since_call[s] = nd, ndl, neb, psc
+                work.append(s)
+            else:
+                meet = defined[s] & nd
+                ch = meet != defined[s]
+                if delta[s] is None and ndl is not None:
+                    delta[s] = ndl
+                    ch = True
+                if ebpd[s] is None and neb is not None:
+                    ebpd[s] = neb
+                    ch = True
+                if ch:
+                    defined[s] = meet
+                    work.append(s)
+    ret = None
+    for i in ins:
+        if i.mnemonic == "ret":
+            ret = i.operands[0].imm if i.operands else 0
+            break
+    tail = ins[-1].mnemonic == "jmp" and ins[-1].operands and ins[-1].operands[0].type == x86.X86_OP_IMM
+    gpr = [r for r in GPR if r in reg_in]
+    xmm = [r for r in TRACKED[7:] if r in reg_in]
+    maybe = sorted(maybe - reg_in)
+    return dict(reg_in=gpr, xmm_in=xmm, maybe=maybe, stack=sorted(o for o in stack if o >= 4), ret=ret, tail=tail,
+                n_ins=len(ins), size=ins[-1].address + ins[-1].size - va)
+
+
+def arg_slots(c):
+    """Stack-argument slots: all of the callee-pop area, else the offsets the body reads (<= +0x40)."""
+    if c["ret"]:
+        return list(range(4, c["ret"] + 4, 4))
+    return [o for o in c["stack"] if o <= 0x40 and o % 4 == 0]
+
+
+def same_conv(a, b):
+    return a["reg_in"] == b["reg_in"] and a["xmm_in"] == b["xmm_in"] and a["ret"] == b["ret"]         and arg_slots(a) == arg_slots(b)
+
+
+def fmt_conv(c):
+    if c is None:
+        return "(no code)"
+    st = c["stack"]
+    nslots = (c["ret"] or 0) // 4
+    hi = max([nslots * 4] + [o for o in st if o < 4 + 4 * 16])
+    slots = ",".join(f"+{o:x}" for o in range(4, hi + 1, 4) if o in st or o <= nslots * 4)
+    ret = "tail-jmp" if c["ret"] is None and c["tail"] else "no ret (noreturn?)" if c["ret"] is None else (f"ret {c['ret']:#x} (callee-pop)" if c["ret"] else "ret (caller-pop)")
+    return (f"regs[{' '.join(c['reg_in']) or '-'}]" + (f" maybe[{' '.join(c['maybe'])}]" if c["maybe"] else "")
+            + (f" xmm[{' '.join(c['xmm_in'])}]" if c["xmm_in"] else "")
+            + f" stack[{slots or '-'}] {ret}  ({c['size']:#x} bytes)")
+
+
+def call_sites(img, target, limit):
+    """Call/jmp sites of target: (site va, containing function, arg slice)."""
+    out = []
+    for f in img.starts:
+        fi = img.func(f)
+        for k, i in enumerate(fi):
+            if i.mnemonic in ("call", "jmp") and i.operands and i.operands[0].type == x86.X86_OP_IMM \
+                    and i.operands[0].imm == target and f != target:
+                j = k - 1
+                sl = []
+                while j >= 0 and len(sl) < 10:
+                    p = fi[j]
+                    if p.mnemonic == "call" or p.mnemonic.startswith("j") or p.mnemonic == "ret":
+                        break
+                    sl.append(p)
+                    j -= 1
+                out.append((i.address, f, i.mnemonic, list(reversed(sl))))
+                if len(out) >= limit:
+                    return out
+    return out
+
+
+def show_sites(img, target, limit, name=lambda v: f"{v:#x}"):
+    for site, f, kind, sl in call_sites(img, target, limit):
+        print(f"      {kind} at {site:#x} in {name(f)}:")
+        for p in sl:
+            print(f"          {p.mnemonic} {p.op_str}")
+
+
+def disasm(img, va):
+    for i in img.func(va):
+        print(f"      {i.address:#010x}  {i.mnemonic} {i.op_str}")
+
+
+def xbe_callers(img, target, limit):
+    """XBE: callers via a raw E8/E9 scan (much faster than disassembling every function)."""
+    xb = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    s = xb.section(".text")
+    text = xb.d[s["raw"]:s["raw"] + s["rsize"]]
+    import bisect
+    n = 0
+    for mt in re.finditer(b"[\xE8\xE9]", text):
+        i = mt.start()
+        if i + 5 > len(text):
+            break
+        if s["va"] + i + 5 + struct.unpack_from("<i", text, i + 1)[0] != target:
+            continue
+        site = s["va"] + i
+        fi = img.starts[bisect.bisect_right(img.starts, site) - 1]
+        ins = [x for x in img.func(fi) if x.address <= site]
+        if not ins or ins[-1].address != site:
+            continue
+        sl = []
+        for p in reversed(ins[:-1]):
+            if p.mnemonic == "call" or p.mnemonic.startswith("j") or p.mnemonic == "ret" or len(sl) >= 10:
+                break
+            sl.append(p)
+        print(f"      {'call' if text[i] == 0xE8 else 'jmp'} at {site:#x} in {fi:#x}:")
+        for p in reversed(sl):
+            print(f"          {p.mnemonic} {p.op_str}")
+        n += 1
+        if n >= limit:
+            break
+
+
+def match(a):
+    """harness.py's comparison, building into build/agent_conv/match/<first file>, plus each target's
+    convention (original vs build) so convention differences show up first."""
+    targets = harness.find_targets(a.items)
+    name = os.path.splitext(os.path.basename(a.items[0]))[0]
+    out = a.out or os.path.join(ROOT, "build", "agent_conv", "match", name)
+    dll, mapf = harness.build([os.path.abspath(p) for p in a.items], a.flags, out)
+    img, syms = dll_image(dll, mapf)
+    base, tva, text = harness.pe_text(dll)
+    orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    oimg = xbe_image()
+    new_starts = sorted(set(syms.values()))
+    orig_img = (orig.base, orig.base + orig.hdr["size_image"])
+    new_img = (base, base + 0x1000000)
+    matched = 0
+    for va_s, sub in targets:
+        va = int(va_s, 16)
+        cand = [s for s in syms if sub in s]
+        if len(cand) != 1:
+            print(f"  {va:#010x} {sub}: symbol {'not found' if not cand else 'ambiguous'}")
+            continue
+        sva = syms[cand[0]]
+        o = harness.func_insns(orig.read_va(va, 4096), va, oimg.next_start(va))
+        n = harness.func_insns(text[sva - tva:], sva, next((v for v in new_starts if v > sva), None))
+        ok = harness.compare(o, n, orig_img, new_img, a.show)
+        matched += ok
+        oc, nc = analyse(oimg, va), analyse(img, sva)
+        print(f"  {va:#010x} {cand[0]}: {'MATCH' if ok else 'differs'}")
+        if not ok or a.show:
+            print(f"      conv orig : {fmt_conv(oc)}"); print(f"      conv build: {fmt_conv(nc)}")
+    for sub in a.sym:
+        for s in sorted((s for s in syms if sub in s), key=syms.get):
+            print(f"  [stand-in] {s}"); print(f"      {fmt_conv(analyse(img, syms[s]))}")
+            if a.callers:
+                show_sites(img, syms[s], a.callers, lambda v: img.names.get(v, f"{v:#x}"))
+    for t in a.target:  # stand-in checks: original VA = map-symbol substring
+        v, sub = t.split("=", 1)
+        cand = [s for s in syms if sub in s]
+        if len(cand) != 1:
+            print(f"  [check] {sub}: {'not found' if not cand else 'ambiguous ' + str(cand[:4])}")
+            continue
+        oc, nc = analyse(oimg, int(v, 16)), analyse(img, syms[cand[0]])
+        same = oc and nc and same_conv(oc, nc)
+        print(f"  [check] {'SAME' if same else 'DIFF'} {int(v, 16):#x} {cand[0]}")
+        if not same:
+            print(f"      orig : {fmt_conv(oc)}")
+            print(f"      build: {fmt_conv(nc)}")
+    print(f"{matched}/{len(targets)} matched")
+    return 0 if matched == len(targets) else 1
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("mode", choices=["xbe", "build", "match"])
+    ap.add_argument("items", nargs="+", help="VAs (xbe) or source files (build)")
+    ap.add_argument("--sym", action="append", default=[], help="map-symbol substring to report (build)")
+    ap.add_argument("--all", action="store_true", help="report every function in the user objects (build)")
+    ap.add_argument("--callers", type=int, default=0, help="show up to N call sites per function")
+    ap.add_argument("--flags", default=FLAGS)
+    ap.add_argument("--out", help="build directory (default build/agent_conv/probe/<first file>)")
+    ap.add_argument("--target", action="append", default=[], help="0xVA=SUBSTR: compare with the original")
+    ap.add_argument("--dis", action="append", default=[], help="print the disassembly of this symbol/VA")
+    ap.add_argument("--show", action="store_true", help="match: print every target's instruction diff")
+    a = ap.parse_args()
+
+    if a.mode == "xbe":
+        img = xbe_image()
+        for v in a.items:
+            va = int(v, 16)
+            print(f"{va:#010x}: {fmt_conv(analyse(img, va))}")
+            if a.dis:
+                disasm(img, va)
+            if a.callers:
+                xbe_callers(img, va, a.callers)
+        return
+
+    if a.mode == "match":
+        return match(a)
+    name = os.path.splitext(os.path.basename(a.items[0]))[0]
+    out = a.out or os.path.join(ROOT, "build", "agent_conv", "probe", name)
+    dll, mapf = harness.build([os.path.abspath(p) for p in a.items], a.flags, out)
+    img, syms = dll_image(dll, mapf)
+    want = []
+    for sub in a.sym:
+        want += sorted((s for s in syms if sub in s), key=syms.get)
+    if a.all:
+        objs = set()
+        for line in open(mapf, errors="replace"):
+            m = re.match(r"\s*0001:[0-9a-f]{8}\s+(\S+)\s+([0-9a-f]{8})\s+f?\s*(\S+)", line)
+            if m and m.group(3).startswith("case"):
+                want.append(m.group(1))
+    seen = set()
+    nm = lambda v: img.names.get(v, f"{v:#x}")
+    for s in want:
+        if s in seen:
+            continue
+        seen.add(s)
+        va = syms[s]
+        print(f"{s}\n    {fmt_conv(analyse(img, va))}")
+        if any(d in s for d in a.dis):
+            disasm(img, va)
+        if a.callers:
+            show_sites(img, va, a.callers, nm)
+    oimg = None
+    for t in a.target:
+        v, sub = t.split("=", 1)
+        cand = [s for s in syms if sub in s]
+        if len(cand) != 1:
+            print(f"target {sub}: {'not found' if not cand else 'ambiguous ' + str(cand[:5])}")
+            continue
+        oimg = oimg or xbe_image()
+        o = analyse(oimg, int(v, 16))
+        n = analyse(img, syms[cand[0]])
+        same = o and n and same_conv(o, n)
+        print(f"{'SAME' if same else 'DIFF'} {cand[0]}\n    orig {int(v, 16):#x}: {fmt_conv(o)}\n    build      : {fmt_conv(n)}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

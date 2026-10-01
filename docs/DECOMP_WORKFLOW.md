@@ -64,6 +64,34 @@ CRaceObj::CRaceObj()
 
 ## Stand-ins and calling conventions (the hard part)
 
+**Read `docs/research/ltcg-conventions.md`.** In short:
+- **A function's custom convention is the output of its *own* register allocation,** compiled bottom-up.
+  Callers don't change it. Each parameter arrives where the function keeps it at entry.
+- **A parameter goes on the stack** if its address is taken, it's named in inline asm, its first use is a
+  memory operand or byte/word-width, it's first used late or only on one branch, or it's used once after a call.
+  `double`, `__int64` and structs by value always go on the stack.
+- **Scratch-register parameters** take EAX, ECX, EDX in declaration order, unless the first use demands one
+  (a shift count gets ECX).
+- **A parameter used twice or more after a call** gets ESI, EDI, EBX (last-declared parameter first). It arrives
+  directly only if the callee never writes that register.
+- **Callee-pop** comes only from the declared convention: member functions, `__stdcall`, `__fastcall`.
+- **A stand-in's clobber set is part of its interface:** callers depend on exactly which registers it touches.
+
+Tools:
+- `python tools/convprobe.py xbe 0x<va> [--callers N]` shows the original's convention.
+- `python tools/convprobe.py match <src> <drv> [stand-ins]` compares the conventions in your build with the original's.
+- `harness/common/conv.h` has `CONV_STACK(p)`, `CONV_STACK_THIS()` and `CONV_STACK_ASM(p)`, which pin a parameter
+  to the stack *without emitting code*. Use them in **stand-ins**. In game source, prefer shaping the body naturally.
+
+Stand-in recipe:
+1. Pin every parameter the original takes on the stack.
+2. Use scratch-register parameters first, before any call.
+3. Use callee-saved ones twice after an opaque `g_fp()` call.
+4. Always include an opaque call if the original makes any call.
+5. Declare never-returning callees `__declspec(noreturn)`.
+
+Older notes:
+
 The pilots found that most effort goes into stand-in callees, because the callee's convention
 shapes the caller's code.
 

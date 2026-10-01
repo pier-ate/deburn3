@@ -99,6 +99,11 @@ too**. A harness context can't reproduce the fold, because whether two vtables f
 program, and with `/OPT:ICF` in the harness, stand-in dummies over-fold instead. So the harness links without
 it, and the address-mapping check treats "one original vtable → several new vtables" as a note, not a failure.
 
+## Convention selection
+
+The full rules and recipes are in [`ltcg-conventions.md`](ltcg-conventions.md). Summary: the convention is the output of
+the callee's own register allocation (bottom-up); callers don't influence it.
+
 ## Pinning a callee's convention
 
 **Taking a function's address makes LTCG keep its declared convention** (`research/phase4/pin_convention.cpp`).
