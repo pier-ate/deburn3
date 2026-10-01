@@ -1,0 +1,171 @@
+{
+ "physics": [
+  "src/physics/physics_004.cpp",
+  "src/physics/physics_005.cpp",
+  "src/physics/vehiclephysics.cpp"
+ ],
+ "ai": [
+  "src/ai/ai_002.cpp",
+  "src/ai/ai_017.cpp",
+  "src/ai/C_vt_003A9D4C.cpp",
+  "src/ai/ai_015.cpp",
+  "src/ai/ai_018.cpp",
+  "src/ai/aituning.cpp"
+ ],
+ "score": [
+  "src/score/score_002.cpp",
+  "src/score/score_001.cpp",
+  "src/score/score_008.cpp"
+ ],
+ "cg1": [
+  "src/cg1/movie/movie_006.cpp",
+  "src/cg1/online/online_004.cpp",
+  "src/cg1/render2d/render2d_003.cpp",
+  "src/cg1/movie/movie_005.cpp",
+  "src/cg1/online/online_005.cpp",
+  "src/cg1/valuedb/valuedb_001.cpp",
+  "src/cg1/timer/timer_001.cpp",
+  "src/cg1/online/online_003.cpp",
+  "src/cg1/online/online_006.cpp",
+  "src/cg1/render2d/render2d_002.cpp",
+  "src/cg1/online/online_009.cpp",
+  "src/cg1/math/geometry.cpp",
+  "src/cg1/input/pad.cpp",
+  "src/cg1/online/C_vt_003AC7CC.cpp",
+  "src/cg1/online/online_008.cpp",
+  "src/cg1/fs/filedevice.cpp",
+  "src/cg1/fs/savedevice.cpp",
+  "src/cg1/fs/fs_001.cpp",
+  "src/cg1/render2d/movieplayer.cpp",
+  "src/cg1/online/online_007.cpp",
+  "src/cg1/audio/audiostream.cpp",
+  "src/cg1/online/online_001.cpp",
+  "src/cg1/online/C_vt_003AC6F8.cpp",
+  "src/cg1/online/online_002.cpp",
+  "src/cg1/render2d/render2d_007.cpp",
+  "src/cg1/render2d/refcounted_3a9aec.cpp",
+  "src/cg1/movie/moviectl.cpp",
+  "src/cg1/valuedb/valuedb.cpp",
+  "src/cg1/online/online_010.cpp",
+  "src/cg1/render2d/render2d_001.cpp",
+  "src/cg1/audio/audioengine.cpp"
+ ],
+ "game": [
+  "src/game/game_002.cpp",
+  "src/game/game_001.cpp",
+  "src/game/game_006.cpp",
+  "src/game/locks.cpp"
+ ],
+ "gamemodes": [
+  "src/gamemodes/gamemodes_015.cpp",
+  "src/gamemodes/C_vt_003AADEC.cpp",
+  "src/gamemodes/gamemodes_012.cpp",
+  "src/gamemodes/gamemodes_008.cpp",
+  "src/gamemodes/gamemodes_005.cpp",
+  "src/gamemodes/C_vt_003AAE48.cpp"
+ ],
+ "render": [
+  "src/render/shadow.cpp",
+  "src/render/eatrax.cpp",
+  "src/render/skids.cpp",
+  "src/render/render_023.cpp"
+ ],
+ "frontend": [
+  "src/frontend/flow/flow_001.cpp",
+  "src/frontend/frontend_001.cpp",
+  "src/frontend/screens/screens_032.cpp",
+  "src/frontend/flow/C_vt_003AC1FC.cpp",
+  "src/frontend/flow/flow_020.cpp",
+  "src/frontend/widgets/widgets_003.cpp",
+  "src/frontend/screens/screens_007.cpp",
+  "src/frontend/screens/screens_003.cpp",
+  "src/frontend/flow/C_vt_003AC124.cpp",
+  "src/frontend/screens/C_vt_003AC00C.cpp",
+  "src/frontend/widgets/widgets_008.cpp",
+  "src/frontend/flow/C_vt_003AC178.cpp",
+  "src/frontend/screens/screens_018.cpp",
+  "src/frontend/widgets/C_vt_003AB5D8.cpp",
+  "src/frontend/render/render_006.cpp",
+  "src/frontend/screens/C_vt_003AC0D0.cpp",
+  "src/frontend/widgets/widgets_001.cpp",
+  "src/frontend/render/render_007.cpp",
+  "src/frontend/render/render_008.cpp",
+  "src/frontend/render/render_010.cpp",
+  "src/frontend/render/render_001.cpp",
+  "src/frontend/render/render_005.cpp",
+  "src/frontend/render/render_004.cpp"
+ ],
+ "assets": [
+  "src/assets/assets_007.cpp",
+  "src/assets/assets_006.cpp",
+  "src/assets/vehiclelist.cpp",
+  "src/assets/assets_004.cpp",
+  "src/assets/assets_010.cpp",
+  "src/assets/assets_005.cpp",
+  "src/assets/assets_011.cpp"
+ ],
+ "camera": [
+  "src/camera/camera_008.cpp",
+  "src/camera/camera_001.cpp",
+  "src/camera/camera_002.cpp",
+  "src/camera/camera_009.cpp",
+  "src/camera/camera_004.cpp",
+  "src/camera/camera_007.cpp"
+ ],
+ "world": [
+  "src/world/world_007.cpp",
+  "src/world/world_005.cpp",
+  "src/world/world_010.cpp",
+  "src/world/world_002.cpp",
+  "src/world/world_004.cpp",
+  "src/world/world_009.cpp",
+  "src/world/world_008.cpp"
+ ],
+ "profile": [
+  "src/profile/profile_002.cpp",
+  "src/profile/profile_003.cpp",
+  "src/profile/profiles.cpp"
+ ],
+ "net": [
+  "src/net/net_016.cpp",
+  "src/net/net_001.cpp",
+  "src/net/net_005.cpp",
+  "src/net/net_004.cpp"
+ ],
+ "input": [
+  "src/input/rumbletuning.cpp"
+ ],
+ "track": [
+  "src/track/gamedata.cpp",
+  "src/track/track_001.cpp",
+  "src/track/C_vt_003AA0F8.cpp",
+  "src/track/track_002.cpp"
+ ],
+ "vehicle": [
+  "src/vehicle/vehicle_008.cpp",
+  "src/vehicle/vehicle_011.cpp",
+  "src/vehicle/vehicle_007.cpp",
+  "src/vehicle/vehicle_013.cpp"
+ ],
+ "audio": [
+  "src/audio/audio_008.cpp",
+  "src/audio/audio_010.cpp",
+  "src/audio/audio_013.cpp",
+  "src/audio/audio_012.cpp",
+  "src/audio/audio_017.cpp",
+  "src/audio/audio_005.cpp",
+  "src/audio/audio_009.cpp",
+  "src/audio/audio_006.cpp",
+  "src/audio/audio_007.cpp",
+  "src/audio/audio_003.cpp",
+  "src/audio/audio_018.cpp",
+  "src/audio/audio_021.cpp"
+ ],
+ "race": [
+  "src/race/race_002.cpp"
+ ],
+ "traffic": [
+  "src/traffic/traffic_004.cpp",
+  "src/traffic/traffic_005.cpp"
+ ]
+}
