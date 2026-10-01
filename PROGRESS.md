@@ -45,6 +45,11 @@ Work top-down and tick items off. Follow `docs/DECOMP_WORKFLOW.md`. Fan out suba
 the persistent rule: harness MATCH is evidence, not proof; only the final full-link SHA-1 proves
 byte-identity.
 
+0. [ ] **Recover from the session-limit interruption (2026-10-01, reset about 1am Sydney).** Wave-1 agents stopped
+   mid-task on HTTP 429. D (game/app/assets/track) and F (world/modes/fe) are confirmed; check A (cg1), B (render),
+   C (net), E (audio/vehicle/camera) and the HUD pilot too. For each: inspect its partial files (`git status`; src/,
+   harness/, include/ and its docs/research/wave1-*.md). Resume it by messaging the same agent (it keeps its context)
+   or relaunch it with "continue from the existing partial files". Then integrate and commit as usual.
 1. [ ] Integrate the HUD pilot (src/hud, include/hud, harness/hud, docs/research/pilot-hud.md) when it reports; commit.
 2. [~] Merge shared headers from the pilots (the state machine is being resolved by wave-1 agent A as `include/cg1/statemachine.h`):
    - [x] replace `include/render/vec2.h` and `vec4.h` with `include/core` (added `CVec2::operator+`);
