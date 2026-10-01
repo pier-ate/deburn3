@@ -89,6 +89,16 @@ which makes it easy to compare source shapes side by side.
   convention (CMatrix::operator* keeps `__thiscall`; CVec4::operator- gets `this` on the stack).
 - **Float `+` is reassociated** by VC 7.1, so operand order in sums often has no effect on the code.
 
+## Folded vtables (whole-program ICF)
+
+The original stores the same vtable address for two different classes in some constructors (for example
+`0x3ABFFC` and `0x3AC084` in `CScreenMgr::CScreenMgr` 0x63B80). This is **`/OPT:ICF` folding identical
+read-only COMDAT data**: two vtables whose virtual functions all became identical were merged. The XDK's
+release configuration enables `/OPT:ICF` (`EnableCOMDATFolding=2`), and **the Phase 5 final link must use it
+too**. A harness context can't reproduce the fold, because whether two vtables fold depends on the whole
+program, and with `/OPT:ICF` in the harness, stand-in dummies over-fold instead. So the harness links without
+it, and the address-mapping check treats "one original vtable → several new vtables" as a note, not a failure.
+
 ## Pinning a callee's convention
 
 **Taking a function's address makes LTCG keep its declared convention** (`research/phase4/pin_convention.cpp`).

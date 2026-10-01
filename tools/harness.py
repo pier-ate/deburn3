@@ -187,13 +187,27 @@ def same(x, y, orig_img, new_img, pairs):
     return True
 
 
-def consistent(pairs):
-    """Every original address maps to one new address and vice versa (catches swapped globals/callees)."""
-    fwd, back = {}, {}
+def _vtables():
+    p = os.path.join(ROOT, "config", "vtables.csv")
+    if not os.path.exists(p):
+        return set()
+    return {int(l.split(",")[0], 16) for l in open(p).read().splitlines()[1:] if l.startswith("0x")}
+
+
+VTABLES = _vtables()
+
+
+def mapping_conflicts(pairs):
+    """Address pairs that break a 1:1 original<->new mapping (swapped globals/callees). Returns (fatal, notes).
+    An *original vtable* used for several classes is a whole-program ICF fold (identical vtables merged by the
+    game's link) that a synthetic harness context can't reproduce, so it's only a note."""
+    fwd, back, fatal, notes = {}, {}, [], []
     for a, b in pairs:
-        if fwd.setdefault(a, b) != b or back.setdefault(b, a) != a:
-            return False
-    return True
+        if fwd.setdefault(a, b) != b:
+            (notes if a in VTABLES else fatal).append(f"orig {a:#x} -> new {fwd[a]:#x} and {b:#x}")
+        if back.setdefault(b, a) != a:
+            fatal.append(f"new {b:#x} <- orig {back[b]:#x} and {a:#x}")
+    return fatal, notes
 
 
 def compare(orig_ins, new_ins, orig_img, new_img, show):
@@ -203,10 +217,15 @@ def compare(orig_ins, new_ins, orig_img, new_img, show):
     b = [text(i, n_lo, n_hi) for i in new_ins]
     pairs = []
     eq = [k < len(a) and k < len(b) and same(a[k], b[k], orig_img, new_img, pairs) for k in range(max(len(a), len(b)))]
-    mapping_ok = consistent(pairs)
+    conflicts, fold_notes = mapping_conflicts(pairs)
+    mapping_ok = not conflicts
+    for n in sorted(set(fold_notes))[:4]:
+        print(f"    note: original vtable folded by whole-program ICF, not reproduced here: {n}")
     ok = all(eq) and [i.size for i in orig_ins] == [i.size for i in new_ins] and mapping_ok
     if all(eq) and not mapping_ok:
-        print("    !! instructions agree but addresses map inconsistently (swapped globals or callees)")
+        print("    !! instructions agree but addresses map inconsistently (swapped globals/callees, or folding differs):")
+        for c in sorted(set(conflicts))[:8]:
+            print(f"         {c}")
     if show or not ok:
         w = max(len(s) for s in a) + 2
         for k in range(len(eq)):
