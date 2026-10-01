@@ -92,5 +92,7 @@ learned in `docs/research/ltcg-matching.md`.
 - **Shared headers:** shared types used across subsystems go in a new header named for the class.
   Report needed edits to existing shared headers instead of making them.
 - **No git:** agents don't commit; the integrating session reviews and commits.
+- **Scratch space:** agents keep throwaway scripts and builds in their own folder, `build/agent_<name>/`, never in a
+  shared scratchpad (parallel agents overwrote each other's helpers in the pilot).
 - **Ghidra:** agents never open the Ghidra project (it's single-process). They use `build/decomp`
   and the CSVs in `build/map` and `config/`.
