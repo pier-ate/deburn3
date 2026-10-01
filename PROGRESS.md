@@ -45,7 +45,7 @@ Work top-down and tick items off. Follow `docs/DECOMP_WORKFLOW.md`. Fan out suba
 the persistent rule: harness MATCH is evidence, not proof; only the final full-link SHA-1 proves
 byte-identity.
 
-0. [~] **Recover from the session-limit interruption (C net finished and committed; A, B, D, E, F and the HUD pilot resumed via SendMessage on 2026-10-02) (2026-10-01, reset about 1am Sydney).** Wave-1 agents stopped
+0. [~] **Recover from the session-limit interruption (C net, A cg1 and the HUD pilot finished and committed; B render, D game, E audio/vehicle/camera and F world/modes/fe are still running after resume) (2026-10-01, reset about 1am Sydney).** Wave-1 agents stopped
    mid-task on HTTP 429. D (game/app/assets/track) and F (world/modes/fe) are confirmed; check A (cg1), B (render),
    C (net), E (audio/vehicle/camera) and the HUD pilot too. For each: inspect its partial files (`git status`; src/,
    harness/, include/ and its docs/research/wave1-*.md). Resume it by messaging the same agent (it keeps its context)
@@ -67,6 +67,8 @@ byte-identity.
 4. [~] Rollout wave 1 **launched** (6 agents, 94 leaf TUs; `config/waves/wave1.json`; bottom-up levels in `config/waves/tu_levels.json`, 100 level-0 TUs). When they report: integrate, apply the state-machine migration from wave1-cg1.md, commit, then plan wave 2 (the remaining level-0 TUs plus level 1+). Original wave-1 plan: compute a bottom-up TU order (callees first) from `build/map/calls.csv` and
    `config/tu_split.csv`. Launch about 6 agents per wave with about 8 TUs each, in disjoint subsystems.
    Integrate, commit, update progress. Repeat waves.
+5b. [~] **Convention-selection research launched** (2026-10-02): how LTCG picks custom register conventions, plus recipes and a `convprobe` tool for stand-ins. This is the biggest blocker every agent reported (`docs/research/ltcg-conventions.md` when done). Fold the recipes into DECOMP_WORKFLOW.md and pin.h.
+5c. [ ] **State-machine migration** once agent F finishes: switch include/frontend and include/gamemodes users to `include/cg1/statemachine.h`, following the per-file list in `docs/research/wave1-cg1.md`. That includes the menuflow driver stub writing +1.0f instead of -1.0f. Re-run progress; nothing may regress.
 5. [~] Research agent **launched** (2026-10-02): identify the `.bss` per-module name hash (`ltcg-data-layout.md` open question).
 6. [ ] Regularly: `python tools/relocs.py && python tools/delink.py` (must stay byte-identical);
    `python tools/progress.py`; update the status line above and the session log below.
