@@ -27,6 +27,24 @@ Coarse picture; to be refined in Phase 2.
 | entry `0x1D2807` | XAPI or CRT startup | XBE entry point |
 | `0x2442A0` | CRT `memcpy` | sp00nznet notes; jump-table arms are not separate functions |
 
+## RenderWare source files present
+
+There are 67 RenderWare `rcsid` strings (`@@(#)$Id: //RenderWare/RW36Active/rwsdk/<path>.c#<rev> $`) in
+`.rdata`:
+- 63 are contiguous at `0x36C397`–`0x36DB47`, near the start of `.rdata` and right after the kernel
+  thunk table at `0x36B7C0`. They come in roughly link order: Xbox driver and core files first, then
+  `src/pipe/p2`, then `world/` and the Xbox world pipelines.
+- 4 binary-stream files (`batkbin`, `babinfrm`, `babincam`, `babintex`) are separate, at `0x374CE5`.
+
+Covered: core (`src/`, `src/plcore`), the p2 pipeline, `world/`, and the Xbox driver
+(`driver/xbox/*`, `os/xbox/osintf.c`, `world/pipe/p2/xbox/*`). No plugin (`rp*`) or toolkit (`rt*`)
+files carry an rcsid string. Whether plugins like RpSkin and RpHAnim are linked has to be established
+from code.
+
+Puzzle: RenderWare's *code* starts late in `.text` (`RwEngineInit` at `0x1DB200`), but its *data* comes
+first in `.rdata`. The order of LTCG data output may not follow code order; to be checked with
+function→data cross-references from Ghidra.
+
 ## Global objects
 
 Many systems are single global objects whose methods get `this` as a constant in a register

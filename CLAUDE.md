@@ -61,6 +61,17 @@ python tools/harness.py research/phase1/harness/case01_raceobj.cpp --flags "/O2 
 - In Git Bash, set `MSYS_NO_PATHCONV=1` whenever an argument starts with `/`. That includes in-ISO paths and MSVC flags like `/O2`. Without it, MSYS rewrites them as Windows paths.
 - Python tools must not share a name with a stdlib module. A `tools/dis.py` broke `capstone`'s import.
 
+## Ghidra
+
+Installed outside the repo:
+- Ghidra 12.0.3 at `C:\Tools\ghidra\ghidra_12.0.3_PUBLIC`, with the XboxDev **ghidra-xbe** extension (XBE loader + XbSymbolDatabase) in `Ghidra/Extensions`;
+- Temurin JDK 21 at `C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot`;
+- PyGhidra 3.0.2, installed with pip from Ghidra's bundled wheels.
+
+The project is `build/ghidra/b3.gpr`, which is not tracked. `python tools/ghidra_env.py import` creates and auto-analyses it. Tools open it with `ghidra_env.open_program()`. Override paths with `GHIDRA_INSTALL_DIR` and `JAVA_HOME`.
+
+Only one process can open the project at a time: headless analysis and PyGhidra scripts lock it.
+
 ## XBE facts worth knowing
 
 - Base address `0x10000`; entry point `0x1D2807` (retail XOR key `0xA8FC57AB`).
