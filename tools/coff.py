@@ -69,7 +69,8 @@ class Coff:
             if s["data"] is not None:
                 off += len(s["data"])
             rel = off if s["relocs"] else 0
-            off += 10 * len(s["relocs"])
+            ovfl = len(s["relocs"]) >= 0xFFFF   # IMAGE_SCN_LNK_NRELOC_OVFL: extra leading entry holds the count
+            off += 10 * (len(s["relocs"]) + ovfl)
             layout.append((raw, rel))
         symptr = off
         strtab = bytearray(4)
@@ -81,10 +82,15 @@ class Coff:
                 strtab += name + b"\0"
                 name = b"/" + str(o).encode()
             out += name.ljust(8, b"\0")
-            out += struct.pack("<IIIIIIHHI", 0, 0, s["size"], raw, rel, 0, min(len(s["relocs"]), 0xFFFF), 0, s["chars"])
+            ovfl = len(s["relocs"]) >= 0xFFFF
+            chars = s["chars"] | (0x01000000 if ovfl else 0)
+            nrel = 0xFFFF if ovfl else len(s["relocs"])
+            out += struct.pack("<IIIIIIHHI", 0, 0, s["size"], raw, rel, 0, nrel, 0, chars)
         for s in self.sections:
             if s["data"] is not None:
                 out += s["data"]
+            if len(s["relocs"]) >= 0xFFFF:
+                out += struct.pack("<IIH", len(s["relocs"]) + 1, 0, 0)
             for (o, si, t) in s["relocs"]:
                 out += struct.pack("<IIH", o, si, t)
         for name, sec, value, cls in self.symbols:

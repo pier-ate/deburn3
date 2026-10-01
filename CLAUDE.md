@@ -52,6 +52,7 @@ python tools/xbe.py dump orig/default.xbe          # every header/cert/section/l
 python tools/xbe.py diff orig/default.xbe other.xbe
 python tools/xdk.py {cl|link|lib|imagebld} ...     # run an XDK tool with INCLUDE/LIB/PATH set
 python tools/blobrelink.py && python tools/xbe_finalize.py build/phase3/blob/default.xbe build/phase3/blob/default.final.xbe  # byte-identical relink from blobs (prints target SHA-1)
+python tools/relocs.py && python tools/delink.py   # delinked relink: every reloc recomputed by the linker; must stay byte-identical
 python tools/libmatch.py orig/default.xbe sdk/xdk5849/XDK/xbox/lib/dsound.lib --data --symbols build/hits.csv  # locate library code/data in the XBE
 python tools/harness.py research/phase1/harness/case01_raceobj.cpp --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL" --show
 ```

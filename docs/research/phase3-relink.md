@@ -61,3 +61,28 @@ The header also records a **SHA-1 of each section**, computed as `SHA1(le32(raw_
 `xbe_finalize.py` refuses unless every section matches the reference's name, address, sizes, file
 offset and digest. Then the reference header is provably correct for our body, and it applies that
 header. The check is the one that matters: the final SHA-1 must equal the target.
+
+## Delinked relink (`tools/delink.py`)
+
+The next step after raw blobs. Each region becomes a COFF section where every recovered relocation site
+(`tools/relocs.py` → `build/map/relocs.csv`, about 170k sites) is **zeroed** and described by a relocation
+against a symbol:
+- `_f_<va>` at every function start;
+- `_d_<va>` at every other target;
+- `__imp_<name>` for IAT slots.
+
+The linker recomputes every address, and the result is **still byte-identical** (SHA-1 `2b25b18c…`).
+That proves the relocation set and symbol wiring are consistent for the whole image. Any region can now
+be replaced by objects that define the same symbols: real XDK library members, or compiled source.
+
+Notes:
+- **COFF relocation-count overflow.** A section header stores its relocation count in 16 bits. With
+  65,535 or more relocations, set `IMAGE_SCN_LNK_NRELOC_OVFL` (`0x01000000`) and a count of `0xFFFF`,
+  and make the first relocation entry a dummy whose `VirtualAddress` holds the real count (+1). Without
+  this, `.text` silently loses every relocation after the 65,535th.
+- **Header references stay literal.** 402 references target the XBE header itself (below the first
+  section; for example the entry code reads the certificate pointer at `0x10118`), so they stay baked.
+- **30 relocations are skipped** because their targets fall in inter-section padding. They stay baked too.
+- **What this doesn't prove:** completeness. A relocation the tools *missed* still holds its original
+  absolute value and stays correct as long as the layout is identical. Completeness matters only once
+  the layout changes, i.e. for the PC port.
