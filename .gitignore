@@ -1,0 +1,9 @@
+# Copyrighted / third-party material: never commit
+*.iso
+*.7z
+*.zip
+*.rar
+/sdk/
+/orig/
+/build/
+__pycache__/

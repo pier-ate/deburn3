@@ -1,0 +1,74 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A **byte-identical (matching) decompilation** of Burnout 3: Takedown for the original Xbox (USA retail, title ID `0x4541005B`). It is *not* a static recompilation, despite the folder name. Success means our build reproduces `orig/default.xbe` exactly: SHA1 `2b25b18c759f72386917b711291cf2fb79da5d5c`.
+
+- `docs/PLAN.md` is the phased plan.
+- `PROGRESS.md` is the running log of status and session milestones. **Update it as work lands**, not only at the end of a session.
+- `docs/README.md` indexes the research docs. **Write everything you learn there**, for future decompilers:
+  - matching and compiler behaviour → `docs/research/ltcg-matching.md`;
+  - XBE, XDK and Xbox facts → `docs/research/xbox-platform.md`;
+  - game structure → `docs/research/game-architecture.md`;
+  - every identified address → `config/symbols.csv`.
+  Cite evidence (addresses, harness cases).
+
+The eventual goal is a modified **Windows build with D3D12** (maybe Vulkan), built from the matched source. Write decompiled code to be readable, properly typed and portable within what matching allows, and keep Xbox-specific code identifiable.
+
+Scope is Criterion's game code only. The XDK libraries are linked from the real XDK 5849 `.lib` files. RenderWare 3.6 (an internal `RW36Active` build, with no matching SDK) stays as code extracted from the XBE.
+
+## The constraint that shapes everything
+
+**The game code was compiled with `/GL` and linked with `/LTCG`.** You can see it in the binary, for example `mov eax, 0x4D6170 / call 0x3C8A0`, where `this` is passed in EAX instead of ECX. Expect two consequences:
+- Functions use custom register calling conventions: arguments and `this` arrive in EAX, ESI, EDI or EBX.
+- Functions are inlined across source files.
+
+So a function's bytes depend on the whole program. A source file compiled on its own without `/GL` won't match, and decompiled C can't be linked next to leftover assembly in the LTCG part without changing conventions. Per-function matching goes through a harness that compiles with `/GL` alongside stand-in callers and callees. `sdk/xdk5849/XDK/xbox/lib/d3d8ltcg.lib` is also LTCG intermediate code and is part of the final link.
+
+## Layout and untracked inputs
+
+None of these are in git (see `.gitignore`). Never commit them, or any game data, XDK files or RenderWare files.
+- `*.iso`: the user's disc image, in the repo root.
+- `sdk/xdk5849/`: the XDK 5849 unpacked from its installer CAB, not installed.
+  - Compiler and linker: `XDK/xbox/bin/vc71/{CL.Exe,Link.Exe}` (13.10.3077 / 7.10.3077).
+  - XBE builder: `XDK/xbox/bin/imagebld.exe` (1.00.5849.1).
+  - Headers and libraries: `XDK/xbox/include`, `XDK/xbox/lib`.
+- `sdk/rw36_031126/`: RenderWare exporter and tools only. It has no rwsdk headers and no Xbox libraries, so it isn't useful for matching.
+- `orig/default.xbe`: the match target, extracted from the ISO.
+
+## Commands
+
+The environment is Windows, using Git Bash or PowerShell, with Python 3.12 and `capstone` 5.
+
+```sh
+python tools/xdvdfs.py list                        # list files in the ISO's XDVDFS game partition
+MSYS_NO_PATHCONV=1 python tools/xdvdfs.py extract /default.xbe orig/default.xbe
+python tools/xbeinfo.py orig/default.xbe           # header, sections, cert, XDK library versions
+python tools/xbedis.py orig/default.xbe 0x3c8a0 40 # disassemble 40 instructions at a virtual address
+python tools/xbedis.py orig/default.xbe --callers 0x3c8a0   # direct call/jmp sites targeting an address
+python tools/xbe.py dump orig/default.xbe          # every header/cert/section/library field
+python tools/xbe.py diff orig/default.xbe other.xbe
+python tools/xdk.py {cl|link|lib|imagebld} ...     # run an XDK tool with INCLUDE/LIB/PATH set
+python tools/harness.py research/phase1/harness/case01_raceobj.cpp --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL" --show
+```
+
+`harness.py` is the per-function matching loop. A case file lists `// TARGET 0x<va> <map-symbol-substring>` lines and defines an exported `extern "C" HarnessEntry` that calls the targets **the way the original call sites do**; under LTCG, call sites affect the callee's code. It compiles with `/GL`, links a DLL with `/LTCG`, and diffs instructions while masking addresses. The exit code is 0 only if every target matches. Read `docs/research/ltcg-matching.md` before writing cases.
+
+- `xdvdfs.py` finds the ISO automatically, or reads it from `$B3_ISO`. The XDVDFS partition starts at offset `0x18300000` (Redump layout).
+- In Git Bash, set `MSYS_NO_PATHCONV=1` whenever an argument starts with `/`. That includes in-ISO paths and MSVC flags like `/O2`. Without it, MSYS rewrites them as Windows paths.
+- Python tools must not share a name with a stdlib module. A `tools/dis.py` broke `capstone`'s import.
+
+## XBE facts worth knowing
+
+- Base address `0x10000`; entry point `0x1D2807` (retail XOR key `0xA8FC57AB`).
+- `.text` runs `0x11000`–`0x2CC200` and holds the game, RenderWare and the C runtime. The XDK libraries sit in their own sections after it: XMV, DSOUND, WMADEC, XONLINE, XNET, D3D, XGRPH, XPP, DOLBY.
+- The header carries Microsoft's RSA signature, which can't be regenerated. The rebuild copies the signature and certificate fields from the original.
+
+## External references
+
+- `github.com/sp00nznet/burnout3` is a static recomp of the same XBE.
+  - Useful: asset-format notes, runtime-found function entry points, some known addresses.
+  - Unreliable: its RenderWare notes.
+- `github.com/reburndev/reburn3` (MattKC) is a reimplementation, not a decomp. Treat its names and claims with caution.

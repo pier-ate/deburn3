@@ -1,0 +1,86 @@
+# Matching MSVC 7.1 LTCG code (`/GL` + `/LTCG`)
+
+Practical notes on byte-matching code that was compiled with whole-program optimisation, learned on
+Burnout 3. They should carry over to any XDK title built with VC 7.1 LTCG. Each claim cites a harness
+case in `research/phase1/harness/` that demonstrates it.
+
+## What LTCG changes
+
+With `/GL`, `cl` emits intermediate code (CIL) instead of machine code. The linker (`/LTCG`) then runs
+the back end over all `/GL` modules at once. This leads to the following, compared with a normal build:
+
+1. **Custom calling conventions.** If every caller of a function is known, its address is never taken,
+   and it isn't exported, the compiler can pass arguments in arbitrary registers. That includes
+   floats in XMM registers and `this` outside ECX. In Burnout 3:
+
+   | Function | Arguments |
+   |---|---|
+   | `0x3C8A0` | `this` in EAX |
+   | `0x3D690` | `this` in ESI |
+   | `0x185C0` | `this` in ECX, int in EAX |
+   | `0x18BB0` | `this` in ECX, int in EDX |
+   | `0x11610` | `const&` in EDX, return slot in EAX, float in XMM0 |
+
+   Stack arguments may also be callee-popped (`ret 4`) where the declared convention would be cdecl.
+2. **Inlining across source files.** A function from one `.cpp` file can be inlined into another.
+3. **Callee code depends on callers.** For example, a `bool` return is produced as `mov al,1` when
+   callers test `al`, but as `mov eax,1` when a caller uses the result as an int (case 01).
+4. **Only `/GL` modules take part.** Code from a normal (non-`/GL`) object or library is external to
+   LTCG and always gets standard conventions. So hand-written or extracted assembly can't stand in
+   for a function that the original called with a custom convention.
+
+Libraries in this state: `d3d8ltcg.lib` and `xgraphicsltcg.lib` ship as CIL and take part in LTCG.
+The other XDK libraries are ordinary machine code.
+
+## The harness (`tools/harness.py`)
+
+A case file holds:
+- the decompiled function(s);
+- type stubs with correct field offsets;
+- an exported `HarnessEntry` that calls the targets the way the original call sites do.
+
+The harness compiles the case with `/GL`, links a DLL with `/LTCG /NOENTRY /NODEFAULTLIB`, finds each
+target in the map file, and compares instructions. Two kinds of difference are masked:
+- branch and call targets outside the function;
+- numbers that are image addresses on both sides.
+
+```sh
+python tools/harness.py research/phase1/harness/case01_raceobj.cpp --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL" --show
+```
+
+Declare targets as `// TARGET 0x<va> <map-symbol-substring>`. Several variants can point at the same VA,
+which makes it easy to compare source shapes side by side.
+
+## Rules of thumb so far
+
+- **Write callers like the real call sites.** Look at how the original callers use the result (`test al,al`,
+  `cmp eax,[x]`, and so on) and do the same in `HarnessEntry`. That changes return-value codegen (case 01).
+- **Use `/Ob1`.** With `/Ob2` (implied by `/O2`), small methods get inlined into the harness caller and
+  disappear (case 01). The game's non-inlined small methods point to `/Ob1`.
+- **Register choice follows the shape of the source, not the call chain.** For `0x185C0` the caller's
+  convention, free vs member function, parameter order and every flag had no effect (cases 04 and 05).
+  Rewriting the body did: `reinterpret_cast<const CQuad*>(&slots[slot])` plus a per-iteration
+  temporary gives EAX/ECX like the original (case 07, `SumR`).
+- **Taking a parameter's address keeps it on the stack.** `_mm_load1_ps(&s)` on a float parameter blocks
+  the XMM0 convention. The original copied it first: `float t = s; _mm_load1_ps(&t);` (case 08).
+- **Block order follows how conditions are written.** `if (a && b) return true; return false;` matches;
+  `return a && b;` gives a different shape (cases 01 and 02). Early returns
+  (`if (bad) return 0; ...; return value;`) reproduced `0x18BB0`'s layout (case 07, `TryA` and `TryC`).
+
+## Flags (current best guess)
+
+`/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS` and no C++ exceptions.
+
+| Flag | Status | Evidence |
+|---|---|---|
+| `/O2` or `/Ox` | not yet distinguished | |
+| `/G6`, `/G5` or `/GB` | not yet distinguished | |
+| `/G7`, `/O1`, `/Os` | ruled out | break case 01 |
+| `/Ob1` | likely | small methods aren't inlined |
+| `/arch:SSE` | confirmed | about 79k `movss` |
+| `/GS` | off | cookie at `0x3C6F44` is never referenced |
+
+## Open questions
+
+- Does the harness reproduce cross-file inlining decisions? That needs multi-file cases.
+- Does LTCG's function placement keep source files together? (Phase 1.5.)

@@ -1,0 +1,48 @@
+# Progress
+
+The current status comes first, followed by a dated log of session milestones (newest first). The plan itself is in `docs/PLAN.md`.
+
+## Current status
+
+| Phase | State |
+|---|---|
+| 0. Setup and investigation | ✅ done |
+| 1. Prove the pipeline | 🔄 in progress |
+| 2. Map the binary | ⏳ |
+| 3. Rebuild the original from extracted pieces | ⏳ |
+| 4. Decompile everything | ⏳ |
+| 5. The final link | ⏳ |
+
+**Matched in harness (Phase 1 tests):** 7 real game functions. **In the build:** 0 (no build yet).
+
+### Phase 1 checklist
+
+- [x] 1.1 Recreate the XBE wrapper. Header layout, certificate, logo, title/save images and init flags are reproducible with imagebld options; the signature, certificate timestamp and tail are copied. See `docs/research/phase1-xbe-container.md`.
+- [~] 1.2 Determine the compiler flags. Best guess `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, no `/GS`, no exceptions. `/O2` vs `/Ox` and `/G5` vs `/G6` vs `/GB` not yet distinguished.
+- [ ] 1.3 Check that XDK library code matches when linked from the real `.lib` files
+- [~] 1.4 Test the LTCG harness on 5–10 real game functions. 7 functions match, covering custom conventions (EAX/ECX/EDX/ESI `this`, a float in XMM0, callee-pop). **Verdict so far: option A is viable.** Still to do: multi-file cases to test cross-file inlining.
+- [ ] 1.5 Work out how LTCG orders functions in the output
+
+## Log
+
+### 2026-10-01: Session 1, Phase 1 progress
+
+- 1.1 done. **The Xbox Live libraries are hotfix builds:** XONLINES is QFE 7 and XVOICE is QFE 4, but our libs are QFE 1, so the XONLINE, XNET and XON_RD sections will be extracted as blobs.
+- **RenderWare was compiled with `/GL` inside the same LTCG build as the game.** Its internal calls use custom conventions (`0x1DC700` takes EBX, `0x1DD3D0` takes EAX). Keeping it as a blob needs the game↔RenderWare boundary to use standard conventions only; to be measured in Phase 2. It is also needed as source for the PC port.
+- Flags so far: `/arch:SSE` (heavy SSE use); no `/GS` (the cookie is never referenced); no C++ exceptions; `/Oy` (EBP frames are mostly stack realignment); `/Ob1`. `/O2` vs `/Ox` and `/G6` vs `/G5` vs `/GB` aren't distinguished yet. `/G7`, `/O1`, `/Os` and `/Ob2` are ruled out.
+- **The LTCG harness works.** `tools/harness.py` compiles a case with `/GL`, links with `/LTCG`, and diffs instructions against the original. Case 1 (4 methods of the global object at `0x4A71A0`) matches 4/4, including LTCG's choice of EAX vs ECX for `this` and callee-pops-args.
+  - Under LTCG, how callers use a result changes the callee's code. Harness callers must mimic real call sites (for example, `if (f())` vs `r += f()` changes how a bool is returned).
+  - The shape of the source matters as usual: `if (a && b) return true; return false;` matches, while `return a && b;` doesn't.
+- More harness cases (02–08): every mismatch so far came from the shape of the source, never the toolchain. Examples: the register choice for `0x185C0` changes with how the slot pointer is written; a float parameter whose address is taken stays on the stack unless it's copied to a local. Details in `docs/research/ltcg-matching.md`.
+- Added `docs/README.md`, `docs/research/{ltcg-matching,xbox-platform,game-architecture}.md` and `config/symbols.csv` (29 entries), at the user's request to keep rich documentation for future decompilers.
+- The user stated the eventual goal: a Windows build with D3D12 (maybe Vulkan) from the matched source. Added as Phase 6 in the plan.
+
+### 2026-10-01: Session 1, setup and investigation
+
+- Inspected the ISO: Redump layout, XDVDFS partition at `0x18300000`, 771 files. Only `default.xbe` is game code; `update.xbe` and `dashupdate.xbe` are Microsoft dashboard updaters.
+- Read `default.xbe`: built 2004-07-29; the build path points to Criterion's tree (`CG1Code\GameProjects\VisualStudio.NET\Burnout3`); all XDK libraries are 5849; RenderWare 3.6 (`RW36Active`) is statically linked; there are no symbols and no RTTI.
+- Unpacked the XDK 5849 to `sdk/xdk5849/` from its installer CAB, without installing it. All 3,392 files pass the integrity check. Tool versions: CL 13.10.3077, Link 7.10.3077, imagebld 1.00.5849.1.
+- `RW36_031126.zip` contains only the exporters, tools and viewers, with no rwsdk and no Xbox libraries, so it can't be used for matching.
+- **Confirmed that the game code was built with `/GL` + `/LTCG`.** The call at `0x15C47` passes `this` in EAX, and about 2,500 call sites load EAX, ESI, EDI or EBX just before a call. A test build with the XDK compiler reproduces both `this` in EAX and cross-file inlining under `/GL`. (The lead came from Reburn 3's `ConstructLTCG` stub.)
+- Reviewed sp00nznet/burnout3 (static recomp) and reburndev/reburn3 (reimplementation) as references.
+- Set up the repo: git, `.gitignore`, `tools/{xdvdfs,xbeinfo,xbedis}.py`, `docs/PLAN.md`, `CLAUDE.md`, `PROGRESS.md`.

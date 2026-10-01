@@ -1,0 +1,175 @@
+"""LTCG matching harness: compile a case file with /GL, link /LTCG, and compare
+selected functions against the original XBE.
+
+usage: python tools/harness.py <case.cpp> [--flags "<cl flags>"] [--show]
+
+A case file declares its targets in comments, one per line:
+    // TARGET 0x00017390 ?IsFoo@CThing@@QAE_NXZ
+(original VA, then a substring of the symbol name to find in the linker map).
+
+The case must also define an exported, extern "C" entry point that calls the
+targets the way the game does, so LTCG sees real call sites:
+    extern "C" __declspec(dllexport) void HarnessEntry() { ... }
+
+Comparison is instruction by instruction. Branches inside the function must
+match exactly. Call targets and absolute addresses (anything that is a
+relocated pointer in either image) are masked, since layouts differ.
+"""
+import argparse
+import os
+import re
+import shlex
+import struct
+import sys
+
+import capstone
+
+sys.path.insert(0, os.path.dirname(__file__))
+import xdk  # noqa: E402
+from xbe import Xbe  # noqa: E402
+
+ROOT = xdk.ROOT
+DEFAULT_FLAGS = "/O2 /G6 /GF /Gy /arch:SSE /GL"
+md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+md.detail = True
+
+
+def build(case, flags, outdir):
+    os.makedirs(outdir, exist_ok=True)
+    obj = os.path.join(outdir, "case.obj")
+    dll = os.path.join(outdir, "case.dll")
+    mapf = os.path.join(outdir, "case.map")
+    r = xdk.run("cl", ["/nologo", "/c", *shlex.split(flags), "/D_XBOX", "/DNDEBUG", case, f"/Fo{obj}"],
+                capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(r.stdout + r.stderr)
+    # CRT symbols the compiler references implicitly (we link with /NODEFAULTLIB).
+    support_c = os.path.join(outdir, "support.c")
+    support_obj = os.path.join(outdir, "support.obj")
+    with open(support_c, "w") as f:
+        f.write("int _fltused = 0x9875;\n")
+    r = xdk.run("cl", ["/nologo", "/c", support_c, f"/Fo{support_obj}"], capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(r.stdout + r.stderr)
+    ltcg = ["/LTCG"] if "/GL" in flags else []
+    r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:REF", *ltcg,
+                         f"/MAP:{mapf}", f"/OUT:{dll}", obj, support_obj], capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(r.stdout + r.stderr)
+    return dll, mapf
+
+
+def pe_text(dll):
+    d = open(dll, "rb").read()
+    pe = struct.unpack_from("<I", d, 0x3C)[0]
+    nsec = struct.unpack_from("<H", d, pe + 6)[0]
+    opt = struct.unpack_from("<H", d, pe + 20)[0]
+    base = struct.unpack_from("<I", d, pe + 24 + 28)[0]
+    sh = pe + 24 + opt
+    for i in range(nsec):
+        name = d[sh + i * 40:sh + i * 40 + 8].rstrip(b"\0")
+        vsz, va, rsz, raw = struct.unpack_from("<4I", d, sh + i * 40 + 8)
+        if name == b".text":
+            return base, base + va, d[raw:raw + rsz]
+    raise ValueError("no .text")
+
+
+def map_symbols(mapf):
+    syms = {}
+    for line in open(mapf, errors="replace"):
+        m = re.match(r"\s*[0-9a-f]{4}:[0-9a-f]{8}\s+(\S+)\s+([0-9a-f]{8})\s", line)
+        if m:
+            syms[m.group(1)] = int(m.group(2), 16)
+    return syms
+
+
+def func_insns(code, va, limit=4096):
+    """Linear disassembly until a ret/jmp that isn't skipped over by an earlier forward branch."""
+    out, reach = [], va
+    for ins in md.disasm(code[:limit], va):
+        out.append(ins)
+        if ins.mnemonic.startswith("j") and ins.operands and ins.operands[0].type == capstone.x86.X86_OP_IMM:
+            reach = max(reach, ins.operands[0].imm)
+        if ins.mnemonic in ("ret", "jmp") and ins.address >= reach:
+            if ins.mnemonic == "ret" or ins.operands[0].type != capstone.x86.X86_OP_IMM:
+                break
+    return out
+
+
+NUM = re.compile(r"0x[0-9a-f]+|\b\d+\b")
+
+
+def text(ins, lo, hi):
+    """Instruction text, with branch/call targets made function-relative or <ext>."""
+    if ins.mnemonic == "call" or ins.mnemonic.startswith("j"):
+        if ins.operands and ins.operands[0].type == capstone.x86.X86_OP_IMM:
+            t = ins.operands[0].imm
+            return f"{ins.mnemonic} " + (f"+{t - lo:#x}" if lo <= t < hi else "<ext>")
+    return f"{ins.mnemonic} {ins.op_str}"
+
+
+def same(x, y, orig_img, new_img):
+    """Equal, or equal once numbers that are image addresses on *both* sides are treated as alike."""
+    if x == y:
+        return True
+    if NUM.sub("#", x) != NUM.sub("#", y):
+        return False
+    for a, b in zip(NUM.findall(x), NUM.findall(y)):
+        va, vb = int(a, 0), int(b, 0)
+        if va != vb and not (orig_img[0] <= va < orig_img[1] and new_img[0] <= vb < new_img[1]):
+            return False
+    return True
+
+
+def compare(orig_ins, new_ins, orig_img, new_img, show):
+    o_lo, o_hi = orig_ins[0].address, orig_ins[-1].address + orig_ins[-1].size
+    n_lo, n_hi = new_ins[0].address, new_ins[-1].address + new_ins[-1].size
+    a = [text(i, o_lo, o_hi) for i in orig_ins]
+    b = [text(i, n_lo, n_hi) for i in new_ins]
+    eq = [k < len(a) and k < len(b) and same(a[k], b[k], orig_img, new_img) for k in range(max(len(a), len(b)))]
+    ok = all(eq) and [i.size for i in orig_ins] == [i.size for i in new_ins]
+    if show or not ok:
+        w = max(len(s) for s in a) + 2
+        for k in range(len(eq)):
+            x = a[k] if k < len(a) else ""
+            y = b[k] if k < len(b) else ""
+            print(f"    {'  ' if eq[k] else '!!'} {x:<{w}} {y}")
+    return ok
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("case")
+    ap.add_argument("--flags", default=DEFAULT_FLAGS)
+    ap.add_argument("--show", action="store_true")
+    args = ap.parse_args()
+
+    targets = re.findall(r"//\s*TARGET\s+(0x[0-9a-fA-F]+)\s+(\S+)", open(args.case).read())
+    outdir = os.path.join(ROOT, "build", "harness", os.path.splitext(os.path.basename(args.case))[0])
+    dll, mapf = build(args.case, args.flags, outdir)
+    base, tva, text = pe_text(dll)
+    syms = map_symbols(mapf)
+    orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    orig_img = (orig.base, orig.base + orig.hdr["size_image"])
+    new_img = (base, base + 0x1000000)
+
+    print(f"flags: {args.flags}")
+    matched = 0
+    for va_s, name in targets:
+        va = int(va_s, 16)
+        cand = [s for s in syms if name in s]
+        if len(cand) != 1:
+            print(f"  {va:#010x} {name}: symbol {'not found' if not cand else 'ambiguous: ' + str(cand)}")
+            continue
+        sva = syms[cand[0]]
+        o = func_insns(orig.read_va(va, 4096), va)
+        n = func_insns(text[sva - tva:], sva)
+        ok = compare(o, n, orig_img, new_img, args.show)
+        matched += ok
+        print(f"  {va:#010x} {cand[0]}: {'MATCH' if ok else 'differs'}")
+    print(f"{matched}/{len(targets)} matched")
+    sys.exit(0 if matched == len(targets) else 1)
+
+
+if __name__ == "__main__":
+    main()
