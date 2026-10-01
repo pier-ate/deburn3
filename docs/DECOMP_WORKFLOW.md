@@ -40,7 +40,9 @@ CRaceObj::CRaceObj()
    in `src/`.
 5. **Run** `python tools/harness.py src/x/y.cpp harness/x/y.drv.cpp [extra stand-ins] --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL" --show`
    and iterate until it reports `MATCH`.
-6. **Check progress** across the tree with `python tools/progress.py [filter]`.
+6. **Check progress** across the tree with `python tools/progress.py [filter]`. `python tools/ltcgfull.py` links *all*
+   of `src/` together with LTCG and diffs every annotated function. Functions whose callers aren't decompiled
+   yet are expected to differ there; the count rises with coverage.
 
 ## Rules of thumb (short list; the research docs have the evidence)
 

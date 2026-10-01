@@ -21,7 +21,7 @@ Scope is Criterion's game code only. The XDK libraries are linked from the real 
 
 ## Decompiling
 
-Follow `docs/DECOMP_WORKFLOW.md`. Game source goes in `src/` (annotated `// FUNCTION: 0x<va>`), shared types in `include/`, harness drivers in `harness/`. Check progress with `python tools/progress.py`. Ghidra pseudo-C for every game function is in `build/decomp/` (regenerate with `python tools/ghidra_decompile.py`).
+Follow `docs/DECOMP_WORKFLOW.md`. Game source goes in `src/` (annotated `// FUNCTION: 0x<va>`), shared types in `include/`, harness drivers in `harness/`. Check progress with `python tools/progress.py` (per-file harness matches) and `python tools/ltcgfull.py` (all of `src/` linked together with LTCG: the early-warning view of the final link; a function matching in its harness but not here has a cross-file problem). Ghidra pseudo-C for every game function is in `build/decomp/` (regenerate with `python tools/ghidra_decompile.py`).
 
 ## The constraint that shapes everything
 

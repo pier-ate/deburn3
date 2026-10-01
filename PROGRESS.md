@@ -14,7 +14,7 @@ The current status comes first, followed by a dated log of session milestones (n
 | 5. The final link | ⏳ |
 
 **Matched in harness (research cases):** 22 real game functions (7 Phase 1 + 15 from the flags investigation).
-**Matched in `src/` (`tools/progress.py`):** 4 / 4,358 game functions (0.09%), 115 / 1,755,448 bytes. **In the build:** 0 (no build yet).
+**Matched in `src/` (`tools/progress.py`, harness evidence only):** 99 / 145 attempted; 2.27% of 4,358 game functions; 10,958 / 1,755,448 bytes (0.62%). **Whole-program LTCG link (`tools/ltcgfull.py`):** 70 / 156 annotated functions match. Nothing is proven byte-identical until the final full-link SHA-1. **In the build:** 0 (no build yet).
 
 ### Phase 1 checklist
 
@@ -63,7 +63,7 @@ byte-identity.
    - (a) harness/progress read `// FUNCTION:` annotations from included headers;
    - [x] (b) `tools/xbedata.py` to dump data at a VA (dwords, floats, strings, `.CRT$XCU` entries);
    - (c) auto-include matched callee TUs as stand-ins;
-   - (d) an `ltcg-full` link-and-diff build of all `src/` against the original.
+   - [x] (d) `tools/ltcgfull.py`: whole-program LTCG link of all `src/` (first run: 70/156 annotated functions match in it).
 4. [~] Rollout wave 1 **launched** (6 agents, 94 leaf TUs; `config/waves/wave1.json`; bottom-up levels in `config/waves/tu_levels.json`, 100 level-0 TUs). When they report: integrate, apply the state-machine migration from wave1-cg1.md, commit, then plan wave 2 (the remaining level-0 TUs plus level 1+). Original wave-1 plan: compute a bottom-up TU order (callees first) from `build/map/calls.csv` and
    `config/tu_split.csv`. Launch about 6 agents per wave with about 8 TUs each, in disjoint subsystems.
    Integrate, commit, update progress. Repeat waves.
