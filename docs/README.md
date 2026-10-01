@@ -5,6 +5,7 @@
 | [PLAN.md](PLAN.md) | The phased plan, from setup to the byte-identical XBE and then the PC port |
 | [../PROGRESS.md](../PROGRESS.md) | Current status and dated session log |
 | [research/ltcg-matching.md](research/ltcg-matching.md) | How to match MSVC 7.1 `/GL` + `/LTCG` code; harness usage; rules learned, with evidence |
+| [research/ltcg-data-layout.md](research/ltcg-data-layout.md) | Where LTCG puts data: `.rdata`/`.data`/`.bss` order, string and float literal pools, vtables, jump tables, `.CRT$XCU` initialisers; experiments in `research/phase1/dataorder2/` and checks against the XBE |
 | [research/xbox-platform.md](research/xbox-platform.md) | XDVDFS, the XBE format and signing, XDK 5849 toolchain facts, library QFE records |
 | [research/game-architecture.md](research/game-architecture.md) | Burnout 3's code layout, global objects, startup, save format, maths library |
 | [research/phase1-xbe-container.md](research/phase1-xbe-container.md) | Where each XBE header field comes from and how to reproduce it |

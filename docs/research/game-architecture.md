@@ -10,7 +10,8 @@ machine-readable source of truth. This page explains the bigger picture.
   "CG1Code" is presumably Criterion's shared codebase; "External" is presumably the retail
   configuration, as opposed to an internal or debug one.
 - **Built** 2004-07-29 19:24 UTC; certified 2004-08-06.
-- **Compiler:** VC 7.1 with `/GL` + `/LTCG` over the game **and RenderWare**; see `ltcg-matching.md`.
+- **Compiler:** VC 7.1 with `/GL` + `/LTCG` over the game code; see `ltcg-matching.md`. RenderWare (and the EA SDK)
+  appear to be ordinary `/O2` objects *without* `/GL` (see the correction in "LTCG vs library code").
 - **RenderWare:** 3.6, built from Criterion's own Perforce branch `//RenderWare/RW36Active/rwsdk/...`
   (67 file version strings survive).
 - **Symbols:** none, and no RTTI. Code is C++ (methods with `this`) without exceptions.
@@ -61,6 +62,12 @@ text-regions research decides this.
 
 ## LTCG vs library code: the alignment tell
 
+> **Caveat (from `ltcg-data-layout.md`):** 16-byte `int3` alignment is produced by `/O2` with *or without* `/GL`
+> (and `/O1` is packed either way), so alignment alone doesn't prove LTCG. Link experiments show every LTCG
+> function is placed before *all* non-LTCG code in `.text`, and LTCG data after all non-LTCG data. So code after
+> XAPI (RenderWare, the EA SDK, the voice wrapper) is most likely `/O2` without `/GL`, which also explains the
+> RenderWare data puzzle below.
+
 LTCG-generated functions (game and RenderWare) are **16-byte aligned** with `int3` padding. Functions from
 prebuilt non-LTCG libraries (XAPI, CRT, DSOUND, Xbox Live) are **packed with no alignment**. Mapping runs
 of aligned vs packed functions over `.text`:
@@ -87,7 +94,13 @@ of aligned vs packed functions over `.text`:
   IPP objects ask for 16-byte alignment, and about 1 in 16 packed functions is aligned by chance.
 
 LTCG code forms two blocks separated by XAPI, which suggests a link line like: game `.obj` files,
-`xapilib.lib`, RenderWare as **`/GL` static libraries**, then the Xbox Live, voice and CRT libraries.
+`xapilib.lib`, RenderWare, then the Xbox Live, voice and CRT libraries.
+
+**Correction (2026-10-01):** RenderWare is **not** LTCG. All LTCG code is placed before every non-LTCG input
+(`ltcg-data-layout.md`), and RenderWare sits after XAPI. Its internal register-argument calls (`0x1DC700` takes
+EBX) don't contradict this: **VC 7.1 passes arguments in registers to `static` functions even without `/GL`**
+(verified: a `static` callee takes its pointer in ECX under plain `/O2`). Only `xgraphicsltcg` (`0x1CF05E`…)
+follows the game code as LTCG.
 
 ## Game ↔ RenderWare boundary (can RenderWare stay a blob?)
 
@@ -150,7 +163,7 @@ Covered: core (`src/`, `src/plcore`), the p2 pipeline, `world/`, and the Xbox dr
 files carry an rcsid string. Whether plugins like RpSkin and RpHAnim are linked has to be established
 from code.
 
-Puzzle: RenderWare's *code* starts late in `.text` (`RwEngineInit` at `0x1DB200`), but its *data* comes
+Puzzle (answered in `ltcg-data-layout.md`: non-`/GL` data is placed before all LTCG data): RenderWare's *code* starts late in `.text` (`RwEngineInit` at `0x1DB200`), but its *data* comes
 first in `.rdata`. The order of LTCG data output may not follow code order; to be checked with
 function→data cross-references from Ghidra.
 

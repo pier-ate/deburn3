@@ -26,6 +26,13 @@ It refines the "alignment tell" table in `game-architecture.md`. The headline co
    limitation, not a QFE difference. The real QFE delta in `.text` is about 410 bytes in `xvoice`'s
    `localtalker.obj`.
 
+
+> **Caveat (from [`ltcg-data-layout.md`](ltcg-data-layout.md)):** in an LTCG link, *all* LTCG code goes before every
+> non-LTCG input in `.text`, and LTCG data after all non-LTCG data, whatever the command-line order. `/O2` without
+> `/GL` also gives 16-byte `int3` alignment. Blocks interleaved with libraries in input order (RenderWare, the EA SDK,
+> the voice wrapper, the RenderWare straggler) are therefore most likely non-`/GL` `/O2` code. Only `xgraphicsltcg`,
+> which sits directly after the game code with register arguments, fits LTCG.
+
 ## Method
 
 Inputs were the following:
@@ -66,12 +73,16 @@ start on a 16-byte boundary.
 | `0x1D7040` | `0x20F9AE` | 231,790 | rw | RenderWare 3.6 (`RW36Active`) core, plugins, toolkits and Xbox driver | 1,156 / 1,156 | No packed functions. The sub-block about `0x209FF0`–`0x20D0AB` drives DirectSound (91 calls into `DSOUND`, loads `d:\data\dsstdfx.bin`) and is called from game (e.g. `0x20A1B0`, `0x20BC00`–`0x20C2D0`). It's an audio layer of unknown authorship, also `/GL`. |
 | `0x20F9AE` | `0x210710` | 3,426 | lib | `xonlines.lib` `xnet.obj` (`XNetGetEthernetLinkStatus`) and `xcontent.obj` (`Xcs*`/`Xcsp*` content signatures) | 19 / 0 | 99.8 % |
 | `0x210710` | `0x2276E9` | 94,169 | lib (third-party, LTCG) | **EA online SDK, DirtySock family** | 433 / 433 | See "LTCG code in the library range". |
+
+> **Correction:** the blocks called "LTCG" in this section (EA SDK, voice wrapper, RenderWare straggler) are most likely
+> `/O2` code *without* `/GL`. Alignment comes from `/O2` either way, register-argument calls happen for `static` functions
+> without `/GL` too, and LTCG code is always placed before all non-LTCG code. See `ltcg-data-layout.md` and `game-architecture.md`.
 | `0x2276E9` | `0x241FE0` | 108,791 | lib | `xvoice.lib` part 1: speech codecs (`nci*`, `nelly*`, `*sc.obj`), voice fonts (`vfnt*`), Intel IPP 2001-08-07 FFT/DSP (`ps*.obj`) | 239 / 196 | 98.8 % after the fix (85.8 % with `libmatch.py`). Aligned because these sections are `ALIGN_16`. |
 | `0x241FE0` | `0x243215` | 4,661 | unknown (LTCG) | XHV voice wrapper (title-side `ITitleXHVEngine`) | 43 / 43 | See "LTCG code in the library range". |
 | `0x243215` | `0x24D2D7` | 41,154 | lib / asm | `libcmt.lib` (`sprintf` … `validate`), plus `libc.lib` `hooks.obj` (`terminate`, `0x24D1CF`) and `libcpmt` `xmbtowc` | 306 / 39 | 99.1 %. The aligned entries are mostly `ALIGN_16` sections: MASM objects (`memcpy`, `strlen`, `lldiv`, `chkstk`, `87*` …) and qsort's COMDATs. The rest are `ALIGN_4` sections, chance alignment or fragments (section 1). |
 | `0x24D2D7` | `0x24D564` | 653 | lib / asm | `xapilib.lib` `cancelio.obj`, `muldiv.obj` (MASM, align 16), `process.obj` | 6 / 2 | 98.5 % |
 | `0x24D564` | `0x24D594` | 48 | lib | `xboxkrnl.lib` import stubs | 8 | XcBlockCryptCBC, XcKeyTable, XcDESKeyParity, XcRC4Crypt, XcRC4Key, XcModExp, XcVerifyPKCS1Signature, RtlUnwind |
-| `0x24D5A0` | `0x24DAD2` | 1,330 | rw (LTCG) | RenderWare, placed out of line | 10 / 10 | Called only from RenderWare (see "LTCG code in the library range") |
+| `0x24D5A0` | `0x24DAD2` | 1,330 | rw (non-`/GL`, see correction) | RenderWare, placed out of line | 10 / 10 | Called only from RenderWare (see "LTCG code in the library range") |
 | `0x24DAD2` | `0x257470` | 39,326 | lib | `xvoice.lib` part 2: XHV engine (`xhvengine`, `localtalker`, `remotetalker`, `networkqueue` …) and the WMA-voice decoder (`wms*`) | 282 / 12 | 98.7 %. The about 410 unmatched bytes are QFE 4 changes. |
 | `0x257470` | `0x25757B` | 267 | asm | `libcmt.lib` `llshr.obj` (`__allshr`), `87ctran.obj`, `acos.obj` | 3 / 2 | 98 % |
 | `0x257580` | `0x2CC1FD` | 478,333 | init | `.CRT$XCU` dynamic initialisers (13,959 entries at `0x3B2390`–`0x3BFDAC`) | 13,956 / 13,956 | Every one 16-aligned. The last one (`0x2CC1F0`) is missing from the Ghidra export. |

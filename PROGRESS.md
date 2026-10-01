@@ -22,6 +22,7 @@ The current status comes first, followed by a dated log of session milestones (n
 - [x] 1.3 Check XDK library code against the real `.lib` files. XMV, WMADEC, XPP and DSOUND match 99–100%; XONLINE and XNET match 91–95% (the hotfix differences); D3D is LTCG and only checkable at link time. Tool: `tools/libmatch.py`; table in `docs/research/xbox-platform.md`.
 - [~] 1.4 Test the LTCG harness on 5–10 real game functions. 7 functions match, covering custom conventions (EAX/ECX/EDX/ESI `this`, a float in XMM0, callee-pop). **Verdict so far: option A is viable.** Still to do: multi-file cases to test cross-file inlining.
 - [x] 1.5 Work out how LTCG orders functions. It keeps object link order and definition order, just like non-LTCG builds, so source files are contiguous runs (see `docs/research/ltcg-matching.md`).
+- [x] 1.5b Work out how LTCG lays out **data** (`docs/research/ltcg-data-layout.md`, 51 experiments in `research/phase1/dataorder2/`). Non-LTCG data comes first and LTCG code first. Literals come per module in link order, each in reverse textual order. One global const block, then a float pool in code-generation order (it starts at `0x3B1684` in the original). `.bss` is ordered by a hash of the names. Initialisers go in `.text$yc`; LTCG promotes constant ones to static only up to the first opaque call. Implies RenderWare, the EA SDK and the voice wrapper are non-`/GL`.
 
 ### Phase 2 checklist
 
@@ -37,6 +38,11 @@ The current status comes first, followed by a dated log of session milestones (n
 - [ ] First split of game code into source files
 
 ## Log
+
+### 2026-10-01: Session 1, correction: RenderWare is not LTCG
+
+- The data-layout research (51 experiments) shows all LTCG code is placed before every non-LTCG input. A direct test showed VC 7.1 gives `static` functions register arguments even without `/GL`. So RenderWare, the EA SDK and the voice wrapper are ordinary `/O2` objects, not LTCG; **earlier log entries saying RenderWare was compiled with `/GL` are wrong.** The blob plan is unchanged, and simpler: their bytes are fixed regardless of what the game compiles to.
+- Phase 1.2 is settled, with 22 real functions matched (see the flags entry).
 
 ### 2026-10-01: Session 1, Phase 2 research integrated
 

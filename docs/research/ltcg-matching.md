@@ -22,6 +22,10 @@ the back end over all `/GL` modules at once. This leads to the following, compar
    | `0x11610` | `const&` in EDX, return slot in EAX, float in XMM0 |
 
    Stack arguments may also be callee-popped (`ret 4`) where the declared convention would be cdecl.
+
+   **Not unique to LTCG:** VC 7.1 also passes arguments in registers to `static` (internal-linkage) functions
+   whose address isn't taken, even without `/GL`. So register-argument calls alone don't prove LTCG; what
+   LTCG adds is doing it for *external* functions and member functions across files.
 2. **Inlining across source files.** A function from one `.cpp` file can be inlined into another.
 3. **Callee code depends on callers.** For example, a `bool` return is produced as `mov al,1` when
    callers test `al`, but as `mov eax,1` when a caller uses the result as an int (case 01).
@@ -115,6 +119,11 @@ same with and without `/GL` + `/LTCG`:
   the save functions at `0x18510`–`0x185F0`.
 - Expect holes. Functions that were inlined everywhere (or unreferenced and dropped by `/OPT:REF`) don't
   appear, and `/OPT:ICF` can fold identical functions into one copy.
+
+**Data layout** (literals, const data, `.bss`, float pool, initialisers) has its own rules, which are
+not simply object and definition order: see [`ltcg-data-layout.md`](ltcg-data-layout.md). Two of them
+matter for code too: under LTCG *all* LTCG code is placed before every non-LTCG object in `.text`, and VC 7.1
+`/OPT:REF` already implies ICF for functions.
 
 ## Open questions
 
