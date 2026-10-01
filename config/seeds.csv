@@ -1,0 +1,13 @@
+address,note
+0x001d2793,"sp00nznet runtime seed: PsCreateSystemThreadEx StartContext1 observed at runtime; decodes as a function "
+0x00354ea0,"sp00nznet runtime seed: Indirect-call target observed at runtime; decodes as a function body."
+0x001b3ca0,"sp00nznet runtime seed: Indirect-call target observed at runtime; decodes as a function body."
+0x00362d64,"sp00nznet runtime seed: Indirect-call target observed at runtime; decodes as a function body."
+0x0036365f,"sp00nznet runtime seed: Indirect-call target observed at runtime; decodes as a function body."
+0x0021c830,"sp00nznet runtime seed: PsCreateSystemThreadEx StartContext1 observed at runtime; decodes as a function "
+0x00347a99,"sp00nznet runtime seed: Indirect-call target observed at runtime; decodes as a function body."
+0x00364c40,"sp00nznet runtime seed: XPP XID class driver AddDevice; reached only through the class-driver table at 0"
+0x00364621,"sp00nznet runtime seed: XPP XID class driver RemoveDevice; reached only through the class-driver table a"
+0x0036a200,"sp00nznet runtime seed: XPP class driver RemoveDevice (table 0x362CF8); reached only through the class-d"
+0x0036746f,"sp00nznet runtime seed: XPP class driver AddDevice (table 0x362C10); reached only through the class-driv"
+0x003641db,"sp00nznet runtime seed: XPP XID input-report completion callback, set as a transfer completion routine; "

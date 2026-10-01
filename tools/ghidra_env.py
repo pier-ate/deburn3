@@ -34,7 +34,10 @@ def open_program(path="/default.xbe"):
     try:
         with pyghidra.program_context(project, path) as program:
             from ghidra.program.flatapi import FlatProgramAPI
+            from ghidra.util.task import TaskMonitor
             yield FlatProgramAPI(program), program
+            if program.isChanged():
+                program.getDomainFile().save(TaskMonitor.DUMMY)
     finally:
         project.close()
 
