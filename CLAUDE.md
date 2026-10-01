@@ -19,6 +19,10 @@ The eventual goal is a modified **Windows build with D3D12** (maybe Vulkan), bui
 
 Scope is Criterion's game code only. The XDK libraries are linked from the real XDK 5849 `.lib` files. RenderWare 3.6 (an internal `RW36Active` build, with no matching SDK) stays as code extracted from the XBE.
 
+## Decompiling
+
+Follow `docs/DECOMP_WORKFLOW.md`. Game source goes in `src/` (annotated `// FUNCTION: 0x<va>`), shared types in `include/`, harness drivers in `harness/`. Check progress with `python tools/progress.py`. Ghidra pseudo-C for every game function is in `build/decomp/` (regenerate with `python tools/ghidra_decompile.py`).
+
 ## The constraint that shapes everything
 
 **The game code was compiled with `/GL` and linked with `/LTCG`.** You can see it in the binary, for example `mov eax, 0x4D6170 / call 0x3C8A0`, where `this` is passed in EAX instead of ECX. Expect two consequences:

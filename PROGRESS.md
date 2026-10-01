@@ -13,7 +13,8 @@ The current status comes first, followed by a dated log of session milestones (n
 | 4. Decompile everything | ⏳ |
 | 5. The final link | ⏳ |
 
-**Matched in harness (research cases):** 22 real game functions (7 Phase 1 + 15 from the flags investigation). **In the build:** 0 (no build yet).
+**Matched in harness (research cases):** 22 real game functions (7 Phase 1 + 15 from the flags investigation).
+**Matched in `src/` (`tools/progress.py`):** 4 / 4,358 game functions (0.09%), 115 / 1,755,448 bytes. **In the build:** 0 (no build yet).
 
 ### Phase 1 checklist
 

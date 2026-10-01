@@ -51,7 +51,8 @@ def build(cases, flags, outdir):
     objs = []
     for i, case in enumerate(cases):
         obj = os.path.join(outdir, f"case{i}.obj" if i else "case.obj")
-        r = xdk.run("cl", ["/nologo", "/c", *shlex.split(flags), "/D_XBOX", "/DNDEBUG", case, f"/Fo{obj}"],
+        r = xdk.run("cl", ["/nologo", "/c", *shlex.split(flags), "/D_XBOX", "/DNDEBUG",
+                           f"/I{os.path.join(ROOT, 'include')}", case, f"/Fo{obj}"],
                     capture_output=True, text=True)
         if r.returncode:
             sys.exit(r.stdout + r.stderr)
@@ -187,7 +188,8 @@ def main():
     args = ap.parse_args()
 
     targets = find_targets(args.cases)
-    outdir = os.path.join(ROOT, "build", "harness", os.path.splitext(os.path.basename(args.cases[0]))[0])
+    rel = os.path.relpath(os.path.abspath(args.cases[0]), ROOT)
+    outdir = os.path.join(ROOT, "build", "harness", os.path.splitext(rel)[0].replace(os.sep, "__").replace("/", "__"))
     dll, mapf = build(args.cases, args.flags, outdir)
     base, tva, text = pe_text(dll)
     syms = map_symbols(mapf)

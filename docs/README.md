@@ -2,6 +2,7 @@
 
 | Doc | What it covers |
 |---|---|
+| [DECOMP_WORKFLOW.md](DECOMP_WORKFLOW.md) | **How to decompile a function/TU**: layout (`src/`, `include/`, `harness/`), annotations, the harness loop, parallel-agent rules |
 | [PLAN.md](PLAN.md) | The phased plan, from setup to the byte-identical XBE and then the PC port |
 | [../PROGRESS.md](../PROGRESS.md) | Current status and dated session log |
 | [research/ltcg-matching.md](research/ltcg-matching.md) | How to match MSVC 7.1 `/GL` + `/LTCG` code; harness usage; rules learned, with evidence |
