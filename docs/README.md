@@ -8,6 +8,7 @@
 | [research/xbox-platform.md](research/xbox-platform.md) | XDVDFS, the XBE format and signing, XDK 5849 toolchain facts, library QFE records |
 | [research/game-architecture.md](research/game-architecture.md) | Burnout 3's code layout, global objects, startup, save format, maths library |
 | [research/phase1-xbe-container.md](research/phase1-xbe-container.md) | Where each XBE header field comes from and how to reproduce it |
+| [research/phase3-relink.md](research/phase3-relink.md) | How the PE→XBE pipeline works and how the byte-identical blob relink is built and verified |
 | [../config/symbols.csv](../config/symbols.csv) | Identified addresses: name, kind, calling convention, confidence, source |
 
 Conventions: give evidence for claims (addresses, harness case files), mark confidence, and keep
