@@ -45,7 +45,7 @@ Work top-down and tick items off. Follow `docs/DECOMP_WORKFLOW.md`. Fan out suba
 the persistent rule: harness MATCH is evidence, not proof; only the final full-link SHA-1 proves
 byte-identity.
 
-0. [ ] **Recover from the session-limit interruption (2026-10-01, reset about 1am Sydney).** Wave-1 agents stopped
+0. [~] **Recover from the session-limit interruption (C net finished and committed; A, B, D, E, F and the HUD pilot resumed via SendMessage on 2026-10-02) (2026-10-01, reset about 1am Sydney).** Wave-1 agents stopped
    mid-task on HTTP 429. D (game/app/assets/track) and F (world/modes/fe) are confirmed; check A (cg1), B (render),
    C (net), E (audio/vehicle/camera) and the HUD pilot too. For each: inspect its partial files (`git status`; src/,
    harness/, include/ and its docs/research/wave1-*.md). Resume it by messaging the same agent (it keeps its context)

@@ -66,7 +66,9 @@ shapes the caller's code.
 
 - **Callee uses the standard convention** (`push` arguments; `this` in ECX or pushed): pin the
   stand-in by taking its address with `harness/common/pin.h` (`PIN_FUNC` / `PIN_METHOD`). LTCG keeps
-  declared conventions for address-taken functions.
+  declared conventions for address-taken functions. Pinned stand-ins must also *clobber* EAX/ECX/EDX
+  (e.g. via an indirect call inside them), or LTCG keeps caller values live across the call
+  (`harness/net/voip_standins.h`).
 - **Callee uses a custom register convention:** the stand-in must have the same *body shape*,
   i.e. the same registers read and clobbered (a copy of a callee came out byte-identical in the
   render pilot). Better still, decompile the callee first.

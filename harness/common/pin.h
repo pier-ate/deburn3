@@ -6,6 +6,9 @@
 // stack, or `push arg; mov ecx, obj; call`) but a plain stand-in would get a custom register
 // convention. Verified in research/phase4/pin_convention.cpp.
 //
+// Pinned stand-ins should also clobber EAX/ECX/EDX like a real call would (e.g. through an
+// indirect call); otherwise LTCG may keep caller values live in EDX across the call (wave1-net.md).
+//
 //   PIN_FUNC(MyFreeFunction);                                  // free / static functions
 //   PIN_METHOD(CObj, SetState, void (CObj::*)(int));            // member functions
 #ifndef HARNESS_PIN_H
