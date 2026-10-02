@@ -9,8 +9,8 @@
 // result cleared.
 void C_vt_003A93E8::OnRacerResult(CRacer *racer, const CRaceResult *result)
 {
-    SetRaceResult(result, &RacerOpponent(racer)->progress);
-    if (g_raceState.racers[0] == RacerOpponent(racer))
+    SetRaceResult(result, &racer->progress.opponent->progress);
+    if (g_raceState.racers[0] == racer->progress.opponent)
         SetRaceResult(0, &g_raceState.racers[1]->progress);
     else
         SetRaceResult(0, &g_raceState.racers[0]->progress);

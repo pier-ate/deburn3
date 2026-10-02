@@ -21,7 +21,7 @@ void CDistanceWidget::Init()
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
     m_sprites[LABEL]->SetText(&pos, &g_hudWhite, &g_hudWhite, kSafeMarginY, 1.0f, 9, FLT_MAX,
-                              &pivot, g_textDB->strings[TEXT_DISTANCE]);
+                              &pivot, g_textBank->strings[TEXT_DISTANCE]);
 
     CHudSprite *bar = m_sprites[BAR];
     CVec2 size(216.0f, 27.0f);
@@ -42,7 +42,7 @@ void CDistanceWidget::Update(float dt)
     Refresh();
 }
 
-// FUNCTION: 0x000503e0  (NONMATCHING: FormatNumber stand-in convention (out pushed, game passes EAX); register allocation of this/p)
+// FUNCTION: 0x000503e0  (NONMATCHING: IntToWStr stand-in convention (out pushed, game passes EAX); register allocation of this/p)
 void CDistanceWidget::Refresh()
 {
     CRacer *leader = 0;
@@ -87,7 +87,7 @@ void CDistanceWidget::Refresh()
     int whole = (int)value;
     s = FormatInt(s, whole);
     *s = g_decimalPoint;
-    FormatNumber(s + 1, (unsigned)((value - (float)whole) * 10.0f), 1, 0);
+    IntToWStr(s + 1, (unsigned)((value - (float)whole) * 10.0f), 1, 0);
 
     CHudSprite *label = m_sprites[LABEL];
     CVec2 pos(label->pos.x, label->size.y + label->pos.y + 20.0f);
@@ -103,6 +103,6 @@ void CDistanceWidget::Refresh()
     {
         CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
         m_sprites[UNIT]->SetText(&pos, &colour, &g_hudColourHi, kUnitHeight, 1.0f, 1, FLT_MAX,
-                                 &pivot, g_textDB->strings[unit]);
+                                 &pivot, g_textBank->strings[unit]);
     }
 }

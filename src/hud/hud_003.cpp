@@ -60,7 +60,7 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
     for (int i = 0; i < 7; i++)
         verts[i] = CVec2(s_boostVerts[i][0] * spr->size.x, spr->size.y * s_boostVerts[i][1]);
 
-    HudSetTexture(g_boostTexture);
+    Set2DTexture(g_boostTexture);
 
     CVec2 pos[4][4];
     CVec2 uv[4][4];

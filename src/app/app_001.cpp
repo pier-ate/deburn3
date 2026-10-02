@@ -26,8 +26,9 @@ HEADER_INLINE(float CVec4::Dot(const CVec4 &o) const)
 // FUNCTION: 0x00013ca0 ?TransformPoint@@
 HEADER_INLINE(CVec4 TransformPoint(const CMatrix &m, const CVec4 &p))
 
-// FUNCTION: 0x00013d10 ?QuatToMatrix@@  (NONMATCHING: frame, products and stores match; register allocation differs: the game re-reads s.z/s.y from memory for the w products. Product order tried in 15 variants)
-HEADER_INLINE(CMatrix QuatToMatrix(const CVec4 &q))
+// FUNCTION: 0x00013d10 ?ToMatrix@CQuat@@  (NONMATCHING: frame, products and stores match; register allocation differs: the game re-reads s.z/s.y from memory for the w products. Product order tried in 15 variants)
+HEADER_INLINE(CMatrix CQuat::ToMatrix() const)
 
-// FUNCTION: 0x00013e50 ?ToMatrix@CQuatPos@@  (NONMATCHING: only the order of the two argument set-up instructions before the QuatToMatrix call differs)
+// FUNCTION: 0x00013e50 ?ToMatrix@CQuatPos@@
+// Matches since the quaternion product is the member CQuat::ToMatrix (slot pointer set up first).
 HEADER_INLINE(CMatrix CQuatPos::ToMatrix() const)

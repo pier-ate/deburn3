@@ -1,7 +1,7 @@
 // Vehicle stats unregistration (config/tu_split.csv tu 388, 0x134DA0-0x134ED0). The counterpart of
 // CVehicleStats::Register (0x134AC0, vehiclephysics.cpp), in the same order.
 #include "physics/vehiclestats.h"
-#include "physics/valuedb.h"
+#include "core/valuedb.h"
 
 // FUNCTION: 0x00134da0
 void CVehicleStats::Unregister()

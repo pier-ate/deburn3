@@ -9,6 +9,6 @@
 void CGameModeC::ResetForRace()
 {
     for (int i = 0; i < g_raceState.numRacers; i++)
-        RacerStartTimer(g_raceState.racers[i]) = 30.0f;
+        g_raceState.racers[i]->progress.startTimer = 30.0f;
     CGameMode::ResetForRace();
 }

@@ -6,8 +6,7 @@ char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-int g_fe_4D537C;
-int g_fe_4D5384;
+CRaceObj g_race;                        // feLocalPlayer/fe2E1E4 (were g_fe_4D537C/4D5384)
 
 C_vt_003AC1FC g_state1F8;
 

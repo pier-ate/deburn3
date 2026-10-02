@@ -3,7 +3,7 @@
 
 // Stand-ins for globals owned by other TUs.
 CRaceObj       g_race;                  // 0x004A71A0 (current, sub)
-CTextDB       *g_textDB;
+CTextBank     *g_textBank;
 CFont         *g_hudFont;
 CRaceState     g_raceState;
 CPlayerCar     g_playerCars[2];
@@ -17,8 +17,8 @@ CTexDict      *g_hudTextures;
 CPlayerInput **g_playerInputs;
 float          g_padTime, g_worldTime;
 bool           g_hudShowIcon;
-CTexture      *g_hudBoundTexture, *g_d3dTexture, *g_boostTexture;
-unsigned       g_hudBatchCount;
+CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
+unsigned int   g_2dBatchCount;
 
 CDistanceWidget g_distanceWidget;       // 0x003FE410 (owned by the HUD manager TU)
 

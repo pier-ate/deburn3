@@ -1,7 +1,8 @@
 // The ValueDB registry (cg1 valuedb.cpp, 12/12 matched) and the stand-ins its own driver uses,
 // copied from harness/cg1/valuedb/valuedb.drv.cpp.
 #include <stdio.h>
-#include "cg1/valuedb.h"
+#include "core/valuedb.h"
+#include "cg1/hddfile.h"
 #include "common/pin.h"
 #include "common/conv.h"
 

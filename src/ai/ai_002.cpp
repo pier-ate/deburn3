@@ -2,7 +2,7 @@
 #include "ai/aibehaviour.h"
 #include "ai/aituning.h"
 
-extern float g_worldTime;               // 0x0060EA20
+#include "debug/entitymgr.h"           // g_worldTime
 
 
 inline void CAIBehaviour::Reset()

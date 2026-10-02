@@ -2,6 +2,8 @@
 #ifndef FRONTEND_FLOW_H
 #define FRONTEND_FLOW_H
 
+#include "game/raceobj.h"             // feLocalPlayer, fe2E1E4
+
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"
 
@@ -87,8 +89,7 @@ extern int g_language;                  // 0x0045B9BC
 
 // Two CRaceObj fields the flow states poll (g_race+0x2E1DC/+0x2E1E4; -1 = none).
 // MERGE ITEM: members of CRaceObj (include/game/raceobj.h).
-extern int g_fe_4D537C;                 // 0x004D537C
-extern int g_fe_4D5384;                 // 0x004D5384
+// They are CRaceObj::feLocalPlayer and CRaceObj::fe2E1E4 (were g_fe_4D537C/g_fe_4D5384).
 
 // kH2_A/kH2_B are header block H2 (include/core/hconst/h2.h); each TU includes its blocks.
 

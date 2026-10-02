@@ -14,14 +14,14 @@ Hook volatile g_hook = Nop;
 
 struct CListener { virtual void Update() = 0; };
 
-struct CVoice
+struct CEngineVoice
 {
     char pad[0x194];
     bool active;                        // +0x194
     void Update();                      // 0x1CB7E0
 };
 
-struct CVoiceNode { CVoiceNode *next; int pad; CVoice voice; };
+struct CVoiceNode { CVoiceNode *next; int pad; CEngineVoice voice; };
 
 struct CStream
 {
@@ -78,7 +78,7 @@ struct CEngineView
 
 float g_mix[4];
 
-void CVoice::Update()
+void CEngineVoice::Update()
 {
     if (!active)
         return;

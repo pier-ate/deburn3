@@ -26,9 +26,6 @@ struct CSkinData
     bool Skin(CVec4 *out, const CMatrix *bones);   // 0x00156AB0 (this=EBX, ret 8)
 };
 
-extern const CVec4 g_vecX;              // 0x003F8110
-extern const CVec4 g_vecY;              // 0x003F8120
-extern const CVec4 g_vecZ;              // 0x003F8130
-extern CVec4 g_vecOrigin;               // 0x004A1F70
+// g_vecX/Y/Z and g_vecOrigin are in core/vec4.h.
 
 #endif

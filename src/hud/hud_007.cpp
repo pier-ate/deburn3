@@ -29,7 +29,7 @@ bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
     m_sprites[LABEL]->SetText(&pos, &g_hudWhite, &g_hudWhite, kSafeMarginY, 1.0f, 9, FLT_MAX,
-                              &pivot, g_textDB->strings[TEXT_LAP]);
+                              &pivot, g_textBank->strings[TEXT_LAP]);
     Refresh();
 
     float width;

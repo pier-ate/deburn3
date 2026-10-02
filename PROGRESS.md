@@ -14,7 +14,7 @@ The current status comes first, followed by a dated log of session milestones (n
 | 5. The final link | ⏳ |
 
 **Matched in harness (research cases):** 22 real game functions (7 Phase 1 + 15 from the flags investigation).
-**Matched in `src/` (`tools/progress.py`, harness evidence only):** 378 / 490 attempted; 8.67% of 4,358 game functions; 53,972 / 1,755,448 bytes (3.07%). **Whole-program LTCG link (`tools/ltcgfull.py`):** 200 / 491 annotated functions match. Nothing is proven byte-identical until the final full-link SHA-1. **In the build:** 0 (no build yet).
+**Matched in `src/` (`tools/progress.py`, harness evidence only):** 380 / 491 attempted; 8.72% of 4,358 game functions; 54,123 / 1,755,448 bytes (3.08%). **Whole-program LTCG link (`tools/ltcgfull.py`):** 202 / 491. Nothing is proven byte-identical until the final full-link SHA-1. **In the build:** 0 (no build yet).
 
 ### Phase 1 checklist
 
@@ -51,7 +51,7 @@ byte-identity.
    harness/, include/ and its docs/research/wave1-*.md). Resume it by messaging the same agent (it keeps its context)
    or relaunch it with "continue from the existing partial files". Then integrate and commit as usual.
 1. [ ] Integrate the HUD pilot (src/hud, include/hud, harness/hud, docs/research/pilot-hud.md) when it reports; commit.
-2b. [~] **Post-wave-2 consolidation (launched after wave 2 finished)** (one agent, no regressions, after all wave-2 agents report; collect from every docs/research/wave2-*.md):
+2b. [x] **Post-wave-2 consolidation done** (`docs/research/header-consolidation-2.md`; harness 378→380, ltcg-full 200→202, no regressions; 31 split rows corrected). Deferred: SetState/Set2f0 as header inlines, g_playerFlows/g_saveDevice as CRaceObj members, CFrontEnd 0x557880. Was: (one agent, no regressions, after all wave-2 agents report; collect from every docs/research/wave2-*.md):
    - `CNetPlayer::m_inSlots` (net/netsession_min.h) starts at +0x2C, not +0x34; netsession_min.h should include
      cg1/lobbyclient.h, the fuller `CLobbyClient`, vtable 0x3AC6F8;
    - share `xmvmovie.h` with moviectl;

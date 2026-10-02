@@ -6,13 +6,7 @@
 
 #include "core/matrix.h"
 
-// CQuatPos from a matrix (rotation part to a quaternion, translation copied). Probably a CQuatPos
-// member in the original (core/matrix.h); kept here until that header gains it.
-inline void QuatPosFromMatrix(CQuatPos &qp, const CMatrix &m)
-{
-    m.GetQuat(qp.rot);
-    qp.pos.v = m.row[3].v;
-}
+// CQuatPos::FromMatrix (was QuatPosFromMatrix here) is in core/matrix.h.
 
 class IGroupChild
 {
@@ -49,10 +43,6 @@ public:
     bool         m_active;              // +0x4C
 };
 
-// Unit axes and origin (declared with the skinning code in assets/skin.h too).
-extern const CVec4 g_vecX;              // 0x003F8110
-extern const CVec4 g_vecY;              // 0x003F8120
-extern const CVec4 g_vecZ;              // 0x003F8130
-extern CVec4 g_vecOrigin;               // 0x004A1F70
+// g_vecX/Y/Z and g_vecOrigin are in core/vec4.h.
 
 #endif

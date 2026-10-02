@@ -1,6 +1,6 @@
 // Harness driver for src/physics/physics_005.cpp: call sites shaped like the originals.
 #include "physics/vehiclestats.h"
-#include "physics/valuedb.h"
+#include "core/valuedb.h"
 #include "common/conv.h"
 
 CValueDB     *g_valueDB;                // 0x004A1E94

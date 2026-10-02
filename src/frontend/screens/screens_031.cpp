@@ -18,10 +18,7 @@ CgsID PickRandomUnlocked()
     } while (i < kNumUnlockables);
 
     if (count > 0) {
-        // The generator step of CRandom::Float, with the high half taken as a signed short.
-        g_feRandom.a = (g_feRandom.a << 16) + (short)(g_feRandom.a >> 16) + g_feRandom.b;
-        g_feRandom.b += g_feRandom.a;
-        int pick = (unsigned)g_feRandom.a % count;
+        int pick = g_feRandom.Int() % count;
 
         int n = 0;
         CgsID id;

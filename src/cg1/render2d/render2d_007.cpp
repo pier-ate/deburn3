@@ -1,6 +1,6 @@
 // 2D library: a cached on/off render state (config/tu_split.csv tu 549).
 #include "rw/rwcore.h"
-#include "render/twod.h"
+#include "cg1/twod.h"
 #include "core/conv.h"
 
 // RenderWare Xbox driver render-state slot 0x8F (value at 0x75D6DC). Its D3D meaning isn't known.

@@ -11,3 +11,26 @@ int           g_sink;
 void *volatile harness_escape_feHeapLayers = &g_feHeapLayers;
 void *volatile harness_escape_feNextLayer = &g_feNextLayer;
 void *volatile harness_escape_feWidgets = &g_feWidgets;
+
+// 0x1C68C0 CFeTexDict::Free: `inline` in the 2D library's file, so LTCG inlines it across files.
+// The address keeps the out-of-line copy (as the game's 0x1C68C0).
+CFeTexDict g_feTexDict;
+inline void CFeTexDict::Free(void *mem, int layer)
+{
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeHeapLayer *l = &m_layers[layer];
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        l->blocks.used = block->next;
+    }
+    block->next = l->blocks.heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    l->blocks.heap->freeList = block;
+}
+typedef void (CFeTexDict::*PFN_FeFree)(void *, int);
+PFN_FeFree volatile harness_keep_feFree = &CFeTexDict::Free;

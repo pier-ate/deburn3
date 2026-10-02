@@ -1,15 +1,17 @@
 // The ValueDB tuning registry, src/cg1/valuedb/valuedb.cpp (config/tu_split.csv tu 519,
-// 0x1AED70-0x1AF280; docs/research/subsystems.md section 5).
+// 0x1AED70-0x1AF280; docs/research/subsystems.md section 5). The registry lives at
+// [0x4A1E94]+0x10 inside the game object (0x4A71A0+0x83F0); game code (score, AI, sound, camera,
+// rumble, vehicle physics) registers globals and struct members with it and reads them directly
+// afterwards. Names are placeholders.
 //
-// MERGE ITEM: include/physics/valuedb.h declares the same CValueRegistry/CValueEntry/CValueDB
-// with the methods its users call (Register, Find, the vtable). This header is the registry's own
-// full view (same layout, all methods); merge the two into one shared header (core/valuedb.h).
-// Never include both in one translation unit.
-#ifndef CG1_VALUEDB_H
-#define CG1_VALUEDB_H
+// One header for what were include/cg1/valuedb.h (the registry's own full view) and
+// include/physics/valuedb.h (the users' view, plus UnregisterValue); same layout.
+#ifndef CORE_VALUEDB_H
+#define CORE_VALUEDB_H
 
 #include "core/vec4.h"
-#include "cg1/hddfile.h"
+
+class CFileDevice;                      // include/cg1/hddfile.h
 
 enum EValueType
 {
@@ -101,5 +103,14 @@ unsigned ValueDBMakeKey(const char *name, const char *group, const char *cfg);  
 int      ValueDBCrc(const char *buf, int len);                                // 0x1AF250 (buf=ECX, len=EDX)
 
 extern const int g_valueDBCrcTable[256];    // 0x003F7700
+
+// Drops the registration of a variable (the unregister functions are runs of this).
+inline void UnregisterValue(void *var)
+{
+    CValueRegistry *r = &g_valueDB->m_registry;
+    CValueEntry *e = r->Find(var);
+    if (e)
+        r->Remove(e);
+}
 
 #endif

@@ -1,7 +1,5 @@
 // Front-end number/time/distance text formatting (src/frontend/flow/flow_001.cpp, 0x63F50-0x6422B)
 // and the per-frame string pool at 0x557A78. Names are placeholders.
-// MERGE ITEMS: g_minusSign is also declared (as wchar_t) in hud/hudwidget.h; g_textBank is
-// hudwidget.h's g_textDB.
 #ifndef FRONTEND_FETEXT_H
 #define FRONTEND_FETEXT_H
 
@@ -9,10 +7,7 @@
 #include "frontend/fecommon.h"          // g_textBank
 
 extern int   g_language;                // 0x0045B9BC
-// L",", L".", L"+", L"-" sit at 0x3F7B00/04/08/0C (two characters each). UpdateNumberSeparators
-// (0x173D0) rewrites the first two per language.
-extern UTF16 g_thousandSep;             // 0x003F7B00
-extern UTF16 g_minusSign;               // 0x003F7B0C
+// g_thousandSep and g_minusSign are in include/cg1/wstring.h.
 
 enum
 {

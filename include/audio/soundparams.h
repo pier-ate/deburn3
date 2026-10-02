@@ -1,5 +1,7 @@
 // One-shot 3D sound request passed to the audio engine core (0x1C9600-0x1CE1F0), as built on
 // the stack by 0x156300. Layout from its stores and from the reads in Play (0x1CD8D0).
+// The constructor's defaults are those of the five plain users (0x1419F0, 0x141B00, 0x142020,
+// 0x159060, 0x159330); 0x156300 sets max distance 64 and priority 10 itself.
 // Names are placeholders. TODO(merge): belongs with the audio engine core headers.
 #ifndef AUDIO_SOUNDPARAMS_H
 #define AUDIO_SOUNDPARAMS_H
@@ -51,18 +53,20 @@ struct CSoundParams
 
     CSoundParams()
     {
+        m_x = m_y = m_z = 1.175494351e-38f;
+        m_volume = -1.0f;
         m_vx = 0.0f;
         m_vy = 0.0f;
         m_vz = 0.0f;
         m_sound = 0;
         m_20 = -1.0f;
         m_frequency = -1.0f;
-        m_28 = 1.175494351e-38f;        // FLT_MIN
+        m_28 = 1.175494351e-38f;
         m_34 = 0.0f;
-        m_maxDistance = 64.0f;
+        m_maxDistance = 50.0f;
         m_minDistance = 15.0f;
         m_voice = -1;
-        m_priority = 10;
+        m_priority = 0;
         m_looped = false;
         m_46 = false;
     }

@@ -8,7 +8,6 @@
 #include "frontend/femode.h"
 #include "frontend/widgetmgr.h"
 
-extern bool  g_fe_4AE1CC[];             // 0x004AE1CC per-pad vibration switch (g_race+0x702C)
 extern float g_fe_572104[];             // 0x00572104 per item type
 
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 5, MENU_BACK = 6 };
@@ -21,7 +20,7 @@ void C_vt_003AC0D0::Slot0()
         return;
 
     if (m_mode == 1 && !g_fe_5A3759)
-        player = (char)g_fe_4D537C;
+        player = (char)g_race.feLocalPlayer;
     CPad *pad = &g_race.input.pads[g_race.input.padOfPlayer[player]];
 
     if (pad->menu.rep[MENU_UP].pressed && m_cursor != 0) {
@@ -38,12 +37,12 @@ void C_vt_003AC0D0::Slot0()
             slot = g_race.input.m_b3b[player] ? g_race.input.padOfPlayer[player] : -1;
         else
             slot = m_cursor;
-        bool was = g_fe_4AE1CC[slot];
-        g_fe_4AE1CC[slot] = !was;
+        bool was = g_race.padSwitch[slot];
+        g_race.padSwitch[slot] = !was;
         unsigned char type = ((unsigned char *)g_widgetMgr.m_w0B9C.m_10)[m_cursor * 0x14 + 0xD];
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(m_cursor, !!was, g_fe_572104[type]);
-        g_fe411560.Func_141400();
+        g_sfx.Func_141400();
         if (g_menuFlow.m_current)
             g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, 0x4B, 0);
         return;

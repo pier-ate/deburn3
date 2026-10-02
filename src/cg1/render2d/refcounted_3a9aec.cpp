@@ -40,7 +40,7 @@ bool CChildGroup::Activate()
     m.row[1].v = g_vecY.v;
     m.row[2].v = g_vecZ.v;
     m.row[3].v = g_vecOrigin.v;
-    QuatPosFromMatrix(m_placement, m);
+    m_placement.FromMatrix(m);
     m_active = true;
     return true;
 }

@@ -1,7 +1,7 @@
 // EA online lobby client (vtable 0x3AC6F8, 53 slots), embedded in the net session at +0x937C
 // (0x57BCFC). Its virtual methods live in 0x1B9090-0x1BC900; the non-virtual leaderboard query
-// wrappers in 0x1BD0E0-0x1BD370 (tu 536). include/net/netsession_min.h has an older minimal view
-// of the same class (slot 30 only); this header should replace it.
+// wrappers in 0x1BD0E0-0x1BD370 (tu 536). The only lobby-client declaration: include/net/
+// netsession_min.h includes it (its older minimal view was merged here).
 #ifndef CG1_LOBBYCLIENT_H
 #define CG1_LOBBYCLIENT_H
 
@@ -126,6 +126,11 @@ public:
     virtual void Vfn39(); virtual void Vfn40();
     virtual bool IsGameOwner();         // slot 41 (+0xA4), 0x1BC7D0: m_game->m_owner == m_userName
 
+    // 0x001BB6B0 (thiscall, ret 0x18): calls `cb` for each matching player (placeholder name and
+    // argument meanings; the callback reads its sixth argument's bit 1).
+    typedef bool (*PlayerCallback)(void *ctx, int a, int b, int c, int d, unsigned flags);
+    void QueryPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx);
+
     bool OpenRankQuery(const char *product);                            // 0x1BD0A0 (this=ESI)
     bool CloseRankQuery();                                              // 0x1BD0E0 (this=ESI)
     int  RequestRankRange(int board, int column, int sort, int around, int count);       // 0x1BD150
@@ -167,6 +172,7 @@ public:
     char       *m_webText;              // +0x4C8
     short       m_webPollsLeft;         // +0x4CC
 };
+typedef char CheckSize_CLobbyClient[sizeof(CLobbyClient) == 0x4D0 ? 1 : -1];   // the buddy client follows
 
 // Completion callbacks, in the lobby client's own file: the generic one (0x1BACE0, also used for
 // rank queries) and the game-leave one (0x1BAF10).

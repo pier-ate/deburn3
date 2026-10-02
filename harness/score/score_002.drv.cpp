@@ -1,6 +1,8 @@
 // Harness driver for src/score/score_002.cpp: call sites shaped like the originals.
 #include "score/boostbar.h"
 #include "vehicle/carentity.h"
+#include "game/racers.h"
+#include "race/playerflow.h"
 
 volatile int g_sink;
 
@@ -23,7 +25,7 @@ void CStateMachine::OnEnter(CState *, int b) { g_sink = b * 3; g_fp(); }
 // 0x105a7d: lea esi,[edx+0x119c]; mov eax,edi; call  (result unused at both)
 extern "C" __declspec(dllexport) void HarnessEntry(CCarEntity *car, CRacer *racer)
 {
-    if (!RacerBoostBar(racer)->m_boosting)
-        RacerBoostBar(racer)->TryStart(car);
+    if (!racer->progress.boostBar.m_boosting)
+        racer->progress.boostBar.TryStart(car);
     g_sink = 1;
 }

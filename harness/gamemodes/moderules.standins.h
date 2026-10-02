@@ -43,7 +43,7 @@ void CGameMode::V40() { s_modeSink = 40; }
 void CGameMode::V41() { s_modeSink = 41; }
 void CGameMode::V42() { s_modeSink = 42; }
 void CGameMode::V45() { s_modeSink = 45; }
-void CGameMode::V46() { s_modeSink = 46; }
+bool CGameMode::CanRestart() { return s_modeSink == 46; }
 void CGameMode::V47() { s_modeSink = 47; }
 void CGameMode::V48() { s_modeSink = 48; }
 void CGameMode::V49() { s_modeSink = 49; }

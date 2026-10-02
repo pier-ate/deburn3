@@ -303,46 +303,63 @@ inline CVec4 TransformPoint(const CMatrix &m, const CVec4 &p)
     return r;
 }
 
-// 0x00013D10 (app_001): rotation matrix of a unit quaternion (rows as QuatRight, QuatUp and the
-// at row; w and the translation row are left unset). q in EDX, return slot in EAX.
-inline CMatrix QuatToMatrix(const CVec4 &q)
+// A unit quaternion (x, y, z, w). Was include/race/quat.h.
+struct CQuat : CVec4
 {
-    CVec4 s = q * SQRT2;
-    float xx = s.x * s.x;
-    float yz = s.z * s.y;
-    float xy = s.y * s.x;
-    float wx = s.w * s.x;
-    float xz = s.z * s.x;
-    float wz = s.w * s.z;
-    float wy = s.w * s.y;
-    float yy = s.y * s.y;
-    float zz = s.z * s.z;
-    CMatrix m;
-    m.row[0].x = 1.0f - yy - zz;
-    m.row[0].y = wz + xy;
-    m.row[0].z = xz - wy;
-    m.row[1].x = xy - wz;
-    m.row[1].y = 1.0f - xx - zz;
-    m.row[1].z = wx + yz;
-    m.row[2].x = wy + xz;
-    m.row[2].y = yz - wx;
-    m.row[2].z = 1.0f - xx - yy;
-    return m;
-}
+    CQuat() {}
+    CQuat(__m128 m) : CVec4(m) {}
+
+    // 0x00013D10 (app_001): the rotation matrix (rows as QuatRight, QuatUp and the at row; w and
+    // the translation row are left unset). this (q) in EDX, return slot in EAX. As a member, callers
+    // set up the slot pointer first (`lea eax,[slot]; lea edx,[q]`, 0x13E64 and 0x166F03); the
+    // former free function QuatToMatrix(q) set up EDX first.
+    CMatrix ToMatrix() const
+    {
+        CVec4 s = *this * SQRT2;
+        float xx = s.x * s.x;
+        float yz = s.z * s.y;
+        float xy = s.y * s.x;
+        float wx = s.w * s.x;
+        float xz = s.z * s.x;
+        float wz = s.w * s.z;
+        float wy = s.w * s.y;
+        float yy = s.y * s.y;
+        float zz = s.z * s.z;
+        CMatrix m;
+        m.row[0].x = 1.0f - yy - zz;
+        m.row[0].y = wz + xy;
+        m.row[0].z = xz - wy;
+        m.row[1].x = xy - wz;
+        m.row[1].y = 1.0f - xx - zz;
+        m.row[1].z = wx + yz;
+        m.row[2].x = wy + xz;
+        m.row[2].y = yz - wx;
+        m.row[2].z = 1.0f - xx - yy;
+        return m;
+    }
+};
 
 // A rotation (unit quaternion) and a position. Placeholder name.
 struct CQuatPos
 {
-    CVec4 rot;                          // +0x00
+    CQuat rot;                          // +0x00
     CVec4 pos;                          // +0x10
 
     // 0x00013E50 (app_001): this in EAX, return slot pushed (ret 4).
     CMatrix ToMatrix() const
     {
         CMatrix m;
-        m = QuatToMatrix(rot);
+        m = rot.ToMatrix();
         m.row[3].v = pos.v;
         return m;
+    }
+
+    // The inverse: rotation part to the quaternion, translation copied (inlined into
+    // CChildGroup::Activate 0x1C8770; was cg1/childgroup.h's QuatPosFromMatrix).
+    void FromMatrix(const CMatrix &m)
+    {
+        m.GetQuat(rot);
+        pos.v = m.row[3].v;
     }
 };
 

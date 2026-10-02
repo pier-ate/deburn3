@@ -48,7 +48,7 @@ static inline void CountDown(int &n)
 }
 
 // FUNCTION: 0x00018bd0
-// Virtual in the game (see game/statustable.h); pinned to thiscall in the harness.
+// Virtual (slot 2/3 of CStatusTable, game/statustable.h).
 // Per-frame: run down every record's busy count, and the mode hold time.
 void CStatusTable::Update()
 {
@@ -138,7 +138,7 @@ static inline CLock &Lock(CStatusRec &r)
 }
 
 // FUNCTION: 0x00019110
-// Virtual in the game (see game/statustable.h); pinned to thiscall in the harness.
+// Virtual (slot 2/3 of CStatusTable, game/statustable.h).
 // The lock of the record SetDone (0x19460) would mark, tried with the mode as owner.
 int CStatusTable::TryLock(int type, int index)
 {

@@ -8,9 +8,13 @@
 // Out-of-line copy at 0x1B2DF0 (inlined into WStrFormat and elsewhere).
 inline void WStrCpy(UTF16 *dst, const UTF16 *src)
 {
+    // Two walking pointers (wave2-frontend rule 5: `*++dst = *++src` becomes a dst - src offset).
     *dst = *src;
-    while (*src != 0)
-        *++dst = *++src;
+    while (*src != 0) {
+        src++;
+        dst++;
+        *dst = *src;
+    }
 }
 
 inline int WStrLen(const UTF16 *s)
@@ -20,6 +24,13 @@ inline int WStrLen(const UTF16 *s)
         n++;
     return n;
 }
+
+// Number separators: L",", L".", L"+", L"-" at 0x3F7B00/04/08/0C (two characters each).
+// UpdateNumberSeparators (0x173D0) rewrites the first two per language. Shared by the front-end
+// and HUD formatters (were declared in frontend/fetext.h and hud/hudwidget.h).
+extern UTF16 g_thousandSep;             // 0x003F7B00
+extern UTF16 g_decimalPoint;            // 0x003F7B04
+extern UTF16 g_minusSign;               // 0x003F7B0C
 
 UTF16 *WStrNCpy(UTF16 *dst, const UTF16 *src, int size);              // 0x1B2E20
 void   WStrCat(UTF16 *dst, const UTF16 *src);                         // 0x1B2E60

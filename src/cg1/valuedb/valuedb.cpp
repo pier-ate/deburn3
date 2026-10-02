@@ -1,7 +1,8 @@
 // ValueDB tuning registry (config/tu_split.csv tu 519): registration, lookup and the vdb.xml image.
 #include <stdio.h>
 #include <string.h>
-#include "cg1/valuedb.h"
+#include "core/valuedb.h"
+#include "cg1/hddfile.h"
 
 // FUNCTION: 0x001aed70
 // Ring search for a free slot, starting at the cursor.

@@ -10,10 +10,15 @@
 #ifndef HUD_HUDWIDGET_H
 #define HUD_HUDWIDGET_H
 
+#include "debug/entitymgr.h"
+
 #include <stddef.h>          // wchar_t (not a built-in type in VC 7.1 by default)
 
 #include "hud/hudmath.h"
 #include "track/texdict.h"
+#include "cg1/twod.h"
+#include "cg1/wstring.h"
+#include "core/textbank.h"
 #include "hud/racestate.h"
 #include "game/raceobj.h"
 #include "game/input.h"
@@ -93,25 +98,9 @@ public:
 void HudDrawBar(CHudSprite *spr, void *ctx);                    // 0x00048430
 void HudDrawBoostIcon(CHudSprite *spr, void *ctx);              // 0x0004FCA0 (hud_003)
 
-// Texture binding for HUD batches (the same inline is in 0x4FCA0 and 0x1C1A60).
-extern CTexture *g_hudBoundTexture;     // 0x004A1B78
-extern unsigned  g_hudBatchCount;       // 0x004A1B9C
-extern CTexture *g_d3dTexture;          // 0x0075DB70
+// Texture binding for HUD batches is the 2D library's Set2DTexture (include/cg1/twod.h; the same
+// inline is in 0x4FCA0 and 0x1C1A60).
 extern CTexture *g_boostTexture;        // 0x004607C0
-extern "C" void __stdcall D3DDevice_SetPalette(unsigned stage, void *palette); // XDK (0x34DE60)
-void HudFlushBatch();                   // 0x001C69C0
-
-inline void HudSetTexture(CTexture *tex)
-{
-    if (tex != g_hudBoundTexture) {
-        if (g_hudBatchCount)
-            HudFlushBatch();
-        if (tex->palette)
-            D3DDevice_SetPalette(0, tex->palette);
-        g_d3dTexture = tex;
-        g_hudBoundTexture = tex;
-    }
-}
 
 // Queue a polygon (0x001C7710: pos=EAX, colour=ECX, the rest on the stack, cdecl) and flush the
 // queue in a blend mode (0x001C82E0: mode=ESI).
@@ -130,9 +119,7 @@ struct CUVRect
     CUVRect(const CVec2 &texSize, const CVec2 &topLeft, const CVec2 &bottomRight);
 };
 
-// Writes value in decimal (at least minDigits digits, with an optional thousands separator) and
-// returns the end of the string (0x001B2EF0; out=EAX, value=ECX, the rest on the stack).
-wchar_t *FormatNumber(wchar_t *out, unsigned value, int minDigits, wchar_t separator);
+// Decimal formatting is IntToWStr (0x001B2EF0, include/cg1/wstring.h; was FormatNumber here).
 
 // ---- globals owned by other TUs (MERGE ITEM: move next to their owners) ----
 
@@ -144,16 +131,10 @@ bool IsBonusEvent(unsigned __int64 id); // 0x001585A0 (cdecl)
 typedef CPad CPlayerInput;
 extern CPlayerInput **g_playerInputs;   // 0x0073C640
 extern float g_padTime;                 // 0x004AE200 (= g_timeNow, the pad activity clock)
-extern float g_worldTime;               // 0x0060EA20 (g_world+0x20)
+// g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
 extern bool  g_hudShowIcon;             // 0x004AE1DC
 
-// Localised strings: g_textDB->strings[id] (UTF-16).
-struct CTextDB
-{
-    char            pad[0xC];
-    const wchar_t **strings;            // 0x0C
-};
-extern CTextDB *g_textDB;               // 0x004D532C (CRaceObj+0x2E18C)
+// Localised strings: g_textBank->strings[id] (include/core/textbank.h).
 
 enum
 {
@@ -175,8 +156,7 @@ struct CFont
 extern CFont *g_hudFont;                // 0x004D6180
 
 extern int     g_language;            // 0x0045B9BC (0 and 1 use miles)
-extern wchar_t g_minusSign;           // 0x003F7B0C
-extern wchar_t g_decimalPoint;        // 0x003F7B04 (set by UpdateNumberSeparators, 0x173D0)
+// g_minusSign and g_decimalPoint are in include/cg1/wstring.h.
 
 // Signed integer to text (always inlined: hud_004 0x50578, hud_014 0x59C27).
 inline wchar_t *FormatInt(wchar_t *out, int value)
@@ -185,7 +165,7 @@ inline wchar_t *FormatInt(wchar_t *out, int value)
         value = -value;
         *out++ = g_minusSign;
     }
-    return FormatNumber(out, value, 0, 0);
+    return IntToWStr(out, value, 0, 0);
 }
 
 extern CVec2 g_hudAnchors[];           // 0x003FD410, 9 anchor points (fractions of the view)

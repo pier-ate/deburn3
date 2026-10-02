@@ -21,6 +21,8 @@ static float s_pitchRange = 0.4f;                              // 0x005A8A40 (se
 void CProximityAudio::PlaySound(const CVec4 &pos, float volume, float pitch)
 {
     CSoundParams params;
+    params.m_maxDistance = 64.0f;
+    params.m_priority = 10;
     params.m_volume = volume;
     params.m_x = pos.x;
     params.m_y = pos.y;

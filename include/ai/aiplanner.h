@@ -3,9 +3,11 @@
 #ifndef AI_AIPLANNER_H
 #define AI_AIPLANNER_H
 
+#include "debug/entitymgr.h"
+
 #include "core/vec4.h"
 
-extern float g_worldTime;               // 0x0060EA20 (member of the object at 0x0060EA00)
+// g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
 
 struct CAIDriverState
 {

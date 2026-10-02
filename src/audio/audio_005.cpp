@@ -3,14 +3,10 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "audio/ambientaudio.h"
 
-// FUNCTION: 0x001419f0  (NONMATCHING: the parameter block defaults differ from CSoundParams())
+// FUNCTION: 0x001419f0  (NONMATCHING: scheduling of the parameter-block default stores)
 void PlayMenuLoop()
 {
     CSoundParams params;
-    params.m_x = params.m_y = params.m_z = 1.175494351e-38f;
-    params.m_maxDistance = 50.0f;
-    params.m_volume = -1.0f;
-    params.m_priority = 0;
     CgsID id = 0x6C51001C37800000ui64;
     params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
     if (params.m_sound) {

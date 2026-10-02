@@ -6,14 +6,14 @@
 // standing still). Callers: 0x16A7EF (AI target tracking), 0x173011.
 float CarGapAhead(const CCarEntity *a, const CCarEntity *b)
 {
-    CVec4 diff = Vec4Sub(CarPos(a), CarPos(b));
-    CVec4 dir = CarVelocity(a);
+    CVec4 diff = Vec4Sub(a->m_world.row[3], b->m_world.row[3]);
+    CVec4 dir = a->m_velocity;
     dir.y = 0.0f;
     diff.y = 0.0f;
     if (!(LengthSq(dir) < kVec4ZeroLenSq))
         dir.Normalise();
     else
-        dir = CarAt(a);
+        dir = a->m_world.row[2];
     return 0.0f - diff.Dot(dir);
 }
 
@@ -22,6 +22,6 @@ float CarGapAhead(const CCarEntity *a, const CCarEntity *b)
 bool CAIDriver::IsCarFlag1550()
 {
     if (m_car)
-        return CarFlag1550(m_car);
+        return m_car->m_1550;
     return false;
 }

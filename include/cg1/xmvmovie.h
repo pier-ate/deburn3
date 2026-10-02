@@ -1,6 +1,8 @@
 // An XMV movie being decoded into a pair of D3D surfaces (double-buffered). Opened by 0x1C92C0,
 // pumped by 0x1C93D0 (this=ESI), closed by 0x1C9480. Instances: the front-end/attract movie global
 // 0x4D41D8 and the app's movie at app+0x1D0 (0x154A0).
+// Shared header for movie_006 (Close) and moviectl.cpp (tu 557, 0x1C9200-0x1C9480: frame set-up,
+// open, pump), which should include it when decompiled.
 #ifndef CG1_XMVMOVIE_H
 #define CG1_XMVMOVIE_H
 

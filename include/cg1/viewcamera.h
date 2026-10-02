@@ -9,48 +9,8 @@
 #include "core/vec2.h"
 #include "rw/rwcore.h"
 
-// ---------------------------------------------------------------------------------------------
-// RenderWare pieces used here and not (yet) in rw/rwcore.h; to be merged there.
-typedef struct RwV2d { RwReal x, y; } RwV2d;
-
-struct RwMatrix
-{
-    RwV3d    right;                     // +0x00
-    RwUInt32 flags;                     // +0x0C
-    RwV3d    up;                        // +0x10
-    RwUInt32 pad1;
-    RwV3d    at;                        // +0x20
-    RwUInt32 pad2;
-    RwV3d    pos;                       // +0x30
-    RwUInt32 pad3;
-};
-
-enum { rwMATRIXTYPEORTHONORMAL = 3 };
-
-extern "C" {
-RwMatrix *RwMatrixUpdate(RwMatrix *matrix);                                 // 0x001E0640
-RwFrame  *RwFrameUpdateObjects(RwFrame *frame);                             // 0x001DD220
-RwCamera *RwCameraSetViewWindow(RwCamera *camera, const RwV2d *viewWindow); // 0x001D9450
-}
-
-// rwObjectGetParent / RwFrameGetMatrix (macros in release RenderWare).
-#define RwCameraGetFrame(camera) (*(RwFrame **)((char *)(camera) + 4))
-#define RwFrameGetMatrix(frame)  ((RwMatrix *)((char *)(frame) + 0x10))
-
-// ---------------------------------------------------------------------------------------------
-
-// x87 tangent in inline asm, like Sin/Cos in core/maths.h (fptan pushes 1.0, which is dropped).
-// To be merged into core/maths.h.
-inline float Tan(float x)
-{
-    float r;
-    __asm fld x
-    __asm fptan
-    __asm ffree st(0)
-    __asm fincstp
-    __asm fstp r
-    return r;
-}
+// RwV2d, RwMatrix, RwMatrixUpdate, RwFrameUpdateObjects, RwCameraSetViewWindow and the
+// RwCameraGetFrame/RwFrameGetMatrix macros are in include/rw/rwcore.h; Tan in core/maths.h.
 
 // What the camera follows: field of view at +0x10, placement at +0x20.
 struct CViewTarget

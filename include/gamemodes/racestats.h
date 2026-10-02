@@ -71,12 +71,7 @@ struct CRaceResult
 // equivalent __stdcall function for now.
 void __stdcall SetRaceResult(const CRaceResult *result, CRaceProgress *progress);
 
-// MERGE ITEM (include/game/racers.h): racer fields used by the game modes that the shared
-// CRaceProgress layout doesn't name yet (offsets from the racer).
-inline float &RacerStartTimer(CRacer *r) { return *(float *)((char *)r + 0x13A0); }    // progress+0x2D0
-inline int   &RacerMessage(CRacer *r)    { return *(int *)((char *)r + 0x1334); }      // progress+0x264
-inline float &RacerMessageTime(CRacer *r) { return *(float *)((char *)r + 0x1338); }   // progress+0x268
-inline CRacer *&RacerOpponent(CRacer *r) { return *(CRacer **)((char *)r + 0x13F4); }  // progress+0x324
-inline int   &RacerRemote(CRacer *r)     { return *(int *)((char *)r + 0x27D0); }      // progress+0x1700
+// The racer fields the game modes use (startTimer, message, messageTime, opponent, playerIndex)
+// are CRaceProgress members (include/game/racers.h).
 
 #endif

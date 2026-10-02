@@ -3,7 +3,7 @@
 // Widgets allocate from per-layer heaps. Each widget owns two layer numbers (m_layer and
 // m_layer + 1), handed out 5 at a time from g_feNextLayer as widgets register. Blocks carry an
 // 8-byte header {next, prev} in front of the memory; the layer keeps the list of blocks in use,
-// its heap keeps the free list. FeFree is inlined at every call site (0xEE490 has 7 copies).
+// its heap keeps the free list. Freeing is CFeTexDict::Free (FeFree), below.
 //
 // g_feHeapLayers (0x557A4C) was also fecommon.h's g_feLayers (CFeLayer {mode, pad[3]}), and
 // CFeWidget was widgetmgr.h's CWidget (header consolidation). Names are placeholders.
@@ -35,26 +35,21 @@ struct CFeHeapLayer                     // 0x10 bytes
     int          m_0C;
 };
 
-extern CFeHeapLayer *g_feHeapLayers;    // 0x00557A4C
+extern CFeHeapLayer *g_feHeapLayers;    // 0x00557A4C (= g_feTexDict.m_layers)
 
-// Return a block to its layer's heap.
-inline void FeFree(void *mem, int layer)
+// The 2D library's sprite-pool object at 0x557A20 (render2d_006). Its +0x2C is the heap layer
+// table. Free (0x1C68C0, mem=EAX, layer=ECX, this on the stack, ret 4) is FeFree: defined
+// `inline` in its own file, so LTCG inlines it into the widgets (0xEE490 has 7 copies) while
+// 0xE2B50 calls it out of line.
+struct CFeTexDict
 {
-    CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = &g_feHeapLayers[layer].blocks;
-    if (block->next)
-        block->next->prev = block->prev;
-    if (block->prev) {
-        block->prev->next = block->next;
-        block->prev = 0;
-    } else {
-        list->used = block->next;
-    }
-    block->next = list->heap->freeList;
-    if (block->next)
-        block->next->prev = block;
-    list->heap->freeList = block;
-}
+    int  Find(int id);                  // 0x1C6850 (this ECX)
+    void Free(void *mem, int layer);    // 0x1C68C0
+
+    char          m_pad00[0x2C];
+    CFeHeapLayer *m_layers;             // +0x2C (0x557A4C)
+};
+extern CFeTexDict g_feTexDict;          // 0x00557A20
 
 class CFeWidget;
 extern int        g_feNextLayer;        // 0x00557A54 next free layer number (bumped by 5)

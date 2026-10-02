@@ -31,9 +31,11 @@ bool AnyPadCombo()
 
 extern "C" __declspec(dllexport) void HarnessEntry(CPad *pad)
 {
-    // 0x1180b9: mov ecx,esi; call; comiss xmm0,xmm2
+    // 0x1180b9: mov ecx,esi; call; comiss xmm0,xmm2 (the caller ran out of inlining budget)
+#pragma inline_depth(0)
     if (pad->Button16() > g_fire)
         g_buttons |= 4;
+#pragma inline_depth()
     if (AnyPadCombo())
         g_sink = 1;
 }

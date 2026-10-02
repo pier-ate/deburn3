@@ -3,7 +3,7 @@
 #ifndef RACE_PLACEMENT_H
 #define RACE_PLACEMENT_H
 
-#include "race/quat.h"
+#include "core/matrix.h"         // CQuat (was race/quat.h)
 
 // 0x117520 (vehicle/playercarrumble): unit quaternion from a 32-bit packed rotation (return slot
 // in EAX, packed in EDI).

@@ -13,12 +13,12 @@ void C_vt_003AC124::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case STATEMSG_LEAVE:
-        if (g_fe_4D537C != -1)
-            g_fe_4D5384 = 0;
+        if (g_race.feLocalPlayer != -1)
+            g_race.fe2E1E4 = 0;
         break;
 
     case STATEMSG_ENTER: {
-        CFeModeView *mode = FeCurrentMode();
+        CGameMode *mode = FeCurrentMode();
         if (!g_fe_5A3759 && !mode->CanRestart())
             OpenPauseMenu(&g_screenMgr.m_s0C0C, false, true);
         else {

@@ -102,10 +102,9 @@ bool CInput::MenuPressed17(char player)
     return false;
 }
 
-// FUNCTION: 0x00017b70  (NONMATCHING: test eax,eax where the original tests AL; needs CPad::IsComboHeld to return bool, see below)
-// Matches once IsComboHeld (app_006, 0x21210) is declared `bool` and written as one
-// `return a && b && ...;` expression: that still gives the callee's mov eax,1 / xor eax,eax and
-// makes this caller test AL (checked in a scratch build; app_006 keeps matching).
+// FUNCTION: 0x00017b70
+// Tests AL because CPad::IsComboHeld (app_006, 0x21210) returns bool (written as one
+// `return a && b && ...;` expression, which still gives the callee's mov eax,1 / xor eax,eax).
 bool CInput::AnyComboHeld()
 {
     CPad *list[kNumPads];

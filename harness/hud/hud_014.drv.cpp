@@ -3,7 +3,7 @@
 
 // Stand-ins for globals owned by other TUs.
 CRaceObj       g_race;                  // 0x004A71A0 (current, sub)
-CTextDB       *g_textDB;
+CTextBank     *g_textBank;
 CFont         *g_hudFont;
 void *volatile harness_escape_hudFont = &g_hudFont;     // written elsewhere in the game (wave1 rule 6)
 CRaceState     g_raceState;
@@ -18,8 +18,8 @@ CTexDict      *g_hudTextures;
 CPlayerInput **g_playerInputs;
 float          g_padTime, g_worldTime;
 bool           g_hudShowIcon;
-CTexture      *g_hudBoundTexture, *g_d3dTexture, *g_boostTexture;
-unsigned       g_hudBatchCount;
+CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
+unsigned int   g_2dBatchCount;
 
 CSpeedWidget g_speedWidget0;            // 0x003FDD48 (owned by the HUD manager TU)
 CSpeedWidget g_speedWidget1;            // 0x003FEE98

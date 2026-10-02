@@ -37,7 +37,7 @@ void CGameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
     g_raceStats.Record(event, Slot44());
     CGameMode *mode = g_race.current->mode;
     if (g_race.current != &g_special && mode != &g_modeNoGoalsA && mode != &g_modeNoGoalsB &&
-        mode != &g_modeNoGoalsC && racer->progress.kind == 0 && RacerRemote(racer) == 0) {
+        mode != &g_modeNoGoalsC && racer->progress.kind == 0 && racer->progress.playerIndex == 0) {
         bool any = false;
         for (int i = 0; i < kNumGoals; i++) {
             if (!g_raceStats.goalMet[i] && IsGoalMet(set, i)) {
@@ -46,8 +46,8 @@ void CGameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
             }
         }
         if (any) {
-            RacerMessage(racer) = 0x91;
-            RacerMessageTime(racer) = 1.0f;
+            racer->progress.message = 0x91;
+            racer->progress.messageTime = 1.0f;
         }
     }
 }

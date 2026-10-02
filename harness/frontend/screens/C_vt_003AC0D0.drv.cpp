@@ -16,8 +16,6 @@ char g_widgetMgrStorage[0x7640];
 
 bool  g_feFlag_55927E;
 bool  g_fe_5A3759;
-int   g_fe_4D537C;
-bool  g_fe_4AE1CC[8];
 float g_fe_572104[8];
 
 // 0x1B4230 CStateMachine::Notify: standard (virtual) convention; pinned.
@@ -32,7 +30,7 @@ int CPad::Button12(bool edge)
     return g_feSink[5] + edge;
 }
 // 0x141400 (this=EAX)
-void CFe411560::Func_141400() { m_enabled = false; g_feClob1(); }
+void CSfxPlayer::Func_141400() { m_enabled = false; g_feClob1(); }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
 void C_vt_003AB4C8::SetItem(int item, bool on, float scale)
 {

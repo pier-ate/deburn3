@@ -18,16 +18,7 @@ void CLobbyClient::QueryPlayers(int a, int id, int b, int max, PlayerCallback cb
 typedef void (CLobbyClient::*PFN_Query)(int, int, int, int, CLobbyClient::PlayerCallback, void *);
 PIN_METHOD(CLobbyClient, QueryPlayers, PFN_Query);
 
-void CLobbyClient::Vfn00() {} void CLobbyClient::Vfn01() {} void CLobbyClient::Vfn02() {}
-void CLobbyClient::Vfn03() {} void CLobbyClient::Vfn04() {} void CLobbyClient::Vfn05() {}
-void CLobbyClient::Vfn06() {} void CLobbyClient::Vfn07() {} void CLobbyClient::Vfn08() {}
-void CLobbyClient::Vfn09() {} void CLobbyClient::Vfn10() {} void CLobbyClient::Vfn11() {}
-void CLobbyClient::Vfn12() {} void CLobbyClient::Vfn13() {} void CLobbyClient::Vfn14() {}
-void CLobbyClient::Vfn15() {} void CLobbyClient::Vfn16() {} void CLobbyClient::Vfn17() {}
-void CLobbyClient::Vfn18() {} void CLobbyClient::Vfn19() {} void CLobbyClient::Vfn20() {}
-void CLobbyClient::Vfn21() {} void CLobbyClient::Vfn22() {} void CLobbyClient::Vfn23() {}
-void CLobbyClient::Vfn24() {} void CLobbyClient::Vfn25() {} void CLobbyClient::Vfn26() {}
-void CLobbyClient::Vfn27() {} void CLobbyClient::Vfn28() {} void CLobbyClient::Vfn29() {}
+#include "lobby_vstubs.h"
 int  CLobbyClient::GetHostPlayerId() { return 0; }
 
 int g_sink;

@@ -8,6 +8,8 @@
 #ifndef GAMEMODES_GAMEMODE_H
 #define GAMEMODES_GAMEMODE_H
 
+#include "debug/entitymgr.h"
+
 #include "game/racers.h"
 
 enum EBoostDrain
@@ -32,11 +34,11 @@ public:
     // placeholders V<nn> (the harness stand-ins define them).
     virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
     virtual void V04(); virtual void V05(); virtual void V06();
-    virtual void OnQuit();                                          // slot 7 (+0x1C; front end, frontend/femode.h)
+    virtual void OnQuit();                                          // slot 7 (+0x1C; front end)
     virtual void V08(); virtual void V09(); virtual void V10();
     virtual int  Slot11();                                          // slot 11 (+0x2C; read by 0x18E820)
     virtual void V12();
-    virtual int  Slot13();                                          // slot 13 (+0x34; frontend/femode.h)
+    virtual int  Slot13();                                          // slot 13 (+0x34; front end)
     virtual void V14(); virtual void V15(); virtual void V16(); virtual void V17();
     // slot 18, 0x27CC0 in 0x3A93E8 and 0x3A9C40: a racer's result arrives (`this` unused, ret 8).
     virtual void OnRacerResult(CRacer *racer, const struct CRaceResult *result);
@@ -50,9 +52,11 @@ public:
     virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
     virtual void V36(); virtual void V37(); virtual void V38(); virtual void V39();
     virtual void V40(); virtual void V41(); virtual void V42();
-    virtual float GetBoostEarnScale();                              // slot 43 (+0xAC; score/boostbar.h)
+    virtual float GetBoostEarnScale();                              // slot 43 (+0xAC; CBoostBar::Add; x87 return)
     virtual bool Slot44();                                          // slot 44 (+0xB0; called by 0x242E0)
-    virtual void V45(); virtual void V46(); virtual void V47(); virtual void V48();
+    virtual void V45();
+    virtual bool CanRestart();                                      // slot 46 (+0xB8; front end, 0x72xxx pause menu)
+    virtual void V47(); virtual void V48();
     virtual void V49(); virtual void V50(); virtual void V51(); virtual void V52();
     virtual void V53(); virtual void V54(); virtual void V55(); virtual void V56();
     // slot 57, 0x241D0 (shared by 0x3A9048, 0x3A9528, 0x3A9770, 0x3A9D50, 0x3A9FB8, 0x3AA240).
@@ -142,6 +146,6 @@ struct CRacerSlot
 };
 extern CRacerSlot g_racerSlots[];       // 0x0064B380
 
-extern float g_frameTime;               // 0x0060EA1C (a member of the object at 0x0060EA00)
+// g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
 
 #endif

@@ -7,10 +7,9 @@
 // Stand-ins for globals owned by other TUs.
 CRaceObj g_race;                        // 0x004A71A0
 bool     g_paused;                      // 0x004A4B90
-bool     g_race2E21E;                   // 0x004D53BE (a g_race member in the game)
-// Globals whose address is never taken don't alias pointer stores in VC 7.1, so the m_33 store
-// would be hoisted above the flag store. In the game it's a member of g_race (address taken).
-bool *volatile g_race2E21EPin = &g_race2E21E;
+// g_race's address is taken in the game, so g_race.b2E21E aliases pointer stores (otherwise
+// the m_33 store would be hoisted above the flag store).
+CRaceObj *volatile g_racePin = &g_race;
 volatile int g_sink;
 static void (*volatile g_fp)();
 volatile float g_fsink;

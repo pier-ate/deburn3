@@ -30,11 +30,11 @@ float      g_fe_557A60;
 int        g_fe_557A68;
 int        g_fe_557A6C;
 bool       g_fe_4D4239;
-CFe411560  g_fe411560;
+CSfxPlayer g_sfx;
 int        g_sink[8];
 
-bool CInput::AnyPressed(bool flag) { return pads[0].index != 0 || flag; }
-bool CInput::Func_179D0(bool flag) { return pads[1].index != 0 && flag; }
+bool CInput::MenuAccept(char player) { return pads[0].index != 0 || player; }
+bool CInput::ButtonAPressed(char player, bool edge) { return pads[1].index != player && edge; }
 bool CFeLoader::LoadMovie() { pad[0] = 1; return pad[1] != 0; }
 bool CFeLoader::StreamReady() { return pad[2] != 0; }
 void CFeLoader::Func_154A0() { pad[3] = 0; }
@@ -45,7 +45,7 @@ void CFeCamera::Setup(const CVec2f &a, const CVec2f &b, const CVec2f &c, void *t
     g_sink[1] = (int)target;
 }
 int  CFeTexDict::Find(int id) { return id + g_sink[2]; }
-void CFe411560::Func_141440() { g_sink[3] = 0; }
+void CSfxPlayer::Func_141440() { g_sink[3] = 0; }
 void C_vt_003AB4F0::Close() { m_active = false; m_handle = 0; }
 void C_vt_003AB4F0::FadeTo(float target) { m_fade = target; }
 void C_vt_003AB4F0::Start(int mode) { m_style = (char)mode; }

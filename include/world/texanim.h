@@ -4,6 +4,8 @@
 #ifndef WORLD_TEXANIM_H
 #define WORLD_TEXANIM_H
 
+#include "debug/entitymgr.h"
+
 struct CAnimTexture
 {
     char m_pad[0x48];
@@ -54,7 +56,7 @@ public:
     void Update(CTexAnimOwner *owner);  // 0x0019B1E0
 };
 
-extern float g_worldTime;               // 0x0060EA20 (member of the object at 0x0060EA00)
+// g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
 extern int   g_texAnimTick;             // 0x004D6664
 extern int   g_texAnimPhase;            // 0x004D6660 (0..16)
 

@@ -8,6 +8,7 @@
 CVec4    g_v[8];
 CMatrix  g_m[4];
 CQuatPos g_qp[2];
+CQuat    g_q[4];
 float    g_f[8];
 int      g_i[8];
 
@@ -36,9 +37,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     g_v[6] = TransformPoint(g_m[i], a);
     g_v[7] = TransformPoint(g_m[1], g_v[i]);
 
-    // QuatToMatrix: q in EDX, ret slot in EAX (0x13E6A and 8 others)
-    g_m[2] = QuatToMatrix(g_v[i]);
-    g_m[3] = QuatToMatrix(b);
+    // CQuat::ToMatrix: q in EDX, ret slot in EAX (0x13E6A and 8 others)
+    g_m[2] = g_q[i].ToMatrix();
+    CQuat qb = g_q[i + 1];
+    g_m[3] = qb.ToMatrix();
 
     // CQuatPos::ToMatrix: this in EAX, ret slot pushed (ret 4)
     g_m[0] = g_qp[i].ToMatrix();

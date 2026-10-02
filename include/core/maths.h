@@ -96,6 +96,18 @@ inline float Cos(float x)
     return r;
 }
 
+// x87 tangent (fptan pushes 1.0, which is dropped). From the view camera (cg1/viewcamera.h).
+inline float Tan(float x)
+{
+    float r;
+    __asm fld x
+    __asm fptan
+    __asm ffree st(0)
+    __asm fincstp
+    __asm fstp r
+    return r;
+}
+
 inline float ATan2(float y, float x)
 {
     float r;

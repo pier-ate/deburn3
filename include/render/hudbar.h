@@ -3,7 +3,7 @@
 #ifndef RENDER_HUDBAR_H
 #define RENDER_HUDBAR_H
 
-#include "render/twod.h"
+#include "cg1/twod.h"
 
 struct CHudElement;
 typedef void (*HudDrawFn)(CHudElement *e, const float *params);

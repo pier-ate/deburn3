@@ -25,7 +25,7 @@ bool CButtonWidget::Init(int player, int anchor, int flags)
     return true;
 }
 
-// FUNCTION: 0x00051230  (NONMATCHING: CPad::Button16 is inlined in the game (needs an inline definition in game/input.h; with it the clamp matches); then this ESI/EDI swap from the SetImage stand-in's pivot=ESI (game EDI) and frame size)
+// FUNCTION: 0x00051230  (NONMATCHING: CPad::Button16 is now a header inline, so the clamp matches; what is left is the ESI/EDI swap from the SetImage stand-in's pivot=ESI (game EDI) and frame size)
 void CButtonWidget::Update(float dt)
 {
     CHudSprite *root = m_root;
@@ -58,7 +58,7 @@ void CButtonWidget::Update(float dt)
         CVec2 pivot(1.0f, 0.5f);
         CVec2 pos(0.0f, 20.0f);
         m_sprites[LABEL]->SetText(&pos, &g_hudWhite, &g_hudWhite, kLabelHeight, 1.0f, 0xB, 124.0f,
-                                  &pivot, g_textDB->strings[TEXT_BUTTON_PROMPT]);
+                                  &pivot, g_textBank->strings[TEXT_BUTTON_PROMPT]);
     }
 
     float stick = pad->Button16();
@@ -88,7 +88,7 @@ void CButtonWidget::Update(float dt)
             CVec2 pos(0.0f, 404.0f);
             m_sprites[BONUS]->SetText(&pos, &g_hudWhite, &g_hudWhite, 22.0f, 1.0f, 0xB,
                                       kScreenRight - 30.0f, &pivot,
-                                      g_textDB->strings[TEXT_BONUS_EVENT]);
+                                      g_textBank->strings[TEXT_BONUS_EVENT]);
         }
     } else if (m_sprites[BONUS]) {
         view->FreeSprite(pool, m_sprites[BONUS]);

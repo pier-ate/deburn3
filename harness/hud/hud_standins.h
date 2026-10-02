@@ -313,7 +313,7 @@ float CRaceProgress::LapDistance()
     return (float)lap * splits[n - 1].distance + splitFrac * len + start;
 }
 
-// ---- 0x1B2EF0 FormatNumber (out=EAX, value=ECX, minDigits and separator on the stack, cdecl)
+// ---- 0x1B2EF0 IntToWStr (out=EAX, value=ECX, minDigits and separator on the stack, cdecl)
 // Convention-shaped stand-in (ltcg-conventions.md recipe): out=EAX, value=ECX (first uses, in
 // declaration order), minDigits/separator pinned to the stack, an opaque call to clobber EAX/ECX/EDX.
 wchar_t *volatile g_fmtOut;
@@ -321,7 +321,7 @@ volatile unsigned g_fmtVal;
 volatile int g_fmtMin;
 volatile wchar_t g_fmtSep;
 void (*volatile g_fmtClobber)();
-wchar_t *FormatNumber(wchar_t *out, unsigned value, int minDigits, wchar_t separator)
+wchar_t *IntToWStr(wchar_t *out, unsigned value, int minDigits, wchar_t separator)
 {
     CONV_STACK(minDigits);
     CONV_STACK(separator);
@@ -456,9 +456,9 @@ extern "C" __declspec(dllexport) void StandinHudCallers(CStandinWidget *a, CStan
 CVec2 g_polyPos[8];
 CVec4 g_polyColour;
 int   g_polyMode;
-void HudFlushBatch()
+void Flush2D()
 {
-    g_hudBatchCount = 0;
+    g_2dBatchCount = 0;
 }
 void HudDrawPoly(CHudSprite *spr, int n, const CVec2 *uv, const CVec2 *pos, const CVec4 *colour)
 {
@@ -467,17 +467,17 @@ void HudDrawPoly(CHudSprite *spr, int n, const CVec2 *uv, const CVec2 *pos, cons
     for (int i = 0; i < n; i++)
         g_polyPos[i] = CVec2(pos[i].x + spr->pos.x + uv[i].x, pos[i].y + spr->pos.y + uv[i].y);
     g_polyColour = *colour;
-    g_hudBatchCount++;
+    g_2dBatchCount++;
 }
 void HudFlush(int mode)
 {
     if (mode == g_polyMode)
         return;
-    if (g_hudBatchCount)
-        HudFlushBatch();
+    if (g_2dBatchCount)
+        Flush2D();
     g_polyMode = mode;
 }
-extern "C" __declspec(naked) void __stdcall D3DDevice_SetPalette(unsigned stage, void *palette)
+extern "C" __declspec(naked) long __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     __asm ret 8
 }

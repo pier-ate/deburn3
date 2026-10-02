@@ -62,18 +62,18 @@ struct CStatusTable
     int        mode;                    // +0x984
     int        m_988;                   // +0x988 frames left before mode resets to -1 (game/locks.cpp)
 
-    // Virtual: the derived classes' overrides (e.g. 0x23A00, 0x23B00) handle their own types
-    // and tail-call these for the rest. The base vtable itself was never emitted.
-    virtual void SetDone(int type, int index);  // 0x00019460 (this=ECX, ret 8)
-    virtual int  GetValue(int type);            // 0x000196F0 (this=ECX, ret 4)
+    // The base vtable (never emitted in the game) as the derived one 0x3AAE48 shows it: slot 2
+    // 0x23800 calls Update, and slots 3, 4 and 6 tail-jump to TryLock (0x23994), SetDone (0x23A64)
+    // and GetValue (0x23B6C). Slots 0, 1 and 5 are unknown.
+    virtual void V00();
+    virtual void V01();
+    virtual void Update();                      // slot 2, 0x00018BD0 (this=ECX; game/locks.cpp)
+    virtual int  TryLock(int type, int index);  // slot 3, 0x00019110 (this=ECX, ret 8; game/locks.cpp)
+    virtual void SetDone(int type, int index);  // slot 4, 0x00019460 (this=ECX, ret 8)
+    virtual void V05();
+    virtual int  GetValue(int type);            // slot 6, 0x000196F0 (this=ECX, ret 4)
 
-    // game/locks.cpp. Update (0x18BD0) and TryLock (0x19110) are virtuals in the game too
-    // (reached by tail jumps from 0x23800 / 0x23994); declaring them virtual here would change
-    // the vtable every user of this header must provide, so they are plain members for now
-    // (merge item) and the harness pins TryLock to thiscall.
-    void Update();                              // 0x00018BD0 (this=ECX)
-    bool SetMode(int newMode);                  // 0x000190F0 (this=EAX, mode=ECX)
-    int  TryLock(int type, int index);          // 0x00019110 (this=ECX, ret 8)
+    bool SetMode(int newMode);                  // 0x000190F0 (this=EAX, mode=ECX; game/locks.cpp)
 };
 
 #endif

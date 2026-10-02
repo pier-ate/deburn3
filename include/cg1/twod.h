@@ -1,20 +1,19 @@
-// 2D/UI rendering library (0x1BF760-0x1C8A60): the parts used inline by game code.
-// TODO(merge): the library's own TU (0x1C6AF0 is the out-of-line copy of Set2DTexture).
-#ifndef RENDER_TWOD_H
-#define RENDER_TWOD_H
+// 2D/UI rendering library (0x1BF760-0x1C8A60): the parts used inline by game code. Owned by
+// src/cg1/render2d/render2d_006.cpp (config/tu_split.csv tu 548, 0x1C57C0-0x1C8690), which holds
+// Flush2D, Draw2DRects and the out-of-line copy of Set2DTexture (0x1C6AF0). Was
+// include/render/twod.h; the HUD's texture binding (HudSetTexture, g_hudBoundTexture,
+// g_hudBatchCount, g_d3dTexture, HudFlushBatch in hud/hudwidget.h) was this same code.
+#ifndef CG1_TWOD_H
+#define CG1_TWOD_H
 
 #include "core/vec2.h"
-
-struct D3DPalette;
+#include "track/texdict.h"              // CTexture (palette at +0x14)
 
 // D3D8 (XDK 5849, d3d8ltcg.lib): IDirect3DDevice8::SetPalette.
 extern "C" long __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette);   // 0x0034DE60
 
-struct C2DTexture
-{
-    char        m_pad[0x14];
-    D3DPalette *m_palette;              // +0x14
-};
+// The textures the 2D library binds are the texture dictionaries' CTexture.
+typedef CTexture C2DTexture;
 
 struct C2DColour
 {
@@ -36,8 +35,8 @@ inline void Set2DTexture(C2DTexture *tex)
     if (tex != g_2dTexture) {
         if (g_2dBatchCount > 0)
             Flush2D();
-        if (tex->m_palette)
-            D3DDevice_SetPalette(0, tex->m_palette);
+        if (tex->palette)
+            D3DDevice_SetPalette(0, tex->palette);
         g_2dBoundTexture = tex;
         g_2dTexture = tex;
     }

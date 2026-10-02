@@ -54,19 +54,31 @@ struct CSub
 
 struct CRaceObj
 {
-    char        pad0[0x706C];
+    char        pad0[0x702C];
+    bool        padSwitch[0x40];        // 0x702C (0x004AE1CC) per-pad vibration switch (front end)
     CInput      input;                  // 0x706C (0x004AE20C)
+    // Not members yet (both would drag their dependencies into every user of this header):
+    //   0x28980 the two CPlayerFlow objects, g_playerFlows (race/playerflow.h; polymorphic, so
+    //           every harness defining g_race would need the CStateMachine vtable);
+    //   0x2A220 the CSaveDevice g_saveDevice (cg1/savedevice.h needs <xtl.h>, which clashes with
+    //           the HUD's D3D declarations); the former g_saveMode (0x4D1FC0) is its m_error.
     char        pad1[0x2e070 - 0x706C - sizeof(CInput)];
     CSub        sub;                    // 0x2e070 (0x004D5210)
-    char        pad2[0x2e0d0 - 0x2e070 - sizeof(CSub)];
+    char        pad3[0x2e0d0 - 0x2e070 - sizeof(CSub)];
     CLapCounter lapCounter;             // 0x2e0d0 (0x004D5270)
-    char        pad3[0x2e1d0 - 0x2e0d0 - sizeof(CLapCounter)];
+    char        pad4[0x2e1d0 - 0x2e0d0 - sizeof(CLapCounter)];
     CLink      *current;                // 0x2e1d0 (0x004D5370)
     CFeLoader  *thing;                  // 0x2e1d4 (pending task; set to &g_feLoader)
-    char        pad4[0x2e214 - 0x2e1d8];
+    char        pad5[0x2e1dc - 0x2e1d8];
+    int         feLocalPlayer;          // 0x2e1dc (0x004D537C; -1 = none; was g_fe_4D537C)
+    char        pad6[0x2e1e4 - 0x2e1e0];
+    int         fe2E1E4;                // 0x2e1e4 (0x004D5384; was g_fe_4D5384)
+    char        pad7[0x2e214 - 0x2e1e8];
     int         state;                  // 0x2e214
     int         mode;                   // 0x2e218
     bool        flag;                   // 0x2e21c
+    char        pad21d;
+    bool        b2E21E;                 // 0x2e21e (0x004D53BE; set by flow handlers; was g_race2E21E)
 
     int  Check2d0();
     void Set2f0(CFeLoader *t);

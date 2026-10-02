@@ -12,12 +12,12 @@ const CgsID kSoundFeStart = 0xB701A7E2A9E00000ui64;
 // only in `loop`; the compiler merges them into one call with a branch around the push.
 __forceinline void PlayFeStartSound()
 {
-    if (!g_fe411560.m_started) {
-        g_fe411560.m_started = true;
-        if (g_fe411560.m_enabled)
-            g_fe411560.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0);
+    if (!g_sfx.m_started) {
+        g_sfx.m_started = true;
+        if (g_sfx.m_enabled)
+            g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
         else
-            g_fe411560.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0);
+            g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
     }
 }
 
@@ -36,12 +36,12 @@ __forceinline void BeginScreenExit(bool flag)
 // 0x83270's confirm/back sound (id 0x53706B33CF000000), once, on the configured channel.
 __forceinline void PlayFeBackSound()
 {
-    if (!g_fe411560.m_backStarted) {
-        g_fe411560.m_backStarted = true;
-        if (g_fe411560.m_enabled)
-            g_fe411560.Play(g_fe411560.m_channelOn, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0);
+    if (!g_sfx.m_backStarted) {
+        g_sfx.m_backStarted = true;
+        if (g_sfx.m_enabled)
+            g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
         else
-            g_fe411560.Play(g_fe411560.m_channelOff, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0);
+            g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
     }
 }
 

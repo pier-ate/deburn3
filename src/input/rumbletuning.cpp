@@ -1,7 +1,7 @@
 // Rumble (force feedback) tuning: the 47 ValueDB variables of Input/rumble.cfg
 // (config/tu_split.csv tu 21, 0x1F7C0-0x20760). Register is called once at start-up (0x16547),
 // Unregister at shutdown (0x1564BC). Variable names follow their ValueDB names.
-#include "cg1/valuedb.h"
+#include "core/valuedb.h"
 
 const char *g_rumbleGroups[11] = {                  // 0x003C83E4
     "Rumble/Car/Boost", "Rumble/Car/BoostStart", "Rumble/Car/Chain", "Rumble/Car/Kerb",
@@ -76,14 +76,6 @@ static inline void RegisterInt(int *var, const char *name, const char *group, co
         e->type = VALUE_FREE;
         r->m_count--;
     }
-}
-
-static inline void UnregisterValue(void *var)
-{
-    CValueRegistry *r = &g_valueDB->m_registry;
-    CValueEntry *e = r->Find(var);
-    if (e)
-        r->Remove(e);
 }
 
 // FUNCTION: 0x0001f7c0  (NONMATCHING: before each RegisterFloat call the original sets flags (xor eax,eax) before name (mov edx); this build the other way round. Everything else matches: 37 such pairs)

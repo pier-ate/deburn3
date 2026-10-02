@@ -13,6 +13,15 @@ struct CRandom
     // unsigned->float conversion is x87 (`fild; fadd 2^32` when negative), so the result is
     // returned in ST0 and callers keep it on x87.
     float Float();
+
+    // The integer step (inlined: audio variation 0x142020, was audio/ambientaudio.h's RandomInt).
+    unsigned Int()
+    {
+        int v = (a << 16) + (short)((unsigned)a >> 16) + b;
+        b += v;
+        a = v;
+        return (unsigned)v;
+    }
 };
 
 #endif

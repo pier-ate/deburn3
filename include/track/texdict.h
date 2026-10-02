@@ -5,10 +5,12 @@
 #ifndef TRACK_TEXDICT_H
 #define TRACK_TEXDICT_H
 
+struct D3DPalette;
+
 struct CTexture
 {
-    char  pad[0x14];
-    void *palette;                      // 0x14
+    char        pad[0x14];
+    D3DPalette *palette;                // 0x14
     char  pad18[0x48 - 0x18];
     char  name[32];                     // 0x48
 };

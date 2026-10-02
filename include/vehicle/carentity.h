@@ -8,9 +8,13 @@
 
 // Vec4Add/Vec4Sub/Vec4Cross are in include/core/vec4.h.
 
+struct CRacer;
+
 struct CCarEntity
 {
-    char     pad000[0xBC];
+    char     pad000[0x10];
+    CMatrix  m_world;           // +0x10 rows: right +0x10, up +0x20, at +0x30, position +0x40
+    char     pad050[0xBC - 0x50];
     float    m_speed;                   // +0xBC metres per second
     char     pad0C0[0xF0 - 0xC0];
     CVec4    m_impulse;         // +0xF0
@@ -19,7 +23,11 @@ struct CCarEntity
     CVec4    m_torque;          // +0x120
     char     pad130[0x204 - 0x130];
     CMatrix *m_matrix;          // +0x204: world matrix (row 3 = position)
-    char     pad208[0x1400 - 0x208];
+    char     pad208[0x215 - 0x208];
+    char     m_control;         // +0x215 1 = local human player
+    char     pad216[0x13F4 - 0x216];
+    CRacer  *m_racer;           // +0x13F4
+    char     pad13F8[0x1400 - 0x13F8];
     float    m_throttle;        // +0x1400
     char     pad1404[0x1444 - 0x1404];
     bool     m_boosting;        // +0x1444 (placeholder meaning: clamps throttle to [0.8, 1])
@@ -29,6 +37,10 @@ struct CCarEntity
     int      m_engineOff;       // +0x14A4
     char     pad14A8[0x14C8 - 0x14A8];
     int      m_gear;            // +0x14C8
+    char     pad14CC[0x1550 - 0x14CC];
+    bool     m_1550;            // +0x1550 (read by CAIDriver::IsCarFlag1550)
+    char     pad1551[0x18E0 - 0x1551];
+    CVec4    m_velocity;        // +0x18E0 (player-car class, 0x4AD0 bytes)
 
     // Header inline; out-of-line copy at 0x001064B0 (this=ESI, impulse=EAX, point on the stack).
     void ApplyImpulse(const CVec4 &impulse, const CVec4 &point)

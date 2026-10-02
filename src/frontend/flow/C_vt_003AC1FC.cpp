@@ -9,6 +9,6 @@
 // Waits until 0x4D537C is set while 0x4D5384 is still clear, then moves to the state at +0x90.
 void C_vt_003AC1FC::OnMessage(int msg, int a, int b, int c)
 {
-    if (msg == STATEMSG_UPDATE && g_fe_4D537C != -1 && g_fe_4D5384 == -1)
+    if (msg == STATEMSG_UPDATE && g_race.feLocalPlayer != -1 && g_race.fe2E1E4 == -1)
         g_menuFlow.SetState(kState_090, 0);
 }

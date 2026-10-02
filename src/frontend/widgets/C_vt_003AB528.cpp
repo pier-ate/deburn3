@@ -7,14 +7,14 @@
 #include "frontend/C_vt_003AB528.h"
 #include "frontend/C_vt_003AB4C8.h"
 
-// FUNCTION: 0x000eefd0  (NONMATCHING: the +4 of &layer.blocks is folded into the hoisted layer*16 instead of the per-iteration lea)
+// FUNCTION: 0x000eefd0  (NONMATCHING: with FeFree as the inline CFeTexDict::Free (harness/frontend/widgets/feheap.standins.h) only the per-iteration `lea esi,[esi+edx+4]` (&layer.blocks) differs: here the block list is addressed from &layer)
 // Slot 1: free every block.
 void C_vt_003AB528::Release()
 {
     int layer = m_layer;
     m_active = false;
     for (int i = 0; i < m_count; i++) {
-        FeFree(m_items[i], layer);
+        g_feTexDict.Free(m_items[i], layer);
         m_items[i] = 0;
     }
 }

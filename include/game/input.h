@@ -171,8 +171,16 @@ struct CPad
     float Button17();                   // 0x00021080
     float Button18();                   // 0x000210E0
     float Button19Press();              // 0x00021140
-    float Button16();                   // 0x000211B0
-    int   IsComboHeld();                // 0x00021210
+    // Header inline (LTCG inlines it into CButtonWidget::Update, 0x51230); the out-of-line copy
+    // at 0x000211B0 heads app_006, which is its first out-of-line user (0x1180B9).
+    float Button16()
+    {
+        float v = Value(16);
+        if (v > 1.0f)
+            v = 1.0f;
+        return v;
+    }
+    bool  IsComboHeld();                // 0x00021210
 };
 typedef char CheckSize_CPad[sizeof(CPad) == 0x188 ? 1 : -1];
 
@@ -219,13 +227,9 @@ struct CInput
     float m_b80[kNumPlayers];           // +0xB80 (-1 when idle)
     float m_b88[kNumPlayers];           // +0xB88 (-1 when idle)
 
-    bool AnyPressed(bool flag);         // 0x00017790 (this ESI, flag AL)
-    bool Func_179D0(bool flag);         // 0x000179D0 (this ESI, flag BL)
-
     // Menu queries (game_001/game_002, 0x17750-0x17C4F). `player` is a local player (0/1) or -1
-    // for any pad; it arrives in AL and is passed straight on to GetPads. The two declarations
-    // above are the front end's older views of 0x17790 (= MenuAccept) and 0x179D0
-    // (= ButtonAPressed, which also takes the player in AL): merge item.
+    // for any pad; it arrives in AL and is passed straight on to GetPads. (The front end's older
+    // views AnyPressed/Func_179D0 were MenuAccept and ButtonAPressed.)
     bool ActivePadsConnected();                         // 0x00017750 (this=EDX)
     bool MenuAccept(char player);                       // 0x00017790 rep 4, sets m_b38
     bool MenuSelect(char player);                       // 0x000177D0 rep 5, sets m_b38

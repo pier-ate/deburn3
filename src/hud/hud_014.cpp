@@ -24,9 +24,9 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
 
     const wchar_t *unitText;
     if (g_language == 0 || g_language == 1)
-        unitText = g_textDB->strings[TEXT_UNIT_MPH];
+        unitText = g_textBank->strings[TEXT_UNIT_MPH];
     else
-        unitText = g_textDB->strings[TEXT_UNIT_KMH];
+        unitText = g_textBank->strings[TEXT_UNIT_KMH];
 
     CHudSprite *bar = m_sprites[BAR];
     CVec2 size(168.0f, kBarHeight);

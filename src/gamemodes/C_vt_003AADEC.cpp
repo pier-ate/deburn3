@@ -36,7 +36,7 @@ void C_vt_003AADEC::OnMessage(int msg, int context, int a, int b)
                 g_saveFlow.Notify(SAVEFLOW_FAILED, 0);
                 m_step = 2;
             } else if (result == SAVESTATE_ERROR) {
-                if (g_saveMode == 3) {
+                if (g_saveDevice.m_error == 3) {
                     g_saveFlow.Notify(SAVEFLOW_FAILED, 0);
                     m_step = 2;
                 } else {

@@ -1,6 +1,6 @@
 // Harness driver for src/cg1/render2d/render2d_007.cpp.
 #include "rw/rwcore.h"
-#include "render/twod.h"
+#include "cg1/twod.h"
 
 void Set2DState8F(bool enable);
 

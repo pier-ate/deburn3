@@ -1,5 +1,6 @@
 // Boost bar: adding boost (config/tu_split.csv tu 476, 0x17A530-0x17A5B0). See include/score/boostbar.h.
 #include "score/boostbar.h"
+#include "gamemodes/gamemode.h"
 #include "game/raceobj.h"
 
 // FUNCTION: 0x0017a530
@@ -12,7 +13,7 @@ void CBoostBar::Add(float amount)
     amount = (m_bonus + m_multiplier) * amount;
     CGameMode *mode;
     if (g_race.current && (mode = g_race.current->mode) != 0)
-        amount = ((CBoostRules *)mode)->GetBoostEarnScale() * amount;
+        amount = mode->GetBoostEarnScale() * amount;
     m_earned += amount;
     m_fill += amount;
     if (m_fill > m_size)

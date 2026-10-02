@@ -8,6 +8,8 @@
 #ifndef RENDER_SKIDS_H
 #define RENDER_SKIDS_H
 
+#include "debug/entitymgr.h"
+
 #include "core/vec4.h"
 #include "core/matrix.h"
 
@@ -133,7 +135,6 @@ void EndSkids();                                                    // 0x3B920
 void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex);    // 0x3BA10 (type in EDI)
 
 // The world clock (members of the object at 0x0060EA00; declared the same way in other headers).
-extern float g_frameTime;                   // 0x0060EA1C
-extern float g_worldTime;                   // 0x0060EA20
+// g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
 
 #endif

@@ -9,6 +9,8 @@
 #ifndef GAME_RACERS_H
 #define GAME_RACERS_H
 
+#include "score/boostbar.h"           // CBoostBar (embedded at +0xCC)
+
 struct CRacerAI
 {
     char  pad[0x4D8C];
@@ -20,19 +22,30 @@ struct CRacerAI
 struct CRaceProgress
 {
     short     rank;                     // 0x000 (racer+0x10D0; compared as a short, lower is ahead)
-    char      pad002[0x14 - 0x2];
+    char      pad002[0x0C - 0x2];
+    float     time;                     // 0x00C (racer+0x10DC) race time (CBoostBar::TryStart)
+    char      pad010[0x14 - 0x10];
     int       lap;                      // 0x014 (racer+0x10E4)
     char      pad018[0xA0 - 0x18];
     bool      finished;                 // 0x0A0 (racer+0x1170; the boost-drain override 0x29810
                                         //        skips a finished racer)
     bool      retired;                  // 0x0A1 (racer+0x1171)
-    char      pad0A2[0x27C - 0xA2];
+    char      pad0A2[0xCC - 0xA2];
+    CBoostBar boostBar;                 // 0x0CC (racer+0x119C)
+    char      pad124[0x264 - 0x124];
+    int       message;                  // 0x264 (racer+0x1334) message id shown to the player
+    float     messageTime;              // 0x268 (racer+0x1338)
+    char      pad26C[0x27C - 0x26C];
     int       state;                    // 0x27C (racer+0x134C) 0 = not racing, 3 = crashed/finished?
     char      pad280[0x28C - 0x280];
     float     lapStart;                 // 0x28C distance at the start of the lap, -1 if none
     char      pad290[0x2C4 - 0x290];
     int       numLaps;                  // 0x2C4
-    char      pad2C8[0x348 - 0x2C8];
+    char      pad2C8[0x2D0 - 0x2C8];
+    float     startTimer;               // 0x2D0 (racer+0x13A0; 30 in group C modes, 0x28900)
+    char      pad2D4[0x324 - 0x2D4];
+    struct CRacer *opponent;            // 0x324 (racer+0x13F4) the racer whose result is copied (0x27xxx)
+    char      pad328[0x348 - 0x328];
     float     splitFrac;                // 0x348 fraction through the current split
     int       split;                    // 0x34C current split index
     char      pad350[0x5F4 - 0x350];
@@ -48,7 +61,10 @@ struct CRaceProgress
     char      slot;                     // 0x8EC (racer+0x19BC) index into g_racerSlots (signed)
     char      pad8ED[0x9C8 - 0x8ED];
     CRacerAI *ai;                       // 0x9C8 (racer+0x1A98)
-    char      pad9CC[0x1708 - 0x9CC];
+    char      pad9CC[0x1700 - 0x9CC];
+    int       playerIndex;              // 0x1700 (racer+0x27D0) local player index (indexes
+                                        //        g_playerFlows; the game modes test it == 0)
+    char      pad1704[0x1708 - 0x1704];
     bool      out;                      // 0x1708 (racer+0x27D8) out of the race (rumble stops)
     char      pad1709[0x1710 - 0x1709];
 

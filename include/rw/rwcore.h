@@ -52,6 +52,33 @@ RwCamera *RwCameraSetFarClipPlane(RwCamera *camera, RwReal farClip);        // 0
 
 #define RwCameraSetFrame(camera, frame) ((RwCamera *)_rwObjectHasFrameSetFrame((camera), (frame)))
 
+// Camera view window and frame matrices (from the view camera, cg1/viewcamera.h).
+typedef struct RwV2d { RwReal x, y; } RwV2d;
+
+struct RwMatrix
+{
+    RwV3d    right;                     // +0x00
+    RwUInt32 flags;                     // +0x0C
+    RwV3d    up;                        // +0x10
+    RwUInt32 pad1;
+    RwV3d    at;                        // +0x20
+    RwUInt32 pad2;
+    RwV3d    pos;                       // +0x30
+    RwUInt32 pad3;
+};
+
+enum { rwMATRIXTYPEORTHONORMAL = 3 };
+
+extern "C" {
+RwMatrix *RwMatrixUpdate(RwMatrix *matrix);                                 // 0x001E0640
+RwFrame  *RwFrameUpdateObjects(RwFrame *frame);                             // 0x001DD220
+RwCamera *RwCameraSetViewWindow(RwCamera *camera, const RwV2d *viewWindow); // 0x001D9450
+}
+
+// rwObjectGetParent / RwFrameGetMatrix (macros in release RenderWare).
+#define RwCameraGetFrame(camera) (*(RwFrame **)((char *)(camera) + 4))
+#define RwFrameGetMatrix(frame)  ((RwMatrix *)((char *)(frame) + 0x10))
+
 // ---------------------------------------------------------------------------------------------
 // Vectors and the RenderWare Xbox driver (from the render TUs).
 

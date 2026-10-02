@@ -1,6 +1,7 @@
 // Harness driver for src/cg1/valuedb/valuedb.cpp.
 #include <stdio.h>
-#include "cg1/valuedb.h"
+#include "core/valuedb.h"
+#include "cg1/hddfile.h"
 #include "common/pin.h"
 #include "common/conv.h"
 

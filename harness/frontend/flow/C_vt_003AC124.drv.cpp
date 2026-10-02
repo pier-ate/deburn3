@@ -11,8 +11,6 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-int      g_fe_4D537C;
-int      g_fe_4D5384;
 bool     g_fe_5A3759;
 CRaceObj g_race;
 

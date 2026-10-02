@@ -2,7 +2,7 @@
 // Decompiled so far: Unregister. Not yet: Register 0x132D10 (64 RegisterFloat calls with
 // sprintf'd groups), the copy into the car 0x134710 and CVehicleStats::Register 0x134AC0.
 #include "physics/vehicletuning.h"
-#include "physics/valuedb.h"
+#include "core/valuedb.h"
 
 // FUNCTION: 0x00133ec0
 // The counterpart of Register (0x132D10), in the same order. Caller 0x11A8D6 (car teardown).

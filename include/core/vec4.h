@@ -254,4 +254,10 @@ inline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
     return r;
 }
 
+// Unit axes and the origin (were declared in assets/skin.h and cg1/childgroup.h).
+extern const CVec4 g_vecX;              // 0x003F8110
+extern const CVec4 g_vecY;              // 0x003F8120
+extern const CVec4 g_vecZ;              // 0x003F8130
+extern CVec4 g_vecOrigin;               // 0x004A1F70
+
 #endif

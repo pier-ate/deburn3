@@ -20,9 +20,7 @@ extern "C" char *__cdecl strncpy(char *d, const char *s, size_t n) { g_crt(s); r
 PIN_FUNC(_stricmp);
 PIN_FUNC(strncpy);
 
-#define V(n) void CLobbyClient::Vfn##n() {}
-V(00) V(01) V(02) V(03) V(04) V(05) V(06) V(07) V(08) V(09) V(10) V(11) V(12) V(13) V(14)
-V(15) V(16) V(17) V(18) V(19) V(20) V(21) V(22) V(23) V(24) V(25) V(26) V(27) V(28) V(29)
+#include "lobby_vstubs.h"
 int CLobbyClient::GetHostPlayerId() { return 3; }
 
 CNetSession    g_netSession;
