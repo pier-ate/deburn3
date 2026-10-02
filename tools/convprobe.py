@@ -439,6 +439,9 @@ def match(a):
         oc, nc = analyse(oimg, int(v, 16)), analyse(img, syms[cand[0]])
         same = oc and nc and same_conv(oc, nc)
         print(f"  [check] {'SAME' if same else 'DIFF'} {int(v, 16):#x} {cand[0]}")
+        if same and len(oc["reg_in"]) + len(oc["xmm_in"]) > 1:
+            print("      note: SAME compares register *sets* only; which argument goes in which register isn't checked."
+                  " Confirm with --callers and the target's own diff (swapped roles show up there).")
         if not same:
             print(f"      orig : {fmt_conv(oc)}")
             print(f"      build: {fmt_conv(nc)}")
