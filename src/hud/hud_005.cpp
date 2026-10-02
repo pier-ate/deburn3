@@ -6,7 +6,7 @@
 
 #include <float.h>
 
-// FUNCTION: 0x000508b0  (matches only with HARNESS_STOP_AT_END=1: it ends in a backward jmp, so the default harness runs on into padding and the next function)
+// FUNCTION: 0x000508b0  (ends in a backward jmp; harness.py now ends a function there by default)
 bool CMessageWidget::ChooseMessage()
 {
     const wchar_t *text;
