@@ -314,7 +314,7 @@ BOOL CSaveDevice::Write(void *buffer, DWORD size, DWORD offset)
     return TRUE;
 }
 
-// FUNCTION: 0x001b4cf0
+// FUNCTION: 0x001b4cf0  (NONMATCHING: case bodies are laid out in a different order (the old harness stopped at the first ret, so this was a false match))
 // Advances the current unit's state machine. mode 0 blocks on pending I/O, mode 1 polls.
 int CSaveDevice::Poll(int mode, DWORD *outSize)
 {

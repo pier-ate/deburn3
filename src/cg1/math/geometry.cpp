@@ -1,0 +1,93 @@
+// View-frustum plane builder, config/tu_split.csv tu 520.
+#include "cg1/frustum.h"
+#include "core/conv.h"
+
+// Unit normal of the plane through a corner, with the normal's xyz and the corner's distance
+// packed into one vector (w = distance).
+static inline CVec4 SidePlane(const CVec4 &a, const CVec4 &b, const CVec4 &corner)
+{
+    CVec4 n = Vec4Cross(a, b);
+    __m128 sq = _mm_mul_ps(n.v, n.v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    CVec4 t;
+    t.v = _mm_add_ss(len, zwxy);
+    t.v = _mm_sqrt_ss(t.v);
+    __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), t.v);
+    n.v = _mm_mul_ps(n.v, _mm_shuffle_ps(inv, inv, 0));
+    CVec4 p;
+    p.x = n.x;
+    p.y = n.y;
+    p.z = n.z;
+    p.w = corner.Dot(n);
+    return p;
+}
+
+// FUNCTION: 0x001af280  (NONMATCHING: draft; convention differs (orig cam=ECX window=EDX, 4 stack args) and the original keeps many by-value temporaries)
+// The eight frustum corners are the view window's corners pushed out to the near and far
+// distances along the camera's at axis; the side planes go through a near and a far corner.
+void BuildFrustumPlanes(CFrustumPlanes *out, const CMatrix &cam, const CVec2 &window,
+                        const CVec2 &offset, float nearDist, float farDist)
+{
+    CONV_STACK(offset);
+    CVec4 corners[8];
+    CVec4 shift;
+    shift.v = _mm_add_ps((cam.row[0] * -window.x).v, (cam.row[1] * window.y).v);
+    CVec4 dx = cam.row[0] * offset.x;
+    CVec4 dy = cam.row[1] * offset.y;
+    corners[0].v = _mm_add_ps(_mm_add_ps(cam.row[2].v, dx.v), dy.v);
+    dx *= 2.0f;
+    corners[1].v = _mm_sub_ps(corners[0].v, dx.v);
+    dy *= 2.0f;
+    corners[2].v = _mm_sub_ps(corners[1].v, dy.v);
+    corners[3].v = _mm_add_ps(corners[2].v, dx.v);
+
+    CVec4 eye;
+    eye.v = _mm_add_ps(shift.v, cam.row[3].v);
+    for (int i = 0; i < 4; i++) {
+        CVec4 dir;
+        dir.v = _mm_sub_ps(corners[i].v, shift.v);
+        corners[i].v = _mm_add_ps(eye.v, (dir * nearDist).v);
+        corners[i + 4].v = _mm_add_ps(eye.v, (dir * farDist).v);
+    }
+
+    const CVec4 &at = cam.row[2];
+    CVec4 p;
+    p.x = at.x;
+    p.y = at.y;
+    p.z = at.z;
+    p.w = corners[4].Dot(at);
+    out->m_far = *(const SPlane *)&p;
+
+    CVec4 back = -at;
+    p.x = back.x;
+    p.y = back.y;
+    p.z = back.z;
+    p.w = corners[0].Dot(back);
+    out->m_near = *(const SPlane *)&p;
+
+    p = SidePlane(Vec4Sub(corners[1], corners[5]), Vec4Sub(corners[6], corners[5]), corners[1]);
+    out->m_nx[0] = p.x;
+    out->m_ny[0] = p.y;
+    out->m_nz[0] = p.z;
+    out->m_d[0] = p.w;
+
+    p = SidePlane(Vec4Sub(corners[4], corners[5]), Vec4Sub(corners[1], corners[5]), corners[1]);
+    out->m_nx[1] = p.x;
+    out->m_ny[1] = p.y;
+    out->m_nz[1] = p.z;
+    out->m_d[1] = p.w;
+
+    p = SidePlane(Vec4Sub(corners[3], corners[7]), Vec4Sub(corners[4], corners[7]), corners[3]);
+    out->m_nx[2] = p.x;
+    out->m_ny[2] = p.y;
+    out->m_nz[2] = p.z;
+    out->m_d[2] = p.w;
+
+    p = SidePlane(Vec4Sub(corners[6], corners[7]), Vec4Sub(corners[3], corners[7]), corners[3]);
+    out->m_nx[3] = p.x;
+    out->m_ny[3] = p.y;
+    out->m_nz[3] = p.z;
+    out->m_d[3] = p.w;
+}

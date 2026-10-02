@@ -18,27 +18,41 @@ enum EMovieState
     MOVIESTATE_CLOSED  = 0x18,
 };
 
+// Linear allocator over the movie's video memory (passed in ESI to CMovieFrame::Create).
+struct SMovieHeap
+{
+    char  m_pad[0x0C];
+    DWORD m_size;                       // +0x0C
+    DWORD m_used;                       // +0x10
+    DWORD m_align;                      // +0x14
+    DWORD m_last;                       // +0x18 offset of the last allocation (0 on failure)
+};
+
 // One decode buffer: a texture header set up in place by 0x1C9200 over contiguous memory, its
 // level-0 surface (the GetNextFrame target) and two words stored with it.
 struct CMovieFrame
 {
     D3DTexture  m_texture;              // +0x00
     D3DSurface *m_surface;              // +0x14
-    DWORD       m_18;                   // +0x18
-    DWORD       m_1C;                   // +0x1C
+    UINT        m_width;                // +0x18
+    UINT        m_height;               // +0x1C
+
+    bool Create(SMovieHeap *heap, UINT width, UINT height);    // 0x1C9200 (this=EAX, heap=ESI, height=EBX; ret 4)
 };
 
 struct CXmvMovie
 {
+    bool Open(SMovieHeap *heap, DWORD flags, float frameTime, const char *file);   // 0x1C92C0 (this=EDI, heap=EAX, flags=ECX; ret 8)
+    void Update();                      // 0x1C93D0 (this=ESI)
     void Close();                       // 0x1C9480 (this on the stack, ret 4)
 
     CMovieFrame  m_frames[2];           // +0x00
     int          m_current;             // +0x40 frame being shown
-    int          m_44;                  // +0x44
+    float        m_44;                  // +0x44 the frame time asked for
     DWORD        m_flags;               // +0x48 (1: loop, 2: fixed frame rate)
     int          m_state;               // +0x4C EMovieState
     XMVDecoder  *m_decoder;             // +0x50
-    float        m_startTime;           // +0x54
+    float        m_time;                // +0x54 playback clock (seconds, -1 = not started)
     float        m_frameTime;           // +0x58
     DWORD        m_frameClock;          // +0x5C
     bool         m_paused;              // +0x60

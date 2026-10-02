@@ -18,6 +18,11 @@ typedef void (*BuddyStateCallbackT)(BuddyApiRefT *ref, int unused, int event, vo
 typedef void (*BuddyMsgCallbackT)(BuddyApiRefT *ref, BuddyMsgT *msg, void *user);
 typedef void (*BuddyEventCallbackT)(BuddyApiRefT *ref, int a, int b, void *user);
 typedef void (*BuddyRosterCallbackT)();
+typedef int  (*BuddySortT)(BuddyApiRefT *ref, void *user, const char *a, const char *b);
+
+// Completion callbacks the game passes to the buddy requests.
+typedef void (*BuddyDoneT)(bool ok, void *user);
+typedef void (*BuddyErrorT)(bool ok, int unused, int error, void *user);
 
 extern "C" {
 BuddyApiRefT *BuddyApiCreate(const char *product, const char *version);                      // 0x212F60
@@ -26,7 +31,7 @@ void BuddyApiSetStateCallback(BuddyApiRefT *ref, BuddyStateCallbackT callback, v
 void BuddyApiSetMsgCallback(BuddyApiRefT *ref, BuddyMsgCallbackT callback, void *user);        // 0x211280
 void BuddyApiSetEventCallback(BuddyApiRefT *ref, BuddyEventCallbackT callback, void *user);    // 0x2112B0
 void BuddyApiSetRosterCallback(BuddyApiRefT *ref, void (*callback)(), void *user);             // 0x2112E0
-void BuddyApiSetSort(BuddyApiRefT *ref, int (*compare)(const void *, const void *));          // 0x211680
+void BuddyApiSetSort(BuddyApiRefT *ref, int (*compare)(const void *, const void *));          // 0x211680 (really a BuddySortT)
 void BuddyApiDisconnect(BuddyApiRefT *ref);                                                    // 0x211BC0
 void BuddyApiFlush(BuddyApiRefT *ref);                                                         // 0x212910
 void BuddyApiDestroy(BuddyApiRefT *ref);                                                       // 0x211BE0
@@ -43,14 +48,55 @@ void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int fl
 const char *TagFieldFind(const char *record, const char *tag);                                 // 0x2134B0
 int  TagFieldGetNumber(const char *field, int defval);                                         // 0x213DA0
 int  TagFieldGetString(const char *field, char *buf, int size, const char *defval);            // 0x214040
+
+// online_008's requests and roster queries (placeholder names; the request callbacks get
+// (ref, user, event, error, this)). NOTE: 0x211580 looks names up and 0x2115C0 takes an index
+// (online_008's loops), so BuddyApiFind/BuddyApiFindName above have their roles swapped; their
+// parameter types are kept for online_007 (merge item in wave3-cg1.md).
+typedef void (*BuddyRequestCallbackT)(BuddyApiRefT *ref, int event, int error, void *user);
+int  BuddyApiAdd(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);    // 0x211C20
+int  BuddyApiBlock(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);  // 0x211DA0
+int  BuddyApiSendAction(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x211FC0
+int  BuddyApiRespond(BuddyApiRefT *ref, const char *name, int answer, BuddyRequestCallbackT cb,
+                     void *user);                                                              // 0x211EF0
+int  BuddyApiInvite(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x212A50
+int  BuddyApiUninvite(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x211D70
+void BuddyApiSetFlags(BuddyApiRefT *ref, const char *name, int flags);                         // 0x211610
+int  BuddyApiRemove(BuddyApiRefT *ref, const char *name);                                       // 0x2120A0
+int  BuddyRosterSend(BuddyRosterT *entry, int a, int b);                                        // 0x211CD0
+struct BuddyRosterMsgT { char m_pad[0x14]; const char *m_text; };
+BuddyRosterMsgT *BuddyRosterGetMsg(BuddyRosterT *entry, int index, int peek);                  // 0x211470
+int  BuddyRosterMsgCount(BuddyRosterT *entry);                                                  // 0x2114A0
+void BuddyRosterFreeMsg(BuddyRosterT *entry, int index);                                        // 0x2114B0
+int  BuddyRosterIsInvited(BuddyRosterT *entry);                                                 // 0x211340
+int  BuddyRosterIsBlocked(BuddyRosterT *entry);                                                 // 0x211360
+int  BuddyRosterIsPending(BuddyRosterT *entry);                                                 // 0x211390
+int  BuddyRosterIsInGame(BuddyRosterT *entry);                                                  // 0x211C80
+unsigned BuddyRosterGetFlags(BuddyRosterT *entry);                                              // 0x2117A0
+unsigned NetTime();                                                                             // 0x21C550
+int  TagFieldGetDate(const char *field, int *year, int *month, int *day, int *hour, int *minute,
+                     int *second, unsigned now);                                                // 0x214710
 }
 
 // Locale names by language (0x3A78F0).
 extern const char *const g_buddyLocales[];
 
 void BuddyNullCallback();                                       // 0x20CD0 (shared empty function)
-int  BuddyCompareEntries(const void *a, const void *b);        // 0x1BE780 (online_008)
+// 0x1BE780 (online_008) is the four-argument BuddySortT. online_007 still passes the stale
+// two-argument view to BuddyApiSetSort (merge item: switch BuddyApiSetSort to BuddySortT).
+int  BuddyCompareEntries(const void *a, const void *b);
+int  BuddyCompareEntries(BuddyApiRefT *ref, void *user, const char *a, const char *b);
 int  BuddyTranslateError(int code);                             // 0x1BE3A0 (code=EAX; online_008)
+
+// online_008's request callbacks (BuddyRequestCallbackT; user = the CBuddyClient). The front end
+// passes 0x1BDF00/0x1BDFD0/0x1BE020 to the library itself after filling in the client's slot.
+void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user);   // 0x1BDF00 (event 7)
+void BuddyAddCallback(BuddyApiRefT *ref, int event, int error, void *user);     // 0x1BDF80 (event 6)
+void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user);      // 0x1BDFD0 (events 2, 4)
+void BuddyF8Callback(BuddyApiRefT *ref, int event, int error, void *user);      // 0x1BE020 (events 3, 4)
+void BuddyInviteCallback(BuddyApiRefT *ref, int event, int error, void *user);  // 0x1BE1F0 (event 3)
+void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user);   // 0x1BE610
+void BuddyRespondCallback(BuddyApiRefT *ref, int event, int error, void *user); // 0x1BE740
 
 enum EBuddyState
 {
@@ -71,6 +117,24 @@ public:
     int  GetBuddyState(int id, int *out);                              // 0x1BDCD0 (this=ECX, id=EAX, out=ESI)
     int  GetBuddyFlag(int id, bool *out);                              // 0x1BDD50 (this=ECX, id=EAX, out=ESI)
 
+    // online_008: requests that complete through a BuddyDoneT, and roster queries. All return
+    // a BuddyTranslateError code (5: no such buddy / not allowed).
+    int  AddBuddy(const char *name, BuddyDoneT done, void *user);      // 0x1BDF50 (this=EAX, done=ECX, user=EDX; ret 4)
+    int  Invite(const char *name, BuddyDoneT done, void *user);        // 0x1BE060 (this=ESI, name=EDI, done=EAX, user=ECX)
+    int  RemoveBuddy(const char *name, BuddyDoneT done, void *user);   // 0x1BE0F0 (this=ESI, name=EDX, done=EAX, user=ECX)
+    int  Uninvite(const char *name, BuddyDoneT done, void *user);      // 0x1BE190 (this=ESI, name=EDI, done=EAX, user=ECX)
+    int  GetMessage(const char *name, int index, char *text, char *date);  // 0x1BE240 (this=ECX, name=EAX, index=EBX; ret 8)
+    int  IsInGame(const char *name, bool *out);                        // 0x1BE320 (this=ECX, name=EAX, out=ESI)
+    int  IsPending(const char *name, bool *out);                       // 0x1BE360 (this=ECX, name=EAX, out=ESI)
+    bool HasMessages();                                                // 0x1BE4E0 (this=EDI)
+    bool HasInvites();                                                 // 0x1BE530 (this=EDI)
+    bool HasGameInvites();                                             // 0x1BE580 (this=EDI)
+    int  Block(const char *name, BuddyDoneT done, void *user);         // 0x1BE5E0 (this=EAX, done=ECX, user=EDX; ret 4)
+    int  SendAction(const char *name, BuddyDoneT done, void *user);    // 0x1BE650 (this=EAX, done=ECX, user=EDX; ret 4)
+    int  Accept(const char *name, BuddyDoneT done, void *user);        // 0x1BE680 (this=ESI, name=EBX; ret 8)
+    int  Decline(const char *name, BuddyDoneT done, void *user);       // 0x1BE6E0 (this=EAX, done=ECX, user=EDX; ret 4)
+    int  Ignore(const char *name, BuddyDoneT done, void *user);        // 0x1BE710 (this=EAX, done=ECX, user=EDX; ret 4)
+
 public:
     char          m_user[0x64];         // +0x000
     char          m_password[0x64];     // +0x064
@@ -79,12 +143,38 @@ public:
     bool          m_busy;               // +0x0CC
     int           m_state;              // +0x0D0
     int           m_error;              // +0x0D4
-    int           m_D8[2];
-    int           m_E0[6];              // +0x0E0
-    int           m_F8[2];
+    // Completion callbacks of the pending buddy requests (online_008), each with its user value;
+    // online_007's Reset clears them through the array views.
+    BuddyDoneT    m_blockDone;          // +0x0D8
+    void         *m_blockUser;          // +0x0DC
+    union {
+        int       m_E0[6];              // +0x0E0
+        struct {
+            BuddyDoneT m_addDone;       // +0x0E0
+            void      *m_addUser;       // +0x0E4
+            BuddyDoneT m_inviteDone;    // +0x0E8
+            void      *m_inviteUser;    // +0x0EC
+            BuddyDoneT m_F0Done;        // +0x0F0 events 2 and 4
+            void      *m_F0User;        // +0x0F4
+        };
+    };
+    BuddyDoneT    m_F8Done;             // +0x0F8 events 3 and 4 (passed itself as the user value)
+    int           m_FC;
     int           m_100[2];             // +0x100
-    int           m_108[2];
-    int           m_110[2];             // +0x110
+    union {
+        int       m_108[2];
+        struct {
+            BuddyDoneT m_respondDone;   // +0x108
+            void      *m_respondUser;   // +0x10C
+        };
+    };
+    union {
+        int       m_110[2];             // +0x110
+        struct {
+            BuddyErrorT m_110Done;      // +0x110 event 7
+            void       *m_110User;      // +0x114
+        };
+    };
     BuddyApiRefT *m_ref;                // +0x118
     int           m_presence;           // +0x11C
     bool          m_connected;          // +0x120

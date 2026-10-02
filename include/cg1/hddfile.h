@@ -2,8 +2,8 @@
 // 0x1B3EC0-0x1B4170). Synchronous Win32 file I/O behind the same virtual file interface as the DVD
 // streaming device in filedevice.cpp (vtable 0x3AAD58, files 0x160 bytes, I/O thread 0x1B3CA0).
 //
-// NOTE for the integrator: CFile / CFileDevice are the base classes of filedevice.cpp (W2A). They are
-// declared here only as far as this TU needs them; merge with that TU's header when it exists.
+// CFile / CFileDevice are the base classes of filedevice.cpp; its DVD classes are in
+// cg1/filedevice.h, which includes this header.
 #ifndef CG1_HDDFILE_H
 #define CG1_HDDFILE_H
 
@@ -78,6 +78,9 @@ public:
 
     // filedevice.cpp 0x1B33A0 (this=ESI, ret 8): opens `path` on the first idle file; 0 if none.
     IFile          *OpenFile(const char *path, unsigned int flags);
+    // filedevice.cpp 0x1B3320 (this=ESI, numFiles=EAX, drive=ECX): registers the device under
+    // `drive` (e.g. "D:") when given, and marks every file closed.
+    int             Init(unsigned int numFiles, const char *drive);
 
 public:
     int             m_04;
