@@ -18,9 +18,8 @@ struct SEaDate
     int      year;                      // +0x08
 };
 
-// Days per month, 4 bytes each (0x00392CF4; entry 0 is not a month).
-struct SEaMonthDays { unsigned short days; unsigned short m_02; };
-extern const SEaMonthDays g_eaMonthDays[13];    // 0x00392CF4
+// Days per month.
+extern const unsigned g_eaMonthDays[13];        // 0x00392CF4 (entry 0 is not a month)
 
 // An entry of the screen's input list (0x14 bytes).
 struct SEaEntry

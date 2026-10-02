@@ -38,7 +38,7 @@ void COnlineScreen3ABF3C::ClampDay()
     SEaDate *date = m_date;
     int year = date->year;
     if (year % 400 == 0 || (year % 100 != 0 && year % 4 == 0)) {
-        if (date->month == 2) {
+        if (date->month - 1 == 1) {
             if (date->day < m_minDay) {
                 date->day = m_maxDay + 1;
                 return;
@@ -52,7 +52,7 @@ void COnlineScreen3ABF3C::ClampDay()
         date->day = m_maxDay;
         return;
     }
-    if (g_eaMonthDays[m_date->month].days < m_date->day)
+    if (m_date->day > g_eaMonthDays[m_date->month])
         date->day = m_minDay;
 }
 
@@ -64,5 +64,5 @@ void COnlineScreen3ABF3C::ClampMonth()
         m_date->month = 12;
     if (m_date->month > 12)
         m_date->month = 1;
-    m_maxDay = g_eaMonthDays[m_date->month].days;
+    m_maxDay = g_eaMonthDays[m_date->month];
 }
