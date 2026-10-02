@@ -113,7 +113,8 @@ byte-identity.
 3. [ ] Tooling:
    - (a) harness/progress read `// FUNCTION:` annotations from included headers;
    - [x] (b) `tools/xbedata.py` to dump data at a VA (dwords, floats, strings, `.CRT$XCU` entries);
-   - **(c) PRIORITY: auto-include callee TUs.** The game inlines plain functions from OTHER files (`CPad::Button16`,
+   - [x] **(c) Resolved as a rule, not a tool:** cross-file inlining happens only for functions declared `inline` (even in a
+     `.cpp`); see DECOMP_WORKFLOW recipe 6 and research/phase4/xtu_inline/. Original note: The game inlines plain functions from OTHER files (`CPad::Button16`,
      FindTrackIndex, GetTrackRegion; wave2-misc.md), which a per-file harness can't reproduce unless the callee's real
      source is in the build. This blocks hud_006 Update and camera_004.
    - (e) convprobe `[check]` compares register *sets*, so swapped parameter roles pass as SAME. Make it compare per-parameter roles.

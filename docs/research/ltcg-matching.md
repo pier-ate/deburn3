@@ -89,6 +89,14 @@ which makes it easy to compare source shapes side by side.
   convention (CMatrix::operator* keeps `__thiscall`; CVec4::operator- gets `this` on the stack).
 - **Float `+` is reassociated** by VC 7.1, so operand order in sums often has no effect on the code.
 
+## Cross-file inlining needs `inline`
+
+Under `/GL` + `/Ob1`, LTCG inlines a function into callers in *other* files only if it was declared `inline`, even when
+the definition sits in a `.cpp` (`research/phase4/xtu_inline/`: `inline int CPad::Marked()` defined in callee.cpp was
+inlined into caller.cpp's `HarnessEntry`; the identical plain `Plain()` stayed a `call`). So functions the game inlines
+across files (for example `CPad::Button16`, FindTrackIndex, GetTrackRegion per wave2-misc.md) were declared `inline`
+in the original.
+
 ## Folded vtables (whole-program ICF)
 
 The original stores the same vtable address for two different classes in some constructors (for example
