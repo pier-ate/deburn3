@@ -1,0 +1,37 @@
+// Sound manager virtuals and volume (provisional; config/tu_split.csv tu 393, 0x1356A0-0x1357E0,
+// .CRT$XCU segment 374; header blocks H1 H2 H3 H5 H4). vtable 0x3AD174.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include <xtl.h>
+#include "audio/soundmgr.h"
+#include "audio/audiomath.h"
+
+// FUNCTION: 0x001356a0 ?StopAll@CSoundMgr@@
+// Header inline (soundmgr.h); this is the out-of-line copy heading the module (this in ESI).
+HEADER_INLINE(void CSoundMgr::StopAll())
+
+// FUNCTION: 0x001356e0
+// vtable slot 0: pause.
+void CSoundMgr::Slot0()
+{
+    PauseVoices();
+    if (!(m_musicFlags & 0x10))
+        IDirectSoundStream_Pause((LPDIRECTSOUNDSTREAM)m_musicStream, DSSTREAMPAUSE_PAUSE);
+}
+
+// FUNCTION: 0x00135710
+// vtable slot 1: resume.
+void CSoundMgr::Slot1()
+{
+    if (!(m_musicFlags & 0x10))
+        IDirectSoundStream_Pause((LPDIRECTSOUNDSTREAM)m_musicStream, DSSTREAMPAUSE_RESUME);
+    ResumeVoices();
+}
+
+// FUNCTION: 0x00135740  (NONMATCHING: XMM0/XMM1 swapped between the clamped volume and the products in the inlined SetSfxGains; store order matches)
+// Sets the effects volume (0.1 .. 1).
+void CSoundMgr::SetSfxVolume(float volume)
+{
+    volume = ClampF(volume, 0.1f, 1.0f);
+    SetSfxGains(volume);
+    m_sfxVolume = (unsigned char)(volume * 255.0f);
+}

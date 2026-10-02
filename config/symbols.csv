@@ -1162,3 +1162,55 @@ address,name,kind,convention,confidence,source,notes
 0x001BF130,CSphereTree::Insert,func,"this=edi list=eax parent=ecx ret 8",guess,src/cg1/online/online_010.cpp,
 0x001BF410,SSphereNode::Recompute,func,"this=edi ret 4",guess,src/cg1/online/online_010.cpp,
 0x001B0650,SphereClassify,func,"outer=eax inner=ecx",likely,disasm,"math_001; 0 apart 1 overlap 2 inside"
+0x00141B00,CSfxPlayer::StartSpeakerTest,func,"this=stack ret 4",matched,src/audio/audio_006.cpp,SFXTESTL/R
+0x00141D20,CSfxPlayer::StartEffectsTest,func,"this=stack ret 4",matched,src/audio/audio_007.cpp,BOOSTLOOP/FIRE
+0x00142200,CSfxPlayer::PlayIntro,func,"this=stack ret 4",matched,src/audio/audio_011.cpp,P_INTRO_L/R
+0x00142340,CSfxPlayer::PlaySwoosh,func,"this=esi",matched,src/audio/audio_011.cpp,
+0x00142390,CSfxPlayer::PlayCash,func,"this=eax",matched,src/audio/audio_011.cpp,
+0x001418A0,CSfxPlayer::PlayTimerTick,func,"this=esi vol=stack ret 4",matched,src/audio/audio_004.cpp,
+0x00141950,CSfxPlayer::PlayCountdownTick5,func,"this=edi left=stack ret 4",matched,src/audio/audio_004.cpp,
+0x001419A0,CSfxPlayer::PlayCountdownTick10,func,"this=edi left=stack ret 4",matched,src/audio/audio_004.cpp,
+0x0013E640,CEngineDecel::Update,func,"this=eax racer=ebx cfg=edi",guess,src/audio/audio_003.cpp,NONMATCHING
+0x0013E7B0,CEngineDecel::Start,func,"racer=ecx cfg=eax this,level=stack ret 8",matched,src/audio/audio_003.cpp,
+0x0013E910,CEngineDecel::UpdateVoice,func,"this=esi racer=eax",matched,src/audio/audio_003.cpp,
+0x00152290,CLayeredLoop::Update,func,"this=ecx up=al",guess,src/audio/audio_018.cpp,NONMATCHING
+0x00152330,CLayeredLoop::Start,func,"this=ebx sound=edx layer=stack ret 4",guess,src/audio/audio_018.cpp,NONMATCHING
+0x00152400,CLayeredLoop::UpdateLayer,func,"this=esi layer=edx",guess,src/audio/audio_018.cpp,NONMATCHING
+0x00155720,CMusicStream::Init,func,"this=eax",matched,src/audio/audio_021.cpp,
+0x00155900,CMusicStream::Update,func,thiscall,guess,src/audio/audio_021.cpp,"NONMATCHING; recursive"
+0x00155BB0,CMusicStream::Resume,func,"this=eax",matched,src/audio/audio_021.cpp,
+0x00155C00,CMusicStream::Stop,func,"this=esi",matched,src/audio/audio_021.cpp,
+0x00155CA0,CMusicStream::PacketDone,func,stdcall,matched,src/audio/audio_021.cpp,stream packet callback
+0x00155CB0,CSoundtrackInfo::Load,func,"this=eax index=stack ret 4",matched,src/audio/audio_021.cpp,
+0x00155D20,CMusicStream::Play,func,"id=eax this=ecx ret 8",matched,src/audio/audio_021.cpp,
+0x00155D60,CMusicStream::OpenSong,func,"this=esi song=eax",matched,src/audio/audio_021.cpp,
+0x00155DB0,CMusicStream::CreateDecoder,func,"this=esi",matched,src/audio/audio_021.cpp,
+0x00155E10,CMusicStream::SetMixLevels,func,"this=esi ret 0x10",matched,src/audio/audio_021.cpp,
+0x00155F70,CMusicStream::SetVolume,func,"this,gain=stack ret 4",guess,src/audio/audio_021.cpp,"harness artifact only"
+0x001356A0,CSoundMgr::StopAll,func,"this=esi",matched,src/audio/C_vt_003AD174.cpp,header inline copy
+0x001356E0,CSoundMgr::Slot0,func,thiscall,matched,src/audio/C_vt_003AD174.cpp,"vtable 0x3AD174 slot 0: pause"
+0x00135710,CSoundMgr::Slot1,func,thiscall,matched,src/audio/C_vt_003AD174.cpp,"slot 1: resume"
+0x00135500,CSoundMgr::Shutdown,func,"this=eax ret=al",matched,src/audio/audio_002.cpp,
+0x00151EC0,CTrackAudio::AddCarAlarm,func,"this,car=stack ret 8",matched,src/audio/audio_016.cpp,CARALARMLP in replays
+0x001520D0,CTrackAudio::UpdateCarAlarms,func,"this=esi",matched,src/audio/audio_016.cpp,
+0x00135900,CVehicleAudioAI::Update,func,thiscall,guess,src/audio/vehicleaudioai.cpp,NONMATCHING
+0x00135A40,CVehicleAudioAI::Stop,func,thiscall,matched,src/audio/vehicleaudioai.cpp,
+0x00135AE0,CVehicleAudioAI::Pause,func,thiscall,matched,src/audio/vehicleaudioai.cpp,
+0x00135C20,CVehicleAudioAI::StopIdle,func,"this=eax",matched,src/audio/vehicleaudioai.cpp,
+0x00135C80,CVehicleAudioAI::StartIdle,func,"this=stack ret 4",matched,src/audio/vehicleaudioai.cpp,
+0x00135DC0,CVehicleAudioAI::UpdateIdle,func,"this=esi racer=eax",guess,src/audio/vehicleaudioai.cpp,NONMATCHING
+0x001CD180,CSoundParams::CSoundParams,func,"this=eax",likely,disasm,"18 out-of-line calls; inlined elsewhere"
+0x001CD760,CSoundPlayer::StopAll,func,"this=stack ret 4",likely,disasm,
+0x001CC0C0,CVoicePool::StopAll,func,"this=eax",likely,disasm,
+0x001C9DE0,CSoundBankList::Unload,func,"this=ebx bank=eax",likely,disasm,
+0x001C9C80,CSoundBankList::Load,func,"stack4",likely,disasm,"(banks, name, flags, 0x2000)"
+0x001CA5A0,CSoundMgr::IsIdle,func,"this=esi ret=al",guess,disasm,
+0x001CA680,CSoundMgr::PauseVoices,func,thiscall,guess,disasm,
+0x001CA710,CSoundMgr::ResumeVoices,func,thiscall,guess,disasm,
+0x00153310,CMusicPlayer::Stop,func,"this=ebx",guess,disasm,
+0x00153660,CMusicPlayer::NextSong,func,"this=eax ret=eax",likely,disasm,
+0x0040F270,g_trackAudio,data,,likely,src/audio/audio_016.cpp,CTrackAudio
+0x004115F0,g_musicStream,data,,likely,src/audio/audio_021.cpp,"g_musicPlayer+8"
+0x0047A080,g_musicRandom,data,,guess,src/audio/audio_021.cpp,CRandom
+0x0073C610,g_playerCar,data,,likely,src/audio/audio_007.cpp,"racerPool[0]+0x2440"
+0x003EC424,g_sfxGainCScale,data,,guess,src/audio/C_vt_003AD174.cpp,0.3

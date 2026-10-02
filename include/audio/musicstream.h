@@ -1,0 +1,106 @@
+// Music stream: the DirectSound stream and WMA decoder that play soundtrack songs (EA Trax
+// and user soundtracks). One instance, CMusicPlayer+8 (0x004115F0; frontend/musicplayer.h).
+// Code: audio_021.cpp (0x155720-0x155FD0). Placeholder names.
+#ifndef AUDIO_MUSICSTREAM_H
+#define AUDIO_MUSICSTREAM_H
+
+#include <xtl.h>
+#include "cg1/filedevice.h"
+#include "core/random.h"
+
+enum EMusicStreamState
+{
+    MUSIC_OPENING  = 1,                 // waiting for the song file (m_file)
+    MUSIC_DECODER  = 2,                 // decoder created, waiting for the file
+    MUSIC_PLAYING  = 4,
+    MUSIC_CLOSING  = 5,
+    MUSIC_IDLE     = 6,
+};
+
+enum
+{
+    MUSICF_STOPPED   = 0x01,            // stop requested while the decoder was being created
+    MUSICF_LOOP      = 0x08,            // restart when the song ends
+    MUSICF_DECODER   = 0x20,            // create the decoder once the file is open
+    MUSICF_CLOSE     = 0x40,            // close the file once it settles
+    MUSICF_REOPEN    = 0x80,            // reopen (m_song) once the file settles
+};
+
+enum { MUSIC_PACKETS = 16, MUSIC_PACKET_SIZE = 0x2000 };
+
+// A soundtrack picked by index (0x155CB0; front end 0x84B10).
+struct CSoundtrackInfo
+{
+    UINT    m_id;                       // +0x00
+    UINT    m_songCount;                // +0x04
+    UINT    m_length;                   // +0x08
+    WCHAR   m_name[MAX_SOUNDTRACK_NAME];// +0x0C
+    int     m_4c;                       // +0x4C
+    char    pad50[4];
+    bool    m_54;                       // +0x54
+
+    void Load(int index);               // 0x00155CB0 (this=EAX, index on the stack, ret 4)
+};
+
+struct CMusicSongId
+{
+    DWORD   m_soundtrack;               // +0x00 -> m_soundtrack
+    DWORD   m_b0;                       // +0x04 -> m_ac
+};
+
+class CMusicStream
+{
+public:
+    void   Init();                                      // 0x00155720 (this=EAX)
+    void   Update();                                    // 0x00155900 (this=ECX; recursive)
+    void   Resume();                                    // 0x00155BB0 (this=EAX)
+    void   Stop();                                      // 0x00155C00 (this=ESI)
+    bool   Play(const CMusicSongId *id, int song, int mode);    // 0x00155D20 (id=EAX, this=ECX, ret 8)
+    void   OpenSong(int song);                          // 0x00155D60 (this=ESI, song=EAX)
+    void   CreateDecoder();                             // 0x00155DB0 (this=ESI)
+    void   SetMixLevels(float front, float rear, float centre, float sub); // 0x00155E10 (this=ESI, ret 0x10)
+    void   SetVolume(float gain);                       // 0x00155F70 (this on the stack, ret 4)
+
+    static void __stdcall PacketDone(LPVOID context, LPVOID packetContext, DWORD status); // 0x00155CA0
+
+    int                 m_00;                       // +0x00
+    float               m_volume;                   // +0x04
+    DSMIXBINVOLUMEPAIR  m_mixPairs[6];              // +0x08
+    char                pad38[0x48 - 0x38];
+    DSMIXBINS           m_mixBins;                  // +0x48 (6 pairs, m_mixPairs)
+    DWORD               m_packetStatus[MUSIC_PACKETS]; // +0x50
+    LPDIRECTSOUNDSTREAM m_stream;                   // +0x90
+    XWmaFileMediaObject *m_decoder;                 // +0x94
+    HANDLE              m_fileHandle;               // +0x98 the song file's handle for the decoder
+    CFile              *m_file;                     // +0x9C
+    BYTE               *m_buffer;                   // +0xA0 MUSIC_PACKETS x MUSIC_PACKET_SIZE
+    DWORD               m_decoded;                  // +0xA4
+    int                 m_mode;                     // +0xA8 3 = loop
+    DWORD               m_ac;                       // +0xAC
+    DWORD               m_soundtrack;               // +0xB0
+    int                 m_song;                     // +0xB4
+    int                 m_numSoundtracks;           // +0xB8
+    int                 m_bc;                       // +0xBC
+    int                 m_state;                    // +0xC0 EMusicStreamState
+    DWORD               m_flags;                    // +0xC4 MUSICF_*
+};
+
+// Owner side: CMusicPlayer::NextSong (0x00153660, this=EAX = &g_musicPlayer, returns the song
+// index). TODO(merge): a member of frontend/musicplayer.h's CMusicPlayer (audio_020.cpp).
+class CMusicPlayer;
+extern CMusicPlayer g_musicPlayer;      // 0x004115E8
+int MusicPlayerNextSong(CMusicPlayer *player);
+
+// Music buffer hand-off from the start-up code (placeholder names; 0x003FA68C-0x003FA698).
+extern int   g_musicBufferClaimed;      // 0x003FA68C
+extern int   g_musicBufferOwner;        // 0x003FA690
+extern int   g_musicBufferSize;         // 0x003FA694
+extern BYTE *g_musicBuffer;             // 0x003FA698
+extern int   g_localOwnerId;            // 0x003FA644
+extern CRandom g_musicRandom;           // 0x0047A080 song shuffle (seeded by Init)
+extern float g_musicVolumeScale;        // 0x004A1C54
+// The file device (0x004AED9C), also declared by core/loadqueue.h with that header's own
+// CFileDevice view, which clashes with cg1/filedevice.h's. TODO(merge): one CFileDevice.
+extern CFileDevice *g_fileDevice;
+
+#endif

@@ -1,0 +1,22 @@
+// Harness driver for src/audio/C_vt_003AD174.cpp.
+#include <xtl.h>
+#define SOUNDCORE_MGR
+#define SOUNDCORE_OWN_VSLOTS
+#include "soundcore.standins.h"
+
+extern "C" HRESULT WINAPI IDirectSoundStream_Pause(LPDIRECTSOUNDSTREAM s, DWORD p)
+{ g_coreSink = p + (int)s; g_coreFp(); return 0; }
+PIN_FUNC(IDirectSoundStream_Pause);
+
+int g_sink;
+float g_vol;
+#pragma inline_depth(0)
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    g_soundMgr.StopAll();               // 0x148C4: mov esi,0x40B310
+    g_soundMgr.Slot0();                 // virtual (and 0x16FBF-style direct calls)
+    g_soundMgr.Slot1();                 // 0x1701D: mov ecx,0x40B310
+    g_soundMgr.SetSfxVolume(g_vol);     // 0x2087C: mov esi,0x40B310
+    g_sink++;
+}
+#pragma inline_depth()

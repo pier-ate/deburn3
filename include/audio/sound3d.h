@@ -7,10 +7,7 @@
 #include "core/vec4.h"
 #include "game/racers.h"
 
-struct CVec3f
-{
-    float x, y, z;
-};
+#include "audio/soundparams.h"         // CVec3f
 
 // Parameters handed to CSound3D::SetParams (0x48 bytes, built on the stack).
 struct CSound3DParams

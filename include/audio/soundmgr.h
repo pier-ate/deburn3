@@ -22,14 +22,36 @@ extern float g_sfxVolumeScale;          // 0x003EBFCC
 extern float g_audio3EBFD0;             // 0x003EBFD0
 extern float g_audioTime;               // 0x004AE200 (also the pad activity timestamp, pilot-render)
 extern int   g_audio4D53AC;             // 0x004D53AC
+extern float g_audio4A1EF0;             // 0x004A1EF0
+extern float g_sfxGainCScale;           // 0x003EC424 (0.3)
+extern int   g_audio3F9D04;             // 0x003F9D04
 extern float g_audio4AE1FC;             // 0x004AE1FC
+
+// Engine-core sub-objects of the manager (audio engine core, 0x1C9600-0x1CE1F0; placeholders).
+struct CSoundStreams                    // CSoundMgr+0x8
+{
+    void StopAll();                     // 0x001CE1F0 (this=EBX)
+    char m_pad[0x4E4 - 0x8];
+};
+
+struct CVoicePool                       // CSoundMgr+0x2DC4
+{
+    void StopAll();                     // 0x001CC0C0 (this=EAX)
+    char m_pad[0x2DFC - 0x2DC4];
+};
+
+// The front-end music player sits inside the manager at +0x62D8 (g_musicPlayer, 0x004115E8;
+// frontend/musicplayer.h). TODO(merge): make it a CMusicPlayer member; these are its entry points
+// used here.
+class CMusicPlayer;
+void MusicPlayerStop(CMusicPlayer *player);     // 0x00153310 (this=EBX)
 
 class CSoundMgr
 {
 public:
     // vtable 0x003AD174 (I18: five slots, no arguments).
-    virtual void Slot0();               // 0x001356E0
-    virtual void Slot1();               // 0x00135710
+    virtual void Slot0();               // 0x001356E0: pauses the voices and the music stream
+    virtual void Slot1();               // 0x00135710: resumes them
     virtual void Slot2();               // 0x001CA780
     virtual void LoadEffects();         // 0x0014A4E0: loads Sound/DSP/B3XboxFx.bin (b3xboxfx.cpp)
     virtual void DisableEffects();      // 0x0014A6A0: m_effectsOn = false
@@ -43,23 +65,66 @@ public:
     void Service()
     {
         AudioBeginFrame();
-        UpdateEngine(m_sfxVolume * (1.0f / 255.0f) * g_sfxVolumeScale, g_audio3EBFD0, g_audioTime,
+        float volume = m_sfxVolume * (1.0f / 255.0f);
+        UpdateEngine(volume * g_sfxVolumeScale, g_audio3EBFD0, g_audioTime,
                      (float)g_audio4D53AC * g_audio4AE1FC);
         AudioEndFrame();
     }
 
+    // Header inline; out-of-line copy at 0x001356A0 (this in ESI, tail jump to AudioEndFrame).
+    // Also inlined at 0x135500 and 0x135240.
+    void StopAll()
+    {
+        MusicPlayerStop((CMusicPlayer *)m_music);
+        AudioBeginFrame();
+        m_player.StopAll();
+        m_voicePool.StopAll();
+        m_streams.StopAll();
+        AudioEndFrame();
+    }
+
+    // Applies an SFX gain to the three mix levels (inlined in 0x135500 and 0x135740).
+    void SetSfxGains(float gain)
+    {
+        m_sfxGainB = gain * 0.85f;
+        float c = g_sfxGainCScale * gain;
+        m_sfxGain = gain;
+        m_sfxGainC = c;
+    }
+
+    bool Shutdown();                    // 0x00135500 (this=EAX)
+    void SetSfxVolume(float volume);    // 0x00135740 (this=ESI, ret 4)
+    bool IsIdle();                      // 0x001CA5A0 (this=ESI)
+    void PauseVoices();                 // 0x001CA680 (this=ECX)
+    void ResumeVoices();                // 0x001CA710 (this=ECX)
+
     bool          m_surround;           // +0x0004 (XGetAudioFlags reported Dolby surround)
-    char          m_pad0005[0x4E4 - 0x5];
+    char          m_pad0005[3];
+    CSoundStreams m_streams;            // +0x0008
     CSoundBankList m_banks;             // +0x04E4 (0x0040B7F4), was g_soundBanks
     CSoundPlayer  m_player;             // +0x0534 (0x0040B844), was g_soundPlayer
-    char          m_pad2DC4[0x2DFC - 0x2DC4];
+    CVoicePool    m_voicePool;          // +0x2DC4
     void         *m_effects;            // +0x2DFC DSP effect image from 0x209FF0
-    char          m_pad2E00[4];
+    int           m_2e00;               // +0x2E00 (0x17 after loading, 0x18 after Shutdown)
     bool          m_effectsOn;          // +0x2E04
-    char          m_pad2E05[0x6B64 - 0x2E05];
+    char          m_pad2E05[0x4794 - 0x2E05];
+    float         m_sfxGain;            // +0x4794
+    float         m_sfxGainB;           // +0x4798 0.85 x
+    float         m_sfxGainC;           // +0x479C g_sfxGainCScale x
+    char          m_pad47A0[0x62D8 - 0x47A0];
+    char          m_music[0x6370 - 0x62D8]; // +0x62D8 CMusicPlayer (0x004115E8)
+    void         *m_musicStream;        // +0x6370 its CMusicStream::m_stream (IDirectSoundStream)
+    char          m_pad6374[0x63A4 - 0x6374];
+    unsigned long m_musicFlags;         // +0x63A4 its CMusicStream::m_flags (0x10: stopped)
+    char          m_pad63A8[0x6B50 - 0x63A8];
+    void         *m_bank;               // +0x6B50 the loaded generic bank (0x1C9C80)
+    int           m_6b54;               // +0x6B54
+    int           m_6b58;               // +0x6B58
+    int           m_6b5c;               // +0x6B5C
+    int           m_6b60;               // +0x6B60
     unsigned char m_sfxVolume;          // +0x6B64 (0..255)
+    bool          m_6b65;               // +0x6B65
 };
-
 extern CSoundMgr g_soundMgr;            // 0x0040B310
 
 #endif

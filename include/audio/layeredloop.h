@@ -1,0 +1,29 @@
+// Two-layer positional loop (placeholder names): six of them, stride 0x40, at +0x10 of the
+// audio_015 owner (updated from 0x14C930). Each layer fades in over its own range of m_value;
+// m_fade cross-fades between the layers. Code: audio_018.cpp (0x152290-0x1526A0).
+#ifndef AUDIO_LAYEREDLOOP_H
+#define AUDIO_LAYEREDLOOP_H
+
+#include "audio/soundparams.h"
+
+struct CLayeredLoop                     // 0x40 bytes
+{
+    CVec3f  m_pos;                      // +0x00
+    char    pad0C[4];
+    CVoice *m_voices[2];                // +0x10
+    int     m_voiceIds[2];              // +0x18
+    CSound *m_sounds[2];                // +0x20
+    float   m_fade;                     // +0x28 0 = layer 0, 1 = layer 1 (steps of 0.1)
+    float   m_value;                    // +0x2C drives both layers (speed?)
+    float   m_volume;                   // +0x30
+    char    pad34[4];
+    int     m_life;                     // +0x38 frames left (volume x 0.04 per frame)
+    bool    m_trigger;                  // +0x3C set by the owner, consumed by Update
+    char    pad3D[3];
+
+    void Update(bool up);                       // 0x00152290 (this=ECX, up=AL)
+    void Start(int layer, CSound *sound);       // 0x00152330 (this=EBX, sound=EDX, layer on the stack, ret 4)
+    void UpdateLayer(int layer);                // 0x00152400 (this=ESI, layer=EDX)
+};
+
+#endif

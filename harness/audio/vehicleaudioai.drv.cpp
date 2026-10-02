@@ -1,0 +1,44 @@
+// Harness driver for src/audio/vehicleaudioai.cpp.
+#define SOUNDCORE_MGR
+#include "soundcore.standins.h"
+#include "audio/vehicleaudiomgr.h"
+#include "game/racers.h"
+#include "vehicle/carentity.h"
+
+CRaceState g_raceState;
+CPlayerSlot g_playerSlots[6];
+void *volatile harness_escape_vaai[] = {&g_raceState, &g_playerSlots};
+
+// Virtual slots this TU doesn't define (standard thiscall, clobber the scratch registers).
+void CVehicleAudioAI::Init(int a, int b, int c) { g_coreSink = a + b + c; g_coreFp(); }
+void CVehicleAudioAI::Load(int a, int b) { g_coreSink = a + b; g_coreFp(); }
+void CVehicleAudioAI::Release() { g_coreSink = m_idleFrames; g_coreFp(); }
+
+// 0x1372F0 shared update: thiscall, racer pushed, ret 4.
+void CVehicleAudioAI::UpdateCommon(CRacer *racer) { g_coreSink = (int)racer + m_idleFrames; g_coreFp(); }
+typedef void (CVehicleAudioAI::*PFN_VAAI_Update)(CRacer *);
+PIN_METHOD(CVehicleAudioAI, UpdateCommon, PFN_VAAI_Update);
+
+// 0x13E4F0: this on the stack, ret 4.
+void CEngineLayers::Stop() { CONV_STACK_THIS(); g_coreFp(); g_coreSink = m_pad[0]; }
+
+// The sound-slot vtable (I17), owned by audio_014.
+void CVehicleSoundSlot::Play(int a, int b, int c, int d) { g_coreSink = a + b + c + d; g_coreFp(); }
+void CVehicleSoundSlot::Set(int a, int b, int c, int d) { g_coreSink = a + b + c + d; g_coreFp(); }
+void CVehicleSoundSlot::Update() { g_coreSink = 7; g_coreFp(); }
+void CVehicleSoundSlot::Stop() { g_coreSink = 8; g_coreFp(); }
+void CVehicleSoundSlot::Release() { g_coreSink = 9; g_coreFp(); }
+
+CVehicleAudioAI g_vaai;
+void *volatile harness_escape_vaaiobj = &g_vaai;
+int g_sink;
+#pragma inline_depth(0)
+extern "C" __declspec(dllexport) void HarnessEntry(CVehicleAudioAI *va, int racer)
+{
+    va->Update(racer);                  // virtual slot 1
+    va->Stop();
+    va->Pause();
+    va->StopIdle();
+    g_sink++;
+}
+#pragma inline_depth()

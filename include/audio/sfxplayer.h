@@ -6,6 +6,12 @@
 #include "core/defs.h"                  // CgsID
 
 struct RwSound;                         // RenderWare audio voice handle
+struct CVoice;                          // audio engine voice (audio/soundparams.h)
+struct CCarEntity;                      // vehicle/carentity.h
+
+// The first local racer's car (0x0073C610 = g_raceState.racerPool[0] + 0x2440, i.e. its
+// CRaceProgress + 0x1370). TODO(merge): a field of game/racers.h's CRaceProgress.
+extern CCarEntity *g_playerCar;
 
 // A playing looped voice (+0x04 of the player).
 struct CSfxVoice
@@ -42,15 +48,26 @@ struct CSfxPlayer
     bool       m_enabled;               // +0x00
     char       pad01[3];
     CSfxVoice *m_voice;                 // +0x04
-    char       pad08[0x11 - 0x08];
+    CVoice    *m_testVoiceA;            // +0x08 front-end sound test voices (0x141B00, 0x141D20)
+    CVoice    *m_testVoiceB;            // +0x0C
+    char       pad10;
     bool       m_started;               // +0x11 front-end start cue played once (0x411571)
     bool       m_backStarted;           // +0x12 front-end back cue played once (0x411572)
-    char       pad13[0x50 - 0x13];
+    bool       m_swooshAlt;             // +0x13 alternates the two swoosh cues (0x142340)
+    char       pad14[0x1C - 0x14];
+    float      m_testLevel;             // +0x1C 1 for the speaker test, 0 for the effects test
+    char       pad20[0x48 - 0x20];
+    int        m_testTimer;             // +0x48 frames left in the sound test (3600)
+    char       pad4C[0x50 - 0x4C];
     int        m_cooldown;              // +0x50 frames before 0x141F90 may play again
-    char       pad54[0x68 - 0x54];
+    char       pad54[0x60 - 0x54];
+    int        m_lastTick;              // +0x60 last countdown second ticked (999 = none)
+    int        m_tickCount;             // +0x64 timer ticks played (every 10th is loud)
     char       m_68;                    // +0x68
     char       m_busy;                  // +0x69 nonzero while a one-shot cue is playing
     char       pad6A[0x78 - 0x6A];
+    // +0x78/+0x7C are sound banks (Play passes them to FindBankSound 0x1C99D0); kept as int for
+    // the existing cue sources. TODO(merge): make them void *m_bankA/m_bankB.
     int        m_channelA;              // +0x78
     int        m_channelB;              // +0x7C
 
@@ -70,6 +87,15 @@ struct CSfxPlayer
     void Func_142450();                 // 0x00142450 (this=ESI)
     void Func_142480();                 // 0x00142480 (this=EAX)
     void PlayCountdown(int step);       // 0x001424B0 (this=EAX, step=ECX)
+
+    void PlayTimerTick(float volume);       // 0x001418A0 (this=ESI, ret 4)
+    void PlayCountdownTick5(float left);    // 0x00141950 (this=EDI, ret 4)
+    void PlayCountdownTick10(float left);   // 0x001419A0 (this=EDI, ret 4)
+    void StartSpeakerTest();                // 0x00141B00 (this on the stack, ret 4)
+    void StartEffectsTest();                // 0x00141D20 (this on the stack, ret 4)
+    void PlayIntro();                       // 0x00142200 (this on the stack, ret 4)
+    void PlaySwoosh();                      // 0x00142340 (this=ESI)
+    void PlayCash();                        // 0x00142390 (this=EAX)
 };
 
 extern CSfxPlayer g_sfx;                // 0x00411560
