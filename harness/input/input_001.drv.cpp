@@ -1,0 +1,33 @@
+// Harness driver for src/input/input_001.cpp (game options).
+#include "input/options.h"
+#include "game/raceobj.h"
+
+CRaceObj g_race;                        // 0x004A71A0 (the options are at +0x7000)
+bool  g_pal50Hz;
+char  g_45B9B8;
+int   g_language;
+int   g_4D075C, g_4D13AC;
+float g_screenOffsetX, g_screenOffsetY;
+float g_sfxVolume, g_sfxVolume2, g_sfxLevelA, g_sfxLevelB;
+float g_sfxScaleA = 1.0f, g_sfxScaleB = 0.85f;
+bool  g_soundMono, g_sfxAltMixer;
+unsigned char g_sfxMixFlagsB;
+unsigned int  g_sfxMixFlagsA;
+
+static CGameOptions *Options() { return (CGameOptions *)((char *)&g_race + 0x7000); }
+
+extern "C" __declspec(dllexport) void HarnessEntry(int i)
+{
+    if (i == 0)
+        Options()->Reset();             // 0x15B28: lea esi,[ebp+0x7000]
+    else if (i == 1)
+        Options()->Apply();             // 0x69567: mov eax,0x4AE1A0
+    else
+        Options()->ApplySound();        // 0x69554: mov edi,0x4AE1A0
+}
+
+// Address-taken in the game (members of g_race and of the 0x411560 sound block; rule 7).
+void *volatile g_optEscapes[] = {
+    &g_4D075C, &g_4D13AC, &g_sfxVolume, &g_sfxVolume2, &g_sfxLevelA, &g_sfxLevelB,
+    &g_soundMono, &g_sfxAltMixer, &g_sfxMixFlagsA, &g_sfxMixFlagsB, &g_screenOffsetX, &g_screenOffsetY,
+};

@@ -1,0 +1,57 @@
+// Harness driver for src/frontend/screens/screens_006.cpp.
+#include "frontend/screenmgr.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/fecommon.h"
+#include "frontend/femode.h"
+#include "frontend/screenext.h"
+#include "assets/vehicledb.h"
+#define FE_STANDIN_FADE
+#define FE_DEFINE_SCREEN_GLOBALS
+#include "../fe_standins.h"
+
+extern "C" char g_widgetMgrStorage[0x7640];
+char g_widgetMgrStorage[0x7640];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+CTextBank *g_textBank;
+void *volatile g_escape006[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase, &g_feFlag_55927D };
+
+// 0xC9240: this=ECX, style=EAX, text on the stack, ret 4; calls out.
+void C_vt_003AB490::SetText(int style, const unsigned short *text)
+{
+    CONV_STACK(text);
+    g_feSink[3] = style;
+    g_feSink[5] = (int)this;
+    g_feClob1();
+    g_feSink[4] = (int)text;
+}
+
+static void __fastcall FastSink(int a, int b) { g_feSink[6] = a + b; g_feClob2(); }
+static void (__fastcall *volatile g_pinFast)(int, int) = &FastSink;
+// 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
+void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(b);
+    g_pinFast(0, c);
+    g_feClob2();
+    g_feSink[7] = a + b + (int)this;
+}
+
+// 0xD3AF0: this=EDI (kept), plain ret.
+void C_vt_003AB4A0::Refresh()
+{
+    int *p = (int *)this;
+    g_feSink[10] = 1;
+    g_feClob1();
+    g_feSink[11] = p[1];
+    for (int i = 0; i < 4; i++) {
+        g_feClob1();
+        g_feSink[13] = p[i];
+    }
+}
+
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    ActivateScreen_003AC00C(&g_screenMgr.m_s0C14);
+}

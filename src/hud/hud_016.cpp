@@ -1,0 +1,155 @@
+// Start-timer widget and title-text formatting (provisional; config/tu_split.csv tu 111,
+// 0x5A3F0-0x5AA60, .CRT$XCU seg 105).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "hud/timerwidget.h"
+
+#include <float.h>
+#include <stdio.h>
+#include "cg1/unicode.h"
+#include "cg1/wstring.h"
+#include "core/conv.h"
+
+// FUNCTION: 0x0005a3f0  (NONMATCHING: scheduling of the bar set-up: the game stores bar->v and computes the texel scale before the position temporaries; same symptom as hud_014 Init)
+
+bool CTimerWidget::Init(int player, int anchor, int flags, bool blink)
+{
+    CHudWidget::Init(1, player, 3, 1, anchor, flags);
+
+    CHudView *view = &m_owner->players[m_player].view;
+    int pool = m_poolId;
+    m_progress = &g_raceState.racerPool[player].progress;
+    m_blink = blink;
+    for (int i = 0; i < NUM_SPRITES; i++) {
+        CHudSprite *root = m_root;
+        m_sprites[i] = view->AllocSprite(pool, root);
+    }
+
+    CVec2 pivot(1.0f, 0.5f);
+    CVec2 pos(0.0f, kHudTop - 22.0f);
+    m_sprites[LABEL]->SetText(&pos, &g_hudWhite, &g_hudWhite, 27.0f, 1.0f, 9, FLT_MAX, &pivot,
+                              g_textBank->strings[TEXT_TIMER_LABEL]);
+
+    CHudSprite *label = m_sprites[LABEL];
+    CVec2 size(174.0f, 27.0f);
+    CVec2 right(label->size.x + label->pos.x + 30.0f, 14.0f);
+    CHudSprite *bar = m_sprites[BAR];
+    float texScale = 38.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    bar->v = 0.0f;
+    bar->u = texScale / size.x * size.y;
+    bar->pos = right - size * CVec2(1.0f, 0.5f);
+    bar->size = size;
+    bar->colour = g_hudBarColour;
+    bar->draw = HudDrawBar;
+    Refresh();
+    return true;
+}
+
+// FUNCTION: 0x0005a5d0  (NONMATCHING: only through the tail jump into Refresh, which differs)
+void CTimerWidget::Update(float dt)
+{
+    if (m_progress->finished) {
+        for (int i = 0; i < g_raceState.numRacers; i++) {
+            CRacer *racer = g_raceState.racers[i];
+            if (!racer->progress.finished) {
+                m_progress = &racer->progress;
+                break;
+            }
+        }
+    }
+    if (m_shown != m_progress->startTimer - m_progress->time)
+        Refresh();
+}
+
+// FUNCTION: 0x0005a640  (NONMATCHING: one store scheduled early: the game stores m_shown after the seconds subtraction)
+void CTimerWidget::Refresh()
+{
+    CONV_STACK_THIS();
+    CHudView *view = &m_owner->players[m_player].view;
+    int pool = m_poolId;
+
+    float t = m_progress->startTimer - m_progress->time;
+    if (t > m_progress->startTimer)
+        t = m_progress->startTimer;
+    if (t < 0.0f)
+        t = 0.0f;
+    m_shown = t;
+
+    char text[64];
+    _snprintf(text, sizeof(text) - 1, "%01d:%02d", (int)(t * (1.0f / 60.0f)),
+              (int)(t - (int)(t / 60.0f) * 60.0f));
+    Utf8ToUnicode(m_text, text, 8);
+
+    CVec4 colour;
+    colour = g_hudColourLo;
+    CVec4 colour2 = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
+    if (t < 11.0f) {
+        float f = t - (int)t;
+        colour = Lerp(colour, g_hudColourHi, f);
+        colour2 = Lerp(colour2, g_hudColourMid, f);
+    }
+
+    CVec2 pivot(1.0f, g_hudFont->baseline);
+    CVec2 pos(m_sprites[LABEL]->pos.x - 4.0f, 47.0f);
+    m_sprites[TIME]->SetText(&pos, &colour, &colour2, 56.0f, 1.25f, 0x61, FLT_MAX, &pivot, m_text);
+
+    if ((m_blink && t < 2.0f) || m_progress->startTimer < 0.0f)
+        ((CHudPoolRec *)view->pools)[pool].flags = ((CHudPoolRec *)view->pools)->flags | 1;
+    else
+        ((CHudPoolRec *)view->pools)[pool].flags = ((CHudPoolRec *)view->pools)->flags & ~1;
+}
+
+// FUNCTION: 0x0005a920
+void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
+{
+    const wchar_t *end = src;
+    while (*end) {
+        if (*end == '\\') {
+            WStrNCpy(dst, src, size);
+            return;
+        }
+        end++;
+    }
+
+    const wchar_t *last = src;
+    if (lastWord) {
+        last = end;
+        while (last > src) {
+            last--;
+            if (*last == ' ') {
+                last++;
+                break;
+            }
+        }
+    }
+
+    bool wordStart = true;
+    wchar_t *out = dst;
+    wchar_t font = L'4';
+    do {
+        bool space = *src == ' ';
+        if (!space) {
+            wchar_t f;
+            if (wordStart || (*src >= '0' && *src <= '9') || *src == '!' || *src == '?') {
+                f = src < last ? L'2' : L'4';
+                wordStart = false;
+            } else {
+                f = src < last ? L'1' : L'3';
+            }
+            if (f != font) {
+                if (out - dst >= size - 1)
+                    break;
+                *out++ = '\\';
+                *out++ = f;
+                font = f;
+            }
+            if (*src == '-')
+                space = true;
+        }
+        if (space)
+            wordStart = true;
+        if (out - dst >= size - 1)
+            break;
+        *out++ = *src++;
+    } while (src < end);
+    *out = 0;
+}

@@ -15,7 +15,10 @@ extern int       g_feIconRemap[];       // 0x0039EA68 (kind 2: id -> icon)
 C2DTexture *GetFeIcon(int id, int kind);
 
 // A front-end sprite record as the set-up helpers fill it (0xF9240, 0xF9320, 0xF9C00).
+struct CFont;                           // the bitmap font (include/render/eatrax.h)
+extern CFont *g_font;                   // 0x004D6180 (g_graphicsManager+0x10)
 struct CFeSpriteDef;
+struct CFeTextScale { float x, y; };   // a CVec2 without constructors, for the union below
 typedef void (*PFN_FeSpriteDraw)(CFeSpriteDef *spr, void *ctx);
 struct CFeSpriteDef
 {
@@ -33,9 +36,14 @@ struct CFeSpriteDef
             unsigned char m_2F;         // +0x2F
         };
     };
-    unsigned char    m_30;              // +0x30
-    unsigned char    m_31;              // +0x31
-    char             m_32[0x3C - 0x32];
+    union {
+        struct {
+            unsigned char m_30;         // +0x30
+            unsigned char m_31;         // +0x31
+        };
+        CFeTextScale textScale;         // +0x30 (text sprites from the widgets: 2 / size)
+    };
+    char             m_38[0x3C - 0x38];
     PFN_FeSpriteDraw draw;              // +0x3C
 
     // 0xF9C00 (render_010): this on the stack, size=ECX, pivot=EDX, anchor=ESI, ret 0xC.
@@ -47,7 +55,17 @@ struct CFeSpriteDef
                    const CVec4 *colour, bool flag);
     // 0xF2140 (render_001): this on the stack, id=ECX, pivot=EDX, anchor=ESI, ret 4.
     void SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id);
+
+    // 0x1C1B20 (2D library, render2d_005): lays out a string in `font`, `height` high, placed
+    // at anchor - pivot * size. this=ESI, font=EAX, height=XMM2, the rest on the stack (ret 0x14).
+    // Text sprites keep the font at +0x20, the string at +0x24 and 1/width at +0x28.
+    void SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
+                       const unsigned short *text, PFN_FeSpriteDraw draw, float height);
 };
+
+// The 2D library's text draw callbacks (0x3A7ADC, .rdata), indexed by style; 0x1C1BF0 picks one.
+extern PFN_FeSpriteDraw const g_2dTextDraw[];   // 0x003A7ADC
+extern PFN_FeSpriteDraw const g_2dTextDrawB[];  // 0x003A7B80 (a second set: 0x1C51A0, 0x1C5230, 0x1C5330)
 
 extern CVec2 g_feButtonSizes[];         // 0x00408BA0 (per button glyph)
 void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctx);  // 0xF2220

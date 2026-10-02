@@ -6,20 +6,22 @@
 
 #include <float.h>
 
-// FUNCTION: 0x00051650  (NONMATCHING: stack-slot packing and the AllocSprite loop operand order (pool loaded before the push))
+// FUNCTION: 0x00051650  (NONMATCHING: stack-slot packing; the AllocSprite loop order is fixed by a per-iteration root local)
 bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
 {
     CHudWidget::Init(1, player, 4, 1, anchor, flags);
     if (m_owner->layoutMode == 2)
         m_root->size = CVec2(0.75f, 0.75f);
 
-    CHudView *view = &m_owner->views[m_player];
+    CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
     m_progress = &g_raceState.racerPool[player].progress;
     m_pulse = 0.0f;
     m_compact = compact;
-    for (int i = NUM_SPRITES - 1; i >= 0; i--)
-        m_sprites[i] = view->AllocSprite(pool, m_root);
+    for (int i = NUM_SPRITES - 1; i >= 0; i--) {
+        CHudSprite *root = m_root;
+        m_sprites[i] = view->AllocSprite(pool, root);
+    }
 
     m_totalText[1] = (wchar_t)(g_race.current->GetLapCount() + '0');
     m_totalText[0] = '/';

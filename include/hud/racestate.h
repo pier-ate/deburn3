@@ -20,6 +20,8 @@ struct CPlayerCar
     char  pad1534[0x3A74 - 0x1534];
     float lastBoostTime;                // 0x3A74
     char  pad3A78[0x4AD0 - 0x3A78];
+
+    float GetSpeed() const;             // 0x00059840 (hud_013; this=EAX, ret XMM0; called from 0x16CE12)
 };
 extern CPlayerCar g_playerCars[2];      // 0x00667E90
 extern int        g_numPlayers;         // 0x00731F90

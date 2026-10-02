@@ -8,6 +8,7 @@
 #include "frontend/component.h"
 #include "frontend/feheap.h"            // CFeWidget, the I11 base (was CWidget here)
 #include "frontend/C_vt_003AB4C8.h"
+#include "frontend/C_vt_003AB4D0.h"
 #include "frontend/C_vt_003AB528.h"
 #include "frontend/C_vt_003AB548.h"
 #include "frontend/C_vt_003AB5D8.h"
@@ -43,8 +44,13 @@ class C_vt_003AB490 : public CFeWidget       // size <= 0x2c
     DECLARE_WIDGET_METHODS
 public:
     void SetText(int style, const unsigned short *text);   // 0xC9240 (this ECX, style EAX)
+
+    struct CFeSpriteDef *m_0c;          // +0x0C (layer + 1)
+    struct CFeSpriteDef *m_10;          // +0x10
+    struct CFeSpriteDef *m_14;          // +0x14 (layer + 2)
+    struct CFeSpriteDef *m_18;          // +0x18 root node
 private:
-    char m_data[0x20];
+    char m_data[0x10];
 };
 
 class C_vt_003AB498 : public CFeWidget       // size <= 0x30
@@ -59,8 +65,11 @@ class C_vt_003AB4A0 : public CFeWidget       // size <= 0x1c
     DECLARE_WIDGET_METHODS
 public:
     void Refresh();                                         // 0xD3AF0 (this EDI)
-private:
-    char m_data[0x10];
+
+    struct CFeSpriteDef *m_0c;          // +0x0C
+    struct CFeSpriteDef *m_10;          // +0x10 (layer + 1)
+    struct CFeSpriteDef *m_14;          // +0x14 (layer + 1)
+    struct CFeSpriteDef *m_18;          // +0x18 root node
 };
 
 class C_vt_003AB4A8 : public CFeWidget       // size <= 0x40
@@ -91,16 +100,22 @@ private:
     char m_data[0x6c];
 };
 
-class C_vt_003AB4D0 : public CFeWidget       // size <= 0x9f0
+// A masked-entry box (g_widgetMgr+0x7634, the last widget): a background panel, a row of four
+// characters ("****" while laid out, then blanks) and an extra sprite. Size unknown (>= 0x28).
+class C_vt_003AB4D8 : public CFeWidget
 {
     DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x9e4];
-};
+public:
+    bool Init();                        // 0xD06F0 (this EDI)
+    int  NumRows();                     // 0xD06D0 (this EAX): panel height in 27-pixel rows
+    void FreeExtra();                   // 0xD06B0 (this ESI)
 
-class C_vt_003AB4D8 : public CFeWidget       // size <= 0xc
-{
-    DECLARE_WIDGET_METHODS
+    struct Text { unsigned short c[5]; };   // four characters and a terminator
+    Text                    m_text;     // +0x0C
+    struct CFeSpriteDef    *m_panel;    // +0x18
+    int                     m_1C;
+    struct CFeSpriteDef    *m_textSprite;   // +0x20
+    struct CFeSpriteDef    *m_extra;    // +0x24
 };
 
 class C_vt_003AB4E0 : public CFeWidget       // size <= 0x268
@@ -145,11 +160,23 @@ public:
     char   m_6a[6];
 };
 
+// A caption that follows a list's position: shows the text of the selected entry
+// (g_widgetMgr+0xCE8).
 class C_vt_003AB4F8 : public CFeWidget       // size <= 0x20
 {
     DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x14];
+public:
+    struct Entry                        // 8 bytes
+    {
+        const unsigned short *text;
+        int                   m_04;
+    };
+
+    const CFeListPos   *m_list;         // +0x0C
+    const Entry        *m_entries;      // +0x10
+    struct CFeSpriteDef *m_sprite;      // +0x14
+    int                 m_shown;        // +0x18 the position shown
+    int                 m_1C;
 };
 
 class C_vt_003AB500 : public CFeWidget       // size <= 0x208
@@ -162,15 +189,27 @@ private:
 class C_vt_003AB508 : public CFeWidget       // size <= 0x50
 {
     DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x44];
+public:
+    char                 m_0c[0x30 - 0x0C];
+    struct CFeSpriteDef *m_30;          // +0x30
+    struct CFeSpriteDef *m_items[5];    // +0x34 (layer + 1)
+    struct CFeSpriteDef *m_root;        // +0x48
+    int                  m_4c;
 };
 
 class C_vt_003AB510 : public CFeWidget       // size <= 0x30
 {
     DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x24];
+public:
+    struct CFeSpriteDef *m_root0;       // +0x0C root nodes
+    struct CFeSpriteDef *m_root1;       // +0x10
+    struct CFeSpriteDef *m_14;          // +0x14
+    struct CFeSpriteDef *m_18;          // +0x18
+    struct CFeSpriteDef *m_1c;          // +0x1C (layer + 1)
+    struct CFeSpriteDef *m_20;          // +0x20
+    struct CFeSpriteDef *m_24;          // +0x24
+    struct CFeSpriteDef *m_28;          // +0x28
+    int                  m_2c;
 };
 
 class C_vt_003AB518 : public CFeWidget       // size <= 0xb4
@@ -244,8 +283,11 @@ private:
 class C_vt_003AB570 : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
+public:
+    struct CFeSpriteDef *m_0c;          // +0x0C (layer + 1)
+    struct CFeSpriteDef *m_10;          // +0x10
 private:
-    char m_data[0x34];
+    char m_data[0x2c];
 };
 
 class C_vt_003AB578 : public CFeWidget       // size <= 0x40
@@ -328,8 +370,15 @@ private:
 class C_vt_003AB5C0 : public CFeWidget       // size <= 0x38
 {
     DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x2c];
+public:
+    struct CFeSpriteDef *m_0c;          // +0x0C (layer + 1)
+    struct CFeSpriteDef *m_10;          // +0x10 (layer + 1)
+    struct CFeSpriteDef *m_14;          // +0x14 (layer + 1)
+    struct CFeSpriteDef *m_18;          // +0x18
+    struct CFeSpriteDef *m_1c;          // +0x1C
+    struct CFeSpriteDef *m_20;          // +0x20
+    struct CFeSpriteDef *m_root;        // +0x24
+    char                 m_28[0x38 - 0x28];
 };
 
 class C_vt_003AB5C8 : public CFeWidget       // size <= 0xd8
@@ -351,6 +400,9 @@ private:
 #undef DECLARE_WIDGET_METHODS
 
 // Layout checks (VC 7.1 has no static_assert).
+typedef char CheckSize_C_vt_003AB508[sizeof(C_vt_003AB508) == 0x50 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB510[sizeof(C_vt_003AB510) == 0x30 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB5C0[sizeof(C_vt_003AB5C0) == 0x38 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB4F0[sizeof(C_vt_003AB4F0) == 0x70 ? 1 : -1];
 
 class CWidgetMgr

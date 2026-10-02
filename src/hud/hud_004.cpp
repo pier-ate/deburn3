@@ -6,17 +6,20 @@
 
 static float kUnitHeight = 25.0f;       // 0x0054F708 (the TU's one local initialiser)
 
-// FUNCTION: 0x00050200  (NONMATCHING: last AllocSprite: pool loaded before pushing the parent; text-arg scheduling)
+// FUNCTION: 0x00050200  (NONMATCHING: text-argument scheduling; the AllocSprite order is fixed by reading m_root into a local per call)
 void CDistanceWidget::Init()
 {
     m_active = true;
     CHudWidget::Init(1, 0, 3, 1, m_initAnchor, m_initFlags);
 
-    CHudView *view = &m_owner->views[m_player];
+    CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
-    for (int i = 0; i < 3; i++)
-        m_sprites[i] = view->AllocSprite(pool, m_root);
-    m_sprites[BAR] = view->AllocSprite(pool, m_root);
+    for (int i = 0; i < 3; i++) {
+        CHudSprite *root = m_root;
+        m_sprites[i] = view->AllocSprite(pool, root);
+    }
+    CHudSprite *root = m_root;
+    m_sprites[BAR] = view->AllocSprite(pool, root);
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);

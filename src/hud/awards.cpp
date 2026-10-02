@@ -1,0 +1,150 @@
+// Award counter widget and the empty widget's set-up (provisional; config/tu_split.csv tu 109,
+// 0x59D20-0x5A3F0, .CRT$XCU seg 103).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "hud/awardswidget.h"
+
+#include <float.h>
+#include <string.h>
+#include "cg1/unicode.h"
+#include "core/conv.h"
+
+// FUNCTION: 0x00059d20  (NONMATCHING: the game reloads m_root after storing each AllocSprite result; the bar u/v/pos scheduling)
+bool CAwardsWidget::Init(int player, int anchor, int flags, bool alt)
+{
+    CHudWidget::Init(2, player, 5, 1, anchor, flags);
+    if (m_owner->layoutMode == 2)
+        m_root->size = CVec2(0.75f, 0.75f);
+
+    CHudView *view = &m_owner->players[m_player].view;
+    int pool = m_poolId;
+    m_pulse = 0.0f;
+    m_progress = (CAwardProgress *)&g_raceState.racerPool[player].progress;
+    m_icons = false;
+    m_alt = alt;
+    m_shownThresholds = 0;
+    m_label = view->AllocSprite(pool, m_root);
+    m_count = view->AllocSprite(pool, m_root);
+    if (m_icons) {
+        m_next = view->AllocSprite(pool + 1, m_root);
+        m_nextCount = view->AllocSprite(pool + 1, m_root);
+    } else {
+        m_next = 0;
+        m_nextCount = 0;
+    }
+    m_bar = view->AllocSprite(pool, m_root);
+
+    float width;
+    int text;
+    if (g_hudWideBar) {
+        width = 64.0f;
+        text = 0x7E6;
+    } else {
+        width = 188.0f;
+        text = 0x7E5;
+    }
+    CHudSprite *bar = m_bar;
+    CVec2 size(width, 27.0f);
+    float texScale = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    bar->u = 0.0f;
+    bar->v = texScale / size.x * size.y;
+    bar->pos = CVec2(-30.0f, 14.0f) - size * CVec2(0.0f, 0.5f);
+    bar->size = size;
+    bar->colour = g_hudBarColour;
+    bar->draw = HudDrawBar;
+
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 pos(0.0f, kHudTop - 22.0f);
+    m_label->SetText(&pos, &g_hudWhite, &g_hudWhite, kSafeMarginY, 1.0f, 9, FLT_MAX, &pivot,
+                     g_textBank->strings[text]);
+    Refresh();
+    return true;
+}
+
+// FUNCTION: 0x00059f80  (NONMATCHING: only through the tail jumps into Refresh)
+void CAwardsWidget::Update(float dt)
+{
+    int awards = m_alt ? m_progress->awards : m_progress->awards;
+    CAwardProgress *progress = m_progress;
+    if (m_icons && m_shownLevel != progress->level) {
+        if (progress->time > 0.0f)
+            m_pulse = 0.1f;
+        Refresh();
+        return;
+    }
+    if (m_pulse > 0.0f) {
+        m_pulse -= dt;
+        Refresh();
+        return;
+    }
+    if (m_shownAwards != awards || m_shownThresholds != progress->thresholds)
+        Refresh();
+}
+
+// FUNCTION: 0x0005a010  (NONMATCHING: first draft; frame 0x10 bytes larger, the label/count text set-up and the award branch scheduled differently. WStrCpyEnd and SetFontText stand-ins are approximate)
+
+void CAwardsWidget::Refresh()
+{
+    CONV_STACK_THIS();
+    int awards = m_alt ? m_progress->awards : m_progress->awards;
+    m_shownAwards = awards;
+    FormatInt(m_countText, awards);
+    m_shownThresholds = m_progress->thresholds;
+    float x = m_label->size.x + m_label->pos.x;
+    {
+        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
+        CVec2 pivot(0.0f, g_hudFont->baseline);
+        CVec2 pos(x + 8.0f, 47.0f);
+        m_count->SetText(&pos, &g_hudColourLo, &colour, kHudTextHeight, 1.5f, 1, FLT_MAX,
+                         &pivot, m_countText);
+    }
+    if (!m_icons)
+        return;
+
+    CHudView *view = &m_owner->players[m_player].view;
+    int pool = m_poolId + 1;
+    int level = m_progress->level;
+    int next;
+    if (level == 4)
+        next = 0;
+    else if (level == 2)
+        next = 4;
+    else
+        next = level + 1;
+    m_shownLevel = level;
+    if (next == 4 || !m_shownThresholds) {
+        ((CHudPoolRec *)view->pools)[pool].flags |= 1;
+        return;
+    }
+
+    const wchar_t *name = g_textBank->strings[g_awardNames[next]];
+    int threshold = m_progress->thresholds[next];
+    char at[13];
+    memcpy(at, " AWARDED AT ", sizeof(at));
+    float height = m_pulse * 10.0f * 10.0f + 20.0f;
+    wchar_t wideAt[16];
+    Utf8ToUnicode(wideAt, at, 15);
+    FormatInt(WStrCpyEnd(m_nextText, wideAt), threshold);
+
+    CVec2 zero(0.0f, 0.0f);
+    CVec2 pos(0.0f, m_label->size.y + m_label->pos.y + 2.0f);
+    CHudSprite *spr = m_next;
+    spr->SetFontText(g_hudFont, &pos, &zero, &g_hudTextColour, name, g_hudFontTextDraw, height);
+    spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
+    spr = m_nextCount;
+    pos.x = (float)(int)(m_next->size.x + m_next->pos.x);
+    spr->SetFontText(g_hudFont, &pos, &zero, &g_hudTextColour, m_nextText, g_hudFontTextDraw,
+                     height);
+    spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
+    ((CHudPoolRec *)view->pools)[pool].flags &= ~1;
+}
+
+// FUNCTION: 0x0005a390
+bool CBlankWidget::Init(int anchor, int flags, int player)
+{
+    CHudWidget::Init(1, player, 2, 1, anchor, flags);
+    if (m_owner->layoutMode == 2)
+        m_root->size = CVec2(0.75f, 0.75f);
+    m_50 = 0;
+    m_54 = g_46469C;
+    return true;
+}

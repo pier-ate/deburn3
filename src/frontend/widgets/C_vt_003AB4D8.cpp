@@ -1,0 +1,67 @@
+// Widget C_vt_003AB4D8 (g_widgetMgr+0x7634): a masked four-character entry box (config/tu_split.csv
+// tu 309, 0xD06B0-0xD0853, .CRT$XCU segment 294: headers H1 H2 H3 H5 H4 H6).
+#include <math.h>
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/screenmgr.h"
+#include "frontend/fecommon.h"
+#include "frontend/feicons.h"
+
+// FUNCTION: 0x000d06b0
+void C_vt_003AB4D8::FreeExtra()
+{
+    if (m_extra) {
+        g_feTexDict.Free(m_extra, m_layer + 1);
+        m_extra = 0;
+    }
+}
+
+// FUNCTION: 0x000d06d0
+int C_vt_003AB4D8::NumRows()
+{
+    return (int)ceil(m_panel->size.y * (1.0f / 27.0f));
+}
+
+// FUNCTION: 0x000d06f0
+bool C_vt_003AB4D8::Init()
+{
+    int layer = m_layer;
+    m_active = true;
+    m_0B = false;
+    int root = g_feTextureId;
+
+    CFeSpriteDef *panel = g_feTexDict.Alloc(layer, root);
+    m_panel = panel;
+    CVec2 size(120.0f, 40.0f);
+    CVec2 pivot(0.5f, 0.5f);
+    CVec2 anchor(320.0f, 290.0f);
+    panel->SetupText(&anchor, &pivot, &size, 5, 0.0f);
+
+    // Lay the text out at its widest, then blank it.
+    for (int i = 0; i < 4; i++)
+        m_text.c[i] = '*';
+    m_text.c[4] = 0;
+    m_1C = 0;
+    int textLayer = m_layer + 1;
+    CFeSpriteDef *text = g_feTexDict.Alloc(textLayer, root);
+    m_textSprite = text;
+    CVec2 textPivot(0.5f, 0.5f);
+    CVec2 textAnchor(320.0f, 290.0f);
+    text->SetupFontText(g_font, &textAnchor, &textPivot, &g_feFade.colour, m_text.c,
+                        g_2dTextDrawB[1], 50.0f);
+    CFeTextScale scale = { 2.0f / text->size.x, 2.0f / text->size.y };
+    text->textScale = scale;
+    for (int i = 0; i < 4; i++)
+        m_text.c[i] = ' ';
+    return true;
+}
+
+// FUNCTION: 0x000d0820
+void C_vt_003AB4D8::Release()
+{
+    g_feTexDict.Free(m_panel, m_layer);
+    m_panel = 0;
+    g_feTexDict.Free(m_textSprite, m_layer + 1);
+    m_active = false;
+}

@@ -59,7 +59,7 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
 // 0xD3AF0: this EDI.
 void C_vt_003AB4A0::Refresh()
 {
-    m_data[0] = 0;
+    *(char *)&m_0c = 0;                 // W3A: was m_data[0] (C_vt_003AB4A0 now has named fields)
 }
 
 // Callers like 0x6A0A0: set the cursor, then tail-jump with this in EAX.

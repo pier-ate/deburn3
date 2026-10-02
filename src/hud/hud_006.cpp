@@ -29,7 +29,7 @@ bool CButtonWidget::Init(int player, int anchor, int flags)
 void CButtonWidget::Update(float dt)
 {
     CHudSprite *root = m_root;
-    CHudView *view = &m_owner->views[m_player];
+    CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
     CPlayerInput *pad = *g_playerInputs;
     bool recent = false;
@@ -44,7 +44,7 @@ void CButtonWidget::Update(float dt)
         if (car->boost > 2.0f && !recent) {
             for (int i = 0; i < NUM_SPRITES; i++) {
                 if (m_sprites[i]) {
-                    m_owner->views[m_player].FreeSprite(pool, m_sprites[i]);
+                    m_owner->players[m_player].view.FreeSprite(pool, m_sprites[i]);
                     m_sprites[i] = 0;
                 }
             }

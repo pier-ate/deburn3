@@ -212,22 +212,15 @@ void HudDrawBar(CHudSprite *spr, void *ctx)
 
 // ---- 0x4E100 CHudWidget::Init: this + 4 ints on the stack (ret 0x14), nPools=CX, player=AL
 //      0x53DE0 CHudWidget::Register: this=ECX, owner=EDX, player=EAX, 3 ints on the stack (ret 0xC)
-//      0x53BE0 CHudView::AnchorPos: this on the stack, return slot=EAX, anchor=EDX (ret 4)
+//      0x53BE0 CHudPlayer::AnchorPos: this on the stack, return slot=EAX, anchor=EDX (ret 4)
 //      0x1C15A0 CSpriteLayer::CreateNode: this=EDX, pos=EDI, scale=ESI, colour on the stack (ret 4)
-struct CSpriteLayer
-{
-    char        pad[0x40];
-    CPoolHeader *pool;      // 0x40
-    CPoolNode   *used;      // 0x44
-
-    CHudSprite *CreateNode(const CVec2 &pos, const CVec2 &scale, const CVec4 &colour);
-};
 
 int g_hudMaxPools, g_hudMaxSprites, g_hudMaxTexts;
 
-void CHudWidget::Register(CHud *owner, int player, int nPools, int nSprites, int nTexts)
+#ifndef HUD_REAL_HUD_010         // hud_010.cpp holds the real Register and AnchorPos
+void CHudWidget::Register(int player, CHud *owner, int nPools, int nSprites, int nTexts)
 {
-    char *v = (char *)&owner->views[player];
+    char *v = (char *)&owner->players[player];
     m_poolId = *(short *)(v + 0x58);
     *(int *)(v + 0x58) += nPools;
     *(int *)(v + 0x5C) += nSprites;
@@ -239,7 +232,7 @@ void CHudWidget::Register(CHud *owner, int player, int nPools, int nSprites, int
     g_hudMaxPools = Max(*(int *)(v + 0x58), g_hudMaxPools);
 }
 
-CVec2 CHudView::AnchorPos(int anchor)
+CVec2 CHudPlayer::AnchorPos(int anchor)
 {
     if (anchor == 8)
         return CVec2(0.0f, 0.0f);
@@ -248,20 +241,27 @@ CVec2 CHudView::AnchorPos(int anchor)
     CVec2 off(g_hudAnchors[anchor].x * size.x, g_hudAnchors[anchor].y * size.y);
     return CVec2(r[0] + off.x, r[1] + off.y);
 }
+#endif
 
 CHudSprite *CSpriteLayer::CreateNode(const CVec2 &pos, const CVec2 &scale, const CVec4 &colour)
 {
-    CPoolNode *n = pool->freeList;
+    // Shaped like the game's 0x1C15A0 (this=EDX): the node's sprite is at +8.
+    CPoolHeader *p = pool;
+    CPoolNode *n = p->freeList;
     if (n) {
-        pool->freeList = n->next;
+        p->freeList = n->next;
         if (n->next)
             n->next->prev = 0;
-        n->next = used;
-        if (used)
-            used->prev = n;
+        CPoolNode *u = used;
+        if (u) {
+            n->next = u;
+            u->prev = n;
+        } else {
+            n->next = u;
+        }
         used = n;
     }
-    CHudSprite *s = &n->spr;
+    CHudSprite *s = (CHudSprite *)((char *)n + 8);
     *(CSpriteLayer **)((char *)s + 0x48) = this;
     s->pos = pos;
     s->size = scale;
@@ -269,6 +269,7 @@ CHudSprite *CSpriteLayer::CreateNode(const CVec2 &pos, const CVec2 &scale, const
     return s;
 }
 
+#ifndef HUD_REAL_WIDGET_BASE    // hudsigns.cpp holds the real base-class methods
 bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
     CONV_STACK_THIS();
@@ -280,12 +281,12 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
     m_anchor = anchor;
     m_nPools = nPools;
     m_player = player;
-    Register(m_owner, player, nPools, nSprites, nTexts + 1);
-    CVec2 pos = m_owner->views[m_player].AnchorPos(m_anchor);
+    Register(player, m_owner, nPools, nSprites, nTexts + 1);
+    CVec2 pos = m_owner->players[m_player].AnchorPos(m_anchor);
     CVec4 white;
     white.x = white.y = white.z = white.w = 1.0f;
     CVec2 scale(1.0f, 1.0f);
-    m_root = m_owner->views[m_player].layer->CreateNode(pos, scale, white);
+    m_root = m_owner->players[m_player].view.layer->CreateNode(pos, scale, white);
     return true;
 }
 
@@ -296,6 +297,10 @@ void CHudWidget::SetFade(float t, bool fadeIn, int a, int b)
         t = 1.0f - t * t;
     m_root->colour.w = t;
 }
+
+// ---- 0x4E2F0 slot 2 (empty, ret 0xC)
+void CHudWidget::Slot2(bool on, int state, int prevState) {}
+#endif
 
 // ---- 0x194380 CRaceProgress::LapDistance (this=ECX, ret XMM0)
 float CRaceProgress::LapDistance()

@@ -1,0 +1,11 @@
+// Stand-in for FindVehicleIndex (0x157720; `inline` in assets_008.cpp, called out of line here):
+// cdecl, the id on the stack, a search loop.
+#include "assets/vehicledb.h"
+static volatile int g_vdbSink[64];
+int FindVehicleIndex(CgsID id)
+{
+    for (int i = 0; i < g_vdbSink[0]; i++)
+        if (((volatile CgsID *)g_vdbSink)[i] == id)
+            return i;
+    return -1;
+}

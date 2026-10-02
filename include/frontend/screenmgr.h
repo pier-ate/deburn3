@@ -6,6 +6,8 @@
 #ifndef FRONTEND_SCREENMGR_H
 #define FRONTEND_SCREENMGR_H
 
+#include "frontend/felist.h"
+
 // I13: two slots, no stack arguments.
 class CScreen
 {
@@ -47,71 +49,107 @@ public:
 };
 
 // size <= 0x10
+// The debug-menu items (screens_010) implement I15 as: Slot0 = decrease, Slot1 = increase,
+// Slot2 = activate, Slot3 = format the line into a UTF16 buffer (passed as an int).
+
+// An action entry: calls m_func(m_arg) when activated (slots 0/1 are the shared empty 0x20CD0).
 class C_vt_003ABF24 : public CScreenItemI15
 {
 public:
     void Slot0();
     void Slot1();
-    void Slot2();
-    void Slot3(int arg);
-private:
-    char m_data[0xc];
+    void Slot2();                       // 0x773F0
+    void Slot3(int arg);                // 0x77400
+
+    const char *m_name;                 // +0x04
+    void      (*m_func)(int arg);       // +0x08
+    int         m_arg;                  // +0x0C
 };
 
 // size <= 0x18
+// A time entry (seconds, FLT_MAX = none), shown as mm:ss:hh.
 class C_vt_003ABF64 : public CScreenItemI15
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Slot0();                       // 0x77300
+    void Slot1();                       // 0x77320
     void Slot2();
-    void Slot3(int arg);
-private:
-    char m_data[0x14];
+    void Slot3(int arg);                // 0x77340
+
+    const char *m_name;                 // +0x04
+    float       m_value;                // +0x08
+    float       m_min;                  // +0x0C
+    float       m_max;                  // +0x10
+    float       m_step;                 // +0x14
 };
 
 // size <= 0xc
+// A YES/NO entry.
 class C_vt_003AC01C : public CScreenItemI15
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Slot0();                       // 0x772A0
+    void Slot1();                       // 0x772B0
     void Slot2();
-    void Slot3(int arg);
-private:
-    char m_data[0x8];
+    void Slot3(int arg);                // 0x772C0
+
+    const char *m_name;                 // +0x04
+    bool        m_value;                // +0x08
 };
 
 // size <= 0x18
+// An integer entry.
 class C_vt_003AC074 : public CScreenItemI15
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Slot0();                       // 0x77220
+    void Slot1();                       // 0x77240
     void Slot2();
-    void Slot3(int arg);
-private:
-    char m_data[0x14];
+    void Slot3(int arg);                // 0x77260
+
+    const char *m_name;                 // +0x04
+    int         m_value;                // +0x08
+    int         m_min;                  // +0x0C
+    int         m_max;                  // +0x10
+    int         m_step;                 // +0x14
+};
+
+// One entry of a vertical menu (built for C_vt_003AB558::Setup).
+struct CMenuItem
+{
+    const unsigned short *text;         // +0x0
+    bool                  enabled;      // +0x4
+    bool                  highlight;    // +0x5
 };
 
 // size <= 0x154; its items are nested members (stores 0x63B97-0x63BDF)
 class C_vt_003ABF74 : public CScreen
 {
 public:
-    void Slot0();
+    void Slot0();                       // 0x76C90 (this in EBX)
     void Slot1();
-private:
-    C_vt_003ABF24  m_item04;   // +0x4
-    C_vt_003AC074  m_item14;   // +0x14
-    C_vt_003AC074  m_item2C;   // +0x2c
-    C_vt_003AC074  m_item44;   // +0x44
-    C_vt_003AC074  m_item5C;   // +0x5c
-    C_vt_003ABF64  m_item74;   // +0x74
-    C_vt_003AC01C  m_item8C;   // +0x8c
-    C_vt_003AC01C  m_item98;   // +0x98
-    C_vt_003AC01C  m_itemA4;   // +0xa4
-    C_vt_003AC01C  m_itemB0;   // +0xb0
-    char           m_dataBC[0x98];
+
+    bool Activate();                    // 0x769F0 (this in EAX)
+    void AddItem(CScreenItemI15 *item); // 0x76E10 (this EAX, item EDX)
+    void RefreshTexts();                // 0x76E30 (this EBX)
+    void BuildList();                   // 0x76E80 (this EAX)
+    void Apply();                       // 0x771D0 (this EAX)
+
+    C_vt_003ABF24   m_item04;   // +0x4
+    C_vt_003AC074   m_item14;   // +0x14
+    C_vt_003AC074   m_item2C;   // +0x2c
+    C_vt_003AC074   m_item44;   // +0x44
+    C_vt_003AC074   m_item5C;   // +0x5c
+    C_vt_003ABF64   m_item74;   // +0x74
+    C_vt_003AC01C   m_item8C;   // +0x8c
+    C_vt_003AC01C   m_item98;   // +0x98
+    C_vt_003AC01C   m_itemA4;   // +0xa4
+    C_vt_003AC01C   m_itemB0;   // +0xb0
+    CFeListPos      m_list;     // +0xbc
+    CMenuItem       m_menu[9];  // +0xc0
+    CScreenItemI15 *m_shown[9]; // +0x108
+    int             m_numShown; // +0x12c
+    unsigned short *m_texts[9]; // +0x130
 };
 
 // size <= 0x8
@@ -185,13 +223,6 @@ private:
 };
 
 // size <= 0xa4
-// One entry of a vertical menu (built for C_vt_003AB558::Setup).
-struct CMenuItem
-{
-    const unsigned short *text;         // +0x0
-    bool                  enabled;      // +0x4
-    bool                  highlight;    // +0x5
-};
 
 // A menu screen of up to 10 items (g_screenMgr+0x214); the flow states set m_cursor and
 // call Activate (0x765E0, this in EAX).
@@ -391,6 +422,7 @@ class C_vt_003ABEB4 : public CScreen
 public:
     void Slot0();
     void Slot1();
+    void Show();                        // 0x818F0 (this in EAX): becomes the current screen
 private:
     char m_data[0x72c];
 };
@@ -411,8 +443,18 @@ class C_vt_003ABEC4 : public CScreen
 public:
     void Slot0();
     void Slot1();
-private:
-    char m_data[0x54];
+
+    struct Item                         // 8 bytes
+    {
+        int  textId;                    // +0x0 (placeholder)
+        bool locked;                    // +0x4 can't be picked
+        char pad5[3];
+    };
+
+    int        m_04;
+    int        m_result;                // +0x08 the picked entry
+    CFeListPos m_list;                  // +0x0C
+    Item       m_items[9];              // +0x10
 };
 
 // size <= 0x708
@@ -555,8 +597,11 @@ class C_vt_003ABF44 : public CScreen
 public:
     void Slot0();
     void Slot1();
+    void Show();                        // 0x80290 (this on the stack, ret 4)
+public:
+    int  m_selection;                   // +0x04, cleared by state C_vt_003AC1D0's init
 private:
-    char m_data[0x28];
+    char m_data[0x24];
 };
 
 // size <= 0x4
@@ -918,6 +963,9 @@ class C_vt_003AC09C : public CScreen
 public:
     void Slot0();
     void Slot1();
+    void Show();                        // 0x7EB60 (this on the stack, ret 4)
+    void Func_7EE90();                  // 0x7EE90 (this unused; result 0x1B)
+    void Func_7EF80();                  // 0x7EF80 (this unused; result 0x1A; plays a sound)
 private:
 };
 

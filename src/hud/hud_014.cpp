@@ -14,7 +14,7 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
     if (m_owner->layoutMode == 2)
         m_root->size = CVec2(0.75f, 0.75f);
 
-    CHudView *view = &m_owner->views[m_player];
+    CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
     m_car = GetPlayerCar(player);
     for (int i = 0; i < NUM_SPRITES; i++) {

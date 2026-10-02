@@ -43,7 +43,10 @@ extern CFeHeapLayer *g_feHeapLayers;    // 0x00557A4C (= g_feTexDict.m_layers)
 // 0xE2B50 calls it out of line.
 struct CFeTexDict
 {
-    int  Find(int id);                  // 0x1C6850 (this ECX)
+    int  Find(int id);                  // 0x1C6850 (this ECX); MERGE ITEM: this is Alloc below
+    // 0x1C6850: takes a free sprite from a layer's heap; `root` is stored at +0x38 of the node
+    // (this=ECX, layer=EAX, root on the stack, ret 4).
+    struct CFeSpriteDef *Alloc(int layer, int root);
     void Free(void *mem, int layer);    // 0x1C68C0
 
     char          m_pad00[0x2C];

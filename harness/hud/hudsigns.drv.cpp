@@ -1,0 +1,66 @@
+// Harness driver for src/hud/hudsigns.cpp (sign textures, CHudWidget base methods).
+#include "hud/hudwidget.h"
+
+// Stand-ins for globals owned by other TUs.
+CRaceObj       g_race;
+CTextBank     *g_textBank;
+CFont         *g_hudFont;
+CRaceState     g_raceState;
+CPlayerCar     g_playerCars[2];
+int            g_numPlayers;
+float          g_hudGridRight, g_hudGridLeft;
+CVec4          g_hudBarColour, g_hudColourHi, g_hudWhite, g_hudColourLo;
+CVec2          g_hudAnchors[9], g_hudSlideDirs[9];
+int            g_language;
+wchar_t        g_minusSign, g_decimalPoint;
+CTexDict      *g_hudTextures;
+CPlayerInput **g_playerInputs;
+float          g_padTime, g_worldTime;
+bool           g_hudShowIcon;
+CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
+unsigned int   g_2dBatchCount;
+
+// A widget like the game's (the base methods are reached from 19 Init call sites, the vtable and
+// three SetVisible / SetPoolLayers callers).
+class CTestWidget : public CHudWidget
+{
+public:
+    virtual void Update(float dt);
+    bool Init(int player, int anchor, int flags);
+    void Fade(float t, bool in);
+    int  m_pad[8];
+};
+void CTestWidget::Update(float dt) { m_pad[0]++; }
+// 0x51650-style Init: CHudWidget::Init(1, player, 4, 1, anchor, flags), this in ESI.
+bool CTestWidget::Init(int player, int anchor, int flags)
+{
+    CHudWidget::Init(1, player, 4, 1, anchor, flags);
+    if (m_owner->layoutMode == 2)
+        m_root->size = CVec2(0.75f, 0.75f);
+    SetPoolLayers();
+    return true;
+}
+// 0x4EF50-style fade override: calls SetVisible with this in EDI and the flag in EBX.
+void CTestWidget::Fade(float t, bool in)
+{
+    if (t == 0.0f)
+        SetVisible(in);
+    m_pad[1] = in;
+    m_root->colour.w = t;
+}
+
+CTestWidget g_testWidgets[3];
+CHudWidget *g_widgets[3] = { &g_testWidgets[0], &g_testWidgets[1], &g_testWidgets[2] };
+float g_t, g_dt;
+
+extern "C" __declspec(dllexport) void HarnessEntry(int i)
+{
+    switch (i) {
+    case 0: g_testWidgets[0].Init(0, 7, 1); break;
+    case 1: g_testWidgets[1].Init(1, 5, 2); break;
+    case 2: g_testWidgets[2].Fade(g_t, i == 2); break;
+    }
+    g_widgets[i % 3]->SetFade(g_t, i != 0, 0, 1);       // 0x4D897: through the vtable
+    g_widgets[i % 3]->Slot2(true, 2, 3);
+    g_widgets[i % 3]->Update(g_dt);
+}

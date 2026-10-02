@@ -5,7 +5,7 @@
 // three virtuals:
 //   slot 0  Update(float dt)                     ret 4    (base: 0x249B0, an empty `ret 4`)
 //   slot 1  SetFade(float t, bool in, int, int)  ret 0x10 (0x4E1B0, shared by almost all)
-//   slot 2  Slot2(int, int, int)                 ret 0xC  (0x4E2F0, empty)
+//   slot 2  Slot2(bool, int, int)                ret 0xC  (0x4E2F0, empty)
 // Field names are placeholders unless the evidence is noted.
 #ifndef HUD_HUDWIDGET_H
 #define HUD_HUDWIDGET_H
@@ -24,7 +24,6 @@
 #include "game/input.h"
 
 struct CHudSprite;
-struct CSpriteLayer;
 
 typedef void (*HudDrawFn)(CHudSprite *spr, void *ctx);
 
@@ -36,7 +35,8 @@ struct CHudSprite
     CVec4        colour;        // 0x10
     float        u;             // 0x20 texture scale/offset used by the bar draw callback
     float        v;             // 0x24
-    char         pad28[0x38 - 0x28];
+    char         pad28[0x30 - 0x28];
+    CVec2        textScale;     // 0x30 font text: 2 / size (awards)
     CHudSprite  *parent;        // 0x38
     HudDrawFn    draw;          // 0x3C custom draw callback (0x48430 bar, 0x4FCA0 ...)
 
@@ -51,28 +51,81 @@ struct CHudSprite
     void SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
                  float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
                  const wchar_t *text);
+
+    // Lay out a string in a font (0x001C1B20, the 2D library; frontend/feicons.h's
+    // CFeSpriteDef::SetupFontText). this=ESI, font=EAX, height=XMM2, the rest on the stack
+    // (ret 0x14). MERGE ITEM: CHudSprite and CFeSpriteDef are the same 2D-library sprite.
+    void SetFontText(struct CFont *font, const CVec2 *anchor, const CVec2 *pivot,
+                     const CVec4 *colour, const wchar_t *text, HudDrawFn draw, float height);
 };
 
-// One per-player HUD view, 0x70 bytes, at CHud+0x14.
+// A sprite layer (CHudView::layer): hands out root nodes (0x001C15A0).
+struct CPoolHeader;
+struct CPoolNode;
+struct CSpriteLayer
+{
+    char         pad[0x40];
+    CPoolHeader *pool;      // 0x40
+    CPoolNode   *used;      // 0x44
+
+    // this=EDX, pos=EDI, scale=ESI, colour on the stack (ret 4).
+    CHudSprite *CreateNode(const CVec2 &pos, const CVec2 &scale, const CVec4 &colour);
+};
+
+// A view's sprite pool record (CHudView::pools, 16 bytes); bit 0 of the first word hides the
+// pool's sprites.
+struct CHudPoolRec
+{
+    unsigned int flags;                 // 0x00
+    int          pad04[2];
+    int          layer;                 // 0x0C (CHudPlayer::m_64, set by SetPoolLayers)
+};
+
+// A player's HUD sprite pools (the cg1 2D library's sprite view, render/eatrax.h), at
+// CHudPlayer+0x14. AllocSprite/FreeSprite take this object.
 struct CHudView
 {
     char          pad00[0x14];
     CSpriteLayer *layer;        // 0x14 (root nodes come from here, 0x1C15A0)
     char          pad18[0x2C - 0x18];
-    void         *pools;        // 0x2C 16-byte pool records, indexed by CHudWidget::m_poolId
-    char          pad30[0x70 - 0x30];
+    CHudPoolRec  *pools;        // 0x2C 16-byte pool records, indexed by CHudWidget::m_poolId
 
-    CVec2       AnchorPos(int anchor);                          // 0x00053BE0
     CHudSprite *AllocSprite(int pool, CHudSprite *parent);     // 0x001C6850
     void        FreeSprite(int pool, CHudSprite *spr);          // 0x001C68C0 (this on the stack)
 };
 
+// One per local player, 0x70 bytes, at CHud + player * 0x70. AnchorPos (0x53BE0) and
+// CHudWidget::Register (0x53DE0) address it as `owner + player * 0x70`; the widgets reach the
+// sprite pools at +0x14 (`lea ecx,[owner + player * 0x70 + 0x14]`).
+struct CHudPlayer
+{
+    float         fade;         // 0x00 seconds left of a state change (SetState queues meanwhile)
+    int           state;        // 0x04 HUD state (0..5; indexes g_hudStateMasks)
+    int           prevState;    // 0x08
+    int           pending;      // 0x0C queued state (6 = none)
+    int           player;       // 0x10
+    CHudView      view;         // 0x14
+    char          pad44[0x48 - 0x44];
+    CVec2         rectMin;      // 0x48 view rectangle
+    CVec2         rectMax;      // 0x50
+    int           nPools;       // 0x58 pool, sprite and text counts of the registered widgets
+    int           nSprites;     // 0x5C
+    int           nTexts;       // 0x60
+    int           m_64;         // 0x64 copied into every pool record's +0xC (0x4E360)
+    class CHudWidget *widgets;  // 0x68 registered widgets (CHudWidget::m_next)
+    char          pad6C[0x70 - 0x6C];
+
+    CVec2 AnchorPos(int anchor);                                // 0x00053BE0 (hud_010)
+    CVec2 PivotPos(const CVec2 &pivot);                         // 0x00053C90 (hud_010)
+    void  SetState(int state);                                  // 0x00053D20 (this=EDI, state=EAX)
+};
+typedef char CheckSize_CHudPlayer[sizeof(CHudPlayer) == 0x70 ? 1 : -1];
+
 struct CHud
 {
-    char      pad000[0x14];
-    CHudView  views[3];         // 0x014
-    char      pad164[0x170 - 0x164];
-    int       layoutMode;       // 0x170 (2 = small/split-screen layout: widgets scale to 0.75)
+    CHudPlayer players[3];      // 0x000
+    char       pad150[0x170 - 0x150];
+    int        layoutMode;      // 0x170 (2 = small/split-screen layout: widgets scale to 0.75)
 };
 
 class CHudWidget
@@ -80,10 +133,12 @@ class CHudWidget
 public:
     virtual void Update(float dt) {}
     virtual void SetFade(float t, bool fadeIn, int a, int b);     // 0x0004E1B0
-    virtual void Slot2(int a, int b, int c) {}
+    virtual void Slot2(bool on, int state, int prevState);                    // 0x0004E2F0 (empty)
 
     bool Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags);   // 0x0004E100
-    void Register(CHud *owner, int player, int nPools, int nSprites, int nTexts);          // 0x00053DE0
+    void SetVisible(bool show);         // 0x0004E300 (this=EDI, ret 4): shows or hides the pools
+    void SetPoolLayers();               // 0x0004E360 (this=EAX)
+    void Register(int player, CHud *owner, int nPools, int nSprites, int nTexts);          // 0x00053DE0
 
     CHud        *m_owner;       // 0x04
     CHudSprite  *m_root;        // 0x08
@@ -169,11 +224,18 @@ inline wchar_t *FormatInt(wchar_t *out, int value)
 }
 
 extern CVec2 g_hudAnchors[];           // 0x003FD410, 9 anchor points (fractions of the view)
+extern CVec2 g_hudSlideDirs[];         // 0x003FD458, per anchor: direction widgets slide in from
+extern const int g_hudStateMasks[];     // 0x00388F78 widget flag mask shown in each HUD state
+extern int g_hudMaxTexts;               // 0x004A1D38 largest per-view counts (CHudWidget::Register)
+extern int g_hudMaxSprites;             // 0x004A1D3C
+extern int g_hudMaxPools;               // 0x004A1D40
 extern float g_hudGridRight;            // 0x0054F374
 extern float g_hudGridLeft;             // 0x0054F394
 extern CVec4 g_hudBarColour;            // 0x0054FA00
+extern CVec4 g_hudTextColour;           // 0x0054FA10 (font text: awards, ...)
 extern CVec4 g_hudColourHi;            // 0x0054FA20
 extern CVec4 g_hudWhite;                // 0x0054FA30
+extern CVec4 g_hudColourMid;            // 0x0054FA40 (hud_016 timer blink)
 extern CVec4 g_hudColourLo;            // 0x0054FA50
 
 #endif

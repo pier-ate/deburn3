@@ -426,6 +426,9 @@ public:
     void Init(int context, const CStateEntry *table, CStateClock *clock);
     virtual const CStateEntry *GetStates();     // slot 6, new in this class
 
+    // 0x64490 (this in ESI): picks the first menu state when the game returns to the front end.
+    void EnterFromGame();
+
 private:
     static const CStateEntry ms_states[];
 

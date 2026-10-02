@@ -7,27 +7,57 @@
 #include "core/vec2.h"
 #include "core/vec4.h"
 #include "frontend/feheap.h"
+#include "frontend/felist.h"           // CFeListPos, the list a scroll bar follows
 
 // A sprite allocated from a widget's heap layer (only the fields used here).
+struct CFeSprite;
+typedef void (*PFN_FeSpriteFn)(CFeSprite *spr, void *ctx);
 struct CFeSprite
 {
-    CVec2 pos;                          // +0x00
-    CVec2 size;                         // +0x08
-    CVec4 colour;                       // +0x10
+    CVec2          pos;                 // +0x00
+    CVec2          size;                // +0x08
+    CVec4          colour;              // +0x10
+    char           m_20[0x3C - 0x20];
+    PFN_FeSpriteFn draw;                // +0x3C
+
+    // Placement shared by the widgets' set-up code (inlined): anchor - size * pivot.
+    void Place(const CVec2 &anchor, const CVec2 &pivot, const CVec2 &sz, const CVec4 &c,
+               PFN_FeSpriteFn fn)
+    {
+        pos = anchor - sz * pivot;
+        size = sz;
+        colour = c;
+        draw = fn;
+    }
+
+    // 0x1C19A0 (2D library; the HUD's CHudSprite::SetImage): this on the stack, size=ECX,
+    // pivot=EDI, uv1=EDX, the rest on the stack (ret 0x18).
+    void SetImage(const CVec2 *pos, const CVec4 *colour, struct CTexture *texture,
+                  const CVec2 *uv0, int flags, const CVec2 *size, const CVec2 *pivot,
+                  const CVec2 *uv1);
 };
 
-// The list a scroll bar follows.
-struct CFeListPos
-{
-    unsigned short pos;                 // +0x0
-    unsigned short count;               // +0x2
-};
+void Draw2DSprite(CFeSprite *spr, void *ctx);   // 0x1C1930 (plain coloured quad)
+
+// Front-end icon UV rectangles (0x5576B0, 16 bytes each; 15/16 = the scroll arrows).
+struct CFeUVRect { CVec2 uv0, uv1; };
+extern CFeUVRect       g_feIconUVs[];           // 0x005576B0
+extern struct CTexture *g_feArrowTexture;       // 0x00464654
+
 
 class C_vt_003AB5D8 : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xE2B50 (update)
     void Release();                     // 0xE2CE0
+
+    // 0xE2880: this on the stack, list=EAX, pivot=ECX, anchor on the stack, height=XMM0, ret 8.
+    bool Init(const CFeListPos *list, const CVec2 *pivot, const CVec2 *anchor, float height);
+    void SetupArrow(int which);         // 0xE2A60 (this ECX, which ESI): 0 = up, 1 = down
+
+    // +0x20 top-left and +0x28 size, as CVec2 views of the float fields below.
+    CVec2 &Origin() { return *(CVec2 *)&m_left; }
+    CVec2 &Size()   { return *(CVec2 *)&m_width; }
 
     void PlaceThumb()
     {
@@ -38,9 +68,10 @@ public:
     CFeSprite        *m_thumb;          // +0x10
     CFeSprite        *m_up;             // +0x14
     CFeSprite        *m_down;           // +0x18
-    char              m_1C[0x24 - 0x1C];
+    char              m_1C[0x20 - 0x1C];
+    float             m_left;           // +0x20
     float             m_top;            // +0x24
-    float             m_28;
+    float             m_width;          // +0x28
     float             m_height;         // +0x2C
     int               m_pos;            // +0x30
     int               m_count;          // +0x34
