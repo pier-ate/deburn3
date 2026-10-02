@@ -37,9 +37,9 @@ address,name,kind,convention,confidence,source,notes
 0x00175A00,float_wrapper_175A00,func,cdecl,likely,disasm,"fld [esp+4]; call 0x2574B0 - ICF-shared with RW"
 0x001D7030,RW_BEGIN,label,,approx,alignment tell,"RenderWare block start (non-/GL /O2 code)"
 0x0020F9A0,RW_END,label,,approx,alignment tell,"last aligned func of RW block"
-0x001AEDB0,ValueDB_Register,func,,likely,subsystems.md,"registers (name,group,cfg) key; often inlined"
-0x001AEE20,ValueDB_RegisterFloat,func,,likely,subsystems.md,
-0x001AF200,ValueDB_LoadFile,func,,likely,subsystems.md,"loads Data/vdb.xml values into registered globals"
+0x001AEDB0,CValueRegistry::Register,func,"this=edi cfg=ebx ret 0xc",matched,src/cg1/valuedb/valuedb.cpp,"sprintf GtCommVa%04d (unused)"
+0x001AEE20,CValueRegistry::RegisterFloat,func,"flags=eax group=ecx name=edx this+5 on stack ret 0x18",matched,src/cg1/valuedb/valuedb.cpp,
+0x001AF200,CValueDB::Load,func,"this=ebx device=ecx path=eax",matched,src/cg1/valuedb/valuedb.cpp,
 0x001AEAA0,CgsIDFromString,func,"name=eax",matched,src/cg1/valuedb/valuedb_001.cpp,"base 40, 12 chars"
 0x001AECC0,CgsIDToString,func,"buf=edi id=stack",guess,src/cg1/valuedb/valuedb_001.cpp,
 0x004D4788,g_currentGameMode,data,,guess,subsystems.md,"current mode object; one of 16 mode vtables installed by 0x15790"
@@ -423,7 +423,7 @@ address,name,kind,convention,confidence,source,notes
 0x00134DA0,CVehicleStats::Unregister,func,"this=eax",matched,physics_005,
 0x001A8E80,CTrafficDriver::TryLink,func,"this=eax",matched,traffic_004,
 0x001A0750,CTrafficRoute::FindLink,func,"this=eax stack5 ret 0x14",guess,traffic,
-0x001AEF80,CValueRegistry::Find,func,"this=edi var=stack ret 4",likely,valuedb,
+0x001AEF80,CValueRegistry::Find,func,"this=edi ret 4",matched,src/cg1/valuedb/valuedb.cpp,
 0x003F72DC,g_minBoostTime,data,,likely,boostbar,
 0x003F72E0,g_minBoostRecoveryTime,data,,likely,boostbar,
 0x003F72E4,g_boostBarSizes,data,,likely,boostbar,"float[4]"
@@ -436,3 +436,62 @@ address,name,kind,convention,confidence,source,notes
 0x00478A50,g_vehicleTuning,data,,likely,physics_004,"6 x 0x1D0"
 0x00479560,g_vehicleStats,data,,likely,physics_005,"0xB0 stride"
 0x004A1E94,g_valueDB,data,,likely,valuedb,
+0x001B4310,CSaveDevice::Reset,func,"this=esi",guess,src/cg1/fs/savedevice.cpp,"9 units: 8 MU slots + hard disk 'u'"
+0x001B43C0,CSaveDevice::TranslateError,func,"this=esi",matched,src/cg1/fs/savedevice.cpp,"GetLastError -> ESaveError"
+0x001B44F0,CSaveDevice::SelectUnit,func,"this=ecx index=eax",matched,src/cg1/fs/savedevice.cpp,
+0x001B4520,CSaveDevice::CountSaves,func,"this=ecx root=eax",matched,src/cg1/fs/savedevice.cpp,
+0x001B45E0,CSaveDevice::FindSave,func,"this=stack name=stack ret 8",matched,src/cg1/fs/savedevice.cpp,
+0x001B47F0,CSaveDevice::CreateSave,func,"this,name,mode on stack ret 0xc",matched,src/cg1/fs/savedevice.cpp,"XCreateSaveGame + CreateFile overlapped"
+0x001B49C0,CSaveDevice::Close,func,"this=eax",matched,src/cg1/fs/savedevice.cpp,
+0x001B4A30,CSaveDevice::Read,func,"this=eax offset=ecx ret 8",matched,src/cg1/fs/savedevice.cpp,
+0x001B4B60,CSaveDevice::Write,func,"this=ecx size=eax offset=ebx ret 4",matched,src/cg1/fs/savedevice.cpp,
+0x001B4CF0,CSaveDevice::Poll,func,"this=ecx mode=eax ret 4",matched,src/cg1/fs/savedevice.cpp,"state machine; 20 callers"
+0x001B4F00,CSaveDevice::WaitIO,func,"this=esi ret 4",guess,src/cg1/fs/savedevice.cpp,GetOverlappedResult
+0x001B4FC0,CSaveDevice::QueryFreeSpace,func,"this=eax",matched,src/cg1/fs/savedevice.cpp,
+0x004D13C0,g_saveDevice,data,,likely,disasm,"game object 0x4A71A0 + 0x2A220"
+0x001B3EC0,CHddDevice::GetFile,func,thiscall,matched,src/cg1/fs/fs_001.cpp,"vtable 0x3AADA4 slot 2"
+0x001B3ED0,CHddFile::Poll,func,thiscall,matched,src/cg1/fs/fs_001.cpp,"vtable 0x3AAD84 slot 7"
+0x001B3EF0,CHddFile::Open,func,"thiscall ret 0xc",guess,src/cg1/fs/fs_001.cpp,"d:\ read-only / t:\ create"
+0x001B4000,CHddFile::Close,func,thiscall,matched,src/cg1/fs/fs_001.cpp,
+0x001B4020,CHddFile::Read,func,"thiscall ret 8",matched,src/cg1/fs/fs_001.cpp,
+0x001B4080,CHddFile::Write,func,"thiscall ret 8",matched,src/cg1/fs/fs_001.cpp,
+0x001B40E0,CHddFile::Seek,func,"thiscall ret 0xc",guess,src/cg1/fs/fs_001.cpp,"returns __int64"
+0x001B4160,CHddFile::Update,func,"thiscall ret 4",matched,src/cg1/fs/fs_001.cpp,"returns m_state"
+0x001B32A0,MakePath,func,"dst=eax root=ecx 3 stack",likely,disasm,"filedevice.cpp; '/' and '\\' -> sep"
+0x001B33A0,CFileDevice::OpenFile,func,"this=esi ret 8",likely,disasm,"filedevice.cpp"
+0x001B3D60,CDvdDevice::Init,func,"this=eax",likely,disasm,"filedevice.cpp; I/O thread 0x1B3CA0"
+0x001C8870,TexProjection,func,"cam=ecx invWindow=edx ret+offset on stack",guess,src/cg1/render2d/movieplayer.cpp,
+0x001C8A60,CViewCamera::Update,func,"this=edi",guess,src/cg1/render2d/movieplayer.cpp,"0x4D6200 = g_graphicsManager+0x90"
+0x001E0640,RwMatrixUpdate,func,cdecl,likely,disasm,
+0x001DD220,RwFrameUpdateObjects,func,cdecl,likely,disasm,
+0x001D9450,RwCameraSetViewWindow,func,cdecl,likely,disasm,
+0x001BD9D0,CBuddyClient::Reset,func,"this=eax",matched,src/cg1/online/online_007.cpp,
+0x001BDA40,CBuddyClient::SetLogin,func,"this=ecx user=eax ret 8",matched,src/cg1/online/online_007.cpp,
+0x001BDA80,CBuddyClient::Create,func,"this=esi ret 0x10",matched,src/cg1/online/online_007.cpp,"BuddyApiCreate(Burnout3,1.0)"
+0x001BDB70,CBuddyClient::Destroy,func,"this=esi",matched,src/cg1/online/online_007.cpp,
+0x001BDBD0,CBuddyClient::Connect,func,"this=esi ret 8",matched,src/cg1/online/online_007.cpp,"/XBL/BURNOUT-CONSOLE-2005"
+0x001BDC90,CBuddyClient::GetBuddyName,func,"this=ecx name=eax ret 4",matched,src/cg1/online/online_007.cpp,
+0x001BDCD0,CBuddyClient::GetBuddyState,func,"this=ecx id=eax out=esi",matched,src/cg1/online/online_007.cpp,
+0x001BDD50,CBuddyClient::GetBuddyFlag,func,"this=ecx id=eax out=esi",matched,src/cg1/online/online_007.cpp,
+0x001BDD90,BuddyMsgCallback,func,cdecl,matched,src/cg1/online/online_007.cpp,"'admn' messages"
+0x001BDDB0,BuddyAdminMessage,func,"msg=esi",matched,src/cg1/online/online_007.cpp,
+0x001BDE00,BuddyStateCallback,func,cdecl,matched,src/cg1/online/online_007.cpp,
+0x001BDEF0,BuddyKickCallback,func,cdecl,matched,src/cg1/online/online_007.cpp,
+0x001BE3A0,BuddyTranslateError,func,"code=eax",likely,disasm,"online_008"
+0x0057C1CC,g_buddyClient,data,,likely,disasm,"net session; right after the lobby client 0x57BCFC"
+0x001C8690,Set2DState8F,func,"bool on stack, cdecl",matched,src/cg1/render2d/render2d_007.cpp,"RW Xbox render state 0x8F"
+0x004A1B98,s_2dState8F,data,,likely,src/cg1/render2d/render2d_007.cpp,
+0x001C8720,CChildGroup::Init,func,thiscall,matched,src/cg1/render2d/refcounted_3a9aec.cpp,"vtable 0x3A9AEC"
+0x001C8730,CChildGroup::Deactivate,func,thiscall,matched,src/cg1/render2d/refcounted_3a9aec.cpp,
+0x001C8740,CChildGroup::Notify,func,"thiscall ret 4",matched,src/cg1/render2d/refcounted_3a9aec.cpp,
+0x001C8770,CChildGroup::Activate,func,thiscall,guess,src/cg1/render2d/refcounted_3a9aec.cpp,
+0x001C8810,CChildGroup::Stop,func,thiscall,matched,src/cg1/render2d/refcounted_3a9aec.cpp,
+0x001C8850,CChildGroup::SetChildren,func,"thiscall ret 8",matched,src/cg1/render2d/refcounted_3a9aec.cpp,
+0x001AED70,CValueRegistry::FindFreeSlot,func,"this=ecx",matched,src/cg1/valuedb/valuedb.cpp,
+0x001AEEB0,ValueDBMakeKey,func,"name=eax",matched,src/cg1/valuedb/valuedb.cpp,
+0x001AEFD0,CValueRegistry::Remove,func,"thiscall ret 4",matched,src/cg1/valuedb/valuedb.cpp,
+0x001AEFE0,CValueRegistry::FindValue,func,"this=eax ret 4",matched,src/cg1/valuedb/valuedb.cpp,
+0x001AF040,CValueRegistry::Apply,func,"thiscall ret 4",matched,src/cg1/valuedb/valuedb.cpp,
+0x001AF0F0,CValueRegistry::ReapplyAll,func,"this=esi",matched,src/cg1/valuedb/valuedb.cpp,
+0x001AF180,CValueRegistry::IsFileEnabled,func,"thiscall ret 4",matched,src/cg1/valuedb/valuedb.cpp,
+0x001AF250,ValueDBCrc,func,"buf=ecx len=edx",matched,src/cg1/valuedb/valuedb.cpp,

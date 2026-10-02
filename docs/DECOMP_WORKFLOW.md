@@ -91,6 +91,9 @@ Stand-in recipe:
 3. Use callee-saved ones twice after an opaque `g_fp()` call.
 4. Always include an opaque call if the original makes any call.
 5. Declare never-returning callees `__declspec(noreturn)`.
+6. Stubs for **non-LTCG library functions** (XAPI, CRT, the EA SDK) must let their pointer arguments escape (store them
+   to a volatile global) and must write any out-buffers. Otherwise LTCG packs the caller's stack buffers into one slot
+   (wave2-cg1-b.md: savedevice went from 4 to 8 matches).
 
 Older notes:
 
