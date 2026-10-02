@@ -47,6 +47,10 @@ struct CPadDevice                       // 0x120 bytes
     // matter for XMM register choice (flags-investigation.md rule 18).
     float Get(int i) const { if (i >= 0 && i < kPadNumButtons) return value[i]; return 0.0f; }
     int   Down(int i) const;
+
+    // Rumble motor speeds 0..1 (0x1B50C0 / 0x1B5120, this=ESI, ret 4): low-level input TU.
+    void  SetLargeMotor(float speed);   // 0x001B50C0 (word at +0x112)
+    void  SetSmallMotor(float speed);   // 0x001B5120 (word at +0x114)
 };
 
 const float kPadDeadZone = 0.15f;       // 0x384A80 (pool)
@@ -101,13 +105,13 @@ struct CPadRepeat                       // 12 bytes
 enum
 {
     kMenuLeft, kMenuRight, kMenuUp, kMenuDown,
-    kMenuNumRepeats = 27,
+    kMenuNumRepeats = 31,               // 0x18110 resets 31; slots 23-26 are the axes without repeat
 };
 
 struct CPad;
 
 // Menu view of one pad: two digital-ish axes and a repeat state per menu input.
-struct CMenuInput                       // 0x14C bytes, at CPad+8
+struct CMenuInput                       // 0x17C bytes, at CPad+8
 {
     float      x;                       // +0x00 left/right, -1..1
     float      y;                       // +0x04 up/down, -1..1
@@ -125,7 +129,6 @@ struct CPad
     int         index;                  // +0x00
     CPadDevice *device;                 // +0x04
     CMenuInput  menu;                   // +0x08
-    char        pad154[0x184 - 0x154];
     float       lastActive;             // +0x184 time of the last input above the dead zone
 
     void  Init(int i, CPadDevice *dev) { index = i; device = dev; lastActive = g_timeNow; }
@@ -171,6 +174,7 @@ struct CPad
     float Button16();                   // 0x000211B0
     int   IsComboHeld();                // 0x00021210
 };
+typedef char CheckSize_CPad[sizeof(CPad) == 0x188 ? 1 : -1];
 
 // ---------------------------------------------------------------------------------------------
 // CInput
@@ -181,9 +185,21 @@ enum
     kNumPlayers = 2,
 };
 
+// Per-port connection state at the start of CInput (placeholder: only `state` is known).
+struct CPadPort                         // 0x20 bytes
+{
+    int   state;                        // +0x00 2 = device inserted
+    char  pad04[0x1C];
+};
+
 struct CInput
 {
-    char  pad000[0x518];
+    CPadPort    ports[kNumPads];        // +0x000
+    CPadDevice *active[kNumPads];       // +0x080 opened devices, by port
+    int         numActive;              // +0x090
+    bool        rumbleEnabled;          // +0x094
+    char        pad095[3];
+    CPadDevice devices[kNumPads];       // +0x098 (0x004AE2A4, also reached as g_padDevices)
     CPad  pads[kNumPads];               // +0x518, stride 0x188
     char  m_b38;                        // +0xB38 (signed: read with movsx at 0x787C0)
     char  padOfPlayer[kNumPlayers];     // +0xB39 controller used by each player
@@ -205,6 +221,54 @@ struct CInput
 
     bool AnyPressed(bool flag);         // 0x00017790 (this ESI, flag AL)
     bool Func_179D0(bool flag);         // 0x000179D0 (this ESI, flag BL)
+
+    // Menu queries (game_001/game_002, 0x17750-0x17C4F). `player` is a local player (0/1) or -1
+    // for any pad; it arrives in AL and is passed straight on to GetPads. The two declarations
+    // above are the front end's older views of 0x17790 (= MenuAccept) and 0x179D0
+    // (= ButtonAPressed, which also takes the player in AL): merge item.
+    bool ActivePadsConnected();                         // 0x00017750 (this=EDX)
+    bool MenuAccept(char player);                       // 0x00017790 rep 4, sets m_b38
+    bool MenuSelect(char player);                       // 0x000177D0 rep 5, sets m_b38
+    bool MenuBack(char player);                         // 0x00017810 rep 6
+    bool MenuUp(char player);                           // 0x00017850 rep 2
+    bool MenuDown(char player);                         // 0x00017890 rep 3
+    bool MenuLeft(char player);                         // 0x000178D0 rep 0
+    bool MenuRight(char player);                        // 0x00017910 rep 1
+    bool MenuPressed19(char player);                    // 0x00017950
+    bool MenuPressed10(char player);                    // 0x00017990
+    bool ButtonAPressed(char player, bool edge);        // 0x000179D0 (value 12), sets m_b38
+    bool MenuPressed12(char player);                    // 0x00017A70
+    bool MenuPressed13(char player);                    // 0x00017AB0
+    bool MenuPressed16(char player);                    // 0x00017AF0 (no callers)
+    bool MenuPressed17(char player);                    // 0x00017B30 (no callers)
+    bool AnyComboHeld();                                // 0x00017B70 (any pad)
+    void GetPads(CPad *out[kNumPads], char player);     // 0x00017BB0 (this=EDX, out=EDI, player=AL)
+
+    // game_006 (0x18110-0x182D5) and the rumble output (0x21B40).
+    bool  ResetMenus();                                 // 0x00018110 (this=EDX)
+    void  Update();                                     // 0x00018170 (this=EAX), per frame
+    float IdleTime(char player);                        // 0x000181C0 time since the last input
+    void  MarkActive(char player);                      // 0x00018210
+    void  StopRumble();                                 // 0x00018250 (this=EAX)
+    bool  StartPressed();                               // 0x00018280 (player 0's pads)
+    void  OutputRumble();                               // 0x00021B40 (this=EDI)
+    void  ReleasePlayers();                             // 0x00021920 (this=EDI)
+    void  ReleasePlayer(char player);                   // 0x000219C0 (this=EDI, player=BL)
+    void  Poll();                                       // 0x00021A50 (this=EDI), tail-calls Update
+    void  PollDevices();                                // 0x001B57E0 (this=EDI), low-level input TU
+
+    // Send one player's motor levels to their pad (inlined into 0x21920, 0x219C0, 0x21B40).
+    void  SendRumble(int player)
+    {
+        if (m_b3b[player] && UpdateRumble(player)) {
+            int pad = padOfPlayer[player];
+            if (devices[pad].connected) {
+                devices[pad].SetLargeMotor(largeMotor[player] * 0.8f);
+                devices[pad].SetSmallMotor(smallMotor[player] * 0.8f);
+            }
+        }
+    }
+    void  SetRumbleEnabled(bool on);                    // 0x001B57A0 (this=EDI, on=AL), low-level input TU
 
     bool CanRumble(char player, unsigned mask)
     {

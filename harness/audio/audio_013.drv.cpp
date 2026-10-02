@@ -1,0 +1,11 @@
+// Harness driver for src/audio/audio_013.cpp.
+#include "sfxplayer.standins.h"
+
+float g_vol, g_pitch;
+int   g_sink;
+
+extern "C" __declspec(dllexport) void HarnessEntry(int k)
+{
+    g_sfx.PlayCountdown(k);             // 0xE8F73: mov eax,0x411560; ecx=step
+    g_sink++;
+}

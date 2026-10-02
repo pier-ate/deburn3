@@ -1,0 +1,40 @@
+// A car's control state and its network packing (placeholder names; vehicle_013).
+#ifndef VEHICLE_CARCONTROLS_H
+#define VEHICLE_CARCONTROLS_H
+
+// Packed form: 3 bytes for the basic controls, 8 with the extra ones.
+struct CControlPacket
+{
+    signed char   steer;                // [0] steer * 127
+    unsigned char analog;               // [1] (gear-ish * 7) << 5 | pedal * 31
+    unsigned char buttons;              // [2] button bits (low 5) | extra << 5
+    signed char   aux;                  // [3] aux * 127 (8-byte form)
+    int           value;                // [4] (8-byte form)
+};
+
+struct CCarControls                     // 0x20 bytes
+{
+    unsigned char buttons;              // +0x00 low 5 bits
+    char          pad01[7];
+    float         shift;                // +0x08 0..1, 3 bits
+    float         steer;                // +0x0C -1..1
+    float         aux;                  // +0x10 -1..1
+    int           value;                // +0x14
+    float         pedal;                // +0x18 0..1, 5 bits
+    int           pad1C;
+
+    void Pack(CControlPacket *out, char extra);     // 0x0018FE20 (this=EDI, out=ESI, ret 4)
+    void PackFull(CControlPacket *out, char extra); // 0x0018FE80 (this=EDI, out=ESI, ret 4)
+    unsigned char Unpack(const CControlPacket *in); // 0x0018FEF0 (this=ECX, in=EAX)
+
+    unsigned char UnpackBasic(const CControlPacket *in)
+    {
+        steer = in->steer * (1.0f / 127.0f);
+        pedal = (in->analog & 0x1F) * (1.0f / 31.0f);
+        shift = (in->analog >> 5) * (1.0f / 7.0f);
+        buttons = in->buttons & 0x1F;
+        return in->buttons >> 5;
+    }
+};
+
+#endif

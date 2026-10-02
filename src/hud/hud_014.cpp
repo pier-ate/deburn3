@@ -7,7 +7,7 @@
 static float kBarHeight = 27.0f;        // 0x0054FCCC
 static float kUnitHeight = 27.0f;       // 0x0054FCDC
 
-// FUNCTION: 0x00059850  (NONMATCHING: frame 0x48 vs 0x38 (second Lerp temp not sharing the first slot); AllocSprite loop operand order)
+// FUNCTION: 0x00059850  (NONMATCHING: scheduling only: the bar u/v stores around the pos computation, numberPos.x computed before the y store, and g_hudFont kept in ESI instead of reloaded)
 bool CSpeedWidget::Init(int player, int anchor, int flags)
 {
     CHudWidget::Init(1, player, 3, 1, anchor, flags);
@@ -17,8 +17,10 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
     CHudView *view = &m_owner->views[m_player];
     int pool = m_poolId;
     m_car = GetPlayerCar(player);
-    for (int i = 0; i < NUM_SPRITES; i++)
-        m_sprites[i] = view->AllocSprite(pool, m_root);
+    for (int i = 0; i < NUM_SPRITES; i++) {
+        CHudSprite *root = m_root;
+        m_sprites[i] = view->AllocSprite(pool, root);
+    }
 
     const wchar_t *unitText;
     if (g_language == 0 || g_language == 1)
@@ -49,8 +51,9 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
     m_text[0] = '0';
     m_text[1] = 0;
     CHudSprite *unit = m_sprites[UNIT];
-    m_numberPos.y = g_hudFont->baseline * kUnitHeight + unit->pos.y;
-    m_numberPos.x = unit->pos.x - 6.0f;
+    CVec2 &np = m_numberPos;
+    np.y = g_hudFont->baseline * kUnitHeight + unit->pos.y;
+    np.x = unit->pos.x - 6.0f;
     {
         CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
         CVec2 pivot(1.0f, g_hudFont->baseline);
@@ -61,7 +64,7 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
     return true;
 }
 
-// FUNCTION: 0x00059bd0  (NONMATCHING: only the FormatNumber stand-in convention (out pushed, game passes EAX); the rest is identical)
+// FUNCTION: 0x00059bd0
 void CSpeedWidget::Update(float dt)
 {
     CPlayerCar *car = m_car;

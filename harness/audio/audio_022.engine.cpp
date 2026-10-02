@@ -61,7 +61,7 @@ void StartVoice(CSoundPlayer *player, const CSoundParams *params, int slot)
     player->m_pad[slot] = 1;
 }
 
-void CSoundPlayer::Play(const CSoundParams *params)
+CVoice *CSoundPlayer::Play(const CSoundParams *params)
 {
     if (!params->m_looped) {
         if (params->m_volume != 0.0f && (*(int *)((char *)params->m_sound->m_data + 0x54) & 2)) {
@@ -71,10 +71,11 @@ void CSoundPlayer::Play(const CSoundParams *params)
             pos[2] = params->m_z;
             CListener *l = FindListener(pos, *(int *)(m_pad + 0x2880));
             if (l)
-                return;
+                return 0;
         }
     }
     int slot = *(int *)(m_pad + 0x2884);
     *(int *)(m_pad + 0x2884) = slot + 1;
     StartVoice(this, params, (unsigned char)m_pad[0x2784 + slot]);
+    return (CVoice *)params;
 }

@@ -1,0 +1,111 @@
+// Harness driver for src/gamemodes/gamemodes_005.cpp.
+#define NEED_GETQUERYVALUE
+#define NEED_SLOT63
+#define NEED_BOTHKINDZERO
+#define HAVE_RESETFORRACE
+#define HAVE_SLOT60
+#include "gamemodes/moderules.standins.h"
+#include "game/raceobj.h"
+#include "gamemodes/racestats.h"
+
+CRaceObj   g_race;                      // 0x004A71A0
+CLink      g_special;                   // 0x004D4798
+void CLink::V00() {}
+void CLink::V01() {}
+void CLink::V02() {}
+void CLink::V03() {}
+void CLink::V04() {}
+void CLink::V05() {}
+int  CLink::GetLapCount() { return 0; }
+CRaceState g_raceState;                 // 0x0073A184
+CGameMode  g_modeNoGoalsA, g_modeNoGoalsB, g_modeNoGoalsC;
+CGoalSet  *g_goalSet;
+bool       g_savedGoalMet[kNumGoals];
+CRaceStats g_raceStats;
+void *volatile harness_escape[] = { &g_goalSet, &g_raceStats, &g_raceState };
+
+// 0x1B4A0 stand-in, shaped like the original: this=EAX, event=EDX, flag in BL (the remaining byte
+// register; ECX is the body's temporary), no calls.
+unsigned char g_statFlagA, g_statFlagB;
+int g_statShift, g_statBits;
+void CRaceStats::Record(const CRaceEvent *event, bool flag)
+{
+    g_statBits <<= g_statShift;         // ECX busy at entry (shift count): event=EDX, flag=BL
+    if (event->racer != g_raceState.racerPool)
+        return;
+    if (flag)
+        counts[10]++;
+    else
+        counts[9]++;
+    if (((const char *)event)[0x13D9] && *(int *)((const char *)event + 0x13E0)) {
+        counts[8]++;
+        if (!flag)
+            counts[1]++;
+    }
+    if (((const char *)event)[0x13D8] && !flag)
+        counts[5]++;
+    if (g_statFlagA)
+        counts[7]++;
+    if (g_statFlagB && !flag)
+        counts[6]++;
+}
+
+// 0x1D2C0 stand-in, shaped like the original: set=EDX, goal=EDI (read at the start and the end),
+// ESI and ECX as temporaries, result in AL.
+int      g_goalTypes[kNumGoals];        // 0x0039FBB0
+unsigned g_goalTargets[kNumGoals];      // 0x0039FC00
+bool IsGoalMet(const CGoalSet *set, int goal)
+{
+    bool met = false;
+    unsigned v = 0;
+    switch (g_goalTypes[goal]) {
+    case 0:
+        v = set->values[5];
+        if (g_raceStats.counts[13] > v)
+            v = g_raceStats.counts[13];
+        break;
+    case 1:
+        v = set->values[0];
+        if (g_raceStats.counts[0] > v)
+            v = g_raceStats.counts[0];
+        break;
+    case 2:
+        v = set->values[3];
+        if (g_raceStats.counts[3] > v)
+            v = g_raceStats.counts[3];
+        break;
+    case 3:
+        v = set->values[1];
+        if (g_raceStats.counts[1] > v)
+            v = g_raceStats.counts[1];
+        break;
+    case 4:
+        v = set->values[2] + g_raceStats.counts[4] + g_raceStats.counts[6];
+        break;
+    }
+    if ((int)v >= (int)g_goalTargets[goal])
+        met = true;
+    return met;
+}
+
+int g_sink;
+
+// 0x278BF / 0x29DFB: overrides that pass their own two stack arguments through.
+class CModeCaller : public CGameMode
+{
+public:
+    virtual void V45();
+    void Caller(const CRaceEvent *event, CRacer *racer)
+    {
+        RecordGoals(event, racer);
+    }
+};
+void CModeCaller::V45() {}
+CModeCaller g_modeCaller;
+
+extern "C" __declspec(dllexport) void HarnessEntry(CModeCaller *mode, const CRaceEvent *e, CRacer *r)
+{
+    mode->Caller(e, r);
+    mode->ResetForRace();
+    g_sink += mode->Slot60(g_sink);
+}

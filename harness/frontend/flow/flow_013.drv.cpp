@@ -1,5 +1,10 @@
 // Harness driver for src/frontend/flow/flow_013.cpp.
 #include "frontend/flow.h"
+#include "common/conv.h"
+
+// Opaque calls: a stand-in must clobber like the real callee (ltcg-conventions.md R6).
+static void (*volatile g_clob1)();
+static void (*volatile g_clob2)();
 
 // g_menuFlow and g_screenMgr are owned by menuflow.cpp / screenmgr.cpp. Only their addresses
 // matter here, so alias them to raw storage instead of pulling in their constructors.
@@ -35,6 +40,9 @@ int  g_screenFadeState;
 // has a 16-byte-aligned EBP frame; this mimics it with an aligned local.
 void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
 {
+    CONV_STACK(style);
+    CONV_STACK(arg);
+    CONV_STACK(value);
     __declspec(align(16)) float r[4];
     if (g_currentScreen == (void *)0x1234)
         g_screenFade.Reset();
@@ -49,8 +57,10 @@ void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
     m_data[5] = (char)(textId >> 8);
     SetRect(r);
     m_data[6] = (char)(textId >> 16);
+    // reuse EBX/ESI after the last parameter use, as the original does
+    for (int i = 0, j = g_screenFadeState; i < j; i++) { g_clob2(); g_screenFadeState = i + j; }
 }
-void CScreenFade::Reset() { a = 0; b = c; c = 0; }
+void CScreenFade::Reset() { a = 0; b = c; c = 0; g_clob1(); }
 void SetRect(float *r) { g_flowMessage.value = r[0] + r[1]; }
 
 

@@ -22,7 +22,7 @@ CTextBank *g_textBank;
 int        g_feSink[16];
 
 // Stand-ins for the widget methods (src/frontend/widgets/ TUs).
-void CFeFade::Reset() { data[0] = 0; data[4] = data[8]; }
+void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[4] = data[8]; }
 
 // 0xF0EA0: this ESI, flag CL, eight stack arguments.
 void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, short *cursor, CMenuItem *items,

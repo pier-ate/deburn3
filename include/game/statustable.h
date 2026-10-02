@@ -60,11 +60,20 @@ struct CStatusTable
     CStatusRec r970;      // +0x970
     int        m_980;                   // +0x980
     int        mode;                    // +0x984
+    int        m_988;                   // +0x988 frames left before mode resets to -1 (game/locks.cpp)
 
     // Virtual: the derived classes' overrides (e.g. 0x23A00, 0x23B00) handle their own types
     // and tail-call these for the rest. The base vtable itself was never emitted.
     virtual void SetDone(int type, int index);  // 0x00019460 (this=ECX, ret 8)
     virtual int  GetValue(int type);            // 0x000196F0 (this=ECX, ret 4)
+
+    // game/locks.cpp. Update (0x18BD0) and TryLock (0x19110) are virtuals in the game too
+    // (reached by tail jumps from 0x23800 / 0x23994); declaring them virtual here would change
+    // the vtable every user of this header must provide, so they are plain members for now
+    // (merge item) and the harness pins TryLock to thiscall.
+    void Update();                              // 0x00018BD0 (this=ECX)
+    bool SetMode(int newMode);                  // 0x000190F0 (this=EAX, mode=ECX)
+    int  TryLock(int type, int index);          // 0x00019110 (this=ECX, ret 8)
 };
 
 #endif

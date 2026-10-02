@@ -1,0 +1,137 @@
+// Event/course lookups by region (config/tu_split.csv tu 428, 0x157940-0x157C20).
+//
+// The entries of g_vehicleIds (0x39D870) are named like "1G0000USC3V1": characters 6-7 are the
+// region (US, EU, AS) and 8-9 the course; "US" + "_" + "C3" is the course ID, found in the
+// per-region course table at 0x39DD38 (US_C3 US_C1 US_C2, EU_C1..EU_C4, AS_C3 AS_C1 AS_C2).
+#include "assets/idlist.h"
+#include "assets/vehicledb.h"
+#include "cg1/cgsid.h"
+#include "frontend/randomunlock.h"
+
+extern const CgsID g_courseIds[10];     // 0x0039DD38, grouped by region
+
+// Course ID of an entry: "RR_CC" from characters 6-9 of its name.
+static inline CgsID CourseOf(int entry)
+{
+    char name[16];
+    char course[12];
+    CgsIDToString(g_vehicleIds[entry], name);
+    course[0] = name[6];
+    course[1] = name[7];
+    course[2] = '_';
+    course[3] = name[8];
+    course[4] = name[9];
+    course[5] = 0;
+    return CgsIDFromString(course);
+}
+
+// FUNCTION: 0x00157940
+// `inline`: GetCourseStatus below inlines it; other modules call this copy (entry=EAX).
+// Returns char, not bool: a bool return zero-extends (xor eax,eax before sete) here.
+inline char IsInRegion(int entry, int region)
+{
+    char name[16];
+    CgsIDToString(g_vehicleIds[entry], name);
+    switch (region) {
+    case REGION_US:
+        return name[6] == 'U';
+    case REGION_EU:
+        return name[6] == 'E';
+    case REGION_AS:
+        return name[6] == 'A';
+    }
+    return false;
+}
+
+// FUNCTION: 0x001579a0
+// Whether the entry runs on course `course` of the region (courses are numbered across
+// regions: AS 4-6, US 6-8, EU 8-11).
+bool IsOnCourse(int region, int entry, int course)
+{
+    int start, first;
+    switch (region) {
+    case REGION_US:
+        start = 0;
+        first = 6;
+        break;
+    case REGION_EU:
+        start = 3;
+        first = 8;
+        break;
+    case REGION_AS:
+        start = 7;
+        first = 4;
+        break;
+    }
+    CgsID id = CourseOf(entry);
+    if (id == g_courseIds[start - first + course])
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x00157a60
+// The course number of an entry within its region, or -1.
+int GetCourse(int region, int entry)
+{
+    int start, first, count;
+    switch (region) {
+    case REGION_US:
+        start = 0;
+        first = 6;
+        count = 3;
+        break;
+    case REGION_EU:
+        start = 3;
+        first = 8;
+        count = 4;
+        break;
+    case REGION_AS:
+        start = 7;
+        first = 4;
+        count = 3;
+        break;
+    }
+    CgsID id = CourseOf(entry);
+    for (int i = 0; i < count; i++) {
+        if (id == g_courseIds[start + i])
+            return i + first;
+    }
+    return -1;
+}
+
+struct CProfile;
+
+// Placeholder: the profile's per-entry completion counts (signed bytes at +0x3CF).
+static inline bool HasCompleted(CProfile *profile, int entry)
+{
+    if (entry == -1)
+        return true;
+    if (((signed char *)profile)[0x3CF + entry] > 0)
+        return true;
+    return false;
+}
+
+int  Func_1E050();                                              // 0x0001E050 (profile_001)
+bool __stdcall Func_1E2B0(CProfile *profile, int entry, int x); // 0x0001E2B0 (profile_001)
+
+// FUNCTION: 0x00157b40  (NONMATCHING: allocation. The original keeps profile in EBX and re-reads region from the stack; here region lives in EBX, and the inlined IsInRegion tail-merges into one sete)
+// Status of a course over the entries that run on it: 0 none, 1 some open, 2 one complete,
+// 4 all done (placeholder reading).
+int GetCourseStatus(CProfile *profile, int region, int course)
+{
+    int status = 0;
+    int x = Func_1E050();
+    for (int i = 0; i < kNumUnlockables; i++) {
+        if (IsInRegion(i, region) && IsOnCourse(region, i, course) && !IsLocked(i)) {
+            if (HasCompleted(profile, i)) {
+                if (status == 0)
+                    status = 4;
+            } else if (Func_1E2B0(profile, i, x)) {
+                status = 2;
+            } else if (status != 2) {
+                status = 1;
+            }
+        }
+    }
+    return status;
+}

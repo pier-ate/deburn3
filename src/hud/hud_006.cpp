@@ -11,7 +11,7 @@ static CUVRect s_buttonUV(CVec2(32.0f, 32.0f), CVec2(1.0f, 1.0f), CVec2(31.0f, 3
 static CVec2 s_iconSize(54.0f, 36.0f);  // 0x003FD220
 static CVec2 s_buttonSize(30.0f, 30.0f); // 0x003FD228
 
-// FUNCTION: 0x000511c0  (NONMATCHING: harness gives the CHudWidget::Init stand-in this in EBX in this build (stack in the game and in the other HUD builds))
+// FUNCTION: 0x000511c0
 bool CButtonWidget::Init(int player, int anchor, int flags)
 {
     CHudWidget::Init(1, player, 3, 0, anchor, flags);
@@ -25,7 +25,7 @@ bool CButtonWidget::Init(int player, int anchor, int flags)
     return true;
 }
 
-// FUNCTION: 0x00051230  (NONMATCHING: register allocation (this ESI/EDI swapped), FreeSprite and IsShowingReplay stand-in conventions, frame size)
+// FUNCTION: 0x00051230  (NONMATCHING: CPad::Button16 is inlined in the game (needs an inline definition in game/input.h; with it the clamp matches); then this ESI/EDI swap from the SetImage stand-in's pivot=ESI (game EDI) and frame size)
 void CButtonWidget::Update(float dt)
 {
     CHudSprite *root = m_root;
@@ -61,13 +61,7 @@ void CButtonWidget::Update(float dt)
                                   &pivot, g_textDB->strings[TEXT_BUTTON_PROMPT]);
     }
 
-    float stick = 0.0f;
-    if (pad->state->connected)
-        stick = pad->state->trigger;
-    if (Abs(stick) > 0.15f)
-        pad->lastActive = g_padTime;
-    if (stick > 1.0f)
-        stick = 1.0f;
+    float stick = pad->Button16();
 
     if (stick == 0.0f && !recent && !(g_hudShowIcon && g_race.IsShowingReplay())) {
         CVec4 white;

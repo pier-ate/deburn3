@@ -10,7 +10,7 @@ struct CFrontEndRequest;
 extern bool             g_noFrontEndReturn;     // 0x00752D33
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
 extern CStateMachine    g_frontEndFlow;         // 0x00567170 (menu-flow owner, vtable 0x3AC188)
-void SetupFrontEnd(CFrontEndRequest *req);                // 0x00061FC0
+void __stdcall SetupFrontEnd(CFrontEndRequest *req);              // 0x00061FC0
 
 static const CgsID kFrontEndReturnState = 0x94413EA3518C496Cui64;
 
@@ -21,9 +21,8 @@ static float s_boostDrain[BOOSTDRAIN_COUNT] = {
 
 // FUNCTION: 0x00023bd0
 // Called from a mode's update (0x267FF) once its end timer has run out.
-// NONMATCHING: only the callee conventions differ. The game pushes &g_frontEndFlow (SetState takes
-// `this` on the stack, ret 0xC) and SetupFrontEnd pops its own argument; in the harness LTCG passes
-// `this` in EAX and leaves SetupFrontEnd caller-popped. The EDI argument and the body match.
+// The game pushes &g_frontEndFlow (SetState keeps `this` and the id on the stack, ret 0xC) and
+// SetupFrontEnd pops its own argument (__stdcall).
 void ReturnToFrontEnd()
 {
     if (!g_noFrontEndReturn) {

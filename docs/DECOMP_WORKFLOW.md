@@ -95,7 +95,10 @@ Stand-in recipe:
    caller), the original declared it `inline`. Under LTCG with `/Ob1`, an `inline` function defined in a `.cpp` is still
    inlined into other files' callers, while a plain one never is (`research/phase4/xtu_inline/`). Mark the stand-in
    `inline`, keep it emitted by taking its address in the stand-in file, and give the real definition `inline` too.
-7. Stubs for **non-LTCG library functions** (XAPI, CRT, the EA SDK) must let their pointer arguments escape (store them
+7. **Address-taken globals:** if the game takes a global's address anywhere, take it in the stand-ins/driver too.
+   Otherwise LTCG assumes it can't alias pointer stores and won't reload it (fixed loadqueue Update and the tournament
+   functions; wave2-game-assets.md).
+8. Stubs for **non-LTCG library functions** (XAPI, CRT, the EA SDK) must let their pointer arguments escape (store them
    to a volatile global) and must write any out-buffers. Otherwise LTCG packs the caller's stack buffers into one slot
    (wave2-cg1-b.md: savedevice went from 4 to 8 matches).
 

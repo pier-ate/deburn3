@@ -1,0 +1,46 @@
+// Skeleton debug drawing (assets_004, 0x156D50). Placeholder names for everything here: the bone
+// pose builder, the camera and the 3D line/text helpers belong to other TUs.
+#ifndef ASSETS_SKELDEBUG_H
+#define ASSETS_SKELDEBUG_H
+
+#include "core/matrix.h"
+
+struct CSkeleton
+{
+    char           pad00[8];
+    void          *bones;               // +0x08
+    unsigned char *links;               // +0x0C pairs of bone indices
+    char           pad10[0x18 - 0x10];
+    unsigned char  numBones;            // +0x18
+    char           pad19;
+    unsigned char  numLinks;            // +0x1A
+
+    void DrawDebug(const CMatrix *model, bool labels);  // 0x00156D50 (this=ESI, model=EAX, ret 4)
+};
+
+struct CColourF { float r, g, b, a; };
+
+// A 3D line between two points; Draw is 0x00014090 (this=EDI, colour pushed, ret 4).
+struct CLine3D
+{
+    CVec4 a, b;
+    void Draw(const CColourF *colour);
+};
+
+struct CFont;
+extern CFont g_debugFont;               // 0x004A4B90
+// 0x000141D0: text at a point (this=EAX), ret 0x14.
+struct CText3D
+{
+    CVec4 pos;
+    void Draw(CFont *font, const char *text, const CMatrix *view, float scale, const CColourF *colour);
+};
+
+struct CCamera { char pad[0x20]; CQuatPos view; };
+struct CCameraHolder { char pad[0x68]; CCamera *camera; };
+extern CCameraHolder *g_cameraHolder;   // 0x004D6520
+
+// 0x00038C00 (cdecl): pose the bones of a skeleton into world space.
+void PoseBones(const CMatrix *model, CVec4 *out, void *bones, int numBones);
+
+#endif

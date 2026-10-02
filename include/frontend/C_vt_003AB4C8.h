@@ -8,9 +8,11 @@
 class C_vt_003AB4C8 : public CFeWidget
 {
 public:
-    int  Slot0(int arg);                // 0xEFF90
+    void Slot0(int arg);                // 0xEFF90
     void Release();                     // 0xF0910
     void Init();                        // 0xEF060 (this EAX; called from 0x60784)
+    // 0xEF600: sets an item's on/off value; this on the stack, scale in XMM5, ret 0xC.
+    void SetItem(int item, bool on, float scale);
 
     int   m_0C;
     int   m_10;

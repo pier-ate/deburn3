@@ -25,6 +25,11 @@ public:
     virtual void Vfn24(); virtual void Vfn25(); virtual void Vfn26(); virtual void Vfn27();
     virtual void Vfn28(); virtual void Vfn29();
     virtual int  GetHostPlayerId();     // slot 30 (+0x78), 0x001BBB70
+
+    // 0x001BB6B0 (thiscall, ret 0x18): calls `cb` for each matching player (placeholder name and
+    // argument meanings; the callback reads its sixth argument's bit 1).
+    typedef bool (*PlayerCallback)(void *ctx, int a, int b, int c, int d, unsigned flags);
+    void QueryPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx);
 };
 
 // Transport object referenced from the session at +0x7C. Only slot 13 is known.

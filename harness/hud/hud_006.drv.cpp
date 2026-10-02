@@ -14,8 +14,10 @@ CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
 CTexDict      *g_hudTextures;
+void *volatile harness_escape_hudTextures = &g_hudTextures;   // written elsewhere in the game (wave1 rule 6)
 CPlayerInput **g_playerInputs;
 float          g_padTime, g_worldTime;
+volatile float g_timeNow;               // 0x004AE200
 bool           g_hudShowIcon;
 CTexture      *g_hudBoundTexture, *g_d3dTexture, *g_boostTexture;
 unsigned       g_hudBatchCount;

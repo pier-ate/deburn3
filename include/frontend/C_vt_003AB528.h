@@ -8,7 +8,7 @@
 class C_vt_003AB528 : public CFeWidget
 {
 public:
-    int  Slot0(int arg);                // 0x249B0 (shared)
+    void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)
     void Release();                     // 0xEEFD0
 
     int   m_count;                      // +0x0C

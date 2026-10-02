@@ -21,8 +21,12 @@ CGameStandIn g_game;
 char         g_buffer[0x1000];
 int          g_size;
 
-extern "C" __declspec(dllexport) void HarnessEntry(int i)
+// The game reaches the queue through CRaceObj's `this` (lea edi,[ebp+0x7c3c] at 0x16686), not a
+// known global, so LTCG can't prove member stores leave other globals alone (Update reloads
+// g_fileDevice after retiring a request). The entry takes the object as a parameter to match.
+extern "C" __declspec(dllexport) void HarnessEntry(CGameStandIn *game, int i)
 {
+    CGameStandIn &g_game = *game;
     // push size; push buffer; push &done; push name; push 0x4aeddc; call (0x15FAD, 0x14936)
     g_game.loadId = g_game.loadQueue.Load("Data/Global.txd", &g_game.loaded, g_buffer, g_size);
     if (!g_game.loaded)

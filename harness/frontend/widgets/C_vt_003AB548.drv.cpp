@@ -2,7 +2,7 @@
 #include "frontend/widgets/feheap.standins.h"
 #include "frontend/C_vt_003AB548.h"
 
-int C_vt_003AB548::Slot0(int arg) { return arg; }
+void C_vt_003AB548::Slot0(int arg) {}
 
 C_vt_003AB548 g_w548;
 

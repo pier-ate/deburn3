@@ -18,6 +18,18 @@ struct CSound
     CSoundData *m_data;                 // +0x08
 };
 
+// A playing voice as returned by CSoundPlayer::Play (flags at +0x31/+0x37; placeholder).
+struct CVoice
+{
+    char          pad00[0x31];
+    unsigned char flags31;              // +0x31
+    char          pad32[0x37 - 0x32];
+    unsigned char flags37;              // +0x37
+};
+
+// 0x001C99D0 (id=EAX, bank and flags on the stack, ret 8): looks a sound up in a bank.
+CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags);
+
 struct CSoundParams
 {
     float          m_x, m_y, m_z;       // +0x00 position
@@ -66,7 +78,10 @@ struct CSoundBankList
 
 struct CSoundPlayer
 {
-    void Play(const CSoundParams *params);              // 0x1CD8D0 (this ESI, params EDI)
+    // 0x1CD8D0 (this ESI, params EDI): plays and returns the voice (0 if none).
+    struct CVoice *Play(const CSoundParams *params);
+    // 0x1CD9F0 (this EAX, params on the stack, ret 4): the same for a looped/streamed voice.
+    struct CVoice *PlayLooped(const CSoundParams *params);
     char m_pad[0x2890];
 };
 

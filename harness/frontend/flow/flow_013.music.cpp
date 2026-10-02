@@ -1,6 +1,8 @@
 // Stand-ins for the music-player methods (src/audio, 0x153000-0x155720), shaped like the
 // originals so that LTCG picks the same conventions.
 #include "frontend/musicplayer.h"
+#include "common/conv.h"
+#include "common/pin.h"
 
 bool         g_musicFlag_40FBAE;
 CMusicPlayer g_musicPlayer;
@@ -39,19 +41,37 @@ bool CMusicPlayer::IsReady()
 
 static void Helper_153310(CMusicPlayer *p) { p->m_state = 0xd; }
 
-// 0x155330 (this in EAX)
+static void (*volatile g_clob155330)();
+static volatile int g_music1553D0;
+
+// 0x1553D0 (thiscall; reached by 0x155330's tail jump with this in ECX)
+void CMusicPlayer::Func_1553D0()
+{
+    g_music1553D0 = m_state;
+    g_clob155330();
+}
+typedef void (CMusicPlayer::*PFN_CMusicPlayer_V)();
+PIN_METHOD(CMusicPlayer, Func_1553D0, PFN_CMusicPlayer_V);
+
+// 0x155330 (this in EAX, copied to EBX; the original ends in a tail jump that restores EBX
+// first, so this arrives in a scratch register. The loop below forces the same.)
 void CMusicPlayer::Func_155330()
 {
     m_554 = -1;
     m_state = 0xd;
-    Helper_153310(this);
-    Func_1552E0();
+    g_clob155330();
     m_4e8 = 0;
+    Func_1552E0();
+    m_530 = 0;
+    Func_1553D0();
+    for (int i = 0, n = g_music1553D0; i < n; i++)  // reuses the callee-saved home of this
+        g_clob155330();
 }
 
 // 0x155420 (this on the stack, ret 4)
 void CMusicPlayer::Restart()
 {
+    CONV_STACK_THIS();
     CMusicPreset preset;
     Helper_153310(this);
     if (m_554 < 1)
@@ -76,6 +96,7 @@ void CMusicPlayer::Func_153230()
 // 0x1552E0 (this on the stack, ret 4)
 void CMusicPlayer::Func_1552E0()
 {
+    CONV_STACK_THIS();
     if (m_530) {
         Func_153230();
         m_530 = 0;

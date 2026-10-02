@@ -1,0 +1,53 @@
+// Game-mode rules: race reset and goals (provisional; config/tu_split.csv tu 37, 0x241E0-0x243A0,
+// .CRT$XCU segment 31; header blocks H1 H2 H3 H5 H4).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "game/raceobj.h"
+#include "gamemodes/gamemode.h"
+#include "gamemodes/racestats.h"
+
+// Game-mode rule objects inside g_race whose races don't count towards the goals.
+extern CGameMode g_modeNoGoalsA;        // 0x004D4CF4 (g_race+0x2DB54)
+extern CGameMode g_modeNoGoalsB;        // 0x004D4D4C (g_race+0x2DBAC)
+extern CGameMode g_modeNoGoalsC;        // 0x004D4DFC (g_race+0x2DC5C)
+
+// FUNCTION: 0x000241e0
+void CGameMode::ResetForRace()
+{
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        m_timerA[i] = 0.0f;
+        m_timerB[i] = 10.0f;
+        m_timerC[i] = 4.0f;
+    }
+    if (g_goalSet)
+        g_raceStats.Reset(g_savedGoalMet);
+}
+
+// FUNCTION: 0x000242d0
+int CGameMode::Slot60(int value)
+{
+    return value;
+}
+
+// FUNCTION: 0x000242e0  (NONMATCHING: the game loads `racer` into EBP just before its first use; the harness loads it at entry, shifting the prologue/epilogue)
+void CGameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
+{
+    CGoalSet *set = g_goalSet;
+    if (!set)
+        return;
+    g_raceStats.Record(event, Slot44());
+    CGameMode *mode = g_race.current->mode;
+    if (g_race.current != &g_special && mode != &g_modeNoGoalsA && mode != &g_modeNoGoalsB &&
+        mode != &g_modeNoGoalsC && racer->progress.kind == 0 && RacerRemote(racer) == 0) {
+        bool any = false;
+        for (int i = 0; i < kNumGoals; i++) {
+            if (!g_raceStats.goalMet[i] && IsGoalMet(set, i)) {
+                g_raceStats.goalMet[i] = true;
+                any = true;
+            }
+        }
+        if (any) {
+            RacerMessage(racer) = 0x91;
+            RacerMessageTime(racer) = 1.0f;
+        }
+    }
+}

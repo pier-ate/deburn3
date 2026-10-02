@@ -1,0 +1,108 @@
+// Hard-disk file device (config/tu_split.csv tu 525). The TU starts at 0x1B3EC0: 0x1B3E00
+// (GetFile with 0x160-byte files) and 0x1B3E20 (async open, SetEvent on the I/O thread) belong to
+// the DVD device in filedevice.cpp. It ends at 0x1B4170 (0x1B4160 is slot 5 of vtable 0x3AAD84).
+#include "cg1/hddfile.h"
+
+// FUNCTION: 0x001b3ec0
+CFile *CHddDevice::GetFile(int index)
+{
+    return &m_files[index];
+}
+
+// FUNCTION: 0x001b3ed0
+int CHddFile::Poll()
+{
+    if (m_state != FILESTATE_CLOSED)
+        Update(0);
+    return m_state;
+}
+
+// FUNCTION: 0x001b3ef0  (NONMATCHING: `lea ecx,[eax+ecx+1]` operand order after the drive-prefix scan)
+int CHddFile::Open(int owner, const char *path, unsigned int flags)
+{
+    char fullPath[MAX_PATH];
+
+    if (flags & FILEOPEN_READ) {
+        path = SkipDrive(path);
+        MakePath(fullPath, "d:\\", MAX_PATH, path, '\\');
+        m_handle = CreateFile(fullPath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                              FILE_ATTRIBUTE_READONLY | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+    } else {
+        path = SkipDrive(path);
+        MakePath(fullPath, "t:\\", MAX_PATH, path, '\\');
+        m_handle = CreateFile(fullPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                              NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+    }
+    if (m_handle == INVALID_HANDLE_VALUE)
+        return 2;
+
+    m_owner = owner;
+    m_state = FILESTATE_OPEN;
+    m_pos   = 0;
+    m_size  = GetFileSize(m_handle, NULL);
+    return 0;
+}
+
+// FUNCTION: 0x001b4000
+void CHddFile::Close()
+{
+    CloseHandle(m_handle);
+    m_state  = FILESTATE_CLOSED;
+    m_handle = INVALID_HANDLE_VALUE;
+}
+
+// FUNCTION: 0x001b4020
+int CHddFile::Read(void *buffer, DWORD size)
+{
+    DWORD read = 0;
+    if (!ReadFile(m_handle, buffer, size, &read, NULL)) {
+        m_error = 2;
+        m_state = FILESTATE_ERROR;
+        return 0;
+    }
+    m_pos += read;
+    return read;
+}
+
+// FUNCTION: 0x001b4080
+int CHddFile::Write(const void *buffer, DWORD size)
+{
+    if (!WriteFile(m_handle, buffer, size, &size, NULL)) {
+        m_error = 2;
+        m_state = FILESTATE_ERROR;
+        return 0;
+    }
+    m_pos += size;
+    m_state = FILESTATE_OPEN;
+    return size;
+}
+
+// FUNCTION: 0x001b40e0  (NONMATCHING: the game keeps offset.hi in ECX and origin in EAX; ours swaps them)
+__int64 CHddFile::Seek(__int64 offset, int origin)
+{
+    LONG  high = (LONG)(offset >> 32);
+    DWORD method;
+
+    switch (origin) {
+    case 0:
+        method = FILE_BEGIN;
+        break;
+    case 2:
+        method = FILE_END;
+        break;
+    default:
+        if ((LONG)offset == 0 && high == 0)
+            return m_pos;
+        method = FILE_CURRENT;
+        break;
+    }
+    LONG low = SetFilePointer(m_handle, (LONG)offset, &high, method);
+    m_pos = ((__int64)high << 32) | low;
+    return m_pos;
+}
+
+// FUNCTION: 0x001b4160
+int CHddFile::Update(int)
+{
+    return m_state;
+}

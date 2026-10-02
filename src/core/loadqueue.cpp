@@ -6,9 +6,12 @@
 // are out-of-line maths inlines (src/core/vec4.cpp). This is probably the first game TU in link
 // order.
 #include "core/loadqueue.h"
+#include <string.h>
+
 
 // FUNCTION: 0x00011030 ??0CLoadQueue@@  (NONMATCHING: this in EAX not EDX)
-// Same code, but this arrives in EAX instead of EDX (registers shift accordingly).
+// Same code, but this arrives in EAX instead of EDX (registers shift accordingly). Pointer,
+// reference, unsigned-counter and NULL-literal loop forms all give the same allocation.
 CLoadQueue::CLoadQueue()
 {
     m_stream = 0;
@@ -40,10 +43,10 @@ void CLoadQueue::Abort()
     }
 }
 
-// FUNCTION: 0x000110e0  (NONMATCHING: callee conventions)
-// This in ESI instead of EDI, and ShowDiscError gets register arguments instead of
-// the original's two callee-popped stack arguments; the original also keeps g_fileDevice in ESI
-// because CFileDevice::Open takes this in ESI. Needs stand-ins with the real register usage.
+// FUNCTION: 0x000110e0
+// this=EDI. Matching needed the real callee conventions in the harness (ShowDiscError noreturn,
+// CFileDevice::Open this=ESI) and g_fileDevice being address-taken (it is reloaded after the
+// retire loop's stores).
 void CLoadQueue::Update()
 {
     if (g_fileDevice && g_fileDevice->GetStatus() == CFileDevice::STATUS_ERROR)
@@ -72,13 +75,11 @@ void CLoadQueue::Update()
     if (m_finished) {
         m_finished = false;
         m_req[m_head].id = 0;
-        if (m_head != m_tail) {
-            do {
-                if (m_req[m_head].id != 0)
-                    break;
-                if (++m_head == NUM_REQUESTS)
-                    m_head = 0;
-            } while (m_head != m_tail);
+        while (m_head != m_tail) {
+            if (m_req[m_head].id != 0)
+                break;
+            if (++m_head == NUM_REQUESTS)
+                m_head = 0;
         }
     }
     if (m_req[m_head].id != 0) {
@@ -87,13 +88,17 @@ void CLoadQueue::Update()
     }
 }
 
-// FUNCTION: 0x00011240  (NONMATCHING: this on stack in original)
-// The original takes all five arguments on the stack (this first, ret 0x14); LTCG gives
-// this a register here. Declaring Load __stdcall *and* taking its address reproduces the
-// convention (the address is never taken in the game, so that isn't the original's reason); the
-// body then differs only in where edi is saved and in m_head being re-read in the compaction loop.
+// FUNCTION: 0x00011240  (NONMATCHING: register choice in the compaction loop and the field stores)
+// Convention, frame and control flow match (all five arguments on the stack, ret 0x14). Left:
+// the original re-reads m_head in the inner compaction loop (it uses ECX as the index temp where
+// this build uses ESI), and loads each stored value into ECX before the index (this build: EAX).
 int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
 {
+    // The original keeps `this` in memory (all five arguments on the stack, ret 0x14). Dead asm
+    // naming `this` reproduces that without emitting code (docs/research/ltcg-conventions.md R2;
+    // the same as harness/common/conv.h's CONV_STACK_THIS, which src/ can't include).
+    if (0) { __asm mov eax, this }
+
     // Find a free slot at the tail.
     if (m_req[m_tail].id != 0) {
         do {
@@ -131,9 +136,7 @@ int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
         m_tail = dst;
     }
 
-    char *d = m_req[m_tail].name;
-    while ((*d++ = *name++) != '\0')
-        ;
+    strcpy(m_req[m_tail].name, name);
     m_req[m_tail].done = done;
     m_req[m_tail].buffer = buffer;
     m_req[m_tail].size = size;
@@ -145,9 +148,9 @@ int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
     return m_req[m_tail].id;
 }
 
-// FUNCTION: 0x000113f0  (NONMATCHING: id arrives in EAX not EDI)
-// Same body, but the harness passes id in EAX and copies it to EDI (push edi /
-// mov edi,eax); the original receives it in EDI directly (caller 0x18DD32: mov edi,[ebp+0x19a4]).
+// FUNCTION: 0x000113f0
+// this=ESI, id=EDI. The tail-trim loop has to be a do-while with the head test as a break: the
+// while form uses EDI as its temp, which made id arrive in EAX and be copied to EDI.
 bool CLoadQueue::Cancel(int id)
 {
     int i = m_head;
@@ -175,13 +178,13 @@ bool CLoadQueue::Cancel(int id)
 
     // Pull the tail back over trailing free slots.
     if (i == m_tail && m_req[m_tail].id == 0) {
-        while (m_tail != m_head) {
+        do {
+            if (m_tail == m_head)
+                break;
             if (m_tail == 0)
                 m_tail = NUM_REQUESTS;
             m_tail--;
-            if (m_req[m_tail].id != 0)
-                break;
-        }
+        } while (m_req[m_tail].id == 0);
     }
     return true;
 }

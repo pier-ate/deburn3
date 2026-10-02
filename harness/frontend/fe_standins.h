@@ -1,0 +1,73 @@
+// Shared front-end harness stand-ins (wave 2, W2C). Include from ONE file per harness case.
+// Each stand-in is shaped to the original's convention (docs/research/ltcg-conventions.md).
+#ifndef HARNESS_FE_STANDINS_H
+#define HARNESS_FE_STANDINS_H
+
+#include "common/conv.h"
+#include "common/pin.h"
+
+// Opaque calls (clobber EAX/ECX/EDX like a real call, preserve callee-saved registers).
+static void (*volatile g_feClob1)();
+static void (*volatile g_feClob2)();
+static volatile int g_feSink[16];
+
+#ifdef FE_STANDIN_MENUACCEPT
+// 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL; calls out (GetPads), returns AL.
+bool CInput::MenuAccept(char player)
+{
+    if (player < 0)
+        g_feSink[2] = 1;
+    g_feClob1();
+    m_b38 = padOfPlayer[0];
+    return pads[1].index != 0;
+}
+#endif
+
+#ifdef FE_STANDIN_FADE
+// 0x63670 CFeFade::Reset (this=EAX); calls out, so it clobbers the scratch registers.
+void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[1] = 0; g_feClob1(); }
+#endif
+
+#ifdef FE_STANDIN_PLAY
+// 0x141010 CFe411560::Play: channel=EAX, id/volume/pitch/loop/flags on the stack, ret 0x18
+// (this unused).
+void CFe411560::Play(int channel, CgsID id, float volume, float pitch, bool loop, int flags)
+{
+    CONV_STACK(id);
+    CONV_STACK(volume);
+    CONV_STACK(pitch);
+    CONV_STACK(loop);
+    CONV_STACK(flags);
+    g_feSink[0] = channel;
+    g_feClob2();
+    g_feSink[1] = (int)id + (int)volume + (int)pitch + loop + flags;
+}
+#endif
+
+
+#ifdef FE_DEFINE_SCREEN_GLOBALS
+// Globals owned by other TUs. g_screenMgr is aliased to raw storage (no constructor/vtables).
+extern "C" char g_screenMgrStorage[0xDD70];
+char g_screenMgrStorage[0xDD70];
+#pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+extern "C" int __cdecl _purecall() { return 0; }
+CFeFade    g_feFade;
+void      *g_feCurrentScreen;
+float      g_feScreenTimer;
+int        g_feScreenPhase;
+bool       g_feFlag_55927D;
+bool       g_feFlag_55927F;
+CRaceObj   g_race;
+extern "C" char g_specialStorage[0x1C0];
+char g_specialStorage[0x1C0];
+#pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
+int        g_fe_557A68;
+int        g_fe_557A6C;
+float      g_fe_557838;
+CFe411560  g_fe411560;
+// In the game these globals sit inside objects whose addresses escape, so LTCG may not reorder
+// accesses to them (wave1-world-modes-fe.md rule 6).
+void *volatile g_feEscape[] = { &g_fe411560, &g_fe_557A6C, &g_fe_557A68 };
+#endif
+
+#endif

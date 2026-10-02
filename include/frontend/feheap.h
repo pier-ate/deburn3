@@ -64,7 +64,7 @@ extern CFeWidget *g_feWidgets;          // 0x00557A58 list of registered widgets
 class CFeWidget
 {
 public:
-    virtual int  Slot0(int arg) = 0;
+    virtual void Slot0(int arg) = 0;    // slot 0: update (0x249B0, the shared empty one, is `ret 4`)
     virtual void Release() = 0;         // slot 1: free this widget's heap blocks
 
     // Inlined into each widget's Init.

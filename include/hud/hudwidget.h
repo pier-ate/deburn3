@@ -16,6 +16,7 @@
 #include "track/texdict.h"
 #include "hud/racestate.h"
 #include "game/raceobj.h"
+#include "game/input.h"
 
 struct CHudSprite;
 struct CSpriteLayer;
@@ -139,23 +140,10 @@ wchar_t *FormatNumber(wchar_t *out, unsigned value, int minDigits, wchar_t separ
 // CRaceObj::IsShowingReplay are in include/game/raceobj.h.
 bool IsBonusEvent(unsigned __int64 id); // 0x001585A0 (cdecl)
 
-// The player's input device as the HUD sees it.
-struct CPadState
-{
-    char  pad00[8];
-    bool  connected;                    // 0x08
-    char  pad09[0x84 - 9];
-    float trigger;                      // 0x84 analogue value
-};
-struct CPlayerInput
-{
-    void      *vtbl;
-    CPadState *state;                   // 0x004
-    char       pad008[0x184 - 8];
-    float      lastActive;              // 0x184
-};
+// The player's input device: the CPad (include/game/input.h) of each local player.
+typedef CPad CPlayerInput;
 extern CPlayerInput **g_playerInputs;   // 0x0073C640
-extern float g_padTime;                 // 0x004AE200 (the pad activity clock, cf. CPad::AxisA0)
+extern float g_padTime;                 // 0x004AE200 (= g_timeNow, the pad activity clock)
 extern float g_worldTime;               // 0x0060EA20 (g_world+0x20)
 extern bool  g_hudShowIcon;             // 0x004AE1DC
 

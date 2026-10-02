@@ -3,8 +3,8 @@
 #include "frontend/C_vt_003AB528.h"
 #include "frontend/C_vt_003AB4C8.h"
 
-int C_vt_003AB528::Slot0(int arg) { return arg; }
-int C_vt_003AB4C8::Slot0(int arg) { return arg; }
+void C_vt_003AB528::Slot0(int arg) {}
+void C_vt_003AB4C8::Slot0(int arg) {}
 void C_vt_003AB4C8::Release() { g_sink++; }
 
 C_vt_003AB528 g_w528;

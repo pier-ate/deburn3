@@ -1,0 +1,63 @@
+// Constant event and track tables (provisional; src/camera/camera_001.cpp, camera_002.cpp). The
+// "camera" label of these TUs is the tu_split guess; the code is race-event/track metadata.
+// Track ids are 64-bit base-40 names (include/cg1/cgsid.h).
+#ifndef CAMERA_TRACKTABLES_H
+#define CAMERA_TRACKTABLES_H
+
+#include "core/defs.h"                  // CgsID
+#include "core/vec2.h"
+#include "assets/events.h"         // g_trackVariants (0x39EBC0), g_events
+
+enum { NUM_TRACKS = kNumTrackVariants, NUM_SPECIAL_EVENTS = 10 };
+
+enum ETrackRegion
+{
+    REGION_U = 0,                       // track name starts with 'U'
+    REGION_E = 1,                       // 'E'
+    REGION_A = 2,                       // 'A'
+    REGION_OTHER = 3,
+};
+
+// Text ids of an event type (12-byte records; the third word is unused here).
+struct CEventText
+{
+    int title;
+    int subtitle;
+    int pad;
+};
+
+// Per-track record copied out whole by GetTrackInfo (40 bytes; contents unknown).
+struct CTrackInfo
+{
+    int data[10];
+};
+
+extern const CgsID      g_bonusEvents[];                // 0x0039E828 (0-terminated)
+extern const CEventText g_eventTexts[];                 // 0x0039E348
+extern const CgsID      g_specialEvents[NUM_SPECIAL_EVENTS];    // 0x0039E880
+extern const CgsID      g_trackVariants[NUM_TRACKS];         // 0x0039EBC0
+extern const int        g_trackNameIds[NUM_TRACKS];     // 0x0039EE00
+extern const CTrackInfo g_trackInfo[NUM_TRACKS];        // 0x0039EF00
+extern const float      g_trackValues[NUM_TRACKS];      // 0x0039F4A0
+extern const CVec2      g_trackPoints[NUM_TRACKS];      // 0x0039F5C0
+
+bool  IsBonusEvent(CgsID id);                   // 0x001585A0 (cdecl)
+int   GetEventTextId(int type, bool title);     // 0x001585F0 (type=EAX, title=CL)
+bool  IsSpecialEvent(CgsID id);                 // 0x00158610 (cdecl)
+int   FindTrackIndex(CgsID id);                 // 0x00158640 (cdecl), -1 if unknown
+int   GetTrackNameId(int index);                // 0x00158680 (index=EAX)
+int   GetTrackRegion(int index);                // 0x001586A0 (index=EAX)
+void  GetTrackInfo(CTrackInfo *out, CgsID id);  // 0x001586F0 (out=ESI, id on the stack)
+float GetTrackValue(CgsID id);                  // 0x00158770 (cdecl, ret XMM0)
+const CVec2 *GetTrackPoint(CgsID id);           // 0x00158790 (cdecl)
+bool  IsRegionAvailable(int region);            // 0x00158920 (cdecl)
+
+// Index -1 means "none" and is never locked (as frontend/randomunlock.h's IsLocked).
+inline bool IsEventLocked(int index)
+{
+    if (index == -1)
+        return false;
+    return g_eventUnlocked[index] == 0;
+}
+
+#endif

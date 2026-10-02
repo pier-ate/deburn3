@@ -10,11 +10,12 @@
 #include "frontend/C_vt_003AB4C8.h"
 #include "frontend/C_vt_003AB528.h"
 #include "frontend/C_vt_003AB548.h"
+#include "frontend/C_vt_003AB5D8.h"
 
 // I11 (CFeWidget, include/frontend/feheap.h): slot 0 pops 4 bytes of arguments, slot 1 (Release)
 // none. The widgets with known layouts have their own headers (included above); the rest are
 // opaque here: the base takes 0xC bytes (vptr, m_next, m_layer, m_active, m_0B).
-#define DECLARE_WIDGET_METHODS public:     int  Slot0(int arg);     void Release();
+#define DECLARE_WIDGET_METHODS public:     void Slot0(int arg);     void Release();
 
 class C_vt_003AB478 : public CFeWidget       // size <= 0x88
 {
@@ -282,12 +283,26 @@ private:
     char m_data[0x10];
 };
 
+// The button-prompt bar (g_widgetMgr+0xE70).
 class C_vt_003AB5A0 : public CFeWidget       // size <= 0x98
 {
     DECLARE_WIDGET_METHODS
+public:
+    // 0xCBDE0 (widgets_003): looks up the two button names of a prompt; this on the stack,
+    // prompt in ESI, ret 0x10.
+    void SetPrompt(int prompt, const unsigned short *text, int style, bool flag);
+    // 0xCBE40: this=ECX, flag=AL, the rest on the stack (ret 0x14).
+    void SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
+                        const unsigned short *button2, int style, bool flag);
 private:
     char m_data[0x8c];
 };
+
+// Button prompts (0x3EBC98): the two button glyphs of each prompt, as indexes into
+// g_buttonTextIds (10 or more = none).
+struct CPromptButtons { int first, second; };
+extern CPromptButtons g_promptButtons[];    // 0x003EBC98
+extern int            g_buttonTextIds[10];  // 0x003EBC5C (text ids of the button names)
 
 class C_vt_003AB5A8 : public CFeWidget       // size <= 0x3220
 {
@@ -331,13 +346,6 @@ public:
     void Func_D4700(int a, int b, int c);                   // 0xD4700 (this on the stack, c in EDX)
 private:
     char m_data[0xac];
-};
-
-class C_vt_003AB5D8 : public CFeWidget       // size <= 0x48
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x3c];
 };
 
 #undef DECLARE_WIDGET_METHODS

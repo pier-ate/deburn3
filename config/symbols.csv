@@ -65,11 +65,11 @@ address,name,kind,convention,confidence,source,notes
 0x002574B0,_CIacos,func,"x=st0",likely,disasm,"fld1/fsqrt/fpatan body"
 0x00243373,ceil_or_floor,func,cdecl,guess,disasm,"CRT double rounding; called from 0xA59A0"
 0x00011000,`vector constructor iterator',func,stdcall,likely,disasm,"compiler-generated ??_H; ctor 0x1A9C40"
-0x00011030,CLoadQueue::CLoadQueue,func,this=edx,guess,core/loadqueue,"queue at 0x4AEDDC (CRaceObj+0x7C3C)"
+0x00011030,CLoadQueue::CLoadQueue,func,this=edx,guess,core/loadqueue,
 0x00011080,CLoadQueue::Abort,func,this=esi,matched,core/loadqueue,
-0x000110E0,CLoadQueue::Update,func,this=edi,guess,core/loadqueue,
-0x00011240,CLoadQueue::Load,func,"all stack, ret 0x14",guess,core/loadqueue,"returns request id"
-0x000113F0,CLoadQueue::Cancel,func,"this=esi id=edi ret=al",guess,core/loadqueue,
+0x000110E0,CLoadQueue::Update,func,this=edi,matched,core/loadqueue,
+0x00011240,CLoadQueue::Load,func,"all stack, ret 0x14",guess,core/loadqueue,
+0x000113F0,CLoadQueue::Cancel,func,"this=esi id=edi ret=al",matched,core/loadqueue,
 0x00011540,CVec4::GetX,func,"this=eax ret=xmm0",matched,core/vec4,
 0x00011550,CVec4::GetY,func,"this=eax ret=xmm0",matched,core/vec4,
 0x00011560,CVec4::SetY,func,"this=eax a=xmm0",matched,core/vec4,
@@ -607,3 +607,98 @@ address,name,kind,convention,confidence,source,notes
 0x001CC3E0,CSound3D::SetParams,func,"this=eax params=edi",likely,disasm,
 0x0039E828,g_bonusEvents,data,,likely,src/camera/camera_001.cpp,"u64, 0-terminated"
 0x0039EF00,g_trackInfo,data,,likely,src/camera/camera_002.cpp,"36 x 40 bytes"
+0x00017790,CInput::MenuAccept,func,"this=esi player=al ret=al",matched,game_001,"menu rep 4; sets m_b38"
+0x000177D0,CInput::MenuSelect,func,"this=esi player=al",matched,game_001,
+0x00017810,CInput::MenuBack,func,"this=edx player=al",matched,game_001,
+0x00017850,CInput::MenuUp,func,"this=edx player=al",matched,game_001,
+0x00017890,CInput::MenuDown,func,"this=edx player=al",matched,game_001,
+0x000178D0,CInput::MenuLeft,func,"this=edx player=al",matched,game_001,
+0x00017910,CInput::MenuRight,func,"this=edx player=al",matched,game_002,
+0x00017950,CInput::MenuPressed19,func,"this=edx player=al",matched,game_002,
+0x00017990,CInput::MenuPressed10,func,"this=edx player=al",matched,game_002,
+0x000179D0,CInput::ButtonAPressed,func,"this=esi player=al edge=bl",guess,game_002,
+0x00017A70,CInput::MenuPressed12,func,"this=edx player=al",matched,game_002,
+0x00017AB0,CInput::MenuPressed13,func,"this=edx player=al",matched,game_002,
+0x00017AF0,CInput::MenuPressed16,func,"this=edx player=al",matched,game_002,"no callers"
+0x00017B30,CInput::MenuPressed17,func,"this=edx player=al",matched,game_002,"no callers"
+0x00017B70,CInput::AnyComboHeld,func,this=edx,guess,game_002,
+0x00017BB0,CInput::GetPads,func,"this=edx out=edi player=al",matched,game_002,
+0x00018110,CInput::ResetMenus,func,"this=edx ret=al",matched,game_006,
+0x00018170,CInput::Update,func,this=eax,matched,game_006,"per frame"
+0x000181C0,CInput::IdleTime,func,"this=edx player=al ret=xmm0",matched,game_006,
+0x00018210,CInput::MarkActive,func,"this=edx player=al",matched,game_006,
+0x00018250,CInput::StopRumble,func,this=eax,matched,game_006,
+0x00018280,CInput::StartPressed,func,"this=edx ret=al",matched,game_006,
+0x00018B30,SwitchSaveFlow,func,,guess,locks,"MCSLAVSAVING / MCMASTSAVING"
+0x00018B90,NotifyMenuFlow,func,"a=edx b=stack",matched,locks,"inlined CStateMachine::Notify on g_menuFlow"
+0x00018BD0,CStatusTable::Update,func,thiscall,matched,locks,"virtual; tail-jumped from 0x23800"
+0x000190F0,CStatusTable::SetMode,func,"this=eax mode=ecx ret=al",matched,locks,
+0x00019110,CStatusTable::TryLock,func,thiscall,matched,locks,"virtual; tail-jumped from 0x23994"
+0x0001F7C0,RegisterRumbleTuning,func,,guess,input/rumbletuning,"47 ValueDB variables"
+0x000201A0,UnregisterRumbleTuning,func,,matched,input/rumbletuning,
+0x00021920,CInput::ReleasePlayers,func,this=edi,matched,profile_003,
+0x000219C0,CInput::ReleasePlayer,func,"this=edi player=bl",guess,profile_003,
+0x00021A50,CInput::Poll,func,this=edi,guess,profile_003,"tail-jumps to CInput::Update"
+0x00021B40,CInput::OutputRumble,func,this=edi,matched,profiles,
+0x0002D270,SeriesFinish,func,,matched,track/gamedata,"inlined SetState(MFS_LOADINGS)"
+0x0002D300,SeriesAbort,func,,matched,track/gamedata,
+0x0002D380,CSeries::Slot0,func,thiscall,matched,track/gamedata,"vtable 0x3A962C"
+0x0002D3A0,CSeries::ResetStandings,func,this=eax,matched,track/gamedata,
+0x0002D400,CSeries::Slot1,func,thiscall,guess,track/gamedata,
+0x0002D490,CSeries::Slot2,func,thiscall,matched,track/gamedata,
+0x0002D4B0,CSeries::Restart,func,"this=edx undo=al",matched,track/gamedata,
+0x0002D510,CSeries::Slot5,func,thiscall,guess,track/gamedata,
+0x0002D530,CSeries::Slot6,func,thiscall,guess,track/gamedata,
+0x0002D560,CSeries::Slot7,func,thiscall,matched,track/gamedata,
+0x0002D5B0,CSeries::LoadStage,func,"this=edx stage=eax",guess,track/gamedata,
+0x0002D6C0,CSeries::Score,func,"this=stack ret 4",guess,track/gamedata,
+0x0002D780,CSingleRace::Slot0,func,thiscall,matched,track/gamedata,"vtable 0x3A987C"
+0x0002D790,CSingleRace::Slot5,func,thiscall,matched,track/gamedata,
+0x0002D7A0,CSingleRace::Slot6,func,thiscall,matched,track/gamedata,
+0x0002D7B0,CTournament::Slot0,func,thiscall,matched,track/C_vt_003AA0F8,"vtable 0x3AA0F8"
+0x0002D880,CTournament::Slot1,func,thiscall,matched,track/C_vt_003AA0F8,
+0x0002D8F0,CTournament::Slot7,func,thiscall,guess,track/C_vt_003AA0F8,
+0x0002D9F0,CTournament::Slot5,func,thiscall,matched,track/C_vt_003AA0F8,
+0x0002DAB0,CTournament::Slot6,func,thiscall,matched,track/C_vt_003AA0F8,
+0x0002DB60,CTournament::LoadRace,func,"this=stack ret 4",matched,track/C_vt_003AA0F8,
+0x00156D50,CSkeleton::DrawDebug,func,"this=esi model=eax ret 4",guess,assets_004,
+0x00156F20,DrawMeshNormals,func,cdecl,guess,assets_005,
+0x00157190,CVehicleTables::Init,func,this=eax,matched,assets_006,
+0x001571C0,CIdList::Contains,func,"this=eax ret 8",matched,assets_006,
+0x00157210,CIdList::GetVehiclePath,func,"out=eax ret 8",matched,assets_006,"pveh/CLAS/NAME"
+0x001572C0,CIdList::IndexOf,func,"this=ecx ret 8",matched,vehiclelist,
+0x00157300,GetVehicleClass,func,cdecl,matched,vehiclelist,"COMP..TSPC"
+0x00157440,CIdList::GetNthOfClass,func,"all stack ret 0xc",matched,vehiclelist,
+0x001574A0,CIdList::CountOfClass,func,"this=ebx ret 4",matched,vehiclelist,
+0x001574F0,CIdList::GetTrackPath,func,"out=eax ret 8",matched,vehiclelist,"tracks/US/C1_V1/"
+0x001575A0,CIdList::IsEnabled,func,"this=esi ret 8",matched,assets_007,
+0x001575F0,CIdList::Find,func,"this=ecx ret 8",matched,assets_007,
+0x00157630,CIdList::GetRegion,func,"ret 8",matched,assets_007,
+0x00157940,IsInRegion,func,"entry=eax region=stack ret=al",matched,assets_010,"inline; char return"
+0x001579A0,IsOnCourse,func,"region=eax entry=ecx",matched,assets_010,
+0x00157A60,GetCourse,func,"region=eax entry=ecx",matched,assets_010,
+0x00157B40,GetCourseStatus,func,"profile=ebx 2 stack",guess,assets_010,
+0x00157C20,EventText,func,cup=eax,matched,assets_011,
+0x00157CE0,CountCourseEvents,func,,guess,assets_011,
+0x00157E60,FindEvent,func,cdecl,matched,assets_011,
+0x00157ED0,FindEventVehicle,func,cdecl,matched,assets_011,
+0x00157F90,FindEventClass,func,cdecl,matched,assets_011,
+0x00158050,GetEventMember,func,"event=ecx n=edx",guess,assets_011,
+0x00158080,IsEventOnCourse,func,"event=ecx 2 stack",guess,assets_011,
+0x00158120,GetEventCourse,func,"event=ecx 1 stack",guess,assets_011,
+0x001581F0,EventKindText,func,event=eax,matched,assets_011,
+0x00158260,GetCupType,func,cdecl,matched,assets_011,
+0x001582D0,GetEventTrack,func,cdecl,matched,assets_011,"0A0000USC3V1 -> US_C3_V1"
+0x00158340,GetEventType,func,event=ecx,matched,assets_011,
+0x00158400,GetRegionCourseStatus,func,cdecl,guess,assets_011,
+0x004D2000,g_vehicleList,data,,likely,vehiclelist,"CIdList (pveh/vlist.bin)"
+0x004D3000,g_trackList,data,,likely,vehiclelist,"CIdList (Tracks/tlist.bin)"
+0x0039DF38,g_events,data,,likely,assets_011,"73 x CgsID or group index"
+0x003ED0F8,g_eventGroups,data,,likely,assets_011,"7 pointers"
+0x0039E778,g_eventGroupSizes,data,,likely,assets_011,
+0x0039EBC0,g_trackVariants,data,,likely,assets_011,"36 x US_C1_V1..."
+0x0039E798,g_courses,data,,likely,assets_011,"US 6, EU 8, AS 4"
+0x0039DD38,g_courseIds,data,,likely,assets_010,
+0x003C83E4,g_rumbleGroups,data,,likely,input/rumbletuning,
+0x003C8410,g_rumbleCfg,data,,likely,input/rumbletuning,
+0x003F9A30,g_saveFlowMaster,data,,likely,locks,"CStateMachine, vtable 0x3AAE00"

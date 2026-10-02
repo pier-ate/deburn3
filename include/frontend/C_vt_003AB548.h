@@ -14,7 +14,7 @@ struct CFeBlockPair
 class C_vt_003AB548 : public CFeWidget
 {
 public:
-    int  Slot0(int arg);                // 0x249B0 (shared)
+    void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)
     void Release();                     // 0xEE490
 
     void        *m_0C;                  // +0x0C layer + 1

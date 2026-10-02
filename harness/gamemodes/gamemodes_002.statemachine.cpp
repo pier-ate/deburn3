@@ -1,5 +1,6 @@
 // Stand-ins with the register usage of the real callees, so LTCG picks the same conventions.
 #include "cg1/statemachine.h"
+#include "common/conv.h"
 
 struct CFrontEndRequest { int m_data[8]; };
 
@@ -16,6 +17,8 @@ CState *CStateMachine::FindState(CgsID id)
 // 0x146E0
 void CStateMachine::SetState(CgsID id, int arg)
 {
+    CONV_STACK_THIS();
+    CONV_STACK(id);
     CState *next = FindState(id);
     if (m_current == next)
         return;
@@ -33,7 +36,7 @@ void CStateMachine::SetState(CgsID id, int arg)
 // 0x61FC0 (1178 bytes, stack argument, ret 4). Only the convention matters here.
 // Taking the parameter's address keeps it on the stack (ltcg-matching.md, case 08).
 CFrontEndRequest **g_feLast;
-void SetupFrontEnd(CFrontEndRequest *req)
+void __stdcall SetupFrontEnd(CFrontEndRequest *req)
 {
     g_feLast = &req;
 }

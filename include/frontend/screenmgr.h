@@ -12,6 +12,10 @@ class CScreen
 public:
     virtual void Slot0() = 0;
     virtual void Slot1() = 0;
+
+    // 0x6FC90: makes this screen current (SetCurrentScreen below, out of line); `instant` skips
+    // the fade-in phase. this arrives on the stack (ret 8).
+    bool MakeCurrent(bool instant);
 };
 
 // I12: two slots; slot 0's argument bytes are unknown (tail jumps).
@@ -447,8 +451,11 @@ class C_vt_003ABEE4 : public CScreen
 public:
     void Slot0();
     void Slot1();
+    void Activate();                    // 0x7BE00 (this on the stack, ret 4)
+
+    int  m_selection;                   // +0x04
 private:
-    char m_data[0x84c];
+    char m_data[0x848];
 };
 
 // size <= 0x6c
@@ -831,8 +838,10 @@ class C_vt_003AC054 : public CScreen
 public:
     void Slot0();
     void Slot1();
-private:
-    char m_data[0x4];
+
+    bool m_04;                          // +0x4 (b)
+    bool m_05;                          // +0x5 (canRestart)
+    char m_06[2];
 };
 
 // size <= 0x4
@@ -964,13 +973,19 @@ private:
 };
 
 // size <= 0x60
+// The controller (vibration) options screen (g_screenMgr+0x22C0).
 class C_vt_003AC0D0 : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
-private:
-    char m_data[0x5c];
+    void Slot0();                       // 0x83270
+    void Slot1();                       // 0x834F0
+
+    unsigned short m_cursor;            // +0x04
+    unsigned short m_count;             // +0x06
+    char           m_08[0x58 - 0x08];
+    int            m_mode;              // +0x58 (1: in game, one player's pad only)
+    bool           m_accepted;          // +0x5C
+    char           m_5D[3];
 };
 
 // size <= 0x30
@@ -1024,12 +1039,18 @@ private:
 };
 
 // Front-end screen state at 0x557880..0x557A70 (owned elsewhere; names are placeholders).
-struct CFeFade { char data[0x10]; void Reset(); };     // 0x557880, Reset = 0x63670 (this EAX)
-extern CFeFade g_feFade;                // 0x00557880
+// 0x557880 is really a larger front-end object: +0x1D8 = g_feWidgets (0x557A58), +0x1E4 =
+// g_feScreenPhase, +0x1F0 = g_feCurrentScreen, +0x1F8 = g_feStrings; 0x63670 resets it.
+// MERGE ITEM: one CFrontEnd class for 0x557880..0x559080.
+#include "core/vec4.h"
+struct CFeFade { CVec4 colour; void Reset(); };       // 0x557880, Reset = 0x63670 (this EAX)
+extern CFeFade g_feFade;                // 0x00557880 (+0x00: the normal item colour)
+extern CVec4   g_feColourHighlight;     // 0x005578A0 (g_feFade+0x20)
 extern void   *g_feCurrentScreen;       // 0x00557A70
 extern float   g_feScreenTimer;         // 0x00557A5C
 extern int     g_feScreenPhase;         // 0x00557A64
 extern bool    g_feFlag_55927D;         // 0x0055927D
+extern bool    g_feFlag_55927E;         // 0x0055927E
 extern bool    g_feFlag_55927F;         // 0x0055927F
 
 class CScreenMgr
@@ -1130,6 +1151,11 @@ public:
 };
 
 extern CScreenMgr g_screenMgr;         // 0x00559390
+
+// 0x722C0: opens the pause/results menu screen. canRestart=AL, screen=ECX, b on the stack and
+// popped by the callee. Declared __stdcall (a member of another object with an unused `this`
+// gives the same code). With (canRestart, screen) order LTCG swaps the registers.
+void __stdcall OpenPauseMenu(C_vt_003AC054 *screen, bool canRestart, bool b);
 
 // Inlined at the top of every screen's activation (0x85440, 0x86F70, 0x765E0, ...).
 inline void SetCurrentScreen(void *screen)

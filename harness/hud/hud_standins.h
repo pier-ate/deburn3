@@ -4,6 +4,7 @@
 #include <xmmintrin.h>
 
 #include "hud/hudwidget.h"
+#include "common/conv.h"
 
 // ---- sprite pools (0x1C6850 alloc: this=ECX, pool=EAX, parent on stack, ret 4;
 //      0x1C68C0 free: this on stack, pool=ECX, sprite=EAX, ret 4)
@@ -43,10 +44,14 @@ CHudSprite *CHudView::AllocSprite(int pool, CHudSprite *parent)
     return &n->spr;
 }
 
+// The pool index is used as a shift count so that it arrives in ECX like the game's (the stand-in's
+// arithmetic is not the game's; only the interface and the clobbers matter).
+int g_poolShiftBase = 1;
 void CHudView::FreeSprite(int pool, CHudSprite *spr)
 {
-    CPoolRec *rec = &((CPoolRec *)pools)[pool];
+    CONV_STACK_THIS();
     CPoolNode *n = (CPoolNode *)((char *)spr - 8);
+    CPoolRec *rec = (CPoolRec *)((char *)pools + (g_poolShiftBase << pool));
     if (n->next)
         n->next->prev = n->prev;
     if (n->prev) {
@@ -266,6 +271,11 @@ CHudSprite *CSpriteLayer::CreateNode(const CVec2 &pos, const CVec2 &scale, const
 
 bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
+    CONV_STACK_THIS();
+    CONV_STACK(nSprites);
+    CONV_STACK(nTexts);
+    CONV_STACK(anchor);
+    CONV_STACK(flags);
     m_flags = flags;
     m_anchor = anchor;
     m_nPools = nPools;
@@ -304,69 +314,45 @@ float CRaceProgress::LapDistance()
 }
 
 // ---- 0x1B2EF0 FormatNumber (out=EAX, value=ECX, minDigits and separator on the stack, cdecl)
-inline void FillWide(wchar_t *dst, wchar_t c, int n)
-{
-    __asm
-    {
-        mov     edx, n
-        mov     ecx, edx
-        shr     ecx, 1
-        mov     edi, dst
-        movzx   eax, c
-        mov     ebx, eax
-        shl     eax, 16
-        or      eax, ebx
-        rep     stosd
-        adc     ecx, ecx
-        rep     stosw
-    }
-}
-
+// Convention-shaped stand-in (ltcg-conventions.md recipe): out=EAX, value=ECX (first uses, in
+// declaration order), minDigits/separator pinned to the stack, an opaque call to clobber EAX/ECX/EDX.
+wchar_t *volatile g_fmtOut;
+volatile unsigned g_fmtVal;
+volatile int g_fmtMin;
+volatile wchar_t g_fmtSep;
+void (*volatile g_fmtClobber)();
 wchar_t *FormatNumber(wchar_t *out, unsigned value, int minDigits, wchar_t separator)
 {
-    wchar_t digits[16];
-    int group = 0;
-    int count = 0;
-    int len = 0;
-    do {
-        unsigned q = value / 10;
-        digits[len] = (wchar_t)(value - q * 10 + '0');
-        if (q == 0) {
-            count++;
-            len++;
-            break;
-        }
-        if (separator && ++group == 3) {
-            group = 0;
-            digits[++len] = separator;
-        }
-        count++;
-        len++;
-        value = q;
-    } while (count < 12);
-    if (minDigits > count) {
-        FillWide(out, '0', minDigits - count);
-        out += minDigits - count;
-    }
-    while (len > 0)
-        *out++ = digits[--len];
-    *out = 0;
-    return out;
+    CONV_STACK(minDigits);
+    CONV_STACK(separator);
+    g_fmtOut = out;
+    g_fmtVal = value;
+    g_fmtClobber();
+    g_fmtMin = minDigits;
+    g_fmtSep = separator;
+    return g_fmtOut;
 }
 
 // ---- 0x1C19A0 CHudSprite::SetImage (this on the stack, ret 0x18; size=ECX, pivot=EDI, uv1=EDX)
+//      The stand-in gets pivot=ESI (the game's body uses ESI as a temporary); all other roles match.
 void HudDrawImage(CHudSprite *spr, void *ctx) { spr->v = 3.0f; }
 
 void CHudSprite::SetImage(const CVec2 *pos, const CVec4 *colour, CTexture *texture,
                           const CVec2 *uv0, int flags, const CVec2 *size, const CVec2 *pivot,
                           const CVec2 *uv1)
 {
+    CONV_STACK_THIS();
+    CONV_STACK(pos);
+    CONV_STACK(colour);
+    CONV_STACK(texture);
+    CONV_STACK(uv0);
+    CONV_STACK(flags);
     *(CTexture **)((char *)this + 0x30) = texture;
     *(int *)((char *)this + 0x34) = flags;
     *(CVec2 *)&u = *uv0;
     *(CVec2 *)((char *)this + 0x28) = *uv1;
-    CVec2 off(size->x * pivot->x, pivot->y * size->y);
-    this->pos = CVec2(pos->x - off.x, pos->y - off.y);
+    CVec2 off = *size * *pivot;
+    this->pos = *pos - off;
     this->size = *size;
     this->colour = *colour;
     draw = HudDrawImage;
@@ -415,10 +401,26 @@ bool IsBonusEvent(unsigned __int64 id)
     return false;
 }
 
-// ---- 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL)
+// ---- 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL). Shaped like the original: the mode is
+//      kept in ESI across its virtual calls (slots 36/37), which clobber EAX/ECX/EDX.
+int (*volatile g_replayModeSlot)(void *mode);
 bool CRaceObj::IsShowingReplay()
 {
-    return *(int *)((char *)this + 0x2E1D0) != 0;
+    CLink *cur = current;
+    if (!cur)
+        return false;
+    CGameMode *m = cur->mode;
+    if (!m)
+        return false;
+    if (g_replayModeSlot(m) == 6)
+        return true;
+    if (g_replayModeSlot(m) == 3)
+        return true;
+    if (g_replayModeSlot(m) == 4)
+        return true;
+    if (g_replayModeSlot(m) == 5)
+        return true;
+    return false;
 }
 
 // ---- 0x4D990 CUVRect::CUVRect

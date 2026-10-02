@@ -5,6 +5,7 @@
 CRaceObj       g_race;                  // 0x004A71A0 (current, sub)
 CTextDB       *g_textDB;
 CFont         *g_hudFont;
+void *volatile harness_escape_hudFont = &g_hudFont;     // written elsewhere in the game (wave1 rule 6)
 CRaceState     g_raceState;
 CPlayerCar     g_playerCars[2];
 int            g_numPlayers;

@@ -15,6 +15,7 @@ public:
     void Restart();                     // 0x155420 (this on the stack, ret 4)
     void Func_153230();                 // 0x153230 (this in EAX)
     void Func_1552E0();                 // 0x1552E0 (this on the stack, ret 4)
+    void Func_1553D0();                 // 0x1553D0 (this in ECX; 0x155330's tail call)
 
     // Inlined everywhere (0x152E0, 0x69B90 twice, ...). The original switch lists each old mode
     // separately: the jump table has five entries that all reach the same code.

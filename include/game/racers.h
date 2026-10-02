@@ -72,6 +72,8 @@ struct CRacer                           // 0x27E0 bytes
     char          snapFlag;             // 0x0069 sent in the net snapshot
     char          pad006A[0x10D0 - 0x6A];
     CRaceProgress progress;             // 0x10D0
+
+    void Retire(int reason);            // 0x0018E050 (this=EAX, ret 4); track/gamedata.cpp calls it
 };
 typedef char CheckSize_CRacer[sizeof(CRacer) == 0x27E0 ? 1 : -1];
 

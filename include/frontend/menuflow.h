@@ -68,8 +68,9 @@ class C_vt_003AC178 : public CState       // +0x138, size <= 0x20
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
-private:
-    char m_data[0x8];
+
+    int m_mode;                         // +0x18 (1: "back" goes to the state at +0x1A8)
+    int m_1C;
 };
 
 class C_vt_003AC16C : public CState       // +0x158, size <= 0x20

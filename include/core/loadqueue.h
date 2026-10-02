@@ -38,7 +38,7 @@ public:
 };
 
 extern CFileDevice *g_fileDevice;                   // 0x004AED9C
-void ShowDiscError(int drive, int arg);             // 0x000214B0
+__declspec(noreturn) void ShowDiscError(int drive, int arg); // 0x000214B0, never returns
 
 struct CLoadRequest                                 // 0x50 bytes
 {
