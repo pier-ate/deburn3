@@ -727,3 +727,42 @@ address,name,kind,convention,confidence,source,notes
 0x00460768,g_scrapeRandom,data,CRandom,likely,disasm,
 0x00042B00,CGlowPool::Add,func,"this=ecx pos=edx 4 stack ret 0x10",matched,src/render/render_016.cpp,
 0x00042BC0,DrawGlowPool,func,"cdecl (pool, texture)",likely,disasm,
+0x00069660,C_vt_003AC184::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC184.cpp,
+0x000696D0,C_vt_003AC1AC::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC1AC.cpp,
+0x0006EBF0,C_vt_003AC128::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC128.cpp,
+0x00069060,C_vt_003AC114::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC114.cpp,
+0x00075EA0,C_vt_003ABDE4::Slot0,func,thiscall,matched,src/frontend/screens/C_vt_003ABDE4.cpp,
+0x00073AE0,C_vt_003AC00C::Activate,func,"this=stack ret 4",guess,src/frontend/screens/screens_006.cpp,"NONMATCHING: and esp frame"
+0x00083500,C_vt_003ABED4::Activate,func,"this=ebx",likely,,
+0x00085170,C_vt_003AC0C8::Activate,func,"this=eax",likely,,
+0x000A66A0,C_vt_003ABFA4::Activate,func,"this=stack ret 4",likely,,
+0x0007E960,C_vt_003ABE5C::Activate,func,"this=stack ret 4",likely,,
+0x000CD2A0,C_vt_003AB5A0::Poll,func,"this=edi player/accept=stack ret 8",likely,,"returns prompt result, 15 = none"
+0x000CB560,C_vt_003AB5B0::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB5B0.cpp,
+0x000D03D0,C_vt_003AB498::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB498.cpp,
+0x000D0440,C_vt_003AB498::ScrollDown,func,"this=eax",guess,src/frontend/widgets/C_vt_003AB498.cpp,"NONMATCHING: block layout"
+0x000D0560,C_vt_003AB498::ScrollUp,func,"this=ecx",matched,src/frontend/widgets/C_vt_003AB498.cpp,
+0x000D0610,C_vt_003AB498::PlaceCursor,func,"this=eax",guess,src/frontend/widgets/C_vt_003AB498.cpp,"NONMATCHING: hoisted load"
+0x000C1E60,C_vt_003AB540::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB540.cpp,
+0x000D60F0,C_vt_003AB598::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB598.cpp,
+0x000D5F30,C_vt_003AB598::SlideBars,func,"this=ecx t=xmm4",likely,,
+0x000CD560,C_vt_003AB580::Release,func,thiscall,guess,src/frontend/widgets/C_vt_003AB580.cpp,"NONMATCHING: +4 hoisted"
+0x000C43C0,C_vt_003AB4B0::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/C_vt_003AB4B0.cpp,
+0x000C45D0,C_vt_003AB4B0::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4B0.cpp,
+0x000C4450,C_vt_003AB4B0::Animate,func,"this=eax dt=stack ret 4",likely,,
+0x000C4620,C_vt_003AB480::Init,func,"this=ecx",guess,src/frontend/widgets/C_vt_003AB480.cpp,"NONMATCHING: regalloc"
+0x000C5610,C_vt_003AB480::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/C_vt_003AB480.cpp,
+0x000CDD80,C_vt_003AB5A8::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB5A8.cpp,
+0x000BD9A0,C_vt_003AB4E0::Slot0,func,"thiscall ret 4",guess,src/frontend/widgets/C_vt_003AB4E0.cpp,"identical; harness tail-jump artefact"
+0x000BD850,C_vt_003AB4E0::Update,func,"this=eax dt=stack ret 4",likely,,
+0x000B89E0,C_vt_003AB478::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/C_vt_003AB478.cpp,
+0x000B9180,C_vt_003AB478::Layout,func,"this=edi",likely,,
+0x000CAD90,C_vt_003AB4C0::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB4C0.cpp,
+0x000BBB10,C_vt_003AB560::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB560.cpp,
+0x001C6850,CFeTexDict::Alloc,func,"layer=eax this=ecx parent=stack ret 4",likely,,"was Find(int id)"
+0x001C1610,FeFreeRootSprite,func,"node=eax",likely,,
+0x00557A34,g_feRootNode,data,,likely,,"was g_feTextureId; parent passed to 0x1C6850"
+0x00570FA0,s_lineHeight,data,,likely,,"C_vt_003AB498 TU; 27.0 dynamic init"
+0x00570F10,s_textWindow,data,,guess,,"C_vt_003AB498 TU; +0x14 first line"
+0x00407B00,s_textBoxBorder,data,,guess,,"C_vt_003AB498 TU; {16,16}"
+0x003EAF34,s_itemArg,data,,likely,,"C_vt_003AC1AC TU; {0,1,3,4}"
