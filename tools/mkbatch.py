@@ -1,0 +1,19 @@
+"""python tools/mkbatch.py <name> <subsystem-prefix> [n=12]: next batch of unattempted functions (<0x600) from started TUs with drivers."""
+import csv,os,sys,subprocess,collections,json
+name,pre=sys.argv[1],sys.argv[2]; n=int(sys.argv[3]) if len(sys.argv)>3 else 12
+subprocess.run([sys.executable,'tools/workqueue.py','--max-size','0x600','--filter',pre,'--csv',f'build/q_{name}.csv'],capture_output=True)
+taken=set()
+for f in os.listdir('build'):
+    if f.startswith('batch_') and f.endswith('.json'): taken|={r['va'] for r in json.load(open('build/'+f))}
+rows=[r for r in csv.DictReader(open(f'build/q_{name}.csv')) if r['va'] not in taken and int(r['size'])>=0x18 and os.path.exists(r['tu'])
+      and os.path.exists('harness/'+r['tu'][4:-4]+'.drv.cpp')]
+by=collections.defaultdict(list)
+for r in rows: by[r['tu']].append(r)
+batch=[]
+for t in sorted(by,key=lambda t:-len(by[t])):
+    batch+=sorted(by[t],key=lambda r:int(r['size']))[:n-len(batch)]
+    if len(batch)>=n: break
+json.dump(batch,open(f'build/batch_{name}.json','w'),indent=1)
+lst='\n'.join(f"- {r['va']} ({int(r['size']):#x} bytes) in {r['tu']} {r['name']}" for r in batch)
+open(f'build/task_{name}.txt','w').write(f"Batch {name}. Decompile these unattempted functions; their TUs already have source and a harness driver:\n{lst}\n\nRetry budget: 8 attempts per function. Scratch: build/agent_{name}/. You own no headers outright; only ADD declarations in include/.\n")
+print(name,len(batch),sum(int(r['size']) for r in batch),sorted({r['tu'] for r in batch}))

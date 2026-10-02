@@ -1,0 +1,47 @@
+"""File a finished batch agent's report and check its TUs.
+
+usage: python tools/integrate.py <task-name>
+
+Copies build/reports/<task>.txt to docs/research/batches/<task>.md, merges its proposed symbols.csv
+rows (tools/mergesyms.py), deletes stray _variant_*.cpp files, and runs tools/progress.py on each TU
+in build/batch_<task>.json. Prints matched/attempted for the batch's functions.
+"""
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+name = sys.argv[1]
+rep = os.path.join(ROOT, "build", "reports", name + ".txt")
+dst_dir = os.path.join(ROOT, "docs", "research", "batches")
+os.makedirs(dst_dir, exist_ok=True)
+if os.path.exists(rep):
+    dst = os.path.join(dst_dir, name + ".md")
+    shutil.copy(rep, dst)
+    subprocess.run([sys.executable, os.path.join(ROOT, "tools", "mergesyms.py"), dst], cwd=ROOT)
+else:
+    print("no report file", rep)
+for f in glob.glob(os.path.join(ROOT, "src", "**", "_variant_*.cpp"), recursive=True):
+    os.remove(f)
+bj = os.path.join(ROOT, "build", f"batch_{name}.json")
+if os.path.exists(bj):
+    batch = json.load(open(bj))
+    vas = {int(r["va"], 16) for r in batch}
+    m = a = 0
+    for tu in sorted({r["tu"] for r in batch}):
+        stem = os.path.splitext(os.path.basename(tu))[0]
+        out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "progress.py", ), stem], cwd=ROOT,
+                             capture_output=True, text=True).stdout
+        print(out.strip().splitlines()[-3] if out.strip() else f"{tu}: no output")
+    src = "".join(open(os.path.join(ROOT, r), encoding="utf-8", errors="replace").read() for r in {x["tu"] for x in batch}
+                  if os.path.exists(os.path.join(ROOT, r)))
+    for v in vas:
+        mm = re.search(r"//\s*FUNCTION:\s*0x0*%x\b([^\n]*)" % v, src, re.I)
+        if mm:
+            a += 1
+            m += "NONMATCHING" not in mm.group(1)
+    print(f"batch {name}: {m} annotated as matching / {a} annotated / {len(vas)} assigned")
