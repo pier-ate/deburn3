@@ -2,6 +2,8 @@
 #include <string.h>
 #include "cg1/lobbyclient.h"
 #include "common/pin.h"
+#include "core/conv.h"
+#include "cg1/netconn.h"
 
 static void (*volatile g_lib)(int);
 static volatile int g_libSink;
@@ -18,7 +20,29 @@ void LobbyApiLogout(LobbyApiRefT *lobby, int flags) { g_lib((int)lobby + flags);
 void LobbyApiSetPlayInfo(char *info, const char *record) { g_lib(16); *info = *record; }
 void LobbyApiCancel(void *request) { g_lib((int)request + 17); }
 int  _stricmp(const char *a, const char *b) { g_lib(18); return *a - *b; }
+int  NetConnStatus(int selector, void *buf, int size) { g_lib(selector); return size + (int)buf; }
+int  TagFieldGetString(const char *field, char *buf, int size, const char *def) { g_lib(size); buf[size] = *def; return *field; }
+LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag) { g_lib(tag); return (LobbyInfoT *)lobby; }
+void LobbyApiRemove(LobbyApiRefT *lobby, int kind, void *handle) { g_lib(kind + (int)lobby); g_lib((int)handle); }
+void LobbyApiCancelId(LobbyApiRefT *lobby, int id) { g_lib(id + (int)lobby); }
+void LobbyApiDestroy(LobbyApiRefT *lobby) { g_lib((int)lobby + 19); }
+void LobbyFree4B0(void *p) { g_lib((int)p + 20); }
+int  LobbyListUpdate(void *list) { g_lib(31); return *(int *)list; }
+int  LobbyListCount(void *list) { g_lib(32); return *(int *)list; }
+long atol(const char *s) { g_lib(33); return *s; }
+char *strtok(char *s, const char *d) { g_lib(34); return s + *d; }
 }
+PIN_FUNC(NetConnStatus);
+PIN_FUNC(TagFieldGetString);
+PIN_FUNC(LobbyApiGetInfo);
+PIN_FUNC(LobbyApiRemove);
+PIN_FUNC(LobbyApiCancelId);
+PIN_FUNC(LobbyApiDestroy);
+PIN_FUNC(LobbyFree4B0);
+PIN_FUNC(LobbyListUpdate);
+PIN_FUNC(LobbyListCount);
+PIN_FUNC(atol);
+PIN_FUNC(strtok);
 PIN_FUNC(TagFieldSetNumber);
 PIN_FUNC(TagFieldSetString);
 PIN_FUNC(LobbyApiSend);
@@ -35,6 +59,8 @@ PIN_FUNC(DirtyMemFree);
 PIN_FUNC(DirtyMemAlloc);
 PIN_FUNC(LobbyPlayCallback);
 PIN_FUNC(LobbyCountCallback);
+PIN_FUNC(LobbyRoomCallback);
+PIN_FUNC(LobbyJoinCallback);
 PIN_FUNC(LobbyEntryIsBuddy);
 PIN_FUNC(LobbyCompareEntries);
 
@@ -49,7 +75,6 @@ void *volatile harness_escape_lobby[] = {&g_onlineAlloc, &g_onlineFree, &g_lobby
 
 void LobbyIgnoreCallback(LobbyApiRefT *, int, void *) {}
 void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user) { g_lib(event + 30); }
-void LobbyGameCallback(LobbyApiRefT *lobby, int event, void *user) { g_lib(event + 21); }
 
 // 0x1BCA20: code=ECX; touches only EAX/ECX (callers keep EDX live across it).
 static volatile int g_errBase;
@@ -57,11 +82,33 @@ int LobbyTranslateError(int code) { return g_errBase >> code; }
 
 // The slots this TU doesn't define.
 #define LOBBY_V(n) void CLobbyClient::Vfn##n() { g_lib(100 + 1##n - 100); }
-LOBBY_V(01) LOBBY_V(02) LOBBY_V(04) LOBBY_V(05) LOBBY_V(07) LOBBY_V(08) LOBBY_V(10) LOBBY_V(11)
-LOBBY_V(12) LOBBY_V(13) LOBBY_V(14) LOBBY_V(15) LOBBY_V(16) LOBBY_V(17) LOBBY_V(18) LOBBY_V(19)
+LOBBY_V(01) LOBBY_V(02) LOBBY_V(04) LOBBY_V(07) LOBBY_V(08) LOBBY_V(10) LOBBY_V(11)
+LOBBY_V(12) LOBBY_V(13) LOBBY_V(14) LOBBY_V(15) LOBBY_V(17) LOBBY_V(18) LOBBY_V(19)
 LOBBY_V(28) LOBBY_V(37) LOBBY_V(38) LOBBY_V(39) LOBBY_V(42) LOBBY_V(43) LOBBY_V(44) LOBBY_V(45)
 LOBBY_V(46) LOBBY_V(47) LOBBY_V(48) LOBBY_V(50)
-int CLobbyClient::GetRequestStatus() { g_lib(3); return m_error ? m_error : m_busy; }
+
+// 0x1B98A0: this on the stack (ret 4), bool in AL.
+bool CLobbyClient::PlayersChanged() { CONV_STACK_THIS(); g_lib(3); return m_busy; }
+// 0x1BD0E0 (this=ESI), matched in online_004.cpp.
+bool CLobbyClient::CloseRankQuery()
+{
+    if (m_rankQuery) {
+        if (GetRequestStatus() != LOBBYREQ_DONE) {
+            if (RankQueryStatus(m_rankQuery, RANKSEL_CATEGORIES) == 0
+                || RankQueryStatus(m_rankQuery, RANKSEL_LIST) == 0)
+                m_aborted = true;
+        }
+        if (m_rankQuery) {
+            RankQueryDestroy(m_rankQuery);
+            m_rankQuery = 0;
+        }
+    }
+    return true;
+}
+extern "C" {
+int  RankQueryStatus(RankQueryT *query, int selector) { g_lib(selector); return (int)query; }
+void RankQueryDestroy(RankQueryT *query) { g_lib((int)query); }
+}
 
 CLobbyClient g_lobbyClient;
 
@@ -92,6 +139,14 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     if (c->SetBuddyCallback(a, b)) r++;
     r += (int)c->GetRoomInfo();
     if (c->IsConnected()) r++;
+    c->Vfn05();
+    c->Vfn16();
+    r += c->GetRequestStatus();
+    if (c->PollPlugState()) r++;
+    if (c->CheckHostPresent()) r++;
+    if (c->NotifyPlayersChanged()) r++;
+    c->GetBuddyServer(buf, a, size);
+    LobbyParseInts(size, buf);
     g_lobbyClient.CancelRequest();
     r += g_lobbyClient.GetFreeSlots();
     return r;

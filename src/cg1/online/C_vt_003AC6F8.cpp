@@ -2,8 +2,28 @@
 // 507; vtable 0x3AC6F8, include/cg1/lobbyclient.h). Wave 4 decompiled the memory hooks, the small
 // virtual slots and the callbacks; the request/response machinery (0x1B8DE0-0x1B9050,
 // 0x1B9230-0x1BA9xx, 0x1BC090-0x1BC710, the error switch 0x1BCA20) is not attempted yet.
+#include <stdlib.h>
 #include <string.h>
 #include "cg1/lobbyclient.h"
+#include "cg1/netconn.h"
+
+// Fields of CLobbyClient that include/cg1/lobbyclient.h still hides in its padding (r1_cg1).
+#define LOBBY_AT(obj, T, off) (*(T *)((char *)(obj) + (off)))
+#define LB_INGAME(o)       LOBBY_AT(o, bool, 0x21)
+#define LB_PLUGPOLLS(o)    LOBBY_AT(o, int, 0x1c)
+#define LB_LOGGEDIN(o)     LOBBY_AT(o, bool, 0x22)
+#define LB_2C(o)           LOBBY_AT(o, int, 0x2c)
+#define LB_25(o)           LOBBY_AT(o, bool, 0x25)
+#define LB_28(o)           LOBBY_AT(o, int, 0x28)
+#define LB_HOSTPOLLS(o)    LOBBY_AT(o, int, 0x34)
+#define LB_ROOMCOUNT(o)    LOBBY_AT(o, int, 0x164)
+typedef void (*LobbyHookT)(int, int);
+#define LB_PLAYERSCB(o)    LOBBY_AT(o, LobbyHookT, 0x3d4)
+#define LB_PLAYERSARG(o)   LOBBY_AT(o, int, 0x3d8)
+#define LB_LEAVECB(o)      LOBBY_AT(o, LobbyHookT, 0x3dc)
+#define LB_LEAVEARG(o)     LOBBY_AT(o, int, 0x3e0)
+#define LB_4B0(o)          LOBBY_AT(o, void *, 0x4b0)
+#define LB_PLUGFLAG(o)     LOBBY_AT(o, bool, 0x4cf)
 
 // FUNCTION: 0x001b9050 _DirtyMemFree
 extern "C" void DirtyMemFree(void *mem)
@@ -16,6 +36,19 @@ extern "C" void DirtyMemFree(void *mem)
 extern "C" void *DirtyMemAlloc(int size)
 {
     return g_onlineAlloc(size, 0);
+}
+
+// FUNCTION: 0x001b8ef0
+// Reads nine comma-separated integers.
+void LobbyParseInts(int *out, const char *str)
+{
+    for (int i = 0; i < 9; i++) {
+        char token[0x84];
+        strcpy(token, str);
+        strtok(token, ",");
+        out[i] = atol(token);
+        str += strlen(token) + 1;
+    }
 }
 
 // FUNCTION: 0x001b9090
@@ -47,10 +80,168 @@ void LobbyPlayCallback(LobbyApiRefT *lobby, int event, void *user)
         LobbyApiSetPlayInfo(g_lobbyPlayInfo, ev->m_record);
 }
 
+// FUNCTION: 0x001b9740
+// Slot 5: closes the lobby connection and everything hanging off it.
+void CLobbyClient::Vfn05()
+{
+    CloseRankQuery();
+    if (g_lobbyRecord) {
+        g_onlineFree(g_lobbyRecord);
+        g_lobbyRecord = 0;
+    }
+    if (LB_4B0(this)) {
+        LobbyFree4B0(LB_4B0(this));
+        LB_4B0(this) = 0;
+    }
+    if (m_3e4) {
+        LobbyApiRemove(m_lobby, 0, m_3e4);
+        m_3e4 = 0;
+    }
+    if (m_request) {
+        LobbyApiRemove(m_lobby, 5, m_request);
+        m_request = 0;
+    }
+    if (m_3ec) {
+        LobbyApiRemove(m_lobby, 4, m_3ec);
+        m_3ec = 0;
+    }
+    if (m_3f0) {
+        LobbyApiRemove(m_lobby, 1, m_3f0);
+        m_3f0 = 0;
+    }
+    if (m_490[0] > -1) {
+        LobbyApiCancelId(m_lobby, m_490[0]);
+        m_490[0] = -1;
+    }
+    if (m_490[1] > -1) {
+        LobbyApiCancelId(m_lobby, m_490[1]);
+        m_490[1] = -1;
+    }
+    if (m_490[2] > -1) {
+        LobbyApiCancelId(m_lobby, m_490[2]);
+        m_490[2] = -1;
+    }
+    if (m_490[3] > -1) {
+        LobbyApiCancelId(m_lobby, m_490[3]);
+        m_490[3] = -1;
+    }
+    if (m_lobby) {
+        LobbyApiDestroy(m_lobby);
+        m_lobby = 0;
+    }
+    m_loggedIn = false;
+}
+
 // FUNCTION: 0x001b9890
 int CLobbyClient::GetGameCount(int unused)
 {
     return 0;
+}
+
+// FUNCTION: 0x001b9970
+// Asks the server to drop us from the current game.
+int CLobbyClient::SendGameLeave()
+{
+    char *record = g_lobbyRecord;
+    *record = 0;
+    TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_game->m_name);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "FORCE", "1");
+    LobbyApiSend(m_lobby, 'glea', g_lobbyRecord, LobbyGameCallback, this);
+    return LOBBYREQ_DONE;
+}
+
+// FUNCTION: 0x001b99d0
+int CLobbyClient::GetRequestStatus()
+{
+    if (m_error)
+        return LOBBYREQ_PENDING;
+    if (m_aborted) {
+        m_busy = false;
+        m_aborted = false;
+        return LOBBYREQ_DONE;
+    }
+    if (m_failed)
+        return LOBBYREQ_FAILED;
+    return m_busy ? LOBBYREQ_PENDING : LOBBYREQ_DONE;
+}
+
+// FUNCTION: 0x001b9a10
+// Polls the network cable: after more than ten polls without it the client logs out.
+bool CLobbyClient::PollPlugState()
+{
+    if (!NetConnStatus('plug', 0, 0)) {
+        LB_PLUGPOLLS(this)++;
+    } else {
+        LB_PLUGPOLLS(this) = 0;
+        LB_PLUGFLAG(this) = true;
+    }
+    if (LB_PLUGPOLLS(this) > 10) {
+        if (m_pad23)
+            Logout();
+        LB_PLUGFLAG(this) = false;
+        return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x001b9fe0
+// While the game has no owner, counts polls and gives up on it after 1000.
+bool CLobbyClient::CheckHostPresent()
+{
+    if (m_game->m_owner[0]) {
+        LB_HOSTPOLLS(this) = 0;
+        return true;
+    }
+    if (++LB_HOSTPOLLS(this) >= 1000) {
+        SendGameLeave();
+        m_connected = false;
+        LB_INGAME(this) = false;
+        m_userId = -1;
+        m_game = 0;
+        LB_25(this) = false;
+        LB_28(this) = 0;
+        LB_HOSTPOLLS(this) = 0;
+        m_gameName[0] = 0;
+        LB_LEAVECB(this)(1, LB_LEAVEARG(this));
+    }
+    return false;
+}
+
+// FUNCTION: 0x001ba0e0
+bool CLobbyClient::NotifyPlayersChanged()
+{
+    if (PlayersChanged()) {
+        LB_PLAYERSCB(this)(-1, LB_PLAYERSARG(this));
+        return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x001ba4b0
+// Reply to a room query: the ROOM field, or the translated error.
+void LobbyRoomCallback(LobbyApiRefT *lobby, int event, void *user)
+{
+    const SLobbyEvent *ev = (const SLobbyEvent *)event;
+    if (ev->m_error == 0) {
+        CLobbyClient *client = (CLobbyClient *)user;
+        LB_ROOMCOUNT(client) = TagFieldGetNumber(TagFieldFind(ev->m_record, "ROOM"), -1);
+        client->m_aborted = true;
+        return;
+    }
+    int status = LobbyTranslateError(ev->m_error);
+    CLobbyClient *client = (CLobbyClient *)user;
+    client->m_failed = true;
+    client->m_busy = false;
+    client->m_resultCount = status;
+}
+
+// FUNCTION: 0x001ba780
+// The buddy server's host name and port, from the lobby's connection info.
+void CLobbyClient::GetBuddyServer(char *host, int size, int *port)
+{
+    const char *info = (const char *)LobbyApiGetInfo(m_lobby, 'conf');
+    TagFieldGetString(TagFieldFind(info, "BUDDY_SERVER"), host, size, "");
+    *port = TagFieldGetNumber(TagFieldFind(info, "BUDDY_PORT"), -1);
 }
 
 // FUNCTION: 0x001baa40
@@ -73,6 +264,49 @@ void LobbyCallback(LobbyApiRefT *lobby, int event, void *user)
     }
     int status = LobbyTranslateError(ev->m_error);
     CLobbyClient *client = (CLobbyClient *)user;
+    client->m_failed = true;
+    client->m_busy = false;
+    client->m_resultCount = status;
+}
+
+// FUNCTION: 0x001bad10
+// Reply to a game join: remembers the game name.
+void LobbyJoinCallback(LobbyApiRefT *lobby, int event, void *user)
+{
+    const SLobbyEvent *ev = (const SLobbyEvent *)event;
+    if (ev->m_error == 0) {
+        CLobbyClient *client = (CLobbyClient *)user;
+        client->m_connected = true;
+        LB_25(client) = false;
+        LB_2C(client) = 0;
+        TagFieldGetString(TagFieldFind(ev->m_record, "NAME"), client->m_gameName, 0x20, "");
+        return;
+    }
+    int status = LobbyTranslateError(ev->m_error);
+    CLobbyClient *client = (CLobbyClient *)user;
+    client->m_failed = true;
+    client->m_busy = false;
+    client->m_resultCount = status;
+}
+
+// FUNCTION: 0x001baf10
+void LobbyGameCallback(LobbyApiRefT *lobby, int event, void *user)
+{
+    const SLobbyEvent *ev = (const SLobbyEvent *)event;
+    int error = ev->m_error;
+    CLobbyClient *client = (CLobbyClient *)user;
+    if (error == 0 || error == 'join' || error == 'ugam') {
+        client->m_connected = false;
+        LB_INGAME(client) = false;
+        client->m_userId = -1;
+        client->m_game = 0;
+        LB_25(client) = false;
+        LB_2C(client) = 0;
+        client->m_gameName[0] = 0;
+        client->m_aborted = true;
+        return;
+    }
+    int status = LobbyTranslateError(error);
     client->m_failed = true;
     client->m_busy = false;
     client->m_resultCount = status;
@@ -102,6 +336,14 @@ void LobbyCountCallback(LobbyApiRefT *lobby, int event, void *user)
     client->m_failed = true;
     client->m_busy = false;
     client->m_resultCount = status;
+}
+
+// FUNCTION: 0x001bb690
+// Slot 16: refreshes the list and reads its size.
+void CLobbyClient::Vfn16()
+{
+    LobbyListUpdate(m_3f0);
+    LobbyListCount(m_3f0);
 }
 
 // FUNCTION: 0x001bb910

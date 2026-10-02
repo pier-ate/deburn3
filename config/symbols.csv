@@ -1491,3 +1491,13 @@ address,name,kind,convention,confidence,source,notes
 0x001BB530,CLobbyClient::GetPlayerPing,func,"this=edi ret 8",likely,,
 0x001BC710,CLobbyClient::GetGameInfo,func,"this=ecx ret 4",likely,,
 0x001BA710,CLobbyClient::GetConfigUrl,func,"this=esi ret 8",likely,,
+0x001B8EF0,LobbyParseInts,func,"out=ebx str=eax",likely,r1_cg1,"9 comma separated ints"
+0x001B9740,CLobbyClient::Shutdown,func,"thiscall",likely,r1_cg1,"vtable 0x3AC6F8 slot 5"
+0x001B9970,CLobbyClient::SendGameLeave,func,"this=esi",likely,r1_cg1,"'glea'; returns 2"
+0x001B9A10,CLobbyClient::PollPlugState,func,"this=esi",likely,r1_cg1,"NetConnStatus('plug')"
+0x001B9FE0,CLobbyClient::CheckHostPresent,func,"this=eax",likely,r1_cg1,"1000-poll host timeout"
+0x001BA0E0,CLobbyClient::NotifyPlayersChanged,func,"this=esi",likely,r1_cg1,
+0x001BA4B0,LobbyRoomCallback,func,cdecl,likely,r1_cg1,"'ROOM' reply"
+0x001BA780,CLobbyClient::GetBuddyServer,func,"this=eax ret 0xC",likely,r1_cg1,
+0x001BAD10,LobbyJoinCallback,func,cdecl,likely,r1_cg1,"'NAME' reply"
+0x001BB690,CLobbyClient::PollList,func,thiscall,likely,r1_cg1,"vtable slot 16"

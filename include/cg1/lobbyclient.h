@@ -174,6 +174,18 @@ public:
     // by the password screen (frontend/online/onlinefe.h has SLobbyRequest).
     int  Join(const struct SLobbyRequest *request);
     int  GetFreeSlots();                // 0x1BCA00 (this=EAX): 0 unless connected to a game
+    // 0x1BC900 (this=ECX, ret 8; lobby vtable slot 50 called directly): sends the game's state record
+    // (r1-frontend: added; placeholder name and argument meanings).
+    void Func_1BC900(const void *record, int mode);
+    void Func_1BAF70();                 // 0x1BAF70 (this=ECX; r1-frontend: added, placeholder name)
+
+    // r1_cg1 additions (placeholder names). Non-virtual helpers of C_vt_003AC6F8.cpp.
+    bool PlayersChanged();              // 0x1B98A0 (this on the stack, ret 4; harness stand-in only)
+    int  SendGameLeave();               // 0x1B9970 (this=ESI): 'glea' for m_game, always 2
+    bool PollPlugState();               // 0x1B9A10 (this=ESI): cable-unplugged counter, logs out after 10 polls
+    bool NotifyPlayersChanged();        // 0x1BA0E0 (this=ESI): PlayersChanged() then the players callback (-1, arg)
+    bool CheckHostPresent();            // 0x1B9FE0 (this=EAX): leaves the game after 1000 polls without an owner
+    void GetBuddyServer(char *host, int size, int *port);   // 0x1BA780 (this=EAX, ret 0xC)
 
     // 0x001BB6B0 (thiscall, ret 0x18): calls `cb` for each matching player (placeholder name and
     // argument meanings; the callback reads its sixth argument's bit 1).
@@ -281,6 +293,10 @@ void LobbyIgnoreCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x020
 int  LobbyTranslateError(int code);     // 0x1BCA20 (code=ECX): lobby error code -> client status
 void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBF20
 void LobbyPlayCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1B9210
+void LobbyRoomCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BA4B0 (r1_cg1: reply with 'ROOM')
+void LobbyJoinCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BAD10 (r1_cg1: reply with 'NAME')
+// 0x1B8EF0 (out=EBX, str=EAX; r1_cg1): "a,b,c,..." -> nine integers.
+void LobbyParseInts(int *out, const char *str);
 void LobbyCountCallback(LobbyApiRefT *lobby, int event, void *user);    // 0x1BB310
 
 // The online library's memory hooks, called from the (non-LTCG) EA library: cdecl.
@@ -295,6 +311,12 @@ void LobbyApiCancel(void *request);                             // 0x1B35F0 (ICF
 int  _stricmp(const char *a, const char *b);
 const char *TagFieldFind(const char *record, const char *tag);   // 0x2134B0 (also cg1/netconn.h)
 int  TagFieldGetNumber(const char *field, int defval);          // 0x213DA0
+struct LobbyInfoT;
+LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag);       // 0x216460 (r1_cg1: also declared in frontend/online/screens_C_vt_003ABF34.h)
+void LobbyApiRemove(LobbyApiRefT *lobby, int kind, void *handle);   // 0x2163B0 (r1_cg1: placeholder)
+void LobbyApiCancelId(LobbyApiRefT *lobby, int id);             // 0x2162F0 (r1_cg1: placeholder)
+void LobbyApiDestroy(LobbyApiRefT *lobby);                      // 0x216EF0 (r1_cg1: placeholder)
+void LobbyFree4B0(void *p);                                     // 0x21BC30 (r1_cg1: placeholder)
 // EA's list behind CLobbyClient::m_3f0 (placeholder names): count at +0x14, entries at +0x40.
 int  LobbyListUpdate(void *list);                               // 0x21C310
 int  LobbyListCount(void *list);                                // 0x21C230
