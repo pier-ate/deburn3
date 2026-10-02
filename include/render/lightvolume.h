@@ -1,0 +1,34 @@
+// A projected-light volume (src/render/render_009.cpp, render_010.cpp): a box turned into eight
+// corners, a matrix, and the parameters 0x3A840/0x3AAD0 use to cull and draw the lit meshes.
+// One instance at 0x00549E50 (filled by 0x1ACE70). Names are placeholders.
+#ifndef RENDER_LIGHTVOLUME_H
+#define RENDER_LIGHTVOLUME_H
+
+#include "core/vec4.h"
+#include "core/matrix.h"
+
+struct CLightBox
+{
+    CVec4 max;                          // +0x00
+    CVec4 min;                          // +0x10
+};
+
+struct __declspec(align(16)) CLightVolume
+{
+    CVec4  corners[8];                  // +0x00 min, +z, +x+z, +x, then the same +y
+    CMatrix matrix;                     // +0x80 spin about z (when hasMatrix)
+    bool   hasMatrix;                   // +0xC0
+    char   _padC1[3];
+    int   *type;                        // +0xC4 (*type == 9: 24-byte vertices)
+    void  *vertexBuffer;                // +0xC8
+    int    rangeMode;                   // +0xCC 1: beyond near only, 2: inside near only
+    float  nearSq;                      // +0xD0
+    float  farSq;                       // +0xD4
+
+    void SetBox(const CLightBox &box);  // 0x38C60 (this in EAX, box in ECX)
+    void SetType(int *type);            // 0x393C0 (this in EAX, type in ESI)
+    void Setup(void *vb, int mode, const CLightBox &box, int *type, float nearSq, float farSq,
+               float spin, bool rotate);  // 0x3A740 (this=EDI vb=EAX mode=ECX rotate=BL, ret 0x14)
+};
+
+#endif

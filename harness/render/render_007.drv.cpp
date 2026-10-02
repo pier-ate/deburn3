@@ -1,0 +1,60 @@
+// Harness driver for src/render/render_007.cpp (run with rw.standins.cpp).
+#include "render/graphicsmgr.h"
+#include "render/trails.h"
+#include "race/playerflow.h"
+
+CGraphicsManager g_graphicsManager;
+CStreak *g_style;
+bool g_flagA, g_flagB;
+void (*g_hook)();
+
+CTrailDef g_trailDefs[8];
+char g_trailMemory[0x10000];
+int g_trailMemoryUsed = -1;
+CTrail *g_trails;
+float g_height, g_time;
+CVec4 g_pos, g_vel;
+int g_trailCount;
+void *g_trailItems;
+
+CPlayerFlow *g_flows;
+CStreak *g_streak;
+CVec4 g_sp, g_sc;
+float g_sf[6];
+int g_sOut;
+int g_flowOut;
+
+CVec4 g_la, g_lb, g_lr;
+float g_lt;
+
+#pragma inline_depth(0)
+static void CallLerp() { g_lr = Lerp(g_la, g_lb, g_lt); }
+#pragma inline_depth()
+
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    CallLerp();
+    // 0x182040: this in EAX, pos in EDX, nine pushes, result tested in AL.
+    if (g_streak->AddSegment(g_sp, g_sc, g_sf[0], g_sf[1], g_sf[2], g_sf[3], g_sf[4], g_sf[5], g_flagA, g_flagB))
+        g_sOut++;
+    // 0x45E60: `mov esi, flow; mov ecx, 2; call; test al,al`
+    if (!g_flows[0].TestFlag(2) && g_flows[0].TestFlag(5))
+        g_flowOut = 1;
+    // 0x17ED2B: Init on each trail (this in ESI, type in EAX).
+    CTrail *t = g_trails;
+    for (int i = 0; i < g_trailCount; i++, t++)
+        t->Init(i);
+    // 0x180384: big=false, height in XMM5, this/pos/vel/time pushed.
+    g_trails[0].AddPoint(g_flagA, g_height, g_pos, g_vel, g_time);
+    // 0x17F224: Clear on both pools of an item.
+    char *item = (char *)g_trailItems;
+    ((CTrailPool *)(item + 0x40))->Clear();
+    ((CTrailPool *)(item + 0x94))->Clear();
+
+    BeginTrails(g_flagB, g_flagA);
+    CStreak *s = g_style;
+    SetTrailBlend(s);
+    g_hook();
+    ResetTrailBlend(s);
+    EndTrails();
+}

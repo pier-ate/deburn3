@@ -1214,3 +1214,53 @@ address,name,kind,convention,confidence,source,notes
 0x0047A080,g_musicRandom,data,,guess,src/audio/audio_021.cpp,CRandom
 0x0073C610,g_playerCar,data,,likely,src/audio/audio_007.cpp,"racerPool[0]+0x2440"
 0x003EC424,g_sfxGainCScale,data,,guess,src/audio/C_vt_003AD174.cpp,0.3
+0x00045EE0,SetScreenBlurStates,func,cdecl,matched,src/render/render_023.cpp,
+0x000461C0,DrawScreenBlur,func,"params=eax",guess,disasm,"first full-screen blur pass (0x1AE68E)"
+0x000474D0,DrawScreenBlur2,func,"params=edi",guess,disasm,"second blur pass (0x1AE693)"
+0x0003D4A0,GetFormatBitsPerPixel,func,"format=eax",matched,src/render/graphicsmgr.cpp,
+0x0003D500,CreateTiledSurface,func,"tile=eax surface=edi 3 stack",matched,src/render/graphicsmgr.cpp,
+0x0003D620,CreateSurface,func,"surface=edi 3 stack",matched,src/render/graphicsmgr.cpp,
+0x00035C00,CStreak::AddSegment,func,"this=eax pos=edx 9 stack ret 0x24",guess,src/render/render_007.cpp,NONMATCHING
+0x00035D00,SetTrailBlend,func,"style=eax",matched,src/render/render_007.cpp,
+0x00035EA0,ResetTrailBlend,func,"style=eax",matched,src/render/render_007.cpp,
+0x00035F40,BeginTrails,func,cdecl,matched,src/render/render_007.cpp,
+0x00036070,EndTrails,func,,matched,src/render/render_007.cpp,
+0x00036220,CPlayerFlow::TestFlag,func,"this=esi bit=ecx",matched,src/render/render_007.cpp,
+0x00036250,CTrailPool::Init,func,"this=stack big=al def=ecx ret 4",guess,src/render/render_007.cpp,NONMATCHING
+0x000363C0,CTrailPool::Clear,func,"this=stack ret 4",matched,src/render/render_007.cpp,
+0x00036450,CTrail::Init,func,"this=esi type=eax",matched,src/render/render_007.cpp,
+0x000365D0,CTrail::AddPoint,func,"this=stack big=al height=xmm5 3 stack ret 0x10",guess,src/render/render_007.cpp,NONMATCHING
+0x00038C60,CLightVolume::SetBox,func,"this=eax box=ecx",matched,src/render/render_009.cpp,
+0x000393C0,CLightVolume::SetType,func,"this=eax type=esi",likely,disasm,
+0x0003A740,CLightVolume::Setup,func,"this=edi vb=eax mode=ecx rotate=bl 5 stack ret 0x14",guess,src/render/render_009.cpp,NONMATCHING
+0x00048680,SinCosVec,func,"ret=eax angle=stack",matched,src/render/C_vt_003AB368.cpp,
+0x000486E0,SinCosVec2,func,"ret=eax a,b=stack",matched,src/render/C_vt_003AB368.cpp,
+0x000487A0,CHudView::MoveSprite,func,"this=stack spr=eax to=ecx from=edx ret 4",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
+0x00048800,CBoostSprite::InitFlame,func,"this=stack pos=edx pivot=ecx ret 0xc",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
+0x0004AE40,DrawBoostFlames,func,cdecl,likely,disasm,"sprite draw callback"
+0x0004B1C0,CBoostSprite::InitGlow,func,"this=eax pos=edx pivot=ecx flames=esi",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
+0x0004B4D0,DrawBoostGlow,func,cdecl,likely,disasm,"sprite draw callback"
+0x0004BF10,CBoostFlames::Reset,func,"this=eax",matched,src/render/C_vt_003AB368.cpp,
+0x0004BFC0,CBoostBarWidget::Init,func,,likely,disasm,"12 callers in hud_009"
+0x0004C390,CBoostBarWidget::Animate,func,"this=esi dt=stack ret 4",likely,disasm,
+0x0004D310,CBoostBarWidget::UpdateGlow,func,"this=eax dt=stack ret 4",likely,disasm,
+0x0004D800,CBoostBarWidget::Update,func,thiscall,guess,src/render/C_vt_003AB368.cpp,NONMATCHING
+0x0004D830,CBoostBarWidget::SetFade,func,thiscall,matched,src/render/C_vt_003AB368.cpp,
+0x0004D8B0,CBoostBarWidget::AttachToPartner,func,"this=esi",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
+0x0004D940,CBoostBarWidget::AttachToSelf,func,"this=esi",guess,src/render/C_vt_003AB368.cpp,NONMATCHING
+0x003568C5,D3D_FreeTileTags,func,"index=ebx 2 stack ret 8",likely,disasm,"d3d8ltcg.lib internal (name descriptive)"
+0x0034E0E0,D3D_SetTileNoWait,func,"index=eax tile=ecx",likely,disasm,"d3d8ltcg.lib internal"
+0x00360A7F,XGEncodeResourceHeader,func,"cube=al height=ecx 8 stack ret 0x20",likely,disasm,"xgraphics/d3d lib internal (name descriptive)"
+0x004D65E4,g_graphicsManager.m_screenBlurPS,data,DWORD,likely,disasm,
+0x004D65E8,g_graphicsManager.m_screenBlurPS2,data,DWORD,likely,disasm,
+0x004D65EC,g_graphicsManager.m_trailVS,data,DWORD,likely,disasm,
+0x004D65F0,g_graphicsManager.m_trailPS,data,DWORD,likely,disasm,
+0x0045D190,g_trailsPassB,data,bool,likely,disasm,
+0x0045D191,g_trailsPassA,data,bool,likely,disasm,
+0x00418EA0,g_trailDefs,data,"CTrailDef[] stride 0x7C",likely,disasm,
+0x0047A270,g_trailMemory,data,"char[] trail point groups",likely,disasm,
+0x003F7318,g_trailMemoryUsed,data,"int (starts at -1)",likely,disasm,
+0x00549E50,g_lightVolume,data,CLightVolume,likely,disasm,
+0x003FD550,g_boostBarWidgets,data,"CBoostBarWidget[2] (0x3FD550, 0x3FE6A0)",guess,config/vtables.csv,
+0x003FCAA0,g_boostFlameSize,data,"CVec2 (360,28)",likely,disasm,
+0x003FCBE0,g_boostGlowSize,data,"CVec2 (210,26)",likely,disasm,

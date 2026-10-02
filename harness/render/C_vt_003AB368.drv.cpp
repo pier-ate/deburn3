@@ -1,0 +1,59 @@
+// Harness driver for src/render/C_vt_003AB368.cpp: the widget's virtuals are reached through the
+// vtable, so the driver calls them through a pointer; stand-ins for the big members follow.
+#include "render/boostwidget.h"
+#include "core/conv.h"
+
+CBoostBarWidget g_boostWidgets[2];      // 0x003FD550, 0x003FE6A0
+CBoostBarWidget *g_widget = &g_boostWidgets[0];
+float g_dt;
+bool g_fadeIn;
+int g_a, g_b;
+
+static void (*volatile g_hook)(int);
+
+// 0x4C390: this in ESI (used twice after a call, never written), dt on the stack, ret 4.
+void CBoostBarWidget::Animate(float dt)
+{
+    CONV_STACK(dt);
+    g_hook(0);
+    g_hook(m_flamePool);
+    g_hook((int)m_flame + (int)dt);
+}
+
+// 0x4D310: this in EAX (used before any call), dt on the stack, ret 4.
+void CBoostBarWidget::UpdateGlow(float dt)
+{
+    CONV_STACK(dt);
+    g_hook(m_poolId);
+    g_hook((int)dt);
+}
+
+// 0x4E1B0
+void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_hook((int)t + fadeIn + a + b); }
+void CHudWidget::Slot2(bool on, int state, int prevState) {}
+
+CVec4 SinCosVec(float angle);
+CVec4 SinCosVec2(float a, float b);
+CVec4 g_sc[2];
+float g_ang[2];
+
+CVec2 g_boostFlameSize, g_boostGlowSize;
+void DrawBoostFlames(CHudSprite *spr, void *ctx) { g_hook((int)spr + (int)ctx); }
+void DrawBoostGlow(CHudSprite *spr, void *ctx) { g_hook((int)spr - (int)ctx); }
+CHudSprite *g_spr[2];
+CVec2 g_piv, g_at;
+CVec4 g_tint;
+
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    // 0x4C0A9 / 0x4D2E2
+    CBoostBarWidget *bw = g_widget;
+    ((CBoostSprite *)g_spr[0])->InitFlame(g_at, g_piv, g_tint, &bw->m_flames);
+    ((CBoostSprite *)g_spr[1])->InitGlow(g_at, g_piv, &bw->m_flames);
+    g_boostWidgets[1].m_flames.Reset();
+    g_sc[0] = SinCosVec(g_ang[0]);
+    g_sc[1] = SinCosVec2(g_ang[0], g_ang[1]);
+    CHudWidget *w = g_widget;
+    w->Update(g_dt);
+    w->SetFade(g_dt, g_fadeIn, g_a, g_b);
+}

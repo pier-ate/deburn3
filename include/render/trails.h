@@ -1,0 +1,124 @@
+// Light-trail ribbons (src/render/render_007.cpp). Field names are placeholders.
+#ifndef RENDER_TRAILS_H
+#define RENDER_TRAILS_H
+
+#include "rw/rwcore.h"
+#include "core/vec4.h"
+
+enum ETrailBlend
+{
+    TRAILBLEND_ALPHA    = 0,            // src alpha, inverse src alpha
+    TRAILBLEND_SUBTRACT = 1,            // src alpha, one, reverse subtract
+    TRAILBLEND_ADD      = 2,            // src alpha, one
+};
+
+// One ribbon segment (0x30 bytes).
+struct CStreakSegment
+{
+    float pos[3];                       // +0x00
+    float time;                         // +0x0C
+    float colour[3];                    // +0x10
+    float alpha;                        // +0x1C
+    float outer;                        // +0x20 inner + width/2
+    float inner;                        // +0x24 width/2
+    float u;                            // +0x28
+    float v;                            // +0x2C
+};
+
+// A ring of segments.
+struct CStreakList
+{
+    CStreakSegment *segs;               // +0x00
+    int             count;              // +0x04
+    int             next;               // +0x08 written backwards
+    char            _padC[0x14 - 0xC];
+    float           interval;           // +0x14 minimum time between segments
+    float           lastTime;           // +0x18
+};
+
+// A light streak (car light trails): two segment rings, the texture and blend mode, and the
+// colours derived from its type. 0x34130 draws it (in EDI); 0x35A80 sets it up per frame.
+struct CStreak
+{
+    CStreakList lists[2];               // +0x00, +0x1C
+    void       *texture;                // +0x38 (D3D texture bound to stage 0)
+    char        _pad3C[0xBC - 0x3C];
+    float       time;                   // +0xBC
+    char        _padC0[0xF8 - 0xC0];
+    int         blend;                  // +0xF8 ETrailBlend
+
+    bool AddSegment(const CVec4 &pos, const CVec4 &colour, float time, float inner, float width,
+                    float u, float v, float alpha, bool force, bool second);    // 0x35C00
+};
+
+// One point of a ribbon: position and velocity.
+struct CTrailPoint
+{
+    CVec4 pos;                          // +0x00
+    CVec4 vel;                          // +0x10
+};
+
+// Points are stored in groups of four with their birth times first (0x90 bytes).
+struct CTrailGroup
+{
+    float       time[4];                // +0x00 (-9999 = unused)
+    CTrailPoint points[4];              // +0x10
+};
+
+// A ring of points carved out of the shared trail memory.
+struct CTrailRing
+{
+    CTrailGroup *groups;                // +0x00
+    int          count;                 // +0x04 points (multiple of 4)
+    int          next;                  // +0x08 next point to write
+    float        life;                  // +0x0C point lifetime (from CTrailDef; also its share of the pool)
+    float        lastTime;              // +0x10
+};
+
+// Tuning for one trail type (g_trailDefs, 0x00418EA0, stride 0x7C).
+struct CTrailDef
+{
+    float colour[4][4];                 // +0x00
+    float life[4];                      // +0x40 lifetime of each ring
+    float gravity;                      // +0x50
+    float drag;                         // +0x54
+    char  _pad58[0x60 - 0x58];
+    int   points;                       // +0x60 points for the normal pool
+    int   pointsBig;                    // +0x64 for the big pool (scaled by 2/3)
+    char  _pad68[0x7C - 0x68];
+};
+
+// Four rings sharing one point budget; `current` rotates through them.
+struct CTrailPool
+{
+    CTrailRing ring[4];                 // +0x00
+    int        current;                 // +0x50
+
+    void Init(bool big, const CTrailDef *def);      // 0x36250 (this on the stack, big in AL, def in ECX, ret 4)
+    void Clear();                                   // 0x363C0 (this on the stack, ret 4)
+};
+
+// One particle-trail emitter (owner+0x39DD0, set up by 0x17ED35).
+struct __declspec(align(16)) CTrail
+{
+    CVec4            colour[4];         // +0x00 def colours * 128
+    CTrailPool       pools[2];          // +0x40, +0x94
+    const CTrailDef *def;               // +0xE8
+
+    void Init(int type);                // 0x36450 (this in ESI, type in EAX)
+    void AddPoint(bool big, float height, const CVec4 &pos, const CVec4 &vel, float time);   // 0x365D0
+};
+
+extern CTrailDef g_trailDefs[];         // 0x00418EA0
+extern char g_trailMemory[];            // 0x0047A270
+extern int  g_trailMemoryUsed;          // 0x003F7318 (bytes; starts at -1)
+
+void SetTrailBlend(const CStreak *style);       // 0x35D00 (style in EAX)
+void ResetTrailBlend(const CStreak *style);     // 0x35EA0 (style in EAX)
+void BeginTrails(bool passB, bool passA);           // 0x35F40 (cdecl)
+void EndTrails();                                   // 0x36070
+
+extern bool g_trailsPassB;              // 0x0045D190
+extern bool g_trailsPassA;              // 0x0045D191
+
+#endif

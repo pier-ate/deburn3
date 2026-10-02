@@ -54,6 +54,7 @@ struct CPlayerFlow : CStateMachine
     bool             m_c47;             // +0xC47 set while the 0x3A9C3C state runs
     char             m_padC48[0xC50 - 0xC48];
 
+    bool TestFlag(int bit) const;       // 0x36220 (this=ESI, bit=ECX; src/render/render_007.cpp)
     void Func_167CE0(int what);         // 0x167CE0 (not decompiled; this=ESI, what on the stack, ret 4)
 };
 typedef char CheckSize_CPlayerFlow[sizeof(CPlayerFlow) == 0xC50 ? 1 : -1];

@@ -1,0 +1,73 @@
+// The HUD widget with vtable 0x003AB368 (src/render/C_vt_003AB368.cpp; two static instances at
+// 0x003FD550 and 0x003FE6A0). Its Update (0x4C390) animates segmented flames from a level at
+// +0x68C (+0xFC) in quarter steps, so it is probably the boost bar; names are placeholders.
+#ifndef RENDER_BOOSTWIDGET_H
+#define RENDER_BOOSTWIDGET_H
+
+#include "hud/hudwidget.h"
+
+// One flame particle (0x20 bytes); time -9999 = unused.
+struct CBoostFlameParticle
+{
+    float pos[4];                       // +0x00
+    float time;                         // +0x10
+    float _pad14[3];
+};
+
+// The flame particles and animation state, embedded at CBoostBarWidget+0x20 (0x4BFC0 passes
+// widget+0x20 as the flame sprite's draw context).
+struct CBoostFlames
+{
+    CBoostFlameParticle front[20];      // +0x000
+    CBoostFlameParticle back[20];       // +0x280
+    float       m_500[6];               // +0x500
+    bool        m_518[4];               // +0x518
+    float       m_51c;                  // +0x51C
+    float       m_time;                 // +0x520 (+= dt in Animate)
+    float       m_level;                // +0x524 (level / 4)
+    int         m_528;                  // +0x528
+    int         m_52c;                  // +0x52C
+
+    void Reset();                       // 0x4BF10 (this=EAX)
+};
+
+// The widget's two sprite kinds: the flame strip (draw 0x4AE40) and the glow (draw 0x4B4D0);
+// both carry the CBoostFlames as their draw context in CHudSprite +0x20.
+struct CBoostSprite : CHudSprite
+{
+    void InitFlame(const CVec2 &pos, const CVec2 &pivot, const CVec4 &colour, CBoostFlames *flames);   // 0x48800 (this on the stack, pos=EDX, pivot=ECX, ret 0xC)
+    void InitGlow(const CVec2 &pos, const CVec2 &pivot, CBoostFlames *flames);      // 0x4B1C0 (this=EAX, pos=EDX, pivot=ECX, flames=ESI)
+};
+void DrawBoostFlames(CHudSprite *spr, void *ctx);   // 0x4AE40
+void DrawBoostGlow(CHudSprite *spr, void *ctx);     // 0x4B4D0
+
+extern CVec2 g_boostFlameSize;          // 0x003FCAA0 (360, 28)
+extern CVec2 g_boostGlowSize;           // 0x003FCBE0 (210, 26)
+
+class CBoostBarWidget : public CHudWidget
+{
+public:
+    virtual void Update(float dt);                                  // 0x4D800
+    virtual void SetFade(float t, bool fadeIn, int a, int b);       // 0x4D830
+
+    void Animate(float dt);             // 0x4C390 (this=ESI, dt on the stack, ret 4)
+    void UpdateGlow(float dt);          // 0x4D310 (this=EAX, dt on the stack, ret 4)
+    void AttachToPartner();             // 0x4D8B0 (this=ESI)
+    void AttachToSelf();                // 0x4D940 (this=ESI)
+
+    CBoostFlames m_flames;              // +0x020
+    char         _pad550[0x560 - 0x550];
+    CHudSprite  *m_flame;               // +0x560 moved between this widget's and the partner's pools
+    char         _pad564[0x56A - 0x564];
+    bool         m_glow;                // +0x56A
+    char         _pad56B[0x690 - 0x56B];
+    CHudWidget  *m_partner;             // +0x690
+    float        m_slideTime;           // +0x694 (<0: no slide)
+    int          m_flamePool;           // +0x698 pool the flame sprite is in
+    CHudSprite  *m_partnerRoot;         // +0x69C
+    CVec2        m_slidePos;            // +0x6A0
+    bool         m_full;                // +0x6A8 faded fully in
+};
+typedef char CheckOffset_CBoostBarWidget[offsetof(CBoostBarWidget, m_full) == 0x6A8 ? 1 : -1];
+
+#endif

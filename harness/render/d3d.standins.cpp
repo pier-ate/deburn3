@@ -9,6 +9,7 @@
 // - D3DResource_AddRef (0x34C860): a copy of the real body. LTCG sees that it saves ESI and leaves
 //   ECX and D3D__pDevice alone, and callers depend on that.
 #include <xtl.h>
+#include "core/conv.h"
 
 // The part of the device object (what D3D__pDevice points to) that the inlined code uses.
 struct D3DDeviceState
@@ -24,6 +25,10 @@ struct D3DDeviceState
     char        _padEE0[0x1A04 - 0xEE0];
     D3DSurface *renderTarget;       // +0x1A04
     D3DSurface *zBuffer;            // +0x1A08
+    char        _pad1A0C[0x1AC0 - 0x1A0C];
+    D3DTILE     tiles[D3DTILE_MAXTILES];    // +0x1AC0
+    char        _pad1B80[0x1C28 - 0x1B80];
+    DWORD       tagAllocator[1];    // +0x1C28 (Z-compression tag allocator)
 };
 
 IDirect3DDevice8 *D3D__pDevice;                         // 0x0035FB48
@@ -234,3 +239,41 @@ void *volatile g_pinD3D[] = {
     (void *)&D3DDevice_GetRenderTarget2, (void *)&D3DDevice_GetDepthStencilSurface2,
     (void *)&D3DVertexBuffer_Lock2,
 };
+
+// 0x003568C5: releases a tile's Z-compression tags (tile index in EBX, two stack args, ret 8).
+// The index is homed in EBX by giving the stand-in two earlier-created long-lived locals (ESI,
+// EDI) and using it twice after an opaque call.
+void (*g_tagHook)(DWORD);
+DWORD g_tagA, g_tagB;
+void WINAPI D3D_FreeTileTags(DWORD index, DWORD *allocator, DWORD zOffset)
+{
+    CONV_STACK(allocator); CONV_STACK(zOffset);
+    DWORD a = g_tagA, b = g_tagB;
+    g_tagHook(*allocator + zOffset);
+    g_tagHook(a + index);
+    g_tagHook(b + index);
+    g_tagHook(a + b);
+}
+
+// 0x0034E0E0: index in EAX, tile in ECX, caller-pop.
+void (*g_tileHook)(DWORD);
+void D3D_SetTileNoWait(DWORD index, const D3DTILE *tile)
+{
+    g_tagA = index;
+    g_tagB = tile->Pitch;
+    g_tileHook(0);
+}
+
+// D3DDevice_SetTile (0x0034E1B0-ish), inlined by the game at 0x3D57A.
+__forceinline void WINAPI D3DDevice_SetTile(DWORD index, CONST D3DTILE *tile)
+{
+    D3D_BlockOnTime(DEV->gpuTime, 2);
+    if (tile == NULL) {
+        D3DDeviceState *dev = DEV;
+        D3D_FreeTileTags(index, dev->tagAllocator, dev->tiles[index].ZOffset);
+        memset(&dev->tiles[index], 0, sizeof(D3DTILE));
+    } else {
+        D3D_SetTileNoWait(index, tile);
+    }
+}
+void *volatile g_pinSetTile = (void *)&D3DDevice_SetTile;

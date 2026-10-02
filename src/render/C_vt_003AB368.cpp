@@ -1,0 +1,165 @@
+// C_vt_003AB368 (config/tu_split.csv tu 90, 0x48680-0x4DA90, .CRT$XCU segment 84).
+// A HUD widget (include/render/boostwidget.h) and the 2D library's sprite-pool helpers it uses.
+// The range is probably several files (the HUD bar draw callbacks, CRandom at 0x48760 and the
+// tuning tables of segment 84; docs/research/file-split.md).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "render/boostwidget.h"
+
+// FUNCTION: 0x00048680
+// sin and cos of an angle in x and y (z and w are left unset). Called from 0x4CCCC and the HUD
+// (0x5AD53).
+CVec4 SinCosVec(float angle)
+{
+    CVec4 r;
+    r.x = Sin(angle);
+    r.y = Cos(angle);
+    return r;
+}
+
+// FUNCTION: 0x000486e0
+// sin/cos of two angles: (sin a, cos a, sin b, cos b). Callers 0x5644E, 0x10302F, 0x189D06.
+CVec4 SinCosVec2(float a, float b)
+{
+    CVec4 r;
+    r.x = Sin(a);
+    r.y = Cos(a);
+    r.z = Sin(b);
+    r.w = Cos(b);
+    return r;
+}
+
+// FUNCTION: 0x00048800  (NONMATCHING: the store of pos.x is scheduled one instruction later; pivot*size via the CVec2 component product)
+// The flame strip: `pivot` (0..1) of the strip's size is placed at `pos`.
+void CBoostSprite::InitFlame(const CVec2 &at, const CVec2 &pivot, const CVec4 &tint, CBoostFlames *flames)
+{
+    pos = at - pivot * g_boostFlameSize;
+    size = g_boostFlameSize;
+    colour = tint;
+    draw = DrawBoostFlames;
+    *(CBoostFlames **)&u = flames;
+}
+
+// The intrusive list links in front of each pooled sprite (CHudView::AllocSprite returns node+8).
+struct CSpriteLink
+{
+    CSpriteLink *next;
+    CSpriteLink *prev;
+};
+
+// The part of a pool record (CHudPoolRec) the lists use.
+struct CSpritePoolList
+{
+    int          _pad0;
+    CSpriteLink *head;                  // record +0x08
+};
+
+// FUNCTION: 0x000487a0  (NONMATCHING: spr arrives on the stack instead of EAX; the from/to registers and the body line up)
+// Unlinks a sprite from one pool's list and pushes it onto the front of another's.
+void CHudView::MoveSprite(CHudSprite *spr, int fromPool, int toPool)
+{
+    CSpriteLink *link = (CSpriteLink *)((char *)spr - 8);
+    CSpritePoolList *from = (CSpritePoolList *)&pools[fromPool].pad04[0];
+    CSpritePoolList *to = (CSpritePoolList *)&pools[toPool].pad04[0];
+    if (link->next != NULL)
+        link->next->prev = link->prev;
+    if (link->prev != NULL)
+        link->prev->next = link->next;
+    else
+        from->head = link->next;
+    if (to->head == NULL) {
+        link->next = NULL;
+        link->prev = NULL;
+        to->head = link;
+    } else {
+        link->next = to->head;
+        to->head->prev = link;
+        link->prev = NULL;
+        to->head = link;
+    }
+}
+
+// FUNCTION: 0x0004d800  (NONMATCHING: the game has an `and esp,-8` frame here with no visible local)
+void CBoostBarWidget::Update(float dt)
+{
+    Animate(dt);
+    if (m_glow)
+        UpdateGlow(dt);
+}
+
+// FUNCTION: 0x0004d830
+void CBoostBarWidget::SetFade(float t, bool fadeIn, int a, int b)
+{
+    m_full = fadeIn && t == 1.0f;
+    if (a == 3) {
+        if (t == 1.0f)
+            AttachToPartner();
+    } else if (m_full || !fadeIn) {
+        AttachToSelf();
+    }
+    CHudWidget::SetFade(t, fadeIn, a, b);
+}
+
+// FUNCTION: 0x0004d8b0  (NONMATCHING: follows MoveSprite's convention)
+// Moves the flame into the partner widget's pool, parents it to the partner's root and starts the
+// slide-in from 150 units below.
+void CBoostBarWidget::AttachToPartner()
+{
+    int pool = m_partner->m_poolId + 1;
+    m_owner->players[m_player].view.MoveSprite(m_flame, m_flamePool, pool);
+    m_flamePool = pool;
+    m_flame->parent = m_partnerRoot;
+    m_slideTime = 0.0f;
+    CVec2 pos = m_slidePos;
+    pos.y += 150.0f;
+    m_partnerRoot->pos = pos;
+}
+
+// FUNCTION: 0x0004d940  (NONMATCHING: follows MoveSprite's convention)
+void CBoostBarWidget::AttachToSelf()
+{
+    int pool = m_poolId + 1;
+    m_owner->players[m_player].view.MoveSprite(m_flame, m_flamePool, pool);
+    m_flamePool = pool;
+    m_flame->parent = m_root;
+    m_slideTime = -1.0f;
+}
+
+// FUNCTION: 0x0004bf10
+void CBoostFlames::Reset()
+{
+    for (int i = 0; i < 20; i++) {
+        front[i].time = -9999.0f;
+        back[i].time = -9999.0f;
+    }
+    m_500[0] = 0.0f;
+    m_500[1] = 0.0f;
+    m_500[2] = 0.0f;
+    m_500[3] = 0.0f;
+    m_500[4] = 0.0f;
+    m_500[5] = 0.0f;
+    m_518[0] = false;
+    m_518[1] = false;
+    m_518[2] = false;
+    m_518[3] = false;
+    m_51c = 0.0f;
+    m_time = 0.0f;
+    m_level = 0.0f;
+    m_528 = 0;
+    m_52c = 0;
+}
+
+// FUNCTION: 0x0004b1c0  (NONMATCHING: `this` arrives on the stack here, in EAX in the game; body otherwise identical)
+// The glow sprite, untinted.
+void CBoostSprite::InitGlow(const CVec2 &at, const CVec2 &pivot, CBoostFlames *flames)
+{
+    *(CBoostFlames **)&u = flames;
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    pos = at - pivot * g_boostGlowSize;
+    size = g_boostGlowSize;
+    colour = white;
+    draw = DrawBoostGlow;
+}

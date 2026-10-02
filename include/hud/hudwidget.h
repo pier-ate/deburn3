@@ -92,6 +92,7 @@ struct CHudView
 
     CHudSprite *AllocSprite(int pool, CHudSprite *parent);     // 0x001C6850
     void        FreeSprite(int pool, CHudSprite *spr);          // 0x001C68C0 (this on the stack)
+    void        MoveSprite(CHudSprite *spr, int fromPool, int toPool);  // 0x000487A0 (this on the stack, spr=EAX, from=EDX, to=ECX, ret 4; src/render/C_vt_003AB368.cpp)
 };
 
 // One per local player, 0x70 bytes, at CHud + player * 0x70. AnchorPos (0x53BE0) and
