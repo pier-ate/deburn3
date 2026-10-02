@@ -148,11 +148,26 @@ def func_insns(code, va, end=None, limit=4096):
     """Linear disassembly until a ret/jmp that isn't skipped over by an earlier forward branch.
     `end` (the next known function start) is only used to recognise tail calls: an unconditional jmp
     past all earlier branches whose target lies outside [va, end) ends the function. Conditional
-    branches always extend the function, so a wrong start in the start list can't truncate it."""
-    out, reach = [], va
+    branches always extend the function, so a wrong start in the start list can't truncate it.
+    A switch's `jmp [reg*4 + table]` extends it to the furthest case target, and disassembly stops at
+    the first jump table (MSVC places the tables after the function's code)."""
+    out, reach, table_at = [], va, None
     for ins in md.disasm(code[:limit], va):
+        if table_at is not None and ins.address >= table_at:
+            break
         out.append(ins)
         is_imm = bool(ins.operands) and ins.operands[0].type == capstone.x86.X86_OP_IMM
+        if ins.mnemonic == "jmp" and ins.operands and ins.operands[0].type == capstone.x86.X86_OP_MEM:
+            m = ins.operands[0].mem
+            if m.scale == 4 and m.base == 0 and va < m.disp < va + len(code):
+                table_at = m.disp if table_at is None else min(table_at, m.disp)
+                o = m.disp - va
+                while o + 4 <= len(code):
+                    t = int.from_bytes(code[o:o + 4], "little")
+                    if not va <= t < m.disp:
+                        break
+                    reach = max(reach, t)
+                    o += 4
         if ins.mnemonic.startswith("j") and is_imm:
             t = ins.operands[0].imm
             tail = ins.mnemonic == "jmp" and ins.address >= reach and (t < va or (end is not None and t >= end))
