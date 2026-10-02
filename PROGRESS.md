@@ -162,6 +162,11 @@ byte-identity.
      - Add ClampF to maths.h.
      - **The two clashing CFileDevice classes** (core/loadqueue.h vs cg1/filedevice.h) must become one.
    - build/map/functions.csv gives 0x155F70 a size of 0xFFE; the real size is 0x5E.
+4a. [ ] **Wave 5+ uses model tiering** (user request, 2026-10-02):
+   - **Sonnet tier:** many agents on functions under about 0x100 bytes and boilerplate, with a fixed retry budget before marking NONMATCHING. They may only ADD declarations to headers.
+   - **Opus tier:** fewer agents on large functions, Sonnet's leftovers, shared-header edits and consolidation.
+   - **Pilot first:** after wave 4, give one Sonnet agent and one Opus agent comparable batches of about 40 small functions, then compare match rate and tokens per match.
+   - **Tooling:** build a size-sorted list of unattempted functions per TU, from build/map/functions.csv and src annotations, to feed the tiers.
 4b. [~] **Wave 4 LAUNCHED 2026-10-02**: 9 agents covering all 251 unstarted TUs (`config/waves/wave4.json`). Prompts are build/wave4_<KEY>.txt, from build/wave4_prompt.txt; reports go to docs/research/wave4-*.md. Agent IDs:
    - W4A frontend-flow: a2bc75c17cae753c9
    - W4B frontend-screens: a1e5cd8a75a4b8fcb
