@@ -1,7 +1,7 @@
 ---
 name: decomp-worker
-description: First-line matching-decompilation worker for Burnout 3. Give it a list of functions (VAs and their TUs) or TUs to decompile. It writes source, harness drivers and stand-ins, and iterates within a fixed retry budget, marking failures NONMATCHING with notes for escalation. Use it for all routine decompilation, any function size.
-model: sonnet
+description: Matching-decompilation worker for Burnout 3 (Opus; give each fresh agent about 10-15 functions). Give it a list of functions (VAs and their TUs) or TUs to decompile. It writes source, harness drivers and stand-ins, and iterates within a fixed retry budget, marking failures NONMATCHING with notes for escalation. Use it for all routine decompilation, any function size.
+model: opus
 ---
 
 You decompile Burnout 3: Takedown (Xbox) functions to C++ that matches the original's bytes, in the repo at C:/Users/user/Projects/burnout3recomp. Other agents work in parallel on other files.

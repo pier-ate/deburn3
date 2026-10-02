@@ -162,12 +162,8 @@ byte-identity.
      - Add ClampF to maths.h.
      - **The two clashing CFileDevice classes** (core/loadqueue.h vs cg1/filedevice.h) must become one.
    - build/map/functions.csv gives 0x155F70 a size of 0xFFE; the real size is 0x5E.
-4a. [~] **Pilot RUNNING:** Sonnet has 30 functions in 13 TUs, Opus 16 functions in 9 TUs (build/pilot_batches.json, prompts in build/pilot_*.txt, budget of 8 attempts per function). Reports go to docs/research/pilot-models-{sonnet,opus}.md. Compare matches per token. **Wave 5+ is Sonnet-first** (user request, 2026-10-02: rework is cheaper than Opus by default):
-   - **Sonnet takes every size**, small and large functions alike. When its retry budget runs out it marks the function NONMATCHING and notes what it tried. It may only ADD declarations to shared headers.
-   - **Opus is the escalation tier:** functions Sonnet failed outright (big diffs, or never compiled), plus shared-header edits, consolidation, tool bugs and research.
-   - **Pilot first:** compare a Sonnet agent and an Opus agent on comparable batches, then tune the retry budget and when to escalate.
-   - **Tooling:** done: `python tools/workqueue.py [--max-size 0x100] [--filter frontend] [--by-tu] [--csv out]`. Baseline 2026-10-02: 3,368 unattempted functions, 1.61 MB. Under 0x40: 444 functions, 15 KB. 0x40-0xFF: 1,273 functions, 187 KB (the Sonnet tier, 1,717 functions in all). 0x100-0x3FF: 1,269 functions, 658 KB. 0x400-0xFFF: 365 functions, 633 KB. 0x1000 and over: 17 functions, 112 KB.
-4b2. [~] **Wave 4 completion RUNNING on Sonnet** (decomp-worker instructions; 9 agents; prompts in build/w4s_<KEY>.txt; TU lists in build/wave4_remaining.json; pilot TUs excluded; functions of 0x600 bytes and over deferred). Agent IDs:
+4a. [x] **Pilot done** (docs/research/pilot-models.md). Sonnet used about 75k tokens per match against about 46k for Opus, and matched 38% of what it attempted against 67%. The user chose (2026-10-03) **Opus in small fresh batches** of about 10–15 functions per agent; Sonnet only does mechanical chores. `decomp-worker` now runs on Opus. Batches are cut from `tools/workqueue.py`. Keep only a few agents running at once, in distinct subsystems.
+4b2. [x] **Wave 4 Sonnet pass DONE** (all 8 agents and the frontend-online helpers integrated; harness 988/1356 at 10ed56a). Most of each group's list is still unattempted and goes to the Opus small-batch rounds (decomp-worker instructions; 9 agents; prompts in build/w4s_<KEY>.txt; TU lists in build/wave4_remaining.json; pilot TUs excluded; functions of 0x600 bytes and over deferred). Agent IDs:
    - A: a868ad1815f2866db
    - B: a122a0526f69367b0
    - C: a3f243fb34de0e540
