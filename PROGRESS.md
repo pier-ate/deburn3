@@ -145,7 +145,23 @@ byte-identity.
    - Switch rule: write cases in the order their code appears, and duplicate identical case bodies instead of sharing labels.
    - Not started (gameplay): track_001/002, physics_003, score_005/007, gamemodes_003, ai_018, vehiclephysics 0x132D10/0x134AC0.
    - Not started (game/world/net): game_010, world_001/002/004/008/009/010, trackbloom, net_001, netsession, online/C_vt_003ABE64, statkeys, camera_007/008, C_vt_003A9384, vehicle_007/008/009, plus the large functions in started TUs.
-4c. [~] **Wave 3 LAUNCHED 2026-10-02**: 8 agents, 166 TUs, levels <=11 plus carry-over (`config/waves/wave3.json`; reports go to docs/research/wave3-*.md). If interrupted by the session limit, resume each by its agent ID or relaunch with "continue from partial files". When done: integrate (verify, symbols, commit), run a post-wave-3 consolidation, then wave 4 (levels 12+).
+4h. [ ] **Wave-3 cg1 + audio follow-ups** (9175ca2, 34a27c6):
+   - **cg1:** 8 TUs not started: online_001, C_vt_003AC6F8, render2d_001, audioengine, render2d_004/005/006, math_001 (leads are in wave3-cg1.md). online_010 is a memory pool, a packed table and a sphere tree, not online code.
+   - **cg1 header merges:**
+     - CPadDevice (game/input.h) → cg1/xinputpad.h.
+     - CNetTransport (net/netsession_min.h) → cg1/xnetlink.h.
+     - CNetPlayer gets the message-slot methods.
+     - online_007 still uses the old buddyclient signatures.
+   - **audio:** not attempted: vehicleaudio (26 functions), audio_015 (50), audio_020 (CMusicPlayer, 45), soundmgr, and three vehicleaudioai functions.
+   - **audio: switch audio_005 and audio_009 to harness/audio/soundcore.standins.h.** The escaping stand-ins take them from 40→11 and 76→9 diff lines.
+   - **audio header merges:**
+     - musicplayer.h moves to audio.
+     - New fields in racers.h and carentity.h.
+     - options.h overlaps CSoundMgr.
+     - Add ClampF to maths.h.
+     - **The two clashing CFileDevice classes** (core/loadqueue.h vs cg1/filedevice.h) must become one.
+   - build/map/functions.csv gives 0x155F70 a size of 0xFFE; the real size is 0x5E.
+4c. [x] **Wave 3 DONE 2026-10-02** (all 8 agents integrated; render continuation E2 still running): 8 agents, 166 TUs, levels <=11 plus carry-over (`config/waves/wave3.json`; reports go to docs/research/wave3-*.md). If interrupted by the session limit, resume each by its agent ID or relaunch with "continue from partial files". When done: integrate (verify, symbols, commit), run a post-wave-3 consolidation, then wave 4 (levels 12+).
 4. [x] Wave 1 **done** (all 6 agents integrated). [~] **Wave 2 LAUNCHED 2026-10-02** (**all 7 done and committed**) (all 7 were interrupted by the session limit and resumed via SendMessage; if interrupted again, resume each by its agent ID or relaunch with "continue from partial files") (7 agents, `config/waves/wave2.json`; reports go to docs/research/wave2-*.md; they also apply the validated recipe patches and the render merges). When they report: verify each with progress.py, merge symbols/split notes, commit, check for regressions, then plan wave 3 (levels 5+). Was: launch once the consolidation agent finishes (shared headers settle) and, ideally, once the convention recipes land. Candidates are levels 0–4 not yet started, grouped by subsystem in `config/waves/wave2_candidates.json`. Give each agent one subsystem, smallest/lowest level first, with the workflow and recipes. Earlier plan: (6 agents, 94 leaf TUs; `config/waves/wave1.json`; bottom-up levels in `config/waves/tu_levels.json`, 100 level-0 TUs). When they report: integrate, apply the state-machine migration from wave1-cg1.md, commit, then plan wave 2 (the remaining level-0 TUs plus level 1+). Original wave-1 plan: compute a bottom-up TU order (callees first) from `build/map/calls.csv` and
    `config/tu_split.csv`. Launch about 6 agents per wave with about 8 TUs each, in disjoint subsystems.
    Integrate, commit, update progress. Repeat waves.
