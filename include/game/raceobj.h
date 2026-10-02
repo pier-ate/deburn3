@@ -94,6 +94,13 @@ struct CRaceObj
     bool Is370();
     bool Is390();
 
+    // R1 game batch (src/game/gameobj.cpp). Names are placeholders.
+    bool StartTask();                   // 0x00016E00 (this=EDI): sound service, current->Start(), frame step
+    void UpdateCurrent();               // 0x00017060 (this on the stack, ret 4): net session + current->Update()
+    void RenderCurrent();               // 0x000171A0 (this on the stack, ret 4): screen offset, current->Render()
+    bool BeginTask();                   // 0x00017250 (this=EAX)
+    void SetUsLanguage(const char **globalBank, const char **headBank);   // 0x000173B0 (EAX, ECX, this on the stack)
+
     // frontend/screens/headdu.cpp (W4B): install a loaded text bank file (Data/Global??.bin as
     // g_textBank at +0x2E18C, Data/Head??.bin at +0x2E190) and relocate its string offsets.
     // this=ECX, data=EAX. MERGE ITEM: the two banks should be fields here.

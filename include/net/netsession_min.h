@@ -162,6 +162,7 @@ struct CNetSession
     bool IsGameOwner();                         // 0x0FD660 (this=ESI)
     bool IsLastRanked();                        // 0x0FCD00 (this=ESI)
     void Func_FC990();                          // 0x0FC990 (this=ESI)
+    void Func_FC710();                          // 0x0FC710 (this=ESI; R1: called by CRaceObj::UpdateCurrent)
     void Func_1B7EB0();                         // 0x1B7EB0 (this on the stack, ret 4; not decompiled)
     // W4C (added; placeholder names): called by the online front-end screens.
     void Func_1B7CC0();                         // 0x1B7CC0 (this=ESI): walks m_players
@@ -179,6 +180,7 @@ struct CNetSession
     // session on the Xbox Live link (session+0x92A8, 0x57BC28).
     bool Func_1B7A40(int a, int b, float time, class CXNetLink *link);
     int  ErrorTextId(int code);                 // 0x0FE7D0 (code=EAX, this on the stack, ret 4): text id for a lobby error
+    void Func_FD6B0();                          // 0x0FD6B0 (this=EAX; r1-frontend: added, placeholder name)
 };
 
 // 0x0045B9C0 g_pal50Hz is declared in input/options.h.

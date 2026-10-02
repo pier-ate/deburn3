@@ -21,6 +21,7 @@ struct CFeObject
     void *m_screen;                     // +0x1F0 the current screen (0x557A70)
 
     void Reset();                       // 0x63670 (this=EAX)
+    void Func_636D0();                  // 0x636D0 (this=ESI; R1: called by CRaceObj::BeginTask)
     bool CloseScreen();                 // 0x27D20 (this=EAX): resets the front end if a screen is up
 };
 extern CFeObject g_feObject;            // 0x00557880

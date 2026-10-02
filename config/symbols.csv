@@ -1516,3 +1516,19 @@ address,name,kind,convention,confidence,source,notes
 0x0021B100,LobbySessionGetError,func,cdecl,likely,r2_cg1,
 0x0021B5D0,LobbySessionSend,func,cdecl,likely,r2_cg1,
 0x0021C2D0,LobbyListAdvance,func,cdecl,likely,r2_cg1,
+0x00015510,CRandomGen::Next,func,"this=eax ret eax",matched,src/game/gameobj.cpp,"two-word RNG step"
+0x00015530,CViewSlot::SetName,func,"this=eax src=ecx",matched,src/game/gameobj.cpp,"inlined WStrNCpy(name,src,9); slots at 0x4CFAD0 stride 0x24"
+0x00015750,RwXbSetRenderStateOOL,func,"state=eax value=edx",matched,src/game/gameobj.cpp,"out-of-line copy of the rwcore.h inline"
+0x00016E00,CRaceObj::StartTask,func,"this=edi ret al",matched,src/game/gameobj.cpp,"0xEB bytes; 0x16E40 is not a function"
+0x00017060,CRaceObj::UpdateCurrent,func,"this on stack ret 4",matched,src/game/gameobj.cpp,
+0x000171A0,CRaceObj::RenderCurrent,func,"this on stack ret 4",matched,src/game/gameobj.cpp,
+0x00017250,CRaceObj::BeginTask,func,"this=eax ret al",matched,src/game/gameobj.cpp,
+0x000173B0,CRaceObj::SetUsLanguage,func,"this on stack ret 4",matched,src/game/gameobj.cpp,"Data/GlobalUs.bin Data/HeadUs.bin"
+0x00017310,CRaceObj::IsShowingReplay,func,"this=eax ret al",matched,src/game/gameobj.cpp,"mode slot36==6 or slot37 in 3..5"
+0x000FC710,CNetSession::Func_FC710,func,"this=esi",guess,disasm,
+0x000636D0,CFeObject::Func_636D0,func,"this=esi",guess,disasm,
+0x001AA720,CEntityMgr::Func_1AA720,func,"this on stack ret 4",guess,disasm,
+0x004D6198,g_screenOffset,data,CVec2,likely,src/game/gameobj.cpp,"= g_screenOffsetX/Y"
+0x004D61A0,g_screenLast,data,CVec2,likely,src/game/gameobj.cpp,
+0x004D618C,g_screenAccumX,data,float,likely,src/game/gameobj.cpp,"Y at 0x4D6190"
+0x00649B9B,g_taskFlag649B9B,data,char,guess,src/game/gameobj.cpp,"copy of current task byte +0x1B4"

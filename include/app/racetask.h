@@ -162,6 +162,7 @@ class CEntityMgr
 public:
     void BeginFrame();                  // 0x001AE2A0 (this=ESI)
     void BeginReplayFrame();            // 0x001AE2F0 (this=ESI)
+    void Func_1AA720();                 // 0x001AA720 (this on the stack, ret 4; R1: called by CRaceObj::UpdateCurrent)
 };
 extern CEntityMgr g_entityMgr;          // 0x0060EA00
 
