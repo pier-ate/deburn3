@@ -14,7 +14,7 @@ The current status comes first, followed by a dated log of session milestones (n
 | 5. The final link | ⏳ |
 
 **Matched in harness (research cases):** 22 real game functions (7 Phase 1 + 15 from the flags investigation).
-**Matched in `src/` (`tools/progress.py`, harness evidence only):** 155 / 220 attempted; 3.56% of 4,358 game functions; 23,020 / 1,755,448 bytes (1.31%). **Whole-program LTCG link (`tools/ltcgfull.py`):** 91 / 220 annotated functions match. Nothing is proven byte-identical until the final full-link SHA-1. **In the build:** 0 (no build yet).
+**Matched in `src/` (`tools/progress.py`, harness evidence only):** 378 / 490 attempted; 8.67% of 4,358 game functions; 53,972 / 1,755,448 bytes (3.07%). **Whole-program LTCG link (`tools/ltcgfull.py`):** 200 / 491 annotated functions match. Nothing is proven byte-identical until the final full-link SHA-1. **In the build:** 0 (no build yet).
 
 ### Phase 1 checklist
 
@@ -51,7 +51,7 @@ byte-identity.
    harness/, include/ and its docs/research/wave1-*.md). Resume it by messaging the same agent (it keeps its context)
    or relaunch it with "continue from the existing partial files". Then integrate and commit as usual.
 1. [ ] Integrate the HUD pilot (src/hud, include/hud, harness/hud, docs/research/pilot-hud.md) when it reports; commit.
-2b. [ ] **Post-wave-2 consolidation** (one agent, no regressions, after all wave-2 agents report; collect from every docs/research/wave2-*.md):
+2b. [~] **Post-wave-2 consolidation (launched after wave 2 finished)** (one agent, no regressions, after all wave-2 agents report; collect from every docs/research/wave2-*.md):
    - `CNetPlayer::m_inSlots` (net/netsession_min.h) starts at +0x2C, not +0x34; netsession_min.h should include
      cg1/lobbyclient.h, the fuller `CLobbyClient`, vtable 0x3AC6F8;
    - share `xmvmovie.h` with moviectl;
