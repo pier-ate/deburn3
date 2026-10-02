@@ -23,12 +23,12 @@ CLAUDE.md, docs/DECOMP_WORKFLOW.md, docs/research/ltcg-conventions.md, docs/rese
 - A harness MATCH is per-function evidence only. Never call anything "byte-identical".
 
 ## Deliverable
-Don't write a report file. Put the whole report in your **final message**; the coordinator files it
-under docs/research/. It holds:
+Write the report as plain text to `build/reports/<task name>.txt` (create the directory if needed).
+It's a working file, not documentation; the coordinator files it under docs/research/. It holds:
 - a table of `va | size | MATCH / NONMATCHING / not-compiling / not-attempted | attempts | note`;
 - new matching rules;
 - split corrections, with exact addresses;
 - merge items for header owners;
 - proposed config/symbols.csv rows, one per line, in exactly the format
   `0x%08X,name,kind,convention,confidence,source,notes` (only addresses not already in the file).
-Keep the prose terse.
+Final message: at most 5 lines, with the counts (matched/attempted/assigned) and the report path.
