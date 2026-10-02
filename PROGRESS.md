@@ -167,6 +167,17 @@ byte-identity.
    - **Opus is the escalation tier:** functions Sonnet failed outright (big diffs, or never compiled), plus shared-header edits, consolidation, tool bugs and research.
    - **Pilot first:** compare a Sonnet agent and an Opus agent on comparable batches, then tune the retry budget and when to escalate.
    - **Tooling:** done: `python tools/workqueue.py [--max-size 0x100] [--filter frontend] [--by-tu] [--csv out]`. Baseline 2026-10-02: 3,368 unattempted functions, 1.61 MB. Under 0x40: 444 functions, 15 KB. 0x40-0xFF: 1,273 functions, 187 KB (the Sonnet tier, 1,717 functions in all). 0x100-0x3FF: 1,269 functions, 658 KB. 0x400-0xFFF: 365 functions, 633 KB. 0x1000 and over: 17 functions, 112 KB.
+4b2. [~] **Wave 4 completion RUNNING on Sonnet** (decomp-worker instructions; 9 agents; prompts in build/w4s_<KEY>.txt; TU lists in build/wave4_remaining.json; pilot TUs excluded; functions of 0x600 bytes and over deferred). Agent IDs:
+   - A: a868ad1815f2866db
+   - B: a122a0526f69367b0
+   - C: a3f243fb34de0e540
+   - D: ae79029817f4a54af
+   - E: a6b98fb07838f7f40
+   - F: a6cfd69b90c3b552d
+   - G: af719c5e0c3bb9b6b
+   - H: a1d981248b1cec719
+   - I: a3fb08441ef579370
+   Reports go to docs/research/wave4-<group>.md. After it: send the escalation set (NONMATCHING plus the deferred large functions) to decomp-escalation (Opus).
 4b. [x] **Wave 4 STOPPED EARLY 2026-10-02** to save usage. Its partial work is committed in 9a48627: harness 776/1021, 0 lost; there are no reports. The remaining TUs go to the Sonnet-first tier. Original launch:: 9 agents covering all 251 unstarted TUs (`config/waves/wave4.json`). Prompts are build/wave4_<KEY>.txt, from build/wave4_prompt.txt; reports go to docs/research/wave4-*.md. Agent IDs:
    - W4A frontend-flow: a2bc75c17cae753c9
    - W4B frontend-screens: a1e5cd8a75a4b8fcb
