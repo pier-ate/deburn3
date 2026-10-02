@@ -7,6 +7,11 @@ bool g_fe_4D617E;
 CVec4 g_feColourHighlight;
 #define ONL_WIDGETMGR
 #define ONL_CDDD0
+#define ONL_FEFREE
+#define ONL_ERRORTEXT
+#define ONL_PROMPTTEXTS
+#define ONL_CCC90
+#define ONL_LOBBY
 #define ONL_ALIGNED_CALLEE
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
@@ -14,6 +19,33 @@ CVec4 g_feColourHighlight;
 // The colours sit inside the front-end object at 0x557880, whose address escapes (recipe 7).
 void *volatile g_escapeColours[] = { &g_feFade, &g_feColourHighlight };
 extern const int g_onlineRowTexts2[]; const int g_onlineRowTexts2[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+static void *volatile g_crtEsc[8];
+extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...)
+{
+    g_crtEsc[3] = buf;
+    g_crtEsc[4] = (void *)fmt;
+    buf[0] = fmt[0];
+    buf[n - 1] = 0;
+    return 0;
+}
+PIN_FUNC(_snprintf);
+// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
+static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }
+PIN_FUNC(Utf8Sink);
+void Utf8ToUnicode(UTF16 *dst, const char *src, int size)
+{
+    CONV_STACK(size);
+    g_crtEsc[5] = dst;
+    Utf8Sink(1, src);
+    g_onlClob();
+    g_onlSink[24] += size;
+}
+bool g_fe_55490A, g_fe_55494A;
+short g_fe_554948;
+void *g_fe_554954;
+void *volatile g_escape4900[] = { &g_fe_55490A, &g_fe_55494A, &g_fe_554948, &g_fe_554954 };
+void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
+void C_vt_003AB5D8::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[9] = 1; }
 void FeDrawIcon() { g_onlSink[1] = 11; }
 void FeDrawIconText() { g_onlSink[2] = 22; }
 void FeDrawCell() { g_onlSink[4] = 33; }
@@ -40,7 +72,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
     g_screenFriends.SetRowIcon(index > 3, index);
     g_screenFriends.SetRowHeader(index, index + 1);
     g_screenFriends.SetRowLabel(index, index + 2);
+    g_screenFriends.SetRowCount(index, index + 1, index + 3);
     AlignedCaller1();
     AlignedCaller2(index);
+    g_screenFriends.ShowLobbyError(index);
     return r;
 }

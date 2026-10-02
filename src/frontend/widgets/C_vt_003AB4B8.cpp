@@ -8,7 +8,7 @@
 #include "game/input.h"
 #include "core/conv.h"
 
-// FUNCTION: 0x000c2df0
+// FUNCTION: 0x000c2df0 (NONMATCHING 0x2c bytes shorter; the game keeps the slot counter/car in stack slots and calls 0x17750 with EDX; callees unmatched conventions; tried: 1 form)
 // Slot 0: create or free the badge of each local player as their controller goes away or comes
 // back; nothing is shown while every active pad is connected.
 void C_vt_003AB4B8::Slot0(int arg)
@@ -33,7 +33,7 @@ void C_vt_003AB4B8::Slot0(int arg)
     Reset();
 }
 
-// FUNCTION: 0x000c2ed0
+// FUNCTION: 0x000c2ed0 (NONMATCHING the game frees the two entry pairs with one shared (layer+1)*16 and out-of-line Free for the backdrop; mine inlines 0x82 bytes more; tried: 1 form)
 void C_vt_003AB4B8::Reset()
 {
     CONV_STACK_THIS();
@@ -52,8 +52,8 @@ void C_vt_003AB4B8::Reset()
     }
 }
 
-// FUNCTION: 0x000c3260
-void C_vt_003AB4B8::FreeEntry(int slot)
+// FUNCTION: 0x000c3260 (NONMATCHING slot arrives in EBX (byte) and Free is out-of-line in the game; mine takes it on the stack; tried: 1 form)
+void C_vt_003AB4B8::FreeEntry(unsigned char slot)
 {
     if (m_label[slot]) {
         g_feTexDict.Free(m_label[slot], m_layer + 1);
@@ -63,7 +63,7 @@ void C_vt_003AB4B8::FreeEntry(int slot)
     }
 }
 
-// FUNCTION: 0x000c32a0
+// FUNCTION: 0x000c32a0 (NONMATCHING one byte; CVec2 temporaries copied in a different order; tried: 1 form)
 // A half-transparent black rectangle over the whole screen.
 void C_vt_003AB4B8::MakeBackdrop()
 {

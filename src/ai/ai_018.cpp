@@ -41,12 +41,12 @@ void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
     }
 }
 
-// FUNCTION: 0x00179c90
+// FUNCTION: 0x00179c90  (NONMATCHING: convention and maths written out; the game has flow=ECX, racer=EDI, view=EBX, fx=ESI and the bar on the stack, flags tested before the ToMatrix calls; this build homes racer/bar differently. 4 attempts)
 // Steering lean of the boost blur: the blur centre follows how much the car turns against the
 // flow's orientation, scaled by the boost bar. Both branches measure the car's direction
 // (the matrix up row, or the previous direction while bit 5 of the flow's flags is set).
-void ComputeBoostFx(CBoostFx *fx, CPlayerFlow *flow, CRacer *racer, const CBoostView *view,
-                    const CBoostBar *bar)
+void ComputeBoostFx(CPlayerFlow *flow, const CBoostBar *bar, const CBoostView *view, CRacer *racer,
+                    CBoostFx *fx)
 {
     float t = bar->m_04;
     float u = bar->m_04;
@@ -97,7 +97,7 @@ void ComputeBoostFx(CBoostFx *fx, CPlayerFlow *flow, CRacer *racer, const CBoost
     fx->m_0c = fx->m_0c * (view->m_74 * inv * 0.75f);
 }
 
-// FUNCTION: 0x00179fd0
+// FUNCTION: 0x00179fd0  (NONMATCHING: not compared in detail; depends on ComputeBoostFx's convention)
 // Boost blur parameters for a racer: the live values while the racer is boosting (or its player
 // flow is in the right state), the neutral ones otherwise.
 void SetupBoostFx(CRacer *racer, const CBoostView *view, CBoostFx *fx)
@@ -109,7 +109,7 @@ void SetupBoostFx(CRacer *racer, const CBoostView *view, CBoostFx *fx)
         unsigned __int64 flags = flow->m_flags;
         if ((flags & 4) || (flags & 8) || (flags & 0x10) || flow->TestFlag(5)) {
             fx->m_58 = racer->progress.boostBar.m_08 * 0.4f + 0.5f;
-            ComputeBoostFx(fx, flow, racer, view, &racer->progress.boostBar);
+            ComputeBoostFx(flow, &racer->progress.boostBar, view, racer, fx);
             fx->m_94 = 0.0f;
             return;
         }

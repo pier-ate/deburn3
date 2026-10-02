@@ -1,7 +1,8 @@
 // Sound-effect cues of the CSfxPlayer (0x00411560) and its Play entry point (config/tu_split.csv
 // tu 397, 0x13E980-0x1418A0, .CRT$XCU segment 378; header blocks H1 H2 H3 H5 H4). vtable 0x3AD188.
-// Only the cue tail 0x140FE0-0x1418A0 is decompiled; 0x13E980-0x140FE0 (the vtable 0x3AD188
-// class) is not attempted yet. Sound ids are base-40 names (build/agent_w3d/cgs.py).
+// Decompiled: CAudioGame::Init, GetGameBankName, the listener control (vtable 0x3AD188),
+// LoadBanks, PlayTakedownHit and the cue tail. Not yet: 0x13EA20-0x13FE10 bodies, 0x1401F0-0x140D30.
+// Sound ids are base-40 names (build/agent_w3d/cgs.py).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "audio/sfxplayer.h"
 #include "audio/soundmgr.h"

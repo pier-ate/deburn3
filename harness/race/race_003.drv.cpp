@@ -38,6 +38,7 @@ struct CDummyOwner : CStateMachine
     virtual void Notify(int a, int b) { g_sink = a * b; g_fp(); }
 };
 CDummyOwner g_dummyOwner;
+CPlayerFlow g_flowDummy;   // keeps the vtable (and Shutdown) alive
 struct CModeObject { char pad[4]; };
 CModeObject *g_activeMode;
 CModeObject  g_splitMode;

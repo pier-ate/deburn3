@@ -15,7 +15,7 @@ public:
 
     void Reset();                       // 0xC2ED0 (this on the stack, ret 4): frees everything
     void CreateEntry(int slot, int car);    // 0xC2FC0 (this=EBX, both on the stack, ret 8)
-    void FreeEntry(int slot);           // 0xC3260 (this=ESI, slot=EBX)
+    void FreeEntry(unsigned char slot);           // 0xC3260 (this=ESI, slot=EBX)
     void MakeBackdrop();                // 0xC32A0 (this=ESI)
 
     CFeSprite *m_backdrop;              // +0x0C

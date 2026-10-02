@@ -2,7 +2,42 @@
 // 244: headers H1 H2 H3 H5 H4 H6).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include <stdio.h>
 #include "frontend/online/screens_C_vt_003ABE7C.h"
+#include "cg1/wstring.h"
+
+// FUNCTION: 0x0009c790 ?ShowLobbyError@COnlineScreen3ABE7C@@
+// Closes the list's widgets and shows the lobby error `code` as a prompt (-0x26: the "full" text).
+void COnlineScreen3ABE7C::ShowLobbyError(int code)
+{
+    m_state = 4;
+    if (g_fe_55490A)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    if (g_fe_55494A) {
+        g_fe_55494A = false;
+        if (g_fe_554954) {
+            g_feTexDict.Free(g_fe_554954, g_fe_554948);
+            g_fe_554954 = 0;
+        }
+    }
+    if (g_fe_55496A) {
+        g_fe_55496A = false;
+        g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
+        if (g_fe_554994) {
+            g_feTexDict.Free(g_fe_554994, g_fe_554968);
+            g_fe_554994 = 0;
+        }
+        g_fe_554990 = 0;
+    }
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    if (g_widgetMgr.m_w6078.m_active)
+        g_widgetMgr.m_w6078.Release();
+    if (code == -0x26)
+        FeSetPrompt(2, g_textBank->strings[0xC9D], 0, false);
+    else
+        FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
+}
 
 // FUNCTION: 0x0009cb10 ?IsEntryJoinable@COnlineScreen3ABE7C@@
 // An entry can be joined if it has room, is not blocked or full-flagged, is valid, and matches the
@@ -93,6 +128,27 @@ void COnlineScreen3ABE7C::SetRowLabel(int row, int textIndex)
         Label(row * 5 + 8).colour = g_feFade.colour;
     else
         Label(row * 5 + 8).colour = g_feColourHighlight;
+}
+
+// FUNCTION: 0x0009e7d0 ?SetRowCount@COnlineScreen3ABE7C@@
+// Writes "cur/max" into the row's text buffer (or clears the cell for cur = -1) and tints it.
+void COnlineScreen3ABE7C::SetRowCount(int cur, int row, int max)
+{
+    if (cur == -1) {
+        Cell(row * 5 + 9).drawText = 0;
+        Cell(row * 5 + 9).draw = 0;
+        return;
+    }
+    char text[8];
+    _snprintf(text, 6, "%d/%d", cur, max);
+    Utf8ToUnicode(m_rowText[row], text, 6);
+    Cell(row * 5 + 9).drawText = FeDrawCellText;
+    Cell(row * 5 + 9).draw = FeDrawCell;
+    char ok = IsEntryJoinable(row);
+    if (ok)
+        Label(row * 5 + 9).colour = g_feFade.colour;
+    else
+        Label(row * 5 + 9).colour = g_feColourHighlight;
 }
 
 // FUNCTION: 0x0009ea00 ?HideDialog@COnlineScreen3ABE7C@@

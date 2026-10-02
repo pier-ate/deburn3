@@ -45,12 +45,16 @@ struct C_vt_003AAE48 : CStatusTable
     virtual int  TryLock(int type, int index);
     virtual void SetDone(int type, int index);
     virtual int  GetValue(int type);
+    int GetOwnerValue(int type, int index);
     CLock m_locks[6];
     void *m_buffers[3];
 };
 
 C_vt_003AAE28 g_saveFlowObj;
 C_vt_003AAE48 g_status;                 // 0x003F9CC0
+
+typedef int (C_vt_003AAE48::*PFN_Owner)(int, int);
+PFN_Owner volatile harness_pin_owner = &C_vt_003AAE48::GetOwnerValue;
 
 extern "C" __declspec(dllexport) int HarnessEntry(CStatusTable *t, int type, int index)
 {
@@ -60,5 +64,5 @@ extern "C" __declspec(dllexport) int HarnessEntry(CStatusTable *t, int type, int
     }
     t->Update();
     t->SetDone(type, index);
-    return t->TryLock(type, index) + t->GetValue(type);
+    return t->TryLock(type, index) + t->GetValue(type) + g_status.GetOwnerValue(type, index);
 }

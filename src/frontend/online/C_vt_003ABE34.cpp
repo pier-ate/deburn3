@@ -31,7 +31,7 @@ int OnlineMessageGroup(unsigned kind)
     }
 }
 
-// FUNCTION: 0x000b4520 ?OnlineShowBackPrompt@@ (NONMATCHING: the game reserves an unused 4-byte frame slot (push ecx / pop ecx) and hoists the m_active load above the prologue pushes; same unexplained slot as 0x98B70; tried: plain shape only)
+// FUNCTION: 0x000b4520 ?OnlineShowBackPrompt@@
 void OnlineShowBackPrompt()
 {
     if (g_widgetMgr.m_w0E70.m_active)

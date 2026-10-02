@@ -39,17 +39,27 @@ void AlignedCaller(int n)
     g_screen.PollDialog8();
     g_screen.PollDialog14();
     g_screen.CloseBusyDialog();
+    LobbyPromptCb0(n != 0); LobbyPromptCb1(n != 0); LobbyPromptCb3(n != 0); LobbyPromptCb4(n != 0);
+    LobbyPromptCb5(n != 0); LobbyPromptCb6(n != 0);
+    LobbyPromptCb2(n != 0, &g_screen); LobbyPromptCb7(n != 0, &g_screen);
 }
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
+    g_widgetMgr.m_w0F40.Func_CDDD0(true, n);        // other callers of the aligned callees
+    g_widgetMgr.m_w0E70.Func_CCC90();
+    FeSetPrompt(3, g_textBank->strings[n], 0, true);
     g_screen.AddEntry(0x1e, 6, false);
     g_screen.EnterBrowse();
     g_screen.CloseBusyDialog();
     g_screen.PollDialog4();
+    LobbyPromptCb0(n == 2); LobbyPromptCb1(n == 2); LobbyPromptCb3(n == 2); LobbyPromptCb4(n == 2);
+    LobbyPromptCb5(n == 2); LobbyPromptCb6(n == 2);
+    LobbyPromptCb2(n == 2, &g_screen); LobbyPromptCb7(n == 2, &g_screen);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
+    ONL_ALIGNED_FRAME();
     AlignedCaller(n);
     AlignedCaller2(n);
 }

@@ -51,7 +51,7 @@ void COnlineScreen3ABE04::PollDone()
     }
 }
 
-// FUNCTION: 0x00097ee0 ?PollPrompt@COnlineScreen3ABE04@@ (NONMATCHING: the game keeps this in ESI, the text in EBX and has a 4-byte stack local; ours puts this in EBX; tried: local references, branch orders)
+// FUNCTION: 0x00097ee0 ?PollPrompt@COnlineScreen3ABE04@@ (NONMATCHING: the game keeps this in ESI, the text in EBX and has the alignment-padding slot (needs the aligned-callee recipe, which in this TU's case file regresses 0x97FF0 by tail-calling WStrFormat); ours puts this in EBX; tried: local references, branch orders)
 // The "send report?" prompt: 4 sends the report (by hand for mode 1), 5 goes back to the list.
 void COnlineScreen3ABE04::PollPrompt()
 {

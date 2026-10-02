@@ -42,8 +42,8 @@ int SongFlagsToChoice(unsigned flags)
 bool C_vt_003ABED4::SetSongChoice(int song, int choice)
 {
     unsigned char flags = (unsigned char)m_95C;
-    flags &= 0xF8;
     CMusicPreset preset = g_musicPreset;
+    flags &= 0xF8;
     switch (choice) {
     case 0:
         flags |= 7;
@@ -65,7 +65,7 @@ bool C_vt_003ABED4::SetSongChoice(int song, int choice)
     return true;
 }
 
-// FUNCTION: 0x00084dd0 ApplySongOptions
+// FUNCTION: 0x00084dd0 ApplySongOptions  (NONMATCHING: the game keeps the count in ESI and loads the saved byte before the entry; tried: count local, byte local first)
 // Copies the saved per-song flags (the first bytes of the options block) into the table.
 void ApplySongOptions()
 {

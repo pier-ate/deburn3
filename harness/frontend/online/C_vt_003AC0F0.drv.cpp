@@ -4,6 +4,7 @@
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 CTextBank *g_textBank;
+#define ONL_ALIGNED_CALLEE
 #define ONL_WIDGETMGR
 #define ONL_POLL
 #define ONL_CCC90
@@ -26,7 +27,7 @@ void C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, cons
     g_onlClob();
 }
 // 0xED6C0 C_vt_003AB4A8::Func_ED6C0: this on the stack (ret 4), calls out.
-void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); g_onlSink[1] = m_10; g_onlClob(); }
+void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_10; g_onlClob(); }
 
 // 0x141440 CSfxPlayer::Func_141440 (this=EAX): the real body (src/audio/C_vt_003AD188.cpp).
 void CSfxPlayer::Func_141440()
@@ -41,7 +42,7 @@ void CSfxPlayer::Func_141440()
 }
 
 // Not decompiled yet. 0xABE10: this=EAX, calls out.
-void COnlineScreen3AC0F0::BuildMenu() { g_onlSink[2] = m_state; g_onlClob(); }
+void COnlineScreen3AC0F0::BuildMenu() { ONL_ALIGNED_FRAME(); g_onlSink[2] = m_state; g_onlClob(); }
 void COnlineScreen3AC0F0::Slot0() {}
 void COnlineScreen3AC0F0::Slot1() {}
 COnlineScreen3AC0F0 g_screenC0F0;
@@ -49,8 +50,25 @@ COnlineScreen3AC0F0 g_screenC0F0;
 void (*volatile g_pinCbA)(char) = &PromptCallbackA;
 void (*volatile g_pinCbB)(char) = &PromptCallbackB;
 
+void AlignedCallerA(int n)
+{
+    ONL_ALIGNED_FRAME();
+    g_screenC0F0.PollPrompt4();
+    g_screenC0F0.PollTab2();
+    g_screenC0F0.CloseWidgets();
+}
+void AlignedCallerB(int n)
+{
+    ONL_ALIGNED_FRAME();
+    g_screenC0F0.PollPrompt4();
+    g_screenC0F0.PollTab2();
+    g_screenC0F0.CloseWidgets();
+}
 extern "C" __declspec(dllexport) void HarnessEntry(int arg)
 {
+    ONL_ALIGNED_FRAME();
+    AlignedCallerA(arg);
+    AlignedCallerB(arg);
     COnlineScreen3AC0F0 *s = &g_screenC0F0;
     s->PollPrompt4();
     s->CloseWidgets();

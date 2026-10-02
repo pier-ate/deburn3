@@ -8,7 +8,7 @@
 #include "audio/sfxplayer.h"
 #include "cg1/unicode.h"
 
-// FUNCTION: 0x000a7130 ?Slot0@COnlineScreen3ABDF4@@ (NONMATCHING the original reserves a 4-byte stack slot (push ecx / pop ecx, no tail call) that no source shape reproduced; tried: result local, self pointer, dummy local, branch-duplicated calls, if-chain vs switch)
+// FUNCTION: 0x000a7130 ?Slot0@COnlineScreen3ABDF4@@ (NONMATCHING the game keeps a dead push ecx slot (aligned-stack mode: callbacks have no direct callers to put in the aligned-frame harness, Slot0 still tail-jumps); tried: aligned frames in HarnessEntry/helpers/callees)
 // The per-frame update: dispatches on the menu state once the screen is fully faded in.
 void COnlineScreen3ABDF4::Slot0()
 {
@@ -96,7 +96,7 @@ bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, in
     return true;
 }
 
-// FUNCTION: 0x000a71e0 ?UpdateMenu@COnlineScreen3ABDF4@@
+// FUNCTION: 0x000a71e0 ?UpdateMenu@COnlineScreen3ABDF4@@ (NONMATCHING the game keeps three constant/callee-saved registers (ebx=0, esi, edi) and merges the phase=3 stores differently; ours uses immediates and pushes only edi; tried: case merging)
 // States 0 and 9: the main menu (this EAX). Accept runs the selected entry, back asks to leave.
 void COnlineScreen3ABDF4::UpdateMenu()
 {
@@ -166,7 +166,7 @@ void COnlineScreen3ABDF4::RestoreState()
     }
 }
 
-// FUNCTION: 0x000a7fa0 ?LeaveState@COnlineScreen3ABDF4@@ (NONMATCHING the original reserves a 4-byte stack slot (push ecx / pop ecx, no tail call) that no source shape reproduced; tried: result local, self pointer, dummy local, branch-duplicated calls, if-chain vs switch)
+// FUNCTION: 0x000a7fa0 ?LeaveState@COnlineScreen3ABDF4@@
 void COnlineScreen3ABDF4::LeaveState()
 {
     char s = m_state;
@@ -232,7 +232,7 @@ void COnlineScreen3ABDF4::PollLobbyRequest()
     }
 }
 
-// FUNCTION: 0x000a8e60 ?PollLeavePrompt@COnlineScreen3ABDF4@@ (NONMATCHING the original reserves a 4-byte stack slot (push ecx / pop ecx, no tail call) that no source shape reproduced; tried: result local, self pointer, dummy local, branch-duplicated calls, if-chain vs switch)
+// FUNCTION: 0x000a8e60 ?PollLeavePrompt@COnlineScreen3ABDF4@@
 void COnlineScreen3ABDF4::PollLeavePrompt()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
@@ -242,7 +242,7 @@ void COnlineScreen3ABDF4::PollLeavePrompt()
     }
 }
 
-// FUNCTION: 0x000a93b0 ?PollPrompt6@COnlineScreen3ABDF4@@ (NONMATCHING the original reserves a 4-byte stack slot (push ecx / pop ecx, no tail call) that no source shape reproduced; tried: result local, self pointer, dummy local, branch-duplicated calls, if-chain vs switch)
+// FUNCTION: 0x000a93b0 ?PollPrompt6@COnlineScreen3ABDF4@@
 void COnlineScreen3ABDF4::PollPrompt6()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {

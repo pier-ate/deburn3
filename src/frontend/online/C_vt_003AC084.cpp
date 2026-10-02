@@ -4,6 +4,10 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/online/onlinescreens.h"
+#include "frontend/online/screens_C_vt_003ABF84.h"
+#include "frontend/widgetmgr.h"
+#include "game/raceobj.h"
+#include "gamemodes/gamemode.h"
 
 // FUNCTION: 0x000968f0 ?Slot0@COnlineScreen3AC084@@
 // Accept fades to the next screen; back, or the online home button (MenuPressed10), backs out.
@@ -26,5 +30,43 @@ void COnlineScreen3AC084::Slot0()
             return;
         if (g_race.input.MenuPressed10(0))
             OnlineScreenBack(0x24);
+    }
+}
+
+// The online screens' shared per-frame update (0x8A730: this=EAX, the active player's input record
+// in EDI) and the title text box.
+struct COnlinePlayerInput;
+extern COnlinePlayerInput g_onlinePlayers[];    // 0x004AE724, stride 0x188
+extern signed char g_onlineActivePlayer;        // 0x004AED45
+extern float g_onlineTitleWidth;                // 0x00395D54
+void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);   // 0x8A730
+
+// The game mode's slot 17 (+0x44) returns the title text (the base declares `void V17()`).
+struct CModeTitle
+{
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16();
+    virtual int GetTitle();
+};
+
+// FUNCTION: 0x00096a90  (NONMATCHING: the game has this=ESI, the player record in EDI and an 8-aligned frame (and esp,-8); this build swaps ESI/EDI and has no aligned local; SetText also gets its width in XMM0 only via the shared stand-in)
+// Slot 0 of the leaderboard screen: updates the screen, then re-sets the title text when the
+// game mode's title (mode slot 17) changes.
+void COnlineScreen3ABF84::Slot0()
+{
+    if (g_feScreenPhase == 5) {
+        COnlinePlayerInput *player = (COnlinePlayerInput *)((char *)g_onlinePlayers + g_onlineActivePlayer * 0x188);
+        UpdateOnlineScreen(this, player);
+        if (g_race.current && g_race.current->mode) {
+            CGameMode *mode = g_race.current->mode;
+            int title = ((CModeTitle *)mode)->GetTitle();
+            int *shown = (int *)((char *)this + 0x40);
+            if (*shown != title) {
+                *shown = title;
+                g_widgetMgr.m_w0D08.SetText((const unsigned short *)title, 1, 0, g_onlineTitleWidth);
+            }
+        }
     }
 }

@@ -10,6 +10,8 @@ bool g_flagA, g_flagB;
 void (*g_hook)();
 
 CTrailDef g_trailDefs[8];
+void *g_trailBuffer;
+void *(*g_onlineAlloc)(int size, int flags);
 char g_trailMemory[0x10000];
 int g_trailMemoryUsed = -1;
 CTrail *g_trails;
@@ -35,6 +37,7 @@ static void CallLerp() { g_lr = Lerp(g_la, g_lb, g_lt); }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CallLerp();
+    AllocTrailMemory();                 // 0x17E8AB
     // 0x17F90F: this pushed, colour=ECX (an owner field), dir=EDX (a local copy).
     {
         CVec4 dir = g_vel;

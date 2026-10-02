@@ -1276,3 +1276,146 @@ address,name,kind,convention,confidence,source,notes
 0x0014A6B0,CTrackAudio::Jitter,func,"this=eax amount stack ret 4 st0",matched,src/audio/audio_015.cpp,
 0x00150620,CTrackAudio::StopVoice864,func,"this=edi",matched,src/audio/audio_015.cpp,
 0x00479EC8,g_vehicleCfgs,data,,likely,src/audio/vehicleaudio.cpp,"6 x 0x38 tuning blocks"
+0x0005FFD0,CEventCars::PickRandomCars,func,"this=esi ret 4",guess,src/frontend/frontend_001.cpp,NONMATCHING
+0x00060120,CEventCars::PickCar,func,"this,cls stack ret 8",matched,src/frontend/frontend_001.cpp,
+0x000F2E70,CGlobeMesh::Build,func,"this=eax",guess,src/frontend/render/fe3d.cpp,NONMATCHING
+0x000F3000,GlobeDirection,func,"lon=xmm0 lat stack ret 4 slot=edi",guess,src/frontend/render/fe3d.cpp,NONMATCHING
+0x000F30F0,InitGlobeSprite,func,"spr=eax",guess,src/frontend/render/fe3d.cpp,NONMATCHING
+0x000F31E0,DrawGlobe,func,cdecl,likely,,"10 KB sprite draw callback"
+0x00066AC0,C_vt_003AC1B8::ShowCar,func,"this unused ret 0xC",guess,src/frontend/flow/C_vt_003AC1B8.cpp,NONMATCHING
+0x00066310,C_vt_003AC1F8::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC1F8.cpp,
+0x00069210,C_vt_003AC1F4::OnMessage,func,thiscall,guess,src/frontend/flow/C_vt_003AC1F4.cpp,NONMATCHING
+0x000692B0,C_vt_003AC138::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC138.cpp,
+0x00069340,C_vt_003AC138::ResultMenu,func,"b=eax this stack ret 4",guess,src/frontend/flow/C_vt_003AC138.cpp,NONMATCHING
+0x000693F0,C_vt_003AC138::ResultSub,func,"b=eax this=esi",guess,src/frontend/flow/C_vt_003AC138.cpp,NONMATCHING
+0x00069440,C_vt_003AC138::ResultMovie,func,"b=eax this=ecx",guess,src/frontend/flow/C_vt_003AC138.cpp,NONMATCHING
+0x000717B0,C_vt_003AC044::Show,func,"this+9 stack ret 0x28",likely,,
+0x000755D0,C_vt_003AC0D8::Slot1,func,thiscall,matched,src/frontend/screens/C_vt_003AC0D8.cpp,
+0x0007F9C0,C_vt_003AC0E8::Slot1,func,thiscall,matched,src/frontend/screens/screens_019.cpp,tail jump to ResetSaveFlows
+0x00078D50,COption::InitChoice,func,"this=eax 5 stack ret 0x14",matched,src/frontend/screens/C_vt_003AC0F8.cpp,
+0x00078D90,COption::InitRange,func,"this=eax range=ecx textId=esi 2 stack ret 8",matched,src/frontend/screens/C_vt_003AC0F8.cpp,
+0x0007A4B0,COption::InitAction,func,"this=eax 3 stack ret 0xC",matched,src/frontend/screens/screens_013.cpp,
+0x00079FF0,CMenuScreen::Reset,func,"this=edx",matched,src/frontend/screens/C_vt_003AC0F8.cpp,
+0x00082F10,C_vt_003ABFD4::Slot1,func,thiscall,matched,src/frontend/screens/C_vt_003ABFD4.cpp,
+0x00086D80,C_vt_003ABEEC::Slot1,func,thiscall,matched,src/frontend/screens/C_vt_003ABEEC.cpp,
+0x0007AC20,C_vt_003ABFDC::HideKeyboard,func,"this=eax",matched,src/frontend/screens/screens_014.cpp,
+0x0007AB90,C_vt_003ABFDC::StoreName,func,"this=esi",guess,src/frontend/screens/screens_014.cpp,NONMATCHING
+0x000849D0,SongFlagsToChoice,func,"flags=eax",matched,src/frontend/screens/C_vt_003ABED4.cpp,
+0x00084A00,C_vt_003ABED4::SetSongChoice,func,"this=ebx song=edx choice=stack ret 4",matched,src/frontend/screens/C_vt_003ABED4.cpp,
+0x00084DD0,ApplySongOptions,func,,guess,src/frontend/screens/C_vt_003ABED4.cpp,NONMATCHING
+0x000848A0,C_vt_003ABED4::Slot1,func,thiscall,guess,src/frontend/screens/C_vt_003ABED4.cpp,NONMATCHING SetMode inline
+0x000F0CB0,C_vt_003AB4C8::SetItemOn,func,"this=edx item=ecx on=stack ret 4",likely,,
+0x000F1160,C_vt_003AB558::RefreshItem,func,"this+index=stack selected=cl width=xmm5 ret 8",likely,,
+0x00084260,C_vt_003ABED4::Slot0,func,thiscall,likely,,784 bytes; 0x84320 and 0x84330 are inside it
+0x0007A1C0,C_vt_003ABE2C::Slot1,func,thiscall,guess,src/frontend/screens/C_vt_003ABE2C.cpp,NONMATCHING; spans to 0x7A4A1
+0x0007A030,C_vt_003ABE2C::Activate,func,"this=eax",guess,src/frontend/screens/screens_012.cpp,NONMATCHING
+0x00070B40,C_vt_003AC064::Show,func,"this=eax index=esi",guess,src/frontend/screens/screens_001.cpp,NONMATCHING
+0x000B52A0,CFeBarSprite::Setup,func,"this=esi edge=stack mid=edi ret 0x14",matched,src/frontend/widgets/widgets_001.cpp,
+0x000BEB10,CFeLobby::SlotIndex,func,"this=ecx slot=eax",matched,src/frontend/widgets/C_vt_003AB578.cpp,
+0x000BEB80,C_vt_003AB578::Init,func,"this=eax",matched,src/frontend/widgets/C_vt_003AB578.cpp,
+0x000BF4C0,C_vt_003AB578::RefreshTargets,func,"this=edx",matched,src/frontend/widgets/C_vt_003AB578.cpp,
+0x000BF5F0,C_vt_003AB578::Update,func,"this=ecx dt=stack ret 4",matched,src/frontend/widgets/C_vt_003AB578.cpp,
+0x000BF7F0,C_vt_003AB578::Slot0,func,"thiscall ret 4",matched,src/frontend/widgets/C_vt_003AB578.cpp,
+0x000D3860,C_vt_003AB5C8::FreeSprites,func,"this=ebx",matched,src/frontend/widgets/C_vt_003AB5C8.cpp,
+0x000D3A80,C_vt_003AB5C8::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB5C8.cpp,
+0x000BFB10,CVec4::operator-=,func,"this=ecx o=stack ret=eax ret 4",matched,src/frontend/widgets/carstats.cpp,
+0x000BFC40,C_vt_003AB4E8::Init,func,"this=esi",matched,src/frontend/widgets/carstats.cpp,
+0x000C0020,C_vt_003AB4E8::SetSelection,func,"this=eax id,flag=stack ret 0xC",matched,src/frontend/widgets/carstats.cpp,
+0x000C0060,C_vt_003AB4E8::SetSlotFlag,func,"this=eax v=stack ret 4",matched,src/frontend/widgets/carstats.cpp,
+0x000C01E0,C_vt_003AB4E8::UnregisterValues,func,"this=stack slot=esi ret 4",matched,src/frontend/widgets/carstats.cpp,
+0x000C1270,C_vt_003AB4E8::StartFlash,func,"this=eax len=stack ret 4",matched,src/frontend/widgets/carstats.cpp,
+0x0019FF80,CTrafficCar::UpdateFrame,func,"this=ecx",matched,src/world/trafficmodels.cpp,
+0x001A30B0,CTrafficWorld::RandomLane,func,"this=ecx",matched,src/world/trafficmodels.cpp,
+0x001A41A0,CTrafficWorld::QueuePending,func,"this=eax d=ecx",matched,src/world/trafficmodels.cpp,
+0x001A41F0,CTrafficWorld::QueueRemoved,func,"this=eax d=ecx",matched,src/world/trafficmodels.cpp,
+0x001A46B0,CompareByFloat4,func,cdecl,matched,src/world/trafficmodels.cpp,
+0x001A46D0,CompareByKeyByte9,func,cdecl,matched,src/world/trafficmodels.cpp,
+0x000FC300,CNetPlayer::PostTick,func,"this=eax",matched,src/net/netsession.cpp,
+0x000FC360,CNetPlayer::TakeGrid,func,"this=eax grid=ecx first=esi",matched,src/net/netsession.cpp,
+0x000FC990,CNetSession::Func_FC990,func,"this=esi",matched,src/net/netsession.cpp,
+0x000FCBF0,CNetSession::Func_FCBF0,func,"this=eax",matched,src/net/netsession.cpp,
+0x000FCD00,CNetSession::IsLastRanked,func,"this=esi",matched,src/net/netsession.cpp,
+0x000FD660,CNetSession::IsGameOwner,func,"this=esi",matched,src/net/netsession.cpp,
+0x000FD720,NotifyLobbyEvent,func,"cdecl value session=stack",matched,src/net/netsession.cpp,
+0x000FD760,CNetSession::ParseLobbyAddress,func,"this=stack ret 4",matched,src/net/netsession.cpp,
+0x000FE230,HandleStamp,func,cdecl,matched,src/net/net_013.cpp,
+0x000FE2C0,HandleBlocks,func,cdecl,matched,src/net/net_013.cpp,
+0x000FE590,CNetSession::FindSlot,func,"this=esi id=edi",matched,src/net/net_014.cpp,
+0x000FE760,LobbyEventTextId,func,"kind=eax",matched,src/net/net_014.cpp,
+0x000FECE0,LobbyErrorTextId,func,"code=eax",matched,src/net/net_014.cpp,
+0x000FED70,IsReliableMsgType,func,cdecl,matched,src/net/net_014.cpp,
+0x00188880,CEnvironment::FixupPointers,func,"this=esi",matched,src/world/environment.cpp,
+0x00027D20,CFeObject::CloseScreen,func,"this=eax ret=al",matched,src/gamemodes/gamemodes_009.cpp,"closes the front-end screen"
+0x00029B40,CModeCOnline::ResetState,func,"this=ecx",matched,src/gamemodes/gamemodes_013.cpp,
+0x00029BF0,CModeCOnline::Func_29BF0,func,"this=ecx",guess,gamemodes_013,
+0x00029800,ModeReturnTrue,func,,matched,src/gamemodes/gamemodes_013.cpp,"ICF return true"
+0x0002B330,CompareRankEntries,func,cdecl,matched,src/gamemodes/gamemodes_013.cpp,
+0x00029B20,CNetSession::GetHostId,func,"this=eax",matched,src/gamemodes/gamemodes_013.cpp,
+0x0002BFE0,CModeCOnline::OnRacerResult,func,"thiscall ret 8",matched,src/gamemodes/gamemodes_013.cpp,
+0x00116080,ResetDebugDisplay,func,eax=d,likely,wave4,
+0x00167E10,CPlayerFlow::ProgressPercent,func,this=eax ret xmm0,likely,wave4,
+0x00167EC0,NotifyLeader,func,,likely,wave4,
+0x00167DC0,FlowsPaused,func,,likely,wave4,
+0x00167DF0,NoFlowActive,func,,likely,wave4,
+0x0010ABC0,GenerateContacts,func,eax=pair,likely,wave4,
+0x0010AAD0,SetupPairFromBody,func,eax=pair ecx=body,likely,wave4,
+0x0010A9D0,SetupPair,func,pair+flag stack edx=a ecx=b,likely,wave4,
+0x0010B310,HullPointsCentre,func,eax=pts ecx=n,likely,wave4,
+0x0010C220,ClipSegmentsByPlane,func,ecx=plane edx=n,likely,wave4,
+0x000509B0,CLetterboxWidget::Init,func,"this=esi flags=eax anchor=ecx player=stack ret 4",guess,src/hud/C_vt_003AB374.cpp,NONMATCHING
+0x00050A70,CLetterboxWidget::Rebuild,func,"this+mode on stack ret 8",guess,src/hud/C_vt_003AB374.cpp,NONMATCHING
+0x00050F60,CLetterboxWidget::SetFade,func,"this=ecx ret 0x10",guess,src/hud/C_vt_003AB374.cpp,NONMATCHING
+0x0004F020,CCrashBreakerWidget::Init,func,"this=stack flags=eax anchor=ecx player=edx ret 4",guess,src/hud/hud_001.cpp,NONMATCHING
+0x0004F220,CCrashBreakerWidget::Update,func,"slot 0",guess,src/hud/hud_001.cpp,NONMATCHING
+0x0004F520,CCrashBreakerWidget::SetLabel,func,"this=ecx ret 4",guess,src/hud/hud_001.cpp,NONMATCHING
+0x0004F630,CCrashBreakerWidget::SetCount,func,"this=stack ret 4",matched,src/hud/hud_001.cpp,
+0x0004F7F0,CCrashBreakerWidget::SetIcon,func,this=eax,guess,src/hud/hud_001.cpp,NONMATCHING
+0x0004F880,CCrashBreakerWidget::SetButton,func,this=esi,guess,src/hud/hud_001.cpp,NONMATCHING
+0x00050790,CMessageWidget::Update,func,"slot 0",guess,src/hud/hud_005.cpp,NONMATCHING
+0x000508B0,CMessageWidget::ChooseMessage,func,"this=eax ret=al",matched,src/hud/hud_005.cpp,"needs HARNESS_STOP_AT_END=1"
+0x0005AA60,CHudSprite::SetPromptText,func,"this=edi font=eax text=ecx 9 stack ret 0x24",likely,harness/hud/hud_prompt_standins.h,
+0x000218A0,CInput::InitDevices,func,this=esi,matched,src/app/discerror.cpp,
+0x004A2570,s_letterboxTopPos,data,,likely,src/hud/C_vt_003AB374.cpp,
+0x0054F5E4,s_pulseMid,data,,likely,src/hud/hud_001.cpp,"0.175"
+0x00141700,CSfxPlayer::Func_141700,func,"this+other stack; car=edx; ret 8",likely,src/audio/C_vt_003AD188.cpp,"positional cue at car position"
+0x00140480,CSfxPlayer::Func_140480,func,"this+other stack; pos=eax car=edx; ret 8",likely,disasm,"stand-in only"
+0x0013F9C0,GetGameBankName,func,,matched,src/audio/C_vt_003AD188.cpp,"mode slots 36/37 -> sound\*.awd"
+0x0013E980,CAudioGame::Init,func,this=ebx,matched,src/audio/C_vt_003AD188.cpp,"object 0x40E120"
+0x00140D30,CSfxPlayer::PlayTakedownHit,func,"this=esi level=eax",matched,src/audio/C_vt_003AD188.cpp,TDOWN
+0x0013FA60,C_vt_003AD188::Reset,func,thiscall,likely,src/audio/C_vt_003AD188.cpp,"vtable slot 1; NONMATCHING"
+0x0013FB30,C_vt_003AD188::Update,func,thiscall,guess,vtable,"slot 0"
+0x00140110,CSfxPlayer::LoadBanks,func,"this=esi inGame=al",matched,src/audio/C_vt_003AD188.cpp,
+0x0013FE10,CSfxPlayer::Init,func,this=eax,guess,disasm,"Sound/HUD.cfg"
+0x00137F50,CVehicleAudioSet::Init,func,this=edi,guess,disasm,"Sound/Surface.cfg"
+0x0014A490,CVehicleSoundBanks::Init,func,this=eax,guess,disasm,
+0x0014B3D0,CAudioGame1150::Init,func,this=esi,guess,disasm,
+0x001434E0,CAudioGame1A90::Init,func,this=eax,guess,disasm,
+0x00153B00,CMusicPlayer::Init,func,this=esi,guess,disasm,
+0x0040E120,g_audioGame,data,,likely,disasm,"= g_vehicleAudioMgr; g_sfx at +0x3440, g_musicPlayer at +0x34C8"
+0x00411E80,g_listenerCtl,data,,likely,vtables,"2 x C_vt_003AD188 (0x1C each)"
+0x003EC230,g_bankSingle,data,,likely,disasm,"also 0x3EC234 roadrage, 0x3EC238 crash, 0x3EC23C elim, 0x3EC264 fe"
+0x0040B840,g_currentListener,data,,guess,disasm,"CSoundMgr+0x530"
+0x0018BC90,CWorldEnv::Update,func,this=esi,matched,src/world/pickups.cpp,
+0x0017C170,CEnvSlot::Update,func,"this+time stack; ret 8",guess,disasm,
+0x0017D0F0,CEnvChannel::Update,func,"this=eax; ret 0xC",guess,disasm,
+0x00075950,CFeTextRecord::operator=,func,"this=eax o=ecx",matched,src/frontend/screens/screens_008.cpp,
+0x001BD970,CLobbyClient::FindListEntry,func,"this=edi id=ebx",matched,src/cg1/online/online_006.cpp,
+0x0021C310,LobbyListUpdate,func,cdecl,guess,disasm,
+0x0021C230,LobbyListCount,func,cdecl,guess,disasm,
+0x0021C240,LobbyListGet,func,cdecl,guess,disasm,
+0x0017A720,GetScoreMessageText,func,"msg=esi dst stack",likely,src/score/score_003.cpp,NONMATCHING
+0x003A2F70,g_scoreMessageTypes,data,,likely,disasm,"16-byte rows"
+0x00058A40,FormatIntUnit,func,"value=eax 3 stack",guess,disasm,hud_012
+0x000589E0,FormatInt,func,"value=eax 2 stack",guess,disasm,hud_012
+0x0017C0A0,FormatStrUnit,func,"unit=eax str=ecx 2 stack",guess,disasm,fx_001
+0x0015BC50,BlendWaveValue,func,"wave=esi t stack; xmm0",matched,src/camera/C_vt_003AA118.cpp,
+0x003F7140,g_blendWaves,data,,guess,disasm,"CBlendWave x2 (and 0x4A1DDC)"
+0x0005FB20,SetupTeamCrash,func,request=eax,likely,src/game/eventrecords.cpp,NONMATCHING
+0x0005FD30,SetupOnlineRace,func,request=eax,likely,src/game/eventrecords.cpp,NONMATCHING
+0x004D45D0,g_crashSetup1P,data,,likely,disasm,
+0x004D4968,g_onlineSetup,data,,likely,disasm,
+0x003EAF30,g_gameDataFile,data,,likely,disasm,"Gamedata.bgd"
+0x003EC9F8,g_onlineRaceEvent,data,,likely,disasm,"OnSgRcF"
+0x000380D0,AllocTrailMemory,func,cdecl,likely,src/render/render_007.cpp,NONMATCHING
+0x0045D194,g_trailBuffer,data,,likely,disasm,
+0x00035A80,CStreak::Update,func,"this stack colour=ecx dir=edx; ret 4",likely,src/render/render_007.cpp,NONMATCHING

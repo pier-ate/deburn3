@@ -130,6 +130,11 @@ extern CTrailDef g_trailDefs[];         // 0x00418EA0
 extern char g_trailMemory[];            // 0x0047A270
 extern int  g_trailMemoryUsed;          // 0x003F7318 (bytes; starts at -1)
 
+// The point memory of every trail, allocated once by AllocTrailMemory (0x0045D194).
+extern void *g_trailBuffer;
+enum { kNumTrailDefs = 7 };
+void AllocTrailMemory();                // 0x380D0 (cdecl, no arguments)
+
 void SetTrailBlend(const CStreak *style);       // 0x35D00 (style in EAX)
 void ResetTrailBlend(const CStreak *style);     // 0x35EA0 (style in EAX)
 void BeginTrails(bool passB, bool passA);           // 0x35F40 (cdecl)

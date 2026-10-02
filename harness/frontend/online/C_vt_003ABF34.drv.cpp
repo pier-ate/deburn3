@@ -1,6 +1,5 @@
 // Harness driver for src/frontend/online/C_vt_003ABF34.cpp.
 #include "frontend/online/screens_C_vt_003ABF34.h"
-#define ONL_ALIGNED_CALLEE
 #define FE_STANDIN_PLAY
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
@@ -14,6 +13,9 @@ bool g_fe_5A3759, g_fe_5A375A;
 #define ONL_FEFREE
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
+#include "core/vec4.h"
+static CVec2 *volatile g_onlAlignedPtr;
+#define ONL_ALIGNED_FRAME() CVec2 onl_v(1.0f, 2.0f); g_onlAlignedPtr = &onl_v
 
 // Library stand-ins (the 2D library's callbacks; their addresses are stored).
 void FeDrawRowCell(void *spr, void *ctx) { g_onlSink[1] = (int)spr + (int)ctx; g_onlClob(); }

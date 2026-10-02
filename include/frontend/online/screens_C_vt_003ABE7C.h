@@ -8,7 +8,9 @@
 #include "frontend/online/onlinescreens.h"
 #include "cg1/unicode.h"
 
-extern bool g_fe_4D617E;                // 0x004D617E (a region/language flag the list filter reads)
+extern bool g_fe_4D617E;
+extern void *g_fe_554954;               // 0x00554954 a heap block of the widget at 0x554940
+#include "net/netsession_min.h"                // 0x004D617E (a region/language flag the list filter reads)
 
 struct SOnlineListEntry2                // 0x48 bytes
 {
@@ -53,6 +55,7 @@ class COnlineScreen3ABE7C : public CScreen
 public:
     void Slot0();                       // 0x9DDD0 .. (not decompiled yet)
     void Slot1();                       // 0x20CD0 (the shared empty function)
+    void ShowLobbyError(int code);      // 0x9C790 (this EAX, code ECX): closes the widgets, prompts the error
     void HideDialog();                  // 0x9EA00 (this EAX)
     int  IsEntryJoinable(int index);    // 0x9CB10 (this ECX, index EAX)
     void SetRowIcon(bool on, int row);  // 0x9E590 (this EDI, on AL, row ECX)

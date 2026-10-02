@@ -190,6 +190,10 @@ public:
     int  GetRankField(int column, int entry, char *buf, int size);      // 0x1BD370 (this=EDI, entry=ESI)
     int  FindOwnRankEntry();                                            // 0x1BD3C0 (this=EDI)
     int  SubmitRanking(char *record, const char *results, int size);   // 0x1BD420 (this=EBX, record=EDI)
+    // 0x1B9480 (this=ECX, six stack arguments, ret 0x18) (W4C: added; placeholder name): opens the
+    // lobby connection with the session's two completion callbacks.
+    void Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *), void *userB,
+                     int language);
     int  LeaveGame();                                                   // 0x1BD550
     int  MoveToLobby();                                                 // 0x1BD5F0
     void ReportPlayer(int feedback, const char *persona);               // 0x1BD630 (feedback=EAX, this on the stack)

@@ -1,12 +1,55 @@
 // Harness driver for src/render/shadow.cpp (run with shadow.rw.cpp).
 // 0x13A9A etc.: plain calls with nothing live.
+#include "common/conv.h"
+#include "common/pin.h"
 unsigned char g_shadowFlag;             // 0x004A1D29
+unsigned char g_texturedFlag;           // 0x004A1D2A
+int           g_blendMode;              // 0x004A1D30
+void         *g_rwBoundTexture;         // 0x0075DB70
+float         g_shadowMatrix[16];       // 0x004D66F0
+float         g_shadowConst[4];         // 0x004D6730
 void ResetAlphaBlend();
+void SetAlphaBlendStages();
+void SetBlendMode(int mode);
+void DrawShadowConst5(int a, int b);
+void BindShadowTexture(void *texture);
+void DrawShadowMatrix6(const float *matrix, int a, int b);
+void DrawShadowMatrix2(const float *matrix, int a, int b);
 static void (*volatile g_fp)();
+static volatile int g_sink;
 
-extern "C" __declspec(dllexport) void HarnessEntry()
+// 0x34F8F0 D3DDevice_SetVertexShaderConstant4 (register in ECX, data in EDX; LTCG)
+static void __fastcall ConstSink(int a, const void *b) { g_sink = a + (int)b; }
+PIN_FUNC(ConstSink);
+void SetVSConstant4(int reg, const void *data)
+{
+    ConstSink(reg, data);   // reg=ECX, data=EDX
+    g_fp();
+}
+extern "C" void RwMatrixMul(void *out, const void *a, const void *b)
+{
+    g_sink = (int)out + (int)a + (int)b;
+    g_fp();
+}
+PIN_FUNC(RwMatrixMul);
+// 0x1D7D50 RW draw (cdecl, outside LTCG)
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
+{
+    g_sink = mode + b + a + size;
+    g_fp();
+}
+PIN_FUNC(RwXbDrawWithState);
+
+extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
 {
     g_fp();
     ResetAlphaBlend();
     g_fp();
+    SetAlphaBlendStages();     // 0x19A56D
+    SetBlendMode(a);           // 0x1ACD4D: eax = mode
+    DrawShadowConst5(a, b);    // 0x2C9E2
+    BindShadowTexture((void *)a);
+    BindShadowTexture(0);
+    DrawShadowMatrix6(g_shadowMatrix, a, b);
+    DrawShadowMatrix2(g_shadowConst ? g_shadowMatrix : g_shadowMatrix + 1, b, a);
 }

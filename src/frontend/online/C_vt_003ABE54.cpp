@@ -5,7 +5,7 @@
 #include "core/hconst/h7.h"
 #include "frontend/online/screens_C_vt_003ABE54.h"
 
-// FUNCTION: 0x00098b70 ?ClearResult@COnlineScreen3ABE54@@ (NONMATCHING: the game has an unused 4-byte frame slot (push ecx / pop ecx) that ours lacks; tried: unused volatile / address-taken locals)
+// FUNCTION: 0x00098b70 ?ClearResult@COnlineScreen3ABE54@@
 void COnlineScreen3ABE54::ClearResult()
 {
     m_e0 = 0;

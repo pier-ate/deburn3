@@ -27,6 +27,9 @@ struct C_vt_003AAE48 : CStatusTable
     virtual int  TryLock(int type, int index);  // slot 3, 0x23870
     virtual void SetDone(int type, int index);  // slot 4, 0x239E0
     virtual int  GetValue(int type);            // slot 6, 0x23B00
+    // slot 5, 0x23AB0 (the base declares `void V05()`; the real signature is (type, index)).
+    // Kept non-virtual here: a differing override would add a slot.
+    int GetOwnerValue(int type, int index);
 
     CLock m_lock1D;                             // +0x98C type 0x1D
     CLock m_lock4[2];                           // +0x99C type 4, modes 1 and 2 (mode 0: r920)
@@ -174,4 +177,22 @@ int C_vt_003AAE48::GetValue(int type)
     default:
         return CStatusTable::GetValue(type);
     }
+}
+
+// FUNCTION: 0x00023ab0  (NONMATCHING: logic and layout match; the game keeps mode in EDX and the owner in EAX in the mode==2 arm, and the same in the other arm, this build swaps the two registers. Non-virtual here: the base declares slot 5 as void V05())
+// Slot 5: for type 0xD, the id of the first record of the current mode's group when that group
+// is unowned or owned by the current mode; 0 otherwise.
+int C_vt_003AAE48::GetOwnerValue(int type, int index)
+{
+    if (type == 0xD) {
+        if (mode == 2) {
+            if (r810.f8 < 0 || r810.f8 == mode)
+                return r820[0].id;
+        } else {
+            if (r350.f8 >= 0 && r350.f8 != mode)
+                return 0;
+            return r360[0].id;
+        }
+    }
+    return 0;
 }

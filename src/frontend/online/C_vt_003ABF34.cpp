@@ -113,7 +113,7 @@ void COnlineScreen3ABF34::ClosePopup()
     }
 }
 
-// FUNCTION: 0x000a1220 ?ConfirmPrompt@COnlineScreen3ABF34@@ (NONMATCHING: the game has a `push ecx`/`pop ecx` stack slot and calls CSfxPlayer::Func_141440 instead of tail-jumping to it; tried: bool locals, explicit return)
+// FUNCTION: 0x000a1220 ?ConfirmPrompt@COnlineScreen3ABF34@@
 // Confirm on a waiting prompt: dismisses it, rebuilds the rows and plays the confirm sound.
 void COnlineScreen3ABF34::ConfirmPrompt()
 {
@@ -124,7 +124,7 @@ void COnlineScreen3ABF34::ConfirmPrompt()
     }
 }
 
-// FUNCTION: 0x0009f9c0 ?PollPrompt@COnlineScreen3ABF34@@ (NONMATCHING: the game has a `push ecx` slot and keeps the prompt widget in EDI across the calls; ours re-materialises 0x550DA0; tried: local widget pointer, answer local)
+// FUNCTION: 0x0009f9c0 ?PollPrompt@COnlineScreen3ABF34@@
 // Polls the prompt: once it is answered "yes" (0) runs the chosen pop-up entry.
 void COnlineScreen3ABF34::PollPrompt()
 {

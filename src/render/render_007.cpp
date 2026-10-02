@@ -12,6 +12,9 @@
 #include "race/playerflow.h"
 #include "vehicle/collisionhull.h"     // Vec4Min
 
+// The online library's allocator hook (cg1/lobbyclient.h), also used for the trail memory.
+extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4
+
 // FUNCTION: 0x000340e0 ?Lerp@@YA?AUCVec4@@ABU1@0M@Z  (NONMATCHING: header body spills a/b through pointer locals; this copy names the parameters in the asm)
 // With `mov esi, a` / `mov edi, b` naming the reference parameters directly, the copy matches
 // (build/agent_e2/scratch/lerp.cpp); the pointer-local form in include/core/vec4.h was chosen for
@@ -23,23 +26,25 @@ HEADER_INLINE(CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t))
 bool g_trailsPassB;                     // 0x0045D190
 bool g_trailsPassA;                     // 0x0045D191
 
-// FUNCTION: 0x00035a80
+// FUNCTION: 0x00035a80  (NONMATCHING: the harness inlines CVec4::Normalise (the game calls the out-of-line 0x11640) and gives `this` EAX (the game loads it from the stack); the limit copy needs operator= (movaps). Tried CONV_STACK_THIS (gives ret 8))
 // Per-frame set-up: the two colours (scaled, clamped, alpha 1) and the normalised direction.
 // The direction's z takes y again (as in the game).
 void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
 {
     CStreakStyle *style = Style();
-    CVec4 limit;
+    CVec4 max;
+    max.w = 1.0f;
     if (style->bright) {
-        limit.x = 1.99f;
-        limit.y = 1.99f;
-        limit.z = 1.99f;
+        max.x = 1.99f;
+        max.y = 1.99f;
+        max.z = 1.99f;
     } else {
-        limit.x = 1.0f;
-        limit.y = 1.0f;
-        limit.z = 1.0f;
+        max.x = 1.0f;
+        max.y = 1.0f;
+        max.z = 1.0f;
     }
-    limit.w = 1.0f;
+    CVec4 limit;
+    limit = max;
     ColourA() = colour * style->scaleA;
     ColourB() = colour * Style()->scaleB;
     ColourA().w = 1.0f;
@@ -296,4 +301,33 @@ void CTrail::AddPoint(bool big, float height, const CVec4 &pos, const CVec4 &vel
     point->vel.w = vel.y;
     group->time[index & 3] = time;
     ring->lastTime = time;
+}
+
+// A ring's share of a pool's points, rounded up to whole groups of four.
+static inline int RingPoints(float life, float scale)
+{
+    return ((int)(life * scale) + 3) & ~3;
+}
+
+// FUNCTION: 0x000380d0  (NONMATCHING: the game loads each life into XMM4 and multiplies by the scale (keeping the scale), this build copies the scale and multiplies by memory; the two hoisted constants load in the other order. Same symptom as CTrailPool::Init above. Tried open-coded, int locals, a by-value and a const& helper)
+// Sizes the trail point memory: every def's normal and big pools, for 48 trails of 0x24 bytes
+// per point.
+void AllocTrailMemory()
+{
+    int total = 0;
+    for (int i = 0; i < kNumTrailDefs; i++) {
+        const CTrailDef *def = &g_trailDefs[i];
+        float inv = 1.0f / (def->life[3] + def->life[2] + def->life[1] + def->life[0]);
+        if (def->points) {
+            float scale = def->points * inv;
+            total += RingPoints(def->life[0], scale) + RingPoints(def->life[1], scale)
+                   + RingPoints(def->life[2], scale) + RingPoints(def->life[3], scale);
+        }
+        if (def->pointsBig) {
+            float scale = def->pointsBig * 0.6666667f * inv;
+            total += RingPoints(def->life[0], scale) + RingPoints(def->life[1], scale)
+                   + RingPoints(def->life[2], scale) + RingPoints(def->life[3], scale);
+        }
+    }
+    g_trailBuffer = g_onlineAlloc(total * 0x6C0, 0);
 }

@@ -8,7 +8,7 @@ extern float         g_raceFrameTime;   // 0x004D53B0
 extern bool          g_camFlag1;        // 0x004D53BD
 extern bool          g_camFlag2;        // 0x004D53BE
 
-// FUNCTION: 0x00166f80
+// FUNCTION: 0x00166f80  (NONMATCHING: identical code except the key count is kept in EAX instead of EDX in the scan loop setup; tried: guard shapes, active/else layout)
 // Starts the track: positions it at the key for the current progress (this=EBX).
 void CFlowCamera::Start()
 {
@@ -20,29 +20,29 @@ void CFlowCamera::Start()
         self->flow->Func_167CE0(0xD);
         return;
     }
-    if (!active) {
+    if (active) {
+        if (mode == 0)
+            self->now = self->flow->ProgressPercent();
+        else
+            self->now = self->flow->m_c28;
+        int i = 0;
+        if (time > 0) {
+            CCamKey *k = self->Keys();
+            for (; i < time; i++, k++) {
+                if ((k->flags & 0x80000000) != 0x80000000 || k->time >= self->now)
+                    break;
+            }
+        }
+        self->index = i - 1;
+        self->pending = true;
+    } else {
         self->index = -1;
         self->now = self->Keys()[0].time;
         self->pending = true;
-        return;
     }
-    if (mode == 0)
-        self->now = self->flow->ProgressPercent();
-    else
-        self->now = self->flow->m_c28;
-    int i = 0;
-    if (time > 0) {
-        CCamKey *k = self->Keys();
-        for (; i < time; i++, k++) {
-            if ((k->flags & 0x80000000) != 0x80000000 || k->time >= self->now)
-                break;
-        }
-    }
-    self->index = i - 1;
-    self->pending = true;
 }
 
-// FUNCTION: 0x00167040
+// FUNCTION: 0x00167040  (NONMATCHING: game keeps index in EBP and key pointer in ECX (cur/next computed once); ours uses ESI only; tried one shape)
 // Steps the track: advances the time and enters the next key once it is reached (this=EAX).
 void CFlowCamera::Update()
 {
@@ -78,7 +78,7 @@ void CFlowCamera::Update()
     }
 }
 
-// FUNCTION: 0x00167150
+// FUNCTION: 0x00167150  (NONMATCHING: same logic, flags byte/keys pointer land in ECX/EDX swapped and len computed after the validity test; not iterated)
 // Starts the move into the next key when the current one asks for it (this=EDI).
 bool CFlowCameraTrack::Advance()
 {

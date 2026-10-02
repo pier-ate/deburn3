@@ -17,7 +17,7 @@ bool COnlineScreen3ABE74::IsBelowLimit(int row)
     return m_entries[row].players < m_entries[row].maxPlayers;
 }
 
-// FUNCTION: 0x000a98e0 ?ShowLobbyError@COnlineScreen3ABE74@@ (NONMATCHING: everything matches except the game's push ecx / pop ecx 4-byte frame reservation, as at 0x92140; tried: plain)
+// FUNCTION: 0x000a98e0 ?ShowLobbyError@COnlineScreen3ABE74@@
 // Closes the table's widgets and shows the lobby error `code` as a prompt (this EAX, code on the stack).
 void COnlineScreen3ABE74::ShowLobbyError(int code)
 {

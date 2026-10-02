@@ -112,6 +112,7 @@ void AlignedCaller2(int n)
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int row, int a, int b)
 {
+    ONL_ALIGNED_FRAME();
     AlignedCaller1();
     AlignedCaller2(row);
     // 0xAA4D0 calls these with this in EBX.
@@ -123,6 +124,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int a, int b)
     g_crtEsc[2] = (void *)CompareGameEntries;
     if (g_screenBrowser.SelectRow(row))
         g_onlSink[7] = 1;
+}
+extern "C" __declspec(dllexport) void HarnessEntry2(int row, int a, int b)
+{
     g_screenBrowser.SetRowHeader(row, b);
     g_screenBrowser.SetRowLabel(row, a);
     g_screenBrowser.SetRowCount(a, b, row);

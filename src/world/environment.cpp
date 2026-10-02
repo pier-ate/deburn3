@@ -37,7 +37,7 @@ void CEnvironment::FixupPointers()
     }
 }
 
-// FUNCTION: 0x00189150
+// FUNCTION: 0x00189150 (NONMATCHING colour copy: original copies x,y,z with integer moves and w later; mine uses one movaps; tried: field copies, init vs assign, union .v, order of locals)
 void CEnvironment::SpawnSunFlare()
 {
     if (m_14C && m_13C) {

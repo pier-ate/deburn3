@@ -22,6 +22,7 @@ bool g_fe_57BD1C;
 #define ONL_LOBBY
 #define ONL_BUDDY
 #define ONL_LEAVEGAME
+#define ONL_MOVETOLOBBY
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 
@@ -32,7 +33,7 @@ void *volatile g_onlEscape4[] = { &g_fe_554954 };
 
 // Callees in this TU that are not decompiled yet.
 // 0xA80F0: this=EAX, calls out.
-void COnlineScreen3ABDF4::Func_A80F0() { m_45c = m_state; m_state = 1; g_onlClob(); }
+void COnlineScreen3ABDF4::Func_A80F0() { ONL_ALIGNED_FRAME(); m_45c = m_state; m_state = 1; g_onlClob(); }
 // 0xA8330, 0xA84A0: this=EDI (kept), calls out.
 void COnlineScreen3ABDF4::Func_A8330()
 {
@@ -49,20 +50,34 @@ void COnlineScreen3ABDF4::Func_A84A0()
     g_onlSink[3] = p[6];
 }
 // 0xA71E0, 0xA7A00, 0xA8F80: this=EAX, calls out.
-void COnlineScreen3ABDF4::Func_A7A00() { g_onlSink[5] = m_state; g_onlClob(); }
-void COnlineScreen3ABDF4::Func_A8F80() { g_onlSink[6] = m_state; g_onlClob(); }
+void COnlineScreen3ABDF4::Func_A7A00() { ONL_ALIGNED_FRAME(); g_onlSink[5] = m_state; g_onlClob(); }
+void COnlineScreen3ABDF4::Func_A8F80() { ONL_ALIGNED_FRAME(); g_onlSink[6] = m_state; g_onlClob(); }
 // 0xA7410, 0xA9120: this on the stack (ret 4).
-void COnlineScreen3ABDF4::Func_A7410() { CONV_STACK_THIS(); g_onlSink[7] = m_state; g_onlClob(); }
-void COnlineScreen3ABDF4::Func_A9120() { CONV_STACK_THIS(); g_onlSink[8] = m_state; g_onlClob(); }
+void COnlineScreen3ABDF4::Func_A7410() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[7] = m_state; g_onlClob(); }
+void COnlineScreen3ABDF4::Func_A9120() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[8] = m_state; g_onlClob(); }
 // 0xA76D0: this=EBX (kept), calls out.
 void COnlineScreen3ABDF4::Func_A76D0()
 {
+    ONL_ALIGNED_FRAME();
     char *p = (char *)this;
     int a = g_onlSink[9], b = g_onlSink[10];
     g_onlClob();
     g_onlSink[11] = p[1] + a + b;
     g_onlClob();
     g_onlSink[12] = p[2] + a + b;
+}
+// 0x1BD5F0 CLobbyClient::MoveToLobby: this=ESI (kept), calls out.
+int CLobbyClient::MoveToLobby() { g_onlClob(); g_onlSink[13] = m_error; return m_busy; }
+// 0x141440 CSfxPlayer::Func_141440 (this=EAX): the real body.
+void CSfxPlayer::Func_141440()
+{
+    if (!m_started) {
+        m_started = true;
+        if (m_enabled)
+            Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+        else
+            Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+    }
 }
 // 0xA8BA0: no arguments.
 void Func_A8BA0() { g_onlClob(); }
@@ -106,6 +121,7 @@ void AlignedCaller2(int n)
 
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
+    ONL_ALIGNED_FRAME();
     AlignedCaller(n);
     AlignedCaller2(n);
     COnlineScreen3ABDF4 *menu = &g_screenBDF4;
@@ -113,4 +129,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     s->Slot0();
     menu->ResetMenu();
     menu->RestoreState();
+    menu->UpdateMenu();
 }
