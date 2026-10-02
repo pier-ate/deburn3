@@ -16,7 +16,11 @@ struct SEaDate
     unsigned month;                     // +0x00 1-12
     unsigned day;                       // +0x04
     int      year;                      // +0x08
+    char     m_0c[0x8c - 0x0c];
+    char     email[0x40];               // +0x8C the entered e-mail address
 };
+
+extern bool g_fe_550E8C;                // 0x00550E8C (part of the widget at 0x550E70)
 
 // Days per month.
 extern const unsigned g_eaMonthDays[13];        // 0x00392CF4 (entry 0 is not a month)
@@ -42,6 +46,9 @@ public:
     void Slot1();                       // 0x90A80: frees the download's buffers
     void ClampMonth();                  // 0x90B80 (this ECX)
     void ClampDay();                    // 0x90AD0 (this EAX)
+    bool IsEmailValid();                // 0x90F20 (this EAX)
+    void CheckEmail();                  // 0x90F00 (this EAX): shows whether the e-mail is acceptable
+    void FinishEmail();                 // 0x90EB0 (this EAX)
 
     char      m_pad04[0xbc - 0x04];
     SEaDate  *m_date;                   // +0xBC
@@ -49,6 +56,32 @@ public:
     unsigned short m_maxDay;            // +0xC2 days in the shown month
     char      m_pad0c4[0xd4 - 0xc4];
     void     *m_text;                   // +0xD4 the downloaded terms text
+    char      m_padd8[0xdc - 0xd8];
+    char      m_state;                  // +0xDC
+};
+
+
+// The account being created (the second screen's +0xC4 points at it).
+struct SEaAccount
+{
+    char m_00[0x0c];
+    char name[0x20];                    // +0x0C
+    char password[0x20];                // +0x2C
+    char email[0x40];                   // +0x4C
+};
+
+class COnlineScreen3AC02C : public CScreen
+{
+public:
+    void Slot0();                       // 0x8E0C0
+    void Slot1();                       // 0x20CD0 (the shared empty function)
+    bool IsFormValid();                 // 0x8EF30 (this EBX)
+    void CheckForm();                   // 0x8EF10 (this EAX): shows whether the form is acceptable
+    void FinishForm();                  // 0x8EEC0 (this EAX)
+
+    char        m_confirm[0xc4 - 0x04]; // +0x04 the confirmation of the password
+    SEaAccount *m_account;              // +0xC4
+    char        m_state;                // +0xC8
 };
 
 #endif

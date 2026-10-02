@@ -11,6 +11,18 @@ CTextBank *g_textBank;
 #include "online_standins.h"
 
 void COnlineScreen3ABE44::Slot1() {}
+// 0x96520 PollAuth stand-in: this=EBX (declared first plus two locals used 3+ times after calls).
+static volatile int g_xblA, g_xblB;
+void COnlineScreen3ABE44::PollAuth()
+{
+    int a = g_xblA, b = g_xblB;
+    g_onlClob();
+    g_onlSink[2] = ((int *)this)[0] + a + b;
+    g_onlClob();
+    g_onlSink[3] = ((int *)this)[1] + a + b;
+    g_onlClob();
+    g_onlSink[4] = ((int *)this)[2] + a + b;
+}
 // 0x962C0 StartConnect: this on the stack (ret 4); calls out.
 bool COnlineScreen3ABE44::StartConnect()
 {

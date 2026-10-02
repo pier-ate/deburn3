@@ -16,6 +16,8 @@ public:
     // 0xF0CB0 (this=EDX, item=ECX, `on` on the stack, ret 4; W4B added): SetItem for the item's
     // type unless it is an action (0) or a separator (6); the scale comes from g_fe_572104.
     void SetItemOn(int item, bool on);
+    // 0xF0D30 (this=ESI, on=AL, item=EDI; W4C added): shows an item as disabled (!on) and refreshes it.
+    void SetItemEnabled(bool on, int item);
 
     int   m_0C;
     int   m_10;

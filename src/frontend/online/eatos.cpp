@@ -2,9 +2,10 @@
 // .CRT$XCU segment 234: headers H1 H2 H3 H5 H4 H6).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include <string.h>
 #include "frontend/online/screens_eatos.h"
 
-// FUNCTION: 0x0008dc60 ?Init@SEaEntry@@
+// FUNCTION: 0x0008dc60 ?Init@SEaEntry@@ (NONMATCHING: same stores and registers, but the game loads the flag byte after the first store (mov dl,[esp+8]) where the compiler hoists the load; tried: store orders x3, flag as bool/unsigned char/int/short)
 void SEaEntry::Init(int textId, char flag, int v)
 {
     text = g_textBank->strings[textId];
@@ -65,4 +66,89 @@ void COnlineScreen3ABF3C::ClampMonth()
     if (m_date->month > 12)
         m_date->month = 1;
     m_maxDay = g_eaMonthDays[m_date->month];
+}
+
+// FUNCTION: 0x00090f20 ?IsEmailValid@COnlineScreen3ABF3C@@
+// At least six characters, containing a '.' and an '@', and ending in neither.
+bool COnlineScreen3ABF3C::IsEmailValid()
+{
+    if (strlen(m_date->email) >= 6) {
+        if (strchr(m_date->email, '.')) {
+            if (strchr(m_date->email, '@')) {
+                if (m_date->email[strlen(m_date->email) - 1] != '.') {
+                    if (m_date->email[strlen(m_date->email) - 1] != '@')
+                        return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// FUNCTION: 0x00090f00 ?CheckEmail@COnlineScreen3ABF3C@@
+void COnlineScreen3ABF3C::CheckEmail()
+{
+    g_widgetMgr.m_w0B9C.SetItemEnabled(IsEmailValid(), 1);
+}
+
+// FUNCTION: 0x00090eb0 ?FinishEmail@COnlineScreen3ABF3C@@
+void COnlineScreen3ABF3C::FinishEmail()
+{
+    if (m_state == 1) {
+        m_state = 6;
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_fe_550E8C = false;
+        g_widgetMgr.m_w0B9C.SetItemEnabled(IsEmailValid(), 1);
+    }
+}
+
+// FUNCTION: 0x0008ef30 ?IsFormValid@COnlineScreen3AC02C@@
+// A name of 4-16 characters not starting with a digit, a password of 4-16 characters repeated in
+// the confirmation field, and a plausible e-mail address.
+bool COnlineScreen3AC02C::IsFormValid()
+{
+    if (strlen(m_account->name) >= 4) {
+        if (strlen(m_account->name) <= 16) {
+            if (m_account->name[0] < '0' || m_account->name[0] > '9') {
+                if (strlen(m_account->password) <= 16) {
+                    if (strlen(m_account->password) >= 4) {
+                        if (strlen(m_confirm) <= 16) {
+                            if (strlen(m_confirm) >= 4) {
+                                if (_stricmp(m_account->password, m_confirm) == 0) {
+                                    if (strlen(m_account->email) >= 6) {
+                                        if (strchr(m_account->email, '.')) {
+                                            if (strchr(m_account->email, '@')) {
+                                                if (m_account->email[strlen(m_account->email) - 1] != '.') {
+                                                    if (m_account->email[strlen(m_account->email) - 1] != '@')
+                                                        return true;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// FUNCTION: 0x0008ef10 ?CheckForm@COnlineScreen3AC02C@@ (NONMATCHING: the game's copy keeps the stack aligned (push ecx / esi / edi) and calls 0x8EF30 with this in EBX; the harness gives it the push ecx pad only in aligned-stack mode, where IsFormValid then takes this on the stack and stops matching; tried: aligned callers, with and without a direct unaligned caller)
+void COnlineScreen3AC02C::CheckForm()
+{
+    g_widgetMgr.m_w0B9C.SetItemEnabled(IsFormValid(), 6);
+}
+
+// FUNCTION: 0x0008eec0 ?FinishForm@COnlineScreen3AC02C@@ (NONMATCHING: as CheckForm: the game's copy pushes ebx/esi/edi before the state test; the harness only shrink-wraps them)
+void COnlineScreen3AC02C::FinishForm()
+{
+    if (m_state == 1) {
+        m_state = 0;
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        g_fe_550E8C = false;
+        g_widgetMgr.m_w0B9C.SetItemEnabled(IsFormValid(), 6);
+    }
 }

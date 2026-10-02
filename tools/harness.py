@@ -148,7 +148,8 @@ def func_insns(code, va, end=None, limit=4096):
     """Linear disassembly until a ret/jmp that isn't skipped over by an earlier forward branch.
     `end` (the next known function start) is only used to recognise tail calls: an unconditional jmp
     past all earlier branches whose target lies outside [va, end) ends the function. Conditional
-    branches always extend the function, so a wrong start in the start list can't truncate it.
+    branches extend the function unless they leave [va, end) (a conditional tail call); so a false start
+    inside a function can truncate it. Keep config/function_starts_vtable_agent.csv clean.
     A switch's `jmp [reg*4 + table]` extends it to the furthest case target, and disassembly stops at
     the first jump table (MSVC places the tables after the function's code)."""
     out, reach, table_at = [], va, None

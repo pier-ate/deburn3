@@ -1443,3 +1443,51 @@ address,name,kind,convention,confidence,source,notes
 0x004D6520,g_feView,data,,guess,src/net/net_002.cpp,"CFeView* (+0x58 handle)"
 0x004A1D30,g_blendMode,data,,guess,src/render/shadow.cpp,"int"
 0x0064AE18,g_racerTimers,data,"stride 0x3c",guess,src/hud/hud_002.cpp,"float timeLeft first"
+0x00099130,COnlineScreen3ABE8C::ShowLobbyError,func,"this=eax code=stack ret 4",matched,src/frontend/online/password.cpp,
+0x000991F0,COnlineScreen3ABE8C::Slot0,func,"this=ecx",likely,src/frontend/online/password.cpp,NONMATCHING CUtf8Text temp order
+0x00097AF0,COnlineScreen3ABE04::Slot0,func,"this=ecx",likely,src/frontend/online/C_vt_003ABE04.cpp,NONMATCHING and esp frame
+0x00097E30,COnlineScreen3ABE04::PollDone,func,"this=stack ret 4",likely,src/frontend/online/C_vt_003ABE04.cpp,NONMATCHING regalloc
+0x00097EE0,COnlineScreen3ABE04::PollPrompt,func,"this=esi",likely,src/frontend/online/C_vt_003ABE04.cpp,NONMATCHING
+0x00097FF0,OnlineFormatPair,func,"a=eax dst fmt b=stack",matched,src/frontend/online/C_vt_003ABE04.cpp,
+0x00098B70,COnlineScreen3ABE54::ClearResult,func,"this=eax",matched,src/frontend/online/C_vt_003ABE54.cpp,
+0x00098B90,COnlineScreen3ABE54::PollConfirm,func,"this=stack ret 4",matched,src/frontend/online/C_vt_003ABE54.cpp,
+0x000B2FB0,OnlineMessageGroup,func,"kind=eax",matched,src/frontend/online/C_vt_003ABE34.cpp,
+0x000B4520,OnlineShowBackPrompt,func,"no args",matched,src/frontend/online/C_vt_003ABE34.cpp,
+0x001BAD70,CLobbyClient::Join,func,"this=ecx request=stack ret 4",likely,,lobby vtable slot 12 called directly
+0x001B7E40,CNetSession::FindFreeSlot,func,"this=ecx",likely,,
+0x001C2790,CFeSpriteDef::SetupTextBox,func,"this=esi xmm6 7 stack ret 0x1C",likely,,2D library text box
+0x00571DA0,g_feTextBoxParams,data,,likely,,
+0x000A7130,COnlineScreen3ABDF4::Slot0,func,"this=ecx",likely,src/frontend/online/online_004.cpp,NONMATCHING
+0x000A7FF0,COnlineScreen3ABDF4::ResetMenu,func,"this=edi",likely,src/frontend/online/online_004.cpp,NONMATCHING
+0x000A8B80,CloseMenuWidget,func,"",matched,src/frontend/online/online_004.cpp,inline copy
+0x000A8D70,CloseEntryWidgets,func,"",matched,src/frontend/online/online_004.cpp,
+0x000A8DD0,OnlineMenuRowCallback,func,"cdecl 9 args",matched,src/frontend/online/online_004.cpp,
+0x000A8E40,OnlineMenuNameCallback,func,"cdecl 9 args",matched,src/frontend/online/online_004.cpp,
+0x00099510,COnlineScreen3ABECC::BuildOptionList,func,"this=eax",matched,src/frontend/online/C_vt_003ABECC.cpp,
+0x00096B60,CompareOnlineRows,func,"cdecl",likely,src/frontend/online/C_vt_003ABF84.cpp,NONMATCHING
+0x000ADF90,COnlineScreen3AC0F0::AddItem,func,"this=eax textId=esi ret 8",matched,src/frontend/online/C_vt_003AC0F0.cpp,
+0x000ABD70,COnlineScreen3AC0F0::CloseWidgets,func,"this=eax",matched,src/frontend/online/C_vt_003AC0F0.cpp,
+0x000A6DF0,COnlineScreen3ABFA4::Slot1,func,thiscall,matched,src/frontend/online/C_vt_003ABFA4.cpp,
+0x000A6E50,StartTextDownload,func,"no args",matched,src/frontend/online/C_vt_003ABFA4.cpp,
+0x000A1AB0,COnlineScreen3ABF34::Slot1,func,thiscall,matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A48D0,COnlineScreen3ABF34::FindEntry,func,"this=edx id=esi",matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A4880,COnlineScreen3ABF34::AddEntry,func,"this=eax text=esi ret 8",matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A29C0,COnlineScreen3ABF34::SetRowCallbacks,func,"row=eax this=ecx",matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A28F0,COnlineScreen3ABF34::SetRowStyle,func,"row=eax this=ecx flags=bl",matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A2A20,COnlineScreen3ABF34::SetRowIcon,func,"row=eax this=edx ret 0xC",likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
+0x000A3420,COnlineScreen3ABF34::ScrollBack,func,"this=ecx",likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
+0x000A2FC0,COnlineScreen3ABF34::ClosePopup,func,"this=eax",matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A3000,COnlineScreen3ABF34::ShowDetail,func,"this=eax",likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
+0x000A1220,COnlineScreen3ABF34::ConfirmPrompt,func,"this=esi",matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x0009F9C0,COnlineScreen3ABF34::PollPrompt,func,"this=stack ret 4",matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A3B30,COnlineScreen3ABF34::VehicleClass,func,"id=stack ret 8",likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
+0x0009F790,OnPlayerName,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,lobby callback
+0x0009FA30,OnPlayerListEvent,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,lobby callback
+0x000A4800,OnlineAveragePing,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A41B0,OnlineConfirmPressed,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A3AA0,OnlineLoadGameInfo,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A19B0,OnlineCheckLobbyReady,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x001B8650,CNetSession::FindPlayerSlot,func,"this=ecx id=edi",likely,,
+0x001BB530,CLobbyClient::GetPlayerPing,func,"this=edi ret 8",likely,,
+0x001BC710,CLobbyClient::GetGameInfo,func,"this=ecx ret 4",likely,,
+0x001BA710,CLobbyClient::GetConfigUrl,func,"this=esi ret 8",likely,,
