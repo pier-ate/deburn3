@@ -327,6 +327,12 @@ is a body or allocation difference, not an unexplained convention.
   allocated in a different pass.
 - `CLoadQueue::CLoadQueue` (`this` EDX in the game, EAX in the harness) and `IntToWStr`'s `dst` (EAX in
   the game, stack in the harness) look like body-shape differences. Not resolved.
+- **A caller's body can change an already-matching callee's convention.** In wave 3 (render, sparks),
+  rewriting one statement in `CScrapeEmitter::AddPoint` (0x44EF0) moved `CScrapeMgr::Alloc`'s (0x44E10)
+  `type` parameter from EBX to the stack. That contradicts the purely bottom-up model above (R1/R3): either
+  the caller's register pressure at the call site feeds back into the callee's homing, or the rewrite
+  changed whether Alloc was considered for inlining first. Untested; see docs/research/wave3-render.md.
+  Practical rule until resolved: re-run the whole TU's harness after editing any caller.
 - `d3d8ltcg.lib` callees take the resource in ECX in the game. The real library is CIL and takes part
   in LTCG, so linking it into the harness, instead of stand-ins, should reproduce this. Untested.
 
