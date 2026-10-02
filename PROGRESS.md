@@ -162,6 +162,17 @@ byte-identity.
      - Add ClampF to maths.h.
      - **The two clashing CFileDevice classes** (core/loadqueue.h vs cg1/filedevice.h) must become one.
    - build/map/functions.csv gives 0x155F70 a size of 0xFFE; the real size is 0x5E.
+4b. [~] **Wave 4 LAUNCHED 2026-10-02**: 9 agents covering all 251 unstarted TUs (`config/waves/wave4.json`). Prompts are build/wave4_<KEY>.txt, from build/wave4_prompt.txt; reports go to docs/research/wave4-*.md. Agent IDs:
+   - W4A frontend-flow: a2bc75c17cae753c9
+   - W4B frontend-screens: a1e5cd8a75a4b8fcb
+   - W4C frontend-online: a2ef06d7a31396eae
+   - W4D frontend-widgets: a7ff0c330705c7066
+   - W4E audio-cg1: a1be04f737c1811c3
+   - W4F game-world-net: a974e296c7b78197e
+   - W4G gameplay: a1ad3bf78c5ff8187
+   - W4H physics-vehicle: a92529b7d61d31d40
+   - W4I hud-misc-render: a6a23411f762a1c7a
+   If the session limit interrupts them, resume each by its ID. For each report: verify with progress.py, merge its symbols and splits, and commit by path. Baseline before wave 4: harness 684/891, ltcgfull 339/891 (consolidation 4fafa6e).
 4c. [x] **Wave 3 DONE 2026-10-02** (all 8 agents integrated; render continuation E2 still running): 8 agents, 166 TUs, levels <=11 plus carry-over (`config/waves/wave3.json`; reports go to docs/research/wave3-*.md). If interrupted by the session limit, resume each by its agent ID or relaunch with "continue from partial files". When done: integrate (verify, symbols, commit), run a post-wave-3 consolidation, then wave 4 (levels 12+).
 4. [x] Wave 1 **done** (all 6 agents integrated). [~] **Wave 2 LAUNCHED 2026-10-02** (**all 7 done and committed**) (all 7 were interrupted by the session limit and resumed via SendMessage; if interrupted again, resume each by its agent ID or relaunch with "continue from partial files") (7 agents, `config/waves/wave2.json`; reports go to docs/research/wave2-*.md; they also apply the validated recipe patches and the render merges). When they report: verify each with progress.py, merge symbols/split notes, commit, check for regressions, then plan wave 3 (levels 5+). Was: launch once the consolidation agent finishes (shared headers settle) and, ideally, once the convention recipes land. Candidates are levels 0–4 not yet started, grouped by subsystem in `config/waves/wave2_candidates.json`. Give each agent one subsystem, smallest/lowest level first, with the workflow and recipes. Earlier plan: (6 agents, 94 leaf TUs; `config/waves/wave1.json`; bottom-up levels in `config/waves/tu_levels.json`, 100 level-0 TUs). When they report: integrate, apply the state-machine migration from wave1-cg1.md, commit, then plan wave 2 (the remaining level-0 TUs plus level 1+). Original wave-1 plan: compute a bottom-up TU order (callees first) from `build/map/calls.csv` and
    `config/tu_split.csv`. Launch about 6 agents per wave with about 8 TUs each, in disjoint subsystems.
