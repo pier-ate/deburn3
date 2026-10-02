@@ -162,10 +162,10 @@ byte-identity.
      - Add ClampF to maths.h.
      - **The two clashing CFileDevice classes** (core/loadqueue.h vs cg1/filedevice.h) must become one.
    - build/map/functions.csv gives 0x155F70 a size of 0xFFE; the real size is 0x5E.
-4a. [ ] **Wave 5+ uses model tiering** (user request, 2026-10-02):
-   - **Sonnet tier:** many agents on functions under about 0x100 bytes and boilerplate, with a fixed retry budget before marking NONMATCHING. They may only ADD declarations to headers.
-   - **Opus tier:** fewer agents on large functions, Sonnet's leftovers, shared-header edits and consolidation.
-   - **Pilot first:** after wave 4, give one Sonnet agent and one Opus agent comparable batches of about 40 small functions, then compare match rate and tokens per match.
+4a. [ ] **Wave 5+ is Sonnet-first** (user request, 2026-10-02: rework is cheaper than Opus by default):
+   - **Sonnet takes every size**, small and large functions alike. When its retry budget runs out it marks the function NONMATCHING and notes what it tried. It may only ADD declarations to shared headers.
+   - **Opus is the escalation tier:** functions Sonnet failed outright (big diffs, or never compiled), plus shared-header edits, consolidation, tool bugs and research.
+   - **Pilot first:** compare a Sonnet agent and an Opus agent on comparable batches, then tune the retry budget and when to escalate.
    - **Tooling:** done: `python tools/queue.py [--max-size 0x100] [--filter frontend] [--by-tu] [--csv out]`. Baseline 2026-10-02: 3,368 unattempted functions, 1.61 MB. Under 0x40: 444 functions, 15 KB. 0x40-0xFF: 1,273 functions, 187 KB (the Sonnet tier, 1,717 functions in all). 0x100-0x3FF: 1,269 functions, 658 KB. 0x400-0xFFF: 365 functions, 633 KB. 0x1000 and over: 17 functions, 112 KB.
 4b. [~] **Wave 4 LAUNCHED 2026-10-02**: 9 agents covering all 251 unstarted TUs (`config/waves/wave4.json`). Prompts are build/wave4_<KEY>.txt, from build/wave4_prompt.txt; reports go to docs/research/wave4-*.md. Agent IDs:
    - W4A frontend-flow: a2bc75c17cae753c9
