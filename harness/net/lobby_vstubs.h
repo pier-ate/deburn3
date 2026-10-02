@@ -5,6 +5,7 @@
 #define HARNESS_NET_LOBBY_VSTUBS_H
 
 #include "cg1/lobbyclient.h"
+#include "cg1/online/lobby_slotstubs.h"   // wave 4: the named slots and slots 42-52
 
 #define LOBBY_VSTUB(n) void CLobbyClient::Vfn##n() {}
 LOBBY_VSTUB(00) LOBBY_VSTUB(01) LOBBY_VSTUB(02) LOBBY_VSTUB(04) LOBBY_VSTUB(05) LOBBY_VSTUB(06)

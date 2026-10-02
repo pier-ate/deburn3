@@ -192,4 +192,13 @@ inline float Sqrt(float x)
 // float and read XMM0). Defined in src/net/net_018.cpp.
 float ACosDeg(float c);
 
+// |x| within 2^-16 of zero. Out-of-line copy at 0x00019FB0 (x in XMM0, result in AL), the head of
+// src/app/worldtime.cpp's module; called by the car physics (0x104BA5, 0x1244EC, 0x12FAF2).
+inline bool IsNearZero(float x)
+{
+    if (Abs(x) <= 1.5258789e-05f)
+        return true;
+    return false;
+}
+
 #endif

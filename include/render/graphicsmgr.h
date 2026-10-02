@@ -4,12 +4,18 @@
 #ifndef RENDER_GRAPHICSMGR_H
 #define RENDER_GRAPHICSMGR_H
 
-#include <xtl.h>
+// Not <xtl.h>: cg1/twod.h's D3D declarations clash with it, and the race tasks need both. Users
+// that touch the D3D fields include <xtl.h> themselves.
+typedef unsigned long DWORD;
+struct D3DSurface;
 
 class CGraphicsManager
 {
 public:
     void PushRenderTarget(int target);          // 0x3C810 (this in EDI, ret 4)
+    void SetView(int view);                     // 0x2F380 (radialblur; this in EDI, ret 4)
+    void SetSplitViews();                       // 0x2F480 (radialblur; this in ESI)
+    void RenderWater(int pass);                 // 0x3D9E0 (water; this in ESI, pass in EDI)
 
     char        _pad0[0x470];
     DWORD       m_shapeParticleVS;              // +0x470 (0x004D65E0)

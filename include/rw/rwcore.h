@@ -48,6 +48,8 @@ void     *_rwObjectHasFrameSetFrame(void *object, RwFrame *frame);          // 0
 RwRaster *RwRasterCreate(RwInt32 width, RwInt32 height, RwInt32 depth, RwInt32 flags);  // 0x001DE870
 RwCamera *RwCameraSetNearClipPlane(RwCamera *camera, RwReal nearClip);      // 0x001D92A0
 RwCamera *RwCameraSetFarClipPlane(RwCamera *camera, RwReal farClip);        // 0x001D9360
+RwCamera *RwCameraBeginUpdate(RwCamera *camera);                            // 0x001D9290
+RwCamera *RwCameraEndUpdate(RwCamera *camera);                              // 0x001D9280
 }
 
 #define RwCameraSetFrame(camera, frame) ((RwCamera *)_rwObjectHasFrameSetFrame((camera), (frame)))

@@ -93,6 +93,12 @@ struct CRaceObj
     bool IsShowingReplay();             // 0x00017310 (this=EAX, ret AL); placeholder name
     bool Is370();
     bool Is390();
+
+    // frontend/screens/headdu.cpp (W4B): install a loaded text bank file (Data/Global??.bin as
+    // g_textBank at +0x2E18C, Data/Head??.bin at +0x2E190) and relocate its string offsets.
+    // this=ECX, data=EAX. MERGE ITEM: the two banks should be fields here.
+    bool SetTextBank(void *data);       // 0x00077430
+    bool SetHeadBank(void *data);       // 0x00077470
 };
 
 extern bool     g_paused;               // 0x004A4B90 (first byte of another global)

@@ -39,7 +39,11 @@ public:
     virtual int  Slot11();                                          // slot 11 (+0x2C; read by 0x18E820)
     virtual void V12();
     virtual int  Slot13();                                          // slot 13 (+0x34; front end)
-    virtual void V14(); virtual void V15(); virtual void V16(); virtual void V17();
+    virtual void V14(); virtual void V15();
+    // slot 16 (+0x40): scoring flags (bit 0: events add points to the racer; bits 0-1: awards
+    // carry a value). Read by the score combo (0x199D60, 0x199E10, 0x199EB0).
+    virtual int  ScoreFlags();
+    virtual void V17();
     // slot 18, 0x27CC0 in 0x3A93E8 and 0x3A9C40: a racer's result arrives (`this` unused, ret 8).
     virtual void OnRacerResult(CRacer *racer, const struct CRaceResult *result);
     virtual void V19(); virtual void V20(); virtual void V21();

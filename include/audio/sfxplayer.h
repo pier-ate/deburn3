@@ -50,7 +50,7 @@ struct CSfxPlayer
     CSfxVoice *m_voice;                 // +0x04
     CVoice    *m_testVoiceA;            // +0x08 front-end sound test voices (0x141B00, 0x141D20)
     CVoice    *m_testVoiceB;            // +0x0C
-    char       pad10;
+    bool       m_verticalStarted;       // +0x10 front-end vertical-move cue played once (0x141400)
     bool       m_started;               // +0x11 front-end start cue played once (0x411571)
     bool       m_backStarted;           // +0x12 front-end back cue played once (0x411572)
     bool       m_swooshAlt;             // +0x13 alternates the two swoosh cues (0x142340)
@@ -65,7 +65,9 @@ struct CSfxPlayer
     int        m_tickCount;             // +0x64 timer ticks played (every 10th is loud)
     char       m_68;                    // +0x68
     char       m_busy;                  // +0x69 nonzero while a one-shot cue is playing
-    char       pad6A[0x78 - 0x6A];
+    char       pad6A[0x6C - 0x6A];
+    char       m_countBusy;             // +0x6C nonzero while the COUNT cue is playing (0x140FE0)
+    char       pad6D[0x78 - 0x6D];
     // +0x78/+0x7C are sound banks (Play passes them to FindBankSound 0x1C99D0); kept as int for
     // the existing cue sources. TODO(merge): make them void *m_bankA/m_bankB.
     int        m_channelA;              // +0x78
@@ -88,6 +90,33 @@ struct CSfxPlayer
     void Func_142450();                 // 0x00142450 (this=ESI)
     void Func_142480();                 // 0x00142480 (this=EAX)
     void PlayCountdown(int step);       // 0x001424B0 (this=EAX, step=ECX)
+
+    // C_vt_003AD188.cpp cues (sound ids decoded from base 40).
+    void PlayCount();                   // 0x00140FE0 (this=ESI) COUNT
+    void PlayTakedown(int level);       // 0x00141150 (this=ESI, level=EAX) TDOWNSP, pitch by level
+    void PlayMedal(int medal, bool ding);   // 0x001412B0 (this=ESI, medal=EAX, ding=CL)
+    void PlayKbDelete();                // 0x00141370 (this=EAX) KBDEL
+    void PlayKbMove();                  // 0x001413A0 KBMOVE
+    void PlayKbSelect();                // 0x001413D0 KBSELECT
+    void PlayGTurn();                   // 0x001414C0 GTURN
+    void PlayRoadshow();                // 0x001414F0 ROADSHOW
+    void PlayGlobeHigh();               // 0x00141520 GLOBEHIGH
+    void PlayResolve();                 // 0x00141550 RESOLVE
+    void PlayIconHilite();              // 0x00141580 ICONHILITE
+    void PlayGSweep();                  // 0x001415B0 GSWEEP
+    void PlayGameMade();                // 0x001415E0 GAMEMADE
+    void PlayGameShut();                // 0x00141610 GAMESHUT
+    void PlayJoinedGame();              // 0x00141640 JOINEDGAME
+    void PlayPlayerJoin();              // 0x00141670 PLAYERJOIN
+    void PlayPlayerLeft();              // 0x001416A0 PLAYERLEFT
+    void PlayGameStart();               // 0x001416D0 GAMESTART
+    void PlayMulti();                   // 0x00141750 MULTI
+    void PlayNMulti();                  // 0x00141780 NMULTI
+    void PlaySteal();                   // 0x001417B0 STEAL
+    void PlayCashBonus();               // 0x001417E0 (this=ESI) CASH
+    void PlayHBreak();                  // 0x00141810 (this=ESI) HBREAK
+    void PlayCBreak();                  // 0x00141840 CBREAK
+    void PlaySpeedUp();                 // 0x00141870 SPEEDUP
 
     void PlayTimerTick(float volume);       // 0x001418A0 (this=ESI, ret 4)
     void PlayCountdownTick5(float left);    // 0x00141950 (this=EDI, ret 4)

@@ -7,6 +7,23 @@
 
 #include "core/vec4.h"
 
+struct CRacer;
+struct CAIOwner;
+struct CAIDriver;
+
+// The planner's sub-objects whose methods ai_005 calls (layouts unknown).
+struct CAIPlannerPath                   // +0x10
+{
+    // 0x1788A0 (ai_016, not decompiled): this=EAX, out=ECX; writes the direction to follow and
+    // returns the distance (XMM0).
+    float Direction(CVec4 *out);
+};
+struct CAILanePicker                    // +0x2B0
+{
+    bool Init();                        // 0x16C3B0 (ai_014, not decompiled; this=ECX)
+    void Update();                      // 0x16C450 (ai_014, not decompiled; this=EAX)
+};
+
 // g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
 
 struct CAIDriverState
@@ -17,10 +34,15 @@ struct CAIDriverState
 
 struct __declspec(align(16)) CAIPlanner
 {
-    char            m_pad000[0x170];
+    char            m_pad000[0x04];
+    CAIDriver      *m_driver;           // +0x004 the driver (its car at +0x2440)
+    char            m_pad008[0x10 - 0x08];
+    CAIPlannerPath  m_path;             // +0x010
+    char            m_pad011[0x170 - 0x11];
     int             m_170;              // +0x170
-    char            m_pad174[0x190 - 0x174];
-    bool            m_190;              // +0x190
+    char            m_pad174[0x180 - 0x174];
+    CVec4           m_target;           // +0x180 position to steer at directly
+    bool            m_190;              // +0x190 steer straight at m_target (ai_005)
     bool            m_191;              // +0x191
     bool            m_192;              // +0x192
     char            m_pad193[0x19C - 0x193];
@@ -34,15 +56,17 @@ struct __declspec(align(16)) CAIPlanner
     bool            m_1b2;              // +0x1B2
     char            m_pad1B3[0x1B4 - 0x1B3];
     CAIDriverState *m_state;            // +0x1B4
-    int             m_1b8;              // +0x1B8
-    char            m_pad1BC[0x1D8 - 0x1BC];
+    CRacer         *m_1b8;              // +0x1B8 racer being chased (0 = none)
+    char            m_pad1BC[0x1D0 - 0x1BC];
+    float           m_1d0;              // +0x1D0
+    char            m_pad1D4[0x1D8 - 0x1D4];
     short           m_node;             // +0x1D8 (-1 = none)
     char            m_pad1DA[0x1F3 - 0x1DA];
     char            m_1f3;              // +0x1F3
     int             m_1f4;              // +0x1F4
     int             m_1f8;              // +0x1F8
     int             m_1fc;              // +0x1FC
-    char            m_pad200[0x210 - 0x200];
+    CVec4           m_200;              // +0x200
     short           m_node210;          // +0x210
     short           m_212;
     short           m_214;              // +0x214
@@ -64,9 +88,46 @@ struct __declspec(align(16)) CAIPlanner
     short           m_2a4;              // +0x2A4
     short           m_2a6;              // +0x2A6
     char            m_pad2A8[0x2B0 - 0x2A8];
+    CAILanePicker   m_lanes;            // +0x2B0
+    char            m_pad2B1[0x720 - 0x2B1];
+    CVec4           m_cruiseDir;        // +0x720 direction when not steering at anything
+    char            m_pad730[0x734 - 0x730];
+    float           m_cruiseDist;       // +0x734
+    float           m_738;              // +0x738
+    char            m_pad73C[0x740 - 0x73C];
+    float           m_740;              // +0x740 (side 1)
+    float           m_744;              // +0x744 (side 2)
+    float           m_748;              // +0x748 (side 1)
+    float           m_74c;              // +0x74C (side 2)
+    char            m_pad750[0x75C - 0x750];
+    char            m_side;             // +0x75C 1, 2 or other
+    char            m_pad75D[0x760 - 0x75D];
+    CRacer         *m_racer;            // +0x760 the racer this planner drives
+    char            m_pad764[0x770 - 0x764];
+    CVec4           m_steerDir;         // +0x770
+    float           m_780;              // +0x780
+    float           m_steerDist;        // +0x784
+    bool            m_788;              // +0x788
+    bool            m_steering;         // +0x789
+    char            m_pad78A[0x78C - 0x78A];
+    int             m_aheadOfPlayer;    // +0x78C 0 = n/a, 1 = behind player 0, 2 = ahead
+    int             m_attackMode;       // +0x790 0 = none, 4/5 = attacking m_attackTarget
+    CRacer         *m_attackTarget;     // +0x794
+    bool            m_798;              // +0x798
 
     void ResetLanes();                  // 0x176090 (ai_016; this=EAX, preserved)
     void Reset();                       // 0x179760 (ai_017; this=EAX)
+    bool Start175A10();                 // 0x175A10 (ai_016, not decompiled; this=ESI)
+    bool InitSteering();                // 0x16AA50 (ai_005; this=EAX)
+    void UpdateSteering(bool keep);     // 0x16AAC0 (ai_005; this on the stack, ret 8)
+    void CruiseSteering();              // 0x16ADF0 (ai_005; this=EAX)
+    void TargetSteering();              // 0x16AE20 (ai_005; this=ESI)
+    void UpdateAheadOfPlayer();         // 0x16AEA0 (ai_005; this=EDI)
+    void UpdateAttack();                // 0x16AF10 (ai_005; this=ECX)
 };
+typedef char CheckSize_CAIPlanner[sizeof(CAIPlanner) == 0x7A0 ? 1 : -1];
+
+// 0x16A9F0 (ai_005): resets the AI's shared counters and seeds the AI random generator once.
+void AIResetShared();
 
 #endif

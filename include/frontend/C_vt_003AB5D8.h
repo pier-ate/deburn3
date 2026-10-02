@@ -31,10 +31,18 @@ struct CFeSprite
     }
 
     // 0x1C19A0 (2D library; the HUD's CHudSprite::SetImage): this on the stack, size=ECX,
-    // pivot=EDI, uv1=EDX, the rest on the stack (ret 0x18).
-    void SetImage(const CVec2 *pos, const CVec4 *colour, struct CTexture *texture,
-                  const CVec2 *uv0, int flags, const CVec2 *size, const CVec2 *pivot,
-                  const CVec2 *uv1);
+    // pivot=EDI, uv1=EDX, the rest on the stack (ret 0x18). Declared in this order (pivot
+    // second): with it LTCG homes pivot in EDI like the game, and a stand-in with the plain
+    // body matches 0x1C19A0 byte for byte (harness/frontend/widgets/fe_setimage.h). The order
+    // used before (pos, colour, texture, uv0, flags, size, pivot, uv1) puts pivot in ESI.
+    void SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
+                  struct CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags);
+
+    // 0xF68E0 (the HUD's CHudSprite::SetText): lays a string out in this sprite. this and the
+    // next seven on the stack (ret 0x20), text=EAX, pivot=ECX.
+    void SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
+                 float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
+                 const unsigned short *text);
 };
 
 void Draw2DSprite(CFeSprite *spr, void *ctx);   // 0x1C1930 (plain coloured quad)

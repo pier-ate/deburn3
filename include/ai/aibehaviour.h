@@ -10,15 +10,21 @@ struct CRacer;
 // The behaviour's owner as this code sees it (a racer). TODO(merge): these fields belong in
 // game/racers.h's CRacer (+0x1650 = progress+0x580, +0x18FD = progress+0x82D, +0x2450 =
 // progress+0x1380).
+struct CCarEntity;
 struct CAIOwner
 {
-    char  m_pad0000[0x1650];
+    char  m_pad0000[0x11EE];
+    bool  m_11ee;                       // +0x11EE (racer+0x11EE; ai_005 0x16AF10)
+    char  m_pad11EF[0x1650 - 0x11EF];
     int   m_target;                     // +0x1650 index into g_raceState.racers, -1 = none
     char  m_pad1654[0x18FD - 0x1654];
     bool  m_flash;                      // +0x18FD headlight flash this frame
-    char  m_pad18FE[0x2450 - 0x18FE];
+    char  m_pad18FE[0x2440 - 0x18FE];
+    CCarEntity *m_car;                  // +0x2440 (CAIDriver::m_car)
+    char  m_pad2444[0x2450 - 0x2444];
     int   m_2450;                       // +0x2450
 };
+inline CAIOwner *AIOwner(CRacer *racer) { return (CAIOwner *)racer; }
 
 struct __declspec(align(16)) CAIBehaviour
 {

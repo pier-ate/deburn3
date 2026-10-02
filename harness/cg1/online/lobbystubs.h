@@ -3,6 +3,7 @@
 // defined here so the vtable exists.
 #include "cg1/lobbyclient.h"
 #include "common/pin.h"
+#include "cg1/online/lobby_slotstubs.h"
 
 static void (*volatile g_lib)(int);
 extern "C" {

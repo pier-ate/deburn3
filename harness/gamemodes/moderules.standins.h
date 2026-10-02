@@ -17,7 +17,7 @@ int  CGameMode::Slot11() { return s_modeSink; }
 void CGameMode::V12() { s_modeSink = 12; }
 void CGameMode::V14() { s_modeSink = 14; }
 void CGameMode::V15() { s_modeSink = 15; }
-void CGameMode::V16() { s_modeSink = 16; }
+int  CGameMode::ScoreFlags() { return s_modeSink + 16; }
 void CGameMode::V17() { s_modeSink = 17; }
 void CGameMode::V19() { s_modeSink = 19; }
 void CGameMode::V20() { s_modeSink = 20; }

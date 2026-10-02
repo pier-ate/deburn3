@@ -26,7 +26,7 @@ void CTrafficDriver::Reset()
     m_c9 = 0;
     m_10c = 0;
     m_trailer = 0;
-    m_b0 = 0;
+    m_body = 0;
     m_108 = 0;
     m_174 = 0;
     m_bc = 0.0f;

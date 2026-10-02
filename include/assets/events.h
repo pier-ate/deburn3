@@ -46,4 +46,16 @@ int        GetEventType(int event);                     // 0x00158340 (ecx)
 struct CProfile;
 int        GetRegionCourseStatus(int region, int course, CProfile *profile);  // 0x00158400 (cdecl)
 
+int        FindTrackIndex(CgsID id);                    // 0x00158640 (cdecl; camera/tracktables.h)
+
+// Text ids of the track variants' names (0x0039ECE0, parallel to g_trackVariants). Only read
+// inline: C_vt_003AB568::BuildList (0xCB36B) and 0xB46AE.
+extern const int        g_trackVariantNameIds[kNumTrackVariants];  // 0x0039ECE0
+inline int GetTrackVariantNameId(int index)
+{
+    if (index > -1)
+        return g_trackVariantNameIds[index];
+    return 0x4EA;
+}
+
 #endif

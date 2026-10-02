@@ -26,6 +26,25 @@ struct CPlayerCar
 extern CPlayerCar g_playerCars[2];      // 0x00667E90
 extern int        g_numPlayers;         // 0x00731F90
 
+// The vehicle manager at 0x0064B310 (inside the entity manager, 0x60EA00+0x3C910) that holds the
+// player cars (+0x1CB80) and their count (+0xE6C80). Out-of-line copy of GetPlayerCar at
+// 0x0001A8F0 (this=ECX, player=EAX), heading src/app/worldtime.cpp's module; called by 0x18C62E.
+struct CCarMgr
+{
+    char        pad00000[0x1CB80];
+    CPlayerCar  cars[2];                // +0x1CB80 (0x00667E90)
+    char        pad26120[0xE6C80 - 0x26120];
+    int         numPlayers;             // +0xE6C80 (0x00731F90)
+
+    CPlayerCar *GetPlayerCar(int player)
+    {
+        if (player < numPlayers)
+            return &cars[player];
+        return 0;
+    }
+};
+extern CCarMgr g_carMgr;                // 0x0064B310
+
 inline CPlayerCar *GetPlayerCar(int player)
 {
     if (player < g_numPlayers)

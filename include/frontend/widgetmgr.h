@@ -19,6 +19,7 @@
 #include "frontend/C_vt_003AB540.h"
 #include "frontend/C_vt_003AB548.h"
 #include "frontend/C_vt_003AB560.h"
+#include "frontend/C_vt_003AB568.h"
 #include "frontend/C_vt_003AB580.h"
 #include "frontend/C_vt_003AB598.h"
 #include "frontend/C_vt_003AB5A8.h"
@@ -63,11 +64,27 @@ public:
     struct CFeSpriteDef *m_18;          // +0x18 root node
 };
 
+// A text box with a pair of highlightable arrow sprites (g_widgetMgr+0x49D0 = 0x554900). Its
+// methods sit in widgets_009 (0xED6C0, 0xED8A0).
 class C_vt_003AB4A8 : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x34];
+public:
+    // 0xED8A0 (thiscall, ret 4): lights the arrows (0 both, 1 the first, 2 the second) while
+    // g_feArrowsEnabled is set.
+    void SetArrows(int which);
+
+    void                *m_0c;          // +0x0C the 2D text object
+    int                  m_10;          // +0x10
+    char                 m_14[0x18 - 0x14];
+    struct CFeSpriteDef **m_18;         // +0x18
+    char                 m_1c[0x20 - 0x1C];
+    void                *m_20;          // +0x20 (+8: count)
+    char                 m_24[0x30 - 0x24];
+    unsigned int         m_flags;       // +0x30
+    struct CFeSpriteDef *m_arrow0;      // +0x34
+    struct CFeSpriteDef *m_arrow1;      // +0x38
+    int                  m_3c;
 };
 
 class C_vt_003AB4B8 : public CFeWidget       // size <= 0x258
@@ -201,6 +218,8 @@ private:
 class C_vt_003AB530 : public CFeWidget       // size <= 0xc0
 {
     DECLARE_WIDGET_METHODS
+public:
+    bool Show();                        // 0xC6690 (this ESI) (W4C: added)
 private:
     char m_data[0xb4];
 };
@@ -225,15 +244,13 @@ class C_vt_003AB558 : public CFeWidget       // size <= 0xd8
 public:
     // 0xF0EA0 (this ESI, flag CL, the rest on the stack): lays out a vertical menu.
     void Setup(float x, float y, float itemH, float gap, short *cursor, struct CMenuItem *items, bool flag, float width);
+    // W4C (added): 0xF0EA0 really takes nine arguments: eight on the stack, with a bool at +0x1C
+    // (read at the end) before the width, and a bool in CL (stored at +0xD1). MERGE ITEM: this
+    // replaces the declaration above.
+    void Setup(float x, float y, float itemH, float gap, struct CFeListPos *list,
+               struct CMenuItem *items, bool b1C, float width, bool flag);
 private:
     char m_data[0xcc];
-};
-
-class C_vt_003AB568 : public CFeWidget       // size <= 0x690
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x684];
 };
 
 class C_vt_003AB570 : public CFeWidget       // size <= 0x40
@@ -256,6 +273,9 @@ private:
 class C_vt_003AB588 : public CFeWidget       // size <= 0x5c
 {
     DECLARE_WIDGET_METHODS
+public:
+    // 0xE2D80 (this ESI, list ECX, items EDX): a list of menu entries (W4C: added).
+    void Setup(struct CFeListPos *list, struct CMenuItem *items);
 private:
     char m_data[0x50];
 };
@@ -282,6 +302,7 @@ public:
     // nothing). this=EDI, player and accept on the stack, ret 8. The last function of
     // C_vt_003AB5A0.cpp (split correction: that TU ends at 0xCD350).
     int  Poll(char player, bool accept);
+    void Func_CCC90();                  // 0xCCC90 (this ECX) (W4C: added; placeholder name)
 private:
     char m_data[0x8c];
 };
@@ -332,6 +353,7 @@ private:
 #undef DECLARE_WIDGET_METHODS
 
 // Layout checks (VC 7.1 has no static_assert).
+typedef char CheckSize_C_vt_003AB4A8[sizeof(C_vt_003AB4A8) == 0x40 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB508[sizeof(C_vt_003AB508) == 0x50 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB510[sizeof(C_vt_003AB510) == 0x30 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB5C0[sizeof(C_vt_003AB5C0) == 0x38 ? 1 : -1];

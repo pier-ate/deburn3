@@ -158,6 +158,9 @@ class C_vt_003ABDE4 : public CScreenI12
 public:
     void Slot0();
     void Slot1();
+    // 0x75DB0 (screens_008): becomes the current screen showing a titled message with a button
+    // prompt. this and titleId on the stack, prompt=EAX, messageId=EBX (ret 8).
+    bool Show(int titleId, int messageId, int prompt);
 private:
     char m_data[0x4];
 };
@@ -723,6 +726,7 @@ class C_vt_003ABFBC : public CScreen
 public:
     void Slot0();
     void Slot1();
+    bool Activate();                    // 0x7ADF0 (this in EAX; W4A flow_006)
 private:
     char m_data[0x80];
 };
@@ -835,6 +839,7 @@ class C_vt_003AC014 : public CScreen
 public:
     void Slot0();
     void Slot1();
+    bool Activate();                    // 0x778D0 (this on the stack, ret 4; W4A flow_005)
 private:
     char m_data[0xc];
 };
@@ -850,14 +855,25 @@ private:
 };
 
 // size <= 0x94
+// The language select screen (g_screenMgr+0x3200, headdu.cpp): picks English, German (Du) or
+// Spanish and loads Data/Global??.bin and Data/Head??.bin into the two text-bank buffers.
 class C_vt_003AC034 : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
-private:
-    char m_data[0x90];
+    void Slot0();                       // 0x776D0
+    void Slot1();                       // 0x778C0: restart the loads (state 0x18)
+    bool Activate();                    // 0x774B0 (this in EBX)
+
+    unsigned short m_title[0x40];       // +0x04 the prompt text
+    void          *m_globalBuf;         // +0x84 destination of Data/Global??.bin
+    void          *m_headBuf;           // +0x88 destination of Data/Head??.bin
+    bool           m_chosen;            // +0x8C a language has been picked
+    bool           m_globalLoaded;      // +0x8D
+    bool           m_headLoaded;        // +0x8E
+    char           m_8F;
+    int            m_state;             // +0x90 1/0x18 = start the loads, 2 = loading, 0x17 = done
 };
+typedef char CheckSize_C_vt_003AC034[sizeof(C_vt_003AC034) == 0x94 ? 1 : -1];
 
 // size <= 0x10
 class C_vt_003AC03C : public CScreen
@@ -907,6 +923,7 @@ class C_vt_003AC05C : public CScreen
 public:
     void Slot0();
     void Slot1();
+    bool Activate();                    // 0x7AC40 (this on the stack, ret 4; W4A flow_006)
 private:
 };
 

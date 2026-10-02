@@ -1,4 +1,5 @@
 // Harness driver for src/render/render_007.cpp (run with rw.standins.cpp).
+#include <xtl.h>
 #include "render/graphicsmgr.h"
 #include "render/trails.h"
 #include "race/playerflow.h"

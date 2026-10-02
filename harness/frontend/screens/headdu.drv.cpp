@@ -1,0 +1,67 @@
+// Harness driver for src/frontend/screens/headdu.cpp.
+#define SS_GLOBALS
+#define SS_FADE
+#define SS_PLAY
+#define SS_D4700
+#define SS_D5AD0
+#define SS_SETPROMPT
+#define SS_POLL
+#define SS_ALLOC
+#define SS_SETUPRECT
+#include "screen_standins.h"
+#include "frontend/screenload.h"
+#include "input/options.h"
+
+CFeLoader  g_feLoader;
+CLoadQueue g_loadQueue;
+void      *g_textBankBuffer;
+void      *g_headBankBuffer;
+int        g_textBankSize;
+int        g_headBankSize;
+bool       g_fe_463C66;
+CVec4      g_feBackdropColour;
+int        g_language;
+void *volatile g_drvEscape[] = { &g_loadQueue, &g_language, &g_fe_463C66 };
+
+// 0x154A0: this=EDI (kept), calls out.
+void CFeLoader::Func_154A0()
+{
+    // A local live across the calls takes ESI, leaving EDI to `this`.
+    char *p = (char *)g_ssSink[27];
+    g_ssClob();
+    p[0x60] = pad[0x230];
+    g_ssClob();
+    p[0x61] = pad[0x231];
+}
+
+// 0x1B5C60: no arguments, calls XGetLanguage.
+int GetGameLanguage() { g_ssClob(); return g_ssSink[25]; }
+
+// 0x173D0: no arguments.
+void UpdateNumberSeparators() { g_ssClob(); g_ssSink[26] = 1; }
+
+// 0x11240 CLoadQueue::Load: everything on the stack, ret 0x14.
+int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(name);
+    CONV_STACK(done);
+    CONV_STACK(buffer);
+    CONV_STACK(size);
+    g_ssClob();
+    return (int)name + (int)done + (int)buffer + size + (int)this;
+}
+
+C_vt_003AC034 g_langScreen;
+
+extern "C" __declspec(dllexport) void HarnessEntry(int n)
+{
+    // 0x6781E calls Activate with this in EBX; the slots are virtual.
+    if (n == 1) {
+        g_screenMgr.m_s3200.Activate();
+        return;
+    }
+    CScreen *s = &g_langScreen;
+    s->Slot0();
+    s->Slot1();
+}

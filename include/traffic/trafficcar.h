@@ -88,6 +88,27 @@ extern CRandom       g_trafficRandom;                   // 0x00649B28
 
 struct CTrafficDriver;
 
+// The collision body of a car (racer or traffic): only the local box is known (0x2C140).
+struct CTrafficBody
+{
+    char  m_pad000[0xE80];
+    CVec4 boxMin;                       // +0xE80 (x and z used)
+    CVec4 boxMax;                       // +0xE90
+};
+
+// A racer's car as the near-traffic debug draw sees it (g_raceState.racers[0], 0x2C140).
+struct CTrafficBoundsView
+{
+    char          m_pad00[0x10];
+    CMatrix       world;                // +0x10
+    CTrafficBody *body;                 // +0x50
+};
+
+// The traffic update (traffic_003) lists, per racer, up to 8 traffic cars within 4 m.
+extern unsigned char g_nearTraffic[TRAFFIC_MAX_RACERS][8];  // 0x00649A8E (CTrafficDriver::m_index)
+extern unsigned char g_numNearTraffic[TRAFFIC_MAX_RACERS];  // 0x00649B3C
+extern float         g_nearTrafficMargin;                   // 0x003F73C0 (2.0; box inset for the debug draw)
+
 // The traffic/road network object at 0x006137E0 (its +4 is g_roadNodes, world/roadnet.h).
 struct CTrafficNet
 {
@@ -101,7 +122,7 @@ struct __declspec(align(16)) CTrafficDriver
     char           m_pad000[0x60];
     CVec4          m_60;                // +0x060
     CMatrix        m_matrix;            // +0x070 (at +0x90, pos +0xA0)
-    int            m_b0;                // +0x0B0
+    struct CTrafficBody *m_body;        // +0x0B0 collision body (box at +0xE80; 0x2C140)
     float          m_b4;                // +0x0B4
     float          m_b8;                // +0x0B8 (1)
     float          m_bc;                // +0x0BC
@@ -161,5 +182,9 @@ struct __declspec(align(16)) CTrafficDriver
     void Remove();                      // 0x1A75A0 (this=ECX; recursive through m_trailer)
     void ReleaseRoute();                // 0x1A8C30 (this=ESI)
 };
+extern CTrafficDriver g_trafficDrivers[];             // 0x00625FB0 (0x180 bytes each, by m_index)
+
+// 0x0002C140 (track_001): debug draw of racer 0's box and its near traffic.
+void DrawNearTrafficBounds();
 
 #endif

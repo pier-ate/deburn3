@@ -44,7 +44,8 @@ struct CTrafficPath
     unsigned short laneBase;            // +0x04 first entry in g_laneCars
     char           m_pad06[0x46 - 0x06];
     unsigned char  firstCar;            // +0x46 car nearest the end, 0xFF = none
-    char           m_pad47[0x4C - 0x47];
+    unsigned char  m_47;                // +0x47 a path index (the axles switch to it on a hit; world_009)
+    char           m_pad48[0x4C - 0x48];
 
     CTrafficCar *CarNear(float param);  // 0x0019E2A0 (this EAX, param on the stack)
 };
@@ -56,6 +57,13 @@ public:
     CTrafficCar *NearestNeighbour(const CTrafficPath *path, const CTrafficCar *car);  // 0x0019E430
 };
 extern CTrafficPath    g_trafficPaths[];    // 0x0060EC2C
+
+inline CTrafficPath *GetTrafficPath(unsigned char index)
+{
+    if (index == 0xFF)
+        return 0;
+    return &g_trafficPaths[index];
+}
 extern unsigned char  *g_laneCars;          // 0x00649B7C: car at each path point, 0xFF = none
 
 // Lanes controlled by one light.

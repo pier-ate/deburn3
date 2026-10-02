@@ -88,6 +88,14 @@ extern CFlowMessage g_flowMessage;      // 0x00463C48
 extern int g_language;                  // 0x0045B9BC
 extern int g_fe_463AF0;                 // 0x00463AF0 (3 = the race ended with a result to show?)
 
+// CStateMachine::Update (0x15570, vtable slot 2) as the flow states inline it on g_saveFlow.
+// MERGE ITEM (cg1/statemachine.h owner): define Update inline in CStateMachine instead.
+inline void UpdateStateMachine(CStateMachine *sm)
+{
+    if (sm->m_current)
+        sm->m_current->OnMessage(STATEMSG_UPDATE, sm->m_context, 0, 0);
+}
+
 // Two CRaceObj fields the flow states poll (g_race+0x2E1DC/+0x2E1E4; -1 = none).
 // MERGE ITEM: members of CRaceObj (include/game/raceobj.h).
 // They are CRaceObj::feLocalPlayer and CRaceObj::fe2E1E4 (were g_fe_4D537C/g_fe_4D5384).

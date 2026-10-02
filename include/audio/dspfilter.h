@@ -30,6 +30,7 @@ struct CDspFilter
 
     void SetGains(float a, float b);    // 0x00152B50 (this=ECX, a=XMM0, b on the stack)
     void SetParam(int id, float value); // 0x00152BE0 (this=ESI, id=EAX, value on the stack)
+    void Commit();                      // 0x00152CC0 (this=ESI): pushes the parameters (0x20A1B0); added by W4F
 };
 
 // NONMATCHING: the game stores the product back to the argument's stack slot and converts from

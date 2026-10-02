@@ -78,6 +78,9 @@ struct CNetSession
 
     void ResetMessages();
     void SortPlayerIds();
+    // W4C (added; placeholder names): called by the online front-end screens.
+    void Func_1B7CC0();                         // 0x1B7CC0 (this=ESI): walks m_players
+    void Func_FC9F0();                          // 0x0FC9F0 (this=EDI): frees +0x91B8/+0x30E1C, walks m_players
 };
 
 extern CNetSession  g_netSession;               // 0x00572980

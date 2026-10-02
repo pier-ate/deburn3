@@ -23,7 +23,9 @@ struct CCarEntity
     CVec4    m_torque;          // +0x120
     char     pad130[0x204 - 0x130];
     CMatrix *m_matrix;          // +0x204: world matrix (row 3 = position)
-    char     pad208[0x215 - 0x208];
+    char     pad208[0x20D - 0x208];
+    unsigned char m_debugSlot;  // +0x20D index of this car's CDebugDisplay triangle list
+    char     pad20E[0x215 - 0x20E];
     char     m_control;         // +0x215 1 = local human player
     char     pad216[0x13F4 - 0x216];
     CRacer  *m_racer;           // +0x13F4

@@ -9,7 +9,9 @@
 // section 4.1, family F10). Only the fields decompiled code uses.
 struct CAIDriver
 {
-    char        m_pad0000[0x2440];
+    char        m_pad0000[0x40];
+    CVec4       m_pos;                  // +0x40 (ai_005 0x16AE20)
+    char        m_pad0050[0x2440 - 0x50];
     CCarEntity *m_car;                  // +0x2440
 
     bool IsCarFlag1550();               // 0x171880 (ai_015; this=EAX, ret AL)

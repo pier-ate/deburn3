@@ -304,8 +304,9 @@ class C_vt_003AC1B4 : public CState       // +0x548, size <= 0x20
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
-private:
-    char m_data[0x8];
+
+    float m_shownTime;                  // +0x18 clock time the language screen was shown
+    int   m_1C;
 };
 
 class C_vt_003AC1A4 : public CState       // +0x568, size <= 0x28

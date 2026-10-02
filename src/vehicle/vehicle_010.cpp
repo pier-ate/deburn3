@@ -1,15 +1,10 @@
 // Vehicle model set queries (provisional; config/tu_split.csv tu 489, 0x18C260-0x18C2C0).
+#include "core/defs.h"
 #include "vehicle/vehiclemodelset.h"
 
-// FUNCTION: 0x0018c260
-// this in ECX (always &g_vehicleModelSet), result in EAX.
-int CVehicleModelSet::GetAltValue() const
-{
-    int value = 0;
-    if (m_loaded)
-        value = m_altData->m_3f4;
-    return value;
-}
+// FUNCTION: 0x0018c260 ?GetAltValue@CVehicleModelSet@@
+// Header inline (inlined into vehicle_009's UpdateLights); this in ECX, result in EAX.
+HEADER_INLINE(int CVehicleModelSet::GetAltValue() const)
 
 // FUNCTION: 0x0018c280
 // this in EAX, three out-pointers on the stack (ret 0xC). Float to signed int: cvttss2si.

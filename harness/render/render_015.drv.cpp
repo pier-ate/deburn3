@@ -1,5 +1,6 @@
 // Harness driver for src/render/render_015.cpp: `push 1; mov edi, g_graphicsManager; call` (0x1AE3A4).
 // Run with harness/render/d3d.standins.cpp.
+#include <xtl.h>
 #include "render/graphicsmgr.h"
 
 CGraphicsManager g_graphicsManager;

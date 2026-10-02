@@ -126,8 +126,16 @@ struct CHud
 {
     CHudPlayer players[3];      // 0x000
     char       pad150[0x170 - 0x150];
-    int        layoutMode;      // 0x170 (2 = small/split-screen layout: widgets scale to 0.75)
+    int        layoutMode;      // 0x170 number of player views (2 = split screen: widgets scale to 0.75)
+    int        m_174;           // 0x174 the game mode's HUD layout (CTaskMode::HudLayout)
+
+    void Update(float dt);      // 0x000535E0 (this=EBX, ret 4): updates each view (0x53970)
+    void Render();              // 0x000536C0 (this=EBX)
+    void SetViews(int count);   // 0x00053700 (this=EAX, count=ECX): lays out 1 or 2 player views
 };
+extern CHud  g_hud;                     // 0x0054F900
+extern float g_hudSafeBottom;           // 0x0054FA94
+extern float g_hudSafeRight;            // 0x0054FA98
 
 class CHudWidget
 {

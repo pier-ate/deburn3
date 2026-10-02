@@ -1,0 +1,59 @@
+// Icon-row size callbacks and C_vt_003AB4A8 helpers (config/tu_split.csv tu 325,
+// 0xED680-0xED960, .CRT$XCU segment 307: headers H1 H2 H3 H5 H4 H6).
+//
+// 0xED680 / 0xED6A0 are the "size" halves of the {draw, size, data} records that the 2D text
+// layout (0x1C4BF2) calls for inline icons: `CVec2 size(text, data)`, cdecl through a pointer,
+// result in a hidden slot. They are installed next to the draw callbacks 0xED530
+// (DrawFeIconRow, widgets_008) and 0xED280 (widgets_007) by 0xA2B0D and 0xA2AB7/0xB1E16.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/feicons.h"
+#include "frontend/fedraw.h"
+
+extern int g_feArrowsEnabled;           // 0x004A1D70
+
+// FUNCTION: 0x000ed680
+// The fixed size of one icon of a row (pairs with DrawFeIconRow 0xED530).
+CVec2 SizeFeIconRow(void *text, CFeIconRow *row)
+{
+    return CVec2(18.0f, 12.0f);
+}
+
+// FUNCTION: 0x000ed6a0
+// The size stored in the record (pairs with the draw callback 0xED280).
+CVec2 SizeFeIconBox(void *text, CFeIconBox *box)
+{
+    return CVec2(box->size.x, box->size.y);
+}
+
+// FUNCTION: 0x000ed8a0
+void C_vt_003AB4A8::SetArrows(int which)
+{
+    CVec4 on;
+    on.x = 1.0f;
+    on.y = 1.0f;
+    on.z = 1.0f;
+    on.w = 1.0f;
+    CVec4 dim;
+    dim.x = 1.0f;
+    dim.y = 1.0f;
+    dim.z = 1.0f;
+    dim.w = 0.5f;
+    if (g_feArrowsEnabled) {
+        switch (which) {
+        case 0:
+            m_arrow0->colour = on;
+            m_arrow1->colour = on;
+            break;
+        case 1:
+            m_arrow0->colour = on;
+            m_arrow1->colour = dim;
+            break;
+        case 2:
+            m_arrow0->colour = dim;
+            m_arrow1->colour = on;
+            break;
+        }
+    }
+}

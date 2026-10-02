@@ -3,6 +3,7 @@
 // manager's TU.
 #include "core/hconst/h1.h"
 #include "core/hconst/h2.h"
+#include <xtl.h>
 #include "render/graphicsmgr.h"
 
 // FUNCTION: 0x0003c810

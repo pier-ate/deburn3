@@ -61,6 +61,10 @@ struct CFeSpriteDef
     // Text sprites keep the font at +0x20, the string at +0x24 and 1/width at +0x28.
     void SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
                        const unsigned short *text, PFN_FeSpriteDraw draw, float height);
+    // 0x1C18A0 (2D library): a plain coloured rectangle at anchor - pivot * size, drawn by
+    // 0x1C1930. this on the stack, size=ECX, pivot=EDX, anchor=ESI, colour on the stack (ret 8).
+    // (Added by W4B, frontend/screens/headdu.cpp.)
+    void SetupRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour);
 };
 
 // The 2D library's text draw callbacks (0x3A7ADC, .rdata), indexed by style; 0x1C1BF0 picks one.

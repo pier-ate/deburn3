@@ -28,6 +28,11 @@ struct CAppState
     void Init();                        // 0x00013EB0 (this=ESI)
 };
 
+// The instance (raceobj.h's g_paused is its first byte). The race tasks run the game mode's
+// Update only while `paused` is set and its Render while `showA` is set, so the first two flags
+// are really "run" flags (placeholder names kept).
+extern CAppState g_app;                 // 0x004A4B90
+
 // Requests set elsewhere and consumed once per frame by ApplyPauseRequests (0x13F10).
 extern bool g_reqPauseOn;               // 0x004A1C74
 extern bool g_reqPause;                 // 0x004A1C75

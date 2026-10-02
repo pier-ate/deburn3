@@ -1,0 +1,30 @@
+// Shared stand-in: 0x17310 CRaceObj::IsShowingReplay with the real body's shape (from score_001's driver).
+#include "game/raceobj.h"
+// 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL): the real body's shape (virtual calls).
+class CReplayRulesSI
+{
+public:
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
+    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
+    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
+    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
+    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23();
+    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
+    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
+    virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
+    virtual int  S36();
+    virtual int  S37();
+};
+bool CRaceObj::IsShowingReplay()
+{
+    if (!current)
+        return false;
+    CReplayRulesSI *r = (CReplayRulesSI *)current->mode;
+    if (!r)
+        return false;
+    if (r->S36() == 6 || r->S37() == 3 || r->S37() == 4 || r->S37() == 5)
+        return true;
+    return false;
+}
+

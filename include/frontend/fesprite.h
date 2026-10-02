@@ -9,4 +9,12 @@
 // 0x1C1610: frees a root/clip node (node=EAX) back to its own layer's pool.
 void FeFreeRootSprite(CFeSpriteDef *node);
 
+// The front end's texture dictionary (Data/Frontend.txd), at g_feLoader+0x1C8.
+struct CTexDict;
+extern CTexDict *g_feTextures;          // 0x004D41D0
+
+// Text colours of g_feFade (0x557880): +0x40 the text, +0x50 its shadow/outline.
+extern CVec4 g_feTextColour;            // 0x005578C0
+extern CVec4 g_feTextColour2;           // 0x005578D0
+
 #endif

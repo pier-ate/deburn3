@@ -1,0 +1,181 @@
+// Language select screen C_vt_003AC034 (g_screenMgr+0x3200) (config/tu_split.csv tu 198,
+// 0x77430-0x778CA, .CRT$XCU segment 190: headers H1 H2 H3 H5 H4 H6). Picks English, German or
+// Spanish and loads that language's Data/Global??.bin (the text bank) and Data/Head??.bin.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "frontend/fescreen.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/feicons.h"
+#include "frontend/screenload.h"
+#include "cg1/wstring.h"
+#include "input/options.h"
+
+// A text bank file as loaded: a count and a table of string offsets, relocated in place.
+struct CTextBankFile
+{
+    char                   pad[8];
+    int                    count;       // +0x08
+    const unsigned short **strings;     // +0x0C (file offsets until relocated)
+};
+
+extern void      *g_textBankBuffer;     // 0x004D539C (g_race+0x2E1FC) buffer for Data/Global??.bin
+extern void      *g_headBankBuffer;     // 0x004D53A0 (g_race+0x2E200) buffer for Data/Head??.bin
+extern int        g_textBankSize;       // 0x003F9CDC size of that buffer (a pool table entry)
+extern int        g_headBankSize;       // 0x003F9CEC
+extern bool       g_fe_463C66;          // 0x00463C66
+extern CVec4      g_feBackdropColour;   // 0x00557980
+
+enum { TEXT_LANGUAGE_PROMPT = 0x97C };
+
+// FUNCTION: 0x00077430
+bool CRaceObj::SetTextBank(void *data)
+{
+    CTextBankFile *bank = (CTextBankFile *)data;
+    *(CTextBankFile **)((char *)this + 0x2E18C) = bank;
+    bank->strings = (const unsigned short **)((char *)bank->strings + (int)bank);
+    for (int i = 0; i < bank->count; i++) {
+        if (bank->strings[i])
+            bank->strings[i] = (const unsigned short *)((char *)bank->strings[i] + (int)bank);
+    }
+    return true;
+}
+
+// FUNCTION: 0x00077470
+bool CRaceObj::SetHeadBank(void *data)
+{
+    CTextBankFile *bank = (CTextBankFile *)data;
+    *(CTextBankFile **)((char *)this + 0x2E190) = bank;
+    bank->strings = (const unsigned short **)((char *)bank->strings + (int)bank);
+    for (int i = 0; i < bank->count; i++) {
+        if (bank->strings[i])
+            bank->strings[i] = (const unsigned short *)((char *)bank->strings[i] + (int)bank);
+    }
+    return true;
+}
+
+// The full-screen backdrop case of C_vt_003AB4F0::Open (0xB9620, mode 3), which the game
+// expands here.
+static __forceinline void OpenBackdrop(C_vt_003AB4F0 *w, int mode)
+{
+    w->m_active = true;
+    w->m_0B = false;
+    w->m_style = (char)mode;
+    w->m_64 = g_feFlag_55927D;
+    w->m_fade = -1.0f;
+    w->m_fadeTime = -1.0f;
+    w->m_68 = false;
+    int layer = w->m_layer;
+    g_feHeapLayers[layer + 2].mode = 16;
+    g_feHeapLayers[layer + 1].mode = 8;
+    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, g_feTextureId);
+    w->m_handle = (int)spr;
+    CVec2 size(kScreenWidth, kScreenHeight);
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 anchor(0.0f, 0.0f);
+    spr->SetupRect(&anchor, &pivot, &size, &g_feBackdropColour);
+}
+
+// FUNCTION: 0x000774b0  (NONMATCHING: the game builds a 16-aligned frame 0x10 bytes larger and keeps `initial` on the stack, computing layer+1/+2 into ESI/EDI up front; everything else is the same code)
+// Becomes the current screen and asks for a language, starting on the console's.
+bool C_vt_003AC034::Activate()
+{
+    SetCurrentScreen(this);
+    g_feLoader.Func_154A0();
+    WStrCpy(m_title, g_textBank->strings[TEXT_LANGUAGE_PROMPT]);
+
+    g_language = GetGameLanguage();
+    int initial;
+    switch (g_language) {
+    case 0:
+        initial = 6;
+        break;
+    case 10:
+        initial = 7;
+        break;
+    case 5:
+        initial = 8;
+        break;
+    case 11:
+        initial = 9;
+        break;
+    default:
+        initial = 6;
+        break;
+    }
+
+    OpenBackdrop(&g_widgetMgr.m_w0000, 3);
+    g_widgetMgr.m_w0E70.SetPrompt(8, m_title, initial, false);
+    g_widgetMgr.m_w0D80.Func_D4700(4, 0, 15);
+    m_chosen = false;
+    m_state = 1;
+    m_globalBuf = g_textBankBuffer;
+    m_headBuf = g_headBankBuffer;
+    return true;
+}
+
+// FUNCTION: 0x000776d0  (NONMATCHING: the game keeps the constant 1 in EBX (saved) for m_chosen, Poll's accept, g_fe_463C66, g_fe_557A68 and the sound flag; otherwise identical)
+void C_vt_003AC034::Slot0()
+{
+    const char *globalName;
+    const char *headName;
+
+    if (g_feScreenPhase != 5)
+        return;
+
+    if (!m_chosen) {
+        switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
+        case 6:
+            globalName = "Data/GlobalEn.bin";
+            headName = "Data/HeadEn.bin";
+            g_language = 0;
+            break;
+        case 7:
+            globalName = "Data/GlobalDu.bin";
+            headName = "Data/HeadDu.bin";
+            g_language = 10;
+            break;
+        case 8:
+            globalName = "Data/GlobalSp.bin";
+            headName = "Data/HeadSp.bin";
+            g_language = 5;
+            break;
+        default:
+            return;
+        }
+        m_chosen = true;
+        UpdateNumberSeparators();
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+    }
+
+    switch (m_state) {
+    case 1:
+    case 0x18:
+        if (m_globalBuf) {
+            g_loadQueue.Load(globalName, &m_globalLoaded, m_globalBuf, g_textBankSize);
+            g_loadQueue.Load(headName, &m_headLoaded, m_headBuf, g_headBankSize);
+            m_state = 2;
+        }
+        break;
+    case 2:
+        if (m_globalLoaded && m_headLoaded) {
+            g_race.SetTextBank(m_globalBuf);
+            g_race.SetHeadBank(m_headBuf);
+            m_state = 0x17;
+            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_463C66 = true;
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+        }
+        break;
+    }
+}
+
+// FUNCTION: 0x000778c0
+void C_vt_003AC034::Slot1()
+{
+    m_state = 0x18;
+}

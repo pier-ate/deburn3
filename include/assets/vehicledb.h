@@ -50,4 +50,17 @@ extern const CgsID g_vehicleIds[kNumVehicleIds];    // 0x0039D870 (index = save/
 
 int FindVehicleIndex(CgsID id);         // 0x00157720 (cdecl)
 
+// 0x157940 (src/assets/assets_010.cpp, `inline` there): whether g_vehicleIds[entry] belongs
+// to a region (entry=EAX, region on the stack, char result).
+char IsInRegion(int entry, int region);
+
+// The text id of a vehicle's name (index into g_vehicleIds; -1 = unknown). Written out inline
+// by its users (0xCB257, 0x73AE0, online_001).
+inline int VehicleNameText(int index)
+{
+    if (index >= 0)
+        return index + 0x549;
+    return 0x47B;
+}
+
 #endif

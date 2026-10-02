@@ -13,12 +13,22 @@ struct CDistanceEntry
     float m_04;                         // +4 unknown
 };
 
+struct CVec4;
+
+// Per point of a traffic path: the two lane-edge vertices (indices into the path's points) that
+// bound the lane there (read by the traffic axles, world_009).
+struct CPathEdge
+{
+    unsigned short left;
+    unsigned short right;
+};
+
 struct CDistanceTable
 {
-    int             m_00;
+    CPathEdge      *edges;              // +0x00 one per point (world_009)
     CDistanceEntry *entries;            // +0x04
     int             m_08;
-    int             m_0C;
+    CVec4          *points;             // +0x0C lane-edge vertices (world_009)
     int             count;              // +0x10
 };
 

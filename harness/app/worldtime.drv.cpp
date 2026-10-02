@@ -1,0 +1,66 @@
+// Harness driver for src/app/worldtime.cpp (the race tasks). Stand-in callees are in
+// worldtime.standins.cpp.
+#include "core/maths.h"
+#include "app/racetask.h"
+#include "app/appstate.h"
+#include "hud/hudwidget.h"
+
+// Globals owned by other TUs.
+CRaceObj   g_race;
+CAppState  g_app;
+CHud       g_hud;
+CRaceState g_raceState;
+CCarMgr    g_carMgr;
+bool  g_fe_5A3759;
+int   g_localOwnerId;
+int   g_raceStartDelay;
+bool  g_raceOver;
+bool  g_hudHidden;
+CgsID g_raceMusicId;
+CPad *g_racePad;
+char  g_raceLocalPlayer;
+float g_raceStartTime, g_raceStartTime2;
+bool  g_raceViewReset, g_raceViewFlag;
+bool  g_race2E1ED, g_race2E1EE;
+int   g_race2E1F0;
+int   g_40E128;
+int   g_735520;
+CLapSource *g_735524;
+char  g_modeA[0x74], g_modeB[0x74];
+volatile float g_timeNow;
+float g_timeStep;
+float g_hudSafeBottom, g_hudSafeRight;
+void *g_feCurrentScreen;
+bool  g_752D33;
+unsigned int g_2dBatchCount;
+float g_invViewWidth;
+
+CRaceTask    g_raceTask;                // g_race+0x2D430
+CNetRaceTask g_netRaceTask;             // g_race+0x2D7C8
+CTaskLink   *volatile g_task = &g_raceTask;
+CTaskLink   *volatile g_task2 = &g_netRaceTask;
+
+float g_f[4];
+volatile bool g_b;
+CPlayerCar *volatile g_car;
+
+#pragma inline_depth(0)
+extern "C" __declspec(dllexport) void HarnessEntry(int i)
+{
+    // 0x104BA5: movss xmm0,[eax+0x23dc]; call; test al,al
+    if (IsNearZero(g_f[i]))
+        g_b = true;
+    // 0x18C62E: mov eax,[esi+0x27d0]; mov ecx,0x64b310; call
+    g_car = g_carMgr.GetPlayerCar(i);
+    CTaskLink *t = i ? g_task : g_task2;
+    t->Reset();
+    if (t->Start())
+        t->Update();
+    t->Render();
+    t->Stop();
+    if (t->IsFinished())
+        g_b = true;
+    g_f[1] = (float)t->GetLapCount();
+    t->Slot7();
+}
+#pragma inline_depth()
