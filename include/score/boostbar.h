@@ -1,6 +1,6 @@
 // The boost bar: one per racer, embedded at CRacer+0x119C (racer = the 0x27E0-byte driver
 // record of include/game/racers.h). Tuned by the "Boost Bar" ValueDB group (Score.cfg),
-// registered by 0x17A0F0 (src/score/boostbar.cpp, not yet decompiled).
+// registered by 0x17A0F0 (src/score/boostbar.cpp).
 //
 // Functions (placeholder names):
 //   0x17A3C0 CBoostBar::Reset        (boostbar.cpp)
@@ -35,14 +35,14 @@ struct __declspec(align(16)) CBoostFlame
 struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
 {
     CBoostBar *m_self;                  // +0x00 points at itself after Reset
-    int        m_04;
-    int        m_08;
-    int        m_0c;
-    int        m_10;
+    float      m_04;
+    float      m_08;
+    float      m_0c;
+    float      m_10;
     float      m_flame;                 // +0x14 flame strength: 2.0 when a boost starts, then decays
     float      m_pending;               // +0x18 accumulated since the last boost
     float      m_carried;               // +0x1C min(fill / max size, pending * 0.4)
-    int        m_20;
+    float      m_20;
     float      m_startTime;             // +0x24 race time the current boost started (-1)
     float      m_endTime;               // +0x28 race time the last boost ended (-1)
     int        m_2c;
@@ -63,6 +63,9 @@ struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
     bool       m_56;
     char       m_pad57;
 
+    bool Reset();                       // 0x17A3C0 (this=ESI)
+    void Update(struct CRacer *racer);  // 0x17A480 (this=ECX, racer=EAX; tail-jumps to UpdateEffects)
+    void UpdateEffects(struct CRacer *racer);   // 0x1797F0 (ai_018; this=ECX, racer=EAX)
     void Add(float amount);             // 0x17A530 (this=ESI, amount on the stack, ret 4)
     bool TryStart(CCarEntity *car);     // 0x17A5B0 (this=ESI, car=EAX, ret AL)
     void GetFlame(CBoostFlame *out, bool strong) const;    // 0x179F30 (this=ECX, out=EAX, ret 4)

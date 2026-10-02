@@ -1,0 +1,98 @@
+// A per-player flow state (vtable 0x3A964C, config/tu_split.csv tu 454, 0x168D60-0x168FC0),
+// installed by 0x15900 at owner+0x1E0. While active it re-picks a racer to watch every few
+// seconds (sooner the faster the racer goes) and passes screen results on to other states.
+// Names are placeholders.
+#include "cg1/statemachine.h"
+#include "race/playerflow.h"
+#include "game/racers.h"
+#include "gamemodes/gamemode.h"         // g_racerSlots
+#include "core/maths.h"
+
+// TODO(merge): CRaceObj +0x2E210 (include/game/raceobj.h).
+extern float g_raceFrameTime;           // 0x004D53B0
+
+// TODO(merge): CRacer +0x64 (include/game/racers.h).
+inline float RacerSpeed(const CRacer *r)
+{
+    return *(const float *)((const char *)r + 0x64);
+}
+
+// x clamped to [lo, hi] (SSE inline asm, operands through stack slots like MinF/MaxF).
+// TODO(merge): belongs in core/maths.h next to MinF/MaxF.
+inline float ClampF(float x, float lo, float hi)
+{
+    float r;
+    __asm movss xmm0, x
+    __asm maxss xmm0, lo
+    __asm minss xmm0, hi
+    __asm movss r, xmm0
+    return r;
+}
+
+class C_vt_003A964C : public CState
+{
+public:
+    virtual void OnMessage(int msg, int context, int a, int b);
+
+    void PickNext(CPlayerFlow *flow);   // 0x168D60 (this=ECX, flow=EAX)
+
+    float m_time;                       // +0x18 time since the last pick
+    float m_wait;                       // +0x1C time until the next pick
+};
+
+// FUNCTION: 0x00168d60  (NONMATCHING: one register: the game reloads m_racer into EAX, this build into EDX)
+void C_vt_003A964C::PickNext(CPlayerFlow *flow)
+{
+    CRacer *racer = g_raceState.racers[flow->m_racer];
+    float wait = ClampF(RacerSpeed(racer) * 2.0f, 15.0f, 50.0f);
+    if (!(Abs(RacerSpeed(racer)) <= 1.5258789e-05f))
+        wait = MinF(3.0f, wait / RacerSpeed(racer) + 1.0f);
+    else
+        wait = 3.0f;
+    m_wait = wait;
+    flow->m_b80 = 0;
+    flow->m_b70 = flow->m_racer;
+    flow->Func_167CE0(8);
+}
+
+// FUNCTION: 0x00168e50
+void C_vt_003A964C::OnMessage(int msg, int context, int a, int b)
+{
+    CPlayerFlow *flow = (CPlayerFlow *)context;
+    switch (msg) {
+    case STATEMSG_ENTER:
+        PickNext(flow);
+        m_time = 0.0f;
+        m_wait = 3.0f;
+        break;
+    case STATEMSG_UPDATE:
+        m_time += g_raceFrameTime;
+        if (m_time > m_wait) {
+            PickNext(flow);
+            m_time = 0.0f;
+        }
+        break;
+    case STATEMSG_NOTIFY:
+        switch (a) {
+        case 0x0E:
+            flow->SetState(0xBA38E6DC828A38A1ui64, 0);
+            break;
+        case 0x15:
+            flow->SetState(0xBA38E5FB73BF9888ui64, (int)g_racerSlots[flow->m_racer].m_object);
+            break;
+        case 0x11:
+            flow->SetState(0xBA38E6DCA6D42A7Fui64, 0);
+            break;
+        case 0x16:
+            flow->SetState(0xBA38E63A96099FBFui64, b);
+            break;
+        case 0x0F:
+            flow->SetState(0xBA38E6DCF8C737FFui64, b);
+            break;
+        case 0x12:
+            flow->SetState(0xBA38E7C8878337FFui64, b);
+            break;
+        }
+        break;
+    }
+}

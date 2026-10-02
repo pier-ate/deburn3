@@ -1,0 +1,41 @@
+// Harness driver for src/score/boostbar.cpp: call sites shaped like the originals.
+#include "score/boostbar.h"
+#include "game/raceobj.h"
+#include "game/racers.h"
+
+float      g_frameTime;                 // 0x0060EA1C
+CRaceObj   g_race;                      // 0x004A71A0
+void *volatile g_pins[] = { &g_frameTime, &g_race };
+static void (*volatile g_fp)();
+volatile int g_sink;
+
+// 0x17310: this in EAX, ret AL.
+bool CRaceObj::IsShowingReplay() { g_sink = state; g_fp(); return g_sink != 0; }
+
+// 0x1797F0 (ai_018): this in ECX, racer in EAX.
+void CBoostBar::UpdateEffects(CRacer *racer)
+{
+    g_sink = (int)racer;
+    g_sink = (int)this << 1;
+    g_fp();
+}
+
+void RegisterBoostBarTuning();
+void UnregisterBoostBarTuning();
+
+// 0x192ec8: lea esi,[edi+0xcc]; call (Reset)   0x193698: mov eax,[edi+0xc8]; lea ecx,[edi+0xcc]; call
+extern "C" __declspec(dllexport) void HarnessEntry(int op, CRaceProgress *p, CRacer *r)
+{
+    if (op == 0) {
+        RegisterBoostBarTuning();
+        g_sink = 1;
+        UnregisterBoostBarTuning();
+        return;
+    }
+    if (op == 1) {
+        p->boostBar.Reset();
+        g_sink = 2;
+        return;
+    }
+    p->boostBar.Update(r);
+}
