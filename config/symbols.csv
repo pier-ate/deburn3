@@ -1266,3 +1266,13 @@ address,name,kind,convention,confidence,source,notes
 0x003FCBE0,g_boostGlowSize,data,"CVec2 (210,26)",likely,disasm,
 0x002115C0,BuddyApiGetRoster,func,"cdecl (ref, index)",likely,src/cg1/online/online_008.cpp,"was BuddyApiFindName"
 0x00141480,CSfxPlayer::Func_141480,func,"this=eax",likely,harness/frontend/screens/C_vt_003ABDE4.drv.cpp,"was SfxFunc_141480"
+0x00136120,CVehicleAudio::Update,func,"this=ecx racer stack ret 4",matched,src/audio/vehicleaudio.cpp,
+0x00136210,CVehicleAudio::Load,func,"this=ecx CgsID stack ret 8",matched,src/audio/vehicleaudio.cpp,
+0x00136460,CVehicleAudio::Release,func,"this=ecx",matched,src/audio/vehicleaudio.cpp,
+0x00136F80,CVehicleAudio::InitCommon,func,"this=ecx declared convention ret 0xC",matched,src/audio/vehicleaudio.cpp,
+0x00137E20,CVehicleAudio::UpdateVoiceD,func,"racer=eax va=ebx",matched,src/audio/vehicleaudio.cpp,
+0x0013E4F0,CEngineLayers::Stop,func,"this stack ret 4",matched,src/audio/vehicleaudio.cpp,
+0x0013E5B0,CEngineDecel::Init,func,"name=eax this=edi",matched,src/audio/vehicleaudio.cpp,
+0x0014A6B0,CTrackAudio::Jitter,func,"this=eax amount stack ret 4 st0",matched,src/audio/audio_015.cpp,
+0x00150620,CTrackAudio::StopVoice864,func,"this=edi",matched,src/audio/audio_015.cpp,
+0x00479EC8,g_vehicleCfgs,data,,likely,src/audio/vehicleaudio.cpp,"6 x 0x38 tuning blocks"

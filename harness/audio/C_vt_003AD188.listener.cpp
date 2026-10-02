@@ -16,6 +16,7 @@ void CStateMachine::Update() { g_lsFp(); g_lsFp(); g_lsFp(); }
 void CStateMachine::Notify(int a, int b) { g_lsSink = a + b; g_lsFp(); }
 void CStateMachine::OnLeave(CState *, int b) { g_lsSink = b; g_lsFp(); g_lsFp(); }
 void CStateMachine::OnEnter(CState *, int b) { g_lsSink = b * 3; g_lsFp(); }
+void CPlayerFlow::Shutdown() { g_lsFp(); }     // 0x167BE0 (declared in playerflow.h since W4A)
 
 // 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL): the real shape, mode slots 36/37.
 class CReplayModeView
