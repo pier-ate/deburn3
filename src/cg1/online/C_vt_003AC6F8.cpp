@@ -3,6 +3,7 @@
 // virtual slots and the callbacks; the request/response machinery (0x1B8DE0-0x1B9050,
 // 0x1B9230-0x1BA9xx, 0x1BC090-0x1BC710, the error switch 0x1BCA20) is not attempted yet.
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include "cg1/lobbyclient.h"
 #include "cg1/netconn.h"
@@ -22,6 +23,15 @@ typedef void (*LobbyHookT)(int, int);
 #define LB_PLAYERSARG(o)   LOBBY_AT(o, int, 0x3d8)
 #define LB_LEAVECB(o)      LOBBY_AT(o, LobbyHookT, 0x3dc)
 #define LB_LEAVEARG(o)     LOBBY_AT(o, int, 0x3e0)
+typedef void (*LobbyNewHookT)(int, const char *, int);
+#define LB_PRESENCECB(o)   LOBBY_AT(o, LobbyHookT, 0x40c)
+#define LB_PRESENCEARG(o)  LOBBY_AT(o, int, 0x410)
+#define LB_46C(o)          LOBBY_AT(o, int, 0x46c)
+#define LB_NEWCB(o)        LOBBY_AT(o, LobbyNewHookT, 0x470)
+#define LB_NEWARG(o)       LOBBY_AT(o, int, 0x474)
+#define LB_DONECB(o)       LOBBY_AT(o, LobbyHookT, 0x480)
+#define LB_DONEARG(o)      LOBBY_AT(o, int, 0x484)
+#define LB_23(o)           LOBBY_AT(o, bool, 0x23)
 #define LB_4B0(o)          LOBBY_AT(o, void *, 0x4b0)
 #define LB_PLUGFLAG(o)     LOBBY_AT(o, bool, 0x4cf)
 
@@ -551,3 +561,212 @@ int CLobbyClient::GetFreeSlots()
         return m_game->m_maxPlayers - m_game->m_numPlayers;
     return 0;
 }
+
+// 0x1BA500 (not in this batch): session-state callback of the 'SPAM' request.
+void LobbyStateCallback(int a, int b, int status, CLobbyClient *client);
+
+// FUNCTION: 0x001b8e80
+// Joins nine integers as "a,b,c,...,".
+void __stdcall LobbyFormatInts9(const int *values, char *out)
+{
+    char token[16];
+    out[0] = 0;
+    for (int i = 0; i < 9; i++) {
+        sprintf(token, "%d,", values[i]);
+        strcat(out, token);
+    }
+}
+
+// FUNCTION: 0x001b8f60
+void __stdcall LobbyFormatInts3(const int *values, char *out)
+{
+    char token[16];
+    out[0] = 0;
+    for (int i = 0; i < 3; i++) {
+        sprintf(token, "%d,", values[i]);
+        strcat(out, token);
+    }
+}
+
+// FUNCTION: 0x001b9a60
+// Once the session has dropped: forgets the game, tells the presence callback and frees the session.
+bool CLobbyClient::HandleSessionDrop()
+{
+    if (m_resultReady) {
+        m_resultReady = false;
+        m_connected = false;
+        LB_INGAME(this) = false;
+        m_userId = -1;
+        m_game = 0;
+        LB_25(this) = false;
+        LB_28(this) = 0;
+        LB_HOSTPOLLS(this) = 0;
+        m_room = 0;
+        m_gameName[0] = 0;
+        if (LB_PRESENCECB(this))
+            LB_PRESENCECB(this)(-1, LB_PRESENCEARG(this));
+        if (m_session) {
+            LobbyApiDestroySession(m_session);
+            m_session = 0;
+        }
+        return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x001b9ad0
+// Polls the 'self' info: after 200 polls without a host the client leaves the game.
+bool CLobbyClient::CheckSelfPresent()
+{
+    const LobbyInfoT *info = LobbyApiGetInfo(m_lobby, 'self');
+    if (LOBBY_AT(info, int, 0x130)) {
+        LB_28(this) = 0;
+        return true;
+    }
+    if (++LB_28(this) < 200)
+        return true;
+    m_connected = false;
+    LB_INGAME(this) = false;
+    m_game = 0;
+    LB_25(this) = false;
+    LB_28(this) = 0;
+    LB_HOSTPOLLS(this) = 0;
+    m_gameName[0] = 0;
+    m_userId = -1;
+    LB_LEAVECB(this)(1, LB_LEAVEARG(this));
+    return false;
+}
+
+// FUNCTION: 0x001b9c10
+// Calls the pending list-done callback once the awaited request has finished.
+bool CLobbyClient::DispatchListDone()
+{
+    if (m_47c > -1) {
+        if (LobbyListAdvance(m_3ec, 0) > 0) {
+            int id = m_47c;
+            if (LobbyRequestGetId(m_3ec) == id) {
+                if (LB_DONECB(this)) {
+                    LB_DONECB(this)(id, LB_DONEARG(this));
+                    LB_DONECB(this) = 0;
+                    LB_DONEARG(this) = 0;
+                }
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// FUNCTION: 0x001ba620
+void CLobbyClient::SendSpam(bool a, bool b)
+{
+    char flags[3];
+    flags[0] = b ? 'Y' : 'N';
+    flags[1] = a ? 'Y' : 'N';
+    flags[2] = 0;
+    int id = LobbySessionGetId(m_session);
+    char *record = g_lobbyRecord;
+    *record = 0;
+    TagFieldSetString(record, LOBBY_RECORD_SIZE, "SPAM", flags);
+    LobbySessionSend(m_session, id, g_lobbyRecord, LobbyStateCallback, this);
+    m_busy = true;
+    m_aborted = false;
+}
+
+// FUNCTION: 0x001ba6a0
+void CLobbyClient::GetTosUrl(char *buf, int size)
+{
+    char format[0x80];
+    const LobbyInfoT *info = LobbyApiGetInfo(m_lobby, 'conf');
+    TagFieldGetString(TagFieldFind((const char *)info, "TOSAC_URL"), format, 0x80, "");
+    _snprintf(buf, size, format, m_language);
+}
+
+// FUNCTION: 0x001ba710
+void CLobbyClient::GetConfigUrl(char *buf, int size)
+{
+    char format[0x80];
+    const LobbyInfoT *info = LobbyApiGetInfo(m_lobby, 'conf');
+    TagFieldGetString(TagFieldFind((const char *)info, "NEWS_URL"), format, 0x80, "");
+    _snprintf(buf, size, format, m_language);
+}
+
+// FUNCTION: 0x001ba900
+void LobbySessionCallback(int a, int b, int status, CLobbyClient *client)
+{
+    if (status == 3) {
+        LobbyApiSend(client->m_lobby, 'sele', "MYGAME=1 GAMES=1 ROOMS=1 USERS=1 MESGS=1 STATS=1 RANKS=0",
+                     LobbyCallback, client);
+        LB_23(client) = true;
+        return;
+    }
+    SSessionError error;
+    LobbySessionGetError(client->m_session, &error);
+    client->m_failed = true;
+    client->m_busy = false;
+    client->m_resultCount = LobbyTranslateError(error.m_w[3]);
+    LB_23(client) = false;
+}
+
+// FUNCTION: 0x001baa70
+// Reply to a login: the user id and the game name.
+void LobbyIdentCallback(LobbyApiRefT *lobby, int event, void *user)
+{
+    const SLobbyEvent *ev = (const SLobbyEvent *)event;
+    CLobbyClient *client = (CLobbyClient *)user;
+    if (ev->m_error == 0) {
+        LB_25(client) = false;
+        LB_2C(client) = 0;
+        client->m_connected = true;
+        client->m_userId = TagFieldGetNumber(TagFieldFind(ev->m_record, "IDENT"), -1);
+        TagFieldGetString(TagFieldFind(ev->m_record, "NAME"), client->m_gameName, 0x20, "");
+        return;
+    }
+    int status = LobbyTranslateError(ev->m_error);
+    client->m_failed = true;
+    client->m_busy = false;
+    client->m_resultCount = status;
+}
+
+// FUNCTION: 0x001bc310 (NONMATCHING the original reloads ev->m_error after the translate call and needs no EBX; ours keeps it in EBX; tried: if/else swap, local error, bool success, double inline compare, pointer alias, status temp)
+void LobbyNewCallback(LobbyApiRefT *lobby, int event, void *user)
+{
+    const SLobbyEvent *ev = (const SLobbyEvent *)event;
+    CLobbyClient *client = (CLobbyClient *)user;
+    int ok = LB_46C(client) + 'new0';
+    int status = 0;
+    if (ev->m_error == ok) {
+        client->m_aborted = true;
+    } else {
+        status = LobbyTranslateError(ev->m_error);
+        client->m_failed = true;
+        client->m_busy = false;
+        client->m_resultCount = status;
+    }
+    if (LB_NEWCB(client)) {
+        LB_NEWCB(client)(ev->m_error == ok, ev->m_record, LB_NEWARG(client));
+        LB_NEWCB(client) = 0;
+        LB_NEWARG(client) = 0;
+    }
+}
+
+// FUNCTION: 0x001bb4b0
+// Slot 17 (this=ECX, ret 0xC): reports one list entry to a callback, then returns the request status.
+// Harness MATCH (r2_cg1), but it needs include/cg1/lobbyclient.h's slot 17 changed from
+// `virtual void Vfn17();` to `virtual int Vfn17(int index, PlayerListCb cb, void *ctx);` with
+//   typedef void (*PlayerListCb)(const char *name, int id, bool self, int, int, int, const char *, int, void *user);
+// declared before the class. Disabled until the header owner applies that.
+#if 0
+int CLobbyClient::Vfn17(int index, PlayerListCb cb, void *ctx)
+{
+    if (!m_connected) {
+        LobbyListUpdate(m_3f0);
+        char *entry = (char *)LobbyListGet(m_3f0, index);
+        if (entry) {
+            char *name = entry + 8;
+            cb(name, *(int *)entry, _stricmp(m_userName, name) == 0, 0, 0, 0, "", 1, ctx);
+        }
+    }
+    return GetRequestStatus();
+}
+#endif

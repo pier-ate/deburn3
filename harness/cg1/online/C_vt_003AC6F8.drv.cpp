@@ -1,4 +1,5 @@
 // Harness driver for src/cg1/online/C_vt_003AC6F8.cpp (the lobby client's small slots).
+#include <stdio.h>
 #include <string.h>
 #include "cg1/lobbyclient.h"
 #include "common/pin.h"
@@ -7,6 +8,8 @@
 
 static void (*volatile g_lib)(int);
 static volatile int g_libSink;
+static const void *volatile g_escape;
+#define ESC(p) (g_escape = (const void *)(p))
 
 // EA's online library and the CRT: cdecl outside LTCG (pinned, clobbering scratch registers).
 extern "C" {
@@ -28,7 +31,15 @@ void LobbyApiCancelId(LobbyApiRefT *lobby, int id) { g_lib(id + (int)lobby); }
 void LobbyApiDestroy(LobbyApiRefT *lobby) { g_lib((int)lobby + 19); }
 void LobbyFree4B0(void *p) { g_lib((int)p + 20); }
 int  LobbyListUpdate(void *list) { g_lib(31); return *(int *)list; }
+void *LobbyListGet(void *list, int index) { ESC(list); g_lib(index + 45); return (void *)g_escape; }
 int  LobbyListCount(void *list) { g_lib(32); return *(int *)list; }
+int  _snprintf(char *buf, size_t n, const char *fmt, ...) { ESC(buf); ESC(fmt); g_lib((int)n); buf[0] = *fmt; return 0; }
+int  sprintf(char *buf, const char *fmt, ...) { ESC(buf); ESC(fmt); g_lib(40); buf[0] = *fmt; return 0; }
+void LobbySessionGetError(void *session, SSessionError *out) { ESC(session); ESC(out); g_lib(41); out->m_w[3] = 7; }
+int  LobbySessionGetId(void *session) { ESC(session); g_lib(42); return (int)g_escape; }
+int  LobbySessionSend(void *session, int id, const char *record, LobbySessionCallbackT cb, void *user) { ESC(record); ESC(user); g_lib(id + (int)cb); return (int)session; }
+int  LobbyListAdvance(void *list, int advance) { ESC(list); g_lib(advance + 43); return (int)g_escape; }
+int  LobbyRequestGetId(void *request) { ESC(request); g_lib(44); return (int)g_escape; }
 long atol(const char *s) { g_lib(33); return *s; }
 char *strtok(char *s, const char *d) { g_lib(34); return s + *d; }
 }
@@ -41,6 +52,7 @@ PIN_FUNC(LobbyApiDestroy);
 PIN_FUNC(LobbyFree4B0);
 PIN_FUNC(LobbyListUpdate);
 PIN_FUNC(LobbyListCount);
+PIN_FUNC(LobbyListGet);
 PIN_FUNC(atol);
 PIN_FUNC(strtok);
 PIN_FUNC(TagFieldSetNumber);
@@ -53,6 +65,18 @@ PIN_FUNC(LobbyApiLogout);
 PIN_FUNC(LobbyApiSetPlayInfo);
 PIN_FUNC(LobbyApiCancel);
 PIN_FUNC(_stricmp);
+void LobbyStateCallback(int a, int b, int status, CLobbyClient *client);
+PIN_FUNC(_snprintf);
+PIN_FUNC(sprintf);
+PIN_FUNC(LobbySessionGetError);
+PIN_FUNC(LobbySessionGetId);
+PIN_FUNC(LobbySessionSend);
+PIN_FUNC(LobbyListAdvance);
+PIN_FUNC(LobbyRequestGetId);
+PIN_FUNC(LobbyIdentCallback);
+PIN_FUNC(LobbyNewCallback);
+PIN_FUNC(LobbySessionCallback);
+PIN_FUNC(LobbyStateCallback);
 
 // Callbacks and hooks the library calls (address taken in the game).
 PIN_FUNC(DirtyMemFree);
@@ -73,6 +97,7 @@ char  g_lobbyMsgs[10][0x80];
 void *volatile harness_escape_lobby[] = {&g_onlineAlloc, &g_onlineFree, &g_lobbyRecord, g_lobbyPlayInfo,
     &g_lobbyMsgCount, g_lobbyMsgs};
 
+void LobbyStateCallback(int a, int b, int status, CLobbyClient *client) { g_lib(a + b + status + (int)client); }
 void LobbyIgnoreCallback(LobbyApiRefT *, int, void *) {}
 void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user) { g_lib(event + 30); }
 
@@ -147,6 +172,14 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     if (c->NotifyPlayersChanged()) r++;
     c->GetBuddyServer(buf, a, size);
     LobbyParseInts(size, buf);
+    c->GetTosUrl(buf, a);
+    c->GetConfigUrl(buf, b);
+    LobbyFormatInts9(size, buf);
+    LobbyFormatInts3(size, buf);
+    if (c->HandleSessionDrop()) r++;
+    if (c->CheckSelfPresent()) r++;
+    if (c->DispatchListDone()) r++;
+    c->SendSpam(buf[0] != 0, buf[1] != 0);
     g_lobbyClient.CancelRequest();
     r += g_lobbyClient.GetFreeSlots();
     return r;

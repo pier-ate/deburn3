@@ -1501,3 +1501,18 @@ address,name,kind,convention,confidence,source,notes
 0x001BA780,CLobbyClient::GetBuddyServer,func,"this=eax ret 0xC",likely,r1_cg1,
 0x001BAD10,LobbyJoinCallback,func,cdecl,likely,r1_cg1,"'NAME' reply"
 0x001BB690,CLobbyClient::PollList,func,thiscall,likely,r1_cg1,"vtable slot 16"
+0x001B8E80,LobbyFormatInts9,func,stdcall,likely,r2_cg1,"values then out; ret 8"
+0x001B8F60,LobbyFormatInts3,func,stdcall,likely,r2_cg1,"values then out; ret 8"
+0x001B9A60,CLobbyClient::HandleSessionDrop,func,custom(this=esi),likely,r2_cg1,
+0x001B9AD0,CLobbyClient::CheckSelfPresent,func,custom(this=esi),likely,r2_cg1,
+0x001B9C10,CLobbyClient::DispatchListDone,func,custom(this=esi),likely,r2_cg1,
+0x001BA620,CLobbyClient::SendSpam,func,custom(this=esi ecx edx),likely,r2_cg1,
+0x001BA6A0,CLobbyClient::GetTosUrl,func,custom(this=esi),likely,r2_cg1,
+0x001BA900,LobbySessionCallback,func,cdecl,likely,r2_cg1,4 stack args
+0x001BAA70,LobbyIdentCallback,func,cdecl,likely,r2_cg1,
+0x001BC310,LobbyNewCallback,func,cdecl,likely,r2_cg1,NONMATCHING
+0x001BB4B0,CLobbyClient::Vfn17,func,thiscall,likely,r2_cg1,slot 17; ret 0xC
+0x0021B0F0,LobbySessionGetId,func,cdecl,likely,r2_cg1,
+0x0021B100,LobbySessionGetError,func,cdecl,likely,r2_cg1,
+0x0021B5D0,LobbySessionSend,func,cdecl,likely,r2_cg1,
+0x0021C2D0,LobbyListAdvance,func,cdecl,likely,r2_cg1,

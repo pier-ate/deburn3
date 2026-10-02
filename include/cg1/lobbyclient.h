@@ -214,6 +214,11 @@ public:
     void GetGameInfo(struct SLobbyGameInfo *out);                       // 0x1BC710 (this=ECX, ret 4; W4C: added, placeholder name)
     bool GetPlayerPing(const char *name, int *out);                     // 0x1BB530 (this=EDI, ret 8; W4C: added, placeholder name)
     void GetConfigUrl(char *buf, int size);                             // 0x1BA710 (this=ESI, ret 8; 'conf' text; W4C: added)
+    void GetTosUrl(char *buf, int size);                                // 0x1BA6A0 (this=ESI, ret 8; r2_cg1: added, 'TOSAC_URL' of the 'conf' text)
+    void SendSpam(bool a, bool b);                                      // 0x1BA620 (this=ESI, ECX/EDX; r2_cg1: added, placeholder name)
+    bool HandleSessionDrop();                                           // 0x1B9A60 (this=ESI; r2_cg1: added, placeholder name)
+    bool CheckSelfPresent();                                            // 0x1B9AD0 (this=ESI; r2_cg1: added, placeholder name)
+    bool DispatchListDone();                                            // 0x1B9C10 (this=ESI; r2_cg1: added, placeholder name)
     int  UnlockGame();                                                  // 0x1BD870
     int  LockGame();                                                    // 0x1BD8F0
     void *FindListEntry(int id);        // 0x1BD970 (this=EDI, id=EBX): entry+0x198 of id in m_3f0's list
@@ -298,6 +303,14 @@ void LobbyJoinCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BA
 // 0x1B8EF0 (out=EBX, str=EAX; r1_cg1): "a,b,c,..." -> nine integers.
 void LobbyParseInts(int *out, const char *str);
 void LobbyCountCallback(LobbyApiRefT *lobby, int event, void *user);    // 0x1BB310
+// r2_cg1 additions (placeholder names).
+void LobbyIdentCallback(LobbyApiRefT *lobby, int event, void *user);    // 0x1BAA70 (reply with 'IDENT' and 'NAME')
+void LobbyNewCallback(LobbyApiRefT *lobby, int event, void *user);      // 0x1BC310 (success code is 'new0' + m_46c)
+// 0x1BA900: a session-level completion callback (pinned: the library calls it).
+void LobbySessionCallback(int a, int b, int status, CLobbyClient *client);
+// 0x1B8E80 / 0x1B8F60 (stdcall, ret 8): "%d," joined into `out` for nine / three integers.
+void __stdcall LobbyFormatInts9(const int *values, char *out);
+void __stdcall LobbyFormatInts3(const int *values, char *out);
 
 // The online library's memory hooks, called from the (non-LTCG) EA library: cdecl.
 extern "C" void  DirtyMemFree(void *mem);     // 0x1B9050
@@ -321,6 +334,14 @@ void LobbyFree4B0(void *p);                                     // 0x21BC30 (r1_
 int  LobbyListUpdate(void *list);                               // 0x21C310
 int  LobbyListCount(void *list);                                // 0x21C230
 void *LobbyListGet(void *list, int index);                      // 0x21C240 (0 when out of range)
+// r2_cg1 additions (placeholder names).
+int  LobbyListAdvance(void *list, int advance);                 // 0x21C2D0 (bumps list+8 if `advance`; list+8 > 0)
+int  LobbyRequestGetId(void *request);                          // 0x1B35F0 (ICF-folded getter of request+0x18; same address as LobbyApiCancel)
+struct SSessionError { int m_w[5]; };                           // 0x14 bytes; +0x0C = error code
+void LobbySessionGetError(void *session, SSessionError *out);   // 0x21B100
+int  LobbySessionGetId(void *session);                          // 0x21B0F0
+typedef void (*LobbySessionCallbackT)(int a, int b, int status, CLobbyClient *client);
+int  LobbySessionSend(void *session, int id, const char *record, LobbySessionCallbackT cb, void *user);   // 0x21B5D0
 }
 // Library sort/filter callbacks over entries with a tagged header (+8): 0x1BBB20, 0x1BC8E0.
 int LobbyEntryIsBuddy(void *ctx, void *list, const int *entry);
