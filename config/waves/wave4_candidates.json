@@ -1,0 +1,1528 @@
+{
+ "cg1": [
+  {
+   "tu": "src/cg1/render2d/render2d_002.cpp",
+   "level": 0,
+   "code_bytes": 0,
+   "n_funcs": 0
+  },
+  {
+   "tu": "src/cg1/render2d/render2d_003.cpp",
+   "level": 0,
+   "code_bytes": 0,
+   "n_funcs": 0
+  },
+  {
+   "tu": "src/cg1/online/C_vt_003AC6F8.cpp",
+   "level": 1,
+   "code_bytes": 16373,
+   "n_funcs": 97
+  },
+  {
+   "tu": "src/cg1/online/online_001.cpp",
+   "level": 1,
+   "code_bytes": 8674,
+   "n_funcs": 44
+  },
+  {
+   "tu": "src/cg1/audio/audioengine.cpp",
+   "level": 4,
+   "code_bytes": 18717,
+   "n_funcs": 80
+  },
+  {
+   "tu": "src/cg1/render2d/render2d_001.cpp",
+   "level": 4,
+   "code_bytes": 3708,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/cg1/render2d/render2d_005.cpp",
+   "level": 6,
+   "code_bytes": 18146,
+   "n_funcs": 51
+  },
+  {
+   "tu": "src/cg1/render2d/render2d_006.cpp",
+   "level": 6,
+   "code_bytes": 11689,
+   "n_funcs": 35
+  },
+  {
+   "tu": "src/cg1/render2d/render2d_004.cpp",
+   "level": 8,
+   "code_bytes": 2791,
+   "n_funcs": 9
+  },
+  {
+   "tu": "src/cg1/math/math_001.cpp",
+   "level": 11,
+   "code_bytes": 12594,
+   "n_funcs": 27
+  }
+ ],
+ "game_world_net": [
+  {
+   "tu": "src/camera/camera_008.cpp",
+   "level": 1,
+   "code_bytes": 227,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/camera/camera_007.cpp",
+   "level": 4,
+   "code_bytes": 476,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/net/net_001.cpp",
+   "level": 4,
+   "code_bytes": 658,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/world/world_002.cpp",
+   "level": 4,
+   "code_bytes": 446,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/world/world_004.cpp",
+   "level": 4,
+   "code_bytes": 833,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/world/world_008.cpp",
+   "level": 4,
+   "code_bytes": 3441,
+   "n_funcs": 7
+  },
+  {
+   "tu": "src/world/world_009.cpp",
+   "level": 4,
+   "code_bytes": 975,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/world/world_010.cpp",
+   "level": 4,
+   "code_bytes": 386,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/world/trackbloom.cpp",
+   "level": 5,
+   "code_bytes": 919,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/camera/C_vt_003A9384.cpp",
+   "level": 6,
+   "code_bytes": 580,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/online/C_vt_003ABE64.cpp",
+   "level": 9,
+   "code_bytes": 239,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/online/statkeys.cpp",
+   "level": 10,
+   "code_bytes": 1655,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/game/game_010.cpp",
+   "level": 11,
+   "code_bytes": 15919,
+   "n_funcs": 9
+  },
+  {
+   "tu": "src/net/netsession.cpp",
+   "level": 11,
+   "code_bytes": 6029,
+   "n_funcs": 24
+  },
+  {
+   "tu": "src/world/world_001.cpp",
+   "level": 11,
+   "code_bytes": 4641,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/online/online_002.cpp",
+   "level": 12,
+   "code_bytes": 288,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/online/online_003.cpp",
+   "level": 12,
+   "code_bytes": 434,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/camera/C_vt_003AA0C4.cpp",
+   "level": 13,
+   "code_bytes": 3042,
+   "n_funcs": 7
+  },
+  {
+   "tu": "src/net/net_014.cpp",
+   "level": 16,
+   "code_bytes": 2595,
+   "n_funcs": 14
+  },
+  {
+   "tu": "src/world/environment.cpp",
+   "level": 16,
+   "code_bytes": 5537,
+   "n_funcs": 17
+  },
+  {
+   "tu": "src/camera/players.cpp",
+   "level": 17,
+   "code_bytes": 4281,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/world/trafficmodels.cpp",
+   "level": 24,
+   "code_bytes": 32147,
+   "n_funcs": 68
+  },
+  {
+   "tu": "src/camera/C_vt_003A93BC.cpp",
+   "level": 26,
+   "code_bytes": 1180,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/camera/C_vt_003A93D0.cpp",
+   "level": 26,
+   "code_bytes": 6669,
+   "n_funcs": 15
+  },
+  {
+   "tu": "src/camera/cameratuning.cpp",
+   "level": 26,
+   "code_bytes": 24620,
+   "n_funcs": 43
+  },
+  {
+   "tu": "src/net/C_vt_003AC6E8.cpp",
+   "level": 28,
+   "code_bytes": 20897,
+   "n_funcs": 60
+  },
+  {
+   "tu": "src/net/net_013.cpp",
+   "level": 28,
+   "code_bytes": 1953,
+   "n_funcs": 7
+  }
+ ],
+ "frontend": [
+  {
+   "tu": "src/frontend/frontend_001.cpp",
+   "level": 2,
+   "code_bytes": 955,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/render/render_004.cpp",
+   "level": 4,
+   "code_bytes": 7321,
+   "n_funcs": 6
+  },
+  {
+   "tu": "src/frontend/render/render_005.cpp",
+   "level": 4,
+   "code_bytes": 2706,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/frontend/render/render_006.cpp",
+   "level": 4,
+   "code_bytes": 571,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/screens_018.cpp",
+   "level": 4,
+   "code_bytes": 0,
+   "n_funcs": 0
+  },
+  {
+   "tu": "src/frontend/widgets/widgets_001.cpp",
+   "level": 4,
+   "code_bytes": 1214,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/widgets/widgets_004.cpp",
+   "level": 5,
+   "code_bytes": 683,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/widgets/widgets_005.cpp",
+   "level": 5,
+   "code_bytes": 755,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/widgets/widgets_009.cpp",
+   "level": 6,
+   "code_bytes": 707,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/frontend/render/render_003.cpp",
+   "level": 7,
+   "code_bytes": 1201,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB568.cpp",
+   "level": 7,
+   "code_bytes": 1244,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB578.cpp",
+   "level": 7,
+   "code_bytes": 3980,
+   "n_funcs": 8
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB5C8.cpp",
+   "level": 7,
+   "code_bytes": 3693,
+   "n_funcs": 7
+  },
+  {
+   "tu": "src/frontend/widgets/widgets_011.cpp",
+   "level": 7,
+   "code_bytes": 1728,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/render/fe3d.cpp",
+   "level": 8,
+   "code_bytes": 14578,
+   "n_funcs": 8
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB488.cpp",
+   "level": 8,
+   "code_bytes": 1522,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB4B8.cpp",
+   "level": 8,
+   "code_bytes": 1376,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB518.cpp",
+   "level": 8,
+   "code_bytes": 3517,
+   "n_funcs": 9
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB588.cpp",
+   "level": 8,
+   "code_bytes": 3484,
+   "n_funcs": 6
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB5B8.cpp",
+   "level": 8,
+   "code_bytes": 2675,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB5D0.cpp",
+   "level": 8,
+   "code_bytes": 7761,
+   "n_funcs": 13
+  },
+  {
+   "tu": "src/frontend/widgets/widgets_010.cpp",
+   "level": 8,
+   "code_bytes": 1087,
+   "n_funcs": 6
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB4C8.cpp",
+   "level": 9,
+   "code_bytes": 7585,
+   "n_funcs": 13
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB5A0.cpp",
+   "level": 9,
+   "code_bytes": 5334,
+   "n_funcs": 9
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC1B8.cpp",
+   "level": 11,
+   "code_bytes": 1753,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABDFC.cpp",
+   "level": 11,
+   "code_bytes": 704,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/online/password.cpp",
+   "level": 11,
+   "code_bytes": 976,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABE2C.cpp",
+   "level": 11,
+   "code_bytes": 639,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB558.cpp",
+   "level": 11,
+   "code_bytes": 4466,
+   "n_funcs": 8
+  },
+  {
+   "tu": "src/frontend/widgets/widgets_007.cpp",
+   "level": 11,
+   "code_bytes": 14082,
+   "n_funcs": 18
+  },
+  {
+   "tu": "src/frontend/online/online_001.cpp",
+   "level": 12,
+   "code_bytes": 285,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/online/online_002.cpp",
+   "level": 12,
+   "code_bytes": 682,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/online/online_005.cpp",
+   "level": 12,
+   "code_bytes": 827,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABED4.cpp",
+   "level": 12,
+   "code_bytes": 6349,
+   "n_funcs": 14
+  },
+  {
+   "tu": "src/frontend/screens/screens_001.cpp",
+   "level": 12,
+   "code_bytes": 171,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/screens_002.cpp",
+   "level": 12,
+   "code_bytes": 444,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/screens_004.cpp",
+   "level": 12,
+   "code_bytes": 516,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/screens_005.cpp",
+   "level": 12,
+   "code_bytes": 654,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/screens_012.cpp",
+   "level": 12,
+   "code_bytes": 390,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/screens_015.cpp",
+   "level": 12,
+   "code_bytes": 747,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/screens_020.cpp",
+   "level": 12,
+   "code_bytes": 671,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/screens_022.cpp",
+   "level": 12,
+   "code_bytes": 673,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/screens_023.cpp",
+   "level": 12,
+   "code_bytes": 327,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC1E0.cpp",
+   "level": 13,
+   "code_bytes": 520,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC1F4.cpp",
+   "level": 13,
+   "code_bytes": 157,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC1F8.cpp",
+   "level": 13,
+   "code_bytes": 379,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABE04.cpp",
+   "level": 13,
+   "code_bytes": 2115,
+   "n_funcs": 6
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABE14.cpp",
+   "level": 13,
+   "code_bytes": 3156,
+   "n_funcs": 12
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABE34.cpp",
+   "level": 13,
+   "code_bytes": 5701,
+   "n_funcs": 17
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABE54.cpp",
+   "level": 13,
+   "code_bytes": 3564,
+   "n_funcs": 11
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABE84.cpp",
+   "level": 13,
+   "code_bytes": 2648,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABECC.cpp",
+   "level": 13,
+   "code_bytes": 11687,
+   "n_funcs": 15
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABF84.cpp",
+   "level": 13,
+   "code_bytes": 3250,
+   "n_funcs": 6
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003AC084.cpp",
+   "level": 13,
+   "code_bytes": 518,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003AC0B8.cpp",
+   "level": 13,
+   "code_bytes": 1289,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003AC0F0.cpp",
+   "level": 13,
+   "code_bytes": 10004,
+   "n_funcs": 18
+  },
+  {
+   "tu": "src/frontend/online/online_003.cpp",
+   "level": 13,
+   "code_bytes": 651,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/online/online_004.cpp",
+   "level": 13,
+   "code_bytes": 9608,
+   "n_funcs": 27
+  },
+  {
+   "tu": "src/frontend/online/xblserver.cpp",
+   "level": 13,
+   "code_bytes": 2198,
+   "n_funcs": 6
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABE9C.cpp",
+   "level": 13,
+   "code_bytes": 1030,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABEBC.cpp",
+   "level": 13,
+   "code_bytes": 2640,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABEDC.cpp",
+   "level": 13,
+   "code_bytes": 529,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABEE4.cpp",
+   "level": 13,
+   "code_bytes": 3900,
+   "n_funcs": 6
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABF14.cpp",
+   "level": 13,
+   "code_bytes": 1270,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABF44.cpp",
+   "level": 13,
+   "code_bytes": 1164,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABF5C.cpp",
+   "level": 13,
+   "code_bytes": 676,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003AC014.cpp",
+   "level": 13,
+   "code_bytes": 1237,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003AC03C.cpp",
+   "level": 13,
+   "code_bytes": 766,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003AC04C.cpp",
+   "level": 13,
+   "code_bytes": 823,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003AC06C.cpp",
+   "level": 13,
+   "code_bytes": 1072,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003AC0C8.cpp",
+   "level": 13,
+   "code_bytes": 696,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003AC0F8.cpp",
+   "level": 13,
+   "code_bytes": 4749,
+   "n_funcs": 13
+  },
+  {
+   "tu": "src/frontend/screens/cheats.cpp",
+   "level": 13,
+   "code_bytes": 682,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/screens/screens_011.cpp",
+   "level": 13,
+   "code_bytes": 780,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/screens_013.cpp",
+   "level": 13,
+   "code_bytes": 610,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/screens/screens_016.cpp",
+   "level": 13,
+   "code_bytes": 494,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/screens_024.cpp",
+   "level": 13,
+   "code_bytes": 2492,
+   "n_funcs": 7
+  },
+  {
+   "tu": "src/frontend/screens/screens_025.cpp",
+   "level": 13,
+   "code_bytes": 606,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/screens_027.cpp",
+   "level": 13,
+   "code_bytes": 1633,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/screens/screens_030.cpp",
+   "level": 13,
+   "code_bytes": 3032,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB530.cpp",
+   "level": 13,
+   "code_bytes": 8463,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB538.cpp",
+   "level": 13,
+   "code_bytes": 9087,
+   "n_funcs": 13
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AC1B0.cpp",
+   "level": 13,
+   "code_bytes": 480,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC130.cpp",
+   "level": 14,
+   "code_bytes": 504,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC12C.cpp",
+   "level": 15,
+   "code_bytes": 628,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC164.cpp",
+   "level": 15,
+   "code_bytes": 1183,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC174.cpp",
+   "level": 15,
+   "code_bytes": 503,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC180.cpp",
+   "level": 15,
+   "code_bytes": 621,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC1C0.cpp",
+   "level": 15,
+   "code_bytes": 853,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC1F0.cpp",
+   "level": 15,
+   "code_bytes": 735,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABDEC.cpp",
+   "level": 15,
+   "code_bytes": 709,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003AC094.cpp",
+   "level": 15,
+   "code_bytes": 4486,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABE24.cpp",
+   "level": 15,
+   "code_bytes": 557,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABF1C.cpp",
+   "level": 15,
+   "code_bytes": 3288,
+   "n_funcs": 8
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC108.cpp",
+   "level": 16,
+   "code_bytes": 2276,
+   "n_funcs": 10
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC154.cpp",
+   "level": 16,
+   "code_bytes": 1176,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC17C.cpp",
+   "level": 16,
+   "code_bytes": 600,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC1E8.cpp",
+   "level": 16,
+   "code_bytes": 265,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC1EC.cpp",
+   "level": 16,
+   "code_bytes": 863,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC200.cpp",
+   "level": 16,
+   "code_bytes": 716,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/flow/flow_004.cpp",
+   "level": 16,
+   "code_bytes": 1705,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/flow/flow_005.cpp",
+   "level": 16,
+   "code_bytes": 254,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/flow/flow_006.cpp",
+   "level": 16,
+   "code_bytes": 308,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/flow/flow_007.cpp",
+   "level": 16,
+   "code_bytes": 1982,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABF94.cpp",
+   "level": 16,
+   "code_bytes": 15622,
+   "n_funcs": 32
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABF9C.cpp",
+   "level": 16,
+   "code_bytes": 8287,
+   "n_funcs": 16
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABFAC.cpp",
+   "level": 16,
+   "code_bytes": 4493,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003AC08C.cpp",
+   "level": 16,
+   "code_bytes": 2517,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABE4C.cpp",
+   "level": 16,
+   "code_bytes": 3632,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABF4C.cpp",
+   "level": 16,
+   "code_bytes": 419,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABFD4.cpp",
+   "level": 16,
+   "code_bytes": 1705,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003AC0A4.cpp",
+   "level": 16,
+   "code_bytes": 3561,
+   "n_funcs": 8
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003AC0E8.cpp",
+   "level": 16,
+   "code_bytes": 1004,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/frontend/screens/awarddebug.cpp",
+   "level": 16,
+   "code_bytes": 2324,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/screens/screens_008.cpp",
+   "level": 16,
+   "code_bytes": 2189,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/screens/screens_014.cpp",
+   "level": 16,
+   "code_bytes": 1799,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/screens/screens_019.cpp",
+   "level": 16,
+   "code_bytes": 7038,
+   "n_funcs": 19
+  },
+  {
+   "tu": "src/frontend/screens/screens_021.cpp",
+   "level": 16,
+   "code_bytes": 4298,
+   "n_funcs": 10
+  },
+  {
+   "tu": "src/frontend/widgets/carstats.cpp",
+   "level": 16,
+   "code_bytes": 6889,
+   "n_funcs": 18
+  },
+  {
+   "tu": "src/frontend/widgets/widgets_002.cpp",
+   "level": 16,
+   "code_bytes": 10817,
+   "n_funcs": 21
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC170.cpp",
+   "level": 17,
+   "code_bytes": 1554,
+   "n_funcs": 11
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC1CC.cpp",
+   "level": 17,
+   "code_bytes": 828,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/frontend/screens/screens_017.cpp",
+   "level": 17,
+   "code_bytes": 5869,
+   "n_funcs": 8
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABE74.cpp",
+   "level": 18,
+   "code_bytes": 7488,
+   "n_funcs": 16
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABE7C.cpp",
+   "level": 18,
+   "code_bytes": 9835,
+   "n_funcs": 16
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003AC0C0.cpp",
+   "level": 18,
+   "code_bytes": 3549,
+   "n_funcs": 13
+  },
+  {
+   "tu": "src/frontend/online/eatos.cpp",
+   "level": 18,
+   "code_bytes": 13009,
+   "n_funcs": 20
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABF04.cpp",
+   "level": 18,
+   "code_bytes": 7320,
+   "n_funcs": 21
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABFB4.cpp",
+   "level": 18,
+   "code_bytes": 1006,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABFEC.cpp",
+   "level": 18,
+   "code_bytes": 1735,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003AC044.cpp",
+   "level": 18,
+   "code_bytes": 2792,
+   "n_funcs": 6
+  },
+  {
+   "tu": "src/frontend/screens/moviegains.cpp",
+   "level": 18,
+   "code_bytes": 1951,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB4D0.cpp",
+   "level": 18,
+   "code_bytes": 47716,
+   "n_funcs": 47
+  },
+  {
+   "tu": "src/frontend/widgets/C_vt_003AB500.cpp",
+   "level": 18,
+   "code_bytes": 24799,
+   "n_funcs": 61
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC138.cpp",
+   "level": 19,
+   "code_bytes": 395,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/frontend/loadscreen.cpp",
+   "level": 19,
+   "code_bytes": 13555,
+   "n_funcs": 44
+  },
+  {
+   "tu": "src/frontend/flow/flow_003.cpp",
+   "level": 20,
+   "code_bytes": 7676,
+   "n_funcs": 7
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABFA4.cpp",
+   "level": 20,
+   "code_bytes": 2089,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABE6C.cpp",
+   "level": 20,
+   "code_bytes": 1052,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003AC0D8.cpp",
+   "level": 20,
+   "code_bytes": 3693,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/frontend/screens/screens_026.cpp",
+   "level": 20,
+   "code_bytes": 8875,
+   "n_funcs": 25
+  },
+  {
+   "tu": "src/frontend/screens/headdu.cpp",
+   "level": 21,
+   "code_bytes": 1138,
+   "n_funcs": 5
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC150.cpp",
+   "level": 22,
+   "code_bytes": 4599,
+   "n_funcs": 16
+  },
+  {
+   "tu": "src/frontend/flow/flow_014.cpp",
+   "level": 22,
+   "code_bytes": 1038,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/frontend/flow/flow_018.cpp",
+   "level": 22,
+   "code_bytes": 4384,
+   "n_funcs": 11
+  },
+  {
+   "tu": "src/frontend/screens/C_vt_003ABEEC.cpp",
+   "level": 24,
+   "code_bytes": 4020,
+   "n_funcs": 12
+  },
+  {
+   "tu": "src/frontend/flow/C_vt_003AC148.cpp",
+   "level": 26,
+   "code_bytes": 796,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/frontend/flow/flow_019.cpp",
+   "level": 28,
+   "code_bytes": 3981,
+   "n_funcs": 10
+  },
+  {
+   "tu": "src/frontend/online/C_vt_003ABF34.cpp",
+   "level": 28,
+   "code_bytes": 23919,
+   "n_funcs": 48
+  }
+ ],
+ "gameplay": [
+  {
+   "tu": "src/track/track_001.cpp",
+   "level": 4,
+   "code_bytes": 1269,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/track/track_002.cpp",
+   "level": 4,
+   "code_bytes": 3118,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/gamemodes/gamemodes_003.cpp",
+   "level": 11,
+   "code_bytes": 1197,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/score/score_005.cpp",
+   "level": 11,
+   "code_bytes": 371,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/score/score_007.cpp",
+   "level": 11,
+   "code_bytes": 1514,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/ai/C_vt_003A94F4.cpp",
+   "level": 13,
+   "code_bytes": 1224,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/ai/ai_003.cpp",
+   "level": 16,
+   "code_bytes": 4796,
+   "n_funcs": 11
+  },
+  {
+   "tu": "src/ai/ai_005.cpp",
+   "level": 16,
+   "code_bytes": 1450,
+   "n_funcs": 7
+  },
+  {
+   "tu": "src/score/score_004.cpp",
+   "level": 16,
+   "code_bytes": 318,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/ai/C_vt_003A9398.cpp",
+   "level": 22,
+   "code_bytes": 1749,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/ai/ai_016.cpp",
+   "level": 24,
+   "code_bytes": 31748,
+   "n_funcs": 83
+  },
+  {
+   "tu": "src/ai/ai_014.cpp",
+   "level": 25,
+   "code_bytes": 17042,
+   "n_funcs": 22
+  },
+  {
+   "tu": "src/ai/C_vt_003B1204.cpp",
+   "level": 28,
+   "code_bytes": 4273,
+   "n_funcs": 13
+  },
+  {
+   "tu": "src/gamemodes/gamemodes_009.cpp",
+   "level": 28,
+   "code_bytes": 1732,
+   "n_funcs": 12
+  },
+  {
+   "tu": "src/gamemodes/gamemodes_011.cpp",
+   "level": 29,
+   "code_bytes": 1162,
+   "n_funcs": 8
+  },
+  {
+   "tu": "src/gamemodes/gamemodes_013.cpp",
+   "level": 29,
+   "code_bytes": 13495,
+   "n_funcs": 75
+  },
+  {
+   "tu": "src/traffic/C_vt_003B1188.cpp",
+   "level": 30,
+   "code_bytes": 21446,
+   "n_funcs": 32
+  },
+  {
+   "tu": "src/traffic/traffic_001.cpp",
+   "level": 30,
+   "code_bytes": 4972,
+   "n_funcs": 14
+  },
+  {
+   "tu": "src/score/score.cpp",
+   "level": 31,
+   "code_bytes": 39169,
+   "n_funcs": 76
+  },
+  {
+   "tu": "src/gamemodes/gamemodes_007.cpp",
+   "level": 34,
+   "code_bytes": 13961,
+   "n_funcs": 76
+  }
+ ],
+ "physics_vehicle": [
+  {
+   "tu": "src/vehicle/vehicle_007.cpp",
+   "level": 4,
+   "code_bytes": 638,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/vehicle/vehicle_008.cpp",
+   "level": 4,
+   "code_bytes": 387,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/physics/physics_003.cpp",
+   "level": 11,
+   "code_bytes": 3964,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/vehicle/vehicle_009.cpp",
+   "level": 11,
+   "code_bytes": 744,
+   "n_funcs": 1
+  },
+  {
+   "tu": "src/vehicle/vehicle_006.cpp",
+   "level": 13,
+   "code_bytes": 3610,
+   "n_funcs": 8
+  },
+  {
+   "tu": "src/vehicle/vehicle_004.cpp",
+   "level": 16,
+   "code_bytes": 6532,
+   "n_funcs": 13
+  },
+  {
+   "tu": "src/vehicle/vehicle_012.cpp",
+   "level": 16,
+   "code_bytes": 5036,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/physics/corona.cpp",
+   "level": 17,
+   "code_bytes": 41228,
+   "n_funcs": 56
+  },
+  {
+   "tu": "src/race/race_003.cpp",
+   "level": 22,
+   "code_bytes": 4748,
+   "n_funcs": 19
+  },
+  {
+   "tu": "src/vehicle/C_vt_003B1108.cpp",
+   "level": 26,
+   "code_bytes": 17058,
+   "n_funcs": 35
+  },
+  {
+   "tu": "src/race/race_001.cpp",
+   "level": 27,
+   "code_bytes": 12189,
+   "n_funcs": 42
+  },
+  {
+   "tu": "src/physics/physics_002.cpp",
+   "level": 28,
+   "code_bytes": 42208,
+   "n_funcs": 60
+  },
+  {
+   "tu": "src/vehicle/crashprops.cpp",
+   "level": 30,
+   "code_bytes": 10640,
+   "n_funcs": 21
+  },
+  {
+   "tu": "src/vehicle/surfaces.cpp",
+   "level": 31,
+   "code_bytes": 26096,
+   "n_funcs": 36
+  },
+  {
+   "tu": "src/vehicle/vehicle_001.cpp",
+   "level": 32,
+   "code_bytes": 7374,
+   "n_funcs": 21
+  },
+  {
+   "tu": "src/vehicle/playercarrumble.cpp",
+   "level": 33,
+   "code_bytes": 37983,
+   "n_funcs": 55
+  },
+  {
+   "tu": "src/vehicle/vehicle_005.cpp",
+   "level": 33,
+   "code_bytes": 2705,
+   "n_funcs": 13
+  },
+  {
+   "tu": "src/vehicle/vehiclemodel.cpp",
+   "level": 33,
+   "code_bytes": 9288,
+   "n_funcs": 35
+  }
+ ],
+ "audio": [
+  {
+   "tu": "src/audio/vehicleaudio.cpp",
+   "level": 6,
+   "code_bytes": 34378,
+   "n_funcs": 26
+  },
+  {
+   "tu": "src/audio/audio_015.cpp",
+   "level": 11,
+   "code_bytes": 30316,
+   "n_funcs": 50
+  },
+  {
+   "tu": "src/audio/audio_020.cpp",
+   "level": 11,
+   "code_bytes": 10225,
+   "n_funcs": 45
+  },
+  {
+   "tu": "src/audio/soundmgr.cpp",
+   "level": 11,
+   "code_bytes": 1095,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/audio/audio_014.cpp",
+   "level": 16,
+   "code_bytes": 32262,
+   "n_funcs": 53
+  },
+  {
+   "tu": "src/audio/C_vt_003AD188.cpp",
+   "level": 17,
+   "code_bytes": 11552,
+   "n_funcs": 51
+  }
+ ],
+ "hud_fx_input_app": [
+  {
+   "tu": "src/hud/C_vt_003AB374.cpp",
+   "level": 9,
+   "code_bytes": 2046,
+   "n_funcs": 4
+  },
+  {
+   "tu": "src/hud/hud_001.cpp",
+   "level": 9,
+   "code_bytes": 2359,
+   "n_funcs": 6
+  },
+  {
+   "tu": "src/hud/hud_005.cpp",
+   "level": 9,
+   "code_bytes": 529,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/app/discerror.cpp",
+   "level": 11,
+   "code_bytes": 1111,
+   "n_funcs": 3
+  },
+  {
+   "tu": "src/hud/C_vt_003AB32C.cpp",
+   "level": 11,
+   "code_bytes": 3115,
+   "n_funcs": 8
+  },
+  {
+   "tu": "src/hud/hud_008.cpp",
+   "level": 11,
+   "code_bytes": 3592,
+   "n_funcs": 6
+  },
+  {
+   "tu": "src/hud/hud_009.cpp",
+   "level": 13,
+   "code_bytes": 4304,
+   "n_funcs": 16
+  },
+  {
+   "tu": "src/hud/hud_012.cpp",
+   "level": 16,
+   "code_bytes": 6723,
+   "n_funcs": 11
+  },
+  {
+   "tu": "src/app/worldtime.cpp",
+   "level": 17,
+   "code_bytes": 3808,
+   "n_funcs": 17
+  },
+  {
+   "tu": "src/fx/fx_001.cpp",
+   "level": 17,
+   "code_bytes": 6118,
+   "n_funcs": 18
+  },
+  {
+   "tu": "src/app/C_vt_003A939C.cpp",
+   "level": 18,
+   "code_bytes": 888,
+   "n_funcs": 6
+  },
+  {
+   "tu": "src/hud/strikeout.cpp",
+   "level": 18,
+   "code_bytes": 10627,
+   "n_funcs": 24
+  },
+  {
+   "tu": "src/app/feloadtask.cpp",
+   "level": 21,
+   "code_bytes": 3579,
+   "n_funcs": 13
+  },
+  {
+   "tu": "src/app/boottask.cpp",
+   "level": 24,
+   "code_bytes": 9438,
+   "n_funcs": 39
+  },
+  {
+   "tu": "src/fx/C_vt_003B122C.cpp",
+   "level": 26,
+   "code_bytes": 8019,
+   "n_funcs": 21
+  }
+ ],
+ "render": [
+  {
+   "tu": "src/render/render_010.cpp",
+   "level": 11,
+   "code_bytes": 2065,
+   "n_funcs": 2
+  },
+  {
+   "tu": "src/render/radialblur.cpp",
+   "level": 16,
+   "code_bytes": 13131,
+   "n_funcs": 30
+  },
+  {
+   "tu": "src/render/water.cpp",
+   "level": 16,
+   "code_bytes": 20605,
+   "n_funcs": 21
+  },
+  {
+   "tu": "src/render/render_006.cpp",
+   "level": 17,
+   "code_bytes": 6003,
+   "n_funcs": 9
+  }
+ ],
+ "assets": [
+  {
+   "tu": "src/assets/assets_001.cpp",
+   "level": 16,
+   "code_bytes": 263,
+   "n_funcs": 1
+  }
+ ],
+ "debug": [
+  {
+   "tu": "src/debug/entitymgr.cpp",
+   "level": 28,
+   "code_bytes": 20625,
+   "n_funcs": 41
+  }
+ ]
+}
