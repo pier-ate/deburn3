@@ -1,6 +1,4 @@
 // Widget C_vt_003AB5B0 (g_widgetMgr+0x6ED0, size 0x20): a row of up to four icon sprites.
-// MERGE ITEM: include/frontend/widgetmgr.h should include this header instead of declaring the
-// class opaquely (the same as C_vt_003AB5D8.h).
 #ifndef FRONTEND_C_VT_003AB5B0_H
 #define FRONTEND_C_VT_003AB5B0_H
 

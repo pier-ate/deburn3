@@ -9,6 +9,7 @@
 #ifndef GAME_RACEOBJ_H
 #define GAME_RACEOBJ_H
 
+#include "core/defs.h"                 // CgsID
 #include "app/feloader.h"
 #include "game/input.h"
 #include "gamemodes/task.h"
@@ -33,6 +34,10 @@ public:
     virtual void V05();
     virtual int  GetLapCount();         // slot 6 (+0x18)
 
+    // +0x70: the vehicle's CgsID (passed to FindVehicleIndex by 0x73AE0). Not a CgsID member: an
+    // __int64 would make the class 8-aligned and pad the vptr to 8 bytes, moving every field.
+    CgsID      VehicleId() const { return *(const CgsID *)(pad004 + 0x70 - 4); }
+
     char       pad004[0x1B8 - 4];
     CGameMode *mode;                    // +0x1B8
     CTask     *owner;                   // +0x1BC (e.g. CRaceObj::sub, C_vt_003A962C)
@@ -44,12 +49,15 @@ struct CEventInfo
     unsigned __int64 id;                // 0x08
 };
 
-// +0x2E070: an I05 task in the game (C_vt_003A962C, gamemodes/task.h); declared without its
-// vtable here, so the comparisons with CLink::owner cast its address.
-struct CSub
+// +0x2E070: the series task, track/series.h's CSeries (vtable 0x3A962C, an I05 task,
+// gamemodes/task.h). This is a data view of it without the vtable: CSeries is polymorphic, and a
+// member of that type would give CRaceObj (and every harness that defines g_race) a constructor
+// and a vtable reference. The comparisons with CLink::owner therefore cast its address.
+struct CSeriesView
 {
-    char        pad[0xC];
-    CEventInfo *event;                  // +0x0C (0x4D521C)
+    char        pad[0xC];               // vptr, m_04, m_info
+    CEventInfo *event;                  // +0x0C (0x4D521C) CSeries::m_0c
+    int         stage;                  // +0x10 (0x4D5220) CSeries::m_stage
 };
 
 struct CRaceObj
@@ -63,8 +71,8 @@ struct CRaceObj
     //   0x2A220 the CSaveDevice g_saveDevice (cg1/savedevice.h needs <xtl.h>, which clashes with
     //           the HUD's D3D declarations); the former g_saveMode (0x4D1FC0) is its m_error.
     char        pad1[0x2e070 - 0x706C - sizeof(CInput)];
-    CSub        sub;                    // 0x2e070 (0x004D5210)
-    char        pad3[0x2e0d0 - 0x2e070 - sizeof(CSub)];
+    CSeriesView series;                 // 0x2e070 (0x004D5210)
+    char        pad3[0x2e0d0 - 0x2e070 - sizeof(CSeriesView)];
     CLapCounter lapCounter;             // 0x2e0d0 (0x004D5270)
     char        pad4[0x2e1d0 - 0x2e0d0 - sizeof(CLapCounter)];
     CLink      *current;                // 0x2e1d0 (0x004D5370)

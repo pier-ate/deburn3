@@ -6,7 +6,7 @@
 #include "core/conv.h"
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
-#include "audio/audiomath.h"
+#include "core/maths.h"                // ClampF
 #include "game/racers.h"
 #include "vehicle/carentity.h"
 #include "audio/sound3d.h"

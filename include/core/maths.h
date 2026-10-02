@@ -140,6 +140,19 @@ inline float MaxF(float a, float b)
     return r;
 }
 
+// x clamped to [lo, hi], in one asm block (maxss, then minss) with the operands through stack
+// slots like MinF/MaxF. Inlined by 0x135740, 0x152400 (audio) and 0x168D60 (ai). No out-of-line
+// copy is known. Was include/audio/audiomath.h and a copy in src/ai/C_vt_003A964C.cpp.
+inline float ClampF(float x, float lo, float hi)
+{
+    float r;
+    __asm movss xmm0, x
+    __asm maxss xmm0, lo
+    __asm minss xmm0, hi
+    __asm movss r, xmm0
+    return r;
+}
+
 // Floor via fist/fisub and the sign of the remainder; out-of-line copy at 0x0001AF40.
 inline float Floor(float x)
 {

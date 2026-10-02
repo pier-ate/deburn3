@@ -7,19 +7,18 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/femode.h"
-#include "frontend/screenext.h"
 #include "assets/vehicledb.h"
 
 // FUNCTION: 0x00073ae0
 // NONMATCHING: the game builds an 8-aligned EBP frame (`and esp,-8`, as do the activations 0x7E960, 0xA66A0, 0x85170 and 0x85440) and saves EDI in the prologue; the source of the alignment is unknown. Everything else matches.
 // Called by state C_vt_003AC1B8's neighbour 0x66C00 on enter: shows the current vehicle's name.
-bool __stdcall ActivateScreen_003AC00C(C_vt_003AC00C *screen)
+bool C_vt_003AC00C::Activate()
 {
     CLink *link = g_race.current;
     link->mode->Slot13();
-    SetCurrentScreen(screen);
+    SetCurrentScreen(this);
 
-    int index = FindVehicleIndex(FeLinkVehicleId(link));
+    int index = FindVehicleIndex(link->VehicleId());
     int text;
     if (index >= 0)
         text = index + 0x549;

@@ -1,6 +1,5 @@
 // Widget C_vt_003AB4E0 (g_widgetMgr+0x61C0, size 0x268). Only the members the decompiled
-// functions use are declared. MERGE ITEM: include/frontend/widgetmgr.h should include this
-// header instead of declaring the class opaquely (the same as C_vt_003AB5D8.h).
+// functions use are declared. (Included by widgetmgr.h.)
 #ifndef FRONTEND_C_VT_003AB4E0_H
 #define FRONTEND_C_VT_003AB4E0_H
 

@@ -4,7 +4,7 @@
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
 #include "frontend/flow.h"
-#include "frontend/screenext.h"
+#include "frontend/screenmgr.h"
 
 // FUNCTION: 0x00069660
 // Shows screen C_vt_003ABED4 (g_screenMgr+0x18F0) with its options cleared; results 1 and 3
@@ -13,12 +13,12 @@ void C_vt_003AC184::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        g_fe_55B638 = 0;
-        g_fe_55B63C = 0;
-        g_fe_55B5C0 = 0;
-        g_fe_55B5BC = 0;
-        g_fe_55B640 = 1;
-        ActivateScreen_003ABED4(&g_screenMgr.m_s18F0);
+        g_screenMgr.m_s18F0.m_9B8 = 0;
+        g_screenMgr.m_s18F0.m_9BC = 0;
+        g_screenMgr.m_s18F0.m_940 = 0;
+        g_screenMgr.m_s18F0.m_93C = 0;
+        g_screenMgr.m_s18F0.m_9C0 = 1;
+        g_screenMgr.m_s18F0.Activate();
         break;
 
     case FLOW_MSG_RESULT:

@@ -20,7 +20,7 @@ bool IsRegionAvailable(int region)
     }
     for (int i = 0; i < kNumUnlockables; i++) {
         char name[16];
-        CgsIDToString(g_unlockableIds[i], name);
+        CgsIDToString(g_vehicleIds[i], name);
         switch (region) {
         case REGION_U:
             if (name[0] != 'U')

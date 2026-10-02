@@ -4,8 +4,8 @@
 // game's UDP socket (sendto/recvfrom on a non-blocking socket, plus the stream send/recv slots).
 //
 // The empty slots (3, 4, 5, 6, 7, 9, 12, 13) are the transport interface's defaults; the game's
-// copies are ICF-folded (0x20CD0, 0x249B0, 0x23C10, 0x1F30D0). MERGE ITEM: net/netsession_min.h's
-// CNetTransport (the session's +0x7C pointer, "slot 13 Reset") is the same interface.
+// copies are ICF-folded (0x20CD0, 0x249B0, 0x23C10, 0x1F30D0). The interface is CNetTransport
+// below, which the net session holds at +0x7C (net/netsession_min.h).
 #ifndef CG1_XNETLINK_H
 #define CG1_XNETLINK_H
 
@@ -31,7 +31,28 @@ struct SXlUserList
 // Hook told about every datagram sent (debug/packet logger).
 typedef void (*SendHook)(const void *buf);
 
-class CXNetLink
+// The transport interface (14 slots): the net session's +0x7C pointer. CXNetLink is the Xbox Live
+// implementation.
+class CNetTransport
+{
+public:
+    virtual void Disconnect() = 0;                                      // slot 0
+    virtual void SendTo(const void *buf, int len, DWORD addr, WORD port) = 0;   // slot 1
+    virtual int  RecvFrom(void **buf, DWORD *addr, DWORD *port) = 0;    // slot 2
+    virtual void Vfn03() = 0;
+    virtual void Vfn04(int) = 0;
+    virtual bool Vfn05() = 0;
+    virtual void Vfn06() = 0;
+    virtual void Vfn07() = 0;
+    virtual int  GetType(int a, int b) = 0;                             // slot 8
+    virtual int  Vfn09() = 0;
+    virtual int  Send(const void *buf, int len) = 0;                    // slot 10
+    virtual int  Recv(void *buf, int len) = 0;                          // slot 11
+    virtual void Vfn12(int) = 0;
+    virtual void Vfn13() = 0;           // slot 13: called by CNetSession::ResetMessages (net_010)
+};
+
+class CXNetLink : public CNetTransport
 {
 public:
     virtual void Disconnect();                                          // 0x1B6220 slot 0

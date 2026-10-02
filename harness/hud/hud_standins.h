@@ -429,12 +429,14 @@ bool CRaceObj::IsShowingReplay()
 }
 
 // ---- 0x4D990 CUVRect::CUVRect
-CUVRect::CUVRect(const CVec2 &texSize, const CVec2 &topLeft, const CVec2 &bottomRight)
+CUVRect::CUVRect(const CVec2 &texSize, const CVec2 &topLeft, const CVec2 &size)
 {
     float sx = 1.0f / texSize.x;
     float sy = 1.0f / texSize.y;
     uv0 = CVec2(topLeft.x * sx, topLeft.y * sy);
-    uv1 = CVec2(bottomRight.x * sx, bottomRight.y * sy);
+    uv1 = CVec2(uv0.x + size.x * sx, uv0.y + size.y * sy);
+    uv2 = CVec2(uv1.x, uv0.y);
+    uv3 = CVec2(uv0.x, uv1.y);
 }
 
 

@@ -69,8 +69,9 @@ public:
     // 0x1AEDB0: this in EDI, cfg in EBX, the rest on the stack (ret 0xC).
     CValueEntry *Register(const char *name, const char *group, const char *cfg, int flags);
     // 0x1AEE20: flags=EAX, group=ECX, name=EDX; this and the rest on the stack (ret 0x18).
-    void         RegisterFloat(int flags, const char *group, const char *name, float *var,
-                               const char *cfg, float min, float max, unsigned char count);
+    // Declaration order matters: callers set up flags before name (consolidation-3.md).
+    void         RegisterFloat(const char *name, const char *group, float *var, const char *cfg,
+                               float min, float max, unsigned char count, int flags);
     CValueEntry *Find(void *var);                       // 0x1AEF80 (this=EDI, ret 4)
     CValueRec   *FindValue(int hash);                   // 0x1AEFE0 (this=EAX, ret 4)
     void         ReapplyAll();                          // 0x1AF0F0 (this=ESI)

@@ -17,18 +17,6 @@ inline float RacerSpeed(const CRacer *r)
     return *(const float *)((const char *)r + 0x64);
 }
 
-// x clamped to [lo, hi] (SSE inline asm, operands through stack slots like MinF/MaxF).
-// TODO(merge): belongs in core/maths.h next to MinF/MaxF.
-inline float ClampF(float x, float lo, float hi)
-{
-    float r;
-    __asm movss xmm0, x
-    __asm maxss xmm0, lo
-    __asm minss xmm0, hi
-    __asm movss r, xmm0
-    return r;
-}
-
 class C_vt_003A964C : public CState
 {
 public:

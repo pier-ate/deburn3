@@ -1,9 +1,25 @@
-// Shared stand-ins for the wave-3 widget harnesses (W3A). Include from ONE file per harness case
-// and select pieces with the W3A_* macros. Each is shaped to the original's convention
-// (docs/research/ltcg-conventions.md).
-#ifndef HARNESS_W3A_STANDINS_H
-#define HARNESS_W3A_STANDINS_H
+// Shared stand-ins for the front-end widget harnesses: the 2D library's sprite pool (0x1C6850
+// CFeTexDict::Alloc, 0x1C68C0 CFeTexDict::Free, 0x1C1610 FeFreeRootSprite), the sprite text
+// set-up and the widget manager. Each is shaped to the original's convention
+// (docs/research/ltcg-conventions.md). Merged from wave 3's w3a_standins.h and w3b_standins.h
+// (docs/research/consolidation-3.md).
+//
+// Include from ONE file per harness case and select the pieces first:
+//   FE_W3B_SET       the heap globals (address-taken), a leaf Free, Alloc, FeFreeRootSprite
+//                    (W3B's widget set)
+//   FE_INLINE_FEFREE with FE_W3B_SET: leave Free out (the case defines it inline)
+//   FE_WIDGETMGR     g_widgetMgr as raw storage, and _purecall
+//   FE_FEFREE        g_feTexDict and Free with the real body (this on the stack)
+//   FE_FREEROOT      g_feHeapLayers (address-taken) and FeFreeRootSprite
+//   FE_ALLOC         Alloc
+//   FE_SETUPTEXT     CFeSpriteDef::SetupText with the real body
+//   FE_FONTTEXT      CFeSpriteDef::SetupFontText with the real body, g_font, g_2dTextDraw
+#ifndef HARNESS_WIDGET_STANDINS_H
+#define HARNESS_WIDGET_STANDINS_H
 
+#include "frontend/feheap.h"
+#include "frontend/fesprite.h"
+#include "frontend/fecommon.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/feicons.h"
@@ -11,17 +27,43 @@
 #include "common/conv.h"
 #include "common/pin.h"
 
-static void (*volatile g_w3Clob)();
-static volatile int g_w3Sink[16];
+static void (*volatile g_feClob)();
+static volatile int g_feSink[16];
 
-#ifdef W3A_WIDGETMGR
+#ifdef FE_W3B_SET
+#define FE_ALLOC
+#define FE_FREEROOT_FUNC
+CFeHeapLayer *g_feHeapLayers;
+int           g_feNextLayer;
+CFeWidget    *g_feWidgets;
+int           g_feTextureId;
+CFeTexDict    g_feTexDict;
+void *volatile g_feEscape[] = { &g_feHeapLayers, &g_feNextLayer, &g_feWidgets };
+
+#ifndef FE_INLINE_FEFREE
+// 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4; a leaf
+// that uses EDX and ESI (saved).
+void CFeTexDict::Free(void *mem, int layer)
+{
+    CONV_STACK_THIS();
+    g_feSink[8] = (int)mem;
+    g_feSink[9] = layer;
+    CFeBlock *block = (CFeBlock *)g_feSink[10];
+    CFeBlock *next = block->next;
+    block->next = next->prev;
+    next->prev = (CFeBlock *)m_layers;
+}
+#endif
+#endif
+
+#ifdef FE_WIDGETMGR
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 #endif
 
-#ifdef W3A_FEFREE
+#ifdef FE_FEFREE
 CFeTexDict g_feTexDict;
 // 0x1C68C0 stand-in: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
 void CFeTexDict::Free(void *mem, int layer)
@@ -44,27 +86,31 @@ void CFeTexDict::Free(void *mem, int layer)
 }
 #endif
 
-#ifdef W3A_FREEROOT
-#include "frontend/fesprite.h"
+#ifdef FE_FREEROOT
+#define FE_FREEROOT_FUNC
 CFeHeapLayer *g_feHeapLayers;
-void *volatile g_w3aEscape[] = { &g_feHeapLayers };
-// 0x1C1610 FeFreeRootSprite: node=EAX (copied to ESI), calls out (as W3B's stand-in).
+void *volatile g_feEscapeLayers[] = { &g_feHeapLayers };
+#endif
+
+#ifdef FE_FREEROOT_FUNC
+// 0x1C1610 FeFreeRootSprite: node=EAX (copied to ESI), calls out.
 void FeFreeRootSprite(CFeSpriteDef *node)
 {
-    g_w3Sink[8] = (int)node;
-    g_w3Clob();
-    g_w3Sink[9] = node->m_28;
-    g_w3Sink[10] = node->m_28 + 1;
-    for (int i = 0; i < g_w3Sink[11]; i++) {    // reuses ESI
-        g_w3Clob();
-        g_w3Sink[12] = i;
+    g_feSink[8] = (int)node;
+    g_feClob();
+    g_feSink[9] = node->m_28;
+    g_feSink[10] = node->m_28 + 1;
+    for (int i = 0; i < g_feSink[11]; i++) {    // reuses ESI
+        g_feClob();
+        g_feSink[12] = i;
     }
 }
 #endif
 
-#ifdef W3A_ALLOC
-// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, root on the stack (ret 4); leaf, like the real one.
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int root)
+#ifdef FE_ALLOC
+// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf, like the
+// real one, and the real body.
+CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
 {
     CFeBlockList *list = &m_layers[layer].blocks;
     CFeBlock *b = list->heap->freeList;
@@ -78,16 +124,16 @@ CFeSpriteDef *CFeTexDict::Alloc(int layer, int root)
         list->used = b;
     }
     CFeSpriteDef *s = (CFeSpriteDef *)(b + 1);
-    *(int *)((char *)s + 0x38) = root;
+    *(int *)((char *)s + 0x38) = parent;
     return s;
 }
 #endif
 
-#ifdef W3A_SETUPTEXT
+#ifdef FE_SETUPTEXT
 // 0xF9C00 CFeSpriteDef::SetupText (render_010, matched): this on the stack, anchor=ESI,
 // pivot=EDX, size=ECX, ret 0xC. The real body.
 CVec4 g_feWhite;
-void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx) { g_w3Sink[1] = (int)spr; }
+void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx) { g_feSink[1] = (int)spr; }
 void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int a,
                              float b)
 {
@@ -101,9 +147,9 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
 }
 #endif
 
-#ifdef W3A_FONTTEXT
+#ifdef FE_FONTTEXT
 CFont *g_font;
-static void DrawStub(CFeSpriteDef *spr, void *ctx) { g_w3Sink[0] = (int)spr; }
+static void DrawStub(CFeSpriteDef *spr, void *ctx) { g_feSink[0] = (int)spr; }
 PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub };
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };
 
@@ -138,5 +184,10 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
     this->draw = draw;
 }
 #endif
+
+// The game's callers of widget helpers build 8-aligned frames; call targets from two such
+// functions so that LTCG drops their own `and esp,-8` (see wave3-frontend-2.md).
+static CVec2 *volatile g_feAligned;
+#define FE_ALIGNED_FRAME() CVec2 fe_v(1.0f, 2.0f); g_feAligned = &fe_v
 
 #endif

@@ -57,7 +57,7 @@ void CGameOptions::Apply()
 // FUNCTION: 0x00020860
 void CGameOptions::ApplySound()
 {
-    SoundMgrSetMusicVolume(&g_soundMgr, musicVolume * 0.01f);
+    g_soundMgr.SetSfxVolume(musicVolume * 0.01f);
     g_sfxVolume = sfxVolume * 0.01f;
     g_sfxVolume2 = g_sfxVolume;
     g_sfxLevelA = g_sfxScaleA * g_sfxVolume;

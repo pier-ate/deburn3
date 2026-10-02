@@ -44,7 +44,7 @@ PIN_FUNC(XGetSoundtrackSongInfo); PIN_FUNC(XOpenSoundtrackSong); PIN_FUNC(strncp
 PIN_FUNC(strstr); PIN_FUNC(RwOsGetFileInterface);
 
 // The hard-disk file's shared "return 0" slot 6 lives elsewhere (0x24B90).
-int CHddFile::Slot6() { g_sink += 5; return 0; }
+int CHddFile::Cancel() { g_sink += 5; return 0; }
 CFile *CFileDevice::GetFile(int) { g_sink += 9; return 0; }
 // The RW Xbox driver keeps these two callbacks (0x21840/0x2184A).
 void *volatile g_rwCallbacks[] = { (void *)FileUpdate, (void *)FileCancel };
@@ -91,7 +91,7 @@ extern "C" __declspec(dllexport) int HarnessVirtual(CFile *f, int which, char *b
     case 3: return f->Write(buf, 0x800);
     case 4: return (int)f->Seek(0x800, which);
     case 5: return f->Update(which);
-    case 6: return f->Slot6();
+    case 6: return f->Cancel();
     case 7: return f->Poll();
     case 8: return g_device->Slot0(which);
     case 9: return g_device->GetStatus();

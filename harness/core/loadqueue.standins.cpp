@@ -4,7 +4,7 @@
 
 CFileDevice *g_fileDevice;
 int          g_discErrorShown;
-CStream     *g_streams[4];
+CFile       *g_streams[4];
 int          g_numStreams;
 
 // 0x214B0 never returns (the disc-error screen loops forever), so callers push its two
@@ -24,16 +24,16 @@ void ShowDiscError(int drive, int arg)
 // 0x1B33A0: this=ESI (used after calls, never written: arrives directly in a callee-saved
 // register), name/flags on the stack (pinned), callee-pop because it's a member.
 static void (*volatile g_openClobber)();
-CStream *CFileDevice::Open(const char *name, int flags)
+CFile *CFileDevice::OpenFile(const char *name, unsigned int flags)
 {
     CONV_STACK(name);
     CONV_STACK(flags);
     g_openClobber();
-    if (name[0] == 0 || m_unk04 == 0)
+    if (name[0] == 0 || m_04 == 0)
         return 0;
     g_openClobber();
-    CStream *r = g_streams[(g_numStreams + flags) & 3];
-    *(int *)((char *)this + 8) = 3;     // `this` live to the end: ESI is never reused, so it arrives in ESI
+    CFile *r = g_streams[(g_numStreams + flags) & 3];
+    m_status = 3;                       // `this` live to the end: ESI is never reused, so it arrives in ESI
     return r;
 }
 

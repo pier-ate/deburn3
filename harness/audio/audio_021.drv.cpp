@@ -15,7 +15,6 @@ BYTE *g_musicBuffer;
 CRandom g_musicRandom;
 float g_musicVolumeScale;
 CFileDevice *g_fileDevice;
-class CMusicPlayer { public: int pad[0x600 / 4]; };
 CMusicPlayer g_musicPlayer;
 void *volatile harness_escape[] = {&g_musicBufferClaimed, &g_musicBufferOwner, &g_musicBufferSize,
     &g_localOwnerId, &g_musicBuffer, &g_musicRandom, &g_musicVolumeScale, &g_fileDevice, &g_musicPlayer};
@@ -74,9 +73,9 @@ CFile *CDvdDevice::OpenSong(DWORD soundtrack, UINT song)
 
 // 0x153660 CMusicPlayer::NextSong: this=EAX, returns the song; uses EBX/ESI/EDI internally.
 volatile int g_nextA;
-int MusicPlayerNextSong(CMusicPlayer *player)
+int CMusicPlayer::NextSong()
 {
-    int r = player->pad[0x548 / 4];
+    int r = *(int *)((char *)this + 0x548);
     g_fp();
     return r + g_nextA;
 }

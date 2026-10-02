@@ -1,6 +1,6 @@
 // Stand-ins for the music-player methods (src/audio, 0x153000-0x155720), shaped like the
 // originals so that LTCG picks the same conventions.
-#include "frontend/musicplayer.h"
+#include "audio/musicplayer.h"
 #include "common/conv.h"
 #include "common/pin.h"
 

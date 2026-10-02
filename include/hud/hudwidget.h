@@ -166,20 +166,23 @@ void HudFlush(int mode);
 // The HUD's texture dictionary (CTexDict, include/track/texdict.h).
 extern CTexDict *g_hudTextures;         // 0x004D1FE0
 
-// A texture sub-rectangle in UV space, built from texel coordinates (ctor 0x0004D990).
-struct CUVRect
+// A texture sub-rectangle in UV space, built from texel coordinates (ctor 0x0004D990): its four
+// corners (u0,v0), (u1,v1), (u1,v0), (u0,v1), where uv1 = (topLeft + size) / texSize.
+struct CUVRect                          // 0x20 bytes
 {
-    CVec2 uv0;
-    CVec2 uv1;
+    CVec2 uv0;                          // +0x00 top-left
+    CVec2 uv1;                          // +0x08 bottom-right
+    CVec2 uv2;                          // +0x10 top-right
+    CVec2 uv3;                          // +0x18 bottom-left
 
-    CUVRect(const CVec2 &texSize, const CVec2 &topLeft, const CVec2 &bottomRight);
+    CUVRect(const CVec2 &texSize, const CVec2 &topLeft, const CVec2 &size);
 };
 
 // Decimal formatting is IntToWStr (0x001B2EF0, include/cg1/wstring.h; was FormatNumber here).
 
 // ---- globals owned by other TUs (MERGE ITEM: move next to their owners) ----
 
-// The current mode (g_race.current, a CLink), g_race.sub (event at +0xC) and
+// The current mode (g_race.current, a CLink), g_race.series (event at +0xC) and
 // CRaceObj::IsShowingReplay are in include/game/raceobj.h.
 bool IsBonusEvent(unsigned __int64 id); // 0x001585A0 (cdecl)
 

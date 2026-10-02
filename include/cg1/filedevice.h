@@ -32,7 +32,7 @@ public:
     virtual int     Write(const void *buffer, DWORD size);                  // 0x1B3760
     virtual __int64 Seek(__int64 offset, int origin);                       // 0x1B3770
     virtual int     Update(int wait);                                       // 0x1B3800
-    virtual int     Slot6();                                                // 0x1B3830: cancel
+    virtual int     Cancel();                                               // 0x1B3830
     virtual int     Poll();                                                 // 0x1B3620
 
     void    SetPath(const char *path);      // 0x1B3950 (this=EDX, path=ECX)

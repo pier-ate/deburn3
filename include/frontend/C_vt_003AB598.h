@@ -1,7 +1,5 @@
 // Widget C_vt_003AB598 (g_widgetMgr+0x5B3C, size 0x1C): two icon sprites plus two sliding bars
 // that are hidden while the special-event link (g_special) is current. Names are placeholders.
-// MERGE ITEM: include/frontend/widgetmgr.h should include this header instead of declaring the
-// class opaquely (the same as C_vt_003AB5D8.h).
 #ifndef FRONTEND_C_VT_003AB598_H
 #define FRONTEND_C_VT_003AB598_H
 

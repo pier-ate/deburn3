@@ -100,9 +100,9 @@ int CBuddyClient::Connect(const char *persona, const char *account, int addr, in
 }
 
 // FUNCTION: 0x001bdc90
-int CBuddyClient::GetBuddyName(const char *name, char *out)
+int CBuddyClient::GetBuddyName(int index, char *out)
 {
-    BuddyRosterT *entry = BuddyApiFindName(m_ref, name);
+    BuddyRosterT *entry = BuddyApiGetRoster(m_ref, index);
     if (entry == 0)
         return 5;
     strncpy(out, BuddyRosterName(entry), 0x10);
@@ -110,9 +110,9 @@ int CBuddyClient::GetBuddyName(const char *name, char *out)
 }
 
 // FUNCTION: 0x001bdcd0
-int CBuddyClient::GetBuddyState(int id, int *out)
+int CBuddyClient::GetBuddyState(const char *name, int *out)
 {
-    BuddyRosterT *entry = BuddyApiFind(m_ref, id);
+    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry != 0) {
         switch (BuddyRosterState(entry)) {
         case 0: *out = 0; return 0;
@@ -127,9 +127,9 @@ int CBuddyClient::GetBuddyState(int id, int *out)
 }
 
 // FUNCTION: 0x001bdd50
-int CBuddyClient::GetBuddyFlag(int id, bool *out)
+int CBuddyClient::GetBuddyFlag(const char *name, bool *out)
 {
-    BuddyRosterT *entry = BuddyApiFind(m_ref, id);
+    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == 0) {
         *out = false;
         return 5;

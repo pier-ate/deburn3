@@ -1,8 +1,9 @@
-// The front-end music player at 0x004115E8 (audio subsystem, methods around 0x153000-0x155720,
-// src/audio/audio_020.cpp). Only what the front end touches; names are placeholders.
-// MERGE ITEM: belongs in include/audio/ once the audio TUs are decompiled.
-#ifndef FRONTEND_MUSICPLAYER_H
-#define FRONTEND_MUSICPLAYER_H
+// The music player at 0x004115E8 = CSoundMgr+0x62D8 (methods around 0x153000-0x155720,
+// src/audio/audio_020.cpp, not decompiled yet). It owns the CMusicStream at +8
+// (audio/musicstream.h). Only what the front end and the audio TUs touch; names are placeholders.
+// Was include/frontend/musicplayer.h.
+#ifndef AUDIO_MUSICPLAYER_H
+#define AUDIO_MUSICPLAYER_H
 
 extern bool g_musicFlag_40FBAE;         // 0x0040FBAE
 
@@ -16,6 +17,8 @@ public:
     void Func_153230();                 // 0x153230 (this in EAX)
     void Func_1552E0();                 // 0x1552E0 (this on the stack, ret 4)
     void Func_1553D0();                 // 0x1553D0 (this in ECX; 0x155330's tail call)
+    void Stop();                        // 0x153310 (this in EBX; CSoundMgr::StopAll)
+    int  NextSong();                    // 0x153660 (this in EAX; returns the song index)
 
     // Inlined everywhere (0x152E0, 0x69B90 twice, ...). The original switch lists each old mode
     // separately: the jump table has five entries that all reach the same code.

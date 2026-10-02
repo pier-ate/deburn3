@@ -24,7 +24,7 @@ CgsID PickRandomUnlocked()
         CgsID id;
         i = 0;
         do {
-            id = g_unlockableIds[i];
+            id = g_vehicleIds[i];
             if (!IsLocked(i)) {
                 if (pick == n)
                     break;

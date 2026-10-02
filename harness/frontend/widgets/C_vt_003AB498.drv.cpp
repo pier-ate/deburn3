@@ -1,6 +1,7 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB498.cpp.
 #include "frontend/C_vt_003AB498.h"
-#include "frontend/widgets/w3b_standins.h"
+#define FE_W3B_SET
+#include "frontend/widgets/widget_standins.h"
 
 void C_vt_003AB498::Slot0(int arg) {}
 C_vt_003AB498 g_w498;
@@ -9,7 +10,7 @@ C_vt_003AB498 g_w498;
 // aligned on entry and the targets need no `and esp,-8` of their own.
 int AlignedCaller(CFeWidget *w, int n)
 {
-    W3B_ALIGNED_FRAME();
+    FE_ALIGNED_FRAME();
     C_vt_003AB498 *box = (C_vt_003AB498 *)((char *)&g_w498 + n);
     w->Release();
     box->PlaceCursor();
@@ -21,7 +22,7 @@ int AlignedCaller(CFeWidget *w, int n)
 }
 int AlignedCaller2(int n)
 {
-    W3B_ALIGNED_FRAME();
+    FE_ALIGNED_FRAME();
     C_vt_003AB498 *box = (C_vt_003AB498 *)((char *)&g_w498 + n * 2);
     box->PlaceCursor();
     if (box->ScrollDown())

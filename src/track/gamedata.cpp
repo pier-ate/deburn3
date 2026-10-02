@@ -23,7 +23,7 @@ void SeriesFinish()
         g_race.thing = &g_feLoader;
         g_race.state = 6;
     }
-    FlowSetState(&g_menuFlow, kStateLoading, 0);
+    ChangeState(&g_menuFlow, kStateLoading, 0);
 }
 
 // FUNCTION: 0x0002d300
@@ -31,7 +31,7 @@ void SeriesAbort()
 {
     g_race.state = 7;
     g_752D32 = false;
-    FlowSetState(&g_menuFlow, kStateLoading, 0);
+    ChangeState(&g_menuFlow, kStateLoading, 0);
 }
 
 // Slots 3 and 4 are empty (ICF-folded into NullFunction, 0x20CD0).
@@ -158,7 +158,7 @@ void CSeries::LoadStage(int stage)
     setup->event = s->event;
     g_trackList.GetTrackPath(setup->path, g_trackList.ids[g_trackList.Find(s->track)]);
     strcat(setup->path, g_gamedataName);
-    FlowSetState(&g_menuFlow, kStateLoading, 0);
+    ChangeState(&g_menuFlow, kStateLoading, 0);
     g_race.state = 8;
     g_752D32 = false;
 }

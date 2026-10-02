@@ -44,7 +44,7 @@ extern int g_saveLoadResult;            // 0x003F9BEC
 extern int g_saveDeleteResult;          // 0x003F9C20
 
 // FUNCTION: 0x000182e0 ?CurrentStateId@@
-// Out-of-line copy of the header inline (include/game/flowstate.h) at the head of this module.
+// Out-of-line copy of the header inline (include/cg1/statemachine.h) at the head of this module.
 HEADER_INLINE(CgsID CurrentStateId(const CStateMachine *sm))
 
 // Copy at most n characters and terminate at dst[n] (an inline helper: the loop is inlined into Save

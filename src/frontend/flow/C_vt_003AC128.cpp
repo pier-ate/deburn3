@@ -5,7 +5,7 @@
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
 #include "frontend/flow.h"
-#include "frontend/screenext.h"
+#include "frontend/screenmgr.h"
 
 // FUNCTION: 0x0006ebf0
 // Shows screen C_vt_003ABFA4 (g_screenMgr+0x9518).
@@ -13,7 +13,7 @@ void C_vt_003AC128::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        ActivateScreen_003ABFA4(&g_screenMgr.m_s9518);
+        g_screenMgr.m_s9518.Activate();
         break;
 
     case FLOW_MSG_RESULT:

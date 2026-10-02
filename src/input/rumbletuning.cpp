@@ -78,56 +78,57 @@ static inline void RegisterInt(int *var, const char *name, const char *group, co
     }
 }
 
-// FUNCTION: 0x0001f7c0  (NONMATCHING: before each RegisterFloat call the original sets flags (xor eax,eax) before name (mov edx); this build the other way round. Everything else matches: 37 such pairs)
+// FUNCTION: 0x0001f7c0
+// Matches once RegisterFloat is declared (name, ..., flags): see consolidation-3.md.
 void RegisterRumbleTuning()
 {
     RegisterInt(&g_rumbleBoostBoostJoltType0Samll1Large, "Boost jolt type (0=samll,1=large)", g_rumbleGroups[0], g_rumbleCfg);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[0], "Boost Jolt Amount (0.0 to 1.0)", &g_rumbleBoostBoostJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[0], "Boost Jolt time (s)", &g_rumbleBoostBoostJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[0], "Boost Fade time (s)", &g_rumbleBoostBoostFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[1], "Boost start Accelerator Rumble (0.0 to 1.0)", &g_rumbleBoostStartBoostStartAcceleratorRumble00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[1], "Boost start Brakes Released Rumble (0.0 to 1.0)", &g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Jolt Amount (0.0 to 1.0)", g_rumbleGroups[0], &g_rumbleBoostBoostJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Jolt time (s)", g_rumbleGroups[0], &g_rumbleBoostBoostJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Fade time (s)", g_rumbleGroups[0], &g_rumbleBoostBoostFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost start Accelerator Rumble (0.0 to 1.0)", g_rumbleGroups[1], &g_rumbleBoostStartBoostStartAcceleratorRumble00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost start Brakes Released Rumble (0.0 to 1.0)", g_rumbleGroups[1], &g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
     RegisterInt(&g_rumbleChainChainBoostJoltType0Samll1Large, "Chain Boost jolt type (0=samll,1=large)", g_rumbleGroups[2], g_rumbleCfg);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[2], "Chain Jolt Amount (0.0 to 1.0)", &g_rumbleChainChainJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[2], "Chain Jolt time (s)", &g_rumbleChainChainJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[2], "Chain Fade time (s)", &g_rumbleChainChainFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
+    g_valueDB->m_registry.RegisterFloat("Chain Jolt Amount (0.0 to 1.0)", g_rumbleGroups[2], &g_rumbleChainChainJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Chain Jolt time (s)", g_rumbleGroups[2], &g_rumbleChainChainJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Chain Fade time (s)", g_rumbleGroups[2], &g_rumbleChainChainFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
     RegisterInt(&g_rumbleKerbKerbJoltType0Samll1Large, "Kerb jolt type (0=samll,1=large)", g_rumbleGroups[3], g_rumbleCfg);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[3], "Kerb Jolt Amount (0.0 to 1.0)", &g_rumbleKerbKerbJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[3], "Kerb Jolt time (s)", &g_rumbleKerbKerbJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[3], "Kerb Fade time (s)", &g_rumbleKerbKerbFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[4], "Wheel Skid rumble (0.0 to 1.0)", &g_rumbleSurfaceWheelSkidRumble00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[4], "Wheel Drift rumble (0.0 to 1.0)", &g_rumbleSurfaceWheelDriftRumble00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[4], "Racing Line Dirt rumble (0.0 to 1.0)", &g_rumbleSurfaceRacingLineDirtRumble00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[4], "Off-line Dirt rumble (0.0 to 1.0)", &g_rumbleSurfaceOffLineDirtRumble00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
+    g_valueDB->m_registry.RegisterFloat("Kerb Jolt Amount (0.0 to 1.0)", g_rumbleGroups[3], &g_rumbleKerbKerbJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Kerb Jolt time (s)", g_rumbleGroups[3], &g_rumbleKerbKerbJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Kerb Fade time (s)", g_rumbleGroups[3], &g_rumbleKerbKerbFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Wheel Skid rumble (0.0 to 1.0)", g_rumbleGroups[4], &g_rumbleSurfaceWheelSkidRumble00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Wheel Drift rumble (0.0 to 1.0)", g_rumbleGroups[4], &g_rumbleSurfaceWheelDriftRumble00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Racing Line Dirt rumble (0.0 to 1.0)", g_rumbleGroups[4], &g_rumbleSurfaceRacingLineDirtRumble00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Off-line Dirt rumble (0.0 to 1.0)", g_rumbleGroups[4], &g_rumbleSurfaceOffLineDirtRumble00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
     RegisterInt(&g_rumbleAirBigAirJoltType0Samll1Large, "Big Air jolt type (0=samll,1=large)", g_rumbleGroups[5], g_rumbleCfg);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[5], "Big Air Base Jolt Amount (0.0 to 1.0)", &g_rumbleAirBigAirBaseJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[5], "Big Air Jolt time (s)", &g_rumbleAirBigAirJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[5], "Big Air Fade time (s)", &g_rumbleAirBigAirFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
+    g_valueDB->m_registry.RegisterFloat("Big Air Base Jolt Amount (0.0 to 1.0)", g_rumbleGroups[5], &g_rumbleAirBigAirBaseJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Big Air Jolt time (s)", g_rumbleGroups[5], &g_rumbleAirBigAirJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Big Air Fade time (s)", g_rumbleGroups[5], &g_rumbleAirBigAirFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
     RegisterInt(&g_rumbleCrashCrashJoltType0Samll1Large, "Crash jolt type (0=samll,1=large)", g_rumbleGroups[6], g_rumbleCfg);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[6], "Crash Jolt Amount (0.0 to 1.0)", &g_rumbleCrashCrashJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[6], "Crash Jolt time (s)", &g_rumbleCrashCrashJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[6], "Crash Fade time (s)", &g_rumbleCrashCrashFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
+    g_valueDB->m_registry.RegisterFloat("Crash Jolt Amount (0.0 to 1.0)", g_rumbleGroups[6], &g_rumbleCrashCrashJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Crash Jolt time (s)", g_rumbleGroups[6], &g_rumbleCrashCrashJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Crash Fade time (s)", g_rumbleGroups[6], &g_rumbleCrashCrashFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
     RegisterInt(&g_rumbleCarVCarCarVCarJoltType0Samll1Large, "Car v. Car jolt type (0=samll,1=large)", g_rumbleGroups[7], g_rumbleCfg);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[7], "Car v. Car Jolt Amount (0.0 to 1.0)", &g_rumbleCarVCarCarVCarJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[7], "Car v. Car Jolt time (s)", &g_rumbleCarVCarCarVCarJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[7], "Car v. Car Fade time (s)", &g_rumbleCarVCarCarVCarFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
+    g_valueDB->m_registry.RegisterFloat("Car v. Car Jolt Amount (0.0 to 1.0)", g_rumbleGroups[7], &g_rumbleCarVCarCarVCarJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Car v. Car Jolt time (s)", g_rumbleGroups[7], &g_rumbleCarVCarCarVCarJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Car v. Car Fade time (s)", g_rumbleGroups[7], &g_rumbleCarVCarCarVCarFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
     RegisterInt(&g_rumbleCarVTrafficCarVTrafficJoltType0Samll1Large, "Car v. Traffic jolt type (0=samll,1=large)", g_rumbleGroups[8], g_rumbleCfg);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[8], "Car v. Traffic Jolt Amount (0.0 to 1.0)", &g_rumbleCarVTrafficCarVTrafficJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[8], "Car v. Traffic Jolt time (s)", &g_rumbleCarVTrafficCarVTrafficJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[8], "Car v. Traffic Fade time (s)", &g_rumbleCarVTrafficCarVTrafficFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
+    g_valueDB->m_registry.RegisterFloat("Car v. Traffic Jolt Amount (0.0 to 1.0)", g_rumbleGroups[8], &g_rumbleCarVTrafficCarVTrafficJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Car v. Traffic Jolt time (s)", g_rumbleGroups[8], &g_rumbleCarVTrafficCarVTrafficJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Car v. Traffic Fade time (s)", g_rumbleGroups[8], &g_rumbleCarVTrafficCarVTrafficFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
     RegisterInt(&g_rumbleCarVTrafficCrashingCarVCarJoltType0Samll1Large, "Crashing Car v. Car jolt type (0=samll,1=large)", g_rumbleGroups[8], g_rumbleCfg);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[8], "Crashing Car v. Car Jolt Amount (0.0 to 1.0)", &g_rumbleCarVTrafficCrashingCarVCarJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[8], "Crashing Car v. Car Jolt time (s)", &g_rumbleCarVTrafficCrashingCarVCarJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[8], "Crashing Car v. Car Fade time (s)", &g_rumbleCarVTrafficCrashingCarVCarFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
+    g_valueDB->m_registry.RegisterFloat("Crashing Car v. Car Jolt Amount (0.0 to 1.0)", g_rumbleGroups[8], &g_rumbleCarVTrafficCrashingCarVCarJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Crashing Car v. Car Jolt time (s)", g_rumbleGroups[8], &g_rumbleCarVTrafficCrashingCarVCarJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Crashing Car v. Car Fade time (s)", g_rumbleGroups[8], &g_rumbleCarVTrafficCrashingCarVCarFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
     RegisterInt(&g_rumbleCarVWorldCarVWorldJoltType0Samll1Large, "Car v. World jolt type (0=samll,1=large)", g_rumbleGroups[9], g_rumbleCfg);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[9], "Car v. World Jolt Amount (0.0 to 1.0)", &g_rumbleCarVWorldCarVWorldJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[9], "Car v. World Jolt time (s)", &g_rumbleCarVWorldCarVWorldJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[9], "Car v. World Fade time (s)", &g_rumbleCarVWorldCarVWorldFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
+    g_valueDB->m_registry.RegisterFloat("Car v. World Jolt Amount (0.0 to 1.0)", g_rumbleGroups[9], &g_rumbleCarVWorldCarVWorldJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Car v. World Jolt time (s)", g_rumbleGroups[9], &g_rumbleCarVWorldCarVWorldJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Car v. World Fade time (s)", g_rumbleGroups[9], &g_rumbleCarVWorldCarVWorldFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
     RegisterInt(&g_rumbleCarVWorldCrashingCarVWorldJoltType0Samll1Large, "Crashing Car v. World jolt type (0=samll,1=large)", g_rumbleGroups[9], g_rumbleCfg);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[9], "Crashing Car v. World Jolt Amount (0.0 to 1.0)", &g_rumbleCarVWorldCrashingCarVWorldJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[9], "Crashing Car v. World Jolt time (s)", &g_rumbleCarVWorldCrashingCarVWorldJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[9], "Crashing Car v. World Fade time (s)", &g_rumbleCarVWorldCrashingCarVWorldFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
-    g_valueDB->m_registry.RegisterFloat(0, g_rumbleGroups[10], "Menu test Jolt time (s)", &g_rumbleMenuMenuTestJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0);
+    g_valueDB->m_registry.RegisterFloat("Crashing Car v. World Jolt Amount (0.0 to 1.0)", g_rumbleGroups[9], &g_rumbleCarVWorldCrashingCarVWorldJoltAmount00To10, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Crashing Car v. World Jolt time (s)", g_rumbleGroups[9], &g_rumbleCarVWorldCrashingCarVWorldJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Crashing Car v. World Fade time (s)", g_rumbleGroups[9], &g_rumbleCarVWorldCrashingCarVWorldFadeTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Menu test Jolt time (s)", g_rumbleGroups[10], &g_rumbleMenuMenuTestJoltTimeS, g_rumbleCfg, 0.0f, 0.0f, 0, 0);
 }
 
 // FUNCTION: 0x000201a0

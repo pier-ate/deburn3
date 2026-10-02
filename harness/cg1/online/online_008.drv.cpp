@@ -10,8 +10,8 @@ const void *volatile g_escape;
 volatile int g_sink;
 #define ESC(p) (g_escape = (const void *)(p))
 extern "C" {
-BuddyRosterT *BuddyApiFindName(BuddyApiRefT *r, const char *n) { ESC(r); g_lib((int)n + 10); return (BuddyRosterT *)g_escape; }
-BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, int id) { ESC(r); g_lib(id); return (BuddyRosterT *)g_escape; }
+BuddyRosterT *BuddyApiGetRoster(BuddyApiRefT *r, int n) { ESC(r); g_lib(n + 10); return (BuddyRosterT *)g_escape; }
+BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *name) { ESC(r); g_lib((int)name); return (BuddyRosterT *)g_escape; }
 int  BuddyRosterState(BuddyRosterT *e) { ESC(e); g_lib(12); return g_sink; }
 int  BuddyRosterFlag(BuddyRosterT *e) { ESC(e); g_lib(13); return g_sink + 1; }
 const char *TagFieldFind(const char *rec, const char *tag) { ESC(rec); ESC(tag); g_lib(15); return (const char *)g_escape; }
@@ -39,7 +39,7 @@ unsigned NetTime() { g_lib(24); return g_sink + 7; }
 int  TagFieldGetDate(const char *f, int *y, int *m, int *d, int *h, int *mi, int *s, unsigned now)
 { ESC(f); ESC(y); ESC(m); ESC(d); ESC(h); ESC(mi); ESC(s); g_lib(now); *y = *m = *d = *h = *mi = *s = g_sink; return 0; }
 }
-PIN_FUNC(BuddyApiFindName); PIN_FUNC(BuddyApiFind); PIN_FUNC(BuddyRosterState); PIN_FUNC(BuddyRosterFlag);
+PIN_FUNC(BuddyApiGetRoster); PIN_FUNC(BuddyApiFind); PIN_FUNC(BuddyRosterState); PIN_FUNC(BuddyRosterFlag);
 PIN_FUNC(TagFieldFind); PIN_FUNC(TagFieldGetString); PIN_FUNC(_snprintf); PIN_FUNC(_stricmp);
 PIN_FUNC(BuddyApiAdd); PIN_FUNC(BuddyApiBlock); PIN_FUNC(BuddyApiSendAction); PIN_FUNC(BuddyApiRespond);
 PIN_FUNC(BuddyApiInvite); PIN_FUNC(BuddyApiUninvite); PIN_FUNC(BuddyApiSetFlags); PIN_FUNC(BuddyApiRemove);
@@ -49,7 +49,7 @@ PIN_FUNC(BuddyRosterIsInGame); PIN_FUNC(BuddyRosterGetFlags); PIN_FUNC(NetTime);
 
 // Callback addresses are taken by the library calls and by the front end.
 void *volatile g_callbacks[] = { (void *)BuddyErrorCallback, (void *)BuddyF0Callback, (void *)BuddyF8Callback,
-                                 (void *)(int (*)(BuddyApiRefT *, void *, const char *, const char *))BuddyCompareEntries };
+                                 (void *)BuddyCompareEntries };
 
 CBuddyClient g_buddyClient;     // 0x57C1CC
 static int (*volatile g_pick)();

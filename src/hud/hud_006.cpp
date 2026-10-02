@@ -20,8 +20,8 @@ bool CButtonWidget::Init(int player, int anchor, int flags)
     m_sprites[BONUS] = 0;
     m_button = g_hudTextures->Find("A_Button");
     m_bonusEvent = false;
-    if (g_race.current && g_race.current->owner == reinterpret_cast<CTask *>(&g_race.sub) && g_race.sub.event)
-        m_bonusEvent = IsBonusEvent(g_race.sub.event->id);
+    if (g_race.current && g_race.current->owner == reinterpret_cast<CTask *>(&g_race.series) && g_race.series.event)
+        m_bonusEvent = IsBonusEvent(g_race.series.event->id);
     return true;
 }
 

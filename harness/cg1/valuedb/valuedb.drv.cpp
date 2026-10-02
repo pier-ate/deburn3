@@ -16,8 +16,8 @@ const int g_valueDBCrcTable[256] = { 1, 2, 3 };
 void CValueRegistry::Notify(CValueEntry *) {}
 
 // filedevice.cpp 0x1B33A0: this=ESI, path/flags on the stack (ret 8).
-IFile *g_openResult;
-IFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
+CFile *g_openResult;
+CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 {
     CONV_STACK(path);
     CONV_STACK(flags);
@@ -50,7 +50,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CGameStub *game, c
         g_entry->type = VALUE_INT;
         break;
     case 2:
-        r->RegisterFloat(0, "Group", "Name", &g_tune[1], s, g_min, g_max, 0);   // 0x147B6
+        r->RegisterFloat("Name", "Group", &g_tune[1], s, g_min, g_max, 0, 0);   // 0x147B6
         break;
     case 3: {
         CValueEntry *e = r->Find(&g_tune[2]);                                   // 0x201AF

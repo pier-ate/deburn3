@@ -3,7 +3,8 @@
 #include "audio/engineaudio.h"
 #include "camera/relocdata.h"
 
-static inline float ClampF(float v, float lo, float hi)
+// A plain C clamp (not core/maths.h's asm ClampF).
+static inline float ClampValue(float v, float lo, float hi)
 {
     if (v < lo)
         return lo;
@@ -20,7 +21,7 @@ static inline void LimitChange(float &value, const float &prev, const CParamRang
     float lo = range.min;
     float hi = range.max;
     float p = prev;
-    value = ClampF(v - p, lo, hi) + p;
+    value = ClampValue(v - p, lo, hi) + p;
 }
 
 // FUNCTION: 0x001595a0

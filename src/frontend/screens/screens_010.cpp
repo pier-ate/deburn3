@@ -18,7 +18,6 @@ extern bool g_debugSwitch_4A1D49;       // 0x004A1D49
 extern char g_mode_4D4C28[];            // 0x004D4C28 a game-mode rules object (CLink::mode)
 extern bool g_mode_4D4C74;              // 0x004D4C74 (its +0x4C)
 extern int  g_73B2A8;                   // 0x0073B2A8 (non-zero: no action entry)
-extern int  g_seriesStage;              // 0x004D5220 (CSeries::m_stage of g_race.sub)
 
 // The event descriptors g_seriesTable points at (only the type is read here).
 struct CFeEventDef
@@ -85,12 +84,12 @@ void C_vt_003ABF74::RefreshTexts()
 void C_vt_003ABF74::BuildList()
 {
     if (g_race.current) {
-        if (g_race.current->owner == (CTask *)&g_race.sub) {
+        if (g_race.current->owner == (CTask *)&g_race.series) {
             // (AddItem written out by hand here and below: the game inlines it only at these
             // five places, and BuildList relies on the out-of-line copy's clobbers.)
             if (!g_73B2A8 && m_numShown < 9)
                 m_shown[m_numShown++] = &m_item04;
-            switch (((CFeEventDef *)g_seriesTable[g_seriesStage])->type) {
+            switch (((CFeEventDef *)g_seriesTable[g_race.series.stage])->type) {
             case 0:
             case 1:
                 AddItem(&m_item74);

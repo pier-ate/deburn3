@@ -23,7 +23,7 @@ void CRaceObj::Set2f0(CFeLoader *t)
 // FUNCTION: 0x00017370
 bool CRaceObj::Is370()
 {
-    if (current && current->owner == reinterpret_cast<CTask *>(&sub))
+    if (current && current->owner == reinterpret_cast<CTask *>(&series))
         return true;
     return false;
 }

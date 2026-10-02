@@ -11,7 +11,6 @@ bool g_debugSwitch_4A1D47, g_debugSwitch_4A1D48, g_debugSwitch_4A1D49;
 char g_mode_4D4C28[0x50];
 bool g_mode_4D4C74;
 int  g_73B2A8;
-int  g_seriesStage;
 int  g_seriesTable[8];
 
 // The shared empty slot (0x20CD0) for the entries' unused slots.

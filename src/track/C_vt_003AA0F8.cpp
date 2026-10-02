@@ -205,7 +205,7 @@ void CTournament::LoadRace()
         setup->raceId[0] = g_tourRaceIds[m_race];
         setup->raceArg[0] = g_tourRaceArgs[m_race];
     }
-    FlowSetState(&g_menuFlow, kStateLoading, 0);
+    ChangeState(&g_menuFlow, kStateLoading, 0);
     g_race.state = 8;
     g_752D32 = false;
 }

@@ -1,6 +1,7 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB4B0.cpp.
 #include "frontend/C_vt_003AB4B0.h"
-#include "frontend/widgets/w3b_standins.h"
+#define FE_W3B_SET
+#include "frontend/widgets/widget_standins.h"
 #include "frontend/screenmgr.h"
 
 CVec4 g_feWhite;
@@ -13,7 +14,7 @@ void C_vt_003AB4B0::Animate(int dt)
 {
     CONV_STACK(dt);
     m_time = m_time + 1.0f;
-    g_w3bSink[4] = dt;
+    g_feSink[4] = dt;
 }
 
 C_vt_003AB4B0 g_w4B0;

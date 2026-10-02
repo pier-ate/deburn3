@@ -7,30 +7,28 @@
 
 #include "frontend/component.h"
 #include "frontend/feheap.h"            // CFeWidget, the I11 base (was CWidget here)
+#include "frontend/C_vt_003AB478.h"
+#include "frontend/C_vt_003AB480.h"
+#include "frontend/C_vt_003AB498.h"
+#include "frontend/C_vt_003AB4B0.h"
+#include "frontend/C_vt_003AB4C0.h"
 #include "frontend/C_vt_003AB4C8.h"
 #include "frontend/C_vt_003AB4D0.h"
+#include "frontend/C_vt_003AB4E0.h"
 #include "frontend/C_vt_003AB528.h"
+#include "frontend/C_vt_003AB540.h"
 #include "frontend/C_vt_003AB548.h"
+#include "frontend/C_vt_003AB560.h"
+#include "frontend/C_vt_003AB580.h"
+#include "frontend/C_vt_003AB598.h"
+#include "frontend/C_vt_003AB5A8.h"
+#include "frontend/C_vt_003AB5B0.h"
 #include "frontend/C_vt_003AB5D8.h"
 
 // I11 (CFeWidget, include/frontend/feheap.h): slot 0 pops 4 bytes of arguments, slot 1 (Release)
 // none. The widgets with known layouts have their own headers (included above); the rest are
 // opaque here: the base takes 0xC bytes (vptr, m_next, m_layer, m_active, m_0B).
 #define DECLARE_WIDGET_METHODS public:     void Slot0(int arg);     void Release();
-
-class C_vt_003AB478 : public CFeWidget       // size <= 0x88
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x7c];
-};
-
-class C_vt_003AB480 : public CFeWidget       // size <= 0x6c
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x60];
-};
 
 class C_vt_003AB488 : public CFeWidget       // size <= 0xe0
 {
@@ -53,13 +51,6 @@ private:
     char m_data[0x10];
 };
 
-class C_vt_003AB498 : public CFeWidget       // size <= 0x30
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x24];
-};
-
 class C_vt_003AB4A0 : public CFeWidget       // size <= 0x1c
 {
     DECLARE_WIDGET_METHODS
@@ -79,25 +70,11 @@ private:
     char m_data[0x34];
 };
 
-class C_vt_003AB4B0 : public CFeWidget       // size <= 0x1c
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x10];
-};
-
 class C_vt_003AB4B8 : public CFeWidget       // size <= 0x258
 {
     DECLARE_WIDGET_METHODS
 private:
     char m_data[0x24c];
-};
-
-class C_vt_003AB4C0 : public CFeWidget       // size <= 0x78
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x6c];
 };
 
 // A masked-entry box (g_widgetMgr+0x7634, the last widget): a background panel, a row of four
@@ -116,13 +93,6 @@ public:
     int                     m_1C;
     struct CFeSpriteDef    *m_textSprite;   // +0x20
     struct CFeSpriteDef    *m_extra;    // +0x24
-};
-
-class C_vt_003AB4E0 : public CFeWidget       // size <= 0x268
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x25c];
 };
 
 class C_vt_003AB4E8 : public CFeWidget       // size <= 0x100
@@ -242,13 +212,6 @@ private:
     char m_data[0x5d4];
 };
 
-class C_vt_003AB540 : public CFeWidget       // size <= 0x870
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x864];
-};
-
 class C_vt_003AB550 : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
@@ -264,13 +227,6 @@ public:
     void Setup(float x, float y, float itemH, float gap, short *cursor, struct CMenuItem *items, bool flag, float width);
 private:
     char m_data[0xcc];
-};
-
-class C_vt_003AB560 : public CFeWidget       // size <= 0xe90
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0xe84];
 };
 
 class C_vt_003AB568 : public CFeWidget       // size <= 0x690
@@ -297,13 +253,6 @@ private:
     char m_data[0x34];
 };
 
-class C_vt_003AB580 : public CFeWidget       // size <= 0x40
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x34];
-};
-
 class C_vt_003AB588 : public CFeWidget       // size <= 0x5c
 {
     DECLARE_WIDGET_METHODS
@@ -318,13 +267,6 @@ private:
     char m_data[0x14];
 };
 
-class C_vt_003AB598 : public CFeWidget       // size <= 0x1c
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x10];
-};
-
 // The button-prompt bar (g_widgetMgr+0xE70).
 class C_vt_003AB5A0 : public CFeWidget       // size <= 0x98
 {
@@ -336,6 +278,10 @@ public:
     // 0xCBE40: this=ECX, flag=AL, the rest on the stack (ret 0x14).
     void SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
                         const unsigned short *button2, int style, bool flag);
+    // 0xCD2A0: moves the cursor with up/down and returns the chosen prompt's result (15 =
+    // nothing). this=EDI, player and accept on the stack, ret 8. The last function of
+    // C_vt_003AB5A0.cpp (split correction: that TU ends at 0xCD350).
+    int  Poll(char player, bool accept);
 private:
     char m_data[0x8c];
 };
@@ -345,20 +291,6 @@ private:
 struct CPromptButtons { int first, second; };
 extern CPromptButtons g_promptButtons[];    // 0x003EBC98
 extern int            g_buttonTextIds[10];  // 0x003EBC5C (text ids of the button names)
-
-class C_vt_003AB5A8 : public CFeWidget       // size <= 0x3220
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x3214];
-};
-
-class C_vt_003AB5B0 : public CFeWidget       // size <= 0x20
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x14];
-};
 
 class C_vt_003AB5B8 : public CFeWidget       // size <= 0xf0
 {
@@ -404,6 +336,18 @@ typedef char CheckSize_C_vt_003AB508[sizeof(C_vt_003AB508) == 0x50 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB510[sizeof(C_vt_003AB510) == 0x30 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB5C0[sizeof(C_vt_003AB5C0) == 0x38 ? 1 : -1];
 typedef char CheckSize_C_vt_003AB4F0[sizeof(C_vt_003AB4F0) == 0x70 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB478[sizeof(C_vt_003AB478) == 0x88 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB480[sizeof(C_vt_003AB480) == 0x6c ? 1 : -1];
+typedef char CheckSize_C_vt_003AB498[sizeof(C_vt_003AB498) == 0x30 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB4B0[sizeof(C_vt_003AB4B0) == 0x1c ? 1 : -1];
+typedef char CheckSize_C_vt_003AB4C0[sizeof(C_vt_003AB4C0) == 0x78 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB4E0[sizeof(C_vt_003AB4E0) == 0x268 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB540[sizeof(C_vt_003AB540) == 0x870 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB560[sizeof(C_vt_003AB560) == 0xe90 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB580[sizeof(C_vt_003AB580) == 0x40 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB598[sizeof(C_vt_003AB598) == 0x1c ? 1 : -1];
+typedef char CheckSize_C_vt_003AB5A8[sizeof(C_vt_003AB5A8) == 0x3220 ? 1 : -1];
+typedef char CheckSize_C_vt_003AB5B0[sizeof(C_vt_003AB5B0) == 0x20 ? 1 : -1];
 
 class CWidgetMgr
 {

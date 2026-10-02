@@ -43,7 +43,7 @@ PIN_FUNC(CreateEventA); PIN_FUNC(CreateThread); PIN_FUNC(GetThreadPriority); PIN
 PIN_FUNC(XGetSoundtrackSongInfo); PIN_FUNC(XOpenSoundtrackSong); PIN_FUNC(strncpy); PIN_FUNC(_strnicmp);
 PIN_FUNC(strstr); PIN_FUNC(RwOsGetFileInterface);
 
-int CHddFile::Slot6() { g_sink += 5; return 0; }
+int CHddFile::Cancel() { g_sink += 5; return 0; }
 CFile *CFileDevice::GetFile(int) { g_sink += 9; return 0; }
 void *volatile g_fdKeep[] = { (void *)FileUpdate, (void *)FileCancel, (void *)InstallRwFileSystem };
 CDvdFile g_dvdFiles[5];

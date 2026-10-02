@@ -1,5 +1,5 @@
 // Music stream: the DirectSound stream and WMA decoder that play soundtrack songs (EA Trax
-// and user soundtracks). One instance, CMusicPlayer+8 (0x004115F0; frontend/musicplayer.h).
+// and user soundtracks). One instance, CMusicPlayer+8 (0x004115F0; audio/musicplayer.h).
 // Code: audio_021.cpp (0x155720-0x155FD0). Placeholder names.
 #ifndef AUDIO_MUSICSTREAM_H
 #define AUDIO_MUSICSTREAM_H
@@ -7,6 +7,7 @@
 #include <xtl.h>
 #include "cg1/filedevice.h"
 #include "core/random.h"
+#include "audio/musicplayer.h"
 
 enum EMusicStreamState
 {
@@ -85,11 +86,7 @@ public:
     DWORD               m_flags;                    // +0xC4 MUSICF_*
 };
 
-// Owner side: CMusicPlayer::NextSong (0x00153660, this=EAX = &g_musicPlayer, returns the song
-// index). TODO(merge): a member of frontend/musicplayer.h's CMusicPlayer (audio_020.cpp).
-class CMusicPlayer;
-extern CMusicPlayer g_musicPlayer;      // 0x004115E8
-int MusicPlayerNextSong(CMusicPlayer *player);
+// The owner is audio/musicplayer.h's CMusicPlayer (g_musicPlayer; CMusicPlayer::NextSong).
 
 // Music buffer hand-off from the start-up code (placeholder names; 0x003FA68C-0x003FA698).
 extern int   g_musicBufferClaimed;      // 0x003FA68C
@@ -99,8 +96,7 @@ extern BYTE *g_musicBuffer;             // 0x003FA698
 extern int   g_localOwnerId;            // 0x003FA644
 extern CRandom g_musicRandom;           // 0x0047A080 song shuffle (seeded by Init)
 extern float g_musicVolumeScale;        // 0x004A1C54
-// The file device (0x004AED9C), also declared by core/loadqueue.h with that header's own
-// CFileDevice view, which clashes with cg1/filedevice.h's. TODO(merge): one CFileDevice.
+// The file device (0x004AED9C), also declared by core/loadqueue.h (the same cg1/hddfile.h class).
 extern CFileDevice *g_fileDevice;
 
 #endif

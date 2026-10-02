@@ -321,8 +321,9 @@ class C_vt_003ABE5C : public CScreen
 public:
     void Slot0();
     void Slot1();
-private:
-    char m_data[0x4];
+    void Activate();                    // 0x7E960 (this on the stack, ret 4)
+
+    int  m_selection;                   // +0x04 the selected item
 };
 
 // size <= 0xd0
@@ -473,9 +474,18 @@ class C_vt_003ABED4 : public CScreenI12
 public:
     void Slot0();
     void Slot1();
-private:
-    char m_data[0x9cc];
+    void Activate();                    // 0x83500 (this=EBX, no stack arguments)
+
+    char m_04[0x93C - 0x04];
+    int  m_93C;                         // +0x93C option values, cleared by state C_vt_003AC184
+    int  m_940;                         // +0x940
+    char m_944[0x9B8 - 0x944];
+    int  m_9B8;                         // +0x9B8
+    int  m_9BC;                         // +0x9BC
+    int  m_9C0;                         // +0x9C0 (set to 1)
+    char m_9C4[0x9D0 - 0x9C4];
 };
+typedef char CheckSize_C_vt_003ABED4[sizeof(C_vt_003ABED4) == 0x9D0 ? 1 : -1];
 
 // size <= 0x10
 class C_vt_003ABEDC : public CScreen
@@ -681,6 +691,8 @@ class C_vt_003ABFA4 : public CScreen
 public:
     void Slot0();
     void Slot1();
+    // 0xA66A0 (this on the stack, ret 4). Heads the TU after online/C_vt_003ABDFC.cpp.
+    void Activate();
 private:
     char m_data[0x34];
 };
@@ -814,7 +826,7 @@ class C_vt_003AC00C : public CScreen
 public:
     void Slot0();
     void Slot1();
-private:
+    bool Activate();                    // 0x73AE0 (screens_006; this on the stack, ret 4)
 };
 
 // size <= 0x10
@@ -1016,8 +1028,13 @@ class C_vt_003AC0C8 : public CScreen
 public:
     void Slot0();
     void Slot1();
+    // 0x85170 (this=EAX): resets the cursor and sets the item count to 4.
+    void Activate();
+
+    unsigned short m_cursor;            // +0x04
+    short          m_count;             // +0x06
 private:
-    char m_data[0x24];
+    char m_data[0x24 - 4];
 };
 
 // size <= 0x60

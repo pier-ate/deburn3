@@ -3,7 +3,6 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/femode.h"
-#include "frontend/screenext.h"
 #include "assets/vehicledb.h"
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
@@ -53,5 +52,5 @@ void C_vt_003AB4A0::Refresh()
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    ActivateScreen_003AC00C(&g_screenMgr.m_s0C14);
+    g_screenMgr.m_s0C14.Activate();
 }

@@ -1,7 +1,5 @@
 // Widget C_vt_003AB480 (g_widgetMgr+0x5AD0, size 0x6C): three 0x14-byte item records and a few
 // sprites; it registers three heap layers, not five. Names are placeholders.
-// MERGE ITEM: include/frontend/widgetmgr.h should include this header instead of declaring the
-// class opaquely (the same as C_vt_003AB5D8.h).
 #ifndef FRONTEND_C_VT_003AB480_H
 #define FRONTEND_C_VT_003AB480_H
 

@@ -6,6 +6,7 @@
 
 #include "net/netmsg.h"
 #include "cg1/lobbyclient.h"
+#include "cg1/xnetlink.h"           // CNetTransport
 
 enum
 {
@@ -14,16 +15,7 @@ enum
 
 // The EA lobby client embedded in the session at +0x937C is include/cg1/lobbyclient.h.
 
-// Transport object referenced from the session at +0x7C. Only slot 13 is known.
-class CNetTransport
-{
-public:
-    virtual void Vfn00(); virtual void Vfn01(); virtual void Vfn02(); virtual void Vfn03();
-    virtual void Vfn04(); virtual void Vfn05(); virtual void Vfn06(); virtual void Vfn07();
-    virtual void Vfn08(); virtual void Vfn09(); virtual void Vfn10(); virtual void Vfn11();
-    virtual void Vfn12();
-    virtual void Reset();               // slot 13 (+0x34)
-};
+// The transport at the session's +0x7C is cg1/xnetlink.h's CNetTransport (CXNetLink).
 
 // Entry of a player's message tables (0x18 bytes; cg1/peerjoin.h's SJoinMsgSlot is the same).
 struct SNetMsgSlot

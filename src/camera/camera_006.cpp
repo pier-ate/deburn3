@@ -19,7 +19,8 @@ void CTrackData::Relocate()
     }
 }
 
-static inline float ClampF(float v, float lo, float hi)
+// A plain C clamp (not core/maths.h's asm ClampF).
+static inline float ClampValue(float v, float lo, float hi)
 {
     if (v < lo)
         return lo;
@@ -39,7 +40,7 @@ static void EvaluateCurve(const CSoundCurve *curve, const float *inputs, float *
     float v = inputs[curve->input];
     int n = curve->numPoints;
     const CCurvePoint *p = curve->points;
-    float x = ClampF(v, p[0].x, p[n - 1].x);
+    float x = ClampValue(v, p[0].x, p[n - 1].x);
 
     int i;
     for (i = 0; i < n - 1; i++) {

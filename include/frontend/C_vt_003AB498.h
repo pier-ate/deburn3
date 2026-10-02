@@ -1,8 +1,6 @@
 // Widget C_vt_003AB498 (g_widgetMgr+0x4A70, size 0x30): a scrolling text box. A clip node holds
 // a text sprite taller than the box; up/down move a highlight bar line by line and scroll the
 // text when the bar reaches an edge. Names are placeholders.
-// MERGE ITEM: include/frontend/widgetmgr.h should include this header instead of declaring the
-// class opaquely (the same as C_vt_003AB5D8.h).
 #ifndef FRONTEND_C_VT_003AB498_H
 #define FRONTEND_C_VT_003AB498_H
 

@@ -3,6 +3,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
+#include "common/conv.h"
 
 extern "C" char g_screenMgrStorage[0xDD70];
 extern "C" char g_widgetMgrStorage[0x7640];
@@ -44,7 +45,14 @@ void CFeCamera::Setup(const CVec2f &a, const CVec2f &b, const CVec2f &c, void *t
     g_sink[0] = (int)(a.x + b.y + c.x);
     g_sink[1] = (int)target;
 }
-int  CFeTexDict::Find(int id) { return id + g_sink[2]; }
+// 0x1C6850: this=ECX, layer=EAX, parent on the stack (ret 4), a leaf.
+CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+{
+    CONV_STACK(parent);
+    CFeBlock *b = m_layers[layer].blocks.heap->freeList;
+    ((int *)b)[0x38 / 4] = parent;
+    return (CFeSpriteDef *)(b + 1);
+}
 void CSfxPlayer::Func_141440() { g_sink[3] = 0; }
 void C_vt_003AB4F0::Close() { m_active = false; m_handle = 0; }
 void C_vt_003AB4F0::FadeTo(float target) { m_fade = target; }

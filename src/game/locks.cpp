@@ -10,12 +10,13 @@ extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (vtable 0x3AAE00)
 static const CgsID kStateMasterSaving = 0x93D12267C53B0B63ui64;   // "MCMASTSAVING"
 static const CgsID kStateSlaveSaving  = 0x93CB4D00E7330B63ui64;   // "MCSLAVSAVING"
 
-// FUNCTION: 0x00018b30  (NONMATCHING: the original loads the current state id into ECX/EAX and compares registers with the constant; this build compares memory. Local-variable and inline-helper forms tried)
+// FUNCTION: 0x00018b30
+// Matches with the CurrentStateId header inline (cg1/statemachine.h): the open-coded test compared
+// memory with the constant instead of loading the id into ECX/EAX.
 // Hands an in-progress save from the slave flow to the master flow, or starts the slave flow.
 void SwitchSaveFlow()
 {
-    CState *current = g_saveFlow.m_current;
-    if (current && current->m_id == kStateSlaveSaving)
+    if (CurrentStateId(&g_saveFlow) == kStateSlaveSaving)
         g_saveFlowMaster.SetState(kStateMasterSaving, 1);
     else
         g_saveFlow.SetState(kStateSlaveSaving, 1);

@@ -79,4 +79,35 @@ public:
 };
 typedef char CheckSize_CStateMachine[sizeof(CStateMachine) == 0x18 ? 1 : -1];
 
+// Header inlines used by the game modules (were include/game/flowstate.h and track/series.h's
+// FlowSetState).
+
+// The id of a flow's current state (0x6D6123044330FCCF when there is none). StartLoad and
+// StartDelete inline it; its out-of-line copy (0x182E0) heads savegame.cpp.
+inline CgsID CurrentStateId(const CStateMachine *sm)
+{
+    if (sm->m_current == 0)
+        return 0x6D6123044330FCCFui64;
+    return sm->m_current->m_id;
+}
+
+// CStateMachine::SetState (0x146E0) as an inline: savegame, eventrecords and the two task modules
+// (track/gamedata.cpp, track/C_vt_003AA0F8.cpp) have it inlined; the owner's virtuals are still
+// called through its vtable. Everything else calls the out-of-line SetState.
+inline void ChangeState(CStateMachine *sm, CgsID id, int arg)
+{
+    CState *next = sm->FindState(id);
+    if (sm->m_current != next) {
+        sm->OnLeave(next, arg);
+        CState *prev = sm->m_current;
+        sm->m_current = next;
+        if (sm->m_clock) {
+            sm->m_enterTime = sm->m_clock->m_time;
+            if (next)
+                next->m_enterTime = sm->m_clock->m_time;
+        }
+        sm->OnEnter(prev, arg);
+    }
+}
+
 #endif

@@ -1,6 +1,6 @@
 // Harness driver for src/frontend/flow/C_vt_003AC184.cpp.
 #include "frontend/flow.h"
-#include "frontend/screenext.h"
+#include "frontend/screenmgr.h"
 #include "common/conv.h"
 
 extern "C" char g_menuFlowStorage[0x970];
@@ -11,14 +11,12 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-int g_fe_55B5BC, g_fe_55B5C0, g_fe_55B638, g_fe_55B63C, g_fe_55B640;
-
 // 0x83500 stand-in: screen=EBX (kept, never written), no stack arguments, plain ret.
 static void (*volatile g_clob83500)();
 static volatile int g_sink83500[4];
-void ActivateScreen_003ABED4(C_vt_003ABED4 *screen)
+void C_vt_003ABED4::Activate()
 {
-    int *p = (int *)screen;
+    int *p = (int *)this;
     g_sink83500[0] = 1;
     g_clob83500();
     g_sink83500[2] = p[1];

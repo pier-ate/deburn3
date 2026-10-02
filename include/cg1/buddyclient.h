@@ -31,14 +31,14 @@ void BuddyApiSetStateCallback(BuddyApiRefT *ref, BuddyStateCallbackT callback, v
 void BuddyApiSetMsgCallback(BuddyApiRefT *ref, BuddyMsgCallbackT callback, void *user);        // 0x211280
 void BuddyApiSetEventCallback(BuddyApiRefT *ref, BuddyEventCallbackT callback, void *user);    // 0x2112B0
 void BuddyApiSetRosterCallback(BuddyApiRefT *ref, void (*callback)(), void *user);             // 0x2112E0
-void BuddyApiSetSort(BuddyApiRefT *ref, int (*compare)(const void *, const void *));          // 0x211680 (really a BuddySortT)
+void BuddyApiSetSort(BuddyApiRefT *ref, BuddySortT compare);                                   // 0x211680
 void BuddyApiDisconnect(BuddyApiRefT *ref);                                                    // 0x211BC0
 void BuddyApiFlush(BuddyApiRefT *ref);                                                         // 0x212910
 void BuddyApiDestroy(BuddyApiRefT *ref);                                                       // 0x211BE0
 void BuddyApiSetProduct(BuddyApiRefT *ref, const char *title, int sku, const char *locale);    // 0x211220
 int  BuddyApiConnect(BuddyApiRefT *ref, int addr, int port, const char *user, const char *path); // 0x212FB0
-BuddyRosterT *BuddyApiFindName(BuddyApiRefT *ref, const char *name);                           // 0x2115C0
-BuddyRosterT *BuddyApiFind(BuddyApiRefT *ref, int id);                                         // 0x211580
+BuddyRosterT *BuddyApiFind(BuddyApiRefT *ref, const char *name);                               // 0x211580 by name
+BuddyRosterT *BuddyApiGetRoster(BuddyApiRefT *ref, int index);                                 // 0x2115C0 by index (0 past the end)
 const char *BuddyRosterName(BuddyRosterT *entry);                                              // 0x211310
 int  BuddyRosterState(BuddyRosterT *entry);                                                    // 0x2113B0
 int  BuddyRosterFlag(BuddyRosterT *entry);                                                     // 0x211320
@@ -50,9 +50,7 @@ int  TagFieldGetNumber(const char *field, int defval);                          
 int  TagFieldGetString(const char *field, char *buf, int size, const char *defval);            // 0x214040
 
 // online_008's requests and roster queries (placeholder names; the request callbacks get
-// (ref, user, event, error, this)). NOTE: 0x211580 looks names up and 0x2115C0 takes an index
-// (online_008's loops), so BuddyApiFind/BuddyApiFindName above have their roles swapped; their
-// parameter types are kept for online_007 (merge item in wave3-cg1.md).
+// (ref, user, event, error, this)).
 typedef void (*BuddyRequestCallbackT)(BuddyApiRefT *ref, int event, int error, void *user);
 int  BuddyApiAdd(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);    // 0x211C20
 int  BuddyApiBlock(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);  // 0x211DA0
@@ -82,9 +80,7 @@ int  TagFieldGetDate(const char *field, int *year, int *month, int *day, int *ho
 extern const char *const g_buddyLocales[];
 
 void BuddyNullCallback();                                       // 0x20CD0 (shared empty function)
-// 0x1BE780 (online_008) is the four-argument BuddySortT. online_007 still passes the stale
-// two-argument view to BuddyApiSetSort (merge item: switch BuddyApiSetSort to BuddySortT).
-int  BuddyCompareEntries(const void *a, const void *b);
+// 0x1BE780 (online_008): the roster sort (a BuddySortT, installed by CBuddyClient::Create).
 int  BuddyCompareEntries(BuddyApiRefT *ref, void *user, const char *a, const char *b);
 int  BuddyTranslateError(int code);                             // 0x1BE3A0 (code=EAX; online_008)
 
@@ -113,9 +109,9 @@ public:
     bool Create(const char *user, const char *password, const char *locale, char language); // 0x1BDA80 (this=ESI; ret 0x10)
     void Destroy();                                                     // 0x1BDB70 (this=ESI)
     int  Connect(const char *persona, const char *account, int addr, int port);  // 0x1BDBD0 (this=ESI; ret 8)
-    int  GetBuddyName(const char *name, char *out);                    // 0x1BDC90 (this=ECX, name=EAX; ret 4)
-    int  GetBuddyState(int id, int *out);                              // 0x1BDCD0 (this=ECX, id=EAX, out=ESI)
-    int  GetBuddyFlag(int id, bool *out);                              // 0x1BDD50 (this=ECX, id=EAX, out=ESI)
+    int  GetBuddyName(int index, char *out);                           // 0x1BDC90 (this=ECX, index=EAX; ret 4)
+    int  GetBuddyState(const char *name, int *out);                    // 0x1BDCD0 (this=ECX, name=EAX, out=ESI)
+    int  GetBuddyFlag(const char *name, bool *out);                    // 0x1BDD50 (this=ECX, name=EAX, out=ESI)
 
     // online_008: requests that complete through a BuddyDoneT, and roster queries. All return
     // a BuddyTranslateError code (5: no such buddy / not allowed).

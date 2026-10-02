@@ -5,7 +5,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
-#include "frontend/musicplayer.h"
+#include "audio/musicplayer.h"
 
 // FUNCTION: 0x000787c0
 // NONMATCHING: frame and block structure match; register allocation differs (this in ESI not EBX, the SetMode "restarted" flag in BL not a stack slot), most likely because the stand-ins for the loader, widget and music callees do not get the game's conventions
@@ -44,7 +44,7 @@ void C_vt_003ABEFC::Slot0()
         fader.m_67 = true;
         fader.m_66 = true;
         fader.m_fade = 0.0f;
-        fader.m_handle = g_feTexDict.Find(texture);
+        fader.m_handle = (int)g_feTexDict.Alloc(layer, texture);
         CFeRect r = { { 0.0f, 64.0f }, { g_fe_56FD58, 352.0f } };
         CVec2f offset = { 0.0f, 0.0f };
         g_feCamera.Setup(r.min, r.max, offset, g_feCameraTarget);

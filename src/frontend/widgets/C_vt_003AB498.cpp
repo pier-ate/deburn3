@@ -107,7 +107,7 @@ void C_vt_003AB498::PlaceCursor()
 {
     int root = g_feTextureId;
     if (!m_cursor)
-        m_cursor = FeAllocSprite(m_layer + 1, &g_feTexDict, root);
+        m_cursor = g_feTexDict.Alloc(m_layer + 1, root);
     CFeSpriteDef *frame = m_frame;
     CVec2 size(frame->size.x - s_border.x, kTextLineHeight);
     CVec2 pivot(0.0f, 0.0f);

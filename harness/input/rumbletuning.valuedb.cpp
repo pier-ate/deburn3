@@ -17,8 +17,8 @@ const int g_valueDBCrcTable[256] = { 1, 2, 3 };
 void CValueRegistry::Notify(CValueEntry *) {}
 
 // filedevice.cpp 0x1B33A0: this=ESI, path/flags on the stack (ret 8).
-IFile *g_openResult;
-IFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
+CFile *g_openResult;
+CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 {
     CONV_STACK(path);
     CONV_STACK(flags);

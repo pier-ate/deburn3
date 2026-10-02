@@ -6,6 +6,7 @@
 #define AUDIO_SOUNDMGR_H
 
 #include "audio/soundparams.h"
+#include "audio/musicplayer.h"
 
 extern "C" void AudioBeginFrame();      // 0x001F5810 (RW audio side; sets 0x41B41C)
 extern "C" void AudioEndFrame();        // 0x001F5840 (clears 0x41B41C, counts frames in 0x41B418)
@@ -40,11 +41,9 @@ struct CVoicePool                       // CSoundMgr+0x2DC4
     char m_pad[0x2DFC - 0x2DC4];
 };
 
-// The front-end music player sits inside the manager at +0x62D8 (g_musicPlayer, 0x004115E8;
-// frontend/musicplayer.h). TODO(merge): make it a CMusicPlayer member; these are its entry points
-// used here.
-class CMusicPlayer;
-void MusicPlayerStop(CMusicPlayer *player);     // 0x00153310 (this=EBX)
+// The music player sits inside the manager at +0x62D8 (g_musicPlayer, 0x004115E8;
+// audio/musicplayer.h). m_music below stays a byte range: CMusicPlayer's known fields run to
+// +0x5F8, past the manager fields that follow m_music, so the two layouts disagree somewhere.
 
 class CSoundMgr
 {
@@ -75,7 +74,7 @@ public:
     // Also inlined at 0x135500 and 0x135240.
     void StopAll()
     {
-        MusicPlayerStop((CMusicPlayer *)m_music);
+        ((CMusicPlayer *)m_music)->Stop();
         AudioBeginFrame();
         m_player.StopAll();
         m_voicePool.StopAll();

@@ -1,45 +1,7 @@
-// Harness driver for src/audio/audio_005.cpp.
-#include "common/conv.h"
-#include "common/pin.h"
+// Harness driver for src/audio/audio_005.cpp. The shared audio-core stand-ins let the parameter
+// block escape through Play/SetParams, as the real callees do (wave3-audio.md rule 1).
 #include "audio/ambientaudio.h"
-
-static void (*volatile g_fp)();
-volatile int g_audioSink;
-
-CSoundMgr g_soundMgr;
-void *volatile harness_escape = &g_soundMgr;
-void CSoundMgr::Slot0() {}
-void CSoundMgr::Slot1() {}
-void CSoundMgr::Slot2() {}
-void CSoundMgr::LoadEffects() {}
-void CSoundMgr::DisableEffects() {}
-
-// 0x1C9E50: this=EAX, id=EBX, flags on the stack, ret 4.
-CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
-{
-    CONV_STACK(flags);
-    g_audioSink = (int)this;
-    g_fp();
-    g_audioSink = (int)*id;
-    g_fp();
-    return (CSound *)((char *)id + flags);
-}
-// 0x1CD8D0: this=ESI, params=EDI.
-CVoice *CSoundPlayer::Play(const CSoundParams *params)
-{
-    g_fp();
-    g_audioSink = params->m_voice + m_pad[0];
-    g_fp();
-    return (CVoice *)(params->m_sound + m_pad[1]);
-}
-// 0x1CD9F0: this=EAX, params on the stack, ret 4.
-CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
-{
-    CONV_STACK(params);
-    g_audioSink = m_pad[0];
-    g_fp();
-    return (CVoice *)params->m_sound;
-}
+#include "soundcore.standins.h"
 
 int g_sink;
 extern "C" __declspec(dllexport) void HarnessEntry()

@@ -3,7 +3,7 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include <xtl.h>
 #include "audio/soundmgr.h"
-#include "audio/audiomath.h"
+#include "core/maths.h"                // ClampF
 
 // FUNCTION: 0x001356a0 ?StopAll@CSoundMgr@@
 // Header inline (soundmgr.h); this is the out-of-line copy heading the module (this in ESI).

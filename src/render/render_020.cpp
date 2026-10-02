@@ -7,7 +7,6 @@
 #include "render/sparkpool.h"
 #include <d3dx8math.h>
 
-extern float g_d3dMaxPointSize;                 // 0x0035BF1C (64.0; d3d8ltcg.lib data)
 
 // FUNCTION: 0x00044470  (NONMATCHING: `mov ecx,0x10; lea esi,[m]` scheduled before the 1.0f stores)
 // Same identity-world/rep-movsd scheduling difference as BeginShapeParticles (0x43020); the
@@ -17,7 +16,7 @@ extern float g_d3dMaxPointSize;                 // 0x0035BF1C (64.0; d3d8ltcg.li
 void BeginSparks()
 {
     DWORD zero = FtoDW(0.0f);
-    DWORD maxSize = FtoDW(g_d3dMaxPointSize);
+    DWORD maxSize = FtoDW(64.0f);      // 0x35BF1C is the pooled 64.0f literal
     RwXbSetStageState(3, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
     RwXbSetStageState(3, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
     RwXbSetStageState(3, D3DTSS_ALPHAARG2, D3DTA_TEXTURE);

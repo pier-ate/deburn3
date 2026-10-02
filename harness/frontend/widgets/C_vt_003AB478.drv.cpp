@@ -1,7 +1,8 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB478.cpp.
 #include "frontend/C_vt_003AB478.h"
 #include "frontend/femisc.h"
-#include "frontend/widgets/w3b_standins.h"
+#define FE_W3B_SET
+#include "frontend/widgets/widget_standins.h"
 
 int g_fe_4D4244;
 
@@ -9,15 +10,15 @@ int g_fe_4D4244;
 void C_vt_003AB478::Layout()
 {
     int *p = (int *)this;
-    g_w3bSink[4] = 1;
-    g_w3bClob();
-    g_w3bSink[5] = p[1];
+    g_feSink[4] = 1;
+    g_feClob();
+    g_feSink[5] = p[1];
     for (int i = 0; i < 4; i++) {
-        g_w3bClob();
-        g_w3bSink[6] = p[i];
+        g_feClob();
+        g_feSink[6] = p[i];
     }
 }
-void C_vt_003AB478::Release() { g_w3bSink[7] = m_layer; }
+void C_vt_003AB478::Release() { g_feSink[7] = m_layer; }
 C_vt_003AB478 g_w478;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)

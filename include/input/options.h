@@ -56,12 +56,11 @@ extern bool  g_sfxAltMixer;             // 0x00411B20
 extern unsigned char g_sfxMixFlagsB;    // 0x00411B4C bit 1 = mono
 extern unsigned int  g_sfxMixFlagsA;    // 0x004116B4 bit 3 = mono
 
-// CSoundMgr::SetMusicVolume (0x00135740: this=ESI, the volume on the stack, ret 4). MERGE ITEM:
-// a member of audio/soundmgr.h's CSoundMgr; declared here as a __stdcall free function with the
-// same call-site shape until that header gains it.
-class CSoundMgr;
-extern CSoundMgr g_soundMgr;            // 0x0040B310
-void __stdcall SoundMgrSetMusicVolume(CSoundMgr *mgr, float volume);
+// ApplySound sets the volume through audio/soundmgr.h's CSoundMgr::SetSfxVolume (0x00135740:
+// this=ESI, the volume on the stack, ret 4; the same code as audio's C_vt_003AD174.cpp). The
+// audio globals above are probably CSoundMgr/CSfxPlayer fields (several lie inside g_musicPlayer
+// at 0x4115E8); left as globals until those layouts are settled.
+#include "audio/soundmgr.h"
 
 int  GetGameLanguage();                 // 0x001B5C60
 void UpdateNumberSeparators();          // 0x000173D0

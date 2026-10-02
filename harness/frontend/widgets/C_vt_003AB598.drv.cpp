@@ -1,6 +1,7 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB598.cpp.
 #include "frontend/C_vt_003AB598.h"
-#include "frontend/widgets/w3b_standins.h"
+#define FE_W3B_SET
+#include "frontend/widgets/widget_standins.h"
 #include "game/raceobj.h"
 
 CRaceObj g_race;

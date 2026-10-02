@@ -1,6 +1,6 @@
 // Harness driver for src/frontend/flow/C_vt_003AC114.cpp.
 #include "frontend/flow.h"
-#include "frontend/screenext.h"
+#include "frontend/screenmgr.h"
 #include "common/conv.h"
 
 extern "C" char g_menuFlowStorage[0x970];
@@ -11,17 +11,16 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-int      g_fe_55AB64;
 CRaceObj g_race;
 
 // 0x7E960 stand-in: screen on the stack, ret 4; calls out.
 static void (*volatile g_clob7E960)();
 static volatile int g_sink7E960[4];
-void __stdcall ActivateScreen_003ABE5C(C_vt_003ABE5C *screen)
+void C_vt_003ABE5C::Activate()
 {
-    CONV_STACK(screen);
+    CONV_STACK_THIS();
     g_clob7E960();
-    g_sink7E960[0] = (int)screen;
+    g_sink7E960[0] = (int)this;
 }
 
 C_vt_003AC114 g_state338;

@@ -35,7 +35,7 @@ public:
     virtual int     Write(const void *buffer, DWORD size) = 0;              // slot 3
     virtual __int64 Seek(__int64 offset, int origin) = 0;                   // slot 4
     virtual int     Update(int wait) = 0;                                   // slot 5
-    virtual int     Slot6() = 0;                                            // slot 6 (0x24B90, returns 0)
+    virtual int     Cancel() = 0;                                           // slot 6 (0x24B90 on the HDD, returns 0)
     virtual int     Poll() = 0;                                             // slot 7
 };
 
@@ -63,7 +63,7 @@ public:
     virtual int     Write(const void *buffer, DWORD size);                  // 0x1B4080
     virtual __int64 Seek(__int64 offset, int origin);                       // 0x1B40E0
     virtual int     Update(int wait);                                       // 0x1B4160
-    virtual int     Slot6();                                                // 0x24B90 (shared, returns 0)
+    virtual int     Cancel();                                               // 0x24B90 (shared, returns 0)
     virtual int     Poll();                                                 // 0x1B3ED0
 
 };
@@ -72,19 +72,21 @@ public:
 class CFileDevice
 {
 public:
+    enum { STATUS_DISC_ERROR = 6 };                 // GetStatus() after a failed DVD read
+
     virtual int     Slot0(int);                     // 0x1B3D40 (returns 1)
     virtual int     GetStatus();                    // 0x1B3D50 (returns m_04)
     virtual CFile  *GetFile(int index);             // slot 2
 
     // filedevice.cpp 0x1B33A0 (this=ESI, ret 8): opens `path` on the first idle file; 0 if none.
-    IFile          *OpenFile(const char *path, unsigned int flags);
+    CFile          *OpenFile(const char *path, unsigned int flags);
     // filedevice.cpp 0x1B3320 (this=ESI, numFiles=EAX, drive=ECX): registers the device under
     // `drive` (e.g. "D:") when given, and marks every file closed.
     int             Init(unsigned int numFiles, const char *drive);
 
 public:
-    int             m_04;
-    int             m_status;       // +0x08
+    int             m_04;           // +0x04 device status (STATUS_DISC_ERROR)
+    int             m_status;       // +0x08 last open/read error; shown by the disc-error screen
     unsigned int    m_numFiles;     // +0x0C
 };
 

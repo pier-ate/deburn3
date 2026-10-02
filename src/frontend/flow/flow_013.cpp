@@ -4,7 +4,7 @@
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
 #include "frontend/flow.h"
-#include "frontend/musicplayer.h"
+#include "audio/musicplayer.h"
 
 // FUNCTION: 0x000698e0
 // State at g_menuFlow+0x478: a two-item choice on screen 0x3ABFE4 (g_screenMgr+0x2324).

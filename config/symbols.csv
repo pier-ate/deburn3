@@ -306,7 +306,7 @@ address,name,kind,convention,confidence,source,notes
 0x003FBEE0,kParticleColourScale,data,"CVec4 {.5,.5,.5,0}",likely,disasm,
 0x004A1D04,g_effectTarget,data,D3DSurface*,likely,disasm,"+0x4A1D08/0C saved target/depth"
 0x004D65E0,g_shapeParticleVS,data,,guess,disasm,"inside g_graphicsManager (+0x470)?"
-0x0035BF1C,g_d3dMaxPointSize,data,float 64,guess,disasm,"d3d8ltcg.lib data"
+0x0035BF1C,__real@42800000,data,float 64,likely,disasm,"pooled 64.0f literal shared with d3d8ltcg.lib (was g_d3dMaxPointSize; consolidation-3)"
 0x0075D4A0,g_rwXbRenderState,data,"[168]",likely,disasm,"RW Xbox state cache (see above)"
 0x0075DB70,g_rwXbStageTexture,data,"[4]",guess,disasm,
 0x0003B0B0,CSkidMgr::CopyPoint,func,"from=eax to=ecx src=edx dst=stack ret 4",matched,src/render/skids.cpp,"this unused"
@@ -378,7 +378,7 @@ address,name,kind,convention,confidence,source,notes
 0x002190E0,ProtoHttpUpdate,func,cdecl,guess,disasm,
 0x00219930,ProtoHttpStatus,func,cdecl,guess,disasm,"'body'"
 0x00219A00,ProtoHttpRecv,func,cdecl,guess,disasm,
-0x00211580,BuddyApiFind,func,cdecl,guess,disasm,
+0x00211580,BuddyApiFind,func,"cdecl (ref, name)",likely,disasm,"looks a buddy up by name (online_007 had the roles swapped)"
 0x00211380,BuddyGetPresence,func,cdecl,guess,disasm,"record+0x85"
 0x002113D0,BuddyIsJoinable,func,cdecl,guess,disasm,"flags bit 13"
 0x001AED30,CgsIDToTrimmedString,func,"buf=eax id=stack",matched,src/cg1/valuedb/valuedb_001.cpp,
@@ -770,7 +770,7 @@ address,name,kind,convention,confidence,source,notes
 0x00020800,CGameOptions::Apply,func,this=eax,matched,src/input/input_001.cpp,
 0x00020860,CGameOptions::ApplySound,func,this=edi,matched,src/input/input_001.cpp,
 0x004AE1A0,g_gameOptions,data,,likely,src/input/input_001.cpp,"g_race+0x7000"
-0x00135740,CSoundMgr::SetMusicVolume,func,"this=esi ret 4",likely,harness/input/input_001.standins.cpp,
+0x00135740,CSoundMgr::SetSfxVolume,func,"this=esi ret 4",likely,src/audio/C_vt_003AD174.cpp,"input_001 called it SetMusicVolume"
 0x00013EB0,CAppState::Init,func,this=esi,matched,src/app/app_002.cpp,"object 0x4A4B90"
 0x00013F10,ApplyPauseRequests,func,app=eax,matched,src/app/app_002.cpp,
 0x0017E100,CRacerTags::Render,func,"this=stack ret 4",matched,src/fx/fx_002.cpp,"world+0x12B260"
@@ -1264,3 +1264,5 @@ address,name,kind,convention,confidence,source,notes
 0x003FD550,g_boostBarWidgets,data,"CBoostBarWidget[2] (0x3FD550, 0x3FE6A0)",guess,config/vtables.csv,
 0x003FCAA0,g_boostFlameSize,data,"CVec2 (360,28)",likely,disasm,
 0x003FCBE0,g_boostGlowSize,data,"CVec2 (210,26)",likely,disasm,
+0x002115C0,BuddyApiGetRoster,func,"cdecl (ref, index)",likely,src/cg1/online/online_008.cpp,"was BuddyApiFindName"
+0x00141480,CSfxPlayer::Func_141480,func,"this=eax",likely,harness/frontend/screens/C_vt_003ABDE4.drv.cpp,"was SfxFunc_141480"

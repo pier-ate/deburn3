@@ -142,8 +142,9 @@ void CSoundMgr::UpdateEngine(float a, float b, float c, float d)
 
 // 0x153310 (this=EBX): the music player's stop.
 volatile int g_musicA, g_musicB;
-void MusicPlayerStop(CMusicPlayer *player)
+void CMusicPlayer::Stop()
 {
+    CMusicPlayer *player = this;
     int a = g_musicA, b = g_musicB;
     g_coreFp();
     g_coreSink = ((int *)player)[0] + a + b;

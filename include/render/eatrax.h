@@ -101,9 +101,7 @@ public:
     const wchar_t *m_album;             // 0x48 -> info.lines[2]
 };
 
-// The 2D library's shared scratch arrays for rectangle corners and UVs (MERGE ITEM: cg1/twod.h).
-extern CVec2 g_2dCorners[];             // 0x0049FAD0
-extern CVec2 g_2dUVs[];                 // 0x004A0AB0
+// The 2D library's scratch arrays g_2dCorners/g_2dUVs are in cg1/twod.h.
 
 extern CTexDict *g_hudTextures;         // 0x004D1FE0 (declared in hud/hudwidget.h)
 

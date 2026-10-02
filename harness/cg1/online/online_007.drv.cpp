@@ -15,14 +15,14 @@ void BuddyApiSetStateCallback(BuddyApiRefT *r, BuddyStateCallbackT cb, void *u) 
 void BuddyApiSetMsgCallback(BuddyApiRefT *r, BuddyMsgCallbackT cb, void *u) { ESC(u); g_lib((int)r + (int)cb + 3); }
 void BuddyApiSetEventCallback(BuddyApiRefT *r, BuddyEventCallbackT cb, void *u) { ESC(u); g_lib((int)r + (int)cb + 4); }
 void BuddyApiSetRosterCallback(BuddyApiRefT *r, void (*cb)(), void *u) { ESC(u); g_lib((int)r + (int)cb + 5); }
-void BuddyApiSetSort(BuddyApiRefT *r, int (*cmp)(const void *, const void *)) { g_lib((int)r + (int)cmp + 6); }
+void BuddyApiSetSort(BuddyApiRefT *r, BuddySortT cmp) { g_lib((int)r + (int)cmp + 6); }
 void BuddyApiDisconnect(BuddyApiRefT *r) { g_lib((int)r + 7); }
 void BuddyApiFlush(BuddyApiRefT *r) { g_lib((int)r + 8); }
 void BuddyApiDestroy(BuddyApiRefT *r) { g_lib((int)r + 9); }
 void BuddyApiSetProduct(BuddyApiRefT *r, const char *t, int sku, const char *l) { ESC(t); ESC(l); g_lib((int)r + sku); }
 int  BuddyApiConnect(BuddyApiRefT *r, int a, int p, const char *u, const char *path) { ESC(u); ESC(path); g_lib((int)r + a + p); return a; }
-BuddyRosterT *BuddyApiFindName(BuddyApiRefT *r, const char *n) { ESC(n); g_lib((int)r + 10); return (BuddyRosterT *)g_escape; }
-BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, int id) { g_lib((int)r + id); return (BuddyRosterT *)g_escape; }
+BuddyRosterT *BuddyApiGetRoster(BuddyApiRefT *r, int n) { ESC(n); g_lib((int)r + 10); return (BuddyRosterT *)g_escape; }
+BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *name) { g_lib((int)r + (int)name); return (BuddyRosterT *)g_escape; }
 const char *BuddyRosterName(BuddyRosterT *e) { g_lib((int)e + 11); return (const char *)g_escape; }
 int  BuddyRosterState(BuddyRosterT *e) { g_lib((int)e + 12); return (int)g_escape; }
 int  BuddyRosterFlag(BuddyRosterT *e) { g_lib((int)e + 13); return (int)g_escape + 1; }
@@ -46,7 +46,7 @@ PIN_FUNC(BuddyApiFlush);
 PIN_FUNC(BuddyApiDestroy);
 PIN_FUNC(BuddyApiSetProduct);
 PIN_FUNC(BuddyApiConnect);
-PIN_FUNC(BuddyApiFindName);
+PIN_FUNC(BuddyApiGetRoster);
 PIN_FUNC(BuddyApiFind);
 PIN_FUNC(BuddyRosterName);
 PIN_FUNC(BuddyRosterState);
@@ -61,7 +61,7 @@ PIN_FUNC(_snprintf);
 
 const char *const g_buddyLocales[4] = { "en", "en", "fr", "de" };
 void BuddyNullCallback() {}
-int BuddyCompareEntries(const void *a, const void *b) { return (int)a - (int)b; }
+int BuddyCompareEntries(BuddyApiRefT *, void *, const char *a, const char *b) { return (int)a - (int)b; }
 
 // online_008 0x1BE3A0: EA error code (EAX) -> game error; a leaf that only touches EAX.
 int BuddyTranslateError(int code)
@@ -94,8 +94,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, const char *a, con
     case 1: g_buddy.Create(a, b, g_buddyLocales[c], c); break;          // 0x96477
     case 2: g_buddy.Destroy(); break;                                   // 0xFE609
     case 3: g_result = g_buddy.Connect("", g_account, (int)a, c); break; // 0x923AA
-    case 4: g_result = g_buddy.GetBuddyName(a, g_out); break;           // 0xB0BC5
-    case 5: if (g_buddy.GetBuddyState(c, &g_state) == 0) g_result = g_state; break;   // 0x95640
-    case 6: if (g_buddy.GetBuddyFlag(c, &g_flag) == 0) g_result = g_flag; break;      // 0x93FA4
+    case 4: g_result = g_buddy.GetBuddyName((int)a, g_out); break;           // 0xB0BC5
+    case 5: if (g_buddy.GetBuddyState((const char *)c, &g_state) == 0) g_result = g_state; break;   // 0x95640
+    case 6: if (g_buddy.GetBuddyFlag((const char *)c, &g_flag) == 0) g_result = g_flag; break;      // 0x93FA4
     }
 }

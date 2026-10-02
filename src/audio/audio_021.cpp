@@ -150,7 +150,7 @@ void CMusicStream::Update()
                 break;
             if (!m_decoded) {
                 Stop();
-                OpenSong(MusicPlayerNextSong(&g_musicPlayer));
+                OpenSong(g_musicPlayer.NextSong());
                 if (m_mode == 3 || (m_flags & MUSICF_LOOP))
                     Resume();
                 break;
@@ -182,7 +182,7 @@ void CMusicStream::Update()
 void CMusicStream::Resume()
 {
     if (!m_file)
-        OpenSong(MusicPlayerNextSong(&g_musicPlayer));
+        OpenSong(g_musicPlayer.NextSong());
     if (!m_decoder)
         CreateDecoder();
     m_flags &= ~(0x02 | 0x04 | 0x10);
@@ -200,7 +200,7 @@ void CMusicStream::Stop()
         m_flags |= MUSICF_STOPPED;
     } else if (m_state == MUSIC_OPENING) {
         m_flags |= MUSICF_CLOSE;
-        m_file->Slot6();
+        m_file->Cancel();
     } else {
         if (m_file) {
             m_file->Close();

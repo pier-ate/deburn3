@@ -20,6 +20,9 @@ struct C2DColour
     float r, g, b, a;
 };
 
+// The 2D library's shared scratch arrays for rectangle corners and UVs (508 each).
+extern CVec2 g_2dCorners[];             // 0x0049FAD0
+extern CVec2 g_2dUVs[];                 // 0x004A0AB0
 extern C2DTexture  *g_2dTexture;        // 0x004A1B78, texture of the batch being built
 extern unsigned int g_2dBatchCount;     // 0x004A1B9C, vertices queued
 extern C2DTexture  *g_2dBoundTexture;   // 0x0075DB70

@@ -1,6 +1,4 @@
 // Widget C_vt_003AB580 (g_widgetMgr+0x6828, size 0x40): six sprites on the widget's own layer.
-// MERGE ITEM: include/frontend/widgetmgr.h should include this header instead of declaring the
-// class opaquely (the same as C_vt_003AB5D8.h).
 #ifndef FRONTEND_C_VT_003AB580_H
 #define FRONTEND_C_VT_003AB580_H
 

@@ -1,8 +1,8 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB4F8.cpp.
-#define W3A_WIDGETMGR
-#define W3A_FEFREE
-#define W3A_FONTTEXT
-#include "w3a_standins.h"
+#define FE_WIDGETMGR
+#define FE_FEFREE
+#define FE_FONTTEXT
+#include "widget_standins.h"
 
 int   g_feScreenPhase;
 CVec4 g_feCaptionColour;

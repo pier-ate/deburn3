@@ -33,11 +33,11 @@ CLoadQueue::CLoadQueue()
 void CLoadQueue::Abort()
 {
     if (m_stream) {
-        if (m_stream->GetState() == CStream::STATE_BUSY) {
+        if (m_stream->Poll() == FILESTATE_BUSY) {
             m_stream->Cancel();
-            m_stream->Wait(1);
+            m_stream->Update(1);
         }
-        if (m_stream->GetState() != CStream::STATE_IDLE)
+        if (m_stream->Poll() != FILESTATE_CLOSED)
             m_stream->Close();
         m_stream = 0;
     }
@@ -45,18 +45,18 @@ void CLoadQueue::Abort()
 
 // FUNCTION: 0x000110e0
 // this=EDI. Matching needed the real callee conventions in the harness (ShowDiscError noreturn,
-// CFileDevice::Open this=ESI) and g_fileDevice being address-taken (it is reloaded after the
+// CFileDevice::OpenFile this=ESI) and g_fileDevice being address-taken (it is reloaded after the
 // retire loop's stores).
 void CLoadQueue::Update()
 {
-    if (g_fileDevice && g_fileDevice->GetStatus() == CFileDevice::STATUS_ERROR)
-        ShowDiscError(g_fileDevice->m_drive, 0);
+    if (g_fileDevice && g_fileDevice->GetStatus() == CFileDevice::STATUS_DISC_ERROR)
+        ShowDiscError(g_fileDevice->m_status, 0);
 
     if (m_req[m_head].id == 0)
         return;
 
     if (m_stream) {
-        if (m_stream->GetState() == CStream::STATE_BUSY)
+        if (m_stream->Poll() == FILESTATE_BUSY)
             return;
         if (m_startRead) {
             m_startRead = false;
@@ -83,7 +83,7 @@ void CLoadQueue::Update()
         }
     }
     if (m_req[m_head].id != 0) {
-        m_stream = g_fileDevice->Open(m_req[m_head].name, 0x11);
+        m_stream = g_fileDevice->OpenFile(m_req[m_head].name, FILEOPEN_READ | FILEOPEN_ASYNC);
         m_startRead = true;
     }
 }
@@ -156,8 +156,8 @@ bool CLoadQueue::Cancel(int id)
     int i = m_head;
     if (m_req[i].id == id) {
         // The head request is in flight: stop the stream and let Update retire it.
-        if (m_stream && (m_stream->GetState() == CStream::STATE_BUSY
-                         || m_stream->GetState() == CStream::STATE_WAITING))
+        if (m_stream && (m_stream->Poll() == FILESTATE_BUSY
+                         || m_stream->Poll() == FILESTATE_ERROR))
             m_stream->Cancel();
         m_finished = true;
         m_startRead = false;

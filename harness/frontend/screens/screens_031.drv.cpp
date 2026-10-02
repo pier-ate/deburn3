@@ -2,7 +2,7 @@
 #include "frontend/randomunlock.h"
 
 char        g_unlocked[kNumUnlockables];
-const CgsID g_unlockableIds[kNumUnlockables] = { 1, 2, 3 };
+const CgsID g_vehicleIds[kNumVehicleIds] = { 1, 2, 3 };
 CRandom     g_feRandom;
 
 struct CScreenStub

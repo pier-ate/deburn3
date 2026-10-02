@@ -71,13 +71,13 @@ int CBuddyClient::Invite(const char *name, BuddyDoneT done, void *user)
     m_inviteDone = done;
     m_inviteUser = user;
     bool online;
-    BuddyRosterT *entry = BuddyApiFind(m_ref, (int)name);
+    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == NULL)
         online = false;
     else
         online = BuddyRosterFlag(entry) == 1;
     bool inGame;
-    entry = BuddyApiFind(m_ref, (int)name);
+    entry = BuddyApiFind(m_ref, name);
     if (entry == NULL)
         inGame = false;
     else
@@ -93,7 +93,7 @@ int CBuddyClient::RemoveBuddy(const char *name, BuddyDoneT done, void *user)
     m_inviteDone = done;
     m_inviteUser = user;
     bool inGame;
-    BuddyRosterT *entry = BuddyApiFind(m_ref, (int)name);
+    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry) {
         bool *out = &inGame;        // IsInGame's body, inlined (the flag goes through memory)
         *out = BuddyRosterIsInGame(entry) == 1;
@@ -117,7 +117,7 @@ int CBuddyClient::Uninvite(const char *name, BuddyDoneT done, void *user)
     m_inviteDone = done;
     m_inviteUser = user;
     bool online;
-    BuddyRosterT *entry = BuddyApiFind(m_ref, (int)name);
+    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry) {
         bool *out = &online;        // GetBuddyFlag's body, inlined (the flag goes through memory)
         *out = BuddyRosterFlag(entry) == 1;
@@ -144,7 +144,7 @@ void BuddyInviteCallback(BuddyApiRefT *ref, int event, int error, void *user)
 // A buddy's message: its body text and its date as "dd/mm/yyyy".
 int CBuddyClient::GetMessage(const char *name, int index, char *text, char *date)
 {
-    BuddyRosterT *entry = BuddyApiFind(m_ref, (int)name);
+    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == NULL)
         return 5;
     BuddyRosterMsgT *msg = BuddyRosterGetMsg(entry, index, 1);
@@ -162,7 +162,7 @@ int CBuddyClient::GetMessage(const char *name, int index, char *text, char *date
 // FUNCTION: 0x001be320
 int CBuddyClient::IsInGame(const char *name, bool *out)
 {
-    BuddyRosterT *entry = BuddyApiFind(m_ref, (int)name);
+    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == NULL) {
         *out = false;
         return 5;
@@ -174,7 +174,7 @@ int CBuddyClient::IsInGame(const char *name, bool *out)
 // FUNCTION: 0x001be360
 int CBuddyClient::IsPending(const char *name, bool *out)
 {
-    BuddyRosterT *entry = BuddyApiFind(m_ref, (int)name);
+    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == NULL) {
         *out = false;
         return 5;
@@ -216,8 +216,8 @@ bool CBuddyClient::HasMessages()
     if (!m_connected)
         return false;
     int i = 0;
-    for (BuddyRosterT *entry = BuddyApiFindName(m_ref, (const char *)i); entry;
-         entry = BuddyApiFindName(m_ref, (const char *)++i)) {
+    for (BuddyRosterT *entry = BuddyApiGetRoster(m_ref, i); entry;
+         entry = BuddyApiGetRoster(m_ref, ++i)) {
         if (BuddyRosterMsgCount(entry) > 0)
             return true;
     }
@@ -230,8 +230,8 @@ bool CBuddyClient::HasInvites()
     if (!m_connected)
         return false;
     int i = 0;
-    for (BuddyRosterT *entry = BuddyApiFindName(m_ref, (const char *)i); entry;
-         entry = BuddyApiFindName(m_ref, (const char *)++i)) {
+    for (BuddyRosterT *entry = BuddyApiGetRoster(m_ref, i); entry;
+         entry = BuddyApiGetRoster(m_ref, ++i)) {
         if (BuddyRosterIsInvited(entry) == 1)
             return true;
     }
@@ -244,8 +244,8 @@ bool CBuddyClient::HasGameInvites()
     if (!m_connected)
         return false;
     int i = 0;
-    for (BuddyRosterT *entry = BuddyApiFindName(m_ref, (const char *)i); entry;
-         entry = BuddyApiFindName(m_ref, (const char *)++i)) {
+    for (BuddyRosterT *entry = BuddyApiGetRoster(m_ref, i); entry;
+         entry = BuddyApiGetRoster(m_ref, ++i)) {
         unsigned flags = BuddyRosterGetFlags(entry);
         if ((flags & 0x400000) && !(flags & 8))
             return true;
@@ -283,7 +283,7 @@ int CBuddyClient::SendAction(const char *name, BuddyDoneT done, void *user)
 // FUNCTION: 0x001be680
 int CBuddyClient::Accept(const char *name, BuddyDoneT done, void *user)
 {
-    BuddyRosterT *entry = BuddyApiFind(m_ref, (int)name);
+    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == NULL)
         return 5;
     m_respondDone = done;
@@ -324,8 +324,8 @@ void BuddyRespondCallback(BuddyApiRefT *ref, int event, int error, void *user)
 // invited/in-game ones last; ties by name.
 int BuddyCompareEntries(BuddyApiRefT *ref, void *user, const char *a, const char *b)
 {
-    BuddyRosterT *ea = BuddyApiFind(ref, (int)a);
-    BuddyRosterT *eb = BuddyApiFind(ref, (int)b);
+    BuddyRosterT *ea = BuddyApiFind(ref, a);
+    BuddyRosterT *eb = BuddyApiFind(ref, b);
     if (ea == NULL)
         return -1;
     if (eb == NULL)

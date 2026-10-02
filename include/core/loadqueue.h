@@ -5,39 +5,12 @@
 #ifndef CORE_LOADQUEUE_H
 #define CORE_LOADQUEUE_H
 
-// Async file stream returned by CFileDevice::Open (src/cg1/fs/filedevice.cpp's range).
-// Only the slots used here are named.
-class CStream
-{
-public:
-    enum { STATE_IDLE = 0, STATE_BUSY = 2, STATE_WAITING = 3 };
+// The file device and its files are cg1/hddfile.h's CFileDevice and IFile (the DVD device,
+// cg1/filedevice.h, in practice). The queue uses IFile's Read (slot 2), Close (1), Update(wait) (5),
+// Cancel (6) and Poll (7, the EFileState), and the device's GetStatus/m_status.
+#include "cg1/hddfile.h"
 
-    virtual void Unk00();
-    virtual void Close();                           // +0x04
-    virtual void Read(void *buffer, int size);      // +0x08
-    virtual void Unk0C();
-    virtual void Unk10();
-    virtual void Wait(int block);                   // +0x14
-    virtual void Cancel();                          // +0x18
-    virtual int  GetState();                        // +0x1C
-};
-
-// The DVD/file device (global pointer 0x004AED9C).
-class CFileDevice
-{
-public:
-    enum { STATUS_ERROR = 6 };
-
-    virtual void Unk00();
-    virtual int  GetStatus();                       // +0x04
-
-    int      m_unk04;
-    int      m_drive;                               // +0x08, passed to the disc-error screen
-
-    CStream *Open(const char *name, int flags);     // 0x001B33A0, this in ESI
-};
-
-extern CFileDevice *g_fileDevice;                   // 0x004AED9C
+extern CFileDevice *g_fileDevice;                   // 0x004AED9C (g_raceObj+0x7BFC)
 __declspec(noreturn) void ShowDiscError(int drive, int arg); // 0x000214B0, never returns
 
 struct CLoadRequest                                 // 0x50 bytes
@@ -55,7 +28,7 @@ public:
     enum { NUM_REQUESTS = 24 };
 
     CLoadRequest m_req[NUM_REQUESTS];               // 0x000
-    CStream     *m_stream;                          // 0x780, open stream for m_req[m_head]
+    IFile       *m_stream;                          // 0x780, open file for m_req[m_head]
     bool         m_finished;                        // 0x784, head request done, not yet retired
     bool         m_startRead;                       // 0x785, stream opened, read not issued
     int          m_head;                            // 0x788

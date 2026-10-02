@@ -76,6 +76,7 @@ struct CSfxPlayer
 
     void Func_141400();                 // 0x00141400 (this=EAX; front end)
     void Func_141440();                 // 0x00141440 (this=EAX; front end)
+    void Func_141480();                 // 0x00141480 (this=EAX; front end, the "back" counterpart)
     void Func_141F90(float volume, float pitch);    // 0x00141F90 (this=ESI, ret 8)
     void Func_141FF0();                 // 0x00141FF0 (this=ESI)
     void StopVoice();                   // 0x00142160 (this=EDI)

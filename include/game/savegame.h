@@ -3,7 +3,7 @@
 #ifndef GAME_SAVEGAME_H
 #define GAME_SAVEGAME_H
 
-#include "game/flowstate.h"
+#include "cg1/statemachine.h"
 
 enum
 {

@@ -5,13 +5,13 @@
 #include "core/random.h"
 
 #include "core/defs.h"                // CgsID
+#include "assets/vehicledb.h"           // g_vehicleIds: the id of each entry (0x0039D870)
 
-enum { kNumUnlockables = 100 };
+// The unlockables are the vehicle slots: one id per entry in g_vehicleIds.
+enum { kNumUnlockables = kNumVehicleIds };
 
 // 0x0044D068: one flag per entry (inside the profile block at 0x44CB20, +0x548).
 extern char         g_unlocked[kNumUnlockables];
-// 0x0039D870: the id of each entry (const u64 table).
-extern const CgsID  g_unlockableIds[kNumUnlockables];
 // 0x004D1FD8: the front end's random generator.
 extern CRandom      g_feRandom;
 

@@ -4,7 +4,7 @@
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
 #include "frontend/flow.h"
-#include "frontend/screenext.h"
+#include "frontend/screenmgr.h"
 
 // 0x3EAF34: the argument passed to state +0x400 for each item of screen C_vt_003AC0C8 (item 3
 // goes to state +0x3E0 instead).
@@ -16,11 +16,11 @@ void C_vt_003AC1AC::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        ActivateScreen_003AC0C8(&g_screenMgr.m_s1834);
+        g_screenMgr.m_s1834.Activate();
         break;
 
     case FLOW_MSG_RESULT: {
-        int item = g_fe_55ABC8;          // the cursor, read before the result is tested
+        int item = g_screenMgr.m_s1834.m_cursor;          // the cursor, read before the result is tested
         switch (b) {
         case 0:
             if (item == 3)

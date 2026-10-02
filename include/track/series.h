@@ -68,23 +68,7 @@ public:
     bool         m_started;             // +0x58
 };
 
-// CStateMachine::SetState (0x146E0), inlined by both task modules (merge item: the game must have
-// it as a header inline; cg1/statemachine.h declares it out of line).
-inline void FlowSetState(CStateMachine *sm, CgsID id, int arg)
-{
-    CState *next = sm->FindState(id);
-    if (sm->m_current != next) {
-        sm->OnLeave(next, arg);
-        CState *prev = sm->m_current;
-        sm->m_current = next;
-        if (sm->m_clock) {
-            sm->m_enterTime = sm->m_clock->m_time;
-            if (next)
-                next->m_enterTime = sm->m_clock->m_time;
-        }
-        sm->OnEnter(prev, arg);
-    }
-}
+// CStateMachine::SetState is inlined by both task modules: ChangeState in cg1/statemachine.h.
 
 // The front-end flow's "loading" state.
 const CgsID kStateLoading = 0x94413FA737AAA797ui64;     // "MFS_LOADINGS"

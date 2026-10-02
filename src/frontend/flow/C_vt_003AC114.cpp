@@ -4,7 +4,7 @@
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
 #include "frontend/flow.h"
-#include "frontend/screenext.h"
+#include "frontend/screenmgr.h"
 
 // FUNCTION: 0x00069060
 // A menu on screen C_vt_003ABE5C (g_screenMgr+0x17D0); items 4, 6, 7 and 8 lead to states.
@@ -12,13 +12,13 @@ void C_vt_003AC114::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        ActivateScreen_003ABE5C(&g_screenMgr.m_s17D0);
+        g_screenMgr.m_s17D0.Activate();
         break;
 
     case FLOW_MSG_RESULT:
         switch (b) {
         case 0:
-            switch (g_fe_55AB64) {
+            switch (g_screenMgr.m_s17D0.m_selection) {
             case 4:
                 g_menuFlow.SetState(kState_350, 0);
                 break;

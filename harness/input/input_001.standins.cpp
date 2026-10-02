@@ -18,13 +18,14 @@ static volatile int g_langSink;
 int GetGameLanguage() { g_opaque(); return g_langSink; }
 void UpdateNumberSeparators() { g_opaque(); g_langSink++; }
 
-// 0x135740 CSoundMgr::SetMusicVolume: this=ESI, volume on the stack, ret 4.
+// 0x135740 CSoundMgr::SetSfxVolume: this=ESI, volume on the stack, ret 4.
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/ALTERNATENAME:?g_soundMgr@@3VCSoundMgr@@A=?g_soundMgrStorage@@3PADA")
 static float volatile g_musicVol;
 static CSoundMgr *volatile g_mgrSink;
-void __stdcall SoundMgrSetMusicVolume(CSoundMgr *mgr, float volume)
+void CSoundMgr::SetSfxVolume(float volume)
 {
+    CSoundMgr *mgr = this;
     CONV_STACK(volume);
     g_opaque();
     g_musicVol = volume;

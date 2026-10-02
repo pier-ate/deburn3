@@ -1,7 +1,5 @@
 // Widget C_vt_003AB4B0 (g_widgetMgr+0x0A60, size 0x1C): two sprites under a root node that fade
 // and scale in while the screen opens or closes. Names are placeholders.
-// MERGE ITEM: include/frontend/widgetmgr.h should include this header instead of declaring the
-// class opaquely (the same as C_vt_003AB5D8.h).
 #ifndef FRONTEND_C_VT_003AB4B0_H
 #define FRONTEND_C_VT_003AB4B0_H
 

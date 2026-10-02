@@ -134,6 +134,25 @@ callbacks always use standard conventions. Harness stand-ins use it through `har
 - **Known failures:** `0x2AEA0` (memcpy source/destination loads swapped) and `0x4E300` (the harness
   passes the `bool` in EBX, the original on the stack).
 
+## Rules from consolidation 3 (`consolidation-3.md`)
+
+- **A callee's parameter declaration order shows in its callers even when the registers don't
+  change.** `CValueRegistry::RegisterFloat` (0x1AEE20) takes flags=EAX, group=ECX, name=EDX in any
+  order; declared `(name, group, var, cfg, min, max, count, flags)`, the callers set up flags before
+  name as the game does. That made rumbletuning 0x1F7C0 and aituning 0x16AFD0 match (37 and 69 call
+  sites).
+- **Open-coded header inlines don't match their inlined form.** locks.cpp 0x18B30 compared
+  `m_current->m_id` with the constant in memory; written as the header inline
+  `CurrentStateId(&g_saveFlow) == id` it loads the id into ECX/EAX like the game and matches.
+- **An `__int64` member in a class that introduces a vptr pads the vptr to 8 bytes** and moves every
+  field by 4. Reach such fields through an accessor instead (`CLink::VehicleId()`, +0x70).
+- **Polymorphic members break harnesses that define the owner as a global.** A member of a class
+  with virtuals gives the owner (e.g. `CRaceObj`, defined as `g_race` in dozens of drivers) a
+  constructor and a vtable reference. Keep data views (`CSeriesView`, `CPadDevice`) for such members.
+- **One inline can't serve both an inlined and an out-of-line shape.** core/vec4.h's `Lerp` with
+  pointer locals matches the HUD's inlined uses; the out-of-line copy 0x340E0 needs the parameters
+  named in the asm, which costs three HUD matches (hud_007 0x51910/0x51970, hud_014 0x59BD0).
+
 ## Flags (current best guess)
 
 **Settled:** `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS`, `/EH`, `/Op` or `/J` (21 flag sets

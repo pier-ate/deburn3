@@ -105,7 +105,7 @@ int CFileDevice::Init(unsigned int numFiles, const char *drive)
 }
 
 // FUNCTION: 0x001b33a0  (NONMATCHING: the game keeps a zero result in EBP and lays out the success path last)
-IFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
+CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 {
     for (unsigned int i = 0; i < m_numFiles; i++) {
         CFile *file = GetFile(i);
@@ -226,7 +226,7 @@ int FileUpdate(IFile *fp, int wait)
 // FUNCTION: 0x001b3610
 int FileCancel(IFile *fp)
 {
-    return fp->Slot6();
+    return fp->Cancel();
 }
 
 // FUNCTION: 0x001b3620
@@ -328,7 +328,7 @@ int CDvdFile::Update(int wait)
 
 // FUNCTION: 0x001b3830
 // Asks the I/O thread to drop the pending request.
-int CDvdFile::Slot6()
+int CDvdFile::Cancel()
 {
     if (m_async && m_state == FILESTATE_BUSY) {
         m_cancel = true;

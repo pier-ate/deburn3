@@ -8,7 +8,7 @@ static const CgsID s_group0[] = { 11 };
 const CgsID *const g_eventGroups[kNumEventGroups] = { s_group0 };
 char         g_eventUnlocked[kNumEvents];
 char         g_unlocked[kNumUnlockables];
-const CgsID  g_unlockableIds[kNumUnlockables] = { 12 };
+const CgsID  g_vehicleIds[kNumVehicleIds] = { 12 };
 void *volatile harness_escape[] = { g_eventUnlocked, g_unlocked };
 
 // 0x1582D0: cdecl, id on the stack.

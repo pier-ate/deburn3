@@ -3,7 +3,7 @@
 #include <string.h>
 #include "game/eventrequest.h"
 #include "core/conv.h"
-#include "game/flowstate.h"
+#include "cg1/statemachine.h"
 #include "game/raceobj.h"
 #include "frontend/menuflow.h"
 

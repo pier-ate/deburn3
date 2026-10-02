@@ -25,7 +25,6 @@ void DrawSparkList(CSparkPool *pool)
     }
 }
 
-float g_d3dMaxPointSize = 64.0f;
 void BeginSparks();
 
 extern "C" __declspec(dllexport) void HarnessEntry()
