@@ -132,6 +132,19 @@ byte-identity.
    - Merge `w3a_standins.h` and `w3b_standins.h`. `CFeTexDict::Alloc`, `FeAllocSprite` and `Find` are all 0x1C6850, so unify them. The HUD and front-end sprite types are one 2D-library node. `CSub` in raceobj.h is `CSeries`. 0x39D870 is declared under two names.
    - widgets_006 0xE2880/0xE2A60 should move into C_vt_003AB5D8.cpp (tu_split already updated). They're blocked on the 0x1C19A0 stand-in, which takes pivot in ESI instead of EDI.
    - hud/misc left 5 TUs unstarted: hud_005, C_vt_003AB374, hud_001, C_vt_003AB32C, hud_008. discerror is blocked on input.h. New rule: read `m_root` into a local before each AllocSprite call. Merge items for raceobj, input, racers, soundmgr, sfxplayer, wstring, vec4 and feicons are in wave3-hud-misc.md.
+4g. [ ] **Wave-3 gameplay + game/world/net follow-ups** (c6060c1, 773bdbf):
+   - Declare `RegisterFloat(name, group, var, cfg, min, max, count, flags)` in core/valuedb.h. In scratch this kept valuedb 12/12 and made rumbletuning and aituning match.
+   - Fix `harness/cg1/valuedb/valuedb.drv.cpp` and `harness/input/rumbletuning.valuedb.cpp`: `OpenFile` now returns `CFile*`.
+   - 0x182E0 `CurrentStateId` and SetState are header inlines. Inlining them should fix locks.cpp 0x18B30.
+   - Split corrections:
+     - net_002/004/005 and game_010 are front-end sprite set-up code.
+     - 0x23BB0 is MinF's out-of-line copy, at the head of gamemodes_002.
+     - 0x22EF0 is g_saveFlow's Init, so the status-table TU starts at 0x22F60.
+     - traffic_003/004/005 are one class (`CTrafficDriver`).
+     - ai_001 and C_vt_003A964C are player-flow states.
+   - Switch rule: write cases in the order their code appears, and duplicate identical case bodies instead of sharing labels.
+   - Not started (gameplay): track_001/002, physics_003, score_005/007, gamemodes_003, ai_018, vehiclephysics 0x132D10/0x134AC0.
+   - Not started (game/world/net): game_010, world_001/002/004/008/009/010, trackbloom, net_001, netsession, online/C_vt_003ABE64, statkeys, camera_007/008, C_vt_003A9384, vehicle_007/008/009, plus the large functions in started TUs.
 4c. [~] **Wave 3 LAUNCHED 2026-10-02**: 8 agents, 166 TUs, levels <=11 plus carry-over (`config/waves/wave3.json`; reports go to docs/research/wave3-*.md). If interrupted by the session limit, resume each by its agent ID or relaunch with "continue from partial files". When done: integrate (verify, symbols, commit), run a post-wave-3 consolidation, then wave 4 (levels 12+).
 4. [x] Wave 1 **done** (all 6 agents integrated). [~] **Wave 2 LAUNCHED 2026-10-02** (**all 7 done and committed**) (all 7 were interrupted by the session limit and resumed via SendMessage; if interrupted again, resume each by its agent ID or relaunch with "continue from partial files") (7 agents, `config/waves/wave2.json`; reports go to docs/research/wave2-*.md; they also apply the validated recipe patches and the render merges). When they report: verify each with progress.py, merge symbols/split notes, commit, check for regressions, then plan wave 3 (levels 5+). Was: launch once the consolidation agent finishes (shared headers settle) and, ideally, once the convention recipes land. Candidates are levels 0–4 not yet started, grouped by subsystem in `config/waves/wave2_candidates.json`. Give each agent one subsystem, smallest/lowest level first, with the workflow and recipes. Earlier plan: (6 agents, 94 leaf TUs; `config/waves/wave1.json`; bottom-up levels in `config/waves/tu_levels.json`, 100 level-0 TUs). When they report: integrate, apply the state-machine migration from wave1-cg1.md, commit, then plan wave 2 (the remaining level-0 TUs plus level 1+). Original wave-1 plan: compute a bottom-up TU order (callees first) from `build/map/calls.csv` and
    `config/tu_split.csv`. Launch about 6 agents per wave with about 8 TUs each, in disjoint subsystems.
