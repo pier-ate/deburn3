@@ -43,6 +43,8 @@ public:
     void Init(SNetMsgPair *pairs, CNetSession *session, int count);    // 0x1B8AB0 (this=ESI, pairs=ECX, session=EDI; ret 4)
     void RegisterAll();                                                 // 0x1B8CE0 (this=EBX)
     void UnregisterAll();                                               // 0x1B8D70 (this on the stack, ret 4)
+    // 0x1B8DE0 (this=EDI, enable=BL, remoteTime=XMM0, stamp on the stack; ret 4; r3_cg1: added, placeholder name)
+    void Reply(bool enable, float remoteTime, unsigned short stamp);
 
     SNetMsgPair *m_pairs;
     CNetSession *m_session;

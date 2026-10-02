@@ -7,6 +7,7 @@
 #include <string.h>
 #include "cg1/lobbyclient.h"
 #include "cg1/netconn.h"
+#include "cg1/netclock.h"
 
 // Fields of CLobbyClient that include/cg1/lobbyclient.h still hides in its padding (r1_cg1).
 #define LOBBY_AT(obj, T, off) (*(T *)((char *)(obj) + (off)))
@@ -34,6 +35,7 @@ typedef void (*LobbyNewHookT)(int, const char *, int);
 #define LB_23(o)           LOBBY_AT(o, bool, 0x23)
 #define LB_4B0(o)          LOBBY_AT(o, void *, 0x4b0)
 #define LB_PLUGFLAG(o)     LOBBY_AT(o, bool, 0x4cf)
+#define LB_4CE(o)          LOBBY_AT(o, bool, 0x4ce)
 
 // FUNCTION: 0x001b9050 _DirtyMemFree
 extern "C" void DirtyMemFree(void *mem)
@@ -770,3 +772,272 @@ int CLobbyClient::Vfn17(int index, PlayerListCb cb, void *ctx)
     return GetRequestStatus();
 }
 #endif
+
+// ---- r3_cg1 ----
+
+// FUNCTION: 0x001b8de0
+// Answers every pending request pair: copies the request's time into the reply, stamps it and
+// consumes the request.
+void CNetMsgPairTable::Reply(bool enable, float remoteTime, unsigned short stamp)
+{
+    for (int i = 0;; i++) {
+        int count = 0;
+        for (int j = 0; j < m_session->m_numPlayers; j++) {
+            if (m_session->m_players[j])
+                count++;
+        }
+        if (i >= count)
+            break;
+        SNetMsgPair *pair = &m_pairs[i];
+        SNetTimeMsg *request = ((pair->m_in.m_hdr.flags & NETMSG_PENDING) == NETMSG_PENDING) ? &pair->m_in : NULL;
+        if (enable && request) {
+            if (!(pair->m_out.m_hdr.flags & NETMSG_PENDING)) {
+                pair->m_out.m_time = request->m_time;
+                pair->m_out.m_remoteTime = remoteTime;
+                if (pair->m_out.m_hdr.flags & NETMSG_STALE)
+                    pair->m_out.m_hdr.flags &= ~NETMSG_STALE;
+                pair->m_out.m_hdr.stamp = stamp;
+                pair->m_out.m_hdr.type = 1;
+                pair->m_out.m_hdr.flags |= NETMSG_PENDING;
+            }
+            request->m_hdr.flags &= ~NETMSG_PENDING;
+        }
+    }
+}
+
+// FUNCTION: 0x001b8fd0
+// Reads three comma-separated integers, or -1 each from an empty string.
+void LobbyParseInts3(int *out, const char *str)
+{
+    if (*str) {
+        for (int i = 0; i < 3; i++) {
+            char token[0x84];
+            strcpy(token, str);
+            strtok(token, ",");
+            out[i] = atol(token);
+            str += strlen(token) + 1;
+        }
+    } else {
+        out[0] = -1;
+        out[1] = -1;
+        out[2] = -1;
+    }
+}
+
+// FUNCTION: 0x001b90f0
+// Server pushes: 'kick' carries a REASON, 'news' the buddy server's URL and port. The values are
+// parsed and dropped.
+void LobbyPushCallback(LobbyApiRefT *lobby, int event, void *user)
+{
+    const SLobbyEvent *ev = (const SLobbyEvent *)event;
+    if (ev->m_type == 'kick') {
+        char reason[3];
+        TagFieldGetString(TagFieldFind(ev->m_record, "REASON"), reason, 3, "");
+    } else if (ev->m_type == 'news') {
+        char url[0x40];
+        int port[2];
+        TagFieldGetString(TagFieldFind(ev->m_record, "BUDDY_URL"), url, 0x40, "");
+        TagFieldGetString(TagFieldFind(ev->m_record, "BUDDY_PORT"), (char *)port, 8, "");
+    }
+}
+
+// FUNCTION: 0x001b9180
+// 'disc': the connection to the lobby server dropped; resets the client and reports the error.
+void LobbyDiscCallback(LobbyApiRefT *lobby, int event, void *user)
+{
+    const SLobbyEvent *ev = (const SLobbyEvent *)event;
+    CLobbyClient *client = (CLobbyClient *)user;
+    if (ev->m_type == 'disc') {
+        client->m_busy = false;
+        client->m_aborted = false;
+        client->m_failed = false;
+        client->m_connected = false;
+        client->m_userId = -1;
+        client->m_loggedIn = false;
+        client->m_game = 0;
+        LB_25(client) = false;
+        LB_28(client) = 0;
+        LB_2C(client) = 0;
+        LB_HOSTPOLLS(client) = 0;
+        LB_23(client) = false;
+        client->m_resultReady = true;
+        int status = LobbyTranslateError(ev->m_error);
+        client->m_failed = true;
+        client->m_busy = false;
+        client->m_resultCount = status;
+        if (ev->m_error == 'serv' && NetConnStatus('conn', 0, 0) == '-dup') {
+            client->m_failed = true;
+            client->m_busy = false;
+            client->m_resultCount = -0x35;
+        }
+    }
+}
+
+// FUNCTION: 0x001b9b40
+// Once the game's player list no longer holds our name the client has been dropped from it.
+bool CLobbyClient::CheckKicked()
+{
+    if (m_connected && LB_INGAME(this)) {
+        bool found = false;
+        for (int i = 0; i < m_game->m_numPlayers; i++) {
+            if (found)
+                return false;
+            if (_stricmp(m_game->m_players[i].m_name, m_userName) == 0)
+                found = true;
+        }
+        if (!found) {
+            m_connected = false;
+            LB_INGAME(this) = false;
+            m_userId = -1;
+            m_game = 0;
+            m_gameName[0] = 0;
+            if (LB_4CE(this))
+                LB_LEAVECB(this)(3, LB_LEAVEARG(this));
+            else
+                LB_LEAVECB(this)(0, LB_LEAVEARG(this));
+            LB_4CE(this) = false;
+            return true;
+        }
+    }
+    return false;
+}
+
+// FUNCTION: 0x001ba050
+// Leaves the game once our user id has vanished from the request's list.
+bool CLobbyClient::CheckSelfListed()
+{
+    LobbyListUpdate(m_request);
+    for (int i = 0; i < LobbyRequestGetId(m_request); i++) {
+        int *entry = (int *)LobbyListGet(m_request, i);
+        if (*entry == m_userId)
+            return true;
+    }
+    m_connected = false;
+    LB_INGAME(this) = false;
+    m_userId = -1;
+    m_game = 0;
+    LB_25(this) = false;
+    LB_28(this) = 0;
+    LB_HOSTPOLLS(this) = 0;
+    m_gameName[0] = 0;
+    LB_LEAVECB(this)(1, LB_LEAVEARG(this));
+    return false;
+}
+
+// FUNCTION: 0x001baf70
+// Slot 13: deletes the game if we own it, otherwise leaves it with 'glea'.
+void CLobbyClient::Func_1BAF70()
+{
+    GetRequestStatus();
+    char *record = g_lobbyRecord;
+    *record = 0;
+    TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_game->m_name);
+    if (IsGameOwner()) {
+        TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "FORCE", "1");
+        LobbyApiSend(m_lobby, LOBBYCMD_GAMEDELETE, g_lobbyRecord, LobbyGameCallback, this);
+    } else {
+        TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "FORCE_LOCK", "1");
+        LobbyApiSend(m_lobby, LOBBYCMD_GAMELEAVE, g_lobbyRecord, LobbyGameCallback, this);
+    }
+    m_busy = true;
+    m_aborted = false;
+    m_failed = false;
+    m_resultReady = false;
+    m_resultCount = 0;
+    GetRequestStatus();
+}
+
+// FUNCTION: 0x001bb530
+// Looks a player up by name in the player list and reads its ping.
+bool CLobbyClient::GetPlayerPing(const char *name, int *out)
+{
+    LobbyListUpdate(m_3f0);
+    for (int i = 0; i < LobbyListCount(m_3f0); i++) {
+        char *entry = (char *)LobbyListGet(m_3f0, i);
+        if (entry && _stricmp(name, entry + 8) == 0) {
+            *out = *(int *)(entry + 0x24);
+            return true;
+        }
+    }
+    return false;
+}
+
+// FUNCTION: 0x001bc090
+// Slot 37: reports each buddy-list entry to `cb`, stopping when it returns false.
+void CLobbyClient::ListBuddies(BuddyListCb cb, void *ctx)
+{
+    LobbyListSetFilter(m_3e4, 0, 1, LobbyEntryIsBuddy);
+    LobbyListUpdate(m_3e4);
+    for (int i = 0; i < LobbyListCount(m_3e4); i++) {
+        int *entry = (int *)LobbyListGet(m_3e4, i);
+        if (entry) {
+            bool last = i == LobbyListCount(m_3e4) - 1;
+            if (!cb(entry[0], (const char *)(entry + 7), entry[4], entry[3], last, ctx)) {
+                GetRequestStatus();
+                return;
+            }
+        }
+    }
+    GetRequestStatus();
+}
+
+// FUNCTION: 0x001bc250 (NONMATCHING register choice only: the original loads g_lobbyRecord into EDX and m_lobby into EAX, ours the reverse; tried: record/lobby locals, reload before or after the flag stores, const char alias)
+// Slot 39: asks the server for news record `id`; `hook` is called from LobbyNewCallback.
+void CLobbyClient::RequestNews(int id, NewsHookT hook, int arg)
+{
+    if (m_lobby) {
+        LB_NEWCB(this) = (LobbyNewHookT)hook;
+        LB_NEWARG(this) = arg;
+        LB_46C(this) = id;
+        const char *info = (const char *)LobbyApiGetInfo(m_lobby, 'conf');
+        TagFieldGetString(TagFieldFind(info, "NEWS_URL"), g_lobbyRecord, LOBBY_RECORD_SIZE, "");
+        char *record = g_lobbyRecord;
+        *record = 0;
+        TagFieldSetNumber(record, LOBBY_RECORD_SIZE, "NAME", LB_46C(this));
+        record = g_lobbyRecord;
+        m_busy = true;
+        m_aborted = false;
+        m_failed = false;
+        m_resultReady = false;
+        m_resultCount = 0;
+        LobbyApiSend(m_lobby, 'news', record, LobbyNewCallback, this);
+    }
+}
+
+// FUNCTION: 0x001bc710
+// Fills in the joined game's description for the screens.
+void CLobbyClient::GetGameInfo(SLobbyGameInfo *out)
+{
+    int parsed[9];
+    LobbyParseInts(parsed, (char *)m_game + 0x8c);
+    int *info = (int *)out;
+    info[0] = (int)m_game->m_name;
+    info[1] = (int)((char *)this + 0x368);
+    info[2] = m_game->m_maxPlayers;
+    for (int i = 0; i < 8; i++)
+        info[3 + i] = parsed[i];
+    info[0xb] = (int)LB_PLAYERSCB(this);
+    info[0xc] = LB_PLAYERSARG(this);
+    info[0xd] = (int)LB_LEAVECB(this);
+    info[0xe] = LB_LEAVEARG(this);
+    GetRequestStatus();
+}
+
+// FUNCTION: 0x001bc820
+// Slot 48: sends a chat line ('mesg'); the attribute word tells whether we are in a game.
+bool CLobbyClient::SendChat(const char *text)
+{
+    if (m_lobby && m_loggedIn) {
+        char *record = g_lobbyRecord;
+        *record = 0;
+        TagFieldSetString(record, LOBBY_RECORD_SIZE, "TEXT", text);
+        if (m_connected)
+            TagFieldSetHex(g_lobbyRecord, LOBBY_RECORD_SIZE, "ATTR", 0x40000088);
+        else
+            TagFieldSetHex(g_lobbyRecord, LOBBY_RECORD_SIZE, "ATTR", 0x40000008);
+        LobbyApiSend(m_lobby, 'mesg', g_lobbyRecord, 0, 0);
+        return true;
+    }
+    return false;
+}
+

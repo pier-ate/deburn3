@@ -28,6 +28,7 @@ int  RankQueryGetField(RankQueryT *query, int column, int entry, char *buf, int 
 int  TagFieldSetNumber(char *buf, int size, const char *tag, int value);      // 0x213630
 int  TagFieldSetString(char *buf, int size, const char *tag, const char *value); // 0x213970
 int  TagFieldSetFlags(char *buf, int size, const char *tag, unsigned value);  // 0x213C50
+int  TagFieldSetHex(char *buf, int size, const char *tag, unsigned value);    // 0x2136E0 (r3_cg1: added, placeholder name)
 
 // The lobby connection: sends a four-character command with a tagged record.
 int  LobbyApiSend(LobbyApiRefT *lobby, int command, const char *record, LobbyCallbackT callback,
@@ -219,6 +220,16 @@ public:
     bool HandleSessionDrop();                                           // 0x1B9A60 (this=ESI; r2_cg1: added, placeholder name)
     bool CheckSelfPresent();                                            // 0x1B9AD0 (this=ESI; r2_cg1: added, placeholder name)
     bool DispatchListDone();                                            // 0x1B9C10 (this=ESI; r2_cg1: added, placeholder name)
+    // r3_cg1 additions (placeholder names).
+    bool CheckSelfListed();             // 0x1BA050 (this=ESI): leaves the game once our id is missing from m_request's list
+    bool CheckKicked();                 // 0x1B9B40 (this=ESI): leaves the game once our name is missing from the player list
+    // 0x1BC090 (this=ECX, ret 8; the vtable's slot 37): reports each buddy-list entry to `cb`.
+    typedef bool (*BuddyListCb)(int id, const char *name, int a, int b, bool last, void *ctx);
+    void ListBuddies(BuddyListCb cb, void *ctx);
+    // 0x1BC250 (this=ECX, ret 0xC; the vtable's slot 39): fetches the news record `id` ('news').
+    typedef void (*NewsHookT)(int ok, const char *record, int arg);
+    void RequestNews(int id, NewsHookT hook, int arg);
+    bool SendChat(const char *text);    // 0x1BC820 (this=ECX, ret 4; the vtable's slot 48): 'mesg' with TEXT/ATTR
     int  UnlockGame();                                                  // 0x1BD870
     int  LockGame();                                                    // 0x1BD8F0
     void *FindListEntry(int id);        // 0x1BD970 (this=EDI, id=EBX): entry+0x198 of id in m_3f0's list
@@ -302,6 +313,11 @@ void LobbyRoomCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BA
 void LobbyJoinCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BAD10 (r1_cg1: reply with 'NAME')
 // 0x1B8EF0 (out=EBX, str=EAX; r1_cg1): "a,b,c,..." -> nine integers.
 void LobbyParseInts(int *out, const char *str);
+// 0x1B8FD0 (out=EBX, str=EAX; r3_cg1): the same for three integers, all -1 for an empty string.
+void LobbyParseInts3(int *out, const char *str);
+// 0x1B90F0 / 0x1B9180 (r3_cg1): server push callbacks ('kick'/'newsw'; 'disc').
+void LobbyPushCallback(LobbyApiRefT *lobby, int event, void *user);
+void LobbyDiscCallback(LobbyApiRefT *lobby, int event, void *user);
 void LobbyCountCallback(LobbyApiRefT *lobby, int event, void *user);    // 0x1BB310
 // r2_cg1 additions (placeholder names).
 void LobbyIdentCallback(LobbyApiRefT *lobby, int event, void *user);    // 0x1BAA70 (reply with 'IDENT' and 'NAME')
@@ -333,6 +349,8 @@ void LobbyFree4B0(void *p);                                     // 0x21BC30 (r1_
 // EA's list behind CLobbyClient::m_3f0 (placeholder names): count at +0x14, entries at +0x40.
 int  LobbyListUpdate(void *list);                               // 0x21C310
 int  LobbyListCount(void *list);                                // 0x21C230
+typedef int (*LobbyListFilterT)(void *ctx, void *list, const int *entry);
+void LobbyListSetFilter(void *list, int a, int b, LobbyListFilterT filter);   // 0x21C2A0 (r3_cg1: added, placeholder)
 void *LobbyListGet(void *list, int index);                      // 0x21C240 (0 when out of range)
 // r2_cg1 additions (placeholder names).
 int  LobbyListAdvance(void *list, int advance);                 // 0x21C2D0 (bumps list+8 if `advance`; list+8 > 0)

@@ -1532,3 +1532,13 @@ address,name,kind,convention,confidence,source,notes
 0x004D61A0,g_screenLast,data,CVec2,likely,src/game/gameobj.cpp,
 0x004D618C,g_screenAccumX,data,float,likely,src/game/gameobj.cpp,"Y at 0x4D6190"
 0x00649B9B,g_taskFlag649B9B,data,char,guess,src/game/gameobj.cpp,"copy of current task byte +0x1B4"
+0x001B8DE0,CNetMsgPairTable::Reply,func,"this=edi enable=bl xmm0 stack[stamp] ret 4",likely,r3_cg1,"answers pending request pairs"
+0x001B8FD0,LobbyParseInts3,func,"out=ebx str=eax",likely,r3_cg1,"three comma-separated ints or -1"
+0x001B90F0,LobbyPushCallback,func,cdecl,likely,r3_cg1,"'kick' REASON / 'news' BUDDY_URL+BUDDY_PORT"
+0x001B9180,LobbyDiscCallback,func,cdecl,likely,r3_cg1,"'disc'"
+0x001B9B40,CLobbyClient::CheckKicked,func,"this=esi",likely,r3_cg1,
+0x001BA050,CLobbyClient::CheckSelfListed,func,"this=esi",likely,r3_cg1,
+0x001BAF70,CLobbyClient::Func_1BAF70,func,"this=ecx",likely,r3_cg1,"vtable slot 13: gdel (owner) or glea"
+0x001BC090,CLobbyClient::ListBuddies,func,"this=ecx ret 8",likely,r3_cg1,"vtable slot 37"
+0x001BC250,CLobbyClient::RequestNews,func,"this=ecx ret 0xc",likely,r3_cg1,"vtable slot 39; NONMATCHING"
+0x001BC820,CLobbyClient::SendChat,func,"this=ecx ret 4",likely,r3_cg1,"vtable slot 48"

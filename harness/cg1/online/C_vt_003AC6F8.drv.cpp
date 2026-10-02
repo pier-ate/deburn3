@@ -5,6 +5,7 @@
 #include "common/pin.h"
 #include "core/conv.h"
 #include "cg1/netconn.h"
+#include "cg1/netclock.h"
 
 static void (*volatile g_lib)(int);
 static volatile int g_libSink;
@@ -40,10 +41,16 @@ int  LobbySessionGetId(void *session) { ESC(session); g_lib(42); return (int)g_e
 int  LobbySessionSend(void *session, int id, const char *record, LobbySessionCallbackT cb, void *user) { ESC(record); ESC(user); g_lib(id + (int)cb); return (int)session; }
 int  LobbyListAdvance(void *list, int advance) { ESC(list); g_lib(advance + 43); return (int)g_escape; }
 int  LobbyRequestGetId(void *request) { ESC(request); g_lib(44); return (int)g_escape; }
+int  TagFieldSetHex(char *buf, int size, const char *tag, unsigned value) { g_lib(50); buf[size] = *tag; return value; }
+void LobbyListSetFilter(void *list, int a, int b, LobbyListFilterT filter) { ESC(list); g_lib(a + b + (int)filter); }
 long atol(const char *s) { g_lib(33); return *s; }
 char *strtok(char *s, const char *d) { g_lib(34); return s + *d; }
 }
 PIN_FUNC(NetConnStatus);
+PIN_FUNC(TagFieldSetHex);
+PIN_FUNC(LobbyListSetFilter);
+PIN_FUNC(LobbyPushCallback);
+PIN_FUNC(LobbyDiscCallback);
 PIN_FUNC(TagFieldGetString);
 PIN_FUNC(LobbyApiGetInfo);
 PIN_FUNC(LobbyApiRemove);
@@ -87,6 +94,18 @@ PIN_FUNC(LobbyRoomCallback);
 PIN_FUNC(LobbyJoinCallback);
 PIN_FUNC(LobbyEntryIsBuddy);
 PIN_FUNC(LobbyCompareEntries);
+
+// Vtable slots 13, 37, 39, 45 and 48 are address-taken in the game, so they keep thiscall.
+typedef void (CLobbyClient::*PFN_Void0)();
+typedef void (CLobbyClient::*PFN_ListBuddies)(CLobbyClient::BuddyListCb, void *);
+typedef void (CLobbyClient::*PFN_RequestNews)(int, CLobbyClient::NewsHookT, int);
+typedef bool (CLobbyClient::*PFN_SendChat)(const char *);
+typedef void (CLobbyClient::*PFN_GameInfo)(struct SLobbyGameInfo *);
+PIN_METHOD(CLobbyClient, Func_1BAF70, PFN_Void0);
+PIN_METHOD(CLobbyClient, ListBuddies, PFN_ListBuddies);
+PIN_METHOD(CLobbyClient, RequestNews, PFN_RequestNews);
+PIN_METHOD(CLobbyClient, SendChat, PFN_SendChat);
+PIN_METHOD(CLobbyClient, GetGameInfo, PFN_GameInfo);
 
 void *(*g_onlineAlloc)(int size, int flags);
 void  (*g_onlineFree)(void *mem);
@@ -136,6 +155,11 @@ void RankQueryDestroy(RankQueryT *query) { g_lib((int)query); }
 }
 
 CLobbyClient g_lobbyClient;
+CNetMsgPairTable g_pairTable;
+float g_netTime;
+struct SLobbyGameInfo { int m[15]; };
+static bool BuddyCb(int, const char *, int, int, bool, void *) { g_lib(60); return g_libSink != 0; }
+static void NewsHook(int, const char *, int) {}
 
 extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, char **text, int *size, int a, int b)
 {
@@ -182,5 +206,17 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     c->SendSpam(buf[0] != 0, buf[1] != 0);
     g_lobbyClient.CancelRequest();
     r += g_lobbyClient.GetFreeSlots();
+    g_pairTable.Reply(true, g_netTime, (unsigned short)a);
+    LobbyParseInts3(size, buf);
+    if (c->CheckKicked()) r++;
+    if (c->CheckSelfListed()) r++;
+    g_lobbyClient.Func_1BAF70();
+    if (g_lobbyClient.GetPlayerPing(buf, size)) r++;
+    SLobbyGameInfo info;
+    g_lobbyClient.GetGameInfo(&info);
+    r += info.m[a];
+    g_lobbyClient.ListBuddies(BuddyCb, c);
+    g_lobbyClient.RequestNews(a, NewsHook, b);
+    if (g_lobbyClient.SendChat(buf)) r++;
     return r;
 }
