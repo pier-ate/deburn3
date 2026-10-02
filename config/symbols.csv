@@ -702,3 +702,28 @@ address,name,kind,convention,confidence,source,notes
 0x003C83E4,g_rumbleGroups,data,,likely,input/rumbletuning,
 0x003C8410,g_rumbleCfg,data,,likely,input/rumbletuning,
 0x003F9A30,g_saveFlowMaster,data,,likely,locks,"CStateMachine, vtable 0x3AAE00"
+0x0002DE40,InitEATraxSprite,func,"spr=edi",matched,src/render/eatrax.cpp,
+0x0002DF00,DrawEATrax,func,cdecl,guess,src/render/eatrax.cpp,"sprite draw callback; NONMATCHING"
+0x0002E7A0,DrawFontText,func,"scale=eax font=edi colour,pos,text,maxWidth=stack",guess,src/render/eatrax.cpp,NONMATCHING
+0x0002EA40,CEATrax::Update,func,"this=ecx",matched,src/render/eatrax.cpp,
+0x0002EB50,CEATrax::Render,func,"this=esi",guess,src/render/eatrax.cpp,"NONMATCHING; split: belongs to eatrax"
+0x0045BAD0,g_eaTrax,data,"CEATrax (2D sprite view + panel state)",likely,disasm,
+0x004D6180,g_font,data,"CFont* (g_graphicsManager+0x10)",likely,disasm,
+0x0049FAD0,g_2dCorners,data,"CVec2[508] 2D scratch",likely,disasm,"167 refs"
+0x004A0AB0,g_2dUVs,data,"CVec2[508] 2D scratch",likely,disasm,
+0x001C67D0,CSpriteView::Render,func,"this=ecx first=eax count=stack ret 4",likely,disasm,
+0x00044BF0,CScrapeMgr::CScrapeMgr,func,"this=eax",matched,src/render/sparks.cpp,
+0x00044CF0,CScrapeMgr::Init,func,"this=edx ret al",matched,src/render/sparks.cpp,
+0x00044D70,CScrapeMgr::Update,func,"this=ebx",matched,src/render/sparks.cpp,
+0x00044E10,CScrapeMgr::Alloc,func,"this=esi type=ebx",matched,src/render/sparks.cpp,
+0x00044E70,CScrapeMgr::Render,func,"this=ebx",matched,src/render/sparks.cpp,
+0x00044EF0,CScrapeEmitter::AddPoint,func,"this=edi mgr=edx 4 stack ret 0x10",matched,src/render/sparks.cpp,
+0x00044FE0,CScrape::Reset,func,"this=eax type=ecx",guess,src/render/sparks.cpp,NONMATCHING
+0x00045050,CScrape::Update,func,"this=eax",matched,src/render/sparks.cpp,
+0x000450E0,CScrape::AddPoint,func,"this=esi pos=eax mat=ecx normal=stack ret 4",guess,src/render/sparks.cpp,NONMATCHING
+0x00045310,EndScrapes,func,,matched,src/render/sparks.cpp,
+0x000453F0,DrawScrapes,func,"count=edx list,type=stack",likely,disasm,
+0x0054F1A0,g_scrapeTypes,data,"CScrapeType[1] (0x40)",likely,disasm,
+0x00460768,g_scrapeRandom,data,CRandom,likely,disasm,
+0x00042B00,CGlowPool::Add,func,"this=ecx pos=edx 4 stack ret 0x10",matched,src/render/render_016.cpp,
+0x00042BC0,DrawGlowPool,func,"cdecl (pool, texture)",likely,disasm,

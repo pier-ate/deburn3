@@ -42,21 +42,18 @@ bool CSkidMgr::Init()
     return true;
 }
 
-// FUNCTION: 0x0003b180  (NONMATCHING: same code, but the inner loop addresses the list from &count (-0x200) in the game and from &skids here; ~20 loop shapes tried)
+// FUNCTION: 0x0003b180
 // Frees the skids whose last point is older than their type's fade time.
 void CSkidMgr::Update()
 {
     for (int t = 0; t < SKID_NUM_TYPES; t++) {
-        CSkidList &l = lists[t];
-        CSkid **pp = l.skids;
-        for (int i = 0; i < l.count; i++, pp++) {
-            CSkid *s = *pp;
+        for (int i = 0; i < lists[t].count; i++) {
+            CSkid *s = lists[t].skids[i];
             if (g_worldTime - s->time > s->type->fadeTime) {
                 s->typeIndex = -1;
-                l.RemoveAt(i);
+                lists[t].RemoveAt(i);
                 free.Push(s);
                 i--;
-                pp--;
             }
         }
     }
