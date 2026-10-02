@@ -495,3 +495,52 @@ address,name,kind,convention,confidence,source,notes
 0x001AF0F0,CValueRegistry::ReapplyAll,func,"this=esi",matched,src/cg1/valuedb/valuedb.cpp,
 0x001AF180,CValueRegistry::IsFileEnabled,func,"thiscall ret 4",matched,src/cg1/valuedb/valuedb.cpp,
 0x001AF250,ValueDBCrc,func,"buf=ecx len=edx",matched,src/cg1/valuedb/valuedb.cpp,
+0x00063F50,FormatMoney,func,"out=eax value=edx",matched,src/frontend/flow/flow_001.cpp,
+0x00063FD0,FormatTime,func,"seconds=xmm0 out=stack",matched,src/frontend/flow/flow_001.cpp,
+0x000640B0,FormatDistance,func,"out=eax metres=stack",matched,src/frontend/flow/flow_001.cpp,
+0x00064180,CFeStringPool::AddTime,func,"this=edi seconds=xmm0",matched,src/frontend/flow/flow_001.cpp,
+0x000641C0,FormatArgs,func,"a=edx b=ecx c=eax dst/fmt=stack",matched,src/frontend/flow/flow_001.cpp,
+0x0006FC90,CScreen::MakeCurrent,func,"this=stack ret 8",matched,src/frontend/flow/flow_020.cpp,
+0x000673E0,C_vt_003AC1FC::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC1FC.cpp,
+0x00066B70,C_vt_003AC124::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC124.cpp,
+0x00069760,C_vt_003AC178::OnMessage,func,thiscall,matched,src/frontend/flow/C_vt_003AC178.cpp,
+0x000698E0,C_vt_003AC158::OnMessage,func,thiscall,matched,src/frontend/flow/flow_013.cpp,
+0x00069B90,C_vt_003AC140::OnMessage,func,thiscall,matched,src/frontend/flow/flow_013.cpp,
+0x0008D6C0,C_vt_003ABE94::Slot0,func,thiscall,matched,src/frontend/screens/screens_032.cpp,"also C_vt_003AC064 slot 0"
+0x00073C60,FeExitScreen,func,,matched,src/frontend/screens/screens_007.cpp,
+0x00072480,FeExitScreenWhenIdle,func,,matched,src/frontend/screens/screens_003.cpp,
+0x00073BA0,C_vt_003AC00C::Slot0,func,thiscall,matched,src/frontend/screens/C_vt_003AC00C.cpp,
+0x00083270,C_vt_003AC0D0::Slot0,func,thiscall,guess,src/frontend/screens/C_vt_003AC0D0.cpp,"NONMATCHING draft"
+0x000834F0,C_vt_003AC0D0::Slot1,func,thiscall,matched,src/frontend/screens/C_vt_003AC0D0.cpp,
+0x000CBDE0,C_vt_003AB5A0::SetPrompt,func,"this=stack prompt=esi ret 0x10",matched,src/frontend/widgets/widgets_003.cpp,
+0x000CBE40,C_vt_003AB5A0::SetPromptTexts,func,"this=ecx flag=al ret 0x14",likely,,
+0x000ED530,DrawFeIconRow,func,cdecl,guess,src/frontend/widgets/widgets_008.cpp,"NONMATCHING"
+0x000E2B50,C_vt_003AB5D8::Slot0,func,"thiscall ret 4",guess,src/frontend/widgets/C_vt_003AB5D8.cpp,"NONMATCHING"
+0x000E2CE0,C_vt_003AB5D8::Release,func,thiscall,matched,src/frontend/widgets/C_vt_003AB5D8.cpp,
+0x000E2D30,C_vt_003AB588::Init,func,"this=eax",likely,,"head of C_vt_003AB588's TU"
+0x000F91D0,GetFeIcon,func,"id=eax kind=ecx",matched,src/frontend/render/render_007.cpp,
+0x000F9240,CFeSpriteDef::SetupIcon,func,"this=stack id=eax kind=ecx size=esi pivot=edi ret 0x10",guess,src/frontend/render/render_007.cpp,"NONMATCHING: scheduling"
+0x000F9650,DrawFeQuadIcon90,func,cdecl,matched,src/frontend/render/render_008.cpp,
+0x000F96A0,DrawFeQuadIcon92,func,cdecl,matched,src/frontend/render/render_008.cpp,
+0x000F96F0,DrawFeQuad,func,"quad=eax ctx=ecx",likely,,
+0x000F9C00,CFeSpriteDef::SetupText,func,"this=stack anchor=esi pivot=edx size=ecx ret 0xc",matched,src/frontend/render/render_010.cpp,
+0x000F2140,CFeSpriteDef::SetupButton,func,"this=stack anchor=esi pivot=edx id=ecx ret 4",guess,src/frontend/render/render_001.cpp,"NONMATCHING: stack slots"
+0x000722C0,OpenPauseMenu,func,"canRestart=al screen=ecx stack1 callee-pop",likely,,
+0x0007BE00,C_vt_003ABEE4::Activate,func,"this=stack ret 4",likely,,
+0x00141010,CFe411560::Play,func,"channel=eax ret 0x18",likely,,
+0x001C68C0,CFeTexDict::Free,func,"mem=eax layer=ecx this=stack ret 4",likely,,FeFree out of line
+0x00063670,CFrontEnd::Reset,func,"this=eax",likely,,"was CFeFade::Reset"
+0x00557880,g_frontEnd,data,,likely,,"was g_feFade; see layout"
+0x005578A0,g_feColourHighlight,data,,likely,,g_frontEnd+0x20
+0x00557990,g_feWhite,data,,likely,,g_frontEnd+0x110
+0x00557A78,g_feStrings,data,,likely,,CFeStringPool
+0x003F7B00,g_thousandSep,data,,likely,,L","
+0x003F7B0C,g_minusSign,data,,likely,,L"-"
+0x003EBC98,g_promptButtons,data,,likely,,"{first,second} per prompt"
+0x003EBC5C,g_buttonTextIds,data,,likely,,int[10]
+0x00464418,g_feIconTextures,data,,likely,,C2DTexture*[]
+0x0039EA68,g_feIconRemap,data,,guess,,
+0x00408BA0,g_feButtonSizes,data,,likely,,CVec2[]
+0x004D537C,g_fe_4D537C,data,,guess,,g_race+0x2E1DC
+0x004D5384,g_fe_4D5384,data,,guess,,g_race+0x2E1E4
+0x005A3759,g_fe_5A3759,data,,guess,,
