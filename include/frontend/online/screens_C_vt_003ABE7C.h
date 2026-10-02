@@ -1,0 +1,76 @@
+// The online buddy/friends list screen C_vt_003ABE7C (config/tu_split.csv tu 257, 0x9C330-0x9EA20;
+// the first 0x30 bytes are the epilogue of the previous TU's last function). Layout from the member
+// offsets in the TU's functions; two tables of nine 0x48-byte entries (m_listA at +0x15F8, m_listB at
+// +0x1880) drawn as rows of five cells (0x3C bytes) with 0x190-byte labels.
+#ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABE7C_H
+#define FRONTEND_ONLINE_SCREENS_C_VT_003ABE7C_H
+
+#include "frontend/online/onlinescreens.h"
+#include "cg1/unicode.h"
+
+extern bool g_fe_4D617E;                // 0x004D617E (a region/language flag the list filter reads)
+
+struct SOnlineListEntry2                // 0x48 bytes
+{
+    char name[0x20];                    // +0x00
+    int  m_20;
+    int  cur;                           // +0x24
+    int  max;                           // +0x28
+    int  m_2c;
+    int  m_30;                          // +0x30 (-1 when unused)
+    unsigned char flags;                // +0x34 (1 and 4: unusable; 0x10: only when g_fe_4D617E, 0x20: only when not)
+    unsigned char valid;                // +0x35
+    char m_36[0x48 - 0x36];
+};
+typedef char CheckSize_SOnlineListEntry2[sizeof(SOnlineListEntry2) == 0x48 ? 1 : -1];
+
+void FeDrawIcon();                      // 0x001C4320
+void FeDrawIconText();                  // 0x001C4A00
+void FeDrawCell();                      // 0x001C3750
+void FeDrawCellText();                  // 0x001C4750
+struct SOnlineCell                      // 0xC bytes
+{
+    void (*draw)();                     // +0x00
+    void (*drawText)();                 // +0x04
+    void *data;                         // +0x08
+};
+struct SOnlineLabel                     // 0x50 bytes
+{
+    CVec4 colour;                       // +0x00
+    char  m_10[0x28 - 0x10];
+    const unsigned short *text;         // +0x28
+    char  m_2c[0x50 - 0x2c];
+};
+struct SOnlineBar                       // 0x40 bytes: a highlight bar behind a row
+{
+    CVec4 colour;                       // +0x00
+    char  m_10[0x40 - 0x10];
+};
+extern const int g_onlineRowTexts2[];   // 0x003938C4 text ids of the table's captions
+
+class COnlineScreen3ABE7C : public CScreen
+{
+public:
+    void Slot0();                       // 0x9DDD0 .. (not decompiled yet)
+    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void HideDialog();                  // 0x9EA00 (this EAX)
+    int  IsEntryJoinable(int index);    // 0x9CB10 (this ECX, index EAX)
+    void SetRowIcon(bool on, int row);  // 0x9E590 (this EDI, on AL, row ECX)
+    void SetRowHeader(int row, int kind);   // 0x9E600 (this EDI, row EAX, kind ECX)
+    void SetRowLabel(int row, int textIndex);   // 0x9E740 (this ECX, row EAX, textIndex EDX)
+    void SetRowCount(int cur, int row, int max);    // 0x9E7D0 (this EDI, cur EAX, row ECX, max on the stack, ret 4)
+
+    // The table's cells, labels and bars; cells and labels are indexed row * 5 + column.
+    SOnlineCell  &Cell(int i)  { return ((SOnlineCell *)((char *)this + 0x134C))[i]; }
+    SOnlineLabel &Label(int i) { return ((SOnlineLabel *)((char *)this + 0x60))[i]; }
+    SOnlineBar   &Bar(int i)   { return ((SOnlineBar *)((char *)this + 0xFE0))[i]; }
+
+    char              m_pad04[0x1224 - 0x04];
+    unsigned short   *m_rowText[9];     // +0x1224
+    char              m_pad1248[0x1880 - 0x1248];
+    SOnlineListEntry2 m_listB[9];       // +0x1880
+    char              m_pad1b08[0x1b15 - 0x1b08];
+    char              m_state;          // +0x1B15
+};
+
+#endif

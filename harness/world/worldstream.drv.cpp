@@ -4,6 +4,10 @@
 #include "game/statustable.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "game/raceobj.h"
+#include "game/racers.h"
+#include "cg1/hddfile.h"
+#include "core/loadqueue.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -11,10 +15,34 @@ volatile int g_sink;
 CStreamPool   g_streamPool;
 SStreamIndex *g_streamIndex;
 int           g_streamOwner;
+// In the game both lie inside the world object (0x60EA00+...), whose address escapes: take theirs.
+int           *volatile g_streamOwnerAddr = &g_streamOwner;
+SStreamIndex **volatile g_streamIndexAddr = &g_streamIndex;
 CWorldStream  g_streams[4];
 // g_statusTable: plain storage under the CStatusTable symbol (no vtable needed).
 __declspec(align(16)) char g_statusTableStorage[0x990];
 #pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UCStatusTable@@A=?g_statusTableStorage@@3PADA")
+CRaceObj      g_race;                   // 0x004A71A0 (current, 0x4D5370)
+CLink         g_special;                // 0x004D4798
+CIdList       g_vehicleList;            // 0x004D2000
+CIdList       g_trackList;              // 0x004D3000
+CFileDevice  *g_fileDevice;             // 0x004AED9C
+CFileDevice **volatile g_fileDeviceAddr = &g_fileDevice;
+void CLink::V00() {}
+void CLink::V01() {}
+void CLink::V02() {}
+void CLink::V03() {}
+void CLink::V04() {}
+void CLink::V05() {}
+int  CLink::GetLapCount() { return 0; }
+CRaceState    g_raceState;              // 0x0073A184
+// 0x18CAF0 (racer=EAX): the section of a racer's stream position
+int RacerSection(CRacer *racer)
+{
+    g_sink = (int)racer;
+    g_fp();
+    return g_sink;
+}
 SLight        g_light;
 SPackedLight  g_packed;
 
@@ -69,6 +97,26 @@ void __stdcall WalkMesh(int mesh, void *fn, void *a, void *b)
     g_fp();
     g_sink = mesh + (int)fn + (int)a + (int)b;
 }
+// 0x1B33A0: this=ESI (used after calls, never written: arrives directly in a callee-saved
+// register), name/flags on the stack (pinned), callee-pop because it's a member.
+CFile *g_openStreams[4];
+volatile int g_numOpenStreams;
+CFile *CFileDevice::OpenFile(const char *name, unsigned int flags)
+{
+    CONV_STACK(name);
+    CONV_STACK(flags);
+    g_fp();
+    if (name[0] == 0 || m_04 == 0)
+        return 0;
+    g_fp();
+    CFile *r = g_openStreams[(g_numOpenStreams + flags) & 3];
+    m_status = 3;
+    return r;
+}
+int CFileDevice::Slot0(int) { return 1; }
+int CFileDevice::GetStatus() { return m_04; }
+CFile *CFileDevice::GetFile(int) { return 0; }
+
 void BlockCallback(SStreamBlock *block, int slot, void *context)
 {
     g_sink = (int)block + slot + (int)context;
@@ -89,4 +137,16 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, int slot, char *p)
     g_streams[i].ForEachB(BlockCallback, p);
     if (g_streams[i].QueueNext())
         g_sink = 4;
+    // 0x1AD4E6: the B block's bounds (block+0x70) in EAX, the position in ECX
+    SStreamBlock *block = g_streams[i].m_blocksB[slot];
+    if (BlockContains((SBlockBounds *)((char *)block + 0x70), (CVec4 *)p))
+        g_sink = 5;
+    // 0x1AA38F / 0x1AAAF1: the pool opened and closed by the world
+    if (g_streamPool.Open(g_vehicleList.ids[slot]))
+        g_sink = 6;
+    g_streamPool.Close();
+    // 0x1AA927 / 0x1AA93D
+    if (g_streams[i].Follow())
+        g_sink = 7;
+    g_streams[i].Link();
 }

@@ -5,6 +5,9 @@
 #define HUD_COUNTDOWNWIDGET_H
 
 #include "hud/hudwidget.h"
+#include "vehicle/carentity.h"          // g_playerSlots
+#include "audio/sfxplayer.h"            // g_sfx
+#include "hud/racestate.h"
 
 class CCountdownWidget : public CHudWidget
 {
@@ -13,7 +16,7 @@ public:
 
     // 0x0004F990: this=ESI, player=EDI, anchor=ECX, flags=EAX, allRacers on the stack (ret 4).
     bool Init(int player, int anchor, int flags, bool allRacers);
-    void Refresh();                     // 0x0004FA10 (this=EBX; not decompiled yet)
+    void Refresh();                     // 0x0004FA10 (this=EBX)
 
     CHudSprite *m_sprite;               // 0x20
     wchar_t     m_text[2];              // 0x24
@@ -21,5 +24,24 @@ public:
     int         m_slot;                 // 0x2C racer slot (-1 until known)
     bool        m_allRacers;            // 0x30 earliest timer of all racers
 };
+
+// 0x0064AE18, stride 0x3C: per racer slot timers (the countdown reads the first float).
+struct CRacerTimer
+{
+    float timeLeft;                     // +0x00
+    char  pad04[0x3C - 0x04];
+};
+extern CRacerTimer g_racerTimers[];     // 0x0064AE18
+
+// The part of a player's car the countdown reads (CCarEntity+0x210; the car's own header has it
+// in padding).
+struct CCountdownCar
+{
+    char pad000[0x210];
+    bool m_210;                         // +0x210 the car is racing (timer valid)
+};
+
+void DrawHudFontText(CHudSprite *spr, void *ctx);       // 0x001C5500 (font text draw callback)
+extern char g_hudFontStyle[];           // 0x0054F530 (stored at sprite+0x2C by the countdown)
 
 #endif

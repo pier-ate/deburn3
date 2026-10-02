@@ -85,4 +85,19 @@ public:
 };
 typedef char CheckSize_COnlineScreen3ABDFC[sizeof(COnlineScreen3ABDFC) == 0x3C ? 1 : -1];
 
+
+// g_screenMgr+0x4CEC (C_vt_003ABE8C): the password screen. m_state: 0 asks the lobby client to
+// connect, 1 waits for the login, 2 shows the error prompt (password.cpp).
+class COnlineScreen3ABE8C : public CScreen
+{
+public:
+    void Slot0();                       // 0x991F0
+    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void ShowLobbyError(int code);      // 0x99130 (this EAX, code on the stack, ret 4)
+
+    char m_pad04[0x2c - 0x04];
+    char m_state;                       // +0x2C
+};
+typedef char CheckSize_COnlineScreen3ABE8C[sizeof(COnlineScreen3ABE8C) == 0x30 ? 1 : -1];
+
 #endif

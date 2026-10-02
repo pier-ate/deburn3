@@ -36,6 +36,16 @@ struct CStreakList
     float           lastTime;           // +0x18
 };
 
+// A streak's style (CStreak+0x3C; placeholder fields).
+struct CStreakStyle
+{
+    char  _pad00[0x50];
+    float scaleA;                       // +0x50 colour scale of the first pair
+    float scaleB;                       // +0x54 colour scale of the second
+    float dirY;                         // +0x58 vertical squash of the direction
+    bool  bright;                       // +0x5C clamps the colours at 1.99 instead of 1
+};
+
 // A light streak (car light trails): two segment rings, the texture and blend mode, and the
 // colours derived from its type. 0x34130 draws it (in EDI); 0x35A80 sets it up per frame.
 struct CStreak
@@ -49,6 +59,13 @@ struct CStreak
 
     bool AddSegment(const CVec4 &pos, const CVec4 &colour, float time, float inner, float width,
                     float u, float v, float alpha, bool force, bool second);    // 0x35C00
+
+    // Added for 0x35A80. TODO(header): fields inside _pad3C.
+    CStreakStyle *&Style() { return *(CStreakStyle **)_pad3C; }                       // +0x3C
+    CVec4 &ColourA() { return *(CVec4 *)(_pad3C + (0x70 - 0x3C)); }                   // +0x70
+    CVec4 &ColourB() { return *(CVec4 *)(_pad3C + (0x80 - 0x3C)); }                   // +0x80
+    float *Dir() { return (float *)(_pad3C + (0x90 - 0x3C)); }                        // +0x90
+    void Update(const CVec4 &colour, const CVec4 &dir);     // 0x35A80 (this on the stack, colour=ECX, dir=EDX, ret 4)
 };
 
 // One point of a ribbon: position and velocity.

@@ -27,6 +27,8 @@ struct CEnvSlot                         // 0x10 bytes
     char m_09;
     char m_0A;                          // reset to -1
     char m_0B[5];
+
+    void Update(float time);            // 0x0017C170 (this and time on the stack, ret 8)
 };
 
 struct CEnvChannel                      // 0x70 bytes
@@ -34,6 +36,15 @@ struct CEnvChannel                      // 0x70 bytes
     char m_00[0x60];
     int  m_60;
     char m_64[0x0C];
+
+    void Update(float *a, float *b, int numRacers);    // 0x0017D0F0 (this EAX, ret 0xC)
+};
+
+// The environment's data block (+0x56C; only the channel count is known).
+struct CEnvData
+{
+    char m_pad[0x3FC];
+    int  m_numChannels;                 // +0x3FC
 };
 
 struct CEnvTimer                        // 0x10 bytes
@@ -83,6 +94,13 @@ public:
     void Shutdown();                    // 0x0018BD60 (this EAX; pickups.cpp)
     void Configure(int kind, int value, bool flag);     // 0x0018BED0 (this EAX, kind ECX, value EDX)
     bool IsIdle();                      // 0x0018BF50 (this EAX)
+
+    // Added for 0x18BC90 (TODO(header): +0x428/+0x42C/+0x56C are fields inside the pads above).
+    unsigned char m_numSlots;           // +0x58C slots updated per frame
+    CEnvData *&Data() { return *(CEnvData **)&m_564[0x56C - 0x564]; }
+    int      &Field428() { return *(int *)&m_428[0]; }
+    int      &Field42C() { return *(int *)&m_428[4]; }
+    void Update();                      // 0x0018BC90 (this ESI)
 };
 
 // The globals Shutdown clears (pickup counters around 0x73A164).

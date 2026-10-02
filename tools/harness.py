@@ -152,8 +152,13 @@ def func_insns(code, va, end=None, limit=4096):
     A switch's `jmp [reg*4 + table]` extends it to the furthest case target, and disassembly stops at
     the first jump table (MSVC places the tables after the function's code)."""
     out, reach, table_at = [], va, None
+    stop_at_end = os.environ.get("HARNESS_STOP_AT_END") == "1"
     for ins in md.disasm(code[:limit], va):
         if table_at is not None and ins.address >= table_at:
+            break
+        # Opt-in (HARNESS_STOP_AT_END=1): a function whose last instruction is a backward `jmp` (a shared
+        # tail placed last) never ends by itself; stop at the next known start instead.
+        if stop_at_end and end is not None and ins.address >= end and ins.address > va:
             break
         out.append(ins)
         is_imm = bool(ins.operands) and ins.operands[0].type == capstone.x86.X86_OP_IMM
@@ -173,8 +178,8 @@ def func_insns(code, va, end=None, limit=4096):
             tail = ins.mnemonic == "jmp" and ins.address >= reach and (t < va or (end is not None and t >= end))
             if tail:
                 break
-            if t > va:
-                reach = max(reach, t)
+            if t > va and not (end is not None and t >= end):
+                reach = max(reach, t)       # (a jump out of the function, e.g. a conditional tail call, doesn't extend it)
         if ins.mnemonic in ("ret", "jmp") and ins.address >= reach:
             if ins.mnemonic == "ret" or not is_imm:
                 break

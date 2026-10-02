@@ -102,3 +102,17 @@ int CLobbyClient::LockGame()
     m_busy = true;
     return GetRequestStatus();
 }
+
+// FUNCTION: 0x001bd970
+// Looks an id up in the list at m_3f0 (entries start with the id) and returns the entry's
+// record at +0x198, or 0.
+void *CLobbyClient::FindListEntry(int id)
+{
+    LobbyListUpdate(m_3f0);
+    for (int i = 0; i < LobbyListCount(m_3f0); i++) {
+        int *entry = (int *)LobbyListGet(m_3f0, i);
+        if (entry && *entry == id)
+            return (char *)entry + 0x198;
+    }
+    return 0;
+}

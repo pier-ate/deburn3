@@ -11,6 +11,7 @@ class C_vt_003AB540 : public CFeWidget
 public:
     void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)
     void Release();                     // 0xC1E60
+    void Func_C1ED0(const unsigned short *text, const char *tag);   // 0xC1ED0 (this and tag on the stack, text=EDX, ret 8) (W4C: added; placeholder name)
 
     char          m_0C[0x860 - 0x0C];
     CFeSpriteDef *m_860;                // +0x860 on layer m_layer + 1

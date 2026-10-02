@@ -52,6 +52,20 @@ public:
     void Start(int mode, int a);        // 0x15B690 (this=EAX, mode=ECX, a=EDX)
 };
 
+// A decaying sine wave (six floats; static instances at 0x003F7140, 0x003F7158 and 0x004A1DDC).
+struct CBlendWave
+{
+    float m_start;                      // +0x00 time it starts
+    float m_duration;                   // +0x04 decay time (0: no decay)
+    float m_amplitude;                  // +0x08
+    float m_freq;                       // +0x0C half-cycles per second
+    float m_freq2;                      // +0x10 modulating frequency (0: none)
+    float m_decayPower;                 // +0x14
+};
+
+// 0x0015BC50 (wave=ESI, t on the stack, caller-pop, returns XMM0).
+float BlendWaveValue(const CBlendWave *wave, float t);
+
 extern float g_blendFrom0;              // 0x003F7200
 extern float g_blendFrom1;              // 0x003F7174
 extern float g_blendFrom3;              // 0x003F71D4

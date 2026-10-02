@@ -1,6 +1,8 @@
 // A player-flow blend object (config/tu_split.csv tu 443, 0x15B670-0x15BD10, vtable 0x3AA118).
-// Not decompiled: Update (0x15B750) and its wave helper (0x15BC50). Placeholder names.
+// Not decompiled: Update (0x15B750). Placeholder names.
+#include <math.h>
 #include "camera/flowblend.h"
+#include "core/maths.h"
 
 // FUNCTION: 0x0015b670 ?Reset@C_vt_003AA118@@
 void C_vt_003AA118::Reset()
@@ -45,4 +47,22 @@ bool C_vt_003AA118::Begin(float t)
         break;
     }
     return true;
+}
+
+// FUNCTION: 0x0015bc50
+// sin(pi f t), scaled by an amplitude that decays to 0 over m_duration and optionally modulated
+// by a second sine; 0 before m_start.
+float BlendWaveValue(const CBlendWave *wave, float t)
+{
+    if (wave->m_start > t)
+        return 0.0f;
+    float amplitude;
+    if (wave->m_duration > 0.0f)
+        amplitude = pow(1.0f - (t - wave->m_start) / wave->m_duration, wave->m_decayPower) * wave->m_amplitude;
+    else
+        amplitude = wave->m_amplitude;
+    float value = Sin(wave->m_freq * t * 3.1415927f) * amplitude;
+    if (wave->m_freq2 != 0.0f)
+        value = Sin(wave->m_freq2 * t * 3.1415927f) * value;
+    return value;
 }

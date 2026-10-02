@@ -24,19 +24,17 @@
 #include "frontend/C_vt_003AB598.h"
 #include "frontend/C_vt_003AB5A8.h"
 #include "frontend/C_vt_003AB5B0.h"
+#include "frontend/C_vt_003AB578.h"
+#include "frontend/C_vt_003AB4B8.h"
+#include "frontend/C_vt_003AB4E8.h"
+#include "frontend/C_vt_003AB488.h"
+#include "frontend/C_vt_003AB5C8.h"
 #include "frontend/C_vt_003AB5D8.h"
 
 // I11 (CFeWidget, include/frontend/feheap.h): slot 0 pops 4 bytes of arguments, slot 1 (Release)
 // none. The widgets with known layouts have their own headers (included above); the rest are
 // opaque here: the base takes 0xC bytes (vptr, m_next, m_layer, m_active, m_0B).
 #define DECLARE_WIDGET_METHODS public:     void Slot0(int arg);     void Release();
-
-class C_vt_003AB488 : public CFeWidget       // size <= 0xe0
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0xd4];
-};
 
 class C_vt_003AB490 : public CFeWidget       // size <= 0x2c
 {
@@ -70,9 +68,12 @@ class C_vt_003AB4A8 : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 public:
+    void Func_ECA20(const void *a, const void *b, const void *c, const void *d);   // 0xECA20 (this and four pointers on the stack, ret 0x14) (W4C: added; placeholder name)
+    void Func_ED6C0();                  // 0xED6C0 (this on the stack, ret 4) (W4C: added; placeholder name)
     // 0xED8A0 (thiscall, ret 4): lights the arrows (0 both, 1 the first, 2 the second) while
     // g_feArrowsEnabled is set.
     void SetArrows(int which);
+    void Func_ED140();                  // 0xED140 (this ECX) (W4C: added; placeholder name)
 
     void                *m_0c;          // +0x0C the 2D text object
     int                  m_10;          // +0x10
@@ -85,13 +86,6 @@ public:
     struct CFeSpriteDef *m_arrow0;      // +0x34
     struct CFeSpriteDef *m_arrow1;      // +0x38
     int                  m_3c;
-};
-
-class C_vt_003AB4B8 : public CFeWidget       // size <= 0x258
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x24c];
 };
 
 // A masked-entry box (g_widgetMgr+0x7634, the last widget): a background panel, a row of four
@@ -110,15 +104,6 @@ public:
     int                     m_1C;
     struct CFeSpriteDef    *m_textSprite;   // +0x20
     struct CFeSpriteDef    *m_extra;    // +0x24
-};
-
-class C_vt_003AB4E8 : public CFeWidget       // size <= 0x100
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char             m_data0C[0x14];
-    C_vt_003A9AEC    m_component;          // +0x20
-    char             m_data70[0x90];
 };
 
 class C_vt_003AB4F0 : public CFeWidget       // size <= 0x70
@@ -211,6 +196,9 @@ private:
 class C_vt_003AB520 : public CFeWidget       // size <= 0x1c8
 {
     DECLARE_WIDGET_METHODS
+public:
+    // 0xE9DA0 (this and six arguments on the stack, ret 0x1C): (re)builds the widget.
+    void Setup(int a, int b, int c, int d, int e, int f);
 private:
     char m_data[0x1bc];
 };
@@ -249,6 +237,14 @@ public:
     // replaces the declaration above.
     void Setup(float x, float y, float itemH, float gap, struct CFeListPos *list,
                struct CMenuItem *items, bool b1C, float width, bool flag);
+    void Func_F1DB0();                  // 0xF1DB0 (this ECX) (W4C: added; placeholder name)
+    // 0xF1160 (this and index on the stack, selected=CL, width=XMM5, ret 8): redraws item `index`;
+    // callers pass the widget's own float at +0xBC (Width()).
+    void RefreshItem(int index, bool selected, float width);
+    float Width() const { return *(const float *)(m_data + 0xB0); }                         // +0xBC
+    // The screens read these two fields directly (0x7A1C0, 0x76740).
+    struct CMenuItem *Items() const { return *(struct CMenuItem * const *)(m_data + 4); }  // +0x10
+    int Selected() const { return *(const int *)(m_data + 0x98); }                          // +0xA4
 private:
     char m_data[0xcc];
 };
@@ -263,19 +259,13 @@ private:
     char m_data[0x2c];
 };
 
-class C_vt_003AB578 : public CFeWidget       // size <= 0x40
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x34];
-};
-
 class C_vt_003AB588 : public CFeWidget       // size <= 0x5c
 {
     DECLARE_WIDGET_METHODS
 public:
     // 0xE2D80 (this ESI, list ECX, items EDX): a list of menu entries (W4C: added).
     void Setup(struct CFeListPos *list, struct CMenuItem *items);
+    void Func_E3980();                                      // 0xE3980 (this ECX) (W4C: added)
 private:
     char m_data[0x50];
 };
@@ -332,13 +322,6 @@ public:
     struct CFeSpriteDef *m_20;          // +0x20
     struct CFeSpriteDef *m_root;        // +0x24
     char                 m_28[0x38 - 0x28];
-};
-
-class C_vt_003AB5C8 : public CFeWidget       // size <= 0xd8
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0xcc];
 };
 
 class C_vt_003AB5D0 : public CFeWidget       // size <= 0xb8

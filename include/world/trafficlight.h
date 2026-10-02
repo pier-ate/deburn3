@@ -7,23 +7,52 @@
 
 #include "world/distancetable.h"
 
-// 0x0063DCB0: traffic cars, 0x50 bytes each.
+struct CTrafficFrame;
+
+// CTrafficCar::m_flags
+enum { CARFLAG_PENDING_LINK = 4, CARFLAG_FREE = 8 };
+
+// 0x0063DCB0: traffic cars (lane records), 0x50 bytes each. Reset by 0x1A0940. traffic/trafficcar.h's
+// CTrafficRoute is a second view of the same record (TODO(merge)).
 struct CTrafficCar
 {
-    char          m_pad00[0x10];
+    float         m_00;                 // +0x00
+    float         m_04;                 // +0x04
+    float         m_08;                 // +0x08 5
+    float         m_0C;                 // +0x0C -5
     float         stopDistance;         // +0x10 distance to the stop line, -1 when not stopping
-    char          m_pad14[0x2C - 0x14];
+    float         m_14;                 // +0x14 5
+    float         m_18;                 // +0x18
+    float         m_1C;                 // +0x1C
+    float         m_20;                 // +0x20
+    float         m_24;                 // +0x24
+    float         m_lateral;            // +0x28 lateral offset from the lane centre (dodging)
     float         m_2C;                 // +0x2C
     float         pathParam;            // +0x30
-    char          m_pad34[0x41 - 0x34];
+    float         m_34;                 // +0x34
+    int           m_38;                 // +0x38
+    unsigned short m_3C;                // +0x3C
+    unsigned short m_3E;                // +0x3E
+    unsigned char m_owner;              // +0x40 vehicle that claimed this car's lane slot, 0xFF = none
     unsigned char path;                 // +0x41 index into g_paths
-    char          m_pad42[0x44 - 0x42];
+    unsigned char m_42;                 // +0x42
+    unsigned char m_43;                 // +0x43
     unsigned char behind;               // +0x44 previous car on the lane, 0xFF = none
     unsigned char ahead;                // +0x45 next car on the lane, 0xFF = none
     unsigned char mode;                 // +0x46 1 = driving, 2 = stopping at a light
-    char          m_pad47[2];
-    unsigned char m_49;                 // +0x49
-    char          m_pad4A[0x50 - 0x4A];
+    unsigned char m_47;                 // +0x47
+    unsigned char m_48;                 // +0x48
+    unsigned char m_49;                 // +0x49 index of this car (g_trafficFrames)
+    unsigned char m_4A;                 // +0x4A
+    unsigned char m_flags;              // +0x4B (CARFLAG_*)
+    unsigned char m_4C;                 // +0x4C
+    unsigned char m_4D;                 // +0x4D
+    char          m_pad4E[2];
+
+    void Reset();                       // 0x001A0940 (this=EAX)
+    void Unlink();                      // 0x001A06F0 (this on the stack, ret 4): drops this car from the lights' queues
+    void UpdateFrame();                 // 0x0019FF80 (this=ECX): GetFrame(pathParam, &g_trafficFrames[m_49])
+    void GetFrame(float t, CTrafficFrame *out);     // 0x0019FFA0 (this=ECX, ret 8; not decompiled)
 };
 extern CTrafficCar g_trafficCars[];     // 0x0063DCB0
 

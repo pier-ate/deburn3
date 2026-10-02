@@ -35,6 +35,11 @@ static void CallLerp() { g_lr = Lerp(g_la, g_lb, g_lt); }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CallLerp();
+    // 0x17F90F: this pushed, colour=ECX (an owner field), dir=EDX (a local copy).
+    {
+        CVec4 dir = g_vel;
+        g_streak->Update(g_pos, dir);
+    }
     // 0x182040: this in EAX, pos in EDX, nine pushes, result tested in AL.
     if (g_streak->AddSegment(g_sp, g_sc, g_sf[0], g_sf[1], g_sf[2], g_sf[3], g_sf[4], g_sf[5], g_flagA, g_flagB))
         g_sOut++;

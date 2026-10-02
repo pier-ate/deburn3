@@ -1,0 +1,39 @@
+// Harness driver for src/hud/C_vt_003AB374.cpp (letterbox widget).
+#include "hud/letterboxwidget.h"
+
+// Stand-ins for globals owned by other TUs.
+CRaceObj       g_race;                  // 0x004A71A0 (current, sub)
+CTextBank     *g_textBank;
+CFont         *g_hudFont;
+CRaceState     g_raceState;
+CPlayerCar     g_playerCars[2];
+int            g_numPlayers;
+float          g_hudGridRight, g_hudGridLeft;
+CVec4          g_hudBarColour, g_hudColourHi, g_hudWhite, g_hudColourLo, g_hudColourMid;
+CVec2          g_hudAnchors[9], g_hudSlideDirs[9];
+int            g_language;
+wchar_t        g_minusSign, g_decimalPoint;
+CTexDict      *g_hudTextures;
+CPlayerInput **g_playerInputs;
+float          g_padTime, g_worldTime;
+bool           g_hudShowIcon;
+CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
+unsigned int   g_2dBatchCount;
+
+CTexture      *g_hudBarTexture;         // 0x00464658
+CVec2          g_uvTopLeft;             // 0x0056FD98
+CVec2          g_uvBottomRight;         // 0x0056FDA0
+const int      g_messageTextIds[16] = { 0x697, 0x699 };    // 0x0039E978
+
+CLetterboxWidget g_letterbox;           // 0x003FF2C8 (owned by the HUD manager TU)
+CHudWidget *g_widget = &g_letterbox;
+float g_t;
+bool g_in;
+int g_a, g_b;
+
+extern "C" __declspec(dllexport) void HarnessEntry(int i)
+{
+    if (i)
+        g_letterbox.Init(0, 0, 6);      // 0x5332F: push 0; eax=6; ecx=0; esi=this
+    g_widget->SetFade(g_t, g_in, g_a, g_b);     // the vtable's slot 1
+}

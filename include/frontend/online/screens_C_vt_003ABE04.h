@@ -1,0 +1,32 @@
+// The "report player" screen C_vt_003ABE04 (g_screenMgr+0x6BE0; strings PERS, language, TYPE):
+// a menu of report reasons for a player (m_mode 1: the lobby's "rept" record is built by hand,
+// otherwise CLobbyClient::ReportPlayer is used). Source: src/frontend/online/C_vt_003ABE04.cpp.
+#ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABE04_H
+#define FRONTEND_ONLINE_SCREENS_C_VT_003ABE04_H
+
+#include "frontend/online/onlinescreens.h"
+
+// 0x97FF0: dst = fmt with %1 = *a and %2 = *b (a=EAX, dst, fmt and b on the stack); null texts read as "".
+void OnlineFormatPair(const unsigned short *const *a, unsigned short *dst, const unsigned short *fmt,
+                      const unsigned short *const *b);
+
+class COnlineScreen3ABE04 : public CScreen
+{
+public:
+    void Slot0();                       // 0x97AF0 (this ECX)
+    void Slot1();                       // 0x20CD0 (the shared empty function)
+    bool Activate(const unsigned short *persona, int mode);  // 0x977D0 (callers: online flow states)
+    void PollList();                    // 0x97B40 (this on the stack, ret 4): up/down/accept/back on the reasons
+    void PollDone();                    // 0x97E30 (this on the stack, ret 4): waits for the confirmation prompt
+    void PollPrompt();                  // 0x97EE0 (this ESI): the "send report?" prompt
+
+    CMenuItem  m_items[8];              // +0x04 (8 bytes each: text, enabled, highlight)
+    CFeListPos m_list;                  // +0x44 pos, count
+    const unsigned short *m_title;      // +0x48 "%1 - %2" formatted title
+    const char *m_persona;              // +0x4C
+    int        m_state;                 // +0x50 0: choosing, 1: prompt, 2: waiting
+    int        m_mode;                  // +0x54 1: report by hand (the game's own record)
+};
+typedef char CheckSize_COnlineScreen3ABE04[sizeof(COnlineScreen3ABE04) == 0x58 ? 1 : -1];
+
+#endif

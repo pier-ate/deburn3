@@ -2,23 +2,23 @@
 #include "audio/vehicleaudiomgr.h"
 
 // Virtual methods owned by other TUs (vehicleaudio.cpp, vehicleaudioai.cpp, ...).
-void CVehicleAudio::Init(int, int, int) {}
+bool CVehicleAudio::Init(CgsID, int) { return false; }
 void CVehicleAudio::Update(int) {}
 void CVehicleAudio::Stop() {}
-void CVehicleAudio::Load(int, int) {}
+void CVehicleAudio::Load(CgsID) {}
 void CVehicleAudio::Release() {}
-void CVehicleAudioAI::Init(int, int, int) {}
+bool CVehicleAudioAI::Init(CgsID, int) { return false; }
 void CVehicleAudioAI::Update(int) {}
 void CVehicleAudioAI::Stop() {}
-void CVehicleAudioAI::Load(int, int) {}
+void CVehicleAudioAI::Load(CgsID) {}
 void CVehicleAudioAI::Release() {}
 void CVehicleAudioAI::Pause() {}
-void CVehicleSoundBank::Play(int, int, int, int) {}
+bool CVehicleSoundBank::Play(char, CgsID, int) { return false; }
 void CVehicleSoundBank::Set(int, int, int, int) {}
 void CVehicleSoundBank::Update() {}
 void CVehicleSoundBank::Stop() {}
 void CVehicleSoundBank::Release() {}
-void CVehicleSoundSlot::Play(int, int, int, int) {}
+bool CVehicleSoundSlot::Play(char, CgsID, int) { return false; }
 void CVehicleSoundSlot::Set(int, int, int, int) {}
 void CVehicleSoundSlot::Update() {}
 void CVehicleSoundSlot::Stop() {}

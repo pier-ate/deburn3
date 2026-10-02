@@ -1,0 +1,25 @@
+// Harness driver for src/frontend/screens/screens_002.cpp.
+#define SS_GLOBALS
+#define SS_FADE
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_D4700
+#define SS_C4AC0
+#define SS_CA090
+#define SS_FINDVEHICLE
+#include "screen_standins.h"
+#include "frontend/femode.h"
+#include "assets/vehicledb.h"
+
+bool g_fe_5A3759;
+CFeHelpText g_fe_46889C;
+volatile int g_drvSink;
+
+extern "C" __declspec(dllexport) void HarnessEntry(int n)
+{
+    // Callers 0x66B70: this=ECX, canRestart=AL, b pushed.
+    if (n == 1)
+        g_drvSink = g_screenMgr.m_s0C0C.Open(false, true);
+    else
+        g_drvSink = g_screenMgr.m_s0C0C.Open(g_race.current->mode->CanRestart(), false);
+}

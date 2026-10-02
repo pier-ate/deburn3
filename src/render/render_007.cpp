@@ -10,6 +10,7 @@
 #include "render/trails.h"
 #include "core/conv.h"
 #include "race/playerflow.h"
+#include "vehicle/collisionhull.h"     // Vec4Min
 
 // FUNCTION: 0x000340e0 ?Lerp@@YA?AUCVec4@@ABU1@0M@Z  (NONMATCHING: header body spills a/b through pointer locals; this copy names the parameters in the asm)
 // With `mov esi, a` / `mov edi, b` naming the reference parameters directly, the copy matches
@@ -21,6 +22,39 @@ HEADER_INLINE(CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t))
 
 bool g_trailsPassB;                     // 0x0045D190
 bool g_trailsPassA;                     // 0x0045D191
+
+// FUNCTION: 0x00035a80
+// Per-frame set-up: the two colours (scaled, clamped, alpha 1) and the normalised direction.
+// The direction's z takes y again (as in the game).
+void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
+{
+    CStreakStyle *style = Style();
+    CVec4 limit;
+    if (style->bright) {
+        limit.x = 1.99f;
+        limit.y = 1.99f;
+        limit.z = 1.99f;
+    } else {
+        limit.x = 1.0f;
+        limit.y = 1.0f;
+        limit.z = 1.0f;
+    }
+    limit.w = 1.0f;
+    ColourA() = colour * style->scaleA;
+    ColourB() = colour * Style()->scaleB;
+    ColourA().w = 1.0f;
+    ColourB().w = 1.0f;
+    ColourA() = Vec4Min(ColourA(), limit);
+    ColourB() = Vec4Min(ColourB(), limit);
+    CVec4 d = dir;
+    d.x = dir.x;
+    d.y = Style()->dirY * dir.y;
+    d.z = dir.z;
+    d.Normalise();
+    Dir()[0] = d.x;
+    Dir()[1] = d.y;
+    Dir()[2] = d.y;
+}
 
 // FUNCTION: 0x00035c00  (NONMATCHING: convention; the game has this=EAX, pos=EDX, colour on the stack; ours this=ECX, pos=EAX, colour=EDX)
 // Pinning colour (CONV_STACK_ASM) moves it to the stack but `this`/pos stay ECX/EAX; putting pos

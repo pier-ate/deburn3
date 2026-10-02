@@ -20,20 +20,74 @@ struct CPlayerFlowPart
     void Reset();                       // 0x166EB0 (race_002; this=ECX)
 };
 
-// A camera/replay request (16 bytes at CPlayerFlow+0x50), filled by the flow states.
-struct CFlowCamera
+// One key of a flow camera track (0x20 bytes): when it starts and how to move into it.
+struct CCamKey
 {
-    int  target;                        // +0x00
-    int  time;                          // +0x04
-    int  mode;                          // +0x08
-    bool active;                        // +0x0C
-
-    void Start();                       // 0x166F80 (not decompiled; this=EBX)
-    void Update();                      // 0x167040 (not decompiled; this=EAX)
+    float          time;                // +0x00
+    char           pad04[0x14 - 0x04];
+    unsigned int   flags;               // +0x14 bit 31 = valid, 0xF0 = move type, 0x300 = event, 0xC00 = ...
+    char           pad18[0x20 - 0x18];
 };
 
-// Bits of CPlayerFlow::m_flags.
-enum { PLAYERFLOW_FLAG_400 = 0x400 };
+// A camera/replay track at CPlayerFlow+0x50 (placeholder names). The first 16 bytes are the
+// request the flow states fill in (keys, count, mode, live flag); the runtime state follows it
+// (CFlowCameraTrack, 0x20 bytes in all, overlaying CPlayerFlow's padding at +0x60).
+struct CFlowCamera
+{
+    int  target;                        // +0x00 really CCamKey *keys
+    int  time;                          // +0x04 really the number of keys
+    int  mode;                          // +0x08 0 = by race progress, 1/2 = by flow time, 3 = off
+    bool active;                        // +0x0C driven by the race (otherwise by the frame clock)
+
+    void Start();                       // 0x166F80 (this=EBX)
+    void Update();                      // 0x167040 (this=EAX)
+};
+
+struct CFlowCameraTrack : CFlowCamera
+{
+    CPlayerFlow *flow;                  // +0x10
+    float        now;                   // +0x14
+    int          index;                 // +0x18 current key
+    bool         pending;               // +0x1C the current key still has to be entered
+
+    CCamKey *Keys() const { return (CCamKey *)target; }
+    bool Advance();                     // 0x167150 (this=EDI)
+};
+
+// A timer of the flow at CPlayerFlow+0x920 (placeholder): Elapsed() (0x0015D6C0, this=ECX, result in
+// XMM0) switches on `mode`.
+struct CFlowTimer
+{
+    char  pad000[0x160];
+    char *owner;                        // +0x160
+    float f164;                         // +0x164
+    float f168;                         // +0x168 (CPlayerFlow+0xA88)
+    float f16C;                         // +0x16C
+    int   i170;                         // +0x170 (CPlayerFlow+0xA90)
+    int   i174;                         // +0x174 (CPlayerFlow+0xA94)
+    char  pad178[0x184 - 0x178];
+    int   mode;                         // +0x184
+
+    float Elapsed();                    // 0x0015D6C0
+    // 0x0015D090: this, 0xC and a flag on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
+    void Start(int mode, int i170, float f168, int i174, int i180);
+};
+
+// Bits of CPlayerFlow::m_flags: bit n is set while sub-state n (CPlayerFlow::m_states[n]) is active.
+enum { PLAYERFLOW_FLAG_400 = 0x400, PLAYERFLOW_FLAG_2000 = 0x2000 };
+
+enum { kPlayerFlowNumStates = 20 };
+
+// A sub-state of the flow (placeholder interface): slot 2 enters it with the flow's message
+// context, slot 3 leaves it.
+class CFlowState
+{
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void Enter(void *context);  // +0x08
+    virtual void Leave(int arg);        // +0x0C
+};
 
 // MERGE ITEM (include/game/raceobj.h): CRaceObj member array at +0x28980.
 struct CPlayerFlow : CStateMachine
@@ -41,21 +95,46 @@ struct CPlayerFlow : CStateMachine
     CPlayerFlowPart  m_part;            // +0x18
     char             m_pad34[0x50 - 0x18 - sizeof(CPlayerFlowPart)];
     CFlowCamera      m_camera;          // +0x50
-    char             m_pad60[0xB70 - 0x60];
+    char             m_pad60[0xC8 - 0x60];
+    float            m_c8;              // +0xC8
+    char             m_padCC[0xF9 - 0xCC];
+    bool             m_f9;              // +0xF9
+    char             m_padFA[0x250 - 0xFA];
+    char             m_context[0x50];   // +0x250 handed to CFlowState::Enter
+    CFlowState      *m_states[kPlayerFlowNumStates];   // +0x2A0
+    char             m_pad2F0[0x920 - 0x2F0];
+    CFlowTimer       m_timer;           // +0x920
+    char             m_pad_aa8[0xAB8 - 0x920 - sizeof(CFlowTimer)];
+    CCamKey         *m_ab8;             // +0xAB8 key the camera is on
+    char             m_padABC[0xAC4 - 0xABC];
+    CCamKey         *m_ac4;             // +0xAC4 key it is moving to
+    char             m_padAC8[0xB70 - 0xAC8];
     int              m_b70;             // +0xB70 racer index (copied from m_racer)
     char             m_padB74[0xB80 - 0xB74];
     int              m_b80;             // +0xB80
-    char             m_padB84[0xC20 - 0xB84];
+    char             m_padB84[0xC18 - 0xB84];
+    bool             m_c18;             // +0xC18
+    bool             m_c19;             // +0xC19
+    char             m_padC1A[0xC20 - 0xC1A];
     unsigned __int64 m_flags;           // +0xC20 (cleared by 0x1680E5)
-    char             m_padC28[0xC30 - 0xC28];
+    float            m_c28;             // +0xC28
+    char             m_padC2C[0xC30 - 0xC2C];
     int              m_index;           // +0xC30 (0x1680FF: stride 0x1050 records at 0x737710)
     int              m_racer;           // +0xC34 index into g_raceState.racers / g_racerSlots
-    char             m_padC38[0xC47 - 0xC38];
+    char             m_padC38[0xC40 - 0xC38];
+    int              m_c40;             // +0xC40 current sub-state
+    bool             m_c44;             // +0xC44 sub-states are live (enter/leave are called)
+    char             m_padC45;
+    bool             m_c46;             // +0xC46
     bool             m_c47;             // +0xC47 set while the 0x3A9C3C state runs
     char             m_padC48[0xC50 - 0xC48];
 
     bool TestFlag(int bit) const;       // 0x36220 (this=ESI, bit=ECX; src/render/render_007.cpp)
-    void Func_167CE0(int what);         // 0x167CE0 (not decompiled; this=ESI, what on the stack, ret 4)
+    void Func_167CE0(int what);         // 0x167CE0 (this=ESI, what on the stack, ret 4)
+    void LeaveSubState(int index);      // 0x167C90 (this=ESI, index in EDI)
+    virtual void Shutdown();            // 0x167BE0 (thunk to CStateMachine::Shutdown 0x1B41F0)
+    bool CanContinue();                 // 0x167BF0 (this=ESI)
+    float ProgressPercent();            // 0x167E10 (this=EAX, result in XMM0)
 };
 typedef char CheckSize_CPlayerFlow[sizeof(CPlayerFlow) == 0xC50 ? 1 : -1];
 

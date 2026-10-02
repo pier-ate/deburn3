@@ -2,6 +2,19 @@
 #include "soundcore.standins.h"
 #include "audio/sfxplayer.h"
 #include "debug/entitymgr.h"
+#include "vehicle/carentity.h"
+#include "game/raceobj.h"
+#include "audio/audiogame.h"
+#include "audio/listener.h"
+extern C_vt_003AD188 g_listenerCtl[2];
+C_vt_003AD188 *volatile g_listenerPtr = &g_listenerCtl[1];
+volatile bool g_resetOk;
+CAudioGame *volatile g_audioGamePtr;
+
+CRaceObj g_race;
+void *volatile harness_escape_race_ad188 = &g_race;
+const char *GetGameBankName();
+const char *volatile g_bankOut;
 
 CSfxPlayer g_sfx;
 float g_engineDuckTime, g_worldTime;
@@ -10,11 +23,14 @@ void *volatile harness_escape_ad188[] = {&g_sfx, &g_engineDuckTime, &g_worldTime
 volatile int g_sink;
 volatile int g_level, g_medal;
 volatile bool g_ding;
+CCarEntity *volatile g_carOther, *volatile g_carSelf;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pitch, int channel)
 {
     g_sfx.Play(channel, id, vol, pitch, true, 0.0f);
     g_sfx.Play(g_sfx.m_channelA, id, vol, pitch, false, 0.5f);
+    g_sfx.PlayTakedownHit(0);
+    g_sfx.PlayTakedownHit(g_level);
     g_sfx.PlayCount();
     g_sfx.PlayTakedown(g_level);
     g_sfx.PlayTakedown(4);
@@ -37,6 +53,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_sfx.PlayPlayerJoin();
     g_sfx.PlayPlayerLeft();
     g_sfx.PlayGameStart();
+    g_sfx.Func_141700(g_carOther, g_carSelf);
     g_sfx.PlayMulti();
     g_sfx.PlayNMulti();
     g_sfx.PlaySteal();
@@ -44,5 +61,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_sfx.PlayHBreak();
     g_sfx.PlayCBreak();
     g_sfx.PlaySpeedUp();
+    g_bankOut = GetGameBankName();
+    g_audioGamePtr->Init();
+    g_resetOk = g_listenerPtr->Reset(g_level);
+    if (g_sfx.LoadBanks(false))
+        g_sink++;
+    if (g_sfx.LoadBanks(g_ding))
+        g_sink++;
     g_sink++;
 }

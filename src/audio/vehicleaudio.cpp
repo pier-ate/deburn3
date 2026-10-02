@@ -1,0 +1,484 @@
+// Player-car engine sound and the shared engine-layer code (provisional; config/tu_split.csv
+// tu 395, 0x135F40-0x13E640, .CRT$XCU segment 376; header blocks H1 H2 H3 H5 H4).
+#include <string.h>
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/conv.h"
+#include "audio/vehicleaudiomgr.h"
+#include "audio/soundmgr.h"
+#include "audio/sfxplayer.h"
+#include <stdio.h>
+#include "core/valuedb.h"
+#include "cg1/cgsid.h"
+
+// FUNCTION: 0x0013e4f0
+// Stops every layer voice (this on the stack) and drops the bank.
+void CEngineLayers::Stop()
+{
+    CONV_STACK_THIS();
+    if (m_voices[0]) {
+        for (int i = 0; i < 6; i++) {
+            if (((CVoice *)m_voices[i])->IsPlaying()) {
+                CSfxVoice *v = m_voices[i];
+                RwSoundStop(v->sound, 0);
+                RwSoundSetCallback(v->sound, 0);
+                v->active = false;
+                v->level = 0.0f;
+                v->flags &= 1;
+            }
+            CSfxVoice *v = m_voices[i];
+            RwSoundStop(v->sound, 0);
+            RwSoundSetCallback(v->sound, 0);
+            v->active = false;
+            v->level = 0.0f;
+            v->flags = 0;
+            m_voices[i] = 0;
+        }
+    }
+    memset(m_sounds, 0, sizeof(m_sounds));
+    if (m_bank) {
+        g_soundMgr.m_banks.Unload(m_bank);
+        m_bank = 0;
+    }
+}
+
+static const CgsID kEngineDecelId = 0x62072381C4000000ui64;    // sound looked up in the decel bank (0x0039C0A0)
+
+// FUNCTION: 0x0013e5b0
+// Loads the deceleration bank (name=EAX, this=EDI) and forgets the sound that was playing.
+bool CEngineDecel::Init(const char *name)
+{
+    if (!m_bank && name) {
+        m_bank = g_soundMgr.m_banks.Load(name, 0, 0x2000);
+        if (!m_bank)
+            return false;
+        m_sound = FindBankSound(&kEngineDecelId, m_bank, 0);
+    }
+    m_rpm = 0.0f;
+    m_level = 0.0f;
+    CVoice *voice = m_voice;
+    if (voice && voice->m_id == m_voiceId) {
+        CSfxVoice *v = (CSfxVoice *)voice;
+        RwSoundStop(v->sound, 0);
+        RwSoundSetCallback(v->sound, 0);
+        v->active = false;
+        v->level = 0.0f;
+        v->flags &= 1;
+        m_voice = 0;
+    }
+    return true;
+}
+
+// Takes a voice record from the free list (inlined at 0x13DBC0).
+static inline CSfxVoice *AllocVoice()
+{
+    if (g_numFreeVoices > 0) {
+        g_numFreeVoices--;
+        g_voiceRecords[g_freeVoiceList[g_numFreeVoices]].flags |= 1;
+        return (CSfxVoice *)&g_voiceRecords[g_freeVoiceList[g_numFreeVoices]];
+    }
+    return 0;
+}
+
+// FUNCTION: 0x0013dbc0  (NONMATCHING: the voice record's flags are or-ed through [eax+0x37] after `add eax, base`; ours folds the base into the displacement; tried: pointer local, CSfxVoice cast, memset vs stores)
+// Loads the generic bank, takes six voices and looks up the three layer sounds (this on the stack).
+bool CEngineLayers::Load()
+{
+    CONV_STACK_THIS();
+    if (!m_bank) {
+        m_bank = g_soundMgr.m_banks.Load(g_genericBankPath, 0, 0x2000);
+        if (!m_bank)
+            return false;
+    }
+    if (!m_voices[0]) {
+        CSfxVoice **voice = m_voices;
+        for (int n = 6; n != 0; n--)
+            *voice++ = AllocVoice();
+    }
+    if (!m_sounds[0]) {
+        CSound **sound = m_sounds;
+        const CEngineLayerCfg *cfg = g_engineLayerCfg;
+        for (int n = 3; n != 0; n--)
+            *sound++ = FindBankSound(&(cfg++)->id, m_bank, 0);
+    }
+    memset(&m_state[0], 0, 4 * sizeof(int));
+    memset(&m_state[4], 0, 6 * sizeof(int));
+    return true;
+}
+
+// The racer fields read here (TODO(merge): game/racers.h's CRacer).
+struct CRacerVA
+{
+    char   pad0000[0x40];
+    CVec3f m_soundPos;                  // +0x40
+    char   pad004C[0x10B8 - 0x4C];
+    int    m_gearCount;                 // +0x10B8 counts gear changes
+    char   pad10BC[0x18FD - 0x10BC];
+    bool   m_drifting;                  // +0x18FD
+};
+
+// The game calls the CSoundParams constructor out of line here (0x1CD180, this=EAX) and expands
+// it inline in UpdateVoiceD below, as in audio_003.cpp.
+#pragma inline_depth(0)
+// FUNCTION: 0x00137d90  (NONMATCHING: the game loads the voice separately in each arm (ESI / EDX) so the racer is copied EAX->ESI and the sound object arrives in ECX; ours hoists one voice load and takes the racer in EBX; tried: two arm orders)
+// Moves the voice of the loop with the car, or stops it once it has finished (this=ECX, racer=EAX).
+void CVehicleAudio::UpdateVoiceC(CRacer *racer, CVehicleAudio *va)
+{
+    if (va->m_voiceC) {
+        if (!((CVoice *)va->m_voiceC)->IsPlaying()) {
+            if (va->m_idC == ((CVoice *)va->m_voiceC)->m_id)
+                ((CVoice *)va->m_voiceC)->Stop();
+        } else if (va->m_idC == ((CVoice *)va->m_voiceC)->m_id) {
+            CSoundParams params;
+            const CRacerVA *r = (const CRacerVA *)racer;
+            params.m_x = r->m_soundPos.x;
+            params.m_y = r->m_soundPos.y;
+            params.m_z = r->m_soundPos.z;
+            ((CVoice *)va->m_voiceC)->SetParams(&params);
+            return;
+        }
+        va->m_voiceC = 0;
+    }
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x00137e20
+// The drift loop: started while the racer drifts, moved with the car, faded out afterwards
+// (this=EBX, racer=EAX).
+void CVehicleAudio::UpdateVoiceD(CRacer *racer, CVehicleAudio *va)
+{
+    const CRacerVA *r = (const CRacerVA *)racer;
+    if (r->m_drifting) {
+        CSoundParams params;
+        params.m_x = r->m_soundPos.x;
+        params.m_y = r->m_soundPos.y;
+        params.m_z = r->m_soundPos.z;
+        if (!va->m_voiceD) {
+            params.m_priority = 1;
+            params.m_looped = true;
+            params.m_volume = 0.0f;
+            params.m_sound = va->m_soundD;
+            if (va->m_soundD)
+                va->m_voiceD = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
+        } else {
+            ((CVoice *)va->m_voiceD)->SetParams(&params);
+        }
+    } else if (va->m_voiceD) {
+        CVoice *voice = (CVoice *)va->m_voiceD;
+        voice->flags37 |= 4;
+        voice->m_fadeA = voice->m_fadeB = 0.1f;
+        va->m_voiceD = 0;
+    }
+}
+
+// FUNCTION: 0x00136120
+// Per-frame update of the player car's engine sound.
+void CVehicleAudio::Update(int a)
+{
+    CRacer *racer = (CRacer *)a;
+    UpdateCommon(racer);
+    UpdateEngine(racer);
+    UpdateGearSound(racer);
+    m_decel.Update(racer, (const CEngineDecelCfg *)m_cfg);
+}
+
+// FUNCTION: 0x00136160  (NONMATCHING: the game stores m_decel.m_bank/m_sound before loading the vtable for Release(); ours loads the vtable first; tried: store order, this->Release())
+// Stops the car's voices and releases the deceleration bank, the layers and the sound slot.
+void CVehicleAudio::Stop()
+{
+    for (int i = 0; i < 4; i++) {
+        CSfxVoice *voice = (CSfxVoice *)m_voices[i];
+        m_ids[i] = 0;
+        if (voice) {
+            RwSoundStop(voice->sound, 0);
+            RwSoundSetCallback(voice->sound, 0);
+            voice->active = false;
+            voice->level = 0.0f;
+            voice->flags &= 1;
+            m_voices[i] = 0;
+        }
+    }
+    if (m_decel.m_bank)
+        g_soundMgr.m_banks.Unload(m_decel.m_bank);
+    m_decel.m_bank = 0;
+    m_decel.m_sound = 0;
+    this->Release();
+    m_layers.Stop();
+    if (m_slot) {
+        m_slot->Update();
+        if (m_slot)
+            m_slot->m_inUse = false;
+        m_slot = 0;
+    }
+}
+
+#pragma inline_depth(0)
+// FUNCTION: 0x00136c50  (NONMATCHING: register allocation of the voice/zero registers in the tail: game keeps the voice in EDX across the params ctor and zero in ESI; ours ESI and EDI; tried: store order, comparison direction)
+// Plays the gear-change sound when the racer's gear counter has gone up, and keeps its voice with
+// the car (this=EBX, racer on the stack).
+void CVehicleAudio::UpdateGearSound(CRacer *racer)
+{
+    const CRacerVA *r = (const CRacerVA *)racer;
+    if (m_prevGear != 0 && m_prevGear != -1 && r->m_gearCount > m_prevGear) {
+        CSoundParams params;
+        params.m_volume = m_cfg->m_gearVolume;
+        params.m_sound = m_sound18C;
+        params.m_x = r->m_soundPos.x;
+        params.m_y = r->m_soundPos.y;
+        params.m_z = r->m_soundPos.z;
+        params.m_priority = 4;
+        m_voice190 = g_soundMgr.m_player.Play(&params);
+        if (m_voice190) {
+            m_voice190->SetMixLevels(1.0f, 1.0f, 0.0f, 0.0f, 0.708f, 0.708f, 1);
+            m_id194 = m_voice190->m_id;
+        }
+    }
+    m_prevGear = r->m_gearCount;
+    if (m_voice190 && m_voice190->IsPlaying() && m_voice190->m_id == m_id194) {
+        CSoundParams params;
+        params.m_x = r->m_soundPos.x;
+        params.m_y = r->m_soundPos.y;
+        params.m_z = r->m_soundPos.z;
+        m_voice190->SetParams(&params);
+        return;
+    }
+    m_voice190 = 0;
+    m_id194 = 0;
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x00136460
+// Drops the ValueDB registrations of the car's tuning block and frees the block.
+void CVehicleAudio::Release()
+{
+    if (m_registered) {
+        UnregisterValue(&m_cfg->m_24);
+        UnregisterValue(m_cfg);
+        UnregisterValue(&m_cfg->m_decel.m_minRise);
+        UnregisterValue(&m_cfg->m_decel.m_maxRise);
+        UnregisterValue(&m_cfg->m_decel.m_fadeStart);
+        UnregisterValue(&m_cfg->m_decel.m_fadeEnd);
+        UnregisterValue(&m_cfg->m_decel.m_trigger);
+        UnregisterValue(&m_cfg->m_decel.m_maxFall);
+        UnregisterValue(&m_cfg->m_decel.m_volMin);
+        UnregisterValue(&m_cfg->m_decel.m_volMax);
+        UnregisterValue(&m_cfg->m_gearVolume);
+        if (m_registered) {
+            m_cfg->m_inUse = false;
+            int numCfgs = g_numVehicleCfgs - 1;
+            m_cfg = 0;
+            g_numVehicleCfgs = numCfgs;
+            m_registered = false;
+        }
+    }
+}
+
+// An int variable registered by hand (0x1AEDB0 plus the entry set-up), as in ai/aituning.cpp.
+// TODO(merge): belongs in core/valuedb.h.
+static __forceinline void RegisterIntValue(int *var, const char *name, const char *group, const char *cfg)
+{
+    CValueRegistry *r = &g_valueDB->m_registry;
+    CValueEntry *e = r->Register(name, group, cfg, 0);
+    e->type = VALUE_INT;
+    e->var = var;
+    e->count = 0;
+    *(int *)&e->min = 0;
+    *(int *)&e->max = 0;
+    r->Apply(e);
+    if (r->IsFileEnabled(cfg) == true) {
+        r->Notify(e);
+    } else {
+        e->type = VALUE_FREE;
+        r->m_count--;
+    }
+}
+
+// FUNCTION: 0x00136210
+// Picks the tuning block of the car model and registers its values with the ValueDB
+// (../Export/ValueDB/VehicleAudio/<model>.cfg).
+void CVehicleAudio::Load(CgsID id)
+{
+    FindConfig(id);
+    if (m_registered) {
+        char name[16];
+        CgsIDToTrimmedString(id, name);
+        sprintf(m_cfgPath, "../Export/ValueDB/VehicleAudio/%s.cfg", name);
+        g_valueDB->m_registry.RegisterFloat("Car Volume", "VehicleAudio", &m_cfg->m_24, m_cfgPath, 0.0f, 0.0f, 0, 0);
+        RegisterIntValue(&m_cfg->m_decel.m_offsetRange, "Wave Attack Offset", "VehicleAudio/Turbo", m_cfgPath);
+        g_valueDB->m_registry.RegisterFloat("Rpm to Turbo Falloff Lag", "VehicleAudio/Turbo", &m_cfg->m_decel.m_minRise, m_cfgPath, 0.0f, 0.0f, 0, 0);
+        g_valueDB->m_registry.RegisterFloat("Rpm to Turbo Rising Lag", "VehicleAudio/Turbo", &m_cfg->m_decel.m_maxRise, m_cfgPath, 0.0f, 0.0f, 0, 0);
+        g_valueDB->m_registry.RegisterFloat("Rpm to Turbo Min Rpm", "VehicleAudio/Turbo", &m_cfg->m_decel.m_fadeStart, m_cfgPath, 0.0f, 0.0f, 0, 0);
+        g_valueDB->m_registry.RegisterFloat("Rpm to Turbo Max Rpm Volume", "VehicleAudio/Turbo", &m_cfg->m_decel.m_fadeEnd, m_cfgPath, 0.0f, 0.0f, 0, 0);
+        g_valueDB->m_registry.RegisterFloat("Dump Valve Kick-in Min Falloff", "VehicleAudio/Turbo", &m_cfg->m_decel.m_trigger, m_cfgPath, 0.0f, 0.0f, 0, 0);
+        g_valueDB->m_registry.RegisterFloat("Dump Valve Kick-in Max Falloff", "VehicleAudio/Turbo", &m_cfg->m_decel.m_maxFall, m_cfgPath, 0.0f, 0.0f, 0, 0);
+        g_valueDB->m_registry.RegisterFloat("Dump Valve Volume Min", "VehicleAudio/Turbo", &m_cfg->m_decel.m_volMin, m_cfgPath, 0.0f, 0.0f, 0, 0);
+        g_valueDB->m_registry.RegisterFloat("Dump Valve Volume Max", "VehicleAudio/Turbo", &m_cfg->m_decel.m_volMax, m_cfgPath, 0.0f, 0.0f, 0, 0);
+        g_valueDB->m_registry.RegisterFloat("Gear Change Volume", "VehicleAudio", &m_cfg->m_gearVolume, m_cfgPath, 0.0f, 0.0f, 0, 0);
+    }
+}
+
+// Releases a looping voice without clearing the owner's pointer (the stores come later).
+static inline void StopLoop(CSfxVoice *v)
+{
+    RwSoundStop(v->sound, 0);
+    RwSoundSetCallback(v->sound, 0);
+    v->active = false;
+    v->level = 0.0f;
+    v->flags &= 1;
+}
+
+static const CgsID kEngineSoundD = 0xA3A389300F680000ui64;     // looked up for the drift loop (0x0039BE18)
+
+// FUNCTION: 0x00136f80
+// Shared initialisation of the player and AI car sounds (this=ECX): looks up the boost sounds,
+// stops the voices and loads the layers.
+bool CVehicleAudio::InitCommon(CgsID id, int c)
+{
+    m_gain = 1.0f;
+    CgsID boostLoop = CgsIDFromString("BoostLoop");
+    m_soundA4 = g_soundMgr.m_banks.FindSound(&boostLoop, 0);
+    CgsID fire = CgsIDFromString("fire");
+    m_soundA8 = g_soundMgr.m_banks.FindSound(&fire, 0);
+    CgsID boostIn = CgsIDFromString("BoostIn");
+    m_soundAC = g_soundMgr.m_banks.FindSound(&boostIn, 0);
+    CgsID boostOut = CgsIDFromString("BoostOut");
+    m_soundB0 = g_soundMgr.m_banks.FindSound(&boostOut, 0);
+    m_bc = 0;
+    m_c4 = true;
+    if (g_soundMgr.m_surround && !g_surroundTuned) {
+        g_vehicleTuned479EC0 = g_vehicleTuned479EC0 * 0.625f;
+        g_surroundTuned = true;
+    }
+    CSfxVoice *voice = m_voiceB;
+    if (voice)
+        StopLoop(voice);
+    voice = m_voiceA;
+    m_voiceB = 0;
+    if (voice)
+        StopLoop(voice);
+    voice = m_voiceC;
+    m_voiceB = 0;
+    m_7c = 0;
+    if (voice)
+        StopLoop(voice);
+    voice = m_voiceD;
+    m_voiceC = 0;
+    if (voice) {
+        voice->flags |= 4;
+        ((CVoice *)voice)->m_fadeA = ((CVoice *)voice)->m_fadeB = 0.1f;
+        m_voiceD = 0;
+    }
+    m_id88 = -1;
+    m_idC = -1;
+    m_timer = 0.0f;
+    m_soundD = g_soundMgr.m_banks.FindSound(&kEngineSoundD, 0);
+    if (!m_cfg)
+        Load(id);
+    return m_layers.Load();
+}
+
+static const CgsID kEngineSoundId = 0x711E55A786FFF9C0ui64;    // the engine sound in the generic bank (0x0039BD30)
+
+// Takes a free sound set: the wave-dictionary bank first, then the five slots (inlined at 0x135F40).
+static __forceinline CVehicleSoundSet *AllocSoundSet()
+{
+    CVehicleSoundBank *banks = &g_vehicleAudioMgr.m_bank;
+    for (unsigned i = 0; i < 1; i++) {
+        if (!banks[i].m_inUse) {
+            banks[i].m_inUse = true;
+            return &banks[i];
+        }
+    }
+    CVehicleSoundSlot *slots = g_vehicleAudioMgr.m_slots;
+    for (unsigned i = 0; i < 5; i++) {
+        if (!slots[i].m_inUse) {
+            slots[i].m_inUse = true;
+            return &slots[i];
+        }
+    }
+    return 0;
+}
+
+// FUNCTION: 0x00135f40  (NONMATCHING: the voice-release loop uses ECX/EDX where the game uses EAX/ECX and the sound-set search ends 3 bytes shorter; everything else lines up; tried: forceinline search, unsigned loop counters, explicit release statements)
+// Sets the player car's engine sound up: sound set, deceleration bank and engine sound.
+bool CVehicleAudio::Init(CgsID id, int c)
+{
+    bool ok = InitCommon(id, c);
+    if (g_soundMgr.m_surround && !m_boostBoosted) {
+        m_cfg->m_gearVolume = m_cfg->m_gearVolume * 1.2f;
+        if (m_cfg->m_gearVolume > 1.0f)
+            m_cfg->m_gearVolume = 1.0f;
+        m_boostBoosted = true;
+    } else {
+        m_boostBoosted = false;
+    }
+    if (ok) {
+        if (!m_slot)
+            m_slot = (CVehicleSoundSlot *)AllocSoundSet();
+        char kind = m_kind;
+        ok = m_slot->Play(kind, id, c);
+        if (ok) {
+            ok = m_decel.Init(m_slot->m_bank->m_name);
+            m_sound18C = FindBankSound(&kEngineSoundId, m_slot->m_bank, 0);
+            if (!m_sound18C)
+                m_sound18C = g_soundMgr.m_banks.FindSound(&kEngineSoundId, 0);
+        }
+    }
+    m_prevGear = 0;
+    m_voice190 = 0;
+    for (int i = 0; i < 4; i++) {
+        CSfxVoice *voice = (CSfxVoice *)m_voices[i];
+        m_ids[i] = 0;
+        if (voice) {
+            RwSoundStop(voice->sound, 0);
+            RwSoundSetCallback(voice->sound, 0);
+            voice->active = false;
+            voice->level = 0.0f;
+            voice->flags &= 1;
+            m_voices[i] = 0;
+        }
+    }
+    return ok;
+}
+
+// FUNCTION: 0x001371a0  (NONMATCHING: one instruction: the game forms the new block's address with `lea eax,[eax+0x479EC8]` where ours emits `add eax, imm` (1 byte shorter); the rest is identical; tried: pointer arithmetic forms, loop shapes)
+// Finds the tuning block of a car model that another car of the same kind already loaded, or takes
+// a free one and fills in its defaults (this=ECX, id on the stack).
+void CVehicleAudio::FindConfig(CgsID id)
+{
+    unsigned char i;
+    for (i = 0; i < 6; i++) {
+        if (g_vehicleCfgs[i].m_id == id && g_vehicleCfgs[i].m_kind == m_kind && g_vehicleCfgs[i].m_inUse) {
+            m_cfg = &g_vehicleCfgs[i];
+            m_registered = false;
+            return;
+        }
+    }
+    if (!m_cfg) {
+        for (i = 0; i < 6; i++) {
+            if (g_vehicleCfgs[i].m_inUse)
+                continue;
+            CVehicleAudioCfg *cfg = g_vehicleCfgs + i;
+            m_cfg = cfg;
+            cfg->m_decel.m_minRise = -100.0f;
+            cfg->m_decel.m_maxRise = 100.0f;
+            cfg->m_decel.m_trigger = -100.0f;
+            cfg->m_decel.m_maxFall = -1000.0f;
+            cfg->m_decel.m_fadeStart = 2000.0f;
+            cfg->m_decel.m_fadeEnd = 7500.0f;
+            cfg->m_decel.m_volMin = 0.0f;
+            cfg->m_decel.m_volMax = 0.0f;
+            cfg->m_gearVolume = 0.5f;
+            cfg->m_decel.m_offsetRange = 0;
+            cfg->m_kind = 0;
+            cfg->m_inUse = false;
+            cfg->m_id = 0;
+            cfg->m_24 = 1.0f;
+            m_cfg->m_id = id;
+            m_cfg->m_inUse = true;
+            m_cfg->m_kind = m_kind;
+            g_numVehicleCfgs++;
+            m_registered = true;
+            break;
+        }
+    }
+}

@@ -1,0 +1,159 @@
+// Letterbox widget (provisional; config/tu_split.csv tu 98, 0x509B0-0x511C0, .CRT$XCU seg 92,
+// vtable 0x3AB374). 0x50BB0 in the start list is not a function: it is the middle of Rebuild.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "hud/letterboxwidget.h"
+#include "core/conv.h"
+
+#include <float.h>
+
+// TU-local data (seg 92: entries 1554-1559).
+static CVec2 s_topPos(0.0f, 0.0f);                                  // 0x004A2570 (statically zero)
+static CVec2 s_bottomPos(0.0f, kScreenHeight * 0.875f);             // 0x004A2580
+static CVec2 s_topSize(kScreenWidth, kScreenHeight * 0.125f);       // 0x0054F7C8
+static CVec2 s_bottomSize(kScreenWidth, kScreenHeight * 0.125f);    // 0x0054F7B0
+static CVec2 s_promptPos(kScreenWidth - 30.0f, kScreenHeight * 0.875f - 16.0f);   // 0x0054F7A0
+static CVec2 s_lineSize(kScreenWidth, 2.0f);                        // 0x003FD170
+
+void Draw2DSprite(CHudSprite *spr, void *ctx);                      // 0x001C1930
+
+// FUNCTION: 0x000509b0  (NONMATCHING: Init gets an EBP frame with `and esp,-8` once Rebuild calls SetImage/Setup (the game has none, so `parent` is in EBP there and pool+2 is spilled); tried: promptPool local, Rebuild without CONV_STACK_THIS, trivial Rebuild bodies)
+bool CLetterboxWidget::Init(int player, int anchor, int flags)
+{
+    CHudWidget::Init(3, player, 6, 0, anchor, flags);
+    CHudView *view = &m_owner->players[m_player].view;
+    CHudSprite *parent = (CHudSprite *)view->layer;
+    int pool = m_poolId;
+    int promptPool = pool + 2;
+    m_progress = &g_raceState.racerPool[player].progress;
+    view->pools[pool].flags = 8;
+    m_topBar = view->AllocSprite(pool, parent);
+    m_topLine = view->AllocSprite(pool, parent);
+    m_bottomBar = view->AllocSprite(pool, parent);
+    m_bottomLine = view->AllocSprite(pool, parent);
+    m_prompt = view->AllocSprite(promptPool, parent);
+    Rebuild(2);
+    HudLetterboxFlag(m_owner) = true;
+    return true;
+}
+
+// FUNCTION: 0x00050a70  (NONMATCHING: constants 0.0/1.0 hoisted to the function entry instead of loaded per branch; stack layout of the colour/pivot locals; tried: separate pivot per branch, per-call colour locals, w-first black colour)
+void CLetterboxWidget::Rebuild(int mode)
+{
+    CONV_STACK_THIS();
+    CHudView *view = &m_owner->players[m_player].view;
+    int pool = m_poolId + 2;
+    const wchar_t *text = 0;
+
+    if (mode == 3) {
+        CVec4 white;
+        white.x = white.y = white.z = white.w = 1.0f;
+        CVec2 pivot(0.0f, 0.0f);
+        m_topBar->SetImage(&s_topPos, &pivot, &s_topSize, &white, g_hudBarTexture, &g_uvTopLeft,
+                           &g_uvBottomRight, 0);
+        m_bottomBar->SetImage(&s_bottomPos, &pivot, &s_bottomSize, &white, g_hudBarTexture,
+                              &g_uvTopLeft, &g_uvBottomRight, 0);
+        int id = RaceMessageId(m_progress);
+        if (id != -1)
+            text = g_textBank->strings[g_messageTextIds[id]];
+    } else {
+        CHudSprite *top = m_topBar;
+        top->pos = s_topPos - s_topSize * CVec2(0.0f, 0.0f);
+        top->size = s_topSize;
+        CVec4 black;
+        black.w = 1.0f;
+        black.x = 0.0f;
+        black.y = 0.0f;
+        black.z = 0.0f;
+        top->colour = black;
+        top->draw = Draw2DSprite;
+        CHudSprite *bottom = m_bottomBar;
+        bottom->pos = s_bottomPos - s_bottomSize * CVec2(0.0f, 0.0f);
+        bottom->size = s_bottomSize;
+        bottom->colour = black;
+        bottom->draw = Draw2DSprite;
+    }
+
+    // The glowing edge lines: a blue-white centre fading to black at the outer quarters.
+    {
+        CVec2 anchor(s_topPos.x, s_topPos.y + s_topSize.y);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec4 centre;
+        centre.x = 0.47f;
+        centre.y = 0.72f;
+        centre.z = 1.0f;
+        centre.w = 1.0f;
+        CVec4 outer;
+        outer.x = outer.y = outer.z = 0.0f;
+        outer.w = 1.0f;
+        ((CFeBarSprite *)m_topLine)->Setup(&anchor, &pivot, &s_lineSize, &centre, 0.0f, &outer);
+    }
+    {
+        CVec2 anchor(s_bottomPos.x, s_bottomPos.y + s_bottomSize.y);
+        CVec2 pivot(0.0f, 1.0f);
+        CVec4 outer;
+        outer.x = outer.y = outer.z = 0.0f;
+        outer.w = 1.0f;
+        CVec4 centre;
+        centre.x = 0.47f;
+        centre.y = 0.72f;
+        centre.z = 1.0f;
+        centre.w = 1.0f;
+        ((CFeBarSprite *)m_bottomLine)->Setup(&anchor, &pivot, &s_lineSize, &centre, 0.0f, &outer);
+    }
+
+    CVec4 clear;
+    clear.x = clear.y = clear.z = clear.w = 0.0f;
+    if (text) {
+        CVec2 one(1.0f, 1.0f);
+        m_prompt->SetPromptText(g_hudFont, text, &s_promptPos, &one, &clear, 1, 1, 0, 36.0f, 1,
+                                FLT_MAX);
+        view->pools[pool].flags = 0;
+        return;
+    }
+    CHudSprite *prompt = m_prompt;
+    prompt->pos = s_promptPos - CVec2(0.0f, 0.0f);
+    prompt->size = CVec2(1.0f, 1.0f);
+    prompt->colour = clear;
+    prompt->draw = Draw2DSprite;
+    view->pools[pool].flags = 1;
+}
+
+// FUNCTION: 0x00050f60  (NONMATCHING: register allocation; the game keeps fadeIn in EBX and spills the view pointer, here the view takes EBX and fadeIn is reloaded; tried: scalar vs CVec2-temporary maths, local copy of fadeIn, lazy view)
+void CLetterboxWidget::SetFade(float t, bool fadeIn, int state, int prevState)
+{
+    CHudView *view = &m_owner->players[m_player].view;
+    int pool = m_poolId + 2;
+    if ((t == 1.0f && !fadeIn) || (t == 0.0f && fadeIn)) {
+        if (state != prevState)
+            Rebuild(state);
+        SetVisible(fadeIn);
+    }
+    if (fadeIn)
+        t = 1.0f - t;
+
+    float slide = t * 0.0f;
+    CVec2 top = s_topPos;
+    CVec2 topMove(slide, s_topSize.y * t);
+    CVec2 topAt = top - topMove;
+    m_topBar->pos = topAt;
+    m_topLine->pos = CVec2(s_topPos.x, topAt.y + s_topSize.y);
+
+    CVec2 bottom = s_bottomPos;
+    CVec2 bottomMove(slide, s_bottomSize.y * t);
+    CVec2 bottomAt = bottom + bottomMove;
+    m_bottomBar->pos = bottomAt;
+    m_bottomLine->pos = CVec2(s_bottomPos.x, bottomAt.y - 2.0f);
+    m_bottomBar->pos = bottomAt + bottomMove;
+
+    if (!(view->pools[pool].flags & 1)) {
+        CHudSprite *prompt = m_prompt;
+        CVec2 anchor = s_promptPos;
+        CVec2 pos(anchor.x + slide - prompt->size.x,
+                  anchor.y + (kScreenHeight - s_promptPos.y) * t - prompt->size.y);
+        prompt->pos = pos;
+        CVec4 colour;
+        colour.x = colour.y = colour.z = 1.0f;
+        colour.w = 1.0f - t;
+        prompt->colour = colour;
+    }
+}

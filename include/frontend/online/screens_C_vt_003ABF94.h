@@ -1,0 +1,68 @@
+// The online lobby / race-room screen C_vt_003ABF94 (src/frontend/online/C_vt_003ABF94.cpp,
+// 0x92160-0x95F10). Layout from the member offsets in 0x921A0 / 0x923F0 / 0x95510.
+#ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABF94_H
+#define FRONTEND_ONLINE_SCREENS_C_VT_003ABF94_H
+
+#include "frontend/online/onlinescreens.h"
+#include "frontend/feicons.h"
+
+class COnlineScreen3ABF94 : public CScreen
+{
+public:
+    void Slot0();                       // 0x923F0
+    void Slot1();                       // 0x20CD0 (the shared empty function)
+    // 0x92160 (this EAX, textId ESI, value and enabled on the stack, ret 8): appends a menu entry.
+    void AddEntry(int textId, int value, bool enabled);
+    void EnterBrowse();                 // 0x95430 (this EAX): state 2, re-opens the list widgets
+    void CloseBusyDialog();             // 0x92E70 (this ESI): states 7 and 9
+    void PollDialog4();                 // 0x93890 (this on the stack, ret 4): state 4
+    void PollDialog8();                 // 0x93AF0 (this on the stack, ret 4): state 8
+    void PollDialog14();                // 0x95EE0 (this on the stack, ret 4): state 0x14
+
+    struct SEntry
+    {
+        const unsigned short *text;     // +0x00
+        bool                  enabled;  // +0x04
+        char                  pad[3];
+    };
+
+    char   m_pad04[0x5c - 0x04];
+    CFeListPos m_view;                  // +0x5C first visible entry, entries (the scroll bar's list)
+    char   m_pad60[0x64 - 0x60];
+    SEntry m_entries[17];               // +0x064 (8 bytes each)
+    int    m_state;                     // +0x0EC
+    int    m_pad0f0;
+    int    m_values[17];                // +0x0F4
+    char   m_pad138[0x150 - 0x138];
+    bool   m_150;                       // +0x150
+    bool   m_answer;                    // +0x151 the last prompt answer
+    bool   m_152;                       // +0x152
+    bool   m_answered;                  // +0x153
+
+    int    m_numEntries;                // +0x154
+    void  *m_buf158;                    // +0x158 (0x8A8 bytes from the screen heap, g_fe_559278)
+    int    m_textBase;                  // +0x15C
+};
+
+typedef char CheckSize_COnlineScreen3ABF94[sizeof(COnlineScreen3ABF94) == 0x160 ? 1 : -1];
+
+
+// Placeholders for state inside widgets (owners unknown).
+extern int   g_fe_555994;               // 0x00555994 parent id for the sprite
+extern struct CFeSpriteDef *g_fe_55599C;    // 0x0055599C sprite allocated while browsing
+extern bool  g_fe_5559A4;               // 0x005559A4
+extern const CVec2 g_feListPivot;       // 0x00404DF8 {0.5, 0}
+extern const CVec2 g_feListAnchor;      // 0x00404DF0 {600, 112}
+
+
+// Prompt answer callbacks (the lobby / buddy library calls them with the outcome; cdecl, address-taken).
+void LobbyPromptCb0(bool ok);           // 0x94E90
+void LobbyPromptCb1(bool ok);           // 0x94F10
+void LobbyPromptCb3(bool ok);           // 0x95010
+void LobbyPromptCb4(bool ok);           // 0x95090
+void LobbyPromptCb5(bool ok);           // 0x95110
+void LobbyPromptCb6(bool ok);           // 0x95E60
+void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen);   // 0x94DF0 (state 10: the confirm prompt)
+void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen);   // 0x94F90
+
+#endif

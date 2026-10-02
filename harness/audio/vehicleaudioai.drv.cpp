@@ -10,8 +10,8 @@ CPlayerSlot g_playerSlots[6];
 void *volatile harness_escape_vaai[] = {&g_raceState, &g_playerSlots};
 
 // Virtual slots this TU doesn't define (standard thiscall, clobber the scratch registers).
-void CVehicleAudioAI::Init(int a, int b, int c) { g_coreSink = a + b + c; g_coreFp(); }
-void CVehicleAudioAI::Load(int a, int b) { g_coreSink = a + b; g_coreFp(); }
+bool CVehicleAudioAI::Init(CgsID id, int c) { g_coreSink = (int)id + (int)(id >> 32) + c; g_coreFp(); return c != 0; }
+void CVehicleAudioAI::Load(CgsID id) { g_coreSink = (int)id + (int)(id >> 32); g_coreFp(); }
 void CVehicleAudioAI::Release() { g_coreSink = m_idleFrames; g_coreFp(); }
 
 // 0x1372F0 shared update: thiscall, racer pushed, ret 4.
@@ -20,10 +20,10 @@ typedef void (CVehicleAudioAI::*PFN_VAAI_Update)(CRacer *);
 PIN_METHOD(CVehicleAudioAI, UpdateCommon, PFN_VAAI_Update);
 
 // 0x13E4F0: this on the stack, ret 4.
-void CEngineLayers::Stop() { CONV_STACK_THIS(); g_coreFp(); g_coreSink = m_pad[0]; }
+void CEngineLayers::Stop() { CONV_STACK_THIS(); g_coreFp(); g_coreSink = m_state[0]; }
 
 // The sound-slot vtable (I17), owned by audio_014.
-void CVehicleSoundSlot::Play(int a, int b, int c, int d) { g_coreSink = a + b + c + d; g_coreFp(); }
+bool CVehicleSoundSlot::Play(char kind, CgsID id, int c) { g_coreSink = kind + (int)id + (int)(id >> 32) + c; g_coreFp(); return c != 0; }
 void CVehicleSoundSlot::Set(int a, int b, int c, int d) { g_coreSink = a + b + c + d; g_coreFp(); }
 void CVehicleSoundSlot::Update() { g_coreSink = 7; g_coreFp(); }
 void CVehicleSoundSlot::Stop() { g_coreSink = 8; g_coreFp(); }

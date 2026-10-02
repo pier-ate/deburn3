@@ -339,12 +339,13 @@ wchar_t *IntToWStr(wchar_t *out, unsigned value, int minDigits, wchar_t separato
 }
 
 // ---- 0x1C19A0 CHudSprite::SetImage (this on the stack, ret 0x18; size=ECX, pivot=EDI, uv1=EDX)
-//      The stand-in gets pivot=ESI (the game's body uses ESI as a temporary); all other roles match.
+//      The body of the matched front-end copy (harness/frontend/widgets/fe_setimage.h): dword copies of
+//      the UVs, which give the game's registers (pivot=EDI; the earlier stand-in got ESI).
 void HudDrawImage(CHudSprite *spr, void *ctx) { spr->v = 3.0f; }
 
-void CHudSprite::SetImage(const CVec2 *pos, const CVec4 *colour, CTexture *texture,
-                          const CVec2 *uv0, int flags, const CVec2 *size, const CVec2 *pivot,
-                          const CVec2 *uv1)
+void CHudSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
+                          const CVec4 *colour, CTexture *texture, const CVec2 *uv0,
+                          const CVec2 *uv1, int flags)
 {
     CONV_STACK_THIS();
     CONV_STACK(pos);
@@ -352,10 +353,13 @@ void CHudSprite::SetImage(const CVec2 *pos, const CVec4 *colour, CTexture *textu
     CONV_STACK(texture);
     CONV_STACK(uv0);
     CONV_STACK(flags);
-    *(CTexture **)((char *)this + 0x30) = texture;
-    *(int *)((char *)this + 0x34) = flags;
-    *(CVec2 *)&u = *uv0;
-    *(CVec2 *)((char *)this + 0x28) = *uv1;
+    int *raw = (int *)this;
+    raw[0xC] = (int)texture;
+    raw[0xD] = flags;
+    raw[8] = ((const int *)uv0)[0];
+    raw[9] = ((const int *)uv0)[1];
+    raw[0xA] = ((const int *)uv1)[0];
+    raw[0xB] = ((const int *)uv1)[1];
     CVec2 off = *size * *pivot;
     this->pos = *pos - off;
     this->size = *size;

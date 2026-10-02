@@ -8,6 +8,7 @@
 struct RwSound;                         // RenderWare audio voice handle
 struct CVoice;                          // audio engine voice (audio/soundparams.h)
 struct CCarEntity;                      // vehicle/carentity.h
+struct CVec4;                           // core/vec4.h
 
 // The first local racer's car (0x0073C610 = g_raceState.racerPool[0] + 0x2440, i.e. its
 // CRaceProgress + 0x1370). TODO(merge): a field of game/racers.h's CRaceProgress.
@@ -73,6 +74,11 @@ struct CSfxPlayer
     int        m_channelA;              // +0x78
     int        m_channelB;              // +0x7C
 
+    // 0x00140110 (this=ESI, inGame=AL): resets the cues and swaps the front-end bank (m_channelB)
+    // for the game mode's bank (m_channelA) or back; false while a bank is still being released.
+    bool LoadBanks(bool inGame);
+    void Init();                        // 0x0013FE10 (this=EAX; registers Sound/HUD.cfg)
+
     // 0x00141010: plays a sound id on a channel (channel=EAX; `this` unused; ret 0x18).
     void Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade);
 
@@ -117,6 +123,14 @@ struct CSfxPlayer
     void PlayHBreak();                  // 0x00141810 (this=ESI) HBREAK
     void PlayCBreak();                  // 0x00141840 CBREAK
     void PlaySpeedUp();                 // 0x00141870 SPEEDUP
+    // +0x38: the takedown cue's volume (0x140D30). TODO(header): a float field inside pad20.
+    float &TakedownVolume() { return *(float *)(pad20 + (0x38 - 0x20)); }
+    void PlayTakedownHit(int level);    // 0x00140D30 (this=ESI, level=EAX) TDOWN, pitch by level
+    // 0x00140480: a positional cue for two cars (this on the stack, pos=EAX, other on the stack,
+    // car=EDX, ret 8). Sets +0x54 to 30 frames.
+    void Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *car);
+    // 0x00141700: Func_140480 at `car`'s position (this and other on the stack, car=EDX, ret 8).
+    void Func_141700(CCarEntity *other, CCarEntity *car);
 
     void PlayTimerTick(float volume);       // 0x001418A0 (this=ESI, ret 4)
     void PlayCountdownTick5(float left);    // 0x00141950 (this=EDI, ret 4)

@@ -78,6 +78,21 @@ inline float Abs(float x)
     return x;
 }
 
+// Integer absolute value in inline asm (cdq / xor / sub): the argument and the result both live
+// in stack slots, as in the world streamer (0x19D100).
+inline int AbsInt(int x)
+{
+    int r;
+    __asm {
+        mov     eax, x
+        cdq
+        xor     eax, edx
+        sub     eax, edx
+        mov     r, eax
+    }
+    return r;
+}
+
 inline float Sin(float x)
 {
     float r;

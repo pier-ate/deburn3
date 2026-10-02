@@ -5,11 +5,15 @@
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
 
+struct CVec2f;
+
 class C_vt_003AB580 : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)
     void Release();                     // 0xCD560
+    // 0xCD350 (this=ESI, a=EAX, b=ECX): lays the six sprites out (a and b are CVec2 pairs).
+    void Setup(const CVec2f *a, const CVec2f *b);
 
     CFeSpriteDef *m_sprites[6];         // +0x0C
     char          m_24[0x40 - 0x24];

@@ -8,6 +8,8 @@
 #define WORLD_WORLDSTREAM_H
 
 #include "core/defs.h"
+#include "core/vec4.h"
+#include "assets/idlist.h"
 
 enum { kBlockReady = 2 };
 
@@ -70,10 +72,25 @@ struct SStreamIndex
     SStreamSection *m_sections;         // +0x58
 };
 
+// A neighbour record in a block's link table (17 of them at SStreamBlock+0x12A, 0xA9 bytes each):
+// the section offset of a neighbouring block, and whether it is usable.
+struct SStreamLink
+{
+    signed char offset;                 // +0x00
+    char        valid;                  // +0x01 1 = usable
+    char        pad02[0xA9 - 2];
+};
+enum { kStreamLinks = 17 };
+inline SStreamLink *StreamLinks(SStreamBlock *block) { return (SStreamLink *)((char *)block + 0x12A); }
+// +0x60 of a lighting block: a count; the link pass only keeps blocks where it is positive.
+inline short StreamBlockCount(SStreamBlock *block) { return *(short *)((char *)block + 0x60); }
+
 // The block pool: slots A (geometry) and B (lighting), each backed by a status-table lock.
 class CStreamPool
 {
 public:
+    bool          Open(CgsID track);                // 0x19D870 (this=EBX, track on the stack, ret 8)
+    void          Close();                          // 0x19D990 (this=ESI)
     SStreamBlock *AcquireA();                       // 0x19DA70 (this=EDI)
     void          ReleaseA(SStreamBlock *block);    // 0x19DAD0 (this=ESI, block=EDI)
     SStreamBlock *AcquireB();                       // 0x19DB30 (this=EDI)
@@ -102,6 +119,8 @@ public:
     bool StepB();                                           // 0x19CBB0 (this=EBX)
     bool StepA();                                           // 0x19CC60 (this=ESI)
     void Update();                                          // 0x19CD10 (this on the stack, ret 4)
+    bool Follow();                                          // 0x19CF20 (this=EAX)
+    void Link();                                            // 0x19D100 (this=ESI)
     int  SectionOfB(int slot);                              // 0x19CEE0 (this=ECX, slot=ESI)
     bool QueryB(int slot, const void *a, void *b);          // 0x19D360 (this=ECX, slot=ESI, ret 8)
     bool WalkB(int slot, void *fn, void *a, void *b);       // 0x19D3B0 (this=ECX, slot=ESI, ret 0xC)
@@ -113,6 +132,14 @@ public:
     {
         if ((m_loadedB == m_wantB || slot != m_loadedB % m_numB) && slot >= 0 && slot < m_numB)
             return m_blocksB[slot]->state == kBlockReady ? m_blocksB[slot] : 0;
+        return 0;
+    }
+
+    // A ready A block, or 0 (inlined everywhere, like ReadyB).
+    SStreamBlock *ReadyA(int slot)
+    {
+        if ((m_loadedA == m_wantA || slot != m_loadedA % m_numA) && slot >= 0 && slot < m_numA)
+            return m_blocksA[slot]->state == kBlockReady ? m_blocksA[slot] : 0;
         return 0;
     }
 
@@ -152,8 +179,20 @@ public:
 };
 typedef char CheckSize_CWorldStream[sizeof(CWorldStream) == 0x1CC ? 1 : -1];
 
+// The three rows (x, z, offset) of a B block's bounds test at SStreamBlock+0x70.
+struct SBlockBounds
+{
+    CVec4 x, z, offset;
+};
+// 0x19D7F0 (bounds=EAX, pos=ECX): true if x * pos.x + z * pos.z - offset is non-negative in all
+// four lanes (a position inside the block's lighting region).
+bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos);
+
 // Relocate a block's pointer table (0x19D760, table=EDX, count=EDI).
 void FixupTable(int *table, int count);
+
+struct CRacer;
+int RacerSection(CRacer *racer);        // 0x18CAF0 (racer=EAX) the stream section the racer is in, or -1
 
 extern CStreamPool   g_streamPool;      // 0x00739B60
 extern SStreamIndex *g_streamIndex;     // 0x007397B4

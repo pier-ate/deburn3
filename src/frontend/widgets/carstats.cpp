@@ -1,0 +1,123 @@
+// Front-end widget C_vt_003AB4E8, the car-stats showroom view (config/tu_split.csv tu 290,
+// 0xBFAE0-0xC1630, .CRT$XCU segment 275: headers H1 H2 H3 H5 H4 H6). (W4D)
+//
+// Not decompiled yet: 0xBFB50/0xBFBE0 (header inline matrix helpers), 0xBFCB0 (Open), 0xC0080,
+// 0xC0230, 0xC07E0, 0xC0960, 0xC1350, 0xC14D0 (Update), 0xC1530 (Release).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "core/defs.h"
+#include "core/maths.h"
+#include "core/vec4.h"
+#include "core/conv.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/fecommon.h"
+#include "frontend/feicons.h"
+#include "core/valuedb.h"
+#include "audio/sfxplayer.h"
+
+// FUNCTION: 0x000bfae0 ?AtanDeg@@YAMM@Z
+HEADER_INLINE(float AtanDeg(float t))
+
+// FUNCTION: 0x000bfb10 ??ZCVec4@@
+HEADER_INLINE(CVec4 CVec4::operator-=(const CVec4 &o))
+
+// FUNCTION: 0x000bfc40
+void C_vt_003AB4E8::Init()
+{
+    Register(1);
+    C_vt_003A9AEC *comp = &m_component;
+    comp->Reset();
+    m_fade = 0;
+    m_flash = 0;
+    m_vehicle = 0;
+    m_ac = 0;
+    m_a0 = 0;
+    m_0c = 0;
+    m_slotA = -1;
+    m_slotB = -1;
+}
+
+// FUNCTION: 0x000c0020
+void C_vt_003AB4E8::SetSelection(CgsID id, bool c)
+{
+    m_vehicle = id;
+    m_a0 = c;
+    m_ec = 0.0f;
+    m_e8 = 0;
+}
+
+// FUNCTION: 0x000c0060
+void C_vt_003AB4E8::SetSlotFlag(int v)
+{
+    if (m_slotB > -1)
+        g_feShowCars[m_slotB].flag = v;
+}
+
+// FUNCTION: 0x000c01e0
+void C_vt_003AB4E8::UnregisterValues(int slot)
+{
+    CONV_STACK_THIS();
+    UnregisterValue(&m_phys[slot][0]);
+    UnregisterValue(&m_phys[slot][1]);
+}
+
+// FUNCTION: 0x000c1270
+void C_vt_003AB4E8::StartFlash(float length)
+{
+    if (!m_flashing) {
+        m_flashTime = 0.0f;
+        m_flashing = true;
+        m_flashLength = length;
+    }
+}
+
+// FUNCTION: 0x000c12a0 (NONMATCHING one swapped operand pair: the game loads m_flashTime then adds dt from [ebp+8]; here dt is loaded first; tried: CONV_STACK, `dt + m_flashTime`, `m_flashTime += dt`, unpinned)
+void C_vt_003AB4E8::UpdateFlash(float dt)
+{
+    CONV_STACK(dt);
+    if (m_flashing) {
+        CVec4 colour;
+        colour.v = g_feWhite.v;
+        float t = m_flashTime + dt;
+        float f = t / m_flashLength;
+        m_flashTime = t;
+        if (f < 0.1333f)
+            f = f * 7.501875f;
+        else
+            f = 1.0f - (f - 0.1333f) * 1.1538018f;
+        if (t >= m_flashLength) {
+            f = 0.0f;
+            m_flashing = false;
+        }
+        colour.w = f * 0.8f;
+        m_flash->colour = colour;
+    }
+}
+
+// FUNCTION: 0x000c1530 (NONMATCHING the game loads the component's vptr (`mov eax,[edi+0x20]`) before the `xor ebx,ebx` and the two stores; one scheduling difference (4 lines); tried: pointer local, stores before/after)
+void C_vt_003AB4E8::Release()
+{
+    if (m_slotA != -1) {
+        UnregisterValues(m_slotA);
+        ((CFeShowCarIface *)&g_feShowCars[m_slotA])->Release();
+        m_slotA = -1;
+    }
+    if (m_slotB != -1) {
+        UnregisterValues(m_slotB);
+        ((CFeShowCarIface *)&g_feShowCars[m_slotB])->Release();
+        m_slotB = -1;
+    }
+    C_vt_003A9AEC *comp = &m_component;
+    m_a4 = 0;
+    m_active = false;
+    comp->Slot3();
+    if (m_fade) {
+        g_feTexDict.Free(m_fade, m_layer);
+        m_fade = 0;
+    }
+    if (m_flash) {
+        g_feTexDict.Free(m_flash, m_layer);
+        m_flash = 0;
+    }
+    ReleaseVoice(g_sfx.m_voice);
+}

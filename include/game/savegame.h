@@ -139,6 +139,9 @@ public:
     void InitFlow(int context, const CStateEntry *table, CStateClock *clock);  // 0x22660
 };
 
+// 0x189C0: puts both save flows back to idle (the front end calls it when it starts and on its way out).
+void ResetSaveFlows();
+
 extern CSaveGame       g_saveGame;      // 0x00420C88
 extern SGameProgress   g_progress;      // 0x0044D680
 extern SGameOptions    g_options;       // 0x004AE1A0 (= g_race+0x7000)

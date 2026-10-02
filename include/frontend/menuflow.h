@@ -62,6 +62,8 @@ class C_vt_003AC1B8 : public CState       // +0x120, size <= 0x18
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
+    // 0x66AC0 (`this` unused and dropped; ret 0xC): shows the car chosen for the current slot.
+    void ShowCar(CgsID car, int colour);
 };
 
 class C_vt_003AC178 : public CState       // +0x138, size <= 0x20
@@ -161,8 +163,9 @@ class C_vt_003AC1F4 : public CState       // +0x2c8, size <= 0x20
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
-private:
-    char m_data[0x8];
+
+    int m_mode;                         // +0x18 0 = choosing, 1 = a choice was opened
+    int m_1C;
 };
 
 class C_vt_003AC1D0 : public CState       // +0x2e8, size <= 0x18
@@ -181,8 +184,13 @@ class C_vt_003AC138 : public CState       // +0x318, size <= 0x20
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
+
+    int m_phase;                        // +0x18 0 = menu, 1 = a sub-screen is open, 2 = the movie plays
+    int m_1C;
 private:
-    char m_data[0x8];
+    void ResultMenu(int b);             // 0x69340 (b=EAX, this on the stack, ret 4)
+    void ResultSub(int b);              // 0x693F0 (b=EAX, this=ESI)
+    void ResultMovie(int b);            // 0x69440 (b=EAX, this=ECX)
 };
 
 class C_vt_003AC114 : public CState       // +0x338, size <= 0x18

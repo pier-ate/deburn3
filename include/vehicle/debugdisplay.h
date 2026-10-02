@@ -110,6 +110,7 @@ struct CDebugDisplay
     CDebugHullEntry hulls[8];           // +0x1B50
     unsigned int    numHulls;           // +0x1ED0
 
+    void DrawSkeletons();               // 0x00116270 (this on the stack, ret 4)
     void DrawCollisionTris();           // 0x00116E30 (this on the stack, ret 4)
     void DrawHulls();                   // 0x001170B0 (this on the stack, ret 4)
 };

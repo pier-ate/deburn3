@@ -1,0 +1,99 @@
+// Harness driver for src/audio/vehicleaudio.cpp.
+#define SOUNDCORE_MGR
+#include "soundcore.standins.h"
+#include "sfxplayer.standins.h"
+#include "audio/vehicleaudiomgr.h"
+#include "core/valuedb.h"
+
+// 0x1C9C80: this, name, flags and size on the stack, ret 0x10.
+void *CSoundBankList::Load(const char *name, int flags, int size)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(name);
+    CONV_STACK(flags);
+    CONV_STACK(size);
+    g_coreSink = (int)name + flags + size;
+    g_coreFp();
+    return (void *)m_pad[0];
+}
+
+CEngineLayerCfg g_engineLayerCfg[3];
+const char *g_genericBankPath;
+void *volatile harness_escape_va[] = {g_engineLayerCfg, &g_genericBankPath};
+
+CVoiceRec g_voiceRecords[158];
+unsigned char g_freeVoiceList[256];
+unsigned int g_numFreeVoices;
+void *volatile harness_escape_pool[] = {g_voiceRecords, g_freeVoiceList, &g_numFreeVoices};
+
+// 0x1CCDA0: this=ESI (used twice after a call).
+void CVoice::Stop() { g_coreFp(); g_coreSink = m_id; g_coreFp(); g_coreSink = m_id + flags37; }
+
+// The shared update code of this TU, not yet decompiled (callers push `this` or pass it in registers).
+void CVehicleAudio::UpdateCommon(CRacer *racer) { g_coreSink = (int)racer + m_prevGear; g_coreFp(); }
+typedef void (CVehicleAudio::*PFN_VA_Update)(CRacer *);
+PIN_METHOD(CVehicleAudio, UpdateCommon, PFN_VA_Update);
+// 0x136610: racer=EAX, this on the stack, ret 4.
+void CVehicleAudio::UpdateEngine(CRacer *racer)
+{
+    CONV_STACK_THIS();
+    g_coreSink = (int)racer;
+    g_coreFp();
+    g_coreSink = m_bc;
+}
+// 0x1CD0D0: this=ESI, seven stack arguments, ret 0x1C.
+void CVoice::SetMixLevels(float a, float b, float c, float d, float e, float f, int flag)
+{
+    CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d); CONV_STACK(e); CONV_STACK(f); CONV_STACK(flag);
+    g_coreFp();
+    g_coreSink = m_id + (int)a + (int)b + (int)c + (int)d + (int)e + (int)f + flag;
+    g_coreFp();
+    g_coreSink = m_id + flags37;
+}
+// Slots this TU doesn't define here.
+// 0x136F80 keeps the declared convention in the game (this=ECX, three stack dwords, ret 0xC).
+typedef bool (CVehicleAudio::*PFN_VA_Init)(CgsID, int);
+PIN_METHOD(CVehicleAudio, InitCommon, PFN_VA_Init);
+
+bool CVehicleSoundSlot::Play(char kind, CgsID id, int c) { g_coreSink = kind + (int)id + (int)(id >> 32) + c; g_coreFp(); return c != 0; }
+bool CVehicleSoundBank::Play(char kind, CgsID id, int c) { g_coreSink = kind + (int)id + c; g_coreFp(); return c != 0; }
+void CVehicleSoundBank::Set(int a, int b, int c, int d) { g_coreSink = a + b + c + d; g_coreFp(); }
+void CVehicleSoundBank::Update() { g_coreSink = 17; g_coreFp(); }
+void CVehicleSoundBank::Stop() { g_coreSink = 18; g_coreFp(); }
+void CVehicleSoundBank::Release() { g_coreSink = 19; g_coreFp(); }
+// The manager (0x0040E120) as raw storage: constructing it would need every vehicle sound's virtuals.
+char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
+#pragma comment(linker, "/alternatename:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=?g_vehicleAudioMgrStorage@@3PADA")
+void *volatile harness_escape_mgr = g_vehicleAudioMgrStorage;
+void CVehicleSoundSlot::Set(int a, int b, int c, int d) { g_coreSink = a + b + c + d; g_coreFp(); }
+void CVehicleSoundSlot::Update() { g_coreSink = 7; g_coreFp(); }
+void CVehicleSoundSlot::Stop() { g_coreSink = 8; g_coreFp(); }
+void CVehicleSoundSlot::Release() { g_coreSink = 9; g_coreFp(); }
+
+CPlayerSlot g_playerSlots[6];
+void *volatile harness_escape_slots = &g_playerSlots;
+
+CVehicleAudioCfg g_vehicleCfgs[6];
+void *volatile harness_escape_cfgs = g_vehicleCfgs;
+CVehicleAudio g_va;
+void *volatile harness_escape_vaobj = &g_va;
+
+bool g_surroundTuned;
+float g_vehicleTuned479EC0;
+int g_numVehicleCfgs;
+void *volatile harness_escape_vdb[] = {&g_surroundTuned, &g_vehicleTuned479EC0, (void *)&g_numVehicleCfgs, &g_valueDB};
+
+int g_sink;
+#pragma inline_depth(0)
+extern "C" __declspec(dllexport) void HarnessEntry(CVehicleAudio *va, const char *name, CRacer *racer)
+{
+    va->Update((int)racer);
+    va->Stop();
+    va->InitCommon(*(CgsID *)name, 0);               // 0x135f55: this=ECX
+    va->m_layers.Stop();
+    CVehicleAudio::UpdateVoiceC(racer, va);                        // 0x13743e: this=ECX, racer=EAX
+    CVehicleAudio::UpdateVoiceD(racer, va);                        // 0x137447: this=EBX, racer=EAX
+    g_sink += va->m_layers.Load();                  // 0x137193: this pushed
+    g_sink += va->m_decel.Init(name);               // 0x136048: name=EAX, this=EDI, test al
+}
+#pragma inline_depth()

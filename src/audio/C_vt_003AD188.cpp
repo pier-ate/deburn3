@@ -6,10 +6,208 @@
 #include "audio/sfxplayer.h"
 #include "audio/soundmgr.h"
 #include "debug/entitymgr.h"            // g_worldTime
+#include "vehicle/carentity.h"
+#include "game/raceobj.h"
+#include "audio/audiogame.h"
+#include "audio/vehicleaudiomgr.h"
+#include "audio/listener.h"
+#include "game/racers.h"
+#include "race/playerflow.h"
+#include "gamemodes/gamemode.h"
+
+// The game-mode rules object's type queries, slots 36 and 37 (+0x90/+0x94).
+// TODO(header): gamemodes/gamemode.h declares them as `void V36()`/`void V37()`; they return ints
+// (the mode type and its sub-type). This view only gives the calls the right slots and returns.
+class CGameModeTypes
+{
+public:
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
+    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
+    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
+    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
+    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23();
+    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
+    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
+    virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
+    virtual int  GetType();             // slot 36 (+0x90)
+    virtual int  GetSubType();          // slot 37 (+0x94)
+};
+
+// The in-game sound banks, one per kind of event (0x003EC230-0x003EC23C).
+const char *g_bankSingle   = "sound\\single.awd";     // 0x003EC230
+const char *g_bankRoadRage = "sound\\roadrage.awd";   // 0x003EC234
+const char *g_bankCrash    = "sound\\crash.awd";      // 0x003EC238
+const char *g_bankElim     = "sound\\elim.awd";       // 0x003EC23C
+const char *g_bankFrontEnd = "sound\\fe.awd";         // 0x003EC264
+
+// FUNCTION: 0x0013e980
+void CAudioGame::Init()
+{
+    Vehicles()->Init();
+    m_banks.Init();
+    m_1150.Init();
+    m_1a90.Init();
+    m_sfx.Init();
+    m_music.Init();
+    m_34c0 = 0.0f;
+    m_34c4 = 0.0f;
+    if (g_audio3EC970 == -1)
+        g_audio3EC970 = 0;
+    m_08 = 1;
+    m_04 = 1;
+    m_3d28 = 0;
+    m_3d2c = 0;
+    m_3d34 = 0;
+    if (g_audio3EC24C == -1)
+        g_audio3EC24C = 0;
+}
+
+// FUNCTION: 0x0013f9c0
+// The in-game bank for the current game mode (0 outside a race).
+const char *GetGameBankName()
+{
+    if (g_race.current) {
+        CGameModeTypes *mode = reinterpret_cast<CGameModeTypes *>(g_race.current->mode);
+        int type = mode->GetType();
+        int subType = mode->GetSubType();
+        switch (type) {
+        case 1:
+            return g_bankElim;
+        case 0:
+        case 4:
+            return g_bankSingle;
+        case 3:
+            return g_bankRoadRage;
+        case 6:
+            return g_bankCrash;
+        default:
+            switch (subType) {
+            case 0:
+                return g_bankSingle;
+            case 1:
+            case 2:
+                return g_bankRoadRage;
+            case 3:
+            case 4:
+            case 5:
+                return g_bankCrash;
+            }
+        }
+    }
+    return 0;
+}
 
 // Engine-sound ducking: the vehicle sounds stay quiet until this world time (0x0040E12C).
 // TODO: a field (+0xC) of g_vehicleAudioMgr (audio/vehicleaudiomgr.h).
 extern float g_engineDuckTime;
+
+// FUNCTION: 0x0013fa60  (NONMATCHING: the replay branch loads the listener into ECX, the game EDX; tried inverted if, a local, an inline SetLevel, ternaries and a real-shaped 0x17310 stand-in)
+// Stops the listener and binds the control to a player (the flow and slot only in network races).
+bool C_vt_003AD188::Reset(int player)
+{
+    CVec3f zero;
+    zero.x = 0.0f;
+    zero.y = 0.0f;
+    zero.z = 0.0f;
+    m_listener->m_velocity = zero;
+    m_listener->m_flags6c |= 2;
+    m_04 = 0.0f;
+    // TODO(header): +0x0C/+0x10 of g_raceState are one 64-bit value (tested with a single `or`).
+    if (*(const unsigned __int64 *)&g_raceState.f0c) {
+        m_flow = &g_playerFlows[player];
+        m_slot = g_raceState.racerPool[player].progress.slot;
+    }
+    m_0c = false;
+    if (!g_race.IsShowingReplay())
+        CurrentListener()->m_68 = 1.0f;
+    else
+        CurrentListener()->m_68 = 0.0f;
+    CurrentListener()->m_flags70 |= 0x20;
+    m_18 = 0.0f;
+    return true;
+}
+
+// FUNCTION: 0x00140110
+// The in-game bank (m_channelA) and the front-end bank (m_channelB) are never loaded together:
+// switching first releases the other one and fails, so the caller retries next frame.
+// TODO(header): +0x01, +0x14, +0x54, +0x6A, +0x6B, +0x70 and +0x74 are fields inside CSfxPlayer's pads.
+bool CSfxPlayer::LoadBanks(bool inGame)
+{
+    m_enabled = inGame;
+    m_busy = 0;
+    pad6A[0] = 0;
+    m_countBusy = 0;
+    pad6A[1] = 0;
+    m_lastTick = 999;
+    m_tickCount = 0;
+    *(int *)pad14 = 0;
+    *(int *)(pad6D + (0x74 - 0x6D)) = 2;
+    pad01[0] = 0;
+    m_testLevel = 0.0f;
+    m_voice = 0;
+    m_testVoiceA = 0;
+    m_testVoiceB = 0;
+    m_swooshAlt = true;
+    if (inGame) {
+        if (m_channelB) {
+            g_soundMgr.m_banks.Unload((void *)m_channelB);
+            m_channelB = 0;
+            return false;
+        }
+        if (!m_channelA) {
+            m_channelA = (int)g_soundMgr.m_banks.Load(GetGameBankName(), 1, 0x1000);
+            if (!m_channelA)
+                return false;
+        }
+    } else {
+        if (m_channelA) {
+            g_soundMgr.m_banks.Unload((void *)m_channelA);
+            m_channelA = 0;
+            return false;
+        }
+        if (!m_channelB) {
+            m_channelB = (int)g_soundMgr.m_banks.Load(g_bankFrontEnd, 0, 0x2000);
+            if (!m_channelB)
+                return false;
+        }
+    }
+    m_cooldown = 0;
+    *(int *)(pad54) = 0;
+    m_verticalStarted = false;
+    m_started = false;
+    m_backStarted = false;
+    *(int *)(pad6D + (0x70 - 0x6D)) = -1;
+    return true;
+}
+
+// FUNCTION: 0x00140d30
+// The takedown hit, pitched up a semitone per level like PlayTakedown; the second hit is quieter.
+// A level above 4 leaves the pitch unset (the original reads an uninitialised stack slot).
+void CSfxPlayer::PlayTakedownHit(int level)
+{
+    float pitch;
+    switch (level) {
+    case 0:
+        pitch = 1.0f;
+        break;
+    case 1:
+        pitch = 1.12246f;
+        break;
+    case 2:
+        pitch = 1.18921f;
+        break;
+    case 3:
+        pitch = 1.25992f;
+        break;
+    case 4:
+        pitch = 1.41421f;
+        break;
+    }
+    Play(m_channelA, 0xBCB1BCEECD400000ui64, TakedownVolume(), pitch, false, 0.0f);          // TDOWN
+    Play(m_channelA, 0xBCB1BCEECD400000ui64, TakedownVolume() * 0.5f, pitch, false, 0.0f);
+    g_engineDuckTime = g_worldTime + 0.5f;
+}
 
 // FUNCTION: 0x00140fe0
 void CSfxPlayer::PlayCount()
@@ -225,6 +423,12 @@ void CSfxPlayer::PlayPlayerLeft()
 void CSfxPlayer::PlayGameStart()
 {
     Play(m_channelB, 0x709430FF7FEBA000ui64, 0.5f, 1.0f, false, 0.0f);   // GAMESTART
+}
+
+// FUNCTION: 0x00141700
+void CSfxPlayer::Func_141700(CCarEntity *other, CCarEntity *car)
+{
+    Func_140480(car->GetPosition(), other, car);
 }
 
 // FUNCTION: 0x00141750

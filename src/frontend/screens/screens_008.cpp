@@ -1,11 +1,12 @@
 // Front-end screens, results list helpers (config/tu_split.csv tu 191, 0x755E0-0x75E9A,
 // .CRT$XCU segment 184: headers H1 H2 H3 H5 H4 H6). 0x755E0 builds the results table (not yet
-// decompiled); 0x75950 is an out-of-line compiler-generated operator= of a 0x50-byte sprite
-// record (callers in three TUs), 0x759F0 the table's layout (not yet decompiled).
+// decompiled); 0x75950 is the operator= of a 0x50-byte text record
+// (frontend/fetextrecord.h; callers in three TUs), 0x759F0 the table's layout (not yet decompiled).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
+#include "frontend/fetextrecord.h"
 
 // One entry of the results table at 0x4686C0 (8 of 0x38 bytes).
 struct CResultEntry
@@ -22,6 +23,27 @@ enum
     TEXT_PROMPT_BUTTON2 = 0x13E,
     PROMPT_CUSTOM = 9,
 };
+
+// FUNCTION: 0x00075950 ??4CFeTextRecord@@
+// Not inline: the three callers (0x759F0 here, 0x96FE0, 0xCF5F9) all call it.
+CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
+{
+    m_00 = o.m_00;
+    m_10 = o.m_10;
+    m_14 = o.m_14;
+    m_18 = o.m_18;
+    m_1c = o.m_1c;
+    m_20 = o.m_20;
+    m_30 = o.m_30;
+    m_34 = o.m_34;
+    m_38 = o.m_38;
+    m_3c = o.m_3c;
+    m_40 = o.m_40;
+    m_44 = o.m_44;
+    m_text = o.m_text;
+    m_4c = o.m_4c;
+    return *this;
+}
 
 // FUNCTION: 0x000759b0
 // qsort order: valid entries first, then by descending score.

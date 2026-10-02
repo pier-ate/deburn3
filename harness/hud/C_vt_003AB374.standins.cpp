@@ -1,0 +1,39 @@
+// Stand-in callees for src/hud/C_vt_003AB374.cpp (shared definitions in hud_standins.h).
+#include "hud_standins.h"
+#include "hud_text_standins.h"
+#include "hud/letterboxwidget.h"
+
+// The matched front-end copy of 0xB52A0 (CFeBarSprite::Setup).
+#include "../../src/frontend/widgets/widgets_001.cpp"
+
+void Draw2DSprite(CHudSprite *spr, void *ctx) { spr->v = 5.0f; }
+
+// ---- 0x4E300 CHudWidget::SetVisible (this=EDI, show on the stack, ret 4): the body of hudsigns.cpp.
+void CHudWidget::SetVisible(bool show)
+{
+    CHudView *view = &m_owner->players[m_player].view;
+    for (int i = m_poolId; i < m_poolId + m_nPools; i++) {
+        unsigned int f = view->pools[i].flags;
+        if (show)
+            f &= ~1;
+        else
+            f |= 1;
+        view->pools[i].flags = f;
+    }
+}
+
+#include "hud_prompt_standins.h"
+
+// ---- the 2D library's quad queue, called by DrawFeBar (0xB53F0, included above)
+static void (*volatile g_quadClob)();
+static volatile int g_quadSink2, g_quadSink3;
+void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(colours);
+    g_quadSink2 = (int)corners; g_quadClob(); g_quadSink2 = (int)origin; g_quadSink3 = (int)colours + count;
+}
+void DrawFeSolidQuad(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count)
+{
+    CONV_STACK(origin); CONV_STACK(count);
+    g_quadSink2 = (int)corners; g_quadClob(); g_quadSink2 = (int)colour; g_quadSink3 = (int)origin + count;
+}

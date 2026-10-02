@@ -1,0 +1,24 @@
+// The online account-entry screen C_vt_003ABFAC (g_screenMgr+0x4DF0..., src/frontend/online/
+// C_vt_003ABFAC.cpp, 0x90FC0-0x92160). Layout from the member offsets in 0x90FC0 / 0x919F0.
+#ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABFAC_H
+#define FRONTEND_ONLINE_SCREENS_C_VT_003ABFAC_H
+
+#include "frontend/online/onlinescreens.h"
+
+class COnlineScreen3ABFAC : public CScreen
+{
+public:
+    void Slot0();                       // 0x919F0
+    void Slot1();                       // 0x20CD0 (the shared empty function)
+    bool Activate(bool a, bool b);      // 0x90FC0 (a, b in the low bytes of the stack arguments)
+    void CloseCursor();                 // 0x92140 (this EAX): leaves the entry state
+
+    char  m_pad04[0x48 - 0x04];
+    short m_pos;                        // +0x48
+    short m_count;                      // +0x4A
+    char  m_pad4c[0x50 - 0x4C];
+    char  m_state;                      // +0x50 0: browse, 1: confirm, 2: wait, 3: prompt
+    char  m_flag;                       // +0x51
+};
+
+#endif

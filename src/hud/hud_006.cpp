@@ -68,8 +68,8 @@ void CButtonWidget::Update(float dt)
         white.x = white.y = white.z = white.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(m_sprites[LABEL]->pos.x - 4.0f - 15.0f, 20.0f);
-        m_sprites[ICON]->SetImage(&pos, &white, m_button, &s_buttonUV.uv0, 0, &s_buttonSize,
-                                  &pivot, &s_buttonUV.uv1);
+        m_sprites[ICON]->SetImage(&pos, &pivot, &s_buttonSize, &white, m_button, &s_buttonUV.uv0,
+                                  &s_buttonUV.uv1, 0);
     } else {
         CHudSprite *icon = m_sprites[ICON];
         icon->pos = CVec2(m_sprites[LABEL]->pos.x - 4.0f, 19.0f)

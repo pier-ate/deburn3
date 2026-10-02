@@ -1,0 +1,30 @@
+// Harness driver for src/net/net_013.cpp (with the real src/net/net_006.cpp as Receive).
+#include "net/netsession_min.h"
+#include "lobby_vstubs.h"
+int CLobbyClient::GetHostPlayerId() { return 3; }
+
+struct CNetMsgBlocks : CNetMsgHeader
+{
+    int a[8];
+    int b[8];
+    bool Receive(int *outA, int *outB);
+};
+
+void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session);
+void HandleBlocks(CNetMsgBlocks *msg, int unused, CNetSession *session);
+void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
+
+CNetSession g_netSession;
+int g_netClock;
+
+// Handlers are registered as callbacks (address taken: cdecl, stack arguments).
+void (*volatile g_handlers[])(CNetMsgHeader *, int, CNetSession *) = {
+    HandleHello, (void (*)(CNetMsgHeader *, int, CNetSession *))HandleBlocks,
+};
+
+void (*volatile g_stampHandler)(int, CNetMsgHeader *, CNetSession *) = HandleStamp;
+
+extern "C" __declspec(dllexport) void HarnessEntry(CNetMsgBlocks *m, CNetSession *s)
+{
+    g_handlers[0](m, 0, s);
+}

@@ -1,0 +1,34 @@
+// C_vt_003ABF84 (g_screenMgr+0xBC80; 0x96B00-0x977D0): a leaderboard screen that sorts its eight
+// entries. Slots 2 and 3 apply a change (arg) and re-sort the table (family F07, interface I14).
+#ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABF84_H
+#define FRONTEND_ONLINE_SCREENS_C_VT_003ABF84_H
+
+#include "frontend/online/onlinescreens.h"
+
+// One row of the table at 0x004686C0 (eight of them, 0x38 bytes each). Provisional.
+struct SOnlineBoardRow
+{
+    char m_used;                        // +0x00 nonzero when the row holds an entry
+    char m_pad01[0x2c - 0x01];
+    int  m_score;                       // +0x2C
+    char m_pad30[0x38 - 0x30];
+};
+extern SOnlineBoardRow g_onlineBoard[8];    // 0x004686C0
+
+// qsort callback (cdecl): empty rows last, then by descending score.
+int __cdecl CompareOnlineRows(const void *a, const void *b);        // 0x96B60
+
+class COnlineScreen3ABF84 : public CScreenItemI14
+{
+public:
+    void Slot0();                       // 0x96A90 (C_vt_003AC084.cpp)
+    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void Slot2(int arg);                // 0x96B00
+    void Slot3(int arg);                // 0x96B30
+    void Refresh();                     // 0x97520 (this EAX): lays the sorted table out
+    // Shared with the sibling screens (0x8A2B0, 0x8A2F0; `this` is unused, ret 4).
+    void ApplyDecrease(int arg);
+    void ApplyIncrease(int arg);
+    char m_pad04[0x50 - 0x04];
+};
+#endif

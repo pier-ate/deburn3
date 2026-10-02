@@ -227,14 +227,13 @@ private:
 
 // size <= 0xa4
 
-// A menu screen of up to 10 items (g_screenMgr+0x214); the flow states set m_cursor and
-// call Activate (0x765E0, this in EAX).
-class C_vt_003ABE1C : public CScreen
+// The layout shared by the menu screens C_vt_003ABE1C (g_screenMgr+0x214) and C_vt_003ABE2C
+// (+0x30D0): up to ten items; the flow states fill in the ids and counts, then call the screen's
+// Activate. Reset (0x79FF0, this=EDX) is the shared out-of-line copy.
+class CMenuScreen : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
-    bool Activate();
+    void Reset();                       // 0x79FF0 (C_vt_003AC0F8.cpp)
 
     int        m_count;                 // +0x04
     int        m_cursor;                // +0x08
@@ -243,9 +242,21 @@ public:
     bool       m_alwaysEnabled[10];     // +0x38
     bool       m_multiOnly[10];         // +0x42: enabled only with fewer than two pads
     bool       m_singlePad;             // +0x4C
-    short      m_cursorShort;           // +0x4E
-    short      m_countShort;            // +0x50
+    union {
+        CFeListPos m_list;              // +0x4E (the menu widget's cursor and count)
+        struct { short m_cursorShort, m_countShort; };
+    };
     CMenuItem  m_items[10];             // +0x54
+};
+
+// size <= 0xa4
+// The flow states set m_cursor and call Activate (0x765E0, this in EAX).
+class C_vt_003ABE1C : public CMenuScreen
+{
+public:
+    void Slot0();
+    void Slot1();
+    bool Activate();
 };
 
 // size <= 0x8
@@ -259,13 +270,12 @@ private:
 };
 
 // size <= 0xa4
-class C_vt_003ABE2C : public CScreen
+class C_vt_003ABE2C : public CMenuScreen
 {
 public:
     void Slot0();
-    void Slot1();
-private:
-    char m_data[0xa0];
+    void Slot1();                       // 0x7A1C0 (this=ECX; spans to 0x7A4A1)
+    bool Activate();                    // 0x7A030 (screens_012; this=EAX)
 };
 
 // size <= 0x394
@@ -482,11 +492,16 @@ public:
     char m_04[0x93C - 0x04];
     int  m_93C;                         // +0x93C option values, cleared by state C_vt_003AC184
     int  m_940;                         // +0x940
-    char m_944[0x9B8 - 0x944];
+    char m_944[0x95C - 0x944];
+    int  m_95C;                         // +0x95C the flags of the selected song (0x84A00)
+    char m_960[0x9B8 - 0x960];
     int  m_9B8;                         // +0x9B8
     int  m_9BC;                         // +0x9BC
     int  m_9C0;                         // +0x9C0 (set to 1)
     char m_9C4[0x9D0 - 0x9C4];
+
+    // The soundtrack helpers (0x849D0..0x84DD0). The song's flags choose one of four settings.
+    bool SetSongChoice(int song, int choice);   // 0x84A00 (this=EBX, song=EDX, choice on the stack, ret 4)
 };
 typedef char CheckSize_C_vt_003ABED4[sizeof(C_vt_003ABED4) == 0x9D0 ? 1 : -1];
 
@@ -517,10 +532,11 @@ private:
 class C_vt_003ABEEC : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
-private:
-    char m_data[0x68];
+    void Slot0();                       // 0x86C60
+    void Slot1();                       // 0x86D80
+    char m_04[0x62 - 0x04];             // +0x04
+    bool m_62;                          // +0x62
+    char m_63[0x6c - 0x63];
 };
 
 // size <= 0x24
@@ -747,20 +763,29 @@ private:
 class C_vt_003ABFD4 : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
-private:
-    char m_data[0x54];
+    void Slot0();                       // 0x82BB0 (850 bytes)
+    void Slot1();                       // 0x82F10
+    char m_04[0x54 - 0x04];             // +0x04
+    bool m_54;                          // +0x54 (set while the screen is being left)
+    char m_55[3];
 };
 
 // size <= 0x50
 class C_vt_003ABFDC : public CScreen
 {
 public:
-    void Slot0();
+    void Slot0();                       // 0x7A6C0 (1220 bytes)
     void Slot1();
-private:
-    char m_data[0x4c];
+    void StoreName();                   // 0x7AB90 (this=ESI): copies the typed name out and hides the keyboard
+    void HideKeyboard();                // 0x7AC20 (this=EAX)
+
+    char            m_04[0x40 - 0x04];
+    unsigned short *m_name0;            // +0x40 destination of the first text
+    unsigned short *m_name1;            // +0x44 destination of the second text
+    unsigned short  m_field;            // +0x48 which text is being edited (0, 1; 2 = done)
+    char            m_4a[2];
+    char            m_keyboard;         // +0x4C 1 while the on-screen keyboard is up
+    char            m_4d[3];
 };
 
 // size <= 0x1c
@@ -911,6 +936,9 @@ class C_vt_003AC054 : public CScreen
 public:
     void Slot0();
     void Slot1();
+    // 0x722C0 (screens_002; this=ECX, b on the stack, canRestart=AL, ret 4): opens the pause menu
+    // (called by the flow state C_vt_003AC124, which still uses OpenPauseMenu below).
+    bool Open(bool canRestart, bool b);
 
     bool m_04;                          // +0x4 (b)
     bool m_05;                          // +0x5 (canRestart)
@@ -933,9 +961,13 @@ class C_vt_003AC064 : public CScreenI12
 public:
     void Slot0();
     void Slot1();
-private:
-    char m_data[0x4];
+    // 0x70B40 (screens_001; this=EAX, index=ESI): becomes the current screen showing the text
+    // g_feStepTextIds[index] under the 0x555A88 widget (flow state 0x64BD0).
+    bool Show(int index);
+
+    bool m_flag;                        // +0x04 (cleared on activation)
 };
+extern const int g_feStepTextIds[];     // 0x0038E9BC
 
 // size <= 0x18
 class C_vt_003AC06C : public CScreen
@@ -1074,10 +1106,11 @@ public:
 class C_vt_003AC0D8 : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
-private:
-    char m_data[0x2c];
+    void Slot0();                       // 0x74C60 (2412 bytes)
+    void Slot1();                       // 0x755D0
+    char m_04[0xC];                     // +0x04
+    bool m_10;                          // +0x10 (cleared by Slot1)
+    char m_11[0x2c - 0xD];              // +0x11
 };
 
 // size <= 0xbc
@@ -1094,8 +1127,8 @@ private:
 class C_vt_003AC0E8 : public CScreen
 {
 public:
-    void Slot0();
-    void Slot1();
+    void Slot0();                       // 0x70CB0
+    void Slot1();                       // 0x7F9C0 (screens_019: tail jump to ResetSaveFlows)
 private:
     char m_data[0xc];
 };

@@ -3,6 +3,7 @@
 #define NEED_SLOT63
 #define NEED_BOTHKINDZERO
 #define NEED_BOTHKINDZERO_B
+#define NEED_MODEC
 #include "gamemodes/moderules.standins.h"
 
 C_vt_003A9280 g_mode;

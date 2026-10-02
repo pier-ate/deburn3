@@ -2,9 +2,14 @@
 // The pool reads blocks of "<track>streamed.dat" into status-table locks; each streamer keeps a
 // ring of geometry (A) and lighting (B) blocks around its view. Placeholder names.
 #include <string.h>
+#include "core/maths.h"
 #include "world/worldstream.h"
 #include "game/locks.h"
 #include "game/statustable.h"
+#include "game/raceobj.h"
+#include "game/racers.h"
+#include "cg1/hddfile.h"
+#include "core/loadqueue.h"
 
 extern CStatusTable g_statusTable;      // 0x003F9CC0
 
@@ -375,6 +380,160 @@ int CWorldStream::SectionOfB(int slot)
     return -1;
 }
 
+// FUNCTION: 0x0019cf20  (NONMATCHING: one instruction pair: the game stores g_streamOwner from EAX and compares EAX again, this build folds the compare; the lighting-slot loads (m_4C, m_48) and the geometry loop registers (i/numA swapped) are scheduled differently. The goto form is the closest layout found)
+// Keeps the streamer's ring following its racer: queues blocks while the racer is within eight
+// sections ahead, advances the ring once the block is loaded and the racer is past it, and picks
+// the lighting block (m_4C) and the geometry slot (m_48) for the racer's section.
+bool CWorldStream::Follow()
+{
+    if (*(unsigned __int64 *)&g_raceState.f0c == 0)
+        return true;
+    Update();
+    int owner = m_owner;
+    int section = RacerSection(&g_raceState.racerPool[owner]);
+    if (section == -1)
+        section = m_curB;
+
+    if (m_curB < section) {
+        if (section > m_curB + 8)
+            goto release;
+    } else if (section < m_curB) {
+        if (m_numB + section > m_curB + 8)
+            goto release;
+    } else {
+        goto release;
+    }
+    if (!m_locked) {
+        int current = g_streamOwner;
+        if (current == -1) {
+            current = owner;
+            g_streamOwner = current;
+        }
+        if (current == owner) {
+            if (QueueNext())
+                m_locked = true;
+        }
+    }
+    goto released;
+release:
+    if (g_streamOwner == owner)
+        g_streamOwner = -1;
+released:
+
+    if (m_locked) {
+        bool tooFar = false;
+        if (section > m_curB) {
+            if (section <= m_curB + 8 && section - m_curB > 4)
+                tooFar = true;
+        } else if (section < m_curB) {
+            if (m_numB + section <= m_curB + 8 && m_numB - m_curB + section > 4)
+                tooFar = true;
+        }
+        if (m_loadedB == m_wantB) {
+            m_locked = false;
+            g_streamOwner = -1;
+            m_curB = (m_curB + 1) % m_numB;
+            m_curA = (m_curA + 1) % m_numA;
+        } else if (tooFar) {
+            return false;
+        }
+    }
+
+    if (section >= m_curB) {
+        if (!(section > m_curB + 4))
+            m_4C = section;
+    } else {
+        if (m_numB + section <= m_curB + 4)
+            m_4C = section;
+    }
+    int lightSlot = m_4C;
+    m_48 = -1;
+    SStreamBlock *lightBlock = ReadyB(lightSlot);
+    for (int i = m_curA - 4; i <= m_curA + 4; i++) {
+        int slot = i;
+        if (slot < 0)
+            slot += m_numA;
+        slot %= m_numA;
+        SStreamBlock *block = ReadyA(slot);
+        if (block->section == lightBlock->section) {
+            m_48 = slot;
+            break;
+        }
+    }
+    return true;
+}
+
+// FUNCTION: 0x0019d100  (NONMATCHING: register allocation: the game spills the loop offset j and the near-table cursor to the stack and keeps the far/near flag in BL; this build keeps j in EBX and spills the flag. Convention, loops, ReadyA/ReadyB expansions and the Abs asm match)
+// Links the ring around the current block: for each of the current geometry block's 17 neighbour
+// records, finds the matching record of the block at m_48, then fills the near-block tables
+// (geometry, lighting, lighting table) with the blocks that neighbour maps to.
+void CWorldStream::Link()
+{
+    if (!m_flush)
+        return;
+    SStreamBlock *blockA = ReadyA(m_curA);
+    int slotB = m_48;
+    SStreamBlock **links = (SStreamBlock **)&m_1C4;
+    links[0] = blockA;
+    SStreamBlock *blockB = ReadyA(slotB);
+    links[1] = blockB;
+
+    int numSections = g_streamIndex->m_numSections;
+    int sectionB = blockB->section;
+    int sectionA = blockA->section;
+    int delta = 0;
+    if (sectionB >= sectionA) {
+        if (sectionB <= sectionA + 4)
+            delta = sectionB - sectionA;
+    } else {
+        if (sectionB + numSections <= sectionA + 4)
+            delta = sectionB - sectionA + numSections;
+    }
+
+    memset(m_near[0], 0, sizeof(m_near[0]));
+    memset(m_near[1], 0, sizeof(m_near[1]));
+    memset(m_near[2], 0, sizeof(m_near[2]));
+
+    SStreamBlock **entry = m_near[0];
+    for (int j = 0; j < kStreamLinks * 0xA9; j += 0xA9, entry++) {
+        int offset = ((signed char *)m_1C4)[j + 0x12A];
+        const char *link = (const char *)m_1C8 + 0x12B;
+        for (int e = 0; e < kStreamLinks; e++, link += 0xA9) {
+            if (offset - delta == link[-1] && link[0] == 1) {
+                SStreamBlock *geometry = 0;
+                bool distant = false;
+                if (AbsInt(offset) > 4) {
+                    distant = true;
+                } else {
+                    int slot = ((signed char *)m_1C4)[j + 0x12A] + m_curA;
+                    if (slot < 0)
+                        slot += m_numA;
+                    slot %= m_numA;
+                    geometry = ReadyA(slot);
+                }
+                int slot = ((signed char *)m_1C4)[j + 0x12A] + m_curB;
+                if (slot < 0)
+                    slot += m_numB;
+                slot %= m_numB;
+                SStreamBlock *light = ReadyB(slot);
+                if (distant) {
+                    if (StreamBlockCount(light) > 0) {
+                        entry[0] = light;
+                        goto counted;
+                    }
+                } else {
+                    entry[0] = geometry;
+                counted:
+                    if (StreamBlockCount(light) > 0)
+                        entry[18] = light;
+                }
+                entry[36] = (SStreamBlock *)((char *)light + 0xA8);
+                break;
+            }
+        }
+    }
+}
+
 // FUNCTION: 0x0019d360 ?QueryB@CWorldStream@@  (NONMATCHING: the game takes slot in ESI without saving it; this build copies it, and the mesh stand-in convention (EDI) is not reproduced)
 bool CWorldStream::QueryB(int slot, const void *a, void *b)
 {
@@ -435,6 +594,87 @@ void SStreamBlock::Fixup(int count)
         RegisterGeometry((void *)m_A0);
     }
     FixupTable(m_A8, count);
+}
+
+// FUNCTION: 0x0019d7f0
+bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
+{
+    float x = pos->x;
+    float z = pos->z;
+    CVec4 v;
+    v.v = _mm_sub_ps(_mm_add_ps(_mm_mul_ps(bounds->x.v, _mm_load1_ps(&x)),
+                                _mm_mul_ps(bounds->z.v, _mm_load1_ps(&z))), bounds->offset.v);
+    if (v.x < 0.0f || v.y < 0.0f || v.z < 0.0f || v.w < 0.0f)
+        return false;
+    return true;
+}
+
+// FUNCTION: 0x0019d870
+// Opens "<track>streamed.dat" the first time (state 1 or 0x18), then reports success.
+bool CStreamPool::Open(CgsID track)
+{
+    if (g_race.current == &g_special) {
+        m_numA = 0x13;
+        m_numB = 0x23;
+    } else {
+        m_numA = 10;
+        m_numB = 0x12;
+    }
+    switch (m_state) {
+    case 1:
+    case 0x18:
+        m_track = track;
+        m_state = 2;
+    case 2:
+        break;
+    default:
+        return true;
+    }
+    if (m_open && m_file == 0) {
+        char path[0x100];
+        int index = g_trackList.Find(m_track);
+        g_trackList.GetTrackPath(path, g_trackList.ids[index]);
+        strcat(path, "streamed.dat");
+        m_file = (CStreamFile *)g_fileDevice->OpenFile(path, FILEOPEN_READ | FILEOPEN_ASYNC);
+        if (m_file == 0)
+            return false;
+    }
+    m_state = 2;
+    return true;
+}
+
+// FUNCTION: 0x0019d990
+// Gives every held block back to the status table and closes the file.
+void CStreamPool::Close()
+{
+    for (int i = 0; i < m_numA; i++) {
+        if (m_blocksA[i]) {
+            if (g_statusTable.mode == 2)
+                g_statusTable.r4a0[i].state = kStatusDone;
+            else
+                g_statusTable.r180[i].state = kStatusDone;
+            m_blocksA[i] = 0;
+        }
+    }
+    for (int i = 0; i < m_numB; i++) {
+        if (m_blocksB[i]) {
+            if (g_statusTable.mode == 2)
+                g_statusTable.r5d0[i].state = kStatusDone;
+            else
+                g_statusTable.r220[i].state = kStatusDone;
+            m_blocksB[i] = 0;
+        }
+    }
+    memset(m_blocksA, 0, sizeof(m_blocksA));
+    memset(m_blocksB, 0, sizeof(m_blocksB));
+    m_open = true;
+    if (m_file) {
+        while (m_file->Poll() != 1)
+            ;
+        m_file->Release();
+    }
+    m_file = 0;
+    m_state = 0x18;
 }
 
 // FUNCTION: 0x0019da70 ?AcquireA@CStreamPool@@

@@ -148,6 +148,14 @@ struct __declspec(align(16)) CVec4
     // EAX, result in XMM0). Defined in src/net/net_019.cpp.
     float NormaliseFast();
 
+    // 0x000BFB10 (carstats, W4D): componentwise -=, returning a copy (this in ECX, o pushed,
+    // return slot in EAX, ret 4); the counterpart of operator+=.
+    CVec4 operator-=(const CVec4 &o)
+    {
+        v = _mm_sub_ps(v, o.v);
+        return *this;
+    }
+
     // Componentwise product.
     CVec4 operator*(const CVec4 &o) const
     {

@@ -32,7 +32,7 @@ struct CRacerSoundPos
 
 struct CEngineDecel
 {
-    char    pad00[4];
+    void   *m_bank;                     // +0x00 the bank the sound came from (0x13E5B0)
     CSound *m_sound;                    // +0x04
     float   m_rpm;                      // +0x08 smoothed engine speed (rpm)
     float   m_level;                    // +0x0C 0..1 from m_rpm
@@ -43,6 +43,8 @@ struct CEngineDecel
     void Update(CRacer *racer, const CEngineDecelCfg *cfg);
     // 0x0013E7B0 (racer=ECX, cfg=EAX, this and level on the stack, ret 8)
     void Start(CRacer *racer, const CEngineDecelCfg *cfg, float level);
+    // 0x0013E5B0 (name=EAX, this=EDI; returns false if the bank failed to load)
+    bool Init(const char *name);
     // 0x0013E910 (this=ESI, racer=EAX)
     void UpdateVoice(CRacer *racer);
 };

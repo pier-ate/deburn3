@@ -66,4 +66,60 @@ extern int g_language;                          // 0x0045B9BC
 extern bool g_fe_57BD1C;                // 0x0057BD1C lobby client +0x20: in a game
 extern unsigned char g_fe_57C390;       // 0x0057C390 g_netSession+0x9A10 (a count)
 
+
+// Online text-entry state around 0x554968 (placeholders; owners unknown).
+extern short  g_fe_554968;              // 0x00554968 heap layer of the entry widget
+extern bool   g_fe_55496A;              // 0x0055496A
+extern void  *g_fe_554990;              // 0x00554990 block freed when the entry closes
+extern void  *g_fe_554994;              // 0x00554994 second block (freed on layer + 0)
+
+
+// The request the password screen hands the lobby client (0x1BAD70, a lobby vtable slot called
+// directly with `this` in ECX and the request on the stack). Placeholder field names.
+struct SLobbyRequest                    // 0x28 bytes
+{
+    int         slot;                   // +0x00 -1: a new game (otherwise an existing slot)
+    const char *name;                   // +0x04 (the slot >= 0 form only)
+    const char *password;               // +0x08 the game's password
+    int         a;                      // +0x0C
+    int         b;                      // +0x10
+    int         c;                      // +0x14
+    void      (*callbackA)(void *user); // +0x18
+    void       *userA;                  // +0x1C
+    void      (*callbackB)(void *user); // +0x20
+    void       *userB;                  // +0x24
+};
+extern int g_fe_463B70;                 // 0x00463B70 (a pair of ints in .data)
+extern int g_fe_463B74;                 // 0x00463B74
+// The session's callbacks for that request (0xFD710, 0xFD720; netsession.cpp).
+void NetSessionLobbyCallbackA(void *session);
+void NetSessionLobbyCallbackB(void *session);
+
+
+#include "gamemodes/modetext.h"
+// A UTF-8 name built in the argument list of FormatWithText (0x2C080): the temporary's pointer is
+// stored after its address is taken.
+struct COnlineName : CUtf8Text
+{
+    COnlineName(const char *t) { text = t; }
+};
+
+// Widget state around 0x554900 used by the game-browser screens (W4C: placeholders, in g_widgetMgr).
+extern bool   g_fe_55490A;              // 0x0055490A g_widgetMgr.m_w49D0.m_active
+extern short  g_fe_554948;              // 0x00554948 layer of the widget at 0x554940
+extern bool   g_fe_55494A;              // 0x0055494A its m_active
+
+
+#include "cg1/wstring.h"
+// An optional wide-string argument: a null pointer reads as "" (the same shape as flow_001.cpp's
+// CTextArg, which lives in a .cpp).
+struct COnlineTextArg
+{
+    UTF16        empty[30];
+    const UTF16 *text;
+
+    COnlineTextArg(const UTF16 *s) { empty[0] = 0; text = s; }
+    const UTF16 *Get() { return text ? text : empty; }
+};
+
 #endif

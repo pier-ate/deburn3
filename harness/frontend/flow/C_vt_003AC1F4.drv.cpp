@@ -1,0 +1,52 @@
+// Harness driver for src/frontend/flow/C_vt_003AC1F4.cpp.
+#include "frontend/flow.h"
+#include "frontend/flowscreens.h"
+#include "common/conv.h"
+#include "w4a_align.h"
+
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+extern "C" char g_screenMgrStorage[0xDD70];
+char g_screenMgrStorage[0xDD70];
+#pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+extern "C" int __cdecl _purecall() { return 0; }
+
+static void (*volatile g_clob)();
+static volatile int g_sink[8];
+
+// 0x89950: this=ESI (kept, never written), mode on the stack, ret 4.
+void CChoiceView::Show(int mode)
+{
+    CONV_STACK(mode);
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    g_sink[1] = m_choiceA;
+    g_clob();
+    g_sink[2] = m_choiceB;
+    g_sink[0] = mode;
+}
+
+// 0x80730: screen on the stack (ret 4), a=EAX, b=EBX (kept across calls).
+void __stdcall OpenDetail(CDetailView *screen, int a, int b)
+{
+    CONV_STACK(screen);
+    W4A_NEEDS_ALIGNED();
+    g_sink[3] = a;
+    g_clob();
+    g_sink[4] = b;
+    g_clob();
+    g_sink[5] = b;
+}
+
+C_vt_003AC1F4 g_state2C8;
+CChoiceView *volatile g_otherChoice;   // a second `this`, so the stand-in keeps it as a parameter
+CDetailView *volatile g_otherDetail;
+
+extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
+{
+    CState *s = &g_state2C8;
+    s->OnMessage(msg, 0, b, c);
+    g_otherChoice->Show(b);
+    OpenDetail(g_otherDetail, b, c);
+}

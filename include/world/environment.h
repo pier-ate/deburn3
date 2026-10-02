@@ -1,0 +1,43 @@
+// The track environment object (g_environment, 0x0060E040; world/environment, 0x188750-0x189D50;
+// loads "enviro.dat"). Placeholder names; only the fields the decompiled functions touch.
+#ifndef WORLD_ENVIRONMENT_H
+#define WORLD_ENVIRONMENT_H
+
+#include "core/vec4.h"
+
+// A time-of-day entry of the environment (0x40 bytes, array at +0xB0).
+struct __declspec(align(16)) CEnvEntry
+{
+    CVec4 m_color;                      // +0x00 (xyz = light colour)
+    char  m_pad10[0x30 - 0x10];
+    float m_30;                         // +0x30
+    char  m_pad34[0x40 - 0x34];
+};
+
+class CEnvironment
+{
+public:
+    char       m_pad00[0x70];
+    float      m_sunDir[3];             // +0x70
+    char       m_pad7C[0x90 - 0x7C];
+    int        m_90;                    // +0x90
+    char       m_pad94[0x98 - 0x94];
+    int        m_98;                    // +0x98 (file offsets turned into pointers by FixupPointers)
+    int        m_9C;                    // +0x9C
+    int        m_A0;                    // +0xA0
+    int        m_A4;                    // +0xA4
+    char       m_padA8[0xB0 - 0xA8];
+    CEnvEntry  m_entries[1];            // +0xB0 (0x40 bytes each; indexed by m_130)
+    char       m_pad0F0[0x130 - 0xF0];
+    int        m_130;                   // +0x130 current entry
+    char       m_pad134[0x13C - 0x134];
+    bool       m_13C;                   // +0x13C
+    char       m_pad13D[0x14C - 0x13D];
+    bool       m_14C;                   // +0x14C
+
+    void FixupPointers();               // 0x00188880 (this=ESI)
+    void SpawnSunFlare();               // 0x00189150 (this=EAX)
+};
+extern CEnvironment g_environment;      // 0x0060E040
+
+#endif

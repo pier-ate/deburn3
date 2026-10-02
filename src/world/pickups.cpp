@@ -1,8 +1,10 @@
 // Pickups and environment state changes (config/tu_split.csv tu 487, 0x18B250-0x18BF70,
-// .CRT$XCU segment 468). 0x18B250 (the 2.5 KB state machine) and 0x18BC90 are not decompiled.
+// .CRT$XCU segment 468). 0x18B250 (the 2.5 KB state machine) is not decompiled.
 // Placeholder names.
 #include "world/worldenv.h"
 #include "game/statustable.h"
+#include "game/racers.h"
+#include "debug/entitymgr.h"           // g_worldTime
 
 extern CStatusTable g_statusTable;      // 0x003F9CC0
 
@@ -12,6 +14,26 @@ static inline void ClearTimer(CEnvTimer *t)
     t->m_00 = 0;
     t->m_08 = 0;
     t->m_0C = false;
+}
+
+// FUNCTION: 0x0018bc90
+// Per-frame update: the slots get the world time, the channels the racer count.
+void CWorldEnv::Update()
+{
+    if (!Data())
+        return;
+    int numRacers = g_raceState.numRacers;
+    float b = 20.0f;
+    float a = 20.0f;
+    float time = g_worldTime;
+    for (int i = 0; i < m_numSlots; i++)
+        m_slots[i].Update(time);
+    // Two counters set through a pointer (direct member stores let the next load move above them).
+    int *counts = &Field428();
+    counts[0] = 4;
+    counts[1] = 4;
+    for (int i = 0; i < Data()->m_numChannels; i++)
+        m_channels[i].Update(&b, &a, numRacers);
 }
 
 // FUNCTION: 0x0018bd60 ?Shutdown@CWorldEnv@@

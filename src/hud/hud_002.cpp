@@ -1,10 +1,12 @@
 // Countdown widget (provisional; config/tu_split.csv tu 94, 0x4F990-0x4FCA0, .CRT$XCU seg 88).
-// Refresh (0x4FA10) is not decompiled yet.
 #include "core/hconst/h1.h"             // seg 88: H1 H2 H3 H4 H5
 #include "core/hconst/h2.h"
 #include "core/hconst/h3.h"
 #include "core/hconst/h4.h"
 #include "core/hconst/h5.h"
+#include <float.h>
+#include "core/maths.h"
+#include "cg1/wstring.h"
 #include "hud/countdownwidget.h"
 
 // FUNCTION: 0x0004f990
@@ -26,4 +28,79 @@ void CCountdownWidget::Update(float dt)
     if (m_slot == -1)
         m_slot = g_raceState.racerPool[m_racer].progress.slot;
     Refresh();
+}
+
+// FUNCTION: 0x0004fa10  (NONMATCHING: stack-slot layout only: the game has timeLeft at esp+0x14 and the Floor/CVec2 temporaries 12 bytes higher; convention (this=EBX), code shape, loop and constants match. Tried loop forms, local declaration orders, colour copy forms)
+// Shows the soonest finishing timer's last five seconds as a big digit: the string is rebuilt
+// every frame, and a tick plays when the second changes.
+void CCountdownWidget::Refresh()
+{
+    bool any = false;
+    float timeLeft = FLT_MAX;
+    float rowY;
+    if (m_allRacers) {
+        rowY = 216.0f;
+        int n = g_raceState.numRacers;
+        if (n > 0) {
+            CPlayerSlot *slot = g_playerSlots;
+            CRacerTimer *timer = g_racerTimers;
+            do {
+                if (((CCountdownCar *)slot->car)->m_210) {
+                    float v = timer->timeLeft;
+                    if (v < timeLeft)
+                        timeLeft = v;
+                    any = true;
+                }
+                slot++;
+                timer++;
+                n--;
+            } while (n != 0);
+        }
+    } else {
+        rowY = 80.0f;
+        if (((CCountdownCar *)g_playerSlots[m_slot].car)->m_210) {
+            timeLeft = g_racerTimers[m_slot].timeLeft;
+            any = true;
+        }
+    }
+    if (!any)
+        timeLeft = g_raceState.racerPool[0].progress.startTimer
+                 - g_raceState.racerPool[0].progress.time;
+
+    int seconds = (int)timeLeft;
+    float size = 66.0f;
+    CVec4 colour;
+    colour = g_hudTextColour;
+    if (seconds <= 5 && seconds >= 1) {
+        int value = seconds;
+        wchar_t *out = m_text;
+        if (value < 0) {
+            value = -value;
+            *out++ = g_minusSign;
+        }
+        IntToWStr(out, value, 1, 0);
+        float fraction = timeLeft - Floor(timeLeft);
+        float alpha = fraction * 2.0f - 1.0f;
+        if (alpha < 0.0f)
+            alpha = 0.0f;
+        size = (1.0f - alpha) * 40.0f + 66.0f;
+        colour.x = 1.0f;
+        colour.y = 0.0f;
+        colour.z = 0.0f;
+        colour.w = alpha;
+        if (seconds > 0 && seconds < g_sfx.m_lastTick) {
+            g_sfx.Play(g_sfx.m_channelA, 0xBD69B91E81C00000ui64, 1.0f, 1.0f, false, 0.0f);
+            g_sfx.m_lastTick = seconds;
+        }
+    } else {
+        m_text[0] = 0x20;
+        m_text[1] = 0;
+    }
+
+    CHudSprite *spr = m_sprite;
+    CVec2 pivot(0.5f, 0.5f);
+    CVec2 anchor(0.0f, rowY);
+    spr->SetFontText(g_hudFont, &anchor, &pivot, &colour, m_text, DrawHudFontText, size);
+    spr->textScale = CVec2(1.0f / spr->size.x, 1.0f / spr->size.y);
+    *(char **)((char *)spr + 0x2C) = g_hudFontStyle;
 }

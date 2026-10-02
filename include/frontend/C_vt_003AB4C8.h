@@ -13,6 +13,9 @@ public:
     void Init();                        // 0xEF060 (this EAX; called from 0x60784)
     // 0xEF600: sets an item's on/off value; this on the stack, scale in XMM5, ret 0xC.
     void SetItem(int item, bool on, float scale);
+    // 0xF0CB0 (this=EDX, item=ECX, `on` on the stack, ret 4; W4B added): SetItem for the item's
+    // type unless it is an action (0) or a separator (6); the scale comes from g_fe_572104.
+    void SetItemOn(int item, bool on);
 
     int   m_0C;
     int   m_10;

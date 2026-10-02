@@ -1,0 +1,174 @@
+// Crash Breaker widget (provisional; config/tu_split.csv tu 93, 0x4F020-0x4F990, .CRT$XCU seg 87).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "hud/crashbreakerwidget.h"
+#include "core/conv.h"
+
+#include <float.h>
+
+static float s_pulseMid = 0.175f;       // 0x0054F5E4 (the TU's one local initialiser)
+static float s_white[4] = { 1.0f, 1.0f, 1.0f, 1.0f };       // 0x003FCDE0
+
+
+// FUNCTION: 0x0004f7f0  (NONMATCHING: registers/stack slots match; the game sinks the constant stores (uv1, size) after the argument pushes, here they are scheduled before them; tried: declaration order of the CVec2 locals)
+void CCrashBreakerWidget::SetIcon()
+{
+    CVec2 uv1(1.0f, 1.0f);
+    CVec2 uv0(0.0f, 0.0f);
+    CVec2 pivot(0.0f, 0.6f);
+    CVec2 pos(-8.0f, -10.0f);
+    CVec2 size(65.0f, 65.0f);
+    m_icon->SetImage(&pos, &pivot, &size, (const CVec4 *)s_white, m_iconTex, &uv0, &uv1, 0);
+}
+
+// FUNCTION: 0x0004f880  (NONMATCHING: same store scheduling as SetIcon)
+void CCrashBreakerWidget::SetButton()
+{
+    CVec2 uv1(1.0f, 1.0f);
+    CVec2 uv0(0.0f, 0.0f);
+    CVec2 pivot(0.0f, 0.6f);
+    CVec2 pos(m_label->size.x + m_label->pos.x + 5.0f, -10.0f);
+    CVec2 size(45.0f, 45.0f);
+    m_counter->SetImage(&pos, &pivot, &size, (const CVec4 *)s_white, m_buttonTex, &uv0, &uv1, 0);
+    m_size = m_counter->size;
+    CVec2 half = m_size * 0.5f;
+    m_centre = half + m_counter->pos;
+}
+
+// FUNCTION: 0x0004f520  (NONMATCHING: the game builds pos last and keeps its x in XMM2, indexes the text bank with an explicit add (no displacement folding); tried: pos last, colour2 first, text id local)
+void CCrashBreakerWidget::SetLabel(bool bonus)
+{
+    CVec2 pos(m_icon->size.x + m_icon->pos.x + 5.0f, -10.0f);
+    CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
+    CVec4 colour2;
+    colour2 = g_hudColourLo;
+    CVec2 pivot(0.0f, 0.6f);
+    m_label->SetText(&pos, &colour, &colour2, 27.0f, 1.25f, 1, FLT_MAX, &pivot,
+                     g_textBank->strings[0x8A4 + (bonus ? 1 : 0)]);
+}
+
+// FUNCTION: 0x0004f630
+void CCrashBreakerWidget::SetCount()
+{
+    CONV_STACK_THIS();
+    float x = m_label->size.x + m_label->pos.x + 5.0f;
+    int slot = ProgressRacer(m_progress)->progress.slot;
+    int count = CrashBreakersLeft(&g_breakerState, slot);
+    wchar_t *text = m_text;
+    if (count < 0) {
+        count = -count;
+        *text++ = g_minusSign;
+    }
+    IntToWStr(text, count, 1, 0);
+
+    CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
+    CVec4 colour2;
+    colour2 = g_hudColourHi;
+    CVec2 pivot(0.0f, 0.6f);
+    CVec2 pos(x, -10.0f);
+    m_counter->SetText(&pos, &colour, &colour2, 45.0f, 1.25f, 0x21, FLT_MAX, &pivot, m_text);
+    CHudSprite *counter = m_counter;
+    m_size = counter->size;
+    CVec2 half = m_size * 0.5f;
+    m_centre = half + counter->pos;
+}
+
+// FUNCTION: 0x0004f020  (NONMATCHING: statement scheduling (m_progress store, bar texture-scale maths) and 0x10 more bytes of locals in the game; tried: pool+1 local, root local per AllocSprite)
+bool CCrashBreakerWidget::Init(int player, int anchor, int flags)
+{
+    CONV_STACK_THIS();
+    CHudWidget::Init(2, player, 4, 0, anchor, flags);
+    if (m_owner->layoutMode == 2)
+        m_root->size = CVec2(0.75f, 0.75f);
+
+    CHudView *view = &m_owner->players[m_player].view;
+    int pool = m_poolId;
+    m_progress = &g_raceState.racerPool[player].progress;
+    m_localPlayer = player;
+    m_buttonTex = g_hudTextures->Find("B_Button");
+    m_iconTex = g_hudTextures->Find("HUD_crash_breaker");
+    m_shown = 0;
+    m_label = view->AllocSprite(pool, m_root);
+    m_counter = view->AllocSprite(pool + 1, m_root);
+    m_bar = view->AllocSprite(pool, m_root);
+    m_icon = view->AllocSprite(pool + 1, m_root);
+
+    SetLabel(false);
+    SetIcon();
+    SetCount();
+
+    float width = m_counter->size.x + m_counter->pos.x + 30.0f;
+    float texScale = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    CHudSprite *bar = m_bar;
+    bar->u = 0.0f;
+    bar->v = texScale / width * 27.0f;
+    bar->pos = CVec2(-30.0f, -10.0f) - CVec2(width, 27.0f) * CVec2(0.0f, 0.6f);
+    bar->size = CVec2(width, 27.0f);
+    bar->colour = g_hudBarColour;
+    bar->draw = HudDrawBar;
+    return true;
+}
+
+// FUNCTION: 0x0004f220  (NONMATCHING: after the m_size/m_centre copies the game loads g_padTime later; the pulse maths and the final scale branch differ in scheduling; tried: g_padTime volatile vs plain, per-branch multiply (103 -> 80), size = m_size + grow)
+void CCrashBreakerWidget::Update(float dt)
+{
+    CRacer *racer = ProgressRacer(m_progress);
+    int slot = racer->progress.slot;
+    const CRacerSlotObject *car = g_racerSlots[slot].m_object;
+    int count = CrashBreakersLeft(&g_breakerState, slot);
+
+    if (count == 0 && !CarFlag4AC6(car) && CarFlag210(car)) {
+        if (m_label) {
+            CHudView *view = &m_owner->players[m_player].view;
+            view->FreeSprite(m_poolId, m_label);
+            view->FreeSprite(m_poolId, m_bar);
+            view->FreeSprite(m_poolId + 1, m_counter);
+            view->FreeSprite(m_poolId + 1, m_icon);
+            m_label = 0;
+            m_bar = 0;
+            m_counter = 0;
+            m_icon = 0;
+        }
+        return;
+    }
+
+    if (m_shown != count) {
+        m_time = 0.15f;
+        if (count > 0) {
+            SetCount();
+        } else {
+            SetLabel(true);
+            SetButton();
+            CHudSprite *root = m_root;
+            m_size = root->size;
+            m_centre = root->pos;
+            m_time = g_padTime;
+        }
+        m_shown = count;
+    }
+
+    float scale = 1.0f;
+    if (m_shown == 0) {
+        CHudSprite *root = m_root;
+        float t = g_padTime - m_time;
+        if (t > 0.35f) {
+            m_time = g_padTime;
+            return;
+        }
+        float s;
+        if (t > s_pulseMid)
+            s = (s_pulseMid - (t - s_pulseMid)) * 0.4f;
+        else
+            s = t * 0.4f;
+        CVec2 grow = m_size * s;
+        root->size = grow + m_size;
+        root->pos = CVec2(grow.x * -165.0f, grow.y * -0.5f) + m_centre;
+        return;
+    }
+    if (m_time > 0.0f) {
+        scale = m_time * 6.6666665f + 1.0f;
+        m_time -= dt;
+    }
+    CHudSprite *counter = m_counter;
+    counter->size = m_size * scale;
+    counter->pos = m_centre - counter->size * 0.5f;
+}

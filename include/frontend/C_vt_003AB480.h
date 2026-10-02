@@ -22,6 +22,7 @@ public:
     void Slot0(int arg);                // 0xC5610 (update)
     void Release();                     // 0xC5670
     void Init();                        // 0xC4620 (this=ECX)
+    void Show(int mode);          // 0xC4AC0 (this=EAX, mode on the stack, ret 4)
 
     CFeItem480    m_items[3];           // +0x0C
     void         *m_48[6];              // +0x48

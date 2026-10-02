@@ -35,6 +35,8 @@ int  LobbyApiSend(LobbyApiRefT *lobby, int command, const char *record, LobbyCal
 
 // HTTP transfers (news and web text).
 struct ProtoHttpRefT;
+ProtoHttpRefT *ProtoHttpCreate(int bufSize);                                  // 0x219020 (W4C: added)
+int  ProtoHttpGet(ProtoHttpRefT *http, const char *url, int mode);            // 0x219570 (W4C: added)
 void ProtoHttpDestroy(ProtoHttpRefT *http);                                   // 0x2190B0
 void ProtoHttpUpdate(ProtoHttpRefT *http);                                    // 0x2190E0
 int  ProtoHttpStatus(ProtoHttpRefT *http, int selector);                      // 0x219930
@@ -168,6 +170,9 @@ public:
     void Vfn41(); void Vfn49(); void Vfn51(); void Vfn52();
 
     void CancelRequest();               // 0x1BB020 (this=EAX)
+    // W4C: lobby vtable slot 12 (0x1BAD70, this=ECX, request on the stack, ret 4), called directly
+    // by the password screen (frontend/online/onlinefe.h has SLobbyRequest).
+    int  Join(const struct SLobbyRequest *request);
     int  GetFreeSlots();                // 0x1BCA00 (this=EAX): 0 unless connected to a game
 
     // 0x001BB6B0 (thiscall, ret 0x18): calls `cb` for each matching player (placeholder name and
@@ -190,8 +195,15 @@ public:
     void ReportPlayer(int feedback, const char *persona);               // 0x1BD630 (feedback=EAX, this on the stack)
     int  ReceiveWebText();                                              // 0x1BD6F0
     void FreeWebText();                                                 // 0x1BD830
+    void GetGameInfo(struct SLobbyGameInfo *out);                       // 0x1BC710 (this=ECX, ret 4; W4C: added, placeholder name)
+    bool GetPlayerPing(const char *name, int *out);                     // 0x1BB530 (this=EDI, ret 8; W4C: added, placeholder name)
+    void GetConfigUrl(char *buf, int size);                             // 0x1BA710 (this=ESI, ret 8; 'conf' text; W4C: added)
     int  UnlockGame();                                                  // 0x1BD870
     int  LockGame();                                                    // 0x1BD8F0
+    void *FindListEntry(int id);        // 0x1BD970 (this=EDI, id=EBX): entry+0x198 of id in m_3f0's list
+    // 0x1BB370 (this=ECX, callback and user pointer on the stack, ret 8): asks for the game list (W4C: added; placeholder name).
+    typedef bool (*ListCallback)(char *name, int a, int b, unsigned c, int d, int e, int f, int g, unsigned h, unsigned i, int j, int k, int l, unsigned char flags, void *user);
+    void ListGames(void *callback, void *user);
 
     LobbyApiRefT *m_lobby;              // +0x04
     void       *m_session;              // +0x08 destroyed by 0x21B0A0 on logout
@@ -279,6 +291,10 @@ void LobbyApiCancel(void *request);                             // 0x1B35F0 (ICF
 int  _stricmp(const char *a, const char *b);
 const char *TagFieldFind(const char *record, const char *tag);   // 0x2134B0 (also cg1/netconn.h)
 int  TagFieldGetNumber(const char *field, int defval);          // 0x213DA0
+// EA's list behind CLobbyClient::m_3f0 (placeholder names): count at +0x14, entries at +0x40.
+int  LobbyListUpdate(void *list);                               // 0x21C310
+int  LobbyListCount(void *list);                                // 0x21C230
+void *LobbyListGet(void *list, int index);                      // 0x21C240 (0 when out of range)
 }
 // Library sort/filter callbacks over entries with a tagged header (+8): 0x1BBB20, 0x1BC8E0.
 int LobbyEntryIsBuddy(void *ctx, void *list, const int *entry);

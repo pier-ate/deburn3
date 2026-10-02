@@ -12,6 +12,15 @@
 //   SS_SETPROMPT  0xCBDE0 C_vt_003AB5A0::SetPrompt (this on the stack, prompt=ESI, ret 0x10)
 //   SS_PROMPTTEXTS 0xCBE40 C_vt_003AB5A0::SetPromptTexts (this=ECX, flag=AL, 5 stack, ret 0x14)
 //   SS_POLL       0xCD2A0 C_vt_003AB5A0::Poll (this=EDI, player/accept on the stack, ret 8)
+//   SS_E9DA0      0xE9DA0 C_vt_003AB520::Setup (this and six arguments on the stack, ret 0x1C)
+//   SS_F0EA0      0xF0EA0 C_vt_003AB558::Setup (this=ESI, flag=CL, eight on the stack, ret 0x20)
+//   SS_F1160      0xF1160 C_vt_003AB558::RefreshItem (this and index on the stack, selected=CL, width=XMM5, ret 8)
+//   SS_CD350      0xCD350 C_vt_003AB580::Setup (this=ESI, a=EAX, b=ECX)
+//   SS_C4AC0      0xC4AC0 C_vt_003AB480::Show (this=EAX, mode on the stack, ret 4)
+//   SS_CA090      0xCA090 C_vt_003AB4C0::SetHelp (this=EAX, help=EBX, width=XMM0, 2 stack, ret 8)
+//   SS_FINDVEHICLE 0x157720 FindVehicleIndex (cdecl)
+//   SS_CDDD0      0xCDDD0 C_vt_003AB5A8::Func_CDDD0 (this=ECX, show=AL, arg on the stack, ret 4)
+//   SS_F0CB0      0xF0CB0 C_vt_003AB4C8::SetItemOn (this=EDX, item=ECX, on on the stack, ret 4)
 //   SS_ALLOC      0x1C6850 CFeTexDict::Alloc (this=ECX, layer=EAX, parent on the stack, ret 4)
 //   SS_SETUPRECT  0x1C18A0 CFeSpriteDef::SetupRect (this on the stack, size=ECX, pivot=EDX,
 //                 anchor=ESI, colour on the stack, ret 8)
@@ -23,10 +32,13 @@
 #include "frontend/feicons.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "cg1/unicode.h"
 
 static void (*volatile g_ssClob)();
 static void (*volatile g_ssClob2)();
 static volatile int g_ssSink[32];
+static volatile float g_ssF[16];
+static float *volatile g_ssPtr;
 
 #ifdef SS_GLOBALS
 extern "C" char g_screenMgrStorage[0xDD70];
@@ -56,6 +68,54 @@ CFeTexDict g_feTexDict;
 // accesses to them (wave1-world-modes-fe.md rule 6).
 void *volatile g_ssEscape[] = { &g_sfx, &g_fe_557A6C, &g_fe_557A68, &g_race, &g_feHeapLayers };
 #endif
+
+#ifdef SS_ALIGNED_CALLEE
+static CVec2 *volatile g_ssAlignedPtr;
+#define SS_ALIGNED_FRAME() CVec2 ss_v(1.0f, 2.0f); g_ssAlignedPtr = &ss_v
+#endif
+// A pinned member so a stand-in can take its `this` in ECX and clobber the scratch registers
+// (online_standins.h COnlPinned).
+struct CSsPinned { void Touch(); };
+void CSsPinned::Touch()
+{
+#ifdef SS_ALIGNED_CALLEE
+    CVec2 v(1.0f, 2.0f);
+    g_ssAlignedPtr = &v;
+#endif
+    g_ssSink[31] = (int)this;
+    g_ssClob();
+}
+typedef void (CSsPinned::*PFN_SsTouch)();
+PFN_SsTouch volatile g_ssPinTouch = &CSsPinned::Touch;
+
+#ifdef SS_CDDD0
+// 0xCDDD0 C_vt_003AB5A8::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4; calls out.
+void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
+{
+    CONV_STACK(arg);
+    g_ssSink[26] = show;
+    ((CSsPinned *)this)->Touch();
+    g_ssSink[27] = arg;
+#ifdef SS_ALIGNED_CALLEE
+    CVec2 v(1.0f, 2.0f);
+    g_ssAlignedPtr = &v;
+#endif
+}
+#endif
+
+#ifdef SS_F0CB0
+// 0xF0CB0 C_vt_003AB4C8::SetItemOn: this=EDX, item=ECX, on on the stack, ret 4 (a pinned __fastcall
+// takes item and this first, which homes them in ECX and EDX).
+static void __fastcall SsSinkFast2(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }
+PIN_FUNC(SsSinkFast2);
+void C_vt_003AB4C8::SetItemOn(int item, bool on)
+{
+    CONV_STACK(on);
+    SsSinkFast2(item, (int)this);
+    g_ssSink[29] = on;
+}
+#endif
+
 
 #ifdef SS_FADE
 void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }
@@ -168,6 +228,100 @@ int C_vt_003AB5A0::Poll(char player, bool accept)
     p[1] = (int)this;
     return p[2];
 }
+#endif
+
+#ifdef SS_E9DA0
+// 0xE9DA0 C_vt_003AB520::Setup: this and six arguments on the stack, ret 0x1C.
+void C_vt_003AB520::Setup(int a, int b, int c, int d, int e, int f)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(b);
+    CONV_STACK(c);
+    CONV_STACK(d);
+    CONV_STACK(e);
+    CONV_STACK(f);
+    g_ssClob();
+    g_ssSink[25] = a + b + c + d + e + f + (int)this;
+}
+#endif
+
+#ifdef SS_F0EA0
+// 0xF0EA0 C_vt_003AB558::Setup: this=ESI, flag=CL, eight stack arguments, ret 0x20.
+void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+                          CMenuItem *items, bool b1C, float width, bool flag)
+{
+    CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
+    CONV_STACK(list); CONV_STACK(items); CONV_STACK(b1C); CONV_STACK(width);
+    g_ssSink[26] = 1 << flag;           // first use as a shift count: flag in ECX
+    g_ssClob();
+    char *p = (char *)this;
+    g_ssSink[27] = p[8] + p[9];
+    g_ssSink[28] = (int)(x + y + itemH + gap + width) + (int)list + (int)items + b1C;
+}
+#endif
+
+#ifdef SS_F1160
+// 0xF1160 C_vt_003AB558::RefreshItem: this and index on the stack, selected=CL, ret 8.
+void C_vt_003AB558::RefreshItem(int index, bool selected, float width)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(index);
+    // The game takes width in XMM5 (unreproduced: a float parameter whose first use is a memory
+    // operand or follows a call stays on the stack; no stand-in shape has yielded XMM5).
+    g_ssF[10] = width;
+    g_ssSink[29] = 1 << selected;       // first use as a shift count: selected in CL
+    g_ssClob();
+    g_ssSink[30] = index + (int)this;
+}
+#endif
+
+#ifdef SS_CD350
+// 0xCD350 C_vt_003AB580::Setup: this=ESI (kept), a=EAX, b=ECX; calls out.
+void C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
+{
+    g_ssSink[31] = (int)a->x + (int)b->x;
+    g_ssClob();
+    m_active = true;
+    g_ssSink[31] = (int)a->y + (int)b->y + (int)m_sprites[0];
+}
+#endif
+
+#ifdef SS_C4AC0
+// 0xC4AC0 C_vt_003AB480::Show: this=EAX, mode on the stack, ret 4; calls out.
+void C_vt_003AB480::Show(int mode)
+{
+    CONV_STACK(mode);
+    g_ssSink[0] += (int)this;
+    g_ssClob();
+    g_ssSink[1] = mode + m_layer;
+}
+#endif
+
+#ifdef SS_CA090
+// 0xCA090 C_vt_003AB4C0::SetHelp: this=EAX (kept in ESI), help=EBX, width=XMM0, list and b on the
+// stack, ret 8.
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+{
+    CONV_STACK(list);
+    CONV_STACK(b);
+    g_ssF[11] = width;
+    g_ssClob();
+    g_ssSink[2] = (int)help->text + help->list.pos + b + (int)list + (int)this + m_layer;
+    g_ssClob();
+    g_ssSink[3] = (int)help + (int)this;
+}
+#endif
+
+#ifdef SS_FINDVEHICLE
+// 0x157720 FindVehicleIndex: cdecl (CgsID on the stack), caller-pop.
+int FindVehicleIndex(CgsID id)
+{
+    g_ssSink[4] = (int)id;
+    g_ssClob();
+    return g_ssSink[5];
+}
+PIN_FUNC(FindVehicleIndex);
 #endif
 
 #ifdef SS_ALLOC

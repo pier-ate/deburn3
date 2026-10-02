@@ -17,7 +17,9 @@ struct CFeSprite
     CVec2          pos;                 // +0x00
     CVec2          size;                // +0x08
     CVec4          colour;              // +0x10
-    char           m_20[0x3C - 0x20];
+    char           m_20[0x28 - 0x20];
+    float          time;                // +0x28 (animated by some widgets)
+    char           m_2C[0x3C - 0x2C];
     PFN_FeSpriteFn draw;                // +0x3C
 
     // Placement shared by the widgets' set-up code (inlined): anchor - size * pivot.

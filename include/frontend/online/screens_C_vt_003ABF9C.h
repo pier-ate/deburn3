@@ -1,0 +1,22 @@
+// The online settings / profile-entry screen C_vt_003ABF9C (src/frontend/online/C_vt_003ABF9C.cpp,
+// 0xB0460-0xB2520). Layout from the member offsets in 0xB0460 / 0xB06F0 / 0xB0A30.
+#ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABF9C_H
+#define FRONTEND_ONLINE_SCREENS_C_VT_003ABF9C_H
+
+#include "frontend/online/onlinescreens.h"
+
+class COnlineScreen3ABF9C : public CScreen
+{
+public:
+    void Slot0();                       // 0xB0A30: dispatches on m_phase
+    void Slot1();                       // 0x20CD0 (the shared empty function)
+    // 0xB2350 (this EAX, `second` on the stack, ret 4): shows the lobby result prompt.
+    void ShowResultPrompt(int second);
+
+    char m_pad04[0xf05 - 0x04];
+    char m_phase;                       // +0xF05
+    char m_pad0f6[0xf30 - 0xf06];
+};
+typedef char CheckSize_COnlineScreen3ABF9C[sizeof(COnlineScreen3ABF9C) == 0xf30 ? 1 : -1];
+
+#endif

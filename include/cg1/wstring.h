@@ -32,6 +32,7 @@ extern UTF16 g_thousandSep;             // 0x003F7B00
 extern UTF16 g_decimalPoint;            // 0x003F7B04
 extern UTF16 g_minusSign;               // 0x003F7B0C
 
+int    WStrCmp(const UTF16 *a, const UTF16 *b);                       // 0x1B3150 (a=EAX, b=EDX)
 UTF16 *WStrNCpy(UTF16 *dst, const UTF16 *src, int size);              // 0x1B2E20
 void   WStrCat(UTF16 *dst, const UTF16 *src);                         // 0x1B2E60
 UTF16 *WStrNCat(UTF16 *dst, const UTF16 *src, int size);              // 0x1B2EA0

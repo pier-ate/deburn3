@@ -4,6 +4,9 @@
 #include "frontend/menuflow.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "assets/idlist.h"
+#include "assets/events.h"
+#include <string.h>
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -66,26 +69,64 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
     g_fp();
     return &g_setups[2];
 }
-CRaceSetup *SetupTeamCrash(CEventRequest *request)
-{
-    g_sink = request->m_used;
-    g_fp();
-    return &g_setups[3];
-}
-CRaceSetup *SetupOnlineRace(CEventRequest *request)
-{
-    g_sink = request->m_state;
-    g_fp();
-    return &g_setups[4];
-}
 
 CRaceObj g_race;
+
+// ---- SetupTeamCrash (0x5FB20) / SetupOnlineRace (0x5FD30).
+CRaceSetup g_crashSetup1P, g_crashSetup2P, g_onlineSetup;
+const char *g_gameDataFile = "Gamedata.bgd";
+CIdList g_trackList;
+void *volatile g_trackListAddr = &g_trackList;     // the game takes its address (loader)
+__declspec(align(16)) char g_crashRulesStorage1[0x80];
+#pragma comment(linker, "/ALTERNATENAME:?g_crashRules1P@@3VCGameMode@@A=?g_crashRulesStorage1@@3PADA")
+__declspec(align(16)) char g_crashRulesStorage2[0x80];
+#pragma comment(linker, "/ALTERNATENAME:?g_crashRules2P@@3VCGameMode@@A=?g_crashRulesStorage2@@3PADA")
+// Distinct storage per rules object (one shared block makes the case arms identical).
+__declspec(align(16)) char g_onlineRulesStorage0[0x80];
+#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules0@@3VCGameMode@@A=?g_onlineRulesStorage0@@3PADA")
+__declspec(align(16)) char g_onlineRulesStorage1[0x80];
+#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules1@@3VCGameMode@@A=?g_onlineRulesStorage1@@3PADA")
+__declspec(align(16)) char g_onlineRulesStorage2[0x80];
+#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules2@@3VCGameMode@@A=?g_onlineRulesStorage2@@3PADA")
+__declspec(align(16)) char g_onlineRulesStorage3[0x80];
+#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules3@@3VCGameMode@@A=?g_onlineRulesStorage3@@3PADA")
+__declspec(align(16)) char g_onlineRulesStorage4[0x80];
+#pragma comment(linker, "/ALTERNATENAME:?g_onlineRules4@@3VCGameMode@@A=?g_onlineRulesStorage4@@3PADA")
+char g_onlineOwner[0x10];
+CgsID g_tourEvent;
+void *volatile g_onlineAddrs[] = { &g_tourEvent, g_onlineOwner };
+// 0x1AEAA0 CgsIDFromString: name=EAX.
+CgsID CgsIDFromString(const char *name)
+{
+    CgsID id = (unsigned char)*name;
+    g_fp();
+    return id * 3;
+}
+// 0x1582D0: cdecl (the __int64 is on the stack), preserves EBX/EDI.
+CgsID GetEventTrack(CgsID event)
+{
+    g_fp();
+    return event + 1;
+}
+// 0x1574F0: out=EAX, id on the stack, ret 8 (`this` unused).
+char *volatile g_pathOut;
+void CIdList::GetTrackPath(char *out, CgsID id)
+{
+    CONV_STACK(id);
+    g_pathOut = out;
+    out[0] = 't';
+    g_fp();
+    g_sink = (int)id;
+}
+// CRT strcat is an intrinsic; nothing to stub.
 SEventKey g_key;
 SEventEntry *volatile g_found;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_eventRequest.Start();                 // 0x2816b: mov eax,0x463af0
+    g_sink = SetupTeamCrash(&g_eventRequest)->m_id;
+    g_sink = SetupOnlineRace(&g_eventRequest)->m_id;
     if (IsTeamEvent())                      // 0x66b4d
         g_sink = 1;
     g_found = FindEvent(&g_key);            // 0x66de1 (key=ESI)

@@ -64,3 +64,12 @@ extern "C" __declspec(dllexport) int HarnessPressure(int a, int b, int c, int d)
     }
     return s;
 }
+
+// 0xEB35C, 0xEB415: the front end compares two names
+extern "C" __declspec(dllexport) void HarnessCompare(const UTF16 *a, const UTF16 *b)
+{
+    if (WStrCmp(a, b) == 0)
+        g_sink += 1;
+    if (WStrCmp(g_text[0], b) < 0)
+        g_sink += 2;
+}

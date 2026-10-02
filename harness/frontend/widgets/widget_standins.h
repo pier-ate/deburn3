@@ -32,7 +32,9 @@ static volatile int g_feSink[16];
 
 #ifdef FE_W3B_SET
 #define FE_ALLOC
+#ifndef FE_REAL_FREEROOT
 #define FE_FREEROOT_FUNC
+#endif
 CFeHeapLayer *g_feHeapLayers;
 int           g_feNextLayer;
 CFeWidget    *g_feWidgets;
@@ -105,6 +107,60 @@ void FeFreeRootSprite(CFeSpriteDef *node)
         g_feSink[12] = i;
     }
 }
+#endif
+
+#ifdef FE_REAL_FREEROOT
+// 0x1C1740 (this=ECX, ret): frees the child nodes of a node; recursive (the second child list
+// walk is the pool splice). 0x1C1610 FeFreeRootSprite (node=EAX) frees the children, then the node
+// itself from its parent's child list into the parent's pool. Real bodies; `inline` because the
+// game inlines the latter into some Release functions (0xBF860) and calls it out of line from
+// others. A node keeps {pool, children} (a CFeBlockList) at +0x40 and its parent at +0x48.
+struct CFeNodeView
+{
+    char          m_00[0x40];
+    CFeBlockList  kids;                 // +0x40 {pool, first child}
+    CFeNodeView  *parent;               // +0x48
+    void FreeChildren();                // 0x1C1740
+};
+inline void CFeNodeView::FreeChildren()
+{
+    for (CFeBlock *k = kids.used; k; k = k->next)
+        ((CFeNodeView *)(k + 1))->FreeChildren();
+    CFeBlock *head = kids.used;
+    if (head) {
+        CFeBlock *last = head;
+        while (last->next)
+            last = last->next;
+        last->next = kids.heap->freeList;
+        if (last->next)
+            last->next->prev = last;
+        kids.heap->freeList = head;
+        kids.used = 0;
+    }
+}
+inline void FeListFree(CFeBlockList *list, CFeBlock *block)
+{
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+inline void FeFreeRootSprite(CFeSpriteDef *node)
+{
+    CFeNodeView *n = (CFeNodeView *)node;
+    n->FreeChildren();
+    FeListFree(&n->parent->kids, (CFeBlock *)node - 1);
+}
+void *volatile g_keepFreeRoot = (void *)&FeFreeRootSprite;
+void (CFeNodeView::*volatile g_keepFreeKids)() = &CFeNodeView::FreeChildren;
 #endif
 
 #ifdef FE_ALLOC

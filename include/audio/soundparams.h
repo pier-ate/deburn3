@@ -46,6 +46,9 @@ struct CVoice
     unsigned char flags37;              // +0x37 bit 2: release, bit 4: owned by a cue
 
     bool IsPlaying();                               // 0x001CCDD0 (this=EAX, ret AL)
+    void Stop();                                    // 0x001CCDA0 (this=ESI)
+    // 0x001CD0D0 (this=ESI, ret 0x1C): per-channel mix levels.
+    void SetMixLevels(float a, float b, float c, float d, float e, float f, int flag);
     void SetParams(const CSoundParams *params);     // 0x001CC3E0 (this=EAX, params=EDI)
 };
 
@@ -101,6 +104,8 @@ struct CSoundBankList
 {
     CSound *FindSound(const CgsID *id, int flags);     // 0x1C9E50 (this EAX, id EBX, ret 4)
     void Unload(void *bank);                            // 0x1C9DE0 (this EBX, bank EAX)
+    // 0x1C9C80 (this and all arguments on the stack, ret 0x10): loads a bank file, 0 on failure.
+    void *Load(const char *name, int flags, int size);
     char m_pad[0x50];
 };
 

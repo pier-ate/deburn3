@@ -2,6 +2,10 @@
 // subsystem ("AI drivers") these work on the racer's boost bar (include/score/boostbar.h) and
 // sit directly before the Boost Bar module (boostbar.cpp, 0x17A0F0).
 #include "score/boostbar.h"
+#include "score/boostfx.h"
+#include "core/matrix.h"
+#include "core/maths.h"
+#include "vehicle/carentity.h"
 
 // Flame colours, normal and strong (.data 0x00415CC0).
 static __m128 s_flameColour[2] = {
@@ -35,4 +39,89 @@ void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
     } else {
         out->intensity = 0.0f;
     }
+}
+
+// FUNCTION: 0x00179c90
+// Steering lean of the boost blur: the blur centre follows how much the car turns against the
+// flow's orientation, scaled by the boost bar. Both branches measure the car's direction
+// (the matrix up row, or the previous direction while bit 5 of the flow's flags is set).
+void ComputeBoostFx(CBoostFx *fx, CPlayerFlow *flow, CRacer *racer, const CBoostView *view,
+                    const CBoostBar *bar)
+{
+    float t = bar->m_04;
+    float u = bar->m_04;
+    float v = bar->m_04;
+    fx->m_00 = 0.5f;
+    fx->m_04 = 0.5f;
+    float a = t * -0.55f + 1.0f;
+    float b = u * -0.00999999f + 0.995f;
+    fx->m_08 = a;
+    fx->m_0c = a;
+    fx->m_10 = b;
+    fx->m_14 = b;
+    fx->m_18 = 1.0f;
+    fx->m_1c = v;
+
+    CQuat q = *(const CQuat *)((char *)flow + 0x270);
+    CCarEntity *car = g_playerSlots[racer->progress.slot].car;
+    CMatrix m;
+    CVec4 dir;
+    float d;
+    if (flow->m_flags & 0x20) {
+        m = q.ToMatrix();
+        dir = *(const CVec4 *)((char *)car + 0xC0);
+        fx->m_30 = (*(unsigned short *)((char *)car + 0x1160) & 0x2200) != 0;
+        d = fx->m_dir.Dot(m.row[0]);
+        if (d > 0.49f)
+            d = 0.49f;
+        else if (d < -0.49f)
+            d = -0.49f;
+        fx->m_00 = d + 0.5f;
+        fx->m_08 = Abs(d) * 2.5f + fx->m_08;
+    } else {
+        m = q.ToMatrix();
+        dir = car->m_matrix->row[2];
+        fx->m_30 = (*(unsigned short *)((char *)car + 0x1160) & 0x2200) != 0;
+        d = m.row[0].Dot(dir) * -1.0f;
+        if (d > 0.49f)
+            d = 0.49f;
+        else if (d < -0.49f)
+            d = -0.49f;
+        fx->m_00 = d + 0.5f;
+        fx->m_08 = Abs(d) * 4.0f + fx->m_08;
+    }
+    fx->m_dir = dir;
+
+    float inv = 1.0f / view->m_70;
+    fx->m_08 = fx->m_08 * inv;
+    fx->m_0c = fx->m_0c * (view->m_74 * inv * 0.75f);
+}
+
+// FUNCTION: 0x00179fd0
+// Boost blur parameters for a racer: the live values while the racer is boosting (or its player
+// flow is in the right state), the neutral ones otherwise.
+void SetupBoostFx(CRacer *racer, const CBoostView *view, CBoostFx *fx)
+{
+    fx->m_50 = g_boostFxA;
+    fx->m_54 = g_boostFxB;
+    if (racer) {
+        CPlayerFlow *flow = &g_playerFlows[racer->progress.playerIndex];
+        unsigned __int64 flags = flow->m_flags;
+        if ((flags & 4) || (flags & 8) || (flags & 0x10) || flow->TestFlag(5)) {
+            fx->m_58 = racer->progress.boostBar.m_08 * 0.4f + 0.5f;
+            ComputeBoostFx(fx, flow, racer, view, &racer->progress.boostBar);
+            fx->m_94 = 0.0f;
+            return;
+        }
+    }
+    fx->m_58 = 0.5f;
+    fx->m_00 = 0.5f;
+    fx->m_04 = 0.5f;
+    fx->m_08 = 1.0f;
+    fx->m_0c = 1.0f;
+    fx->m_10 = 0.995f;
+    fx->m_14 = 0.995f;
+    fx->m_18 = 1.0f;
+    fx->m_1c = 0.0f;
+    fx->m_94 = 0.0f;
 }

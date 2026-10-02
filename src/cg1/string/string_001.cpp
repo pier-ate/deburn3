@@ -160,3 +160,23 @@ fail:
     *dst = 0;
     return dst;
 }
+
+// FUNCTION: 0x001b3150  (NONMATCHING: same compares and exits, but VC rotates the loop and preloads the next characters (and loads *b first); the game tests at the top and jumps back. Tried for/while/goto/index/tail-recursion forms)
+// Code-unit comparison: -1, 0 or 1 (a=EAX, b=EDX).
+int WStrCmp(const UTF16 *a, const UTF16 *b)
+{
+    for (;;) {
+        UTF16 c = *a;
+        UTF16 d = *b;
+        if (c == 0)
+            return -(d != 0);
+        if (d == 0)
+            return 1;
+        if (c < d)
+            return -1;
+        if (c > d)
+            return 1;
+        a++;
+        b++;
+    }
+}

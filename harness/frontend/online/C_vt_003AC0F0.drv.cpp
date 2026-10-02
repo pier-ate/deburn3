@@ -1,0 +1,59 @@
+// Harness driver for src/frontend/online/C_vt_003AC0F0.cpp.
+#include "frontend/online/screens_C_vt_003AC0F0.h"
+#define FE_STANDIN_PLAY
+#define FE_DEFINE_SCREEN_GLOBALS
+#include "../fe_standins.h"
+CTextBank *g_textBank;
+#define ONL_WIDGETMGR
+#define ONL_POLL
+#define ONL_CCC90
+#define ONL_PROMPTTEXTS
+#define ONL_FEFREE
+#define ONL_REL_AB558
+#define ONL_REL_AB4A8
+#define ONL_ESCAPE_SCREEN_GLOBALS
+#include "online_standins.h"
+
+const char g_feTextBoxPos[8] = { 0 }, g_feTextBoxSize[8] = { 0 }, g_feTextBoxAlign[8] = { 0 };
+void *g_fe_554954;
+void *volatile g_onlEscapeAC[] = { &g_fe_554954 };
+
+// 0xECA20 C_vt_003AB4A8::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
+void C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
+{
+    CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
+    g_onlSink[0] = (int)a + (int)b + (int)c + (int)d;
+    g_onlClob();
+}
+// 0xED6C0 C_vt_003AB4A8::Func_ED6C0: this on the stack (ret 4), calls out.
+void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); g_onlSink[1] = m_10; g_onlClob(); }
+
+// 0x141440 CSfxPlayer::Func_141440 (this=EAX): the real body (src/audio/C_vt_003AD188.cpp).
+void CSfxPlayer::Func_141440()
+{
+    if (!m_started) {
+        m_started = true;
+        if (m_enabled)
+            Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+        else
+            Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+    }
+}
+
+// Not decompiled yet. 0xABE10: this=EAX, calls out.
+void COnlineScreen3AC0F0::BuildMenu() { g_onlSink[2] = m_state; g_onlClob(); }
+void COnlineScreen3AC0F0::Slot0() {}
+void COnlineScreen3AC0F0::Slot1() {}
+COnlineScreen3AC0F0 g_screenC0F0;
+
+void (*volatile g_pinCbA)(char) = &PromptCallbackA;
+void (*volatile g_pinCbB)(char) = &PromptCallbackB;
+
+extern "C" __declspec(dllexport) void HarnessEntry(int arg)
+{
+    COnlineScreen3AC0F0 *s = &g_screenC0F0;
+    s->PollPrompt4();
+    s->CloseWidgets();
+    s->PollTab2();
+    s->AddItem(arg, true, 0x4e);
+}

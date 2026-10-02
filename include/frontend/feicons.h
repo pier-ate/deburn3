@@ -6,13 +6,36 @@
 #include "core/vec4.h"
 
 
-enum { FEICON_MISSING = 167 };          // 0x4646B4
+enum { FEICON_MISSING = 167,            // 0x4646B4
+       FEICON_VEHICLE_FALLBACK = 162 }; // 0x4646A0
 
 extern C2DTexture *g_feIconTextures[];  // 0x00464418
 extern int       g_feIconRemap[];       // 0x0039EA68 (kind 2: id -> icon)
 
 // 0xF91D0: the icon for id (-1 = none) in one of four sets (id=EAX, kind=ECX).
 C2DTexture *GetFeIcon(int id, int kind);
+
+// 0xF9170: the texture named after the n-th vehicle of class cls (n=EAX, cls on the stack).
+C2DTexture *GetVehicleIcon(int n, int cls);
+
+// The context the icon draw callback (0xF9410) reads; placeholder layout.
+struct CFeIconCtx
+{
+    char           pad0[8];
+    C2DTexture    *texture;             // +0x08
+    signed char    rot;                 // +0x0C degrees
+    char           pad0D;
+    signed char    rotValid;            // +0x0E negative = no rotation
+    char           pad0F[2];
+    signed char    palette;             // +0x11 palette index (0 = the texture's own)
+};
+
+// 0x1C7710 (pos=EAX, colour=ECX, the rest on the stack): queue a textured polygon of `count`
+// corners offset by *origin. The same function as the HUD's HudDrawPoly (hud/hudwidget.h), whose
+// first parameter is really the origin.
+struct C2DColour;
+void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
+                const CVec2 *uvs);
 
 // A front-end sprite record as the set-up helpers fill it (0xF9240, 0xF9320, 0xF9C00).
 struct CFont;                           // the bitmap font (include/render/eatrax.h)
@@ -53,6 +76,8 @@ struct CFeSpriteDef
     // size=ESI, pivot=EDI.
     void SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int id, int kind,
                    const CVec4 *colour, bool flag);
+    // 0xF9320 (render_007): this=ESI, size=EDI, id=EBX, the rest on the stack (ret 0x14).
+    void SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, int id, const CVec2 *size, bool flag);
     // 0xF2140 (render_001): this on the stack, id=ECX, pivot=EDX, anchor=ESI, ret 4.
     void SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id);
 

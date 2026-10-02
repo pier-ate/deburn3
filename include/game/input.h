@@ -48,6 +48,10 @@ struct CPadDevice                       // 0x120 bytes
     float Get(int i) const { if (i >= 0 && i < kPadNumButtons) return value[i]; return 0.0f; }
     int   Down(int i) const;
 
+    // Clear the device and set the default thresholds (0x001B5000, this=EDX; the same function as
+    // CXInputPad::Init in cg1/xinputpad.h, src/cg1/input/pad.cpp). Called by CInput::InitDevices.
+    void  Reset();
+
     // Rumble motor speeds 0..1 (0x1B50C0 / 0x1B5120, this=ESI, ret 4): low-level input TU.
     void  SetLargeMotor(float speed);   // 0x001B50C0 (word at +0x112)
     void  SetSmallMotor(float speed);   // 0x001B5120 (word at +0x114)
@@ -290,7 +294,11 @@ struct CInput
     void JoltLarge(char player, float amount, float time, float fade,
                    unsigned mask);                                        // 0x00017F60
     void SetLargeHold(char player, float level, unsigned mask);           // 0x00017FF0
-    bool Init();                                                          // 0x00018050
+    bool Init();                                                          // 0x00018050 (this on the stack)
+
+    // 0x000218A0 (app/discerror.cpp, this=ESI): forget every opened device, initialise the XDK's
+    // device layer, reset the four pad devices and call Init.
+    void InitDevices();
 };
 
 // The instance is CRaceObj::input (g_race+0x706C, 0x004AE20C; include/game/raceobj.h).

@@ -20,20 +20,11 @@ bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
-// Refresh (0x4FA10, this=EBX) is not decompiled: a stand-in that keeps `this` in EBX
-// (used twice after an opaque call).
-static void (*volatile g_refreshClobber)();
-static volatile int g_refreshN, g_refreshM, g_refreshSink;
-void CCountdownWidget::Refresh()
-{
-    for (int i = 0; i < g_refreshN; i++)
-        for (int j = 0; j < g_refreshM; j++) {
-            g_refreshClobber();
-            g_refreshSink = i + j;
-        }
-    m_text[0] = (wchar_t)m_slot;
-    m_text[1] = (wchar_t)m_racer;
-}
+CRacerTimer    g_racerTimers[8];        // 0x0064AE18
+CPlayerSlot    g_playerSlots[8];        // 0x0064B380
+char           g_hudFontStyle[16];      // 0x0054F530
+CVec4          g_hudTextColour;         // 0x0054FA10
+void DrawHudFontText(CHudSprite *spr, void *ctx) { spr->v = 4.0f; }   // 0x1C5500
 
 CCountdownWidget g_countdownWidget;     // 0x003FDF70
 CHudWidget *g_widget = &g_countdownWidget;

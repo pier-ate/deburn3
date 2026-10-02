@@ -1,0 +1,91 @@
+// Front-end "fading bar" sprite helpers (config/tu_split.csv tu 281, 0xB52A0-0xB5770,
+// .CRT$XCU segment 266: headers H1 H2 H3 H5 H4 H6 H7).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "core/hconst/h7.h"
+#include "frontend/febar.h"
+#include "common/conv.h"
+
+// FUNCTION: 0x000b52a0
+void CFeBarSprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
+                         const CVec4 *centreCol, float frac, const CVec4 *outerCol)
+{
+    CONV_STACK(centreCol);
+    data.centre[0] = (unsigned char)(centreCol->x * 255.0f);
+    data.centre[1] = (unsigned char)(centreCol->y * 255.0f);
+    data.centre[2] = (unsigned char)(centreCol->z * 255.0f);
+    data.centre[3] = (unsigned char)(centreCol->w * 255.0f);
+    data.outer[0] = (unsigned char)(outerCol->x * 255.0f);
+    data.outer[1] = (unsigned char)(outerCol->y * 255.0f);
+    data.outer[2] = (unsigned char)(outerCol->z * 255.0f);
+    data.outer[3] = (unsigned char)(outerCol->w * 255.0f);
+    data.fadeFrac = frac;
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    CVec2 off = *pivot * *size;
+    pos = *anchor - off;
+    this->size = *size;
+    colour = white;
+    draw = DrawFeBar;
+}
+
+// Two calls into the 2D library's quad queue (pilot: render2d), called with the corners in EAX.
+// 0x1C7EC0: four corners (EAX), an origin, the count and one colour per corner.
+void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);
+// 0x1C7C90: four corners (EAX), one colour (ECX), an origin and the count.
+void DrawFeSolidQuad(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count);
+
+// FUNCTION: 0x000b53f0 (NONMATCHING the game builds each corner pair through CVec2 temporaries in different order (about 130 lines differ); tried: one natural form)
+// Draws the bar as three quads: the outer colour fades into the centre colour over the outer
+// quarters, with a solid middle.
+void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
+{
+    float scale = 1.0f / 255.0f;
+    CVec4 inner;
+    inner.x = (float)data->centre[0];
+    inner.y = (float)data->centre[1];
+    inner.z = (float)data->centre[2];
+    inner.w = (float)data->centre[3];
+    CVec4 outer;
+    outer.x = (float)data->outer[0];
+    outer.y = (float)data->outer[1];
+    outer.z = (float)data->outer[2];
+    outer.w = (float)data->outer[3];
+    CVec4 ci = inner * (bar->colour * scale);
+    CVec4 co = outer * (bar->colour * scale);
+    float fadeW = data->fadeFrac * bar->size.x;
+    float margin = (bar->size.x - fadeW) * 0.5f;
+    float h = bar->size.y;
+    CVec2 origin(0.0f, 0.0f);
+    CVec4 cols[4];
+    CVec2 q[4];
+
+    cols[0] = co;
+    cols[1] = co;
+    cols[2] = ci;
+    cols[3] = ci;
+    q[0] = CVec2(bar->pos.x, bar->pos.y);
+    q[1] = CVec2(bar->pos.x, bar->pos.y + h);
+    q[2] = CVec2(bar->pos.x + margin, bar->pos.y);
+    q[3] = CVec2(bar->pos.x + margin, bar->pos.y + h);
+    DrawFeColouredQuad(q, &origin, 4, cols);
+
+    q[0] = CVec2(bar->pos.x + margin, bar->pos.y);
+    q[1] = CVec2(bar->pos.x + margin, bar->pos.y + h);
+    q[2] = CVec2(bar->pos.x + margin + fadeW, bar->pos.y);
+    q[3] = CVec2(bar->pos.x + margin + fadeW, bar->pos.y + h);
+    DrawFeSolidQuad(q, &ci, &origin, 4);
+
+    cols[0] = ci;
+    cols[1] = ci;
+    cols[2] = co;
+    cols[3] = co;
+    q[0] = CVec2(bar->pos.x + margin + fadeW, bar->pos.y);
+    q[1] = CVec2(bar->pos.x + margin + fadeW, bar->pos.y + h);
+    q[2] = CVec2(bar->pos.x + margin + fadeW + margin, bar->pos.y);
+    q[3] = CVec2(bar->pos.x + margin + fadeW + margin, bar->pos.y + h);
+    DrawFeColouredQuad(q, &origin, 4, cols);
+}

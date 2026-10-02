@@ -31,7 +31,38 @@ public:
     char  pad28[0x80 - 0x28];
     SCarId m_cars[kMaxEventCars];       // +0x80
     int   m_colours[kMaxEventCars];     // +0xC0
+    // Added for the team-crash and online set-ups (0x5FB20, 0x5FD30). TODO(header): +0x1C and
+    // +0x28 are counts inside the pads above.
+    char  padE0[0xE8 - 0xE0];
+    CgsID m_track;                      // +0xE8 track of the first event
+    CgsID m_events[10];                 // +0xF0 the crash events in order (count at +0x28)
+    CgsID m_firstEvent;                 // +0x140
+    char  pad148[0x171 - 0x148];
+    bool  m_171;                        // +0x171
+    char  pad172[0x174 - 0x172];
+    bool  m_twoPlayers;                 // +0x174 a second local player
+    char  pad175[0x177 - 0x175];
+    bool  m_177;                        // +0x177 (online: the mode's slot 51 is called once)
+
+    int  &NumPlayers() { return *(int *)(pad18 + (0x1C - 0x18)); }   // +0x1C (online)
+    int  &NumEvents() { return *(int *)pad28; }                       // +0x28 (team crash)
 };
+
+// The data part of a race set-up (CRaceSetup+0x08, 0x1B0 bytes), cleared as a whole and filled
+// through a pointer by the mode handlers (0x5FB20, 0x5FD30, 0x5FF80).
+struct SRaceSetupData
+{
+    CgsID  track;                       // +0x000 (set-up +0x08)
+    SCarId cars[12];                    // +0x008 (+0x10)
+    CgsID  event;                       // +0x068 (+0x70)
+    int    colours[12];                 // +0x070 (+0x78)
+    int    numA;                        // +0x0A0 (+0xA8)
+    int    numB;                        // +0x0A4 (+0xAC)
+    int    numOpponents;                // +0x0A8 (+0xB0)
+    char   trackPath[0x1AC - 0xAC];     // +0x0AC (+0xB4) "tracks/../Gamedata.bgd"
+    bool   flag;                        // +0x1AC (+0x1B4)
+};
+typedef char CheckSize_SRaceSetupData[sizeof(SRaceSetupData) == 0x1B0 ? 1 : -1];
 
 // A race set-up the mode handlers fill (the tracker 0x4D4290 is one). +0x00 is a vtable in the
 // game; only the data is declared here.
@@ -53,6 +84,11 @@ public:
     int   m_numA;                       // +0xA8
     int   m_numB;                       // +0xAC
     char  padB0[0x1B8 - 0xB0];
+    // Added for 0x5FB20/0x5FD30 (the set-ups are CLink-like tasks: game/raceobj.h).
+    class CGameMode *m_mode;            // +0x1B8 the mode's rules object
+    void       *m_owner;                // +0x1BC the owning task
+    // TODO(header): m_08..padB0 are SRaceSetupData.
+    SRaceSetupData *Data() { return (SRaceSetupData *)&m_08; }
 };
 
 // The car slots of the race being set up (0x00464018).
@@ -89,6 +125,16 @@ extern CEventRequest g_eventRequest;    // 0x00463AF0
 extern CCarSlots     g_carSlots;        // 0x00464018
 extern SEventList   *g_eventList;       // 0x004D41D4
 extern CRaceSetup    g_tracker;         // 0x004D4290 (= g_race+0x2D0F0)
+
+// The team-crash set-ups for one and two local players (0x004D45D0; 0x004D4798, which is also
+// game/raceobj.h's g_special) and their rules objects; the online set-up (0x004D4968).
+extern CRaceSetup g_crashSetup1P;       // 0x004D45D0
+extern CRaceSetup g_crashSetup2P;       // 0x004D4798
+extern CRaceSetup g_onlineSetup;        // 0x004D4968
+extern const char *g_gameDataFile;      // 0x003EAF30 "Gamedata.bgd"
+
+CRaceSetup  *SetupTeamCrash(CEventRequest *request);    // 0x5FB20 (request=EAX)
+CRaceSetup  *SetupOnlineRace(CEventRequest *request);   // 0x5FD30 (request=EAX)
 
 bool         IsTeamEvent();                             // 0x5EB90
 SEventEntry *FindEvent(const SEventKey *key);           // 0x5EBE0 (key=ESI)

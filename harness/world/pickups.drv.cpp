@@ -16,6 +16,7 @@ struct CWorldStub
 CWorldStub g_world;
 extern "C" __declspec(dllexport) void HarnessEntry(int kind, int value)
 {
+    g_world.m_env.Update();
     g_world.m_env.Shutdown();
     g_world.m_env.Configure(kind, value, true);
     if (g_world.m_env.IsIdle())

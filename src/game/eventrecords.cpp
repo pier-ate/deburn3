@@ -6,6 +6,10 @@
 #include "cg1/statemachine.h"
 #include "game/raceobj.h"
 #include "frontend/menuflow.h"
+#include "assets/idlist.h"
+#include "assets/events.h"
+#include "cg1/cgsid.h"
+#include "gamemodes/gamemode.h"
 
 struct CFrontEndRequest;
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
@@ -15,8 +19,6 @@ void ResetFrontEndRequest(CFrontEndRequest *request);   // 0x61B20 (request=EAX)
 CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int player);  // 0x5F0A0 (request=EBX)
 CRaceSetup *SetupMultiRace(CEventRequest *request);    // 0x5F4A0
 CRaceSetup *SetupTeamRace(CEventRequest *request);     // 0x5F7B0
-CRaceSetup *SetupTeamCrash(CEventRequest *request);    // 0x5FB20
-CRaceSetup *SetupOnlineRace(CEventRequest *request);   // 0x5FD30
 
 extern int  g_735540;                   // 0x00735540
 extern int  g_73553C;                   // 0x0073553C
@@ -27,6 +29,41 @@ extern char g_raceSetupPlayer;          // 0x004D426B
 // The online session's car table (CNetSession +0x08) and player count (+0x28).
 extern int g_netCars[];                 // 0x00572988
 extern int g_netNumPlayers;             // 0x005729A8
+
+// The team-crash rules objects for one and two players (F01 game modes inside g_race).
+class CGameMode;
+extern CGameMode g_crashRules1P;        // 0x004D4D4C
+extern CGameMode g_crashRules2P;        // 0x004D4DA4
+
+// The online rules objects, by the request's online rule (m_rules[2]).
+extern CGameMode g_onlineRules0;        // 0x004D4F14
+extern CGameMode g_onlineRules1;        // 0x004D4F78
+extern CGameMode g_onlineRules2;        // 0x004D4FFC
+extern CGameMode g_onlineRules3;        // 0x004D5070
+extern CGameMode g_onlineRules4;        // 0x004D50E4
+extern char      g_onlineOwner[];       // 0x004D5208 (g_race+0x2E068) the online set-up's owner
+extern CgsID     g_tourEvent;           // 0x00463C30 (frontend/online/screens_C_vt_003ABF34.h)
+char g_onlineRaceEvent[] = "OnSgRcF";   // 0x003EC9F8
+
+// The lap counter's event list (g_race.lapCounter, 0x004D5270). TODO(header): fields of
+// track/lapcounter.h's CLapCounter, whose numLaps[0] counts the events and numLaps[1] takes the
+// request's car count here.
+struct CLapEvents
+{
+    char  pad00[0x08];
+    CgsID events[5];                    // +0x08 (0x004D5278)
+    CgsID tracks[5];                    // +0x30 (0x004D52A0)
+};
+
+// g_trackList.Find (0x1575F0), inlined here: the index of a track id, or -1.
+static inline int FindTrackIndexInList(CgsID id)
+{
+    for (int i = 0; i < g_trackList.count; i++) {
+        if (g_trackList.ids[i] == id)
+            return i;
+    }
+    return -1;
+}
 
 const CgsID kStateLoading = 0x94413FA737AAA797ui64;    // "MFS_LOADINGS"
 
@@ -142,6 +179,118 @@ SEventEntry *FindEvent(const SEventKey *key)
             return e;
     }
     return 0;
+}
+
+// FUNCTION: 0x0005fb20  (NONMATCHING: g_trackList.count is loaded between the two halves of the data->event store, the game loads it after both; tried a CIdList* helper, a const& id, an index local, a 2-dword copy and taking g_trackList's address)
+// The team crash set-up (mode 2, rule 4): the request's events become the lap counter's list,
+// the first one's track is loaded.
+CRaceSetup *SetupTeamCrash(CEventRequest *request)
+{
+    CRaceSetup *setup;
+    if (request->m_twoPlayers) {
+        setup = &g_crashSetup2P;
+        g_crashSetup2P.m_mode = &g_crashRules2P;
+        request->m_used = 2;
+    } else {
+        setup = &g_crashSetup1P;
+        g_crashSetup1P.m_mode = &g_crashRules1P;
+        request->m_used = 1;
+    }
+    SRaceSetupData *data = setup->Data();
+    memset(data, 0, sizeof(*data));
+    CLapCounter *laps = &g_race.lapCounter;
+    CLapEvents *list = (CLapEvents *)laps;
+    for (int i = 0; i < request->NumEvents(); i++) {
+        CgsID event = request->m_events[i];
+        CgsID track = GetEventTrack(event);
+        list->events[laps->numLaps[0]] = event;
+        list->tracks[laps->numLaps[0]] = track;
+        laps->numLaps[0]++;
+        if (i == 0) {
+            request->m_firstEvent = event;
+            request->m_track = track;
+        }
+    }
+    laps->numLaps[1] = (unsigned char)request->m_numCars;
+    data->cars[0] = request->m_cars[0];
+    data->colours[0] = request->m_colours[0];
+    if (request->m_twoPlayers) {
+        data->cars[1] = request->m_cars[1];
+        data->colours[1] = request->m_colours[1];
+    }
+    setup->m_owner = laps;
+    data->numA = request->m_used;
+    data->flag = true;
+    data->numB = 0;
+    data->track = request->m_track;
+    data->event = request->m_firstEvent;
+    g_trackList.GetTrackPath(data->trackPath, g_trackList.ids[FindTrackIndexInList(data->track)]);
+    strcat(data->trackPath, g_gameDataFile);
+    return setup;
+}
+
+// FUNCTION: 0x0005fd30  (NONMATCHING: only the case 0/1 arms: the game keeps the shared code in case 0 and case 1 jumps back to it, this build the reverse; case order 0/1 or 1/0, a goto and an if/else don't change it)
+// The online set-up (mode 3): the local car first, the other players' cars from slot 7.
+CRaceSetup *SetupOnlineRace(CEventRequest *request)
+{
+    SRaceSetupData *data = g_onlineSetup.Data();
+    memset(data, 0, sizeof(*data));
+    g_onlineSetup.m_owner = g_onlineOwner;
+    request->m_used = 1;
+    data->numA = 1;
+    data->numB = 0;
+    data->cars[0] = request->m_cars[0];
+    data->colours[0] = request->m_colours[0];
+    if (request->m_rules[2] != 4) {
+        for (int i = 1; i < request->NumPlayers(); i++) {
+            data->cars[6 + i] = request->m_cars[i];
+            data->colours[6 + i] = request->m_colours[i];
+        }
+    }
+    data->flag = request->m_171 != false;
+    switch (request->m_rules[2]) {
+    case 0:
+        g_onlineSetup.m_mode = &g_onlineRules0;
+        data->numOpponents = request->NumPlayers() - 1;
+        data->track = request->m_track;
+        data->event = CgsIDFromString(g_onlineRaceEvent);
+        break;
+    case 1:
+        g_onlineSetup.m_mode = &g_onlineRules1;
+        data->numOpponents = request->NumPlayers() - 1;
+        data->track = request->m_track;
+        data->event = CgsIDFromString(g_onlineRaceEvent);
+        break;
+    case 4:
+        g_onlineSetup.m_mode = &g_onlineRules4;
+        request->m_numCars = request->NumPlayers();
+        data->numOpponents = 0;
+        data->track = request->m_track;
+        data->flag = true;
+        data->event = g_tourEvent;
+        break;
+    case 3:
+        g_onlineSetup.m_mode = &g_onlineRules3;
+        data->numOpponents = request->NumPlayers() - 1;
+        data->track = request->m_track;
+        data->flag = true;
+        data->event = g_tourEvent;
+        break;
+    case 2:
+        g_onlineSetup.m_mode = &g_onlineRules2;
+        data->numOpponents = request->NumPlayers() - 1;
+        data->track = request->m_track;
+        data->flag = true;
+        data->event = g_tourEvent;
+        break;
+    }
+    if (request->m_177) {
+        request->m_177 = false;
+        g_onlineSetup.m_mode->V51();
+    }
+    g_trackList.GetTrackPath(data->trackPath, g_trackList.ids[FindTrackIndexInList(data->track)]);
+    strcat(data->trackPath, g_gameDataFile);
+    return &g_onlineSetup;
 }
 
 // FUNCTION: 0x0005ff80

@@ -1,0 +1,41 @@
+// Harness driver for src/frontend/flow/C_vt_003AC138.cpp.
+#include "frontend/flow.h"
+#include "frontend/flowscreens.h"
+#include "common/conv.h"
+#include "w4a_align.h"
+
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+extern "C" char g_screenMgrStorage[0xDD70];
+char g_screenMgrStorage[0xDD70];
+#pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+extern "C" int __cdecl _purecall() { return 0; }
+
+static void (*volatile g_clob)();
+static volatile int g_sink[8];
+
+// 0x813B0: this on the stack, ret 4.
+void CExtrasList::Close() { CONV_STACK_THIS(); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[0] = m_cursor; }
+// 0x82350: this=EAX, no stack arguments.
+void CExtrasSlide::Show() { g_sink[1] = m_movie; g_clob(); }
+// 0x80BD0: this on the stack, ret 4.
+void CExtrasCredits::Show() { CONV_STACK_THIS(); g_clob(); g_sink[3] = (int)this; }
+// 0x81090: this and mode on the stack, ret 8.
+void CExtrasMode::Show(int mode) { CONV_STACK_THIS(); CONV_STACK(mode); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[4] = mode; }
+// 0x782F0: this and two flags on the stack, movie in EAX, ret 0xC.
+void CMovieScreen::Play(int movie, int a, int b)
+{
+    CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b);
+    g_sink[5] = movie;
+    g_clob();
+    g_sink[6] = a + b;
+}
+
+C_vt_003AC138 g_state318;
+
+extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
+{
+    CState *s = &g_state318;
+    s->OnMessage(msg, 0, b, c);
+}

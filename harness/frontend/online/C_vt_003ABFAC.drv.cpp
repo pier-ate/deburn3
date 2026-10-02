@@ -1,0 +1,33 @@
+// Harness driver for src/frontend/online/C_vt_003ABFAC.cpp.
+#include "frontend/online/screens_C_vt_003ABFAC.h"
+#define FE_DEFINE_SCREEN_GLOBALS
+#include "../fe_standins.h"
+CTextBank *g_textBank;
+#define ONL_WIDGETMGR
+#define ONL_CDDD0
+#define ONL_ALIGNED_CALLEE
+#define ONL_ESCAPE_SCREEN_GLOBALS
+#include "online_standins.h"
+
+void COnlineScreen3ABFAC::Slot0() {}
+void COnlineScreen3ABFAC::Slot1() {}
+COnlineScreen3ABFAC g_screenA, g_screenB;
+
+// CDDD0 holds an aligned local, so its callers keep the stack aligned (the dead push ecx slot;
+// wave3-frontend-2 rule 4): it needs at least two aligned caller functions.
+void AlignedCaller1()
+{
+    ONL_ALIGNED_FRAME();
+    g_screenA.CloseCursor();
+}
+void AlignedCaller2(int n)
+{
+    ONL_ALIGNED_FRAME();
+    g_widgetMgr.m_w0F40.Func_CDDD0(true, n);
+    g_screenB.CloseCursor();
+}
+extern "C" __declspec(dllexport) void HarnessEntry(int n)
+{
+    AlignedCaller1();
+    AlignedCaller2(n);
+}

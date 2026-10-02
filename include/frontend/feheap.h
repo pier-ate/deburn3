@@ -50,6 +50,27 @@ struct CFeTexDict
     struct CFeSpriteDef *Alloc(int layer, int parent);
     void Free(void *mem, int layer);    // 0x1C68C0
 
+    // The same body inlined: the game inlines FeFree into loops (e.g. 0xD3860) and calls
+    // 0x1C68C0 out of line from straight-line code in the same TU, which one definition marked
+    // `inline` can't reproduce (LTCG inlines every site), so the loops use this copy (W4D).
+    void FreeInline(void *mem, int layer)
+    {
+        CFeBlock *block = (CFeBlock *)mem - 1;
+        CFeBlockList *list = &m_layers[layer].blocks;
+        if (block->next)
+            block->next->prev = block->prev;
+        if (block->prev) {
+            block->prev->next = block->next;
+            block->prev = 0;
+        } else {
+            list->used = block->next;
+        }
+        block->next = list->heap->freeList;
+        if (block->next)
+            block->next->prev = block;
+        list->heap->freeList = block;
+    }
+
     char          m_pad00[0x2C];
     CFeHeapLayer *m_layers;             // +0x2C (0x557A4C)
 };
@@ -67,15 +88,19 @@ public:
     virtual void Release() = 0;         // slot 1: free this widget's heap blocks
 
     // Inlined into each widget's Init.
-    void Register()
+    void Register(int layers = 5)
     {
         m_active = false;
         m_0B = false;
         m_layer = g_feNextLayer;
-        g_feNextLayer += 5;
+        g_feNextLayer += layers;
         m_next = g_feWidgets;
         g_feWidgets = this;
     }
+
+    // W4B (added): a field of a derived widget by byte offset, for the screens that poke widget
+    // internals inline before the layouts are named. MERGE ITEM: replace each use by a named member.
+    template <class T> T &Raw(int offset) { return *(T *)((char *)this + offset); }
 
     CFeWidget *m_next;                  // +0x04
     short      m_layer;                 // +0x08

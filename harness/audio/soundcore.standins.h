@@ -16,7 +16,9 @@ void CSoundMgr::Slot1() { g_coreSink = 2; }
 #endif
 void CSoundMgr::Slot2() { g_coreSink = 3; }
 void CSoundMgr::LoadEffects() { g_coreSink = 4; }
+#ifndef SOUNDCORE_OWN_DISABLEFX
 void CSoundMgr::DisableEffects() { m_effectsOn = false; }
+#endif
 
 // 0x1C99D0: id=EAX, bank and flags on the stack, ret 8.
 CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)

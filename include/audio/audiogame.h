@@ -1,0 +1,64 @@
+// The game-side audio system at 0x0040E120 = CSoundMgr+0x2E10 (placeholder name). Initialised by
+// 0x0013E980 (src/audio/C_vt_003AD188.cpp), which CSoundMgr's set-up (0x135040) calls.
+//
+// It is the same object as audio/vehicleaudiomgr.h's g_vehicleAudioMgr (whose CVehicleAudioSet is
+// 8 bytes too long: the sound-bank container below starts at +0xC68) and it holds g_sfx (+0x3440)
+// and g_musicPlayer (+0x34C8). TODO(merge): one declaration of the 0x40E120 object.
+#ifndef AUDIO_AUDIOGAME_H
+#define AUDIO_AUDIOGAME_H
+
+#include "audio/sfxplayer.h"
+#include "audio/musicplayer.h"
+
+struct CVehicleAudioSet;                // audio/vehicleaudiomgr.h
+
+// +0xC68: the wave-dictionary bank (+0x08, 0xC8 bytes) and five CVehicleSoundSlots (+0xD0,
+// stride 0xD0). 0x0014A490 initialises them (this=EAX).
+struct CVehicleSoundBanks
+{
+    void Init();                        // 0x0014A490 (this=EAX)
+    char m_pad[0x1150 - 0xC68];
+};
+
+// +0x1150 and +0x1A90: not identified yet.
+struct CAudioGame1150
+{
+    void Init();                        // 0x0014B3D0 (this=ESI)
+    char m_pad[0x1A90 - 0x1150];
+};
+struct CAudioGame1A90
+{
+    void Init();                        // 0x001434E0 (this=EAX; registers Sound/*.cfg values)
+    char m_pad[0x3440 - 0x1A90];
+};
+
+struct CAudioGame
+{
+    char               m_pad00[4];
+    int                m_04;            // +0x04 (1 after Init)
+    int                m_08;            // +0x08 (1 after Init)
+    float              m_duckTime;      // +0x0C (0x0040E12C, C_vt_003AD188's g_engineDuckTime)
+    char               m_vehicles[0xC68 - 0x10];   // +0x10 CVehicleAudioSet (Init 0x137F50, this=EDI)
+    CVehicleSoundBanks m_banks;         // +0xC68
+    CAudioGame1150     m_1150;          // +0x1150
+    CAudioGame1A90     m_1a90;          // +0x1A90
+    CSfxPlayer         m_sfx;           // +0x3440 (g_sfx, 0x00411560)
+    float              m_34c0;          // +0x34C0
+    float              m_34c4;          // +0x34C4
+    CMusicPlayer       m_music;         // +0x34C8 (g_musicPlayer, 0x004115E8)
+    char               m_pad3AC4[0x3D28 - 0x34C8 - sizeof(CMusicPlayer)];
+    int                m_3d28;          // +0x3D28
+    int                m_3d2c;          // +0x3D2C
+    int                m_3d30;          // +0x3D30
+    int                m_3d34;          // +0x3D34
+
+    CVehicleAudioSet *Vehicles() { return (CVehicleAudioSet *)m_vehicles; }
+
+    void Init();                        // 0x0013E980 (this=EBX)
+};
+
+// Reset to 0 by CAudioGame::Init when still -1 (0x003EC970, 0x003EC24C; not identified).
+extern int g_audio3EC970;
+extern int g_audio3EC24C;
+
+#endif

@@ -41,10 +41,10 @@ struct CHudSprite
     HudDrawFn    draw;          // 0x3C custom draw callback (0x48430 bar, 0x4FCA0 ...)
 
     // Show part of a texture in this sprite (0x001C19A0). Member function (ret 0x18); size in ECX,
-    // pivot in EDI and uv1 in EDX.
-    void SetImage(const CVec2 *pos, const CVec4 *colour, struct CTexture *texture,
-                  const CVec2 *uv0, int flags, const CVec2 *size, const CVec2 *pivot,
-                  const CVec2 *uv1);
+    // pivot in EDI and uv1 in EDX. Declared in this order (pivot second) so that LTCG homes pivot
+    // in EDI like the game (front-end/C_vt_003AB5D8.h has the same declaration).
+    void SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
+                  struct CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags);
 
     // Lay out a text string in this sprite (0x000F68E0). Member function: under LTCG `this`
     // went to the stack but the callee-pop `ret 0x20` stayed; text arrives in EAX, pivot in ECX.
@@ -55,6 +55,11 @@ struct CHudSprite
     // Lay out a string in a font (0x001C1B20, the 2D library; frontend/feicons.h's
     // CFeSpriteDef::SetupFontText). this=ESI, font=EAX, height=XMM2, the rest on the stack
     // (ret 0x14). MERGE ITEM: CHudSprite and CFeSpriteDef are the same 2D-library sprite.
+    // Lay out a prompt string in a font (0x0005AA60, not decompiled yet): this=EDI, font=EAX,
+    // text=ECX, the rest on the stack (ret 0x24).
+    void SetPromptText(struct CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
+                       const CVec4 *colour, int a, int b, int c, float height, int d, float maxWidth);
+
     void SetFontText(struct CFont *font, const CVec2 *anchor, const CVec2 *pivot,
                      const CVec4 *colour, const wchar_t *text, HudDrawFn draw, float height);
 };

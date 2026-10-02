@@ -1,0 +1,96 @@
+// Harness driver for src/race/race_003.cpp.
+#include "race/playerflow.h"
+#include "common/pin.h"
+#include "common/conv.h"
+#include "game/racers.h"
+#include "vehicle/entitytable.h"
+
+// g_playerFlows holds polymorphic objects: define raw storage so LTCG can't devirtualise the calls.
+extern "C" char g_playerFlowsStorage[0xC50 * 2];
+char g_playerFlowsStorage[0xC50 * 2];
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+CRaceState g_raceState;
+CEntitySlot g_entitySlots[32];
+static void (*volatile g_fp)();
+volatile int g_sink;
+
+bool FlowsPaused();
+int NoFlowActive();
+
+static volatile float g_fret;
+float g_raceFrameTime;
+bool  g_camFlag1, g_camFlag2;
+// 0x15D090: this and two more on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
+void CFlowTimer::Start(int mode, int i170, float f168, int i174, int i180)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(i174); CONV_STACK(i180);
+    this->mode = mode;
+    this->i170 = i170;
+    this->f168 = f168;
+    this->i174 = i174;
+    g_fp();
+    g_sink = i180 + i174;
+}
+// Another owner that overrides Notify, so LTCG can't devirtualise the calls through CStateMachine.
+struct CDummyOwner : CStateMachine
+{
+    virtual void Notify(int a, int b) { g_sink = a * b; g_fp(); }
+};
+CDummyOwner g_dummyOwner;
+struct CModeObject { char pad[4]; };
+CModeObject *g_activeMode;
+CModeObject  g_splitMode;
+int g_score0, g_score1;
+struct CSplitView
+{
+    char  pad[0x10];
+    void Apply(int lead);
+};
+CSplitView g_splitView;
+void NotifyLeader();
+// 0x2F380: this=EDI (live across two calls), lead on the stack, ret 4.
+void CSplitView::Apply(int lead)
+{
+    CONV_STACK(lead);
+    g_fp();
+    g_sink = pad[0] + lead;
+    g_fp();
+    g_sink = pad[1] + lead;
+}
+// 0x15D6C0: this=ECX, result in XMM0.
+static int g_shift;
+float CFlowTimer::Elapsed()
+{
+    g_shift = 1 << (int)this;   // pins `this` to ECX (shift count)
+    switch (mode) {
+    case 0:  return *(float *)(owner + 0xC28) - f164;
+    case 1:  return *(float *)(owner + 0xC2C) - f164;
+    case 2:  return f16C - f164;
+    default: return g_fret - f164;
+    }
+}
+
+// 0x1B41F0 CStateMachine::Shutdown (virtual, this in ECX): stand-in.
+void CStateMachine::Init(int, const CStateEntry *, CStateClock *) { g_fp(); }
+void CStateMachine::Shutdown() { g_fp(); g_fp(); }
+void CStateMachine::Update() { g_fp(); g_fp(); g_fp(); }
+void CStateMachine::Notify(int a, int b) { g_sink = a + b; g_fp(); }
+void CStateMachine::OnLeave(CState *, int b) { g_sink = b; g_fp(); g_fp(); }
+void CStateMachine::OnEnter(CState *, int b) { g_sink = b * 3; g_fp(); }
+
+extern "C" __declspec(dllexport) void HarnessEntry(CPlayerFlow *flow, int idx)
+{
+    NotifyLeader();
+    flow->m_camera.Start();
+    flow->m_camera.Update();
+    ((CFlowCameraTrack *)&flow->m_camera)->Advance();
+    g_sink = flow->CanContinue();
+    g_fret = flow->ProgressPercent();
+    flow->Shutdown();
+    // 0x15b7d0 etc.: mov edi, idx; call 0x167c90 (esi = flow)
+    flow->LeaveSubState(idx);
+    flow->Func_167CE0(idx);
+    g_sink = FlowsPaused();
+    g_sink = NoFlowActive();
+}

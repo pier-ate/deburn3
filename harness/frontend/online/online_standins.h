@@ -30,13 +30,30 @@ bool CFeListPos::Prev()
 #endif
 
 
+#ifdef ONL_ALIGNED_CALLEE
+// The game's CDDD0 / SetPromptTexts-style callees hold an 8-aligned local (a CVec2), so LTCG keeps
+// the stack aligned in their callers (the dead `push ecx` slot). Callers in the driver declare
+// ONL_ALIGNED_FRAME() (wave3-frontend-2 rule 4; harness/frontend/screens/screen_standins.h).
+#include "core/vec4.h"
+static CVec2 *volatile g_onlAlignedPtr;
+#define ONL_ALIGNED_FRAME() CVec2 onl_v(1.0f, 2.0f); g_onlAlignedPtr = &onl_v
+#endif
 static void (*volatile g_onlClob)();
+static void *volatile g_onlEsc3[8];
 static volatile int g_onlSink[32];
 
 // A pinned thiscall / fastcall pair: passing a value as `this` / second argument makes LTCG
 // home it in ECX / EDX at entry (ltcg-conventions.md R3).
 struct COnlPinned { void Touch(); };
-void COnlPinned::Touch() { g_onlSink[31] = (int)this; g_onlClob(); }
+void COnlPinned::Touch()
+{
+#ifdef ONL_ALIGNED_CALLEE
+    CVec2 v(1.0f, 2.0f);
+    g_onlAlignedPtr = &v;
+#endif
+    g_onlSink[31] = (int)this;
+    g_onlClob();
+}
 typedef void (COnlPinned::*PFN_OnlTouch)();
 PFN_OnlTouch volatile g_onlPinTouch = &COnlPinned::Touch;
 void __fastcall OnlFast(int a, int b) { g_onlSink[30] = a + b; g_onlClob(); }
@@ -68,6 +85,9 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
     CONV_STACK_THIS();
     CONV_STACK(a);
     CONV_STACK(b);
+#ifdef ONL_ALIGNED_CALLEE
+    ONL_ALIGNED_FRAME();                // the real D4700 holds aligned SSE locals
+#endif
     OnlFast(0, c);
     g_onlSink[3] = a + b + m_data[0];
 }
@@ -159,7 +179,15 @@ int C_vt_003AB5A0::Poll(char player, bool accept)
 
 #ifdef ONL_CCC90
 // 0xCCC90 C_vt_003AB5A0::Func_CCC90: this=ECX; calls out.
-void C_vt_003AB5A0::Func_CCC90() { ((COnlPinned *)this)->Touch(); g_onlSink[14] = 1; }
+void C_vt_003AB5A0::Func_CCC90()
+{
+    ((COnlPinned *)this)->Touch();
+    g_onlSink[14] = 1;
+#ifdef ONL_ALIGNED_CALLEE
+    CVec2 v(1.0f, 2.0f);                // the game's CCC90 (0xE1C bytes) holds aligned locals too
+    g_onlAlignedPtr = &v;
+#endif
+}
 #endif
 
 #ifdef ONL_PROMPTTEXTS
@@ -178,6 +206,10 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     g_onlSink[15] = flag;
     ((COnlPinned *)this)->Touch();
     g_onlSink[16] = prompt + (int)text + (int)button1 + (int)button2 + style;
+#ifdef ONL_ALIGNED_CALLEE
+    CVec2 v(1.0f, 2.0f);                // the game's SetPromptTexts holds aligned locals (and esp,-16)
+    g_onlAlignedPtr = &v;
+#endif
 }
 #endif
 
@@ -238,6 +270,215 @@ int CLobbyClient::LeaveGame()
     g_onlClob();
     g_onlSink[23] = m_error;
     return m_busy;
+}
+#endif
+
+
+#ifdef ONL_FEFREE
+// 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
+void CFeTexDict::Free(void *mem, int layer)
+{
+    CONV_STACK_THIS();
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &(*(CFeHeapLayer **)((char *)this + 0x2C))[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    list->heap->freeList = block;
+}
+CFeTexDict g_feTexDict;
+short g_fe_554968;
+bool  g_fe_55496A;
+void *g_fe_554990, *g_fe_554994;
+// These sit inside a widget (0x554900) whose address escapes (recipe 7).
+void *volatile g_onlEscapeEntry[] = { &g_fe_554968, &g_fe_55496A, &g_fe_554990, &g_fe_554994 };
+#endif
+
+#ifdef ONL_ERRORTEXT
+// 0xFE7D0 CNetSession::ErrorTextId: code=EAX, this on the stack (ret 4); a switch, clobbers only EAX.
+int CNetSession::ErrorTextId(int code)
+{
+    CONV_STACK_THIS();
+    return code * 3 + 0x40e;
+}
+#endif
+
+#ifdef ONL_CDDD0
+// 0xCDDD0 C_vt_003AB5A8::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4; calls out.
+void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
+{
+    CONV_STACK(arg);
+    g_onlSink[26] = show;
+    ((COnlPinned *)this)->Touch();
+    g_onlSink[27] = arg;
+#ifdef ONL_ALIGNED_CALLEE
+    CVec2 v(1.0f, 2.0f);
+    g_onlAlignedPtr = &v;
+#endif
+}
+#endif
+
+
+#ifdef ONL_PASSWORD
+#ifndef ONL_BUDDY
+#define ONL_BUDDY
+#endif
+int g_fe_463B70, g_fe_463B74;
+// 0xFD710 / 0xFD720 (netsession.cpp): taken by address only.
+void NetSessionLobbyCallbackA(void *session) { g_onlSink[26] = (int)session; g_onlClob(); }
+void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_onlClob(); }
+// 0x1BAD70: this=ECX (lobby client), request on the stack, ret 4; the request escapes.
+static void *volatile g_onlReqEsc;
+int CLobbyClient::Join(const SLobbyRequest *request)
+{
+    g_onlReqEsc = (void *)request;
+    g_onlClob();
+    return m_error;
+}
+typedef int (CLobbyClient::*PFN_OnlJoin)(const SLobbyRequest *);
+PFN_OnlJoin volatile g_onlPinJoin = &CLobbyClient::Join;       // keeps thiscall: this=ECX
+// 0x1B7E40: this=ECX, leaf: the index of the first empty player slot, -1 if none.
+int CNetSession::FindFreeSlot()
+{
+    for (int i = 0; i < m_numPlayers; i++)
+        if (m_players[i] == 0)
+            return i;
+    return -1;
+}
+// 0x1BDA40 CBuddyClient::SetLogin: the real body (src/cg1/online/online_007.cpp); user=EAX, this=ECX.
+void CBuddyClient::SetLogin(const char *user, const char *password, const char *locale)
+{
+    strncpy(m_user, user, sizeof(m_user));
+    strncpy(m_password, password, sizeof(m_password));
+    strncpy(m_locale, locale, sizeof(m_locale));
+}
+// 0x1415E0 CSfxPlayer::PlayGameMade: the real body (src/audio/C_vt_003AD188.cpp).
+void CSfxPlayer::PlayGameMade()
+{
+    Play(m_channelB, 0x709430088FB41000ui64, 0.5f, 1.0f, false, 0.0f);
+}
+static void *volatile g_onlEsc2[4];
+// 0x2C080 FormatWithText: name=ECX, dst and fmt on the stack, cdecl.
+#include "gamemodes/modetext.h"
+void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
+{
+    CONV_STACK(dst);
+    CONV_STACK(fmt);
+    g_onlSink[28] = 1 << (int)&name;        // first use as a shift count: name in ECX
+    g_onlEsc2[0] = dst;
+    g_onlEsc2[1] = (void *)fmt;
+    g_onlEsc2[2] = (void *)name.text;
+    g_onlClob();
+}
+#endif
+
+#ifdef ONL_INTTOWSTR
+// 0x1B2EF0 IntToWStr: out=EAX, value=ECX, minDigits and separator on the stack (cdecl); calls out.
+// (shaped like harness/hud/hud_standins.h's). The matched wide-string TU supplies the rest
+// (include src/cg1/string/string_001.cpp with IntToWStr renamed, as flow_001.string.cpp does).
+wchar_t *volatile g_onlFmtOut;
+volatile unsigned g_onlFmtVal;
+unsigned short *IntToWStr(unsigned short *out, unsigned value, int minDigits, unsigned short separator)
+{
+    CONV_STACK(minDigits);
+    CONV_STACK(separator);
+    g_onlFmtOut = (wchar_t *)out;
+    g_onlFmtVal = value;
+    g_onlClob();
+    g_onlSink[28] = minDigits + separator;
+    return (unsigned short *)g_onlFmtOut;
+}
+#endif
+
+#ifdef ONL_SETTEXT_CAD00
+static volatile float g_onlSinkF;
+// 0xCAD00 C_vt_003AB4C0::SetText: this=EDI (kept), buf/a/b on the stack, width in XMM0, ret 0xC; calls out.
+void C_vt_003AB4C0::SetText(const unsigned short *text, int a, int b, float width)
+{
+    CONV_STACK(text);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    char *p = (char *)this;
+    g_onlSinkF = width;                 // stored first, before any call: width stays in XMM0
+    g_onlClob();
+    for (int i = 0; i < 4; i++) {       // the loop takes ESI; this gets EDI
+        g_onlClob();
+        g_onlSink[29] += p[i];
+    }
+    g_onlSink[28] = p[0x6d];
+    g_onlSink[27] = (int)text + a + b;
+}
+#endif
+
+
+#ifdef ONL_REL_AB558
+// 0xF1DB0 C_vt_003AB558::Release (slot 1): this=ECX, calls out.
+void C_vt_003AB558::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[27] = 1; }
+#endif
+
+#ifdef ONL_REL_AB5D0
+// 0xD5AD0 C_vt_003AB5D0::Release (slot 1): this=ECX and kept (the caller passes it on).
+void C_vt_003AB5D0::Release() { g_onlSink[28] = 1 << (int)this; }
+#endif
+
+
+#ifdef ONL_TAGLIB
+// EA's non-LTCG tagged-record library: cdecl, pointer arguments escape.
+char *g_lobbyRecord;
+extern "C" int TagFieldSetString(char *buf, int size, const char *tag, const char *value)
+{ g_onlEsc3[0] = buf; g_onlEsc3[1] = (void *)tag; g_onlEsc3[2] = (void *)value; g_onlSink[1] = size; g_onlClob(); return 0; }
+extern "C" int LobbyApiSend(LobbyApiRefT *lobby, int command, const char *record, LobbyCallbackT callback, void *user)
+{ g_onlEsc3[3] = lobby; g_onlEsc3[4] = (void *)record; g_onlEsc3[5] = (void *)callback; g_onlEsc3[6] = user; g_onlSink[2] = command; g_onlClob(); return 0; }
+PIN_FUNC(TagFieldSetString);
+PIN_FUNC(LobbyApiSend);
+#endif
+
+#ifdef ONL_REPORT
+// 0x1BD630 CLobbyClient::ReportPlayer: feedback=EAX, this and persona on the stack, ret 8.
+void CLobbyClient::ReportPlayer(int feedback, const char *persona)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(persona);
+    g_onlSink[3] = feedback;
+    g_onlEsc3[7] = (void *)persona;
+    g_onlClob();
+}
+#endif
+
+
+#ifdef ONL_REL_AB4A8
+// 0xED140 C_vt_003AB4A8::Release (slot 1): this=ECX, calls out.
+void C_vt_003AB4A8::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[29] = 1; }
+#endif
+
+#ifdef ONL_REL_AB5D8
+// 0xE2CE0 C_vt_003AB5D8::Release (slot 1): this=ECX, calls out.
+void C_vt_003AB5D8::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[29] = 2; }
+#endif
+
+
+
+
+#ifdef ONL_WSTRFORMAT
+// 0x1B2FF0 WStrFormat: dst, fmt and the three arguments on the stack, the fourth in EBX; cdecl.
+#include "cg1/wstring.h"
+UTF16 *WStrFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *arg1, const UTF16 *arg2,
+                  const UTF16 *arg3, const UTF16 *arg4)
+{
+    g_onlEsc3[0] = dst;
+    g_onlEsc3[1] = (void *)fmt;
+    g_onlEsc3[2] = (void *)arg1;
+    g_onlEsc3[3] = (void *)arg2;
+    g_onlEsc3[4] = (void *)arg3;
+    g_onlSink[6] = (int)arg4;
+    g_onlClob();
+    return dst;
 }
 #endif
 

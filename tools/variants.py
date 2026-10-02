@@ -41,7 +41,7 @@ def main():
     for k in range(1, len(blocks), 2):
         name, body = blocks[k].strip(), blocks[k + 1].strip("\n")
         # keep the variant next to the original so relative #includes still resolve
-        path = os.path.join(os.path.dirname(os.path.join(ROOT, "src", tu)), f"_variant_{k // 2}.cpp")
+        path = os.path.join(os.path.dirname(os.path.join(ROOT, "src", tu)), f"_variant_{os.getpid()}_{k // 2}.cpp")
         open(path, "w", encoding="utf-8").write(head + ann + "\n" + body + "\n\n" + tail)
         try:
             r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "harness.py"), path,

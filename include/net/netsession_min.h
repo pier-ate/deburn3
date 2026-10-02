@@ -43,12 +43,61 @@ struct CNetPlayer
     SNetMsgSlot  m_outSlots[23];                // +0x26C
     char         pad494[0x4ac - 0x494];
     int          m_numMsgSlots;                 // +0x4AC
-    char         pad4b0[0x6f0 - 0x4b0];
+    char         pad4b0[0x4f0 - 0x4b0];
+    int          m_4F0;                         // +0x4F0
+    unsigned char m_gotHello;                   // +0x4F4 (set by the hello handler 0xFDB40)
+    char         pad4f5;
+    unsigned short m_4F6;                       // +0x4F6 newest stamp seen (0xFFFF = none)
+    char         pad4f8[4];
+    int          m_4FC;                         // +0x4FC
+    char         pad500[0x580 - 0x500];
+    int          m_blockA[8];                   // +0x580 (received by the two-block message)
+    int          m_blockB[8];                   // +0x5A0
+    char         pad5c0[0x5d4 - 0x5c0];
+    unsigned char m_5D4;                        // +0x5D4
+    char         pad5d5[0x6f0 - 0x5d5];
     struct CNetRaceState *m_race;               // +0x6F0
-    char         pad6f4[0x4d8c - 0x6f4];
+    char         pad6f4[0xcd0 - 0x6f4];
+    CNetMsgHeader m_tickMsg;                    // +0xCD0 (type 0xF); payload int at +0xCE0
+    int          m_tickValue;                   // +0xCE0
+    char         padce4[0xd2c - 0xce4];
+    CNetMsgHeader m_gridMsg;                    // +0xD2C; payload: 9 ints at +0xD3C
+    int          m_gridFirst;                   // +0xD3C
+    int          m_grid[8];                     // +0xD40
+    char         padd60[0x4d8c - 0xd60];
     bool         m_dropped;                     // +0x4D8C
 
+    char *Name4B8() { return (char *)this + 0x4b8; }    // +0x4B8: the player's record key for the lobby (W4C: added; placeholder)
+    void Func_1002F0();                         // 0x1002F0 (this=ESI) (W4S: added)
     void ResetMessages();
+    bool PostTick();                            // 0x0FC300 (this=EAX): queue the clock tick message
+    bool TakeGrid(int *first, int *grid);       // 0x0FC360 (this=EAX, grid=ECX, first=ESI)
+    void Func_1020A0();                         // 0x1020A0 (this on the stack, ret 4; C_vt_003AC6E8)
+};
+
+// Lobby slot (0x50 bytes; eight at session+0x30800, count at +0x30A80). Placeholder field names.
+struct SNetSlot
+{
+    int            id;              // +0x00 player id, -1 = free
+    unsigned char  m_04;            // +0x04
+    char           pad05[0x14 - 0x05];
+    unsigned char  m_14, m_15, m_16, m_17;      // +0x14
+    int            m_18;            // +0x18
+    float          m_1C;            // +0x1C
+    float          m_20;            // +0x20
+    int            m_24;            // +0x24
+    char           pad28[0x2C - 0x28];
+    int            m_2C;            // +0x2C
+    int            m_30;            // +0x30
+    int            m_34;            // +0x34
+    int            m_38;            // +0x38
+    unsigned char  m_3C, m_3D;      // +0x3C
+    char           pad3E[2];
+    int            m_40;            // +0x40
+    int            m_44;            // +0x44
+    int            m_48;            // +0x48
+    unsigned char  m_4C, m_4D;      // +0x4C
+    char           pad4E[2];
 };
 
 enum
@@ -58,7 +107,7 @@ enum
 
 struct CNetSession
 {
-    int            pad0;
+    int            m_state0;                    // +0x00 (0x17 = in a game)
     bool           m_active;                    // +0x04
     char           pad5[3];
     CNetPlayer    *m_players[NET_MAX_PLAYERS];  // +0x08
@@ -67,21 +116,76 @@ struct CNetSession
     int            m_localPlayerId;             // +0x78
     CNetTransport *m_transport;                 // +0x7C
     int            m_hostPlayerId;              // +0x80
-    char           pad84[0x3a0 - 0x84];
+    char           pad84[0x88 - 0x84];
+    int            m_clockStart;                // +0x88 (low 16 bits of g_netClock when the game starts)
+    char           pad8c[0x3a0 - 0x8c];
     CNetMsgHeader  m_sessionMsgs[NET_SESSION_MSGS];   // +0x3A0, header-only messages
     char           pad4e0[0x937c - 0x4e0];
     CLobbyClient m_lobby;                       // +0x937C (0x57BCFC)
-    char         pad984c[0x30da0 - 0x937c - sizeof(CLobbyClient)];
+    char         pad984c[0x9a50 - 0x937c - sizeof(CLobbyClient)];
+    int          m_9A50;                        // +0x9A50 (1 = address parsed)
+    char         pad9a54[4];
+    unsigned short m_9A58;                      // +0x9A58
+    char         pad9a5a[0x30800 - 0x9a5a];
+    SNetSlot     m_slots[NET_MAX_PLAYERS];      // +0x30800 (reset by 0x0FE520)
+    int          m_numSlots;                    // +0x30A80
+    int          m_phase;                       // +0x30A84 (0x17 = in a game)
+    char         pad30a88[0x30d70 - 0x30a88];
+    float        m_30D70[4];                    // +0x30D70 clock offset samples
+    int          m_30D80;                       // +0x30D80
+    char         pad30d84;
+    unsigned char m_30D85;                      // +0x30D85 number of samples in m_30D70
+    char         pad30d86[0x30da0 - 0x30d86];
     int          m_rankOrder[NET_MAX_PLAYERS];  // +0x30DA0 player ids, sorted; -1 = empty
-    char         pad30dc0[0x30dd9 - 0x30dc0];
+    char         pad30dc0[4];
+    unsigned short m_30DC4;                     // +0x30DC4 stamp of the last tick message
+    unsigned short m_30DC6;                     // +0x30DC6
+    bool         m_30DC8;                       // +0x30DC8
+    char         pad30dc9[0x30dd0 - 0x30dc9];
+    unsigned     m_30DD0;                       // +0x30DD0
+    int          m_30DD4;                       // +0x30DD4
+    bool         m_30DD8;                       // +0x30DD8
     bool         m_isHost;                      // +0x30DD9
+    bool         m_30DDA;                       // +0x30DDA
+    char         pad30ddb;
+    int          m_numHello;                    // +0x30DDC players that sent their hello
 
     void ResetMessages();
     void SortPlayerIds();
+    bool Func_FCC90(bool b);                    // 0x0FCC90 (this=ECX, b=DL)
+    void Func_FCBF0();                          // 0x0FCBF0 (this=EAX)
+    void Func_FD400();                          // 0x0FD400 (this=EDX)
+    bool IsClockStable();                       // 0x0FE6F0 (this=EAX)
+    SNetSlot *FindSlot(int id);                 // 0x0FE590 (this=ESI, id=EDI)
+    void ResetSlots();                          // 0x0FE520 (this=EDI)
+    void ParseLobbyAddress();                   // 0x0FD760 (this on the stack, ret 4)
+    bool IsGameOwner();                         // 0x0FD660 (this=ESI)
+    bool IsLastRanked();                        // 0x0FCD00 (this=ESI)
+    void Func_FC990();                          // 0x0FC990 (this=ESI)
+    void Func_1B7EB0();                         // 0x1B7EB0 (this on the stack, ret 4; not decompiled)
     // W4C (added; placeholder names): called by the online front-end screens.
     void Func_1B7CC0();                         // 0x1B7CC0 (this=ESI): walks m_players
     void Func_FC9F0();                          // 0x0FC9F0 (this=EDI): frees +0x91B8/+0x30E1C, walks m_players
+    int  FindFreeSlot();                        // 0x1B7E40 (this=ECX): first empty m_players slot, -1 if none
+    bool IsOnlineFlag5() const { return pad5[0] != 0; }   // byte +0x05 (placeholder)
+    void Func_1B7AB0(int id);                   // 0x1B7AB0 (this=ECX, id on the stack, ret 4) (W4C: added)
+    void Func_FCE80(int flag);                  // 0x0FCE80 (this and flag on the stack, ret 8) (W4S: added)
+    int  GetHostId();                           // 0x029B20 (this=EAX): the host's player id (gamemodes_013) (W4S: added)
+    bool Func_FD660();                          // 0x0FD660 (this=ESI): returns a flag (gamemodes_009 state machine; W4S: added)
+    void Func_FE520();                          // 0x0FE520 (this=EDI) (W4S: added)
+    int  FindPlayerSlot(int id);                // 0x1B8650 (this=ECX, id=EDI): slot of a player id (the local id finds a free slot), -1 if none (W4C: added)
+    int  ErrorTextId(int code);                 // 0x0FE7D0 (code=EAX, this on the stack, ret 4): text id for a lobby error
 };
+
+// 0x0045B9C0 g_pal50Hz is declared in input/options.h.
+// The listener the front end registers for session events (0x00567174).
+class CNetEventSink
+{
+public:
+    virtual void OnEvent(int kind, int arg, int code, int value);   // slot 0
+};
+extern CNetEventSink *g_netEventSink;                   // 0x00567174
+extern int g_netEventArg;                               // 0x00567178
 
 extern CNetSession  g_netSession;               // 0x00572980
 

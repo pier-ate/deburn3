@@ -5,12 +5,23 @@
 
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
+#include "frontend/felist.h"            // CFeListPos
+
+// A one-entry pick list: the text and its cursor/count pair (0x46889C).
+struct CFeHelpText
+{
+    const unsigned short *text;         // +0x0
+    CFeListPos            list;         // +0x4
+};
 
 class C_vt_003AB4C0 : public CFeWidget
 {
 public:
     void Slot0(int arg);                // 0xCA8F0
     void Release();                     // 0xCAD90
+    void SetText(const unsigned short *text, int a, int b, float width);   // 0xCAD00 (this EDI, width XMM0, ret 0xC) (W4C: added)
+    // 0xCA090 (this=EAX, help=EBX, width=XMM0, `a` and `b` on the stack, ret 8): lays out a help box.
+    void SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b);
 
     char          m_0C[0x14 - 0x0C];
     CFeSpriteDef *m_sprites[4];         // +0x14 on layer m_layer (freed 0, 1, 3, 2)

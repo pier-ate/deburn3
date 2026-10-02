@@ -7,56 +7,169 @@
 #ifndef AUDIO_VEHICLEAUDIOMGR_H
 #define AUDIO_VEHICLEAUDIOMGR_H
 
+#include "core/defs.h"                  // CgsID
+#include "audio/enginedecel.h"       // CEngineDecel
+
 // Interface shared by the engine sounds (I16: arg bytes 12/4/0/8/0/0). Never emitted: the
 // constructors are inlined and the base vtable store is dead.
 class CVehicleSound
 {
 public:
-    virtual void Init(int a, int b, int c) = 0;
+    virtual bool Init(CgsID id, int c) = 0;
     virtual void Update(int a) = 0;
     virtual void Stop() = 0;
-    virtual void Load(int a, int b) = 0;
+    virtual void Load(CgsID id) = 0;
     virtual void Release() = 0;
     virtual void Pause() = 0;
 };
 
 // Interface shared by the wave-dictionary sound sets (I17: 16/16/0/0/0).
+// Handle of a loaded sound bank file (the name sits at +0x370, 0x1C9C80's node).
+struct CBankHandle
+{
+    char m_pad[0x370];
+    char m_name[1];                     // +0x370
+};
+
 class CVehicleSoundSet
 {
 public:
-    virtual void Play(int a, int b, int c, int d) = 0;
+    virtual bool Play(char kind, CgsID id, int c) = 0;
     virtual void Set(int a, int b, int c, int d) = 0;
     virtual void Update() = 0;
     virtual void Stop() = 0;
     virtual void Release() = 0;
+
+    char         m_pad04[0x30 - 4];
+    CBankHandle *m_bank;                // +0x30 the bank this set plays from
+    char         m_pad34[0x5D - 0x34];
+    bool         m_inUse;               // +0x5D taken by a vehicle sound
 };
 
 // Player-car engine/turbo sound (vtable 0x3AD130, 6 slots, I16: 12/4/0/8/0/0).
-class CVehicleAudio : public CVehicleSound
-{
-public:
-
-    virtual void Init(int a, int b, int c);         // 0x135F40
-    virtual void Update(int a);                     // 0x136120
-    virtual void Stop();                            // 0x136160
-    virtual void Load(int a, int b);                // 0x136210 (VehicleAudio/%s.cfg)
-    virtual void Release();                         // 0x136460
-    virtual void Pause() {}                         // 0x20CD0 (ICF-folded empty body)
-
-    char m_data[0x1A0 - 4];
-};
-
 struct CRacer;
 struct CVoice;
+struct CSound;
+struct CSfxVoice;
+class CVehicleSoundSlot;
+// Per-model tuning block (0x479EC8 + n * 0x38, ValueDB 'VehicleAudio'); starts with the
+// deceleration constants.
+struct CVehicleAudioCfg
+{
+    CEngineDecelCfg m_decel;            // +0x00
+    float           m_24;               // +0x24
+    float           m_gearVolume;       // +0x28 volume of the gear-change sound
+    bool            m_inUse;            // +0x2C a vehicle sound owns this block
+    unsigned char   m_kind;             // +0x2D
+    char            m_pad2E[2];
+    CgsID           m_id;               // +0x30 car model id this block belongs to
+};
+typedef char CheckSize_CVehicleAudioCfg[sizeof(CVehicleAudioCfg) == 0x38 ? 1 : -1];
+extern CVehicleAudioCfg g_vehicleCfgs[6];       // 0x00479EC8
 
 // Engine sound layers shared by both vehicle sounds (+0x10; vehicleaudio.cpp).
 struct CEngineLayers
 {
-    void Stop();                        // 0x0013E4F0 (this on the stack, ret 4... callee-pop)
-    char m_pad[0x70 - 0x10];
+    void Stop();                        // 0x0013E4F0 (this on the stack, ret 4)
+    bool Load();                        // 0x0013DBC0 (this on the stack, ret 4)
+
+    CSound        *m_sounds[3];         // +0x00 sounds of the generic bank (0x1C99D0)
+    CSfxVoice     *m_voices[6];         // +0x0C
+    int            m_state[10];         // +0x24 cleared by Load
+    char           m_pad4C[0x58 - 0x4C];
+    void          *m_bank;              // +0x58 generic sound bank (0x1C9C80)
+    char           m_pad5C[4];
 };
-struct CSound;
-class CVehicleSoundSlot;
+typedef char CheckSize_CEngineLayers[sizeof(CEngineLayers) == 0x60 ? 1 : -1];
+
+// The sound player's pool of voice records (inside CSoundPlayer, 0x0040B848, 158 records of 0x40
+// bytes) with the stack of free indices (0x0040DFC8) and its depth (0x0040E0C8).
+struct CVoiceRec
+{
+    char          pad00[0x37];
+    unsigned char flags;                // +0x37 bit 0: allocated
+    char          pad38[8];
+};
+extern CVoiceRec     g_voiceRecords[158];       // 0x0040B848
+extern unsigned char g_freeVoiceList[256];      // 0x0040DFC8
+extern unsigned int  g_numFreeVoices;           // 0x0040E0C8
+
+// Per-layer constants (3 x 0x48 bytes at 0x003EC108; the first two floats of the tail are tuned
+// through the ValueDB, 0x13DAA0).
+struct CEngineLayerCfg
+{
+    CgsID id;                           // +0x00 sound looked up in the generic bank
+    char  m_cfg[0x48 - 8];
+};
+extern CEngineLayerCfg g_engineLayerCfg[3];
+extern bool g_surroundTuned;                    // 0x004A1DC4
+extern float g_vehicleTuned479EC0;              // 0x00479EC0 (ValueDB, Sound/Misc.cfg)
+extern int g_numVehicleCfgs;                    // 0x004A1DC0 blocks in use     // 0x003EC108
+extern const char *g_genericBankPath;           // 0x003EC100 ("sound\generic.awd", 0x3AD1E8)
+
+class CVehicleAudio : public CVehicleSound
+{
+public:
+
+    virtual bool Init(CgsID id, int c);             // 0x135F40
+    virtual void Update(int a);                     // 0x136120
+    virtual void Stop();                            // 0x136160
+    virtual void Load(CgsID id);                    // 0x136210 (VehicleAudio/%s.cfg)
+    virtual void Release();                         // 0x136460
+    virtual void Pause() {}                         // 0x20CD0 (ICF-folded empty body)
+
+    // Non-virtual code shared with CVehicleAudioAI (vehicleaudio.cpp).
+    void UpdateCommon(CRacer *racer);               // 0x1372F0 (this=ECX, racer on the stack, ret 4)
+    bool InitCommon(CgsID id, int c);               // 0x136F80 (this=ECX, ret 0xC)
+    void FindConfig(CgsID id);                      // 0x1371A0 (this=ECX, ret 8): picks the tuning block
+    void UpdateEngine(CRacer *racer);               // 0x136610 (racer=EAX, this on the stack, ret 4)
+    void UpdateGearSound(CRacer *racer);            // 0x136C50 (this=EBX, racer on the stack, ret 4)
+    // Free-function shape: racer first (EAX), the sound object second (ECX / EBX).
+    static void UpdateVoiceC(CRacer *racer, CVehicleAudio *va);     // 0x137D90
+    static void UpdateVoiceD(CRacer *racer, CVehicleAudio *va);     // 0x137E20
+
+    char               pad04[4];
+    CVehicleSoundSlot *m_slot;                      // +0x08 (a g_vehicleAudioMgr.m_slots entry)
+    char               pad0C[4];
+    CEngineLayers      m_layers;                    // +0x10
+    CVehicleAudioCfg  *m_cfg;                       // +0x70 ValueDB block (0x479EC8 + n * 0x38)
+    CSfxVoice         *m_voiceA;                    // +0x74
+    CSfxVoice         *m_voiceB;                    // +0x78
+    int                m_7c;                        // +0x7C
+    CSfxVoice         *m_voiceC;                    // +0x80
+    CSfxVoice         *m_voiceD;                    // +0x84
+    int                m_id88;                      // +0x88
+    int                m_idC;                       // +0x8C id of m_voiceC
+    int                m_idA;                       // +0x90 id of m_voiceA
+    float              m_fade;                      // +0x94
+    float              m_timer;                     // +0x98
+    float              m_gain;                      // +0x9C
+    CSound            *m_soundD;                    // +0xA0
+    CSound            *m_soundA4;                   // +0xA4
+    CSound            *m_soundA8;                   // +0xA8
+    CSound            *m_soundAC;                   // +0xAC
+    CSound            *m_soundB0;                   // +0xB0
+    char               padB4[4];
+    char               padB8[4];
+    int                m_bc;                        // +0xBC
+    char               padC0[4];
+    bool               m_c4;                        // +0xC4
+    bool               m_c5;                        // +0xC5
+    unsigned char      m_kind;                      // +0xC6
+    bool               m_registered;                // +0xC7
+    char               m_cfgPath[0x148 - 0xC8];     // +0xC8
+    int                m_prevGear;                  // +0x148 racer's gear counter last frame
+    CEngineDecel       m_decel;                     // +0x14C
+    CVoice            *m_voices[4];                 // +0x164
+    int                m_ids[4];                    // +0x174
+    char               pad184[0x18C - 0x184];
+    CSound            *m_sound18C;                  // +0x18C
+    CVoice            *m_voice190;                  // +0x190
+    int                m_id194;                     // +0x194
+    bool               m_boostBoosted;              // +0x198
+    char               pad199[0x1A0 - 0x199];
+};
+typedef char CheckSize_CVehicleAudio[sizeof(CVehicleAudio) == 0x1A0 ? 1 : -1];
 
 // AI-car engine sound (vtable 0x3AD15C, 6 slots, I16). Code: vehicleaudioai.cpp. It shares
 // non-virtual code with CVehicleAudio (0x136F80 init, 0x1372F0 update, 0x13E4F0); those are
@@ -65,10 +178,10 @@ class CVehicleAudioAI : public CVehicleSound
 {
 public:
 
-    virtual void Init(int a, int b, int c);         // 0x1357E0
+    virtual bool Init(CgsID id, int c);             // 0x1357E0
     virtual void Update(int a);                     // 0x135900 (a = the racer)
     virtual void Stop();                            // 0x135A40
-    virtual void Load(int a, int b);                // 0x135B40 (VehicleAudioAI/%s.cfg)
+    virtual void Load(CgsID id);                    // 0x135B40 (VehicleAudioAI/%s.cfg)
     virtual void Release();                         // 0x135BC0
     virtual void Pause();                           // 0x135AE0
 
@@ -98,28 +211,26 @@ class CVehicleSoundBank : public CVehicleSoundSet  // vtable 0x3AD148
 {
 public:
 
-    virtual void Play(int a, int b, int c, int d);  // 0x149510
+    virtual bool Play(char kind, CgsID id, int c);   // 0x149510
     virtual void Set(int a, int b, int c, int d);   // 0x149730
     virtual void Update();                          // 0x149A10
     virtual void Stop();                            // 0x149B30
     virtual void Release();                         // 0x149CC0
 
-    char m_data[0xC8 - 4];
+    char m_data[0xC8 - 0x60];
 };
 
 class CVehicleSoundSlot : public CVehicleSoundSet  // vtable 0x3AD190
 {
 public:
 
-    virtual void Play(int a, int b, int c, int d);  // 0x149FE0
+    virtual bool Play(char kind, CgsID id, int c);   // 0x149FE0
     virtual void Set(int a, int b, int c, int d);   // 0x14A0D0
     virtual void Update();                          // 0x14A200
     virtual void Stop();                            // 0x14A2D0
     virtual void Release();                         // 0x14A3E0
 
-    char m_pad04[0x5D - 4];
-    bool m_inUse;                                   // +0x5D taken by a vehicle sound
-    char m_pad5E[0xD0 - 0x5E];
+    char m_pad5E[0xD0 - 0x60];
 };
 
 // Sub-object at manager+0x10 (out-of-line constructor 0x134FE0).
@@ -131,6 +242,7 @@ struct CVehicleAudioSet
     char            m_pad1[0xC60 - 0xC58];
 
     CVehicleAudioSet();
+    void Init();                                    // 0x137F50 (this=EDI; registers Sound/Surface.cfg)
 };
 
 struct CVehicleAudioMgr

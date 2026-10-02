@@ -3,6 +3,7 @@
 #define NEED_SLOT63
 #define NEED_BOTHKINDZERO
 #define NEED_BOTHKINDZERO_B
+#define NEED_MODEC
 #define HAVE_RESETFORRACE_C
 #include "gamemodes/moderules.standins.h"
 
