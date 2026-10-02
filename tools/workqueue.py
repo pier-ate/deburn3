@@ -1,6 +1,6 @@
 """Work queue of game functions nobody has attempted yet, sized for model tiering.
 
-usage: python tools/queue.py [--max-size N] [--min-size N] [--filter SUBSTR] [--by-tu] [--csv OUT]
+usage: python tools/workqueue.py [--max-size N] [--min-size N] [--filter SUBSTR] [--by-tu] [--csv OUT]
 
 A function counts as attempted if any src/**/*.cpp has a `// FUNCTION: 0x<va>` annotation for it
 (matching or NONMATCHING). Sizes come from the vetted start list (config/function_starts_vtable_agent.csv
