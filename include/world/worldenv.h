@@ -5,6 +5,20 @@
 #ifndef WORLD_WORLDENV_H
 #define WORLD_WORLDENV_H
 
+// The environment's file reader (only slot 7 is used here).
+class CEnvFile
+{
+public:
+    virtual void V00();
+    virtual void V01();
+    virtual void V02();
+    virtual void V03();
+    virtual void V04();
+    virtual void V05();
+    virtual void V06();
+    virtual int  Poll();                // slot 7
+};
+
 struct CEnvSlot                         // 0x10 bytes
 {
     int  m_00;
@@ -54,12 +68,24 @@ public:
     int         m_370[6];               // +0x370
     CEnvTimer   m_timers[4];            // +0x388
     CEnvPair    m_pairs[12];            // +0x3C8
-    char        m_428[0x584 - 0x428];
+    char        m_428[0x560 - 0x428];
+    int         m_560;                  // +0x560
+    char        m_564[0x578 - 0x564];
+    CEnvFile   *m_file;                 // +0x578 (slot 7 = Poll, 1 when idle)
+    int         m_kind;                 // +0x57C 0..5 (see Configure)
+    int         m_580;                  // +0x580
     int         m_mode;                 // +0x584 (1..0x18; see 0x18B250)
     bool        m_588;
     bool        m_589;
     bool        m_58A;
     bool        m_58B;
+
+    void Shutdown();                    // 0x0018BD60 (this EAX; pickups.cpp)
+    void Configure(int kind, int value, bool flag);     // 0x0018BED0 (this EAX, kind ECX, value EDX)
+    bool IsIdle();                      // 0x0018BF50 (this EAX)
 };
+
+// The globals Shutdown clears (pickup counters around 0x73A164).
+extern int g_pickupState[10];           // 0x0073A164
 
 #endif

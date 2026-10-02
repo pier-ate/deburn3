@@ -1,0 +1,26 @@
+// Front-end sprite set-up helpers that the split filed under net/ (net_002 0xFA780, net_004
+// 0xFAD30, net_005 0xFB810): each fills a CFeSpriteDef like CFeSpriteDef::SetupText (0xF9C00)
+// and installs its own draw callback. Placeholder names.
+// MERGE ITEM: these are CFeSpriteDef members (frontend/feicons.h); declared on a derived view here.
+#ifndef NET_FESPRITES_H
+#define NET_FESPRITES_H
+
+#include "frontend/feicons.h"
+
+struct CFeSpriteSetup : CFeSpriteDef
+{
+    // 0xFA780: this on the stack, size=ECX, pivot=EDX, anchor=ESI, ret 4.
+    void SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size);
+    // 0xFAD30: as SetupPanel plus two words at +0x28/+0x2C, ret 0xC.
+    void SetupPanelEx(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int a, int b);
+    // 0xFB810: width in XMM1 (height g_barHeight), pivot=ECX, anchor=EDX, the rest on the stack.
+    void SetupBar(const CVec2 *anchor, const CVec2 *pivot, float a, float b, const CVec4 *colour,
+                  float width);
+};
+
+void DrawFePanel(CFeSpriteDef *spr, void *ctx);         // 0xFA840
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx);       // 0xFAE00
+void DrawFeBar(CFeSpriteDef *spr, void *ctx);           // 0xFB900
+extern float g_barHeight;               // 0x00409884
+
+#endif

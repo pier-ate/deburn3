@@ -1,0 +1,97 @@
+// The event request (0x00463AF0): what the front end asks the game to start (mode, event, cars),
+// and the race set-ups built from it (eventrecords.cpp, tu 114). Placeholder names.
+#ifndef GAME_EVENTREQUEST_H
+#define GAME_EVENTREQUEST_H
+
+#include "core/defs.h"
+
+enum { kMaxEventCars = 8 };
+
+class CRaceSetup;
+
+// A car id as the car slots take it: two words, passed by value (CgsID's layout).
+struct SCarId
+{
+    unsigned lo;
+    unsigned hi;
+};
+
+
+class CEventRequest
+{
+public:
+    void Start();                       // 0x5E8C0 (this=EAX)
+
+    int   m_state;                      // +0x00 (2 = started; flow.h's g_fe_463AF0)
+    int   m_mode;                       // +0x04 0..4 (netsnapshot.h's g_gameMode 0x463AF4)
+    int   m_rules[3];                   // +0x08 per-mode rule (the team modes test 2, 3 and 4)
+    int   m_used;                       // +0x14
+    char  pad18[0x24 - 0x18];
+    int   m_numCars;                    // +0x24
+    char  pad28[0x80 - 0x28];
+    SCarId m_cars[kMaxEventCars];       // +0x80
+    int   m_colours[kMaxEventCars];     // +0xC0
+};
+
+// A race set-up the mode handlers fill (the tracker 0x4D4290 is one). +0x00 is a vtable in the
+// game; only the data is declared here.
+class CRaceSetup
+{
+public:
+    void ApplyCars(CEventRequest *request);     // 0x5EA00 (this=EAX, request on the stack)
+
+    int   m_vtbl;                       // +0x00
+    int   m_id;                         // +0x04
+    int   m_08;                         // +0x08
+    int   m_0C;                         // +0x0C
+    SCarId m_cars[kMaxEventCars];       // +0x10 team A from [0], team B from [2]
+    char  pad50[0x70 - 0x50];
+    int   m_70;                         // +0x70
+    int   m_74;                         // +0x74
+    int   m_colours[kMaxEventCars];     // +0x78
+    char  pad98[0xA8 - 0x98];
+    int   m_numA;                       // +0xA8
+    int   m_numB;                       // +0xAC
+    char  padB0[0x1B8 - 0xB0];
+};
+
+// The car slots of the race being set up (0x00464018).
+class CCarSlots
+{
+public:
+    void Set(int index, SCarId car, int colour);         // 0x62DE0 (all on the stack, ret 0x14)
+};
+
+// The online lobby's event list (g_eventList 0x4D41D4 points at it).
+struct SEventEntry                      // 0x3E0 bytes
+{
+    char  pad000[0x390];
+    CgsID m_event;                      // +0x390
+    CgsID m_track;                      // +0x398
+    char  pad3A0[0x3E0 - 0x3A0];
+};
+struct SEventList
+{
+    char        pad000[0x260];
+    int         m_count;                // +0x260
+    char        pad264[0x278 - 0x264];
+    SEventEntry m_entries[1];           // +0x278
+};
+
+// The key FindEvent searches for: an event and a track id.
+struct SEventKey
+{
+    CgsID m_event;
+    CgsID m_track;
+};
+
+extern CEventRequest g_eventRequest;    // 0x00463AF0
+extern CCarSlots     g_carSlots;        // 0x00464018
+extern SEventList   *g_eventList;       // 0x004D41D4
+extern CRaceSetup    g_tracker;         // 0x004D4290 (= g_race+0x2D0F0)
+
+bool         IsTeamEvent();                             // 0x5EB90
+SEventEntry *FindEvent(const SEventKey *key);           // 0x5EBE0 (key=ESI)
+CRaceSetup  *SetupTracker(CEventRequest *request);      // 0x5FF80 (request=EDX)
+
+#endif

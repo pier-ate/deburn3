@@ -1,0 +1,59 @@
+// The per-player flow's 5-slot blend objects (interface I04, 0x20 bytes; CPlayerFlow+0x500 and
+// +0x520 hold C_vt_003AA118 ones). Placeholder names.
+#ifndef CAMERA_FLOWBLEND_H
+#define CAMERA_FLOWBLEND_H
+
+// The CPlayerFlow fields these objects touch (race/playerflow.h pads them).
+// MERGE ITEM: m_250, m_2DC and m_C44 belong in CPlayerFlow.
+class CFlowSink
+{
+public:
+    virtual void V00();
+    virtual void V01();
+    virtual void Notify(void *what);    // slot 2
+};
+struct SFlowView
+{
+    char             pad000[0x250];
+    char             m_250[0x2DC - 0x250];
+    CFlowSink       *m_2DC;             // +0x2DC
+    char             pad2E0[0xC20 - 0x2E0];
+    unsigned __int64 m_flags;           // +0xC20
+    char             padC28[0xC44 - 0xC28];
+    bool             m_C44;             // +0xC44
+};
+
+class CFlowBlend
+{
+public:
+    virtual void Reset();               // slot 0
+    virtual void V01();                 // slot 1 (NullFunction)
+    virtual bool Begin(float t);        // slot 2
+    virtual void V03(float t);          // slot 3 (0x249B0)
+    virtual void Update(float t, int a);// slot 4
+
+    bool       m_04;                    // +0x04
+    SFlowView *m_owner;                 // +0x08
+    float      m_0C;                    // +0x0C
+    float      m_from;                  // +0x10
+    float      m_to;                    // +0x14
+    int        m_mode;                  // +0x18
+    int        m_1C;                    // +0x1C
+};
+
+// C_vt_003AA118 (0x15B670-0x15BD10).
+class C_vt_003AA118 : public CFlowBlend
+{
+public:
+    virtual void Reset();               // 0x15B670
+    virtual bool Begin(float t);        // 0x15B6D0
+    virtual void Update(float t, int a);// 0x15B750 (not decompiled)
+
+    void Start(int mode, int a);        // 0x15B690 (this=EAX, mode=ECX, a=EDX)
+};
+
+extern float g_blendFrom0;              // 0x003F7200
+extern float g_blendFrom1;              // 0x003F7174
+extern float g_blendFrom3;              // 0x003F71D4
+
+#endif

@@ -1,0 +1,149 @@
+// Harness driver for src/game/savegame.cpp.
+#include <xtl.h>
+#include "game/savegame.h"
+#include "gamemodes/savestate.h"
+#include "gamemodes/racestats.h"
+#include "frontend/menuflow.h"
+#include "common/conv.h"
+#include "common/pin.h"
+
+void StartLoad();
+void StartDelete();
+void StopSaveFlow();
+void __stdcall LoadGame(int slot, int *loaded);
+void ResetSaveFlows();
+void CheckSaveFlow();
+
+static void (*volatile g_fp)();
+volatile int g_sink;
+const void *volatile g_escape;
+#define ESC(p) (g_escape = (const void *)(p))
+
+// xapilib: standard conventions, escape the pointers.
+HANDLE WINAPI XCalculateSignatureBegin(DWORD f) { g_fp(); return (HANDLE)(g_sink + f); }
+DWORD WINAPI XCalculateSignatureUpdate(HANDLE h, const BYTE *p, ULONG n) { ESC(p); g_fp(); return (DWORD)h + n; }
+DWORD WINAPI XCalculateSignatureEnd(HANDLE h, PVOID s) { ESC(s); g_fp(); *(BYTE *)s = (BYTE)h; return 0; }
+HANDLE (WINAPI *volatile g_pinB)(DWORD) = XCalculateSignatureBegin;
+DWORD (WINAPI *volatile g_pinU)(HANDLE, const BYTE *, ULONG) = XCalculateSignatureUpdate;
+DWORD (WINAPI *volatile g_pinE)(HANDLE, PVOID) = XCalculateSignatureEnd;
+
+CSaveGame      g_saveGame;
+SGameProgress  g_progress;
+SGameOptions   g_options;
+CGoalSet      *g_goalSet;
+CSaveFlowMaster g_saveFlowMaster;
+CStateMachine  g_saveFlow;
+CSaveDevice    g_saveDevice;
+extern const CStateEntry g_saveFlowStates[2] = { 0 };
+extern const CStateEntry g_saveMasterStates[2] = { 0 };
+CStateClock    g_stateClock;
+float g_steerX, g_steerY;
+int   g_viewModeA, g_viewModeB;
+int g_saveLoadPending, g_saveLoadResult, g_saveDeleteResult;
+struct CAudioOptions { char pad[0x10]; };
+CAudioOptions g_audioOptions;
+int g_loadedSlot;
+
+struct SRecordHead { char data[0x162]; };
+SRecordHead g_records, g_recordsShown;
+// profile_001: ResetProfile 0x1B5C0 (record=EBX), ApplyProfile 0x1BE60 (record=EAX, EBX saved),
+// Stamp 0x1BD50 (this=ESI).
+static SProfileRecord *volatile g_rec;
+struct SBig1 { int d[0x9E]; };
+SBig1 g_big1a, g_big1b;
+void ResetProfile(SProfileRecord *record)
+{
+    g_rec = record;
+    g_fp();
+    g_big1b = g_big1a;
+    ApplyProfile(record);
+    g_records = g_recordsShown;
+    g_rec = record;
+}
+void ApplyProfile(SProfileRecord *record)
+{
+    g_rec = record;
+    g_fp();
+}
+void SProfileRecord::Stamp()
+{
+    g_fp();
+    empty = false;
+    timestamp = g_sink;
+}
+// 0x20860 (options=EDI; ESI is its own)
+volatile int g_s2, g_s3;
+void ApplyOptions(const SGameOptions *options)
+{
+    int a = g_s2;
+    g_fp();
+    g_sink = a + options->steerX;
+    g_sink = a + options->steerY;
+}
+// 0x135350 (audio=EAX, options=EBX; ESI/EDI are its own)
+void ApplyAudioOptions(CAudioOptions *audio, const SGameOptions *options)
+{
+    int a = g_s2;
+    int b = g_s3 + audio->pad[0];
+    g_fp();
+    g_sink = a + options->steerX + b;
+    g_sink = a + options->steerY + b;
+}
+// 0x1F6F0: both on the stack, ret 8.
+void __stdcall MergeProgress(SGameProgress *saved, SGameProgress *live)
+{
+    CONV_STACK(saved);
+    CONV_STACK(live);
+    g_fp();
+    g_sink = saved->data[0] + live->data[1];
+}
+// 0x22EF0/0x22660: thiscall, ret 0xC.
+void CSaveFlow::InitFlow(int context, const CStateEntry *table, CStateClock *clock)
+{
+    g_fp();
+    m_context = context; m_table = table; m_clock = clock;
+}
+void CSaveFlowMaster::InitFlow(int context, const CStateEntry *table, CStateClock *clock)
+{
+    g_fp();
+    m_context = context + 1; m_table = table; m_clock = clock;
+}
+typedef void (CSaveFlow::*PFN_SF)(int, const CStateEntry *, CStateClock *);
+PIN_METHOD(CSaveFlow, InitFlow, PFN_SF);
+typedef void (CSaveFlowMaster::*PFN_SFM)(int, const CStateEntry *, CStateClock *);
+PIN_METHOD(CSaveFlowMaster, InitFlow, PFN_SFM);
+
+// 0x1B4CF0 (this=ECX, mode=EAX; ret 4): `this` goes straight to a pinned thiscall.
+volatile int g_pollMode;
+int CSaveDevice::Poll(int mode, DWORD *outSize)
+{
+    CONV_STACK(outSize);
+    g_pollMode = mode;
+    Close();
+    return g_sink;
+}
+BOOL CSaveDevice::Close() { g_fp(); return m_state; }
+typedef BOOL (CSaveDevice::*PFN_Close)();
+PIN_METHOD(CSaveDevice, Close, PFN_Close);
+
+CSaveJob g_job;
+
+extern "C" __declspec(dllexport) void HarnessEntry(int slot, const unsigned short *name, int x)
+{
+    // 0x7504a: mov eax,0x567170; call; cmp eax / cmp edx
+#pragma inline_depth(0)
+    if (CurrentStateId(&g_menuFlow) == 0x94413FC15F5A6380ui64)
+        g_sink = 1;
+#pragma inline_depth()
+    g_saveGame.Load(g_sink);                    // 0x221d7
+    if (g_saveGame.Validate(slot) == 2)         // 0x22480
+        g_sink = 2;
+    StartLoad();
+    StartDelete();
+    StopSaveFlow();
+    g_job.Init();
+    g_job.Start(name, x, slot);
+    LoadGame(2, &g_loadedSlot);                 // 0x7e34d: mov esi,2; push 0x44caa8
+    ResetSaveFlows();
+    CheckSaveFlow();
+}

@@ -1,0 +1,53 @@
+// Best times and scores kept in the career progress block (g_progress 0x44D680, profile_002).
+// Placeholder names.
+#ifndef PROFILE_RECORDS_H
+#define PROFILE_RECORDS_H
+
+#include "core/defs.h"
+
+// One leaderboard row (0x1C bytes).
+struct SRecordRow
+{
+    unsigned short name[9];             // +0x00
+    char           car;                 // +0x12
+    char           colour;              // +0x13
+    char           player;              // +0x14 -1 = empty
+    char           date;                // +0x15
+    char           pad16[2];
+    int            value;               // +0x18 time (float for some tables) or score
+};
+struct SRecordTable                     // 0x8C
+{
+    SRecordRow rows[5];
+};
+// A wider row (0x30 bytes) for event results.
+struct SResultRow
+{
+    char pad00[0x14];
+    char player;                        // +0x14 -1 = empty
+    char pad15[0x30 - 0x15];
+};
+struct SResultTable                     // 0xF0
+{
+    SResultRow rows[5];
+};
+
+struct STrackRecords                    // 0x230: four tables per track
+{
+    SRecordTable tables[4];
+};
+struct SEventRecords                    // 0x17C
+{
+    SRecordTable times;
+    SResultTable results;
+};
+
+enum { kNumRecordTracks = 0x24, kNumRecordEvents = 100 };
+
+struct SRecords
+{
+    STrackRecords tracks[kNumRecordTracks];     // +0x0000
+    SEventRecords events[kNumRecordEvents];     // +0x4EC0
+};
+
+#endif

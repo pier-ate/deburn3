@@ -939,3 +939,72 @@ address,name,kind,convention,confidence,source,notes
 0x00649B97,g_trafficFrozen,data,,guess,,
 0x00649B98,g_trafficNoBlink,data,,guess,,
 0x003A5EA4,g_trafficDodgeTime,data,,likely,,"float[6] by vehicle type"
+0x000182E0,CurrentStateId,func,"sm=EAX ret EDX:EAX; header inline",matched,src/game/savegame.cpp,
+0x00018300,CSaveGame::Save,func,"this stack slot=EAX ret 0x10",matched,src/game/savegame.cpp,
+0x00018440,CSaveGame::Load,func,"this stack slot=EAX ret 4",likely,src/game/savegame.cpp,NONMATCHING
+0x00018650,CSaveJob::Init,func,this=ESI,matched,src/game/savegame.cpp,
+0x00018700,StartLoad,func,,matched,src/game/savegame.cpp,
+0x00018790,StartDelete,func,,matched,src/game/savegame.cpp,
+0x00018810,StopSaveFlow,func,,matched,src/game/savegame.cpp,
+0x00018880,CSaveJob::Start,func,"this=EDX name=ECX resetProfile=EAX slot=EDI",matched,src/game/savegame.cpp,
+0x00018910,LoadGame,func,"slot=ESI out on stack ret 4",matched,src/game/savegame.cpp,
+0x000189C0,ResetSaveFlows,func,,matched,src/game/savegame.cpp,
+0x00018AC0,CheckSaveFlow,func,,matched,src/game/savegame.cpp,
+0x00420C88,g_saveGame,data,,likely,src/game/savegame.cpp,"3 x 0xEA00 save slots at +0x1C"
+0x0044D680,g_progress,data,,likely,src/game/savegame.cpp,"0xE330 bytes; SRecords (profile/records.h)"
+0x0005E8C0,CEventRequest::Start,func,this=EAX,matched,src/game/eventrecords.cpp,
+0x0005EA00,CRaceSetup::ApplyCars,func,"this=EAX request stack ret 4",likely,src/game/eventrecords.cpp,NONMATCHING
+0x0005EB90,IsTeamEvent,func,ret AL,matched,src/game/eventrecords.cpp,
+0x0005EBE0,FindEvent,func,key=ESI,matched,src/game/eventrecords.cpp,
+0x00062DE0,CCarSlots::Set,func,"all on stack ret 0x14",guess,,
+0x00464018,g_carSlots,data,,guess,,
+0x004D4290,g_tracker,data,,likely,src/game/eventrecords.cpp,"= g_race+0x2D0F0"
+0x0019C640,UnpackLight,func,"p=EDX light=ECX",matched,src/world/worldstream.cpp,
+0x0019C6E0,CWorldStream::Reset,func,this=EAX,matched,src/world/worldstream.cpp,
+0x0019C740,CWorldStream::Start,func,"all on stack ret 0xC",likely,src/world/worldstream.cpp,NONMATCHING
+0x0019CA30,CWorldStream::Stop,func,"this stack ret 4",matched,src/world/worldstream.cpp,
+0x0019CB40,CWorldStream::QueueNext,func,this=ESI,matched,src/world/worldstream.cpp,
+0x0019CBB0,CWorldStream::StepB,func,this=EBX,matched,src/world/worldstream.cpp,
+0x0019CC60,CWorldStream::StepA,func,this=ESI,matched,src/world/worldstream.cpp,
+0x0019CD10,CWorldStream::Update,func,"this stack ret 4",likely,src/world/worldstream.cpp,NONMATCHING
+0x0019CEE0,CWorldStream::SectionOfB,func,"this=ECX slot=ESI",matched,src/world/worldstream.cpp,
+0x0019D360,CWorldStream::QueryB,func,"this=ECX slot=ESI ret 8",likely,src/world/worldstream.cpp,NONMATCHING
+0x0019D3B0,CWorldStream::WalkB,func,"this=ECX slot=ESI ret 0xC",matched,src/world/worldstream.cpp,
+0x0019D710,CWorldStream::ForEachB,func,"this=EDI ret 8",matched,src/world/worldstream.cpp,
+0x0019D760,FixupTable,func,"table=EDX count=EDI",matched,src/world/worldstream.cpp,
+0x0019D7A0,SStreamBlock::Fixup,func,"this=ESI count=EDI; tail-jumps FixupTable",matched,src/world/worldstream.cpp,
+0x0019DA70,CStreamPool::AcquireA,func,this=EDI,matched,src/world/worldstream.cpp,
+0x0019DAD0,CStreamPool::ReleaseA,func,"this=ESI block=EDI",matched,src/world/worldstream.cpp,
+0x0019DB30,CStreamPool::AcquireB,func,this=EDI,matched,src/world/worldstream.cpp,
+0x0019DB90,CStreamPool::ReleaseB,func,"this=ESI block=EDI",matched,src/world/worldstream.cpp,
+0x00739B60,g_streamPool,data,,likely,src/world/worldstream.cpp,"= 0x60EA00+0x12B160"
+0x007397B4,g_streamIndex,data,,likely,src/world/worldstream.cpp,"= 0x60EA00+0x12ADB4"
+0x007397C8,g_worldStreams,data,,likely,,"0x1CC-byte CWorldStream array (0x199646)"
+0x00494EF8,g_streamOwner,data,,likely,src/world/worldstream.cpp,
+0x0018BD60,CWorldEnv::Shutdown,func,this=EAX,matched,src/world/pickups.cpp,
+0x0018BED0,CWorldEnv::Configure,func,"this=EAX kind=ECX value=EDX flag stack ret 4",matched,src/world/pickups.cpp,
+0x0018BF50,CWorldEnv::IsIdle,func,this=EAX,matched,src/world/pickups.cpp,
+0x0001BA90,SelectedTrackA,func,,matched,src/profile/profile_001.cpp,
+0x0001BAB0,CarAOf,func,record=EAX,matched,src/profile/profile_001.cpp,
+0x0001BB80,SelectedTrackB,func,,matched,src/profile/profile_001.cpp,
+0x0001BBA0,CarBOf,func,record=EAX,matched,src/profile/profile_001.cpp,
+0x0001BC90,MarkGoals,func,"record=ESI mask=EDX",matched,src/profile/profile_001.cpp,
+0x0001BCC0,IsTrackOpen,func,"CgsID on stack ret 8",matched,src/profile/profile_001.cpp,
+0x0001BD10,ProfileCar,func,,matched,src/profile/profile_001.cpp,
+0x0001CE70,UpdateUnlockedCars,func,record=EDI,matched,src/profile/profile_001.cpp,
+0x0001D490,UpdateGoals,func,record=EDX,likely,src/profile/profile_001.cpp,NONMATCHING
+0x0001B5C0,ResetProfile,func,record=EBX,guess,,"returns AL=1"
+0x0001BD50,SProfileRecord::Stamp,func,this=ESI,guess,,
+0x0001BE60,ApplyProfile,func,record=EAX,guess,,
+0x0001EB00,HasResultFor,func,"table=ECX player=EDX",matched,src/profile/profile_002.cpp,
+0x0001EE50,ResetRecords,func,records=ESI,matched,src/profile/profile_002.cpp,
+0x0001EF80,TrackRecords,func,"stdcall",matched,src/profile/profile_002.cpp,
+0x0001EFB0,EventRecords,func,"stdcall",matched,src/profile/profile_002.cpp,
+0x0001F680,ClearRecordPlayers,func,records=EAX,matched,src/profile/profile_002.cpp,
+0x0001F6F0,MergeRecords,func,"stdcall (saved, live)",matched,src/profile/profile_002.cpp,
+0x000FA780,CFeSpriteSetup::SetupPanel,func,"this stack size=ECX pivot=EDX anchor=ESI ret 4",matched,src/net/net_002.cpp,
+0x000FAD30,CFeSpriteSetup::SetupPanelEx,func,"as SetupPanel, ret 0xC",matched,src/net/net_004.cpp,
+0x000FB810,CFeSpriteSetup::SetupBar,func,"width=XMM1 pivot=ECX anchor=EDX ret 0x10",likely,src/net/net_005.cpp,NONMATCHING
+0x0015B670,C_vt_003AA118::Reset,func,slot 0,matched,src/camera/C_vt_003AA118.cpp,
+0x0015B690,C_vt_003AA118::Start,func,"this=EAX mode=ECX a=EDX",matched,src/camera/C_vt_003AA118.cpp,
+0x0015B6D0,C_vt_003AA118::Begin,func,"slot 2 ret 4",matched,src/camera/C_vt_003AA118.cpp,

@@ -1,0 +1,147 @@
+// The save-game image (0x00420C88): three 0xEA00-byte save slots, each a signed snapshot of the
+// game progress, the options and the profile record. Placeholder names (savegame.cpp, tu 13).
+#ifndef GAME_SAVEGAME_H
+#define GAME_SAVEGAME_H
+
+#include "game/flowstate.h"
+
+enum
+{
+    kSaveVersion   = 0x10,
+    kNumSaveSlots  = 3,
+    kSaveSlotSize  = 0xEA00,
+    kSignatureSize = 20
+};
+
+// The career progress block (0x0044D680, 0xE330 bytes). Copied wholesale into a save slot.
+struct SGameProgress
+{
+    unsigned data[0x38CC];
+};
+
+// The options block (0x004AE1A0 = g_race+0x7000, 0x40 bytes). Copied wholesale into a save slot.
+struct SGameOptions
+{
+    char  pad00[0x30];
+    char  steerX;                       // +0x30 (0x4AE1D0) signed, *0.0075 into 0x4D6198
+    char  steerY;                       // +0x31 (0x4AE1D1) signed, *-0.0075 into 0x4D619C
+    char  pad32[0x3D - 0x32];
+    bool  flag3D;                       // +0x3D (0x4AE1DD) picks mode 2 or 5 for 0x4D075C
+    bool  flag3E;                       // +0x3E (0x4AE1DE) picks mode 2 or 5 for 0x4D13AC
+    char  pad3F;
+};
+typedef char CheckSize_SGameOptions[sizeof(SGameOptions) == 0x40 ? 1 : -1];
+
+// The current profile's record (0x49C bytes; g_goalSet 0x0044CFBC points at the live one).
+struct SProfileRecord
+{
+    unsigned timestamp;                 // +0x000 seconds, stamped by Stamp() (0x1BD50)
+    float    playTime;                  // +0x004
+    unsigned short  name[8];                   // +0x008
+    char     pad018[0x29C - 0x18];
+    int      carA;                      // +0x29C car index (-1 = none)
+    char     pad2A0[0x330 - 0x2A0];
+    int      carB;                      // +0x330 car index (-1 = none)
+    char     pad334[0x344 - 0x334];
+    unsigned goalCounts[16];            // +0x344 (racestats.h's CGoalSet::values)
+    char     pad384[0x433 - 0x384];
+    bool     goalDone[20];              // +0x433
+    char     pad447[0x451 - 0x447];
+    bool     carOwned[67];              // +0x451
+    char     pad494[0x49A - 0x494];
+    bool     m_49A;                     // +0x49A
+    bool     empty;                     // +0x49B
+
+    void Stamp();                       // 0x0001BD50 (this=ESI): timestamp from the clock, empty = false
+};
+typedef char CheckSize_SProfileRecord[sizeof(SProfileRecord) == 0x49C ? 1 : -1];
+
+// The live profile record's reset (0x0001B5C0, this=EBX; profile_001).
+void ResetProfile(SProfileRecord *record);
+// Apply a profile record to the live tables (0x0001BE60, record=EAX; profile_001).
+void ApplyProfile(SProfileRecord *record);
+
+struct SSaveSlot
+{
+    int            version;             // +0x0000 kSaveVersion when valid
+    SGameProgress  progress;            // +0x0004
+    SGameOptions   options;             // +0xE334
+    SProfileRecord profile;             // +0xE374
+    unsigned       checksum;            // +0xE810 sum of the dwords before it
+    char           padE814[0xE9EC - 0xE814];
+    unsigned char  signature[kSignatureSize];   // +0xE9EC XCalculateSignature of +0..+0xE9EC
+
+    unsigned Sum() const
+    {
+        unsigned sum = 0;
+        const unsigned *p = reinterpret_cast<const unsigned *>(this);
+        for (int i = 0; i < 0x3A04; i++)
+            sum += p[i];
+        return sum;
+    }
+};
+typedef char CheckSize_SSaveSlot[sizeof(SSaveSlot) == kSaveSlotSize ? 1 : -1];
+
+class CSaveGame
+{
+public:
+    void     Save(int slot, const unsigned short *name, int resetAll, int resetProfile);  // 0x18300
+    void     Load(int slot);                                                       // 0x18440
+    int      Validate(int slot);                                                   // 0x18510
+    unsigned Checksum(int slot);                                                   // 0x185C0
+    bool     VerifySignature(int slot);                                            // 0x185F0
+
+    unsigned  m_checksum;               // +0x00 checksum of the loaded slot
+    unsigned  m_timestamp[kNumSaveSlots];       // +0x04 each slot's profile timestamp
+    char      m_empty[kNumSaveSlots];   // +0x10 (char: Validate sign-extends it)
+    float     m_loadTime;               // +0x14
+    float     m_time;                   // +0x18
+    SSaveSlot m_slots[kNumSaveSlots];   // +0x1C
+};
+
+// One block of a save file: where it comes from and how big it is (laid out by 0x21C20).
+struct SSaveBlock
+{
+    int      m_00;                      // +0x00
+    void    *data;                      // +0x04
+    unsigned size;                      // +0x08
+    int      index;                     // +0x0C
+    int      m_10;                      // +0x10
+};
+
+// The memory-unit job the save flow runs (this=ESI of 0x18650; the context of g_saveFlow).
+class CSaveJob
+{
+public:
+    void Init();                                                // 0x18650 (this=ESI)
+    void Start(const unsigned short *name, int resetProfile, int slot);// 0x18880 (this=EDX)
+
+    int        m_00;
+    int        m_slot;                  // +0x04 slot being written (3 = none)
+    unsigned   m_bytes;                 // +0x08 file size, whole KB
+    SSaveBlock m_blocks[3];             // +0x0C (sizes at +0x14, +0x28, +0x3C)
+    SSaveBlock m_current;               // +0x48
+    void      *m_5C;                    // +0x5C
+    void      *m_60;                    // +0x60
+    int        m_64;                    // +0x64
+    int        m_68;                    // +0x68
+};
+
+// Derived Inits of the two static save-flow owners (thiscall, ret 0xC; profiles.cpp).
+class CSaveFlow : public CStateMachine           // 0x3F9BA0, vtable 0x3AAE28
+{
+public:
+    void InitFlow(int context, const CStateEntry *table, CStateClock *clock);  // 0x22EF0
+};
+class CSaveFlowMaster : public CStateMachine     // 0x3F9A30, vtable 0x3AAE00
+{
+public:
+    void InitFlow(int context, const CStateEntry *table, CStateClock *clock);  // 0x22660
+};
+
+extern CSaveGame       g_saveGame;      // 0x00420C88
+extern SGameProgress   g_progress;      // 0x0044D680
+extern SGameOptions    g_options;       // 0x004AE1A0 (= g_race+0x7000)
+extern SProfileRecord *g_profile;       // 0x0044CFBC (racestats.h's g_goalSet)
+
+#endif
