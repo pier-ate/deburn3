@@ -61,7 +61,7 @@ byte-identity.
    - owners for `render/twod.h` and `g_frameTime`;
    - split corrections: render2d_002/003 fold into tu 543; online_003 starts at 0x1BD0A0; timer_001 and online_009 each
      hold two groups; ai_018 is boost-bar code; physics_004/005 belong with vehiclephysics; render_011 is a marker file;
-   - tools: promote build/agent_w2d/variants.py to tools/ (variant tester).
+   - [x] tools: variant tester promoted to `tools/variants.py`.
 2a. [x] (done by wave-2 D) **Render merges:** remove the duplicate `MaxF` in `shapeparticles.h` (then drop core/maths.h's guard), switch `Cross` to core `Vec4Cross`, move the `vec4ext.h` helpers into core, merge `rwcore_min.h` into `rw/rwcore.h`, find owners for `twod.h`/`g_frameTime`, and add the hconst includes to the 14 render files. Also: add `CVec4::operator*=(const CVec4&)` (member, 0x328B0), `Cross`, `LengthSq` and `IsNearZero` (now in `include/render/vec4ext.h`) to core/vec4.h, in address order; move `include/rw/rwcore_min.h` (RW state cache, `RwV3dLength`) and `include/cg1/rwcore.h` into one `include/rw/` header; `render/graphicsmgr.h`, `shapeparticles.h`, `sparkpool.h` and `matrix2d.h` stay in render.
 2. [x] **Consolidation done** (`docs/research/header-consolidation.md`; no regressions; harness 138→155, ltcg-full 87→91). Was: **Consolidation agent launched** (2026-10-02; report in docs/research/header-consolidation.md; render excluded while the render agent runs). Merge shared headers from the pilots (the state machine is being resolved by wave-1 agent A as `include/cg1/statemachine.h`):
    - [x] replace `include/render/vec2.h` and `vec4.h` with `include/core` (added `CVec2::operator+`);

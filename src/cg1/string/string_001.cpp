@@ -5,10 +5,12 @@
 // FUNCTION: 0x001b2df0 ?WStrCpy@@YAXPAGPBG@Z  (NONMATCHING: the out-of-line copy gets src in EAX and dst in ECX, the game the reverse; the body matches)
 HEADER_INLINE(void WStrCpy(UTF16 *dst, const UTF16 *src))
 
-// FUNCTION: 0x001b2e20  (NONMATCHING: the game passes size on the stack, LTCG here passes it in EDX; the body matches)
+// FUNCTION: 0x001b2e20
 // Returns the terminator written, or the end of the copy.
 UTF16 *WStrNCpy(UTF16 *dst, const UTF16 *src, int size)
 {
+    // size is address-taken in the original (a debug check compiled out), which keeps it on the stack.
+    { const void *sizeAddr = &size; (void)sizeAddr; }
     UTF16 *last = dst + size - 1;
     *dst = *src;
     while (dst < last) {
@@ -30,9 +32,11 @@ void WStrCat(UTF16 *dst, const UTF16 *src)
         *++dst = *++src;
 }
 
-// FUNCTION: 0x001b2ea0  (NONMATCHING: the game passes size on the stack, LTCG here passes it in EDX; the body matches)
+// FUNCTION: 0x001b2ea0
 UTF16 *WStrNCat(UTF16 *dst, const UTF16 *src, int size)
 {
+    // size is address-taken in the original (a debug check compiled out), which keeps it on the stack.
+    { const void *sizeAddr = &size; (void)sizeAddr; }
     UTF16 *last = dst + size - 1;
     while (*dst != 0)
         dst++;
