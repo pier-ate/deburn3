@@ -16,4 +16,12 @@ CLAUDE.md, docs/DECOMP_WORKFLOW.md, docs/research/ltcg-conventions.md, docs/rese
 - Never run git. Scratch files go under build/agent_<task>/. A harness MATCH is per-function evidence only. Never call anything "byte-identical"; only the final full-link SHA-1 proves that.
 
 ## Deliverable
-Write the report file your task names. It holds results per function (or per change), root causes, rules learned, before/after counts, and proposed config/symbols.csv rows in the format `0x%08X,name,kind,convention,confidence,source,notes`. Final message: a short summary with counts.
+Don't write a report file. Put the whole report in your **final message**; the coordinator files it
+under docs/research/. It holds:
+- a table of `va | size | MATCH / NONMATCHING / not-compiling / not-attempted | attempts | note`;
+- new matching rules;
+- split corrections, with exact addresses;
+- merge items for header owners;
+- proposed config/symbols.csv rows, one per line, in exactly the format
+  `0x%08X,name,kind,convention,confidence,source,notes` (only addresses not already in the file).
+Keep the prose terse.
