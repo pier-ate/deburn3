@@ -1,10 +1,10 @@
 // render_018 (config/tu_split.csv tu 79, 0x43020-0x43350, .CRT$XCU segment 73).
 // Render-state set-up and restore around the mesh-particle draw (0x17F991 calls Begin, then three
 // pool draws through 0x42BC0, then End at 0x17F9BC). render_016/017 hold the draw itself.
-// TODO(merge): include the H1 H2 H3 H5 H4 header-constant headers.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include <xtl.h>
 #include <d3dx8math.h>
-#include "rw/rwcore_min.h"
+#include "rw/rwcore.h"
 
 // FUNCTION: 0x00043020  (NONMATCHING: `mov ecx,0x10; lea esi,[m]` scheduled before the four 1.0f stores)
 // Everything else matches, including the inlined state-cache sets and the inlined SetTransform

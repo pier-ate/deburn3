@@ -1,5 +1,5 @@
 // Harness driver for src/render/render_008.cpp (run with rw.standins.cpp).
-#include "render/vec4ext.h"
+#include "core/vec4.h"
 #include "core/matrix.h"
 
 void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count);

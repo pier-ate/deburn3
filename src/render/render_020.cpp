@@ -1,9 +1,9 @@
 // render_020 (config/tu_split.csv tu 82, 0x44170-0x44BF0, .CRT$XCU segment 76).
 // Drawing the spark pools (render/sparkpool.h) as point sprites. The caller at 0x17F83A runs
 // 0x44470 (set-up), DrawSparks for each of 4 pools (stride 0xE150), then EndSparks.
-// TODO(merge): include the H1 H2 H3 H5 H4 header-constant headers.
 // Not yet attempted: 0x44170 (DrawSparkList, 0x2E9 bytes, pool in EBX): writes the points straight
 // into the push buffer (D3DDevice_BeginPush 0x351C20, NV2A methods 0x417FC / 0x59001818).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "render/sparkpool.h"
 #include <d3dx8math.h>
 

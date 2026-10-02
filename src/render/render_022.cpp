@@ -1,8 +1,8 @@
 // Radial-blur parameter TU (config/tu_split.csv tu 85, 0x458C0-0x45EE0, .CRT$XCU segment 79).
-// TODO(merge): include the H1 H2 H3 H5 H4 header-constant headers once include/core has them.
 // Not yet attempted: 0x459C0 (the blur set-up, 0x51B bytes; called from 0x1AE620). It calls nine
 // helpers with LTCG conventions (0x13E50, 0x40AE0, 0x13CA0, 0x13C10, 0x11570, 0x116A0, 0x115C0,
 // 0x36220, 0x328B0) that each need a stand-in with matching register usage first.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "render/radialblur.h"
 
 // FUNCTION: 0x000458c0

@@ -1,15 +1,16 @@
 // render_008 (config/tu_split.csv tu 66, 0x38200-0x38C60, .CRT$XCU segment 60).
-// TODO(merge): include the H1 H2 H3 H5 H4 header-constant headers.
 // Not yet attempted: 0x38200 (0x7C0 bytes, called from 0x17F9C9 with a byte flag on the stack and
 // an index in ECX): shifts a per-car history of 0x50-byte matrix records (0x5492B0 + i*0x5A0)
 // every 1/96 s and draws it; mostly unrolled struct copies.
 // 0x38BC0 and 0x38C00 are small shared helpers called from vehicle/world code (0x10A110,
 // 0x10AF09, 0x156DAD); they may start a separate TU (an out-of-line header copy normally sits
 // before the module's own code, not after it).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include <xtl.h>
-#include "render/vec4ext.h"
+#include "core/defs.h"
+#include "core/vec4.h"
 #include "core/matrix.h"
-#include "rw/rwcore_min.h"
+#include "rw/rwcore.h"
 
 // FUNCTION: 0x000389e0
 // Puts back the default states after the effect drawn by 0x38200 (both called from 0x17F9C9..):

@@ -1,5 +1,5 @@
 // render_012 (config/tu_split.csv tu 71, 0x3BFB0-0x3C0D0, .CRT$XCU segment 65).
-// TODO(merge): include the H1 H2 H3 H5 H4 header-constant headers.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "render/shapeparticles.h"
 
 extern const CShapeDef g_shapeDefs[4];          // 0x00387358

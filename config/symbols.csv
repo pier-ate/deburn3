@@ -40,8 +40,8 @@ address,name,kind,convention,confidence,source,notes
 0x001AEDB0,ValueDB_Register,func,,likely,subsystems.md,"registers (name,group,cfg) key; often inlined"
 0x001AEE20,ValueDB_RegisterFloat,func,,likely,subsystems.md,
 0x001AF200,ValueDB_LoadFile,func,,likely,subsystems.md,"loads Data/vdb.xml values into registered globals"
-0x001AEAA0,AssetId_Encode40,func,,likely,subsystems.md,"64-bit asset IDs, base-40"
-0x001AECC0,AssetId_Decode40,func,,likely,subsystems.md,
+0x001AEAA0,CgsIDFromString,func,"name=eax",matched,src/cg1/valuedb/valuedb_001.cpp,"base 40, 12 chars"
+0x001AECC0,CgsIDToString,func,"buf=edi id=stack",guess,src/cg1/valuedb/valuedb_001.cpp,
 0x004D4788,g_currentGameMode,data,,guess,subsystems.md,"current mode object; one of 16 mode vtables installed by 0x15790"
 0x00048760,CRandom::Float,func,"this=eax ret=st0",matched,core/random,
 0x00019FB0,IsNearZero,func,"v=xmm0 ret=al",matched,flags_pad,"Abs(v) <= 1/65536 via inline-asm Abs"
@@ -270,9 +270,9 @@ address,name,kind,convention,confidence,source,notes
 0x00384168,g_menuButtons,data,,likely,game_009,"31 ints"
 0x0073A1C0,g_numLocalRacers,data,,likely,game_003,
 0x0073A1D0,g_racers,data,,likely,game_003,"stride 0x27E0"
-0x0003B060,IsNearZero(CVec4),func,"v=eax ret al",matched,src/render/render_011.cpp,"likely CVec4 header inline (19 callers)"
-0x000328B0,CVec4::operator*=(const CVec4&),func,"this=ecx o=stack ret 4 slot=eax",matched-as-member,src/render/render_005.cpp,"free form NONMATCHING; member form matches"
-0x000328F0,Cross(CVec4),func,"a=ecx b=stack(caller pops) slot=eax",matched,src/render/render_005.cpp,
+0x0003B060,IsNearZero(CVec4),func,"v=eax ret al",matched,src/render/render_011.cpp,"header inline (core/vec4.h); inlined in 0x3B430"
+0x000328B0,CVec4::operator*=(const CVec4&),func,"this=ecx o=stack ret 4 slot=eax",matched,src/render/render_005.cpp,"header inline (core/vec4.h)"
+0x000328F0,Vec4Cross,func,"a=ecx b=stack slot=eax",matched,src/render/render_005.cpp,"header inline (core/vec4.h)"
 0x00038BC0,LengthSq(CVec4),func,"v=eax ret xmm0",matched,src/render/render_008.cpp,"header inline copy"
 0x00038C00,TransformPointsSSE,func,cdecl,matched,src/render/render_008.cpp,"SSE asm; (m, dst, src, n)"
 0x000389E0,ResetEffectStates,func,,matched,src/render/render_008.cpp,
@@ -309,3 +309,130 @@ address,name,kind,convention,confidence,source,notes
 0x0035BF1C,g_d3dMaxPointSize,data,float 64,guess,disasm,"d3d8ltcg.lib data"
 0x0075D4A0,g_rwXbRenderState,data,"[168]",likely,disasm,"RW Xbox state cache (see above)"
 0x0075DB70,g_rwXbStageTexture,data,"[4]",guess,disasm,
+0x0003B0B0,CSkidMgr::CopyPoint,func,"from=eax to=ecx src=edx dst=stack ret 4",matched,src/render/skids.cpp,"this unused"
+0x0003B0E0,CSkidMgr::Init,func,"this=edx ret al",matched,src/render/skids.cpp,
+0x0003B180,CSkidMgr::Update,func,"this=edi",guess,src/render/skids.cpp,"NONMATCHING: loop base register"
+0x0003B240,CSkidMgr::Alloc,func,"this=ecx type=edx",matched,src/render/skids.cpp,
+0x0003B2B0,CSkidMgr::Render,func,"this=stack ret 4",matched,src/render/skids.cpp,
+0x0003B350,CSkidTrail::AddPoint,func,"this=edi type=edx mgr,pos,normal,mat=stack ret 0x10",guess,src/render/skids.cpp,"NONMATCHING: xmm spill"
+0x0003B430,CSkid::AddPoint,func,"this=esi pos=ecx mat=eax normal=stack ret 4",guess,src/render/skids.cpp,"NONMATCHING: reg alloc"
+0x0003B6B0,BeginSkids,func,,matched,src/render/skids.cpp,"also called from 0x44E87"
+0x0003B920,EndSkids,func,,matched,src/render/skids.cpp,
+0x0003BA10,DrawSkids,func,"type=edi skids,count=stack",guess,src/render/skids.cpp,"NONMATCHING: float->int"
+0x00043B80,ResetAlphaBlend,func,,matched,src/render/shadow.cpp,"16 callers"
+0x00358FB0,D3D_SetStateUP,func,,guess,disasm,"d3d8ltcg internal: applies dirty device state before Begin"
+0x00351490,D3D_KickOff,func,"stdcall 1 arg",guess,disasm,"called from End when stateFlags&0x1000"
+0x003E7BC8,g_skidTypes,data,"CSkidType[5] (0x50 each, 'fxskid')",likely,disasm,
+0x003FBD10,g_skidLift,data,"CVec4 {0,0.0854,0,0}",likely,disasm,
+0x00754B90,DrawSkids_s_unused_guard,data,,guess,disasm,"guard of an unused function-local static"
+0x004A1D29,g_shadowFlag,data,byte,guess,disasm,"cleared by 0x43B80"
+0x001C9480,CXmvMovie::Close,func,"this=stack ret 4",matched,src/cg1/movie/movie_006.cpp,"XMV close + inlined D3DResource_Release x2"
+0x001C92C0,CXmvMovie::Open,func,"this=edi",likely,disasm,"moviectl (part 2)"
+0x001C93D0,CXmvMovie::Update,func,"this=esi",likely,disasm,"moviectl (part 2); GetNextFrame loop"
+0x004D41D8,g_frontEndMovie,data,,likely,disasm,"CXmvMovie; app's is at app+0x1D0"
+0x0034C8A0,D3DResource_Release,func,"stdcall ret 4 (recursive)",likely,disasm,"d3d8ltcg; inlined into game code"
+0x0034C750,D3D_DestroyResource,func,"res=edi",likely,disasm,d3d8ltcg
+0x001C8F70,CLightRig::GetShaderLighting,func,"this=eax out=ecx",guess,src/cg1/movie/movie_005.cpp,"water constants (caller 0x40660)"
+0x001BD0A0,CLobbyClient::OpenRankQuery,func,"this=esi ret 4",matched,src/cg1/online/online_003.cpp,"'PS2.en'"
+0x001BD0E0,CLobbyClient::CloseRankQuery,func,"this=esi",matched,src/cg1/online/online_004.cpp,
+0x001BD150,CLobbyClient::RequestRankRange,func,"this=esi ret 0x14",matched,src/cg1/online/online_004.cpp,
+0x001BD1D0,CLobbyClient::RequestRankTop,func,"this=esi ret 0x10",matched,src/cg1/online/online_004.cpp,
+0x001BD250,CLobbyClient::RequestRankUsers,func,"this=esi numUsers=edi ret 0x14",matched,src/cg1/online/online_004.cpp,
+0x001BD2D0,CLobbyClient::RequestRankSelf,func,"this=esi ret 0xc",matched,src/cg1/online/online_004.cpp,
+0x001BD370,CLobbyClient::GetRankField,func,"this=edi entry=esi ret 0xc",matched,src/cg1/online/online_005.cpp,
+0x001BD3C0,CLobbyClient::FindOwnRankEntry,func,"this=edi",matched,src/cg1/online/online_005.cpp,
+0x001BD420,CLobbyClient::SubmitRanking,func,"this=ebx record=edi ret 8",matched,src/cg1/online/online_005.cpp,"'rank' record"
+0x001BD550,CLobbyClient::LeaveGame,func,"this=esi",matched,src/cg1/online/online_005.cpp,"gdel/glea"
+0x001BD5F0,CLobbyClient::MoveToLobby,func,"this=esi",matched,src/cg1/online/online_005.cpp,"'move'"
+0x001BD630,CLobbyClient::ReportPlayer,func,"feedback=eax this=stack ret 8",matched,src/cg1/online/online_006.cpp,"'rept'"
+0x001BD6F0,CLobbyClient::ReceiveWebText,func,"this=esi",guess,src/cg1/online/online_006.cpp,ProtoHttp
+0x001BD830,CLobbyClient::FreeWebText,func,"this=esi",matched,src/cg1/online/online_006.cpp,
+0x001BD870,CLobbyClient::UnlockGame,func,"this=esi",matched,src/cg1/online/online_006.cpp,"gset SYSFLAGS & ~0x1000"
+0x001BD8F0,CLobbyClient::LockGame,func,"this=esi",matched,src/cg1/online/online_006.cpp,"gset SYSFLAGS | 0x1000"
+0x001B99D0,CLobbyClient::GetRequestStatus,func,"thiscall",likely,disasm,"vtable 0x3AC6F8 slot 3; 0 pending 1 failed 2 done"
+0x001BC7D0,CLobbyClient::IsGameOwner,func,"thiscall",likely,disasm,"slot 41; strcmp(game+0x38, this+0x3A8)"
+0x001BACE0,LobbyCallback,func,cdecl,likely,disasm,"generic lobby/rank completion callback"
+0x001BAF10,LobbyGameCallback,func,cdecl,likely,disasm,"leave/delete game callback"
+0x0049F548,g_lobbyRecord,data,,likely,disasm,"char* 0x400-byte tagfield buffer"
+0x0049F674,g_rankWhen,data,,guess,disasm,
+0x0049F678,g_rankAuth,data,,guess,disasm,
+0x0049F70C,g_rankNumPlayers,data,,guess,disasm,
+0x0049F714,g_rankPlayers,data,,guess,disasm,"stride 0x64"
+0x007593D4,g_onlineAlloc,data,,likely,disasm,"fn ptr (size, flags)"
+0x007593D8,g_onlineFree,data,,likely,disasm,"fn ptr"
+0x00213630,TagFieldSetNumber,func,cdecl,likely,disasm,"EA online lib"
+0x00213970,TagFieldSetString,func,cdecl,likely,disasm,
+0x00213C50,TagFieldSetFlags,func,cdecl,guess,disasm,
+0x00216500,LobbyApiSend,func,cdecl,guess,disasm,"(lobby, cmd4cc, record, cb, user)"
+0x0021A500,RankQueryCreate,func,cdecl,guess,disasm,
+0x0021A5D0,RankQueryOpen,func,cdecl,guess,disasm,
+0x0021A6E0,RankQueryStatus,func,cdecl,guess,disasm,"'cate'/'list'"
+0x0021A770,RankQuerySetRange,func,cdecl,guess,disasm,
+0x0021A860,RankQueryReset,func,cdecl,guess,disasm,
+0x0021A8B0,RankQueryRequest,func,cdecl,guess,disasm,
+0x0021ABF0,RankQueryGetFlags,func,cdecl,guess,disasm,
+0x0021AC60,RankQueryCount,func,cdecl,guess,disasm,
+0x0021ACA0,RankQueryGetField,func,cdecl,guess,disasm,
+0x0021ADF0,RankQueryDestroy,func,cdecl,guess,disasm,
+0x002190B0,ProtoHttpDestroy,func,cdecl,guess,disasm,
+0x002190E0,ProtoHttpUpdate,func,cdecl,guess,disasm,
+0x00219930,ProtoHttpStatus,func,cdecl,guess,disasm,"'body'"
+0x00219A00,ProtoHttpRecv,func,cdecl,guess,disasm,
+0x00211580,BuddyApiFind,func,cdecl,guess,disasm,
+0x00211380,BuddyGetPresence,func,cdecl,guess,disasm,"record+0x85"
+0x002113D0,BuddyIsJoinable,func,cdecl,guess,disasm,"flags bit 13"
+0x001AED30,CgsIDToTrimmedString,func,"buf=eax id=stack",matched,src/cg1/valuedb/valuedb_001.cpp,
+0x001B5A80,CRaceClock::Init,func,"this=ecx",guess,src/cg1/timer/timer_001.cpp,
+0x001B5AC0,CRaceClock::Update,func,"this=ecx",matched,src/cg1/timer/timer_001.cpp,"race obj +0x7040; 34 callers"
+0x001B5B60,CRaceClock::ApplyRate,func,"this=ecx",matched,src/cg1/timer/timer_001.cpp,
+0x001B5BC0,CDateTime::FromSeconds,func,"this=esi ret 4",guess,src/cg1/timer/timer_001.cpp,"31-day months since 2000"
+0x001B5C60,GetGameLanguage,func,,matched,src/cg1/timer/timer_001.cpp,"XGetLanguage, English=1 only in NA"
+0x001B5CE0,CDateTime::ToLocalTime,func,"this=esi",matched,src/cg1/timer/timer_001.cpp,
+0x004A1EB4,g_frameCount,data,,likely,disasm,
+0x0049C120,g_frameStep,data,,likely,disasm,"float seconds per frame"
+0x001BE940,CBuddyList::GetPresence,func,"this=ecx name=eax ret 4",matched,src/cg1/online/online_009.cpp,"object 0x57C1CC"
+0x001BE970,CBuddyList::IsJoinable,func,"this=ecx name=eax ret 4",matched,src/cg1/online/online_009.cpp,
+0x001BE9B0,ClearPendingSends,func,"stdcall ret 4",guess,src/cg1/online/online_009.cpp,
+0x001BEA60,JoinPacketCallback,func,cdecl,guess,src/cg1/online/online_009.cpp,"address taken at 0x100CD0"
+0x001BEA90,CPeerJoin::OnIdle,func,"this=edx type=ecx from=eax ret 4",matched,src/cg1/online/online_009.cpp,
+0x001BEAE0,CPeerJoin::OnHosting,func,"this=edx ret 4",guess,src/cg1/online/online_009.cpp,
+0x001BEC20,CPeerJoin::OnJoining,func,"this=edx ret 4",matched,src/cg1/online/online_009.cpp,
+0x001BEC90,CPeerJoin::OnRestarting,func,"this=edx type=eax from=ecx ret 4",matched,src/cg1/online/online_009.cpp,
+0x001BED00,CPeerJoin::OnPacket,func,"this=edx type=ecx from=esi port=eax ret 4",guess,src/cg1/online/online_009.cpp,
+0x001BED80,CPeerJoin::Restart,func,"this=esi host=eax ret 4",guess,src/cg1/online/online_009.cpp,
+0x001BEDF0,CPeerJoin::QueueEvent,func,"this=ebx ret 8",matched,src/cg1/online/online_009.cpp,"5-entry queue at +0x81DC/+0x81F0"
+0x0017A530,CBoostBar::Add,func,"this=esi amount=stack ret 4",matched,score_001,
+0x0017A5B0,CBoostBar::TryStart,func,"this=esi car=eax ret=al",matched,score_002,
+0x00179F30,CBoostBar::GetFlame,func,"this=ecx out=eax strong=stack ret 4",matched,ai_018,
+0x0019A9E0,CrossedGate,func,"ref=eax seg=ecx ret=al",matched,score_008,
+0x001B0500,SegmentHitsSphere,func,"sphere=eax seg=ecx ret=eax",guess,cg1/math_001,"0 miss/1 cross/2 inside"
+0x00166EB0,CPlayerFlowPart::Reset,func,"this=ecx",matched,race_002,
+0x00166EE0,CPlacement::GetMatrix,func,"this=eax slot=stack ret 4",matched,race_002,
+0x00117520,UnpackQuat,func,"slot=eax packed=edi",likely,vehicle/playercarrumble,
+0x00013D10,CQuat::ToMatrix,func,"this=edx slot=eax",likely,app_001,"was QuatToMatrix"
+0x001682A0,C_vt_003A9D4C::OnMessage,func,thiscall,matched,C_vt_003A9D4C,
+0x001717B0,CarGapAhead,func,"a=eax b=ecx ret=xmm0",matched,ai_015,
+0x00171880,CAIDriver::IsCarFlag1550,func,"this=eax ret=al",matched,ai_015,
+0x00179760,CAIPlanner::Reset,func,"this=eax",matched,ai_017,
+0x00176090,CAIPlanner::ResetLanes,func,"this=eax (preserved)",likely,ai_016,
+0x00169490,CAIBehaviour::Start,func,"this=ecx owner=eax ret=al",guess,ai_002,"near match"
+0x00132950,CVehicleTuning::SetDefaults,func,"this=eax",guess,physics_004,"scheduling differs"
+0x00133EC0,CVehicleTuning::Unregister,func,"this=eax",matched,vehiclephysics,
+0x00132D10,CVehicleTuning::Register,func,"this=eax car=ebx",likely,vehiclephysics,
+0x00134AC0,CVehicleStats::Register,func,"this=eax id=stack",likely,vehiclephysics,
+0x00134DA0,CVehicleStats::Unregister,func,"this=eax",matched,physics_005,
+0x001A8E80,CTrafficDriver::TryLink,func,"this=eax",matched,traffic_004,
+0x001A0750,CTrafficRoute::FindLink,func,"this=eax stack5 ret 0x14",guess,traffic,
+0x001AEF80,CValueRegistry::Find,func,"this=edi var=stack ret 4",likely,valuedb,
+0x003F72DC,g_minBoostTime,data,,likely,boostbar,
+0x003F72E0,g_minBoostRecoveryTime,data,,likely,boostbar,
+0x003F72E4,g_boostBarSizes,data,,likely,boostbar,"float[4]"
+0x003F72F4,g_boostEarningMult,data,,likely,boostbar,"float[4]"
+0x003F7304,g_boostRate,data,,likely,boostbar,"float[4]"
+0x00415CC0,s_flameColour,data,,likely,ai_018,"2 x CVec4"
+0x004CFB20,g_playerFlows,data,,likely,race,"2 x 0xC50 (g_raceObj+0x28980)"
+0x0047A140,g_aiTuning,data,,likely,aituning,
+0x0047A138,g_aiEventId,data,,likely,ai_002,
+0x00478A50,g_vehicleTuning,data,,likely,physics_004,"6 x 0x1D0"
+0x00479560,g_vehicleStats,data,,likely,physics_005,"0xB0 stride"
+0x004A1E94,g_valueDB,data,,likely,valuedb,

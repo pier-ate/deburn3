@@ -1,5 +1,8 @@
 // HUD bar drawing TU (config/tu_split.csv tu 89, 0x48430-0x48680, .CRT$XCU segment 83).
-// TODO(merge): include the H1 H2 H3 H5 header-constant headers once include/core has them.
+#include "core/hconst/h1.h"
+#include "core/hconst/h2.h"
+#include "core/hconst/h3.h"
+#include "core/hconst/h5.h"
 #include "render/hudbar.h"
 
 // Texture-atlas coordinates of the bar pieces. Dynamically initialised (seg 83, 0x2646F0-0x264790),

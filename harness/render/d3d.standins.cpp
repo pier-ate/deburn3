@@ -15,7 +15,8 @@ struct D3DDeviceState
 {
     DWORD      *push;               // +0x0000 push-buffer write pointer
     DWORD      *pushLimit;          // +0x0004
-    char        _pad8[0x2C - 0x8];
+    DWORD       stateFlags;         // +0x0008 (0x800: inside Begin/End; 0x1000: kick at End)
+    char        _padC[0x2C - 0xC];
     DWORD       gpuTime;            // +0x002C
     DWORD      *gpuTimeRead;        // +0x0030
     char        _pad34[0xC60 - 0x34];
@@ -137,7 +138,7 @@ __forceinline void WINAPI D3DDevice_SetTransform(D3DTRANSFORMSTATETYPE state, CO
     memcpy((BYTE *)dev + 0xC60 + state * sizeof(D3DMATRIX), m, sizeof(D3DMATRIX));
     D3D__DirtyFlags |= g_d3dDirtyFromTransform[state];
     if (state == D3DTS_PROJECTION)
-        dev->_pad8[0] = 0;
+        ((char *)dev)[8] = 0;
 }
 
 DWORD g_d3dLastShader[2];
@@ -147,7 +148,85 @@ void WINAPI D3DDevice_SetPixelShader(DWORD handle) { g_d3dLastShader[1] = handle
 DWORD g_d3dStream[3];
 void WINAPI D3DDevice_SetStreamSource(UINT n, D3DVertexBuffer *vb, UINT stride) { g_d3dStream[n] = (DWORD)vb + stride; }   // 0x0034EDB0
 
+// Immediate mode (Begin/End and the SetVertexData family), inlined from the library at
+// 0x3BBFA-0x3BF89 (render/skids.cpp DrawSkids). Each write reserves push-buffer space the same way.
+static __forceinline DWORD *D3D_ReservePush(D3DDeviceState *dev)
+{
+    DWORD *p = dev->push;
+    if (p >= dev->pushLimit)
+        p = D3D_MakeRequestedSpace(g_d3dPushSize / 2, g_d3dPushSize);
+    return p;
+}
+
+// 0x00358FB0: brings the lazily-set device state up to date before drawing (reads the dirty flags
+// and the device itself; no arguments).
+void (*g_setStateHook)(DWORD);
+void D3D_SetStateUP() { if (D3D__DirtyFlags) g_setStateHook(D3D__DirtyFlags); }
+
+// 0x00351490: stdcall, one argument (a BYTE flag).
+void (*g_kickHook)(int);
+void WINAPI D3D_KickOff(BOOL wait) { g_kickHook(wait); }
+
+__forceinline void WINAPI D3DDevice_Begin(D3DPRIMITIVETYPE type)
+{
+    D3DDeviceState *dev = DEV;
+    D3D_SetStateUP();
+    DWORD *p = D3D_ReservePush(dev);
+    p[0] = 0x417FC;                         // NV097_SET_BEGIN_END
+    p[1] = type;
+    dev->stateFlags |= 0x800;
+    dev->push = p + 2;
+}
+
+__forceinline void WINAPI D3DDevice_End()
+{
+    D3DDeviceState *dev = DEV;
+    DWORD *p = D3D_ReservePush(dev);
+    p[0] = 0x417FC;
+    p[1] = 0;
+    dev->push = p + 2;
+    DWORD flags = dev->stateFlags;
+    dev->stateFlags = flags & ~0x1800;
+    if (flags & 0x1000)
+        D3D_KickOff(TRUE);
+}
+
+__forceinline void WINAPI D3DDevice_SetVertexDataColor(INT reg, D3DCOLOR c)
+{
+    D3DDeviceState *dev = DEV;
+    DWORD *p = D3D_ReservePush(dev);
+    p[0] = (1 << 18) | (0x1940 + reg * 4);  // NV097_SET_VERTEX_DATA4UB
+    p[1] = (c & 0xFF00FF00) | ((c >> 16) & 0xFF) | ((c & 0xFF) << 16);
+    dev->push = p + 2;
+}
+
+__forceinline void WINAPI D3DDevice_SetVertexData2f(INT reg, float a, float b)
+{
+    D3DDeviceState *dev = DEV;
+    DWORD *p = D3D_ReservePush(dev);
+    p[0] = (2 << 18) | (0x1880 + reg * 8);  // NV097_SET_VERTEX_DATA2F_M
+    ((float *)p)[1] = a;
+    ((float *)p)[2] = b;
+    dev->push = p + 3;
+}
+
+__forceinline void WINAPI D3DDevice_SetVertexData4f(INT reg, float a, float b, float c, float d)
+{
+    D3DDeviceState *dev = DEV;
+    DWORD *p = D3D_ReservePush(dev);
+    if (reg == D3DVSDE_VERTEX)
+        reg = 0;
+    p[0] = (4 << 18) | (0x1A00 + reg * 16); // NV097_SET_VERTEX_DATA4F_M
+    ((float *)p)[1] = a;
+    ((float *)p)[2] = b;
+    ((float *)p)[3] = c;
+    ((float *)p)[4] = d;
+    dev->push = p + 5;
+}
+
 void *volatile g_pinD3D[] = {
+    (void *)&D3D_SetStateUP, (void *)&D3D_KickOff, (void *)&D3DDevice_Begin, (void *)&D3DDevice_End,
+    (void *)&D3DDevice_SetVertexDataColor, (void *)&D3DDevice_SetVertexData2f, (void *)&D3DDevice_SetVertexData4f,
     (void *)&D3DDevice_SetStreamSource,
     (void *)&D3DDevice_SetVertexShader, (void *)&D3DDevice_SetPixelShader, (void *)&D3DDevice_SetTransform,
     (void *)&D3DResource_AddRef, (void *)&D3DDevice_SetRenderTarget,

@@ -1,0 +1,276 @@
+// skids (config/tu_split.csv tu 70, 0x3B0B0-0x3BFB0, .CRT$XCU segment 64).
+// Skid marks: allocation, point laying, expiry and drawing (see include/render/skids.h).
+#include "core/hconst/h1.h"
+#include "core/hconst/h2.h"
+#include <xtl.h>
+#include <d3dx8math.h>
+#include "rw/rwcore.h"
+#include "render/skids.h"
+#include "track/texdict.h"
+
+extern CTexDict *g_hudTextures;         // 0x004D1FE0 (declared in hud/hudwidget.h)
+
+// 0x003FBD10: skid points sit 8.5 cm above the contact point.
+CVec4 g_skidLift = _mm_setr_ps(0.0f, 0.0854f, 0.0f, 0.0f);
+
+// FUNCTION: 0x0003b0b0
+void CSkidMgr::CopyPoint(CSkidPoint *dst, int to, const CSkidPoint *src, int from)
+{
+    dst[to] = src[from];
+}
+
+// FUNCTION: 0x0003b0e0
+// Puts every skid on the free list with its two point slots, and empties the per-type lists.
+bool CSkidMgr::Init()
+{
+    free.count = 0;
+    for (int i = 0; i < SKID_MAX_SKIDS; i++) {
+        free.Push(&skids[i]);
+        skids[i].typeIndex = -1;
+        skids[i].points = points[0][i];
+        skids[i].backPoints = points[1][i];
+    }
+    for (int t = 0; t < SKID_NUM_TYPES; t++) {
+        CSkidList &l = lists[t];
+        l.count = 0;
+        l.max = SKID_MAX_SKIDS;
+        memset(l.skids, 0, sizeof(l.skids));
+    }
+    buffer = 0;
+    if (m_21638 == -1)
+        m_21638 = 0;
+    return true;
+}
+
+// FUNCTION: 0x0003b180  (NONMATCHING: same code, but the inner loop addresses the list from &count (-0x200) in the game and from &skids here; ~20 loop shapes tried)
+// Frees the skids whose last point is older than their type's fade time.
+void CSkidMgr::Update()
+{
+    for (int t = 0; t < SKID_NUM_TYPES; t++) {
+        CSkidList &l = lists[t];
+        CSkid **pp = l.skids;
+        for (int i = 0; i < l.count; i++, pp++) {
+            CSkid *s = *pp;
+            if (g_worldTime - s->time > s->type->fadeTime) {
+                s->typeIndex = -1;
+                l.RemoveAt(i);
+                free.Push(s);
+                i--;
+                pp--;
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x0003b240
+// Takes a skid off the free list and appends it to its type's list.
+CSkid *CSkidMgr::Alloc(int type)
+{
+    if (free.IsEmpty())
+        return NULL;
+    CSkid *s = free.Pop();
+    s->type = &g_skidTypes[type];
+    CSkidList &l = lists[type];
+    s->time = -1.0f;
+    s->flags = 0;
+    s->numPoints = 0;
+    l.Add(s);
+    s->typeIndex = (char)type;
+    return s;
+}
+
+// FUNCTION: 0x0003b2b0
+// Draws every type's skids, then flips the point buffers.
+void CSkidMgr::Render()
+{
+    // The game keeps `this` on the stack (ret 4); dead asm naming `this` does the same without
+    // emitting code (docs/research/ltcg-conventions.md R2).
+    if (0) { __asm mov eax, this }
+    BeginSkids();
+    for (int t = 0; t < SKID_NUM_TYPES; t++) {
+        CSkid **list = lists[t].skids;
+        int n = lists[t].count;
+        if (n > 0)
+            DrawSkids(&g_skidTypes[t], list, n, t);
+    }
+    for (int i = 0; i < SKID_MAX_SKIDS; i++) {
+        CSkid &s = skids[i];
+        CSkidPoint *p = s.backPoints;
+        s.backPoints = s.points;
+        s.points = p;
+    }
+    int next = 1 - buffer;
+    memcpy(points[next], points[buffer], sizeof(points[0]));
+    buffer = next;
+    EndSkids();
+}
+
+// FUNCTION: 0x0003b350  (NONMATCHING: the game keeps `now` in a stack slot and reloads XMM1 after the CopyPoint call, and increments numPoints through CL; this build keeps XMM1 live across the call)
+// Adds a point to this wheel's skid, starting a new skid when there is none of this type, the
+// last point is more than 1.5 frames old, or the skid is full. A full skid that is still being
+// laid continues into the new one from its last point.
+void CSkidTrail::AddPoint(CSkidMgr *mgr, int type, const CVec4 &pos, const CVec4 &normal,
+                          const CMatrix *mat)
+{
+    float now = g_worldTime;
+    if (time == -1.0f || g_frameTime * 1.5f + time < now || skid->typeIndex != type ||
+        skid->numPoints == SKID_MAX_POINTS) {
+        CSkid *s = mgr->Alloc(type);
+        if (s == NULL)
+            return;
+        if (skid != NULL && g_frameTime * 1.5f + time >= now &&
+            skid->numPoints == SKID_MAX_POINTS) {
+            const CSkidPoint *last = skid->points;
+            mgr->CopyPoint(s->points, s->numPoints, last, SKID_MAX_POINTS - 1);
+            s->numPoints++;
+            s->time = last[SKID_MAX_POINTS - 1].side.w;
+            s->flags |= SKID_CONTINUED;
+        }
+        skid = s;
+    }
+    time = now;
+    skid->AddPoint(pos, mat, normal);
+}
+
+// FUNCTION: 0x0003b430  (NONMATCHING: register allocation after the inlined IsNearZero: the game keeps points in EBX and (n-1)*32 in EDI and re-reads numPoints after Normalise; this build caches numPoints in BL)
+// Appends a point (lifted off the road and moved into world space by mat), or moves the last
+// point instead while the strip keeps going straight. The side vector is dir x normal.
+bool CSkid::AddPoint(const CVec4 &pos, const CMatrix *mat, const CVec4 &normal)
+{
+    float now = g_worldTime;
+    CVec4 p = Vec4Add(pos, g_skidLift);
+    if (mat != NULL)
+        p = TransformPoint(*mat, p);
+    CVec4 side;
+    if (numPoints != 0) {
+        CSkidPoint *pts = points;
+        int n = numPoints;
+        CVec4 last = pts[n - 1].pos;
+        CVec4 dir = Vec4Sub(p, last);
+        if (IsNearZero(dir))
+            return false;
+        dir.Normalise();
+        side = Vec4Cross(dir, normal);
+        if (numPoints == 1 && !(flags & SKID_CONTINUED)) {
+            pts[0].side.x = side.x;
+            pts[0].side.y = side.y;
+            pts[0].side.z = side.z;
+        } else {
+            CVec4 prev = pts[n - 2].pos;
+            CVec4 lastDir = Vec4Sub(last, prev);
+            float d = dir.Dot(lastDir);
+            if (d > lastDir.Length() * 0.9995f) {
+                CSkidPoint &q = pts[n - 1];
+                q.pos = p;
+                points[n - 1].side.x = side.x;
+                points[n - 1].side.y = side.y;
+                points[n - 1].side.z = side.z;
+                points[n - 1].side.w = now;
+                time = now;
+                return true;
+            }
+        }
+    }
+    points[numPoints].pos = p;
+    points[numPoints].side.x = side.x;
+    points[numPoints].side.y = side.y;
+    points[numPoints].side.z = side.z;
+    points[numPoints].side.w = now;
+    numPoints++;
+    time = now;
+    return true;
+}
+
+// FUNCTION: 0x0003b6b0
+// Modulated texture and diffuse with alpha kill, alpha blending on, no specular or z-write,
+// FVF xyz|diffuse|tex1, identity world transform.
+void BeginSkids()
+{
+    g_rwXbStageTexture[0] = NULL;
+    RwXbSetStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    RwXbSetStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+    RwXbSetStageState(0, D3DTSS_ALPHAARG2, D3DTA_TEXTURE);
+    RwXbSetStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_ENABLE);
+    RwXbSetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    RwXbSetStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
+    RwXbSetStageState(0, D3DTSS_COLORARG2, D3DTA_TEXTURE);
+    RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    RwXbSetRenderState(D3DRS_SPECULARENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    RwXbSetVertexShader(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+    RwXbSetPixelShader(0);
+
+    __declspec(align(16)) D3DXMATRIX identity;
+    D3DXMatrixIdentity(&identity);
+    D3DDevice_SetTransform(D3DTS_WORLD, &identity);
+}
+
+// FUNCTION: 0x0003b920
+// Back to normal alpha blending, alpha kill off.
+void EndSkids()
+{
+    RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+    RwXbSetStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
+    RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+}
+
+// FUNCTION: 0x0003ba10  (NONMATCHING: the four colour conversions; the game stores each lerped component to a stack float and converts with `cvttss2si r,[mem]`, this build fuses (int) and the byte mask into x87 _ftol2 calls. State set-up, texture lookup, Begin/End and the push-buffer writes match)
+// Draws one type's skids as immediate-mode triangle strips: per point, a left and a right vertex
+// at +-width/2 along the side vector, fading colour and width with the point's age. typeIndex is
+// unused (LTCG drops it; the caller still counts it, 0x3B2E7).
+void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
+{
+    static CVec4 s_unused;          // guard 0x00754B90; never read
+    float now = g_worldTime;
+    g_rwXbStageTexture[0] = g_hudTextures->Find(type->texName);
+    switch (type->blend) {
+    case 1:
+        RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+        RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+        break;
+    case 2:
+        RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+        RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+        break;
+    case 3:
+        RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+        RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+        RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_REVSUBTRACT);
+        break;
+    }
+    RwXbFlushRenderStates();
+
+    for (int i = 0; i < count; i++, skids++) {
+        CSkid *s = *skids;
+        int n = s->numPoints;
+        if (n < 2)
+            continue;
+        D3DDevice_Begin(D3DPT_TRIANGLESTRIP);
+        for (int j = 0; j < n; j++) {
+            float t = (now - s->points[j].side.w) / type->fadeTime;
+            CVec4 pos = s->points[j].pos;
+            if (t > 1.0f)
+                t = 1.0f;
+            int c0 = (int)((type->endColour[0] - type->colour[0]) * t + type->colour[0]);
+            int c1 = (int)((type->endColour[1] - type->colour[1]) * t + type->colour[1]);
+            int c2 = (int)((type->endColour[2] - type->colour[2]) * t + type->colour[2]);
+            int c3 = (int)((type->endColour[3] - type->colour[3]) * t + type->colour[3]);
+            float halfWidth = ((type->endWidth - type->width) * t + type->width) * 0.5f;
+            CVec4 offset = s->points[j].side * halfWidth;
+            CVec4 left = Vec4Sub(pos, offset);
+            D3DCOLOR colour = D3DCOLOR_ARGB(c3, c1, c2, c0);   // byte order as in the game
+            D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, colour);
+            D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, (float)j, 0.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_VERTEX, left.x, left.y, left.z, 1.0f);
+            CVec4 right = Vec4Add(pos, offset);
+            D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, colour);
+            D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, (float)j, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_VERTEX, right.x, right.y, right.z, 1.0f);
+        }
+        D3DDevice_End();
+    }
+}

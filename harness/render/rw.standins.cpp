@@ -1,6 +1,6 @@
 // Stand-ins for RenderWare (not LTCG code: plain cdecl, opaque) and the RW Xbox driver's state
 // caches, shared by the render harness drivers.
-#include "rw/rwcore_min.h"
+#include "rw/rwcore.h"
 #include "common/pin.h"
 
 extern "C" {

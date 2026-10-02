@@ -136,6 +136,14 @@ struct __declspec(align(16)) CVec4
     // LTCG still inlines it across modules.
     float NormaliseLength();
 
+    // 0x000328B0 (render_005): componentwise *=, returning a copy (this in ECX, o pushed, return
+    // slot in EAX, ret 4). The member form matters: a free function gives a caller-pop `ret`.
+    CVec4 operator*=(const CVec4 &o)
+    {
+        v = _mm_mul_ps(v, o.v);
+        return *this;
+    }
+
     // 0x000FF030: fast normalise with the rsqrtss estimate, returning the inverse length (this in
     // EAX, result in XMM0). Defined in src/net/net_019.cpp.
     float NormaliseFast();
@@ -178,7 +186,6 @@ inline CVec4 Vec4Sub(const CVec4 &a, const CVec4 &b)
 }
 
 // 0x000328F0 (render_005): a x b with SSE shuffles, a.yzx * b.zxy - a.zxy * b.yzx (w = 0).
-// include/render/vec4ext.h still has the same body as `Cross` (render merge item).
 inline CVec4 Vec4Cross(const CVec4 &a, const CVec4 &b)
 {
     __m128 a1 = _mm_shuffle_ps(a.v, a.v, 0xC9);
@@ -188,6 +195,39 @@ inline CVec4 Vec4Cross(const CVec4 &a, const CVec4 &b)
     CVec4 r;
     r.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
     return r;
+}
+
+// 0x00038BC0 (render_008): |v.xyz|^2 (the same sum as Normalise, through a stack slot; v in EAX,
+// result in XMM0).
+inline float LengthSq(const CVec4 &v)
+{
+    __m128 sq = _mm_mul_ps(v.v, v.v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    float lenSq;
+    _mm_store_ss(&lenSq, len);
+    return lenSq;
+}
+
+// |v.xyz|^2 below 2^-32.
+const float kVec4ZeroLenSq = 2.3283064e-10f;    // 0x003B191C (pool)
+
+// 0x0003B060 (render_011): true when |v.xyz|^2 is (nearly) zero (v in EAX, callers test AL; 19
+// callers). A header inline: 0x3B0B0's module (skids) inlines it (0x3B4C1).
+inline bool IsNearZero(const CVec4 &v)
+{
+    __m128 sq = _mm_mul_ps(v.v, v.v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    float lenSq;
+    _mm_store_ss(&lenSq, len);
+    if (lenSq < kVec4ZeroLenSq)
+        return true;
+    return false;
 }
 
 // a + (b - a) * t in SSE inline asm (from the HUD pilot). The HUD code spills both addresses to

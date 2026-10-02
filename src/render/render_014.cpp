@@ -1,11 +1,11 @@
 // render_014 (config/tu_split.csv tu 73, 0x3C2A0-0x3C810, .CRT$XCU segment 67).
 // Drawing the mesh-particle pools (see render/shapeparticles.h): the caller at 0x17F770 runs
 // BeginDraw, Draw for each of the 4 pools, then EndDraw.
-// TODO(merge): include the H1 H2 H3 H5 H4 header-constant headers.
 // Not yet attempted: 0x3C390 (0x400 bytes, Draw: pool in EDI, time on the stack): per live
 // particle, position = p + v*t + g*t^2 (g = 0x3FBED0), rotation from RW 0x1CF251, two RW matrix
 // multiplies (0x1CF153), an inlined D3DXMatrixTranspose, vertex/pixel shader constants and an RW
 // draw (0x1D7D30). Needs stand-ins for the D3D constant setters' register conventions.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "render/shapeparticles.h"
 
 extern RwUInt32 g_shapeParticleVS;              // 0x004D65E0 (vertex shader handle)

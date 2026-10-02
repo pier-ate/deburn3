@@ -4,7 +4,7 @@
 #define RENDER_SPARKPOOL_H
 
 #include <xtl.h>
-#include "rw/rwcore_min.h"
+#include "rw/rwcore.h"
 
 struct CSparkConfig
 {

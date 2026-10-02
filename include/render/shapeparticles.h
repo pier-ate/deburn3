@@ -4,7 +4,7 @@
 #define RENDER_SHAPEPARTICLES_H
 
 #include <xtl.h>
-#include "rw/rwcore_min.h"
+#include "rw/rwcore.h"
 #include "core/vec4.h"
 
 // One built-in shape (table at 0x00387358, 16 bytes each): a vertex list and a triangle list
@@ -50,15 +50,7 @@ struct CShapeParticlePool
                      const CVec4 &colour, float size, float time);
 };
 
-// Float max as SSE inline asm (operands and result go through stack slots).
-inline float MaxF(float a, float b)
-{
-    float r;
-    __asm movss xmm0, a
-    __asm maxss xmm0, b
-    __asm movss r, xmm0
-    return r;
-}
+// MaxF (SSE inline asm) is in include/core/maths.h.
 
 // Gravity for the particle physics (m/s^2, y up).
 extern const float kParticleGravity;            // 0x00387464 (-9.8)

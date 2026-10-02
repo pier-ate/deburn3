@@ -1,10 +1,10 @@
 // Harness driver for src/render/render_011.cpp: call sites shaped like 0x104BC7.
-#include "render/vec4ext.h"
-
-bool IsNearZero(const CVec4 &v);
+#include "core/vec4.h"
 
 CVec4 g_vecs[4];
 int   g_sink;
+
+#pragma inline_depth(0)
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
@@ -16,3 +16,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     if (IsNearZero(g_vecs[1]))
         g_sink = 2;
 }
+
+#pragma inline_depth()

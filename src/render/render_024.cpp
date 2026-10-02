@@ -1,5 +1,8 @@
 // render_024 (config/tu_split.csv tu 87, 0x48090-0x48430, .CRT$XCU segment 81).
-// TODO(merge): include the H1 H2 H3 H5 header-constant headers.
+#include "core/hconst/h1.h"
+#include "core/hconst/h2.h"
+#include "core/hconst/h3.h"
+#include "core/hconst/h5.h"
 #include "render/matrix2d.h"
 
 // FUNCTION: 0x00048090

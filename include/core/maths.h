@@ -119,10 +119,6 @@ inline float MinF(float a, float b)
     return r;
 }
 
-// MERGE (render): include/render/shapeparticles.h still defines an identical MaxF after this
-// header has been included (its guard is defined first), so skip this copy there. Remove the
-// guard once the render header uses this one.
-#ifndef RENDER_SHAPEPARTICLES_H
 inline float MaxF(float a, float b)
 {
     float r;
@@ -131,7 +127,6 @@ inline float MaxF(float a, float b)
     __asm movss r, xmm0
     return r;
 }
-#endif
 
 // Floor via fist/fisub and the sign of the remainder; out-of-line copy at 0x0001AF40.
 inline float Floor(float x)

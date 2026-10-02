@@ -1,5 +1,5 @@
 // render_013 (config/tu_split.csv tu 72, 0x3C0D0-0x3C2A0, .CRT$XCU segment 66).
-// TODO(merge): include the H1 H2 H3 H5 H4 header-constant headers.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "render/shapeparticles.h"
 
 extern const CVec4 kParticleColourScale;        // 0x003FBEE0 {0.5, 0.5, 0.5, 0}

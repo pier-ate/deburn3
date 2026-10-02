@@ -80,7 +80,7 @@ CRaceObj::CRaceObj()
 Tools:
 - `python tools/convprobe.py xbe 0x<va> [--callers N]` shows the original's convention.
 - `python tools/convprobe.py match <src> <drv> [stand-ins]` compares the conventions in your build with the original's.
-- `harness/common/conv.h` has `CONV_STACK(p)`, `CONV_STACK_THIS()` and `CONV_STACK_ASM(p)`, which pin a parameter
+- `include/core/conv.h` has `CONV_STACK(p)`, `CONV_STACK_THIS()` and `CONV_STACK_ASM(p)`, which pin a parameter
   to the stack *without emitting code*. Use them in **stand-ins**. In game source, prefer shaping the body naturally.
 
 Stand-in recipe:
