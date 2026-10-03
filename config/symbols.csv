@@ -1809,3 +1809,14 @@ address,name,kind,convention,confidence,source,notes
 0x0014ECB0,TrackAudioPlayAt,func,"ta=eax pos=ebx t=xmm0",likely,disasm,audio_015 range; reads ebx without saving
 0x00197920,CRaceProgress::Func_197920,func,"this=ecx arg=edx",likely,harness/gamemodes/gamemodes_007.drv.cpp,called by 0x273D0
 0x00026CC0,C_vt_003A9B18::Func_26CC0,func,"this=ecx ret al",likely,harness/gamemodes/gamemodes_007.drv.cpp,called by 0x243D0
+0x0020BCE0,RwSoundStopHandle,func,cdecl,guess,disasm,RW audio handle stop (CSoundHandle::Stop)
+0x0020BEB0,RwSoundDetachHandle,func,cdecl,guess,disasm,RW audio handle detach
+0x0020BD20,RwSoundHandleBusy,func,cdecl,guess,disasm,RW audio handle busy query (CSoundHandle::IsActive)
+0x001F7800,AudioSetListenerMode,func,cdecl,guess,disasm,called with 2 or 3 by 0x1CA1E0
+0x001CC110,CVoiceList::CountKind1,func,thiscall,medium,harness,this=ECX
+0x001CB9E0,CChannelLevels::SetLevel,func,thiscall,medium,harness,ret 4
+0x001CBF00,CSlotTable::Layout,func,thiscall,medium,harness,base EDX stride ESI
+0x001CC230,HexDigitValue,func,custom,medium,harness,c=AL out=ECX
+0x001C9ED0,CBankSlots::Unmark,func,custom,medium,harness,this=ECX id=EDI
+0x001C9E90,CBankSlots::Mark,func,custom,medium,harness,this=ESI id=EDI
+0x001CA1E0,CListenerSet::SetCount,func,custom,medium,harness,this=EBX count=EDI
