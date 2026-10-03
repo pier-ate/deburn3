@@ -2328,3 +2328,10 @@ address,name,kind,convention,confidence,source,notes
 0x0008D590,C_vt_003ABF1C::ShowMenu,func,"this=edi count stack ret 4",likely,p13_fe,"sets up menu widget g_widgetMgr+0xB9C"
 0x000EF170,C_vt_003AB4C8::Func_EF170,func,"this=esi header=eax centreX=xmm1 body stack ret 4",guess,p13_fe,"menu setup (not decompiled)"
 0x004064F0,g_feColourOne,data,,likely,p13_fe,"CVec4 1,1,1,1 in .data used as prompt colour"
+0x00066C00,C_vt_003AC110::OnMessage,func,thiscall,likely,p14_fe,virtual slot 0 flow state g_menuFlow+0x1E0
+0x00085590,C_vt_003ABFE4::Slot0,func,thiscall,likely,p14_fe,pick-list input handler
+0x00085700,C_vt_003AC0E0::Activate,func,custom(this=ebx),likely,p14_fe,
+0x00085840,C_vt_003AC0E0::Slot0,func,thiscall,likely,p14_fe,
+0x00085880,C_vt_003AC0E0::Func_85880,func,custom(this=eax;ret 4),guess,p14_fe,not decompiled
+0x00085AC0,C_vt_003AC0E0::Func_85AC0,func,custom(this=edi),guess,p14_fe,not decompiled
+0x00085DB0,C_vt_003AC0E0::Func_85DB0,func,custom(this=esi),guess,p14_fe,not decompiled; sub esp,0x20 + jump table
