@@ -9,7 +9,7 @@
 #include "ai/airoad.h"
 #include "fx/fxtypes.h"
 
-static int g_s, g_s2, g_s3;
+static int g_s, g_s2, g_s3, g_sh;
 static int Sink(int x) { return g_s += x; }
 static int (*volatile g_clob)(int) = Sink;
 static CVec4 *volatile g_esc;
@@ -74,16 +74,18 @@ void Mat3Transpose(CMat3 *m)
     g_clob(1);
 }
 
-// 0x109040: a=EDX, b on the stack, return slot in EAX, ret 4.
-CMat3 Mat3Mul(const CMat3 &a, const CMat3 &b)
+// 0x109040: a=EDX, b on the stack, return slot in EAX, ret 4 (a leaf: a 3x3 product).
+CMat3 __stdcall Mat3Mul(const CMat3 &a, const CMat3 &b)
 {
     CONV_STACK(b);
+    g_s3 <<= g_sh;                      // busy ECX at entry so a lands in EDX
     CMat3 r;
-    g_s2 = (int)&a;
-    g_clob(1);
-    r.row[0] = a.row[0];
-    r.row[1] = a.row[1];
-    r.row[2] = b.row[2];
+    for (int i = 0; i < 3; i++) {
+        float x = b.row[i].x, y = b.row[i].y, z = b.row[i].z;
+        r.row[i].v = _mm_add_ps(_mm_add_ps(_mm_mul_ps(a.row[0].v, _mm_load1_ps(&x)),
+                                           _mm_mul_ps(a.row[1].v, _mm_load1_ps(&y))),
+                                _mm_mul_ps(a.row[2].v, _mm_load1_ps(&z)));
+    }
     return r;
 }
 

@@ -90,3 +90,30 @@ void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
     r.m_5B = p->m_5B;
     memcpy(r.m_5C, p->m_5C, sizeof(r.m_5C));
 }
+
+// FUNCTION: 0x001214a0 (NONMATCHING the second reset block's integer stores are grouped together by the scheduler (5C,60,74..80 then 54,58,40,6C,68) where the original keeps source order, and m_38 is not loaded first; tried: loop form, ClearState helper, volatile m_38, two orders of the second block)
+bool CGearbox::Init(CCarView *owner)
+{
+    ClearState();
+    m_count = 0;
+    while (m_ratio[m_count] > 0.0f && m_count < 6)
+        m_count++;
+    ClearState();
+    m_8C = 0.0f;
+    m_88 = 0.0f;
+    m_90 = owner;
+    return true;
+}
+
+// FUNCTION: 0x00120aa0
+void FixSideVelocity(CCarView *a, CCarView *b)
+{
+    float d = a->m_matrix->row[0].Dot(a->m_E0);
+    CVec4 t = a->m_matrix->row[0] * d;
+    t = t * 1.5f;
+    a->m_E0 -= t;
+    float e = b->m_matrix->row[0].Dot(b->m_E0);
+    CVec4 u = b->m_matrix->row[0] * e;
+    u = u * 1.5f;
+    b->m_E0 -= u;
+}

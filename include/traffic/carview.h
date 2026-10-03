@@ -188,10 +188,15 @@ struct CGearbox
 
 // ---- added by batch p3_trf ----
 // A 3x3 matrix in three 16-byte rows (w lanes unused).
-struct CMat3 { CVec4 row[3]; };
+struct CMat3
+{
+    CVec4 row[3];
+    CMat3() {}
+    CMat3 &operator=(const CMat3 &o) { row[0] = o.row[0]; row[1] = o.row[1]; row[2] = o.row[2]; return *this; }
+};
 // 0x00108F90 (m=EAX): transposes in place. 0x00109040 (a=EDX, b on the stack, return slot=EAX, ret 4).
 void Mat3Transpose(CMat3 *m);
-CMat3 Mat3Mul(const CMat3 &a, const CMat3 &b);
+CMat3 __stdcall Mat3Mul(const CMat3 &a, const CMat3 &b);
 
 // Inertia tensor: diagonal rows at +0x00, the world-space tensor R*I*R^T at +0x30, the body
 // matrix pointer at +0xB8 (CBodyView's layout).
