@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
-- **Sonnet batches** (the first with tryfn and the stricter budget): `p28_net` (10, C_vt_003AC6E8/net_001), `p29_gm` (10, gamemodes_007/gamemodes_013).
+- **Sonnet batches** (the first with tryfn and the stricter budget): `p28_net` (10, C_vt_003AC6E8/net_001), `p29_gm` (10, gamemodes_007/gamemodes_013), `p31_rend` (6, frontend/render_005, render_006).
 - **Escalation esc9 (Opus, about 120-call cap):** the inlining cluster (61 notes). It triages cross-TU inlines the harness never compiles versus out-of-line calls the harness expands.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
