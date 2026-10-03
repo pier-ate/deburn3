@@ -1,0 +1,134 @@
+// Front-end widgets / presentation (config/tu_split.csv tu 310, 0xD0860-0xD2C40: headers
+// H1 H2 H3 H5 H4 H6 H7). A text-box / list widget (g_widgetMgr+0x68F0, C_vt_003AB538) and the
+// string formatters its screen uses.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "core/hconst/h7.h"
+#include <stdio.h>
+#include "frontend/widgetmgr.h"
+#include "frontend/screenmgr.h"
+#include "frontend/fecommon.h"
+#include "frontend/feicons.h"
+#include "net/fesprites.h"
+#include "core/textbank.h"
+#include "game/savegame.h"
+#include "cg1/unicode.h"
+#include "cg1/wstring.h"
+
+// Per-TU constants (their own .bss copies with dynamic initialisers; 0x571098, 0x571118).
+static float kBarEdge  = 640.0f;
+static float kBarSlide = 6.0f * 40.0f + 4.0f;
+
+void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
+
+// A UTF-16 argument for WStrFormat: either a caller's string or a decimal number (0xD2B90, 0xD2A90).
+struct SWStrArg
+{
+    UTF16        buf[30];
+    const UTF16 *text;
+
+    explicit SWStrArg(unsigned value)
+    {
+        char tmp[0x20];
+        text = 0;
+        sprintf(tmp, "%u", value);
+        Utf8ToUnicode(buf, tmp, 30);
+    }
+    const UTF16 *Get() { return text ? text : buf; }
+};
+
+// One entry of the widget's item table (+0x10, 8 bytes each).
+struct SMenuItem
+{
+    const unsigned short *text;
+    bool                  highlighted;
+};
+
+// FUNCTION: 0x000d0860 ?Func_D0860@C_vt_003AB538@@ (NONMATCHING the game takes only the text id in EDX with all four other arguments on the stack (and a dead push ecx); we put two of them in EAX/ECX; tried: text id first/second/third/fourth/last, CONV_STACK on a/b/c, two leading dummy params, aligned frame in the driver)
+void C_vt_003AB538::Func_D0860(int textId, int a, int b, bool flag, int c)
+{
+    Func_D0890(flag, a, g_textBank->strings[textId], b, c);
+}
+
+// FUNCTION: 0x000d1830
+void C_vt_003AB538::Func_D1830(bool flag, int index, float x)
+{
+    float y = Raw<CVec2 *>(0x88)->y + Raw<float>(0xF4) + 15.0f;
+    y += (float)index * 32.0f;
+    int style = (flag != 0);
+    if (Raw<bool>(0x6C) && Raw<SMenuItem>(0x10 + index * 8).highlighted)
+        style = 2;
+    float height;
+    if (flag) {
+        Raw<float>(0x64) = 0.0f;
+        height = 40.0f;
+    } else {
+        height = 30.0f;
+    }
+    CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + index * 4);
+    CVec2 pivot(0.5f, 0.5f);
+    CVec2 anchor(x, y);
+    spr->SetupFontText(g_font, &anchor, &pivot, &(&g_feFade.colour)[style],
+                       Raw<SMenuItem>(0x10 + index * 8).text, DrawFeMenuText, height);
+    CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
+    *(CVec2 *)&spr->textScale = inv;
+    spr->m_2C = -1.0f;
+}
+
+// FUNCTION: 0x000d1930
+void C_vt_003AB538::Func_D1930(float t)
+{
+    CFeSpriteDef *sel = Raw<CFeSpriteDef *>(0x38 + Raw<unsigned short>(0x0C) * 4);
+    float x = ((sel->size.x + kBarSlide) - kBarEdge) * t + kBarEdge;
+    CVec2 pivot(0.0f, 0.5f);
+    float y = Raw<CVec2 *>(0x88)->y + Raw<float>(0xF4) + 15.0f;
+    y += (float)Raw<unsigned short>(0x0C) * 32.0f;
+    CVec2 anchor(0.0f, y);
+    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot,
+        ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, (const CVec4 *)g_feCameraTarget, kBarEdge);
+}
+
+// FUNCTION: 0x000d29c0 ?NewestSaveSlot@@ (NONMATCHING the game spills the slot 1/2 empty flags and slot 2 timestamp to the stack and tests slot 0 first; ours reads all three first and orders blocks differently; tried: bool locals, arrays, struct array, Ghidra shape, three find-newest loops)
+// Which of the three save slots holds the newest profile (0 when none is in use): flags are
+// "slot empty", the timestamps break ties towards the lower slot.
+int NewestSaveSlot()
+{
+    bool     empty[kNumSaveSlots];
+    unsigned stamp[kNumSaveSlots];
+    for (int i = 0; i < kNumSaveSlots; i++) {
+        empty[i] = g_saveGame.m_slots[i].profile.empty != 0;
+        stamp[i] = g_saveGame.m_slots[i].profile.timestamp;
+    }
+    if (!empty[0]) {
+        if (empty[1]) {
+            if (empty[2])
+                return 0;
+        } else if (empty[2] || stamp[2] <= stamp[1]) {
+            return stamp[0] < stamp[1];
+        }
+        return stamp[0] < stamp[2] ? 2 : 0;
+    }
+    if (empty[1])
+        return empty[2] ? 0 : 2;
+    if (empty[2])
+        return 1;
+    return stamp[2] > stamp[1] ? 2 : 1;
+}
+
+// FUNCTION: 0x000d2a90 ?FormatThreeNumbers@@ (NONMATCHING only the order of the two lea arguments of each Utf8ToUnicode call differs (the game sets EAX first), as in hud_012 FormatInt; tried: stand-in use order)
+void FormatThreeNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b,
+                        const unsigned *c)
+{
+    SWStrArg sa(*a);
+    SWStrArg sb(*b);
+    SWStrArg sc(*c);
+    WStrFormat(dst, fmt, sa.Get(), sb.Get(), sc.Get(), 0);
+}
+
+// FUNCTION: 0x000d2b90 ?FormatTwoNumbers@@ (NONMATCHING only the lea argument order of the Utf8ToUnicode calls, as in FormatThreeNumbers)
+void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b)
+{
+    SWStrArg sa(*a);
+    SWStrArg sb(*b);
+    WStrFormat(dst, fmt, sa.Get(), sb.Get(), 0, 0);
+}

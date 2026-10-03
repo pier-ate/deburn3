@@ -33,6 +33,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "cg1/unicode.h"
+#include "common/xmmparam.h"
 
 static void (*volatile g_ssClob)();
 static void (*volatile g_ssClob2)();
@@ -267,10 +268,12 @@ void C_vt_003AB558::RefreshItem(int index, bool selected, float width)
 {
     CONV_STACK_THIS();
     CONV_STACK(index);
-    // The game takes width in XMM5 (unreproduced: a float parameter whose first use is a memory
-    // operand or follows a call stays on the stack; no stand-in shape has yielded XMM5).
+    // The game takes width in XMM5: its body keeps the width live across calls that clobber
+    // XMM0-XMM4. XmmBusy5() reproduces that (common/xmmparam.h, esc3).
     g_ssF[10] = width;
     g_ssSink[29] = 1 << selected;       // first use as a shift count: selected in CL
+    XmmBusy5();
+    g_ssF[15] = width;
     g_ssClob();
     g_ssSink[30] = index + (int)this;
 }

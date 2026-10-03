@@ -6,6 +6,7 @@
 #include "net/fesprites.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/xmmparam.h"
 
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
@@ -30,15 +31,16 @@ void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *
     g_sink[12] = (int)(x + y + itemH + gap + width) + (int)list + (int)items + b1C;
 }
 
-// 0xF1160: this and index on the stack, selected=CL, width=XMM5, ret 8. Five floats are live
-// before the width is first used, so it arrives in XMM5.
-// (The game's body gets the width in XMM5; no stand-in shape tried reproduces that: p7_fe.)
+// 0xF1160: this and index on the stack, selected=CL, width=XMM5, ret 8. The game's body keeps the
+// width live across calls that clobber XMM0-XMM4; XmmBusy5() reproduces that (common/xmmparam.h, esc3).
 void C_vt_003AB558::RefreshItem(int index, bool selected, float width)
 {
     CONV_STACK_THIS();
     CONV_STACK(index);
     g_fsink[10] = width;
     g_sink[13] = 1 << selected;
+    XmmBusy5();
+    g_fsink[11] = width;
     g_clob();
     g_sink[14] = index + (int)this;
 }

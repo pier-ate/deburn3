@@ -451,6 +451,7 @@ class C_vt_003ABEBC : public CScreen
 public:
     void Slot0();
     void Slot1();
+    void Start(bool flag, int a, int b, int c);   // 0x73CE0 (this ECX, flag AL, ret 0xC)
 private:
     char m_data[0x4c8];
 };
@@ -600,6 +601,7 @@ class C_vt_003ABF1C : public CScreen
 public:
     void Slot0();
     void Slot1();
+    void Start(int mode);               // 0x8C920 (this ESI, mode EAX)
 private:
     char m_data[0x6c4];
 };

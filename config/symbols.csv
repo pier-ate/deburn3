@@ -2205,3 +2205,13 @@ address,name,kind,convention,confidence,source,notes
 0x00106F20,CCarView::Func_106F20,function,custom(eax),low,p1_trf,called on the car CarMgrFind returned
 0x001270D0,CCarView::Func_1270D0,function,custom(esi;eax;stack),low,p1_trf,a=EAX dir dist; physics_001 TU; this=ESI; ret 8
 0x001253C0,CCarView::Func_1253C0,function,custom(esi;stack),low,p1_trf,ret 4; inside the C_vt_003B1188 range
+0x000D0860,C_vt_003AB538::Func_D0860,function,custom,likely,p8_fe,"this=EBX textId=EDX +4 stack; Func_D0890 with a text-bank string"
+0x000D1830,C_vt_003AB538::Func_D1830,function,custom,likely,p8_fe,"this=EAX flag=DL index=EDI x stack; lays out item label"
+0x000D1930,C_vt_003AB538::Func_D1930,function,custom,likely,p8_fe,"this=EAX t stack; positions selection bar"
+0x000D29C0,NewestSaveSlot,function,cdecl,likely,p8_fe,"index of newest non-empty save slot"
+0x000D2A90,FormatThreeNumbers,function,custom,likely,p8_fe,"a=EAX; dst,fmt,b,c stack"
+0x000D2B90,FormatTwoNumbers,function,custom,likely,p8_fe,"a=EAX; dst,fmt,b stack"
+0x00072290,FormatOneString,function,custom,likely,p8_fe,"arg=EAX fmt=ECX dst=EDX"
+0x000F29B0,DrawFeMenuText,function,cdecl,low,p8_fe,"draw callback of the 0xD1830 menu text sprites"
+0x00571098,g_fe_571098,data,float,low,p8_fe,"TU-local 640.0 (XCU init 0x2ABEB0), bar start"
+0x00571118,g_fe_571118,data,float,low,p8_fe,"TU-local = [0x5710C0]*40+4 (XCU init 0x2AC2F0), bar slide"

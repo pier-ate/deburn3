@@ -220,6 +220,13 @@ public:
     // p6_fe (added; MERGE ITEM). 0xD0890 (this=EBX, flag=CL, four on the stack, ret 0x10): lays
     // out a text message box.
     void Func_D0890(bool flag, int a, const unsigned short *text, int b, int c);
+    // p8_fe (added; MERGE ITEM, placeholder names):
+    // 0xD0860 (this=EBX, textId=EDX, a/b/flag/c on the stack, ret 0x10): Func_D0890 with a text-bank string.
+    void Func_D0860(int textId, int a, int b, bool flag, int c);
+    // 0xD1830 (this=EAX, flag=DL, index=EDI, x on the stack, ret 4): lays out the label of item `index`.
+    void Func_D1830(bool flag, int index, float x);
+    // 0xD1930 (this=EAX, t on the stack, ret 4): positions the selection bar (slide factor t).
+    void Func_D1930(float t);
 private:
     char m_data[0x5d4];
 };
