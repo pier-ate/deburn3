@@ -2240,3 +2240,11 @@ address,name,kind,convention,confidence,source,notes
 0x0004EEE0,CHudWidget3AB32C::Update,func,"thiscall this=ecx ret 4 (virtual)",matched,src/hud/C_vt_003AB32C.cpp,
 0x00058AD0,CHudWidget3AB3C8::Init,func,"this=esi",unknown,src/hud/hud_013.cpp,"not decompiled; declared in include/hud/hud013widget.h"
 0x0004E450,HudDrawPopupBar,func,"cdecl (draw callback)",unknown,src/hud/C_vt_003AB32C.cpp,"not decompiled; address taken by SetPopupBar"
+0x001AD510,DrawLightChainA,func,"stdcall ws,a,b,all ret0x10",likely,p2_dbg,"entitymgr; walks lighting record chain (+0x12D links), SetType"
+0x001AD5E0,DrawLightChainB,func,"stdcall ws,a,b,all ret0x10",likely,p2_dbg,"entitymgr; same on m_near[1] (+0x180 links), SetTypeB"
+0x001ACD20,EntityMgr_DrawDebugBuffer,func,"mgr=eax",likely,p2_dbg,"entitymgr; draws buffered debug tris (+0x1500, count +0x24C4)"
+0x001AABD0,EntityMgr_ResetEffects,func,"mgr=esi",likely,p2_dbg,"entitymgr; zero counters, release effect targets"
+0x001AD6B0,WorldStream_CullBlocks,func,"self=eax",likely,p2_dbg,"entitymgr; per-block frustum bits into ushort[17] at +0x58"
+0x001B23F0,FrustumTest,func,"cdecl frustum,corners8",likely,p2_dbg,"math_001; g_graphicsManager+0x680 vs 8 corners; returns 0..3"
+0x001D7D10,LightDraw,func,"cdecl 3 ints",likely,p2_dbg,"RW; light volume draw"
+0x0003A3C0,CLightVolume::SetTypeB,func,"this=eax type=esi",likely,p2_dbg,"render_009 sibling of SetType"

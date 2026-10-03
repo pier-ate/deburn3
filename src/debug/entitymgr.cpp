@@ -2,6 +2,7 @@
 // overlays. Xbox build only. The manager is a huge object whose layout is unknown; members are
 // reached through Field<T>(this, offset) until it is understood. Names are placeholders.
 #include <string.h>
+#include <xtl.h>
 #include "debug/entitymgr.h"
 #include "app/racetask.h"
 #include "assets/idlist.h"
@@ -15,6 +16,11 @@
 #include "world/worldstream.h"
 #include "vehicle/netsnapshot.h"
 #include "race/flowrecord.h"
+#include "world/environment.h"
+#include "render/lightvolume.h"
+#include "cg1/math_001.h"
+#include "physics/physicsdebug.h"
+#include "rw/rwcore.h"
 
 template <class T>
 static __forceinline T &Field(void *base, int offset)
@@ -269,4 +275,165 @@ void __stdcall EntityMgr_SetTrack(CEntityMgr *mgr, CgsID track)
 // FUNCTION: 0x001a9930 ??0SEntityLayout@@QAE@XZ (NONMATCHING vptr stores: original stores imm per element, ours CSEs the B vtable into eax and unrolls the C/D array chains differently; tried: placement new (null checks), member layout struct with arrays, b0/b1 members)
 SEntityLayout::SEntityLayout()
 {
+}
+
+// ---- light-volume / debug-draw helpers (0x1AABD0-0x1AD797; placeholder names) ----
+extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/render_004.cpp)
+extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
+extern unsigned char g_unk4A1D2B;               // 0x004A1D2B
+extern int g_unk3F9D24;                         // 0x003F9D24
+extern int g_cullTotals[2][6];                  // 0x00479530 / 0x00479548 (interleaved zeroing)
+extern CLightVolume g_lightVolume;              // 0x00549E50
+
+// RenderWare/XDK helpers outside LTCG (cdecl).
+int  FrustumTest(void *frustum, const void *corners);       // 0x1B23F0 the frustum at g_graphicsManager+0x680 vs 8 corners
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x1D7D50
+extern "C" void LightDraw(int a, int b, int c);             // 0x1D7D10
+void SetVSConstant4(int reg, const void *data);             // 0x34F8F0 (reg=ECX, data=EDX)
+void SetBlendMode(int mode);                                // 0x43D40 (mode=EAX), render/shadow.cpp
+
+static __forceinline void *Frustum()
+{
+    return (char *)&g_graphicsManager + 0x680;
+}
+
+// FUNCTION: 0x001ad050
+// Draws the lit parts of a mesh group that the frustum sees.
+void CMeshRenderer::RenderGroup(CMeshGroup *group)
+{
+    CBoxCorners box;
+    box.Build((const CBoxBasis *)group);
+    if (FrustumTest(Frustum(), &box)) {
+        D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&group->batch, 0x1C);
+        for (int i = 0; i < group->batch.numParts; i++) {
+            CMeshPart *part = &group->batch.parts[i];
+            short idx = ((short *)group->data)[i];
+            g_lightVolume.SetType((int *)(Field<char *>(Field<void *>(this, 4), 8) + idx * 0x28));
+            LightDraw(Field<int>(part, 0x80), Field<int>(part, 0x84), Field<int>(part, 0x88));
+        }
+    }
+}
+
+// FUNCTION: 0x001ad510
+// Walks one chain of lighting records (linked by signed bytes at +0x8C) of the block at
+// [stream->m_near[0][a]] starting at the entry in the link table; draws those the frustum sees.
+void __stdcall DrawLightChainA(CWorldStream *ws, int a, int b, bool all)
+{
+    bool started = false;
+    signed char c = Field<signed char>(Field<char *>(ws, 0x1C4), a * 0xA9 + b + 0x12D);
+    while (c >= 0) {
+        char *rec = Field<char *>(ws->m_near[0][a], 0x5C) + c * 0x90;
+        if (all || FrustumTest(Frustum(), rec)) {
+            if (!started) {
+                short idx = Field<short>(Field<char *>(ws, 0x1C4), 0x84 + b * 2);
+                g_lightVolume.SetType((int *)(Field<char *>(g_streamIndex, 8) + idx * 0x28));
+                started = true;
+            }
+            LightDraw(Field<int>(rec, 0x80), Field<int>(rec, 0x84), Field<int>(rec, 0x88));
+        }
+        c = rec[0x8C];
+    }
+}
+
+// FUNCTION: 0x001ad5e0
+// The same walk over the second block row (m_near[1], links at +0x180) with the other volume type.
+void __stdcall DrawLightChainB(CWorldStream *ws, int a, int b, bool all)
+{
+    bool started = false;
+    signed char c = Field<signed char>(Field<char *>(ws, 0x1C4), a * 0xA9 + b + 0x180);
+    while (c >= 0) {
+        char *rec = Field<char *>(ws->m_near[1][a], 0x5C) + c * 0x90;
+        if (all || FrustumTest(Frustum(), rec)) {
+            if (!started) {
+                short idx = Field<short>(Field<char *>(ws, 0x1C4), 0x84 + b * 2);
+                g_lightVolume.SetTypeB((int *)(Field<char *>(g_streamIndex, 8) + idx * 0x28));
+                started = true;
+            }
+            LightDraw(Field<int>(rec, 0x80), Field<int>(rec, 0x84), Field<int>(rec, 0x88));
+        }
+        c = rec[0x8C];
+    }
+}
+
+// FUNCTION: 0x001acd20
+// Draws the buffered debug triangles (count at +0x24C4, vertices at +0x1500) when enabled (+0x24D8).
+void EntityMgr_DrawDebugBuffer(CEntityMgr *mgr)
+{
+    if (Field<bool>(mgr, 0x24D8) && Field<int>(mgr, 0x24C4) > 0) {
+        BeginDebugDraw();
+        SetDebugTexture(0);
+        SetBlendMode(0);
+        g_unk4A1D2B = 0;
+        RwXbSetRenderState(0x93, 0);
+        RwXbSetRenderState(0x40, 0);
+        int n = Field<int>(mgr, 0x24C4);
+        SetVSConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+        RwXbDrawWithState(5, n, (int)((char *)mgr + 0x1500), 0x20);
+        ResetAlphaBlend();
+    }
+}
+
+// FUNCTION: 0x001aabd0
+// Resets the debug counters and the effect render targets (this=ESI).
+void EntityMgr_ResetEffects(CEntityMgr *mgr)
+{
+    for (int i = 0; i < 6; i++) {
+        g_cullTotals[0][i] = 0;
+        g_cullTotals[1][i] = 0;
+    }
+    Field<char>(mgr, 0x126B49) = 0;
+    Field<char>(mgr, 0x126B4A) = 0;
+    Field<int>(mgr, 0x126B3C) = 9;
+    Field<int>(mgr, 0x126B40) = 3;
+    Field<char>(mgr, 0x126B4B) = 0;
+    g_unk3F9D24 = 2;
+    Field<int>(&g_environment, 0x140) = 0x19;
+    if (g_effectTarget)
+        D3DResource_Release((D3DResource *)g_effectTarget);
+    if (g_effectSavedTarget)
+        D3DResource_Release((D3DResource *)g_effectSavedTarget);
+    Field<char>(mgr, 0x129D59) = 0;
+    Field<char>(mgr, 0x12ADA9) = 0;
+    Field<int>(mgr, 0x12ADB8) = 0x19;
+    if (Field<CgsID>(mgr, 0x12B790) != 0) {
+        Field<int>(mgr, 0x12ADD8) = 0x19;
+        Field<int>(mgr, 0x12AFA4) = 0x19;
+        Field<int>(mgr, 0x12B250) = 0x19;
+    }
+}
+
+// FUNCTION: 0x001ad6b0
+// Clears the 17 visibility flags (+0x58) and sets bits 0-1 of each from the frustum test of its
+// block's bounding box (the block pointers at +0x7C); this=EAX.
+void WorldStream_CullBlocks(void *self)
+{
+    unsigned short *flags = &Field<unsigned short>(self, 0x58);
+    memset(flags, 0, 17 * sizeof(unsigned short));
+    void **blocks = &Field<void *>(self, 0x7C);
+    for (int n = 17; n != 0; n--, blocks++, flags++) {
+        char *b = (char *)*blocks;
+        if (b) {
+            CVec4 off;
+            off.v = _mm_setzero_ps();
+            off.y = Field<float>(b, 0x1C);
+            CVec4 c[8];
+            CVec4 c0, c1, c2, c3;
+            c0 = Field<CVec4>(b, 0x10);
+            c1 = Field<CVec4>(b, 0x20);
+            c2 = Field<CVec4>(b, 0x30);
+            c3 = Field<CVec4>(b, 0x40);
+            c[0] = c0;
+            c[1] = c1;
+            c[2] = c2;
+            c[3] = c3;
+            c[4] = Vec4Add(c0, off);
+            c[5] = Vec4Add(c1, off);
+            c[6] = Vec4Add(c2, off);
+            c[7] = Vec4Add(c3, off);
+            int vis = FrustumTest(Frustum(), c);
+            *flags = (*flags & 0xFFFC) | vis;
+        } else {
+            *(unsigned char *)flags &= 0xFC;
+        }
+    }
 }

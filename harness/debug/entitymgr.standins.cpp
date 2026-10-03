@@ -1,4 +1,5 @@
 // Stand-ins for the callees of src/debug/entitymgr.cpp.
+#include <xtl.h>
 #include "debug/entitymgr.h"
 #include "app/racetask.h"
 #include "cg1/raceclock.h"
@@ -8,6 +9,8 @@
 #include "world/worldstream.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "render/lightvolume.h"
+#include "cg1/math_001.h"
 
 static void (*volatile g_fp)();
 extern volatile int g_sink;
@@ -43,17 +46,7 @@ void CRaceClock::Update() { g_sink = m_lastFrame; g_fp(); }
 typedef void (CRaceClock::*PFN_Update)();
 PIN_METHOD(CRaceClock, Update, PFN_Update);
 bool CWorldStream::Follow() { g_sink = m_curA; g_fp(); return g_sink != 0; }
-// CMeshGroupList::Render (0x19B1B0, this=EDI): the real body; RenderGroup (this on the stack, group=EBX) is a stand-in.
-void CMeshRenderer::RenderGroup(CMeshGroup *group)
-{
-    __asm xor esi, esi
-    __asm xor edi, edi
-    CONV_STACK_THIS();
-    g_fp();
-    g_sink = (int)group;
-    g_fp();
-    g_sink = (int)group;
-}
+// CMeshGroupList::Render (0x19B1B0, this=EDI): the real body.
 #include "../../src/world/world_005.cpp"
 // 0x19D7F0: copy of the matched body in src/world/worldstream.cpp
 bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
@@ -72,3 +65,75 @@ bool CRaceObj::IsShowingReplay() { g_sink = (int)this; g_fp(); return g_sink != 
 // CgsIDToString, CIdList::IsEnabled/Find: the real bodies
 #include "../../src/cg1/valuedb/valuedb_001.cpp"
 #include "../../src/assets/assets_007.cpp"
+
+// ---- light-volume / debug-draw callees ----
+CLightVolume g_lightVolume;             // 0x00549E50
+// 0x1B23F0 (cdecl, outside LTCG): frustum vs 8 corners.
+static const void *volatile g_fCorners;
+int FrustumTest(void *frustum, const void *corners)
+{
+    g_fCorners = frustum;
+    g_fCorners = corners;
+    g_fp();
+    return g_sink;
+}
+PIN_FUNC(FrustumTest);
+// 0x1D7D10 (cdecl).
+extern "C" void LightDraw(int a, int b, int c) { g_sink = a + b + c; g_fp(); }
+PIN_FUNC(LightDraw);
+// 0x393C0 / 0x3A3C0: this in EAX (used first), type in ESI (used twice after a call, never written).
+static void (*volatile g_typeHook)(int);
+void CLightVolume::SetType(int *t)
+{
+    this->type = t;
+    g_typeHook(0);
+    g_typeHook(*t);
+    g_typeHook(t[1]);
+}
+void CLightVolume::SetTypeB(int *t)
+{
+    this->vertexBuffer = t;
+    g_typeHook(1);
+    g_typeHook(t[2]);
+    g_typeHook(t[3]);
+}
+// 0x1B0EA0: this=ECX, box on the stack (ret 4).
+void CBoxCorners::Build(const CBoxBasis *box)
+{
+    CONV_STACK(box);
+    g_sink = (int)this;
+    g_fp();
+    g_sink = (int)box;
+}
+typedef void (CBoxCorners::*PFN_Build)(const CBoxBasis *);
+PIN_METHOD(CBoxCorners, Build, PFN_Build);
+// 0x34F8F0: reg in ECX, data in EDX (LTCG library code).
+static void __fastcall ConstSink(int a, const void *b) { g_sink = a + (int)b; }
+PIN_FUNC(ConstSink);
+void SetVSConstant4(int reg, const void *data)
+{
+    ConstSink(reg, data);
+    g_fp();
+}
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
+{
+    g_sink = mode + b + a + size;
+    g_fp();
+}
+PIN_FUNC(RwXbDrawWithState);
+// 0x34C8A0 D3DResource_Release (stdcall, opaque).
+ULONG WINAPI D3DResource_Release(D3DResource *res) { g_sink = (int)res; g_fp(); return 0; }
+PIN_FUNC(D3DResource_Release);
+extern "C" void RwMatrixMul(void *out, const void *a, const void *b) { g_sink = (int)out + (int)a + (int)b; g_fp(); }
+PIN_FUNC(RwMatrixMul);
+D3DSurface *g_effectTarget;
+D3DSurface *g_effectSavedTarget;
+unsigned char g_unk4A1D2B;
+int g_unk3F9D24;
+int g_cullTotals[2][6];
+unsigned char g_texturedFlag;
+int g_blendMode;
+float g_shadowMatrix[16], g_shadowConst[4];
+void *g_rwBoundTexture;
+#include "../render/d3d.standins.cpp"
+#include "../physics/physics_003.render.cpp"

@@ -10,13 +10,16 @@
 #include "world/worldstream.h"
 #include "vehicle/netsnapshot.h"
 #include "common/pin.h"
+#include "world/environment.h"
 #include <new>
 
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);   // vehicle/vehiclesim.h declares it as char
 volatile int g_sink;
+extern D3DSurface *g_effectTarget, *g_effectSavedTarget;
 
 __declspec(align(16)) char g_entityMgrStorage[0x150000];
 CGraphicsManager g_graphicsManager;
+CEnvironment g_environment;
 CIdList g_trackList;
 CRaceObj g_race;
 CSnapSession *g_session;
@@ -28,7 +31,7 @@ SStreamIndex *g_streamIndex;
 CMeshRenderer g_meshRenderer;
 void *volatile harness_escape[] = { &g_graphicsManager, &g_trackList, &g_race, &g_session,
                                     &g_numLocalRacers, &g_hudHidden, &g_752D33, &g_fe_5A3759,
-                                    &g_streamIndex, &g_meshRenderer, g_entityMgrStorage };
+                                    &g_streamIndex, &g_meshRenderer, &g_environment, &g_effectTarget, &g_effectSavedTarget, g_entityMgrStorage };
 
 typedef int (SVehicleFlags::*PFN_Flags)();
 PIN_METHOD(SVehicleFlags, Func_1A98D0, PFN_Flags);
@@ -51,4 +54,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStrea
     EntityMgr_RenderStream(task);
     EntityMgr_SetTrack(mgr, id);
     new (g_entityMgrStorage) SEntityLayout;
+    DrawLightChainA(ws, (int)name, (int)buf, g_sink != 0);
+    DrawLightChainB(ws, (int)name, (int)buf, g_sink == 2);
+    EntityMgr_DrawDebugBuffer(mgr);
+    EntityMgr_ResetEffects(mgr);
+    WorldStream_CullBlocks(ws);
 }

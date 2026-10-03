@@ -50,4 +50,12 @@ struct SEntityLayout
     SEntityLayout();            // 0x1A9930
 };
 
+// ---- added by batch p2_dbg (placeholder names) ----
+class CWorldStream;
+void __stdcall DrawLightChainA(CWorldStream *ws, int a, int b, bool all);   // 0x1AD510
+void __stdcall DrawLightChainB(CWorldStream *ws, int a, int b, bool all);   // 0x1AD5E0
+void EntityMgr_DrawDebugBuffer(CEntityMgr *mgr);                          // 0x1ACD20 (mgr=EAX)
+void EntityMgr_ResetEffects(CEntityMgr *mgr);                             // 0x1AABD0 (mgr=ESI)
+void WorldStream_CullBlocks(void *self);                                  // 0x1AD6B0 (self=EAX)
+
 #endif

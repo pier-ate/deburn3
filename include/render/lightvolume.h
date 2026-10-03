@@ -27,6 +27,7 @@ struct __declspec(align(16)) CLightVolume
 
     void SetBox(const CLightBox &box);  // 0x38C60 (this in EAX, box in ECX)
     void SetType(int *type);            // 0x393C0 (this in EAX, type in ESI)
+    void SetTypeB(int *type);           // 0x3A3C0 (this in EAX, type in ESI; sibling of SetType)
     void Setup(void *vb, int mode, const CLightBox &box, int *type, float nearSq, float farSq,
                float spin, bool rotate);  // 0x3A740 (this=EDI vb=EAX mode=ECX rotate=BL, ret 0x14)
 };
