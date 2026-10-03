@@ -187,6 +187,16 @@ int CNetSession::FindPlayerSlot(int id)
 
 struct CMsgHolder { char pad[0xbc0]; CNetMsgHeader msg; };
 
+// esc10: the CVec4 temporaries live in their own helper so HarnessEntry stays unaligned (R7a/R7d).
+static __declspec(noinline) void AlignedCalls(char *obj, CNetPlayer *p)
+{
+    CVec4 va = AbsVec(*(CVec4 *)obj);
+    g_sink += (int)va.x;
+    g_sink += (int)AngleBetween((CVec4 *)obj, (CVec4 *)(obj + 16));
+    g_sink += (int)ClampedDot(va, *(CVec4 *)(obj + 16));
+    ((CVehicle *)p)->SetVelocity(*(CVec4 *)obj);
+    g_sink += AllPeersReady(p);
+}
 extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMsgHolder *h, CNetMsgHeader *m, unsigned short s)
 {
     SRec16 r = ((SObjD0 *)obj)->GetRec();
@@ -209,10 +219,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     SRec16 r1 = r, r2 = r;
     PushRec(&r1, &r2, (CNetRecQueue *)obj, ((unsigned char *)obj)[0x2429], *(int *)(obj + 0x204));
     PushRec(&r1, &r2, (CNetRecQueue *)obj, 0, *(int *)(obj + 0x208));
-    CVec4 va = AbsVec(*(CVec4 *)obj);
-    g_sink += (int)va.x;
-    g_sink += (int)AngleBetween((CVec4 *)obj, (CVec4 *)(obj + 16));
-    g_sink += (int)ClampedDot(va, *(CVec4 *)(obj + 16));
+    AlignedCalls(obj, p);
     SetMasterMatrix((SMat4 *)obj, (SMatHolder *)p);
     ((SMatPair *)obj)->Init();
     SEntryRing *ring = (SEntryRing *)obj;
@@ -225,12 +232,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     UnpackPeer(&msg, (SPeerRec *)obj);
     ((CNetMsgBlob *)m)->Post(s, obj, *(int *)(obj + 4));
     *(SMatPair *)obj = *(SMatPair *)(obj + 0x100);
-    g_sink += AllPeersReady(p);
-    ((CVehicle *)p)->SetVelocity(*(CVec4 *)obj);
     ((SSampleRing *)obj)->Add(s, *(unsigned short *)(obj + 0x95e));
     PickMaskSlot(obj, (unsigned char *)p, (unsigned char *)h, *(int *)(obj + 8));
     ResetBoundsAndMsg(m);
-    CVec4 q;
     MatrixToQuatAxis((CVec4 *)obj, (float *)p);
     unsigned stamp;
     if (p->Func_101FA0(&stamp))

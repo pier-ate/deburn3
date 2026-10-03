@@ -2,7 +2,7 @@
 // net/ by the split, but it is front-end 2D code (see include/net/fesprites.h). Placeholder names.
 #include "net/fesprites.h"
 
-// FUNCTION: 0x000fa4e0 ?SetupMeter@CFeSpriteSetup@@ (NONMATCHING the game receives d directly in EBX with three stack words (ret 0xC, no push ebx); here d stays on the stack (push ebx; ret 0x10); body otherwise agrees up to scheduling; same open issue as SetupVehicleIcon 0xF9320; tried: d first in the declaration, unsigned char d, int d last)
+// FUNCTION: 0x000fa4e0 ?SetupMeter@CFeSpriteSetup@@ (NONMATCHING convention now right (d=EBX direct, ret 0xC: esc10 R7d, unaligned caller in the driver); remaining: the 66.0/0.01515 constants are loaded into XMM1/XMM2 up front and the c/d/b byte stores interleave with the invSize stores; tried: d first, unsigned char d, int d last, size declared first, size.x/size.y reciprocal, w local)
 // Sets up a meter sprite 66 wide and 11 high per segment; the segment count is the average of
 // the four values (+5) / 6, stored with the four values in the bytes at +0x28..+0x2C.
 void CFeSpriteSetup::SetupMeter(const CVec2 *anchor, const CVec2 *pivot, int a, int b, int c, int d)
@@ -11,12 +11,12 @@ void CFeSpriteSetup::SetupMeter(const CVec2 *anchor, const CVec2 *pivot, int a, 
     int n = (a + b + c + d + 5) / 6;
     bytes[0x2c] = (unsigned char)n;
     float h = (float)n * 11.0f;
+    CVec2 size(66.0f, h);
     bytes[0x2b] = (unsigned char)a;
     invSize = CVec2(0.015151516f, 1.0f / h);
     bytes[0x29] = (unsigned char)c;
     bytes[0x28] = (unsigned char)d;
     bytes[0x2a] = (unsigned char)b;
-    CVec2 size(66.0f, h);
     pos = *anchor - *pivot * size;
     this->size = size;
     colour = g_feWhite;

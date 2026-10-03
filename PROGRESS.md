@@ -42,7 +42,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Sonnet batches (6 functions, 70-call cap):** `p33_fe` (6, C_vt_003AB4C0/C_vt_003AB5B8/C_vt_003AC1B0).
-- **Escalation esc10 (Opus, about 120-call cap):** the calling-convention cluster (74 notes). Its core case is a parameter the original receives in EBX/ESI/EDI that ours passes on the stack (8 net functions from p28_net, and others).
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
@@ -164,6 +163,13 @@ These were carried over from the wave and consolidation notes. They haven't been
   - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
+- **Escalation esc10 (Opus, 111 calls, 12.2M re-read): +4 (0x18E2A0, 0x101080, 0x100B00, 0x1633F0), plus rule R7d.**
+  - **Rule R7d:** a parameter arrives directly in EBX, or goes to the stack and is reloaded (`push ebx; mov ebx,[esp+N]`), depending on whether the harness caller is stack-aligned. The function body doesn't decide it, and the original's form is read from the target's first instructions.
+  - **Direct form:** call it from a driver function with no CVec2/CVec4 locals or temporaries and no ALIGN_PROVIDER.
+  - **Stack form:** call it from a noinline helper with an escaping CVec4 local plus ALIGN_PROVIDER.
+  - 5 more net functions now pass parameters like the game but differ in the body.
+  - Open: 0x121C00 stays on the stack even from an unaligned caller.
+  - The vehiclemodel 0x18E050 drift was esc10's in-flight edit and is matching again: vehiclemodel 13/15, cameratuning 7/9, C_vt_003AC6E8 27/35, no DRIFT.
 - **Escalation esc9 (Opus, 114 calls, 12.3M re-read): +2 (0x158920, 0xF3000), plus the global inlining budget.**
   - **Finding:** VC7.1's LTCG inliner has one budget for the whole program. Loop call sites are inlined first; the full game runs out, so mid-size inline helpers are called out of line at the other sites. A small harness never runs out. It was shown with `/d2:-inlT<n>` and with 1,500 extra loop call sites.
   - **Recipe:** a driver line `// HARNESS-LINK: /d2:-inlT<n>`, with n chosen by `tools/inlsweep.py`. harness.py and the permuter both read it; the permuter's start score agrees with the harness (0x135DC0: 20).

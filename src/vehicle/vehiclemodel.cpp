@@ -221,7 +221,7 @@ void C_vt_003B1204::Slot3(int a)
     m_18fa = true;
 }
 
-// FUNCTION: 0x0018e2a0 (NONMATCHING id arrives in EBX in the original but is loaded from the stack ([esp+8]) here, so ret 8 vs ret 4 and an extra push ebx; tried: free fn / __stdcall, 5 parameter orders, early-return vs result flag)
+// FUNCTION: 0x0018e2a0
 bool __stdcall IsRacerIdFree(CRacer *self, int id, short stamp)
 {
     bool free = true;

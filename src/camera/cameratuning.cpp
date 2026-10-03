@@ -117,7 +117,7 @@ bool ShotAllowed(CShotPick *p, float *range)
     return true;
 }
 
-// FUNCTION: 0x001633f0  (NONMATCHING: stand-in conventions now match (esc1: KeyLookup pinned __fastcall, KeyApply f=XMM3); remaining: `arg` arrives directly in EBX where the game loads it from the stack (push ebx; mov ebx,[esp+0xc]) and still gives idx a fresh slot (push ecx); with aligned callers (the game's 0x159D60/0x159E80/0x15A790 all are) arg moves to the stack but idx is packed into its slot; tried: 2 aligned caller helpers, CONV_STACK/CONV_STACK_ASM(arg), arg as int/ushort/uchar, 6 parameter orders)
+// FUNCTION: 0x001633f0
 unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
 {
     unsigned short idx = o->m_18C8;

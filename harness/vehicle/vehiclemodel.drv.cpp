@@ -154,6 +154,16 @@ void *volatile harness_escape[] = { &g_a, &g_b, &g_hud, &g_raceState };
 static CVec4 g_out;
 static int g_ints[4];
 
+// esc10: the CVec4 results are taken in their own helper so HarnessEntry stays unaligned; an aligned HarnessEntry
+// re-homes IsRacerIdFree's EBX id on the stack (R7a/R7d).
+// Retire (0x18E050) is the reverse case: the game re-homes its EBX reason on the stack, so it is called from here.
+static __declspec(noinline) void Slot5Calls(C_vt_003B11A0 *a, C_vt_003B1204 *b, CRacer *r, int id)
+{
+    g_out = a->Slot5();
+    g_sink = a->Slot6();
+    g_out = b->Slot5();
+    r->Retire(id);
+}
 extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B11A0 *a, C_vt_003B1204 *b, CRacer *r, int id, short stamp, CgsID cid, C_vt_003B11C8 *c, bool flag, CSnapSession *sess)
 {
     g_session = sess;
@@ -161,9 +171,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B11A0 *a, C_vt_003B12
     g_localCountA = id;
     a->Slot2();
     a->Slot3(0);
-    g_out = a->Slot5();
-    g_sink = a->Slot6();
-    g_out = b->Slot5();
+    Slot5Calls(a, b, r, id);
     b->Slot3(0);
     g_sink = IsRacerIdFree(r, id, stamp);
     a->SetCar(cid);
@@ -171,7 +179,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B11A0 *a, C_vt_003B12
     SetModelOut(b, flag);
     ResetModelState(b);
     g_sink = RacerSection(r);
-    r->Retire(id);
     g_sink = c->Slot7();
     c->C_vt_003B11C8::Slot8(flag);
 }

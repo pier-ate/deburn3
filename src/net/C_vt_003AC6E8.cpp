@@ -431,7 +431,7 @@ void CNetMsgBlob::Post(unsigned n, const void *src, int v)
     flags |= NETMSG_PENDING;
 }
 
-// FUNCTION: 0x00101080 (NONMATCHING original takes the ring in EBX (no push ebx) and plain ret; mine puts it on the stack with push ebx; tried: member, free, swapped params, early-else, hoisted count, caller keeps ring live)
+// FUNCTION: 0x00101080
 // Removes an entry by moving the last one into its place.
 void RemoveEntry(SRingEntry *e, SEntryRing *r)
 {
@@ -522,7 +522,7 @@ struct SSampleRing
 };
 extern int g_sampleRingSize;    // 0x003EBDB4 (30)
 
-// FUNCTION: 0x00100b00 (NONMATCHING `this` arrives on the stack (ret 4) instead of ECX; the stamp tests and body agree; tried: member and free forms, int and ushort params, cast/mask forms, early use of this)
+// FUNCTION: 0x00100b00
 void SSampleRing::Add(int now, int last)
 {
     int diff;
@@ -728,7 +728,7 @@ void CNetPlayer::Func_1002F0()
     *(int *)(b + 0x1760) = 0;
 }
 
-// FUNCTION: 0x00100f00 (NONMATCHING original takes the ring in EBX (and stamp in EDX) with no stack param; mine puts the ring on the stack (ret 4 member / push ebx), same unresolved cause as 0x101080; body shape agrees; tried: free fn, member + FindStamp forceinline, index loop, pointer-walk while)
+// FUNCTION: 0x00100f00 (NONMATCHING esc10: the ring/out1 EBX convention is now right (unaligned HarnessEntry, R7d); remaining is body. Old note: original takes the ring in EBX (and stamp in EDX) with no stack param; mine puts the ring on the stack (ret 4 member / push ebx), same unresolved cause as 0x101080; body shape agrees; tried: free fn, member + FindStamp forceinline, index loop, pointer-walk while)
 // Finds the entry with the given stamp, drops every entry older than it (RemoveEntry inlined),
 // then looks the stamp up again (ring EBX, stamp EDX, result EAX).
 SRingEntry *SEntryRing::FindAndPrune(unsigned short stamp)
@@ -1031,7 +1031,7 @@ struct CPoseMatrix : CMatrix
     bool Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg *msg);
 };
 
-// FUNCTION: 0x00103660 ?Unpack@CPoseMatrix@@ (NONMATCHING out1 arrives on the stack and is loaded into EBX (extra push ebx, ret 0xc) where the original receives out1 directly in EBX with only two stack params (ret 8); fixed-point decode picks ECX/EDX for lo/hi the other way round; position maths order differs; this=EAX, msg=EDI and the byte-register call of 0x102FD0 agree; tried: free __stdcall, member + 3 declaration orders, decode forms)
+// FUNCTION: 0x00103660 ?Unpack@CPoseMatrix@@ (NONMATCHING esc10: the ring/out1 EBX convention is now right (unaligned HarnessEntry, R7d); remaining is body. Old note: out1 arrives on the stack and is loaded into EBX (extra push ebx, ret 0xc) where the original receives out1 directly in EBX with only two stack params (ret 8); fixed-point decode picks ECX/EDX for lo/hi the other way round; position maths order differs; this=EAX, msg=EDI and the byte-register call of 0x102FD0 agree; tried: free __stdcall, member + 3 declaration orders, decode forms)
 // Unpacks a car pose message: rotation (angle bytes) and position into this matrix, two vectors
 // into out1 / out2 and the tag byte into *tag.
 bool CPoseMatrix::Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg *msg)

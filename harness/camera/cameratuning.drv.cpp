@@ -3,6 +3,7 @@
 #include "camera/cameratuning.h"
 #include "common/pin.h"
 #include "core/conv.h"
+#include "common/align.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink, g_sink2, g_sink3;
@@ -53,6 +54,7 @@ PIN_FUNC(KeyLookup);
 float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
 {
     CONV_STACK(ctx);
+    ALIGN_NEED();                       // 0x173790 has an 8-aligned EBP frame: KeyUpdate pads for it
     g_sink = idx + (int)this;
     g_fp();
     return 1.0f;
@@ -91,6 +93,18 @@ static __declspec(noinline) void CallVecs(CKey *keys, CKeyIndex *ki, float t, in
     g_fsink = d.x;
 }
 
+// esc10 (R7d): the game's three callers of KeyUpdate (0x159D60/0x159E80/0x15A790) all have `and esp,-16` frames
+// with a live CVec4 local, and KeyUpdate re-homes `arg` on the stack (push ebx; mov ebx,[esp+0xc]). Reproduce
+// that caller: a noinline helper holding an escaping CVec4 local.
+static CVec4 *volatile g_keyUpdateSink;
+static __declspec(noinline) void CallKeyUpdate(CKeyObj *ko, int n, CKeyCtx *kc)
+{
+    CVec4 keep;
+    keep.x = keep.y = keep.z = keep.w = 0.0f;
+    g_keyUpdateSink = &keep;
+    ALIGN_PROVIDER();
+    g_sink = KeyUpdate(ko, n, kc);
+}
 extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams *sp, unsigned __int64 id,
                                                    CCamPath *path, CCamCtl *ctl, CShotSubject *sub,
                                                    CKeyObj *ko, CKeyCtx *kc, CKey *keys,
@@ -101,6 +115,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
     ReleaseSlot(id);
     Place(path, n, t, n + 1);
     ctl->Select(sub);
-    g_sink = KeyUpdate(ko, n, kc);
+    CallKeyUpdate(ko, n, kc);
     CallVecs(keys, ki, t, n);
 }

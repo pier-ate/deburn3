@@ -282,6 +282,47 @@ ESI: that is **one** source call after an inlined helper returning `CVec4` by va
 (`if (c) { CVec4 r; r.v = a.v; return r; } return b;`), which the compiler tail-duplicates. A scan of
 the game (`build/agent_esc1/scan_fwd.py`) finds no function that forwards ESI at two real call sites.
 
+### R7d. A callee-saved parameter's register-vs-stack home follows the caller's alignment context (esc10)
+
+The commonest "convention" NONMATCHING (14 notes in `nmclusters.py --show convention`, more filed under
+register allocation): the game passes a parameter directly in EBX (no `push ebx` before its use, smaller `ret N`),
+the harness build passes it on the stack and loads it (`push ebx; mov ebx,[esp+N]`, `ret N+4`), or the reverse.
+It is R7a again, seen from the callee: **the same callee body flips between the two forms with nothing changed
+but the alignment context of the driver function that calls it.** Every one of the reported failures came from a
+HarnessEntry holding a CVec2/CVec4 local or temporary (or ALIGN_PROVIDER), i.e. an aligned caller.
+
+Evidence (esc10, same src body, only the driver changed):
+
+| callee | game form | aligned driver caller | unaligned driver caller | result |
+|---|---|---|---|---|
+| 0x18E2A0 IsRacerIdFree (id) | EBX direct, ret 4 | stack, ret 8 | EBX direct | MATCH (CVec4 `Slot5()` results moved to a helper) |
+| 0x101080 RemoveEntry (ring) | EBX direct | stack + push ebx | EBX direct | MATCH (C_vt_003AC6E8: CVec4 temps moved to `AlignedCalls`) |
+| 0x100F00 FindAndPrune (ring), 0x103660 Unpack (out1) | EBX direct | stack | EBX direct | convention right, body left |
+| 0xFA4E0 SetupMeter (d), 0xF9320 SetupVehicleIcon (id) | EBX direct, ret 0xC / 0x14 | stack, ret 0x10 / 0x18 | EBX direct | convention right, scheduling left |
+| 0x18E050 CRacer::Retire (reason) | `push ebx; mov ebx,[esp+8]` | same | EBX direct (lost its MATCH) | MATCH only from the aligned helper |
+| 0x1633F0 KeyUpdate (arg) | `push ebx; mov ebx,[esp+0xc]` + `push ecx` pad | stack | EBX direct | MATCH from a helper with a live CVec4 local + ALIGN_PROVIDER, ALIGN_NEED in the 0x173790 stand-in |
+| 0x102730 AllPeersReady (p) | stack, loaded into EBP, ret 4 | stack | EBX direct | convention right from the aligned helper, body left |
+
+Read the form off the **original callee**, not its caller: the game's callers of the EBX-direct callees above are
+themselves in alignment mode (0x101C90, 0x18E2F0, 0xD2D50 aligned at the call; 0xBCBA0 even realigns to 16), so
+"caller aligned in the game" does not predict the form. What predicts it is the callee's own prologue. The full
+condition (which aligned callers make which callees re-home; parity of the callee's pushes, R7a) is still open:
+0x1633F0 (re-homed) is itself entry-aligned with a pad, 0x18E2A0 (direct) is not, but 0xFA4E0 (direct) must be
+aligned for R7c to give its callback 0xFA5F0 an aligned entry.
+
+Recipe:
+- Game callee takes the parameter directly in EBX (first use reads EBX, no earlier `push ebx`): call it from a driver
+  function with **no** aligned object: no CVec2/CVec4 locals or temporaries (pass globals: `CVec2 g_args[4]`), no
+  ALIGN_PROVIDER, not called from such a function. Move CVec4-returning calls into their own
+  `static __declspec(noinline)` helper. If the target installs a callback that needs an aligned entry, give that
+  callback its entry separately with `ALIGN_TAKE(g_alignTaken = (void *)&Callback)` (net_001, render_007 drivers).
+- Game callee starts `push ebx; mov ebx,[esp+N]` (or a stack parameter loaded into a callee-saved register at entry):
+  call it from a noinline helper holding an escaping CVec4 local (`CVec4 keep; ...; g_sink = &keep;`), like the
+  game's `and esp,-16` callers; add ALIGN_PROVIDER() in that helper and ALIGN_NEED() in the stand-ins of its
+  8-aligned callees if it pads (`push ecx`) (cameratuning `CallKeyUpdate`).
+- Both kinds can sit in one driver (vehiclemodel: IsRacerIdFree from HarnessEntry, Retire from the CVec4 helper).
+  Re-run the whole TU: moving a call between contexts can flip a matched sibling (0x18E050 did).
+
 ### R8. Which XMM register a float parameter takes (esc3)
 
 There are no callee-saved XMM registers, but under LTCG every caller knows the **exact XMM clobber set**
