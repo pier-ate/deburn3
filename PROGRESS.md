@@ -162,7 +162,7 @@ byte-identity.
      - Add ClampF to maths.h.
      - **The two clashing CFileDevice classes** (core/loadqueue.h vs cg1/filedevice.h) must become one.
    - build/map/functions.csv gives 0x155F70 a size of 0xFFE; the real size is 0x5E.
-4. [~] **Opus small-batch rounds, PAUSED 2026-10-03 at the user's request.** Harness is at 1105/1504 (25.4% of functions, 8.25% of bytes) at 19b67d2.
+4. [x] **Opus small-batch rounds: SUPERSEDED by 4z (Sonnet small batches), kept for history.** Paused 2026-10-03 at the user's request. Harness is at 1105/1504 (25.4% of functions, 8.25% of bytes) at 19b67d2.
    - **Loop:**
      - `tools/mkbatch.py <name> <prefix>` (add `NEW=1` for unstarted TUs; `MAXSIZE` defaults to 0x100);
      - spawn `decomp-worker` with build/task_<name>.txt;
@@ -186,7 +186,14 @@ byte-identity.
      - CTrafficNode = CRoadNode;
      - overlay views in audio and trackaudio `At<>`;
      - CNetPlayer fields.
-4z. [~] **Small-batch loop, status 2026-10-03 evening:** harness 1,412+ / 1,874 attempted (32.4%+ functions, 9.75% bytes at the last full run). The pipeline:
+4z. [~] **Sonnet small-batch loop (the current setup).** Status late on 2026-10-03: harness 1,594 matched / 2,095 attempted / 4,358 functions (36.6%); bytes 190,657 / 1,755,448 (10.9%) at the last full run.
+   - **Batch size:** fresh small functions (under 0x100) are nearly used up, about 84 left in unstarted TUs. Batches now take mid-size functions from fresh TUs (`MAXSIZE=0x200`, 10 functions each) on the same lean Sonnet setup. Measure their cost per match with costreport before widening further.
+   - **More escalations:** esc4 (argument order), esc5 (R7b alignment, +8), esc6 (shared return tail, +7 in 23 calls), esc7 (push-ecx pad slot, about 25 functions, running).
+   - **Picking targets:** `tools/nmclusters.py` groups the 458 NONMATCHING notes by cause.
+   - **PS2 names:** `tools/ps2apply.py` put 116 high-confidence names into symbols.csv (metadata only; class renames in src/ wait for a consolidation pass).
+   - **Community skills:** in `skills/`.
+
+   The pipeline (unchanged):
    - **Batch agents:** lean Sonnet `decomp-worker`. Cut each batch with `NEW=1 tools/mkbatch.py`, which prefers unstarted TUs, skips falsestarts suspects, and folds RULES.md into the pack. File it with `tools/integrate.py`, staging files **explicitly**.
    - **Permuter:** runs in the background (resumable); apply its matches with `--apply-matches`. 13 matches so far.
    - **Opus escalations on shared causes:**
