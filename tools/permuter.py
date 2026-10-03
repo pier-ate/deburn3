@@ -105,6 +105,8 @@ class B3Adapter(Adapter):
                                for i, f in enumerate(self.others)]
         except harness.BuildError as e:
             raise SystemExit(f"driver/stand-ins fail to build:\n{e}")
+        # `// HARNESS-LINK:` lines (e.g. the /d2:-inlT<n> inline budget, esc9) apply to every variant's link
+        self.link_extra = harness.link_flags([self.src] + list(self.others))
         self.attach()
 
     def attach(self):
@@ -138,7 +140,8 @@ class B3Adapter(Adapter):
             obj = harness.compile_obj(src, FLAGS, os.path.join(workdir, "case.obj"), extra_includes=[self.include_dir])
             t1 = time.perf_counter()
             # link order as tools/progress.py: the TU first, then the driver, then the other stand-ins
-            dll, mapf = harness.link_dll([obj] + self.other_objs, self.support, FLAGS, workdir)
+            dll, mapf = harness.link_dll([obj] + self.other_objs, self.support, FLAGS, workdir,
+                                       getattr(self, "link_extra", ()))
         except harness.BuildError as e:
             raise BuildFailed(str(e))
         t2 = time.perf_counter()
