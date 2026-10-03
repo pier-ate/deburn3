@@ -1,0 +1,39 @@
+// Harness driver for src/vehicle/playercarrumble.cpp. Call sites shaped like the originals.
+#include "common/pin.h"
+#include "net/netsession_min.h"
+#include "vehicle/vehiclesim.h"
+
+// CNetSession embeds a polymorphic CLobbyClient: raw storage (no constructor, no vtable).
+extern "C" char g_netSessionStorage[0x31000];
+char g_netSessionStorage[0x31000];
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
+CTuningBank g_tuningBank;                   // 0x00478A50
+CWorldStream g_worldStreams[4];             // 0x007397C8
+float       g_frameTime;                    // 0x0060EA1C
+CVec4       g_va, g_vb;
+CVehicleTuning *g_tuning;
+
+// 0x118E10, 0x118E30 and 0x11A470 have no direct callers (virtual): pin them.
+typedef void (CVehicle::*PFN_v)();
+typedef void (CVehicle::*PFN_vii)(int, int);
+PIN_METHOD(CVehicle, MarkRacerFlag, PFN_v);
+PIN_METHOD(CVehicle, Func_118E30, PFN_vii);
+PIN_METHOD(CVehicle, ClearTarget, PFN_v);
+
+extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CListCursor *cursor, int n)
+{
+    // 0x119E74: mov esi,0x572980; call 0x1176F0
+    ResetPeerStates(&g_netSession);
+    // 0x11F0AB / 0x11F0E2: lea eax,[ebx+0x1448]; call
+    if (n > 1)
+        cursor->Next();
+    if (n > 2)
+        cursor->Prev();
+    // 0x104C7F: mov ecx,[esi+0x13F8]; mov edi,0x478A50; call 0x11A8B0
+    g_tuningBank.Release(car->m_tuning);
+    // 0x10F644: mov eax,esi; call 0x11FC10
+    car->Refresh();
+    // 0x104C2D: movaps xmm0,...; addps; lea eax,[esp+0x20]; mov ecx,esi; call 0x120470
+    CVec4 t = Vec4Add(g_va, g_vb);
+    car->SetVelocityRatios(t);
+}

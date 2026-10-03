@@ -1,0 +1,115 @@
+// Player/race car simulation object (provisional view for src/vehicle/playercarrumble.cpp,
+// tu 379, 0x117240-0x120800, and the small members in vehicle_001.cpp, tu 368). Only the fields
+// the decompiled functions touch are named. This overlaps include/vehicle/carentity.h's
+// CCarEntity (same object: +0xBC speed, +0x204 matrix, +0x13F4 racer); kept separate because
+// carentity.h can't be changed from here (merge item in docs).
+#ifndef VEHICLE_VEHICLESIM_H
+#define VEHICLE_VEHICLESIM_H
+
+#include "core/defs.h"
+#include "core/matrix.h"
+#include "physics/vehicletuning.h"
+#include "world/worldstream.h"
+
+// The racer's record: only the flag at +0x1171 is touched here.
+struct CRacerFlags
+{
+    char pad000[0x1171];
+    bool m_1171;                // +0x1171
+};
+
+// Per-wheel state, 0xC0 bytes, array at CVehicle+0x870.
+struct CWheelState
+{
+    float m_00;                 // +0x00
+    char  pad04[8];
+    float m_0C;                 // +0x0C = vehicle speed / m_00
+    char  pad10[0xC0 - 0x10];
+};
+
+struct CVehicle
+{
+    char          pad000[0xBC];
+    float         m_speed;                  // +0xBC
+    char          pad0C0[0x204 - 0xC0];
+    CMatrix      *m_matrix;                 // +0x204 (row 3 = position)
+    char          pad208[0x216 - 0x208];
+    char          m_216;                    // +0x216
+    char          m_217;                    // +0x217 index of the world streamer this car uses
+    char          pad218[0x220 - 0x218];
+    int           m_220;                      // +0x220
+    float         m_224;                    // +0x224 (-1 = none)
+    char          pad228[0x870 - 0x228];
+    CWheelState   m_wheels[4];              // +0x870
+    char          padB70[0xCC4 - 0xB70];
+    void         *m_partState;              // +0xCC4
+    char          padCC8[0x1169 - 0xCC8];
+    char          m_numWheels;              // +0x1169
+    char          pad116A[0x1353 - 0x116A];
+    unsigned char m_flags1353;              // +0x1353
+    char          pad1354[0x13F4 - 0x1354];
+    CRacerFlags  *m_racer;                  // +0x13F4
+    CVehicleTuning *m_tuning;               // +0x13F8 (registered tuning record, released by 0x104C70)
+    char          pad13FC[0x3A80 - 0x13FC];  // the object is larger than this view
+    char          m_3A80[1];                // +0x3A80 sub-object passed to 0x118E60
+
+    // 0x00118E10 (this=ECX; virtual, no direct callers).
+    void MarkRacerFlag();
+    // 0x00118E30 (this=ECX, two stack arguments, ret 8; virtual): runs 0x118E60 then 0x11FC60.
+    void Func_118E30(int a, int b);
+    // 0x0011A470 (this=ECX; virtual).
+    void ClearTarget();
+    // 0x00104C70 (this=ECX; virtual).
+    void ReleaseTuning();
+    // 0x00120470 (this=ECX, velocity vector in EAX): sets the velocity, then each wheel's ratio.
+    void SetVelocityRatios(const CVec4 &v);
+    // 0x0011FC10 (this=EAX).
+    void Refresh();
+
+    // Callees not decompiled (stand-ins in the harness).
+    void SetVelocity(const CVec4 &v);       // 0x000FFC80 (v=EAX, this=ESI)
+    void Func_11BC60(int a);                // 0x0011BC60 (a=EAX, this=ESI)
+    void Func_1239C0();                     // 0x001239C0 (this on the stack, ret 4)
+    void Func_123FD0(float dt);             // 0x00123FD0 (this and dt on the stack, ret 8)
+    void Func_11FC60(int a, int b);         // 0x0011FC60 (this=ECX, ret 8)
+};
+
+extern float g_frameTime;               // 0x0060EA1C frame time, seconds (also in debug/entitymgr.h)
+
+// 0x001AD4A0 (stream and position on the stack, ret 8): the section the position is in, or -1.
+char __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
+extern CWorldStream g_worldStreams[];       // 0x007397C8 (stride 0x1CC)
+
+// 0x00104800 (text=EAX): returns the start of the text block after the "%}" marker line.
+char *SkipBlockHeader(char *text);
+
+// 0x001176F0 (session=ESI): puts every connected player's car into state 5 (placeholder name).
+struct CNetSession;
+void ResetPeerStates(CNetSession *session);
+
+// 0x00118E60 (partState=EDI, sub-object=ESI, no stack arguments; saves EBX).
+void Func_118E60(void *partState, void *sub);
+
+// Six registered tuning records at 0x00478A50 (+0xAE0); 0x0011A8B0 (this=EDI, record=ECX).
+struct CTuningBank
+{
+    char            pad000[0xAE0];
+    CVehicleTuning *m_slots[6];             // +0xAE0
+    void Release(CVehicleTuning *tuning);
+};
+extern CTuningBank g_tuningBank;            // 0x00478A50
+
+// A scroll position in a short list (the object at CVehicle+0x1448): index at +0x80, count at +0x84.
+struct CListCursor
+{
+    char  pad00[0x58];
+    float m_58;                 // +0x58 repeat delay
+    int   m_5C;                 // +0x5C changed flag
+    char  pad60[0x80 - 0x60];
+    int   m_index;              // +0x80
+    int   m_count;              // +0x84
+    void Next();                // 0x0011A7B0 (this=EAX)
+    void Prev();                // 0x0011A7E0 (this=EAX)
+};
+
+#endif

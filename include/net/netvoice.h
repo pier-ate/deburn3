@@ -60,6 +60,9 @@ public:
     // name): calls `cb(playerId, talking, user)` for each connected talker until it returns false.
     typedef bool (*TalkerCb)(int playerId, char talking, void *user);
     void ForEachTalker(TalkerCb cb, void *user);
+
+    // 0x00104770 (this=EAX, port=ECX; n1_veh: added, placeholder name): VoipControl 'port'.
+    void SetVoicePort(int port);
 };
 
 extern CNetComms g_netComms;                   // 0x0057392C (= session + 0xFAC)
