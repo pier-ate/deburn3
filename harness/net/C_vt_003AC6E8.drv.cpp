@@ -7,6 +7,7 @@
 #include "net/voip_standins.h"
 #include <string.h>
 #include "core/vec4.h"
+#include "core/matrix.h"
 #include "audio/trackaudio.h"
 #include "vehicle/vehiclesim.h"
 #include "game/racers.h"
@@ -17,6 +18,7 @@ bool IsStampNewer(const char *obj, unsigned short stamp);
 unsigned short NetClockSinceBase();
 void PostMsg08(CNetMsgHeader *m);
 void PostMsg0A(CNetMsgHeader *m);
+void __fastcall SendPlayerList(int unused, CNetPlayer *p);
 void PostSnapshotMsg(CNetMsgHeader *m, const CSnapshotBuffer *snap);
 void ClearPlayerFlag4B0(CNetPlayer *p);
 
@@ -79,7 +81,7 @@ struct SMatHolder { char pad[0x70]; SMat4 m_cur; char pad_b0[0x204 - 0xb0]; SMat
 void SetMasterMatrix(const SMat4 *src, SMatHolder *h);
 struct SMatPair { SMat4 a; SMat4 b; CVec4 z[3]; unsigned char m_b0; unsigned char m_b1; void Init(); SMatPair &operator=(const SMatPair &o); };
 struct SRingEntry { char data[0x26]; unsigned short m_stamp; char rest[0x240 - 0x28]; };
-struct SEntryRing { char pad[0x5dc]; int m_5dc; char pad5e0[0x176c - 0x5e0]; SRingEntry m_e[16]; int m_count; void Push(const SRingEntry *e); };
+struct SEntryRing { char pad[0x5dc]; int m_5dc; char pad5e0[0x176c - 0x5e0]; SRingEntry m_e[16]; int m_count; void Push(const SRingEntry *e); SRingEntry *FindAndPrune(unsigned short stamp); };
 void RemoveEntry(SRingEntry *e, SEntryRing *r);
 struct SPeerRec { char pad[0xa3]; };
 struct SPeerMsg { char pad[0x30]; };
@@ -95,6 +97,60 @@ const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
 float ClampedDot(const CVec4 &a, const CVec4 &b);
+float AngleBetween(const CVec4 *a, const CVec4 *b);
+
+// 0xFF830 (not decompiled): stand-in, hidden result slot + three args + angle pointer on the stack, cdecl.
+CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut)
+{
+    CMatrix r;
+    r.row[0].v = a.row[0].v;
+    r.row[1].v = b.row[1].v;
+    r.row[2].v = a.row[2].v;
+    r.row[3].v = b.row[3].v;
+    g_escape = angleOut;
+    g_sink = (int)t;
+    g_fp();
+    return r;
+}
+PIN_FUNC(MatrixSlerp);
+void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
+
+// 0x1012B0 (not decompiled): this=ESI, m=EDI, id on the stack, ret 4.
+void CNetPlayer::Func_1012B0(CNetMsgHeader *m, unsigned id)
+{
+    CONV_STACK(id);
+    g_fp();
+    m->flags = 1;
+    ((char *)this)[1] = 3;
+    m->type = (char)id;
+    ((char *)this)[2] = 4;
+    ((char *)this)[3] = 5;
+    m->reliable = 2;
+}
+
+// 0x103660 callees (not decompiled)
+CVec4 g_netWorldMin, g_netWorldMax, g_netWorldMargin;
+static volatile float g_fa, g_fb, g_fc;
+void BuildRotationBytes(unsigned char a, unsigned char b, unsigned char c, CMatrix *out)
+{
+    CONV_STACK(c);
+    g_fa = (float)a;
+    g_fb = (float)b;
+    g_fc = (float)c;
+    g_fp();
+    out->row[0].x = 1.0f;
+    out->row[1].y = 2.0f;
+    out->row[2].z = 3.0f;
+}
+void Orthonormalise(CMatrix *m)
+{
+    g_fp();
+    m->row[0].x = 1.0f;
+    m->row[1].y = 1.0f;
+    m->row[2].z = 1.0f;
+}
+struct SCarPoseMsg { unsigned char a, b, c; char tag; unsigned short pos[3]; unsigned short v[6]; };
+struct CPoseMatrix : CMatrix { bool Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg *msg); };
 
 // no direct callers: address-taken
 void (*volatile g_clr)(CNetPlayer *) = ClearPlayerFlag4B0;
@@ -103,6 +159,8 @@ void (*volatile g_clr)(CNetPlayer *) = ClearPlayerFlag4B0;
 bool __stdcall AllPeersReady(CNetPlayer *p);
 struct SSampleRing { char pad[0x5e0]; int m_avg; int m_idx; int m_ring[64]; void Add(int now, int last); };
 int g_sampleRingSize = 30;
+int g_netStampLead = 4;
+float g_audioTime;
 void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned char *b, int idx);
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 void MatrixToQuatAxis(CVec4 *out, const float *m);
@@ -140,11 +198,20 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     PostMsg0A(&h->msg);
     PostSnapshotMsg(m, &g_snapshot);
     p->Func_1027C0();
+    g_sink += ((CPoseMatrix *)obj)->Unpack((char *)p, (float *)(obj + 0x100), (float *)h, (SCarPoseMsg *)m);
+    p->Func_100BB0(s);
+    for (int i = 0; i < g_netSession.m_numPlayers; i++)
+        if (g_netSession.m_players[i])
+            SendPlayerList(0, g_netSession.m_players[i]);
+    g_sink += p->SendSnapshotStep(&g_snapshot, g_snapshot.data);
+    Func_FFDD0(*(int *)(obj + 8), (CMatrix *)p, (CMatrix *)h, (CVec4 *)m, (CMatrix *)obj);
+    p->Func_1002F0();
     SRec16 r1 = r, r2 = r;
     PushRec(&r1, &r2, (CNetRecQueue *)obj, ((unsigned char *)obj)[0x2429], *(int *)(obj + 0x204));
     PushRec(&r1, &r2, (CNetRecQueue *)obj, 0, *(int *)(obj + 0x208));
     CVec4 va = AbsVec(*(CVec4 *)obj);
     g_sink += (int)va.x;
+    g_sink += (int)AngleBetween((CVec4 *)obj, (CVec4 *)(obj + 16));
     g_sink += (int)ClampedDot(va, *(CVec4 *)(obj + 16));
     SetMasterMatrix((SMat4 *)obj, (SMatHolder *)p);
     ((SMatPair *)obj)->Init();
@@ -152,6 +219,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     ring->Push((SRingEntry *)p);
     RemoveEntry((SRingEntry *)h, ring);
     g_sink += ring->m_count;
+    g_sink += (int)ring->FindAndPrune(s);
     SPeerMsg msg;
     PackPeer(&msg, (SPeerRec *)obj);
     UnpackPeer(&msg, (SPeerRec *)obj);

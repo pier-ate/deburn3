@@ -2609,3 +2609,21 @@ address,name,kind,convention,confidence,source,notes
 0x0015BFF0,C_vt_003A9514::Init,function,custom,medium,p30_cam,this=EAX player=ECX arg on stack ret 4
 0x0015C070,C_vt_003A9514::Begin,function,thiscall,medium,p30_cam,vtable 0x3A9514 slot 2; calls 0x15BD10
 0x0015BEF0,C_vt_003A9514::Retarget,function,custom,medium,p30_cam,this=ESI slot=EAX out=ECX caller-pop
+0x000FA4E0,CFeSpriteSetup::SetupMeter,function,thiscall,likely,p28_net,this=ECX d=EBX pivot=ESI anchor=EDI a/b/c stack ret 0xC; segment meter sprite 66 x 11n
+0x000FA5F0,DrawFeMeter,function,cdecl,likely,p28_net,draw callback of SetupMeter; 4 rows of counts; uses g_promptIconTex[4]
+0x000FF270,Orthonormalise,function,custom,likely,p28_net,matrix in ESI; calls NormaliseLength x3
+0x000FF830,MatrixSlerp,function,cdecl,likely,p28_net,hidden result slot + a b t angleOut* on the stack; returns the slot
+0x00100BB0,CNetPlayer::Func_100BB0,function,custom,likely,p28_net,this=ECX id=EAX; pending received message at +0x938 -> sample ring / entry ring
+0x001002F0,CNetPlayer::Func_1002F0,function,custom,confirmed,p28_net,this=ESI; resets message slots
+0x00100F00,SEntryRing::FindAndPrune,function,custom,likely,p28_net,ring=EBX stamp=EDX; returns entry
+0x001012B0,CNetPlayer::Func_1012B0,function,custom,guess,p28_net,this=ESI m=EDI id stack ret 4 (not decompiled)
+0x00102610,SendPlayerList,function,custom,likely,p28_net,p=EDX; builds (id,state) table at +0x500; posts type 9 msg at +0xC80
+0x00102FD0,BuildRotationBytes,function,custom,likely,p28_net,a=AL b=CL c stack out=ESI; rotation from 3 angle bytes
+0x001024C0,CNetPlayer::SendSnapshotStep,function,custom,confirmed,p28_net,snap=EAX this=ESI data stack ret 4; 1000-byte chunk sender state machine at +0x1760
+0x00103660,CPoseMatrix::Unpack,function,custom,likely,p28_net,this=EAX msg=EDI out1=EBX tag/out2 stack ret 8
+0x003EBDB8,g_netStampLead,data,,likely,p28_net,int 4 subtracted from the stamp difference (0x100BB0)
+0x00409590,g_meterUV0,data,,likely,p28_net,4 CVec2 UVs of the meter rows
+0x004095B0,g_meterUV1,data,,likely,p28_net,4 CVec2 UVs of the meter rows (bottom-right)
+0x00752D60,g_netWorldMin,data,,likely,p28_net,CVec4 world min for packed car positions
+0x00752D70,g_netWorldMax,data,,likely,p28_net,CVec4 world max
+0x0040A200,g_netWorldMargin,data,,likely,p28_net,CVec4 (50.0) margin added to the world bounds

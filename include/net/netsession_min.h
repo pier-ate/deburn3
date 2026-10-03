@@ -80,6 +80,9 @@ struct CNetPlayer
     void Func_100440();                         // 0x100440 (this=ESI): clears the record (n3_net: added)
     bool Func_101FA0(unsigned *out);            // 0x101FA0 (this=ESI, out on the stack, ret 4): next send stamp (p4_net: added)
     void Func_1020A0();                         // 0x1020A0 (this on the stack, ret 4; C_vt_003AC6E8)
+    void Func_100BB0(int id);                   // 0x100BB0 (id=EAX, this=ECX; p28_net)
+    void Func_1012B0(struct CNetMsgHeader *m, unsigned id);   // 0x1012B0 (this=ESI, m=EDI, id on the stack, ret 4; not decompiled: harness stand-in)
+    bool SendSnapshotStep(const struct CSnapshotBuffer *snap, const void *data);   // 0x1024C0 (snap=EAX, this=ESI, data on the stack, ret 4; p28_net)
 };
 
 // Lobby slot (0x50 bytes; eight at session+0x30800, count at +0x30A80). Placeholder field names.

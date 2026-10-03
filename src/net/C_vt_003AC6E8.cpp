@@ -7,6 +7,7 @@
 #include "net/netvoice.h"
 #include "core/conv.h"
 #include "core/vec4.h"
+#include "core/matrix.h"
 #include "render/water.h"
 #include "audio/trackaudio.h"
 #include "vehicle/vehiclesim.h"
@@ -288,6 +289,14 @@ struct SEntryRing
     int        m_count;         // +0x3B6C
 
     void Push(const SRingEntry *e);
+    SRingEntry *FindAndPrune(unsigned short stamp);
+    __forceinline SRingEntry *FindStamp(unsigned short stamp)
+    {
+        for (int i = 0; i < m_count; i++)
+            if (m_e[i].m_stamp == stamp)
+                return &m_e[i];
+        return 0;
+    }
 };
 
 // FUNCTION: 0x00100e80
@@ -697,5 +706,353 @@ bool CNetPlayer::Func_101FA0(unsigned *out)
         return false;
     *(int *)(raw + 0x6ec) = next;
     *out = next;
+    return true;
+}
+
+void ResetBoundsAndMsg(CNetMsgHeader *m);
+
+// FUNCTION: 0x001002f0 ?Func_1002F0@CNetPlayer@@
+// Resets the player's message slots (and the bounds/message pair at +0x938) to "none".
+void CNetPlayer::Func_1002F0()
+{
+    char *b = (char *)this;
+    ((CNetMsgHeader *)(b + 0x6f8))->Reset();
+    ResetBoundsAndMsg((CNetMsgHeader *)(b + 0x938));
+    ((CNetMsgHeader *)(b + 0xd60))->Reset();
+    ((CNetMsgHeader *)(b + 0xdd0))->Reset();
+    ((CNetMsgHeader *)(b + 0xe40))->Reset();
+    ((CNetMsgHeader *)(b + 0x1240))->Reset();
+    ((CNetMsgHeader *)(b + 0x1640))->Reset();
+    m_4FC = -1;
+    b[0x4f8] = 0;
+    *(int *)(b + 0x1760) = 0;
+}
+
+// FUNCTION: 0x00100f00 (NONMATCHING original takes the ring in EBX (and stamp in EDX) with no stack param; mine puts the ring on the stack (ret 4 member / push ebx), same unresolved cause as 0x101080; body shape agrees; tried: free fn, member + FindStamp forceinline, index loop, pointer-walk while)
+// Finds the entry with the given stamp, drops every entry older than it (RemoveEntry inlined),
+// then looks the stamp up again (ring EBX, stamp EDX, result EAX).
+SRingEntry *SEntryRing::FindAndPrune(unsigned short stamp)
+{
+    SRingEntry *e = FindStamp(stamp);
+    if (!e)
+        return 0;
+    unsigned short ref = e->m_stamp;
+    SRingEntry *p = m_e;
+    for (int j = 0; j < m_count; j++, p++) {
+        unsigned short cur = p->m_stamp;
+        if ((ref < 0x5555 && cur > 0xaaaa) || ((cur >= 0x5555 || ref <= 0xaaaa) && ref > cur)) {
+            int idx = (int)(p - m_e);
+            if (idx == m_count - 1) {
+                m_count = m_count - 1;
+            } else {
+                m_e[idx] = m_e[m_count - 1];
+                m_count--;
+            }
+            j--;
+            p--;
+        }
+    }
+    return FindStamp(ref);
+}
+
+// CVec4::NormaliseFast (0xFF030) as the game inlines it here (vec4.h declares it out of line).
+static inline float NormaliseFastInline(CVec4 &vec)
+{
+    __m128 a = vec.v;
+    __m128 sq = _mm_mul_ps(a, a);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    len = _mm_rsqrt_ss(len);
+    len = _mm_shuffle_ps(len, len, 0);
+    vec.v = _mm_mul_ps(a, len);
+    float r;
+    _mm_store_ss(&r, len);
+    return r;
+}
+
+// FUNCTION: 0x000ff160 AngleBetween (NONMATCHING original loads both vectors (EAX, ECX) before normalising either and keeps the second in XMM2; mine reloads b through EDX after the first normalise; tried: local order, __m128 loads first, copy-ctor, _mm_load_ps, swapped normalise order)
+// Angle in degrees between two vectors (a = EAX, b = ECX, result in XMM0): normalise copies,
+// clamped dot, acos (ACosDeg inlined).
+float AngleBetween(const CVec4 *a, const CVec4 *b)
+{
+    CVec4 na, nb;
+    na.v = a->v;
+    nb.v = b->v;
+    NormaliseFastInline(na);
+    NormaliseFastInline(nb);
+    float c = ClampedDot(nb, na);
+    return (PI / 2 - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;
+}
+
+// 0x000FF830 (not decompiled): spherical blend of two matrices by t (angle optionally returned);
+// result by value (hidden slot first on the stack), cdecl.
+CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut);
+
+void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
+
+// FUNCTION: 0x000ffdd0 Func_FFDD0 (NONMATCHING only scheduling: original stores the slerp result rows to the local m before `add esp,0x14`, mine after; tried: inline_depth(0), temp t vs m, Vec4Sub vs intrinsic sub, *dst = m = f(), copy local)
+// Builds the per-step transform towards matrix `a`: dst = normalised(src) * a, out = (a.pos -
+// src.pos) / n, then dst = slerp(identity, dst, 1 / n). src = EDI, dst = ESI, rest on the stack.
+void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src)
+{
+    CMatrix m;
+    m.row[0].v = src->row[0].v;
+    m.row[1].v = src->row[1].v;
+    m.row[2].v = src->row[2].v;
+    m.row[3].v = src->row[3].v;
+    NormaliseLook(&m);
+    *dst = m * *a;
+    float f = (float)n;
+    CVec4 d = Vec4Sub(a->row[3], src->row[3]);
+    out->v = _mm_div_ps(d.v, _mm_load1_ps(&f));
+    CMatrix id;
+    id.row[0].v = g_vecX.v;
+    id.row[1].v = g_vecY.v;
+    id.row[2].v = g_vecZ.v;
+    id.row[3].v = g_vecOrigin.v;
+    m = MatrixSlerp(id, *dst, 1.0f / f, 0);
+    *dst = m;
+}
+
+// FUNCTION: 0x001024c0 ?SendSnapshotStep@CNetPlayer@@
+// One step of sending the snapshot to this player in 1000-byte chunks (state at +0x1760: 0 post
+// the header message, 1 wait for its ack, 2 post chunk +0x1764, 3 wait for the chunk ack, 4
+// done). Returns true once every chunk was acknowledged.
+bool CNetPlayer::SendSnapshotStep(const CSnapshotBuffer *snap, const void *data)
+{
+    char *b = (char *)this;
+    int chunks = (int)snap->hdr.size / 1000;
+    if ((int)snap->hdr.size % 1000 != 0)
+        chunks++;
+    switch (*(int *)(b + 0x1760)) {
+    case 0:
+        b[0x4f5] = 0;
+        *(unsigned short *)(b + 0x4f6) = 0xffff;
+        *(int *)(b + 0x1764) = 0;
+        PostSnapshotMsg((CNetMsgHeader *)(b + 0xd60), &g_snapshot);
+        *(int *)(b + 0x1760) = 1;
+        return false;
+    case 1:
+        if (b[0x4f5] == 0)
+            return false;
+        *(int *)(b + 0x1760) = 2;
+        return false;
+    case 2: {
+        unsigned short clock = (unsigned short)g_netClock;
+        if (clock == 0xffff)
+            clock = 0;
+        *(unsigned short *)(b + 0x1768) = clock;
+        int idx = *(int *)(b + 0x1764);
+        unsigned n;
+        if (idx == chunks - 1)
+            n = (int)snap->hdr.size % 1000;
+        else
+            n = 1000;
+        ((CNetMsgBlob *)(b + 0xe40))->Post(n, (const char *)data + idx * 1000, idx * 1000);
+        *(int *)(b + 0x1760) = 3;
+        return false;
+    }
+    case 3:
+        if (*(unsigned short *)(b + 0x4f6) != *(unsigned short *)(b + 0x1768))
+            return false;
+        if (*(int *)(b + 0x1764) == chunks - 1) {
+            *(int *)(b + 0x1760) = 4;
+            return true;
+        }
+        (*(int *)(b + 0x1764))++;
+        *(int *)(b + 0x1760) = 2;
+        return false;
+    case 4:
+        return true;
+    }
+    return false;
+}
+
+// The player's table of (id, state) pairs at +0x500 with the copy last sent to the others, and
+// the payload of the type 9 message that carries it (+0xC90).
+struct SPlayerTable
+{
+    int ids[8];             // +0x00
+    int states[8];          // +0x20
+    int sentIds[8];         // +0x40
+    int sentStates[8];      // +0x60
+};
+
+struct SPlayerListMsg
+{
+    int ids[8];
+    int states[8];
+};
+
+// FUNCTION: 0x00102610 ?SendPlayerList@@YIXHPAUCNetPlayer@@@Z (NONMATCHING body shape and p in EDX agree (fastcall dummy first param); original keeps the states pointer live in EBP across the function and makes separate src/dst pointer bumps in the message copy, mine merges them (ecx+eax addressing) and drops EBP; tried: indexed loops, struct overlay, pointer loops, fastcall dummy, dst/src declaration order)
+// Rebuilds the player's table of (id, state) pairs from the session (unused slots are -1 / 5)
+// and, when it differs from the last sent copy and no message is pending, queues a type 9
+// message carrying the table (header at +0xC80).
+void __fastcall SendPlayerList(int unused, CNetPlayer *p)
+{
+    char *b = (char *)p;
+    SPlayerTable *t = (SPlayerTable *)(b + 0x500);
+    CNetMsgHeader *msg = (CNetMsgHeader *)(b + 0xc80);
+    int *sp = t->states;
+    int *ps = sp;
+    int n = 8;
+    do {
+        ps[-8] = -1;
+        ps[0] = 5;
+        ps++;
+    } while (--n);
+    ps = sp;
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        CNetPlayer *pl = g_netSession.m_players[i];
+        if (pl) {
+            ps[-8] = pl->id;
+            ps[0] = pl->m_4F0;
+        }
+        ps++;
+    }
+    for (int i = 0; i < 8; i++) {
+        if (t->sentIds[i] != t->ids[i] || t->sentStates[i] != t->states[i])
+            goto changed;
+    }
+    return;
+changed:
+    if (!(msg->flags & NETMSG_PENDING) && p->m_4F0 == 3) {
+        int *src = sp;
+        int *dst = (int *)(b + 0xcb0);
+        n = 8;
+        do {
+            dst[-8] = src[-8];
+            dst[0] = src[0];
+            src++;
+            dst++;
+        } while (--n);
+        unsigned short clock = (unsigned short)g_netClock;
+        if (clock == 0xffff)
+            clock = 0;
+        if (msg->flags & NETMSG_STALE)
+            msg->flags &= ~NETMSG_STALE;
+        msg->stamp = clock;
+        msg->flags |= NETMSG_PENDING;
+        msg->type = 9;
+        msg->reliable = 1;
+        int *si = t->sentIds;
+        n = 8;
+        do {
+            si[0] = si[-16];
+            si[8] = si[-8];
+            si++;
+        } while (--n);
+    }
+}
+
+// 0x003EBDB8 (.data, 4): lead subtracted from the clock difference.
+extern int g_netStampLead;
+extern float g_audioTime;       // 0x004AE200
+
+// FUNCTION: 0x00100bb0 ?Func_100BB0@CNetPlayer@@ (NONMATCHING body and incoming regs (id=EAX, this=ECX) agree; homes swapped: original keeps this in ESI and id in EDI, mine id in ESI and this in EDI, so every later instruction differs only by register; tried: member, free (id,self) and (self,id), id copy local, ushort id local, this copy local)
+// Handles a pending received message (header at +0x938) for the stamp `id`: records the arrival
+// time in the sample ring, queues it in the entry ring when newer than the last one (and the
+// race allows it), otherwise passes it on to 0x1012B0, then clears the pending bit.
+void CNetPlayer::Func_100BB0(int id)
+{
+    CNetPlayer *self = this;
+    char *b = (char *)self;
+    SSampleRing *ring = (SSampleRing *)self;
+    unsigned short d = (unsigned short)id - (unsigned short)ring->m_avg - g_netStampLead;
+    if (d == 0xffff)
+        d = 0;
+    CNetMsgHeader *m = (CNetMsgHeader *)(b + 0x938);
+    if (m->flags & NETMSG_PENDING) {
+        unsigned short clock = (unsigned short)g_netClock;
+        if (clock == 0xffff)
+            clock = 0;
+        *(unsigned short *)(b + 0x4d84) = clock;
+        *(float *)(b + 0x4d7c) = g_audioTime;
+        ring->Add(id, *(unsigned short *)(b + 0x95e));
+        int old = *(int *)(b + 0x5dc);
+        if (old != -1) {
+            unsigned short last = (unsigned short)old;
+            unsigned short stamp = *(unsigned short *)(b + 0x95e);
+            if (stamp >= 0x5555 || last <= 0xaaaa) {
+                if (last < 0x5555 && stamp > 0xaaaa)
+                    goto done;
+                if (stamp <= last)
+                    goto done;
+            }
+        }
+        {
+            unsigned short stamp = *(unsigned short *)(b + 0x95e);
+            if (!((d < 0x5555 && stamp > 0xaaaa) || ((stamp >= 0x5555 || d <= 0xaaaa) && d > stamp))) {
+                if (*(*(char **)(b + 0x6f4) + 0x210) && (b[0x964] & 4))
+                    ((SEntryRing *)self)->Push((SRingEntry *)m);
+            }
+        }
+        if (!(*(*(char **)(b + 0x6f4) + 0x210) && (b[0x964] & 4)))
+            self->Func_1012B0(m, id);
+    done:
+        m->flags &= ~NETMSG_PENDING;
+    }
+}
+
+// 0x00102FD0 (not decompiled): builds the rotation part of `out` (ESI) from three angle bytes.
+void BuildRotationBytes(unsigned char a, unsigned char b, unsigned char c, CMatrix *out);
+// 0x000FF270 (not decompiled): orthonormalises the rotation rows of the matrix in ESI.
+void Orthonormalise(CMatrix *m);
+
+// World bounds used to unpack positions (0x00752D60 / 0x00752D70) and the margin added (0x0040A200).
+extern CVec4 g_netWorldMin, g_netWorldMax, g_netWorldMargin;
+
+// Packed car pose as sent over the network (0x16 bytes).
+struct SCarPoseMsg
+{
+    unsigned char  a, b, c;     // +0x00 three angle bytes
+    char           tag;         // +0x03
+    unsigned short pos[3];      // +0x04 position as fractions of the (padded) world bounds
+    unsigned short v[6];        // +0x0A sign-magnitude 8.8 fixed point: two vectors
+};
+
+// Sign-magnitude 8.8 fixed point (bit 15 = sign).
+static __forceinline float UnpackFixed88(unsigned short w)
+{
+    int lo = w & 0xff;
+    int hi = (w >> 8) & 0x7f;
+    float frac = (float)lo * 0.00390625f;
+    float v = (float)hi + frac;
+    if (w & 0x8000)
+        v = 0.0f - v;
+    return v;
+}
+
+// A matrix that can be filled from a pose message.
+struct CPoseMatrix : CMatrix
+{
+    bool Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg *msg);
+};
+
+// FUNCTION: 0x00103660 ?Unpack@CPoseMatrix@@ (NONMATCHING out1 arrives on the stack and is loaded into EBX (extra push ebx, ret 0xc) where the original receives out1 directly in EBX with only two stack params (ret 8); fixed-point decode picks ECX/EDX for lo/hi the other way round; position maths order differs; this=EAX, msg=EDI and the byte-register call of 0x102FD0 agree; tried: free __stdcall, member + 3 declaration orders, decode forms)
+// Unpacks a car pose message: rotation (angle bytes) and position into this matrix, two vectors
+// into out1 / out2 and the tag byte into *tag.
+bool CPoseMatrix::Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg *msg)
+{
+    CMatrix *m = this;
+    BuildRotationBytes(msg->a, msg->b, msg->c, m);
+    CVec4 lo, hi;
+    lo.v = _mm_sub_ps(g_netWorldMin.v, g_netWorldMargin.v);
+    hi.v = _mm_add_ps(g_netWorldMax.v, g_netWorldMargin.v);
+    CVec4 f;
+    f.x = (float)msg->pos[0] * 1.5258789e-05f;
+    f.y = (float)msg->pos[1] * 1.5258789e-05f;
+    f.z = (float)msg->pos[2] * 1.5258789e-05f;
+    m->row[3].v = _mm_add_ps(_mm_mul_ps(f.v, _mm_sub_ps(hi.v, lo.v)), lo.v);
+    Orthonormalise(m);
+    out1[0] = UnpackFixed88(msg->v[0]);
+    out1[1] = UnpackFixed88(msg->v[1]);
+    out1[2] = UnpackFixed88(msg->v[2]);
+    out2[0] = UnpackFixed88(msg->v[3]);
+    out2[1] = UnpackFixed88(msg->v[4]);
+    out2[2] = UnpackFixed88(msg->v[5]);
+    *tag = msg->tag;
     return true;
 }

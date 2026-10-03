@@ -16,8 +16,11 @@ struct CFeSpriteSetup : CFeSpriteDef
     // 0xFB810: width in XMM1 (height g_barHeight), pivot=ECX, anchor=EDX, the rest on the stack.
     void SetupBar(const CVec2 *anchor, const CVec2 *pivot, float a, float b, const CVec4 *colour,
                   float width);
+    // 0xFA4E0 (net_001): this=ECX, d=EBX, pivot=ESI, anchor=EDI, a/b/c on the stack (ret 0xC).
+    void SetupMeter(const CVec2 *anchor, const CVec2 *pivot, int a, int b, int c, int d);
 };
 
+void DrawFeMeter(CFeSpriteDef *spr, void *ctx);         // 0xFA5F0
 void DrawFePanel(CFeSpriteDef *spr, void *ctx);         // 0xFA840
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx);       // 0xFAE00
 void DrawFeBar(CFeSpriteDef *spr, void *ctx);           // 0xFB900

@@ -1,0 +1,51 @@
+// Harness driver for src/net/net_001.cpp (shaped like net_004's driver).
+#include "net/fesprites.h"
+#include "cg1/twod.h"
+#include "core/conv.h"
+#include "common/pin.h"
+#include "common/align.h"
+
+CVec4 g_feWhite;
+static volatile int g_sink;
+static void (*volatile g_clob)();
+static volatile int g_poly[6];
+CFeSpriteSetup g_spr[2];
+
+// 2D library stand-ins (other TU).
+C2DTexture  *g_2dTexture;
+unsigned int g_2dBatchCount;
+C2DTexture  *g_2dBoundTexture;
+C2DTexture  *g_promptIconTex[8];
+CVec2 g_meterUV0[4] = { CVec2(0.1875f, 0.734375f), CVec2(0.1875f, 0.5f), CVec2(0.1875f, 0.296875f), CVec2(0.1875f, 0.0625f) };
+CVec2 g_meterUV1[4] = { CVec2(0.8125f, 0.90625f), CVec2(0.8125f, 0.671875f), CVec2(0.8125f, 0.46875f), CVec2(0.8125f, 0.234375f) };
+void Flush2D() { g_clob(); g_2dBatchCount = 0; }
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
+{
+    g_sink = (int)palette + stage;
+    g_clob();
+}
+void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: __stdcall
+// 0x1C7430: corners=EAX, colour=ECX (both used before the opaque call), three on the stack, caller-pop.
+void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count,
+                 const CVec2 *uvs)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
+    ALIGN_NEED();
+    g_poly[0] = (int)corners;
+    g_poly[1] = (int)colour;
+    g_clob();
+    g_poly[2] = (int)origin;
+    g_poly[3] = count;
+    g_poly[4] = (int)uvs;
+}
+
+void DrawFeMeter(CFeSpriteDef *spr, void *ctx);
+extern "C" __declspec(dllexport) void HarnessEntry(float x, float y, float t, void *ctx)
+{
+    ALIGN_PROVIDER();
+    CVec2 pivot(0.0f, 0.0f), anchor(t, x);
+    g_spr[0].SetupMeter(&anchor, &pivot, (int)t, (int)x, (int)y, 3);
+    CVec2 pivot2(0.5f, t), anchor2(x, 0.5f);
+    g_spr[1].SetupMeter(&anchor2, &pivot2, (int)x, (int)y, (int)t, (int)y);
+    g_spr[0].draw(&g_spr[0], ctx);
+}
