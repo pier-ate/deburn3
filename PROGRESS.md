@@ -141,6 +141,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - `skills/` gained `subagent-cost-audit` (with costreport.py) and `decomp-batch-pipeline`, for community export.
 - **Batch p22_veh (Sonnet, first mid-size batch, `MAXSIZE=0x200`): 7/10.** vehicle_001 is 5/6 and vehiclemodel 12/15. Cost: 78 calls and 8.0M re-read tokens, about 1.1M per match, against 0.1–0.75M for small batches. Mid-size is still worthwhile. `C_vt_003B11A0::Slot0` now returns bool (its header is used only by vehiclemodel).
 - **Batch p20_fe (Sonnet, small): 5/5**, in two new TUs: C_vt_003AB5A0 4/4 and C_vt_003AC12C 1/1. widgetmgr.h gained declarations only.
+- **mkbatch:** a cut that holds under 60% of the requested size now widens to up to 4 TUs, since small batches don't pay for an agent's fixed cost.
 - This file was restructured into current state plus history. The superseded "Opus small-batch rounds" item became history.
 
 ### 2026-10-03: PS2 prototype maps -> real names (proposals)

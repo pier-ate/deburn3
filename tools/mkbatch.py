@@ -14,14 +14,20 @@ rows=[r for r in csv.DictReader(open(f'build/q_{name}.csv')) if r['va'] not in t
 by=collections.defaultdict(list)
 for r in rows: by[r['tu']].append(r)
 # smallest functions first across TUs, at most 3 TUs per batch (cost per match grows with size)
-batch=[]; tus=set()
 # NEW=1: functions in TUs nobody has started come first. Leftovers in started TUs are mostly what
 # earlier agents skipped as hard (measured: 11/12 matched on fresh TUs vs 1/5 on online leftovers).
 fresh=lambda r: 0 if (os.environ.get('NEW') and not os.path.exists(r['tu'])) else 1
-for r in sorted(rows,key=lambda r:(fresh(r),int(r['size']))):
-    if r['tu'] not in tus and len(tus)>=int(os.environ.get('MAXTUS', 2 if os.environ.get('NEW') else 3)): continue
-    batch.append(r); tus.add(r['tu'])
-    if len(batch)>=n: break
+# a batch too small to pay for an agent's fixed cost (p20_fe: 5 functions at 1.6M re-read tokens per match) gets
+# more TUs: start at MAXTUS (default 2 with NEW, else 3) and widen to 4 until it holds at least 60% of n
+maxtus=int(os.environ.get('MAXTUS', 2 if os.environ.get('NEW') else 3))
+while True:
+    batch=[]; tus=set()
+    for r in sorted(rows,key=lambda r:(fresh(r),int(r['size']))):
+        if r['tu'] not in tus and len(tus)>=maxtus: continue
+        batch.append(r); tus.add(r['tu'])
+        if len(batch)>=n: break
+    if len(batch)>=0.6*n or maxtus>=4 or 'MAXTUS' in os.environ: break
+    maxtus+=1
 json.dump(batch,open(f'build/batch_{name}.json','w'),indent=1)
 # context pack (tools/ctxpack.py): replaces the agent's orientation phase (docs/research/inference-cost.md)
 pack=subprocess.run([sys.executable,'tools/ctxpack.py',name],capture_output=True,text=True)
