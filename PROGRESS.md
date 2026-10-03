@@ -43,6 +43,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 - **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
 - **Sonnet batches** (the first with tryfn and the stricter budget): `p28_net` (10, C_vt_003AC6E8/net_001), `p29_gm` (10, gamemodes_007/gamemodes_013), `p30_cam` (6, C_vt_003AA0C4/players: the first batch with 6 functions and the 70-call cap).
+- **Escalation esc9 (Opus, about 120-call cap):** the inlining cluster (61 notes). It triages cross-TU inlines the harness never compiles versus out-of-line calls the harness expands.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
@@ -51,7 +52,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 2. **Keep cutting batches.** Fresh TUs are nearly gone outside frontend (mid-size, fresh: camera 11, render 8, world 3). Most remaining work is unattempted functions in started TUs: vehicle 106, render 85, physics 56, profile 51.
    - About 84 small functions are left in unstarted TUs: `NEW=1 tools/mkbatch.py`.
    - After that, mid-size fresh TUs at `MAXSIZE=0x200`, 10 functions per batch.
-3. **Next escalation: the inlining cluster** (61 notes, `tools/nmclusters.py --show inlining`). The game inlines callees from other TUs that the harness never compiles, or calls out of line what the harness expands. This may be a harness-wide fix rather than a source fix.
+3. **Prefer cluster escalations.** Measured cost per match: esc6 0.1M and esc8 0.3M, against 1–6M for mid-size batches. After esc9, the next clusters from `tools/nmclusters.py`: the C_vt_003ABF94 EnterBrowse `this` register, then the XMM register choice (25) and the alignment frame (24).
 4. **When the permuter finishes:**
    - run `tools/permuter.py --apply-matches`;
    - rerun `tools/ltcgfull.py`, which is stale;
