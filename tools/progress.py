@@ -54,16 +54,38 @@ def main():
             report[rel] = dict(results={f"{k:#010x}": v for k, v in res.items()}, error=err)
             ok = [va for va, v in res.items() if v == "MATCH"]
             print(f"{rel:60} {len(ok):4}/{len(res):<4} matched" + (f"  ERROR: {err.splitlines()[-1]}" if err else ""))
+    # drift: functions annotated as matching (no NONMATCHING note) whose harness result isn't MATCH. They went
+    # unnoticed (C_vt_003ABF94: 6 annotated, 1 matching) because nothing compared the two.
+    drift = []
+    for s in srcs:
+        rel = os.path.relpath(s, os.path.join(ROOT, "src"))
+        res = report[rel]["results"]
+        for m in re.finditer(r"//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)([^\n]*)", open(s, encoding="utf-8", errors="replace").read()):
+            key = f"{int(m.group(1), 16):#010x}"
+            if "NONMATCHING" not in m.group(2) and res.get(key, "MATCH") != "MATCH":
+                drift.append((rel, key, res[key]))
+    for rel, key, v in drift:
+        print(f"DRIFT {rel} {key}: annotated as matching, harness says {v}")
+    # a filtered run merges into the existing JSON, so it stays a whole-tree record (files that no longer exist drop out)
+    if a.filter and os.path.exists(a.json):
+        try:
+            old = json.load(open(a.json))["files"]
+        except (ValueError, KeyError):
+            old = {}
+        live = {os.path.relpath(s, os.path.join(ROOT, "src")) for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)}
+        report = {k: v for k, v in old.items() if k in live} | report
     matched = {int(va, 16) for f in report.values() for va, v in f["results"].items() if v == "MATCH"}
     attempted = {int(va, 16) for f in report.values() for va in f["results"]}
     mb = sum(game.get(v, 0) for v in matched)
     tb = sum(game.values())
+    scope = "whole tree, merged with build/progress.json" if a.filter else "whole tree"
     print(f"\nfunctions: {len(matched)} matched / {len(attempted)} attempted / {len(game)} game "
-          f"({100 * len(matched) / len(game):.2f}%)   bytes: {mb} / {tb} ({100 * mb / tb:.2f}%)")
+          f"({100 * len(matched) / len(game):.2f}%)   bytes: {mb} / {tb} ({100 * mb / tb:.2f}%)   [{scope}]")
     os.makedirs(os.path.dirname(a.json), exist_ok=True)
+    tmp = f"{a.json}.{os.getpid()}"
     json.dump(dict(files=report, matched=len(matched), game_functions=len(game), matched_bytes=mb, game_bytes=tb),
-              open(a.json, "w"), indent=1)
-
+              open(tmp, "w"), indent=1)
+    os.replace(tmp, a.json)
 
 if __name__ == "__main__":
     main()
