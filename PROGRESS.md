@@ -27,10 +27,11 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness | 1,606 / 4,358 | 36.9% |
-| Bytes matching in the harness | 190,657 / 1,755,448 (as of the last full run, before esc6) | 10.9% |
-| Functions attempted | 2,110 / 4,358 | 48.4% |
-| Attempted functions that match | 1,606 / 2,110 | 76.1% |
+| Functions matching in the harness (full run, 2026-10-04) | 1,636 / 4,358 | 37.5% |
+| Bytes matching in the harness | 197,927 / 1,755,448 | 11.3% |
+| Functions attempted | 2,142 / 4,358 | 49.2% |
+| Attempted functions that match | 1,636 / 2,142 | 76.4% |
+| Annotated as matching but failing the harness (DRIFT) | 46 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
 | Whole-program LTCG link (`tools/ltcgfull.py`) | 378 / 922 (stale; last run before wave 4) | |
@@ -41,8 +42,8 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
-- **Sonnet batches** (the first with tryfn and the stricter budget): `p25_hud` (9, hud_008/hud_012/strikeout), `p26_score` (10, score/score_007), `p27_race` (10, race_001/race_003).
-- **Full progress run with the new DRIFT check**, to list every function annotated as matching that the harness now says differs.
+- **Sonnet batches** (the first with tryfn and the stricter budget): `p25_hud` (9, hud_008/hud_012/strikeout), `p27_race` (10, race_001/race_003).
+- **`tools/driftbisect.py`** over the 46 drifted functions, to find the commit that broke each one (scratch worktrees in build/bisect/).
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
@@ -163,6 +164,12 @@ These were carried over from the wave and consolidation notes. They haven't been
   - TUs: C_vt_003ABF4C 2/2, screens_027 2/3, C_vt_003ABE9C 2/3, C_vt_003AC0B8 1/2.
   - Cost: 98 calls.
   - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
+- **Full progress run with DRIFT: 1,636 / 4,358 (37.5%), bytes 197,927 / 1,755,448 (11.3%).**
+  - 46 functions are annotated as matching but fail the harness (43 differ, 3 have symbol-lookup problems).
+  - Clusters: C_vt_003AC6F8 10, C_vt_003AB568 5, C_vt_003ABF94 5, ai_005 4, world_009 3, C_vt_003A939C 3, plus singles.
+  - The first bisect showed C_vt_003AB568 already failing at its last edit (9a48627, the wave-4 commit made when the session limit stopped agents mid-task): annotations that never held.
+- **Batch p26_score (Sonnet, mid-size, first batch with tryfn and the stricter budget): 8/10.** score.cpp is 19/20. Cost: 54 calls and 5.5M re-read tokens, about 0.69M per match, against 2.3–3.7M for the previous three mid-size batches.
+- **integrate.py:** now filters progress by the exact TU path. A bare stem like "score" ran every score TU and printed the wrong one.
 - **Batch p24_ai (Sonnet, mid-size): 5/10.** ai_014 is 4/9 (CB3AIAvoidance/Map) and C_vt_003A94F4 1/1. Cost: 104 calls and 18.5M re-read tokens, about 3.7M per match, the most expensive so far. The agent ran past its budget by counting a variants.py batch as one attempt. The task text now counts every variant and points brute-forcing at the permuter.
 - **Measured cost of the mid-size batches:** 1.1M, 2.6M and 2.3M re-read tokens per match.
   - Costreport's "search" bucket (41–60%) was mostly mislabelled. It included about 25 turns per batch of agents running their own wrapper scripts (`blk.py`, `show.py`, `sm.py`) to cut harness `--show` output down to one function.
