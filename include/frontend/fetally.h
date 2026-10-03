@@ -1,0 +1,53 @@
+// The tally sub-object at C_vt_003AB488+0x10 (widgets_002, 0xB5D80-0xB8850): the sprite slots of
+// the tally's prompt rows. Complements CFeTally (C_vt_003AB488.h), which only knows its size and
+// Update. MERGE ITEM: fold into CFeTally. (p13_fe)
+#ifndef FRONTEND_FETALLY_H
+#define FRONTEND_FETALLY_H
+
+#include "frontend/feheap.h"
+#include "frontend/C_vt_003AB488.h"
+#include "frontend/feicons.h"           // CFeSpriteDef
+#include "hud/hudwidget.h"              // CHudSprite, CVec2, CVec4
+
+struct CFeSpriteDef;
+
+extern CVec4 g_feColourOne;             // 0x004064F0 (1, 1, 1, 1 in .data)
+
+int FeTallyPoints(int mode);            // 0xB6E20 (mode=EAX)
+
+// 0xB6ED0 (this=EAX, size=ECX, pivot=EDX, anchor=ESI, invX/invY on the stack, ret 8): fills a
+// sprite record's rect and inverse size and gives it the draw callback 0xB6F90.
+struct CFeTallySprite : CFeSpriteDef
+{
+    void Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int invX, int invY);
+};
+
+struct CFeTallyObj                      // 0x6C bytes
+{
+    CFeTexDict   *m_dict;               // +0x00 (g_feTexDict)
+    int           m_layerA;             // +0x04 (layer + 1)
+    int           m_layerB;             // +0x08 (layer)
+    void         *m_0c;                 // +0x0C sprite freed by the widget's reset (0xB69A0)
+    CFeSpriteDef *m_sprite[2];          // +0x10
+    CFeSpriteDef *m_extra[2];           // +0x18
+    float         m_f[8];               // +0x20
+    char          m_40[0x4c - 0x40];
+    float         m_4c;                 // +0x4C
+    unsigned char m_b50[2];             // +0x50
+    unsigned char m_b52[2];             // +0x52
+    unsigned char m_b54[2];             // +0x54
+    unsigned char m_b56;                // +0x56
+    unsigned char m_b57;                // +0x57
+    unsigned char m_b58;                // +0x58
+    char          m_59[0x6c - 0x59];
+
+    void Init(CFeTexDict *dict, int layerA, int layerB);        // 0xB79A0 (this=EAX, ret 0xC)
+    void FreeSprites();                                         // 0xB8360 (this=ECX)
+    void ShowCentre(int parent, bool second, const wchar_t *text);      // 0xB84C0
+    void ShowLeft(int parent, bool second, const wchar_t *text);       // 0xB8550
+    void ShowRight(int parent, bool second, const wchar_t *text);       // 0xB85F0
+    void Rebuild(int parent, int inv);                          // 0xB8690 (this=EAX, ret 8)
+    void FreeAll();                                             // 0xB8410 (this=ECX)
+};
+
+#endif

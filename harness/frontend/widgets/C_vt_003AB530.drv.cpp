@@ -1,0 +1,68 @@
+// Harness driver for src/frontend/widgets/C_vt_003AB530.cpp.
+#include "frontend/widgetmgr.h"
+#include "frontend/fecommon.h"
+#include "frontend/fe3d.h"
+#include "common/conv.h"
+#include "widget_standins.h"
+#include "common/pin.h"
+
+static void (*volatile g_clob)();
+static volatile int g_sk[8];
+
+CFeHeapLayer *g_feHeapLayers;
+CFeTexDict    g_feTexDict;
+int           g_feTextureId;
+CLock         g_scratchLock;
+CGlobeMesh   *g_globeMesh;
+void *volatile g_escape530[] = { &g_feTextureId, &g_scratchLock, &g_globeMesh, &g_feHeapLayers };
+
+// 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
+void CFeTexDict::Free(void *mem, int layer)
+{
+    CONV_STACK_THIS();
+    FreeInline(mem, layer);
+}
+// 0x1C6850: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf like the real one.
+CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+{
+    CFeBlockList *list = &m_layers[layer].blocks;
+    CFeBlock *b = list->heap->freeList;
+    if (b) {
+        list->heap->freeList = b->next;
+        if (b->next)
+            b->next->prev = 0;
+        b->next = list->used;
+        if (list->used)
+            list->used->prev = b;
+        list->used = b;
+    }
+    CFeSpriteDef *s = (CFeSpriteDef *)(b + 1);
+    *(int *)((char *)s + 0x38) = parent;
+    return s;
+}
+// 0xF30F0 (this=EAX)
+bool InitGlobeSprite(CFeSpriteDef *spr)
+{
+    g_sk[0] = (int)spr;
+    FE_ALIGNED_FRAME();
+    g_clob();
+    return g_sk[1] != 0;
+}
+
+void C_vt_003AB530::Slot0(int arg) { g_sk[2] = arg; }
+void C_vt_003AB530::Release() { g_sk[3] = m_layer; }
+C_vt_003AB530 g_w530;
+typedef void (__fastcall C_vt_003AB530::*PFN_C7C20)(int);
+PIN_METHOD(C_vt_003AB530, Func_C7C20, PFN_C7C20);   // keeps this=ECX, target=EDX
+
+static __declspec(noinline) void CallerA() { FE_ALIGNED_FRAME(); g_w530.Show(); g_sk[4] = g_sk[5]; }
+static __declspec(noinline) void CallerB() { FE_ALIGNED_FRAME(); g_w530.Show(); g_sk[6] = g_sk[7]; }
+
+extern "C" __declspec(dllexport) void HarnessEntry(int target)
+{
+    FE_ALIGNED_FRAME();
+    CallerA();                          // 0xA4A5C: mov esi,0x555C90
+    CallerB();
+    g_w530.Show();
+    g_w530.Func_C7C20(target);          // 0x74EE9: mov edx,[edi+8]; mov ecx,0x555C90
+}

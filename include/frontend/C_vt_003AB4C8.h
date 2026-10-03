@@ -5,6 +5,14 @@
 
 #include "frontend/feheap.h"
 
+struct CItem4C8                         // p12_fe: an entry of the menu at C_vt_003AB4C8::m_10
+{
+    char          m_00[0x0D];
+    unsigned char type;                 // +0x0D 0 = action, 6 = separator, 7/8 = no colour
+    bool          disabled;             // +0x0E
+    char          m_0F[0x14 - 0x0F];
+};
+
 class C_vt_003AB4C8 : public CFeWidget
 {
 public:
@@ -18,6 +26,19 @@ public:
     void SetItemOn(int item, bool on);
     // 0xF0D30 (this=ESI, on=AL, item=EDI; W4C added): shows an item as disabled (!on) and refreshes it.
     void SetItemEnabled(bool on, int item);
+    // p12_fe (added; MERGE ITEM, placeholder names):
+    // 0xF0CF0 (this=EDX, item=EAX, value on the stack, ret 4): for a separator (type 6) item,
+    // SetItem(item, !value, g_fe_572104[6]).
+    void SetSeparatorOn(int item, bool value);
+    // 0xEFED0 (this=EAX, t on the stack, ret 4): moves the highlight bar t (0..1) of the way to
+    // the selected item (the same job as C_vt_003AB558::MoveBar).
+    void MoveBar(float t);
+    // 0xEF450 (this, item, first word of the item's sprite, selected on the stack, ret 0x10):
+    // not decompiled.
+    void Func_EF450(int item, int firstWord, bool selected);
+    // The item records at m_10 (0x14 bytes each).
+    struct CItem4C8 *Items() const { return (struct CItem4C8 *)m_10; }
+
 
     int   m_0C;
     int   m_10;
