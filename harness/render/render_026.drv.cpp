@@ -9,10 +9,10 @@ C2DTexture  *g_hudBarTexture;
 D3DPalette  *g_lastPalette;
 int          g_sink;
 
-extern "C" long __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     g_lastPalette = palette;
-    return stage;
+    (void)stage;
 }
 void *g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: standard __stdcall
 

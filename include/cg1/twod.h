@@ -10,7 +10,9 @@
 #include "track/texdict.h"              // CTexture (palette at +0x14)
 
 // D3D8 (XDK 5849, d3d8ltcg.lib): IDirect3DDevice8::SetPalette.
-extern "C" long __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette);   // 0x0034DE60
+#ifndef _D3D8_H_          // <D3D8.h> declares it identically (returns void); don't redeclare
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette);   // 0x0034DE60
+#endif
 
 // The textures the 2D library binds are the texture dictionaries' CTexture.
 typedef CTexture C2DTexture;

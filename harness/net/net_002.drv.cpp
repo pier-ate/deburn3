@@ -51,11 +51,11 @@ void FeReleaseHandle(void *handle) { g_sink2 = (int)handle; g_clob(); }
 PIN_FUNC(FeReleaseHandle);
 void Present2D() { g_clob(); g_sink2 = 1; }
 void CGraphicsManager::RenderWater(int pass) { g_clob(); g_sink2 = pass + (int)this; }
-extern "C" long __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     g_sink2 = (int)palette + stage;
     g_clob();
-    return 0;
+    return;
 }
 PIN_FUNC(D3DDevice_SetPalette);
 

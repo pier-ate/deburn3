@@ -8,10 +8,10 @@ unsigned int g_2dBatchCount;
 C2DTexture  *g_2dBoundTexture;
 D3DPalette  *g_2dLastPalette;
 
-extern "C" long __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     g_2dLastPalette = palette;
-    return stage;
+    (void)stage;
 }
 void *g_keep2dSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: standard __stdcall
 

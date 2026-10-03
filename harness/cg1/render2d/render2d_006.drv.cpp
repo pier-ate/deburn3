@@ -12,11 +12,11 @@ unsigned int g_2dBatchCount;
 CVec2 g_2dTexelBias;
 static void (*volatile g_hook)();
 static void *volatile g_pal;
-extern "C" long __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     g_pal = palette;
     g_hook();
-    return 0;
+    return;
 }
 PIN_FUNC(D3DDevice_SetPalette);
 static CVec4 *volatile g_alignedPtr;

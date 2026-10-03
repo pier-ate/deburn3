@@ -488,7 +488,7 @@ void HudFlush(int mode)
         Flush2D();
     g_polyMode = mode;
 }
-extern "C" __declspec(naked) long __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
+extern "C" __declspec(naked) void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     __asm ret 8
 }

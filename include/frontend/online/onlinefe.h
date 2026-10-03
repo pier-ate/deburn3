@@ -4,13 +4,7 @@
 
 #include <string.h>
 #include "frontend/fecommon.h"
-// WORKAROUND (merge item for the cg1/twod.h owner): twod.h declares D3DDevice_SetPalette as
-// `extern "C" long __stdcall`, which clashes with XDK D3D8.h's declaration, and the online screens
-// need both widgetmgr.h (-> feicons.h -> twod.h) and net/netsession_min.h (-> xtl.h). Rename
-// twod.h's copy while it is parsed; remove this once twod.h includes <xtl.h> instead.
-#define D3DDevice_SetPalette D3DDevice_SetPalette_twod
 #include "frontend/widgetmgr.h"
-#undef D3DDevice_SetPalette
 #include "net/netsession_min.h"         // g_netSession (its lobby client at +0x937C, 0x57BCFC)
 
 // C_vt_003AB5A0::SetPrompt (0xCBDE0, widgets_003.cpp) as the game inlines it into the online

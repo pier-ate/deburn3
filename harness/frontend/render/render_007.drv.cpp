@@ -18,11 +18,11 @@ CVec2        g_2dUVs[508];
 static void (*volatile g_clob)();
 static volatile int g_sink2[4];
 void Flush2D() { g_clob(); g_2dBatchCount = 0; }
-extern "C" long __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     g_sink2[0] = (int)palette + stage;
     g_clob();
-    return 0;
+    return;
 }
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: __stdcall
 // 0x1C7710: corners=EAX, colour=ECX (both used before the opaque call), three on the stack,
