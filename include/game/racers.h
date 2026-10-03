@@ -69,6 +69,12 @@ struct CRaceProgress
     char      pad1709[0x1710 - 0x1709];
 
     float LapDistance();                // 0x00194380 (this=ECX, ret XMM0)
+    // score.cpp (n2_score; placeholder names). The racer is reached through the back pointer at +0xC8.
+    void LinkRacer(struct CRacer *other);       // 0x00197720 (this=ECX, other=EAX)
+    bool EitherMet(CRaceProgress *other);       // 0x001941C0 (this=ECX, other=EAX)
+    bool TimeSinceMarkA(float margin);          // 0x00198190 (this=EAX, ret 4)
+    bool TimeSinceMarkB(float margin);          // 0x001981D0 (this=EAX, ret 4)
+    bool TimeSinceMarkC(float margin);          // 0x00198210 (this=EAX, ret 4)
 
     // Distance covered within the current lap, interpolated between splits.
     inline float SplitDistance();

@@ -1746,3 +1746,14 @@ address,name,kind,convention,confidence,source,notes
 0x000FE5C0,CNetSession::Func_FE5C0,function,thiscall,medium,n2_net,set player byte +0x4D79=3
 0x001027C0,CNetPlayer::Func_1027C0,function,thiscall,medium,n2_net,clears two 6-byte tables at +0x4D8D/+0x4D93
 0x00102470,CNetPlayerVt::Reset,function,thiscall(virtual slot 1),high,n2_net,vtable 0x3AC6E8
+0x00197720,CRaceProgress::LinkRacer,function,thiscall(ecx;eax=racer),low,n2_score,
+0x001941C0,CRaceProgress::EitherMet,function,thiscall(ecx;eax=other),low,n2_score,
+0x00198190,CRaceProgress::TimeSinceMarkA,function,thiscall(eax;stack float ret 4),low,n2_score,
+0x001981D0,CRaceProgress::TimeSinceMarkB,function,thiscall(eax;stack float ret 4),low,n2_score,
+0x00198210,CRaceProgress::TimeSinceMarkC,function,thiscall(eax;stack float ret 4),low,n2_score,
+0x00190270,NetFlag10_A,function,custom(esi=session;edi=slot),low,n2_score,
+0x001902A0,NetFlag10_B,function,custom(esi=session;edi=slot),low,n2_score,
+0x001902D0,NetFlag08_A,function,custom(esi=session;edi=slot),low,n2_score,
+0x00190300,NetFlag08_B,function,custom(esi=session;edi=slot),low,n2_score,
+0x001903D0,NetFlag01_A,function,custom(esi=session;edi=slot),low,n2_score,
+0x00190400,NetFlag01_B,function,custom(esi=session;edi=slot),low,n2_score,
