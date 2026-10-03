@@ -138,6 +138,11 @@ public:
     void Func_2A160();                                  // 0x2A160 (this=EAX): clears m_51, tells the session
     bool Func_2A580();                                  // 0x2A580 (this=ESI): refreshes m_58 from the lobby, returns false
     bool Func_2B2B0();                                  // 0x2B2B0 (this=EAX): leaves to the front end if m_5d
+    bool Func_29F30(int kind, CCarEntity *a, CCarEntity *b, int d);   // 0x29F30 (this=ECX, ret 0x10; not decompiled)
+    // 0x29D30 (shared by 0x3A9280, 0x3A9528, 0x3A98A0, 0x3A9EA0 as slot 20; this=ECX, ret 4): the
+    // car's racer is done with its boost level. Non-virtual here because CGameMode::V20 has no
+    // arguments (MERGE ITEM: V20(CCarEntity *car)).
+    void OnV20(CCarEntity *car);
 
     virtual void V19(CCarEntity *car);                  // 0x29D10 (shared with the other modes)
     virtual void V28();                                 // 0x2A040
@@ -183,6 +188,7 @@ public:
     virtual void V51();                                 // 0x2A050
     virtual void V04();                                 // 0x29AE0
     virtual void V32(int a, int b);                     // 0x298D0 (also 0x3A9EA0's slot 32, ICF)
+    virtual void V03();                                 // 0x28D70 (also 0x3A9280's and 0x3A9EA0's slot 3, ICF)
 
     int   m_state;                                      // +0x60
 };
@@ -205,6 +211,12 @@ public:
     // without arguments, so it is a non-virtual here (MERGE ITEM: give CGameMode::V31 the signature).
     void OnEvent31(CRacer *racer, int event);           // 0x29780
     virtual void DrainBoost(CRacer *racer, int unused, int reason);    // 0x29810
+    virtual void V19(CCarEntity *car);                  // 0x28FF0
+    virtual int  Slot60(int value);                     // 0x29830
+    // Slot 25 (0x28E50, 4 arguments, ret 0x10) and slot 20 (0x29080, ret 4) of this class; the base
+    // slots are declared without arguments, so these are non-virtual (MERGE ITEM: V20 / V25 signatures).
+    bool OnV25(int kind, CCarEntity *a, CCarEntity *b, int d);
+    void OnV20(CCarEntity *car);
 
     float m_64[6];                                      // +0x64 (100.0 at start)
     int   m_7c;                                         // +0x7C
@@ -245,6 +257,7 @@ public:
 class C_vt_003A98A0 : public CModeCOnline   // g_raceObj+0x2DF44
 {
 public:
+    virtual bool V01();                                 // 0x2B5E0
     virtual void V00();                                 // 0x2B5C0
     virtual void V03();                                 // 0x2BB30
     virtual void V04();                                 // 0x2BBB0

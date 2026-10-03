@@ -1571,3 +1571,18 @@ address,name,kind,convention,confidence,source,notes
 0x001CC010,CVoicePool::Release,func,"this=eax voice=stack ret 4",guess,src/audio/audio_015.cpp,
 0x001F9310,RwStreamCmd_1F9310,func,"cdecl",guess,src/audio/audio_015.cpp,
 0x001F93C0,RwStreamSetState,func,"cdecl",guess,src/audio/audio_015.cpp,
+0x00028D70,CModeCStated::V03,func,"this=ecx",likely,src/gamemodes/gamemodes_013.cpp,"slot 3 of 0x3A9280/9528/9EA0/AA240 (ICF); first pad leaves state 6; inlines CPad::Button18"
+0x00028E50,C_vt_003AA240::OnV25,func,"this=ecx ret 0x10",matched,src/gamemodes/gamemodes_013.cpp,"slot 25: Func_29F30 then DrainBoost by kind"
+0x00028FF0,C_vt_003AA240::V19,func,"this=ecx ret 4",matched,src/gamemodes/gamemodes_013.cpp,"slot 19 (car)"
+0x00029080,C_vt_003AA240::OnV20,func,"this=ecx ret 4",likely,src/gamemodes/gamemodes_013.cpp,"slot 20 (car); NONMATCHING"
+0x00029830,C_vt_003AA240::Slot60,func,"this=ecx ret 4",matched,src/gamemodes/gamemodes_013.cpp,"slot 60"
+0x00029D30,CModeCOnline::OnV20,func,"this=ecx ret 4",likely,src/gamemodes/gamemodes_013.cpp,"slot 20 of 0x3A9280/9528/98A0/9EA0; NONMATCHING"
+0x0002AB80,Func_2AB80,func,"",matched,src/gamemodes/gamemodes_013.cpp,"no args; players seen in last 60s all have a slot; copies 200 bytes 0x73B8A0 -> 0x565064"
+0x0002B030,ReturnToFrontEndIfNeeded,func,"",matched,src/gamemodes/gamemodes_013.cpp,"mode slot 37 then SetState inline"
+0x0002B190,MarkPlayersPending2,func,"",matched,src/gamemodes/gamemodes_013.cpp,"state byte 2"
+0x0002B220,MarkPlayersPending4,func,"",matched,src/gamemodes/gamemodes_013.cpp,"state byte 4"
+0x0002B5E0,C_vt_003A98A0::V01,func,"this=ecx",matched,src/gamemodes/gamemodes_013.cpp,"slot 1"
+0x0002BEE0,C_vt_003A98A0::V52,func,"this=ecx",likely,src/gamemodes/gamemodes_013.cpp,"slot 52; NONMATCHING block layout"
+0x00029F30,CModeCOnline::Func_29F30,func,"this=ecx ret 0x10",likely,disasm,"called by 0x28E50; not decompiled"
+0x00197840,Func_197840,func,"progress(racer+0x10D0)=esi",likely,disasm,"called by 0x29080/0x29D30/0x24960"
+0x0057C398,g_localPlayerKey,data,,likely,disasm,"record whose byte +0x32 is tested by 0x29830"

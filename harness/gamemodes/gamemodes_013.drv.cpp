@@ -14,6 +14,7 @@
 #define HAVE_MODEC_Func_29BF0
 #define HAVE_MODEC_ResetState
 #define HAVE_M98_V00
+#define HAVE_M98_V01
 #define HAVE_M98_V05
 #define HAVE_M98_V09
 #define HAVE_M98_V10
@@ -21,8 +22,8 @@
 #define HAVE_M98_V49
 #define HAVE_M98_V50
 #define HAVE_M98_V51
-#define HAVE_M98_V32
 #define HAVE_M98_V52
+#define HAVE_M98_V32
 #define HAVE_M98_ClearFlags
 #define HAVE_M98_V03
 #define HAVE_M98_V04
@@ -30,6 +31,7 @@
 #include "game/raceobj.h"
 #include "gamemodes/modec.standins.h"
 #include "common/pin.h"
+#include "game/locks.h"
 #include "vehicle/netsnapshot.h"
 #include "cg1/statemachine.h"
 #include "app/feloader.h"
@@ -65,6 +67,56 @@ char g_frontEndFlowStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_frontEndFlow@@3VCStateMachine@@A=_g_frontEndFlowStorage")
 
 // Stand-ins
+CPlayerKey g_localPlayerKey;
+float g_minBoostTime = 1.0f;
+float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };
+float g_boostEarningMult[4] = { 1.0f, 1.5f, 2.5f, 3.0f };
+float g_boostRate[4] = { 36.0f, 36.0f, 36.0f, 36.0f };
+SBlock200 g_block73B8A0, g_block565064;
+bool CModeCOnline::Func_29F30(int kind, CCarEntity *a, CCarEntity *b, int d)
+{
+    CONV_STACK(kind); CONV_STACK(a); CONV_STACK(b); CONV_STACK(d);
+    g_fp();
+    g_sink13 = kind + d + (int)a + (int)b;
+    return g_sink13 != 0;
+}
+void DetachNextPart(CRacer *racer) { g_sink13 = (int)racer; g_fp(); }      // racer=EAX
+void Func_197840(CRaceProgress *progress)                                 // progress=ESI
+{
+    g_fp();
+    g_sink13 = progress->kind;
+    g_fp();
+    g_sink13 += progress->rank;
+}
+// 0x18BB0: this=ECX, id=EDX, real body
+int CLock::TryAcquire(int id)
+{
+    if (owner >= 0 && owner != id)
+        return 0;
+    if (busy != 0)
+        return 0;
+    busy = -1;
+    return value;
+}
+// 0x1B4260: this in EBX, callee-pop (the real body)
+CState *CStateMachine::FindState(CgsID id)
+{
+    for (const CStateEntry *e = m_table; e->m_id != 0; e++) {
+        if (e->m_id == id)
+            return reinterpret_cast<CState *>(reinterpret_cast<char *>(this) + e->m_offset);
+    }
+    return 0;
+}
+// 0x0FE590: inlined into 0x2AB80 (declared inline in the original)
+inline SNetSlot *CNetSession::FindSlot(int id)
+{
+    for (int i = 0; i < m_numSlots; i++) {
+        if (id == m_slots[i].id)
+            return &m_slots[i];
+    }
+    return 0;
+}
+void CNetSession::ResetSlots() { g_sink13 = (int)FindSlot(3); }       // keeps FindSlot emitted
 void CStateMachine::Notify(int a, int b) { g_sink13 = a + b; }
 void CModeCOnline::Func_29BF0() { g_fp(); g_sink13 = 3; }
 void CNetSession::Func_FCE80(int flag)
@@ -166,7 +218,6 @@ void C_vt_003A9EA0::V50(int, unsigned char) { g_sink13 = 50; }
 void C_vt_003A9EA0::V51() { g_sink13 = 51; }
 bool C_vt_003A9EA0::V52() { return false; }
 bool C_vt_003A98A0::Slot63() { return false; }
-bool C_vt_003A98A0::V52() { return g_sink13 != 0; }
 C_vt_003A9EA0 g_mode9ea0;
 C_vt_003AA240 g_modeAA240;
 C_vt_003A9528 g_mode9528;
@@ -181,10 +232,14 @@ void *volatile harness_escape[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D8
 int  (*volatile g_pCompare)(const SRankEntry *, const SRankEntry *) = CompareRankEntries;
 int  (*volatile g_pCompareF)(const SRankEntryF *, const SRankEntryF *) = CompareRankEntriesF;
 void (C_vt_003AA240::*volatile g_pEvent31)(CRacer *, int) = &C_vt_003AA240::OnEvent31;
+void (CModeCOnline::*volatile g_pV20)(CCarEntity *) = &CModeCOnline::OnV20;
+void (C_vt_003AA240::*volatile g_pV20b)(CCarEntity *) = &C_vt_003AA240::OnV20;
+bool (C_vt_003AA240::*volatile g_pV25)(int, CCarEntity *, CCarEntity *, int) = &C_vt_003AA240::OnV25;
 void *volatile harness_escape2[] = { &g_5A3764, &g_5A3718, &g_5A376C, &g_73B8A8, &g_snapshot,
-                                     &g_localOwnerId, &g_fe_567822 };
+                                     &g_localOwnerId, &g_fe_567822, &g_minBoostTime, g_boostBarSizes,
+                                     g_boostEarningMult, g_boostRate, &g_localPlayerKey };
 
-extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b, CRacer *racer)
+extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b, CRacer *racer, CCarEntity *car, CCarEntity *car2)
 {
     int r = 0;
     r += mode->Slot63();
@@ -212,7 +267,17 @@ extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b,
     r += on->Func_2A580();
     r += on->Func_2B2B0();
     MarkPlayersPending();
+    MarkPlayersPending2();
+    MarkPlayersPending4();
     ReceiveSnapshot();
+    r += Func_2AB80();
+    ReturnToFrontEndIfNeeded();
+    g_mode98a0.V01();
+    (g_mode98a0.*g_pV20)(car);
+    (g_modeAA240.*g_pV20b)(car);
+    (g_modeAA240.*g_pV25)(a, car, car2, b);
+    g_modeAA240.V19(car);
+    r += g_modeAA240.Slot60(a);
     r += g_pCompareF(0, 0);
     return r;
 }

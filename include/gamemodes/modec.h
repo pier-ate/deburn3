@@ -99,6 +99,10 @@ public:
 inline CLobbyIface &LobbyIface() { return reinterpret_cast<CLobbyIface &>(g_netSession.m_lobby); }
 
 
+// The racer's flag at +0x15D6 and pointer at +0x15DC (0x28FF0: a target for the boost drain).
+inline bool  RacerHasTarget(CRacer *racer) { return *((char *)racer + 0x15D6) != 0; }
+inline int   RacerTarget(CRacer *racer) { return *(int *)((char *)racer + 0x15DC); }
+
 // A racer's 16-bit value at +0x18C8 (copied into the mode's per-player table by 0x2BFE0).
 inline short &RacerPoints(CRacer *racer) { return *(short *)((char *)racer + 0x18C8); }
 // The racer's pointer at +0x1348 (an effect object; tested by 0x29D10 and 0x28FF0).
@@ -163,6 +167,73 @@ struct CNetPlayerCtl
     unsigned char  m_1650;              // +0x1650
 };
 void MarkPlayersPending();              // 0x0002B100 (no arguments)
+void MarkPlayersPending2();             // 0x0002B190 (as above, state byte 2)
+void MarkPlayersPending4();             // 0x0002B220 (as above, state byte 4)
 void ReceiveSnapshot();                 // 0x0002AEA0
+
+// --- r3_gm additions ---
+// A record at 0x57C398 (or at a racer's +0x4B8 owner record) whose byte +0x32 picks the order
+// 0x29830 hands out.
+struct CPlayerKey
+{
+    char m_pad[0x32];
+    bool m_32;
+};
+extern CPlayerKey g_localPlayerKey;     // 0x0057C398
+
+// A view of CGameMode's vtable with the signatures the base class leaves out: slot 29 takes a racer,
+// slot 37 returns an int (CGameMode declares them void / argument-less). Cast with ModeIface().
+class CModeIface
+{
+public:
+    virtual void Slot00();
+    virtual void Slot01();
+    virtual void Slot02();
+    virtual void Slot03();
+    virtual void Slot04();
+    virtual void Slot05();
+    virtual void Slot06();
+    virtual void Slot07();
+    virtual void Slot08();
+    virtual void Slot09();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual void Slot14();
+    virtual void Slot15();
+    virtual void Slot16();
+    virtual void Slot17();
+    virtual void Slot18();
+    virtual void Slot19();
+    virtual void Slot20();
+    virtual void Slot21();
+    virtual void Slot22();
+    virtual void Slot23();
+    virtual void Slot24();
+    virtual void Slot25();
+    virtual void Slot26();
+    virtual void Slot27();
+    virtual void Slot28();
+    virtual void OnSlot29(CRacer *racer);                       // slot 29 (+0x74)
+    virtual void Slot30();
+    virtual void Slot31();
+    virtual void Slot32();
+    virtual void Slot33();
+    virtual void Slot34();
+    virtual void Slot35();
+    virtual void Slot36();
+    virtual int  Slot37();                                      // slot 37 (+0x94)
+};
+inline CModeIface &ModeIface(CGameMode *m) { return *reinterpret_cast<CModeIface *>(m); }
+
+void Func_197840(CRaceProgress *progress);  // 0x00197840 (progress=ESI; not decompiled)
+void DetachNextPart(CRacer *racer);     // 0x00023CF0 (racer=EAX; gamemodes_003)
+bool Func_2AB80();                      // 0x0002AB80 (no arguments): every recent player has a lobby slot; saves a block
+void ReturnToFrontEndIfNeeded();        // 0x0002B030 (no arguments)
+// 200-byte blocks copied by 0x2AB80 (0x0073B8A0 sits inside racerPool[0]).
+struct SBlock200 { int m_d[50]; };
+extern SBlock200 g_block73B8A0;         // 0x0073B8A0
+extern SBlock200 g_block565064;         // 0x00565064
 
 #endif

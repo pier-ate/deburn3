@@ -162,6 +162,9 @@ void CModeCOnline::GetQueryValue(int, const CModeQuery *, int *) { s_modeSink = 
 #ifndef HAVE_M98_V00
 void C_vt_003A98A0::V00() { s_modeSink = 300; }
 #endif
+#ifndef HAVE_M98_V01
+bool C_vt_003A98A0::V01() { s_modeSink = 301; return true; }
+#endif
 #ifndef HAVE_M98_V05
 void C_vt_003A98A0::V05() { s_modeSink = 305; }
 #endif

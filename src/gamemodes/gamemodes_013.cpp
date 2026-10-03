@@ -9,14 +9,30 @@
 #include "vehicle/netsnapshot.h"
 #include "cg1/statemachine.h"
 #include "app/feloader.h"
+#include "game/locks.h"
 
 struct CFrontEndRequest;
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
 extern CStateMachine    g_frontEndFlow;         // 0x00567170 (menu-flow owner)
 void __stdcall SetupFrontEnd(CFrontEndRequest *req);    // 0x00061FC0
 static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
+static const CgsID kFrontEndReturnState3 = 0x943D84EEB02101E9ui64;
 extern CSnapHeader *g_snapshotInHeader;         // 0x004D5144
 extern void        *g_snapshotInData;           // 0x004D5148
+
+// The player's last-heard-from time (CNetPlayer +0x4D7C, in the padding of netsession_min.h).
+inline float PlayerLastSeen(const CNetPlayer *p) { return *(const float *)((const char *)p + 0x4D7C); }
+
+// Takes the local owner's lock of one of three families (0x3FA5B4 / 0x3FA0F4 / 0x3F9DD4 and +0x10).
+inline int AcquireForOwner(int *forOwner0, int *forOwner2, int *other)
+{
+    int owner = g_localOwnerId;
+    if (owner == 0)
+        return reinterpret_cast<CLock *>(forOwner0)->TryAcquire(owner);
+    if (owner == 2)
+        return reinterpret_cast<CLock *>(forOwner2)->TryAcquire(owner);
+    return reinterpret_cast<CLock *>(other)->TryAcquire(owner);
+}
 
 // FUNCTION: 0x00028940
 bool C_vt_003A9EA0::Slot63()
@@ -46,6 +62,33 @@ bool C_vt_003AA240::V01()
     return true;
 }
 
+static __forceinline float PadClamped18(CPad &pad)
+{
+    float v = pad.Value(18);
+    if (v > 1.0f)
+        v = 1.0f;
+    return v;
+}
+
+// FUNCTION: 0x00028d70
+// Slot 3 (shared by four modes): while the mode is in state 6 the first player's pad leaves it.
+// CPad::Button18 (0x210E0) is inlined here, Button19Press is not.
+void CModeCStated::V03()
+{
+    if (!g_feFlag_55927E && m_state == 6) {
+        CPad &pad = g_race.input.pads[g_race.input.padOfPlayer[0]];
+        if (PadClamped18(pad) != 0.0f) {
+            CStateMachine &flow = g_playerFlows[0];
+            flow.Notify(8, 0);
+            return;
+        }
+        if (pad.Button19Press() != 0.0f) {
+            CStateMachine &flow = g_playerFlows[0];
+            flow.Notify(7, 0);
+        }
+    }
+}
+
 // FUNCTION: 0x00028e30
 void CModeCStated::OnQuit()
 {
@@ -53,11 +96,86 @@ void CModeCStated::OnQuit()
     m_state = 6;
 }
 
+// FUNCTION: 0x00028e50
+// Slot 25 (racer pair event, ret 0x10): the mode accepts the event, then drains boost by reason.
+bool C_vt_003AA240::OnV25(int kind, CCarEntity *a, CCarEntity *b, int d)
+{
+    bool ok = Func_29F30(kind, a, b, d);
+    if (ok) {
+        switch (kind) {
+        case 1:
+            DrainBoost(b->m_racer, (int)a->m_racer, 5);
+            break;
+        case 2:
+            DrainBoost(b->m_racer, (int)a->m_racer, 4);
+            break;
+        case 3:
+            DrainBoost(b->m_racer, (int)a->m_racer, 2);
+            break;
+        case 4:
+            DrainBoost(b->m_racer, (int)a->m_racer, 3);
+            break;
+        case 5:
+            DrainBoost(b->m_racer, (int)a->m_racer, 0);
+            DetachNextPart(b->m_racer);
+            break;
+        case 6:
+            DrainBoost(b->m_racer, (int)a->m_racer, 1);
+            DetachNextPart(b->m_racer);
+            break;
+        }
+    }
+    return ok;
+}
+
 // FUNCTION: 0x00028fd0
 void C_vt_003AA240::V30(CRacer *racer)
 {
     if (!racer->progress.retired)
         racer->progress.retired = true;
+}
+
+// FUNCTION: 0x00028ff0
+// Slot 19: boost drain by the racer's effect state, a restart of an empty bar, then the effect.
+void C_vt_003AA240::V19(CCarEntity *car)
+{
+    CRacer *racer = car->m_racer;
+    if (RacerHasTarget(racer) && RacerTarget(racer))
+        DrainBoost(racer, RacerTarget(racer), 7);
+    else
+        DrainBoost(racer, 0, 8);
+    racer = car->m_racer;
+    if (racer->progress.kind == 0 && !racer->progress.finished && racer->progress.boost == 0.0f)
+        ModeIface(this).OnSlot29(racer);
+    void *effect = RacerEffect(car->m_racer);
+    if (effect)
+        Func_17ACE0(effect);
+}
+
+// FUNCTION: 0x00029080 C_vt_003AA240::OnV20 (NONMATCHING extra register copy (mov ecx,eax) before the m_full store; tried: inline CBoostBar-style helper, single-bar-ref forms, racer reload forms)
+// Slot 20: the car's racer drops one boost level (unless it has finished).
+void C_vt_003AA240::OnV20(CCarEntity *car)
+{
+    if (car->m_racer->progress.kind == 0) {
+        int idx = car->m_racer->progress.playerIndex;
+        m_timerB[idx] = 4.0f;
+        m_timerC[idx] = 4.0f;
+    }
+    if (!car->m_racer->progress.finished) {
+        car->m_racer->progress.boostBar.m_full = false;
+        CBoostBar &bar = car->m_racer->progress.boostBar;
+        if (bar.m_30 > 0) {
+            int level = --bar.m_30;
+            bar.m_size = g_boostBarSizes[level];
+            bar.m_rate = g_boostRate[level];
+            bar.m_multiplier = g_boostEarningMult[level];
+            bar.m_minFill = bar.m_rate * g_minBoostTime;
+            if (bar.m_fill > bar.m_size)
+                bar.m_fill = bar.m_size;
+            bar.m_full = false;
+        }
+    }
+    Func_197840(&car->m_racer->progress);
 }
 
 // FUNCTION: 0x00029780
@@ -98,6 +216,23 @@ void C_vt_003AA240::DrainBoost(CRacer *racer, int unused, int reason)
 {
     if (!racer->progress.finished)
         CGameMode::DrainBoost(racer, unused, reason);
+}
+
+// FUNCTION: 0x00029830
+// Slot 60 (value = the racer index): hands out the next entry of a fixed order, counting up in
+// m_7c for a human racer whose record has m_32 set (reading the table from its end), else in m_80.
+int C_vt_003AA240::Slot60(int value)
+{
+    int order[6] = { 5, 4, 3, 0, 1, 2 };
+    CRacer *racer = g_raceState.racers[value];
+    const CPlayerKey *key;
+    if (racer->progress.kind != 2)
+        key = &g_localPlayerKey;
+    else
+        key = reinterpret_cast<const CPlayerKey *>((char *)racer->progress.ai + 0x4B8);
+    if (key->m_32)
+        return order[5 - m_7c++];
+    return order[m_80++];
 }
 
 // FUNCTION: 0x000298d0
@@ -184,6 +319,29 @@ void CModeCOnline::V19(CCarEntity *car)
         Func_17ACE0(effect);
 }
 
+// FUNCTION: 0x00029d30 CModeCOnline::OnV20 (NONMATCHING the first m_full store folds to [racer+0x11EC] where the game computes racer+0x119C first; tried: bar pointer first, inline CBoostBar-style helper (hoists the m_30 load above the store), level read before bar pointer, re-derived bar pointers)
+void CModeCOnline::OnV20(CCarEntity *car)
+{
+    if (car->m_racer->progress.kind == 0) {
+        int idx = car->m_racer->progress.playerIndex;
+        m_timerB[idx] = 4.0f;
+        m_timerC[idx] = 4.0f;
+    }
+    car->m_racer->progress.boostBar.m_full = false;
+    CBoostBar &bar = car->m_racer->progress.boostBar;
+    if (bar.m_30 > 0) {
+        int level = --bar.m_30;
+        bar.m_size = g_boostBarSizes[level];
+        bar.m_rate = g_boostRate[level];
+        bar.m_multiplier = g_boostEarningMult[level];
+        bar.m_minFill = bar.m_rate * g_minBoostTime;
+        if (bar.m_fill > bar.m_size)
+            bar.m_fill = bar.m_size;
+        bar.m_full = false;
+    }
+    Func_197840(&car->m_racer->progress);
+}
+
 // FUNCTION: 0x0002a040
 void CModeCOnline::V28()
 {
@@ -223,6 +381,27 @@ bool CModeCOnline::Func_2A580()
     return false;
 }
 
+// FUNCTION: 0x0002ab80
+// True once every player seen in the last minute has a lobby slot; then the pending block is kept.
+bool Func_2AB80()
+{
+    g_netSession.Func_FCE80(0);
+    bool ok = true;
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        CNetPlayer *p = g_netSession.m_players[i];
+        if (p && !(const_cast<float &>(g_timeNow) - PlayerLastSeen(p) > 60.0f)) {
+            int id = p->id;
+            if (!g_netSession.FindSlot(id))
+                ok = false;
+        }
+    }
+    if (ok) {
+        g_block565064 = g_block73B8A0;
+        return true;
+    }
+    return false;
+}
+
 // FUNCTION: 0x0002aea0 ReceiveSnapshot (NONMATCHING memcpy loads src ESI before dst EDI in the original, dst first here; tried: plain memcpy, inline CopyIn(src,n,dst), src/dst/n locals, const src, (char*)+0 args, GetSrc() call, byte loop)
 // A snapshot arrives: copy the header and the payload into the buffer and prepare it.
 void ReceiveSnapshot()
@@ -234,6 +413,16 @@ void ReceiveSnapshot()
     g_snapshot.end = end;
     if (end > g_snapshot.highWater)
         g_snapshot.highWater = end;
+}
+
+// FUNCTION: 0x0002b030
+// Leaves for the front end: the owner task is told (slot 37 of the mode), then the menu flow is
+// switched to its state (SetState inlined).
+void ReturnToFrontEndIfNeeded()
+{
+    if (ModeIface(g_race.current->mode).Slot37())
+        SetupFrontEnd(&g_frontEndRequest);
+    ChangeState(&g_frontEndFlow, kFrontEndReturnState3, 0);
 }
 
 // FUNCTION: 0x0002b0c0
@@ -260,15 +449,14 @@ void CModeCStated::V50(int selected, unsigned char flags)
     }
 }
 
-// FUNCTION: 0x0002b100
 // Mark every connected player's send state as pending, stamped with the network clock.
-void MarkPlayersPending()
+static __forceinline void MarkPlayers(unsigned char state)
 {
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayerCtl *p = reinterpret_cast<CNetPlayerCtl *>(g_netSession.m_players[i]);
         if (p && !(p->m_flags & 1)) {
             unsigned short stamp = (unsigned short)g_netClock;
-            p->m_1650 = 1;
+            p->m_1650 = state;
             if (stamp == 0xFFFF)
                 stamp = 0;
             if (p->m_flags & 2)
@@ -279,6 +467,24 @@ void MarkPlayersPending()
             p->m_flags |= 1;
         }
     }
+}
+
+// FUNCTION: 0x0002b100
+void MarkPlayersPending()
+{
+    MarkPlayers(1);
+}
+
+// FUNCTION: 0x0002b190
+void MarkPlayersPending2()
+{
+    MarkPlayers(2);
+}
+
+// FUNCTION: 0x0002b220
+void MarkPlayersPending4()
+{
+    MarkPlayers(4);
 }
 
 // FUNCTION: 0x0002b2b0
@@ -338,6 +544,26 @@ void C_vt_003A98A0::V00()
     ResetState();
     m_60 = 0;
     m_64 = 0;
+}
+
+// FUNCTION: 0x0002b5e0
+bool C_vt_003A98A0::V01()
+{
+    m_state = 1;
+    if (m_60 == 0)
+        m_60 = AcquireForOwner(&g_3FA5B4, &g_3FA0F4, &g_3F9DD4);
+    if (m_64 == 0)
+        m_64 = AcquireForOwner(&g_3FA5C4, &g_3FA104, &g_3F9DE4);
+    ClearFlags();
+    CStateMachine &flow = g_playerFlows[0];
+    flow.Notify(0xF, 0);
+    m_4c[0] = 0;
+    m_4c[1] = 0;
+    m_5c = false;
+    m_5d = false;
+    m_05 = true;
+    m_selected = -1;
+    return true;
 }
 
 // FUNCTION: 0x0002bb30
@@ -468,6 +694,28 @@ void C_vt_003A98A0::V51()
     m_6c = 0;
     m_70 = 0;
     ResetState();
+}
+
+// FUNCTION: 0x0002bee0 C_vt_003A98A0::V52 (NONMATCHING block layout: the game puts the `return true` for V62() >= laps right after the compare and shares it with the state test; tried: ||-chain, nested ifs, separate returns, char cast of g_752D33)
+// Slot 52: the online game is up (connected, or a local session) and either the host or the game
+// owner, and the lap count has been reached or the mode is past state 13.
+bool C_vt_003A98A0::V52()
+{
+    if (LobbyIface().IsConnected() || g_5A3759) {
+        if (g_5A375A) {
+            if (!LobbyIface().IsGameOwner())
+                return false;
+        } else if (g_netSession.m_hostPlayerId != g_netSession.m_localPlayerId) {
+            return false;
+        }
+        int laps = g_race.current->GetLapCount();
+        if (V62() >= laps)
+            return true;
+        if (m_state >= 12 && m_state <= 13)
+            return true;
+        return g_752D33 != 0;
+    }
+    return false;
 }
 
 // FUNCTION: 0x0002bf70
