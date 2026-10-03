@@ -11,7 +11,7 @@
 class C_vt_003B11A0
 {
 public:
-    virtual void Slot0();
+    virtual bool Slot0();
     virtual void Slot1();
     virtual void Slot2();                       // 0x18C6C0 (reset)
     virtual void Slot3(int a);                  // 0x18C7D0 (ret 4; a unused)
@@ -50,6 +50,40 @@ public:
     char    m_pad27D4[0x27D9 - 0x27D4];
     bool    m_27d9;                             // +0x27D9
 };
+
+// The frontend/AI model object with vtable 0x3B11C8 (same family; only slots 7 and 8 are defined in
+// vehiclemodel.cpp). Placeholder names.
+class CVehicleAudioAI;
+class C_vt_003B11C8
+{
+public:
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3(int a);
+    virtual void Slot4();
+    virtual CVec4 Slot5();
+    virtual void Slot6();
+    virtual bool Slot7();                       // 0x18C3D0 (this=ECX): claims an AI engine voice and starts it
+    virtual void Slot8(bool restart);           // 0x18E6B0 (ret 4)
+
+    char    m_pad04[0x179C - 4];
+    int     m_179c;                             // +0x179C
+    char    m_pad17A0[0x1924 - 0x17A0];
+    CVehicleAudioAI *m_voice;                   // +0x1924
+    char    m_pad1928[0x1970 - 0x1928];
+    int     m_1970;                             // +0x1970 car id (low)
+    int     m_1974;                             // +0x1974 car id (high)
+    char    m_pad1978[0x19BC - 0x1978];
+    signed char m_slot;                         // +0x19BC
+};
+
+// 0x18CB60 (self=EAX, on=ECX): sets the "out" flag at +0x27D8; going out resets the planner, coming back
+// restores the car's state. Caller: SModeSlot::Func_27AD0.
+class C_vt_003B1204;
+void SetModelOut(C_vt_003B1204 *self, bool on);
+// 0x18D020 (self=EAX): clears the model's per-race state (callers 0x1705F0 and 0x1A9F29).
+void ResetModelState(C_vt_003B1204 *self);
 
 // 0x18E2A0 (self=EDX, id=EBX, stamp on the stack, ret 4): true if no other racer carries this id/stamp pair.
 struct CRacer;

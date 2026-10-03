@@ -1,4 +1,5 @@
 // Harness driver for src/vehicle/vehiclemodel.cpp. Call sites shaped like the originals.
+#include <string.h>
 #include "common/pin.h"
 #include "core/conv.h"
 #include "ai/aidriver.h"
@@ -7,6 +8,14 @@
 #include "hud/hudplayer_min.h"
 #include "race/playerflow.h"
 #include "vehicle/vehiclemodel.h"
+#include "audio/sound3d.h"
+#include "audio/vehicleaudiomgr.h"
+#include "vehicle/netsnapshot.h"
+#include "vehicle/playercar.h"
+#include "world/worldstream.h"
+#include "game/eventrequest.h"
+#include "app/feloader.h"
+#include "gamemodes/modec.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -44,7 +53,6 @@ void CHudPlayer::SetState(int s)
 }
 
 // Virtual slots that are not under test (vtables must stay alive).
-void C_vt_003B11A0::Slot0() { g_fp(); }
 void C_vt_003B11A0::Slot1() { g_fp(); g_sink = 1; }
 void C_vt_003B11A0::Slot4() { g_fp(); g_sink = 4; }
 void C_vt_003B11A0::Slot7() { g_fp(); g_sink = 7; }
@@ -60,14 +68,97 @@ void C_vt_003B1204::Slot8(int a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
 // 0x18DD20: this=ECX, caller-pop.
 void C_vt_003B1204::Func_18DD20() { g_sink = m_2464; g_fp(); g_sink = m_2410; g_sink = m_2464; }
 
+// ---- p22_veh: globals and callees of the added functions ----
+CSnapSession *g_session;                // 0x004D5370
+bool g_64B30C;                          // 0x0064B30C
+CRacerSlotRec g_slotCars[6];            // 0x0064B380
+CStreamPool g_streamPool;               // 0x00739B60
+int g_localCountA;                      // 0x00731F90
+CWorldStream g_worldStreams[2];         // 0x007397C8
+extern "C" char g_localSlotAStorage[0x4AD0 * 3];
+char g_localSlotAStorage[0x4AD0 * 3];
+#pragma comment(linker, "/alternatename:?g_localSlotA@@3UCLocalSlot@@A=_g_localSlotAStorage")
+extern "C" char g_trackerStorage[0x100];
+char g_trackerStorage[0x100];
+#pragma comment(linker, "/alternatename:?g_tracker@@3VCRaceSetup@@A=_g_trackerStorage")
+extern "C" char g_feLoaderStorage[0x100];
+char g_feLoaderStorage[0x100];
+#pragma comment(linker, "/alternatename:?g_feLoader@@3UCFeLoader@@A=_g_feLoaderStorage")
+extern "C" char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
+char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
+#pragma comment(linker, "/alternatename:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=_g_vehicleAudioMgrStorage")
+
+// 0x179760 (CAIPlanner::Reset, this=EAX)
+void CAIPlanner::Reset() { g_sink = m_170; g_fp(); }
+// 0x17A8B0 (fx=EAX)
+struct CModelFx;
+void Func_17A8B0(CModelFx *fx) { g_sink = (int)fx; g_fp(); }
+// 0x1706A0 (this=ECX, flag in AL)
+struct CAIDriverSlot0 { bool Func_1706A0(); };
+bool CAIDriverSlot0::Func_1706A0() { g_fp(); return g_sink != 0; }
+// 0x10A960 (car=EAX; a leaf that touches ECX, XMM0, XMM1)
+void Func_10A960(CPlayerCar *car)
+{
+    car->m_D0 = CVec4(_mm_setzero_ps());
+    car->m_E0 = CVec4(_mm_setzero_ps());
+    car->m_B0 = 0.0f;
+    car->m_C0 = *(CVec4 *)((char *)car->m_matrix + 0x20);
+}
+// 0x104840 (car=EDX; vehicle_001.cpp): the real body (rep stosd keeps EAX/ECX busy, so the car lands in EDX).
+#include "vehicle/vtcar.h"
+__declspec(noinline) void __fastcall Func_104840(int, CPlayerCar *car)
+{
+    CVtCar *v = (CVtCar *)car;
+    car->m_flags1353 |= 4;
+    CVec4 z(_mm_setzero_ps());
+    car->m_212 = 0;
+    memset(&v->m_160, 0, 0x60);
+    v->m_160 = z;
+    v->m_170 = z;
+    v->m_190 = 0;
+    v->m_194 = 0.0f;
+    v->m_198 = 0;
+    g_fp();
+}
+// 0x1986A0 (this=ESI, reason on the stack, ret 4)
+struct CProgressRetire { void Func_1986A0(int reason); };
+void CProgressRetire::Func_1986A0(int reason)
+{
+    CONV_STACK(reason);
+    g_fp();
+    g_sink = ((int *)this)[0];
+    g_sink = ((int *)this)[1] + reason;
+}
+// 0x1AD4A0 (stdcall)
+int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
+{
+    CONV_STACK(stream); CONV_STACK(pos);
+    g_sink = (int)stream + (int)pos;
+    g_fp();
+    return g_sink;
+}
+// C_vt_003B11C8's other slots (the vtable must stay alive).
+void C_vt_003B11C8::Slot0() { g_fp(); }
+void C_vt_003B11C8::Slot1() { g_fp(); g_sink = 1; }
+void C_vt_003B11C8::Slot2() { g_fp(); g_sink = 2; }
+void C_vt_003B11C8::Slot3(int a) { CONV_STACK(a); g_fp(); g_sink = a + 3; }
+void C_vt_003B11C8::Slot4() { g_fp(); g_sink = 4; }
+CVec4 C_vt_003B11C8::Slot5() { g_fp(); return CVec4(_mm_setzero_ps()); }
+void C_vt_003B11C8::Slot6() { g_fp(); g_sink = 6; }
+C_vt_003B11C8 g_c;
+void *volatile harness_escape2[] = { &g_c, &g_slotCars, &g_streamPool, &g_worldStreams, g_trackerStorage, g_feLoaderStorage, g_vehicleAudioMgrStorage };
+
 C_vt_003B11A0 g_a;
 C_vt_003B1204 g_b;
 void *volatile harness_escape[] = { &g_a, &g_b, &g_hud, &g_raceState };
 static CVec4 g_out;
 static int g_ints[4];
 
-extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B11A0 *a, C_vt_003B1204 *b, CRacer *r, int id, short stamp, CgsID cid)
+extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B11A0 *a, C_vt_003B1204 *b, CRacer *r, int id, short stamp, CgsID cid, C_vt_003B11C8 *c, bool flag, CSnapSession *sess)
 {
+    g_session = sess;
+    g_64B30C = flag;
+    g_localCountA = id;
     a->Slot2();
     a->Slot3(0);
     g_out = a->Slot5();
@@ -76,4 +167,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B11A0 *a, C_vt_003B12
     b->Slot3(0);
     g_sink = IsRacerIdFree(r, id, stamp);
     a->SetCar(cid);
+    a->Slot0();
+    SetModelOut(b, flag);
+    ResetModelState(b);
+    g_sink = RacerSection(r);
+    r->Retire(id);
+    g_sink = c->Slot7();
+    c->C_vt_003B11C8::Slot8(flag);
 }

@@ -162,6 +162,7 @@ public:
     virtual void V8();
     virtual void Slot9();                           // slot 9, 0x10F670
 
+    void Func_104CA0(float v);          // 0x104CA0 (this=ECX, v on the stack, ret 4)
     void FUN_10EE20();                  // 0x10EE20 (this=ESI)
     void FUN_10EEF0(const CMatrix *m);  // 0x10EEF0 (m=EAX, this=ESI)
     void FUN_10EF80();                  // 0x10EF80

@@ -2487,3 +2487,13 @@ address,name,kind,convention,confidence,source,notes
 0x001AA100,CB3World::Prepare,func,,ps2-high,ps2map,ps2sig=CB3World::Prepare()
 0x001AA990,CB3World::Release,func,,ps2-high,ps2map,ps2sig=CB3World::Release()
 0x001AAF00,CB3World::RenderRaceCars,func,,ps2-high,ps2map,"ps2sig=CB3World::RenderRaceCars(int,int)"
+0x00104CA0,CPlayerCar::Func_104CA0,func,this=ecx v=stack ret 4,likely,src/vehicle/vehicle_001.cpp,sets m_1400/m_1404/m_1414 by gear (-1/0/other) and clears timer at +0x1570 when expired
+0x0018CB60,SetModelOut,func,self=eax on=ecx,likely,src/vehicle/vehiclemodel.cpp,out flag +0x27D8: on => zero +0x19D0 and CAIPlanner::Reset; off => car+0x1534=1 and car+0x1524 4->0
+0x0018D020,ResetModelState,func,self=eax,likely,src/vehicle/vehiclemodel.cpp,clears per-race fields of the vehicle model (NONMATCHING: mov edx hoist)
+0x0018C3D0,C_vt_003B11C8::Slot7,func,this=ecx,likely,src/vehicle/vehiclemodel.cpp,claims a free AI engine voice (g_vehicleAudioMgr.m_set.m_ai flag +0xC5) and calls its Init(id,slot)
+0x0018E6B0,C_vt_003B11C8::Slot8,func,this=ecx restart=stack ret 4,likely,src/vehicle/vehiclemodel.cpp,reset slot car forces; state m_179c = 1 or 3
+0x0018E050,CRacer::Retire,func,this=eax reason=stack ret 4,likely,src/vehicle/vehiclemodel.cpp,notifies g_session mode slot 31 then copies CRaceProgress to +0x16D0
+0x0018C470,C_vt_003B11A0::Slot0,func,this=ecx,likely,src/vehicle/vehiclemodel.cpp,resets model flags +0x2474.. and returns the AI Slot0 flag
+0x0010A960,Func_10A960,func,car=eax,guess,src/vehicle/C_vt_003B1108.cpp,leaf: zeroes force accumulators of the slot car
+0x0017A8B0,Func_17A8B0,func,fx=eax,guess,src/fx/fx_001.cpp,model fx sub-object (+0x2480) reset
+0x001986A0,CRaceProgress::Func_1986A0,func,this=esi reason=stack ret 4,guess,src/score/score.cpp,retire step on racer progress

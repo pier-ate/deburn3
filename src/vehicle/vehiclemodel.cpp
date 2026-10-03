@@ -8,6 +8,13 @@
 #include "hud/hudplayer_min.h"
 #include "race/playerflow.h"
 #include "vehicle/vehiclemodel.h"
+#include "audio/sound3d.h"
+#include "audio/vehicleaudiomgr.h"
+#include "vehicle/netsnapshot.h"
+#include "vehicle/playercar.h"
+#include "world/worldstream.h"
+#include "game/eventrequest.h"
+#include "app/feloader.h"
 
 extern const int g_vehicleCategory[0x43];                   // 0x0039FEA8 (frontend/online/screens_C_vt_003ABECC.h)
 
@@ -34,6 +41,128 @@ struct CRacerIdView
     char    pad00[0x18C4];
     int     m_18c4;                     // +0x18C4
     short   m_18c8;                     // +0x18C8
+};
+
+// What 0x18CB60 reads of the model's car (+0x2440).
+struct CModelCar
+{
+    char  pad0000[0x1524];
+    int   m_1524;                       // +0x1524
+    char  pad1528[0x1534 - 0x1528];
+    float m_1534;                       // +0x1534
+};
+struct CModelCarView
+{
+    char       pad0000[0x2440];
+    CModelCar *m_car;                   // +0x2440
+};
+
+// Every field 0x18D020 clears.
+struct CModelFlat
+{
+    char    pad0000[0x50];
+    int     m_50;
+    char    pad54[0x390 - 0x54];
+    int     m_390, m_394;
+    int     m_pad398;
+    char    pad39C[0x3A4 - 0x39C];
+    int     m_3a4, m_3a8;
+    char    pad3AC[0x3D4 - 0x3AC];
+    char    m_3d4;
+    char    pad3D5[0x42C - 0x3D5];
+    float   m_42c;
+    char    pad430[0x45C - 0x430];
+    float   m_45c;
+    char    pad460[0x48C - 0x460];
+    float   m_48c;
+    char    pad490[0x4BC - 0x490];
+    float   m_4bc;
+    char    pad4C0[0x133C - 0x4C0];
+    int     m_133c;
+    char    pad1340[0x1348 - 0x1340];
+    int     m_1348;
+    char    pad134C[0x1360 - 0x134C];
+    int     m_1360, m_1364;
+    char    pad1368[0x13B0 - 0x1368];
+    int     m_13b0, m_13b4;
+    char    pad13B8[0x18A0 - 0x13B8];
+    int     m_18a0;
+    char    pad18A4[0x1924 - 0x18A4];
+    int     m_1924;
+    char    pad1928[0x1970 - 0x1928];
+    int     m_1970, m_1974, m_1978, m_197c, m_1980;
+    char    pad1984[0x19A4 - 0x1984];
+    int     m_19a4;
+    char    pad19A8[0x19AA - 0x19A8];
+    bool    m_19aa;
+};
+
+extern CWorldStream g_worldStreams[];           // 0x007397C8 (stride 0x1CC; vehiclesim.h)
+// 0x1AD4A0 (entitymgr.cpp, stdcall): vehiclesim.h still declares it as returning char.
+int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
+
+// The racer's fields that 0x18CAF0 and 0x18E050 read beyond racers.h.
+struct CRacerView
+{
+    char          pad0000[0x18D0];
+    int           m_18d0;               // +0x18D0
+    char          pad18D4[0x18F0 - 0x18D4];
+    int           m_18f0;               // +0x18F0
+    int           m_18f4;               // +0x18F4
+    char          pad18F8[0x19BC - 0x18F8];
+    signed char   m_19bc;               // +0x19BC index into g_slotCars
+    char          pad19BD[0x27D0 - 0x19BD];
+    int           m_27d0;               // +0x27D0 local player index
+    char          pad27D4[0x27D9 - 0x27D4];
+    bool          m_27d9;               // +0x27D9
+};
+// What of the local-player record 0x18CAF0 reads: a signed byte at +0x216; records are 0x4AD0 apart.
+struct CLocalSlotView
+{
+    char        pad000[0x216];
+    signed char m_216;
+    char        pad217[0x4AD0 - 0x217];
+};
+
+// The task's mode object (g_session->mode, +0x1B8), seen only through slot 31 (+0x7C).
+class CRetireListener
+{
+public:
+    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
+    virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
+    virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
+    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
+    virtual void S16(); virtual void S17(); virtual void S18(); virtual void S19();
+    virtual void S20(); virtual void S21(); virtual void S22(); virtual void S23();
+    virtual void S24(); virtual void S25(); virtual void S26(); virtual void S27();
+    virtual void S28(); virtual void S29(); virtual void S30();
+    virtual void OnRetire(CRacer *racer, int reason);   // slot 31
+};
+struct CSessionView
+{
+    char             pad000[0x1B8];
+    CRetireListener *m_mode;            // +0x1B8
+};
+// What 0x18E050 reads of a slot car: a signed byte at +0x216.
+struct CSlotCarView
+{
+    char        pad000[0x216];
+    signed char m_216;
+};
+// 0x1986A0 (score.cpp; this = the racer's CRaceProgress in ESI, reason on the stack, ret 4).
+struct CProgressRetire
+{
+    void Func_1986A0(int reason);
+};
+extern bool g_64B30C;                   // 0x0064B30C
+struct CProgressCopy { int d[0x32]; };  // the 0xC8 bytes at +0x10D0 / +0x16D0
+
+// The in-use flag at +0xC5 of an AI engine voice (vehicleaudiomgr.h pads it).
+struct CAIVoiceView
+{
+    char pad00[0xC5];
+    bool m_c5;
+    char pad_c6[0x168 - 0xC6];
 };
 
 // FUNCTION: 0x0018c6c0
@@ -118,4 +247,191 @@ void C_vt_003B11A0::SetCar(CgsID id)
         m_1980 = 0;
     else
         m_1980 = g_vehicleCategory[index];
+}
+
+// ---- views of the model object (C_vt_003B11A0 / C_vt_003B1204 / C_vt_003B11C8 share one layout) ----
+
+// What the position holder at +0x1798 exposes.
+struct CPosHolder
+{
+    char pad00[0x40];
+    int  m_40;                          // +0x40
+};
+// The effect sub-object at model+0x2480.
+struct CModelFx
+{
+    char  pad000[0x11A];
+    char  m_11a;                        // +0x11A
+    char  pad11B[0x224 - 0x11B];
+    void *m_224;                        // +0x224 back pointer to the model
+    int   m_228;                        // +0x228
+};
+struct CModelView
+{
+    char          pad0000[0x1798];
+    CPosHolder  **m_1798;               // +0x1798
+    char          pad179C[0x2474 - 0x179C];
+    unsigned char m_2474;               // +0x2474
+    unsigned char m_2475;               // +0x2475
+    unsigned char m_2476;               // +0x2476
+    char          pad2477[0x2480 - 0x2477];
+    CModelFx      m_fx;                 // +0x2480
+    char          pad_fx[0x27D0 - 0x2480 - sizeof(CModelFx)];
+    int           m_27d0;               // +0x27D0
+    float         m_27d4;               // +0x27D4
+    bool          m_27d8;               // +0x27D8
+    bool          m_27d9;               // +0x27D9
+};
+extern void Func_17A8B0(CModelFx *fx);  // 0x17A8B0 (fx_001.cpp; fx=EAX)
+// 0x1706A0 is C_vt_003B1204::Slot0 (this=ECX); it returns a flag in AL that aidriver.h's `void` slot
+// declaration hides (MERGE ITEM). Declared again here with its result, as a non-virtual direct call.
+struct CAIDriverSlot0 { bool Func_1706A0(); };
+
+// FUNCTION: 0x0018c470
+bool C_vt_003B11A0::Slot0()
+{
+    CModelView *v = (CModelView *)this;
+    v->m_2474 = 0;
+    v->m_2475 = 0;
+    v->m_2476 &= 0xE0;
+    bool ok = ((CAIDriverSlot0 *)this)->Func_1706A0();
+    if (ok && v->m_1798 && *v->m_1798)
+        (&g_streamPool.m_section)[v->m_27d0] = (*v->m_1798)->m_40;
+    v->m_27d4 = -1.0f;
+    v->m_27d8 = false;
+    v->m_27d9 = false;
+    CModelFx *fx = &v->m_fx;
+    fx->m_224 = this;
+    fx->m_228 = 0;
+    Func_17A8B0(fx);
+    fx->m_11a = 0;
+    return ok;
+}
+
+// FUNCTION: 0x0018cb60
+void SetModelOut(C_vt_003B1204 *self, bool on)
+{
+    CModelView *v = (CModelView *)self;
+    if (on == v->m_27d8)
+        return;
+    v->m_27d8 = on;
+    if (on) {
+        self->m_19d0 = CVec4(_mm_setzero_ps());
+        self->m_planner.Reset();
+        return;
+    }
+    CModelCar *car = ((CModelCarView *)self)->m_car;
+    car->m_1534 = 1.0f;
+    car = ((CModelCarView *)self)->m_car;
+    if (car->m_1524 == 4)
+        car->m_1524 = 0;
+}
+
+// FUNCTION: 0x0018d020 (NONMATCHING the compiler hoists `mov edx,1` to the top instead of loading it before the +0x19AA store; all stores otherwise identical; tried: 394-before-390 split stores, 8 orderings of the trailing five stores, bool/int/named-one constants)
+void ResetModelState(C_vt_003B1204 *self)
+{
+    CModelFlat *m = (CModelFlat *)self;
+    m->m_1970 = 0;
+    m->m_1974 = 0;
+    m->m_1980 = 8;
+    m->m_50 = 0;
+    m->m_3d4 = 0;
+    m->m_3a4 = 0;
+    m->m_3a8 = 0;
+    m->m_42c = 0.0f;
+    m->m_45c = 0.0f;
+    m->m_48c = 0.0f;
+    m->m_4bc = 0.0f;
+    m->m_394 = 0x02B9D6F8;
+    m->m_390 = 0xFD462907;
+    m->m_1924 = 0;
+    m->m_1360 = 0;
+    m->m_1364 = 0;
+    m->m_13b0 = 0;
+    m->m_13b4 = 0;
+    m->m_133c = 0;
+    m->m_1348 = 0;
+    m->m_19aa = true;
+    m->m_19a4 = 0;
+    m->m_18a0 = 0;
+    m->m_197c = 0;
+    m->m_1978 = 1;
+}
+
+// ---- racer accessors ----
+
+// FUNCTION: 0x0018caf0
+int RacerSection(CRacer *racer)
+{
+    CRacerView *r = (CRacerView *)racer;
+    if (r->m_27d9) {
+        if (g_752D80)
+            return WorldSectionAt(&g_worldStreams[r->m_27d0], (const CVec4 *)(g_playerFlows[r->m_27d0].m_context + 0x30));
+        return r->m_18f4;
+    }
+    CLocalSlotView *slot = (r->m_27d0 < g_localCountA) ? (CLocalSlotView *)&g_localSlotA + r->m_27d0 : 0;
+    return slot->m_216;
+}
+
+// ---- retiring a racer ----
+
+// FUNCTION: 0x0018e050
+void CRacer::Retire(int reason)
+{
+    CRacerView *r = (CRacerView *)this;
+    ((CSessionView *)g_session)->m_mode->OnRetire(this, reason);
+    r->m_18f0 = r->m_18d0;
+    r->m_18f4 = ((CSlotCarView *)g_slotCars[r->m_19bc].car)->m_216;
+    ((CProgressRetire *)&progress)->Func_1986A0(reason);
+    if (!g_64B30C) {
+        *(CProgressCopy *)((char *)this + 0x16D0) = *(CProgressCopy *)&progress;
+        if (reason == 1) {
+            int *counter = (int *)((char *)&g_raceState + 8);
+            ++*counter;
+            *(short *)((char *)this + 0x16D0) = (short)*counter;
+        }
+    }
+}
+
+// ---- C_vt_003B11C8 ----
+
+// 0x10A960 (this=EAX, the slot car; src/vehicle/C_vt_003B1108.cpp): re-seeds the car's force accumulators.
+extern void Func_10A960(CPlayerCar *car);
+
+// FUNCTION: 0x0018c3d0 (NONMATCHING voice-claim loop: original keeps three induction variables (index, flag pointer, 0x168 offset) and builds the voice pointer after the flag store as set+i*0x168+0x550 (flag at +0x615); ours builds it differently; tried: pointer walk, index+break, found after loop, unsigned byte-offset loop, CAIVoiceView[5] array, do/while)
+bool C_vt_003B11C8::Slot7()
+{
+    if (m_voice == 0) {
+        CVehicleAudioAI *found = 0;
+        if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_feLoader) {
+            int i;
+            for (i = 0; i < 5; i++) {
+                if (!((CAIVoiceView *)&g_vehicleAudioMgr.m_set.m_ai[i])->m_c5)
+                    break;
+            }
+            if (i < 5) {
+                ((CAIVoiceView *)&g_vehicleAudioMgr.m_set.m_ai[i])->m_c5 = true;
+                found = &g_vehicleAudioMgr.m_set.m_ai[i];
+            }
+        }
+        m_voice = found;
+    }
+    if (m_voice)
+        return m_voice->Init(*(CgsID *)&m_1970, m_slot);
+    return true;
+}
+
+// FUNCTION: 0x0018e6b0
+void C_vt_003B11C8::Slot8(bool restart)
+{
+    CPlayerCar *car = (CPlayerCar *)g_slotCars[m_slot].car;
+    if (restart) {
+        m_179c = 1;
+        Func_10A960(car);
+        return;
+    }
+    car->m_flags1353 |= 0x18;
+    Func_104840(0, car);
+    m_179c = 3;
+    Func_10A960(car);
 }
