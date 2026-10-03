@@ -45,6 +45,12 @@ int  TagFieldSetHex(char *buf, int size, const char *tag, unsigned value) { g_li
 void LobbyListSetFilter(void *list, int a, int b, LobbyListFilterT filter) { ESC(list); g_lib(a + b + (int)filter); }
 long atol(const char *s) { g_lib(33); return *s; }
 char *strtok(char *s, const char *d) { g_lib(34); return s + *d; }
+char *strncpy(char *d, const char *s, size_t n) { ESC(d); ESC(s); g_lib((int)n); d[0] = *s; return d; }
+void LobbyApiUpdate(LobbyApiRefT *lobby) { ESC(lobby); g_lib(70); }
+void *LobbySessionCreate(LobbyApiRefT *lobby, const char *name) { ESC(lobby); ESC(name); g_lib(71); return (void *)g_escape; }
+int  LobbySessionGetState(void *session, int id) { ESC(session); g_lib(id + 72); return (int)g_escape; }
+void LobbySessionSetHandler(void *session, int kind, int flags, void *user) { ESC(session); ESC(user); g_lib(kind + flags); }
+int  LobbyPollOp(void *op, int which) { ESC(op); g_lib(which + 73); return (int)g_escape; }
 }
 PIN_FUNC(NetConnStatus);
 PIN_FUNC(TagFieldSetHex);
@@ -62,6 +68,13 @@ PIN_FUNC(LobbyListCount);
 PIN_FUNC(LobbyListGet);
 PIN_FUNC(atol);
 PIN_FUNC(strtok);
+PIN_FUNC(strncpy);
+PIN_FUNC(LobbyApiUpdate);
+PIN_FUNC(LobbySessionCreate);
+PIN_FUNC(LobbySessionGetState);
+PIN_FUNC(LobbySessionSetHandler);
+PIN_FUNC(LobbyPollOp);
+PIN_FUNC(LobbyOptsCallback);
 PIN_FUNC(TagFieldSetNumber);
 PIN_FUNC(TagFieldSetString);
 PIN_FUNC(LobbyApiSend);
@@ -106,6 +119,22 @@ PIN_METHOD(CLobbyClient, ListBuddies, PFN_ListBuddies);
 PIN_METHOD(CLobbyClient, RequestNews, PFN_RequestNews);
 PIN_METHOD(CLobbyClient, SendChat, PFN_SendChat);
 PIN_METHOD(CLobbyClient, GetGameInfo, PFN_GameInfo);
+typedef int (CLobbyClient::*PFN_UpdateState)();
+typedef int (CLobbyClient::*PFN_OpenSession)(const char *, int);
+typedef int (CLobbyClient::*PFN_ListPlayers)(int, int, LobbyPlayerListCb, void *);
+typedef void (CLobbyClient::*PFN_SendBytes)(const char *, int);
+typedef int (CLobbyClient::*PFN_SelectRoom)(int);
+typedef void (CLobbyClient::*PFN_SetParams)(const SLobbyGameParams *);
+typedef int (CLobbyClient::*PFN_GetParams)(SLobbyGameParams *);
+typedef void (CLobbyClient::*PFN_Kick)(const void *, int);
+PIN_METHOD(CLobbyClient, UpdateState, PFN_UpdateState);
+PIN_METHOD(CLobbyClient, OpenSession, PFN_OpenSession);
+PIN_METHOD(CLobbyClient, ListPlayers, PFN_ListPlayers);
+PIN_METHOD(CLobbyClient, SendBytesChat, PFN_SendBytes);
+PIN_METHOD(CLobbyClient, SelectRoom, PFN_SelectRoom);
+PIN_METHOD(CLobbyClient, SetGameParams, PFN_SetParams);
+PIN_METHOD(CLobbyClient, GetGameParams, PFN_GetParams);
+PIN_METHOD(CLobbyClient, Func_1BC900, PFN_Kick);
 
 void *(*g_onlineAlloc)(int size, int flags);
 void  (*g_onlineFree)(void *mem);
@@ -131,8 +160,8 @@ LOBBY_V(12) LOBBY_V(13) LOBBY_V(14) LOBBY_V(15) LOBBY_V(17) LOBBY_V(18) LOBBY_V(
 LOBBY_V(28) LOBBY_V(37) LOBBY_V(38) LOBBY_V(39) LOBBY_V(42) LOBBY_V(43) LOBBY_V(44) LOBBY_V(45)
 LOBBY_V(46) LOBBY_V(47) LOBBY_V(48) LOBBY_V(50)
 
-// 0x1B98A0: this on the stack (ret 4), bool in AL.
-bool CLobbyClient::PlayersChanged() { CONV_STACK_THIS(); g_lib(3); return m_busy; }
+// 0x1B9C80 (this=ESI, bool in AL): the login-state poll, not decompiled yet.
+bool CLobbyClient::ProcessLoginState() { g_lib(3); m_busy = true; g_lib(4); return m_aborted; }
 // 0x1BD0E0 (this=ESI), matched in online_004.cpp.
 bool CLobbyClient::CloseRankQuery()
 {
@@ -160,6 +189,7 @@ float g_netTime;
 struct SLobbyGameInfo { int m[15]; };
 static bool BuddyCb(int, const char *, int, int, bool, void *) { g_lib(60); return g_libSink != 0; }
 static void NewsHook(int, const char *, int) {}
+static void PlayerCb(const char *, int, bool, int, int, int, const char *, bool, void *) { g_lib(61); }
 
 extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, char **text, int *size, int a, int b)
 {
@@ -218,5 +248,22 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     g_lobbyClient.ListBuddies(BuddyCb, c);
     g_lobbyClient.RequestNews(a, NewsHook, b);
     if (g_lobbyClient.SendChat(buf)) r++;
+    // r4_cg1: the update poll and the slots it was missing.
+    r += g_lobbyClient.UpdateState();
+    r += g_lobbyClient.OpenSession(buf, a);
+    r += g_lobbyClient.ListPlayers(a, b, PlayerCb, c);
+    g_lobbyClient.SendBytesChat(buf, a);
+    r += g_lobbyClient.SelectRoom(a);
+    SLobbyGameParams params;
+    params.m_name = buf;
+    params.m_params[0] = a;
+    params.m_params[1] = b;
+    params.m_params[2] = r;
+    params.m_playersCb = 0;
+    params.m_leaveCb = 0;
+    g_lobbyClient.SetGameParams(&params);
+    r += g_lobbyClient.GetGameParams(&params);
+    r += params.m_userId;
+    g_lobbyClient.Func_1BC900(buf, a);
     return r;
 }

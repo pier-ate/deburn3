@@ -1606,3 +1606,19 @@ address,name,kind,convention,confidence,source,notes
 0x004054B0,g_feRowColours,data,,likely,,CVec4[3]
 0x00557890,g_feColourSelected,data,,likely,,g_feFade+0x10
 0x004AE724,g_onlinePlayers,data,,likely,,stride 0x188
+0x001B98A0,CLobbyClient::PlayersChanged,func,"this=stack ret 4",likely,r4_cg1,mirrors player names into 8x0x24 slots at +0x40; NONMATCHING 3 lines
+0x001B9C80,CLobbyClient::ProcessLoginState,func,"this=esi",likely,r4_cg1,login/state poll with jump table on m_error (not decompiled)
+0x001B9EE0,CLobbyClient::CheckJoined,func,"this=esi",likely,r4_cg1,waits for own game and name after join (600 polls)
+0x001BA110,CLobbyClient::UpdateState,func,"this=ecx",likely,r4_cg1,vtable slot 2 per-frame poll; returns request status
+0x001BA230,LobbyOptsCallback,func,cdecl,likely,r4_cg1,reply to 'accc'; OPTS room names into m_rooms
+0x001BA970,CLobbyClient::OpenSession,func,"this=ecx ret 8",likely,r4_cg1,vtable slot 8; creates lobby session (name port)
+0x001BB5B0,CLobbyClient::ListPlayers,func,"this=ecx ret 0x10",likely,r4_cg1,vtable slot 18; reports player list entries to callback
+0x001BB9F0,CLobbyClient::SendBytesChat,func,"this=ecx ret 8",likely,r4_cg1,vtable slot 28; mesg with "n,b0,b1,..." text; NONMATCHING 2 lines
+0x001BC150,CLobbyClient::SelectRoom,func,"this=ecx ret 4",likely,r4_cg1,vtable slot 38; 'move' to room id; NONMATCHING scheduling
+0x001BC3A0,CLobbyClient::SetGameParams,func,"this=ecx ret 4",likely,r4_cg1,vtable slot 42; gset USERPARAMS + callbacks; NONMATCHING scheduling
+0x001BC640,CLobbyClient::GetGameParams,func,"this=ecx ret 4",likely,r4_cg1,vtable slot 44; fills SLobbyGameParams
+0x00217360,LobbyApiUpdate,func,cdecl,guess,r4_cg1,EA library (non-LTCG) lobby poll; one arg
+0x0021B0D0,LobbySessionGetState,func,cdecl,guess,r4_cg1,session id compare; 0 = ok else 3
+0x0021B560,LobbySessionCreate,func,cdecl,guess,r4_cg1,allocates 0x8F8 session via DirtyMemAlloc
+0x0021B7D0,LobbySessionSetHandler,func,cdecl,guess,r4_cg1,4 args (session kind flags user)
+0x0021BE10,LobbyPollOp,func,cdecl,guess,r4_cg1,returns op result or slot value; -5 if index out of range
