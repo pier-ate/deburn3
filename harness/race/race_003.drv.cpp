@@ -4,6 +4,8 @@
 #include "common/conv.h"
 #include "game/racers.h"
 #include "vehicle/entitytable.h"
+#include "race/flowrecord.h"
+#include "app/racetask.h"
 
 // g_playerFlows holds polymorphic objects: define raw storage so LTCG can't devirtualise the calls.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
@@ -72,6 +74,15 @@ float CFlowTimer::Elapsed()
     }
 }
 
+// 0x1B4260: this in EBX, callee-pop.
+CState *CStateMachine::FindState(CgsID id)
+{
+    for (const CStateEntry *e = m_table; e->m_id != 0; e++) {
+        if (e->m_id == id)
+            return reinterpret_cast<CState *>(reinterpret_cast<char *>(this) + e->m_offset);
+    }
+    return 0;
+}
 // 0x1B41F0 CStateMachine::Shutdown (virtual, this in ECX): stand-in.
 void CStateMachine::Init(int, const CStateEntry *, CStateClock *) { g_fp(); }
 void CStateMachine::Shutdown() { g_fp(); g_fp(); }
@@ -80,8 +91,28 @@ void CStateMachine::Notify(int a, int b) { g_sink = a + b; g_fp(); }
 void CStateMachine::OnLeave(CState *, int b) { g_sink = b; g_fp(); g_fp(); }
 void CStateMachine::OnEnter(CState *, int b) { g_sink = b * 3; g_fp(); }
 
+class C_vt_003A94F8 : public CState
+{
+public:
+    virtual void OnMessage(int msg, int context, int a, int b);
+    CgsID m_prevId;
+};
+C_vt_003A94F8 g_stateDummy;
+int g_47A100, g_47A134, g_47A10C, g_47A110, g_47A0D4, g_47A12C;
+extern const CStateEntry g_flowStateTable[1];
+const CStateEntry g_flowStateTable[1] = { { 0x828A38A1ui64, 0 } };
+CEntityMgr g_entityMgr;
+// 0x165460: this=EAX, flow=ECX (matched in race_001).
+void CFlowPartState::Init(CPlayerFlow *flow)
+{
+    g_sink = (int)this;
+    g_sink = (int)flow;
+    g_fp();
+}
 extern "C" __declspec(dllexport) void HarnessEntry(CPlayerFlow *flow, int idx)
 {
+    g_stateDummy.OnMessage(idx, (int)flow, idx + 1, idx + 2);
+    flow->Setup(idx);
     NotifyLeader();
     flow->m_camera.Start();
     flow->m_camera.Update();

@@ -5,6 +5,11 @@
 #include "common/pin.h"
 #include "common/conv.h"
 #include "common/align.h"
+#include "fx/fxtypes.h"
+#include "game/racers.h"
+#include "core/matrix.h"
+#include "render/water.h"
+#include "common/xmmparam.h"
 
 #include "core/vec4.h"
 #include "core/vec2.h"
@@ -68,14 +73,6 @@ void CFlowRecord::Func_164080(CFlowCar *car)
     g_sink2 = k + car->m_slot;
 }
 
-// 0x164920: this=ECX, leaves ECX and EAX-only result.
-CFlowNode *CFlowRecord::Func_164920()
-{
-    return (CFlowNode *)m_1034;
-}
-typedef CFlowNode *(CFlowRecord::*PFN_Func164920)();
-PIN_METHOD(CFlowRecord, Func_164920, PFN_Func164920);
-
 // 0x1659A0: this=ESI, dt on the stack, ret 4.
 void CFlowPartState::Func_1659A0(float dt)
 {
@@ -134,3 +131,88 @@ void CPlayerFlow::Func_167CE0(int what)
     g_sink2 = m_b70;
     g_sink2 = m_b80 + what;
 }
+
+// 0x17E150: state=EAX, car=ECX (shift count busies ECX at entry; integer-only, XMM registers untouched).
+void BreakerAddHit(CBreakerState *state, int car)
+{
+    g_sink2 = (int)state;
+    g_sink2 <<= car;
+}
+
+// 0x1942F0 (b=EDI, a=ESI; bool in AL). The original leaves XMM4/XMM5 alone: the opaque calls here are
+// integer-only helpers that LTCG can see (no XMM clobber).
+static __declspec(noinline) void IntTouch() { g_sink2 = g_sink2 + 1; }
+bool RacerAhead(CRaceProgress *b, CRaceProgress *a)
+{
+    IntTouch();
+    g_sink2 = (int)b->split;
+    g_sink2 = (int)a->split;
+    IntTouch();
+    g_sink2 = b->split + a->split;
+    return g_sink2 != 0;
+}
+
+// 0x162EF0 CCamCtl::Select (this=ESI, s=EAX): copy of the matched body (src/camera/cameratuning.cpp) with
+// its Emit stand-in (0x162F60, ctl in ESI), so `this` takes the same register.
+#include "camera/cameratuning.h"
+CMatrix *volatile g_ctlEsc;
+void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos)
+{
+    CONV_STACK(pos);
+    CONV_STACK(s);
+    g_ctlEsc = (CMatrix *)ctl;
+    g_sink2 = *(int *)ctl;
+    g_fp();
+    g_fsink = pos->x;
+    g_sink2 = (int)s;
+    g_sink2 = *(int *)ctl;
+}
+static inline CVec4 SubjectPos(const CShotSubject *s)
+{
+    if (0.1f > s->m_timer) {
+        CVec4 r;
+        r.v = s->m_live->m_pos.v;
+        return r;
+    }
+    return s->m_cached;
+}
+void CCamCtl::Select(CShotSubject *s)
+{
+    CVec4 pos = SubjectPos(s);
+    Emit(this, s, &pos);
+}
+
+// 0x40AE0 NormaliseLook: matrix on the stack, ret 4.
+void __stdcall NormaliseLook(CMatrix *m)
+{
+    CONV_STACK(m);
+    ALIGN_NEED();
+    g_sink2 = (int)m;
+    g_fp();
+}
+
+// 0x159E80: ECX = 1, EDX = position, XMM0 = fov, the other 13 dwords on the stack, ret 0x34.
+struct CFlowShotCtl;
+void __fastcall FlowShotSetup(int one, const CVec4 *pos, float fov, CMatrix *out, int six, CFlowEntry *e,
+                              float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
+                              int x74, int idx, int one1, int one2)
+{
+    ALIGN_NEED();
+    CONV_STACK(out); CONV_STACK(six); CONV_STACK(e); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
+    CONV_STACK(ctl); CONV_STACK(look); CONV_STACK(x74); CONV_STACK(idx); CONV_STACK(one1); CONV_STACK(one2);
+    g_sink2 <<= one;
+    g_sink2 = (int)pos;
+    g_fsink = fov;
+    g_fsinkA = fov + 1.0f;
+    g_fp();
+}
+
+// 0x175570 with its real signature (idxHint in ECX unused by the callee, id in EDX, ret 8).
+CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
+{
+    *idx = (unsigned short)id;
+    g_sink2 = (int)ctx;
+    g_fp();
+    return (CKeyHandle *)ctx;
+}
+PIN_FUNC(KeyLookup);

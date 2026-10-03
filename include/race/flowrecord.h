@@ -111,6 +111,7 @@ struct CFlowPartState
     void Init(CPlayerFlow *flow);   // 0x165460 (this=EAX, flow=ECX)
     bool Func_166C30(CKeyCtx *ctx); // 0x166C30 (this=EAX, ret 4)
     void Func_166D60(void *p);      // 0x166D60 (this=EAX, ret 4)
+    bool Func_166C90(CKeyCtx *ctx); // 0x166C90 (this=EAX, ctx=ESI)
     void Update(float dt);          // 0x165940 (this=EAX, ret 4)
     void UpdateReplay(float dt);    // 0x165F30 (this=EBX, ret 4)
     void Func_1659A0(float dt);     // 0x1659A0 (this=ESI, ret 4; not decompiled)
@@ -124,5 +125,12 @@ void Func_162440(void *p, int v);   // 0x162440 (cdecl, camera/cameratuning.cpp)
 extern CFlowRecord g_flowRecords[]; // 0x00737710, stride 0x1050
 extern CFlowCar   *g_flowCars[];    // 0x00731E90
 extern int         g_numFlowCars;   // 0x00731F9C
+
+// A flow entry as the start-of-shot code sees it (0x1654F0): the entry is `this` (EDI).
+struct CMatrix;
+struct CFlowEntryShot : CFlowEntry
+{
+    void StartShot(CFlowPartState *part, CMatrix *out);   // 0x1654F0 (this=EDI, part and out on the stack, ret 8)
+};
 
 #endif

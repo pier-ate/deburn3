@@ -2,6 +2,9 @@
 #include "race/playerflow.h"
 #include "game/racers.h"
 #include "vehicle/entitytable.h"
+#include "race/flowrecord.h"
+#include "core/conv.h"
+#include "app/racetask.h"
 
 // TODO(merge): CRaceObj +0x2E210 (include/game/raceobj.h).
 extern float         g_raceFrameTime;   // 0x004D53B0
@@ -222,4 +225,58 @@ void NotifyLeader()
         return;
     }
     ((CStateMachine *)&g_playerFlows[0])->Notify(0xC, 0);
+}
+
+extern int g_47A100;                    // 0x0047A100 camera mode (2/3 = the flow camera runs)
+extern int g_47A134;                    // 0x0047A134 g_replayCameraBase
+extern int g_47A10C, g_47A110, g_47A0D4, g_47A12C;
+
+// I01 state installed by 0x15900 at owner+0x218 (vtable 0x3A94F8).
+class C_vt_003A94F8 : public CState
+{
+public:
+    virtual void OnMessage(int msg, int context, int a, int b);
+    CgsID m_prevId;                     // +0x18
+};
+
+extern const CStateEntry g_flowStateTable[];    // 0x003A1C68
+extern CEntityMgr g_entityMgr;                  // 0x0060EA00
+
+// FUNCTION: 0x00168260
+void C_vt_003A94F8::OnMessage(int msg, int context, int a, int b)
+{
+    switch (msg) {
+    case STATEMSG_LEAVE:
+        return;
+    case STATEMSG_UPDATE:
+        if (g_47A100 == 2 || g_47A100 == 3)
+            ((CPlayerFlow *)context)->m_camera.Update();
+        return;
+    case STATEMSG_ENTER:
+        m_prevId = ((CState *)a)->m_id;
+        return;
+    }
+}
+
+// FUNCTION: 0x001673e0
+// Sets up a player flow for record `index` and enters its default state (this=ECX, index=EAX).
+void CPlayerFlow::Setup(int index)
+{
+    m_index = index;
+    m_c28 = 0.0f;
+    CStateMachine::Init((int)this, g_flowStateTable, (CStateClock *)&g_entityMgr);
+    ((CFlowPartState *)&m_part)->Init(this);
+    m_c44 = false;
+    m_padC45 = 0;
+    m_c47 = false;
+    m_flags = 0;
+    if (m_index == 0) {
+        g_47A134 = 0;
+        g_47A10C = 0;
+        g_47A110 = 0;
+        g_47A0D4 = 1;
+        g_47A12C = 0;
+    }
+    ((CFlowCameraTrack *)&m_camera)->flow = this;
+    ChangeState(this, 0xBA38E6DC828A38A1ui64, 0);
 }

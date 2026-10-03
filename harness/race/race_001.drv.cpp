@@ -5,6 +5,8 @@
 #include "common/pin.h"
 #include "common/conv.h"
 #include "common/align.h"
+#include "fx/fxtypes.h"
+#include "game/racers.h"
 extern float g_raceFrameTime;
 
 CRaceObj g_race;                        // 0x004A71A0
@@ -21,6 +23,23 @@ bool FlowKindCallback(struct CFlowCbObj *obj, bool *out);
 PIN_FUNC(FlowStepCallback);
 PIN_FUNC(FlowKindCallback);
 
+void FlowResetWeights(CFlowRecord *rec);
+CFlowEntry *FlowFastestEntry(CFlowRecord *rec);
+void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node);
+int FlowScanEntries(CFlowRecord *rec, float t0, float dt);
+CBreakerState g_breakerState;           // 0x00739C60
+float __stdcall FlowEntryScore(struct CFlowEntryS *e, struct CFlowRecordS *rec);
+// 0x194380 LapDistance stand-in: this=ECX preserved, result XMM0 (busy ECX at entry pins this=ECX).
+volatile float g_lapScale;
+volatile int g_lapSink;
+float CRaceProgress::LapDistance()
+{
+    g_lapSink <<= (int)this;
+    return g_lapScale;
+}
+CRaceState g_raceState;
+volatile float g_fsink3;
+int g_pickupState[10];                  // 0x0073A164
 static CFlowPartState *volatile g_updPart;
 extern "C" __declspec(dllexport) void HarnessEntry(int which, CPlayerFlow *flow, CFlowRecord *rec, CFlowNode *node, CKeyCtx *ctx)
 {
@@ -33,6 +52,13 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CPlayerFlow *flow,
     case 4: part->Func_166D60((char *)ctx + 0x80); break;
     case 5: rec->ForCars(); break;
     case 6: rec->Clear(); break;
+    case 8: FlowResetWeights(rec); break;
+    case 9: g_sink = (int)FlowFastestEntry(rec); break;
+    case 10: FlowMoveLeaf((const CVec4 *)ctx, rec, (SSphereNode *)node); break;
+    case 11: g_sink = FlowScanEntries(rec, g_raceFrameTime, *(float *)ctx); break;
+    case 12: g_fsink3 = FlowEntryScore((CFlowEntryS *)node, (CFlowRecordS *)rec); break;
+    case 13: ((CFlowEntryShot *)node)->StartShot(part, (CMatrix *)ctx); break;
+    case 14: g_sink = part->Func_166C90(ctx); break;
     case 7: g_sink = (int)rec->SumWeights(node); g_sink = (int)rec->BestLeaf(node); break;
     }
 }

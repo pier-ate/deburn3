@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
-- **Sonnet batches** (the first with tryfn and the stricter budget): `p25_hud` (9, hud_008/hud_012/strikeout), `p27_race` (10, race_001/race_003).
+- **Sonnet batches** (the first with tryfn and the stricter budget): `p25_hud` (9, hud_008/hud_012/strikeout).
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
@@ -163,6 +163,7 @@ These were carried over from the wave and consolidation notes. They haven't been
   - TUs: C_vt_003ABF4C 2/2, screens_027 2/3, C_vt_003ABE9C 2/3, C_vt_003AC0B8 1/2.
   - Cost: 98 calls.
   - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
+- **Batch p27_race (Sonnet, mid-size): 5/10.** race_001 is 12/20 and race_003 9/13. Cost: 94 calls. The false start 0x164270 (inside 0x164200) was dropped.
 - **Drift resolved: none of it was a regression.**
   - `tools/driftbisect.py` (binary search in scratch worktrees, validated by reproducing C_vt_003AC6F8's 64/80 at 2e92ce9) showed all 43 differing functions already failing at their last edit. They were annotations that never held: 19 TUs, mostly from the wave-4 commit saved at the session limit.
   - `tools/markdrift.py` marked 40 of them NONMATCHING. hud_012 and race_001 were skipped because batches are editing them.

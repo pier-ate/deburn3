@@ -135,6 +135,7 @@ struct CPlayerFlow : CStateMachine
     virtual void Shutdown();            // 0x167BE0 (thunk to CStateMachine::Shutdown 0x1B41F0)
     bool CanContinue();                 // 0x167BF0 (this=ESI)
     float ProgressPercent();            // 0x167E10 (this=EAX, result in XMM0)
+    void Setup(int index);              // 0x1673E0 (this=ECX, index=EAX)
 };
 typedef char CheckSize_CPlayerFlow[sizeof(CPlayerFlow) == 0xC50 ? 1 : -1];
 

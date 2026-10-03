@@ -2576,3 +2576,17 @@ address,name,kind,convention,confidence,source,notes
 0x001989A0,SlamImpl,function,custom (EAX + 3 stack args),low,p26_score,callee of RegisterNetworkSlam
 0x00194600,ScoreLapEvent,function,stdcall (score object on the stack ret 4),low,p26_score,0x47C bytes, not decompiled
 0x003F9D24,g_snapBufferLock,data,,medium,p26_score,CLock taken by CSnapshotBuffer::Prepare (pad +8 = limit copied to snapshot f70)
+0x00163DF0,FlowMoveLeaf,func,"pos=EAX tree=EDI node=ESI caller-pop",matched,src/race/race_001.cpp,"sphere-tree leaf moved; detach+requeue when out of slack; placeholder name"
+0x00164200,FlowEntryScore,func,"__stdcall float(e, rec stack) ret 4",nonmatching,src/race/race_001.cpp,"flow camera entry score; 0x164200-0x164393 (jump table 0x164394); placeholder name"
+0x00164830,FlowFastestEntry,func,"rec=EDX caller-pop",nonmatching,src/race/race_001.cpp,"fastest eligible entry; placeholder name"
+0x001649E0,FlowResetWeights,func,"rec=EDX caller-pop",matched,src/race/race_001.cpp,"zero ten weights and re-sum roots; placeholder name"
+0x001653A0,FlowScanEntries,func,"rec=EDI t0=XMM0 dt=XMM1 returns count",nonmatching,src/race/race_001.cpp,"advance record timer, flag nearest entry, BreakerAddHit; placeholder name"
+0x001654F0,CFlowEntryShot::StartShot,func,"this=EDI part+out stack ret 8",nonmatching,src/race/race_001.cpp,"Select, normalise look, 0x159E80 shot setup; placeholder name"
+0x00164920,CFlowRecord::Func_164920,func,"this=ECX caller-pop",matched,src/race/race_001.cpp,"node with most children of ten at +0x60 stride 0x40"
+0x00166C90,CFlowPartState::Func_166C90,func,"this=EAX ctx=ESI",nonmatching,src/race/race_001.cpp,"true while car is not >3 above key point; placeholder name"
+0x001673E0,CPlayerFlow::Setup,func,"this=ECX index=EAX",matched,src/race/race_003.cpp,"state machine init + part init + default state; placeholder name"
+0x00168260,C_vt_003A94F8::OnMessage,func,thiscall,matched,src/race/race_003.cpp,"slot 0; ENTER stores prev id at +0x18; UPDATE runs flow camera when g_47A100 is 2 or 3"
+0x0017E150,BreakerAddHit,func,"state=EAX car=ECX",guess,,"callee of 0x1653A0 (src/fx/fx_002.cpp, not decompiled)"
+0x001942F0,RacerAhead,func,"b=EDI a=ESI returns AL",guess,,"CRaceProgress comparison used by 0x164200; placeholder name"
+0x00159E80,FlowShotSetup,func,"ECX=1 EDX=pos XMM0=fov + 13 stack dwords ret 0x34",guess,,"flow camera shot setup; placeholder name"
+0x0047A100,g_47A100,data,,guess,src/race/race_003.cpp,"camera mode: 2/3 = flow camera runs"
