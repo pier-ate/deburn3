@@ -186,6 +186,18 @@ byte-identity.
      - CTrafficNode = CRoadNode;
      - overlay views in audio and trackaudio `At<>`;
      - CNetPlayer fields.
+4z. [~] **Small-batch loop, status 2026-10-03 evening:** harness 1,412+ / 1,874 attempted (32.4%+ functions, 9.75% bytes at the last full run). The pipeline:
+   - **Batch agents:** lean Sonnet `decomp-worker`. Cut each batch with `NEW=1 tools/mkbatch.py`, which prefers unstarted TUs, skips falsestarts suspects, and folds RULES.md into the pack. File it with `tools/integrate.py`, staging files **explicitly**.
+   - **Permuter:** runs in the background (resumable); apply its matches with `--apply-matches`. 13 matches so far.
+   - **Opus escalations on shared causes:**
+     - esc1: stack-alignment parity, +5;
+     - esc2: the CRandom step, +10;
+     - esc3: XMM register selection for float parameters (running).
+   - **Queue in build/escalation_queue.txt:**
+     - `Utf8ToUnicode` lea-order (5 functions);
+     - the gamemodes `volatile` hack;
+     - header name clashes: CListener, FeDrawIconText, aidriver `Slot5`.
+   - **Fresh small functions remain mostly in the front end;** cg1, gamemodes, net, fx, app, debug and hud are nearly exhausted at under 0x100. Next: raise MAXSIZE to 0x180 for fresh TUs, then a consolidation pass.
 4a. [x] **Pilot done** (docs/research/pilot-models.md). Sonnet used about 75k tokens per match against about 46k for Opus, and matched 38% of what it attempted against 67%. The pilot was confounded: the "Opus" small batches actually ran on Sonnet, because agent definitions load at session start. **The user confirmed Sonnet in small fresh batches** (2026-10-03). Opus is only for escalations, headers and research. See docs/research/inference-cost.md. Batches are cut from `tools/workqueue.py`. Keep only a few agents running at once, in distinct subsystems.
 4b2. [x] **Wave 4 Sonnet pass DONE** (all 8 agents and the frontend-online helpers integrated; harness 988/1356 at 10ed56a). Most of each group's list is still unattempted and goes to the Opus small-batch rounds (decomp-worker instructions; 9 agents; prompts in build/w4s_<KEY>.txt; TU lists in build/wave4_remaining.json; pilot TUs excluded; functions of 0x600 bytes and over deferred). Agent IDs:
    - A: a868ad1815f2866db
