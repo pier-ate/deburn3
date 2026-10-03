@@ -1807,3 +1807,5 @@ address,name,kind,convention,confidence,source,notes
 0x0012ACC0,CPartFx::Func_12ACC0,func,"this=eax part=ecx a,t=stack ret 8",likely,src/physics/physics_002.cpp,nonmatching
 0x0012AD10,CPartFx::Func_12AD10,func,"this=eax part=ecx a,t=stack ret 8",likely,src/physics/physics_002.cpp,nonmatching
 0x0014ECB0,TrackAudioPlayAt,func,"ta=eax pos=ebx t=xmm0",likely,disasm,audio_015 range; reads ebx without saving
+0x00197920,CRaceProgress::Func_197920,func,"this=ecx arg=edx",likely,harness/gamemodes/gamemodes_007.drv.cpp,called by 0x273D0
+0x00026CC0,C_vt_003A9B18::Func_26CC0,func,"this=ecx ret al",likely,harness/gamemodes/gamemodes_007.drv.cpp,called by 0x243D0
