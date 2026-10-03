@@ -6,6 +6,9 @@
 #include "vehicle/netsnapshot.h"
 #include "net/netvoice.h"
 #include "core/conv.h"
+#include "core/vec4.h"
+#include "render/water.h"
+#include "audio/trackaudio.h"
 
 // 0x005A3760: the lobby clock base (the front end's g_fe_5A375A+0x6 in onlinefe.h; a dword here).
 extern int g_netClockBase;
@@ -186,4 +189,245 @@ void CNetPlayerVt::Reset()
     m_24 = -1;
     m_28 = -1;
     ((CNetPlayer *)this)->Func_1B7380();
+}
+
+// FUNCTION: 0x000ff090
+// Componentwise absolute value (result slot in EAX, the vector pushed).
+CVec4 AbsVec(const CVec4 &a)
+{
+    int mask = 0x7fffffff;
+    CVec4 r;
+    __asm {
+        mov     esi, a
+        movss   xmm0, mask
+        shufps  xmm0, xmm0, 0
+        andps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+}
+
+// FUNCTION: 0x000ff0e0
+// Dot product of two unit vectors, clamped to [-1, 1] (a = EAX, b = ECX, result in XMM0).
+float ClampedDot(const CVec4 &a, const CVec4 &b)
+{
+    return ClampF(b.Dot(a), -1.0f, 1.0f);
+}
+
+// Four rows of a 4x4 matrix.
+struct SMat4
+{
+    CVec4 r[4];
+};
+
+// An object holding a current matrix (+0x70) and a pointer to its master copy (+0x204).
+struct SMatHolder
+{
+    char   pad[0x70];
+    SMat4  m_cur;           // +0x70
+    char   pad_b0[0x204 - 0xb0];
+    SMat4 *m_master;        // +0x204
+};
+
+// FUNCTION: 0x000ffbf0
+// Stores a matrix as the master, copies it to the current matrix and renormalises that.
+void SetMasterMatrix(const SMat4 *src, SMatHolder *h)
+{
+    *h->m_master = *src;
+    h->m_cur = *h->m_master;
+    NormaliseLook((struct CMatrix *)&h->m_cur);
+}
+
+// A pair of identity matrices, three zero rows and two flag bytes (0xC0 bytes; sixteen of them
+// from session+0x3B70).
+struct SMatPair
+{
+    SMat4         a;        // +0x00
+    SMat4         b;        // +0x40
+    CVec4         z[3];     // +0x80
+    unsigned char m_b0;     // +0xB0
+    unsigned char m_b1;     // +0xB1
+    void Init();
+};
+
+// FUNCTION: 0x000ffd50
+void SMatPair::Init()
+{
+    a.r[0].v = g_vecX.v;
+    a.r[1].v = g_vecY.v;
+    a.r[2].v = g_vecZ.v;
+    a.r[3].v = g_vecOrigin.v;
+    b.r[0].v = g_vecX.v;
+    b.r[1].v = g_vecY.v;
+    b.r[2].v = g_vecZ.v;
+    b.r[3].v = g_vecOrigin.v;
+    z[0].v = _mm_setzero_ps();
+    z[1].v = _mm_setzero_ps();
+    z[2].v = _mm_setzero_ps();
+    m_b0 = 0xff;
+    m_b1 = 0;
+}
+
+// Ring of sixteen 0x240-byte entries at +0x176C with the count after them (+0x3B6C).
+struct SRingEntry
+{
+    char           data[0x26];
+    unsigned short m_stamp;     // +0x26
+    char           rest[0x240 - 0x28];
+};
+
+struct SEntryRing
+{
+    char       pad[0x5dc];
+    int        m_5dc;           // +0x5DC (-1 = none)
+    char       pad5e0[0x176c - 0x5e0];
+    SRingEntry m_e[16];         // +0x176C
+    int        m_count;         // +0x3B6C
+
+    void Push(const SRingEntry *e);
+};
+
+// FUNCTION: 0x00100e80
+// Appends an entry unless it is older than the stamp at +0x5DC (16-bit wrapped compare).
+void SEntryRing::Push(const SRingEntry *e)
+{
+    if (m_5dc != -1) {
+        unsigned short mine = (unsigned short)m_5dc;
+        unsigned short stamp = e->m_stamp;
+        if (stamp >= 0x5555 || mine <= 0xaaaa) {
+            if (mine < 0x5555 && stamp > 0xaaaa)
+                return;
+            if (stamp <= mine)
+                return;
+        }
+    }
+    m_e[m_count] = *e;
+    m_count++;
+    if (m_count >= 16)
+        m_count = 0;
+}
+
+// A record kept per peer (only the fields the two copies below touch).
+struct SPeerRec
+{
+    char           pad0[0x08];
+    int            m_08;            // +0x08
+    int            m_0c;            // +0x0C
+    char           pad10[0x3c - 0x10];
+    int            m_3c;            // +0x3C
+    char           pad40[0x68 - 0x40];
+    int            m_68;            // +0x68
+    char           pad6c[0x84 - 0x6c];
+    int            m_84;            // +0x84
+    int            m_88;            // +0x88
+    int            m_8c;            // +0x8C
+    int            m_90;            // +0x90
+    unsigned char  m_94;            // +0x94
+    unsigned char  m_95;            // +0x95
+    char           pad96[2];
+    int            m_98;            // +0x98
+    char           pad9c[4];
+    unsigned char  m_a0, m_a1, m_a2;    // +0xA0
+};
+
+// The packed form (0x30 bytes).
+struct SPeerMsg
+{
+    unsigned char  m_tag;           // +0x00 (1 on write)
+    unsigned char  m_a0, m_a1, m_a2;    // +0x01
+    int            m_04;            // +0x04
+    int            m_08;            // +0x08
+    int            m_0c;            // +0x0C
+    int            m_10;            // +0x10
+    int            m_14;            // +0x14
+    int            m_18;            // +0x18
+    int            m_1c;            // +0x1C
+    int            m_20;            // +0x20
+    int            m_24;            // +0x24
+    unsigned char  m_28, m_29;      // +0x28
+    char           pad2a[2];
+    int            m_2c;            // +0x2C
+};
+
+// FUNCTION: 0x00102b80
+// Packs a peer record into its message form (record ECX, message EAX).
+void PackPeer(SPeerMsg *m, const SPeerRec *r)
+{
+    m->m_tag = 1;
+    m->m_a0 = r->m_a0;
+    m->m_a1 = r->m_a1;
+    m->m_a2 = r->m_a2;
+    m->m_04 = r->m_08;
+    m->m_08 = r->m_0c;
+    m->m_0c = r->m_3c;
+    m->m_10 = r->m_68;
+    m->m_1c = r->m_88;
+    m->m_18 = r->m_84;
+    m->m_20 = r->m_8c;
+    m->m_24 = r->m_90;
+    m->m_28 = r->m_94;
+    m->m_29 = r->m_95;
+    m->m_2c = r->m_98;
+}
+
+// FUNCTION: 0x00102c00
+// The reverse: unpacks a message into a peer record (record EAX, message ECX).
+void UnpackPeer(const SPeerMsg *m, SPeerRec *r)
+{
+    r->m_a0 = m->m_a0;
+    r->m_a1 = m->m_a1;
+    r->m_a2 = m->m_a2;
+    r->m_0c = m->m_08;
+    r->m_3c = m->m_0c;
+    r->m_68 = m->m_10;
+    r->m_88 = m->m_1c;
+    r->m_84 = m->m_18;
+    r->m_8c = m->m_20;
+    r->m_90 = m->m_24;
+    r->m_94 = m->m_28;
+    r->m_95 = m->m_29;
+    r->m_98 = m->m_2c;
+}
+
+// A message carrying a variable-length payload (type 0x13): size at +0x10, an extra value at
+// +0x14, data from +0x18.
+struct CNetMsgBlob : CNetMsgHeader
+{
+    unsigned size;                  // +0x10
+    int      m_14;                  // +0x14
+    char     data[1];               // +0x18
+
+    void Post(unsigned n, const void *src, int v);
+};
+
+// FUNCTION: 0x001043b0
+void CNetMsgBlob::Post(unsigned n, const void *src, int v)
+{
+    CONV_STACK(src);
+    CONV_STACK(v);
+    memcpy(data, src, n);
+    m_14 = v;
+    size = n;
+    unsigned short clock = (unsigned short)g_netClock;
+    if (clock == 0xffff)
+        clock = 0;
+    if (flags & NETMSG_STALE)
+        flags &= ~NETMSG_STALE;
+    stamp = clock;
+    type = 0x13;
+    reliable = 1;
+    flags |= NETMSG_PENDING;
+}
+
+// FUNCTION: 0x00101080 (NONMATCHING original takes the ring in EBX (no push ebx) and plain ret; mine puts it on the stack with push ebx; tried: member, free, swapped params, early-else, hoisted count, caller keeps ring live)
+// Removes an entry by moving the last one into its place.
+void RemoveEntry(SRingEntry *e, SEntryRing *r)
+{
+    int idx = (int)(e - r->m_e);
+    if (idx == r->m_count - 1) {
+        r->m_count = r->m_count - 1;
+        return;
+    }
+    r->m_e[idx] = r->m_e[r->m_count - 1];
+    r->m_count--;
 }

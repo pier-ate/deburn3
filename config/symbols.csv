@@ -1871,3 +1871,13 @@ address,name,kind,convention,confidence,source,notes
 0x000276C0,CModeSlots::ResetSlots,function,thiscall,high,p2_gm,returns true
 0x00027670,CModeSlots::ResetSlotsAndFlag,function,thiscall,high,p2_gm,also sets m_05
 0x0060EA24,g_60EA24,data,int,low,p2_gm,set to 1/2/5 by the slot helpers and 0x269D0
+0x000FF090,AbsVec,function,custom(stack a; ret slot EAX),medium,p2_net,componentwise fabs of CVec4
+0x000FFBF0,SetMasterMatrix,function,custom(ECX=src EDX=holder),medium,p2_net,copy 4x4 to holder+0x204 master then to +0x70 then NormaliseLook
+0x000FFD50,SMatPair::Init,function,custom(EAX=this),medium,p2_net,identity pair + zero rows 0xC0-byte record
+0x00100E80,SEntryRing::Push,function,custom(EAX=this ECX=entry),medium,p2_net,ring of 16 0x240-byte entries at +0x176C count +0x3B6C
+0x00101080,RemoveEntry,function,custom(EAX=entry EBX=ring),medium,p2_net,swap-remove from ring
+0x00102B80,PackPeer,function,custom(EAX=msg ECX=rec),medium,p2_net,0x30-byte peer message pack
+0x00102C00,UnpackPeer,function,custom(EAX=rec ECX=msg),medium,p2_net,peer message unpack
+0x001043B0,CNetMsgBlob::Post,function,custom(EAX=this EDX=size; ret 8),medium,p2_net,type 0x13 blob message
+0x000FE170,HandleSnapBlock,function,cdecl,medium,p2_net,snapshot block receive handler (msg unused session)
+0x000FE1E0,HandleMark,function,cdecl,medium,p2_net,sets player+0x4F5 (unused msg session)

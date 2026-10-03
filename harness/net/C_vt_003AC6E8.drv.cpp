@@ -6,6 +6,8 @@
 #include "net/netvoice.h"
 #include "net/voip_standins.h"
 #include <string.h>
+#include "core/vec4.h"
+#include "audio/trackaudio.h"
 
 struct SRec16 { int a, b, c, d; };
 struct SObjD0 { char pad[0xd0]; SRec16 rec; SRec16 GetRec() const; };
@@ -68,6 +70,30 @@ public:
 void CNetPlayerVt::Vfn00() {}
 CNetPlayerVt g_vtKeep;      // keeps the vtable (and Reset) alive
 
+// 0xFF090.. new targets
+CVec4 AbsVec(const CVec4 &a);
+struct SMat4 { CVec4 r[4]; };
+struct SMatHolder { char pad[0x70]; SMat4 m_cur; char pad_b0[0x204 - 0xb0]; SMat4 *m_master; };
+void SetMasterMatrix(const SMat4 *src, SMatHolder *h);
+struct SMatPair { SMat4 a; SMat4 b; CVec4 z[3]; unsigned char m_b0; unsigned char m_b1; void Init(); };
+struct SRingEntry { char data[0x26]; unsigned short m_stamp; char rest[0x240 - 0x28]; };
+struct SEntryRing { char pad[0x5dc]; int m_5dc; char pad5e0[0x176c - 0x5e0]; SRingEntry m_e[16]; int m_count; void Push(const SRingEntry *e); };
+void RemoveEntry(SRingEntry *e, SEntryRing *r);
+struct SPeerRec { char pad[0xa3]; };
+struct SPeerMsg { char pad[0x30]; };
+void PackPeer(SPeerMsg *m, const SPeerRec *r);
+void UnpackPeer(const SPeerMsg *m, SPeerRec *r);
+struct CNetMsgBlob : CNetMsgHeader { unsigned size; int m_14; char data[1]; void Post(unsigned n, const void *src, int v); };
+
+// NormaliseLook (0x40AE0, matched in water.cpp; ret 4): stand-in
+void __stdcall NormaliseLook(struct CMatrix *m) { CONV_STACK(m); g_escape = m; g_fp(); }
+PIN_FUNC(NormaliseLook);
+CVec4 g_vecOrigin;
+const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
+const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
+const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
+float ClampedDot(const CVec4 &a, const CVec4 &b);
+
 // no direct callers: address-taken
 void (*volatile g_clr)(CNetPlayer *) = ClearPlayerFlag4B0;
 
@@ -87,4 +113,17 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     SRec16 r1 = r, r2 = r;
     PushRec(&r1, &r2, (CNetRecQueue *)obj, ((unsigned char *)obj)[0x2429], *(int *)(obj + 0x204));
     PushRec(&r1, &r2, (CNetRecQueue *)obj, 0, *(int *)(obj + 0x208));
+    CVec4 va = AbsVec(*(CVec4 *)obj);
+    g_sink += (int)va.x;
+    g_sink += (int)ClampedDot(va, *(CVec4 *)(obj + 16));
+    SetMasterMatrix((SMat4 *)obj, (SMatHolder *)p);
+    ((SMatPair *)obj)->Init();
+    SEntryRing *ring = (SEntryRing *)obj;
+    ring->Push((SRingEntry *)p);
+    RemoveEntry((SRingEntry *)h, ring);
+    g_sink += ring->m_count;
+    SPeerMsg msg;
+    PackPeer(&msg, (SPeerRec *)obj);
+    UnpackPeer(&msg, (SPeerRec *)obj);
+    ((CNetMsgBlob *)m)->Post(s, obj, *(int *)(obj + 4));
 }
