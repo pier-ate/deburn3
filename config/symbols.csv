@@ -1667,3 +1667,23 @@ address,name,kind,convention,confidence,source,notes
 0x0040B318,g_audioStreamPool,data,,likely,src/audio/audio_020.cpp,CSoundMgr+8
 0x004A1BE0,g_rand4A1BE0,data,,likely,src/audio/audio_020.cpp,CRandom used by the music shuffle
 0x005A8A08,kSongSizeScale,data,,likely,src/audio/audio_020.cpp,46.4399 float copied by XCU 0x2BE780
+0x001A2860,CTrafficWorld::SetLaneByKey,func,"this on stack ret 0x10",matched,src/world/trafficmodels.cpp,"g_laneKeys (0x4D2408 pairs) -> g_laneValues (0x4D2A08) into world+0x34420[slot]"
+0x001A5F40,CTrafficNode::GetTypeInfo,func,"this=eax ret edx:eax",matched,src/world/trafficmodels.cpp,"8-byte entry of g_trafficWorld.m_data chosen by links flags"
+0x001A5F90,CSpawnWeights::Pick,func,"this=esi ret al",likely,src/world/trafficmodels.cpp,"NONMATCHING RNG step; weighted pick of 8 byte weights"
+0x001A5D70,CTrafficNode::Clear,func,"this=esi",matched,src/world/trafficmodels.cpp,
+0x001A4420,AddDriverToBatch,func,"cdecl 3 stack",likely,src/world/trafficmodels.cpp,"NONMATCHING 3 lines; appends driver matrix rows 0-2 and an id to a batch (count at +0x9B0)"
+0x001A6610,CTrafficNode::CanUse,func,"this=edx point=ecx stack link,side ret 8",matched,src/world/trafficmodels.cpp,
+0x001A6860,CTrafficNode::NextTable,func,"this=esi eax=base ecx=offset edi=out stack minus ret 4",matched,src/world/trafficmodels.cpp,
+0x001A0B00,UpdateLaneLink,func,"eax=path edx=offset esi=car",matched,src/world/trafficmodels.cpp,
+0x001A5DC0,CTrafficNode::RandomTime,func,"this=edx stack group,slot,add ret 0xC ret st0",likely,src/world/trafficmodels.cpp,"NONMATCHING RNG step"
+0x001A6590,CTrafficNode::PickSlot,func,"this=esi edx=group stack scale ret 4",likely,src/world/trafficmodels.cpp,"NONMATCHING RNG step"
+0x001A5FE0,CTrafficNode::StepLinks,func,"this on stack ret 0xC",matched,src/world/trafficmodels.cpp,
+0x001A5880,CTrafficNode::UpdateLinks,func,"this=esi al=all stack a,b,c,flag ret 0x10",likely,src/world/trafficmodels.cpp,"NONMATCHING push esi placement"
+0x001A1000,CarCheckLane,func,"ecx=car edx=v ebx=p4c edi=p48 stack entry ret 4",likely,harness/world/trafficmodels.standins.cpp,"not decompiled; random pick over lane-entry percentages"
+0x001A5C70,CTrafficNode::AdvanceLink,func,"stack node ret 4 ebx=link xmm0=t",likely,harness/world/trafficmodels.standins.cpp,"not decompiled"
+0x001A5910,CTrafficNode::StepLink,func,"this=eax stack link,a,b,c ret 0x10",likely,harness/world/trafficmodels.standins.cpp,"not decompiled"
+0x001A6070,RunLink,func,"ebx=link edi=node eax=pos edx=point 4 stack ret 0x10",likely,harness/world/trafficmodels.standins.cpp,"not decompiled (0x51D bytes)"
+0x004D2408,g_laneKeys,data,,likely,src/world/trafficmodels.cpp,"128 pairs of ints"
+0x004D2A08,g_laneValues,data,,likely,src/world/trafficmodels.cpp,"128 ints"
+0x00625BAC,g_laneEntries,data,,likely,src/world/trafficmodels.cpp,"8-byte lane entries {int; CLaneInfo*}"
+0x00752D80,g_trafficFrozenFlag,data,,guess,src/world/trafficmodels.cpp,"byte; selects the fixed step in UpdateLinks"

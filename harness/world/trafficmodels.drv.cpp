@@ -1,5 +1,7 @@
 // Harness driver for src/world/trafficmodels.cpp.
 #include "world/trafficnet.h"
+#include "world/trafficnode.h"
+#include "world/roadnet.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -13,6 +15,16 @@ void CTrafficCar::GetFrame(float t, CTrafficFrame *out) { g_sink = (int)t + (int
 char g_trafficFrozen2;
 char g_driverMgr[0x100];
 void RestartDriver(void *mgr, CTrafficDriver *car) { g_fp(); g_sink = (int)mgr + (int)car; g_fp(); g_sink += (int)car; }
+unsigned char g_trafficFrozenFlag;
+extern const float kTrafficFixedStep;
+const float kTrafficFixedStep = 0.5f;
+CTrafficPath g_trafficPaths[64];
+CLaneEntry g_laneEntries[16];
+CRoadNetwork g_roadNet;
+int g_laneKeys[128][2];
+int g_laneValues[128];
+CRandom g_trafficRandom;
+void (*volatile g_addfn)(CTrafficDriver *, int, CDriverBatch *) = AddDriverToBatch;
 int (*volatile g_cmp)(const void *, const void *);
 
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDriver *d, int side, unsigned short idx)
@@ -28,6 +40,24 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     c->Unlink();
     g_trafficWorld.FreeRoute(c);
     g_trafficWorld.ReleaseCar(d, side != 0);
+    g_trafficWorld.SetLaneByKey(side, idx, side + 1);
+    CTrafficNode *node = (CTrafficNode *)d;
+    unsigned __int64 ti = node->GetTypeInfo();
+    g_sink += (int)ti + (int)(ti >> 32);
+    CSpawnWeights *sw = (CSpawnWeights *)c;
+    g_sink += sw->Pick();
+    node->Clear();
+    node->m_00[0] = node->GetTypeInfo() != 0;
+    g_sink += node->PickSlot(side, (float)idx);
+    g_sink += (int)node->RandomTime(side, idx, (float)side);
+    g_sink += node->CanUse(side, idx, side + 3);
+    unsigned char cur;
+    g_sink += (int)node->NextTable(side, (unsigned char)idx, side != 0, &cur);
+    g_sink += cur;
+    node->StepLinks(side, idx);
+    node->UpdateLinks(side != 0, idx, side, (float)idx, idx != 0);
+    UpdateLaneLink((CPathLanes *)node, side, c);
+    AddDriverToBatch(d, side, (CDriverBatch *)c);
     g_cmp = CompareByFloat4;
     g_cmp = CompareByKeyByte9;
 }

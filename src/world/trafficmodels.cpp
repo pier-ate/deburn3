@@ -7,6 +7,8 @@
 #include "core/hconst/h5.h"
 #include "world/trafficnet.h"
 #include "core/conv.h"
+#include "world/trafficnode.h"
+#include "world/roadnet.h"
 
 // ---------------------------------------------------------------------------------------------
 // CTrafficCar (lane record)
@@ -197,4 +199,194 @@ int CompareByKeyByte9(const void *a, const void *b)
     char x = ((const char *)a)[9];
     char y = ((const char *)b)[9];
     return (x >= y) ? 1 : -1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// r1_world additions
+
+// 0x004D2408 (pairs) / 0x004D2A08: lookup of a lane value by a two-word key.
+extern CRoadNetwork g_roadNet;               // 0x006137E0's network view (this is dropped by FindLinkAfter)
+extern unsigned char g_trafficFrozenFlag;    // 0x00752D80
+extern const float kTrafficFixedStep;        // 0x003B1770
+extern int g_laneKeys[128][2];
+extern int g_laneValues[128];
+
+// FUNCTION: 0x001a2860
+void CTrafficWorld::SetLaneByKey(int keyA, int keyB, int slot)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(keyA);
+    CONV_STACK(keyB);
+    CONV_STACK(slot);
+    for (int i = 0; i < 128; i++) {
+        if (keyA == g_laneKeys[i][0] && keyB == g_laneKeys[i][1]) {
+            ((int *)this)[0x34420 / 4 + slot] = g_laneValues[i];
+            return;
+        }
+    }
+}
+
+// FUNCTION: 0x001a5f40
+unsigned __int64 CTrafficNode::GetTypeInfo()
+{
+    const unsigned __int64 *t = (const unsigned __int64 *)g_trafficWorld.m_data;
+    unsigned char f = m_links->m_flags;
+    if (f & 1)
+        return t[0];
+    if (f & 2)
+        return t[1];
+    if (f & 4)
+        return t[2];
+    if (f & 8)
+        return t[3];
+    if (f & 0x10)
+        return t[4];
+    return 0;
+}
+
+// FUNCTION: 0x001a5f90 (NONMATCHING the random step schedules its loads differently: original movsx [a+2] first, then a, then b; the rest of the body matches; tried: Int(), explicit expressions in both operand orders, sum before/after the divide, int/unsigned r, for-loop)
+unsigned char CSpawnWeights::Pick()
+{
+    int sum = 0;
+    unsigned r = g_trafficRandom.Int() % 100;
+    unsigned char i = 0;
+    do {
+        sum += weight[i];
+        if ((int)r <= sum)
+            return i;
+        i++;
+    } while (i < 8);
+    return i;
+}
+
+// FUNCTION: 0x001a5d70
+void CTrafficNode::Clear()
+{
+    for (int i = 0; i < 4; i++) {
+        m_00[i] = 0;
+        m_times[i] = 0;
+        m_tables[i] = 0;
+        m_110[i] = 0;
+        m_30[i] = 0;
+        for (int j = 0; j < 7; j++)
+            m_9c[i][j] = 0;
+    }
+    m_links = 0;
+}
+
+// FUNCTION: 0x001a4420 (NONMATCHING row 0 is stored through the folded [ecx+eax+0x7D0] before the dst lea; mine does the lea first, 3 lines differ; tried: direct stores, CMatrix local, CMatrix3 local copy, struct copy, CVec4 temp (best), split row-0 store)
+void AddDriverToBatch(CTrafficDriver *driver, int id, CDriverBatch *batch)
+{
+    CVec4 t;                            // the aligned temporary gives the original's ebp frame
+    CMatrix3 *dst = &batch->matrices[batch->count];
+    t.v = driver->m_matrix.row[0].v;
+    dst->row[0].v = t.v;
+    t.v = driver->m_matrix.row[1].v;
+    dst->row[1].v = t.v;
+    t.v = driver->m_matrix.row[2].v;
+    dst->row[2].v = t.v;
+    batch->ids[batch->count] = id;
+    batch->count++;
+}
+
+// FUNCTION: 0x001a6610
+bool CTrafficNode::CanUse(int link, int side, int point)
+{
+    int index = m_links->path[link];        // an int table: the 0xFF test is a full-width compare
+    CTrafficPath *path = (index == 0xFF) ? 0 : &g_trafficPaths[index];
+    if (point >= path->curve.m_table->count)
+        return false;
+    if (point == 0 && m_scripted)
+        return true;
+    if (g_trafficWorld.TestEdgeBit(side, (unsigned short)(path->laneBase + point)))
+        return false;
+    return true;
+}
+
+// FUNCTION: 0x001a6860
+CDistanceTable *CTrafficNode::NextTable(int base, unsigned char offset, bool minus, unsigned char *outCursor)
+{
+    int i = minus ? base - offset : base + offset;
+    if (m_tables[i]->count <= 0) {
+        *outCursor = 0xFF;
+        return 0;
+    }
+    *outCursor = m_cursor[i];
+    m_cursor[i]++;
+    m_cursor[i] = m_cursor[i] % m_tables[i]->count;
+    if (m_tables[i] == 0)
+        *outCursor = 0xFF;
+    return m_tables[i];
+}
+
+// FUNCTION: 0x001a0b00
+void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car)
+{
+    if (car->m_flags & CARFLAG_PENDING_LINK)
+        return;
+    for (int i = 0; i < path->numLanes; i++) {
+        const CLaneEntry *entry = &g_laneEntries[path->lane[i]];
+        if (entry->info->key == (int)car->pathParam + 4 + offset) {
+            if (CarCheckLane(car, car->m_4D, &car->m_4C, &car->m_48, entry))
+                car->m_flags |= CARFLAG_PENDING_LINK;
+            else
+                car->m_flags &= ~CARFLAG_PENDING_LINK;
+            return;
+        }
+    }
+}
+
+// FUNCTION: 0x001a5dc0 (NONMATCHING the inline RNG step: the game loads the high half (movsx [a+2]) first and then a, then b, using only EAX/ECX, so `this` arrives in EDX; mine uses EDX for the step and takes `this` on the stack. Everything after the step matches; tried: pointer to g_trafficRandom, Int()-style step, (short) high-half forms, hoisting the divide)
+float CTrafficNode::RandomTime(int group, int slot, float add)
+{
+    g_trafficRandom.a = (g_trafficRandom.a << 16) + (g_trafficRandom.a >> 16) + g_trafficRandom.b;
+    g_trafficRandom.b = g_trafficRandom.a + g_trafficRandom.b;
+    float base = 60.0f / m_times[group][slot];
+    float r = (float)(unsigned)g_trafficRandom.a * kRandScale - 0.5f;
+    float jitter = (r + r) * base;          // a separate statement stops the compiler factoring base out
+    return jitter * 0.3f + base + add;
+}
+
+// FUNCTION: 0x001a6590 (NONMATCHING the inline RNG step schedules differently (see 0x1A5DC0); the rest of the body matches; tried: only the shapes noted at 0x1A5DC0)
+int CTrafficNode::PickSlot(int group, float scale)
+{
+    g_trafficRandom.a = (g_trafficRandom.a << 16) + (g_trafficRandom.a >> 16) + g_trafficRandom.b;
+    g_trafficRandom.b = g_trafficRandom.a + g_trafficRandom.b;
+    float limit = (float)(unsigned)g_trafficRandom.a * kRandScale * scale;
+    float sum = 0.0f;
+    for (int i = 0; i < 6; i++) {
+        if (i == 11)
+            continue;
+        sum += m_times[group][i];
+        if (sum > limit)
+            return i;
+    }
+    return 1;
+}
+
+// FUNCTION: 0x001a5fe0
+void CTrafficNode::StepLinks(int a, int b)
+{
+    CONV_STACK_THIS();
+    for (int k = 0; k < m_links->numLinks; k++) {
+        int index = m_links->path[k];
+        CTrafficPath *path = (index == 0xFF) ? 0 : &g_trafficPaths[index];
+        int pos = m_links->point[k];
+        int outPoint, outPos;
+        if (!g_roadNet.FindLinkAfter((const CJunction *)path, pos, &outPoint, &outPos))
+            outPos = path->curve.m_table->count - 1;
+        RunLink(k, this, pos, outPos, 0, a, b, 0);
+    }
+}
+
+// FUNCTION: 0x001a5880 (NONMATCHING the original pushes `this` for AdvanceLink before the frozen-flag branch (push esi; jne); mine pushes it after the join; 3 lines differ; tried: ternary, local step, if-override, reversed test, member vs stdcall callee, while loop)
+void CTrafficNode::UpdateLinks(bool all, int a, int b, float c, bool flag)
+{
+    if (all) {
+        for (int i = 0; i < m_links->numLinks; i++)
+            AdvanceLink(this, i, g_trafficFrozenFlag ? kTrafficFixedStep : c);
+    } else if (m_scripted || !flag) {
+        for (int i = 0; i < m_links->numLinks; i++)
+            StepLink(i, a, b, c);
+    }
 }

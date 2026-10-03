@@ -66,6 +66,7 @@ public:
     void AdvanceRouteCursor();                          // 0x1A3A10 (this=EAX)
     void FreeRoute(CTrafficCar *route);                 // 0x1A3A80 (this=ECX, route=EAX)
     void ReleaseCar(CTrafficDriver *car, bool restart); // 0x1A3970 (this=ESI, car=EAX, ret 4)
+    void SetLaneByKey(int keyA, int keyB, int slot);    // 0x1A2860 (this on the stack, ret 0x10)
 };
 extern CTrafficWorld g_trafficWorld;                    // 0x006137E0 (same object as g_trafficNet)
 
