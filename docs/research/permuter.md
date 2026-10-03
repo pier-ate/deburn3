@@ -26,6 +26,10 @@ python tools/permuter.py track/gamedata 0x2d530 --out build/permuter_dev --no-ad
   `--no-precheck` builds every variant without the static checks, and `--no-adapt` keeps the mutator weights
   fixed. Both exist for comparisons; see [Build failures](#build-failures-type-aware-mutators-2026-10-03).
 - The run stops at `--time`, at `--iters`, or at score 0.
+- **Tidy pass** (on by default; `--no-tidy` turns it off): after an exact match, before `match.cpp` is written or
+  applied, the match is cleaned toward the original text (see [Tidy pass](#tidy-pass)). The raw match is kept as
+  `match.raw.cpp`. `--tidy FILE [--orig FILE|none]` runs only the pass on a stored `match.cpp`, prints the
+  before/after diff, and writes `tidied.cpp` and `tidied.body.txt` under `--out`.
 - Outputs go in `build/permuter/<tu>__<va>/`:
 
   | File | Contents |
@@ -63,6 +67,7 @@ or the XBE:
 | `check.py` | Static checks run on a mutated tree before it is built |
 | `source.py` | Finds a function definition after an anchor, parses its signature |
 | `search.py` | The `Adapter` interface and the hill-climbing `Search` |
+| `tidy.py` | The tidy pass over an exact match (below) |
 
 `tools/permuter.py` is the Burnout 3 adapter (`B3Adapter`) and the CLI. An adapter supplies:
 - `source()`: the source text;
@@ -73,7 +78,8 @@ or the XBE:
 - `evaluate(text, workdir, show)`: returns `(score, timings, diff)` or raises `BuildFailed`;
 - `apply()` (optional).
 
-Porting the tool to another compiler or project means writing a new adapter.
+Porting the tool to another compiler or project means writing a new adapter. The tidy pass uses only
+`evaluate` and the typer.
 
 **Building.** Each worker writes its variant of the TU to its own `w<N>/` directory and compiles it with
 `harness.compile_obj`. The TU's own directory is passed as an extra `/I` ahead of `include/` and `harness/`,
@@ -197,6 +203,46 @@ The R-RNG step order, the ICF folds and the parameter conventions set by stand-i
 if it has **the same or a better score and fewer tokens**. The phase takes 25% of `--time`, clamped to
 20–120 s; set it with `--cleanup S`, where 0 turns it off. It also stops after 12 × jobs compiled misses in a
 row.
+
+## Tidy pass
+
+A matching variant carries cosmetic noise that doesn't affect codegen: redundant casts
+(`((CTrafficDriver *) driver)->x`), `++x;` for `x++;`, yoda compares (`-1 == index`), extra parentheses
+(`0 == (a[i])`), braces round single statements, and `(T *) p` spacing. `permuter_core/tidy.py` removes it with the
+score as the oracle. It is greedy and one change at a time, so it costs about one build per candidate (4–8 builds,
+6–11 s on the validation cases). The caller passes `score(body) -> int | None`; in the B3 adapter that is
+`evaluate`. The result is built once more as a check, and the raw match is kept if that isn't 0.
+
+1. **Guided reverts.** Statements of the match are paired with statements of the ORIGINAL body, aligned by kind
+   and token similarity (ratio ≥ 0.4). For each pair that differs, the original's form of each expression
+   (`toks`, `cond`, `init`, `inc`) is tried whole, then hunk by hunk with a token diff. A revert is kept when the
+   score stays 0. Statements that end up equal to the original's are pinned.
+2. **Generic normalisations**, on expressions not pinned. Each is kept only if the score stays 0:
+   - drop a cast whose target type equals the operand's type (`Ctx.guess` from `typeinfo.py`);
+   - drop parentheses round an atom or postfix chain, or round a whole operand
+     (`= (x);`, `((x))`, `(a)->f`);
+   - turn `const op x` into `x op' const`;
+   - `++x;` → `x++;`.
+3. **Text-only finishing**, with no builds. Arms that had no braces in the original lose them again, using
+   `S.nb`, which the parser sets and `render_body(root, nb=True)` honours when the arm is one simple statement
+   and no dangling `else` could bind to it. Cast spacing follows the original's majority style. The tool then
+   builds the final text once.
+
+The pass changes only what the score allows. It never touches temporaries, copies or other non-cosmetic search
+residue (the cleanup phase does that), and it can't make a variant more natural than the original text.
+
+**Validation (2026-10-03, `--jobs 2`).** Stored matches were copied to `build/permuter_tidy/`, and the pass was run
+with `--tidy`. The function body is built inside the current `src/<tu>.cpp`. Both still score 0.
+
+| Match | Reference | Result |
+|---|---|---|
+| 0x1A4420 `world/trafficmodels` | current src body | 4 edits, 5 builds: the 3 casts to `(CTrafficDriver *) driver` and `++batch->count` → `batch->count++` revert to the original form |
+| 0x1A4420 | none (generic only) | 7 edits, 8 builds: the typer drops each cast, then the parentheses, and `++x;` becomes `x++;` |
+| 0xE2840 `frontend/widgets/widgets_006` | none (generic only) | 3 edits, 4 builds: `-1 == index` → `index == -1`, `0 == (g_eventUnlocked[index])` → `g_eventUnlocked[index] == 0` |
+
+The match for 0xE2840 is already in `src/` untidied, so no original text exists to revert to. The pass leaves its
+if/else-return shape alone, since that is a structural change and not a cosmetic one. The brace and cast-spacing
+steps were checked offline with a stub score.
 
 ## Speed
 

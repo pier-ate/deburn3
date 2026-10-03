@@ -18,6 +18,7 @@ from .cparse import ParseError, all_tokens, render_body, walk, decl_parts
 from .check import problem
 from .mutate import MUTATORS, Ctx, TypeDB
 from .source import Func, parse_body
+from .tidy import tidy_body
 
 
 # Mutator weights for the cleanup phase (only token-reducing results are kept).
@@ -92,6 +93,7 @@ class Options:
         self.cleanup = kw.get("cleanup", -1)      # seconds; -1 = automatic, 0 = off
         self.precheck = kw.get("precheck", True)  # static checks before building (check.py)
         self.adapt = kw.get("adapt", True)        # adaptive mutator weights from build failures and improvements
+        self.tidy = kw.get("tidy", True)          # tidy pass on an exact match (tidy.py)
 
 
 class Search:
@@ -103,7 +105,8 @@ class Search:
                     shutil.rmtree(os.path.join(outdir, d), ignore_errors=True)
         os.makedirs(outdir, exist_ok=True)
         self.text = adapter.source()
-        self.func = Func(self.text, adapter.anchor(self.text))
+        self.anchor_pos = adapter.anchor(self.text)
+        self.func = Func(self.text, self.anchor_pos)
         params, ret, cls = self.func.signature()
         self.root0 = None
         try:
@@ -241,8 +244,39 @@ class Search:
                 self.stop.set()
         self.say(f"cleanup: {start} -> {self.best_tokens} tokens in {time.time() - t0:.0f}s at score {self.best_score}")
 
+    def tidy_text(self, raw, orig_body, wdir=None):
+        """The tidy pass (tidy.py) over the matching full source `raw`; returns (text, report). The original body
+        is the reference for the reverts (None = the generic normalisations only)."""
+        rf = Func(raw, self.anchor_pos)
+        wdir = wdir or os.path.join(self.outdir, "w_tidy")
+
+        def score(body):
+            try:
+                return self.ad.evaluate(rf.with_body(body), wdir)[0]
+            except BuildFailed:
+                return None
+        body, rep = tidy_body(rf.body, orig_body, self.ctx, score, self.say)
+        return rf.with_body(body), rep
+
+    def tidy_match(self):
+        """Replace best_text by its tidied form (the raw match stays in match.raw.cpp)."""
+        t0 = time.time()
+        raw = self.best_text
+        try:
+            text, rep = self.tidy_text(raw, self.func.body)
+        except Exception as e:  # noqa: BLE001 - a tidy failure must never lose the match
+            self.say(f"tidy: failed ({type(e).__name__}: {e}); keeping the raw match")
+            return
+        self.write("match.raw.cpp", raw)
+        self.say(f"tidy: {rep['status']}, {len(rep['edits'])} edits, {rep['builds']} builds, {time.time() - t0:.0f}s")
+        for kind, d in rep["edits"]:
+            self.say(f"  tidy {kind}: {d}")
+        self.best_text = text
+
     def finish(self, secs, error=None):
         o = self.opts
+        if error is None and self.best_score == 0 and o.tidy:
+            self.tidy_match()
         res = dict(name=self.ad.name, start_score=self.start_score, best_score=self.best_score,
                    matched=self.best_score == 0, iterations=self.iters, compile_failures=self.fails,
                    duplicates=self.dups, prechecked_out=self.rejected, seconds=round(secs, 1), jobs=o.jobs, error=error,

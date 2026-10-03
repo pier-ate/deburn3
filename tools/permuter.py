@@ -204,6 +204,39 @@ def nonmatching_targets(max_size):
     return sorted(out)
 
 
+def tidy_only(a, tu, va, opts):
+    """--tidy FILE: run the tidy pass on a stored match and print the before/after diff. The function body of
+    FILE replaces the body in the current src/<tu>.cpp (the TU that is built), so a match.cpp whose other
+    functions are stale still builds."""
+    import difflib
+    ad = B3Adapter(tu, va)
+    srch = Search(ad, outdir_for(tu, va, a.out or os.path.join(ROOT, "build", "permuter_tidy")), opts)
+    mtext = open(a.tidy, encoding="utf-8", newline="").read()
+    mine = Func(mtext, ad.anchor(mtext)).body
+    raw = srch.func.with_body(mine)
+    if a.orig == "none":
+        orig = None
+    elif a.orig:
+        ot = open(a.orig, encoding="utf-8", newline="").read()
+        orig = Func(ot, ad.anchor(ot)).body
+    else:
+        orig = srch.func.body
+    ad.setup(srch.outdir)
+    t0 = time.time()
+    text, rep = srch.tidy_text(raw, orig)
+    body = Func(text, srch.anchor_pos).body
+    print(f"tidy: {rep['status']}, {len(rep['edits'])} edits, {rep['builds']} builds, {time.time() - t0:.0f}s")
+    for kind, d in rep["edits"]:
+        print(f"  {kind}: {d}")
+    print("--- before / +++ after")
+    print("".join(difflib.unified_diff(mine.splitlines(True), body.splitlines(True), "before", "after", n=2)) or "(no change)")
+    sc = srch.ad.evaluate(text, os.path.join(srch.outdir, "w_check"))[0]
+    print(f"score after tidy: {sc}")
+    srch.write("tidied.cpp", text)
+    srch.write("tidied.body.txt", body)
+    return 0 if sc == 0 else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("tu", nargs="?")
@@ -226,6 +259,11 @@ def main():
     ap.add_argument("--no-adapt", action="store_true", help="fixed mutator weights (no adaptive re-weighting)")
     ap.add_argument("--apply-matches", action="store_true",
                     help="apply the exact matches recorded in summary.csv (no new search; regression-checked)")
+    ap.add_argument("--no-tidy", action="store_true", help="don't run the tidy pass on an exact match")
+    ap.add_argument("--tidy", metavar="FILE", help="tidy pass only: FILE holds a matching function (a stored match.cpp); "
+                    "its body is built inside the current src/<tu>.cpp and tidied toward the original (see --orig)")
+    ap.add_argument("--orig", help="with --tidy: a source file whose body is the reference (default: the current "
+                    "src/<tu>.cpp); 'none' = generic normalisations only")
     ap.add_argument("--list-mutations", action="store_true")
     a = ap.parse_args()
     if a.list_mutations:
@@ -234,7 +272,7 @@ def main():
         return
     opts = Options(time=a.time_per if a.all_nonmatching else a.time, iters=a.iters, jobs=a.jobs, seed=a.seed,
                    restart=a.restart, weights=a.weights, report_every=a.report_every, apply=a.apply,
-                   cleanup=a.cleanup, precheck=not a.no_precheck, adapt=not a.no_adapt)
+                   cleanup=a.cleanup, precheck=not a.no_precheck, adapt=not a.no_adapt, tidy=not a.no_tidy)
     if a.all_nonmatching:
         targets = nonmatching_targets(int(a.max_size, 0))
         print(f"{len(targets)} NONMATCHING functions <= {a.max_size}, {a.time_per:.0f}s each")
@@ -283,6 +321,8 @@ def main():
         ap.error("give <tu> <va>, --all-nonmatching, --apply-matches or --list-mutations")
     tu = resolve_tu(a.tu)
     va = int(a.va, 16)
+    if a.tidy:
+        sys.exit(tidy_only(a, tu, va, opts))
     r = Search(B3Adapter(tu, va), outdir_for(tu, va, a.out), opts).run()
     sys.exit(0 if r.get("matched") else 1)
 

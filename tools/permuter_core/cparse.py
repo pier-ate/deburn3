@@ -131,10 +131,11 @@ def join_decl(toks):
 class S:
     """kind: block(stmts) if(cond,body,els) while(cond,body) do(body,cond) for(init,cond,inc,body) switch(cond,body)
     expr(toks) decl(toks) return(toks) break continue goto(toks) label(toks) pp(toks) asm(toks) empty"""
-    __slots__ = ("kind", "toks", "cond", "body", "els", "init", "inc", "stmts")
+    __slots__ = ("kind", "toks", "cond", "body", "els", "init", "inc", "stmts", "nb")
 
     def __init__(self, kind, **kw):
         self.kind = kind
+        self.nb = False         # block made from a single unbraced statement (only render(nb=True) honours it)
         self.toks = kw.get("toks")
         self.cond = kw.get("cond")
         self.body = kw.get("body")
@@ -150,6 +151,14 @@ def block(stmts):
 
 def as_block(s):
     return s if s.kind == "block" else block([s])
+
+
+def arm(s):
+    """as_block for an if/else/loop body; remembers that the source had no braces (the tidy pass restores that)."""
+    b = as_block(s)
+    if s.kind != "block":
+        b.nb = True
+    return b
 
 
 class ParseError(Exception):
@@ -270,12 +279,12 @@ def parse_stmt(toks, i, end):
         if i < end and toks[i] == "else":
             els, i = parse_stmt(toks, i + 1, end)
             if els.kind != "if":
-                els = as_block(els)
-        return S("if", cond=cond, body=as_block(body), els=els), i
+                els = arm(els)
+        return S("if", cond=cond, body=arm(body), els=els), i
     if t == "while":
         cond, i = paren_after(toks, i + 1, end)
         body, i = parse_stmt(toks, i, end)
-        return S("while", cond=cond, body=as_block(body)), i
+        return S("while", cond=cond, body=arm(body)), i
     if t == "do":
         body, i = parse_stmt(toks, i + 1, end)
         if toks[i] != "while":
@@ -288,7 +297,7 @@ def parse_stmt(toks, i, end):
         if len(parts) != 3:
             raise ParseError("for header")
         body, i = parse_stmt(toks, i, end)
-        return S("for", init=parts[0], cond=parts[1], inc=parts[2], body=as_block(body)), i
+        return S("for", init=parts[0], cond=parts[1], inc=parts[2], body=arm(body)), i
     if t == "switch":
         cond, i = paren_after(toks, i + 1, end)
         body, i = parse_stmt(toks, i, end)
@@ -366,8 +375,88 @@ def render_list(stmts, ind):
     return out
 
 
-def render_body(root):
+def render_body(root, nb=False):
+    """The body text. nb=True keeps the braces off arms that had none in the source (S.nb) where that is safe."""
+    if nb:
+        return "{\n" + "\n".join(render_nb_list(root.stmts, 1)) + "\n}"
     return "{\n" + "\n".join(render_list(root.stmts, 1)) + "\n}"
+
+
+def open_if(s):
+    """True if s ends in an `if` without `else` (so a following `else` would bind to it)."""
+    if s.kind == "if":
+        if s.els is None:
+            return True
+        if s.els.kind == "if":
+            return open_if(s.els)
+        return nb_ok(s.els, False) and open_if(s.els.stmts[0])
+    if s.kind in ("while", "for"):
+        return nb_ok(s.body, False) and open_if(s.body.stmts[0])
+    return False
+
+
+def nb_ok(blk, has_else):
+    """May this arm be written without braces? Only when the source had none, it holds one simple statement and
+    no dangling `else` could capture it."""
+    if not blk.nb or len(blk.stmts) != 1:
+        return False
+    x = blk.stmts[0]
+    if x.kind in ("decl", "label", "pp", "asm", "block", "empty", "do", "switch"):
+        return False
+    return not (has_else and open_if(x))
+
+
+def render_nb_list(stmts, ind):
+    out = []
+    for s in stmts:
+        out += render_nb(s, ind)
+    return out
+
+
+def render_nb(s, ind):
+    pad = "    " * ind
+    k = s.kind
+    if k == "block":
+        return [pad + "{"] + render_nb_list(s.stmts, ind + 1) + [pad + "}"]
+    if k in ("if", "while", "for"):
+        if k == "if":
+            arms = [(f"if ({join(s.cond)})", s.body, s.els is not None)]
+            e = s.els
+            while e is not None:
+                if e.kind == "if":
+                    arms.append((f"else if ({join(e.cond)})", e.body, e.els is not None))
+                    e = e.els
+                else:
+                    arms.append(("else", e, False))
+                    e = None
+        elif k == "while":
+            arms = [(f"while ({join(s.cond)})", s.body, False)]
+        else:
+            hdr = "; ".join([join_decl(s.init) if is_decl(s.init) else join(s.init), join(s.cond),
+                             join(s.inc)]).rstrip()
+            arms = [(f"for ({hdr})", s.body, False)]
+        lines = []
+        for h, blk, has_else in arms:
+            joined = bool(lines) and h.startswith("else") and lines[-1] == pad + "}"
+            if nb_ok(blk, has_else):
+                if joined:
+                    lines[-1] = pad + "} " + h
+                else:
+                    lines.append(pad + h)
+                lines += render_nb_list(blk.stmts, ind + 1)
+            else:
+                if joined:
+                    lines[-1] = pad + "} " + h + " {"
+                else:
+                    lines.append(pad + h + " {")
+                lines += render_nb_list(blk.stmts, ind + 1)
+                lines.append(pad + "}")
+        return lines
+    if k == "do":
+        return [pad + "do {"] + render_nb_list(s.body.stmts, ind + 1) + [pad + f"}} while ({join(s.cond)});"]
+    if k == "switch":
+        return [pad + f"switch ({join(s.cond)}) {{"] + render_nb_list(s.body.stmts, ind + 1) + [pad + "}"]
+    return render(s, ind)
 
 
 def walk(s):
