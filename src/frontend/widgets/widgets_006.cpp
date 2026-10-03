@@ -30,11 +30,11 @@ CgsID C_vt_003AB4D0::SelectedId()
 bool C_vt_003AB4D0::IsSelectedLocked()
 {
     int index = m_entries[g_widgetMgr.m_w0070.m_sel].index;
-    if (-1 == index) {
+    if (index == -1) {
         return false;
     }
     if (!m_isVehicle) {
-        if (0 == (g_eventUnlocked[index])) {
+        if (g_eventUnlocked[index] == 0) {
             return true;
         } else {
             return false;
