@@ -6,7 +6,7 @@
 #include "frontend/online/screens_C_vt_003AC0F0.h"
 #include "frontend/online/screens_online_004.h"     // CloseEntryWidgets
 
-// FUNCTION: 0x000abb20 ?PollPrompt4@COnlineScreen3AC0F0@@ (NONMATCHING the game reserves a 4-byte stack slot (push ecx / pop ecx) in this this-on-the-stack handler; ours has none (see the report))
+// FUNCTION: 0x000abb20 ?PollPrompt4@COnlineScreen3AC0F0@@
 // State 4 (a prompt is up): accepting it rebuilds the menu.
 void COnlineScreen3AC0F0::PollPrompt4()
 {
@@ -39,7 +39,7 @@ void COnlineScreen3AC0F0::CloseWidgets()
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
 
-// FUNCTION: 0x000ac720 ?PollTab2@COnlineScreen3AC0F0@@ (NONMATCHING the game reserves a 4-byte stack slot (push ecx / pop ecx) in this this-on-the-stack handler; ours has none (see the report))
+// FUNCTION: 0x000ac720 ?PollTab2@COnlineScreen3AC0F0@@
 void COnlineScreen3AC0F0::PollTab2()
 {
     if (PromptState() == 2) {
@@ -62,9 +62,9 @@ void COnlineScreen3AC0F0::AddItem(int value, bool enabled, int textId)
     m_numItems++;
 }
 
-// FUNCTION: 0x000adf10 ?PromptCallbackA@@YAXD@Z (NONMATCHING the game reserves a 4-byte stack slot (push ecx / pop ecx) and keeps the shared CCC90 call per branch)
+// FUNCTION: 0x000adf10 ?PromptCallbackA@@YAXDPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
 // Completion callback of a lobby request (cdecl, passed by address): shows its result as a prompt.
-void PromptCallbackA(char flag)
+void PromptCallbackA(char flag, void *user)
 {
     const unsigned short *text;
     if (flag) {
@@ -77,8 +77,8 @@ void PromptCallbackA(char flag)
     FeSetPrompt(2, text, 0, false);
 }
 
-// FUNCTION: 0x000ac920 ?PromptCallbackB@@YAXD@Z (NONMATCHING the game reserves a 4-byte stack slot (push ecx / pop ecx) and keeps the shared CCC90 call per branch)
-void PromptCallbackB(char flag)
+// FUNCTION: 0x000ac920 ?PromptCallbackB@@YAXDPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
+void PromptCallbackB(char flag, void *user)
 {
     const unsigned short *text;
     if (flag) {

@@ -25,6 +25,7 @@ bool g_fe_57BD1C;
 #define ONL_MOVETOLOBBY
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
+#include "common/align.h"
 
 void COnlineScreen3ABDF4::Slot1() {}    // 0x20CD0, the shared empty function
 COnlineScreen3ABDF4 g_screenBDF4;
@@ -87,8 +88,6 @@ typedef bool (*PFN_NameCb)(const char *, int, int, int, int, int, int, int, COnl
 typedef bool (*PFN_RowCb)(const char *, int, bool, int, int, int, int, int, COnlineScreen3ABDF4 *);
 PFN_NameCb volatile g_pinNameCb = &OnlineMenuNameCallback;
 PFN_RowCb volatile g_pinRowCb = &OnlineMenuRowCallback;
-void (*volatile g_pinPromptA)(char) = &OnlinePromptCallbackA;
-void (*volatile g_pinPromptB)(char) = &OnlinePromptCallbackB;
 void (*volatile g_pinCloseMenuWidget)() = &CloseMenuWidget;
 void (*volatile g_pinCloseEntry)() = &CloseEntryWidgets;
 
@@ -100,8 +99,6 @@ void AlignedCaller(int n)
     COnlineScreen3ABDF4 *menu = &g_screenBDF4;
     menu->PollLeavePrompt();
     menu->PollPrompt6();
-    OnlinePromptCallbackA((char)n);
-    OnlinePromptCallbackB((char)n);
     menu->LeaveState();
     menu->PollLobbyRequest();
 }
@@ -113,8 +110,6 @@ void AlignedCaller2(int n)
     FeSetPrompt(2, g_textBank->strings[n], 0, false);       // another of SetPromptTexts's callers
     menu->PollLeavePrompt();
     menu->PollPrompt6();
-    OnlinePromptCallbackA((char)n);
-    OnlinePromptCallbackB((char)n);
     menu->LeaveState();
     menu->PollLobbyRequest();
 }
@@ -130,4 +125,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     menu->ResetMenu();
     menu->RestoreState();
     menu->UpdateMenu();
+    // The lobby code takes the callbacks' addresses in aligned mode (R7c).
+    ALIGN_TAKE((g_alignTaken = (void *)&OnlinePromptCallbackA, g_alignTaken = (void *)&OnlinePromptCallbackB));
 }

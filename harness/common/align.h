@@ -43,4 +43,14 @@ static __declspec(noinline) void AlignNeedLeaf3() { CVec2 v(3.0f, 4.0f); g_align
     do { struct AlignUntrusted_ { static void Call() { stmt; } }; \
          static void (*volatile align_call_)() = &AlignUntrusted_::Call; align_call_(); } while (0)
 
+// R7c (esc7): taking a function's address in code works like a call edge for stack alignment. If the function
+// that takes the address is in aligned mode (AE), the address-taken function gets an aligned entry for *its own*
+// stack-argument size (it stays cdecl: arguments on the stack) and pads its calls (`push ecx` ... `pop ecx`).
+// An address taken only in data (vtables, static initialisers like `void (*g_keep[])() = {...}`) or in a
+// not-AE function gives no aligned entry (the original's virtuals realign with `and esp,-8` instead).
+// ALIGN_TAKE(stmt) runs `stmt` (e.g. `g_cbSink = &Callback;`) in a NEED helper called from a provider, so the
+// helper is AE. Use it in HarnessEntry (or any driver function) instead of a static array of pointers.
+static void *volatile g_alignTaken;
+#define ALIGN_TAKE(stmt)     do { struct AlignTake_ {              static __declspec(noinline) void Take() { stmt; AlignNeedLeaf0(); }              static __declspec(noinline) void Provide() { ALIGN_PROVIDER(); Take(); } };          AlignTake_::Provide(); } while (0)
+
 #endif

@@ -69,10 +69,10 @@ void COnlineScreen3ABE14::PollAccept()
     }
 }
 
-// FUNCTION: 0x000b01f0 ?OnlineSetLeavePrompt@@YAX_N@Z (NONMATCHING: the game reserves a 4-byte stack slot (push ecx / pop ecx, as for the other address-taken prompt callbacks) and hoists the g_promptButtons[2].first load above the text-bank branch; tried: FeSetPrompt inline helper with if/else and ternary titles, open-coded button lookups with <=9 / <10, first/second locals, aligned caller of the pointer)
+// FUNCTION: 0x000b01f0 ?OnlineSetLeavePrompt@@YAX_NPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: two stack args, address taken in aligned mode); left: the game hoists the g_promptButtons[2].first load above the text-bank branch; tried: FeSetPrompt inline helper with if/else and ternary titles, open-coded button lookups with <=9 / <10, first/second locals, aligned caller of the pointer)
 // A callback (its address is stored in the lobby handler slot 0x57C2BC by 0xB0270): the two-button
 // prompt 2 with one of two titles.
-void OnlineSetLeavePrompt(bool variant)
+void OnlineSetLeavePrompt(bool variant, void *user)
 {
     g_widgetMgr.m_w0E70.Func_CCC90();
     FeSetPrompt(2, variant ? g_textBank->strings[0x49] : g_textBank->strings[0x4a], 0, false);

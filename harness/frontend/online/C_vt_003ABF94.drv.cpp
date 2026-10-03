@@ -12,6 +12,7 @@ CTextBank *g_textBank;
 #define ONL_CCC90
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
+#include "common/align.h"
 
 CFeTexDict g_feTexDict;
 CBuddyClient g_buddyClient;
@@ -26,9 +27,8 @@ void *volatile g_lstEscape[] = { &g_fe_555994, &g_fe_55599C, &g_fe_5559A4, &g_bu
 void COnlineScreen3ABF94::Slot0() {}
 void COnlineScreen3ABF94::Slot1() {}
 COnlineScreen3ABF94 g_screen;
-// The callbacks' addresses are taken by the lobby code (cdecl, kept).
-void (*volatile g_cbKeep2[])(bool, COnlineScreen3ABF94 *) = { LobbyPromptCb2, LobbyPromptCb7 };
-void (*volatile g_cbKeep[])(bool) = { LobbyPromptCb0, LobbyPromptCb1, LobbyPromptCb3, LobbyPromptCb4, LobbyPromptCb5, LobbyPromptCb6 };
+// The callbacks' addresses are taken by the lobby code (cdecl), which runs in aligned mode (R7c): take them in
+// an aligned-entry helper, not in a static initialiser.
 
 void AlignedCaller(int n)
 {
@@ -39,9 +39,6 @@ void AlignedCaller(int n)
     g_screen.PollDialog8();
     g_screen.PollDialog14();
     g_screen.CloseBusyDialog();
-    LobbyPromptCb0(n != 0); LobbyPromptCb1(n != 0); LobbyPromptCb3(n != 0); LobbyPromptCb4(n != 0);
-    LobbyPromptCb5(n != 0); LobbyPromptCb6(n != 0);
-    LobbyPromptCb2(n != 0, &g_screen); LobbyPromptCb7(n != 0, &g_screen);
 }
 void AlignedCaller2(int n)
 {
@@ -53,13 +50,14 @@ void AlignedCaller2(int n)
     g_screen.EnterBrowse();
     g_screen.CloseBusyDialog();
     g_screen.PollDialog4();
-    LobbyPromptCb0(n == 2); LobbyPromptCb1(n == 2); LobbyPromptCb3(n == 2); LobbyPromptCb4(n == 2);
-    LobbyPromptCb5(n == 2); LobbyPromptCb6(n == 2);
-    LobbyPromptCb2(n == 2, &g_screen); LobbyPromptCb7(n == 2, &g_screen);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     ONL_ALIGNED_FRAME();
     AlignedCaller(n);
     AlignedCaller2(n);
+    ALIGN_TAKE((g_alignTaken = (void *)&LobbyPromptCb0, g_alignTaken = (void *)&LobbyPromptCb1,
+                g_alignTaken = (void *)&LobbyPromptCb3, g_alignTaken = (void *)&LobbyPromptCb4,
+                g_alignTaken = (void *)&LobbyPromptCb5, g_alignTaken = (void *)&LobbyPromptCb6,
+                g_alignTaken = (void *)&LobbyPromptCb2, g_alignTaken = (void *)&LobbyPromptCb7));
 }

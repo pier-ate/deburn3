@@ -262,6 +262,41 @@ mov ecx,[b]; add eax,ecx; add ecx,eax`.
   **source-level shared return**. If the `jcc` lands on a different `ret` than ours, count how many
   distinct `return <const>` statements the original's branch targets imply and merge ours to match.
 
+## Address-taken functions and stack alignment (esc7, R7c)
+
+Taking a function's address **in code** counts like a call edge for stack alignment. If the function that takes
+the address is in aligned mode (aligned entry, see R7b in `ltcg-conventions.md`), the address-taken function gets
+an aligned entry for its *own* stack-argument size. It stays cdecl (address-taken, so its arguments stay on the
+stack), and it pads its calls to alignment-needing callees with a dead `push ecx` ... `pop ecx`. An address taken
+only in **data** (a vtable, or a static initialiser like `void (*g_keep[])() = {...}`), or in a function that is
+not in aligned mode, gives no aligned entry.
+
+Evidence in the original (`tools/alignscan.py --all`, game range, functions without direct callers, sorted by where
+their address appears):
+- Referenced from code (`mov [g],imm`, `push imm`, `mov reg,imm`): 13 `push ecx` pads and 9 EBP frames without `and`
+  (both need an aligned entry), and **no** `and esp,-8`.
+- Referenced only from data (vtables): 81 `and esp,-8` realigns (31 with a pad), and no pad-only or `ebp8` frames.
+
+Toys (build/agent_esc7/toy/t1-t20): `CbB` called directly from a provider pads, but with an address taken anywhere
+(data, code in HarnessEntry, a non-/GL file) the callback gets no pad: **t20**, where `Take0/1/2` are aligned helpers
+that store `&cb` to a global, gives `push ecx` in the two-argument callbacks. The argument size decides the parity:
+a `(bool)` callback taken in the same place has no pad because 4 argument bytes already align its calls.
+
+**The lever:** the buddy client calls its prompt callbacks as `cb(ok, user)` (BuddyF0Callback 0x1BDFD0 pushes two
+dwords). The game's callbacks are declared with the unused `void *user`. With it, and with the address taken by
+`ALIGN_TAKE(...)` (harness/common/align.h: a NEED helper called from a provider), the pad matches in all 13
+callbacks of the group (0x94DF0-0x95E60, 0xADF10, 0xAC920, 0xA9420, 0xA94C0, 0xB01F0). Their remaining
+differences are FeSetPrompt register choices, which they all share. Static `g_pin = &Cb;` initialisers in drivers
+make a callback data-only, so remove them.
+
+Side findings:
+- A stand-in made W with a live CVec2 frame (`ONL_ALIGNED_FRAME()`) can change the callee's `this` register (ECX
+  where the game has EAX). `ALIGN_NEED()`, a deleted double, makes it W without a frame: COnlineScreen3AC0F0::BuildMenu,
+  0xABB20/0xAC720 matched.
+- In a data-referenced function with two W callees, `CONV_ALIGN_NEED()` gives `and esp,-8` (t6 `Cb1`). That
+  contradicts conv.h's "a deleted double never realigns" for that context. It did **not** carry over to the virtual
+  0x8CDB0 (still frameless; open).
+
 ## Flags (current best guess)
 
 **Settled:** `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS`, `/EH`, `/Op` or `/J` (21 flag sets

@@ -252,8 +252,8 @@ void COnlineScreen3ABDF4::PollPrompt6()
     }
 }
 
-// FUNCTION: 0x000a9420 ?OnlinePromptCallbackA@@YAXD@Z (NONMATCHING the original reserves a 4-byte stack slot (push ecx / pop ecx, no tail call) that no source shape reproduced; tried: result local, self pointer, dummy local, branch-duplicated calls, if-chain vs switch)
-void OnlinePromptCallbackA(char flag)
+// FUNCTION: 0x000a9420 ?OnlinePromptCallbackA@@YAXDPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
+void OnlinePromptCallbackA(char flag, void *user)
 {
     const unsigned short *text;
     if (flag) {
@@ -267,8 +267,8 @@ void OnlinePromptCallbackA(char flag)
     g_widgetMgr.m_w0D80.Func_D4700(4, 0, 3);
 }
 
-// FUNCTION: 0x000a94c0 ?OnlinePromptCallbackB@@YAXD@Z (NONMATCHING the original reserves a 4-byte stack slot (push ecx / pop ecx, no tail call) that no source shape reproduced; tried: result local, self pointer, dummy local, branch-duplicated calls, if-chain vs switch)
-void OnlinePromptCallbackB(char flag)
+// FUNCTION: 0x000a94c0 ?OnlinePromptCallbackB@@YAXDPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
+void OnlinePromptCallbackB(char flag, void *user)
 {
     const unsigned short *text;
     if (flag) {

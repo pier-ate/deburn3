@@ -55,13 +55,15 @@ extern const CVec2 g_feListPivot;       // 0x00404DF8 {0.5, 0}
 extern const CVec2 g_feListAnchor;      // 0x00404DF0 {600, 112}
 
 
-// Prompt answer callbacks (the lobby / buddy library calls them with the outcome; cdecl, address-taken).
-void LobbyPromptCb0(bool ok);           // 0x94E90
-void LobbyPromptCb1(bool ok);           // 0x94F10
-void LobbyPromptCb3(bool ok);           // 0x95010
-void LobbyPromptCb4(bool ok);           // 0x95090
-void LobbyPromptCb5(bool ok);           // 0x95110
-void LobbyPromptCb6(bool ok);           // 0x95E60
+// Prompt answer callbacks: the buddy client calls them as cb(ok, user) (BuddyF0Callback 0x1BDFD0, two cdecl
+// stack arguments). The unused `user` matters: an address-taken function taken in aligned-mode code has an
+// aligned entry for its own argument size, so the 8 argument bytes decide the `push ecx` pad (R7c).
+void LobbyPromptCb0(bool ok, void *user);         // 0x94E90
+void LobbyPromptCb1(bool ok, void *user);         // 0x94F10
+void LobbyPromptCb3(bool ok, void *user);         // 0x95010
+void LobbyPromptCb4(bool ok, void *user);         // 0x95090
+void LobbyPromptCb5(bool ok, void *user);         // 0x95110
+void LobbyPromptCb6(bool ok, void *user);         // 0x95E60
 void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen);   // 0x94DF0 (state 10: the confirm prompt)
 void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen);   // 0x94F90
 

@@ -14,6 +14,7 @@ CTextBank *g_textBank;
 #define ONL_ALIGNED_CALLEE
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
+#include "common/align.h"
 
 // State handlers not in this case. 0xAFCD0: this=EAX, calls out.
 void COnlineScreen3ABE14::State0()
@@ -39,7 +40,7 @@ void COnlineScreen3ABE14::State4()
 }
 void COnlineScreen3ABE14::Slot1() {}    // 0x20CD0, the shared empty function
 COnlineScreen3ABE14 g_screen6DF4;
-void (*volatile g_onlPinCb)(bool) = OnlineSetLeavePrompt;       // address taken by 0xB0270
+void (*volatile g_onlPinCb)(bool, void *);       // address taken by 0xB0270
 
 // CancelWait is called by a flow state (0x6CBA3) whose frame is aligned.
 static void AlignedCaller1()
@@ -52,7 +53,7 @@ static void AlignedCaller2(int n)
     ONL_ALIGNED_FRAME();
     g_onlSink[6] = n;
     g_screen6DF4.CancelWait();
-    g_onlPinCb(n != 0);
+    g_onlPinCb(n != 0, 0);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
@@ -63,4 +64,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
         AlignedCaller1();
     else
         AlignedCaller2(n);
+    // 0xB0270 takes the callback's address in aligned mode (R7c).
+    ALIGN_TAKE(g_onlPinCb = &OnlineSetLeavePrompt);
 }

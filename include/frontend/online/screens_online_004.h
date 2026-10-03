@@ -75,7 +75,7 @@ bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, in
 bool OnlineMenuRowCallback(const char *name, int a1, bool first, int a3, int a4, int a5, int a6,
                            int a7, COnlineScreen3ABDF4 *menu);     // 0xA8DD0
 // Prompt callbacks (cdecl, called through pointers): 0xA9420 and 0xA94C0.
-void OnlinePromptCallbackA(char flag);
-void OnlinePromptCallbackB(char flag);
+void OnlinePromptCallbackA(char flag, void *user);   // cb(ok, user) of the buddy client (R7c)
+void OnlinePromptCallbackB(char flag, void *user);
 
 #endif

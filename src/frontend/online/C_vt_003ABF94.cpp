@@ -82,8 +82,8 @@ void COnlineScreen3ABF94::PollDialog14()
 }
 
 // The result prompts of lobby requests: leave the previous dialog and ask `ok ? yes : no`.
-// FUNCTION: 0x00094e90 ?LobbyPromptCb0@@YAX_N@Z (NONMATCHING: the game's copy has a push ecx / pop ecx 4-byte frame slot that nothing in the source explains (same as ABFAC 0x92140); otherwise identical)
-void LobbyPromptCb0(bool ok)
+// FUNCTION: 0x00094e90 ?LobbyPromptCb0@@YAX_NPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
+void LobbyPromptCb0(bool ok, void *user)
 {
     const unsigned short *text;
     if (ok) {
@@ -96,8 +96,8 @@ void LobbyPromptCb0(bool ok)
     FeSetPrompt(2, text, 0, false);
 }
 
-// FUNCTION: 0x00094f10 ?LobbyPromptCb1@@YAX_N@Z (NONMATCHING: the game's copy has a push ecx / pop ecx 4-byte frame slot that nothing in the source explains (same as ABFAC 0x92140); otherwise identical)
-void LobbyPromptCb1(bool ok)
+// FUNCTION: 0x00094f10 ?LobbyPromptCb1@@YAX_NPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
+void LobbyPromptCb1(bool ok, void *user)
 {
     const unsigned short *text;
     if (ok) {
@@ -110,8 +110,8 @@ void LobbyPromptCb1(bool ok)
     FeSetPrompt(2, text, 0, false);
 }
 
-// FUNCTION: 0x00095010 ?LobbyPromptCb3@@YAX_N@Z (NONMATCHING: the game's copy has a push ecx / pop ecx 4-byte frame slot that nothing in the source explains (same as ABFAC 0x92140); otherwise identical)
-void LobbyPromptCb3(bool ok)
+// FUNCTION: 0x00095010 ?LobbyPromptCb3@@YAX_NPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
+void LobbyPromptCb3(bool ok, void *user)
 {
     const unsigned short *text;
     if (ok) {
@@ -124,8 +124,8 @@ void LobbyPromptCb3(bool ok)
     FeSetPrompt(2, text, 0, false);
 }
 
-// FUNCTION: 0x00095090 ?LobbyPromptCb4@@YAX_N@Z (NONMATCHING: the game's copy has a push ecx / pop ecx 4-byte frame slot that nothing in the source explains (same as ABFAC 0x92140); otherwise identical)
-void LobbyPromptCb4(bool ok)
+// FUNCTION: 0x00095090 ?LobbyPromptCb4@@YAX_NPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
+void LobbyPromptCb4(bool ok, void *user)
 {
     const unsigned short *text;
     if (ok) {
@@ -138,8 +138,8 @@ void LobbyPromptCb4(bool ok)
     FeSetPrompt(2, text, 0, false);
 }
 
-// FUNCTION: 0x00095110 ?LobbyPromptCb5@@YAX_N@Z (NONMATCHING: the game's copy has a push ecx / pop ecx 4-byte frame slot that nothing in the source explains (same as ABFAC 0x92140); otherwise identical)
-void LobbyPromptCb5(bool ok)
+// FUNCTION: 0x00095110 ?LobbyPromptCb5@@YAX_NPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
+void LobbyPromptCb5(bool ok, void *user)
 {
     const unsigned short *text;
     if (ok) {
@@ -152,8 +152,8 @@ void LobbyPromptCb5(bool ok)
     FeSetPrompt(2, text, 0, false);
 }
 
-// FUNCTION: 0x00095e60 ?LobbyPromptCb6@@YAX_N@Z (NONMATCHING: the game's copy has a push ecx / pop ecx 4-byte frame slot that nothing in the source explains (same as ABFAC 0x92140); otherwise identical)
-void LobbyPromptCb6(bool ok)
+// FUNCTION: 0x00095e60 ?LobbyPromptCb6@@YAX_NPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
+void LobbyPromptCb6(bool ok, void *user)
 {
     const unsigned short *text;
     if (ok) {
@@ -166,7 +166,7 @@ void LobbyPromptCb6(bool ok)
     FeSetPrompt(2, text, 0, false);
 }
 
-// FUNCTION: 0x00094df0 ?LobbyPromptCb2@@YAX_NPAVCOnlineScreen3ABF94@@@Z (NONMATCHING: push ecx slot, see above)
+// FUNCTION: 0x00094df0 ?LobbyPromptCb2@@YAX_NPAVCOnlineScreen3ABF94@@@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
 void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen)
 {
     screen->m_answer = ok;
@@ -184,7 +184,7 @@ void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen)
     }
 }
 
-// FUNCTION: 0x00094f90 ?LobbyPromptCb7@@YAX_NPAVCOnlineScreen3ABF94@@@Z (NONMATCHING: push ecx slot, see above)
+// FUNCTION: 0x00094f90 ?LobbyPromptCb7@@YAX_NPAVCOnlineScreen3ABF94@@@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
 void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen)
 {
     if (g_widgetMgr.m_w0E70.m_active)

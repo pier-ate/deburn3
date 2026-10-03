@@ -27,6 +27,6 @@ typedef char CheckSize_COnlineScreen3ABE14[sizeof(COnlineScreen3ABE14) == 0x2c ?
 
 // 0xB01F0: sets the two-button prompt (accept / back, or the variant texts); a callback stored in
 // the lobby's handler slot (0x57C2BC) by 0xB0270.
-void OnlineSetLeavePrompt(bool variant);
+void OnlineSetLeavePrompt(bool variant, void *user);    // cb(ok, user) of the buddy client (R7c)
 
 #endif

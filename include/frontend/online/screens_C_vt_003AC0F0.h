@@ -33,8 +33,8 @@ public:
 };
 
 // Lobby completion callbacks (cdecl): 0xADF10 and 0xAC920.
-void PromptCallbackA(char flag);
-void PromptCallbackB(char flag);
+void PromptCallbackA(char flag, void *user);     // cb(ok, user) of the buddy client (R7c)
+void PromptCallbackB(char flag, void *user);
 
 // 0x550E34: the prompt bar's state (g_widgetMgr+0xE70 +0x94); 2 = a prompt is showing.
 // MERGE ITEM (widgetmgr.h owner): name the C_vt_003AB5A0 field.

@@ -15,6 +15,7 @@ CTextBank *g_textBank;
 #define ONL_REL_AB4A8
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
+#include "common/align.h"
 
 const char g_feTextBoxPos[8] = { 0 }, g_feTextBoxSize[8] = { 0 }, g_feTextBoxAlign[8] = { 0 };
 void *g_fe_554954;
@@ -43,13 +44,11 @@ void CSfxPlayer::Func_141440()
 }
 
 // Not decompiled yet. 0xABE10: this=EAX, calls out.
-void COnlineScreen3AC0F0::BuildMenu() { ONL_ALIGNED_FRAME(); g_onlSink[2] = m_state; g_onlClob(); }
+void COnlineScreen3AC0F0::BuildMenu() { ALIGN_NEED(); g_onlSink[2] = m_state; g_onlClob(); }
 void COnlineScreen3AC0F0::Slot0() {}
 void COnlineScreen3AC0F0::Slot1() {}
 COnlineScreen3AC0F0 g_screenC0F0;
 
-void (*volatile g_pinCbA)(char) = &PromptCallbackA;
-void (*volatile g_pinCbB)(char) = &PromptCallbackB;
 
 void AlignedCallerA(int n)
 {
@@ -76,4 +75,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int arg)
     s->PollTab2();
     s->AddItem(arg, true, 0x4e);
     g_screenC0F0.ResumeFromState3();
+    // The lobby code takes the callbacks' addresses in aligned mode (R7c).
+    ALIGN_TAKE((g_alignTaken = (void *)&PromptCallbackA, g_alignTaken = (void *)&PromptCallbackB));
 }
