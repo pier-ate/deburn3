@@ -1,0 +1,35 @@
+// Harness driver for src/physics/physics_002.cpp: call sites shaped like the originals.
+#include "physics/partfx.h"
+#include "audio/trackaudio.h"
+#include "audio/ambientaudio.h"
+#include "common/conv.h"
+
+static void (*volatile g_fp2)();
+CTrackAudio g_trackAudio;                   // 0x0040F270
+void *g_ambientBank;                        // 0x0040FAF0
+int g_partSlotTable[8];                     // 0x003EBFAC
+void *volatile harness_escape[] = {&g_trackAudio};
+volatile int g_sinkI;
+CVec4 g_sinkV;
+volatile int g_sinkP;
+
+extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n)
+{
+    fx->MarkPart(id);                       // 0x129f97: esi = this, edi = id, both reused after
+    g_fp2();
+    g_sinkI += id;
+    g_sinkP = (int)fx;
+    *out = fx->PartPos(part);               // 0x128d5a: push edi(this); mov edx,esi; lea eax,[..]
+    PosePart(fx, part);                     // 0x12926d: mov esi,3; call (edi = this)
+    PosePart(fx, 0);
+    g_sinkI += part;
+    g_sinkP = (int)fx;
+    for (int k = 0; k < n; k++) {           // 0x12b280: push edi; push ebx; mov ecx,4; mov eax,esi; call
+        switch (sel) {
+        case 0: fx->Func_12AD10(0, a, t); break;
+        case 1: fx->Func_12ACC0(4, a, t); break;
+        case 2: fx->Func_12AC00(4, a, t); break;
+        case 3: fx->Func_12AC70(4, a, t); break;
+        }
+    }
+}

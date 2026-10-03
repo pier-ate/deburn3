@@ -1793,3 +1793,17 @@ address,name,kind,convention,confidence,source,notes
 0x00014D20,FeLoaderSlot3,method,thiscall,medium,n2_app,vtable 0x3A9E7C slot 3; clears screen and sets lobby cursor on entity mgr
 0x00014FB0,CFeLoader::LoadMovie,method,thiscall,high,n2_app,this on stack ret 4; function spans 0x14FB0-0x151D0
 0x000154A0,CFeLoader::Func_154A0,method,custom,high,n2_app,this in EDI; terminates the movie and closes it
+0x00188720,ArmTimer,func,"t=eax",likely,src/physics/corona.cpp,matched
+0x0017F6E0,CCoronaFx::ClearLists,func,"this=eax",likely,src/physics/corona.cpp,nonmatching
+0x0017F670,CCoronaFx::ResetAnchor,func,"this=edi",likely,src/physics/corona.cpp,matched
+0x0017F730,CCoronaFx::Func_17F730,func,"this=eax car=stack ret 4",likely,src/physics/corona.cpp,matched
+0x0017F770,CCoronaFx::Render,func,"this=esi view=stack ret 4",likely,src/physics/corona.cpp,matched
+0x0017E490,PlacementDirection,func,"out=eax q=edx",likely,disasm,quaternion axis (0xB8 bytes) not decompiled
+0x00128830,CPartFx::MarkPart,func,"this=esi id=edi",likely,src/physics/physics_002.cpp,matched
+0x001289B0,CPartFx::PartPos,func,"out=eax part=edx this=stack ret 4",likely,src/physics/physics_002.cpp,matched
+0x00128FE0,PosePart,func,"fx=edi part=esi",likely,src/physics/physics_002.cpp,matched
+0x0012AC00,CPartFx::Func_12AC00,func,"this=eax part=ecx a,t=stack ret 8",likely,src/physics/physics_002.cpp,matched
+0x0012AC70,CPartFx::Func_12AC70,func,"this=eax part=ecx a,t=stack ret 8",likely,src/physics/physics_002.cpp,nonmatching
+0x0012ACC0,CPartFx::Func_12ACC0,func,"this=eax part=ecx a,t=stack ret 8",likely,src/physics/physics_002.cpp,nonmatching
+0x0012AD10,CPartFx::Func_12AD10,func,"this=eax part=ecx a,t=stack ret 8",likely,src/physics/physics_002.cpp,nonmatching
+0x0014ECB0,TrackAudioPlayAt,func,"ta=eax pos=ebx t=xmm0",likely,disasm,audio_015 range; reads ebx without saving
