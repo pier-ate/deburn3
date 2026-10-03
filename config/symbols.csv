@@ -1555,3 +1555,19 @@ address,name,kind,convention,confidence,source,notes
 0x0002BC40,C_vt_003A98A0::OnQuit,func,thiscall,likely,r2_game,"slot 7"
 0x004D5144,g_snapshotInHeader,data,,likely,r2_game,
 0x004D5148,g_snapshotInData,data,,likely,r2_game,
+0x0014C880,CTrackAudio::Update,func,"this=ebx",likely,src/audio/audio_015.cpp,real size ~0x570
+0x0014CDF0,CTrackAudio::Func_14CDF0,func,"this=edi",matched,src/audio/audio_015.cpp,releases the two crash streams
+0x0014D580,CTrackAudio::Func_14D580,func,"this=ecx car=esi",matched,src/audio/audio_015.cpp,random crash variant
+0x0014E780,CTrackAudio::Func_14E780,func,"this=stack flag=ecx type=edx ret 0xC",nonmatching,src/audio/audio_015.cpp,
+0x0014EAC0,CTrackAudio::Func_14EAC0,func,"this=esi pos=edi ret 4",matched,src/audio/audio_015.cpp,
+0x0014FC30,CTrackAudio::Func_14FC30,func,"this=eax type=ecx ret 8",nonmatching,src/audio/audio_015.cpp,
+0x001509F0,CTrackAudio::Func_1509F0,func,"pos=eax sound=ecx this=stack ret 0x14",nonmatching,src/audio/audio_015.cpp,starts a looped voice
+0x00150AF0,CSoundParams::UpdateFade,func,"this=ecx pos=eax slot=stack ret 0x10",matched,src/audio/audio_015.cpp,
+0x00150D40,CTrackAudio::Func_150D40,func,"this=ebx pos=eax",nonmatching,src/audio/audio_015.cpp,
+0x001512C0,CTrackAudio::Func_1512C0,func,"this=stack ret 4",matched,src/audio/audio_015.cpp,
+0x001513E0,CTrackAudio::Func_1513E0,func,"buf=eax",matched,src/audio/audio_015.cpp,builds the track sound directory path
+0x001518F0,CTrackAudio::Func_1518F0,func,"idx=eax this=ecx ret 8",nonmatching,src/audio/audio_015.cpp,listener cone test
+0x000FF0E0,ClampedDot,func,"a=eax b=ecx ret xmm0",guess,src/audio/audio_015.cpp,dot clamped to [-1 1]
+0x001CC010,CVoicePool::Release,func,"this=eax voice=stack ret 4",guess,src/audio/audio_015.cpp,
+0x001F9310,RwStreamCmd_1F9310,func,"cdecl",guess,src/audio/audio_015.cpp,
+0x001F93C0,RwStreamSetState,func,"cdecl",guess,src/audio/audio_015.cpp,

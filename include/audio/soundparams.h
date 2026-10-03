@@ -77,6 +77,10 @@ struct CSoundParams
     bool           m_looped;            // +0x45 set by UI cues: Play (0x1CD8D0) skips its volume/range cull
     bool           m_46;
 
+    // 0x00150AF0 (r1_audio; this=ECX, pos=EAX, four stack arguments, ret 0x10): fades the voice in
+    // *slot out over `duration` from `start`; stops it when the level reaches zero.
+    void UpdateFade(const CVec3f *pos, CVoice **slot, float start, float duration, float volume);
+
     CSoundParams()
     {
         m_z = m_y = m_x = 1.175494351e-38f;

@@ -5,6 +5,13 @@
 #include "audio/trackaudio.h"
 #include "audio/soundmgr.h"
 #include "audio/sfxplayer.h"
+#include "core/conv.h"
+#include <string.h>
+#include "cg1/cgsid.h"
+#include "debug/entitymgr.h"
+#include "game/racers.h"
+#include "game/raceobj.h"
+#include "core/matrix.h"
 
 // FUNCTION: 0x0014a6a0
 // Virtual slot 4 of the sound manager (vtable 0x3AD174).
@@ -35,4 +42,354 @@ void CTrackAudio::StopVoice864()
         voice->flags &= 1;
         m_voice864 = 0;
     }
+}
+
+// FUNCTION: 0x0014d580
+// Plays one of two crash variants at the car, picked by the additive generator (this=ECX, car=ESI).
+void CTrackAudio::Func_14D580(CCarEntity *car)
+{
+    if (At<unsigned char>(0x8C6) == 0) {
+        m_randA = (m_randA << 16) + (m_randA >> 16) + m_randB;
+        m_randB += m_randA;
+        if ((unsigned)m_randA % 10 < 5)
+            Func_14DB50(&car->m_matrix->row[3], At<void *>(0x5A8), 0);
+        else
+            Func_14D8A0(&car->m_matrix->row[3], At<void *>(0x5A8), 0);
+    }
+}
+
+// FUNCTION: 0x0014e780  (NONMATCHING: block layout; the game's compare chain keeps the shared handler's body right after the type==5 test, ours puts it at the end; tried: switch, if-chains in 4 shapes, gotos, ordering of the handlers)
+// Dispatches on the cue type (0,1,4,5 one handler; 2,3,6 the other).
+void CTrackAudio::Func_14E780(char flag, int type, const CVec4 *pos, float t)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(pos);
+    if (type == 0 || type == 1)
+        Func_150040(pos, t, flag);
+    else if (type == 2 || type == 3)
+        Func_150260(pos, t, flag);
+    else if (type == 4 || type == 5)
+        Func_150040(pos, t, flag);
+    else if (type == 6)
+        Func_150260(pos, t, flag);
+}
+
+// FUNCTION: 0x0014eac0
+void CTrackAudio::Func_14EAC0(const CVec4 *pos, float t)
+{
+    if (m_bank) {
+        if (t > At<float>(0x598))
+            Func_14D5F0(pos, t, 0);
+        Func_14EB00(pos, t);
+    }
+}
+
+// FUNCTION: 0x0014fc30  (NONMATCHING: block layout, as 0x14E780; tried: switch with duplicated cases, if-chains in 6 shapes, gotos)
+void CTrackAudio::Func_14FC30(int type, const CVec4 *pos, float t)
+{
+    CONV_STACK(pos);
+    if (type == 0 || type == 1)
+        Func_14FC80(pos, t);
+    else if (type == 2 || type == 3)
+        Func_14FE60(pos, t);
+    else if (type == 4 || type == 5)
+        Func_14FC80(pos, t);
+    else if (type == 6)
+        Func_14FE60(pos, t);
+}
+
+// Stops a crash stream: marks it stopping, releases it to the voice pool and forgets it.
+static inline void ReleaseStream(CStreamVoice *&slot)
+{
+    CStreamVoice *s = slot;
+    if (s) {
+        if (s->state != 5 && s->state != 4) {
+            s->state = 5;
+            RwStreamSetState(s->handle, 1);
+        }
+        s->m_196 = 0;
+        slot->Func_1CB900();
+        g_soundMgr.m_voicePool.Release(slot);
+        slot = 0;
+    }
+}
+
+// FUNCTION: 0x0014cdf0
+// this=EDI.
+void CTrackAudio::Func_14CDF0()
+{
+    ReleaseStream(At<CStreamVoice *>(0x884));
+    ReleaseStream(At<CStreamVoice *>(0x888));
+}
+
+// FUNCTION: 0x001513e0
+// The track's sound directory, "tracks", the first two characters of the track id's text, then
+// characters 3-4, "_v1", each part ended by a backslash (buf=EAX).
+void CTrackAudio::Func_1513E0(char *buf)
+{
+    char name[16];
+    CgsID id = *(const CgsID *)&g_raceState.f0c;
+    strcpy(buf, "tracks\\");
+    CgsIDToString(id, name);
+    strncat(buf, name, 2);
+    strcat(buf, "\\");
+    strncat(buf, name + 3, 2);
+    strcat(buf, "_");
+    strncat(buf, "v1", 2);
+    strcat(buf, "\\");
+}
+
+// FUNCTION: 0x001512c0
+// Starts the looped voice at +0x87C once.
+void CTrackAudio::Func_1512C0()
+{
+    CONV_STACK_THIS();
+    CSoundParams params;
+    if (!At<char>(0x8E4)) {
+        At<float>(0x8E8) = g_worldTime;
+        params.m_sound = At<CSound *>(0x85C);
+        params.m_volume = 0.7f;
+        params.m_looped = true;
+        params.m_priority = 2;
+        CVoice *voice = g_soundMgr.m_player.Play(&params);
+        At<CVoice *>(0x87C) = voice;
+        *((unsigned char *)((CSfxVoice *)voice)->sound + 0x84) = 0xFF;
+        if (At<CVoice *>(0x87C))
+            At<CVoice *>(0x87C)->flags37 |= 0x10;
+    }
+    At<char>(0x8E4) = 1;
+}
+
+// CVec4::NormaliseFast (0xFF030) as the game inlines it here (vec4.h declares it out of line).
+static inline float NormaliseFastInline(CVec4 &vec)
+{
+    __m128 a = vec.v;
+    __m128 sq = _mm_mul_ps(a, a);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    len = _mm_rsqrt_ss(len);
+    len = _mm_shuffle_ps(len, len, 0);
+    vec.v = _mm_mul_ps(a, len);
+    float r;
+    _mm_store_ss(&r, len);
+    return r;
+}
+
+// FUNCTION: 0x001518f0  (NONMATCHING: the two lea instructions that set up the ClampedDot arguments come out in the other order; tried: 12 shapes of locals, temporaries, ctor/copy forms)
+// True when `pos` lies inside the cone of listener `idx` (the listeners are 0x40 bytes apart at
+// +0x270: a direction at +0x00 and a position at +0x10).
+bool CTrackAudio::Func_1518F0(int idx, const CVec4 *pos, float cosLimit)
+{
+    const CVec4 &listenerPos = At<CVec4>((idx + 10) * 0x40);
+    CVec4 dir;
+    dir.v = At<CVec4>(idx * 0x40 + 0x270).v;
+    CVec4 d = Vec4Sub(*pos, listenerPos);
+    NormaliseFastInline(d);
+    if (ClampedDot(d, dir) > cosLimit)
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x001509f0  (NONMATCHING: the store order of the inlined CSoundParams default init differs; tried: explicit ctor call, placement new, assignment from a temporary, 6 permutations of hand-written stores)
+// Starts a looped voice at `pos` (the sound's own sample rate as its frequency) unless disabled.
+void CTrackAudio::Func_1509F0(const CVec3f *pos, CSound *sound, float volume, CSoundParams *params,
+                              CVoice **voiceOut, float *timeOut)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(params);
+    if (!At<unsigned char>(0x8DF)) {
+        params->CSoundParams::CSoundParams();
+        params->m_pos = *pos;
+        params->m_volume = volume;
+        params->m_looped = true;
+        params->m_sound = sound;
+        params->m_frequency = (float)sound->m_data->m_sampleRate;
+        *timeOut = g_worldTime;
+        params->m_priority = 3;
+        *voiceOut = g_soundMgr.m_player.Play(params);
+    }
+}
+
+// FUNCTION: 0x00150af0
+void CSoundParams::UpdateFade(const CVec3f *pos, CVoice **slot, float start, float duration, float volume)
+{
+    CONV_STACK(slot);
+    float level = (1.0f - (g_worldTime - start) / duration) * volume;
+    m_volume = level;
+    if (level <= 0.0f) {
+        CSfxVoice *voice = (CSfxVoice *)*slot;
+        RwSoundStop(voice->sound, 0);
+        RwSoundSetCallback(voice->sound, 0);
+        voice->active = false;
+        voice->level = 0.0f;
+        voice->flags &= 1;
+        *slot = 0;
+        return;
+    }
+    m_pos = *pos;
+    (*slot)->SetParams(this);
+}
+
+
+// The game calls CVec4::Length (0x13C10) out of line here (this=EAX); a wrapper keeps it a call.
+static __declspec(noinline) float LengthOf(const CVec4 &v) { return v.Length(); }
+
+// FUNCTION: 0x00150d40  (NONMATCHING: the game loads both halves of the 64-bit event id into ECX/EAX before comparing, ours compares memory against immediates; tried: id locals, 32-bit halves, helper functions, a bail flag)
+// Single-player only: when the sound's position is close to listener 0 (50 m), and (in replays)
+// inside its cone or (otherwise) the event is not the one whose id is checked, starts the crash
+// stream's fade-out and sets the crash flags.
+void CTrackAudio::Func_150D40(const CVec4 *pos)
+{
+    if (g_raceState.numLocal > 1)
+        return;
+    if (g_race.IsShowingReplay()) {
+        if (!Func_1518F0(0, pos, 0.8660254f))
+            return;
+    } else {
+        CEventInfo *event = *(CEventInfo **)((char *)&g_race + 0x5984);
+        if (event && event->id == 0xBA38E7C8878337FFui64)
+            return;
+    }
+    CVec4 offset = Vec4Sub(*pos, At<CVec4>(0x280));
+    if (LengthOf(offset) < 50.0f) {
+        At<CStreamVoice *>(0x884)->Func_1CBCA0(-1, 0.71f, 0.6f, 0.0f, 0.35f);
+        CStreamVoice *s = At<CStreamVoice *>(0x884);
+        if (s->state != 6) {
+            RwStreamCmd_1F9310(s->handle, 0);
+            RwStreamSetState(s->handle, 2);
+            s->state = 6;
+            s->Func_1CBA60();
+        }
+        s->m_195 = 0;
+        At<CStreamVoice *>(0x884)->m_18C = 3;
+        At<CStreamVoice *>(0x884)->flags18D |= 0x10;
+        At<char>(0x8DD) = 0;
+        At<char>(0x8E0) = 1;
+        At<char>(0x8DC) = 1;
+        At<float>(0x8A4) = 2.0f;
+    }
+}
+
+// The game-mode rules object's slot 36 (+0x90) returns an int (as in src/game/gameobj.cpp).
+struct CModeSlot36
+{
+#define S4(n) virtual void V##n##a(); virtual void V##n##b(); virtual void V##n##c(); virtual void V##n##d();
+    S4(0) S4(1) S4(2) S4(3) S4(4) S4(5) S4(6) S4(7) S4(8)
+#undef S4
+    virtual int Slot36();
+};
+
+extern int g_clockState;                // 0x0060EA18 (+0x18 of the entity manager; 1 = running)
+
+// The listener matrix of a camera: the quaternion's rotation with the camera position as the
+// translation row (ToMatrix leaves that row unset).
+static inline CMatrix MakeListenerMatrix(const CQuat &q, const CVec4 &pos)
+{
+    CMatrix t = q.ToMatrix();
+    CMatrix m;
+    m.row[0] = t.row[0];
+    m.row[1] = t.row[1];
+    m.row[2] = t.row[2];
+    m.row[3] = pos;
+    return m;
+}
+
+// A timer that counts down to zero.
+static inline void Tick(unsigned char &t)
+{
+    if (t)
+        t = t - 1;
+}
+
+// FUNCTION: 0x0014c880  (NONMATCHING: the game calls CQuat::ToMatrix out of line (0x13D10), ours inlines it, which shifts the loop's registers; the rest of the function lines up; the harness needs 0x14C930 dropped from the start list, see the r1 report; tried: wrappers around ToMatrix, pragmas, extra callers)
+// The per-frame update of the track audio (this=EBX): ticks the cue timers, copies the local
+// players' cameras to the listener table, and runs the crash/ambience voices.
+void CTrackAudio::Update()
+{
+    CLink *cur = g_race.current;
+    bool active = false;
+    bool modeThree = false;
+    bool aborted = false;
+    Tick(At<unsigned char>(0x8C5));
+    Tick(At<unsigned char>(0x8C6));
+    Tick(At<unsigned char>(0x8C7));
+    Tick(At<unsigned char>(0x8C8));
+    Tick(At<unsigned char>(0x8C9));
+    Tick(At<unsigned char>(0x8CA));
+    Tick(At<unsigned char>(0x8CB));
+    Tick(At<unsigned char>(0x8CC));
+    Tick(At<unsigned char>(0x8CD));
+    Tick(At<unsigned char>(0x8C3));
+    Tick(At<unsigned char>(0x8C4));
+    Tick(At<unsigned char>(0x8CE));
+    Tick(At<unsigned char>(0x8CF));
+    Tick(At<unsigned char>(0x8C2));
+    Tick(At<unsigned char>(0x8D0));
+    Tick(At<unsigned char>(0x514));
+    Tick(At<unsigned char>(0x515));
+    Tick(At<unsigned char>(0x516));
+    Tick(At<unsigned char>(0x517));
+    Tick(At<unsigned char>(0x518));
+    Tick(At<unsigned char>(0x519));
+    Tick(At<unsigned char>(0x51A));
+    Tick(At<unsigned char>(0x51B));
+    if (cur && g_race.current->mode
+        && ((CModeSlot36 *)g_race.current->mode)->Slot36() == 3)
+        modeThree = true;
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        CRacer &racer = g_raceState.racerPool[i];
+        if (*((char *)&racer + 0x18FA))
+            active = true;
+        if (modeThree && racer.progress.boost <= 0.0f) {
+            active = false;
+            aborted = true;
+        }
+        const CQuat &quat = *(const CQuat *)((char *)&g_race + 0x28BF0 + i * 0xC50);
+        At<CMatrix>(0x250 + i * 0x40) = MakeListenerMatrix(quat, *(const CVec4 *)((const char *)&quat + 0x10));
+    }
+    At<bool>(0x8DF) = g_clockState != 1;
+    Func_151990();
+    if (aborted) {
+        ReleaseVoice(At<CSfxVoice *>(0x864));
+        ReleaseVoice(At<CSfxVoice *>(0x860));
+        ReleaseVoice(At<CSfxVoice *>(0x878));
+    } else {
+        Func_150670();
+        Func_151B70();
+        Func_151D30();
+    }
+    Func_150B90();
+    UpdateCarAlarms();
+    if (active) {
+        if (g_raceState.numLocal == 1) {
+            CVoice *voice = At<CVoice *>(0x874);
+            if (voice && voice->m_id == At<int>(0x8AC) && voice->IsPlaying()) {
+                CSoundParams params;
+                const CVec3f *carPos = (const CVec3f *)((char *)&g_raceState.racerPool[0] + 0x40);
+                params.m_x = carPos->x;
+                params.m_y = carPos->y;
+                params.m_z = carPos->z;
+                voice->SetParams(&params);
+            } else {
+                At<CVoice *>(0x874) = 0;
+            }
+        }
+    } else if (At<char>(0x8D6)) {
+        At<char>(0x8D6) = 0;
+        At<char>(0x8DA) = 0;
+    }
+    for (int k = 0; k < 6; k++)
+        m_loops[k].Update(active);
+    if (!active) {
+        if (At<char>(0x8E0)) {
+            At<char>(0x8E0) = 0;
+            Func_150E80(active);
+            return;
+        }
+    } else if (At<char>(0x8DD)) {
+        active = false;
+    }
+    Func_150E80(active);
 }

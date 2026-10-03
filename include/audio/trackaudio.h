@@ -9,6 +9,14 @@
 
 enum { kMaxCarAlarms = 4 };
 
+// A listener pose of the track audio object (0x40 bytes apart at CTrackAudio +0x270).
+struct CListener
+{
+    CVec4 dir;                          // +0x00
+    CVec4 pos;                          // +0x10
+    char  pad20[0x20];
+};
+
 struct CTrackAudio
 {
     char          pad000[0x10];
@@ -33,8 +41,64 @@ struct CTrackAudio
     void StopVoice864();                    // 0x00150620 (this=EDI)
     void AddCarAlarm(CCarEntity *car);      // 0x00151EC0 (this and car on the stack, ret 8)
     void UpdateCarAlarms();                 // 0x001520D0 (this=ESI)
+
+    // r1_audio additions (audio_015.cpp). Names are placeholders; `pos` is a car's world position
+    // (&car->m_matrix->row[3]).
+    void Func_14D580(CCarEntity *car);                          // this=ECX, car=ESI
+    void Func_14EAC0(const CVec4 *pos, float t);                // this=ESI, pos=EDI, ret 4
+    void Func_14E780(char flag, int type, const CVec4 *pos, float t);   // this on the stack, flag=ECX, type=EDX, ret 0xC
+    void Update();                                              // 0x0014C880 (this=EBX): per-frame update
+    void Func_151990();                                         // this=ESI
+    void Func_150670();                                         // this on the stack, ret 4
+    void Func_151B70();                                         // this=ESI
+    void Func_151D30();                                         // this=ESI
+    void Func_150B90();                                         // this on the stack, ret 4
+    void Func_150E80(bool active);                              // this and active on the stack, ret 8
+    void Func_150D40(const CVec4 *pos);                         // this=EBX, pos=EAX
+    void Func_14CDF0();                                         // this=EDI: releases the two crash streams
+    void Func_1513E0(char *buf);                                // this unused, buf=EAX: "tracks\xx\yy_v1\\"
+    void Func_1512C0();                                         // this on the stack, ret 4
+    bool Func_1518F0(int idx, const CVec4 *pos, float cosLimit);    // idx=EAX, this=ECX, ret 8
+    void Func_1509F0(const CVec3f *pos, CSound *sound, float volume, CSoundParams *params,
+                     CVoice **voiceOut, float *timeOut);        // pos=EAX, sound=ECX, this on the stack, ret 0x14
+    void Func_14FC30(int type, const CVec4 *pos, float t);      // this=EAX, type=ECX, ret 8
+    // Raw field access (TODO(merge): real members; the pad ranges above hide them).
+    template <class T> T &At(int offset) { return *(T *)((char *)this + offset); }
+    // Callees of those (other TUs' code in the game; harness stand-ins in audio_015.callees.cpp).
+    void Func_14D5F0(const CVec4 *pos, float t, int zero);      // this=EAX, ret 0xC
+    void Func_14DB50(const CVec4 *pos, void *x, int zero);      // this=EAX, ret 0xC
+    void Func_14D8A0(const CVec4 *pos, void *x, int zero);      // this=EAX, ret 0xC
+    void Func_14EB00(const CVec4 *pos, float t);                // this=EAX, pos=EDX, t=XMM0
+    void Func_14FC80(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
+    void Func_14FE60(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
+    void Func_150040(const CVec4 *pos, float t, bool flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
+    void Func_150260(const CVec4 *pos, float t, bool flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
 };
 
 extern CTrackAudio g_trackAudio;            // 0x0040F270
+
+// Crash stream voice (placeholder; the object behind CTrackAudio +0x884/+0x888, audio engine core).
+struct CStreamVoice
+{
+    char          pad000[0x16C];
+    int           handle;               // +0x16C RenderWare audio stream handle
+    int           state;                // +0x170 4 and 5 = stopping, 6 = faded out
+    char          pad174[0x18C - 0x174];
+    unsigned char m_18C;                // +0x18C
+    unsigned char flags18D;             // +0x18D bit 4
+    char          pad18E[0x195 - 0x18E];
+    char          m_195;                // +0x195
+    char          m_196;                // +0x196
+    void Func_1CB900();                 // this=ESI
+    void Func_1CBA60();                 // this=ESI
+    void Func_1CBCA0(int a, float b, float c, float d, float e);   // this=EDI, a=ECX (-1), ret 0x10
+};
+
+// RenderWare audio stream calls (cdecl, outside LTCG; placeholder names).
+extern "C" void RwStreamCmd_1F9310(int handle, int arg);        // 0x001F9310
+extern "C" void RwStreamSetState(int handle, int state);        // 0x001F93C0
+
+// Clamped dot product of two unit vectors (a=EAX, b=ECX, result in XMM0; not inlined).
+float ClampedDot(const CVec4 &a, const CVec4 &b);               // 0x000FF0E0
 
 #endif

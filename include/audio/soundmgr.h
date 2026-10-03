@@ -35,9 +35,12 @@ struct CSoundStreams                    // CSoundMgr+0x8
     char m_pad[0x4E4 - 0x8];
 };
 
+struct CStreamVoice;                    // audio/trackaudio.h
+
 struct CVoicePool                       // CSoundMgr+0x2DC4
 {
     void StopAll();                     // 0x001CC0C0 (this=EAX)
+    void Release(CStreamVoice *voice);  // 0x001CC010 (this=EAX, voice on the stack, ret 4)
     char m_pad[0x2DFC - 0x2DC4];
 };
 
