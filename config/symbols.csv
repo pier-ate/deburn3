@@ -1769,3 +1769,16 @@ address,name,kind,convention,confidence,source,notes
 0x001633F0,KeyUpdate,func,"obj=eax ctx=esi arg stack; caller-pop",nonmatching,camera/cameratuning,"placeholder name"
 0x00163440,BlendKeys,func,"ret slot eax i=ecx t=xmm2 stack tbl,base",nonmatching,camera/cameratuning,"lerp between two g_pickupState[4] points; placeholder name"
 0x00163D60,CKey::Tangent,func,"this on stack i=ecx ret slot eax ret 4",nonmatching,camera/cameratuning,"Hermite tangent ((p1-p0)*3/dt - t1)*0.5; placeholder name"
+0x0017C0F0,NetPlayersFlag4D9A,function,custom(esi=CNetSession*),medium,n2_fx,sets m_players[i]+0x4D9A=1 and +0x4DA0=5
+0x0017C130,NetPlayersFlag4D9B,function,custom(esi=CNetSession*),medium,n2_fx,sets m_players[i]+0x4D9B=1 and +0x4DA0=5
+0x0017DAB0,BreakerHit,function,custom(ebx=player edi=car esi=state),medium,n2_fx,marks a tracked car hit and floors its time at 0.1
+0x0017DBE0,CBreakerState::AwardTotal,function,custom(ecx=this eax=slot),medium,n2_fx,sums 5000/10000/20000 per award kind
+0x0017DC40,BreakerKind,function,custom(al cl edx=state),medium,n2_fx,maps two flag bytes to a kind 4/5/6/9
+0x0017DCA0,BreakerScale,function,custom(eax ecx edx),medium,n2_fx,(a+b) times 0.5/2/4 by mode; g_breakerState+0xC overrides
+0x0017DCF0,CBreakerState::AddAward,function,custom(ecx=this eax=slot)+stack ret 4,medium,n2_fx,appends award kind (max 5) per slot
+0x0017E0C0,BreakerRefresh,function,custom(edi=state),medium,n2_fx,recomputes m_ids via 0x17DF50 for 0x42 cars
+0x0017AB50,FxListAdd,function,custom(eax=list edi=v),medium,n2_fx,adds distinct value to a 0x40-entry list at +0x230
+0x0017AE50,CFxSlot::NextEntry,function,thiscall(ecx),medium,n2_fx,16-entry ring read
+0x0017BB60,CFxSlot::Expire,function,thiscall(ecx),medium,n2_fx,after 2.0s emits a record via 0x17ADD0
+0x0017ADD0,CFxSlot::NewRecord,function,custom(ecx preserved; returns eax),low,n2_fx,stand-in only; allocates a 0x10-byte record
+0x0017DF50,BreakerId,function,custom(eax=state ecx=car),low,n2_fx,stand-in only; clobbers eax ecx edx
