@@ -4,6 +4,7 @@
 #include "score/scoremessage.h"
 #include "hud/barwidget.h"
 #include "cg1/twod.h"
+#include "common/align.h"
 
 static void (*volatile g_hudFp)();
 volatile int g_hudSink;
@@ -63,6 +64,8 @@ void CBarWidget::Refresh(float dt)
 
 CBarWidget g_barWidget;
 
+CBarGauge g_barGauge;
+
 extern "C" __declspec(dllexport) void HarnessEntry(const int *v, UTF16 *d, const UTF16 *f, const UTF16 **u, float dt)
 {
     // 0x5735a: value=EAX, dst/fmt on the stack.
@@ -70,4 +73,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const int *v, UTF16 *d, const
     // 0x5798d
     FormatIntUnit(v, d, f, u);
     g_barWidget.Update(dt);             // 0x58380 only through the vtable
+    SetBarSlot(v[0], 1, &g_barWidget);  // 0x584F0 from 0x54A1F
+    ALIGN_PROVIDER();                   // 0x57FA0 (the caller of 0x583B0) has an `and esp,-8` frame
+    PlaceBarGauge(&g_barGauge, &g_barWidget);
 }

@@ -1,14 +1,18 @@
 // Harness driver for src/hud/strikeout.cpp (the award widget's small members).
 #include "hud/strikeout.h"
+#include "game/racers.h"
+#include "frontend/feicons.h"
 #include "game/raceobj.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/align.h"
 
 static void (*volatile g_fp)();
 static volatile int g_sink;
 
 CRaceObj g_race;
-void *volatile harness_escape_strike[] = { &g_race };
+CRaceState g_raceState;
+void *volatile harness_escape_strike[] = { &g_race, &g_raceState };
 const SAwardRow g_awardRows[NUM_AWARD_ROWS + 1] = { { 1, 3, 0, 0 } };
 
 // 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL).
@@ -44,11 +48,155 @@ void CStrikeWidget::Refresh()
 void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink = a + b; }
 void CHudWidget::Slot2(bool on, int state, int prevState) { g_sink = state; }
 
+// 0x5C380: the award sprite's draw callback (cdecl).
+void StrikeSpriteDraw(CHudSprite *spr, void *ctx) { g_sink = (int)spr + (int)ctx; }
+
+// 0x4E100 CHudWidget::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14);
+// holds an aligned local (the original's frame is realign16: it pads its callers).
+static volatile float g_initF;
+static volatile int g_initI;
+static CVec2 *volatile g_initAl;
+static __declspec(noinline) void RegSink(int player, CHud *owner, int nPools)
+{
+    g_initI = player;
+    g_initI += (int)owner + nPools;
+    g_fp();
+}
+bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(nSprites);
+    CONV_STACK(nTexts);
+    CONV_STACK(anchor);
+    CONV_STACK(flags);
+    g_initI <<= nPools;
+    m_flags = flags;
+    m_anchor = anchor;
+    m_nPools = nPools;
+    m_player = player;
+    RegSink(player, m_owner, nPools);
+    g_initF = 1.0f;
+    CVec2 al(1.0f, 2.0f);
+    g_initAl = &al;
+    return true;
+}
+
+// 0x4E360 CHudWidget::SetPoolLayers (this=EAX; the real one is a loop over the pool records).
+void CHudWidget::SetPoolLayers()
+{
+    g_sink = m_poolId;
+    g_fp();
+}
+
+// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf.
+CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+{
+    CONV_STACK(parent);
+    g_sink = layer << (int)this;        // this=ECX (shift count)
+    return (CFeSpriteDef *)(layer * 4 + parent);
+}
+
+// 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
+struct CGlyph
+{
+    float  advance;     // 0x00
+    char   pad04[0x10 - 4];
+    float  left;        // 0x10
+    char   pad14[0x18 - 0x14];
+    float  width;       // 0x18
+    unsigned short ch;  // 0x1C
+    char   pad1e[2];
+};
+struct CFontGlyphs
+{
+    char    pad[0x1C];
+    CGlyph *end;        // 0x1C
+    CGlyph *hash[128];  // 0x20
+};
+struct CFontScale
+{
+    char  pad[8];
+    float scale;        // 0x08
+};
+static CGlyph *FindGlyph(CFontGlyphs *f, unsigned short c)
+{
+    CGlyph *g = f->hash[c & 0x7F];
+    while (g->ch != c && g != f->end)
+        g++;
+    return g;
+}
+static float MeasureFontText(CFont *font, const unsigned short *text)
+{
+    CFontGlyphs *f = (CFontGlyphs *)font;
+    CGlyph *g = FindGlyph(f, *text);
+    float w = 0.0f - g->left;
+    for (text++; *text; text++) {
+        w = g->width + w;
+        g = FindGlyph(f, *text);
+    }
+    return (g->left + g->advance + w) * ((CFontScale *)font)->scale;
+}
+void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot,
+                                 const CVec4 *colour, const unsigned short *text,
+                                 PFN_FeSpriteDraw drawFn, float height)
+{
+    CONV_STACK(anchor);
+    CONV_STACK(pivot);
+    CONV_STACK(colour);
+    CONV_STACK(text);
+    CONV_STACK(drawFn);
+    float w = MeasureFontText(font, text);
+    *(CFont **)&invSize.x = font;
+    *(const unsigned short **)&invSize.y = text;
+    *(float *)&m_28 = 1.0f / w;
+    float sw = w * height;
+    CVec2 sz(sw, height);
+    CVec2 off(pivot->x * sw, pivot->y * height);
+    pos = CVec2(anchor->x - off.x, anchor->y - off.y);
+    size = sz;
+    this->colour = *colour;
+    this->draw = drawFn;
+
+}
+CFont *g_font;
+CVec4 g_hudTextColour;
+// 0x55400: the score text's draw callback (cdecl).
+void StrikeScoreDraw(CHudSprite *spr, void *ctx) { g_sink = (int)spr * 3 + (int)ctx; }
+
+// 0x55150 / 0x54D90: the marker's draw callbacks (cdecl).
+void StrikePipDrawNear(CHudSprite *spr, void *ctx) { g_sink = (int)spr + (int)ctx + 1; }
+void StrikePipDrawFar(CHudSprite *spr, void *ctx) { g_sink = (int)spr + (int)ctx + 2; }
+
+CStrikePip g_pip;
+
 CStrikeWidget g_strike;
 bool StrikeStage(CStrikeIcon *icon) { return icon->time > 3.0f; }
 
+// 0x54630 is called from 0x53420 with an aligned frame (it pads).
+// 0x54CB0 is called from 0x55C90 (an `and esp,-16` frame): origin=ESI points at a local.
+// 0x56200 is called from 0x56300 (an `and esp,-16` frame) with the icon on the stack.
+static __declspec(noinline) void CallScore(int score)
+{
+    g_strike.m_icon.CreateScoreObject(score);
+}
+
+static __declspec(noinline) void CallPip(int n, int a, bool b)
+{
+    CVec2 origin((float)a, (float)n);
+    g_pip.Setup(&origin, n, a, b);
+}
+
+static __declspec(noinline) void CallInit(int player, int anchor, int flags, int arg)
+{
+    ALIGN_PROVIDER();
+    g_sink = g_strike.Init(player, anchor, flags, arg);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
 {
+    CallInit(i, i + 1, i + 2, i + 3);
+    CallPip(i, i + 1, i > 2);
+    CallScore(i);
     g_strike.Update(dt);                // 0x54B20 is only reached through the vtable
     g_strike.SetFade(dt, true, 0, 0);
     g_strike.Slot2(true, i, 0);
@@ -56,4 +204,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
     g_sink = g_strike.m_icon.IsDone();
     g_sink = (int)&StrikeIconRunning;   // 0x56550: address-taken (stage callback)
     g_strike.m_icon.stage[0] = StrikeIconRunning;
+    ALIGN_TAKE(g_alignTaken = (void *)&StrikeIconSlideIn);   // 0x56B30: address-taken (stage callback)
+    g_sink = (int)&StrikeIconFadeOut;   // 0x56CF0: address-taken (stage callback)
 }

@@ -40,6 +40,49 @@ struct CStrikeProgress
     CScoreCombo *Combo() { return (CScoreCombo *)combo; }
 };
 
+// A font text sprite's draw context (+0x2C, +0x30), set by CStrikeIcon::CreateScoreObject.
+struct CStrikeText
+{
+    char  pad00[0x2C];
+    float timer;                        // +0x2C
+    float scale;                        // +0x30
+};
+
+// The fields of an award texture sprite (a node from CFeTexDict::Alloc) that the award stages touch.
+struct CStrikeSprite
+{
+    CVec2        pos;                   // +0x00
+    CVec2        size;                  // +0x08
+    CVec4        colour;                // +0x10
+    float        m_20, m_24, m_28;      // +0x20
+    float        alpha;                 // +0x2C
+    char         m_30;                  // +0x30
+    unsigned char mode;                 // +0x31 (3 = fading out)
+    char         pad32[0x3C - 0x32];
+    HudDrawFn    draw;                  // +0x3C
+};
+void StrikeSpriteDraw(CHudSprite *spr, void *ctx);      // 0x0005C380 (draw callback, cdecl)
+
+// A marker sprite of the award widget (node fields at +0x20..+0x2C are its draw callback's context).
+void StrikePipDrawNear(CHudSprite *spr, void *ctx);     // 0x00055150 (cdecl)
+void StrikePipDrawFar(CHudSprite *spr, void *ctx);      // 0x00054D90 (cdecl)
+struct CStrikePip
+{
+    CVec2        pos;                   // +0x00
+    CVec2        size;                  // +0x08
+    CVec4        colour;                // +0x10
+    int          m_20;                  // +0x20
+    float        m_24;                  // +0x24
+    int          count;                 // +0x28
+    bool         flag;                  // +0x2C
+    char         pad2d[0x3C - 0x2D];
+    HudDrawFn    draw;                  // +0x3C
+
+    // 0x00054CB0 (this=EAX, count=ECX, origin=ESI, the others on the stack, ret 8): a 72 x 72 white square
+    // centred on `origin`; the callback depends on count > 0.
+    void Setup(const CVec2 *origin, int count, int a, bool flag);
+};
+
 // A texture holder that plays through three timed stages, calling the stage callbacks stored at
 // +0x158..+0x160 (each takes the holder, cdecl, and returns true while still running).
 struct CStrikeIcon
@@ -50,7 +93,13 @@ struct CStrikeIcon
     void       *tex0;                   // +0x0C
     void       *tex2;                   // +0x10 (layerB)
     void       *tex1;                   // +0x14
-    char        pad018[0x14C - 0x18];
+    CVec2       base;                   // +0x18 the icon's origin
+    float       width;                  // +0x20
+    char        pad024[0x28 - 0x24];
+    CVec2       center;                 // +0x28 where the icon sits
+    CVec2       extent;                 // +0x30 its full size
+    char        pad038[0x13C - 0x38];
+    wchar_t     text[8];                // +0x13C the score digits (CreateScoreObject)
     int         state;                  // +0x14C 0..2 stages, 3 = done
     float       time;                   // +0x150
     float       duration;               // +0x154
@@ -58,9 +107,15 @@ struct CStrikeIcon
 
     int  IsDone();                      // 0x00054610 (this=EAX, returns int)
     void Free();                        // 0x000561A0 (this=ESI)
+    // 0x00056200 (ps2 name CB3HUDPrimaryMessageHandler::CreateScoreObject; score=EAX, this on the stack, ret 4):
+    // writes the score's digits to `text` and lays them out in a new text sprite right of the icon.
+    void CreateScoreObject(int score);
     void Advance(float dt);             // 0x00056120 (this=EAX, dt=XMM0)
 };
+void StrikeScoreDraw(CHudSprite *spr, void *ctx);       // 0x00055400 (draw callback of the score text, cdecl)
 bool StrikeIconRunning(CStrikeIcon *icon);              // 0x00056550 (stage callback, cdecl)
+bool StrikeIconSlideIn(CStrikeIcon *icon);              // 0x00056B30 (stage callback, cdecl)
+bool StrikeIconFadeOut(CStrikeIcon *icon);              // 0x00056CF0 (stage callback, cdecl)
 
 class CStrikeWidget : public CHudWidget
 {
@@ -72,10 +127,13 @@ public:
     void                Tick(float dt);             // 0x00054B50 (this=EAX, dt on the stack, ret 4)
     const SAwardRow    *FindAward();                // 0x00054BF0 (this=EAX)
     void                Refresh();                  // 0x00054700 (this=EDI, not decompiled)
+    bool                Init(int player, int anchor, int flags, int arg);   // 0x00054630 (this=ESI, player=EDX, anchor=ECX, flags=EAX, arg on the stack, ret 4)
 
     int            m_player;            // +0x20
     CStrikeProgress *m_progress;        // +0x24
-    char           m_pad28[0x34 - 0x28];
+    int            m_arg;               // +0x28 (Init's last parameter)
+    int            m_2c;                // +0x2C
+    int            m_30;                // +0x30 (-1 until the first award)
     float          m_timer;             // +0x34
     int            m_award;             // +0x38 the award message last posted
     char           m_pad3C[0x40 - 0x3C];

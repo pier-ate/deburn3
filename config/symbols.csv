@@ -2590,3 +2590,16 @@ address,name,kind,convention,confidence,source,notes
 0x001942F0,RacerAhead,func,"b=EDI a=ESI returns AL",guess,,"CRaceProgress comparison used by 0x164200; placeholder name"
 0x00159E80,FlowShotSetup,func,"ECX=1 EDX=pos XMM0=fov + 13 stack dwords ret 0x34",guess,,"flow camera shot setup; placeholder name"
 0x0047A100,g_47A100,data,,guess,src/race/race_003.cpp,"camera mode: 2/3 = flow camera runs"
+0x00052620,FormatRaceTime,func,stdcall time=xmm0 dst=stack ret 4,medium,p25_hud,formats seconds as MM:SS:CC via _snprintf + Utf8ToUnicode (NONMATCHING)
+0x00051FE0,CTimeWidget::Update,func,thiscall ret 4,medium,p25_hud,vtable 0x3AB398 slot 0; rounds the racer time to 0.01 and calls 0x520D0 (NONMATCHING)
+0x000520D0,ShowRaceTime,func,stdcall this=stack time=xmm0 ret 4,low,p25_hud,not decompiled; stores time at +0x38 and formats into +0x40 via 0x52620
+0x000584F0,SetBarSlot,func,fastcall idx=ecx value=edx w=stack ret 4,matched,p25_hud,CBarWidget slot value + slide position
+0x000583B0,PlaceBarGauge,func,gauge=eax widget=ecx,matched,p25_hud,moves the gauge sprite to its slide position; aligned frame
+0x00056CF0,StrikeIconFadeOut,func,cdecl,matched,p25_hud,CStrikeIcon stage callback (fade out)
+0x00056B30,StrikeIconSlideIn,func,cdecl,matched,p25_hud,CStrikeIcon stage callback (pop and slide in)
+0x00054630,CStrikeWidget::Init,func,this=esi player=edx anchor=ecx flags=eax arg=stack ret 4,medium,p25_hud,NONMATCHING store order
+0x00054CB0,CStrikePip::Setup,func,this=eax count=ecx origin=esi ret 8,medium,p25_hud,72x72 white marker sprite; NONMATCHING
+0x00055150,StrikePipDrawNear,func,cdecl,low,p25_hud,draw callback chosen when count>0 (address only; not decompiled)
+0x00054D90,StrikePipDrawFar,func,cdecl,low,p25_hud,draw callback chosen when count<=0 (address only; not decompiled)
+0x0005C380,StrikeSpriteDraw,func,cdecl,low,p25_hud,draw callback of the faded award sprite (address only)
+0x00055400,StrikeScoreDraw,func,cdecl,low,p25_hud,draw callback of the score text sprite (address only)
