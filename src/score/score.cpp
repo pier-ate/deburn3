@@ -79,34 +79,39 @@ void CRaceProgress::LinkRacer(CRacer *other)
     RawAt<float>(other, 0x16C0) = RawAt<float>(other, 0x10DC);
 }
 
-// FUNCTION: 0x00198190 (NONMATCHING branch layout: orig tests `0 > mark` -> false, then reloads mark, with `mov eax,ecx` re-basing; ours emits jbe/jb or an inverted layout; tried: cached local, >=, !(<), shared inline helper, char* view)
+// FUNCTION: 0x00198190
 // True while the race time is within `margin` of the mark at racer+0x1598 (a negative mark = unset).
 bool CRaceProgress::TimeSinceMarkA(float margin)
 {
-    char *r = (char *)RacerOf(this);
-    if (!(0.0f > *(float *)(r + 0x1598)) && *(float *)(r + 0x10DC) <= *(float *)(r + 0x1598) + margin)
-        return true;
-    return false;
+    if (0.0f > (*(float *)(((char *) RacerOf(this)) + 0x1598))) {
+        return false;
+    }
+    if (*(float *)(((char *) RacerOf(this)) + 0x10DC) > margin + (*(float *)(((char *) RacerOf(this)) + 0x1598))) {
+        return false;
+    }
+    return true;
 }
 
-// FUNCTION: 0x001981d0 (NONMATCHING branch layout: orig tests `0 > mark` -> false, then reloads mark, with `mov eax,ecx` re-basing; ours emits jbe/jb or an inverted layout; tried: cached local, >=, !(<), shared inline helper, char* view)
+// FUNCTION: 0x001981d0
 // True while the race time is within `margin` of the mark at racer+0x1690 (a negative mark = unset).
 bool CRaceProgress::TimeSinceMarkB(float margin)
 {
-    char *r = (char *)RacerOf(this);
-    if (!(0.0f > *(float *)(r + 0x1690)) && *(float *)(r + 0x10DC) <= *(float *)(r + 0x1690) + margin)
+    if (!(((*(float *)(((char *) RacerOf(this)) + 0x1690) < 0.0f) || (*(float *)(((char *) RacerOf(this)) + 0x10DC) > *(float *)(0x1690 + ((char *) RacerOf(this))) + margin)) ? false : true)) {
+        return false;
+    } else {
         return true;
-    return false;
+    }
 }
 
-// FUNCTION: 0x00198210 (NONMATCHING branch layout: orig tests `0 > mark` -> false, then reloads mark, with `mov eax,ecx` re-basing; ours emits jbe/jb or an inverted layout; tried: cached local, >=, !(<), shared inline helper, char* view)
+// FUNCTION: 0x00198210
 // True while the race time is within `margin` of the mark at racer+0x1410 (a negative mark = unset).
 bool CRaceProgress::TimeSinceMarkC(float margin)
 {
-    char *r = (char *)RacerOf(this);
-    if (!(0.0f > *(float *)(r + 0x1410)) && *(float *)(r + 0x10DC) <= *(float *)(r + 0x1410) + margin)
+    if (!((((*(float *)(((char *)(char *) RacerOf(this)) + 0x1410)) < 0.0f) || ((*(float *)(0x10DC + ((char *)(char *) RacerOf(this)))) > *(float *)(0x1410 + ((char *)(char *) RacerOf(this))) + margin)) ? false : true)) {
+        return false;
+    } else {
         return true;
-    return false;
+    }
 }
 
 // FUNCTION: 0x00194400 ?LapProgress@CRaceProgress@@QAEMXZ

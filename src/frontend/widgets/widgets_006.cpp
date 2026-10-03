@@ -19,13 +19,11 @@ CgsID C_vt_003AB4D0::CurrentTrack()
     return GetEventTrack(g_vehicleIds[m_index]);
 }
 
-// FUNCTION: 0x000e27e0  (NONMATCHING: branch order of the vehicle/event cases differs; same id halves swap as 0xE2780)
+// FUNCTION: 0x000e27e0
 CgsID C_vt_003AB4D0::SelectedId()
 {
-    int index = m_entries[g_widgetMgr.m_w0070.m_sel].index;
-    if (m_isVehicle)
-        return g_vehicleIds[index];
-    return EventFirstId(index);
+    unsigned long index = m_entries[g_widgetMgr.m_w0070.m_sel].index;
+    return m_isVehicle ? g_vehicleIds[index] : EventFirstId(index);
 }
 
 // FUNCTION: 0x000e2840

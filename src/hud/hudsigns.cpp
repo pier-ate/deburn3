@@ -55,17 +55,23 @@ void CHudWidget::Slot2(bool on, int state, int prevState)
 {
 }
 
-// FUNCTION: 0x0004e300  (NONMATCHING: register assignment only: the game has this=EDI, i=EBP, i*16=ESI)
+// FUNCTION: 0x0004e300
 void CHudWidget::SetVisible(bool show)
 {
     CHudView *view = &m_owner->players[m_player].view;
-    for (int i = m_poolId; i < m_poolId + m_nPools; i++) {
-        unsigned int f = view->pools[i].flags;
-        if (show)
-            f &= ~1;
-        else
-            f |= 1;
-        view->pools[i].flags = f;
+    {
+        int i = m_poolId;
+        if (i < m_nPools + m_poolId) {
+            do {
+                unsigned int f = (view->pools[i]).flags;
+                if (show) {
+                    view->pools[i].flags = f = (f & ~1);
+                } else {
+                    view->pools[i].flags = f = (1 | f);
+                }
+                ++i;
+            } while (i < m_poolId + m_nPools);
+        }
     }
 }
 

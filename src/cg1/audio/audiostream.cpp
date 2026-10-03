@@ -534,17 +534,17 @@ void CAudioStream::ApplyVolume()
         IDirectSoundStream_SetVolume(m_stream, volume);
 }
 
-// FUNCTION: 0x001cef70  (NONMATCHING: the game assigns lpMixBinVolumePairs and the bin-0/count stores after the other bins)
+// FUNCTION: 0x001cef70
 void CAudioStream::SetMixBins()
 {
-    m_mixVolumes[1].dwMixBin = DSMIXBIN_FRONT_RIGHT;
-    m_mixVolumes[2].dwMixBin = DSMIXBIN_BACK_LEFT;
-    m_mixVolumes[3].dwMixBin = DSMIXBIN_BACK_RIGHT;
-    m_mixVolumes[4].dwMixBin = DSMIXBIN_FRONT_CENTER;
-    m_mixVolumes[5].dwMixBin = DSMIXBIN_LOW_FREQUENCY;
-    m_mixBins.lpMixBinVolumePairs = m_mixVolumes;
-    m_mixVolumes[0].dwMixBin = DSMIXBIN_FRONT_LEFT;
+    (((DSMIXBINVOLUMEPAIR *) m_mixVolumes)[1]).dwMixBin = DSMIXBIN_FRONT_RIGHT;
+    ((DSMIXBINVOLUMEPAIR *) m_mixVolumes)[2].dwMixBin = DSMIXBIN_BACK_LEFT;
+    (((DSMIXBINVOLUMEPAIR *) m_mixVolumes)[3]).dwMixBin = DSMIXBIN_BACK_RIGHT;
+    ((DSMIXBINVOLUMEPAIR *) m_mixVolumes)[4].dwMixBin = DSMIXBIN_FRONT_CENTER;
+    ((DSMIXBINVOLUMEPAIR *) m_mixVolumes)[5].dwMixBin = DSMIXBIN_LOW_FREQUENCY;
+    ((DSMIXBINVOLUMEPAIR *) m_mixVolumes)[0].dwMixBin = DSMIXBIN_FRONT_LEFT;
     m_mixBins.dwMixBinCount = 6;
+    m_mixBins.lpMixBinVolumePairs = ((DSMIXBINVOLUMEPAIR *) m_mixVolumes);
     IDirectSoundStream_SetMixBins(m_stream, &m_mixBins);
 }
 

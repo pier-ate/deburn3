@@ -102,11 +102,13 @@ void CAIPlanner::UpdateRoadDistance()
     *(float *)((char *)this + 0x1DC) = seg->Distance(m_node210, &m_200, 0.0f);
 }
 
-// FUNCTION: 0x00178aa0 (NONMATCHING: body identical but `push esi`/`mov edx,eax` are placed after the branch instead of before it; tried: out-param, free function (both arg orders), member, hidden-return-slot struct, local copy, ternary of references)
+// FUNCTION: 0x00178aa0
 // The path's current direction (m_70 when m_151 is set, else m_10); returned through a hidden
 // slot in EAX (the caller 0x16AC10 passes `lea eax,[esp+0x2c]`).
 CVec4Raw CAIPathState::GetDirection()
 {
-    const CVec4Raw *src = m_151 ? (const CVec4Raw *)&m_70 : (const CVec4Raw *)&m_10;
-    return *src;
+    if (m_151) {
+        return *((const CVec4Raw *) & m_70);
+    }
+    return *((const CVec4Raw *) & m_10);
 }
