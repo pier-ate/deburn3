@@ -2497,3 +2497,13 @@ address,name,kind,convention,confidence,source,notes
 0x0010A960,Func_10A960,func,car=eax,guess,src/vehicle/C_vt_003B1108.cpp,leaf: zeroes force accumulators of the slot car
 0x0017A8B0,Func_17A8B0,func,fx=eax,guess,src/fx/fx_001.cpp,model fx sub-object (+0x2480) reset
 0x001986A0,CRaceProgress::Func_1986A0,func,this=esi reason=stack ret 4,guess,src/score/score.cpp,retire step on racer progress
+0x000CCF00,C_vt_003AB5A0::PlaceLabel,function,thiscall,medium,p20_fe,row label font text (this ECX; index EDX; x and flag on the stack; ret 8)
+0x000CCFF0,C_vt_003AB5A0::PlaceIcon,function,thiscall,medium,p20_fe,row icon via CFeSprite::SetImage (this ECX; index EAX; x on stack; ret 4)
+0x000CD0A0,C_vt_003AB5A0::MoveBar,function,thiscall,medium,p20_fe,highlight bar slide via SetupBar (this EAX; t on stack; ret 4)
+0x00067A90,C_vt_003AC12C::OnMessage,function,thiscall,high,p20_fe,flow state slot 0 (this ECX; ret 0x10)
+0x004077D0,g_promptPadX,data,,medium,p20_fe,float 4.0 (+4 g_promptPadY)
+0x004077D8,g_promptIconW,data,,medium,p20_fe,float 42.0 (CVec2 {42,32} with g_promptIconH at 0x4077DC)
+0x004645EC,g_promptIconTex,data,,medium,p20_fe,CTexture* per prompt row
+0x00570C84,kBarEdge,data,,medium,p20_fe,static float 640 of C_vt_003AB5A0.cpp (dynamic init)
+0x00570C8C,kBarSlide,data,,medium,p20_fe,static float 0.6*40+4 of C_vt_003AB5A0.cpp (dynamic init)
+0x004D423C,g_race_2D09C,data,,low,p20_fe,bool inside g_race (g_race+0x2D09C) read by flow state 0x67A90

@@ -27,10 +27,10 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness | 1,601 / 4,358 | 36.7% |
+| Functions matching in the harness | 1,606 / 4,358 | 36.9% |
 | Bytes matching in the harness | 190,657 / 1,755,448 (as of the last full run, before esc6) | 10.9% |
-| Functions attempted | 2,105 / 4,358 | 48.3% |
-| Attempted functions that match | 1,601 / 2,105 | 76.1% |
+| Functions attempted | 2,110 / 4,358 | 48.4% |
+| Attempted functions that match | 1,606 / 2,110 | 76.1% |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
 | Whole-program LTCG link (`tools/ltcgfull.py`) | 378 / 922 (stale; last run before wave 4) | |
@@ -41,7 +41,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
-  - `p20_fe`: 5 small frontend functions;
   - `p21_aud`: 10 mid-size functions, soundmgr and audioengine;
 - **Escalation esc7 (Opus, about 120-call cap):** the unexplained `push ecx` 4-byte pad slot, about 25 functions, mostly address-taken prompt callbacks in `frontend/online`.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
@@ -141,6 +140,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - Mid-size batches started: fresh small functions are nearly exhausted, so `MAXSIZE=0x200` with 10 functions per batch.
 - `skills/` gained `subagent-cost-audit` (with costreport.py) and `decomp-batch-pipeline`, for community export.
 - **Batch p22_veh (Sonnet, first mid-size batch, `MAXSIZE=0x200`): 7/10.** vehicle_001 is 5/6 and vehiclemodel 12/15. Cost: 78 calls and 8.0M re-read tokens, about 1.1M per match, against 0.1–0.75M for small batches. Mid-size is still worthwhile. `C_vt_003B11A0::Slot0` now returns bool (its header is used only by vehiclemodel).
+- **Batch p20_fe (Sonnet, small): 5/5**, in two new TUs: C_vt_003AB5A0 4/4 and C_vt_003AC12C 1/1. widgetmgr.h gained declarations only.
 - This file was restructured into current state plus history. The superseded "Opus small-batch rounds" item became history.
 
 ### 2026-10-03: PS2 prototype maps -> real names (proposals)
