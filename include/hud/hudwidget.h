@@ -40,6 +40,11 @@ struct CHudSprite
     CHudSprite  *parent;        // 0x38
     HudDrawFn    draw;          // 0x3C custom draw callback (0x48430 bar, 0x4FCA0 ...)
 
+    // 0x0004E3B0 (this on the stack, extent=ECX, scale=EDX, origin=ESI, ctx=EDI, ret 4; C_vt_003AB32C):
+    // a pop-up bar: size = extent, pos = origin - extent * scale, u/v/+0x28 hold the draw callback's
+    // context (timer, owner pointer, last value), colour = g_hudBarColour.
+    void SetPopupBar(const CVec2 *extent, const CVec2 *scale, const CVec2 *origin, void *ctx);
+
     // Show part of a texture in this sprite (0x001C19A0). Member function (ret 0x18); size in ECX,
     // pivot in EDI and uv1 in EDX. Declared in this order (pivot second) so that LTCG homes pivot
     // in EDI like the game (front-end/C_vt_003AB5D8.h has the same declaration).
@@ -94,6 +99,7 @@ struct CHudView
     CSpriteLayer *layer;        // 0x14 (root nodes come from here, 0x1C15A0)
     char          pad18[0x2C - 0x18];
     CHudPoolRec  *pools;        // 0x2C 16-byte pool records, indexed by CHudWidget::m_poolId
+    void        Render(int firstPool, int count);   // 0x001C67D0 (first=EAX, this=ECX, count on the stack, ret 4; CSpriteView::Render)
 
     CHudSprite *AllocSprite(int pool, CHudSprite *parent);     // 0x001C6850
     void        FreeSprite(int pool, CHudSprite *spr);          // 0x001C68C0 (this on the stack)
@@ -111,7 +117,7 @@ struct CHudPlayer
     int           pending;      // 0x0C queued state (6 = none)
     int           player;       // 0x10
     CHudView      view;         // 0x14
-    char          pad44[0x48 - 0x44];
+    int           viewNumPools; // 0x44 (the view's pool count, CSpriteView +0x30)
     CVec2         rectMin;      // 0x48 view rectangle
     CVec2         rectMax;      // 0x50
     int           nPools;       // 0x58 pool, sprite and text counts of the registered widgets
@@ -124,6 +130,9 @@ struct CHudPlayer
     CVec2 AnchorPos(int anchor);                                // 0x00053BE0 (hud_010)
     CVec2 PivotPos(const CVec2 &pivot);                         // 0x00053C90 (hud_010)
     void  SetState(int state);                                  // 0x00053D20 (this=EDI, state=EAX)
+    void  Update(float dt);                                     // 0x00053970 (this=EAX, ret 4; hud_009)
+    void  SetWidgetsFade(float t);                              // 0x00053A10 (this=EDI, ret 4; hud_009)
+    void  FreeSprites();                                        // 0x00053B70 (this=EDI; hud_009)
 };
 typedef char CheckSize_CHudPlayer[sizeof(CHudPlayer) == 0x70 ? 1 : -1];
 
@@ -136,6 +145,7 @@ struct CHud
 
     void Update(float dt);      // 0x000535E0 (this=EBX, ret 4): updates each view (0x53970)
     void Render();              // 0x000536C0 (this=EBX)
+    void Shutdown();            // 0x00053660 (this=EBX; hud_009)
     void SetViews(int count);   // 0x00053700 (this=EAX, count=ECX): lays out 1 or 2 player views
 };
 extern CHud  g_hud;                     // 0x0054F900

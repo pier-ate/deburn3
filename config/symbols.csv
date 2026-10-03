@@ -2226,3 +2226,17 @@ address,name,kind,convention,confidence,source,notes
 0x001A9930,SEntityLayout::SEntityLayout,function,custom(esi=this),medium,p1_dbg,entity manager ctor (vtable stores); called from XCU wrapper 0x2CB2E0
 0x001AE340,EntityMgr_Prepare,function,custom(stack=mgr ebx=flag ret 4),low,p1_dbg,callee of BeginFrame/BeginReplayFrame (not decompiled)
 0x001A99F0,CEntTypeE::CEntTypeE,function,custom(ebx=this),low,p1_dbg,ctor of the member at mgr+0x3C910 (not decompiled)
+0x00052CE0,HudInitModeWidgets,func,"stdcall (hud on stack, ret 4)",matched,src/hud/hud_009.cpp,"sets up 3AB3C8 widget, then distance or timer widget for layout 9"
+0x00053540,HudInitMessageWidgets,func,"cdecl-like (hud=EAX)",matched,src/hud/hud_009.cpp,"layouts 2 and 8: two CMessageWidget at 0x3FE4B8/0x3FF190"
+0x000535E0,CHud::Update,func,"this=ebx dt on stack ret 4",matched,src/hud/hud_009.cpp,
+0x00053620,HudSetAllStates,func,"stdcall (hud on stack, ret 4)",matched,src/hud/hud_009.cpp,"SetState(1) on every view"
+0x00053660,CHud::Shutdown,func,"this=ebx",matched,src/hud/hud_009.cpp,
+0x000536C0,CHud::Render,func,"this=ebx",matched,src/hud/hud_009.cpp,
+0x00053970,CHudPlayer::Update,func,"this=eax dt on stack ret 4",matched,src/hud/hud_009.cpp,
+0x00053A10,CHudPlayer::SetWidgetsFade,func,"this=edi t on stack ret 4",nonmatching,src/hud/hud_009.cpp,
+0x00053B70,CHudPlayer::FreeSprites,func,"this=edi",matched,src/hud/hud_009.cpp,
+0x0004E3B0,CHudSprite::SetPopupBar,func,"this on stack; ecx=extent edx=scale esi=origin edi=ctx; ret 4",nonmatching,src/hud/C_vt_003AB32C.cpp,
+0x0004ED40,FormatScoreLine,func,"eax=index ecx=buf stack=size,msg (caller-pop)",nonmatching,src/hud/C_vt_003AB32C.cpp,"builds ""[+ ]<msg> """
+0x0004EEE0,CHudWidget3AB32C::Update,func,"thiscall this=ecx ret 4 (virtual)",matched,src/hud/C_vt_003AB32C.cpp,
+0x00058AD0,CHudWidget3AB3C8::Init,func,"this=esi",unknown,src/hud/hud_013.cpp,"not decompiled; declared in include/hud/hud013widget.h"
+0x0004E450,HudDrawPopupBar,func,"cdecl (draw callback)",unknown,src/hud/C_vt_003AB32C.cpp,"not decompiled; address taken by SetPopupBar"

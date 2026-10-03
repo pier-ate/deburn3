@@ -1,0 +1,36 @@
+// The widget of vtable 0x3AB32C (init at 0x4EDC0, update 0x4EEE0; src/hud/C_vt_003AB32C.cpp): a
+// pop-up bar for a racer. Placeholder names.
+#ifndef HUD_HUD3AB32CWIDGET_H
+#define HUD_HUD3AB32CWIDGET_H
+
+#include "hud/hudwidget.h"
+#include "cg1/unicode.h"
+
+struct CScoreMessage;
+
+// The bar sprite's draw context lives in the sprite at +0x20 (CHudSprite::u, v, pad28).
+struct CPopupBarCtx
+{
+    float  timer;               // 0x00 seconds the bar stays highlighted
+    char  *owner;               // 0x04 object whose +0x100 is watched
+    int    last;                // 0x08 the watched value last seen (-1 = none)
+};
+
+class CHudWidget3AB32C : public CHudWidget
+{
+public:
+    virtual void Update(float dt);      // 0x0004EEE0 (this=ECX, ret 4)
+
+    CHudSprite    *m_spriteB;           // 0x20
+    CHudSprite    *m_spriteA;           // 0x24
+    struct CRaceProgress *m_progress;   // 0x28
+    CHudSprite    *m_bar;               // 0x2C
+};
+
+// 0x0004ED40 (index=EAX, buf=ECX, size and msg on the stack, caller-pop): "[+ ]<message> ".
+void FormatScoreLine(int index, UTF16 *buf, int size, const CScoreMessage *msg);
+
+// 0x0004E450: the pop-up bar's draw callback (address taken by SetPopupBar).
+void HudDrawPopupBar(CHudSprite *spr, void *ctx);
+
+#endif

@@ -1,0 +1,118 @@
+// Stand-in callees for src/hud/hud_009.cpp (shared definitions in hud_standins.h).
+#define HUD_REAL_WIDGET_BASE
+#include "hud_standins.h"
+#include "hud/hud013widget.h"
+#include "hud/distancewidget.h"
+#include "hud/timerwidget.h"
+#include "hud/messagewidget.h"
+#include "cg1/fenode.h"
+#include "core/conv.h"
+#include "common/pin.h"
+
+static void (*volatile g_clobber)();
+static volatile int g_sink[8];
+static CVec2 *volatile g_aligned;
+#define ALIGNED_FRAME() CVec2 al_v(1.0f, 2.0f); g_aligned = &al_v
+
+// 0x53D20 CHudPlayer::SetState: this=EDI, state=EAX (caller-pops).
+void CHudPlayer::SetState(int newState)
+{
+    g_sink[0] = newState;
+    int t = g_sink[1] + newState;
+    g_clobber();
+    state = t;
+    prevState = t + 1;
+    pending = t + 2;
+    fade = (float)t;
+}
+
+// 0x1C67D0 CSpriteView::Render: first=EAX, this=ECX, count on the stack, ret 4.
+struct CViewTouch { int n; void Touch(CHudView *v); };
+void CViewTouch::Touch(CHudView *v) { n += (int)v; g_clobber(); }
+typedef void (CViewTouch::*PFN_Touch)(CHudView *);
+PIN_METHOD(CViewTouch, Touch, PFN_Touch);
+
+void CHudView::Render(int firstPool, int count)
+{
+    CONV_STACK(count);
+    g_sink[2] = firstPool;
+    ((CViewTouch *)this)->Touch(this);
+    g_sink[3] = count;
+    ALIGNED_FRAME();
+}
+
+// 0x1C1740 CFeNode::FreeChildren (real body, this=ECX).
+void CFeNode::FreeChildren()
+{
+    for (CFeBlock *k = kids.used; k; k = k->next)
+        ((CFeNode *)(k + 1))->FreeChildren();
+    CFeBlock *head = kids.used;
+    if (head) {
+        CFeBlock *last = head;
+        while (last->next)
+            last = last->next;
+        last->next = kids.heap->freeList;
+        if (last->next)
+            last->next->prev = last;
+        kids.heap->freeList = head;
+        kids.used = 0;
+    }
+}
+
+// Widget Inits. 0x58AD0: this=ESI. 0x50200: this=ESI. 0x5A3F0: this=ESI, 3 args in regs, 1 on the stack.
+void CHudWidget3AB3C8::Init()
+{
+    ALIGNED_FRAME();
+    g_sink[4] = (int)this;
+    g_clobber();
+    g_sink[5] = m_flags;
+}
+void CHudWidget3AB3C8::Update(float dt) { g_sink[6] = (int)dt; }
+
+void CDistanceWidget::Init()
+{
+    ALIGNED_FRAME();
+    g_sink[4] = (int)this;
+    g_clobber();
+    g_sink[5] = m_initFlags;
+}
+void CDistanceWidget::Update(float dt) { g_sink[6] = (int)dt + 1; }
+
+bool CTimerWidget::Init(int player, int anchor, int flags, bool blink)
+{
+    CONV_STACK(blink);
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    g_sink[4] = player;
+    ALIGNED_FRAME();
+    g_clobber();
+    m_blink = blink;
+    m_shown = 0.0f;
+    return true;
+}
+void CTimerWidget::Update(float dt) { g_sink[6] = (int)dt + 2; }
+void CMessageWidget::Update(float dt) { g_sink[6] = (int)dt + 3; }
+
+// 0x4E100 CHudWidget::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
+// A leaf that only touches XMM0, like the real one (its callees are inlined stand-in calls there).
+static volatile float g_initF;
+static volatile int g_initI, g_initP;
+bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(nSprites);
+    CONV_STACK(nTexts);
+    CONV_STACK(anchor);
+    CONV_STACK(flags);
+    g_initI <<= nPools;
+    m_flags = flags;
+    m_anchor = anchor;
+    m_nPools = nPools;
+    m_player = player;
+    Register(player, m_owner, nPools, nSprites, nTexts + 1);
+    g_initF = 1.0f;
+    ALIGNED_FRAME();
+    return true;
+}
+void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_initF = t; }
+void CHudWidget::Slot2(bool on, int state, int prevState) {}
