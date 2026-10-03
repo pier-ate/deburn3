@@ -9,15 +9,6 @@
 #include "core/random.h"
 #include "frontend/randomunlock.h"
 
-inline unsigned FeRandInt()
-{
-    CRandom &r = g_feRandom;
-    r.a = (r.a << 16) + (short)((unsigned)r.a >> 16);
-    r.a += r.b;
-    r.b += r.a;
-    return r.a;
-}
-
 enum { kNumCarShades = 3 };
 
 class CEventCars

@@ -212,6 +212,10 @@ private:
 class C_vt_003AB538 : public CFeWidget       // size <= 0x5e0
 {
     DECLARE_WIDGET_METHODS
+public:
+    // p6_fe (added; MERGE ITEM). 0xD0890 (this=EBX, flag=CL, four on the stack, ret 0x10): lays
+    // out a text message box.
+    void Func_D0890(bool flag, int a, const unsigned short *text, int b, int c);
 private:
     char m_data[0x5d4];
 };
@@ -219,6 +223,16 @@ private:
 class C_vt_003AB550 : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
+public:
+    // p6_fe (added; MERGE ITEM: these two declarations). 0xEDA80: builds the text (Func_EDAF0)
+    // and a panel sprite behind it (this=EDI, flags=EAX, eleven arguments on the stack, ret 0x2C).
+    bool Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *textPivot,
+                    const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
+                    int text, float height, bool mode, float unused, int a9, int a10);
+    // 0xEDAF0 (this on the stack, mode=AL, text=ECX, five more on the stack, ret 0x18): not
+    // decompiled.
+    bool Func_EDAF0(bool mode, int text, const CVec2 *textPos, const CVec2 *textPivot,
+                    float height, int a9, int a10, float a8);
 private:
     char m_data[0x34];
 };

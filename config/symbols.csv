@@ -2099,3 +2099,13 @@ address,name,kind,convention,confidence,source,notes
 0x0010A8E0,AddContactTri,func,"item=ecx car=esi",none,p6_veh,"adds a triangle to the contact list at car+0x200 (not decompiled)"
 0x00114270,InitCrashSlot,func,"slot=eax",none,p6_veh,"not decompiled"
 0x00111AC0,LinkSlot,func,"table=eax index=ecx",none,p6_veh,"not decompiled"
+0x000ED960,C_vt_003AB590::Slot0,func,thiscall,likely,p6_fe,"update: re-places highlight under char index; NONMATCHING"
+0x000EDA50,C_vt_003AB590::Release,func,thiscall,matched,src/frontend/widgets/widgets_010.cpp,
+0x000EDA80,C_vt_003AB550::Func_EDA80,func,"this=edi flags=eax ret 0x2c",likely,p6_fe,"builds text + panel sprite"
+0x000EDAF0,C_vt_003AB550::Func_EDAF0,func,"this=stack mode=al text=ecx ret 0x18",likely,p6_fe,"not decompiled"
+0x000EDD80,C_vt_003AB550::Release,func,thiscall,matched,src/frontend/widgets/widgets_010.cpp,
+0x0007D880,C_vt_003ABEF4::Slot1,func,thiscall,matched,src/frontend/screens/screens_017.cpp,
+0x0007DEE0,FeProfileNameEntered,func,"screen=esi",likely,p6_fe,"called from 0x68870 with g_screenMgr+0x1810; NONMATCHING push ebx placement"
+0x001C3380,FeTextCharPos,func,"stdcall text,out stack; index=edi; ret 8",likely,p6_fe,"render2d_005; returns out"
+0x001C34A0,FeTextCharSize,func,"stdcall out=eax index=edx text stack; ret 4",likely,p6_fe,"render2d_005; returns out"
+0x00553F44,g_widgetMgr_nameEntryPtr,data,,likely,p6_fe,"UTF16* at g_widgetMgr.m_w0F40+0x30D4"

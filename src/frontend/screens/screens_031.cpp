@@ -4,7 +4,7 @@
 #include "core/hconst/h6.h"
 #include "frontend/randomunlock.h"
 
-// FUNCTION: 0x0008d630  (NONMATCHING: RNG adds reassociated (hi loaded after a/b), pick kept in EDX and id high half in EDI instead of EDI/EDX)
+// FUNCTION: 0x0008d630
 // Callers 0x6B4E6, 0x6D7E4, 0x7464E, 0x78E48, 0x8C984, 0x99904, 0x9AA5B, 0x9BBC7.
 // The loops are do-while: VC 7.1 unrolls the equivalent for loops x5.
 CgsID PickRandomUnlocked()
@@ -27,7 +27,7 @@ CgsID PickRandomUnlocked()
             id = g_vehicleIds[i];
             if (!IsLocked(i)) {
                 if (pick == n)
-                    break;
+                    return id;
                 n++;
             }
             i++;

@@ -32,7 +32,7 @@ void CEventCars::PickRandomCars(int cls)
         CgsID car = PickCar(cls);
         m_cars[i] = car;
 
-        int start = FeRandInt() % kNumCarShades;
+        int start = g_feRandom.Int() % kNumCarShades;
         int shade = start;
         bool again;
         do {
@@ -116,5 +116,5 @@ CgsID CEventCars::PickCar(int cls)
         }
     }
 
-    return picks[FeRandInt() % n];
+    return picks[g_feRandom.Int() % n];
 }

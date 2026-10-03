@@ -91,6 +91,11 @@ struct CFeSpriteDef
     // (Added by W4B, frontend/screens/headdu.cpp.)
     void SetupRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour);
 
+    // 0x1C5E70 (render2d_006): like SetupRect (white), but with the inverse size taken from the
+    // caller and the draw callback g_2dRectDraw[style]. this, anchor, invX, invY, style on the
+    // stack (ret 0x14), size=ECX, pivot=EDX.
+    void SetupScaledRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, float invX, float invY, int style);
+
     // 0x1C1BF0 / 0x1C4EE0 (render2d_005): SetupFontText with draw = g_2dTextDraw[style] (B: the
     // g_2dTextDrawB set), then textScale = *scale / size. this on the stack, style=EAX, text=EDX,
     // scale=EDI, the rest on the stack (ret 0x14). The height reaches SetupFontText in XMM2
