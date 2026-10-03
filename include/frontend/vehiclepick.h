@@ -1,0 +1,18 @@
+// The vehicle the car-select screen C_vt_003ABEBC (g_screenMgr+0x3304, 0x55C694) has picked
+// (src/frontend/screens/C_vt_003ABEBC.cpp). Placeholder view of the screen's first fields.
+#ifndef FRONTEND_VEHICLEPICK_H
+#define FRONTEND_VEHICLEPICK_H
+
+#include "core/defs.h"
+
+struct SVehiclePick
+{
+    void *vtbl;                         // +0x00
+    int   m_index;                      // +0x04 0 = random, else 1 + vehicle index (or the vehicle when !m_random)
+    bool  m_random;                     // +0x08 false: m_index is a vehicle index directly
+};
+
+// 0x74640 (picker=EAX, CgsID in EDX:EAX).
+CgsID GetPickedVehicle(const SVehiclePick *picker);
+
+#endif
