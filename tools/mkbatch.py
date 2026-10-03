@@ -15,7 +15,10 @@ by=collections.defaultdict(list)
 for r in rows: by[r['tu']].append(r)
 # smallest functions first across TUs, at most 3 TUs per batch (cost per match grows with size)
 batch=[]; tus=set()
-for r in sorted(rows,key=lambda r:int(r['size'])):
+# NEW=1: functions in TUs nobody has started come first. Leftovers in started TUs are mostly what
+# earlier agents skipped as hard (measured: 11/12 matched on fresh TUs vs 1/5 on online leftovers).
+fresh=lambda r: 0 if (os.environ.get('NEW') and not os.path.exists(r['tu'])) else 1
+for r in sorted(rows,key=lambda r:(fresh(r),int(r['size']))):
     if r['tu'] not in tus and len(tus)>=int(os.environ.get('MAXTUS', 2 if os.environ.get('NEW') else 3)): continue
     batch.append(r); tus.add(r['tu'])
     if len(batch)>=n: break
