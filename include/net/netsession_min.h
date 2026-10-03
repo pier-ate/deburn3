@@ -68,6 +68,8 @@ struct CNetPlayer
     bool         m_dropped;                     // +0x4D8C
 
     char *Name4B8() { return (char *)this + 0x4b8; }    // +0x4B8: the player's record key for the lobby (W4C: added; placeholder)
+    void Func_1027C0();                         // 0x1027C0 (this=ECX): clears the two 6-byte input tables at +0x4D8D/+0x4D93 (n2_net: added)
+    void Func_1B7380();                         // 0x1B7380 (this=EDI; online_001) (n2_net: added)
     void Func_1002F0();                         // 0x1002F0 (this=ESI) (W4S: added)
     void ResetMessages();
     bool PostTick();                            // 0x0FC300 (this=EAX): queue the clock tick message
@@ -163,6 +165,9 @@ struct CNetSession
     bool IsLastRanked();                        // 0x0FCD00 (this=ESI)
     void Func_FC990();                          // 0x0FC990 (this=ESI)
     void Func_FC710();                          // 0x0FC710 (this=ESI; R1: called by CRaceObj::UpdateCurrent)
+    void Func_FE4D0(bool full);                 // 0x0FE4D0 (this=EAX, bool on the stack, ret 4): drops every player (n2_net: added)
+    void Func_FE5C0();                          // 0x0FE5C0 (this=ECX): marks every player's byte +0x4D79 = 3 (n2_net: added)
+    void Func_1B8750();                         // 0x1B8750 (this=EAX, ECX clobbered; online_001; n2_net: added)
     void Func_1B7EB0();                         // 0x1B7EB0 (this on the stack, ret 4; not decompiled)
     // W4C (added; placeholder names): called by the online front-end screens.
     void Func_1B7CC0();                         // 0x1B7CC0 (this=ESI): walks m_players

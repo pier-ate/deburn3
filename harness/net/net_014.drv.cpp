@@ -17,11 +17,15 @@ bool CNetSession::IsGameOwner() { g_fp(); g_sink = (int)this; g_fp(); g_sink += 
 
 bool (*volatile g_rel)(int) = IsReliableMsgType;
 
-extern "C" __declspec(dllexport) void HarnessEntry(int k)
+void CNetPlayer::Func_1002F0() { g_fp(); g_sink = id; g_fp(); g_sink += id; }   // this=ESI
+void CNetSession::Func_1B8750() { g_sink = (int)this; g_fp(); }                 // this=EAX
+ __declspec(dllexport) void HarnessEntry(int k)
 {
     if (g_netSession.IsClockStable())
         g_sink++;
     g_netSession.ResetSlots();
+    g_netSession.Func_FE5C0();
+    g_netSession.Func_FE4D0(k != 0);
     g_sink += (int)g_netSession.FindSlot(k);
     g_sink += LobbyEventTextId(k);
     g_sink += LobbyErrorTextId(k);

@@ -1734,3 +1734,15 @@ address,name,kind,convention,confidence,source,notes
 0x00057040,StepBarWidget,func,"stdcall widget dt ret 8",low,src/hud/hud_012.cpp,not decompiled
 0x000585B0,CBarWidget::Refresh,func,"this=esi dt stack ret 4",low,src/hud/hud_012.cpp,not decompiled
 0x00389160,g_awardRows,data,,medium,src/hud/strikeout.cpp,0xCE rows of 4 bytes (table accessed from base 0x38915C)
+0x000FFC50,GetRecD0,function,thiscall-custom(this=ECX;ret slot=EAX),medium,n2_net,returns 16 bytes at obj+0xD0
+0x000FFD20,IsStampNewer,function,custom(eax=obj;cx=stamp),medium,n2_net,wrapped 16-bit stamp compare vs obj+0x26
+0x001010F0,NetClockSinceBase,function,custom(none),medium,n2_net,g_netClock - 0x5A3760 as 16-bit
+0x00102B50,ClearPlayerFlag4B0,function,cdecl,medium,n2_net,no direct callers
+0x00103F50,PushRec,function,fastcall-custom(ecx;edx;esi=queue;stack a b;ret8),medium,n2_net,append 0x16-byte record to queue
+0x00103F80,PostMsg08,function,custom(eax=msg),high,n2_net,
+0x00102C70,PostMsg0A,function,custom(eax=msg),high,n2_net,
+0x00104370,PostSnapshotMsg,function,custom(eax=msg;edx=snapshot),high,n2_net,
+0x000FE4D0,CNetSession::Func_FE4D0,function,custom(this=EAX;stack bool;ret4),medium,n2_net,drop all players
+0x000FE5C0,CNetSession::Func_FE5C0,function,thiscall,medium,n2_net,set player byte +0x4D79=3
+0x001027C0,CNetPlayer::Func_1027C0,function,thiscall,medium,n2_net,clears two 6-byte tables at +0x4D8D/+0x4D93
+0x00102470,CNetPlayerVt::Reset,function,thiscall(virtual slot 1),high,n2_net,vtable 0x3AC6E8

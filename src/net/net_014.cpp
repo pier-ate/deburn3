@@ -140,3 +140,24 @@ bool CNetSession::IsClockStable()
     }
     return false;
 }
+
+// FUNCTION: 0x000fe5c0
+void CNetSession::Func_FE5C0()
+{
+    for (int n = m_numPlayers, i = 0; i < n; i++) {
+        if (m_players[i])
+            *((unsigned char *)m_players[i] + 0x4d79) = 3;   // player state byte (placeholder)
+    }
+}
+
+// FUNCTION: 0x000fe4d0
+void CNetSession::Func_FE4D0(bool full)
+{
+    for (int i = 0; i < m_numPlayers; i++) {
+        if (m_players[i])
+            m_players[i]->Func_1002F0();
+    }
+    if (full)
+        Func_1B8750();
+    ResetSlots();
+}
