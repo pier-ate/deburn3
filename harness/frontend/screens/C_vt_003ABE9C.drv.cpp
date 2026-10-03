@@ -1,0 +1,36 @@
+// Harness driver for src/frontend/screens/C_vt_003ABE9C.cpp.
+#define SS_GLOBALS
+#define SS_FADE
+#define SS_PLAY
+#define SS_OPEN
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_D4700
+#define SS_F0EA0
+#define SS_CA090
+#include "screen_standins.h"
+#define P23_TABLES
+#define P23_ICONSETUP
+#include "p23_standins.h"
+#include "frontend/felobby.h"
+#include "core/textbank.h"
+
+COnlinePlayerInput g_onlinePlayers[4];
+signed char g_onlineActivePlayer;
+CFeHelpText g_fe_46889C;
+void *volatile g_9CEscape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_fe_46889C, &g_textBank, &g_feCurrentScreen,
+                                &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer, &g_feFlag_55927D };
+
+// 0xCB560 (virtual slot 1, called directly): this=ECX.
+void C_vt_003AB5B0::Release() { ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB5B0::Slot0(int arg) { g_ssSink[1] = arg; }
+
+void C_vt_003ABE9C::Slot1() {}
+C_vt_003ABE9C g_screen;
+
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    ExtrasListOpen((CExtrasList *)&g_screenMgr.m_s1030);    // 0x6930D / 0x69403 (push 0x55A3C0)
+    CScreen *s = &g_screen;
+    s->Slot0();
+}

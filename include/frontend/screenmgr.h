@@ -211,6 +211,7 @@ class C_vt_003ABE0C : public CScreen
 public:
     void Slot0();
     void Slot1();
+    bool Func_89DC0(bool flag);         // 0x89DC0 (p23_fe: added; this on the stack, flag=AL, ret 4)
 private:
     char m_data[0x8];
 };
@@ -1081,6 +1082,10 @@ class C_vt_003AC0B8 : public CScreen
 public:
     void Slot0();
     void Slot1();
+    // p23_fe (added): 0xAB320 (this on the stack, filter on the stack, ret 8; returns true) and
+    // 0xAB750 (this=EBX): the options-style game filter screen.
+    bool Func_AB320(const struct SLobbyFilter *filter);
+    void Func_AB750();
 private:
     char m_data[0x50];
 };

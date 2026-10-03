@@ -24,6 +24,9 @@ public:
     void Func_EF170(const struct SMenuHeader *header, float centreX, const struct SMenuBody *body);
     // 0xEF600: sets an item's on/off value; this on the stack, scale in XMM5, ret 0xC.
     void SetItem(int item, bool on, float scale);
+    // p23_fe (added overload; MERGE ITEM: the real 0xEF600 takes `on` as a full int): the callers push the
+    // dword they have as is.
+    void SetItem(int item, int on, float scale);
     // 0xF0CB0 (this=EDX, item=ECX, `on` on the stack, ret 4; W4B added): SetItem for the item's
     // type unless it is an action (0) or a separator (6); the scale comes from g_fe_572104.
     void SetItemOn(int item, bool on);

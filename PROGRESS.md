@@ -80,6 +80,9 @@ These were carried over from the wave and consolidation notes. They haven't been
 - Permuter speed: a smaller harness per variant.
 
 **Header and class merges:**
+- `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool, and `include/frontend/p23_fe.h` should be folded into the owning headers (p23_fe);
+- `Func_1CB900` (void) is `Func_1CB900b` (bool) (p21_aud);
+- CVoice is audio/sound3d.h's CSound3D (p21_aud);
 - CLobbyClient virtual slots;
 - CGameMode V20/V23/V25/V29/V31/V37 signatures and slots 7/13/43/46;
 - CTrafficNode = CRoadNode;
@@ -155,6 +158,10 @@ These were carried over from the wave and consolidation notes. They haven't been
   - In the original, functions whose address appears in code never realign; vtable-only ones realign 81 times.
   - **Tooling:** `ALIGN_TAKE` in harness/common/align.h.
   - **Status:** the pad is fixed in 13 callbacks, which still differ in the shared FeSetPrompt inline (backlog).
+- **Batch p23_fe (Sonnet, mid-size, 4 fresh TUs): 7/10.**
+  - TUs: C_vt_003ABF4C 2/2, screens_027 2/3, C_vt_003ABE9C 2/3, C_vt_003AC0B8 1/2.
+  - Cost: 98 calls.
+  - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
 - **progress.py:**
   - prints `DRIFT` lines for functions annotated as matching whose harness result differs;
   - filtered runs now merge into build/progress.json instead of overwriting it.

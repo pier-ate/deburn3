@@ -2529,3 +2529,24 @@ address,name,kind,convention,confidence,source,notes
 0x003EBFD8,g_sfxVolumeGroup,data,,likely,src/audio/soundmgr.cpp,-> Sound/Voice
 0x003EBFE0,g_soundEngineTable,data,,guess,src/audio/soundmgr.cpp,config table in SSoundConfig +4
 0x0047A064,g_soundEngineTable2,data,,guess,src/audio/soundmgr.cpp,config table in SSoundConfig +0x28
+0x00076430,Func_76430,func,stdcall this-on-stack(screen) mode-on-stack ret 8 returns true,matched,frontend/screens/C_vt_003ABF4C,opens the C_vt_003ABF4C screen for mode 0..2
+0x00076500,C_vt_003ABF4C::Slot0,func,thiscall virtual,matched,frontend/screens/C_vt_003ABF4C,
+0x00089950,ChoiceViewShow,func,this=esi mode-on-stack ret 4 returns true,matched,frontend/screens/screens_027,CChoiceView::Show
+0x00089DC0,C_vt_003ABE0C::Func_89DC0,func,this-on-stack flag=al ret 4 returns true,nonmatching,frontend/screens/screens_027,ScreenRefresh; screen register differs
+0x00089EE0,C_vt_003ABE0C::Slot0,func,thiscall virtual,matched,frontend/screens/screens_027,
+0x000816D0,Func_816D0,func,page=esi,matched,frontend/screens/C_vt_003ABE9C,rebuilds the extras icon row (0..4)
+0x00081550,C_vt_003ABE9C::Slot0,func,thiscall virtual,matched,frontend/screens/C_vt_003ABE9C,
+0x000813B0,ExtrasListOpen,func,this-on-stack ret 4 returns true,nonmatching,frontend/screens/C_vt_003ABE9C,CExtrasList::Close in flowscreens.h; scheduling differs
+0x000AB750,C_vt_003AC0B8::Func_AB750,func,this=ebx,nonmatching,frontend/online/C_vt_003AC0B8,ebp push placement differs
+0x000AB320,C_vt_003AC0B8::Func_AB320,func,this-on-stack filter-on-stack ret 8 returns true,matched,frontend/online/C_vt_003AC0B8,
+0x00089C70,Func_89C70,func,this=eax,unverified,frontend/screens/screens_027,choice screen layout; shared body with 0x89A20 (not decompiled)
+0x000E78B0,C_vt_003AB500::Func_E78B0,func,this=ecx mode=eax,unverified,frontend/widgets/C_vt_003AB500,not decompiled
+0x000CB470,C_vt_003AB5B0::Setup,func,this-on-stack count=eax colours=edx ret 0x1c,unverified,frontend/widgets/C_vt_003AB5B0,icon row set-up (not decompiled)
+0x000D5DD0,C_vt_003AB598::Func_D5DD0,func,this=ebx,unverified,frontend/widgets/C_vt_003AB598,not decompiled
+0x000EF600,C_vt_003AB4C8::SetItem,func,this-on-stack item/on-on-stack scale=xmm5 ret 0xc,unverified,frontend/widgets/C_vt_003AB4C8,on is a full int
+0x003942A4,g_fe_RowChoices0,data,int[6],unverified,frontend/online/C_vt_003AC0B8,text ids of row 0 (.rdata)
+0x003942BC,g_fe_RowChoices1,data,int[4],unverified,frontend/online/C_vt_003AC0B8,text ids of row 1 (.rdata)
+0x003942CC,g_fe_RowChoices2,data,int[11],unverified,frontend/online/C_vt_003AC0B8,text ids of row 2 (.rdata)
+0x003942F8,g_fe_RowValues2,data,int[11],unverified,frontend/online/C_vt_003AC0B8,values of row 2 {0..7 9 10 11} (.rdata)
+0x00404670,g_fe_404670,data,float[],unverified,frontend/screens/screens_027,icon table passed to C_vt_003AB5B0::Setup (also 0x404678/0x404680/0x4046A0/0x404690; 0x4A2E10 zero table)
+0x00403D70,g_fe_403D70,data,float[],unverified,frontend/screens/C_vt_003ABE9C,icon table passed to C_vt_003AB5B0::Setup (also 0x403D78/0x403D80/0x403DA0/0x403D90; 0x4A2D20 zero table)

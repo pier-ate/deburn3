@@ -11,6 +11,7 @@ class C_vt_003AB598 : public CFeWidget
 public:
     void Slot0(int arg);                // 0xD6070 (update)
     void Release();                     // 0xD60F0
+    void Func_D5DD0();                  // 0xD5DD0 (this=EBX; p23_fe: added, not decompiled)
 
     CFeSpriteDef *m_iconA;              // +0x0C on layer m_layer + 1
     CFeSpriteDef *m_iconB;              // +0x10 on layer m_layer + 1

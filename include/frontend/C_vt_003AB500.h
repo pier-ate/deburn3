@@ -50,6 +50,7 @@ public:
     void SetRowType(int index, int a, int b);   // 0xE3F20 (this=EDI, index=EDX, ret 8)
     void SetRowText(int index, int slot, const unsigned short *text, float scale, float y);   // 0xE41A0 (this=EDX, index=ECX, scale=XMM2, ret 0xC)
     void SetRowSprite(int index, CFeSpriteDef *spr, int slot, float scale, float offset);     // 0xE4340 (this=EDX, index=ECX, spr=EBX, scale=XMM2, ret 8)
+    void Func_E78B0(int mode);                  // 0xE78B0 (this=ECX, mode=EAX; p23_fe: added)
     void Func_E4A30();                          // 0xE4A30 (this=ESI)
     void Func_E5270();                          // 0xE5270 (this=EAX)
     void Func_E4BD0(int end, int begin, float x, float spacing, float z);  // 0xE4BD0 (end=EAX, begin=EDX, this and z on the stack, ret 8)
