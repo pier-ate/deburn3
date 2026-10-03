@@ -186,7 +186,7 @@ byte-identity.
      - CTrafficNode = CRoadNode;
      - overlay views in audio and trackaudio `At<>`;
      - CNetPlayer fields.
-4a. [x] **Pilot done** (docs/research/pilot-models.md). Sonnet used about 75k tokens per match against about 46k for Opus, and matched 38% of what it attempted against 67%. The user chose (2026-10-03) **Opus in small fresh batches** of about 10–15 functions per agent; Sonnet only does mechanical chores. `decomp-worker` now runs on Opus. Batches are cut from `tools/workqueue.py`. Keep only a few agents running at once, in distinct subsystems.
+4a. [x] **Pilot done** (docs/research/pilot-models.md). Sonnet used about 75k tokens per match against about 46k for Opus, and matched 38% of what it attempted against 67%. The pilot was confounded: the "Opus" small batches actually ran on Sonnet, because agent definitions load at session start. **The user confirmed Sonnet in small fresh batches** (2026-10-03). Opus is only for escalations, headers and research. See docs/research/inference-cost.md. Batches are cut from `tools/workqueue.py`. Keep only a few agents running at once, in distinct subsystems.
 4b2. [x] **Wave 4 Sonnet pass DONE** (all 8 agents and the frontend-online helpers integrated; harness 988/1356 at 10ed56a). Most of each group's list is still unattempted and goes to the Opus small-batch rounds (decomp-worker instructions; 9 agents; prompts in build/w4s_<KEY>.txt; TU lists in build/wave4_remaining.json; pilot TUs excluded; functions of 0x600 bytes and over deferred). Agent IDs:
    - A: a868ad1815f2866db
    - B: a122a0526f69367b0
