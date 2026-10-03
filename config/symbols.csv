@@ -2550,3 +2550,18 @@ address,name,kind,convention,confidence,source,notes
 0x003942F8,g_fe_RowValues2,data,int[11],unverified,frontend/online/C_vt_003AC0B8,values of row 2 {0..7 9 10 11} (.rdata)
 0x00404670,g_fe_404670,data,float[],unverified,frontend/screens/screens_027,icon table passed to C_vt_003AB5B0::Setup (also 0x404678/0x404680/0x4046A0/0x404690; 0x4A2E10 zero table)
 0x00403D70,g_fe_403D70,data,float[],unverified,frontend/screens/C_vt_003ABE9C,icon table passed to C_vt_003AB5B0::Setup (also 0x403D78/0x403D80/0x403DA0/0x403D90; 0x4A2D20 zero table)
+0x0016EB60,CB3AIAvoidanceMap::AddTrafficCars,func,custom(eax),low,p24_ai,adds near traffic cars as boxes (kind 4) via AddBox; placeholder name
+0x0016E5E0,CB3AIAvoidanceMap::AddBox,func,custom(esi stack6) ret 0x18,low,p24_ai,"(matrix,vel,flag,1/0,kind,box); not decompiled; placeholder"
+0x001705F0,ResetAIDriver,func,custom(esi),medium,p24_ai,resets AI driver links and calls AIResetShared/ResetModelState; callers 0x1A9EC0 0x1A9F00
+0x00169390,EnterCrash,func,custom(flow=eax state=edi),medium,p24_ai,C_vt_003A94F4 state 0 helper; picks random camera variant and starts partner flow substate 10
+0x001742F0,AILaneLength,func,custom(from=eax lane+to stack) ret 8,low,p24_ai,float result XMM0; not decompiled; placeholder
+0x00175390,AILanePoint,func,custom(seg=eax lane=ecx side+out stack) ret 8,low,p24_ai,not decompiled; placeholder
+0x00174880,AILaneRight,func,custom(lane=ecx seg+out stack) ret 8,low,p24_ai,cross(up; tangent) via 0x174740; placeholder
+0x005A96EC,g_aiRiskScale,data,,low,p24_ai,.data float used by CalculateCarCoverage and CalcRiskOfPosition (0 in the file; set at runtime)
+0x006499F8,g_aiNearCarIds,data,,low,p24_ai,unsigned char[6][25] near traffic car indices per racer slot
+0x00649B36,g_aiNearCarCount,data,,low,p24_ai,unsigned char[6] counts for g_aiNearCarIds
+0x003F72C4,g_ai3F72C4,data,,low,p24_ai,int starting at -1; reset to 0 by ResetAIDriver
+0x003F72C8,g_ai3F72C8,data,,low,p24_ai,int starting at -1; reset to 0 by ResetAIDriver
+0x003F72CC,g_ai3F72CC,data,,low,p24_ai,int starting at -1; reset to 0 by ResetAIDriver
+0x003F72D0,g_ai3F72D0,data,,low,p24_ai,int starting at -1; reset to 0 by ResetAIDriver
+0x003F72D4,g_ai3F72D4,data,,low,p24_ai,int starting at -1; reset to 0 by ResetAIDriver
