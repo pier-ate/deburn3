@@ -106,3 +106,56 @@ loaded the lean definition, and a second run finished it.
   - embed the class body (declaration block) of each `this` type and callee class, capped in size.
 - Frontend TUs are harder than vehicle ones (screen classes, prompts, net state), so n1_fe vs n1_veh is not
   a controlled comparison. Compare like with like over the next few batches using costreport.
+
+## 7. ctxpack v2: correctness first, then examples (2026-10-03)
+
+Driven by the agents' own pack complaints (build/pack_feedback.txt, reports n2_world and n1_cam). Validated by
+regenerating both batches with `--as-new` (hides the batch functions' own definitions, so the pack looks like it did
+before the batch ran).
+
+- **convprobe register inputs** (tools/convprobe.py): a `call` now defines what the callee really clobbers, transitively
+  (`clobbers()`: unsaved writes). The false `regs[ebx]` on 0x160840, 0x157630, 0x189940 and 0x1AECC0 all came from
+  `__aulldvrm` (0x24B1E0, CRT), which returns its remainder in EBX:ECX. Each input now carries its first-read address
+  (`first reads eax@159d1a`), and a register that is only left alone for a callee shows as `esi(fwd 0x..)`. 0x159C90's
+  EAX, which n1_cam called a false positive, is a real input (`movaps xmm0,[eax]` at 0x159D1A).
+- **Extents**: in XBE mode, convprobe's `Image.func` skips a listed start when the code runs past it or branches to a
+  non-start beyond it. 0x57040 was a "tail-jmp" because of the mid-instruction start 0x57050. It is really
+  0x57040-0x57F72, `ret 8`. The pack prints the real extent, and it flags a batch function that lies inside another
+  one (0x1BDBB0 in 0x1BDB70). `python tools/convprobe.py falsestarts` lists 81 functions that contain listed starts.
+  tools/harness.py still compares only the start-list window for those functions.
+- **Globals**: an address is named `g_x[i]+off` only inside the object's known size, which is the element size
+  (a `0x50 bytes` comment, or the last field plus its size) times the count (enum and `#define` constants are
+  resolved). An unknown count is capped at 16 elements or at the next known global. That removed g_skidTypes+0xf560,
+  the g_awardRows+0x28xxx pooled literals and g_pickupState+0xac. 0x73A210 now reads
+  `g_raceState racerPool[0]+0x40`.
+- **Struct guesses** are only made when none of the function's own, `this` (decl/vtable base) or caller-passed types
+  explains an offset, and only from structs the TU already uses. That removed CHudPlayer, CAITuning, CXNetLink,
+  CLightLanes, aibehaviour and CVehicleTuning.
+- **Declarations**: an address comment counts as a declaration only on the declaration line, or on a comment line
+  that starts with the address directly above a declaration that has no address of its own. Prose ranges and
+  call-site lists don't count (scoremessage.h:39 and hudbar.h:2 for 0x57040/0x585B0 were prose). Names now come from
+  the declaration, e.g. 0x1CE140 `CAudioStreamPool::Allocate` and 0x1CE6A0 `CAudioStream::Play`.
+- **New content**:
+  - per TU, a trimmed matching sibling src and driver (when the TU has no matching function yet);
+  - the declaration blocks of the `this` types and callee classes (touched fields kept when cut);
+  - the vtable base class from interface peers (C_vt_003AB38C → CHudWidget, slots 1-2 of 17 peers);
+  - `HEADER INLINE ... needs inline_depth(0)` on callees;
+  - the fitting declaration for `ret N` functions (0x103F50 → `__fastcall`);
+  - stand-in clobber hints;
+  - the run line says to append new stand-in files.
+- **Budget**: the pack is built at the richest of 7 levels that fits `--tokens-per-fn` (default 1000) × functions.
+  Caller sites go first, then template, class and pseudo-C lines. Padding instructions and redundant `dword`
+  sizes are dropped.
+
+| pack | as given to the agent | v1 regenerated now | v2 (`--as-new`) |
+|---|---|---|---|
+| n2_world (12 fns, 0x53-0xed bytes) | 51.5k chars | 56.5k (~14.1k tok) | 47.1k (~11.8k tok, level 3) |
+| n1_cam (12 fns) | 34.8k | 39.6k (~9.9k tok) | 40.1k (~10.0k tok, level 0, now with template + types) |
+
+Not fixed:
+- the XMM-index rule for float arguments;
+- vcall slot names on typed globals (`g_playerFlows` slot 3);
+- type aliases like g_onlinePlayers → CPad;
+- names for callees with no declaration anywhere;
+- headers that break a harness build when included (crashbreakerwidget.h);
+- harness.py's diff ordering.

@@ -2,7 +2,9 @@
 
 A function's convention is read off its machine code:
   * reg-in   registers read before they are written on some path from the entry (argument registers);
-             pushes of EBX/ESI/EDI/EBP that are popped again are saves, not reads;
+             pushes of EBX/ESI/EDI/EBP that are popped again are saves, not reads; a call defines what the
+             callee clobbers (its unsaved writes, transitively: __aulldvrm writes EBX); `esi(fwd 0x..)` =
+             never read here, only left untouched for a direct callee that reads it;
   * stack    stack slots above the return address that the body reads ([esp+4] = first stack argument);
   * ret N    callee-pop bytes (`ret 8` = the callee pops 8 bytes);
   * xmm-in   XMM registers read before written (float arguments).
@@ -11,6 +13,7 @@ previous call/label that set an argument register or push a stack argument (last
 
 usage:
   python tools/convprobe.py xbe 0x4E300 [0x146E0 ...] [--callers N] [--dis x]
+  python tools/convprobe.py falsestarts      (listed function starts that lie inside another function)
   python tools/convprobe.py build a.cpp [b.cpp ...] [--sym SUBSTR ...] [--callers N]
           [--flags "/O2 ..."] [--out DIR] [--target 0xVA=SUBSTR ...] [--dis SUBSTR]
   python tools/convprobe.py match src/x/y.cpp harness/x/y.drv.cpp [stand-ins.cpp ...]
@@ -68,10 +71,19 @@ CLOBBER_ON_CALL = {"eax", "ecx", "edx"} | {f"xmm{i}" for i in range(8)}
 
 
 class Image:
-    """Code image: read(va, n), function starts (sorted), a name per start."""
+    """Code image: read(va, n), function starts (sorted), a name per start.
 
-    def __init__(self, read, starts, names, lo, hi):
+    robust=True (the XBE, whose start list comes from analysis and can hold false starts): a function's
+    extent is not cut at a "next start" its own code runs into. If the linear disassembly crosses the next
+    start, or a branch targets a non-start address at/after it, that start is inside this function: it
+    is recorded in `false_starts[va]` and the next one is tried. `window[va]` keeps the start-list window
+    (what tools/harness.py compares) so callers can warn when the two differ."""
+
+    def __init__(self, read, starts, names, lo, hi, robust=False):
         self.read, self.starts, self.names, self.lo, self.hi = read, starts, names, lo, hi
+        self.robust = robust
+        self.start_set = set(starts)
+        self.false_starts, self.window = {}, {}
         self._cache = {}
 
     def next_start(self, va):
@@ -82,9 +94,32 @@ class Image:
     def func(self, va):
         if va not in self._cache:
             try:
-                self._cache[va] = harness.func_insns(self.read(va, 0x4000), va, self.next_start(va))
+                code = self.read(va, 0x4000)
             except ValueError:
                 self._cache[va] = []
+                return []
+            end = self.next_start(va)
+            ins = harness.func_insns(code, va, end)
+            self.window[va] = end
+            skipped = []
+            while self.robust and ins and end is not None and len(skipped) < 8:
+                last = ins[-1].address + ins[-1].size
+                inside = last > end
+                if not inside:
+                    for i in ins:
+                        if i.mnemonic.startswith("j") and i.operands and i.operands[0].type == x86.X86_OP_IMM:
+                            t = i.operands[0].imm
+                            if t >= end and t not in self.start_set and t < end + 0x4000:
+                                inside = True
+                                break
+                if not inside:
+                    break
+                skipped.append(end)
+                end = self.next_start(end)
+                ins = harness.func_insns(code, va, end)
+            if skipped:
+                self.false_starts[va] = skipped
+            self._cache[va] = ins
         return self._cache[va]
 
     def ret_bytes(self, va):
@@ -99,7 +134,7 @@ class Image:
 def xbe_image():
     xb = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
     starts = harness.original_function_starts()
-    return Image(xb.read_va, starts, {}, 0x11000, 0x2CC200)
+    return Image(xb.read_va, starts, {}, 0x11000, 0x2CC200, robust=True)
 
 
 def dll_image(dll, mapf):
@@ -153,6 +188,37 @@ def analyse(img, va):
     return r
 
 
+_CLOB = {}
+
+
+def clobbers(img, va):
+    """Registers a function may leave changed: GPRs it (or a direct callee, transitively) writes without a
+    push/pop save, plus EAX/ECX/EDX/XMM for indirect or out-of-image calls. A LTCG caller relies on the
+    rest surviving (RULES R6), e.g. __aulldvrm (CRT) returns its remainder in EBX:ECX."""
+    key = (id(img), va)
+    if key in _CLOB:
+        return _CLOB[key]
+    _CLOB[key] = set(CLOBBER_ON_CALL)   # recursion guard: assume the usual scratch set
+    ins = img.func(va)
+    pushed = {i.op_str for i in ins if i.mnemonic == "push"}
+    popped = {i.op_str for i in ins if i.mnemonic == "pop"}
+    out = set()
+    for i in ins:
+        _, wr = regs_rw(i)
+        out |= wr
+        if i.mnemonic == "call":
+            t = i.operands[0].imm if i.operands and i.operands[0].type == x86.X86_OP_IMM else None
+            out |= clobbers(img, t) if t is not None and img.lo <= t < img.hi and t != va else set(CLOBBER_ON_CALL)
+        elif i.mnemonic == "jmp" and i.operands and i.operands[0].type == x86.X86_OP_IMM:
+            t = i.operands[0].imm
+            if img.lo <= t < img.hi and not (va <= t < ins[-1].address + ins[-1].size):
+                out |= clobbers(img, t)   # tail call
+    saved = (pushed & popped & SAVED)
+    out = {r for r in out if r in TRACKED and r != "esp" and r not in saved}
+    _CLOB[key] = out
+    return out
+
+
 def _analyse(img, va):
     ins = img.func(va)
     if not ins:
@@ -194,6 +260,7 @@ def _analyse(img, va):
     ebpd = [None] * len(ins)
     defined[0], delta[0], ebpd[0] = frozenset(), 0, None
     reg_in, stack, maybe = set(), set(), set()
+    why = {}   # register -> (address of the first read, callee it is only forwarded to or None)
     pushes_since_call = [0] * len(ins)
     work = [0]
     while work:
@@ -215,15 +282,20 @@ def _analyse(img, va):
             rd = set()  # lea ecx,[ecx]: alignment padding
         if m == "mov" and len(i.operands) == 2 and i.operands[0].type == x86.X86_OP_REG                 and i.operands[1].type == x86.X86_OP_REG and i.operands[0].reg == i.operands[1].reg:
             rd = set()  # mov edi,edi: alignment padding
+        fwd, callee = set(), None
         if m in ("call", "jmp") and i.operands and i.operands[0].type == x86.X86_OP_IMM:
             t = i.operands[0].imm
             if img.lo <= t < img.hi and t != va and (m == "call" or t not in by_addr):
                 sub = analyse(img, t)
                 if sub:
-                    rd |= set(sub["reg_in"]) | set(sub["xmm_in"])
+                    fwd = (set(sub["reg_in"]) | set(sub["xmm_in"])) - rd
+                    rd |= fwd
+                    callee = t
         for r in rd:
             if r in TRACKED and r not in d:
                 reg_in.add(r)
+                if r not in why or (why[r][1] is not None and r not in fwd):
+                    why[r] = (i.address, callee if r in fwd else None)
         # stack argument reads
         for op in i.operands:
             if op.type == x86.X86_OP_MEM:
@@ -237,7 +309,10 @@ def _analyse(img, va):
                     stack.add(off)
         d |= wr
         if m == "call":
+            t = i.operands[0].imm if i.operands and i.operands[0].type == x86.X86_OP_IMM else None
             d |= CLOBBER_ON_CALL
+            if t is not None and img.lo <= t < img.hi and t != va:
+                d |= clobbers(img, t)
         # esp bookkeeping
         ndl, neb = dl, eb
         if dl is not None:
@@ -302,7 +377,7 @@ def _analyse(img, va):
     gpr = [r for r in GPR if r in reg_in]
     xmm = [r for r in TRACKED[7:] if r in reg_in]
     maybe = sorted(maybe - reg_in)
-    return dict(reg_in=gpr, xmm_in=xmm, maybe=maybe, stack=sorted(o for o in stack if o >= 4), ret=ret, tail=tail,
+    return dict(reg_in=gpr, xmm_in=xmm, maybe=maybe, why=why, stack=sorted(o for o in stack if o >= 4), ret=ret, tail=tail,
                 n_ins=len(ins), size=ins[-1].address + ins[-1].size - va)
 
 
@@ -325,8 +400,10 @@ def fmt_conv(c):
     hi = max([nslots * 4] + [o for o in st if o < 4 + 4 * 16])
     slots = ",".join(f"+{o:x}" for o in range(4, hi + 1, 4) if o in st or o <= nslots * 4)
     ret = "tail-jmp" if c["ret"] is None and c["tail"] else "no ret (noreturn?)" if c["ret"] is None else (f"ret {c['ret']:#x} (callee-pop)" if c["ret"] else "ret (caller-pop)")
-    return (f"regs[{' '.join(c['reg_in']) or '-'}]" + (f" maybe[{' '.join(c['maybe'])}]" if c["maybe"] else "")
-            + (f" xmm[{' '.join(c['xmm_in'])}]" if c["xmm_in"] else "")
+    why = c.get("why", {})
+    tag = lambda r: r + (f"(fwd {why[r][1]:#x})" if why.get(r, (0, None))[1] else "")
+    return (f"regs[{' '.join(map(tag, c['reg_in'])) or '-'}]" + (f" maybe[{' '.join(c['maybe'])}]" if c["maybe"] else "")
+            + (f" xmm[{' '.join(map(tag, c['xmm_in']))}]" if c["xmm_in"] else "")
             + f" stack[{slots or '-'}] {ret}  ({c['size']:#x} bytes)")
 
 
@@ -451,8 +528,8 @@ def match(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=["xbe", "build", "match"])
-    ap.add_argument("items", nargs="+", help="VAs (xbe) or source files (build)")
+    ap.add_argument("mode", choices=["xbe", "build", "match", "falsestarts"])
+    ap.add_argument("items", nargs="*", help="VAs (xbe) or source files (build)")
     ap.add_argument("--sym", action="append", default=[], help="map-symbol substring to report (build)")
     ap.add_argument("--all", action="store_true", help="report every function in the user objects (build)")
     ap.add_argument("--callers", type=int, default=0, help="show up to N call sites per function")
@@ -463,6 +540,18 @@ def main():
     ap.add_argument("--show", action="store_true", help="match: print every target's instruction diff")
     a = ap.parse_args()
 
+    if a.mode == "falsestarts":   # listed starts that lie inside another function's code (LTCG regions)
+        img = xbe_image()
+        n = 0
+        for v in list(img.starts):
+            if any(lo <= v < hi for lo, hi in harness.LTCG_REGIONS):
+                ins = img.func(v)
+                if v in img.false_starts:
+                    n += 1
+                    print(f"{v:#010x}-{ins[-1].address + ins[-1].size:#010x} contains "
+                          + " ".join(f"{x:#x}" for x in img.false_starts[v]))
+        print(f"{n} functions contain listed starts")
+        return
     if a.mode == "xbe":
         img = xbe_image()
         for v in a.items:
