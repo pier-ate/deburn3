@@ -2291,13 +2291,13 @@ address,name,kind,convention,confidence,source,notes
 0x00571718,g_feBlendScale,data,,guess,p9_fe,float scale used by FeBlend
 0x00159C90,Solve,func,"basis=eax dir=ecx f=xmm1 out,g=stack caller-pop",likely,esc3,"camera/C_vt_003A93D0; (sin f, g, cos f)*dir.w through basis rows 0-2 with dir as origin, into *out; placeholder name"
 0x00061E00,ApplyPendingProfile,func,stdcall ret 8; this=ebx delta=edi,likely,p11_fe,loadscreen: applies pending profile change (req+0x39C)
-0x00062830,NextList0,func,req=esi plain=al cur=edi,likely,p11_fe,"menu list 0 (thresholds, +0x138)"
-0x00062880,NextList1,func,req=esi plain=al cur=edi,likely,p11_fe,menu list 1 (+0x14C)
-0x000628D0,NextList2,func,req=esi plain=al cur=edi,likely,p11_fe,menu list 2 (+0x1A0)
-0x00062920,NextList3,func,req=esi plain=al cur=edi,likely,p11_fe,menu list 3 (+0x1CC)
-0x00062970,NextList6,func,req=esi plain=al cur=edi,likely,p11_fe,menu list 6 (+0x34C)
-0x000629C0,NextList4,func,req=esi plain=al cur=edi,likely,p11_fe,menu list 4 (+0x308)
-0x00062A10,NextList5,func,req=esi plain=al cur=edi,likely,p11_fe,menu list 5 (+0x334)
+0x00062830,NextList0,func,req=esi plain=al cur=edi,matched,p11_fe,"menu list 0 (thresholds, +0x138)"
+0x00062880,NextList1,func,req=esi plain=al cur=edi,matched,p11_fe,menu list 1 (+0x14C)
+0x000628D0,NextList2,func,req=esi plain=al cur=edi,matched,p11_fe,menu list 2 (+0x1A0)
+0x00062920,NextList3,func,req=esi plain=al cur=edi,matched,p11_fe,menu list 3 (+0x1CC)
+0x00062970,NextList6,func,req=esi plain=al cur=edi,matched,p11_fe,menu list 6 (+0x34C)
+0x000629C0,NextList4,func,req=esi plain=al cur=edi,matched,p11_fe,menu list 4 (+0x308)
+0x00062A10,NextList5,func,req=esi plain=al cur=edi,matched,p11_fe,menu list 5 (+0x334)
 0x00062B00,FormatWithText,func,text=eax fmt=ecx dst=stack,likely,p11_fe,WStrFormat with one string arg
 0x00062D60,LoadFeSlotTextures,func,slots=eax,likely,p11_fe,fills g_carSlots+0x400 from g_feTextures
 0x00062DA0,LoadHudSlotTextures,func,stdcall ret 4,likely,p11_fe,fills g_carSlots+0x63C from g_hudTextures

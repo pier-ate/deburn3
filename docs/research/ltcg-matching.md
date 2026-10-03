@@ -238,6 +238,30 @@ mov ecx,[b]; add eax,ecx; add ecx,eax`.
 - A vtable slot that copies 16 bytes to `[esp+4]` and returns `ret 4` returns a `CVec4` by value
   (0x18DFD0 `C_vt_003B1204::Slot5`, like 0x18CA70): `return *(const CVec4 *)(this + 0x40);` matches.
 
+## Shared return tail: one `return -1` for several paths (esc6)
+
+- When unrelated paths branch into the **same** constant-return block (here a loop guard `n <= 0`
+  jumping into the plain case's `or eax,-1`), the source had **one** `return -1;` at the end of the
+  function that those paths fall through to, not one `return -1` (or ternary arm) per path.
+- Evidence: the seven list steppers NextList0..6 (0x62830 0x62880 0x628D0 0x62920 0x62970 0x629C0
+  0x62A10, src/frontend/loadscreen.cpp). Original: `lea eax,[edi+1]; cmp eax,K; jl RET; or eax,-1;
+  RET: ret`, and the loop guard `jle` hits that `or eax,-1`. With `return cur+1 < K ? cur+1 : -1;`
+  (or `if (..) return cur+1; return -1;`) plus a separate final `return -1;`, VC7.1 lays the epilogue
+  `ret` after the loop's `or eax,-1` at the end, so the plain `jl` targets the last `ret` (2-line diff;
+  permuter 270 variants and 6 hand variants for loops/ternary/early-return order could not fix it).
+  Matching shape:
+
+      if (plain) { if (cur + 1 < K) return cur + 1; }
+      else { if (cur == -1) return list[0];
+             for (int i = 0; i < n; i++) if (list[i] == cur) return list[i + 1]; }
+      return -1;
+
+  A `goto none; ... none: return -1;` also matches. A shared result variable (`r = -1; ... return r;`)
+  or `if (!plain) {...} else if (...)` order does not (26-29 lines: different registers/blocks).
+- Reading it: the `jcc` of a "return X" path targets the `ret` that follows the block of the
+  **source-level shared return**. If the `jcc` lands on a different `ret` than ours, count how many
+  distinct `return <const>` statements the original's branch targets imply and merge ours to match.
+
 ## Flags (current best guess)
 
 **Settled:** `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS`, `/EH`, `/Op` or `/J` (21 flag sets

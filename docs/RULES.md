@@ -89,6 +89,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - `if (c) return true; return false;` (or `c ? true : false`) gives `cmp; setcc al`; `return c;` gives `xor/setcc cl; mov al,cl` or `neg/sbb`.
 - `mov eax,1 / xor eax,eax` = an `int` return, not bool; `mov al,1` = bool. Callers' use of the result (test al vs int) is part of the shape.
 - Early returns (`if (bad) return 0; ...`) vs one wrapping `if` give different layouts: copy the original's block order.
+- Several paths jumping into one `or eax,-1`/`xor eax,eax` block (e.g. a loop guard into another path's fail value) = ONE shared `return -1;` at the function end that those paths fall into (if/else, no ternary, no per-path return); a jcc landing on the wrong `ret` is this (NextList0..6 0x62830).
 - Two calls differing in one argument in an if/else (`push 1`/`push 0` diamond) = two full calls in the source; a ternary arg folds into one call.
 - `x > -1` = cmp/jle, `x >= 0` = test/jl; `x <= 9` keeps 9, `x < 10` keeps 10; `!(x < k)` is the NaN-aware form.
 - `bool` params passed from compares are pushed without `xor edx,edx`; an int param gets it. `bool` member passed as int: `xor eax,eax; mov al,[x]`.
