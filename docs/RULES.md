@@ -6,7 +6,8 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 
 ## Workflow
 - Context first: your batch's `build/ctxpack_<name>.md` has disassembly, pseudo-C, conventions, callees, globals, fields, call sites, files.
-- `python tools/harness.py src/<tu>.cpp harness/<tu>.drv.cpp [harness/<tu>.*.cpp] --flags "<flags>" --show` (exit 0 = all MATCH).
+- **Iterate with `python tools/tryfn.py 0x<va> [0x<va2>]`.** It finds the TU, driver and stand-ins, builds them, and prints the diff for only those functions (one status line for the rest). Exit 0 = all MATCH. Don't write your own wrapper scripts for this.
+- Whole TU: `python tools/harness.py src/<tu>.cpp harness/<tu>.drv.cpp [harness/<tu>.*.cpp] --flags "<flags>" --show [--only 0x<va>]` (exit 0 = all MATCH).
 - `--dump <sym>` shows what LTCG built for any symbol (stand-in, HarnessEntry): use it to read the convention it chose.
 - `python tools/convprobe.py xbe 0x<va> --callers 3 [--dis x]`: original convention + call-site set-up.
 - `python tools/alignscan.py 0x<va> --callers` / `--hint`: original stack-alignment mode (realign/pad/aligned calls, R7b).

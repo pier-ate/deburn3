@@ -46,8 +46,10 @@ def main():
     a = ap.parse_args()
     sizes = {int(r["va"], 16): int(r["size"]) for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv")))}
     game = {va: sz for va, sz in sizes.items() if GAME[0] <= va < GAME[1]}
+    # skip the permuter's temporary _variant_*.cpp files (they appear and vanish mid-run)
     srcs = [s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
-            if a.filter in s.replace("\\", "/") and "FUNCTION:" in open(s, encoding="utf-8", errors="replace").read()]
+            if not os.path.basename(s).startswith("_variant_")
+            and a.filter in s.replace("\\", "/") and "FUNCTION:" in open(s, encoding="utf-8", errors="replace").read()]
     report = {}
     with concurrent.futures.ThreadPoolExecutor(a.jobs) as ex:
         for rel, res, err in ex.map(run_one, srcs):

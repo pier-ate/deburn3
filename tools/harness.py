@@ -386,6 +386,9 @@ def main():
     ap.add_argument("--dump", action="append", default=[], metavar="SUBSTRING",
                     help="disassemble every built function whose map symbol contains SUBSTRING (stand-ins, callers, "
                          "HarnessEntry...) to see the convention LTCG chose; may be repeated")
+    ap.add_argument("--only", action="append", default=[], metavar="VA",
+                    help="with --show, print the diff only for these targets (others get one status line); "
+                         "may be repeated. Agents kept writing wrapper scripts to do this filtering")
     ap.add_argument("--score", metavar="VA",
                     help="print only one number for the target at VA: a weighted instruction edit distance to the "
                          "original, 0 meaning MATCH (see score()); exit 0 on a match, 1 otherwise")
@@ -440,7 +443,8 @@ def main():
         n_end = next((v for v in new_starts if v > sva), None)
         o = func_insns(orig.read_va(va, 4096), va, o_end)
         n = func_insns(text[sva - tva:], sva, n_end)
-        ok = compare(o, n, orig_img, new_img, args.show)
+        only = {int(x, 16) for x in args.only}
+        ok = compare(o, n, orig_img, new_img, args.show and (not only or va in only))
         matched += ok
         print(f"  {va:#010x} {cand[0]}: {'MATCH' if ok else 'differs'}")
     print(f"{matched}/{len(targets)} matched")

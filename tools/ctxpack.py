@@ -793,7 +793,8 @@ class XboxMsvcTarget:
 
     @staticmethod
     def harness_cmd(src, drv, standins):
-        return f'python tools/harness.py {src} {drv} {" ".join(standins)} --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL" --show'.replace("  ", " ")
+        return (f'python tools/tryfn.py 0x<va>   (diff of one function; whole TU: python tools/harness.py {src} {drv} '
+                f'{" ".join(standins)} --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL" --show)').replace("  ", " ")
 
     # ---- Ghidra pseudo-C (build/decomp/<tu path>.c, blocks headed `/* ==== NAME @ 0x%08x ...`) ----
     def pseudo_c(self, tu, va, max_lines):
