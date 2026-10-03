@@ -244,4 +244,15 @@ extern bool  g_race_4D0767, g_race_4D13B7;  // 0x004D0767 / 0x004D13B7
 extern bool  g_40FC80;                  // 0x0040FC80
 int __stdcall Func_2B4C0(float key, int id);   // 0x0002B4C0 (ret 8): the local player's place among the lobby, 7 if absent
 
+// --- p29_gm additions: score-side callees of CModeCOnline::Func_29F30 (score.cpp, not decompiled) ---
+bool Func_197EA0(CRacer *a, CRacer *b);                                 // 0x00197EA0 (a=ECX, b=EAX; the build assigns the first declared to ECX; returns AL)
+bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, int flag);        // 0x00197D20 (a=EAX, b=EBX, two stack arguments, caller pops; returns AL)
+bool Func_197BE0(bool flag, CCarEntity *a, CCarEntity *b, int d);       // 0x00197BE0 (flag=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
+int __stdcall Func_2B3B0(int key, int id);   // 0x0002B3B0 (ret 8; p29_gm): the place of (score, player id) among the lobby sorted by CompareRankEntries, 7 if absent
+bool __stdcall Func_2A440(CModeCOnline *mode);   // 0x0002A440 (mode on the stack, ret 4; p29_gm): per-frame online clock sync and host-migration check; returns g_5A376C
+void PostMsg0A(CNetMsgHeader *m);       // 0x00102C70 (m=EAX; src/net/C_vt_003AC6E8.cpp)
+bool Func_2A5D0();                      // 0x0002A5D0 (no arguments, returns AL; p29_gm): online lobby per-frame upkeep (race scores, pad wake-up, all racers finished?)
+void ScoreUpdate(CRaceProgress *progress);   // 0x001935F0 (progress=EAX; CB3Score::Update; not decompiled)
+void SyncSnapshotToSession();           // 0x0002AF10 (no arguments; p29_gm): copies the received snapshot's header into the session, then restarts the race clock
+
 #endif

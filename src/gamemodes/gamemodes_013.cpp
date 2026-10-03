@@ -11,6 +11,18 @@
 #include "cg1/statemachine.h"
 #include "app/feloader.h"
 #include "game/locks.h"
+#include "score/scoreprogress.h"
+#include "core/conv.h"
+#include "score/combo.h"
+#include "cg1/netclock.h"
+#include "core/maths.h"
+#include "audio/soundmgr.h"
+#include "frontend/screenmgr.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "app/racetask.h"
+#include "core/textbank.h"
+#include "gamemodes/modetext.h"
+#include "score/boostbar.h"
 
 struct CFrontEndRequest;
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
@@ -915,4 +927,426 @@ void C_vt_003A98A0::V32(int, int selected)
     m_51 = false;
     if (selected != m_selected)
         m_5c = false;
+}
+
+// FUNCTION: 0x00029f30 ?Func_29F30@CModeCOnline@@QAE_NHPAUCCarEntity@@0H@Z (NONMATCHING case 1 returns `mov al,[esp+0x18]` (low byte of param b) where ours has `mov al,1`; everything else identical; tried: return *(char*)&b, *(bool*)&b, (bool)(char)(int)b, (bool)(unsigned char), CONV_STACK/CONV_STACK_ASM on b)
+// Slot 25 base: the score-side reaction to a racer pair event, one callee per event kind; false for
+// an unknown kind. `this` is unused.
+bool CModeCOnline::Func_29F30(int kind, CCarEntity *a, CCarEntity *b, int d)
+{
+    switch (kind) {
+    case 1:
+        ScoreMarkMet(&a->m_racer->progress, b->m_racer);
+        ScoreMarkMet(&b->m_racer->progress, a->m_racer);
+        return true;
+    case 2:
+        return Func_197EA0(a->m_racer, b->m_racer);
+    case 3:
+        return Func_197D20(a, b, d, 0);
+    case 4:
+        return Func_197D20(a, b, d, 1);
+    case 5:
+        return Func_197BE0(false, a, b, d);
+    case 6:
+        return Func_197BE0(true, a, b, d);
+    }
+    return false;
+}
+
+extern float g_boostEarnBase;           // 0x003F73FC (720.0)
+static const CgsID kFrontEndState030 = 0x94413EDB6B01A028ui64;
+extern int g_netClockBase;              // 0x005A3760 (the lobby clock base)
+
+// FUNCTION: 0x00029bf0
+// Leaving an online mode: restart the race clock, return the menu flow to its idle state, tell
+// the player flow whether the mode was restartable, flag every connected player and re-base the
+// network clock.
+void CModeCOnline::Func_29BF0()
+{
+    g_752D30 = false;
+    if (!g_752D31 && !g_raceClock.m_running) {
+        g_raceClock.Update();
+        g_raceClock.m_running = true;
+    }
+    ChangeState(&g_frontEndFlow, kFrontEndState030, 0);
+    CStateMachine &flow = g_playerFlows[0];
+    if (CanRestart())
+        flow.Notify(0x10, 0);
+    else
+        flow.Notify(0x11, 0);
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        CNetPlayer *p = g_netSession.m_players[i];
+        if (p)
+            *(short *)((char *)p + 0x6EA) = 5;
+    }
+    unsigned short clock = (unsigned short)g_netClock;
+    if (clock == 0xFFFF)
+        clock = 0;
+    g_netClockBase = clock;
+    g_netSession.Func_FD400();
+    g_40FC80 = false;
+}
+
+// FUNCTION: 0x00029df0 ?Func_29DF0@CModeCOnline@@QAEXPAUCRacer@@0@Z (NONMATCHING body and frame identical except register choice: orig copies the level through edx/ecx for the rate/multiplier indices and loads the Add argument via eax (ours: eax index, ecx); tried: bar reference vs direct, local size float, bar pointer, set-level helper with level param x2)
+// Slot 23 of the group C modes: the race-event bookkeeping, then the boost bar steps up a level
+// (at the top level it is filled and an award is posted instead) and earns boost for the event.
+// CBoostBar::Add (0x17A530) is inlined for the 720-unit earning, so it is written out.
+void CModeCOnline::Func_29DF0(CRacer *a, CRacer *b)
+{
+    RecordGoals((const CRaceEvent *)a, b);
+    if (b->progress.boostBar.m_30 < 3) {
+        int level = ++b->progress.boostBar.m_30;
+        b->progress.boostBar.m_size = g_boostBarSizes[level];
+        b->progress.boostBar.m_rate = g_boostRate[level];
+        b->progress.boostBar.m_multiplier = g_boostEarningMult[level];
+        b->progress.boostBar.m_minFill = g_minBoostTime * b->progress.boostBar.m_rate;
+    } else if (!b->progress.boostBar.m_full) {
+        ((CScoreCombo *)((char *)b + 0x11F4))->PostAwardC3();
+        CBoostBar *bar = &b->progress.boostBar;
+        bar->m_full = true;
+        bar->Add(bar->m_size);
+    }
+    float earn = g_boostEarnBase;
+    if (!g_race.IsShowingReplay()) {
+        earn = (b->progress.boostBar.m_bonus + b->progress.boostBar.m_multiplier) * earn;
+        CGameMode *mode;
+        if (g_race.current && (mode = g_race.current->mode) != 0)
+            earn = mode->GetBoostEarnScale() * earn;
+        b->progress.boostBar.m_earned += earn;
+        b->progress.boostBar.m_fill += earn;
+        if (b->progress.boostBar.m_fill > b->progress.boostBar.m_size)
+            b->progress.boostBar.m_fill = b->progress.boostBar.m_size;
+    }
+}
+
+// The session object's snapshot mirror (g_session = 0x004D5370): the part 0x2AF10 touches.
+struct CSessionSnapView
+{
+    char       pad00[8];
+    int        f08, f0c;                // +0x08 the snapshot's f18/f1c
+    CSnapRacer racers[kMaxRacers];      // +0x10
+    char       pad40[0x78 - 0x40];
+    int        flags[kMaxRacers];       // +0x78 per-racer flag (sign-extended)
+    char       pad90[0xA8 - 0x90];
+    int        numLocal;                // +0xA8
+    int        numRemote;               // +0xAC
+    int        fB0;                     // +0xB0
+};
+
+// FUNCTION: 0x0002af10 SyncSnapshotToSession (NONMATCHING register allocation: orig keeps numLocal=EDX/numRemote=EAX, indexes the snapshot arrays by EAX*8 and walks only the session pointers, and builds state as sete/lea; ours strength-reduces the snapshot arrays too and uses neg/sbb; volatile flag matches the stack byte; tried: plain bool, volatile bool, cached numLocal/numRemote/f18, !changed ?: / 10+2*!changed / if-else state, reversed compares)
+// Mirrors the buffered snapshot's header into the session; whatever changed decides the race state
+// (10 = changed, 12 = unchanged). The race clock is restarted on the way out.
+void SyncSnapshotToSession()
+{
+    g_netSession.Func_FCE80(0);
+    CSessionSnapView *s = (CSessionSnapView *)g_session;
+    int numLocal = g_snapshot.hdr.numLocal;
+    int numRemote = g_snapshot.hdr.numRemote;
+    volatile bool changed = false;
+    if (s->numLocal != numLocal || s->numRemote != numRemote || s->fB0 != 0) {
+        changed = true;
+        s->numLocal = numLocal;
+        s->numRemote = numRemote;
+        s->fB0 = 0;
+    }
+    int f18 = g_snapshot.hdr.f18;
+    if (s->f08 != f18 || s->f0c != g_snapshot.hdr.f1c) {
+        s->f08 = f18;
+        s->f0c = g_snapshot.hdr.f1c;
+        changed = true;
+    }
+    for (int i = 0; i < numLocal; i++) {
+        if (s->racers[i].a != g_snapshot.hdr.racers[i].a || s->racers[i].b != g_snapshot.hdr.racers[i].b
+            || s->flags[i] != g_snapshot.hdr.racerFlag[i]) {
+            s->racers[i].a = g_snapshot.hdr.racers[i].a;
+            s->racers[i].b = g_snapshot.hdr.racers[i].b;
+            s->flags[i] = g_snapshot.hdr.racerFlag[i];
+            changed = true;
+        }
+    }
+    g_752D30 = false;
+    if (!g_752D31 && !g_raceClock.m_running) {
+        g_raceClock.Update();
+        g_raceClock.m_running = true;
+    }
+    g_race.state = changed ? 10 : 12;
+}
+
+// A view of CGameMode's vtable for slot 58, which returns an int (CGameMode::V58 is declared void).
+class CModeSlot58View
+{
+public:
+    virtual void S00();
+    virtual void S01();
+    virtual void S02();
+    virtual void S03();
+    virtual void S04();
+    virtual void S05();
+    virtual void S06();
+    virtual void S07();
+    virtual void S08();
+    virtual void S09();
+    virtual void S10();
+    virtual void S11();
+    virtual void S12();
+    virtual void S13();
+    virtual void S14();
+    virtual void S15();
+    virtual void S16();
+    virtual void S17();
+    virtual void S18();
+    virtual void S19();
+    virtual void S20();
+    virtual void S21();
+    virtual void S22();
+    virtual void S23();
+    virtual void S24();
+    virtual void S25();
+    virtual void S26();
+    virtual void S27();
+    virtual void S28();
+    virtual void S29();
+    virtual void S30();
+    virtual void S31();
+    virtual void S32();
+    virtual void S33();
+    virtual void S34();
+    virtual void S35();
+    virtual void S36();
+    virtual void S37();
+    virtual void S38();
+    virtual void S39();
+    virtual void S40();
+    virtual void S41();
+    virtual void S42();
+    virtual void S43();
+    virtual void S44();
+    virtual void S45();
+    virtual void S46();
+    virtual void S47();
+    virtual void S48();
+    virtual void S49();
+    virtual void S50();
+    virtual void S51();
+    virtual void S52();
+    virtual void S53();
+    virtual void S54();
+    virtual void S55();
+    virtual void S56();
+    virtual void S57();
+    virtual int Slot58();
+};
+static __forceinline int CallSlot58(CGameMode *mode)
+{
+    return ((CModeSlot58View *)mode)->Slot58();
+}
+
+// FUNCTION: 0x0002b3b0 (NONMATCHING loop roles swapped: orig keeps the player in ESI and the entry pointer in EBX, ours the reverse; block layout, FindSlot inline and the sort/search tail match; tried: hoisted pid local, pid reuse for tie, explicit entry pointer, player pointer declared outside the loop, key local)
+// The integer twin of Func_2B4C0: every lobby player's score (the slot's value, or the local
+// score table's when it has none), plus the local mode's own, sorted descending; the position of
+// (key, id), or 7.
+int __stdcall Func_2B3B0(int key, int id)
+{
+    SRankEntry entries[8];
+    int n = 0;
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        CNetPlayer *p = g_netSession.m_players[i];
+        if (p) {
+            SNetSlot *slot = g_netSession.FindSlot(p->id);
+            if (slot) {
+                entries[n].m_key = slot->m_44;
+                if (entries[n].m_key < 0)
+                    entries[n].m_key = g_playerScore[i];
+            } else {
+                entries[n].m_key = g_playerScore[i];
+            }
+            entries[n].m_tie = p->id;
+            n++;
+        }
+    }
+    entries[n].m_key = CallSlot58(g_race.current->mode);
+    entries[n].m_tie = g_netSession.m_localPlayerId;
+    n++;
+    qsort(entries, n, sizeof(SRankEntry), (int (__cdecl *)(const void *, const void *))CompareRankEntries);
+    for (int i = 0; i < n; i++) {
+        if (entries[i].m_key == key && entries[i].m_tie == id)
+            return i;
+    }
+    return 7;
+}
+
+// FUNCTION: 0x0002a440 ?Func_2A440@@YG_NPAVCModeCOnline@@@Z (NONMATCHING branch layout of the answer-vs-sync decision: orig shares one Reply block and one Update block (owner test falls straight into Reply, the host test jumps back to it) with the clock wrap emitted after the test; ours duplicates/reorders them; tail from Func_FCE80(1) on is identical; tried: answer bool, ?: condition, &&/|| condition, nested if with duplicated blocks, goto-shared blocks)
+// Per-frame online upkeep of a group C mode. Until the mode has flagged itself (m_51) the host side
+// answers the clients' clock requests and a client syncs its clock to the host; then, when the clock
+// is stable and nothing has been heard for a second, the host is pinged once. Returns whether
+// the front end's flag is up and keeps m_58 in step with it.
+bool __stdcall Func_2A440(CModeCOnline *mode)
+{
+    if (!mode->m_51) {
+        if (LobbyIface().IsConnected() || g_5A3759) {
+            if (g_5A375A) {
+                if (LobbyIface().IsGameOwner()) {
+            unsigned short clock = (unsigned short)g_netClock;
+            if (clock == 0xFFFF)
+                clock = 0;
+            ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_5A3718, clock);
+                } else {
+            unsigned short clock = (unsigned short)g_netClock;
+            if (clock == 0xFFFF)
+                clock = 0;
+            ((CNetClockSync *)((char *)&g_netSession + 0x30D10))->Update(&g_5A3718, clock);
+                }
+            } else if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId) {
+            unsigned short clock = (unsigned short)g_netClock;
+            if (clock == 0xFFFF)
+                clock = 0;
+            ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_5A3718, clock);
+            } else {
+            unsigned short clock = (unsigned short)g_netClock;
+            if (clock == 0xFFFF)
+                clock = 0;
+            ((CNetClockSync *)((char *)&g_netSession + 0x30D10))->Update(&g_5A3718, clock);
+            }
+        } else {
+            unsigned short clock = (unsigned short)g_netClock;
+            if (clock == 0xFFFF)
+                clock = 0;
+            ((CNetClockSync *)((char *)&g_netSession + 0x30D10))->Update(&g_5A3718, clock);
+        }
+    }
+    g_netSession.Func_FCE80(1);
+    if (g_netSession.IsClockStable() && const_cast<float &>(g_timeNow) - mode->m_54 > 1.0f && !mode->m_51
+        && !g_netSession.Func_FD660()) {
+        int host = g_netSession.GetHostId();
+        CNetPlayer *player = g_netSession.FindPlayer(host);
+        PostMsg0A((CNetMsgHeader *)((char *)player + 0xBC0));
+        mode->m_51 = true;
+    }
+    if (g_5A376C) {
+        mode->m_58 = g_5A3764;
+        return true;
+    }
+    mode->m_58 = -1.0f;
+    return false;
+}
+
+// The online players' input record (g_onlinePlayers, stride 0x188): the pad it reads and the time
+// a stick last moved.
+struct SOnlinePad
+{
+    char  pad00[8];
+    bool  connected;                    // +0x08
+    char  pad09[0x15 - 0x09];
+    bool  b15;                          // +0x15
+    char  pad16[0x31 - 0x16];
+    bool  b31;                          // +0x31
+    char  pad32[0x74 - 0x32];
+    float stick;                        // +0x74
+};
+struct SOnlineInputView
+{
+    char       pad00[4];
+    SOnlinePad *pad;                    // +0x04
+    char       pad08[0x184 - 8];
+    float      lastActive;              // +0x184
+};
+extern char g_screen5593E4[];           // 0x005593E4 (a C_vt_003ABEEC screen; raw storage: it has virtuals)
+
+// FUNCTION: 0x0002a5d0
+// Online lobby upkeep, once per frame: refresh every racer's score timer, wake the front end when
+// the active player moves a stick, and report whether every local racer has finished.
+bool Func_2A5D0()
+{
+    CONV_ALIGN_NEED();
+    g_netSession.Func_FCE80(0);
+    SOnlineInputView *input = (SOnlineInputView *)&g_onlinePlayers[g_onlineActivePlayer];
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        CRacer *racer = g_raceState.racers[i];
+        float *timer = (float *)((char *)racer + 0x1350);
+        if (0.0f > *timer)
+            *timer = racer->progress.finished ? 7.0f : 3.0f;
+        ScoreUpdate(&racer->progress);
+    }
+    SOnlinePad *pad = input->pad;
+    float v = 0.0f;
+    if (pad->connected) {
+        v = pad->stick;
+        if (!pad->b31 || pad->b15)
+            v = 0.0f;
+    }
+    if (Abs(v) > 0.15f)
+        input->lastActive = const_cast<float &>(g_timeNow);
+    if (v > 0.0f && !g_feCurrentScreen) {
+        *((char *)&g_soundMgr + 0x6B4D) = 1;
+        *((char *)&g_raceState.racerPool[0] + 0x19BD) = 0;
+        g_race.input.SetRumbleEnabled(true);
+        g_race.input.rumbleOff = true;
+        ((C_vt_003ABEEC *)g_screen5593E4)->Activate(true, true);
+    }
+    bool finished = true;
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        if (g_raceState.racerPool[i].progress.state != 3)
+            finished = false;
+    }
+    if (finished)
+        return true;
+    return false;
+}
+
+// CNetPlayer's slot 2 returns the player's name (the class declares no virtuals).
+class CNetPlayerNameView
+{
+public:
+    virtual void S0();
+    virtual void S1();
+    virtual const char *Name();
+};
+
+// FUNCTION: 0x0002bcb0 ?Slot17Text@C_vt_003A98A0@@QAEPBGXZ (NONMATCHING two register choices: the local-player path loads the format string into EAX (orig ECX), and the no-player path forms the buffer with lea instead of advancing ESI; whole block layout, switch and callees match; tried: bool read, buf local, per-path buffer, MakeText temporary, name local after fmt local)
+// Slot 17: the status line of the online lobby for the current state: "waiting for everyone"
+// style strings, or the "<name> is choosing" line built in the mode's text buffer (+0x74).
+const UTF16 *C_vt_003A98A0::Slot17Text()
+{
+    switch (m_state) {
+    case 9:
+        return g_textBank->strings[0x10A0 / 4];
+    case 10: {
+        CNetPlayer *p = g_netSession.FindPlayer(m_slot[0]);
+        bool ready;
+        if (p) {
+            ready = *(bool *)((char *)p + 0x4F8);
+        } else {
+            ready = true;
+            for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+                CNetPlayer *q = g_netSession.m_players[i];
+                if (q && !*((char *)q + 0x4F5))
+                    ready = false;
+            }
+        }
+        if (ready)
+            return g_textBank->strings[0x10A4 / 4];
+        return g_textBank->strings[0x1518 / 4];
+    }
+    default:
+        if (!g_4D538C)
+            return g_textBank->strings[0x10A8 / 4];
+        if (m_120) {
+            CUtf8Text name;
+            if (m_slot[0] == g_netSession.m_localPlayerId) {
+                const UTF16 *fmt = g_textBank->strings[0xBB8 / 4];
+                name.text = (const char *)&g_localPlayerKey;
+                FormatWithText(name, (UTF16 *)&m_pad74, fmt);
+                return (UTF16 *)&m_pad74;
+            }
+            CNetPlayer *p = g_netSession.FindPlayer(m_slot[0]);
+            if (p) {
+                name.text = ((CNetPlayerNameView *)p)->Name();
+                FormatWithText(name, (UTF16 *)&m_pad74, g_textBank->strings[0xBB8 / 4]);
+                return (UTF16 *)&m_pad74;
+            }
+            *(UTF16 *)&m_pad74 = 0;
+            return (UTF16 *)&m_pad74;
+        }
+        return g_textBank->strings[0x950 / 4];
+    }
 }

@@ -2642,3 +2642,14 @@ address,name,kind,convention,confidence,source,notes
 0x0045D18C,g_flareFrame,data,int,low,decomp p31_rend,
 0x004D9240,g_flareVerts,data,CFlareVertex[4],likely,decomp p31_rend,
 0x004D91A8,g_flareCorners,data,CFlareCorner[4],likely,decomp p31_rend,
+0x0002B3B0,Func_2B3B0,func,stdcall int key; int id; ret 8,likely,src/gamemodes/gamemodes_013.cpp,rank of (score,player id) among lobby players sorted by CompareRankEntries; 7 if absent; NONMATCHING loop register roles
+0x0002AF10,SyncSnapshotToSession,func,,likely,src/gamemodes/gamemodes_013.cpp,mirrors g_snapshot header into g_session then restarts race clock; g_race.state=10/12; NONMATCHING regalloc
+0x00029DF0,CModeCOnline::Func_29DF0,func,thiscall ret 8,likely,src/gamemodes/gamemodes_013.cpp,slot 23: RecordGoals then boost level step or full+PostAwardC3 then inlined CBoostBar::Add(720); NONMATCHING regs
+0x0002A440,Func_2A440,func,stdcall CModeCOnline* ret 4,likely,src/gamemodes/gamemodes_013.cpp,online clock Reply/Update + host ping; returns g_5A376C; NONMATCHING layout
+0x0002A5D0,Func_2A5D0,func,,matched,src/gamemodes/gamemodes_013.cpp,online lobby per-frame: racer timers + ScoreUpdate; pad wake-up; true when all local racers state 3; and esp -8 frame
+0x0002BCB0,C_vt_003A98A0::Slot17Text,func,thiscall,likely,src/gamemodes/gamemodes_013.cpp,slot 17 lobby status text (g_textBank strings 0x428/0x429/0x42A/0x546/0x254/0x2EE + FormatWithText); NONMATCHING 2 regs
+0x00197EA0,Func_197EA0,func,eax ecx,guess,src/gamemodes/gamemodes_013.cpp,score-side pair event kind 2 (b->racer EAX; a->racer ECX); returns AL; not decompiled
+0x00197D20,Func_197D20,func,eax ebx + 2 stack cdecl,guess,src/gamemodes/gamemodes_013.cpp,score-side pair event kinds 3/4 (a=EAX b=EBX; d and flag on stack); returns AL; not decompiled
+0x00197BE0,Func_197BE0,func,al ecx edi + 1 stack cdecl,guess,src/gamemodes/gamemodes_013.cpp,score-side pair event kinds 5/6 (flag=AL a=ECX b=EDI d on stack); returns AL; not decompiled
+0x003F73FC,g_boostEarnBase,data,float,likely,src/gamemodes/gamemodes_007.cpp,720.0 boost earned per mode event (inlined CBoostBar::Add argument)
+0x00649B9E,g_649B9E,data,bool,guess,src/gamemodes/gamemodes_007.cpp,set to 1 by C_vt_003A9D50::Func_24F10 when a human racer finishes (byte +3 of the 0x649B9B task-flag block)

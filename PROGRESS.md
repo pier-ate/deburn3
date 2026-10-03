@@ -165,6 +165,7 @@ These were carried over from the wave and consolidation notes. They haven't been
   - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
+- **Batch p29_gm (Sonnet, mid-size, cut before the call cap existed): 3/10.** gamemodes_007 went from 37 to 38/44 and gamemodes_013 from 56 to 58/68. Cost: 184 calls and 40.4M re-read tokens, about 13.5M per match. Compare the capped batches: p30_cam 58 calls and 5.3M, p31_rend 53 calls and 4.3M. **The 70-call cap works.**
 - **Strategy change:** mid-size batch yield is falling (2/10, 2/6) while cluster escalations cost 0.1–0.3M per match. Escalations now get priority; batches continue at a lower rate.
 - **Batch p30_cam (Sonnet, the first 6-function batch with the 70-call cap): 4/6.** C_vt_003AA0C4 is 3/3 and players 1/3. Cost: 58 calls and 5.3M re-read tokens, about 1.3M per match, against 2.3–6.4M for the 9–10-function mid-size batches. The two misses wait on the out-of-line CMatrix::GetQuat convention and the aligned frame.
 - **Escalation esc8 (Opus, 56 calls, 3.5M re-read): +12 of 13 prompt callbacks, about 0.3M per match, the cheapest run yet.**

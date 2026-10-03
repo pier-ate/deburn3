@@ -185,22 +185,6 @@ void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
     g_fp();
     g_sink += (int)other;
 }
-// 0x273F0: this=ECX, ret 8.
-void CModeSlots::Func_273F0(CRacer *a, CRacer *b)
-{
-    CONV_STACK(a); CONV_STACK(b);
-    g_sink = g_sink2 << (int)this;
-    g_fp();
-    g_sink = (int)a + (int)b;
-}
-// 0x24F10: this=EAX, racer on the stack, ret 4.
-void C_vt_003A9D50::Func_24F10(CRacer *racer)
-{
-    CONV_STACK(racer);
-    g_sink = (int)this;
-    g_fp();
-    g_sink = (int)racer;
-}
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
 void __stdcall Func_10DCA0(int zeroA, int zeroB, void *table, CSlotCar *car, int slot)
 {
@@ -230,6 +214,24 @@ float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };
 float g_boostEarningMult[4] = { 1.0f, 1.5f, 2.5f, 3.0f };
 float g_boostRate[4] = { 36.0f, 36.0f, 36.0f, 36.0f };
 float g_minBoostTime = 1.0f;
+float g_boostEarnBase = 720.0f;
+char g_649B9E;
+// 0x17310 CRaceObj::IsShowingReplay: this=EAX, ret AL (shape from hud_standins.h).
+int (*volatile g_replayModeSlot)(void *mode);
+bool CRaceObj::IsShowingReplay()
+{
+    CLink *cur = current;
+    if (!cur)
+        return false;
+    CGameMode *m = cur->mode;
+    if (!m)
+        return false;
+    if (g_replayModeSlot(m) == 6)
+        return true;
+    if (g_replayModeSlot(m) == 3)
+        return true;
+    return false;
+}
 float g_3C84A8[3] = { 100.0f, 80.0f, 70.0f };
 CVec4 g_40ADF0;
 CFeShowCar g_feShowCars[4];
@@ -237,7 +239,7 @@ void *g_feCurrentScreen;
 volatile float g_timeNow;
 CCarMgr g_carMgr;
 void *volatile harness_escape3[] = { &g_752D30, &g_752D31, &g_40FC80, &g_raceClock, &g_735524, g_boostBarSizes,
-                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, g_3C84A8, &g_40ADF0,
+                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_boostEarnBase, &g_649B9E, g_3C84A8, &g_40ADF0,
                                      g_feShowCars, &g_feCurrentScreen, (void *)&g_timeNow, &g_carMgr };
 
 // 0x1B4260: this in EBX, callee-pop (the real body)
@@ -292,6 +294,8 @@ CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int 
     g_sink4 = (int)mgr;
     return (CSlotCar *)g_sink2;
 }
+typedef void (CModeSlots::*PFN_F273F0)(CRacer *, CRacer *);
+PIN_METHOD(CModeSlots, Func_273F0, PFN_F273F0);
 typedef void (CModeSlots::*PFN_F27700)();
 PIN_METHOD(CModeSlots, Func_27700, PFN_F27700);
 typedef void (C_vt_003A9170::*PFN_OnV21b)(CRacer *, CRacer *);
@@ -374,6 +378,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
     b->OnQuit();
     a->ResetForRace();
     a->Func_27700();
+    ((CModeSlots *)a)->Func_273F0(racer, racer);
     b->OnV21(racer, racer);
     C_vt_003A99A8 *volatile fv = &g_m6;
     fv->V19(car);

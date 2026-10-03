@@ -36,8 +36,11 @@ bool g_4D538C;       // defined first: LTCG orders the 0x2A060 stores by definit
 #include "vehicle/netsnapshot.h"
 #include "cg1/statemachine.h"
 #include "app/feloader.h"
+#include "score/combo.h"
+#include "cg1/netclock.h"
 
 static int g_sink13;
+static int g_sink14;
 volatile float g_timeNow;
 unsigned char g_playerOrder[8];
 int g_playerScore[8];
@@ -55,6 +58,8 @@ int g_netClock;
 bool g_5A376C;
 float g_5A3764, g_5A3718;
 int g_73B8A8;
+CSnapSession *g_session;
+int g_netClockBase;
 bool g_feFlag_55927E, g_752D33, g_fe_567822;
 int g_3FA5B4, g_3FA5C4, g_3FA0F4, g_3FA104, g_3F9DD4, g_3F9DE4;
 int g_localOwnerId;
@@ -75,15 +80,48 @@ bool  g_race_4D0767, g_race_4D13B7, g_40FC80;
 // Stand-ins
 CPlayerKey g_localPlayerKey;
 float g_minBoostTime = 1.0f;
+float g_boostEarnBase = 720.0f;
 float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };
 float g_boostEarningMult[4] = { 1.0f, 1.5f, 2.5f, 3.0f };
 float g_boostRate[4] = { 36.0f, 36.0f, 36.0f, 36.0f };
 SBlock200 g_block73B8A0, g_block565064;
-bool CModeCOnline::Func_29F30(int kind, CCarEntity *a, CCarEntity *b, int d)
+// 0x1979E0 (real body shape): progress=EAX, other=ECX.
+void ScoreMarkMet(CRaceProgress *progress, CRacer *other)
 {
-    CONV_STACK(kind); CONV_STACK(a); CONV_STACK(b); CONV_STACK(d);
+    if (progress->state != 3) {
+        ((char *)progress)[0x55E + ((signed char *)other)[0x19BC]] = 1;
+        *(int *)((char *)progress + 0x510 + ((signed char *)other)[0x19BC] * 4) = *(int *)((char *)progress + 0xC);
+    }
+}
+// 0x197EA0: b=EAX, a=ECX (a is read first), returns AL.
+bool Func_197EA0(CRacer *a, CRacer *b)
+{
+    g_sink13 = (int)b;
+    g_sink13 += (int)a;
     g_fp();
-    g_sink13 = kind + d + (int)a + (int)b;
+    return g_sink13 != 0;
+}
+// 0x197D20: a=EAX, b=EBX, two stack arguments (caller pops), returns AL.
+bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, int flag)
+{
+    CONV_STACK(d); CONV_STACK(flag);
+    __asm xor esi, esi
+    __asm xor edi, edi
+    g_sink13 = (int)a;
+    g_fp();
+    g_sink13 = (int)b;
+    g_fp();
+    g_sink13 += (int)b;
+    return g_sink13 != 0;
+}
+// 0x197BE0: flag=AL, a=ECX, b=EDI, d on the stack (caller pops), returns AL.
+bool Func_197BE0(bool flag, CCarEntity *a, CCarEntity *b, int d)
+{
+    CONV_STACK(d);
+    __asm xor esi, esi
+    g_sink13 = (int)a + (int)b + flag;
+    g_fp();
+    g_sink13 += (int)b;
     return g_sink13 != 0;
 }
 void DetachNextPart(CRacer *racer) { g_sink13 = (int)racer; g_fp(); }      // racer=EAX
@@ -122,9 +160,28 @@ inline SNetSlot *CNetSession::FindSlot(int id)
     }
     return 0;
 }
+// 0xFD400: this=EDX (a leaf: the shape of the real body).
+unsigned g_netClock32;
+void CNetSession::Func_FD400()
+{
+    unsigned now = (unsigned)g_netClock;
+    m_30DD8 = true;
+    m_30DD4 = 0;
+    unsigned other = g_netClock32;
+    if ((now < 0x55555555 && other > 0xAAAAAAAA) || (!(other < 0x55555555 && now > 0xAAAAAAAA) && now > other)) {
+        if (now < 0x55555555 && other > 0xAAAAAAAA)
+            m_30DD0 = now - other - 1;
+        else
+            m_30DD0 = now - other;
+    } else {
+        if (other < 0x55555555 && now > 0xAAAAAAAA)
+            m_30DD0 = -(other - now - 1);
+        else
+            m_30DD0 = -(other - now);
+    }
+}
 void CNetSession::ResetSlots() { g_sink13 = (int)FindSlot(3); }       // keeps FindSlot emitted
 void CStateMachine::Notify(int a, int b) { g_sink13 = a + b; }
-void CModeCOnline::Func_29BF0() { g_fp(); g_sink13 = 3; }
 void CNetSession::Func_FCE80(int flag)
 {
     CONV_STACK_THIS();
@@ -232,14 +289,159 @@ bool CRaceObj::IsShowingReplay()
         return true;
     return false;
 }
-// 0x29DF0 (this=ECX, two stack arguments, ret 8): the base slot 23.
-void CModeCOnline::Func_29DF0(CRacer *a, CRacer *b)
+// 0x242E0: this=ECX, ret 8.
+void CGameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
 {
-    CONV_STACK(a); CONV_STACK(b);
+    CONV_STACK(event);
+    CONV_STACK(racer);
+    g_sink13 = g_sink13 << (int)this;
     g_fp();
-    g_sink13 = (int)a + (int)b;
+    g_sink13 = (int)event + (int)racer;
 }
-void (CModeCOnline::*volatile g_pFunc29DF0)(CRacer *, CRacer *) = &CModeCOnline::Func_29DF0;
+// 0x199D60: this=ESI.
+void CScoreCombo::PostAwardC3()
+{
+    g_fp();
+    g_sink13 = m_lastEvent;
+    g_fp();
+    g_sink13 += m_lastEvent;
+}
+// 0x17A530 (real body): this=ESI, amount on the stack, ret 4.
+#include "../../src/score/score_001.cpp"
+// 0x102C70 (real body): m=EAX.
+void PostMsg0A(CNetMsgHeader *m)
+{
+    unsigned short clock = (unsigned short)g_netClock;
+    if (clock == 0xffff)
+        clock = 0;
+    if (m->flags & NETMSG_STALE)
+        m->flags &= ~NETMSG_STALE;
+    m->type = 0x0a;
+    m->stamp = clock;
+    m->reliable = 1;
+    m->flags |= NETMSG_PENDING;
+}
+// 0x1B8DE0 (real body): this=EDI, enable=BL, remoteTime=XMM0, stamp on the stack, ret 4.
+void CNetMsgPairTable::Reply(bool enable, float remoteTime, unsigned short stamp)
+{
+    for (int i = 0;; i++) {
+        int count = 0;
+        for (int j = 0; j < m_session->m_numPlayers; j++) {
+            if (m_session->m_players[j])
+                count++;
+        }
+        if (i >= count)
+            break;
+        SNetMsgPair *pair = &m_pairs[i];
+        SNetTimeMsg *request = ((pair->m_in.m_hdr.flags & NETMSG_PENDING) == NETMSG_PENDING) ? &pair->m_in : NULL;
+        if (enable && request) {
+            if (!(pair->m_out.m_hdr.flags & NETMSG_PENDING)) {
+                pair->m_out.m_time = request->m_time;
+                pair->m_out.m_remoteTime = remoteTime;
+                if (pair->m_out.m_hdr.flags & NETMSG_STALE)
+                    pair->m_out.m_hdr.flags &= ~NETMSG_STALE;
+                pair->m_out.m_hdr.stamp = stamp;
+                pair->m_out.m_hdr.type = 1;
+                pair->m_out.m_hdr.flags |= NETMSG_PENDING;
+            }
+            request->m_hdr.flags &= ~NETMSG_PENDING;
+        }
+    }
+}
+// 0x1B8960: this=EAX, clock=EDI, now on the stack, ret 4.
+void CNetClockSync::Update(float *clock, unsigned short now)
+{
+    CONV_STACK(now);
+    g_sink13 = (int)this;
+    int keep = g_sink14;
+    g_fp();
+    *clock = *clock + (float)keep;
+    g_fp();
+    g_sink14 = keep;
+    g_sink13 += keep;
+    g_fp();
+    g_sink14 ^= keep;
+    g_sink13 -= keep;
+    *clock = *clock * 0.5f;
+}
+// 0xFE6F0: this=EAX, returns AL.
+bool CNetSession::IsClockStable()
+{
+    g_sink13 = (int)this;
+    g_fp();
+    return g_sink13 != 0;
+}
+// 0x1B7E70: this=EDI, id=EBX (the real body).
+CNetPlayer *CNetSession::FindPlayer(int id)
+{
+    if (id == m_localPlayerId)
+        return 0;
+    for (int i = 0; i < m_numPlayers; i++)
+        if (m_players[i] && m_players[i]->id == id)
+            return m_players[i];
+    return 0;
+}
+// ---- 0x2A5D0 callees and globals ----
+#include "common/align.h"
+#include "audio/soundmgr.h"
+#include "frontend/screenmgr.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "app/racetask.h"
+COnlinePlayerInput g_onlinePlayers[4];
+signed char g_onlineActivePlayer;
+void *g_feCurrentScreen;
+char g_screen5593E4[0x6c];
+extern "C" char g_soundMgrStorage[0x6B68];
+char g_soundMgrStorage[0x6B68];
+#pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
+void *volatile harness_escape4[] = { g_onlinePlayers, &g_onlineActivePlayer, &g_feCurrentScreen, g_screen5593E4, &g_soundMgrStorage };
+// 0x1935F0: progress=EAX (an aligned frame in the original).
+void ScoreUpdate(CRaceProgress *progress)
+{
+    ALIGN_NEED();
+    g_sink13 = (int)progress;
+    g_fp();
+}
+// 0x85F70: this=EBX, two stack args (ret 8).
+void C_vt_003ABEEC::Activate(bool a, bool instant)
+{
+    ALIGN_NEED();
+    CONV_STACK(a);
+    CONV_STACK(instant);
+    int k1 = g_sink13;
+    int k2 = g_sink14;
+    g_fp();
+    g_sink13 = k1 + a + (int)m_04;
+    g_sink14 = k2 + instant + k1;
+    g_fp();
+    g_sink13 += k1 + k2;
+    g_sink14 ^= k2 + (int)m_04 + k1;
+    g_fp();
+    g_sink13 -= k1;
+    g_sink14 -= k2 - m_62;
+}
+// 0x1B57A0 (real body shape): this=EDI, on=AL.
+struct CFeedback { virtual void V0(); virtual void V1(); virtual void Enable(bool on); };
+void CInput::SetRumbleEnabled(bool on)
+{
+    ALIGN_NEED();
+    CFeedback **fb = (CFeedback **)active;
+    if (on == rumbleEnabled)
+        return;
+    rumbleEnabled = on;
+    for (int i = 0; i < 4; i++) {
+        if (fb[i])
+            fb[i]->Enable(rumbleEnabled);
+    }
+}
+// 0x2C080: name=ECX (a reference to the stack local), dst and fmt on the stack (cdecl).
+CTextBank *g_textBank;
+void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
+{
+    g_sink13 = g_sink14 << (int)&name;
+    g_fp();
+    g_sink13 = (int)dst + (int)fmt;
+}
 // CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.
 static void *volatile g_crtEsc13[4];
 extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *cmp)(const void *, const void *))
@@ -270,6 +472,10 @@ CRaceResult g_result13;
 
 bool (*volatile g_pReturnTrue)() = ModeReturnTrue;
 // ResetState keeps the declared convention (this=ECX) in the game, as if its address were taken.
+void (CModeCOnline::*volatile g_pFunc29DF0v)(CRacer *, CRacer *) = &CModeCOnline::Func_29DF0;
+const unsigned short *(C_vt_003A98A0::*volatile g_pSlot17)() = &C_vt_003A98A0::Slot17Text;
+bool (CModeCOnline::*volatile g_pFunc29F30)(int, CCarEntity *, CCarEntity *, int) = &CModeCOnline::Func_29F30;
+void (CModeCOnline::*volatile g_pFunc29BF0)() = &CModeCOnline::Func_29BF0;
 void (CModeCOnline::*volatile g_pResetState)() = &CModeCOnline::ResetState;
 // Globals whose address the game takes (they alias the mode's own stores).
 void *volatile harness_escape[] = { &g_race, &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };
@@ -282,7 +488,7 @@ void (C_vt_003AA240::*volatile g_pV23)(CRacer *, CRacer *) = &C_vt_003AA240::OnV
 void (C_vt_003AA240::*volatile g_pV20b)(CCarEntity *) = &C_vt_003AA240::OnV20;
 bool (C_vt_003AA240::*volatile g_pV25)(int, CCarEntity *, CCarEntity *, int) = &C_vt_003AA240::OnV25;
 void *volatile harness_escape2[] = { &g_5A3764, &g_5A3718, &g_5A376C, &g_73B8A8, &g_snapshot,
-                                     &g_localOwnerId, &g_73B938, &g_fe_567822, &g_minBoostTime, g_boostBarSizes,
+                                     &g_localOwnerId, &g_73B938, &g_fe_567822, &g_minBoostTime, &g_boostEarnBase, g_boostBarSizes,
                                      g_boostEarningMult, g_boostRate, &g_localPlayerKey };
 
 extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b, CRacer *racer, CCarEntity *car, CCarEntity *car2)
@@ -316,6 +522,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b,
     MarkPlayersPending2();
     MarkPlayersPending4();
     ReceiveSnapshot();
+    SyncSnapshotToSession();
     r += Func_2AB80();
     ReturnToFrontEndIfNeeded();
     g_mode98a0.V01();
@@ -332,5 +539,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b,
     r += on->Func_2A060(false, true);
     on->Func_2AC30();
     r += Func_2B4C0(g_73B8AC, g_netSession.m_localPlayerId);
+    r += Func_2B3B0(a, b);
+    r += Func_2A440((CModeCOnline *)mode);
+    r += Func_2A5D0();
+    r += (int)((C_vt_003A98A0 *)&g_mode98a0)->Slot17Text();
     return r;
 }

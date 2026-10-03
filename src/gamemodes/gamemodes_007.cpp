@@ -22,6 +22,7 @@
 #include "frontend/C_vt_003AB4E8.h"
 #include "app/racetask.h"
 #include "score/boostbar.h"
+#include "score/combo.h"
 
 // FUNCTION: 0x000243d0
 bool C_vt_003A9B18::V01()
@@ -707,3 +708,77 @@ void CModeSlots::Func_27700()
     if (PadIdleTime(0) > 300.0f && PadIdleTime(1) > 300.0f && !g_752D33 && !g_feCurrentScreen)
         g_race.feLocalPlayer = 0;
 }
+
+extern float g_boostEarnBase;           // 0x003F73FC (720.0)
+
+// Steps a boost bar up one level (never past 3) and loads that level's tuning.
+static __forceinline void StepBoostLevel(CBoostBar &bar)
+{
+    if (bar.m_30 < 3) {
+        int level = ++bar.m_30;
+        bar.m_size = g_boostBarSizes[level];
+        bar.m_rate = g_boostRate[level];
+        bar.m_multiplier = g_boostEarningMult[level];
+        bar.m_minFill = bar.m_rate * g_minBoostTime;
+    }
+}
+
+// FUNCTION: 0x000273f0 ?Func_273F0@CModeSlots@@QAEXPAUCRacer@@0@Z (NONMATCHING orig tests level<3 twice (cmp/jge x2) and schedules the inlined CBoostBar::Add as xmm0=earn+fill, xmm1=earn+earned (stores earned first); ours folds the double test and loads earned/fill separately; tried: static forceinline step helper, && double test, else-if double test, fill/earned order x2, local fill)
+// Slot 23 of 0x3A9770 / 0x3A9D50 / 0x3A9FB8: the 0x3A9048 race-event handling, then the boost bar
+// steps up one level (capped at 3) and earns boost for the event.
+void CModeSlots::Func_273F0(CRacer *a, CRacer *b)
+{
+    ((C_vt_003A9048 *)this)->OnRaceEvent(a, b);
+    CBoostBar &bar = b->progress.boostBar;
+    if (bar.m_30 < 3)
+        StepBoostLevel(bar);
+    float earn = g_boostEarnBase;
+    if (!g_race.IsShowingReplay()) {
+        earn = (bar.m_bonus + bar.m_multiplier) * earn;
+        CGameMode *mode;
+        if (g_race.current && (mode = g_race.current->mode) != 0)
+            earn = mode->GetBoostEarnScale() * earn;
+        bar.m_fill += earn;
+        bar.m_earned += earn;
+        if (bar.m_fill > bar.m_size)
+            bar.m_fill = bar.m_size;
+    }
+}
+
+extern char g_649B9E;                   // 0x00649B9E (byte +3 of g_taskFlag649B9B's block; set when a human finishes)
+
+#pragma inline_depth(0)
+// FUNCTION: 0x00024f10
+// A racer has finished: take the next finishing place, retire, then (for non-AI racers) award a
+// vehicle takedown-style message and tell every other human racer via its score combo.
+void C_vt_003A9D50::Func_24F10(CRacer *racer)
+{
+    *(short *)((char *)racer + 0x10D2) = (short)++m_4c;
+    racer->Retire(2);
+    bool wasZero = *(int *)((char *)racer + 0x16C8) == 0;
+    *(int *)((char *)racer + 0x16C8) = 0;
+    if (wasZero != true) {
+        if (wasZero)
+            g_raceState.numHumanRacers++;
+        else
+            g_raceState.numHumanRacers--;
+    }
+    int slot = racer->progress.slot;
+    CSlotCar *car = g_slotCars[slot].car;
+    if (!*((char *)racer + 0x18FA)) {
+        Func_10DCA0(0, 0, g_64ACE8, car, slot);
+        car->Func_125100(10, 0.4f, *(char **)((char *)car + 0x204) + 0x10);
+        *(unsigned char *)(*(char **)((char *)car + 0xCC4) + 0x1015) |= 0x18;
+    }
+    if (racer->progress.kind == 0)
+        g_649B9E = 1;
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        CRacer *other = &g_raceState.racerPool[i];
+        if (other && *((char *)other + 0x19A8) && other != racer) {
+            int place = 5 - g_raceState.numHumanRacers;
+            if (place >= 0 && place < 4)
+                ((CScoreCombo *)((char *)other + 0x11F4))->Post(0x89 + place, 0, -1, false);
+        }
+    }
+}
+#pragma inline_depth()

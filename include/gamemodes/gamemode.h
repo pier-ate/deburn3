@@ -281,6 +281,9 @@ public:
     virtual bool Slot63();                              // 0x2C070
 
     void ClearFlags();                                  // 0x2BF90 (this=ECX)
+    // 0x2BCB0 (slot 17; this=ECX; p29_gm): the status line for the lobby state; non-virtual here because
+    // CGameMode::V17 returns void (MERGE ITEM: V17 returns const unsigned short *).
+    const unsigned short *Slot17Text();
 
     int   m_60;                                         // +0x60
     int   m_64;                                         // +0x64
