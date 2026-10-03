@@ -275,17 +275,21 @@ void CRoadNode::Clear()
     m_links = 0;
 }
 
-// FUNCTION: 0x001a4420 (NONMATCHING row 0 is stored through the folded [ecx+eax+0x7D0] before the dst lea; mine does the lea first, 3 lines differ; tried: direct stores, CMatrix local, CMatrix3 local copy, struct copy, CVec4 temp (best), split row-0 store)
+// FUNCTION: 0x001a4420
+// Found by tools/permuter.py: the dst->row alias (tmp2/tmp0) is what makes the row stores use the folded
+// [ecx+eax+0x7D0] addressing before the dst lea, as the original does.
 void AddDriverToBatch(CTrafficDriver *driver, int id, CDriverBatch *batch)
 {
-    CVec4 t;                            // the aligned temporary gives the original's ebp frame
-    CMatrix3 *dst = &batch->matrices[batch->count];
+    CVec4 t;
     t.v = driver->m_matrix.row[0].v;
+    CMatrix3 *dst = &batch->matrices[batch->count];
+    CMatrix3 *tmp2 = dst;
+    CVec4 *tmp0 = tmp2->row;
     dst->row[0].v = t.v;
     t.v = driver->m_matrix.row[1].v;
     dst->row[1].v = t.v;
     t.v = driver->m_matrix.row[2].v;
-    dst->row[2].v = t.v;
+    tmp0[2].v = t.v;
     batch->ids[batch->count] = id;
     batch->count++;
 }
