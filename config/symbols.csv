@@ -2266,3 +2266,7 @@ address,name,kind,convention,confidence,source,notes
 0x0008B370,CompareBoardRows,func,"cdecl",guess,p10_fe,"qsort callback of the 0x4686C0 board"
 0x0009EA20,COnlineScreen3ABF34::Open,func,"this=eax ret 4",guess,p10_fe,"screen at 0x55CBA0"
 0x000ECB60,C_vt_003AB4A8::Func_ECB60,func,"this stack, a=eax b=ecx, 5 stack, ret 0x18",guess,p10_fe,"widget setup"
+0x00168360,Flow_PickSubState,func,custom(eax=flow),medium,p2_ai,picks sub-state 2 or 5 from +0xC3C then CPlayerFlow::Func_167CE0
+0x0016A310,AIBehaviour_End,func,custom(eax=b),medium,p2_ai,clears target/state; one caller 0x169BA5
+0x0016A360,AIBehaviour_CanOvertake,func,custom(edx=b),medium,p2_ai,callers 0x169AE2 0x16A089 0x16A2B6 0x16A60D
+0x0016A3E0,AIBehaviour_SimilarProgress,func,custom(eax=b),medium,p2_ai,speed and lap-distance proximity to target; sets m_41
