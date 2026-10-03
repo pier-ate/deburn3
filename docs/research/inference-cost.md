@@ -172,6 +172,7 @@ Six Sonnet batches at `MAXSIZE=0x200` (10 functions each):
 | p24_ai | 5/10 | 104 | 18.5M | 3.7M |
 | p26_score (tryfn) | 8/10 | 54 | 5.5M | 0.69M |
 | p27_race (tryfn) | 5/10 | 94 | 13.7M | 2.7M |
+| p25_hud (tryfn) | 4/9 | 143 | 25.7M | 6.4M |
 
 - **Wrapper scripts.** Each of the first four batches wrote its own harness wrapper (blk.py, show.py, sm.py) to filter `--show` down to one function. `tools/tryfn.py` and `harness.py --only` replace them, and later batches use tryfn.
 - **The "search" bucket was mislabelled.**
@@ -179,3 +180,5 @@ Six Sonnet batches at `MAXSIZE=0x200` (10 functions each):
   - Re-classified p27_race: edit-and-test 62% of turns, search 30%, pack read 30% of the tail cost.
   - So the mid-size cost is mostly real iteration on longer functions. The remaining levers are the pack's size (it is re-read every turn) and the per-function attempt budget.
 - **Over-budget runs.** Two agents exceeded the 8-attempt budget by counting a `variants.py` run as one attempt. The task text now counts every variant and sends brute force to the permuter.
+
+- **Changes after p25_hud.** mkbatch now defaults to 6 functions per batch above `MAXSIZE=0x100`, and the task text caps a batch at about 70 tool calls (stop, annotate, report). Cost ≈ calls × average context, and both grow with batch size, so smaller batches should cut cost per match by roughly half. Measure the next batches to confirm.

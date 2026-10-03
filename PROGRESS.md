@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
-- **Sonnet batches** (the first with tryfn and the stricter budget): `p25_hud` (9, hud_008/hud_012/strikeout), `p28_net` (10, C_vt_003AC6E8/net_001), `p29_gm` (10, gamemodes_007/gamemodes_013).
+- **Sonnet batches** (the first with tryfn and the stricter budget): `p28_net` (10, C_vt_003AC6E8/net_001), `p29_gm` (10, gamemodes_007/gamemodes_013).
 - **Escalation esc8 (Opus, about 120-call cap):** the shared FeSetPrompt inline. It's the last difference in about 13 prompt callbacks after esc7.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
@@ -161,6 +161,7 @@ These were carried over from the wave and consolidation notes. They haven't been
   - TUs: C_vt_003ABF4C 2/2, screens_027 2/3, C_vt_003ABE9C 2/3, C_vt_003AC0B8 1/2.
   - Cost: 98 calls.
   - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
+- **Batch p25_hud (Sonnet, mid-size): 4/9.** hud_012 is 4/5, strikeout 10/14, hud_008 0/2 (new TU). Cost: 143 calls and 25.7M re-read tokens, about 6.4M per match. Response: mkbatch defaults to 6 functions above 0x100, and tasks cap a batch at about 70 tool calls.
 - **costreport:** shell edits (python heredocs, `sed -i`, `cat >`) were being counted as "search". Re-classified, mid-size cost is mostly real edit-and-test iteration (docs/research/inference-cost.md section 8).
 - **Batch p27_race (Sonnet, mid-size): 5/10.** race_001 is 12/20 and race_003 9/13. Cost: 94 calls. The false start 0x164270 (inside 0x164200) was dropped.
 - **Drift resolved: none of it was a regression.**
