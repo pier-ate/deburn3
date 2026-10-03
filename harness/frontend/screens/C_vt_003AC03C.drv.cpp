@@ -1,0 +1,170 @@
+// Harness driver for src/frontend/screens/C_vt_003AC03C.cpp.
+#include "frontend/screenmgr.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/felobby.h"
+#include "core/textbank.h"
+#include "common/conv.h"
+#include "common/pin.h"
+#include "common/align.h"
+#include "common/xmmparam.h"
+
+extern "C" char g_screenMgrStorage[0xDD70];
+char g_screenMgrStorage[0xDD70];
+#pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+extern "C" char g_widgetMgrStorage[0x7640];
+char g_widgetMgrStorage[0x7640];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+extern "C" int __cdecl _purecall() { return 0; }
+
+static void (*volatile g_clob)();
+static void (*volatile g_clob2)();
+static volatile int g_sink[32];
+static volatile float g_sinkF;
+
+CFeFade g_feFade;
+void *g_feCurrentScreen;
+float g_feScreenTimer;
+int g_feScreenPhase;
+bool g_feFlag_55927D;
+bool g_feFlag_55927F;
+CTextBank *g_textBank;
+CFeLobby g_feLobby;
+void *volatile g_escape[] = { &g_feCurrentScreen, &g_feFlag_55927D, &g_feFlag_55927F, &g_feScreenTimer,
+                              &g_feScreenPhase, &g_feLobby, &g_textBank };
+
+// 0x63670: this=EAX, calls out.
+void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
+// 0xB9620: this and mode on the stack, ret 8.
+bool C_vt_003AB4F0::Open(int mode)
+{
+    ALIGN_NEED();
+    CONV_STACK_THIS();
+    CONV_STACK(mode);
+    g_clob();
+    m_style = (char)mode;
+    return true;
+}
+// 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
+void C_vt_003AB490::SetText(int style, const unsigned short *text)
+{
+    ALIGN_NEED();
+    CONV_STACK(text);
+    g_sink[3] = style;
+    g_sink[4] = (int)this;
+    g_clob();
+    g_sink[5] = (int)text;
+}
+// 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
+static void __fastcall SinkFast(int a, int b) { g_sink[8] = a + b; g_clob2(); }
+PIN_FUNC(SinkFast);
+void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+{
+    ALIGN_NEED();
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(b);
+    SinkFast(0, c);
+    g_sink[9] = a + b + (int)this;
+}
+// 0xD3AF0: this=EDI.
+void C_vt_003AB4A0::Refresh()
+{
+    ALIGN_NEED();
+    volatile int *p = &g_sink[g_sink[6]];
+    g_clob();
+    p[0] = (int)m_0c;
+    g_clob();
+    p[1] = (int)m_10;
+}
+// 0xC9F50: this=ECX.
+void C_vt_003AB4C0::Func_C9F50()
+{
+    ALIGN_NEED();
+    g_sink[10] <<= (int)this;
+    g_clob();
+}
+// 0xBD180: this=EBX, a=EAX, three stack args (ret 0xC).
+void C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, int c)
+{
+    ALIGN_NEED();
+    CONV_STACK(sel);
+    CONV_STACK(mode);
+    CONV_STACK(c);
+    g_sink[11] = a;
+    int x = g_sink[12] + 1;
+    int y = g_sink[12] + 2;
+    g_clob();
+    g_sink[13] = x + sel;
+    g_sink[14] = y + mode + c;
+    g_clob();
+    g_sink[15] = x + y;
+    g_sink[16] = (int)this;
+    g_sink[17] = (int)this + x;
+}
+// 0xD6320: this=EAX, a/index/c on the stack, mode=EBX (ret 0xC).
+void C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
+{
+    ALIGN_NEED();
+    CONV_STACK(a);
+    CONV_STACK(index);
+    CONV_STACK(c);
+    g_sink[18] = (int)this;
+    int x = g_sink[19] + 1;
+    int y = g_sink[19] + 2;
+    g_clob();
+    g_sink[20] = x + a;
+    g_sink[21] = y + index + c;
+    g_clob();
+    g_sink[22] = x + y + mode;
+    g_sink[23] = mode + x;
+    g_sink[24] = mode + y;
+}
+// 0xD6160: index=EAX, mode=ECX; returns the text.
+const unsigned short *ModeTextOn(int index, int mode)
+{
+    ALIGN_NEED();
+    g_sink[25] = index;
+    g_sink[24] = mode;
+    return (const unsigned short *)g_sink[26];
+}
+// 0xD61E0: index=EAX, mode=ECX, widget on the stack (ret 4).
+const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 *widget)
+{
+    ALIGN_NEED();
+    CONV_STACK(widget);
+    g_sink[27] = index;
+    g_sink[26] = mode;
+    g_sink[28] = (int)widget;
+    return (const unsigned short *)g_sink[29];
+}
+// 0xCAD00: this=EDI, text/a/b on the stack, width in XMM0 (ret 0xC).
+void C_vt_003AB4C0::SetText(const unsigned short *text, int a, int b, float width)
+{
+    ALIGN_NEED();
+    CONV_STACK(text);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    char *p = (char *)this;
+    g_sinkF = width;
+    g_clob();
+    for (int i = 0; i < 4; i++) {
+        g_clob();
+        g_sink[30] += p[i];
+    }
+    g_sink[31] = p[0x6d];
+    g_sink[0] = (int)text + a + b;
+}
+void C_vt_003AB4C0::Slot0(int arg) { g_sink[1] = arg; }
+void C_vt_003AB4C0::Release() { g_clob(); }
+
+void C_vt_003AC03C::Slot0() {}
+void C_vt_003AC03C::Slot1() {}
+C_vt_003AC03C g_screen;
+C_vt_003AB4C0 g_dummyHelp;
+
+extern "C" __declspec(dllexport) void HarnessEntry(int mode, int index)
+{
+    ALIGN_PROVIDER();
+    g_screenMgr.m_s1090.Show(mode);     // 0x693BA: push mode; push 0x55A420
+    g_screen.Func_81320(index);         // 0x81235 / 0x81282 (further callers)
+}

@@ -18,6 +18,7 @@ class C_vt_003AC148 : public CState       // +0x30, size <= 0x60
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
+    virtual void Slot1(int msg, int a, int b, int c);   // 0x67670 (vtable slot 1: the options dialog's result)
 private:
     char m_data[0x48];
 };

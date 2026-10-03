@@ -540,6 +540,7 @@ class C_vt_003ABEEC : public CScreen
 public:
     void Slot0();                       // 0x86C60
     void Slot1();                       // 0x86D80
+    void Activate(bool a, bool instant); // 0x85F70 (this=EBX, two stack args, ret 8)
     char m_04[0x62 - 0x04];             // +0x04
     bool m_62;                          // +0x62
     char m_63[0x6c - 0x63];
@@ -920,6 +921,9 @@ class C_vt_003AC03C : public CScreen
 public:
     void Slot0();
     void Slot1();
+    bool Show(int mode);                // 0x81090 (this and mode on the stack, ret 8; was CExtrasMode::Show)
+    void Func_812A0(int mode);          // 0x812A0 (this=ECX, mode=EAX): stores the mode, sets the title text
+    void Func_81320(int index);         // 0x81320 (this=EAX, index=ESI): shows the list entry's text
 private:
     char m_data[0xc];
 };
@@ -1051,6 +1055,9 @@ public:
     virtual void Slot0();
     virtual void Slot1();
     virtual void Slot2();
+    bool Func_72FE0();                  // 0x72FE0 (this=ESI): steps the tally rows; true when finished
+    void Func_73950();                  // 0x73950 (this=EAX): queues the result row for the race state
+    void Func_739F0(bool flag);         // 0x739F0 (this=EAX, flag=DL): queues the result rows
 private:
     char m_data[0x178];
 };
