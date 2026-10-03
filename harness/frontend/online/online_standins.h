@@ -207,8 +207,12 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     ((COnlPinned *)this)->Touch();
     g_onlSink[16] = prompt + (int)text + (int)button1 + (int)button2 + style;
 #ifdef ONL_ALIGNED_CALLEE
-    CVec2 v(1.0f, 2.0f);                // the game's SetPromptTexts holds aligned locals (and esp,-16)
-    g_onlAlignedPtr = &v;
+    // The game's frame is `and esp,-16`: a 16-class local (CVec4), which is not W for the 8-byte alignment rules.
+    // A CVec2 here made it W and turned the `push ecx` pad of 0xA9420/0xA94C0 into `and esp,-8` (esc8).
+    static CVec4 *volatile s_v16;
+    CVec4 v16;
+    v16.v = _mm_setzero_ps();
+    s_v16 = &v16;
 #endif
 }
 #endif

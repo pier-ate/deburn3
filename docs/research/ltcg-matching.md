@@ -286,7 +286,7 @@ a `(bool)` callback taken in the same place has no pad because 4 argument bytes 
 dwords). The game's callbacks are declared with the unused `void *user`. With it, and with the address taken by
 `ALIGN_TAKE(...)` (harness/common/align.h: a NEED helper called from a provider), the pad matches in all 13
 callbacks of the group (0x94DF0-0x95E60, 0xADF10, 0xAC920, 0xA9420, 0xA94C0, 0xB01F0). Their remaining
-differences are FeSetPrompt register choices, which they all share. Static `g_pin = &Cb;` initialisers in drivers
+differences were FeSetPrompt register choices, which they all share (solved in esc8: one call per branch, below). Static `g_pin = &Cb;` initialisers in drivers
 make a callback data-only, so remove them.
 
 Side findings:
@@ -296,6 +296,28 @@ Side findings:
 - In a data-referenced function with two W callees, `CONV_ALIGN_NEED()` gives `and esp,-8` (t6 `Cb1`). That
   contradicts conv.h's "a deleted double never realigns" for that context. It did **not** carry over to the virtual
   0x8CDB0 (still frameless; open).
+
+## Tail-merged inline copies: one call per branch (esc8)
+
+- When both arms of an if/else end in the **same inlined call** (here FeSetPrompt, the inline form of
+  C_vt_003AB5A0::SetPrompt) and the game shows one shared tail after the arms, the source usually made the call
+  **in each arm**, and the compiler tail-merged the two inlined copies. Writing one call after the if/else (with the
+  differing argument in a variable or a ternary) gives a different register allocation and schedule in the tail.
+- Signature of the merged form (VC7.1 /LTCG): the else-arm's loads take another register (`mov edx,[g_textBank]` vs
+  `mov ecx,...`), the tail zeroes the second button (ECX) before the first (EDX), and `mov ecx,this` comes **before**
+  `xor al,al; push 2` (the inline call's register args are scheduled ahead of the last push). When the common
+  prefix is a single call before the branch (OnlineSetLeavePrompt 0xB01F0: one Func_CCC90, then `if (v)
+  FeSetPrompt(A) else FeSetPrompt(B)`), the merge also hoists the first button load and `xor ecx,ecx` above the branch.
+- Evidence (harness): 0xADF10, 0xAC920 (C_vt_003AC0F0 5/7 -> 7/7), 0x94E90 0x94F10 0x95010 0x95090 0x95110
+  0x95E60 0x94DF0 (C_vt_003ABF94 1/14 -> 8/14), 0xA9420 0xA94C0 (online_004 8/14 -> 10/14), 0xB01F0 (C_vt_003ABE14
+  4/5 -> 5/5). Declaration order inside FeSetPrompt, a widget parameter, and the SetPromptTexts declaration
+  are not the cause (onlinefe.h is unchanged).
+- Stand-in side finding: SetPromptTexts (0xCBE40) has an `and esp,-16` frame, i.e. a 16-class (CVec4/__m128) local,
+  which is **not** W for the 8-byte stack-alignment rules (R7b). A CVec2 stand-in made it W, and with the extra W
+  callee D4700 the callbacks 0xA9420/0xA94C0 changed from a `push ecx` pad to `and esp,-8`. A CVec4 local
+  (the SetPromptTexts stand-in in harness/frontend/online/online_standins.h, now the default; the 13 online drivers
+  give the same per-function results either way except these two) restores the pad. Give stand-ins of `and esp,-16`
+  callees a 16-aligned local, not a CVec2.
 
 ## Flags (current best guess)
 

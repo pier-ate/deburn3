@@ -27,7 +27,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness (full run, 2026-10-04) | 1,636 / 4,358 | 37.5% |
+| Functions matching in the harness | 1,652 / 4,358 (frontend rerun after esc8) | 37.9% |
 | Bytes matching in the harness | 197,927 / 1,755,448 | 11.3% |
 | Functions attempted | 2,142 / 4,358 | 49.2% |
 | Attempted functions that match | 1,636 / 2,142 | 76.4% |
@@ -43,7 +43,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 - **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
 - **Sonnet batches** (the first with tryfn and the stricter budget): `p28_net` (10, C_vt_003AC6E8/net_001), `p29_gm` (10, gamemodes_007/gamemodes_013), `p30_cam` (6, C_vt_003AA0C4/players: the first batch with 6 functions and the 70-call cap).
-- **Escalation esc8 (Opus, about 120-call cap):** the shared FeSetPrompt inline. It's the last difference in about 13 prompt callbacks after esc7.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
@@ -68,6 +67,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 These were carried over from the wave and consolidation notes. They haven't been re-verified since; check each one before doing the work, because a later batch may already have done it.
 
 **Escalation queue** (`build/escalation_queue.txt`):
+- C_vt_003ABF94: EnterBrowse `this` arrives in EAX in the game and EDI in ours. It blocks 0x94F90 and probably others in that TU.
 - **C_vt_003AC6F8 driver symbol lookups:** 0x1B9050 and 0x1B9070 are ambiguous, and one symbol is not found. Fix the TARGET substrings in the driver.
 - **esc7 triage:**
   - 0xD3AD0 and 0x69340 are plain R7b (ALIGN_NEED in the callee stand-ins);
@@ -161,6 +161,11 @@ These were carried over from the wave and consolidation notes. They haven't been
   - TUs: C_vt_003ABF4C 2/2, screens_027 2/3, C_vt_003ABE9C 2/3, C_vt_003AC0B8 1/2.
   - Cost: 98 calls.
   - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
+- **Escalation esc8 (Opus, 56 calls, 3.5M re-read): +12 of 13 prompt callbacks, about 0.3M per match, the cheapest run yet.**
+  - **Cause:** the callers' source shape. The game calls the inlined FeSetPrompt once in each if/else branch, and the compiler merges the copies; one call after the if/else gives different registers. onlinefe.h is unchanged.
+  - **Stand-in fix:** the SetPromptTexts (0xCBE40) stand-in holds a CVec4 (an `and esp,-16` function).
+  - **Left:** 0x94F90 waits on the C_vt_003ABF94-wide EnterBrowse `this` register (game EAX, ours EDI).
+  - **Frontend rerun:** no DRIFT, 1,652 matched in total.
 - **Batch p25_hud (Sonnet, mid-size): 4/9.** hud_012 is 4/5, strikeout 10/14, hud_008 0/2 (new TU). Cost: 143 calls and 25.7M re-read tokens, about 6.4M per match. Response: mkbatch defaults to 6 functions above 0x100, and tasks cap a batch at about 70 tool calls.
 - **costreport:** shell edits (python heredocs, `sed -i`, `cat >`) were being counted as "search". Re-classified, mid-size cost is mostly real edit-and-test iteration (docs/research/inference-cost.md section 8).
 - **Batch p27_race (Sonnet, mid-size): 5/10.** race_001 is 12/20 and race_003 9/13. Cost: 94 calls. The false start 0x164270 (inside 0x164200) was dropped.

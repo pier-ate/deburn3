@@ -252,32 +252,28 @@ void COnlineScreen3ABDF4::PollPrompt6()
     }
 }
 
-// FUNCTION: 0x000a9420 ?OnlinePromptCallbackA@@YAXDPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
+// FUNCTION: 0x000a9420 ?OnlinePromptCallbackA@@YAXDPAX@Z
 void OnlinePromptCallbackA(char flag, void *user)
 {
-    const unsigned short *text;
     if (flag) {
         g_widgetMgr.m_w0E70.Func_CCC90();
-        text = g_textBank->strings[0x52];
+        FeSetPrompt(2, g_textBank->strings[0x52], 0, false);
     } else {
         g_widgetMgr.m_w0E70.Func_CCC90();
-        text = g_textBank->strings[0x53];
+        FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
     }
-    FeSetPrompt(2, text, 0, false);
     g_widgetMgr.m_w0D80.Func_D4700(4, 0, 3);
 }
 
-// FUNCTION: 0x000a94c0 ?OnlinePromptCallbackB@@YAXDPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
+// FUNCTION: 0x000a94c0 ?OnlinePromptCallbackB@@YAXDPAX@Z
 void OnlinePromptCallbackB(char flag, void *user)
 {
-    const unsigned short *text;
     if (flag) {
         g_widgetMgr.m_w0E70.Func_CCC90();
-        text = g_textBank->strings[0x49];
+        FeSetPrompt(2, g_textBank->strings[0x49], 0, false);
     } else {
         g_widgetMgr.m_w0E70.Func_CCC90();
-        text = g_textBank->strings[0x4a];
+        FeSetPrompt(2, g_textBank->strings[0x4a], 0, false);
     }
-    FeSetPrompt(2, text, 0, false);
     g_widgetMgr.m_w0D80.Func_D4700(4, 0, 3);
 }

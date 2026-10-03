@@ -47,6 +47,8 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - A parameter reloaded from its stack slot at every use: declare it `volatile`.
 - An unused trailing stack param is dropped (ret shrinks) unless the function is address-taken: pin it (PIN_METHOD) in the driver.
 - A dead loop counter in the caller = a parameter the callee never uses (LTCG drops it, the caller's IV survives): add the param.
+- If/else arms ending in the same inlined call with one shared tail in the game: write the call in each arm (the compiler tail-merges it). One call after the if/else gives other registers or schedule (esc8: FeSetPrompt callbacks 0xADF10, 0x94E90, 0xB01F0).
+- A stand-in for an `and esp,-16` callee gets a CVec4 (16-class) local, not a CVec2: a CVec2 makes it W and can turn a caller's pad into `and esp,-8` (esc8: 0xA9420).
 - A param forwarded into a callee register from two call sites arrives in ECX/EAX and is copied; two identical call tails in the game are one call the compiler tail-duplicated (0x162EF0: helper returning CVec4, then one call).
 
 ## Stand-in recipes

@@ -62,33 +62,30 @@ void COnlineScreen3AC0F0::AddItem(int value, bool enabled, int textId)
     m_numItems++;
 }
 
-// FUNCTION: 0x000adf10 ?PromptCallbackA@@YAXDPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
+// FUNCTION: 0x000adf10 ?PromptCallbackA@@YAXDPAX@Z
 // Completion callback of a lobby request (cdecl, passed by address): shows its result as a prompt.
+// One FeSetPrompt per branch: the inlined copies are tail-merged (esc8).
 void PromptCallbackA(char flag, void *user)
 {
-    const unsigned short *text;
     if (flag) {
         g_widgetMgr.m_w0E70.Func_CCC90();
-        text = g_textBank->strings[0x52];
+        FeSetPrompt(2, g_textBank->strings[0x52], 0, false);
     } else {
         g_widgetMgr.m_w0E70.Func_CCC90();
-        text = g_textBank->strings[0x53];
+        FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
     }
-    FeSetPrompt(2, text, 0, false);
 }
 
-// FUNCTION: 0x000ac920 ?PromptCallbackB@@YAXDPAX@Z (NONMATCHING: the push ecx pad now matches (esc7 R7c: cb(ok, user) takes two stack args and its address is taken in aligned mode); left: FeSetPrompt register choice/scheduling, shared by all its inliners: the game zeroes button2 (ECX) before button1 (declaring button2 first in FeSetPrompt fixes that) and loads `this`=0x550DA0 into ECX before `xor al,al; push 2`, and uses EDX for the else-branch text-bank load)
+// FUNCTION: 0x000ac920 ?PromptCallbackB@@YAXDPAX@Z
 void PromptCallbackB(char flag, void *user)
 {
-    const unsigned short *text;
     if (flag) {
         g_widgetMgr.m_w0E70.Func_CCC90();
-        text = g_textBank->strings[0x45];
+        FeSetPrompt(2, g_textBank->strings[0x45], 0, false);
     } else {
         g_widgetMgr.m_w0E70.Func_CCC90();
-        text = g_textBank->strings[0x46];
+        FeSetPrompt(2, g_textBank->strings[0x46], 0, false);
     }
-    FeSetPrompt(2, text, 0, false);
 }
 
 // FUNCTION: 0x000adee0 ?ResumeFromState3@COnlineScreen3AC0F0@@
