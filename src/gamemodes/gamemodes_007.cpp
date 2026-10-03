@@ -354,7 +354,7 @@ void SModeSlot::Activate()
     }
 }
 
-// FUNCTION: 0x000279c0 ?Release@SModeSlot@@QAEXXZ (NONMATCHING one dead push edi/pop edi pair in the original prologue, body otherwise identical; tried: racer pointer vs player index locals, hoisted car pointer)
+// FUNCTION: 0x000279c0 ?Release@SModeSlot@@QAEXXZ (NONMATCHING one dead push edi/pop edi pair in the original prologue, body otherwise identical; esc5: not alignment (a leaf makes no calls), an EDI use the optimiser deleted; tried: racer pointer vs player index locals, hoisted car pointer)
 void SModeSlot::Release()
 {
     CRacer *racer = &g_raceState.racerPool[player];

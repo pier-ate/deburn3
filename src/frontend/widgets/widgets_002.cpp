@@ -81,7 +81,7 @@ int C_vt_003AB488::AddPoints(int idx, int mode)
     return *score;
 }
 
-// FUNCTION: 0x000b79a0 (NONMATCHING the game's Init has an `and esp,-8` frame (push ebp; mov ebp,esp; and esp,-8) with no local; ours has none, the body is otherwise the same; tried: named CVec2 local (spills, sub esp,0xc), field-wise copies from a named local (scalar-replaced, no frame), dead CVec2 local, aligned caller helpers in the driver (one and two))
+// FUNCTION: 0x000b79a0 (NONMATCHING the game's Init has an `and esp,-8` frame with no local: esc5 (R7b) its only caller 0xB5770 realigns for itself and gives it no aligned entry; the harness reproduces the frame with an address-taken caller (no aligned helpers) plus field-wise zero stores and a deleted CVec2 (score 16), but then m_layerA/m_layerB are stored after the float zeroes; tried: named CVec2 local (spills, sub esp,0xc), field-wise copies from a named local, dead CVec2 local, aligned caller helpers in the driver (one and two))
 void CFeTallyObj::Init(CFeTexDict *dict, int layerA, int layerB)
 {
     m_0c = 0;

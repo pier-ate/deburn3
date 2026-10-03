@@ -9,6 +9,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - `python tools/harness.py src/<tu>.cpp harness/<tu>.drv.cpp [harness/<tu>.*.cpp] --flags "<flags>" --show` (exit 0 = all MATCH).
 - `--dump <sym>` shows what LTCG built for any symbol (stand-in, HarnessEntry): use it to read the convention it chose.
 - `python tools/convprobe.py xbe 0x<va> --callers 3 [--dis x]`: original convention + call-site set-up.
+- `python tools/alignscan.py 0x<va> --callers` / `--hint`: original stack-alignment mode (realign/pad/aligned calls, R7b).
 - `python tools/convprobe.py match <src> <drv> [stand-ins] --target 0x<va>=<sym>`: build vs original conventions; SAME/DIFF per stand-in (compares register *sets*, not roles: confirm with --dump).
 - `python tools/variants.py <tu> 0x<va> variants.txt` (blocks split by `=== name` lines; a block must start with the function, not a static).
 - `python tools/xbedis.py orig/default.xbe 0x<va> N`, `python tools/xbedata.py 0x<va> N --as float|ptr|str|wstr`.
@@ -21,6 +22,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 ## Files
 - src/<tu>.cpp = one original TU (ranges config/tu_split.csv); types in include/ (only ADD declarations to shared headers).
 - harness/<tu>.drv.cpp: `extern "C" __declspec(dllexport) void HarnessEntry(...)` calling targets like the original call sites; defines globals owned by other TUs.
+- harness/<tu>.<name>.nogl.cpp is compiled without /GL (non-LTCG library stand-ins).
 - harness/<tu>.<name>.cpp: extra stand-ins; progress.py links every one, so check for an existing stand-in first (duplicates silently zero the TU).
 - A matched callee in another TU is the best stand-in: a harness file can `#include "../../src/<x>.cpp"` (plus that file's stand-ins).
 - Globals of classes with virtuals: raw storage + `#pragma comment(linker, "/alternatename:?g_x@@3VCX@@A=_g_xStorage")`; never put a polymorphic member in g_race-like aggregates.
@@ -70,6 +72,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - Escaping a global also stops LTCG sinking its load past a call; tables of constants owned by another TU need a dynamic initialiser in the harness or they fold.
 
 ## Alignment frames
+- R7b (esc5, harness/common/align.h, `python tools/alignscan.py 0x<va> --hint`, ctxpack "alignment"): W = holds a CVec2/double (even deleted; not __int64, not CVec4); NEED = W or calls a W directly; an aligned function pads for NEED callees; a callee is aligned if one caller aligns for it; a non-aligned function realigns (`and esp,-8`, no local) only as a provider of >= 4 W (itself + distinct callees). Pad target: `ALIGN_NEED()` in its callees' stand-ins + call it from `ALIGN_PROVIDER()`; `and esp` target: make 4 W, don't call it from a provider; deleted original temporary: `CONV_ALIGN_NEED()`.
 - `and esp,-8` / dead `push ecx`/`pop ecx` / non-tail final call = stack-alignment mode propagated through the call graph from a function holding an 8/16-aligned local (named CVec2/CVec4/__m128).
 - Reproduce: callee stand-ins hold a named escaping aligned local; >= 2 caller helpers with aligned frames in the driver; HarnessEntry with an aligned local (see the `*_ALIGNED_FRAME()` macros in harness/frontend/{online/online,screens/screen,widgets/widget}_standins.h).
 - A named CVec2 local (`CVec2 p(x,y); s->pos = p;`) vs a temporary (`s->pos = CVec2(x,y)`) decides whether a leaf gets `and esp`. A dead CVec4 local reproduces `and esp,-16`.

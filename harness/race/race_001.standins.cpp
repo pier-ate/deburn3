@@ -4,6 +4,7 @@
 #include "game/raceobj.h"
 #include "common/pin.h"
 #include "common/conv.h"
+#include "common/align.h"
 
 #include "core/vec4.h"
 #include "core/vec2.h"
@@ -17,6 +18,7 @@ int (*volatile g_replayModeSlot)(void *mode);
 // 0x17310 CRaceObj::IsShowingReplay: this=EAX, ret AL.
 bool CRaceObj::IsShowingReplay()
 {
+    ALIGN_NEED();
     CLink *cur = current;
     if (!cur)
         return false;
@@ -90,10 +92,12 @@ void CFlowPartState::Func_1659A0(float dt)
 void CFlowPartState::Func_165FA0(float dt)
 {
     CONV_STACK(dt);
-    CVec2 v(1.0f, 2.0f);
-    g_vec2Esc = &v;
+    ALIGN_NEED();
     int k = g_sink2;
     g_fp();
+    g_sink2 = k + 1;
+    g_fp();
+    g_sink2 = k + 2;
     g_fsink = dt + m_18 + k;
     g_fp();
     g_fsink = m_1C + k;

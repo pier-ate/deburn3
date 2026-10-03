@@ -1,0 +1,51 @@
+// Harness driver for src/frontend/screens/C_vt_003ABE24.cpp.
+#define SS_R7B
+#define SS_GLOBALS
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_D4700
+#include "screen_standins.h"
+
+CPromptButtons g_promptButtons[16];
+int            g_buttonTextIds[10];
+void *volatile g_p19Escape[] = { g_promptButtons, g_buttonTextIds };
+
+// Every callee of the original is an aligned (NEED) callee.
+void CFeFade::Reset() { ALIGN_NEED(); char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }
+bool C_vt_003AB4F0::Open(int mode)
+{
+    ALIGN_NEED();
+    CONV_STACK_THIS();
+    CONV_STACK(mode);
+    g_ssClob();
+    m_style = (char)mode;
+    return true;
+}
+void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
+                                   const unsigned short *button2, int style, bool flag)
+{
+    ALIGN_NEED();
+    CONV_STACK(prompt);
+    CONV_STACK(text);
+    CONV_STACK(button1);
+    CONV_STACK(button2);
+    CONV_STACK(style);
+    g_ssSink[12] = flag;
+    g_ssSink[13] = (int)this;
+    g_ssClob();
+    g_ssSink[14] = prompt + (int)text + (int)button1 + (int)button2 + style;
+}
+// 0xD1440 C_vt_003AB538::Release / 0xD5AD0 C_vt_003AB5D0::Release (virtual slot 1, called directly: this=ECX).
+void C_vt_003AB538::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB538::Slot0(int arg) {}
+void C_vt_003AB5D0::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB5D0::Slot0(int arg) {}
+
+void C_vt_003ABE24::Slot0() {}
+void C_vt_003ABE24::Slot1() {}
+C_vt_003ABE24 g_screen;
+
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    g_screen.Activate();    // 0x67E9E: push 0x55A380
+}

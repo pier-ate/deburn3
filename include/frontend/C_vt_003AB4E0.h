@@ -11,6 +11,7 @@ public:
     void Slot0(int arg);                // 0xBD9A0
     void Release();                     // 0xBDA90
     void Update(int dt);                // 0xBD850 (this=EAX, dt on the stack, ret 4)
+    void Func_BD180(int a, int sel, int mode, int c);   // 0xBD180 (this=EBX, a=EAX, three stack args, ret 0xC)
 
     // W-r2_fe: pad replaced by named members (same layout). Names are placeholders.
     bool CanStepForward();              // 0xBDED0 (this=EAX)

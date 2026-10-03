@@ -4,6 +4,7 @@
 #include "game/raceobj.h"
 #include "common/pin.h"
 #include "common/conv.h"
+#include "common/align.h"
 extern float g_raceFrameTime;
 
 CRaceObj g_race;                        // 0x004A71A0
@@ -20,12 +21,13 @@ bool FlowKindCallback(struct CFlowCbObj *obj, bool *out);
 PIN_FUNC(FlowStepCallback);
 PIN_FUNC(FlowKindCallback);
 
+static CFlowPartState *volatile g_updPart;
 extern "C" __declspec(dllexport) void HarnessEntry(int which, CPlayerFlow *flow, CFlowRecord *rec, CFlowNode *node, CKeyCtx *ctx)
 {
     CFlowPartState *part = (CFlowPartState *)((char *)flow + 0x18);
     switch (which) {
     case 0: part->Start(true); break;
-    case 1: part->Update(g_raceFrameTime); break;
+    case 1: g_updPart = part; ALIGN_UNTRUSTED_CALL(g_updPart->Update(g_raceFrameTime)); break;
     case 2: part->Init(flow); break;
     case 3: g_sink = part->Func_166C30(ctx); break;
     case 4: part->Func_166D60((char *)ctx + 0x80); break;

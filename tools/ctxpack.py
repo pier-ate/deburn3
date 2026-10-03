@@ -545,6 +545,14 @@ class XboxMsvcTarget:
         return (f"`ret {n:#x}` + {'/'.join(sorted(r.upper() for r in regs))}: a member function (this in a custom register) "
                 f"or `__stdcall` whose args LTCG moved to registers")
 
+    def align_hint(self, va):
+        """Stack-alignment mode of the original (R7b, tools/alignscan.py): `and esp`, pads, aligned callers."""
+        try:
+            import alignscan  # noqa: E402
+            return alignscan.hint(va)
+        except Exception:  # best effort
+            return None
+
     def xmm_hint(self, va, standin):
         """Where a float parameter's XMM register comes from (RULES R8, ltcg-conventions.md R8): the
         callee's own allocation. XMM0 needs nothing; XMMn (n >= 1) needs a body keeping it live across
@@ -1119,6 +1127,9 @@ class Pack:
         xh = self.tg.xmm_hint(va, standin=False)
         if xh:
             out.append(f"- **xmm**: {xh}")
+        ah = self.tg.align_hint(va)
+        if ah:
+            out.append(f"- **alignment**: {ah}")
         this_cls = []
         if vs:
             out.append("- **virtual**: " + ", ".join(f"slot {s} of {self.t.vtname.get(v, hex(v))}" for v, s in vs[:4])

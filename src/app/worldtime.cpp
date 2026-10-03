@@ -3,6 +3,7 @@
 // base class's shared slots. include/app/racetask.h describes the classes.
 //
 // The module starts with the out-of-line copy of core/maths.h's IsNearZero (0x19FB0).
+#include "core/conv.h"
 #include "core/defs.h"
 #include "core/maths.h"
 #include "app/racetask.h"
@@ -80,9 +81,10 @@ void CRaceTask::Update()
         mode->Render();
 }
 
-// FUNCTION: 0x0001a6a0  (NONMATCHING: the game has an `and esp,-8` EBP frame with no visible local; the body otherwise follows)
+// FUNCTION: 0x0001a6a0  (NONMATCHING: the `and esp,-8` frame now matches (esc5 R7b: a provider of four aligned objects: CONV_ALIGN_NEED plus the camera/boost/entity callees, ALIGN_NEED in their stand-ins); left: the game reuses EDI (&g_viewCamera) for UpdateBoostEffects' camera (mov ebx,edi) and loads mode into ECX, ours rematerialises the constant and uses EAX)
 void CRaceTask::Render()
 {
+    CONV_ALIGN_NEED();
     g_viewCamera.Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
     UpdateBoostEffects(g_raceState.racerPool, &g_viewCamera, &g_boostEffectView);
@@ -205,9 +207,10 @@ void CNetRaceTask::Update()
         mode->Render();
 }
 
-// FUNCTION: 0x0001ad00  (NONMATCHING: same `and esp,-8; push ecx` frame as 0x1A6A0; calls and stores line up)
+// FUNCTION: 0x0001ad00  (NONMATCHING: the `and esp,-8; push ecx` frame now matches (esc5 R7b, as 0x1A6A0); left: mov ebx,edi for UpdateBoostEffects' camera, as 0x1A6A0)
 void CNetRaceTask::Render()
 {
+    CONV_ALIGN_NEED();
     g_viewCamera.Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
     UpdateBoostEffects(g_raceState.racerPool, &g_viewCamera, &g_boostEffectView);

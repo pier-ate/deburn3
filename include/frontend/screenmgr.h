@@ -315,6 +315,8 @@ class C_vt_003ABE4C : public CScreen
 public:
     void Slot0();
     void Slot1();
+    bool Activate();                    // 0x6FCF0 (this=ESI; p19_fe)
+    void Func_709E0();                  // 0x709E0 (this=EAX; p19_fe, placeholder name)
 private:
     char m_data[0xc];
 };
@@ -670,6 +672,7 @@ class C_vt_003ABF5C : public CScreen
 public:
     void Slot0();
     void Slot1();
+    void Func_80FF0();                  // 0x80FF0 (this=ESI; p19_fe, placeholder name): shows the selected car's name once the lobby is idle
 private:
     char m_data[0x14];
 };
@@ -1190,6 +1193,7 @@ extern void   *g_feCurrentScreen;       // 0x00557A70
 extern float   g_feScreenTimer;         // 0x00557A5C
 extern int     g_feScreenPhase;         // 0x00557A64
 extern bool    g_feFlag_55927D;         // 0x0055927D
+extern bool    g_feFlag_55927C;         // 0x0055927C (p19_fe: set while the car slots wait to be applied)
 extern bool    g_feFlag_55927E;         // 0x0055927E
 extern bool    g_feFlag_55927F;         // 0x0055927F
 

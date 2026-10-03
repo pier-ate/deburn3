@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/screens/screens_002.cpp.
+#define SS_R7B                          // SetText/Refresh/D4700/SetHelp count as aligned callees (R7b)
 #define SS_GLOBALS
 #define SS_FADE
 #define SS_SETTEXT

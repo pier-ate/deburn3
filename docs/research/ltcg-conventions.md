@@ -201,6 +201,75 @@ aligned `CVec2` in HarnessEntry made WStrFormat (0x1B2FF0, the real body) take a
 kept the aligned local. Moving the aligned local and its calls into their own noinline helper
 (`CallWidget`) and calling both helpers from an unaligned HarnessEntry matched both.
 
+### R7b. The stack-alignment model: who realigns, who pads, who trusts (esc5)
+
+R7a showed alignment mode reaching down the call graph. esc5 isolated the rules in about 60 toy programs
+(`build/agent_esc5/x/*.cpp`, flags as always) and checked them on the game with `tools/alignscan.py`, which
+simulates esp in every original function and reports, per call, whether esp is 8-aligned.
+
+**What "aligned" means.** A function's *base* is its entry esp + 4 + its incoming stack-argument bytes. An
+aligned function keeps esp 8-aligned *before it pushes the outgoing arguments* of a call (0x877D0: 8 bytes of
+args, `push ecx; push esi; push edi`, call 0x87860 with no args: aligned; 0xD4700: 12 bytes of args, four pushes,
+then `push ebp` as an argument: aligned).
+
+**W (holds an 8-aligned object).** A local or temporary of a `__declspec(align(8))` type (CVec2) or a `double`,
+by value parameter of a union containing a double, **even when the optimiser deletes it** (`{ double d = 0.0;
+(void)d; }` emits nothing and still counts: toys on11 DeadD/DeadV). Not W: `__int64` locals/params, structs of
+`__int64` (on13, on6), `__m128`/CVec4 (the 16-byte class has its own `and esp,-16` and never feeds the 8-byte
+rules: mx_16_16_16_16).
+
+**NEED** = W, or calls a W function *directly*. Depth 1 only: `S -> R -> W-leaf` with R aligned still leaves S
+without a pad (on12; also on1 Mid2C/Chain, on2 ChainB). Indirect calls (`g_fp()`), non-LTCG callees
+(`*.nogl.cpp`, ng2) and NEED-only callees do not make a caller NEED.
+
+**Aligned entry (AE).** An aligned function keeps esp aligned at its calls to NEED callees (dead `push ecx`
+/ `pop ecx`, a non-tail final call such as on1 TailL, or a register parameter re-homed on the stack as in R7a);
+calls to non-NEED callees keep whatever parity they have (on1 Mid2P, TailP keeps its tail jmp). A callee is AE
+if **at least one** caller aligns for it (on5: one aligned caller and two unaligned ones). An AE W function
+lays its aligned local out without `and esp` (`sub esp,0xc`, or an EBP frame without `and`).
+
+**Providers.** Where does alignment start? A function that is not AE (HarnessEntry, a virtual function or
+callback, anything whose callers don't align for it) becomes an aligned context only if it counts **at least
+four W objects among itself and its distinct direct callees**: then it emits `push ebp; mov ebp,esp; and esp,-8`
+(even with no local at all) and aligns for its callees (rk_1..6: 3 W leaves no, 4 yes; th_3: three dead-double
+boosters + one leaf; ow_dd/dv/lv: own W + 3 W callees; needonly4: four NEED-only callees: no; rc_same4: four
+calls to one leaf: no). With fewer, a not-AE function with a live aligned local realigns for itself only and its
+callees get nothing from it (on8 RootQ/LeafQ; the game's 0xB5770 -> 0xB79A0).
+
+**Consequences**:
+- `and esp,-8` with no visible local = a provider (count its W callees; 0x165940: four callees, 0x73AE0: three
+  W callees + its own deleted temporary) or a W function that is not AE.
+- dead `push ecx` / non-tail final call = AE + a NEED callee.
+- The harness's HarnessEntry is not special: it is a provider only if it has four W callees, which
+  is why the old recipes needed "two aligned callers plus an aligned HarnessEntry".
+
+**Harness recipe** (`harness/common/align.h`, hint in ctxpack's **alignment** line and
+`python tools/alignscan.py 0x<va> --hint`):
+1. Target pads in the original (`pad=yes` / non-tail call): mark the stand-ins of the callees it pads for
+   `ALIGN_NEED()` (a deleted double, no code), and call the target directly from a provider:
+   `ALIGN_PROVIDER()` (four distinct W leaves) in HarnessEntry or in a noinline helper.
+   0xEDA80 (provider only), 0x42AD0 (both, via a helper).
+2. Target is an EBP-without-`and` W function: same, and keep its aligned object a *named* local (a temporary
+   still realigns; 0x2EB50).
+3. Target has `and esp,-8` and no local: it must be a provider and not AE. Make its W callees W
+   (`ALIGN_NEED()` in stand-ins), add `CONV_ALIGN_NEED()` (include/core/conv.h) in a src function whose original
+   evidently held a deleted aligned temporary, and do not call it from a provider (`ALIGN_UNTRUSTED_CALL`).
+   0x165940 (UpdateReplay 0x165F30 counts only with CONV_ALIGN_NEED: its CVec4 is 16-class), 0x73AE0, 0x722C0
+   (frame now right), 0x1A6A0/0x1AD00 (frames now right).
+4. A src function the original's callers pad for although it holds nothing visible: `CONV_ALIGN_NEED()` in it
+   (0x87860 RefreshButtons: 0x877D0, 0x87600 and 0x87790 pad for it).
+
+**Statistics** (alignscan over the 4365 game functions): 220 functions have a dead `push ecx` pad; 143 of them
+directly call a function with a visible 8-aligned frame (EBP frame without `and`, or `and esp`); the rest call
+only "plain" functions, i.e. W functions whose aligned locals are ESP-addressed (`sub esp,0xc`) or deleted, which
+the scanner can't see. 
+
+**Open** (not reproduced): an untrusted Slot0/virtual with fewer than four W callees and no stack data that still
+realigns in the game, then aligns for a single callee which becomes AE (0xB5A40 -> 0xB7E60, 0x8CDB0, 0x85840,
+0x4D800, 0x58380). Toys with the same shape (tr_*, cb_*, o2_*, hv_*) always realign the callee instead. Dead
+CVec2 objects realign only in functions with stack parameters (ut2 Ud/Ue/Ui/Uj vs Ua/Uf), and 0xB79A0 with
+that and an unaligned caller gets the frame right but its stores are scheduled differently.
+
 ### R3a. A register value forwarded from two call sites is copied (esc1)
 
 A parameter that is only passed straight into a callee's register arrives directly in that register

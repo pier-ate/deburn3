@@ -1,3 +1,4 @@
+#include "common/align.h"
 // Stand-in callees for src/app/worldtime.cpp, shaped for the originals' conventions.
 #include "core/conv.h"
 #include "common/pin.h"
@@ -60,6 +61,7 @@ void CGraphicsManager::RenderWater(int pass)
 static volatile int g_camN;
 void CViewCamera::Update()
 {
+    ALIGN_NEED();
     for (int i = 0; i < g_camN; i++) {
         g_op();
         g_viewTab[i] = (int)m_target;
@@ -71,6 +73,7 @@ void CViewCamera::Update()
 void UpdateBoostEffects(CRacer *racers, CViewCamera *camera, CBoostEffectView *view)
 {
     CONV_STACK(view);
+    ALIGN_NEED();
     g_sink = (int)racers;
     for (int i = 0; i < g_sink; i++)
         for (int j = 0; j < g_sink; j++)
@@ -84,6 +87,7 @@ void UpdateBoostEffects(CRacer *racers, CViewCamera *camera, CBoostEffectView *v
 static volatile int g_entSink;
 void CEntityMgr::BeginFrame()
 {
+    ALIGN_NEED();
     g_op();
     g_entSink = (int)this;
     g_op();

@@ -1,3 +1,4 @@
+#include "common/align.h"
 // Harness driver for src/render/water.cpp (run with water.d3d.cpp).
 // Call sites: 0x3DA9F/0x42A4F (RestoreBackBuffer: `push &g_graphicsManager; call`), 0x1AD246 etc.
 // (SetViewTransforms: view pushed), 0x42C85 and 40 others (NormaliseLook: matrix pushed),
@@ -50,6 +51,7 @@ void FeViewPassA(CFeViewRecord *rec)
 {
     __asm { xor esi, esi }
     __asm { xor edi, edi }
+    ALIGN_NEED();
     CVec4 aligned;
     aligned.v = _mm_setzero_ps();
     g_fp();
@@ -59,6 +61,7 @@ void FeViewPassA(CFeViewRecord *rec)
 }
 void FeViewPassB(CFeViewRecord *rec)
 {
+    ALIGN_NEED();
     CVec4 aligned;
     aligned.v = _mm_setzero_ps();
     g_fp();
@@ -71,6 +74,13 @@ void FeViewPassB(CFeViewRecord *rec)
 SWaterView g_views[2];
 CMatrix g_mats[4];
 
+// The game's caller (0x1AE340) is an aligned context: a provider of four aligned callees (R7b).
+static __declspec(noinline) void DrawPassesAligned()
+{
+    ALIGN_PROVIDER();
+    FeViewDrawPasses(g_feViewRecord);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
 
@@ -79,5 +89,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     SetViewTransforms(&g_views[1]);
     NormaliseLook(&g_mats[i]);
     NormaliseLook(&g_mats[1]);
-    FeViewDrawPasses(g_feViewRecord);
+    DrawPassesAligned();
 }

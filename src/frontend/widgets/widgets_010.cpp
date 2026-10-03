@@ -60,7 +60,8 @@ void C_vt_003AB550::Release()
     Raw<void *>(0x30) = 0;
 }
 
-// FUNCTION: 0x000eda80 ?Func_EDA80@C_vt_003AB550@@ (NONMATCHING the original has a dead push ecx/pop ecx alignment pad (offsets +4); the xmm6 load of `unused` now matches (esc3: 0xEDAF0 takes it in XMM6, declared before a9/a10); tried: float param on stand-in callee, two CVec4-aligned driver callers, a CVec2 local in the 0xEDAF0 stand-in)
+// FUNCTION: 0x000eda80 ?Func_EDA80@C_vt_003AB550@@
+// (esc5: the dead push ecx is the R7b alignment pad; the harness needs ALIGN_PROVIDER() in HarnessEntry)
 // Builds a text (0xEDAF0) and a panel sprite behind it.
 bool C_vt_003AB550::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,

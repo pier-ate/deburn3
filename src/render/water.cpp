@@ -83,7 +83,9 @@ void __stdcall NormaliseLook(CMatrix *m)
     m->row[3] = -m->row[3];
 }
 
-// FUNCTION: 0x00042ad0 FeViewDrawPasses (NONMATCHING only the prologue: the game's copy is in stack-alignment mode (dead push ecx/pop ecx, ebx pushed on entry), ours isn't; tried: dead CVec2/CVec4 local, early-return form, aligned CVec4 locals in the 0x41480/0x41EC0 stand-ins, aligned caller helpers (they move 0x41480's record to the stack))
+// FUNCTION: 0x00042ad0 FeViewDrawPasses
+// (esc5: the dead push ecx/pop ecx is the R7b alignment pad: both passes need an 8-aligned stack and the caller
+// 0x1AE340 provides one; harness: ALIGN_NEED() in the pass stand-ins, ALIGN_PROVIDER() in the calling helper)
 // Runs the front-end view's two 3D passes, unless the extra passes are off or this is the
 // two-player crash set-up.
 void FeViewDrawPasses(CFeViewRecord *rec)

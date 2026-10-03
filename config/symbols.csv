@@ -2399,3 +2399,9 @@ address,name,kind,convention,confidence,source,notes
 0x000D6160,ModeTextOn,func,index=eax mode=ecx ret=eax,unverified,frontend/widgets/C_vt_003AB570,returns the text-bank string for the entry in mode 0..3
 0x000D61E0,ModeTextOff,func,index=eax mode=ecx widget stack ret 4,unverified,frontend/widgets/C_vt_003AB570,as 0xD6160 for the other state
 0x000D6320,C_vt_003AB570::Func_D6320,func,this=eax 3 stack mode=ebx ret 0xC,unverified,frontend/widgets/C_vt_003AB570,EBP frame with and esp -16
+0x0007B8D0,ShowPromptBar,function,custom,medium,p19_fe,C_vt_003ABE24 helper; no args
+0x00080FF0,C_vt_003ABF5C::Func_80FF0,function,custom this=ESI,medium,p19_fe,shows selected car name as help text
+0x00062EE0,CCarSlots::Func_62EE0,function,custom this=EDI,low,p19_fe,returns bool (loadscreen.cpp; not decompiled)
+0x000BEA70,CFeLobby::SlotCar,function,custom this=ECX slot=EAX,medium,p19_fe,returns CgsID in EDX:EAX
+0x003A03F8,g_carNameIds,data,int[67],medium,p19_fe,text bank id of each car name
+0x0055927C,g_feFlag_55927C,data,bool,low,p19_fe,car slots pending flag

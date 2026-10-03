@@ -258,14 +258,16 @@ void CEATrax::Update()
     }
 }
 
-// FUNCTION: 0x0002eb50  (NONMATCHING: `and esp,-8` realignment for the CVec2 temporary; the game has a plain EBP frame. Otherwise identical)
-// The view's scale follows the safe area of the current screen mode (640x480 units).
+// FUNCTION: 0x0002eb50
+// The view's scale follows the safe area of the current screen mode (640x480 units). The named CVec2
+// local (not a temporary) is what gives the EBP frame without `and esp` under an aligned caller (R7b).
 void CEATrax::Render()
 {
     Update();
     if (m_sprite->info.slide != 0.0f) {
-        root->size = CVec2((float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight) * (1.0f / 640.0f),
-                           (float)(g_screenHeight - 2 * g_safeAreaTop) * (1.0f / 480.0f));
+        CVec2 size((float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight) * (1.0f / 640.0f),
+                   (float)(g_screenHeight - 2 * g_safeAreaTop) * (1.0f / 480.0f));
+        root->size = size;
         CSpriteView::Render(0, numPools);
     }
 }

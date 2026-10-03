@@ -8,12 +8,16 @@
 #include "frontend/fecommon.h"
 #include "frontend/femode.h"
 #include "assets/vehicledb.h"
+#include "core/conv.h"
 
 // FUNCTION: 0x00073ae0
-// NONMATCHING: the game builds an 8-aligned EBP frame (`and esp,-8`, as do the activations 0x7E960, 0xA66A0, 0x85170 and 0x85440) and saves EDI in the prologue; the source of the alignment is unknown. Everything else matches.
+// (esc5) The `and esp,-8` frame is the R7b provider frame: this function and three of its callees (SetText,
+// Func_D4700, Refresh) need an 8-aligned stack, four in all, so it realigns once for them. Its own need is an
+// 8-byte-aligned temporary the optimiser deleted (CONV_ALIGN_NEED); the CgsID from VehicleId() is a candidate.
 // Called by state C_vt_003AC1B8's neighbour 0x66C00 on enter: shows the current vehicle's name.
 bool C_vt_003AC00C::Activate()
 {
+    CONV_ALIGN_NEED();
     CLink *link = g_race.current;
     link->mode->Slot13();
     SetCurrentScreen(this);

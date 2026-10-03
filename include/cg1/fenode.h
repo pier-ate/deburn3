@@ -55,6 +55,8 @@ void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data);
 // 0x001C0FE0 (font=EDI, text=EDX, result XMM0): the summed glyph advances of a zero-terminated
 // string, scaled by the font's texture size.
 struct CFont;
+// 0x001C0F50 (font=EDI, text=EDX, result XMM0; p16_fe): the width of a string, scaled by the font.
+float HudFontTextWidth(const CFont *font, const unsigned short *text);
 float MeasureFontAdvance(const CFont *font, const unsigned short *text);
 
 // 0x001C75C0 (rects=EAX, colour=ECX, origin and count on the stack): untextured rectangles.

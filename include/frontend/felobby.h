@@ -41,6 +41,8 @@ struct CFeLobby
 
     // 0xBEB10 (this=ECX, slot=EAX): a slot's index modulo its player's count (0 in states 3, 4).
     int SlotIndex(int slot);
+    // 0xBEA70 (this=ECX, slot=EAX; p19_fe, placeholder name): the car id of a slot (0 when out of range).
+    unsigned __int64 SlotCar(int slot);
 };
 
 extern CFeLobby g_feLobby;              // 0x005560F0

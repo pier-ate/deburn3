@@ -1,5 +1,6 @@
 // Front-end screen g_screenMgr.m_s0D28 (C_vt_003ABE3C) and neighbours (config/tu_split.csv tu 235,
 // 0x87600-0x89950). Only the small helpers are decompiled so far.
+#include "core/conv.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
@@ -33,7 +34,8 @@ static __forceinline void SetPromptBar(int textId, int style)
     g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, style, false);
 }
 
-// FUNCTION: 0x000877d0 ScreenSetMask (NONMATCHING only the dead push ecx/pop ecx (stack-alignment pad) is missing; tried: aligned CVec2/CVec4 caller helpers, extra callers, 32-bit halves vs __int64)
+// FUNCTION: 0x000877d0 ScreenSetMask
+// (esc5: the dead push ecx/pop ecx is the R7b alignment pad for RefreshButtons, see CONV_ALIGN_NEED there)
 void __stdcall ScreenSetMask(C_vt_003ABE3C *screen, unsigned __int64 mask)
 {
     CMaskScreenView *s = View(screen);
@@ -56,6 +58,7 @@ void Func_87830()
 // FUNCTION: 0x00087860
 void CMaskScreenView::RefreshButtons()
 {
+    CONV_ALIGN_NEED();                  // 0x877D0/0x87600/0x87790 keep esp aligned for this call (R7b)
     unsigned __int64 mask = 0;
     if (g_fe_5A3759) {
         if (g_widgetMgr.m_w0AC4.m_active) {

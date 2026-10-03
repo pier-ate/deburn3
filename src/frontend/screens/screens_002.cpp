@@ -10,7 +10,7 @@
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
-// FUNCTION: 0x000722c0 Open@C_vt_003AC054  (NONMATCHING: the game builds the 8-aligned EBP frame (and esp,-8; wave3-frontend-2 rule 5), keeps mode in a stack slot and branches on m_04 where we emit neg/sbb/and; tried: local CgsID, ternary vs if)
+// FUNCTION: 0x000722c0 Open@C_vt_003AC054  (NONMATCHING: convention only: the game takes this=ECX and canRestart=AL (copied to BL), the harness build this=EAX and canRestart directly in EBX; the `and esp,-8` frame now matches (esc5 R7b: a provider of four aligned callees, SS_R7B in the driver); the push ecx is the spill slot of `mode`; tried: local CgsID, ternary vs if)
 // The title shown depends on the game mode (slot 13 of the mode object).
 bool C_vt_003AC054::Open(bool canRestart, bool b)
 {

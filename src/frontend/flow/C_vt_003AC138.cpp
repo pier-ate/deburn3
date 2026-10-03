@@ -72,25 +72,30 @@ void C_vt_003AC138::ResultMenu(int b)
     m_phase = 1;
 }
 
-// FUNCTION: 0x000693f0  (NONMATCHING: the game pads the frame with `push ecx`/`pop ecx` (callee chain needs an aligned stack) and tests the result with sub/je; here no pad)
+// FUNCTION: 0x000693f0
+// (esc5: the push ecx pad is R7b alignment mode, already reproduced by the W4A stand-ins; the game's `sub/je` tests are a switch with case 3 first)
 void C_vt_003AC138::ResultSub(int b)
 {
-    if (b == 0 || b == 2) {
+    switch (b) {
+    case 3:
+        ExtrasList().Close();
+        m_phase = 0;
+        return;
+    case 0:
+    case 2:
         if (ExtrasList().m_cursor == 0) {
             MovieScreen().Play(ExtrasSlide().m_movie, 1, 1);
             m_phase = 2;
         }
-    } else if (b == 3) {
-        ExtrasList().Close();
-        m_phase = 0;
-        return;
+        break;
     }
 }
 
-// FUNCTION: 0x00069440  (NONMATCHING: the game calls 0x69340 with this on the stack inside a push ecx pad; here it is a tail jump)
+// FUNCTION: 0x00069440
+// (esc5: `cmp eax,3; jg` is `b <= 3`; the push ecx pad is R7b alignment mode)
 void C_vt_003AC138::ResultMovie(int b)
 {
-    if (b == 0 || (b > 1 && b < 4)) {
+    if (b == 0 || (b > 1 && b <= 3)) {
         m_phase = 0;
         ResultMenu(0);
     }

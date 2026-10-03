@@ -119,7 +119,10 @@ def link_dll(objs, support_obj, flags, outdir):
 def build(cases, flags, outdir):
     os.makedirs(outdir, exist_ok=True)
     try:
-        objs = [compile_obj(case, flags, os.path.join(outdir, f"case{i}.obj" if i else "case.obj"))
+        # A file named *.nogl.cpp is compiled without /GL: a stand-in for non-LTCG code (RenderWare, CRT,
+        # XDK libraries), which LTCG cannot see into (esc5: such callees count as alignment-needing, R7b).
+        objs = [compile_obj(case, flags.replace("/GL", "") if ".nogl." in os.path.basename(case) else flags,
+                            os.path.join(outdir, f"case{i}.obj" if i else "case.obj"))
                 for i, case in enumerate(cases)]
         return link_dll(objs, build_support(outdir), flags, outdir)
     except BuildError as e:

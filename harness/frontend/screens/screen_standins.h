@@ -31,6 +31,15 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/feicons.h"
 #include "common/conv.h"
+#include "common/align.h"
+// SS_R7B: the stand-ins whose originals hold an 8-aligned object (SetText 0xC9240, Refresh 0xD3AF0 and
+// SetHelp 0xCA090 have EBP frames without `and`; Func_D4700 0xD4700 by its callers' frames) count as NEED /
+// aligned callees for R7b (ltcg-conventions.md). Opt-in per driver: it changes the callers' frames.
+#ifdef SS_R7B
+#define SS_NEED() ALIGN_NEED()
+#else
+#define SS_NEED() ((void)0)
+#endif
 #include "common/pin.h"
 #include "cg1/unicode.h"
 #include "common/xmmparam.h"
@@ -151,6 +160,7 @@ bool C_vt_003AB4F0::Open(int mode)
 void C_vt_003AB490::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
+    SS_NEED();
     g_ssSink[3] = style;
     g_ssSink[4] = (int)this;
     g_ssClob();
@@ -161,6 +171,7 @@ void C_vt_003AB490::SetText(int style, const unsigned short *text)
 #ifdef SS_REFRESH
 void C_vt_003AB4A0::Refresh()
 {
+    SS_NEED();
     volatile int *p = &g_ssSink[g_ssSink[6]];
     g_ssClob();
     p[0] = (int)m_0c;
@@ -178,6 +189,7 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
     CONV_STACK_THIS();
     CONV_STACK(a);
     CONV_STACK(b);
+    SS_NEED();
     SsSinkFast(0, c);
     g_ssSink[9] = a + b + (int)this;
 }
@@ -308,6 +320,7 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
 {
     CONV_STACK(list);
     CONV_STACK(b);
+    SS_NEED();
     g_ssF[11] = width;
     g_ssClob();
     g_ssSink[2] = (int)help->text + help->list.pos + b + (int)list + (int)this + m_layer;

@@ -19,6 +19,8 @@ class C_vt_003AB4C0 : public CFeWidget
 public:
     void Slot0(int arg);                // 0xCA8F0
     void Release();                     // 0xCAD90
+    void Func_C9F50();                  // 0xC9F50 (this=ECX; EBP frame with `and esp`)
+    void Func_CA700(int pos, bool last);  // 0xCA700 (this on the stack, ret 0xC)
     void SetText(const unsigned short *text, int a, int b, float width);   // 0xCAD00 (this EDI, width XMM0, ret 0xC) (W4C: added)
     // 0xCA090 (this=EAX, help=EBX, width=XMM0, `a` and `b` on the stack, ret 8): lays out a help box.
     void SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b);

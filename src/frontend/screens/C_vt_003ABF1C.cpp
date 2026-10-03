@@ -10,7 +10,7 @@
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
-// FUNCTION: 0x0008cdb0 (NONMATCHING the game's Slot0 has an `and esp,-8; push ecx` frame and non-tail calls (alignment mode from callees that hold aligned locals without realigning); ours is frameless with a tail jmp; tried: aligned locals in the callee stand-ins, aligned caller helpers, this-in-EDI stand-in shapes)
+// FUNCTION: 0x0008cdb0 (NONMATCHING the game's Slot0 has an `and esp,-8; push ecx` frame and non-tail calls; ours is frameless with a tail jmp. esc5 (R7b): with only two callees it cannot be a provider, and no toy realigns such a virtual; a `switch` with a deleted CVec2 local and an untrusted caller gives the right body and pads but no `and esp` (35 vs 45); tried: aligned locals in the callee stand-ins, aligned caller helpers, this-in-EDI stand-in shapes)
 // Per-frame update: while the screen is in phase 5, runs the step for its sub-state.
 void C_vt_003ABF1C::Slot0()
 {

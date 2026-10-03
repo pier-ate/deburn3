@@ -96,6 +96,7 @@ class CCarSlots
 {
 public:
     void Set(int index, SCarId car, int colour);         // 0x62DE0 (all on the stack, ret 0x14)
+    bool Func_62EE0();                                   // 0x62EE0 (this=EDI; p19_fe, placeholder name; loadscreen.cpp)
 };
 
 // The online lobby's event list (g_eventList 0x4D41D4 points at it).

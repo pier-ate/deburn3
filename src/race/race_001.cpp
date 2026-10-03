@@ -1,4 +1,5 @@
 // Race flow: per-player flow record and part state (config/tu_split.csv tu 448, 0x163DF0-0x166EB0).
+#include "core/conv.h"
 #include "race/flowrecord.h"
 #include "race/playerflow.h"
 #include "game/raceobj.h"
@@ -187,15 +188,19 @@ void CFlowPartState::Func_166D60(void *p)
     Func_162440(p, c);
 }
 
-// FUNCTION: 0x00165940 (NONMATCHING: original has an aligned frame (and esp,-8; dead push ecx; this copied to EBX for 0x165F30), ours is frameless; tried: CVec2/CVec4 locals in callee stand-ins, aligned HarnessEntry, aligned noinline caller helpers (these moved UpdateReplay to stack-this))
+// FUNCTION: 0x00165940
+// (esc5: `and esp,-8; push ecx` = R7b provider frame: its four callees all need an 8-aligned stack, so it realigns
+// once for them; the harness calls it through an address-taken helper because the game's caller 0x167F50 is unaligned)
 void CFlowPartState::Update(float dt)
 {
-    if (!g_race.IsShowingReplay())
+    if (g_race.IsShowingReplay()) {
+        if (m_31)
+            UpdateReplay(dt);
+        else
+            Func_1659A0(dt);
+    } else {
         Func_165FA0(dt);
-    else if (m_31)
-        UpdateReplay(dt);
-    else
-        Func_1659A0(dt);
+    }
 }
 
 // FUNCTION: 0x00165f30
@@ -203,6 +208,7 @@ void CFlowPartState::Update(float dt)
 // sub-state 6 (this=EBX).
 void CFlowPartState::UpdateReplay(float dt)
 {
+    CONV_ALIGN_NEED();                  // R7b: Update (0x165940) realigns as a provider of 4 NEED callees
     if (m_18 == 0.0f) {
         CFlowNode *n = m_record->Func_164920();
         if (n) {

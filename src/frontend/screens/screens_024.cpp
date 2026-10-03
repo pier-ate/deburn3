@@ -95,7 +95,7 @@ bool C_vt_003AC0E0::Activate()
     return true;
 }
 
-// FUNCTION: 0x00085840 ?Slot0@C_vt_003AC0E0@@ (NONMATCHING the game has an 8-aligned EBP frame (push ebp / and esp,-8) and saves ESI+EDI up front, source of the alignment unknown (as 0x73AE0); tried: aligned locals in the callee stand-ins, aligned caller helpers, dead CVec2 / volatile double local)
+// FUNCTION: 0x00085840 ?Slot0@C_vt_003AC0E0@@ (NONMATCHING the game has an 8-aligned EBP frame (push ebp / and esp,-8) and saves ESI+EDI up front; same open R7b case as 0x8CDB0 (a Slot0 with two callees that realigns); tried: aligned locals in the callee stand-ins, aligned caller helpers, dead CVec2 / volatile double local)
 // Idle update: state 0 and 1 hand over to their handlers once the screen is up.
 void C_vt_003AC0E0::Slot0()
 {

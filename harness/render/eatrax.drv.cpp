@@ -4,12 +4,15 @@
 #include "render/eatrax.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/align.h"
 
 CEATrax g_eaTrax;
 // The game takes the HUD dictionary pointer's address somewhere, so stores may alias it.
 CTexDict **volatile g_pinHudTextures = &g_hudTextures;
 CFont  *g_font;
 int g_screenWidth, g_screenHeight, g_safeAreaRight, g_safeAreaLeft, g_safeAreaTop;
+// The screen metrics sit in a mode structure whose address the game takes (load order in 0x2EB50).
+void *volatile g_scrEsc[] = { &g_screenWidth, &g_screenHeight, &g_safeAreaRight, &g_safeAreaLeft, &g_safeAreaTop };
 volatile float g_timeNow;
 
 static void (*volatile g_fp)();
@@ -37,12 +40,11 @@ CEATraxSprite *(*g_allocHook)(int);
 void (*g_alignHook)(CVec4 *);
 
 // The game's callers keep the stack 8-byte aligned all the way down from an aligned frame, which
-// lets LTCG drop the callees' `and esp` realignment (0x2EB50 has an EBP frame without it).
+// lets LTCG drop the callees' `and esp` realignment (0x2EB50 has an EBP frame without it). R7b (esc5):
+// a caller confers that only as a "provider" (four aligned callees), hence ALIGN_PROVIDER().
 void RenderAligned()
 {
-    CVec4 aligned;
-    aligned.v = _mm_setzero_ps();
-    g_alignHook(&aligned);
+    ALIGN_PROVIDER();
     g_eaTrax.Render();
 }
 

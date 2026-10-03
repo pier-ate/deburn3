@@ -7,6 +7,7 @@
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
+#include "common/align.h"
 
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
@@ -18,6 +19,7 @@ void *volatile g_escape006[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScre
 void C_vt_003AB490::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
+    ALIGN_NEED();
     g_feSink[3] = style;
     g_feSink[5] = (int)this;
     g_feClob1();
@@ -32,6 +34,7 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
     CONV_STACK_THIS();
     CONV_STACK(a);
     CONV_STACK(b);
+    ALIGN_NEED();
     g_pinFast(0, c);
     g_feClob2();
     g_feSink[7] = a + b + (int)this;
@@ -40,6 +43,7 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
 // 0xD3AF0: this=EDI (kept), plain ret.
 void C_vt_003AB4A0::Refresh()
 {
+    ALIGN_NEED();
     int *p = (int *)this;
     g_feSink[10] = 1;
     g_feClob1();
