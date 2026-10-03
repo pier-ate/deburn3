@@ -41,7 +41,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
 - **Sonnet batches (6 functions, 70-call cap):** `p32_fe` (5, C_vt_003ABE6C/C_vt_003AC0C8), `p33_fe` (6, C_vt_003AB4C0/C_vt_003AB5B8/C_vt_003AC1B0).
 - **Escalation esc9 (Opus, about 120-call cap):** the inlining cluster (61 notes). It triages cross-TU inlines the harness never compiles versus out-of-line calls the harness expands.
 - **Escalation esc10 (Opus, about 120-call cap):** the calling-convention cluster (74 notes). Its core case is a parameter the original receives in EBX/ESI/EDI that ours passes on the stack (8 net functions from p28_net, and others).
