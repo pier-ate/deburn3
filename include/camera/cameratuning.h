@@ -102,7 +102,7 @@ class CCamCtl
 public:
     void Select(CShotSubject *s);                                   // 0x162EF0
 };
-void Emit(CCamCtl *ctl, const CVec4 *pos, CShotSubject *s);        // 0x162F60 (not decompiled; ctl in ESI)
+void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos);        // 0x162F60 (not decompiled; ctl in ESI)
 
 void Place(CCamPath *p, int a, float s, int b);                     // 0x162A30
 void PlaceAt(CCamPath *p, const CVec4 *pos, int a, int b);          // 0x162A90 (not decompiled)
@@ -120,8 +120,8 @@ struct CKeyObj
     unsigned short m_18C8;      // +0x18C8
 };
 
-CKeyHandle * __fastcall KeyLookup(unsigned idxHint, unsigned id, unsigned *idx, CKeyCtx *ctx);  // 0x175570
-void KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned idx, float f);           // 0x1632E0
+CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx);  // 0x175570
+void KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, float f);           // 0x1632E0
 unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx);                                  // 0x1633F0
 
 // Replay camera slots (0x160690, 0x160710; stand-in callees 0x160840 and 0x160AD0).

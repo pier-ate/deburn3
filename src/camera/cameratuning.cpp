@@ -4,6 +4,7 @@
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
 #include "core/maths.h"
+#include "core/conv.h"
 
 extern int g_replayCameraBase;          // 0x0047A134
 extern int g_pickupState[10];           // 0x0073A164
@@ -66,25 +67,35 @@ void ReleaseSlot(unsigned __int64 id)
     }
 }
 
-// FUNCTION: 0x00162a30  (NONMATCHING: the game calls the out-of-line CQuatPos::ToMatrix (0x13E50) and keeps `p` directly in ESI; ours inlines ToMatrix (and takes p on the stack); tried: pose by value, Vec4Add vs expression; inline_depth(0) also out-lines the vector operators)
+// The point a shot looks at: the live subject position when the timer is low, else the cached
+// one. One Emit call: the compiler tail-duplicates it per branch. Writing two Emit calls makes `this`
+// arrive in ECX and get copied to ESI (a register forwarded at two call sites is not homed directly).
+static inline CVec4 SubjectPos(const CShotSubject *s)
+{
+    if (0.1f > s->m_timer) {
+        CVec4 r;
+        r.v = s->m_live->m_pos.v;
+        return r;
+    }
+    return s->m_cached;
+}
+
+// FUNCTION: 0x00162a30
+// CQuatPos::ToMatrix is called out of line (0x13E50, a plain function, see core/matrix.h); the
+// assignment (not copy-initialisation) reads the rows through the returned pointer.
 void Place(CCamPath *p, int a, float s, int b)
 {
-    CMatrix m = p->m_pose.ToMatrix();
+    CMatrix m;
+    m = p->m_pose.ToMatrix();
     CVec4 pos = Vec4Add(m.row[3], m.row[2] * s);
     PlaceAt(p, &pos, a, b);
 }
 
-// FUNCTION: 0x00162ef0  (NONMATCHING: same two-branch shape, but the game takes the subject in EAX and the camera object directly in ESI (never written); ours takes it in ECX and copies it to ESI; tried: free function vs member, two stand-in shapes for 0x162F60)
+// FUNCTION: 0x00162ef0
 void CCamCtl::Select(CShotSubject *s)
 {
-    if (0.1f > s->m_timer) {
-        CVec4 pos;
-        pos = s->m_live->m_pos;
-        Emit(this, &pos, s);
-    } else {
-        CVec4 pos = s->m_cached;
-        Emit(this, &pos, s);
-    }
+    CVec4 pos = SubjectPos(s);
+    Emit(this, s, &pos);
 }
 
 // FUNCTION: 0x00163040
@@ -106,12 +117,12 @@ bool ShotAllowed(CShotPick *p, float *range)
     return true;
 }
 
-// FUNCTION: 0x001633f0  (NONMATCHING: same call chain, but the game receives the object in EAX and the context directly in ESI (never written), ours takes the context in EAX and copies it to ESI; also differs in the stand-in conventions of 0x175570/0x173790/0x1632E0; tried: 6 parameter orders, free function vs member)
+// FUNCTION: 0x001633f0  (NONMATCHING: stand-in conventions now match (esc1: KeyLookup pinned __fastcall, KeyApply f=XMM3); remaining: `arg` arrives directly in EBX where the game loads it from the stack (push ebx; mov ebx,[esp+0xc]) and still gives idx a fresh slot (push ecx); with aligned callers (the game's 0x159D60/0x159E80/0x15A790 all are) arg moves to the stack but idx is packed into its slot; tried: 2 aligned caller helpers, CONV_STACK/CONV_STACK_ASM(arg), arg as int/ushort/uchar, 6 parameter orders)
 unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
 {
-    unsigned idx = o->m_18C8;
+    unsigned short idx = o->m_18C8;
     CKeyHandle *h = KeyLookup(idx, o->m_18C4, &idx, ctx);
-    float f = h->Score((unsigned short)idx, ctx);
+    float f = h->Score(idx, ctx);
     KeyApply(h, arg, ctx, idx, f);
     return arg;
 }

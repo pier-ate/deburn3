@@ -1928,3 +1928,8 @@ address,name,kind,convention,confidence,source,notes
 0x0010DCA0,Func_10DCA0,function,custom(ESI=0 EDI=0; 3 stack args; ret 0xC),low,p3_gm,src/vehicle/crashprops.cpp
 0x00125100,CSlotCar::Func_125100,function,custom(this=ESI; 3 stack args; ret 0xC),low,p3_gm,src/traffic/C_vt_003B1188.cpp
 0x00061FC0,Func_61FC0,function,stdcall(1 stack arg; ret 4),low,p3_gm,src/frontend/loadscreen.cpp
+0x00162F60,Emit,func,"ctl=esi s,pos=stack caller-pop",likely,disasm,camera shot emit; writes a CMatrix at ctl (rows from 0x3F8110..); placeholder name
+0x00162A90,PlaceAt,func,"p=eax pos=ecx a,b=stack caller-pop",likely,disasm,calls 0x13E50; placeholder name
+0x00175570,KeyLookup,func,"id=edx idx(ushort*),ctx=stack ret 8; ecx unread",likely,disasm,reads/writes *idx as a word; placeholder name
+0x00173790,CKeyHandle::Score,func,"this=ecx idx=eax(ushort) ctx=stack ret 4",likely,disasm,returns float xmm0; placeholder name
+0x001632E0,KeyApply,func,"h=eax f=xmm3 arg,ctx,idx(ushort)=stack caller-pop",likely,disasm,two lerps between g_pickupState[4] points; aligned frame; placeholder name

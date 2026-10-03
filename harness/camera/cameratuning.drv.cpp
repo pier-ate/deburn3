@@ -21,8 +21,16 @@ C_vt_003A975C g_shot;
 void InitSlot(CReplaySlot *s) { g_sink = (int)s; g_fp(); }
 void ClearSlot(CReplaySlot *s) { g_sink = (int)s; g_fp(); }
 
-void PlaceAt(CCamPath *p, const CVec4 *pos, int a, int b) { g_fp(); g_fsink = pos->x; g_sink = a + b + (int)p; }
-void Emit(CCamCtl *ctl, const CVec4 *pos, CShotSubject *s)
+// 0x162A90: p=EAX, pos=ECX, a and b on the stack, caller-pop.
+void PlaceAt(CCamPath *p, const CVec4 *pos, int a, int b)
+{
+    CONV_STACK(a); CONV_STACK(b);
+    g_sink = (int)p;
+    g_fsink = pos->x;
+    g_fp();
+    g_sink = a + b;
+}
+void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos)
 {
     CONV_STACK(pos);
     CONV_STACK(s);
@@ -33,13 +41,15 @@ void Emit(CCamCtl *ctl, const CVec4 *pos, CShotSubject *s)
     g_sink2 = *(int *)ctl;
 }
 
-CKeyHandle * __fastcall KeyLookup(unsigned idxHint, unsigned id, unsigned *idx, CKeyCtx *ctx)
+// 0x175570: ECX unused, id in EDX, idx and ctx on the stack, ret 8 (a plain __fastcall: pinned).
+CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
 {
-    *idx = id;
+    *idx = (unsigned short)id;
     g_sink = (int)ctx;
     g_fp();
     return (CKeyHandle *)ctx;
 }
+PIN_FUNC(KeyLookup);
 float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
 {
     CONV_STACK(ctx);
@@ -47,14 +57,39 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
     g_fp();
     return 1.0f;
 }
-void KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned idx, float f)
+// 0x1632E0: h in EAX, f in XMM3 (xmm0-xmm2 hold the first lerp when f is first used), arg/ctx/idx on
+// the stack, caller-pop. The real body's shape: two lerps between g_pickupState[4] points.
+CVec4 g_kout[2];
+void KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, float f)
 {
-    g_fsink = f;
-    g_sink = (int)h + idx + (int)ctx + arg;
+    CONV_STACK(arg); CONV_STACK(ctx); CONV_STACK(idx);
+    const CVec4 *base = (const CVec4 *)g_pickupState[4];
+    char **tbl = *(char ***)((char *)h + 4);
+    unsigned short *t = (unsigned short *)(*tbl + (unsigned short)idx * 4);
+    const CVec4 &a0 = base[t[0]];
+    const CVec4 &a1 = base[t[2]];
+    g_kout[0] = Vec4Add(a0, Vec4Sub(a1, a0) * f);
+    t = (unsigned short *)(*tbl + (unsigned short)idx * 4);
+    const CVec4 &b0 = base[t[1]];
+    const CVec4 &b1 = base[t[3]];
+    g_kout[1] = Vec4Add(b0, Vec4Sub(b1, b0) * f);
     g_fp();
+    g_sink = arg + (int)ctx + (int)base + (int)tbl;
+    g_fp();
+    g_sink = (int)base + (int)tbl;
 }
 
 PIN_FUNC(ShotAllowed);
+
+// The CVec4-returning targets need an aligned frame; keep it out of HarnessEntry so the other
+// targets' call chains are not put in stack-alignment mode (see esc1 report).
+static __declspec(noinline) void CallVecs(CKey *keys, CKeyIndex *ki, float t, int n)
+{
+    CVec4 c = BlendKeys((unsigned short)n, ki, 1, t);
+    g_fsink = c.x;
+    CVec4 d = keys->Tangent(0);
+    g_fsink = d.x;
+}
 
 extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams *sp, unsigned __int64 id,
                                                    CCamPath *path, CCamCtl *ctl, CShotSubject *sub,
@@ -67,8 +102,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
     Place(path, n, t, n + 1);
     ctl->Select(sub);
     g_sink = KeyUpdate(ko, n, kc);
-    CVec4 c = BlendKeys((unsigned short)n, ki, 1, t);
-    g_fsink = c.x;
-    CVec4 d = keys->Tangent(0);
-    g_fsink = d.x;
+    CallVecs(keys, ki, t, n);
 }

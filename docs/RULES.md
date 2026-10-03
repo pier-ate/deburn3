@@ -41,6 +41,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - A parameter reloaded from its stack slot at every use: declare it `volatile`.
 - An unused trailing stack param is dropped (ret shrinks) unless the function is address-taken: pin it (PIN_METHOD) in the driver.
 - A dead loop counter in the caller = a parameter the callee never uses (LTCG drops it, the caller's IV survives): add the param.
+- A param forwarded into a callee register from two call sites arrives in ECX/EAX and is copied; two identical call tails in the game are one call the compiler tail-duplicated (0x162EF0: helper returning CVec4, then one call).
 
 ## Stand-in recipes
 1. Declaration: callee-pop = member (or `__stdcall`); caller-pop = free/static; no ret = `__declspec(noreturn)` + `for (;;) g_fp();`.
@@ -56,6 +57,8 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 11. Virtual slot reached only through the vtable: non-virtual placeholder + PIN_METHOD keeps this=ECX.
 12. d3d8ltcg/xgraphics functions inlined into game code: `__forceinline` stand-in copying the library shape + `PIN_FUNC` (address keeps the external copy).
 13. A stand-in's internal shape can decide the caller's homes: when a convention/clobber stays wrong, use the real callee body.
+14. Float param in XMM3 (0x1632E0): copy the original's shape (two vectors in xmm0/xmm1, splat in xmm2 when the float is first used). Callee-pop with EDX + stack args and ECX unread (0x175570): pinned `__fastcall` with a dummy first param (PIN_FUNC).
+15. Stack-arg order from the pushes: last pushed = first stack param (0x162F60 is Emit(ctl=ESI, s, pos), not (ctl, pos, s)).
 
 ## Aliasing and escape (most common hidden cause)
 - Globals whose address the game takes (anything inside g_race/g_netSession/g_widgetMgr, anything reached by `&`) must be address-taken in the driver: `void *volatile harness_escape[] = {&g_x, ...};`. Otherwise LTCG hoists loads above `this->` stores, sinks stores, folds never-written globals.
@@ -66,6 +69,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - `and esp,-8` / dead `push ecx`/`pop ecx` / non-tail final call = stack-alignment mode propagated through the call graph from a function holding an 8/16-aligned local (named CVec2/CVec4/__m128).
 - Reproduce: callee stand-ins hold a named escaping aligned local; >= 2 caller helpers with aligned frames in the driver; HarnessEntry with an aligned local (see the `*_ALIGNED_FRAME()` macros in harness/frontend/{online/online,screens/screen,widgets/widget}_standins.h).
 - A named CVec2 local (`CVec2 p(x,y); s->pos = p;`) vs a temporary (`s->pos = CVec2(x,y)`) decides whether a leaf gets `and esp`. A dead CVec4 local reproduces `and esp,-16`.
+- An aligned frame anywhere up the call chain (CVec4 temp in HarnessEntry!) puts callees in alignment mode; one with wrong push parity re-homes a direct EBX param on the stack (`push ebx; mov ebx,[esp+8]`, 0x14ECB0). Wrap CVec4-returning calls in a noinline driver helper unless the original chain is aligned (R7a).
 
 ## Declaration order
 - Parameter declaration order shows in the caller's argument set-up order even when registers don't change (RegisterFloat; swap two pointer params when their registers come out swapped).
@@ -96,6 +100,8 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - Use the header inline, not its open-coded body (CurrentStateId, ChangeState, FindSlot...): open-coded compares memory differently.
 - Partially inlined helper (some sites inline, some call): hand-write the inlined sites, call the plain function elsewhere.
 - Wrap a clamp/helper in `static __forceinline` when the game keeps its block separate (the compiler otherwise folds it).
+- A helper the game always calls (no inlined copy anywhere) was a plain function: CQuatPos::ToMatrix 0x13E50 is now defined in src/app/app_001.cpp; harnesses link it via harness/<tu>.app001.cpp.
+- `CMatrix m; m = f();` reads the rows through the returned EAX; `CMatrix m = f();` reads the local (0x162A30).
 
 ## Loops, arithmetic, floats
 - VC unrolls counted `for`/`while` loops x4/x5; `do { } while` stays rolled; `char` counters stop small constant loops unrolling (`int` unrolls).

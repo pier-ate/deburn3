@@ -29,7 +29,7 @@ CMatrix TexProjection(const CMatrix &cam, const CVec2 &invWindow, const CVec2 &o
     return r;
 }
 
-// FUNCTION: 0x001c8a60  (NONMATCHING: the game calls the out-of-line CQuatPos::ToMatrix 0x13E50; the harness inlines it, and this lands in EBX instead of EDI)
+// FUNCTION: 0x001c8a60  (NONMATCHING: CQuatPos::ToMatrix is now called out of line as in the game (esc1: it is a plain function); remaining: `this` in ESI where the game has EDI (and the matrix pointer in EDI/ESI swapped); tried (esc1): 3 bracketings of the fov product, (fov * 0.5f) * DEG_TO_RAD keeps the two mulss)
 void CViewCamera::Update()
 {
     CMatrix m;
@@ -55,7 +55,7 @@ void CViewCamera::Update()
     RwFrameUpdateObjects(frame);
 
     float fov = m_target->m_fov;
-    float t = Tan(fov * 0.5f * DEG_TO_RAD);
+    float t = Tan((fov * 0.5f) * DEG_TO_RAD);
     m_viewWindow.x = m_windowScale * t;
     m_viewWindow.y = m_viewWindow.x / m_aspect;
     m_invWindow.x  = 1.0f / m_viewWindow.x;

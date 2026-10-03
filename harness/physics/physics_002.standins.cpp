@@ -8,11 +8,12 @@
 volatile int g_p2a, g_p2b;
 volatile float g_p2f;
 
-// 0x14ECB0: ta=EAX, pos=EBX, t=XMM0, caller-pop. KNOWN GAP: pos stays on the stack here (see report).
-void TrackAudioPlayAt(CTrackAudio *ta, const CVec4 *pos, float t)
+// 0x14ECB0 CTrackAudio::Func_14ECB0: this=EAX, pos=EBX (direct, never written), t=XMM0, caller-pop.
+// pos only gets EBX if no caller up the chain has an aligned frame (see the driver's CallPartPos).
+void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
 {
     g_csf = t * 5.0f;
-    g_p2a = ta->m_randA;
+    g_p2a = m_randA;
     for (int i = 0; i < g_cs1; i++) for (int j = 0; j < g_cs2; j++) { g_fp(); g_p2a += i + j; }
     g_csf = pos->x + pos->y;
 }

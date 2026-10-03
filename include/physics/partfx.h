@@ -59,8 +59,7 @@ struct CPartFx
     void  Func_12A8B0(int a, int b, int c, int d, float e);
 };
 
-// 0x14ECB0 (audio_015 range; not yet decompiled): ta=EAX, pos=EBX, t=XMM0, caller-pop.
-void TrackAudioPlayAt(CTrackAudio *ta, const CVec4 *pos, float t);
+// 0x14ECB0 is CTrackAudio::Func_14ECB0 (audio/trackaudio.h): this=EAX, pos=EBX, t=XMM0.
 
 // 0x128FE0 (this=EDI, part=ESI, caller-pop): pose[part + 0x14] = model->mats[part] * pose[part + 0x1C].
 void PosePart(CPartFx *fx, int part);

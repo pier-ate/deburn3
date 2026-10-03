@@ -13,13 +13,20 @@ volatile int g_sinkI;
 CVec4 g_sinkV;
 volatile int g_sinkP;
 
+// PartPos's caller has an aligned frame (0x128d40: and esp,-16); keep that frame out of
+// HarnessEntry, or the alignment mode reaches the 0x14ECB0 call chain and EBX is lost (see report esc1).
+static __declspec(noinline) void CallPartPos(CPartFx *fx, int part, CVec4 *out)
+{
+    *out = fx->PartPos(part);               // 0x128d5a: push edi(this); mov edx,esi; lea eax,[..]
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n)
 {
     fx->MarkPart(id);                       // 0x129f97: esi = this, edi = id, both reused after
     g_fp2();
     g_sinkI += id;
     g_sinkP = (int)fx;
-    *out = fx->PartPos(part);               // 0x128d5a: push edi(this); mov edx,esi; lea eax,[..]
+    CallPartPos(fx, part, out);
     PosePart(fx, part);                     // 0x12926d: mov esi,3; call (edi = this)
     PosePart(fx, 0);
     g_sinkI += part;

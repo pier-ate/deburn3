@@ -369,14 +369,11 @@ struct CQuatPos
     CQuat rot;                          // +0x00
     CVec4 pos;                          // +0x10
 
-    // 0x00013E50 (app_001): this in EAX, return slot pushed (ret 4).
-    CMatrix ToMatrix() const
-    {
-        CMatrix m;
-        m = rot.ToMatrix();
-        m.row[3].v = pos.v;
-        return m;
-    }
+    // 0x00013E50 (app_001): this in EAX, return slot pushed (ret 4). NOT inline: defined in
+    // src/app/app_001.cpp. All 17 game call sites call it (0x162A41, 0x1C8A79, 0x156DC8, ...);
+    // as a header inline, LTCG inlines it into small callers. Harnesses whose targets call it
+    // link the definition (harness/<tu>.app001.cpp includes src/app/app_001.cpp).
+    CMatrix ToMatrix() const;
 
     // The inverse: rotation part to the quaternion, translation copied (inlined into
     // CChildGroup::Activate 0x1C8770; was cg1/childgroup.h's QuatPosFromMatrix).

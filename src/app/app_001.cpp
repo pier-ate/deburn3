@@ -31,4 +31,11 @@ HEADER_INLINE(CMatrix CQuat::ToMatrix() const)
 
 // FUNCTION: 0x00013e50 ?ToMatrix@CQuatPos@@
 // Matches since the quaternion product is the member CQuat::ToMatrix (slot pointer set up first).
-HEADER_INLINE(CMatrix CQuatPos::ToMatrix() const)
+// A plain (not inline) function of this module: no game call site inlines it (see core/matrix.h).
+CMatrix CQuatPos::ToMatrix() const
+{
+    CMatrix m;
+    m = rot.ToMatrix();
+    m.row[3].v = pos.v;
+    return m;
+}

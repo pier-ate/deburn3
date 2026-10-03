@@ -168,6 +168,43 @@ All of these were tested against a fixed callee body:
 - **Names and noise:** symbol names, unrelated functions (e17), and the convention keywords (except
   for callee-pop, R5).
 
+### R7a. Exception: stack-alignment mode reaches down the call chain (esc1)
+
+A function with a dynamically aligned frame (`push ebp; mov ebp,esp; and esp,-16`: a named or
+temporary `CVec4`/`__m128` local) puts the functions it calls, directly or through intermediate
+callers, into stack-alignment mode: esp must be 8/16-aligned at their calls. When a callee's own pushes
+leave the stack misaligned, LTCG fixes the parity by **re-homing a register parameter on the stack**
+(`push ebx; mov ebx,[esp+8]`, the caller now pushes it) rather than adding a dead `push ecx`. That is a
+convention change caused by a caller two levels up, which R7 says can't happen.
+
+Evidence (`build/agent_esc1/e1/`, callee `TA::Play(const V *pos, float t)` with two nested loop
+counters, so two pushes): driver drvB (no aligned frame anywhere) gives pos=EBX directly, no prologue;
+drvC/drvD/drvE/drvF (an aligned `__m128` local in HarnessEntry, in the direct caller, in a noinline
+wrapper, or dead and unescaped) all give `push ebx; mov ebx,[esp+8]` and `ret 4`. With a single loop
+(one push, parity already right, `callee3.cpp`) pos stays in a register under the same aligned driver.
+In physics_002 the harness's `*out = fx->PartPos(part)` CVec4 temporary in HarnessEntry did this to
+`CTrackAudio::Func_14ECB0`'s pos (0x14ECB0, EBX in the game), so 0x12AC70/0x12ACC0/0x12AD10 could not
+match; with the PartPos call moved into a noinline helper all three match. The game itself has 58
+functions taking a direct EBX parameter from an aligned direct caller (scan `build/agent_esc1/scan_ebx.py`),
+e.g. 0x44E10 CScrapeMgr::Alloc (one push before its call: parity already right).
+
+Recipe: keep `CVec4` temporaries/locals out of `HarnessEntry` (wrap those calls in a
+`static __declspec(noinline)` helper) unless the original call chain is aligned. To tell, count the
+original's pushes before a call: entry esp is 4 mod 8 (12 mod 16); a function in alignment mode is
+aligned at its calls. This is probably also the open question below about 0x44EF0/0x44E10.
+
+### R3a. A register value forwarded from two call sites is copied (esc1)
+
+A parameter that is only passed straight into a callee's register arrives directly in that register
+(R3: "passed straight to a custom-convention callee") when there is **one** call site. With two call
+sites (one per branch), it arrives in ECX/EAX and is copied (`push esi; mov esi,ecx`), whatever the
+declaration order (`build/agent_esc1/e2/t4.cpp` V1/V2/V4/V6/V7 copy, V3/V5/V8-V10 with one call don't;
+t5.cpp shows the same with int arguments). The game's 0x162EF0 `CCamCtl::Select` has two
+identical call tails (movaps in one branch, four integer moves in the other) and `this` directly in
+ESI: that is **one** source call after an inlined helper returning `CVec4` by value
+(`if (c) { CVec4 r; r.v = a.v; return r; } return b;`), which the compiler tail-duplicates. A scan of
+the game (`build/agent_esc1/scan_fwd.py`) finds no function that forwards ESI at two real call sites.
+
 ### Why the pilots' symptoms happened
 
 | Reported symptom | Actual cause | Fix |
@@ -333,6 +370,11 @@ is a body or allocation difference, not an unexplained convention.
   the caller's register pressure at the call site feeds back into the callee's homing, or the rewrite
   changed whether Alloc was considered for inlining first. Untested; see docs/research/wave3-render.md.
   Practical rule until resolved: re-run the whole TU's harness after editing any caller.
+  Probable cause (esc1, R7a): AddPoint has an aligned frame, so Alloc is in stack-alignment mode and a
+  rewrite that changes Alloc's push parity makes LTCG re-home `type` on the stack.
+- **0x1633F0 KeyUpdate** (esc1): in the game `arg` is loaded from the stack into EBX and the local
+  `idx` still gets a fresh slot (`push ecx`). In the harness `arg` arrives directly in EBX; with aligned
+  callers (as in the game) it moves to the stack but `idx` is packed into its slot. Not resolved.
 - `d3d8ltcg.lib` callees take the resource in ECX in the game. The real library is CIL and takes part
   in LTCG, so linking it into the harness, instead of stand-ins, should reproduce this. Untested.
 

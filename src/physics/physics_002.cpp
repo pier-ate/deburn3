@@ -63,32 +63,33 @@ void CPartFx::Func_12AC00(int part, float a, float t)
     }
 }
 
-// FUNCTION: 0x0012ac70 Func_12AC70 (NONMATCHING only the 0x14ECB0 call: the stand-in cannot be given pos in EBX so the call pushes it; tried: member/free stand-in, loop/local/use-count shapes, int vs float first use)
+// FUNCTION: 0x0012ac70
 void CPartFx::Func_12AC70(int part, float a, float t)
 {
     CONV_STACK(a);
     CONV_STACK(t);
     Func_12A8B0(6, part, 4, 5, a);
     if (t > 0.0f && g_ambientBank)
-        TrackAudioPlayAt(&g_trackAudio, &m_matrix->row[3], t);
+        g_trackAudio.Func_14ECB0(&m_matrix->row[3], t);
 }
 
-// FUNCTION: 0x0012acc0 Func_12ACC0 (NONMATCHING only the 0x14ECB0 call: the stand-in cannot be given pos in EBX so the call pushes it; tried: member/free stand-in, loop/local/use-count shapes, int vs float first use)
+// FUNCTION: 0x0012acc0
+// Unlike its siblings this one passes `a`, not `t`, to the track audio (0x12ACEC reloads [esp+8]).
 void CPartFx::Func_12ACC0(int part, float a, float t)
 {
     CONV_STACK(a);
     CONV_STACK(t);
     Func_12A8B0(3, part, 4, 5, a);
     if (t > 0.0f && g_ambientBank)
-        TrackAudioPlayAt(&g_trackAudio, &m_matrix->row[3], t);
+        g_trackAudio.Func_14ECB0(&m_matrix->row[3], a);
 }
 
-// FUNCTION: 0x0012ad10 Func_12AD10 (NONMATCHING only the 0x14ECB0 call: the stand-in cannot be given pos in EBX so the call pushes it; tried: member/free stand-in, loop/local/use-count shapes, int vs float first use)
+// FUNCTION: 0x0012ad10
 void CPartFx::Func_12AD10(int part, float a, float t)
 {
     CONV_STACK(a);
     CONV_STACK(t);
     Func_12A8B0(2, part, 0, 1, a);
     if (t > 0.0f && g_ambientBank)
-        TrackAudioPlayAt(&g_trackAudio, &m_matrix->row[3], t);
+        g_trackAudio.Func_14ECB0(&m_matrix->row[3], t);
 }

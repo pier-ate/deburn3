@@ -89,6 +89,18 @@ which makes it easy to compare source shapes side by side.
   convention (CMatrix::operator* keeps `__thiscall`; CVec4::operator- gets `this` on the stack).
 - **Float `+` is reassociated** by VC 7.1, so operand order in sums often has no effect on the code.
 
+- **Not every out-of-line maths helper is a header inline (esc1).** `CQuatPos::ToMatrix` (0x13E50) is
+  called at all 17 game call sites and never inlined; as a header inline LTCG inlined it into small
+  callers (0x162A30 Place, 0x1C8A60). It is now a plain function defined in `src/app/app_001.cpp`;
+  harnesses whose targets call it link `src/app/app_001.cpp` through `harness/<tu>.app001.cpp`. Test for
+  a helper: if no game function holds an inlined copy (search a literal it uses, e.g. SQRT2 0x3A34B8 for
+  `CQuat::ToMatrix`), it was not `inline`. `CQuat::ToMatrix` (0x13D10) passes that test too, but making it
+  plain moves 0x13E50's `this` from EAX to EDX in the app_001 harness (our 0x13D10 is NONMATCHING and
+  clobbers less, R6), so it stays inline until 0x13D10 matches.
+- **`CMatrix m; m = f();` vs `CMatrix m = f();`** (esc1, 0x162A30): the assignment reads the rows
+  through the pointer the call returns in EAX (`movaps xmm0,[eax+0x20]`); copy-initialisation builds the
+  result in `m` and reads the local.
+
 ## Cross-file inlining needs `inline`
 
 Under `/GL` + `/Ob1`, LTCG inlines a function into callers in *other* files only if it was declared `inline`, even when
