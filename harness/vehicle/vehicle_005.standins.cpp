@@ -1,0 +1,92 @@
+// Stand-ins for the callees of src/vehicle/vehicle_005.cpp that live in other TUs.
+#include <string.h>
+#include "common/pin.h"
+#include "core/conv.h"
+#include "vehicle/playercar.h"
+#include "world/worldstream.h"
+
+static int g_s;
+static CVec4 *volatile g_escape;
+static int Sink(int x) { return g_s += x; }
+static int (*volatile g_clob)(int) = Sink;
+
+// 0x11A8F0: this=ECX, one stack argument, ret 4.
+void CPlayerCar::Func_11A8F0(CPlayerInput *in)
+{
+    CONV_STACK(in);
+    g_clob((int)in);
+}
+typedef void (CPlayerCar::*PFN_11A8F0)(CPlayerInput *);
+PIN_METHOD(CPlayerCar, Func_11A8F0, PFN_11A8F0);
+
+// 0x11ECF0: this=ECX.
+void CPlayerCar::Func_11ECF0()
+{
+    g_s <<= (int)this;
+    g_clob(1);
+}
+
+// 0x120470: this=ECX, v=EAX.
+void CPlayerCar::SetVelocityRatios(const CVec4 &v)
+{
+    g_s = (int)v.x << (int)this;
+    g_clob(1);
+}
+
+// 0x104840: car=EDX; sets a flag, clears 0x60 bytes at +0x160 (rep stosd: EAX/ECX busy, so the car lands in EDX).
+void __fastcall Func_104840(int, CPlayerCar *car)
+{
+    car->m_flags1353 |= 4;
+    char *p = (char *)car + 0x160;
+    for (int i = 0; i < 0x18; i++)
+        ((int *)p)[i] = 0;
+    car->m_212 = 0;
+    g_clob(1);
+}
+PIN_FUNC(Func_104840);
+
+// 0xFFBF0 (src/net/C_vt_003AC6E8.cpp, matching): copied here with its callee 0x40AE0 stood in.
+struct SMatHolder
+{
+    char   pad[0x70];
+    SMat4  m_cur;
+    char   pad_b0[0x204 - 0xb0];
+    SMat4 *m_master;
+};
+void __stdcall NormaliseLook(CMatrix *m)
+{
+    CONV_STACK(m);
+    g_clob((int)m);
+}
+PIN_FUNC(NormaliseLook);
+
+void SetMasterMatrix(const SMat4 *src, SMatHolder *h)
+{
+    *h->m_master = *src;
+    h->m_cur = *h->m_master;
+    NormaliseLook((struct CMatrix *)&h->m_cur);
+}
+
+// 0xFFDD0: src=EDI, dst=ESI, three stack args.
+void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src)
+{
+    CONV_STACK(n);
+    CONV_STACK(a);
+    CONV_STACK(out);
+    CVec4 aligned;                      // the real 0xFFDD0 holds aligned locals (callers get aligned frames)
+    g_escape = &aligned;
+    dst->row[0] = src->row[0];
+    g_clob(n + (int)a);
+    dst->row[1] = src->row[1];
+    g_clob((int)out);
+    dst->row[2] = dst->row[0];
+    dst->row[3] = dst->row[1];
+}
+
+// 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL).
+int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
+{
+    CONV_STACK(stream);
+    CONV_STACK(pos);
+    return g_clob((int)stream + (int)pos);
+}

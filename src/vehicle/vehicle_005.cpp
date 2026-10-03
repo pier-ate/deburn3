@@ -1,0 +1,186 @@
+// Player/race car, small members (provisional; config/tu_split.csv tu 374, 0x10EDF0-0x10F8D0).
+#include <string.h>
+#include "core/maths.h"
+#include "render/graphicsmgr.h"
+#include "vehicle/playercar.h"
+#include "core/conv.h"
+#include "world/worldstream.h"
+
+// 0x001AD4A0 (stream and position on the stack, ret 8): the section the position is in, or -1.
+// Compared as a whole register here (vehiclesim.h declares it char).
+int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
+extern CWorldStream g_worldStreams[];       // 0x007397C8 (stride 0x1CC)
+#include "game/racers.h"
+
+// 0x73A1D0: the first racer (virtual slot 5 returns its position).
+#define g_racerFirst ((CRacerPosSource *)&g_raceState.racerPool[0])
+
+// FUNCTION: 0x0010edf0
+bool CPlayerCar::SetInput(CPlayerInput *in)
+{
+    m_input = in;
+    Func_11A8F0(in);
+    m_217 = 0;
+    m_13FC = 0;
+    m_1554 = false;
+    return true;
+}
+
+// FUNCTION: 0x0010ee20
+void CPlayerCar::FUN_10EE20()
+{
+    SetVelocityRatios(m_input->m_1A00);
+    m_D0 = m_input->m_1A10;
+    unsigned char g = m_input->m_1A22 & 7;
+    m_gear = (g == 7) ? -1 : g;
+    float f = MaxF(m_wheels[2].m_0C, m_wheels[3].m_0C);
+    m_149C = m_144C[m_gear] * m_1468 * f;
+    if (m_input->m_1A26 && m_gear == 1)
+        m_149C *= 0.25f;
+}
+
+// FUNCTION: 0x0010eef0 (NONMATCHING SetMasterMatrix args set up edx before ecx; tried: CMatrix/SMat4 copy by assign and rows, pinned fastcall stand-in, real signature)
+void CPlayerCar::FUN_10EEF0(const CMatrix *mat)
+{
+    CMatrix m;
+    m.row[0] = mat->row[0];
+    m.row[1] = mat->row[1];
+    m.row[2] = mat->row[2];
+    m.row[3] = mat->row[3];
+    SetMasterMatrix((const SMat4 *)&m, (SMatHolder *)this);
+    for (int i = 0; i < m_numWheels; i++)
+        m_wheels[i].m_10 = m_wheels[i].m_14;
+    ZeroForces();
+}
+
+// FUNCTION: 0x0010ef80
+void CPlayerCar::FUN_10EF80()
+{
+    if (m_input->m_1A25)
+        m_1528 = 1;
+    m_1446 = m_input->m_1A26 != 0;
+}
+
+// FUNCTION: 0x0010efb0 (NONMATCHING the false-return block is laid out last, not first; edi holds &m_matrix->row[3] instead of the matrix; tried: nested ifs, early returns, direct/ref/local matrix, ternary bool)
+bool CPlayerCar::FUN_10EFB0()
+{
+    CMatrix *mat = m_matrix;
+    if (WorldSectionAt(&g_worldStreams[0], &mat->row[3]) < 0)
+        return false;
+    if (m_1554)
+        return false;
+    CVec4 buf;
+    const CVec4 *p = g_racerFirst->GetPos(&buf);
+    CVec4 d = Vec4Sub(*p, mat->row[3]);
+    float distSq = LengthSq(d);
+    if (m_input->m_1AA0 && distSq > 19600.0f)
+        return false;
+    if (!m_input->m_1AA0 && distSq > 15625.0f)
+        return false;
+    if (m_input->m_1A98->disabled)
+        return false;
+    return m_input->m_1A95 ? true : false;
+}
+
+// FUNCTION: 0x0010f080
+void CPlayerCar::FUN_10F080()
+{
+    if (m_input->m_1AA0) {
+        CMatrix *m = m_matrix;
+        CVec4 pos;
+        pos = m->row[3];
+        CMatrix r;
+        r = *m * m_input->m_1A50;
+        CVec4 newPos = Vec4Add(pos, m_input->m_1A30);
+        m->row[0] = r.row[0];
+        m->row[1] = r.row[1];
+        m->row[2] = r.row[2];
+        m->row[3] = newPos;
+    }
+    m_input->m_1A90--;
+}
+
+// FUNCTION: 0x0010f100
+bool __stdcall CPlayerCar::FUN_10F100(CPlayerCar *car, CMatrix *out)
+{
+    CONV_STACK(car);
+    CONV_STACK(out);
+    CVec4 aligned;                      // dead; gives the frame its 16-byte alignment
+    car->m_input->m_1A90 = 10;
+    CPlayerInput *in = car->m_input;
+    Func_FFDD0(in->m_1A90, &in->m_1A50, &in->m_19C0, &in->m_1A30, car->m_matrix);
+    in = car->m_input;
+    const CVec4 *v = &in->m_1A30;
+    bool ok = true;
+    if (!(Abs(v->x) <= 5.0f) || !(Abs(v->y) <= 5.0f) || !(Abs(v->z) <= 5.0f))
+        ok = false;
+    *out = car->m_input->m_19C0;
+    return ok;
+}
+
+// FUNCTION: 0x0010f670
+void CPlayerCar::Slot9()
+{
+    CPlayerInput *in = m_input;
+    m_1414 = (float)(in->m_1A20 & 0x1F) * 0.032258064f;
+    m_1404 = (float)(in->m_1A20 >> 5) * 0.14285715f;
+    m_1408 = (float)in->m_1A21 * 0.007874016f;
+    m_13FC = 0;
+    if (*((char *)&g_graphicsManager + 0xC))
+        m_1408 = 0.0f - m_1408;
+    if ((in->m_1A22 & 8) && m_gear > 0)
+        m_13FC = 4;
+    if (in->m_1A22 & 0x10)
+        m_13FC |= 8;
+    m_1400 = m_13BC * m_1414;
+    if (m_1400 > 1.0f)
+        m_1400 = 1.0f;
+    in->m_18FD = (m_13FC >> 3) & 1;
+    Func_11ECF0();
+}
+
+// FUNCTION: 0x0010f770 (NONMATCHING caller passes the dummy ECX argument of 0x104840 (xor ecx,ecx); the original leaves ECX alone; tried: uninitialised dummy, pinned fastcall/edx stand-ins)
+void CPlayerCar::Slot7()
+{
+    if (!m_racer->m_19A8) {
+        m_flags1353 |= 3;
+        Func_104840(0, this);
+    }
+    if (!m_input->m_1AA0) {
+        m_flags1353 |= 3;
+        Func_104840(0, this);
+    }
+    if (m_racer->m_1171)
+        m_flags1353 |= 2;
+}
+
+// FUNCTION: 0x0010f7e0 (NONMATCHING vptr load not hoisted above the zero stores; xorps/1524 store order; tried: fields in a non-polymorphic base, base-pointer call)
+void CPlayerCar::FUN_10F7E0()
+{
+    m_1160 = 0;
+    m_198 = 0;
+    m_212 = 0;
+    m_211 = 0;
+    for (int i = 0; i < m_numWheels; i++) {
+        m_wheels[i].m_63 = 0;
+        m_wheels[i].m_60 = 0;
+        m_wheels[i].m_28 = 0;
+    }
+    m_1524 = 0;
+    m_D0 = CVec4(_mm_setzero_ps());
+    m_E0 = CVec4(_mm_setzero_ps());
+    m_B0 = 0.0f;
+    m_B4 = 0.0f;
+    m_B8 = 0.0f;
+    m_BC = 0.0f;
+    m_C0 = m_matrix->row[2];
+    ZeroForces();
+    Slot7();
+}
+
+// FUNCTION: 0x0010f8a0 (NONMATCHING vptr load not hoisted above the zero stores; tried: base-pointer call, zero var, memset, loop, member-pointer call, non-polymorphic aligned base)
+void CPlayerCar::FUN_10F8A0()
+{
+    ZeroForces();
+    Slot7();
+}

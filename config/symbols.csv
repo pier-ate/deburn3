@@ -2154,3 +2154,22 @@ address,name,kind,convention,confidence,source,notes
 0x00570418,g_fe_570418,data,float,low,p7_fe,screen half-width base used by 0xC40C0
 0x00572148,g_fe_572148,data,float,low,p7_fe,
 0x00572168,g_fe_572168,data,float,low,p7_fe,
+0x0010EDF0,CPlayerCar::SetInput,func,"thiscall this=ecx in=stack ret 4 (vtable C_vt_003B1138 slot 6)",matched,vehicle/vehicle_005,
+0x0010EE20,CPlayerCar::ApplyInputGear,func,"this=esi (custom)",matched,vehicle/vehicle_005,"placeholder name"
+0x0010EEF0,CPlayerCar::ResetFromMatrix,func,"m=eax this=esi",nonmatching,vehicle/vehicle_005,"placeholder name; SetMasterMatrix + wheel copy + zero forces"
+0x0010EF80,CPlayerCar::ApplyInputFlags,func,"this=ecx",matched,vehicle/vehicle_005,"placeholder name"
+0x0010EFB0,CPlayerCar::IsNearPlayerAndActive,func,"this=esi ret al",nonmatching,vehicle/vehicle_005,"placeholder name; distance^2 to g_racers[0] < 19600 / 15625"
+0x0010F080,CPlayerCar::ApplyReplayMatrix,func,"this=eax",matched,vehicle/vehicle_005,"placeholder name; CMatrix::operator* with input+0x1A50"
+0x0010F100,CPlayerCar::StepReplayMatrix,func,"stdcall car,out stack ret 8",matched,vehicle/vehicle_005,"placeholder name; calls 0xFFDD0"
+0x0010F670,CPlayerCar::DecodeInput,func,"thiscall this=ecx tail-jmp 0x11ECF0 (vtable slot 9)",matched,vehicle/vehicle_005,"placeholder name; throttle/steer/flags from input bytes 0x1A20-0x1A22"
+0x0010F770,CPlayerCar::Slot7,func,"thiscall this=ecx (vtable slot 7)",nonmatching,vehicle/vehicle_005,"placeholder name; calls 0x104840 (edx=car) up to twice"
+0x0010F7E0,CPlayerCar::Reset,func,"this=ecx tail-jmp slot 7",nonmatching,vehicle/vehicle_005,"placeholder name"
+0x0010F8A0,CPlayerCar::ResetForces,func,"this=ecx tail-jmp slot 7",nonmatching,vehicle/vehicle_005,"placeholder name; zero m_impulse..m_130"
+0x0018EE10,DrawHudCarTags,func,"stdcall arg stack ret 4",nonmatching,vehicle/vehicle_012,"placeholder name; loops 0x731E90[0x731F9C], BreakerId + 0x18EF10"
+0x0018EF10,CHudCar::DrawTag,func,"this=esi idx=eax 4 stack args ret 0x10",unmatched,vehicle/vehicle_012,"placeholder name; not decompiled"
+0x00104840,CPlayerCar_ResetState,func,"car=edx",unmatched,vehicle/vehicle_001,"placeholder; flags1353|=4, zeroes +0x160..0x1C0, +0x190 word, +0x194 float, +0x198, +0x212"
+0x0011A8F0,CPlayerCar_SetInputHelper,func,"thiscall this=ecx arg stack ret 4",unmatched,vehicle/playercarrumble,"placeholder; called by SetInput"
+0x0011ECF0,CPlayerCar_Update1,func,"this=ecx",unmatched,vehicle/playercarrumble,"placeholder; tail-called by slot 9"
+0x000FFDD0,StepToMatrix,func,"src=edi dst=esi stack n,a,out ret caller",unmatched,net/C_vt_003AC6E8,"placeholder; aligned frame; uses 0x40AE0, CMatrix::operator*, divides pos delta by n"
+0x00731F9C,g_hudCarCount,data,int,high,vehicle/vehicle_012,
+0x00731E90,g_hudCars,data,"CHudCar*[]",high,vehicle/vehicle_012,
