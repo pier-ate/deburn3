@@ -208,7 +208,7 @@ address,name,kind,convention,confidence,source,notes
 0x0002C0D0,NormaliseLength,func,vec=eax ret xmm0,matched,src/gamemodes/gamemodes_016.cpp,CVec4 header inline; out-of-line copy
 0x0019E210,CDistancePath::DistanceBetween,func,this=eax a=xmm2 b=stack ret 4,matched,src/world/world_012.cpp,
 0x0019E160,CDistancePath::ParamAt,func,this=eax d=xmm0,guess,src/world/world_011.cpp,NONMATCHING: loop pointer bias
-0x0018B150,CWorldEnv::Reset,func,this=eax,matched,src/world/world_003.cpp,
+0x0018B150,CWorldEnv::Reset,func,this=eax,matched,src/world/world_003.cpp,ps2name=CB3GameData::Construct()
 0x0019B1E0,CTexAnimator::Update,func,ret 4 (this dropped),guess,src/world/world_006.cpp,NONMATCHING
 0x0019E2A0,CTrafficPath::CarNear,func,this=eax param=stack ret 4,matched,src/world/world_013.cpp,
 0x0019E430,CTraffic::NearestNeighbour,func,ret 8 (this dropped),guess,src/world/world_013.cpp,NONMATCHING: regalloc
@@ -534,8 +534,8 @@ address,name,kind,convention,confidence,source,notes
 0x005578A0,g_feColourHighlight,data,,likely,,g_frontEnd+0x20
 0x00557990,g_feWhite,data,,likely,,g_frontEnd+0x110
 0x00557A78,g_feStrings,data,,likely,,CFeStringPool
-0x003F7B00,g_thousandSep,data,,likely,,"L""","
-0x003F7B0C,g_minusSign,data,,likely,,L-"""
+0x003F7B00,g_thousandSep,data,,likely,,"L"","""
+0x003F7B0C,g_minusSign,data,,likely,,"L""-"""
 0x003EBC98,g_promptButtons,data,,likely,,"{first,second} per prompt"
 0x003EBC5C,g_buttonTextIds,data,,likely,,int[10]
 0x00464418,g_feIconTextures,data,,likely,,C2DTexture*[]
@@ -557,7 +557,7 @@ address,name,kind,convention,confidence,source,notes
 0x0044D620,g_raceStats,data,,likely,src/gamemodes/gamemodes_005.cpp,profile+0xB00
 0x0044CFBC,g_goalSet,data,,likely,src/gamemodes/gamemodes_005.cpp,
 0x00027CC0,C_vt_003A93E8::OnRacerResult,func,slot 18 ret 8 (this unused),matched,src/gamemodes/gamemodes_008.cpp,also 0x3A9C40
-0x00197750,CRaceProgress::SetResult,func,result=eax this=stack ret 4,likely,harness/gamemodes/gamemodes_008.drv.cpp,
+0x00197750,CRaceProgress::SetResult,func,result=eax this=stack ret 4,likely,harness/gamemodes/gamemodes_008.drv.cpp,ps2name=CB3Score::HandleCrashStart(CB3CrashStartInfo*)
 0x00028900,CGameModeC::ResetForRace,func,thiscall slot 27,matched,src/gamemodes/gamemodes_012.cpp,
 0x0002C080,FormatWithText,func,"name=ecx dst,fmt=stack",guess,src/gamemodes/gamemodes_015.cpp,NONMATCHING
 0x00022520,C_vt_003AADEC::OnMessage,func,slot 0 ret 0x10,guess,src/gamemodes/C_vt_003AADEC.cpp,NONMATCHING
@@ -776,10 +776,10 @@ address,name,kind,convention,confidence,source,notes
 0x0017E100,CRacerTags::Render,func,this=stack ret 4,matched,src/fx/fx_002.cpp,world+0x12B260
 0x0017E2C0,CompareTagDistance,func,cdecl,matched,src/fx/fx_002.cpp,qsort callback of 0x17E2F0
 0x0017E2F0,CRacerTags::Draw,func,this=eax ret=al,guess,harness/fx/fx_002.drv.cpp,
-0x0004E100,CHudWidget::Init,func,this+4 stack nPools=cx player=al ret 0x14,guess,src/hud/hudsigns.cpp,NONMATCHING
+0x0004E100,CHudWidget::Init,func,this+4 stack nPools=cx player=al ret 0x14,guess,src/hud/hudsigns.cpp,"NONMATCHING; ps2name=CB3HUDComponent::Prepare(int,int,int,int,EHUDAlign,int)"
 0x0004E1B0,CHudWidget::SetFade,func,virtual slot 1,guess,src/hud/hudsigns.cpp,NONMATCHING
 0x0004E2F0,CHudWidget::Slot2,func,"virtual slot 2 (bool,int,int)",matched,src/hud/hudsigns.cpp,
-0x0004E360,CHudWidget::SetPoolLayers,func,this=eax,matched,src/hud/hudsigns.cpp,
+0x0004E360,CHudWidget::SetPoolLayers,func,this=eax,matched,src/hud/hudsigns.cpp,ps2name=CB3HUDComponent::AdjustScalingForSplitScreen()
 0x0004F990,CCountdownWidget::Init,func,this=esi player=edi ret 4,matched,src/hud/hud_002.cpp,
 0x0004F9E0,CCountdownWidget::Update,func,slot 0,matched,src/hud/hud_002.cpp,
 0x0004FA10,CCountdownWidget::Refresh,func,this=ebx,guess,harness/hud/hud_002.drv.cpp,
@@ -791,13 +791,13 @@ address,name,kind,convention,confidence,source,notes
 0x00054240,CPositionWidget::Update,func,slot 0,guess,src/hud/hud_010.cpp,NONMATCHING
 0x000542D0,CPositionWidget::Refresh,func,this=stack ret 4,guess,src/hud/hud_010.cpp,NONMATCHING
 0x00059840,CPlayerCar::GetSpeed,func,this=eax ret=xmm0,matched,src/hud/hud_013.cpp,
-0x00059D20,CAwardsWidget::Init,func,this=esi ret 4,guess,src/hud/awards.cpp,NONMATCHING
-0x00059F80,CAwardsWidget::Update,func,slot 0,guess,src/hud/awards.cpp,NONMATCHING
-0x0005A010,CAwardsWidget::Refresh,func,this=stack ret 4,guess,src/hud/awards.cpp,NONMATCHING
+0x00059D20,CAwardsWidget::Init,func,this=esi ret 4,guess,src/hud/awards.cpp,"NONMATCHING; ps2name=CB3HUDTakedowns::Prepare(int,EHUDAlign,int,bool,bool)"
+0x00059F80,CAwardsWidget::Update,func,slot 0,guess,src/hud/awards.cpp,NONMATCHING; ps2sig=CB3HUDTakedowns::Update(float)
+0x0005A010,CAwardsWidget::Refresh,func,this=stack ret 4,guess,src/hud/awards.cpp,NONMATCHING; ps2name=CB3HUDTakedowns::PrepareTakedownsObjects()
 0x0005A390,CBlankWidget::Init,func,this=esi ret 4,matched,src/hud/awards.cpp,widget 0x3FE460
-0x0005A3F0,CTimerWidget::Init,func,this=esi ret 4,guess,src/hud/hud_016.cpp,NONMATCHING
-0x0005A5D0,CTimerWidget::Update,func,slot 0,guess,src/hud/hud_016.cpp,NONMATCHING
-0x0005A640,CTimerWidget::Refresh,func,this=stack ret 4,guess,src/hud/hud_016.cpp,NONMATCHING
+0x0005A3F0,CTimerWidget::Init,func,this=esi ret 4,guess,src/hud/hud_016.cpp,"NONMATCHING; ps2name=CB3HUDTimer::Prepare(int,EHUDAlign,int)"
+0x0005A5D0,CTimerWidget::Update,func,slot 0,guess,src/hud/hud_016.cpp,NONMATCHING; ps2sig=CB3HUDTimer::Update(float)
+0x0005A640,CTimerWidget::Refresh,func,this=stack ret 4,guess,src/hud/hud_016.cpp,NONMATCHING; ps2name=CB3HUDTimer::PrepareTimerObject()
 0x0005A920,FormatTitleText,func,dst=eax src=ecx 2 stack,matched,src/hud/hud_016.cpp,14 callers
 0x001C0F50,HudFontTextWidth,func,font=edi text=edx ret=xmm0,likely,harness/hud/hud_text_standins.h,
 0x001C1B20,CHudSprite::SetFontText,func,this=esi font=eax height=xmm2 ret 0x14,likely,harness/hud/hud_text_standins.h,
@@ -921,9 +921,9 @@ address,name,kind,convention,confidence,source,notes
 0x001A8C90,CTrafficDriver::Reset,func,this=edx,guess,src/traffic/traffic_004.cpp,
 0x001A8EE0,CTrafficDriver::UpdateLink,func,this=eax,guess,src/traffic/traffic_004.cpp,
 0x001A9040,CTrafficDriver::EnterLink,func,this=ecx link=eax dist=stack ret 4,guess,src/traffic/traffic_004.cpp,
-0x001A9170,CTrafficDriver::ReactToRacers,func,this=eax ret 8,guess,src/traffic/traffic_005.cpp,
-0x001A9360,CTrafficDriver::DodgeAhead,func,this=ecx ret 0xC,guess,src/traffic/traffic_005.cpp,
-0x001A9600,CTrafficDriver::DodgeBehind,func,this=esi dist=xmm0 ret 8,guess,src/traffic/traffic_005.cpp,
+0x001A9170,CTrafficDriver::ReactToRacers,func,this=eax ret 8,guess,src/traffic/traffic_005.cpp,"ps2name=CB3TrafficVehicle::DoTrafficBehaviour(CB3TrafficRaceCarInfo*,int)"
+0x001A9360,CTrafficDriver::DodgeAhead,func,this=ecx ret 0xC,guess,src/traffic/traffic_005.cpp,"ps2name=CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CB3TrafficRaceCarInfo*,int,float)"
+0x001A9600,CTrafficDriver::DodgeBehind,func,this=esi dist=xmm0 ret 8,guess,src/traffic/traffic_005.cpp,"ps2name=CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CB3TrafficRaceCarInfo*,int,float)"
 0x0019FFA0,CTrafficRoute::GetFrame,func,this=ecx ret 8,likely,world/trafficmodels,
 0x001A06F0,CTrafficRoute::Unlink,func,this=stack ret 4,likely,world/trafficmodels,
 0x001A0600,CTrafficRoute::Clear,func,this=eax,likely,world/trafficmodels,
@@ -981,7 +981,7 @@ address,name,kind,convention,confidence,source,notes
 0x007397B4,g_streamIndex,data,,likely,src/world/worldstream.cpp,= 0x60EA00+0x12ADB4
 0x007397C8,g_worldStreams,data,,likely,,0x1CC-byte CWorldStream array (0x199646)
 0x00494EF8,g_streamOwner,data,,likely,src/world/worldstream.cpp,
-0x0018BD60,CWorldEnv::Shutdown,func,this=EAX,matched,src/world/pickups.cpp,
+0x0018BD60,CWorldEnv::Shutdown,func,this=EAX,matched,src/world/pickups.cpp,ps2name=CB3GameData::Release()
 0x0018BED0,CWorldEnv::Configure,func,this=EAX kind=ECX value=EDX flag stack ret 4,matched,src/world/pickups.cpp,
 0x0018BF50,CWorldEnv::IsIdle,func,this=EAX,matched,src/world/pickups.cpp,
 0x0001BA90,SelectedTrackA,func,,matched,src/profile/profile_001.cpp,
@@ -1240,10 +1240,10 @@ address,name,kind,convention,confidence,source,notes
 0x0004AE40,DrawBoostFlames,func,cdecl,likely,disasm,sprite draw callback
 0x0004B1C0,CBoostSprite::InitGlow,func,this=eax pos=edx pivot=ecx flames=esi,guess,src/render/C_vt_003AB368.cpp,NONMATCHING
 0x0004B4D0,DrawBoostGlow,func,cdecl,likely,disasm,sprite draw callback
-0x0004BF10,CBoostFlames::Reset,func,this=eax,matched,src/render/C_vt_003AB368.cpp,
-0x0004BFC0,CBoostBarWidget::Init,func,,likely,disasm,12 callers in hud_009
+0x0004BF10,CBoostFlames::Reset,func,this=eax,matched,src/render/C_vt_003AB368.cpp,ps2name=CB3HUDBoostBar::CBoostBarObjectData::Prepare()
+0x0004BFC0,CBoostBarWidget::Init,func,,likely,disasm,"12 callers in hud_009; ps2name=CB3HUDBoostBar::Prepare(int,EHUDAlign,int,bool,const CB3HUDHeading*)"
 0x0004C390,CBoostBarWidget::Animate,func,this=esi dt=stack ret 4,likely,disasm,
-0x0004D310,CBoostBarWidget::UpdateGlow,func,this=eax dt=stack ret 4,likely,disasm,
+0x0004D310,CBoostBarWidget::UpdateGlow,func,this=eax dt=stack ret 4,likely,disasm,ps2name=CB3HUDBoostBar::MessagesUpdate(float)
 0x0004D800,CBoostBarWidget::Update,func,thiscall,guess,src/render/C_vt_003AB368.cpp,NONMATCHING
 0x0004D830,CBoostBarWidget::SetFade,func,thiscall,matched,src/render/C_vt_003AB368.cpp,
 0x0004D8B0,CBoostBarWidget::AttachToPartner,func,this=esi,guess,src/render/C_vt_003AB368.cpp,NONMATCHING
@@ -1395,7 +1395,7 @@ address,name,kind,convention,confidence,source,notes
 0x00411E80,g_listenerCtl,data,,likely,vtables,2 x C_vt_003AD188 (0x1C each)
 0x003EC230,g_bankSingle,data,,likely,disasm,"also 0x3EC234 roadrage, 0x3EC238 crash, 0x3EC23C elim, 0x3EC264 fe"
 0x0040B840,g_currentListener,data,,guess,disasm,CSoundMgr+0x530
-0x0018BC90,CWorldEnv::Update,func,this=esi,matched,src/world/pickups.cpp,
+0x0018BC90,CWorldEnv::Update,func,this=esi,matched,src/world/pickups.cpp,ps2sig=CB3GameData::Update()
 0x0017C170,CEnvSlot::Update,func,this+time stack; ret 8,guess,disasm,
 0x0017D0F0,CEnvChannel::Update,func,this=eax; ret 0xC,guess,disasm,
 0x00075950,CFeTextRecord::operator=,func,this=eax o=ecx,matched,src/frontend/screens/screens_008.cpp,
@@ -1474,13 +1474,13 @@ address,name,kind,convention,confidence,source,notes
 0x000A4880,COnlineScreen3ABF34::AddEntry,func,this=eax text=esi ret 8,matched,src/frontend/online/C_vt_003ABF34.cpp,
 0x000A29C0,COnlineScreen3ABF34::SetRowCallbacks,func,row=eax this=ecx,matched,src/frontend/online/C_vt_003ABF34.cpp,
 0x000A28F0,COnlineScreen3ABF34::SetRowStyle,func,row=eax this=ecx flags=bl,matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A2A20,COnlineScreen3ABF34::SetRowIcon,func,row=eax this=edx ret 0xC,likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
+0x000A2A20,COnlineScreen3ABF34::SetRowIcon,func,row=eax this=edx ret 0xC,likely,src/frontend/online/C_vt_003ABF34.cpp,"NONMATCHING; ps2name=CB3OnlineLobbyPage::SetPlayerCar(int,unsigned long,int)"
 0x000A3420,COnlineScreen3ABF34::ScrollBack,func,this=ecx,likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
 0x000A2FC0,COnlineScreen3ABF34::ClosePopup,func,this=eax,matched,src/frontend/online/C_vt_003ABF34.cpp,
 0x000A3000,COnlineScreen3ABF34::ShowDetail,func,this=eax,likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
 0x000A1220,COnlineScreen3ABF34::ConfirmPrompt,func,this=esi,matched,src/frontend/online/C_vt_003ABF34.cpp,
 0x0009F9C0,COnlineScreen3ABF34::PollPrompt,func,this=stack ret 4,matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A3B30,COnlineScreen3ABF34::VehicleClass,func,id=stack ret 8,likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
+0x000A3B30,COnlineScreen3ABF34::VehicleClass,func,id=stack ret 8,likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING; ps2name=CB3OnlineLobbyPage::GetCarClass(unsigned long)
 0x0009F790,OnPlayerName,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,lobby callback
 0x0009FA30,OnPlayerListEvent,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,lobby callback
 0x000A4800,OnlineAveragePing,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,
@@ -1527,7 +1527,7 @@ address,name,kind,convention,confidence,source,notes
 0x00017310,CRaceObj::IsShowingReplay,func,this=eax ret al,matched,src/game/gameobj.cpp,mode slot36==6 or slot37 in 3..5
 0x000FC710,CNetSession::Func_FC710,func,this=esi,guess,disasm,
 0x000636D0,CFeObject::Func_636D0,func,this=esi,guess,disasm,
-0x001AA720,CEntityMgr::Func_1AA720,func,this on stack ret 4,guess,disasm,
+0x001AA720,CEntityMgr::Func_1AA720,func,this on stack ret 4,guess,disasm,ps2name=CB3World::Update()
 0x004D6198,g_screenOffset,data,CVec2,likely,src/game/gameobj.cpp,= g_screenOffsetX/Y
 0x004D61A0,g_screenLast,data,CVec2,likely,src/game/gameobj.cpp,
 0x004D618C,g_screenAccumX,data,float,likely,src/game/gameobj.cpp,Y at 0x4D6190
@@ -1586,16 +1586,16 @@ address,name,kind,convention,confidence,source,notes
 0x00029F30,CModeCOnline::Func_29F30,func,this=ecx ret 0x10,likely,disasm,called by 0x28E50; not decompiled
 0x00197840,Func_197840,func,progress(racer+0x10D0)=esi,likely,disasm,called by 0x29080/0x29D30/0x24960
 0x0057C398,g_localPlayerKey,data,,likely,disasm,record whose byte +0x32 is tested by 0x29830
-0x000A4790,OnlineIconSize,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,row icon size callback
+0x000A4790,OnlineIconSize,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,"row icon size callback; ps2name=CB3OnlineLobbyPage::_GetImageSize(GtMathPs2::CGtV2d*,const CGt2dFrame&,const void*)"
 0x000A1450,COnlineScreen3ABF34::Func_A1450,func,this=eax,matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A1870,COnlineScreen3ABF34::Func_A1870,func,this=eax,matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A2760,COnlineScreen3ABF34::SetRowValue,func,row=eax value=ecx this=edi flagB=bl ret 4,matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A3C40,COnlineScreen3ABF34::Func_A3C40,func,this=eax ret 0xc,matched,src/frontend/online/C_vt_003ABF34.cpp,vehicle class limit check
-0x0009ED10,COnlineScreen3ABF34::Func_9ED10,func,this=ecx code=eax,matched,src/frontend/online/C_vt_003ABF34.cpp,
-0x000A2640,COnlineScreen3ABF34::SetRowLabel,func,row=eax name=edx this=edi flagB=bl ret 4,likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
+0x000A1870,COnlineScreen3ABF34::Func_A1870,func,this=eax,matched,src/frontend/online/C_vt_003ABF34.cpp,ps2name=CB3OnlineLobbyPage::UpdateConfirmLeave()
+0x000A2760,COnlineScreen3ABF34::SetRowValue,func,row=eax value=ecx this=edi flagB=bl ret 4,matched,src/frontend/online/C_vt_003ABF34.cpp,"ps2name=CB3OnlineLobbyPage::SetPlayerHeadsetStatus(int,unsigned char)"
+0x000A3C40,COnlineScreen3ABF34::Func_A3C40,func,this=eax ret 0xc,matched,src/frontend/online/C_vt_003ABF34.cpp,"vehicle class limit check; ps2name=CB3OnlineLobbyPage::CheckCarClassLimit(unsigned long,bool)"
+0x0009ED10,COnlineScreen3ABF34::Func_9ED10,func,this=ecx code=eax,matched,src/frontend/online/C_vt_003ABF34.cpp,ps2name=CB3OnlineLobbyPage::HandleError(int)
+0x000A2640,COnlineScreen3ABF34::SetRowLabel,func,row=eax name=edx this=edi flagB=bl ret 4,likely,src/frontend/online/C_vt_003ABF34.cpp,"NONMATCHING; ps2name=CB3OnlineLobbyPage::SetPlayerName(int,char*,bool,bool)"
 0x000A2AE0,COnlineScreen3ABF34::SetRowBars,func,row=eax this=ecx level=esi,likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
-0x000A1560,COnlineScreen3ABF34::Func_A1560,func,this=eax,likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
-0x000A16E0,COnlineScreen3ABF34::Func_A16E0,func,this=stack ret 4,likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
+0x000A1560,COnlineScreen3ABF34::Func_A1560,func,this=eax,likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING; ps2name=CB3OnlineLobbyPage::UpdateLaunchGame()
+0x000A16E0,COnlineScreen3ABF34::Func_A16E0,func,this=stack ret 4,likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING; ps2name=CB3OnlineLobbyPage::UpdateLatency()
 0x000A2C20,COnlineScreen3ABF34::ClearRow,func,row=eax this=esi,likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
 0x0009FA60,COnlineScreen3ABF34::Func_9FA60,func,this=stack ret 4,likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING voice upkeep
 0x001BC900,CLobbyClient::Func_1BC900,func,this=ecx ret 8,likely,,lobby vtable slot 50
@@ -1613,7 +1613,7 @@ address,name,kind,convention,confidence,source,notes
 0x001BA230,LobbyOptsCallback,func,cdecl,likely,r4_cg1,reply to 'accc'; OPTS room names into m_rooms
 0x001BA970,CLobbyClient::OpenSession,func,this=ecx ret 8,likely,r4_cg1,vtable slot 8; creates lobby session (name port)
 0x001BB5B0,CLobbyClient::ListPlayers,func,this=ecx ret 0x10,likely,r4_cg1,vtable slot 18; reports player list entries to callback
-0x001BB9F0,CLobbyClient::SendBytesChat,func,this=ecx ret 8,likely,r4_cg1,"vtable slot 28; mesg with ""n",b0,b1,"..."" text; NONMATCHING 2 lines"
+0x001BB9F0,CLobbyClient::SendBytesChat,func,this=ecx ret 8,likely,r4_cg1,"vtable slot 28; mesg with ""n,b0,b1,..."" text; NONMATCHING 2 lines"
 0x001BC150,CLobbyClient::SelectRoom,func,this=ecx ret 4,likely,r4_cg1,vtable slot 38; 'move' to room id; NONMATCHING scheduling
 0x001BC3A0,CLobbyClient::SetGameParams,func,this=ecx ret 4,likely,r4_cg1,vtable slot 42; gset USERPARAMS + callbacks; NONMATCHING scheduling
 0x001BC640,CLobbyClient::GetGameParams,func,this=ecx ret 4,likely,r4_cg1,vtable slot 44; fills SLobbyGameParams
@@ -1709,17 +1709,17 @@ address,name,kind,convention,confidence,source,notes
 0x00170990,C_vt_003B1204::Slot2,function,thiscall,medium,n1_ai,resets +0x2410=0xFF and +0x2464=0x18 after 0x18DD20
 0x001709B0,C_vt_003B1204::Slot4,function,thiscall,medium,n1_ai,restart: 0x1709F0 then CAIPlanner::Reset at +0x1A00
 0x001714C0,C_vt_003B1204::Update1714C0,function,custom(ecx),medium,n1_ai,calls vslot 8(0) when +0x19A8 set
-0x00172780,CompareSortEntries,function,cdecl,medium,n1_ai,qsort comparator (flag then +4 then +0)
-0x001746F0,CRoadSeg::Func1746F0,function,thiscall,medium,n1_ai,cross(up, 0x174740 vector) ret 8
+0x00172780,CompareSortEntries,function,cdecl,medium,n1_ai,"qsort comparator (flag then +4 then +0); ps2name=CB3AIDriver::_CalcDifficultyIndexQSortCallback(const void*,const void*)"
+0x001746F0,CRoadSeg::Func1746F0,function,thiscall,medium,n1_ai,"cross(up, 0x174740 vector) ret 8"
 0x00173C40,RoadRangeClear,function,custom(al edx stack),medium,n1_ai,no node of kind 5 in count nodes of track slot
-0x00173C60,CRoadTrack::ClearAhead,function,custom(edi ecx edx),medium,n1_ai,loops over nodes flags&7==5
+0x00173C60,CRoadTrack::ClearAhead,function,custom(edi ecx edx),medium,n1_ai,"loops over nodes flags&7==5; ps2name=CB3AILane::LaneIsDriveable(const CB3AILaneStruct*,unsigned short,unsigned short)"
 0x00174A50,CRoadSeg::IsBefore,function,custom(eax esi stack),medium,n1_ai,node a ahead of b on track (half length when looped)
 0x00174FE0,RoadNextOnLink,function,custom(eax ecx edi),medium,n1_ai,follows link to next segment/node
 0x00175360,CRoadSeg::Step,function,custom(eax ecx stack),medium,n1_ai,wraps 0x1752A0
-0x00178190,CAIPlanner::UpdateRoadDistance,function,custom(ebx),medium,n1_ai,+0x1DC = 0x175930(seg +0x1D4, node +0x210, &+0x200)
-0x00178AA0,CAIPathState::GetDirection,function,custom(ecx eax),medium,n1_ai,returns +0x70 or +0x10 by +0x151
-0x0060EA2C,g_roadSegs,data,,medium,n1_ai,8-byte CRoadSeg table (id, track ptr) inside g_entityMgr
-0x0040A8C0,g_vecUp,data,,medium,n1_ai,(0,1,0,0)
+0x00178190,CAIPlanner::UpdateRoadDistance,function,custom(ebx),medium,n1_ai,"+0x1DC = 0x175930(seg +0x1D4, node +0x210, &+0x200)"
+0x00178AA0,CAIPathState::GetDirection,function,custom(ecx eax),medium,n1_ai,returns +0x70 or +0x10 by +0x151; ps2name=CB3AITargetSpline::GetTargetPosition()
+0x0060EA2C,g_roadSegs,data,,medium,n1_ai,"8-byte CRoadSeg table (id, track ptr) inside g_entityMgr"
+0x0040A8C0,g_vecUp,data,,medium,n1_ai,"(0,1,0,0)"
 0x00054610,CStrikeIcon::IsDone,func,this=eax ret int,medium,src/hud/strikeout.cpp,MATCH
 0x00056550,StrikeIconRunning,func,cdecl stack icon,medium,src/hud/strikeout.cpp,MATCH
 0x00054B20,CStrikeWidget::Update,func,slot 0 ret 4,medium,src/hud/strikeout.cpp,MATCH
@@ -1746,7 +1746,7 @@ address,name,kind,convention,confidence,source,notes
 0x000FE5C0,CNetSession::Func_FE5C0,function,thiscall,medium,n2_net,set player byte +0x4D79=3
 0x001027C0,CNetPlayer::Func_1027C0,function,thiscall,medium,n2_net,clears two 6-byte tables at +0x4D8D/+0x4D93
 0x00102470,CNetPlayerVt::Reset,function,thiscall(virtual slot 1),high,n2_net,vtable 0x3AC6E8
-0x00197720,CRaceProgress::LinkRacer,function,thiscall(ecx;eax=racer),low,n2_score,
+0x00197720,CRaceProgress::LinkRacer,function,thiscall(ecx;eax=racer),low,n2_score,ps2name=CB3Score::RegisterNetworkGrinding(CB3RaceCar*)
 0x001941C0,CRaceProgress::EitherMet,function,thiscall(ecx;eax=other),low,n2_score,
 0x00198190,CRaceProgress::TimeSinceMarkA,function,thiscall(eax;stack float ret 4),low,n2_score,
 0x001981D0,CRaceProgress::TimeSinceMarkB,function,thiscall(eax;stack float ret 4),low,n2_score,
@@ -1939,7 +1939,7 @@ address,name,kind,convention,confidence,source,notes
 0x001C9C30,CBankSlots::Layout,function,thiscall(ecx; ret 4),high,p4_cg1,assigns consecutive offsets to slots (offset=sum of sizes)
 0x001CA220,CListenerSet::Release,function,custom(ebx=this),high,p4_cg1,frees listener handles via 0x1F5F30
 0x001CBA10,FadeOutStream,function,custom(eax=voice;dl=flag),high,p4_cg1,stream state 6 (faded out)
-0x001CC260,MakeSoundPath,function,custom(esi=name;stack dir ext out p4),med,p4_cg1,"sprintf(""%s%s%s""",dir,langdir,ext)
+0x001CC260,MakeSoundPath,function,custom(esi=name;stack dir ext out p4),med,p4_cg1,"sprintf(""%s%s%s"",dir,langdir,ext)"
 0x001CD880,CVoiceSlotPool::Alloc,function,custom(eax=this),high,p4_cg1,pops a free voice index and sets in-use bit
 0x001CDB70,CVoiceSlotPool::SetPaused,function,thiscall-stack(this; bl=paused; ret 4),high,p4_cg1,pauses/resumes 0x8C voices and 16 streams
 0x001CE000,CSoundFormatHolder::FormatTime,function,custom(eax=this),med,p4_cg1,(8/bits)*size converted to int
@@ -1947,7 +1947,7 @@ address,name,kind,convention,confidence,source,notes
 0x001CB250,PoolStreamSetPaused,function,custom(eax=stream;cl=paused),med,p4_cg1,callee of SetPaused (not decompiled)
 0x001CC130,BuildLangDir,function,cdecl+eax+esi,med,p4_cg1,callee of MakeSoundPath (not decompiled)
 0x001C1670,CFeNode::ApplyClip,function,thiscall(ecx; ret 4),med,p4_cg1,callee of SaveRect (not decompiled)
-0x001F5F30,RwAudioFree,function,cdecl,med,p4_cg1,3 args (handle,0,0)
+0x001F5F30,RwAudioFree,function,cdecl,med,p4_cg1,"3 args (handle,0,0)"
 0x003F7BD4,g_audioLangA,data,,med,p4_cg1,byte
 0x003F7BD5,g_audioLangB,data,,med,p4_cg1,byte
 0x000ADEE0,COnlineScreen3AC0F0::ResumeFromState3,func,this=eax,matched,frontend/online/C_vt_003AC0F0,"state 3 -> 1; m_w0F40.Func_CDDD0(false,1)"
@@ -2028,8 +2028,8 @@ address,name,kind,convention,confidence,source,notes
 0x00063B00,FeStartScreenBack,func,custom(fade=EAX result=ECX flag=DL),medium,p5_fe,non-inlined OnlineScreenBack: sets g_fe_557A68 etc phase 4
 0x00099B20,COnlineScreen3ABECC::Slot0,func,thiscall,medium,p5_fe,virtual slot 0
 0x00098370,COnlineScreen3ABE54::Slot0,func,thiscall,medium,p5_fe,virtual slot 0
-0x0031AAD1,XOnlineFn_31AAD1,func,stdcall,low,p5_fe,XONLINE wrapper (mov ecx,[0x41CC7C]; jmp 31B46C) called with 0
-0x00210CC0,SessionHelper_210CC0,func,cdecl,low,p5_fe,game helper (and esp,-8; sub esp,0xC00) args (g_netSession+0x9344 value,0)
+0x0031AAD1,XOnlineFn_31AAD1,func,stdcall,low,p5_fe,"XONLINE wrapper (mov ecx,[0x41CC7C]; jmp 31B46C) called with 0"
+0x00210CC0,SessionHelper_210CC0,func,cdecl,low,p5_fe,"game helper (and esp,-8; sub esp,0xC00) args (g_netSession+0x9344 value,0)"
 0x001C0790,UpdateUiList,function,cdecl,low,p6_cg1,calls g_uiClock.Update then DrawUiItem per 0x28-byte item; NONMATCHING prologue
 0x001C07F0,DrawUiItem,function,cdecl,med,p6_cg1,recursive; 7 stack args; not decompiled
 0x0049FA98,g_uiClock,data,,likely,p6_cg1,CRaceClock instance used by the 2D UI
@@ -2066,7 +2066,7 @@ address,name,kind,convention,confidence,source,notes
 0x00087C30,CMaskScreenView::PromptConfirm,func,this=eax,matched,p5_fs,
 0x00087CB0,CMaskScreenView::PromptSelect,func,this=eax,matched,p5_fs,
 0x00088720,Func_88720,func,no args,matched,p5_fs,leave-screen (phase 3) + start sound
-0x000892F0,CompareSortRecords,func,cdecl a b,matched,p5_fs,qsort callback (valid byte +0, float key +8)
+0x000892F0,CompareSortRecords,func,cdecl a b,matched,p5_fs,"qsort callback (valid byte +0, float key +8)"
 0x00088CC0,C_vt_003ABEA4::Slot0,func,this=ecx virtual,matched,p5_fs,shared with C_vt_003ABF04 slot 0
 0x0007BDD0,FormatBankText,func,cdecl variadic,matched,p5_fs,text id 0x3B5 via 0x7CC90
 0x0007CC90,FormatTextArgs,func,args=eax out fmt rest=stack cdecl,unverified,p5_fs,formats with integer arg array
@@ -2216,7 +2216,7 @@ address,name,kind,convention,confidence,source,notes
 0x00571098,g_fe_571098,data,float,low,p8_fe,"TU-local 640.0 (XCU init 0x2ABEB0), bar start"
 0x00571118,g_fe_571118,data,float,low,p8_fe,"TU-local = [0x5710C0]*40+4 (XCU init 0x2AC2F0), bar slide"
 0x001A98D0,SVehicleFlags::Func_1A98D0,function,thiscall,medium,p1_dbg,slot 5 of the vehicle vtables; (m_216 != -1 && m_1352) ? 0 : 1
-0x001AAEE0,CompareByFloat4,function,cdecl,medium,p1_dbg,sort callback descending by float at +4
+0x001AAEE0,CompareByFloat4,function,cdecl,medium,p1_dbg,"sort callback descending by float at +4; ps2name=_VehicleDistanceQSortCallback(const void*,const void*)"
 0x001A98F0,EntityMgr_SetName,function,custom(eax=mgr ecx=src),medium,p1_dbg,15-wchar name copy into mgr+0x1984
 0x001AB5F0,EntityMgr_ClearBuffers,function,custom(edx=buf),medium,p1_dbg,clears 0x24DC-byte buffer; returns true
 0x001AA920,EntityMgr_Clock,function,custom(esi=mgr),medium,p1_dbg,starts/stops the race clock from the two stream Follow() results
@@ -2334,7 +2334,7 @@ address,name,kind,convention,confidence,source,notes
 0x00085840,C_vt_003AC0E0::Slot0,func,thiscall,likely,p14_fe,
 0x00085880,C_vt_003AC0E0::Func_85880,func,custom(this=eax;ret 4),guess,p14_fe,not decompiled
 0x00085AC0,C_vt_003AC0E0::Func_85AC0,func,custom(this=edi),guess,p14_fe,not decompiled
-0x00085DB0,C_vt_003AC0E0::Func_85DB0,func,custom(this=esi),guess,p14_fe,not decompiled; sub esp,0x20 + jump table
+0x00085DB0,C_vt_003AC0E0::Func_85DB0,func,custom(this=esi),guess,p14_fe,"not decompiled; sub esp,0x20 + jump table"
 0x0018DFD0,C_vt_003B1204::Slot5,func,this=ecx hidden CVec4 result on stack ret 4,matched,src/vehicle/vehiclemodel.cpp,returns the position at +0x40 (esc4)
 0x001C4320,DrawFeIcon,func,cdecl 5 stack args,likely,include/frontend/fedraw.h,icon draw callback; pairs with FeDrawIconTextAt 0x1C4A00
 0x000ED280,DrawFeIconBox,func,cdecl 5 stack args,guess,include/frontend/fedraw.h,inline box draw callback (widgets_007); pairs with SizeFeIconBox 0xED6A0
@@ -2375,7 +2375,7 @@ address,name,kind,convention,confidence,source,notes
 0x000EA950,C_vt_003AB520::SelectPrev,func,this=eax,likely,p16_fe,list at g_widgetMgr+0x5B58: sel-1 via 0xEAA10 + VERTICAL cue
 0x000EA9B0,C_vt_003AB520::SelectNext,func,this=eax,likely,p16_fe,sel+1 via 0xEAA10 + VERTICAL cue
 0x000EAA10,C_vt_003AB520::Select,func,this=edi index=stack ret 4,likely,p16_fe,clamps index to [0 count-1] and highlights; not decompiled
-0x000EC920,FeFitText,func,stdcall row=eax table=edx narrow+text stack ret 8,likely,p16_fe,copies text to 9-wchar slot 2*row+narrow+15 and trims with "& "; NONMATCHING loop add reg
+0x000EC920,FeFitText,func,stdcall row=eax table=edx narrow+text stack ret 8,likely,p16_fe,"copies text to 9-wchar slot 2*row+narrow+15 and trims with ""& ""; NONMATCHING loop add reg"
 0x000ED090,C_vt_003AB4A8::Func_ED090,func,this=edi panel=cl 5 stack ret 0x14,likely,p16_fe,builds text sprite (+0xC) and optional backing panel (+0x10) at g_widgetMgr+0x49D0
 0x001C32C0,CFeSpriteDef::SetupAnchoredRect,func,this=stack size=eax pivot=ecx ret 0x10,likely,p16_fe,render2d_005; colour rect keeping anchor/pivot; draw 0x1C35B0
 0x00571BC8,g_feTextLimit,data,,likely,p16_fe,float box width limit for FeFitText
@@ -2395,7 +2395,7 @@ address,name,kind,convention,confidence,source,notes
 0x000B5D80,TallyStartRow,func,type=eax arg=ecx tally=edx extra stack ret 4,unverified,frontend/widgets/widgets_002,starts a tally row of C_vt_003AB488 (writes +0xD4 time and +0xD8 duration)
 0x000BD180,C_vt_003AB4E0::Func_BD180,func,this=ebx a=eax 3 stack ret 0xC,unverified,frontend/widgets/C_vt_003AB4E0,lobby widget (re)start; stores mode at +0x234
 0x000C9F50,C_vt_003AB4C0::Func_C9F50,func,this=ecx,unverified,frontend/widgets/C_vt_003AB4C0,EBP frame with and esp
-0x000CA700,C_vt_003AB4C0::Func_CA700,func,this stack ret 0xC,unverified,frontend/widgets/C_vt_003AB4C0,(pos,last) called per playout half from C_vt_003AC0A4::Slot2
+0x000CA700,C_vt_003AB4C0::Func_CA700,func,this stack ret 0xC,unverified,frontend/widgets/C_vt_003AB4C0,"(pos,last) called per playout half from C_vt_003AC0A4::Slot2"
 0x000D6160,ModeTextOn,func,index=eax mode=ecx ret=eax,unverified,frontend/widgets/C_vt_003AB570,returns the text-bank string for the entry in mode 0..3
 0x000D61E0,ModeTextOff,func,index=eax mode=ecx widget stack ret 4,unverified,frontend/widgets/C_vt_003AB570,as 0xD6160 for the other state
 0x000D6320,C_vt_003AB570::Func_D6320,func,this=eax 3 stack mode=ebx ret 0xC,unverified,frontend/widgets/C_vt_003AB570,EBP frame with and esp -16
@@ -2405,3 +2405,85 @@ address,name,kind,convention,confidence,source,notes
 0x000BEA70,CFeLobby::SlotCar,function,custom this=ECX slot=EAX,medium,p19_fe,returns CgsID in EDX:EAX
 0x003A03F8,g_carNameIds,data,int[67],medium,p19_fe,text bank id of each car name
 0x0055927C,g_feFlag_55927C,data,bool,low,p19_fe,car slots pending flag
+0x0004D130,CB3HUDBoostBar::UpdateBoostMessage,func,,ps2-high,ps2map,"ps2sig=CB3HUDBoostBar::UpdateBoostMessage(CB3HUDBoostBar::EMessageType,const CB3ScoreCategory*,float,float)"
+0x00051650,CB3HUDLapTimer::Update,func,,ps2-high,ps2map,ps2sig=CB3HUDLapTimer::Update(float)
+0x00051970,CB3HUDLapTimer::PrepareMedalObjects,func,,ps2-high,ps2map,ps2sig=CB3HUDLapTimer::PrepareMedalObjects()
+0x00052D50,CB3HUDManager::PrepareNormalComponents,func,,ps2-high,ps2map,ps2sig=CB3HUDManager::PrepareNormalComponents()
+0x00056200,CB3HUDPrimaryMessageHandler::CreateScoreObject,func,,ps2-high,ps2map,ps2sig=CB3HUDPrimaryMessageHandler::CreateScoreObject(int)
+0x00056300,CB3HUDPrimaryMessageHandler::UpdateSpinAnimationIn,func,,ps2-high,ps2map,ps2sig=CB3HUDPrimaryMessageHandler::UpdateSpinAnimationIn(CB3HUDPrimaryMessageHandler*)
+0x00056DB0,CB3HUDScore::Prepare,func,,ps2-high,ps2map,"ps2sig=CB3HUDScore::Prepare(int,EHUDAlign,int,int)"
+0x0009EE60,CB3OnlineLobbyPage::Update,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::Update()
+0x0009FC20,CB3OnlineLobbyPage::UpdateKeyboard,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::UpdateKeyboard()
+0x000A05B0,CB3OnlineLobbyPage::UpdateNATData,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::UpdateNATData()
+0x000A07F0,CB3OnlineLobbyPage::UpdateNormalPageMode,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::UpdateNormalPageMode()
+0x000A0BF0,CB3OnlineLobbyPage::UpdateSelectPlayerPageMode,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
+0x000A0EA0,CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
+0x000A1250,CB3OnlineLobbyPage::UpdateBuddyBanningMode,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::UpdateBuddyBanningMode()
+0x000A1C90,CB3OnlineLobbyPage::SetupTableData,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::SetupTableData()
+0x000A3460,CB3OnlineLobbyPage::RebuildList,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::RebuildList()
+0x000A3D80,CB3OnlineLobbyPage::BuildGameOptionsText,func,,ps2-high,ps2map,ps2sig=CB3OnlineLobbyPage::BuildGameOptionsText()
+0x00102810,CB3NetworkPlayer::DealWithShuntsAndSlams,func,,ps2-high,ps2map,ps2sig=CB3NetworkPlayer::DealWithShuntsAndSlams(CUpdateMessageParams*)
+0x0016AAC0,CB3AIArbitrator::Update,func,,ps2-high,ps2map,ps2sig=CB3AIArbitrator::Update(bool)
+0x0016C3B0,CB3AIAvoidance::Prepare,func,,ps2-high,ps2map,ps2sig=CB3AIAvoidance::Prepare()
+0x0016C450,CB3AIAvoidance::Update,func,,ps2-high,ps2map,ps2sig=CB3AIAvoidance::Update()
+0x0016C4B0,CB3AIAvoidance::GenerateTarget,func,,ps2-high,ps2map,ps2sig=CB3AIAvoidance::GenerateTarget()
+0x0016D200,CB3AIAvoidanceMap::Prepare,func,,ps2-high,ps2map,ps2sig=CB3AIAvoidanceMap::Prepare(CB3AICar*)
+0x0016D2F0,CB3AIAvoidanceMap::Update,func,,ps2-high,ps2map,ps2sig=CB3AIAvoidanceMap::Update(bool)
+0x0016EA40,CB3AIAvoidanceMap::CheckTraffic,func,,ps2-high,ps2map,ps2sig=CB3AIAvoidanceMap::CheckTraffic()
+0x0016EC70,CB3AIAvoidanceMap::CheckCrashingTraffic,func,,ps2-high,ps2map,ps2sig=CB3AIAvoidanceMap::CheckCrashingTraffic()
+0x0016F6C0,CB3AIAvoidanceMap::CheckNoGoZones,func,,ps2-high,ps2map,ps2sig=CB3AIAvoidanceMap::CheckNoGoZones()
+0x0016FB50,CB3AIAvoidanceMap::CalcRiskOfPosition,func,,ps2-high,ps2map,"ps2sig=CB3AIAvoidanceMap::CalcRiskOfPosition(const CB3AILane*,unsigned short,GtMathPs2::CGtV3d,float*,float*,float*) const"
+0x0016FCD0,CB3AIAvoidanceMap::GetChannelRisk,func,,ps2-high,ps2map,"ps2sig=CB3AIAvoidanceMap::GetChannelRisk(int,float*,float*,float*) const"
+0x00170100,CB3AIAvoidanceMap::CalculateCarCoverage,func,,ps2-high,ps2map,ps2sig=CB3AIAvoidanceMap::CalculateCarCoverage()
+0x00170260,CB3AIAvoidanceMap::CalculateCarPositionInMap,func,,ps2-high,ps2map,ps2sig=CB3AIAvoidanceMap::CalculateCarPositionInMap(bool)
+0x00170820,CB3AICar::Update,func,,ps2-high,ps2map,ps2sig=CB3AICar::Update()
+0x001718A0,CB3AIDriver::Prepare,func,,ps2-high,ps2map,ps2sig=CB3AIDriver::Prepare()
+0x00171A10,CB3AIDriver::Update,func,,ps2-high,ps2map,ps2sig=CB3AIDriver::Update()
+0x00171BE0,CB3AIDriver::CheckForDrift,func,,ps2-high,ps2map,ps2sig=CB3AIDriver::CheckForDrift()
+0x00171E30,CB3AIDriver::CalculateSteerAngle,func,,ps2-high,ps2map,ps2sig=CB3AIDriver::CalculateSteerAngle()
+0x001724F0,CB3AIDriver::CalculateDesiredSpeed,func,,ps2-high,ps2map,ps2sig=CB3AIDriver::CalculateDesiredSpeed()
+0x001727C0,CB3AIDriver::CalcDifficultyIndex,func,,ps2-high,ps2map,ps2sig=CB3AIDriver::CalcDifficultyIndex()
+0x00172870,CB3AIDriver::GenerateProfile,func,,ps2-high,ps2map,ps2sig=CB3AIDriver::GenerateProfile()
+0x00172FA0,CB3AIDriver::CalcSpeedMatchSpeed,func,,ps2-high,ps2map,ps2sig=CB3AIDriver::CalcSpeedMatchSpeed(float)
+0x001734C0,CB3AIDriver::CalcCatchupSpeed,func,,ps2-high,ps2map,ps2sig=CB3AIDriver::CalcCatchupSpeed(float)
+0x00173CB0,CB3AILane::FindClosestDriveableAILaneSegment,func,,ps2-high,ps2map,"ps2sig=CB3AILane::FindClosestDriveableAILaneSegment(CB3AILane**,unsigned short*,signed char*,GtMathPs2::CGtV3d,signed char)"
+0x00175B10,CB3AITarget::Update,func,,ps2-high,ps2map,ps2sig=CB3AITarget::Update()
+0x00176290,CB3AITarget::UpdateCurrentSegment,func,,ps2-high,ps2map,ps2sig=CB3AITarget::UpdateCurrentSegment()
+0x00176AF0,CB3AITarget::CalculateNextTargetPosition,func,,ps2-high,ps2map,ps2sig=CB3AITarget::CalculateNextTargetPosition()
+0x001778C0,CB3AITarget::CalculateNearEdgePosition,func,,ps2-high,ps2map,"ps2sig=CB3AITarget::CalculateNearEdgePosition(unsigned short,unsigned short,int,GtMathPs2::CGtV3d*,unsigned char*,unsigned short*)"
+0x00177B90,CB3AITarget::CalculateEdgePosition,func,,ps2-high,ps2map,"ps2sig=CB3AITarget::CalculateEdgePosition(unsigned short,unsigned short,int,GtMathPs2::CGtV3d*,unsigned char*,unsigned short*)"
+0x00178310,CB3AITarget::LanesAreSideBySide,func,,ps2-high,ps2map,"ps2sig=CB3AITarget::LanesAreSideBySide(const CB3AILane*,const CB3AILane*,unsigned short,unsigned short) const"
+0x00178D20,CB3AITargetSpline::GetSplineIndices,func,,ps2-high,ps2map,"ps2sig=CB3AITargetSpline::GetSplineIndices(const CB3AILaneStruct*,unsigned short,int*) const"
+0x00178E10,CB3AITargetSpline::CalculateSplineVectors,func,,ps2-high,ps2map,ps2sig=CB3AITargetSpline::CalculateSplineVectors()
+0x0017E8A0,CB3EffectsManager::Construct,func,,ps2-high,ps2map,ps2sig=CB3EffectsManager::Construct()
+0x0017F290,CB3EffectsManager::EndUpdate,func,,ps2-high,ps2map,ps2sig=CB3EffectsManager::EndUpdate()
+0x00181130,CB3EffectsManager::DoVehicleGlass,func,,ps2-high,ps2map,"ps2sig=CB3EffectsManager::DoVehicleGlass(CB3VehiclePhysics*,const CB3EffectsManager::CLighting&)"
+0x00181610,CB3EffectsManager::DoVehicleSteam,func,,ps2-high,ps2map,"ps2sig=CB3EffectsManager::DoVehicleSteam(CB3VehiclePhysics*,float,const CB3EffectsManager::CLighting&)"
+0x00181780,CB3EffectsManager::DoVehicleFire,func,,ps2-high,ps2map,"ps2sig=CB3EffectsManager::DoVehicleFire(CB3VehiclePhysics*,float,const CB3EffectsManager::CLighting&)"
+0x00181900,CB3EffectsManager::UpdateCrashingVehicleEffectsPoints,func,,ps2-high,ps2map,"ps2sig=CB3EffectsManager::UpdateCrashingVehicleEffectsPoints(CB3VehiclePhysics*,const CB3EffectsManager::CLighting&)"
+0x00181A80,CB3EffectsManager::SpawnSparksAlongLine,func,,ps2-high,ps2map,"ps2sig=CB3EffectsManager::SpawnSparksAlongLine(GtMathPs2::CGtV3d,GtMathPs2::CGtV3d,GtMathPs2::CGtV3d,float,float,bool)"
+0x0018B250,CB3GameData::Prepare,func,,ps2-high,ps2map,ps2sig=CB3GameData::Prepare()
+0x00192D70,CB3FinishedScore::Prepare,func,,ps2-high,ps2map,ps2sig=CB3FinishedScore::Prepare(int)
+0x00192EA0,CB3Score::Prepare,func,,ps2-high,ps2map,ps2sig=CB3Score::Prepare(int)
+0x001935F0,CB3Score::Update,func,,ps2-high,ps2map,ps2sig=CB3Score::Update()
+0x00194A80,CB3Score::DetectNonSlamTakedowns,func,,ps2-high,ps2map,ps2sig=CB3Score::DetectNonSlamTakedowns()
+0x00194EE0,CB3Score::DetectAndScoreNearMiss,func,,ps2-high,ps2map,ps2sig=CB3Score::DetectAndScoreNearMiss()
+0x00195490,CB3Score::DetectAndScoreCrashEscape,func,,ps2-high,ps2map,ps2sig=CB3Score::DetectAndScoreCrashEscape()
+0x001959A0,CB3Score::DetectAndScoreTailgating,func,,ps2-high,ps2map,ps2sig=CB3Score::DetectAndScoreTailgating()
+0x00195DD0,CB3Score::DetectNormalNearMiss,func,,ps2-high,ps2map,ps2sig=CB3Score::DetectNormalNearMiss(CB3TrafficVehicle*)
+0x001965F0,CB3Score::DetectCrashNearMiss,func,,ps2-high,ps2map,"ps2sig=CB3Score::DetectCrashNearMiss(const GtMathPs2::CGtMatrix3x4*,const CGtAxisAlignedBox*,int)"
+0x00196940,CB3Score::CalculateScoreForAir,func,,ps2-high,ps2map,ps2sig=CB3Score::CalculateScoreForAir(float)
+0x00196BE0,CB3Score::CalculateScoreForOncoming,func,,ps2-high,ps2map,ps2sig=CB3Score::CalculateScoreForOncoming(float)
+0x00196E10,CB3Score::CalculateScoreForDrift,func,,ps2-high,ps2map,ps2sig=CB3Score::CalculateScoreForDrift(float)
+0x00197040,CB3Score::CalculateScoreForTakedowns,func,,ps2-high,ps2map,ps2sig=CB3Score::CalculateScoreForTakedowns()
+0x00197430,CB3Score::UpdateTakeDownStats,func,,ps2-high,ps2map,ps2sig=CB3Score::UpdateTakeDownStats(CB3CrashStartInfo*)
+0x00197680,CB3Score::RegisterNetworkSlam,func,,ps2-high,ps2map,"ps2sig=CB3Score::RegisterNetworkSlam(CB3RaceCar*,float,bool)"
+0x001976D0,CB3Score::RegisterNetworkTradingPaint,func,,ps2-high,ps2map,"ps2sig=CB3Score::RegisterNetworkTradingPaint(CB3RaceCar*,float,bool)"
+0x001A20F0,CB3TrafficSystem::Update,func,,ps2-high,ps2map,ps2sig=CB3TrafficSystem::Update()
+0x001A7600,CB3TrafficVehicle::InitalisePosition,func,,ps2-high,ps2map,ps2sig=CB3TrafficVehicle::InitalisePosition()
+0x001A8220,CB3TrafficVehicle::InitaliseTrailerPosition,func,,ps2-high,ps2map,ps2sig=CB3TrafficVehicle::InitaliseTrailerPosition()
+0x001A8640,CB3TrafficVehicle::UpdateTrailerPosition,func,,ps2-high,ps2map,ps2sig=CB3TrafficVehicle::UpdateTrailerPosition()
+0x001A9C50,CB3World::Construct,func,,ps2-high,ps2map,ps2sig=CB3World::Construct()
+0x001AA100,CB3World::Prepare,func,,ps2-high,ps2map,ps2sig=CB3World::Prepare()
+0x001AA990,CB3World::Release,func,,ps2-high,ps2map,ps2sig=CB3World::Release()
+0x001AAF00,CB3World::RenderRaceCars,func,,ps2-high,ps2map,"ps2sig=CB3World::RenderRaceCars(int,int)"

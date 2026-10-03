@@ -252,3 +252,17 @@ model functions DNAT_200 dropped; use data symbols (`.bss`/`.data` names and siz
 against the Xbox `.bss` layout (`bss-order.md`); assign virtual-slot names through vtable slot order
 (reverse tree order of `__vt__` children) for classes whose slot counts match; match `Unreferenced`
 symbols against Xbox functions with no PS2 counterpart.
+
+## Applied (2026-10-03): high-confidence names in symbols.csv
+
+`python tools/ps2apply.py [--level high|medium]` writes proposals into `config/symbols.csv` as metadata only; it renames no source. Reruns are idempotent.
+- Addresses with no row get a new row with confidence `ps2-high`, source `ps2map`, and `ps2sig=<full signature>`.
+- Rows we had already named get a `ps2sig=` note (same method) or a `ps2name=` note (our name was invented).
+
+First run: 116 high proposals gave 82 new rows, 3 matching names and 31 differing names. The differing ones are almost all classes we had invented. Examples:
+- `CTimerWidget` is really `CB3HUDTimer`;
+- `CWorldEnv` is really `CB3GameData`;
+- `COnlineScreen3ABF34` is really `CB3OnlineLobbyPage`;
+- `CRaceProgress::LinkRacer`/`SetResult` are really `CB3Score::RegisterNetworkGrinding`/`HandleCrashStart`.
+
+Renaming those classes in `src/` is left to a consolidation pass, when no batch agents are editing.
