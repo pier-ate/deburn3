@@ -21,36 +21,18 @@ void __stdcall OnlineListOpenOn(void *list, void *settings)
 {
     CONV_STACK(list);
     CONV_STACK(settings);
-    int a = g_sink[10], b = g_sink[11], c = g_sink[12], d = g_sink[13];
     g_sink[0] = (int)list + (int)settings;
+    W4A_NEEDS_ALIGNED();
     g_clob();
-    g_sink[1] = a;
-    g_clob();
-    g_sink[2] = b + c;
-    g_sink[3] = d + a;
-    g_sink[4] = c + b;
-    g_clob();
-    g_sink[5] = d;
-    g_sink[6] = a + c + d;
-    g_sink[7] = b - a;
 }
 
 // 0xAF4D0: this on the stack (ret 4).
 bool COnlineScreen3ABDEC::Activate()
 {
     CONV_STACK_THIS();
-    int a = g_sink[10], b = g_sink[11], c = g_sink[12], d = g_sink[13];
     g_sink[1] = (int)this;
+    W4A_NEEDS_ALIGNED();
     g_clob();
-    g_sink[1] = a;
-    g_clob();
-    g_sink[2] = b + c;
-    g_sink[3] = d + a;
-    g_sink[4] = c + b;
-    g_clob();
-    g_sink[5] = d;
-    g_sink[6] = a + c + d;
-    g_sink[7] = b - a;
     return true;
 }
 
@@ -59,6 +41,7 @@ bool COnlineScreen3AC084::Activate(CgsID vehicle)
 {
     g_sink[2] = (int)this;
     g_sink[3] = (int)vehicle;
+    W4A_NEEDS_ALIGNED();
     g_clob();
     return true;
 }
@@ -68,6 +51,7 @@ void COnlineScreen6E20::Open(CgsID vehicle)
 {
     g_sink[4] = (int)this;
     g_sink[5] = (int)vehicle;
+    W4A_NEEDS_ALIGNED();
     g_clob();
 }
 
@@ -85,6 +69,7 @@ void __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
 // 0xB2520: this=ESI (kept), calls out.
 void COnlineScreenSelection::Func_B2520()
 {
+    W4A_NEEDS_ALIGNED();
     g_clob();
     g_sink[7] = m_04;
     g_clob();
@@ -110,6 +95,27 @@ bool FlowState108_6F690(int result, C_vt_003AC108 *state);
 bool FlowState108_6F470(C_vt_003AC108 *state, int result);
 bool FlowState108_6F500(int result, C_vt_003AC108 *state);
 
+static __declspec(noinline) void ExtraCallerA(int b)
+{
+    CgsID v = g_sink[b];
+    OnlineListOpenOn((void *)&g_sink[b], (void *)&g_sink[b + 1]);
+    reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC)->Activate();
+    reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500)->Activate(v);
+    reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(v + 1);
+    OnlineSettingsOpen(&g_screenMgr.m_s6E40, b, v + 2);
+    reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_sC9C0)->Func_B2520();
+}
+static __declspec(noinline) void ExtraCallerB(int b)
+{
+    CgsID v = g_sink[b + 2];
+    reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_sC9C0)->Func_B2520();
+    OnlineSettingsOpen(&g_screenMgr.m_s6E40, b + 1, v);
+    reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(v + 3);
+    reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500)->Activate(v + 4);
+    reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC)->Activate();
+    OnlineListOpenOn((void *)&g_sink[b + 3], (void *)&g_sink[b + 4]);
+}
+
 extern "C" __declspec(dllexport) int HarnessEntry(int sel, int b)
 {
     C_vt_003AC108 *s = &g_state6D8;
@@ -120,6 +126,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(int sel, int b)
     case 3: return FlowState108_6F690(b, s);
     case 4: return FlowState108_6F470(s, b);
     case 5: return FlowState108_6F500(b, s);
+    case 6: ExtraCallerA(b); break;
+    case 7: ExtraCallerB(b); break;
     }
     return 0;
 }

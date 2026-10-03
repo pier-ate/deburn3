@@ -2352,3 +2352,19 @@ address,name,kind,convention,confidence,source,notes
 0x00108F90,Mat3Transpose,func,custom(eax),low,p3_trf,in-place 3x3 transpose (stand-in only)
 0x00109040,Mat3Mul,func,custom(eax ret slot edx stack),low,p3_trf,3x3 matrix product a*b (stand-in only)
 0x0012FEE0,CPartEffects::Func_12FEE0,func,custom(eax stack stack),low,p3_trf,binds effects object to def and damage state (stand-in only)
+0x0006F760,FlowState108_6F760,func,eax=result,likely,p15_fe,C_vt_003AC108 result handler (sets state 5B0 / 6F8)
+0x0006F700,FlowState108_6F700,func,eax=result esi=state,likely,p15_fe,C_vt_003AC108 handler (m_pick 4)
+0x0006F620,FlowState108_6F620,func,eax=result esi=state,likely,p15_fe,C_vt_003AC108 handler (m_pick 5; case 3 opens 0xB4650)
+0x0006F690,FlowState108_6F690,func,eax=result esi=state,likely,p15_fe,C_vt_003AC108 handler (m_pick 6; case 3 = AC084::Activate)
+0x0006F470,FlowState108_6F470,func,eax=state ecx=result,likely,p15_fe,C_vt_003AC108 handler
+0x0006F500,FlowState108_6F500,func,eax=result ecx=state,likely,p15_fe,C_vt_003AC108 handler (NONMATCHING branch order)
+0x0006EBA0,FlowState164_6EBA0,func,eax=result state=stack ret 4,likely,p15_fe,C_vt_003AC164 handler: opens g_screenMgr+0xD020
+0x0006EA50,FlowState164_6EA50,func,eax=result state=stack ret 4,likely,p15_fe,C_vt_003AC164 handler: state 928 / ABDFC activate
+0x0006EE90,FlowState17C_ShowEventPrompt,func,eax=state,likely,p15_fe,C_vt_003AC17C sub-state 2 prompt (also called from 0x6ECC0)
+0x0006EC60,FlowState17C_6EC60,func,eax=result state=stack ret 4,likely,p15_fe,C_vt_003AC17C handler
+0x0006ED80,FlowState17C_6ED80,func,eax=result,likely,p15_fe,C_vt_003AC17C handler: leaves + CXNetLink::Disconnect (tail jmp)
+0x000ADFE0,OnlineListOpenOn,func,stdcall (list settings) ret 8,likely,p15_fe,online list screen open on g_screenMgr+0xBDA0
+0x000B4650,COnlineScreen6E20::Open,func,this=eax vehicle=stack ret 8,likely,p15_fe,sibling of AC084::Activate; this = g_screenMgr+0x6E20
+0x000B0460,OnlineSettingsOpen,func,stdcall (screen mode vehicle) ret 0x10,likely,p15_fe,settings screen g_screenMgr+0x6E40 open (mode 5/6)
+0x000B2520,COnlineScreenSelection::Func_B2520,func,this=esi,likely,p15_fe,g_screenMgr+0xC9C0 no-arg call
+0x000AB850,OnlineFriendsActivate,func,this=eax,likely,p15_fe,activation of g_screenMgr+0xD020 (C_vt_003AC0F0); uses an ebp frame

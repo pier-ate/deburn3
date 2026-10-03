@@ -318,6 +318,7 @@ public:
     // 0xE2D80 (this ESI, list ECX, items EDX): a list of menu entries (W4C: added).
     void Setup(struct CFeListPos *list, struct CMenuItem *items);
     void Func_E3980();                                      // 0xE3980 (this ECX) (W4C: added)
+    void Init();                                            // 0xE2D30 (this EAX; p15_fe added)
 private:
     char m_data[0x50];
 };
