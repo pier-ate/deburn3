@@ -16,7 +16,7 @@ for r in rows: by[r['tu']].append(r)
 # smallest functions first across TUs, at most 3 TUs per batch (cost per match grows with size)
 batch=[]; tus=set()
 for r in sorted(rows,key=lambda r:int(r['size'])):
-    if r['tu'] not in tus and len(tus)>=(2 if os.environ.get('NEW') else 3): continue
+    if r['tu'] not in tus and len(tus)>=int(os.environ.get('MAXTUS', 2 if os.environ.get('NEW') else 3)): continue
     batch.append(r); tus.add(r['tu'])
     if len(batch)>=n: break
 json.dump(batch,open(f'build/batch_{name}.json','w'),indent=1)
