@@ -1,0 +1,87 @@
+// The AI's road graph (config/tu_split.csv tu 472, src/ai/ai_016.cpp, 0x1718A0-0x179760). A road
+// segment ("CRoadSeg", 8 bytes) lives in a table at 0x0060EA2C (inside the entity manager object
+// 0x60EA00); each points at a track (an array of 10-byte nodes). Names are placeholders.
+#ifndef AI_AIROAD_H
+#define AI_AIROAD_H
+
+#include "core/vec4.h"
+
+struct CRoadNode                        // 10 bytes
+{
+    unsigned char  m_pad00[3];
+    unsigned char  m_flags;             // +0x03 (flags & 7) == 5 blocks
+    unsigned char  m_seg[2];            // +0x04 segment reached along link 0/1 (0xFF = none)
+    unsigned short m_next[2];           // +0x06 node reached along link 0/1
+};
+
+struct CRoadTrack
+{
+    void          *m_points;            // +0x00 (read by 0x174740)
+    int            m_04;
+    CRoadNode     *m_nodes;             // +0x08
+    unsigned short m_count;             // +0x0C
+    bool           m_loops;             // +0x0E
+
+    // 0x173C60 (ai_016; this=EDI, from=ECX, count=EDX): true if none of the `count` nodes from
+    // `from` (wrapping on a looped track) is of kind 5.
+    bool ClearAhead(unsigned short from, unsigned short count);
+};
+
+struct CRoadSeg
+{
+    unsigned char m_id;                 // +0x00
+    char          m_pad01[3];
+    CRoadTrack   *m_track;              // +0x04
+
+    bool      IsBefore(unsigned short a, unsigned short b); // 0x174A50 (this=EAX, a on the stack, b=ESI; ret 4)
+    void      Func1746F0(unsigned short node, CVec4 *out);  // 0x1746F0 (this=ECX, ret 8)
+    CRoadSeg *Step(unsigned short *node, int link);         // 0x175360 (this=EAX, node=ECX, link on the stack; ret 4)
+
+    // Callees in ai_016 that are not decompiled yet.
+    // 0x1752A0: this=EAX, node=EDX, four stack args (ret 0x10).
+    // 0x174740: node=EAX, this and out on the stack (ret 8); aligned frame.
+    void Point(unsigned short node, CVec4 *out);
+    // 0x175930: this=EDI, node=ESI, pos and a float on the stack (ret 8); returns XMM0.
+    float Distance(unsigned short node, CVec4 *pos, float f);
+};
+extern CRoadSeg g_roadSegs[];           // 0x0060EA2C
+
+// 0x174FE0 (ai_016): link=EAX, seg=ECX, node=EDI; returns the segment reached (0 = none).
+CRoadSeg *RoadNextOnLink(int link, CRoadSeg *seg, unsigned short *node);
+
+// 0x173C40 (ai_016): slot in AL, count in EDX, start on the stack (cdecl).
+bool RoadRangeClear(unsigned char slot, unsigned short count, int start);
+void __stdcall RoadFind(unsigned short node, CRoadSeg *seg, int link, unsigned char *outSeg, unsigned short *outNode, bool fwd);   // 0x1752A0 (seg=EAX, node=EDX)
+
+extern CVec4 g_vecUp;                   // 0x0040A8C0 (0, 1, 0, 0)
+
+// Four floats copied as plain dwords (no 16-byte alignment).
+struct CVec4Raw { float x, y, z, w; };
+
+// The path state at CAIPlanner+0x10 (ai_005's m_path); only what 0x178AA0 reads.
+struct CAIPathState
+{
+    char   m_pad00[0x10];
+    CVec4  m_10;                        // +0x10
+    char   m_pad20[0x70 - 0x20];
+    CVec4  m_70;                        // +0x70
+    char   m_pad80[0x151 - 0x80];
+    bool   m_151;                       // +0x151 selects m_70 over m_10
+
+    CVec4Raw GetDirection();            // 0x178AA0 (this=ECX, hidden return slot in EAX)
+
+};
+
+// 0x178AA0 (ai_016): out=EAX, s=ECX (the planner's path, planner+0x10).
+
+
+// An entry of the planner's sort (0x172780 is its qsort comparator).
+struct CAISortEntry
+{
+    int  m_0;
+    int  m_4;
+    bool m_8;
+};
+int CompareSortEntries(const CAISortEntry *a, const CAISortEntry *b);   // 0x172780 (cdecl)
+
+#endif

@@ -1,0 +1,105 @@
+// Harness driver for src/ai/ai_016.cpp: call sites shaped like the originals, stand-ins for the
+// callees that are not decompiled.
+#include "ai/airoad.h"
+#include "ai/aiplanner.h"
+#include "common/conv.h"
+#include "common/pin.h"
+
+CRoadSeg g_roadSegs[256];               // 0x0060EA2C (inside the entity manager)
+CVec4 g_vecUp;                          // 0x0040A8C0
+void *volatile harness_escape[] = { g_roadSegs, &g_vecUp };
+static void (*volatile g_fp)();
+volatile int g_sink;
+int g_x, g_sh;
+volatile float g_fsink;
+CVec4 *volatile g_vsink;
+
+// 0x1752A0: this in EAX, node in EDX, four stack args, ret 0x10.
+void __stdcall RoadFind(unsigned short node, CRoadSeg *seg, int link, unsigned char *outSeg, unsigned short *outNode, bool fwd)
+{
+    CONV_STACK(link); CONV_STACK(outSeg); CONV_STACK(outNode); CONV_STACK(fwd);
+    g_x <<= g_sh;
+    g_sink = node;
+    g_sink = (int)seg;
+    *outSeg = seg->m_id;
+    *outNode = node;
+    g_fp();
+}
+
+// 0x174740: node in EAX, this and out on the stack, ret 8; aligned frame.
+void CRoadSeg::Point(unsigned short node, CVec4 *out)
+{
+    CONV_STACK_THIS(); CONV_STACK(out);
+    g_sink = node;
+    CVec4 keep;
+    g_vsink = &keep;
+    g_fp();
+    out->x = 1.0f;
+    out->v = _mm_setzero_ps();
+}
+
+// 0x175930: this in EDI, node in ESI, pos and a float on the stack, ret 8.
+float CRoadSeg::Distance(unsigned short node, CVec4 *pos, float f)
+{
+    CONV_STACK(pos); CONV_STACK(f);
+    g_fp();
+    g_sink = (int)this;
+    g_sink = node;
+    g_fp();
+    g_sink = m_id;
+    g_sink = node;
+    return pos->x + f;
+}
+
+// 0x175b10: `mov edx,1; push start; call 0x173c40` with the slot in AL.
+extern "C" __declspec(dllexport) void HarnessEntry(unsigned char slot, unsigned short start)
+{
+    if (RoadRangeClear(slot, 1, start))
+        g_sink = 1;
+}
+
+// 0x175fa5: this=EAX (edi), a pushed, b in ESI.
+extern "C" __declspec(dllexport) void HarnessEntry2(CRoadSeg *seg, unsigned short *a, unsigned short *b)
+{
+    if (seg->IsBefore(*a, *b))
+        g_sink = 2;
+}
+
+// 0x174f60: eax=1, ecx=this, edi=&node.
+extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry3(CRoadSeg *seg, unsigned short n)
+{
+    unsigned short node = n;
+    CRoadSeg *r = RoadNextOnLink(1, seg, &node);
+    g_sink = node;
+    return r;
+}
+
+// 0x15f7d6: eax=seg, ecx=&node, push link.
+extern "C" __declspec(dllexport) void HarnessEntry4(CRoadSeg *seg, unsigned short n, int link)
+{
+    unsigned short node = n;
+    CRoadSeg *r = seg->Step(&node, link);
+    g_sink = (int)r->m_track;
+    g_sink = node;
+}
+
+// 0x176e33: this=EBX.
+extern "C" __declspec(dllexport) void HarnessEntry5(CAIPlanner *p)
+{
+    p->UpdateRoadDistance();
+}
+
+// 0x16ac10: this=ECX, out=EAX.
+extern "C" __declspec(dllexport) void HarnessEntry6(CAIPathState *s, CVec4Raw *out)
+{
+    *out = s->GetDirection();
+}
+
+// 0x16d821: this=ECX, push node, push &out.
+extern "C" __declspec(dllexport) void HarnessEntry7(CRoadSeg *seg, unsigned short n, CVec4 *out)
+{
+    seg->Func1746F0(n, out);
+}
+
+// 0x172780 is a callback (qsort).
+PIN_FUNC(CompareSortEntries);

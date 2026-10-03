@@ -1,0 +1,65 @@
+// Harness driver for src/ai/C_vt_003B1204.cpp.
+#include "ai/aidriver.h"
+#include "game/racers.h"
+#include "common/conv.h"
+
+CRaceState g_raceState;                 // 0x0073A184
+float g_worldTime;                      // 0x0060EA20
+float *volatile g_worldTimePin = &g_worldTime;
+static void (*volatile g_fp)();
+volatile int g_sink;
+
+// Virtual slots (placeholders; the vtable must stay alive).
+void C_vt_003B1204::Slot0() { g_fp(); }
+void C_vt_003B1204::Slot1() { g_fp(); g_sink = 1; }
+void C_vt_003B1204::Slot3(int a) { g_fp(); g_sink = a; }
+void C_vt_003B1204::Slot5(int a) { g_fp(); g_sink = a + 1; }
+void C_vt_003B1204::Slot6() { g_fp(); g_sink = 2; }
+void C_vt_003B1204::Slot7() { g_fp(); g_sink = 3; }
+void C_vt_003B1204::Slot8(int a) { CONV_STACK(a); g_fp(); g_sink = a + 4; }
+
+// 0x18DD20: this=ECX, caller-pop.
+void C_vt_003B1204::Func_18DD20() { g_sink = m_2464; g_fp(); g_sink = m_2410; g_sink = m_2464; }
+
+// 0x1709F0: both on the stack, ret 8.
+void __stdcall C_vt_003B1204::Func_1709F0(C_vt_003B1204 *d, bool toPoint)
+{
+    CONV_STACK(d); CONV_STACK(toPoint);
+    g_fp();
+    g_sink = toPoint + d->m_1920;
+}
+
+// 0x179760 (ai_017), the real body (this=EAX); needs ResetLanes (ai_016 0x176090).
+void CAIPlanner::ResetLanes()
+{
+    m_1f8 = 2;
+    m_1fc = 2;
+    m_node218 = m_node;
+    m_node210 = m_node;
+    m_1f4 = 5;
+    m_1f3 = 0;
+    m_214 = -1;
+    m_216 = -1;
+    m_2a4 = -1;
+    m_2a6 = -1;
+    m_220.v = _mm_setzero_ps();
+    m_230.v = _mm_setzero_ps();
+    m_240.v = _mm_setzero_ps();
+    for (int i = 0; i < 3; i++) {
+        m_260[i] = -1;
+        m_264[i] = -1;
+        m_26c[i] = 16;
+    }
+    m_250.v = _mm_setzero_ps();
+}
+#include "../../src/ai/ai_017.cpp"
+
+C_vt_003B1204 g_driver;
+
+// 0x1708e4: `call 0x1714c0` with this=ECX.
+extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B1204 *d)
+{
+    d->Update1714C0();
+}
+extern "C" __declspec(dllexport) void HarnessEntry2(C_vt_003B1204 *d) { d->Slot2(); }
+extern "C" __declspec(dllexport) void HarnessEntry3(C_vt_003B1204 *d) { d->Slot4(); }

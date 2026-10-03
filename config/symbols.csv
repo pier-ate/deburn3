@@ -1706,3 +1706,17 @@ address,name,kind,convention,confidence,source,notes
 0x0011BC60,CVehicle::Func_11BC60,func,"a=eax this=esi",likely,,"called from Refresh with 0"
 0x001239C0,CVehicle::Func_1239C0,func,"this on stack ret 4",likely,,"called from Refresh"
 0x00123FD0,CVehicle::Func_123FD0,func,"this,dt on stack ret 8",likely,,"called from Refresh with g_frameTime"
+0x00170990,C_vt_003B1204::Slot2,function,thiscall,medium,n1_ai,resets +0x2410=0xFF and +0x2464=0x18 after 0x18DD20
+0x001709B0,C_vt_003B1204::Slot4,function,thiscall,medium,n1_ai,restart: 0x1709F0 then CAIPlanner::Reset at +0x1A00
+0x001714C0,C_vt_003B1204::Update1714C0,function,custom(ecx),medium,n1_ai,calls vslot 8(0) when +0x19A8 set
+0x00172780,CompareSortEntries,function,cdecl,medium,n1_ai,qsort comparator (flag then +4 then +0)
+0x001746F0,CRoadSeg::Func1746F0,function,thiscall,medium,n1_ai,cross(up, 0x174740 vector) ret 8
+0x00173C40,RoadRangeClear,function,custom(al edx stack),medium,n1_ai,no node of kind 5 in count nodes of track slot
+0x00173C60,CRoadTrack::ClearAhead,function,custom(edi ecx edx),medium,n1_ai,loops over nodes flags&7==5
+0x00174A50,CRoadSeg::IsBefore,function,custom(eax esi stack),medium,n1_ai,node a ahead of b on track (half length when looped)
+0x00174FE0,RoadNextOnLink,function,custom(eax ecx edi),medium,n1_ai,follows link to next segment/node
+0x00175360,CRoadSeg::Step,function,custom(eax ecx stack),medium,n1_ai,wraps 0x1752A0
+0x00178190,CAIPlanner::UpdateRoadDistance,function,custom(ebx),medium,n1_ai,+0x1DC = 0x175930(seg +0x1D4, node +0x210, &+0x200)
+0x00178AA0,CAIPathState::GetDirection,function,custom(ecx eax),medium,n1_ai,returns +0x70 or +0x10 by +0x151
+0x0060EA2C,g_roadSegs,data,,medium,n1_ai,8-byte CRoadSeg table (id, track ptr) inside g_entityMgr
+0x0040A8C0,g_vecUp,data,,medium,n1_ai,(0,1,0,0)
