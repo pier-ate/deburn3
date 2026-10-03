@@ -13,6 +13,7 @@ public:
     void Slot0(int arg);                // 0xC2DF0 (this=ECX, ret 4)
     void Release();                     // 0x20CD0 (the shared empty slot)
 
+    void Init();                        // 0xC2D90 (this=EAX; p16_fe): registers the widget (2 layers), clears the badge slots
     void Reset();                       // 0xC2ED0 (this on the stack, ret 4): frees everything
     void CreateEntry(int slot, int car);    // 0xC2FC0 (this=EBX, both on the stack, ret 8)
     void FreeEntry(unsigned char slot);           // 0xC3260 (this=ESI, slot=EBX)

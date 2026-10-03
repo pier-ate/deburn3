@@ -1,0 +1,13 @@
+// 0xEC920 (widgets_007, p16_fe): copies a menu string into one of the 9-character slots of a
+// per-row string table and cuts it with a trailing "& " when it is wider than the box.
+#ifndef FRONTEND_FETEXTFIT_H
+#define FRONTEND_FETEXTFIT_H
+
+// row=EAX, table=EDX (slots of 9 wide characters, slot 2*row + narrow + 15), the narrow flag and
+// the text on the stack (ret 8). Returns the original text if it fits, else the cut copy.
+const unsigned short * __stdcall FeFitText(int row, unsigned short (*table)[9], int narrow, const unsigned short *text);
+
+extern float g_feTextLimit;            // 0x00571BC8 (box width, 20-unit pixels)
+extern float g_feTextLimitNarrow;      // 0x00571B6C
+
+#endif

@@ -2368,3 +2368,15 @@ address,name,kind,convention,confidence,source,notes
 0x000B0460,OnlineSettingsOpen,func,stdcall (screen mode vehicle) ret 0x10,likely,p15_fe,settings screen g_screenMgr+0x6E40 open (mode 5/6)
 0x000B2520,COnlineScreenSelection::Func_B2520,func,this=esi,likely,p15_fe,g_screenMgr+0xC9C0 no-arg call
 0x000AB850,OnlineFriendsActivate,func,this=eax,likely,p15_fe,activation of g_screenMgr+0xD020 (C_vt_003AC0F0); uses an ebp frame
+0x00067E50,C_vt_003AC104::OnMessage,func,thiscall,likely,p16_fe,virtual slot 0 flow state g_menuFlow+0x2B0; ENTER activates g_screenMgr+0xFF0 via 0x7B730
+0x0007B730,C_vt_003ABE24::Activate,func,this=stack ret 4,likely,p16_fe,screen at g_screenMgr+0xFF0; sets g_feCurrentScreen
+0x000806D0,C_vt_003ABF44::Func_806D0,func,this=stack ret 4,likely,p16_fe,reopens prompt widget g_widgetMgr+0xD80 for cursor word at +8
+0x000C2D90,C_vt_003AB4B8::Init,func,this=eax,likely,p16_fe,registers widget (2 layers) at g_widgetMgr+0x5E20; belongs to C_vt_003AB4B8 not AB5B8
+0x000EA950,C_vt_003AB520::SelectPrev,func,this=eax,likely,p16_fe,list at g_widgetMgr+0x5B58: sel-1 via 0xEAA10 + VERTICAL cue
+0x000EA9B0,C_vt_003AB520::SelectNext,func,this=eax,likely,p16_fe,sel+1 via 0xEAA10 + VERTICAL cue
+0x000EAA10,C_vt_003AB520::Select,func,this=edi index=stack ret 4,likely,p16_fe,clamps index to [0 count-1] and highlights; not decompiled
+0x000EC920,FeFitText,func,stdcall row=eax table=edx narrow+text stack ret 8,likely,p16_fe,copies text to 9-wchar slot 2*row+narrow+15 and trims with "& "; NONMATCHING loop add reg
+0x000ED090,C_vt_003AB4A8::Func_ED090,func,this=edi panel=cl 5 stack ret 0x14,likely,p16_fe,builds text sprite (+0xC) and optional backing panel (+0x10) at g_widgetMgr+0x49D0
+0x001C32C0,CFeSpriteDef::SetupAnchoredRect,func,this=stack size=eax pivot=ecx ret 0x10,likely,p16_fe,render2d_005; colour rect keeping anchor/pivot; draw 0x1C35B0
+0x00571BC8,g_feTextLimit,data,,likely,p16_fe,float box width limit for FeFitText
+0x00571B6C,g_feTextLimitNarrow,data,,likely,p16_fe,float box width limit (narrow) for FeFitText

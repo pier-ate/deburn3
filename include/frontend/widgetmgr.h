@@ -77,6 +77,8 @@ public:
     // g_feArrowsEnabled is set.
     void SetArrows(int which);
     void Func_ED140();                  // 0xED140 (this ECX) (W4C: added; placeholder name)
+    // 0xED090 (this=EDI, arrowsA=CL, five on the stack, ret 0x14) (p16_fe: added, placeholder name)
+    bool Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox);
 
     void                *m_0c;          // +0x0C the 2D text object
     int                  m_10;          // +0x10
@@ -202,6 +204,10 @@ public:
     // 0xE9DA0 (this and six arguments on the stack, ret 0x1C): (re)builds the widget.
     void Setup(int a, int b, int c, int d, int e, int f);
     void Init();                        // 0xE9D20 (this=EAX): registers the widget (2 layers), clears its lists
+    // p16_fe (added; placeholder names): +0x60 item count, +0x64 selected index.
+    void Select(int index);             // 0xEAA10 (this=EDI, index on the stack, ret 4): clamps and highlights
+    void SelectPrev();                  // 0xEA950 (this=EAX): one up, with the VERTICAL cue
+    void SelectNext();                  // 0xEA9B0 (this=EAX): one down, with the VERTICAL cue
 private:
     char m_data[0x1bc];
 };

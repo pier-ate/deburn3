@@ -36,7 +36,8 @@ if os.path.exists(bj):
         stem = os.path.splitext(os.path.basename(tu))[0]
         out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "progress.py", ), stem], cwd=ROOT,
                              capture_output=True, text=True).stdout
-        print(out.strip().splitlines()[-3] if out.strip() else f"{tu}: no output")
+        lines = [l for l in out.splitlines() if ".cpp" in l]
+        print(lines[0] if lines else f"{tu}: no harness result (TU not created?)")
     src = "".join(open(os.path.join(ROOT, r), encoding="utf-8", errors="replace").read() for r in {x["tu"] for x in batch}
                   if os.path.exists(os.path.join(ROOT, r)))
     for v in vas:

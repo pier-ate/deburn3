@@ -8,6 +8,21 @@
 #include "game/input.h"
 #include "core/conv.h"
 
+// FUNCTION: 0x000c2d90
+// Registers the widget (2 layers) and clears the two badge slots; the filler strings at +0x50 and
+// +0x150 are emptied too.
+void C_vt_003AB4B8::Init()
+{
+    Register(2);
+    m_backdrop = 0;
+    m_disabled = false;
+    for (char i = 0; i < 2; i++) {
+        m_label[i] = 0;
+        m_frame[i] = 0;
+        Raw<unsigned short>(0x50 + i * 0x100) = 0;
+    }
+}
+
 // FUNCTION: 0x000c2df0 (NONMATCHING 0x2c bytes shorter; the game keeps the slot counter/car in stack slots and calls 0x17750 with EDX; callees unmatched conventions; tried: 1 form)
 // Slot 0: create or free the badge of each local player as their controller goes away or comes
 // back; nothing is shown while every active pad is connected.
