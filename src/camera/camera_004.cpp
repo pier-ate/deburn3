@@ -6,9 +6,12 @@
 #include "frontend/randomunlock.h"
 #include "camera/tracktables.h"
 
-// FUNCTION: 0x00158920  (NONMATCHING: the game inlines FindTrackIndex and GetTrackRegion (camera_001) here; the harness never inlines plain cross-TU functions. With them forced inline the diff drops from 96 to 35 lines)
+// FUNCTION: 0x00158920
+// FindTrackIndex and GetTrackRegion (0x158640/0x1586A0) are expanded here: they were header inlines that
+// the game calls out of line elsewhere (inlining budget, esc9). The harness carries inline copies
+// (harness/camera/camera_004.tables.cpp).
 // Whether any unlocked career event, or any unlocked bonus item, belongs to the region (by the
-// first letter of the track or item name).
+// first letter of the track name, or the 7th letter of the item name).
 bool IsRegionAvailable(int region)
 {
     for (int i = 0; i < kNumEvents; i++) {
@@ -23,17 +26,17 @@ bool IsRegionAvailable(int region)
         CgsIDToString(g_vehicleIds[i], name);
         switch (region) {
         case REGION_U:
-            if (name[0] != 'U')
+            if (name[6] != 'U')
                 continue;
             break;
         case REGION_E:
-            if (name[0] != 'E')
-                continue;
-            break;
+            if (name[6] == 'E')
+                break;
+            continue;
         case REGION_A:
-            if (name[0] != 'A')
-                continue;
-            break;
+            if (name[6] == 'A')
+                break;
+            continue;
         default:
             continue;
         }

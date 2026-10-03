@@ -289,7 +289,8 @@ extern int g_clockState;                // 0x0060EA18 (+0x18 of the entity manag
 // translation row (ToMatrix leaves that row unset).
 static inline CMatrix MakeListenerMatrix(const CQuat &q, const CVec4 &pos)
 {
-    CMatrix t = q.ToMatrix();
+    CMatrix t;
+    t = q.ToMatrix();
     CMatrix m;
     m.row[0] = t.row[0];
     m.row[1] = t.row[1];
@@ -305,7 +306,7 @@ static inline void Tick(unsigned char &t)
         t = t - 1;
 }
 
-// FUNCTION: 0x0014c880  (NONMATCHING: the game calls CQuat::ToMatrix out of line (0x13D10), ours inlines it, which shifts the loop's registers; the rest of the function lines up; the harness needs 0x14C930 dropped from the start list, see the r1 report; tried: wrappers around ToMatrix, pragmas, extra callers)
+// FUNCTION: 0x0014c880  (NONMATCHING: CQuat::ToMatrix is called out of line as in the game under the driver's inlining budget (HARNESS-LINK /d2:-inlT70, esc9) and MakeListenerMatrix reads it through EAX (`t = q.ToMatrix()`); left: the three row copies are scheduled as load/store pairs in the game, ours loads all three first, and a later voice block keeps the voice in EAX not ESI)
 // The per-frame update of the track audio (this=EBX): ticks the cue timers, copies the local
 // players' cameras to the listener table, and runs the crash/ambience voices.
 void CTrackAudio::Update()

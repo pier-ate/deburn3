@@ -42,7 +42,7 @@ struct CGlobeMesh
 
 // 0x000F3000 (lon=XMM0, lat on the stack (ret 4), return slot in EDI): the point on the globe's
 // view axis for a longitude/latitude pair.
-CVec4 GlobeDirection(float lon, float lat);
+CVec4 __stdcall GlobeDirection(float lon, float lat);   // callee-pop: lat on the stack, ret 4 (0xF3000)
 
 extern int   g_localOwnerId;            // 0x003FA644 (audio/musicstream.h)
 extern CLock g_scratchLock;             // 0x003FA5C4 (value = the scratch buffer)

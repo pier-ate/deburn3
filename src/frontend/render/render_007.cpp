@@ -59,7 +59,7 @@ void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec
     invSize = CVec2(1.0f / this->size.x, 1.0f / this->size.y);
 }
 
-// FUNCTION: 0x000f9320  (NONMATCHING: the game keeps `id` in EBX on entry with five stack words (ret 0x14); here `id` stays on the stack. Tried six declaration orders of size/id; ~50 other lines differ in scheduling)
+// FUNCTION: 0x000f9320  (NONMATCHING: convention now right (id=EBX direct, ret 0x14: esc10 R7d, unaligned HarnessEntry); remaining: scheduling of the pos.x store and the draw-pointer store (the game stores draw after loading 1.0f for invSize); tried: draw first/last/before colour (best: before colour), invSize per component, inv local, pos local)
 // Callers 0xBCDC8. size=EDI, id=EBX (kept as a byte at +0x30), this=ESI.
 void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, int id, const CVec2 *size, bool flag)
 {
@@ -72,8 +72,8 @@ void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, con
     m_30 = (unsigned char)id;
     pos = *anchor - *pivot * *size;
     this->size = *size;
-    this->colour = *colour;
     draw = DrawFeIconSprite;
+    this->colour = *colour;
     invSize = CVec2(1.0f / this->size.x, 1.0f / this->size.y);
 }
 

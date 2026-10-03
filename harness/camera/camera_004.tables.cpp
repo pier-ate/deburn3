@@ -25,4 +25,30 @@ void CgsIDToString(CgsID id, char *buf)
     buf[12] = 0;
 }
 
-#include "../../src/camera/camera_001.cpp"
+// FindTrackIndex (0x158640) and GetTrackRegion (0x1586A0) are expanded inside IsRegionAvailable's loop
+// in the game: they were header inlines (esc9), called out of line elsewhere because the whole program
+// exhausts LTCG's inlining budget. src/camera/camera_001.cpp still defines them as plain functions, so
+// this harness carries `inline` copies (as C_vt_003AB568.drv.cpp does) instead of including that file.
+inline int FindTrackIndex(CgsID id)
+{
+    for (int i = 0; i < NUM_TRACKS; i++) {
+        if (g_trackVariants[i] == id)
+            return i;
+    }
+    return -1;
+}
+
+inline int GetTrackRegion(int index)
+{
+    char name[16];
+    CgsIDToString(g_trackVariants[index], name);
+    switch (name[0]) {
+    case 'A':
+        return REGION_A;
+    case 'E':
+        return REGION_E;
+    }
+    return name[0] == 'U' ? REGION_U : REGION_OTHER;
+}
+int (*volatile g_keepFindTrackIndex)(CgsID) = &FindTrackIndex;
+int (*volatile g_keepGetTrackRegion)(int) = &GetTrackRegion;

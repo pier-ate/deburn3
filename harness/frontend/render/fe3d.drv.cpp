@@ -36,3 +36,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, float x, int e)
     *(bool *)&g_widgets[2].pad[0x20] = InitGlobeSprite(&g_sprites[0]);
     g_widgets[3].v60 = InitGlobeSprite(&g_sprites[1]);
 }
+
+// Inlining budget (esc9, ltcg-matching.md "Inlining budget"): the game calls TransformPoint out of line in 0xF3000;
+// the full program exhausts the LTCG inliner budget, this small harness does not.
+// HARNESS-LINK: /d2:-inlT60

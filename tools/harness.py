@@ -104,13 +104,25 @@ def build_support(outdir):
     return support_obj
 
 
-def link_dll(objs, support_obj, flags, outdir):
+def link_flags(cases):
+    """Extra linker flags from `// HARNESS-LINK: <flags>` lines in the case files, plus $HARNESS_LINKFLAGS.
+    Used for `/d2:-inlT<n>`, the LTCG inliner's budget (esc9, ltcg-matching.md "Inlining budget"): the game's
+    whole program exhausts the budget, so mid-size header inlines are called out of line at low-priority
+    (non-loop) sites; a small harness never runs out, so a driver lowers the budget to reproduce it."""
+    out = shlex.split(os.environ.get("HARNESS_LINKFLAGS", ""))
+    for c in cases:
+        for m in re.finditer(r"//\s*HARNESS-LINK:[ \t]*([^\r\n]+)", open(c, encoding="utf-8", errors="replace").read()):
+            out += shlex.split(m.group(1).strip())
+    return out
+
+
+def link_dll(objs, support_obj, flags, outdir, extra=()):
     """Link the objects into outdir/case.dll with a map (raises BuildError)."""
     dll = os.path.join(outdir, "case.dll")
     mapf = os.path.join(outdir, "case.map")
     ltcg = ["/LTCG"] if "/GL" in flags else []
     r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:REF", *ltcg,
-                         f"/MAP:{mapf}", f"/OUT:{dll}", *objs, support_obj], capture_output=True, text=True)
+                         f"/MAP:{mapf}", f"/OUT:{dll}", *extra, *objs, support_obj], capture_output=True, text=True)
     if r.returncode:
         raise BuildError(r.stdout + r.stderr)
     return dll, mapf
@@ -124,7 +136,7 @@ def build(cases, flags, outdir):
         objs = [compile_obj(case, flags.replace("/GL", "") if ".nogl." in os.path.basename(case) else flags,
                             os.path.join(outdir, f"case{i}.obj" if i else "case.obj"))
                 for i, case in enumerate(cases)]
-        return link_dll(objs, build_support(outdir), flags, outdir)
+        return link_dll(objs, build_support(outdir), flags, outdir, link_flags(cases))
     except BuildError as e:
         sys.exit(str(e))
 

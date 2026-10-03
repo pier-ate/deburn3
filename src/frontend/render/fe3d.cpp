@@ -49,17 +49,23 @@ void CGlobeMesh::Build()
     }
 }
 
-// FUNCTION: 0x000f3000  (NONMATCHING: the game calls the out-of-line CMatrix::Rotation (0x11900) and TransformPoint (0x13CA0) with their own conventions and keeps the returned matrix in a copy; here TransformPoint is inlined and Rotation has another convention. Everything else lines up)
-CVec4 GlobeDirection(float lon, float lat)
+// FUNCTION: 0x000f3000
+// Rotation (0x11900) and TransformPoint (0x13CA0) are called out of line, as in the game, under the driver's
+// inlining budget (HARNESS-LINK, esc9); both results are assigned (read back through the returned pointer).
+// __stdcall: slot=EDI, lon=XMM0, lat on the stack, ret 4.
+CVec4 __stdcall GlobeDirection(float lon, float lat)
 {
-    CMatrix m = CMatrix::Rotation(g_unitY, lon * -180.0f);
+    CMatrix m;
+    m = CMatrix::Rotation(g_unitY, lon * -180.0f);
     if (lat > 0.875f)
         lat = 0.875f;
     else if (lat < -0.875f)
         lat = -0.875f;
     lat *= 1.1428572f;
     CVec4 p = Vec4Add(-g_unitZ, g_unitY * lat);
-    return TransformPoint(m, p);
+    CVec4 r;
+    r = TransformPoint(m, p);
+    return r;
 }
 
 // FUNCTION: 0x000f30f0  (NONMATCHING: draw-callback store comes after the g_localOwnerId load, and the first pos store is scheduled earlier; tried CVec4/raw temps, sequential statements)

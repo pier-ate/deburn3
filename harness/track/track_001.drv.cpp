@@ -36,3 +36,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CApp *app)
         DrawNearTrafficBounds();
     g_fp();
 }
+
+// Inlining budget (esc9, ltcg-matching.md "Inlining budget"): the game calls TransformPoint 0x13CA0 out of line for the racer box, inlined in the loop (0x2C140);
+// the full program exhausts the LTCG inliner budget, this small harness does not.
+// HARNESS-LINK: /d2:-inlT55

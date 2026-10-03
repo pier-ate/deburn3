@@ -319,6 +319,41 @@ Side findings:
   give the same per-function results either way except these two) restores the pad. Give stand-ins of `and esp,-16`
   callees a 16-aligned local, not a CVec2.
 
+## Inlining budget: why the game calls some `inline` functions out of line (esc9)
+
+- **Mechanism.** VC7.1's LTCG inliner has a *global* budget. Call sites of `inline` functions are ranked
+  (sites inside loops first, then by callee size) and expanded until the budget runs out. The game is a
+  whole program with a lot of inlining, so it runs out: a mid-size header inline is expanded at
+  high-priority sites and called out of line (its COMDAT copy, e.g. 0x13CA0 TransformPoint, 0x11640
+  Normalise, 0x13D10 CQuat::ToMatrix, 0x11900 CMatrix::Rotation) at the rest. A per-TU harness is a tiny
+  program and never runs out, so it expands every site. This is the "(b) the game calls out of line what
+  the harness expands" cluster, and also why one function can inline a helper in its loop and call it
+  outside (0x2C140: four TransformPoint calls for the racer box, four inlined copies in the traffic loop;
+  widgets FeFree inlined in loops only).
+- **Evidence.** c2.dll has the switches `-inlT#`, `-inlS#`, `-inlcrmax#`, `-inlld#`, `-inlnold#`... (strings
+  next to "Inlining %s (%d instrs) into"); the linker passes them with `/d2:-inlT<n>`. On 0x2C140's harness:
+  T <= 44 expands no TransformPoint, T 47-65 expands only the four loop sites (the game's split), T 68 five,
+  T >= 71 all eight (the default). The same split appears with the *default* T when another file adds 1500
+  functions each holding a loop call site (budget consumed elsewhere), and not with 300: the budget is
+  program-wide, not per caller. Pinning the callee's address or adding non-loop callers does not change it.
+- **Recipe (harness form, src stays natural).** Put `// HARNESS-LINK: /d2:-inlT<n>` in the driver
+  (tools/harness.py reads it from any case file; `$HARNESS_LINKFLAGS` for experiments). Pick n with
+  `python tools/inlsweep.py 0x<va>`: the highest value that turns the game's out-of-line calls into calls
+  and loses no match in the TU (lower values also out-line helpers other functions need expanded:
+  C_vt_003ABF34 drops 20/30 -> 17/30 at T <= 60). Values used: 0xF3000 fe3d (60, now MATCH), 0x35A80
+  render_007 (60), 0x14C880 audio_015 (70), 0x135DC0 vehicleaudioai (60), 0x2C140 track_001 (55). The
+  final link needs no flag: the whole program reproduces the budget by itself (if the source is right).
+- **Cross-TU expansion (kind a).** /Ob1 only expands functions declared `inline`, so a helper the game
+  expands in one TU and calls from others (FindTrackIndex 0x158640 / GetTrackRegion 0x1586A0 expanded in
+  0x158920's loop, called from camera_002, profile, audio_020) was a header inline cut by the budget at
+  the other sites. Harness form: an `inline` copy in a harness file plus an address pin
+  (harness/camera/camera_004.tables.cpp, as C_vt_003AB568.drv.cpp already did); 0x158920 now matches.
+  Merge item: the camera_001 range 0x1585A0-0x1586F0 looks like a run of COMDAT copies of track-table
+  header inlines, not a TU.
+- **Side findings.** A struct-returning function with `ret 4` and a float pushed = `__stdcall` (0xF3000
+  GlobeDirection: slot=EDI, lon=XMM0, lat stacked). `CMatrix m; m = f();` / `CVec4 r; r = f(); return r;`
+  read the result back through the returned pointer as the game does (0xF3000, 0x14C880).
+
 ## Flags (current best guess)
 
 **Settled:** `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS`, `/EH`, `/Op` or `/J` (21 flag sets

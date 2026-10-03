@@ -182,7 +182,7 @@ void CVehicleAudioAI::StartIdle()
         m_idleIds[1] = m_idleVoices[1]->m_id;
 }
 
-// FUNCTION: 0x00135dc0  (NONMATCHING: the game calls StopIdle out of line here (after the asm ClampF); the harness expands it. inline_depth(0) would also out-line ClampF and the parameter constructor)
+// FUNCTION: 0x00135dc0  (NONMATCHING: StopIdle is called out of line as in the game under the driver's inlining budget (HARNESS-LINK /d2:-inlT60, esc9); left: the ClampF operand stores are scheduled differently (cvtsi2ss before the constant loads in the game) and Update's zero register)
 // Follows the car and fades the idle in over 30 frames.
 void CVehicleAudioAI::UpdateIdle(CRacer *racer)
 {

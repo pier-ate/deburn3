@@ -8,7 +8,7 @@
 #include "game/racers.h"
 #include "traffic/trafficcar.h"
 
-// FUNCTION: 0x0002c140  (NONMATCHING: the game calls TransformPoint out of line (0x13CA0) for the racer's box and inlines it only in the loop; this build inlines all eight. Not a size budget: 12 inlined copies plus 400 extra statements still inline every site, build/agent_W4G_gameplay/inl*.cpp)
+// FUNCTION: 0x0002c140  (NONMATCHING: the out-of-line TransformPoint for the racer's box and the inlined loop copies are reproduced by the driver's inlining budget (HARNESS-LINK /d2:-inlT55, esc9; the harness default inlines all eight); left: frame 0x114 vs 0xE4 and the order of the 0.0/1.0 colour stores)
 // Called from the main loop (0x1400F) when the app's debug flag at +0x25F0 is set.
 void DrawNearTrafficBounds()
 {

@@ -26,7 +26,7 @@ HEADER_INLINE(CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t))
 bool g_trailsPassB;                     // 0x0045D190
 bool g_trailsPassA;                     // 0x0045D191
 
-// FUNCTION: 0x00035a80  (NONMATCHING: the harness inlines CVec4::Normalise (the game calls the out-of-line 0x11640) and gives `this` EAX (the game loads it from the stack); the limit copy needs operator= (movaps). Tried CONV_STACK_THIS (gives ret 8))
+// FUNCTION: 0x00035a80  (NONMATCHING: with the driver's inlining budget (HARNESS-LINK /d2:-inlT60, esc9) Normalise is called out of line (0x11640) and `this` comes from the stack as in the game; left: the game keeps max/d at esp+0x30 and limit at +0x20 (ours swapped) and re-reads d.y for Dir()[2]; tried: limit declared first, `CVec4 d; d = dir;` (kept: gives the game's movaps copy))
 // Per-frame set-up: the two colours (scaled, clamped, alpha 1) and the normalised direction.
 // The direction's z takes y again (as in the game).
 void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
@@ -51,7 +51,8 @@ void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
     ColourB().w = 1.0f;
     ColourA() = Vec4Min(ColourA(), limit);
     ColourB() = Vec4Min(ColourB(), limit);
-    CVec4 d = dir;
+    CVec4 d;
+    d = dir;
     d.x = dir.x;
     d.y = Style()->dirY * dir.y;
     d.z = dir.z;

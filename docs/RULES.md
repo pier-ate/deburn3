@@ -43,6 +43,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - R5 Callee-pop (`ret N`) only from the declaration: member function, `__stdcall` or `__fastcall`. `ret N` with no `this` = `__stdcall` (or member with unused this). No `ret` and caller doesn't pop = `__declspec(noreturn)`.
 - R6 Callers learn the callee's clobber set: a stand-in's registers *and memory side effects* are part of its interface.
 - R7 Callers, caller count, definition/module order, flags and names do not change a callee's convention (exception seen: rewriting a caller moved Alloc's param, so re-run the whole TU).
+- R7d (esc10) EBX param direct in the game but `push ebx; mov ebx,[esp+N]` here (or the reverse) = the driver's alignment context: direct -> call the target from a driver function with no CVec2/CVec4 locals/temps and no ALIGN_PROVIDER (globals for args, CVec4 calls in their own noinline helper, ALIGN_TAKE for its callback); re-homed -> call it from a noinline helper with an escaping CVec4 local (+ALIGN_PROVIDER/ALIGN_NEED if it pads). Read the form off the callee, not the caller (0x18E2A0, 0x101080, 0x1633F0, 0x18E050).
 - `this` on the stack: `CONV_STACK_THIS()` (dead asm); stack param: `CONV_STACK(p)`; ref param: `CONV_STACK_ASM(p)` (include/core/conv.h, emit no code). Prefer natural body shape in src/.
 - A parameter reloaded from its stack slot at every use: declare it `volatile`.
 - An unused trailing stack param is dropped (ret shrinks) unless the function is address-taken: pin it (PIN_METHOD) in the driver.
@@ -115,6 +116,9 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - Wrap a clamp/helper in `static __forceinline` when the game keeps its block separate (the compiler otherwise folds it).
 - A helper the game always calls (no inlined copy anywhere) was a plain function: CQuatPos::ToMatrix 0x13E50 is now defined in src/app/app_001.cpp; harnesses link it via harness/<tu>.app001.cpp.
 - `CMatrix m; m = f();` reads the rows through the returned EAX; `CMatrix m = f();` reads the local (0x162A30).
+
+- Game calls an `inline` helper out of line where the harness expands it (or expands it only in a loop) = the whole program ran out of LTCG inlining budget: add `// HARNESS-LINK: /d2:-inlT<n>` to the driver, n from `python tools/inlsweep.py 0x<va>` (highest n that out-lines it without losing a TU match); src stays natural (esc9: 0xF3000, 0x2C140, 0x35A80).
+- A helper expanded in one TU but called from others was a header `inline` (budget cut the other sites): harness gets an `inline` copy + address pin instead of including the plain definition (esc9: 0x158920 FindTrackIndex/GetTrackRegion).
 
 ## Loops, arithmetic, floats
 - VC unrolls counted `for`/`while` loops x4/x5; `do { } while` stays rolled; `char` counters stop small constant loops unrolling (`int` unrolls).
