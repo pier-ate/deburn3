@@ -2187,3 +2187,21 @@ address,name,kind,convention,confidence,source,notes
 0x00166D60,CFlowPartState::Func_166D60,function,custom(this=EAX; ret 4),low,p1_race,
 0x00737710,g_flowRecords,data,,medium,p1_race,CFlowRecord[] stride 0x1050
 0x003F7278,g_3F7278,data,,low,p1_race,init -1; reset to 0 by CFlowPartState::Init
+0x00120800,CCarView::Func_120800,function,thiscall,low,p1_trf,virtual slot 8 of C_vt_003B1138/C_vt_003B1240; calls 1270D0 then 1253C0 then CarMgrCall; NONMATCHING
+0x001213C0,ResetForces,function,custom(edx),medium,p1_trf,zeroes the five force accumulators +0xF0..+0x13F then tail-calls 0x104840
+0x00121400,CCarView::ReleaseTowed,function,custom(eax),medium,p1_trf,drops the towed-car link at +0x2424 and bleeds speed
+0x00121B50,CGearbox::Select,function,custom(ecx;xmm2;stack),low,p1_trf,picks the gear ratio value into +0x54; NONMATCHING
+0x00120EC0,CopySnapshot,function,custom(eax=dst;ecx=src),medium,p1_trf,copies the 0x80-byte block at car+0x1360
+0x00121BC0,MakeMatrix,function,cdecl+ecx,medium,p1_trf,CMatrix from LookAt(0x11A720) plus a position row
+0x00121C00,MakeBasis,function,custom(eax;ecx;ebx slot),low,p1_trf,right/up/forward basis from two vectors; NONMATCHING
+0x00122090,CBodyView::AddTorqueAt,function,custom(eax;edx;stack),medium,p1_trf,torque of a force at a point added to +0x80
+0x00125380,CCarView::Func_125380,function,custom(eax;ecx;stack),medium,p1_trf,picks a matrix row pointer from flags and calls 0x125100
+0x00125A50,DetachPart,function,custom(esi;stack),medium,p1_trf,part state 2 -> 3 then looks the part's car up (0x111340) and plays a sound
+0x00125AC0,CCarView::Func_125AC0,function,custom(edi),medium,p1_trf,one-shot loop over the pending parts at damage+0x1024
+0x00125CF0,CCarView::Func_125CF0,function,custom(esi;stack),low,p1_trf,true if the car or one of its wheels is within limit 0x20; NONMATCHING
+0x0011A720,LookAt,function,custom(eax;ecx;stack out),medium,p1_trf,builds a matrix from forward/up into the stack-passed out pointer; not yet decompiled
+0x00111340,CarMgrFind,function,stdcall,medium,p1_trf,g_carMgr lookup (mgr; car; index; flag) returns the other car
+0x00115130,CarMgrCall,function,stdcall,low,p1_trf,g_carMgr call (mgr; car; 0; arg)
+0x00106F20,CCarView::Func_106F20,function,custom(eax),low,p1_trf,called on the car CarMgrFind returned
+0x001270D0,CCarView::Func_1270D0,function,custom(esi;eax;stack),low,p1_trf,a=EAX dir dist; physics_001 TU; this=ESI; ret 8
+0x001253C0,CCarView::Func_1253C0,function,custom(esi;stack),low,p1_trf,ret 4; inside the C_vt_003B1188 range

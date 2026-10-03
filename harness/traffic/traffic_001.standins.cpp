@@ -1,0 +1,60 @@
+// Stand-ins for the callees of src/traffic/traffic_001.cpp that live in other TUs.
+#include <string.h>
+#include "common/pin.h"
+#include "core/conv.h"
+#include "traffic/carview.h"
+#include "vehicle/vehiclesim.h"
+
+static int g_s;
+static int Sink(int x) { return g_s += x; }
+static int (*volatile g_clob)(int) = Sink;
+
+static int g_s2, g_s3;
+static CVec4 *volatile g_esc;
+// 0x1270D0: this=ESI, a=EAX, two stack arguments, ret 8.
+void CCarView::Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist)
+{
+    CONV_STACK(dir); CONV_STACK(dist);
+    g_s2 = (int)&a;
+    g_clob(1);
+    g_s3 = (int)this;
+    g_clob(2);
+    g_s2 = (int)this;
+}
+
+// 0x1253C0: this=ESI, one stack argument, ret 4 (real body is in C_vt_003B1188.cpp).
+void CCarView::Func_1253C0(int arg)
+{
+    CONV_STACK(arg);
+    g_clob(1);
+    g_s3 = (int)this;
+    g_clob(2);
+    g_s2 = (int)this;
+}
+
+// 0x115130: stdcall, four stack arguments.
+void __stdcall CarMgrCall(CCarMgr *mgr, CCarView *car, int a, int b)
+{
+    CONV_STACK(mgr); CONV_STACK(car); CONV_STACK(a); CONV_STACK(b);
+    g_clob(1);
+}
+
+// 0x104840: car=EDX.
+void __fastcall Func_104840(int, CPlayerCar *car)
+{
+    ((CCarView *)car)->m_1353 |= 4;
+    char *p = (char *)car + 0x160;
+    memset(p, 0, 0x60);
+    ((CCarView *)car)->m_212 = 0;
+}
+
+
+// 0xFFC80 (v=EAX, this=ESI).
+void CVehicle::SetVelocity(const CVec4 &v)
+{
+    float x = v.x;
+    g_clob(1);
+    m_speed = x;
+    g_clob(2);
+    m_220 = (int)this;
+}

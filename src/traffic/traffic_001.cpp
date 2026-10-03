@@ -1,0 +1,92 @@
+// Traffic-TU car helpers (config/tu_split.csv tu 380, 0x120800-0x121BC0). Placeholder names.
+#include <string.h>
+#include "core/conv.h"
+#include "traffic/carview.h"
+#include "vehicle/vehiclesim.h"
+
+
+// 0x1270D0 (this=ESI, a=EAX, dir and dist on the stack, ret 8; physics_001.cpp)
+// 0x115130 (surfaces.cpp, stdcall)
+
+// FUNCTION: 0x00120800 (NONMATCHING the 12-byte second local sits at esp+0xc instead of esp+0x28 (frame slot order); tried: CVec3 locals, CVec4 down + temp CVec3, declaration orders, dead CVec4)
+void CCarView::Func_120800(int arg)
+{
+    CVec4 down;
+    down.x = 0.0f;
+    down.y = -1.0f;
+    down.z = 0.0f;
+    Func_1270D0(CVec3(0.5f, 1.0f, 0.5f), (const CVec3 *)&down, 100000.0f);
+    Func_1253C0(0);
+    CarMgrCall(&g_carMgr, this, 0, arg);
+}
+
+// FUNCTION: 0x001213c0
+void ResetForces(CCarView *car)
+{
+    bool was = car->m_242C != 0;
+    car->m_force[0].v = _mm_setzero_ps();
+    car->m_force[1].v = _mm_setzero_ps();
+    car->m_force[2].v = _mm_setzero_ps();
+    car->m_force[3].v = _mm_setzero_ps();
+    car->m_force[4].v = _mm_setzero_ps();
+    if (!was) {
+        car->m_1353 |= 3;
+        Func_104840(0, (CPlayerCar *)car);
+    }
+}
+
+// FUNCTION: 0x00121400
+void CCarView::ReleaseTowed()
+{
+    m_2428 = 0;
+    if (m_towed) {
+        float f = m_towed->m_speed * 0.25f;
+        if (f > m_speed) {
+            CVec4 v = m_vel;
+            v *= f;
+            ((CVehicle *)this)->SetVelocity(v);
+        }
+        m_towed->m_towed = 0;
+        m_towed = 0;
+    }
+}
+
+// FUNCTION: 0x00121b50 (NONMATCHING this lands in EDX not ECX, y is loaded to a register before the divss instead of used as a memory operand, loop rotation differs; tried: stack y via CONV_STACK/volatile, a,b dummy float params to put x in XMM2 (works), y reused as the loop variable, while vs do-while)
+void CGearbox::Select(float a, float b, float x, volatile float y)
+{
+    float limit = m_limit * 0.10471976f;
+    float k = x / y;
+    int i = 1;
+    float v;
+    if (m_count > 1) {
+        const float *p = &m_ratio[0];
+        do {
+            v = *p * m_final * k;
+            if (!(limit < v))
+                break;
+            i++;
+            p++;
+        } while (i < m_count);
+    } else {
+        v = y;
+    }
+    m_result = v;
+}
+
+// FUNCTION: 0x00120ec0
+void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
+{
+    CCarSnapshot &r = *dst;
+    const CCarSnapshot *p = src;
+    r.m_vec[0] = p->m_vec[0];
+    r.m_vec[1] = p->m_vec[1];
+    r.m_vec[2] = p->m_vec[2];
+    r.m_vec[3] = p->m_vec[3];
+    for (int i = 0; i < 6; i++)
+        r.m_40[i] = p->m_40[i];
+    r.m_58 = p->m_58;
+    r.m_59 = p->m_59;
+    r.m_5A = p->m_5A;
+    r.m_5B = p->m_5B;
+    memcpy(r.m_5C, p->m_5C, sizeof(r.m_5C));
+}
