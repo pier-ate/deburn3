@@ -41,8 +41,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
-  - `p21_aud`: 10 mid-size functions, soundmgr and audioengine;
-- **Escalation esc7 (Opus, about 120-call cap):** the unexplained `push ecx` 4-byte pad slot, about 25 functions, mostly address-taken prompt callbacks in `frontend/online`.
+- **Full progress run with the new DRIFT check**, to list every function annotated as matching that the harness now says differs.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
@@ -67,9 +66,17 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 These were carried over from the wave and consolidation notes. They haven't been re-verified since; check each one before doing the work, because a later batch may already have done it.
 
 **Escalation queue** (`build/escalation_queue.txt`):
+- **FeSetPrompt** (include/frontend/online/onlinefe.h), the last difference in about 12 prompt callbacks after esc7:
+  - declare `button2` before `button1`;
+  - the `mov ecx,0x550DA0` this-load and the EDX g_textBank load probably come from the SetPromptTexts (0xCBE40) declaration or stand-in.
+- **C_vt_003ABF94 drift:** 5 functions annotated as matching fail the harness (0x95430, 0x92E70, 0x93890, 0x93AF0, 0x95EE0). They broke in an earlier commit; it isn't known which.
+- **esc7 triage:**
+  - 0xD3AD0 and 0x69340 are plain R7b (ALIGN_NEED in the callee stand-ins);
+  - 0xA7130 is the vtable-realign case, like 0x8CDB0;
+  - 0xA3000, 0xA1560, 0x8EF10, 0xE8B70, 0xD0860 and 0x1633F0 still need classifying as R7c or R7b.
 - 0x25850 (gamemodes_007) matches only with `volatile`; find the real aliasing cause.
 - Utf8ToUnicode/FormatStrUnit lea order: 0x589E0, 0x58A40, 0xD2A90, 0xD2B90, 0x17A720.
-- The two open R7b realign cases, 0x8CDB0 and 0x85840 (they may be covered by esc7).
+- The vtable-realign cases 0x8CDB0, 0x85840 and 0xA7130 (not R7c: data-referenced only).
 - Permuter speed: a smaller harness per variant.
 
 **Header and class merges:**
@@ -142,6 +149,17 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p22_veh (Sonnet, first mid-size batch, `MAXSIZE=0x200`): 7/10.** vehicle_001 is 5/6 and vehiclemodel 12/15. Cost: 78 calls and 8.0M re-read tokens, about 1.1M per match, against 0.1–0.75M for small batches. Mid-size is still worthwhile. `C_vt_003B11A0::Slot0` now returns bool (its header is used only by vehiclemodel).
 - **Batch p20_fe (Sonnet, small): 5/5**, in two new TUs: C_vt_003AB5A0 4/4 and C_vt_003AC12C 1/1. widgetmgr.h gained declarations only.
 - **mkbatch:** a cut that holds under 60% of the requested size now widens to up to 4 TUs, since small batches don't pay for an agent's fixed cost.
+- **Batch p21_aud (Sonnet, mid-size): 8/10.** audioengine is 30/32 and soundmgr 2/3 (new TU). Cost: 114 calls and 20.6M re-read tokens, about 2.6M per match. That's high: the agent brute-forced 24 store orders on 0x135350, past its 8-attempt budget.
+- **Escalation esc7 (Opus, 112 calls, 11.9M re-read): +2 (0xABB20, 0xAC720), plus rule R7c.**
+  - **Rule R7c:** a callback whose address is taken in code is treated like an aligned call. It keeps its stack-argument pad, and the pad depends on its argument bytes. The prompt callbacks take `(ok, user)`, two dwords, not one.
+  - In the original, functions whose address appears in code never realign; vtable-only ones realign 81 times.
+  - **Tooling:** `ALIGN_TAKE` in harness/common/align.h.
+  - **Status:** the pad is fixed in 13 callbacks, which still differ in the shared FeSetPrompt inline (backlog).
+- **progress.py:**
+  - prints `DRIFT` lines for functions annotated as matching whose harness result differs;
+  - filtered runs now merge into build/progress.json instead of overwriting it.
+
+  It found 5 drifted functions in C_vt_003ABF94.
 - This file was restructured into current state plus history. The superseded "Opus small-batch rounds" item became history.
 
 ### 2026-10-03: PS2 prototype maps -> real names (proposals)
