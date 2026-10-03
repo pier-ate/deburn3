@@ -1865,3 +1865,9 @@ address,name,kind,convention,confidence,source,notes
 0x0075D960,g_blurSlotQueued,data,int[16],medium,render/radialblur,
 0x0075D940,g_blurSlotCount,data,int[4],medium,render/radialblur,
 0x0075D2A0,g_blurSlotList,data,int[64],medium,render/radialblur,"index slot+n*4"
+0x000279C0,SModeSlot::Release,function,custom(this=EDX),medium,p2_gm,clears slot and resets racer rumble/out flag; stand-in only
+0x00027A60,SModeSlot::Check,function,custom(this=EDX; ret AL),medium,p2_gm,stand-in only
+0x00027920,SModeSlot::Activate,function,custom(this=ESI),medium,p2_gm,stand-in only
+0x000276C0,CModeSlots::ResetSlots,function,thiscall,high,p2_gm,returns true
+0x00027670,CModeSlots::ResetSlotsAndFlag,function,thiscall,high,p2_gm,also sets m_05
+0x0060EA24,g_60EA24,data,int,low,p2_gm,set to 1/2/5 by the slot helpers and 0x269D0
