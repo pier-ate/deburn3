@@ -55,6 +55,11 @@ public:
     bool ConnectVoicePeer(int playerId, const char *addr);
     void SetVoiceMode(int mode, bool automatic);        // net_022
     int  CycleVoiceMode();
+
+    // 0x00104790 (this=EDI, callback and user on the stack, ret 8; r1-frontend: added, placeholder
+    // name): calls `cb(playerId, talking, user)` for each connected talker until it returns false.
+    typedef bool (*TalkerCb)(int playerId, char talking, void *user);
+    void ForEachTalker(TalkerCb cb, void *user);
 };
 
 extern CNetComms g_netComms;                   // 0x0057392C (= session + 0xFAC)

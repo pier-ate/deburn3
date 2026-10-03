@@ -4,6 +4,7 @@
 #include "core/hconst/h6.h"
 #include <string.h>
 #include "frontend/online/screens_C_vt_003ABF34.h"
+#include "core/conv.h"
 
 // FUNCTION: 0x000a1ab0 ?Slot1@COnlineScreen3ABF34@@
 // Slot 1: forgets the lobby client's buddy callback.
@@ -155,7 +156,7 @@ unsigned OnlineAveragePing()
 // FUNCTION: 0x000a28f0 ?SetRowStyle@COnlineScreen3ABF34@@
 // Gives the visible row `row` its draw callbacks and the colour block for `flags` (4, 2 or 1; none
 // clears the callbacks).
-void COnlineScreen3ABF34::SetRowStyle(int row, unsigned char flags)
+inline void COnlineScreen3ABF34::SetRowStyle(int row, unsigned char flags)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
         if (flags & 4) {
@@ -206,7 +207,7 @@ void OnlineLoadGameInfo()
 
 // FUNCTION: 0x000a2a20 ?SetRowIcon@COnlineScreen3ABF34@@ (NONMATCHING: only the icon-slot block differs (7 lines): the game computes the row record (this+row*0x48) before the slot (this+row*0x20) and stores the parameter through the slot base, we fuse the offsets; tried: m_icons[], raw pointers, split id stores)
 // Gives the visible row `row` the icon `id` (0: the blank icon, -1: none).
-void COnlineScreen3ABF34::SetRowIcon(int row, CgsID id, int param)
+inline void COnlineScreen3ABF34::SetRowIcon(int row, CgsID id, int param)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
         if (id == 0) {
@@ -291,4 +292,404 @@ void OnlineCheckLobbyReady()
         PlayFeStartSound();
         g_sfx.Func_141440();
     }
+}
+
+// FUNCTION: 0x000a4790 ?OnlineIconSize@@
+// Text-size callback (cdecl) of a row icon: lays the icon out at the origin and reports its size,
+// doubled in x plus a two-pixel margin.
+void OnlineIconSize(CVec2 *out, int unused, SOnlineIconCtx *ctx)
+{
+    CFeSprite spr;
+    CVec2 origin(0.0f, 0.0f);
+    spr.SetImage(&origin, &ctx->pivot, &ctx->size, &ctx->colour, ctx->texture, &ctx->uv0,
+                 &ctx->uv1, 0);
+    *out = spr.size;
+    float w = out->x * 2.0f;            // (kept apart: fused it becomes (x + 1) * 2)
+    out->x = w + 2.0f;
+}
+
+// FUNCTION: 0x000a1450 ?Func_A1450@COnlineScreen3ABF34@@
+// Polls the prompt: answered 4 rebuilds the rows (and hands the lobby the game record), answered 5
+// goes back to state 3.
+void COnlineScreen3ABF34::Func_A1450()
+{
+    bool controller = OnlineIsController();
+    int answer = g_widgetMgr.m_w0E70.Poll(0, !controller);
+    if (answer == 4) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_netSession.m_lobby.Func_1BC900((char *)this + 0x50, 0);
+        ShowRows();
+        PlayFeStartSound();
+    } else if (answer == 5) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        m_state = 3;
+        g_sfx.Func_141480();
+    }
+}
+
+// FUNCTION: 0x000a1870 ?Func_A1870@COnlineScreen3ABF34@@
+// Polls the prompt: answered 4 asks again (state 10), answered 5 goes back to the rows.
+void COnlineScreen3ABF34::Func_A1870()
+{
+    bool controller = OnlineIsController();
+    int answer = g_widgetMgr.m_w0E70.Poll(0, !controller);
+    if (answer == 4) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(0, g_textBank->strings[0x3A2], 0xF, false);
+        m_state = 10;
+        g_netSession.m_lobby.Func_1BAF70();
+        PlayFeStartSound();
+    } else if (answer == 5) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        ShowRows();
+        g_sfx.Func_141480();
+    }
+}
+
+// FUNCTION: 0x000a1560 ?Func_A1560@COnlineScreen3ABF34@@ (NONMATCHING: block layout only: the game branches straight into the locked-game test from the host-id compare and keeps that compare after the function's last block, we materialise the owner test inline and place the compare after IsGameOwner; prologue (dead `push ecx`), registers and every call match; tried: OnlineIsController inline, ternary, nested ifs with goto, do/while-break, &&/|| forms, ok-flag local)
+// Locks the game once the controller may start it (state 0x11); a ranked game being set up
+// (flags bit 19) opens the "waiting" prompt instead (state 0xB).
+void COnlineScreen3ABF34::Func_A1560()
+{
+    COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
+    if (OnlineIsController()) {
+        if (player->m_7C != 0 && At<char>(0x13A5) != 0 && At<char>(0x13A4) != 0 &&
+            g_netSession.m_numPlayers > 1 && m_state != 0xC && m_state != 0xE && m_state != 0xD) {
+            g_netSession.m_lobby.LockGame();
+            m_state = 0x11;
+        }
+    }
+    if ((g_netSession.m_lobby.m_game->m_sysFlags & 0x80000) != 0 && m_state != 0xC &&
+        m_state != 0xE && m_state != 0xD) {
+        g_fe_463B0C = At<int>(5000);
+        g_netSession.Func_FD6B0();
+        g_fe_5A3740 = g_netSession.m_lobby.GetHostPlayerId();
+        OnlineLoadGameInfo();
+        m_state = 0xB;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(0, g_textBank->strings[0x3A3], 0xF, false);
+    }
+}
+
+static inline CVec4 OnlineColour(float r, float g, float b, float a)
+{
+    CVec4 c;
+    c.x = r;
+    c.y = g;
+    c.z = b;
+    c.w = a;
+    return c;
+}
+
+// FUNCTION: 0x000a2ae0 ?SetRowBars@COnlineScreen3ABF34@@ (NONMATCHING: the game takes `level` in ESI (this=ECX, row=EAX, no push) and has the colour copy of the last two arms (0.8,0.8,0,1 and g_feFade.colour) as out-of-line CVec4::operator= calls; we get level in EDX and all arms inlined; tried: statement orders, level>-1 form, reversed arm chain, switch, #pragma inline_depth(0) (then this=EDX/level=ECX), SOnlineBar struct, level stored after the arms (level then ESI but this moves to EDX))
+// Gives the visible row `row` its signal bars: `level` 0..3 picks the colour (a negative level
+// has none).
+inline void COnlineScreen3ABF34::SetRowBars(int row, int level)
+{
+    if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
+        char *r = (char *)this + row * 0x48;
+        if (level > -1) {
+            *(void **)(r + 0x1A0) = (void *)DrawFeIconRow;
+            *(void **)(r + 0x1A4) = (void *)SizeFeIconRow;
+        } else {
+            *(void **)(r + 0x1A0) = 0;
+            *(void **)(r + 0x1A4) = 0;
+        }
+        char *bar = (char *)this + row * 0x50;
+        *(int *)(bar + 0xF68) = level;
+        CVec4 &colour = *(CVec4 *)(bar + 0xF20);
+        if (level < 1) {
+            colour = OnlineColour(0.0f, 0.0f, 0.0f, 1.0f);
+        } else if (level < 2) {
+            colour = OnlineColour(0.8f, 0.0f, 0.0f, 1.0f);
+        } else if (level < 4) {
+            colour = OnlineColour(0.8f, 0.8f, 0.0f, 1.0f);
+        } else {
+            colour = g_feFade.colour;
+        }
+    }
+}
+
+// FUNCTION: 0x000a2640 ?SetRowLabel@COnlineScreen3ABF34@@ (NONMATCHING: convention and prologue match (this=EDI, name=EDX, flagB=BL, flagA on the stack, ret 4) and so does the first colour arm; in the other five colour copies the game inlines operator= only for g_feRowColours[0] and [2] and calls 0x116A0 for the rest, we inline all but one; tried: shared vs per-arm destination reference, named globals vs (&g_feFade.colour)[n], const rows, flagB-outer, pointer select, dummy copies)
+// Sets the label of the visible row `row` to `name` and its colour: the highlighted row of the
+// list state, else by `flagA` (marked) and `flagB` (own).
+inline void COnlineScreen3ABF34::SetRowLabel(int row, const char *name, bool flagA, bool flagB)
+{
+    if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
+        Utf8ToUnicode(At<UTF16 *>(0x1344 + row * 4), name, 0x10);
+        if (row == At<unsigned short>(4) && m_state == 1) {
+            if (flagB)
+                At<CVec4>(0x390 + row * 0x50) = g_feRowColours[1];
+            else
+                At<CVec4>(0x390 + row * 0x50) = g_feColourSelected;
+        } else if (flagA) {
+            if (flagB)
+                At<CVec4>(0x390 + row * 0x50) = g_feRowColours[2];
+            else
+                At<CVec4>(0x390 + row * 0x50) = g_feColourHighlight;
+        } else {
+            if (flagB)
+                At<CVec4>(0x390 + row * 0x50) = g_feRowColours[0];
+            else
+                At<CVec4>(0x390 + row * 0x50) = g_feFade.colour;
+        }
+    }
+}
+
+// FUNCTION: 0x000a2760 ?SetRowValue@COnlineScreen3ABF34@@
+// Sets the value text of the visible row `row` (-1: none; 0: a dash; negative values get a minus
+// sign) and its colour like SetRowLabel's.
+inline void COnlineScreen3ABF34::SetRowValue(int row, int value, bool flagA, bool flagB)
+{
+    if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
+        if (value == -1) {
+            char *r = (char *)this + row * 0x48;
+            *(void **)(r + 0x17C) = 0;
+            *(void **)(r + 0x180) = 0;
+            return;
+        }
+        UTF16 *text = At<UTF16 *>(0x135C + row * 4);
+        if (value == 0) {
+            Utf8ToUnicode(text, "-", 0x10);
+        } else {
+            if (value < 0) {
+                UTF16 sign = g_minusSign;
+                value = -value;
+                *text++ = sign;
+            }
+            IntToWStr(text, value, 0, 0);
+        }
+        char *r = (char *)this + row * 0x48;
+        *(void **)(r + 0x17C) = (void *)FeDrawBlank;
+        *(void **)(r + 0x180) = (void *)FeDrawBlankText;
+        if (row == At<unsigned short>(4) && m_state == 1) {
+            if (flagB)
+                At<CVec4>(0x570 + row * 0x50) = g_feRowColours[1];
+            else
+                At<CVec4>(0x570 + row * 0x50) = g_feColourSelected;
+        } else if (flagA) {
+            if (flagB)
+                At<CVec4>(0x570 + row * 0x50) = g_feRowColours[2];
+            else
+                At<CVec4>(0x570 + row * 0x50) = g_feColourHighlight;
+        } else {
+            if (flagB)
+                At<CVec4>(0x570 + row * 0x50) = g_feRowColours[0];
+            else
+                At<CVec4>(0x570 + row * 0x50) = g_feFade.colour;
+        }
+    }
+}
+
+// The number of occupied player slots (inlined twice in 0xA16E0).
+static inline int OnlineCountPlayers()
+{
+    int count = 0;
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        if (g_netSession.m_players[i] != 0)
+            count++;
+    }
+    return count;
+}
+
+// FUNCTION: 0x000a16e0 ?Func_A16E0@COnlineScreen3ABF34@@ (NONMATCHING: depends on SetRowBars' convention (level=ESI in the game); loop/count/divide structure and the inlined SetRowBars(row,-1) tail match, but we keep `this` and the float constants in registers across the calls (the game reloads `this` from [ebp+8] and the constants each time) and the inlined tail copies the colour with four integer moves instead of movaps)
+// Refreshes the signal bars of the player rows from each player's lag (60..500 ms mapped to 4..0)
+// and of the own row from their mean; without players the own row has none.
+void COnlineScreen3ABF34::Func_A16E0()
+{
+    CONV_STACK_THIS();
+    float sum = 0.0f;
+    int n = g_netSession.m_numPlayers;
+    for (int i = 0; i < n; i++) {
+        CNetPlayer *player = g_netSession.m_players[i];
+        if (player != 0) {
+            float lag = OnlinePlayerLag(player);
+            if (lag > 500.0f)
+                lag = 500.0f;
+            else if (60.0f > lag)
+                lag = 60.0f;
+            float level = (500.0f - lag) * (1.0f / 440.0f) * 4.0f;
+            sum = level + sum;
+            SetRowBars(i, (int)level);
+        }
+    }
+    if (OnlineCountPlayers() > 0) {
+        SetRowBars(At<int>(0x138C), (int)(sum / OnlineCountPlayers()));
+        return;
+    }
+    int slot = -1;
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        if (g_netSession.m_players[i] == 0) {
+            slot = i;
+            break;
+        }
+    }
+    if (slot > -1)
+        SetRowBars(At<int>(0x138C), -1);
+}
+
+// FUNCTION: 0x000a2c20 ?ClearRow@COnlineScreen3ABF34@@ (NONMATCHING: frame, this=ESI/row=EAX and all stores match (the helpers inline with their constants folded); the game's label colour is one CVec4::operator= call with the source address selected (sel ? g_feColourSelected : g_feFade.colour), ours inlines two movaps copies, and its SetRowBars(-1) copy is a movaps where ours uses integer moves; same operator= inline-vs-call decision as SetRowLabel)
+// Empties the row `row`: no label, value, icon, bars or draw callbacks (the helpers above, inlined
+// with constant arguments), and its two flags cleared.
+void COnlineScreen3ABF34::ClearRow(int row)
+{
+    if (row != -1) {
+        SetRowLabel(row, "", false, false);
+        SetRowValue(row, -1, false, false);
+        SetRowIcon(row, (CgsID)-1, 0);
+        SetRowStyle(row, 0);
+        SetRowBars(row, -1);
+        if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
+            *(int *)((char *)this + row * 0x48 + 0x164) = 0;
+            *(int *)((char *)this + row * 0x48 + 0x168) = 0;
+        }
+    }
+}
+
+// FUNCTION: 0x000a3c40 ?Func_A3C40@COnlineScreen3ABF34@@
+// Whether the vehicle `id` is acceptable for the joined game: the game's class limit (0: any, 1:
+// the host's vehicle class, n: class n - 2), against the vehicle's class.
+bool COnlineScreen3ABF34::Func_A3C40(CgsID id, bool flag)
+{
+    if (id == 0)
+        return false;
+    int vclass = VehicleClass(id);
+    SLobbyGameInfo info;
+    g_netSession.m_lobby.GetGameInfo(&info);
+    bool owner = g_netSession.IsGameOwner();
+    int mode = info.m_mode;
+    unsigned char limit2 = info.m_18[1];
+    unsigned char limit = info.m_1b[2];
+    if (!owner && ((limit == 0 && At<int>(0x1394) != 0) ||
+                   (limit2 == 0 && At<int>(0x1398) != 0 && mode == 1 && g_fe_57C3CA))) {
+        At<int>(0x1394) = limit;
+        At<int>(0x1398) = limit2;
+        return false;
+    }
+    unsigned sel = limit;
+    At<int>(0x1394) = limit;
+    At<int>(0x1398) = limit2;
+    if (mode == 0 || mode == 1) {
+        if (vclass > 5)
+            return false;
+        if (mode == 1 && flag)
+            sel = limit2;
+    }
+    if (sel == 0)
+        return true;
+    if (sel == 1) {
+        if (!g_netSession.IsGameOwner()) {
+            CNetPlayer *host = g_netSession.FindPlayer(g_netSession.GetHostId());
+            if (host != 0 && OnlinePlayerVehicle(host) != 0)
+            {
+                if (vclass == VehicleClass(OnlinePlayerVehicle(host)))
+                    return true;
+                return false;
+            }
+        }
+        return true;
+    }
+    if (vclass == (int)(sel - 2))
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x0009ed10 ?Func_9ED10@COnlineScreen3ABF34@@
+// Shows the lobby error `code` (state 0x10): closes the screen's open widgets and the entry
+// blocks, then raises the prompt (like password.cpp's ShowLobbyError).
+void COnlineScreen3ABF34::Func_9ED10(int code)
+{
+    m_state = 0x10;
+    if (code == -0x13)
+        ShowRows();
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    if (g_widgetMgr.m_w49D0.m_active)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    if (g_widgetMgr.m_w6078.m_active)
+        g_widgetMgr.m_w6078.Release();
+    if (g_widgetMgr.m_w0AC4.m_active)
+        g_widgetMgr.m_w0AC4.Func_F1DB0();
+    FeReleaseBlockWidget(g_widgetMgr.m_w4A10);
+    if (g_fe_55496A) {
+        g_fe_55496A = false;
+        g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
+        if (g_fe_554994) {
+            g_feTexDict.Free(g_fe_554994, g_fe_554968);
+            g_fe_554994 = 0;
+        }
+        g_fe_554990 = 0;
+    }
+    g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+    FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
+}
+
+// FUNCTION: 0x0009fa60 ?Func_9FA60@COnlineScreen3ABF34@@ (NONMATCHING: only the epilogue: the game has one shared pop sequence and loads `this` before reading g_timeNow, we hoist the pops above the final `je` and duplicate them for the empty-player-list exit; tried: early return, block/float temporary, return in the if, count local forms, struct/array instead of volatile)
+// Per-frame voice chat upkeep: routes the voice to the TV speakers while no headset is plugged
+// in (and back when one is), reports the talkers, cycles the voice mode on request and posts every
+// player's voice state about once a second.
+void COnlineScreen3ABF34::Func_9FA60()
+{
+    COnlinePlayerInput *input = &g_onlinePlayers[g_onlineActivePlayer];
+    volatile bool posted = false;       // volatile: the game keeps it in memory (a stack byte)
+    if (!g_netComms.HasHeadset()) {
+        if (g_netComms.m_voiceMode == 0 && g_netComms.m_voip != 0) {
+            VoipControl(g_netComms.m_voip, VOIP_CTRL_SPKR, 1);
+            g_netComms.m_voiceMode = VOICE_SPEAKERS;
+        }
+    } else if (g_netComms.m_voiceMode != 0 && g_netComms.m_voiceModeWanted == 0 &&
+               g_netComms.m_voip != 0) {
+        if (g_netComms.m_voiceMode == VOICE_OFF) {
+            VoipSpeaker(g_netComms.m_voip, (unsigned)-1);
+            VoipMicrophone(g_netComms.m_voip, (unsigned)-1);
+        }
+        VoipControl(g_netComms.m_voip, VOIP_CTRL_SPKR, 0);
+        g_netComms.m_voiceMode = VOICE_HEADSET;
+    }
+    g_netComms.ForEachTalker((CNetComms::TalkerCb)OnPlayerListEvent, this);
+    if (input->m_72 != 0) {
+        g_netComms.CycleVoiceMode();
+        input->m_72 = 0;
+    }
+    int count = g_netSession.m_numPlayers;
+    for (int i = 0; i < count; i++) {
+        CNetPlayer *player = g_netSession.m_players[i];
+        if (player != 0) {
+            unsigned char &flags = PlayerAt<unsigned char>(player, 0xC6C);
+            if (flags & 1) {
+                unsigned char voice = PlayerAt<unsigned char>(player, 0xC7C);
+                flags &= 0xFE;
+                PlayerAt<unsigned char>(player, 0x4E8) = voice;
+            }
+            if (PlayerAt<char>(player, 0x4B0) != 0 && g_timeNow - At<float>(0x139C) >= 1.0f) {
+                unsigned char state = 0;
+                bool post = true;
+                switch (g_netComms.GetVoiceIcon()) {
+                case 0:
+                case 1:
+                case 3:
+                    state = 0;
+                    break;
+                case 4:
+                    state = 4;
+                    break;
+                case 2:
+                    state = 1;
+                    break;
+                case 5:
+                    state = 2;
+                    break;
+                default:
+                    post = false;
+                    break;
+                }
+                if (post)
+                    PlayerAt<CNetMsgVoiceState>(player, 0xC58).Post(state);
+                posted = true;
+            }
+        }
+    }
+    if (posted)
+        At<float>(0x139C) = g_timeNow;
 }

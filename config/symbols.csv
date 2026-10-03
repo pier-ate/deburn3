@@ -1586,3 +1586,23 @@ address,name,kind,convention,confidence,source,notes
 0x00029F30,CModeCOnline::Func_29F30,func,"this=ecx ret 0x10",likely,disasm,"called by 0x28E50; not decompiled"
 0x00197840,Func_197840,func,"progress(racer+0x10D0)=esi",likely,disasm,"called by 0x29080/0x29D30/0x24960"
 0x0057C398,g_localPlayerKey,data,,likely,disasm,"record whose byte +0x32 is tested by 0x29830"
+0x000A4790,OnlineIconSize,func,cdecl,matched,src/frontend/online/C_vt_003ABF34.cpp,row icon size callback
+0x000A1450,COnlineScreen3ABF34::Func_A1450,func,"this=eax",matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A1870,COnlineScreen3ABF34::Func_A1870,func,"this=eax",matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A2760,COnlineScreen3ABF34::SetRowValue,func,"row=eax value=ecx this=edi flagB=bl ret 4",matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A3C40,COnlineScreen3ABF34::Func_A3C40,func,"this=eax ret 0xc",matched,src/frontend/online/C_vt_003ABF34.cpp,vehicle class limit check
+0x0009ED10,COnlineScreen3ABF34::Func_9ED10,func,"this=ecx code=eax",matched,src/frontend/online/C_vt_003ABF34.cpp,
+0x000A2640,COnlineScreen3ABF34::SetRowLabel,func,"row=eax name=edx this=edi flagB=bl ret 4",likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
+0x000A2AE0,COnlineScreen3ABF34::SetRowBars,func,"row=eax this=ecx level=esi",likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
+0x000A1560,COnlineScreen3ABF34::Func_A1560,func,"this=eax",likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
+0x000A16E0,COnlineScreen3ABF34::Func_A16E0,func,"this=stack ret 4",likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
+0x000A2C20,COnlineScreen3ABF34::ClearRow,func,"row=eax this=esi",likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING
+0x0009FA60,COnlineScreen3ABF34::Func_9FA60,func,"this=stack ret 4",likely,src/frontend/online/C_vt_003ABF34.cpp,NONMATCHING voice upkeep
+0x001BC900,CLobbyClient::Func_1BC900,func,"this=ecx ret 8",likely,,lobby vtable slot 50
+0x000FD6B0,CNetSession::Func_FD6B0,func,"this=eax",likely,,
+0x001B7E70,CNetSession::FindPlayer,func,"this=edi id=ebx",likely,,
+0x00104790,CNetComms::ForEachTalker,func,"this=edi ret 8",likely,,
+0x000ED680,SizeFeIconRow,func,cdecl,likely,src/frontend/widgets/widgets_009.cpp,
+0x004054B0,g_feRowColours,data,,likely,,CVec4[3]
+0x00557890,g_feColourSelected,data,,likely,,g_feFade+0x10
+0x004AE724,g_onlinePlayers,data,,likely,,stride 0x188

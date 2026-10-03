@@ -8,6 +8,10 @@
 #include "cg1/unicode.h"
 #include "assets/idlist.h"
 #include "cg1/cgsid.h"
+#include "net/netvoice.h"               // g_netComms (the voice chat state)
+#include "net/netmsg.h"
+#include "cg1/wstring.h"                 // IntToWStr, g_minusSign
+#include "frontend/fedraw.h"            // DrawFeIconRow, SizeFeIconRow (the bar callbacks)
 
 // Column draw callbacks of the list rows (2D library, 0x1C4320 / 0x1C4A00).
 void FeDrawRowCell(void *spr, void *ctx);       // 0x1C4320
@@ -141,6 +145,19 @@ public:
     void PollPrompt();                  // 0x9F9C0 (this on the stack, ret 4)
     void Func_A01F0();                  // 0xA01F0 (this EAX): runs the chosen pop-up entry
     void SetRowCallbacks(int row);      // 0xA29C0 (row EAX, this ECX)
+    void Func_A1450();                  // 0xA1450 (this=EAX)
+    void Func_A1870();                  // 0xA1870 (this=EAX)
+    void Func_A1560();                  // 0xA1560 (this=EAX)
+    void Func_9FA60();                  // 0x9FA60 (this on the stack, ret 4): per-frame voice chat upkeep
+    void Func_9ED10(int code);          // 0x9ED10 (this=ECX, code=EAX): closes the open widgets and shows lobby error `code` (state 0x10)
+    bool Func_A3C40(CgsID id, bool flag);   // 0xA3C40 (this=EAX, id and flag on the stack, ret 0xC): whether the vehicle `id` fits the game's class limits
+    void Func_A16E0();                  // 0xA16E0 (this on the stack, ret 4): refreshes every row's signal bars
+    // Per-row helpers (r1-frontend): `row` is a list row; rows outside the visible window are ignored.
+    void SetRowLabel(int row, const char *name, bool flagA, bool flagB);   // 0xA2640 (row EAX, name EDX, this EDI, flagB BL, flagA on the stack, ret 4)
+    void SetRowValue(int row, int value, bool flagA, bool flagB);          // 0xA2760 (row EAX, value ECX, this EDI, flagB BL, flagA on the stack, ret 4)
+    void SetRowBars(int row, int level);                                   // 0xA2AE0 (row EAX, this ECX, level ESI)
+    void ClearRow(int row);                                                // 0xA2C20 (row EAX, this ESI)
+    template <class T> T &At(int offset) { return *(T *)((char *)this + offset); }
 
     char       m_pad04[0x188 - 0x04];
     SOnlineRow m_rows[ONLINE_VISIBLE_ROWS];     // +0x188
@@ -160,5 +177,65 @@ public:
 };
 
 typedef char CheckSize_COnlineScreen3ABF34[sizeof(COnlineScreen3ABF34) == 0x13B0 ? 1 : -1];
+
+
+// A row's bar record (0x50 bytes each, six from +0xF20): the colour and the level 0..3 (-1: none).
+struct SOnlineBar
+{
+    CVec4 colour;                       // +0x00
+    char  m_pad10[0x48 - 0x10];
+    int   level;                        // +0x48
+    char  m_pad4c[4];
+};
+
+// The draw context of a row icon (FeDrawIcon's ctx: 0x34 bytes at the rows' icon slots): a colour,
+// then the size, pivot and UV rectangle of the image, and its texture.
+struct SOnlineIconCtx
+{
+    CVec4 colour;                       // +0x00
+    CVec2 size;                         // +0x10
+    CVec2 pivot;                        // +0x18
+    CVec2 uv0;                          // +0x20
+    CVec2 uv1;                          // +0x28
+    struct CTexture *texture;           // +0x30
+};
+// A network player's connection quality (seconds of lag?, +0x5D8; placeholder).
+inline float &OnlinePlayerLag(CNetPlayer *p) { return *(float *)((char *)p + 0x5D8); }
+
+// A player's voice-state message (+0xC58 in the player object; src/net/net_008.cpp).
+struct CNetMsgVoiceState : CNetMsgHeader
+{
+    unsigned char state;        // +0x10
+    void Post(unsigned char st);    // 0xFBD90 (this=EAX, st=DL)
+};
+template <class T> inline T &PlayerAt(CNetPlayer *p, int offset) { return *(T *)((char *)p + offset); }
+
+// The vehicle a network player chose (+0x4D8; placeholder).
+inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)((char *)p + 0x4D8); }
+extern bool g_fe_57C3CA;                        // 0x0057C3CA (placeholder)
+
+// The online players' input records (0x4AE724, stride 0x188; the active one is selected by the
+// signed byte at 0x4AED45). Only the fields the lobby screen reads.
+struct COnlinePlayerInput
+{
+    char  m_pad00[0x72];
+    short m_72;                         // +0x72 (cleared when the screen reads it, 0x9FA60)
+    char  m_pad74[0x7c - 0x74];
+    short m_7C;                         // +0x7C nonzero while the player may start the game
+    char  m_pad7e[0x188 - 0x7e];
+};
+extern COnlinePlayerInput g_onlinePlayers[];    // 0x004AE724
+extern signed char g_onlineActivePlayer;        // 0x004AED45
+extern int g_fe_463B0C;                         // 0x00463B0C (placeholder: the lobby screen's m_5000)
+extern int g_fe_5A3740;                         // 0x005A3740 (placeholder: the lobby's host id)
+
+// Colours of the list rows (0x4054B0: normal, highlighted, own; placeholders). The front end's item
+// colours are g_feFade.colour (0x557880), g_feColourSelected (+0x10) and g_feColourHighlight (+0x20).
+extern CVec4 g_feRowColours[3];                 // 0x004054B0
+extern CVec4 g_feColourSelected;                // 0x00557890 (g_feFade+0x10; r1-frontend: added, placeholder name)
+
+// Text-size callback of an icon (stored at +0x15C of the screen's rows by Slot0): the icon's
+// size in pixels, doubled in x plus two (0xA4790).
+void OnlineIconSize(CVec2 *out, int unused, SOnlineIconCtx *ctx);
 
 #endif

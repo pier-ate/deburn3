@@ -10,6 +10,8 @@ bool g_fe_5A3759, g_fe_5A375A;
 #define ONL_CCC90
 #define ONL_WIDGETMGR
 #define ONL_LOBBY
+#define ONL_PROMPTTEXTS
+#define ONL_ERRORTEXT
 #define ONL_FEFREE
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
@@ -40,7 +42,7 @@ void Utf8ToUnicode(UTF16 *dst, const char *src, int size)
     *dst = 0;
 }
 
-void *volatile g_onlEsc2[2];
+void *volatile g_onlEsc2[4];
 void COnlineScreen3ABF34::Slot0() { g_onlSink[24] = m_state; }
 COnlineScreen3ABF34 g_screenLobby;
 // 0xCDDD0 C_vt_003AB5A8::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4.
@@ -53,7 +55,84 @@ void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
 }
 // 0x141440 CSfxPlayer::Func_141440: this=EAX, calls out.
 void CSfxPlayer::Func_141440() { g_onlSink[5] = m_enabled; g_onlClob(); }
+void CSfxPlayer::Func_141480() { g_onlSink[27] = m_started; g_onlClob(); }
+// 0x1BBB70 CLobbyClient::GetHostPlayerId: virtual (standard thiscall, pinned); the call on the object is direct.
+int CLobbyClient::GetHostPlayerId() { g_onlClob(); return m_error; }
+typedef int (CLobbyClient::*PFN_OnlGetHost)();
+PFN_OnlGetHost volatile g_onlPinGHP = &CLobbyClient::GetHostPlayerId;
+// 0xFD6B0 CNetSession::Func_FD6B0: this=EAX, calls out.
+void CNetSession::Func_FD6B0()
+{
+    ONL_ALIGNED_FRAME();                // 0xFBF50 below it holds aligned locals
+    g_onlSink[24] = (int)this;
+    g_onlClob();
+    g_onlSink[21] = m_numPlayers;
+}
+COnlinePlayerInput g_onlinePlayers[4];
+signed char g_onlineActivePlayer;
+int g_fe_463B0C, g_fe_5A3740;
+// 0x1BD8F0 CLobbyClient::LockGame: this=ESI (kept), calls out.
+int CLobbyClient::LockGame() { g_onlClob(); g_onlSink[23] = m_error; g_onlSink[22] = m_busy; return 1; }
+// 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
+bool CNetSession::IsGameOwner() { g_onlClob(); g_onlSink[16] = m_numPlayers; g_onlSink[15] = m_localPlayerId; return m_isHost; }
+// 0x29B20 CNetSession::GetHostId: this=EAX.
+int CNetSession::GetHostId() { g_onlSink[14] = (int)this; g_onlClob(); return g_onlSink[17]; }
+// 0x1B7E70 CNetSession::FindPlayer: this=EDI, id=EBX (the real body).
+CNetPlayer *CNetSession::FindPlayer(int id)
+{
+    if (id == m_localPlayerId)
+        return 0;
+    for (int i = 0; i < m_numPlayers; i++)
+        if (m_players[i] && m_players[i]->id == id)
+            return m_players[i];
+    return 0;
+}
+bool g_fe_57C3CA;
+// ---- 0x9FA60's callees ----
+CNetComms g_netComms;
+// EA's voice module (non-LTCG, cdecl; pointer arguments escape).
+extern "C" int VoipLocal(VoipRefT *v) { g_onlEsc2[3] = v; g_onlClob(); return g_onlSink[24]; }
+extern "C" int VoipControl(VoipRefT *v, int c, int val) { g_onlEsc2[3] = v; g_onlSink[22] = c + val; g_onlClob(); return g_onlSink[23]; }
+extern "C" void VoipSpeaker(VoipRefT *v, unsigned m) { g_onlEsc2[3] = v; g_onlSink[22] = m; g_onlClob(); }
+extern "C" void VoipMicrophone(VoipRefT *v, unsigned m) { g_onlEsc2[3] = v; g_onlSink[23] = m; g_onlClob(); }
+PIN_FUNC(VoipLocal);
+PIN_FUNC(VoipControl);
+PIN_FUNC(VoipSpeaker);
+PIN_FUNC(VoipMicrophone);
+// 0x104790: this=EDI (kept), callback and user on the stack, ret 8.
+void CNetComms::ForEachTalker(TalkerCb cb, void *user)
+{
+    CONV_STACK(cb);
+    CONV_STACK(user);
+    g_onlClob();
+    char *p = (char *)this;
+    for (int i = 0; i < 4; i++) {
+        g_onlClob();
+        g_onlSink[19] += p[i];
+    }
+    g_onlSink[18] = p[5];
+}
+// 0x104720 CycleVoiceMode: this=EAX; 0x1044E0 GetVoiceIcon: this=ESI (kept).
+int CNetComms::CycleVoiceMode() { g_onlSink[17] = (int)this; g_onlClob(); return g_onlSink[16]; }
+int CNetComms::GetVoiceIcon() { g_onlClob(); g_onlSink[17] = m_numVoicePeers; g_onlSink[16] = m_voiceMode; return g_onlSink[15]; }
+// 0xFBD90 CNetMsgVoiceState::Post: this=EAX, st=DL.
+void CNetMsgVoiceState::Post(unsigned char st) { g_onlSink[14] = (int)this; OnlFast(0, st); g_onlClob(); }
+// 0x1BAF70: this=ECX, calls out.
+void CLobbyClient::Func_1BAF70() { ((COnlPinned *)this)->Touch(); g_onlSink[25] = 1; }
+// 0x1BC900 CLobbyClient slot 50: this=ECX, record and mode on the stack, ret 8.
+void CLobbyClient::Func_1BC900(const void *record, int mode)
+{
+    CONV_STACK(record);
+    CONV_STACK(mode);
+    ((COnlPinned *)this)->Touch();
+    g_onlSink[28] = (int)record + mode;
+}
 
+void Draw2DSprite(CFeSprite *spr, void *ctx) { g_onlSink[26] = (int)spr; }
+#include "frontend/widgets/fe_setimage.h"
+
+// The row helpers are `inline` in the game (ClearRow inlines them): keep every call below out of line.
+#pragma inline_depth(0)
 // The game's callers (the state dispatch in Slot0 0x9EE60, ...) build 8-aligned frames; two such
 // callers make LTCG keep the stack aligned in the targets (the dead `push ecx` slot).
 void AlignedCaller1(int n)
@@ -64,6 +143,9 @@ void AlignedCaller1(int n)
     g_screenLobby.ConfirmPrompt();
     g_screenLobby.PollPrompt();
     g_screenLobby.ShowDetail();
+    g_screenLobby.Func_A1450();
+    g_screenLobby.Func_A1560();
+    g_screenLobby.Func_A1870();
 }
 void AlignedCaller2(int n)
 {
@@ -74,6 +156,28 @@ void AlignedCaller2(int n)
     g_screenLobby.ShowDetail();
     g_screenLobby.PollPrompt();
     g_screenLobby.ConfirmPrompt();
+    g_screenLobby.Func_A1870();
+    g_screenLobby.Func_A1560();
+    g_screenLobby.Func_A1450();
+}
+
+// 0xED530 / 0xED680 (widgets_008/009): the bar callbacks; addresses are stored.
+void DrawFeIconRow(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_onlSink[8] = (int)pos + (int)size + a + b + (int)row; g_onlClob(); }
+CVec2 SizeFeIconRow(void *text, CFeIconRow *row) { g_onlSink[9] = (int)text + (int)row; g_onlClob(); return CVec2(18.0f, 12.0f); }
+CVec4 g_feRowColours[3];
+CVec4 g_feColourSelected;
+CVec4 g_feColourHighlight;
+// 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
+UTF16 g_minusSign = '-';
+UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+{
+    CONV_STACK(minDigits);
+    CONV_STACK(separator);
+    g_onlSink[19] = (int)dst;
+    g_onlSink[20] = value;
+    g_onlClob();
+    g_onlSink[21] = minDigits + separator;
+    return (UTF16 *)g_onlSink[19];
 }
 
 extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
@@ -88,11 +192,21 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_onlSink[6] = OnlineAveragePing();
     OnlineLoadGameInfo();
     g_screenLobby.SetRowStyle(a, b);
+    g_screenLobby.SetRowBars(a, b);
+    g_screenLobby.Func_A16E0();
+    g_screenLobby.ClearRow(a);
+    g_screenLobby.Func_9FA60();
+    g_screenLobby.Func_9ED10(c);
+    if (!g_screenLobby.Func_A3C40((CgsID)b * c, g_fe_57C3CA))     // callers test AL
+        g_onlSink[13] = 1;
+    g_screenLobby.SetRowLabel(g_screenLobby.At<int>(0x1388), (const char *)b, c != 0, ((const char *)b)[0x32] != 0);
+    g_screenLobby.SetRowValue(g_screenLobby.At<int>(0x1388), c, a != 0, ((const char *)b)[0x32] != 0);
     g_screenLobby.SetRowIcon(a, (CgsID)b * c, c);
     OnlineCheckLobbyReady();
     g_onlSink[12] = g_screenLobby.VehicleClass((CgsID)b * c);
     g_screenLobby.ClosePopup();
     g_onlEsc2[0] = (void *)OnPlayerListEvent;
     g_onlEsc2[1] = (void *)OnPlayerName;
+    g_onlEsc2[2] = (void *)OnlineIconSize;
     return g_screenLobby.FindEntry(b);
 }

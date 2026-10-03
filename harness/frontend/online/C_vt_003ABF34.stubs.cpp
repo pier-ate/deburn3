@@ -114,6 +114,9 @@ bool  g_fe_463C65;
 // Widget methods (this=ECX unless noted; each calls out so the scratch registers are clobbered).
 struct F34Pinned { void Touch(); };
 void F34Pinned::Touch() { g_f34Sink[6] = (int)this; g_f34Clob(); }
+// Pinned (address taken): the widget methods below are thiscall with this=ECX, like the game's.
+typedef void (F34Pinned::*PFN_F34Touch)();
+PFN_F34Touch volatile g_f34PinTouch = &F34Pinned::Touch;
 // 0xCED80 C_vt_003AB5A8::Func_CED80: this, a and b on the stack, flag=AL, ret 0xC.
 void C_vt_003AB5A8::Func_CED80(unsigned char flag, int a, int b)
 {

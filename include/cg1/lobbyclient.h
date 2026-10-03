@@ -122,6 +122,23 @@ enum ELobbyRequestStatus
     LOBBYREQ_DONE    = 2,
 };
 
+// r4_cg1 additions: callback and record types of the new slots.
+typedef void (*LobbyListenerT)(int, int);
+// Slots 18 callback (0x1BB5B0): one player-list entry.
+typedef void (*LobbyPlayerListCb)(const char *name, int id, bool self, int, int, int, const char *, bool last, void *user);
+// The game description the screens hand to slot 42 (0x1BC3A0) and read back from slot 44 (0x1BC640).
+struct SLobbyGameParams
+{
+    int         m_userId;               // +0x00 (out of slot 44)
+    const char *m_name;                 // +0x04
+    int         m_08;                   // +0x08 (written 0 by slot 44)
+    int         m_params[3];            // +0x0C three integers ("USERPARAMS")
+    LobbyListenerT m_playersCb;         // +0x18
+    int         m_playersArg;           // +0x1C
+    LobbyListenerT m_leaveCb;           // +0x20
+    int         m_leaveArg;             // +0x24
+};
+
 class CLobbyClient
 {
 public:
@@ -179,6 +196,18 @@ public:
     // (r1-frontend: added; placeholder name and argument meanings).
     void Func_1BC900(const void *record, int mode);
     void Func_1BAF70();                 // 0x1BAF70 (this=ECX; r1-frontend: added, placeholder name)
+
+    // r4_cg1 additions (placeholder names). Slots 2, 8, 18, 28, 38, 42 and 44 are still the VfnNN
+    // placeholders above; these are their real bodies (see docs of the report: slot conversion pending).
+    bool CheckJoined();                 // 0x1B9EE0 (this=ESI): waits for our name to show up in m_request's game
+    bool ProcessLoginState();           // 0x1B9C80 (this=ESI; harness stand-in only)
+    int  UpdateState();                 // 0x1BA110 (slot 2, this=ECX): the per-frame poll, returns the request status
+    int  OpenSession(const char *name, int port);   // 0x1BA970 (slot 8, this=ECX, ret 8)
+    int  ListPlayers(int first, int last, LobbyPlayerListCb cb, void *ctx);   // 0x1BB5B0 (slot 18, ret 0x10)
+    void SendBytesChat(const char *bytes, int count);   // 0x1BB9F0 (slot 28, ret 8): 'mesg' carrying "n,b0,b1,..."
+    int  SelectRoom(int id);            // 0x1BC150 (slot 38, ret 4): 'move' to room `id`
+    void SetGameParams(const SLobbyGameParams *params);   // 0x1BC3A0 (slot 42, ret 4): 'gset' USERPARAMS
+    int  GetGameParams(SLobbyGameParams *out);   // 0x1BC640 (slot 44, ret 4)
 
     // r1_cg1 additions (placeholder names). Non-virtual helpers of C_vt_003AC6F8.cpp.
     bool PlayersChanged();              // 0x1B98A0 (this on the stack, ret 4; harness stand-in only)
@@ -295,6 +324,7 @@ typedef char CheckSize_CLobbyClient[sizeof(CLobbyClient) == 0x4D0 ? 1 : -1];   /
 // rank queries) and the game-leave one (0x1BAF10).
 void LobbyCallback(LobbyApiRefT *lobby, int event, void *user);
 void LobbyGameCallback(LobbyApiRefT *lobby, int event, void *user);
+void LobbyOptsCallback(LobbyApiRefT *lobby, int event, void *user);       // 0x1BA230 (r4_cg1: reply of the 'accc' request, OPTS room names)
 
 // An event as the lobby library hands it to the callbacks (the `event` argument is its address).
 struct SLobbyEvent
@@ -360,6 +390,12 @@ void LobbySessionGetError(void *session, SSessionError *out);   // 0x21B100
 int  LobbySessionGetId(void *session);                          // 0x21B0F0
 typedef void (*LobbySessionCallbackT)(int a, int b, int status, CLobbyClient *client);
 int  LobbySessionSend(void *session, int id, const char *record, LobbySessionCallbackT cb, void *user);   // 0x21B5D0
+// r4_cg1 additions (placeholder names).
+void LobbyApiUpdate(LobbyApiRefT *lobby);                       // 0x217360
+void *LobbySessionCreate(LobbyApiRefT *lobby, const char *name);   // 0x21B560
+int  LobbySessionGetState(void *session, int id);               // 0x21B0D0 (0 = ok)
+void LobbySessionSetHandler(void *session, int kind, int flags, void *user);   // 0x21B7D0
+int  LobbyPollOp(void *op, int which);                          // 0x21BE10 (>0 done, <0 failed, 0 pending)
 }
 // Library sort/filter callbacks over entries with a tagged header (+8): 0x1BBB20, 0x1BC8E0.
 int LobbyEntryIsBuddy(void *ctx, void *list, const int *entry);

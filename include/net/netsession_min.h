@@ -181,6 +181,7 @@ struct CNetSession
     bool Func_1B7A40(int a, int b, float time, class CXNetLink *link);
     int  ErrorTextId(int code);                 // 0x0FE7D0 (code=EAX, this on the stack, ret 4): text id for a lobby error
     void Func_FD6B0();                          // 0x0FD6B0 (this=EAX; r1-frontend: added, placeholder name)
+    CNetPlayer *FindPlayer(int id);             // 0x1B7E70 (this=EDI, id=EBX): the player with `id` (null for the local id), r1-frontend: added, placeholder name
 };
 
 // 0x0045B9C0 g_pal50Hz is declared in input/options.h.
