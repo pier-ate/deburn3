@@ -2109,3 +2109,13 @@ address,name,kind,convention,confidence,source,notes
 0x001C3380,FeTextCharPos,func,"stdcall text,out stack; index=edi; ret 8",likely,p6_fe,"render2d_005; returns out"
 0x001C34A0,FeTextCharSize,func,"stdcall out=eax index=edx text stack; ret 4",likely,p6_fe,"render2d_005; returns out"
 0x00553F44,g_widgetMgr_nameEntryPtr,data,,likely,p6_fe,"UTF16* at g_widgetMgr.m_w0F40+0x30D4"
+0x0010C520,CCrashProp::GetVec,func,thiscall_ltcg,medium,p7_veh,returns 16 bytes at this+0xC0 (this=ECX result=EAX)
+0x0010C5B0,CNetSession::Func_10C5B0,func,custom(this=EDI b=DL),medium,p7_veh,sets every player +0x4DA0=5 and +0x4D9C=b
+0x0010E510,CCrashState::CopyTo,func,custom(this=ECX out=EAX),medium,p7_veh,0x60-byte copy of state at crashobj+0x160
+0x0010E550,ClearRecordSpeed,func,custom(index=EAX base=EDX),medium,p7_veh,rec[index].f=-1 then 0x114D10(&g_carMgr index)
+0x0018C6C0,C_vt_003B11A0::Slot2,func,thiscall,medium,p7_veh,reset (vtable 0x3B11A0 slot 2)
+0x0018C7D0,C_vt_003B11A0::Slot3,func,thiscall ret 4,medium,p7_veh,resets view scales and hud player state 2
+0x0018CA70,C_vt_003B11A0::Slot5,func,thiscall ret 4,medium,p7_veh,returns CVec4 (m_40 or playerflow context+0x30)
+0x0018CAC0,C_vt_003B11A0::Slot6,func,thiscall,medium,p7_veh,returns +0x18F0 or +0x18D0
+0x0018E2A0,IsRacerIdFree,func,custom(self=EDX id=EBX stamp stack ret 4),medium,p7_veh,no other racer has the same +0x18C4/+0x18C8
+0x0018E670,C_vt_003B11A0::SetCar,func,custom(this=ESI ret 8),medium,p7_veh,stores car id +0x1970/74 and category +0x1980

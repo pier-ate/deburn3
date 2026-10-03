@@ -193,6 +193,7 @@ struct CNetSession
     int  ErrorTextId(int code);                 // 0x0FE7D0 (code=EAX, this on the stack, ret 4): text id for a lobby error
     void Func_FD6B0();                          // 0x0FD6B0 (this=EAX; r1-frontend: added, placeholder name)
     CNetPlayer *FindPlayer(int id);             // 0x1B7E70 (this=EDI, id=EBX): the player with `id` (null for the local id), r1-frontend: added, placeholder name
+    void Func_10C5B0(unsigned char b);          // 0x10C5B0 (this=EDI, b=DL): sets +0x4DA0 = 5 and +0x4D9C = b on every player (p7_veh: added)
 };
 
 // 0x0045B9C0 g_pal50Hz is declared in input/options.h.
