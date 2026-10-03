@@ -94,16 +94,16 @@ struct CFeSpriteDef
     // 0x1C1BF0 / 0x1C4EE0 (render2d_005): SetupFontText with draw = g_2dTextDraw[style] (B: the
     // g_2dTextDrawB set), then textScale = *scale / size. this on the stack, style=EAX, text=EDX,
     // scale=EDI, the rest on the stack (ret 0x14).
-    void SetupStyledText(int style, const unsigned short *text, const CVec2 *scale,
+    void SetupStyledText(float u0, float u1, float height, int style, const unsigned short *text, const CVec2 *scale,
                          const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, CFont *font);
-    void SetupStyledTextB(int style, const unsigned short *text, const CVec2 *scale,
+    void SetupStyledTextB(float u0, float u1, float height, int style, const unsigned short *text, const CVec2 *scale,
                           const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
                           CFont *font);
     // 0x1C1C50 / 0x1C4F40: SetupFontText with the draw callback 0x1C23E0 / 0x1C5500, then
     // textScale = 1 / size and m_2C = extra. text=EAX, colour=ECX, the rest on the stack (ret 0x14).
-    void SetupCaptionText(const unsigned short *text, const CVec4 *colour, const CVec2 *anchor,
+    void SetupCaptionText(float u0, float u1, float height, const unsigned short *text, const CVec4 *colour, const CVec2 *anchor,
                           const CVec2 *pivot, CFont *font, int extra);
-    void SetupCaptionTextB(const unsigned short *text, const CVec4 *colour, const CVec2 *anchor,
+    void SetupCaptionTextB(float u0, float u1, float height, const unsigned short *text, const CVec4 *colour, const CVec2 *anchor,
                            const CVec2 *pivot, CFont *font, int extra);
 };
 void DrawFeCaptionText(CFeSpriteDef *spr, void *ctx);   // 0x1C23E0

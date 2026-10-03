@@ -326,6 +326,7 @@ class C_vt_003AB5D0 : public CFeWidget       // size <= 0xb8
     DECLARE_WIDGET_METHODS
 public:
     void Func_D4700(int a, int b, int c);                   // 0xD4700 (this on the stack, c in EDX)
+    void Func_D5DA0(int a, int b, int c);                   // 0xD5DA0 (this=ESI, ret 0xC): Release if active, then Func_D4700
 private:
     char m_data[0xac];
 };

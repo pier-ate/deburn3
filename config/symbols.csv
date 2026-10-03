@@ -1990,3 +1990,11 @@ address,name,kind,convention,confidence,source,notes
 0x005A3920,g_boundsMax1,data,CVec4,low,net/C_vt_003AC6E8,"127-margin"
 0x005A3940,g_boundsMax0,data,CVec4,low,net/C_vt_003AC6E8,"127-margin"
 0x005A3760,g_netClockBase,data,int,medium,net/C_vt_003AC6E8,"lobby clock base"
+0x0008D760,XNetLinkTakePending,function,custom(this=EAX),likely,p4_fe,reads and clears CXNetLink+0xC6; returns (+0xC5 && old +0xC6) as int
+0x000D5DA0,C_vt_003AB5D0::Func_D5DA0,function,member ret 0xC this=ESI,likely,p4_fe,Release if active then Func_D4700
+0x000D4080,BuildPromptLabelAlt,function,custom(this=EDI),likely,p4_fe,prompt label text 0xBFA + button 3 at g_feLayoutPos[6]
+0x000D42E0,BuildPromptLabelLeft,function,custom(this=EDI),likely,p4_fe,prompt label text 0x147 + button 3 at g_feLayoutPos[2]
+0x000D43D0,BuildPromptLabelRight,function,custom(this=EDI),likely,p4_fe,prompt label text 0x1C7 + button 3 at g_feLayoutPos[4]
+0x000D44D0,BuildPromptLabelFlag,function,custom(this=EDI flag=AL),likely,p4_fe,prompt label text 0x1C5/0x1C6 + button 8 at g_feLayoutPos[3]
+0x00407EB0,g_feLayoutPos,data,,likely,p4_fe,CVec2 table of prompt anchors (idx2 (64 336) idx3 (0 91) idx4 (0 119) idx6 (0 104))
+0x00557950,g_feFadeColour2,data,,likely,p4_fe,CVec4 colour = g_feFade+0xD0
