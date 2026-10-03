@@ -236,4 +236,12 @@ struct SBlock200 { int m_d[50]; };
 extern SBlock200 g_block73B8A0;         // 0x0073B8A0
 extern SBlock200 g_block565064;         // 0x00565064
 
+// --- r4_gm additions ---
+extern float g_73B8AC;                  // 0x0073B8AC (racerPool[0] +0x16DC: the local racer's score)
+extern int   g_73B938;                  // 0x0073B938 (racerPool[0] +0x1768)
+extern bool  g_4D538C;               // 0x004D538C
+extern bool  g_race_4D0767, g_race_4D13B7;  // 0x004D0767 / 0x004D13B7
+extern bool  g_40FC80;                  // 0x0040FC80
+int __stdcall Func_2B4C0(float key, int id);   // 0x0002B4C0 (ret 8): the local player's place among the lobby, 7 if absent
+
 #endif

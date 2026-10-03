@@ -139,6 +139,9 @@ public:
     bool Func_2A580();                                  // 0x2A580 (this=ESI): refreshes m_58 from the lobby, returns false
     bool Func_2B2B0();                                  // 0x2B2B0 (this=EAX): leaves to the front end if m_5d
     bool Func_29F30(int kind, CCarEntity *a, CCarEntity *b, int d);   // 0x29F30 (this=ECX, ret 0x10; not decompiled)
+    void Func_29DF0(CRacer *a, CRacer *b);              // 0x29DF0 (this=ECX, ret 8; slot 23 of the group C modes; not decompiled)
+    bool Func_2A060(bool a, bool b);                    // 0x2A060 (this=ESI, a=AL, b on the stack, ret 4)
+    void Func_2AC30();                                  // 0x2AC30 (this=ESI): picks the lobby slot 0 player
     // 0x29D30 (shared by 0x3A9280, 0x3A9528, 0x3A98A0, 0x3A9EA0 as slot 20; this=ECX, ret 4): the
     // car's racer is done with its boost level. Non-virtual here because CGameMode::V20 has no
     // arguments (MERGE ITEM: V20(CCarEntity *car)).
@@ -217,6 +220,10 @@ public:
     // slots are declared without arguments, so these are non-virtual (MERGE ITEM: V20 / V25 signatures).
     bool OnV25(int kind, CCarEntity *a, CCarEntity *b, int d);
     void OnV20(CCarEntity *car);
+    // Slot 29 (0x28F10, ret 4) and slot 23 (0x296C0, ret 8) of this class; the base declares both
+    // without arguments, so non-virtual here (MERGE ITEM: V23 / V29 signatures).
+    void OnSlot29(CRacer *racer);
+    void OnV23(CRacer *a, CRacer *b);
 
     float m_64[6];                                      // +0x64 (100.0 at start)
     int   m_7c;                                         // +0x7C

@@ -5,6 +5,7 @@
 #include "gamemodes/modec.h"
 #include "game/raceobj.h"
 #include <string.h>
+#include <stdlib.h>
 #include "game/racers.h"
 #include "vehicle/netsnapshot.h"
 #include "cg1/statemachine.h"
@@ -16,6 +17,7 @@ extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
 extern CStateMachine    g_frontEndFlow;         // 0x00567170 (menu-flow owner)
 void __stdcall SetupFrontEnd(CFrontEndRequest *req);    // 0x00061FC0
 static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
+static const CgsID kFrontEndReturnState4 = 0x94413E497BA7576Bui64;
 static const CgsID kFrontEndReturnState3 = 0x943D84EEB02101E9ui64;
 extern CSnapHeader *g_snapshotInHeader;         // 0x004D5144
 extern void        *g_snapshotInData;           // 0x004D5148
@@ -128,6 +130,33 @@ bool C_vt_003AA240::OnV25(int kind, CCarEntity *a, CCarEntity *b, int d)
     return ok;
 }
 
+#pragma inline_depth(0)
+// FUNCTION: 0x00028f10
+// Slot 29: the first time a racer is flagged, a replay-less race clamps its value up to 0 and, for a
+// low count, restarts the countdown at 0x86. Max (0x11510) is called out of line here, which
+// inline_depth(0) reproduces; the field accesses are written out for the same reason.
+void C_vt_003AA240::OnSlot29(CRacer *racer)
+{
+    char *r = (char *)racer;
+    if (!racer->progress.retired) {
+        racer->progress.retired = true;
+        if (!g_race.IsShowingReplay()) {
+            if (*(int *)(r + 0x1324) > 0x86) {
+                if (g_race.current->mode->ScoreFlags())
+                    *(int *)(r + 0x1328) = Max(0, *(int *)(r + 0x1328));
+            } else {
+                *(bool *)(r + 0x1205) = true;
+                g_race.current->mode->ScoreFlags();
+                *(int *)(r + 0x1324) = 0x86;
+                *(int *)(r + 0x1328) = Max(0, *(int *)(r + 0x1328));
+                *(int *)(r + 0x132C) = *(int *)&(*(CRacer **)(r + 0x133C))->progress.time;
+                *(bool *)(r + 0x1204) = true;
+            }
+        }
+    }
+}
+#pragma inline_depth()
+
 // FUNCTION: 0x00028fd0
 void C_vt_003AA240::V30(CRacer *racer)
 {
@@ -176,6 +205,32 @@ void C_vt_003AA240::OnV20(CCarEntity *car)
         }
     }
     Func_197840(&car->m_racer->progress);
+}
+
+// The racer's total at +0x117C (0x296C0; +0x111C is RacerTotalA).
+inline int &RacerTotalC(CRacer *racer) { return *(int *)((char *)racer + 0x117C); }
+
+// FUNCTION: 0x000296c0
+// Slot 23 (racer a, racer b; ret 8): when the first local racer is hit by a finished racer, its boost
+// drops by one, then the base handles the pair; a finished racer b gives an unfinished a 2000.
+void C_vt_003AA240::OnV23(CRacer *a, CRacer *b)
+{
+    if (a == &g_raceState.racerPool[0]) {
+        if (!a->progress.finished && b->progress.finished) {
+            a->progress.boost -= 1.0f;
+            if (a->progress.boost < 0.0f)
+                a->progress.boost = 0.0f;
+            DrainBoost(a, (int)b, 7);
+            ModeIface(this).OnSlot29(&g_raceState.racerPool[0]);
+        }
+    }
+    if (!a->progress.finished && b->progress.finished) {
+        if (g_race.current->mode->ScoreFlags()) {
+            RacerTotalA(b) += 2000;
+            RacerTotalC(b) += 2000;
+        }
+    }
+    Func_29DF0(a, b);
 }
 
 // FUNCTION: 0x00029780
@@ -354,6 +409,40 @@ void CModeCStated::V51()
     ResetState();
 }
 
+// g_race+0x2E1EC (0x004D538C): a CRaceObj byte, not a member in raceobj.h yet (MERGE ITEM).
+inline bool &RaceFlag2E1EC() { return *((bool *)&g_race + 0x2E1EC); }
+
+// FUNCTION: 0x0002a060
+// this=ESI. Drives the online flow's "leave" handshake: m_50 requests it, and once the race flag is
+// down (RaceFlag2E1EC()) the flow returns to the front end (when `finish`).
+bool CModeCOnline::Func_2A060(bool request, bool finish)
+{
+    g_netSession.Func_FCE80(0);
+    *((bool *)this + 0x5E) = request;
+    if (m_50) {
+        if (RaceFlag2E1EC()) {
+            if (finish) {
+                g_752D30 = true;
+                if (g_raceClock.m_running) {
+                    g_raceClock.Update();
+                    g_raceClock.m_running = false;
+                }
+                g_frontEndFlow.SetState(kFrontEndReturnState4, 0);
+                if (!CanRestart())
+                    g_40FC80 = true;
+            }
+            m_50 = false;
+            return true;
+        }
+    } else if (!request || *(short *)((char *)&g_race.input.pads[0] + 0x40 + g_race.input.padOfPlayer[0] * 0x188) != 0
+               || (!g_race_4D0767 && !g_race_4D13B7)) {
+        g_race.state = 4;
+        g_752D80 = RaceFlag2E1EC() = false;
+        m_50 = true;
+    }
+    return false;
+}
+
 // FUNCTION: 0x0002a140
 bool CModeCOnline::Func_2A140()
 {
@@ -400,6 +489,40 @@ bool Func_2AB80()
         return true;
     }
     return false;
+}
+
+// FUNCTION: 0x0002ac30
+// this=ESI. Clears the lobby slots and picks as slot 0 the connected player with the best value (ties:
+// lowest id), starting from the local player.
+void CModeCOnline::Func_2AC30()
+{
+    g_netSession.Func_FCE80(0);
+    for (int i = 1; i < 9; i++)
+        m_slot[i] = -1;
+    m_48 = false;
+    m_slot[0] = g_netSession.m_localPlayerId;
+    int best = g_73B938;
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        CNetPlayer *p = g_netSession.m_players[i];
+        if (p) {
+            int id = p->id;
+            SNetSlot *slot = g_netSession.FindSlot(id);
+            if (slot->m_4C) {
+                if (slot->m_40 > best) {
+                    m_slot[0] = id;
+                    best = slot->m_40;
+                } else if (slot->m_40 == best && id < m_slot[0]) {
+                    m_slot[0] = id;
+                    best = slot->m_40;
+                }
+            }
+        }
+    }
+    g_752D30 = true;
+    if (g_raceClock.m_running) {
+        g_raceClock.Update();
+        g_raceClock.m_running = false;
+    }
 }
 
 // FUNCTION: 0x0002aea0 ReceiveSnapshot (NONMATCHING memcpy loads src ESI before dst EDI in the original, dst first here; tried: plain memcpy, inline CopyIn(src,n,dst), src/dst/n locals, const src, (char*)+0 args, GetSrc() call, byte loop)
@@ -535,6 +658,36 @@ int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b)
         return -1;
     else
         return a->m_tie > b->m_tie ? 1 : 0;
+}
+
+// FUNCTION: 0x0002b4c0
+// The local player's place: every lobby player with a slot, plus the local one, sorted by score; 7 if
+// the local pair is not found.
+int __stdcall Func_2B4C0(float key, int id)
+{
+    SRankEntryF entries[8];
+    int n = 0;
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        CNetPlayer *p = g_netSession.m_players[i];
+        if (p) {
+            int pid = p->id;
+            SNetSlot *slot = g_netSession.FindSlot(pid);
+            if (slot) {
+                entries[n].m_key = slot->m_1C;
+                entries[n].m_tie = p->id;
+                n++;
+            }
+        }
+    }
+    entries[n].m_key = g_73B8AC;
+    entries[n].m_tie = g_netSession.m_localPlayerId;
+    n++;
+    qsort(entries, n, sizeof(SRankEntryF), (int (__cdecl *)(const void *, const void *))CompareRankEntriesF);
+    for (int i = 0; i < n; i++) {
+        if (entries[i].m_key == key && entries[i].m_tie == id)
+            return i;
+    }
+    return 7;
 }
 
 // FUNCTION: 0x0002b5c0

@@ -7,6 +7,8 @@
 #include "gamemodes/savestate.h"
 #include "game/statustable.h"
 #include "game/locks.h"
+#include "core/defs.h"
+#include "core/maths.h"
 
 // XAPI (not LTCG).
 extern "C" void __stdcall XPhysicalFree(void *address);
@@ -196,3 +198,7 @@ int C_vt_003AAE48::GetOwnerValue(int type, int index)
     }
     return 0;
 }
+
+// FUNCTION: 0x00023bb0 ?MinF@@
+// Out-of-line copy of the core/maths.h inline, called (cdecl) from the AI at 0x16CCDC/0x16D07C.
+HEADER_INLINE(float MinF(float a, float b))

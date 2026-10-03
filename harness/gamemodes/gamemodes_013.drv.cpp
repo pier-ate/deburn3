@@ -28,6 +28,7 @@
 #define HAVE_M98_V03
 #define HAVE_M98_V04
 #define HAVE_M98_OnQuit
+bool g_4D538C;       // defined first: LTCG orders the 0x2A060 stores by definition order
 #include "game/raceobj.h"
 #include "gamemodes/modec.standins.h"
 #include "common/pin.h"
@@ -65,6 +66,11 @@ CFrontEndRequest g_frontEndRequest;
 extern "C" char g_frontEndFlowStorage[0x100];
 char g_frontEndFlowStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_frontEndFlow@@3VCStateMachine@@A=_g_frontEndFlowStorage")
+
+// r4_gm globals owned by other TUs.
+float g_73B8AC;
+int   g_73B938;
+bool  g_race_4D0767, g_race_4D13B7, g_40FC80;
 
 // Stand-ins
 CPlayerKey g_localPlayerKey;
@@ -206,6 +212,44 @@ bool CSnapshotBuffer::Prepare()
     return true;
 }
 
+// 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL): mode kept in ESI across its virtual calls.
+int (*volatile g_replayModeSlot)(void *mode);
+bool CRaceObj::IsShowingReplay()
+{
+    CLink *cur = current;
+    if (!cur)
+        return false;
+    CGameMode *m = cur->mode;
+    if (!m)
+        return false;
+    if (g_replayModeSlot(m) == 6)
+        return true;
+    if (g_replayModeSlot(m) == 3)
+        return true;
+    if (g_replayModeSlot(m) == 4)
+        return true;
+    if (g_replayModeSlot(m) == 5)
+        return true;
+    return false;
+}
+// 0x29DF0 (this=ECX, two stack arguments, ret 8): the base slot 23.
+void CModeCOnline::Func_29DF0(CRacer *a, CRacer *b)
+{
+    CONV_STACK(a); CONV_STACK(b);
+    g_fp();
+    g_sink13 = (int)a + (int)b;
+}
+void (CModeCOnline::*volatile g_pFunc29DF0)(CRacer *, CRacer *) = &CModeCOnline::Func_29DF0;
+// CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.
+static void *volatile g_crtEsc13[4];
+extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *cmp)(const void *, const void *))
+{
+    g_crtEsc13[0] = base;
+    g_sink13 = n + size;
+    g_sink13 += cmp(base, (char *)base + size);
+}
+PIN_FUNC(qsort);
+
 #include "gamemodes/moderules.standins.h"
 
 // Overrides of 0x3A9EA0 / 0x3A98A0 that belong to other TUs.
@@ -228,15 +272,17 @@ bool (*volatile g_pReturnTrue)() = ModeReturnTrue;
 // ResetState keeps the declared convention (this=ECX) in the game, as if its address were taken.
 void (CModeCOnline::*volatile g_pResetState)() = &CModeCOnline::ResetState;
 // Globals whose address the game takes (they alias the mode's own stores).
-void *volatile harness_escape[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };
+void *volatile harness_escape[] = { &g_race, &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };
 int  (*volatile g_pCompare)(const SRankEntry *, const SRankEntry *) = CompareRankEntries;
 int  (*volatile g_pCompareF)(const SRankEntryF *, const SRankEntryF *) = CompareRankEntriesF;
 void (C_vt_003AA240::*volatile g_pEvent31)(CRacer *, int) = &C_vt_003AA240::OnEvent31;
 void (CModeCOnline::*volatile g_pV20)(CCarEntity *) = &CModeCOnline::OnV20;
+void (C_vt_003AA240::*volatile g_pSlot29)(CRacer *) = &C_vt_003AA240::OnSlot29;
+void (C_vt_003AA240::*volatile g_pV23)(CRacer *, CRacer *) = &C_vt_003AA240::OnV23;
 void (C_vt_003AA240::*volatile g_pV20b)(CCarEntity *) = &C_vt_003AA240::OnV20;
 bool (C_vt_003AA240::*volatile g_pV25)(int, CCarEntity *, CCarEntity *, int) = &C_vt_003AA240::OnV25;
 void *volatile harness_escape2[] = { &g_5A3764, &g_5A3718, &g_5A376C, &g_73B8A8, &g_snapshot,
-                                     &g_localOwnerId, &g_fe_567822, &g_minBoostTime, g_boostBarSizes,
+                                     &g_localOwnerId, &g_73B938, &g_fe_567822, &g_minBoostTime, g_boostBarSizes,
                                      g_boostEarningMult, g_boostRate, &g_localPlayerKey };
 
 extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b, CRacer *racer, CCarEntity *car, CCarEntity *car2)
@@ -279,5 +325,12 @@ extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b,
     g_modeAA240.V19(car);
     r += g_modeAA240.Slot60(a);
     r += g_pCompareF(0, 0);
+    // r4_gm
+    (g_modeAA240.*g_pSlot29)(racer);
+    (g_modeAA240.*g_pV23)(racer, (CRacer *)car);
+    r += on->Func_2A060(true, true);
+    r += on->Func_2A060(false, true);
+    on->Func_2AC30();
+    r += Func_2B4C0(g_73B8AC, g_netSession.m_localPlayerId);
     return r;
 }

@@ -4,6 +4,7 @@
 #include "gamemodes/savestate.h"
 #include "game/statustable.h"
 #include "game/locks.h"
+#include "core/maths.h"
 #include "../game/statustable_vstubs.h"
 
 // The real state-machine base (0x1B4170-0x1B42E0).
@@ -56,9 +57,14 @@ C_vt_003AAE48 g_status;                 // 0x003F9CC0
 typedef int (C_vt_003AAE48::*PFN_Owner)(int, int);
 PFN_Owner volatile harness_pin_owner = &C_vt_003AAE48::GetOwnerValue;
 
+#pragma inline_depth(0)
+float ClampTop(float x, float y) { return MinF(y, x); }
+#pragma inline_depth()
+
 extern "C" __declspec(dllexport) int HarnessEntry(CStatusTable *t, int type, int index)
 {
     if (!t) {
+        g_sink = (int)ClampTop((float)type, (float)index);
         g_saveFlowObj.Init(0, 0, 0);
         return 0;
     }

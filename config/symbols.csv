@@ -1622,3 +1622,12 @@ address,name,kind,convention,confidence,source,notes
 0x0021B560,LobbySessionCreate,func,cdecl,guess,r4_cg1,allocates 0x8F8 session via DirtyMemAlloc
 0x0021B7D0,LobbySessionSetHandler,func,cdecl,guess,r4_cg1,4 args (session kind flags user)
 0x0021BE10,LobbyPollOp,func,cdecl,guess,r4_cg1,returns op result or slot value; -5 if index out of range
+0x00028F10,C_vt_003AA240::OnSlot29,func,"thiscall; racer on stack ret 4",matched,gamemodes_013,"slot 29 of 0x3AA240: first-retire handling; calls Max out of line"
+0x000296C0,C_vt_003AA240::OnV23,func,"thiscall; racers a,b on stack ret 8",matched,gamemodes_013,"slot 23 of 0x3AA240: finished-racer boost/score handling then base 0x29DF0"
+0x0002A060,CModeCOnline::Func_2A060,func,"this=esi a=al b=stack ret 4",matched,gamemodes_013,"online leave handshake driven by m_50 and g_race+0x2E1EC"
+0x0002AC30,CModeCOnline::Func_2AC30,func,"this=esi",matched,gamemodes_013,"clears lobby slots, picks slot 0 player (best value, lowest id), stops the race clock"
+0x0002B4C0,Func_2B4C0,func,"stdcall float,int ret 8",matched,gamemodes_013,"place of (key,id) among lobby players sorted by CompareRankEntriesF; 7 if absent"
+0x0073B8AC,g_73B8AC,data,,guess,gamemodes_013,"float: racerPool[0]+0x16DC local score key used by 0x2B4C0"
+0x0073B938,g_73B938,data,,guess,gamemodes_013,"int: racerPool[0]+0x1768 compared in 0x2AC30"
+0x004D538C,g_race+0x2E1EC,data,,guess,gamemodes_013,"bool race flag tested and cleared by 0x2A060"
+0x0040FC80,g_40FC80,data,,guess,gamemodes_013,"bool set by 0x2A060 when CanRestart is false"
