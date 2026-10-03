@@ -5,7 +5,7 @@
 #include "core/hconst/h7.h"
 #include "gamemodes/modetext.h"
 
-// FUNCTION: 0x0002c080  (NONMATCHING: `name` arrives in ECX in the game, EAX here; the WStrFormat argument loads are scheduled differently as a result)
+// FUNCTION: 0x0002c080
 void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
 {
     CWideText text(name);

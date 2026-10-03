@@ -59,8 +59,8 @@ int COnlineScreen3ABE7C::IsEntryJoinable(int index)
 void COnlineScreen3ABE7C::SetRowIcon(bool on, int row)
 {
     if (on) {
-        Cell(row * 5 + 5).drawText = FeDrawIconText;
-        Cell(row * 5 + 5).draw = FeDrawIcon;
+        Cell(row * 5 + 5).drawText = (void (*)())FeDrawIconTextAt;
+        Cell(row * 5 + 5).draw = (void (*)())DrawFeIcon;
     } else {
         Cell(row * 5 + 5).draw = 0;
         Cell(row * 5 + 5).drawText = 0;
@@ -141,7 +141,7 @@ void COnlineScreen3ABE7C::SetRowCount(int cur, int row, int max)
     }
     char text[8];
     _snprintf(text, 6, "%d/%d", cur, max);
-    Utf8ToUnicode(m_rowText[row], text, 6);
+    Utf8ToUnicode(text, m_rowText[row], 6);
     Cell(row * 5 + 9).drawText = FeDrawCellText;
     Cell(row * 5 + 9).draw = FeDrawCell;
     char ok = IsEntryJoinable(row);

@@ -206,7 +206,7 @@ struct SFmtStr
 };
 
 // FUNCTION: 0x0017c0a0 FormatStrUnit
-void FormatStrUnit(const UTF16 **unit, const UTF16 *str, UTF16 *dst, const UTF16 *fmt)
+void FormatStrUnit(const UTF16 *str, UTF16 *dst, const UTF16 *fmt, const UTF16 **unit)
 {
     SFmtStr s, u;
     s.buf[0] = 0;

@@ -52,7 +52,7 @@ PIN_FUNC(_snprintf);
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }
 PIN_FUNC(Utf8Sink);
-void Utf8ToUnicode(UTF16 *dst, const char *src, int size)
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
     g_crtEsc[5] = dst;

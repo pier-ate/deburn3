@@ -97,7 +97,7 @@ PIN_FUNC(sprintf);
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_sink[6] += *src + a; }
 PIN_FUNC(Utf8Sink);
-void Utf8ToUnicode(UTF16 *dst, const char *src, int size)
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
     g_crtEsc[3] = dst;
@@ -118,8 +118,16 @@ __declspec(noinline) void CallD1830(C_vt_003AB538 *w, int index)
     w->Func_D1830(true, index, 320.0f);
 }
 
-extern "C" __declspec(dllexport) int HarnessEntry(int index, float t, UTF16 *dst, const UTF16 *fmt,
-                                                  unsigned *x, unsigned *y, unsigned *z)
+// The formatters must not sit below an aligned frame: called from a function holding the aligned
+// CVec2 (even through a noinline helper), the alignment mode re-homes WStrFormat's EBX argument on
+// the stack (R7a; esc4). The widget calls keep their aligned caller.
+__declspec(noinline) void CallFormatters(UTF16 *dst, const UTF16 *fmt, unsigned *x, unsigned *y, unsigned *z)
+{
+    FormatThreeNumbers(x, dst, fmt, y, z);
+    FormatTwoNumbers(x, dst, fmt, y);
+}
+
+__declspec(noinline) int CallWidget(int index, float t)
 {
     CVec2 aligned(1.0f, 2.0f);
     g_crtEsc[6] = &aligned;
@@ -127,8 +135,13 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index, float t, UTF16 *dst
     w->Func_D0860(0x8bd, 1, 1, (bool)(int)w, (int)w);
     CallD1830(w, index);
     w->Func_D1930(t);
-    int slot = NewestSaveSlot();
-    FormatThreeNumbers(x, dst, fmt, y, z);
-    FormatTwoNumbers(x, dst, fmt, y);
+    return NewestSaveSlot();
+}
+
+extern "C" __declspec(dllexport) int HarnessEntry(int index, float t, UTF16 *dst, const UTF16 *fmt,
+                                                  unsigned *x, unsigned *y, unsigned *z)
+{
+    int slot = CallWidget(index, t);
+    CallFormatters(dst, fmt, x, y, z);
     return slot;
 }

@@ -77,7 +77,7 @@ void CTimerWidget::Refresh()
     char text[64];
     _snprintf(text, sizeof(text) - 1, "%01d:%02d", (int)(t * (1.0f / 60.0f)),
               (int)(t - (int)(t / 60.0f) * 60.0f));
-    Utf8ToUnicode(m_text, text, 8);
+    Utf8ToUnicode(text, m_text, 8);
 
     CVec4 colour;
     colour = g_hudColourLo;

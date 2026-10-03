@@ -13,7 +13,7 @@ volatile int g_sink;
 void C_vt_003B1204::Slot0() { g_fp(); }
 void C_vt_003B1204::Slot1() { g_fp(); g_sink = 1; }
 void C_vt_003B1204::Slot3(int a) { g_fp(); g_sink = a; }
-void C_vt_003B1204::Slot5(int a) { g_fp(); g_sink = a + 1; }
+CVec4 C_vt_003B1204::Slot5() { g_fp(); g_sink = 5; return m_19c0; }
 void C_vt_003B1204::Slot6() { g_fp(); g_sink = 2; }
 void C_vt_003B1204::Slot7() { g_fp(); g_sink = 3; }
 void C_vt_003B1204::Slot8(int a) { CONV_STACK(a); g_fp(); g_sink = a + 4; }

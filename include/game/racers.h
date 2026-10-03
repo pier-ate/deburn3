@@ -107,6 +107,17 @@ struct CSplit
 
 enum { kMaxRacers = 6 };
 
+// One AI driver as raw storage (the polymorphic view is ai/aicar.h's CAIDriver, 0x2470 bytes).
+// The five live inside the race state (0x73F190 = 0x73A184 + 0x500C; the entity manager reaches
+// them as 0x60EA00 + 0x130790, counted by numRemote). Being members of the same object as the
+// counts is what makes stores to them reload numRemote (0x25850, esc4).
+struct CAIDriverSlot
+{
+    char pad0000[0x23F8];
+    int  m_23F8;                        // +0x23F8 (0x25850 sets 2 when a racer is released)
+    char pad23FC[0x2470 - 0x23FC];
+};
+
 // At 0x0073A184.
 struct CRaceState
 {
@@ -124,7 +135,8 @@ struct CRaceState
     int      numLocal;                  // 0x3C (0x73A1C0) local racers
     int      numRemote;                 // 0x40 (0x73A1C4) remote (network) racers
     char     pad44[0x4C - 0x44];
-    CRacer   racerPool[8];              // 0x4C (0x73A1D0) indexed by local player
+    CRacer   racerPool[2];              // 0x4C (0x73A1D0) indexed by local player
+    CAIDriverSlot aiDrivers[5];         // 0x500C (0x73F190) the AI drivers (also frontend g_feShowCars)
 };
 extern CRaceState g_raceState;          // 0x0073A184
 

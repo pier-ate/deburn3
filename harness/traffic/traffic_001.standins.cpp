@@ -23,7 +23,7 @@ void CCarView::Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist)
 }
 
 // 0x1253C0: this=ESI, one stack argument, ret 4 (real body is in C_vt_003B1188.cpp).
-void CCarView::Func_1253C0(int arg)
+void CCarView::Func_1253C0(bool arg)
 {
     CONV_STACK(arg);
     g_clob(1);

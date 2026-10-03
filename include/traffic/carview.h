@@ -9,6 +9,7 @@
 #include "core/matrix.h"
 
 struct CCarMgr;
+struct CCarDef;
 class CPlayerCar;                       // vehicle/playercar.h's view (racestate.h has another)
 struct CVec3 { float x, y, z; CVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 
@@ -27,7 +28,9 @@ struct CCarDamageView
 {
     char          pad000[0x4AC];
     unsigned char m_4AC[0x20];          // +0x4AC per-wheel state byte (3 = gone)
-    char          pad4CC[0x1023 - 0x4CC];
+    char          pad4CC[0xF78 - 0x4CC];
+    float         m_F78[16];            // +0xF78 per-wheel (6) then per-part float
+    char          padFB8[0x1023 - 0xFB8];
     unsigned char m_1023;               // +0x1023
     signed char  *m_1024;               // +0x1024 (first byte = a count)
 };
@@ -49,17 +52,23 @@ struct CCarView
     char          pad000[0xBC];
     float         m_speed;              // +0xBC
     CVec4         m_vel;                // +0xC0
-    char          padD0[0xF0 - 0xD0];
+    char          padD0[0xE0 - 0xD0];
+    CVec4         m_E0;                 // +0xE0 (0x120AA0 removes the part along the matrix's first row)
     CVec4         m_force[5];           // +0xF0 impulse, angular impulse, force, torque, +0x130
-    char          pad140[0x190 - 0x140];
+    char          pad140[0x170 - 0x140];
+    CVec4         m_170;                // +0x170
+    char          pad180[0x190 - 0x180];
     unsigned char m_190;                // +0x190
-    char          pad191[0x204 - 0x191];
+    char          pad191[0x198 - 0x191];
+    int           m_198;                // +0x198
+    char          pad19C[0x204 - 0x19C];
     CMatrix      *m_matrix;             // +0x204 (position row at +0x30)
     char          pad208[0x212 - 0x208];
     char          m_212;                // +0x212
     char          pad213[0x870 - 0x213];
     CWheelFlags   m_wheels[4];          // +0x870
-    char          padB70[0xCC4 - 0xB70];
+    char          padB70[0xCC0 - 0xB70];
+    CCarDef *m_def;                     // +0xCC0 vehicle definition (gamemodes/carparts.h)
     CCarDamageView *m_damage;           // +0xCC4
     char          padCC8[0x1169 - 0xCC8];
     signed char   m_numWheels;          // +0x1169
@@ -82,12 +91,16 @@ struct CCarView
     // 0x00106F20 (this=EAX).
     void Func_106F20();
     // 0x001253C0 (this=ESI, one stack argument, ret 4).
-    void Func_1253C0(int arg);
+    void Func_1253C0(bool arg);
     // 0x00125CF0 (this=ESI, one stack argument, ret 4).
     bool Func_125CF0(bool flag);
     // 0x00125AC0 (this=EDI).
     void Func_125AC0();
     };
+// 0x00125D70 (stdcall, car, flag, limit): is the car or (with flag) a wheel tilted past `limit`?
+bool __stdcall Func_125D70(CCarView *car, bool flag, float limit);
+// 0x00120AA0 (a=ECX, b=EAX): removes from each car's m_E0 the part along its matrix's first row (x1.5).
+void FixSideVelocity(CCarView *a, CCarView *b);
 
 extern CCarMgr g_carMgr;                // 0x0064B310
 // A rigid body with a torque accumulator (+0x80) and a matrix pointer (+0xB8).
@@ -130,12 +143,86 @@ struct CGearbox
     float m_final;                      // +0x20
     char  pad24[4];
     float m_limit;                      // +0x28
-    char  pad2C[0x54 - 0x2C];
+    char  pad2C[0x38 - 0x2C];
+    volatile int m_38;                  // +0x38
+    char  pad3C[4];
+    int   m_40;                         // +0x40
+    char  pad44[0x54 - 0x44];
     float m_result;                     // +0x54
-    char  pad58[0x84 - 0x58];
+    float m_58;                         // +0x58
+    int   m_5C;                         // +0x5C
+    int   m_60;                         // +0x60
+    char  pad64[4];
+    unsigned m_68;                      // +0x68 low half of a 64-bit id
+    unsigned m_6C;                      // +0x6C high half
+    char  pad70[4];
+    int   m_74;                         // +0x74
+    int   m_78;                         // +0x78
+    int   m_7C;                         // +0x7C
+    int   m_80;                         // +0x80
     int   m_count;                      // +0x84
+    float m_88;                         // +0x88
+    float m_8C;                         // +0x8C
+    CCarView *m_90;                     // +0x90 owning car
+    // 0x001214A0 (this=EAX, one stack argument, ret 4): reset and count the gear ratios.
+    bool Init(CCarView *owner);
+    void ClearState()
+    {
+        m_result = 0.0f;
+        m_58 = 0.0f;
+        m_5C = 0;
+        m_60 = 0;
+        m_40 = m_38;
+        m_6C = 0x02B9D6F8;
+        m_68 = 0xFD462907;
+        m_74 = 0;
+        m_78 = 0;
+        m_7C = 0;
+        m_80 = 0;
+    }
     // 0x00121B50 (this=ECX, one stack argument, ret 4; XMM2 = a float).
     void Select(float a, float b, float x, float y);
 };
 
 #endif
+
+// ---- added by batch p3_trf ----
+// A 3x3 matrix in three 16-byte rows (w lanes unused).
+struct CMat3 { CVec4 row[3]; };
+// 0x00108F90 (m=EAX): transposes in place. 0x00109040 (a=EDX, b on the stack, return slot=EAX, ret 4).
+void Mat3Transpose(CMat3 *m);
+CMat3 Mat3Mul(const CMat3 &a, const CMat3 &b);
+
+// Inertia tensor: diagonal rows at +0x00, the world-space tensor R*I*R^T at +0x30, the body
+// matrix pointer at +0xB8 (CBodyView's layout).
+struct CInertiaView
+{
+    CMat3    m_local;                   // +0x00
+    CMat3    m_world;                   // +0x30
+    char     pad60[0xB8 - 0x60];
+    CMat3   *m_basis;                   // +0xB8
+    // 0x00121EB0 (this=EAX, a=XMM0, b=XMM1, c on the stack, ret 4).
+    void Init(float a, float b, float c);
+};
+
+// One 0xC0-byte wheel record in the car at +0x820 (0x00121C90, this=EDX): all zero except the up vector
+// (0,1,0) at +0x20 and -1 at +0x94.
+struct CWheelRec
+{
+    CVec4          m_00, m_10, m_20, m_30, m_40;
+    char           pad50[4];
+    float          m_54, m_58, m_5C, m_60, m_64, m_68;
+    char           pad6C[8];
+    float          m_74;
+    int            m_78;
+    char           pad7C[0x90 - 0x7C];
+    int            m_90;
+    float          m_94;
+    char           pad98[8];
+    unsigned char  m_A0, m_A1, m_A2, m_A3, m_A4, m_A5, m_A6, m_A7;
+    char           padA8[8];
+    short          m_B0;
+    unsigned char  m_B2, m_B3, m_B4;
+    char           padB5[0xC0 - 0xB5];
+    void Reset();
+};

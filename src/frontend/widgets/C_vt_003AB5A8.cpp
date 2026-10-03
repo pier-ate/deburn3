@@ -60,7 +60,7 @@ void C_vt_003AB5A8::SelectPage4()
 void C_vt_003AB5A8::SetTextUtf8(const char *text, bool flag)
 {
     UTF16 buf[64];
-    Utf8ToUnicode(buf, text, 64);
+    Utf8ToUnicode(text, buf, 64);
     SetText(buf, flag);
 }
 

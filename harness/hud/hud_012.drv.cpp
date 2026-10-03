@@ -14,7 +14,7 @@ const void *volatile g_hudEsc[8];
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
 static void __fastcall UtfSink012(int a, const char *b) { g_hudSink = (int)b + a; }
 PIN_FUNC(UtfSink012);
-void Utf8ToUnicode(UTF16 *dst, const char *src, int size)
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
     g_hudEsc[5] = dst;

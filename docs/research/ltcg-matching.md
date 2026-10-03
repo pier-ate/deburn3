@@ -215,6 +215,29 @@ mov ecx,[b]; add eax,ecx; add ecx,eax`.
   to=EAX, ...)` (callers set EAX first). Assignment order of two locals in one branch also shows
   (0x1899D0 `from = 2; to = 1;`).
 
+## Argument order, returned pointers and aggregate aliasing (esc4)
+
+- Call sites set up arguments right to left in **declaration** order, register arguments included,
+  and evaluate `this` last (ltcg-conventions.md R9). Fixed in shared headers: `Utf8ToUnicode(src,
+  dst, size)` / `Utf8ToUnicodeChecked(src, dst, size)` (cg1/unicode.h), `FormatStrUnit(str, dst,
+  fmt, unit)` (score/scoremessage.h), `CMeshRenderer::RenderList(list)` (world/staticworld.h; was
+  `CMeshGroupList::Render(r)`). +7 matches: 0x589E0, 0x58A40, 0xD2A90, 0xD2B90, 0x17A720, 0x2C080,
+  0x1AE200.
+- `WStrCpy` returns the end of the copy (`UTF16 *`, cg1/wstring.h): that is why dst is in EAX
+  (R10). 0x1B2DF0 matches.
+- **Stores into an array member of the same global aggregate force reloads of its other members.**
+  0x25850 reloads `g_raceState.numRemote` (0x73A1C4) after every `[ecx] = 2` store in its loop. The
+  stores go to the AI drivers at 0x73F190 + i*0x2470 + 0x23F8, which are **inside** the race state
+  (0x73A184 + 0x500C, after `racerPool[2]`; the entity manager reaches them as 0x60EA00 + 0x130790
+  counted by +0x12B7C4 = numRemote). Declared as a separate global (`g_feShowCars`) the compiler knows
+  the two can't alias and hoists the load; the worker needed `volatile`. With
+  `CRaceState::aiDrivers[5]` (game/racers.h, racerPool shrunk from a guessed [8] to [2]) the plain
+  loop `for (i < g_raceState.numRemote) g_raceState.aiDrivers[i].m_23F8 = 2;` matches. When a loop
+  bound is reloaded after stores, look for the stored-to object being part of the bound's aggregate
+  before reaching for `volatile`.
+- A vtable slot that copies 16 bytes to `[esp+4]` and returns `ret 4` returns a `CVec4` by value
+  (0x18DFD0 `C_vt_003B1204::Slot5`, like 0x18CA70): `return *(const CVec4 *)(this + 0x40);` matches.
+
 ## Flags (current best guess)
 
 **Settled:** `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS`, `/EH`, `/Op` or `/J` (21 flag sets

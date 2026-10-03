@@ -122,7 +122,7 @@ void CAwardsWidget::Refresh()
     memcpy(at, " AWARDED AT ", sizeof(at));
     float height = m_pulse * 10.0f * 10.0f + 20.0f;
     wchar_t wideAt[16];
-    Utf8ToUnicode(wideAt, at, 15);
+    Utf8ToUnicode(at, wideAt, 15);
     FormatInt(WStrCpyEnd(m_nextText, wideAt), threshold);
 
     CVec2 zero(0.0f, 0.0f);

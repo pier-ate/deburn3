@@ -38,7 +38,7 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 }
 
 // 0x17C0A0: unit=EAX, str=ECX, dst/fmt on the stack.
-void FormatStrUnit(const UTF16 **unit, const UTF16 *str, UTF16 *dst, const UTF16 *fmt)
+void FormatStrUnit(const UTF16 *str, UTF16 *dst, const UTF16 *fmt, const UTF16 **unit)
 {
     CONV_STACK(dst);
     CONV_STACK(fmt);
@@ -63,7 +63,7 @@ PIN_FUNC(sprintf);
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
 static void __fastcall UtfSink003(int a, const char *b) { g_msgSink = (int)b + a; }
 PIN_FUNC(UtfSink003);
-void Utf8ToUnicode(UTF16 *dst, const char *src, int size)
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
     g_msgEsc[2] = dst;

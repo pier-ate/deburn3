@@ -12,25 +12,25 @@ struct SShortText
     UTF16 *heap;
 };
 
-// FUNCTION: 0x000589e0 ?FormatInt@@YAXPBHPAGPBG@Z (NONMATCHING: only the order of the two lea arguments of the Utf8ToUnicode call differs (the game sets EAX first); stand-in order, tried several Utf8ToUnicode stand-in shapes)
+// FUNCTION: 0x000589e0 ?FormatInt@@YAXPBHPAGPBG@Z
 void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 {
     SShortText arg;
     char       num[32];
     arg.heap = 0;
     sprintf(num, "%d", *value);
-    Utf8ToUnicode(arg.text, num, 30);
+    Utf8ToUnicode(num, arg.text, 30);
     WStrFormat(dst, fmt, arg.heap ? arg.heap : arg.text, 0, 0, 0);
 }
 
-// FUNCTION: 0x00058a40 ?FormatIntUnit@@YAXPBHPAGPBGPAPBG@Z (NONMATCHING: only the order of the two lea arguments of the Utf8ToUnicode call differs, as in FormatInt)
+// FUNCTION: 0x00058a40 ?FormatIntUnit@@YAXPBHPAGPBGPAPBG@Z
 void FormatIntUnit(const int *value, UTF16 *dst, const UTF16 *fmt, const UTF16 **unit)
 {
     SShortText t[2];                    // the number, then the unit
     char       num[32];
     t[0].heap = 0;
     sprintf(num, "%d", *value);
-    Utf8ToUnicode(t[0].text, num, 30);
+    Utf8ToUnicode(num, t[0].text, 30);
     t[1].text[0] = 0;
     t[1].heap = (UTF16 *)*unit;
     WStrFormat(dst, fmt, t[0].heap ? t[0].heap : t[0].text, t[1].heap ? t[1].heap : t[1].text, 0, 0);

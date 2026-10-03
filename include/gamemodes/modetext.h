@@ -17,7 +17,7 @@ struct CWideText
     UTF16        buf[30];
     const UTF16 *str;
 
-    CWideText(const CUtf8Text &t) : str(0) { Utf8ToUnicode(buf, t.text, 30); }
+    CWideText(const CUtf8Text &t) : str(0) { Utf8ToUnicode(t.text, buf, 30); }
     const UTF16 *Get() const
     {
         if (str)

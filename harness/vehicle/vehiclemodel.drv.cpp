@@ -72,7 +72,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B11A0 *a, C_vt_003B12
     a->Slot3(0);
     g_out = a->Slot5();
     g_sink = a->Slot6();
-    b->Slot5((int)g_ints);
+    g_out = b->Slot5();
     b->Slot3(0);
     g_sink = IsRacerIdFree(r, id, stamp);
     a->SetCar(cid);

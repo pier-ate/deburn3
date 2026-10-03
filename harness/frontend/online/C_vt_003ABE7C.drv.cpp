@@ -32,7 +32,7 @@ PIN_FUNC(_snprintf);
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }
 PIN_FUNC(Utf8Sink);
-void Utf8ToUnicode(UTF16 *dst, const char *src, int size)
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
     g_crtEsc[5] = dst;
@@ -46,8 +46,8 @@ void *g_fe_554954;
 void *volatile g_escape4900[] = { &g_fe_55490A, &g_fe_55494A, &g_fe_554948, &g_fe_554954 };
 void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 void C_vt_003AB5D8::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[9] = 1; }
-void FeDrawIcon() { g_onlSink[1] = 11; }
-void FeDrawIconText() { g_onlSink[2] = 22; }
+void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_onlSink[1] = 11; }
+void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSink[2] = 22; }
 void FeDrawCell() { g_onlSink[4] = 33; }
 void FeDrawCellText() { g_onlSink[5] = 44; }
 void COnlineScreen3ABE7C::Slot0() {}

@@ -44,5 +44,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int v, const UTF16 **unit, co
     g_sink = o->ClassifyAxes();
     o->UpdateBoost();
     o->UpdateTilt();
-    FormatStrUnit(unit, str, dst, fmt);
+    FormatStrUnit(str, dst, fmt, unit);
 }

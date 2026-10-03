@@ -240,7 +240,7 @@ void C_vt_003AC074::Slot3(int arg)
 {
     char text[32];
     _snprintf(text, sizeof(text), "%s: %d", m_name, m_value);
-    Utf8ToUnicode((UTF16 *)arg, text, sizeof(text));
+    Utf8ToUnicode(text, (UTF16 *)arg, sizeof(text));
 }
 
 // FUNCTION: 0x000772a0
@@ -260,7 +260,7 @@ void C_vt_003AC01C::Slot3(int arg)
 {
     char text[32];
     _snprintf(text, sizeof(text), "%s: %s", m_name, m_value ? "YES" : "NO");
-    Utf8ToUnicode((UTF16 *)arg, text, sizeof(text));
+    Utf8ToUnicode(text, (UTF16 *)arg, sizeof(text));
 }
 
 // FUNCTION: 0x00077300
@@ -296,7 +296,7 @@ void C_vt_003ABF64::Slot3(int arg)
         hundredths = (int)((rest - seconds) * 100.0f) % 100;
     }
     _snprintf(text, sizeof(text), "%s: %02d:%02d:%02d", m_name, minutes, seconds, hundredths);
-    Utf8ToUnicode((UTF16 *)arg, text, sizeof(text));
+    Utf8ToUnicode(text, (UTF16 *)arg, sizeof(text));
 }
 
 // FUNCTION: 0x000773f0
@@ -310,5 +310,5 @@ void C_vt_003ABF24::Slot3(int arg)
 {
     char text[32];
     _snprintf(text, sizeof(text), "%s", m_name);
-    Utf8ToUnicode((UTF16 *)arg, text, sizeof(text));
+    Utf8ToUnicode(text, (UTF16 *)arg, sizeof(text));
 }

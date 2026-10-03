@@ -234,7 +234,7 @@ void EntityMgr_RetireLate(CEntityMgr *mgr)
     }
 }
 
-// FUNCTION: 0x001ae200 ?EntityMgr_RenderStream@@YAXPAX@Z (NONMATCHING only the order of lea edi / push imm before CMeshGroupList::Render; tried: hoisted index, nested ifs, early returns, inline call, separate renderer local)
+// FUNCTION: 0x001ae200 ?EntityMgr_RenderStream@@YAXPAX@Z
 void EntityMgr_RenderStream(void *task)
 {
     if (!Field<char>(task, 0x44))
@@ -249,7 +249,7 @@ void EntityMgr_RenderStream(void *task)
             || !Field<ISessionObj *>(g_session, 0x1B8)->Slot41())) {
         Render_Begin();
         CMeshGroupList *list = (CMeshGroupList *)(Field<char *>(index, 0x28) + Field<signed char>(Field<void *>(task, 0x1C8), 0x7D) * 8);
-        list->Render(&g_meshRenderer);
+        g_meshRenderer.RenderList(list);
         Render_End();
     }
 }

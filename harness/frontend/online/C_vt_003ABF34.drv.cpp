@@ -20,17 +20,17 @@ static CVec2 *volatile g_onlAlignedPtr;
 #define ONL_ALIGNED_FRAME() CVec2 onl_v(1.0f, 2.0f); g_onlAlignedPtr = &onl_v
 
 // Library stand-ins (the 2D library's callbacks; their addresses are stored).
-void FeDrawRowCell(void *spr, void *ctx) { g_onlSink[1] = (int)spr + (int)ctx; g_onlClob(); }
-void FeDrawRowText(void *spr, void *ctx) { g_onlSink[2] = (int)spr + (int)ctx; g_onlClob(); }
+void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_onlSink[1] = (int)pos + (int)row; g_onlClob(); }
+void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSink[2] = (int)out + (int)data; g_onlClob(); }
 void FeDrawBlank(void *spr, void *ctx) { g_onlSink[7] = (int)spr + (int)ctx; g_onlClob(); }
 void FeDrawBlankText(void *spr, void *ctx) { g_onlSink[8] = (int)spr + (int)ctx; g_onlClob(); }
-void FeDrawIcon(void *spr, void *ctx) { g_onlSink[9] = (int)spr + (int)ctx; g_onlClob(); }
-void FeDrawIconText(void *spr, void *ctx) { g_onlSink[10] = (int)spr + (int)ctx; g_onlClob(); }
+void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox *box) { g_onlSink[9] = (int)pos + (int)box; g_onlClob(); }
+CVec2 SizeFeIconBox(void *text, CFeIconBox *box) { g_onlSink[10] = (int)text + (int)box; g_onlClob(); return box->size; }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (its first use is `mov cl,[edx]`), size on the stack.
 void __fastcall UtfSink(int a, const char *b) { g_onlSink[29] = (int)b + a; }
 PIN_FUNC(UtfSink);
 static UTF16 *volatile g_utfDst;
-void Utf8ToUnicode(UTF16 *dst, const char *src, int size)
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
     UtfSink(0, src);

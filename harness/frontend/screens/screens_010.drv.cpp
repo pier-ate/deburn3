@@ -39,7 +39,7 @@ static volatile int g_u8Sink;
 static UTF16 *volatile g_u8Dst;
 static void __fastcall Utf8Sink(int a, const char *src) { g_u8Sink += *src + a; }
 PIN_FUNC(Utf8Sink);
-void Utf8ToUnicode(UTF16 *dst, const char *src, int size)
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
     g_u8Dst = dst;

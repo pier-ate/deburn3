@@ -30,7 +30,7 @@ struct CFeTallyObj                      // 0x6C bytes
     void         *m_0c;                 // +0x0C sprite freed by the widget's reset (0xB69A0)
     CFeSpriteDef *m_sprite[2];          // +0x10
     CFeSpriteDef *m_extra[2];           // +0x18
-    float         m_f[8];               // +0x20
+    CVec2         m_v[2][2];            // +0x20 (stride 0x10, then 8)
     char          m_40[0x4c - 0x40];
     float         m_4c;                 // +0x4C
     unsigned char m_b50[2];             // +0x50

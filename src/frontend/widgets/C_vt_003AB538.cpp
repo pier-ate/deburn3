@@ -32,7 +32,7 @@ struct SWStrArg
         char tmp[0x20];
         text = 0;
         sprintf(tmp, "%u", value);
-        Utf8ToUnicode(buf, tmp, 30);
+        Utf8ToUnicode(tmp, buf, 30);
     }
     const UTF16 *Get() { return text ? text : buf; }
 };
@@ -115,7 +115,7 @@ int NewestSaveSlot()
     return stamp[2] > stamp[1] ? 2 : 1;
 }
 
-// FUNCTION: 0x000d2a90 ?FormatThreeNumbers@@ (NONMATCHING only the order of the two lea arguments of each Utf8ToUnicode call differs (the game sets EAX first), as in hud_012 FormatInt; tried: stand-in use order)
+// FUNCTION: 0x000d2a90 ?FormatThreeNumbers@@
 void FormatThreeNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b,
                         const unsigned *c)
 {
@@ -125,7 +125,7 @@ void FormatThreeNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const u
     WStrFormat(dst, fmt, sa.Get(), sb.Get(), sc.Get(), 0);
 }
 
-// FUNCTION: 0x000d2b90 ?FormatTwoNumbers@@ (NONMATCHING only the lea argument order of the Utf8ToUnicode calls, as in FormatThreeNumbers)
+// FUNCTION: 0x000d2b90 ?FormatTwoNumbers@@
 void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b)
 {
     SWStrArg sa(*a);

@@ -29,5 +29,5 @@ CMeshRenderer g_meshRenderer;           // 0x007397B0
 extern "C" __declspec(dllexport) void HarnessEntry(CMeshGroupList *lists, int k)
 {
     // 0x1AE27C: lea edi,[eax+edx*8]; push 0x7397B0; call
-    lists[k].Render(&g_meshRenderer);
+    g_meshRenderer.RenderList(&lists[k]);
 }

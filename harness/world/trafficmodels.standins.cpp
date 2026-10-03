@@ -13,7 +13,7 @@ static volatile int g_sh1, g_sh2, g_s3;
 CRoadNode g_roadNodes[64];
 
 // 0x1A5910: this=EAX, four stack arguments (ret 0x10).
-void CTrafficNode::StepLink(int link, int a, int b, float c)
+void CRoadNode::StepLink(int link, int a, int b, float c)
 {
     CONV_STACK(link);
     CONV_STACK(a);
@@ -30,10 +30,10 @@ struct CNodeStep
     char          m_pad[8];
     unsigned char count;                // +0x08 (byte)
 };
-void __stdcall AdvanceLink(CTrafficNode *node, int link, float t)
+void __stdcall AdvanceLink(CRoadNode *node, int link, float t)
 {
     CONV_STACK(node);
-    CTrafficNode *const self = node;
+    CRoadNode *const self = node;
     int *grp = (int *)self->m_30[link];
     if (grp != 0 && self->m_110[link] < ((unsigned char *)grp)[8]) {
         unsigned char idx = self->m_110[link];
@@ -57,7 +57,7 @@ void __stdcall AdvanceLink(CTrafficNode *node, int link, float t)
 }
 
 // 0x1A6070: link=EBX, pos=EAX, point=EDX, node=EDI, four stack arguments (ret 0x10).
-void __stdcall RunLink(int link, CTrafficNode *node, int pos, int point, int s0, int s1, int s2, int s3)
+void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int s0, int s1, int s2, int s3)
 {
     CONV_STACK(s0);
     CONV_STACK(s1);
@@ -110,7 +110,7 @@ CRoadNode *CRoadNetwork::FindLinkAfter(const CJunction *junction, int pos, int *
     for (int i = 0; i < junction->numLinks; i++) {
         int point = junction->links[LINK_POINT][i];
         int node = junction->links[LINK_NODE][i];
-        int p = g_roadNodes[node].spline->pointPos[point];
+        int p = g_roadNodes[node].m_links->point[point];
         if (p > pos && p < bestPos) {
             best = node;
             bestPos = p;

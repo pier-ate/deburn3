@@ -58,9 +58,9 @@ void COnlineScreen3ABF34::SetRowCallbacks(int row)
     char blank[4];
     blank[0] = 0;
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
-        Utf8ToUnicode(m_title, blank, 3);
-        m_rows[row].m_draw = FeDrawRowCell;
-        m_rows[row].m_drawText = FeDrawRowText;
+        Utf8ToUnicode(blank, m_title, 3);
+        m_rows[row].m_draw = (void (*)(void *, void *))DrawFeIcon;
+        m_rows[row].m_drawText = (void (*)(void *, void *))FeDrawIconTextAt;
         m_rows[row].m_ctx = (char *)this + 0xEE0;
     }
 }
@@ -96,7 +96,7 @@ bool OnPlayerListEvent(int id, char valid, COnlineScreen3ABF34 *screen)
 bool OnPlayerName(const char *volatile tag, const char *name)
 {
     UTF16 text[0x80];
-    Utf8ToUnicode(text, name, 0x80);
+    Utf8ToUnicode(name, text, 0x80);
     g_widgetMgr.m_w4160.Func_C1ED0(text, tag);
     return true;
 }
@@ -160,20 +160,20 @@ inline void COnlineScreen3ABF34::SetRowStyle(int row, unsigned char flags)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
         if (flags & 4) {
-            m_rows[row].m_draw = FeDrawRowCell;
-            m_rows[row].m_drawText = FeDrawRowText;
+            m_rows[row].m_draw = (void (*)(void *, void *))DrawFeIcon;
+            m_rows[row].m_drawText = (void (*)(void *, void *))FeDrawIconTextAt;
             m_rows[row].m_ctx = (char *)this + row * 0xC0 + 0xA10;
             return;
         }
         if (flags & 2) {
-            m_rows[row].m_draw = FeDrawRowCell;
-            m_rows[row].m_drawText = FeDrawRowText;
+            m_rows[row].m_draw = (void (*)(void *, void *))DrawFeIcon;
+            m_rows[row].m_drawText = (void (*)(void *, void *))FeDrawIconTextAt;
             m_rows[row].m_ctx = (char *)this + row * 0xC0 + 0xA50;
             return;
         }
         if (flags & 1) {
-            m_rows[row].m_draw = FeDrawRowCell;
-            m_rows[row].m_drawText = FeDrawRowText;
+            m_rows[row].m_draw = (void (*)(void *, void *))DrawFeIcon;
+            m_rows[row].m_drawText = (void (*)(void *, void *))FeDrawIconTextAt;
             m_rows[row].m_ctx = (char *)this + row * 0xC0 + 0xA90;
             return;
         }
@@ -225,8 +225,8 @@ inline void COnlineScreen3ABF34::SetRowIcon(int row, CgsID id, int param)
         char *slot = (char *)this + row * 0x20;
         *(CgsID *)(slot + 0x7D0) = id;
         *(void **)((char *)r + 0x19C) = slot + 0x7D0;
-        *(void **)((char *)r + 0x194) = (void *)FeDrawIcon;
-        *(void **)((char *)r + 0x198) = (void *)FeDrawIconText;
+        *(void **)((char *)r + 0x194) = (void *)DrawFeIconBox;
+        *(void **)((char *)r + 0x198) = (void *)SizeFeIconBox;
         *(int *)(slot + 0x7D8) = param;
     }
 }
@@ -417,7 +417,7 @@ inline void COnlineScreen3ABF34::SetRowBars(int row, int level)
 inline void COnlineScreen3ABF34::SetRowLabel(int row, const char *name, bool flagA, bool flagB)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
-        Utf8ToUnicode(At<UTF16 *>(0x1344 + row * 4), name, 0x10);
+        Utf8ToUnicode(name, At<UTF16 *>(0x1344 + row * 4), 0x10);
         if (row == At<unsigned short>(4) && m_state == 1) {
             if (flagB)
                 At<CVec4>(0x390 + row * 0x50) = g_feRowColours[1];
@@ -451,7 +451,7 @@ inline void COnlineScreen3ABF34::SetRowValue(int row, int value, bool flagA, boo
         }
         UTF16 *text = At<UTF16 *>(0x135C + row * 4);
         if (value == 0) {
-            Utf8ToUnicode(text, "-", 0x10);
+            Utf8ToUnicode("-", text, 0x10);
         } else {
             if (value < 0) {
                 UTF16 sign = g_minusSign;

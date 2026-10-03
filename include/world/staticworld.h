@@ -89,6 +89,9 @@ struct CMeshGroup
 struct CMeshRenderer
 {
     void RenderGroup(CMeshGroup *group);    // 0x001AD050 (this on the stack, group=EBX, ret 4)
+    // 0x0019B1B0 (this on the stack, list=EDI, ret 4). A CMeshRenderer member, not a list member:
+    // the caller (0x1AE27C) sets up EDI before pushing the renderer, and `this` is evaluated last.
+    void RenderList(struct CMeshGroupList *list);
 };
 
 // A counted array of mesh groups (8 bytes).
@@ -98,7 +101,6 @@ struct CMeshGroupList
     short       pad02;
     CMeshGroup *groups;                 // +0x04 relative to the list
 
-    void Render(CMeshRenderer *r);      // 0x0019B1B0 (this=EDI, r on the stack, ret 4)
     void Relocate();                    // 0x0019B4A0 (this=ESI)
 };
 

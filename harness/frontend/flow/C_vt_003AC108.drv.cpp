@@ -1,0 +1,126 @@
+// Harness driver for src/frontend/flow/C_vt_003AC108.cpp.
+#include "frontend/flow_p15.h"
+#include "common/conv.h"
+#include "w4a_align.h"
+
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+extern "C" char g_screenMgrStorage[0xDD70];
+char g_screenMgrStorage[0xDD70];
+#pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+extern "C" int __cdecl _purecall() { return 0; }
+
+void *volatile g_flowEscape[] = { &g_screenMgr, &g_menuFlow };
+
+static void (*volatile g_clob)();
+static volatile int g_sink[16];
+
+// 0xADFE0: both on the stack (ret 8).
+void __stdcall OnlineListOpenOn(void *list, void *settings)
+{
+    CONV_STACK(list);
+    CONV_STACK(settings);
+    int a = g_sink[10], b = g_sink[11], c = g_sink[12], d = g_sink[13];
+    g_sink[0] = (int)list + (int)settings;
+    g_clob();
+    g_sink[1] = a;
+    g_clob();
+    g_sink[2] = b + c;
+    g_sink[3] = d + a;
+    g_sink[4] = c + b;
+    g_clob();
+    g_sink[5] = d;
+    g_sink[6] = a + c + d;
+    g_sink[7] = b - a;
+}
+
+// 0xAF4D0: this on the stack (ret 4).
+bool COnlineScreen3ABDEC::Activate()
+{
+    CONV_STACK_THIS();
+    int a = g_sink[10], b = g_sink[11], c = g_sink[12], d = g_sink[13];
+    g_sink[1] = (int)this;
+    g_clob();
+    g_sink[1] = a;
+    g_clob();
+    g_sink[2] = b + c;
+    g_sink[3] = d + a;
+    g_sink[4] = c + b;
+    g_clob();
+    g_sink[5] = d;
+    g_sink[6] = a + c + d;
+    g_sink[7] = b - a;
+    return true;
+}
+
+// 0x967D0: this=EAX, vehicle on the stack (ret 8).
+bool COnlineScreen3AC084::Activate(CgsID vehicle)
+{
+    g_sink[2] = (int)this;
+    g_sink[3] = (int)vehicle;
+    g_clob();
+    return true;
+}
+
+// 0xB4650: this=EAX, vehicle on the stack (ret 8).
+void COnlineScreen6E20::Open(CgsID vehicle)
+{
+    g_sink[4] = (int)this;
+    g_sink[5] = (int)vehicle;
+    g_clob();
+}
+
+// 0xB0460: all on the stack (ret 0x10).
+void __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
+{
+    CONV_STACK(screen);
+    CONV_STACK(mode);
+    CONV_STACK(vehicle);
+    W4A_NEEDS_ALIGNED();
+    g_sink[6] = (int)screen + mode + (int)vehicle;
+    g_clob();
+}
+
+// 0xB2520: this=ESI (kept), calls out.
+void COnlineScreenSelection::Func_B2520()
+{
+    g_clob();
+    g_sink[7] = m_04;
+    g_clob();
+    g_sink[8] = m_04 + 1;
+}
+
+void COnlineScreenSelection::Slot0() {}
+void COnlineScreenSelection::Slot1() {}
+void COnlineScreen6E20::Slot0() {}
+void COnlineScreen6E20::Slot1() {}
+void COnlineScreen3AC084::Slot0() {}
+void COnlineScreen3AC084::Slot1() {}
+void COnlineScreen3ABDEC::Slot0() {}
+void COnlineScreen3ABDEC::Slot1() {}
+
+void C_vt_003AC108::OnMessage(int, int, int, int) {}
+C_vt_003AC108 g_state6D8;
+
+bool FlowState108_6F760(int result);
+bool FlowState108_6F700(int result, C_vt_003AC108 *state);
+bool FlowState108_6F620(int result, C_vt_003AC108 *state);
+bool FlowState108_6F690(int result, C_vt_003AC108 *state);
+bool FlowState108_6F470(C_vt_003AC108 *state, int result);
+bool FlowState108_6F500(int result, C_vt_003AC108 *state);
+
+extern "C" __declspec(dllexport) int HarnessEntry(int sel, int b)
+{
+    C_vt_003AC108 *s = &g_state6D8;
+    switch (sel) {
+    case 0: return FlowState108_6F760(b);
+    case 1: return FlowState108_6F700(b, s);
+    case 2: return FlowState108_6F620(b, s);
+    case 3: return FlowState108_6F690(b, s);
+    case 4: return FlowState108_6F470(s, b);
+    case 5: return FlowState108_6F500(b, s);
+    }
+    return 0;
+}
+#include "flow_013.state.cpp"

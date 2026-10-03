@@ -654,9 +654,9 @@ void C_vt_003A99A8::V19(CCarEntity *car)
         char &flag = RawField<char>(this, racer->progress.playerIndex + 0x68);
         if (flag) {
             flag = 0;
-            // volatile: the game reloads numRemote after every store (the stores may alias it).
-            for (int i = 0; i < *(volatile int *)&g_raceState.numRemote; i++)
-                *(volatile int *)((char *)&g_feShowCars[i] + 0x23F8) = 2;
+            // The AI drivers live in g_raceState, so each store may alias numRemote (reloaded).
+            for (int i = 0; i < g_raceState.numRemote; i++)
+                g_raceState.aiDrivers[i].m_23F8 = 2;
         }
     }
 }

@@ -7,6 +7,8 @@
 
 #include "frontend/online/onlinescreens.h"
 #include "cg1/unicode.h"
+#include "cg1/fenode.h"                 // FeDrawIconTextAt (0x1C4A00)
+#include "frontend/fedraw.h"            // DrawFeIcon (0x1C4320)
 
 extern bool g_fe_4D617E;
 extern void *g_fe_554954;               // 0x00554954 a heap block of the widget at 0x554940
@@ -26,8 +28,8 @@ struct SOnlineListEntry2                // 0x48 bytes
 };
 typedef char CheckSize_SOnlineListEntry2[sizeof(SOnlineListEntry2) == 0x48 ? 1 : -1];
 
-void FeDrawIcon();                      // 0x001C4320
-void FeDrawIconText();                  // 0x001C4A00
+// Column 0's icon callbacks are DrawFeIcon (0x1C4320, frontend/fedraw.h) and FeDrawIconTextAt
+// (0x1C4A00, cg1/fenode.h); were declared here as FeDrawIcon()/FeDrawIconText() (esc4).
 void FeDrawCell();                      // 0x001C3750
 void FeDrawCellText();                  // 0x001C4750
 struct SOnlineCell                      // 0xC bytes

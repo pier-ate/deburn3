@@ -19,6 +19,9 @@ public:
     void Slot0(int arg);                // 0xEFF90
     void Release();                     // 0xF0910
     void Init();                        // 0xEF060 (this EAX; called from 0x60784)
+    // 0xEF170 (p13_fe added): this=ESI, header=EAX, centreX=XMM1, body on the stack, ret 4; not
+    // decompiled (include/frontend/menudesc.h).
+    void Func_EF170(const struct SMenuHeader *header, float centreX, const struct SMenuBody *body);
     // 0xEF600: sets an item's on/off value; this on the stack, scale in XMM5, ret 0xC.
     void SetItem(int item, bool on, float scale);
     // 0xF0CB0 (this=EDX, item=ECX, `on` on the stack, ret 4; W4B added): SetItem for the item's

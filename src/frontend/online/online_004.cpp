@@ -206,7 +206,7 @@ void CloseEntryWidgets()
 bool OnlineMenuRowCallback(const char *name, int a1, bool first, int a3, int a4, int a5, int a6,
                            int a7, COnlineScreen3ABDF4 *menu)
 {
-    Utf8ToUnicode(menu->m_rows[menu->m_468], name, 0x20);
+    Utf8ToUnicode(name, menu->m_rows[menu->m_468], 0x20);
     if (first)
         menu->m_464 = menu->m_468;
     menu->Style(menu->m_468) = g_feFade.colour;

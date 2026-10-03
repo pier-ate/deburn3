@@ -56,7 +56,7 @@ CRoadNode *CRoadNetwork::FindLinkAtOrBefore(const CJunction *junction, int pos, 
     for (int i = 0; i < junction->numLinks; i++) {
         int point = junction->links[LINK_POINT][i];
         int node = junction->links[LINK_NODE][i];
-        int p = g_roadNodes[node].spline->pointPos[point];
+        int p = g_roadNodes[node].m_links->point[point];
         if (p <= pos && p > bestPos) {
             best = node;
             bestPos = p;
@@ -79,7 +79,7 @@ CRoadNode *CRoadNetwork::FindLinkAfter(const CJunction *junction, int pos, int *
     for (int i = 0; i < junction->numLinks; i++) {
         int point = junction->links[LINK_POINT][i];
         int node = junction->links[LINK_NODE][i];
-        int p = g_roadNodes[node].spline->pointPos[point];
+        int p = g_roadNodes[node].m_links->point[point];
         if (p > pos && p < bestPos) {
             best = node;
             bestPos = p;

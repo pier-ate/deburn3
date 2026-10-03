@@ -194,6 +194,13 @@ Recipe: keep `CVec4` temporaries/locals out of `HarnessEntry` (wrap those calls 
 original's pushes before a call: entry esp is 4 mod 8 (12 mod 16); a function in alignment mode is
 aligned at its calls. This is probably also the open question below about 0x44EF0/0x44E10.
 
+esc4: the same happens to a **library-shaped** callee two levels down. In the C_vt_003AB538 harness the
+aligned `CVec2` in HarnessEntry made WStrFormat (0x1B2FF0, the real body) take arg4 from the stack
+(`push ebx; mov ebx,[esp+0x1c]`) instead of EBX, so 0xD2A90/0xD2B90 pushed 0 instead of
+`xor ebx,ebx`; moving the formatter calls into a noinline helper did **not** help while HarnessEntry
+kept the aligned local. Moving the aligned local and its calls into their own noinline helper
+(`CallWidget`) and calling both helpers from an unaligned HarnessEntry matched both.
+
 ### R3a. A register value forwarded from two call sites is copied (esc1)
 
 A parameter that is only passed straight into a callee's register arrives directly in that register
@@ -250,6 +257,39 @@ Matches from this recipe (esc3): 0xF1F90, 0x1B0C00, 0x1899D0, 0x189940, 0x15A710
 other differences left in 0xF1FC0, 0x7A1C0, 0xEDA80. Callers also show parameter **declaration**
 order through their set-up order (0x15A710: Solve(basis, out, dir, f, g) evaluates g, dir, out; the
 0x189C40 callers set EAX before ECX: `from` (ECX) declared first).
+
+### R9. Call sites evaluate arguments right to left, register arguments included, `this` last (esc4)
+
+LTCG keeps the front end's evaluation order: the arguments of a call are set up from the **last
+declared to the first**, whether they end up pushed or in registers, and the object expression of a
+member call (`this`) is evaluated **after** all arguments. Two `lea`s into EAX/EDX/ECX that come out
+swapped against the original, with every register right, mean the two parameters are declared in the
+other order (the callee's own allocator, not declaration order, picks the registers: R3).
+
+- `Utf8ToUnicode` 0x1B2C60 is `(const char *src, UTF16 *dst, int size)` (dst=EAX, src=EDX): each
+  caller checked sets `lea eax,dst` before `lea edx,src` (inside 0x589E0, 0x58A40, 0xD2A90, 0x17A720;
+  0x1B2CE0's callers set EAX first too, e.g. 0xC6182/0xC6241). With `(dst, src, size)` they came out the other way. Fixing the shared declaration
+  matched hud_012 0x589E0/0x58A40, C_vt_003AB538 0xD2A90/0xD2B90 (with an R7a harness fix),
+  score_003 0x17A720 and gamemodes_015 0x2C080. UnicodeToUtf8 was already source-first.
+- `FormatStrUnit` 0x17C0A0 is `(str, dst, fmt, unit)` (unit=EAX, str=ECX, like
+  `FormatIntUnit(value, dst, fmt, unit)`): the call at 0x17A814 (in 0x17A720) sets EAX (unit) before ECX (str).
+- `this` last: 0x1AE27C (call at 0x1AE284) sets `lea edi,list` then `push 0x7397B0`; 0x19B1B0 is
+  `CMeshRenderer::RenderList(CMeshGroupList *list)` (this on the stack, list=EDI), not
+  `CMeshGroupList::Render(CMeshRenderer *)` (which gave push first, lea after). Matched 0x1AE200;
+  0x19B1B0 still matches with `this` on the stack and no CONV_STACK_THIS (it is forwarded once per
+  iteration, like RenderGroup 0x1AD050 inside it).
+
+Rule of thumb: when only the order of argument set-up differs, permute the declaration (or move the
+object into `this`) before touching the body. The earlier 0x15A710/0x189C40 notes (R8 section) are the
+same rule.
+
+### R10. A pointer parameter in EAX in a leaf is often the return value (esc4)
+
+0x1B2DF0 `WStrCpy` takes dst=EAX, src=ECX in the game; declared `void WStrCpy(dst, src)` the
+out-of-line copy came out src=EAX, dst=ECX (same body). It returns the end of the copy (0x5A225
+writes through the result): declared `UTF16 *WStrCpy(...)` with `return dst;` the walking dst lives in
+EAX and the function matches, while the inlined copies (WStrFormat 0x1B2FF0) are unchanged. When a
+leaf's pointer parameter sits in EAX against R3's order, try returning it.
 
 ### Why the pilots' symptoms happened
 

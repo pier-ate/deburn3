@@ -4,8 +4,8 @@
 #include "world/staticworld.h"
 
 // FUNCTION: 0x0019b1b0
-void CMeshGroupList::Render(CMeshRenderer *r)
+void CMeshRenderer::RenderList(CMeshGroupList *list)
 {
-    for (int i = 0; i < count; i++)
-        r->RenderGroup(&groups[i]);
+    for (int i = 0; i < list->count; i++)
+        RenderGroup(&list->groups[i]);
 }

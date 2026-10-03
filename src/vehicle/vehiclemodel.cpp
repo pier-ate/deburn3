@@ -73,12 +73,11 @@ int C_vt_003B11A0::Slot6()
     return m_18d0;
 }
 
-// FUNCTION: 0x0018dfd0 ?Slot5@C_vt_003B1204@@UAEXH@Z (NONMATCHING the original copies through ESI with the result pointer in EAX/EDX, i.e. a CVec4 return; aidriver.h declares Slot5(int); tried: int-array copy, CVec4 placement new (null check), int struct temp)
-void C_vt_003B1204::Slot5(int a)
+// FUNCTION: 0x0018dfd0 ?Slot5@C_vt_003B1204@@
+// The position (+0x40), returned through the hidden result pointer.
+CVec4 C_vt_003B1204::Slot5()
 {
-    struct SInt4 { int v[4]; };
-    SInt4 t = *(const SInt4 *)((char *)this + 0x40);
-    *(SInt4 *)a = t;
+    return *(const CVec4 *)((const char *)this + 0x40);
 }
 
 // FUNCTION: 0x0018e010

@@ -228,7 +228,7 @@ void CTrafficWorld::SetLaneByKey(int keyA, int keyB, int slot)
 }
 
 // FUNCTION: 0x001a5f40
-unsigned __int64 CTrafficNode::GetTypeInfo()
+unsigned __int64 CRoadNode::GetTypeInfo()
 {
     const unsigned __int64 *t = (const unsigned __int64 *)g_trafficWorld.m_data;
     unsigned char f = m_links->m_flags;
@@ -261,7 +261,7 @@ unsigned char CSpawnWeights::Pick()
 }
 
 // FUNCTION: 0x001a5d70
-void CTrafficNode::Clear()
+void CRoadNode::Clear()
 {
     for (int i = 0; i < 4; i++) {
         m_00[i] = 0;
@@ -291,7 +291,7 @@ void AddDriverToBatch(CTrafficDriver *driver, int id, CDriverBatch *batch)
 }
 
 // FUNCTION: 0x001a6610
-bool CTrafficNode::CanUse(int link, int side, int point)
+bool CRoadNode::CanUse(int link, int side, int point)
 {
     int index = m_links->path[link];        // an int table: the 0xFF test is a full-width compare
     CTrafficPath *path = (index == 0xFF) ? 0 : &g_trafficPaths[index];
@@ -305,7 +305,7 @@ bool CTrafficNode::CanUse(int link, int side, int point)
 }
 
 // FUNCTION: 0x001a6860
-CDistanceTable *CTrafficNode::NextTable(int base, unsigned char offset, bool minus, unsigned char *outCursor)
+CDistanceTable *CRoadNode::NextTable(int base, unsigned char offset, bool minus, unsigned char *outCursor)
 {
     int i = minus ? base - offset : base + offset;
     if (m_tables[i]->count <= 0) {
@@ -338,7 +338,7 @@ void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car)
 }
 
 // FUNCTION: 0x001a5dc0
-float CTrafficNode::RandomTime(int group, int slot, float add)
+float CRoadNode::RandomTime(int group, int slot, float add)
 {
     unsigned u = g_trafficRandom.Int();
     float base = 60.0f / m_times[group][slot];
@@ -348,7 +348,7 @@ float CTrafficNode::RandomTime(int group, int slot, float add)
 }
 
 // FUNCTION: 0x001a6590
-int CTrafficNode::PickSlot(int group, float scale)
+int CRoadNode::PickSlot(int group, float scale)
 {
     unsigned r = g_trafficRandom.Int();
     float limit = (float)r * kRandScale * scale;
@@ -364,7 +364,7 @@ int CTrafficNode::PickSlot(int group, float scale)
 }
 
 // FUNCTION: 0x001a5fe0
-void CTrafficNode::StepLinks(int a, int b)
+void CRoadNode::StepLinks(int a, int b)
 {
     CONV_STACK_THIS();
     for (int k = 0; k < m_links->numLinks; k++) {
@@ -381,7 +381,7 @@ void CTrafficNode::StepLinks(int a, int b)
 // FUNCTION: 0x001a5880
 // Found by tools/permuter.py: the frozen-flag step is an if/else that repeats the whole AdvanceLink call. A
 // ternary argument evaluates the branch first and pushes `this` after the join; the original pushes it before.
-void CTrafficNode::UpdateLinks(bool all, int a, int b, float c, bool flag)
+void CRoadNode::UpdateLinks(bool all, int a, int b, float c, bool flag)
 {
     if (all) {
         for (int i = 0; i < m_links->numLinks; i++) {

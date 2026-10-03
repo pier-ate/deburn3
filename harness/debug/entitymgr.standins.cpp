@@ -46,7 +46,7 @@ void CRaceClock::Update() { g_sink = m_lastFrame; g_fp(); }
 typedef void (CRaceClock::*PFN_Update)();
 PIN_METHOD(CRaceClock, Update, PFN_Update);
 bool CWorldStream::Follow() { g_sink = m_curA; g_fp(); return g_sink != 0; }
-// CMeshGroupList::Render (0x19B1B0, this=EDI): the real body.
+// CMeshRenderer::RenderList (0x19B1B0, list=EDI): the real body.
 #include "../../src/world/world_005.cpp"
 // 0x19D7F0: copy of the matched body in src/world/worldstream.cpp
 bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)

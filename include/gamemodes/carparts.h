@@ -26,6 +26,7 @@ struct CCarDef
     CPartLayout *m_layout;              // +0x40
 };
 
+struct CCarDamage;
 // Effects object embedded in the damage state at +0x300; both calls take the car in EAX.
 struct CPartEffects
 {
@@ -38,6 +39,8 @@ struct CPartEffects
     void FlashPart(CCarEntity *car, int part, float intensity, float duration);
     // 0x12AD60 (this=EBX, car=EAX, ret 0x10): fire the racer's two snapshot words as an effect.
     void PlayEffect(CCarEntity *car, int a, int b, float intensity, float duration);
+    // 0x12FEE0 (physics_002; this=EAX, ret 8): bind the effects to a definition and damage state (p3_trf).
+    void Func_12FEE0(CCarDef *def, CCarDamage *damage);
 };
 
 struct CCarDamage

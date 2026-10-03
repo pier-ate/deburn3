@@ -34,6 +34,8 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - R3 A callee-saved param arrives directly only if the function never writes that register; otherwise it arrives in a scratch register and is copied (`mov esi,eax`).
 - R3 Floats: XMM0, XMM1 by the same rule; float return XMM0; 8-byte struct return EDX:EAX; bigger struct return = hidden slot in EAX.
 - R8 A float param's XMMn = the callee's own allocation: lowest XMM not clobbered by the direct callees it is live across (callers know exact XMM clobbers), else after other live floats; several take XMMn, n+1 in first-use order; forwarded floats keep the inner callee's XMM; a float after 8+ stack dwords in the declaration stays on the stack; an out-of-line `inline` (COMDAT) callee counts as clobbering everything.
+- R9 Call sites set up args right to left in declaration order (register args too) and `this` last: swapped `lea eax`/`lea edx` with right registers = swap the declaration (Utf8ToUnicode(src,dst,size)); `lea edi` before `push obj` = obj is `this` (0x1AE200).
+- R10 A leaf's pointer param in EAX against R3 order is often returned (WStrCpy 0x1B2DF0 returns the end of the copy).
 - R4 No two-register limit: a third int on the stack is a body cause (R2), not a limit.
 - R5 Callee-pop (`ret N`) only from the declaration: member function, `__stdcall` or `__fastcall`. `ret N` with no `this` = `__stdcall` (or member with unused this). No `ret` and caller doesn't pop = `__declspec(noreturn)`.
 - R6 Callers learn the callee's clobber set: a stand-in's registers *and memory side effects* are part of its interface.
@@ -64,6 +66,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 ## Aliasing and escape (most common hidden cause)
 - Globals whose address the game takes (anything inside g_race/g_netSession/g_widgetMgr, anything reached by `&`) must be address-taken in the driver: `void *volatile harness_escape[] = {&g_x, ...};`. Otherwise LTCG hoists loads above `this->` stores, sinks stores, folds never-written globals.
 - The reverse also happens (g_aiTuning must NOT be escaped): escape only what the original evidently reloads.
+- A loop bound reloaded after each store = the stored array is a member of the bound's aggregate (0x25850: AI drivers inside g_raceState); model the member, don't use `volatile`.
 - Escaping a global also stops LTCG sinking its load past a call; tables of constants owned by another TU need a dynamic initialiser in the harness or they fold.
 
 ## Alignment frames
@@ -71,6 +74,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - Reproduce: callee stand-ins hold a named escaping aligned local; >= 2 caller helpers with aligned frames in the driver; HarnessEntry with an aligned local (see the `*_ALIGNED_FRAME()` macros in harness/frontend/{online/online,screens/screen,widgets/widget}_standins.h).
 - A named CVec2 local (`CVec2 p(x,y); s->pos = p;`) vs a temporary (`s->pos = CVec2(x,y)`) decides whether a leaf gets `and esp`. A dead CVec4 local reproduces `and esp,-16`.
 - An aligned frame anywhere up the call chain (CVec4 temp in HarnessEntry!) puts callees in alignment mode; one with wrong push parity re-homes a direct EBX param on the stack (`push ebx; mov ebx,[esp+8]`, 0x14ECB0). Wrap CVec4-returning calls in a noinline driver helper unless the original chain is aligned (R7a).
+- A noinline helper under an aligned HarnessEntry is still aligned: put the aligned local and its calls in their own helper, keep HarnessEntry unaligned (WStrFormat EBX arg4, 0xD2A90).
 
 ## Declaration order
 - Parameter declaration order shows in the caller's argument set-up order even when registers don't change (RegisterFloat; swap two pointer params when their registers come out swapped).

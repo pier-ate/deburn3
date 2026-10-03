@@ -4,18 +4,44 @@
 #ifndef WORLD_ROADNET_H
 #define WORLD_ROADNET_H
 
-struct CRoadSpline
+struct CDistanceTable;
+
+// What CRoadNode::m_links points to.
+struct CNodeLinks
 {
-    int  m_00;
-    int *pointPos;                      // +0x04 distance of each point along the road
+    int           *path;                // +0x00 per link: index into g_trafficPaths, 0xFF = none
+    int           *point;               // +0x04 per point: its position along the road (world_013)
+    int            numLinks;            // +0x08
+    char           m_pad0C;
+    unsigned char  m_flags;             // +0x0D bit n selects pair n of g_trafficWorld.m_data
 };
 
-struct CRoadNode                        // 0x118 bytes
+
+struct CRoadNode                        // 0x118 bytes (the traffic node; was also world/trafficnode.h CTrafficNode)
 {
-    char         m_pad00[0x40];
-    CRoadSpline *spline;                // +0x40
-    char         m_pad44[0x118 - 0x44];
+    int             m_00[4];            // +0x00
+    float          *m_times[4];         // +0x10 per lane group: 11 floats
+    CDistanceTable *m_tables[4];        // +0x20 per lane group
+    int             m_30[4];            // +0x30
+    CNodeLinks     *m_links;            // +0x40
+    char            m_pad44[0x9C - 0x44];
+    int             m_9c[4][7];         // +0x9C
+    unsigned char   m_cursor[4];        // +0x10C
+    unsigned char   m_110[4];           // +0x110
+    unsigned char   m_scripted;         // +0x114
+    char            m_pad115[3];
+
+    void Clear();                                                   // 0x1A5D70 (this=ESI)
+    unsigned __int64 GetTypeInfo();                                 // 0x1A5F40 (this=EAX)
+    float RandomTime(int group, int slot, float add);               // 0x1A5DC0 (this=EDX, ret 0xC)
+    int PickSlot(int group, float scale);                           // 0x1A6590
+    bool CanUse(int link, int side, int point);                     // 0x1A6610 (this=EDX, point=ECX, ret 8)
+    CDistanceTable *NextTable(int base, unsigned char offset, bool minus, unsigned char *outCursor);  // 0x1A6860 (this=ESI)
+    void StepLinks(int a, int b);                                   // 0x1A5FE0 (this on the stack, ret 0xC)
+    void StepLink(int link, int a, int b, float c);                 // 0x1A5910 (not decompiled; this=EAX, ret 0x10)
+    void UpdateLinks(bool all, int a, int b, float c, bool flag);   // 0x1A5880 (this=ESI, all=AL, ret 0x10)
 };
+typedef char CheckSize_CRoadNode[sizeof(CRoadNode) == 0x118 ? 1 : -1];
 extern CRoadNode g_roadNodes[];         // 0x006137E4
 
 enum { kMaxJunctionLinks = 24 };

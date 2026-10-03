@@ -6,6 +6,7 @@
 
 #include "frontend/online/onlinescreens.h"
 #include "cg1/unicode.h"
+#include "cg1/fenode.h"                 // FeDrawIconTextAt (0x1C4A00)
 #include "assets/idlist.h"
 #include "cg1/cgsid.h"
 #include "net/netvoice.h"               // g_netComms (the voice chat state)
@@ -13,14 +14,12 @@
 #include "cg1/wstring.h"                 // IntToWStr, g_minusSign
 #include "frontend/fedraw.h"            // DrawFeIconRow, SizeFeIconRow (the bar callbacks)
 
-// Column draw callbacks of the list rows (2D library, 0x1C4320 / 0x1C4A00).
-void FeDrawRowCell(void *spr, void *ctx);       // 0x1C4320
-void FeDrawRowText(void *spr, void *ctx);       // 0x1C4A00
+// Column draw callbacks of the list rows (2D library): DrawFeIcon 0x1C4320 (frontend/fedraw.h)
+// and FeDrawIconTextAt 0x1C4A00 (cg1/fenode.h); the icon pair 0xED280/0xED6A0 is DrawFeIconBox /
+// SizeFeIconBox (fedraw.h). Were FeDrawRowCell/FeDrawRowText/FeDrawIcon/FeDrawIconText (esc4).
 
 void FeDrawBlank(void *spr, void *ctx);         // 0x1C3750
 void FeDrawBlankText(void *spr, void *ctx);     // 0x1C4750
-void FeDrawIcon(void *spr, void *ctx);          // 0xED280
-void FeDrawIconText(void *spr, void *ctx);      // 0xED6A0
 
 struct SOnlineRow                               // 0x48 bytes, six rows from +0x188
 {

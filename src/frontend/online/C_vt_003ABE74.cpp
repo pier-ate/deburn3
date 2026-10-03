@@ -118,7 +118,7 @@ void COnlineScreen3ABE74::SetRowCount(int cur, int max, int row)
     }
     char text[8];
     _snprintf(text, 6, "%d/%d", cur, max);
-    Utf8ToUnicode(m_rowText[row], text, 6);
+    Utf8ToUnicode(text, m_rowText[row], 6);
     Cell(row * 5 + 9).draw = FeDrawCell;
     Cell(row * 5 + 9).drawText = FeDrawCellText;
 }

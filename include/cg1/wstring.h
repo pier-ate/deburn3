@@ -5,8 +5,9 @@
 
 #include "cg1/unicode.h"
 
-// Out-of-line copy at 0x1B2DF0 (inlined into WStrFormat and elsewhere).
-inline void WStrCpy(UTF16 *dst, const UTF16 *src)
+// Out-of-line copy at 0x1B2DF0 (inlined into WStrFormat and elsewhere). Returns the end of the
+// copy (the terminator): that return is why dst arrives in EAX (esc4; 0x5A225 writes through it).
+inline UTF16 *WStrCpy(UTF16 *dst, const UTF16 *src)
 {
     // Two walking pointers (wave2-frontend rule 5: `*++dst = *++src` becomes a dst - src offset).
     *dst = *src;
@@ -15,6 +16,7 @@ inline void WStrCpy(UTF16 *dst, const UTF16 *src)
         dst++;
         *dst = *src;
     }
+    return dst;
 }
 
 inline int WStrLen(const UTF16 *s)

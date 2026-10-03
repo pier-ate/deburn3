@@ -57,7 +57,7 @@ void UnicodeToUtf8(const UTF16 *src, char *dst, int size)
 }
 
 // FUNCTION: 0x001b2c60  (NONMATCHING: register allocation. The game passes size on the stack and keeps dst in EDI, size in EBX, the table index in ECX; LTCG here passes size in ECX and swaps EBX/EDI and ESI/ECX. Param order and loop shapes tried)
-void Utf8ToUnicode(UTF16 *dst, const char *src, int size)
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     UTF8 first = (UTF8)*src;
     while (first != 0) {
@@ -79,7 +79,7 @@ void Utf8ToUnicode(UTF16 *dst, const char *src, int size)
 }
 
 // FUNCTION: 0x001b2ce0  (NONMATCHING: register allocation. The game keeps dst in EAX for the whole loop and result in a stack slot; the harness moves dst to EDI, which reshuffles the rest. Statement order, strlen and the exits match)
-int Utf8ToUnicodeChecked(UTF16 *dst, const char *src, int size)
+int Utf8ToUnicodeChecked(const char *src, UTF16 *dst, int size)
 {
     int result = CONVERT_OK;
     const char *srcEnd = src + strlen(src);

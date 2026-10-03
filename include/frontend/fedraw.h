@@ -27,6 +27,9 @@ struct CFeIconBox
     CVec2 size;                         // +0x18
 };
 
+// 0xED280 (widgets_007): draws an inline box (same five stack arguments as 0x1C4320).
+void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox *box);
+
 // Size callbacks paired with the draw callbacks above (widgets_009; cdecl, called through
 // pointers by the 2D text layout at 0x1C4C07 with a hidden result slot).
 CVec2 SizeFeIconRow(void *text, CFeIconRow *row);       // 0xED680: always (18, 12)

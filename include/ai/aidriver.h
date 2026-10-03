@@ -14,7 +14,7 @@ public:
     virtual void Slot2();                       // 0x170990 (reset car state)
     virtual void Slot3(int a);                  // 0x18E010 (ret 4)
     virtual void Slot4();                       // 0x1709B0 (restart)
-    virtual void Slot5(int a);                  // 0x18DFD0 (ret 4)
+    virtual CVec4 Slot5();                      // 0x18DFD0 (hidden result pointer on the stack, ret 4): +0x40
     virtual void Slot6();                       // 0x18E000
     virtual void Slot7();                       // 0x171100
     virtual void Slot8(int a);                  // 0x171650 (ret 4)

@@ -20,6 +20,8 @@ struct CFeShowCar
     char   m_6a[0x2470 - 0x6a];
 };
 extern CFeShowCar g_feShowCars[];       // 0x0073F190
+// MERGE ITEM (esc4): the same storage as game/racers.h g_raceState.aiDrivers[5] (the AI drivers,
+// vtable 0x3B1204); code that must see the aliasing with the race counts uses that member.
 // The showroom car seen through its vtable (the objects are raw storage here).
 struct CFeShowCarIface
 {

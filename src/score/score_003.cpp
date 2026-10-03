@@ -45,7 +45,7 @@ enum
     TEXT_UNIT_7C6    = 0x7C6,           // the unit after a decimal amount
 };
 
-// FUNCTION: 0x0017a720  (NONMATCHING: WStrCpy (0x1B2DF0) gets dst/src in ECX/EAX, the game EAX/ECX (cg1/wstring.h's void WStrCpy; string_001 has the same problem); the register arguments of Utf8ToUnicode and FormatStrUnit are set up in the reverse order. Tried a strings local, unpinning FindTrafficIndex, dropping g_textBank's escape (that fixed the rest))
+// FUNCTION: 0x0017a720
 // Caller 0x4ED79 (dst pushed, msg in ESI).
 void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
 {
@@ -71,9 +71,9 @@ void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
         char buf[16];
         UTF16 wbuf[16];
         sprintf(buf, "%.1f", msg->amount);
-        Utf8ToUnicode(wbuf, buf, 16);
+        Utf8ToUnicode(buf, wbuf, 16);
         const UTF16 *unit = g_textBank->strings[TEXT_UNIT_7C6];
-        FormatStrUnit(&unit, wbuf, dst, text);
+        FormatStrUnit(wbuf, dst, text, &unit);
     } else if (flags & SCOREMSG_COUNT) {
         if (flags & SCOREMSG_DEGREES) {
             int degrees = msg->count * 180;

@@ -10,7 +10,7 @@ const char *volatile g_utfSrc;
 void __fastcall UtfSink(int a, const char *b) { g_utfSrc = b + a; }
 PIN_FUNC(UtfSink);
 UTF16 *volatile g_utfDst;
-void Utf8ToUnicode(UTF16 *dst, const char *src, int size)
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
     UtfSink(0, src);                    // src's first use wants EDX (pinned __fastcall)

@@ -4,6 +4,10 @@
 #include "traffic/carview.h"
 #include "audio/trackaudio.h"
 #include "audio/sound3d.h"
+#include "traffic/c_vt_003b1188.h"
+#include "race/flowrecord.h"
+#include "ai/airoad.h"
+#include "fx/fxtypes.h"
 
 static int g_s, g_s2, g_s3;
 static int Sink(int x) { return g_s += x; }
@@ -51,4 +55,60 @@ void CTrackAudio::Func_14FC30(int type, const CVec4 *pos, float t)
     CONV_STACK(pos); CONV_STACK(t);
     g_s = (int)this << type;
     g_clob(1);
+}
+
+// 0xFF160: a=EAX, b=ECX, result in XMM0.
+static volatile float g_fret;
+float AngleBetween(const CVec4 *a, const CVec4 *b)
+{
+    g_s = (int)a;
+    g_s <<= (int)b;
+    g_clob(1);
+    return g_fret;
+}
+
+// 0x108F90: m=EAX, caller-pop; transposes in place.
+void Mat3Transpose(CMat3 *m)
+{
+    g_esc = &m->row[0];
+    g_clob(1);
+}
+
+// 0x109040: a=EDX, b on the stack, return slot in EAX, ret 4.
+CMat3 Mat3Mul(const CMat3 &a, const CMat3 &b)
+{
+    CONV_STACK(b);
+    CMat3 r;
+    g_s2 = (int)&a;
+    g_clob(1);
+    r.row[0] = a.row[0];
+    r.row[1] = a.row[1];
+    r.row[2] = b.row[2];
+    return r;
+}
+
+// 0x109E40: this=ECX.
+void CVtCar::Reset() { g_s = (int)this; g_clob(1); }
+typedef void (CVtCar::*PFN_VtReset)();
+PIN_METHOD(CVtCar, Reset, PFN_VtReset);
+
+// 0x12FEE0: this=EAX, two stack arguments, ret 8.
+void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
+{
+    CONV_STACK(def); CONV_STACK(damage);
+    g_s = (int)this;
+    g_clob(1);
+}
+
+// 0x164080: this=EDI, car on the stack, ret 4.
+void CFlowRecord::Func_164080(CFlowCar *car)
+{
+    CONV_STACK(car);
+    int k = g_s3;
+    g_clob(1);
+    g_s3 = k + m_slot;
+    g_clob(2);
+    g_s3 = k + m_numEntries;
+    g_clob(3);
+    g_s3 = k + car->m_slot;
 }

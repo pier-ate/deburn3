@@ -2,8 +2,8 @@
 #include "core/defs.h"
 #include "cg1/wstring.h"
 
-// FUNCTION: 0x001b2df0 ?WStrCpy@@YAXPAGPBG@Z  (NONMATCHING: the out-of-line copy gets src in EAX and dst in ECX, the game the reverse; the body matches)
-HEADER_INLINE(void WStrCpy(UTF16 *dst, const UTF16 *src))
+// FUNCTION: 0x001b2df0 ?WStrCpy@@YAPAGPAGPBG@Z
+HEADER_INLINE(UTF16 *WStrCpy(UTF16 *dst, const UTF16 *src))
 
 // FUNCTION: 0x001b2e20
 // Returns the terminator written, or the end of the copy.

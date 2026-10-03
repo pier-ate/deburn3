@@ -41,7 +41,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     g_trafficWorld.FreeRoute(c);
     g_trafficWorld.ReleaseCar(d, side != 0);
     g_trafficWorld.SetLaneByKey(side, idx, side + 1);
-    CTrafficNode *node = (CTrafficNode *)d;
+    CRoadNode *node = (CRoadNode *)d;
     unsigned __int64 ti = node->GetTypeInfo();
     g_sink += (int)ti + (int)(ti >> 32);
     CSpawnWeights *sw = (CSpawnWeights *)c;
