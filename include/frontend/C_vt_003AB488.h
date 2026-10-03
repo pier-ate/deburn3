@@ -18,6 +18,9 @@ class C_vt_003AB488 : public CFeWidget
 public:
     void Slot0(int arg);                // 0xB5A40 (the arg is a float frame time)
     void Release();
+    void ResetTally();                  // 0xB69A0 (this=EAX; p13_fe)
+    int  GetCount(int mode);            // 0xB6DC0 (mode=EAX, this=ECX)
+    int  AddPoints(int idx, int mode);  // 0xB6E70 (idx=EAX, this=ECX, mode=EDX)
 
     char          m_0c[4];
     CFeTally      m_tally;              // +0x10

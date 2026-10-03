@@ -1,0 +1,50 @@
+// Front-end screen C_vt_003ABF1C (config/tu_split.csv tu 241, 0x8C920-0x8D630, g_screenMgr+0x2340;
+// .CRT$XCU segment 230: headers H1 H2 H3 H5 H4 H6). Start (0x8C920) is not decompiled yet. (p13_fe)
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/screenmgr.h"
+#include "frontend/menudesc.h"
+#include "core/textbank.h"
+#include "core/conv.h"
+
+extern float g_fe_572104[];             // 0x00572104 the scale per item type
+
+// FUNCTION: 0x0008cdb0 (NONMATCHING the game's Slot0 has an `and esp,-8; push ecx` frame and non-tail calls (alignment mode from callees that hold aligned locals without realigning); ours is frameless with a tail jmp; tried: aligned locals in the callee stand-ins, aligned caller helpers, this-in-EDI stand-in shapes)
+// Per-frame update: while the screen is in phase 5, runs the step for its sub-state.
+void C_vt_003ABF1C::Slot0()
+{
+    if (g_feScreenPhase == 5) {
+        int state = *(int *)((char *)this + 0x6c4);
+        if (state == 0)
+            Func_8CDF0();
+        else if (state == 1)
+            Func_8D020();
+    }
+}
+
+// FUNCTION: 0x0008d590 (NONMATCHING only the last call: the game pushes the dword at +0x6BC as SetItem's `on` (mov ecx,[edi+0x6bc]; push ecx), ours loads a byte (xor ecx,ecx; mov cl,[..]) because SetItem declares `bool on`; tried: *(bool*)&int local; everything else, including the frame (push ecx/pop ecx), matches)
+// Sets the options menu up with this screen's items and switches the first item off.
+void C_vt_003ABF1C::ShowMenu(unsigned short count)
+{
+    CONV_STACK(count);
+    char *p = (char *)this;
+    SMenuHeader *header = (SMenuHeader *)(p + 0x24);
+    header->count = count;
+    header->columns = 1;
+    unsigned char style = (unsigned char)p[0x6b0];
+    SMenuBody *body = (SMenuBody *)(p + 0x28);
+    body->title = g_textBank->strings[699];
+    body->items = p + 0x518;
+    body->style = style;
+    body->kind = 4;
+    body->m_0e = 0;
+    body->m_10 = 0;
+    body->m_04 = 0;
+    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    if (type != 0 && type != 6) {
+        int on = *(int *)(p + 0x6bc);
+        g_widgetMgr.m_w0B9C.SetItem(0, *(bool *)&on, g_fe_572104[type]);
+    }
+}

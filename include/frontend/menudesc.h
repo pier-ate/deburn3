@@ -1,0 +1,23 @@
+// The two descriptor structs the options-style menu widget C_vt_003AB4C8 is set up from
+// (0xEF170); the owning screen keeps them at +0x24 / +0x28. (p13_fe)
+#ifndef FRONTEND_MENUDESC_H
+#define FRONTEND_MENUDESC_H
+
+struct SMenuHeader                      // 4 bytes
+{
+    unsigned short count;               // +0x00
+    unsigned short columns;             // +0x02 (1 for the 0x8D590 screen)
+};
+
+struct SMenuBody                        // 0x14 bytes
+{
+    const unsigned short *title;        // +0x00
+    int                   m_04;         // +0x04
+    void                 *items;        // +0x08 the item records
+    unsigned char         style;        // +0x0C
+    unsigned char         kind;         // +0x0D
+    unsigned char         m_0e;         // +0x0E
+    int                   m_10;         // +0x10
+};
+
+#endif

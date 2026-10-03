@@ -602,6 +602,9 @@ public:
     void Slot0();
     void Slot1();
     void Start(int mode);               // 0x8C920 (this ESI, mode EAX)
+    void Func_8CDF0();                  // 0x8CDF0 (this=EDI; p13_fe, not decompiled)
+    void Func_8D020();                  // 0x8D020 (this on the stack, ret 4; p13_fe, not decompiled)
+    void ShowMenu(unsigned short count);    // 0x8D590 (this=EDI, count on the stack, ret 4; p13_fe)
 private:
     char m_data[0x6c4];
 };
@@ -1128,6 +1131,10 @@ class C_vt_003AC0E0 : public CScreen
 public:
     void Slot0();
     void Slot1();
+    bool Activate();                    // 0x85700 (this in EBX)
+    void Func_85880(int a);             // 0x85880 (this EAX, a on the stack, ret 4; not decompiled)
+    void Func_85AC0();                  // 0x85AC0 (this EDI; not decompiled)
+    void Func_85DB0();                  // 0x85DB0 (this ESI; not decompiled)
 private:
     char m_data[0xb8];
 };
