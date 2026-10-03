@@ -1,244 +1,147 @@
 # Progress
 
-The current status comes first, followed by a dated log of session milestones (newest first). The plan itself is in `docs/PLAN.md`.
+The file has five parts:
+1. **Current status:** true as of the date shown.
+2. **Active work.**
+3. **Next.**
+4. **Open backlog:** everything still to do.
+5. **History:** a dated, past-tense record of what happened, newest first.
 
-## Current status
+**Maintenance:** update it in the same commit as each integrated batch, escalation or tool change.
+- When an item finishes, remove it from Active, Next or Backlog, and add a line to History saying what happened and the before→after numbers.
+- Never leave a finished or abandoned item in the top sections.
+
+The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `docs/README.md`).
+
+## Current status (2026-10-03, late evening)
 
 | Phase | State |
 |---|---|
 | 0. Setup and investigation | ✅ done |
-| 1. Prove the pipeline | ✅ go (multi-file harness cases carried into Phase 3) |
-| 2. Map the binary | ✅ exit gate met (refinement continues during Phase 4) |
-| 3. Rebuild the original from extracted pieces | 🔄 **baseline proven: blob relink is byte-identical** |
-| 4. Decompile everything | ⏳ |
-| 5. The final link | ⏳ |
+| 1. Prove the pipeline | ✅ done (verdict: per-function LTCG harness, then a byte-identical final link) |
+| 2. Map the binary | ✅ exit gate met; refinement continues during Phase 4 |
+| 3. Rebuild the original from extracted pieces | ✅ blob relink and delinked relink both byte-identical |
+| 4. Decompile everything | 🔄 in progress (figures below) |
+| 5. The final link | ⏳ not started |
+| 6. Windows D3D12 port | ⏳ not started |
 
-**Matched in harness (research cases):** 22 real game functions (7 Phase 1 + 15 from the flags investigation).
-**Matched in `src/` (`tools/progress.py`, harness evidence only):** 1,122 / 1,521 attempted (2026-10-03); 25.75% of 4,358 game functions; 145,943 / 1,755,448 bytes (8.31%). **Whole-program LTCG link (`tools/ltcgfull.py`):** 202 / 491. Nothing is proven byte-identical until the final full-link SHA-1. **In the build:** 0 (no build yet).
+| Measure | Done / Total | % |
+|---|---|---|
+| Functions matching in the harness | 1,594 / 4,358 | 36.6% |
+| Bytes matching in the harness | 190,657 / 1,755,448 (as of the last full run, before esc6) | 10.9% |
+| Functions attempted | 2,095 / 4,358 | 48.1% |
+| Attempted functions that match | 1,594 / 2,095 | 76.1% |
+| NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
+| Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
+| Whole-program LTCG link (`tools/ltcgfull.py`) | 378 / 922 (stale; last run before wave 4) | |
+| Symbols in `config/symbols.csv` | about 2,488 rows | |
 
-### Phase 1 checklist
+**Proof status:** the relink from extracted code is proven byte-identical, both from blobs and with every relocation recomputed by the linker (target SHA-1 `2b25b18c…`). Harness matches of decompiled source are evidence only: nothing in `src/` is proven until the final full-link SHA-1.
 
-- [x] 1.1 Recreate the XBE wrapper. Header layout, certificate, logo, title/save images and init flags are reproducible with imagebld options; the signature, certificate timestamp and tail are copied. See `docs/research/phase1-xbe-container.md`.
-- [x] 1.2 Compiler flags settled: `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL` (the remaining alternatives produce identical code; see `docs/research/flags-investigation.md`)
-- [x] 1.3 Check XDK library code against the real `.lib` files. XMV, WMADEC, XPP and DSOUND match 99–100%; XONLINE and XNET match 91–95% (the hotfix differences); D3D is LTCG and only checkable at link time. Tool: `tools/libmatch.py`; table in `docs/research/xbox-platform.md`.
-- [~] 1.4 Test the LTCG harness on 5–10 real game functions. 7 functions match, covering custom conventions (EAX/ECX/EDX/ESI `this`, a float in XMM0, callee-pop). **Verdict so far: option A is viable.** Still to do: multi-file cases to test cross-file inlining.
-- [x] 1.5 Work out how LTCG orders functions. It keeps object link order and definition order, just like non-LTCG builds, so source files are contiguous runs (see `docs/research/ltcg-matching.md`).
-- [x] 1.5b Work out how LTCG lays out **data** (`docs/research/ltcg-data-layout.md`, 51 experiments in `research/phase1/dataorder2/`). Non-LTCG data comes first and LTCG code first. Literals come per module in link order, each in reverse textual order. One global const block, then a float pool in code-generation order (it starts at `0x3B1684` in the original). `.bss` is ordered by a hash of the names. Initialisers go in `.text$yc`; LTCG promotes constant ones to static only up to the first opaque call. Implies RenderWare, the EA SDK and the voice wrapper are non-`/GL`.
+## Active work
 
-### Phase 2 checklist
+- **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
+  - `p20_fe`: 5 small frontend functions;
+  - `p21_aud`: 10 mid-size functions, soundmgr and audioengine;
+  - `p22_veh`: 10 mid-size functions, vehicle_001 and vehiclemodel.
+- **Escalation esc7 (Opus, about 120-call cap):** the unexplained `push ecx` 4-byte pad slot, about 25 functions, mostly address-taken prompt callbacks in `frontend/online`.
+- **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
-- [x] Ghidra 12.0.3 + ghidra-xbe + PyGhidra set up; project auto-analysed; export tool (8,318 functions, 31k calls, 70k data refs)
-- [x] Coarse `.text` map: game / XAPI / RenderWare core / RenderWare plugins? / XVOICE + CRT / dynamic initialisers (see `docs/research/game-architecture.md`)
-- [ ] Function ID databases from the XDK libs (or import libmatch hits as names)
-- [x] RenderWare boundaries (about `0x1D7030`–`0x20F9A0`, by the alignment tell) and the game↔RenderWare boundary: 598 call sites, **0 custom conventions**, so RenderWare can stay a blob for matching
-- [x] Recover functions reached through pointers: seeded 14.7k into Ghidra; vtables/classes recovered (298 vtables, `classes.md`)
-- [x] Ghidra cleanup: function list reconciled with the vetted start set (`tools/ghidra_fixstarts.py`; 2 starts unresolved: `0x76A10`, `0x1BCDD0`)
-- [x] Byte-complete `.text` region map (`docs/research/text-regions.md`); EA DirtySock online SDK identified (blob)
-- [x] Segment `.CRT$XCU` into source files: **about 527 source files** in link order; 7 header blocks (`docs/research/xcu-segmentation.md`)
-- [x] Subsystem map (57 ranges) and the ValueDB system decoded (`docs/research/subsystems.md`)
-- [x] First split of game code: **561 source files** (526 with code, contiguous over `0x11000`–`0x1CF05E`); 143 anchored by data, the rest interpolated (`docs/research/file-split.md`)
+## Next
 
-## Next actions (autonomous work queue; keep this current)
+1. **Integrate** each batch as it reports: `tools/integrate.py <name>`, then stage files explicitly, commit, and update this file. Run costreport on the mid-size batches before widening `MAXSIZE` further.
+2. **Keep cutting batches.**
+   - About 84 small functions are left in unstarted TUs: `NEW=1 tools/mkbatch.py`.
+   - After that, mid-size fresh TUs at `MAXSIZE=0x200`, 10 functions per batch.
+3. **Next escalation: the inlining cluster** (61 notes, `tools/nmclusters.py --show inlining`). The game inlines callees from other TUs that the harness never compiles, or calls out of line what the harness expands. This may be a harness-wide fix rather than a source fix.
+4. **When the permuter finishes:**
+   - run `tools/permuter.py --apply-matches`;
+   - rerun `tools/ltcgfull.py`, which is stale;
+   - check `python tools/relocs.py && python tools/delink.py`, which must stay byte-identical.
+5. **Consolidation pass** once no batch agents are running:
+   - rename invented classes to their PS2 names (the `ps2name=` notes in symbols.csv; e.g. `CTimerWidget`→`CB3HUDTimer`, `CWorldEnv`→`CB3GameData`, `COnlineScreen3ABF34`→`CB3OnlineLobbyPage`);
+   - apply the PS2 TU names;
+   - work through the header items in the backlog below.
+6. **Community skills:** add the permuter, ctxpack, falsestarts/alignscan and nmclusters to `skills/`.
 
-Work top-down and tick items off. Follow `docs/DECOMP_WORKFLOW.md`. Fan out subagents for parallel work
-(rules: agents never open Ghidra, never run git, and own disjoint files). Commit at milestones. Remember
-the persistent rule: harness MATCH is evidence, not proof; only the final full-link SHA-1 proves
-byte-identity.
+## Open backlog
 
-0. [~] **Recover from the session-limit interruption (all of wave 1 and the HUD pilot finished and committed) (2026-10-01, reset about 1am Sydney).** Wave-1 agents stopped
-   mid-task on HTTP 429. D (game/app/assets/track) and F (world/modes/fe) are confirmed; check A (cg1), B (render),
-   C (net), E (audio/vehicle/camera) and the HUD pilot too. For each: inspect its partial files (`git status`; src/,
-   harness/, include/ and its docs/research/wave1-*.md). Resume it by messaging the same agent (it keeps its context)
-   or relaunch it with "continue from the existing partial files". Then integrate and commit as usual.
-1. [ ] Integrate the HUD pilot (src/hud, include/hud, harness/hud, docs/research/pilot-hud.md) when it reports; commit.
-2b. [x] **Post-wave-2 consolidation done** (`docs/research/header-consolidation-2.md`; harness 378→380, ltcg-full 200→202, no regressions; 31 split rows corrected). Deferred: SetState/Set2f0 as header inlines, g_playerFlows/g_saveDevice as CRaceObj members, CFrontEnd 0x557880. Was: (one agent, no regressions, after all wave-2 agents report; collect from every docs/research/wave2-*.md):
-   - `CNetPlayer::m_inSlots` (net/netsession_min.h) starts at +0x2C, not +0x34; netsession_min.h should include
-     cg1/lobbyclient.h, the fuller `CLobbyClient`, vtable 0x3AC6F8;
-   - share `xmvmovie.h` with moviectl;
-   - replace `QuatToMatrix` with the `CQuat` member (`race/quat.h` → core), which probably fixes app_001 0x13E50;
-     move `physics/valuedb.h` to core;
-   - fields for raceobj.h, racers.h and carentity.h, plus gamemode.h slot 43 (wave2-gameplay.md);
-   - owners for `render/twod.h` and `g_frameTime`;
-   - split corrections: render2d_002/003 fold into tu 543; online_003 starts at 0x1BD0A0; timer_001 and online_009 each
-     hold two groups; ai_018 is boost-bar code; physics_004/005 belong with vehiclephysics; render_011 is a marker file;
-   - [x] tools: variant tester promoted to `tools/variants.py`.
-   - cg1-b: merge `include/cg1/valuedb.h` with `include/physics/valuedb.h` (to core); `cg1/hddfile.h` declares base classes
-     owned by filedevice.cpp; additions for rw/rwcore.h and core/maths.h (wave2-cg1-b.md); split: savedevice starts at
-     0x1B4310, fs_001 at 0x1B3EC0 (0x1B3E00/0x1B3E20 belong to filedevice.cpp), online_007 at 0x1BD9D0 (0x1BD970 is a
-     lobby-client method); movieplayer.cpp is camera code.
-   - frontend (wave2-frontend.md): raceobj.h fields at +0x2E1DC/+0x2E1E4 and +0x702C; CGameMode slots 7, 13 and 46;
-     drop input.h `AnyPressed` (= `MenuAccept`); hudwidget.h text/minus globals duplicate the frontend's; a cg1/wstring.h
-     WStrCpy loop shape (probably fixes 0x1B2DF0); FeFree is `CFeTexDict::Free` (retry 0xEEFD0/0xEE490); 0x557880 is one
-     CFrontEnd object. Split: screens_018 isn't a TU (0x7E490 is the tail of 0x7E230); 0x833A0 is inside 0x83270;
-     0xE2D30 starts `C_vt_003AB588`'s TU.
-   - misc (wave2-misc.md): racers.h fields; `CPad::Button16` as an inline in input.h; save-device globals in raceobj.h;
-     `CRandom::Int` in random.h; `CFe411560` is `CSfxPlayer`; the shared `CSoundParams` constructor looks wrong (five
-     functions use different defaults; changing it worsened audio_022, so investigate).
-   - game-assets (wave2-game-assets.md): input.h `AnyPressed`/`Func_179D0` are `MenuAccept`/`ButtonAPressed`;
-     `CPad::IsComboHeld` returns `bool` (also fixes 0x17B70); `CStateMachine::SetState` and `CRaceObj::Set2f0` must be
-     header inlines; `CStatusTable` needs two more virtuals. Split: 0x156EB0 is the tail of 0x156D50 (assets_005 starts at
-     0x156F20); profile_003 and 0x21B40 are input code.
-   - **carry into wave 3, not started in wave 2:** game-assets: profile_002, track_001, track_002, and profiles.cpp's save
-     handlers; misc: world_002/004/008/009/010, C_vt_003AAE48,
-     audio_003/006/007/018/021, net_001/004/005, vehicle_007/008, camera_007/008; frontend: frontend_001, widgets_001, render_004/005/006 (frontend), and the
-     remaining functions of render_001/007/008/010; cg1 part 1: geometry, pad, C_vt_003AC7CC, online_008, filedevice;
-     cg1 part 2: audiostream, online_001, C_vt_003AC6F8 (needs edit rights to cg1/lobbyclient.h), online_002, moviectl,
-     online_010, render2d_001, audioengine; render: eatrax, render_023 and the five big skipped functions.
-2a. [x] (done by wave-2 D) **Render merges:** remove the duplicate `MaxF` in `shapeparticles.h` (then drop core/maths.h's guard), switch `Cross` to core `Vec4Cross`, move the `vec4ext.h` helpers into core, merge `rwcore_min.h` into `rw/rwcore.h`, find owners for `twod.h`/`g_frameTime`, and add the hconst includes to the 14 render files. Also: add `CVec4::operator*=(const CVec4&)` (member, 0x328B0), `Cross`, `LengthSq` and `IsNearZero` (now in `include/render/vec4ext.h`) to core/vec4.h, in address order; move `include/rw/rwcore_min.h` (RW state cache, `RwV3dLength`) and `include/cg1/rwcore.h` into one `include/rw/` header; `render/graphicsmgr.h`, `shapeparticles.h`, `sparkpool.h` and `matrix2d.h` stay in render.
-2. [x] **Consolidation done** (`docs/research/header-consolidation.md`; no regressions; harness 138→155, ltcg-full 87→91). Was: **Consolidation agent launched** (2026-10-02; report in docs/research/header-consolidation.md; render excluded while the render agent runs). Merge shared headers from the pilots (the state machine is being resolved by wave-1 agent A as `include/cg1/statemachine.h`):
-   - [x] replace `include/render/vec2.h` and `vec4.h` with `include/core` (added `CVec2::operator+`);
-   - change `CLink::owner` to `CTask*`;
-   - move `CStateMachine`/`CgsID`, the 2D library and the sound engine to shared headers;
-   - pick one name for the 0x4D4008 global (`g_thing` vs `g_feLoader`);
-   - add an `include/core/hconst.h` with the H1–H7 header-constant blocks (`xcu-segmentation.md`). Per the HUD pilot these
-     are non-const `static float`s (a `const float` with a literal gets folded); `include/hud/screenlayout.h` (H5) is the start;
-   - move `Vec4Add`/`Vec4Sub`/`Vec4Cross` (`include/vehicle/carentity.h`) to `core/vec4.h`, keeping `Vec4Add` a by-value helper;
-     move `Lerp`, `MinF`/`MaxF` and the `CVec2` component product (hud) to core; reconcile hud `MinInt`/`MaxInt` (`__forceinline`,
-     operand order) with core `Min`/`Max`;
-   - `hud/racestate.h`: `CRaceState::racers` is `racers[6]`, followed by the local/remote counts at 0x73A1C0/4; the header
-     belongs to race code;
-   - fold `g_soundBanks`/`g_soundPlayer` (`audio/soundparams.h`) into `CSoundMgr` (`audio/soundmgr.h`, 0x40B310) at
-     +0x4E4/+0x534;
-   - `raceobj.h`: `CLink` is really the polymorphic game mode, and `Is370` is probably a header inline;
-   - move `include/cg1/rwcore.h` to a shared RenderWare header (`include/rw/`);
-   - unify the three `CRacer` layouts (`gamemodes/gamemode.h`, `hud/racestate.h`, `gamemodes/racer.h`) and fold
-     `gamemodes/moderules.h`'s re-declared `CGameMode` into one header;
-   - move `NormaliseLength` (0x2C0D0) into `core/vec4.h` as a `CVec4` member;
-   - frontend: `feheap.h`'s `g_feHeapLayers` is the same global as `fecommon.h`'s `g_feLayers`, and `CFeWidget` is
-     `widgetmgr.h`'s `CWidget`. `widgetmgr.h` should include the per-widget headers;
-   - input: merge `include/app/pad.h`, `include/game/input.h` and the `CPadSlot`/`CPadDevice`/`CInput` parts of
-     `include/frontend/fecommon.h` into one input header; move `MaxF` to `core/maths.h`; app_001's 8 maths header-inline
-     copies go into `core/vec4.h`/`matrix.h` (with the `CVec4` `+`/`+=` operators that `CSkinData::Skin` needs);
-   - `raceobj.h`: `CLapCounter` at +0x2E0D0, `CInput` at +0x706C, and `g_thing` is `g_feLoader`;
-     `game/racers.h` duplicates the racer block in `hud/racestate.h` and `vehicle/netsnapshot.h`;
-     move `CTexDict` out of `hud/hudwidget.h`;
-   - split refinements: move 0xEF060 (`C_vt_003AB4C8::Init`) into its class's file; world_011 and world_012 may be one TU;
+These were carried over from the wave and consolidation notes. They haven't been re-verified since; check each one before doing the work, because a later batch may already have done it.
 
-   Re-run `tools/progress.py` and make sure nothing regresses.
-3. [ ] Tooling:
-   - (a) harness/progress read `// FUNCTION:` annotations from included headers;
-   - [x] (b) `tools/xbedata.py` to dump data at a VA (dwords, floats, strings, `.CRT$XCU` entries);
-   - [x] **(c) Resolved as a rule, not a tool:** cross-file inlining happens only for functions declared `inline` (even in a
-     `.cpp`); see DECOMP_WORKFLOW recipe 6 and research/phase4/xtu_inline/. Original note: The game inlines plain functions from OTHER files (`CPad::Button16`,
-     FindTrackIndex, GetTrackRegion; wave2-misc.md), which a per-file harness can't reproduce unless the callee's real
-     source is in the build. This blocks hud_006 Update and camera_004.
-   - [x] (e) convprobe `[check]` now warns that SAME only compares register sets (roles are verified by the target's diff
-     and `--callers`). Original note: convprobe `[check]` compares register *sets*, so swapped parameter roles pass as SAME. Make it compare per-parameter roles.
-   - [x] (d) `tools/ltcgfull.py`: whole-program LTCG link of all `src/` (first run: 70/156 annotated functions match in it).
-4i. [x] **Post-wave-3 consolidation done** (`docs/research/consolidation-3.md`; harness 679→684 with 0 lost, ltcg-full 339/891). Merged: one CFileDevice (loadqueue on cg1/hddfile.h), RegisterFloat order (+rumbletuning, +aituning), audio_005/009 on soundcore stand-ins, 0x1C6850 = CFeTexDict::Alloc, widget_standins.h, widgetmgr.h includes the per-widget headers, screenext.h → members, CurrentStateId/ChangeState in cg1/statemachine.h (+locks 0x18B30), CNetTransport in xnetlink.h, buddy API signatures, CSub → CSeriesView, g_vehicleIds, ClampF in maths.h, audio/musicplayer.h, SetSfxVolume, render items (twod.h, 64.0f literal, CUVRect 0x20). Skipped (see doc): CPadDevice → CXInputPad and CSeries as CRaceObj members (polymorphic members break g_race harnesses), HUD/front-end sprite-node and CHudView/CSpriteView unification, Lerp 0x340E0 (−3 HUD for +1).
-4d. [ ] **Wave-3 render leftovers** (agent E stopped at its session limit after 3 of its TUs; integrated in 27098a5, render 48/67): render_023, render_010, graphicsmgr, render_009, render_007, C_vt_003AB368, plus the large functions 0x32020, 0x32580, 0x38200, 0x3C390, 0x44170 and DrawScrapes 0x453F0 / DrawGlowPool 0x42BC0. Header follow-ups for consolidation: merge CHudView/CSpriteView into one cg1 class; move g_2dCorners/g_2dUVs to include/cg1/twod.h; CHudSprite+0x20 isn't always a float; 0x35BF1C is a pooled 64.0f literal, not g_d3dMaxPointSize.
-4e. [ ] **Wave-3 frontend-2 follow-ups** (agent B done; symbols and splits in 6fd28b7; source is committed with frontend-1): fix harness.py's tail-jump extent bug (0xBD9A0: identical code reported as a mismatch); merge the 12 per-widget headers into widgetmgr.h; turn screenext.h's `g_fe_<va>` stand-ins into real screen members; feheap.h `Alloc` fix and `CFeWidget::Slot0(float)`; add `Func_141480` to sfxplayer.h. 12 TUs not attempted (large CVec2/sprite set-up code, the online screen). Stack-alignment rule: a callee drops its `and esp` only when it has two aligned callers and its CVec2 locals are named.
-4f. [ ] **Wave-3 frontend-1 + hud/misc follow-ups** (both integrated in 515b906):
-   - frontend-1 left 15 TUs unstarted (blockers are in wave3-frontend-1.md). 0x68C50 doesn't match: the game's jump table keeps an empty case that our build folds away.
-   - Merge `w3a_standins.h` and `w3b_standins.h`. `CFeTexDict::Alloc`, `FeAllocSprite` and `Find` are all 0x1C6850, so unify them. The HUD and front-end sprite types are one 2D-library node. `CSub` in raceobj.h is `CSeries`. 0x39D870 is declared under two names.
-   - widgets_006 0xE2880/0xE2A60 should move into C_vt_003AB5D8.cpp (tu_split already updated). They're blocked on the 0x1C19A0 stand-in, which takes pivot in ESI instead of EDI.
-   - hud/misc left 5 TUs unstarted: hud_005, C_vt_003AB374, hud_001, C_vt_003AB32C, hud_008. discerror is blocked on input.h. New rule: read `m_root` into a local before each AllocSprite call. Merge items for raceobj, input, racers, soundmgr, sfxplayer, wstring, vec4 and feicons are in wave3-hud-misc.md.
-4g. [ ] **Wave-3 gameplay + game/world/net follow-ups** (c6060c1, 773bdbf):
-   - Declare `RegisterFloat(name, group, var, cfg, min, max, count, flags)` in core/valuedb.h. In scratch this kept valuedb 12/12 and made rumbletuning and aituning match.
-   - Fix `harness/cg1/valuedb/valuedb.drv.cpp` and `harness/input/rumbletuning.valuedb.cpp`: `OpenFile` now returns `CFile*`.
-   - 0x182E0 `CurrentStateId` and SetState are header inlines. Inlining them should fix locks.cpp 0x18B30.
-   - Split corrections:
-     - net_002/004/005 and game_010 are front-end sprite set-up code.
-     - 0x23BB0 is MinF's out-of-line copy, at the head of gamemodes_002.
-     - 0x22EF0 is g_saveFlow's Init, so the status-table TU starts at 0x22F60.
-     - traffic_003/004/005 are one class (`CTrafficDriver`).
-     - ai_001 and C_vt_003A964C are player-flow states.
-   - Switch rule: write cases in the order their code appears, and duplicate identical case bodies instead of sharing labels.
-   - Not started (gameplay): track_001/002, physics_003, score_005/007, gamemodes_003, ai_018, vehiclephysics 0x132D10/0x134AC0.
-   - Not started (game/world/net): game_010, world_001/002/004/008/009/010, trackbloom, net_001, netsession, online/C_vt_003ABE64, statkeys, camera_007/008, C_vt_003A9384, vehicle_007/008/009, plus the large functions in started TUs.
-4h. [ ] **Wave-3 cg1 + audio follow-ups** (9175ca2, 34a27c6):
-   - **cg1:** 8 TUs not started: online_001, C_vt_003AC6F8, render2d_001, audioengine, render2d_004/005/006, math_001 (leads are in wave3-cg1.md). online_010 is a memory pool, a packed table and a sphere tree, not online code.
-   - **cg1 header merges:**
-     - CPadDevice (game/input.h) → cg1/xinputpad.h.
-     - CNetTransport (net/netsession_min.h) → cg1/xnetlink.h.
-     - CNetPlayer gets the message-slot methods.
-     - online_007 still uses the old buddyclient signatures.
-   - **audio:** not attempted: vehicleaudio (26 functions), audio_015 (50), audio_020 (CMusicPlayer, 45), soundmgr, and three vehicleaudioai functions.
-   - **audio: switch audio_005 and audio_009 to harness/audio/soundcore.standins.h.** The escaping stand-ins take them from 40→11 and 76→9 diff lines.
-   - **audio header merges:**
-     - musicplayer.h moves to audio.
-     - New fields in racers.h and carentity.h.
-     - options.h overlaps CSoundMgr.
-     - Add ClampF to maths.h.
-     - **The two clashing CFileDevice classes** (core/loadqueue.h vs cg1/filedevice.h) must become one.
-   - build/map/functions.csv gives 0x155F70 a size of 0xFFE; the real size is 0x5E.
-4. [x] **Opus small-batch rounds: SUPERSEDED by 4z (Sonnet small batches), kept for history.** Paused 2026-10-03 at the user's request. Harness is at 1105/1504 (25.4% of functions, 8.25% of bytes) at 19b67d2.
-   - **Loop:**
-     - `tools/mkbatch.py <name> <prefix>` (add `NEW=1` for unstarted TUs; `MAXSIZE` defaults to 0x100);
-     - spawn `decomp-worker` with build/task_<name>.txt;
-     - `tools/integrate.py <name>`;
-     - commit by path.
-   - Keep about 4 running at once, in distinct subsystems.
-   - **Cost per match:**
-     - functions under 0x100 bytes: 11-34k tokens;
-     - mid-size (0x100-0x1BC): 74-82k, so don't batch those yet;
-     - new-TU batches: about 19k.
-   - **Already cut, not started:** build/task_n1_fe.txt, build/task_n1_veh.txt.
-   - **Small functions left:** about 160 in TUs with drivers, about 999 in unstarted TUs.
-   - **Escalation targets** (Opus, research rather than retries):
-     - **The inline CRandom step:** wrong load order in 0x1A5F90, 0x1A5DC0, 0x1A6590, 0x1553D0, 0x1A9040 and 0x8D630. One fix would recover all six.
-     - **`CVec4::operator=` inline-vs-call mix.**
-     - **`CQuat::ToMatrix`:** called out of line in the game.
-     - **Block layout of compare chains.**
-   - **Header merges pending:**
-     - CLobbyClient virtual slots;
-     - CGameMode V20/V23/V25/V29/V31/V37 signatures;
-     - CTrafficNode = CRoadNode;
-     - overlay views in audio and trackaudio `At<>`;
-     - CNetPlayer fields.
-4z. [~] **Sonnet small-batch loop (the current setup).** Status late on 2026-10-03: harness 1,594 matched / 2,095 attempted / 4,358 functions (36.6%); bytes 190,657 / 1,755,448 (10.9%) at the last full run.
-   - **Batch size:** fresh small functions (under 0x100) are nearly used up, about 84 left in unstarted TUs. Batches now take mid-size functions from fresh TUs (`MAXSIZE=0x200`, 10 functions each) on the same lean Sonnet setup. Measure their cost per match with costreport before widening further.
-   - **More escalations:** esc4 (argument order), esc5 (R7b alignment, +8), esc6 (shared return tail, +7 in 23 calls), esc7 (push-ecx pad slot, about 25 functions, running).
-   - **Picking targets:** `tools/nmclusters.py` groups the 458 NONMATCHING notes by cause.
-   - **PS2 names:** `tools/ps2apply.py` put 116 high-confidence names into symbols.csv (metadata only; class renames in src/ wait for a consolidation pass).
-   - **Community skills:** in `skills/`.
+**Escalation queue** (`build/escalation_queue.txt`):
+- 0x25850 (gamemodes_007) matches only with `volatile`; find the real aliasing cause.
+- Utf8ToUnicode/FormatStrUnit lea order: 0x589E0, 0x58A40, 0xD2A90, 0xD2B90, 0x17A720.
+- The two open R7b realign cases, 0x8CDB0 and 0x85840 (they may be covered by esc7).
+- Permuter speed: a smaller harness per variant.
 
-   The pipeline (unchanged):
-   - **Batch agents:** lean Sonnet `decomp-worker`. Cut each batch with `NEW=1 tools/mkbatch.py`, which prefers unstarted TUs, skips falsestarts suspects, and folds RULES.md into the pack. File it with `tools/integrate.py`, staging files **explicitly**.
-   - **Permuter:** runs in the background (resumable); apply its matches with `--apply-matches`. 13 matches so far.
-   - **Opus escalations on shared causes:**
-     - esc1: stack-alignment parity, +5;
-     - esc2: the CRandom step, +10;
-     - esc3: XMM register selection for float parameters (ltcg-conventions.md R8, `harness/common/xmmparam.h` XmmBusyN recipe, convprobe/ctxpack XMM hints), +5.
-   - **Queue in build/escalation_queue.txt:**
-     - `Utf8ToUnicode` lea-order (5 functions);
-     - the gamemodes `volatile` hack;
-     - header name clashes: CListener, FeDrawIconText, aidriver `Slot5`.
-   - **Fresh small functions remain mostly in the front end;** cg1, gamemodes, net, fx, app, debug and hud are nearly exhausted at under 0x100. Next: raise MAXSIZE to 0x180 for fresh TUs, then a consolidation pass.
-4a. [x] **Pilot done** (docs/research/pilot-models.md). Sonnet used about 75k tokens per match against about 46k for Opus, and matched 38% of what it attempted against 67%. The pilot was confounded: the "Opus" small batches actually ran on Sonnet, because agent definitions load at session start. **The user confirmed Sonnet in small fresh batches** (2026-10-03). Opus is only for escalations, headers and research. See docs/research/inference-cost.md. Batches are cut from `tools/workqueue.py`. Keep only a few agents running at once, in distinct subsystems.
-4b2. [x] **Wave 4 Sonnet pass DONE** (all 8 agents and the frontend-online helpers integrated; harness 988/1356 at 10ed56a). Most of each group's list is still unattempted and goes to the Opus small-batch rounds (decomp-worker instructions; 9 agents; prompts in build/w4s_<KEY>.txt; TU lists in build/wave4_remaining.json; pilot TUs excluded; functions of 0x600 bytes and over deferred). Agent IDs:
-   - A: a868ad1815f2866db
-   - B: a122a0526f69367b0
-   - C: a3f243fb34de0e540
-   - D: ae79029817f4a54af
-   - E: a6b98fb07838f7f40
-   - F: a6cfd69b90c3b552d
-   - G: af719c5e0c3bb9b6b
-   - H: a1d981248b1cec719
-   - I: a3fb08441ef579370
-   Reports go to docs/research/wave4-<group>.md. After it: send the escalation set (NONMATCHING plus the deferred large functions) to decomp-escalation (Opus).
-4b. [x] **Wave 4 STOPPED EARLY 2026-10-02** to save usage. Its partial work is committed in 9a48627: harness 776/1021, 0 lost; there are no reports. The remaining TUs go to the Sonnet-first tier. Original launch:: 9 agents covering all 251 unstarted TUs (`config/waves/wave4.json`). Prompts are build/wave4_<KEY>.txt, from build/wave4_prompt.txt; reports go to docs/research/wave4-*.md. Agent IDs:
-   - W4A frontend-flow: a2bc75c17cae753c9
-   - W4B frontend-screens: a1e5cd8a75a4b8fcb
-   - W4C frontend-online: a2ef06d7a31396eae
-   - W4D frontend-widgets: a7ff0c330705c7066
-   - W4E audio-cg1: a1be04f737c1811c3
-   - W4F game-world-net: a974e296c7b78197e
-   - W4G gameplay: a1ad3bf78c5ff8187
-   - W4H physics-vehicle: a92529b7d61d31d40
-   - W4I hud-misc-render: a6a23411f762a1c7a
-   If the session limit interrupts them, resume each by its ID. For each report: verify with progress.py, merge its symbols and splits, and commit by path. Baseline before wave 4: harness 684/891, ltcgfull 339/891 (consolidation 4fafa6e).
-4c. [x] **Wave 3 DONE 2026-10-02** (all 8 agents integrated; render continuation E2 still running): 8 agents, 166 TUs, levels <=11 plus carry-over (`config/waves/wave3.json`; reports go to docs/research/wave3-*.md). If interrupted by the session limit, resume each by its agent ID or relaunch with "continue from partial files". When done: integrate (verify, symbols, commit), run a post-wave-3 consolidation, then wave 4 (levels 12+).
-4. [x] Wave 1 **done** (all 6 agents integrated). [~] **Wave 2 LAUNCHED 2026-10-02** (**all 7 done and committed**) (all 7 were interrupted by the session limit and resumed via SendMessage; if interrupted again, resume each by its agent ID or relaunch with "continue from partial files") (7 agents, `config/waves/wave2.json`; reports go to docs/research/wave2-*.md; they also apply the validated recipe patches and the render merges). When they report: verify each with progress.py, merge symbols/split notes, commit, check for regressions, then plan wave 3 (levels 5+). Was: launch once the consolidation agent finishes (shared headers settle) and, ideally, once the convention recipes land. Candidates are levels 0–4 not yet started, grouped by subsystem in `config/waves/wave2_candidates.json`. Give each agent one subsystem, smallest/lowest level first, with the workflow and recipes. Earlier plan: (6 agents, 94 leaf TUs; `config/waves/wave1.json`; bottom-up levels in `config/waves/tu_levels.json`, 100 level-0 TUs). When they report: integrate, apply the state-machine migration from wave1-cg1.md, commit, then plan wave 2 (the remaining level-0 TUs plus level 1+). Original wave-1 plan: compute a bottom-up TU order (callees first) from `build/map/calls.csv` and
-   `config/tu_split.csv`. Launch about 6 agents per wave with about 8 TUs each, in disjoint subsystems.
-   Integrate, commit, update progress. Repeat waves.
-5b. [x] **Convention rules done** (`docs/research/ltcg-conventions.md`, `tools/convprobe.py`, `harness/common/conv.h`; validation re-checked: stand-in checks go from DIFF to SAME, +4 targets). [ ] After consolidation finishes: apply the validated recipe patches (`research/phase4/conventions/validate.py` cases string_001, hud_014, gamemodes_002, hud_006, loadqueue, flow_013) to the real src/ and harness/ files, and declare `ShowDiscError` `__declspec(noreturn)` in `include/core/loadqueue.h`. Was: **Convention-selection research launched** (2026-10-02): how LTCG picks custom register conventions, plus recipes and a `convprobe` tool for stand-ins. This is the biggest blocker every agent reported (`docs/research/ltcg-conventions.md` when done). Fold the recipes into DECOMP_WORKFLOW.md and pin.h.
-5c. [x] (done by consolidation) **State-machine migration** once agent F finishes: switch include/frontend and include/gamemodes users to `include/cg1/statemachine.h`, following the per-file list in `docs/research/wave1-cg1.md`. That includes the menuflow driver stub writing +1.0f instead of -1.0f. Re-run progress; nothing may regress.
-5. [x] **`.bss` order solved** (2026-10-02, `docs/research/bss-order.md`). It's a Jenkins-style hash of the plain identifier from C1xx.Dll (seed 0xB170A1BF, 1,024 buckets): zero-initialised globals go by bucket ascending, then most recently declared first. Dynamically initialised (`$S<n>`) globals use min(bucket(name), bucket($S<n>)) descending. Independently re-verified on 200 fresh names (exact). The original fits 498/526 TUs; open items: 28 TUs that don't fit, and about 11 hidden initialisers before H1. `predict.py` can pick names that land in a required bucket. Was: identify the `.bss` per-module name hash (`ltcg-data-layout.md` open question).
-6. [ ] Regularly: `python tools/relocs.py && python tools/delink.py` (must stay byte-identical);
-   `python tools/progress.py`; update the status line above and the session log below.
+**Header and class merges:**
+- CLobbyClient virtual slots;
+- CGameMode V20/V23/V25/V29/V31/V37 signatures and slots 7/13/43/46;
+- CTrafficNode = CRoadNode;
+- overlay views in audio and trackaudio `At<>`;
+- CNetPlayer fields and message-slot methods (`m_inSlots` at +0x2C);
+- CPadDevice (game/input.h) → cg1/xinputpad.h;
+- online_007 still uses the old buddyclient signatures;
+- CHudView/CSpriteView → one cg1 2D-library node class (the HUD and front-end sprite types are the same);
+- g_2dCorners/g_2dUVs → include/cg1/twod.h;
+- turn screenext.h's `g_fe_<va>` stand-ins into real screen members;
+- merge `w3a_standins.h` and `w3b_standins.h`;
+- 0x39D870 is declared under two names;
+- unify the three CRacer layouts;
+- g_playerFlows/g_saveDevice as CRaceObj members (skipped in consolidation 3: polymorphic members broke g_race harnesses);
+- SetState/Set2f0 as header inlines;
+- one CFrontEnd object at 0x557880;
+- the shared CSoundParams constructor looks wrong (five functions use different defaults).
 
-## Log
+**Split corrections not yet applied:**
+- widgets_006 0xE2880/0xE2A60 move into C_vt_003AB5D8.cpp; they're blocked on the 0x1C19A0 stand-in taking its pivot in EDI;
+- build/map/functions.csv gives 0x155F70 size 0xFFE; it is really 0x5E;
+- the 28 TUs whose `.bss` order doesn't fit the hash model, and about 11 hidden initialisers before H1 (docs/research/bss-order.md).
+
+**Large functions deferred from wave 3:**
+- render: 0x32020, 0x32580, 0x38200, 0x3C390, 0x44170, DrawScrapes 0x453F0, DrawGlowPool 0x42BC0;
+- vehiclephysics: 0x132D10, 0x134AC0.
+
+**Tooling:**
+- harness/progress should read `// FUNCTION:` annotations from included headers;
+- the Phase 2 item "function ID databases from the XDK libs" is still open;
+- the toolchain slows under concurrency on P/E cores (user decision: leave it).
+
+## History
+
+### Progress timeline (harness matches; evidence, not proof)
+
+| When | Commit | Matched / attempted | % of 4,358 | Bytes % | Event |
+|---|---|---|---|---|---|
+| 10-01 | | 22 research cases | | | Phase 1 harness cases |
+| 10-02 | | 138 → 155 | | | consolidation 1 |
+| 10-02 | | 378 → 380 | | | wave 2 + consolidation 2 |
+| 10-02 | 4fafa6e | 684 / 891 | 15.7% | 5.8% | wave 3 + consolidation 3 |
+| 10-02 | 9a48627 | 776 / 1,021 | 17.8% | | wave 4 stopped early |
+| 10-03 | 10ed56a | 988 / 1,356 | 22.7% | | wave 4 Sonnet pass done |
+| 10-03 | 19b67d2 | 1,105 / 1,504 | 25.4% | 8.25% | small-batch rounds |
+| 10-03 | | 1,412 / 1,874 | 32.4% | 9.75% | lean Sonnet loop + esc1–3 |
+| 10-03 | | 1,587 / 2,088 | 36.4% | 10.9% | + esc4–5, PS2 maps |
+| 10-03 | 99d5713 | 1,594 / 2,095 | 36.6% | 10.9% | + esc6 |
+
+### 2026-10-03 (late evening): PS2 names applied, esc6, NONMATCHING clustering, first skills
+
+- `tools/ps2apply.py` wrote the 116 high-confidence PS2 names into `config/symbols.csv` as metadata only: 82 new rows, 3 matching names noted, 31 differing names noted. It also repaired 13 malformed rows (unquoted commas, and one row that had swallowed the next). No source was renamed.
+- **Escalation esc6 (Opus, 23 tool calls): +7.** The loadscreen NextList0..6 functions match when the source has one shared `return -1;` tail instead of a return per path ("Shared return tail" in ltcg-matching.md; one line in RULES.md). loadscreen went from 3/11 to 10/11.
+- `tools/nmclusters.py` groups NONMATCHING notes by cause:
+  - scheduling: 91;
+  - calling convention: 74;
+  - register allocation: 67;
+  - inlining: 61;
+  - push-ecx pad slot: 43;
+  - block layout: 33;
+  - XMM register choice: 25;
+  - alignment frame: 24.
+
+  esc7 was launched on the pad-slot cluster.
+- Mid-size batches started: fresh small functions are nearly exhausted, so `MAXSIZE=0x200` with 10 functions per batch.
+- `skills/` gained `subagent-cost-audit` (with costreport.py) and `decomp-batch-pipeline`, for community export.
+- This file was restructured into current state plus history. The superseded "Opus small-batch rounds" item became history.
 
 ### 2026-10-03: PS2 prototype maps -> real names (proposals)
 
@@ -251,6 +154,78 @@ byte-identity.
 - Throughput: about 0.28 s per cycle on one worker; it saturates at about 14–18 variants/s from 12 workers up.
 - Validation: 0x1A5880 and 0x1A4420 (`trafficmodels`) reached harness MATCH, and 0x1A5880 was applied (`trafficmodels` 14 → 15 of 25, no regressions). 0x14FC30 went from 22 to 11 and 0x1BC310 from 26 to 22. 0x1BC250 and 0x2AEA0 didn't move. The 0x1A4420 match needs an odd pointer copy, so it was left in `build/permuter/` for review.
 
+
+### 2026-10-03: Sonnet small-batch loop and Opus escalations (1,105 → 1,587)
+
+- **The loop:**
+  - lean Sonnet `decomp-worker` batches (10–15 functions, at most 2–3 TUs, fresh TUs first);
+  - cut with `tools/mkbatch.py`; context pack from `tools/ctxpack.py`, with RULES.md folded in and read in one call;
+  - filed with `tools/integrate.py`;
+  - escalations go to Opus `decomp-escalation`, and only for shared causes.
+- **Escalations:**
+  - **esc1:** stack-alignment parity, +5. `CQuatPos::ToMatrix` 0x13E50 is a plain function, linked via `<tu>.app001.cpp`.
+  - **esc2:** the canonical CRandom step `a=(a<<16)+(a>>16); a+=b; b+=a;`, +10.
+  - **esc3:** XMM register choice for float parameters follows the callee's own allocation (R8, `harness/common/xmmparam.h`), +5.
+  - **esc4:** argument evaluation order is right to left in declaration order, `this` last. Header fixes for Utf8ToUnicode, FormatStrUnit and WStrCpy, and the aggregate-aliasing rule.
+  - **esc5:** stack-alignment rule R7b (`harness/common/align.h`, `tools/alignscan.py --hint`, `CONV_ALIGN_NEED()`), +8. It ran to 270 tool calls, so escalations now have a cap of about 120 calls.
+- **False starts:** `tools/falsestarts.py` found and removed about 60 false function starts (mid-instruction). mkbatch skips the "inside prev" suspects.
+- **Shared headers:** the twod.h vs D3D8.h clash was fixed at the root: `D3DDevice_SetPalette` returns void.
+- **Measured:** fresh TUs match far better than leftovers (11/12 vs 1/5). Lean small batches cost about 0.1–0.75M re-read tokens per match, against 75–147M re-read tokens per long-running agent.
+
+### 2026-10-03: Inference-cost measurement and model pilot
+
+- `tools/costreport.py` showed that cost ≈ API calls × context size, with output negligible. Orientation took about 40% of a batch's cost and the starting context about 30% (docs/research/inference-cost.md).
+- Built the context pack (ctxpack v1 → v2) and RULES.md. The lean agent definition (`tools:` restricted) cut the starting context from 37k to 12k tokens.
+- **Model pilot** (docs/research/pilot-models.md). It was confounded: agent definitions load at session start, so the "Opus" small batches actually ran on Sonnet. The user chose **Sonnet in small fresh batches**, with Opus only for escalations, headers and research.
+- The Opus small-batch rounds were paused at the user's request at 1,105/1,504 (19b67d2) and replaced by the Sonnet loop above.
+- `tools/queue.py` was renamed `workqueue.py` because it shadowed the stdlib `queue` module.
+
+### 2026-10-02/03: Wave 4 (251 unstarted TUs, 9 agents)
+
+- Launched as 9 long-running agents (`config/waves/wave4.json`).
+- Stopped early on 10-02 to save usage: partial work was committed in 9a48627 (776/1,021, 0 lost).
+- A Sonnet pass on the remainder, with frontend-online helpers, finished on 10-03 at 988/1,356 (10ed56a). Most of each group's list was left for small batches.
+- The cost of these long agents (75–147M re-read tokens each) is what led to the cost measurement and the small-batch loop.
+
+### 2026-10-02: Wave 3 and consolidation 3
+
+- 8 agents covered 166 TUs (`config/waves/wave3.json`; reports in docs/research/wave3-*.md).
+- Render agent E stopped at its session limit after 3 TUs; its leftovers are in the backlog.
+- Consolidation 3 (docs/research/consolidation-3.md) took the harness from 679 to 684 with 0 lost; ltcg-full was 339/891. Merged:
+  - one CFileDevice;
+  - RegisterFloat order;
+  - audio_005/009 on soundcore stand-ins;
+  - 0x1C6850 = CFeTexDict::Alloc;
+  - widget_standins.h;
+  - CurrentStateId/ChangeState in cg1/statemachine.h;
+  - CNetTransport in xnetlink.h;
+  - the buddy API signatures;
+  - CSub → CSeriesView;
+  - ClampF in maths.h;
+  - audio/musicplayer.h;
+  - assorted render items.
+- Switch rule found: write cases in the order their code appears, and duplicate identical case bodies instead of sharing labels.
+
+### 2026-10-02: `.bss` order solved; convention rules
+
+- **`.bss` order** (docs/research/bss-order.md): it's a Jenkins-style hash of the plain identifier (C1xx.Dll, seed 0xB170A1BF, 1,024 buckets).
+  - Zero-initialised globals go by bucket ascending, then most recently declared first.
+  - `$S<n>` globals use min(bucket(name), bucket($S<n>)) descending.
+  - Re-verified on 200 fresh names. The original fits 498 of 526 TUs.
+- **Convention rules** (docs/research/ltcg-conventions.md, `tools/convprobe.py`, `harness/common/conv.h`): how LTCG picks custom register conventions, with recipes for stand-ins. This was the biggest blocker every agent reported.
+
+### 2026-10-02: Wave 2 and consolidations 1–2
+
+- **Consolidation 1** (docs/research/header-consolidation.md): shared core headers (vec2/vec4, maths, hconst H1–H7), the state machine moved to `include/cg1/statemachine.h`, and the render merges. Harness 138 → 155, ltcg-full 87 → 91.
+- **Wave 2:** 7 agents (`config/waves/wave2.json`). All 7 were interrupted by the session limit and resumed via SendMessage.
+- **Consolidation 2** (docs/research/header-consolidation-2.md): harness 378 → 380, ltcg-full 200 → 202, 31 split rows corrected.
+- `tools/variants.py` (variant tester) and `tools/ltcgfull.py` (whole-program LTCG link) were added.
+
+### 2026-10-01/02: Wave 1 and the HUD pilot
+
+- 6 agents covered 94 leaf TUs (`config/waves/wave1.json`, bottom-up levels in `config/waves/tu_levels.json`), plus a HUD pilot.
+- All were interrupted by HTTP 429 at the session limit, then resumed and integrated.
+- The harness gained tail-call-aware function extents, a 1:1 address-mapping check and a CRT stub lib.
 
 ### 2026-10-01: Session 1, Phase 2 exit gate
 
@@ -317,3 +292,27 @@ Subagent research merged (each has a doc in `docs/research/` and data in `config
 - **Confirmed that the game code was built with `/GL` + `/LTCG`.** The call at `0x15C47` passes `this` in EAX, and about 2,500 call sites load EAX, ESI, EDI or EBX just before a call. A test build with the XDK compiler reproduces both `this` in EAX and cross-file inlining under `/GL`. (The lead came from Reburn 3's `ConstructLTCG` stub.)
 - Reviewed sp00nznet/burnout3 (static recomp) and reburndev/reburn3 (reimplementation) as references.
 - Set up the repo: git, `.gitignore`, `tools/{xdvdfs,xbeinfo,xbedis}.py`, `docs/PLAN.md`, `CLAUDE.md`, `PROGRESS.md`.
+
+### Phase 1 and 2 checklists (final state)
+
+#### Phase 1 checklist
+
+- [x] 1.1 Recreate the XBE wrapper. Header layout, certificate, logo, title/save images and init flags are reproducible with imagebld options; the signature, certificate timestamp and tail are copied. See `docs/research/phase1-xbe-container.md`.
+- [x] 1.2 Compiler flags settled: `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL` (the remaining alternatives produce identical code; see `docs/research/flags-investigation.md`)
+- [x] 1.3 Check XDK library code against the real `.lib` files. XMV, WMADEC, XPP and DSOUND match 99–100%; XONLINE and XNET match 91–95% (the hotfix differences); D3D is LTCG and only checkable at link time. Tool: `tools/libmatch.py`; table in `docs/research/xbox-platform.md`.
+- [~] 1.4 Test the LTCG harness on 5–10 real game functions. 7 functions match, covering custom conventions (EAX/ECX/EDX/ESI `this`, a float in XMM0, callee-pop). **Verdict so far: option A is viable.** Still to do: multi-file cases to test cross-file inlining.
+- [x] 1.5 Work out how LTCG orders functions. It keeps object link order and definition order, just like non-LTCG builds, so source files are contiguous runs (see `docs/research/ltcg-matching.md`).
+- [x] 1.5b Work out how LTCG lays out **data** (`docs/research/ltcg-data-layout.md`, 51 experiments in `research/phase1/dataorder2/`). Non-LTCG data comes first and LTCG code first. Literals come per module in link order, each in reverse textual order. One global const block, then a float pool in code-generation order (it starts at `0x3B1684` in the original). `.bss` is ordered by a hash of the names. Initialisers go in `.text$yc`; LTCG promotes constant ones to static only up to the first opaque call. Implies RenderWare, the EA SDK and the voice wrapper are non-`/GL`.
+
+#### Phase 2 checklist
+
+- [x] Ghidra 12.0.3 + ghidra-xbe + PyGhidra set up; project auto-analysed; export tool (8,318 functions, 31k calls, 70k data refs)
+- [x] Coarse `.text` map: game / XAPI / RenderWare core / RenderWare plugins? / XVOICE + CRT / dynamic initialisers (see `docs/research/game-architecture.md`)
+- [ ] Function ID databases from the XDK libs (or import libmatch hits as names)
+- [x] RenderWare boundaries (about `0x1D7030`–`0x20F9A0`, by the alignment tell) and the game↔RenderWare boundary: 598 call sites, **0 custom conventions**, so RenderWare can stay a blob for matching
+- [x] Recover functions reached through pointers: seeded 14.7k into Ghidra; vtables/classes recovered (298 vtables, `classes.md`)
+- [x] Ghidra cleanup: function list reconciled with the vetted start set (`tools/ghidra_fixstarts.py`; 2 starts unresolved: `0x76A10`, `0x1BCDD0`)
+- [x] Byte-complete `.text` region map (`docs/research/text-regions.md`); EA DirtySock online SDK identified (blob)
+- [x] Segment `.CRT$XCU` into source files: **about 527 source files** in link order; 7 header blocks (`docs/research/xcu-segmentation.md`)
+- [x] Subsystem map (57 ranges) and the ValueDB system decoded (`docs/research/subsystems.md`)
+- [x] First split of game code: **561 source files** (526 with code, contiguous over `0x11000`–`0x1CF05E`); 143 anchored by data, the rest interpolated (`docs/research/file-split.md`)
