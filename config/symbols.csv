@@ -1839,3 +1839,14 @@ address,name,kind,convention,confidence,source,notes
 0x003FA65C,g_3FA65C,data,,guess,src/world/environment.cpp,set to 2 for other owners
 0x00189A90,EnvTintEU,func,"pos=EAX entry=ESI",guess,src/world/environment.cpp,not decompiled
 0x00189C40,BlendEnvSun,func,"a=EAX b=ECX entry=ESI t=XMM3",guess,src/world/environment.cpp,not decompiled
+0x0006F0C0,FlowState130_PromptResult,func,stdcall_eax_stackthis,medium,n3_fe,C_vt_003AC130 result handler modes 1/2 (ICF-folded twin)
+0x0006EEE0,C_vt_003AC130::OnMessage,func,thiscall,high,n3_fe,online lobby menu flow state
+0x0006E0C0,FlowState170_Mode0,func,custom_eax_ecx,medium,n3_fe,sign-in flow sub-state 0
+0x0006E1B0,FlowState170_Mode1,func,custom_eax_stackthis,medium,n3_fe,sub-state 1
+0x0006E340,FlowState170_Mode3,func,custom_eax_ecx,medium,n3_fe,sub-state 3
+0x0006E370,FlowState170_Mode4,func,custom_eax,medium,n3_fe,sub-state 4 (NONMATCHING)
+0x0006E3E0,FlowState170_Mode5,func,custom_eax,medium,n3_fe,sub-state 5
+0x0006E410,FlowState170_Mode6,func,custom_eax_ecx,medium,n3_fe,sub-state 6 (NONMATCHING)
+0x0006E480,FlowState170_Mode7,func,custom_eax,medium,n3_fe,sub-state 7
+0x0006E680,FlowState170_ShowLobbyError,func,custom_eax,medium,n3_fe,sets m_88=7 shows lobby error
+0x0006E6D0,FlowState170_ShowEventPrompt,func,custom_eax,medium,n3_fe,sets m_88=6 shows event prompt

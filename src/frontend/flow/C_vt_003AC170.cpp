@@ -1,0 +1,225 @@
+// Menu-flow state C_vt_003AC170 (g_menuFlow+0x630) (config/tu_split.csv tu 166, 0x6E0C0-0x6E730,
+// .CRT$XCU segment 159: headers H1 H2 H3 H5 H4 H6 H7). The Xbox Live sign-in flow: m_88 is the
+// sub-state; OnMessage (0x6E4C0, not decompiled yet) dispatches a result code to one of the
+// per-sub-state handlers below (jump table at 0x6E660).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "core/hconst/h7.h"
+#include "frontend/flow.h"
+#include "frontend/screenmgr.h"
+#include "frontend/online/screens_C_vt_003ABE34.h"
+#include "frontend/online/screens_xblserver.h"
+#include "net/netsession_min.h"
+#include "game/raceobj.h"
+#include "common/conv.h"
+
+// The fields of the state (the class declares only m_data[0x78] after the CState header).
+struct SFlowState170 : CState
+{
+    char m_name[0x32];                  // +0x18 gamertag shown on the terms screen
+    char m_4A;                          // +0x4A
+    char pad4B[0x7C - 0x4B];
+    int  m_7C;                          // +0x7C
+    bool m_80;                          // +0x80 the gamertag was copied
+    char pad81;
+    bool m_82;                          // +0x82
+    char pad83[0x88 - 0x83];
+    int  m_88;                          // +0x88 sub-state 0..7
+};
+typedef char CheckLayout_SFlowState170[offsetof(SFlowState170, m_88) == 0x88 ? 1 : -1];
+
+static inline SFlowState170 *View(C_vt_003AC170 *s)
+{
+    return static_cast<SFlowState170 *>(static_cast<CState *>(s));
+}
+
+// Not decompiled yet; stand-ins in the harness.
+// 0xA52F0: terms screen show (screen, name, tag, flag), all on the stack, ret 0x10.
+void __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag);
+// 0xA4900: list screen open (screen, a, b), all on the stack, ret 0xC.
+void __stdcall OnlineListOpen(C_vt_003AC08C *screen, int a, int b);
+// 0xFE760: lobby event text id (kind in EAX).
+int LobbyEventTextId(int kind);
+
+static inline COnlineScreen3ABE34 *SignInScreen()
+{
+    return reinterpret_cast<COnlineScreen3ABE34 *>(&g_screenMgr.m_s684C);
+}
+
+static inline COnlineScreen3ABE44 *ServerScreen()
+{
+    return reinterpret_cast<COnlineScreen3ABE44 *>(&g_screenMgr.m_s6840);
+}
+
+// FUNCTION: 0x0006e6d0
+// Sub-state 6: shows the lobby event prompt (a retry prompt for the link-state events 3..6).
+void FlowState170_ShowEventPrompt(C_vt_003AC170 *state)
+{
+    View(state)->m_88 = 6;
+    int kind = g_xnetLink.m_18;
+    if (kind != 4 && kind != 6 && kind != 3 && kind != 5) {
+        g_screenMgr.m_s0F0C.Show(0x65, LobbyEventTextId(kind), 2);
+        return;
+    }
+    g_screenMgr.m_s0F0C.Show(0x65, LobbyEventTextId(kind), 7);
+}
+
+// FUNCTION: 0x0006e680
+// Sub-state 7: clears the lobby request flags and shows the lobby error text.
+void FlowState170_ShowLobbyError(C_vt_003AC170 *state)
+{
+    View(state)->m_88 = 7;
+    g_netSession.m_lobby.m_failed = false;
+    g_netSession.m_lobby.m_busy = false;
+    g_netSession.m_lobby.m_aborted = true;
+    int text = g_netSession.ErrorTextId(g_netSession.m_lobby.m_resultCount);
+    g_screenMgr.m_s0F0C.Show(0x62, text, 2);
+}
+
+// FUNCTION: 0x0006e0c0
+// Sub-state 0.
+void FlowState170_Mode0(int result, C_vt_003AC170 *state)
+{
+    SFlowState170 *s = View(state);
+    switch (result) {
+    case 0x14:
+        FlowState170_ShowEventPrompt(state);
+        break;
+
+    case 0x15:
+        FlowState170_ShowLobbyError(state);
+        break;
+
+    case 1:
+        s->m_88 = 2;
+        if (s->m_80) {
+            OnlineTermsShow(&g_screenMgr.m_s6C3C, s->m_name, &s->m_4A, 0);
+        } else {
+            const char *card = reinterpret_cast<const char *>(&g_screenMgr.m_s684C);
+            OnlineTermsShow(&g_screenMgr.m_s6C3C, card + 0x4, card + 0x36,
+                            reinterpret_cast<const bool *>(card)[0x68]);
+            const char *p = g_xnetLink.m_gamertag;
+            char *d = s->m_name;
+            char ch;
+            do {
+                ch = *p;
+                d[p - g_xnetLink.m_gamertag] = ch;
+                p++;
+            } while (ch);
+            s->m_4A = ch;
+            s->m_80 = true;
+        }
+        break;
+
+    case 3:
+        g_netSession.Func_FC9F0();
+        g_menuFlow.SetState(kState_610, 0);
+        break;
+    }
+}
+
+// FUNCTION: 0x0006e1b0
+// Sub-state 1: result=EAX, state on the stack (ret 4).
+void __stdcall FlowState170_Mode1(int result, C_vt_003AC170 *state)
+{
+    CONV_STACK(state);
+    switch (result) {
+    case 1:
+        if (*reinterpret_cast<const unsigned short *>(reinterpret_cast<const char *>(&g_screenMgr.m_s684C) + 0x2CC)) {
+            View(state)->m_88 = 0;
+            ServerScreen()->Activate();
+            return;
+        }
+        g_menuFlow.SetState(kState_830, 0);
+        break;
+    case 3:
+        g_menuFlow.SetState(kState_0C0, 0);
+        break;
+    }
+}
+
+// FUNCTION: 0x0006e340
+// Sub-state 3: result=EAX, state=ECX.
+void FlowState170_Mode3(int result, C_vt_003AC170 *state)
+{
+    SFlowState170 *s = View(state);
+    switch (result) {
+    case 1:
+        if (s->m_88 == 3) {
+            s->m_88 = 1;
+            SignInScreen()->Activate();
+        }
+        break;
+    case 3:
+        s->m_88 = 1;
+        SignInScreen()->Activate();
+        break;
+    }
+}
+
+// FUNCTION: 0x0006e370 (NONMATCHING block order: the game keeps the case-3 body right after the dispatch and reads g_xnetLink.m_18 with a memory compare per test; tried: switch fallthrough, if/else-if, volatile reads, nested switch, goto into case 3, regrouped ifs)
+// Sub-state 4.
+void FlowState170_Mode4(int result)
+{
+    switch (result) {
+    case 1:
+        switch (g_xnetLink.m_18) {
+        case 4: case 6: case 3: case 5:
+            g_netSession.Func_FC9F0();
+            reinterpret_cast<char *>(&g_race)[0x2E1D8] = 1;                  // 0x4D5378
+            reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
+            return;
+        }
+        // fall through
+    case 3:
+        g_netSession.Func_FC9F0();
+        g_menuFlow.SetState(kState_610, 0);
+        break;
+    }
+}
+
+// FUNCTION: 0x0006e3e0
+// Sub-state 5.
+void FlowState170_Mode5(int result)
+{
+    switch (result) {
+    case 1:
+        g_menuFlow.SetState(kState_0C0, 0);
+        break;
+    case 3:
+        g_menuFlow.SetState(kState_0C0, 0);
+        break;
+    }
+}
+
+// FUNCTION: 0x0006e410 (NONMATCHING only the prologue: the game pushes EDI before the result test (no shrink-wrap), here it is pushed after; tried: early return, switch, if/else, nested ifs, else-form)
+// Sub-state 6: result=EAX, state=ECX.
+void FlowState170_Mode6(int result, C_vt_003AC170 *state)
+{
+    SFlowState170 *s = View(state);
+    switch (result) {
+    case 1:
+        if (g_fe_57BD1C && s->m_82 && !(g_netSession.m_lobby.m_game->m_sysFlags & 0x80000)) {
+            s->m_82 = false;
+            g_menuFlow.SetState(kState_590, 1);
+            return;
+        }
+        s->m_88 = 5;
+        OnlineListOpen(&g_screenMgr.m_s7D70, s->m_7C, 0);
+        break;
+    }
+}
+
+// FUNCTION: 0x0006e480
+// Sub-state 7.
+void FlowState170_Mode7(int result)
+{
+    switch (result) {
+    case 1:
+        g_menuFlow.SetState(kState_928, 0);
+        break;
+    case 3:
+        g_menuFlow.SetState(kState_5B0, 0);
+        break;
+    }
+}
