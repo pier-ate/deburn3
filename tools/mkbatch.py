@@ -5,6 +5,10 @@ subprocess.run([sys.executable,'tools/workqueue.py','--max-size',os.environ.get(
 taken=set()
 for f in os.listdir('build'):
     if f.startswith('batch_') and f.endswith('.json'): taken|={r['va'] for r in json.load(open('build/'+f))}
+# skip addresses tools/falsestarts.py suspects (inside another function; agents waste tries on them)
+r_fs=subprocess.run([sys.executable,'tools/falsestarts.py'],capture_output=True,text=True).stdout
+suspect={'0x%08X'%int(l.split()[0],16) for l in r_fs.splitlines() if l.startswith('0x')}
+taken|=suspect
 rows=[r for r in csv.DictReader(open(f'build/q_{name}.csv')) if r['va'] not in taken and int(r['size'])>=0x18 and r['tu'].startswith('src/')
       and (os.environ.get('NEW') or (os.path.exists(r['tu']) and os.path.exists('harness/'+r['tu'][4:-4]+'.drv.cpp')))]
 by=collections.defaultdict(list)
@@ -19,6 +23,12 @@ json.dump(batch,open(f'build/batch_{name}.json','w'),indent=1)
 # context pack (tools/ctxpack.py): replaces the agent's orientation phase (docs/research/inference-cost.md)
 pack=subprocess.run([sys.executable,'tools/ctxpack.py',name],capture_output=True,text=True)
 if pack.returncode: print('ctxpack failed:',pack.stderr[-2000:],file=sys.stderr)
+else:
+    # one read instead of several: put the task and RULES.md at the top of the pack (agents read the
+    # pack with the Read tool in one call, which takes up to 2000 lines)
+    pp=f'build/ctxpack_{name}.md'
+    body=open(pp,encoding='utf-8').read()
+    open(pp,'w',encoding='utf-8').write(open('docs/RULES.md',encoding='utf-8').read()+'\n\n---\n\n'+body)
 lst='\n'.join(f"- {r['va']} ({int(r['size']):#x} bytes) in {r['tu']} {r['name']}" for r in batch)
-open(f'build/task_{name}.txt','w').write(f"Batch {name}. Decompile these unattempted functions; (TUs without a src file or driver yet: create them; ranges in config/tu_split.csv):\n{lst}\n\nYour context pack is build/ctxpack_{name}.md. Read it first; search the repo only for what it doesn't answer.\nRetry budget: 8 attempts per function, strictly (a variant tried counts as an attempt); after 8, annotate NONMATCHING and move on. Scratch: build/agent_{name}/. You own no headers outright; only ADD declarations in include/.\nREPORT: write your full report (table, rules, split corrections, merge items, symbols.csv rows) as plain text to build/reports/{name}.txt; this overrides any instruction against writing report files. Final message: at most 5 lines.\n")
+open(f'build/task_{name}.txt','w').write(f"Batch {name}. Decompile these unattempted functions; (TUs without a src file or driver yet: create them; ranges in config/tu_split.csv):\n{lst}\n\nYour context pack is build/ctxpack_{name}.md: it starts with docs/RULES.md (so don't read RULES.md separately). Read the whole pack with ONE Read tool call (not cat/sed in pieces). Search the repo only for what it doesn't answer.\nRetry budget: 8 attempts per function, strictly (a variant tried counts as an attempt); after 8, annotate NONMATCHING and move on. Scratch: build/agent_{name}/. You own no headers outright; only ADD declarations in include/.\nREPORT: write your full report (table, rules, split corrections, merge items, symbols.csv rows) as plain text to build/reports/{name}.txt; this overrides any instruction against writing report files. Final message: at most 5 lines.\n")
 print(name,len(batch),sum(int(r['size']) for r in batch),sorted({r['tu'] for r in batch}))
