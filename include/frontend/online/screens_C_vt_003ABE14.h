@@ -1,0 +1,32 @@
+// The online prompt screen C_vt_003ABE14 (g_screenMgr+0x6DF4, size 0x2C): a state machine (m_state,
+// +0x28) whose states poll the button-prompt bar (g_widgetMgr+0xE70) and the lobby.
+// Source: src/frontend/online/C_vt_003ABE14.cpp.
+#ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABE14_H
+#define FRONTEND_ONLINE_SCREENS_C_VT_003ABE14_H
+
+#include "frontend/online/onlinescreens.h"
+
+class COnlineScreen3ABE14 : public CScreen
+{
+public:
+    void Slot0();                       // 0xAF960 (this ECX): runs the state handler during phase 5
+    void Slot1();                       // 0x20CD0 (the shared empty function)
+    void CancelWait();                  // 0xAFBE0 (this ECX): leaves state 1, hides the 0xF40 widget
+    void PollPrompt();                  // 0xAFB60 (this on the stack, ret 4): state 5
+    void PollAccept();                  // 0xB0160 (this unused): state 2, accepts when the prompt answers
+
+    void State0();                      // 0xAFCD0 (this EAX)
+    void State1();                      // 0xAFF30 (this on the stack, ret 4)
+    void State3();                      // 0xB03B0 (this on the stack, ret 4)
+    void State4();                      // 0xB0270 (this EBX)
+
+    char m_pad04[0x28 - 0x04];
+    int  m_state;                       // +0x28
+};
+typedef char CheckSize_COnlineScreen3ABE14[sizeof(COnlineScreen3ABE14) == 0x2c ? 1 : -1];
+
+// 0xB01F0: sets the two-button prompt (accept / back, or the variant texts); a callback stored in
+// the lobby's handler slot (0x57C2BC) by 0xB0270.
+void OnlineSetLeavePrompt(bool variant);
+
+#endif
