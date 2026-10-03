@@ -2173,3 +2173,17 @@ address,name,kind,convention,confidence,source,notes
 0x000FFDD0,StepToMatrix,func,"src=edi dst=esi stack n,a,out ret caller",unmatched,net/C_vt_003AC6E8,"placeholder; aligned frame; uses 0x40AE0, CMatrix::operator*, divides pos delta by n"
 0x00731F9C,g_hudCarCount,data,int,high,vehicle/vehicle_012,
 0x00731E90,g_hudCars,data,"CHudCar*[]",high,vehicle/vehicle_012,
+0x00164040,CFlowRecord::ForCars,function,custom(this=EAX),medium,p1_race,loops g_flowCars matching slot; calls 0x164080 (this=EDI)
+0x001648C0,CFlowRecord::BestLeaf,function,thiscall(this=ECX ret 4),medium,p1_race,recursive heaviest-leaf search
+0x00164A60,CFlowRecord::SumWeights,function,thiscall(this=ECX ret 4),medium,p1_race,recursive weight sum returns float
+0x00164C30,FlowStepCallback,function,cdecl,medium,p1_race,callback (src;msg;arg;float*out)
+0x001650D0,CFlowRecord::Clear,function,custom(this=EDI),medium,p1_race,detaches sphere-tree entries
+0x001654C0,CFlowPartState::Start,function,custom(this=EAX; ret 4),medium,p1_race,
+0x00165460,CFlowPartState::Init,function,custom(this=EAX; flow=ECX),medium,p1_race,
+0x00165EF0,FlowKindCallback,function,cdecl,medium,p1_race,callback (obj;bool*out)
+0x00165F30,CFlowPartState::UpdateReplay,function,custom(this=EBX; ret 4),medium,p1_race,
+0x00165940,CFlowPartState::Update,function,custom(this=EAX; ret 4),medium,p1_race,dispatch 0x165FA0/0x1659A0/0x165F30
+0x00166C30,CFlowPartState::Func_166C30,function,custom(this=EAX; ret 4),low,p1_race,
+0x00166D60,CFlowPartState::Func_166D60,function,custom(this=EAX; ret 4),low,p1_race,
+0x00737710,g_flowRecords,data,,medium,p1_race,CFlowRecord[] stride 0x1050
+0x003F7278,g_3F7278,data,,low,p1_race,init -1; reset to 0 by CFlowPartState::Init
