@@ -1,0 +1,131 @@
+// Harness driver for src/frontend/screens/C_vt_003ABF04.cpp.
+#define SS_GLOBALS
+#define SS_ALIGNED_CALLEE
+#define SS_FADE
+#include "screen_standins.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"
+#include "hud/hudwidget.h"
+
+extern "C" char g_netSessionStorage[0x30E00];
+char g_netSessionStorage[0x30E00];
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
+
+CSnapSession *g_session;
+SOnlineBoardRow g_onlineBoard[8];
+bool g_fe_55490A;
+unsigned short *g_feTextHeap;
+char g_fe_56D810[16];
+char g_fe_467738[16];
+static void *volatile g_crtEsc[8];
+
+// CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.
+extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *cmp)(const void *, const void *))
+{
+    g_crtEsc[0] = base;
+    g_ssSink[0] = n + size;
+    g_ssSink[1] = cmp(base, (char *)base + size);
+}
+PIN_FUNC(qsort);
+int __cdecl CompareBoardRows(const void *a, const void *b) { return (int)a - (int)b; }
+
+// 0x589E0: value=EAX, dst/fmt on the stack, caller-pop; calls out.
+void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
+{
+    CONV_STACK(dst);
+    CONV_STACK(fmt);
+    g_ssSink[2] = *value + 1;
+    g_ssClob();
+    g_ssPtr = (float *)dst;
+    g_ssPtr = (float *)fmt;
+}
+
+// 0xD4700: this, a, b on the stack, c=EDX (as SS_D4700), with an aligned local.
+static void __fastcall SsSinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
+PIN_FUNC(SsSinkFast);
+void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+{
+    CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b);
+    SS_ALIGNED_FRAME();
+    SsSinkFast(0, c);
+    g_ssSink[9] = a + b + (int)this;
+}
+// 0xD5AD0 C_vt_003AB5D0::Release: this=ECX, calls out (aligned callee).
+void C_vt_003AB5D0::Release() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch(); g_ssSink[11] = 1; }
+// 0x8BD20 / 0x8BFF0 / 0x8AFF0.
+void __stdcall BoardShow(C_vt_003ABF04 *screen) { CONV_STACK(screen); SS_ALIGNED_FRAME(); g_ssSink[3] = (int)screen; g_ssClob(); }
+void __stdcall BoardApply(SBoardFlag flag) { CONV_STACK(flag); SS_ALIGNED_FRAME(); g_ssSink[4] = *(int *)&flag; g_ssClob(); }
+void BoardShow2() { g_ssClob(); }
+
+// 0xCCC90 (this=ECX), 0xED140 (this=ECX), 0xED6C0 (this on the stack, ret 4), 0xECB60.
+void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
+void C_vt_003AB4A8::Func_ED140() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
+void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_10; g_ssClob(); }
+void C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+{
+    CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
+    g_ssSink[8] = a;
+    g_ssClob();
+    g_ssSink[10] = (int)b;
+    g_ssSink[11] = (int)b + 1;
+    g_ssSink[9] = (int)c + (int)d + flag + (int)e + (int)f;
+}
+
+// 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
+static void (*volatile g_promptClobber)();
+static volatile int g_promptSink;
+static volatile float g_promptSinkF;
+void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
+                               const CVec4 *colour, int a, int b, int c, float height, int d,
+                               float maxWidth)
+{
+    CONV_STACK(pos); CONV_STACK(pivot); CONV_STACK(colour); CONV_STACK(a); CONV_STACK(b);
+    CONV_STACK(c); CONV_STACK(height); CONV_STACK(d); CONV_STACK(maxWidth);
+    g_promptSink = (int)font->baseline;
+    g_promptSink += *text;
+    g_promptClobber();
+    g_promptSinkF = font->baseline;
+    g_promptSinkF = font->baseline + 1.0f;
+    g_promptSinkF = font->baseline + 2.0f;
+    g_promptSinkF = font->baseline + 3.0f;
+    g_promptSinkF = font->baseline + 4.0f;
+    this->colour.x = 1.0f;
+    this->pos.x = 2.0f;
+    for (int i = 0; i < g_promptSink; i++)
+        g_promptClobber();
+}
+
+void C_vt_003ABF04::Slot0() {}
+void C_vt_003ABF04::Slot1() {}
+C_vt_003ABF04 g_screen;
+void (*volatile g_keepSize)(CVec2 *, int, SFeTextBox *) = FeTextBoxSize;
+void *volatile g_escape[] = { &g_onlineBoard, &g_fe_55490A, g_netSessionStorage, &g_session, &g_feTextHeap,
+                              g_fe_56D810, g_fe_467738 };
+
+// Other callers of the aligned callees (the game's callers hold aligned frames too).
+__declspec(noinline) void AlignedCallerA(C_vt_003ABF04 *s, int n)
+{
+    SS_ALIGNED_FRAME();
+    BoardShow(s); BoardApply(SBoardFlag()); g_widgetMgr.m_w49D0.Func_ED140(); BoardShow2();
+    g_ssSink[12] = n;
+}
+__declspec(noinline) void AlignedCallerB(C_vt_003ABF04 *s, int n)
+{
+    SS_ALIGNED_FRAME();
+    g_widgetMgr.m_w49D0.Func_ED140(); BoardApply(SBoardFlag()); BoardShow(s);
+    g_ssSink[13] = n;
+}
+extern "C" __declspec(dllexport) void HarnessEntry(COnlineScreen3ABF84 *s, int n, float v, UTF16 *dst, const SOnlineBoardRow *row)
+{
+    SS_ALIGNED_FRAME();
+    AlignedCallerA(&g_screen, n);
+    AlignedCallerB(&g_screen, n);
+    CScreenItemI14 *item = &g_screen;
+    item->Slot2(n);
+    item->Slot3((int)row);
+    s->ApplyDecrease((int)row);
+    s->Open(n);
+    s->ResetDetail((const COnlinePlayerInput *)row);
+    FormatTextNumber(dst, n, v);
+    if (!AllPlayersReady())
+        g_ssSink[10] = 1;
+}

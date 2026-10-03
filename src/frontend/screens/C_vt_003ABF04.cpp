@@ -1,0 +1,142 @@
+// Online front-end screens' shared helpers (config/tu_split.csv tu 239, 0x89FE0-0x8BD20: headers
+// H1 H2 H3 H4 H5 H6). C_vt_003ABF04 itself is slots 0..3 at 0x88CC0/0x20CD0/0x8B300/0x8A2F0.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"
+#include <stdlib.h>
+#include "core/conv.h"
+
+static inline int RowKey(const SOnlineBoardRow &row) { return *(const int *)&row.m_pad30[4]; }
+
+// FUNCTION: 0x00089fe0
+// Becomes the current screen with the widget mask `flags` and a fresh text block.
+bool COnlineScreen3ABF84::Open(unsigned flags)
+{
+    RawAt<float>(this, 0x28) = 0.0f;
+    RawAt<int>(this, 0x24) = 0;
+    unsigned short *text = g_feTextHeap;
+    g_feTextHeap += 128;
+    RawAt<unsigned short *>(this, 0x30) = text;
+    RawAt<int>(this, 0x38) = -1;
+    RawAt<int>(this, 0x3C) = 0;
+    SetMask(flags);
+    SetCurrentScreen(this);
+    return true;
+}
+
+// FUNCTION: 0x0008a060
+// Sets the 64-bit widget mask: refreshes the two flags derived from it and the shared widget.
+void COnlineScreen3ABF84::SetMask(unsigned __int64 mask)
+{
+    unsigned lo = (unsigned)mask;
+    unsigned hi = (unsigned)(mask >> 32);
+    if (lo != RawAt<unsigned>(this, 0x38) || hi != RawAt<unsigned>(this, 0x3C)) {
+        RawAt<unsigned>(this, 0x38) = lo;
+        RawAt<unsigned>(this, 0x3C) = hi;
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        RawAt<bool>(this, 0x20) = (mask & 0x419E9003) != 0;
+        RawAt<bool>(this, 0x21) = (mask & 0x000001C00020681Cui64) != 0;
+        g_widgetMgr.m_w0D80.Func_D4700(lo, hi, 3);
+    }
+}
+
+// FUNCTION: 0x0008a2b0
+// Adds a row to the first free place of the board.
+void COnlineScreen3ABF84::ApplyDecrease(int arg)
+{
+    const SOnlineBoardRow *row = (const SOnlineBoardRow *)arg;
+    for (int i = 0; i < 8; i++) {
+        if (!g_onlineBoard[i].m_used) {
+            g_onlineBoard[i] = *row;
+            g_onlineBoard[i].m_used = 1;
+            return;
+        }
+    }
+}
+
+// FUNCTION: 0x0008a2f0
+// Slot 3 (this unused): replaces the board row that has the same key as `arg`.
+void C_vt_003ABF04::Slot3(int arg)
+{
+    const SOnlineBoardRow *row = (const SOnlineBoardRow *)arg;
+    for (int i = 0; i < 8; i++) {
+        if (g_onlineBoard[i].m_used && RowKey(g_onlineBoard[i]) == RowKey(*row)) {
+            g_onlineBoard[i] = *row;
+            g_onlineBoard[i].m_used = 1;
+            return;
+        }
+    }
+}
+
+// FUNCTION: 0x0008a610 (NONMATCHING only the schedule of the head differs: orig loads box, compares *text, then stores the four zeros; ours stores the zeros before the compare; tried: local order, zero-branch forms, sprite declared later, result local)
+// Text-box size callback: lays the prompt text out and returns its size, (0, 0) for an empty text.
+void FeTextBoxSize(CVec2 *out, int unused, SFeTextBox *box)
+{
+    CHudSprite sprite;
+    CVec2 pos(0.0f, 0.0f);
+    CVec2 pivot(0.0f, 0.0f);
+    if (*box->text == 0) {
+        *out = CVec2(0.0f, 0.0f);
+        return;
+    }
+    sprite.SetPromptText(box->font, box->text, &pos, &pivot, &box->colour, box->m_30, box->m_2c, 0,
+                         box->height, 0, 3.4028235e38f);
+    *out = sprite.size;
+}
+
+// FUNCTION: 0x0008a6b0
+bool AllPlayersReady()
+{
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        CNetPlayer *p = g_netSession.m_players[i];
+        if (p && RawAt<char>(p, 0x4D8C) == 0 && RawAt<int>(RawAt<void *>(p, 0x6F0), 0x134C) != 3)
+            return false;
+    }
+    return true;
+}
+
+// FUNCTION: 0x0008a700
+void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
+{
+    int number = (int)value + 1;
+    FormatInt(&number, dst, g_textBank->strings[textId]);
+}
+
+// FUNCTION: 0x0008b180 (NONMATCHING two instructions: the lea of this+8 goes through ECX/push ECX where the game uses EDX; tried: pointer locals in all orders, inline &RawAt args, stand-in use order)
+// Clears the detail text box of the screen when the player pressed back.
+void COnlineScreen3ABF84::ResetDetail(const COnlinePlayerInput *player)
+{
+    if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
+        BoardShow2();
+    if (RawAt<short>((void *)player, 0x40) != 0) {
+        unsigned mask = RawAt<unsigned>(this, 0x38);
+        RawAt<unsigned>(this, 0x38) = 0;
+        RawAt<unsigned>(this, 0x3C) = 0;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        void *p10 = (char *)this + 0x10;
+        void *p8 = (char *)this + 8;
+        void *p18 = (char *)this + 0x18;
+        g_widgetMgr.m_w49D0.Func_ECB60(0, p18, p8, p10, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ED6C0();
+        SetMask(mask);
+        RawAt<int>(this, 0x24) = 0;
+    }
+}
+
+// FUNCTION: 0x0008b300 (NONMATCHING the game has `push ebp; and esp,-8; push ecx` (alignment mode inherited from callees), ours has no frame and tail-jumps BoardApply; matches in the harness with a dead named `CVec2` local; tried: aligned locals in all callee stand-ins, aligned caller helpers in the driver)
+// Slot 2: adds the row, sorts the board and refreshes the screen.
+void C_vt_003ABF04::Slot2(int arg)
+{
+    ((COnlineScreen3ABF84 *)this)->ApplyDecrease(arg);
+    qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareBoardRows);
+    SBoardFlag flag;
+    if (g_fe_55490A) {
+        g_widgetMgr.m_w49D0.Func_ED140();
+        BoardShow(this);
+        flag.on = 1;
+    } else {
+        flag.on = 0;
+    }
+    BoardApply(flag);
+}
