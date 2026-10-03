@@ -1850,3 +1850,18 @@ address,name,kind,convention,confidence,source,notes
 0x0006E480,FlowState170_Mode7,func,custom_eax,medium,n3_fe,sub-state 7
 0x0006E680,FlowState170_ShowLobbyError,func,custom_eax,medium,n3_fe,sets m_88=7 shows lobby error
 0x0006E6D0,FlowState170_ShowEventPrompt,func,custom_eax,medium,n3_fe,sets m_88=6 shows event prompt
+0x0002F330,CGraphicsManager::BeginView,func,"this=eax view=ecx",matched,render/radialblur,"selects view rect/camera pair then RwCameraBeginUpdate"
+0x00030120,SBlurSet::Relocate,func,"this=ecx",matched,render/radialblur,"file offsets to pointers"
+0x000300A0,SetPartMode,func,"s=eax mode=edx",matched,render/radialblur,
+0x00031330,TransformDirection,func,"ret slot=eax m,p on stack cdecl",matched,render/radialblur,"header inline (core/matrix.h) out-of-line copy"
+0x000313A0,BlurSlotSet,func,"slot=ecx id=esi value=edi",matched,render/radialblur,
+0x00031E10,DrawBlurParts,func,"view=eax set=esi 5 stack args stdcall",matched,render/radialblur,
+0x000402C0,RestoreBackBuffer,func,"gm on stack stdcall",matched,render/water,
+0x000405F0,SetViewTransforms,func,"view on stack stdcall",matched,render/water,
+0x00040AE0,NormaliseLook,func,"m on stack stdcall",matched,render/water,"rigid inverse in place"
+0x00042AD0,FeViewDrawPasses,func,"rec=eax",nonmatching,render/water,"prologue only"
+0x0003FE10,CopyViewBlock,func,"dst=eax src=edx",unmatched,render/water,"0x174-byte camera block copy; not decompiled"
+0x0075D740,g_blurSlotValue,data,int[16],medium,render/radialblur,"inside g_feShowCars; index slot+id*4"
+0x0075D960,g_blurSlotQueued,data,int[16],medium,render/radialblur,
+0x0075D940,g_blurSlotCount,data,int[4],medium,render/radialblur,
+0x0075D2A0,g_blurSlotList,data,int[64],medium,render/radialblur,"index slot+n*4"

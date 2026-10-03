@@ -18,4 +18,38 @@ inline float CosF(float a)
     return r;
 }
 
+// ---- radialblur.cpp (0x2EBE0-0x32020): the render-part set shared by the speed/crash blur passes ----
+#include "core/matrix.h"
+#include "render/graphicsmgr.h"
+
+// One part of a set (0x1C bytes). Placeholder names.
+struct SBlurPart
+{
+    int            f0;
+    float          f4;                  // +0x04 blend/level, set by SetPartMode
+    float          f8;                  // +0x08 default level
+    int            off_c;               // +0x0C file offset until Relocate, then a pointer
+    int            f10, f14;
+    unsigned short mask;                // +0x18 pass mask
+    unsigned char  mode;                // +0x1A
+    unsigned char  pad1b;
+};
+
+// A set of parts as loaded: both pointers are file offsets until Relocate().
+struct SBlurSet
+{
+    signed char count;                  // +0x00
+    signed char cur;                    // +0x01 part being edited (-1: none)
+    short       pad2;
+    union { int partsOff; SBlurPart *parts; };   // +0x04
+    void Relocate();                                // 0x30120 (this in ECX)
+};
+
+void SetPartMode(SBlurSet *s, int mode);                    // 0x300A0 (s in EAX, mode in EDX)
+void BlurSlotSet(int slot, int id, int value);              // 0x313A0 (slot ECX, id ESI, value EDI)
+void __stdcall DrawBlurParts(const CMatrix *view, SBlurSet *set, CGraphicsManager *gm, int unused1,
+                             float unused2, unsigned short mask, void *arg);   // 0x31E10 (view EAX, set ESI)
+
+extern int g_blurSlotValue[], g_blurSlotQueued[], g_blurSlotCount[], g_blurSlotList[];
+
 #endif

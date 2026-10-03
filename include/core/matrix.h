@@ -303,6 +303,30 @@ inline CVec4 TransformPoint(const CMatrix &m, const CVec4 &p)
     return r;
 }
 
+// 0x00031330 (radialblur): p * m for a direction (no translation): x*right + y*up + z*at. Same shape
+// as TransformPoint without the translation add (cdecl, matrix and vector on the stack, slot in EAX).
+inline CVec4 TransformDirection(const CMatrix &m, const CVec4 &p)
+{
+    CVec4 r;
+    __asm {
+        mov     esi, m
+        mov     edi, p
+        movss   xmm0, [edi]
+        shufps  xmm0, xmm0, 0
+        mulps   xmm0, [esi]
+        movss   xmm1, [edi + 4]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, [esi + 0x10]
+        addps   xmm0, xmm1
+        movss   xmm1, [edi + 8]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, [esi + 0x20]
+        addps   xmm0, xmm1
+        movaps  r, xmm0
+    }
+    return r;
+}
+
 // A unit quaternion (x, y, z, w). Was include/race/quat.h.
 struct CQuat : CVec4
 {
