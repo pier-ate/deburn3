@@ -41,7 +41,9 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Sonnet batches (6 functions, 70-call cap):** `p33_fe` (6, C_vt_003AB4C0/C_vt_003AB5B8/C_vt_003AC1B0).
+- **Sonnet batches (6 functions, 70-call cap):** `p34_veh` (C_vt_003B1108/crashprops/surfaces), `p35_phys` (corona/physics_002).
+- **Frontend-wide drift check** for p33_fe's `SetText(bool,bool)` change; p33_fe (4/6) is uncommitted until it passes. The first run was killed for low system memory (2026-10-04); the user freed memory and it was rerun.
+- **Permuter matches to apply** after that check: 33 of 172 targets matched so far (some are already covered by esc8).
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
