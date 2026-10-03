@@ -1912,3 +1912,19 @@ address,name,kind,convention,confidence,source,notes
 0x0017B8B0,SFxObj::UpdateBoost,function,"this=ecx",medium,p3_fx,"max-merges record type 0x19 with m_1c0"
 0x0017BAA0,SFxObj::UpdateTilt,function,"this=esi",medium,p3_fx,"sets m_1f1/m_1f2 flags from car vec length vs 5.0"
 0x000FF160,AngleBetween,function,"custom(eax=a ecx=b ret=xmm0)",medium,p3_fx,"angle in degrees between two CVec4 (acos of normalised dot); aligned frame; src/net/C_vt_003AC6E8.cpp"
+0x00025C50,C_vt_003A99A8::OnV29,function,thiscall(this=ECX; racer on stack; ret 4),medium,p3_gm,slot 29 of 0x3A99A8/0x3A9B18 (ICF); lifts boost and tags the player car
+0x00025F40,C_vt_003A99A8::OnV33,function,thiscall(this=ECX; id on stack; ret 4),medium,p3_gm,slot 33 of 0x3A99A8
+0x000249D0,C_vt_003A9048::OnV26,function,thiscall(this=ECX; unused racer on stack; ret 4),medium,p3_gm,slot 26 of 0x3A9048; retires local racers not yet out when under 300 s left
+0x00026C20,C_vt_003A9170::Func_26C20,function,custom(this=ECX),medium,p3_gm,sets m_51 and leaves to the front end (g_menuFlow state 0x94413EA3518C496C); caller 0x675F5
+0x00025A30,C_vt_003A99A8::OnV23,function,thiscall(this=ECX; a b on stack; ret 8),medium,p3_gm,slot 23 of 0x3A99A8/0x3A9B18 (ICF)
+0x00025FD0,C_vt_003A9170::V01,function,thiscall(this=ECX),medium,p3_gm,slot 1 shared by 0x3A9170/0x3A93E8/0x3A9650/0x3A9C40 (ICF)
+0x00024E30,C_vt_003A9D50::OnV26,function,thiscall(this=ECX; racer on stack; ret 4),medium,p3_gm,slot 26 of 0x3A9D50
+0x000277E0,C_vt_003A9048::V03,function,thiscall(this=ECX),medium,p3_gm,slot 3 shared by 0x3A9048/0x3A9170/0x3A93E8/0x3A9650 (ICF); per-player Notify 7/8 from pad input
+0x00025970,C_vt_003A99A8::OnV25,function,thiscall(this=ECX; 4 args on stack; ret 0x10),medium,p3_gm,slot 25 of 0x3A99A8/0x3A9B18 (ICF); switch kind 1..6 drains boost
+0x00025CC0,C_vt_003A99A8::Func_25CC0,function,custom(this=ECX; racer=EAX; other on stack; ret 4),low,p3_gm,not decompiled
+0x000273F0,CModeSlots::Func_273F0,function,thiscall(this=ECX; a b on stack; ret 8),low,p3_gm,slot 23 of 0x3A9770/0x3A9D50/0x3A9FB8; not decompiled
+0x00027500,C_vt_003A99A8::Func_27500,function,thiscall(this=ECX; 4 args on stack; ret 0x10),low,p3_gm,slot 25 of 0x3A9770/0x3A9D50/0x3A9FB8; not decompiled
+0x00024F10,C_vt_003A9D50::Func_24F10,function,custom(this=EAX; racer on stack; ret 4),low,p3_gm,not decompiled
+0x0010DCA0,Func_10DCA0,function,custom(ESI=0 EDI=0; 3 stack args; ret 0xC),low,p3_gm,src/vehicle/crashprops.cpp
+0x00125100,CSlotCar::Func_125100,function,custom(this=ESI; 3 stack args; ret 0xC),low,p3_gm,src/traffic/C_vt_003B1188.cpp
+0x00061FC0,Func_61FC0,function,stdcall(1 stack arg; ret 4),low,p3_gm,src/frontend/loadscreen.cpp

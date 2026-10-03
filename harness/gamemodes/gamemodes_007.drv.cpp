@@ -5,6 +5,7 @@
 #define NEED_BOTHKINDZERO
 #define NEED_BOTHKINDZERO_B
 #include "gamemodes/moderules.standins.h"
+#include "audio/sfxplayer.standins.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "gamemodes/modes007.h"
@@ -16,6 +17,15 @@
 #include "vehicle/netsnapshot.h"
 #include "audio/soundmgr.h"
 #include "game/savegame.h"
+#include "audio/sound3d.h"
+#include "hud/hudplayer_min.h"
+#include "debug/entitymgr.h"
+#include "frontend/menuflow.h"
+#include "render/graphicsmgr.h"
+#include "game/input.h"
+#include "hud/racestate.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "game/eventrequest.h"
 
 // Raw storage for the polymorphic g_playerFlows.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
@@ -28,10 +38,11 @@ CRaceObj g_race;
 CRaceState g_raceState;                 // 0x0073A184
 CCarEntity *g_playerCar;
 bool g_4D538C, g_752D80;
-void *volatile harness_escape[] = { &g_race, &g_raceState, &g_4D538C, &g_752D80, &g_60EA24 };
+void *volatile harness_escape[] = { &g_race, &g_raceState, &g_4D538C, &g_752D80, &g_60EA24, &g_hud, g_slotCars };
 
 static void (*volatile g_fp)();
 static int g_sink;
+static int g_sink2;
 
 // 0x197750 stand-in: result=EAX, progress on the stack, ret 4.
 const CRaceResult *volatile g_lastResult;
@@ -85,39 +96,125 @@ void CGameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
 
 // 0x279C0 (this=EDX), 0x27A60 (this=EDX, returns AL), 0x27920 (this=ESI): shaped like the real bodies.
 void CGameMode::ResetForRace() { g_fp(); g_sink = 27; }
-static int g_sh;
-void SModeSlot::Release()
+CHud g_hud;
+CRacerSlotRec g_slotCars[8];
+// 0x53D20: state=EAX, this=EDI.
+void CHudPlayer::SetState(int s)
 {
-    g_sink <<= g_sh;
-    CRacer *r = &g_raceState.racerPool[player];
-    *((char *)r + 0x245D) = 0;
-    if (r->progress.out) {
-        r->progress.out = false;
-        g_60EA24 = 2;
-    }
-    g_audio3EBFD0 = 1.0f;
-    armed = false;
-    m_0f = false;
-    target = 0;
-    time = -1.0f;
-}
-bool SModeSlot::Check()
-{
-    g_sink <<= g_sh;
-    CRacer *r = &g_raceState.racerPool[player];
-    CRacer *t = *(CRacer **)((char *)r + 0x15A4);
-    if (t && *((char *)t + 0x18FA) && !*((char *)r + 0x18FA) && !m_0f && t != target)
-        return t->progress.opponent == 0;
-    return false;
-}
-void SModeSlot::Activate()
-{
-    CRacer *r = &g_raceState.racerPool[player];
-    g_sink = (int)r;
+    g_sink = s;
+    __asm xor esi, esi
     g_fp();
-    target = *(CRacer **)((char *)r + 0x15A4);
+    *(int *)(pad + 4) = g_sink;
+    *(int *)(pad + 8) = g_sink;
     g_fp();
-    active = true;
+    *(int *)(pad + 0xC) = *(int *)(pad + 4);
+}
+
+// Globals owned by other TUs.
+bool g_752D81, g_raceOver, g_752D33;
+float g_worldTime;
+signed char g_onlineActivePlayer;
+COnlinePlayerInput g_onlinePlayers[2];
+CPlayerCar g_playerCars[2];
+CRaceSetup g_crashSetup2P;
+CGraphicsManager g_graphicsManager;
+char g_64ACE8[16];
+char g_463C78[16];
+__declspec(align(16)) char g_menuFlowStorage[0x4000];
+#pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCMenuFlow@@A=?g_menuFlowStorage@@3PADA")
+void *volatile harness_escape2[] = { &g_752D81, &g_raceOver, &g_752D33, &g_worldTime, &g_onlineActivePlayer,
+                                     g_onlinePlayers, g_playerCars, &g_crashSetup2P, &g_graphicsManager, g_menuFlowStorage };
+static volatile float g_padv;
+
+// 0x146E0: this and the id on the stack, arg=EDI, ret 0xC.
+void CStateMachine::SetState(CgsID id, int arg)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(id);
+    int t = g_sink2;
+    g_fp();
+    g_sink = arg;
+    t += g_sink;
+    g_fp();
+    g_sink += arg;
+    g_sink2 = t;
+    g_sink = t + g_sink2;
+}
+// 0x2F480: this=ESI.
+void CGraphicsManager::SetSplitViews()
+{
+    g_fp();
+    g_sink = (int)this;
+    g_fp();
+    g_sink = m_trailPS;
+}
+// 0x21140
+float CPad::Button19Press()
+{
+    g_sink = g_sink2 << (int)this;
+    g_fp();
+    return g_padv;
+}
+// 0x61FC0
+void __stdcall Func_61FC0(const void *request)
+{
+    CONV_STACK(request);
+    g_sink = (int)request;
+    g_fp();
+}
+// 0x23CF0: racer=EAX.
+void DetachNextPart(CRacer *racer) { g_sink = (int)racer; g_fp(); }
+// 0x27500: this=ECX, four stack arguments, ret 0x10, result in AL.
+bool C_vt_003A99A8::Func_27500(int kind, CRacer *a, CRacer *b, CRacer *c)
+{
+    CONV_STACK(kind); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
+    g_sink = g_sink2 << (int)this;
+    g_fp();
+    return g_sink != kind;
+}
+// 0x25CC0: this=ECX, racer=EAX, other on the stack, ret 4.
+void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
+{
+    CONV_STACK(other);
+    g_sink = (int)racer << (int)this;
+    g_fp();
+    g_sink += (int)other;
+}
+// 0x273F0: this=ECX, ret 8.
+void CModeSlots::Func_273F0(CRacer *a, CRacer *b)
+{
+    CONV_STACK(a); CONV_STACK(b);
+    g_sink = g_sink2 << (int)this;
+    g_fp();
+    g_sink = (int)a + (int)b;
+}
+// 0x24F10: this=EAX, racer on the stack, ret 4.
+void C_vt_003A9D50::Func_24F10(CRacer *racer)
+{
+    CONV_STACK(racer);
+    g_sink = (int)this;
+    g_fp();
+    g_sink = (int)racer;
+}
+// 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
+void __stdcall Func_10DCA0(int zeroA, int zeroB, void *table, CSlotCar *car, int slot)
+{
+    CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
+    g_fp();
+    g_sink = zeroA;
+    g_sink2 = zeroB;
+    g_fp();
+    g_sink2 += zeroA;
+    g_sink += zeroB;
+}
+// 0x125100: this=ESI, three stack arguments, ret 0xC.
+void CSlotCar::Func_125100(int a, float b, void *c)
+{
+    CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
+    g_fp();
+    g_sink = (int)this;
+    g_fp();
+    g_sink2 = (int)this;
 }
 
 PIN_FUNC(Func_197920);
@@ -138,6 +235,21 @@ C_vt_003A9170 g_m2;
 C_vt_003A9B18 g_m3;
 C_vt_003A9D50 g_m4;
 C_vt_003A9770 g_m5;
+C_vt_003A99A8 g_m6;
+typedef void (C_vt_003A9048::*PFN_OnV26a)(CRacer *);
+PIN_METHOD(C_vt_003A9048, OnV26, PFN_OnV26a);
+typedef void (C_vt_003A9D50::*PFN_OnV26b)(CRacer *);
+PIN_METHOD(C_vt_003A9D50, OnV26, PFN_OnV26b);
+typedef void (C_vt_003A99A8::*PFN_OnV23)(CRacer *, CRacer *);
+PIN_METHOD(C_vt_003A99A8, OnV23, PFN_OnV23);
+typedef bool (C_vt_003A99A8::*PFN_OnV25)(int, CRacer *, CRacer *, CRacer *);
+PIN_METHOD(C_vt_003A99A8, OnV25, PFN_OnV25);
+typedef void (C_vt_003A99A8::*PFN_OnV29)(CRacer *);
+PIN_METHOD(C_vt_003A99A8, OnV29, PFN_OnV29);
+typedef bool (C_vt_003A99A8::*PFN_OnV33)(int);
+PIN_METHOD(C_vt_003A99A8, OnV33, PFN_OnV33);
+typedef void (C_vt_003A9170::*PFN_F26C20)();
+PIN_METHOD(C_vt_003A9170, Func_26C20, PFN_F26C20);
 typedef bool (C_vt_003A9B18::*PFN_F26)();
 PIN_METHOD(C_vt_003A9B18, Func_26CC0, PFN_F26);
 CRaceResult g_result;
@@ -168,4 +280,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
     a->OnV20(racer);
     a->OnRaceEvent(racer, racer);
     g_sink += b->V33(g_sink);
+    a->OnV26(racer);
+    d->OnV26(racer);
+    a->V03();
+    g_sink += b->V01();
+    b->Func_26C20();
+    C_vt_003A99A8 *f = &g_m6;
+    f->OnV23(racer, racer);
+    g_sink += f->OnV25(g_sink, racer, racer, racer);
+    f->OnV29(racer);
+    g_sink += f->OnV33(g_sink);
 }

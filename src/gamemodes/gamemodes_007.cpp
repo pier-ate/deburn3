@@ -9,6 +9,15 @@
 #include "vehicle/netsnapshot.h"
 #include "audio/soundmgr.h"
 #include "game/savegame.h"
+#include "audio/sound3d.h"
+#include "hud/hudplayer_min.h"
+#include "debug/entitymgr.h"
+#include "frontend/menuflow.h"
+#include "render/graphicsmgr.h"
+#include "game/input.h"
+#include "hud/racestate.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "game/eventrequest.h"
 
 // FUNCTION: 0x000243d0
 bool C_vt_003A9B18::V01()
@@ -309,6 +318,247 @@ void C_vt_003A9048::OnRaceEvent(CRacer *a, CRacer *b)
         if (a && *((char *)&g_options + 0x3B) && BothKindZero(b, a)) {
             if (m_slots[player].Check())
                 m_slots[player].Activate();
+        }
+    }
+}
+
+// Raw field access for CRacer / CPlayerCar offsets that have no name yet.
+template <class T>
+static inline T &RawField(void *base, int off)
+{
+    return *(T *)((char *)base + off);
+}
+
+// FUNCTION: 0x00027920 ?Activate@SModeSlot@@QAEXXZ
+void SModeSlot::Activate()
+{
+    CRacer *racer = &g_raceState.racerPool[player];
+    if (!active) {
+        target = RawField<CRacer *>(racer, 0x15A4);
+        active = true;
+        armed = true;
+        time = 0.0f;
+        m_0d = false;
+        m_0f = RawField<bool>(racer, 0x11EE);
+        g_60EA24 = 5;
+        int slot = target->progress.slot;
+        if (RawField<int>(racer, 0x1320) == -1)
+            ((CStateMachine *)&g_playerFlows[player])->Notify(9, (int)&slot);
+        else
+            ((CStateMachine *)&g_playerFlows[player])->Notify(0xB, (int)&slot);
+        g_hud.players[player].SetState(3);
+    }
+}
+
+// FUNCTION: 0x000279c0 ?Release@SModeSlot@@QAEXXZ (NONMATCHING one dead push edi/pop edi pair in the original prologue, body otherwise identical; tried: racer pointer vs player index locals, hoisted car pointer)
+void SModeSlot::Release()
+{
+    CRacer *racer = &g_raceState.racerPool[player];
+    RawField<char>(racer, 0x245D) = 0;
+    if (racer->progress.out) {
+        racer->progress.out = false;
+        RawField<float>(RawField<void *>(racer, 0x2440), 0x1534) = 1.0f;
+        if (RawField<int>(RawField<void *>(racer, 0x2440), 0x1524) == 4)
+            RawField<int>(RawField<void *>(racer, 0x2440), 0x1524) = 0;
+    }
+    void *car = g_slotCars[racer->progress.slot].car;
+    if (RawField<int>(car, 0x1524) == 4)
+        RawField<int>(car, 0x1524) = 0;
+    g_60EA24 = 1;
+    armed = false;
+    active = false;
+    target = 0;
+    time = -1.0f;
+}
+
+// FUNCTION: 0x00027a60 ?Check@SModeSlot@@QAE_NXZ
+bool SModeSlot::Check()
+{
+    CRacer *racer = &g_raceState.racerPool[player];
+    CRacer *t = RawField<CRacer *>(racer, 0x15A4);
+    if (t && RawField<char>(t, 0x18FA) && !RawField<char>(racer, 0x18FA) && !active && t != target) {
+        float d = t->progress.time - RawField<float>(t, 0x140C);
+        if (d >= 0.0f && d <= 1.5f)
+            return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x000249d0 ?OnV26@C_vt_003A9048@@QAEXPAUCRacer@@@Z
+void C_vt_003A9048::OnV26(CRacer *)
+{
+    if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_race.series)
+        return;
+    if (300.0f > 1800.0f - g_worldTime) {
+        for (int i = 0; i < g_raceState.numLocal; i++) {
+            CRacer *racer = &g_raceState.racerPool[i];
+            if (RawField<int>(racer, 0x10D8) == 0)
+                racer->Retire(1);
+        }
+    }
+}
+
+// FUNCTION: 0x00024e30 ?OnV26@C_vt_003A9D50@@QAEXPAUCRacer@@@Z
+void C_vt_003A9D50::OnV26(CRacer *racer)
+{
+    if (RawField<int>(racer, 0x10D8) != 2) {
+        int count = 0;
+        int best = -1;
+        int bestLap = 0x7FFFFFFF;
+        for (int i = 0; i < g_raceState.numRacers; i++) {
+            CRacer *r = g_raceState.racers[i];
+            if (RawField<char>(r, 0x19A8)) {
+                int lap = r->progress.lap;
+                if (lap < bestLap) {
+                    count = 1;
+                    best = i;
+                    bestLap = lap;
+                } else if (lap == bestLap) {
+                    count++;
+                }
+            }
+        }
+        if (count == 1)
+            Func_24F10(g_raceState.racers[best]);
+        if (racer->progress.kind == 0)
+            g_sfx.Play(g_sfx.m_channelA, 0x5A48FEB638600000ui64, 0.75f, 1.0f, false, 0.0f);
+    }
+}
+
+// FUNCTION: 0x00025a30 ?OnV23@C_vt_003A99A8@@QAEXPAUCRacer@@0@Z
+void C_vt_003A99A8::OnV23(CRacer *a, CRacer *b)
+{
+    Func_273F0(a, b);
+    if (RawField<bool>(b, 0x11F1) && b->progress.kind == 0)
+        RawField<char>(this, 0x68 + b->progress.playerIndex) = 1;
+    if (a->progress.kind == 1 && b->progress.kind == 0)
+        Func_25CC0(a, b);
+    if (a->progress.kind == 0 && 0.3f > a->progress.boost)
+        Func_25CC0(a, b);
+}
+
+// FUNCTION: 0x00025c50 ?OnV29@C_vt_003A99A8@@QAEXPAUCRacer@@@Z
+void C_vt_003A99A8::OnV29(CRacer *racer)
+{
+    Func_25CC0(racer, 0);
+    int slot = racer->progress.slot;
+    CSlotCar *car = g_slotCars[slot].car;
+    Func_10DCA0(0, 0, &g_64ACE8, car, slot);
+    car->Func_125100(10, 0.3f, RawField<char *>(car, 0x204) + 0x10);
+    RawField<unsigned char>(RawField<void *>(car, 0xCC4), 0x1015) |= 0x18;
+}
+
+// FUNCTION: 0x00025f40 ?OnV33@C_vt_003A99A8@@QAE_NH@Z
+bool C_vt_003A99A8::OnV33(int id)
+{
+    if (m_4c) {
+        for (int i = 0; i < g_raceState.numLocal; i++) {
+            CRacer *racer = &g_raceState.racerPool[i];
+            if (racer && RawField<signed char>(RawField<void *>(racer, 0x2440), 0x218) == id) {
+                if (racer->progress.boost == 0.0f || RawField<int>(racer, 0x16C8) == 0)
+                    return false;
+            }
+        }
+    }
+    return true;
+}
+
+// FUNCTION: 0x00025970 ?OnV25@C_vt_003A99A8@@QAE_NHPAUCRacer@@00@Z
+bool C_vt_003A99A8::OnV25(int kind, CRacer *a, CRacer *b, CRacer *c)
+{
+    bool ok = Func_27500(kind, a, b, c);
+    if (ok) {
+        switch (kind) {
+        case 1:
+            DrainBoost(b->progress.opponent, (int)a->progress.opponent, 5);
+            break;
+        case 2:
+            DrainBoost(b->progress.opponent, (int)a->progress.opponent, 4);
+            break;
+        case 3:
+            DrainBoost(b->progress.opponent, (int)a->progress.opponent, 2);
+            break;
+        case 4:
+            DrainBoost(b->progress.opponent, (int)a->progress.opponent, 3);
+            break;
+        case 5:
+            DrainBoost(b->progress.opponent, (int)a->progress.opponent, 0);
+            DetachNextPart(b->progress.opponent);
+            break;
+        case 6:
+            DrainBoost(b->progress.opponent, (int)a->progress.opponent, 1);
+            DetachNextPart(b->progress.opponent);
+            break;
+        }
+    }
+    return ok;
+}
+
+extern bool g_raceOver;
+
+// FUNCTION: 0x00025fd0 ?V01@C_vt_003A9170@@UAE_NXZ
+bool C_vt_003A9170::V01()
+{
+    if (!static_cast<CModeSlots *>(static_cast<CGameMode *>(this))->ResetSlotsAndFlag())
+        return false;
+    m_51 = false;
+    if (!g_raceOver) {
+        g_752D80 = true;
+        CStateMachine *flow0 = &g_playerFlows[0];
+        flow0->Notify(0xF, 0);
+        CStateMachine *flow1 = &g_playerFlows[1];
+        flow1->Notify(0xF, 0);
+        m_40 = 1;
+        m_50 = false;
+    }
+    g_752D81 = false;
+    RawField<short>(this, 0x4C) = 0;
+    RawField<short>(this, 0x4E) = 0;
+    m_52 = false;
+    m_44 = -1.0f;
+    RawField<float>(this, 0x48) = -1.0f;
+    RawField<char>(&g_graphicsManager, 0x63) = 0;
+    RawField<bool>(this, 0x53) = false;
+    return true;
+}
+
+// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ (NONMATCHING g_session loaded into EAX where the original uses EDX (vtable then in EAX); everything else identical; tried: local mode ptr, ModeIface, volatile local, CSessionView cast, typed owner local, session local)
+void C_vt_003A9170::Func_26C20()
+{
+    m_51 = true;
+    g_race.b2E21E = true;
+    if (!g_752D33) {
+        CSnapSession *session = g_session;
+        ((CGameMode *)*(void **)((char *)session + 0x1BC))->OnQuit();
+        Func_61FC0(&g_463C78);
+        g_menuFlow.SetState(0x94413EA3518C496Cui64, 0);
+    }
+    if (g_session && (void *)g_session == (void *)&g_crashSetup2P)
+        g_graphicsManager.SetSplitViews();
+    g_752D80 = false;
+    g_752D81 = false;
+}
+
+// FUNCTION: 0x000277e0 ?V03@C_vt_003A9048@@UAEXXZ
+void C_vt_003A9048::V03()
+{
+    if (!ModeIface66(this).Slot66())
+        return;
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        bool paused = g_752D33;
+        CPad *pad = (CPad *)&g_onlinePlayers[(&g_onlineActivePlayer)[(char)i]];
+        if (!paused) {
+            if (RawField<unsigned char>(&g_playerCars[i], 0x13FC) & 0x10) {
+                if (!m_slots[i].armed) {
+                    CStateMachine *flow = &g_playerFlows[i];
+                    flow->Notify(8, 0);
+                }
+            } else {
+                if (pad->Button19Press() != 0.0f) {
+                    CStateMachine *flow = &g_playerFlows[i];
+                    flow->Notify(7, 0);
+                }
+            }
         }
     }
 }

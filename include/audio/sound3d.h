@@ -53,6 +53,7 @@ struct CSlotCar
 {
     char  pad00[0xB0];
     CVec4 velocity;                     // +0xB0
+    void Func_125100(int a, float b, void *c);  // 0x00125100 (this=ESI, three stack arguments, ret 0xC; src/traffic/C_vt_003B1188.cpp)
 };
 
 struct CRacerSlotRec                    // 0x30 bytes (0x0064B380)

@@ -5,6 +5,7 @@
 #define GAMEMODES_MODES007_H
 
 #include "gamemodes/gamemode.h"
+#include "gamemodes/modec.h"
 
 // A task object (CLink::owner) seen as data: +0x04 is its mode/state number.
 struct CTaskView
@@ -33,6 +34,14 @@ struct SModeSlot
 };
 
 extern int g_60EA24;                    // 0x0060EA24
+extern char g_64ACE8[];                 // 0x0064ACE8 (placeholder; passed to 0x10DCA0)
+extern char g_463C78[];                 // 0x00463C78 (placeholder; passed to 0x61FC0)
+struct CSlotCar;
+// 0x0010DCA0 (two zero ints in ESI/EDI, three stack arguments, ret 0xC; src/vehicle/crashprops.cpp).
+void __stdcall Func_10DCA0(int zeroA, int zeroB, void *table, CSlotCar *car, int slot);
+// 0x00061FC0 (one stack argument, ret 4; src/frontend/loadscreen.cpp).
+void __stdcall Func_61FC0(const void *request);
+extern bool g_752D81;                   // 0x00752D81 (cleared by the 0x3A9170 mode start)
 
 // Shared layout of the modes that use the +0x20 slot pair (0x3A9048, 0x3A9B18, 0x3A9770, ...).
 class CModeSlots : public CGameModeB
@@ -40,6 +49,7 @@ class CModeSlots : public CGameModeB
 public:
     bool ResetSlots();                  // 0x000276C0 (this=ECX)
     bool ResetSlotsAndFlag();           // 0x00027670 (this=ECX; also sets m_05)
+    void Func_273F0(CRacer *a, CRacer *b);  // 0x000273F0 (this=ECX, ret 8; slot 23 of 0x3A9770/0x3A9D50/0x3A9FB8; not decompiled)
     SModeSlot m_slots[2];               // +0x20
     int   m_40;                         // +0x40
     char  m_pad44;
@@ -61,6 +71,8 @@ public:
     virtual int  Slot13();                                                  // 0x247D0
     bool OnV53();                                                           // 0x24B20 (slot 53)
     void OnV21(CRacer *racer, int arg);                                     // 0x273D0 (slot 21, ret 8)
+    virtual void V03();                                                     // 0x277E0 (shared with 0x3A9170/0x3A93E8/0x3A9650)
+    void OnV26(CRacer *unused);                                             // 0x249D0 (slot 26, ret 4)
 };
 
 class C_vt_003A9170 : public CGameMode
@@ -72,6 +84,8 @@ public:
     virtual void ResetForRace();                        // 0x26BD0 (slot 27)
     void OnV20(CRacer *racer);                          // 0x26B50 (slot 20, ret 4)
     virtual bool V33(int id);                           // 0x269D0 (slot 33, ret 4)
+    virtual bool V01();                                 // 0x25FD0 (slot 1)
+    void Func_26C20();                                  // 0x26C20 (this=ECX; only caller 0x675F5 with ECX = g_session+0x1B8)
 
     char  m_pad20[0x40 - 0x20];
     int   m_40;                                         // +0x40
@@ -101,6 +115,21 @@ public:
     virtual int Slot13();                               // 0x27170
 };
 
+// 0x3A99A8 (slots 23/25/29/33; slots 23/25/29 are shared with 0x3A9B18 by ICF). Placeholder name.
+class C_vt_003A99A8 : public CModeSlots
+{
+public:
+    void OnV23(CRacer *a, CRacer *b);                   // 0x25A30 (slot 23, ret 8)
+    bool OnV25(int kind, CRacer *a, CRacer *b, CRacer *c);  // 0x25970 (slot 25, ret 0x10)
+    void OnV29(CRacer *racer);                          // 0x25C50 (slot 29, ret 4)
+    bool OnV33(int id);                                 // 0x25F40 (slot 33, ret 4)
+    void Func_25CC0(CRacer *racer, CRacer *other);      // 0x25CC0 (this=ECX, racer=EAX, other on the stack, ret 4; not decompiled)
+    bool Func_27500(int kind, CRacer *a, CRacer *b, CRacer *c); // 0x27500 (this=ECX, ret 0x10; not decompiled)
+
+    bool  m_4c;                                         // +0x4C
+    bool  m_4d;                                         // +0x4D
+};
+
 class C_vt_003A9D50 : public CGameMode
 {
 public:
@@ -108,6 +137,45 @@ public:
     char  m_pad20[0x4C - 0x20];
     int   m_4c;                                         // +0x4C
     virtual bool V33(int id);                           // 0x24EE0 (slot 33, ret 4)
+    void OnV26(CRacer *racer);                          // 0x24E30 (slot 26, ret 4)
+    void Func_24F10(CRacer *racer);                     // 0x24F10 (this=EAX, ret 4; not decompiled)
 };
+
+// A view of CGameMode's vtable whose slot 66 returns bool (gamemode.h declares V66 as void, but the
+// game tests AL after the call, e.g. 0x277E0). Cast with ModeIface66().
+class CModeIface66 : public CModeIface
+{
+public:
+    virtual void Slot38();
+    virtual void Slot39();
+    virtual void Slot40();
+    virtual void Slot41();
+    virtual void Slot42();
+    virtual void Slot43();
+    virtual void Slot44();
+    virtual void Slot45();
+    virtual void Slot46();
+    virtual void Slot47();
+    virtual void Slot48();
+    virtual void Slot49();
+    virtual void Slot50();
+    virtual void Slot51();
+    virtual void Slot52();
+    virtual void Slot53();
+    virtual void Slot54();
+    virtual void Slot55();
+    virtual void Slot56();
+    virtual void Slot57();
+    virtual void Slot58();
+    virtual void Slot59();
+    virtual void Slot60();
+    virtual void Slot61();
+    virtual void Slot62();
+    virtual void Slot63();
+    virtual void Slot64();
+    virtual void Slot65();
+    virtual bool Slot66();                                      // slot 66 (+0x108)
+};
+inline CModeIface66 &ModeIface66(CGameMode *m) { return *reinterpret_cast<CModeIface66 *>(m); }
 
 #endif
