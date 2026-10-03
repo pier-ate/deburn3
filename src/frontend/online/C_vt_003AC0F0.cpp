@@ -90,3 +90,13 @@ void PromptCallbackB(char flag)
     }
     FeSetPrompt(2, text, 0, false);
 }
+
+// FUNCTION: 0x000adee0 ?ResumeFromState3@COnlineScreen3AC0F0@@
+// State 3 goes back to the menu and shows the g_widgetMgr+0xF40 widget.
+void COnlineScreen3AC0F0::ResumeFromState3()
+{
+    if (m_state == STATE_3) {
+        m_state = STATE_MENU;
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+    }
+}

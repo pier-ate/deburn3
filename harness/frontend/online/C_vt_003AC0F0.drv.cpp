@@ -6,6 +6,7 @@
 CTextBank *g_textBank;
 #define ONL_ALIGNED_CALLEE
 #define ONL_WIDGETMGR
+#define ONL_CDDD0
 #define ONL_POLL
 #define ONL_CCC90
 #define ONL_PROMPTTEXTS
@@ -74,4 +75,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int arg)
     s->CloseWidgets();
     s->PollTab2();
     s->AddItem(arg, true, 0x4e);
+    g_screenC0F0.ResumeFromState3();
 }

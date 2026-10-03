@@ -90,7 +90,24 @@ struct CFeSpriteDef
     // 0x1C1930. this on the stack, size=ECX, pivot=EDX, anchor=ESI, colour on the stack (ret 8).
     // (Added by W4B, frontend/screens/headdu.cpp.)
     void SetupRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour);
+
+    // 0x1C1BF0 / 0x1C4EE0 (render2d_005): SetupFontText with draw = g_2dTextDraw[style] (B: the
+    // g_2dTextDrawB set), then textScale = *scale / size. this on the stack, style=EAX, text=EDX,
+    // scale=EDI, the rest on the stack (ret 0x14).
+    void SetupStyledText(int style, const unsigned short *text, const CVec2 *scale,
+                         const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, CFont *font);
+    void SetupStyledTextB(int style, const unsigned short *text, const CVec2 *scale,
+                          const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
+                          CFont *font);
+    // 0x1C1C50 / 0x1C4F40: SetupFontText with the draw callback 0x1C23E0 / 0x1C5500, then
+    // textScale = 1 / size and m_2C = extra. text=EAX, colour=ECX, the rest on the stack (ret 0x14).
+    void SetupCaptionText(const unsigned short *text, const CVec4 *colour, const CVec2 *anchor,
+                          const CVec2 *pivot, CFont *font, int extra);
+    void SetupCaptionTextB(const unsigned short *text, const CVec4 *colour, const CVec2 *anchor,
+                           const CVec2 *pivot, CFont *font, int extra);
 };
+void DrawFeCaptionText(CFeSpriteDef *spr, void *ctx);   // 0x1C23E0
+void DrawFeCaptionTextB(CFeSpriteDef *spr, void *ctx);  // 0x1C5500
 
 // The 2D library's text draw callbacks (0x3A7ADC, .rdata), indexed by style; 0x1C1BF0 picks one.
 extern PFN_FeSpriteDraw const g_2dTextDraw[];   // 0x003A7ADC

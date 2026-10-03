@@ -23,6 +23,7 @@
 #include "frontend/C_vt_003AB580.h"
 #include "frontend/C_vt_003AB598.h"
 #include "frontend/C_vt_003AB5A8.h"
+#include "frontend/C_vt_003AB500.h"
 #include "frontend/C_vt_003AB5B0.h"
 #include "frontend/C_vt_003AB578.h"
 #include "frontend/C_vt_003AB4B8.h"
@@ -151,12 +152,7 @@ public:
     int                 m_1C;
 };
 
-class C_vt_003AB500 : public CFeWidget       // size <= 0x208
-{
-    DECLARE_WIDGET_METHODS
-private:
-    char m_data[0x1fc];
-};
+// C_vt_003AB500 (size 0x208): include/frontend/C_vt_003AB500.h
 
 class C_vt_003AB508 : public CFeWidget       // size <= 0x50
 {
@@ -199,6 +195,7 @@ class C_vt_003AB520 : public CFeWidget       // size <= 0x1c8
 public:
     // 0xE9DA0 (this and six arguments on the stack, ret 0x1C): (re)builds the widget.
     void Setup(int a, int b, int c, int d, int e, int f);
+    void Init();                        // 0xE9D20 (this=EAX): registers the widget (2 layers), clears its lists
 private:
     char m_data[0x1bc];
 };

@@ -1,0 +1,75 @@
+// Widget C_vt_003AB500 (g_widgetMgr+0x6620, size 0x208): a row of up to eight items (each a
+// bundle of sprites) with per-item types, laid out by the functions of 0xE3AF0-0xE9D20.
+// Only the fields the decompiled functions use are named. (Included by widgetmgr.h.)
+#ifndef FRONTEND_C_VT_003AB500_H
+#define FRONTEND_C_VT_003AB500_H
+
+#include "frontend/feheap.h"
+#include "frontend/feicons.h"           // CFeSpriteDef
+
+class C_vt_003AB500;
+
+// 0xE3AF0 / 0xE3B30 (this=EDI): the per-frame string pool is reached as g_feFade + 0x19F8
+// (CFeStringPool::m_next of g_feStrings, 0x557A78 + 0x1800); these two are CFeStringPool::AddTime
+// (0x64180) and its money twin, compiled with the pool base 0x557880 as `this`.
+struct CFeFrontEnd
+{
+    unsigned short *AddTime(float seconds);     // 0xE3AF0 (this=EDI, seconds=XMM0)
+    unsigned short *AddMoney(int value);        // 0xE3B30 (this=EDI, value=EDX)
+
+    char            m_00[0x19F8];
+    unsigned short *m_next;                     // +0x19F8
+};
+
+// One entry of the row (stride 0x24).
+struct CFeRowItem
+{
+    CFeSpriteDef *m_00;
+    CFeSpriteDef *m_04;
+    int           m_08;
+    CFeSpriteDef *m_0C;                 // (a sprite array runs m_0C..m_20 from here)
+    CFeSpriteDef *m_10[5];
+
+    void Func_E8A70(float value, int flag);     // 0xE8A70 (this=EBX, ret 8) not decompiled yet
+};
+
+class C_vt_003AB500 : public CFeWidget
+{
+public:
+    void Slot0(int arg);
+    void Release();
+
+    void SetCameraTarget();                     // 0xE7E40 (this on the stack, ret 4)
+    void CentreItemY(int index, float y);       // 0xE83C0 (this=ECX, index=EAX, y=XMM0)
+    void SetItemsOfType(int type, float value, int flag);   // 0xE8B70 (this=EDI, ret 0xC)
+    bool Func_E5390();                          // 0xE5390 (this=EAX)
+    void Func_E5B10(int a, int index, int textIndex, CFeSpriteDef *spr, CFeSpriteDef *spr2);   // 0xE5B10 (this=ECX, a=EAX, index=ESI, ret 0xC)
+    void Func_E6C40(int type, int index, CFeSpriteDef *spr, int textIndex); // 0xE6C40 (this=ECX, ret 4)
+
+    // Not decompiled yet. Arguments in the registers LTCG chose.
+    void SetRowType(int index, int a, int b);   // 0xE3F20 (this=EDI, index=EDX, ret 8)
+    void SetRowText(int index, int slot, const unsigned short *text, float scale, float y);   // 0xE41A0 (this=EDX, index=ECX, scale=XMM2, ret 0xC)
+    void SetRowSprite(int index, CFeSpriteDef *spr, int slot, float scale, float offset);     // 0xE4340 (this=EDX, index=ECX, spr=EBX, scale=XMM2, ret 8)
+    void Func_E4A30();                          // 0xE4A30 (this=ESI)
+    void Func_E5270();                          // 0xE5270 (this=EAX)
+    void Func_E4BD0(int end, int begin, float x, float spacing, float z);  // 0xE4BD0 (end=EAX, begin=EDX, this and z on the stack, ret 8)
+
+    CFeRowItem    m_items[8];           // +0x0C
+    CFeSpriteDef *m_12c;                // +0x12C
+    int           m_130;
+    int           m_134;                // +0x134 (0 = idle)
+    int           m_138;                // +0x138 number of items in use
+    int           m_13c;
+    CFeSpriteDef *m_140[34];            // +0x140 per-item sprite
+    signed char   m_1c8[0x208 - 0x1c8]; // +0x1C8 per-item type
+};
+
+typedef char CheckSize_C_vt_003AB500[sizeof(C_vt_003AB500) == 0x208 ? 1 : -1];
+
+int FeTextIdForType(int type);          // 0xE4BA0 (type=EAX)
+int FeTextIdForFlag(int flag);          // 0xE51F0 (flag=EAX)
+
+extern float g_fe_57198C;                 // 0x0057198C
+extern float g_fe_571A54;                 // 0x00571A54
+
+#endif

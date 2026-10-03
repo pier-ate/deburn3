@@ -1950,3 +1950,22 @@ address,name,kind,convention,confidence,source,notes
 0x001F5F30,RwAudioFree,function,cdecl,med,p4_cg1,3 args (handle,0,0)
 0x003F7BD4,g_audioLangA,data,,med,p4_cg1,byte
 0x003F7BD5,g_audioLangB,data,,med,p4_cg1,byte
+0x000ADEE0,COnlineScreen3AC0F0::ResumeFromState3,func,"this=eax",matched,frontend/online/C_vt_003AC0F0,"state 3 -> 1; m_w0F40.Func_CDDD0(false,1)"
+0x000E3AF0,CFeFrontEnd::AddTime,func,"this=edi seconds=xmm0",matched,frontend/widgets/C_vt_003AB500,"string pool at g_feFade+0x19F8; twin of CFeStringPool::AddTime 0x64180"
+0x000E3B30,CFeFrontEnd::AddMoney,func,"this=edi value=edx",matched,frontend/widgets/C_vt_003AB500,"FormatMoney into the string pool"
+0x000E4BA0,FeTextIdForType,func,"type=eax",matched,frontend/widgets/C_vt_003AB500,"4->0x9CB 5->0x9C9 6->0x9CA else 0x9CC"
+0x000E51F0,FeTextIdForFlag,func,"flag=eax",matched,frontend/widgets/C_vt_003AB500,"jump-table switch on a bit flag 2/4/8/0x10/0x20"
+0x000E5390,C_vt_003AB500::Func_E5390,func,"this=eax",matched,frontend/widgets/C_vt_003AB500,"reset state; calls E4A30 E5270 E4BD0"
+0x000E8B70,C_vt_003AB500::SetItemsOfType,func,"this=edi ret 0xC",nonmatching,frontend/widgets/C_vt_003AB500,"calls item E8A70 for every item of the type"
+0x000E7E40,C_vt_003AB500::SetCameraTarget,func,"this on the stack ret 4",matched,frontend/widgets/C_vt_003AB500,"m_12c->colour = g_feCameraTarget with w=g_fe_557A60"
+0x000E83C0,C_vt_003AB500::CentreItemY,func,"this=ecx index=eax y=xmm0",matched,frontend/widgets/C_vt_003AB500,"sets pos.y of an item's six sprites"
+0x000E6C40,C_vt_003AB500::Func_E6C40,func,"this=ecx type=eax index=esi spr=ebx ret 4",nonmatching,frontend/widgets/C_vt_003AB500,"sets an item's type/text/sprite"
+0x000E5B10,C_vt_003AB500::Func_E5B10,func,"this=ecx a=eax index=esi ret 0xC",nonmatching,frontend/widgets/C_vt_003AB500,"like E6C40 with two sprites"
+0x000E9D20,C_vt_003AB520::Init,func,"this=eax",matched,frontend/widgets/C_vt_003AB500,"Register(2) + clears; widget at g_widgetMgr+0x5B58; belongs to the AB520 TU"
+0x000E3F20,C_vt_003AB500::SetRowType,func,"this=edi index=edx ret 8",unknown,frontend/widgets/C_vt_003AB500,"not decompiled (stand-in only)"
+0x000E41A0,C_vt_003AB500::SetRowText,func,"this=edx index=ecx scale=xmm2 ret 0xC",unknown,frontend/widgets/C_vt_003AB500,"not decompiled (stand-in only)"
+0x000E4340,C_vt_003AB500::SetRowSprite,func,"this=edx index=ecx spr=ebx scale=xmm2 ret 8",unknown,frontend/widgets/C_vt_003AB500,"not decompiled (stand-in only)"
+0x000E4A30,C_vt_003AB500::Func_E4A30,func,"this=esi",unknown,frontend/widgets/C_vt_003AB500,"not decompiled"
+0x000E5270,C_vt_003AB500::Func_E5270,func,"this=eax",unknown,frontend/widgets/C_vt_003AB500,"not decompiled"
+0x000E4BD0,C_vt_003AB500::Func_E4BD0,func,"end=eax begin=edx x=xmm0 spacing=xmm1 this+z on the stack ret 8",unknown,frontend/widgets/C_vt_003AB500,"lays items out between begin and end"
+0x000E8A70,CFeRowItem::Func_E8A70,func,"this=ebx value+flag on the stack ret 8",unknown,frontend/widgets/C_vt_003AB500,"aligned (and esp,-16) frame; not decompiled"

@@ -1,0 +1,165 @@
+// Stand-ins for the callees of src/frontend/widgets/C_vt_003AB500.cpp.
+#include "frontend/widgets/widget_standins.h"
+#include "frontend/fetext.h"
+
+static void (*volatile g_stubClob)();
+static volatile int g_stubSink[16];
+static CVec4 *volatile g_stubAligned16;
+
+// FormatMoney / FormatTime: the matched flow_001 TU as the real callees, with the drivers'
+// stand-ins for what it calls (harness/frontend/flow/flow_001.drv.cpp).
+int           g_language;
+UTF16         g_thousandSep = ',';
+UTF16         g_minusSign = '-';
+#include "../../../src/frontend/flow/flow_001.cpp"
+#include "../flow/flow_001.string.cpp"
+#undef IntToWStr
+// 0x1B2EF0 IntToWStr stand-in: dst=EAX (copied to EBX), value=ECX, minDigits/separator on the
+// stack, cdecl. A leaf like the original (callers rely on it not touching memory but dst), so
+// LTCG may keep globals such as g_minusSign in registers across it.
+UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+{
+    CONV_STACK(minDigits);
+    CONV_STACK(separator);
+    UTF16 digits[16];
+    int length = 0;
+    do {
+        unsigned rest = value / 10;
+        digits[length++] = (UTF16)(value - rest * 10 + '0');
+        value = rest;
+    } while (value != 0 && length < 12);
+    for (int i = length; i < minDigits; i++)
+        *dst++ = '0';
+    while (length > 0)
+        *dst++ = digits[--length] + separator;
+    *dst = 0;
+    return dst;
+}
+
+
+// 0xE4A30: this=ESI; calls out and uses this twice afterwards.
+void C_vt_003AB500::Func_E4A30()
+{
+    g_stubClob();
+    m_134 = 1;
+    m_138 = 2;
+}
+
+// 0xE5270: this=EAX; calls out.
+void C_vt_003AB500::Func_E5270()
+{
+    g_stubSink[2] = (int)this;
+    g_stubClob();
+}
+
+// 0xE4BD0: end=EAX, begin=EDX, x=XMM0, spacing=XMM1, this and z on the stack, ret 8.
+static volatile int g_stubShift, g_stubShiftBy;
+static volatile float g_stubF[2];
+void C_vt_003AB500::Func_E4BD0(int end, int begin, float x, float spacing, float z)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(z);
+    g_stubShift <<= g_stubShiftBy;
+    g_stubF[0] = x;
+    g_stubF[1] = spacing;
+    float t = x - (float)(end - begin - 1) * spacing * 0.5f;
+    if (end != begin) {
+        g_stubSink[3] = (int)t;
+        g_stubClob();
+    }
+    g_stubSink[3] = (int)z;
+}
+
+// 0xE8A70: this=EBX, value and flag on the stack, ret 8; aligned (16) frame, uses ESI and EDI.
+void CFeRowItem::Func_E8A70(float value, int flag)
+{
+    CONV_STACK(value);
+    CONV_STACK(flag);
+    g_stubSink[4] = (int)this;
+    CVec4 v4; v4.x = 1.0f; v4.w = 2.0f;
+    g_stubAligned16 = &v4;
+    __asm { xor esi, esi }
+    __asm { xor edi, edi }
+    g_stubClob();
+    g_stubSink[5] = (int)value + flag;
+    g_stubClob();
+    g_stubSink[6] = (int)this;
+}
+
+static volatile float g_stubFa, g_stubFb;
+static void (__fastcall *volatile g_stubFast)(int, int);
+
+// 0xE3F20: this=EDI, index=EDX, a and b on the stack, ret 8.
+void C_vt_003AB500::SetRowType(int index, int a, int b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    FE_ALIGNED_FRAME();
+    CFeSpriteDef *s = m_12c;
+    g_stubFast(0, index);
+    m_134 = a;
+    s->size.x = 1.0f;
+    g_stubClob();
+    m_138 = b;
+    s->size.y = 2.0f;
+    s->pos.x = 3.0f;
+    s->pos.y = s->size.x;
+}
+
+// 0xE41A0: this=EDX, index=ECX, slot/text/y on the stack, scale=XMM2, ret 0xC.
+void C_vt_003AB500::SetRowText(int index, int slot, const unsigned short *text, float scale, float y)
+{
+    CONV_STACK(slot);
+    CONV_STACK(text);
+    CONV_STACK(y);
+    FE_ALIGNED_FRAME();
+    float a = g_stubFa;
+    float b = g_stubFb;
+    float r = (scale - a) * b;
+    int layer = m_layer + 2;
+    CFeRowItem *it = &m_items[index];
+    g_stubSink[10] = layer;
+    g_stubSink[11] = (int)it->m_00;
+    g_stubSink[12] = (int)(r + y);
+    g_stubFast(index, (int)this);
+    g_stubSink[13] = slot + (int)text;
+}
+
+// 0xE4340: this=EDX, index=ECX, spr=EBX, slot/offset on the stack, scale=XMM2, ret 8.
+void C_vt_003AB500::SetRowSprite(int index, CFeSpriteDef *spr, int slot, float scale, float offset)
+{
+    CONV_STACK(slot);
+    CONV_STACK(offset);
+    FE_ALIGNED_FRAME();
+    if (!spr)
+        return;
+    float a = g_stubFa;
+    float b = g_stubFb;
+    float r = (scale - a) * b;
+    int layer = m_layer + 2;
+    CFeRowItem *it = &m_items[index];
+    g_stubSink[14] = layer;
+    g_stubSink[15] = (int)it->m_00;
+    g_stubSink[14] = (int)(r + offset);
+    g_stubFast(index, (int)this);
+    CFeSpriteDef *sp = m_12c;
+    CFeRowItem *ip = &m_items[slot];
+    spr->pos.x = 1.0f;
+    sp->pos.x = 5.0f;
+    ip->m_08 = 1;
+    sp->size.x = 5.0f;
+    g_stubClob();
+    spr->pos.y = 2.0f;
+    ip->m_08 = 4;
+    sp->size.y = 5.0f;
+    ip->m_08 = 5;
+    sp->colour.x = 5.0f;
+    g_stubClob();
+    sp->pos.y = 6.0f;
+    ip->m_08 = 7;
+    sp->colour.y = 5.0f;
+    ip->m_08 = 8;
+    sp->colour.z = 5.0f;
+    ip->m_08 = 9;
+    spr->size.x = 3.0f;
+}

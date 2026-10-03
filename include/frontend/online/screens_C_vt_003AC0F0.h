@@ -18,6 +18,7 @@ public:
     void CloseWidgets();                // 0xABD70 (this EAX)
     void PollPrompt4();                 // 0xABB20 (this on the stack, ret 4)
     void PollTab2();                    // 0xAC720 (this on the stack, ret 4)
+    void ResumeFromState3();            // 0xADEE0 (this EAX)
     void BuildMenu();                   // 0xABE10 (this EAX) not decompiled yet
 
     char       m_name[0x14];            // +0x04 the persona being looked at (strncpy'd, 0x10 bytes)
