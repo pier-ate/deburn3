@@ -14,7 +14,7 @@ tree, mutators, search) is tools/permuter_core/; this file is the Burnout 3 adap
 and linked the way tools/progress.py does it (the TU plus harness/<tu>.drv.cpp and harness/<tu>.*.cpp, /GL and
 /LTCG) and scored with harness.score() (weighted instruction edit distance, 0 = MATCH).
 
-Each worker compiles its own copy of the TU in build/permuter/<tu>__<va>/w<N>/, with the TU's directory on
+Each worker (a separate process, so the Python work of the variants runs in parallel) compiles its own copy of the TU in build/permuter/<tu>__<va>/w<N>/, with the TU's directory on
 the include path so its quoted #includes still resolve. The driver and stand-in objects and the CRT stub
 library are built once per run and shared. src/ is never written, except by --apply on an exact MATCH: the
 function body is replaced (comments inside that body are lost), NONMATCHING is dropped from the annotation,
@@ -105,11 +105,21 @@ class B3Adapter(Adapter):
                                for i, f in enumerate(self.others)]
         except harness.BuildError as e:
             raise SystemExit(f"driver/stand-ins fail to build:\n{e}")
+        self.attach()
+
+    def attach(self):
+        """The original function's instructions (capstone objects, so not pickled to the worker processes: each
+        one rebuilds them here; the shared objects and CRT stub library were built once by setup())."""
         orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
         starts = harness.original_function_starts()
         va = self.va
         self.orig_ins = harness.func_insns(orig.read_va(va, 4096), va, next((f for f in starts if f > va), None))
         self.orig_img = (orig.base, orig.base + orig.hdr["size_image"])
+
+    def __getstate__(self):
+        st = dict(self.__dict__)
+        st.pop("orig_ins", None)
+        return st
 
     def evaluate(self, text, workdir, show=False):
         os.makedirs(workdir, exist_ok=True)

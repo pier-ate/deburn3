@@ -11,7 +11,10 @@ import os
 import random
 import re
 import shutil
-import threading
+import multiprocessing as mp
+import queue
+import signal
+import sys
 import time
 
 from .cparse import ParseError, all_tokens, render_body, walk, decl_parts
@@ -67,6 +70,10 @@ class Adapter:
     def setup(self, outdir):
         """Build anything shared by all workers (once, before the search). Optional."""
 
+    def attach(self):
+        """Optional: called in each worker process after the adapter was pickled into it and after the parent's
+        setup() ran; rebuild anything setup() produced that doesn't pickle (the shared files are already built)."""
+
     def evaluate(self, text, workdir, show=False):
         """Required: build the full source `text` in the private `workdir` and score the function.
         Returns (score, timings, diff): score 0 = match, lower is better; timings a dict of seconds per phase;
@@ -96,15 +103,58 @@ class Options:
         self.tidy = kw.get("tidy", True)          # tidy pass on an exact match (tidy.py)
 
 
+SYNC_EVERY = 1.0        # seconds between a worker's statistics reports to the coordinator
+POOL_MAX = 16
+
+
+def new_delta():
+    return dict(iters=0, fails=0, dups=0, rejected=0, timed=0, times={}, mut={}, fail_kinds={}, seen={},
+                equal=[], skips=0, misses=0)
+
+
+def mut_row(table, u):
+    return table.setdefault(u, dict(proposed=0, failed=0, accepted=0, improved=0, rejected=0))
+
+
+def _child_main(adapter, outdir, text, opts, wid, inbox, outq, stop):
+    """Entry point of a worker process (spawned; everything here is rebuilt from the pickled arguments)."""
+    try:
+        signal.signal(signal.SIGINT, signal.SIG_IGN)    # the coordinator handles ^C and ends the workers
+        adapter.attach()
+        srch = Search(adapter, outdir, opts, child=True, text=text)
+        outq.put(("ready", wid))
+        while True:
+            cmd = inbox.get()
+            if cmd[0] == "exit":
+                return
+            if cmd[0] in ("search", "cleanup"):
+                srch.run_phase(wid, cmd, inbox, outq, stop)
+                outq.put(("idle", wid))
+                if srch.exiting:
+                    return
+    except BaseException as e:  # noqa: BLE001
+        import traceback
+        outq.put(("dead", wid, f"{type(e).__name__}: {e}\n{traceback.format_exc()[-1500:]}"))
+
+
 class Search:
-    def __init__(self, adapter, outdir, opts):
+    """The coordinator (the parent process) plus, with child=True, the per-process worker state.
+
+    The parent owns the best score / pool / dedupe set / statistics. Each worker process runs the hill-climb on
+    its own copies and reports to the parent: improvements at once, statistics and equal-score variants every
+    SYNC_EVERY seconds; the parent answers with the current best, pool, weights and the hashes others have seen.
+    Worker processes are spawned (Windows) and rebuild their Search from the pickled (adapter, options, text)."""
+
+    def __init__(self, adapter, outdir, opts, child=False, text=None):
         self.ad, self.opts, self.outdir = adapter, opts, outdir
-        if os.path.isdir(outdir):
-            for d in os.listdir(outdir):
-                if d.startswith("w") and os.path.isdir(os.path.join(outdir, d)):
-                    shutil.rmtree(os.path.join(outdir, d), ignore_errors=True)
-        os.makedirs(outdir, exist_ok=True)
-        self.text = adapter.source()
+        self.child = child
+        if not child:
+            if os.path.isdir(outdir):
+                for d in os.listdir(outdir):
+                    if d.startswith("w") and os.path.isdir(os.path.join(outdir, d)):
+                        shutil.rmtree(os.path.join(outdir, d), ignore_errors=True)
+            os.makedirs(outdir, exist_ok=True)
+        self.text = text if text is not None else adapter.source()
         self.anchor_pos = adapter.anchor(self.text)
         self.func = Func(self.text, self.anchor_pos)
         params, ret, cls = self.func.signature()
@@ -125,13 +175,12 @@ class Search:
         if self.root0 is not None and self.precheck and (why := problem(self.root0, self.ctx, self.outer)):
             self.precheck = False       # the checks must accept the original; if not, they are wrong here
             self.precheck_off = why
-        self.lock = threading.Lock()
         self.seen = {}
         self.iters = self.fails = self.dups = 0
         self.times = {}
         self.timed = 0
         self.history = []
-        self.stop = threading.Event()
+        self.stop = None
         # per mutator: proposed (built), failed to build, accepted by its worker, improved the global best
         self.mut_stats = {k: dict(proposed=0, failed=0, accepted=0, improved=0, rejected=0) for k in MUTATORS}
         self.rejected = 0          # variants the static checks refused (never built)
@@ -139,6 +188,9 @@ class Search:
         self.fail_kinds = {}       # (mutator, first error code) -> [count, sample line]
         self.start_score = self.best_score = None
         self.log = []
+        self.delta = new_delta()
+        self.phase = "search"
+        self.clean_misses = self.clean_skips = 0
 
     @staticmethod
     def _class_chain(db, cls):
@@ -156,6 +208,148 @@ class Search:
 
     def variant_text(self, root):
         return self.func.with_body(render_body(root))
+
+    # ---- coordinator -------------------------------------------------------------------------------------
+
+    def _weights(self):
+        o = self.opts
+        weights = {k: v[1] for k, v in MUTATORS.items()}
+        for kv in (o.weights or "").split(","):
+            if "=" in kv:
+                k, v = kv.split("=")
+                if k not in weights:
+                    raise SystemExit(f"unknown mutation {k}")
+                weights[k] = float(v)
+        self.names = [k for k in weights if weights[k] > 0]
+        self.base_wts = [weights[k] for k in self.names]
+        self.wts = list(self.base_wts)
+
+    def _spawn(self):
+        o = self.opts
+        ctx = mp.get_context("spawn")
+        self.stop = ctx.Event()
+        self.outq = ctx.Queue()
+        self.inboxes = [ctx.Queue() for _ in range(o.jobs)]
+        self.seen_log = []          # (hash, score) in arrival order; seen_pos[w] = how much worker w has been sent
+        self.seen_pos = [0] * o.jobs
+        self.pool_ver = 0
+        self.dead = set()
+        self.procs = [ctx.Process(target=_child_main, daemon=True, name=f"permuter-w{w}",
+                                  args=(self.ad, self.outdir, self.text, o, w, self.inboxes[w], self.outq, self.stop))
+                      for w in range(o.jobs)]
+        for p in self.procs:
+            p.start()
+
+    def _wait_all(self, kind, limit=300.0):
+        """Handle messages until every live worker reported `kind` ('ready' / 'idle'); returns how many did."""
+        got = set()
+        t0 = time.time()
+        while len(got | self.dead) < self.opts.jobs and time.time() - t0 < limit:
+            m = self._get(0.25)
+            if m is None:
+                self._check_alive()
+            elif m[0] == kind:
+                got.add(m[1])
+            else:
+                self._handle(m)
+        return len(got)
+
+    def _get(self, timeout):
+        try:
+            return self.outq.get(timeout=timeout)
+        except queue.Empty:
+            return None
+
+    def _check_alive(self):
+        for w, p in enumerate(self.procs):
+            if w not in self.dead and not p.is_alive():
+                self.dead.add(w)
+                self.say(f"  w{w}: process exited unexpectedly (code {p.exitcode})")
+
+    def _send(self, w, msg):
+        if w not in self.dead:
+            self.inboxes[w].put(msg)
+
+    def _state_msg(self, w, with_pool=True):
+        i = self.seen_pos[w]
+        self.seen_pos[w] = len(self.seen_log)
+        return ("state", self.best_score, self.best_pool if with_pool else None, self.pool_ver, list(self.wts),
+                dict(self.seen_log[i:]))
+
+    def _merge(self, d):
+        self.iters += d["iters"]
+        self.fails += d["fails"]
+        self.dups += d["dups"]
+        self.rejected += d["rejected"]
+        self.timed += d["timed"]
+        self.clean_skips += d["skips"]
+        self.clean_misses += d["misses"]
+        for k, v in d["times"].items():
+            self.times[k] = self.times.get(k, 0.0) + v
+        for u, row in d["mut"].items():
+            tgt = self.mut_stats[u]
+            for k, v in row.items():
+                tgt[k] += v
+        for key, (n, line) in d["fail_kinds"].items():
+            fk = self.fail_kinds.setdefault(key, [0, line])
+            fk[0] += n
+        for h, sc in d["seen"].items():
+            if h not in self.seen:
+                self.seen[h] = sc
+                self.seen_log.append((h, sc))
+        if self.phase == "search":
+            for sc, tree in d["equal"]:
+                if sc == self.best_score and len(self.best_pool) < POOL_MAX:
+                    self.best_pool.append(tree)
+                    self.pool_ver += 1
+            if (self.opts.adapt and self.iters >= self.adapted + 32 and getattr(self, "base_wts", None)):
+                self.adapted = self.iters
+                self.adapt()
+
+    def _handle(self, m):
+        kind = m[0]
+        if kind == "sync":
+            _, w, d, ver = m
+            self._merge(d)
+            self._send(w, self._state_msg(w, with_pool=ver != self.pool_ver))
+        elif kind == "best":
+            _, w, sc, tree, text, used = m
+            if self.phase == "search" and sc < self.best_score:
+                for u in used:
+                    self.mut_stats[u]["improved"] += 1
+                self.best_score, self.best_pool, self.best_text = sc, [tree], text
+                self.pool_ver += 1
+                self.history.append((time.time() - self.t0, self.iters, sc))
+                self.say(f"  [{time.time() - self.t0:6.0f}s] w{w} new best {sc} ({'+'.join(used)})")
+                self.write("best.cpp", text)
+                if sc == 0:
+                    self.stop.set()
+                for x in range(self.opts.jobs):
+                    self._send(x, self._state_msg(x))
+            else:
+                self._send(w, self._state_msg(w))
+        elif kind == "clean":
+            _, w, tree, ntok, sc, text = m
+            if self.phase == "cleanup" and sc <= self.best_score and ntok < self.best_tokens:
+                self.best_tree, self.best_tokens, self.best_score = tree, ntok, sc
+                self.best_text = text
+                self.write("best.cpp", text)
+                self.clean_misses = 0
+                for x in range(self.opts.jobs):
+                    self._send(x, ("cstate", tree, ntok, sc))
+            else:
+                self.clean_misses += 1
+                if self.phase == "cleanup":
+                    self._send(w, ("cstate", self.best_tree, self.best_tokens, self.best_score))
+        elif kind == "warn":
+            self.say(f"  w{m[1]}: {m[2]}")
+        elif kind == "dead":
+            self.dead.add(m[1])
+            self.say(f"  w{m[1]}: worker process failed: {m[2]}")
+
+    def _wait_idle(self):
+        self.stop.set()
+        self._wait_all("idle", 120.0)
 
     def run(self):
         o = self.opts
@@ -191,37 +385,57 @@ class Search:
         self.base_tokens = len(all_tokens(root))
         self.history.append((0.0, 0, base_score))
         self.t0 = time.time()
-        if base_score == 0:
-            self.stop.set()
-        weights = {k: v[1] for k, v in MUTATORS.items()}
-        for kv in (o.weights or "").split(","):
-            if "=" in kv:
-                k, v = kv.split("=")
-                if k not in weights:
-                    raise SystemExit(f"unknown mutation {k}")
-                weights[k] = float(v)
-        self.names = [k for k in weights if weights[k] > 0]
-        self.base_wts = [weights[k] for k in self.names]
-        self.wts = list(self.base_wts)
+        self._weights()
         if getattr(self, "precheck_off", None):
             self.say(f"static checks off: they reject the original body ({self.precheck_off})")
-        threads = [threading.Thread(target=self.worker, args=(w,), daemon=True) for w in range(o.jobs)]
-        for t in threads:
-            t.start()
-        last = time.time()
-        while any(t.is_alive() for t in threads):
-            time.sleep(0.25)
-            el = time.time() - self.t0
-            if el > o.time or (o.iters and self.iters >= o.iters):
-                self.stop.set()
-            if time.time() - last > o.report_every:
-                last = time.time()
-                self.say(f"  {el:6.0f}s  iters {self.iters:6}  ({self.iters / max(el, 1e-9):5.1f}/s)  best {self.best_score}"
-                         f"  compile-fail {self.fails}  dup {self.dups}  pre-rejected {self.rejected}")
-        secs = time.time() - self.t0
-        if self.best_score < base_score and o.cleanup:
-            self.cleanup(o.cleanup if o.cleanup > 0 else min(120.0, max(20.0, 0.25 * o.time)))
+        if base_score == 0:
+            return self.finish(0.0)
+        self._spawn()
+        secs = 0.0
+        try:
+            ready = self._wait_all("ready")
+            if not ready:
+                self.say("no worker process started")
+                return self.finish(time.time() - t_start, error="workers")
+            self.say(f"  {ready} worker processes ready after {time.time() - t_start:.0f}s")
+            self.t0 = time.time()
+            for w in range(o.jobs):
+                self._send(w, ("search", self.best_score, self.best_pool, self.pool_ver, list(self.wts),
+                               self.base_tokens, self.names))
+            last = time.time()
+            while len(self.dead) < o.jobs and not self.stop.is_set():
+                m = self._get(0.25)
+                if m is not None:
+                    self._handle(m)
+                else:
+                    self._check_alive()
+                el = time.time() - self.t0
+                if el > o.time or (o.iters and self.iters >= o.iters):
+                    self.stop.set()
+                if time.time() - last > o.report_every:
+                    last = time.time()
+                    self.say(f"  {el:6.0f}s  iters {self.iters:6}  ({self.iters / max(el, 1e-9):5.1f}/s)  best {self.best_score}"
+                             f"  compile-fail {self.fails}  dup {self.dups}  pre-rejected {self.rejected}")
+            secs = time.time() - self.t0
+            self._wait_idle()
+            if self.best_score < base_score and o.cleanup and len(self.dead) < o.jobs:
+                self.cleanup(o.cleanup if o.cleanup > 0 else min(120.0, max(20.0, 0.25 * o.time)))
+        finally:
+            self._shutdown()
         return self.finish(secs)
+
+    def _shutdown(self):
+        for q in getattr(self, "inboxes", []):
+            try:
+                q.put(("exit",))
+            except Exception:  # noqa: BLE001
+                pass
+        t0 = time.time()
+        for p in getattr(self, "procs", []):
+            p.join(max(0.1, 10 - (time.time() - t0)))
+            if p.is_alive():
+                p.terminate()
+        self.procs = []
 
     def cleanup(self, limit):
         """Shrink the best variant: accept only mutations that keep its score and remove tokens. Undoes most of
@@ -230,18 +444,23 @@ class Search:
         self.best_text = self.variant_text(self.best_tree)
         self.best_tokens = len(all_tokens(self.best_tree))
         start = self.best_tokens
-        self.clean_names = [k for k in CLEAN_WEIGHTS if k in MUTATORS]
-        self.clean_wts = [CLEAN_WEIGHTS[k] for k in self.clean_names]
-        self.stop = threading.Event()
+        names = [k for k in CLEAN_WEIGHTS if k in MUTATORS]
+        wts = [CLEAN_WEIGHTS[k] for k in names]
+        self.phase = "cleanup"
         self.clean_misses = self.clean_skips = 0
+        self.stop.clear()
         t0 = time.time()
-        threads = [threading.Thread(target=self.worker, args=(w, self._cleaner), daemon=True) for w in range(self.opts.jobs)]
-        for t in threads:
-            t.start()
-        while any(t.is_alive() for t in threads):
-            time.sleep(0.25)
+        for w in range(self.opts.jobs):
+            self._send(w, ("cleanup", self.best_tree, self.best_tokens, self.best_score, names, wts))
+        while len(self.dead) < self.opts.jobs:
+            m = self._get(0.25)
+            if m is not None:
+                self._handle(m)
+            else:
+                self._check_alive()
             if time.time() - t0 > limit or self.clean_misses > 12 * self.opts.jobs or self.clean_skips > 200000:
-                self.stop.set()
+                break
+        self._wait_idle()
         self.say(f"cleanup: {start} -> {self.best_tokens} tokens in {time.time() - t0:.0f}s at score {self.best_score}")
 
     def tidy_text(self, raw, orig_body, wdir=None):
@@ -328,6 +547,8 @@ class Search:
             new.append(w * max(0.1, ok) * min(bonus, 3.0))
         self.wts = new
 
+    # ---- worker process ----------------------------------------------------------------------------------
+
     def mutate(self, cur, rng, names=None, wts=None):
         """1-3 weighted random mutations of a copy of `cur`; with the static checks on, a variant they refuse is
         thrown away and the mutation retried (up to 8 times) without building."""
@@ -338,10 +559,9 @@ class Search:
             why = problem(cand, self.ctx, self.outer)
             if why is None:
                 return cand, used
-            with self.lock:
-                self.rejected += 1
-                for u in used:
-                    self.mut_stats[u]["rejected"] += 1
+            self.delta["rejected"] += 1
+            for u in used:
+                mut_row(self.delta["mut"], u)["rejected"] += 1
         return cand, []
 
     def _mutate(self, cur, rng, names=None, wts=None):
@@ -361,56 +581,149 @@ class Search:
                     break
         return cand, used
 
-    def worker(self, wid, fn=None):
-        """Run the search loop; an unexpected error (e.g. a file locked by a scanner) is reported and the
-        worker restarts from the best pool instead of dying."""
-        errors = 0
-        while not self.stop.is_set() and errors < 20:
-            try:
-                (fn or self._worker)(wid)
-            except Exception as e:  # noqa: BLE001
-                errors += 1
-                with self.lock:
-                    self.fails += 1
-                if errors == 1:
-                    self.say(f"  w{wid}: {type(e).__name__}: {e} (restarting the worker)")
-                time.sleep(0.5)
-
     def score_text(self, text, wdir, used=()):
         """Score of a variant text through the cache; None if it fails to build. `used` names the mutators
         that produced it (for the per-mutator statistics)."""
         h = hashlib.sha1(text.encode()).hexdigest()
-        with self.lock:
-            known = self.seen.get(h)
-            if known is not None:
-                self.dups += 1
-                return None if known < 0 else known
+        d = self.delta
+        known = self.seen.get(h)
+        if known is not None:
+            d["dups"] += 1
+            return None if known < 0 else known
         try:
             sc, tm, _ = self.ad.evaluate(text, wdir)
         except BuildFailed as e:
             code, line = first_error(str(e), text)
-            with self.lock:
-                self.seen[h] = -1
-                self.fails += 1
-                self.iters += 1
-                for u in used:
-                    self.mut_stats[u]["proposed"] += 1
-                    self.mut_stats[u]["failed"] += 1
-                    fk = self.fail_kinds.setdefault((u, code), [0, line])
-                    fk[0] += 1
-            return None
-        with self.lock:
-            self.seen[h] = sc
-            self.iters += 1
-            self.timed += 1
+            self.seen[h] = d["seen"][h] = -1
+            d["fails"] += 1
+            d["iters"] += 1
             for u in used:
-                self.mut_stats[u]["proposed"] += 1
-            if self.opts.adapt and used and self.iters >= self.adapted + 32 and getattr(self, "base_wts", None):
-                self.adapted = self.iters
-                self.adapt()
-            for k, v in tm.items():
-                self.times[k] = self.times.get(k, 0.0) + v
+                row = mut_row(d["mut"], u)
+                row["proposed"] += 1
+                row["failed"] += 1
+                fk = d["fail_kinds"].setdefault((u, code), [0, line])
+                fk[0] += 1
+            return None
+        self.seen[h] = d["seen"][h] = sc
+        d["iters"] += 1
+        d["timed"] += 1
+        for u in used:
+            mut_row(d["mut"], u)["proposed"] += 1
+        for k, v in tm.items():
+            d["times"][k] = d["times"].get(k, 0.0) + v
         return sc
+
+    def _drain(self, inbox):
+        """Apply the coordinator's messages waiting in the inbox (non-blocking)."""
+        while True:
+            try:
+                m = inbox.get_nowait()
+            except queue.Empty:
+                return
+            if m[0] == "state":
+                _, score, pool, self.pool_ver, wts, seen = m
+                self.seen.update(seen)
+                if self.mode == "search":       # (a late reply must not clobber the cleanup phase's state)
+                    self.best_score = score
+                    if pool is not None:
+                        self.best_pool = pool
+                    self.wts = wts
+            elif m[0] == "cstate" and self.mode == "cleanup":
+                _, self.best_tree, self.best_tokens, self.best_score = m[:4]
+            elif m[0] == "exit":
+                self.exiting = True
+
+    def _sync(self, wid, outq, inbox):
+        d, self.delta = self.delta, new_delta()
+        outq.put(("sync", wid, d, self.pool_ver))
+        self.last_sync = time.time()
+
+    def run_phase(self, wid, cmd, inbox, outq, stop):
+        """One search or cleanup phase in this process, until the coordinator sets `stop`. An unexpected error
+        (e.g. a file locked by a scanner) is reported and the loop restarts from the best pool."""
+        self.exiting = False
+        self.mode = cmd[0]
+        self.last_sync = time.time()
+        self.delta = new_delta()
+        if cmd[0] == "search":
+            _, self.best_score, self.best_pool, self.pool_ver, self.wts, self.base_tokens, self.names = cmd
+            fn = self._worker
+        else:
+            _, self.best_tree, self.best_tokens, self.best_score, self.names, self.wts = cmd
+            fn = self._cleaner
+        errors = 0
+        while not stop.is_set() and errors < 20:
+            try:
+                fn(wid, inbox, outq, stop)
+            except Exception as e:  # noqa: BLE001
+                errors += 1
+                self.delta["fails"] += 1
+                if errors == 1:
+                    outq.put(("warn", wid, f"{type(e).__name__}: {e} (restarting the worker)"))
+                time.sleep(0.5)
+        self._sync(wid, outq, inbox)
+
+    def _tick(self, wid, outq, inbox, stop):
+        self._drain(inbox)
+        if self.exiting:
+            stop.set()
+        if time.time() - self.last_sync > SYNC_EVERY:
+            self._sync(wid, outq, inbox)
+
+    def _cleaner(self, wid, inbox, outq, stop):
+        rng = random.Random((self.opts.seed if self.opts.seed is not None else time.time_ns()) * 1000 + 500 + wid)
+        wdir = os.path.join(self.outdir, f"w{wid}")
+        while not stop.is_set():
+            self._tick(wid, outq, inbox, stop)
+            cand, used = self.mutate(self.best_tree, rng, self.names, self.wts)
+            ntok = len(all_tokens(cand))
+            if not used or ntok >= self.best_tokens:
+                self.delta["skips"] += 1
+                continue
+            text = self.variant_text(cand)
+            sc = self.score_text(text, wdir, used)
+            if sc is not None and sc <= self.best_score and ntok < self.best_tokens:
+                self.best_tree, self.best_tokens, self.best_score = cand, ntok, sc
+                self._sync(wid, outq, inbox)
+                outq.put(("clean", wid, cand, ntok, sc, text))
+            else:
+                self.delta["misses"] += 1
+
+    def _worker(self, wid, inbox, outq, stop):
+        o = self.opts
+        rng = random.Random((o.seed if o.seed is not None else time.time_ns()) * 1000 + wid)
+        wdir = os.path.join(self.outdir, f"w{wid}")
+        cur = copy.deepcopy(rng.choice(self.best_pool))
+        cur_score = self.best_score
+        stale = 0
+        while not stop.is_set():
+            self._tick(wid, outq, inbox, stop)
+            cand, used = self.mutate(cur, rng)
+            if not used or len(all_tokens(cand)) > self.base_tokens * o.max_growth + 30:
+                continue
+            text = self.variant_text(cand)
+            sc = self.score_text(text, wdir, used)
+            if sc is None:
+                continue
+            if sc < self.best_score:
+                self.best_score = sc            # corrected by the coordinator's reply if it has a better one
+                self._sync(wid, outq, inbox)
+                outq.put(("best", wid, sc, cand, text, used))
+                if sc == 0:
+                    stop.set()
+            elif sc == self.best_score and len(self.delta["equal"]) < 4:
+                self.delta["equal"].append((sc, cand))
+            if sc <= cur_score:
+                for u in used:
+                    mut_row(self.delta["mut"], u)["accepted"] += 1
+                stale = 0 if sc < cur_score else stale + 1
+                cur, cur_score = cand, sc
+            else:
+                stale += 1
+            if stale > o.restart or rng.random() < 0.01:
+                cur = copy.deepcopy(rng.choice(self.best_pool))
+                cur_score = self.best_score
+                stale = 0
 
     def write_mut_stats(self):
         """mutators.csv (per-mutator proposed / failed / accepted / improved) and failures.txt (the most common
@@ -428,68 +741,3 @@ class Search:
         if tot and any(v["failed"] for v in self.mut_stats.values()):
             worst = [f"{k} {v['failed']}/{v['proposed']}" for k, v in rows[:5] if v["failed"]]
             self.say("most build failures (mutator failed/proposed): " + ", ".join(worst))
-
-    def _cleaner(self, wid):
-        rng = random.Random((self.opts.seed if self.opts.seed is not None else time.time_ns()) * 1000 + 500 + wid)
-        wdir = os.path.join(self.outdir, f"w{wid}")
-        while not self.stop.is_set():
-            with self.lock:
-                cur, cur_tokens = copy.deepcopy(self.best_tree), self.best_tokens
-            cand, used = self.mutate(cur, rng, self.clean_names, self.clean_wts)
-            ntok = len(all_tokens(cand))
-            if not used or ntok >= cur_tokens:
-                with self.lock:
-                    self.clean_skips += 1
-                continue
-            sc = self.score_text(self.variant_text(cand), wdir, used)
-            with self.lock:
-                if sc is not None and sc <= self.best_score and ntok < self.best_tokens:
-                    self.best_tree, self.best_tokens, self.best_score = cand, ntok, sc
-                    self.best_text = self.variant_text(cand)
-                    self.write("best.cpp", self.best_text)
-                    self.clean_misses = 0
-                else:
-                    self.clean_misses += 1
-
-    def _worker(self, wid):
-        o = self.opts
-        rng = random.Random((o.seed if o.seed is not None else time.time_ns()) * 1000 + wid)
-        wdir = os.path.join(self.outdir, f"w{wid}")
-        with self.lock:
-            cur = copy.deepcopy(rng.choice(self.best_pool))
-            cur_score = self.best_score
-        stale = 0
-        while not self.stop.is_set():
-            cand, used = self.mutate(cur, rng)
-            if not used or len(all_tokens(cand)) > self.base_tokens * o.max_growth + 30:
-                continue
-            text = self.variant_text(cand)
-            sc = self.score_text(text, wdir, used)
-            if sc is None:
-                continue
-            with self.lock:
-                if sc < self.best_score:
-                    for u in used:
-                        self.mut_stats[u]["improved"] += 1
-                    self.best_score = sc
-                    self.best_pool = [cand]
-                    self.best_text = text
-                    self.history.append((time.time() - self.t0, self.iters, sc))
-                    self.say(f"  [{time.time() - self.t0:6.0f}s] w{wid} new best {sc} ({'+'.join(used)})")
-                    self.write("best.cpp", text)
-                    if sc == 0:
-                        self.stop.set()
-                elif sc == self.best_score and len(self.best_pool) < 16:
-                    self.best_pool.append(cand)
-            if sc <= cur_score:
-                for u in used:
-                    self.mut_stats[u]["accepted"] += 1
-                stale = 0 if sc < cur_score else stale + 1
-                cur, cur_score = cand, sc
-            else:
-                stale += 1
-            if stale > o.restart or rng.random() < 0.01:
-                with self.lock:
-                    cur = copy.deepcopy(rng.choice(self.best_pool))
-                    cur_score = self.best_score
-                stale = 0

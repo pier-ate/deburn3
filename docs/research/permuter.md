@@ -270,6 +270,44 @@ disk:
   about 0.2 s to every good variant to save about 0.3 s on each bad one. It only breaks even at a failure rate
   of about 40%, and the rate is now a few percent. The static checks in `check.py` cost microseconds instead.
 
+## Worker processes (2026-10-03)
+
+The workers used to be threads of one Python process. The per-variant Python work (parse, mutate, typeinfo,
+check, capstone scoring) holds the GIL, so throughput stopped growing at about 5 variants/s whatever `--jobs`
+said, with the Python process at about 0.66 cores and only 2-3 CL/Link processes alive. The workers are now
+processes (`multiprocessing`, `spawn` start method, `tools/permuter_core/search.py`):
+
+- Each worker process unpickles `(adapter, options, source text)`, calls `Adapter.attach()` (B3Adapter rebuilds
+  the capstone instructions of the original there; they don't pickle), and builds its own `Search` (parse, type
+  database) and `w<N>/` directory. The parent's `setup()` builds the shared driver objects and CRT stubs once.
+  Startup is 5 s on an idle machine, 15-25 s under load (a batch pays it once per function).
+- The parent (`Search.run`) is a coordinator: it owns the best score, the pool of equal-score variants (16), the
+  dedupe set, the mutator statistics and the adaptive weights. Workers report an improvement at once, and send
+  statistics deltas, new hashes and equal-score variants every second (`SYNC_EVERY`). The parent replies with the
+  current best, pool (only when it changed), weights and the hashes the others have seen. So the weights, dedupe
+  set and iteration counters lag by about a second; `--iters` can overshoot by about that much.
+- The hill climb is unchanged inside a worker: equal scores accepted, restarts from the pool, and the cleanup
+  phase and the tidy pass run as before. The cleanup phase reuses the same processes (a new command), and the
+  parent accepts a shrink only if it still beats the best (`clean` messages).
+- Cleanup and `--all-nonmatching` resume from `summary.csv` are unchanged. A worker that dies is reported and
+  the rest continue.
+
+Scaling, `world/trafficmodels` 0x1A4150, `--time 90 --cleanup 0 --no-tidy --seed 1`. These ran while the
+background batch permuter was using the machine (about 30% of its 24 threads), so the absolute numbers are well
+below an idle machine's and only the comparison means anything:
+
+| `--jobs` | Threads (before), variants/s | Processes (after), variants/s |
+|---|---|---|
+| 4 | 3.1 | 4.0 |
+| 8 | 2.2 | 1.9 |
+| 16 | 2.5 | 2.9 |
+
+The remaining limit under that load was the toolchain itself, not Python. A bare loop of N threads calling
+`B3Adapter.evaluate` (compile + link, no search work at all) reached 1.0 builds/s at N=1, 1.4 at 4, 2.0 at 8 and
+3.2 at 16, and the compile time of one build rose from 0.58 s to 2.2 s: concurrent CL/Link processes slow each
+other down on this machine. The process version matches that ceiling (2.9/s of 3.2/s at 16). Re-measure on an
+idle machine for the real gain; run the bare-build loop first to see the ceiling.
+
 ## Validation (2026-10-03, seed 1, 24 workers)
 
 Scores are `harness.score` values.
