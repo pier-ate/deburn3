@@ -110,7 +110,6 @@ These were carried over from the wave and consolidation notes. They haven't been
 - vehiclephysics: 0x132D10, 0x134AC0.
 
 **Tooling:**
-- The permuter should read `// HARNESS-LINK:` lines from drivers. It calls link_dll directly (esc9 follow-up).
 - harness/progress should read `// FUNCTION:` annotations from included headers;
 - the Phase 2 item "function ID databases from the XDK libs" is still open;
 - the toolchain slows under concurrency on P/E cores (user decision: leave it).
@@ -167,7 +166,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
 - **Escalation esc9 (Opus, 114 calls, 12.3M re-read): +2 (0x158920, 0xF3000), plus the global inlining budget.**
   - **Finding:** VC7.1's LTCG inliner has one budget for the whole program. Loop call sites are inlined first; the full game runs out, so mid-size inline helpers are called out of line at the other sites. A small harness never runs out. It was shown with `/d2:-inlT<n>` and with 1,500 extra loop call sites.
-  - **Recipe:** a driver line `// HARNESS-LINK: /d2:-inlT<n>`, with n chosen by `tools/inlsweep.py`. harness.py reads it; the permuter doesn't yet.
+  - **Recipe:** a driver line `// HARNESS-LINK: /d2:-inlT<n>`, with n chosen by `tools/inlsweep.py`. harness.py and the permuter both read it; the permuter's start score agrees with the harness (0x135DC0: 20).
   - Five drivers carry it. The 0xA2640 group needs a joint fix, because a low enough T loses 3 matches elsewhere in that TU.
   - The final full link should reproduce this by itself.
 - **Batch p32_fe (Sonnet, 5 functions, capped): 3/5.** C_vt_003ABE6C is 2/3 and C_vt_003AC0C8 1/2. Cost: 64 calls.
