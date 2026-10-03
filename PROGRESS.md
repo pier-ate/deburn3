@@ -162,6 +162,9 @@ These were carried over from the wave and consolidation notes. They haven't been
   - TUs: C_vt_003ABF4C 2/2, screens_027 2/3, C_vt_003ABE9C 2/3, C_vt_003AC0B8 1/2.
   - Cost: 98 calls.
   - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
+- **Measured cost of the mid-size batches:** 1.1M, 2.6M and 2.3M re-read tokens per match.
+  - Costreport's "search" bucket (41–60%) was mostly mislabelled. It included about 25 turns per batch of agents running their own wrapper scripts (`blk.py`, `show.py`, `sm.py`) to cut harness `--show` output down to one function.
+  - **Fix:** `tools/tryfn.py 0x<va>` and `harness.py --only`. RULES.md and the ctxpack run line now point at tryfn.
 - **progress.py:**
   - prints `DRIFT` lines for functions annotated as matching whose harness result differs;
   - filtered runs now merge into build/progress.json instead of overwriting it.
