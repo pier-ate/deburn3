@@ -4,6 +4,7 @@
 #include "frontend/fesprite.h"
 #include "frontend/C_vt_003AB5D8.h"
 #include "core/conv.h"
+#include "render/eatrax.h"      // CFont
 
 // FUNCTION: 0x001c1610
 // Frees a root node: its children first, then the node itself from its parent's list into the pool.
@@ -69,4 +70,121 @@ void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data)
     spr.SetImage(&pos, &data->pivot, &data->size, &data->colour, data->texture, &data->uv0,
                  &data->uv1, 0);
     *out = spr.size;
+}
+
+// FUNCTION: 0x001c0fe0
+float MeasureFontAdvance(const CFont *font, const unsigned short *text)
+{
+    float w = font->Find(*text)->advance;
+    for (text++; *text; text++)
+        w = font->Find(*text)->advance + w;
+    return font->texSize.x * w;
+}
+
+// FUNCTION: 0x001c1530
+CFeNode *CFeNode::AddChild()
+{
+    CFeBlock *block = kids.heap->freeList;
+    if (block) {
+        kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        kids.used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->parent = this;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+// FUNCTION: 0x001c15a0
+CFeNode *CFeNode::AddChildAt(const CVec2 *pos, const CVec2 *size, const CVec4 *colour)
+{
+    CFeBlock *block = kids.heap->freeList;
+    if (block) {
+        kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        kids.used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = this;
+    n->pos = *pos;
+    n->size = *size;
+    n->colour = *colour;
+    return n;
+}
+
+// FUNCTION: 0x001c1930
+// Draw callback of a plain coloured rectangle sprite.
+void Draw2DSprite(CFeSprite *spr, void *ctx)
+{
+    CVec2 rect[2];
+    rect[0] = spr->pos;
+    rect[1] = CVec2(spr->pos.x + spr->size.x, spr->pos.y + spr->size.y);
+    CVec2 origin(0.0f, 0.0f);
+    Draw2DFlatRects(rect, &spr->colour, &origin, 1);
+}
+
+// FUNCTION: 0x001c1bf0
+void CFeSpriteDef::SetupStyledText(float u0, float u1, float height, int style, const unsigned short *text, const CVec2 *scale,
+                                   const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
+                                   CFont *font)
+{
+    SetupFontText(font, anchor, pivot, colour, text, g_2dTextDraw[style], height);
+    CVec2 ts(scale->x / size.x, scale->y / size.y);
+    textScale = *(CFeTextScale *)&ts;
+}
+
+// FUNCTION: 0x001c1c50
+void CFeSpriteDef::SetupCaptionText(float u0, float u1, float height, const unsigned short *text, const CVec4 *colour,
+                                    const CVec2 *anchor, const CVec2 *pivot, CFont *font,
+                                    int extra)
+{
+    SetupFontText(font, anchor, pivot, colour, text, DrawFeCaptionText, height);
+    CVec2 ts(1.0f / size.x, 1.0f / size.y);
+    textScale = *(CFeTextScale *)&ts;
+    *(int *)&m_2C = extra;
+}
+
+// FUNCTION: 0x001c4ee0
+void CFeSpriteDef::SetupStyledTextB(float u0, float u1, float height, int style, const unsigned short *text, const CVec2 *scale,
+                                    const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
+                                    CFont *font)
+{
+    SetupFontText(font, anchor, pivot, colour, text, g_2dTextDrawB[style], height);
+    CVec2 ts(scale->x / size.x, scale->y / size.y);
+    textScale = *(CFeTextScale *)&ts;
+}
+
+// FUNCTION: 0x001c4f40
+void CFeSpriteDef::SetupCaptionTextB(float u0, float u1, float height, const unsigned short *text, const CVec4 *colour,
+                                     const CVec2 *anchor, const CVec2 *pivot, CFont *font,
+                                     int extra)
+{
+    SetupFontText(font, anchor, pivot, colour, text, DrawFeCaptionTextB, height);
+    CVec2 ts(1.0f / size.x, 1.0f / size.y);
+    textScale = *(CFeTextScale *)&ts;
+    *(int *)&m_2C = extra;
 }

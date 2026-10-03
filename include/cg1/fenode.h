@@ -21,6 +21,10 @@ struct CFeNode
 
     void FreeChildren();                // 0x001C1740 (this=ECX, recursive)
     void ApplyClip(const CVec2 *clip);  // 0x001C1670 (this=ECX, ret 4)
+    // 0x001C1530 (this=EDX): takes a block from the free list as a new child at (0,0), size 1,1, white.
+    CFeNode *AddChild();
+    // 0x001C15A0 (this=EDX, pos=EDI, size=ESI, colour on the stack, ret 4): the same with values.
+    CFeNode *AddChildAt(const CVec2 *pos, const CVec2 *size, const CVec4 *colour);
 };
 
 struct CFeSpriteDef;
@@ -47,5 +51,13 @@ struct CFeIconData
 };
 // 0x001C4A00: cell text draw callback; out gets the size the icon sprite ended up with.
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data);
+
+// 0x001C0FE0 (font=EDI, text=EDX, result XMM0): the summed glyph advances of a zero-terminated
+// string, scaled by the font's texture size.
+struct CFont;
+float MeasureFontAdvance(const CFont *font, const unsigned short *text);
+
+// 0x001C75C0 (rects=EAX, colour=ECX, origin and count on the stack): untextured rectangles.
+void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count);
 
 #endif

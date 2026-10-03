@@ -93,7 +93,9 @@ struct CFeSpriteDef
 
     // 0x1C1BF0 / 0x1C4EE0 (render2d_005): SetupFontText with draw = g_2dTextDraw[style] (B: the
     // g_2dTextDrawB set), then textScale = *scale / size. this on the stack, style=EAX, text=EDX,
-    // scale=EDI, the rest on the stack (ret 0x14).
+    // scale=EDI, the rest on the stack (ret 0x14). The height reaches SetupFontText in XMM2
+    // straight from the caller: declared as a third float after two unused leading floats (LTCG
+    // gives the first two XMM0/XMM1, the third XMM2).
     void SetupStyledText(float u0, float u1, float height, int style, const unsigned short *text, const CVec2 *scale,
                          const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, CFont *font);
     void SetupStyledTextB(float u0, float u1, float height, int style, const unsigned short *text, const CVec2 *scale,
