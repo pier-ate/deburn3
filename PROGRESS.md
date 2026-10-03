@@ -42,7 +42,8 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
-- **Sonnet batches** (the first with tryfn and the stricter budget): `p25_hud` (9, hud_008/hud_012/strikeout).
+- **Sonnet batches** (the first with tryfn and the stricter budget): `p25_hud` (9, hud_008/hud_012/strikeout), `p28_net` (10, C_vt_003AC6E8/net_001), `p29_gm` (10, gamemodes_007/gamemodes_013).
+- **Escalation esc8 (Opus, about 120-call cap):** the shared FeSetPrompt inline. It's the last difference in about 13 prompt callbacks after esc7.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
@@ -67,9 +68,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 These were carried over from the wave and consolidation notes. They haven't been re-verified since; check each one before doing the work, because a later batch may already have done it.
 
 **Escalation queue** (`build/escalation_queue.txt`):
-- **FeSetPrompt** (include/frontend/online/onlinefe.h), the last difference in about 12 prompt callbacks after esc7:
-  - declare `button2` before `button1`;
-  - the `mov ecx,0x550DA0` this-load and the EDX g_textBank load probably come from the SetPromptTexts (0xCBE40) declaration or stand-in.
 - **C_vt_003AC6F8 driver symbol lookups:** 0x1B9050 and 0x1B9070 are ambiguous, and one symbol is not found. Fix the TARGET substrings in the driver.
 - **esc7 triage:**
   - 0xD3AD0 and 0x69340 are plain R7b (ALIGN_NEED in the callee stand-ins);
@@ -163,6 +161,7 @@ These were carried over from the wave and consolidation notes. They haven't been
   - TUs: C_vt_003ABF4C 2/2, screens_027 2/3, C_vt_003ABE9C 2/3, C_vt_003AC0B8 1/2.
   - Cost: 98 calls.
   - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
+- **costreport:** shell edits (python heredocs, `sed -i`, `cat >`) were being counted as "search". Re-classified, mid-size cost is mostly real edit-and-test iteration (docs/research/inference-cost.md section 8).
 - **Batch p27_race (Sonnet, mid-size): 5/10.** race_001 is 12/20 and race_003 9/13. Cost: 94 calls. The false start 0x164270 (inside 0x164200) was dropped.
 - **Drift resolved: none of it was a regression.**
   - `tools/driftbisect.py` (binary search in scratch worktrees, validated by reproducing C_vt_003AC6F8's 64/80 at 2e92ce9) showed all 43 differing functions already failing at their last edit. They were annotations that never held: 19 TUs, mostly from the wave-4 commit saved at the session limit.
