@@ -1,0 +1,256 @@
+"""Source permuter for NONMATCHING functions: random source mutations plus hill-climbing against the LTCG
+harness. No model calls; runs unattended.
+
+usage:
+  python tools/permuter.py <tu> <va> [--time 600] [--iters N] [--jobs N] [--seed S] [--apply]
+  python tools/permuter.py --all-nonmatching [--max-size 0x200] [--time-per 300] [--jobs N] [--apply]
+  python tools/permuter.py --list-mutations
+
+  <tu>  src/world/trafficmodels.cpp, world/trafficmodels or just trafficmodels (if unique)
+  <va>  the function's `// FUNCTION:` address
+
+In the spirit of decomp-permuter (github.com/simonlindholm/decomp-permuter). The generic core (C/C++ statement
+tree, mutators, search) is tools/permuter_core/; this file is the Burnout 3 adapter: each candidate is compiled
+and linked the way tools/progress.py does it (the TU plus harness/<tu>.drv.cpp and harness/<tu>.*.cpp, /GL and
+/LTCG) and scored with harness.score() (weighted instruction edit distance, 0 = MATCH).
+
+Each worker compiles its own copy of the TU in build/permuter/<tu>__<va>/w<N>/, with the TU's directory on
+the include path so its quoted #includes still resolve. The driver and stand-in objects and the CRT stub
+library are built once per run and shared. src/ is never written, except by --apply on an exact MATCH: the
+function body is replaced (comments inside that body are lost), NONMATCHING is dropped from the annotation,
+and the TU is re-checked with the full harness; if any function that matched before no longer does (or the
+target doesn't), the file is restored.
+
+Outputs in build/permuter/<tu>__<va>/: best.cpp (the full TU with the best variant), match.cpp (on a match),
+best.diff.txt (harness side-by-side for the best), history.csv, log.txt, result.json. Batch mode also writes
+build/permuter/summary.csv. A match is per-function harness evidence only.
+"""
+import argparse
+import csv
+import glob
+import os
+import re
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(__file__))
+import harness  # noqa: E402
+from permuter_core import MUTATORS, Adapter, BuildFailed, Options, Search  # noqa: E402
+from permuter_core.source import Func  # noqa: E402
+from xbe import Xbe  # noqa: E402
+
+ROOT = harness.ROOT
+FLAGS = "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL"
+OUT = os.path.join(ROOT, "build", "permuter")
+
+
+def resolve_tu(arg):
+    a = arg.replace("\\", "/")
+    a = a[len("src/"):] if a.startswith("src/") else a
+    a = a[:-4] if a.endswith(".cpp") else a
+    if os.path.exists(os.path.join(ROOT, "src", a + ".cpp")):
+        return a
+    hits = glob.glob(os.path.join(ROOT, "src", "**", os.path.basename(a) + ".cpp"), recursive=True)
+    if len(hits) == 1:
+        return os.path.relpath(hits[0], os.path.join(ROOT, "src"))[:-4].replace("\\", "/")
+    raise SystemExit(f"cannot resolve TU {arg!r}: {len(hits)} candidates")
+
+
+def annotation(text, va):
+    m = re.search(r"//\s*FUNCTION:\s*0x0*%x\b[^\n]*" % va, text, re.I)
+    if not m:
+        raise SystemExit(f"no // FUNCTION: {va:#x} annotation")
+    return m
+
+
+class B3Adapter(Adapter):
+    """Burnout 3 harness: MSVC 7.1 /GL + /LTCG DLL with the TU's driver and stand-ins, scored against the XBE."""
+
+    fixed_statements = (r"CONV_",)          # include/core/conv.h pins: no code, keep in place
+
+    def __init__(self, tu, va):
+        self.tu, self.va = tu, va
+        self.name = f"{tu} {va:#x}"
+        self.src = os.path.normpath(os.path.join(ROOT, "src", tu + ".cpp"))
+        base = os.path.normpath(os.path.join(ROOT, "harness", tu))
+        drv = base + ".drv.cpp"
+        extras = sorted(glob.glob(base + ".*.cpp"))
+        self.others = ([drv] if os.path.exists(drv) else []) + [e for e in extras if e != drv]
+        self.symbol = next((n for v, n in harness.find_targets([self.src]) if int(v, 16) == va), None)
+        if self.symbol is None:
+            raise SystemExit(f"{va:#x}: not a FUNCTION target of {self.src}")
+        self.include_dir = os.path.dirname(self.src)
+
+    def source(self):
+        return open(self.src, encoding="utf-8", newline="").read()
+
+    def anchor(self, text):
+        return annotation(text, self.va).end()
+
+    def type_sources(self):
+        return glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True) + [self.src]
+
+    def setup(self, outdir):
+        common = os.path.join(outdir, "common")
+        os.makedirs(common, exist_ok=True)
+        try:
+            self.support = harness.build_support(common)
+            self.other_objs = [harness.compile_obj(f, FLAGS, os.path.join(common, f"case{i + 1}.obj"))
+                               for i, f in enumerate(self.others)]
+        except harness.BuildError as e:
+            raise SystemExit(f"driver/stand-ins fail to build:\n{e}")
+        orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+        starts = harness.original_function_starts()
+        va = self.va
+        self.orig_ins = harness.func_insns(orig.read_va(va, 4096), va, next((f for f in starts if f > va), None))
+        self.orig_img = (orig.base, orig.base + orig.hdr["size_image"])
+
+    def evaluate(self, text, workdir, show=False):
+        os.makedirs(workdir, exist_ok=True)
+        src = os.path.join(workdir, os.path.basename(self.src))
+        for attempt in range(20):     # a virus scanner or a lingering cl.exe can hold the file for a moment
+            try:
+                with open(src, "w", encoding="utf-8", newline="") as f:
+                    f.write(text)
+                break
+            except PermissionError:
+                time.sleep(0.1 * (attempt + 1))
+        else:
+            raise BuildFailed(f"cannot write {src}")
+        t0 = time.perf_counter()
+        try:
+            obj = harness.compile_obj(src, FLAGS, os.path.join(workdir, "case.obj"), extra_includes=[self.include_dir])
+            t1 = time.perf_counter()
+            # link order as tools/progress.py: the TU first, then the driver, then the other stand-ins
+            dll, mapf = harness.link_dll([obj] + self.other_objs, self.support, FLAGS, workdir)
+        except harness.BuildError as e:
+            raise BuildFailed(str(e))
+        t2 = time.perf_counter()
+        base, tva, code = harness.pe_text(dll)
+        syms = harness.map_symbols(mapf)
+        cand = [s for s in syms if self.symbol in s]
+        if len(cand) != 1:
+            raise BuildFailed(f"symbol {self.symbol}: {len(cand)} candidates")
+        sva = syms[cand[0]]
+        starts = sorted(set(syms.values()))
+        n = harness.func_insns(code[sva - tva:], sva, next((v for v in starts if v > sva), None))
+        new_img = (base, base + 0x1000000)
+        sc = harness.score(self.orig_ins, n, self.orig_img, new_img)
+        t3 = time.perf_counter()
+        diff = None
+        if show:
+            import contextlib
+            import io
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                ok = harness.compare(self.orig_ins, n, self.orig_img, new_img, True)
+            diff = buf.getvalue() + f"{'MATCH' if ok else 'differs'}  score {sc}\n"
+        return sc, {"compile": t1 - t0, "link": t2 - t1, "score": t3 - t2}, diff
+
+    def apply(self, text, say):
+        """Write the matching body to src/<tu>.cpp (annotation without NONMATCHING), re-check the TU with the
+        harness, and restore the file if anything that matched before (or the target) doesn't match."""
+        import progress
+        orig = self.source()
+        before = progress.run_one(self.src)[1]
+        body = Func(text, self.anchor(text)).body
+        m = annotation(orig, self.va)
+        f = Func(orig, m.end())
+        new = f.with_body(body)
+        ann = re.sub(r"\s*\(NONMATCHING[^)]*\)?.*$", "", m.group())
+        new = new[:m.start()] + ann + new[m.end():]
+        with open(self.src, "w", encoding="utf-8", newline="") as fh:
+            fh.write(new)
+        _, after, err = progress.run_one(self.src)
+        lost = sorted(v for v, r in before.items() if r == "MATCH" and after.get(v) != "MATCH")
+        if err or lost or after.get(self.va) != "MATCH":
+            with open(self.src, "w", encoding="utf-8", newline="") as fh:
+                fh.write(orig)
+            why = (f"regressed {', '.join(f'{v:#x}' for v in lost)}" if lost else "build error" if err
+                   else "target not MATCH in the full TU run")
+            say(f"--apply: restored src/{self.tu}.cpp ({why})")
+            return False
+        n_b = sum(r == "MATCH" for r in before.values())
+        n_a = sum(r == "MATCH" for r in after.values())
+        say(f"--apply: wrote src/{self.tu}.cpp; TU {n_b}/{len(before)} -> {n_a}/{len(after)} matched, no regressions")
+        return True
+
+
+def outdir_for(tu, va):
+    return os.path.join(OUT, f"{tu.replace('/', '__')}__{va:#x}")
+
+
+def nonmatching_targets(max_size):
+    """(size, va, tu) of every live `// FUNCTION: ... NONMATCHING` annotation in src/, smallest first."""
+    sizes = {}
+    fcsv = os.path.join(ROOT, "build", "map", "functions.csv")
+    if os.path.exists(fcsv):
+        sizes = {int(r["va"], 16): int(r["size"]) for r in csv.DictReader(open(fcsv))}
+    out = []
+    for p in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):
+        text = open(p, encoding="utf-8", errors="replace").read()
+        live = re.sub(r"^#if 0\b.*?^#endif", "", text, flags=re.S | re.M)
+        for m in re.finditer(r"//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)[^\n]*NONMATCHING", live):
+            va = int(m.group(1), 16)
+            sz = sizes.get(va, 1 << 30)
+            if sz <= max_size:
+                out.append((sz, va, os.path.relpath(p, os.path.join(ROOT, "src"))[:-4].replace("\\", "/")))
+    return sorted(out)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("tu", nargs="?")
+    ap.add_argument("va", nargs="?")
+    ap.add_argument("--time", type=float, default=600, help="seconds for one function (default 600)")
+    ap.add_argument("--iters", type=int, default=0, help="also stop after this many evaluated variants")
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4, help="parallel workers (default cpu_count)")
+    ap.add_argument("--seed", type=int)
+    ap.add_argument("--apply", action="store_true", help="write an exact MATCH back into src/ (re-checked, restored on regression)")
+    ap.add_argument("--restart", type=int, default=40, help="non-improving steps before a worker restarts from the best (40)")
+    ap.add_argument("--weights", help="override mutation weights, name=w,name=w (0 disables; see --list-mutations)")
+    ap.add_argument("--cleanup", type=float, default=-1,
+                    help="seconds for the shrink phase after an improvement (default: 25%% of --time, 20-120s; 0 = off)")
+    ap.add_argument("--report-every", type=float, default=30, help="seconds between progress lines")
+    ap.add_argument("--all-nonmatching", action="store_true", help="batch over every NONMATCHING function, smallest first")
+    ap.add_argument("--max-size", default="0x200", help="batch: largest function size (functions.csv), default 0x200")
+    ap.add_argument("--time-per", type=float, default=300, help="batch: seconds per function (default 300)")
+    ap.add_argument("--list-mutations", action="store_true")
+    a = ap.parse_args()
+    if a.list_mutations:
+        for k, (f, w) in MUTATORS.items():
+            print(f"{k:16} {w:3}  {f.__doc__}")
+        return
+    opts = Options(time=a.time_per if a.all_nonmatching else a.time, iters=a.iters, jobs=a.jobs, seed=a.seed,
+                   restart=a.restart, weights=a.weights, report_every=a.report_every, apply=a.apply,
+                   cleanup=a.cleanup)
+    if a.all_nonmatching:
+        targets = nonmatching_targets(int(a.max_size, 0))
+        print(f"{len(targets)} NONMATCHING functions <= {a.max_size}, {a.time_per:.0f}s each")
+        os.makedirs(OUT, exist_ok=True)
+        cols = ["va", "tu", "size", "start_score", "best_score", "matched", "iterations", "compile_failures",
+                "seconds", "error"]
+        rows = []
+        for sz, va, tu in targets:
+            try:
+                r = Search(B3Adapter(tu, va), outdir_for(tu, va), opts).run()
+            except (SystemExit, ValueError) as e:
+                r = dict(error=str(e)[:200])
+            r.update(va=f"{va:#x}", tu=tu, size=sz, matched="yes" if r.get("matched") else "no")
+            rows.append(r)
+            with open(os.path.join(OUT, "summary.csv"), "w", newline="") as f:
+                w = csv.DictWriter(f, cols, extrasaction="ignore")
+                w.writeheader()
+                w.writerows(rows)
+        print(f"{sum(r['matched'] == 'yes' for r in rows)}/{len(rows)} matched; build/permuter/summary.csv")
+        return
+    if not a.tu or not a.va:
+        ap.error("give <tu> <va>, --all-nonmatching or --list-mutations")
+    tu = resolve_tu(a.tu)
+    va = int(a.va, 16)
+    r = Search(B3Adapter(tu, va), outdir_for(tu, va), opts).run()
+    sys.exit(0 if r.get("matched") else 1)
+
+
+if __name__ == "__main__":
+    main()

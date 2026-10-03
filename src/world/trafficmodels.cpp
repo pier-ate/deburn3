@@ -379,14 +379,22 @@ void CTrafficNode::StepLinks(int a, int b)
     }
 }
 
-// FUNCTION: 0x001a5880 (NONMATCHING the original pushes `this` for AdvanceLink before the frozen-flag branch (push esi; jne); mine pushes it after the join; 3 lines differ; tried: ternary, local step, if-override, reversed test, member vs stdcall callee, while loop)
+// FUNCTION: 0x001a5880
+// Found by tools/permuter.py: the frozen-flag step is an if/else that repeats the whole AdvanceLink call. A
+// ternary argument evaluates the branch first and pushes `this` after the join; the original pushes it before.
 void CTrafficNode::UpdateLinks(bool all, int a, int b, float c, bool flag)
 {
     if (all) {
-        for (int i = 0; i < m_links->numLinks; i++)
-            AdvanceLink(this, i, g_trafficFrozenFlag ? kTrafficFixedStep : c);
+        for (int i = 0; i < m_links->numLinks; i++) {
+            if (g_trafficFrozenFlag) {
+                AdvanceLink(this, i, kTrafficFixedStep);
+            } else {
+                AdvanceLink(this, i, c);
+            }
+        }
     } else if (m_scripted || !flag) {
-        for (int i = 0; i < m_links->numLinks; i++)
+        for (int i = 0; i < m_links->numLinks; i++) {
             StepLink(i, a, b, c);
+        }
     }
 }

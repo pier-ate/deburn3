@@ -119,6 +119,17 @@ An identical member function called directly got `this` in EAX and its argument 
 kept `thiscall` (ECX plus a stack argument, `ret 4`). The game itself relies on this: virtual methods and
 callbacks always use standard conventions. Harness stand-ins use it through `harness/common/pin.h`.
 
+## Rules found by the permuter (`permuter.md`)
+
+- **A ternary call argument and a call repeated per branch are different code.** In `f(this, i, flag ? k : c)`,
+  the branch is evaluated before any push. `if (flag) f(this, i, k); else f(this, i, c);` lets the compiler
+  push the shared arguments before the test. The second form fixed 0x1A5880, CTrafficNode::UpdateLinks. It's
+  the same rule as r3_cg1's "repeat the whole Send call per branch".
+- **A pointer copy can change store scheduling.** 0x1A4420 matched only with a chained row-0 store
+  (`dst->row[0].v = t.v = …`) together with a copied row pointer (`CVec4 *a = dst->row; CVec4 *b = a;
+  b[1].v = t.v;`). Each one alone still differs by 3 lines. This is unexplained, and the source shape is
+  probably not the original's.
+
 ## More rules (from `flags-investigation.md`, 15 more functions matched)
 
 - **x87 code doesn't mean `/Op`.** The game's float `abs`, `floor`, `atan` and so on are **inline-asm

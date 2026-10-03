@@ -61,6 +61,7 @@ python tools/blobrelink.py && python tools/xbe_finalize.py build/phase3/blob/def
 python tools/relocs.py && python tools/delink.py   # delinked relink: every reloc recomputed by the linker; must stay byte-identical
 python tools/libmatch.py orig/default.xbe sdk/xdk5849/XDK/xbox/lib/dsound.lib --data --symbols build/hits.csv  # locate library code/data in the XBE
 python tools/harness.py research/phase1/harness/case01_raceobj.cpp --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL" --show
+python tools/permuter.py world/trafficmodels 0x1A5880 --time 600   # unattended source permuter for a NONMATCHING function (--apply, --all-nonmatching; docs/research/permuter.md)
 ```
 
 `harness.py` is the per-function matching loop. A case file lists `// TARGET 0x<va> <map-symbol-substring>` lines and defines an exported `extern "C" HarnessEntry` that calls the targets **the way the original call sites do**; under LTCG, call sites affect the callee's code. It compiles with `/GL`, links a DLL with `/LTCG`, and diffs instructions while masking addresses. The exit code is 0 only if every target matches. Read `docs/research/ltcg-matching.md` before writing cases.

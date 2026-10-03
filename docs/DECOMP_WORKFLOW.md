@@ -122,7 +122,9 @@ shapes the caller's code.
 
 ## When it won't match
 
-After a reasonable number of attempts (about 15 variations), leave the best attempt in place. Mark
+After a reasonable number of attempts (about 15 variations), leave the best attempt in place.
+For a near-miss, run `python tools/permuter.py <tu> 0x<va> --time 600`. It is an unattended random search over
+source shapes (`docs/research/permuter.md`). Mark
 the annotation `// FUNCTION: 0x<va>  (NONMATCHING: <what differs>)` (the harness still compiles and compares it) and move on. Record anything
 learned in `docs/research/ltcg-matching.md`.
 

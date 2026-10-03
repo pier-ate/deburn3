@@ -14,7 +14,7 @@ The current status comes first, followed by a dated log of session milestones (n
 | 5. The final link | ⏳ |
 
 **Matched in harness (research cases):** 22 real game functions (7 Phase 1 + 15 from the flags investigation).
-**Matched in `src/` (`tools/progress.py`, harness evidence only):** 380 / 491 attempted; 8.72% of 4,358 game functions; 54,123 / 1,755,448 bytes (3.08%). **Whole-program LTCG link (`tools/ltcgfull.py`):** 202 / 491. Nothing is proven byte-identical until the final full-link SHA-1. **In the build:** 0 (no build yet).
+**Matched in `src/` (`tools/progress.py`, harness evidence only):** 1,122 / 1,521 attempted (2026-10-03); 25.75% of 4,358 game functions; 145,943 / 1,755,448 bytes (8.31%). **Whole-program LTCG link (`tools/ltcgfull.py`):** 202 / 491. Nothing is proven byte-identical until the final full-link SHA-1. **In the build:** 0 (no build yet).
 
 ### Phase 1 checklist
 
@@ -220,6 +220,13 @@ byte-identity.
    `python tools/progress.py`; update the status line above and the session log below.
 
 ## Log
+
+### 2026-10-03: Source permuter
+
+- Added `tools/permuter.py`, an unattended source permuter that makes no model calls. Its generic core is in `tools/permuter_core/`: a C/C++ statement tree, 25 weighted mutators, and hill-climbing with restarts and a cleanup phase. A Burnout 3 adapter compiles each variant with the TU's driver and stand-ins, as `progress.py` does. `harness.py` gains `--score <va>`, a weighted instruction edit distance where 0 means MATCH, and its build was split into `compile_obj`, `build_support` and `link_dll` (behaviour unchanged). Docs: `docs/research/permuter.md`.
+- Throughput: about 0.28 s per cycle on one worker; it saturates at about 14–18 variants/s from 12 workers up.
+- Validation: 0x1A5880 and 0x1A4420 (`trafficmodels`) reached harness MATCH, and 0x1A5880 was applied (`trafficmodels` 14 → 15 of 25, no regressions). 0x14FC30 went from 22 to 11 and 0x1BC310 from 26 to 22. 0x1BC250 and 0x2AEA0 didn't move. The 0x1A4420 match needs an odd pointer copy, so it was left in `build/permuter/` for review.
+
 
 ### 2026-10-01: Session 1, Phase 2 exit gate
 

@@ -44,62 +44,86 @@ md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 md.detail = True
 
 
-def build(cases, flags, outdir):
-    os.makedirs(outdir, exist_ok=True)
-    dll = os.path.join(outdir, "case.dll")
-    mapf = os.path.join(outdir, "case.map")
-    objs = []
-    for i, case in enumerate(cases):
-        obj = os.path.join(outdir, f"case{i}.obj" if i else "case.obj")
-        r = xdk.run("cl", ["/nologo", "/c", *shlex.split(flags), "/D_XBOX", "/DNDEBUG",
-                           f"/I{os.path.join(ROOT, 'include')}", f"/I{os.path.join(ROOT, 'harness')}", case, f"/Fo{obj}"],
-                    capture_output=True, text=True)
-        if r.returncode:
-            sys.exit(r.stdout + r.stderr)
-        objs.append(obj)
-    # CRT symbols the compiler references implicitly (we link with /NODEFAULTLIB). They go in a .lib, one
-    # object per stub, so a stub is pulled in only when unresolved and a case's own definition wins.
-    stubs = {
-        "fltused": "int _fltused = 0x9875;\n",
-        "purecall": "int __cdecl _purecall(void) { return 0; }\n",
-        "ftol2": "long __cdecl _ftol2(void) { return 0; }\n",
-        "chkstk": "void __cdecl _chkstk(void) { }\n",
-        # The CRT's 64-bit helpers are undecorated (__allmul etc.), take two __int64s on the stack and pop
-        # them (ret 16); the *dvrm ones return quotient in EDX:EAX and remainder in EBX:ECX.
-        "allmul": "__declspec(naked) void _allmul(void) { __asm ret 16 }\n",
-        "alldiv": "__declspec(naked) void _alldiv(void) { __asm ret 16 }\n",
-        "allrem": "__declspec(naked) void _allrem(void) { __asm ret 16 }\n",
-        "aulldiv": "__declspec(naked) void _aulldiv(void) { __asm ret 16 }\n",
-        "aullrem": "__declspec(naked) void _aullrem(void) { __asm ret 16 }\n",
-        "alldvrm": "__declspec(naked) void _alldvrm(void) { __asm ret 16 }\n",
-        "aulldvrm": "__declspec(naked) void _aulldvrm(void) { __asm ret 16 }\n",
-        "allshl": "__declspec(naked) void _allshl(void) { __asm ret }\n",
-        "allshr": "__declspec(naked) void _allshr(void) { __asm ret }\n",
-        "aullshr": "__declspec(naked) void _aullshr(void) { __asm ret }\n",
-        "atexit": "int __cdecl atexit(void (__cdecl *f)(void)) { return f != 0; }\n",
-        "memset": "void *__cdecl memset(void *d, int c, unsigned n) { char *p = (char *)d; while (n--) *p++ = (char)c; return d; }\n",
-        "memcpy": "void *__cdecl memcpy(void *d, const void *s, unsigned n) { char *p = (char *)d; const char *q = (const char *)s; while (n--) *p++ = *q++; return d; }\n",
-    }
+class BuildError(Exception):
+    """A compile, lib or link step failed; the message is the tool's output."""
+
+
+def compile_obj(src, flags, obj, extra_includes=()):
+    """Compile one source file to an object (raises BuildError). `extra_includes` go before the standard
+    include/ and harness/ paths (tools/permuter.py uses it for a TU copied out of src/)."""
+    r = xdk.run("cl", ["/nologo", "/c", *shlex.split(flags), "/D_XBOX", "/DNDEBUG",
+                       *[f"/I{d}" for d in extra_includes],
+                       f"/I{os.path.join(ROOT, 'include')}", f"/I{os.path.join(ROOT, 'harness')}", src, f"/Fo{obj}"],
+                capture_output=True, text=True)
+    if r.returncode:
+        raise BuildError(r.stdout + r.stderr)
+    return obj
+
+
+# CRT symbols the compiler references implicitly (we link with /NODEFAULTLIB). They go in a .lib, one
+# object per stub, so a stub is pulled in only when unresolved and a case's own definition wins.
+CRT_STUBS = {
+    "fltused": "int _fltused = 0x9875;\n",
+    "purecall": "int __cdecl _purecall(void) { return 0; }\n",
+    "ftol2": "long __cdecl _ftol2(void) { return 0; }\n",
+    "chkstk": "void __cdecl _chkstk(void) { }\n",
+    # The CRT's 64-bit helpers are undecorated (__allmul etc.), take two __int64s on the stack and pop
+    # them (ret 16); the *dvrm ones return quotient in EDX:EAX and remainder in EBX:ECX.
+    "allmul": "__declspec(naked) void _allmul(void) { __asm ret 16 }\n",
+    "alldiv": "__declspec(naked) void _alldiv(void) { __asm ret 16 }\n",
+    "allrem": "__declspec(naked) void _allrem(void) { __asm ret 16 }\n",
+    "aulldiv": "__declspec(naked) void _aulldiv(void) { __asm ret 16 }\n",
+    "aullrem": "__declspec(naked) void _aullrem(void) { __asm ret 16 }\n",
+    "alldvrm": "__declspec(naked) void _alldvrm(void) { __asm ret 16 }\n",
+    "aulldvrm": "__declspec(naked) void _aulldvrm(void) { __asm ret 16 }\n",
+    "allshl": "__declspec(naked) void _allshl(void) { __asm ret }\n",
+    "allshr": "__declspec(naked) void _allshr(void) { __asm ret }\n",
+    "aullshr": "__declspec(naked) void _aullshr(void) { __asm ret }\n",
+    "atexit": "int __cdecl atexit(void (__cdecl *f)(void)) { return f != 0; }\n",
+    "memset": "void *__cdecl memset(void *d, int c, unsigned n) { char *p = (char *)d; while (n--) *p++ = (char)c; return d; }\n",
+    "memcpy": "void *__cdecl memcpy(void *d, const void *s, unsigned n) { char *p = (char *)d; const char *q = (const char *)s; while (n--) *p++ = *q++; return d; }\n",
+}
+
+
+def build_support(outdir):
+    """The CRT stub library (support.lib) in outdir (raises BuildError)."""
     stub_objs = []
-    for name, body in stubs.items():
+    for name, body in CRT_STUBS.items():
         c = os.path.join(outdir, f"crt_{name}.c")
         o = os.path.join(outdir, f"crt_{name}.obj")
         with open(c, "w") as f:
             f.write("#pragma function(memset, memcpy)\n" + body)
         r = xdk.run("cl", ["/nologo", "/c", "/O1", c, f"/Fo{o}"], capture_output=True, text=True)
         if r.returncode:
-            sys.exit(r.stdout + r.stderr)
+            raise BuildError(r.stdout + r.stderr)
         stub_objs.append(o)
     support_obj = os.path.join(outdir, "support.lib")
     r = xdk.run("lib", ["/nologo", f"/OUT:{support_obj}", *stub_objs], capture_output=True, text=True)
     if r.returncode:
-        sys.exit(r.stdout + r.stderr)
+        raise BuildError(r.stdout + r.stderr)
+    return support_obj
+
+
+def link_dll(objs, support_obj, flags, outdir):
+    """Link the objects into outdir/case.dll with a map (raises BuildError)."""
+    dll = os.path.join(outdir, "case.dll")
+    mapf = os.path.join(outdir, "case.map")
     ltcg = ["/LTCG"] if "/GL" in flags else []
     r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:REF", *ltcg,
                          f"/MAP:{mapf}", f"/OUT:{dll}", *objs, support_obj], capture_output=True, text=True)
     if r.returncode:
-        sys.exit(r.stdout + r.stderr)
+        raise BuildError(r.stdout + r.stderr)
     return dll, mapf
+
+
+def build(cases, flags, outdir):
+    os.makedirs(outdir, exist_ok=True)
+    try:
+        objs = [compile_obj(case, flags, os.path.join(outdir, f"case{i}.obj" if i else "case.obj"))
+                for i, case in enumerate(cases)]
+        return link_dll(objs, build_support(outdir), flags, outdir)
+    except BuildError as e:
+        sys.exit(str(e))
 
 
 def pe_text(dll):
@@ -260,6 +284,67 @@ def compare(orig_ins, new_ins, orig_img, new_img, show):
     return ok
 
 
+# Score weights (tools/permuter.py). An instruction pair that differs only in operands (registers, displacements,
+# immediates) costs SCORE_OPERAND; one whose mnemonic or encoded length differs costs SCORE_MNEMONIC; an inserted
+# or deleted instruction costs SCORE_INDEL; each inconsistent address mapping costs SCORE_MAPPING.
+SCORE_OPERAND, SCORE_MNEMONIC, SCORE_INDEL, SCORE_MAPPING = 1, 3, 4, 2
+
+
+def score(orig_ins, new_ins, orig_img, new_img):
+    """Distance between two instruction lists: a weighted edit distance over the same address-masked
+    instruction text that compare() uses. 0 exactly when compare() reports MATCH."""
+    o_lo, o_hi = orig_ins[0].address, orig_ins[-1].address + orig_ins[-1].size
+    n_lo, n_hi = new_ins[0].address, new_ins[-1].address + new_ins[-1].size
+    a = [(text(i, o_lo, o_hi), i.mnemonic, i.size) for i in orig_ins]
+    b = [(text(i, n_lo, n_hi), i.mnemonic, i.size) for i in new_ins]
+    na, nb = len(a), len(b)
+    cache = {}
+
+    def sub(x, y):
+        k = (x, y)
+        c = cache.get(k)
+        if c is None:
+            if x[1] != y[1] or x[2] != y[2]:
+                c = SCORE_MNEMONIC
+            elif same(x[0], y[0], orig_img, new_img, []):
+                c = 0
+            else:
+                c = SCORE_OPERAND
+            cache[k] = c
+        return c
+
+    # Levenshtein with a traceback, so the address mapping check runs over the aligned equal pairs.
+    d = [[0] * (nb + 1) for _ in range(na + 1)]
+    for i in range(1, na + 1):
+        d[i][0] = i * SCORE_INDEL
+    for j in range(1, nb + 1):
+        d[0][j] = j * SCORE_INDEL
+    for i in range(1, na + 1):
+        di, dp, xi = d[i], d[i - 1], a[i - 1]
+        for j in range(1, nb + 1):
+            v = dp[j - 1] + sub(xi, b[j - 1])
+            u = dp[j] + SCORE_INDEL
+            if u < v:
+                v = u
+            u = di[j - 1] + SCORE_INDEL
+            if u < v:
+                v = u
+            di[j] = v
+    pairs, i, j = [], na, nb
+    while i and j:
+        c = sub(a[i - 1], b[j - 1])
+        if d[i][j] == d[i - 1][j - 1] + c:
+            if c == 0:
+                same(a[i - 1][0], b[j - 1][0], orig_img, new_img, pairs)
+            i, j = i - 1, j - 1
+        elif d[i][j] == d[i - 1][j] + SCORE_INDEL:
+            i -= 1
+        else:
+            j -= 1
+    fatal, _ = mapping_conflicts(pairs)
+    return d[na][nb] + SCORE_MAPPING * len(set(fatal))
+
+
 # "// FUNCTION: 0x<va> [symbol] [(NONMATCHING: note)]": the symbol is optional and must not start with "(".
 FUNC_RE = re.compile(r"//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)(?:[ \t]+(?!\()(\S+))?[^\n]*\n((?:[ \t]*//[^\n]*\n|[ \t]*\n)*)([^\n{;]*\()")
 
@@ -298,6 +383,9 @@ def main():
     ap.add_argument("--dump", action="append", default=[], metavar="SUBSTRING",
                     help="disassemble every built function whose map symbol contains SUBSTRING (stand-ins, callers, "
                          "HarnessEntry...) to see the convention LTCG chose; may be repeated")
+    ap.add_argument("--score", metavar="VA",
+                    help="print only one number for the target at VA: a weighted instruction edit distance to the "
+                         "original, 0 meaning MATCH (see score()); exit 0 on a match, 1 otherwise")
     args = ap.parse_args()
 
     targets = find_targets(args.cases)
@@ -311,6 +399,21 @@ def main():
     new_starts = sorted(set(syms.values()))
     orig_img = (orig.base, orig.base + orig.hdr["size_image"])
     new_img = (base, base + 0x1000000)
+
+    if args.score:
+        want = int(args.score, 16)
+        name = next((n for v, n in targets if int(v, 16) == want), None)
+        if name is None:
+            sys.exit(f"--score: no target at {want:#x}")
+        cand = [s for s in syms if name in s]
+        if len(cand) != 1:
+            sys.exit(f"--score: {want:#x} {name}: symbol {'not found' if not cand else 'ambiguous'}")
+        sva = syms[cand[0]]
+        o = func_insns(orig.read_va(want, 4096), want, next((f for f in orig_starts if f > want), None))
+        n = func_insns(text[sva - tva:], sva, next((v for v in new_starts if v > sva), None))
+        s = score(o, n, orig_img, new_img)
+        print(s)
+        sys.exit(0 if s == 0 else 1)
 
     print(f"flags: {args.flags}")
     for want in args.dump:
