@@ -183,6 +183,15 @@ void C_vt_003A98A0::V50(int, unsigned char) { s_modeSink = 350; }
 #ifndef HAVE_M98_V51
 void C_vt_003A98A0::V51() { s_modeSink = 351; }
 #endif
+#ifndef HAVE_M98_V03
+void C_vt_003A98A0::V03() { s_modeSink = 303; }
+#endif
+#ifndef HAVE_M98_V04
+void C_vt_003A98A0::V04() { s_modeSink = 304; }
+#endif
+#ifndef HAVE_M98_OnQuit
+void C_vt_003A98A0::OnQuit() { s_modeSink = 307; }
+#endif
 #ifndef HAVE_M98_V32
 void C_vt_003A98A0::V32(int, int) { s_modeSink = 332; }
 #endif

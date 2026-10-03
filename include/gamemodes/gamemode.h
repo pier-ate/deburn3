@@ -136,6 +136,8 @@ public:
     void Func_29BF0();                                  // 0x29BF0 (this=ECX)
     bool Func_2A140();                                  // 0x2A140 (this=EAX): stamps m_54, tells the session
     void Func_2A160();                                  // 0x2A160 (this=EAX): clears m_51, tells the session
+    bool Func_2A580();                                  // 0x2A580 (this=ESI): refreshes m_58 from the lobby, returns false
+    bool Func_2B2B0();                                  // 0x2B2B0 (this=EAX): leaves to the front end if m_5d
 
     virtual void V19(CCarEntity *car);                  // 0x29D10 (shared with the other modes)
     virtual void V28();                                 // 0x2A040
@@ -179,6 +181,8 @@ public:
     virtual void OnQuit();                              // 0x28E30
     virtual void V50(int selected, unsigned char flags);    // 0x2B0D0
     virtual void V51();                                 // 0x2A050
+    virtual void V04();                                 // 0x29AE0
+    virtual void V32(int a, int b);                     // 0x298D0 (also 0x3A9EA0's slot 32, ICF)
 
     int   m_state;                                      // +0x60
 };
@@ -186,6 +190,7 @@ public:
 class C_vt_003A9528 : public CModeCStated
 {
 public:
+    virtual bool V01();                                 // 0x29920
     char  m_pad64[0x74 - 0x64];
 };
 
@@ -196,6 +201,9 @@ public:
     virtual int  V10();                                 // 0x297E0 (returns 9)
     virtual int  Slot11();                              // 0x297F0 (returns 5)
     virtual void V30(CRacer *racer);                    // 0x28FD0
+    // 0x29780: slot 31 of this class takes (racer, event) and pops 8; CGameMode::V31 is declared
+    // without arguments, so it is a non-virtual here (MERGE ITEM: give CGameMode::V31 the signature).
+    void OnEvent31(CRacer *racer, int event);           // 0x29780
     virtual void DrainBoost(CRacer *racer, int unused, int reason);    // 0x29810
 
     float m_64[6];                                      // +0x64 (100.0 at start)
@@ -238,6 +246,9 @@ class C_vt_003A98A0 : public CModeCOnline   // g_raceObj+0x2DF44
 {
 public:
     virtual void V00();                                 // 0x2B5C0
+    virtual void V03();                                 // 0x2BB30
+    virtual void V04();                                 // 0x2BBB0
+    virtual void OnQuit();                              // 0x2BC40
     virtual void V05();                                 // 0x2BC30
     virtual void V32(int a, int b);                     // 0x2C020
     virtual bool V52();                                 // 0x2BEE0

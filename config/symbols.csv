@@ -1542,3 +1542,16 @@ address,name,kind,convention,confidence,source,notes
 0x001BC090,CLobbyClient::ListBuddies,func,"this=ecx ret 8",likely,r3_cg1,"vtable slot 37"
 0x001BC250,CLobbyClient::RequestNews,func,"this=ecx ret 0xc",likely,r3_cg1,"vtable slot 39; NONMATCHING"
 0x001BC820,CLobbyClient::SendChat,func,"this=ecx ret 4",likely,r3_cg1,"vtable slot 48"
+0x00029780,C_vt_003AA240::OnEvent31,func,thiscall ret 8,likely,r2_game,"slot 31 (racer;event)"
+0x000298D0,CModeCStated::V32,func,thiscall ret 8,likely,r2_game,"slot 32 shared by 9528/9EA0/AA240"
+0x00029920,C_vt_003A9528::V01,func,thiscall,likely,r2_game,
+0x00029AE0,CModeCStated::V04,func,thiscall,likely,r2_game,"slot 4; tail-calls V00"
+0x0002A580,CModeCOnline::Func_2A580,func,this=esi,likely,r2_game,
+0x0002B100,MarkPlayersPending,func,,likely,r2_game,"stamps net players' send state with g_netClock"
+0x0002B2B0,CModeCOnline::Func_2B2B0,func,this=eax,likely,r2_game,"if m_5d: return to front end"
+0x0002B370,CompareRankEntriesF,func,cdecl,likely,r2_game,"qsort comparator, ascending float key then tie"
+0x0002BB30,C_vt_003A98A0::V03,func,thiscall,likely,r2_game,
+0x0002BBB0,C_vt_003A98A0::V04,func,thiscall,likely,r2_game,
+0x0002BC40,C_vt_003A98A0::OnQuit,func,thiscall,likely,r2_game,"slot 7"
+0x004D5144,g_snapshotInHeader,data,,likely,r2_game,
+0x004D5148,g_snapshotInData,data,,likely,r2_game,

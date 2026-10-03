@@ -126,4 +126,43 @@ extern CLocalSlot g_localSlotB;         // 0x00677FB0
 extern int        g_localCountA;        // 0x00731F90
 extern int        g_localCountB;        // 0x00731F98
 
+// --- r2_game additions (gamemodes_013) ---
+// Float-keyed ranking entry (0x2B370 comparator): descending float key, then descending tie value.
+struct SRankEntryF { int m_pad; float m_key; int m_tie; };
+int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b);   // 0x0002B370 (qsort comparator, cdecl)
+
+extern bool  g_5A376C;                  // 0x005A376C
+extern float g_5A3764;                  // 0x005A3764
+extern float g_5A3718;                  // 0x005A3718
+void FeExitScreenWhenIdle();            // 0x00072480 (frontend/screens/screens_003.cpp)
+extern int   g_73B8A8;                  // 0x0073B8A8 (inside racerPool[0]: +0x16D8)
+extern bool  g_feFlag_55927E;           // 0x0055927E (frontend/screenmgr.h)
+extern bool  g_752D33;                  // 0x00752D33 (game/input.h)
+extern bool  g_fe_567822;               // 0x00567822 (frontend/online/onlinefe.h)
+extern int   g_3FA5B4, g_3FA5C4;        // 0x003FA5B4 / 0x003FA5C4 (placeholder: set to 2 for owner 0)
+extern int   g_3FA0F4, g_3FA104;        // 0x003FA0F4 / 0x003FA104 (owner 2)
+extern int   g_3F9DD4, g_3F9DE4;        // 0x003F9DD4 / 0x003F9DE4 (any other owner)
+extern int   g_localOwnerId;            // 0x003FA644 (audio/musicstream.h)
+
+// Racer fields touched by 0x29780 (racer+0x111C and +0x1188: two running totals).
+inline int &RacerTotalA(CRacer *racer) { return *(int *)((char *)racer + 0x111C); }
+inline int &RacerTotalB(CRacer *racer) { return *(int *)((char *)racer + 0x1188); }
+
+// Per-player send-control block of the network player record (0x2B100): byte flags at +0x1640
+// (bit 0 pending, bit 1 resend), +0x1642/+0x1643/+0x1650 bytes, a stamp at +0x164C.
+struct CNetPlayerCtl
+{
+    char           m_pad0000[0x1640];
+    unsigned char  m_flags;             // +0x1640
+    char           m_pad1641;
+    unsigned char  m_1642;              // +0x1642
+    unsigned char  m_1643;              // +0x1643
+    char           m_pad1644[8];
+    unsigned short m_stamp;             // +0x164C
+    char           m_pad164e[2];
+    unsigned char  m_1650;              // +0x1650
+};
+void MarkPlayersPending();              // 0x0002B100 (no arguments)
+void ReceiveSnapshot();                 // 0x0002AEA0
+
 #endif

@@ -42,6 +42,7 @@ struct CSnapshotBuffer
     int         f7c, f80;               // +0x7C
 
     bool FillHeader();                  // 0x190110, this in EAX
+    bool Prepare();                     // 0x190220, this in ESI (flags_memcpy case)
 };
 
 extern CSnapshotBuffer g_snapshot;      // 0x0064B288

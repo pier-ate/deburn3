@@ -15,5 +15,5 @@ for t in sorted(by,key=lambda t:-len(by[t])):
     if len(batch)>=n: break
 json.dump(batch,open(f'build/batch_{name}.json','w'),indent=1)
 lst='\n'.join(f"- {r['va']} ({int(r['size']):#x} bytes) in {r['tu']} {r['name']}" for r in batch)
-open(f'build/task_{name}.txt','w').write(f"Batch {name}. Decompile these unattempted functions; their TUs already have source and a harness driver:\n{lst}\n\nRetry budget: 8 attempts per function. Scratch: build/agent_{name}/. You own no headers outright; only ADD declarations in include/.\n")
+open(f'build/task_{name}.txt','w').write(f"Batch {name}. Decompile these unattempted functions; their TUs already have source and a harness driver:\n{lst}\n\nRetry budget: 8 attempts per function. Scratch: build/agent_{name}/. You own no headers outright; only ADD declarations in include/.\nREPORT: write your full report (table, rules, split corrections, merge items, symbols.csv rows) as plain text to build/reports/{name}.txt; this overrides any instruction against writing report files. Final message: at most 5 lines.\n")
 print(name,len(batch),sum(int(r['size']) for r in batch),sorted({r['tu'] for r in batch}))
