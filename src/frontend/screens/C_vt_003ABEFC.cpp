@@ -7,7 +7,7 @@
 #include "frontend/fecommon.h"
 #include "audio/musicplayer.h"
 
-// FUNCTION: 0x000787c0
+// FUNCTION: 0x000787c0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // NONMATCHING: frame and block structure match; register allocation differs (this in ESI not EBX, the SetMode "restarted" flag in BL not a stack slot), most likely because the stand-ins for the loader, widget and music callees do not get the game's conventions
 // Per-frame update: 0 load the movie, 1 fade in, 2 play until skipped or done, 3/4 leave.
 void C_vt_003ABEFC::Slot0()

@@ -12,7 +12,7 @@
 // The front-end state during which the split-screen HUD keeps drawing (the pause menu).
 const CgsID kStateRacePause = 0x94413EA3518C496Cui64;
 
-// FUNCTION: 0x00020930
+// FUNCTION: 0x00020930 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 bool LoadTextBank(CTextBank *data, CTextBank **out)
 {
     *out = data;
@@ -36,7 +36,7 @@ void CSplitRaceTask::Reset()
     m_1cc = 0;
 }
 
-// FUNCTION: 0x000209a0 ?Start@CSplitRaceTask@@
+// FUNCTION: 0x000209a0 ?Start@CSplitRaceTask@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 bool CSplitRaceTask::Start()
 {
     g_fe_5A3759 = false;
@@ -83,7 +83,7 @@ void CSplitRaceTask::Update()
         mode->Render();
 }
 
-// FUNCTION: 0x00020b30
+// FUNCTION: 0x00020b30 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void CSplitRaceTask::Render()
 {
     g_viewCamera.Update();

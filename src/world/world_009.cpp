@@ -10,7 +10,7 @@ inline CTrafficDriver *GetTrafficDriver(unsigned char index)
     return &g_trafficDrivers[index];
 }
 
-// FUNCTION: 0x0019dbf0
+// FUNCTION: 0x0019dbf0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void CTrafficAxle::Attach(const CTrafficDriver *driver)
 {
     const SScriptedLane *scripted = (const SScriptedLane *)driver->m_10c;
@@ -22,7 +22,7 @@ void CTrafficAxle::Attach(const CTrafficDriver *driver)
     Advance();
 }
 
-// FUNCTION: 0x0019dc60
+// FUNCTION: 0x0019dc60 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // Moves on to the next point while the probe misses; when not yet on the path, searches back
 // (up to 10 points) from the driver's position for the quad under the car.
 bool CTrafficAxle::Advance()
@@ -76,7 +76,7 @@ bool CTrafficAxle::Advance()
     return false;
 }
 
-// FUNCTION: 0x0019ddf0
+// FUNCTION: 0x0019ddf0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // Intersects a vertical probe (10 up to 10 down along m_dir) with the two triangles of the current
 // quad; on a hit, snaps the height and takes the quad's normal.
 bool CTrafficAxle::Probe()

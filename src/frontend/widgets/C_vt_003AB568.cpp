@@ -22,7 +22,7 @@ extern CVec2 g_carArrowRightUV0;        // 0x004073D0
 extern CVec2 g_carArrowRightUV1;        // 0x004073D8
 extern CVec2 g_carArrowLeftUV1;         // 0x004073E0
 
-// FUNCTION: 0x000cae70
+// FUNCTION: 0x000cae70 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // Called by 0x80790 with the selector's mode and region and the entry to show first.
 bool C_vt_003AB568::Init(int mode, int region, int index)
 {
@@ -40,7 +40,7 @@ bool C_vt_003AB568::Init(int mode, int region, int index)
     return true;
 }
 
-// FUNCTION: 0x000caef0
+// FUNCTION: 0x000caef0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // Slot 1: free the three sprites (FeFree inlined).
 void C_vt_003AB568::Release()
 {
@@ -59,7 +59,7 @@ void C_vt_003AB568::Release()
     }
 }
 
-// FUNCTION: 0x000cb010
+// FUNCTION: 0x000cb010 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void C_vt_003AB568::Next()
 {
     if (++m_index >= m_count)
@@ -67,7 +67,7 @@ void C_vt_003AB568::Next()
     Refresh();
 }
 
-// FUNCTION: 0x000cb040
+// FUNCTION: 0x000cb040 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // Places the right arrow at (610, 96), the name to its left and the left arrow before the
 // name; returns the id shown.
 CgsID C_vt_003AB568::Refresh()
@@ -99,7 +99,7 @@ CgsID C_vt_003AB568::Refresh()
     return id;
 }
 
-// FUNCTION: 0x000cb1f0
+// FUNCTION: 0x000cb1f0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // Mode 0: the tracks of the region, named by variant; modes 1 and 2: the vehicles of the
 // region.
 int C_vt_003AB568::BuildList()

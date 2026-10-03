@@ -8,7 +8,7 @@
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"         // g_feScreenPhase
 
-// FUNCTION: 0x000c4620
+// FUNCTION: 0x000c4620 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // NONMATCHING: register allocation; the game zeroes with EDX (and EDI for the pair, through a copy of the item pointer in EBX), reads the layer counter before saving registers and keeps g_feWidgets' old value in EAX. Body, loop shape and stores match.
 // Called by the widget manager's set-up (0x60A6B). Takes three heap layers.
 void C_vt_003AB480::Init()

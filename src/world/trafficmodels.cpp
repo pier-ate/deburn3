@@ -142,7 +142,7 @@ void CTrafficWorld::ReleaseCar(CTrafficDriver *car, bool restart)
     car->m_174 &= ~1;
 }
 
-// FUNCTION: 0x001a3a80
+// FUNCTION: 0x001a3a80 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void CTrafficWorld::FreeRoute(CTrafficCar *route)
 {
     route->Reset();

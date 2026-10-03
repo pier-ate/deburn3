@@ -29,7 +29,7 @@ void AIResetShared()
         g_ai3F72C0 = 0;
 }
 
-// FUNCTION: 0x0016aa50
+// FUNCTION: 0x0016aa50 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // Caller 0x1719EB (the planner set-up).
 bool CAIPlanner::InitSteering()
 {
@@ -57,7 +57,7 @@ void CAIPlanner::CruiseSteering()
     m_steerDist = m_cruiseDist;
 }
 
-// FUNCTION: 0x0016ae20
+// FUNCTION: 0x0016ae20 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // Steer straight at m_target (distance in seconds once the car moves), or along the path.
 void CAIPlanner::TargetSteering()
 {
@@ -77,7 +77,7 @@ void CAIPlanner::TargetSteering()
     }
 }
 
-// FUNCTION: 0x0016aea0
+// FUNCTION: 0x0016aea0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // Whether this racer is ahead of local player 0 on the lap (not for player 0 itself, or a car
 // with m_1550 set).
 void CAIPlanner::UpdateAheadOfPlayer()
@@ -101,7 +101,7 @@ void CAIPlanner::UpdateAheadOfPlayer()
     m_aheadOfPlayer = 0;
 }
 
-// FUNCTION: 0x0016af10
+// FUNCTION: 0x0016af10 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // Picks the chased racer (m_1b8) as the attack target when they are each other's targets, this
 // racer is in attack mode (+0x2450), or the target goes at least 100 mph.
 void CAIPlanner::UpdateAttack()

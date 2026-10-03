@@ -5,7 +5,7 @@
 #include "frontend/online/onlinescreens.h"
 #include "cg1/unicode.h"
 
-// FUNCTION: 0x000a6140 ?Activate@COnlineScreen3ABDFC@@
+// FUNCTION: 0x000a6140 ?Activate@COnlineScreen3ABDFC@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // Called (this on the stack) by the online flow states 0x6E90A, 0x6EA8D and 0x6EAE1. Logs the
 // buddy client in with the default persona and leaves any lobby game still open.
 bool COnlineScreen3ABDFC::Activate()

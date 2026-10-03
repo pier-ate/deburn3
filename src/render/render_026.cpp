@@ -60,7 +60,7 @@ void DrawSplitBar(CHudElement *e, const float *fill)
     Draw2DRects(corners, &e->m_colour, &e->m_pos, n / 2, uvs);
 }
 
-// FUNCTION: 0x000485f0
+// FUNCTION: 0x000485f0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // NONMATCHING: the last add loads a.y before storing the temporary's y (4 instructions swapped);
 // ~20 operator/statement shapes tried (docs/research/pilot-render.md).
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t)

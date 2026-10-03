@@ -30,7 +30,7 @@ void C_vt_003AC168::OnMessage(int msg, int a, int b, int c)
     }
 }
 
-// FUNCTION: 0x00067d80
+// FUNCTION: 0x00067d80 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // The debug unlock menu (C_vt_003ABFBC, g_screenMgr+0xF14). Choices 2 and 3 open the race-award
 // views (state +0x260); anything else, or "back", returns to +0x138.
 void C_vt_003AC134::OnMessage(int msg, int a, int b, int c)

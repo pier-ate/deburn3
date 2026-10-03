@@ -31,7 +31,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 | Bytes matching in the harness | 197,927 / 1,755,448 | 11.3% |
 | Functions attempted | 2,142 / 4,358 | 49.2% |
 | Attempted functions that match | 1,636 / 2,142 | 76.4% |
-| Annotated as matching but failing the harness (DRIFT) | 46 | |
+| Annotated as matching but failing the harness (DRIFT) | 6 (3 symbol lookups in C_vt_003AC6F8; 3 in files being edited) | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
 | Whole-program LTCG link (`tools/ltcgfull.py`) | 378 / 922 (stale; last run before wave 4) | |
@@ -43,7 +43,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 - **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
 - **Sonnet batches** (the first with tryfn and the stricter budget): `p25_hud` (9, hud_008/hud_012/strikeout), `p27_race` (10, race_001/race_003).
-- **`tools/driftbisect.py`** over the 46 drifted functions, to find the commit that broke each one (scratch worktrees in build/bisect/).
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
@@ -71,7 +70,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **FeSetPrompt** (include/frontend/online/onlinefe.h), the last difference in about 12 prompt callbacks after esc7:
   - declare `button2` before `button1`;
   - the `mov ecx,0x550DA0` this-load and the EDX g_textBank load probably come from the SetPromptTexts (0xCBE40) declaration or stand-in.
-- **C_vt_003ABF94 drift:** 5 functions annotated as matching fail the harness (0x95430, 0x92E70, 0x93890, 0x93AF0, 0x95EE0). They broke in an earlier commit; it isn't known which.
+- **C_vt_003AC6F8 driver symbol lookups:** 0x1B9050 and 0x1B9070 are ambiguous, and one symbol is not found. Fix the TARGET substrings in the driver.
 - **esc7 triage:**
   - 0xD3AD0 and 0x69340 are plain R7b (ALIGN_NEED in the callee stand-ins);
   - 0xA7130 is the vtable-realign case, like 0x8CDB0;
@@ -164,6 +163,10 @@ These were carried over from the wave and consolidation notes. They haven't been
   - TUs: C_vt_003ABF4C 2/2, screens_027 2/3, C_vt_003ABE9C 2/3, C_vt_003AC0B8 1/2.
   - Cost: 98 calls.
   - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
+- **Drift resolved: none of it was a regression.**
+  - `tools/driftbisect.py` (binary search in scratch worktrees, validated by reproducing C_vt_003AC6F8's 64/80 at 2e92ce9) showed all 43 differing functions already failing at their last edit. They were annotations that never held: 19 TUs, mostly from the wave-4 commit saved at the session limit.
+  - `tools/markdrift.py` marked 40 of them NONMATCHING. hud_012 and race_001 were skipped because batches are editing them.
+  - The match count was never inflated: it comes from harness results.
 - **Full progress run with DRIFT: 1,636 / 4,358 (37.5%), bytes 197,927 / 1,755,448 (11.3%).**
   - 46 functions are annotated as matching but fail the harness (43 differ, 3 have symbol-lookup problems).
   - Clusters: C_vt_003AC6F8 10, C_vt_003AB568 5, C_vt_003ABF94 5, ai_005 4, world_009 3, C_vt_003A939C 3, plus singles.

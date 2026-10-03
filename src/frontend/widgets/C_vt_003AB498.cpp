@@ -41,7 +41,7 @@ void C_vt_003AB498::Release()
     m_clip = 0;
 }
 
-// FUNCTION: 0x000d0440
+// FUNCTION: 0x000d0440 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // NONMATCHING: block layout only; the game places the shared `return false` between the last test and the text scroll (jb to the scroll), here the scroll falls through. Every instruction otherwise matches.
 // Moves the highlight down a line, scrolling the text once the highlight reaches the bottom.
 bool C_vt_003AB498::ScrollDown()
@@ -100,7 +100,7 @@ bool C_vt_003AB498::ScrollUp()
     return true;
 }
 
-// FUNCTION: 0x000d0610
+// FUNCTION: 0x000d0610 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // NONMATCHING: the game loads g_feTextureId (the parent node) into ECX at entry, before `this` is copied and the cursor tested; here it is loaded inside the branch. The rest matches.
 // Creates the highlight bar on first use and lays it over the current line.
 void C_vt_003AB498::PlaceCursor()

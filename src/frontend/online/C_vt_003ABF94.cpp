@@ -19,7 +19,7 @@ void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
 // The list's scroll bar height (a dynamically initialised value, 0x56E4C0).
 static float s_scrollHeight = (float)kScreenWidth * 0.0f;
 
-// FUNCTION: 0x00095430 ?EnterBrowse@COnlineScreen3ABF94@@
+// FUNCTION: 0x00095430 ?EnterBrowse@COnlineScreen3ABF94@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void COnlineScreen3ABF94::EnterBrowse()
 {
     m_state = 2;
@@ -41,7 +41,7 @@ void COnlineScreen3ABF94::EnterBrowse()
     g_widgetMgr.m_w0D80.Func_D4700(0x105, style, 3);
 }
 
-// FUNCTION: 0x00092e70 ?CloseBusyDialog@COnlineScreen3ABF94@@
+// FUNCTION: 0x00092e70 ?CloseBusyDialog@COnlineScreen3ABF94@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void COnlineScreen3ABF94::CloseBusyDialog()
 {
     switch (m_state) {
@@ -53,7 +53,7 @@ void COnlineScreen3ABF94::CloseBusyDialog()
     }
 }
 
-// FUNCTION: 0x00093890 ?PollDialog4@COnlineScreen3ABF94@@
+// FUNCTION: 0x00093890 ?PollDialog4@COnlineScreen3ABF94@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void COnlineScreen3ABF94::PollDialog4()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
@@ -62,7 +62,7 @@ void COnlineScreen3ABF94::PollDialog4()
     }
 }
 
-// FUNCTION: 0x00093af0 ?PollDialog8@COnlineScreen3ABF94@@
+// FUNCTION: 0x00093af0 ?PollDialog8@COnlineScreen3ABF94@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void COnlineScreen3ABF94::PollDialog8()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
@@ -72,7 +72,7 @@ void COnlineScreen3ABF94::PollDialog8()
     }
 }
 
-// FUNCTION: 0x00095ee0 ?PollDialog14@COnlineScreen3ABF94@@
+// FUNCTION: 0x00095ee0 ?PollDialog14@COnlineScreen3ABF94@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void COnlineScreen3ABF94::PollDialog14()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {

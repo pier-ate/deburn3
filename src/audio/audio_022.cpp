@@ -12,7 +12,7 @@
 static const CgsID kProximitySound = 0xB9268EAB393CD7C0ui64;   // 0x0039D670 (const data)
 static float s_pitchRange = 0.4f;                              // 0x005A8A40 (seg 398, TU-local)
 
-// FUNCTION: 0x00156300
+// FUNCTION: 0x00156300 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // NONMATCHING: callee conventions. The game passes the sound id to FindSound in EBX (flags pushed)
 // and Play gets this=ESI, params=EDI; the harness stand-ins get flags in EDI and the two Play
 // registers swapped. The parameter block and the x87 frequency maths otherwise line up.

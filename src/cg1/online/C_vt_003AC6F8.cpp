@@ -325,7 +325,7 @@ void LobbyGameCallback(LobbyApiRefT *lobby, int event, void *user)
     client->m_resultCount = status;
 }
 
-// FUNCTION: 0x001bb020
+// FUNCTION: 0x001bb020 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void CLobbyClient::CancelRequest()
 {
     if (m_request)
@@ -377,7 +377,7 @@ void CLobbyClient::StartGame()
     LobbyApiSend(m_lobby, 'gsta', g_lobbyRecord, LobbyIgnoreCallback, this);
 }
 
-// FUNCTION: 0x001bb970
+// FUNCTION: 0x001bb970 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 bool CLobbyClient::IsGameRanked()
 {
     return (m_game->m_sysFlags >> 19) & 1;
@@ -393,7 +393,7 @@ void CLobbyClient::ClearGameRanked()
     LobbyApiSend(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
 }
 
-// FUNCTION: 0x001bbae0
+// FUNCTION: 0x001bbae0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 bool CLobbyClient::PopMessage(char **text, int *size, int unused)
 {
     if (!g_lobbyMsgCount)
@@ -443,7 +443,7 @@ int CLobbyClient::GetOwnPlayerId()
     return 0;
 }
 
-// FUNCTION: 0x001bbc40
+// FUNCTION: 0x001bbc40 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void CLobbyClient::FindUserByMail(const char *mail)
 {
     if (m_lobby) {
@@ -459,7 +459,7 @@ void CLobbyClient::FindUserByMail(const char *mail)
     }
 }
 
-// FUNCTION: 0x001bbca0
+// FUNCTION: 0x001bbca0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void CLobbyClient::FindUserByName(const char *name)
 {
     if (m_lobby) {
@@ -483,7 +483,7 @@ bool CLobbyClient::SetPresenceCallback(int a, int b)
     return true;
 }
 
-// FUNCTION: 0x001bbd20
+// FUNCTION: 0x001bbd20 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void CLobbyClient::QueryOnline(const char *persona, int a, int b)
 {
     if (m_lobby) {
@@ -513,7 +513,7 @@ void *CLobbyClient::GetGameList()
     return m_gameList;
 }
 
-// FUNCTION: 0x001bc7d0
+// FUNCTION: 0x001bc7d0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 bool CLobbyClient::IsGameOwner()
 {
     return _stricmp(m_game->m_owner, m_userName) == 0;

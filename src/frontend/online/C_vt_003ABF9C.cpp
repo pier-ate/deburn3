@@ -6,7 +6,7 @@
 #include "frontend/online/screens_C_vt_003ABF9C.h"
 #include "net/netsession_min.h"
 
-// FUNCTION: 0x000b2350 ?ShowResultPrompt@COnlineScreen3ABF9C@@
+// FUNCTION: 0x000b2350 ?ShowResultPrompt@COnlineScreen3ABF9C@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void COnlineScreen3ABF9C::ShowResultPrompt(int second)
 {
     m_phase = 5;

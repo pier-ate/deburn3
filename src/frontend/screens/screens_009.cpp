@@ -6,7 +6,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 
-// FUNCTION: 0x000765e0
+// FUNCTION: 0x000765e0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // NONMATCHING: register allocation; this lands in ESI not EDI and the compiler keeps a zero in EBX, likely because the widget stand-ins (0xF0EA0, 0xC9240, 0xB9620, 0xD4700, 0xD3AF0) do not get the game's conventions
 // Called (this in EAX) by the flow states after they set m_cursor (e.g. 0x6A0A0).
 bool C_vt_003ABE1C::Activate()
