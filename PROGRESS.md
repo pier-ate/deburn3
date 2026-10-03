@@ -162,6 +162,30 @@ byte-identity.
      - Add ClampF to maths.h.
      - **The two clashing CFileDevice classes** (core/loadqueue.h vs cg1/filedevice.h) must become one.
    - build/map/functions.csv gives 0x155F70 a size of 0xFFE; the real size is 0x5E.
+4. [~] **Opus small-batch rounds, PAUSED 2026-10-03 at the user's request.** Harness is at 1105/1504 (25.4% of functions, 8.25% of bytes) at 19b67d2.
+   - **Loop:**
+     - `tools/mkbatch.py <name> <prefix>` (add `NEW=1` for unstarted TUs; `MAXSIZE` defaults to 0x100);
+     - spawn `decomp-worker` with build/task_<name>.txt;
+     - `tools/integrate.py <name>`;
+     - commit by path.
+   - Keep about 4 running at once, in distinct subsystems.
+   - **Cost per match:**
+     - functions under 0x100 bytes: 11-34k tokens;
+     - mid-size (0x100-0x1BC): 74-82k, so don't batch those yet;
+     - new-TU batches: about 19k.
+   - **Already cut, not started:** build/task_n1_fe.txt, build/task_n1_veh.txt.
+   - **Small functions left:** about 160 in TUs with drivers, about 999 in unstarted TUs.
+   - **Escalation targets** (Opus, research rather than retries):
+     - **The inline CRandom step:** wrong load order in 0x1A5F90, 0x1A5DC0, 0x1A6590, 0x1553D0, 0x1A9040 and 0x8D630. One fix would recover all six.
+     - **`CVec4::operator=` inline-vs-call mix.**
+     - **`CQuat::ToMatrix`:** called out of line in the game.
+     - **Block layout of compare chains.**
+   - **Header merges pending:**
+     - CLobbyClient virtual slots;
+     - CGameMode V20/V23/V25/V29/V31/V37 signatures;
+     - CTrafficNode = CRoadNode;
+     - overlay views in audio and trackaudio `At<>`;
+     - CNetPlayer fields.
 4a. [x] **Pilot done** (docs/research/pilot-models.md). Sonnet used about 75k tokens per match against about 46k for Opus, and matched 38% of what it attempted against 67%. The user chose (2026-10-03) **Opus in small fresh batches** of about 10–15 functions per agent; Sonnet only does mechanical chores. `decomp-worker` now runs on Opus. Batches are cut from `tools/workqueue.py`. Keep only a few agents running at once, in distinct subsystems.
 4b2. [x] **Wave 4 Sonnet pass DONE** (all 8 agents and the frontend-online helpers integrated; harness 988/1356 at 10ed56a). Most of each group's list is still unattempted and goes to the Opus small-batch rounds (decomp-worker instructions; 9 agents; prompts in build/w4s_<KEY>.txt; TU lists in build/wave4_remaining.json; pilot TUs excluded; functions of 0x600 bytes and over deferred). Agent IDs:
    - A: a868ad1815f2866db
