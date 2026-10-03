@@ -8,3 +8,6 @@
 /build/
 __pycache__/
 .claude/scheduled_tasks.lock
+
+# scratch variants written next to sources by tools/variants.py
+src/**/_variant_*.cpp
