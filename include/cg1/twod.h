@@ -27,6 +27,13 @@ extern C2DTexture  *g_2dTexture;        // 0x004A1B78, texture of the batch bein
 extern unsigned int g_2dBatchCount;     // 0x004A1B9C, vertices queued
 extern C2DTexture  *g_2dBoundTexture;   // 0x0075DB70
 
+extern CVec2        g_2dTexelBias;        // 0x004A1AF8, UV bias added to the rectangles (Set2DTexelBias, 0x001C8650)
+void Set2DTextureOutOfLine(C2DTexture *tex);                        // 0x001C6AF0 (tex=ESI)
+void Set2DTexelBias(float x, float y);                              // 0x001C8650
+
+extern CVec2        g_2dTexelBias;        // 0x004A1AF8, UV bias for the rectangles (Set2DTexelBias)
+void Set2DTextureOutOfLine(C2DTexture *tex);                        // 0x001C6AF0 (tex=ESI)
+void Set2DTexelBias(float x, float y);                              // 0x001C8650
 void Flush2D();                                                     // 0x001C69C0
 // 0x001C7430: count axis-aligned rectangles, corners corners[2i]/[2i+1], offset by origin.
 void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count,

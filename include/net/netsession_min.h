@@ -74,6 +74,9 @@ struct CNetPlayer
     void ResetMessages();
     bool PostTick();                            // 0x0FC300 (this=EAX): queue the clock tick message
     bool TakeGrid(int *first, int *grid);       // 0x0FC360 (this=EAX, grid=ECX, first=ESI)
+    void Func_1B6E10();                         // 0x1B6E10 (this=ESI; online_001: added)
+    void Func_1B73F0(int state, int value);     // 0x1B73F0 (this=ESI, state=EDI, value on the stack, ret 4): sets m_inSlots[i].m_04 of the slot in `state`
+    void Reset(int owner);                      // 0x1B6DB0 (this=ESI, owner=EAX): clears the record, strncpy "0.0.0.0" into +0x14 (online_001: added)
     void Func_1020A0();                         // 0x1020A0 (this on the stack, ret 4; C_vt_003AC6E8)
 };
 

@@ -1891,3 +1891,13 @@ address,name,kind,convention,confidence,source,notes
 0x00082290,RefreshGoalTexts,func,stdcall,matched,src/frontend/screens/screens_021.cpp,"fills 5 goal rows of C_vt_003ABEB4"
 0x000828C0,C_vt_003AC004::AllGoalsMet,func,"this=eax",matched,src/frontend/screens/screens_021.cpp,
 0x003EAF58,g_goalNameIds,data,,likely,disasm,"30 text ids (0x4D7,0x4B0..); s_itemArg+0x24"
+0x001B6840,SPeerSlot::Reset,function,custom(eax=this ecx=id),medium,p3_cg1,resets one 0x90-byte peer slot; id stored at +0x14
+0x001B6BC0,SPeerTable::ResetAll,function,custom(eax=this),high,p3_cg1,Reset(-1) on 8 slots
+0x001B6B00,OnPeerMsg,function,cdecl,medium,p3_cg1,sets slot+0x58=1 for msg->id (no direct callers)
+0x001B6DB0,CNetPlayer::Reset,function,custom(esi=this eax=owner),medium,p3_cg1,clears record and message slot tables (NONMATCHING)
+0x001B6E10,CNetPlayer::Func_1B6E10,function,custom(esi=this),low,p3_cg1,per-player pump called from CNetSession::Func_1B7EB0
+0x001B73F0,CNetPlayer::Func_1B73F0,function,custom(esi=this edi=state; ret 4),high,p3_cg1,sets m_inSlots[i].m_04 of the slot whose state matches
+0x001B7420,SetPeerValue,function,custom(edx=table esi=value edi=id),high,p3_cg1,peer slot +0x18 = value
+0x001C6AF0,Set2DTextureOutOfLine,function,custom(esi=tex),high,p3_cg1,out-of-line Set2DTexture
+0x001C8650,Set2DTexelBias,function,cdecl,high,p3_cg1,flushes then writes g_2dTexelBias
+0x004A1AF8,g_2dTexelBias,data,,medium,p3_cg1,CVec2 UV bias (0.1f after the 2D setup)
