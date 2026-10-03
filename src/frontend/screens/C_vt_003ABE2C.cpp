@@ -8,7 +8,7 @@
 
 enum { PAD_BUTTON_MENU20 = 20 };        // menu repeat slot 20: pad+0x100
 
-// FUNCTION: 0x0007a1c0  (NONMATCHING: first 90 lines identical (char enabled temp needed for the cmp/setne); RefreshItem width=XMM5 not reproducible in the stand-in, and the game schedules the Accept/0x3E exit blocks as separate copies with the timer load hoisted; tried: store order, bool/char temps, three exit shapes)
+// FUNCTION: 0x0007a1c0  (NONMATCHING: first 90 lines identical (char enabled temp needed for the cmp/setne); RefreshItem width=XMM5 now reproduced (esc3: XmmBusy5 stand-in); the game schedules the Accept/0x3E exit blocks as separate copies with the timer load hoisted; tried: store order, bool/char temps, three exit shapes)
 // Re-enables the items that depend on the number of pads when a pad is plugged in or out, then
 // handles the menu input while idle.
 void C_vt_003ABE2C::Slot1()

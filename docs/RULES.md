@@ -33,6 +33,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - R3 Params used >= 2 times after a call get ESI, EDI, EBX in *reverse* declaration order (last-declared gets ESI); locals created later take ESI first; use count beats order.
 - R3 A callee-saved param arrives directly only if the function never writes that register; otherwise it arrives in a scratch register and is copied (`mov esi,eax`).
 - R3 Floats: XMM0, XMM1 by the same rule; float return XMM0; 8-byte struct return EDX:EAX; bigger struct return = hidden slot in EAX.
+- R8 A float param's XMMn = the callee's own allocation: lowest XMM not clobbered by the direct callees it is live across (callers know exact XMM clobbers), else after other live floats; several take XMMn, n+1 in first-use order; forwarded floats keep the inner callee's XMM; a float after 8+ stack dwords in the declaration stays on the stack; an out-of-line `inline` (COMDAT) callee counts as clobbering everything.
 - R4 No two-register limit: a third int on the stack is a body cause (R2), not a limit.
 - R5 Callee-pop (`ret N`) only from the declaration: member function, `__stdcall` or `__fastcall`. `ret N` with no `this` = `__stdcall` (or member with unused this). No `ret` and caller doesn't pop = `__declspec(noreturn)`.
 - R6 Callers learn the callee's clobber set: a stand-in's registers *and memory side effects* are part of its interface.
@@ -57,7 +58,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 11. Virtual slot reached only through the vtable: non-virtual placeholder + PIN_METHOD keeps this=ECX.
 12. d3d8ltcg/xgraphics functions inlined into game code: `__forceinline` stand-in copying the library shape + `PIN_FUNC` (address keeps the external copy).
 13. A stand-in's internal shape can decide the caller's homes: when a convention/clobber stays wrong, use the real callee body.
-14. Float param in XMM3 (0x1632E0): copy the original's shape (two vectors in xmm0/xmm1, splat in xmm2 when the float is first used). Callee-pop with EDX + stack args and ECX unread (0x175570): pinned `__fastcall` with a dummy first param (PIN_FUNC).
+14. Float param in XMMn: `g_a = f; XmmBusy<n>(); g_b = f;` then `g_fp()` (harness/common/xmmparam.h; static helper, no asm in the stand-in itself; R8). ctxpack prints the XMM of each callee. Callee-pop with EDX + stack args and ECX unread (0x175570): pinned `__fastcall` with a dummy first param (PIN_FUNC).
 15. Stack-arg order from the pushes: last pushed = first stack param (0x162F60 is Emit(ctl=ESI, s, pos), not (ctl, pos, s)).
 
 ## Aliasing and escape (most common hidden cause)

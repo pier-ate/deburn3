@@ -1,5 +1,5 @@
 // A camera rig object (config/tu_split.csv, 0x159C00-0x15B670, vtable 0x3A93D0).
-// Not decompiled: 0x159C90, 0x15A790, 0x15A970 and the rest. Placeholder names.
+// Not decompiled: 0x159C90 (Solve), 0x15A790, 0x15A970 and the rest. Placeholder names.
 #include "camera/C_vt_003A93D0.h"
 #include "core/conv.h"
 #include "core/maths.h"
@@ -15,14 +15,14 @@ float __stdcall SlopeAngle(float rise, float run)
 
 // The game calls TransformPoint and GetQuat out of line.
 #pragma inline_depth(0)
-// FUNCTION: 0x0015a710  (NONMATCHING: body and call order match; differs in the 0x159C90 stand-in convention (the game passes the direction in ECX and the angle in XMM1, ours EAX/XMM0) and in the scheduling of the matrix copy; tried: operator= vs row copies, 6 stand-in shapes for 0x159C90)
+// FUNCTION: 0x0015a710
 void CCamRig::UpdateLookPoint()
 {
     CMatrix look;
     for (int i = 0; i < 4; i++)
         look.row[i].v = m_look.row[i].v;
     NormaliseLook(&look);
-    Solve(&m_90, m_b0, &m_mat.row[3], m_b4);
+    Solve(&m_look, &m_mat.row[3], &m_90, m_b0, m_b4);
     m_a0.v = TransformPoint(look, m_mat.row[3]).v;
 }
 

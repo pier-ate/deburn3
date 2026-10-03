@@ -35,8 +35,9 @@ extern int g_3FA5E4, g_3FA66C, g_3FA65C;
 // 0x0041A55C: lift added to the flare colour's green channel (0.3).
 extern float g_flareGreenLift;
 
-// 0x00189C40 (not decompiled): a=EAX, b=ECX, entry=ESI, t=XMM3; blends two sun keys into the entry.
-void BlendEnvSun(const float *a, const float *b, float t, CEnvEntry *entry);
+// 0x00189C40 (not decompiled): from=ECX, to=EAX, entry=ESI, t=XMM3; blends two sun keys into the
+// entry (t <= 0 gives `from`, t >= 1 gives `to`). Callers set EAX before ECX: `from` is declared first.
+void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry);
 // 0x00189A90 (not decompiled): pos=EAX, entry=ESI; the EU-region version of EnvTintUS.
 void EnvTintEU(const CVec4 *pos, CEnvEntry *entry);
 // 0x001899D0: the US-region version (pos=EAX, entry=ESI).

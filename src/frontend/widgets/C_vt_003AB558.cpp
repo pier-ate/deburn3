@@ -54,7 +54,7 @@ void C_vt_003AB558::MoveBar(float t)
     d.bar->SetupBar(&anchor, &pivot, d.width, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
 }
 
-// FUNCTION: 0x000f1f90 (NONMATCHING only the width arrives in XMM0 from the stand-in where the game's RefreshItem takes XMM5; body is otherwise the same; tried: ~6 stand-in shapes)
+// FUNCTION: 0x000f1f90
 void C_vt_003AB558::SetItemDisabled(int index, bool disabled)
 {
     C558Data &d = *(C558Data *)m_data;
@@ -62,7 +62,7 @@ void C_vt_003AB558::SetItemDisabled(int index, bool disabled)
     RefreshItem(index, *(int *)(m_data + 0x98) == index, d.width);
 }
 
-// FUNCTION: 0x000f1fc0 (NONMATCHING XMM5 width as for 0xf1f90, and the game pushes EDI before the first branch; tried: early return, while, int cast)
+// FUNCTION: 0x000f1fc0 (NONMATCHING the game pushes EDI at entry, before the first branch; ours pushes it inside `if (!a)` (XMM5 width solved, esc3); tried: early return, while, int cast, i declared/initialised at the top, ternary clamp, 0 > x, float zero local)
 void C_vt_003AB558::SetFlags(bool a, bool b)
 {
     C558Data &d = *(C558Data *)m_data;

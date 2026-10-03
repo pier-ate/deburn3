@@ -1,5 +1,6 @@
 // Harness driver for src/world/environment.cpp.
 #include "common/pin.h"
+#include "common/xmmparam.h"
 #include "core/conv.h"
 #include "world/environment.h"
 #include "world/envlight.h"
@@ -82,15 +83,19 @@ void DrawEffectStrip(int mode)
 }
 void FlushFlareA() { g_fp(); g_sink = 2; }
 void FlushFlareB() { g_fp(); g_sink = 3; }
-// 0x189C40: a=EAX, b=ECX, entry=ESI; the game also passes t in XMM3 (this stand-in gets it on the
-// stack: no stand-in shape found that puts a float in XMM3 yet).
-void BlendEnvSun(const float *a, const float *b, float t, CEnvEntry *entry)
+// 0x189C40: to=EAX, from=ECX, entry=ESI, t=XMM3 (the game's body builds the colour in XMM0-XMM2
+// first; XmmBusy3() reproduces t=XMM3, common/xmmparam.h, esc3).
+static volatile float g_envT, g_envT2;
+void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry)
 {
-    g_sink = (int)a;
-    g_sink2 = (int)b;
+    g_sink = (int)to;
+    g_sink2 = (int)from;
+    g_envT = t;
+    XmmBusy3();
+    g_envT2 = t;
     g_fp();
-    entry->m_30 = t;
-    entry->m_color.x = t;
+    entry->m_30 = 1.0f;
+    entry->m_color.x = 2.0f;
 }
 // 0x189A90: pos=EAX, entry=ESI.
 void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)

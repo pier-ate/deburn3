@@ -192,7 +192,7 @@ byte-identity.
    - **Opus escalations on shared causes:**
      - esc1: stack-alignment parity, +5;
      - esc2: the CRandom step, +10;
-     - esc3: XMM register selection for float parameters (running).
+     - esc3: XMM register selection for float parameters (ltcg-conventions.md R8, `harness/common/xmmparam.h` XmmBusyN recipe, convprobe/ctxpack XMM hints), +5.
    - **Queue in build/escalation_queue.txt:**
      - `Utf8ToUnicode` lea-order (5 functions);
      - the gamemodes `volatile` hack;

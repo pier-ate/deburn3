@@ -2289,3 +2289,4 @@ address,name,kind,convention,confidence,source,notes
 0x004081A0,g_feColourOn,data,,guess,p9_fe,"CVec4 colour"
 0x004081B0,g_feColourOff,data,,guess,p9_fe,"CVec4 colour"
 0x00571718,g_feBlendScale,data,,guess,p9_fe,"float scale used by FeBlend"
+0x00159C90,Solve,func,"basis=eax dir=ecx f=xmm1 out,g=stack caller-pop",likely,esc3,"camera/C_vt_003A93D0; (sin f, g, cos f)*dir.w through basis rows 0-2 with dir as origin, into *out; placeholder name"

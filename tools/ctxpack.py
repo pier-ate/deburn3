@@ -545,6 +545,30 @@ class XboxMsvcTarget:
         return (f"`ret {n:#x}` + {'/'.join(sorted(r.upper() for r in regs))}: a member function (this in a custom register) "
                 f"or `__stdcall` whose args LTCG moved to registers")
 
+    def xmm_hint(self, va, standin):
+        """Where a float parameter's XMM register comes from (RULES R8, ltcg-conventions.md R8): the
+        callee's own allocation. XMM0 needs nothing; XMMn (n >= 1) needs a body keeping it live across
+        calls that clobber XMM0..XMMn-1. `standin`: phrase it as the harness recipe."""
+        c = self.analysis(va) or {}
+        xs = c.get("xmm_in") or []
+        if not xs or xs == ["xmm0"]:
+            return None
+        why = c.get("why", {})
+        bits = []
+        for r in xs:
+            fwd = why.get(r, (None, None))[1]
+            bits.append(r.upper() + (f" (forwarded untouched to {fwd:#x})" if fwd else ""))
+        hi = [int(r[3:]) for r in xs if r != "xmm0"]
+        if standin:
+            n = min(hi)
+            rec = (f"stand-in recipe: `g_a = f; XmmBusy{n}(); g_b = f;` (harness/common/xmmparam.h; several floats "
+                   f"live across it take XMM{n}, XMM{n + 1}... in first-use order)")
+        else:
+            rec = ("its own body picks the register: XMMn means XMM0..n-1 are busy where it is live (calls that "
+                   "clobber them, or other live floats); check the callees' stand-ins clobber what the originals do")
+        return ("float params in " + ", ".join(bits) + "; " + rec +
+                "; declare floats before the 9th stack dword (a float after 8 stack dwords stays on the stack)")
+
     def clobber_note(self, va):
         """Registers a stand-in must leave alone / must change: a LTCG caller relies on the callee's real
         clobber set (RULES R6)."""
@@ -1061,6 +1085,9 @@ class Pack:
             parts.append(hint)
         si = self.idx.find_standin(nm, va)
         parts.append("stand-in " + ", ".join(si) if si else "no stand-in")
+        xh = self.tg.xmm_hint(va, standin=not d)
+        if xh:
+            parts.append(xh)
         if not si and not d and kind == "LTCG":
             cn = self.tg.clobber_note(va)
             if cn:
@@ -1089,6 +1116,9 @@ class Pack:
         hint = self.tg.decl_hint(va, "::" in (nm or "") or bool(vs))
         if hint:
             out.append(f"- **declaration**: {hint}")
+        xh = self.tg.xmm_hint(va, standin=False)
+        if xh:
+            out.append(f"- **xmm**: {xh}")
         this_cls = []
         if vs:
             out.append("- **virtual**: " + ", ".join(f"slot {s} of {self.t.vtname.get(v, hex(v))}" for v, s in vs[:4])

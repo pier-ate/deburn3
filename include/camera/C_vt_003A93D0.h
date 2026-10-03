@@ -44,7 +44,10 @@ struct __declspec(align(16)) CCamRig
 
 extern float g_camSlopeMin;                                           // 0x3F7128 (25.0)
 extern float g_camSlopeMax;                                           // 0x3F712C (90.0)
-void Solve(const CVec4 *dir, float f, CVec4 *out, float g);         // 0x159C90 (not decompiled)
+// 0x159C90 (not decompiled): basis=EAX, dir=ECX, f=XMM1, out/g on the stack, caller-pop. Transforms
+// (sin(f), g, cos(f)) * dir->w by the basis rows 0-2 with dir as the origin row, into *out.
+// Parameter order from the caller's set-up order (0x15A747: g pushed, dir computed, out pushed).
+void Solve(const CMatrix *basis, CVec4 *out, const CVec4 *dir, float f, float g);
 float __stdcall SlopeAngle(float rise, float run);                            // 0x159C10
 
 #endif

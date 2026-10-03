@@ -101,7 +101,8 @@ The game shows both forms: 0x86F70 `mov esi,eax` / `mov ebx,ecx`; 0x110E0 `this`
 
 **XMM.** Floats and `__m128` follow the same allocation rule in XMM0/XMM1. `D(float a, float b)`
 takes a=XMM0, b=XMM1 (e33). `A(a, b) = a*a + b*b` takes a=XMM1 because XMM0 is wanted for the result,
-and b on the stack. `double` is always on the stack (e32).
+and b on the stack. `double` is always on the stack (e32). Higher registers (XMM2-XMM7) come from the
+callee's own allocation around calls and other live floats: see R8.
 
 **Returns.** `float` → XMM0; 8-byte struct → EDX:EAX (e32 RV2); larger struct → hidden slot pointer
 in EAX (RV3, RB); `bool` → AL or EAX depending on how callers use it (ltcg-matching case 01).
@@ -204,6 +205,51 @@ identical call tails (movaps in one branch, four integer moves in the other) and
 ESI: that is **one** source call after an inlined helper returning `CVec4` by value
 (`if (c) { CVec4 r; r.v = a.v; return r; } return b;`), which the compiler tail-duplicates. A scan of
 the game (`build/agent_esc1/scan_fwd.py`) finds no function that forwards ESI at two real call sites.
+
+### R8. Which XMM register a float parameter takes (esc3)
+
+There are no callee-saved XMM registers, but under LTCG every caller knows the **exact XMM clobber set**
+of each direct callee (R6 applies to XMM too). A float parameter arrives in whatever register the
+callee's own allocator gives it at entry, so XMMn (n >= 1) means XMM0..XMMn-1 were busy somewhere in
+its live range:
+
+- **Live across a direct call:** the float takes the lowest XMM register the callee (transitively)
+  leaves alone. `L2` writes only XMM0, so `S2(w){L2(); g=w; L2(); g=w;}` takes w=XMM1; `L5` writes
+  XMM0-XMM5, so `S5` takes XMM6 (e36). Inline asm counts: a helper doing `xorps xmm0..xmm4` gives
+  XMM5 (e37). This is RefreshItem 0xF1160 (width live across 0x1C0F50/0x1C1B20 with XMM4/XMM6
+  taken: width=XMM5) and the 0x1B09C0 slab bounds (XMM6/XMM7).
+- **Several floats** live across the same call take XMMn, XMMn+1... in **first-use** order, not
+  declaration order (e36 S5b, e37 T6/T6r).
+- **Other live floats in a leaf:** the same thing without a call. 0x189C40 builds a colour in
+  XMM0-XMM2 and takes t=XMM3; 0x159C90 loads dir->w into XMM0 while f is live (f=XMM1); 0x1632E0
+  KeyApply (esc1) XMM3.
+- **Forwarded untouched:** a float passed straight to a callee that reads XMMn arrives in XMMn if
+  nothing on the way writes it (0xEDAF0 takes XMM6 and hands it to 0x1C2790 across 0x1C6850, which
+  doesn't touch XMM6; e40). `convprobe` now reports these as `xmm6(fwd 0x1c2790)`.
+- **Stack instead:** a float used once after a call (R2), or a float **preceded by 8 or more stack
+  dwords** in the declaration (e38: F7 XMM6, F8 stack; V7/V8; M6_1/M7_1 count a stack `this`;
+  W10/W11). The limit is position, not count: a float declared first still gets a register after ten
+  ints (G10). Ints tolerate one more (L9 register, L10 stack). So 0xEDAF0's float was declared before
+  a9/a10, not last.
+- **COMDAT callees hide their clobbers:** an `inline __declspec(noinline)` helper called out of line
+  makes its callers assume the full standard clobber set (EAX/ECX/EDX/all XMM), although ICF later
+  folds it with identical `static`/external copies (e39: A1 float on the stack, B1 pointer moved to
+  ESI; A2/A3 keep XMM1, B3 keeps EAX). The same probably holds for header inlines forced out of line
+  with `#pragma inline_depth(0)`.
+
+Stand-in recipe (harness/common/xmmparam.h): to take float `w` in XMMn, use it before and after a
+call to `XmmBusy<n>()` (a `static` helper that clobbers exactly XMM0..XMMn-1 with inline asm). The asm
+must sit in the helper: live inline asm in the stand-in itself puts its parameters on the stack (e41),
+while dead asm such as `CONV_STACK_THIS()` is harmless; and the helper must be `static`, not `inline`
+(e39). End with the opaque `g_fp()` if the original calls anything, so callers see the full clobbers:
+
+    void RefreshItem(int index, bool selected, float width)   // width = XMM5
+    { ...; g_f[0] = width; XmmBusy5(); g_f[1] = width; g_fp(); ... }
+
+Matches from this recipe (esc3): 0xF1F90, 0x1B0C00, 0x1899D0, 0x189940, 0x15A710; XMM fixed but
+other differences left in 0xF1FC0, 0x7A1C0, 0xEDA80. Callers also show parameter **declaration**
+order through their set-up order (0x15A710: Solve(basis, out, dir, f, g) evaluates g, dir, out; the
+0x189C40 callers set EAX before ECX: `from` (ECX) declared first).
 
 ### Why the pilots' symptoms happened
 
@@ -398,3 +444,7 @@ is a body or allocation difference, not an unexplained convention.
 | e26_saved, e29_copy, e31_tiebreak, e35_savedorder | Callee-saved homes, order, direct vs copied |
 | e30_noreturn | Callee-pop and noreturn |
 | e32_types, e33_floats, e34_pins | float/double/bool/char/short/__int64/struct/`__m128`; pins on each kind |
+| e36_xmmclobber, e37_xmmbusy | R8: XMM register of a float = lowest one the callees leave alone; XmmBusyN recipe |
+| e38_xmmposition, e40_xmmforward | R8: a float after 8+ stack dwords stays on the stack; forwarded floats |
+| e39_inlineclobber | R8: an out-of-line `inline` (COMDAT) callee gets the standard clobber set |
+| e41_xmmasm | R8: live inline asm in a function sends its parameters to the stack; dead asm doesn't |

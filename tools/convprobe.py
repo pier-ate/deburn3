@@ -67,7 +67,8 @@ for full, subs in {"eax": "ax al ah", "ecx": "cx cl ch", "edx": "dx dl dh", "ebx
 for i in range(8):
     PARENT[f"xmm{i}"] = f"xmm{i}"
 TRACKED = GPR + [f"xmm{i}" for i in range(8)]
-CLOBBER_ON_CALL = {"eax", "ecx", "edx"} | {f"xmm{i}" for i in range(8)}
+XMM_SET = {f"xmm{i}" for i in range(8)}
+CLOBBER_ON_CALL = {"eax", "ecx", "edx"} | XMM_SET
 
 
 class Image:
@@ -310,9 +311,12 @@ def _analyse(img, va):
         d |= wr
         if m == "call":
             t = i.operands[0].imm if i.operands and i.operands[0].type == x86.X86_OP_IMM else None
-            d |= CLOBBER_ON_CALL
             if t is not None and img.lo <= t < img.hi and t != va:
-                d |= clobbers(img, t)
+                # LTCG callers know a direct callee's XMM clobbers exactly (esc3): an XMM value the
+                # callee leaves alone can be a parameter forwarded across it (0xEDAF0 xmm6 -> 0x1C2790)
+                d |= (CLOBBER_ON_CALL - XMM_SET) | clobbers(img, t)
+            else:
+                d |= CLOBBER_ON_CALL
         # esp bookkeeping
         ndl, neb = dl, eb
         if dl is not None:

@@ -33,7 +33,7 @@ void CFixupHeader::Fixup()
     }
 }
 
-// FUNCTION: 0x001b0c00 (NONMATCHING the 0x1B09C0 stand-in puts its slab bounds in XMM4/XMM5 instead of XMM6/XMM7 (so the caller loads xmm4/5), and the first `return 0` block is placed at the end instead of right after the first test; tried: early returns, nested ifs, ternary/mask result forms, stand-in with the real clip loop and extra live floats)
+// FUNCTION: 0x001b0c00
 int ClipTriangleToBox(const CVec4 *tri, CVec4 *out, const CAabb *box)
 {
     CVec4 tmp[15];
@@ -44,7 +44,9 @@ int ClipTriangleToBox(const CVec4 *tri, CVec4 *out, const CAabb *box)
     if (n < 3)
         return 0;
     n = ClipPolyAxis(out, tmp, n, 1, box->b.y, box->a.y);
-    return n < 3 ? 0 : n;
+    if (n < 3)
+        return 0;
+    return n;
 }
 
 // FUNCTION: 0x001b0ea0 (NONMATCHING the original keeps this=ECX with box on the stack but spills this to a slot and homes this/box in EDI/ESI (push ecx/esi/edi, no frame); ours gets an EBP frame with `and esp,-16` and the corners in other xmm registers; tried: plain expressions, locals then stores, return-by-value, constructor (custom convention), forceinline helper, Vec4Add helper, volatile out pointer, CONV_STACK(box), PIN_METHOD)

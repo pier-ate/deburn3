@@ -60,14 +60,14 @@ void C_vt_003AB550::Release()
     Raw<void *>(0x30) = 0;
 }
 
-// FUNCTION: 0x000eda80 ?Func_EDA80@C_vt_003AB550@@ (NONMATCHING the original loads the unused 11th argument into xmm6 at entry and has a dead push ecx/pop ecx pad; xmm6 is not reproducible; tried: float param on stand-in callee, with/without)
+// FUNCTION: 0x000eda80 ?Func_EDA80@C_vt_003AB550@@ (NONMATCHING the original has a dead push ecx/pop ecx alignment pad (offsets +4); the xmm6 load of `unused` now matches (esc3: 0xEDAF0 takes it in XMM6, declared before a9/a10); tried: float param on stand-in callee, two CVec4-aligned driver callers, a CVec2 local in the 0xEDAF0 stand-in)
 // Builds a text (0xEDAF0) and a panel sprite behind it.
 bool C_vt_003AB550::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
                                float height, bool mode, float unused, int a9, int a10)
 {
     int root = g_feTextureId;
-    bool ok = Func_EDAF0(mode, text, textPos, textPivot, height, a9, a10, unused);
+    bool ok = Func_EDAF0(mode, text, textPos, textPivot, height, unused, a9, a10);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(m_layer, root);
     Raw<CFeSpriteSetup *>(0x34) = panel;
     panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);

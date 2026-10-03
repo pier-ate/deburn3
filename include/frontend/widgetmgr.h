@@ -70,6 +70,8 @@ class C_vt_003AB4A8 : public CFeWidget       // size <= 0x40
     DECLARE_WIDGET_METHODS
 public:
     void Func_ECA20(const void *a, const void *b, const void *c, const void *d);   // 0xECA20 (this and four pointers on the stack, ret 0x14) (W4C: added; placeholder name)
+    // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18) (p10_fe: added, placeholder name)
+    void Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f);
     void Func_ED6C0();                  // 0xED6C0 (this on the stack, ret 4) (W4C: added; placeholder name)
     // 0xED8A0 (thiscall, ret 4): lights the arrows (0 both, 1 the first, 2 the second) while
     // g_feArrowsEnabled is set.
@@ -209,8 +211,23 @@ class C_vt_003AB530 : public CFeWidget       // size <= 0xc0
     DECLARE_WIDGET_METHODS
 public:
     bool Show();                        // 0xC6690 (this ESI) (W4C: added)
+    // p12_fe (added; MERGE ITEM, placeholder name): 0xC7C20 (this=ECX, target=EDX): starts a
+    // transition from m_58 to `target`, the direction/step code goes to m_54.
+    void __fastcall Func_C7C20(int target);
 private:
-    char m_data[0xb4];
+    char m_pad0C[0x20 - 0x0C];
+public:
+    struct CFeSpriteDef *m_sprite;      // +0x20 (p12_fe: named; replaces part of m_data)
+private:
+    char m_pad24[0x54 - 0x24];
+public:
+    int   m_54;
+    int   m_58;
+    int   m_5c;
+    float m_60;
+    float m_64;
+private:
+    char m_pad68[0xc0 - 0x68];
 };
 
 class C_vt_003AB538 : public CFeWidget       // size <= 0x5e0
@@ -240,10 +257,11 @@ public:
     bool Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *textPivot,
                     const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                     int text, float height, bool mode, float unused, int a9, int a10);
-    // 0xEDAF0 (this on the stack, mode=AL, text=ECX, five more on the stack, ret 0x18): not
-    // decompiled.
+    // 0xEDAF0 (this on the stack, mode=AL, text=ECX, a8=XMM6, five more on the stack, ret 0x18):
+    // not decompiled. a8 is passed through untouched to 0x1C2790 (which reads XMM6); it must be
+    // declared before a9/a10: a float preceded by 8+ stack dwords stays on the stack (esc3, R8).
     bool Func_EDAF0(bool mode, int text, const CVec2 *textPos, const CVec2 *textPivot,
-                    float height, int a9, int a10, float a8);
+                    float height, float a8, int a9, int a10);
 private:
     char m_data[0x34];
 };
@@ -252,6 +270,7 @@ class C_vt_003AB558 : public CFeWidget       // size <= 0xd8
 {
     DECLARE_WIDGET_METHODS
 public:
+    void Init();                        // 0xF0DF0 (this=EAX; p12_fe added): registers the widget (4 layers), clears its lists
     // 0xF0EA0 (this ESI, flag CL, the rest on the stack): lays out a vertical menu.
     void Setup(float x, float y, float itemH, float gap, short *cursor, struct CMenuItem *items, bool flag, float width);
     // W4C (added): 0xF0EA0 really takes nine arguments: eight on the stack, with a bool at +0x1C

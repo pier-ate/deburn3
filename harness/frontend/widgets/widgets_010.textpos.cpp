@@ -2,10 +2,11 @@
 #include "frontend/fetextpos.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/xmmparam.h"
 
 static void (*volatile g_tpClob)();
 static volatile int g_tpSink[8];
-static volatile float g_tpF;
+static volatile float g_tpF, g_tpF2;
 
 // 0x1C3380: text and out on the stack, index=EDI, ret 8; returns out.
 CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
@@ -31,13 +32,15 @@ CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
     return out;
 }
 
-// 0xEDAF0 C_vt_003AB550::Func_EDAF0: this on the stack, mode=AL, text=ECX, five more on the
-// stack, ret 0x18.
+// 0xEDAF0 C_vt_003AB550::Func_EDAF0: this on the stack, mode=AL, text=ECX, a8=XMM6 (XmmBusy6),
+// five more on the stack, ret 0x18.
 #include "frontend/widgetmgr.h"
 bool C_vt_003AB550::Func_EDAF0(bool mode, int text, const CVec2 *textPos, const CVec2 *textPivot,
-                               float height, int a9, int a10, float a8)
+                               float height, float a8, int a9, int a10)
 {
     g_tpF = a8;
+    XmmBusy6();                         // a8 = XMM6 (passed through to 0x1C2790; esc3)
+    g_tpF2 = a8;
     CONV_STACK_THIS();
     CONV_STACK(textPos);
     CONV_STACK(textPivot);

@@ -137,16 +137,16 @@ void CEnvironment::ResetLighting()
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x001899d0 (NONMATCHING the callee 0x189C40 takes t in XMM3 and the game jumps to it; the stand-in gets t on the stack so the tail differs; the compare tree itself lines up; tried: stand-ins only)
+// FUNCTION: 0x001899d0
 void EnvTintUS(const CVec4 *pos, CEnvEntry *entry)
 {
     float x = pos->x;
     float z = pos->z;
-    int a, b;
+    int to, from;
     float t;
     if (x > 0.0f) {
-        a = 0;
-        b = 1;
+        to = 0;
+        from = 1;
         if (z > 1700.0f) {
             if (x > 3575.0f)
                 t = 1.0f;
@@ -158,27 +158,27 @@ void EnvTintUS(const CVec4 *pos, CEnvEntry *entry)
             t = (x - 3415.0f) * 0.00408163f;
         }
     } else {
-        a = 1;
-        b = 2;
+        from = 2;
+        to = 1;
         if (z > 1350.0f)
             t = 1.0f;
         else
             t = (x - -700.0f) * 0.0025f;
     }
-    BlendEnvSun(g_envSunKeys[a], g_envSunKeys[b], t, entry);
+    BlendEnvSun(g_envSunKeys[from], g_envSunKeys[to], t, entry);
 }
 
-// FUNCTION: 0x00189940 (NONMATCHING 0x189C40 stand-in takes t on the stack (game: XMM3); load order of the track ID words (game loads f10 into EAX first) differs; tried: CgsID from two words, OR of two words)
+// FUNCTION: 0x00189940
 void UpdateRacerTint(int racer, CEnvironment *env)
 {
+    CEnvEntry *entry = (CEnvEntry *)((char *)env + 0xB0 + racer * 0x40);
     CVec4 pos;
     pos = *(const CVec4 *)((char *)&g_raceState.racerPool[racer] + 0x40);
-    CEnvEntry *entry = (CEnvEntry *)((char *)env + 0xB0 + racer * 0x40);
-    CgsID track = *(const CgsID *)&g_raceState.f0c;     // f0c, f10: the track ID
-    switch (g_trackList.GetRegion(track)) {
+    // f0c, f10: the track ID (read in the call: a CgsID local loads the words in the other order)
+    switch (g_trackList.GetRegion(*(const CgsID *)&g_raceState.f0c)) {
     case REGION_AS: {
         float t = (pos.z - 3290.0f) * 0.00714286f;
-        BlendEnvSun(g_envSunKeys[8], g_envSunKeys[7], t, entry);
+        BlendEnvSun(g_envSunKeys[7], g_envSunKeys[8], t, entry);
         break;
     }
     case REGION_EU:

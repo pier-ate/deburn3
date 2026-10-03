@@ -201,6 +201,20 @@ mov ecx,[b]; add eax,ecx; add ecx,eax`.
 - General rule: when VC7.1 reassociates a sum of three loads, splitting the last addition into a
   separate `x += y` statement on the stored lvalue fixes the order.
 
+## XMM parameter registers and side findings (esc3)
+
+- The XMM register of a float parameter is the callee's own allocation; callers know each callee's
+  exact XMM clobbers. Rule, evidence and the `XmmBusy<n>()` stand-in recipe: ltcg-conventions.md R8.
+- `if (n < 3) return 0;` written three times (0x1B0C00 ClipTriangleToBox): the last one folds into
+  `setl/dec/and` and the first `return 0` block is laid out right after the first test. With the last
+  test written as `return n < 3 ? 0 : n;` the return block moves to the end.
+- A `CgsID` (`unsigned __int64`) read straight into a call argument (`GetRegion(*(const CgsID *)&f0c)`)
+  loads the high word first; through a named local the low word loads first (0x189940).
+- Argument set-up order shows the declaration order even when every register is right: 0x15A710
+  `Solve(basis, out, dir, f, g)` (`push g; lea dir; push out`), 0x189C40 `BlendEnvSun(from=ECX,
+  to=EAX, ...)` (callers set EAX first). Assignment order of two locals in one branch also shows
+  (0x1899D0 `from = 2; to = 1;`).
+
 ## Flags (current best guess)
 
 **Settled:** `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS`, `/EH`, `/Op` or `/J` (21 flag sets

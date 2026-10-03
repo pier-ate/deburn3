@@ -1,6 +1,7 @@
 // Harness driver for src/camera/C_vt_003A93D0.cpp.
 #include "camera/C_vt_003A93D0.h"
 #include "core/conv.h"
+#include "common/xmmparam.h"
 
 static void (*volatile g_fp)();
 volatile float g_fsink;
@@ -10,16 +11,20 @@ float g_camSlopeMax = 90.0f;
 
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_fsink = m->row[0].x; g_fp(); }
 float g_solveK = 0.5f;
-void Solve(const CVec4 *dir, float f, CVec4 *out, float g)
+// 0x159C90: basis=EAX, dir=ECX, f=XMM1 (XmmBusy1: the game's body loads dir->w into XMM0 while
+// f is live), out and g on the stack.
+volatile float g_fsink2;
+void Solve(const CMatrix *basis, CVec4 *out, const CVec4 *dir, float f, float g)
 {
     CONV_STACK(out);
     CONV_STACK(g);
-    float a = f * 0.0174532925f;
-    float w = dir->w;
-    out->x = a;
-    out->w = w;
+    g_sink = (int)basis;
+    g_sink = (int)dir;
+    g_fsink = f;
+    XmmBusy1();
+    g_fsink2 = f;
+    out->x = g;
     g_fp();
-    out->y = a + g;
 }
 void *volatile g_escape;
 
