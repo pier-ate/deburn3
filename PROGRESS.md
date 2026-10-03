@@ -233,6 +233,11 @@ byte-identity.
 
 ## Log
 
+### 2026-10-03: PS2 prototype maps -> real names (proposals)
+
+- The user supplied four CodeWarrior link maps of a June 2004 PS2 build (`build/*.MAP`, untracked, third-party: never commit). `tools/ps2map.py` parses the text map (call tree, sections, unreferenced list; GCC 2.9x demangler) and the version-1 binary maps (264-byte records, `.text` only) into `build/ps2/`. Facts: CodeWarrior emits a file's functions in reverse source order when optimising; vtable slots = (size-8)/4; `__vt__X` children in the call tree are virtuals in reverse slot order.
+- `tools/ps2correlate.py` proposes names: 352 Xbox functions (116 high, 103 medium, 133 low) and 77 TUs (14 high, 11 medium). Spot-check of 20 high proposals against existing names: 17 agree, 3 class-only, 0 conflicts; decoy control gives 0 high/medium. Found that the Xbox link order follows the PS2 link order in some regions (AI, score, world/traffic, game-mode logic) and is alphabetical by file in others (HUD, online front end, sound, `Gt*`), and that several provisional TUs hold more than one source file (`ai_016` = B3AIDriver + B3AILane + B3AITarget). Proposals only: nothing in `src/`, `include/` or `config/` changed. Details and how to apply the names: `docs/research/ps2-map.md`.
+
 ### 2026-10-03: Source permuter
 
 - Added `tools/permuter.py`, an unattended source permuter that makes no model calls. Its generic core is in `tools/permuter_core/`: a C/C++ statement tree, 25 weighted mutators, and hill-climbing with restarts and a cleanup phase. A Burnout 3 adapter compiles each variant with the TU's driver and stand-ins, as `progress.py` does. `harness.py` gains `--score <va>`, a weighted instruction edit distance where 0 means MATCH, and its build was split into `compile_obj`, `build_support` and `link_dll` (behaviour unchanged). Docs: `docs/research/permuter.md`.
