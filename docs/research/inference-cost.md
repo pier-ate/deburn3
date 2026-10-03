@@ -63,3 +63,19 @@ the square of its length. That's why long-running agents cost 5-20x more per mat
   transcript (costreport prints it).
 - The Sonnet-vs-Opus comparison in pilot-models.md was confounded by agent length. Sonnet on small
   batches matched 103/134 at 11-34k re-read tokens per match.
+
+## 5. Levers 1 and 2 implemented (2026-10-03)
+
+- `tools/ctxpack.py <batch>` writes `build/ctxpack_<batch>.md` from `build/batch_<batch>.json`; `tools/mkbatch.py` now
+  runs it and points the task text at it. Sizes: n1_fe (12 fns, two new TUs) 32k chars (~8.0k tokens), n1_veh 23k chars
+  (~5.8k tokens); 1.6-2.2 s per pack. The platform-specific part (XBE, capstone x86, convprobe, Ghidra file layout) is
+  one class, `XboxMsvcTarget`; repo indexing and pack assembly are generic.
+- Checked against n1_veh's 28 orientation calls: the pack answers the callee conventions (0x118E60, 0x11FC60,
+  0x11BC60, 0x1239C0, 0x123FD0, 0x1AD4A0), where callees are declared/defined/stood in (0x133EC0's real source),
+  globals with types and headers (g_frameTime 0x60EA1C, g_netSession 0x572980 with CNetSession +0x08/+0x28 named from
+  the caller's `mov esi,0x572980`, g_vehicleTuning, g_worldStreams), literals (0.35f, -1.0f, the "%}" string at
+  0x3AC810), the TU's includes and stand-in files, and the harness command. Not answered: fields reached through
+  derived pointers (CNetPlayer +0x4D99), header-constant blocks (core/hconst), and unrelated exploration (0x1B7CC0).
+- `docs/RULES.md` (about 3.3k tokens) replaces the four doc reads (DECOMP_WORKFLOW, ltcg-matching, ltcg-conventions,
+  consolidation-3: about 14k tokens). decomp-worker and decomp-escalation now declare
+  `tools: Bash, Read, Edit, Write, Grep, Glob`, which drops the MCP and other tool schemas from the starting context.

@@ -1,0 +1,118 @@
+# Matching rules sheet (read this instead of the long docs)
+
+Dense digest of DECOMP_WORKFLOW.md, research/ltcg-conventions.md, research/ltcg-matching.md, research/consolidation-3.md
+and the wave/batch reports. One line per rule; the evidence (addresses, cases) is in those docs. Flags are fixed:
+`/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL` (game code is /GL + /LTCG, so a function's bytes depend on its callers and callees).
+
+## Workflow
+- Context first: your batch's `build/ctxpack_<name>.md` has disassembly, pseudo-C, conventions, callees, globals, fields, call sites, files.
+- `python tools/harness.py src/<tu>.cpp harness/<tu>.drv.cpp [harness/<tu>.*.cpp] --flags "<flags>" --show` (exit 0 = all MATCH).
+- `--dump <sym>` shows what LTCG built for any symbol (stand-in, HarnessEntry): use it to read the convention it chose.
+- `python tools/convprobe.py xbe 0x<va> --callers 3 [--dis x]`: original convention + call-site set-up.
+- `python tools/convprobe.py match <src> <drv> [stand-ins] --target 0x<va>=<sym>`: build vs original conventions; SAME/DIFF per stand-in (compares register *sets*, not roles: confirm with --dump).
+- `python tools/variants.py <tu> 0x<va> variants.txt` (blocks split by `=== name` lines; a block must start with the function, not a static).
+- `python tools/xbedis.py orig/default.xbe 0x<va> N`, `python tools/xbedata.py 0x<va> N --as float|ptr|str|wstr`.
+- `python tools/progress.py <filter>` before and after each TU: no previously matching function may regress (editing a caller can change a matched callee).
+- Annotate `// FUNCTION: 0x<va>` directly above the definition (operators/ctors/dtors: add the map symbol, e.g. `??0CFoo@@`).
+- Give up after the retry budget: `// FUNCTION: 0x<va> (NONMATCHING <what differs>; tried: <list>)`, leave the file compiling.
+- A harness MATCH is per-function evidence only, never "byte-identical". Jump-table functions may MATCH partially (window stops at the table).
+- The harness ends a function at a direct backward `jmp` that nothing branches past (a loop or a shared tail placed last), and follows switch jump tables. If the extent still looks wrong (a false start inside the function), say so in the report and give the address.
+
+## Files
+- src/<tu>.cpp = one original TU (ranges config/tu_split.csv); types in include/ (only ADD declarations to shared headers).
+- harness/<tu>.drv.cpp: `extern "C" __declspec(dllexport) void HarnessEntry(...)` calling targets like the original call sites; defines globals owned by other TUs.
+- harness/<tu>.<name>.cpp: extra stand-ins; progress.py links every one, so check for an existing stand-in first (duplicates silently zero the TU).
+- A matched callee in another TU is the best stand-in: a harness file can `#include "../../src/<x>.cpp"` (plus that file's stand-ins).
+- Globals of classes with virtuals: raw storage + `#pragma comment(linker, "/alternatename:?g_x@@3VCX@@A=_g_xStorage")`; never put a polymorphic member in g_race-like aggregates.
+- Keep a polymorphic class's vtable alive in the driver (one dummy instance) or /OPT:REF drops overrides.
+
+## Conventions (ltcg-conventions.md R1-R7)
+- R1 Custom convention only if every caller is visible: address-taken, virtual, dllexport and one member of each recursive cycle keep the declared one.
+- R2 A parameter stays on the stack if: address taken (even dead code), named in inline asm, first use is a memory operand or byte/word-width, first used late / on one branch, used once after a call, or double/__int64/struct-by-value.
+- R3 Scratch params take EAX, ECX, EDX in declaration order unless the first use demands one (shift count = ECX, pinned thiscall `this` = ECX, pinned __fastcall 2nd = EDX).
+- R3 Params used >= 2 times after a call get ESI, EDI, EBX in *reverse* declaration order (last-declared gets ESI); locals created later take ESI first; use count beats order.
+- R3 A callee-saved param arrives directly only if the function never writes that register; otherwise it arrives in a scratch register and is copied (`mov esi,eax`).
+- R3 Floats: XMM0, XMM1 by the same rule; float return XMM0; 8-byte struct return EDX:EAX; bigger struct return = hidden slot in EAX.
+- R4 No two-register limit: a third int on the stack is a body cause (R2), not a limit.
+- R5 Callee-pop (`ret N`) only from the declaration: member function, `__stdcall` or `__fastcall`. `ret N` with no `this` = `__stdcall` (or member with unused this). No `ret` and caller doesn't pop = `__declspec(noreturn)`.
+- R6 Callers learn the callee's clobber set: a stand-in's registers *and memory side effects* are part of its interface.
+- R7 Callers, caller count, definition/module order, flags and names do not change a callee's convention (exception seen: rewriting a caller moved Alloc's param, so re-run the whole TU).
+- `this` on the stack: `CONV_STACK_THIS()` (dead asm); stack param: `CONV_STACK(p)`; ref param: `CONV_STACK_ASM(p)` (include/core/conv.h, emit no code). Prefer natural body shape in src/.
+- A parameter reloaded from its stack slot at every use: declare it `volatile`.
+- An unused trailing stack param is dropped (ret shrinks) unless the function is address-taken: pin it (PIN_METHOD) in the driver.
+- A dead loop counter in the caller = a parameter the callee never uses (LTCG drops it, the caller's IV survives): add the param.
+
+## Stand-in recipes
+1. Declaration: callee-pop = member (or `__stdcall`); caller-pop = free/static; no ret = `__declspec(noreturn)` + `for (;;) g_fp();`.
+2. Pin every stack param (`CONV_STACK`) and stack `this` (`CONV_STACK_THIS`), all of them, or another build moves them back. For thiscall with stack args pin only the args, not `this`.
+3. Scratch params: use them first, before any call, in declaration order. ECX: use as shift count (`g_s = x << (int)this`) or busy ECX at entry (`g_x <<= g_sh`). EDX: 2nd arg of a pinned `__fastcall` sink.
+4. Callee-saved params: use >= 2 times after an opaque call, only load/store through them (`a + b` writes the register). ESI = last-declared.
+5. `this` in EDI: give a later param or a local more uses (it takes ESI). `this` in EBX: two longer-lived locals/loops first (they take ESI/EDI), or clobber ESI/EDI with inline `__asm xor`.
+6. Clobbers: if the original calls anything, call `static void (*volatile g_fp)(); g_fp();` (clobbers EAX/ECX/EDX/XMM). If the original is a leaf, write a leaf with the same shape.
+7. Distinct bodies: ICF folds identical stand-ins ("addresses map inconsistently"); give each its own global.
+8. Non-LTCG library stubs (CRT/XAPI/RW/EA): store every pointer arg to a `const void *volatile` global, write out-buffers, clobber via g_fp. Otherwise LTCG packs the caller's stack buffers or keeps values live.
+9. LTCG stand-ins that receive a block/pointer must also let it escape, or the caller's stores get deleted/reordered.
+10. Standard-convention callees (push args, this=ECX): `PIN_FUNC`/`PIN_METHOD` (harness/common/pin.h) + opaque call. Callbacks with stack args need an address-taken use in the driver.
+11. Virtual slot reached only through the vtable: non-virtual placeholder + PIN_METHOD keeps this=ECX.
+12. d3d8ltcg/xgraphics functions inlined into game code: `__forceinline` stand-in copying the library shape + `PIN_FUNC` (address keeps the external copy).
+13. A stand-in's internal shape can decide the caller's homes: when a convention/clobber stays wrong, use the real callee body.
+
+## Aliasing and escape (most common hidden cause)
+- Globals whose address the game takes (anything inside g_race/g_netSession/g_widgetMgr, anything reached by `&`) must be address-taken in the driver: `void *volatile harness_escape[] = {&g_x, ...};`. Otherwise LTCG hoists loads above `this->` stores, sinks stores, folds never-written globals.
+- The reverse also happens (g_aiTuning must NOT be escaped): escape only what the original evidently reloads.
+- Escaping a global also stops LTCG sinking its load past a call; tables of constants owned by another TU need a dynamic initialiser in the harness or they fold.
+
+## Alignment frames
+- `and esp,-8` / dead `push ecx`/`pop ecx` / non-tail final call = stack-alignment mode propagated through the call graph from a function holding an 8/16-aligned local (named CVec2/CVec4/__m128).
+- Reproduce: callee stand-ins hold a named escaping aligned local; >= 2 caller helpers with aligned frames in the driver; HarnessEntry with an aligned local (see the `*_ALIGNED_FRAME()` macros in harness/frontend/{online/online,screens/screen,widgets/widget}_standins.h).
+- A named CVec2 local (`CVec2 p(x,y); s->pos = p;`) vs a temporary (`s->pos = CVec2(x,y)`) decides whether a leaf gets `and esp`. A dead CVec4 local reproduces `and esp,-16`.
+
+## Declaration order
+- Parameter declaration order shows in the caller's argument set-up order even when registers don't change (RegisterFloat; swap two pointer params when their registers come out swapped).
+- Struct field stores are emitted in field-declaration order more often than source order; constructors: assign in declaration order.
+- Store order of independent globals is a permutation of source order: brute-force small permutations with variants.py.
+- Local declaration order sets stack-slot and load order; `= {0}` locals and `memset` choices matter.
+
+## Branches, returns, bool
+- `if (c) return true; return false;` (or `c ? true : false`) gives `cmp; setcc al`; `return c;` gives `xor/setcc cl; mov al,cl` or `neg/sbb`.
+- `mov eax,1 / xor eax,eax` = an `int` return, not bool; `mov al,1` = bool. Callers' use of the result (test al vs int) is part of the shape.
+- Early returns (`if (bad) return 0; ...`) vs one wrapping `if` give different layouts: copy the original's block order.
+- Two calls differing in one argument in an if/else (`push 1`/`push 0` diamond) = two full calls in the source; a ternary arg folds into one call.
+- `x > -1` = cmp/jle, `x >= 0` = test/jl; `x <= 9` keeps 9, `x < 10` keeps 10; `!(x < k)` is the NaN-aware form.
+- `bool` params passed from compares are pushed without `xor edx,edx`; an int param gets it. `bool` member passed as int: `xor eax,eax; mov al,[x]`.
+- A byte param arriving in EBX is `unsigned char`; `cmp r16,0xFFFF` imm16 = unsigned short, imm8 -1 = short.
+
+## Switch
+- `switch` (not if-chains) reproduces `dec eax; je` / `sub eax,N; je` chains and fall-through defaults.
+- Case blocks are laid out in source order of the case labels: write cases in the order the blocks appear.
+- The jump-table range shows which labels were written explicitly (write every label in range, incl. `case 0:` returning the default value).
+- Identical case bodies written twice (not shared labels) give a single dword table; shared labels give a byte-index table.
+- Every case with its own `return` for status switches; a `default` reading an uninitialised local = missing default.
+
+## Inline vs out-of-line
+- Cross-file inlining needs `inline` on the definition (even in a .cpp); `/Ob1` never inlines plain functions across files.
+- A header inline that is also called out of line has its COMDAT copy at the head of the first module using it; force it in a harness with `#pragma inline_depth(0)` (stops ALL inlining in that region).
+- Inlined many times in one function: `__forceinline` (plain inline stops after ~4 expansions). A static inline used once can become a custom-convention function: `__forceinline`.
+- Use the header inline, not its open-coded body (CurrentStateId, ChangeState, FindSlot...): open-coded compares memory differently.
+- Partially inlined helper (some sites inline, some call): hand-write the inlined sites, call the plain function elsewhere.
+- Wrap a clamp/helper in `static __forceinline` when the game keeps its block separate (the compiler otherwise folds it).
+
+## Loops, arithmetic, floats
+- VC unrolls counted `for`/`while` loops x4/x5; `do { } while` stays rolled; `char` counters stop small constant loops unrolling (`int` unrolls).
+- Strength reduction bases the pointer on the array read first in the source; index vs pointer-walk changes registers.
+- Separate statements stop constant folding/reassociation (`f = x * 1.6f; c = f * s;`); `(1.0f / x) * v` must be parenthesised.
+- Float abs/floor/atan/min/max are inline-asm helpers (core/maths.h), float->unsigned goes x87 + `_ftol2`, float->int `cvttss2si`.
+- `.rdata` floats with no symbol are pooled literals: write the constant. Header `const float`s are per-TU dynamic initialisers (core/hconst/*.h).
+- Copy a float parameter to a local before taking its address (else it loses XMM0).
+- `memset(v,0,n)` keeps zero stores that `= {0}` loses; 3+ adjacent zero dwords = memset.
+- 64-bit globals stored high half first = two 32-bit stores; CgsID by value = two stack dwords (struct `{lo, hi}`), not `__int64`.
+
+## Structs and copies
+- `CVec4 c; c = g;` = movaps; `CVec4 c = g;` = four integer moves. `__m128` locals are CSE'd into registers.
+- Struct assignment of 40 bytes = `rep movsd`; ten explicit statements = mov pairs.
+- `__int64` member in a class introducing a vptr pads the vptr to 8: reach such fields through an accessor.
+- A virtual call on a global object is devirtualised unless made through a pointer/base reference (`CLobbyClient *l = &g.m_lobby; l->X()`).
+- Re-read members/globals the original reloads (don't cache in a local); hoist into a local what it computes once.
+
+## Report
+- `build/reports/<task>.txt`: table `va | size | status | attempts | note`, new rules, split corrections, merge items, symbols.csv rows `0x%08X,name,kind,convention,confidence,source,notes`.
