@@ -1,0 +1,153 @@
+// Camera tuning and replay keyframes (config/tu_split.csv tu 447, 0x15DC60-0x163DF0). Placeholder
+// names; only the fields the decompiled functions touch are named.
+#ifndef CAMERA_CAMERATUNING_H
+#define CAMERA_CAMERATUNING_H
+
+#include "core/matrix.h"
+
+// A camera parameter block (a cut / countdown shot parameter set).
+struct CShotParams
+{
+    char  pad00[0x10];
+    float m_fov;                // +0x10
+};
+
+// A racer's car, seen through g_slotCars[].car.
+struct CShotCar
+{
+    char pad00[0x204];
+    int  m_204;                 // +0x204
+};
+
+// C_vt_003A975C (vtable 0x3A975C, interface I04; slot 2 = 0x15DC60).
+class C_vt_003A975C
+{
+public:
+    virtual void V00();                         // 0x15B160
+    virtual void V01();                         // 0x15E040
+    virtual bool Prepare(CShotParams *p);       // slot 2, 0x15DC60
+    virtual void V03();                         // 0x249B0
+    virtual void V04();                         // 0x15DCB0
+
+    char m_pad04[0x28 - 0x04];
+    int  m_racer;                               // +0x28
+    int  m_slot;                                // +0x2C
+    int  m_carId;                               // +0x30
+};
+
+// Spline key (0x30 bytes): position, tangent, segment time.
+struct CKey
+{
+    CVec4 pos;                  // +0x00
+    CVec4 tan;                  // +0x10
+    float dt;                   // +0x20
+    char  pad24[0x30 - 0x24];
+
+    CVec4 Tangent(int i);       // 0x163D60 (this on the stack, i in ECX)
+};
+
+// Table of keyframe indices (word pairs) into the point array at g_pickupState[4].
+struct CKeyIndex
+{
+    unsigned short *m_idx;      // +0x00
+};
+
+struct CCamId
+{
+    unsigned lo, hi;
+};
+
+// A replay camera slot (0x1B0 bytes each at g_replayCameraBase+0x28D0): its id is a CgsID.
+struct CReplaySlot
+{
+    char     pad00[0xA0];
+    unsigned __int64 m_id;      // +0xA0 (a CgsID)
+    char     pad0A8[0x1B0 - 0xA8];
+};
+
+struct CReplayCam
+{
+    char        pad00[0x28D0];
+    CReplaySlot m_slots[2];     // +0x28D0, +0x2A80
+};
+
+
+// ---- 0x1633F0, 0x162A30, 0x162EF0 (placeholder types) ----
+
+// An object with a pose (quaternion + position) at +0x20.
+struct CCamPath
+{
+    char     pad00[0x20];
+    CQuatPos m_pose;            // +0x20
+};
+
+// A camera subject: a timer, a cached position and a link to the object holding the live one.
+struct CShotLive
+{
+    char  pad00[0x20];
+    CVec4 m_pos;                // +0x20
+};
+struct CShotSubject
+{
+    char       pad00[0xBC];
+    float      m_timer;         // +0xBC
+    CVec4      m_cached;        // +0xC0
+    char       padD0[0x204 - 0xD0];
+    CShotLive *m_live;          // +0x204
+};
+
+// Camera state object: the ESI `this` of 0x162F60 (not decompiled).
+class CCamCtl
+{
+public:
+    void Select(CShotSubject *s);                                   // 0x162EF0
+};
+void Emit(CCamCtl *ctl, const CVec4 *pos, CShotSubject *s);        // 0x162F60 (not decompiled; ctl in ESI)
+
+void Place(CCamPath *p, int a, float s, int b);                     // 0x162A30
+void PlaceAt(CCamPath *p, const CVec4 *pos, int a, int b);          // 0x162A90 (not decompiled)
+
+// 0x1633F0 helper types.
+struct CKeyCtx;
+struct CKeyHandle
+{
+    float Score(unsigned short idx, CKeyCtx *ctx);                  // 0x173790 (this in ECX, idx in EAX)
+};
+struct CKeyObj
+{
+    char           pad00[0x18C4];
+    unsigned       m_18C4;      // +0x18C4
+    unsigned short m_18C8;      // +0x18C8
+};
+
+CKeyHandle * __fastcall KeyLookup(unsigned idxHint, unsigned id, unsigned *idx, CKeyCtx *ctx);  // 0x175570
+void KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned idx, float f);           // 0x1632E0
+unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx);                                  // 0x1633F0
+
+// Replay camera slots (0x160690, 0x160710; stand-in callees 0x160840 and 0x160AD0).
+CReplaySlot *AcquireSlot(unsigned __int64 id);                                // 0x160690
+void         ReleaseSlot(unsigned __int64 id);                                // 0x160710
+void         InitSlot(CReplaySlot *s);                 // 0x160840 (not decompiled)
+void         ClearSlot(CReplaySlot *s);                             // 0x160AD0 (not decompiled)
+
+// Pose helpers.
+CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t);   // 0x163440
+
+// 0x163040
+struct CShotFlags
+{
+    char pad00[4];
+    unsigned short m_flags;
+};
+struct CShotPick
+{
+    char        pad00[4];
+    float       m_04;           // +0x04
+    char        pad08[0x14 - 0x08];
+    float       m_14;           // +0x14
+    char        pad18[0x60 - 0x18];
+    CShotFlags *m_60;           // +0x60
+};
+bool ShotAllowed(CShotPick *p, float *range);                       // 0x163040
+
+#endif

@@ -1757,3 +1757,15 @@ address,name,kind,convention,confidence,source,notes
 0x00190300,NetFlag08_B,function,custom(esi=session;edi=slot),low,n2_score,
 0x001903D0,NetFlag01_A,function,custom(esi=session;edi=slot),low,n2_score,
 0x00190400,NetFlag01_B,function,custom(esi=session;edi=slot),low,n2_score,
+0x00159C10,SlopeAngle,func,"__stdcall float(rise=xmm0? stack,run stack) ret 4",matched,camera/C_vt_003A93D0,"atan(rise/run) deg clamped to [g_camSlopeMin,g_camSlopeMax]; placeholder name"
+0x0015A710,CCamRig::UpdateLookPoint,func,"this=esi",nonmatching,camera/C_vt_003A93D0,"placeholder name"
+0x0015B100,CCamRig::Export,func,"this=eax arg stack ret 4",nonmatching,camera/C_vt_003A93D0,"placeholder name"
+0x0015DC60,C_vt_003A975C::Prepare,func,"thiscall virtual slot2 ret 4",matched,camera/cameratuning,"sets fov 60 (slot 5-7) or 90; copies car+0x204; placeholder name"
+0x00160690,AcquireSlot,func,"__int64 id on stack; caller-pop",matched,camera/cameratuning,"replay camera slot lookup/allocate (g_replayCameraBase+0x28D0/+0x2A80, key at +0xA0); placeholder name"
+0x00160710,ReleaseSlot,func,"__int64 id on stack; caller-pop",matched,camera/cameratuning,"replay camera slot release (tail-jumps 0x160AD0); placeholder name"
+0x00162A30,Place,func,"p=esi; stack a,s,b; caller-pop",nonmatching,camera/cameratuning,"placeholder name"
+0x00162EF0,CCamCtl::Select,func,"ctl=esi subject=eax",nonmatching,camera/cameratuning,"placeholder name"
+0x00163040,ShotAllowed,func,"stack p,range; caller-pop",matched,camera/cameratuning,"no direct callers; placeholder name"
+0x001633F0,KeyUpdate,func,"obj=eax ctx=esi arg stack; caller-pop",nonmatching,camera/cameratuning,"placeholder name"
+0x00163440,BlendKeys,func,"ret slot eax i=ecx t=xmm2 stack tbl,base",nonmatching,camera/cameratuning,"lerp between two g_pickupState[4] points; placeholder name"
+0x00163D60,CKey::Tangent,func,"this on stack i=ecx ret slot eax ret 4",nonmatching,camera/cameratuning,"Hermite tangent ((p1-p0)*3/dt - t1)*0.5; placeholder name"
