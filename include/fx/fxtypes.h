@@ -75,4 +75,86 @@ struct CFxSlot
 };
 extern const int g_fxMsgTable[];    // 0x003B03C0
 
+
+// ---- added by batch p3_fx: the whole effects object (CFxSlot + CFxList views) at 0x17A8B0.. ----
+#include "core/vec4.h"
+
+struct SFxEnt;
+struct SFxCarData { char pad[0x204]; struct SFxCarVecs *vecs; };
+struct SFxCarVecs { char pad[0x30]; CVec4 v30; };
+struct SFxCar                                    // the car an effects object follows
+{
+    char    pad000[0xb0];
+    CVec4   m_b0;                   // +0xB0
+    char    padc0[0x204 - 0xc0];
+    SFxCarVecs *m_vecs;             // +0x204
+    char    pad208[0x20e - 0x208];
+    bool    m_20e;                  // +0x20E
+};
+struct SFxObj
+{
+    CVec4   m_axes[3];              // +0x00 (x at +0, +0x10, +0x20: angles against g_vecUp)
+    char    pad030[0x100 - 0x30];
+    int         m_count;            // +0x100
+    int         m_head;             // +0x104
+    int         m_tail;             // +0x108
+    CFxRecord  *m_last;             // +0x10C
+    CFxRecord  *m_110;              // +0x110
+    CFxRecord  *m_114;              // +0x114
+    bool        m_118;              // +0x118
+    bool        m_119;              // +0x119
+    char        pad11a[0x128 - 0x11a];
+    float       m_128;              // +0x128
+    char        pad12c[0x198 - 0x12c];
+    int         m_198;              // +0x198
+    char        pad19c[0x1bd - 0x19c];
+    bool        m_1bd;              // +0x1BD
+    bool        m_1be;              // +0x1BE
+    char        pad1bf;
+    float       m_1c0;              // +0x1C0
+    char        pad1c4[0x1e0 - 0x1c4];
+    CVec4       m_1e0;              // +0x1E0
+    char        pad1f0;
+    bool        m_1f1;              // +0x1F1
+    bool        m_1f2;              // +0x1F2
+    char        pad1f3[0x220 - 0x1f3];
+    int         m_220;              // +0x220
+    char        pad224[0x228 - 0x224];
+    SFxCar     *m_car;              // +0x228
+    char        pad22c[0x230 - 0x22c];
+    SFxCar     *m_items[0x40];      // +0x230
+    int         m_itemCount;        // +0x330
+    int         m_itemsLeft;        // +0x334
+
+    CFxRecord *NewRecord() { return ((CFxSlot *)this)->NewRecord(); }
+    void FlushItems();              // 0x0017B030 (this=ECX)
+    int  ClassifyAxes();            // 0x0017AEC0 (this=ESI)
+    void UpdateTilt();              // 0x0017BAA0 (this=ESI)
+    void UpdateBoost();             // 0x0017B8B0 (this=ECX)
+};
+
+// 0x0017AAC0: one entry of the contact table at 0x731FC4 (0x30 bytes each).
+struct SFxEnt { unsigned char type; char pad[0xb]; char *owner; };   // owner at +0xC
+struct SFxContact { SFxEnt *e[2]; bool active; char pad[0x30 - 9]; };
+extern SFxContact g_fxContacts[];       // 0x00731FC4
+extern int g_fxContactCount;            // 0x00734FA0
+void FxContactsAddAll();
+float AngleBetween(const CVec4 *a, const CVec4 *b);   // 0x000FF160 (a=EAX, b=ECX, result XMM0); stand-in only                // 0x0017AAC0
+
+
+// ---- added by batch p3_fx (src/fx/C_vt_003B122C.cpp) ----
+struct SLaneKey { int lo, hi; };
+extern SLaneKey g_laneKeys[128];        // 0x004D2408 (inside g_race)
+extern int      g_laneValues[128];      // 0x004D2A08 (inside g_race)
+extern int      g_breakerIdBase[];      // 0x00647C00 (indexed by byte at car+0x176)
+extern float    g_breakerRandScale;     // 0x0054F46C
+void BreakerAddCar(CBreakerState *state, char *car);                              // 0x0017D980 (state=EAX, car=EBX)
+void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, bool hit);     // 0x0017DA40 (state=EAX, car=EDI, ret 8)
+int  __stdcall BreakerSlotShare(CBreakerState *state, int slot);                            // 0x0017DB20 (state=ESI, slot on the stack, ret 4)
+unsigned char BreakerPlayedCount(CBreakerState *state, int slot);                 // 0x0017DEB0 (slot=EAX, state=EBX)
+
+int __stdcall CrashBreakersLeft(CBreakerState *state, int slot);   // 0x0017E030 (same as hud/crashbreakerwidget.h; slot=ESI)
+
+int BreakerIdBody(CBreakerState *state, int car);   // 0x0017DF50 real body (p3_fx; entry registers differ from the original, see C_vt_003B122C.cpp)
+
 #endif

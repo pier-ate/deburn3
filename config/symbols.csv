@@ -1901,3 +1901,14 @@ address,name,kind,convention,confidence,source,notes
 0x001C6AF0,Set2DTextureOutOfLine,function,custom(esi=tex),high,p3_cg1,out-of-line Set2DTexture
 0x001C8650,Set2DTexelBias,function,cdecl,high,p3_cg1,flushes then writes g_2dTexelBias
 0x004A1AF8,g_2dTexelBias,data,,medium,p3_cg1,CVec2 UV bias (0.1f after the 2D setup)
+0x0017D980,BreakerAddCar,function,"custom(eax=state ebx=car)",medium,p3_fx,"adds a car to the Crash Breaker state; looks up lane key table 0x4D2408"
+0x0017DA40,BreakerAddTracked,function,"custom(eax=state edi=car stack=obj,hit ret 8)",medium,p3_fx,"adds a tracked car with hit flag and base value from table 0x647C00"
+0x0017DB20,BreakerSlotShare,function,"custom(esi=state stack=slot ret 4)",medium,p3_fx,"sum of BreakerId over tracked cars scaled by the slot time share when +0x4F8 set"
+0x0017DEB0,BreakerPlayedCount,function,"custom(eax=slot ebx=state ret=al)",medium,p3_fx,"number of tracked cars with times[slot][i]>0 minus one"
+0x0017E030,CrashBreakersLeft,function,"custom(esi=slot stack=state ret 4)",medium,p3_fx,"breakers left for a slot in replay mode; clamped at 0"
+0x0017AAC0,FxContactsAddAll,function,cdecl,medium,p3_fx,"for each active contact of two car-type entities adds each owner to the other's list at car+0x13F4+0x2480"
+0x0017AEC0,SFxObj::ClassifyAxes,function,"this=esi ret=eax",medium,p3_fx,"which of 6 orientations the object axes are within 40 deg of g_vecUp"
+0x0017B030,SFxObj::FlushItems,function,"this=ecx",low,p3_fx,"emits records for each pending car item"
+0x0017B8B0,SFxObj::UpdateBoost,function,"this=ecx",medium,p3_fx,"max-merges record type 0x19 with m_1c0"
+0x0017BAA0,SFxObj::UpdateTilt,function,"this=esi",medium,p3_fx,"sets m_1f1/m_1f2 flags from car vec length vs 5.0"
+0x000FF160,AngleBetween,function,"custom(eax=a ecx=b ret=xmm0)",medium,p3_fx,"angle in degrees between two CVec4 (acos of normalised dot); aligned frame; src/net/C_vt_003AC6E8.cpp"

@@ -2,24 +2,32 @@
 #include "fx/fxtypes.h"
 #include "score/scoremessage.h"
 #include "common/pin.h"
+#include "debug/entitymgr.h"
 
 static void (*volatile g_opaque)();
 static volatile int g_sink;
 
 const int g_fxMsgTable[0x40] = { 1 };
 
-// 0x17ADD0: this=ECX (preserved), returns the record in EAX.
-static CFxRecord g_rec;
-CFxRecord *CFxSlot::NewRecord()
+// 0x17FF160 stand-in: a=EAX, b=ECX, result in XMM0.
+static volatile float g_fret;
+float AngleBetween(const CVec4 *a, const CVec4 *b)
 {
-    g_sink <<= (int)this;
-    __asm xor edx, edx
-    return &g_rec;
+    g_sink = (int)a;
+    g_sink <<= (int)b;
+    g_opaque();
+    return g_fret;
 }
+
+CVec4 g_vecUp;
+float g_worldTime;
+SFxContact g_fxContacts[256];
+int g_fxContactCount;
 
 char g_obj[0x400];
 CFxSlot g_slot;
-void *volatile harness_escape[] = { &g_obj, &g_slot, &g_rec };
+SFxObj g_fxobj;
+void *volatile harness_escape[] = { &g_fxobj, &g_vecUp, g_fxContacts, &g_fxContactCount, &g_worldTime, &g_obj, &g_slot };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int v, const UTF16 **unit, const UTF16 *str, UTF16 *dst, const UTF16 *fmt)
 {
@@ -30,5 +38,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(int v, const UTF16 **unit, co
     FxListAdd(l + 1, v);
     g_slot.Expire();
     g_sink = (int)g_slot.NextEntry();
+    SFxObj *o = &g_fxobj;
+    o->FlushItems();
+    FxContactsAddAll();
+    g_sink = o->ClassifyAxes();
+    o->UpdateBoost();
+    o->UpdateTilt();
     FormatStrUnit(unit, str, dst, fmt);
 }
