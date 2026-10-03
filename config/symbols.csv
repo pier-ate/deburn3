@@ -2565,3 +2565,14 @@ address,name,kind,convention,confidence,source,notes
 0x003F72CC,g_ai3F72CC,data,,low,p24_ai,int starting at -1; reset to 0 by ResetAIDriver
 0x003F72D0,g_ai3F72D0,data,,low,p24_ai,int starting at -1; reset to 0 by ResetAIDriver
 0x003F72D4,g_ai3F72D4,data,,low,p24_ai,int starting at -1; reset to 0 by ResetAIDriver
+0x00190330,NetFlagSet_A,function,stdcall (slot=ECX flag=BL session on stack ret 4),medium,p26_score,ORs 4 or 2 into player record +0x4D8D+slot
+0x00190380,NetFlagSet_B,function,stdcall (slot=ECX flag=BL session on stack ret 4),medium,p26_score,same for +0x4D93
+0x00192D20,ThresholdUpdate,function,custom (tracker=EAX v=XMM0 returns tracker),medium,p26_score,tracker at progress+0x598 etc
+0x001979E0,ScoreMarkMet,function,custom (progress=EAX racer=ECX),medium,p26_score,
+0x00194550,ScoreGateCheckA,function,custom (score object=ESI),medium,p26_score,uses CrossedGate on +0x294
+0x001945A0,ScoreGateCheckB,function,custom (score object=ESI),medium,p26_score,uses CrossedGate on refs[+0x2DC]
+0x0019A3E0,SetupScoreShadow,function,custom (view=EAX racerIndex=ECX),medium,p26_score,NONMATCHING; caller 0x1AE9FE passes 0x60E680
+0x001987A0,TradingPaintImpl,function,custom (4 stack args),low,p26_score,callee of RegisterNetworkTradingPaint
+0x001989A0,SlamImpl,function,custom (EAX + 3 stack args),low,p26_score,callee of RegisterNetworkSlam
+0x00194600,ScoreLapEvent,function,stdcall (score object on the stack ret 4),low,p26_score,0x47C bytes, not decompiled
+0x003F9D24,g_snapBufferLock,data,,medium,p26_score,CLock taken by CSnapshotBuffer::Prepare (pad +8 = limit copied to snapshot f70)

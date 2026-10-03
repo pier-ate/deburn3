@@ -2,6 +2,13 @@
 // The CRaceProgress sub-object (racer+0x10D0) keeps a back pointer to its CRacer at +0xC8.
 #include "game/racers.h"
 #include "score/scorenet.h"
+#include "score/scoreprogress.h"
+#include "score/scoregate.h"
+#include "vehicle/netsnapshot.h"
+#include "game/locks.h"
+#include "app/racetask.h"
+#include "audio/sound3d.h"
+#include "core/conv.h"
 
 template <class T> static inline T &RawAt(void *base, int off) { return *(T *)((char *)base + off); }
 
@@ -117,3 +124,138 @@ bool CRaceProgress::TimeSinceMarkC(float margin)
 // FUNCTION: 0x00194400 ?LapProgress@CRaceProgress@@QAEMXZ
 // Out-of-line copy of the header inline CRaceProgress::LapProgress (include/game/racers.h);
 // the harness driver forces it with inline_depth(0).
+
+// FUNCTION: 0x00190220 ?Prepare@CSnapshotBuffer@@
+// Takes the snapshot buffer lock the first time a snapshot is received and resets the buffer.
+bool CSnapshotBuffer::Prepare()
+{
+    if (hdr.state != 1)
+        return false;
+    f80 = hdr.f08;
+    if (data == 0) {
+        unsigned p = g_snapBufferLock.TryAcquire(g_localOwnerId);
+        data = (void *)p;
+        int limit = g_snapBufferLock.pad;
+        f60 = 0;
+        base = p;
+        f70 = limit;
+        f74 = 0;
+        end = p;
+        highWater = p;
+    }
+    return true;
+}
+
+// FUNCTION: 0x00190330
+// Flags the slot in every connected player's record (+0x4D8D).
+void __stdcall NetFlagSet_A(CNetSession *session, int slot, bool flag)
+{
+    for (int i = 0; i < session->m_numPlayers; i++)
+        if (session->m_players[i]) {
+            if (flag)
+                RawAt<unsigned char>(session->m_players[i], 0x4D8D + slot) |= 4;
+            else
+                RawAt<unsigned char>(session->m_players[i], 0x4D8D + slot) |= 2;
+        }
+}
+
+// FUNCTION: 0x00190380
+// Same for the +0x4D93 table.
+void __stdcall NetFlagSet_B(CNetSession *session, int slot, bool flag)
+{
+    for (int i = 0; i < session->m_numPlayers; i++)
+        if (session->m_players[i]) {
+            if (flag)
+                RawAt<unsigned char>(session->m_players[i], 0x4D93 + slot) |= 4;
+            else
+                RawAt<unsigned char>(session->m_players[i], 0x4D93 + slot) |= 2;
+        }
+}
+
+// FUNCTION: 0x00192d20
+// Records a new value and, if it reached a higher threshold than the current level, moves up.
+CThresholdTracker *ThresholdUpdate(CThresholdTracker *t, float v)
+{
+    CThresholdTracker &self = *t;
+    self.prevValue = self.value;
+    self.value = v;
+    self.stamp = self.owner->time;
+    int n = self.count;
+    if (self.level < n - 1 && n != 0) {
+        const float *p = self.thresholds + n;
+        do {
+            p--;
+            n--;
+            if (*p <= v) {
+                self.prevLevel = self.level;
+                self.level = (signed char)n;
+                break;
+            }
+        } while (n != 0);
+    }
+    return t;
+}
+
+// FUNCTION: 0x001979e0
+void ScoreMarkMet(CRaceProgress *progress, CRacer *other)
+{
+    if (progress->state != 3 && RawAt<char>(RacerOf(progress), 0x18FA) == 0) {
+        RawAt<char>(progress, 0x55E + RawAt<signed char>(other, 0x19BC)) = 1;
+        RawAt<int>(progress, 0x510 + RawAt<signed char>(other, 0x19BC) * 4) = RawAt<int>(progress, 0xC);
+    }
+}
+
+// FUNCTION: 0x00197680 RegisterNetworkSlam (NONMATCHING prologue register roles: original flag=EAX racer=EDX, ours racer=EAX flag=EDX; body/tail identical; tried: stdcall, locals, CONV_STACK(other/arg), param reorder, SlamImpl param reorder so the racer car is evaluated first)
+void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, int arg, CRaceProgress *other)
+{
+    CONV_STACK(arg);
+    CSlotCar *mine = g_slotCars[racer->progress.slot].car;
+    CSlotCar *theirs = g_slotCars[RawAt<CRacer *>(other, 0xC8)->progress.slot].car;
+    SlamImpl(theirs, arg, flag, mine);
+}
+
+// FUNCTION: 0x001976d0 RegisterNetworkTradingPaint
+void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgress *other, int arg)
+{
+    CONV_STACK(arg);
+    TradingPaintImpl(g_slotCars[RawAt<CRacer *>(other, 0xC8)->progress.slot].car, g_slotCars[racer->progress.slot].car, arg, flag);
+}
+
+// Score object view for the gate checks (the CB3Score fields at +0x290..+0x2E8).
+struct CScoreGateState
+{
+    char           pad000[0x294];
+    CScoreGateRef *ref294;              // +0x294
+    char           pad298[0x2A0 - 0x298];
+    CMoveSegment   seg;                 // +0x2A0
+    char           pad2C0[0x2DC - 0x2C0];
+    int            count;               // +0x2DC
+    int            lapSlots;            // +0x2E0
+    CScoreGateRef *refs;                // +0x2E4
+    int            record[8];           // +0x2E8
+};
+
+// FUNCTION: 0x00194550
+void ScoreGateCheckA(CRaceProgress *s)
+{
+    CScoreGateState *g = (CScoreGateState *)s;
+    if (g->ref294 && CrossedGate(g->ref294, &g->seg)) {
+        if (s->lap >= 0)
+            g->record[((g->lapSlots + 1) * s->lap + g->count) % 8] = RawAt<int>(s, 0xC);
+        ScoreLapEvent(s);
+    }
+}
+
+// FUNCTION: 0x001945a0
+void ScoreGateCheckB(CRaceProgress *s)
+{
+    CScoreGateState *g = (CScoreGateState *)s;
+    if (g->refs) {
+        int c = g->count;
+        if (CrossedGate(&g->refs[c], &g->seg)) {
+            if (s->lap >= 0)
+                g->record[((g->lapSlots + 1) * s->lap + c) % 8] = RawAt<int>(s, 0xC);
+            g->count++;
+        }
+    }
+}

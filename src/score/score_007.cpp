@@ -1,0 +1,46 @@
+// Score light/shadow view (config/tu_split.csv score_007, 0x19A3E0-0x19A9E0; partial: only
+// 0x19A3E0 so far). See include/score/scoreshadow.h.
+#include "score/scoreshadow.h"
+#include "game/racers.h"
+#include "render/graphicsmgr.h"
+#include "world/environment.h"
+
+template <class T> static inline T &RawAt(void *base, int off) { return *(T *)((char *)base + off); }
+
+struct CLightBlock { unsigned int v[4]; };
+
+// FUNCTION: 0x0019a3e0 (NONMATCHING prologue to the LookAt row copies match; differs in stack-slot sharing (frame 0xf8 vs 0xb8: the original reuses the dir/neg-temp slots for the segment pair) and in scheduling of the matrix row3 stores against the car loads; tried: b/a decl order, b copy order, dir as b.from, matrix m assign vs init, row3 position, light copy as struct)
+// Builds the light view for the racer's score shadow: the graphics manager's light vector, the
+// negated sun direction, and a segment pair (the car's two tracked points) drawn with a look-at
+// matrix.
+void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
+{
+    CRacer *racer = g_raceState.racers[racerIndex];
+    RawAt<CLightBlock>(view, 0) = RawAt<CLightBlock>(&g_graphicsManager, 0x660);
+
+    CVec4 dir = *(CVec4 *)&g_environment.m_entries[g_environment.m_130];
+    view->negSun = -dir;
+    ShadowBeginState();
+
+    dir.x = 0.0f;
+    dir.y = 1.0f;
+    dir.z = 0.0f;
+    CMatrix m;
+    m = LookAt(dir, RawAt<CVec4>(racer, 0x30));
+    m.row[3].v = _mm_setzero_ps();
+    m.row[3].y = 0.005f;
+
+    char *car = RawAt<char *>(racer, 0x50);
+    CMoveSegment a;
+    a.from = RawAt<CVec4>(car, 0xE80);
+    a.from.y = 0.0f;
+    a.to = RawAt<CVec4>(car, 0xE90);
+    a.to.y = 0.0f;
+    CMoveSegment b;
+    b.to = a.to;
+    b.from = a.from;
+    b.from.w = RawAt<float>(car, 0xBF8);
+    b.to.z = RawAt<float>(car, RawAt<signed char>(car, 0xD) * 0x40 + 0xB38);
+    ShadowDrawSegments(&b, &a, &m, 1.0f, 1.0f, 0.0f);
+    SetAlphaBlendStages();
+}

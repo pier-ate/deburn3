@@ -33,10 +33,11 @@ if os.path.exists(bj):
     vas = {int(r["va"], 16) for r in batch}
     m = a = 0
     for tu in sorted({r["tu"] for r in batch}):
-        stem = os.path.splitext(os.path.basename(tu))[0]
-        out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "progress.py", ), stem], cwd=ROOT,
+        # filter by the exact path under src/ (a bare stem like "score" ran and printed every score TU)
+        relp = tu[4:] if tu.startswith("src/") else tu
+        out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "progress.py"), relp], cwd=ROOT,
                              capture_output=True, text=True).stdout
-        lines = [l for l in out.splitlines() if ".cpp" in l]
+        lines = [l for l in out.splitlines() if l.replace("\\", "/").startswith(relp + " ") or l.startswith("DRIFT")]
         print(lines[0] if lines else f"{tu}: no harness result (TU not created?)")
     src = "".join(open(os.path.join(ROOT, r), encoding="utf-8", errors="replace").read() for r in {x["tu"] for x in batch}
                   if os.path.exists(os.path.join(ROOT, r)))

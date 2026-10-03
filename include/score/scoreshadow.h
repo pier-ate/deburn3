@@ -1,0 +1,27 @@
+// Score-side light/shadow view set-up (score_007.cpp, 0x19A3E0). Placeholder names.
+#ifndef SCORE_SCORESHADOW_H
+#define SCORE_SCORESHADOW_H
+
+#include "core/matrix.h"
+#include "score/scoregate.h"
+
+// The light view block at 0x0060E680 (written by 0x19A3E0, 0x19A580 fills more of it later).
+struct __declspec(align(16)) CScoreShadowView
+{
+    unsigned int light[4];              // +0x00 copied from g_graphicsManager+0x660
+    char         pad10[0x20 - 0x10];
+    CVec4        negSun;                // +0x20 the current environment entry's first vector, negated
+};
+
+// 0x0019A3E0 (view=EAX, racerIndex=ECX; caller 0x1AE9FE passes view=0x60E680).
+void SetupScoreShadow(CScoreShadowView *view, int racerIndex);
+
+// shadow.cpp (not yet decompiled): 0x00043350 state set-up, 0x00043570 draws the segment pair.
+void ShadowBeginState();
+void ShadowDrawSegments(const CMoveSegment *seg2, const CMoveSegment *seg1, const CMatrix *m, float a, float b, float c);   // 0x00043570 (seg2=EAX, seg1=ECX)
+void SetAlphaBlendStages();             // 0x00043850 (shadow.cpp)
+
+// 0x0011A720: forward vector in EAX, up in ECX, the matrix returned through a hidden pointer on the stack.
+CMatrix LookAt(const CVec4 &fwd, const CVec4 &up);
+
+#endif

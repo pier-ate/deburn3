@@ -14,6 +14,8 @@ struct CLock
     int TryAcquire(int id);             // 0x00018BB0 (this=ECX, id=EDX)
 };
 
+extern CLock g_snapBufferLock;          // 0x003F9D24 (score.cpp CSnapshotBuffer::Prepare)
+
 void SwitchSaveFlow();                  // 0x00018B30
 void NotifyMenuFlow(int a, int b);      // 0x00018B90 (a=EDX, b on the stack)
 

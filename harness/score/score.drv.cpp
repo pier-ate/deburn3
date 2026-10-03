@@ -2,6 +2,12 @@
 #include "common/conv.h"
 #include "game/racers.h"
 #include "score/scorenet.h"
+#include "score/scoreprogress.h"
+#include "score/scoregate.h"
+#include "vehicle/netsnapshot.h"
+#include "game/locks.h"
+#include "audio/sound3d.h"
+#include "common/pin.h"
 
 extern "C" char g_netSessionStorage[0x31000];
 char g_netSessionStorage[0x31000];
@@ -17,6 +23,49 @@ float CRaceProgress::LapDistance()
     g_lapSink <<= (int)this;      // busy ECX at entry pins this=ECX
     return g_lapScale;
 }
+
+CSnapshotBuffer g_snapshot;
+CLock g_snapBufferLock;
+int g_localOwnerId;
+CRacerSlotRec g_slotCars[8];
+static void (*volatile g_fp)();
+volatile int g_sinkS;
+void *volatile harness_escape_score[] = { &g_snapshot, &g_snapBufferLock, &g_localOwnerId, g_slotCars };
+
+// 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
+int CLock::TryAcquire(int id)
+{
+    if (owner >= 0 && owner != id)
+        return 0;
+    if (busy != 0)
+        return 0;
+    busy = -1;
+    return value;
+}
+
+// 0x1989A0: mine=EAX, three stack arguments, caller-pop.
+void SlamImpl(CSlotCar *other, int arg, bool flag, CSlotCar *mine)
+{
+    CONV_STACK(other); CONV_STACK(arg); CONV_STACK(flag);
+    g_sinkS = (int)mine;
+    g_fp();
+    g_sinkS = (int)other + arg + flag;
+}
+// 0x1987A0: four stack arguments, caller-pop.
+void TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag)
+{
+    CONV_STACK(a); CONV_STACK(b); CONV_STACK(arg); CONV_STACK(flag);
+    g_fp();
+    g_sinkS = (int)a + (int)b + arg + flag + 1;
+}
+// 0x194600: score object on the stack, ret 4.
+void __stdcall ScoreLapEvent(CRaceProgress *s)
+{
+    CONV_STACK(s);
+    g_fp();
+    g_sinkS = (int)s + 7;
+}
+PIN_FUNC(TradingPaintImpl);
 
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
@@ -35,6 +84,18 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     r += a->progress.LapProgress();
     // net flag setters: mov edi,[racer slot]; mov esi,0x572980
     int slot = *((signed char *)a + 0x19bc);
+    // 0x1979e0 (eax = opponent+0x10d0, ecx = other opponent)
+    if (k == 20) ScoreMarkMet(&a->progress.opponent->progress, b->progress.opponent);
+    if (k == 21) { ThresholdUpdate((CThresholdTracker *)((char *)&a->progress + 0x598), r + 3.0f); r += ((CThresholdTracker *)((char *)&a->progress + 0x598))->value; }
+    if (k == 22) ScoreGateCheckA(&a->progress);
+    if (k == 23) ScoreGateCheckB(&a->progress);
+    if (k == 24) g_snapshot.Prepare();
+    if (k == 25) RegisterNetworkSlam(true, g_raceState.racers[slot], 0, &a->progress);
+    if (k == 26) RegisterNetworkSlam(true, a, 0, &g_raceState.racers[slot]->progress);
+    if (k == 27) RegisterNetworkTradingPaint(true, g_raceState.racers[slot], &a->progress, 0);
+    if (k == 28) RegisterNetworkTradingPaint(true, a, &g_raceState.racers[slot]->progress, 0);
+    if (k == 29) NetFlagSet_A(&g_netSession, slot, b->progress.finished);
+    if (k == 30) NetFlagSet_B(&g_netSession, slot, b->progress.finished);
     switch (k) {
     case 0: NetFlag10_A(&g_netSession, slot); break;
     case 1: NetFlag10_B(&g_netSession, slot); break;
