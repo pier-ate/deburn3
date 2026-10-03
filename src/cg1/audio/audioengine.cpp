@@ -10,6 +10,7 @@
 #include "app/feloadtask.h"
 #include "cg1/audiostream.h"
 #include "cg1/cgsid.h"
+#include "cg1/memstream.h"
 
 extern void (*g_onlineFree)(void *mem);                // 0x007593D8
 extern CFeStreamBuffer *g_memHookOwner;                 // 0x004A1ED8
@@ -373,4 +374,152 @@ bool CStreamVoice::Func_1CBB50(float *level, int *value)
         return true;
     }
     return false;
+}
+
+// The block size padded up to a multiple of the stream alignment.
+static __forceinline int AlignedSize(int size, int align)
+{
+    if (!align)
+        return size;
+    int rem = size % align;
+    if (!rem)
+        return size;
+    return (align - rem) + size;
+}
+
+// FUNCTION: 0x001c9500
+int CMemStream::Write(const void *data, int size)
+{
+    if (m_size + (m_base - m_cur) < size) {
+        m_error = 1;
+        return 0;
+    }
+    memcpy(m_cur, data, size);
+    m_cur += AlignedSize(size, m_align);
+    if (m_cur > m_high)
+        m_high = m_cur;
+    return 1;
+}
+
+// FUNCTION: 0x001c9580
+int CMemStream::Read(void *data, int size)
+{
+    if (m_size + (m_base - m_cur) < size) {
+        m_error = 1;
+        return 0;
+    }
+    memcpy(data, m_cur, size);
+    m_cur += AlignedSize(size, m_align);
+    if (m_cur > m_high)
+        m_high = m_cur;
+    return 1;
+}
+
+// FUNCTION: 0x001ccdd0 ?IsPlaying@CVoice@@QAE_NXZ (same code as CSound3D::IsPlaying)
+bool CVoice::IsPlaying()
+{
+    struct Owner { char pad[0x8A]; unsigned char flags; };
+    struct Raw { char started; char pad01[0xB]; Owner *owner; char pad10[0x24]; unsigned char type; char pad35[2]; unsigned char flags; };
+    Raw *r = (Raw *)this;
+    switch (r->type) {
+    case 0:
+    case 1:
+    case 3: {
+        unsigned char fl = r->flags;
+        if (fl & 0x40) {
+            fl &= 0x80;
+            if (fl) {
+                if (!(r->owner->flags & 2) && r->type == 0)
+                    r->started = 1;
+            }
+            return fl > 0;
+        }
+        return (r->owner->flags >> 1) & 1;
+    }
+    case 2:
+        return (r->flags & 8) > 0;
+    }
+    return false;
+}
+
+struct SBankNode { SBankNode *next; SBankNode *prev; CSoundBank bank; };
+struct SBankFree { char pad[0x10]; SBankNode *head; };
+struct SBankListRaw { char pad[0x30]; SBankFree *free; SBankNode *head; };
+
+// Unlink from the loaded list, push onto the free list.
+static __forceinline void BankNodeMove(SBankListRaw *list, SBankNode *node)
+{
+    if (node->next)
+        node->next->prev = node->prev;
+    if (node->prev) {
+        node->prev->next = node->next;
+        node->prev = 0;
+    } else {
+        list->head = node->next;
+    }
+    SBankNode *old = list->free->head;
+    node->next = old;
+    if (old)
+        old->prev = node;
+    list->free->head = node;
+}
+
+// FUNCTION: 0x001c9de0 ?Unload@CSoundBankList@@QAEXPAX@Z (NONMATCHING free-list push loads [this+0x30] into EDX then ECX where the game uses ECX for both; tried: Free/Raw structs, local prev/old, direct list->free->head, self-referential struct, forceinline unlink+push helper)
+void CSoundBankList::Unload(void *bank)
+{
+    CSoundBank *b = (CSoundBank *)bank;
+    int refs = (unsigned char)b->pad3a8;
+    if (refs > 0) {
+        b->pad3a8 = refs - 1;
+        return;
+    }
+    void *id = b->m_39c;
+    b->Func_1C98A0();
+    ((CBankSlots *)this)->Unmark((int)id);
+    BankNodeMove((SBankListRaw *)this, (SBankNode *)((char *)bank - 8));
+}
+
+// FUNCTION: 0x001cb900
+bool CStreamVoice::Func_1CB900b()
+{
+    struct Raw { char active; char pad01[0x13F]; int count; char pad144[0x10]; void *items[1]; };
+    Raw *r = (Raw *)this;
+    for (int i = 0; i < r->count; i++)
+        Rw20C2D0(r->items[i], 0);
+    r->count = 0;
+    RwStreamSetState(handle, 1);
+    Rw1F9350(handle, 0);
+    *((char *)this + 0x194) = 0;
+    state = 0;
+    m_196 = 0;
+    r->active = 0;
+    return true;
+}
+
+// FUNCTION: 0x001ca710
+void CSoundMgr::ResumeVoices()
+{
+    ((CVoiceSlotPool *)&m_player)->SetPaused(false);
+    struct Node { Node *next; int pad; CStreamVoice voice; };
+    for (Node *n = (Node *)((CVoiceList *)&m_voicePool)->m_head; n; n = n->next) {
+        if (n->voice.state > 2 && n->voice.m_196 == 1) {
+            RwStreamSetState(n->voice.handle, 2);
+            n->voice.state = 6;
+            n->voice.m_195 = 0;
+        }
+    }
+    ((CAudioStreamPool *)&m_streams)->SetPaused(false);
+    m_pad2E05[0] = 0;
+}
+
+// FUNCTION: 0x001ca530
+void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
+{
+    CListenerSet *listeners = (CListenerSet *)((char *)this + 0x520);
+    for (unsigned i = 0; i < listeners->m_count; i++)
+        listeners->m_listeners[i]->Slot0();
+    for (CVoiceNode *n = ((CVoiceList *)&m_voicePool)->m_head; n; n = n->m_next)
+        ((CStreamVoice *)((char *)n + 8))->Func_1CB7E0();
+    ((CAudioStreamPool *)&m_streams)->Update();
+    m_player.Update(b, sfxVolume, time, d);
 }

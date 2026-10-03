@@ -2507,3 +2507,25 @@ address,name,kind,convention,confidence,source,notes
 0x00570C84,kBarEdge,data,,medium,p20_fe,static float 640 of C_vt_003AB5A0.cpp (dynamic init)
 0x00570C8C,kBarSlide,data,,medium,p20_fe,static float 0.6*40+4 of C_vt_003AB5A0.cpp (dynamic init)
 0x004D423C,g_race_2D09C,data,,low,p20_fe,bool inside g_race (g_race+0x2D09C) read by flow state 0x67A90
+0x00135040,CSoundMgr::Init,func,this=edi,matched,src/audio/soundmgr.cpp,opens engine; 1 listener; registers Master Sfx Volume
+0x00135240,CSoundMgr::Start,func,this=eax ret=al,matched,src/audio/soundmgr.cpp,takes locks 3F9D04/3FA67C; loads generic bank; StopAll; ApplyOptions
+0x00135350,CSoundMgr::ApplyOptions,func,this=eax options=ebx,likely,src/audio/soundmgr.cpp,NONMATCHING (store scheduling); was ApplyAudioOptions
+0x001CA350,CSoundMgr::InitEngine,func,this=esi stack4 ret 4,guess,disasm,takes SSoundConfig (0x4C)
+0x001CA4A0,CSoundMgr::OpenEngine,func,this=edi stack16 ret 0x10,guess,disasm,returns bool; args = m_6b54 m_6b58 0x801C0 0x400E0
+0x001CB7E0,CStreamVoice::Func_1CB7E0,func,this=eax,guess,disasm,per-frame voice update (active flag +0x194)
+0x001CD620,CSoundPlayer::Update,func,this=edi b=xmm0 stack12 ret 0xC,guess,disasm,player per-frame update (16 channels)
+0x001526A0,CEngineDsp::Init,func,this=esi effects=eax,guess,disasm,creates the two engine DSP filters
+0x0020C2D0,Rw20C2D0,func,cdecl,guess,disasm,RW audio; called per item by CStreamVoice::Func_1CB900b
+0x001F9350,Rw1F9350,func,cdecl,guess,disasm,RW audio stream call (handle 0)
+0x001F7150,AudioCreateListener,func,cdecl,guess,disasm,returns listener handle; args (0 4 0 0)
+0x001F77C0,AudioListenerPrepareA,func,cdecl,guess,disasm,
+0x001F7810,AudioListenerPrepareB,func,cdecl,guess,disasm,
+0x0040B314,g_soundMgr.m_surround,data,,guess,src/audio/soundmgr.cpp,
+0x003FA67C,g_audioLockA,data,,likely,src/audio/soundmgr.cpp,CLock (busy owner pad value); taken by CSoundMgr::Start
+0x003FA69C,g_audioLockB,data,,likely,src/audio/soundmgr.cpp,CLock; taken by CSoundMgr::Init (value+pad go into SSoundConfig)
+0x003EC064,g_sfxVolumeStep,data,,likely,src/audio/soundmgr.cpp,float 0.01 (.data)
+0x003EBFC8,g_sfxBankPath,data,,likely,src/audio/soundmgr.cpp,-> "sound\generic.awd"
+0x003EBFD4,g_sfxVolumeCfg,data,,likely,src/audio/soundmgr.cpp,-> ../export/ValueDB/Sound/Voice.cfg
+0x003EBFD8,g_sfxVolumeGroup,data,,likely,src/audio/soundmgr.cpp,-> Sound/Voice
+0x003EBFE0,g_soundEngineTable,data,,guess,src/audio/soundmgr.cpp,config table in SSoundConfig +4
+0x0047A064,g_soundEngineTable2,data,,guess,src/audio/soundmgr.cpp,config table in SSoundConfig +0x28

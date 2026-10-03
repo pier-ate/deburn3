@@ -27,6 +27,7 @@ struct SDspFilterSlot
 // The engine DSP block at 0x00411C20 (0x1526A0 creates its filters).
 struct CEngineDsp
 {
+    void Init(void *effects);           // 0x001526A0 (this=ESI, effects=EAX): creates the two filters (p21_aud)
     char           pad00[0xB8];
     SDspFilterSlot m_filters[2];        // +0xB8 one per player (0x411CD8)
 };

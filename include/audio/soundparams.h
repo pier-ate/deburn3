@@ -121,6 +121,8 @@ struct CSoundPlayer
     struct CVoice *PlayLooped(const CSoundParams *params);
     // 0x1CD760 (this on the stack, ret 4): stops every voice.
     void StopAll();
+    // 0x1CD620 (this EDI, b XMM0, three stack arguments, ret 0xC; p21_aud)
+    void Update(float b, float sfxVolume, float time, float d);
     char m_pad[0x2890];
 };
 

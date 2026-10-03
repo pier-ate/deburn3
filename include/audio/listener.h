@@ -47,4 +47,6 @@ public:
     float           m_18;               // +0x18
 };
 
+extern C_vt_003AD188 g_listenerCtl[2];       // 0x00411E80, 0x00411E9C (p21_aud)
+
 #endif

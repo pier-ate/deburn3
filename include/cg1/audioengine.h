@@ -183,4 +183,8 @@ struct SOnlineMemHooks { void *fn[4]; };
 extern "C" SOnlineMemHooks *GetOnlineMemHooks();                 // 0x001E0E00
 extern SOnlineMemHooks g_defaultMemHooks;                        // 0x004A1BC0
 
+// ---- p21_aud additions (names are placeholders) ----
+extern "C" void Rw20C2D0(void *obj, int arg);                    // 0x0020C2D0 (cdecl, outside LTCG)
+extern "C" void Rw1F9350(int handle, int arg);                   // 0x001F9350 (cdecl, outside LTCG)
+
 #endif

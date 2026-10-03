@@ -28,6 +28,40 @@ extern float g_sfxGainCScale;           // 0x003EC424 (0.3)
 extern int   g_audio3F9D04;             // 0x003F9D04
 extern float g_audio4AE1FC;             // 0x004AE1FC
 
+// ---- p21_aud additions (names are placeholders) ----
+struct CGameOptions;                    // input/options.h
+struct CFileDevice;                     // core/loadqueue.h
+struct CEngineDsp;                      // camera/enginedsp.h
+
+// RW-audio-side listener calls (cdecl, outside LTCG; CSoundMgr::Init, 0x135040).
+extern "C" int  AudioCreateListener(int a, int b, int c, int d);    // 0x001F7150 (returns the listener handle)
+extern "C" void AudioListenerPrepareA(int handle);                  // 0x001F77C0
+extern "C" void AudioListenerPrepareB(int handle);                  // 0x001F7810
+
+// Engine set-up block built on the stack by CSoundMgr::Init and handed to InitEngine (0x1CA350).
+struct SSoundConfig                     // 0x4C bytes
+{
+    int          m_00;                  // +0x00 11
+    const void  *m_04;                  // +0x04 table 0x3EBFE0
+    int          m_08;                  // +0x08 2
+    int          m_0c;                  // +0x0C 4
+    int          m_10;                  // +0x10 2
+    int          m_14;                  // +0x14 value of the lock at 0x3FA69C (0 if not acquired)
+    int          m_18;                  // +0x18 that lock's third word (0x3FA6A4)
+    CFileDevice *m_1c;                  // +0x1C g_fileDevice
+    int          m_20, m_24;            // +0x20 (not written)
+    const void  *m_28;                  // +0x28 table 0x47A064
+    int          m_2c;                  // +0x2C 2
+    int          m_30, m_34, m_38, m_3c, m_40, m_44;   // +0x30 0x13 .. 0x18
+    bool         m_surround;            // +0x48
+};
+
+extern const char *g_sfxBankPath;       // 0x003EBFC8 ("sound\generic.awd")
+extern const char *g_sfxVolumeCfg;      // 0x003EBFD4 ("../export/ValueDB/Sound/Voice.cfg")
+extern const char *g_sfxVolumeGroup;    // 0x003EBFD8 ("Sound/Voice")
+extern int g_soundEngineTable[];        // 0x003EBFE0
+extern int g_soundEngineTable2[];       // 0x0047A064
+
 // Engine-core sub-objects of the manager (audio engine core, 0x1C9600-0x1CE1F0; placeholders).
 struct CSoundStreams                    // CSoundMgr+0x8
 {
@@ -93,6 +127,13 @@ public:
         m_sfxGain = gain;
         m_sfxGainC = c;
     }
+
+    // p21_aud (0x135040-0x135350, src/audio/soundmgr.cpp).
+    void Init();                        // 0x00135040 (this=EDI): opens the engine, one listener, registers "Master Sfx Volume"
+    bool Start();                       // 0x00135240 (this=EAX): takes the locks, loads the generic bank, stops everything
+    void ApplyOptions(const CGameOptions *options);     // 0x00135350 (this=EAX, options=EBX): volumes, mono flag, soundtrack flags
+    bool OpenEngine(int a, int b, int c, int d);        // 0x001CA4A0 (this=EDI, four stack arguments, ret 0x10)
+    void InitEngine(const SSoundConfig *config);        // 0x001CA350 (this=ESI, ret 4)
 
     bool Shutdown();                    // 0x00135500 (this=EAX)
     void SetSfxVolume(float volume);    // 0x00135740 (this=ESI, ret 4)

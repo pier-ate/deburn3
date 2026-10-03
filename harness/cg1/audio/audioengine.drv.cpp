@@ -140,6 +140,88 @@ CStreamVoice g_voice2;
 CFeStreamBuffer g_fbuf;
 void *volatile harness_escape2[] = {&g_bank, &g_hooks, &g_memHookOwner, &g_onlineFree, &g_mgr, &g_voice2, &g_fbuf};
 
+
+// --- p21_aud stand-ins ---
+#include "cg1/memstream.h"
+static int g_cs10;
+static float g_mix[4];
+extern "C" void Rw20C2D0(void *obj, int arg) { g_esc = obj; g_cs10 = arg; g_fp(); }
+extern "C" void Rw1F9350(int handle, int arg) { g_cs10 = handle + arg; g_fp(); }
+PIN_FUNC(Rw20C2D0); PIN_FUNC(Rw1F9350);
+// 0x1CB7E0: this=EAX.
+void CStreamVoice::Func_1CB7E0()
+{
+    g_cs10 = *((char *)this + 0x194);
+    g_fp();
+}
+// 0x1CE0B0 (this=EBX) / 0x1CE1B0 (this=EBX, ret 4).
+void CAudioStreamPool::Update()
+{
+    for (int i = 0; i < m_count; i++) {
+        CAudioStream *s = &m_streams[i];
+        if (s->m_state >= 10 && s->m_state <= 11) {
+            if (s->m_available)
+                g_fp();
+            g_fp();
+            g_fp();
+        }
+    }
+}
+void CAudioStreamPool::SetPaused(bool pause)
+{
+    for (int i = 0; i < m_count; i++)
+        m_streams[i].SetPaused(pause);
+}
+// 0x1CE980: this=ESI, pause on the stack, ret 4.
+void CAudioStream::SetPaused(bool pause)
+{
+    CONV_STACK(pause);
+    g_fp();
+    m_state = pause;
+    m_flags &= ~1;
+}
+// 0x1CD620: this=EDI, b=XMM0, three stack args, ret 0xC.
+struct SPlayerChan                      // 0x34 bytes at player+0x2304
+{
+    char          pad[0x20];
+    int           handle;               // +0x20
+    char          pad2[0x2E - 0x24];
+    unsigned char state;                // +0x2E
+    char          pad3[0x34 - 0x2F];
+    void Update();                      // 0x1CAD10 (this=EAX)
+};
+void SPlayerChan::Update() { g_cs10 = handle; g_fp(); handle = 0; }
+void CSoundPlayer::Update(float b, float a, float t, float d)
+{
+    struct View { char pad[0x2304]; SPlayerChan channels[16]; char list[16]; char pad2[0x2884 - 0x2654]; int active; int count; };
+    View *v = (View *)this;
+    g_mix[0] = b;
+    g_mix[1] = a;
+    v->count = 0;
+    SPlayerChan *c = v->channels;
+    for (unsigned char i = 0; i < 16; i++, c++) {
+        c->Update();
+        if (c->state == 3) {
+            g_cs10 = 0;
+            g_fp();
+            g_cs10 = 0;
+            g_fp();
+            c->state = 0;
+            c->handle = c->state + c->pad[0];
+            v->list[v->count] = i;
+            v->count++;
+        }
+    }
+    v->active = 0;
+    g_mix[2] = t;
+    g_mix[3] = d;
+    g_fp();
+}
+typedef void (CSoundMgr::*PFN_CSoundMgr_ResumeVoices)();
+PIN_METHOD(CSoundMgr, ResumeVoices, PFN_CSoundMgr_ResumeVoices);
+CMemStream g_mstream;
+CVoice g_voice3;
+
 extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float f, char c, unsigned char *out, const CgsID *id)
 {
     switch (which) {
@@ -167,6 +249,13 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 22: g_bank.Func_1C98A0(); return 0;
     case 23: g_voice2.Func_1CB970(); return 0;
     case 24: return g_voice2.Func_1CBB50((float *)out, &a);
+    case 25: return g_voice3.IsPlaying();
+    case 26: g_banks.Unload(&g_bank); return 0;
+    case 27: ((CSoundMgr *)g_mgr)->UpdateEngine(f, f + 1.0f, f + 2.0f, f + 3.0f); return 0;
+    case 28: ((CSoundMgr *)g_mgr)->ResumeVoices(); return 0;
+    case 29: return g_voice2.Func_1CB900b();
+    case 30: return g_mstream.Write(out, a);
+    case 31: return g_mstream.Read(out, a);
     case 18: { char buf[256]; MakeSoundPath("g_crsh04", "sound\\", ".awd", buf, 2); return buf[0]; }
     }
     return 0;
