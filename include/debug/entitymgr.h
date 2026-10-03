@@ -8,4 +8,46 @@
 extern float g_frameTime;               // 0x0060EA1C (+0x1C) frame time, seconds
 extern float g_worldTime;               // 0x0060EA20 (+0x20) world clock
 
+
+// ---- src/debug/entitymgr.cpp (placeholder names; MERGE ITEM: added by batch p1_dbg) ----
+#include "core/defs.h"
+class CEntityMgr;
+struct CIdList;
+// 0x1A98D0: slot 5 of the vehicle-class vtables (this=ECX).
+struct SVehicleFlags
+{
+    char pad000[0x216];
+    char m_216;
+    char pad217[0x1352 - 0x217];
+    char m_1352;
+    int  Func_1A98D0();
+};
+void  EntityMgr_SetName(CEntityMgr *mgr, const short *src);        // 0x1A98F0 (mgr=EAX, src=ECX) 15-char wide name copy
+void  EntityMgr_Clock(CEntityMgr *mgr);                            // 0x1AA920 (mgr=ESI) race clock start/stop
+void  EntityMgr_RetireLate(CEntityMgr *mgr);                       // 0x1AB560 (mgr=EDI) retire racers past the time limit
+void  EntityMgr_RenderStream(void *task);                          // 0x1AE200 (task=ESI)
+void  __stdcall EntityMgr_SetTrack(CEntityMgr *mgr, CgsID track);  // 0x1AAE30
+int   __cdecl   CompareByFloat4(const void *a, const void *b);     // 0x1AAEE0 sort callback (descending field +4)
+bool  EntityMgr_ClearBuffers(void *buf);                           // 0x1AB5F0 (buf=EDX)
+
+void EntityMgr_InitBuffers(void *p);        // 0x1A99F0 (p=EBX)
+// 0x1A9930: the constructor of the whole manager object (this=ESI). Only the members it sets up
+// are laid out; the classes are placeholders for C_vt_003B122C / 003B11A0 / 003B1204 / 003B11C8.
+struct CEntTypeE { char data[0x12B260 - 0x3C910]; CEntTypeE() { EntityMgr_InitBuffers(this); } };
+struct CEntTypeA { virtual void V0() {} char pad[0x12B7D0 - 0x12B260 - 4]; };
+struct CEntTypeB { virtual void V0() {} char pad[0x27E0 - 4]; };
+struct CEntTypeC { virtual void V0() {} char pad[0x2470 - 4]; };
+struct CEntTypeD { virtual void V0() {} char pad[0x1AB0 - 4]; };
+struct SEntityLayout
+{
+    char      pad0000[0x3C910];
+    CEntTypeE e;                // +0x3C910
+    CEntTypeA a;                // +0x12B260
+    CEntTypeB b0;               // +0x12B7D0
+    CEntTypeB b1;               // +0x12DFB0
+    CEntTypeC c[5];             // +0x130790
+    CEntTypeD d[5];             // +0x13BDC0
+    SEntityLayout();            // 0x1A9930
+};
+
 #endif

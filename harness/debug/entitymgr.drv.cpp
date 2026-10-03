@@ -1,0 +1,54 @@
+// Harness driver for src/debug/entitymgr.cpp.
+#include "debug/entitymgr.h"
+#include "app/racetask.h"
+#include "assets/idlist.h"
+#include "game/racers.h"
+#include "game/raceobj.h"
+#include "game/input.h"
+#include "render/graphicsmgr.h"
+#include "world/staticworld.h"
+#include "world/worldstream.h"
+#include "vehicle/netsnapshot.h"
+#include "common/pin.h"
+#include <new>
+
+int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);   // vehicle/vehiclesim.h declares it as char
+volatile int g_sink;
+
+__declspec(align(16)) char g_entityMgrStorage[0x150000];
+CGraphicsManager g_graphicsManager;
+CIdList g_trackList;
+CRaceObj g_race;
+CSnapSession *g_session;
+int g_numLocalRacers;
+bool g_hudHidden;
+bool g_752D33;
+bool g_fe_5A3759;
+SStreamIndex *g_streamIndex;
+CMeshRenderer g_meshRenderer;
+void *volatile harness_escape[] = { &g_graphicsManager, &g_trackList, &g_race, &g_session,
+                                    &g_numLocalRacers, &g_hudHidden, &g_752D33, &g_fe_5A3759,
+                                    &g_streamIndex, &g_meshRenderer, g_entityMgrStorage };
+
+typedef int (SVehicleFlags::*PFN_Flags)();
+PIN_METHOD(SVehicleFlags, Func_1A98D0, PFN_Flags);
+PIN_FUNC(CompareByFloat4);
+PIN_FUNC(WorldSectionAt);
+
+extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStream *ws, const CVec4 *pos,
+                                                   const short *name, void *buf, void *task, CgsID id)
+{
+    CEntityMgr *mgr = (CEntityMgr *)g_entityMgrStorage;
+    g_sink = v->Func_1A98D0();
+    // 0x1a98f0: eax=mgr, ecx=name
+    EntityMgr_SetName(mgr, name);
+    mgr->BeginFrame();
+    mgr->BeginReplayFrame();
+    g_sink = EntityMgr_ClearBuffers(buf);
+    EntityMgr_Clock(mgr);
+    g_sink = WorldSectionAt(ws, pos);
+    EntityMgr_RetireLate(mgr);
+    EntityMgr_RenderStream(task);
+    EntityMgr_SetTrack(mgr, id);
+    new (g_entityMgrStorage) SEntityLayout;
+}

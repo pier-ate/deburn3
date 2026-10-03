@@ -2215,3 +2215,14 @@ address,name,kind,convention,confidence,source,notes
 0x000F29B0,DrawFeMenuText,function,cdecl,low,p8_fe,"draw callback of the 0xD1830 menu text sprites"
 0x00571098,g_fe_571098,data,float,low,p8_fe,"TU-local 640.0 (XCU init 0x2ABEB0), bar start"
 0x00571118,g_fe_571118,data,float,low,p8_fe,"TU-local = [0x5710C0]*40+4 (XCU init 0x2AC2F0), bar slide"
+0x001A98D0,SVehicleFlags::Func_1A98D0,function,thiscall,medium,p1_dbg,slot 5 of the vehicle vtables; (m_216 != -1 && m_1352) ? 0 : 1
+0x001AAEE0,CompareByFloat4,function,cdecl,medium,p1_dbg,sort callback descending by float at +4
+0x001A98F0,EntityMgr_SetName,function,custom(eax=mgr ecx=src),medium,p1_dbg,15-wchar name copy into mgr+0x1984
+0x001AB5F0,EntityMgr_ClearBuffers,function,custom(edx=buf),medium,p1_dbg,clears 0x24DC-byte buffer; returns true
+0x001AA920,EntityMgr_Clock,function,custom(esi=mgr),medium,p1_dbg,starts/stops the race clock from the two stream Follow() results
+0x001AB560,EntityMgr_RetireLate,function,custom(edi=mgr),medium,p1_dbg,retires unfinished racers after 1800s (2400s with g_fe_5A3759)
+0x001AE200,EntityMgr_RenderStream,function,custom(esi=task),medium,p1_dbg,renders the static mesh group list of the current view
+0x001AAE30,EntityMgr_SetTrack,function,stdcall,medium,p1_dbg,stores track id and its enabled/M-region/unlocked flags in the manager
+0x001A9930,SEntityLayout::SEntityLayout,function,custom(esi=this),medium,p1_dbg,entity manager ctor (vtable stores); called from XCU wrapper 0x2CB2E0
+0x001AE340,EntityMgr_Prepare,function,custom(stack=mgr ebx=flag ret 4),low,p1_dbg,callee of BeginFrame/BeginReplayFrame (not decompiled)
+0x001A99F0,CEntTypeE::CEntTypeE,function,custom(ebx=this),low,p1_dbg,ctor of the member at mgr+0x3C910 (not decompiled)
