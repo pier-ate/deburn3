@@ -5,6 +5,56 @@
 #include "cg1/netpeers.h"
 #include "core/conv.h"
 
+typedef void (*PFN_NetMsgHandler)(int isReliable, CNetMsgHeader *msg, int arg);
+unsigned int IpFromString(const char *text);   // 0xFBDD0 (src/net/net_009.cpp)
+
+// FUNCTION: 0x001b6a20
+void SPeerLink::Attach(SPeerOwner *owner, int arg, int unused)
+{
+    CONV_STACK(unused);
+    if (m_owner == 0) {
+        m_owner = owner;
+        m_arg = arg;
+        strncpy(m_addrText, owner->address, 16);
+        m_ip = IpFromString(m_addrText);
+        table.ResetAll();
+    }
+    m_AC2 = 0;
+    Open(m_owner, m_arg);
+}
+
+// FUNCTION: 0x001b6a90
+bool SPeerLink::Close()
+{
+    if (m_owner)
+        m_owner->Detach();
+    m_owner = 0;
+    m_arg = 0;
+    m_580 = -1.0f;
+    m_58C = 0;
+    for (int i = 0; i < NET_PEER_SLOTS; i++)
+        table.slots[i].Reset(-1);
+    m_584 = 0;
+    m_588 = 2;
+    return true;
+}
+
+// FUNCTION: 0x001b6cd0
+bool SPeerLink::Open(SPeerOwner *owner, int arg)
+{
+    if (m_owner == 0) {
+        m_owner = owner;
+        m_584 = 8;
+        m_574 = 0;
+        m_arg = arg;
+        strncpy(m_addrText, owner->address, 16);
+        m_ip = IpFromString(m_addrText);
+        table.ResetAll();
+        m_AA4 = 0;
+    }
+    return true;
+}
+
 // FUNCTION: 0x001b6b00
 void OnPeerMsg(const SPeerMsg *msg, int unused, SPeerTable *table)
 {
@@ -19,7 +69,7 @@ void SPeerTable::ResetAll()
         slots[i].Reset(-1);
 }
 
-// FUNCTION: 0x001b6db0 (NONMATCHING loop pointer based at +0x30 instead of the original's +0x34 (msg field), so the six slot stores use [eax-4]/[eax]/[eax+4]; tried: all 36 in/out store-order permutations (best 2 lines off but with the wrong emission order), zero/neg locals, pointer walk, do-while)
+// FUNCTION: 0x001b6db0
 void CNetPlayer::Reset(int owner)
 {
     pad4 = 0;
@@ -28,13 +78,15 @@ void CNetPlayer::Reset(int owner)
     strncpy((char *)this + 0x14, "0.0.0.0", 16);
     ((int *)this)[9] = -1;
     ((int *)this)[10] = -1;
+    int *p = (int *)&m_inSlots[0].msg;
     for (int i = 0; i < 24; i++) {
-        m_inSlots[i].state = -1;
-        m_inSlots[i].m_04 = -1;
-        m_inSlots[i].msg = 0;
-        m_outSlots[i].state = -1;       // the table runs to +0x4AC (header declares 23 entries)
-        m_outSlots[i].m_04 = -1;
-        m_outSlots[i].msg = 0;
+        p[-2] = -1;
+        p[-1] = -1;
+        p[0] = 0;
+        p[0x8e] = -1;
+        p[0x8f] = -1;
+        p[0x90] = 0;
+        p += 6;
     }
     m_numMsgSlots = 0;
 }
@@ -100,4 +152,44 @@ int CNetSession::FindPlayerSlot(int id)
         if (m_players[i] && m_players[i]->id == id)
             return i;
     return -1;
+}
+
+// FUNCTION: 0x001b7100
+void DispatchMsgSlot(CNetMsgHeader *msg, CNetPlayer *player)
+{
+    for (int i = 0; i < player->m_numMsgSlots; i++) {
+        if (msg->type == player->m_outSlots[i].state) {
+            PFN_NetMsgHandler handler = (PFN_NetMsgHandler)player->m_outSlots[i].pad[1];
+            if (handler) {
+                if (msg->reliable & 2)
+                    handler(1, msg, player->m_outSlots[i].pad[2]);
+                else
+                    handler(0, msg, player->m_outSlots[i].pad[2]);
+            }
+            return;
+        }
+    }
+}
+
+// FUNCTION: 0x001b7380
+void CNetPlayer::Func_1B7380()
+{
+    int i = 0;
+    if (0 < m_numMsgSlots) {
+        int *p = (int *)&m_inSlots[0].msg;      // the loop walks from the first in-slot's msg field
+        do {
+            CNetMsgHeader *m = (CNetMsgHeader *)p[0x90];
+            if (m)
+                m->Reset();
+            p[-2] = -1;
+            p[-1] = -1;
+            p[0] = 0;
+            p[0x8e] = -1;
+            p[0x8f] = -1;
+            p[0x90] = 0;
+            i++;
+            p += 6;
+        } while (i < m_numMsgSlots);
+    }
+    m_numMsgSlots = 0;
 }

@@ -18,6 +18,7 @@ void *volatile harness_escape[] = { g_netSessionStorage };
 // CRT (non-LTCG).
 extern "C" char *strncpy(char *d, const char *s, size_t n) { ESC(d); ESC(s); g_clob(); d[0] = *s; return d; }
 PIN_FUNC(strncpy);
+void DispatchMsgSlot(CNetMsgHeader *msg, CNetPlayer *player);
 
 // 0x1B6840 SPeerSlot::Reset: this=EAX (kept), id=ECX; clobbers ECX, EDX and XMM0.
 static float g_resetConst;
@@ -119,4 +120,29 @@ extern "C" __declspec(dllexport) void HarnessPlayerReset(CNetPlayer *p, int owne
 {
     p->Reset(owner);
     ((int *)p)[0x1654 / 4] = arg;
+}
+
+// 0x1B7A8D: `lea ecx,[esi+0x4e0]; mov eax,edi; push [esp+0xc]; push esi; call`.
+extern "C" __declspec(dllexport) int HarnessAttach(char *obj, SPeerOwner *owner, int b)
+{
+    SPeerLink *l = (SPeerLink *)(obj + 0x4e0);
+    l->Attach(owner, (int)obj, b);
+    g_clob();
+    return g_sink[6];
+}
+// 0xFCA59: `lea esi,[edi+0x4e0]; call; test al,al`.
+extern "C" __declspec(dllexport) int HarnessClose(char *obj)
+{
+    SPeerLink *l = (SPeerLink *)(obj + 0x4e0);
+    return l->Close() ? 1 : 0;
+}
+// 0x1B80AA: `mov ebx,ebp; mov esi,eax; call`.
+extern "C" __declspec(dllexport) void HarnessDispatch(CNetMsgHeader *msg, CNetPlayer *p)
+{
+    DispatchMsgSlot(msg, p);
+}
+// 0x1024AF: `mov edi,this; call`.
+extern "C" __declspec(dllexport) void HarnessPlayerClear(CNetPlayer *p)
+{
+    p->Func_1B7380();
 }

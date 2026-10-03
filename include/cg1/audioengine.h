@@ -145,4 +145,42 @@ void MakeSoundPath(const char *name, const char *dir, const char *ext, char *out
 void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4);  // 0x001CC130 (p4=EAX, name=ESI)
 void FadeOutStream(CStreamVoice *voice, int unused, bool flag);              // 0x001CBA10 (voice=EAX, flag=DL)
 
+// ---- p6_cg1 additions (names are placeholders) ----
+// Loaded sound bank (the object at node+8 of the bank list; 0x1C9840, 0x1C98A0).
+struct CBankEntry                       // 0x10 bytes
+{
+    CgsID id;                           // +0x00 CgsIDFromString of the sound's name
+    void *sound;                        // +0x08 entry of the bank's list
+    int   m_0c;
+};
+struct CSoundBank
+{
+    CBankEntry entries[56];             // +0x000
+    char       pad380[0x398 - 0x380];
+    void      *m_list;                  // +0x398 RenderWare-side sound list
+    void      *m_39c;                   // +0x39C
+    char       pad3a0[4];
+    int        m_state;                 // +0x3A4 (0x100 = just built, 1 = released)
+    char       pad3a8;
+    signed char m_count;                // +0x3A9 entries in use
+    void Func_1C9840();                 // 0x001C9840 (this on the stack, ret 4): fills the entries from m_list
+    void Func_1C9900();                 // 0x001C9900 (this on the stack, ret 4; not decompiled)
+    void Func_1C98A0();                 // 0x001C98A0 (this=ESI): clears the entries and frees m_list
+};
+
+// RenderWare sound-list calls (cdecl, outside LTCG; placeholder names).
+extern "C" unsigned RwListCount(void *list);                     // 0x001F65A0
+extern "C" void    *RwListGet(void *list, unsigned index);       // 0x001F6590 (entry; name text at +4)
+extern "C" void     RwListDestroy(void *list);                   // 0x001F68D0
+extern "C" void     RwListFree(void *list);                      // 0x001F6720
+extern "C" void     RwHandleRelease(int handle);                 // 0x001F5A30
+extern "C" int      RwStreamGetState(int handle);                // 0x001F9400
+struct SRwStreamInfo { int value; int mode; float level; int flag; };
+extern "C" void     RwStreamGetInfo(int handle, SRwStreamInfo *info);   // 0x001F9220
+
+// Online-library allocator hook table (0x7593D4; slot 1 = g_onlineFree) and its default copy.
+struct SOnlineMemHooks { void *fn[4]; };
+extern "C" SOnlineMemHooks *GetOnlineMemHooks();                 // 0x001E0E00
+extern SOnlineMemHooks g_defaultMemHooks;                        // 0x004A1BC0
+
 #endif

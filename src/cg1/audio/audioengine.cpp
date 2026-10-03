@@ -6,6 +6,13 @@
 #include "audio/trackaudio.h"
 #include "audio/soundmgr.h"
 #include <stdio.h>
+#include <string.h>
+#include "app/feloadtask.h"
+#include "cg1/audiostream.h"
+#include "cg1/cgsid.h"
+
+extern void (*g_onlineFree)(void *mem);                // 0x007593D8
+extern CFeStreamBuffer *g_memHookOwner;                 // 0x004A1ED8
 
 // FUNCTION: 0x001c9e50 ?FindSound@CSoundBankList@@QAEPAUCSound@@PB_KH@Z (NONMATCHING register choice: original keeps loaded flag in CL and bank pointer in EAX, we swap; tried: bank local hoisted, while loop, continue form, loaded-as-char, ok-local, sound-local break form)
 CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
@@ -258,4 +265,112 @@ void MakeSoundPath(const char *name, const char *dir, const char *ext, char *out
     char lang[0x100];
     BuildLangDir(lang, g_audioLangA, g_audioLangB, name, p4);
     sprintf(out, "%s%s%s", dir, lang, ext);
+}
+
+// FUNCTION: 0x001c9600
+void CFeStreamBuffer::Release()
+{
+    struct View { char m_flag; char pad01[3]; void *m_buf; int m_08, m_0c, m_10; };
+    View *v = (View *)this;
+    if (this == g_memHookOwner) {
+        *GetOnlineMemHooks() = g_defaultMemHooks;
+        g_memHookOwner = 0;
+    }
+    if (v->m_buf) {
+        g_onlineFree(v->m_buf);
+        v->m_buf = 0;
+    }
+    v->m_08 = 0;
+    v->m_0c = 0;
+    v->m_10 = 0;
+    v->m_flag = 0;
+}
+
+// FUNCTION: 0x001c9840
+void CSoundBank::Func_1C9840()
+{
+    CONV_STACK_THIS();
+    unsigned count = RwListCount(m_list);
+    unsigned i = 0;
+    if (0 < count) {
+        CBankEntry *e = entries;
+        do {
+            e->sound = RwListGet(m_list, i);
+            e->id = CgsIDFromString(((const char **)e->sound)[1]);
+            i++;
+            e++;
+        } while (i < count);
+    }
+    m_count = (signed char)count;
+    Func_1C9900();
+}
+
+// FUNCTION: 0x001c98a0
+void CSoundBank::Func_1C98A0()
+{
+    if (m_list) {
+        int i = 0;
+        if (0 < m_count) {
+            CBankEntry *e = entries;
+            do {
+                e->sound = 0;
+                e->id = 0;
+                i++;
+                e++;
+            } while (i < m_count);
+        }
+        RwListFree(m_list);
+        m_list = 0;
+    }
+    m_39c = 0;
+    m_state = 1;
+}
+
+// FUNCTION: 0x001ca620
+void CSoundMgr::Func_1CA620()
+{
+    CONV_STACK_THIS();
+    ((CListenerSet *)((char *)this + 0x520))->Release();
+    for (void **n = *(void ***)((char *)this + 0x518); n; n = (void **)*n) {
+    }
+    RwListDestroy(*(void **)((char *)this + 0x4E4));
+    for (CVoiceNode *n = ((CVoiceList *)&m_voicePool)->m_head; n; n = n->m_next)
+        ((CStreamVoice *)((char *)n + 8))->Func_1CB970();
+    ((CAudioStreamPool *)&m_streams)->Shutdown();
+}
+
+// FUNCTION: 0x001cb970
+void CStreamVoice::Func_1CB970()
+{
+    RwAudioFree((void *)handle, 0, 0);
+    int *p = (int *)((char *)this + 0x14C);
+    int n = 2;
+    do {
+        RwHandleRelease(*p);
+        *p = 0;
+        p[-2] = 0;
+        p++;
+        n--;
+    } while (n);
+    *(int *)((char *)this + 0x134) = 0;
+    handle = 0;
+    *((char *)this + 0x194) = 0;
+    state = 0;
+    g_onlineFree(*(void **)((char *)this + 0x130));
+}
+
+// FUNCTION: 0x001cbb50
+bool CStreamVoice::Func_1CBB50(float *level, int *value)
+{
+    int s = RwStreamGetState(handle);
+    if (s >= 5 && s <= 6) {
+        SRwStreamInfo info;
+        info.mode = 3;
+        info.flag = 1;
+        RwStreamGetInfo(handle, &info);
+        *level = info.level;
+        *value = info.value;
+        return true;
+    }
+    return false;
 }

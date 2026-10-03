@@ -91,6 +91,8 @@ struct CStreamVoice
     char          m_195;                // +0x195
     char          m_196;                // +0x196
     void Func_1CB900();                 // this=ESI
+    void Func_1CB970();                 // 0x1CB970 (this=EDI): releases the stream
+    bool Func_1CBB50(float *level, int *value);     // 0x1CBB50 (this=ESI, ret 8): reads the playing info
     void Func_1CBA60();                 // this=ESI
     void Func_1CBCA0(int a, float b, float c, float d, float e);   // this=EDI, a=ECX (-1), ret 0x10
 };

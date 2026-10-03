@@ -99,6 +99,7 @@ public:
     bool IsIdle();                      // 0x001CA5A0 (this=ESI)
     void PauseVoices();                 // 0x001CA680 (this=ECX)
     void ResumeVoices();                // 0x001CA710 (this=ECX)
+    void Func_1CA620();                 // 0x001CA620 (this on the stack, ret 4): releases listeners, voices and streams
 
     bool          m_surround;           // +0x0004 (XGetAudioFlags reported Dolby surround)
     char          m_pad0005[3];

@@ -2030,3 +2030,28 @@ address,name,kind,convention,confidence,source,notes
 0x00098370,COnlineScreen3ABE54::Slot0,func,thiscall,medium,p5_fe,virtual slot 0
 0x0031AAD1,XOnlineFn_31AAD1,func,stdcall,low,p5_fe,XONLINE wrapper (mov ecx,[0x41CC7C]; jmp 31B46C) called with 0
 0x00210CC0,SessionHelper_210CC0,func,cdecl,low,p5_fe,game helper (and esp,-8; sub esp,0xC00) args (g_netSession+0x9344 value,0)
+0x001C0790,UpdateUiList,function,cdecl,low,p6_cg1,"calls g_uiClock.Update then DrawUiItem per 0x28-byte item; NONMATCHING prologue"
+0x001C07F0,DrawUiItem,function,cdecl,med,p6_cg1,"recursive; 7 stack args; not decompiled"
+0x0049FA98,g_uiClock,data,,likely,p6_cg1,"CRaceClock instance used by the 2D UI"
+0x001C9600,CFeStreamBuffer::Release,function,custom(esi=this),high,p6_cg1,"restores default online alloc hooks if owner; frees buffer"
+0x001C9840,CSoundBank::Func_1C9840,function,"this on stack, ret 4",high,p6_cg1,"fills entry ids from RW list"
+0x001C9900,CSoundBank::Func_1C9900,function,"this on stack, ret 4",med,p6_cg1,"not decompiled"
+0x001C98A0,CSoundBank::Func_1C98A0,function,custom(esi=this),high,p6_cg1,"clears entries, frees list"
+0x001CA620,CSoundMgr::Func_1CA620,function,"this on stack, ret 4",high,p6_cg1,"releases listeners, voice list, stream pool"
+0x001CB970,CStreamVoice::Func_1CB970,function,custom(edi=this),high,p6_cg1,"frees stream handles"
+0x001CBB50,CStreamVoice::Func_1CBB50,function,"custom(esi=this) ret 8",high,p6_cg1,"reads level/value of a playing stream"
+0x001B6A20,SPeerLink::Attach,function,"custom(ecx=this,eax=owner) ret 8",high,p6_cg1,"session+0x4E0 link"
+0x001B6A90,SPeerLink::Close,function,custom(esi=this),high,p6_cg1,
+0x001B6CD0,SPeerLink::Open,function,"custom(esi=this,eax=owner) ret 4",high,p6_cg1,
+0x001B7100,DispatchMsgSlot,function,"custom(ebx=msg,esi=player)",high,p6_cg1,"calls the handler registered for msg->type"
+0x001B7380,CNetPlayer::Func_1B7380,function,custom(edi=this),high,p6_cg1,"clears message slot tables"
+0x001E0E00,GetOnlineMemHooks,function,cdecl,med,p6_cg1,"returns 0x7593D4 (hook table; slot 1 = g_onlineFree)"
+0x004A1BC0,g_defaultMemHooks,data,,likely,p6_cg1,"16-byte default copy of the online hook table"
+0x004A1ED8,g_memHookOwner,data,,likely,p6_cg1,"CFeStreamBuffer* that installed custom hooks"
+0x001F65A0,RwListCount,function,cdecl,low,p6_cg1,"thunk to 0x1FE1C0 with arg+0xC"
+0x001F6590,RwListGet,function,cdecl,low,p6_cg1,"thunk to 0x1FE140 with arg+0xC"
+0x001F68D0,RwListDestroy,function,cdecl,low,p6_cg1,
+0x001F6720,RwListFree,function,cdecl,low,p6_cg1,
+0x001F5A30,RwHandleRelease,function,cdecl,low,p6_cg1,
+0x001F9400,RwStreamGetState,function,cdecl,low,p6_cg1,
+0x001F9220,RwStreamGetInfo,function,cdecl,low,p6_cg1,"fills {value,mode=3,level,flag=1}"

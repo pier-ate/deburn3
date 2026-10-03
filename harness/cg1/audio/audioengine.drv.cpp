@@ -7,6 +7,8 @@
 #include "audio/trackaudio.h"
 #include "audio/soundmgr.h"
 #include <stdio.h>
+#include "app/feloadtask.h"
+#include "cg1/audiostream.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -99,6 +101,45 @@ CSoundHandle g_handle;
 CVoice g_voice;
 void *volatile harness_escape[] = {&g_banks, &g_slots, &g_listeners, &g_voices, &g_levels, &g_table, &g_handle, &g_voice, &g_pool, &g_fmt, &g_lset, &g_vpool, &g_sv};
 
+// --- p6_cg1 stand-ins ---
+static int g_cs8, g_cs9;
+void (*g_onlineFree)(void *mem);                      // 0x7593D8
+SOnlineMemHooks g_defaultMemHooks;                    // 0x4A1BC0
+CFeStreamBuffer *g_memHookOwner;                      // 0x4A1ED8
+static SOnlineMemHooks g_hooks;
+extern "C" SOnlineMemHooks *GetOnlineMemHooks() { return &g_hooks; }
+PIN_FUNC(GetOnlineMemHooks);
+extern "C" unsigned RwListCount(void *list) { g_esc = list; g_fp(); return g_cs8; }
+extern "C" void *RwListGet(void *list, unsigned i) { g_esc = list; g_cs8 = i; g_fp(); return (void *)g_cs8; }
+extern "C" void RwListDestroy(void *list) { g_esc = list; g_fp(); }
+extern "C" void RwListFree(void *list) { g_esc = list; g_fp(); }
+extern "C" void RwHandleRelease(int h) { g_cs8 = h; g_fp(); }
+extern "C" int RwStreamGetState(int h) { g_cs8 = h; g_fp(); return g_cs8; }
+extern "C" void RwStreamGetInfo(int h, SRwStreamInfo *info) { g_cs8 = h; g_esc = info; info->value = g_cs8; info->level = 1.0f; g_fp(); }
+PIN_FUNC(RwListCount); PIN_FUNC(RwListGet); PIN_FUNC(RwListDestroy); PIN_FUNC(RwListFree);
+PIN_FUNC(RwHandleRelease); PIN_FUNC(RwStreamGetState); PIN_FUNC(RwStreamGetInfo);
+// 0x1C9900: this on the stack, ret 4.
+void CSoundBank::Func_1C9900() { CONV_STACK_THIS(); g_esc = this; g_fp(); }
+// 0x1CE100: this=EBX.
+void CAudioStreamPool::Shutdown()
+{
+    int a = g_cs8, b = g_cs9;
+    g_fp();
+    g_cs8 = a + b;
+    g_fp();
+    g_cs9 = a - b;
+    g_fp();
+    g_cs8 = a * b;
+    g_esc = this;
+    g_fp();
+    m_count = 0;
+}
+CSoundBank g_bank;
+static char g_mgr[0x6C00];      // CSoundMgr is polymorphic: raw storage
+CStreamVoice g_voice2;
+CFeStreamBuffer g_fbuf;
+void *volatile harness_escape2[] = {&g_bank, &g_hooks, &g_memHookOwner, &g_onlineFree, &g_mgr, &g_voice2, &g_fbuf};
+
 extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float f, char c, unsigned char *out, const CgsID *id)
 {
     switch (which) {
@@ -120,6 +161,12 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 15: return g_fmt.FormatTime();
     case 16: FadeOutStream(&g_sv, 0, c != 0); return 0;
     case 17: g_vpool.StopAll(); return 0;
+    case 19: g_fbuf.Release(); return 0;
+    case 20: g_bank.Func_1C9840(); return 0;
+    case 21: ((CSoundMgr *)g_mgr)->Func_1CA620(); return 0;
+    case 22: g_bank.Func_1C98A0(); return 0;
+    case 23: g_voice2.Func_1CB970(); return 0;
+    case 24: return g_voice2.Func_1CBB50((float *)out, &a);
     case 18: { char buf[256]; MakeSoundPath("g_crsh04", "sound\\", ".awd", buf, 2); return buf[0]; }
     }
     return 0;

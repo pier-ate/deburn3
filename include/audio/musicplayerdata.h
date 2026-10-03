@@ -10,6 +10,8 @@
 #include "cg1/audiostream.h"
 #include "core/random.h"
 #include "core/defs.h"
+#include "audio/musicpreset.h"
+#include "game/savegame.h"
 
 // A handle the player keeps while a cue plays (+0x5EC); the engine-core object at 0x1CB1C0 /
 // 0x1CB210 (not identified).
@@ -26,6 +28,10 @@ extern CRandom g_rand4A1BE0;           // 0x004A1BE0 (the Int() step is inlined 
 
 // Shuffles `count` bytes in place (0x001556C0, this-like pointer in ESI and count in EDI).
 void ShuffleBytes(unsigned count, unsigned char *bytes);
+// Same for 16-bit entries (0x00153AA0, ptr in ESI, count in EDI).
+void ShuffleShorts(unsigned count, unsigned short *items);
+// The 44 music entries (0x003EC450; the count is g_musicPreset.count).
+extern CMusicEntry g_musicEntries[44];
 
 // 0x00155060 (stdcall, ret 0xC): "tracks\<language><region>.xwb" of a track's sound bank.
 void __stdcall BuildTrackBankPath(CgsID track, char *path);
@@ -50,17 +56,31 @@ public:
     void Func_1532D0();
     // 0x00154370 (this=EDI): drops the cue handle.
     void ReleaseHandle();
+    // 0x00154460 (this=ESI): drops the cue's sound bank; false while the cue is still busy.
+    bool Func_154460();
+    // 0x00152ED0 (this=EAX): stops both players, resets the entry flags from g_options.
+    bool Func_152ED0();
+    // 0x00153950 (this=EBX, count=EAX): rebuilds the shuffled song order.
+    void BuildOrder(int count);
+    // 0x001539B0 (this=EAX, song=ESI): selects a song in the order.
+    void Func_1539B0(int song);
 
     char           m_00[4];             // +0x000
     float          m_fade;              // +0x004
     CMusicStream   m_stream;            // +0x008 (also g_musicPlayer + 8)
-    char           m_d0[0x538 - 0xD0];  // +0x0D0
+    char           m_d0[2];             // +0x0D0
+    unsigned short m_d2[(0x4BC - 0xD2) / 2];  // +0x0D2 song order (0x3EA bytes: only the first m_4c0 entries are used)
+    int            m_4bc;               // +0x4BC position in m_d2
+    int            m_4c0;               // +0x4C0 number of entries in m_d2
+    char           m_4c4[0x4E8 - 0x4C4];
+    unsigned       m_4e8;               // +0x4E8 number of songs
+    char           m_4ec[0x538 - 0x4EC];
     bool           m_useStream;         // +0x538 0 = the DirectSound stream (m_stream), 1 = m_streamObj
     char           m_539[3];
     CAudioStream  *m_streamObj;         // +0x53C
     char           m_540[4];
     int            m_streamState;       // +0x544 (2 = playing, 6 = stopped)
-    char           m_548[4];
+    int            m_548;               // +0x548
     int            m_54c;               // +0x54C
     char           m_550[4];
     int            m_554;               // +0x554
@@ -75,7 +95,8 @@ public:
     unsigned char  m_order[0x26];       // +0x5AC shuffled song order
     char           m_5d2[0x5E0 - 0x5D2];
     CAudioStream  *m_streamObj2;        // +0x5E0
-    char           m_5e4[0x5EC - 0x5E4];
+    void          *m_5e4;               // +0x5E4 cue sound bank
+    int            m_5e8;               // +0x5E8
     CSoundHandle  *m_handle;            // +0x5EC
     char           m_5f0[0x614 - 0x5F0];
     char           m_614;               // +0x614

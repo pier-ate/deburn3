@@ -41,6 +41,9 @@ struct CSoundtrackInfo
     bool    m_54;                       // +0x54
 
     void Load(int index);               // 0x00155CB0 (this=EAX, index on the stack, ret 4)
+    // 0x001538F0 (this=EAX, index=ECX, out=ESI, ret 8): song `index`'s entry (m_4c = the entries
+    // of a built-in soundtrack), or the user soundtrack's info (title/artist/album = 0xF90).
+    void GetSong(int index, struct CMusicEntry *out, WCHAR *name, UINT nameChars);
 };
 
 struct CMusicSongId
