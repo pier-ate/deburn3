@@ -2022,3 +2022,11 @@ address,name,kind,convention,confidence,source,notes
 0x00027AD0,SModeSlot::Func_27AD0,function,custom(esi=this),low,p5_gm,per-frame slot update; not decompiled
 0x003C84A8,g_3C84A8,data,,medium,p5_gm,float[3] 100/80/70; filled from g_735524+0x3A8/3A4/3A0 by 0x24A40
 0x0040ADF0,g_40ADF0,data,,medium,p5_gm,CVec4 (0 1 0 0) passed to CSlotCar::Func_125100 by 0x26A70
+0x000B2820,COnlineScreen3ABE84::Slot0,func,thiscall,medium,p5_fe,virtual slot 0 (phase 5 state dispatch)
+0x000B44D0,COnlineScreen3ABE34::Func_B44D0,func,custom(this=ESI),high,p5_fe,starts lobby connection (1B9480) then B3340
+0x000B4590,COnlineScreen3ABE34::PollExitPrompt,func,custom(this=ESI),high,p5_fe,exit prompt: launch image 7/9 / logoff / back
+0x00063B00,FeStartScreenBack,func,custom(fade=EAX result=ECX flag=DL),medium,p5_fe,non-inlined OnlineScreenBack: sets g_fe_557A68 etc phase 4
+0x00099B20,COnlineScreen3ABECC::Slot0,func,thiscall,medium,p5_fe,virtual slot 0
+0x00098370,COnlineScreen3ABE54::Slot0,func,thiscall,medium,p5_fe,virtual slot 0
+0x0031AAD1,XOnlineFn_31AAD1,func,stdcall,low,p5_fe,XONLINE wrapper (mov ecx,[0x41CC7C]; jmp 31B46C) called with 0
+0x00210CC0,SessionHelper_210CC0,func,cdecl,low,p5_fe,game helper (and esp,-8; sub esp,0xC00) args (g_netSession+0x9344 value,0)

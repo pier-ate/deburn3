@@ -16,12 +16,19 @@ public:
     void Slot0();
     void Slot1();
     void BuildOptionList();             // 0x99510 (this EAX)
+    void Func_99B90();                  // 0x99B90 (this EAX)
+    void Func_99E20();                  // 0x99E20 (this EAX)
+    void Func_9A0D0();                  // 0x9A0D0 (this EAX)
+    void Func_9A3A0();                  // 0x9A3A0 (this EAX)
+    void Func_9A8D0();                  // 0x9A8D0 (this EAX)
 
     char m_pad04[0xa0 - 0x04];
     int  m_textIds[9];                  // +0x0A0
     int  m_optionIds[9];                // +0x0C4
     int  m_count;                       // +0x0E8
-    char m_padec[0x6e4 - 0xec];
+    char m_padec[0xf4 - 0xec];
+    signed char m_f4;                   // +0x0F4 the screen's page (0 or 1)
+    char m_padf5[0x6e4 - 0xf5];
     int  m_mode;                        // +0x6E4
 };
 #endif

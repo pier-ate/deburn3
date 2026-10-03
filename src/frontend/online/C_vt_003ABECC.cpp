@@ -35,3 +35,26 @@ void COnlineScreen3ABECC::BuildOptionList()
         }
     } while (++cat < 7);
 }
+
+// FUNCTION: 0x00099b20 ?Slot0@COnlineScreen3ABECC@@ (NONMATCHING block structure and and-esp frame match, but our callees take this in ECX where the game passes EAX (mov eax,ecx); tried: this stored first, ECX shift-busy, field-load first use, aligned frames in callees/callers)
+void COnlineScreen3ABECC::Slot0()
+{
+    if (g_feScreenPhase == 5) {
+        switch (m_f4) {
+        case 1:
+            if (m_mode == 1 || m_mode == 0)
+                Func_9A3A0();
+            else
+                Func_9A8D0();
+            break;
+        case 0:
+            if (m_mode == 1)
+                Func_9A0D0();
+            else if (m_mode == 0)
+                Func_99B90();
+            else
+                Func_99E20();
+            break;
+        }
+    }
+}

@@ -13,6 +13,9 @@ public:
     bool Activate();                    // 0x98050
     void ClearResult();                 // 0x98B70 (this EAX)
     void PollConfirm();                 // 0x98B90 (this on the stack, ret 4)
+    void Func_983E0();                  // 0x983E0 (this EDI)
+    void Func_98680();                  // 0x98680 (this on the stack, ret 4)
+    void Func_988D0();                  // 0x988D0 (this EBX)
 
     char m_pad04[0xe0 - 0x04];
     int  m_e0;                          // +0xE0 the confirm prompt's state (0: closed)

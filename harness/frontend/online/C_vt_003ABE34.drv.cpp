@@ -7,10 +7,60 @@ CTextBank *g_textBank;
 #define ONL_WIDGETMGR
 #define ONL_CCC90
 #define ONL_PROMPTTEXTS
+#define ONL_LOBBY
+#define ONL_POLL
 #include "online_standins.h"
 
+#include <xtl.h>
+int g_language;
+void *volatile g_b34Esc[] = { &g_netSession, &g_feFade };
+// 0xB3340: this on the stack, ret 4; calls out (aligned frame).
+void COnlineScreen3ABE34::Func_B3340() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_390; g_onlClob(); }
+// 0x1B9480 CLobbyClient::Func_1B9480: this=ECX, six stack arguments, ret 0x18; calls out.
+void CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *),
+                               void *userB, int language)
+{
+    CONV_STACK(port); CONV_STACK(cbA); CONV_STACK(userA); CONV_STACK(cbB); CONV_STACK(userB); CONV_STACK(language);
+    ((COnlPinned *)this)->Touch();
+    g_onlSink[1] = port + language;
+    g_onlEsc3[0] = (void *)cbA; g_onlEsc3[1] = userA; g_onlEsc3[2] = (void *)cbB; g_onlEsc3[3] = userB;
+    g_onlClob();
+}
+// 0xFC5D0 CNetSession::Func_FC5D0: this=EAX, a on the stack, ret 4; returns AL.
+bool CNetSession::Func_FC5D0(int a)
+{
+    CONV_STACK(a);
+    int n = m_numPlayers;
+    bool act = m_active;
+    g_onlClob();
+    return act && a == n;
+}
+void NetSessionLobbyCallbackA(void *session) { g_onlSink[26] = (int)session; g_onlClob(); }
+void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_onlClob(); }
+// Non-LTCG library stand-ins: pointers escape, scratch registers clobbered.
+static void *volatile g_b34Ptr[4];
+// 0x1CFF88 XLaunchNewImageA: __stdcall, ret 8.
+DWORD WINAPI XLaunchNewImageA(LPCSTR path, PLAUNCH_DATA data)
+{
+    g_b34Ptr[0] = (void *)path; g_b34Ptr[1] = data; ((char *)data)[0] = ((char *)data)[1];
+    g_onlClob();
+    return 0;
+}
+PIN_FUNC(XLaunchNewImageA);
+// 0x31AAD1 (XONLINE): __stdcall, ret 4.
+extern "C" int __stdcall XOnlineFn_31AAD1(int arg) { g_onlSink[2] = arg; g_onlClob(); return 0; }
+PIN_FUNC(XOnlineFn_31AAD1);
+// 0x210CC0: cdecl, two arguments.
+void SessionHelper_210CC0(int seq, int arg) { g_onlSink[3] = seq + arg; g_onlClob(); }
+PIN_FUNC(SessionHelper_210CC0);
+// 0x63B00: fade=EAX, result=ECX, flag=DL.
+void FeStartScreenBack(CFeFade *fade, int result, bool flag)
+{
+    g_b34Ptr[2] = fade; int f = flag; g_onlSink[4] = result; OnlFast(result, f); g_onlClob();
+}
 void COnlineScreen3ABE34::Slot0() {}
 void COnlineScreen3ABE34::Slot1() {}
+COnlineScreen3ABE34 g_screen;
 
 // The prompt callee holds an aligned local, so LTCG keeps the stack aligned in its callers; it needs
 // two or more aligned callers (wave3-frontend-2 rule 4).
@@ -30,5 +80,7 @@ int AlignedCaller2(unsigned kind)
 extern "C" __declspec(dllexport) int HarnessEntry(unsigned kind)
 {
     ONL_ALIGNED_FRAME();
+    g_screen.Func_B44D0();
+    g_screen.PollExitPrompt();
     return AlignedCaller(kind) + AlignedCaller2(kind);
 }

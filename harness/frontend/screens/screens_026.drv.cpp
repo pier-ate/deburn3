@@ -1,0 +1,172 @@
+// Harness driver for src/frontend/screens/screens_026.cpp.
+#define SS_GLOBALS
+#define SS_ALIGNED_CALLEE
+#define SS_PLAY
+#define SS_PROMPTTEXTS
+#include "screen_standins.h"
+#include "frontend/screens_026.h"
+#include "frontend/C_vt_003AC150.h"
+#include "frontend/C_vt_003AB500.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/screens_C_vt_003ABF84.h"
+#include "gamemodes/modec.h"
+#include "net/netsession_min.h"
+#include "vehicle/netsnapshot.h"
+
+extern "C" char g_netSessionStorage[0x30E00];
+char g_netSessionStorage[0x30E00];
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
+
+CSnapSession *g_session;
+bool g_fe_5A3759;
+COnlinePlayerInput g_onlinePlayers[4];
+signed char g_onlineActivePlayer;
+char g_463C78[0x100];
+int  g_fe_463C88, g_fe_463C8C;
+bool g_fe_463D49, g_fe_463D4A, g_fe_463D4D, g_fe_463D4E, g_fe_463D4F, g_fe_463D51;
+signed char g_fe_463D57;
+CPromptButtons g_promptButtons[16];
+int g_buttonTextIds[10];
+
+// The fields these functions read sit in objects whose addresses the game takes.
+void *volatile g_026Escape[] = { &g_fe_5A3759, &g_463C78, &g_fe_463C88, &g_fe_463C8C, &g_fe_463D49,
+                                 &g_fe_463D4A, &g_fe_463D4D, &g_fe_463D4E, &g_fe_463D4F, &g_fe_463D51,
+                                 &g_fe_463D57, &g_textBank, g_netSessionStorage, &g_session, g_promptButtons, g_buttonTextIds };
+
+// 0x8A730: this=EAX, player=EDI (used twice after the opaque call)
+void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
+{
+    volatile int *p = &g_ssSink[g_ssSink[18]];
+    p[0] = (int)screen;
+    g_ssClob();
+    p[1] = (int)player;
+    g_ssClob2();
+    p[2] += (int)player;
+}
+
+// 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
+bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[2] = m_numPlayers; g_ssSink[3] = m_localPlayerId; return m_isHost; }
+// 0x2B190 MarkPlayersPending2 (no arguments).
+void MarkPlayersPending2() { g_ssClob(); }
+
+// 0xD4700: this, a, b on the stack, c=EDX, ret 0xC (aligned frame).
+static void __fastcall SsSinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
+PIN_FUNC(SsSinkFast);
+void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(b);
+    SS_ALIGNED_FRAME();
+    SsSinkFast(0, c);
+    g_ssSink[9] = a + b + (int)this;
+}
+// 0xE9C50: this on the stack, ret 4.
+void __stdcall Func_E9C50(C_vt_003AB500 *w)
+{
+    CONV_STACK(w);
+    SS_ALIGNED_FRAME();
+    g_ssClob();
+    g_ssSink[4] = (int)w;
+}
+// 0xE6780 / 0xE6B70 / 0xE59A0: this=EAX, calls out.
+void Func_E6780(C_vt_003AB500 *w) { g_ssSink[5] = (int)w; g_ssClob(); }
+void Func_E6B70(C_vt_003AB500 *w) { g_ssSink[6] = (int)w; g_ssClob2(); }
+void Func_E59A0(C_vt_003AB500 *w) { g_ssSink[7] = (int)w + 1; g_ssClob(); }
+// 0xE54F0: this=EDI (used twice after the opaque call).
+void Func_E54F0(C_vt_003AB500 *w)
+{
+    volatile int *p = &g_ssSink[g_ssSink[20]];
+    g_ssClob();
+    p[0] = (int)w;
+    g_ssClob2();
+    p[1] += (int)w;
+}
+// 0x61F20: table=EBX (read first; never written), saves ESI/EDI.
+void Func_61F20(char *table)
+{
+    if (table[0xDF] != 13)
+        return;
+    __asm xor esi, esi
+    __asm xor edi, edi
+    g_ssClob();
+    g_ssSink[10] = table[0xD8];
+    g_ssClob2();
+    g_ssSink[11] = table[0xD5];
+}
+// 0xC8A60: value=EBX, this=ESI.
+void Func_C8A60(int value, C_vt_003AB490 *w)
+{
+    __asm xor edi, edi
+    SS_ALIGNED_FRAME();
+    g_ssClob();
+    g_ssSink[12] = (int)w;
+    g_ssSink[13] = value;
+    g_ssClob2();
+    g_ssSink[12] += (int)w;
+    g_ssSink[13] += value;
+}
+// 0x87900: this=EBX, a=AL, list=ECX, id on the stack, ret 4.
+void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
+{
+    CONV_STACK(id);
+    g_ssSink[14] = a;
+    g_ssSink[15] = (int)list;
+    __asm xor esi, esi
+    __asm xor edi, edi
+    SS_ALIGNED_FRAME();
+    g_ssClob();
+    m_48 = false;
+    g_ssSink[16] = id;
+    g_ssClob2();
+    m_44 = id + (int)this;
+}
+// 0x87600: this=EDI, flag on the stack, ret 4.
+void CMaskScreenView::Func_87600(bool flag)
+{
+    CONV_STACK(flag);
+    volatile int *p = &g_ssSink[g_ssSink[21]];
+    m_48 = flag;
+    g_ssClob();
+    p[0] = (int)this;
+    g_ssClob2();
+    p[1] = 3;
+    p[2] = !m_4b;
+    p[3] = 6;
+    p[4] = (int)this;
+}
+void C_vt_003ABEA4::Slot1() {}
+void C_vt_003ABEA4::Slot2(int) {}
+void C_vt_003ABEA4::Slot3(int) {}
+C_vt_003ABEA4 g_screenA4;
+
+PIN_FUNC(CompareSortRecords);
+
+// The callers of the mask update (0x87600 and the online flow) hold 8-aligned locals.
+void AlignedCaller1(unsigned __int64 mask)
+{
+    SS_ALIGNED_FRAME();
+    ScreenSetMask(&g_screenMgr.m_s0D28, mask);
+    View(&g_screenMgr.m_s0D28)->RefreshButtons();
+}
+void AlignedCaller2(unsigned __int64 mask)
+{
+    SS_ALIGNED_FRAME();
+    ScreenSetMask(&g_screenMgr.m_s0D28, mask);
+    View(&g_screenMgr.m_s0D28)->RefreshButtons();
+}
+extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, bool a, unsigned __int64 mask)
+{
+    CMaskScreenView *v = View(&g_screenMgr.m_s0D28);
+    AlignedCaller1(mask);
+    AlignedCaller2(mask);
+    Func_87830();
+    v->Func_87AD0(0, a);
+    v->Func_87B40(0, a);
+    v->Func_87BA0(a, list);
+    v->PromptConfirm();
+    v->PromptSelect();
+    Func_88720();
+    CScreenItemI14 *s = &g_screenA4;
+    s->Slot0();
+}

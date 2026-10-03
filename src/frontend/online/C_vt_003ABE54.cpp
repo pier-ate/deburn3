@@ -20,3 +20,26 @@ void COnlineScreen3ABE54::PollConfirm()
         m_e0 = 0;
     }
 }
+
+// FUNCTION: 0x00098370 ?Slot0@COnlineScreen3ABE54@@ (NONMATCHING game keeps push ebp/and esp,-8 with this in EBX and 988D0 this=EBX; our build has neither the frame nor EBX (988D0 stand-in homes this in EDI/ECX/stack); tried: aligned frames in callees, CScreen* call, dead CVec2 local, asm clobbers of ESI/EDI, 3-4 live locals); tried: aligned frames in HarnessEntry/callees, dead CVec2 local, asm xor esi/edi clobber, 3-4 live locals)
+void COnlineScreen3ABE54::Slot0()
+{
+    if (g_feScreenPhase == 5) {
+        switch (m_e0) {
+        case 0:
+            Func_983E0();
+            break;
+        case 1:
+        case 2:
+            Func_98680();
+            break;
+        case 3:
+        case 4:
+            Func_988D0();
+            break;
+        case 5:
+            PollConfirm();
+            break;
+        }
+    }
+}

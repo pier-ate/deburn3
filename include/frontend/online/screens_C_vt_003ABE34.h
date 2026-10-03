@@ -15,12 +15,24 @@ public:
     void Slot1();                       // 0x20CD0 (the shared empty function)
     void Activate();                    // 0xB3020 (this ESI; not yet decompiled)
 
-    char m_pad04[0x390 - 0x04];
+    void Func_B44D0();                  // 0xB44D0 (this ESI): starts the lobby connection
+    void PollExitPrompt();              // 0xB4590 (this ESI): the exit prompt's result
+    void Func_B3340();                  // 0xB3340 (this on the stack, ret 4)
+
+    char m_pad04[0x110 - 0x04];
+    int  m_110;                         // +0x110
+    char m_pad114[0x37c - 0x114];
+    int  m_37c;                         // +0x37C the screen result to leave with
+    int  m_380;                         // +0x380 the exit action (0/1: launch the dashboard, 2: log off)
+    char m_pad384[0x390 - 0x384];
     int  m_390;                         // +0x390
 };
 typedef char CheckSize_COnlineScreen3ABE34[sizeof(COnlineScreen3ABE34) == 0x394 ? 1 : -1];
 
 // The "go back" prompt shared by the screen's states (0xB4520, no arguments).
 void OnlineShowBackPrompt();
+
+// 0x63B00 (this=EAX: g_feFade, result=ECX, flag=DL): starts the fade-out with `result`.
+void FeStartScreenBack(CFeFade *fade, int result, bool flag);
 
 #endif
