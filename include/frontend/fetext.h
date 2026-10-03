@@ -1,36 +1,36 @@
-// Front-end number/time/distance text formatting (src/frontend/flow/flow_001.cpp, 0x63F50-0x6422B)
-// and the per-frame string pool at 0x557A78. Names are placeholders.
+// Front-end text-sprite helpers (render_005, 0xF8480-0xF8696). Names are placeholders.
 #ifndef FRONTEND_FETEXT_H
 #define FRONTEND_FETEXT_H
 
-#include "cg1/wstring.h"
-#include "frontend/fecommon.h"          // g_textBank
+#include <stddef.h>
+#include "core/vec2.h"
+#include "core/vec4.h"
+#include "render/eatrax.h"
 
-extern int   g_language;                // 0x0045B9BC
-// g_thousandSep and g_minusSign are in include/cg1/wstring.h.
+struct CTextSprite;
+typedef void (*TextSpriteDrawFn)(CTextSprite *spr, void *ctx);
 
-enum
+// A pool sprite (CHudSprite layout) that carries a string for its draw callback.
+struct CTextSprite
 {
-    TEXT_TIME_FORMAT  = 0x988,          // "%1:%2.%3"-style format used by FormatTime
-    TEXT_UNIT_METRES  = 0x7C4,
-    TEXT_UNIT_FEET    = 0x7C5
+    CVec2            pos;               // 0x00
+    CVec2            size;              // 0x08
+    CVec4            colour;            // 0x10
+    const wchar_t   *text;              // 0x20
+    float            uScale;            // 0x24 1 / width of the string in the font (0 if empty)
+    float            shrink;            // 0x28 max width / width when the text was squeezed, else 1
+    char             pad2C[0x3C - 0x2C];
+    TextSpriteDrawFn draw;              // 0x3C
 };
 
-void   FormatMoney(UTF16 *out, int value);                      // 0x63F50 (out=EAX, value=EDX)
-void   FormatTime(UTF16 *out, float seconds);                   // 0x63FD0 (seconds=XMM0, out on the stack)
-void   FormatDistance(UTF16 *out, float metres);                 // 0x640B0 (out=EAX, metres on the stack)
-void   FormatArgs(UTF16 *dst, const UTF16 *fmt, const UTF16 *a, const UTF16 *b,
-                  const UTF16 *c);                              // 0x641C0 (a=EDX, b=ECX, c=EAX)
+extern CFont *g_font;                   // 0x004D6180 (also declared in frontend/feicons.h)
 
-// 0x557A78: transient strings handed to widgets; reset elsewhere every frame.
-class CFeStringPool
-{
-public:
-    UTF16 *AddTime(float seconds);      // 0x64180 (this=EDI, seconds=XMM0)
+// 0xF8480: the width of a string in g_font, in texture-size units (string=EAX; 0 when nothing shows).
+float MeasureFontText(const wchar_t *text);
 
-    UTF16  m_buf[0xC00];
-    UTF16 *m_next;                      // +0x1800
-};
-extern CFeStringPool g_feStrings;       // 0x00557A78
+// 0xF8590: fill sprite `spr` (ESI) with `text` at height h, anchored at `pos` (EBX) with `pivot` (EDI);
+// text wider than maxWidth is squeezed. Callee-pop (ret 0xC).
+void __stdcall SetupTextSprite(CTextSprite *spr, const CVec2 *pos, const CVec2 *pivot, float h,
+                               const wchar_t *text, float maxWidth);
 
 #endif

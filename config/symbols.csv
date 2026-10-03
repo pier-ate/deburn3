@@ -2627,3 +2627,18 @@ address,name,kind,convention,confidence,source,notes
 0x00752D60,g_netWorldMin,data,,likely,p28_net,CVec4 world min for packed car positions
 0x00752D70,g_netWorldMax,data,,likely,p28_net,CVec4 world max
 0x0040A200,g_netWorldMargin,data,,likely,p28_net,CVec4 (50.0) margin added to the world bounds
+0x000F8480,MeasureFontText,function,custom(text=EAX),likely,decomp p31_rend,width of a string in g_font in texture units; NONMATCHING frame
+0x000F8590,SetupTextSprite,function,__stdcall(spr=ESI;pos=EBX;pivot=EDI;h;text;maxW),likely,decomp p31_rend,fills a CTextSprite
+0x00032C40,TransformVec3Array,function,cdecl,likely,decomp p31_rend,dst[i]=m0*x+m1*y+m2*z
+0x00032CA0,InitFlareQuad,function,cdecl,likely,decomp p31_rend,resets flare quad UVs/corners/state
+0x00032D80,SetFlareTextures,function,custom(tex=EAX;arg=ECX;tex2 stack),likely,decomp p31_rend,stores flare textures; looks up envmapsun
+0x00033130,FlushFlareA,function,cdecl,likely,decomp p31_rend,draws flare A (not decompiled)
+0x0045D128,g_flareTex,data,C2DTexture*,likely,decomp p31_rend,
+0x0045D12C,g_flareWidth,data,int,low,decomp p31_rend,
+0x0045D130,g_flareHeight,data,int,low,decomp p31_rend,
+0x0045D138,g_flareArg,data,int,low,decomp p31_rend,
+0x0045D164,g_flareTex2,data,void*,low,decomp p31_rend,copied to 0x75DB74
+0x0045D184,g_flareSunTex,data,CTexture*,likely,decomp p31_rend,"envmapsun"
+0x0045D18C,g_flareFrame,data,int,low,decomp p31_rend,
+0x004D9240,g_flareVerts,data,CFlareVertex[4],likely,decomp p31_rend,
+0x004D91A8,g_flareCorners,data,CFlareCorner[4],likely,decomp p31_rend,
