@@ -26,6 +26,11 @@
 #include "hud/racestate.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "game/eventrequest.h"
+#include "frontend/flow.h"
+#include "frontend/C_vt_003AB4E8.h"
+#include "app/racetask.h"
+#include "score/boostbar.h"
+#include <string.h>
 
 // Raw storage for the polymorphic g_playerFlows.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
@@ -42,7 +47,7 @@ void *volatile harness_escape[] = { &g_race, &g_raceState, &g_4D538C, &g_752D80,
 
 static void (*volatile g_fp)();
 static int g_sink;
-static int g_sink2;
+static int g_sink2, g_sink3, g_sink4;
 
 // 0x197750 stand-in: result=EAX, progress on the stack, ret 4.
 const CRaceResult *volatile g_lastResult;
@@ -217,6 +222,81 @@ void CSlotCar::Func_125100(int a, float b, void *c)
     g_sink2 = (int)this;
 }
 
+// ---- p5_gm stand-ins and globals ----
+bool g_752D30, g_752D31, g_40FC80;
+CRaceClock g_raceClock;
+CLapSource *g_735524;
+float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };
+float g_boostEarningMult[4] = { 1.0f, 1.5f, 2.5f, 3.0f };
+float g_boostRate[4] = { 36.0f, 36.0f, 36.0f, 36.0f };
+float g_minBoostTime = 1.0f;
+float g_3C84A8[3] = { 100.0f, 80.0f, 70.0f };
+CVec4 g_40ADF0;
+CFeShowCar g_feShowCars[4];
+void *g_feCurrentScreen;
+volatile float g_timeNow;
+CCarMgr g_carMgr;
+void *volatile harness_escape3[] = { &g_752D30, &g_752D31, &g_40FC80, &g_raceClock, &g_735524, g_boostBarSizes,
+                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, g_3C84A8, &g_40ADF0,
+                                     g_feShowCars, &g_feCurrentScreen, (void *)&g_timeNow, &g_carMgr };
+
+// 0x1B4260: this in EBX, callee-pop (the real body)
+CState *CStateMachine::FindState(CgsID id)
+{
+    for (const CStateEntry *e = m_table; e->m_id != 0; e++) {
+        if (e->m_id == id)
+            return reinterpret_cast<CState *>(reinterpret_cast<char *>(this) + e->m_offset);
+    }
+    return 0;
+}
+void CRaceClock::Update() { g_sink = 1 << (int)this; g_fp(); }
+// 0x17BB0 (real body): this=EDX, out=EDI, player=AL.
+void CInput::GetPads(CPad *out[kNumPads], char player)
+{
+    if (player < 0) {
+        for (char i = 0; i < kNumPads; i++)
+            out[i] = &pads[i];
+        return;
+    }
+    if (m_b3b[player]) {
+        memset(out, 0, sizeof(CPad *) * kNumPads);
+        out[padOfPlayer[player]] = &pads[padOfPlayer[player]];
+        return;
+    }
+    for (char i = 0; i < kNumPads; i++)
+        out[i] = &pads[i];
+    for (char p = 0; p < kNumPlayers; p++) {
+        if (m_b3b[p])
+            out[padOfPlayer[p]] = 0;
+    }
+}
+// 0x27AD0: this=ESI.
+void SModeSlot::Func_27AD0()
+{
+    g_fp();
+    g_sink = (int)this;
+    g_fp();
+    g_sink2 = (int)this;
+}
+// 0x17ACE0: effect=EAX.
+void Func_17ACE0(void *effect) { g_sink = (int)effect; g_fp(); }
+// 0x111750: racer=EBX, mgr=ESI, other and zero on the stack, ret 8.
+CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero)
+{
+    CONV_STACK(other); CONV_STACK(zero);
+    g_fp();
+    g_sink = (int)racer;
+    g_sink2 = (int)mgr;
+    g_fp();
+    g_sink3 = (int)racer;
+    g_sink4 = (int)mgr;
+    return (CSlotCar *)g_sink2;
+}
+typedef void (CModeSlots::*PFN_F27700)();
+PIN_METHOD(CModeSlots, Func_27700, PFN_F27700);
+typedef void (C_vt_003A9170::*PFN_OnV21b)(CRacer *, CRacer *);
+PIN_METHOD(C_vt_003A9170, OnV21, PFN_OnV21b);
+
 PIN_FUNC(Func_197920);
 typedef bool (CModeSlots::*PFN_RS)();
 PIN_METHOD(CModeSlots, ResetSlots, PFN_RS);
@@ -255,7 +335,7 @@ PIN_METHOD(C_vt_003A9B18, Func_26CC0, PFN_F26);
 CRaceResult g_result;
 
 extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A9170 *b, C_vt_003A9B18 *c,
-                                                   C_vt_003A9D50 *d, CRacer *racer)
+                                                   C_vt_003A9D50 *d, CRacer *racer, CCarEntity *car)
 {
     a->OnRacerResult(racer, &g_result);
     g_sink += a->V10();
@@ -290,4 +370,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
     g_sink += f->OnV25(g_sink, racer, racer, racer);
     f->OnV29(racer);
     g_sink += f->OnV33(g_sink);
+    a->OnQuit();
+    b->OnQuit();
+    a->ResetForRace();
+    a->Func_27700();
+    b->OnV21(racer, racer);
+    C_vt_003A99A8 *volatile fv = &g_m6;
+    fv->V19(car);
 }

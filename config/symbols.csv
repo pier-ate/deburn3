@@ -2013,3 +2013,12 @@ address,name,kind,convention,confidence,source,notes
 0x001C75C0,Draw2DFlatRects,func,"rects=eax colour=ecx origin count=stack",likely,p5_cg1,"render2d_006; untextured rectangles"
 0x001C23E0,DrawFeCaptionText,func,"spr ctx",guess,p5_cg1,"draw callback of SetupCaptionText"
 0x001C5500,DrawFeCaptionTextB,func,"spr ctx",guess,p5_cg1,"draw callback of SetupCaptionTextB"
+0x00024800,C_vt_003A9048::OnQuit,function,thiscall,medium,p5_gm,slot 7; ChangeState(g_menuFlow kState_030) + Notify 0x10/0x11
+0x000268D0,C_vt_003A9170::OnQuit,function,thiscall,medium,p5_gm,slot 7 (shared by 0x3A93E8/0x3A9650/0x3A9C40)
+0x00024A40,C_vt_003A9048::ResetForRace,function,thiscall,medium,p5_gm,slot 27; NONMATCHING (float load order)
+0x00025850,C_vt_003A99A8::V19,function,thiscall,medium,p5_gm,slot 19 ret 4 (shared by 0x3A9B18)
+0x00026A70,C_vt_003A9170::OnV21,function,thiscall,medium,p5_gm,slot 21 ret 8; NONMATCHING (stand-in register)
+0x00027700,CModeSlots::Func_27700,function,thiscall,medium,p5_gm,updates 2 slots; idle > 300 s resets feLocalPlayer
+0x00027AD0,SModeSlot::Func_27AD0,function,custom(esi=this),low,p5_gm,per-frame slot update; not decompiled
+0x003C84A8,g_3C84A8,data,,medium,p5_gm,float[3] 100/80/70; filled from g_735524+0x3A8/3A4/3A0 by 0x24A40
+0x0040ADF0,g_40ADF0,data,,medium,p5_gm,CVec4 (0 1 0 0) passed to CSlotCar::Func_125100 by 0x26A70

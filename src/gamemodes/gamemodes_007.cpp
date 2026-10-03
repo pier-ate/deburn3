@@ -18,6 +18,10 @@
 #include "hud/racestate.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "game/eventrequest.h"
+#include "frontend/flow.h"
+#include "frontend/C_vt_003AB4E8.h"
+#include "app/racetask.h"
+#include "score/boostbar.h"
 
 // FUNCTION: 0x000243d0
 bool C_vt_003A9B18::V01()
@@ -561,4 +565,145 @@ void C_vt_003A9048::V03()
             }
         }
     }
+}
+
+// FUNCTION: 0x00024800 ?OnQuit@C_vt_003A9048@@UAEXXZ
+// Slot 7 (shared by 0x3A9770, 0x3A99A8, 0x3A9B18): back to the front end's idle state.
+void C_vt_003A9048::OnQuit()
+{
+    ChangeState(&g_menuFlow, kState_030, 0);
+    if (CanRestart()) {
+        CStateMachine *flow0 = &g_playerFlows[0];
+        flow0->Notify(0x10, 0);
+        CStateMachine *flow1 = &g_playerFlows[1];
+        flow1->Notify(0x10, 0);
+    } else {
+        CStateMachine *flow0 = &g_playerFlows[0];
+        flow0->Notify(0x11, 0);
+        CStateMachine *flow1 = &g_playerFlows[1];
+        flow1->Notify(0x11, 0);
+        m_40 = 2;
+    }
+    g_752D30 = false;
+    if (!g_752D31 && !g_raceClock.m_running) {
+        g_raceClock.Update();
+        g_raceClock.m_running = true;
+    }
+}
+
+// FUNCTION: 0x000268d0 ?OnQuit@C_vt_003A9170@@UAEXXZ
+// Slot 7 (shared by 0x3A93E8, 0x3A9650, 0x3A9C40).
+void C_vt_003A9170::OnQuit()
+{
+    ChangeState(&g_menuFlow, kState_030, 0);
+    m_40 = 3;
+    CStateMachine *flow0 = &g_playerFlows[0];
+    flow0->Notify(0x11, 0);
+    CStateMachine *flow1 = &g_playerFlows[1];
+    flow1->Notify(0x11, 0);
+    g_752D30 = false;
+    if (!g_752D31 && !g_raceClock.m_running) {
+        g_raceClock.Update();
+        g_raceClock.m_running = true;
+    }
+    g_40FC80 = false;
+}
+
+// FUNCTION: 0x00024a40 ?ResetForRace@C_vt_003A9048@@UAEXXZ (NONMATCHING boost-bar float loads hoisted into xmm0/xmm1 swapped vs orig (size=xmm1, rate=xmm0, session loaded first) and size stored before rate; tried: store-order permutations (24), session local, in-loop session, rate*min vs g_boostRate*min, float locals, while-loop)
+// Slot 27: the base reset, the lap source's three tuning floats, and the level-3 boost bar for
+// every local racer.
+void C_vt_003A9048::ResetForRace()
+{
+    CGameMode::ResetForRace();
+    g_3C84A8[0] = RawField<float>(g_735524, 0x3A8);
+    g_3C84A8[1] = RawField<float>(g_735524, 0x3A4);
+    g_3C84A8[2] = RawField<float>(g_735524, 0x3A0);
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        CRacer *racer = &g_raceState.racerPool[i];
+        CBoostBar &bar = racer->progress.boostBar;
+        CSnapSession *session = g_session;
+        bar.m_30 = 3;
+        bar.m_rate = g_boostRate[3];
+        bar.m_size = g_boostBarSizes[3];
+        bar.m_multiplier = g_boostEarningMult[3];
+        bar.m_minFill = bar.m_rate * g_minBoostTime;
+        if (session && *(void **)((char *)session + 0x1BC) == (void *)&g_race.series) {
+            RawField<float *>(racer, 0x114C) = g_3C84A8;
+        } else {
+            RawField<float *>(racer, 0x114C) = 0;
+            if (!g_raceState.pointToPoint)
+                RawField<int>(racer, 0x1394) = 0;
+        }
+    }
+}
+
+// FUNCTION: 0x00025850 ?V19@C_vt_003A99A8@@UAEXPAUCCarEntity@@@Z
+// Slot 19 (ret 4; shared by 0x3A9B18): a car's racer is released.
+void C_vt_003A99A8::V19(CCarEntity *car)
+{
+    CRacer *racer = car->m_racer;
+    if (RawField<bool>(racer, 0x15D6) && RawField<int>(racer, 0x15DC))
+        DrainBoost(racer, RawField<int>(racer, 0x15DC), 7);
+    else
+        DrainBoost(racer, 0, 8);
+    if (RawField<int>(racer, 0x16C8) && racer->progress.boost == 0.0f && racer->progress.kind == 0)
+        Func_25CC0(racer, 0);
+    if (RacerEffect(car->m_racer))
+        Func_17ACE0(RacerEffect(car->m_racer));
+    if (racer->progress.kind == 0) {
+        char &flag = RawField<char>(this, racer->progress.playerIndex + 0x68);
+        if (flag) {
+            flag = 0;
+            // volatile: the game reloads numRemote after every store (the stores may alias it).
+            for (int i = 0; i < *(volatile int *)&g_raceState.numRemote; i++)
+                *(volatile int *)((char *)&g_feShowCars[i] + 0x23F8) = 2;
+        }
+    }
+}
+
+// FUNCTION: 0x00026a70 ?OnV21@C_vt_003A9170@@QAEXPAUCRacer@@0@Z (NONMATCHING body identical modulo registers: harness stand-in for 0x111750 cannot get racer into EBX, so this/racer = EBX/EDI vs orig EDI/EBX; tried: stand-ins with asm xor edi, extra locals, memory-operand first use, store orders)
+// Slot 21 (ret 8): the other car's flags say it was hit hard; flag the racer and kick the slot car.
+void C_vt_003A9170::OnV21(CRacer *racer, CRacer *other)
+{
+    Func_197920(&racer->progress.opponent->progress, (int)other);
+    unsigned char flags = RawField<unsigned char>(other, 0x174);
+    if ((flags & 8) && !(flags & 2)) {
+        unsigned char state = RawField<unsigned char>(racer, 0x1353) | 2;
+        RawField<bool>(racer, 0x153F) = true;
+        RawField<unsigned char>(racer, 0x1353) = state;
+        RawField<float>(racer, 0x1538) = g_worldTime;
+        CSlotCar *car = Func_111750(racer, &g_carMgr, other, 0);
+        CVec4 dir;
+        dir = g_40ADF0;
+        car->Func_125100(0x10, 0.5f, &dir);
+        car->Func_125100(0x80, 1.6f, RawField<char *>(car, 0x204) + 0x20);
+        m_44 = g_worldTime + 0.05f;
+        m_52 = true;
+    }
+}
+
+// A frame's idle time of the pads a player may use (CInput::IdleTime, 0x181C0, inlined).
+static __forceinline float PadIdleTime(char player)
+{
+    float idle = 100000000.0f;
+    CPad *list[kNumPads];
+    g_race.input.GetPads(list, player);
+    float now = g_timeNow;
+    for (char i = 0; i < kNumPads; i++) {
+        if (list[i]) {
+            float t = now - list[i]->lastActive;
+            if (t < idle)
+                idle = t;
+        }
+    }
+    return idle;
+}
+
+// FUNCTION: 0x00027700 ?Func_27700@CModeSlots@@QAEXXZ
+void CModeSlots::Func_27700()
+{
+    for (int i = 0; i < 2; i++)
+        m_slots[i].Func_27AD0();
+    if (PadIdleTime(0) > 300.0f && PadIdleTime(1) > 300.0f && !g_752D33 && !g_feCurrentScreen)
+        g_race.feLocalPlayer = 0;
 }

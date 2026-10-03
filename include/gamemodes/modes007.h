@@ -31,6 +31,7 @@ struct SModeSlot
     void Release();                     // 0x000279C0 (this=EDX)
     bool Check();                       // 0x00027A60 (this=EDX)
     void Activate();                    // 0x00027920 (this=ESI)
+    void Func_27AD0();                  // 0x00027AD0 (this=ESI; per-frame slot update; not decompiled)
 };
 
 extern int g_60EA24;                    // 0x0060EA24
@@ -42,6 +43,11 @@ void __stdcall Func_10DCA0(int zeroA, int zeroB, void *table, CSlotCar *car, int
 // 0x00061FC0 (one stack argument, ret 4; src/frontend/loadscreen.cpp).
 void __stdcall Func_61FC0(const void *request);
 extern bool g_752D81;                   // 0x00752D81 (cleared by the 0x3A9170 mode start)
+extern CVec4 g_40ADF0;                  // 0x0040ADF0 (0,1,0,0)
+extern float g_3C84A8[3];               // 0x003C84A8 (100/80/70; the lap source's +0x3A8/+0x3A4/+0x3A0 are copied in by 0x24A40)
+struct CCarMgr;
+// 0x00111750 (g_carMgr=ESI, racer=EBX, two stack arguments: other, 0; ret 8; returns the slot car; not decompiled).
+CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero);
 
 // Shared layout of the modes that use the +0x20 slot pair (0x3A9048, 0x3A9B18, 0x3A9770, ...).
 class CModeSlots : public CGameModeB
@@ -49,6 +55,7 @@ class CModeSlots : public CGameModeB
 public:
     bool ResetSlots();                  // 0x000276C0 (this=ECX)
     bool ResetSlotsAndFlag();           // 0x00027670 (this=ECX; also sets m_05)
+    void Func_27700();                  // 0x00027700 (this=ECX; updates both slots, then resets the front end after 300 s idle)
     void Func_273F0(CRacer *a, CRacer *b);  // 0x000273F0 (this=ECX, ret 8; slot 23 of 0x3A9770/0x3A9D50/0x3A9FB8; not decompiled)
     SModeSlot m_slots[2];               // +0x20
     int   m_40;                         // +0x40
@@ -63,7 +70,9 @@ class C_vt_003A9048 : public CModeSlots
 {
 public:
     virtual bool V01();                                                     // 0x24770
+    virtual void OnQuit();                                                  // 0x24800 (slot 7)
     virtual bool V09();                                                     // 0x248F0
+    virtual void ResetForRace();                                            // 0x24A40 (slot 27)
     void OnV20(CRacer *racer);                                              // 0x24960 (slot 20, ret 4)
     void OnRaceEvent(CRacer *a, CRacer *b);                                 // 0x278B0 (ret 8)
     virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // 0x24940 (slot 18)
@@ -79,6 +88,8 @@ class C_vt_003A9170 : public CGameMode
 {
 public:
     virtual void V06();                                 // 0x269A0
+    virtual void OnQuit();                              // 0x268D0 (slot 7)
+    void OnV21(CRacer *racer, CRacer *other);           // 0x26A70 (slot 21, ret 8)
     virtual bool V09();                                 // 0x26A30
     virtual int  Slot13();                              // 0x268A0
     virtual void ResetForRace();                        // 0x26BD0 (slot 27)
@@ -119,6 +130,7 @@ public:
 class C_vt_003A99A8 : public CModeSlots
 {
 public:
+    virtual void V19(CCarEntity *car);                  // 0x25850 (slot 19, ret 4)
     void OnV23(CRacer *a, CRacer *b);                   // 0x25A30 (slot 23, ret 8)
     bool OnV25(int kind, CRacer *a, CRacer *b, CRacer *c);  // 0x25970 (slot 25, ret 0x10)
     void OnV29(CRacer *racer);                          // 0x25C50 (slot 29, ret 4)
