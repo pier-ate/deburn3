@@ -77,7 +77,8 @@ void __stdcall RunLink(int link, CTrafficNode *node, int pos, int point, int s0,
 // 0x1A1000: car=ECX, v=EDX, p48=EDI, p4c=EBX, entry on the stack (ret 4). Shaped after the Ghidra body.
 bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigned char *p48, const CLaneEntry *entry)
 {
-    g_trafficRandom.a = (g_trafficRandom.a << 16) + (g_trafficRandom.a >> 16) + g_trafficRandom.b;
+    g_trafficRandom.a = (g_trafficRandom.a << 16) + (g_trafficRandom.a >> 16);
+    g_trafficRandom.a += g_trafficRandom.b;
     g_trafficRandom.b += g_trafficRandom.a;
     float r = (float)(unsigned)g_trafficRandom.a * kRandScale;
     const int *tbl = *(const int **)entry;

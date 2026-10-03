@@ -2119,3 +2119,7 @@ address,name,kind,convention,confidence,source,notes
 0x0018CAC0,C_vt_003B11A0::Slot6,func,thiscall,medium,p7_veh,returns +0x18F0 or +0x18D0
 0x0018E2A0,IsRacerIdFree,func,custom(self=EDX id=EBX stamp stack ret 4),medium,p7_veh,no other racer has the same +0x18C4/+0x18C8
 0x0018E670,C_vt_003B11A0::SetCar,func,custom(this=ESI ret 8),medium,p7_veh,stores car id +0x1970/74 and category +0x1980
+0x0064ACE8,g_random64ACE8,data,CRandom,likely,disasm,inlined CRandom::Int step at 0x106FF2 (also passed to 0x10DCA0; modes007.h g_64ACE8)
+0x00478A38,g_random478A38,data,CRandom,likely,disasm,inlined CRandom::Int step at 0x116A2E
+0x0040FBB8,g_random40FBB8,data,CRandom,likely,disasm,inlined CRandom::Int step at 0x1427B8 0x142D8F 0x146822 0x147859 0x147BE4
+0x0047A078,g_random47A078,data,CRandom,likely,disasm,inlined CRandom::Int step at 0x152DB9

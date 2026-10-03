@@ -14,13 +14,19 @@ struct CRandom
     // returned in ST0 and callers keep it on x87.
     float Float();
 
-    // The integer step (inlined: audio variation 0x142020, was audio/ambientaudio.h's RandomInt).
+    // The integer step. Canonical form for EVERY copy of the generator step (inlined or not): the
+    // rotate-add in one statement, then `a += b` as its own statement, then `b += a`. The game's 45
+    // inlined copies on global generators all load `movsx [a+2]` first and add b last
+    // ((a<<16)+hi, then +b); the one-expression `(a<<16)+(a>>16)+b` is reassociated by VC7.1
+    // into hi+((a<<16)+b) (b loaded first). On a register-homed `this` (0x15510, 0x48760) both
+    // forms give the same code. A (short) cast on the high half changes nothing. See
+    // docs/research/ltcg-matching.md "CRandom step".
     unsigned Int()
     {
-        int v = (a << 16) + (short)((unsigned)a >> 16) + b;
-        b += v;
-        a = v;
-        return (unsigned)v;
+        a = (a << 16) + (a >> 16);
+        a += b;
+        b += a;
+        return (unsigned)a;
     }
 };
 

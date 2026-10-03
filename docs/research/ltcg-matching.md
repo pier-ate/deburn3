@@ -176,6 +176,31 @@ callbacks always use standard conventions. Harness stand-ins use it through `har
   pointer locals matches the HUD's inlined uses; the out-of-line copy 0x340E0 needs the parameters
   named in the asm, which costs three HUD matches (hud_007 0x51910/0x51970, hud_014 0x59BD0).
 
+## CRandom step: statement boundaries survive reassociation (esc2)
+
+The game's additive generator (`CRandom {int a, b;}`, include/core/random.h) is inlined at 45 sites
+on global generators (scan of .text for `movsx r,[g+2]; mov r2,[g]; shl r2,16`: 0x4501E, 0x5EE73,
+0x8D655, 0x1401F0, 0x1553D0, 0x1A5DC0, 0x1A5F90, 0x1A6591, 0x1C9ADF, ...; generators at 0x460768,
+0x4D1FD8, 0x64ACE8, 0x478A38, 0x4A1BE0, 0x40F790, 0x40FBB8, 0x47A078, 0x649B28). Every site loads
+the high half first and adds `b` last: `movsx ecx,[a+2]; mov eax,[a]; shl eax,16; add eax,ecx;
+mov ecx,[b]; add eax,ecx; add ecx,eax`.
+
+- `a = (a << 16) + (a >> 16) + b;` in one expression is reassociated by VC7.1 into
+  `hi + ((a<<16) + b)`: b is loaded first and one more register is spent. Every operand order,
+  `(short)` cast, unsigned/int mix, union/short-member read, `* 65536` and temp-local variant gives
+  the same code (cl /FAs experiments, build/agent_esc2/x/t1-t3.cpp).
+- `a = (a << 16) + (a >> 16); a += b; b += a;` (the `+ b` as **its own statement on the stored
+  member**) gives the game's sequence. A local temp (`int v = ...; v += b;`) is not enough; the
+  intermediate has to be assigned to the member and then `+=`'d.
+- On a register-homed `this` both forms compile identically (out-of-line CRandomGen::Next 0x15510,
+  CRandom::Float 0x48760 still match), which is why the out-of-line copy didn't reveal it.
+- Canonical form: `CRandom::Int()` in core/random.h. `CRandom::Float()` is `(float)Int() * kRandScale`.
+  Matched by switching to it: 0x1A5F90, 0x1A5DC0, 0x1A6590 (trafficmodels), 0x1553D0, 0x1556C0,
+  0x153AA0, 0x153950 (audio_020), 0x1A9040 (traffic_004), 0x142020 (audio_009), and 0x8D630
+  (screens_031, plus `return id` inside the loop instead of `break`).
+- General rule: when VC7.1 reassociates a sum of three loads, splitting the last addition into a
+  separate `x += y` statement on the stored lvalue fixes the order.
+
 ## Flags (current best guess)
 
 **Settled:** `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS`, `/EH`, `/Op` or `/J` (21 flag sets

@@ -120,7 +120,7 @@ void CTrafficDriver::UpdateLink()
     }
 }
 
-// FUNCTION: 0x001a9040  (NONMATCHING: the CRandom::Int step is scheduled differently (the game adds the high half before loading b, as in 0x8D630); everything else matches)
+// FUNCTION: 0x001a9040
 // Moves the vehicle onto `link` at parameter `dist`, with a random lateral offset.
 void CTrafficDriver::EnterLink(CTrafficPath *link, float dist)
 {

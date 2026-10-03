@@ -75,7 +75,8 @@ void CTrafficCar::Unlink()
 // FUNCTION: 0x001a30b0
 unsigned char CTrafficWorld::RandomLane()
 {
-    m_seedA = (m_seedA << 16) + (m_seedA >> 16) + m_seedB;
+    m_seedA = (m_seedA << 16) + (m_seedA >> 16);
+    m_seedA += m_seedB;
     m_seedB += m_seedA;
     unsigned char r = (unsigned)m_seedA % 3;
     switch (r) {
@@ -244,7 +245,7 @@ unsigned __int64 CTrafficNode::GetTypeInfo()
     return 0;
 }
 
-// FUNCTION: 0x001a5f90 (NONMATCHING the random step schedules its loads differently: original movsx [a+2] first, then a, then b; the rest of the body matches; tried: Int(), explicit expressions in both operand orders, sum before/after the divide, int/unsigned r, for-loop)
+// FUNCTION: 0x001a5f90
 unsigned char CSpawnWeights::Pick()
 {
     int sum = 0;
@@ -336,23 +337,21 @@ void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car)
     }
 }
 
-// FUNCTION: 0x001a5dc0 (NONMATCHING the inline RNG step: the game loads the high half (movsx [a+2]) first and then a, then b, using only EAX/ECX, so `this` arrives in EDX; mine uses EDX for the step and takes `this` on the stack. Everything after the step matches; tried: pointer to g_trafficRandom, Int()-style step, (short) high-half forms, hoisting the divide)
+// FUNCTION: 0x001a5dc0
 float CTrafficNode::RandomTime(int group, int slot, float add)
 {
-    g_trafficRandom.a = (g_trafficRandom.a << 16) + (g_trafficRandom.a >> 16) + g_trafficRandom.b;
-    g_trafficRandom.b = g_trafficRandom.a + g_trafficRandom.b;
+    unsigned u = g_trafficRandom.Int();
     float base = 60.0f / m_times[group][slot];
-    float r = (float)(unsigned)g_trafficRandom.a * kRandScale - 0.5f;
+    float r = (float)u * kRandScale - 0.5f;
     float jitter = (r + r) * base;          // a separate statement stops the compiler factoring base out
     return jitter * 0.3f + base + add;
 }
 
-// FUNCTION: 0x001a6590 (NONMATCHING the inline RNG step schedules differently (see 0x1A5DC0); the rest of the body matches; tried: only the shapes noted at 0x1A5DC0)
+// FUNCTION: 0x001a6590
 int CTrafficNode::PickSlot(int group, float scale)
 {
-    g_trafficRandom.a = (g_trafficRandom.a << 16) + (g_trafficRandom.a >> 16) + g_trafficRandom.b;
-    g_trafficRandom.b = g_trafficRandom.a + g_trafficRandom.b;
-    float limit = (float)(unsigned)g_trafficRandom.a * kRandScale * scale;
+    unsigned r = g_trafficRandom.Int();
+    float limit = (float)r * kRandScale * scale;
     float sum = 0.0f;
     for (int i = 0; i < 6; i++) {
         if (i == 11)

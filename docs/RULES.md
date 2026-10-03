@@ -107,6 +107,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - VC unrolls counted `for`/`while` loops x4/x5; `do { } while` stays rolled; `char` counters stop small constant loops unrolling (`int` unrolls).
 - Strength reduction bases the pointer on the array read first in the source; index vs pointer-walk changes registers.
 - Separate statements stop constant folding/reassociation (`f = x * 1.6f; c = f * s;`); `(1.0f / x) * v` must be parenthesised.
+- RNG step: always `CRandom::Int()` (`a = (a<<16) + (a>>16); a += b; b += a;`): the one-expression `+ b` is reassociated (b loaded first); the game loads `movsx [a+2]` first (45 sites, ltcg-matching.md "CRandom step").
 - Float abs/floor/atan/min/max are inline-asm helpers (core/maths.h), float->unsigned goes x87 + `_ftol2`, float->int `cvttss2si`.
 - `.rdata` floats with no symbol are pooled literals: write the constant. Header `const float`s are per-TU dynamic initialisers (core/hconst/*.h).
 - Copy a float parameter to a local before taking its address (else it loses XMM0).

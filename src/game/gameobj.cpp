@@ -19,7 +19,8 @@ CRaceObj g_race;                        // 0x004A71A0, constructed by this TU's 
 // FUNCTION: 0x00015510
 int CRandomGen::Next()
 {
-    m_a = (m_a << 16) + (m_a >> 16) + m_b;
+    m_a = (m_a << 16) + (m_a >> 16);
+    m_a += m_b;
     m_b += m_a;
     return m_a;
 }

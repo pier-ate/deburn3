@@ -242,9 +242,10 @@ int BreakerIdBody(CBreakerState *state, int car)
         v = 100000;
     int a = state->m_10;
     int b = state->m_14;
-    int t = (a << 16) + (a >> 16) + b;
-    state->m_10 = t;
-    state->m_14 = t + b;
+    a = (a << 16) + (a >> 16);
+    a += b;
+    state->m_10 = a;
+    state->m_14 = a + b;
     float r = (float)(unsigned)state->m_10 * g_breakerRandScale;
     r = r * -1.0f;
     r = r * -25.0f;

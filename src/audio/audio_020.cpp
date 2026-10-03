@@ -83,7 +83,7 @@ void CMusicPlayer::Func_1552E0()
     self->m_56c = false;
 }
 
-// FUNCTION: 0x001553d0 (NONMATCHING the RNG step: the game loads the high half (movsx [a+2]) before a and b using EAX/EDX only, ours loads b first and spends ESI on a; the rest matches; tried: CRandom::Int(), high half first, local v, assign through a, hi in a local, ShuffleBytes arg order)
+// FUNCTION: 0x001553d0
 void CMusicPlayer::Func_1553D0()
 {
     CMusicPlayerImpl *self = (CMusicPlayerImpl *)this;
@@ -96,16 +96,6 @@ void __stdcall BuildTrackBankPath(CgsID track, char *path)
 {
     sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language],
             g_bankRegion[GetTrackRegion(FindTrackIndex(track))], g_bankExt);
-}
-
-// The RNG step with the sum split into statements (keeps the original's load order).
-static __forceinline unsigned NextRand()
-{
-    int v = (g_rand4A1BE0.a << 16) + (short)((unsigned)g_rand4A1BE0.a >> 16);
-    v += g_rand4A1BE0.b;
-    g_rand4A1BE0.b += v;
-    g_rand4A1BE0.a = v;
-    return (unsigned)v;
 }
 
 // FUNCTION: 0x00154460
@@ -125,11 +115,11 @@ bool CMusicPlayerImpl::Func_154460()
     return true;
 }
 
-// FUNCTION: 0x001556c0 ShuffleBytes (NONMATCHING the RNG step only: the game loads movsx [a+2] first using EAX/EDX, ours loads a and b first and spends EBX; tried: Int(), split statements, hi-first, locals, short-pointer read, operand reorder)
+// FUNCTION: 0x001556c0 ShuffleBytes
 void ShuffleBytes(unsigned count, unsigned char *bytes)
 {
     for (unsigned i = 0; i < count; i++) {
-        unsigned j = NextRand() % (count - i) + i;
+        unsigned j = g_rand4A1BE0.Int() % (count - i) + i;
         unsigned char t = bytes[i];
         unsigned char u = bytes[j];
         bytes[j] = t;
@@ -137,11 +127,11 @@ void ShuffleBytes(unsigned count, unsigned char *bytes)
     }
 }
 
-// FUNCTION: 0x00153aa0 (NONMATCHING the RNG step only: the game loads movsx [a+2] first using EAX/EDX, ours loads a and b first and spends EBX; tried: Int(), split statements, hi-first, locals, short-pointer read, operand reorder)
+// FUNCTION: 0x00153aa0
 void ShuffleShorts(unsigned count, unsigned short *items)
 {
     for (unsigned i = 0; i < count; i++) {
-        unsigned j = NextRand() % (count - i) + i;
+        unsigned j = g_rand4A1BE0.Int() % (count - i) + i;
         unsigned short t = items[i];
         unsigned short u = items[j];
         items[j] = t;
@@ -194,14 +184,14 @@ void CSoundtrackInfo::GetSong(int index, CMusicEntry *out, WCHAR *name, UINT nam
     out->albumId = 0xF90;
 }
 
-// FUNCTION: 0x00153950 (NONMATCHING the RNG step only: the game loads movsx [a+2] first using EAX/EDX, ours loads a and b first and spends EBX; tried: Int(), split statements, hi-first, locals, short-pointer read, operand reorder)
+// FUNCTION: 0x00153950
 void CMusicPlayerImpl::BuildOrder(int count)
 {
     m_4c0 = count;
     for (int i = 0; i < count; i++)
         m_d2[i] = (unsigned short)i;
     ShuffleShorts(count, m_d2);
-    m_4bc = NextRand() % count;
+    m_4bc = g_rand4A1BE0.Int() % count;
 }
 
 // FUNCTION: 0x001539b0

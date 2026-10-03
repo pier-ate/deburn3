@@ -6,7 +6,5 @@
 // FUNCTION: 0x00048760
 float CRandom::Float()
 {
-    a = (a << 16) + (a >> 16) + b;
-    b = a + b;
-    return (float)(unsigned)a * kRandScale;
+    return (float)Int() * kRandScale;
 }

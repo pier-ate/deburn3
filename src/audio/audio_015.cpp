@@ -24,7 +24,8 @@ void CSoundMgr::DisableEffects()
 // A random factor around 1: 1 +- amount (this=EAX; the generator is the alarm picker's).
 float CTrackAudio::Jitter(float amount)
 {
-    m_randA = (m_randA << 16) + (m_randA >> 16) + m_randB;
+    m_randA = (m_randA << 16) + (m_randA >> 16);
+    m_randA += m_randB;
     m_randB += m_randA;
     return (float)(unsigned)m_randA * kRandScale * amount * 2.0f + 1.0f - amount;
 }
@@ -49,7 +50,8 @@ void CTrackAudio::StopVoice864()
 void CTrackAudio::Func_14D580(CCarEntity *car)
 {
     if (At<unsigned char>(0x8C6) == 0) {
-        m_randA = (m_randA << 16) + (m_randA >> 16) + m_randB;
+        m_randA = (m_randA << 16) + (m_randA >> 16);
+        m_randA += m_randB;
         m_randB += m_randA;
         if ((unsigned)m_randA % 10 < 5)
             Func_14DB50(&car->m_matrix->row[3], At<void *>(0x5A8), 0);

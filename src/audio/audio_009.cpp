@@ -7,7 +7,7 @@
 #include "core/hconst/h5.h"
 #include "audio/ambientaudio.h"
 
-// FUNCTION: 0x00142020  (NONMATCHING: see the notes; scheduling of the parameter-block default stores)
+// FUNCTION: 0x00142020
 // Starts the sound at a random offset into its first 80000 samples.
 void CSfxVoiceOwner::PlayStart()
 {
