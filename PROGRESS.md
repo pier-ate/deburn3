@@ -42,14 +42,14 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
-- **Sonnet batches** (the first with tryfn and the stricter budget): `p28_net` (10, C_vt_003AC6E8/net_001), `p29_gm` (10, gamemodes_007/gamemodes_013).
+- **Sonnet batches** (the first with tryfn and the stricter budget): `p28_net` (10, C_vt_003AC6E8/net_001), `p29_gm` (10, gamemodes_007/gamemodes_013), `p30_cam` (6, C_vt_003AA0C4/players: the first batch with 6 functions and the 70-call cap).
 - **Escalation esc8 (Opus, about 120-call cap):** the shared FeSetPrompt inline. It's the last difference in about 13 prompt callbacks after esc7.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
 
 1. **Integrate** each batch as it reports: `tools/integrate.py <name>`, then stage files explicitly, commit, and update this file. Run costreport on the mid-size batches before widening `MAXSIZE` further.
-2. **Keep cutting batches.**
+2. **Keep cutting batches.** Fresh TUs are nearly gone outside frontend (mid-size, fresh: camera 11, render 8, world 3). Most remaining work is unattempted functions in started TUs: vehicle 106, render 85, physics 56, profile 51.
    - About 84 small functions are left in unstarted TUs: `NEW=1 tools/mkbatch.py`.
    - After that, mid-size fresh TUs at `MAXSIZE=0x200`, 10 functions per batch.
 3. **Next escalation: the inlining cluster** (61 notes, `tools/nmclusters.py --show inlining`). The game inlines callees from other TUs that the harness never compiles, or calls out of line what the harness expands. This may be a harness-wide fix rather than a source fix.
