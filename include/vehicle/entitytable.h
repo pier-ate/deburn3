@@ -56,7 +56,22 @@ struct CEntitySlot                      // 0x30 bytes
     {
         return type == 2 || type == 0 || type == 1 || type == 4 || type == 6 || type == 7;
     }
+
+    // Kinds 0, 1, 2 and 4 only (0x0010FB50, slot in EAX).
+    bool IsPlainCar() const
+    {
+        return type == 2 || type == 0 || type == 1 || type == 4;
+    }
+
+    // 0x0010FB70 (this=EDX): the collision shape of a car (+0x208) or of a crashed car's body, or 0.
+    CDebugShape *GetShape() const;
+    // 0x0010FBC0 (this=ECX): row/column of the 7x7 collision table.
+    int  Category() const;
+    // 0x0010FC30 (this=ECX, other on the stack, ret 4): g_collideTable[Category() * 7 + other->Category()].
+    bool CanCollide(const CEntitySlot *other) const;
 };
+
+extern bool g_collideTable[7][7];  // 0x0039AE50
 
 extern CEntitySlot g_entitySlots[];     // 0x0064B380 (the table's slots)
 
@@ -68,6 +83,8 @@ struct CEntityTable                     // 0x64B310; the slot count (0x667E80) i
     // Clears 'dirty'-flagged states of the car that owns racer slot 'index' (0x115FC0).
     void ResetRacerSlot(int index);     // EAX = index, table on the stack (ret 4)
     int  Count() const { return *(const int *)((const char *)this + 0x1CB70); }
+    // 0x00111620 (this=ESI, car=ECX): appends a crashed car (type 3) as a new slot.
+    void AddCrashedCar(struct CCrashCar *car);
 };
 
 #endif

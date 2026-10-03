@@ -1,0 +1,72 @@
+// The vehicle object whose vtable is 0x3B1108 (C_vt_003B1108, src/vehicle/C_vt_003B1108.cpp,
+// 0x106630-0x10A9D0; slots 2 and 3 are shared with C_vt_003B1120). Provisional view: only fields the
+// decompiled functions touch are named. Placeholder names.
+#ifndef VEHICLE_VTCAR_H
+#define VEHICLE_VTCAR_H
+
+#include "core/defs.h"
+#include "core/matrix.h"
+#include "world/worldstream.h"
+
+// What the world-mesh callback sees of a triangle: its surface type, one byte at +4 of the record at +0x60.
+struct CMeshSurface { char pad00[4]; unsigned char type; };
+struct CMeshItem { char pad00[0x60]; CMeshSurface *surface; };
+
+// A list of up to 0x60 contact triangles at +0x200: count, matrix array, surface ids.
+struct CContactList { int count; CMatrix *tris; short *ids; };
+
+class CVtCar
+{
+public:
+    // The real object has a vptr at +0 (vtable 0x3B1108); the 16-aligned members would make the
+    // compiler pad it to 16 and shift every offset, so the methods below are declared non-virtual
+    // (the harness pins them to their declared thiscall).
+    void ResetTarget();                                 // 0x106EF0 (slot 1, this=ECX)
+    void Arm(char value, int unused);                   // 0x109E10 (slot 2, ret 8)
+    void Reset();                                       // 0x109E40 (slot 3 of C_vt_003B1120, this=ECX)
+
+    void CollectSurfaces();                             // 0x109D20 (this=EDI)
+
+    void         *m_vtable;                             // +0x00
+    char          pad04[0x70 - 4];
+    CMatrix       m_70;                                 // +0x70 copy of the world matrix
+    char          padB0[0x150 - 0xB0];
+    CVec4         m_150;                                // +0x150
+    CVec4         m_160;                                // +0x160 (the 0x60 bytes from here are cleared)
+    CVec4         m_170;                                // +0x170
+    char          pad180[0x190 - 0x180];
+    short         m_190;                                // +0x190
+    char          pad192[2];
+    float         m_194;                                // +0x194
+    int           m_198;                                // +0x198
+    char          pad19C[0x1CC - 0x19C];
+    float         m_1CC;                                // +0x1CC (copied into the query position's w)
+    char          pad1D0[0x200 - 0x1D0];
+    CContactList *m_contacts;                           // +0x200
+    CMatrix      *m_matrix;                             // +0x204 world matrix (row 3 = position)
+    char          pad208[0x20E - 0x208];
+    bool          m_20E;                                // +0x20E
+    char          pad20F;
+    bool          m_armed;                              // +0x210
+    char          pad211[0x215 - 0x211];
+    char          m_control;                            // +0x215 1 = local human player
+    char          m_section;                            // +0x216 section the car is in, -1 = none
+    char          m_stream;                             // +0x217 index of the world streamer used
+    char          m_armValue;                           // +0x218
+    char          pad219[0x2B0 - 0x219];
+    int           m_2B0;                                // +0x2B0
+    float         m_2B4;                                // +0x2B4
+    char          pad2B8[2];
+    char          m_2BA;                                // +0x2BA
+    char          m_2BB;                                // +0x2BB
+    char          pad2BC[0x4D0 - 0x2BC];
+};
+
+// 0x0010A440 (m=EAX, car=EDX): sets the car's world matrix and its copy at +0x70.
+void SetCarMatrix(const CMatrix *m, CVtCar *car);
+// 0x00109CE0 (item and car on the stack, caller-pop): world-mesh callback.
+bool CollectSurfaceCallback(CMeshItem *item, CVtCar *car);
+// 0x0010A8E0 (item=ECX, car=ESI): adds the triangle to the car's contact list.
+bool AddContactTri(CMeshItem *item, CVtCar *car);
+
+#endif

@@ -2084,3 +2084,18 @@ address,name,kind,convention,confidence,source,notes
 0x003EC450,g_musicEntries,data,,guess,src/audio/audio_020.cpp,CMusicEntry[44]
 0x003EC2D4,g_modelSuffixLow,data,,guess,src/audio/audio_014.cpp,".l" pointer
 0x003EC2D8,g_modelSuffixHigh,data,,guess,src/audio/audio_014.cpp,".h" pointer
+0x0010FB20,CEntitySlot::IsCar,func,"this=eax",matched,p6_veh,"types 2,0,1,4,6,7"
+0x0010FB50,CEntitySlot::IsPlainCar,func,"this=eax",matched,p6_veh,"types 2,0,1,4"
+0x0010FB70,CEntitySlot::GetShape,func,"this=edx",matched,p6_veh,"type 3: body+0x1060 or 0; cars: obj+0x208"
+0x0010FC30,CEntitySlot::CanCollide,func,"this=ecx stack other ret 4",matched,p6_veh,"g_collideTable[Category][Category]"
+0x00110AD0,CompareFloatsDescending,func,"cdecl stack",matched,p6_veh,"qsort comparator"
+0x00111620,CEntityTable::AddCrashedCar,func,"this=esi car=ecx",matched,p6_veh,"appends type-3 slot"
+0x00106EF0,CVtCar::ResetTarget,func,"this=ecx",matched,p6_veh,"vtable 3B1108 slot 1"
+0x00109E10,CVtCar::Arm,func,"this=ecx stack char,int ret 8",matched,p6_veh,"vtable 3B1108/3B1120 slot 2"
+0x00109E40,CVtCar::Reset,func,"this=ecx",nonmatching,p6_veh,"vtable 3B1120 slot 3"
+0x00109D20,CVtCar::CollectSurfaces,func,"this=edi",nonmatching,p6_veh,"walks world mesh around the car"
+0x00109CE0,CollectSurfaceCallback,func,"cdecl stack item,car",nonmatching,p6_veh,"WalkB callback; skips surface types 0x20,0x22,0x23,0x24"
+0x0010A440,SetCarMatrix,func,"m=eax car=edx",matched,p6_veh,"copies matrix to +0x204 target and +0x70, NormaliseLook"
+0x0010A8E0,AddContactTri,func,"item=ecx car=esi",none,p6_veh,"adds a triangle to the contact list at car+0x200 (not decompiled)"
+0x00114270,InitCrashSlot,func,"slot=eax",none,p6_veh,"not decompiled"
+0x00111AC0,LinkSlot,func,"table=eax index=ecx",none,p6_veh,"not decompiled"
