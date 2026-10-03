@@ -13,6 +13,7 @@ public:
     void Release();                     // 0xC45D0
 
     void Animate(int dt);               // 0xC4450 (this=EAX, dt on the stack, ret 4)
+    void Func_C4170();                  // 0xC4170 (this=ESI; p32_fe added: set-up)
 
     CFeSpriteDef *m_spriteA;            // +0x0C
     CFeSpriteDef *m_spriteB;            // +0x10

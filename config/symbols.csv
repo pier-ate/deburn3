@@ -2653,3 +2653,9 @@ address,name,kind,convention,confidence,source,notes
 0x00197BE0,Func_197BE0,func,al ecx edi + 1 stack cdecl,guess,src/gamemodes/gamemodes_013.cpp,score-side pair event kinds 5/6 (flag=AL a=ECX b=EDI d on stack); returns AL; not decompiled
 0x003F73FC,g_boostEarnBase,data,float,likely,src/gamemodes/gamemodes_007.cpp,720.0 boost earned per mode event (inlined CBoostBar::Add argument)
 0x00649B9E,g_649B9E,data,bool,guess,src/gamemodes/gamemodes_007.cpp,set to 1 by C_vt_003A9D50::Func_24F10 when a human racer finishes (byte +3 of the 0x649B9B task-flag block)
+0x00076010,C_vt_003ABE6C::Activate,func,thiscall-esi,medium,p32_fe,this=ESI returns bool; caller 0x6731E/0x6AB1F
+0x00076110,C_vt_003ABE6C::Func_76110,func,thiscall-eax,medium,p32_fe,arms leave timer + opens widgets
+0x00076270,C_vt_003ABE6C::Slot0,func,thiscall,medium,p32_fe,virtual slot 0
+0x000852B0,C_vt_003AC0C8::Slot0,func,thiscall,medium,p32_fe,virtual slot 0
+0x000C8F10,Func_C8F10,func,stdcall,low,p32_fe,(C_vt_003AB490*,style) ret 8
+0x000C4170,C_vt_003AB4B0::Func_C4170,func,thiscall-esi,low,p32_fe,set-up this=ESI

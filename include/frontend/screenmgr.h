@@ -359,6 +359,8 @@ class C_vt_003ABE6C : public CScreen
 public:
     void Slot0();
     void Slot1();
+    bool Activate();                    // 0x76010 (this=ESI; p32_fe added)
+    void Func_76110();                  // 0x76110 (this=EAX; p32_fe added): arms the timer and opens the widgets
 private:
     char m_data[0x8];
 };

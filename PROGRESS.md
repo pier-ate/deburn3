@@ -41,8 +41,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Sonnet batches (6 functions, 70-call cap):** `p32_fe` (5, C_vt_003ABE6C/C_vt_003AC0C8), `p33_fe` (6, C_vt_003AB4C0/C_vt_003AB5B8/C_vt_003AC1B0).
-- **Escalation esc9 (Opus, about 120-call cap):** the inlining cluster (61 notes). It triages cross-TU inlines the harness never compiles versus out-of-line calls the harness expands.
+- **Sonnet batches (6 functions, 70-call cap):** `p33_fe` (6, C_vt_003AB4C0/C_vt_003AB5B8/C_vt_003AC1B0).
 - **Escalation esc10 (Opus, about 120-call cap):** the calling-convention cluster (74 notes). Its core case is a parameter the original receives in EBX/ESI/EDI that ours passes on the stack (8 net functions from p28_net, and others).
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
@@ -111,6 +110,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - vehiclephysics: 0x132D10, 0x134AC0.
 
 **Tooling:**
+- The permuter should read `// HARNESS-LINK:` lines from drivers. It calls link_dll directly (esc9 follow-up).
 - harness/progress should read `// FUNCTION:` annotations from included headers;
 - the Phase 2 item "function ID databases from the XDK libs" is still open;
 - the toolchain slows under concurrency on P/E cores (user decision: leave it).
@@ -156,7 +156,8 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Escalation esc7 (Opus, 112 calls, 11.9M re-read): +2 (0xABB20, 0xAC720), plus rule R7c.**
   - **Rule R7c:** a callback whose address is taken in code is treated like an aligned call. It keeps its stack-argument pad, and the pad depends on its argument bytes. The prompt callbacks take `(ok, user)`, two dwords, not one.
   - In the original, functions whose address appears in code never realign; vtable-only ones realign 81 times.
-  - **Tooling:** `ALIGN_TAKE` in harness/common/align.h.
+  - **Tooling:**
+- The permuter should read `// HARNESS-LINK:` lines from drivers. It calls link_dll directly (esc9 follow-up). `ALIGN_TAKE` in harness/common/align.h.
   - **Status:** the pad is fixed in 13 callbacks, which still differ in the shared FeSetPrompt inline (backlog).
 - **Batch p23_fe (Sonnet, mid-size, 4 fresh TUs): 7/10.**
   - TUs: C_vt_003ABF4C 2/2, screens_027 2/3, C_vt_003ABE9C 2/3, C_vt_003AC0B8 1/2.
@@ -164,6 +165,12 @@ These were carried over from the wave and consolidation notes. They haven't been
   - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
+- **Escalation esc9 (Opus, 114 calls, 12.3M re-read): +2 (0x158920, 0xF3000), plus the global inlining budget.**
+  - **Finding:** VC7.1's LTCG inliner has one budget for the whole program. Loop call sites are inlined first; the full game runs out, so mid-size inline helpers are called out of line at the other sites. A small harness never runs out. It was shown with `/d2:-inlT<n>` and with 1,500 extra loop call sites.
+  - **Recipe:** a driver line `// HARNESS-LINK: /d2:-inlT<n>`, with n chosen by `tools/inlsweep.py`. harness.py reads it; the permuter doesn't yet.
+  - Five drivers carry it. The 0xA2640 group needs a joint fix, because a low enough T loses 3 matches elsewhere in that TU.
+  - The final full link should reproduce this by itself.
+- **Batch p32_fe (Sonnet, 5 functions, capped): 3/5.** C_vt_003ABE6C is 2/3 and C_vt_003AC0C8 1/2. Cost: 64 calls.
 - **Batch p29_gm (Sonnet, mid-size, cut before the call cap existed): 3/10.** gamemodes_007 went from 37 to 38/44 and gamemodes_013 from 56 to 58/68. Cost: 184 calls and 40.4M re-read tokens, about 13.5M per match. Compare the capped batches: p30_cam 58 calls and 5.3M, p31_rend 53 calls and 4.3M. **The 70-call cap works.**
 - **Strategy change:** mid-size batch yield is falling (2/10, 2/6) while cluster escalations cost 0.1–0.3M per match. Escalations now get priority; batches continue at a lower rate.
 - **Batch p30_cam (Sonnet, the first 6-function batch with the 70-call cap): 4/6.** C_vt_003AA0C4 is 3/3 and players 1/3. Cost: 58 calls and 5.3M re-read tokens, about 1.3M per match, against 2.3–6.4M for the 9–10-function mid-size batches. The two misses wait on the out-of-line CMatrix::GetQuat convention and the aligned frame.

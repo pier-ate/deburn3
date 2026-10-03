@@ -1,0 +1,163 @@
+// Front-end screen C_vt_003ABE6C (g_screenMgr+0x0D10, the intro/results hand-over; config/tu_split.csv
+// tu 193, 0x76010-0x76430: headers H1 H2 H3 H5 H4 H6 H7).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "frontend/fescreen.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/loadscreen.h"
+#include "frontend/screens_026.h"
+#include "frontend/feheap.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "gamemodes/modec.h"
+#include "gamemodes/modes007.h"
+#include "net/netsession_min.h"
+#include "game/racers.h"
+#include "vehicle/netsnapshot.h"
+#include "app/racetask.h"
+#include "audio/soundmgr.h"
+#include "core/conv.h"
+
+// The screen's layout: two timestamps (0 / negative = unarmed).
+struct CTimedScreenView
+{
+    void *vptr;                         // +0x00
+    float m_04;                         // +0x04 time at which the screen leaves (0x76270 second branch)
+    float m_08;                         // +0x08 time at which the race result is committed
+};
+
+// 0xC8F10 (C_vt_003AB490 set-up from a style id; both arguments on the stack, ret 8).
+void __stdcall Func_C8F10(C_vt_003AB490 *widget, int style);
+
+// FUNCTION: 0x00076010
+// Becomes the current screen (phase 0), stamps the pads' last-activity time and, depending on
+// the mode, either schedules the result commit or runs it now.
+bool C_vt_003ABE6C::Activate()
+{
+    CONV_ALIGN_NEED();
+    CTimedScreenView *view = (CTimedScreenView *)this;
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 0;
+
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        if (pads[i])
+            pads[i]->lastActive = g_audioTime;
+    }
+    g_race.input.GetPads(pads, 1);
+    for (char i = 0; i < kNumPads; i++) {
+        if (pads[i])
+            pads[i]->lastActive = g_audioTime;
+    }
+
+    CModeIface *mode = *(CModeIface **)((char *)g_session + 0x1B8);
+    if (mode->Slot37() == 0) {
+        view->m_08 = g_audioTime + 1.0f;
+        return true;
+    }
+    view->m_08 = -1.0f;
+    Func_76110();
+    return true;
+}
+
+// FUNCTION: 0x00076110 C_vt_003ABE6C::Func_76110 (NONMATCHING only the frame differs: the game has `push ebp; mov ebp,esp; and esp,-16; sub esp,8` where ours (an aligned-entry callee of Activate) pads with `push ecx`; body, call order and store order are the same; tried: dead CVec4 local, CVec4-holding stand-ins for Start/Func_C4170, ALIGN_NEED in the other stand-ins, HarnessEntry provider)
+// Arms the leave timer, shows the caption for the pending request and opens the widgets.
+void C_vt_003ABE6C::Func_76110()
+{
+    CTimedScreenView *view = (CTimedScreenView *)this;
+    if (g_fe_463D4D || g_fe_463D51) {
+        view->m_04 = g_audioTime + 5.0f;
+        return;
+    }
+    if (g_fe_5A3759)
+        view->m_04 = g_audioTime + 3.0f;
+    else
+        view->m_04 = -1.0f;
+
+    int style;
+    switch (*(int *)((char *)&g_frontEndRequest + 0xC4)) {
+    case 0:
+        style = 0;
+        break;
+    case 1:
+        style = 1;
+        break;
+    case 2:
+        style = 2;
+        break;
+    default:
+        style = 5;
+        break;
+    }
+    const unsigned short *text = *(const unsigned short **)&g_frontEndRequest;
+    if (text)
+        g_widgetMgr.m_w0A98.SetText(style, text);
+    else
+        Func_C8F10(&g_widgetMgr.m_w0A98, style);
+    g_widgetMgr.m_w6620.Func_E5390();
+    g_widgetMgr.m_w0A60.Func_C4170();
+
+    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    int layer = fader.m_layer;
+    fader.m_64 = g_feFlag_55927D;
+    fader.m_active = true;
+    fader.m_0B = false;
+    fader.m_style = 8;
+    fader.m_fade = -1.0f;
+    fader.m_fadeTime = -1.0f;
+    fader.m_68 = false;
+    g_feHeapLayers[layer + 2].mode = 16;
+    g_feHeapLayers[layer + 1].mode = 8;
+    if (fader.m_64) {
+        fader.Start(0);
+        fader.Update();
+    }
+    g_widgetMgr.m_w0A7C.Refresh();
+}
+
+// FUNCTION: 0x00076270
+// While waiting: commits the race result when the commit time has passed (the local player's
+// place, then the next front-end request), leaves when the leave timer runs out, or on accept.
+void C_vt_003ABE6C::Slot0()
+{
+    CTimedScreenView *view = (CTimedScreenView *)this;
+    if (view->m_08 > 0.0f) {
+        if (!(g_audioTime >= view->m_08))
+            return;
+        CModeIface *volatile mode = *(CModeIface **)((char *)g_session + 0x1B8);
+        short place = (short)Func_2B4C0(g_73B8AC, g_netSession.m_localPlayerId) + 1;
+        g_raceState.racerPool[0].progress.rank = place;
+        *(short *)&g_block73B8A0 = place;
+        Func_61FC0(&g_frontEndRequest);
+        Func_76110();
+        view->m_08 = -1.0f;
+        return;
+    }
+    if (view->m_04 > 0.0f) {
+        if (g_feScreenPhase != 5)
+            return;
+        if (g_audioTime > view->m_04)
+            BeginScreenExit(false);
+        return;
+    }
+    switch (g_feScreenPhase) {
+    case 2:
+    case 5:
+        if (g_widgetMgr.m_w6620.Raw<bool>(0x204)) {
+            if (g_race.input.MenuAccept(0)) {
+                BeginScreenExit(false);
+            } else if (!g_widgetMgr.m_w0D80.m_active) {
+                g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+            }
+        } else if (g_race.input.MenuAccept(0)) {
+            g_widgetMgr.m_w6620.Raw<float>(0x13C) = 600.0f;
+        }
+        break;
+    }
+}
