@@ -79,3 +79,30 @@ the square of its length. That's why long-running agents cost 5-20x more per mat
 - `docs/RULES.md` (about 3.3k tokens) replaces the four doc reads (DECOMP_WORKFLOW, ltcg-matching, ltcg-conventions,
   consolidation-3: about 14k tokens). decomp-worker and decomp-escalation now declare
   `tools: Bash, Read, Edit, Write, Grep, Glob`, which drops the MCP and other tool schemas from the starting context.
+
+## 6. Measured: context pack + lean agent (n1_fe, 2026-10-03)
+
+n1_fe (12 frontend functions in two new TUs) was run in two parts. The first run had the context pack
+and RULES.md but the old full tool list; it was stopped part-way by the session limit. A restart then
+loaded the lean definition, and a second run finished it.
+
+| run | API calls | starting context | final context | cache re-read | result |
+|---|---|---|---|---|---|
+| n1_veh (baseline: no pack, full tools) | 55 | 37k | 183k | 6.5M | 12/12 |
+| n1_fe part 1 (pack, full tools) | 68 | 36k | 244k | 10.2M | most of the work |
+| n1_fe part 2 (pack, **lean tools**, resuming) | 10 | **12k** | 49k | 0.3M | finished, 9/12 total |
+
+- **The lean definition works:** restricting `tools:` cut the starting context from about 37k to
+  **12k** tokens, which saves about 25k per API call on every call.
+- **The pack did not cut searching on this batch:** 34 of 68 calls were still searches. The pack
+  answered the factual questions; the agent itself reported "pack gaps: none significant". What it
+  searched for were **examples and bodies**:
+  - sibling src/driver/stand-in files to copy the shape of (C_vt_003ABDFC.cpp, C_vt_003ABE54.cpp,
+    C_vt_003AC1F8.drv.cpp, online stand-ins);
+  - full class definitions (screenmgr.h, CGameMode, netsession virtuals, racetask.h), where the pack
+    gives only names and locations.
+- **Next ctxpack improvements:**
+  - embed a trimmed sibling driver and stand-in file per TU;
+  - embed the class body (declaration block) of each `this` type and callee class, capped in size.
+- Frontend TUs are harder than vehicle ones (screen classes, prompts, net state), so n1_fe vs n1_veh is not
+  a controlled comparison. Compare like with like over the next few batches using costreport.
