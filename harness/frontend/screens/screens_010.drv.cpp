@@ -3,6 +3,7 @@
 #include "cg1/unicode.h"
 #include "track/series.h"
 #define FE_STANDIN_PLAY
+#define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 
@@ -57,6 +58,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(UTF16 *buf)
 {
     CScreen *s = &g_debugMenu;
     s->Slot0();
+    g_debugMenu.Activate();
     g_debugMenu.BuildList();
     g_debugMenu.RefreshTexts();
     CScreenItemI15 *items[4] = { &g_e1, &g_e2, &g_e3, &g_e4 };

@@ -5,6 +5,17 @@
 
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
+#include "cg1/unicode.h"                // UTF16
+
+// r2_fe (added): a {type, index} pair identifying a page. The game keeps the five pairs at
+// 0x3973C4 (g_fePageIds: (1,1) (2,1) (3,1) (4,1) then (3,9) (4,2) (4,8) (4,12) (4,14) (2,11)).
+struct CFeIdPair
+{
+    int type;
+    int index;
+    int  Is(int t, int i) const;        // 0xCD7D0 (this=EAX, ret 8)
+};
+extern const CFeIdPair g_fePageIds[];   // 0x003973C4
 
 class C_vt_003AB5A8 : public CFeWidget
 {
@@ -15,10 +26,31 @@ public:
     void Func_CED80(unsigned char flag, int a, int b);
     void Func_CDDD0(bool show, int arg);    // 0xCDDD0 (this ECX, show AL, arg on the stack, ret 4) (W4C: added)
 
-    char          m_0C[0x48 - 0x0C];
+    // r2_fe (added) members. Names are placeholders.
+    // 0xCED80 with its true signature (a and b are bool: callers load them `xor reg,reg; mov reg8,[x]`).
+    // MERGE ITEM: replace Func_CED80 above by this one (r2_fe).
+    void Func_CED80B(unsigned char flag, bool a, bool b);
+    void Func_CF2E0(int type, int index);           // 0xCF2E0 (this=EAX, type/index on the stack, ret 8)
+    void Func_CF0D0(bool flag, int type, int index); // 0xCF0D0 (this=ESI, flag=AL, type/index on the stack, ret 8)
+    void SetText(const UTF16 *text, bool flag);     // 0xD0060 (this on the stack, text=ECX, flag on the stack, ret 8)
+    void SetTextUtf8(const char *text, bool flag);  // 0xD0020 (this on the stack, text=EDX, flag on the stack, ret 8)
+    void SelectPage2();                             // 0xCDFC0 (this=EAX)
+    void SelectPage3();                             // 0xCE000 (this=EAX)
+    void SelectPage4();                             // 0xCE040 (this=EAX)
+    void Func_D0120(int value);                     // 0xD0120 (this=ECX, value=EAX)
+
+    char          m_0C[0x10 - 0x0C];
+    CFeIdPair     m_page;               // +0x10
+    bool          m_18;                 // +0x18
+    bool          m_19;                 // +0x19
+    bool          m_1A;                 // +0x1A
+    bool          m_1B;                 // +0x1B
+    char          m_1C[0x48 - 0x1C];
     CFeSpriteDef *m_48;                 // +0x48 on layer m_layer
     CFeSpriteDef *m_4C;                 // +0x4C on layer m_layer + 1
-    char          m_50[0x3220 - 0x50];
+    char          m_50[0x3208 - 0x50];
+    int           m_3208;               // +0x3208
+    char          m_320C[0x3220 - 0x320C];
 };
 
 #endif

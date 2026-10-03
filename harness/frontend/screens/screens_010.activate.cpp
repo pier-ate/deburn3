@@ -1,0 +1,81 @@
+// Stand-ins for C_vt_003ABF74::Activate (0x769F0): the widget calls it makes, the globals it
+// reads, and the heap/screen state. Shapes copied from screen_standins.h (SS_*), which cannot be
+// included next to this case's fe_standins.h.
+#include "frontend/fescreen.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/feicons.h"
+#include "game/racers.h"
+#include "common/conv.h"
+#include "common/pin.h"
+#include "core/vec4.h"
+
+static CVec4 *volatile g_actAligned;
+
+static void (*volatile g_actClob)();
+static void (*volatile g_actClob2)();
+static volatile int g_actSink[32];
+
+extern "C" char g_widgetMgrStorage[0x7640];
+char g_widgetMgrStorage[0x7640];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+extern "C" char g_raceStateStorage[0x100];
+char g_raceStateStorage[0x100];
+#pragma comment(linker, "/alternatename:?g_raceState@@3UCRaceState@@A=_g_raceStateStorage")
+
+unsigned short *g_feTextHeap;
+CFeHeapLayer   *g_feHeapLayers;
+void *volatile g_actEscape[] = { &g_feHeapLayers, &g_feTextHeap };
+
+void ForceCompletion(int screen) { g_actSink[0] = screen; }
+
+// 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
+struct CActPinned { void Touch(); };
+void CActPinned::Touch() { g_actSink[31] = (int)this; g_actClob(); }
+typedef void (CActPinned::*PFN_ActTouch)();
+PFN_ActTouch volatile g_actPinTouch = &CActPinned::Touch;
+
+void C_vt_003AB490::SetText(int style, const unsigned short *text)
+{
+    CONV_STACK(text);
+    g_actSink[3] = style;
+    g_actSink[4] = (int)this;
+    g_actClob();
+    g_actSink[5] = (int)text;
+}
+
+// 0xD3AF0: this=EDI.
+void C_vt_003AB4A0::Refresh()
+{
+    volatile int *p = &g_actSink[g_actSink[6]];
+    g_actClob();
+    p[0] = (int)m_0c;
+    g_actClob();
+    p[1] = (int)m_10;
+}
+
+// 0xD4700: this, a, b on the stack, c=EDX, ret 0xC.
+static void __fastcall ActSinkFast(int a, int b) { g_actSink[8] = a + b; g_actClob2(); }
+PIN_FUNC(ActSinkFast);
+void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ActSinkFast(0, c);
+    g_actSink[9] = a + b + (int)this;
+}
+
+// 0xF0EA0: this=ESI, flag=CL, eight stack arguments, ret 0x20.
+void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+                          CMenuItem *items, bool b1C, float width, bool flag)
+{
+    CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
+    CONV_STACK(list); CONV_STACK(items); CONV_STACK(b1C); CONV_STACK(width);
+    CVec4 av; av.x = 1.0f;
+    g_actAligned = &av;
+    g_actSink[26] = 1 << flag;
+    g_actClob();
+    char *p = (char *)this;
+    g_actSink[27] = p[8] + p[9];
+    g_actSink[28] = (int)(x + y + itemH + gap + width) + (int)list + (int)items + b1C;
+}

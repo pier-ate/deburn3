@@ -12,7 +12,28 @@ public:
     void Release();                     // 0xBDA90
     void Update(int dt);                // 0xBD850 (this=EAX, dt on the stack, ret 4)
 
-    char m_0C[0x268 - 0x0C];
+    // W-r2_fe: pad replaced by named members (same layout). Names are placeholders.
+    bool CanStepForward();              // 0xBDED0 (this=EAX)
+    bool CanStepBack();                 // 0xBDEF0 (this=EAX)
+    bool CanPageBack();                 // 0xBDF60 (this=EAX)
+    void BeginStepBack();               // 0xBE030 (this=EAX)
+    unsigned char EntryFlag(int index); // 0xBEAE0 (this=EAX, index=EDX)
+
+    struct Entry { char pad[3]; unsigned char flag; char pad2[8]; };    // 12 bytes
+    char  m_0C[0x10 - 0x0C];
+    Entry m_entriesA[20];               // +0x10
+    Entry m_entriesB[20];               // +0x100
+    char  m_1F0[0x234 - 0x1F0];
+    int   m_234;                        // +0x234 (4: use m_entriesB while m_state is 3 or 4)
+    int   m_state;                      // +0x238 (0 = idle)
+    float m_stateTime;                  // +0x23C
+    int   m_prevPos;                    // +0x240
+    int   m_pos;                        // +0x244
+    int   m_count;                      // +0x248
+    char  m_24C[0x258 - 0x24C];
+    int   m_page;                       // +0x258
+    int   m_mode;                       // +0x25C (9 = paged)
+    char  m_260[0x268 - 0x260];
 };
 
 #endif

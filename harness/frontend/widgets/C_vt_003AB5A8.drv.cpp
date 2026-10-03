@@ -2,13 +2,87 @@
 #include "frontend/C_vt_003AB5A8.h"
 #define FE_W3B_SET
 #include "frontend/widgets/widget_standins.h"
+#include "cg1/unicode.h"
 
 bool g_fe_411C18;
 void *volatile g_escape5A8 = &g_fe_411C18;
 void C_vt_003AB5A8::Slot0(int arg) { g_feSink[6] = arg; }
 C_vt_003AB5A8 g_w5A8;
 
-extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w)
+// 0x3973C4: the page ids (read-only data of another TU).
+// Dynamically initialised so that LTCG cannot fold the values into the callers.
+static volatile int g_pageSeed = 1;
+const CFeIdPair g_fePageIds[] = { {g_pageSeed, 1}, {2 * g_pageSeed, 1}, {3 * g_pageSeed, 1}, {4 * g_pageSeed, 1}, {3, 9} };
+
+// 0xCED80: this, a and b on the stack, flag=AL, ret 0xC.
+void C_vt_003AB5A8::Func_CED80B(unsigned char flag, bool a, bool b)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(b);
+    g_feSink[7] = flag;
+    g_feClob();
+    g_feSink[8] = a + b;
+}
+
+// 0xCF2E0: this=EAX, type/index on the stack, ret 8.
+void C_vt_003AB5A8::Func_CF2E0(int type, int index)
+{
+    CONV_STACK(type);
+    CONV_STACK(index);
+    g_feSink[9] = (int)this;
+    g_feClob();
+    g_feSink[10] = type + index;
+}
+
+// 0xCF0D0: this=ESI, flag=AL, type/index on the stack, ret 8.
+void C_vt_003AB5A8::Func_CF0D0(bool flag, int type, int index)
+{
+    CONV_STACK(type);
+    CONV_STACK(index);
+    g_feSink[11] = flag;
+    g_feClob();
+    g_feSink[12] = (int)this;
+    g_feClob();
+    g_feSink[13] = m_layer;
+}
+
+// 0xD0060: this on the stack, text=ECX, flag on the stack, ret 8.
+struct CPinText { void Touch(); };
+void CPinText::Touch() { g_feSink[3] = (int)this; g_feClob(); }
+typedef void (CPinText::*PFN_Touch)();
+PFN_Touch volatile g_pinTouch = &CPinText::Touch;
+void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(flag);
+    g_feSink[14] = *text;
+    ((CPinText *)text)->Touch();
+    g_feSink[15] = flag;
+}
+
+// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack, caller-pop.
+static volatile int g_u8Sink;
+static void __fastcall Utf8Sink(int a, const char *src) { g_u8Sink += *src + a; }
+PIN_FUNC(Utf8Sink);
+static UTF16 *volatile g_u8Dst;
+void Utf8ToUnicode(UTF16 *dst, const char *src, int size)
+{
+    CONV_STACK(size);
+    g_u8Dst = dst;
+    Utf8Sink(1, src);
+    g_feClob();
+    g_u8Sink += size;
+}
+
+extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *text, int v)
 {
     w->Release();
+    C_vt_003AB5A8 *x = &g_w5A8;
+    x->SelectPage2();
+    x->SelectPage3();
+    x->SelectPage4();
+    x->Func_D0120(v);
+    x->SetTextUtf8(text, v != 0);
+    g_feSink[0] = g_fePageIds[0].Is(v, v + 1);
 }

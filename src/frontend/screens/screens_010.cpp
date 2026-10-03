@@ -6,6 +6,8 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
+#include "frontend/widgetmgr.h"
+#include "game/racers.h"
 #include "cg1/unicode.h"
 #include "track/series.h"
 
@@ -25,6 +27,92 @@ struct CFeEventDef
     char pad00[0x14];
     int  type;                          // +0x14 (0..6)
 };
+
+extern void ForceCompletion(int screen);        // 0x00076FD0 (the action entry's handler)
+extern unsigned short *g_feTextHeap;            // 0x00559278 bump allocator for screen texts (64 bytes each)
+
+// FUNCTION: 0x000769f0 (NONMATCHING: the game's frame is `push ebp; mov ebp,esp; and esp,-16; push ecx` (unexplained 16-byte alignment, as at 0x7E960/0x85440) and its stores are scheduled differently (item fields interleaved, constants kept in EAX/ECX); tried: aligned CVec4 local in the Setup stand-in, unused CVec4/CVec2/double locals, hand-expanded SetCurrentScreen, item store order)
+// NOTE: config/tu_split.csv lists this function as 0x1F bytes (0x769F0..0x76A10, cut by the
+// 0x76A10 "start"); it really runs to 0x76C86. Becomes the current screen, fills in the entries'
+// names and limits, lays the list out and opens the plain backdrop.
+bool C_vt_003ABF74::Activate()
+{
+    SetCurrentScreen(this);
+
+    m_item04.m_name = "FORCE COMPLETION";
+    m_item04.m_func = ForceCompletion;
+    m_item04.m_arg = (int)this;
+
+    m_item14.m_name = "FIN. POSITION";
+    m_item14.m_value = 1;
+    m_item14.m_min = 1;
+    m_item14.m_max = g_raceState.numRacers;
+    m_item14.m_step = 1;
+
+    m_item2C.m_name = "FIN. SCORE";
+    m_item2C.m_value = 0;
+    m_item2C.m_min = 0;
+    m_item2C.m_max = 0x7FFFFFFF;
+    m_item2C.m_step = 100;
+
+    m_item44.m_name = "FIN. CASH";
+    m_item44.m_value = 0;
+    m_item44.m_min = 0;
+    m_item44.m_max = 0x7FFFFFFF;
+    m_item44.m_step = 1000;
+
+    m_item5C.m_name = "FIN. TAKEDOWNS";
+    m_item5C.m_value = 0;
+    m_item5C.m_min = 0;
+    m_item5C.m_max = 0x7FFFFFFF;
+    m_item5C.m_step = 1;
+
+    m_item74.m_name = "FIN. TIME";
+    m_item74.m_value = 60.0f;
+    m_item74.m_min = 0.0f;
+    m_item74.m_max = 3600.0f;
+    m_item74.m_step = 1.0f;
+
+    m_item8C.m_name = "R.RAGE INVINCIBLE";
+    m_item8C.m_value = !g_mode_4D4C74;
+    m_item98.m_name = "SHOW POSITION";
+    m_item98.m_value = g_debugSwitch_4A1D47;
+    m_itemA4.m_name = "LT. MESSAGES";
+    m_itemA4.m_value = g_debugSwitch_4A1D48;
+    m_itemB0.m_name = "LT. CRASH";
+    m_itemB0.m_value = g_debugSwitch_4A1D49;
+
+    m_numShown = 0;
+    BuildList();
+    for (int i = 0; i < m_numShown; i++) {
+        unsigned short *text = g_feTextHeap;
+        g_feTextHeap += 32;
+        m_texts[i] = text;
+        text[0] = 0;
+    }
+    m_list.pos = 0;
+    m_list.count = m_numShown;
+    RefreshTexts();
+
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_menu, false, kScreenWidth, false);
+    g_widgetMgr.m_w0A98.SetText(5, L"CHEATS");
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 15);
+    g_widgetMgr.m_w0A7C.Refresh();
+
+    // C_vt_003AB4F0::Open (mode 7), expanded.
+    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    int layer = fader.m_layer;
+    fader.m_64 = g_feFlag_55927D;
+    fader.m_0B = false;
+    fader.m_68 = false;
+    fader.m_active = true;
+    fader.m_style = 7;
+    fader.m_fade = -1.0f;
+    fader.m_fadeTime = -1.0f;
+    g_feHeapLayers[layer + 2].mode = 16;
+    g_feHeapLayers[layer + 1].mode = 8;
+    return true;
+}
 
 // FUNCTION: 0x00076c90
 // While idle: back applies the settings and leaves; up/down move; accept/left/right go to the

@@ -9,7 +9,14 @@ int g_feScreenPhase;
 void C_vt_003AB4E0::Release() { g_feSink[6] = m_layer; }
 C_vt_003AB4E0 g_w4E0;
 
-extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
+extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
 {
     w->Slot0(dt);
+    C_vt_003AB4E0 *x = &g_w4E0;
+    int r = 0;
+    if (x->CanStepForward()) r += 1;
+    if (x->CanStepBack()) r += 2;
+    if (x->CanPageBack()) r += 4;
+    x->BeginStepBack();
+    return r + x->EntryFlag(dt);
 }
