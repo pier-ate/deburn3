@@ -71,13 +71,23 @@ class Func:
 
     def signature(self):
         """(params [(type, name)], return type, class name or '')."""
-        d = re.sub(r"\s+", " ", self.decl)
+        d = re.sub(r"/\*.*?\*/", " ", self.decl, flags=re.S)
+        d = re.sub(r"//[^\n]*", "", d)
+        # code before the definition proper (e.g. a macro invocation line): keep what follows the last
+        # top-level `)` or `;` that ends a line
+        depth, cut = 0, 0
+        for k, c in enumerate(d):
+            depth += c == "("
+            depth -= c == ")"
+            if depth == 0 and c in ");" and re.match(r"[ \t]*\r?\n\s*[A-Za-z_]", d[k + 1:]):
+                cut = k + 1
+        d = re.sub(r"\s+", " ", d[cut:]).strip()
         o = d.index("(")
         c = d.rindex(")")
         head = d[:o].strip()
         name = re.split(r"[\s*&]+", head)[-1]
         ret = head[:len(head) - len(name)].strip() or "void"
-        ret = re.sub(r"\b(static|inline|virtual|extern|__\w+)\b", "", ret).strip() or "void"
+        ret = re.sub(r"\b(static|inline|virtual|extern|__(?!int(?:8|16|32|64))\w+)\b", "", ret).strip() or "void"
         cls = name.split("::")[-2] if "::" in name else ""
         params = []
         for p in split_top(lex(d[o + 1:c]), ","):

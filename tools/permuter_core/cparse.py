@@ -401,18 +401,58 @@ def block_lists(root):
     return [(s, s.stmts) for s in walk(root) if s.kind == "block"]
 
 
+class InitSlot:
+    """The initialiser of a declaration seen as an expression slot: `slot.e` reads and writes only the tokens
+    after `=`, so expression mutators never touch the declaration head (`T *x` is not a multiplication)."""
+    __slots__ = ("s", "attr", "n")
+
+    def __init__(self, s, attr, n):
+        self.s, self.attr, self.n = s, attr, n
+
+    @property
+    def e(self):
+        return getattr(self.s, self.attr)[self.n:]
+
+    @e.setter
+    def e(self, v):
+        setattr(self.s, self.attr, getattr(self.s, self.attr)[:self.n] + list(v))
+
+
+def init_slot(s, attr):
+    """An InitSlot for a single-declarator declaration with an initialiser, else None."""
+    v = getattr(s, attr)
+    p = decl_parts(v)
+    if not p or p[2] is None or not p[2] or p[2][0] == "{":
+        return None
+    return InitSlot(s, attr, len(v) - len(p[2]))
+
+
 def expr_slots(root, kinds=("expr", "decl", "return", "if", "while", "do", "for", "switch")):
-    """(statement, attribute) pairs holding an expression token list."""
+    """(holder, attribute) pairs holding an expression token list. Declarations (also a for-init that
+    declares) expose only their initialiser, as (InitSlot, "e")."""
     out = []
     for s in walk(root):
         if s.kind not in kinds:
             continue
-        if s.kind in ("expr", "decl", "return") and s.toks:
+        if s.kind in ("expr", "return") and s.toks:
             out.append((s, "toks"))
+        elif s.kind == "decl" and s.toks:
+            sl = init_slot(s, "toks")
+            if sl:
+                out.append((sl, "e"))
         elif s.kind in ("if", "while", "do", "switch"):
             out.append((s, "cond"))
         elif s.kind == "for":
-            out += [(s, a) for a in ("init", "cond", "inc") if getattr(s, a)]
+            for a in ("init", "cond", "inc"):
+                v = getattr(s, a)
+                if not v:
+                    continue
+                if a == "init" and is_decl(v):
+                    sl = init_slot(s, a)
+                    if sl:
+                        out.append((sl, "e"))
+                else:
+                    out.append((s, a))
     return out
 
 
@@ -425,7 +465,16 @@ def binary_flags(toks, ctx):
     n = len(toks)
     flags = [False] * n
     prev_end = False
+    in_cast = set()         # the type tokens of a cast: `(T * const *)` holds no operators
+    for o, t in enumerate(toks):
+        if t == "(" and "*" in toks[o + 1:o + 12]:
+            c = match_close(toks, o)
+            if c > o and ctx.is_cast(toks, o, c):
+                in_cast.update(range(o + 1, c))
     for i, t in enumerate(toks):
+        if i in in_cast:
+            prev_end = False
+            continue
         if t in ("*", "&", "-", "+"):
             flags[i] = prev_end
             prev_end = False

@@ -1,170 +1,10 @@
-"""Type guesses for temporaries and the weighted source mutators."""
+"""The weighted source mutators (types for new temporaries come from typeinfo.py)."""
 import copy
 import re
 
 from .cparse import *  # noqa: F401,F403
 
-# ------------------------------------------------------------------------------------------------
-# Type knowledge (for temporaries): fields, globals and function return types grepped from the headers
-
-
-DECL_LINE = re.compile(r"^\s*(?:(?:extern|static|const|volatile|mutable|unsigned|signed|struct|class)\s+)*"
-                       r"((?:unsigned\s+|signed\s+)?[A-Za-z_][\w:]*(?:\s*<[^;>]*>)?)\s*((?:\*\s*)*)\s*(?:const\s+)?"
-                       r"([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)\s*(?:;|=[^=]|,)")
-FUNC_LINE = re.compile(r"^\s*(?:(?:virtual|static|inline|extern|__forceinline)\s+)*(?:const\s+)?"
-                       r"((?:unsigned\s+|signed\s+)?[A-Za-z_]\w*)\s*((?:\*\s*)*)(?:&\s*)?(?:__\w+\s+)?(?:\w+::)*"
-                       r"([A-Za-z_]\w*)\s*\(")
-TYPEDEF = re.compile(r"\btypedef\b[^;]*?\b([A-Za-z_]\w*)\s*;|\b(?:struct|class|union|enum)\s+([A-Za-z_]\w*)")
-NOT_TYPES = {"return", "else", "delete", "new", "case", "goto", "if", "while", "for", "switch", "typedef", "using",
-             "namespace", "public", "private", "protected", "friend", "operator", "template", "do", "sizeof"}
-
-
-class TypeDB:
-    def __init__(self, paths):
-        self.vars, self.funcs, self.type_names = {}, {}, set(TYPE_KW)
-        for p in paths:
-            try:
-                text = open(p, encoding="utf-8", errors="replace").read()
-            except OSError:
-                continue
-            text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-            for m in TYPEDEF.finditer(text):
-                self.type_names.add(m.group(1) or m.group(2))
-            for line in text.splitlines():
-                line = line.split("//")[0]
-                m = DECL_LINE.match(line)
-                if m and m.group(1) not in NOT_TYPES and m.group(3) not in NOT_TYPES:
-                    base = re.sub(r"\s+", " ", m.group(1))
-                    ty = base + (" " + "*" * m.group(2).count("*") if "*" in m.group(2) else "")
-                    ty += (" " if "*" not in ty else "") + "*" * m.group(4).count("[") if m.group(4) else ""
-                    self.vars.setdefault(m.group(3), {}).setdefault(ty.replace("  ", " ").strip(), 0)
-                    self.vars[m.group(3)][ty.replace("  ", " ").strip()] += 1
-                    self.type_names.add(base.split()[-1].split("::")[-1])
-                m = FUNC_LINE.match(line)
-                if m and m.group(1) not in NOT_TYPES and m.group(3) not in NOT_TYPES:
-                    ty = m.group(1) + (" " + "*" * m.group(2).count("*") if "*" in m.group(2) else "")
-                    self.funcs.setdefault(m.group(3), {}).setdefault(ty, 0)
-                    self.funcs[m.group(3)][ty] += 1
-        self.type_names -= OPERAND_KW
-
-
-def pick(d, rng):
-    if not d:
-        return None
-    items = sorted(d.items())
-    return rng.choices([k for k, _ in items], [v for _, v in items])[0]
-
-
-def deref(ty):
-    ty = ty.strip()
-    if ty.endswith("*"):
-        return ty[:-1].strip()
-    return "int"
-
-
-class Ctx:
-    """What the mutators know about the function: parameters, return type, the type database."""
-
-    def __init__(self, params, ret, types, member_of, fixed=(), local_names=()):
-        self.params = params            # [(type, name)]
-        self.fixed = [re.compile(p) for p in fixed]
-        self.local_names = set(local_names) | {n for _, n in params}
-        self.ret = ret
-        self.types = types
-        self.type_names = types.type_names
-        self.member_of = member_of
-        self.void = ret.strip() == "void"
-        self.boolean = ret.strip() == "bool"
-
-    def is_local(self, name):
-        return name in self.local_names or re.match(r"(tmp|c|p)\d+$|\w+_\d+$", name) is not None
-
-    def is_cast(self, toks, o, c):
-        inner = toks[o + 1:c]
-        if not inner or c + 1 >= len(toks):
-            return False
-        if not all(t in TYPE_KW or t in ("*", "&", "::") or t in self.type_names for t in inner):
-            return False
-        nxt = toks[c + 1]
-        return is_id(nxt) or is_num(nxt) or nxt in ("(", "*", "&", "-", "!", "~") or nxt.startswith(("'", '"'))
-
-    def local_types(self, root):
-        lt = {n: t for t, n in self.params}
-        for s in walk(root):
-            for v in ([s.toks] if s.kind == "decl" else [s.init] if s.kind == "for" and s.init else []):
-                p = decl_parts(v)
-                if p:
-                    lt[p[1]] = join(p[0])
-        return lt
-
-    def guess(self, toks, root, rng):
-        toks = strip_parens(list(toks))
-        lt = self.local_types(root)
-        try:
-            return self._guess(toks, lt, rng) or "int"
-        except Exception:
-            return "int"
-
-    def _guess(self, toks, lt, rng):
-        if not toks:
-            return None
-        if len(toks) == 1:
-            t = toks[0]
-            if is_num(t):
-                return "float" if ("." in t or t[-1] in "fF") and not t.startswith("0x") else "int"
-            if t.startswith("'"):
-                return "int"
-            if t.startswith('"'):
-                return "const char *"
-            if t in ("true", "false"):
-                return "bool"
-            if t in lt:
-                return lt[t]
-            return pick(self.types.vars.get(t), rng)
-        if toks[0] == "(" and self.is_cast(toks, 0, match_close(toks, 0)):
-            return join(toks[1:match_close(toks, 0)])
-        flags = binary_flags(toks, self)
-        if "?" in toks:
-            q = toks.index("?")
-            return self._guess(toks[q + 1:q + 2], lt, rng)
-        ops = top_ops(toks, flags, PREC)
-        if ops:
-            low = min(ops, key=lambda i: (PREC[toks[i]], -i))
-            if toks[low] in CMP_OPS or toks[low] in ("&&", "||"):
-                return "bool"
-            return self._guess(toks[:low], lt, rng)
-        if toks[0] == "&":
-            inner = self._guess(toks[1:], lt, rng)
-            return inner + (" *" if not inner.endswith("*") else "*") if inner else None
-        if toks[0] == "*":
-            return deref(self._guess(toks[1:], lt, rng) or "int *")
-        if toks[0] in ("!",):
-            return "bool"
-        if toks[0] in ("-", "~"):
-            return self._guess(toks[1:], lt, rng)
-        # a postfix chain
-        i = 1
-        ty = self._guess(toks[:1], lt, rng) if toks[0] != "this" else (self.member_of + " *")
-        last = toks[0]
-        while i + 1 < len(toks) and toks[i] == "::":
-            last = toks[i + 1]
-            ty = pick(self.types.vars.get(last), rng)
-            i += 2
-        while i < len(toks):
-            t = toks[i]
-            if t in ("->", ".") and i + 1 < len(toks):
-                last = toks[i + 1]
-                ty = pick(self.types.vars.get(last), rng)
-                i += 2
-            elif t == "[":
-                ty = deref(ty or "int *")
-                i = match_close(toks, i) + 1
-            elif t == "(":
-                ty = pick(self.types.funcs.get(last), rng)
-                i = match_close(toks, i) + 1
-            else:
-                break
-        return ty
+from .typeinfo import Ctx, TypeDB, deref, is_arith, is_ptr  # noqa: F401,E402
 
 
 def type_tokens(ty):
@@ -396,8 +236,10 @@ def introduce_temp(root, ctx, rng):
     a, b = rng.choice(cands)
     sub = toks[a:b]
     ty = ctx.guess(sub, root, rng)
-    if rng.random() < 0.08:
-        ty = rng.choice(["int", "unsigned", "float", "char *", "void *"])
+    if ty is None:
+        return False                    # unknown type: a guess would mostly fail to compile
+    if rng.random() < 0.08 and is_arith(ty):
+        ty = rng.choice(["float", "double"] if ty in ("float", "double") else INT_TYPES)
     name = fresh(root, ctx)
     setattr(s, attr, toks[:a] + [name] + toks[b:])
     L.insert(i, S("decl", toks=type_tokens(ty) + [name, "="] + sub))
@@ -432,7 +274,9 @@ def inline_local(root, ctx, rng):
                         uses += 1
     if uses == 0 or (uses > 1 and has_call(init, ctx) and rng.random() < 0.8):
         return False
-    rep = paren(init, ctx)
+    init = strip_parens(init)
+    whole = any(a == 0 and e == len(init) for a, e in chains(init, ctx)) or len(init) == 1
+    rep = list(init) if whole else ["("] + init + [")"]    # `(T)x` or `*p` must not bind to a following `->f`
     if "*" in "".join(ty) and rng.random() < 0.3:
         rep = ["("] + ["("] + ty + [")"] + paren(init, ctx) + [")"]
     for r in rest:
@@ -470,8 +314,10 @@ def cache_member(root, ctx, rng):
     key = list(rng.choice(cands))
     first = next(i for i, st in enumerate(L) if any(all_tokens(st)[j:j + len(key)] == key for j in range(len(all_tokens(st)))))
     stop = len(L) if rng.random() < 0.7 else rng.randint(first + 1, len(L))
-    name = fresh(root, ctx, "c")
     ty = ctx.guess(key, root, rng)
+    if ty is None:
+        return False
+    name = fresh(root, ctx, "c")
     changed = 0
     for st in L[first:stop]:
         for x in walk(st):
@@ -663,14 +509,26 @@ def retype_local(root, ctx, rng):
 @mutator(2)
 def const_toggle(root, ctx, rng):
     """Add or remove `const` on a local declaration."""
-    ds = [s for s in walk(root) if s.kind == "decl"]
+    # only non-pointer locals (const on a pointer local changes the pointee type), and `const` only on an
+    # initialised local that is never written afterwards
+    ds = [s for s in walk(root) if s.kind == "decl" and (p := decl_parts(s.toks)) and "*" not in p[0]
+          and "&" not in p[0] and "static" not in p[0]]
     if not ds:
         return False
     s = rng.choice(ds)
     if s.toks[0] == "const":
         s.toks = s.toks[1:]
-    else:
-        s.toks = ["const"] + s.toks
+        return True
+    ty, name, init = decl_parts(s.toks)
+    if not init or "const" in ty:
+        return False
+    for x in walk(root):
+        for attr in ("toks", "cond", "init", "inc"):
+            v = getattr(x, attr)
+            if v and x is not s and any(t == name and not (k > 0 and v[k - 1] in (".", "->", "::"))
+                                        and is_lvalue_use(v, k, k + 1) for k, t in enumerate(v)):
+                return False
+    s.toks = ["const"] + s.toks
     return True
 
 
@@ -756,6 +614,9 @@ def chain_assign(root, ctx, rng):
                     continue
                 x, ex = s.toks[:eqs[0]], s.toks[eqs[0] + 1:]
                 y, ey = L[i + 1].toks[:e2[0]], L[i + 1].toks[e2[0] + 1:]
+                tx, ty_ = ctx.guess(x, root, rng), ctx.guess(y, root, rng)
+                if not (tx and ty_ and (tx == ty_ or is_arith(tx) and is_arith(ty_))):
+                    continue            # one store would convert the other's value: only for known, compatible types
                 if (ey == ex and not has_call(ex, ctx)) or ey == x:
                     order = (y, x) if rng.random() < 0.6 or ey == x else (x, y)
                     L[i:i + 2] = [S("expr", toks=order[0] + ["="] + order[1] + ["="] + ex)]
@@ -828,6 +689,9 @@ def loop_form(root, ctx, rng):
                     if prev is not None and prev.kind in ("expr", "decl") and inc and prev.toks and \
                             any(t in inc for t in prev.toks if is_id(t)) and len(top_assigns(prev.toks)) == 1:
                         init = prev.toks
+                        p = decl_parts(init) if prev.kind == "decl" else None
+                        if p and any(ident_uses(all_tokens(r), p[1]) for r in L[i + 1:]):
+                            init = []       # used after the loop: the declaration can't move into the for scope
                     f = S("for", init=init, cond=s.cond, inc=inc, body=s.body)
                     if init:
                         L[i - 1:i + 1] = [f]
@@ -868,7 +732,9 @@ def index_to_pointer(s, root, ctx, rng):
     if len(real) != 1:
         return None
     base = list(real[0])
-    ty = deref(ctx.guess(base, root, rng) or "int *")
+    ty = deref(ctx.guess(base, root, rng))
+    if ty is None:
+        return None
     name = fresh(root, ctx, "p")
     body = copy.deepcopy(s.body)
     for x in walk(body):
@@ -894,6 +760,7 @@ def cast_toggle(root, ctx, rng):
     s, attr = rng.choice(slots)
     toks = getattr(s, attr)
     casts = [(o, match_close(toks, o)) for o in range(len(toks)) if toks[o] == "(" and ctx.is_cast(toks, o, match_close(toks, o))]
+    casts = [(o, c) for o, c in casts if is_arith(join(toks[o + 1:c]))]     # pointer casts are load-bearing
     if casts and rng.random() < 0.5:
         o, c = rng.choice(casts)
         setattr(s, attr, toks[:o] + toks[c + 1:])
@@ -903,10 +770,20 @@ def cast_toggle(root, ctx, rng):
     if not ops:
         return False
     k = rng.choice(ops)
-    a, b = operand_span(toks, k, flags, rng.choice("lr"))
+    side = rng.choice("lr")
+    a, b = operand_span(toks, k, flags, side)
+    oa, ob = operand_span(toks, k, flags, "r" if side == "l" else "l")
     if b <= a:
         return False
-    ty = rng.choice(CAST_TYPES)
+    # only arithmetic operands take an arithmetic cast; next to a pointer (pointer arithmetic or a pointer
+    # comparison) only an integer cast compiles
+    here = ctx.guess(toks[a:b], root, rng)
+    other = ctx.guess(toks[oa:ob], root, rng)
+    if not is_arith(here) or is_ptr(other) and (toks[k] not in ("+", "-") or side == "l"):
+        return False
+    types = [t for t in CAST_TYPES if t not in ("float", "double")] if is_ptr(other) or toks[k] in (
+        "%", "&", "|", "^", "<<", ">>") else CAST_TYPES
+    ty = rng.choice(types)
     setattr(s, attr, toks[:a] + ["(", *ty.split(), ")"] + paren(toks[a:b], ctx) + toks[b:])
     return True
 

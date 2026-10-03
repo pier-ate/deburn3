@@ -9,11 +9,13 @@ import hashlib
 import json
 import os
 import random
+import re
 import shutil
 import threading
 import time
 
 from .cparse import ParseError, all_tokens, render_body, walk, decl_parts
+from .check import problem
 from .mutate import MUTATORS, Ctx, TypeDB
 from .source import Func, parse_body
 
@@ -22,6 +24,19 @@ from .source import Func, parse_body
 CLEAN_WEIGHTS = {"inline_local": 10, "drop_unused": 6, "access_simplify": 6, "cast_toggle": 3, "split_decl": 2,
                  "chain_assign": 2, "const_toggle": 2, "compound_assign": 2, "bool_return": 1, "loop_form": 1,
                  "guard_wrap": 1, "and_split": 1, "ternary_if": 1}
+
+
+ERR_RE = re.compile(r"\((\d+)\)\s*:\s*(?:fatal )?error (\w+)")
+
+
+def first_error(msg, text):
+    """(error code, offending source line) of the first compiler error in a build log, as far as it can tell."""
+    m = ERR_RE.search(msg)
+    if not m:
+        return "link", ""
+    lines = text.splitlines()
+    n = int(m.group(1))
+    return m.group(2), (lines[n - 1].strip()[:160] if 0 < n <= len(lines) else "")
 
 
 class BuildFailed(Exception):
@@ -75,6 +90,8 @@ class Options:
         self.apply = kw.get("apply", False)
         self.max_growth = kw.get("max_growth", 1.6)
         self.cleanup = kw.get("cleanup", -1)      # seconds; -1 = automatic, 0 = off
+        self.precheck = kw.get("precheck", True)  # static checks before building (check.py)
+        self.adapt = kw.get("adapt", True)        # adaptive mutator weights from build failures and improvements
 
 
 class Search:
@@ -95,7 +112,16 @@ class Search:
             self.parse_error = str(e) or type(e).__name__
         locals_ = {p[1] for s in walk(self.root0) for v in ([s.toks] if s.kind == "decl" else [])
                    if (p := decl_parts(v))} if self.root0 else set()
-        self.ctx = Ctx(params, ret, TypeDB(adapter.type_sources()), cls, adapter.fixed_statements, locals_)
+        db = TypeDB(adapter.type_sources())
+        self.ctx = Ctx(params, ret, db, cls, adapter.fixed_statements, locals_)
+        # names visible from outside the body, which a local may shadow (for the use-before-declaration check)
+        pre = re.sub(r"//[^\n]*|/\*.*?\*/", " ", self.text[:self.func.body_start], flags=re.S)
+        self.outer = (db.globals | set(db.funcs) | set(re.findall(r"[A-Za-z_]\w*", pre))
+                      | {n for c in self._class_chain(db, cls) for n in db.members.get(c, {})})
+        self.precheck = opts.precheck
+        if self.root0 is not None and self.precheck and (why := problem(self.root0, self.ctx, self.outer)):
+            self.precheck = False       # the checks must accept the original; if not, they are wrong here
+            self.precheck_off = why
         self.lock = threading.Lock()
         self.seen = {}
         self.iters = self.fails = self.dups = 0
@@ -103,9 +129,23 @@ class Search:
         self.timed = 0
         self.history = []
         self.stop = threading.Event()
-        self.mut_stats = {k: [0, 0] for k in MUTATORS}   # accepted-into-search, improved best
+        # per mutator: proposed (built), failed to build, accepted by its worker, improved the global best
+        self.mut_stats = {k: dict(proposed=0, failed=0, accepted=0, improved=0, rejected=0) for k in MUTATORS}
+        self.rejected = 0          # variants the static checks refused (never built)
+        self.adapted = 0           # iteration of the last weight update
+        self.fail_kinds = {}       # (mutator, first error code) -> [count, sample line]
         self.start_score = self.best_score = None
         self.log = []
+
+    @staticmethod
+    def _class_chain(db, cls):
+        out, todo = [], [cls] if cls else []
+        while todo:
+            c = todo.pop(0)
+            if c not in out:
+                out.append(c)
+                todo += db.bases.get(c, [])
+        return out
 
     def say(self, msg):
         print(msg, flush=True)
@@ -158,7 +198,10 @@ class Search:
                     raise SystemExit(f"unknown mutation {k}")
                 weights[k] = float(v)
         self.names = [k for k in weights if weights[k] > 0]
-        self.wts = [weights[k] for k in self.names]
+        self.base_wts = [weights[k] for k in self.names]
+        self.wts = list(self.base_wts)
+        if getattr(self, "precheck_off", None):
+            self.say(f"static checks off: they reject the original body ({self.precheck_off})")
         threads = [threading.Thread(target=self.worker, args=(w,), daemon=True) for w in range(o.jobs)]
         for t in threads:
             t.start()
@@ -171,7 +214,7 @@ class Search:
             if time.time() - last > o.report_every:
                 last = time.time()
                 self.say(f"  {el:6.0f}s  iters {self.iters:6}  ({self.iters / max(el, 1e-9):5.1f}/s)  best {self.best_score}"
-                         f"  compile-fail {self.fails}  dup {self.dups}")
+                         f"  compile-fail {self.fails}  dup {self.dups}  pre-rejected {self.rejected}")
         secs = time.time() - self.t0
         if self.best_score < base_score and o.cleanup:
             self.cleanup(o.cleanup if o.cleanup > 0 else min(120.0, max(20.0, 0.25 * o.time)))
@@ -202,7 +245,7 @@ class Search:
         o = self.opts
         res = dict(name=self.ad.name, start_score=self.start_score, best_score=self.best_score,
                    matched=self.best_score == 0, iterations=self.iters, compile_failures=self.fails,
-                   duplicates=self.dups, seconds=round(secs, 1), jobs=o.jobs, error=error,
+                   duplicates=self.dups, prechecked_out=self.rejected, seconds=round(secs, 1), jobs=o.jobs, error=error,
                    cycle={k: round(v / max(self.timed, 1), 4) for k, v in self.times.items()})
         if error is None:
             diff = None
@@ -219,10 +262,12 @@ class Search:
                        "".join(f"{t:.1f},{i},{s}\n" for t, i, s in self.history))
             cyc = " + ".join(f"{k} {v:.2f}s" for k, v in res["cycle"].items())
             self.say(f"done: {self.iters} variants in {secs:.0f}s ({self.iters / max(secs, 1e-9):.1f}/s with {o.jobs} "
-                     f"workers); one cycle {cyc}; compile failures {self.fails}, duplicates {self.dups}")
+                     f"workers); one cycle {cyc}; compile failures {self.fails}, duplicates {self.dups}, "
+                     f"refused by the static checks {self.rejected}")
             self.say(f"score {self.start_score} -> {self.best_score}" +
                      ("  MATCH (harness evidence for this function only)" if self.best_score == 0 else ""))
-            useful = sorted(((v[1], k) for k, v in self.mut_stats.items() if v[1]), reverse=True)
+            self.write_mut_stats()
+            useful = sorted(((v["improved"], k) for k, v in self.mut_stats.items() if v["improved"]), reverse=True)
             if useful:
                 self.say("mutations that improved the best: " + ", ".join(f"{k} {c}" for c, k in useful))
             if self.best_score == 0 and o.apply:
@@ -236,7 +281,36 @@ class Search:
         with open(os.path.join(self.outdir, name), "w", encoding="utf-8", newline="") as f:
             f.write(text)
 
+    def adapt(self):
+        """Re-weight the mutators from their record (call with the lock held): weight = base x the build success
+        rate (Laplace-smoothed, floor 0.1) x a bonus for improving the best. Variants refused by the static
+        checks cost no build and don't count."""
+        new = []
+        for k, w in zip(self.names, self.base_wts):
+            st = self.mut_stats[k]
+            n = st["proposed"]
+            ok = (n - st["failed"] + 2) / (n + 4)
+            bonus = 1 + 30 * st["improved"] / (n + 10)
+            new.append(w * max(0.1, ok) * min(bonus, 3.0))
+        self.wts = new
+
     def mutate(self, cur, rng, names=None, wts=None):
+        """1-3 weighted random mutations of a copy of `cur`; with the static checks on, a variant they refuse is
+        thrown away and the mutation retried (up to 8 times) without building."""
+        for _ in range(8):
+            cand, used = self._mutate(cur, rng, names, wts)
+            if not used or not self.precheck:
+                return cand, used
+            why = problem(cand, self.ctx, self.outer)
+            if why is None:
+                return cand, used
+            with self.lock:
+                self.rejected += 1
+                for u in used:
+                    self.mut_stats[u]["rejected"] += 1
+        return cand, []
+
+    def _mutate(self, cur, rng, names=None, wts=None):
         names, wts = names or self.names, wts or self.wts
         cand = copy.deepcopy(cur)
         nmut = 1 + (rng.random() < 0.35) + (rng.random() < 0.12)
@@ -268,8 +342,9 @@ class Search:
                     self.say(f"  w{wid}: {type(e).__name__}: {e} (restarting the worker)")
                 time.sleep(0.5)
 
-    def score_text(self, text, wdir):
-        """Score of a variant text through the cache; None if it fails to build."""
+    def score_text(self, text, wdir, used=()):
+        """Score of a variant text through the cache; None if it fails to build. `used` names the mutators
+        that produced it (for the per-mutator statistics)."""
         h = hashlib.sha1(text.encode()).hexdigest()
         with self.lock:
             known = self.seen.get(h)
@@ -278,19 +353,47 @@ class Search:
                 return None if known < 0 else known
         try:
             sc, tm, _ = self.ad.evaluate(text, wdir)
-        except BuildFailed:
+        except BuildFailed as e:
+            code, line = first_error(str(e), text)
             with self.lock:
                 self.seen[h] = -1
                 self.fails += 1
                 self.iters += 1
+                for u in used:
+                    self.mut_stats[u]["proposed"] += 1
+                    self.mut_stats[u]["failed"] += 1
+                    fk = self.fail_kinds.setdefault((u, code), [0, line])
+                    fk[0] += 1
             return None
         with self.lock:
             self.seen[h] = sc
             self.iters += 1
             self.timed += 1
+            for u in used:
+                self.mut_stats[u]["proposed"] += 1
+            if self.opts.adapt and used and self.iters >= self.adapted + 32 and getattr(self, "base_wts", None):
+                self.adapted = self.iters
+                self.adapt()
             for k, v in tm.items():
                 self.times[k] = self.times.get(k, 0.0) + v
         return sc
+
+    def write_mut_stats(self):
+        """mutators.csv (per-mutator proposed / failed / accepted / improved) and failures.txt (the most common
+        build-error kinds per mutator, with one sample source line each)."""
+        rows = sorted(self.mut_stats.items(), key=lambda kv: -kv[1]["failed"])
+        nl = "\n"
+        wt = dict(zip(getattr(self, "names", []), getattr(self, "wts", [])))
+        self.write("mutators.csv", "mutator,proposed,failed,fail_rate,refused_by_checks,accepted,improved,final_weight" + nl
+                   + "".join(f"{k},{v['proposed']},{v['failed']},{v['failed'] / max(v['proposed'], 1):.3f},{v['rejected']},"
+                             f"{v['accepted']},{v['improved']},{wt.get(k, 0):.2f}" + nl
+                             for k, v in rows if v["proposed"] or v["rejected"]))
+        kinds = sorted(self.fail_kinds.items(), key=lambda kv: -kv[1][0])
+        self.write("failures.txt", "".join(f"{n:5}  {u:16} {c:8} {line}" + nl for (u, c), (n, line) in kinds[:80]))
+        tot = sum(v["proposed"] for v in self.mut_stats.values())
+        if tot and any(v["failed"] for v in self.mut_stats.values()):
+            worst = [f"{k} {v['failed']}/{v['proposed']}" for k, v in rows[:5] if v["failed"]]
+            self.say("most build failures (mutator failed/proposed): " + ", ".join(worst))
 
     def _cleaner(self, wid):
         rng = random.Random((self.opts.seed if self.opts.seed is not None else time.time_ns()) * 1000 + 500 + wid)
@@ -304,7 +407,7 @@ class Search:
                 with self.lock:
                     self.clean_skips += 1
                 continue
-            sc = self.score_text(self.variant_text(cand), wdir)
+            sc = self.score_text(self.variant_text(cand), wdir, used)
             with self.lock:
                 if sc is not None and sc <= self.best_score and ntok < self.best_tokens:
                     self.best_tree, self.best_tokens, self.best_score = cand, ntok, sc
@@ -327,13 +430,13 @@ class Search:
             if not used or len(all_tokens(cand)) > self.base_tokens * o.max_growth + 30:
                 continue
             text = self.variant_text(cand)
-            sc = self.score_text(text, wdir)
+            sc = self.score_text(text, wdir, used)
             if sc is None:
                 continue
             with self.lock:
                 if sc < self.best_score:
                     for u in used:
-                        self.mut_stats[u][1] += 1
+                        self.mut_stats[u]["improved"] += 1
                     self.best_score = sc
                     self.best_pool = [cand]
                     self.best_text = text
@@ -346,7 +449,7 @@ class Search:
                     self.best_pool.append(cand)
             if sc <= cur_score:
                 for u in used:
-                    self.mut_stats[u][0] += 1
+                    self.mut_stats[u]["accepted"] += 1
                 stale = 0 if sc < cur_score else stale + 1
                 cur, cur_score = cand, sc
             else:

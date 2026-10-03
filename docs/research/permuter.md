@@ -16,11 +16,15 @@ python tools/permuter.py <tu> <va> [--time 600] [--iters N] [--jobs N] [--seed S
 python tools/permuter.py --all-nonmatching [--max-size 0x200] [--time-per 300] [--jobs N] [--apply]
 python tools/permuter.py --list-mutations
 python tools/permuter.py world/trafficmodels 0x1A5880 --weights ternary_if=20,commute=0
+python tools/permuter.py track/gamedata 0x2d530 --out build/permuter_dev --no-adapt --no-precheck
 ```
 
 - `<tu>` can be `src/world/trafficmodels.cpp`, `world/trafficmodels` or just `trafficmodels` if that name is unique.
 - `--jobs` defaults to `os.cpu_count()`. `--restart N` (default 40) sets how many non-improving steps a worker
   takes before it restarts from the best pool. `--report-every S` sets the interval between progress lines.
+- `--out DIR` writes somewhere other than `build/permuter/`, for example to experiment while a batch runs.
+  `--no-precheck` builds every variant without the static checks, and `--no-adapt` keeps the mutator weights
+  fixed. Both exist for comparisons; see [Build failures](#build-failures-type-aware-mutators-2026-10-03).
 - The run stops at `--time`, at `--iters`, or at score 0.
 - Outputs go in `build/permuter/<tu>__<va>/`:
 
@@ -31,6 +35,8 @@ python tools/permuter.py world/trafficmodels 0x1A5880 --weights ternary_if=20,co
   | `best.diff.txt` | The harness side-by-side for the best variant |
   | `history.csv` | Time, iteration and best score |
   | `log.txt`, `result.json` | The run log, and the start and best scores, counts and cycle timings |
+  | `mutators.csv` | Per mutator: variants built, build failures, failure rate, variants the static checks refused, accepted, improved the best, final adaptive weight |
+  | `failures.txt` | The most common build errors per mutator (error code and the offending source line) |
   | `w<N>/` | Each worker's private TU copy, objects and DLL |
   | `common/` | The driver and stand-in objects and `support.lib`, built once per run |
 
@@ -52,7 +58,9 @@ or the XBE:
 | Module | What it does |
 |---|---|
 | `cparse.py` | Lexer, light statement tree, renderer, expression helpers (operand spans by precedence, negation, postfix chains) |
-| `mutate.py` | The weighted mutators (`MUTATORS`), plus a type database grepped from headers for typing new temporaries |
+| `typeinfo.py` | Type database grepped from headers (classes with fields, methods and bases; globals; function return types; typedefs) and the expression typer (`Ctx.guess`) |
+| `mutate.py` | The weighted mutators (`MUTATORS`) |
+| `check.py` | Static checks run on a mutated tree before it is built |
 | `source.py` | Finds a function definition after an anchor, parses its signature |
 | `search.py` | The `Adapter` interface and the hill-climbing `Search` |
 
@@ -85,8 +93,13 @@ the TU as it is and the re-rendered body. It reports both scores if they differ.
 
 **Search.** Each worker repeats one step:
 1. Take its current tree and apply 1–3 weighted random mutations.
-2. Render the tree and skip duplicates (a SHA-1 cache of every variant tried).
-3. Compile, link and score.
+2. Run the static checks (`check.py`). If they refuse the tree, throw it away and mutate again, up to 8 times,
+   without building anything.
+3. Render the tree and skip duplicates (a SHA-1 cache of every variant tried).
+4. Compile, link and score.
+
+Every 32 built variants, the mutator weights are recomputed from each mutator's record (adaptive weights; see
+below).
 
 A variant that fails to compile or link is discarded and counted. A worker accepts a variant whose score is
 **equal or better** than its current one, so the search can drift across neutral changes. A strictly better
@@ -146,9 +159,29 @@ codes are unchanged.
 | `access_simplify` | 2 | The reverse: `(*p).f` → `p->f`, `*(X + i)` → `X[i]`, `(X + 0)` → `X` |
 | `drop_unused` | 1 | Delete a local that is never read (when its initialiser has no call) |
 
-New temporaries are typed from parameters and locals, then from a database of field, global and
-function-return types grepped from `include/**/*.h` and the TU. When a name has several candidate types, the
-choice is random, weighted by frequency. Wrong guesses usually fail to compile and are discarded.
+New temporaries get the expression's declared type when it can be worked out, and otherwise the mutation isn't
+made. There is no fallback to `int`, and no `auto`, which VC 7.1 lacks. The typer (`Ctx.guess` in
+`typeinfo.py`) works in this order:
+1. It reuses the declaration text of a local initialised from the same expression.
+2. It uses the type of a parameter or local, including arrays and multi-declarator declarations.
+3. For a member, it looks the field up in the object's class and that class's bases. It follows typedef
+   aliases, and the implicit `this` in member functions.
+4. It uses the return type of a method or function.
+5. It types casts, `&` and `*`, indexing, pointer arithmetic (a pointer minus a pointer is `int`), comparisons
+   (`bool`), arithmetic and literals.
+6. A bare-name lookup over all fields and globals is the last resort. It is used only when one type has at
+   least 75% of the votes.
+
+Fields of a const object come out const, so `&rb->progress` is typed `const CRaceProgress *`. Several mutators
+use the typer as a guard:
+- `cast_toggle` casts only arithmetic operands, and never to `float` next to a pointer. It removes only
+  arithmetic casts, because pointer casts carry meaning.
+- `chain_assign` merges two stores only when both targets have known, compatible types.
+- `introduce_temp` changes the type at random only among arithmetic types.
+- `const_toggle` adds `const` only to an initialised non-pointer local that is never written.
+
+Expression mutators see only the initialiser of a declaration (`cparse.InitSlot`). Before this fix they also
+"commuted" the `*` in `UTF16 *last` and cast the declaration head, as in `(char) UTF16 *last`.
 
 **What it can't reach.** The permuter only changes the function body. It can't change:
 - the signature, headers, stand-ins or driver;
@@ -182,8 +215,14 @@ disk:
   2.2 s, because it rebuilds the 18 CRT stubs and every driver object each time.
 - **Throughput saturates at about 14–18 variants/s** (about 50–60k an hour) from 12 workers up. Smaller TUs,
   such as `trafficmodels`, reach 18–28/s.
-- About 15–25% of variants fail to compile, mostly from badly typed temporaries. Small functions saturate
-  quickly: on 0x2AEA0, 1493 of 4057 proposals were duplicates.
+- Before 2026-10-03, 20–50% of variants failed to compile. With the type-aware mutators it is 0–4%; see
+  below. Small functions saturate quickly: on 0x2AEA0, 1493 of 4057 proposals were duplicates, and on 0x2D530
+  942 of 1387.
+- **A `/Zs` (syntax-only) pre-compile doesn't pay.** On `vehicle_011` under load, `/Zs` takes about 0.19–0.2 s
+  against 0.45–0.7 s for the full `/c /GL` compile, and the link adds about 0.5 s on top. Under `/GL`, the
+  compile step is mostly the front end anyway, and a failing variant never reaches the link. So `/Zs` would add
+  about 0.2 s to every good variant to save about 0.3 s on each bad one. It only breaks even at a failure rate
+  of about 40%, and the rate is now a few percent. The static checks in `check.py` cost microseconds instead.
 
 ## Validation (2026-10-03, seed 1, 24 workers)
 
@@ -236,3 +275,86 @@ the permuter can't make.
 The first 0x1BC250 run lost 3 of its 24 workers to `PermissionError` on the TU copy, because a scanner holds
 freshly written files on Windows. The adapter now retries the write, and a worker that hits an unexpected
 error restarts instead of dying.
+
+## Build failures: type-aware mutators (2026-10-03)
+
+Batch runs reported 30–50% compile failures, for example 1847 of 3834 variants on 0x1B2DF0 and 1692 of 4260 on
+0x2D530. The new `mutators.csv` and `failures.txt` outputs showed where they came from:
+
+| Cause | Example (`failures.txt`) | Fix |
+|---|---|---|
+| Expression mutators edited declaration heads | `last *UTF16 = dst + size - 1;` (C2065), `(char) UTF16 *last` | `InitSlot`: declarations expose only their initialiser |
+| Temporaries typed `void`, or by a same-named function elsewhere | `void tmp0 = SeriesAbort();`, `char *tmp0 = LoadStage(0);` | Class-aware method lookup; `void` and unknown types refuse the mutation |
+| The 8% random retype picked a pointer type | `int tmp0 = dst;`, `float tmp0 = last;` | Retype only among arithmetic types |
+| `*` inside a cast taken as an operator | `*(const * CRacer *) a` (C2146) | `binary_flags` skips cast type tokens |
+| Casts on pointers | `dst < (unsigned char) last` (C2446), `size + dst - (float) 1` | Typed `cast_toggle` |
+| `const` on written or uninitialised locals | `*last = 0;` (C2166), `const int tmp0;` (C2734) | `const_toggle` guard, and a static check |
+| A chained store across types | `LB_NEWARG(client) = LB_NEWCB(client) = 0;` (C2440) | `chain_assign` needs both types known and compatible |
+| An inlined cast bound to the following `->` | `(CLobbyClient *) user->m_failed = true;` (C2227) | `inline_local` parenthesises a non-chain initialiser |
+| A while→for loop moved a declaration into the for scope while it was still used after the loop | `*last = 0;` (C2065) | `loop_form` keeps it out |
+| A broken signature (see below) left the parameters untyped | `int tmp0 = dst;` | `Func.signature` skips code before the definition; `__int64` returns are kept |
+
+**Static checks** (`check.py`) refuse a tree, before it is built, for any of these:
+- unbalanced brackets;
+- a function-body local used outside its scope or before its declaration;
+- a name declared twice in one scope;
+- an initialised declaration jumped over by a `case` label or a forward `goto`;
+- a const local that is written, or declared without an initialiser;
+- `return` with or without a value against the return type;
+- `break` or `continue` outside a loop.
+
+Names that might be globals or fields aren't tracked, so they are never refused: that covers names from the
+type database, the class and its bases, and identifiers in the TU before the function. Over all 1645 annotated
+bodies in `src/`, the checks refuse none of the originals. If they refused the original body, the search would
+turn them off for that run and log why.
+
+On an offline sample (425 functions, 4 tries per mutator each, nothing compiled), the checks refused 2–4% of
+`introduce_temp`, `cache_member`, `swap_adjacent`, `move_stmt` and `reorder_decls` results. Almost all of those
+were declarations placed inside a `switch` before a later `case`, or uses moved above their declaration. In
+the validation runs below they refused nothing, because the typed mutators had already stopped producing those
+shapes. They are a safety net.
+
+**Adaptive weights.** Every 32 built variants, each mutator's weight becomes
+
+    base weight × max(0.1, Laplace-smoothed build-success rate) × min(3, 1 + 30 × improvements / (built + 10))
+
+A variant that fails blames every mutator that produced it, and refused variants don't count. The weights at
+the end of a run are in `mutators.csv`. With failures now rare, the improvement bonus does most of the work.
+In the 0x14FC30 run, `introduce_temp` (3 improvements) ended at weight 13.9 against its base of 8.
+
+### Validation
+
+The runs used seed 1, 120 s, `--jobs 4` and `--cleanup 0`. "Before" was the previous core, with only the
+statistics added. Both ran while a 24-worker batch was using the same machine, so their variants/s numbers
+(1.4–4.1) are dominated by the load and can't be compared. The failure rates can.
+
+| VA | TU | Before: failed / built | Best | After: failed / built | Best |
+|---|---|---|---|---|---|
+| 0x1B2DF0 | `cg1/string/string_001` | 230 / 554 (41.5%) | 8 → 8 | 0 / 175 (0%) | 8 → 8 |
+| 0x2D530 | `track/gamedata` | 122 / 259 (47.1%) | 4 → 4 | 0 / 182 (0%) | 4 → 4 |
+| 0x18E860 | `vehicle/vehicle_011` | 60 / 214 (28.0%) | 6 → 6 | 0 / 321 (0%) | 6 → 6 |
+| **total** | | **412 / 1027 (40.1%)** | | **0 / 678 (0%)** | |
+| 0x1BC310 | `cg1/online/C_vt_003AC6F8` | 70 / 357 (19.6%) | 26 → 26 | 16 / 435 (3.7%) ¹ | 26 → 23 |
+| 0x14FC30 | `audio/audio_015` | 97 / 495 (19.6%) | 22 → 13 | 0 / 417 (0%) | 22 → 11 |
+
+¹ Measured before the `chain_assign` and `inline_local` fixes; all 16 failures came from those two shapes. A
+60 s re-run after the fixes, with seed 2, built 166 variants with 0 failures and reached 26 → 22.
+
+An earlier "after" round, before the cast-operator and `loop_form` fixes, gave 15/473 (3.2%), 0/445 and 13/250
+(5.2%) on the first three rows.
+
+None of the three required functions moved its best score in 120 s, before or after:
+- 0x2D530 is a whole-program difference: "as 0x2D510", which already matches in its harness.
+- 0x18E860 is a load-order difference that no body rewrite here reaches.
+- 0x1B2DF0 never was a valid target; see the next paragraph.
+
+On the two larger functions, the after runs did as well or better: 0x1BC310 went 26 → 23 where it had stayed at
+26, and 0x14FC30 reached 11 against 13.
+
+**A wrong-function bug (0x1B2DF0 and six others).** `// FUNCTION: 0x001b2df0 … HEADER_INLINE(void WStrCpy(…))`
+has no body in the TU, so the permuter took the next body after the annotation, which is `WStrNCpy`, an already
+matching function. It mutated that body while scoring `WStrCpy`'s code, so the score could never move. The
+batch spent 300 s on it, and the same happened for 0x152B00, 0x340E0, 0x1587E0, 0x11D90, 0x13D10 and 0x11900,
+7 of the 344 batch targets. The adapter now refuses an annotation that is followed by another `// FUNCTION:`
+annotation before the next body. The batch reports these as errors. The validation row above for 0x1B2DF0
+measures failure rates on `WStrNCpy`'s body, and is still a fair before/after comparison of the mutators.

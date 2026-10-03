@@ -85,7 +85,13 @@ class B3Adapter(Adapter):
         return open(self.src, encoding="utf-8", newline="").read()
 
     def anchor(self, text):
-        return annotation(text, self.va).end()
+        end = annotation(text, self.va).end()
+        brace = text.find("{", end)
+        if re.search(r"//\s*FUNCTION:", text[end:brace if brace >= 0 else len(text)]):
+            # e.g. `HEADER_INLINE(...)`: the body lives in a header, and the next body in the TU belongs to
+            # another function
+            raise SystemExit(f"{self.va:#x}: no body follows its annotation (defined in a header or by a macro)")
+        return end
 
     def type_sources(self):
         return glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True) + [self.src]
@@ -176,8 +182,8 @@ class B3Adapter(Adapter):
         return True
 
 
-def outdir_for(tu, va):
-    return os.path.join(OUT, f"{tu.replace('/', '__')}__{va:#x}")
+def outdir_for(tu, va, out=None):
+    return os.path.join(out or OUT, f"{tu.replace('/', '__')}__{va:#x}")
 
 
 def nonmatching_targets(max_size):
@@ -215,6 +221,9 @@ def main():
     ap.add_argument("--all-nonmatching", action="store_true", help="batch over every NONMATCHING function, smallest first")
     ap.add_argument("--max-size", default="0x200", help="batch: largest function size (functions.csv), default 0x200")
     ap.add_argument("--time-per", type=float, default=300, help="batch: seconds per function (default 300)")
+    ap.add_argument("--out", help="output directory (default build/permuter)")
+    ap.add_argument("--no-precheck", action="store_true", help="build every variant (skip the static checks)")
+    ap.add_argument("--no-adapt", action="store_true", help="fixed mutator weights (no adaptive re-weighting)")
     ap.add_argument("--list-mutations", action="store_true")
     a = ap.parse_args()
     if a.list_mutations:
@@ -223,22 +232,29 @@ def main():
         return
     opts = Options(time=a.time_per if a.all_nonmatching else a.time, iters=a.iters, jobs=a.jobs, seed=a.seed,
                    restart=a.restart, weights=a.weights, report_every=a.report_every, apply=a.apply,
-                   cleanup=a.cleanup)
+                   cleanup=a.cleanup, precheck=not a.no_precheck, adapt=not a.no_adapt)
     if a.all_nonmatching:
         targets = nonmatching_targets(int(a.max_size, 0))
         print(f"{len(targets)} NONMATCHING functions <= {a.max_size}, {a.time_per:.0f}s each")
-        os.makedirs(OUT, exist_ok=True)
+        out = a.out or OUT
+        os.makedirs(out, exist_ok=True)
         cols = ["va", "tu", "size", "start_score", "best_score", "matched", "iterations", "compile_failures",
                 "seconds", "error"]
         rows = []
+        summ = os.path.join(out, "summary.csv")
+        if os.path.exists(summ):        # resume: keep finished rows, skip their functions
+            rows = list(csv.DictReader(open(summ, newline="")))
+        done = {int(r["va"], 16) for r in rows}
         for sz, va, tu in targets:
+            if va in done:
+                continue
             try:
-                r = Search(B3Adapter(tu, va), outdir_for(tu, va), opts).run()
+                r = Search(B3Adapter(tu, va), outdir_for(tu, va, a.out), opts).run()
             except (SystemExit, ValueError) as e:
                 r = dict(error=str(e)[:200])
             r.update(va=f"{va:#x}", tu=tu, size=sz, matched="yes" if r.get("matched") else "no")
             rows.append(r)
-            with open(os.path.join(OUT, "summary.csv"), "w", newline="") as f:
+            with open(os.path.join(out, "summary.csv"), "w", newline="") as f:
                 w = csv.DictWriter(f, cols, extrasaction="ignore")
                 w.writeheader()
                 w.writerows(rows)
@@ -248,7 +264,7 @@ def main():
         ap.error("give <tu> <va>, --all-nonmatching or --list-mutations")
     tu = resolve_tu(a.tu)
     va = int(a.va, 16)
-    r = Search(B3Adapter(tu, va), outdir_for(tu, va), opts).run()
+    r = Search(B3Adapter(tu, va), outdir_for(tu, va, a.out), opts).run()
     sys.exit(0 if r.get("matched") else 1)
 
 
