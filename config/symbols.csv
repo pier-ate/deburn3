@@ -1720,3 +1720,17 @@ address,name,kind,convention,confidence,source,notes
 0x00178AA0,CAIPathState::GetDirection,function,custom(ecx eax),medium,n1_ai,returns +0x70 or +0x10 by +0x151
 0x0060EA2C,g_roadSegs,data,,medium,n1_ai,8-byte CRoadSeg table (id, track ptr) inside g_entityMgr
 0x0040A8C0,g_vecUp,data,,medium,n1_ai,(0,1,0,0)
+0x00054610,CStrikeIcon::IsDone,func,"this=eax ret int",medium,src/hud/strikeout.cpp,MATCH
+0x00056550,StrikeIconRunning,func,"cdecl stack icon",medium,src/hud/strikeout.cpp,MATCH
+0x00054B20,CStrikeWidget::Update,func,"slot 0 ret 4",medium,src/hud/strikeout.cpp,MATCH
+0x00054C30,CStrikeWidget::SetFade,func,"slot 1 ret 0x10",medium,src/hud/strikeout.cpp,MATCH
+0x00054C60,CStrikeWidget::Slot2,func,"slot 2 ret 0xc",medium,src/hud/strikeout.cpp,MATCH
+0x00054B50,CStrikeWidget::Tick,func,"this=eax dt stack ret 4",medium,src/hud/strikeout.cpp,MATCH
+0x00054BF0,CStrikeWidget::FindAward,func,"this=eax",medium,src/hud/strikeout.cpp,NONMATCHING
+0x00054700,CStrikeWidget::Refresh,func,"this=edi",low,src/hud/strikeout.cpp,not decompiled
+0x00056120,CStrikeIcon::Advance,func,"this=eax dt=xmm0",medium,src/hud/strikeout.cpp,MATCH
+0x000561A0,CStrikeIcon::Free,func,"this=esi",medium,src/hud/strikeout.cpp,MATCH
+0x00058380,CBarWidget::Update,func,"slot 0 ret 4",medium,src/hud/hud_012.cpp,NONMATCHING
+0x00057040,StepBarWidget,func,"stdcall widget dt ret 8",low,src/hud/hud_012.cpp,not decompiled
+0x000585B0,CBarWidget::Refresh,func,"this=esi dt stack ret 4",low,src/hud/hud_012.cpp,not decompiled
+0x00389160,g_awardRows,data,,medium,src/hud/strikeout.cpp,0xCE rows of 4 bytes (table accessed from base 0x38915C)
