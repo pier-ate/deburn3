@@ -20,12 +20,13 @@ extern "C" int __cdecl _purecall() { return 0; }
 
 #ifdef FLOWSCR_818F0
 // 0x818F0 C_vt_003ABEB4::Show: this in EAX (kept in ESI), caller-pop, calls out.
-void C_vt_003ABEB4::Show()
+bool C_vt_003ABEB4::Show()
 {
     g_fsSink[0] = (int)this;
     g_fsClob();
     g_fsSink[1] = (int)this;
     g_fsSink[2] = (int)this + 1;
+    return true;
 }
 #endif
 

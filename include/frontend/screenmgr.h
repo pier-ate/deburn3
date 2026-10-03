@@ -436,10 +436,14 @@ class C_vt_003ABEB4 : public CScreen
 public:
     void Slot0();
     void Slot1();
-    void Show();                        // 0x818F0 (this in EAX): becomes the current screen
+    bool Show();                        // 0x818F0 (this in EAX): becomes the current screen
+    void Func_82010();                  // 0x82010 (this ESI)
 private:
     char m_data[0x72c];
 };
+// 0x82290: refreshes the five visible goal names and texts of a C_vt_003ABEB4 (screen on the
+// stack, ret 4).
+void __stdcall RefreshGoalTexts(C_vt_003ABEB4 *screen);
 
 // size <= 0x4cc
 class C_vt_003ABEBC : public CScreen
@@ -807,6 +811,8 @@ class C_vt_003ABFEC : public CScreen
 public:
     void Slot0();
     void Slot1();
+    bool PollPrompt();                  // 0x780D0 (tail-called by Slot0 phase 0; ignores this)
+    void Func_78160();                  // 0x78160 (this EAX; Slot0 phase 1)
 private:
     char m_data[0x50];
 };
@@ -845,6 +851,7 @@ class C_vt_003AC004 : public CScreen
 public:
     void Slot0();
     void Slot1();
+    bool AllGoalsMet();                 // 0x828C0 (this EAX): all five goals of group m_data[0] done
 private:
     char m_data[0xc];
 };

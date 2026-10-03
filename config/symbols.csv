@@ -1881,3 +1881,13 @@ address,name,kind,convention,confidence,source,notes
 0x001043B0,CNetMsgBlob::Post,function,custom(EAX=this EDX=size; ret 8),medium,p2_net,type 0x13 blob message
 0x000FE170,HandleSnapBlock,function,cdecl,medium,p2_net,snapshot block receive handler (msg unused session)
 0x000FE1E0,HandleMark,function,cdecl,medium,p2_net,sets player+0x4F5 (unused msg session)
+0x000780D0,C_vt_003ABFEC::PollPrompt,func,thiscall,likely,src/frontend/screens/C_vt_003ABFEC.cpp,"this unused; tail-called from Slot0"
+0x000782C0,C_vt_003ABFEC::Slot0,func,thiscall,matched,src/frontend/screens/C_vt_003ABFEC.cpp,
+0x00078160,C_vt_003ABFEC::Func_78160,func,"this=eax",guess,,"phase 1 of Slot0; not decompiled"
+0x000817D0,FormatCountText,func,cdecl,matched,src/frontend/screens/screens_021.cpp,"FormatInt of text 0x3B4; value address-taken"
+0x00081800,FormatDistanceText,func,"dst=esi",likely,src/frontend/screens/screens_021.cpp,"NONMATCHING store placement; metres on stack"
+0x00081BB0,FormatGoalText,func,"goal=ecx mode=edx out=stack caller-pop",likely,,"not decompiled; goal text formatter"
+0x00082010,C_vt_003ABEB4::Func_82010,func,"this=esi",guess,,"not decompiled; called by Show"
+0x00082290,RefreshGoalTexts,func,stdcall,matched,src/frontend/screens/screens_021.cpp,"fills 5 goal rows of C_vt_003ABEB4"
+0x000828C0,C_vt_003AC004::AllGoalsMet,func,"this=eax",matched,src/frontend/screens/screens_021.cpp,
+0x003EAF58,g_goalNameIds,data,,likely,disasm,"30 text ids (0x4D7,0x4B0..); s_itemArg+0x24"
