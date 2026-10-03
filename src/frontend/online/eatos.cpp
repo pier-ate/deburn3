@@ -5,12 +5,12 @@
 #include <string.h>
 #include "frontend/online/screens_eatos.h"
 
-// FUNCTION: 0x0008dc60 ?Init@SEaEntry@@ (NONMATCHING: same stores and registers, but the game loads the flag byte after the first store (mov dl,[esp+8]) where the compiler hoists the load; tried: store orders x3, flag as bool/unsigned char/int/short)
+// FUNCTION: 0x0008dc60 ?Init@SEaEntry@@
 void SEaEntry::Init(int textId, char flag, int v)
 {
     text = g_textBank->strings[textId];
-    m_0e = flag;
     m_08 = 0;
+    m_0e = flag;
     m_0c = 0;
     kind = 6;
     value = v;

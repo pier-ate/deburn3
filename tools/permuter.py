@@ -224,6 +224,8 @@ def main():
     ap.add_argument("--out", help="output directory (default build/permuter)")
     ap.add_argument("--no-precheck", action="store_true", help="build every variant (skip the static checks)")
     ap.add_argument("--no-adapt", action="store_true", help="fixed mutator weights (no adaptive re-weighting)")
+    ap.add_argument("--apply-matches", action="store_true",
+                    help="apply the exact matches recorded in summary.csv (no new search; regression-checked)")
     ap.add_argument("--list-mutations", action="store_true")
     a = ap.parse_args()
     if a.list_mutations:
@@ -260,8 +262,25 @@ def main():
                 w.writerows(rows)
         print(f"{sum(r['matched'] == 'yes' for r in rows)}/{len(rows)} matched; build/permuter/summary.csv")
         return
+    if a.apply_matches:
+        # apply stored exact matches (match.cpp from earlier runs) without searching again; each is
+        # re-checked with the TU's harness and restored on any regression
+        summ = os.path.join(a.out or OUT, "summary.csv")
+        for r in csv.DictReader(open(summ, newline="")):
+            if r["matched"] != "yes" or r.get("error"):
+                continue
+            va, tu = int(r["va"], 16), r["tu"]
+            mp = os.path.join(outdir_for(tu, va, a.out), "match.cpp")
+            if not os.path.exists(mp):
+                continue
+            ad = B3Adapter(tu, va)
+            if "NONMATCHING" not in annotation(ad.source(), va).group():
+                print(f"{tu} {va:#x}: already applied")
+                continue
+            ad.apply(open(mp, encoding="utf-8").read(), lambda m: print(f"{tu} {va:#x}: {m}"))
+        return
     if not a.tu or not a.va:
-        ap.error("give <tu> <va>, --all-nonmatching or --list-mutations")
+        ap.error("give <tu> <va>, --all-nonmatching, --apply-matches or --list-mutations")
     tu = resolve_tu(a.tu)
     va = int(a.va, 16)
     r = Search(B3Adapter(tu, va), outdir_for(tu, va, a.out), opts).run()

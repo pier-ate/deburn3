@@ -154,13 +154,11 @@ CVehicleClass *FindEventClass(int event)
     return 0;
 }
 
-// FUNCTION: 0x00158050  (NONMATCHING: allocation. The original loads the entry's low word first and keeps the high word in ECX (n then stays in EDX); this build loads the high word into EDX first and takes n in ESI)
+// FUNCTION: 0x00158050
 CgsID GetEventMember(int event, int n)
 {
     CgsID entry = g_events[event];
-    if (entry < kNumEventGroups)
-        return g_eventGroups[(int)entry][n];
-    return entry;
+    return (kNumEventGroups > entry) ? g_eventGroups[entry][n] : entry;
 }
 
 // FUNCTION: 0x00158080  (NONMATCHING: event arrives in EAX here, ECX in the original; the rest is the same code with EAX/ECX swapped. Parameter order and the GetEventMember shapes did not change it)

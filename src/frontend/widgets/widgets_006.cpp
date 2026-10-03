@@ -28,15 +28,25 @@ CgsID C_vt_003AB4D0::SelectedId()
     return EventFirstId(index);
 }
 
-// FUNCTION: 0x000e2840  (NONMATCHING: the game writes the result with `sete al` over the index register; here `xor ecx,ecx; sete cl; mov al,cl`)
+// FUNCTION: 0x000e2840
 bool C_vt_003AB4D0::IsSelectedLocked()
 {
     int index = m_entries[g_widgetMgr.m_w0070.m_sel].index;
-    if (index == -1)
+    if (-1 == index) {
         return false;
-    if (!m_isVehicle)
-        return g_eventUnlocked[index] == 0;
-    return g_unlocked[index] == 0;
+    }
+    if (!m_isVehicle) {
+        if (0 == (g_eventUnlocked[index])) {
+            return true;
+        } else {
+            return false;
+        }
+    }
+    if (g_unlocked[index]) {
+        return false;
+    } else {
+        return true;
+    }
 }
 
 // FUNCTION: 0x000e2880  (NONMATCHING: frame, stores and blocks line up; register homes differ (this EDI / root ESI swapped, list on the stack) because the 0x1C19A0 SetImage stand-in takes pivot in ESI, not EDI, so SetupArrow's `which` can't stay in ESI)

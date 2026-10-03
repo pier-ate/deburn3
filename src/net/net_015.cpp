@@ -6,25 +6,33 @@
 static int s_sortPivot = -1;    // 0x003EBDB0
 
 // qsort callback (address taken, so cdecl).
-// FUNCTION: 0x000FEDB0  (NONMATCHING: block layout only. The original makes each early `return`
+// FUNCTION: 0x000FEDB0
 // the fall-through of its test, `return -1`/`return 1` shared by the later tests through
 // backward jumps; VC here moves them to the end. Same instructions otherwise; ~13 shapes tried,
 // see docs/research/wave1-net.md)
 static int ComparePlayerIds(const void *pa, const void *pb)
 {
-    int a = *(const int *)pa;
-    if (a == s_sortPivot)
+    int a = *(const int *) pa;
+    if (a == s_sortPivot) {
         return -1;
-    int b = *(const int *)pb;
-    if (b == s_sortPivot)
+    }
+    int b = *(const int *) pb;
+    if (b == s_sortPivot) {
         return 1;
-    if (a > s_sortPivot && b < s_sortPivot)
-        return -1;
-    if (a < s_sortPivot && b > s_sortPivot)
+    }
+    if (a > s_sortPivot) {
+        if (b < s_sortPivot) {
+            return -1;
+        }
+    }
+    if (a < s_sortPivot && b > s_sortPivot) {
         return 1;
-    if (a < b)
-        return -1;
-    return a > b;
+    } else {
+        if (a < b) {
+            return -1;
+        }
+        return a > b;
+    }
 }
 
 // FUNCTION: 0x000FEDF0

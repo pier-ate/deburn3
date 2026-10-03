@@ -21,17 +21,21 @@ void COnlineScreen3ABF84::Slot3(int arg)
     Refresh();
 }
 
-// FUNCTION: 0x00096b60 ?CompareOnlineRows@@ (NONMATCHING the shared `return 1` block: the game puts it before the score compare and jumps back to it, ours puts it after; tried: nested ifs, ||, locals, split compares)
+// FUNCTION: 0x00096b60 ?CompareOnlineRows@@
 int __cdecl CompareOnlineRows(const void *a, const void *b)
 {
-    const SOnlineBoardRow *rowA = (const SOnlineBoardRow *)a;
-    const SOnlineBoardRow *rowB = (const SOnlineBoardRow *)b;
-    if (!rowB->m_used)
+    const SOnlineBoardRow *rowA = (const SOnlineBoardRow *) a;
+    const SOnlineBoardRow *rowB = (const SOnlineBoardRow *) b;
+    if (!rowB->m_used) {
         return -1;
-    if (!rowA->m_used)
+    }
+    if (!rowA->m_used) {
         return 1;
-    int sa = rowA->m_score, sb = rowB->m_score;
-    if (sa < sb)
-        return 1;
-    return (sa <= sb) - 1;
+    } else {
+        int sa = rowA->m_score, sb = rowB->m_score;
+        if (sa < sb) {
+            return 1;
+        }
+        return (sa <= sb) - 1;
+    }
 }
