@@ -20,6 +20,12 @@ Optional, when a rule needs its evidence or you are doing research: docs/DECOMP_
 - **Rules worth keeping** go into docs/research/ltcg-matching.md or ltcg-conventions.md, citing the evidence (addresses, harness cases), and as one line in docs/RULES.md.
 - Never run git. Scratch files go under build/agent_<task>/. A harness MATCH is per-function evidence only. Never call anything "byte-identical"; only the final full-link SHA-1 proves that.
 
+## Budget
+Stop at about 120 tool calls, even if unfinished. A long context makes every later call expensive (see
+docs/research/inference-cost.md), and esc5 ran to 270 calls and a 500k-token context. Aim first for the rule
+plus 3 validated cases; leave applying the rule across the codebase to cheap batch agents. Run the full
+progress.py at most twice (start and end), in the foreground.
+
 ## Deliverable
 Write the report as plain text to `build/reports/<task name>.txt` (create the directory if needed).
 It's a working file, not documentation; the coordinator files it under docs/research/. It holds:
