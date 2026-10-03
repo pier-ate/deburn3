@@ -2055,3 +2055,18 @@ address,name,kind,convention,confidence,source,notes
 0x001F5A30,RwHandleRelease,function,cdecl,low,p6_cg1,
 0x001F9400,RwStreamGetState,function,cdecl,low,p6_cg1,
 0x001F9220,RwStreamGetInfo,function,cdecl,low,p6_cg1,"fills {value,mode=3,level,flag=1}"
+0x00087600,CMaskScreenView::Func_87600,func,"this=edi flag=stack ret 4",unverified,p5_fs,mask-screen update (jump table at 0x877A4)
+0x000877D0,ScreenSetMask,func,"screen=eax mask=stack ret 8",nonmatching,p5_fs,stores mask/flags then RefreshButtons; missing push ecx
+0x00087830,Func_87830,func,"no args",matched,p5_fs,
+0x00087860,CMaskScreenView::RefreshButtons,func,"this=eax",matched,p5_fs,
+0x00087900,CMaskScreenView::Init,func,"this=ebx a=al list=ecx id=stack ret 4",unverified,p5_fs,aligned frame; calls MakeCurrent 0x6FC90
+0x00087AD0,CMaskScreenView::Func_87AD0,func,"this=eax list=ecx a=stack ret 4",matched,p5_fs,
+0x00087B40,CMaskScreenView::Func_87B40,func,"this=eax list=ecx a=stack ret 4",matched,p5_fs,
+0x00087BA0,CMaskScreenView::Func_87BA0,func,"this=eax a,list=stack ret 8",matched,p5_fs,
+0x00087C30,CMaskScreenView::PromptConfirm,func,"this=eax",matched,p5_fs,
+0x00087CB0,CMaskScreenView::PromptSelect,func,"this=eax",matched,p5_fs,
+0x00088720,Func_88720,func,"no args",matched,p5_fs,leave-screen (phase 3) + start sound
+0x000892F0,CompareSortRecords,func,"cdecl a b",matched,p5_fs,qsort callback (valid byte +0, float key +8)
+0x00088CC0,C_vt_003ABEA4::Slot0,func,"this=ecx virtual",matched,p5_fs,shared with C_vt_003ABF04 slot 0
+0x0007BDD0,FormatBankText,func,"cdecl variadic",matched,p5_fs,text id 0x3B5 via 0x7CC90
+0x0007CC90,FormatTextArgs,func,"args=eax out fmt rest=stack cdecl",unverified,p5_fs,formats with integer arg array
