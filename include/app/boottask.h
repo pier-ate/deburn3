@@ -1,0 +1,46 @@
+// The boot / front-end loader task (vtable 0x3A9154, g_race+0x2D0F0; src/app/boottask.cpp,
+// config/tu_split.csv tu 4, 0x114E0-0x13B20). A CTaskLink (include/app/racetask.h) with a nested
+// member object at +0x1D0 (its own vtable) and a start-up step at +0x244.
+// Also holds the controller helpers that head the TU (0x12200-0x12580): the online-lobby pad
+// reads, which are CPad::Value calls on the active online player's pad (g_onlinePlayers is the
+// array of CPad, stride 0x188).
+#ifndef APP_BOOTTASK_H
+#define APP_BOOTTASK_H
+
+#include "app/racetask.h"
+
+// The nested member at +0x1D0: four virtual slots (placeholder names); size 0x74.
+class CBootSub
+{
+public:
+    virtual void Slot0();               // slot 0: called by Reset
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();               // slot 3: called by Stop
+    char m_pad04[0x74 - 4];
+};
+
+// 0x3A9154
+class CBootTask : public CTaskLink
+{
+public:
+    virtual void Reset();               // 0x00012760
+    virtual bool Start();
+    virtual void Update();
+    virtual void Render();
+    virtual void Stop();                // 0x00013AD0
+    virtual void Slot7();
+
+    char     pad1c4[0x1D0 - 0x1C4];
+    CBootSub m_sub;                     // +0x1D0
+    int      m_step;                    // +0x244 start-up step (1 after Reset, 0x18 after Stop)
+};
+
+// Online-lobby pad reads (the active online player's pad; each notes activity like CPad::Value).
+float OnlinePadValue26();               // 0x00012580 (the caller ignores the value)
+bool  OnlinePadAxis0Active();           // 0x00012200 (|value| >= 0.3)
+bool  OnlinePadAxis21Active();          // 0x00012280
+bool  OnlinePadAxis20Active();          // 0x00012300
+bool  OnlinePadAxis19Active();          // 0x00012380
+
+#endif

@@ -1,0 +1,45 @@
+// Harness driver for src/app/boottask.cpp: the boot task's Reset/Stop through its vtable (the
+// task base pointer) and the online pad reads.
+#include "game/input.h"
+#include "app/boottask.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+
+COnlinePlayerInput g_onlinePlayers[4];  // 0x004AE724
+signed char g_onlineActivePlayer;       // 0x004AED45
+volatile float g_timeNow;               // 0x004AE200
+int g_raceStartDelay;                   // 0x003FA648
+volatile int g_sink;
+volatile float g_fsink;
+
+CBootTask g_bootTask;
+CTaskLink *volatile g_task = &g_bootTask;
+
+// Stand-ins for the other slots (their bodies are elsewhere in the original).
+void CBootSub::Slot0() { g_sink = 0; }
+void CBootSub::Slot1() { g_sink = 1; }
+void CBootSub::Slot2() { g_sink = 2; }
+void CBootSub::Slot3() { g_sink = 3; }
+bool CBootTask::Start() { return true; }
+void CBootTask::Update() {}
+void CBootTask::Render() {}
+void CBootTask::Slot7() {}
+bool CTaskLink::IsFinished() { return false; }
+int CTaskLink::GetLapCount() { return 0; }
+bool CTaskLink::StartRace() { return true; }
+
+extern "C" __declspec(dllexport) void HarnessEntry(int i)
+{
+    CTaskLink *t = g_task;
+    t->Reset();
+    t->Stop();
+    // 0x12fa5, 0x12fe1, 0x13035, 0x13051, 0x12937: results used as booleans
+    g_fsink = OnlinePadValue26();
+    if (OnlinePadAxis19Active())
+        g_sink = 1;
+    if (OnlinePadAxis20Active())
+        g_sink = 2;
+    if (OnlinePadAxis21Active())
+        g_sink = 3;
+    if (OnlinePadAxis0Active())
+        g_sink = 4;
+}

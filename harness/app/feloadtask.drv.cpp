@@ -1,0 +1,155 @@
+// Harness driver for src/app/feloadtask.cpp. Callee stand-ins are here; the state machine ones are
+// in feloadtask.statemachine.cpp.
+#include <xtl.h>
+#include "common/conv.h"
+#include "common/pin.h"
+#include "cg1/statemachine.h"
+#include "app/racetask.h"
+#include "app/feloadtask.h"
+#include "frontend/screenmgr.h"
+#include "frontend/felobby.h"
+#include "audio/musicplayer.h"
+
+static void (*volatile g_fp)();
+volatile int g_sink;
+
+extern "C" char g_screenMgrStorage[0xDD70];
+char g_screenMgrStorage[0xDD70];
+#pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+
+void *g_feCurrentScreen;                // 0x00557A70
+signed char g_feLobbyCursor;            // 0x0055609E
+CEntityMgr g_entityMgr;                 // 0x0060EA00
+bool g_feClearedFlag;                   // 0x004D6B30
+CFeLoader g_feLoader;                   // 0x004D4008
+void *volatile harness_escape[] = { &g_feCurrentScreen, &g_entityMgr, &g_screenMgrStorage, &g_feLoader };
+
+// 0x34C2E0 D3DDevice_Clear: plain __stdcall (non-LTCG library), ret 0x18.
+void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DCOLOR color, float z, DWORD stencil)
+{
+    g_sink = (int)rects + count + flags + color + stencil + (int)z;
+    g_fp();
+}
+PIN_FUNC(D3DDevice_Clear);
+
+// 0x1AE6F0: this and cursor on the stack, ret 8.
+void __stdcall EntityMgrSetLobbyCursor(CEntityMgr *mgr, int cursor)
+{
+    g_sink = (int)mgr + cursor;
+    g_fp();
+}
+PIN_FUNC(EntityMgrSetLobbyCursor);
+
+// 0x1BEEF0: this=EAX.
+void CPackedTable::Fixup()
+{
+    g_sink = (int)this;
+    g_fp();
+}
+// 0x1C8E20: this=ECX (pinned).
+void CPackedTexture::Fixup()
+{
+    g_sink = *(int *)this;
+    g_fp();
+}
+typedef void (CPackedTexture::*PFN_CPackedTexture_Fixup)();
+PIN_METHOD(CPackedTexture, Fixup, PFN_CPackedTexture_Fixup);
+
+// 0x2CC951 XMVDecoder_TerminateImmediately (non-LTCG library, __stdcall).
+static void (*volatile g_xmvHook)(XMVDecoder *);
+void __stdcall XMVDecoder_TerminateImmediately(XMVDecoder *dec) { g_xmvHook(dec); }
+PIN_FUNC(XMVDecoder_TerminateImmediately);
+
+// 0x1C93D0 CXmvMovie::Update: this=ESI.
+void CXmvMovie::Update()
+{
+    g_fp();
+    g_sink = (int)this;
+    g_fp();
+    g_sink = m_state;
+}
+// 0x1C9480 CXmvMovie::Close: this on the stack, ret 4.
+void CXmvMovie::Close()
+{
+    CONV_STACK_THIS();
+    g_sink = (int)this;
+    g_fp();
+}
+// 0x1C9600: this=ESI.
+void CFeStreamBuffer::Release()
+{
+    g_fp();
+    g_sink = (int)this;
+    g_fp();
+    m_pad[0] = 0;
+}
+
+// Tables and strings owned by the data segments: dynamic initialisers so they don't fold.
+static int seed() { return g_sink; }
+extern const int g_feMovieIds[2] = { seed(), seed() };      // 0x383808
+extern const int g_feMovieFlags[2] = { seed(), seed() };    // 0x383A10
+const char *g_feVoiceFile = "tracks\_femain.rws";           // 0x3C837C
+const char *g_feMovieBank = "ovid\movie.xwb";               // 0x3C8378
+float g_feMovieGain = 1.0f;                                 // 0x3C8380
+signed char g_audioVolumeA, g_audioVolumeB;                 // 0x4AE1D5, 0x4AE1D4
+CMusicPlayer g_musicPlayer;                                 // 0x4115E8
+extern "C" char g_soundMgrStorage[0x6B68];                  // 0x40B310 (has virtuals: raw storage)
+char g_soundMgrStorage[0x6B68];
+#pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
+void *volatile harness_escape2[] = { &g_musicPlayer, &g_soundMgrStorage };
+
+// 0x1CBF30: this=ECX, index on the stack, ret 4 (member: pinned).
+CStreamVoice *CFeVoicePool::Acquire(int index)
+{
+    g_sink = (int)this + index;
+    g_fp();
+    return (CStreamVoice *)g_sink;
+}
+typedef CStreamVoice *(CFeVoicePool::*PFN_Acquire)(int);
+PIN_METHOD(CFeVoicePool, Acquire, PFN_Acquire);
+// 0x1CE140: this=ESI.
+CAudioStream *CAudioStreamPool::Allocate()
+{
+    g_fp();
+    g_sink = (int)this;
+    g_fp();
+    return (CAudioStream *)m_count;
+}
+// 0x1CE6A0: this=EAX, path/id/offset on the stack, ret 0xC.
+bool CAudioStream::Play(const char *path, int song, int offset)
+{
+    CONV_STACK(path); CONV_STACK(song); CONV_STACK(offset);
+    g_sink = (int)this + (int)path + song + offset;
+    g_fp();
+    return g_sink != 0;
+}
+// 0x1CB6C0: this=EAX, path=ECX, c=EDI, a and b on the stack, ret 8.
+bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
+{
+    CONV_STACK(a); CONV_STACK(b);
+    g_sink = (int)this;
+    g_sink += (int)path + a + b;
+    int t = g_sink;
+    g_fp();
+    g_sink = c;
+    g_fp();
+    g_sink = c;
+    g_sink = t;
+    g_fp();
+    g_sink = t;
+    return g_sink != 0;
+}
+
+void *volatile g_feLoader_voice;
+CStateMachine g_menuFlowSM;             // stand-in owner (0x567170 g_menuFlow)
+
+extern "C" __declspec(dllexport) void HarnessEntry(CPackedTable *table, int i)
+{
+    FixupTextureTable(table);           // 0x14959: mov esi,[ebp+0x1c8]; call
+    FeLoaderSlot3();                    // through the loader's vtable
+    g_feLoader.Func_154A0();
+    ((CFeStreamVoice *)(void *)g_feLoader_voice)->Open(g_feVoiceFile, i, i + 1, i + 2);   // other callers (0x14B600 range)
+    g_sink = g_feLoader.LoadMovie();    // 0x7891b: push &g_feLoader; call; mov [ebx+0xd],al            // 0x14d89
+    // 0x14bb6: push arg2; push arg1; push &g_menuFlow; xor edi,edi; call
+    g_menuFlowSM.SetState(0x1234567812345678ui64, 0);
+}

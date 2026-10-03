@@ -1782,3 +1782,14 @@ address,name,kind,convention,confidence,source,notes
 0x0017BB60,CFxSlot::Expire,function,thiscall(ecx),medium,n2_fx,after 2.0s emits a record via 0x17ADD0
 0x0017ADD0,CFxSlot::NewRecord,function,custom(ecx preserved; returns eax),low,n2_fx,stand-in only; allocates a 0x10-byte record
 0x0017DF50,BreakerId,function,custom(eax=state ecx=car),low,n2_fx,stand-in only; clobbers eax ecx edx
+0x00012200,OnlinePadAxis0Active,func,cdecl,medium,n2_app,|value[0]| >= 0.3 on the active online pad
+0x00012280,OnlinePadAxis21Active,func,cdecl,medium,n2_app,|value[21]| >= 0.3 on the active online pad
+0x00012300,OnlinePadAxis20Active,func,cdecl,medium,n2_app,|value[20]| >= 0.3 on the active online pad
+0x00012380,OnlinePadAxis19Active,func,cdecl,medium,n2_app,|value[19]| >= 0.3 on the active online pad
+0x00012580,OnlinePadValue26,func,cdecl,medium,n2_app,returns CPad::Value(26) of the active online pad (result ignored)
+0x00012760,CBootTask::Reset,method,thiscall,high,n2_app,vtable 0x3A9154 slot 0
+0x00013AD0,CBootTask::Stop,method,thiscall,high,n2_app,vtable 0x3A9154 slot 4
+0x00014730,FixupTextureTable,func,custom,high,n2_app,table in ESI; fixes up the packed table then each CPackedTexture
+0x00014D20,FeLoaderSlot3,method,thiscall,medium,n2_app,vtable 0x3A9E7C slot 3; clears screen and sets lobby cursor on entity mgr
+0x00014FB0,CFeLoader::LoadMovie,method,thiscall,high,n2_app,this on stack ret 4; function spans 0x14FB0-0x151D0
+0x000154A0,CFeLoader::Func_154A0,method,custom,high,n2_app,this in EDI; terminates the movie and closes it
