@@ -2270,3 +2270,22 @@ address,name,kind,convention,confidence,source,notes
 0x0016A310,AIBehaviour_End,func,custom(eax=b),medium,p2_ai,clears target/state; one caller 0x169BA5
 0x0016A360,AIBehaviour_CanOvertake,func,custom(edx=b),medium,p2_ai,callers 0x169AE2 0x16A089 0x16A2B6 0x16A60D
 0x0016A3E0,AIBehaviour_SimilarProgress,func,custom(eax=b),medium,p2_ai,speed and lap-distance proximity to target; sets m_41
+0x0006A100,C_vt_003AC1F0::Finish,func,"this=eax",likely,p9_fe,"NONMATCHING push esi placement; sets m_data[0]=1 then opens screen +0x3304 (mode 3) or +0x2340"
+0x00073CE0,C_vt_003ABEBC::Start,func,"this=ecx flag=al 3 stack ret 0xc",likely,p9_fe,"screen at g_screenMgr+0x3304"
+0x0008C920,C_vt_003ABF1C::Start,func,"this=esi mode=eax",likely,p9_fe,"screen at g_screenMgr+0x2340"
+0x000D6600,FeSetPairAlpha,func,"pair=eax alpha=xmm0",likely,p9_fe,"matched"
+0x000D7610,CFeFlashSprite::Init,func,"this=eax size=ecx pivot=esi anchor=edi 6 stack ret 0x18",likely,p9_fe,"matched"
+0x000D76D0,CFeFlashSprite::CopyFrom,func,"this=eax src=ecx",likely,p9_fe,"NONMATCHING copy codegen"
+0x000D7730,CFeFlashSprite::SetPhase,func,"this=eax t=xmm1",likely,p9_fe,"NONMATCHING regs"
+0x000D77A0,FeDrawFlash,func,"callback",guess,p9_fe,"flash sprite draw fn, address stored at sprite+0x3c"
+0x000D7E00,FeSetPulseRect,func,"spr=eax size=ecx anchor=edx t=xmm1",likely,p9_fe,"NONMATCHING regs"
+0x000D8400,C_vt_003AB4D0::RefreshStatus,func,"this on stack ret 4",likely,p9_fe,"matched"
+0x000D84D0,C_vt_003AB4D0::IndexOfId,func,"this=eax id=edi",likely,p9_fe,"NONMATCHING dead switch skeleton"
+0x000DB480,FeBlend,func,"cdecl float(float,int)",likely,p9_fe,"matched"
+0x000DD250,C_vt_003AB4D0::Rebuild,func,"this on stack ret 4",guess,p9_fe,"not decompiled; refreshes the list after a scroll"
+0x000E1130,C_vt_003AB4D0::MovePrev,func,"this=eax",likely,p9_fe,"NONMATCHING xmm swap"
+0x000E11F0,C_vt_003AB4D0::MoveNext,func,"this=eax",likely,p9_fe,"matched"
+0x00408100,g_feColourFade,data,,guess,p9_fe,"CVec4 1,1,1,0.35"
+0x004081A0,g_feColourOn,data,,guess,p9_fe,"CVec4 colour"
+0x004081B0,g_feColourOff,data,,guess,p9_fe,"CVec4 colour"
+0x00571718,g_feBlendScale,data,,guess,p9_fe,"float scale used by FeBlend"

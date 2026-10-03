@@ -9,6 +9,9 @@
 #include "frontend/feheap.h"            // CFeWidget
 #include "assets/events.h"
 #include "assets/vehicledb.h"
+#include "core/vec2.h"
+#include "core/vec4.h"
+struct CFeSprite;
 
 // The id of a career event; a group entry (a cup) stands for its first event.
 inline CgsID EventFirstId(int event)
@@ -26,9 +29,24 @@ public:
     void Release();
 
     bool  NextEntry(int arg);           // 0xE2480 (this on the stack, ret 4)
+    int   IndexOfId(int id);            // 0xD84D0 (this EAX, id EDI): position of id in this region's list, -1 = none
+    void  RefreshStatus();              // 0xD8400 (this on the stack, ret 4)
+    bool  MovePrev();                   // 0xE1130 (this EAX)
+    bool  MoveNext();                   // 0xE11F0 (this EAX)
+    void  Rebuild();                    // 0xDD250 (this on the stack, ret 4; not decompiled yet)
     CgsID CurrentTrack();               // 0xE2780 (this EAX)
     CgsID SelectedId();                 // 0xE27E0 (this EAX)
     bool  IsSelectedLocked();           // 0xE2840 (this ECX)
+
+    // Fields past the named ones, reached by offset until the layout is split further.
+    struct CFeSprite *&ArrowUp()    { return *(struct CFeSprite **)((char *)this + 0x220); }
+    struct CFeSprite *&ArrowDown()  { return *(struct CFeSprite **)((char *)this + 0x224); }
+    unsigned short &Count()         { return *(unsigned short *)((char *)this + 0x252); }
+    int  &Status(int i)             { return ((int *)((char *)this + 0x2A4))[i]; }
+    int  &Scroll()                  { return *(int *)((char *)this + 0x9B8); }
+    int  &ScrollMax()               { return *(int *)((char *)this + 0x9BC); }
+    int  &ScrollFocus()             { return *(int *)((char *)this + 0x9B4); }
+    int  &ScrollTrail(int i)        { return ((int *)((char *)this + 0x9C0))[i]; }
 
     struct Entry                        // 0x10 bytes
     {
@@ -60,6 +78,40 @@ public:
     bool   m_isVehicle;                 // +0x8E6
     char   m_8e7[0x9F0 - 0x8E7];
 };
+// Sprite helpers of the same TU (0xD6600-0xE21D0). A flash sprite is the 0x40-byte sprite of
+// the picker's highlight; its +0x20.. fields drive the blink.
+struct CFeSprite;
+struct CFeSpritePair { struct CFeSprite *a, *b; };
+void FeSetPairAlpha(CFeSpritePair *pair, float alpha);            // 0xD6600 (pair EAX, alpha XMM0)
+
+struct CFeFlashParams                   // +0x20, 0x18 bytes (copied as a unit)
+{
+    int   m_20;
+    float m_24;                         // blink triangle waves (0xD7730)
+    float m_28;
+    float m_2c;
+    float m_30;
+    bool  m_34, m_35, m_36;
+    char  m_37;
+};
+
+struct CFeFlashSprite
+{
+    CVec2 pos;                          // +0x00
+    CVec2 size;                         // +0x08
+    CVec4 colour;                       // +0x10
+    CFeFlashParams p;                   // +0x20
+    char  m_38[4];
+    void (*draw)(CFeFlashSprite *, void *);   // +0x3C
+    void CopyFrom(const CFeFlashSprite *src);                     // 0xD76D0 (this EAX, src ECX)
+    void Init(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
+              float m30, int m20, bool b34, bool b35, bool b36);  // 0xD7610 (ret 0x18)
+    void SetPhase(float unused, float t);                         // 0xD7730 (t XMM1)
+};
+float FeBlend(float t, int step);                                 // 0xDB480 (cdecl)
+void  FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size, float t);  // 0xD7E00 (EAX, ECX, EDX, XMM1)
+
+
 typedef char CheckSize_C_vt_003AB4D0[sizeof(C_vt_003AB4D0) == 0x9F0 ? 1 : -1];
 
 #endif
