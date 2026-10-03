@@ -10,6 +10,7 @@
 #include "game/racers.h"
 #include "vehicle/carentity.h"
 #include "audio/sound3d.h"
+#include "core/valuedb.h"
 
 // The idle loops of an AI car: two layers of the generic bank's idle sound, faded in while the
 // car stands still.
@@ -139,6 +140,22 @@ void CVehicleAudioAI::Stop()
 void CVehicleAudioAI::Pause()
 {
     StopIdle();
+}
+
+// FUNCTION: 0x00135bc0
+// Drops the ValueDB registration of the config block and frees its slot.
+void CVehicleAudioAI::Release()
+{
+    if (m_registered) {
+        UnregisterValue((char *)m_cfg + 0x24);
+        if (m_registered) {
+            ((char *)m_cfg)[0x2c] = 0;
+            int numCfgs = g_numVehicleCfgs - 1;
+            m_cfg = 0;
+            g_numVehicleCfgs = numCfgs;
+            m_registered = false;
+        }
+    }
 }
 
 // FUNCTION: 0x00135c80

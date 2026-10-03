@@ -2070,3 +2070,17 @@ address,name,kind,convention,confidence,source,notes
 0x00088CC0,C_vt_003ABEA4::Slot0,func,"this=ecx virtual",matched,p5_fs,shared with C_vt_003ABF04 slot 0
 0x0007BDD0,FormatBankText,func,"cdecl variadic",matched,p5_fs,text id 0x3B5 via 0x7CC90
 0x0007CC90,FormatTextArgs,func,"args=eax out fmt rest=stack cdecl",unverified,p5_fs,formats with integer arg array
+0x00154460,CMusicPlayer_ReleaseCueBank,function,custom(this=ESI),guess,src/audio/audio_020.cpp,Func_154460
+0x00153AA0,ShuffleShorts,function,custom(items=ESI count=EDI),guess,src/audio/audio_020.cpp,
+0x00152ED0,CMusicPlayer_StopAll,function,custom(this=EAX),guess,src/audio/audio_020.cpp,
+0x001538F0,CSoundtrackInfo::GetSong,function,custom(this=EAX index=ECX out=ESI ret 8),guess,src/audio/audio_020.cpp,
+0x00153950,CMusicPlayer_BuildOrder,function,custom(this=EBX count=EAX),guess,src/audio/audio_020.cpp,
+0x001539B0,CMusicPlayer_SelectSong,function,custom(this=EAX song=ESI),guess,src/audio/audio_020.cpp,
+0x00145F00,CAmbientAudio::Reset,function,thiscall(this on stack ret 4),guess,src/audio/audio_014.cpp,
+0x001464D0,CAmbientVoice::Reset,function,custom(this=EDI ret 8),guess,src/audio/audio_014.cpp,
+0x001490E0,GetVehicleModelPath,function,cdecl,guess,src/audio/audio_014.cpp,
+0x00146DD0,CAmbientSlot::Reset,function,custom(this=ESI),guess,src/audio/audio_014.cpp,callee of 0x145F00
+0x00142550,CAmbientLoop::Init,function,custom(this=EAX),guess,src/audio/audio_014.cpp,callee of 0x145F00
+0x003EC450,g_musicEntries,data,,guess,src/audio/audio_020.cpp,CMusicEntry[44]
+0x003EC2D4,g_modelSuffixLow,data,,guess,src/audio/audio_014.cpp,".l" pointer
+0x003EC2D8,g_modelSuffixHigh,data,,guess,src/audio/audio_014.cpp,".h" pointer

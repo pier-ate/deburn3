@@ -6,6 +6,7 @@
 #include "core/hconst/h5.h"
 #include "core/hconst/h4.h"
 #include "audio/audio014.h"
+#include <stdio.h>
 
 // FUNCTION: 0x00142c80
 void CAmbientLoop::StopVoice()
@@ -60,4 +61,49 @@ void CVehicleSoundBanks::Init()
         slots[i].bank.m_5e = false;
         slots[i].m_c8 = false;
     }
+}
+
+// FUNCTION: 0x00145f00
+bool CAmbientAudio::Reset()
+{
+    for (int i = 0; i < 16; i++) {
+        m_slots[i].Reset();
+        m_loops[i].Init();
+    }
+    m_d1 = false;
+    m_d2 = false;
+    m_d0 = false;
+    return true;
+}
+
+// FUNCTION: 0x001464d0
+bool CAmbientVoice::Reset(int param20, int param38)
+{
+    if (m_voice) {
+        if (m_voice->IsPlaying()) {
+            if (m_voice->m_id == m_34)
+                m_voice->Stop();
+        }
+        m_voice = 0;
+    }
+    m_34 = 0;
+    m_voice = 0;
+    m_05 = false;
+    m_04 = false;
+    m_06 = false;
+    m_24 = -1.0f;
+    m_28 = -1.0f;
+    m_20 = param20;
+    m_38 = param38;
+    return true;
+}
+
+// FUNCTION: 0x001490e0
+void GetVehicleModelPath(CgsID id, bool high, char *out)
+{
+    char path[0x80];
+    int index = g_vehicleList.IndexOf(id);
+    g_vehicleList.GetVehiclePath(path, g_vehicleList.ids[index]);
+    const char *suffix = high ? g_modelSuffixHigh : g_modelSuffixLow;
+    sprintf(out, "%s%s", path, suffix);
 }

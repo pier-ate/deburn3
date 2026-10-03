@@ -5,14 +5,34 @@
 #include "game/racers.h"
 #include "vehicle/carentity.h"
 
+#include "core/valuedb.h"
+#include "common/conv.h"
+CValueDB *g_valueDB;
+int g_numVehicleCfgs;
+
+// 0x1AEF80 CValueRegistry::Find: this in EDI (arrives directly), var on the stack, ret 4.
+CValueEntry *CValueRegistry::Find(void *var)
+{
+    CONV_STACK(var);
+    int seen = 0;
+    for (int i = 0; seen < m_count && i < m_capacity; i++) {
+        CValueEntry *e = &m_entries[i];
+        if (e->type) {
+            if (e->var == var)
+                return &m_entries[i];
+            seen++;
+        }
+    }
+    return 0;
+}
+
 CRaceState g_raceState;
 CPlayerSlot g_playerSlots[6];
-void *volatile harness_escape_vaai[] = {&g_raceState, &g_playerSlots};
+void *volatile harness_escape_vaai[] = {&g_raceState, &g_playerSlots, &g_valueDB, &g_numVehicleCfgs};
 
 // Virtual slots this TU doesn't define (standard thiscall, clobber the scratch registers).
 bool CVehicleAudioAI::Init(CgsID id, int c) { g_coreSink = (int)id + (int)(id >> 32) + c; g_coreFp(); return c != 0; }
 void CVehicleAudioAI::Load(CgsID id) { g_coreSink = (int)id + (int)(id >> 32); g_coreFp(); }
-void CVehicleAudioAI::Release() { g_coreSink = m_idleFrames; g_coreFp(); }
 
 // 0x1372F0 shared update: thiscall, racer pushed, ret 4.
 void CVehicleAudioAI::UpdateCommon(CRacer *racer) { g_coreSink = (int)racer + m_idleFrames; g_coreFp(); }

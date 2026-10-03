@@ -6,6 +6,7 @@
 
 #include "audio/audiogame.h"
 #include "audio/soundparams.h"
+#include "assets/idlist.h"
 
 // A bank of sounds from a wave dictionary (0xC8 bytes; CVehicleSoundBanks +0x08 and the first
 // member of each of the five slots).
@@ -33,6 +34,7 @@ typedef char CheckSize_CVehicleSoundSlot[sizeof(CVehicleSoundSlot) == 0xD0 ? 1 :
 struct CAmbientLoop
 {
     void Release();                     // 0x00142890 (this=EAX)
+    void Init();                        // 0x00142550 (this=EAX): resets the loop's fields and allocates its voice
     void StopVoice();                   // 0x00142C80 (this=EDI)
 
     int           m_00;                 // +0x00
@@ -47,6 +49,7 @@ struct CAmbientLoop
 struct CAmbientSlot
 {
     void Release();                     // 0x00147700 (this=EDI)
+    void Reset();                       // 0x00146DD0 (this=ESI): drops the slot's voice and defaults its parameters
 
     int           m_00;                 // +0x00
     char          m_04[0x10 - 0x04];
@@ -58,13 +61,41 @@ struct CAmbientSlot
     char          m_1c[0x130 - 0x1C];
 };
 
+// The voice part of an ambient slot (CAmbientSlot +0x10, 0x00147828 passes &slot.m_voice).
+struct CAmbientVoice
+{
+    bool Reset(int param20, int param38);   // 0x001464D0 (this=EDI, ret 8)
+
+    CVoice       *m_voice;              // +0x00
+    bool          m_04, m_05, m_06;     // +0x04
+    char          m_07[0x20 - 0x07];
+    int           m_20;                 // +0x20
+    float         m_24;                 // +0x24
+    float         m_28;                 // +0x28
+    char          m_2c[0x34 - 0x2C];
+    int           m_34;                 // +0x34 id of the voice when it was started
+    int           m_38;                 // +0x38
+};
+
+// 0x001490E0 (cdecl): "<vehicle path><.h|.l>" of a vehicle's model file.
+void GetVehicleModelPath(CgsID id, bool high, char *out);
+
+// The model-file suffixes (pointers in .data, 0x003EC2D4 ".l" and 0x003EC2D8 ".h").
+extern const char *g_modelSuffixLow;    // 0x003EC2D4
+extern const char *g_modelSuffixHigh;   // 0x003EC2D8
+
 // The same object as audio/audiogame.h's CAudioGame1A90 (+0x1A90 of the game audio object).
 struct CAmbientAudio
 {
+    bool Reset();                       // 0x00145F00 (this on the stack, ret 4): clears all slots and loops
     bool IsAnyAudible();                // 0x00146480 (this=EAX)
     void ReleaseAll();                  // 0x00146280 (this=EAX)
 
-    char          m_00[0xF0];
+    char          m_00[0xD0];
+    bool          m_d0;                 // +0x0D0
+    bool          m_d1;                 // +0x0D1
+    bool          m_d2;                 // +0x0D2
+    char          m_d3[0xF0 - 0xD3];
     CAmbientSlot  m_slots[16];          // +0x0F0
     CAmbientLoop  m_loops[16];          // +0x13F0
 };

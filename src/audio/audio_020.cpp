@@ -6,6 +6,9 @@
 #include <stdio.h>
 #include "audio/musicplayerdata.h"
 #include "camera/tracktables.h"
+#include "audio/soundmgr.h"
+#include "game/racers.h"
+#include "game/raceobj.h"
 
 // TU-local copy of a pooled constant (initialised by 0x2BE780).
 static float kSongSizeScale = 46.439910888671875f;
@@ -93,4 +96,128 @@ void __stdcall BuildTrackBankPath(CgsID track, char *path)
 {
     sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language],
             g_bankRegion[GetTrackRegion(FindTrackIndex(track))], g_bankExt);
+}
+
+// The RNG step with the sum split into statements (keeps the original's load order).
+static __forceinline unsigned NextRand()
+{
+    int v = (g_rand4A1BE0.a << 16) + (short)((unsigned)g_rand4A1BE0.a >> 16);
+    v += g_rand4A1BE0.b;
+    g_rand4A1BE0.b += v;
+    g_rand4A1BE0.a = v;
+    return (unsigned)v;
+}
+
+// FUNCTION: 0x00154460
+bool CMusicPlayerImpl::Func_154460()
+{
+    if (m_flags618 & 0x10) {
+        m_flags618 |= 0x20;
+        return false;
+    }
+    if (m_5e4) {
+        g_soundMgr.m_banks.Unload(m_5e4);
+        unsigned flags = m_flags618 & ~0x20u;
+        m_5e4 = 0;
+        m_5e8 = 0;
+        m_flags618 = flags;
+    }
+    return true;
+}
+
+// FUNCTION: 0x001556c0 ShuffleBytes (NONMATCHING the RNG step only: the game loads movsx [a+2] first using EAX/EDX, ours loads a and b first and spends EBX; tried: Int(), split statements, hi-first, locals, short-pointer read, operand reorder)
+void ShuffleBytes(unsigned count, unsigned char *bytes)
+{
+    for (unsigned i = 0; i < count; i++) {
+        unsigned j = NextRand() % (count - i) + i;
+        unsigned char t = bytes[i];
+        unsigned char u = bytes[j];
+        bytes[j] = t;
+        bytes[i] = u;
+    }
+}
+
+// FUNCTION: 0x00153aa0 (NONMATCHING the RNG step only: the game loads movsx [a+2] first using EAX/EDX, ours loads a and b first and spends EBX; tried: Int(), split statements, hi-first, locals, short-pointer read, operand reorder)
+void ShuffleShorts(unsigned count, unsigned short *items)
+{
+    for (unsigned i = 0; i < count; i++) {
+        unsigned j = NextRand() % (count - i) + i;
+        unsigned short t = items[i];
+        unsigned short u = items[j];
+        items[j] = t;
+        items[i] = u;
+    }
+}
+
+// FUNCTION: 0x00152ed0 (NONMATCHING the tail: the game compares m_stream state through EBX then through ESI (this+8) and shares the sete, ours reloads via EBX; the entry loop matches; tried: if/return ==, bool local, state local, CMusicStream pointer, early return)
+bool CMusicPlayerImpl::Func_152ED0()
+{
+    if (m_streamState != 6)
+        ((CMusicPlayer *)this)->Stop();
+    for (unsigned i = 0; i < 44; i++)
+        g_musicEntries[i].flags = ((unsigned char *)&g_options)[i];
+    bool stopped = m_stream.m_state == 6;
+    if (!stopped) {
+        m_stream.Stop();
+        stopped = m_stream.m_state == 6;
+    }
+    return stopped;
+}
+
+// FUNCTION: 0x00153a40
+bool CMusicPlayer::IsReady()
+{
+    if (m_554 == -1)
+        return false;
+    if (!m_538)
+        return true;
+    if ((unsigned)m_554 >= m_4e8)
+        return false;
+    unsigned char mask;
+    if ((g_raceState.f0c | g_raceState.f10) == 0)
+        mask = 4;
+    else
+        mask = (g_race.IsShowingReplay() ? 2 : 1);
+    return (*(unsigned char *)&((CMusicEntry *)m_530)[m_554].flags & mask) ? true : false;
+}
+
+// FUNCTION: 0x001538f0
+void CSoundtrackInfo::GetSong(int index, CMusicEntry *out, WCHAR *name, UINT nameChars)
+{
+    if (m_54) {
+        *out = ((CMusicEntry *)m_4c)[index];
+        return;
+    }
+    XGetSoundtrackSongInfo(m_id, index, (PDWORD)&out->m_00, (PDWORD)&out->m_04, name, nameChars);
+    out->titleId = 0xF90;
+    out->artistId = 0xF90;
+    out->albumId = 0xF90;
+}
+
+// FUNCTION: 0x00153950 (NONMATCHING the RNG step only: the game loads movsx [a+2] first using EAX/EDX, ours loads a and b first and spends EBX; tried: Int(), split statements, hi-first, locals, short-pointer read, operand reorder)
+void CMusicPlayerImpl::BuildOrder(int count)
+{
+    m_4c0 = count;
+    for (int i = 0; i < count; i++)
+        m_d2[i] = (unsigned short)i;
+    ShuffleShorts(count, m_d2);
+    m_4bc = NextRand() % count;
+}
+
+// FUNCTION: 0x001539b0
+void CMusicPlayerImpl::Func_1539B0(int song)
+{
+    if (m_4c0 != (int)m_4e8)
+        BuildOrder(m_4e8);
+    if (m_548 == 1) {
+        int prev = song - 1;
+        if (prev < 0)
+            prev = m_4e8 - 1;
+        m_554 = prev;
+        return;
+    }
+    for (int i = 0; i < m_4c0; i++) {
+        if (m_d2[i] == song)
+            m_4bc = i;
+    }
 }

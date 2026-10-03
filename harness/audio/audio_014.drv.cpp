@@ -2,8 +2,11 @@
 #include "audio/audio014.h"
 
 static int (*volatile g_abPick)();
+CIdList g_vehicleList;
+const char *g_modelSuffixLow, *g_modelSuffixHigh;
+void *volatile harness_escape_ab[] = {&g_vehicleList, &g_modelSuffixLow, &g_modelSuffixHigh};
 
-extern "C" __declspec(dllexport) int HarnessEntry(CAmbientAudio *audio, CVehicleSoundBanks *banks, CAmbientLoop *loop)
+extern "C" __declspec(dllexport) int HarnessEntry(CAmbientAudio *audio, CVehicleSoundBanks *banks, CAmbientLoop *loop, CAmbientSlot *slot, CgsID id, char *out)
 {
     int r = 0;
     audio->ReleaseAll();                // 0x13F251 (this=EAX)
@@ -13,5 +16,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientAudio *audio, CVehicle
     loop->m_00 = g_abPick();            // 0x14266E: this in EDI across the call
     loop->StopVoice();
     r += loop->m_00;
+    if (audio->Reset())                 // 0x13EE8C (this pushed)
+        r++;
+    CAmbientVoice *av = (CAmbientVoice *)((char *)slot + 0x10);
+    av->Reset(r, g_abPick());           // 0x147828 (this=EDI, two pushes)
+    GetVehicleModelPath(id, slot->m_15 != 0, out);   // 0x148F5D
     return r;
 }

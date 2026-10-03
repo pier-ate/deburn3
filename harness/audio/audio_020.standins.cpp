@@ -3,6 +3,8 @@
 #include "common/pin.h"
 #include "audio/musicplayerdata.h"
 #include "camera/tracktables.h"
+#include "audio/soundmgr.h"
+#include "game/raceobj.h"
 
 static void (*volatile g_mpFp)();
 volatile int g_mpSink;
@@ -41,15 +43,6 @@ void CAudioStreamPool::Free(CAudioStream *stream)
 void CMusicStream::Resume() { g_mpSink = m_state; g_mpFp(); }
 void CMusicPlayer::Func_153230() { g_mpSink = m_state; g_mpFp(); }
 
-// 0x1556C0: bytes=ESI, count=EDI.
-void ShuffleBytes(unsigned count, unsigned char *bytes)
-{
-    g_mpFp();
-    g_mpSink = bytes[0] + count;
-    g_mpFp();
-    g_mpSink = bytes[1] + count;
-}
-
 // 0x158640 (cdecl) and 0x1586A0 (index=EAX), camera_001.cpp.
 int FindTrackIndex(CgsID id) { g_mpSink = (int)id; g_mpFp(); return (int)(id >> 32); }
 int GetTrackRegion(int index) { g_mpSink = index; g_mpFp(); return g_mpSink; }
@@ -65,3 +58,50 @@ extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...)
     return g_mpSink;
 }
 PIN_FUNC(sprintf);
+
+// 0x1C9DE0: this=EBX, bank=EAX.
+volatile int g_mpA, g_mpB;
+void CSoundBankList::Unload(void *bank)
+{
+    g_mpSink = (int)bank;
+    int a = g_mpA, b = g_mpB;
+    g_mpFp();
+    g_mpSink = m_pad[0] + a + b;
+    g_mpFp();
+    g_mpSink = m_pad[1] + a + b;
+    g_mpFp();
+    g_mpSink = m_pad[2] + a + b;
+}
+
+// 0x153310: this=EBX.
+void CMusicPlayer::Stop()
+{
+    CMusicPlayer *player = this;
+    int a = g_mpA, b = g_mpB;
+    g_mpFp();
+    g_mpSink = ((int *)player)[0] + a + b;
+    g_mpFp();
+    g_mpSink = ((int *)player)[1] + a + b;
+    g_mpFp();
+    g_mpSink = ((int *)player)[2] + a + b;
+}
+
+// 0x155C00: this=ESI.
+void CMusicStream::Stop() { g_mpSink = m_state; g_mpFp(); }
+
+// 0x17310: this=EAX, returns AL.
+bool CRaceObj::IsShowingReplay() { bool r = state != 0; g_mpFp(); return r; }
+
+// 0x1D032C (xapilib, stdcall, outside LTCG).
+BOOL WINAPI XGetSoundtrackSongInfo(DWORD a, UINT b, PDWORD c, PDWORD d, PWSTR e, UINT f)
+{
+    g_mpEscape = c;
+    g_mpEscape = d;
+    g_mpEscape = e;
+    g_mpSink = a + b + f;
+    *c = 0;
+    *d = 0;
+    g_mpFp();
+    return TRUE;
+}
+PIN_FUNC(XGetSoundtrackSongInfo);

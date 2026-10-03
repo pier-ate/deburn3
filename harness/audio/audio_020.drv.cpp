@@ -1,8 +1,18 @@
 // Harness driver for src/audio/audio_020.cpp.
 #include "audio/musicplayerdata.h"
+#include "audio/soundmgr.h"
+#include "game/racers.h"
+#include "game/raceobj.h"
 
 CMusicPlayer g_musicPlayer;
 char g_path[64];
+CMusicEntry g_musicEntries[44];
+SGameOptions g_options;
+extern "C" char g_soundMgrStorage[0x6B68];
+char g_soundMgrStorage[0x6B68];
+#pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
+CRaceState g_raceState;
+CRaceObj g_race;
 
 extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID track)
 {
@@ -17,5 +27,15 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID tra
     ((CMusicPlayer *)p)->Func_1552E0(); // 0x14AD9 (this pushed)
     ((CMusicPlayer *)p)->Func_1553D0(); // 0x153E05 (this=ECX)
     BuildTrackBankPath(track, g_path);  // 0x15567D
+    if (p->Func_154460())               // 0x154E0F (this=ESI)
+        r++;
+    if (p->Func_152ED0())               // 0x153C50 (this=EAX)
+        r++;
+    p->Func_1539B0(g_path[0]);          // 0x84DBA (this=EAX, song=ESI)
+    if (((CMusicPlayer *)p)->IsReady()) // 0x14A8D (this=ESI)
+        r++;
+    CSoundtrackInfo *st = (CSoundtrackInfo *)p;
+    st->GetSong(g_path[1], (CMusicEntry *)g_path, (WCHAR *)g_path, g_path[2]);  // 0x8460B (this=EAX, index=ECX, out=ESI)
+    ShuffleBytes(r, (unsigned char *)g_path);
     return r;
 }

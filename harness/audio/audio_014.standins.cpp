@@ -51,3 +51,36 @@ void CWaveBank::Init()
     g_abSink = m_5e;
     g_abFp();
 }
+
+// 0x146DD0: this=ESI (used twice after a call).
+void CAmbientSlot::Reset()
+{
+    g_abFp();
+    g_abSink = m_00;
+    g_abFp();
+    g_abSink = m_00 + (int)m_level;
+}
+
+// 0x142550: this=EAX.
+void CAmbientLoop::Init() { g_abSink = m_04; g_abFp(); }
+
+// 0x1CCDA0: this=ESI (used twice after a call).
+void CVoice::Stop() { g_abFp(); g_abSink = m_id; g_abFp(); g_abSink = m_id + flags37; }
+
+// 0x1572C0: this=ECX, id on the stack, ret 8.
+int CIdList::IndexOf(CgsID id) { g_abSink = count; g_abFp(); return (int)id + g_abSink; }
+typedef int (CIdList::*PFN_IndexOf)(CgsID);
+PIN_METHOD(CIdList, IndexOf, PFN_IndexOf);
+// 0x157210: out=EAX, id on the stack, ret 8 (this dropped).
+void CIdList::GetVehiclePath(char *out, CgsID id) { out[0] = 0; g_abEscape = out; g_abSink = (int)id; g_abFp(); }
+
+// 0x243215 sprintf (CRT; cdecl, outside LTCG).
+extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...)
+{
+    g_abEscape = buf;
+    g_abEscape = (void *)fmt;
+    g_abFp();
+    buf[0] = 0;
+    return g_abSink;
+}
+PIN_FUNC(sprintf);
