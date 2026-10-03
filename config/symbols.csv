@@ -1933,3 +1933,20 @@ address,name,kind,convention,confidence,source,notes
 0x00175570,KeyLookup,func,"id=edx idx(ushort*),ctx=stack ret 8; ecx unread",likely,disasm,reads/writes *idx as a word; placeholder name
 0x00173790,CKeyHandle::Score,func,"this=ecx idx=eax(ushort) ctx=stack ret 4",likely,disasm,returns float xmm0; placeholder name
 0x001632E0,KeyApply,func,"h=eax f=xmm3 arg,ctx,idx(ushort)=stack caller-pop",likely,disasm,two lerps between g_pickupState[4] points; aligned frame; placeholder name
+0x001C1740,CFeNode::FreeChildren,function,thiscall-custom(ecx),high,p4_cg1,recursive; moves child list to pool free list
+0x001C17A0,CFeNodeOwner::SaveRect,function,custom(edi=this),high,p4_cg1,copies root rect+colour to +0x20 and applies to children via 0x1C1670
+0x001C4A00,FeDrawIconTextAt,function,cdecl,high,p4_cg1,online cell text draw callback; SetImage on local sprite and returns size
+0x001C9C30,CBankSlots::Layout,function,thiscall(ecx; ret 4),high,p4_cg1,assigns consecutive offsets to slots (offset=sum of sizes)
+0x001CA220,CListenerSet::Release,function,custom(ebx=this),high,p4_cg1,frees listener handles via 0x1F5F30
+0x001CBA10,FadeOutStream,function,custom(eax=voice;dl=flag),high,p4_cg1,stream state 6 (faded out)
+0x001CC260,MakeSoundPath,function,custom(esi=name;stack dir ext out p4),med,p4_cg1,sprintf("%s%s%s",dir,langdir,ext)
+0x001CD880,CVoiceSlotPool::Alloc,function,custom(eax=this),high,p4_cg1,pops a free voice index and sets in-use bit
+0x001CDB70,CVoiceSlotPool::SetPaused,function,thiscall-stack(this; bl=paused; ret 4),high,p4_cg1,pauses/resumes 0x8C voices and 16 streams
+0x001CE000,CSoundFormatHolder::FormatTime,function,custom(eax=this),med,p4_cg1,(8/bits)*size converted to int
+0x001CCE50,PoolVoiceSetPaused,function,custom(eax=voice;cl=paused),med,p4_cg1,callee of SetPaused (not decompiled)
+0x001CB250,PoolStreamSetPaused,function,custom(eax=stream;cl=paused),med,p4_cg1,callee of SetPaused (not decompiled)
+0x001CC130,BuildLangDir,function,cdecl+eax+esi,med,p4_cg1,callee of MakeSoundPath (not decompiled)
+0x001C1670,CFeNode::ApplyClip,function,thiscall(ecx; ret 4),med,p4_cg1,callee of SaveRect (not decompiled)
+0x001F5F30,RwAudioFree,function,cdecl,med,p4_cg1,3 args (handle,0,0)
+0x003F7BD4,g_audioLangA,data,,med,p4_cg1,byte
+0x003F7BD5,g_audioLangB,data,,med,p4_cg1,byte

@@ -75,10 +75,11 @@ struct CBankSlots
     int        m_count;                 // +0x14
     void Unmark(int id);                // 0x001C9ED0 (this=ECX, id=EDI)
     int  Mark(int id);                  // 0x001C9E90 (this=ESI, id=EDI)
+    bool Layout(int base);              // 0x001C9C30 (this=ECX, base on the stack, ret 4); +8 = base offset
 };
 
 // Listener set at g_soundMgr+0x520 (0x1CA1E0).
-struct CListener
+struct CAudioListener
 {
     virtual void Slot0();
     virtual void Init(int index);       // slot 1
@@ -86,10 +87,62 @@ struct CListener
 
 struct CListenerSet
 {
-    CListener *m_listeners[2];          // +0x00
+    CAudioListener *m_listeners[2];          // +0x00
     unsigned   m_count;                 // +0x08
     // 0x001CA1E0 (this=EBX, count=EDI).
     bool SetCount(unsigned count);
+    void Release();                     // 0x001CA220 (this=EBX); +0x10 = a last handle
 };
+
+
+// ---- p4_cg1 additions (names are placeholders) ----
+struct CStreamVoice;                                             // audio/trackaudio.h
+extern "C" void RwAudioFree(void *handle, int a, int b);         // 0x001F5F30 (cdecl, outside LTCG)
+
+// One voice slot (0x40 bytes) and stream slot (0x34 bytes) of the slot pool at CSoundMgr+0x534.
+struct CPoolVoice
+{
+    char          m_pad00[0x37];
+    unsigned char m_flags;              // +0x37 bit 0: in use
+    char          m_pad38[0x40 - 0x38];
+};
+struct CPoolStream { char m_pad[0x34]; };
+
+void PoolVoiceSetPaused(CPoolVoice *voice, bool paused);         // 0x001CCE50 (voice=EAX, paused=CL)
+void PoolStreamSetPaused(CPoolStream *stream, bool paused);      // 0x001CB250 (stream=EAX, paused=CL)
+
+struct CVoiceSlotPool
+{
+    char        m_pad00[4];
+    CPoolVoice  m_voices[0x8C];         // +0x004
+    CPoolStream m_streams[16];          // +0x2304
+    char        m_pad2644[0x2784 - 0x2644];
+    unsigned char m_free[0x100];        // +0x2784 stack of free voice indices
+    unsigned    m_freeCount;            // +0x2884
+    CPoolVoice *Alloc();                // 0x001CD880 (this=EAX)
+    void        SetPaused(bool paused); // 0x001CDB70 (this on the stack, paused=EBX, ret 4)
+};
+
+// Sound format block (28 bytes) at +0x10 of the object behind +8 (0x1CE000).
+struct CSoundFormat
+{
+    unsigned      m_00, m_04;
+    unsigned      m_size;               // +0x08
+    unsigned char m_bits;               // +0x0C
+    char          m_pad0D[0x1C - 0x0D];
+};
+struct CSoundFormatHolder
+{
+    char          m_pad00[8];
+    char         *m_src;                // +0x08
+    int           FormatTime();         // 0x001CE000 (this=EAX)
+};
+
+// 0x1CC260 (name=ESI, the rest on the stack): "<dir><lang-dir><ext>" into out.
+extern unsigned char g_audioLangA;                                // 0x003F7BD4
+extern unsigned char g_audioLangB;                                // 0x003F7BD5
+void MakeSoundPath(const char *name, const char *dir, const char *ext, char *out, int p4);
+void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4);  // 0x001CC130 (p4=EAX, name=ESI)
+void FadeOutStream(CStreamVoice *voice, int unused, bool flag);              // 0x001CBA10 (voice=EAX, flag=DL)
 
 #endif

@@ -3,6 +3,9 @@
 #include "core/conv.h"
 #include "audio/musicplayerdata.h"
 #include "audio/sfxplayer.h"
+#include "audio/trackaudio.h"
+#include "audio/soundmgr.h"
+#include <stdio.h>
 
 // FUNCTION: 0x001c9e50 ?FindSound@CSoundBankList@@QAEPAUCSound@@PB_KH@Z (NONMATCHING register choice: original keeps loaded flag in CL and bank pointer in EAX, we swap; tried: bank local hoisted, while loop, continue form, loaded-as-char, ok-local, sound-local break form)
 CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
@@ -156,4 +159,103 @@ void CVoice::Stop()
     r->active = false;
     r->level = 0.0f;
     r->flags &= 1;
+}
+
+// FUNCTION: 0x001c9c30
+bool CBankSlots::Layout(int base)
+{
+    CONV_STACK(base);
+    int &origin = *(int *)&m_pad00[8];
+    if (!origin)
+        origin = base;
+    int offset = origin;
+    for (int i = 0; i < m_count; i++) {
+        m_slots[i].m_loaded = false;
+        m_slots[i].m_handle = offset;
+        offset += m_slots[i].m_id;
+    }
+    return true;
+}
+
+// FUNCTION: 0x001ca220
+void CListenerSet::Release()
+{
+    struct Raw { void *vtbl; char pad[4]; void *handle; };
+    for (unsigned i = 0; i < 2; i++) {
+        Raw *l = (Raw *)m_listeners[i];
+        if (l) {
+            if (l->handle) {
+                RwAudioFree(l->handle, 0, 0);
+                l->handle = 0;
+            }
+            m_listeners[i] = 0;
+        }
+    }
+    void *&last = *(void **)((char *)this + 0x10);
+    RwAudioFree(last, 0, 0);
+    last = 0;
+}
+
+// FUNCTION: 0x001cd880
+CPoolVoice *CVoiceSlotPool::Alloc()
+{
+    if (m_freeCount > 0) {
+        m_freeCount--;
+        CPoolVoice *v = &m_voices[m_free[m_freeCount]];
+        v->m_flags |= 1;
+        return &m_voices[m_free[m_freeCount]];
+    }
+    return 0;
+}
+
+// FUNCTION: 0x001cdb70
+void CVoiceSlotPool::SetPaused(bool paused)
+{
+    CONV_STACK_THIS();
+    for (int i = 0; i < 0x8C; i++)
+        PoolVoiceSetPaused(&m_voices[i], paused);
+    for (int i = 0; i < 16; i++)
+        PoolStreamSetPaused(&m_streams[i], paused);
+}
+
+// FUNCTION: 0x001ce000
+int CSoundFormatHolder::FormatTime()
+{
+    CSoundFormat f = *(CSoundFormat *)(m_src + 0x10);
+    return (int)((float)f.m_size * (8.0f / f.m_bits));
+}
+
+// FUNCTION: 0x001cba10
+void FadeOutStream(CStreamVoice *voice, int unused, bool flag)
+{
+    if (voice->state == 6) {
+        voice->m_195 = 0;
+        return;
+    }
+    RwStreamCmd_1F9310(voice->handle, flag != 0);
+    RwStreamSetState(voice->handle, 2);
+    voice->state = 6;
+    voice->Func_1CBA60();
+    voice->m_195 = 0;
+}
+
+// FUNCTION: 0x001cc0c0
+void CVoicePool::StopAll()
+{
+    struct Raw { Raw *next; char pad[0x174 - 4]; int handle; int state; char pad17c[0x19e - 0x17c]; char flag; };
+    for (Raw *v = *(Raw **)&m_pad[0x18 - 0]; v; v = v->next) {
+        if (v->state != 5 && v->state != 4) {
+            v->state = 5;
+            RwStreamSetState(v->handle, 1);
+        }
+        v->flag = 0;
+    }
+}
+
+// FUNCTION: 0x001cc260
+void MakeSoundPath(const char *name, const char *dir, const char *ext, char *out, int p4)
+{
+    char lang[0x100];
+    BuildLangDir(lang, g_audioLangA, g_audioLangB, name, p4);
+    sprintf(out, "%s%s%s", dir, lang, ext);
 }

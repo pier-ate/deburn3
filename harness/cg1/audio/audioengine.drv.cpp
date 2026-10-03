@@ -4,6 +4,9 @@
 #include "cg1/audioengine.h"
 #include "audio/musicplayerdata.h"
 #include "audio/sfxplayer.h"
+#include "audio/trackaudio.h"
+#include "audio/soundmgr.h"
+#include <stdio.h>
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -30,8 +33,61 @@ CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
     return (CSound *)((char *)bank + flags);
 }
 
-void CListener::Slot0() { g_sink = 1; }
-void CListener::Init(int i) { g_sink = i; }
+void CAudioListener::Slot0() { g_sink = 1; }
+void CAudioListener::Init(int i) { g_sink = i; }
+
+// --- p4_cg1 stand-ins ---
+static int g_cs1, g_cs2, g_cs3, g_cs5, g_cs6, g_cs7;
+extern "C" void RwAudioFree(void *h, int a, int b) { g_esc = h; g_sink = a + b; g_fp(); }
+PIN_FUNC(RwAudioFree);
+extern "C" void RwStreamCmd_1F9310(int handle, int arg) { g_cs5 = handle + arg; g_fp(); }
+extern "C" void RwStreamSetState(int handle, int state) { g_cs6 = handle - state; g_fp(); g_cs6 = 5; }
+PIN_FUNC(RwStreamCmd_1F9310);
+PIN_FUNC(RwStreamSetState);
+// 0x1CBA60: this=ESI (used twice after calls, never written).
+void CStreamVoice::Func_1CBA60()
+{
+    g_cs3 = (int)pad000[1];
+    g_fp();
+    g_cs3 = handle - state;
+    g_fp();
+    g_cs3 = m_196 - m_195;
+}
+// 0x1CCE50 / 0x1CB250: obj=EAX, paused=CL.
+void PoolVoiceSetPaused(CPoolVoice *v, bool paused) { g_cs1 = v->m_flags; g_cs1 <<= (int)paused; g_fp(); }
+void PoolStreamSetPaused(CPoolStream *s, bool paused) { g_cs2 = s->m_pad[3]; g_cs2 <<= (int)paused; g_fp(); g_cs2 = 7; }
+// 0x1CC130: p4=EAX, name=ESI, three stack args (cdecl).
+void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4)
+{
+    CONV_STACK(buf); CONV_STACK(a); CONV_STACK(b);
+    g_esc = (void *)name;
+    g_cs7 = p4;
+    g_fp();
+    g_cs7 = (int)name[0] + a + b;
+    buf[0] = 0;
+    g_fp();
+    g_cs7 = (int)name[1];
+}
+extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...) { g_esc = buf; g_esc = (void *)fmt; g_fp(); buf[0] = 0; return g_sink; }
+PIN_FUNC(sprintf);
+extern "C" __declspec(naked) void _ftol2()
+{
+    __asm
+    {
+        fistp   qword ptr [esp - 8]
+        mov     eax, [esp - 8]
+        mov     edx, [esp - 4]
+        ret
+    }
+}
+unsigned char g_audioLangA = 6;
+unsigned char g_audioLangB = 7;
+
+CVoiceSlotPool g_pool;
+CSoundFormatHolder g_fmt;
+CListenerSet g_lset;
+CVoicePool g_vpool;
+CStreamVoice g_sv;
 
 CSoundBankList g_banks;
 CBankSlots g_slots;
@@ -41,7 +97,7 @@ CChannelLevels g_levels;
 CSlotTable g_table;
 CSoundHandle g_handle;
 CVoice g_voice;
-void *volatile harness_escape[] = {&g_banks, &g_slots, &g_listeners, &g_voices, &g_levels, &g_table, &g_handle, &g_voice};
+void *volatile harness_escape[] = {&g_banks, &g_slots, &g_listeners, &g_voices, &g_levels, &g_table, &g_handle, &g_voice, &g_pool, &g_fmt, &g_lset, &g_vpool, &g_sv};
 
 extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float f, char c, unsigned char *out, const CgsID *id)
 {
@@ -57,6 +113,14 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 8: return g_voices.CountKind1();
     case 9: return HexDigitValue(c, out);
     case 10: g_voice.Stop(); return 0;
+    case 11: return g_slots.Layout(a);
+    case 12: g_lset.Release(); return 0;
+    case 13: return (int)g_pool.Alloc();
+    case 14: g_pool.SetPaused(c != 0); return 0;
+    case 15: return g_fmt.FormatTime();
+    case 16: FadeOutStream(&g_sv, 0, c != 0); return 0;
+    case 17: g_vpool.StopAll(); return 0;
+    case 18: { char buf[256]; MakeSoundPath("g_crsh04", "sound\\", ".awd", buf, 2); return buf[0]; }
     }
     return 0;
 }
