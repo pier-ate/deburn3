@@ -69,6 +69,7 @@ struct CFlowTimer
     int   mode;                         // +0x184
 
     float Elapsed();                    // 0x0015D6C0
+    float Progress();                   // 0x0015D730 (this=ECX): Elapsed() / f168
     // 0x0015D090: this, 0xC and a flag on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
     void Start(int mode, int i170, float f168, int i174, int i180);
 };

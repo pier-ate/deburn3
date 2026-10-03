@@ -2603,3 +2603,9 @@ address,name,kind,convention,confidence,source,notes
 0x00054D90,StrikePipDrawFar,func,cdecl,low,p25_hud,draw callback chosen when count<=0 (address only; not decompiled)
 0x0005C380,StrikeSpriteDraw,func,cdecl,low,p25_hud,draw callback of the faded award sprite (address only)
 0x00055400,StrikeScoreDraw,func,cdecl,low,p25_hud,draw callback of the score text sprite (address only)
+0x0015D090,CFlowTimer::Start,function,custom,medium,p30_cam,this+2 on stack ret 0xC; mode=EAX i170=ECX f168=XMM0
+0x0015D6C0,CFlowTimer::Elapsed,function,thiscall,medium,p30_cam,this=ECX ret XMM0
+0x0015D730,CFlowTimer::Progress,function,thiscall,medium,p30_cam,this=ECX ret XMM0
+0x0015BFF0,C_vt_003A9514::Init,function,custom,medium,p30_cam,this=EAX player=ECX arg on stack ret 4
+0x0015C070,C_vt_003A9514::Begin,function,thiscall,medium,p30_cam,vtable 0x3A9514 slot 2; calls 0x15BD10
+0x0015BEF0,C_vt_003A9514::Retarget,function,custom,medium,p30_cam,this=ESI slot=EAX out=ECX caller-pop

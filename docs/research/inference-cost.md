@@ -172,7 +172,9 @@ Six Sonnet batches at `MAXSIZE=0x200` (10 functions each):
 | p24_ai | 5/10 | 104 | 18.5M | 3.7M |
 | p26_score (tryfn) | 8/10 | 54 | 5.5M | 0.69M |
 | p27_race (tryfn) | 5/10 | 94 | 13.7M | 2.7M |
+| esc8 (Opus escalation, one shared cause) | 12/13 | 56 | 3.5M | 0.3M |
 | p25_hud (tryfn) | 4/9 | 143 | 25.7M | 6.4M |
+| p30_cam (6 fns, 70-call cap) | 4/6 | 58 | 5.3M | 1.3M |
 
 - **Wrapper scripts.** Each of the first four batches wrote its own harness wrapper (blk.py, show.py, sm.py) to filter `--show` down to one function. `tools/tryfn.py` and `harness.py --only` replace them, and later batches use tryfn.
 - **The "search" bucket was mislabelled.**

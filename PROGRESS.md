@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
-- **Sonnet batches** (the first with tryfn and the stricter budget): `p28_net` (10, C_vt_003AC6E8/net_001), `p29_gm` (10, gamemodes_007/gamemodes_013), `p30_cam` (6, C_vt_003AA0C4/players: the first batch with 6 functions and the 70-call cap).
+- **Sonnet batches** (the first with tryfn and the stricter budget): `p28_net` (10, C_vt_003AC6E8/net_001), `p29_gm` (10, gamemodes_007/gamemodes_013).
 - **Escalation esc9 (Opus, about 120-call cap):** the inlining cluster (61 notes). It triages cross-TU inlines the harness never compiles versus out-of-line calls the harness expands.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
@@ -162,6 +162,7 @@ These were carried over from the wave and consolidation notes. They haven't been
   - TUs: C_vt_003ABF4C 2/2, screens_027 2/3, C_vt_003ABE9C 2/3, C_vt_003AC0B8 1/2.
   - Cost: 98 calls.
   - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
+- **Batch p30_cam (Sonnet, the first 6-function batch with the 70-call cap): 4/6.** C_vt_003AA0C4 is 3/3 and players 1/3. Cost: 58 calls and 5.3M re-read tokens, about 1.3M per match, against 2.3–6.4M for the 9–10-function mid-size batches. The two misses wait on the out-of-line CMatrix::GetQuat convention and the aligned frame.
 - **Escalation esc8 (Opus, 56 calls, 3.5M re-read): +12 of 13 prompt callbacks, about 0.3M per match, the cheapest run yet.**
   - **Cause:** the callers' source shape. The game calls the inlined FeSetPrompt once in each if/else branch, and the compiler merges the copies; one call after the if/else gives different registers. onlinefe.h is unchanged.
   - **Stand-in fix:** the SetPromptTexts (0xCBE40) stand-in holds a CVec4 (an `and esp,-16` function).
