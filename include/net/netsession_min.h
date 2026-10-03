@@ -77,6 +77,8 @@ struct CNetPlayer
     void Func_1B6E10();                         // 0x1B6E10 (this=ESI; online_001: added)
     void Func_1B73F0(int state, int value);     // 0x1B73F0 (this=ESI, state=EDI, value on the stack, ret 4): sets m_inSlots[i].m_04 of the slot in `state`
     void Reset(int owner);                      // 0x1B6DB0 (this=ESI, owner=EAX): clears the record, strncpy "0.0.0.0" into +0x14 (online_001: added)
+    void Func_100440();                         // 0x100440 (this=ESI): clears the record (n3_net: added)
+    bool Func_101FA0(unsigned *out);            // 0x101FA0 (this=ESI, out on the stack, ret 4): next send stamp (p4_net: added)
     void Func_1020A0();                         // 0x1020A0 (this on the stack, ret 4; C_vt_003AC6E8)
 };
 
@@ -181,6 +183,7 @@ struct CNetSession
     void Func_FCE80(int flag);                  // 0x0FCE80 (this and flag on the stack, ret 8) (W4S: added)
     int  GetHostId();                           // 0x029B20 (this=EAX): the host's player id (gamemodes_013) (W4S: added)
     bool Func_FD660();                          // 0x0FD660 (this=ESI): returns a flag (gamemodes_009 state machine; W4S: added)
+    void Func_FE410();                          // 0x0FE410 (this=EAX): clears the clock/lobby state (p4_net: added)
     void Func_FE520();                          // 0x0FE520 (this=EDI) (W4S: added)
     int  FindPlayerSlot(int id);                // 0x1B8650 (this=ECX, id=EDI): slot of a player id (the local id finds a free slot), -1 if none (W4C: added)
     bool Func_FC5D0(int a);                     // 0x0FC5D0 (this=EAX, a on the stack, ret 4) (W4C: added)

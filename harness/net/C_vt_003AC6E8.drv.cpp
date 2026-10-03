@@ -8,6 +8,8 @@
 #include <string.h>
 #include "core/vec4.h"
 #include "audio/trackaudio.h"
+#include "vehicle/vehiclesim.h"
+#include "game/racers.h"
 
 struct SRec16 { int a, b, c, d; };
 struct SObjD0 { char pad[0xd0]; SRec16 rec; SRec16 GetRec() const; };
@@ -75,7 +77,7 @@ CVec4 AbsVec(const CVec4 &a);
 struct SMat4 { CVec4 r[4]; };
 struct SMatHolder { char pad[0x70]; SMat4 m_cur; char pad_b0[0x204 - 0xb0]; SMat4 *m_master; };
 void SetMasterMatrix(const SMat4 *src, SMatHolder *h);
-struct SMatPair { SMat4 a; SMat4 b; CVec4 z[3]; unsigned char m_b0; unsigned char m_b1; void Init(); };
+struct SMatPair { SMat4 a; SMat4 b; CVec4 z[3]; unsigned char m_b0; unsigned char m_b1; void Init(); SMatPair &operator=(const SMatPair &o); };
 struct SRingEntry { char data[0x26]; unsigned short m_stamp; char rest[0x240 - 0x28]; };
 struct SEntryRing { char pad[0x5dc]; int m_5dc; char pad5e0[0x176c - 0x5e0]; SRingEntry m_e[16]; int m_count; void Push(const SRingEntry *e); };
 void RemoveEntry(SRingEntry *e, SEntryRing *r);
@@ -96,6 +98,34 @@ float ClampedDot(const CVec4 &a, const CVec4 &b);
 
 // no direct callers: address-taken
 void (*volatile g_clr)(CNetPlayer *) = ClearPlayerFlag4B0;
+
+// p4_net targets
+bool __stdcall AllPeersReady(CNetPlayer *p);
+struct SSampleRing { char pad[0x5e0]; int m_avg; int m_idx; int m_ring[64]; void Add(int now, int last); };
+int g_sampleRingSize = 30;
+void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned char *b, int idx);
+void ResetBoundsAndMsg(CNetMsgHeader *m);
+void MatrixToQuatAxis(CVec4 *out, const float *m);
+CVec4 g_boundsMargin, g_boundsMin0, g_boundsMin1, g_boundsMax1, g_boundsMax0;
+int g_420C18;
+CRaceState g_raceState;
+extern "C" char g_netSessionStorage[0x30E00];
+char g_netSessionStorage[0x30E00];
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
+// 0x1B8650 CNetSession::FindPlayerSlot: this=ECX, id=EDI; the real body (a leaf).
+int CNetSession::FindPlayerSlot(int id)
+{
+    if (id == m_localPlayerId) {
+        for (int i = 0; i < m_numPlayers; i++)
+            if (m_players[i] == 0)
+                return i;
+        return -1;
+    }
+    for (int i = 0; i < m_numPlayers; i++)
+        if (m_players[i] && m_players[i]->id == id)
+            return i;
+    return -1;
+}
 
 struct CMsgHolder { char pad[0xbc0]; CNetMsgHeader msg; };
 
@@ -126,4 +156,15 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     PackPeer(&msg, (SPeerRec *)obj);
     UnpackPeer(&msg, (SPeerRec *)obj);
     ((CNetMsgBlob *)m)->Post(s, obj, *(int *)(obj + 4));
+    *(SMatPair *)obj = *(SMatPair *)(obj + 0x100);
+    g_sink += AllPeersReady(p);
+    ((CVehicle *)p)->SetVelocity(*(CVec4 *)obj);
+    ((SSampleRing *)obj)->Add(s, *(unsigned short *)(obj + 0x95e));
+    PickMaskSlot(obj, (unsigned char *)p, (unsigned char *)h, *(int *)(obj + 8));
+    ResetBoundsAndMsg(m);
+    CVec4 q;
+    MatrixToQuatAxis((CVec4 *)obj, (float *)p);
+    unsigned stamp;
+    if (p->Func_101FA0(&stamp))
+        g_sink += stamp;
 }

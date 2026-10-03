@@ -9,6 +9,8 @@
 #include "core/vec4.h"
 #include "render/water.h"
 #include "audio/trackaudio.h"
+#include "vehicle/vehiclesim.h"
+#include "game/racers.h"
 
 // 0x005A3760: the lobby clock base (the front end's g_fe_5A375A+0x6 in onlinefe.h; a dword here).
 extern int g_netClockBase;
@@ -248,6 +250,7 @@ struct SMatPair
     unsigned char m_b0;     // +0xB0
     unsigned char m_b1;     // +0xB1
     void Init();
+    SMatPair &operator=(const SMatPair &o);
 };
 
 // FUNCTION: 0x000ffd50
@@ -430,4 +433,269 @@ void RemoveEntry(SRingEntry *e, SEntryRing *r)
     }
     r->m_e[idx] = r->m_e[r->m_count - 1];
     r->m_count--;
+}
+
+// FUNCTION: 0x00101700 ??4SMatPair@@QAEAAU0@ABU0@@Z
+// Copies one matrix-pair slot (dst = this in EAX, src in ECX).
+SMatPair &SMatPair::operator=(const SMatPair &o)
+{
+    a = o.a;
+    b = o.b;
+    z[0] = o.z[0];
+    z[1] = o.z[1];
+    z[2] = o.z[2];
+    m_b0 = o.m_b0;
+    m_b1 = o.m_b1;
+    return *this;
+}
+
+// FUNCTION: 0x00102730 (NONMATCHING register allocation: original keeps p in EBP, count in EAX and the local id in ESI with no re-test after the first loop; mine gives p to EBX and re-tests i; tried: break+test, goto-found loops, hoisted count, volatile result byte)
+// True when the local player and every other connected player are acknowledged (state 3) in
+// this player's table of (id, state) pairs.
+bool __stdcall AllPeersReady(CNetPlayer *p)
+{
+    CNetSession *session = *(CNetSession **)((char *)p + 0x0c);
+    int localId = session->m_localPlayerId;
+    int count = g_netSession.m_numPlayers;
+    volatile bool ok = true;
+    int i;
+    for (i = 0; i < NET_MAX_PLAYERS; i++) {
+        if (p->m_blockA[i] == localId && p->m_blockB[i] == 3)
+            break;
+    }
+    if (i >= NET_MAX_PLAYERS)
+        return false;
+    for (int j = 0; j < count; j++) {
+        CNetPlayer *other = g_netSession.m_players[j];
+        if (other && other != p) {
+            int id = other->id;
+            int k;
+            for (k = 0; k < NET_MAX_PLAYERS; k++) {
+                if (p->m_blockA[k] == id && p->m_blockB[k] == 3)
+                    break;
+            }
+            if (k >= NET_MAX_PLAYERS)
+                return false;
+        }
+    }
+    return ok;
+}
+
+// FUNCTION: 0x000ffc80
+// Sets the velocity (xyz at +0xB0), its length (+0xBC) and direction (+0xC0); a (nearly) zero
+// velocity points along the car's forward row instead.
+void CVehicle::SetVelocity(const CVec4 &v)
+{
+    char *raw = (char *)this;
+    float *vel = (float *)(raw + 0xB0);
+    vel[0] = v.x;
+    vel[1] = v.y;
+    vel[2] = v.z;
+    float lenSq = v.Dot(v);
+    if (lenSq < 2.3283064e-10f) {
+        m_speed = 0.0f;
+        *(CVec4 *)(raw + 0xC0) = *(CVec4 *)((char *)m_matrix + 0x20);
+        return;
+    }
+    CVec4 *dir = (CVec4 *)(raw + 0xC0);
+    *dir = v;
+    m_speed = dir->NormaliseLength();
+}
+
+// A ring of wrapped 16-bit stamp differences with a running average.
+struct SSampleRing
+{
+    char pad[0x5e0];
+    int  m_avg;             // +0x5E0
+    int  m_idx;             // +0x5E4
+    int  m_ring[64];        // +0x5E8 (the first g_sampleRingSize are used)
+    void Add(int now, int last);
+};
+extern int g_sampleRingSize;    // 0x003EBDB4 (30)
+
+// FUNCTION: 0x00100b00 (NONMATCHING `this` arrives on the stack (ret 4) instead of ECX; the stamp tests and body agree; tried: member and free forms, int and ushort params, cast/mask forms, early use of this)
+void SSampleRing::Add(int now, int last)
+{
+    int diff;
+    if (((unsigned short)last < 0x5555 && (unsigned short)now > 0xaaaa)
+        || (((unsigned short)now >= 0x5555 || (unsigned short)last <= 0xaaaa)
+            && (unsigned short)last > (unsigned short)now))
+        diff = 0;
+    else if ((unsigned short)now < 0x5555 && (unsigned short)last > 0xaaaa)
+        diff = now - last - 1;
+    else
+        diff = now - last;
+    m_ring[m_idx] = (unsigned short)diff;
+    m_idx++;
+    int n = g_sampleRingSize;
+    if (m_idx >= n)
+        m_idx = 0;
+    m_avg = 0;
+    for (int i = 0; i < n; i++)
+        m_avg += m_ring[i];
+    m_avg /= n;
+}
+
+// 0x0040A210: the margin (0.01) added to the bounds below.
+extern CVec4 g_boundsMargin;
+extern CVec4 g_boundsMin0, g_boundsMin1, g_boundsMax1, g_boundsMax0;    // 0x5A38E0, 0x5A3910, 0x5A3920, 0x5A3940
+extern int g_420C18;            // 0x00420C18 (-1 = unset)
+
+// FUNCTION: 0x001042a0 (NONMATCHING one operand order: original `mov bl,al; and bl,[esi]` for the second mask test, mine `mov bl,[esi]; and bl,al`; tried: commuted operands, int bit, temp byte, byte-and form, test order)
+// Picks the first of five bit slots that is set in either mask at `idx` and encodes it in the
+// message byte at +0x2D (slot << 3 | idx, bit 6 = from the second mask); with none set the byte
+// becomes 0x28 (after a scan of the other AI racers that has no effect).
+void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned char *b, int idx)
+{
+    int c;
+    bool second = false;
+    for (c = 0; c < 5; c++) {
+        unsigned char bit = 1 << c;
+        if ((a[idx] & bit) == bit) {
+            second = false;
+            break;
+        }
+        if ((b[idx] & bit) == bit) {
+            second = true;
+            break;
+        }
+    }
+    if (c < 5) {
+        unsigned char v = (unsigned char)((c << 3) | (unsigned char)idx);
+        msg[0x2d] = v;
+        if (second)
+            msg[0x2d] = v | 0x40;
+        return;
+    }
+    for (c = 0; c < 5; c++) {
+        unsigned char bit = 1 << c;
+        for (int j = 0; j < g_raceState.numRacers; j++) {
+            if (j == idx)
+                continue;
+            if (*(int *)((char *)g_raceState.racers[j] + 0x1920) != 2)
+                continue;
+            if ((a[j] & bit) == bit)
+                break;
+            if ((bit & b[j]) == bit)
+                break;
+        }
+    }
+    msg[0x2d] = 0x28;
+}
+
+// FUNCTION: 0x00103860
+// Resets the bounding-box vectors to (+-127 -+ margin), the shared index and a message header
+// (EAX).
+void ResetBoundsAndMsg(CNetMsgHeader *m)
+{
+    g_boundsMax0.z = g_boundsMax0.y = g_boundsMax0.x = 127.0f;
+    g_boundsMin0.z = g_boundsMin0.y = g_boundsMin0.x = -127.0f;
+    g_boundsMax1.z = g_boundsMax1.y = g_boundsMax1.x = 127.0f;
+    g_boundsMin1.z = g_boundsMin1.y = g_boundsMin1.x = -127.0f;
+    g_boundsMax0.v = _mm_sub_ps(g_boundsMax0.v, g_boundsMargin.v);
+    g_boundsMin0.v = _mm_add_ps(g_boundsMin0.v, g_boundsMargin.v);
+    g_boundsMax1.v = _mm_sub_ps(g_boundsMax1.v, g_boundsMargin.v);
+    g_boundsMin1.v = _mm_add_ps(g_boundsMin1.v, g_boundsMargin.v);
+    if (g_420C18 == -1)
+        g_420C18 = 0;
+    m->Reset();
+}
+
+// FUNCTION: 0x000ff550
+// Quaternion axis part from a 3x3 rotation (rows at +0x00/+0x10/+0x20): picks the largest
+// diagonal element, builds the unnormalised (x, y, z) from it and normalises (w is left as is).
+void MatrixToQuatAxis(CVec4 *out, const float *m)
+{
+    CVec4 q;
+    if (m[0] > m[5]) {
+        if (m[0] > m[10]) {
+            q.x = (m[0] + 1.0f) * 2.0f;
+            q.y = m[4] + m[1];
+            q.z = m[8] + m[2];
+            *out = q;
+            out->NormaliseLength();
+            return;
+        }
+    } else if (m[5] > m[10]) {
+        q.y = (m[5] + 1.0f) * 2.0f;
+        q.z = m[9] + m[6];
+        q.x = m[4] + m[1];
+        *out = q;
+        out->NormaliseLength();
+        return;
+    }
+    q.z = (m[10] + 1.0f) * 2.0f;
+    q.x = m[8] + m[2];
+    q.y = m[9] + m[6];
+    *out = q;
+    out->NormaliseLength();
+}
+
+// A scheduling stamp: network clock minus the lobby clock base (0xFFFF reads as 0), inlined.
+static __forceinline unsigned short NetStamp()
+{
+    int now = g_netClock;
+    if ((short)now == -1)
+        now = 0;
+    unsigned short d = (unsigned short)(now - g_netClockBase);
+    if (d == 0xffff)
+        return 0;
+    return d;
+}
+
+static __forceinline int FreeSlotOf(CNetSession *s)
+{
+    int n = s->m_numPlayers;
+    int i = 0;
+    if (0 < n) {
+        CNetPlayer **pp = s->m_players;
+        do {
+            if (*pp == 0)
+                return i;
+            i++;
+            pp++;
+        } while (i < n);
+    }
+    return -1;
+}
+
+// FUNCTION: 0x00101fa0
+// Chooses the next send stamp for this player (this in ESI, out on the stack, ret 4): the
+// current stamp while a burst is pending, otherwise the next stamp in this player's slot of
+// the send cycle that is newer than the last one.
+bool CNetPlayer::Func_101FA0(unsigned *out)
+{
+    *out = 0xffffffff;
+    int slot = g_netSession.FindPlayerSlot(id);
+    CNetSession *session = *(CNetSession **)((char *)this + 0x0c);
+    int freeIdx = FreeSlotOf(session);
+    int t = NetStamp();
+    char *raw = (char *)this;
+    if (raw[0x6f8] & 1)
+        return false;
+    signed char burst = raw[0x4d79];
+    if (burst > 0) {
+        raw[0x4d79] = burst - 1;
+        *(int *)(raw + 0x6ec) = t;
+        *out = t;
+        return true;
+    }
+    int interval = *(short *)(raw + 0x6ea);
+    int rem = t % interval;
+    int want = slot;
+    if (slot == 5)
+        want = freeIdx;
+    if (rem == want) {
+        *(int *)(raw + 0x6ec) = t;
+        *out = t;
+        return true;
+    }
+    int next = want - rem + t;
+    if (next > t)
+        next -= interval;
+    if (next < 0 || next <= *(int *)(raw + 0x6ec))
+        return false;
+    *(int *)(raw + 0x6ec) = next;
+    *out = next;
+    return true;
 }

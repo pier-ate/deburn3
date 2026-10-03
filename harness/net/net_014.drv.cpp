@@ -2,8 +2,20 @@
 #include "common/pin.h"
 #include "net/netsession_min.h"
 #include "lobby_vstubs.h"
+#include "vehicle/netsnapshot.h"
+#include "cg1/buddyclient.h"
+#include "cg1/statemachine.h"
+#include "app/racetask.h"
+#include "frontend/screenmgr.h"
+#include "frontend/menuflow.h"
+#include "frontend/online/onlinefe.h"
+#include "common/conv.h"
 int CLobbyClient::GetHostPlayerId() { return 3; }
 
+void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
+void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session);
+bool LeaveOnlineSession(int unused, CNetSession *session);
+void __cdecl Crt_2425D0(void *p);
 int LobbyEventTextId(int kind);
 int LobbyErrorTextId(int code);
 bool IsReliableMsgType(int type);
@@ -19,8 +31,83 @@ bool (*volatile g_rel)(int) = IsReliableMsgType;
 
 void CNetPlayer::Func_1002F0() { g_fp(); g_sink = id; g_fp(); g_sink += id; }   // this=ESI
 void CNetSession::Func_1B8750() { g_sink = (int)this; g_fp(); }                 // this=EAX
+ // Handlers are registered as callbacks (cdecl, stack arguments); address taken.
+void (*volatile g_hStamp)(int, CNetMsgHeader *, CNetSession *) = HandleModeStamp;
+void (*volatile g_hValue)(CNetMsgHeader *, int, CNetSession *) = HandleModeValue;
+bool (*volatile g_hLeave)(int, CNetSession *) = LeaveOnlineSession;
+
+// The mode object behind g_session+0x1B8: slots 49 and 50 are callee-pop (ret 8).
+struct CFakeMode
+{
+    void **vtbl;
+    void Slot49(int a, int b) { g_sink = a; g_sink = b; }
+    void Slot50(int a, int b) { g_sink += a; g_sink += b; }
+};
+static void *g_fakeVtbl[60];
+static CFakeMode g_fakeMode;
+static char g_sessionStorage[0x1C8];
+CSnapSession *g_session = (CSnapSession *)g_sessionStorage;
+static void *volatile g_escape[] = { &g_netSession, &g_session, &g_fakeMode };
+
+// Stand-ins for the leave handler's callees.
+CgsID g_raceMusicId;
+bool g_fe_567820, g_fe_567822;
+void *g_feCurrentScreen;
+CFeFade g_feFade;
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+void CBuddyClient::Destroy() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; }     // this=ESI
+void CNetSession::Func_1B7CC0() { g_fp(); g_sink = m_numPlayers; g_sink = m_localPlayerId; }  // this=ESI
+void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_fp(); }                 // this=EAX
+void __cdecl Crt_2425D0(void *p) { CONV_STACK(p); static const void *volatile s; s = p; g_fp(); }
+void CNetPlayer::Func_100440() { g_fp(); g_sink = id; g_fp(); g_sink += id; }                  // this=ESI
+CState *CStateMachine::FindState(CgsID id)
+{
+    for (const CStateEntry *e = m_table; e->m_id != 0; e++) {
+        if (e->m_id == id)
+            return reinterpret_cast<CState *>(reinterpret_cast<char *>(this) + e->m_offset);
+    }
+    return 0;
+}
+void CStateMachine::SetState(CgsID id, int arg)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(id);
+    CState *next = FindState(id);
+    if (m_current == next)
+        return;
+    OnLeave(next, arg);
+    CState *prev = m_current;
+    m_current = next;
+    if (m_clock) {
+        m_enterTime = m_clock->m_time;
+        if (next)
+            next->m_enterTime = m_clock->m_time;
+    }
+    OnEnter(prev, arg);
+}
+void CStateMachine::Init(int, const CStateEntry *, CStateClock *) { g_fp(); }
+void CStateMachine::Shutdown() { g_fp(); g_fp(); }
+void CStateMachine::Update() { g_fp(); g_fp(); g_fp(); }
+void CStateMachine::Notify(int a, int b) { g_sink = a + b; g_fp(); }
+void CStateMachine::OnLeave(CState *, int b) { g_sink = b; g_fp(); g_fp(); }
+void CStateMachine::OnEnter(CState *, int b) { g_sink = b * 3; g_fp(); }
+
  __declspec(dllexport) void HarnessEntry(int k)
 {
+    union { void (CFakeMode::*pm)(int, int); void *p; } u49, u50;
+    u49.pm = &CFakeMode::Slot49;
+    u50.pm = &CFakeMode::Slot50;
+    g_fakeVtbl[49] = u49.p;
+    g_fakeVtbl[50] = u50.p;
+    g_fakeMode.vtbl = g_fakeVtbl;
+    *(void **)(g_sessionStorage + 0x1B8) = &g_fakeMode;
+    g_hStamp(0, 0, &g_netSession);
+    g_hValue(0, 0, &g_netSession);
+    g_sink += g_hLeave(0, &g_netSession);
+    g_netSession.Func_FE410();
+    g_sink += (int)g_menuFlowStorage;
     if (g_netSession.IsClockStable())
         g_sink++;
     g_netSession.ResetSlots();
