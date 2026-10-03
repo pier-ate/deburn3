@@ -41,6 +41,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Sonnet batches** (lean `decomp-worker`, context pack, 8-attempt budget):
+- **Sonnet batches** (the first with tryfn and the stricter budget): `p25_hud` (9, hud_008/hud_012/strikeout), `p26_score` (10, score/score_007), `p27_race` (10, race_001/race_003).
 - **Full progress run with the new DRIFT check**, to list every function annotated as matching that the harness now says differs.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
@@ -162,6 +163,7 @@ These were carried over from the wave and consolidation notes. They haven't been
   - TUs: C_vt_003ABF4C 2/2, screens_027 2/3, C_vt_003ABE9C 2/3, C_vt_003AC0B8 1/2.
   - Cost: 98 calls.
   - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
+- **Batch p24_ai (Sonnet, mid-size): 5/10.** ai_014 is 4/9 (CB3AIAvoidance/Map) and C_vt_003A94F4 1/1. Cost: 104 calls and 18.5M re-read tokens, about 3.7M per match, the most expensive so far. The agent ran past its budget by counting a variants.py batch as one attempt. The task text now counts every variant and points brute-forcing at the permuter.
 - **Measured cost of the mid-size batches:** 1.1M, 2.6M and 2.3M re-read tokens per match.
   - Costreport's "search" bucket (41–60%) was mostly mislabelled. It included about 25 turns per batch of agents running their own wrapper scripts (`blk.py`, `show.py`, `sm.py`) to cut harness `--show` output down to one function.
   - **Fix:** `tools/tryfn.py 0x<va>` and `harness.py --only`. RULES.md and the ctxpack run line now point at tryfn.
