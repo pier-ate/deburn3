@@ -3,6 +3,13 @@
 #include "frontend/feheap.h"
 #include "core/vec4.h"
 #include "common/pin.h"
+#include "common/conv.h"
+#include "render/eatrax.h"
+#include "render/radialblur.h"
+#include "frontend/feicons.h"
+#include "cg1/fenode.h"
+#include "cg1/spheretree.h"
+#include "app/racetask.h"
 
 CFeHeapLayer *g_feHeapLayers;
 CFeTexDict g_feTexDict;
@@ -11,6 +18,7 @@ C2DTexture *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 CVec2 g_2dTexelBias;
 static void (*volatile g_hook)();
+static volatile int g_sink;
 static void *volatile g_pal;
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
@@ -19,14 +27,126 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
     return;
 }
 PIN_FUNC(D3DDevice_SetPalette);
-static CVec4 *volatile g_alignedPtr;
-void Flush2D() { CVec4 v; g_alignedPtr = &v; g_hook(); g_2dBatchCount = 0; }
+
+unsigned char g_d3dDirtyFlags;
+unsigned g_d3dVSConstShadow[8];
+unsigned g_2dVSConst[8];
+int g_2dPrimTable[8][3];
+int g_2dPrim;
+struct C2DVertex { float x, y, z; unsigned colour; float u, v; };
+C2DVertex g_2dVerts[256];
+int g_2dStateA, g_2dStateB;
+int g_2dStateATab0[4], g_2dStateATab1[4], g_2dStateBTab[4];
+int g_blurSlotValue[16], g_blurSlotQueued[16], g_blurSlotCount[4], g_blurSlotList[64];
+PFN_FeSpriteDraw g_2dRectDraw[4];
+
+// 0x34F9A0 D3DDevice_SetVertexShaderConstantNotInlineFast (reg=ECX, data=EDX, count on the stack, ret 4)
+void __fastcall D3D_SetVSConstNotInlineFast(int reg, const void *data, int count)
+{
+    g_sink = reg + (int)data + count;
+    g_hook();
+}
+PIN_FUNC(D3D_SetVSConstNotInlineFast);
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
+{
+    g_sink = mode + b + a + size;
+    g_hook();
+}
+PIN_FUNC(RwXbDrawWithState);
+
+// 0x1C82E0: mode=ESI
+static int g_modeTab[8];
+void Set2DMode(int mode)
+{
+    g_hook();
+    g_sink = mode;
+    g_hook();
+    g_modeTab[mode] = 0;
+}
+// 0x1C63A0: acc=EAX, rec=ESI
+static volatile int g_ret;
+int Step2DPool(int acc, CFeHeapLayer *rec)
+{
+    g_sink = acc;
+    g_hook();
+    g_sink = rec->mode;
+    g_hook();
+    rec->mode = 1;
+    return g_ret;
+}
+// 0x1C6500: rec=EAX
+void Draw2DPool(CFeHeapLayer *rec)
+{
+    g_sink = (int)rec;
+    g_hook();
+    g_ret++;
+}
+// 0x1C17F0: size=EAX, layers=ECX, view=EDX
+void InitPoolView2D(int size, int layers, CSpriteView *view)
+{
+    g_sink = size;
+    g_sink = layers;
+    g_sink = (int)view;
+    g_hook();
+    g_ret++;
+}
+void HudBeginBatch() { g_hook(); }
+void HudEndBatch() { g_sink++; }
+// 0x1C17A0: this=EDI
+void CFeNodeOwner::SaveRect()
+{
+    int keep = g_ret;
+    g_sink = (int)this;
+    g_hook();
+    g_sink = *(int *)this + keep;
+    g_hook();
+    g_sink = keep + (int)m_root;
+    g_ret = keep;
+    g_ret = keep + 1;
+}
+// 0x1BEF30: align=EAX, size=EBX, this=ESI, count/init/memory on the stack (ret 0xC)
+void CPool::Init(int align, int size, int count, const void *init, void *memory)
+{
+    CONV_STACK(count);
+    CONV_STACK(init);
+    CONV_STACK(memory);
+    g_sink = align;
+    m_block = (SPoolNode *)memory;
+    m_count = count;
+    m_free = (SPoolNode *)init;
+    int t = g_ret;
+    g_hook();
+    m_stride = size;
+    m_align = t;
+    g_hook();
+    m_align = size;
+    m_count = t;
+    m_free = (SPoolNode *)this;
+    m_block = (SPoolNode *)this;
+    g_ret = t;
+    m_stride = (int)this;
+}
+void Flush2D();
+PIN_FUNC(InitSpriteView);
 
 void *volatile harness_escape[] = { &g_feHeapLayers, &g_2dTexture, &g_2dBoundTexture, &g_2dBatchCount, &g_2dTexelBias };
 
-extern "C" __declspec(dllexport) void HarnessEntry(C2DTexture *tex, void *mem, short layer, float x, float y)
+extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, void *mem, short layer, float x, float y,
+                                                   CSpriteView *view, int count, CVec4 *col, CFeSpriteDef *spr,
+                                                   const CVec2 *v2, CFeHeapLayer *rec)
 {
-    Set2DTextureOutOfLine(tex);
-    g_feTexDict.Free(mem, layer);
-    Set2DTexelBias(x, y);
+    switch (which) {
+    case 0: Set2DTextureOutOfLine(tex); break;
+    case 1: g_feTexDict.Free(mem, layer); break;
+    case 2: Set2DTexelBias(x, y); break;
+    case 3: Flush2D(); break;
+    case 4: g_sink = (int)g_feTexDict.Alloc(layer, count); break;
+    case 5: view->Render(layer, count); break;
+    case 6: InitSpriteView(0xF0, count, view, layer, count, mem); break;
+    case 7: Set2DStateA(count); break;
+    case 8: Set2DStateB(count); break;
+    case 9: g_sink = Apply2DPoolFlags(rec, count); break;
+    case 10: g_sink = Pack2DColour(col); break;
+    case 11: spr->SetupScaledRect(v2, v2 + 1, v2 + 2, (int)x, (int)y, count); break;
+    }
 }

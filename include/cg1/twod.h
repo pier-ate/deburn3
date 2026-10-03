@@ -54,4 +54,16 @@ inline void Set2DTexture(C2DTexture *tex)
     }
 }
 
+// render2d_006 additions (names are placeholders)
+struct CFeHeapLayer;
+struct CSpriteView;
+struct CVec4;
+void Set2DStateA(int index);                                        // 0x001C8470 (index=ESI)
+void Set2DStateB(int index);                                        // 0x001C83D0 (index=ESI)
+unsigned Apply2DPoolFlags(CFeHeapLayer *rec, unsigned prev);        // 0x001C6320 (rec=EDI, prev=EDX)
+unsigned Pack2DColour(const CVec4 *c);                              // 0x001C6920 (c=ECX)
+// 0x001C6660: totalSize=ECX, nodeCount=EDX, the rest on the stack (ret 0x10).
+void __fastcall InitSpriteView(int totalSize, int nodeCount, CSpriteView *view, int numPools, int layers,
+                               void *mem);
+
 #endif

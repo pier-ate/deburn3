@@ -3,7 +3,15 @@
 #include "cg1/twod.h"
 #include "frontend/feheap.h"
 #include "core/conv.h"
+#include <string.h>
+#include "core/ftoi.h"
 #include "core/vec4.h"
+#include "render/eatrax.h"              // CSpriteView
+#include "render/radialblur.h"          // g_blurSlot* (the render-state change queue)
+#include "frontend/feicons.h"           // CFeSpriteDef
+#include "cg1/fenode.h"                 // CFeNodeOwner
+#include "cg1/spheretree.h"            // CPool
+#include "app/racetask.h"               // HudBeginBatch / HudEndBatch
 
 // FUNCTION: 0x001c68c0 (NONMATCHING only the lea operand order differs: [edx+ecx+4] vs the original's [ecx+edx+4]; tried: &m_layers[layer].blocks, layer[m_layers], char* arithmetic x3, list/block declaration order (swapping moves mem to the stack))
 // FeFree: returns a sprite block to its layer's heap. The game compiles this `inline` (LTCG
@@ -44,4 +52,224 @@ void Set2DTexelBias(float x, float y)
         Flush2D();
     g_2dTexelBias.x = x;
     g_2dTexelBias.y = y;
+}
+
+// ---- 2D library internals (names are placeholders) ----------------------------------------
+// D3D8 LTCG (XDK 5849): SetVertexShaderConstantNotInlineFast, register in ECX, data in EDX.
+void __fastcall D3D_SetVSConstNotInlineFast(int reg, const void *data, int count);   // 0x0034F9A0
+extern unsigned char g_d3dDirtyFlags;           // 0x0035D6A8 (bit 4: constants already shadowed)
+extern unsigned      g_d3dVSConstShadow[8];     // 0x003609D8
+extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
+extern int           g_2dPrimTable[][3];        // 0x003A7C28, 12 bytes per primitive kind
+extern int           g_2dPrim;                  // 0x004A1AD0
+extern struct C2DVertex g_2dVerts[];            // 0x00752F78
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
+
+// The 2D library's render-state change queue is radialblur.cpp's BlurSlotSet (slot 0), inlined here;
+// ids 0, 1, 3, 4 are at g_blurSlotQueued/Value[id * 4].
+extern int g_2dStateA;                  // 0x004A1B20
+extern int g_2dStateATab0[];            // 0x004A1B24
+extern int g_2dStateATab1[];            // 0x004A1B68
+extern int g_2dStateB;                  // 0x004A1B64
+extern int g_2dStateBTab[];             // 0x004A1B54
+
+void Set2DMode(int mode);                       // 0x001C82E0 (mode=ESI)
+
+int  Step2DPool(int acc, CFeHeapLayer *rec);    // 0x001C63A0 (acc=EAX, rec=ESI)
+void Draw2DPool(CFeHeapLayer *rec);             // 0x001C6500 (rec=EAX)
+
+void InitPoolView2D(int size, int layers, CSpriteView *view);   // 0x001C17F0 (size=EAX, layers=ECX, view=EDX)
+
+extern PFN_FeSpriteDraw g_2dRectDraw[];         // 0x003A7BCC
+
+// FUNCTION: 0x001c69c0
+// Submits the queued 2D vertices and resets the batch.
+void Flush2D()
+{
+    if (!(g_d3dDirtyFlags & 0x10))
+        memcpy(g_d3dVSConstShadow, g_2dVSConst, sizeof(g_2dVSConst));
+    D3D_SetVSConstNotInlineFast(0xBE, g_2dVSConst, 8);
+    RwXbDrawWithState(g_2dPrimTable[g_2dPrim][0], g_2dBatchCount, (int)g_2dVerts, 0x18);
+    g_2dBatchCount = 0;
+}
+
+// FUNCTION: 0x001c6850 (NONMATCHING block layout: the original puts the empty-free-list return first and keeps the heap in ECX, the list in EDX; tried: null early return, if(block) wrapper with/without else on used, spr computed early/late, heap/list declaration order)
+// Takes a free node from the layer's heap, puts it on the layer's used list and tags it with
+// `parent` (+0x38 of the payload).
+CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+{
+    CONV_STACK(parent);
+    CFeHeap *heap = m_layers[layer].blocks.heap;
+    CFeBlockList *list = &m_layers[layer].blocks;
+    CFeBlock *block = heap->freeList;
+    if (block) {
+        heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        if (list->used) {
+            block->next = list->used;
+            list->used->prev = block;
+        } else {
+            block->next = 0;
+        }
+        list->used = block;
+    }
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
+}
+
+// FUNCTION: 0x001c8470
+// Selects state set A (esi = index): queues render states 0 and 1.
+void Set2DStateA(int index)
+{
+    if (index != g_2dStateA) {
+        if (g_2dBatchCount > 0)
+            Flush2D();
+        int v0 = g_2dStateATab0[index];
+        if (!g_blurSlotQueued[0]) {
+            g_blurSlotQueued[0] = 1;
+            g_blurSlotList[g_blurSlotCount[0] * 4] = 0;
+            g_blurSlotCount[0]++;
+        }
+        g_blurSlotValue[0] = v0;
+        int v1 = g_2dStateATab1[index];
+        if (!g_blurSlotQueued[4]) {
+            g_blurSlotQueued[4] = 1;
+            g_blurSlotList[g_blurSlotCount[0] * 4] = 1;
+            g_blurSlotCount[0]++;
+        }
+        g_blurSlotValue[4] = v1;
+        g_2dStateA = index;
+    }
+}
+
+// FUNCTION: 0x001c83d0
+// Selects state set B (esi = index): queues render states 3 and 4 with the same value.
+void Set2DStateB(int index)
+{
+    if (index != g_2dStateB) {
+        if (g_2dBatchCount > 0)
+            Flush2D();
+        int v = g_2dStateBTab[index];
+        if (!g_blurSlotQueued[12]) {
+            g_blurSlotQueued[12] = 1;
+            g_blurSlotList[g_blurSlotCount[0] * 4] = 3;
+            g_blurSlotCount[0]++;
+        }
+        g_blurSlotValue[12] = v;
+        if (!g_blurSlotQueued[16]) {
+            g_blurSlotQueued[16] = 1;
+            g_blurSlotList[g_blurSlotCount[0] * 4] = 4;
+            g_blurSlotCount[0]++;
+        }
+        g_blurSlotValue[16] = v;
+        g_2dStateB = index;
+    }
+}
+
+// FUNCTION: 0x001c6320
+// Applies the changed bits of a pool record's flags to the 2D state; returns the new flags.
+unsigned Apply2DPoolFlags(CFeHeapLayer *rec, unsigned prev)
+{
+    unsigned diff = rec->mode ^ prev;
+    if (diff & 0x66) {
+        int mode;
+        switch (rec->mode & 0x26) {
+        case 2:    mode = 1; break;
+        case 4:    mode = 2; break;
+        case 0x20: mode = 3; break;
+        default:   mode = 0; break;
+        }
+        Set2DMode(mode);
+    }
+    if (diff & 0x48) {
+        if (rec->mode & 8)
+            Set2DStateB(1);
+        else
+            Set2DStateB(0);
+    }
+    if (diff & 0x50) {
+        if (rec->mode & 0x10)
+            Set2DStateA(1);
+        else
+            Set2DStateA(0);
+    }
+    return rec->mode;
+}
+
+// FUNCTION: 0x001c67d0 (NONMATCHING only the epilogue differs: the original pops EDI/ESI/EBP/EBX after the final Flush2D/HudEndBatch calls, mine hoists the pops above them; tried: != 0 test, while(count--), leaf and multi-call HudEndBatch stand-in)
+// Draws `count` pool records of the view, starting at `firstPool`.
+void CSpriteView::Render(int firstPool, int count)
+{
+    ((CFeNodeOwner *)this)->SaveRect();
+    unsigned flags = 0x40;
+    int acc = 0;
+    HudBeginBatch();
+    CFeHeapLayer *rec = (CFeHeapLayer *)pools + firstPool;
+    for (; count != 0; count--, rec++) {
+        if (!(rec->mode & 1) && rec->blocks.used) {
+            flags = Apply2DPoolFlags(rec, flags);
+            acc = Step2DPool(acc, rec);
+            Draw2DPool(rec);
+        }
+    }
+    if (g_2dBatchCount > 0)
+        Flush2D();
+    HudEndBatch();
+}
+
+// FUNCTION: 0x001c6660 (NONMATCHING the original computes the node-pool byte count early in EDI and spills totalSize-poolBytes, mine keeps nodeCount/totalSize live and recomputes after Init; tried: expression order x3, early/late locals, pinned vs free __fastcall, per-iteration pools reload)
+// Sets up a sprite view: `numPools` 16-byte pool records at `mem`, then the node pool behind
+// them (nodeCount 0x50-byte nodes, 16-byte aligned), then the root node.
+void __fastcall InitSpriteView(int totalSize, int nodeCount, CSpriteView *view, int numPools, int layers,
+                               void *mem)
+{
+    int poolBytes = (numPools * 16 + 15) & ~15;
+    view->numPools = numPools;
+    char *poolEnd = (char *)mem + poolBytes;
+    int nodeBytes = (nodeCount * 0x50 + 0x1F) & ~15;
+    int rest = totalSize - poolBytes;
+    view->pools = mem;
+    CPool *pool = (CPool *)((char *)view + 0x18);   // the view's node pool
+    pool->Init(16, 0x40, nodeCount, 0, poolEnd);
+    InitPoolView2D(rest + nodeBytes, layers, view);
+    for (int i = 0; i < numPools; i++) {
+        CFeHeapLayer *rec = (CFeHeapLayer *)view->pools + i;
+        rec->mode = 0;
+        rec->m_0C = 0;
+        rec->blocks.heap = (CFeHeap *)pool;
+        rec->blocks.used = 0;
+    }
+}
+
+// FUNCTION: 0x001c6920
+// Packs a 0..1 colour into 0xAARRGGBB.
+unsigned Pack2DColour(const CVec4 *c)
+{
+    CVec4 s = *c * 255.0f;
+    return ((((FloatToInt(s.w) << 8) | FloatToInt(s.x)) << 8 | FloatToInt(s.y)) << 8) | FloatToInt(s.z);
+}
+
+// FUNCTION: 0x001c5e70 (NONMATCHING instruction scheduling after the pos computation: the original loads g_2dRectDraw[style] earlier and uses ESI for pos.x; tried: draw first/before pos/after size, named CVec2 p, white built before/after invSize)
+// A rectangle at anchor - pivot * size, white, with the draw callback g_2dRectDraw[style].
+void CFeSpriteDef::SetupScaledRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
+                                   int invX, int invY, int style)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(anchor);
+    CONV_STACK(invX);
+    CONV_STACK(invY);
+    CONV_STACK(style);
+    *(int *)&invSize.x = invX;
+    *(int *)&invSize.y = invY;
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    pos = *anchor - *pivot * *size;
+    this->size = *size;
+    colour = white;
+    draw = g_2dRectDraw[style];
 }

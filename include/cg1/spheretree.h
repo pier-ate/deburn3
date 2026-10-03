@@ -83,6 +83,7 @@ public:
     bool Init();                                        // 0x1BF040 (this=ECX)
     void Update();                                      // 0x1BF0B0 (this=EBX)
     void Insert(SListLink *list, SSphereNode *parent, SSphereNode *leaf, int level);   // 0x1BF130 (this=EDI, list=EAX, parent=ECX; ret 8)
+    void RemoveChild(SSphereNode *node);                // 0x1BF590 (this=ECX, ret 4): detaches `node` from its parent; an emptied parent goes to the free list
 
     SListLink    m_roots;           // +0x00
     SListLink    m_pending;         // +0x08 leaves waiting to be inserted
@@ -97,5 +98,31 @@ public:
 
 // math_001 0x1B0650 (outer=EAX, inner=ECX): 0 apart, 1 overlapping, 2 inner inside outer.
 int SphereClassify(const CVec4 &outer, const CVec4 &inner);
+
+// Query callback (cg1/render2d/render2d_001.cpp, 0x1BF640): called (cdecl) for every leaf whose
+// bounds meet the query sphere. result is SphereTest's value (1 overlapping, 2 inside); box is the
+// scratch output of the test.
+struct SSphereHit { CVec4 a, b, c; };   // SphereTest scratch output (48 bytes, 16-aligned, on the callers' frames)
+typedef void (*SphereQueryFn)(SSphereNode *node, int result, SSphereHit *box, void *ctx);
+
+// 0x001B0820 (node=EAX, query=ESI, out on the stack; caller-pop): classifies a node's sphere
+// against the query sphere and fills `out`; 0 = no overlap.
+int SphereTest(SSphereNode *node, const CVec4 *query, SSphereHit *out);
+
+// The tree as the traffic queries use it: +0x44.. holds the query state.
+class CSphereQueryTree : public CSphereTree
+{
+public:
+    // 0x001BF640 (this=EDI, query=EAX, fn=ECX, ctx=EDX): walks the roots, then the pending leaves.
+    void Query(const CVec4 *query, SphereQueryFn fn, void *ctx);
+    // 0x001BF6E0 (this=ECX, ret 8): `mode` 1 tests the node first, otherwise passes it down as the result.
+    void Visit(SSphereNode *node, int mode);
+
+    int             m_44, m_48;
+    const CVec4    *m_query;        // +0x4C
+    int             m_50;
+    SphereQueryFn   m_callback;     // +0x54
+    void           *m_ctx;          // +0x58
+};
 
 #endif
