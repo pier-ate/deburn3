@@ -2,9 +2,14 @@
 #include "common/pin.h"
 #include "core/conv.h"
 #include "world/environment.h"
+#include "world/envlight.h"
+#include "assets/idlist.h"
+#include "game/racers.h"
+#include "race/playerflow.h"
+#include "render/graphicsmgr.h"
 
 static void (*volatile g_fp)();
-volatile int g_sink;
+volatile int g_sink, g_sink2, g_sink3;
 
 struct CResource
 {
@@ -32,9 +37,84 @@ void SpawnFlare(const CVec4 *pos, const CVec4 *colour, float size, int id)
 }
 
 CEnvironment g_environment;
+CRaceState g_raceState;
+CGraphicsManager g_graphicsManager;
+CIdList g_trackList;
+int g_localOwnerId;
+int g_3FA5E4, g_3FA66C, g_3FA65C;
+float g_flareGreenLift = 0.3f;
+// g_playerFlows holds polymorphic objects: raw storage under the symbol.
+extern "C" char g_playerFlowsStorage[0xC50 * 2];
+char g_playerFlowsStorage[0xC50 * 2];
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+void *volatile harness_escape[] = { &g_environment, &g_raceState, &g_graphicsManager, &g_playerFlowsStorage,
+                                    &g_3FA5E4, &g_3FA66C, &g_3FA65C };
 
-extern "C" __declspec(dllexport) void HarnessEntry()
+// 0x157630: this unused (ret 8), the id on the stack.
+int CIdList::GetRegion(CgsID id)
 {
-    g_environment.FixupPointers();          // 0x1888F0.. : mov esi, [ebx+0x148]
-    g_environment.SpawnSunFlare();          // mov eax, 0x60e040; call
+    CONV_STACK(id);
+    g_fp();
+    return g_sink;
+}
+
+// 0x34F840 D3DDevice_SetVertexShaderConstant1 (register in ECX, data in EDX; LTCG).
+static void __fastcall ConstSink(int a, const void *b) { g_sink = a + (int)b; }
+PIN_FUNC(ConstSink);
+void SetVSConstant1(int reg, const void *data)
+{
+    ConstSink(reg, data);
+    g_fp();
+}
+void BeginEffectPass() { g_fp(); }
+void EndEffectPass() { g_fp(); g_sink = 1; }
+// 0x32580: mode in EBX.
+void DrawEffectStrip(int mode)
+{
+    __asm { xor esi, esi }
+    __asm { xor edi, edi }
+    g_fp();
+    g_sink = mode;
+    g_fp();
+    g_sink2 = mode;
+    g_fp();
+    g_sink3 = mode;
+}
+void FlushFlareA() { g_fp(); g_sink = 2; }
+void FlushFlareB() { g_fp(); g_sink = 3; }
+// 0x189C40: a=EAX, b=ECX, entry=ESI; the game also passes t in XMM3 (this stand-in gets it on the
+// stack: no stand-in shape found that puts a float in XMM3 yet).
+void BlendEnvSun(const float *a, const float *b, float t, CEnvEntry *entry)
+{
+    g_sink = (int)a;
+    g_sink2 = (int)b;
+    g_fp();
+    entry->m_30 = t;
+    entry->m_color.x = t;
+}
+// 0x189A90: pos=EAX, entry=ESI.
+void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
+{
+    g_sink = (int)pos;
+    g_fp();
+    entry->m_30 = 1.0f;
+    entry->m_color.x = 2.0f;
+}
+
+// Keeps an out-of-line CVec4::Normalise (0x11640) alive: the game's ResetLighting calls it.
+CVec4 g_normVec;
+#pragma inline_depth(0)
+static void CallNormalise() { g_normVec.Normalise(); }
+#pragma inline_depth()
+
+extern "C" __declspec(dllexport) void HarnessEntry(CEnvHeader *src, float dt)
+{
+    g_environment.ResetLighting();          // 0x14DED: mov edi, 0x60e040
+    g_environment.Update(dt);               // 0x1AA7B7: push dt; mov ebx, 0x60e040
+    g_environment.DrawEffect();             // 0x1AE46A
+    g_environment.SpawnFlareA();            // 0x1AE5E0
+    g_environment.SpawnFlareB();            // 0x3FD2E
+    *(CEnvHeader *)&g_environment = *src;   // 0x188A40: mov ecx,[ebx+0x148]; mov eax,ebx
+    g_environment.FixupPointers();
+    g_environment.SpawnSunFlare();
 }

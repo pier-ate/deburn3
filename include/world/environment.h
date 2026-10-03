@@ -37,6 +37,11 @@ public:
 
     void FixupPointers();               // 0x00188880 (this=ESI)
     void SpawnSunFlare();               // 0x00189150 (this=EAX)
+    void ResetLighting();               // 0x00188CF0 (this=EDI)
+    void Update(float dt);              // 0x00188D70 (this=EBX, dt on the stack, ret 4)
+    void SpawnFlareA();                 // 0x00188EE0 (this=EAX)
+    void SpawnFlareB();                 // 0x00188F80 (this=EAX)
+    void DrawEffect();                  // 0x00188E10 (this=EAX)
 };
 extern CEnvironment g_environment;      // 0x0060E040
 

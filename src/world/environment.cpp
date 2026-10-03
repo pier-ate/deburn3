@@ -6,6 +6,11 @@
 #include "core/hconst/h4.h"
 #include "core/hconst/h5.h"
 #include "world/environment.h"
+#include "world/envlight.h"
+#include "assets/idlist.h"
+#include "game/racers.h"
+#include "race/playerflow.h"
+#include "render/graphicsmgr.h"
 
 // 0x001C8E20 (this=ECX, plain thiscall): registers/loads the resource at p.
 struct CResource
@@ -50,5 +55,209 @@ void CEnvironment::SpawnSunFlare()
         pos.w = e->m_30;
         colour = e->m_color;
         SpawnFlare(&pos, &colour, 12.0f, m_90);
+    }
+}
+
+// Fields of CEnvironment that environment.h still hides in padding.
+template <class T> static inline T &EnvField(CEnvironment *e, int offset)
+{
+    return *(T *)((char *)e + offset);
+}
+
+// The nine sun keys (.rdata 0x003A3F80): {azimuth-ish, elevation-ish, scale}; placeholder meaning.
+extern const float g_envSunKeys[9][3] = {
+    { 100.0f, 30.0f, 1.0f },
+    { -25.0f, 28.0f, 1.0f },
+    { -80.0f, 28.0f, 1.0f },
+    { -168.0f, 25.0f, 0.8f },
+    { 0.0f, 20.0f, 1.1f },
+    { 30.0f, 25.0f, 0.6f },
+    { 90.0f, 25.0f, 0.6f },
+    { -130.0f, 20.0f, 1.05f },
+    { 8.9f, 20.0f, 0.8f },
+};
+
+// 0x00 .. 0xB0 of the loaded file image.
+// FUNCTION: 0x00188c00 ??4CEnvHeader@@QAEAAU0@ABU0@@Z
+CEnvHeader &CEnvHeader::operator=(const CEnvHeader &o)
+{
+    v00 = o.v00;
+    f10 = o.f10;
+    f14 = o.f14;
+    f18 = o.f18;
+    f1C = o.f1C;
+    f20 = o.f20;
+    f24 = o.f24;
+    f28 = o.f28;
+    f2C = o.f2C;
+    v30 = o.v30;
+    f40 = o.f40;
+    f44 = o.f44;
+    f48 = o.f48;
+    f4C = o.f4C;
+    f50 = o.f50;
+    f54 = o.f54;
+    f58 = o.f58;
+    f5C = o.f5C;
+    v60 = o.v60;
+    v70 = o.v70;
+    v80 = o.v80;
+    f90 = o.f90;
+    f94 = o.f94;
+    f98 = o.f98;
+    f9C = o.f9C;
+    fA0 = o.fA0;
+    fA4 = o.fA4;
+    fA8 = o.fA8;
+    fAC = o.fAC;
+    return *this;
+}
+
+// The game calls CVec4::Normalise out of line here; inline_depth(0) reproduces that.
+#pragma inline_depth(0)
+// FUNCTION: 0x00188cf0 (NONMATCHING only the prologue/scheduling: the game pushes ESI right after the first owner compare and loads the 1.0 constant after the owner chain; mine pushes ESI after the chain and loads 1.0 before it; tried: lea hoisted, local owner, field order)
+void CEnvironment::ResetLighting()
+{
+    if (g_localOwnerId == 0)
+        g_3FA5E4 = 2;
+    else if (g_localOwnerId == 2)
+        g_3FA66C = 2;
+    else
+        g_3FA65C = 2;
+    m_14C = false;
+    m_13C = false;
+    CVec4 *dir = (CVec4 *)((char *)this + 0x80);
+    dir->x = 1.0f;
+    dir->y = 1.0f;
+    dir->z = 1.0f;
+    dir->Normalise();
+    ((CVec4 *)((char *)this + 0xB0))->v = dir->v;
+    ((CVec4 *)((char *)this + 0xF0))->v = dir->v;
+    *(int *)((char *)this + 0x140) = 0x18;
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x001899d0 (NONMATCHING the callee 0x189C40 takes t in XMM3 and the game jumps to it; the stand-in gets t on the stack so the tail differs; the compare tree itself lines up; tried: stand-ins only)
+void EnvTintUS(const CVec4 *pos, CEnvEntry *entry)
+{
+    float x = pos->x;
+    float z = pos->z;
+    int a, b;
+    float t;
+    if (x > 0.0f) {
+        a = 0;
+        b = 1;
+        if (z > 1700.0f) {
+            if (x > 3575.0f)
+                t = 1.0f;
+            else if (x > 3410.0f)
+                t = (z - 2009.0f) * 0.00775194f;
+            else
+                t = 0.0f;
+        } else {
+            t = (x - 3415.0f) * 0.00408163f;
+        }
+    } else {
+        a = 1;
+        b = 2;
+        if (z > 1350.0f)
+            t = 1.0f;
+        else
+            t = (x - -700.0f) * 0.0025f;
+    }
+    BlendEnvSun(g_envSunKeys[a], g_envSunKeys[b], t, entry);
+}
+
+// FUNCTION: 0x00189940 (NONMATCHING 0x189C40 stand-in takes t on the stack (game: XMM3); load order of the track ID words (game loads f10 into EAX first) differs; tried: CgsID from two words, OR of two words)
+void UpdateRacerTint(int racer, CEnvironment *env)
+{
+    CVec4 pos;
+    pos = *(const CVec4 *)((char *)&g_raceState.racerPool[racer] + 0x40);
+    CEnvEntry *entry = (CEnvEntry *)((char *)env + 0xB0 + racer * 0x40);
+    CgsID track = *(const CgsID *)&g_raceState.f0c;     // f0c, f10: the track ID
+    switch (g_trackList.GetRegion(track)) {
+    case REGION_AS: {
+        float t = (pos.z - 3290.0f) * 0.00714286f;
+        BlendEnvSun(g_envSunKeys[8], g_envSunKeys[7], t, entry);
+        break;
+    }
+    case REGION_EU:
+        EnvTintEU(&pos, entry);
+        break;
+    case REGION_US:
+        EnvTintUS(&pos, entry);
+        break;
+    }
+}
+
+// FUNCTION: 0x00188d70 (NONMATCHING only the call set-up order: the game emits mov eax,esi before mov edx,ebx for UpdateRacerTint(i, env), mine the reverse; tried: local env copy, pointer-walk loop)
+void CEnvironment::Update(float dt)
+{
+    float t = EnvField<float>(this, 0x138) * dt + EnvField<float>(this, 0x134) + 1.0f;
+    EnvField<float>(this, 0x134) = t - (float)(int)t;
+    bool tint = g_raceState.pad15[0] || g_raceState.pointToPoint;
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        if (tint)
+            UpdateRacerTint(i, this);
+        *(int *)((char *)&g_graphicsManager + 0x260 + i * 0xA0) = EnvField<int>(this, 0xD0 + i * 0x40);
+    }
+}
+
+// FUNCTION: 0x00188e10
+void CEnvironment::DrawEffect()
+{
+    if (m_14C) {
+        float t = EnvField<float>(this, 0x134);
+        unsigned __int64 flags = g_playerFlows[m_130].m_flags;
+        if ((flags & 0x10) || (flags & 8)) {
+            if (t >= 0.75f)
+                t -= 0.75f;
+            else
+                t += 0.25f;
+        }
+        float c[4];
+        c[0] = 0.5f;
+        c[1] = 1.0f;
+        c[2] = 1.0f;
+        c[3] = t * 2.0f;
+        SetVSConstant1(0x60, c);
+        BeginEffectPass();
+        DrawEffectStrip(0);
+        DrawEffectStrip(1);
+        EndEffectPass();
+    }
+}
+
+// FUNCTION: 0x00188ee0 (NONMATCHING the game copies the colour with integer moves into the slot above the position (pos at +0x10, colour +0x20) with w stored late; with integer moves mine puts colour at +0x10 and pos at +0x20, with movaps it matches the layout; tried: CVec4 copy-construct, assign, field copies, POD struct copy, declaration orders)
+void CEnvironment::SpawnFlareA()
+{
+    struct SColour { float x, y, z, w; };
+    if (m_14C && m_13C) {
+        const CEnvEntry *e = &m_entries[m_130];
+        CVec4 colour;
+        CVec4 pos;
+        pos.x = m_sunDir[0];
+        pos.y = m_sunDir[1];
+        pos.z = m_sunDir[2];
+        pos.w = e->m_30;
+        *(SColour *)&colour = *(const SColour *)&e->m_color;
+        SpawnFlare(&pos, &colour, 12.0f, m_90);
+        FlushFlareA();
+    }
+}
+
+// FUNCTION: 0x00188f80 (NONMATCHING scheduling only: same operations, but the game computes the entry base once (shl; add) before the sunDir y/z stores and loads the green lift late; also lea eax/edi order in the SpawnFlare call; tried: entry pointer vs direct m_entries[], colour construct orders, += form)
+void CEnvironment::SpawnFlareB()
+{
+    if (m_14C && m_13C) {
+        CVec4 pos;
+        pos.x = m_sunDir[0];
+        pos.y = m_sunDir[1];
+        pos.z = m_sunDir[2];
+        pos.w = m_entries[m_130].m_30;
+        CVec4 colour = m_entries[m_130].m_color;
+        colour.y = g_flareGreenLift + colour.y;
+        SpawnFlare(&pos, &colour, 12.0f, m_90);
+        FlushFlareB();
     }
 }

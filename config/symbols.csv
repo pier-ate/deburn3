@@ -1820,3 +1820,22 @@ address,name,kind,convention,confidence,source,notes
 0x001C9ED0,CBankSlots::Unmark,func,custom,medium,harness,this=ECX id=EDI
 0x001C9E90,CBankSlots::Mark,func,custom,medium,harness,this=ESI id=EDI
 0x001CA1E0,CListenerSet::SetCount,func,custom,medium,harness,this=EBX count=EDI
+0x00188C00,CEnvHeader::operator=,func,"this=EAX o=ECX",matched,src/world/environment.cpp,
+0x00188CF0,CEnvironment::ResetLighting,func,this=EDI,likely,src/world/environment.cpp,NONMATCHING
+0x00188D70,CEnvironment::Update,func,"this=EBX dt stack ret 4",likely,src/world/environment.cpp,NONMATCHING
+0x00188E10,CEnvironment::DrawEffect,func,this=EAX,matched,src/world/environment.cpp,
+0x00188EE0,CEnvironment::SpawnFlareA,func,this=EAX,likely,src/world/environment.cpp,NONMATCHING
+0x00188F80,CEnvironment::SpawnFlareB,func,this=EAX,likely,src/world/environment.cpp,NONMATCHING
+0x00189940,UpdateRacerTint,func,"racer=EAX env=EDX (entry ESI to callees)",likely,src/world/environment.cpp,NONMATCHING
+0x001899D0,EnvTintUS,func,"pos=EAX entry=ESI",likely,src/world/environment.cpp,NONMATCHING
+0x0019C1F0,CTrafficJunction::LaneClear,func,"this=EAX lane=ECX",likely,src/world/world_008.cpp,NONMATCHING
+0x0019C250,CTrafficJunction::FirstCar,func,"this=EAX lane=ESI",likely,src/world/world_008.cpp,NONMATCHING
+0x0019C2D0,CTrafficJunction::NextCar,func,"this=EAX lane+flag stack ret 8",likely,src/world/world_008.cpp,NONMATCHING
+0x0019C3B0,CTrafficJunction::UpdateLane,func,"this stack lane=EBX flag=ECX ret 4",likely,src/world/world_008.cpp,NONMATCHING
+0x003A3F80,g_envSunKeys,data,,likely,src/world/environment.cpp,9 float triples
+0x0041A55C,g_flareGreenLift,data,,likely,src/world/environment.cpp,float 0.3
+0x003FA5E4,g_3FA5E4,data,,guess,src/world/environment.cpp,set to 2 when owner 0
+0x003FA66C,g_3FA66C,data,,guess,src/world/environment.cpp,set to 2 when owner 2
+0x003FA65C,g_3FA65C,data,,guess,src/world/environment.cpp,set to 2 for other owners
+0x00189A90,EnvTintEU,func,"pos=EAX entry=ESI",guess,src/world/environment.cpp,not decompiled
+0x00189C40,BlendEnvSun,func,"a=EAX b=ECX entry=ESI t=XMM3",guess,src/world/environment.cpp,not decompiled
