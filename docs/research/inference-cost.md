@@ -159,3 +159,23 @@ Not fixed:
 - names for callees with no declaration anywhere;
 - headers that break a harness build when included (crashbreakerwidget.h);
 - harness.py's diff ordering.
+
+## 8. Mid-size batches (2026-10-04)
+
+Six Sonnet batches at `MAXSIZE=0x200` (10 functions each):
+
+| batch | matched | API calls | cache re-read | per match |
+|---|---|---|---|---|
+| p22_veh | 7/10 | 78 | 8.0M | 1.1M |
+| p21_aud | 8/10 | 114 | 20.6M | 2.6M |
+| p23_fe | 7/10 | 98 | 16.3M | 2.3M |
+| p24_ai | 5/10 | 104 | 18.5M | 3.7M |
+| p26_score (tryfn) | 8/10 | 54 | 5.5M | 0.69M |
+| p27_race (tryfn) | 5/10 | 94 | 13.7M | 2.7M |
+
+- **Wrapper scripts.** Each of the first four batches wrote its own harness wrapper (blk.py, show.py, sm.py) to filter `--show` down to one function. `tools/tryfn.py` and `harness.py --only` replace them, and later batches use tryfn.
+- **The "search" bucket was mislabelled.**
+  - Agents edit files through the shell (python heredocs with `.write(`, `sed -i`, `cat >`), and costreport counted those turns as search. A new `edit-scripted` class separates them.
+  - Re-classified p27_race: edit-and-test 62% of turns, search 30%, pack read 30% of the tail cost.
+  - So the mid-size cost is mostly real iteration on longer functions. The remaining levers are the pack's size (it is re-read every turn) and the per-function attempt budget.
+- **Over-budget runs.** Two agents exceeded the 8-attempt budget by counting a `variants.py` run as one attempt. The task text now counts every variant and sends brute force to the permuter.

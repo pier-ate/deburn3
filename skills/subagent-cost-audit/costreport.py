@@ -33,7 +33,10 @@ ACTIVITIES = [
     ("edit-header", lambda n, i: n in ("Edit", "Write") and re.search(r"[/\\]include[/\\]", str(i.get("file_path", "")))),
     ("edit-harness", lambda n, i: n in ("Edit", "Write") and "harness" in str(i.get("file_path", ""))),
     ("edit-other", lambda n, i: n in ("Edit", "Write")),
-    ("run-harness", lambda n, i: n in ("Bash", "PowerShell") and re.search(r"harness\.py|run\.sh|variants\.py", i.get("command", ""))),
+    # scripted edits (python heredocs that write files, sed -i, cat > file) are edits, not searches: agents
+    # often edit through the shell, and counting those as "search" made searching look 2x bigger than it was
+    ("edit-scripted", lambda n, i: n in ("Bash", "PowerShell") and re.search(r"\.write\(|sed -i|cat > |>\s*\S+\.(cpp|h)", i.get("command", ""))),
+    ("run-harness", lambda n, i: n in ("Bash", "PowerShell") and re.search(r"harness\.py|tryfn\.py|run\.sh|variants\.py", i.get("command", ""))),
     ("run-progress", lambda n, i: n in ("Bash", "PowerShell") and "progress.py" in i.get("command", "")),
     ("disasm/probe", lambda n, i: n in ("Bash", "PowerShell") and re.search(r"xbedis|convprobe|xbedata|objdump|dumpbin", i.get("command", ""))),
     ("search", lambda n, i: n in ("Grep", "Glob") or (n in ("Bash", "PowerShell") and re.search(r"\b(grep|rg|find|ls|cat|head|tail|sed -n)\b", i.get("command", "")))),
