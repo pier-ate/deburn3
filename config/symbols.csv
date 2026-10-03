@@ -2145,3 +2145,12 @@ address,name,kind,convention,confidence,source,notes
 0x004A1AE0,g_2dVSConst,data,unsigned[8],low,p6_cg,"vertex shader constants pushed by Flush2D; g_2dTexelBias is +0x18"
 0x00752F78,g_2dVerts,data,C2DVertex[],low,p6_cg,"24-byte vertices"
 0x003A7BCC,g_2dRectDraw,data,PFN_FeSpriteDraw[],low,p6_cg,"draw callbacks indexed by style (SetupScaledRect)"
+0x000C3CA0,C_vt_003AB518::NextSprite,function,custom(this=ESI),medium,p7_fe,steps through 32 cached sprites
+0x000C40C0,FeCentreNodes,function,custom(eax=a;ecx=b),medium,p7_fe,centres two nodes around half of g_fe_570418
+0x000F0E70,C_vt_003AB558::SetupDefault,function,custom(this=ESI;ecx=items;edx=list),medium,p7_fe,Setup(84;240;30;40)
+0x000F1F90,C_vt_003AB558::SetItemDisabled,function,custom(this=EAX;edx=index;cl=disabled),medium,p7_fe,
+0x000F1FC0,C_vt_003AB558::SetFlags,function,custom(this=ESI;al=a;cl=b),medium,p7_fe,
+0x000F1320,C_vt_003AB558::MoveBar,function,custom(this=EAX;t stack),medium,p7_fe,highlight bar via SetupBar
+0x00570418,g_fe_570418,data,float,low,p7_fe,screen half-width base used by 0xC40C0
+0x00572148,g_fe_572148,data,float,low,p7_fe,
+0x00572168,g_fe_572168,data,float,low,p7_fe,

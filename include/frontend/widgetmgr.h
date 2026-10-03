@@ -185,6 +185,10 @@ class C_vt_003AB518 : public CFeWidget       // size <= 0xb4
     DECLARE_WIDGET_METHODS
 public:
     bool IsDone();                                          // 0xC3C70 (this EAX)
+    // p7_fe (added; MERGE ITEM): 0xC3CA0 (this=ESI) steps to the next of the 32 cached sprites,
+    // allocating it on first use; 0xC36F0 (this=EAX, arg on the stack, ret 4) not decompiled.
+    void NextSprite();
+    void Func_C36F0(int arg);
 private:
     char m_data[0xa8];
 };
@@ -252,6 +256,17 @@ public:
     // 0xF1160 (this and index on the stack, selected=CL, width=XMM5, ret 8): redraws item `index`;
     // callers pass the widget's own float at +0xBC (Width()).
     void RefreshItem(int index, bool selected, float width);
+    // p7_fe (added; MERGE ITEM, placeholder names):
+    // 0xF0E70 (this=ESI, items=ECX, list=EDX, width on the stack, ret 4): Setup at the default
+    // place (84, 240, 30, 40).
+    void SetupDefault(struct CMenuItem *items, struct CFeListPos *list, float width);
+    // 0xF1F90 (this=EAX, index=EDX, disabled=CL): enables/disables an item and redraws it.
+    void SetItemDisabled(int index, bool disabled);
+    // 0xF1FC0 (this=ESI, a=AL, b=CL): stores two flags; with a clear, redraws every item.
+    void SetFlags(bool a, bool b);
+    // 0xF1320 (this=EAX, t on the stack, ret 4): positions the highlight bar t of the way
+    // (0..1) to the selected item.
+    void MoveBar(float t);
     float Width() const { return *(const float *)(m_data + 0xB0); }                         // +0xBC
     // The screens read these two fields directly (0x7A1C0, 0x76740).
     struct CMenuItem *Items() const { return *(struct CMenuItem * const *)(m_data + 4); }  // +0x10
