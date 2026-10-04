@@ -172,6 +172,18 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Morning batches p129–p134:**
+
+  | Batch | Matched | Notes |
+  |---|---|---|
+  | p129_hot | 0/6 | hot neighbours paused |
+  | p130_cg1 | 0/6 | render2d is getting hard |
+  | p131_score | 2/6 | |
+  | p132_app | **6/6 in 21 calls** | boottask 11/11 |
+  | p133_app | 5/6 | boottask 16/16 |
+  | p134_app | 1/5 | |
+
+  - **0x197BE0 Func_197BE0, matched by hand:** the parameters are reordered to (a, flag, b, d), so the register homes follow R3's declaration order. Its 4 gamemodes call sites and 3 stand-ins are updated; score is 38/51 and gamemodes_007/013 are unchanged. Integrate's re-check of my own edit was clean.
 - **Full run, 2026-10-05 morning: 2,006 / 4,358 harness (46.0%, +165 overnight), ltcgfull 1,577 / 2,728 (+163).** 0 DRIFTs, 0 ERRORs.
 - **The permuter was dead all night.** Batch 9 crashed on its first function at 22:55 on 2026-10-04: a PermissionError on a best.cpp that a process from the killed batch 8 still held. Since then write() retries and falls back to a sibling name, and batch mode records any per-function exception instead of exiting. Restarted as batch 10 (150 s per function). Process note: check the log age at every integration (saved to memory).
 - **Small frontend batches p122–p128:** p122 4/8, p123 3/6 (0x8E800 is not a function, just the shared epilogue of 0x8E0C0), p124 7/8 (C_vt_003AB4E0 18/18), p125 3/8, p126 2/8, p127 3/8, p128 3/6. Yields are falling now that the easiest small frontend functions are done.
