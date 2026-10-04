@@ -65,9 +65,11 @@ void AlignedCaller2(int n)
     g_screenDob.FinishEmail();
     g_screenDob.CheckEmail();
 }
+void StartEaTosDownload();
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     ONL_ALIGNED_FRAME();
+    StartEaTosDownload();
     AlignedCaller1();
     AlignedCaller2(n);
 }

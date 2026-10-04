@@ -3531,3 +3531,12 @@ address,name,kind,convention,confidence,source,notes
 0x0039E8D0,g_modeTextIdsOff1,data,,low,p121_fe,text id table mode 1 (ModeTextOff)
 0x0039E9C8,g_modeTextIdsOff2,data,,low,p121_fe,text id table mode 2 (ModeTextOff)
 0x0039FB60,g_modeTextIds3,data,,low,p121_fe,text id table mode 3 (both)
+0x00090BC0,StartEaTosDownload,function,cdecl,high,p123_fe,starts the EA TOS text download
+0x0006ECC0,FlowState17C_6ECC0,function,custom(eax=result;esi=state),high,p123_fe,result handler sub-state 1
+0x000B15A0,COnlineScreen3ABF9C::PollBack,function,custom(this=esi),medium,p123_fe,waits for back prompt
+0x000B1080,COnlineScreen3ABF9C::Func_B1080,function,custom(this=edi),low,p123_fe,Slot0 phase 0
+0x000B0D20,COnlineScreen3ABF9C::Func_B0D20,function,custom(this=eax),low,p123_fe,Slot0 phase 1
+0x000B0AC0,COnlineScreen3ABF9C::Func_B0AC0,function,thiscall-stack(ret 4),low,p123_fe,Slot0 phase 2
+0x000B0E50,COnlineScreen3ABF9C::Func_B0E50,function,custom(this=eax),low,p123_fe,Slot0 phase 3
+0x000B1190,COnlineScreen3ABF9C::Func_B1190,function,custom(this=eax),low,p123_fe,Slot0 phase 4
+0x000B06F0,COnlineScreen3ABF9C::Func_B06F0,function,custom(this=eax),low,p123_fe,Slot0 phase 5 fallback

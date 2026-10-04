@@ -794,6 +794,7 @@ public:
     void Slot0();                       // 0x82BB0 (850 bytes)
     void Slot1();                       // 0x82F10
     void Func_828F0(bool x);            // 0x828F0 (this EBX, x on the stack, ret 4; p36_fe)
+    void Func_82F30(int i);             // 0x82F30 (this=EAX, i=ECX; p122_fe)
     char m_04[0x54 - 0x04];             // +0x04
     bool m_54;                          // +0x54 (set while the screen is being left)
     char m_55[3];

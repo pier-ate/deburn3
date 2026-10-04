@@ -78,3 +78,55 @@ void FlowState17C_6ED80(int result)
         break;
     }
 }
+
+// FUNCTION: 0x0006ecc0
+// Result handler of the second sub-state: result=EAX, state=ESI.
+void FlowState17C_6ECC0(int result, C_vt_003AC17C *state)
+{
+    switch (result) {
+    case 1:
+        g_menuFlow.SetState(kState_630, 0);
+        break;
+    case 3:
+        g_xnetLink.Disconnect();
+        g_menuFlow.SetState(kState_0C0, 0);
+        break;
+    case 0x14:
+        FlowState17C_ShowEventPrompt(state);
+        break;
+    case 0x1C:
+        reinterpret_cast<char *>(&g_race)[0x2E1D8] = 1;                      // 0x4D5378
+        reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;                // 0x5A374B
+        break;
+    case 0x29:
+        g_xnetLink.Disconnect();
+        View(state)->m_mode = 0;
+        break;
+    }
+}
+
+// FUNCTION: 0x0006ee00 ?OnMessage@C_vt_003AC17C@@ (NONMATCHING original uses a 4-entry jump table for m_mode 0..3 (3 = fallthrough end); we emit a dec/je chain; tried: case 3 empty, default, unsigned, case 3+4, if/else)
+// Message handler: msg 3 -> state 630; msg 5 -> per-sub-state result handler (result in a).
+void C_vt_003AC17C::OnMessage(int msg, int context, int a, int b)
+{
+    switch (msg) {
+    case 5:
+        switch (View(this)->m_mode) {
+        case 0:
+            FlowState17C_6EC60(a, this);
+            break;
+        case 1:
+            FlowState17C_6ECC0(a, this);
+            break;
+        case 2:
+            FlowState17C_6ED80(a);
+            break;
+        case 3:
+            break;
+        }
+        break;
+    case 3:
+        g_menuFlow.SetState(kState_630, 0);
+        break;
+    }
+}

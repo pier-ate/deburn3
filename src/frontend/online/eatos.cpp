@@ -4,6 +4,7 @@
 #include "core/hconst/h6.h"
 #include <string.h>
 #include "frontend/online/screens_eatos.h"
+#include "net/netsession_min.h"
 
 // FUNCTION: 0x0008dc60 ?Init@SEaEntry@@
 void SEaEntry::Init(int textId, char flag, int v)
@@ -151,4 +152,22 @@ void COnlineScreen3AC02C::FinishForm()
         g_fe_550E8C = false;
         g_widgetMgr.m_w0B9C.SetItemEnabled(IsFormValid(), 6);
     }
+}
+
+// FUNCTION: 0x00090bc0
+// Starts downloading the terms text: from the URL in the lobby configuration, or the default.
+void StartEaTosDownload()
+{
+    char url[0x100] = "";
+    const char *source = "http://msgconn.beta.ea.com/easo/cso05/pub/TOSAC.txt";
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    lobby->GetTosUrl(url, sizeof(url));
+    if (url[0])
+        source = url;
+    g_fe_57C1B8 = ProtoHttpCreate(0x2000);
+    lobby->m_webReceived = 0;
+    lobby->m_webSize = 0;
+    lobby->m_webPollsLeft = 0x708;
+    ProtoHttpGet(g_fe_57C1B8, source, 3);
+    g_fe_57C1C4 = 0;
 }

@@ -61,7 +61,6 @@ void CXNetLink::Disconnect()
     g_clob();
 }
 
-void C_vt_003AC17C::OnMessage(int, int, int, int) {}   // 0x6EE00 (not decompiled)
 C_vt_003AC17C g_state610;
 
 void __stdcall FlowState17C_6EC60(int result, C_vt_003AC17C *state);
@@ -79,6 +78,7 @@ static __declspec(noinline) void ExtraCallerB(int b)
     g_sink[6] = b + 2;
 }
 void FlowState17C_6ED80(int result);
+void FlowState17C_6ECC0(int result, C_vt_003AC17C *state);
 
 extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
 {
@@ -88,6 +88,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
     case 1: FlowState17C_6ED80(b); break;
     case 2: ExtraCallerA(b); break;
     case 3: ExtraCallerB(b); break;
+    case 4: FlowState17C_6ECC0(b, s); break;
+    case 5: s->OnMessage(b, 0, sel, b); break;
     }
 }
 #include "flow_013.state.cpp"

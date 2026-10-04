@@ -12,6 +12,14 @@ public:
     void Slot1();                       // 0x20CD0 (the shared empty function)
     // 0xB2350 (this EAX, `second` on the stack, ret 4): shows the lobby result prompt.
     void ShowResultPrompt(int second);
+    // Phase handlers of Slot0 (m_phase 0..5), not decompiled except PollBack (placeholder names).
+    void Func_B1080();                  // 0xB1080 (this EDI)
+    void Func_B0D20();                  // 0xB0D20 (this EAX)
+    void Func_B0AC0();                  // 0xB0AC0 (this on the stack, ret 4)
+    void Func_B0E50();                  // 0xB0E50 (this EAX)
+    void Func_B1190();                  // 0xB1190 (this EAX)
+    void Func_B06F0();                  // 0xB06F0 (this EAX)
+    void PollBack();                    // 0xB15A0 (this ESI): waits for the back prompt
 
     char m_pad04[0xf05 - 0x04];
     char m_phase;                       // +0xF05
