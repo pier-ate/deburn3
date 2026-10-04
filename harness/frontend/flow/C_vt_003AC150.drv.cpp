@@ -28,7 +28,7 @@ bool  g_4D538C;
 bool  g_fe_5A3759;
 bool  g_fe_5A375A;
 // The fields of g_race and the screen manager are reached through pointers in the game.
-void *volatile g_flowEscape[] = { &g_race, &g_4D538C, &g_fe_5A3759, &g_fe_5A375A, &g_audio4AE1FC, &g_menuFlow, &g_fe_567822 };
+void *volatile g_flowEscape[] = { &g_race, &g_4D538C, &g_fe_5A3759, &g_fe_5A375A, &g_audio4AE1FC, &g_menuFlow, &g_fe_567822, &g_netSession };
 
 // The shared leaf: every game function that reaches an aligned frame keeps the stack aligned.
 // 0x877D0: screen=EAX, mask on the stack, ret 8.
@@ -93,13 +93,14 @@ void __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
     g_onlClob();
     g_onlSink[16] = (int)screen;
 }
-void __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
+bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
 {
     CONV_STACK(screen);
     g_onlSink[17] = mask;
     W4A_NEEDS_ALIGNED();
     g_onlClob();
     g_onlSink[18] = (int)screen + 1;
+    return true;
 }
 // 0x6A480: this, screen, flag on the stack, ret 0xC.
 void CFlowState3AC150::Func_6A480(void *screen, bool flag)
@@ -111,12 +112,7 @@ void CFlowState3AC150::Func_6A480(void *screen, bool flag)
     g_onlClob();
     g_onlSink[19] = (int)screen + flag + m_mode;
 }
-// 0x6B130: no arguments, a leaf over the players (clobbers the scratch registers).
-void Func_6B130()
-{
-    g_onlClob();
-    g_onlSink[20] = 1;
-}
+// 0x6B130 Func_6B130: defined in src (the target).
 // 0x6A970: this=EBX (two longer-lived locals take ESI/EDI).
 void CFlowState3AC150::Func_6A970()
 {

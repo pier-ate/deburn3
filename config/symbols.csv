@@ -3673,3 +3673,7 @@ address,name,kind,convention,confidence,source,notes
 0x0018E040,C_vt_003B11C8::Slot4,func,this=ecx,matched,src/vehicle/vehiclemodel.cpp,
 0x00058F70,CHudWidget3AB3C8::Update,func,this=ecx ret 4,matched,src/hud/hud_013.cpp,tail-calls 0x58F80(this)
 0x00058F80,Func_58F80,func,stdcall ret 4,unknown,src/hud/hud_013.cpp,takes the widget on the stack; not decompiled
+0x000538B0,CHudPlayer::ResetView,function,thiscall-eax,medium,p145_sm,frees sprites resets view rescales root to safe area; state 0 prev 5 pending 6
+0x00053AA0,CHudPlayer::SetRoot,function,thiscall-eax+stack,medium,p145_sm,allocs root node (AddChild inline) sets pos (stack) size (ESI)
+0x0004EF50,CHudWidget3AB32C::SetFade,function,thiscall,high,p145_sm,vtable 0x3AB32C slot 1; slides bar sprite and fades root alpha
+0x00074680,FormatVehicleSlotText,function,custom-edx,medium,p145_sm,"N. name" text in g_feTextHeap; index in EDX

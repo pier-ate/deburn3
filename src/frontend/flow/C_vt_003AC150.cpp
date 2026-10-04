@@ -13,6 +13,18 @@
 #include "frontend/menuflow.h"
 #include "app/feloader.h"
 
+// The player record's virtual interface (vtable 0x003AC6E8, CNetPlayer in net/netsession_min.h has no virtuals):
+// slot 2 returns the player's name. Never instantiated here.
+class CNetPlayerNameView
+{
+public:
+    virtual void Vfn00();
+    virtual void Reset();
+    virtual char *Name();                   // slot 2
+    int  m_04;
+    int  m_id;                              // +0x08
+};
+
 // FUNCTION: 0x0006a8f0 ?UpdateSessionScreen@CFlowState3AC150@@
 // The online step's per-frame screen update: shows the status mask and, once everyone finished
 // in replay type 4, hands over to 0x6A130.
@@ -116,6 +128,39 @@ void FlowStartStep(int kind, CFlowState3AC150 *self)
             self->Enter0();
         else
             self->Enter1();
+    }
+}
+
+// CNetSession::FindSlot (0x0FE590) as inlined into 0x6B130.
+static __forceinline SNetSlot *FindSlotInline(int id)
+{
+    for (int j = 0; j < g_netSession.m_numSlots; j++) {
+        if (id == g_netSession.m_slots[j].id)
+            return &g_netSession.m_slots[j];
+    }
+    return 0;
+}
+
+// FUNCTION: 0x0006b130
+// Adds a lobby slot (id, name, flags set, +0x40/+0x44 = -1) for every connected player that has none
+// (CNetSession::FindSlot inlined).
+void Func_6B130()
+{
+    int n = g_netSession.m_numPlayers;
+    for (int i = 0; i < n; i++) {
+        CNetPlayerNameView *p = (CNetPlayerNameView *)g_netSession.m_players[i];
+        if (!p)
+            continue;
+        int id = p->m_id;
+        if (!FindSlotInline(id)) {
+            SNetSlot *slot = &g_netSession.m_slots[++g_netSession.m_numSlots - 1];
+            slot->id = p->m_id;
+            strncpy((char *)&slot->m_04, p->Name(), 0x10);
+            slot->m_4C = 1;
+            slot->m_14 = 1;
+            slot->m_40 = -1;
+            slot->m_44 = -1;
+        }
     }
 }
 

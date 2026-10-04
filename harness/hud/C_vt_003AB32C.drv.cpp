@@ -47,4 +47,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     case 1: FormatScoreLine(g_idx, g_buf, 0x40, &g_msg); break;                     // 0x4E774
     }
     g_widgets[0]->Update(g_dt);
+    g_widgets[0]->SetFade(g_dt, g_idx != 0, g_idx, g_idx + 1);      // vtable slot 1
 }

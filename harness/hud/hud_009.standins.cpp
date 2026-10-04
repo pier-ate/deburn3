@@ -116,3 +116,10 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
 }
 void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_initF = t; }
 void CHudWidget::Slot2(bool on, int state, int prevState) {}
+
+// 0x1C66F0 CSpriteView::Reset: this=EAX, caller-pops.
+void CHudView::Reset()
+{
+    g_sink[4] = (int)this;
+    g_clobber();
+}

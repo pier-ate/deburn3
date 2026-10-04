@@ -24,4 +24,24 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctx)
 
 
 void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink = (int)t; }
+
+// 0x4E300 CHudWidget::SetVisible (this=EDI, show on the stack, ret 4): the body of hudsigns.cpp.
+void CHudWidget::SetVisible(bool show)
+{
+    CHudView *view = &m_owner->players[m_player].view;
+    {
+        int i = m_poolId;
+        if (i < m_nPools + m_poolId) {
+            do {
+                unsigned int f = (view->pools[i]).flags;
+                if (show) {
+                    view->pools[i].flags = f = (f & ~1);
+                } else {
+                    view->pools[i].flags = f = (1 | f);
+                }
+                ++i;
+            } while (i < m_poolId + m_nPools);
+        }
+    }
+}
 void CHudWidget::Slot2(bool on, int state, int prevState) {}

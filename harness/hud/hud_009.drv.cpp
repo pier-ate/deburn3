@@ -4,6 +4,7 @@
 #include "hud/timerwidget.h"
 #include "hud/messagewidget.h"
 #include "render/graphicsmgr.h"
+#include "common/align.h"
 
 // Stand-ins for globals owned by other TUs.
 CRaceObj       g_race;
@@ -38,6 +39,12 @@ extern void __stdcall HudSetAllStates(CHud *hud);
 
 CHudWidget *g_widgets[4] = { &g_hudWidget3AB3C8, &g_distanceWidget, &g_timerWidget, &g_messageWidgets[0] };
 float g_dt;
+int g_screenWidth, g_screenHeight, g_safeAreaLeft, g_safeAreaRight, g_safeAreaTop;
+CVec2 g_a, g_b;
+
+// Data-only address: CallReset gets no aligned entry, so 0x538B0 keeps its own `and esp,-8` (R7c).
+static void CallReset() { g_hud.players[g_numPlayers].ResetView(); }
+static void (*volatile g_cbReset)() = &CallReset;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
@@ -48,6 +55,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     case 3: g_hud.Render(); break;                  // 0x1A774
     case 4: g_hud.Shutdown(); break;                   // 0x1AABAD
     case 5: HudInitMessageWidgets(&g_hud); break;   // 0x52C79
+    case 6: g_cbReset(); break;   // 0x52AFA
+    case 7: g_hud.players[g_numPlayers].SetRoot(&g_a, &g_b); break;   // 0x52B90
     }
     g_widgets[i & 3]->Update(g_dt);
 }
