@@ -39,6 +39,17 @@ The pipeline below was measured on an Xbox MSVC 7.1 `/GL`+`/LTCG` project: about
   - **What they are:** starts that are mid-instruction or inside the previous function, as computed by flow-following disassembly that tracks branches, jump tables and tail calls.
   - **Cost:** each one truncates the previous function in the harness, so it can never match.
   - **Fix:** detect them mechanically; remove only the unambiguous (mid-instruction) ones and review the rest.
+- **Silent build failures.** If the harness exits with the same code for "a function differs" and "the build failed", a broken TU shows as 0/0 and nobody notices. Treat "annotations but no per-function results" as an ERROR, and print the compiler message.
+- **Drift: annotations vs reality.**
+  - **Check:** after every progress run, list functions annotated as matching whose harness result differs.
+  - **Cause:** binary-search the commit history in a scratch git worktree, with untracked inputs linked in (directory junctions on Windows), to tell regressions from annotations that never held. Here all 43 drifted functions were the latter, written when the session limit cut agents off mid-task.
+- **Shared-file blast radius.** Agents overwrite existing headers they think are new, and change signatures that stand-ins elsewhere define. When a batch deletes or changes lines in a header, or changes a source file that other harnesses compile in as a callee, re-run every TU that includes it.
+- **Keyword clusters overstate.** Grouping NONMATCHING notes by keyword is a good first pass, but triage before escalating: only 7 of 32 "XMM" notes were really about XMM numbering.
+- **Cost controls that worked:**
+  - a total tool-call cap per batch (about 70);
+  - 6 functions per batch for mid-size code;
+  - every variant counts toward the retry budget;
+  - a one-function diff command (`tryfn`), so agents stop writing wrapper scripts.
 - **The proof rule:** a per-function harness match is evidence only. Only the final full link reproducing the original checksum proves byte-identity, so report it that way.
 - **Agent definitions load when the session starts.** Restart the session after editing the model or tools.
 - **Tool names:** never give a tool script the name of a stdlib module (`queue.py`, `dis.py`).
