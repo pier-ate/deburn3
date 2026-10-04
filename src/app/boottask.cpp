@@ -6,6 +6,7 @@
 #include "game/input.h"
 #include "app/boottask.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
+#include "debug/entitymgr.h"
 
 // The active online player's pad.
 static __forceinline CPad *ActiveOnlinePad()
@@ -194,6 +195,148 @@ void CBootTask::Reset()
     reset = true;
     m_sub.Slot0();
     m_step = 1;
+}
+
+// The boot task's own fields (this TU's view; placeholder names; they lie inside the 0x1D0..0x244
+// range include/app/boottask.h calls the nested member).
+struct SBootState
+{
+    char  m_pad000[0x220];
+    float m_220, m_224, m_228, m_22c;
+    bool  m_230, m_231, m_232, m_233, m_234;
+    char  m_pad235[3];
+    int   m_238, m_23c;
+    float m_240;
+    int   m_step;                       // +0x244
+    int   m_248;
+    bool  m_24c, m_24d;
+    char  m_pad24e[2];
+    float m_fade;                       // +0x250 fade level 0..1
+    int   m_fadeState;                  // +0x254 0 off, 1 fading in, 2 on, 3 fading out
+    char  m_pad258[8];
+    float m_260, m_264, m_268;
+    char  m_pad26c[4];
+    float m_270, m_274, m_278;
+    char  m_pad27c[4];
+    float m_280, m_284, m_288;
+    char  m_pad28c[4];
+    float m_290;
+    int   m_294;
+    char  m_pad298[0x320 - 0x298];
+    float m_320[6];
+};
+
+// FUNCTION: 0x00012790 ?Start@CBootTask@@ (NONMATCHING only block layout: the game's `return false` (raceStartDelay > 0, jg) block sits after the final return-true ret, here it is emitted inline right after the compare so every later offset shifts; the float-constant hoist order matches (m_228 written before m_22c); tried: goto fail label at the end, result variable, break + trailing return false, early return)
+bool CBootTask::Start()
+{
+    SBootState *d = (SBootState *)this;
+    switch (d->m_step) {
+    case 1:
+    case 0x18:
+        if (g_raceStartDelay > 0)
+            break;
+        if (g_localOwnerId != 1)
+            g_localOwnerId = 1;
+        d->m_step = 2;
+        g_raceViewReset = false;
+        g_raceViewFlag = false;
+        if (g_bootKeepView == 0) {
+            d->m_220 = 20.0f;
+            d->m_224 = -135.0f;
+        }
+        d->m_228 = 0.0f;
+        d->m_22c = 5.0f;
+        d->m_238 = 0;
+        d->m_23c = 1;
+        d->m_240 = 1.0f;
+        d->m_248 = 2;
+        d->m_260 = 1.0f;
+        d->m_264 = 0.0f;
+        d->m_268 = 0.0f;
+        d->m_270 = 0.0f;
+        d->m_274 = 1.0f;
+        d->m_278 = 0.0f;
+        d->m_280 = 0.0f;
+        d->m_284 = 0.0f;
+        d->m_288 = 1.0f;
+        d->m_fadeState = 0;
+        d->m_fade = 0.0f;
+        d->m_294 = 0;
+        d->m_290 = 0.0f;
+        d->m_24d = false;
+        d->m_24c = false;
+        d->m_234 = false;
+        // fall through
+    case 2:
+        StartRace();
+        d->m_230 = false;
+        d->m_231 = false;
+        d->m_232 = false;
+        d->m_233 = false;
+        d->m_234 = false;
+        for (int i = 0; i < 6; i++)
+            d->m_320[i] = 0.0f;
+        return true;
+    default:
+        return true;
+    }
+    return false;
+}
+
+// The racer's view of the screen fade (0x12930: this=ESI, racer part A=EAX, part B on the stack).
+struct SBootFadeSrc
+{
+    char        m_pad000[0xC];
+    signed char m_count;                // +0x0C
+    char        m_pad00d[0xAFC - 0xD];
+    float       m_levels[1];            // +0xAFC
+};
+struct SBootFadeA
+{
+    char          m_pad000[0x40];
+    SBootFadeSrc *m_src;                // +0x40
+};
+struct SBootFadeB
+{
+    char  m_pad000[0xF60];
+    float m_out[1];                     // +0xF60
+};
+
+// FUNCTION: 0x00012930
+void CBootTask::UpdateFade(SBootFadeA *a, SBootFadeB *b)
+{
+    SBootState *d = (SBootState *)this;
+    SBootFadeSrc *src = a->m_src;
+    if (OnlinePadAxis0Active()) {
+        switch (d->m_fadeState) {
+        case 0:
+            d->m_fadeState = 1;
+            break;
+        case 2:
+            d->m_fadeState = 3;
+            break;
+        }
+    }
+    switch (d->m_fadeState) {
+    case 1:
+        if (1.0f > d->m_fade) {
+            d->m_fade += g_frameTime * 2.0f;
+            d->m_fade = ClampF(d->m_fade, 0.0f, 1.0f);
+        } else {
+            d->m_fadeState = 2;
+        }
+        break;
+    case 3:
+        if (d->m_fade > 0.0f) {
+            d->m_fade -= g_frameTime * 2.0f;
+            d->m_fade = ClampF(d->m_fade, 0.0f, 1.0f);
+        } else {
+            d->m_fadeState = 0;
+        }
+        break;
+    }
+    for (int i = 0; i < src->m_count; i++)
+        b->m_out[i] = src->m_levels[i] * d->m_fade;
 }
 
 // FUNCTION: 0x00013ad0

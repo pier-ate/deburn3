@@ -42,7 +42,7 @@ struct CMovieFrame
 
 struct CXmvMovie
 {
-    bool Open(SMovieHeap *heap, DWORD flags, float frameTime, const char *file);   // 0x1C92C0 (this=EDI, heap=EAX, flags=ECX; ret 8)
+    bool Open(SMovieHeap *heap, DWORD flags, const char *file, float frameTime);   // 0x1C92C0 (this=EDI, heap=EAX, flags=ECX; ret 8)
     void Update();                      // 0x1C93D0 (this=ESI)
     void Close();                       // 0x1C9480 (this on the stack, ret 4)
 

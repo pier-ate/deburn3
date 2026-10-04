@@ -3,6 +3,8 @@
 #include "game/input.h"
 #include "app/boottask.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
+#include "debug/entitymgr.h"
+#include "common/pin.h"
 
 COnlinePlayerInput g_onlinePlayers[4];  // 0x004AE724
 signed char g_onlineActivePlayer;       // 0x004AED45
@@ -19,19 +21,39 @@ void CBootSub::Slot0() { g_sink = 0; }
 void CBootSub::Slot1() { g_sink = 1; }
 void CBootSub::Slot2() { g_sink = 2; }
 void CBootSub::Slot3() { g_sink = 3; }
-bool CBootTask::Start() { return true; }
 void CBootTask::Update() {}
 void CBootTask::Render() {}
 void CBootTask::Slot7() {}
 bool CTaskLink::IsFinished() { return false; }
 int CTaskLink::GetLapCount() { return 0; }
-bool CTaskLink::StartRace() { return true; }
+// 0x17450: this=ECX.
+static void (*volatile g_fp)();
+bool CTaskLink::StartRace()
+{
+    g_fp();
+    g_sink = reset;
+    g_fp();
+    return g_sink + (int)mode != 0;
+}
+typedef bool (CTaskLink::*PFN_StartRace)();
+PIN_METHOD(CTaskLink, StartRace, PFN_StartRace);
+
+int g_localOwnerId;                     // 0x003FA644
+int g_bootKeepView;                     // 0x004A1C70
+bool g_raceViewReset;                   // 0x004CFAF0
+bool g_raceViewFlag;                    // 0x004CFB14
+float g_frameTime;                      // 0x0060EA1C
+struct SBootFadeA { char pad[0x40]; struct SBootFadeSrc *src; };
+struct SBootFadeB { char pad[0xF60]; float out[8]; };
+void *volatile harness_escape[] = { &g_bootTask, &g_localOwnerId, &g_bootKeepView, &g_raceViewReset, &g_raceViewFlag, &g_frameTime };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     CTaskLink *t = g_task;
     t->Reset();
+    g_sink = t->Start();
     t->Stop();
+    g_bootTask.UpdateFade((SBootFadeA *)g_task, (SBootFadeB *)g_task);
     // 0x12fa5, 0x12fe1, 0x13035, 0x13051, 0x12937: results used as booleans
     g_fsink = OnlinePadValue26();
     if (OnlinePadAxis19Active())

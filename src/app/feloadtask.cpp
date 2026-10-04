@@ -4,6 +4,9 @@
 #include "core/defs.h"
 #include "core/conv.h"
 #include <xtl.h>
+#include <stdio.h>
+#include <string.h>
+#include "input/options.h"
 #include "cg1/statemachine.h"
 #include "app/racetask.h"
 #include "app/feloadtask.h"
@@ -13,6 +16,10 @@
 #include "game/raceobj.h"
 #include "app/appstate.h"
 #include "cg1/audioengine.h"
+#include "core/valuedb.h"
+#include "game/eventrequest.h"
+#include "frontend/loadscreen.h"
+#include "frontend/menuflow.h"
 
 // FUNCTION: 0x000146e0 ?SetState@CStateMachine@@
 void CStateMachine::SetState(CgsID id, int arg)
@@ -52,6 +59,68 @@ struct CFeSubObject
     virtual void V3() = 0;
     virtual void V4() = 0;
 };
+
+// Fields CFeLoader::Reset writes (this TU's view of the loader; placeholder names).
+struct SFeLoaderReset
+{
+    char  m_pad000[0x1B8];
+    int   m_1b8, m_1bc;
+    bool  m_1c0;
+    char  m_pad1c1[0x1CC - 0x1C1];
+    int   m_1cc;
+    char  m_pad1d0[0x1E4 - 0x1D0];
+    int   m_1e4;
+    char  m_pad1e8[0x204 - 0x1E8];
+    int   m_204;
+    char  m_pad208[0x210 - 0x208];
+    int   m_210;
+    char  m_pad214[0x21C - 0x214];
+    int   m_21c, m_220;
+    char  m_pad224[0x234 - 0x224];
+    bool  m_234;
+    char  m_pad235[0x238 - 0x235];
+    int   m_238, m_23c, m_240;
+    char  m_pad244[0x248 - 0x244];
+    int   m_248, m_24c, m_250, m_254, m_258;
+    char  m_pad25c[0x261 - 0x25C];
+    bool  m_261, m_262, m_263;
+};
+
+// FUNCTION: 0x00014760
+void CFeLoader::Reset()
+{
+    SFeLoaderReset *d = (SFeLoaderReset *)this;
+    static bool s_gainRegistered;       // 0x004A1C7B
+    d->m_1e4 = 0;
+    d->m_204 = 0;
+    d->m_220 = 0;
+    d->m_210 = 0;
+    d->m_21c = 1;
+    if (!s_gainRegistered) {
+        g_valueDB->m_registry.RegisterFloat("Gain", g_feMovieGroup, &g_feMovieGain, g_feMovieCfg, 0.0f, 0.0f, 0, 0);
+        s_gainRegistered = true;
+    }
+    g_eventRequest.Reset();
+    d->m_261 = false;
+    d->m_238 = 1;
+    d->m_23c = 0x18;
+    *(int *)((char *)&g_menuFlow + 0x968) = 0;   // CMenuFlow::m_968 (private)
+    d->m_248 = 0x5E03E9D1;
+    d->m_24c = 0x94413FA7;
+    d->m_240 = 0;
+    d->m_250 = 1;
+    d->m_258 = 0;
+    d->m_254 = 0;
+    d->m_1cc = 0;
+    d->m_262 = false;
+    d->m_263 = false;
+    d->m_234 = true;
+    ResetFrontEndRequest(&g_frontEndRequest);
+    g_frontEndRequest.m_dirty = true;
+    d->m_1b8 = 0;
+    d->m_1bc = 0;
+    d->m_1c0 = true;
+}
 
 // FUNCTION: 0x00014c80 ?Slot2@CFeLoader@@ (NONMATCHING: body shape plausible but the FadeOutStream stand-in comes out flag=CL/stack instead of voice=EAX, flag=DL, so the call tail differs; tried: 7 stand-in shapes (flag first/after shift/real-body, unused read))
 void CFeLoader::Slot2()
@@ -168,5 +237,70 @@ bool CFeLoader::LoadMovie()
     } else {
         d->m_voice = 0;
     }
+    return true;
+}
+
+// Fields CFeLoader::StreamReady uses (this TU's view of the loader; placeholder names).
+struct SFeLoaderStream
+{
+    char  m_pad000[0x1D0];
+    CXmvMovie m_movie;                  // +0x1D0
+    char  m_pad234[0x23C - 0x234];
+    int   m_state;                      // +0x23C
+    int   m_240;                        // +0x240 movie index
+    char  m_pad244[0x25C - 0x244];
+    char *m_25c;                        // +0x25C the packet buffer
+    char  m_pad260[0x264 - 0x260];
+    bool  m_264;                        // +0x264 first byte of the stream buffer (CFeStreamBuffer)
+    char  m_pad265[0x26C - 0x265];
+    char *m_26c, *m_270, *m_274;        // +0x26C read, end and write pointers
+};
+
+// The packet buffer's own fields (CFeStreamBuffer, 0x14 bytes at +0x264).
+struct SFeBuf
+{
+    bool  m_active;                     // +0x00
+    char  m_pad01[7];
+    char *m_read, *m_end, *m_write;     // +0x08, +0x0C, +0x10
+};
+
+// FUNCTION: 0x000151d0 ?StreamReady@CFeLoader@@ (NONMATCHING only the buffer-pointer stores differ: the game loads the size first, stores read=base, end=base+size, then reloads read for write; here write is hoisted before the end store; tried: m_270 from m_26c/m_25c, SFeBuf struct view, variants with write=d->m_26c)
+// Once the loader is closed (0x18) sets up its packet buffer, then opens the current movie's file
+// (one step per call); true when the open succeeded or has nothing to do.
+bool CFeLoader::StreamReady()
+{
+    SFeLoaderStream *d = (SFeLoaderStream *)this;
+    switch (d->m_state) {
+    case 0x18: {
+        memset(d->m_25c, 0, g_feStreamBytes);
+        SFeBuf *b = (SFeBuf *)&d->m_264;
+        b->m_read = d->m_25c;
+        b->m_end = b->m_read + g_feStreamBytes;
+        b->m_write = b->m_read;
+        b->m_active = true;
+        d->m_state = 2;
+    }
+        // fall through
+    case 2:
+        break;
+    default:
+        return true;
+    }
+    int idx = d->m_240;
+    volatile int h;
+    if (idx < 0x52) {
+        h = 0x280;
+        if (g_pal50Hz)
+            h = g_feMovieSizes[idx];
+        else
+            h = g_feMovieSizes[idx];
+    } else {
+        h = 0xC0;
+        h = 0x90;
+    }
+    sprintf(g_feMovieName, g_feMovieNames[idx], 30);
+    if (!d->m_movie.Open((SMovieHeap *)&d->m_264, g_feMovieFlags[d->m_240], g_feMovieName, 1.0f / 29.97f))
+        return false;
+    d->m_state = 0x17;
     return true;
 }

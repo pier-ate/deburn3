@@ -14,7 +14,7 @@ int Min(int a, int b);
 extern "C" __declspec(dllexport) int HarnessOpen(CXmvMovie *movie, const char *file, DWORD flags)
 {
     g_pick();
-    if (movie->Open(&g_movieHeap, flags, 0.033f, file))
+    if (movie->Open(&g_movieHeap, flags, file, 0.033f))
         return 1;
     return 0;
 }

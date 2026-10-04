@@ -7,6 +7,7 @@
 
 struct CFeLoader
 {
+    void Reset();                       // 0x14760 (virtual slot 0 of 0x3A9E7C; this=ECX)
     bool LoadMovie();                   // 0x14FB0 (this on the stack)
     bool StreamReady();                 // 0x151D0 (this ESI)
     void Slot2();                       // 0x14C80 (virtual slot 2 of 0x3A9E7C; this=ECX): per-frame movie/audio keep-alive

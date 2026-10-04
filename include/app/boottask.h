@@ -9,6 +9,9 @@
 
 #include "app/racetask.h"
 
+struct SBootFadeA;
+struct SBootFadeB;
+
 // The nested member at +0x1D0: four virtual slots (placeholder names); size 0x74.
 class CBootSub
 {
@@ -31,10 +34,14 @@ public:
     virtual void Stop();                // 0x00013AD0
     virtual void Slot7();
 
+    void UpdateFade(SBootFadeA *a, SBootFadeB *b);   // 0x00012930 (this=ESI, a=EAX, b on the stack, ret 4)
+
     char     pad1c4[0x1D0 - 0x1C4];
     CBootSub m_sub;                     // +0x1D0
     int      m_step;                    // +0x244 start-up step (1 after Reset, 0x18 after Stop)
 };
+
+extern int g_bootKeepView;              // 0x004A1C70 (non-zero keeps the camera preset)
 
 // Online-lobby pad reads (the active online player's pad; each notes activity like CPad::Value).
 float OnlinePadValue26();               // 0x00012580 (the caller ignores the value)

@@ -12,6 +12,10 @@
 #include "game/raceobj.h"
 #include "app/appstate.h"
 #include "cg1/audioengine.h"
+#include "core/valuedb.h"
+#include "game/eventrequest.h"
+#include "frontend/loadscreen.h"
+#include "frontend/menuflow.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -91,6 +95,11 @@ void CFeStreamBuffer::Release()
 static int seed() { return g_sink; }
 extern const int g_feMovieIds[2] = { seed(), seed() };      // 0x383808
 extern const int g_feMovieFlags[2] = { seed(), seed() };    // 0x383A10
+extern const int g_feMovieSizes[2] = { seed(), seed() };    // 0x383C18
+extern const char *const g_feMovieNames[2] = { "a%d", "b%d" };   // 0x383600
+char g_feMovieName[64];                                     // 0x420C64
+unsigned g_feStreamBytes = 0x1000;                          // 0x3FA62C
+bool g_pal50Hz;                                             // 0x45B9C0
 const char *g_feVoiceFile = "tracks\_femain.rws";           // 0x3C837C
 const char *g_feMovieBank = "ovid\movie.xwb";               // 0x3C8378
 float g_feMovieGain = 1.0f;                                 // 0x3C8380
@@ -162,8 +171,53 @@ void FadeOutStream(CStreamVoice *voice, int unused, bool flag)
     g_sink = flag;
     g_fp();
 }
+typedef void (CFeLoader::*PFN_Reset)();
+PIN_METHOD(CFeLoader, Reset, PFN_Reset);
 typedef void (CFeLoader::*PFN_Slot2)();
 PIN_METHOD(CFeLoader, Slot2, PFN_Slot2);
+
+
+// CFeLoader::Reset (0x14760) callees and globals.
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+CEventRequest g_eventRequest;           // 0x00463AF0
+CFrontEndRequest g_frontEndRequest;     // 0x00463C78
+const char *g_feMovieGroup = "Sound/Front End";                     // 0x3C8388
+const char *g_feMovieCfg = "../export/ValueDB/Sound/Movie.cfg";     // 0x3C8384
+void *volatile harness_escape4[] = { &g_menuFlowStorage, &g_eventRequest, &g_frontEndRequest, &g_feMovieGain, &g_feStreamBytes };
+// 0x61B20 (request=EAX, a leaf).
+void ResetFrontEndRequest(CFrontEndRequest *request)
+{
+    request->m_dirty = false;
+    g_fp();
+}
+// 0x5E6C0: this=ECX (pinned).
+void CEventRequest::Reset()
+{
+    m_state = 0;
+    g_fp();
+    m_mode = 0;
+}
+typedef void (CEventRequest::*PFN_EReset)();
+PIN_METHOD(CEventRequest, Reset, PFN_EReset);
+
+
+// 0x1C92C0: this=EDI, heap=EAX, flags=ECX, frame time and file on the stack, ret 8.
+bool CXmvMovie::Open(SMovieHeap *heap, DWORD flags, const char *file, float frameTime)
+{
+    CONV_STACK(file); CONV_STACK(frameTime);
+    g_sink = (int)heap;
+    int t = g_shift << flags;
+    g_fp();
+    g_sink = (int)this;
+    g_sink = t;
+    g_fp();
+    g_sink = t;
+    g_sink = t + 1;
+    g_sink = (int)this;
+    return g_sink != 0;
+}
 
 void *volatile g_feLoader_voice;
 CStateMachine g_menuFlowSM;             // stand-in owner (0x567170 g_menuFlow)
@@ -172,6 +226,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPackedTable *table, int i)
 {
     FixupTextureTable(table);           // 0x14959: mov esi,[ebp+0x1c8]; call
     FeLoaderSlot3();                    // through the loader's vtable
+    g_feLoader.Reset();
+    g_sink = g_feLoader.StreamReady();
     g_feLoader.Slot2();
     g_feLoader.Func_154A0();
     ((CFeStreamVoice *)(void *)g_feLoader_voice)->Open(g_feVoiceFile, i, i + 1, i + 2);   // other callers (0x14B600 range)
