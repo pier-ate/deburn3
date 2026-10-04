@@ -3788,3 +3788,10 @@ address,name,kind,convention,confidence,source,notes
 0x001F8B10,Rw1F8B10,function,cdecl,low,p154_aud,3 stack args
 0x001F8580,Rw1F8580,function,cdecl,low,p154_aud,2 stack args (result, out)
 0x0020B450,Rw20B450,function,cdecl,low,p154_aud,5 stack args; returns the handle
+0x000E4270,FeRowSetCaption,function,fastcall(w=EDX;index=ECX;ret 8),medium,p153_sm,
+0x000E79A0,FeRowSetNames,function,custom(a=EAX;w=ECX;index=EBX),medium,p153_sm,
+0x000E8420,FeRowSwap,function,custom(w=EAX;a=EDX;b=EBX),medium,p153_sm,
+0x000E68F0,Func_E68F0,function,custom(this=ESI;n=EDI;ret 8),low,p153_sm,called by 0xE6B70
+0x000E3B70,DrawFeRowText,function,cdecl,low,p153_sm,row text draw callback (address passed by 0xE4340)
+0x0074C144,g_fe_74C144,data,,low,p153_sm,empty-string slot used as a row name by 0xE79A0
+0x004083D0,g_feRowTextScale,data,,medium,p153_sm,CFeTextScale {1.2,1.2}

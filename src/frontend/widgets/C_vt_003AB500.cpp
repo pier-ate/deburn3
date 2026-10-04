@@ -14,6 +14,7 @@
 #include "frontend/C_vt_003AB5D8.h"
 #include "game/raceobj.h"
 #include "frontend/feicons.h"
+#include "frontend/loadscreen.h"
 #include <float.h>
 
 static inline int WLen(const UTF16 *s)
@@ -65,6 +66,70 @@ void C_vt_003AB500::Init()
 
 extern struct CTexture *g_feTexture464634;      // 0x00464634
 extern struct CTexture *g_feTexture464650;      // 0x00464650
+
+extern CFeTextScale g_feRowTextScale;   // 0x004083D0 (1.2, 1.2)
+extern CVec4 g_feColourSelected;        // 0x00557890 (g_feFade+0x10)
+extern CVec4 g_feCaptionColour;         // 0x00557A00 (g_feFade+0x180)
+void DrawFeRowText(CFeSpriteDef *spr, void *ctx);   // 0xE3B70 (row text draw callback; not decompiled)
+
+// FUNCTION: 0x000e41a0
+// Gives item `index` a 22 high text sprite (slot `slot`) in the selected colour, `scale` as the pivot x.
+void __fastcall FeRowSetText(C_vt_003AB500 *w, int index, int slot, const unsigned short *text, float scale, float y)
+{
+    int layer = w->m_layer + 2;
+    CFeRowItem *item = &w->m_items[index];
+    CFeSpriteDef *ref = item->m_00;
+    float x = ref->pos.x;
+    float width = ref->size.x;
+    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, item->m_08);
+    item->m_10[slot] = spr;
+    CVec2 pivot(scale, 0.5f);
+    CVec2 anchor(width * scale + x + y, 0.0f);
+    spr->SetupFontText(g_font, &anchor, &pivot, &g_feColourSelected, text, g_2dTextDraw[2], 22.0f);
+    CFeTextScale ts = { g_feRowTextScale.x / spr->size.x, g_feRowTextScale.y / spr->size.y };
+    spr->textScale = ts;
+}
+
+// FUNCTION: 0x000e4270 ?FeRowSetCaption@@YIXPAVC_vt_003AB500@@HHH@Z (NONMATCHING only the order of the two constant loads: game loads zero (xorps xmm1) before 0.5 (movss xmm2), here 0.5 first; tried: pivot/anchor declaration order, named zero, pivot.y assigned later)
+// Gives item `index` a 28 high caption sprite (text id `textId`) at its left edge + 20.
+void __fastcall FeRowSetCaption(C_vt_003AB500 *w, int index, int slot, int textId)
+{
+    int layer = w->m_layer + 2;
+    CFeRowItem *item = &w->m_items[index];
+    CFeSpriteDef *ref = item->m_00;
+    float x = ref->pos.x;
+    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, item->m_08);
+    item->m_10[slot] = spr;
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 anchor(x + 20.0f, 0.0f);
+    PFN_FeSpriteDraw draw = g_2dTextDraw[2];
+    const unsigned short *text = g_textBank->strings[textId + 0x24b];
+    spr->SetupFontText(g_font, &anchor, &pivot, &g_feCaptionColour, text, draw, 28.0f);
+    CFeTextScale ts = { g_feRowTextScale.x / spr->size.x, g_feRowTextScale.y / spr->size.y };
+    spr->textScale = ts;
+}
+
+// FUNCTION: 0x000e4340 ?FeRowSetLabel@@YIXPAVC_vt_003AB500@@HPAUCFeSpriteDef@@HMM@Z (NONMATCHING w=EDX/index=ECX/scale=XMM2 match but the string `spr` stays a stack param here (ret 0xc, frame 0x18) while the game has it in EBX (ret 8, frame 0x10); tried: member vs free __fastcall, spr first/third in the declaration)
+// Gives item `index` a 36 high text sprite (`spr` is really the string; slot `slot`) right of its first sprite.
+void __fastcall FeRowSetLabel(CFeSpriteDef *spr, C_vt_003AB500 *w, int index, int slot, float scale, float offset)
+{
+    if (!spr)
+        return;
+    int layer = w->m_layer + 2;
+    CFeRowItem *item = &w->m_items[index];
+    CFeSpriteDef *ref = item->m_00;
+    float x = ref->pos.x;
+    float width = ref->size.x;
+    CFeSpriteDef *s = g_feTexDict.Alloc(layer, item->m_08);
+    item->m_10[slot] = s;
+    CVec2 pivot(scale, 0.5f);
+    CVec2 anchor(width + x + offset, 0.0f);
+    s->SetupFontText(g_font, &anchor, &pivot, &g_feCaptionColour, (const unsigned short *)spr,
+                     DrawFeRowText, 36.0f);
+    CFeTextScale ts = { g_feRowTextScale.x / s->size.x, g_feRowTextScale.y / s->size.y };
+    s->textScale = ts;
+    s->m_2C = 0.0f;
+}
 
 // FUNCTION: 0x000e47b0 (NONMATCHING: uv stays a stack param (ret 8, game: uv=EAX copied to EDI, ret 4) and the frame is 0x18 not 0x1c; this=EDX/index=ECX do match; tried: layer-first, hoisted uv0/uv1 pointers, local copy of uv, param order (index, uv, slot))
 // Gives item `index` a 64x64 image sprite (uv rectangle `uv`) under its first sprite, as slot `slot`.
@@ -142,11 +207,11 @@ void C_vt_003AB500::Func_E4990(int a, int index, int textIndex, CFeSpriteDef *sp
                                bool flag1, bool flag2)
 {
     SetRowType(index, 0, a);
-    SetRowText(index, 0, g_textBank->strings[textIndex], 0.0f, 30.0f);
-    SetRowSprite(index, spr1, 1, 1.0f, g_fe_571A54);
+    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, 30.0f);
+    FeRowSetLabel(spr1, this, index, 1, 1.0f, g_fe_571A54);
     FeAddPromptSprite(flag1, index, this, 2, 1);
     if (spr2) {
-        SetRowSprite(index, spr2, 3, 1.0f, -190.0f);
+        FeRowSetLabel(spr2, this, index, 3, 1.0f, -190.0f);
         FeAddPromptSprite(flag2, index, this, 4, 3);
     }
 }
@@ -383,18 +448,18 @@ void C_vt_003AB500::Func_E6C40(int type, int index, CFeSpriteDef *spr, int textI
         break;
     }
     SetRowType(index, type, a);
-    SetRowText(index, 0, g_textBank->strings[textIndex], 0.0f, 30.0f);
-    SetRowSprite(index, spr, 1, 1.0f, g_fe_571A54);
+    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, 30.0f);
+    FeRowSetLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
 }
 
 // FUNCTION: 0x000e5b10 ?Func_E5B10@C_vt_003AB500@@QAEXHHHPAUCFeSpriteDef@@0@Z (NONMATCHING as 0xE6C40: callee stand-in conventions (spr in EBX) not reproducible)
 void C_vt_003AB500::Func_E5B10(int a, int index, int textIndex, CFeSpriteDef *spr, CFeSpriteDef *spr2)
 {
     SetRowType(index, 1, a);
-    SetRowText(index, 0, g_textBank->strings[textIndex], 0.0f, 30.0f);
-    SetRowSprite(index, spr, 1, 1.0f, g_fe_571A54);
+    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, 30.0f);
+    FeRowSetLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
     if (spr2)
-        SetRowSprite(index, spr2, 2, 1.0f, -190.0f);
+        FeRowSetLabel(spr2, this, index, 2, 1.0f, -190.0f);
 }
 
 // FUNCTION: 0x000e9900 ?Slot0@C_vt_003AB500@@UAEXH@Z (NONMATCHING and-esp frame/switch/ret match; the game copies this to EDI once at entry (mov edi,ecx) and the default path uses [edi+0x204]; here this stays in ECX and EDI is set per arm; tried: ALIGN_NEED in callee stand-ins + CONV_ALIGN_NEED, stand-in with local k so this takes EDI)
@@ -444,6 +509,93 @@ void C_vt_003AB520::Init()
     Raw<int>(0xe8) = 0;
     Raw<int>(0xfc) = 0;
     Raw<int>(0x58) = 0;
+}
+
+extern bool g_fe_5A3759;                // 0x005A3759
+extern bool g_fe_463D4D;                // 0x00463D4D
+extern bool g_fe_463D4F;                // 0x00463D4F
+extern unsigned short g_fe_74C144[];    // 0x0074C144 (a racer-name-sized string slot after the race state)
+
+// FUNCTION: 0x000e79a0 ?FeRowSetNames@@YAXHPAVC_vt_003AB500@@H@Z (NONMATCHING body shape right; the game is entry-aligned (push esi/edi/eax pad, index in EBX direct, plain ret) but here it gets an `and esp,-16` frame with index on the stack; tried: member (this=ECX) vs free (a,w,index), call from ALIGN_PROVIDER helper / plain helper / via 0xE6B70)
+// Sets item `index` up as a two-line entry: line 0 (slot 0, only when there are two) and line 1
+// (slot 1) take the racers' names, or the front-end's two strings.
+void FeRowSetNames(int a, C_vt_003AB500 *w, int index)
+{
+    w->SetRowType(index, 2, a);
+    w->m_items[index].m_00->colour = g_fe_4A3490;
+    const unsigned short *first = 0;
+    const unsigned short *second;
+    if (g_fe_5A3759) {
+        second = (const unsigned short *)((char *)&g_raceState.racerPool[0] + 0x1984);
+        if (g_fe_463D4D) {
+            first = second;
+            second = g_fe_74C144;
+        }
+    } else if (g_fe_463D4F) {
+        int id = *((signed char *)&g_frontEndRequest + 0xdd);   // a field of the request block
+        second = g_textBank->strings[id + 0x2f4];
+        if (g_fe_463D4D) {
+            first = second;
+            if (first)
+                second = g_textBank->strings[id + 0x2f5];
+        }
+    } else {
+        second = (const unsigned short *)((char *)&g_raceState.racerPool[0] + 0x1984);
+        if (g_fe_463D4D) {
+            first = second;
+            second = (const unsigned short *)((char *)&g_raceState.racerPool[1] + 0x1984);
+        }
+    }
+    if (first)
+        FeRowSetText(w, index, 0, first, 1.0f, -190.0f);
+    FeRowSetText(w, index, 1, second, 1.0f, g_fe_571A54);
+}
+
+// FUNCTION: 0x000e6b70 ?Func_E6B70@@YA_NPAVC_vt_003AB500@@@Z (NONMATCHING depends on 0xE79A0 (index must reach it in EBX; here it is pushed) and the float set-up: game folds the +0xC item offset into the displacements (ecx=this+row*36), loads 0.5 early and re-adds size+pos for the second value; tried: item pointer vs w->m_items[row] repeated, shared vs repeated size+pos sum)
+// Starts the results row view: sets up the next entry (state 4), then lays the entry out between its
+// first two sprites and the fixed column at 180.
+bool Func_E6B70(C_vt_003AB500 *w)
+{
+    w->Func_E4A30();
+    int row = w->m_138;
+    w->m_134 = 4;
+    FeRowSetNames(4, w, row);
+    w->m_138++;
+    CFeSpriteDef *ref = w->m_items[row].m_00;
+    CFeSpriteDef *s0 = w->m_items[row].m_10[0];
+    CFeSpriteDef *s1 = w->m_items[row].m_10[1];
+    float a = s0->size.x * 0.5f + s0->pos.x - (ref->size.x + ref->pos.x);
+    float b = s1->size.x * 0.5f + s1->pos.x - (ref->size.x + ref->pos.x);
+    w->Func_E68F0(w->m_138, b, a);
+    int end = ++w->m_138;
+    w->Func_E4BD0(end, 0, 180.0f, 34.0f, g_fe_57198C);
+    return true;
+}
+
+// FUNCTION: 0x000e8420 ?FeRowSwap@@YAXPAVC_vt_003AB500@@HH@Z (NONMATCHING body shape right (rep movsd swaps, same blocks); the game has b in EBX direct and the two item pointers at [ebp-8]/[ebp-4], here b is re-homed (push ebx; mov ebx,[ebp+8]) and the pointers are swapped/one lands on [ebp+8]; tried: int temp for the type byte, a==*sel compare order, plain vs ALIGN_PROVIDER driver helper)
+// Swaps rows `a` and `b`: their type bytes, the 8 bytes their target positions (m_08) point at, the whole
+// items, and the selection byte (+0x1FA) when it names one of them.
+void FeRowSwap(C_vt_003AB500 *w, int a, int b)
+{
+    CFeRowItem *pa = &w->m_items[a];
+    CFeRowItem *pb = &w->m_items[b];
+    signed char *types = (signed char *)w + 0x1c0;
+    int t = types[a];
+    types[a] = types[b];
+    types[b] = (signed char)t;
+    CVec2 *va = (CVec2 *)pa->m_08;
+    CVec2 *vb = (CVec2 *)pb->m_08;
+    CVec2 tv = *va;
+    *va = *vb;
+    *vb = tv;
+    CFeRowItem tmp = *pa;
+    *pa = *pb;
+    *pb = tmp;
+    signed char *sel = (signed char *)w + 0x1fa;
+    if (a == *sel)
+        *sel = (signed char)b;
+    else if (b == *sel)
+        *sel = (signed char)a;
 }
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====

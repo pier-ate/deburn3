@@ -4,6 +4,7 @@
 #include "frontend/fetext.h"
 #include "game/racers.h"
 #include "audio/sfxplayer.h"
+#include "frontend/loadscreen.h"
 #include "common/align.h"
 
 void C_vt_003AB500::Release() {}
@@ -21,7 +22,12 @@ CFeTexDict g_feTexDict;
 float g_fe_557A60;
 char  g_feCameraTarget[16];
 CTextBank *g_textBank;
-CFont *g_font;
+bool g_fe_5A3759, g_fe_463D4D, g_fe_463D4F;
+unsigned short g_fe_74C144[4];
+CFrontEndRequest g_frontEndRequest;
+CFeTextScale g_feRowTextScale = { 1.2f, 1.2f };
+CVec4 g_feColourSelected, g_feCaptionColour;
+void DrawFeRowText(CFeSpriteDef *spr, void *ctx) { g_feSink[9] = (int)spr; }
 CTexture *g_feIconTextures[8];
 int g_feIconFlags[8];
 float g_fe_571A24;
@@ -33,7 +39,7 @@ CSfxPlayer g_sfx;
 CTexture *g_feTexture464634, *g_feTexture464650;
 CFeUVRect g_feIconUVs[16];
 CRaceState g_raceState;
-void *volatile g_escape500[] = { &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feNextLayer, &g_feScreenPhase, &g_font, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
+void *volatile g_escape500[] = { &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_feRowTextScale, &g_feColourSelected, &g_feCaptionColour, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
 
 static void CallerA(int type, float f, int flag)
 {
@@ -66,6 +72,17 @@ static __declspec(noinline) void ProviderE4410(bool flag, int index)
     FeAddPromptSprite(flag, index, &g_w500, 2, 1);
     FeAddPromptSprite(flag, index, &g_w500, 3, 2);
 }
+static __declspec(noinline) void ProviderRow(int index, int slot, float f)
+{
+    ALIGN_PROVIDER();
+    FeRowSetText(&g_w500, index, slot, g_textBank->strings[slot], f, 30.0f);
+    FeRowSetCaption(&g_w500, index, slot, slot + 1);
+    FeRowSetLabel((CFeSpriteDef *)g_feWidgets, &g_w500, index, slot, f, g_fe_571A54);
+}
+static __declspec(noinline) void CallerSwap(int a, int b)
+{
+    FeRowSwap(&g_w500, a, b);
+}
 static __declspec(noinline) void ProviderE54F0()
 {
     ALIGN_PROVIDER();
@@ -95,6 +112,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     g_w520.Init();
     g_w500.Init();
     ProviderE54F0();
+    ProviderRow(type, flag, f);
+    CallerSwap(type, flag);
+    Func_E6B70(&g_w500);
     ProviderE4410(flag != 0, type);
     ProviderE47B0(type, flag);
 }

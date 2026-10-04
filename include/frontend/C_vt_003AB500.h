@@ -59,8 +59,10 @@ public:
 
     // Not decompiled yet. Arguments in the registers LTCG chose.
     void SetRowType(int index, int a, int b);   // 0xE3F20 (this=EDI, index=EDX, ret 8)
-    void SetRowText(int index, int slot, const unsigned short *text, float scale, float y);   // 0xE41A0 (this=EDX, index=ECX, scale=XMM2, ret 0xC)
-    void SetRowSprite(int index, CFeSpriteDef *spr, int slot, float scale, float offset);     // 0xE4340 (this=EDX, index=ECX, spr=EBX, scale=XMM2, ret 8)
+    // SetRowText (0xE41A0) is the free function FeRowSetText (index=ECX, this=EDX, scale=XMM2, ret 0xC)
+    // in the .cpp; the member is gone.
+   // 0xE41A0 (this=EDX, index=ECX, scale=XMM2, ret 0xC)
+    // SetRowSprite (0xE4340) is the free function FeRowSetLabel below (spr is really the string).
     bool Func_E78B0(int mode);                  // 0xE78B0 (this=ECX, mode=EAX; p23_fe: added)
     void Func_E81C0(int count);                 // 0xE81C0 (this=ESI, count=ECX; p126_fe)
     void Func_E7EA0(int arg);                   // 0xE7EA0 (this=EDI, ret 4; not decompiled; p126_fe)
@@ -70,6 +72,7 @@ public:
     void Func_E4990(int a, int index, int textIndex, CFeSpriteDef *spr1, CFeSpriteDef *spr2, bool flag1, bool flag2);  // 0xE4990 (a=EAX, this=ECX, index=ESI, ret 0x14; p126_fe)
     void Func_E6F60(int mode);                  // 0xE6F60 (this=ECX, mode=EAX; p129_hot)
     void Func_E7640(int mode);                  // 0xE7640 (this=ESI, mode=ECX; p129_hot)
+    void Func_E68F0(int n, float b, float a);   // 0xE68F0 (this=ESI, n=EDI, floats on the stack, ret 8; not decompiled)
     void Func_E4A30();                          // 0xE4A30 (this=ESI)
     void Func_E5270();                          // 0xE5270 (this=EAX)
     void Func_E4BD0(int end, int begin, float x, float spacing, float z);  // 0xE4BD0 (end=EAX, begin=EDX, this and z on the stack, ret 8)
@@ -85,6 +88,17 @@ public:
 };
 
 typedef char CheckSize_C_vt_003AB500[sizeof(C_vt_003AB500) == 0x208 ? 1 : -1];
+
+void __fastcall FeRowSetText(C_vt_003AB500 *w, int index, int slot, const unsigned short *text, float scale, float y);   // 0xE41A0 (index=ECX, w=EDX, scale=XMM2, ret 0xC)
+
+void __fastcall FeRowSetCaption(C_vt_003AB500 *w, int index, int slot, int textId);   // 0xE4270 (w=EDX, index=ECX, ret 8)
+void __fastcall FeRowSetLabel(CFeSpriteDef *spr, C_vt_003AB500 *w, int index, int slot, float scale, float offset);   // 0xE4340 (w=EDX, index=ECX, spr=EBX, scale=XMM2, ret 8)
+
+void FeRowSetNames(int a, C_vt_003AB500 *w, int index);   // 0xE79A0 (a=EAX, w=ECX, index=EBX; caller-pop)
+
+bool Func_E6B70(C_vt_003AB500 *w);   // 0xE6B70 (w=EAX; also declared in screens_026.h)
+
+void FeRowSwap(C_vt_003AB500 *w, int a, int b);   // 0xE8420 (w=EAX, a=EDX, b=EBX; caller-pop)
 
 void __stdcall FeAddPromptSprite(bool flag, int index, C_vt_003AB500 *w, int dst, int src);  // 0xE4410 (flag=AL, index=ECX, w=EBX, ret 8; p126_fe)
 int FeTextIdForType(int type);          // 0xE4BA0 (type=EAX)

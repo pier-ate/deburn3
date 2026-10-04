@@ -1,5 +1,6 @@
 // Stand-ins for the callees of src/frontend/widgets/C_vt_003AB500.cpp.
 #define FE_ALLOC
+#define FE_FONTTEXT
 #include "frontend/widgets/widget_standins.h"
 #include "audio/sfxplayer.h"
 #include "frontend/fetext.h"
@@ -47,6 +48,19 @@ void C_vt_003AB500::Func_E4A30()
     g_stubClob();
     m_134 = 1;
     m_138 = 2;
+}
+
+// 0xE68F0: this=ESI, n=EDI, two floats on the stack, ret 8; calls out.
+void C_vt_003AB500::Func_E68F0(int n, float b, float a)
+{
+    CONV_STACK(b);
+    CONV_STACK(a);
+    g_stubClob();
+    m_134 = n;
+    m_138 = n + 1;
+    g_stubClob();
+    m_13c = m_138;
+    m_130 = n;
 }
 
 // 0xE5270: this=EAX; calls out.
@@ -109,64 +123,6 @@ void C_vt_003AB500::SetRowType(int index, int a, int b)
     s->size.y = 2.0f;
     s->pos.x = 3.0f;
     s->pos.y = s->size.x;
-}
-
-// 0xE41A0: this=EDX, index=ECX, slot/text/y on the stack, scale=XMM2, ret 0xC.
-void C_vt_003AB500::SetRowText(int index, int slot, const unsigned short *text, float scale, float y)
-{
-    CONV_STACK(slot);
-    CONV_STACK(text);
-    CONV_STACK(y);
-    FE_ALIGNED_FRAME();
-    float a = g_stubFa;
-    float b = g_stubFb;
-    float r = (scale - a) * b;
-    int layer = m_layer + 2;
-    CFeRowItem *it = &m_items[index];
-    g_stubSink[10] = layer;
-    g_stubSink[11] = (int)it->m_00;
-    g_stubSink[12] = (int)(r + y);
-    g_stubFast(index, (int)this);
-    g_stubSink[13] = slot + (int)text;
-}
-
-// 0xE4340: this=EDX, index=ECX, spr=EBX, slot/offset on the stack, scale=XMM2, ret 8.
-void C_vt_003AB500::SetRowSprite(int index, CFeSpriteDef *spr, int slot, float scale, float offset)
-{
-    CONV_STACK(slot);
-    CONV_STACK(offset);
-    FE_ALIGNED_FRAME();
-    if (!spr)
-        return;
-    float a = g_stubFa;
-    float b = g_stubFb;
-    float r = (scale - a) * b;
-    int layer = m_layer + 2;
-    CFeRowItem *it = &m_items[index];
-    g_stubSink[14] = layer;
-    g_stubSink[15] = (int)it->m_00;
-    g_stubSink[14] = (int)(r + offset);
-    g_stubFast(index, (int)this);
-    CFeSpriteDef *sp = m_12c;
-    CFeRowItem *ip = &m_items[slot];
-    spr->pos.x = 1.0f;
-    sp->pos.x = 5.0f;
-    ip->m_08 = 1;
-    sp->size.x = 5.0f;
-    g_stubClob();
-    spr->pos.y = 2.0f;
-    ip->m_08 = 4;
-    sp->size.y = 5.0f;
-    ip->m_08 = 5;
-    sp->colour.x = 5.0f;
-    g_stubClob();
-    sp->pos.y = 6.0f;
-    ip->m_08 = 7;
-    sp->colour.y = 5.0f;
-    ip->m_08 = 8;
-    sp->colour.z = 5.0f;
-    ip->m_08 = 9;
-    spr->size.x = 3.0f;
 }
 
 // 0xE53E0: this=EAX, slot=ESI, row/racer on the stack, ret 8; calls out.

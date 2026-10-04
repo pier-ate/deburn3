@@ -55,7 +55,7 @@ void Func_87830();
 class C_vt_003AB500;
 void __stdcall Func_E9C50(C_vt_003AB500 *w);            // 0xE9C50 (this on the stack, ret 4)
 void Func_E6780(C_vt_003AB500 *w);                      // 0xE6780 (this=EAX)
-void Func_E6B70(C_vt_003AB500 *w);                      // 0xE6B70 (this=EAX)
+bool Func_E6B70(C_vt_003AB500 *w);                      // 0xE6B70 (this=EAX; returns true, result unused by the caller)
 void Func_E54F0(C_vt_003AB500 *w);                      // 0xE54F0 (this=EDI)
 void Func_E59A0(C_vt_003AB500 *w);                      // 0xE59A0 (this=EAX)
 void Func_61F20(char *table);                           // 0x61F20 (table=EBX; src/frontend/loadscreen.cpp)
