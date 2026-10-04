@@ -116,6 +116,7 @@ class CSaveJob
 public:
     void Init();                                                // 0x18650 (this=ESI)
     void Start(const unsigned short *name, int resetProfile, int slot);// 0x18880 (this=EDX)
+    void StartSlot(int slot, const unsigned short *name, int resetProfile);   // 0x21CE0 (this=EDX, slot=EAX, ret 8)
 
     int        m_00;
     int        m_slot;                  // +0x04 slot being written (3 = none)

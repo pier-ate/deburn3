@@ -3,6 +3,7 @@
 #include "game/savegame.h"
 #include "camera/cartables.h"
 #include "camera/tracktables.h"
+#include <xtl.h>
 #include "common/conv.h"
 #include "common/pin.h"
 
@@ -10,6 +11,9 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 volatile int g_s4, g_s5, g_s6;
 
+float FloorF(float x);
+int __stdcall Func_1E180(int unused);
+bool Func_1E5C0(SProfileRecord *record, int skip);
 CgsID SelectedTrackA();
 CgsID CarAOf(const SProfileRecord *record);
 CgsID SelectedTrackB();
@@ -98,6 +102,33 @@ unsigned g_mask[0x40];
 SProfileRecord *g_goalSetRec;
 volatile CgsID g_out;
 
+int Func_1E050() { g_fp(); return g_s4; }
+PIN_FUNC(Func_1E050);
+struct CSlotCheck { bool Check(int slot, bool flag, int skip, SProfileRecord *record); };
+CSlotCheck g_slotCheck;
+bool CSlotCheck::Check(int slot, bool flag, int skip, SProfileRecord *record)
+{
+    CONV_STACK(slot);
+    g_s4 = flag;
+    g_fp();
+    g_fp();
+    g_s5 = (int)record + skip;
+    g_fp();
+    g_s6 = (int)record - skip;
+    g_s4 = (int)record;
+    return g_s4 != 0;
+}
+void WINAPI GetSystemTime(SYSTEMTIME *t)
+{
+    const void *volatile esc = t;
+    (void)esc;
+    t->wYear = (WORD)g_s4; t->wMonth = (WORD)g_s5; t->wDayOfWeek = 0; t->wDay = (WORD)g_s6;
+    t->wHour = (WORD)g_s4; t->wMinute = (WORD)g_s5; t->wSecond = (WORD)g_s6; t->wMilliseconds = 0;
+    g_fp();
+}
+PIN_FUNC(GetSystemTime);
+volatile int g_skip;
+PIN_FUNC(Func_1E180);
 extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
 {
     g_out = SelectedTrackA();
@@ -111,4 +142,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     UpdateUnlockedCars(g_goalSetRec);
     UpdateGoals(g_goalSetRec);
     ApplyProfile(g_goalSetRec);
+    g_out = (int)FloorF((float)id);
+    g_sink = Func_1E180(g_s4);
+    g_goalSetRec->Stamp();
+    g_sink = Func_1E5C0(g_goalSetRec, g_skip);
 }

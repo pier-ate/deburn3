@@ -1,6 +1,7 @@
 // Profile progress tables (config/tu_split.csv tu 19, 0x1AF30-0x1E5F0, .CRT$XCU segment 13).
 // 0x1AF30 and 0x1AF40 (FloorF) at the head are header-inline copies, not this module's code.
 // Only the small accessors are decompiled so far. Placeholder names.
+#include <xtl.h>
 #include "game/savegame.h"
 #include "camera/cartables.h"
 #include "camera/tracktables.h"
@@ -36,6 +37,13 @@ static inline CgsID CarIdOf(int index)
     else
         id = kNoCar;
     return id;
+}
+
+// FUNCTION: 0x0001af40
+// Out-of-line copy of Floor (core/maths.h).
+float FloorF(float x)
+{
+    return Floor(x);
 }
 
 // FUNCTION: 0x0001ba90
@@ -105,6 +113,17 @@ bool __stdcall IsTrackOpen(CgsID id)
 CgsID ProfileCar()
 {
     return CarIdOf(g_profileCar);
+}
+
+// FUNCTION: 0x0001bd50
+// Timestamp in seconds since a year-2000-based epoch of 31-day months (placeholder reading).
+void SProfileRecord::Stamp()
+{
+    SYSTEMTIME t;
+    GetSystemTime(&t);
+    empty = false;
+    timestamp = (((((((unsigned)t.wYear % 100) * 12 + t.wMonth - 1) * 31 + t.wDay - 1) * 24 + t.wHour) * 60
+                  + t.wMinute) * 60) + t.wSecond;
 }
 
 // FUNCTION: 0x0001ce70
@@ -204,4 +223,27 @@ void ApplyProfile(SProfileRecord *record)
     g_profileScore = (int)Floor(p * 100.0f - 100.0f + 0.5f);
     int score = MaxI(g_profileScore, 0);
     g_profileScore = MinI(score, 100);
+}
+
+// Profile helpers with custom conventions (placeholder names).
+int Func_1E050();                                       // 0x1E050
+// 0x1E3D0 (not decompiled): flag=EAX, record=EBX, skip=EDI, slot on the stack, ret 4.
+struct CSlotCheck { bool Check(int slot, bool flag, int skip, SProfileRecord *record); };
+extern CSlotCheck g_slotCheck;
+
+// FUNCTION: 0x0001e180
+int __stdcall Func_1E180(int unused)
+{
+    return Func_1E050() / 13;
+}
+
+// FUNCTION: 0x0001e5c0 (NONMATCHING only the 0x1E3D0 stand-in convention (flag=EAX, record=EBX, skip=EDI, ret 4) is not reproduced, so record/skip land in other registers; tried: member this stand-in, dummy-class member, local/param use counts, param order)
+// Is any slot other than `skip` usable (placeholder reading).
+bool Func_1E5C0(SProfileRecord *record, int skip)
+{
+    for (int i = 0; i < 3; i++) {
+        if (i != skip && g_slotCheck.Check(i, !record->m_49A, skip, record))
+            return true;
+    }
+    return false;
 }
