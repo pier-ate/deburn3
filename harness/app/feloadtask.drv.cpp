@@ -99,13 +99,13 @@ char g_soundMgrStorage[0x6B68];
 void *volatile harness_escape2[] = { &g_musicPlayer, &g_soundMgrStorage };
 
 // 0x1CBF30: this=ECX, index on the stack, ret 4 (member: pinned).
-CStreamVoice *CFeVoicePool::Acquire(int index)
+CStreamVoice *CFeVoicePool::Acquire(bool all)
 {
-    g_sink = (int)this + index;
+    g_sink = (int)this + all;
     g_fp();
     return (CStreamVoice *)g_sink;
 }
-typedef CStreamVoice *(CFeVoicePool::*PFN_Acquire)(int);
+typedef CStreamVoice *(CFeVoicePool::*PFN_Acquire)(bool);
 PIN_METHOD(CFeVoicePool, Acquire, PFN_Acquire);
 // 0x1CE140: this=ESI.
 CAudioStream *CAudioStreamPool::Allocate()

@@ -51,6 +51,17 @@ void __stdcall Func_1551E0(char *path);
 extern const char *g_awdDir;                // 0x003EC8D0 (first %s of "%s%s%d.awd")
 extern const char *g_awdName;               // 0x003EC8D4
 extern const CgsID kMusicCueSoundId;        // 0x0039D468 (rdata)
+// Music volume scales (0x003EC928.., with g_sfxScaleA/B in input/options.h) and their defaults
+// (0x003EC938: pairs, CMusicPlayer::Init copies entries 0, 2, 4, 6).
+extern float g_sfxScaleC;                   // 0x003EC930 (0.455)
+extern float g_sfxScaleD;                   // 0x003EC934 (0.6)
+extern float g_sfxScaleDefaults[];          // 0x003EC938
+// Path pieces of the EATrax soundtrack files (0x1537C0: "%s%s%s%s" into CMusicPlayerImpl+0x4C4).
+extern const char *g_eaTraxDir;             // 0x003EC438 "tracks\"
+extern const char *g_eaTraxSuffix;          // 0x003EC43C "_EATrax"
+extern const char *g_eaTraxLow;             // 0x003EC444 "0" (songs 0..0x15)
+extern const char *g_eaTraxHigh;            // 0x003EC448 "1"
+extern const char *g_eaTraxExt;             // 0x003EC44C ".xwb"
 extern const char *g_bankDir;               // 0x003EC8D8 "tracks\"
 extern const char *g_bankExt;               // 0x003EC8E8 ".xwb"
 extern const char *g_bankRegion[3];         // 0x003EC8EC "DJUS" "DJEU" "DJAS"
@@ -87,6 +98,8 @@ public:
     void Func_1539B0(int song);
     // 0x001530D0 (this=EAX): advances the stream state machine (not decompiled).
     void Func_1530D0();
+    // 0x00152E00 (this on the stack, ret 4): resets the player to its start-up state (CMusicPlayer::Init).
+    void Func_152E00();
     // 0x001537C0 (this=EDI, song=EAX): starts a song through the DirectSound stream (not decompiled).
     void Func_1537C0(int song);
     // 0x00155590 (a=EAX, b=ECX, this unused on the stack, path on the stack, ret 8): replay/random bank picker.

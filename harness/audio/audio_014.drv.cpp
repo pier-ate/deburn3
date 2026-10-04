@@ -22,7 +22,6 @@ static void (*volatile g_slotFp)();
 static volatile int g_slotSink;
 bool CVehicleSoundSlot::Play(char kind, CgsID id, int c) { g_slotSink = kind + (int)id + c; g_slotFp(); return c != 0; }
 void CVehicleSoundSlot::Set(int a, int b, int c, int d) { g_slotSink = a + b + c + d; g_slotFp(); }
-void CVehicleSoundSlot::Update() { g_slotSink = 7; g_slotFp(); }
 void CVehicleSoundSlot::Stop() { g_slotSink = 8; g_slotFp(); }
 CRacerSlotRec g_slotCars[16];
 static char g_slotObjStorage[0xD0];

@@ -474,11 +474,65 @@ struct SPoolRaw
     SVoiceFree *free;                   // +0x14
     SVoiceNode *head;                   // +0x18
     int         count;                  // +0x1C
-    char        pad20[4];
+    int         m_20;                   // +0x20 per-slot size (Acquire)
     SPoolSlot  *slots;                  // +0x24
-    char        pad28[8];
+    int         m_28;                   // +0x28
+    char        pad2c[4];
     int         m_30;                   // +0x30 nonzero: every slot is released together
 };
+
+static __forceinline SVoiceNode *PopFreeNode(SPoolRaw *p)
+{
+    SVoiceNode *node = p->free->head;
+    if (!node)
+        return 0;
+    p->free->head = node->next;
+    if (node->next)
+        node->next->prev = 0;
+    if (!p->head) {
+        node->next = 0;
+    } else {
+        node->next = p->head;
+        p->head->prev = node;
+    }
+    p->head = node;
+    return node;
+}
+// FUNCTION: 0x001cbf30 ?Acquire@CFeVoicePool@@QAEPAUCStreamVoice@@_N@Z (NONMATCHING only the list-link block: the game loads p->head once into edx (cmp/store through it) and keeps ebx=0 pinned at entry (cmp eax,ebx), ours reloads [ecx+0x18] and uses test; tried: PopFree helper, inline else-node=0, id fail forms, goto-done, arm swap, link arm order; next: cache head in a local)
+CStreamVoice *CFeVoicePool::Acquire(bool all)
+{
+    SPoolRaw *p = (SPoolRaw *)this;
+    SVoiceNode *node = PopFreeNode(p);
+    SVoiceRaw *v = (SVoiceRaw *)((char *)node + 8);
+    int size, id;
+    if (all) {
+        for (int k = 0; k < p->count; k++) {
+            for (int j = 0; j < p->count; j++) {
+                if (!p->slots[j].used) {
+                    p->slots[j].used = true;
+                    break;
+                }
+            }
+        }
+        size = p->m_20 * p->count;
+        id = p->m_28;
+        p->m_30 = (int)v;
+    } else {
+        size = p->m_20;
+        for (int j = 0; j < p->count; j++) {
+            if (!p->slots[j].used) {
+                p->slots[j].used = true;
+                id = p->slots[j].id;
+                goto done;
+            }
+        }
+        id = 0;
+      done:;
+    }
+    v->m_138 = size;
+    v->slotId = id;
+    return (CStreamVoice *)v;
+}
 
 // FUNCTION: 0x001cc010
 void CVoicePool::Release(CStreamVoice *voice)
@@ -594,6 +648,26 @@ void CSoundBank::Func_1C98A0()
     }
     m_39c = 0;
     m_state = 1;
+}
+
+// FUNCTION: 0x001c9900
+void CSoundBank::Func_1C9900()
+{
+    CONV_STACK_THIS();
+    if (0 < m_count) {
+        bool sorted;
+        do {
+            sorted = true;
+            for (int i = 0; i < m_count - 1; i++) {
+                if (entries[i].id > entries[i + 1].id) {
+                    CBankEntry t = entries[i];
+                    entries[i] = entries[i + 1];
+                    entries[i + 1] = t;
+                    sorted = false;
+                }
+            }
+        } while (!sorted);
+    }
 }
 
 // FUNCTION: 0x001ca5a0 ?IsIdle@CSoundMgr@@QAE_NXZ (NONMATCHING the 0x4EC store sinks below the memset count/ptr loads and xor eax; tried: store before loop, volatile store, count/ptr locals, <<3)

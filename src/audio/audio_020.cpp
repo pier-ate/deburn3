@@ -11,9 +11,60 @@
 #include "game/raceobj.h"
 #include "frontend/widgetmgr.h"
 #include "core/conv.h"
+#include "app/feloadtask.h"
+#include "input/options.h"
+#include "cg1/unicode.h"
+#include "audio/musicpreset.h"
 
 // TU-local copy of a pooled constant (initialised by 0x2BE780).
 static float kSongSizeScale = 46.439910888671875f;
+
+// CMusicPlayerImpl past +0x530 (names are placeholders).
+struct SMusicSongs
+{
+    char  pad000[0x530];
+    char *m_entries;                    // +0x530 table of 0x18-byte song entries
+    char  pad534[0x540 - 0x534];
+    char *m_current;                    // +0x540 entry of the current song
+    char  pad544[0x550 - 0x544];
+    int   m_550;
+    int   m_song;                       // +0x554
+    char  pad558[0x55C - 0x558];
+    int   m_bankHigh;                   // +0x55C 1 when the song is past 0x15
+};
+
+// FUNCTION: 0x001537c0
+void CMusicPlayerImpl::Func_1537C0(int song)
+{
+    if (song == -1) {
+        ((CMusicPlayer *)this)->Stop();
+        return;
+    }
+    SMusicSongs *s = (SMusicSongs *)this;
+    m_566 = false;
+    if (m_useStream) {
+        s->m_song = song;
+        s->m_current = s->m_entries + song * 0x18;
+        s->m_550 = 0;
+        const char *part;
+        if (song <= 0x15) {
+            part = g_eaTraxLow;
+            s->m_bankHigh = 0;
+        } else {
+            part = g_eaTraxHigh;
+            s->m_bankHigh = 1;
+        }
+        sprintf((char *)this + 0x4C4, "%s%s%s%s", g_eaTraxDir, g_eaTraxSuffix, part, g_eaTraxExt);
+        if (m_54c == 4) {
+            m_54c = 5;
+            Func_1530D0();
+        }
+        m_565 = g_audioVolumeA <= 0;
+    } else {
+        m_stream.OpenSong(song);
+        m_565 = 1;
+    }
+}
 
 // FUNCTION: 0x001538d0
 bool CMusicPlayerImpl::Func_1538D0()
@@ -225,6 +276,34 @@ void ShuffleShorts(unsigned count, unsigned short *items)
     }
 }
 
+// FUNCTION: 0x00152e00
+void CMusicPlayerImpl::Func_152E00()
+{
+    CONV_STACK_THIS();
+    m_554 = 0;
+    *(int *)m_540 = 0;
+    *(int *)m_550 = 0;
+    m_streamObj = 0;
+    *(float *)m_00 = 1.0f;
+    m_fade = 1.0f;
+    m_streamState = 6;
+    Utf8ToUnicode("EATrax", (UTF16 *)((char *)&g_musicPreset + 0xC), 0x20);
+    m_548 = 2;
+    *(CMusicPreset *)((char *)this + 0x4E4) = g_musicPreset;
+    m_548 = 2;
+    ((CMusicPlayer *)this)->Stop();
+    m_566 = true;
+    m_stream.Init();
+    *(int *)&m_558[0] = m_stream.m_numSoundtracks + 1;
+    m_54c = 1;
+    ((char *)this)[0x564] = 0;
+    *(int *)&m_558[0x55C - 0x558] = 0;
+    m_d0[0] = 0;
+    m_565 = 0;
+    m_4bc = 0;
+    m_4c0 = 0;
+}
+
 // FUNCTION: 0x00152ed0 (NONMATCHING the tail: the game compares m_stream state through EBX then through ESI (this+8) and shares the sete, ours reloads via EBX; the entry loop matches; tried: if/return ==, bool local, state local, CMusicStream pointer, early return)
 bool CMusicPlayerImpl::Func_152ED0()
 {
@@ -340,6 +419,35 @@ void CMusicPlayer::Restart()
     int song = NextSong();
     ((CMusicPlayerImpl *)this)->Func_1535C0(&preset, song, mode);
     ((unsigned char *)&g_options)[0x37] = (unsigned char)song;
+}
+
+// FUNCTION: 0x00153b00
+void CMusicPlayer::Init()
+{
+    CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
+    p->m_handle = 0;
+    p->m_5e8 = 0;
+    p->m_5e4 = 0;
+    p->m_streamObj2 = 0;
+    p->m_flags618 = 0;
+    PlayerInt(this, 0x600) = 0;
+    PlayerInt(this, 0x604) = -1;
+    m_mode = 0;
+    PlayerInt(this, 0x5F0) = 1;
+    p->m_614 = 0;
+    ((char *)this)[0x62C] = 0;
+    ((char *)this)[0x62E] = 1;
+    PlayerInt(this, 0x568) = 0;
+    ((char *)this)[0x630] = 1;
+    p->Func_152E00();
+    for (int i = 0; i < 0x26; i++)
+        p->m_order[i] = (unsigned char)i;
+    g_sfxScaleA = g_sfxScaleDefaults[0];
+    g_sfxScaleB = g_sfxScaleDefaults[2];
+    g_sfxScaleC = g_sfxScaleDefaults[4];
+    g_sfxScaleD = g_sfxScaleDefaults[6];
+    *(float *)((char *)this + 0x620) = 0.0f;
+    *(float *)((char *)this + 0x628) = 0.0f;
 }
 
 // FUNCTION: 0x00153a20

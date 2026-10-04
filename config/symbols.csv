@@ -3320,3 +3320,13 @@ address,name,kind,convention,confidence,source,notes
 0x001B8300,CNetSession::Func_1B8300,func,this=EBX msg=ECX ret 8,likely,p93_cg1,same with type 4 slots 10..19
 0x001B85A0,CNetSession::Func_1B85A0,func,msg=EAX this stack ret 4,likely,p93_cg1,matches a message against pending out entries and marks done
 0x001B86A0,CNetSession::Func_1B86A0,func,this=ESI,likely,p93_cg1,releases pending peer connections and resets their peer slots
+0x001CBF30,CFeVoicePool::Acquire,function,thiscall,medium,p95_aud,pops a voice node from the free list; bool all reserves every slot
+0x00152E00,CMusicPlayerImpl::Func_152E00,function,thiscall-stack-this,medium,p95_aud,resets player state (called by CMusicPlayer::Init)
+0x003EC438,g_eaTraxDir,data,,medium,p95_aud,"tracks\"
+0x003EC43C,g_eaTraxSuffix,data,,medium,p95_aud,"_EATrax"
+0x003EC444,g_eaTraxLow,data,,medium,p95_aud,"0"
+0x003EC448,g_eaTraxHigh,data,,medium,p95_aud,"1"
+0x003EC44C,g_eaTraxExt,data,,medium,p95_aud,".xwb"
+0x003EC930,g_sfxScaleC,data,,medium,p95_aud,float 0.455
+0x003EC934,g_sfxScaleD,data,,medium,p95_aud,float 0.6
+0x003EC938,g_sfxScaleDefaults,data,,medium,p95_aud,float[10] defaults copied by CMusicPlayer::Init (entries 0 2 4 6)

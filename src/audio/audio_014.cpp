@@ -131,6 +131,40 @@ bool CAmbientSlots::IsAnyAudible()
     return false;
 }
 
+// FUNCTION: 0x0014a200
+void CVehicleSoundSlot::Update()
+{
+    struct Set { char pad00[0x40]; unsigned char count; };
+    struct Raw { char pad00[0x30]; void *bank; Set *set; void *m_38; char pad3c[0x68 - 0x3C]; CSfxVoice *voiceA[4]; char pad78[0x98 - 0x78]; CSfxVoice *voiceB[4]; char pad_a8[0xC8 - 0xA8]; bool voiceBOn; };
+    Raw *r = (Raw *)this;
+    Release();
+    for (unsigned i = 0; i < r->set->count; i++) {
+        CSfxVoice *v = r->voiceA[i];
+        RwSoundStop(v->sound, 0);
+        RwSoundSetCallback(v->sound, 0);
+        v->active = false;
+        v->level = 0.0f;
+        v->flags = 0;
+        r->voiceA[i] = 0;
+        if (r->voiceBOn) {
+            v = r->voiceB[i];
+            RwSoundStop(v->sound, 0);
+            RwSoundSetCallback(v->sound, 0);
+            v->active = false;
+            v->level = 0.0f;
+            v->flags = 0;
+            r->voiceB[i] = 0;
+        }
+    }
+    r->voiceBOn = false;
+    if (r->bank) {
+        g_soundMgr.m_banks.Unload(r->bank);
+        r->bank = 0;
+    }
+    r->set = 0;
+    r->m_38 = 0;
+}
+
 // FUNCTION: 0x0014a3e0
 void CVehicleSoundSlot::Release()
 {

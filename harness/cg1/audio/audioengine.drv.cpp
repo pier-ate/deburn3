@@ -117,7 +117,6 @@ extern "C" void RwStreamGetInfo(int h, SRwStreamInfo *info) { g_cs8 = h; g_esc =
 PIN_FUNC(RwListCount); PIN_FUNC(RwListGet); PIN_FUNC(RwListDestroy); PIN_FUNC(RwListFree);
 PIN_FUNC(RwHandleRelease); PIN_FUNC(RwStreamGetState); PIN_FUNC(RwStreamGetInfo);
 // 0x1C9900: this on the stack, ret 4.
-void CSoundBank::Func_1C9900() { CONV_STACK_THIS(); g_esc = this; g_fp(); }
 struct SBankRaw;
 // The CRT's _stricmp (0x244C51) is outside LTCG: a naked cdecl stand-in (as harness/track/track_006.drv.cpp).
 extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
@@ -305,6 +304,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 42: g_lref.SetFront((const CVec3f *)out); return 0;   // 0x13FCB9
     case 43: ((CStreamVoice *)g_mgr)->Func_1CBCA0(-1, f, f + 1.0f, f + 2.0f, f + 3.0f); return 0;   // 0x150DE3 (this=EDI, a=ECX)
     case 44: ((CStreamVoice *)g_mgr)->Func_1CBD50(a); return 0;   // 0x1CB79D (this=ECX, a=EAX)
+    case 46: g_bank.Func_1C9900(); return 0;
+    case 47: return (int)((CFeVoicePool *)&g_vpool)->Acquire(c != 0);   // 0x15002 (this=ECX)
     case 45: g_vpool.Release((CStreamVoice *)out); return 0;   // 0x1546D (this=EAX, voice pushed)
     case 18: { char buf[256]; MakeSoundPath("g_crsh04", "sound\\", ".awd", buf, 2); return buf[0]; }
     }

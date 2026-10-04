@@ -43,7 +43,7 @@ struct SFeLoaderData
 // declare the other members).
 struct CFeVoicePool : public CVoicePool
 {
-    CStreamVoice *Acquire(int index);   // 0x001CBF30 (this=ECX, ret 4)
+    CStreamVoice *Acquire(bool all);   // 0x001CBF30 (this=ECX, ret 4)
 };
 struct CFeStreamVoice : public CStreamVoice
 {

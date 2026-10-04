@@ -181,19 +181,12 @@ void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, int kind, 
 // 0xE2780: this=EAX, returns the CgsID in EDX:EAX.
 CgsID C_vt_003AB4D0::CurrentTrack() { g_mpSink = m_isVehicle; g_mpFp(); return g_mpTrack; }
 
-// 0x1537C0: this=EDI, song=EAX; returns nothing, clobbers like a call.
-void CMusicPlayerImpl::Func_1537C0(int song)
-{
-    g_mpSink = song;
-    int t = g_mpSink;
-    g_mpFp();
-    g_mpSink = m_54c + t;
-    g_mpSink = m_548 + t;
-    g_mpFp();
-    g_mpSink = m_554 + t;
-    g_mpSink = m_54c + t;
-    g_mpSink = t;
-}
+// 0x155D60: this=ESI, song=EAX.
+void CMusicStream::OpenSong(int song) { g_mpSink = song; g_mpFp(); g_mpSink = m_state; g_mpFp(); g_mpSink = m_flags; }
+
+const char *g_eaTraxDir, *g_eaTraxSuffix, *g_eaTraxLow, *g_eaTraxHigh, *g_eaTraxExt;
+signed char g_audioVolumeA;
+void *volatile harness_escape_ea[] = {&g_eaTraxDir, &g_eaTraxSuffix, &g_eaTraxLow, &g_eaTraxHigh, &g_eaTraxExt, &g_audioVolumeA};
 
 // 0x1551E0: path on the stack (ret 4), no register inputs.
 void __stdcall Func_1551E0(char *path)
@@ -202,3 +195,20 @@ void __stdcall Func_1551E0(char *path)
     g_mpEscape = path;
     g_mpFp();
 }
+
+// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
+static void __fastcall Utf8Sink(int a, const char *src) { g_mpSink = *src + a; }
+PIN_FUNC(Utf8Sink);
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+{
+    CONV_STACK(size);
+    g_mpEscape = dst;
+    Utf8Sink(1, src);
+    g_mpFp();
+    g_mpSink = size;
+}
+float g_sfxScaleA, g_sfxScaleB, g_sfxScaleC, g_sfxScaleD, g_sfxScaleDefaults[10];
+void *volatile harness_escape_sfx[] = {&g_sfxScaleA, &g_sfxScaleB, &g_sfxScaleC, &g_sfxScaleD, &g_sfxScaleDefaults};
+
+// 0x155720: this=EAX.
+void CMusicStream::Init() { g_mpSink = m_state; g_mpFp(); }
