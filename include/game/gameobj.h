@@ -49,4 +49,16 @@ extern char  g_taskFlag649B9B;          // 0x00649B9B copy of the current task's
 extern bool  g_feFlag_55927D;           // 0x0055927D (frontend/screenmgr.h)
 extern int   g_netClock;                // 0x004A1D84 (net/netmsg.h)
 
+// p79_game additions.
+extern bool  g_entityClockFlag;         // 0x0060EA28 (byte after the race clock; "clock running" latch)
+extern int   g_audioLockState;          // 0x003FA69C (CLock g_audioLockB's value; audio/soundmgr.cpp)
+extern void *g_audioBufA;               // 0x003FA6AC (contiguous audio buffers freed on shutdown)
+extern void *g_audioBufB;               // 0x003FA6B0
+extern void *g_audioBufC;               // 0x003FA6B4
+
+// 0x00015900: vtable stores of one CPlayerFlow (this=ECX); 0x00015790 CRaceObj's constructor body.
+struct CRaceObj;
+void ConstructPlayerFlow(char *p);
+CRaceObj *ConstructRaceObj(CRaceObj *self);     // this=ESI
+
 #endif

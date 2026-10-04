@@ -410,3 +410,148 @@ void ScoreTailgateAward(void *tracker, CScoreCombo *combo)
         RawAt<int>(progress, 0xB0) += n;
     }
 }
+
+// ---- p81_score batch ----
+extern float g_scoreWindow;             // 0x003F7404 (1.0)
+extern float g_takedownBoost;           // 0x003F7420 (3.0)
+extern int   g_takedownPointMul;        // 0x003F7430 (10)
+extern int   g_awardValueC;             // 0x003F7488 (15)
+extern int   g_awardValueB;             // 0x003F748C (10)
+void __fastcall Func_197920(CRaceProgress *progress, int arg);
+
+// FUNCTION: 0x001942f0 (NONMATCHING block layout: orig puts the shared `xor al,al; ret` right after the 2nd frac compare and the slot compare after it, ours moves the false-return to the end; tried: early returns, if(c)return true forms, !(y>x) nesting)
+// True if the racer x is ahead of racer y (this=none: x=EDI, y=ESI). Splits are compared with
+// wrap-around over half the split count on a circuit.
+bool RacerAhead(CRaceProgress *x, CRaceProgress *y)
+{
+    int half = g_raceState.numSplits / 2;
+    int d = x->split - y->split;
+    if (d == 0) {
+        if (x->splitFrac > y->splitFrac)
+            return true;
+        if (!(y->splitFrac > x->splitFrac)) {
+            if (RawAt<signed char>(RacerOf(x), 0x19BC) > RawAt<signed char>(RacerOf(y), 0x19BC))
+                return true;
+            return false;
+        }
+        return false;
+    }
+    if (g_raceState.pointToPoint)
+        return d > 0;
+    if (d > 0) {
+        if (d < half)
+            return true;
+        return false;
+    }
+    if (d < 0 && d >= -half)
+        return false;
+    return true;
+}
+
+// FUNCTION: 0x00197a20 (NONMATCHING register/schedule of the counter updates: orig keeps [588]+1 in ESI (push esi early) and loads [590],[0xC],[588] first; tried: statement orders, ++ forms, local streak)
+// A takedown-style event for the racer: bumps the counters, adds boost and (when the mode scores)
+// points. progress=EDI.
+void ScoreTakedownEvent(CRaceProgress *p)
+{
+    if (p->state == 3)
+        return;
+    if (RacerNoAwards((CRacer *)RacerOf(p)))
+        return;
+    int streak = RawAt<int>(p, 0x590) + 1;
+    RawAt<float>(p, 0x58C) = p->time;
+    RawAt<int>(p, 0x588) = RawAt<int>(p, 0x588) + 1;
+    RawAt<int>(p, 0x590) = streak;
+    if (RawAt<int>(p, 0x594) < streak)
+        RawAt<int>(p, 0x594) = streak;
+    p->boostBar.Add(g_takedownBoost);
+    int n = RawAt<int>(p, 0x590) * g_takedownPointMul;
+    if (g_race.current->mode->ScoreFlags() & 1) {
+        int pts = (int)(float)n;
+        ProgressPointsA(p) += pts;
+        RawAt<int>(p, 0xB8) += pts;
+    }
+}
+
+// FUNCTION: 0x00199be0
+// Posts award 0x35 (value g_awardValueB). this=ESI.
+void ScoreComboPostB(CScoreCombo *combo)
+{
+    combo->Post(0x35, g_awardValueB, 1, false);
+}
+
+// FUNCTION: 0x00199ca0
+// Posts award 0x36 (value g_awardValueC). this=ESI.
+void ScoreComboPostC(CScoreCombo *combo)
+{
+    combo->Post(0x36, g_awardValueC, 1, false);
+}
+
+// FUNCTION: 0x00197920 ?Func_197920@@YIXPAUCRaceProgress@@H@Z (NONMATCHING float window test: orig addss xmm0,[g] then comiss time,xmm0 / ja, ours loads g into xmm1 and compares lim,[time] / jb; tried: mark+g vs g+mark, !(t>lim), named lim/t locals, nested ifs)
+// Remembers `arg`'s attacker id in the per-racer slot table (8 entries at +0x3E8, time at +0x3F0).
+void __fastcall Func_197920(CRaceProgress *p, int arg)
+{
+    if (p->state == 3)
+        return;
+    if (RacerNoAwards((CRacer *)RacerOf(p)))
+        return;
+    float mark = RawAt<float>(p, 0x5F0);
+    if (mark != -1.0f) {
+        float lim = mark + g_scoreWindow;
+        float t = p->time;
+        if (t <= lim && RawAt<int>(p, 0x5EC) != 0) {
+            RawAt<bool>(p, 0x5E5) = true;
+            RawAt<bool>(p, 0x5E6) = true;
+            RawAt<float>(p, 0x5E8) = p->time;
+        }
+    }
+    char *other = RawAt<char *>((void *)arg, 0x10C);
+    if (other)
+        arg = (int)other;
+    unsigned char id = RawAt<unsigned char>((void *)arg, 0x177);
+    int i;
+    for (i = 0; i < 8; i++) {
+        if (RawAt<unsigned char>(p, 0x3E8 + i) == id) {
+            RawAt<unsigned char>(p, 0x410 + i) = 0;
+            return;
+        }
+    }
+    for (i = 0; i < 8; i++) {
+        if (RawAt<unsigned char>(p, 0x3E8 + i) == 0xFF) {
+            RawAt<unsigned char>(p, 0x3E8 + i) = id;
+            RawAt<float>(p, 0x3F0 + i * 4) = p->time;
+            RawAt<unsigned char>(p, 0x410 + i) = 0;
+            return;
+        }
+    }
+}
+
+// FUNCTION: 0x00194490
+// Starts a new lap measurement: remembers the current distance as the lap start (once the gate,
+// if any, has been crossed). progress=ESI.
+void ProgressStartLap(CRaceProgress *p)
+{
+    if (RawAt<void *>(p, 0x290)
+        && !CrossedGate((const CScoreGateRef *)RawAt<void *>(p, 0x290), (const CMoveSegment *)((char *)p + 0x2A0)))
+        return;
+    float pos;
+    if (g_raceState.numSplits == 0) {
+        pos = 0.0f;
+    } else {
+        CSplit *sp = g_raceState.splits;
+        float start = 0.0f;
+        if (p->split)
+            start = sp[p->split - 1].distance;
+        float seg = sp[p->split].distance - start;
+        if (g_raceState.pointToPoint)
+            pos = p->splitFrac * seg + start;
+        else
+            pos = RaceLength(RawAt<int>(p, 0x350) + 1) + (p->splitFrac * seg + start);
+    }
+    RawAt<float>(p, 0x2CC) = p->time;
+    bool flag = RawAt<bool>(p, 0x11E);
+    p->lapStart = pos;
+    p->lap = 0;
+    RawAt<bool>(p, 0x2D4) = true;
+    if (flag)
+        RawAt<bool>(p, 0x2D6) = true;
+}

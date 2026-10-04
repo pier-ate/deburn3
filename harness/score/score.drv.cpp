@@ -94,6 +94,18 @@ void ScoreComboAttach(CScoreCombo *combo, CRacer *racer);
 bool ScoreAwardIsPlain(int msg);
 void ScoreTailgateAward(void *tracker, CScoreCombo *combo);
 float TruncateTimeToHundredths(float t);
+bool RacerAhead(CRaceProgress *x, CRaceProgress *y);
+void ScoreTakedownEvent(CRaceProgress *p);
+void ScoreComboPostB(CScoreCombo *combo);
+void ScoreComboPostC(CScoreCombo *combo);
+void __fastcall Func_197920(CRaceProgress *progress, int arg);
+void ProgressStartLap(CRaceProgress *p);
+float g_scoreWindow = 1.0f;
+float g_takedownBoost = 3.0f;
+int g_takedownPointMul = 10;
+int g_awardValueC = 15;
+int g_awardValueB = 10;
+PIN_FUNC(Func_197920);
 
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
@@ -130,6 +142,12 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 42) ScoreComboAttach((CScoreCombo *)((char *)a + 0x124), b);
     if (k == 43 && ScoreAwardIsPlain(slot)) r += 1;
     if (k == 44) ScoreTailgateAward((char *)a + 0x598, (CScoreCombo *)((char *)a + 0x124));
+    if (k == 50 && RacerAhead(&a->progress, &b->progress)) r += 5;
+    if (k == 51) ScoreTakedownEvent(&a->progress);
+    if (k == 52) ScoreComboPostB((CScoreCombo *)((char *)a + 0x124));
+    if (k == 53) ScoreComboPostC((CScoreCombo *)((char *)a + 0x124));
+    if (k == 54) Func_197920(&a->progress.opponent->progress, (int)b);
+    if (k == 55) ProgressStartLap(&a->progress);
     switch (k) {
     case 0: NetFlag10_A(&g_netSession, slot); break;
     case 1: NetFlag10_B(&g_netSession, slot); break;

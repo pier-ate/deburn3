@@ -169,13 +169,46 @@ void __stdcall Func_61FC0(const void *request)
 }
 // 0x23CF0: racer=EAX.
 void DetachNextPart(CRacer *racer) { g_sink = (int)racer; g_fp(); }
-// 0x27500: this=ECX, four stack arguments, ret 0x10, result in AL.
-bool C_vt_003A99A8::Func_27500(int kind, CRacer *a, CRacer *b, CRacer *c)
+// p79: callees of 0x27500 (shapes copied from gamemodes_013.drv.cpp).
+// 0x1979E0 (real body shape): progress=EAX, other=ECX.
+void ScoreMarkMet(CRaceProgress *progress, CRacer *other)
 {
-    CONV_STACK(kind); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
-    g_sink = g_sink2 << (int)this;
+    if (progress->state != 3) {
+        ((char *)progress)[0x55E + ((signed char *)other)[0x19BC]] = 1;
+        *(int *)((char *)progress + 0x510 + ((signed char *)other)[0x19BC] * 4) = *(int *)((char *)progress + 0xC);
+    }
+}
+// 0x197EA0: b=EAX, a=ECX (a is read first), returns AL.
+bool Func_197EA0(CRacer *a, CRacer *b)
+{
+    g_sink = (int)b;
+    g_sink += (int)a;
     g_fp();
-    return g_sink != kind;
+    return g_sink != 0;
+}
+// 0x197D20: a=EAX, b=EBX, two stack arguments (caller pops), returns AL.
+bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, int flag)
+{
+    CONV_STACK(d); CONV_STACK(flag);
+    __asm xor esi, esi
+    __asm xor edi, edi
+    g_sink = (int)a;
+    g_fp();
+    g_sink = (int)b;
+    g_fp();
+    g_sink += (int)b;
+    return g_sink != 0;
+}
+// 0x197BE0: flag=AL, a=ECX, b=EDI, d on the stack (caller pops), returns AL.
+bool Func_197BE0(bool flag, CCarEntity *a, CCarEntity *b, int d)
+{
+    CONV_STACK(d);
+    __asm xor esi, esi
+    g_sink3 = (int)b + flag;
+    g_sink = g_sink2 << (int)a;
+    g_fp();
+    g_sink += (int)b;
+    return g_sink != 0;
 }
 // 0x25CC0: this=ECX, racer=EAX, other on the stack, ret 4.
 void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
@@ -383,3 +416,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
     C_vt_003A99A8 *volatile fv = &g_m6;
     fv->V19(car);
 }
+
+// p79: 0x27500 is slot 25 of three other mode vtables as well, so it keeps its declared convention.
+typedef bool (C_vt_003A99A8::*PFN_Func_27500)(int, CRacer *, CRacer *, CRacer *);
+PIN_METHOD(C_vt_003A99A8, Func_27500, PFN_Func_27500);

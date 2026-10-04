@@ -253,6 +253,7 @@ struct CVehicleAudioMgr
     CVehicleSoundSlot m_slots[5];                   // +0xD38, stride 0xD0
 
     CVehicleAudioMgr();
+    void Func_13EF40();                             // 0x13EF40 (this=EAX; p79)
 };
 
 extern CVehicleAudioMgr g_vehicleAudioMgr;          // 0x0040E120

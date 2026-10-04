@@ -9,6 +9,11 @@
 #include "cg1/statemachine.h"
 #include "cg1/wstring.h"
 #include "rw/rwcore.h"
+#include "audio/vehicleaudiomgr.h"
+#include "app/appstate.h"
+#include "frontend/menuflow.h"
+#include "render/graphicsmgr.h"
+#include "race/playerflow.h"
 
 // Objects with virtual functions are plain storage under the class's symbol (no vtable stand-ins).
 #define STORAGE(type, name, size)     __declspec(align(16)) char name##Storage[size];     __pragma(comment(linker, "/ALTERNATENAME:?" #name "@@3V" #type "@@A=?" #name "Storage@@3PADA"))
@@ -17,6 +22,68 @@ STORAGE(CStateMachine, g_menuFlowSM, 0x40)
 __declspec(align(16)) char g_netSessionStorage[0x40000];
 #pragma comment(linker, "/ALTERNATENAME:?g_netSession@@3UCNetSession@@A=?g_netSessionStorage@@3PADA")
 extern CStateMachine g_menuFlowSM;      // 0x567170
+
+STORAGE(CMenuFlow, g_menuFlow, 0x100)
+STORAGE(CGraphicsManager, g_graphicsManager, 0x1000)
+__declspec(align(16)) char g_vehicleAudioMgrStorage[0x2000];
+#pragma comment(linker, "/ALTERNATENAME:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=?g_vehicleAudioMgrStorage@@3PADA")
+bool g_entityClockFlag;
+int g_audioLockState;
+void *g_audioBufA, *g_audioBufB, *g_audioBufC;
+int g_musicBufferClaimed;
+float g_frameTime;
+unsigned g_sfxMixFlagsA;
+bool g_752D30, g_752D31;
+CAppState g_app;
+extern "C" const void *const vtbl_3A9044[] = { (void *)0x3A9044 };
+extern "C" const void *const vtbl_3A9048[] = { (void *)0x3A9048 };
+extern "C" const void *const vtbl_3A9154[] = { (void *)0x3A9154 };
+extern "C" const void *const vtbl_3A9170[] = { (void *)0x3A9170 };
+extern "C" const void *const vtbl_3A9280[] = { (void *)0x3A9280 };
+extern "C" const void *const vtbl_3A9384[] = { (void *)0x3A9384 };
+extern "C" const void *const vtbl_3A9398[] = { (void *)0x3A9398 };
+extern "C" const void *const vtbl_3A939C[] = { (void *)0x3A939C };
+extern "C" const void *const vtbl_3A93BC[] = { (void *)0x3A93BC };
+extern "C" const void *const vtbl_3A93D0[] = { (void *)0x3A93D0 };
+extern "C" const void *const vtbl_3A93E8[] = { (void *)0x3A93E8 };
+extern "C" const void *const vtbl_3A94F4[] = { (void *)0x3A94F4 };
+extern "C" const void *const vtbl_3A94F8[] = { (void *)0x3A94F8 };
+extern "C" const void *const vtbl_3A94FC[] = { (void *)0x3A94FC };
+extern "C" const void *const vtbl_3A9510[] = { (void *)0x3A9510 };
+extern "C" const void *const vtbl_3A9514[] = { (void *)0x3A9514 };
+extern "C" const void *const vtbl_3A9528[] = { (void *)0x3A9528 };
+extern "C" const void *const vtbl_3A962C[] = { (void *)0x3A962C };
+extern "C" const void *const vtbl_3A964C[] = { (void *)0x3A964C };
+extern "C" const void *const vtbl_3A9650[] = { (void *)0x3A9650 };
+extern "C" const void *const vtbl_3A975C[] = { (void *)0x3A975C };
+extern "C" const void *const vtbl_3A9770[] = { (void *)0x3A9770 };
+extern "C" const void *const vtbl_3A987C[] = { (void *)0x3A987C };
+extern "C" const void *const vtbl_3A98A0[] = { (void *)0x3A98A0 };
+extern "C" const void *const vtbl_3A99A8[] = { (void *)0x3A99A8 };
+extern "C" const void *const vtbl_3A9AB8[] = { (void *)0x3A9AB8 };
+extern "C" const void *const vtbl_3A9ACC[] = { (void *)0x3A9ACC };
+extern "C" const void *const vtbl_3A9AEC[] = { (void *)0x3A9AEC };
+extern "C" const void *const vtbl_3A9B04[] = { (void *)0x3A9B04 };
+extern "C" const void *const vtbl_3A9B18[] = { (void *)0x3A9B18 };
+extern "C" const void *const vtbl_3A9C28[] = { (void *)0x3A9C28 };
+extern "C" const void *const vtbl_3A9C3C[] = { (void *)0x3A9C3C };
+extern "C" const void *const vtbl_3A9C40[] = { (void *)0x3A9C40 };
+extern "C" const void *const vtbl_3A9D4C[] = { (void *)0x3A9D4C };
+extern "C" const void *const vtbl_3A9D50[] = { (void *)0x3A9D50 };
+extern "C" const void *const vtbl_3A9E5C[] = { (void *)0x3A9E5C };
+extern "C" const void *const vtbl_3A9E7C[] = { (void *)0x3A9E7C };
+extern "C" const void *const vtbl_3A9EA0[] = { (void *)0x3A9EA0 };
+extern "C" const void *const vtbl_3A9FA4[] = { (void *)0x3A9FA4 };
+extern "C" const void *const vtbl_3A9FB8[] = { (void *)0x3A9FB8 };
+extern "C" const void *const vtbl_3AA0C4[] = { (void *)0x3AA0C4 };
+extern "C" const void *const vtbl_3AA0D8[] = { (void *)0x3AA0D8 };
+extern "C" const void *const vtbl_3AA0DC[] = { (void *)0x3AA0DC };
+extern "C" const void *const vtbl_3AA0E0[] = { (void *)0x3AA0E0 };
+extern "C" const void *const vtbl_3AA0F8[] = { (void *)0x3AA0F8 };
+extern "C" const void *const vtbl_3AA118[] = { (void *)0x3AA118 };
+extern "C" const void *const vtbl_3AA130[] = { (void *)0x3AA130 };
+extern "C" const void *const vtbl_3AA240[] = { (void *)0x3AA240 };
+extern "C" const void *const vtbl_3AAE18[] = { (void *)0x3AAE18 };
 
 // Stand-ins for globals owned by other (not yet decompiled) TUs.
 bool   g_paused;
@@ -51,7 +118,7 @@ int g_rwXbRenderStateNumDirty;
 }
 CViewSlot g_viewSlots[2];               // 0x4CFAD0
 void *volatile g_escape[] = { &g_screenOffset, &g_screenAccumX, &g_screenAccumY, &g_screenLast, &g_taskFlag649B9B, &g_netClock, &g_frameCount, &g_language,
-    &g_thousandSep, &g_decimalPoint, &g_feFlag_55927D, &g_pal50Hz, &g_paused };
+    &g_thousandSep, &g_decimalPoint, &g_feFlag_55927D, &g_pal50Hz, &g_paused, &g_entityClockFlag, &g_audioLockState, &g_audioBufA, &g_audioBufB, &g_audioBufC, &g_musicBufferClaimed, &g_frameTime, &g_app };
 
 // RenderCurrent keeps an 8-aligned CVec2 (EBP frame, no `and esp`) only when LTCG sees callers that
 // keep the stack aligned (docs/research/wave3-frontend-2.md rule 4): two callers with named CVec2s.
@@ -94,5 +161,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(CRaceObj *self, CRandomGen *rn
     r += global[0] + head[0];
     g_language = r;
     UpdateNumberSeparators();
+    g_race.ShutdownRace();              // 0x1564FA: mov edi,0x4a71a0; call
+    self->UpdateFrameFlags();           // 0x16A76: mov esi,ebp; call
+    self->FrameService();               // 0x16C12: mov edi,ebp; call
+    ConstructRaceObj(self);             // 0x257586: mov esi,0x4a71a0; call
     return r;
 }

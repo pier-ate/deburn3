@@ -3213,3 +3213,36 @@ address,name,kind,convention,confidence,source,notes
 0x00178250,CAIPlanner::DistanceToCarSegFwd,function,custom(this=EAX),medium,p76_ai,CRoadSeg::Distance(node,pos,0)
 0x00175190,RoadStepFind,function,stdcall(5 args ret 0x14),low,p76_ai,not decompiled
 0x00175860,CRoadSeg::DistanceTo,function,custom(this=EDI;node=EAX;ret 4),low,p76_ai,not decompiled
+0x00199020,ScoreComboAttach,function,custom(eax=combo;ecx=racer),medium,p80_score,sets racer and resets award state
+0x00194430,CRaceProgress::LapFraction,function,custom(this=ECX;ret xmm0),medium,p80_score,lap progress over race length
+0x001992f0,ScoreAwardIsPlain,function,custom(eax=msg),medium,p80_score,false for special award ids
+0x00199460,ScoreTailgateAward,function,custom(eax=tracker;ecx=combo),medium,p80_score,posts tailgate award from tables 0x3F74C0/0x3A4B0A
+0x00198f90,TruncateTimeToHundredths,function,custom(xmm1=t;ret xmm0),medium,p80_score,truncate race time to 0.01s
+0x001991f0,ScoreComboReset,function,custom(this=eax;returns this),low,p80_score,not decompiled (stand-in only)
+0x0001E180,Func_1E180,function,stdcall,medium,p78_prof,Func_1E050()/13 (unused stack arg)
+0x0001E5C0,Func_1E5C0,function,custom(eax=record edi=skip),medium,p78_prof,any slot other than skip usable (calls 0x1E3D0)
+0x00021BE0,CopySlotName,function,custom(eax),medium,p78_prof,copy name or default into buffer 0x4A1C80
+0x00021CE0,CSaveJob::StartSlot,function,custom(edx=this eax=slot) ret8,medium,p78_prof,sets m_current then CSaveJob::Start
+0x004A1C7C,g_slotDefaultName,data,,medium,p78_prof,const char *
+0x004A1C80,g_slotNameBuf,data,,medium,p78_prof,char buffer
+0x003C849C,g_slotNames,data,,medium,p78_prof,per-slot name pointers ("Profile 1"...)
+0x003C838C,g_slotData,data,,medium,p78_prof,pointer to save slot data base (slot stride 0xEA00)
+0x00015900,ConstructPlayerFlow,function,custom(ecx=this),medium,p79_game,CPlayerFlow vtable stores (inlined member ctors)
+0x00016D00,CRaceObj::ShutdownRace,function,custom(edi=this),medium,p79_game,leaves race: aborts loads/music/audio engine/flows; state=3
+0x00016EF0,CRaceObj::UpdateFrameFlags,function,custom(esi=this),medium,p79_game,pause/resume bookkeeping (+0x2E1E0/+0x2E1E4 requests)
+0x000170B0,CRaceObj::FrameService,function,custom(edi=this),medium,p79_game,per-frame net event + sound service + player flow Tick
+0x00167940,CPlayerFlow::Tick,function,custom(esi=this; ret 4),low,p79_game,per-frame flow update (not decompiled)
+0x0002EE70,CGraphicsManager::Func_2EE70,function,custom(esi=this),low,p79_game,not decompiled
+0x000FCB30,CNetSession::Func_FCB30,function,stdcall-this-on-stack,low,p79_game,not decompiled
+0x0013EF40,CVehicleAudioMgr::Func_13EF40,function,custom(eax=this),low,p79_game,not decompiled
+0x001CFF7A,MmFreeContiguousMemory,import-thunk,stdcall,high,p79_game,xboxkrnl ordinal 171
+0x0060EA28,g_entityClockFlag,data,bool,medium,p79_game,race-clock running latch (byte after g_raceClock fields)
+0x00197A20,ScoreTakedownEvent,function,custom progress=EDI,likely,p81_score,counters + boost + points
+0x00199BE0,ScoreComboPostB,function,custom this=ESI,likely,p81_score,Post(0x35)
+0x00199CA0,ScoreComboPostC,function,custom this=ESI,likely,p81_score,Post(0x36)
+0x00194490,ProgressStartLap,function,custom progress=ESI,likely,p81_score,sets lapStart etc
+0x003F7404,g_scoreWindow,data,float,likely,p81_score,1.0
+0x003F7420,g_takedownBoost,data,float,likely,p81_score,3.0
+0x003F7430,g_takedownPointMul,data,int,likely,p81_score,10
+0x003F7488,g_awardValueC,data,int,likely,p81_score,15
+0x003F748C,g_awardValueB,data,int,likely,p81_score,10

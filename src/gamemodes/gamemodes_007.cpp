@@ -23,6 +23,7 @@
 #include "app/racetask.h"
 #include "score/boostbar.h"
 #include "score/combo.h"
+#include "score/scoreprogress.h"
 
 // FUNCTION: 0x000243d0
 bool C_vt_003A9B18::V01()
@@ -781,4 +782,55 @@ void C_vt_003A9D50::Func_24F10(CRacer *racer)
         }
     }
 }
+// FUNCTION: 0x00027500 ?Func_27500@C_vt_003A99A8@@QAE_NHPAUCRacer@@00@Z
+// Rule check for OnV25's event kinds 1..6 (the jump table at 0x27658): kind 1 marks the two opponents'
+// progress as met, 2 compares them, 3/4 and 5/6 call the score tests; for 5/6 the result also counts
+// towards the "second hit" bonus (m_46 reaching 2 posts message 0x90 to the opponent's combo).
+bool C_vt_003A99A8::Func_27500(int kind, CRacer *a, CRacer *b, CRacer *c)
+{
+    bool ok;
+    bool armed = false;
+    switch (kind) {
+    case 1:
+        ScoreMarkMet(&a->progress.opponent->progress, b->progress.opponent);
+        ScoreMarkMet(&b->progress.opponent->progress, a->progress.opponent);
+        ok = true;
+        break;
+    case 2:
+        ok = Func_197EA0(a->progress.opponent, b->progress.opponent);
+        break;
+    case 3:
+        ok = Func_197D20((CCarEntity *)a, (CCarEntity *)b, (int)c, 0);
+        break;
+    case 4:
+        ok = Func_197D20((CCarEntity *)a, (CCarEntity *)b, (int)c, 1);
+        break;
+    case 5:
+        ok = Func_197BE0(false, (CCarEntity *)a, (CCarEntity *)b, (int)c);
+        if (b->progress.opponent->progress.kind == 0)
+            armed = true;
+        else
+            m_45 = false;
+        break;
+    case 6:
+        ok = Func_197BE0(true, (CCarEntity *)a, (CCarEntity *)b, (int)c);
+        if (b->progress.opponent->progress.kind == 0)
+            armed = true;
+        else
+            m_45 = false;
+        break;
+    default:
+        ok = false;
+        break;
+    }
+    if (m_45 && armed && ok) {
+        char &count = reinterpret_cast<char &>(m_46);
+        if (++count == 2) {
+            ((CScoreCombo *)((char *)b->progress.opponent + 0x11F4))->Post(0x90, 0, -1, false);
+            m_45 = false;
+        }
+    }
+    return ok;
+}
+
 #pragma inline_depth()

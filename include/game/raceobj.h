@@ -106,6 +106,11 @@ struct CRaceObj
     // this=ECX, data=EAX. MERGE ITEM: the two banks should be fields here.
     bool SetTextBank(void *data);       // 0x00077430
     bool SetHeadBank(void *data);       // 0x00077470
+
+    // p79_game (src/game/gameobj.cpp). Names are placeholders.
+    void FrameService();                // 0x000170B0 (this=EDI): net event, sound service, frame-time scale
+    void ShutdownRace();                // 0x00016D00 (this=EDI): tears down the audio/session/flow state
+    void UpdateFrameFlags();            // 0x00016EF0 (this=ESI): pause/resume bookkeeping around the front end
 };
 
 extern bool     g_paused;               // 0x004A4B90 (first byte of another global)

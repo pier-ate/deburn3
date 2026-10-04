@@ -70,3 +70,57 @@ void CEntityMgr::Func_1AA720()
     g_fp();
     g_sinkA = 1;
 }
+
+// ---- p79_game stand-ins ----
+#include "render/graphicsmgr.h"
+#include "race/playerflow.h"
+#include "audio/vehicleaudiomgr.h"
+#include "core/loadqueue.h"
+#include "audio/musicstream.h"
+
+// 0x11080: this=ESI.
+void CLoadQueue::Abort() { g_fp(); g_sinkA = *(int *)this; ((int *)this)[1] = 0; }
+// 0x2EE70: this=ESI; clobbers EBX (the game's version).
+void CGraphicsManager::Func_2EE70() { g_fp(); g_sinkA = *(int *)this; ((int *)this)[1] = 1; }
+// 0x155C00: this=ESI.
+void CMusicStream::Stop() { g_fp(); g_sinkA = *(int *)this; ((int *)this)[1] = 2; }
+// 0x1CA620: this on the stack, ret 4.
+void CSoundMgr::Func_1CA620() { CONV_STACK_THIS(); g_fp(); g_sinkA = 3; }
+// 0x1CA680 / 0x135710: this=ECX.
+void CSoundMgr::PauseVoices() { g_fp(); g_sinkA = *(int *)this; }
+typedef void (CSoundMgr::*PFN_CSoundMgr_PauseVoices)();
+PIN_METHOD(CSoundMgr, PauseVoices, PFN_CSoundMgr_PauseVoices);
+void CSoundMgr::DisableEffects() { g_fp(); g_sinkA = 4; }
+void CSoundMgr::Slot1() { g_fp(); g_sinkA = 5; }
+// 0x1AABD0: this=ESI.
+void EntityMgr_ResetEffects(CEntityMgr *mgr) { g_fp(); g_sinkA = *(int *)mgr; ((int *)mgr)[1] = 6; }
+// 0xFCB30: this on the stack, ret 4.
+void CNetSession::Func_FCB30() { CONV_STACK_THIS(); g_fp(); g_sinkA = 7; }
+// 0x13EF40: this=EAX; changes EBP in the game.
+void CVehicleAudioMgr::Func_13EF40() { g_fp(); g_sinkA = *(int *)this; ((int *)this)[1] = 8; }
+// 0x1B41F0: this=ECX.
+void CStateMachine::Shutdown() { g_fp(); g_sinkA = *(int *)this; }
+// 0x167940: this=ESI, dt on the stack, ret 4.
+void CPlayerFlow::Tick(float dt) { CONV_STACK(dt); g_fp(); g_sinkA = (int)dt + *(int *)this; }
+// 0x167BE0: virtual slot 1 (called through the object's vtable).
+void CPlayerFlow::Shutdown() { g_fp(); g_sinkA = 9; }
+// 0x1B57A0: this=EDI, on=AL.
+struct CFeedback { virtual void V0(); virtual void V1(); virtual void Enable(bool on); };
+void CInput::SetRumbleEnabled(bool on)
+{
+    CFeedback **fb = (CFeedback **)active;
+    if (on == rumbleEnabled)
+        return;
+    rumbleEnabled = on;
+    for (int i = 0; i < 4; i++) {
+        if (fb[i])
+            fb[i]->Enable(rumbleEnabled);
+    }
+}
+// 0x1CFF7A: import thunk (xboxkrnl #171), stdcall.
+extern "C" void __stdcall MmFreeContiguousMemory(void *p) { g_sinkA = (int)p; g_fp(); }
+PIN_FUNC(MmFreeContiguousMemory);
+// XDK DSOUND (non-LTCG).
+extern "C" HRESULT WINAPI IDirectSoundStream_Pause(LPDIRECTSOUNDSTREAM s, DWORD p)
+{ g_sinkA = p + 1; g_fp(); return (HRESULT)s + 4; }
+PIN_FUNC(IDirectSoundStream_Pause);

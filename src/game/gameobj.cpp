@@ -12,8 +12,78 @@
 #include "input/options.h"
 #include "net/netsession_min.h"
 #include "rw/rwcore.h"
+#include "app/appstate.h"
+#include "audio/musicstream.h"
+#include "audio/vehicleaudiomgr.h"
+#include "core/loadqueue.h"
+#include "debug/entitymgr.h"
+#include "frontend/menuflow.h"
+#include "race/playerflow.h"
+#include "render/graphicsmgr.h"
 
 CRaceObj g_race;                        // 0x004A71A0, constructed by this TU's .CRT$XCU segment 0
+
+// Vtable addresses of the embedded objects (Xbox image addresses, defined by the classes' TUs).
+extern "C" const void *const vtbl_3A9044[];
+extern "C" const void *const vtbl_3A9048[];
+extern "C" const void *const vtbl_3A9154[];
+extern "C" const void *const vtbl_3A9170[];
+extern "C" const void *const vtbl_3A9280[];
+extern "C" const void *const vtbl_3A9384[];
+extern "C" const void *const vtbl_3A9398[];
+extern "C" const void *const vtbl_3A939C[];
+extern "C" const void *const vtbl_3A93BC[];
+extern "C" const void *const vtbl_3A93D0[];
+extern "C" const void *const vtbl_3A93E8[];
+extern "C" const void *const vtbl_3A94F4[];
+extern "C" const void *const vtbl_3A94F8[];
+extern "C" const void *const vtbl_3A94FC[];
+extern "C" const void *const vtbl_3A9510[];
+extern "C" const void *const vtbl_3A9514[];
+extern "C" const void *const vtbl_3A9528[];
+extern "C" const void *const vtbl_3A962C[];
+extern "C" const void *const vtbl_3A964C[];
+extern "C" const void *const vtbl_3A9650[];
+extern "C" const void *const vtbl_3A975C[];
+extern "C" const void *const vtbl_3A9770[];
+extern "C" const void *const vtbl_3A987C[];
+extern "C" const void *const vtbl_3A98A0[];
+extern "C" const void *const vtbl_3A99A8[];
+extern "C" const void *const vtbl_3A9AB8[];
+extern "C" const void *const vtbl_3A9ACC[];
+extern "C" const void *const vtbl_3A9AEC[];
+extern "C" const void *const vtbl_3A9B04[];
+extern "C" const void *const vtbl_3A9B18[];
+extern "C" const void *const vtbl_3A9C28[];
+extern "C" const void *const vtbl_3A9C3C[];
+extern "C" const void *const vtbl_3A9C40[];
+extern "C" const void *const vtbl_3A9D4C[];
+extern "C" const void *const vtbl_3A9D50[];
+extern "C" const void *const vtbl_3A9E5C[];
+extern "C" const void *const vtbl_3A9E7C[];
+extern "C" const void *const vtbl_3A9EA0[];
+extern "C" const void *const vtbl_3A9FA4[];
+extern "C" const void *const vtbl_3A9FB8[];
+extern "C" const void *const vtbl_3AA0C4[];
+extern "C" const void *const vtbl_3AA0D8[];
+extern "C" const void *const vtbl_3AA0DC[];
+extern "C" const void *const vtbl_3AA0E0[];
+extern "C" const void *const vtbl_3AA0F8[];
+extern "C" const void *const vtbl_3AA118[];
+extern "C" const void *const vtbl_3AA130[];
+extern "C" const void *const vtbl_3AA240[];
+extern "C" const void *const vtbl_3AAE18[];
+#define VT(off, id)     (*reinterpret_cast<unsigned *>(p + (off)) = 0x##id)
+
+// Raw field access for CRaceObj members that are still padding in game/raceobj.h.
+template <typename T> static inline T &RaceField(CRaceObj *race, unsigned off)
+{
+    return *reinterpret_cast<T *>(reinterpret_cast<char *>(race) + off);
+}
+extern "C" void __stdcall MmFreeContiguousMemory(void *p);      // 0x001CFF7A import thunk (xboxkrnl #171)
+
+// The music stream inside the sound manager (g_musicPlayer + 8).
+static inline CMusicStream *MusicStream() { return reinterpret_cast<CMusicStream *>(reinterpret_cast<char *>(&g_soundMgr) + 0x62D8 + 8); }
 
 
 // FUNCTION: 0x00015510
@@ -60,6 +130,223 @@ void RwXbSetRenderStateOOL(unsigned state, unsigned value)
 static inline CTaskLink *TaskOf(CRaceObj *race)
 {
     return reinterpret_cast<CTaskLink *>(race->current);
+}
+
+// FUNCTION: 0x00015900 (NONMATCHING orig stores the vtable words in plain address order with immediates (3A9AEC never in a register, edx=3A975C x5, ecx=3A9C28/3AA118/3A93D0/3A9384 per run, 0x930 array as ecx pointer walk); ours reorders/hoists 3A9AEC into EDX and unrolls 0x930..0xA20 off EAX; tried: straight stores, extern vtable symbols vs raw constants, constant-stride loops, pointer-walk loop))
+// Sets the vtables of the two per-player flow objects (the CPlayerFlow constructor's inlined member
+// constructors; this=ECX). Raw stores: the member classes are not typed yet (MERGE ITEM).
+void ConstructPlayerFlow(char *p)
+{
+    VT(0x0, 3AA0E0);
+    VT(0x70, 3A9514);
+    VT(0x100, 3A9D4C);
+    VT(0x120, 3A9C3C);
+    VT(0x138, 3A94F4);
+    VT(0x158, 3A9398);
+    VT(0x190, 3AA0DC);
+    VT(0x1A8, 3AA0D8);
+    VT(0x1C8, 3AAE18);
+    VT(0x1E0, 3A964C);
+    VT(0x200, 3A9510);
+    VT(0x218, 3A94F8);
+    VT(0x238, 3A9044);
+    VT(0x250, 3A9AEC);
+    VT(0x2F0, 3A94FC);
+    {
+        char *q = p + 0x370;
+        for (int i = 0; i < 2; i++, q += 0x28)
+            *reinterpret_cast<unsigned *>(q) = 0x3A9C28;
+    }
+    {
+        char *q = p + 0x3C0;
+        for (int i = 0; i < 5; i++, q += 0x40)
+            *reinterpret_cast<unsigned *>(q) = 0x3A975C;
+    }
+    {
+        char *q = p + 0x500;
+        for (int i = 0; i < 2; i++, q += 0x20)
+            *reinterpret_cast<unsigned *>(q) = 0x3AA118;
+    }
+    {
+        char *q = p + 0x540;
+        for (int i = 0; i < 2; i++, q += 0x1F0)
+            *reinterpret_cast<unsigned *>(q) = 0x3A93D0;
+    }
+    VT(0x920, 3AA0C4);
+    char *q = p + 0x930;
+    for (int i = 0; i < 4; i++) {
+        *reinterpret_cast<unsigned *>(q) = 0x3A9AEC;
+        q += 0x50;
+    }
+    VT(0xAB0, 3A9384);
+    VT(0xABC, 3A9384);
+    VT(0xAD0, 3A9514);
+    VT(0xB60, 3A9AB8);
+    VT(0xB90, 3A975C);
+    VT(0xBD0, 3A93BC);
+
+}
+
+// FUNCTION: 0x00015790 (NONMATCHING same store clustering as 0x15900: orig keeps imm stores in address order with pointer-walk (add eax,0x120) for the 4 vtables at 0x7104 and a loop calling 0x15900 with EBX counter; ours hoists 3A9B04 into EAX and loads it once; tried: straight stores, loops with int/pointer strides, raw constants vs symbols))
+// Constructor of the game object g_race (called from its .CRT$XCU initialiser, this=ESI): installs
+// the vtables of the embedded task/mode objects. Not a real constructor in this tree (CRaceObj stays
+// trivially constructible so that harnesses can define g_race).
+CRaceObj *ConstructRaceObj(CRaceObj *self)
+{
+    char *p = reinterpret_cast<char *>(self);
+    {
+        char *q = p + 0x7104;
+        for (int i = 0; i < 4; i++, q += 0x120)
+            *reinterpret_cast<unsigned *>(q) = 0x3A9B04;
+    }
+    VT(0x83F0, 3A9FA4);
+    for (int i = 0; i < 2; i++)
+        ConstructPlayerFlow(p + 0x28980 + i * 0xC50);
+    VT(0x2CE68, 3A9E7C);
+    *reinterpret_cast<int *>(p + 0x2D0E0) = 4;
+    *reinterpret_cast<int *>(p + 0x2D0D0) = 0;
+    *reinterpret_cast<char *>(p + 0x2D0CC) = 0;
+    VT(0x2D0F0, 3A9154);
+    VT(0x2D2C0, 3A9AEC);
+    VT(0x2D430, 3A9ACC);
+    VT(0x2D5F8, 3A939C);
+    VT(0x2D7C8, 3A9E5C);
+    VT(0x2D9A0, 3A9770);
+    VT(0x2D9EC, 3A9048);
+    VT(0x2DA38, 3A9D50);
+    VT(0x2DA88, 3A99A8);
+    VT(0x2DAFC, 3A9170);
+    VT(0x2DB54, 3A9C40);
+    VT(0x2DBAC, 3A9650);
+    VT(0x2DC04, 3A93E8);
+    VT(0x2DC5C, 3AA130);
+    VT(0x2DCB4, 3A9FB8);
+    VT(0x2DD00, 3A9B18);
+    VT(0x2DD74, 3A9528);
+    VT(0x2DDD8, 3AA240);
+    VT(0x2DE5C, 3A9EA0);
+    VT(0x2DED0, 3A9280);
+    VT(0x2DF44, 3A98A0);
+    VT(0x2E068, 3A987C);
+    VT(0x2E070, 3A962C);
+    VT(0x2E0D0, 3AA0F8);
+    return self;
+}
+
+// FUNCTION: 0x00016d00 (NONMATCHING only the order differs: orig loads flow0's vptr (mov eax,[edi+0x28980]) before the byte store [edi+0x2e1d8]; ours stores first; tried: char/bool store, per-call casts vs cached pointer)
+// Leaves the race for the front end: aborts loads, stops the music and the audio engine, resets
+// the entity effects, the menu flow, the net session and the per-player flows, frees the audio
+// buffers and returns the object to state 3.
+void CRaceObj::ShutdownRace()
+{
+    reinterpret_cast<CLoadQueue *>(reinterpret_cast<char *>(this) + 0x7C3C)->Abort();
+    g_graphicsManager.Func_2EE70();
+    if (MusicStream()->m_decoder)
+        MusicStream()->Stop();
+    reinterpret_cast<IDirectSoundStream *>(g_soundMgr.m_musicStream)->Release();
+    g_musicBufferClaimed = 2;
+    g_soundMgr.Func_1CA620();
+    CSoundMgr *mgr = &g_soundMgr;
+    mgr->DisableEffects();
+    g_audioLockState = 2;
+    EntityMgr_ResetEffects(&g_entityMgr);
+    g_menuFlow.Shutdown();
+    g_netSession.Func_FCB30();
+    RaceField<bool>(this, 0x2E1D8) = false;
+    current = 0;
+    thing = 0;
+    reinterpret_cast<CPlayerFlow *>(reinterpret_cast<char *>(this) + 0x28980)->Shutdown();
+    reinterpret_cast<CPlayerFlow *>(reinterpret_cast<char *>(this) + 0x295D0)->Shutdown();
+    RaceField<int>(this, 0x2E18C) = 0;
+    RaceField<int>(this, 0x2E190) = 0;
+    MmFreeContiguousMemory(g_audioBufA);
+    MmFreeContiguousMemory(g_audioBufB);
+    MmFreeContiguousMemory(g_audioBufC);
+    mode = 3;
+    state = 3;
+}
+
+// FUNCTION: 0x00016ef0 (NONMATCHING orig pops EBX right after the app-flag test (EBX = app only in the first half) and uses EBP for the -1 constant with EDI saved; ours keeps EBX for -1 and uses esi/edi differently; tried: early return vs wrapping if, ternary vs if for 0x80000001/2, input pointer local)
+// Pause/resume bookkeeping: keeps the race clock's running latch in step with the race flag, mirrors
+// the screen-saver byte into the render state, and handles the front end's pending local-player
+// requests (+0x2E1E0 pause, +0x2E1E4 resume: pauses voices, music and rumble).
+void CRaceObj::UpdateFrameFlags()
+{
+    bool app = g_paused;
+    if (feLocalPlayer < 0 && !g_752D31 && !g_752D30) {
+        if (g_race.flag && app) {
+            if (!g_entityClockFlag) {
+                g_raceClock.Update();
+                g_entityClockFlag = true;
+            }
+        } else if (g_entityClockFlag) {
+            g_raceClock.Update();
+            g_entityClockFlag = false;
+        }
+    }
+    if (app) {
+
+        bool saver = RaceField<bool>(this, 0x2E1ED);
+        if (RaceField<bool>(this, 0x2E1EE) != saver) {
+            RaceField<bool>(this, 0x2E1EE) = saver;
+            unsigned value = 0x80000001;
+            if (saver)
+                value = 0x80000002;
+            RwXbSetRenderStateOOL(0x7F, value);
+        }
+        int request = RaceField<int>(this, 0x2E1E0);
+        if (request != -1) {
+            feLocalPlayer = request;
+            if (g_entityClockFlag) {
+                g_raceClock.Update();
+                g_entityClockFlag = false;
+            }
+            g_soundMgr.PauseVoices();
+            if (!(g_sfxMixFlagsA & 0x10))
+                IDirectSoundStream_Pause(reinterpret_cast<LPDIRECTSOUNDSTREAM>(g_soundMgr.m_musicStream), DSSTREAMPAUSE_PAUSE);
+            CInput *pads = &input;
+            pads->SetRumbleEnabled(true);
+            pads->rumbleOff = true;
+            RaceField<int>(this, 0x2E1E0) = -1;
+            RaceField<int>(this, 0x2E1E4) = -1;
+        }
+        if (feLocalPlayer != -1) {
+            if (fe2E1E4 != -1) {
+                if (feLocalPlayer == fe2E1E4) {
+                    feLocalPlayer = -1;
+                    g_soundMgr.Slot1();
+                    CInput *pads = &input;
+                    pads->SetRumbleEnabled(false);
+                    pads->rumbleOff = false;
+                    if (!g_entityClockFlag) {
+                        g_raceClock.Update();
+                        g_entityClockFlag = true;
+                    }
+                }
+                RaceField<int>(this, 0x2E1E0) = -1;
+                RaceField<int>(this, 0x2E1E4) = -1;
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x000170b0 (NONMATCHING orig tests feLocalPlayer (cmp [edi+0x2e1dc],-1) right after AudioEndFrame and stores dt to [esp] before the member; ours compares after the mulss and spills dt to [esp+4] after `push esi`; tried: one build only)
+// Per-frame service of the race object: reports the frame to the net listener, services the audio
+// engine and, while no local player has paused, advances both player flows by the frame time.
+void CRaceObj::FrameService()
+{
+    if (g_paused && g_netEventSink)
+        g_netEventSink->OnEvent(4, g_netEventArg, 0, 0);
+    if (*reinterpret_cast<int *>(reinterpret_cast<char *>(&g_soundMgr) + 0x2E14) == 0x17)
+        g_vehicleAudioMgr.Func_13EF40();
+    g_soundMgr.Service();
+    float dt = (float)RaceField<int>(this, 0x2E20C) * g_frameTime;
+    RaceField<float>(this, 0x2E210) = dt;
+    if (feLocalPlayer == -1 && g_app.showA) {
+        CPlayerFlow *flows = reinterpret_cast<CPlayerFlow *>(reinterpret_cast<char *>(this) + 0x28980);
+        flows[0].Tick(dt);
+        flows[1].Tick(RaceField<float>(this, 0x2E210));
+    }
 }
 
 // FUNCTION: 0x00016e00
