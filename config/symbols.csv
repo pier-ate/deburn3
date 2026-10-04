@@ -3246,3 +3246,12 @@ address,name,kind,convention,confidence,source,notes
 0x003F7430,g_takedownPointMul,data,int,likely,p81_score,10
 0x003F7488,g_awardValueC,data,int,likely,p81_score,15
 0x003F748C,g_awardValueB,data,int,likely,p81_score,10
+0x0001B6F0,AddClamped,function,custom(record=EAX amount=ECX),medium,p82_prof,adds to int at +0x40 and clamps to [0 1999999999]
+0x0001BA00,SProfileRecord::RecordBestA,function,thiscall(this=EDI value=XMM0) ret 0x10,medium,p82_prof,per-track best at +0x20C and carA
+0x0001BAF0,SProfileRecord::RecordBestB,function,thiscall(this=EDI value=XMM0) ret 0x10,medium,p82_prof,per-track best at +0x2A0 and carB
+0x0001CED0,UpdateCupFlags,function,cdecl,medium,p82_prof,flags g_cupDone[1..4] from unlocked events
+0x0001D010,AllGoalsDoneFor,function,custom(key=ECX) ret AL,medium,p82_prof,five or more done goals for the key
+0x0044D122,g_cupDone,data,bool[5],medium,p82_prof,indexed by cup type 1..4
+0x0039FB00,g_goalCarTable,data,int[20],medium,p82_prof,key per goal (compared in 0x1D010)
+0x0044D240,g_profileCopyA,data,0x278 bytes,low,p82_prof,copy of g_carUnlocked area made by ResetProfile
+0x0044D4B8,g_profileCopyB,data,0x162 bytes,low,p82_prof,copy of g_carUnlocked area made by ResetProfile

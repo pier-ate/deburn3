@@ -54,6 +54,8 @@ struct SProfileRecord
     bool     empty;                     // +0x49B
 
     void Stamp();                       // 0x0001BD50 (this=ESI): timestamp from the clock, empty = false
+    void RecordBestA(float value, CgsID car, CgsID track);  // 0x0001BA00 (this=EDI, value=XMM0, ret 0x10): best per track at +0x20C, car at carA
+    void RecordBestB(float value, CgsID car, CgsID track);  // 0x0001BAF0 (this=EDI, value=XMM0, ret 0x10): best per track at +0x2A0, car at carB
 };
 typedef char CheckSize_SProfileRecord[sizeof(SProfileRecord) == 0x49C ? 1 : -1];
 

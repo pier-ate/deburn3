@@ -5,6 +5,7 @@
 #include "game/savegame.h"
 #include "camera/cartables.h"
 #include "camera/tracktables.h"
+#include "assets/events.h"
 
 // Profile globals (inside the profile block 0x44CB20).
 extern int  g_profileCar;               // 0x0044D12C car index (-1 = none)
@@ -21,9 +22,35 @@ extern int  g_numGoalsDone;             // 0x0044D158
 #include "assets/idlist.h"
 #include "core/maths.h"
 #include <math.h>
+#include <string.h>
+#include "gamemodes/racestats.h"
 int FindTrackIndex(CgsID id);                                   // 0x158640 (cdecl)
 bool IsCarEarned(const SProfileRecord *record, int car);        // 0x1CBC0 (car=EAX, record=ECX)
 bool IsGoalDone(const SProfileRecord *record, int goal);        // 0x1D1D0 (record=EDX, goal=EDI)
+
+// Placeholders for 0x1B5C0's callees and data (profile block 0x44CB20).
+void Profile_1AF70(SProfileRecord *record);         // 0x1AF70 (record=EDX)
+void Profile_1B2B0(bool *dst);                      // 0x1B2B0 (dst=EDX)
+extern bool g_profileCopyA[0x9E * 4];               // 0x0044D240
+extern bool g_profileCopyB[0x58 * 4 + 2];           // 0x0044D4B8
+extern int  g_profileResets;                        // 0x0044CFC0 (g_goalSet+4)
+extern bool g_cupDone[5];                           // 0x0044D122 (indexed by cup type 1..4)
+extern const int g_goalCarTable[20];                // 0x0039FB00
+void Profile_1B3A0(bool *list);                     // 0x1B3A0 (list=EDX)
+void UpdateCupFlags();                              // 0x1CED0
+
+static inline int FindCarIdx(CgsID id)       // inlined copy of FindCarIndex (0x158A60)
+{
+    for (int i = 0; i < NUM_CARS; i++) {
+        if (g_carIds[i] == id)
+            return i;
+    }
+    return -1;
+}
+
+// RecordBestA/B's view of a record: 36 per-track bests (best[0] at +0x20C or +0x2A0).
+struct SBestViewA { char pad[0x20C]; float best[kNumTrackVariants]; };
+struct SBestViewB { char pad[0x2A0]; float best[kNumTrackVariants]; };
 
 const CgsID kNoCar = 0x5B55839B95EB4000ui64;
 
@@ -44,6 +71,76 @@ static inline CgsID CarIdOf(int index)
 float FloorF(float x)
 {
     return Floor(x);
+}
+
+// FUNCTION: 0x0001b5c0 (NONMATCHING only the missing `mov al,1` return: the original returns true in AL (callers ignore it) but savegame.h declares ResetProfile void, and the return type is part of the mangled name; fix = declare it bool in savegame.h and its stand-ins, merge item)
+// Reset a profile record and the live tables derived from it (record=EBX; callers keep it there).
+void ResetProfile(SProfileRecord *record)
+{
+    Profile_1AF70(record);
+    memset(g_raceStats.goalMet, 0, 20);
+    Profile_1B3A0(g_carUnlocked);
+    Profile_1B2B0(g_profileCopyB);
+    memcpy(g_profileCopyA, g_carUnlocked, 0x9E * 4);
+    ApplyProfile(record);
+    g_profileResets++;
+    memcpy(g_profileCopyB, g_carUnlocked, 0x58 * 4 + 2);
+}
+
+struct SClampView { char pad[0x40]; int value; };    // +0x40 of the block 0x1B6F0 works on
+
+// FUNCTION: 0x0001b6f0
+// Add to a clamped counter in a profile-like block (this=EAX, amount=ECX).
+void AddClamped(SProfileRecord *record, int amount)
+{
+    SClampView *view = (SClampView *)record;
+    view->value += amount;
+    int v = view->value;
+    v = Max(v, 0);
+    v = Min(v, 1999999999);
+    view->value = v;
+}
+
+// FUNCTION: 0x0001ba00 (NONMATCHING only the prologue/epilogue push order: original pushes ESI then EBX, here EBX then ESI; tried: loop forms, compare order, int i hoisting, inline vs forceinline)
+void SProfileRecord::RecordBestA(float value, CgsID car, CgsID track)
+{
+    SBestViewA *view = (SBestViewA *)this;
+    int t = FindTrackIndex(track);
+    if (value > view->best[t]) {
+        int i = 0;
+        const float *p = view->best;
+        for (; i < kNumTrackVariants; i++, p++) {
+            if (*p >= value) {
+                view->best[t] = value;
+                return;
+            }
+        }
+        int c = FindCarIdx(car);
+        if (c != -1)
+            carA = c;
+        view->best[t] = value;
+    }
+}
+
+// FUNCTION: 0x0001baf0 (NONMATCHING only the prologue/epilogue push order: original pushes ESI then EBX, here EBX then ESI; same as 0x1BA00)
+void SProfileRecord::RecordBestB(float value, CgsID car, CgsID track)
+{
+    SBestViewB *view = (SBestViewB *)this;
+    int t = FindTrackIndex(track);
+    if (value > view->best[t]) {
+        int i = 0;
+        const float *p = view->best;
+        for (; i < kNumTrackVariants; i++, p++) {
+            if (*p >= value) {
+                view->best[t] = value;
+                return;
+            }
+        }
+        int c = FindCarIdx(car);
+        if (c != -1)
+            carB = c;
+        view->best[t] = value;
+    }
 }
 
 // FUNCTION: 0x0001ba90
@@ -141,6 +238,51 @@ void UpdateUnlockedCars(const SProfileRecord *record)
     }
 }
 
+// FUNCTION: 0x0001ced0
+// Flag the cup types of the unlocked events (g_cupDone[1..4]).
+void UpdateCupFlags()
+{
+    for (int i = 0; i < kNumEvents; i++) {
+        if (g_eventUnlocked[i]) {
+            CgsID id = g_events[i];
+            if (id < kNumEventGroups)
+                id = g_eventGroups[id][0];
+            int slot;
+            switch (GetCupType(id)) {
+            case 1:
+                slot = 1;
+                break;
+            case 2:
+                slot = 2;
+                break;
+            case 3:
+                slot = 3;
+                break;
+            case 4:
+                slot = 4;
+                break;
+            default:
+                continue;
+            }
+            g_cupDone[slot] = true;
+        }
+    }
+}
+
+// FUNCTION: 0x0001d010
+// Whether five or more of the goals tied to `key` are done.
+bool AllGoalsDoneFor(int key)
+{
+    int count = 0;
+    for (int i = 0; i < 20; i++) {
+        if (g_goalCarTable[i] == key && g_goalDone[i])
+            count++;
+    }
+    if (count >= 5)
+        return true;
+    return false;
+}
+
 // FUNCTION: 0x0001d490  (NONMATCHING: the IsGoalDone stand-in (record=EDX kept live, goal=EDI, a leaf) is not reproduced; the body is the same)
 void UpdateGoals(const SProfileRecord *record)
 {
@@ -158,7 +300,6 @@ extern bool g_carUnlocked[NUM_CARS];
 extern bool g_profileGoalsCopy[20];     // 0x0044D104
 extern int  g_profileCount1B8;          // 0x0044D1B8
 extern int  g_profileScore;             // 0x0044D150
-void Profile_1B3A0(bool *list);                     // 0x1B3A0 (list=EDX)
 void Profile_1BBE0(SProfileRecord *record);         // 0x1BBE0 (record=EAX)
 void __stdcall Profile_1C340(SProfileRecord *record);
 void __stdcall Profile_1D4C0(SProfileRecord *record);
@@ -166,7 +307,6 @@ void Profile_1DBB0(SProfileRecord *record);         // record=ESI
 void Profile_1DE50(SProfileRecord *record);         // record=ESI
 void Profile_1D090(SProfileRecord *record);         // record=EAX
 void __stdcall Profile_1C9D0(SProfileRecord *record);
-void Profile_1CED0();
 void Profile_1CF50(SProfileRecord *record);         // record=ESI
 
 // Min/Max from core/maths.h as __forceinline: ApplyProfile expands both after Floor/MaxF.
@@ -216,7 +356,7 @@ void ApplyProfile(SProfileRecord *record)
     UpdateGoals(record);
     UpdateUnlockedCars(record);
     Profile_1C9D0(record);
-    Profile_1CED0();
+    UpdateCupFlags();
     Profile_1CF50(record);
     float n = MaxF((float)(g_numCarsUnlocked + g_profileCount1B8 - 3), 0.0f);
     float p = (float)pow(2.0, (double)(n * 0.00421941f));

@@ -3,6 +3,8 @@
 #include "game/savegame.h"
 #include "camera/cartables.h"
 #include "camera/tracktables.h"
+#include "assets/events.h"
+#include "gamemodes/racestats.h"
 #include <xtl.h>
 #include "common/conv.h"
 #include "common/pin.h"
@@ -12,6 +14,9 @@ volatile int g_sink;
 volatile int g_s4, g_s5, g_s6;
 
 float FloorF(float x);
+void AddClamped(SProfileRecord *record, int amount);
+void UpdateCupFlags();
+bool AllGoalsDoneFor(int key);
 int __stdcall Func_1E180(int unused);
 bool Func_1E5C0(SProfileRecord *record, int skip);
 CgsID SelectedTrackA();
@@ -41,7 +46,14 @@ int CIdList::Find(CgsID id)
 }
 typedef int (CIdList::*PFN_Find)(CgsID);
 PIN_METHOD(CIdList, Find, PFN_Find);
-int FindTrackIndex(CgsID id) { g_fp(); return (int)id; }
+int FindTrackIndex(CgsID id)
+{
+    for (int i = 0; i < NUM_TRACKS; i++) {
+        if (g_trackVariants[i] == id)
+            return i;
+    }
+    return -1;
+}
 PIN_FUNC(FindTrackIndex);
 // 0x1CBC0 (car=EAX, record=ECX), 0x1D1D0 (record=EDX, goal=EDI)
 bool IsCarEarned(const SProfileRecord *record, int car)
@@ -68,6 +80,8 @@ int  g_profileCount1B8, g_profileScore;
 void __fastcall FSink2(int a, bool *b) { g_sink = a; g_s6 = (int)b; g_fp(); }
 PIN_FUNC(FSink2);
 void Profile_1B3A0(bool *list) { FSink2(g_s5, list); }
+void Profile_1AF70(SProfileRecord *r) { FSink2(g_s4, (bool *)r); }
+void Profile_1B2B0(bool *dst) { FSink2(g_s6, dst); }
 void Profile_1BBE0(SProfileRecord *r) { g_sink = r->carA; g_fp(); }
 void __stdcall Profile_1C340(SProfileRecord *r) { g_s4 = (int)r; g_fp(); }
 PIN_FUNC(Profile_1C340);
@@ -78,7 +92,6 @@ void Profile_1DE50(SProfileRecord *r) { g_fp(); g_s5 = r->carA; g_s6 = r->carB; 
 void Profile_1D090(SProfileRecord *r) { g_s6 = r->carB; g_fp(); }
 void __stdcall Profile_1C9D0(SProfileRecord *r) { g_s6 = (int)r; g_fp(); }
 PIN_FUNC(Profile_1C9D0);
-void Profile_1CED0() { g_s4 = 7; g_fp(); }
 void Profile_1CF50(SProfileRecord *r) { g_fp(); g_s6 = r->carA + 1; g_s4 = r->carB + 2; }
 
 extern "C" __declspec(naked) void _CIpow()
@@ -97,6 +110,17 @@ extern "C" __declspec(naked) void _CIpow()
     __asm fstp st(1)
     __asm ret
 }
+bool g_profileCopyA[0x9E * 4], g_profileCopyB[0x58 * 4 + 2];
+int  g_profileResets;
+CRaceStats g_raceStats;
+bool g_cupDone[5];
+extern const int g_goalCarTable[20] = { 3 };
+char g_eventUnlocked[kNumEvents];
+extern const CgsID g_events[kNumEvents] = { 5 };
+static const CgsID g_grp0[] = { 9 };
+extern const CgsID *const g_eventGroups[kNumEventGroups] = { g_grp0 };
+int GetCupType(CgsID id) { CONV_STACK(id); return (int)id + (int)(id >> 32) + g_s5; }
+PIN_FUNC(GetCupType);
 SProfileRecord g_rec;
 unsigned g_mask[0x40];
 SProfileRecord *g_goalSetRec;
@@ -144,6 +168,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     ApplyProfile(g_goalSetRec);
     g_out = (int)FloorF((float)id);
     g_sink = Func_1E180(g_s4);
+    ResetProfile(g_goalSetRec);
+    AddClamped(g_goalSetRec, g_s4);
+    UpdateCupFlags();
+    g_sink = AllGoalsDoneFor(g_s5);
+    g_goalSetRec->RecordBestA(*(volatile float *)&g_s4, g_out, g_out);
+    g_goalSetRec->RecordBestB(*(volatile float *)&g_s5, g_out, g_out);
     g_goalSetRec->Stamp();
     g_sink = Func_1E5C0(g_goalSetRec, g_skip);
 }
