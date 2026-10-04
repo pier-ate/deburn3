@@ -12,6 +12,9 @@
 #include "cg1/cgsid.h"
 #include "cg1/memstream.h"
 #include "core/vec4.h"
+#include "cg1/spheretree.h"
+
+extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4
 
 extern void (*g_onlineFree)(void *mem);                // 0x007593D8
 extern CFeStreamBuffer *g_memHookOwner;                 // 0x004A1ED8
@@ -581,6 +584,66 @@ void CVoicePool::StopAll()
         }
         v->flag = 0;
     }
+}
+
+// Raw view of the voice pool the init below fills (CSoundMgr+0x2DC4, 0x38 bytes).
+struct SVoicePoolView
+{
+    CPool       nodes;                  // +0x00 the node pool
+    CPool      *m_nodes;                // +0x14 (= &nodes)
+    SPoolNode  *m_active;               // +0x18 nodes handed out
+    int         m_count;                // +0x1C
+    int         m_20;
+    void       *m_table;                // +0x24 count * 8 bytes
+    int         m_28;
+    void       *m_mem;                  // +0x2C node storage
+    int         m_30;
+};
+
+// FUNCTION: 0x001cbe00 (NONMATCHING register homes and constant hoisting: the game keeps this in EBP, count in EDI, count*scale in EBX, and only hoists zero (ESI) after the table alloc; ours hoists zero into EBP for the whole body and homes this in EBX; tried: act local with duplicated next store, inline-free-list forms)
+void CVoicePool::Init(int count, void *effects, int unitScale)
+{
+    CONV_STACK_THIS();
+    SVoicePoolView *v = (SVoicePoolView *)this;
+    void *mem = g_onlineAlloc(count * 0x1a0 + 0x10, 0);
+    v->m_mem = mem;
+    v->nodes.Init(0x10, 0x198, count, 0, mem);
+    v->m_nodes = &v->nodes;
+    v->m_active = 0;
+    for (int i = count; i > 0; i--) {
+        SPoolNode *node = v->m_nodes->m_free;
+        if (node) {
+            v->m_nodes->m_free = node->m_next;
+            if (node->m_next)
+                node->m_next->m_prev = 0;
+            SPoolNode *act = v->m_active;
+            if (!act) {
+                node->m_next = act;
+            } else {
+                node->m_next = act;
+                act->m_prev = node;
+            }
+            v->m_active = node;
+        }
+        PoolElemInit((int)effects, count * unitScale, (SPoolElem *)(node + 1));
+    }
+    v->m_count = count;
+    void *table = g_onlineAlloc(count << 3, 0);
+    memset(table, 0, v->m_count << 3);
+    v->m_table = table;
+    SPoolNode *head = v->m_active;
+    if (head) {
+        SPoolNode *tail = head;
+        while (tail->m_next)
+            tail = tail->m_next;
+        SPoolNode *free = v->m_nodes->m_free;
+        tail->m_next = free;
+        if (free)
+            free->m_prev = tail;
+        v->m_nodes->m_free = head;
+        v->m_active = 0;
+    }
+    v->m_30 = 0;
 }
 
 // FUNCTION: 0x001cc260

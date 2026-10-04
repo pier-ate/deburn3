@@ -2,6 +2,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "cg1/audioengine.h"
+#include "cg1/spheretree.h"
 #include "audio/musicplayerdata.h"
 #include "audio/sfxplayer.h"
 #include "audio/trackaudio.h"
@@ -260,10 +261,38 @@ CMemStream g_mstream;
 CVoice g_voice3;
 CSoundPlayer g_player;
 
+// p102_cg1: 0x1CBE00 callees. 0x1BEF30 CPool::Init: align=EAX, size=EBX, this=ESI, count/init/memory on the stack.
+static volatile int g_poolRet;
+void CPool::Init(int align, int size, int count, const void *init, void *memory)
+{
+    CONV_STACK(count);
+    CONV_STACK(init);
+    CONV_STACK(memory);
+    g_cs1 = align;
+    m_block = (SPoolNode *)memory;
+    m_count = count;
+    m_free = (SPoolNode *)init;
+    int t = g_poolRet;
+    g_fp();
+    m_stride = size;
+}
+// 0x1CB480: effects=EAX, scaled=ECX, elem=ESI (used twice after the call, never written).
+struct SPoolElem { int m_a, m_b, m_c; };
+void PoolElemInit(int effects, int scaled, SPoolElem *elem)
+{
+    g_esc = (void *)effects;
+    g_cs2 <<= scaled;
+    g_fp();
+    g_cs2 = elem->m_a;
+    g_cs3 = elem->m_b;
+}
+static void *PoolAlloc(int size, int flags) { g_cs3 = size + flags; g_fp(); return g_esc; }
+void *(*g_onlineAlloc)(int size, int flags) = PoolAlloc;
 extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float f, char c, unsigned char *out, const CgsID *id)
 {
     switch (which) {
     case 0: return (int)g_banks.FindSound(id, a);
+    case 60: g_vpool.Init(a, out, b); return 0;
     case 33: return (int)g_banks.Load((const char *)out, a, b);
     case 1: return g_slots.Mark(a);
     case 2: g_slots.Unmark(a); return 0;

@@ -226,3 +226,25 @@ extern "C" __declspec(dllexport) int HarnessSyncRestart(CNetSession *s)
     c->Func_1B8820();
     return 1;
 }
+
+// 0x1B6E97 (CNetPlayer::Func_1B6E10): `mov edx,[esi+8]; push eax; mov eax,[esi+0xc]; push ebp; push edx; call`.
+extern "C" __declspec(dllexport) void HarnessQueueMsg(CNetSession *s, int key, const unsigned char *data, int size)
+{
+    s->Func_1B80C0(key, data, size);
+}
+
+// EA online library (non-LTCG, cdecl): pointers escape, scratch registers clobbered.
+extern "C" {
+int XlUserGetState(XlUserRefT *r) { ESC(r); g_clob(); return g_sink[3]; }
+int XlUserGetError(XlUserRefT *r, int s) { ESC(r); g_clob(); return s + g_sink[4]; }
+int XlUserFn_210A80(XlUserRefT *r, int s, const char *rec) { ESC(r); ESC(rec); g_clob(); return s + g_sink[5]; }
+int TagFieldSetNumber(char *buf, int size, const char *tag, int v) { ESC(buf); ESC(tag); g_clob(); buf[0] = (char)v; return size; }
+int TagFieldSetString(char *buf, int size, const char *tag, const char *v) { ESC(buf); ESC(tag); ESC(v); g_clob(); buf[1] = *v; return size; }
+}
+PIN_FUNC(XlUserGetState); PIN_FUNC(XlUserGetError); PIN_FUNC(XlUserFn_210A80);
+PIN_FUNC(TagFieldSetNumber); PIN_FUNC(TagFieldSetString);
+// 0xB43D3 (COnlineScreen3ABE34::Func_B4350): `lea eax,[edi+0x384]; push eax; push g_xnetLink; call`.
+extern "C" __declspec(dllexport) bool HarnessLinkConfig(CXNetLink *link, const char *passcode)
+{
+    return link->Func_1B6750(passcode);
+}

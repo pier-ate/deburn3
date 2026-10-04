@@ -86,4 +86,22 @@ CVec4 __stdcall DequantVertex(int index, const SQuantMesh *mesh);
 // range [*tMin, *tMax] of the segment p0 -> p1 against the slab lo..hi on one axis; false when nothing is left.
 bool __stdcall SlabClip(float *tMax, float *tMin, float p1, float p0, float lo, float hi);
 
+
+// A set of clip planes (p102_cg1; placeholder names): `count` plane vectors (xyz normal, w offset).
+struct CPlaneList
+{
+    int          count;                 // +0x00
+    const CVec4 *planes;                // +0x04
+};
+
+// 0x001B0C80 (not decompiled; plane=EAX, n=ECX, src and dst on the stack, caller-pop, aligned frame): clips the
+// polygon src of n corners against one plane into dst; returns the new corner count.
+int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst);
+
+// 0x001B2A90 (dst=EAX, src=EDX, the rest on the stack, caller-pop; p102_cg1): clips the polygon src of n corners
+// against every plane of the list in turn, ping-ponging through a local buffer so the result lands in dst;
+// outSum (optional) receives the normalised sum of the planes. Returns the corner count, 0 when less than a
+// triangle is left.
+int ClipPolyToPlanes(CVec4 *dst, const CVec4 *src, int n, const CPlaneList *list, CVec4 *outSum);
+
 #endif

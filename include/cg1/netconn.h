@@ -31,6 +31,7 @@ void         XlUserSetState(XlUserRefT *ref, int state);              // 0x210C8
 int          XlUserGetState(XlUserRefT *ref);                         // 0x210CB0
 int          XlUserFn_210BB0(XlUserRefT *ref, int state);             // 0x210BB0 (placeholder name; p52_hot)
 int          XlUserFn_210C40(XlUserRefT *ref, int value);             // 0x210C40 (placeholder name; p52_hot: returns the error kind)
+int          XlUserFn_210A80(XlUserRefT *ref, int state, const char *record);   // 0x210A80 (placeholder name; p102: sets the user's record)
 int          XlUserGetLanguage(char *buf, int size);                  // 0x210D80
 
 const char  *TagFieldFind(const char *record, const char *tag);       // 0x2134B0

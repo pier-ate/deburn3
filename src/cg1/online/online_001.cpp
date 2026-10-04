@@ -5,6 +5,8 @@
 #include "cg1/netpeers.h"
 #include "cg1/netclock.h"
 #include "core/conv.h"
+#include "cg1/xnetlink.h"
+#include "cg1/lobbyclient.h"
 
 typedef void (*PFN_NetMsgHandler)(int isReliable, CNetMsgHeader *msg, int arg);
 void NetSendHook(const void *buf);             // 0x1B7450 (not decompiled)
@@ -280,6 +282,46 @@ struct CNetSessionView
     SPeerLink      link;                // +0x4E0
 };
 
+// FUNCTION: 0x001b80c0 (NONMATCHING only the pending-duplicate byte compare: the game loops with a size>0 guard and no re-test on mismatch (the mismatch path jumps straight to the next entry), ours re-tests k>=size after the loop; tried: do-while + goto next, for + goto next (both worse, ret 8))
+void CNetSession::Func_1B80C0(int key, const unsigned char *data, int size)
+{
+    CNetSessionView *s = (CNetSessionView *)this;
+    SNetOutEntry *e = 0;
+    // First free entry, starting at the rotating cursor.
+    for (int tries = 0; tries < 32; tries++) {
+        SNetOutEntry *c = &s->m_out[s->m_numOut];
+        if (c->done && !(*(unsigned char *)c->msg & 1)) {
+            e = &s->m_out[s->m_numOut];
+            break;
+        }
+        s->m_numOut++;
+        if (s->m_numOut >= 32)
+            s->m_numOut = 0;
+    }
+    if (!e)
+        return;
+    // Drop it if an identical message is already pending.
+    for (int j = 0; j < 32; j++) {
+        SNetOutEntry *o = &s->m_out[j];
+        if (!o->done && o->m_00 == key) {
+            const unsigned char *p = (const unsigned char *)o->msg;
+            if (p[3] == data[3]) {
+                int k = 0;
+                for (; k < size; k++)
+                    if (data[k] != p[k])
+                        break;
+                if (k >= size)
+                    return;
+            }
+        }
+    }
+    memcpy(e->msg, data, size);
+    e->m_00 = key;
+    e->m_04 = size;
+    e->m_08 = -1;
+    e->done = false;
+}
+
 // FUNCTION: 0x001b81b0 (NONMATCHING the original strength-reduces to a base at +0xA8 and keeps the pool pointer in ESI, the zero in EBP, -1 in EDI; ours bases at +0xA4 with other registers; tried: store orders (5), pointer walk, do-while)
 void CNetSession::Func_1B81B0()
 {
@@ -512,6 +554,25 @@ struct SPlayerInit                              // a free player record; slot 0 
 {
     virtual void Init(int a1, int a2, CNetTransport *transport, int id, int a3);
 };
+
+// FUNCTION: 0x001b6750
+bool CXNetLink::Func_1B6750(const char *passcode)
+{
+    CONV_STACK_THIS();
+    int state = XlUserGetState(m_users);
+    XlUserGetError(m_users, state);
+    for (int i = 0; i < m_numUsers; i++) {
+        if (strcmp(m_userRecords + i * 0x100 + 8, m_gamertag) == 0) {
+            char buf[0x40];
+            buf[0] = 0;
+            TagFieldSetNumber(buf, sizeof(buf), "NETCFG", (int)(m_userRecords + i * 0x100));
+            TagFieldSetString(buf, sizeof(buf), "PASSCODE", passcode);
+            XlUserFn_210A80(m_users, state, buf);
+            return true;
+        }
+    }
+    return false;
+}
 
 // FUNCTION: 0x001b6840 ?Reset@SPeerSlot@@QAEXH@Z (NONMATCHING the original is straight-line code that leaves EAX untouched, with `or edx,-1` after the byte zero stores; this loop form modifies EAX, which is what the matched callers 0x1B6A90/0x1B6BC0 expect (they reload it after each call), so the explicit form regressed them; tried: explicit statements, signed-char -1 stores, literal -1, uchar zero)
 void SPeerSlot::Reset(int newId)

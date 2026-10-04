@@ -146,6 +146,8 @@ extern unsigned char g_audioLangA;                                // 0x003F7BD4
 extern unsigned char g_audioLangB;                                // 0x003F7BD5
 void MakeSoundPath(const char *name, const char *dir, const char *ext, char *out, int p4);
 void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4);  // 0x001CC130 (p4=EAX, name=ESI)
+struct SPoolElem;                                                // a voice-pool element (opaque)
+void PoolElemInit(int effects, int scaled, SPoolElem *elem);     // 0x001CB480 (effects=EAX, scaled=ECX, elem=ESI), not decompiled
 void FadeOutStream(CStreamVoice *voice, int unused, bool flag);              // 0x001CBA10 (voice=EAX, flag=DL)
 
 // ---- p6_cg1 additions (names are placeholders) ----

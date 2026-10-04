@@ -4,6 +4,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"
+#include "common/align.h"
 #include <new>
 
 static void (*volatile g_fp)();
@@ -34,9 +35,24 @@ int ClipPolyAxis(CVec4 *dst, const CVec4 *src, int n, int axis, float lo, float 
     return g_isink;
 }
 
+// 0x1B0C80: plane=EAX, n=ECX, src and dst on the stack; the game's body holds an aligned frame.
+static const void *volatile g_esc;
+int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst)
+{
+    CONV_STACK(src);
+    CONV_STACK(dst);
+    ALIGN_NEED();
+    g_esc = plane;
+    g_isink <<= n;                      // n = ECX (shift count)
+    g_esc = src;
+    g_esc = dst;
+    g_fp();
+    return g_isink;
+}
+
 // 0x11AD90 / 0x1AD063: callers have aligned frames.
 extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corners, const CBoxBasis *box,
-                                                   CVec4 *out, const CVec4 *tri, CFixupHeader *hdr, const CAabb *aabb)
+                                                   CVec4 *out, const CVec4 *tri, CFixupHeader *hdr, const CAabb *aabb, const CPlaneList *planes)
 {
     CVec4 aligned;
     out[15] = aligned;
@@ -49,6 +65,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 5: g_sink = SphereClassify(out[0], out[1]); break;
     case 7: out[0] = DequantVertex(g_sink, (const SQuantMesh *)tri); break;
     case 8: g_sink = SlabClip(&out[0].x, &out[1].x, tri[0].x, tri[1].x, tri[2].x, tri[3].x); break;
+    case 9: g_sink = ClipPolyToPlanes(out, tri, 3, planes, &out[1]); break;
     case 6: g_sink = SphereTouchesBox(aabb, &tri[0]); break;
     }
 }

@@ -272,3 +272,38 @@ int SphereClassify(const CVec4 &outer, const CVec4 &inner)
         return 1;
     return 2;
 }
+
+#pragma inline_depth(0)                 // the game calls CVec4::Normalise (0x11640) out of line here
+// FUNCTION: 0x001b2a90
+int ClipPolyToPlanes(CVec4 *dst, const CVec4 *src, int n, const CPlaneList *list, CVec4 *outSum)
+{
+    __declspec(align(16)) char localStorage[32 * sizeof(CVec4)];   // no constructors run
+    CVec4 *local = (CVec4 *)localStorage;
+    CVec4 *buf[2];
+    if (list->count & 1) {
+        buf[0] = local;
+        buf[1] = dst;
+    } else {
+        buf[0] = dst;
+        buf[1] = local;
+    }
+    int cnt = ClipPolyPlane(list->planes, n, src, buf[1]);
+    if (cnt < 3)
+        return 0;
+    CVec4 acc;
+    acc.v = list->planes[0].v;
+    int cur = 1;
+    for (int i = 1; i < list->count; i++) {
+        cnt = ClipPolyPlane(&list->planes[i], cnt, buf[cur], buf[1 - cur]);
+        if (cnt < 3)
+            return 0;
+        acc.v = _mm_add_ps(acc.v, list->planes[i].v);
+        cur = 1 - cur;
+    }
+    if (outSum) {
+        acc.Normalise();
+        outSum->v = acc.v;
+    }
+    return cnt;
+}
+#pragma inline_depth()
