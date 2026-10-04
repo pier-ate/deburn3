@@ -3,10 +3,12 @@
 #include "game/input.h"
 #include "game/savegame.h"
 #include "net/netsession_min.h"
+#include "gamemodes/savestate.h"
+#include <xtl.h>
 
 extern const char *g_slotDefaultName;   // 0x004A1C7C
 extern char g_slotNameBuf[];            // 0x004A1C80
-extern const char *const g_slotNames[]; // 0x003C849C
+extern const char *g_slotNames[];       // 0x003C849C (.data) // 0x003C849C
 extern char *g_slotData;                // 0x003C838C
 
 // FUNCTION: 0x00021b40
@@ -45,6 +47,40 @@ char *CopySlotName(const char **name)
         d++;
     } while (c);
     return g_slotNameBuf;
+}
+
+// The job's tail after the blocks (+0x6C on), which the class does not name yet.
+struct SSaveJobTail { char pad00[0x6C]; int clusters; int freeClusters; int clusterSize; };
+
+// FUNCTION: 0x00021c20 (NONMATCHING only instruction scheduling of the block stores: the game stores index/size imms earlier than the lea-computed data pointers (11 lines differ, same instructions); tried: loop, unrolled field orders, base local before/after first store; candidate for the permuter)
+// Lay out the three profile slots in the save file, size the file in whole disk clusters.
+void CSaveJob::Setup()
+{
+    m_blocks[0].m_00 = (int)g_slotNames[0];
+    char *base = g_slotData;
+    m_blocks[0].index = 0;
+    m_blocks[0].data = base + 0x1C;
+    m_blocks[0].size = 0xEA00;
+    m_blocks[1].m_00 = (int)g_slotNames[1];
+    m_blocks[1].size = 0xEA00;
+    m_blocks[1].index = 1;
+    m_blocks[1].data = base + 0xEA00 + 0x1C;
+    m_blocks[2].m_00 = (int)g_slotNames[2];
+    m_blocks[2].size = 0xEA00;
+    m_blocks[2].index = 2;
+    m_blocks[2].data = base + 2 * 0xEA00 + 0x1C;
+    m_current.m_00 = (int)g_slotNames[0];
+    m_current.data = base + 0x1C;
+    m_current.size = 0xEA00;
+    m_current.index = 0;
+    g_slotDefaultName = g_slotNames[0];
+    Init();
+    SSaveJobTail *t = (SSaveJobTail *)this;
+    t->freeClusters = g_saveDevice.m_freeClusters;
+    unsigned cluster = XGetDiskClusterSize("u:\\");
+    t->clusterSize = cluster;
+    t->clusters = (0xEA00 + cluster - 1) / cluster + 2;
+    m_bytes = t->clusters * cluster;
 }
 
 // FUNCTION: 0x00021ce0

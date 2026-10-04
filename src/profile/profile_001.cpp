@@ -456,9 +456,71 @@ struct SSelectView
     char vehicleIndex;                  // +0x495
     char eventPicked;                   // +0x496
     char vehiclePicked;                 // +0x497
-    char pad498[2];
+    char prevEventLevel;                // +0x498
+    char prevVehicleLevel;              // +0x499
     char isEvent;                       // +0x49A
 };
+
+// Profile total (+0x44) and per-milestone flags (+0x447) as 0x1B760 sees them.
+struct SProfileTotalView { char pad00[0x44]; int total; char pad48[0x447 - 0x48]; bool reached[10]; };
+extern const signed char g_milestoneTrack[10];  // 0x0039DE40 track index of each milestone
+extern const unsigned g_milestoneNeed[10];      // 0x0039DE4C total needed
+
+// FUNCTION: 0x0001b760
+// Add to the profile total (clamped) and flag a milestone reached on this track.
+void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    SProfileTotalView *view = (SProfileTotalView *)profile;
+    view->total += delta;
+    int v = view->total;
+    v = MaxI(v, 0);
+    v = MinI(v, 1999999999);
+    view->total = v;
+    union { CgsID q; struct { int lo, hi; } d; } id;
+    id.d.lo = a;
+    id.d.hi = b;
+    int track = FindTrackIndex(id.q);
+    for (int i = 0; i < 10; i++) {
+        int t = g_milestoneTrack[i];
+        if (track == t || track == t + 1) {
+            if ((unsigned)delta >= g_milestoneNeed[i]) {
+                view->reached[i] = true;
+                return;
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x0001bbe0
+// Commit the pending best event/vehicle level (bestIndex/bestLevel) into the level tables and the picked slots.
+void Profile_1BBE0(SProfileRecord *record)
+{
+    SSelectView *r = (SSelectView *)record;
+    int index = r->bestIndex;
+    if (index == -1)
+        return;
+    char zero = 0;
+    char prev;
+    if (r->bestIsEvent != zero) {
+        prev = r->eventLevel[index];
+        r->prevEventLevel = prev;
+        r->eventLevel[index] = r->bestLevel;
+        r->eventIndex = (char)r->bestIndex;
+        r->isEvent = 1;
+        r->eventPicked = r->bestLevel;
+    } else {
+        prev = r->eventLevel[index];
+        r->prevVehicleLevel = prev;
+        r->vehicleLevel[index] = r->bestLevel;
+        r->vehicleIndex = (char)r->bestIndex;
+        r->isEvent = zero;
+        r->vehiclePicked = r->bestLevel;
+    }
+    r->bestIndex = -1;
+    r->bestLevel = zero;
+}
 
 // FUNCTION: 0x0001dfc0 (NONMATCHING only ecx/edx swap: the isEvent flag lands in ECX and the loaded level in EDX, the game has them the other way round; tried: char/int/bool flag, declaration order, flag re-read from the record)
 // Remember the front end's selected event or vehicle at `level` and keep the best level reached.

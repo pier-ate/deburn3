@@ -36,6 +36,9 @@ CgsID SelectedTrackA();
 CgsID CarAOf(const SProfileRecord *record);
 CgsID SelectedTrackB();
 CgsID CarBOf(const SProfileRecord *record);
+void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b);
+extern const signed char g_milestoneTrack[10] = { 1 };
+extern const unsigned g_milestoneNeed[10] = { 2 };
 void MarkGoals(SProfileRecord *record, const unsigned *mask);
 bool __stdcall IsTrackOpen(CgsID id);
 CgsID ProfileCar();
@@ -95,7 +98,6 @@ PIN_FUNC(FSink2);
 void Profile_1B3A0(bool *list) { FSink2(g_s5, list); }
 void Profile_1AF70(SProfileRecord *r) { FSink2(g_s4, (bool *)r); }
 void Profile_1B2B0(bool *dst) { FSink2(g_s6, dst); }
-void Profile_1BBE0(SProfileRecord *r) { g_sink = r->carA; g_fp(); }
 void __stdcall Profile_1C340(SProfileRecord *r) { g_s4 = (int)r; g_fp(); }
 PIN_FUNC(Profile_1C340);
 void __stdcall Profile_1D4C0(SProfileRecord *r) { g_s5 = (int)r; g_fp(); }
@@ -192,4 +194,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     g_out = FindVehicleIdByKey(g_skip);
     g_sink = NextOpenCup(g_s4, 0, g_s5);
     SelectEventOrVehicle(g_skip, g_goalSetRec);
+    ProfileAdd(g_s4, g_goalSetRec, g_s5, g_s6);
 }

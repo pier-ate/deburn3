@@ -5,6 +5,11 @@
 #include "game/racers.h"
 #include "gamemodes/modec.h"
 #include "frontend/screens_026.h"
+#include "app/racetask.h"
+#include "vehicle/netsnapshot.h"
+#include "camera/cartables.h"
+#include "cg1/wstring.h"
+#include <xtl.h>
 
 int FindTrackIndex(CgsID id);                   // 0x158640 (cdecl)
 #include "assets/vehicledb.h"           // FindVehicleIndex (0x157720, cdecl): indexes the event records too
@@ -25,17 +30,113 @@ extern int g_44D670;                    // 0x0044D670
 // A wide result row (0x30 bytes) with its ranking value at +0x18.
 struct SResultRowV
 {
-    char pad00[0x18];
-    int  value;                         // +0x18
-    char pad1C[0x30 - 0x1C];
+    char           pad00[0x18];
+    int            value;               // +0x18
+    unsigned short name[9];             // +0x1C
+    char           car;                 // +0x2E
+    char           colour;              // +0x2F
 };
 struct SResultTableV
 {
     SResultRowV rows[5];
 };
 
-void FillRecordRow(int player, SRecordRow *row);        // 0x1E5F0 (EBX = player, ESI = row)
-void FillResultRow(int player, SResultRowV *row);       // 0x1E6B0 (EAX = player, ECX = row)
+// The net session as the row fillers see it: car ids at +0x10 (8 bytes per player), +0x48 (the
+// one the front end picked), colours at +0x78 (4 bytes per player) and +0x94.
+struct SSessionView
+{
+    char    pad00[0x10];
+    CgsID   car[2];                     // +0x10
+    char    pad20[0x48 - 0x20];
+    CgsID   pickedCar;                  // +0x48
+    char    pad50[0x78 - 0x50];
+    char    colour[2][4];               // +0x78
+    char    pad80[0x94 - 0x80];
+    char    pickedColour;               // +0x94
+};
+// The session from +8 on: colours at +0x70 (4 bytes per player).
+struct SSessionBase8 { char pad00[0x70]; char colour[2][4]; };
+extern UTF16 g_playerNames[][18];       // 0x004CFAD4 (g_race+0x28934), 0x24 bytes per player
+
+// WStrNCpy(dst, src, 9) expanded inline (the game calls the plain function in one place).
+static __forceinline void CopyName(UTF16 *dst, const UTF16 *src)
+{
+    UTF16 *last = dst + 8;
+    *dst = *src;
+    while (dst < last) {
+        if (*src == 0)
+            return;
+        *++dst = *++src;
+    }
+    *last = 0;
+}
+
+// FUNCTION: 0x0001e5f0 (NONMATCHING only the colour read: the game keeps session+8 in EDI (add edi,8 after the car-id loads) and reads [edi+player*4+0x70], here folded to [edi+player*4+0x78]; tried: view struct at +8, early/late tail local, pointer-bump of session, id local)
+// Fill a row with the player's name, car, colour, slot and a date stamp (EBX = player, ESI = row).
+void FillRecordRow(int player, SRecordRow *row)
+{
+    if (g_fe_463D4E && g_fe_463D51) {
+        WStrNCpy(row->name, (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984), 9);
+    } else {
+        CopyName(row->name, g_playerNames[player]);
+    }
+    SSessionView *session = (SSessionView *)g_session;
+    row->car = (char)FindCarIndex(session->car[player]);
+    row->colour = ((SSessionBase8 *)((char *)session + 8))->colour[player][0];
+    row->player = (char)player;
+    SYSTEMTIME st;
+    GetSystemTime(&st);
+    row->date = (char)(st.wMinute * 3 + st.wSecond);
+}
+
+// FUNCTION: 0x0001e6b0
+// As FillRecordRow, for a result row: the racer's name and car (EAX = player, ECX = row).
+void FillResultRow(SResultRowV *row, int player)
+{
+    FillRecordRow(player, (SRecordRow *)row);
+    int local = ((char *)g_raceState.racerPool + 0x19bc)[player * 0x27e0] == 0;
+    CopyName(row->name, (const UTF16 *)((char *)g_raceState.racers[local] + 0x1984));
+    SSessionView *session = (SSessionView *)g_session;
+    if (g_fe_5A3759) {
+        CgsID id = session->pickedCar;
+        row->colour = session->pickedColour;
+        row->car = (char)FindCarIndex(id);
+    } else {
+        CgsID id = session->car[local];
+        row->colour = session->colour[local][0];
+        row->car = (char)FindCarIndex(id);
+    }
+}
+
+// The float flavour (0x1E760): 3 = greater, 1 = equal, 0 = less.
+static inline int CompareFloat(float value, const float *rowValue)
+{
+    if (value > *rowValue)
+        return 3;
+    if (*rowValue > value)
+        return 0;
+    return 1;
+}
+
+// FUNCTION: 0x0001e760
+// Insert a new row into a time table (values are floats) at the first row whose comparison equals mode.
+void __stdcall InsertTime(SRecordTable *table, int mode, float value, int player)
+{
+    unsigned i = 0;
+    while (CompareFloat(value, (float *)&table->rows[i].value) != mode) {
+        if (++i >= 5)
+            return;
+    }
+    SRecordRow *row = &table->rows[i];
+    if (row) {
+        for (unsigned k = 4; k > i; k--)
+            table->rows[k] = table->rows[k - 1];
+        if (CompareFloat(value, (float *)&row->value) == mode) {
+            FillRecordRow(player, row);
+            *(float *)&row->value = value;
+        }
+    }
+}
 
 // 3 = value greater than the row's, 1 = equal, 0 = less.
 static inline int CompareValue(int value, int rowValue)
@@ -88,7 +189,7 @@ void __stdcall InsertResult(SResultTableV *table, int value, int player, int mod
         for (unsigned k = 4; k > i; k--)
             table->rows[k] = table->rows[k - 1];
         if (CompareValue(value, row->value) == mode) {
-            FillResultRow(player, row);
+            FillResultRow(row, player);
             row->value = value;
         }
     }

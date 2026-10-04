@@ -3439,3 +3439,8 @@ address,name,kind,convention,confidence,source,notes
 0x001F5AA0,Rw1F5AA0,func,cdecl,guess,p109_aud,(obj) returns handle stored at voice+8
 0x001FB1A0,Rw1FB1A0,func,cdecl,guess,p109_aud,(a,b)
 0x003EC8E4,g_bankDjRace,data,const char *,guess,p109_aud,"djrace" bank name
+0x0001E760,InsertTime,func,stdcall table=ecx mode=eax float+player on stack ret 8,likely,p111_prof,float-table flavour of InsertRecord
+0x00021C20,CSaveJob::Setup,func,this=eax,likely,p111_prof,lays out 3 slot blocks + cluster sizes
+0x0039DE40,g_milestoneTrack,data,,likely,p111_prof,10 signed bytes track index per milestone
+0x0039DE4C,g_milestoneNeed,data,,likely,p111_prof,10 dwords total needed per milestone
+0x004CFAD4,g_playerNames,data,,likely,p111_prof,g_race+0x28934 UTF16[18] per player
