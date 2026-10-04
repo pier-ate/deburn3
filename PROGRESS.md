@@ -42,6 +42,8 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
+- **esc20 (Opus): complete the vtables in source.** It gives the base slots (CGameMode V22–V65 and others) their real signatures and turns the 45 folded tiny bodies into real virtual overrides.
+- **Batches p153_sm and p154_aud** (Sonnet), kept out of esc20's TUs.
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
