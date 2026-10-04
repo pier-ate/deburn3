@@ -3048,3 +3048,29 @@ address,name,kind,convention,confidence,source,notes
 0x00362867,XGRAPHICS::XGInternalSwizzler<BYTE>::Unswizzle1x1Column,func,,likely,cilmatch esc16,?Unswizzle1x1Column@?$XGInternalSwizzler@E@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z
 0x003628DC,XGRAPHICS::XGInternalSwizzler<__int64>::Swizzle2x1,func,,likely,cilmatch esc16,?Swizzle2x1@?$XGInternalSwizzler@_J@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z
 0x003629B2,XGRAPHICS::XGInternalSwizzler<__int64>::Unswizzle2x1,func,,likely,cilmatch esc16,?Unswizzle2x1@?$XGInternalSwizzler@_J@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z
+0x000F1DB0,C_vt_003AB558::Release,func,thiscall ecx (virtual slot 1),likely,p53_hot,frees 18 item sprites + bar + root; was Func_F1DB0
+0x0009F7D0,COnlineScreen3ABF34::Func_9F7D0,func,this=eax,likely,p53_hot,lobby menu buttons (back/nav/select)
+0x000CDF80,C_vt_003AB5A8::Func_CDF80,func,this=eax,guess,p53_hot,page selector
+0x000CE080,C_vt_003AB5A8::Func_CE080,func,this=eax,guess,p53_hot,page selector
+0x000CE140,C_vt_003AB5A8::Func_CE140,func,this=eax,guess,p53_hot,page selector
+0x000CE200,C_vt_003AB5A8::Func_CE200,func,this=eax,guess,p53_hot,page selector
+0x000CE250,C_vt_003AB5A8::Func_CE250,func,this=eax,guess,p53_hot,page selector
+0x0040E12C,g_snd_40E12C,data,float,likely,p53_hot,g_soundMgr+0x2E1C: next time the count cue may retrigger (worldTime+10)
+0x003EC414,g_trackAudioConeCos,data,float,likely,p53_hot,replay listener cone cosine (0.1737)
+0x00407308,g_fe_pivotLeft,data,CVec2 (0,0.5),likely,p53_hot,static pivot in 0xCA700
+0x00407310,g_fe_pivotRight,data,CVec2 (1,0.5),likely,p53_hot,static pivot in 0xCA700
+0x0013F1D0,CAudioGame::Release,function,this=esi,likely,p52_hot,stops music/sfx/streams and unloads the in-game and front-end banks; called from CB3World::Release
+0x00153A20,CMusicPlayer::IsIdle,function,this=eax,likely,p52_hot,returns m_566 when m_538 else true (matches in harness)
+0x00153F80,CMusicPlayer::Func_153F80,function,this=edi,low,p52_hot,called by CAudioGame::Release on m_music
+0x0014CEC0,CAudioGame1150::Release,function,this=eax,low,p52_hot,called by CAudioGame::Release
+0x0005DFD0,MeasurePromptText,function,scale=eax view=stack,low,p52_hot,measures prompt text and returns an index into the 0x49FAC8 table (aligned frame)
+0x0005AC20,PromptDrawA,function,custom,low,p52_hot,draw callback of SetPromptText type 0/1
+0x0005B670,PromptDrawB,function,custom,low,p52_hot,draw callback of SetPromptText type 2
+0x000B3A80,COnlineScreen3ABE34::PollUserState,function,this=ebx,likely,p52_hot,maps the Live user state/error to a message prompt
+0x000B3E70,COnlineScreen3ABE34::Func_B3E70,function,this on stack ret 4,low,p52_hot,state 4 handler of PollUserState
+0x00210BB0,XlUserFn_210BB0,function,cdecl,low,p52_hot,XlUser helper (ref;state) returns int
+0x00210C40,XlUserFn_210C40,function,cdecl,low,p52_hot,XlUser helper (ref;value) returns the error kind
+0x000ACB90,COnlineScreen3AC0F0::Func_ACB90,function,this=esi,low,p52_hot,called by OnlineFriendsActivate (and esp -16 frame)
+0x000CD7F0,C_vt_003AB5A8::Func_CD7F0,function,this=ecx,low,p52_hot,called by OnlineFriendsActivate
+0x000809D0,C_vt_003ABFB4::Slot0,function,this=ecx (virtual),likely,p52_hot,selector/list screen update; matches in harness
+0x000CB010,C_vt_003AB568::Next,function,this=eax returns CgsID,likely,p52_hot,tail returns Refresh()

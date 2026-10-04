@@ -256,6 +256,83 @@ void CMusicPlayer::Restart()
     ((unsigned char *)&g_options)[0x37] = (unsigned char)song;
 }
 
+// FUNCTION: 0x00153a20
+// noinline: the game calls it out of line (SetModeOol and others in other TUs).
+__declspec(noinline) bool CMusicPlayer::IsIdle()
+{
+    if (!m_538)
+        return true;
+    return m_566;
+}
+
+// The old mode's stop sequence of SetModeOol (the game's switch repeats it per case).
+static __forceinline void StopTrackOol(CMusicPlayer *self, int mode, bool stopA, bool stopB, bool &restarted)
+{
+    if (self->m_state == 1 && mode != 4)
+        return;
+    if (stopA)
+        self->Func_155330();
+    if (self->m_mode != 3 && stopB) {
+        if (self->IsIdle() || !self->IsReady()) {
+            self->Restart();
+            restarted = true;
+        }
+        if (self->m_d0)
+            self->m_state = 11;
+        else {
+            self->Func_153230();
+            self->m_state = 0;
+        }
+    }
+}
+
+// FUNCTION: 0x00154110
+// The out-of-line SetMode for a run-time mode (this=ECX, mode=EAX): the modes 5 (pause) and 6 set
+// the flag at 0x40FBAE, the modes 4 and 6 use the fast fade.
+void CMusicPlayer::SetModeOol(int mode)
+{
+    int old = m_mode;
+    bool restarted = false;
+    bool stopB = true;
+    bool stopA = stopB;
+    float fade;
+    if (mode == 5) {
+        m_paused = 1;
+        fade = 0.6f;
+    } else {
+        m_paused = 0;
+        if (mode == 4 || mode == 6)
+            fade = 0.6f;
+        else
+            fade = 0.455f;
+    }
+    m_fade = fade;
+    g_musicFlag_40FBAE = (mode == 5 || mode == 6);
+    if (mode == m_mode)
+        return;
+
+    m_mode = mode;
+    switch (old) {
+    case 4:
+        if (mode == 5 && m_state != 13) {
+            stopB = false;
+            stopA = false;
+        }
+    case 1:
+    case 2:
+    case 3:
+    case 5:
+        StopTrackOol(this, mode, stopA, stopB, restarted);
+        break;
+    }
+    if (m_mode == 4) {
+        Func_1552E0();
+        if (!restarted && (!m_538 || m_566 || !IsReady()))
+            Restart();
+        m_state = 0;
+    }
+}
+
 // FUNCTION: 0x00155330
 void CMusicPlayer::Func_155330()
 {

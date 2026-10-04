@@ -5,6 +5,7 @@
 #include "game/raceobj.h"
 
 CMusicPlayer g_musicPlayer;
+bool g_musicFlag_40FBAE;
 char g_path[64];
 CMusicEntry g_musicEntries[44];
 SGameOptions g_options;
@@ -39,6 +40,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID tra
     ((CMusicPlayer *)p)->Restart();     // 0x14A9B (this pushed)
     ((CMusicPlayer *)p)->Func_155330(); // 0x14A6C (this=EAX)
     ((CMusicPlayer *)p)->Func_153230(); // 0x14ABC (this=EAX)
+    if (((CMusicPlayer *)p)->IsIdle())   // 0x1541CD (this=EAX)
+        r++;
+    g_musicPlayer.SetModeOol(g_path[3]);  // 0x2536F: mode=EAX, this=ECX
     ShuffleBytes(r, (unsigned char *)g_path);
     return r;
 }

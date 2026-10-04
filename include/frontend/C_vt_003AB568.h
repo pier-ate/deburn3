@@ -21,7 +21,7 @@ public:
     // 0xCAE70: this=EDX, mode=EAX, region=ECX, index on the stack (ret 4).
     bool  Init(int mode, int region, int index);
     // 0xCB010 (this EAX): the next entry, wrapping round.
-    void  Next();
+    CgsID Next();       // returns Refresh()'s id (p52_hot: was void; the caller 0x80AF4 reads EDX:EAX)
     // 0xCB040 (this EBX): lays the arrows and the name out; returns the shown id (EDX:EAX).
     CgsID Refresh();
     // 0xCB1F0 (this on the stack, ret 4): fills the lists for the mode and region; returns

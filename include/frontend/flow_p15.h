@@ -37,6 +37,6 @@ void __stdcall OnlineListOpenOn(void *list, void *settings);
 void __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle);
 
 // 0xAB850: g_screenMgr+0xD020 (C_vt_003AC0F0) activation (this EAX, no stack arguments).
-void OnlineFriendsActivate(void *screen);
+bool OnlineFriendsActivate(void *screen);       // returns true (mov al,1)
 
 #endif

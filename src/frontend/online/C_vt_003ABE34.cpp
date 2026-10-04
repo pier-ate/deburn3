@@ -11,6 +11,9 @@
 #include "frontend/widgetmgr.h"
 #include "core/textbank.h"
 #include "audio/sfxplayer.h"
+#include "cg1/netconn.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"     // g_onlinePlayers
+#include "frontend/fecommon.h"
 #include <string.h>
 #include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
 
@@ -112,6 +115,66 @@ void COnlineScreen3ABE34::PollExitPrompt()
         }
     } else if (r == 5) {
         FeStartScreenBack(&g_feFade, m_37c, false);
+    }
+}
+
+// Per message group: the text id and the prompt kind (0x003EB0D0, 8 bytes each).
+struct SOnlineMessage { int textId; int prompt; };
+extern SOnlineMessage g_onlineMessages[];
+
+// FUNCTION: 0x000b3a80 ?PollUserState@COnlineScreen3ABE34@@ (NONMATCHING block layout and instruction sequence match; only the callee-saved homes differ: game this=EBX (direct), state=EDI, ref=ESI, ours this=EDI, state=EBX (so the game's `push esi/edi` saves and register names differ); tried: switch(err)/switch(state) layouts, local group vs m_114 reload, retry-count forms)
+// Polls the Live user: when signed in (state 5) it leaves for the screen phase and plays the cue,
+// on an error it shows that error's message prompt (this=EBX).
+void COnlineScreen3ABE34::PollUserState()
+{
+    XlUserRefT *ref = (XlUserRefT *)RawAt<void *>(&g_netSession, 0x9344);
+    int state = XlUserGetState(ref);
+    switch (XlUserGetError(ref, state)) {
+    case 0:
+    case 4:
+        switch (state) {
+        case 5:
+            g_fe_557A6C = g_onlinePlayers[4].m_pad00[0];
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            if (!g_sfx.m_started) {
+                g_sfx.m_started = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+            }
+            break;
+        case 4:
+            Func_B3E70();
+            break;
+        }
+        return;
+    case 3: {
+        int kind = XlUserFn_210C40(ref, XlUserFn_210BB0(ref, state));
+        int group = OnlineMessageGroup(kind);
+        m_114 = group;
+        if (group == 6) {
+            m_378++;
+            if (m_378 >= 3)
+                m_114 = 7;
+        }
+        const unsigned short *text = g_textBank->strings[g_onlineMessages[m_114].textId];
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        int prompt = g_onlineMessages[m_114].prompt;
+        if (prompt == 9) {
+            g_widgetMgr.m_w0E70.SetPromptTexts(prompt, text, g_textBank->strings[0x8B],
+                                               g_textBank->strings[0x13E], 0xE, false);
+            m_110 = 5;
+            return;
+        }
+        g_widgetMgr.m_w0E70.SetPrompt(prompt, text, 0xF, false);
+        m_110 = 5;
+        return;
+    }
     }
 }
 

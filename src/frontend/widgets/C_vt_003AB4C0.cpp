@@ -9,6 +9,14 @@
 #include "cg1/fenode.h"
 #include "core/vec2.h"
 #include "core/conv.h"
+#include <float.h>
+#include "core/vec4.h"
+#include "hud/hudwidget.h"
+#include "frontend/fetext.h"
+#include "frontend/C_vt_003AB5D8.h"
+#include "audio/sfxplayer.h"
+#include "audio/soundmgr.h"
+#include "debug/entitymgr.h"
 
 // FUNCTION: 0x000cad90
 // Slot 1: free the sprites and the root node.
@@ -122,5 +130,47 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
         CFeSpriteDef *spr = g_feTexDict.Alloc(m_layer, tex);
         m_sprites[0] = spr;
         ((CFeHelpBox *)spr)->Setup(Raw<CFeHelpText *>(0x10)->text, a, b, Raw<float>(0x50));
+    }
+}
+
+static CVec2 s_pivotLeft(0.0f, 0.5f);   // 0x407308
+static CVec2 s_pivotRight(1.0f, 0.5f);  // 0x407310
+extern float g_fe_570848;               // 0x00570848
+extern float g_snd_40E12C;              // 0x0040E12C (g_soundMgr+0x2E1C, placeholder)
+
+// FUNCTION: 0x000ca700
+// Shows an amount of money in the money box: the text goes on the right of the last box or on the
+// left of the first, in the HUD colour, and the sound count cue starts if it is not running.
+void C_vt_003AB4C0::Func_CA700(int pos, bool last)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(pos);
+    CONV_STACK(last);
+    UTF16 *text = last ? Raw<UTF16 *>(0x4C) : Raw<UTF16 *>(0x48);
+    CVec4 base;
+    base = g_hudColourLo;
+    CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
+    FormatMoney(text, pos);
+    if (!g_sfx.m_countBusy) {
+        g_sfx.Play(0, 0x5B5CED8476000000ui64, 0.25f, 1.0f, false, 0.0f);
+        g_sfx.m_countBusy = 2;
+    }
+    g_snd_40E12C = g_worldTime + 10.0f;
+    if (last) {
+        CVec2 at(m_sprites[3]->pos.x - 20.0f, g_fe_570848);
+        ((CFeSprite *)m_sprites[2])->SetText(&at, &base, &colour, 30.0f, 1.25f, 1, FLT_MAX,
+                                             &s_pivotRight, text);
+        Raw<bool>(0x70) = true;
+        Raw<float>(0x58) = g_audioTime;
+        Raw<CVec2>(0x30) = m_sprites[2]->size;
+        Raw<CVec2>(0x40) = m_sprites[2]->pos;
+    } else {
+        CVec2 at(m_sprites[0]->size.x + m_sprites[0]->pos.x + 20.0f, g_fe_570848);
+        ((CFeSprite *)m_sprites[1])->SetText(&at, &base, &colour, 30.0f, 1.25f, 1, FLT_MAX,
+                                             &s_pivotLeft, text);
+        Raw<bool>(0x6F) = true;
+        Raw<float>(0x54) = g_audioTime;
+        Raw<CVec2>(0x28) = m_sprites[1]->size;
+        Raw<CVec2>(0x38) = m_sprites[1]->pos;
     }
 }

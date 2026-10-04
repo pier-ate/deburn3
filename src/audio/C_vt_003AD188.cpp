@@ -15,6 +15,7 @@
 #include "game/racers.h"
 #include "race/playerflow.h"
 #include "gamemodes/gamemode.h"
+#include "audio/musicplayerdata.h"
 
 // The game-mode rules object's type queries, slots 36 and 37 (+0x90/+0x94).
 // TODO(header): gamemodes/gamemode.h declares them as `void V36()`/`void V37()`; they return ints
@@ -62,6 +63,47 @@ void CAudioGame::Init()
     m_3d34 = 0;
     if (g_audio3EC24C == -1)
         g_audio3EC24C = 0;
+}
+
+// TODO(merge): audio/audio014.h's CAmbientSlots (same object as CAudioGame1A90) can't be included
+// next to vehicleaudiomgr.h (CVehicleSoundSlot is defined by both); this is the one method used here.
+struct CAmbientSlots
+{
+    void ReleaseAll();                  // 0x00146280 (this=EAX)
+};
+
+// FUNCTION: 0x0013f1d0
+// Stops all audio and releases the in-game and front-end banks (this=ESI, CAudioGame).
+void CAudioGame::Release()
+{
+    g_musicPlayer.Stop();
+    AudioBeginFrame();
+    g_soundMgr.m_player.StopAll();
+    g_soundMgr.m_voicePool.StopAll();
+    g_audioStreamPool.StopAll();
+    AudioEndFrame();
+    if (m_3d28) {
+        g_soundMgr.m_banks.Unload((void *)m_3d28);
+        m_3d28 = 0;
+    }
+    if (m_3d2c) {
+        g_soundMgr.m_banks.Unload((void *)m_3d2c);
+        m_3d2c = 0;
+    }
+    m_1150.Release();
+    ((CAmbientSlots *)&m_1a90)->ReleaseAll();
+    if (m_sfx.m_channelA) {
+        g_soundMgr.m_banks.Unload((void *)m_sfx.m_channelA);
+        m_sfx.m_channelA = 0;
+    }
+    if (m_sfx.m_channelB) {
+        g_soundMgr.m_banks.Unload((void *)m_sfx.m_channelB);
+        m_sfx.m_channelB = 0;
+    }
+    m_music.Func_153F80();
+    *(int *)&g_soundMgr.m_banks.m_pad[0x44] = 0;   // TODO(header): a CSoundBankList field
+    m_04 = 0x18;
+    *((char *)this + 0x3D3D) = 0;                  // TODO(header): CAudioGame::m_3d3d
 }
 
 // FUNCTION: 0x0013f9c0

@@ -5,6 +5,8 @@
 #include <string.h>
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "core/conv.h"
+#include "game/raceobj.h"
+#include "game/input.h"
 
 // FUNCTION: 0x000a1ab0 ?Slot1@COnlineScreen3ABF34@@
 // Slot 1: forgets the lobby client's buddy callback.
@@ -692,4 +694,90 @@ void COnlineScreen3ABF34::Func_9FA60()
     }
     if (posted)
         At<float>(0x139C) = g_timeNow;
+}
+
+// The button flags of a player's input record that the lobby menu reads (shorts; placeholders).
+struct COnlineButtons
+{
+    char  m_pad00[0x10];
+    short m_10;                         // +0x10
+    char  m_pad12[0x1C - 0x12];
+    short m_1C;                         // +0x1C
+    char  m_pad1E[0x28 - 0x1E];
+    short m_28;                         // +0x28
+    char  m_pad2A[0x34 - 0x2A];
+    short m_34;                         // +0x34
+    char  m_pad36[0x58 - 0x36];
+    short m_58;                         // +0x58
+    char  m_pad5A[0xA0 - 0x5A];
+    short m_A0;                         // +0xA0
+    char  m_padA2[0xAC - 0xA2];
+    short m_AC;                         // +0xAC
+};
+
+// FUNCTION: 0x0009f7d0 (NONMATCHING only the block layout of the shared Play tail: the game places it right after the CE080 call (m_1C arm jumps back to it), we place it after the m_1C arm; tried: duplicated arms, nested if, goto out of/into the first block, bool locals for the pad test)
+// Lobby menu buttons: back, the widget's own navigation and select, then any pad's page-4 button.
+void COnlineScreen3ABF34::Func_9F7D0()
+{
+    COnlineButtons *in = (COnlineButtons *)&g_onlinePlayers[g_onlineActivePlayer];
+    if (in->m_58) {
+        g_sfx.Play(g_sfx.m_channelB, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);
+        if (m_state == 2) {
+            g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+            ShowRows();
+        } else if (m_state == 5) {
+            m_state = 3;
+            g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+        }
+        return;
+    }
+    if (in->m_10) {
+        g_widgetMgr.m_w0F40.Func_CE080();
+    playBack:
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        return;
+    }
+    if (in->m_1C) {
+        g_widgetMgr.m_w0F40.Func_CE140();
+        goto playBack;
+    }
+    if (in->m_28) {
+        g_widgetMgr.m_w0F40.Func_CE200();
+        g_sfx.PlayKbMove();
+        return;
+    }
+    if (in->m_34) {
+        g_widgetMgr.m_w0F40.Func_CE250();
+        g_sfx.PlayKbMove();
+        return;
+    }
+    if (OnlineConfirmPressed()) {
+        C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+        w.Func_CF2E0(w.m_page.type, w.m_page.index);
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (in->m_A0) {
+        g_widgetMgr.m_w0F40.Func_CDF80();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (in->m_AC) {
+        g_widgetMgr.m_w0F40.SelectPage2();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        bool hit = false;
+        if (p)
+            hit = p->menu.rep[15].pressed != 0;
+        if (hit) {
+            g_sfx.PlayKbSelect();
+            g_widgetMgr.m_w0F40.SelectPage4();
+            return;
+        }
+    }
 }

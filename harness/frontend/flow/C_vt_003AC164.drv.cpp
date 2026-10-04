@@ -27,11 +27,12 @@ bool COnlineScreen3ABDFC::Activate()
 }
 
 // 0xAB850: this=EAX.
-void OnlineFriendsActivate(void *screen)
+bool OnlineFriendsActivate(void *screen)
 {
     g_sink[2] = (int)screen;
     W4A_NEEDS_ALIGNED();
     g_clob();
+    return true;
 }
 
 void COnlineScreen3ABDFC::Slot0() {}

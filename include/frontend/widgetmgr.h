@@ -284,7 +284,7 @@ public:
     // replaces the declaration above.
     void Setup(float x, float y, float itemH, float gap, struct CFeListPos *list,
                struct CMenuItem *items, bool b1C, float width, bool flag);
-    void Func_F1DB0();                  // 0xF1DB0 (this ECX) (W4C: added; placeholder name)
+    void Func_F1DB0() { C_vt_003AB558::Release(); }    // 0xF1DB0 = Release (slot 1; this ECX); forwarder for the old name
     // 0xF1160 (this and index on the stack, selected=CL, width=XMM5, ret 8): redraws item `index`;
     // callers pass the widget's own float at +0xBC (Width()).
     void RefreshItem(int index, bool selected, float width);

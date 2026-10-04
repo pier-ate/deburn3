@@ -2,6 +2,8 @@
 #include "frontend/online/screens_C_vt_003ABE34.h"
 #include "../fe_standins.h"
 #include "online_globals.h"
+#include "cg1/netconn.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
 CTextBank *g_textBank;
 #define ONL_ALIGNED_CALLEE
 #define ONL_WIDGETMGR
@@ -58,6 +60,23 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
 {
     g_b34Ptr[2] = fade; int f = flag; g_onlSink[4] = result; OnlFast(result, f); g_onlClob();
 }
+// 0xB3E70: this on the stack, ret 4; holds an aligned frame.
+void COnlineScreen3ABE34::Func_B3E70() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[5] = m_390; g_onlClob(); }
+// Non-LTCG Live user helpers (cdecl): pointers escape, scratch registers clobbered.
+int XlUserGetState(XlUserRefT *r) { g_b34Ptr[3] = r; g_onlClob(); return g_onlSink[6]; }
+int XlUserGetError(XlUserRefT *r, int s) { g_b34Ptr[3] = r; g_onlClob(); return s + g_onlSink[7]; }
+int XlUserFn_210BB0(XlUserRefT *r, int s) { g_b34Ptr[3] = r; g_onlClob(); return s + g_onlSink[8]; }
+int XlUserFn_210C40(XlUserRefT *r, int v) { g_b34Ptr[3] = r; g_onlClob(); return v + g_onlSink[9]; }
+PIN_FUNC(XlUserGetState);
+PIN_FUNC(XlUserGetError);
+PIN_FUNC(XlUserFn_210BB0);
+PIN_FUNC(XlUserFn_210C40);
+// 0x3EB0D0: the message table (filled by a dynamic initialiser, or LTCG folds it).
+struct SOnlineMessage { int textId; int prompt; };
+SOnlineMessage g_onlineMessages[16];
+COnlinePlayerInput g_onlinePlayers[8];
+static int InitMessages() { for (int i = 0; i < 16; i++) { g_onlineMessages[i].textId = 3 + i; g_onlineMessages[i].prompt = (i * 5) & 9; } return 0; }
+static int g_onlineMsgInit = InitMessages();
 void COnlineScreen3ABE34::Slot0() {}
 void COnlineScreen3ABE34::Slot1() {}
 COnlineScreen3ABE34 g_screen;
@@ -82,6 +101,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(unsigned kind)
     ONL_ALIGNED_FRAME();
     g_screen.Activate();           // 0x6E361 (FlowState170_Mode3), 0x6E62E
     g_screen.Func_B44D0();
+    g_screen.PollUserState();      // 0xB32CC (ebx=this)
     g_screen.PollExitPrompt();
     return AlignedCaller(kind) + AlignedCaller2(kind);
 }

@@ -26,6 +26,7 @@ public:
     void Func_ABB90();                  // 0xABB90 (this ESI), state 3
     void Func_AC9A0();                  // 0xAC9A0 (this EAX), state 5
     void Func_AC760();                  // 0xAC760 (this on the stack, ret 4), state 7
+    void Func_ACB90();                  // 0xACB90 (this ESI; realigns the stack to 16)
 
     char       m_name[0x14];            // +0x04 the persona being looked at (strncpy'd, 0x10 bytes)
     char       m_18[0xca0 - 0x18];      // +0x18

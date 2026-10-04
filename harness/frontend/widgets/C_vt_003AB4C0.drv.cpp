@@ -6,6 +6,12 @@
 #include "frontend/widgets/widget_standins.h"
 #include "common/xmmparam.h"
 #include "common/align.h"
+#include "core/vec4.h"
+#include "audio/sfxplayer.h"
+#include "audio/soundmgr.h"
+#include "debug/entitymgr.h"
+#include "frontend/fetext.h"
+#include "frontend/C_vt_003AB5D8.h"
 
 void C_vt_003AB4C0::Slot0(int arg) { g_feSink[6] = arg; }
 C_vt_003AB4C0 g_w4C0;
@@ -35,12 +41,53 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_sk[15] = x + y + (int)help;
 }
 
+// Callees of 0xCA700.
+float g_worldTime, g_audioTime, g_snd_40E12C;
+CVec4 g_hudColourLo, g_hudColourHi;
+CSfxPlayer g_sfx;
+void *volatile g_escapeCA700[] = { &g_worldTime, &g_audioTime, &g_snd_40E12C, &g_hudColourLo, &g_hudColourHi, &g_sfx };
+// 0x63F50 FormatMoney: out=EAX, value=EDX.
+void __fastcall FmSink(int a, int b) { g_feSink[11] = a + b; }
+PIN_FUNC(FmSink);
+static UTF16 *volatile g_fmOut;
+void FormatMoney(UTF16 *out, int value)
+{
+    FmSink(0, value);                   // value in EDX (its first use)
+    g_fmOut = out;
+    g_feClob();
+}
+// 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
+void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+{
+    CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
+    g_feSink[12] = channel;
+    g_feClob();
+    g_feSink[13] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
+}
+// 0xF68E0 CFeSprite::SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX.
+void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
+                        float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
+                        const unsigned short *text)
+{
+    ALIGN_NEED();
+    CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(colour); CONV_STACK(colour2); CONV_STACK(height);
+    CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
+    g_feSink[14] = (int)text;
+    g_feSink[15] = (int)pivot;
+    g_feClob();
+    this->pos = *pos;
+    this->colour = *colour;
+    this->colour.w = colour2->w + height + scale + maxWidth + flags;
+}
+__declspec(noinline) void MoneyCaller(int v, bool last) { g_w4C0.Func_CA700(v, last); }
+
 extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *text, bool a, bool b, float w)
 {
     ALIGN_PROVIDER();
     g_w4C0.SetHelpOne(text, b ? 1 : 0, w);
     g_w4C0.UpdateBounds();
     g_w4C0.SetText(text, a, b, w);
+    MoneyCaller((int)w, a);
 }
 
 // 0x1C0FE0 MeasureFontAdvance: the real body (font=EDI, text=EDX, result XMM0).

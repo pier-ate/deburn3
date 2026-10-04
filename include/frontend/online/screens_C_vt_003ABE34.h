@@ -18,10 +18,14 @@ public:
     void Func_B44D0();                  // 0xB44D0 (this ESI): starts the lobby connection
     void PollExitPrompt();              // 0xB4590 (this ESI): the exit prompt's result
     void Func_B3340();                  // 0xB3340 (this on the stack, ret 4)
+    void PollUserState();               // 0xB3A80 (this EBX; p52_hot): maps the Live user's state/error to a message prompt
+    void Func_B3E70();                  // 0xB3E70 (this on the stack, ret 4; not decompiled)
 
     char m_pad04[0x110 - 0x04];
     int  m_110;                         // +0x110
-    char m_pad114[0x37c - 0x114];
+    int  m_114;                         // +0x114 the message group (OnlineMessageGroup)
+    char m_pad118[0x378 - 0x118];
+    int  m_378;                         // +0x378 retry count
     int  m_37c;                         // +0x37C the screen result to leave with
     int  m_380;                         // +0x380 the exit action (0/1: launch the dashboard, 2: log off)
     char m_pad384[0x390 - 0x384];

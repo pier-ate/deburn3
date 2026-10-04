@@ -196,6 +196,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.Func_A16E0();
     g_screenLobby.ClearRow(a);
     g_screenLobby.Func_9FA60();
+    g_screenLobby.Func_9F7D0();
     g_screenLobby.Func_9ED10(c);
     if (!g_screenLobby.Func_A3C40((CgsID)b * c, g_fe_57C3CA))     // callers test AL
         g_onlSink[13] = 1;

@@ -128,7 +128,7 @@ void C_vt_003AB5A8::Func_CED80(unsigned char flag, int a, int b)
     g_f34Sink[8] = a + b;
 }
 // 0xF1DB0 C_vt_003AB558::Func_F1DB0 and 0xE2CE0 C_vt_003AB5D8::Release: this=ECX.
-void C_vt_003AB558::Func_F1DB0() { ((F34Pinned *)this)->Touch(); g_f34Sink[9] = 1; }
+void C_vt_003AB558::Release() { ((F34Pinned *)this)->Touch(); g_f34Sink[9] = 1; }
 void C_vt_003AB5D8::Release() { ((F34Pinned *)this)->Touch(); g_f34Sink[10] = 1; }
 void C_vt_003AB5D8::Slot0(int arg) {}
 // 0xED140 C_vt_003AB4A8::Func_ED140.

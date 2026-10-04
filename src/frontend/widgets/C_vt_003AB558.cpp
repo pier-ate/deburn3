@@ -7,6 +7,7 @@
 #include "frontend/felist.h"
 #include "frontend/fecommon.h"
 #include "net/fesprites.h"
+#include "cg1/fenode.h"
 
 // The layout of m_data (the object starts at +0x0C).
 struct C558Data
@@ -15,7 +16,9 @@ struct C558Data
     CMenuItem    *items;                // +0x10
     CFeSpriteDef *sprites[18];          // +0x14 one per item
     CFeSpriteSetup *bar;                // +0x5C
-    char          m_60[0xAC - 0x60];
+    CFeSpriteDef *m_60;                 // +0x60 (layer)
+    char          m_64[0xA8 - 0x64];
+    CFeSpriteDef *root;                 // +0xA8
     float         m_AC;                 // +0xAC
     float         itemH;                // +0xB0
     int           m_B4;
@@ -52,6 +55,41 @@ void C_vt_003AB558::MoveBar(float t)
     CVec2 anchor(diff * -0.5f - half, (d.itemH + 2.0f) * (float)idx + d.y);
     CVec2 pivot(0.0f, 0.5f);
     d.bar->SetupBar(&anchor, &pivot, d.width, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
+}
+
+// FUNCTION: 0x000f1db0 (NONMATCHING loop counter counts up with cmp 9 in the game (ours dec/jne) and register swap (ecx/edx) in the 2nd-layer Free; first free matches; tried: layer locals, l2/l3 locals, pointer walk, do-while, char counter)
+// Slot 1: free the item sprites (two rows of nine), the bar sprites and the root node.
+void C_vt_003AB558::Release()
+{
+    C558Data &d = *(C558Data *)m_data;
+    int layer = m_layer;
+    int textLayer = layer + 1;
+    int l2 = layer + 2;
+    int l3 = layer + 3;
+    m_active = false;
+    CFeSpriteDef **p = d.sprites;
+    int i = 0;
+    do {
+        if (p[9]) {
+            g_feTexDict.FreeInline(p[9], l3);
+            p[9] = 0;
+        }
+        if (p[0]) {
+            g_feTexDict.FreeInline(p[0], l2);
+            p[0] = 0;
+        }
+        p++;
+    } while (++i < 9);
+    if (d.m_60) {
+        g_feTexDict.FreeInline(d.m_60, layer);
+        d.m_60 = 0;
+    }
+    if (d.bar) {
+        g_feTexDict.FreeInline(d.bar, textLayer);
+        d.bar = 0;
+    }
+    FeFreeRootSprite(d.root);
+    d.root = 0;
 }
 
 // FUNCTION: 0x000f1f90

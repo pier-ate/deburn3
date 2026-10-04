@@ -1,0 +1,56 @@
+// Harness driver for src/frontend/screens/C_vt_003ABFB4.cpp (Slot0, a virtual: no direct callers).
+#define SS_R7B
+#define SS_GLOBALS
+#define SS_PLAY
+#define SS_E9DA0
+#include "screen_standins.h"
+
+CRaceObj *volatile g_raceEsc = &g_race;
+static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
+PIN_FUNC(MenuSink);
+// 0x17810 and friends: this=EDX, player=AL, returns AL.
+bool CInput::MenuBack(char player) { g_ssSink[16] = player; MenuSink(1, (int)this); return g_ssSink[17] != 0; }
+bool CInput::MenuUp(char player) { g_ssSink[16] = player; MenuSink(2, (int)this); return g_ssSink[18] != 0; }
+bool CInput::MenuDown(char player) { g_ssSink[16] = player; MenuSink(3, (int)this); return g_ssSink[19] != 0; }
+bool CInput::MenuLeft(char player) { g_ssSink[16] = player; MenuSink(4, (int)this); return g_ssSink[21] != 0; }
+bool CInput::MenuRight(char player) { g_ssSink[16] = player; MenuSink(5, (int)this); return g_ssSink[22] != 0; }
+
+// 0xEA640 C_vt_003AB520::Release (slot 1, called directly): this=ECX.
+void C_vt_003AB520::Release() { ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB520::Slot0(int arg) { g_ssSink[1] = arg; }
+void C_vt_003AB520::SelectPrev() { ALIGN_NEED(); g_ssSink[2] = ((char *)this)[0x64]; g_ssClob(); }
+void C_vt_003AB520::SelectNext() { ALIGN_NEED(); g_ssSink[3] = ((char *)this)[0x65]; g_ssClob(); }
+// 0xCB010 C_vt_003AB568::Next (this=EAX) and 0xCB040 Refresh (this=EBX, kept): both return EDX:EAX.
+CgsID C_vt_003AB568::Next()
+{
+    ALIGN_NEED();
+    g_ssSink[4] = (int)this;
+    g_ssClob();
+    return ((unsigned __int64)g_ssSink[5] << 32) | (unsigned)g_ssSink[6];
+}
+static int *volatile g_bfArr;
+static volatile int g_bfN;
+CgsID C_vt_003AB568::Refresh()
+{
+    ALIGN_NEED();
+    g_ssClob();
+    g_ssSink[7] = m_count;
+    int *p = g_bfArr;
+    for (int n = g_bfN; n; n--, p++) {
+        g_ssClob();
+        *p = n;
+    }
+    g_ssSink[8] = m_index;
+    g_ssSink[9] = m_mode;
+    return ((unsigned __int64)g_ssSink[10] << 32) | (unsigned)g_ssSink[11];
+}
+void C_vt_003AB568::Slot0(int arg) { g_ssSink[12] = arg; }
+void C_vt_003AB568::Release() { g_ssSink[13] = 1; }
+
+void C_vt_003ABFB4::Slot1() {}
+C_vt_003ABFB4 g_screenBFB4;          // keeps the vtable (and Slot0's declared convention) alive
+
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    ALIGN_UNTRUSTED_CALL(g_screenBFB4.C_vt_003ABFB4::Slot0());
+}

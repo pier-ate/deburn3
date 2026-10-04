@@ -4,6 +4,7 @@
 #define SS_PLAY
 #define SS_OPEN
 #define SS_SETTEXT
+#define SS_SETPROMPT
 #define SS_REFRESH
 #define SS_D4700
 #define SS_CA090

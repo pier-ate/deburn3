@@ -69,4 +69,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     if (g_sfx.LoadBanks(g_ding))
         g_sink++;
     g_sink++;
+    g_audioGamePtr->Release();
 }

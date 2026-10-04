@@ -34,6 +34,13 @@ public:
     void Func_CF0D0(bool flag, int type, int index); // 0xCF0D0 (this=ESI, flag=AL, type/index on the stack, ret 8)
     void SetText(const UTF16 *text, bool flag);     // 0xD0060 (this on the stack, text=ECX, flag on the stack, ret 8)
     void SetTextUtf8(const char *text, bool flag);  // 0xD0020 (this on the stack, text=EDX, flag on the stack, ret 8)
+    // r53 (added; placeholder names): page selectors, all this=EAX.
+    void Func_CDF80();                              // 0xCDF80
+    void Func_CD7F0();                              // 0xCD7F0 (this=ECX, kept; p52_hot)
+    void Func_CE080();                              // 0xCE080
+    void Func_CE140();                              // 0xCE140
+    void Func_CE200();                              // 0xCE200
+    void Func_CE250();                              // 0xCE250
     void SelectPage2();                             // 0xCDFC0 (this=EAX)
     void SelectPage3();                             // 0xCE000 (this=EAX)
     void SelectPage4();                             // 0xCE040 (this=EAX)

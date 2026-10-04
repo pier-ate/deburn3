@@ -60,11 +60,11 @@ void C_vt_003AB568::Release()
 }
 
 // FUNCTION: 0x000cb010 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
-void C_vt_003AB568::Next()
+CgsID C_vt_003AB568::Next()
 {
     if (++m_index >= m_count)
         m_index = 0;
-    Refresh();
+    return Refresh();
 }
 
 // FUNCTION: 0x000cb040 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))

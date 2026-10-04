@@ -1,9 +1,11 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB558.cpp.
+#define FE_REAL_FREEROOT
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/felist.h"
 #include "frontend/fecommon.h"
 #include "net/fesprites.h"
+#include "widget_standins.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"
@@ -13,6 +15,14 @@ static volatile int g_sink[16];
 static volatile float g_fsink[16];
 static const void *volatile g_psink[4];
 
+CFeHeapLayer *g_feHeapLayers;
+void *volatile harness_escape_feHeapLayers = &g_feHeapLayers;
+CFeTexDict g_feTexDict;
+void CFeTexDict::Free(void *mem, int layer)
+{
+    CONV_STACK_THIS();
+    FreeInline(mem, layer);
+}
 float g_fe_572148;
 float g_fe_572168;
 char  g_feCameraTarget[16];
@@ -60,7 +70,6 @@ void CFeSpriteSetup::SetupBar(const CVec2 *anchor, const CVec2 *pivot, float a, 
 }
 
 void C_vt_003AB558::Slot0(int arg) { g_sink[0] = arg; }
-void C_vt_003AB558::Release() { g_sink[2] = 1; }
 
 C_vt_003AB558 g_w558;
 
@@ -83,6 +92,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMenuItem *items, CFeListPos *
     m->SetupDefault(items, list, w);
     m->SetItemDisabled(idx, b);
     m->SetFlags(b, !b);
+    m->Release();
     BarCallerA(t);
     BarCallerB(t);
     return 0;

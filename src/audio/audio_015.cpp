@@ -12,6 +12,7 @@
 #include "game/racers.h"
 #include "game/raceobj.h"
 #include "core/matrix.h"
+#include "core/maths.h"
 
 // FUNCTION: 0x0014a6a0
 // Virtual slot 4 of the sound manager (vtable 0x3AD174).
@@ -395,4 +396,51 @@ void CTrackAudio::Update()
         active = false;
     }
     Func_150E80(active);
+}
+
+extern float g_trackAudioConeCos;       // 0x003EC414 (data, placeholder name): the replay listener cone
+extern int g_numLocalRacers;            // 0x0073A1C0
+
+// The game calls the CSoundParams constructor (0x1CD180, this=EAX) out of line here; a plain
+// helper keeps it a call (the header copy is inlined everywhere else).
+static __declspec(noinline) void ConstructSoundParams(CSoundParams *p) { p->CSoundParams::CSoundParams(); }
+
+// FUNCTION: 0x0014ecb0 (NONMATCHING the game stores the x87 pitch ((m60C-m608)*t+m608) to a stack slot before the out-of-line CSoundParams ctor call; ours keeps it in ST0 across our helper (LTCG knows the helper leaves x87 alone) and so the Jitter/rate multiplies are ordered differently; convention (this=EAX, pos=EBX, t=XMM0) and the replay loop now match; tried: inline_depth(0) (breaks At<> inlining), /d2:-inlT 45-60, noinline ctor helper, found = found || call, call from a noinline CVec-free helper)
+// Starts the one-shot track sound (the 0x3B16A8 pitch-shifted cue) at `pos` when its time window
+// (m_5F8..m_5FC) holds `t`: volume and pitch are interpolated across the window. In a replay
+// it is louder and reaches farther when a local racer's listener faces the position.
+void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
+{
+    if (At<bool>(0x8DF) || At<float>(0x5F8) > t || At<bool>(0x8C4))
+        return;
+    float frac = (t - At<float>(0x5F8)) / (At<float>(0x5FC) - At<float>(0x5F8));
+    At<unsigned char>(0x8C4) = 7;
+    frac = ClampF(frac, 0.0f, 1.0f);
+    float pitch = (At<float>(0x60C) - At<float>(0x608)) * frac + At<float>(0x608);
+    char storage[sizeof(CSoundParams)];
+    CSoundParams &params = *(CSoundParams *)storage;
+    ConstructSoundParams(&params);
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    params.m_volume = (At<float>(0x604) - At<float>(0x600)) * frac + At<float>(0x600);
+    params.m_20 = 1.0f;
+    static const CgsID kSoundId = 0x5950A10FD8889A40ui64;
+    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_frequency = Jitter(0.1f) * pitch * (float)params.m_sound->m_data->m_sampleRate;
+    params.m_priority = 3;
+    if (g_race.IsShowingReplay()) {
+        bool inCone = false;
+        for (int i = 0; i < g_numLocalRacers; i++) {
+            inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
+        }
+        if (inCone) {
+            params.m_maxDistance = 105.0f;
+            params.m_volume = params.m_volume * 0.85f;
+            g_soundMgr.m_player.Play(&params);
+            return;
+        }
+    }
+    params.m_maxDistance = 35.0f;
+    g_soundMgr.m_player.Play(&params);
 }

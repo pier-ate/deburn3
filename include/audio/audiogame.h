@@ -24,6 +24,7 @@ struct CVehicleSoundBanks
 struct CAudioGame1150
 {
     void Init();                        // 0x0014B3D0 (this=ESI)
+    void Release();                     // 0x0014CEC0 (this=EAX)
     char m_pad[0x1A90 - 0x1150];
 };
 struct CAudioGame1A90
@@ -55,6 +56,7 @@ struct CAudioGame
     CVehicleAudioSet *Vehicles() { return (CVehicleAudioSet *)m_vehicles; }
 
     void Init();                        // 0x0013E980 (this=EBX)
+    void Release();                     // 0x0013F1D0 (this=ESI)
 };
 
 // Reset to 0 by CAudioGame::Init when still -1 (0x003EC970, 0x003EC24C; not identified).

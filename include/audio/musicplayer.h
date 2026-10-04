@@ -11,6 +11,7 @@ class CMusicPlayer
 {
 public:
     void Init();                        // 0x153B00 (this in ESI; CAudioGame::Init)
+    void Func_153F80();                 // 0x153F80 (this in EDI; CAudioGame::Release)
     void Func_155330();                 // 0x155330 (this in EAX)
     bool IsIdle();                      // 0x153A20 (this in EAX)
     bool IsReady();                     // 0x153A40 (this in ESI)

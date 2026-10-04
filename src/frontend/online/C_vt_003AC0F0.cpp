@@ -6,6 +6,69 @@
 #include "frontend/online/screens_C_vt_003AC0F0.h"
 #include "frontend/online/screens_online_004.h"     // CloseEntryWidgets
 #include "frontend/fescreen.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/screenmgr.h"
+#include "net/netsession_min.h"
+#include "core/textbank.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"     // g_feTextHeap
+#include "cg1/unicode.h"
+
+// The fields OnlineFriendsActivate fills (COnlineScreen3AC0F0 keeps them as padding).
+struct CFriendsScreenView
+{
+    char     m_pad00[0xcf4];
+    UTF16   *m_names[10];               // +0xCF4 the persona names, 0x10 characters each
+    UTF16   *m_extra[10];               // +0xD1C
+    UTF16   *m_d44;                     // +0xD44 0x10 characters
+    UTF16   *m_d48;                     // +0xD48 0x20 characters
+};
+
+// FUNCTION: 0x000ab850 ?OnlineFriendsActivate@@YA_NPAX@Z (NONMATCHING all of it matches except the m_nameList count store (game: movzx eax,byte; mov [..+0xca6],ax then mov eax,esi; ours movzx cx,byte with mov eax,esi first) and the g_textBank load registers that follow (game ecx/edx/eax); tried: unsigned char/int/unsigned short/(unsigned short) count forms, pos/count store order)
+// Makes the friends screen the current one: text buffers for the persona list, the title widgets
+// and the first screen state (this=EAX, no stack arguments).
+bool OnlineFriendsActivate(void *screen)
+{
+    COnlineScreen3AC0F0 *self = (COnlineScreen3AC0F0 *)screen;
+    CFriendsScreenView *view = (CFriendsScreenView *)screen;
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = screen;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    int n = 0;
+    do {
+        UTF16 *text = g_feTextHeap;
+        g_feTextHeap += 0x10;
+        view->m_names[n] = text;
+        text = g_feTextHeap;
+        g_feTextHeap += 0x10;
+        view->m_extra[n] = text;
+        n++;
+    } while (n < 10);
+    UTF16 *text = g_feTextHeap;
+    g_feTextHeap += 0x10;
+    view->m_d44 = text;
+    text = g_feTextHeap;
+    g_feTextHeap += 0x20;
+    view->m_d48 = text;
+    for (int i = 0; i < g_fe_57C390; i++)
+        Utf8ToUnicode((const char *)&g_netSession + 0x9970 + (unsigned char)i * 16, view->m_names[i], 0x10);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+    self->Func_ACB90();
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    int count = g_fe_57C390;
+    self->m_nameList.count = count;
+    self->m_nameList.pos = 0;
+    self->m_state = COnlineScreen3AC0F0::STATE_0;
+    self->CloseWidgets();
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2AF]);
+    return true;
+}
 
 // FUNCTION: 0x000ab9c0 ?Slot0@COnlineScreen3AC0F0@@UAEXXZ
 // The per-frame state machine; only runs while the front end is in phase 5.
