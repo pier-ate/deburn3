@@ -90,7 +90,7 @@ inline void ScreenRefresh(bool flag, C_vt_003ABE0C *screen) { screen->Func_89DC0
 // stack, ret 4; screens_026 / C_vt_003ABF04).
 void Func_6B130();
 void __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen);
-void __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen);
+bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen);
 
 // 0xFEEE0 (src/net/net_017.cpp)
 bool NetAllPlayersFinished();

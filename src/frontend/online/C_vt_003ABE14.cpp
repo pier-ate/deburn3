@@ -5,6 +5,8 @@
 #include "frontend/online/screens_C_vt_003ABE14.h"
 #include "frontend/widgetmgr.h"
 #include "core/textbank.h"
+#include "frontend/online/onlinefe.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"
 
 // FUNCTION: 0x000af960 ?Slot0@COnlineScreen3ABE14@@
 void COnlineScreen3ABE14::Slot0()
@@ -54,6 +56,26 @@ void COnlineScreen3ABE14::CancelWait()
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
         break;
     }
+}
+
+// FUNCTION: 0x000afc00 (NONMATCHING only scheduling: orig hoists the load of g_promptButtons[2].first and `xor ecx,ecx` above the text branches, and orders `mov ecx,widget`/`push 2` and the scroll loads differently; frame, branch layout and calls match; 4th param is unused (pads the aligned entry); tried: branch order, open-coded buttons (2 orders), ternary text)
+void OnlineShowPrompt(bool online, int index, int mode, void *user)
+{
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    const unsigned short *text;
+    if (!online) {
+        if (mode == 6)
+            text = g_textBank->strings[0xBB];
+        else
+            text = g_textBank->strings[0xBA];
+    } else {
+        text = g_textBank->strings[0x2D];
+    }
+    FeSetPrompt(2, text, 0, false);
+    int scroll = g_widgetMgr.m_w4BF0.m_scroll;
+    if (index >= scroll && index < scroll + 9)
+        RawAt<int>(&g_widgetMgr.m_w4BF0, 0x11C + (index - scroll) * 0x30) = 0;
 }
 
 // FUNCTION: 0x000b0160 ?PollAccept@COnlineScreen3ABE14@@

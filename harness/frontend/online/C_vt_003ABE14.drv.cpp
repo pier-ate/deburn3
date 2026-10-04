@@ -40,7 +40,8 @@ void COnlineScreen3ABE14::State4()
 }
 void COnlineScreen3ABE14::Slot1() {}    // 0x20CD0, the shared empty function
 COnlineScreen3ABE14 g_screen6DF4;
-void (*volatile g_onlPinCb)(bool, void *);       // address taken by 0xB0270
+void (*volatile g_onlPinCb)(bool, void *);
+void (*volatile g_onlPinCb2)(bool, int, int, void *);       // address taken by 0xB0270
 
 // CancelWait is called by a flow state (0x6CBA3) whose frame is aligned.
 static void AlignedCaller1()
@@ -66,4 +67,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
         AlignedCaller2(n);
     // 0xB0270 takes the callback's address in aligned mode (R7c).
     ALIGN_TAKE(g_onlPinCb = &OnlineSetLeavePrompt);
+    ALIGN_TAKE(g_onlPinCb2 = &OnlineShowPrompt);
 }

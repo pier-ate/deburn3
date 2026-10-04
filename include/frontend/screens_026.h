@@ -42,6 +42,7 @@ struct CMaskScreenView
     bool PromptConfirm();               // 0x87C30
     bool PromptSelect();                // 0x87CB0
     void PromptCountdown();             // 0x88380 (this=EAX): counts the prompt down; ends it when everyone finished
+    void Func_887C0();                  // 0x887C0 (this=ESI): the countdown (115 s) ends the screen
     bool Func_87D30();                  // 0x87D30 (this=EAX; p49_hot: not decompiled)
 };
 
@@ -80,6 +81,9 @@ struct SSortRecord
     float m_key;
 };
 int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b);
+
+// 0x88170 (this on the stack, ret 4): the prompt poll of the mask screen.
+void __stdcall Func_88170(CMaskScreenView *view);
 
 // 0x88720: leaves the screen (phase 3), sound once.
 void Func_88720();

@@ -316,6 +316,7 @@ class C_vt_003AB570 : public CFeWidget       // size <= 0x40
     DECLARE_WIDGET_METHODS
 public:
     void Func_D6320(int a, int index, int c, int mode);   // 0xD6320 (this=EAX, a/index/c on the stack, mode=EBX, ret 0xC)
+    void BuildMilestoneTexts();                           // 0xD6250 (this=ECX): formats the ten milestone texts once
     struct CFeSpriteDef *m_0c;          // +0x0C (layer + 1)
     struct CFeSpriteDef *m_10;          // +0x10
 private:

@@ -15,9 +15,13 @@ const int g_modeTextIdsOff1[16] = { 5, 6 };
 const int g_modeTextIdsOff2[16] = { 7, 8 };
 const int g_modeTextIds3[16] = { 9, 10 };
 const int g_messageTextIds[16] = { 11, 12 };
+unsigned short *g_feTextHeap;
+extern const unsigned g_milestoneNeed[10] = { 2 };
+typedef void (C_vt_003AB570::*PFN_BuildMilestoneTexts)();
+PIN_METHOD(C_vt_003AB570, BuildMilestoneTexts, PFN_BuildMilestoneTexts);
 int g_modeArg[2];
 const unsigned short *volatile g_modeOut[2];
-void *volatile g_textEscape[] = { &g_textBank, &g_widget };
+void *volatile g_textEscape[] = { &g_textBank, &g_widget, &g_feTextHeap };
 const unsigned short *ModeTextOn(int index, int mode);
 const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 *widget);
 
@@ -25,6 +29,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CFeWidget *w = &g_widget;
     w->Release();
+    g_widget.BuildMilestoneTexts();
     g_modeOut[0] = ModeTextOn(g_modeArg[0], g_modeArg[1]);
     g_modeOut[1] = ModeTextOff(g_modeArg[0], g_modeArg[1], &g_widget);
 }

@@ -8,6 +8,11 @@
 #include "frontend/fesprite.h"
 #include "core/textbank.h"
 #include "core/conv.h"
+#include "cg1/unicode.h"
+#include "cg1/wstring.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"
+#include <stdio.h>
+extern const unsigned g_milestoneNeed[10];      // 0x0039DE4C total needed per milestone
 extern const int g_messageTextIds[];      // 0x0039E978 (hud/letterboxwidget.h)
 
 // Text-id tables in .rdata, one per mode (placeholder names, sizes unknown).
@@ -50,6 +55,34 @@ const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 
     C_vt_003AB570 *tmp2 = tmp1;
     tmp1 = widget;
     return (const unsigned short *)(tmp2);
+}
+
+// FUNCTION: 0x000d6250 (NONMATCHING two instructions swapped: orig loads the text id (g_modeTextIdsOn0[10+i]) before g_textBank->strings, ours the strings pointer first; tried: id local, bank local, strings local, index order, pointer base; needs PIN_METHOD for this=ECX in the driver)
+// Formats the ten milestone texts (text id of the list at g_modeTextIdsOn0 + 10, the needed amount
+// as its argument) into one block of the text heap, once.
+void C_vt_003AB570::BuildMilestoneTexts()
+{
+    const unsigned short **slots = (const unsigned short **)((char *)this + 0x18);
+    if (*slots)
+        return;
+    UTF16 *text = g_feTextHeap;
+    g_feTextHeap += 0x400;
+    *(UTF16 **)((char *)this + 0x14) = text;
+    for (int i = 0; i < 10; i++, slots++) {
+        *slots = text;
+        int textId = g_modeTextIdsOn0[10 + i];
+        const UTF16 *format = g_textBank->strings[textId];
+        char number[0x20];
+        struct { UTF16 empty[0x1E]; const UTF16 *str; } t;
+        t.str = 0;
+        sprintf(number, "%d", g_milestoneNeed[i]);
+        Utf8ToUnicode(number, t.empty, 0x1E);
+        WStrFormat(text, format, t.str ? t.str : t.empty, 0, 0, 0);
+        int length = 0;
+        while (text[length])
+            length++;
+        text += length + 1;
+    }
 }
 
 // FUNCTION: 0x000d65b0

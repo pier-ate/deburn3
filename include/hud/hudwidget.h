@@ -104,6 +104,7 @@ struct CHudView
     // (render/eatrax.h, whose CFont clashes with this header's). MERGE ITEM: forward it once the two
     // CFonts are one.
     void        Render(int firstPool, int count);
+    void        Reset();                // 0x001C66F0 (this=EAX; CSpriteView::Reset, render/eatrax.h)
     // The 2D library's methods on this object (src/cg1/render2d/render2d_006.cpp):
     // CFeTexDict::Alloc 0x001C6850 (this=ECX, pool=EAX, parent on the stack, ret 4) and
     // CFeTexDict::Free 0x001C68C0 (spr=EAX, pool=ECX, this on the stack, ret 4).
@@ -142,6 +143,8 @@ struct CHudPlayer
     void  Update(float dt);                                     // 0x00053970 (this=EAX, ret 4; hud_009)
     void  SetWidgetsFade(float t);                              // 0x00053A10 (this=EDI, ret 4; hud_009)
     void  FreeSprites();                                        // 0x00053B70 (this=EDI; hud_009)
+    void  ResetView();                                          // 0x000538B0 (this=EDI; hud_009): frees the sprites, rescales the view to the safe area, state 5/6
+    void  SetRoot(CVec2 *pos, CVec2 *size);                     // 0x00053AA0 (hud_009)
 };
 typedef char CheckSize_CHudPlayer[sizeof(CHudPlayer) == 0x70 ? 1 : -1];
 

@@ -309,6 +309,46 @@ void CMaskScreenView::PromptCountdown()
         prompt->Func_CD190((const unsigned short *)m_44);
 }
 
+// FUNCTION: 0x00088170
+void __stdcall Func_88170(CMaskScreenView *view)
+{
+    if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
+        Func_88720();
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 5) {
+        view->m_38 = 0;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    }
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 4) {
+        g_fe_557A68 = 0x42;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
+    }
+}
+
+// FUNCTION: 0x000887c0
+void CMaskScreenView::Func_887C0()
+{
+    if (!NetAllPlayersFinished())
+        return;
+    m_3c += g_audio4AE1FC;
+    if (m_3c > 115.0f) {
+        if ((m_mask & 0x200000ui64) == 0x200000ui64) {
+            Func_88720();
+            return;
+        }
+        if (m_4a) {
+            g_fe_557A6C = g_onlinePlayers[4].m_pad00[0];
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+        }
+    }
+}
+
 // FUNCTION: 0x000892f0
 int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b)
 {

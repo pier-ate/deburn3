@@ -8,6 +8,8 @@
 #include "frontend/fescreen.h"
 #include "gamemodes/modec.h"
 #include "audio/soundmgr.h"
+#include "frontend/feheap.h"
+#include "frontend/C_vt_003AC150.h"
 
 static inline int RowKey(const SOnlineBoardRow &row) { return *(const int *)&row.m_pad30[4]; }
 
@@ -253,6 +255,112 @@ void COnlineScreen3ABF84::ResetDetail(const COnlinePlayerInput *player)
         SetMask(mask);
         RawAt<int>(this, 0x24) = 0;
     }
+}
+
+// FUNCTION: 0x0008b0b0
+// The countdown (115 s) ends the screen when every player is ready (state 0x41 via BoardShow2, or
+// the confirm state 1 with the pad of the active player).
+void COnlineScreen3ABF84::Func_8B0B0()
+{
+    if (!AllPlayersReady())
+        return;
+    RawAt<float>(this, 0x28) += g_audio4AE1FC;
+    if (RawAt<float>(this, 0x28) > 115.0f) {
+        if ((RawAt<unsigned __int64>(this, 0x38) & 0x200000ui64) == 0x200000ui64) {
+            BoardShow2();
+            return;
+        }
+        g_fe_557A6C = g_onlinePlayers[4].m_pad00[0];
+        g_fe_557A68 = 1;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
+    }
+}
+
+// FUNCTION: 0x0008b210 (NONMATCHING frame and calls match; the register allocation of the heap-layer stores differs: orig loads g_feHeapLayers into EDX before shl ECX and indexes [ecx+edx]/[eax+ecx], ours [edx+ecx]/[eax+edx] and schedules the movsx/flag loads later; tried: layers pointer local, m_layer read inline, store order, SS_R7B + CVec4 stand-ins)
+// Opens the board screen with the widget mask `mask`: empties the first six rows, sets the caption
+// and starts the fade-in.
+bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
+{
+    CVec4 aligned16;                    // dead: the game's frame is 16-aligned (and esp,-16)
+    ((COnlineScreen3ABF84 *)screen)->Open(mask);
+    for (int i = 0; i < 6; i++) {
+        g_onlineBoard[i].m_used = 0;
+        *(int *)&g_onlineBoard[i].m_pad30[4] = 0;
+    }
+    g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0x241]);
+    g_widgetMgr.m_w0A7C.Refresh();
+    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    int layer = fader.m_layer;
+    fader.m_64 = g_feFlag_55927D;
+    fader.m_active = true;
+    fader.m_0B = false;
+    fader.m_style = 8;
+    fader.m_fade = -1.0f;
+    fader.m_fadeTime = -1.0f;
+    fader.m_68 = false;
+    g_feHeapLayers[layer + 2].mode = 16;
+    g_feHeapLayers[layer + 1].mode = 8;
+    if (fader.m_64) {
+        fader.Start(0);
+        fader.Update();
+    }
+    BoardShow(screen);
+    return true;
+}
+
+// FUNCTION: 0x0008b370 (NONMATCHING branch layout: orig pushes ESI before the a[1] split and shares the return blocks (jne to the common test, bl holds b[3]/b[2]); ours threads the jumps and pops without ESI; tried: nested if/else vs two ifs, typed struct, ge/le operand order)
+// qsort callback of the board: empty rows last, then the flagged rows (descending +0x10, descending
+// score, ascending +0x14), the second-flag rows by float key, the rest by score.
+int __cdecl CompareBoardRows(const void *pa, const void *pb)
+{
+    const char *a = (const char *)pa;
+    const char *b = (const char *)pb;
+    if (!b[0])
+        return -1;
+    if (!a[0])
+        return 1;
+    if (a[1] && !b[1])
+        return 1;
+    if (b[1] && !a[1])
+        return -1;
+    if (a[1]) {
+        if (*(int *)(a + 0x10) < *(int *)(b + 0x10))
+            return 1;
+        if (*(int *)(a + 0x10) > *(int *)(b + 0x10))
+            return -1;
+        if (*(int *)(a + 0x2C) < *(int *)(b + 0x2C))
+            return 1;
+        if (*(int *)(a + 0x2C) > *(int *)(b + 0x2C))
+            return -1;
+        if (*(int *)(a + 0x14) < *(int *)(b + 0x14))
+            return -1;
+        if (*(int *)(a + 0x14) > *(int *)(b + 0x14))
+            return 1;
+        return 0;
+    }
+    if (a[3]) {
+        if (!b[3])
+            return -1;
+        if (*(float *)(b + 8) > *(float *)(a + 8))
+            return -1;
+        return 1;
+    }
+    if (b[3])
+        return 1;
+    if (a[2]) {
+        if (!b[2])
+            return 1;
+    } else if (b[2]) {
+        return -1;
+    }
+    if (*(int *)(a + 0x2C) < *(int *)(b + 0x2C))
+        return 1;
+    if (*(int *)(a + 0x2C) > *(int *)(b + 0x2C))
+        return -1;
+    return 0;
 }
 
 // FUNCTION: 0x0008b300 (NONMATCHING the game has `push ebp; and esp,-8; push ecx` (alignment mode inherited from callees), ours has no frame and tail-jumps BoardApply; matches in the harness with a dead named `CVec2` local; tried: aligned locals in all callee stand-ins, aligned caller helpers in the driver)

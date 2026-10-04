@@ -20,6 +20,7 @@ class CHudWidget3AB32C : public CHudWidget
 {
 public:
     virtual void Update(float dt);      // 0x0004EEE0 (this=ECX, ret 4)
+    virtual void SetFade(float t, bool fadeIn, int state, int prevState);   // 0x0004EF50 (this=ECX, ret 0x10)
 
     CHudSprite    *m_spriteB;           // 0x20
     CHudSprite    *m_spriteA;           // 0x24

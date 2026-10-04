@@ -35,6 +35,7 @@ public:
     void ApplyIncrease(int arg);
     void PollPromptsReady();            // 0x8AA40 (this EAX): answer 4 starts the 20 s countdown prompt
     void PollCountdown();               // 0x8AB50 (this EAX): answer 1 accepts, else counts the timer down
+    void Func_8B0B0();                  // 0x8B0B0 (this ESI): the countdown (115 s) ends the screen
     void PollPrompts();                 // 0x8A940 (this EAX): the board's two prompts (answer 5 re-opens the mask, 4 leaves)
     char m_pad04[0x50 - 0x04];
 };

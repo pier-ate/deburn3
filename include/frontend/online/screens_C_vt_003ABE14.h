@@ -29,4 +29,8 @@ typedef char CheckSize_COnlineScreen3ABE14[sizeof(COnlineScreen3ABE14) == 0x2c ?
 // the lobby's handler slot (0x57C2BC) by 0xB0270.
 void OnlineSetLeavePrompt(bool variant, void *user);    // cb(ok, user) of the buddy client (R7c)
 
+// 0xAFC00 (cdecl callback, no direct callers): shows the two-button prompt 2 (the texts 0x2D, or
+// 0xBB / 0xBA by `mode`) and clears the mark of the roster row `index` when it is visible.
+void OnlineShowPrompt(bool online, int index, int mode, void *user);
+
 #endif

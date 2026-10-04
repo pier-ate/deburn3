@@ -198,6 +198,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     v->PromptSelect();
     v->Func_87D30();
     Func_88720();
+    Func_88170(v);
+    v->Func_887C0();
     v->PromptCountdown();
     CScreenItemI14 *s = &g_screenA4;
     s->Slot0();
