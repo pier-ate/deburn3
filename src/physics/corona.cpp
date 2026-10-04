@@ -5,6 +5,7 @@
 #include "app/racetask.h"
 #include "render/graphicsmgr.h"
 #include "core/conv.h"
+#include "audio/trackaudio.h"
 
 // 0x17E490 (EAX = return slot, EDX = placement): a direction derived from a placement; the
 // callers need it as a vector. Not yet decompiled.
@@ -81,4 +82,14 @@ void CCoronaFx::Render(int view)
         if ((&g_hudHidden)[view * 0x27E0])
             ((CScrapeMgr *)scrapeMgr)->Render();
     }
+}
+
+// FUNCTION: 0x00186bb0
+// Plays the hit sound for a car at its anchor, and for types 3 and 5..6 also runs the second effect.
+void SFxHitCar::HitSound(int type, int arg)
+{
+    CVec4 pos = m_vecs->v30;
+    g_trackAudio.Func_14E510(type, &pos, 1, m_194);
+    if (type == 3 || (type > 4 && type <= 6))
+        Func_187E40(arg, &g_fxTable60DFD0);
 }

@@ -2673,3 +2673,13 @@ address,name,kind,convention,confidence,source,notes
 0x0010DD20,CSlotCar::Func_10DD20,function,custom(this=EBX eax ecx ret 8),low,p34_veh,per-slot-car update called by 0x10DCA0 (not decompiled; 0x7df bytes)
 0x001066A0,CPlayerCar::VelocityAt,function,custom(this=ECX out=EAX ret 4),medium,p34_veh,m_B0 + m_D0 x (p - pos)
 0x00106630,Func_106630,function,custom(eax=car),medium,p34_veh,removes component of m_E0 along matrix row 2
+0x00186BB0,SFxHitCar::HitSound,func,"this=EDI,type=ESI,arg stack ret 4",likely,p35_phys,plays track-audio hit sound via 0x14E510; types 3,5,6 also call 0x187E40
+0x0014E510,CTrackAudio::Func_14E510,func,"pos=EAX,idx=ECX,this+2 stack ret 0xC",likely,p35_phys,hit sound player (per-index table at this+0x190+idx*0x18)
+0x00187E40,SFxHitCar::Func_187E40,func,"this=EAX,2 stack ret 8",likely,p35_phys,not decompiled; realigns stack
+0x0012E450,CPartDyn::Func_12E450,func,"this=ESI bool",likely,p35_phys,band check on m_148 against model +0xE8/+0x1A8 mixes
+0x0012C5F0,CPartDyn::Func_12C5F0,func,"this=ESI",likely,p35_phys,latches pose flag bits (+0x1016) from 0x12C3F0 lookups > 0.3
+0x0012C3F0,CPartDyn::Func_12C3F0,func,"this=EAX,1 stack ret 4",likely,p35_phys,not decompiled; returns index byte
+0x00129770,CPartDyn::Func_129770,func,"this=ECX bool",likely,p35_phys,not decompiled
+0x0012D280,EdgeDots,func,"a=EAX,b=ECX,c=EDX,2 stack ret 8",likely,p35_phys,out=dot(b-a,norm(c-a)) yz; outNeg=len-out
+0x001292B0,ClampToBounds,func,"result slot=EAX,2 stack caller-pop",likely,p35_phys,min(bounds[0],max(bounds[1],v)) SSE asm
+0x0012F9B0,AddHit,func,"dir=EDI,hits=ESI,2 stack ret 8",likely,p35_phys,writes impact into first free (time<=0) or smallest-time slot of 4 at +0x80 stride 0x30

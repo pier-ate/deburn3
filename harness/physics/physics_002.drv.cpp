@@ -20,8 +20,21 @@ static __declspec(noinline) void CallPartPos(CPartFx *fx, int part, CVec4 *out)
     *out = fx->PartPos(part);               // 0x128d5a: push edi(this); mov edx,esi; lea eax,[..]
 }
 
-extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n)
+CVec4 g_dA, g_dB, g_dC, g_dOut;
+float g_dF1, g_dF2;
+static __declspec(noinline) void CallDyn(CPartDyn *p, float t, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
 {
+    if (p->Func_12E450())                   // 0x12e52e: mov esi,edi; call; test al,al
+        g_sinkI++;
+    p->Func_12C5F0();                       // 0x12eb7c: mov esi,edi; call
+    EdgeDots(pa, pb, pc, &g_dF1, &g_dF2);     // 0x12e665
+    g_dOut = ClampToBounds(&g_dA, bounds);  // 0x129340 / 0x12dba6
+    AddHit(p->m_150, p, &p->m_140, t);      // 0x12feba: edi = dir, esi = this
+}
+
+extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n, CPartDyn *dyn, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
+{
+    CallDyn(dyn, t, bounds, pa, pb, pc);
     fx->MarkPart(id);                       // 0x129f97: esi = this, edi = id, both reused after
     g_fp2();
     g_sinkI += id;

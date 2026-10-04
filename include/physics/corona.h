@@ -74,4 +74,17 @@ struct CCoronaFx
     void Func_1871E0(SFxCar *car);      // this=ECX, ret 4 (not yet decompiled)
 };
 
+// ---- added by batch p35_phys: the car record as the hit-sound path sees it ----
+struct SFxCarVec30 { char pad00[0x30]; CVec4 v30; };       // +0x30 a position/direction
+struct SFxHitCar
+{
+    char         pad000[0x194];
+    float        m_194;                 // +0x194 intensity
+    char         pad198[0x204 - 0x198];
+    SFxCarVec30 *m_vecs;                // +0x204
+    void HitSound(int type, int arg);   // 0x186BB0 (this=EDI, type=ESI, arg on the stack, ret 4)
+    void Func_187E40(int arg, const void *tbl);   // 0x187E40 (this=EAX, ret 8; not yet decompiled)
+};
+extern char g_fxTable60DFD0;            // 0x0060DFD0
+
 #endif

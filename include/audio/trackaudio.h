@@ -69,6 +69,7 @@ struct CTrackAudio
     void Func_14DB50(const CVec4 *pos, void *x, int zero);      // this=EAX, ret 0xC
     void Func_14D8A0(const CVec4 *pos, void *x, int zero);      // this=EAX, ret 0xC
     void Func_14EB00(const CVec4 *pos, float t);                // this=EAX, pos=EDX, t=XMM0
+    void Func_14E510(int idx, const CVec4 *pos, int one, float f);   // 0x14E510 pos=EAX, idx=ECX, this on the stack, ret 0xC
     void Func_14ECB0(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0 (play at pos; physics_002 callers)
     void Func_14FC80(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
     void Func_14FE60(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0

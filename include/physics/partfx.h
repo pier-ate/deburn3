@@ -64,4 +64,44 @@ struct CPartFx
 // 0x128FE0 (this=EDI, part=ESI, caller-pop): pose[part + 0x14] = model->mats[part] * pose[part + 0x1C].
 void PosePart(CPartFx *fx, int part);
 
+// ---- added by batch p35_phys: the dynamics view of the same object (0x12C5F0, 0x12E450, 0x12F9B0..) ----
+// MERGE ITEM: fold into CPartFx.
+struct SPartHitSlot                     // 0x30 bytes, four at CPartDyn +0x80
+{
+    CVec4         pos;                  // +0x00
+    CVec4         dirTime;              // +0x10 xyz = direction, w (+0x1C) = time left (<= 0 = free)
+    unsigned char kind;                 // +0x20
+    char          pad21[0x0F];
+};
+struct SPartModelDyn { char pad00[0xE8]; float m_e8; char pad0EC[0x1A8 - 0xEC]; float m_1a8; };
+struct SPartPoseDyn  { char pad00[0xF90]; float m_f90[32]; char pad1010[6]; unsigned char m_1016; };
+struct SPartSrc      { char pad00[0x168C]; CVec4 *m_168c; char pad1690[0x16B6 - 0x1690]; unsigned char m_16b6; };
+struct SPartOwner    { char pad00[0x40]; SPartSrc *m_40; };
+
+struct CPartDyn
+{
+    char           pad00[0x10];
+    SPartOwner    *m_owner;             // +0x10
+    SPartPoseDyn  *m_pose;              // +0x14
+    SPartModelDyn *m_model;             // +0x18
+    char           pad1C[0x80 - 0x1C];
+    SPartHitSlot   m_hits[4];           // +0x80
+    CVec4          m_140;               // +0x140 (z = +0x148)
+    float          m_150[3];            // +0x150 (y = +0x154)
+
+    bool          Func_129770();                                        // this=ECX (not yet decompiled)
+    bool          Func_12E450();                                        // 0x12E450 (this=ESI)
+    void          Func_12C5F0();                                        // 0x12C5F0 (this=ESI)
+    unsigned char Func_12C3F0(const CVec4 *v);                          // this=EAX, ret 4 (not yet decompiled)
+};
+
+// 0x12F9B0 (dir=EDI, hits=ESI, pos and t on the stack, ret 8): free function, as `this` would not take ESI.
+void __stdcall AddHit(const float *dir, CPartDyn *hits, const CVec4 *pos, float t);
+
+// 0x12D280 (a=EAX, b=ECX, c=EDX, ret 8): *out = dot(b-a, normalise(c-a)) over y,z; *outNeg = |c-a| - *out.
+void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *out, float *outNeg);
+
+// 0x1292B0 (result slot=EAX, args on the stack, caller-pop): v clamped to bounds[0] (upper) / bounds[1] (lower).
+CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds);
+
 #endif

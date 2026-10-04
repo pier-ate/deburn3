@@ -5,6 +5,7 @@
 #include "render/graphicsmgr.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "audio/trackaudio.h"
 
 static void (*volatile g_fp)();
 CViewCamera *g_currentView;                 // 0x004D6520
@@ -13,6 +14,29 @@ CGraphicsManager g_graphicsManager;         // 0x004D6170
 bool g_hudHidden;                           // 0x0073BACA
 void *volatile harness_escape[] = {&g_fx, &g_currentView, &g_graphicsManager, &g_hudHidden};
 volatile int g_s1, g_s2, g_s3;
+CTrackAudio g_trackAudio;                   // 0x0040F270
+char g_fxTable60DFD0;                       // 0x0060DFD0
+void *volatile harness_escape2[] = {&g_trackAudio};
+// 0x14E510: pos=EAX, idx=ECX, this and two more dwords on the stack, ret 0xC.
+void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, int one, float f)
+{
+    CONV_STACK_THIS(); CONV_STACK(one); CONV_STACK(f);
+    g_s2 = (int)pos->x << idx;
+    g_s1 = m_randA;
+    g_fp();
+    g_s2 += one + (int)f;
+}
+// 0x187E40: this=EAX, two stack dwords, ret 8; realigns the stack.
+void SFxHitCar::Func_187E40(int arg, const void *tbl)
+{
+    CONV_STACK(arg); CONV_STACK(tbl);
+    CVec4 v;
+    v.x = m_194;
+    g_s3 = (int)&v + arg + (int)tbl;
+    g_fp();
+    g_s3 += (int)v.x;
+}
+
 typedef void (CCoronaFx::*PFN_1871E0)(SFxCar *);
 PFN_1871E0 volatile harness_pin_1871E0 = &CCoronaFx::Func_1871E0;
 
@@ -72,8 +96,9 @@ void CScrapeMgr::Render()
     g_s3 += m_8B14 + a + b;
 }
 
-extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view)
+extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg)
 {
+    hc->HitSound(tbl[0], arg);  // 0x183ada: esi = byte table lookup, edi = car
     ArmTimer(t);                // 0x16847e: mov eax,0x5a9a00 (a record inside g_fx)
     g_fx.ClearLists();          // 0x1ae4a4
     g_fx.ResetAnchor();         // 0x1ae474

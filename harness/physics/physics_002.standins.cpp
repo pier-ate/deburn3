@@ -29,3 +29,33 @@ void CPartFx::Func_12A8B0(int a, int b, int c, int d, float e)
     g_fp();
     m_pose = 0;
 }
+
+// ---- p35_phys ----
+CVec4 g_p35v;
+// 0x129770: this=ECX, no stack arguments, returns bool.
+bool CPartDyn::Func_129770()
+{
+    g_p2a = 1 << (int)this;
+    g_p2b = (int)m_model;
+    g_fp();
+    return g_p2b != 0;
+}
+// 0x12C3F0: this=EAX, one stack dword, ret 4; realigns the stack (a CVec4 local). A leaf using
+// xmm0-xmm4 only (the caller keeps its 0.3 constant in xmm5 across the call).
+CVec4 g_p35a, g_p35b, g_p35c, g_p35d, g_p35e;
+unsigned char CPartDyn::Func_12C3F0(const CVec4 *v)
+{
+    CONV_STACK(v);
+    g_p2a = (int)m_owner->pad00;
+    CVec4 loc;
+    loc = *v;
+    __m128 a = _mm_mul_ps(loc.v, g_p35a.v);
+    __m128 b = _mm_mul_ps(a, g_p35b.v);
+    __m128 c = _mm_add_ps(b, g_p35c.v);
+    __m128 d = _mm_sub_ps(c, g_p35d.v);
+    __m128 e = _mm_mul_ps(d, _mm_add_ps(a, g_p35e.v));
+    g_p35v.v = _mm_add_ps(_mm_add_ps(e, c), _mm_mul_ps(b, d));
+    float f;
+    _mm_store_ss(&f, g_p35v.v);
+    return (unsigned char)(int)f;
+}
