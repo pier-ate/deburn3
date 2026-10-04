@@ -13,7 +13,7 @@ The file has five parts:
 
 The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `docs/README.md`).
 
-## Current status (2026-10-05, early)
+## Current status (2026-10-05, morning)
 
 | Phase | State |
 |---|---|
@@ -27,23 +27,22 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness (full run, 2026-10-05, +3 since: C_vt_003AC6F8) | 1,844 / 4,358 | 42.3% |
-| Bytes matching in the harness | 236,821 / 1,755,448 | 13.5% |
-| Functions attempted | 2,451 / 4,358 | 56.2% |
-| Attempted functions that match | 1,841 / 2,451 | 75.1% |
+| Functions matching in the harness (full run, 2026-10-05 morning) | 2,006 / 4,358 | 46.0% |
+| Bytes matching in the harness | 265,485 / 1,755,448 | 15.1% |
+| Functions attempted | 2,728 / 4,358 | 62.6% |
+| Attempted functions that match | 2,006 / 2,728 | 73.5% |
 | Annotated as matching but failing the harness (DRIFT) | 0 (the last 3 cleared 2026-10-05) | |
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
-| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-05) | 1,414 / 2,451 annotated | 57.7% |
+| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-05 morning) | 1,577 / 2,728 annotated | 57.8% |
 | Symbols in `config/symbols.csv` | about 2,488 rows | |
 
 **Proof status:** the relink from extracted code is proven byte-identical, both from blobs and with every relocation recomputed by the linker (target SHA-1 `2b25b18c…`). Harness matches of decompiled source are evidence only: nothing in `src/` is proven until the final full-link SHA-1.
 
 ## Active work
 
-- **Small frontend batches p122/p123 and onwards** (Sonnet, 8 functions ≤0x100). Game and physics are paused.
-- **Permuter batch 9** (`--all-nonmatching --jobs 10 --time-per 150`, log `build/permuter/batch9.log`).
+- **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
 
@@ -148,6 +147,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 | 10-04 | | 1,712 / 2,261 | 39.3% | 12.2% | esc7–14, hot callees, permuter batches 1–7 |
 | 10-04 night | | 1,759 / 2,315 | 40.4% | 12.7% | after the reboot: esc15–16, p46–p58, permuter |
 | 10-05 early | | 1,841 / 2,451 | 42.2% | 13.5% | esc17, p59–p84 fresh mid-size rotation, permuter |
+| 10-05 morning | | 2,006 / 2,728 | 46.0% | 15.1% | overnight p85–p128 (subsystem rotation, then small frontend batches) |
 
 ### 2026-10-04 (evening, after the reboot)
 
@@ -172,6 +172,9 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Full run, 2026-10-05 morning: 2,006 / 4,358 harness (46.0%, +165 overnight), ltcgfull 1,577 / 2,728 (+163).** 0 DRIFTs, 0 ERRORs.
+- **The permuter was dead all night.** Batch 9 crashed on its first function at 22:55 on 2026-10-04: a PermissionError on a best.cpp that a process from the killed batch 8 still held. Since then write() retries and falls back to a sibling name, and batch mode records any per-function exception instead of exiting. Restarted as batch 10 (150 s per function). Process note: check the log age at every integration (saved to memory).
+- **Small frontend batches p122–p128:** p122 4/8, p123 3/6 (0x8E800 is not a function, just the shared epilogue of 0x8E0C0), p124 7/8 (C_vt_003AB4E0 18/18), p125 3/8, p126 2/8, p127 3/8, p128 3/6. Yields are falling now that the easiest small frontend functions are done.
 - **Small frontend batches (8 functions ≤0x100 each), p118–p121: 25 of 32.**
   - p118: 7/8.
   - p119: 5/8.
