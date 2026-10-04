@@ -47,15 +47,14 @@ void CMusicStream::Resume() { g_mpSink = m_state; g_mpFp(); }
 void CMusicPlayer::Func_153230() { g_mpSink = m_state; g_mpFp(); }
 // 0x1543B0: this=ESI (two uses after the opaque call).
 void CMusicPlayerImpl::Func_1543B0() { g_mpFp(); g_mpSink = m_flags618; g_mpSink = m_615; }
-// 0x1535C0: this=EAX, preset=EDX, song/mode on the stack (ret 8).
-void CMusicPlayerImpl::Func_1535C0(const CMusicPreset *preset, int song, int mode)
+// 0x155D20: id=EAX, this=ECX, song/mode on the stack (ret 8).
+bool CMusicStream::Play(const CMusicSongId *id, int song, int mode)
 {
     CONV_STACK(song);
     CONV_STACK(mode);
-    g_mpSink = m_54c;
-    g_mpSink = preset->count;
+    g_mpSink = id->m_soundtrack << (int)this;
     g_mpFp();
-    g_mpSink = song + mode;
+    return song != mode;
 }
 extern "C" HRESULT WINAPI IDirectSoundStream_Pause(LPDIRECTSOUNDSTREAM s, DWORD p)
 { g_mpSink = p + 1; g_mpFp(); return (HRESULT)s + 4; }
@@ -159,3 +158,25 @@ void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, int kind, 
 
 // 0xE2780: this=EAX, returns the CgsID in EDX:EAX.
 CgsID C_vt_003AB4D0::CurrentTrack() { g_mpSink = m_isVehicle; g_mpFp(); return g_mpTrack; }
+
+// 0x1537C0: this=EDI, song=EAX; returns nothing, clobbers like a call.
+void CMusicPlayerImpl::Func_1537C0(int song)
+{
+    g_mpSink = song;
+    int t = g_mpSink;
+    g_mpFp();
+    g_mpSink = m_54c + t;
+    g_mpSink = m_548 + t;
+    g_mpFp();
+    g_mpSink = m_554 + t;
+    g_mpSink = m_54c + t;
+    g_mpSink = t;
+}
+
+// 0x1551E0: path on the stack (ret 4), no register inputs.
+void __stdcall Func_1551E0(char *path)
+{
+    CONV_STACK(path);
+    g_mpEscape = path;
+    g_mpFp();
+}

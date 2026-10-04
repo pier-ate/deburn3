@@ -51,6 +51,7 @@ struct CAmbientSlot
 {
     void Release();                     // 0x00147700 (this=EDI)
     void Reset();                       // 0x00146DD0 (this=ESI): drops the slot's voice and defaults its parameters
+    void UpdateVoice(float param);      // 0x00147DF0 (this=EDX, ret 4): hands the slot's car state to 0x146530
 
     int           m_00;                 // +0x00
     char          m_04[0x10 - 0x04];
@@ -61,6 +62,10 @@ struct CAmbientSlot
     float         m_level;              // +0x18
     char          m_1c[0x130 - 0x1C];
 };
+
+// 0x00146530 (all seven on the stack, ret 0x1C, realigns the stack; not yet decompiled): per-slot voice update.
+struct CVec4;
+void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30, const CVec4 *vel, void *pos, void *owner90, int arg);
 
 // The voice part of an ambient slot (CAmbientSlot +0x10, 0x00147828 passes &slot.m_voice).
 struct CAmbientVoice

@@ -201,6 +201,30 @@ CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
     return (CSound *)(entries + mid * 16);
 }
 
+// RenderWare audio (cdecl, outside LTCG; placeholder names).
+extern "C" void RwVoiceSetChannelLevel(void *voice, int channel, float level);   // 0x001F5A10
+extern "C" void RwVoiceSetMixFlag(void *handle, int flag);                       // 0x001FACB0
+
+// FUNCTION: 0x001cd0d0
+void CVoice::SetMixLevels(float a, float b, float c, float d, float e, float f, int flag)
+{
+    struct Raw { char pad00[8]; void *voice; struct Snd { char pad[0x64]; void *mix; } *snd; char pad10[0x28]; unsigned char ch[6]; };
+    Raw *r = (Raw *)this;
+    RwVoiceSetChannelLevel(r->voice, r->ch[0], a);
+    RwVoiceSetChannelLevel(r->voice, r->ch[1], b);
+    RwVoiceSetChannelLevel(r->voice, r->ch[2], c);
+    RwVoiceSetChannelLevel(r->voice, r->ch[3], d);
+    RwVoiceSetChannelLevel(r->voice, r->ch[4], e);
+    RwVoiceSetChannelLevel(r->voice, r->ch[5], f);
+    void *mix = r->snd->mix;
+    if (mix) {
+        if ((char)flag)
+            RwVoiceSetMixFlag(mix, 1);
+        else
+            RwVoiceSetMixFlag(mix, 0);
+    }
+}
+
 // FUNCTION: 0x001ccda0
 void CVoice::Stop()
 {

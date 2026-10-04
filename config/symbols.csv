@@ -3282,3 +3282,16 @@ address,name,kind,convention,confidence,source,notes
 0x00113960,Func_113960,function,stdcall ret8 aligned,low,p86_veh,callee of 0x113890; not decompiled
 0x00109190,Func_109190,function,custom(this=eax;xmm0;xmm1;stack ret4),medium,p86_veh,CVehicle 3-float tuning setter
 0x0041A4EC,g_hevyTuning,data,float[3],medium,p86_veh,heavy-car tuning triple (c,b,a) read by 0x1203A0
+0x00171650,C_vt_003B1204::Slot8,function,thiscall,high,p88_ai,virtual slot 8; ret 4 bool restart
+0x001744F0,AILaneRight2,function,custom(eax=i;esi=view;edi=out),medium,p88_ai,right vector of lane link; returns true if link ends distinct
+0x00174580,AILaneRight3,function,custom(eax=i;esi=view;edi=out),medium,p88_ai,negated AILaneRight2
+0x001748D0,CAILaneView::SegLength,function,custom(ecx=this;eax=i),high,p88_ai,flat (y=0) length of lane link i
+0x001781C0,CAIPlanner::PointAlong,function,custom(edi=this;esi=node)+ret 8,high,p88_ai,point dist*len along current link
+0x00178100,CAIPlanner::SetAheadPoint,function,custom(eax=this;esi=node)+ret 4,high,p88_ai,clamp 0.4..0.6 of DistanceToCarSegFwd then PointAlong into +0x200
+0x001F5A10,RwVoiceSetChannelLevel,function,cdecl,medium,p89_aud,(voice;channel byte;float level) called 6x by CVoice::SetMixLevels
+0x001FACB0,RwVoiceSetMixFlag,function,cdecl,medium,p89_aud,(handle;flag) called by CVoice::SetMixLevels
+0x00146530,AmbientSlotUpdate,function,stdcall,medium,p89_aud,7 stack args ret 0x1C; realigns stack; called by CAmbientSlot::UpdateVoice
+0x00147DF0,CAmbientSlot::UpdateVoice,function,thiscall-EDX,medium,p89_aud,this=EDX float on stack ret 4
+0x001551E0,Func_1551E0,function,stdcall,low,p89_aud,path on stack ret 4
+0x001537C0,CMusicPlayerImpl::Func_1537C0,function,custom-EAX-EDI,low,p89_aud,song=EAX this=EDI
+0x00155590,CMusicPlayerImpl::Func_155590,function,thiscall-stack,medium,p89_aud,b=ECX a=EAX path/this on stack ret 8

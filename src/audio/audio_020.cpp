@@ -124,6 +124,24 @@ void __stdcall BuildTrackBankPath(CgsID track, char *path)
             g_bankRegion[GetTrackRegion(FindTrackIndex(track))], g_bankExt);
 }
 
+// FUNCTION: 0x00155590
+void CMusicPlayerImpl::Func_155590(int *b, int *a, char *volatile path)
+{
+    CONV_STACK_THIS();
+    CgsID track = *(CgsID *)&g_raceState.f0c;
+    if (g_race.IsShowingReplay()) {
+        LoadTrackBank(b, a, track, path, 1, 0);
+        return;
+    }
+    if (g_rand4A1BE0.Int() & 1) {
+        Func_1551E0(path);
+        *b = 0;
+        *a = 0;
+        return;
+    }
+    LoadTrackBank(b, a, track, path, 0, 0);
+}
+
 // FUNCTION: 0x00155630
 void CMusicPlayerImpl::PickTrackBank(int *a, char *path, int *b)
 {
@@ -140,6 +158,30 @@ void CMusicPlayerImpl::PickTrackBank(int *a, char *path, int *b)
         return;
     }
     LoadTrackBank(b, a, track, path, 1, 1);
+}
+
+// FUNCTION: 0x001535c0
+bool CMusicPlayerImpl::Func_1535C0(const CMusicPreset *preset, int song, int mode)
+{
+    CMusicPreset *dest = (CMusicPreset *)((char *)this + 0x4E4);
+    *dest = *preset;
+    m_548 = mode;
+    if (song == -1) {
+        ((CMusicPlayer *)this)->Stop();
+        m_566 = true;
+        return false;
+    }
+    m_566 = false;
+    if (*(unsigned char *)&preset->m_54) {
+        Func_1537C0(song);
+        return true;
+    }
+    m_554 = song;
+    if (m_54c == 4) {
+        m_54c = 5;
+        Func_1530D0();
+    }
+    return m_stream.Play((const CMusicSongId *)dest, song, mode);
 }
 
 // FUNCTION: 0x00154460

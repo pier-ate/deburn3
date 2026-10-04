@@ -41,6 +41,9 @@ class CMusicPlayerImpl;
 // 0x001550B0 (not decompiled; ret 0x14): loads the track's bank; `b` arrives in EBX and `a` in ESI.
 void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, int kind, int flag);
 
+// 0x001551E0 (ret 4, not decompiled): builds the path of the track bank of the current event into `path`.
+void __stdcall Func_1551E0(char *path);
+
 // 0x00155630 (ret 8; `a` in EAX, `b` in EDI; `player` is unused): picks the bank for the current
 // track of the event/vehicle picker (g_widgetMgr+0x70).
 
@@ -81,9 +84,13 @@ public:
     void Func_1539B0(int song);
     // 0x001530D0 (this=EAX): advances the stream state machine (not decompiled).
     void Func_1530D0();
+    // 0x001537C0 (this=EDI, song=EAX): starts a song through the DirectSound stream (not decompiled).
+    void Func_1537C0(int song);
+    // 0x00155590 (a=EAX, b=ECX, this unused on the stack, path on the stack, ret 8): replay/random bank picker.
+    void Func_155590(int *b, int *a, char *volatile path);
     // 0x001535C0 (this=EAX, preset=EDX, song and mode on the stack, ret 8): starts `song` of the
     // soundtrack described by `preset` (not decompiled).
-    void Func_1535C0(const CMusicPreset *preset, int song, int mode);
+    bool Func_1535C0(const CMusicPreset *preset, int song, int mode);
 
     char           m_00[4];             // +0x000
     float          m_fade;              // +0x004

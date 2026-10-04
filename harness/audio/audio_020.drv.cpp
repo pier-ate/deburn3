@@ -51,6 +51,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID tra
         r++;
     g_musicPlayer.SetModeOol(g_path[3]);  // 0x2536F: mode=EAX, this=ECX
     p->PickTrackBank((int *)&g_path[4], g_path, (int *)&g_path[8]);  // 0x154574 (a=EAX, b=EDI, two pushes)
+    p->Func_155590((int *)&g_path[8], (int *)&g_path[4], g_path);  // 0x15488c (a=EAX, b=ECX, this and path pushed)
+    if (p->Func_1535C0(&g_musicPreset, g_path[1], g_path[2]))   // 0x155488 (this=EAX, preset=EDX, two pushes)
+        r++;
     ShuffleBytes(r, (unsigned char *)g_path);
     return r;
 }

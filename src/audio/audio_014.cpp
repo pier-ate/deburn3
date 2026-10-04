@@ -5,8 +5,15 @@
 #include "core/hconst/h3.h"
 #include "core/hconst/h5.h"
 #include "core/hconst/h4.h"
+// audio014.h's CVehicleSoundSlot (the 0xD0-byte data overlay) shares its name with the virtual
+// class of audio/vehicleaudiomgr.h that owns 0x14A3E0; rename the overlay for this TU.
+#define CVehicleSoundSlot CVehicleSoundSlotData
 #include "audio/audio014.h"
+#undef CVehicleSoundSlot
+#include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
+#include "audio/sound3d.h"
+#include "physics/corona.h"
 #include <stdio.h>
 
 // FUNCTION: 0x00142c80
@@ -89,6 +96,26 @@ void CAmbientSlots::ReleaseAll()
     }
 }
 
+// FUNCTION: 0x001462b0
+void FxSoundSub(char *snd, SFxCrashCar *car)
+{
+    CAmbientSlots *slots = (CAmbientSlots *)snd;
+    int freeSlot = -1;
+    int i;
+    for (i = 0; i < 16; i++) {
+        if (slots->m_loops[i].m_00 == (int)car)
+            break;
+        if (freeSlot == -1 && slots->m_loops[i].m_00 == 0)
+            freeSlot = i;
+    }
+    if (i < 16) {
+        slots->m_loops[i].m_04 = 5;
+        return;
+    }
+    if (freeSlot != -1 && freeSlot < 16)
+        slots->m_loops[freeSlot].m_00 = (int)car;
+}
+
 // FUNCTION: 0x00146480 (NONMATCHING the game hoists the 0.25f threshold into XMM0 before the loop and compares level > xmm0; ours keeps it a memory operand and aligns the loop; tried: literal, 0.25f < level, const local, float local, do-while pointer loop, continue chain, level in a local)
 bool CAmbientSlots::IsAnyAudible()
 {
@@ -104,6 +131,51 @@ bool CAmbientSlots::IsAnyAudible()
     return false;
 }
 
+// FUNCTION: 0x0014a3e0
+void CVehicleSoundSlot::Release()
+{
+    struct Set { char pad00[0x40]; unsigned char count; };
+    struct Raw { char pad00[0x34]; Set *set; char pad38[0x68 - 0x38]; CSfxVoice *voiceA[4]; char pad78[0x98 - 0x78]; CSfxVoice *voiceB[4]; char pad_a8[0xC8 - 0xA8]; bool voiceBOn; };
+    struct Flag5F { char pad[0x5F]; bool v; };
+    Raw *r = (Raw *)this;
+    for (unsigned i = 0; i < r->set->count; i++) {
+        CSfxVoice *v = r->voiceA[i];
+        RwSoundStop(v->sound, 0);
+        RwSoundSetCallback(v->sound, 0);
+        v->active = false;
+        v->level = 0.0f;
+        v->flags &= 1;
+        if (r->voiceBOn) {
+            v = r->voiceB[i];
+            RwSoundStop(v->sound, 0);
+            RwSoundSetCallback(v->sound, 0);
+            v->active = false;
+            v->level = 0.0f;
+            v->flags &= 1;
+        }
+    }
+    ((Flag5F *)this)->v = false;
+}
+
+// FUNCTION: 0x00147df0 (NONMATCHING only the CVec4 copy-construct order: the game loads [esi+8], [esi+0xC] then stores both; ours stores [esp+0x18] before loading [esi+0xC]; tried: speed local/bool before or after the copy, b before a, swapped arms, condition first)
+void CAmbientSlot::UpdateVoice(float param)
+{
+    struct Mat { char pad00[0x20]; CVec4 c20; CVec4 c30; };
+    struct Car { char pad00[0xB0]; CVec4 velocity; char pad_c0[0x204 - 0xC0]; Mat *mat; };
+    struct Raw { char *owner; char pad04[0xAC]; char pad_b0[0x4C]; int arg; char pad100[0x12C - 0x100]; signed char carIndex; };
+    Raw *r = (Raw *)this;
+    Car *car = (Car *)g_slotCars[r->carIndex].car;
+    Mat *mat = car->mat;
+    float speed = car->velocity.w * 2.23694f;
+    CVec4 b;
+    CVec4 a = mat->c30;
+    if (1.0f > speed)
+        b = mat->c20;
+    else
+        b = car->velocity;
+    AmbientSlotUpdate((char *)this + 0x10, param, &a, &b, (char *)this + 0xB0, r->owner + 0x90, r->arg);
+}
+
 // FUNCTION: 0x0014a490
 void CVehicleSoundBanks::Init()
 {
@@ -111,7 +183,7 @@ void CVehicleSoundBanks::Init()
     bank->Init();
     bank->m_5e = true;
     bank->m_98 = 0;
-    CVehicleSoundSlot *slots = (CVehicleSoundSlot *)(m_pad + 0xD0);
+    CVehicleSoundSlotData *slots = (CVehicleSoundSlotData *)(m_pad + 0xD0);
     for (int i = 0; i < 5; i++) {
         slots[i].bank.Init();
         slots[i].bank.m_5e = false;
