@@ -5,7 +5,7 @@
 #include "common/conv.h"
 #include "debugdraw_standins.h"
 
-float g_debugDisplay5A7F9C;
+// g_debugDisplay5A7F9C: defined in src/vehicle/vehicle_006.cpp (tools/datadefs.py)
 struct CContact { CEntitySlot *a, *b; char pad08[0x30 - 8]; };
 CContact g_contacts[64];
 float g_debugPlaneY;

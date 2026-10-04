@@ -22,7 +22,7 @@ CTrafficDriver  g_trafficDrivers[64];   // 0x00625FB0
 CTrafficFrame   g_trafficFrames[64];    // 0x00642C10
 unsigned char   g_aiNearCarIds[6][25];  // 0x006499F8
 unsigned char   g_aiNearCarCount[8];    // 0x00649B36
-float           g_aiRiskScale;          // 0x005A96EC
+// g_aiRiskScale: defined in src/ai/ai_014.cpp (tools/datadefs.py)
 int g_ai3F72C4 = -1, g_ai3F72C8 = -1, g_ai3F72CC = -1, g_ai3F72D0 = -1, g_ai3F72D4 = -1;
 
 extern "C" __declspec(naked) void _ftol2()

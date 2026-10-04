@@ -15,7 +15,7 @@ bool g_hudHidden;                           // 0x0073BACA
 void *volatile harness_escape[] = {&g_fx, &g_currentView, &g_graphicsManager, &g_hudHidden};
 volatile int g_s1, g_s2, g_s3;
 CTrackAudio g_trackAudio;                   // 0x0040F270
-char g_fxTable60DFD0;                       // 0x0060DFD0
+// g_fxTable60DFD0: defined in src/physics/corona.cpp (tools/datadefs.py)
 void *volatile harness_escape2[] = {&g_trackAudio};
 // 0x14E510: pos=EAX, idx=ECX, this and two more dwords on the stack, ret 0xC.
 void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, int one, float f)

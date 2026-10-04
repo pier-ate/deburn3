@@ -34,7 +34,7 @@ void SpawnFlare(const CVec4 *pos, const CVec4 *colour, float size, int id)
     g_sink = n + c[2];
 }
 
-CEnvironment g_environment;
+// g_environment: defined in src/world/environment.cpp (tools/datadefs.py)
 CRaceState g_raceState;
 CGraphicsManager g_graphicsManager;
 CIdList g_trackList;

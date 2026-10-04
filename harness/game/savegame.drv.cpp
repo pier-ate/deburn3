@@ -41,7 +41,7 @@ extern const CStateEntry g_saveMasterStates[2] = { 0 };
 CStateClock    g_stateClock;
 float g_steerX, g_steerY;
 int   g_viewModeA, g_viewModeB;
-int g_saveLoadPending, g_saveLoadResult, g_saveDeleteResult;
+int g_saveDeleteResult;  // g_saveLoadPending: defined in src/game/savegame.cpp (tools/datadefs.py)  // g_saveLoadResult: defined in src/game/savegame.cpp (tools/datadefs.py)
 CSoundMgr g_soundMgr;                   // 0x0040B310
 // Its virtuals (the object needs the vtable); not called here.
 void CSoundMgr::Slot0() {}

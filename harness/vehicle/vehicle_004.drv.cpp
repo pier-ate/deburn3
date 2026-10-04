@@ -2,7 +2,7 @@
 #include "vehicle/collisionhull.h"
 #include "common/conv.h"
 
-CVec4 g_contactScratch;
+// g_contactScratch: defined in src/vehicle/vehicle_004.cpp (tools/datadefs.py)
 static void (*volatile g_fp)();
 static volatile int g_sink;
 
