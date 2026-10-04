@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p94_game, p96_aud and p97_cg1** (Sonnet, 6 fresh functions each).
+- **Overnight batch rotation** (Sonnet, 6 fresh functions each; audio, cg1, ai and race favoured, game paused).
 - **Permuter batch 9** (`--all-nonmatching --jobs 10 --time-per 150`, log `build/permuter/batch9.log`).
 
 ## Next
@@ -172,6 +172,12 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batch p94_game (Sonnet, 75 calls): 1 of 5.** 0x27AD0 matched; four constant-register near-misses. Game batches are paused (p79 1, p94 1).
+- **Batch p96_aud (Sonnet, 70 calls): 4 of 6.** 0x152720, 0x1CBBC0, 0x154270 and 0x1CBA60 matched (audioengine 46/55). FindListener is now `__fastcall`.
+- **Batch p97_cg1 (Sonnet, 47 calls): 4 of 6.** 0x1B7CC0, 0x1B84E0, 0x1B7040 and 0x1B8750 matched (online_001 24/30).
+- **Batch p98_race (Sonnet, 58 calls): 2 of 6.** 0x168170 OnMessage and 0x163F70 CFlowRecord::Begin matched (race_001 15/25, race_003 11/14).
+- **My regression, now fixed:** the CLobbyClient slot-17 signature change (the DRIFT cleanup) missed harness/net/lobby_vstubs.h, which reaches lobbyclient.h through another header. 9 net/online TUs failed to build until p97's integrate re-check surfaced it. Fixed: online_002 2/4, net_013 3/5, net_014 9/12, netsession 9/11 and net_015–017, all at their annotated counts. Lesson: run integrate after my own header edits too (saved to memory).
+- **integrate's signature check** now skips keywords (`__declspec`, `void` and so on) that the declaration regex had taken for function names. Those false positives caused re-checks of every TU, and a 10-minute integrate run.
 - **Batch p92_aud (Sonnet, 38 calls): 6 of 6,** the first clean sweep (audioengine 43/50, audio_020 24/28). CMusicPlayerImpl::Func_1543B0 now returns bool.
 - **Batch p93_cg1 (Sonnet, 50 calls): 2 of 6.** 0x1B85A0 and 0x1B86A0 matched. 0x1B8270 and 0x1B8300 keep a `mov [eax],3` store that ours drops as dead; the target is probably escaped or volatile memory.
 - **Batch p95_aud (Sonnet, 62 calls): 5 of 6.** 0x1C9900, 0x1537C0, 0x14A200, 0x152E00 and 0x153B00 matched (audioengine 44/52, audio_020 27/31). CFeVoicePool::Acquire now takes bool.
