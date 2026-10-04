@@ -170,8 +170,8 @@ public:
     virtual void Slot47();
     virtual void Slot48();
     virtual void Slot49();
-    virtual void Slot50();
-    virtual void Slot51();
+    virtual void Slot50b();   // CModeIface's names/signatures for 38-59 (p43_hot): override, don't append
+    virtual void Slot51b();
     virtual void Slot52();
     virtual void Slot53();
     virtual void Slot54();
@@ -179,7 +179,7 @@ public:
     virtual void Slot56();
     virtual void Slot57();
     virtual void Slot58();
-    virtual void Slot59();
+    virtual void Slot59(int value);
     virtual void Slot60();
     virtual void Slot61();
     virtual void Slot62();
