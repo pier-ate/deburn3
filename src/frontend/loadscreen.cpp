@@ -9,6 +9,11 @@
 #include "frontend/feheap.h"
 #include "frontend/fetext.h"
 #include "game/racers.h"
+#include "frontend/fecommon.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "audio/sfxplayer.h"
+#include "game/raceobj.h"
+#include "gamemodes/modec.h"
 #include <string.h>
 
 // FUNCTION: 0x00061e00 (NONMATCHING instruction scheduling only: orig stores m_dirty between the arg pushes and loads g_profile after it; tried: local profile before/after the store, direct g_profile reads, stdcall + CONV_STACK)
@@ -240,4 +245,117 @@ void Func_60EE0(CLoadScreenBlock *block)
             break;
         }
     }
+}
+
+// FUNCTION: 0x00063a80
+// Starts the forward fade (phase 3) with `result`; plays the start cue once (this = g_feFade).
+void FeStartScreenForward(CFeFade *fade, int result, bool flag)
+{
+    char *self = (char *)fade;
+    float restart = g_fe_557838;
+    *(int *)(self + 0x1E8) = result;
+    self[0x19FF] = flag;
+    *(float *)(self + 0x1DC) = restart;
+    *(int *)(self + 0x1E4) = 3;
+    if (result < 3)
+        *(int *)(self + 0x1EC) = *(signed char *)&g_onlinePlayers[4];
+    if (!g_sfx.m_started) {
+        g_sfx.m_started = true;
+        if (g_sfx.m_enabled)
+            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+        else
+            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+    }
+}
+
+// FUNCTION: 0x00063b00
+// Starts the back fade (phase 4) with `result`; plays the back cue once (this = g_feFade).
+void FeStartScreenBack(CFeFade *fade, int result, bool flag)
+{
+    char *self = (char *)fade;
+    float restart = g_fe_557838;
+    *(int *)(self + 0x1E8) = result;
+    self[0x19FF] = flag;
+    *(float *)(self + 0x1DC) = restart;
+    *(int *)(self + 0x1E4) = 4;
+    if (result < 3)
+        *(int *)(self + 0x1EC) = *(signed char *)&g_onlinePlayers[4];
+    if (!g_sfx.m_backStarted) {
+        g_sfx.m_backStarted = true;
+        if (g_sfx.m_enabled)
+            g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+        else
+            g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+    }
+}
+
+// FUNCTION: 0x00061a20
+// Result layout for the mode that compares the first two scores (the lower side wins).
+void Func_61A20(CLoadScreenBlock *block)
+{
+    block->m_1C = 13;
+    block->m_20 = 14;
+    block->m_14 = 0x9B0;
+    // volatile: keeps the original's 16-bit loads (plain reads widen to dword loads)
+    volatile short *pa = (volatile short *)((char *)&g_raceState.racerPool[0] + 0x16D0);
+    volatile short *pb = (volatile short *)((char *)&g_raceState.racerPool[1] + 0x16D0);
+    short a = *pa, b = *pb;
+    if (a < b) {
+        block->m_E1 = 1;
+        block->m_DF = 11;
+    } else if (a > b) {
+        block->m_E2 = 1;
+        block->m_DF = 12;
+    } else {
+        block->m_E1 = 1;
+        block->m_E2 = 1;
+        block->m_DF = 10;
+    }
+    *(int *)((char *)&g_race + 0x2D7C0) += block->m_E1;
+    *(int *)((char *)&g_race + 0x2D7C4) += block->m_E2;
+}
+
+// FUNCTION: 0x00061aa0
+// Result layout for the mode where a side wins by reaching 5.
+void Func_61AA0(CLoadScreenBlock *block)
+{
+    block->m_1C = 12;
+    block->m_20 = 8;
+    block->m_14 = 0x9B3;
+    if (*(int *)((char *)&g_raceState.racerPool[0] + 0x16D8) == 5)
+        block->m_E1 = 1;
+    if (*(int *)((char *)&g_raceState.racerPool[1] + 0x16D8) == 5)
+        block->m_E2 = 1;
+    if (block->m_E1 == block->m_E2)
+        block->m_DF = 10;
+    else
+        block->m_DF = (block->m_E2 < block->m_E1) ? 11 : 12;
+    *(int *)((char *)&g_race + 0x2D7C0) += block->m_E1;
+    *(int *)((char *)&g_race + 0x2D7C4) += block->m_E2;
+}
+
+// FUNCTION: 0x000627b0
+// The goal slot after `cur` whose goal car key is `key` (or key 4 = any); -1 = none.
+// `plain` set: scan the whole goal table instead of the request's slot list (+0xE4, count +0x35C).
+int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, bool plain, int key)
+{
+    CONV_STACK(req); CONV_STACK(cur);
+    if (plain) {
+        for (int i = cur + 1; i < 20; i++)
+            if (g_goalCarTable[i] == key || key == 4)
+                return i;
+    } else {
+        int n = *(signed char *)((char *)req + 0x35C);
+        int i = 0;
+        if (i < n) {
+            const int *p = (const int *)((char *)req + 0xE4);
+            do {
+                int v = *p;
+                if (v != -1 && v > cur && (g_goalCarTable[v] == key || key == 4))
+                    return ((const int *)((char *)req + 0xE4))[i];
+                i++; p++;
+            } while (i < n);
+        }
+    }
+    return -1;
 }

@@ -7,6 +7,12 @@
 #include "../common/pin.h"
 #include "frontend/screenmgr.h"
 #include "game/racers.h"
+#include "frontend/fecommon.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/screens_C_vt_003ABE34.h"
+#include "audio/sfxplayer.h"
+#include "game/raceobj.h"
+#include "gamemodes/modec.h"
 
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 SProfileRecord  *g_profile;             // 0x0044CFBC
@@ -21,6 +27,13 @@ SCarSlotTextures g_slots;               // 0x00464018
 CRaceState g_raceState;                 // 0x0073A184
 CLoadScreenBlock g_lsBlock;
 CFeFade g_feFade;
+float g_fe_557838;                      // 0x00557838
+COnlinePlayerInput g_onlinePlayers[8];  // 0x004AE724
+CSfxPlayer g_sfx;                       // 0x00411560
+CRaceObj g_race;                        // 0x004A71A0 (the game takes its address)
+SBlock200 g_block73B8A0;
+int g_73B8A8;
+const int g_goalCarTable[20] = { 1, 2 };
 static void (*volatile g_ldClob)();
 static void *volatile g_ldSink;
 
@@ -46,7 +59,16 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *req)
     g_ldClob();
 }
 
-void *volatile g_ldEscape[] = { &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_lsBlock, &g_feTextures, &g_hudTextures };
+// 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
+void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+{
+    CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
+    g_ldSink = (void *)channel;
+    g_ldClob();
+    g_ldSink = (void *)((int)id + (int)volume + (int)pitch + loop + *(int *)&fade);
+}
+
+void *volatile g_ldEscape[] = { &g_sfx, &g_race, &g_block73B8A0, &g_73B8A8, &g_onlinePlayers, &g_fe_557838, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_lsBlock, &g_feTextures, &g_hudTextures };
 PIN_FUNC(LoadHudSlotTextures);
 extern const UTF16 *g_text;
 const UTF16 *g_text;
@@ -69,4 +91,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     g_feFade.Reset();
     g_ldSink = FindLoadScreenRacerInfo();
     Func_60EE0(&g_lsBlock);
+    FeStartScreenForward(&g_feFade, a, b != 0);
+    FeStartScreenBack(&g_feFade, a, b != 0);
+    Func_61A20(&g_lsBlock);
+    Func_61AA0(&g_lsBlock);
+    g_out[7] = FindGoalSlot(&g_frontEndRequest, a, g_hudPlainMode, b);
 }

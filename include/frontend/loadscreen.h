@@ -81,8 +81,21 @@ struct CLoadScreenBlock
     bool m_D0;                          // +0xD0
     char padD1[3];
     bool m_D4;                          // +0xD4
+    char padD5[0xDF - 0xD5];
+    unsigned char m_DF;                          // +0xDF
+    char padE0;
+    unsigned char m_E1;                          // +0xE1
+    unsigned char m_E2;                          // +0xE2
 };
 void Func_60EE0(CLoadScreenBlock *block);                           // 0x60EE0 (block=EAX)
-void *FindLoadScreenRacerInfo();                                    // 0x61570
+void *FindLoadScreenRacerInfo();
+void Func_61A20(CLoadScreenBlock *block);                           // 0x61A20 (block=EAX)
+void Func_61AA0(CLoadScreenBlock *block);                           // 0x61AA0 (block=EAX)
+extern const int g_goalCarTable[20];                                // 0x0039FB00 (.rdata; key per goal)
+// 0x627B0 (plain=AL, key=EDI, req and cur on the stack, ret 8).
+int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, bool plain, int key);
+struct CFeFade;
+void FeStartScreenForward(CFeFade *fade, int result, bool flag);       // 0x63A80 (fade=EAX, result=ECX, flag=DL)
+                                    // 0x61570
 
 #endif

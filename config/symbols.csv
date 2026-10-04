@@ -3522,3 +3522,12 @@ address,name,kind,convention,confidence,source,notes
 0x000C14D0,C_vt_003AB4E8::Slot0,func,member,medium,p119_fe,virtual slot 0 (update); arg is float dt bits
 0x002115F0,BuddyApiRosterCount,func,cdecl,medium,p119_fe,buddy library: number of roster entries
 0x00406788,g_fe_406788,data,float,low,p119_fe,.data 536.0 (right edge used by 0xBC3E0)
+0x00063A80,FeStartScreenForward,function,custom(eax=fade;ecx=result;dl=flag),medium,p121_fe,starts forward fade phase 3 and the start cue
+0x000627B0,FindGoalSlot,function,custom(al=plain;edi=key;stack req cur ret 8),medium,p121_fe,next goal slot with matching goal car key
+0x00061A20,Func_61A20,function,custom(eax=block),low,p121_fe,load-screen result layout compare two scores
+0x00061AA0,Func_61AA0,function,custom(eax=block),low,p121_fe,load-screen result layout first to 5
+0x0039DDF0,g_modeTextIdsOn0,data,,low,p121_fe,text id table mode 0 (ModeTextOn)
+0x0039E8F8,g_modeTextIdsOn1,data,,low,p121_fe,text id table mode 1 (ModeTextOn)
+0x0039E8D0,g_modeTextIdsOff1,data,,low,p121_fe,text id table mode 1 (ModeTextOff)
+0x0039E9C8,g_modeTextIdsOff2,data,,low,p121_fe,text id table mode 2 (ModeTextOff)
+0x0039FB60,g_modeTextIds3,data,,low,p121_fe,text id table mode 3 (both)

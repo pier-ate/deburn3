@@ -6,6 +6,44 @@
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/fesprite.h"
+#include "core/textbank.h"
+#include "core/conv.h"
+extern const int g_messageTextIds[];      // 0x0039E978 (hud/letterboxwidget.h)
+
+// Text-id tables in .rdata, one per mode (placeholder names, sizes unknown).
+extern const int g_modeTextIdsOn0[];    // 0x0039DDF0
+extern const int g_modeTextIdsOn1[];    // 0x0039E8F8
+extern const int g_modeTextIdsOff1[];   // 0x0039E8D0
+extern const int g_modeTextIdsOff2[];   // 0x0039E9C8
+extern const int g_modeTextIds3[];      // 0x0039FB60 (shared by both)
+
+// FUNCTION: 0x000d6160
+// The text for list entry `index` in `mode` (index=EAX, mode=ECX); no default case.
+const unsigned short *ModeTextOn(int index, int mode)
+{
+    const unsigned short *text;
+    switch (mode) {
+    case 0: text = g_textBank->strings[g_modeTextIdsOn0[index]]; break;
+    case 1: text = g_textBank->strings[g_modeTextIdsOn1[index]]; break;
+    case 2: text = g_textBank->strings[g_messageTextIds[index]]; break;
+    case 3: text = g_textBank->strings[g_modeTextIds3[index]]; break;
+    }
+    return text;
+}
+
+// FUNCTION: 0x000d61e0 (NONMATCHING registers: orig index=EAX mode=ECX widget on the stack (ret 4); with the widget pinned on the stack we get index=ECX mode=EDX, unpinned widget=EAX; tried: CONV_STACK/CONV_STACK_ASM at top or in default, volatile copy, volatile param (mangling changes))
+// The same for the other list (mode 0: the widget's own text pointers, +0x18).
+const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 *widget)
+{
+    CONV_STACK(widget);
+    switch (mode) {
+    case 0: return ((const unsigned short *const *)((char *)widget + 0x18))[index];
+    case 1: return g_textBank->strings[g_modeTextIdsOff1[index]];
+    case 2: return g_textBank->strings[g_modeTextIdsOff2[index]];
+    case 3: return g_textBank->strings[g_modeTextIds3[index]];
+    }
+    return (const unsigned short *)widget;
+}
 
 // FUNCTION: 0x000d65b0
 void C_vt_003AB570::Release()
