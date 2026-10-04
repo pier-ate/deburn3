@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Sonnet batches (capped):** `p38_fe` (5, C_vt_003AC04C/moviegains/screens_023).
+- **Sonnet batches (capped):** `p38_fe` (5, C_vt_003AC04C/moviegains/screens_023), `p39_cam` (6, C_vt_003A9384/C_vt_003A93BC/cameratuning).
 - **Escalation esc11 (Opus, about 120-call cap):** the XMM register-choice cluster (31 notes).
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
@@ -68,6 +68,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 These were carried over from the wave and consolidation notes. They haven't been re-verified since; check each one before doing the work, because a later batch may already have done it.
 
 **Escalation queue** (`build/escalation_queue.txt`):
+- Stand-in conventions in frontend online: Setup 0xD0150, SkipBlockHeader and SetupTextBox 0x1C2790 (p37_fe), plus esc10's remaining kinds (see build/reports/esc10.txt).
 - C_vt_003ABF94: EnterBrowse `this` arrives in EAX in the game and EDI in ours. It blocks 0x94F90 and probably others in that TU.
 - **C_vt_003AC6F8 driver symbol lookups:** 0x1B9050 and 0x1B9070 are ambiguous, and one symbol is not found. Fix the TARGET substrings in the driver.
 - **esc7 triage:**
