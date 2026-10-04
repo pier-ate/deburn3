@@ -42,6 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
+- **esc19 (Opus): register parameters landing on the stack in our build** (about 20 near-misses: `this` or a hidden return slot in EAX/EBX/EDI in the game, on the stack here, sometimes only once the body is in the same TU).
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
