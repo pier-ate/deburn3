@@ -737,6 +737,46 @@ bool CStreamVoice::Func_1CB900b()
     return true;
 }
 
+// FUNCTION: 0x001ca4a0
+// Lays out the engine's bank slots and voice slots; the stages follow m_2e00 (1 or 0x18: start,
+// 2: banks done, 0x17: ready). `c` is unused.
+bool CSoundMgr::OpenEngine(int a, int b, int c, int d)
+{
+    CONV_STACK(c);
+    switch (m_2e00) {
+    case 1:
+    case 0x18:
+        if (!((CBankSlots *)&m_banks)->Layout(a))
+            break;
+        m_2e00 = 2;
+    case 2:
+        if (!((CSlotTable *)&m_voicePool)->Layout(b, d))
+            break;
+        m_2e00 = 0x17;
+    case 0x17:
+        return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x001ca680
+void CSoundMgr::PauseVoices()
+{
+    ((CVoiceSlotPool *)&m_player)->SetPaused(true);
+    struct Node { Node *next; int pad; CStreamVoice voice; };
+    for (Node *n = (Node *)((CVoiceList *)&m_voicePool)->m_head; n; n = n->next) {
+        if (n->voice.state > 2 && !n->voice.m_195) {
+            if (RwStreamGetState(n->voice.handle) == 6)
+                n->voice.m_196 = 1;
+            RwStreamSetState(n->voice.handle, 3);
+            n->voice.state = 8;
+            n->voice.m_195 = 1;
+        }
+    }
+    ((CAudioStreamPool *)&m_streams)->SetPaused(true);
+    m_pad2E05[0] = 1;
+}
+
 // FUNCTION: 0x001ca710
 void CSoundMgr::ResumeVoices()
 {
@@ -813,19 +853,29 @@ CVoice *CSoundPlayer::Play(const CSoundParams *params)
     return PlayVoice(params, this);
 }
 
-// A one-shot channel of the player (16 at +0x2304, 0x34 bytes each; placeholder names).
-struct CPlayerChannel
+// FUNCTION: 0x001ca790 (NONMATCHING only the second call's argument set-up: the game puts &m24 in ECX and computes obj+8 in EAX before the last push, ours uses EAX for &m24 then lea eax after the push; tried: obj+8 local, early return for mode != 2, if/else form, param order)
+// Resets a one-shot channel and loads its first layer (and the second one for mode 2).
+void CPlayerChannel::Init(int p, const unsigned char *obj, int mode)
 {
-    char          pad00[0x14];
-    void         *handleA;              // +0x14
-    char          pad18[0x20 - 0x18];
-    void         *handleB;              // +0x20 optional second handle
-    char          pad24[0x2E - 0x24];
-    unsigned char state;                // +0x2E
-    char          pad2F[2];
-    unsigned char flags;                // +0x31 bit 0 kept
-    char          pad32[2];
-};
+    gain = 1.0f;
+    m00 = 0;
+    state = 0;
+    m04 = 0;
+    m08 = 0;
+    m2f = 0;
+    m30 = 0;
+    flags = 0;
+    pitch = 22000.0f;
+    LoadChannelLayer(obj, &handleA, &m18, &m1c, &m2c, p);
+    const unsigned char *second = obj + 8;
+    if (mode == 2) {
+        LoadChannelLayer(second, &handleB, &m24, &m28, &m2d, p);
+        return;
+    }
+    handleB = 0;
+    m24 = 0;
+    m2d = 0;
+}
 
 // FUNCTION: 0x001cd760
 void CSoundPlayer::StopAll()

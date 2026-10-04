@@ -5,10 +5,12 @@
 #include "camera/tracktables.h"
 #include "audio/soundmgr.h"
 #include "game/raceobj.h"
+#include "frontend/widgetmgr.h"
 
 static void (*volatile g_mpFp)();
 volatile int g_mpSink;
 const void *volatile g_mpEscape;
+volatile CgsID g_mpTrack;
 
 CAudioStreamPool g_audioStreamPool;
 CRandom g_rand4A1BE0;
@@ -131,3 +133,29 @@ int CMusicPlayer::NextSong()
     g_mpFp();
     return r + g_mpSink;
 }
+
+// 0x1550B0: b=EBX, a=ESI (both used twice after a call), four stack dwords + the track, ret 0x14.
+void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, int kind, int flag)
+{
+    CONV_STACK(track);
+    CONV_STACK(path);
+    CONV_STACK(kind);
+    CONV_STACK(flag);
+    g_mpEscape = path;
+    g_mpSink = (int)track + kind + flag;
+    int c = g_mpA;
+    g_mpFp();
+    *b = g_mpSink;
+    *a = g_mpSink + c;
+    g_mpFp();
+    *a += 2;
+    g_mpSink = *a + c;
+    g_mpFp();
+    *a += c;
+    g_mpSink = *a + c;
+    *a += 1;
+    *b += 1;
+}
+
+// 0xE2780: this=EAX, returns the CgsID in EDX:EAX.
+CgsID C_vt_003AB4D0::CurrentTrack() { g_mpSink = m_isVehicle; g_mpFp(); return g_mpTrack; }

@@ -1,5 +1,10 @@
 // Harness driver for src/audio/audio_014.cpp.
 #include "audio/audio014.h"
+#include "audio/soundmgr.h"
+
+extern "C" char g_soundMgrStorage[0x6B68];
+char g_soundMgrStorage[0x6B68];
+#pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
 
 static int (*volatile g_abPick)();
 CIdList g_vehicleList;

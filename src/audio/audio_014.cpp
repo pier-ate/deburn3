@@ -6,6 +6,7 @@
 #include "core/hconst/h5.h"
 #include "core/hconst/h4.h"
 #include "audio/audio014.h"
+#include "audio/soundmgr.h"
 #include <stdio.h>
 
 // FUNCTION: 0x00142c80
@@ -50,6 +51,33 @@ void CAmbientLoop::StopVoices()
         r->m_58 = 0;
     }
     r->m_38 = 0;
+}
+
+// FUNCTION: 0x00142890
+void CAmbientLoop::Release()
+{
+    CSfxVoice *v = m_voice;
+    if (v) {
+        RwSoundStop(v->sound, 0);
+        RwSoundSetCallback(v->sound, 0);
+        v->active = false;
+        v->level = 0.0f;
+        v->flags &= 1;
+        m_voice = 0;
+        m_1c = 0;
+    }
+    m_04 = 0;
+    StopVoices();
+    struct Raw { char pad00[8]; void *m_08; char pad0c[0x44 - 0x0c]; void *m_44; };
+    Raw *r = (Raw *)this;
+    if (r->m_44) {
+        g_soundMgr.m_banks.Unload(r->m_44);
+        r->m_44 = 0;
+    }
+    if (r->m_08) {
+        g_soundMgr.m_banks.Unload(r->m_08);
+        r->m_08 = 0;
+    }
 }
 
 // FUNCTION: 0x00146280

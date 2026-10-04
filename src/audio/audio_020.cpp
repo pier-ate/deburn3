@@ -9,6 +9,8 @@
 #include "audio/soundmgr.h"
 #include "game/racers.h"
 #include "game/raceobj.h"
+#include "frontend/widgetmgr.h"
+#include "core/conv.h"
 
 // TU-local copy of a pooled constant (initialised by 0x2BE780).
 static float kSongSizeScale = 46.439910888671875f;
@@ -19,6 +21,30 @@ bool CMusicPlayerImpl::Func_1538D0()
     if (m_useStream)
         return m_streamState == 2 ? true : false;
     return true;
+}
+
+// FUNCTION: 0x00153500 (NONMATCHING the game keeps a third register (ESI) for the (~bits>>4)&2 result and pushes it in the prologue before the first byte store, ours reuses EBX; tried: or-copies per arm, shared tail, bitfield vs byte ops, locals for the stream flag and the next state)
+void CMusicPlayerImpl::Func_153500()
+{
+    if (m_554 == -1)
+        return;
+    m_564_0 = 1;
+    if (m_useStream) {
+        if (m_streamState == 4) {
+            unsigned char bits = ((unsigned char *)this)[0x564];
+            if (bits & 0x10) {
+                m_streamState = 1;
+                m_564_0 = 1;
+            } else {
+                m_streamState = ((unsigned char)~bits >> 4) & 2;
+                m_564_0 = 1;
+            }
+        } else
+            m_564_0 = 1;
+    } else {
+        m_stream.m_flags &= ~0x16u;
+        IDirectSoundStream_Pause(m_stream.m_stream, DSSTREAMPAUSE_RESUME);
+    }
 }
 
 // FUNCTION: 0x00153580
@@ -96,6 +122,24 @@ void __stdcall BuildTrackBankPath(CgsID track, char *path)
 {
     sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language],
             g_bankRegion[GetTrackRegion(FindTrackIndex(track))], g_bankExt);
+}
+
+// FUNCTION: 0x00155630
+void CMusicPlayerImpl::PickTrackBank(int *a, char *path, int *b)
+{
+    CONV_STACK_THIS();
+    CgsID track = g_widgetMgr.m_w0070.CurrentTrack();
+    if (!g_widgetMgr.m_w0070.m_isVehicle) {
+        if ((g_rand4A1BE0.Int() & 7) == 0) {
+            BuildTrackBankPath(track, path);
+            *b = 0;
+            *a = 0;
+            return;
+        }
+        LoadTrackBank(b, a, track, path, 0, 1);
+        return;
+    }
+    LoadTrackBank(b, a, track, path, 1, 1);
 }
 
 // FUNCTION: 0x00154460
@@ -371,7 +415,7 @@ void CMusicPlayer::Func_153230()
             if (bits & 0x10)
                 p->m_streamState = 1;
             else
-                p->m_streamState = (~bits >> 4) & 2;
+                p->m_streamState = ((unsigned char)~bits >> 4) & 2;
         } else if (p->m_streamState == 6)
             p->m_streamState = 0;
     } else {

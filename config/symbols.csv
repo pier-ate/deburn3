@@ -3265,3 +3265,15 @@ address,name,kind,convention,confidence,source,notes
 0x001B79C0,CNetSession::Func_1B79C0,function,thiscall(eax),medium,p83_cg1,clears player tables state=0x19
 0x001B88F0,SNetMsgPair::Func_1B88F0,function,thiscall(eax),medium,p83_cg1,removes slot-1 message of the host-id player
 0x001B7450,NetSendHook,function,cdecl,low,p83_cg1,CXNetLink send hook installed by 0x1B7A40 (not decompiled)
+0x00174E70,CRoadSeg::DistanceAtNode,func,thiscall-eax,medium,p87_ai,distance at fractional node t; this=EAX t on stack ret 4
+0x00174610,AILaneRight0,func,stdcall-reg,medium,p87_ai,lane edge cross up from link a halves; v=ECX i=EAX out stack
+0x00174680,AILaneRight1,func,stdcall-reg,medium,p87_ai,same for b halves
+0x001785C0,RoadLaneCheck,func,stdcall-reg,low,p87_ai,slot=AL; ClearAhead then LanesAreSideBySide else 4
+0x00174F70,RoadAdvanceNode,func,custom,low,p87_ai,seg=ESI node=EDI delta=DL; wrap or step to neighbour seg
+0x00178830,CAIPathReset,func,custom,medium,p87_ai,this=EAX v=ECX zeroes path state returns true
+0x00175020,CRoadSeg::StepLink,func,custom,low,p87_ai,this=ECX link=EAX node stack ret 4 (undecompiled)
+0x00153500,CMusicPlayerImpl::Func_153500,func,thiscall_eax,medium,p85_aud,resume playback (sets resume request; stream state 4 handling; un-pauses DS stream)
+0x00155630,CMusicPlayerImpl::PickTrackBank,func,custom,medium,p85_aud,a=EAX b=EDI path+unused this on stack ret 8; picks bank for event/vehicle track
+0x001ca790,CPlayerChannel::Init,func,custom,medium,p85_aud,this=EAX obj=EDI ret 8; resets a one-shot channel and loads layers
+0x001ca820,LoadChannelLayer,func,custom,low,p85_aud,obj=EAX five stack args caller-pop; not decompiled
+0x001550b0,LoadTrackBank,func,custom,low,p85_aud,b=EBX a=ESI five stack dwords ret 0x14; not decompiled

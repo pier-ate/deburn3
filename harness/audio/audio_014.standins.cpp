@@ -34,15 +34,18 @@ void CAmbientSlot::Release()
     g_abSink = (int)m_level + a;
 }
 
-// 0x142890: this=EAX (copied to EDI).
-void CAmbientLoop::Release()
+// 0x1C9DE0: this=EBX, bank=EAX.
+volatile int g_abA, g_abB;
+void CSoundBankList::Unload(void *bank)
 {
-    int a = g_abSink;
-    g_abSink = m_04 + a;
+    g_abSink = (int)bank;
+    int a = g_abA, b = g_abB;
     g_abFp();
-    g_abSink = a;
+    g_abSink = m_pad[0] + a + b;
     g_abFp();
-    g_abSink = a + 1;
+    g_abSink = m_pad[1] + a + b;
+    g_abFp();
+    g_abSink = m_pad[2] + a + b;
 }
 
 // 0x148C10: this=EAX, preserves EBX/ESI/EDI.

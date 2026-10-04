@@ -201,4 +201,33 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params);   // ret 8
 // 0x1CD8D0 CSoundPlayer::Play's body, as the game's single function (params=EDI, player=ESI).
 CVoice *PlayVoice(const CSoundParams *params, CSoundPlayer *player);
 
+// A one-shot channel of the player (16 at +0x2304, 0x34 bytes each; placeholder names).
+struct CPlayerChannel
+{
+    int           m00;                  // +0x00
+    int           m04;                  // +0x04
+    int           m08;                  // +0x08
+    float         gain;                 // +0x0C 1.0
+    float         pitch;                // +0x10 22000.0
+    void         *handleA;              // +0x14
+    int           m18;                  // +0x18
+    int           m1c;                  // +0x1C
+    void         *handleB;              // +0x20 optional second handle
+    int           m24;                  // +0x24
+    int           m28;                  // +0x28
+    char          m2c;                  // +0x2C
+    char          m2d;                  // +0x2D
+    unsigned char state;                // +0x2E
+    char          m2f;                  // +0x2F
+    char          m30;                  // +0x30
+    unsigned char flags;                // +0x31 bit 0 kept
+    char          pad32[2];
+
+    void Init(int p, const unsigned char *obj, int mode);   // 0x001CA790 (this=EAX, obj=EDI, ret 8)
+};
+
+// 0x001CA820 (obj=EAX, five stack arguments, cdecl; not decompiled): reads one layer of the
+// sound object into the channel's out-fields.
+void LoadChannelLayer(const unsigned char *obj, void **handle, int *a, int *b, char *c, int p);
+
 #endif

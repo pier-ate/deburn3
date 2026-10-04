@@ -3,6 +3,7 @@
 #include "audio/soundmgr.h"
 #include "game/racers.h"
 #include "game/raceobj.h"
+#include "frontend/widgetmgr.h"
 
 CMusicPlayer g_musicPlayer;
 bool g_musicFlag_40FBAE;
@@ -12,6 +13,9 @@ SGameOptions g_options;
 extern "C" char g_soundMgrStorage[0x6B68];
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
+extern "C" char g_widgetMgrStorage[sizeof(CWidgetMgr)];
+char g_widgetMgrStorage[sizeof(CWidgetMgr)];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 CRaceState g_raceState;
 CRaceObj g_race;
 
@@ -23,6 +27,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID tra
     r += p->Func_153580();              // 0x154C3B
     if (p->Func_153890())               // 0x154BD0 (this=ECX)
         r++;
+    p->Func_153500();                   // 0x154768 (this=EAX)
     p->Func_1532D0();                   // 0x15477A
     p->ReleaseHandle();                 // 0x154998 (this=EDI)
     ((CMusicPlayer *)p)->Func_1552E0(); // 0x14AD9 (this pushed)
@@ -45,6 +50,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID tra
     if (((CMusicPlayer *)p)->Func_153F80())  // 0x13F298 (this=EDI)
         r++;
     g_musicPlayer.SetModeOol(g_path[3]);  // 0x2536F: mode=EAX, this=ECX
+    p->PickTrackBank((int *)&g_path[4], g_path, (int *)&g_path[8]);  // 0x154574 (a=EAX, b=EDI, two pushes)
     ShuffleBytes(r, (unsigned char *)g_path);
     return r;
 }

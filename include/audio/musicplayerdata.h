@@ -36,6 +36,14 @@ extern CMusicEntry g_musicEntries[44];
 // 0x00155060 (stdcall, ret 0xC): "tracks\<language><region>.xwb" of a track's sound bank.
 void __stdcall BuildTrackBankPath(CgsID track, char *path);
 
+class CMusicPlayerImpl;
+
+// 0x001550B0 (not decompiled; ret 0x14): loads the track's bank; `b` arrives in EBX and `a` in ESI.
+void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, int kind, int flag);
+
+// 0x00155630 (ret 8; `a` in EAX, `b` in EDI; `player` is unused): picks the bank for the current
+// track of the event/vehicle picker (g_widgetMgr+0x70).
+
 // Path pieces (pointer tables in .data, 0x003EC8D8-0x003EC908; placeholder names).
 extern const char *g_bankDir;               // 0x003EC8D8 "tracks\"
 extern const char *g_bankExt;               // 0x003EC8E8 ".xwb"
@@ -54,6 +62,11 @@ public:
     bool Func_153890();
     // 0x001532D0 (this=EAX): requests a resume.
     void Func_1532D0();
+    // 0x00155630 (this on the stack, unused; `a` in EAX, `b` in EDI, path on the stack; ret 8): picks
+    // the bank for the current track of the event/vehicle picker (g_widgetMgr+0x70).
+    void PickTrackBank(int *a, char *path, int *b);
+    // 0x00153500 (this=EAX): resumes playback (sets the resume request, un-pauses the stream).
+    void Func_153500();
     // 0x00154370 (this=EDI): drops the cue handle.
     void ReleaseHandle();
     // 0x00154460 (this=ESI): drops the cue's sound bank; false while the cue is still busy.

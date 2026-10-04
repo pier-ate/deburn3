@@ -246,6 +246,7 @@ void CSoundPlayer::Update(float b, float a, float t, float d)
 }
 typedef void (CSoundMgr::*PFN_CSoundMgr_ResumeVoices)();
 PIN_METHOD(CSoundMgr, ResumeVoices, PFN_CSoundMgr_ResumeVoices);
+PIN_METHOD(CSoundMgr, PauseVoices, PFN_CSoundMgr_ResumeVoices);
 CMemStream g_mstream;
 CVoice g_voice3;
 CSoundPlayer g_player;
@@ -284,6 +285,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 26: g_banks.Unload(&g_bank); return 0;
     case 27: ((CSoundMgr *)g_mgr)->UpdateEngine(f, f + 1.0f, f + 2.0f, f + 3.0f); return 0;
     case 28: ((CSoundMgr *)g_mgr)->ResumeVoices(); return 0;
+    case 38: return ((CSoundMgr *)g_mgr)->OpenEngine(a, b, 0, 1);   // 0x1352bc (this=EDI, four pushes)
+    case 39: { CPlayerChannel ch; ch.Init(a, out, b); return ch.m2c; }   // 0x1CD23C (this=EAX, obj=EDI, two pushes)
+    case 37: ((CSoundMgr *)g_mgr)->PauseVoices(); return 0;
     case 36: return ((CSoundMgr *)g_mgr)->IsIdle();   // 0x13566D (this=ESI)
     case 29: return g_voice2.Func_1CB900b();
     case 30: return g_mstream.Write(out, a);
@@ -311,4 +315,16 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
     g_esc = voice;
     g_esc = (void *)params;
     g_fp();
+}
+
+// 0x1CA820: obj=EAX, five stack arguments, cdecl (not decompiled).
+void LoadChannelLayer(const unsigned char *obj, void **handle, int *a, int *b, char *c, int p)
+{
+    CONV_STACK(handle); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(p);
+    g_esc = (void *)obj;
+    g_fp();
+    *handle = g_esc;
+    *a = g_sink;
+    *b = g_sink + p;
+    *c = (char)g_sink;
 }
