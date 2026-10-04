@@ -69,6 +69,7 @@ struct CRaceProgress
     char      pad1709[0x1710 - 0x1709];
 
     float LapDistance();                // 0x00194380 (this=ECX, ret XMM0)
+    float LapFraction();                // 0x00194430 (this=ECX, ret XMM0) lap progress / lap length, 0 if unset
     // score.cpp (n2_score; placeholder names). The racer is reached through the back pointer at +0xC8.
     void LinkRacer(struct CRacer *other);       // 0x00197720 (this=ECX, other=EAX)
     bool EitherMet(CRaceProgress *other);       // 0x001941C0 (this=ECX, other=EAX)

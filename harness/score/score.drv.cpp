@@ -9,21 +9,15 @@
 #include "audio/sound3d.h"
 #include "gamemodes/racestats.h"
 #include "common/pin.h"
+#include "score/combo.h"
+#include "gamemodes/moderules.standins.h"
+CRaceObj g_race;
+#include "score/replay.standins.h"
 
 extern "C" char g_netSessionStorage[0x31000];
 char g_netSessionStorage[0x31000];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 CRaceState g_raceState;
-
-// Local LapDistance stand-in (0x194380): this=ECX preserved, result XMM0 (the real body clobbers
-// only EAX/EDX/XMM). Reads through `this` once so ECX stays the input.
-volatile float g_lapScale;
-volatile int g_lapSink;
-float CRaceProgress::LapDistance()
-{
-    g_lapSink <<= (int)this;      // busy ECX at entry pins this=ECX
-    return g_lapScale;
-}
 
 CSnapshotBuffer g_snapshot;
 CLock g_snapBufferLock;
@@ -86,6 +80,21 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     *(volatile int *)((char *)result + 4) = 4;
 }
 
+// 0x1991F0: this=EAX, returns it (leaf, clobbers ECX/EDX/XMM).
+volatile int g_comboSink;
+CScoreCombo *ScoreComboReset(CScoreCombo *combo)
+{
+    combo->m_kind = 0;
+    g_comboSink = combo->m_count;
+    return combo;
+}
+int g_tailgatePoints[8] = { 5, 10, 15, 20, 25, 30, 35, 40 };
+unsigned char g_tailgateMessage[8] = { 0x3D, 0x3E, 0x3F, 0x44, 0x44, 0x44, 0x40, 0x40 };
+void ScoreComboAttach(CScoreCombo *combo, CRacer *racer);
+bool ScoreAwardIsPlain(int msg);
+void ScoreTailgateAward(void *tracker, CScoreCombo *combo);
+float TruncateTimeToHundredths(float t);
+
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
 {
@@ -116,6 +125,11 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 28) RegisterNetworkTradingPaint(true, a, &g_raceState.racers[slot]->progress, 0);
     if (k == 29) NetFlagSet_A(&g_netSession, slot, b->progress.finished);
     if (k == 30) NetFlagSet_B(&g_netSession, slot, b->progress.finished);
+    if (k == 40) r += a->progress.LapFraction();
+    if (k == 41) r += TruncateTimeToHundredths(r);
+    if (k == 42) ScoreComboAttach((CScoreCombo *)((char *)a + 0x124), b);
+    if (k == 43 && ScoreAwardIsPlain(slot)) r += 1;
+    if (k == 44) ScoreTailgateAward((char *)a + 0x598, (CScoreCombo *)((char *)a + 0x124));
     switch (k) {
     case 0: NetFlag10_A(&g_netSession, slot); break;
     case 1: NetFlag10_B(&g_netSession, slot); break;

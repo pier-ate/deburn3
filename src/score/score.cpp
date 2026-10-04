@@ -10,6 +10,11 @@
 #include "audio/sound3d.h"
 #include "gamemodes/racestats.h"
 #include "core/conv.h"
+#include "score/combo.h"
+
+extern CScoreCombo *ScoreComboReset(CScoreCombo *combo);   // 0x1991F0 (this=EAX, returns it)
+extern int g_tailgatePoints[];                              // 0x3F74C0
+extern unsigned char g_tailgateMessage[];                   // 0x3A4B0A
 
 template <class T> static inline T &RawAt(void *base, int off) { return *(T *)((char *)base + off); }
 
@@ -315,4 +320,93 @@ void __stdcall SetRaceResult(const CRaceResult *result, CRaceProgress *progress)
     RawAt<float>(progress, 0x25C) = 0.0f;
     RawAt<char>(progress, 0x134) = 0;
     RawAt<char>(progress, 0x135) = 0;
+}
+
+// FUNCTION: 0x00194380
+// Distance covered so far: the split position, plus whole laps for a circuit.
+float CRaceProgress::LapDistance()
+{
+    if (g_raceState.numSplits == 0)
+        return 0.0f;
+    CSplit *sp = g_raceState.splits;
+    float start = 0.0f;
+    if (split)
+        start = sp[split - 1].distance;
+    float seg = sp[split].distance - start;
+    if (g_raceState.pointToPoint)
+        return splitFrac * seg + start;
+    return RaceLength(RawAt<int>(this, 0x350) + 1) + (splitFrac * seg + start);
+}
+
+// FUNCTION: 0x00194430
+// Fraction of the race run, from the lap distance.
+float CRaceProgress::LapFraction()
+{
+    if (lapStart != -1.0f && numLaps > 0)
+        return LapProgress() / RaceLength(numLaps);
+    return 0.0f;
+}
+
+// FUNCTION: 0x00198f90 (NONMATCHING param arrives in XMM0 not XMM1 (orig: movaps xmm0,xmm1 temp, constants hoisted into xmm3/xmm4); tried: early-return/single-return, hoisted const locals, named intermediates, unused leading float param)
+// Truncates a race time to hundredths of a second (FLT_MAX and 0 pass through).
+float TruncateTimeToHundredths(float t)
+{
+    if (t == 3.402823466e+38f || t == 0.0f)
+        return t;
+    float minutes = (float)(int)(t * (1.0f / 60.0f)) * 60.0f;
+    float rest = t - minutes;
+    int secs = (int)rest;
+    float frac = rest - (float)secs;
+    int cs = (int)(frac * 100.0f) % 100;
+    return (float)cs * 0.01f + ((float)(int)(t * (1.0f / 60.0f)) * 60.0f + (float)secs);
+}
+
+
+// FUNCTION: 0x00199020
+// Resets the award state for a racer and parks the pending award at 0xD1.
+void ScoreComboAttach(CScoreCombo *combo, CRacer *racer)
+{
+    combo->m_racer = racer;
+    combo->m_award = 0;
+    combo->m_awardValue = 0;
+    combo->m_awardTime = 0.0f;
+    RawAt<int>(combo, 0x13C) = 0;
+    combo->m_showAward = false;
+    combo->m_11 = false;
+    RawAt<int>(combo, 0x14C) = 0xC4;
+    combo->m_variant = 0;
+    CScoreCombo *c = ScoreComboReset(combo);
+    RawAt<int>(c, 0x140) = 0xD1;
+    RawAt<float>(c, 0x144) = -1.0f;
+}
+
+// FUNCTION: 0x001992f0
+// True for the awards that are not one of the listed special messages.
+bool ScoreAwardIsPlain(int msg)
+{
+    if (msg == 0xC5 || msg == 0xC6 || msg == 0xC7)
+        return false;
+    if (msg >= 0x93 && msg <= 0xC4)
+        return false;
+    if (msg == 0x85 || msg == 0x86 || msg == 0x7E || msg == 0x7D || msg == 0x7C || msg == 0x7B
+        || msg == 0x7A || msg == 0x76 || msg == 0x77 || msg == 0x78)
+        return false;
+    return true;
+}
+
+// Posts the tailgating award for the tracker's current step and credits its points.
+// FUNCTION: 0x00199460
+void ScoreTailgateAward(void *tracker, CScoreCombo *combo)
+{
+    int step = RawAt<signed char>(tracker, 0x11);
+    if (step == -1)
+        return;
+    int points = g_tailgatePoints[step];
+    combo->Post(g_tailgateMessage[step], points, 1, false);
+    CRaceProgress *progress = &combo->m_racer->progress;
+    if (g_race.current->mode->ScoreFlags() & 1) {
+        int n = (int)(float)points;
+        ProgressPointsA(progress) += n;
+        RawAt<int>(progress, 0xB0) += n;
+    }
 }
