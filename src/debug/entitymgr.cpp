@@ -21,6 +21,10 @@
 #include "cg1/math_001.h"
 #include "physics/physicsdebug.h"
 #include "rw/rwcore.h"
+#include "app/feloadtask.h"
+#include "gamemodes/modec.h"
+#include "game/eventrequest.h"
+#include "frontend/feview.h"
 
 template <class T>
 static __forceinline T &Field(void *base, int offset)
@@ -437,3 +441,167 @@ void WorldStream_CullBlocks(void *self)
         }
     }
 }
+
+// Disabled until the callee conventions below are stood in: compiled for real, the harness's own
+// EntityMgr_Prepare stand-in (EBX flag) is replaced and BeginFrame/BeginReplayFrame (0x1AE2A0/0x1AE2F0)
+// then get the flag in EDI instead of EBX, because the callee stubs do not take `this` in ESI/EDI the
+// way the originals do. Define B3_ENTITYMGR_PREPARE_BODY (and give the Prep_* stubs ESI/EDI inputs) to build it.
+#ifdef B3_ENTITYMGR_PREPARE_BODY
+// ---- EntityMgr_Prepare (0x1AE340): one view's frame ----
+// Callees are named by address until they are decompiled (stand-ins in the harness).
+extern char g_corona[];                                        // 0x005A9A00 (CCoronaFx)
+extern int   g_numNetPlayers;                               // 0x005729A8 (g_netSession+0x28)
+extern void *g_netPlayers[];                                // 0x00572988 (g_netSession+0x8)
+extern bool  g_viewHasWorld;                                // 0x004D61C4 (g_graphicsManager+0x54)
+extern bool  g_playersDrawn;                                // 0x005A3759
+extern int   g_fe4D537C;                                    // 0x004D537C (g_race+0x2E1DC)
+extern unsigned char g_flowFlagC46[];                       // 0x004D0766 (g_playerFlows[n]+0xC46, stride 0xC50)
+extern bool  g_envFlag14C, g_envFlag13C;                    // 0x0060E18C / 0x0060E17C
+extern int   g_envView;                                     // 0x0060E170 (g_environment+0x130)
+extern char  g_hudBuf[];                                    // 0x0060E680
+void __stdcall Prep_1AD7A0(void *stream);                                   // ret 4
+void __stdcall Prep_3FA20(void *gm, void *a, int flag);                     // ret 0xC
+void __stdcall Prep_40500(float f);                                         // this=ESI, ret 4
+void __stdcall Prep_405F0(void *gm);                                        // SetViewTransforms
+void __stdcall Prep_34CBF0(void *rt, void *ds);                             // D3D
+void __stdcall Prep_34D530(void *p);                                        // D3D
+void __stdcall Prep_34C8A0(void *res);                                      // D3DResource_Release
+void __stdcall Prep_34C2E0(int a, int b, int flags, int c, float z, int d); // D3D Clear, ret 0x18
+void __stdcall Prep_1A4710(void *p, int flag);
+void __stdcall Prep_1AAF00(void *mgr, int a, int b);                        // RenderRaceCars
+void __stdcall Prep_1ADD60(void *stream);
+void __stdcall Prep_19A580(void *p, int flag);
+void __stdcall Prep_17F7E0(void *corona, int flag);
+void __stdcall Prep_17E100(void *tags);                                     // CRacerTags::Render
+void __stdcall Prep_18EA50(void *p);                                        // this=EAX (flag), ret 4
+void __stdcall Prep_18EE10(void *p);                                        // DrawHudCarTags
+void __stdcall Prep_3E520(void *gm, void *view, int flag);                  // ret 0xC
+void __stdcall Prep_3DA90(void *view);                                      // this=EAX (gm), ret 4
+bool Prep_459C0(int flag, void *view);                                      // flag=EAX, view=EDI
+void Prep_461C0(void *view);                                                // view=EAX
+void Prep_474D0();
+void Prep_42AD0(void *view);                                                // view=EAX
+void Prep_33740();
+void Prep_1891F0();                                                         // this=EAX (g_environment)
+void Prep_189040();                                                         // this=ESI
+void Prep_188E10();
+void Prep_189150();
+void Prep_188EE0();
+void Prep_17F670();                                                         // this=EDI (g_corona)
+void Prep_17F6E0();                                                         // this=EAX (g_corona)
+void __stdcall Prep_17F770(int flag);                                       // this=ESI (g_corona)
+void __stdcall Prep_18BF70(int flag);                                       // this=ESI
+void Prep_13FB0();                                                          // this=EDI (g_app)
+void Prep_RestoreBackBuffer(void *gm);                                      // 0x402C0
+void Prep_FeReleaseHandle(void *handle);                                    // 0x1D9280
+void Prep_LinkStream(void *stream);                                         // 0x19D100, this=ESI
+void Prep_RenderWater(int pass);                                            // 0x3D9E0, this=ESI, pass=EDI
+void Prep_PushRenderTarget(int target);                                     // 0x3C810, this=EDI, ret 4
+bool Prep_IsShowingReplay();                                                // 0x17310, this=EAX (g_race)
+void Prep_DrawDebugBuffer(void *buf);                                       // 0x1ACD20, this=EAX
+
+static __forceinline bool CallSessionSlot(void *obj, int slot)
+{
+    typedef bool (__fastcall *PFN)(void *, int);     // __thiscall: this=ECX
+    return ((PFN)(*(void ***)obj)[slot])(obj, 0);
+}
+
+// FUNCTION: 0x001ae340 (NONMATCHING not harness-compared: full body from the disassembly; callees are address-named stand-ins)
+void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
+{
+    char *base = (char *)mgr;
+    char *racer = base + flag * 0x27E0;
+    char *view = base + flag * 0x1CC;
+    char *stream = view + 0x12ADC8;
+
+    Prep_LinkStream(stream);
+    g_envView = flag;
+    Prep_1891F0();
+    Prep_3FA20(&g_graphicsManager, racer + 0x12B810, flag);
+    Prep_RenderWater(flag + 1);
+    Prep_PushRenderTarget(1);
+    void *cam = *(void **)(stream + 0x1C4);
+    float fov = cam ? *(float *)((char *)cam + 0x80) : 0.0f;
+    Prep_40500(fov);
+    Prep_189040();
+    Prep_405F0(&g_graphicsManager);
+    Prep_34CBF0(g_graphicsManager.m_savedRenderTarget, g_graphicsManager.m_savedDepthStencil);
+    Prep_34D530(&g_graphicsManager.m_trailPS);
+    Prep_34C8A0(g_graphicsManager.m_savedRenderTarget);
+    Prep_34C8A0(g_graphicsManager.m_savedDepthStencil);
+    g_graphicsManager.m_savedRenderTarget = 0;
+    g_graphicsManager.m_savedDepthStencil = 0;
+    int clearFlags = 3;
+    if (g_feClearedFlag) {
+        clearFlags = 0xF3;
+        g_feClearedFlag = false;
+    }
+    Prep_34C2E0(0, 0, clearFlags, 0, 1.0f, 0);
+    Prep_1AD7A0(stream);
+    Prep_188E10();
+    Prep_17F670();
+    if (*(bool *)(view + 0x12AE0C))
+        Prep_1A4710(base + 0x4DE0, flag);
+    Prep_1AAF00(mgr, flag, flag);
+    Prep_17F6E0();
+    Prep_1ADD60(stream);
+    Prep_19A580(g_hudBuf, flag);
+    Prep_17F770(flag);
+    Prep_17F7E0(g_corona, flag);
+    Prep_18BF70(flag);
+    EntityMgr_RenderStream(stream);
+    if (g_playersDrawn) {
+        for (int i = 0; i < g_numNetPlayers; i++)
+            if (!g_netPlayers[i])
+                break;
+    }
+    if (!*(bool *)(base + 0x144333) && g_viewHasWorld) {
+        if (Prep_IsShowingReplay())
+            Prep_17E100(base + 0x12B260);
+        else
+            Prep_18EA50(base + 0x126B50);
+    }
+    void *obj = *(void **)((char *)g_session + 0x1B8);
+    if (obj && CallSessionSlot(obj, 47))
+        Prep_18EE10(base + 0x126B50);
+    if (flag < g_localCountA) {
+        CLocalSlot *slot = &g_localSlotA + flag;
+        if (slot)
+            Prep_DrawDebugBuffer((char *)slot + 0x1590);
+    }
+    Prep_189150();
+    Prep_13FB0();
+    if (g_fe4D537C == -1)
+        Prep_3E520(&g_graphicsManager, (char *)g_currentView2 + 0x50, g_flowFlagC46[flag * 0xC50]);
+    Prep_188EE0();
+    if (g_envFlag14C && g_envFlag13C)
+        Prep_33740();
+    g_envView = -1;
+    Prep_3DA90((char *)g_currentView2 + 0x50);
+    void *blurView = (char *)g_currentView2 + 0x60;
+    if (Prep_459C0(flag, blurView)) {
+        CSnapSession *sess = g_session;
+        if (sess && (void *)sess == (void *)&g_crashSetup2P) {
+            if (Prep_IsShowingReplay()) {
+                if (!CallSessionSlot(*(void **)((char *)g_session + 0x1B8), 41)) {
+                    if ((void *)g_session == (void *)&g_tracker)
+                        goto done;
+                }
+            }
+            sess = g_session;
+        }
+        blurView = (char *)g_currentView2 + 0x60;
+        if (g_feViewPasses && (void *)sess != (void *)&g_crashSetup2P) {
+            Prep_461C0(blurView);
+            Prep_474D0();
+        }
+    } else if (!*(bool *)(racer + 0x12D0CA) && (void *)g_session != (void *)&g_tracker) {
+        Prep_42AD0(g_currentView2);
+    }
+done:
+    Prep_FeReleaseHandle(*(void **)((char *)g_currentView + 0x58));
+    g_currentView = 0;
+    g_currentView2 = 0;
+    Prep_RestoreBackBuffer(&g_graphicsManager);
+}
+#endif  // B3_ENTITYMGR_PREPARE_BODY

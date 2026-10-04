@@ -221,6 +221,7 @@ typedef void (CSoundMgr::*PFN_CSoundMgr_ResumeVoices)();
 PIN_METHOD(CSoundMgr, ResumeVoices, PFN_CSoundMgr_ResumeVoices);
 CMemStream g_mstream;
 CVoice g_voice3;
+CSoundPlayer g_player;
 
 extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float f, char c, unsigned char *out, const CgsID *id)
 {
@@ -256,7 +257,27 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 29: return g_voice2.Func_1CB900b();
     case 30: return g_mstream.Write(out, a);
     case 31: return g_mstream.Read(out, a);
+    case 32: { CSoundParams sp; sp.m_looped = c != 0; sp.m_volume = f; sp.m_sound = (CSound *)out; return (int)PlayVoice(&sp, &g_player); }
     case 18: { char buf[256]; MakeSoundPath("g_crsh04", "sound\\", ".awd", buf, 2); return buf[0]; }
     }
     return 0;
+}
+
+// 0x1CA270: pos=ECX (shift count), id=EDX, returns the listener (the caller reads +8 -> +0x30).
+static void __fastcall ListenerSink(int a, int b) { g_sink = a + b; g_fp(); }
+PIN_FUNC(ListenerSink);
+CListenerRef *FindListener(const float *pos, int id)
+{
+    g_sink <<= (int)pos;
+    ListenerSink(g_sink, id);
+    return (CListenerRef *)g_esc;
+}
+// 0x1CC910: voice and params on the stack, ret 8.
+void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
+{
+    CONV_STACK(voice);
+    CONV_STACK(params);
+    g_esc = voice;
+    g_esc = (void *)params;
+    g_fp();
 }

@@ -147,6 +147,26 @@ void Draw2DSprite(CFeSprite *spr, void *ctx)
     Draw2DFlatRects(rect, &spr->colour, &origin, 1);
 }
 
+// FUNCTION: 0x001c1b20 ?SetupFontText@CFeSpriteDef@@QAEXPAUCFont@@PBUCVec2@@1PBUCVec4@@PBGP6AXPAU1@PAX@ZM@Z (NONMATCHING 17 instrs differ: the 1/w store is scheduled after the font/text stores and the CVec2 temporaries sit 8 bytes higher in the frame; tried: operator forms, local order, sz local, member-order, hoisted inv)
+// Lays out a string in a font: invSize/m_28 keep the font, the text and 1/width; the sprite is
+// `height` high and as wide as the text, placed at anchor - pivot * size.
+void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot,
+                                 const CVec4 *colour, const unsigned short *text,
+                                 PFN_FeSpriteDraw draw, float height)
+{
+    float w = HudFontTextWidth(font, text);
+    *(CFont **)&invSize.x = font;
+    *(const unsigned short **)&invSize.y = text;
+    float inv = 1.0f / w;
+    float sw = w * height;
+    *(float *)&m_28 = inv;
+    CVec2 off(*pivot * CVec2(sw, height));
+    pos = *anchor - off;
+    size = CVec2(sw, height);
+    this->colour = *colour;
+    this->draw = draw;
+}
+
 // FUNCTION: 0x001c1bf0
 void CFeSpriteDef::SetupStyledText(float u0, float u1, float height, int style, const unsigned short *text, const CVec2 *scale,
                                    const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,

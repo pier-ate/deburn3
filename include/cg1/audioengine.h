@@ -187,4 +187,15 @@ extern SOnlineMemHooks g_defaultMemHooks;                        // 0x004A1BC0
 extern "C" void Rw20C2D0(void *obj, int arg);                    // 0x0020C2D0 (cdecl, outside LTCG)
 extern "C" void Rw1F9350(int handle, int arg);                   // 0x001F9350 (cdecl, outside LTCG)
 
+
+// 0x1CA270 / 0x1CC910 (audioengine, not decompiled): used by CSoundPlayer::Play (0x1CD8D0).
+#include "audio/soundparams.h"
+struct CListenerData { char pad00[0x30]; CVec3f m_pos; };           // +0x30 listener position
+struct CListenerRef { char pad00[8]; CListenerData *m_data; };      // +0x08
+CListenerRef *FindListener(const float *pos, int id);               // pos=ECX, id=EDX
+void __stdcall StartVoice(CVoice *voice, const CSoundParams *params);   // ret 8
+
+// 0x1CD8D0 CSoundPlayer::Play's body, as the game's single function (params=EDI, player=ESI).
+CVoice *PlayVoice(const CSoundParams *params, CSoundPlayer *player);
+
 #endif

@@ -11,6 +11,7 @@
 #include "cg1/audiostream.h"
 #include "cg1/cgsid.h"
 #include "cg1/memstream.h"
+#include "core/vec4.h"
 
 extern void (*g_onlineFree)(void *mem);                // 0x007593D8
 extern CFeStreamBuffer *g_memHookOwner;                 // 0x004A1ED8
@@ -522,4 +523,52 @@ void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
         ((CStreamVoice *)((char *)n + 8))->Func_1CB7E0();
     ((CAudioStreamPool *)&m_streams)->Update();
     m_player.Update(b, sfxVolume, time, d);
+}
+
+// ---- CSoundPlayer::Play (0x1CD8D0, this=ESI, params=EDI) ----
+// The 3D listener and the voice starter live in the same TU, not decompiled yet.
+
+#pragma inline_depth(0)     // LengthSq is called out of line here
+// FUNCTION: 0x001cd8d0
+// Starts a one-shot voice: sounds with the distance flag that are further than their maximum
+// distance from the listener (and are not UI cues) are dropped; otherwise a free voice is popped
+// from the player's stack and started. Returns the voice (0 if none).
+CVoice *PlayVoice(const CSoundParams *params, CSoundPlayer *player)
+{
+    char *self = (char *)player;
+    if (!params->m_looped) {
+        if (params->m_volume == 0.0f)
+            return 0;
+        if (*(unsigned char *)((char *)params->m_sound->m_data + 0x54) & 2) {
+            CVec4 p;
+            p.x = params->m_x;
+            p.y = params->m_y;
+            p.z = params->m_z;
+            CListenerRef *l = FindListener(&p.x, *(int *)(self + 0x2880));
+            CVec3f lp = l->m_data->m_pos;
+            CVec4 q;
+            q.x = lp.x;
+            q.y = lp.y;
+            q.z = lp.z;
+            p.v = _mm_sub_ps(p.v, q.v);
+            float maxDist = params->m_maxDistance;
+            if (LengthSq(p) > maxDist * maxDist)
+                return 0;
+        }
+    }
+    CVoice *voice = 0;
+    unsigned int &count = *(unsigned int *)(self + 0x2884);
+    if (count > 0) {
+        count--;
+        voice = (CVoice *)(self + 4 + (unsigned int)(unsigned char)self[0x2784 + count] * 64);
+        StartVoice(voice, params);
+    }
+    return voice;
+}
+#pragma inline_depth()
+
+// Member view of PlayVoice for the other TUs (one function, two names).
+CVoice *CSoundPlayer::Play(const CSoundParams *params)
+{
+    return PlayVoice(params, this);
 }
