@@ -4,6 +4,7 @@
 #include "world/roadnet.h"
 
 static void (*volatile g_fp)();
+static volatile float g_fsink;
 volatile int g_sink;
 unsigned char g_edgeBits[0x100];
 CTrafficWorld g_trafficWorld;
@@ -73,6 +74,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     node->UpdateLinks(side != 0, idx, side, (float)idx, idx != 0);
     UpdateLaneLink((CPathLanes *)node, side, c);
     AddDriverToBatch(d, side, (CDriverBatch *)c);
+    g_sink += FindDriverInBatch((const float *)c, (CDriverBatch *)d);
+    ((CGlowModelRef *)c)->Streak(side, (const CVec4 *)d, (const CVec4 *)node, (const CTrafficRacer *)sw);
+    g_fsink = TrafficCarGap((const CTrafficCar *)c, (const CTrafficCar *)d);
+    g_fsink = TrafficCarJitter((const CTrafficCar *)c);
+    g_sink += g_trafficWorld.StepLaneChoice(side, idx);
     g_cmp = CompareByFloat4;
     g_cmp = CompareByKeyByte9;
 }

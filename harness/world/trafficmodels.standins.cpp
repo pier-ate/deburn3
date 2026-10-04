@@ -74,33 +74,6 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int s0, in
     }
 }
 
-// 0x1A1000: car=ECX, v=EDX, p48=EDI, p4c=EBX, entry on the stack (ret 4). Shaped after the Ghidra body.
-bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigned char *p48, const CLaneEntry *entry)
-{
-    g_trafficRandom.a = (g_trafficRandom.a << 16) + (g_trafficRandom.a >> 16);
-    g_trafficRandom.a += g_trafficRandom.b;
-    g_trafficRandom.b += g_trafficRandom.a;
-    float r = (float)(unsigned)g_trafficRandom.a * kRandScale;
-    const int *tbl = *(const int **)entry;
-    float p0 = (float)tbl[v - 1] * 0.01f;
-    if (r < p0) {
-        car->m_24 *= p0;
-        *p48 = 0;
-        return false;
-    }
-    float p1 = (float)tbl[v + 5] * 0.01f;
-    if (r < p1 + p0) {
-        car->m_24 *= p1;
-        *p48 = 1;
-        *p4c = 1;
-        return true;
-    }
-    car->m_24 = (float)tbl[v + 11] * 0.01f * car->m_24;
-    *p48 = 1;
-    *p4c = 0;
-    return true;
-}
-
 // 0x19E640 (world_013): this dropped, ret 0x10.
 CRoadNode *CRoadNetwork::FindLinkAfter(const CJunction *junction, int pos, int *outPoint, int *outPos)
 {
@@ -121,4 +94,22 @@ CRoadNode *CRoadNetwork::FindLinkAfter(const CJunction *junction, int pos, int *
     if (best < 0)
         return 0;
     return &g_roadNodes[best];
+}
+
+// p84_world
+#include "physics/corona.h"
+float g_breakerRandScale = 1.0f / 4294967296.0f;
+SFxGlowOwner g_fxGlowOwner;
+
+// 0x187BE0 (real: src/physics/corona.cpp): a=EAX, b=ECX, owner/pos/vel/size on the stack (ret 0x10).
+void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner, const RwV3d *pos, const CVec4 *vel, float size)
+{
+    CONV_STACK(owner);
+    CONV_STACK(pos);
+    CONV_STACK(vel);
+    CONV_STACK(size);
+    g_s2 = (int)a;
+    g_s3 = (int)b;
+    g_fp2();
+    g_s2 = (int)owner + (int)pos + (int)vel + (int)size;
 }

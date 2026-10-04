@@ -443,3 +443,124 @@ void CRoadNode::UpdateLinks(bool all, int a, int b, float c, bool flag)
         }
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// p84_world
+
+#include "physics/corona.h"
+extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
+
+extern SFxGlowOwner g_fxGlowOwner;                      // 0x005A9A00 (the corona effects object)
+
+// FUNCTION: 0x001a4490
+int FindDriverInBatch(const float *pos, CDriverBatch *batch)
+{
+    int i = 0;
+    if (batch->count > 0) {
+        float x = pos[0];
+        float z = pos[2];
+        do {
+            const CMatrix3 *m = &batch->matrices[i];
+            CVec4 r;
+            r.v = _mm_sub_ps(_mm_add_ps(_mm_mul_ps(m->row[0].v, _mm_load1_ps(&x)),
+                                        _mm_mul_ps(m->row[1].v, _mm_load1_ps(&z))), m->row[2].v);
+            if (!(r.x < 0.0f) && !(r.y < 0.0f) && !(r.z < 0.0f) && !(r.w < 0.0f))
+                return batch->ids[i];
+            i++;
+        } while (i < batch->count);
+    }
+    return -1;
+}
+
+// FUNCTION: 0x001a55d0 (NONMATCHING same instructions, but XMM/GPR homes and the scheduling of the stack-arg loads differ (orig loads origin after the -1 splat, vel in ECX/size in EAX); tried: t reuse for size, Vec4Add/Sub helpers, operator*, pos-first order, separate size local)
+void CGlowModelRef::Streak(int i, const CVec4 *origin, const CVec4 *vel, const CTrafficRacer *racer)
+{
+    float t = -1.0f;
+    const CGlowPoint *pt = &model->points[i];
+    CVec4 up;
+    up.v = _mm_mul_ps(pt->up.v, _mm_load1_ps(&t));
+    CVec4 pos;
+    pos.v = _mm_add_ps(pt->pos.v, origin->v);
+    CVec4 diff;
+    diff.v = _mm_sub_ps(pos.v, racer->pos.v);
+    t = diff.NormaliseLength() * 0.004f + 1.5f;
+    FxGlowStreak(&diff, &up, &g_fxGlowOwner, (const RwV3d *)&pos, vel, t);
+}
+
+// FUNCTION: 0x001a0f50
+float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other)
+{
+    CVec4 d;
+    d.v = _mm_sub_ps(g_trafficFrames[self->m_49].m.row[3].v, g_trafficFrames[other->m_49].m.row[3].v);
+    float gap = self->m_0C - other->m_08 + d.Length();
+    if (gap < 0.0f)
+        gap = 0.0f;
+    unsigned char type = self->m_4D;
+    if (type == 3 || type == 5)
+        gap -= 1.5f;
+    else if (type == 4)
+        gap -= 3.5f;
+    return gap;
+}
+
+// FUNCTION: 0x001a33b0
+bool CTrafficWorld::StepLaneChoice(int value, int idx)
+{
+    struct SSeg { int m_00, lo, hi, m_0C, m_10, m_14; };
+    struct SSegData { char m_pad[0xA4]; SSeg *segs; int numSegs; };
+    unsigned char &cur = ((unsigned char *)this)[0x363A7 + idx];
+    SSegData *d = (SSegData *)m_data;
+    unsigned char b = cur;
+    SSeg *s = &d->segs[b];
+    if (b == d->numSegs - 1 && value == 0) {
+        cur = 0;
+        return true;
+    }
+    if (b == 0 && value == d->segs[d->numSegs - 1].hi) {
+        cur = (unsigned char)(d->numSegs - 1);
+        return true;
+    }
+    if (value > s->hi) {
+        cur = b + 1;
+        return true;
+    }
+    if (value < s->lo) {
+        cur = b - 1;
+        return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x0019fec0
+float TrafficCarJitter(const CTrafficCar *car)
+{
+    if (car->m_1C < -0.1f || car->m_1C > 0.1f)
+        return car->m_1C;
+    unsigned u = g_trafficRandom.Int();
+    float r = (float)u * g_breakerRandScale * 5.0f - 2.0f;
+    return ClampF(r, -0.15f, 0.12f);
+}
+
+// FUNCTION: 0x001a1000 CarCheckLane (NONMATCHING same ops; orig keeps p0 in XMM0 (copied to XMM2) and the 0.01 constant in XMM1, ours p0 in XMM1 and the constant in XMM2; tried: *= vs a = a * p, p0 + p1 order, const float local, if/else chain)
+bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigned char *p48, const CLaneEntry *entry)
+{
+    float r = (float)g_trafficRandom.Int() * g_breakerRandScale;
+    const int *tbl = *(const int **)entry;
+    float p0 = (float)tbl[v - 1] * 0.01f;
+    if (r < p0) {
+        car->m_24 = car->m_24 * p0;
+        *p48 = 0;
+        return false;
+    }
+    float p1 = (float)tbl[v + 5] * 0.01f;
+    if (r < p1 + p0) {
+        car->m_24 = car->m_24 * p1;
+        *p48 = 1;
+        *p4c = 1;
+        return true;
+    }
+    car->m_24 = (float)tbl[v + 11] * 0.01f * car->m_24;
+    *p48 = 1;
+    *p4c = 0;
+    return true;
+}

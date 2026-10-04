@@ -72,4 +72,34 @@ void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car);
 // 0x001A4420: copy a driver's orientation into a batch (cdecl, three stack arguments).
 void AddDriverToBatch(CTrafficDriver *driver, int id, CDriverBatch *batch);
 
+// ---- added by p84_world ----
+// 0x001A4490 (pos=ECX, batch=ESI): id of the first matrix of the batch whose four plane tests pass for
+// pos (x, z), else -1.
+int FindDriverInBatch(const float *pos, CDriverBatch *batch);
+
+// 0x001A55D0 (this=ECX, i=EAX, three stack arguments, ret 0xC): queues a glow streak for the i-th light
+// point of a driver model (point + up vector, 0x20 bytes each at +0xAC of the model data).
+struct CGlowPoint
+{
+    CVec4 pos;
+    CVec4 up;
+};
+struct CGlowModel
+{
+    char        m_pad00[0xAC];
+    CGlowPoint *points;                 // +0xAC
+};
+struct CGlowModelRef
+{
+    CGlowModel *model;
+    void Streak(int i, const CVec4 *origin, const CVec4 *vel, const struct CTrafficRacer *racer);
+};
+
+// 0x001A0F50 (this=ECX, other=EDX): gap between two traffic cars along the road, never negative,
+// shortened for the car types 3, 4 and 5.
+float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other);
+
+// 0x0019FEC0 (this=EAX): m_1C when outside +-0.1, else a clamped random value.
+float TrafficCarJitter(const CTrafficCar *car);
+
 #endif
