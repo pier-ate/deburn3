@@ -45,8 +45,30 @@ void CAudioStreamPool::Free(CAudioStream *stream)
 void CMusicStream::Resume() { g_mpSink = m_state; g_mpFp(); }
 
 void CMusicPlayer::Func_153230() { g_mpSink = m_state; g_mpFp(); }
-// 0x1543B0: this=ESI (two uses after the opaque call).
-void CMusicPlayerImpl::Func_1543B0() { g_mpFp(); g_mpSink = m_flags618; g_mpSink = m_615; }
+const char *g_awdDir, *g_awdName;
+const CgsID kMusicCueSoundId = 0x36000000;
+void *volatile harness_escape_awd[] = {&g_awdDir, &g_awdName};
+
+// 0x1C9C80: this, name, flags and size on the stack, ret 0x10.
+void *CSoundBankList::Load(const char *name, int flags, int size)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(name);
+    CONV_STACK(flags);
+    CONV_STACK(size);
+    g_mpSink = (int)name + flags + size;
+    g_mpFp();
+    return (void *)m_pad[0];
+}
+// 0x1C99D0: id=EAX, bank/flags on the stack, ret 8.
+CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
+{
+    CONV_STACK(bank);
+    CONV_STACK(flags);
+    g_mpSink = (int)*id;
+    g_mpFp();
+    return (CSound *)((char *)bank + flags);
+}
 // 0x155D20: id=EAX, this=ECX, song/mode on the stack (ret 8).
 bool CMusicStream::Play(const CMusicSongId *id, int song, int mode)
 {

@@ -26,6 +26,9 @@ void RwVoiceSetChannelLevel(void *v, int ch, float l) { g_esc = v; g_sink = ch; 
 void RwVoiceSetMixFlag(void *h, int f) { g_esc = h; g_sink = f; g_fp(); }
 }
 PIN_FUNC(RwVoiceSetChannelLevel); PIN_FUNC(RwVoiceSetMixFlag);
+extern "C" void RwStreamQuery(int h, SRwStreamQuery *q) { g_esc = q; g_sink = h; g_fp(); q->count = g_sink; }
+extern "C" void RwStreamGetVoice(int h, SRwVoiceQuery *q) { g_esc = q; g_sink = h; g_fp(); q->voice = g_sink; }
+PIN_FUNC(RwStreamQuery); PIN_FUNC(RwStreamGetVoice);
 PIN_FUNC(RwSoundStop); PIN_FUNC(RwSoundSetCallback); PIN_FUNC(RwSoundStopHandle);
 PIN_FUNC(RwSoundDetachHandle); PIN_FUNC(RwSoundHandleBusy); PIN_FUNC(AudioSetListenerMode);
 
@@ -88,6 +91,7 @@ CStreamVoice g_sv;
 CSoundBankList g_banks;
 CBankSlots g_slots;
 CListenerSet g_listeners;
+CListenerRef g_lref;
 CVoiceList g_voices;
 CChannelLevels g_levels;
 CSlotTable g_table;
@@ -297,6 +301,11 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 31: return g_mstream.Read(out, a);
     case 32: { CSoundParams sp; sp.m_looped = c != 0; sp.m_volume = f; sp.m_sound = (CSound *)out; return (int)PlayVoice(&sp, &g_player); }
     case 40: g_voice3.SetMixLevels(f, f + 1.0f, f + 2.0f, f + 3.0f, f + 4.0f, f + 5.0f, c); return 0;
+    case 41: g_lref.SetUp((const CVec3f *)out); return 0;      // 0x13FCAF (up=EAX, this=ECX)
+    case 42: g_lref.SetFront((const CVec3f *)out); return 0;   // 0x13FCB9
+    case 43: ((CStreamVoice *)g_mgr)->Func_1CBCA0(-1, f, f + 1.0f, f + 2.0f, f + 3.0f); return 0;   // 0x150DE3 (this=EDI, a=ECX)
+    case 44: ((CStreamVoice *)g_mgr)->Func_1CBD50(a); return 0;   // 0x1CB79D (this=ECX, a=EAX)
+    case 45: g_vpool.Release((CStreamVoice *)out); return 0;   // 0x1546D (this=EAX, voice pushed)
     case 18: { char buf[256]; MakeSoundPath("g_crsh04", "sound\\", ".awd", buf, 2); return buf[0]; }
     }
     return 0;

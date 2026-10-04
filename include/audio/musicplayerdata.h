@@ -48,6 +48,9 @@ void __stdcall Func_1551E0(char *path);
 // track of the event/vehicle picker (g_widgetMgr+0x70).
 
 // Path pieces (pointer tables in .data, 0x003EC8D8-0x003EC908; placeholder names).
+extern const char *g_awdDir;                // 0x003EC8D0 (first %s of "%s%s%d.awd")
+extern const char *g_awdName;               // 0x003EC8D4
+extern const CgsID kMusicCueSoundId;        // 0x0039D468 (rdata)
 extern const char *g_bankDir;               // 0x003EC8D8 "tracks\"
 extern const char *g_bankExt;               // 0x003EC8E8 ".xwb"
 extern const char *g_bankRegion[3];         // 0x003EC8EC "DJUS" "DJEU" "DJAS"
@@ -75,7 +78,7 @@ public:
     // 0x00154460 (this=ESI): drops the cue's sound bank; false while the cue is still busy.
     bool Func_154460();
     // 0x001543B0 (this=ESI): the cue bank load tail (p60_hot: added, not decompiled).
-    void Func_1543B0();
+    bool Func_1543B0();
     // 0x00152ED0 (this=EAX): stops both players, resets the entry flags from g_options.
     bool Func_152ED0();
     // 0x00153950 (this=EBX, count=EAX): rebuilds the shuffled song order.

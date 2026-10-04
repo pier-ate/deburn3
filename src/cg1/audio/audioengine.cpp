@@ -60,6 +60,44 @@ void CBankSlots::Unmark(int id)
     }
 }
 
+// The orientation block behind CListenerRef::m_data (placeholder).
+struct SListenerFrame
+{
+    char     pad00[0x48];
+    CVec3f   m_front;                   // +0x48
+    CVec3f   m_up;                      // +0x54
+    CVec3f   m_right;                   // +0x60 up x front
+    unsigned m_dirty;                   // +0x6C bit 2 = up changed, bit 3 = front changed
+};
+
+#define LISTENER_FRAME(r) ((SListenerFrame *)(r)->m_data)
+static __forceinline void UpdateRight(CListenerRef *r)
+{
+    LISTENER_FRAME(r)->m_right.x = LISTENER_FRAME(r)->m_up.z * LISTENER_FRAME(r)->m_front.y - LISTENER_FRAME(r)->m_up.y * LISTENER_FRAME(r)->m_front.z;
+    LISTENER_FRAME(r)->m_right.y = LISTENER_FRAME(r)->m_up.x * LISTENER_FRAME(r)->m_front.z - LISTENER_FRAME(r)->m_up.z * LISTENER_FRAME(r)->m_front.x;
+    LISTENER_FRAME(r)->m_right.z = LISTENER_FRAME(r)->m_up.y * LISTENER_FRAME(r)->m_front.x - LISTENER_FRAME(r)->m_up.x * LISTENER_FRAME(r)->m_front.y;
+}
+
+// FUNCTION: 0x001ca080
+void CListenerRef::SetUp(const CVec3f *up)
+{
+    SListenerFrame *f = (SListenerFrame *)m_data;
+    CVec3f v = {up->x, up->y, up->z};
+    f->m_up = v;
+    UpdateRight(this);
+    ((SListenerFrame *)m_data)->m_dirty |= 4;
+}
+
+// FUNCTION: 0x001ca130
+void CListenerRef::SetFront(const CVec3f *front)
+{
+    SListenerFrame *f = (SListenerFrame *)m_data;
+    CVec3f v = {front->x, front->y, front->z};
+    f->m_front = v;
+    UpdateRight(this);
+    ((SListenerFrame *)m_data)->m_dirty |= 8;
+}
+
 // FUNCTION: 0x001ca1e0
 bool CListenerSet::SetCount(unsigned count)
 {
@@ -425,6 +463,59 @@ void FadeOutStream(CStreamVoice *voice, int unused, bool flag)
     voice->m_195 = 0;
 }
 
+// A pooled voice as the pool's Release sees it: the list node starts 8 bytes before it.
+struct SVoiceNode { SVoiceNode *next; SVoiceNode *prev; };
+struct SVoiceRaw { char pad00[0x134]; int slotId; int m_138; };      // +0x134 slot in the pool's table
+struct SVoiceFree { char pad[0x10]; SVoiceNode *head; };
+struct SPoolSlot { int id; bool used; char pad05[3]; };
+struct SPoolRaw
+{
+    char        pad00[0x14];
+    SVoiceFree *free;                   // +0x14
+    SVoiceNode *head;                   // +0x18
+    int         count;                  // +0x1C
+    char        pad20[4];
+    SPoolSlot  *slots;                  // +0x24
+    char        pad28[8];
+    int         m_30;                   // +0x30 nonzero: every slot is released together
+};
+
+// FUNCTION: 0x001cc010
+void CVoicePool::Release(CStreamVoice *voice)
+{
+    SPoolRaw *p = (SPoolRaw *)this;
+    SVoiceRaw *v = (SVoiceRaw *)voice;
+    if (p->m_30) {
+        for (int i = 0; i < p->count; i++)
+            p->slots[i].used = false;
+        p->m_30 = 0;
+    } else {
+        int id = v->slotId;
+        for (int i = 0; i < p->count; i++) {
+            if (p->slots[i].id == id) {
+                p->slots[i].used = false;
+                break;
+            }
+        }
+    }
+    v->slotId = 0;
+    v->m_138 = 0;
+    SVoiceNode *node = (SVoiceNode *)((char *)voice - 8);
+    if (node->next)
+        node->next->prev = node->prev;
+    if (node->prev) {
+        node->prev->next = node->next;
+        node->prev = 0;
+    } else {
+        p->head = node->next;
+    }
+    SVoiceNode *old = p->free->head;
+    node->next = old;
+    if (old)
+        old->prev = node;
+    p->free->head = node;
+}
+
 // FUNCTION: 0x001cc0c0
 void CVoicePool::StopAll()
 {
@@ -568,6 +659,64 @@ bool CStreamVoice::Func_1CBB50(float *level, int *value)
         return true;
     }
     return false;
+}
+
+// The stream voice as 0x1CBCA0 / 0x1CBD50 see it.
+struct SStreamVoiceRaw
+{
+    char pad000[0x140];
+    int  count;                         // +0x140 voices of the stream
+    char pad144[8];
+    int  voices[2];                     // +0x14C RenderWare voice handles
+    int  outs[2];                       // +0x154
+    char pad15c[0x16C - 0x15C];
+    int  handle;                        // +0x16C
+    int  state;                         // +0x170
+    int  channel[6];                    // +0x174 channel ids (levels: b b c c d e)
+    int  m_190;
+};
+
+// FUNCTION: 0x001cbca0
+void CStreamVoice::Func_1CBCA0(int a, float b, float c, float d, float e)
+{
+    SStreamVoiceRaw *v = (SStreamVoiceRaw *)this;
+    int end;
+    if (a == -1) {
+        end = v->count;
+        a = 0;
+    } else {
+        end = a + 1;
+    }
+    for (; a < end; a++) {
+        int voice = v->voices[a];
+        RwVoiceSetChannelLevel((void *)voice, v->channel[0], b);
+        RwVoiceSetChannelLevel((void *)voice, v->channel[1], b);
+        RwVoiceSetChannelLevel((void *)voice, v->channel[2], c);
+        RwVoiceSetChannelLevel((void *)voice, v->channel[3], c);
+        RwVoiceSetChannelLevel((void *)voice, v->channel[4], d);
+        RwVoiceSetChannelLevel((void *)voice, v->channel[5], e);
+    }
+}
+
+// FUNCTION: 0x001cbd50
+void CStreamVoice::Func_1CBD50(int a)
+{
+    SStreamVoiceRaw *v = (SStreamVoiceRaw *)this;
+    SRwStreamQuery q;
+    q.value = a;
+    q.mode = 3;
+    q.flag = 2;
+    RwStreamQuery(v->handle, &q);
+    v->count = q.count;
+    for (int i = 0; i < v->count; i++) {
+        SRwVoiceQuery vq;
+        vq.zero = 0;
+        vq.index = i;
+        RwStreamGetVoice(v->handle, &vq);
+        v->outs[i] = vq.voice;
+        Rw20C2D0((void *)vq.voice, v->voices[i]);
+    }
+    Func_1CBCA0(-1, 1.0f, 0.708f, 0.0f, 0.125f);
 }
 
 // The block size padded up to a multiple of the stream alignment.

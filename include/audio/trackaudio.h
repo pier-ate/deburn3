@@ -98,6 +98,7 @@ struct CStreamVoice
     bool Func_1CBB50(float *level, int *value);     // 0x1CBB50 (this=ESI, ret 8): reads the playing info
     void Func_1CBA60();                 // this=ESI
     void Func_1CBCA0(int a, float b, float c, float d, float e);   // this=EDI, a=ECX (-1), ret 0x10
+    void Func_1CBD50(int a);                                        // 0x1CBD50 (this=ECX, a=EAX)
 };
 
 // RenderWare audio stream calls (cdecl, outside LTCG; placeholder names).

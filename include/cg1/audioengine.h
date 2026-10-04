@@ -194,7 +194,13 @@ extern "C" void Rw1F9350(int handle, int arg);                   // 0x001F9350 (
 // 0x1CA270 / 0x1CC910 (audioengine, not decompiled): used by CSoundPlayer::Play (0x1CD8D0).
 #include "audio/soundparams.h"
 struct CListenerData { char pad00[0x30]; CVec3f m_pos; };           // +0x30 listener position
-struct CListenerRef { char pad00[8]; CListenerData *m_data; };      // +0x08
+struct CListenerRef
+{
+    char pad00[8];
+    CListenerData *m_data;                                          // +0x08
+    void SetUp(const CVec3f *up);                                   // 0x001CA080 (this=ECX, up=EAX)
+    void SetFront(const CVec3f *front);                             // 0x001CA130 (this=ECX, front=EAX)
+};
 CListenerRef *FindListener(const float *pos, int id);               // pos=ECX, id=EDX
 void __stdcall StartVoice(CVoice *voice, const CSoundParams *params);   // ret 8
 
@@ -229,5 +235,13 @@ struct CPlayerChannel
 // 0x001CA820 (obj=EAX, five stack arguments, cdecl; not decompiled): reads one layer of the
 // sound object into the channel's out-fields.
 void LoadChannelLayer(const unsigned char *obj, void **handle, int *a, int *b, char *c, int p);
+
+// ---- p92_aud additions (names are placeholders) ----
+// Query blocks of the stream calls 0x1F94A0 (the count of voices) and 0x1F9670 (one voice).
+struct SRwStreamQuery { int value; int mode; int pad08; int flag; int count; };
+struct SRwVoiceQuery  { int voice; int index; int zero; };
+extern "C" void RwStreamQuery(int handle, SRwStreamQuery *q);        // 0x001F94A0 (outside LTCG)
+extern "C" void RwStreamGetVoice(int handle, SRwVoiceQuery *q);      // 0x001F9670 (outside LTCG)
+extern "C" void RwVoiceSetChannelLevel(void *voice, int channel, float level);   // 0x001F5A10 (outside LTCG)
 
 #endif

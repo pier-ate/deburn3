@@ -471,6 +471,25 @@ void CMusicPlayer::Func_153230()
 }
 #endif
 
+// FUNCTION: 0x001543b0
+// Loads the cue sound bank (the .awd file) and picks the next cue sound. this=ESI.
+bool CMusicPlayerImpl::Func_1543B0()
+{
+    if (!(m_flags618 & 0x10)) {
+        sprintf((char *)this + 0x58C, "%s%s%d.awd", g_awdDir, g_awdName, (int)m_614);
+        m_flags618 |= 0x10;
+    }
+    m_5e4 = g_soundMgr.m_banks.Load((char *)this + 0x58C, 0, 0x800);
+    if (!m_5e4)
+        return false;
+    m_5e8 = (int)FindBankSound(&kMusicCueSoundId, m_5e4, 0);
+    m_flags618 &= ~0x10u;
+    m_614++;
+    if (m_614 == 10)
+        m_614 = 0;
+    return true;
+}
+
 // FUNCTION: 0x00153f80 (NONMATCHING the build hoists the constant 0 into EBP (xor ebp,ebp; cmp ecx,ebp; mov [m_state],ebp) where the game stores immediates, which also moves the movss/m_mode loads; tried: header SetMode(0), open-coded SetMode with two m_mode reads, !m_mode, a mode local, restarted/flag order. esc17: the EBP zero comes from the five inline StopTrack copies (each `m_state = 0`) counted before the identical cases are merged; `case 1: case 2: ... case 5:` shared labels give the game's immediates (68 -> 27 lines) but lower the switch to a range check instead of the game's 5-entry table, so the original had five case bodies with fewer zero uses: find what differs in them)
 // CAudioGame::Release: stops the player. Returns false when the cue bank is still busy.
 bool CMusicPlayer::Func_153F80()

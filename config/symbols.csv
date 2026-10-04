@@ -3306,3 +3306,12 @@ address,name,kind,convention,confidence,source,notes
 0x003FA5A4,g_slotStateA,data,,guess,p90_veh,stride-16 array indexed by model slot (local owner 0)
 0x003FA0E4,g_slotStateB,data,,guess,p90_veh,stride-16 array indexed by model slot (local owner 2)
 0x003F9DC4,g_slotStateC,data,,guess,p90_veh,stride-16 array indexed by model slot (other owners)
+0x001CA080,CListenerRef::SetUp,function,ecx_this_eax_arg,medium,p92_aud,copies up vector to frame+0x54 and recomputes right vector
+0x001CA130,CListenerRef::SetFront,function,ecx_this_eax_arg,medium,p92_aud,copies front vector to frame+0x48 and recomputes right vector
+0x001CBCA0,CStreamVoice::Func_1CBCA0,function,edi_this_ecx_a_ret10,medium,p92_aud,sets channel levels on the stream's voices
+0x001CBD50,CStreamVoice::Func_1CBD50,function,ecx_this_eax_a,medium,p92_aud,queries stream voices and sets default levels
+0x003EC8D0,g_awdDir,data,,low,p92_aud,first %s of "%s%s%d.awd"
+0x003EC8D4,g_awdName,data,,low,p92_aud,second %s of "%s%s%d.awd"
+0x0039D468,kMusicCueSoundId,data,,low,p92_aud,CgsID of the menu cue sound looked up in the cue bank
+0x001F94A0,RwStreamQuery,function,cdecl,low,p92_aud,(handle, query block) not decompiled; clobbers EBP
+0x001F9670,RwStreamGetVoice,function,cdecl,low,p92_aud,(handle, query block) not decompiled
