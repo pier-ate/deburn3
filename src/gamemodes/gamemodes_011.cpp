@@ -36,7 +36,7 @@ void C_vt_003A9EA0::OnQuit()
         if (g_netSession.m_players[i])
             g_netSession.m_players[i]->Func_1002F0();
     }
-    g_netSession.Func_FE520();
+    g_netSession.ResetSlots();
     m_state = 6;
 }
 

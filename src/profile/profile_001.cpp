@@ -16,8 +16,8 @@ extern bool g_goalDone[20];             // 0x0044D00B (racestats.h's g_savedGoal
 extern int  g_numGoalsDone;             // 0x0044D158
 
 // Track and car lookups elsewhere.
-struct CTrackList { int Find(CgsID id); };                     // 0x1575F0 (this=ECX, ret 8)
-extern CTrackList g_trackList;          // 0x004D3000
+// g_trackList (0x004D3000) and CIdList::Find (0x1575F0, this=ECX, ret 8): assets/idlist.h.
+#include "assets/idlist.h"
 int FindTrackIndex(CgsID id);                                   // 0x158640 (cdecl)
 bool IsCarEarned(const SProfileRecord *record, int car);        // 0x1CBC0 (car=EAX, record=ECX)
 bool IsGoalDone(const SProfileRecord *record, int goal);        // 0x1D1D0 (record=EDX, goal=EDI)

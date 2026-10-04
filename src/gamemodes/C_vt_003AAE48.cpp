@@ -13,11 +13,8 @@
 // XAPI (not LTCG).
 extern "C" void __stdcall XPhysicalFree(void *address);
 
-class C_vt_003AAE28 : public CStateMachine
-{
-public:
-    virtual void Init(int context, const CStateEntry *table, CStateClock *clock);
-};
+// class C_vt_003AAE28: gamemodes/saveflow.h
+#include "gamemodes/saveflow.h"
 
 static const CgsID kSaveFlowIdle = 0x93CB4D00AA95607Fui64;
 

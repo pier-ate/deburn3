@@ -34,11 +34,12 @@ struct CScreenView2A08
 };
 inline CScreenView2A08 &Screen2A08() { return *(CScreenView2A08 *)&g_screenMgr.m_s2A08; }
 
-// 0x76010 (this=ESI): the screen g_screenMgr.m_s0D10 (0x55A0A0) becomes current.
+// 0x76010 (this=ESI): the screen g_screenMgr.m_s0D10 (0x55A0A0) becomes current:
+// C_vt_003ABE6C::Activate (screenmgr.h, src/frontend/screens/C_vt_003ABE6C.cpp).
 struct CScreenView0D10
 {
     void *vptr;
-    void Func_76010();
+    void Func_76010() { ((C_vt_003ABE6C *)this)->Activate(); }
 };
 inline CScreenView0D10 &Screen0D10() { return *(CScreenView0D10 *)&g_screenMgr.m_s0D10; }
 

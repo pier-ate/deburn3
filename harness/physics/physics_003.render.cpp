@@ -16,12 +16,7 @@ void BeginDebugDraw()
     g_p3Fp();
 }
 
-// 0x43BF0: texture in EAX.
-void SetDebugTexture(void *texture)
-{
-    g_p3Sink = texture;
-    g_p3Fp();
-}
+// 0x43BF0 BindShadowTexture (texture in EAX): the real one, from shadow.cpp above.
 
 // 0x43DF0 / 0x43EF0: matrix in EAX, vertices and count on the stack (caller-pop).
 void DrawDebugLines(const CMatrix *m, CDebugVertex *v, int n)

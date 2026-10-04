@@ -2720,3 +2720,10 @@ address,name,kind,convention,confidence,source,notes
 0x003F7220,g_fovMin,data,,medium,p39_cam,float 25.0
 0x003F7224,g_fovMax,data,,medium,p39_cam,float 60.0
 0x00414AE0,g_camUp,data,,medium,p39_cam,CVec4 (0 1 0 0)
+0x000CC080,C_vt_003AB5A0::LayoutPrompt,function,custom-edi,medium,p40_hot,0xC10 bytes ret 0x1c this=EDI; lays out the prompt rows (placeholder name)
+0x000D3F30,C_vt_003AB5D0::AddHint,function,custom-ebx-edi-xmm1,medium,p40_hot,this=EBX slot=EDI scale=XMM1 textId stack ret 4 (placeholder name)
+0x000D4180,C_vt_003AB5D0::Func_D4180,function,custom-edi,low,p40_hot,this=EDI one stack arg ret 4
+0x000D45E0,C_vt_003AB5D0::Func_D45E0,function,custom-ebx-ecx,low,p40_hot,this=EBX bool=CL textId stack ret 4
+0x000D4C80,C_vt_003AB5D0::Func_D4C80,function,custom-ecx,low,p40_hot,this=ECX; keeps ECX (caller reuses it)
+0x004077A0,g_promptLayoutA,data,,high,p40_hot,3 {x,y} pairs: first layout pass boxes
+0x004077B8,g_promptLayoutB,data,,high,p40_hot,3 {x,y} pairs: retry layout boxes

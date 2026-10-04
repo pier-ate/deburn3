@@ -6,10 +6,7 @@
 #include "core/conv.h"
 #include "world/worldstream.h"
 
-// 0x001AD4A0 (stream and position on the stack, ret 8): the section the position is in, or -1.
-// Compared as a whole register here (vehiclesim.h declares it char).
-int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
-extern CWorldStream g_worldStreams[];       // 0x007397C8 (stride 0x1CC)
+// WorldSectionAt (0x001AD4A0) and g_worldStreams: vehicle/vehiclesim.h (via playercar.h).
 #include "game/racers.h"
 
 // 0x73A1D0: the first racer (virtual slot 5 returns its position).

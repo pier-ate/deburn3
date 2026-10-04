@@ -50,4 +50,7 @@ struct SRecords
     SEventRecords events[kNumRecordEvents];     // +0x4EC0
 };
 
+// 0x0001F6F0 (profile_002; both on the stack, ret 8): merges the live leaderboards into a saved copy.
+void __stdcall MergeRecords(SRecords *saved, const SRecords *live);
+
 #endif

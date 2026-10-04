@@ -27,9 +27,10 @@ struct CPoolRec
     int          pad;
 };
 
-CHudSprite *CHudView::AllocSprite(int pool, CHudSprite *parent)
+CFeSpriteDef *CFeTexDict::Alloc(int pool, int parentId)
 {
-    CPoolRec *rec = &((CPoolRec *)pools)[pool];
+    CHudSprite *parent = (CHudSprite *)parentId;
+    CPoolRec *rec = &((CPoolRec *)((CHudView *)this)->pools)[pool];
     CPoolNode *n = rec->hdr->freeList;
     if (n) {
         rec->hdr->freeList = n->next;
@@ -41,17 +42,18 @@ CHudSprite *CHudView::AllocSprite(int pool, CHudSprite *parent)
         rec->used = n;
     }
     n->spr.parent = parent;
-    return &n->spr;
+    return (CFeSpriteDef *)&n->spr;
 }
 
 // The pool index is used as a shift count so that it arrives in ECX like the game's (the stand-in's
 // arithmetic is not the game's; only the interface and the clobbers matter).
 int g_poolShiftBase = 1;
-void CHudView::FreeSprite(int pool, CHudSprite *spr)
+void CFeTexDict::Free(void *mem, int pool)
 {
+    CHudSprite *spr = (CHudSprite *)mem;
     CONV_STACK_THIS();
     CPoolNode *n = (CPoolNode *)((char *)spr - 8);
-    CPoolRec *rec = (CPoolRec *)((char *)pools + (g_poolShiftBase << pool));
+    CPoolRec *rec = (CPoolRec *)((char *)((CHudView *)this)->pools + (g_poolShiftBase << pool));
     if (n->next)
         n->next->prev = n->prev;
     if (n->prev) {

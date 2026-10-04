@@ -5,6 +5,8 @@
 #include "gamemodes/savestate.h"
 #include "gamemodes/racestats.h"
 #include "core/conv.h"
+#include "input/options.h"              // CGameOptions::ApplySound; CSoundMgr (audio/soundmgr.h)
+#include "profile/records.h"             // MergeRecords
 
 extern CSaveFlowMaster g_saveFlowMaster;        // 0x003F9A30 (vtable 0x3AAE00)
 
@@ -23,11 +25,9 @@ extern float g_steerX;                  // 0x004D6198
 extern float g_steerY;                  // 0x004D619C
 extern int   g_viewModeA;               // 0x004D075C
 extern int   g_viewModeB;               // 0x004D13AC
-void ApplyOptions(const SGameOptions *options);         // 0x00020860 (options=EDI)
-struct CAudioOptions { char pad[0x10]; };
-extern CAudioOptions g_audioOptions;    // 0x0040B310
-void ApplyAudioOptions(CAudioOptions *audio, const SGameOptions *options);  // 0x00135350
-void __stdcall MergeProgress(SGameProgress *saved, SGameProgress *live);    // 0x0001F6F0
+// Applied with CGameOptions::ApplySound (0x20860, input/options.h; the same 0x40-byte block as
+// SGameOptions) and CSoundMgr::ApplyOptions (0x135350, g_soundMgr). The saved records are merged
+// with MergeRecords (0x1F6F0, profile/records.h).
 
 static const CgsID kStateSlaveIdle     = 0x93CB4D008244256Fui64;
 static const CgsID kStateSlaveSaving   = 0x93CB4D00E7330B63ui64;   // "MCSLAVSAVING"
@@ -229,14 +229,15 @@ void CSaveJob::Start(const unsigned short *name, int resetProfile, int slot)
 // Load a slot into the game and apply its options.
 void __stdcall LoadGame(int slot, int *loaded)
 {
-    MergeProgress(&g_saveGame.m_slots[slot].progress, &g_progress);
+    MergeRecords((SRecords *)&g_saveGame.m_slots[slot].progress, (const SRecords *)&g_progress);
     g_saveGame.Load(slot);
     g_viewModeA = g_options.flag3D ? 2 : 5;
     g_viewModeB = g_options.flag3E ? 2 : 5;
     g_steerX = g_options.steerX * 0.0075f;
     g_steerY = g_options.steerY * -0.0075f;
-    ApplyOptions(&g_options);
-    ApplyAudioOptions(&g_audioOptions, &g_options);
+    CGameOptions *options = (CGameOptions *)&g_options;
+    options->ApplySound();
+    g_soundMgr.ApplyOptions(options);
     *loaded = slot;
 }
 

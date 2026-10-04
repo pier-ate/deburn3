@@ -131,7 +131,8 @@ struct CExtrasMode
 {
     void *vptr;
     char  pad04[0xC];
-    void  Show(int mode);               // 0x00081090 (this and mode on the stack, ret 8)
+    // 0x00081090 (this and mode on the stack, ret 8): C_vt_003AC03C::Show (screenmgr.h).
+    void  Show(int mode) { ((C_vt_003AC03C *)this)->Show(mode); }
 };
 inline CExtrasMode &ExtrasMode() { return *(CExtrasMode *)&g_screenMgr.m_s1090; }
 

@@ -77,12 +77,14 @@ void __stdcall Func_8D790(C_vt_003ABF14 *screen)
     g_sink[11] = (int)screen;
 }
 // 0x89DC0: flag=AL, screen on the stack, ret 4.
-void __stdcall ScreenRefresh(bool flag, C_vt_003ABE0C *screen)
+bool C_vt_003ABE0C::Func_89DC0(bool flag)
 {
-    CONV_STACK(screen);
+    C_vt_003ABE0C *screen = this;
+    CONV_STACK_THIS();
     g_sink[12] = flag;
     g_clob();
     g_sink[13] = (int)screen;
+    return true;
 }
 // 0x73CE0: this=ECX (copied to EDI), flag=AL, three stack args (ret 0xC).
 void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)

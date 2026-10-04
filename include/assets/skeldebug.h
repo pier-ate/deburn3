@@ -40,7 +40,13 @@ struct CCamera { char pad[0x20]; CQuatPos view; };
 struct CCameraHolder { char pad[0x68]; CCamera *camera; };
 extern CCameraHolder *g_cameraHolder;   // 0x004D6520
 
-// 0x00038C00 (cdecl): pose the bones of a skeleton into world space.
-void PoseBones(const CMatrix *model, CVec4 *out, void *bones, int numBones);
+// 0x00038C00 (cdecl; render_008): transforms `count` points by a matrix (SSE asm); the skeleton
+// code uses it to pose the bones in world space.
+void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count);
+
+// 0x00156F20 (assets_005; five stack arguments, callee-pop ret 0x14): draws each triangle's normal.
+struct CDebugMesh;
+void __stdcall DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVec4 *normals,
+                               const CVec4 *verts, bool labels);
 
 #endif

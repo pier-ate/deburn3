@@ -177,11 +177,11 @@ void CSoundStreams::StopAll()
 {
     int a = g_strA, b = g_strB;
     g_coreFp();
-    g_coreSink = m_pad[0] + a + b;
+    g_coreSink = ((char *)this)[0] + a + b;
     g_coreFp();
-    g_coreSink = m_pad[1] + a + b;
+    g_coreSink = ((char *)this)[1] + a + b;
     g_coreFp();
-    g_coreSink = m_pad[2] + a + b;
+    g_coreSink = ((char *)this)[2] + a + b;
 }
 
 // 0x1C9DE0: this=EBX, bank=EAX.

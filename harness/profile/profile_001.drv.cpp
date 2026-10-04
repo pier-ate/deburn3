@@ -1,4 +1,5 @@
 // Harness driver for src/profile/profile_001.cpp.
+#include "assets/idlist.h"
 #include "game/savegame.h"
 #include "camera/cartables.h"
 #include "camera/tracktables.h"
@@ -26,16 +27,15 @@ bool g_goalDone[20];
 int  g_numGoalsDone;
 extern const CgsID g_carIds[NUM_CARS] = { 1 };
 extern const CgsID g_trackVariants[NUM_TRACKS] = { 2 };
-struct CTrackList { int Find(CgsID id); };
-CTrackList g_trackList;
-int CTrackList::Find(CgsID id)
+CIdList g_trackList;
+int CIdList::Find(CgsID id)
 {
     CONV_STACK(id);
     g_fp();
     return (int)id;
 }
-typedef int (CTrackList::*PFN_Find)(CgsID);
-PIN_METHOD(CTrackList, Find, PFN_Find);
+typedef int (CIdList::*PFN_Find)(CgsID);
+PIN_METHOD(CIdList, Find, PFN_Find);
 int FindTrackIndex(CgsID id) { g_fp(); return (int)id; }
 PIN_FUNC(FindTrackIndex);
 // 0x1CBC0 (car=EAX, record=ECX), 0x1D1D0 (record=EDX, goal=EDI)

@@ -7,14 +7,15 @@ void *volatile harness_escape = g_slotCars;
 // 0x1CCDD0 (this=EAX, ret AL) and 0x1CC3E0 (this=EAX, params=EDI): leaf-like stand-ins.
 static void (*volatile g_fp)();
 volatile int g_voiceSink;
-bool CSound3D::IsPlaying()
+bool CVoice::IsPlaying()
 {
     g_voiceSink = *(int *)this;
     g_fp();
     return g_voiceSink != 0;
 }
-void CSound3D::SetParams(const CSound3DParams *params)
+void CVoice::SetParams(const CSoundParams *soundParams)
 {
+    const CSound3DParams *params = (const CSound3DParams *)soundParams;
     g_voiceSink = *(int *)this;
     for (int i = 0; i < g_voiceSink; i++) {
         g_fp();

@@ -11,12 +11,12 @@ CCameraHolder *g_cameraHolder;
 struct CFont { int x; };
 CFont g_debugFont;
 
-void PoseBones(const CMatrix *model, CVec4 *out, void *bones, int numBones)
+void TransformPointsSSE(const CMatrix *model, CVec4 *out, const CVec4 *bones, int numBones)
 {
     g_fp();
     out[numBones].x = model->row[0].x + (float)(int)bones;
 }
-PIN_FUNC(PoseBones);
+PIN_FUNC(TransformPointsSSE);
 
 void CLine3D::Draw(const CColourF *colour)
 {

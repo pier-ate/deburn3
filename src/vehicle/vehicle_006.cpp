@@ -5,9 +5,6 @@
 #include "vehicle/debugdisplay.h"
 #include "assets/skeldebug.h"
 
-struct CDebugMesh;
-void __stdcall DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVec4 *normals,
-                               const CVec4 *verts, bool labels);   // 0x00156F20 (assets_005; ret 0x14)
 extern CEntitySlot g_entitySlots[];     // 0x0064B380
 struct CContact { CEntitySlot *a, *b; char pad08[0x30 - 8]; };   // 0x30 bytes, array at 0x00731FC4
 extern CContact g_contacts[];           // 0x00731FC4

@@ -10,7 +10,7 @@ void CSkeleton::DrawDebug(const CMatrix *model, bool labels)
     CColourF textColour = { 1.0f, 1.0f, 0.0f, 1.0f };
     CColourF lineColour = { 0.0f, 1.0f, 0.0f, 1.0f };
     CVec4 pose[23];
-    PoseBones(model, pose, bones, numBones);
+    TransformPointsSSE(model, pose, (const CVec4 *)bones, numBones);
     CMatrix view = g_cameraHolder->camera->view.ToMatrix();
     CVec4 d;
     d.v = _mm_sub_ps(model->row[3].v, view.row[3].v);

@@ -312,7 +312,7 @@ void CModeCStated::V32(int, int selected)
         m_state = 4;
         break;
     case 4:
-        if (g_netSession.Func_FD660())
+        if (g_netSession.IsGameOwner())
             m_state = 3;
         break;
     }
@@ -787,7 +787,7 @@ void C_vt_003A98A0::OnQuit()
         if (g_netSession.m_players[i])
             g_netSession.m_players[i]->Func_1002F0();
     }
-    g_netSession.Func_FE520();
+    g_netSession.ResetSlots();
     m_state = 6;
 }
 
@@ -920,7 +920,7 @@ void C_vt_003A98A0::V32(int, int selected)
         m_state = 4;
         break;
     case 4:
-        if (g_netSession.Func_FD660())
+        if (g_netSession.IsGameOwner())
             m_state = 3;
         break;
     }
@@ -1216,7 +1216,7 @@ bool __stdcall Func_2A440(CModeCOnline *mode)
     }
     g_netSession.Func_FCE80(1);
     if (g_netSession.IsClockStable() && const_cast<float &>(g_timeNow) - mode->m_54 > 1.0f && !mode->m_51
-        && !g_netSession.Func_FD660()) {
+        && !g_netSession.IsGameOwner()) {
         int host = g_netSession.GetHostId();
         CNetPlayer *player = g_netSession.FindPlayer(host);
         PostMsg0A((CNetMsgHeader *)((char *)player + 0xBC0));

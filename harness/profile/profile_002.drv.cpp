@@ -16,8 +16,8 @@ void __stdcall MergeRecords(SRecords *saved, const SRecords *live);
 int g_45B9B0, g_45B9B4, g_44D678, g_44D67C, g_44D670;
 int FindTrackIndex(CgsID id) { g_fp(); return (int)id; }
 PIN_FUNC(FindTrackIndex);
-int FindEventIndex(CgsID id) { g_fp(); return (int)id + 1; }
-PIN_FUNC(FindEventIndex);
+int FindVehicleIndex(CgsID id) { g_fp(); return (int)id + 1; }
+PIN_FUNC(FindVehicleIndex);
 
 // src in EDX: the second argument of a pinned __fastcall.
 void __fastcall TouchEdx(int a, const void *b) { g_sink = a + (int)b; g_fp(); }

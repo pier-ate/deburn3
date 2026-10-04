@@ -6,13 +6,13 @@
 // through a call.
 static void (*volatile g_fp)();
 volatile int g_objSink;
-void CWorldObject::Relocate()
+void CPackedTexture::Fixup()
 {
     g_objSink = *(int *)this;
     g_fp();
 }
-typedef void (CWorldObject::*PFN_CWorldObject_Relocate)();
-PIN_METHOD(CWorldObject, Relocate, PFN_CWorldObject_Relocate);
+typedef void (CPackedTexture::*PFN_CPackedTexture_Fixup)();
+PIN_METHOD(CPackedTexture, Fixup, PFN_CPackedTexture_Fixup);
 
 // Extra callers of 0x19B440 (the game has three: 0x19B4BA, 0x19CC7E, 0x19D7A3).
 struct CHarnessMesh { char pad[0x50]; CMeshBatch batch; };

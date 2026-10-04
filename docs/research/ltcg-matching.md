@@ -369,6 +369,41 @@ The full analysis is in `ltcgfull-gap.md`.
   stays unresolved in the whole-program link (47 cases, e.g. `CPadDevice::Reset` versus `CXInputPad::Init`
   `0x1B5000`). A harness stand-in with the caller's name hides this.
 
+## One function, two names: forwarders (esc13)
+
+esc12 found 47 decompiled functions that other TUs called under another mangled name (another class
+view, another argument type, `__stdcall` versus `__cdecl`). In the whole-program link such a call stays
+unresolved and LTCG emits a standard call. esc13 retargeted the callers; ltcgfull went from 1234/2240
+to 1252/2244 with no harness match lost.
+
+- **Forwarder recipe.** Keep the caller's view class (its layout is what the caller's code was matched
+  against), and turn the method into an inline that casts `this` to the defining class:
+  `void Reset() { ((CXInputPad *)this)->Init(); }` (input.h, 0x1B5000), `CHudView::AllocSprite` ->
+  `CFeTexDict::Alloc` (hudwidget.h, 0x1C6850), `CSound3D::IsPlaying` -> `CVoice::IsPlaying` (0x1CCDD0),
+  `CWorldObject::Relocate` -> `CPackedTexture::Fixup` (0x1C8E20). A virtual must be called qualified
+  (`C_vt_003AAE28::Init(...)`, savegame.h) or it becomes a vtable call. Every forwarder tried left the
+  caller's harness result unchanged (no case lost, about 40 TUs).
+- **Member-less views: typedef.** `typedef CAudioStreamPool CSoundStreams;` (soundmgr.h, 0x1CE1F0) makes
+  existing stand-ins (`void CSoundStreams::StopAll()`) define the real name with no other change.
+- **Stand-ins follow the name.** A stand-in that defined the caller's old name must define the real one,
+  or the harness links a different symbol. When the TU already had a stand-in under the real name
+  (gamemodes_013's `CNetSession::ResetSlots`), merge the two bodies: the shape that made the caller match
+  (EDI loop) has to survive, or the caller is lost (0x2BC40 went from MATCH to differs until it did).
+- **Cast once.** `LoadGame` (0x18910) calls `CGameOptions::ApplySound` (this=EDI) and then
+  `CSoundMgr::ApplyOptions(&g_options)`. The game reuses EDI (`mov ebx, edi`). Writing
+  `((CGameOptions *)&g_options)->ApplySound(); g_soundMgr.ApplyOptions((const CGameOptions *)&g_options);`
+  rematerialises the constant. One typed local (`CGameOptions *options = (CGameOptions *)&g_options;`)
+  matches again.
+- **Overloads in annotations.** `harness.find_targets` matches the `// FUNCTION:` name as a substring of
+  the map. `?IsNearZero@@` matched both `IsNearZero(float)` (0x19FB0) and `IsNearZero(const CVec4 &)`
+  (0x3B060), so ltcgfull scored the wrong one. Give overloads their full mangled names.
+- **Check the link log, not call order.** esc12's namemis.json pairs calls by position, which is wrong
+  in NONMATCHING callers. 0xFE6F0, 0x1B8960 (from 0x2A440), 0x146E0 (C_vt_003AC1DC/1F4) and 0x1B4F00 (its
+  own TU) were false positives: their names resolve. 0x1B35F0 is an ICF fold (DvdFTell and the lobby's
+  getter are two functions with identical code), not a name mismatch.
+- **Include clashes block forwarders.** `CHudView::Render` -> `CSpriteView::Render` (0x1C67D0) needs
+  render/eatrax.h, whose `CFont` clashes with hudwidget.h's. Merge the fonts first.
+
 ## Flags (current best guess)
 
 **Settled:** `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS`, `/EH`, `/Op` or `/J` (21 flag sets

@@ -7,7 +7,7 @@ static void (*volatile g_clob)();
 
 // 0x363D8A XInitDevices (XAPI, stdcall, outside LTCG): a naked stub, so LTCG assumes the standard
 // stdcall clobbers (EAX/ECX/EDX).
-extern "C" __declspec(naked) long __stdcall XInitDevices(unsigned long dwPreallocTypeCount, void *pPreallocTypes)
+extern "C" __declspec(naked) VOID WINAPI XInitDevices(DWORD dwPreallocTypeCount, PXDEVICE_PREALLOC_TYPE pPreallocTypes)
 {
     __asm
     {
@@ -16,36 +16,26 @@ extern "C" __declspec(naked) long __stdcall XInitDevices(unsigned long dwPreallo
     }
 }
 
-// 0x1B5000 CPadDevice::Reset (this=EDX): the matched body of CXInputPad::Init (src/cg1/input/pad.cpp)
-// on the CPadDevice view.
-struct CPadTuning
+// 0x1B5000 CXInputPad::Init (this=EDX): the matched body of src/cg1/input/pad.cpp.
+void CXInputPad::Init()
 {
-    char  pad00[0xB4];
-    float pressThreshold, buttonMax, buttonMin, triggerMax, triggerMin, stickMax, stickDeadZone;
-    char  feedback[0x118 - 0xD0];
-    void *ports;
-    int   port;
-};
-void CPadDevice::Reset()
-{
-    connected = false;
+    m_connected = false;
     for (int i = 0; i < kPadNumButtons; i++) {
-        wasDown[i] = false;
-        isDown[i] = false;
-        value[i] = 0.0f;
+        m_wasDown[i] = false;
+        m_isDown[i] = false;
+        m_value[i] = 0.0f;
     }
-    CPadTuning *t = (CPadTuning *)this;
-    memset(t->feedback, 0, 0x46);
-    t->pressThreshold = 0.2f;
-    t->buttonMax = 0.95f;
-    t->buttonMin = 0.05f;
-    t->triggerMax = 0.9f;
-    t->triggerMin = 0.1f;
-    t->stickMax = 0.9f;
-    t->stickDeadZone = 0.2f;
-    t->ports = 0;
-    t->port = -1;
-    *(int *)(pad00 + 4) = 2;
+    memset(&m_feedback, 0, 0x46);
+    m_pressThreshold = 0.2f;
+    m_buttonMax = 0.95f;
+    m_buttonMin = 0.05f;
+    m_triggerMax = 0.9f;
+    m_triggerMin = 0.1f;
+    m_stickMax = 0.9f;
+    m_stickDeadZone = 0.2f;
+    m_ports = 0;
+    m_port = -1;
+    m_type = 2;
 }
 
 // 0x18050 CInput::Init (this on the stack, ret 4)

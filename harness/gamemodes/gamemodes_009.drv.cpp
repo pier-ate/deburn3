@@ -27,13 +27,13 @@ CRaceObj g_race;
 CGameMode *g_modeSlots;
 
 // Stand-ins: the session, its players and the lobby client (this registers as in the game).
-bool CNetSession::Func_FD660()          // this=ESI
+bool CNetSession::IsGameOwner()          // this=ESI
 {
     g_fp();
     g_sink9 = m_numPlayers;
     return m_isHost;
 }
-void CNetSession::Func_FE520()          // this=EDI (the loop takes ESI)
+void CNetSession::ResetSlots()          // this=EDI (the loop takes ESI)
 {
     char *p = (char *)this;
     g_fp();

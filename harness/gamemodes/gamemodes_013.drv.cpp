@@ -180,7 +180,17 @@ void CNetSession::Func_FD400()
             m_30DD0 = -(other - now);
     }
 }
-void CNetSession::ResetSlots() { g_sink13 = (int)FindSlot(3); }       // keeps FindSlot emitted
+void CNetSession::ResetSlots()          // this=EDI (the loop takes ESI); also keeps FindSlot emitted
+{
+    char *p = (char *)this;
+    g_fp();
+    for (int i = 0; i < 4; i++) {
+        g_fp();
+        g_sink13 += p[i];
+    }
+    g_sink13 = p[5];
+    g_sink13 = (int)FindSlot(3);
+}
 void CStateMachine::Notify(int a, int b) { g_sink13 = a + b; }
 void CNetSession::Func_FCE80(int flag)
 {
@@ -200,17 +210,7 @@ void __stdcall SetRaceResult(const CRaceResult *result, CRaceProgress *progress)
     if (g_lastResult)
         ((char *)progress)[0x11F] = 1;
 }
-bool CNetSession::Func_FD660() { g_fp(); g_sink13 = m_numPlayers; return m_isHost; }
-void CNetSession::Func_FE520()          // this=EDI (the loop takes ESI)
-{
-    char *p = (char *)this;
-    g_fp();
-    for (int i = 0; i < 4; i++) {
-        g_fp();
-        g_sink13 += p[i];
-    }
-    g_sink13 = p[5];
-}
+bool CNetSession::IsGameOwner() { g_fp(); g_sink13 = m_numPlayers; return m_isHost; }
 void CNetPlayer::Func_1002F0()          // this=ESI
 {
     g_fp();

@@ -12,13 +12,10 @@
 static void (*volatile g_fp)();
 volatile int g_sink, g_sink2, g_sink3;
 
-struct CResource
-{
-    void Prepare();
-};
-void CResource::Prepare() { g_fp(); g_sink = (int)this; }
-typedef void (CResource::*PFN_Prepare)();
-PIN_METHOD(CResource, Prepare, PFN_Prepare);
+#include "cg1/packedtexture.h"
+void CPackedTexture::Fixup() { g_fp(); g_sink = (int)this; }
+typedef void (CPackedTexture::*PFN_Fixup)();
+PIN_METHOD(CPackedTexture, Fixup, PFN_Fixup);
 
 // 0x32DC0: position in EAX, colour in EDI (a local living across the calls takes ESI), size and
 // id on the stack.

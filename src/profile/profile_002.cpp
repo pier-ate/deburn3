@@ -4,7 +4,7 @@
 #include "profile/records.h"
 
 int FindTrackIndex(CgsID id);                   // 0x158640 (cdecl)
-int FindEventIndex(CgsID id);                   // 0x157720 (cdecl)
+#include "assets/vehicledb.h"           // FindVehicleIndex (0x157720, cdecl): indexes the event records too
 
 // The table mergers (dst and mode on the stack, src in EDX; ret 8).
 void __stdcall MergeTimes(SRecordTable *dst, int mode, const SRecordTable *src);    // 0x1E9E0
@@ -51,7 +51,7 @@ STrackRecords *__stdcall TrackRecords(SRecords *records, CgsID track)
 // FUNCTION: 0x0001efb0
 SEventRecords *__stdcall EventRecords(SRecords *records, CgsID event)
 {
-    return &records->events[FindEventIndex(event)];
+    return &records->events[FindVehicleIndex(event)];
 }
 
 // FUNCTION: 0x0001f680

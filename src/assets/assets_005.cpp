@@ -16,8 +16,8 @@ struct CDebugMesh
 // FUNCTION: 0x00156f20  (NONMATCHING: first draft; aligned frame and callee conventions unverified)
 // Draws each triangle's normal from its centre (with the triangle number when `labels` is set),
 // when the camera is within 50 units.
-void DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVec4 *normals,
-                     const CVec4 *verts, bool labels)
+void __stdcall DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVec4 *normals,
+                               const CVec4 *verts, bool labels)
 {
     CColourF lineColour = { 1.0f, 0.0f, 0.0f, 1.0f };
     CMatrix view = g_cameraHolder->camera->view.ToMatrix();

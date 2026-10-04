@@ -13,7 +13,7 @@
 #include "cg1/viewcamera.h"
 #include "app/feloader.h"
 
-// FUNCTION: 0x00019fb0 ?IsNearZero@@
+// FUNCTION: 0x00019fb0 ?IsNearZero@@YA_NM@Z
 HEADER_INLINE(bool IsNearZero(float x))
 
 // FUNCTION: 0x00019fe0

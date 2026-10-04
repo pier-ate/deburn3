@@ -4,6 +4,8 @@
 #ifndef WORLD_STATICWORLD_H
 #define WORLD_STATICWORLD_H
 
+#include "cg1/packedtexture.h"         // CPackedTexture::Fixup (CWorldObject::Relocate)
+
 // A reference to resource data. The offset is relative to the reference itself; unless the type
 // bits (0x70000) say 2, only the low 28 bits are an address (the top bits are flags).
 struct CDataRef                         // 8 bytes
@@ -113,9 +115,11 @@ struct CStaticInstance                  // 0x28 bytes
     char   pad12[0x28 - 0x12];
 };
 
+// A packed texture block (cg1/packedtexture.h): Relocate is CPackedTexture::Fixup (0x001C8E20,
+// this=ECX, src/cg1/movie/movie_004.cpp).
 struct CWorldObject
 {
-    void Relocate();                    // 0x001C8E20 (this=ECX)
+    void Relocate() { ((CPackedTexture *)this)->Fixup(); }
 };
 
 // The static world block (header of the loaded file).

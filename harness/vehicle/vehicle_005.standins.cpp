@@ -27,7 +27,7 @@ void CPlayerCar::Func_11ECF0()
 }
 
 // 0x120470: this=ECX, v=EAX.
-void CPlayerCar::SetVelocityRatios(const CVec4 &v)
+void CVehicle::SetVelocityRatios(const CVec4 &v)
 {
     g_s = (int)v.x << (int)this;
     g_clob(1);

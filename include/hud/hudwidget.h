@@ -18,6 +18,7 @@
 #include "track/texdict.h"
 #include "cg1/twod.h"
 #include "cg1/wstring.h"
+#include "frontend/feheap.h"            // CFeTexDict (CHudView::AllocSprite / FreeSprite)
 #include "core/textbank.h"
 #include "hud/racestate.h"
 #include "game/raceobj.h"
@@ -99,10 +100,18 @@ struct CHudView
     CSpriteLayer *layer;        // 0x14 (root nodes come from here, 0x1C15A0)
     char          pad18[0x2C - 0x18];
     CHudPoolRec  *pools;        // 0x2C 16-byte pool records, indexed by CHudWidget::m_poolId
-    void        Render(int firstPool, int count);   // 0x001C67D0 (first=EAX, this=ECX, count on the stack, ret 4; CSpriteView::Render)
-
-    CHudSprite *AllocSprite(int pool, CHudSprite *parent);     // 0x001C6850
-    void        FreeSprite(int pool, CHudSprite *spr);          // 0x001C68C0 (this on the stack)
+    // 0x001C67D0 (first=EAX, this=ECX, count on the stack, ret 4) is CSpriteView::Render
+    // (render/eatrax.h, whose CFont clashes with this header's). MERGE ITEM: forward it once the two
+    // CFonts are one.
+    void        Render(int firstPool, int count);
+    // The 2D library's methods on this object (src/cg1/render2d/render2d_006.cpp):
+    // CFeTexDict::Alloc 0x001C6850 (this=ECX, pool=EAX, parent on the stack, ret 4) and
+    // CFeTexDict::Free 0x001C68C0 (spr=EAX, pool=ECX, this on the stack, ret 4).
+    CHudSprite *AllocSprite(int pool, CHudSprite *parent)
+    {
+        return (CHudSprite *)((CFeTexDict *)this)->Alloc(pool, (int)parent);
+    }
+    void        FreeSprite(int pool, CHudSprite *spr) { ((CFeTexDict *)this)->Free(spr, pool); }
     void        MoveSprite(CHudSprite *spr, int fromPool, int toPool);  // 0x000487A0 (this on the stack, spr=EAX, from=EDX, to=ECX, ret 4; src/render/C_vt_003AB368.cpp)
 };
 

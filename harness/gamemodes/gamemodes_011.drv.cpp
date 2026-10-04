@@ -11,8 +11,8 @@
 
 static int g_sink11;
 
-bool CNetSession::Func_FD660() { g_fp(); g_sink11 = m_numPlayers; return m_isHost; }
-void CNetSession::Func_FE520()          // this=EDI (the loop takes ESI)
+bool CNetSession::IsGameOwner() { g_fp(); g_sink11 = m_numPlayers; return m_isHost; }
+void CNetSession::ResetSlots()          // this=EDI (the loop takes ESI)
 {
     char *p = (char *)this;
     g_fp();

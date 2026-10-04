@@ -42,7 +42,7 @@ struct CTrafficRoute
     void Attach(CTrafficPath *path, bool scripted, int flags);
     // 0x19FFA0 (not decompiled): the lane frame at path parameter t (this in ECX, ret 8).
     void GetFrame(float t, CTrafficFrame *out);
-    void Unlink();                      // 0x1A06F0 (not decompiled; this on the stack, ret 4)
+    // Unlink (0x1A06F0) is CTrafficCar::Unlink (world/trafficlight.h, src/world/trafficmodels.cpp).
     void Clear();                       // 0x1A0600 (not decompiled; this=EAX)
 };
 
@@ -109,13 +109,8 @@ extern unsigned char g_nearTraffic[TRAFFIC_MAX_RACERS][8];  // 0x00649A8E (CTraf
 extern unsigned char g_numNearTraffic[TRAFFIC_MAX_RACERS];  // 0x00649B3C
 extern float         g_nearTrafficMargin;                   // 0x003F73C0 (2.0; box inset for the debug draw)
 
-// The traffic/road network object at 0x006137E0 (its +4 is g_roadNodes, world/roadnet.h).
-struct CTrafficNet
-{
-    void ReleaseCar(CTrafficDriver *car, int flags);    // 0x1A3970 (not decompiled; this=ESI, car=EAX, ret 4)
-    void FreeRoute(CTrafficRoute *route);               // 0x1A3A80 (not decompiled; this=ECX, route=EAX)
-};
-extern CTrafficNet g_trafficNet;                        // 0x006137E0
+// The traffic manager at 0x006137E0 is CTrafficWorld g_trafficWorld (world/trafficnet.h): ReleaseCar
+// 0x1A3970 and FreeRoute 0x1A3A80 are its methods (this view was CTrafficNet).
 
 struct __declspec(align(16)) CTrafficDriver
 {

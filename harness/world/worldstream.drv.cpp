@@ -1,4 +1,6 @@
 // Harness driver for src/world/worldstream.cpp.
+#include "world/staticworld.h"
+#include "cg1/math_001.h"
 #include "world/worldstream.h"
 #include "game/locks.h"
 #include "game/statustable.h"
@@ -60,15 +62,15 @@ int CLock::TryAcquire(int id)
 // 0x19B440 (geometry=ECX) and 0x1B02B0 (geometry=ECX), leaves of world/cg1. A shift count homes
 // the pointer in ECX.
 volatile int g_one = 1;
-void FixupGeometry(void *geometry)
+void CMeshBatch::Relocate()
 {
-    g_sink = g_one << (int)geometry;
+    g_sink = g_one << (int)this;
     g_fp();
 }
 volatile int g_sink2;
-void RegisterGeometry(void *geometry)
+void CFixupHeader::Fixup()
 {
-    g_sink2 = g_one << (int)geometry;
+    g_sink2 = g_one << (int)this;
     g_fp();
 }
 struct CCollMesh

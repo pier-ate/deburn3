@@ -42,10 +42,13 @@ struct CSound3DParams
     }
 };
 
+// A view of the playing voice: CVoice (audio/soundparams.h, src/cg1/audio/audioengine.cpp) is the
+// same object, and these forward to its methods.
 struct CSound3D
 {
-    bool IsPlaying();                               // 0x001CCDD0 (this=EAX)
-    void SetParams(const CSound3DParams *params);   // 0x001CC3E0 (this=EAX, params=EDI)
+    bool IsPlaying() { return ((CVoice *)this)->IsPlaying(); }     // 0x001CCDD0 (this=EAX)
+    // 0x001CC3E0 (this=EAX, params=EDI): CVoice::SetParams, whose CSoundParams is this record.
+    void SetParams(const CSound3DParams *params) { ((CVoice *)this)->SetParams((const CSoundParams *)params); }
 };
 
 // The car object of a racer slot (g_racerSlots, 0x64B380): only its velocity is read here.

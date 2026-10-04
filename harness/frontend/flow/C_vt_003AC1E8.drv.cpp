@@ -24,13 +24,14 @@ void *volatile g_escape[] = { &g_race, &g_frontEndRequest };
 // 0x17310: this=EAX, returns al.
 bool CRaceObj::IsShowingReplay() { g_sink[0] = (int)this; g_clob(); return g_sink[1] != 0; }
 // 0x76010: this=ESI.
-void CScreenView0D10::Func_76010()
+bool C_vt_003ABE6C::Activate()
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
     g_sink[2] = (int)this;
     g_clob();
     g_sink[3] += (int)this;
+    return true;
 }
 
 C_vt_003AC1E8 g_state210;

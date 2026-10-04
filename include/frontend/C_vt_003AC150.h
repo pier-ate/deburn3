@@ -77,7 +77,8 @@ unsigned __int64 FlowLobbyMask();
 // 0x877D0 (screens_026): sets the status mask of a screen (screen=EAX, mask on the stack, ret 8).
 // 0x89DC0 (screens_027): flag=AL, screen on the stack (ret 4). MERGE ITEMS: members of the screens.
 void __stdcall ScreenSetMask(C_vt_003ABE3C *screen, unsigned __int64 mask);
-void __stdcall ScreenRefresh(bool flag, C_vt_003ABE0C *screen);
+// 0x89DC0 is C_vt_003ABE0C::Func_89DC0 (screenmgr.h, screens_027).
+inline void ScreenRefresh(bool flag, C_vt_003ABE0C *screen) { screen->Func_89DC0(flag); }
 
 // 0xFEEE0 (src/net/net_017.cpp)
 bool NetAllPlayersFinished();

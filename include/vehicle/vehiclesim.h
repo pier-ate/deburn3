@@ -77,7 +77,7 @@ struct CVehicle
 extern float g_frameTime;               // 0x0060EA1C frame time, seconds (also in debug/entitymgr.h)
 
 // 0x001AD4A0 (stream and position on the stack, ret 8): the section the position is in, or -1.
-char __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
+int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);     // src/debug/entitymgr.cpp
 extern CWorldStream g_worldStreams[];       // 0x007397C8 (stride 0x1CC)
 
 // 0x00104800 (text=EAX): returns the start of the text block after the "%}" marker line.

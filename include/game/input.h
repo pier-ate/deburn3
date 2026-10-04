@@ -22,6 +22,7 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "core/maths.h"
+#include "cg1/xinputpad.h"              // CXInputPad: the full view of CPadDevice
 
 enum
 {
@@ -48,13 +49,14 @@ struct CPadDevice                       // 0x120 bytes
     float Get(int i) const { if (i >= 0 && i < kPadNumButtons) return value[i]; return 0.0f; }
     int   Down(int i) const;
 
-    // Clear the device and set the default thresholds (0x001B5000, this=EDX; the same function as
-    // CXInputPad::Init in cg1/xinputpad.h, src/cg1/input/pad.cpp). Called by CInput::InitDevices.
-    void  Reset();
+    // Clear the device and set the default thresholds: CXInputPad::Init (0x001B5000, this=EDX;
+    // cg1/xinputpad.h, src/cg1/input/pad.cpp) on this view. Called by CInput::InitDevices.
+    void  Reset() { ((CXInputPad *)this)->Init(); }
 
-    // Rumble motor speeds 0..1 (0x1B50C0 / 0x1B5120, this=ESI, ret 4): low-level input TU.
-    void  SetLargeMotor(float speed);   // 0x001B50C0 (word at +0x112)
-    void  SetSmallMotor(float speed);   // 0x001B5120 (word at +0x114)
+    // Rumble motor speeds 0..1: CXInputPad::SetLargeMotor / SetSmallMotor (0x1B50C0 / 0x1B5120,
+    // this=ESI, ret 4; words at +0x112 / +0x114).
+    void  SetLargeMotor(float speed) { ((CXInputPad *)this)->SetLargeMotor(speed); }
+    void  SetSmallMotor(float speed) { ((CXInputPad *)this)->SetSmallMotor(speed); }
 };
 
 const float kPadDeadZone = 0.15f;       // 0x384A80 (pool)

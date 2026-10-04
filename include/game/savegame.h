@@ -4,6 +4,7 @@
 #define GAME_SAVEGAME_H
 
 #include "cg1/statemachine.h"
+#include "gamemodes/saveflow.h"
 
 enum
 {
@@ -128,15 +129,22 @@ public:
 };
 
 // Derived Inits of the two static save-flow owners (thiscall, ret 0xC; profiles.cpp).
-class CSaveFlow : public CStateMachine           // 0x3F9BA0, vtable 0x3AAE28
+// The Inits are the classes' own (gamemodes/saveflow.h), called directly.
+class CSaveFlow : public C_vt_003AAE28           // 0x3F9BA0, vtable 0x3AAE28
 {
 public:
-    void InitFlow(int context, const CStateEntry *table, CStateClock *clock);  // 0x22EF0
+    void InitFlow(int context, const CStateEntry *table, CStateClock *clock)    // 0x22EF0
+    {
+        C_vt_003AAE28::Init(context, table, clock);
+    }
 };
-class CSaveFlowMaster : public CStateMachine     // 0x3F9A30, vtable 0x3AAE00
+class CSaveFlowMaster : public C_vt_003AAE00     // 0x3F9A30, vtable 0x3AAE00
 {
 public:
-    void InitFlow(int context, const CStateEntry *table, CStateClock *clock);  // 0x22660
+    void InitFlow(int context, const CStateEntry *table, CStateClock *clock)    // 0x22660
+    {
+        C_vt_003AAE00::Init(context, table, clock);
+    }
 };
 
 // 0x189C0: puts both save flows back to idle (the front end calls it when it starts and on its way out).

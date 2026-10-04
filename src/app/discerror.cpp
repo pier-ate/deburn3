@@ -4,8 +4,7 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "game/input.h"
 
-extern "C" long __stdcall XInitDevices(unsigned long dwPreallocTypeCount, void *pPreallocTypes);
-                                        // 0x00363D8A (XAPI)
+// XInitDevices (0x00363D8A, XAPI) comes from <xtl.h> (via game/input.h -> cg1/xinputpad.h).
 
 // FUNCTION: 0x000218a0
 void CInput::InitDevices()

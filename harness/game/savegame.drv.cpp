@@ -5,6 +5,8 @@
 #include "gamemodes/racestats.h"
 #include "frontend/menuflow.h"
 #include "common/conv.h"
+#include "input/options.h"
+#include "profile/records.h"
 #include "common/pin.h"
 
 void StartLoad();
@@ -40,8 +42,13 @@ CStateClock    g_stateClock;
 float g_steerX, g_steerY;
 int   g_viewModeA, g_viewModeB;
 int g_saveLoadPending, g_saveLoadResult, g_saveDeleteResult;
-struct CAudioOptions { char pad[0x10]; };
-CAudioOptions g_audioOptions;
+CSoundMgr g_soundMgr;                   // 0x0040B310
+// Its virtuals (the object needs the vtable); not called here.
+void CSoundMgr::Slot0() {}
+void CSoundMgr::Slot1() {}
+void CSoundMgr::Slot2() {}
+void CSoundMgr::LoadEffects() {}
+void CSoundMgr::DisableEffects() {}
 int g_loadedSlot;
 
 struct SRecordHead { char data[0x162]; };
@@ -73,37 +80,40 @@ void SProfileRecord::Stamp()
 }
 // 0x20860 (options=EDI; ESI is its own)
 volatile int g_s2, g_s3;
-void ApplyOptions(const SGameOptions *options)
+void CGameOptions::ApplySound()
 {
+    const SGameOptions *options = (const SGameOptions *)this;
     int a = g_s2;
     g_fp();
     g_sink = a + options->steerX;
     g_sink = a + options->steerY;
 }
 // 0x135350 (audio=EAX, options=EBX; ESI/EDI are its own)
-void ApplyAudioOptions(CAudioOptions *audio, const SGameOptions *options)
+void CSoundMgr::ApplyOptions(const CGameOptions *gameOptions)
 {
+    const char *audio = (const char *)this;
+    const SGameOptions *options = (const SGameOptions *)gameOptions;
     int a = g_s2;
-    int b = g_s3 + audio->pad[0];
+    int b = g_s3 + audio[0];
     g_fp();
     g_sink = a + options->steerX + b;
     g_sink = a + options->steerY + b;
 }
 // 0x1F6F0: both on the stack, ret 8.
-void __stdcall MergeProgress(SGameProgress *saved, SGameProgress *live)
+void __stdcall MergeRecords(SRecords *saved, const SRecords *live)
 {
     CONV_STACK(saved);
     CONV_STACK(live);
     g_fp();
-    g_sink = saved->data[0] + live->data[1];
+    g_sink = ((const unsigned *)saved)[0] + ((const unsigned *)live)[1];
 }
 // 0x22EF0/0x22660: thiscall, ret 0xC.
-void CSaveFlow::InitFlow(int context, const CStateEntry *table, CStateClock *clock)
+void C_vt_003AAE28::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
     g_fp();
     m_context = context; m_table = table; m_clock = clock;
 }
-void CSaveFlowMaster::InitFlow(int context, const CStateEntry *table, CStateClock *clock)
+void C_vt_003AAE00::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
     g_fp();
     m_context = context + 1; m_table = table; m_clock = clock;

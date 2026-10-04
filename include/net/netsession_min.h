@@ -185,9 +185,7 @@ struct CNetSession
     void Func_1B7AB0(int id);                   // 0x1B7AB0 (this=ECX, id on the stack, ret 4) (W4C: added)
     void Func_FCE80(int flag);                  // 0x0FCE80 (this and flag on the stack, ret 8) (W4S: added)
     int  GetHostId();                           // 0x029B20 (this=EAX): the host's player id (gamemodes_013) (W4S: added)
-    bool Func_FD660();                          // 0x0FD660 (this=ESI): returns a flag (gamemodes_009 state machine; W4S: added)
     void Func_FE410();                          // 0x0FE410 (this=EAX): clears the clock/lobby state (p4_net: added)
-    void Func_FE520();                          // 0x0FE520 (this=EDI) (W4S: added)
     int  FindPlayerSlot(int id);                // 0x1B8650 (this=ECX, id=EDI): slot of a player id (the local id finds a free slot), -1 if none (W4C: added)
     bool Func_FC5D0(int a);                     // 0x0FC5D0 (this=EAX, a on the stack, ret 4) (W4C: added)
     // 0x1B7A40 (this=EAX, ecx=a, link in EDI, two stack arguments, ret 8) (W4C: added): starts the

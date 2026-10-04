@@ -25,25 +25,25 @@ bool CInput::UpdateRumble(char player)
 }
 
 // 0x1B50C0 / 0x1B5120 (low-level input): this=ESI, speed on the stack, ret 4.
-void CPadDevice::SetLargeMotor(float speed)
+void CXInputPad::SetLargeMotor(float speed)
 {
     CONV_STACK(speed);
-    if (!connected)
+    if (!m_connected)
         return;
     g_fp2();
     g_sinkF = speed;
-    g_sinkB = port;
-    pad00[1] = 1;
+    g_sinkB = m_port;
+    ((char *)this)[1] = 1;
 }
-void CPadDevice::SetSmallMotor(float speed)
+void CXInputPad::SetSmallMotor(float speed)
 {
     CONV_STACK(speed);
-    if (!connected)
+    if (!m_connected)
         return;
     g_fp3();
     g_sinkF = speed;
-    g_sinkC = port;
-    pad00[2] = 1;
+    g_sinkC = m_port;
+    ((char *)this)[2] = 1;
 }
 
 // 0x1B57A0 (low-level input): this=EDI, on=AL; loops over four feedback objects at +0x80

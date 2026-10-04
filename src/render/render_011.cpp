@@ -6,6 +6,6 @@
 #include "core/defs.h"
 #include "core/vec4.h"
 
-// FUNCTION: 0x0003b060 ?IsNearZero@@
+// FUNCTION: 0x0003b060 ?IsNearZero@@YA_NABUCVec4@@@Z
 // v in EAX; callers test AL.
 HEADER_INLINE(bool IsNearZero(const CVec4 &v))

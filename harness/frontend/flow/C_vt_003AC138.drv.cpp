@@ -22,7 +22,7 @@ void CExtrasSlide::Show() { g_sink[1] = m_movie; g_clob(); }
 // 0x80BD0: this on the stack, ret 4.
 void CExtrasCredits::Show() { CONV_STACK_THIS(); g_clob(); g_sink[3] = (int)this; }
 // 0x81090: this and mode on the stack, ret 8.
-void CExtrasMode::Show(int mode) { CONV_STACK_THIS(); CONV_STACK(mode); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[4] = mode; }
+bool C_vt_003AC03C::Show(int mode) { CONV_STACK_THIS(); CONV_STACK(mode); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[4] = mode; return true; }
 // 0x782F0: this and two flags on the stack, movie in EAX, ret 0xC.
 void CMovieScreen::Play(int movie, int a, int b)
 {

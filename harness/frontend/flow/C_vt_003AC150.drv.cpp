@@ -33,13 +33,15 @@ void __stdcall ScreenSetMask(C_vt_003ABE3C *screen, unsigned __int64 mask)
     g_onlSink[1] = (int)mask + (int)(mask >> 32);
 }
 // 0x89DC0: flag=AL, screen on the stack, ret 4.
-void __stdcall ScreenRefresh(bool flag, C_vt_003ABE0C *screen)
+bool C_vt_003ABE0C::Func_89DC0(bool flag)
 {
-    CONV_STACK(screen);
+    C_vt_003ABE0C *screen = this;
+    CONV_STACK_THIS();
     g_onlSink[2] = flag;
     W4A_NEEDS_ALIGNED();
     g_onlClob();
     g_onlSink[3] = (int)screen;
+    return true;
 }
 // 0x6A130: this, screen and value on the stack, ret 0xC.
 void CFlowState3AC150::Func_6A130(C_vt_003ABE3C *screen, int value)

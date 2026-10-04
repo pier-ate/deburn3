@@ -140,6 +140,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - Re-read members/globals the original reloads (don't cache in a local); hoist into a local what it computes once.
 
 - ltcgfull (esc12): a function the game reaches only through a vtable or callback must stay standard-convention; ltcgfull `/EXPORT`s them. Call a decompiled function by its one real name and signature, not by a stand-in class view. Define globals with real types and escape their addresses like the game (`ltcgfull-gap.md`).
+- One function, two names (esc13): keep a caller-side view class, but make its method a one-line inline forwarder that casts `this` to the defining class (`void Reset() { ((CXInputPad *)this)->Init(); }`; qualify virtuals: `C_vt_X::Init(...)`); a member-less view can be `typedef CReal CView;`. Move the harness stand-in to the real name. Cast a global to one typed local, not twice (0x18910). Overloaded names need full mangled names in `// FUNCTION:` (`?IsNearZero@@YA_NM@Z`).
 
 ## Report
 - `build/reports/<task>.txt`: table `va | size | status | attempts | note`, new rules, split corrections, merge items, symbols.csv rows `0x%08X,name,kind,convention,confidence,source,notes`.

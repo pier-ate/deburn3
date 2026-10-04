@@ -79,7 +79,7 @@ void C_vt_003A9280::OnQuit()
         if (g_netSession.m_players[i])
             g_netSession.m_players[i]->Func_1002F0();
     }
-    g_netSession.Func_FE520();
+    g_netSession.ResetSlots();
     m_state = 6;
     m_64++;
 }
@@ -151,14 +151,14 @@ void C_vt_003A9280::V32(int, int selected)
         m_state = 4;
         break;
     case 4:
-        if (g_netSession.Func_FD660())
+        if (g_netSession.IsGameOwner())
             m_state = 3;
         break;
     case 12:
         m_state = 14;
         break;
     case 14:
-        if (g_netSession.Func_FD660())
+        if (g_netSession.IsGameOwner())
             m_state = 12;
         break;
     default:

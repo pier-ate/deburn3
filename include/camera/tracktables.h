@@ -6,17 +6,16 @@
 
 #include "core/defs.h"                  // CgsID
 #include "core/vec2.h"
+#include "assets/idlist.h"             // ETrackRegion
 #include "assets/events.h"         // g_trackVariants (0x39EBC0), g_events
 
 enum { NUM_TRACKS = kNumTrackVariants, NUM_SPECIAL_EVENTS = 10 };
 
-enum ETrackRegion
-{
-    REGION_U = 0,                       // track name starts with 'U'
-    REGION_E = 1,                       // 'E'
-    REGION_A = 2,                       // 'A'
-    REGION_OTHER = 3,
-};
+// ETrackRegion is assets/idlist.h's (CIdList::GetRegion, 0x157630); the names used here alias it.
+const ETrackRegion REGION_U     = REGION_US;    // track name starts with 'U'
+const ETrackRegion REGION_E     = REGION_EU;    // 'E'
+const ETrackRegion REGION_A     = REGION_AS;    // 'A'
+const ETrackRegion REGION_OTHER = REGION_NONE;
 
 // Text ids of an event type (12-byte records; the third word is unused here).
 struct CEventText

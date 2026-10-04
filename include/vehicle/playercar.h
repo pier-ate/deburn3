@@ -6,6 +6,7 @@
 #define VEHICLE_PLAYERCAR_H
 
 #include "core/matrix.h"
+#include "vehicle/vehiclesim.h"         // CVehicle (SetVelocityRatios)
 
 struct CRacerAI;
 
@@ -177,7 +178,9 @@ public:
     // Callees outside this TU (stand-ins in the harness).
     void Func_11A8F0(CPlayerInput *in); // 0x11A8F0 (this=ECX, ret 4)
     void Func_11ECF0();                 // 0x11ECF0 (this=ECX)
-    void SetVelocityRatios(const CVec4 &v);     // 0x120470 (v=EAX, this=ECX)
+    // 0x120470 (v=EAX, this=ECX): CVehicle::SetVelocityRatios (vehiclesim.h, src/vehicle/playercarrumble.cpp)
+    // on the same car object.
+    void SetVelocityRatios(const CVec4 &v) { ((CVehicle *)this)->SetVelocityRatios(v); }
 };
 
 void Func_106630(CPlayerCar *car);                                    // 0x106630 (car=EAX; src/vehicle/C_vt_003B1108.cpp): removes the component of m_E0 along the matrix row 2

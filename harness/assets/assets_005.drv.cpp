@@ -11,12 +11,12 @@ CCameraHolder *g_cameraHolder;
 struct CFont { int x; };
 CFont g_debugFont;
 
-void PoseBones(const CMatrix *model, CVec4 *out, void *bones, int numBones)
+void TransformPointsSSE(const CMatrix *model, CVec4 *out, const CVec4 *bones, int numBones)
 {
     g_fp();
     out[numBones].x = model->row[0].x + (float)(int)bones;
 }
-PIN_FUNC(PoseBones);
+PIN_FUNC(TransformPointsSSE);
 
 void CLine3D::Draw(const CColourF *colour)
 {
@@ -39,9 +39,6 @@ extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...) { g_fp(); *buf =
 PIN_FUNC(sprintf);
 
 
-struct CDebugMesh;
-void DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVec4 *normals,
-                     const CVec4 *verts, bool labels);
 struct CMeshOwner { CDebugMesh *mesh; CVec4 *verts; CVec4 *normals; };
 extern "C" __declspec(dllexport) void HarnessEntry(CMeshOwner *o, CMatrix **m, char *flags)
 {

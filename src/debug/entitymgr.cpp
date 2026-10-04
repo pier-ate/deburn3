@@ -361,7 +361,7 @@ void EntityMgr_DrawDebugBuffer(CEntityMgr *mgr)
 {
     if (Field<bool>(mgr, 0x24D8) && Field<int>(mgr, 0x24C4) > 0) {
         BeginDebugDraw();
-        SetDebugTexture(0);
+        BindShadowTexture(0);
         SetBlendMode(0);
         g_unk4A1D2B = 0;
         RwXbSetRenderState(0x93, 0);

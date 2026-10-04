@@ -6,6 +6,7 @@
 #define AUDIO_SOUNDMGR_H
 
 #include "audio/soundparams.h"
+#include "cg1/audiostream.h"           // CAudioStreamPool (m_streams)
 #include "audio/musicplayer.h"
 
 extern "C" void AudioBeginFrame();      // 0x001F5810 (RW audio side; sets 0x41B41C)
@@ -63,11 +64,9 @@ extern int g_soundEngineTable[];        // 0x003EBFE0
 extern int g_soundEngineTable2[];       // 0x0047A064
 
 // Engine-core sub-objects of the manager (audio engine core, 0x1C9600-0x1CE1F0; placeholders).
-struct CSoundStreams                    // CSoundMgr+0x8
-{
-    void StopAll();                     // 0x001CE1F0 (this=EBX)
-    char m_pad[0x4E4 - 0x8];
-};
+// CSoundMgr+0x8 is the stream pool (cg1/audiostream.h, src/cg1/audio/audiostream.cpp): StopAll
+// 0x001CE1F0 (this=EBX). The name CSoundStreams is kept for the manager's view.
+typedef CAudioStreamPool CSoundStreams;
 
 struct CStreamVoice;                    // audio/trackaudio.h
 

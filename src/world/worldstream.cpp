@@ -15,8 +15,10 @@ extern CStatusTable g_statusTable;      // 0x003F9CC0
 
 // The collision/geometry helpers the blocks hand off to (world_00x, cg1).
 struct SBlockGeometry;
-void FixupGeometry(void *geometry);                             // 0x19B440 (geometry=ECX)
-void RegisterGeometry(void *geometry);                           // 0x1B02B0 (geometry=ECX)
+// The geometry block is a CMeshBatch (Relocate 0x19B440, this=ECX; world/staticworld.h) and m_A0 a
+// CFixupHeader (Fixup 0x1B02B0, this=ECX; cg1/math_001.h).
+#include "world/staticworld.h"
+#include "cg1/math_001.h"
 struct CCollMesh
 {
     int Query(const void *a, void *b);                          // 0x1AF980 (this=EDI, ret 8)
@@ -294,7 +296,7 @@ bool CWorldStream::StepA()
         break;
     case 3: {
         SStreamBlock *block = m_blocksA[m_slotA];
-        FixupGeometry(block->geometry);
+        ((CMeshBatch *)block->geometry)->Relocate();
         block->m_64 = 0;
         m_blocksA[m_slotA]->state = kBlockReady;
         m_stepA = 0;
@@ -585,13 +587,13 @@ void FixupTable(int *table, int count)
 // Turn the block's offsets into pointers once it has been read.
 void SStreamBlock::Fixup(int count)
 {
-    FixupGeometry(geometry);
+    ((CMeshBatch *)geometry)->Relocate();
     m_64 = 1;
     if (m_A4)
         m_A4 += (int)this;
     if (m_A0) {
         m_A0 += (int)this;
-        RegisterGeometry((void *)m_A0);
+        ((CFixupHeader *)m_A0)->Fixup();
     }
     FixupTable(m_A8, count);
 }

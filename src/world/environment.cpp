@@ -12,11 +12,8 @@
 #include "race/playerflow.h"
 #include "render/graphicsmgr.h"
 
-// 0x001C8E20 (this=ECX, plain thiscall): registers/loads the resource at p.
-struct CResource
-{
-    void Prepare();
-};
+// The block at m_98 is a packed texture: CPackedTexture::Fixup (0x001C8E20, this=ECX) relocates it.
+#include "cg1/packedtexture.h"
 
 // 0x00032DC0 (eax = position, edi = colour, stack: size, id): spawns a lens flare.
 void SpawnFlare(const CVec4 *pos, const CVec4 *colour, float size, int id);
@@ -26,19 +23,19 @@ void CEnvironment::FixupPointers()
 {
     if (m_98 != 0) {
         m_98 = m_98 + (int)this;
-        ((CResource *)m_98)->Prepare();
+        ((CPackedTexture *)m_98)->Fixup();
     }
     if (m_9C != 0) {
         m_9C = m_9C + (int)this;
-        ((CResource *)m_9C)->Prepare();
+        ((CPackedTexture *)m_9C)->Fixup();
     }
     if (m_A0 != 0) {
         m_A0 = m_A0 + (int)this;
-        ((CResource *)m_A0)->Prepare();
+        ((CPackedTexture *)m_A0)->Fixup();
     }
     if (m_A4 != 0) {
         m_A4 = m_A4 + (int)this;
-        ((CResource *)m_A4)->Prepare();
+        ((CPackedTexture *)m_A4)->Fixup();
     }
 }
 

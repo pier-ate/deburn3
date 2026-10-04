@@ -28,7 +28,7 @@ typedef void (CVehicle::*PFN_11FC60)(int, int);
 PIN_METHOD(CVehicle, Func_11FC60, PFN_11FC60);
 
 // 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL).
-char __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
+int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
     CONV_STACK(stream);
     CONV_STACK(pos);

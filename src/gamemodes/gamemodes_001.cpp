@@ -7,11 +7,8 @@
 #include "game/locks.h"
 #include "frontend/menuflow.h"
 
-class C_vt_003AAE00 : public CStateMachine
-{
-public:
-    virtual void Init(int context, const CStateEntry *table, CStateClock *clock);
-};
+// class C_vt_003AAE00: gamemodes/saveflow.h
+#include "gamemodes/saveflow.h"
 
 extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (a C_vt_003AAE00; game/locks.cpp)
 extern int           g_saveSpaceNeeded; // 0x0044CB14 (profile block)

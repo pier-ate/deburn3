@@ -27,7 +27,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness (full run, 2026-10-04) | 1,692 / 4,358 | 38.8% |
+| Functions matching in the harness (full run during esc13, 2026-10-04) | 1,708 / 4,358 | 39.2% |
 | Bytes matching in the harness | 207,857 / 1,755,448 | 11.8% |
 | Functions attempted | 2,215 / 4,358 | 50.8% |
 | Attempted functions that match | 1,692 / 2,215 | 76.4% |
@@ -35,14 +35,13 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
-| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-04, after esc12's tooling fixes) | 1,234 / 2,240 annotated (71% of harness matches) | 55.1% |
+| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-04, after esc13) | 1,252 / 2,244 annotated | 55.8% |
 | Symbols in `config/symbols.csv` | about 2,488 rows | |
 
 **Proof status:** the relink from extracted code is proven byte-identical, both from blobs and with every relocation recomputed by the linker (target SHA-1 `2b25b18c…`). Harness matches of decompiled source are evidence only: nothing in `src/` is proven until the final full-link SHA-1.
 
 ## Active work
 
-- **Escalation esc13 (Opus):** the 47 name mismatches between TUs from esc12. Target: one declaration per function, dupsyms 0, and a better ltcgfull count.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
@@ -165,6 +164,10 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
 - **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
+- **Escalation esc13 (Opus, 145 calls): 31 of the 47 name mismatches fixed. ltcgfull went from 1,234/2,240 to 1,252/2,244; harness 1,708 before and after, no file lost a match; dupsyms 0.**
+  - **Pattern:** inline forwarders on the caller's view class (or a typedef), with the harness stand-ins moved to the real name.
+  - **Not real mismatches:** 5 were false positives. 0x1356A0 and 0x194400 are header-inline COMDATs picked from another object, not names. 0x17DF50 needs convention work.
+  - **Left:** 11 follow-ups (mostly frontend; 0x1C67D0 has a CFont clash).
 - **Batch p40_hot (Sonnet, the hot callees): 1/4, and 3 full bodies.** 0x63670 CFeFade::Reset matches. 0xCBE40, 0xCCC90 (really Release) and 0xD4700 are complete: frame, convention and control flow match, with only ESI/EDI allocation and a hoisted -1.0f left. They're queued for dedicated permuter runs. Func_D5DA0 now matches against the real 0xD4700. 5 new stand-in-only declarations (0xCC080, 0xD3F30, 0xD4180, 0xD45E0, 0xD4C80) are the next hot callees.
 - **Research escalation esc12 (Opus): ltcgfull went from 773 to 1,234 / 2,240 (it keeps 71% of harness matches, up from 46%).** docs/research/ltcgfull-gap.md.
   - **Tooling fixes:**
