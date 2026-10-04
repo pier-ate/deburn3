@@ -125,6 +125,11 @@ struct CFeSpriteDef
     void SetupCaptionTextB(float u0, float u1, float height, const unsigned short *text, const CVec4 *colour, const CVec2 *anchor,
                            const CVec2 *pivot, CFont *font, int extra);
 };
+// 0x1C5F40 (render2d_006; placeholder name): SetupScaledRect with the two colours packed to bytes (*255)
+// and passed as the "inverse size" dwords. c0=ECX, the rest on the stack (ret 0x18); `and esp,-16` frame.
+void __fastcall SetupGradientRect(const CVec4 *c0, CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot,
+                                  const CVec2 *size, const CVec4 *c1, int style);
+void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx);  // 0x1C59A0
 void DrawFeCaptionText(CFeSpriteDef *spr, void *ctx);   // 0x1C23E0
 void DrawFeCaptionTextB(CFeSpriteDef *spr, void *ctx);  // 0x1C5500
 

@@ -12,6 +12,53 @@
 #include "cg1/fenode.h"                 // CFeNodeOwner
 #include "cg1/spheretree.h"            // CPool
 #include "app/racetask.h"               // HudBeginBatch / HudEndBatch
+#include "frontend/fecommon.h"          // CFeCamera
+
+// FUNCTION: 0x001c57c0 (NONMATCHING registers/frame/offsets match; the original's x/x divides use xmm0/xmm3 with the result copied via a temp before the +0x30/+0x34 stores, and loads pivot before size in the pos multiply; mine divides into xmm2 and stores +0x30/+0x34 first; tried: scalar w/w, CVec2 local x/y, CVec2(w/w,h/h) temp, interleaved stores, size*pivot vs pivot*size)
+// Sets up the camera's backdrop sprite: pos = anchor - pivot * size, white-balanced inverse size from
+// the active viewport, draw callback 0x1C59A0.
+void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor, const CVec4 *colour,
+                      const CVec2 *pivot)
+{
+    CONV_STACK(anchor);
+    CONV_STACK(colour);
+    const SFeViewport *vp = m_fixed ? 0 : &m_views[m_cur];
+    float w = (float)vp->width;
+    float h = (float)vp->height;
+    out->invSize = CVec2(w / w, h / h);
+    *(const CFeCamera **)&out->m_30 = this;        // +0x30 owner (the union's first bytes)
+    *((unsigned char *)out + 0x34) = 0;
+    CVec2 scaled = *size * *pivot;
+    out->pos = *anchor - scaled;
+    out->size = *size;
+    out->colour = *colour;
+    out->draw = DrawFeCameraSprite;
+}
+
+// FUNCTION: 0x001c5f40
+// A scaled rectangle whose "inverse size" slots carry two packed colours (c0 and c1, scaled by 255).
+void __fastcall SetupGradientRect(const CVec4 *c0, CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot,
+                                  const CVec2 *size, const CVec4 *c1, int style)
+{
+    CONV_STACK(spr);
+    CONV_STACK(anchor);
+    CONV_STACK(pivot);
+    CONV_STACK(size);
+    CONV_STACK(c1);
+    CONV_STACK(style);
+    CVec4 s0 = *c0 * 255.0f;
+    CVec4 s1 = *c1 * 255.0f;
+    unsigned char b1[4], b0[4];
+    b0[0] = (unsigned char)(unsigned)s0.x;
+    b0[1] = (unsigned char)(unsigned)s0.y;
+    b0[2] = (unsigned char)(unsigned)s0.z;
+    b0[3] = (unsigned char)(unsigned)s0.w;
+    b1[0] = (unsigned char)(unsigned)s1.x;
+    b1[1] = (unsigned char)(unsigned)s1.y;
+    b1[2] = (unsigned char)(unsigned)s1.z;
+    b1[3] = (unsigned char)(unsigned)s1.w;
+    spr->SetupScaledRect(anchor, pivot, size, *(int *)b0, *(int *)b1, style);
+}
 
 // FUNCTION: 0x001c68c0 (NONMATCHING only the lea operand order differs: [edx+ecx+4] vs the original's [ecx+edx+4]; tried: &m_layers[layer].blocks, layer[m_layers], char* arithmetic x3, list/block declaration order (swapping moves mem to the stack))
 // FeFree: returns a sprite block to its layer's heap. The game compiles this `inline` (LTCG
@@ -198,6 +245,49 @@ unsigned Apply2DPoolFlags(CFeHeapLayer *rec, unsigned prev)
     return rec->mode;
 }
 
+// pos (0,0), size (1,1), colour white: the layout at +0x00 and again at +0x20 of a node.
+static __forceinline void ResetNodeRect(CFeNode *n)
+{
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+}
+
+// FUNCTION: 0x001c66f0
+// Releases everything the view drew: each pool record's used blocks go back to the free list, the
+// root node's children are freed and its rectangle reset, and both node pools are re-chained.
+void CSpriteView::Reset()
+{
+    for (int i = 0; i < numPools; i++) {
+        CFeHeapLayer *rec = (CFeHeapLayer *)pools + i;
+        rec->mode = 0;
+        rec->m_0C = 0;
+        CFeBlockList *list = &rec->blocks;
+        if (list->used) {
+            CFeBlock *used = list->used;
+            CFeBlock *tail = used;
+            while (tail->next)
+                tail = tail->next;
+            CFeBlock *free = list->heap->freeList;
+            tail->next = free;
+            if (free)
+                free->prev = tail;
+            list->heap->freeList = used;
+            list->used = 0;
+        }
+    }
+    ((CFeNode *)root)->FreeChildren();
+    ResetNodeRect((CFeNode *)root);
+    ResetNodeRect((CFeNode *)((char *)root + 0x20));    // the saved copy of the rectangle
+    ((CPool *)this)->RebuildFreeList();
+    ((CPool *)((char *)this + 0x18))->RebuildFreeList();
+}
+
 // FUNCTION: 0x001c67d0 (NONMATCHING only the epilogue differs: the original pops EDI/ESI/EBP/EBX after the final Flush2D/HudEndBatch calls, mine hoists the pops above them; tried: != 0 test, while(count--), leaf and multi-call HudEndBatch stand-in)
 // Draws `count` pool records of the view, starting at `firstPool`.
 void CSpriteView::Render(int firstPool, int count)
@@ -292,6 +382,44 @@ struct C2DVertex
 };
 extern int g_2dState;                   // 0x004A1B60 (2 = drawing disabled)
 void Set2DPrimitive(int prim);          // 0x001C6A20 (prim=ESI)
+
+// The render-state queue the primitive switch feeds (placeholder names; 0x42 is the queued state id).
+extern int g_rsQueued;                  // 0x0075DC88
+extern int g_rsCount;                   // 0x0075DB60
+extern int g_rsList[];                  // 0x0075DE20
+extern int g_rsValue;                   // 0x0075D5A8
+extern int g_2dPrimTable[][3];          // 0x003A7C28
+
+// FUNCTION: 0x001c6a20
+// Selects the primitive kind (esi = prim): flushes the batch and queues the render states.
+void Set2DPrimitive(int prim)
+{
+    if (prim != g_2dPrim) {
+        if (g_2dBatchCount > 0)
+            Flush2D();
+        int a = g_2dPrimTable[prim][1];
+        if (!g_rsQueued) {
+            g_rsList[g_rsCount] = 0x42;
+            g_rsQueued = 1;
+            g_rsCount++;
+        }
+        int b = g_2dPrimTable[prim][2];
+        g_rsValue = a;
+        if (!g_blurSlotQueued[48]) {
+            g_blurSlotQueued[48] = 1;
+            g_blurSlotList[g_blurSlotCount[0] * 4] = 0xc;
+            g_blurSlotCount[0]++;
+        }
+        g_blurSlotValue[48] = b;
+        if (!g_blurSlotQueued[64]) {
+            g_blurSlotQueued[64] = 1;
+            g_blurSlotList[g_blurSlotCount[0] * 4] = 0x10;
+            g_blurSlotCount[0]++;
+        }
+        g_blurSlotValue[64] = b;
+        g_2dPrim = prim;
+    }
+}
 
 // FUNCTION: 0x001c7430 (NONMATCHING the original addresses vertex 0 pos through EDX and the other fields through a second pointer EAX = v+0x54 and keeps the origin in ESI, uvs on the stack; mine uses one base register and keeps argb in EDI; tried: scalar stores, CVec2 temps for all corners, CVec2(x,y) temps for v1/v3 (worse), field copies for v1/v3, aligned provider helper in the driver)
 // Queues `count` axis-aligned textured rectangles, corners[2i]/[2i+1] offset by origin.

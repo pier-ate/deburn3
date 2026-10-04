@@ -47,7 +47,8 @@ void C_vt_003ABEFC::Slot0()
         fader.m_handle = (int)g_feTexDict.Alloc(layer, texture);
         CFeRect r = { { 0.0f, 64.0f }, { g_fe_56FD58, 352.0f } };
         CVec2f offset = { 0.0f, 0.0f };
-        g_feCamera.Setup(r.min, r.max, offset, g_feCameraTarget);
+        g_feCamera.Setup((CFeSpriteDef *)fader.m_handle, (const CVec2 *)&r.max, (const CVec2 *)&r.min,
+                         (const CVec4 *)g_feCameraTarget, (const CVec2 *)&offset);
         fader.FadeTo(-1.0f);
         fader.Update();
         fader.m_fadeTime = m_fadeTime;

@@ -40,10 +40,9 @@ bool CFeLoader::LoadMovie() { pad[0] = 1; return pad[1] != 0; }
 bool CFeLoader::StreamReady() { return pad[2] != 0; }
 void CFeLoader::Func_154A0() { pad[3] = 0; }
 void CFeLoader::StopMovie() { pad[4] = 0; }
-void CFeCamera::Setup(const CVec2f &a, const CVec2f &b, const CVec2f &c, void *target)
+void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot)
 {
-    g_sink[0] = (int)(a.x + b.y + c.x);
-    g_sink[1] = (int)target;
+    g_sink[0] = (int)out + (int)size + (int)pivot + (int)anchor + (int)colour;
 }
 // 0x1C6850: this=ECX, layer=EAX, parent on the stack (ret 4), a leaf.
 CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)

@@ -18,9 +18,19 @@
 struct CVec2f { float x, y; };
 struct __declspec(align(16)) CFeRect { CVec2f min, max; };
 
+struct CFeSpriteDef;
+struct CVec2;
+struct CVec4;
+struct SFeViewport { char pad00[0x18]; int width, height; };   // 32 bytes
 struct CFeCamera                        // 0x4D41D8
 {
-    void Setup(const CVec2f &a, const CVec2f &b, const CVec2f &c, void *target);  // 0x1C57C0
+    SFeViewport m_views[2];             // +0x00
+    int         m_cur;                  // +0x40 viewport in use
+    char        pad44[0x61 - 0x44];
+    bool        m_fixed;                // +0x61 (set: the viewport lookup is skipped)
+    // 0x1C57C0: this=ESI, out=EAX, size=ECX, pivot=EDI, anchor and colour on the stack (ret 8).
+    // Fills `out` as a sprite at anchor - pivot * size, drawn by 0x1C59A0.
+    void Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot);
 };
 extern CFeCamera g_feCamera;            // 0x004D41D8
 

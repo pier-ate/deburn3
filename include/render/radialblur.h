@@ -45,6 +45,17 @@ struct SBlurSet
     void Relocate();                                // 0x30120 (this in ECX)
 };
 
+// A loaded blur file: a main set plus three tables of sets (6, 3 and 8 entries), all file offsets until
+// RelocateBlurFile (0x31010, file in EBX) turns them into pointers. Placeholder names.
+struct SBlurFile
+{
+    union { int mainOff; SBlurSet *mainSet; };      // +0x00
+    union { int offA[6]; SBlurSet *setsA[6]; };     // +0x04
+    union { int offB[3]; SBlurSet *setsB[3]; };     // +0x1C
+    union { int offC[8]; SBlurSet *setsC[8]; };     // +0x28
+};
+void RelocateBlurFile(SBlurFile *file);                     // 0x31010 (file in EBX)
+
 void SetPartMode(SBlurSet *s, int mode);                    // 0x300A0 (s in EAX, mode in EDX)
 void ResetBlurDeviceState();                                // 0x31800 (placeholder name)
 void BlurSlotSet(int slot, int id, int value);              // 0x313A0 (slot ECX, id ESI, value EDI)
@@ -56,6 +67,31 @@ void __stdcall DrawBlurParts(const CMatrix *view, SBlurSet *set, CGraphicsManage
 struct SBlurGeometry;
 struct SBlurGeometrySrc;
 void __stdcall SetBlurGeometry(SBlurGeometry *geo, const SBlurGeometrySrc *src, float constant, float scale);
+
+#include "track/texdict.h"
+
+// A blur view as InitBlurView fills it (0xA0 bytes at graphics manager +0x1D0 and +0x270). Names are placeholders.
+struct SBlurView
+{
+    float          f00, f04, f08, f0c;                  // +0x00 0.5
+    float          f10, f14;                            // +0x10 0.99
+    float          f18;                                 // +0x18 1.0
+    float          f1c, f20, f24, f28;                  // +0x1C 0
+    char           pad2c[4];
+    unsigned char  b30;                                 // +0x30
+    char           pad31[0x40 - 0x31];
+    CTexture      *mask;                                // +0x40 "radialblurmask"
+    char           pad44[0x60 - 0x44];
+    CVec4          zero60;                              // +0x60
+    float          f70, f74;                            // +0x70 0.5
+    float          f78, f7c;                            // +0x78 0.9999
+    float          f80;                                 // +0x80 0
+    float          f84;                                 // +0x84 audio time
+    char           pad88[0x90 - 0x88];
+    float          f90, f94;                            // +0x90 0
+    float          f98;                                 // +0x98 1.0
+};
+bool InitBlurView(SBlurView *view);                                             // 0x2EBE0 (view in EDI)
 
 bool __stdcall InitGlassOverlay(CGraphicsManager *gm);       // 0x2F260 (placeholder name; ret 4)
 

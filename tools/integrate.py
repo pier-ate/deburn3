@@ -120,7 +120,9 @@ if risky:
     touched = {m.group(1) for m in re.finditer(r"^\+(?!\+)\s*(?:[\w:<>]+[\s*&]+)+(\w+)\s*\(", d, re.M)} - kw
     if touched:
         # every free-function declaration/definition of those names: `<ret> name(` at line start (not calls)
-        decl = re.compile(r"^\s*((?:(?:static|inline|extern|__forceinline|__declspec\(\w+\))\s+)*"
+        # column 0 only: free functions (LookAt). Indented ones are class members, where Setup/Reset in unrelated
+        # classes made every TU look suspect (p71_rend)
+        decl = re.compile(r"^((?:(?:static|inline|extern|__forceinline|__declspec\(\w+\))\s+)*"
                           r"(?:const\s+)?[\w:<>]+[\s*&]+)(%s)\s*\(" % "|".join(map(re.escape, sorted(touched))), re.M)
         rets = {}
         for f in files + glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True):

@@ -85,6 +85,7 @@ struct CSpriteView
     int            numPools;            // 0x30
 
     void Render(int firstPool, int count);      // 0x001C67D0 (first in EAX, ret 4)
+    void Reset();                               // 0x001C66F0 (this=EAX): frees every pool record's blocks, clears the root
 };
 
 class CEATrax : public CSpriteView

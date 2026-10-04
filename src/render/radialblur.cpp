@@ -10,13 +10,13 @@
 #include "render/radialblur.h"
 #include "track/texdict.h"
 #include "rw/rwcore.h"
+#include "audio/soundmgr.h"          // g_audioTime
 
 extern void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, void *arg);        // 0x31AB0
 extern CMatrix *BuildBlurMatrix(CMatrix *out, const void *src);                 // 0x313E0 (out in EAX, src in ECX; returns out)
 float g_blurConst;                                                              // 0x004A1CF4
 extern void SetBlurConstants(const CMatrix *view);                              // 0x31920 (view in EAX)
 extern CTexDict *g_hudTextures;                                                 // 0x004D1FE0
-extern void InitBlurView(void *view);                                           // 0x2EBE0 (view in EDI)
 extern void ResetBlurSlotTable(void *table);                                    // 0x30150 (table in EAX)
 extern char g_blurSlotTable[];
 void HudBeginBatch();                                                           // 0x1C72F0
@@ -26,6 +26,38 @@ void Flush2D();                                                                 
 extern unsigned int g_2dBatchCount;                                             // 0x004A1B9C
 void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count);   // 0x1C75C0
 static const int kScreenQuadModes[] = { 0, 1, 5, 2 };                           // 0x386738 (more entries follow)                                                  // 0x004D6C90
+
+// FUNCTION: 0x0002ebe0 (NONMATCHING only scheduling: the original stores f1c before `push esi`, stores the mask right after Find and f84 before f90/f94; mine moves `push esi` earlier and delays the mask and f84 stores; tried: CVec4 ctor/setzero/local zero, g_audioTime escaped, _stricmp stand-in clobbering XMM)
+// Resets a blur view to its defaults and looks up its mask texture.
+bool InitBlurView(SBlurView *view)
+{
+    view->f00 = 0.5f;
+    view->f04 = 0.5f;
+    view->f08 = 0.5f;
+    view->f0c = 0.5f;
+    view->f10 = 0.99f;
+    view->f14 = 0.99f;
+    view->f18 = 1.0f;
+    view->f1c = 0.0f;
+    view->f20 = 0.0f;
+    view->f24 = 0.0f;
+    view->f28 = 0.0f;
+    view->b30 = 0;
+    view->mask = g_hudTextures->Find("radialblurmask");
+    CVec4 zero;
+    zero.v = _mm_setzero_ps();
+    view->zero60 = zero;
+    view->f70 = 0.5f;
+    view->f74 = 0.5f;
+    view->f78 = 0.9999f;
+    view->f7c = 0.9999f;
+    view->f80 = 0.0f;
+    view->f84 = g_audioTime;
+    view->f90 = 0.0f;
+    view->f94 = 0.0f;
+    view->f98 = 1.0f;
+    return true;
+}
 
 // FUNCTION: 0x0002ffe0
 // Fills the current camera's whole screen with `colour`, halved in RGB (scale 0.5, 0.5, 0.5, 1) in
@@ -65,8 +97,8 @@ bool __stdcall InitGlassOverlay(CGraphicsManager *gm)
     *(CTexture **)(self + 0x3C) = g_hudTextures->Find("CrackedGlass");
     *(CTexture **)(self + 0x40) = g_hudTextures->Find("SmashedGlass");
     *(CTexture **)(self + 0x44) = g_hudTextures->Find("VehicleUnderside");
-    InitBlurView(self + 0x1D0);
-    InitBlurView(self + 0x270);
+    InitBlurView((SBlurView *)(self + 0x1D0));
+    InitBlurView((SBlurView *)(self + 0x270));
     ResetBlurSlotTable(g_blurSlotTable);
     self[0x48] = 0;
     *(int *)(self + 0x4C) = 0;
@@ -129,6 +161,36 @@ void SBlurSet::Relocate()
         SBlurPart *e = (SBlurPart *)((char *)parts + i * 0x1c);
         e->off_c += (int)e;
     }
+}
+
+// SBlurSet::Relocate's body for one table entry, inlined three times by RelocateBlurFile.
+static __forceinline void RelocateEntry(SBlurFile *file, SBlurSet **slot)
+{
+    if (*slot) {
+        SBlurSet *set = (SBlurSet *)((char *)*slot + (int)file);
+        *slot = set;
+        set->partsOff += (int)set;
+        for (int i = 0; i < set->count; i++) {
+            SBlurPart *e = (SBlurPart *)((char *)set->parts + i * 0x1c);
+            e->off_c += (int)e;
+        }
+    }
+}
+
+// FUNCTION: 0x00031010
+// Turns the file offsets of a freshly loaded blur file into pointers (file = EBX).
+void RelocateBlurFile(SBlurFile *file)
+{
+    if (file->mainOff) {
+        file->mainSet = (SBlurSet *)((char *)file->mainOff + (int)file);
+        file->mainSet->Relocate();
+    }
+    for (int n = 6; n; n--)
+        RelocateEntry(file, &file->setsA[6 - n]);
+    for (int n = 3; n; n--)
+        RelocateEntry(file, &file->setsB[3 - n]);
+    for (int n = 8; n; n--)
+        RelocateEntry(file, &file->setsC[8 - n]);
 }
 
 // FUNCTION: 0x000300a0

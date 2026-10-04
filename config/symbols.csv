@@ -3153,3 +3153,21 @@ address,name,kind,convention,confidence,source,notes
 0x0002FFE0,CGraphicsManager::DrawScreenQuad,function,thiscall-eax,medium,p69_rend,fills the camera area with colour*(0.5 0.5 0.5 1) in 2D mode table[mode]
 0x0002F260,InitGlassOverlay,function,stdcall,medium,p69_rend,looks up UnbrokenGlass/CrackedGlass/SmashedGlass/VehicleUnderside; resets blur views and slot table
 0x001C35B0,FeDrawAnchoredRect,function,cdecl,low,p69_rend,draw callback of SetupAnchoredRect (not decompiled)
+0x0011A810,AcquireTuning,function,stdcall,likely,p70_veh,finds or registers the tuning record for a car (bank,car on stack; ret 8)
+0x001177B0,CVehicle_InitRacerSlot,function,thiscall,likely,p70_veh,virtual slot 6 of C_vt_003B1160; ret 4
+0x00108EF0,Func_108EF0,function,custom,likely,p70_veh,box test on M*A then transforms optional point/dir (eax=A esi=pt edi=dir; 5 stack args)
+0x00107FD0,Func_107FD0,function,custom,likely,p70_veh,separating-axis test of two boxes on one axis (esi=axis; 3 stack args)
+0x00107E90,Func_107E90,function,custom,likely,p70_veh,projects a box onto an axis (eax=box ecx=axis; 2 stack out ptrs)
+0x001084E0,Func_1084E0,function,custom,likely,p70_veh,box-box test (eax,ecx,edx + 3 stack args)
+0x00134710,CopyTuning,function,custom,likely,p70_veh,copies tuning values into the car's racer (eax=car ecx=record)
+0x0010ED30,Func_10ED30,function,custom,likely,p70_veh,randomly starts a breaking-part target (ecx=record table edx=car)
+0x001C57C0,CFeCamera::Setup,function,custom(esi=this eax=out ecx=size edi=pivot stack anchor colour ret 8),medium,p71_rend,fills the camera backdrop sprite
+0x001C5F40,SetupGradientRect,function,custom(ecx=c0 ret 0x18),medium,p71_rend,SetupScaledRect with two packed colours as inverse size
+0x001C66F0,CSpriteView::Reset,function,custom(eax=this),medium,p71_rend,frees all pool blocks and clears the root node
+0x0002EBE0,InitBlurView,function,custom(edi=view),medium,p71_rend,resets a blur view and looks up radialblurmask
+0x00031010,RelocateBlurFile,function,custom(ebx=file),medium,p71_rend,offsets to pointers for a loaded blur file
+0x001C59A0,DrawFeCameraSprite,function,callback,low,p71_rend,draw callback set by CFeCamera::Setup (not decompiled)
+0x0075DC88,g_rsQueued,data,int,low,p71_rend,render-state queue flag for state id 0x42
+0x0075DB60,g_rsCount,data,int,low,p71_rend,render-state queue count
+0x0075DE20,g_rsList,data,int[],low,p71_rend,render-state queue ids (4-byte stride)
+0x0075D5A8,g_rsValue,data,int,low,p71_rend,value of queued state 0x42

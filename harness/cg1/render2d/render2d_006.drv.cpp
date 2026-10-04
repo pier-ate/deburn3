@@ -11,6 +11,7 @@
 #include "cg1/fenode.h"
 #include "cg1/spheretree.h"
 #include "app/racetask.h"
+#include "frontend/fecommon.h"
 
 CFeHeapLayer *g_feHeapLayers;
 CFeTexDict g_feTexDict;
@@ -127,24 +128,35 @@ void CPool::Init(int align, int size, int count, const void *init, void *memory)
     g_ret = t;
     m_stride = (int)this;
 }
+// 0x1C1740: this=ECX
+void CFeNode::FreeChildren() { g_sink <<= (int)this; g_hook(); }
+// 0x1BEFF0: this=ESI
+void CPool::RebuildFreeList()
+{
+    g_hook();
+    g_sink = (int)m_block;
+    m_count = m_stride;
+}
 void Flush2D();
 PIN_FUNC(InitSpriteView);
+void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + (int)ctx; g_hook(); }
+CFeCamera g_feCamera;
 int g_2dState;
 CVec2 g_2dCorners[508], g_2dUVs[508];
 static void (*volatile g_primHook)();
-// 0x1C6A20: prim=ESI (used twice after an opaque call).
-void Set2DPrimitive(int prim)
-{
-    g_primHook();
-    g_sink = prim;
-    g_sink = prim + 1;
-}
+int g_rsQueued, g_rsCount, g_rsList[64], g_rsValue;
 
 // The game's callers hold aligned frames: provider helper, then the direct call.
 static __declspec(noinline) void DrawRectsAligned(CVec4 *col, const CVec2 *origin, int count)
 {
     ALIGN_PROVIDER();
     Draw2DRects(g_2dCorners, (const C2DColour *)col, origin, count, g_2dUVs);
+}
+
+static __declspec(noinline) void GradientAligned(const CVec4 *c0, CFeSpriteDef *spr, const CVec2 *v2, const CVec4 *c1, int style)
+{
+    ALIGN_PROVIDER();
+    SetupGradientRect(c0, spr, v2, v2 + 1, v2 + 2, c1, style);
 }
 
 void *volatile harness_escape[] = { &g_feHeapLayers, &g_2dTexture, &g_2dBoundTexture, &g_2dBatchCount, &g_2dTexelBias };
@@ -166,6 +178,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 9: g_sink = Apply2DPoolFlags(rec, count); break;
     case 10: g_sink = Pack2DColour(col); break;
     case 12: DrawRectsAligned(col, v2, count); break;
+    case 14: g_feCamera.Setup(spr, v2, v2 + 2, col, v2 + 1); break;
+    case 15: GradientAligned(col, spr, v2, col + 1, count); break;
+    case 16: view->Reset(); break;
+    case 13: Set2DPrimitive(count); break;
     case 11: spr->SetupScaledRect(v2, v2 + 1, v2 + 2, (int)x, (int)y, count); break;
     }
 }

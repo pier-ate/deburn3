@@ -59,6 +59,7 @@ inline void Set2DTexture(C2DTexture *tex)
 struct CFeHeapLayer;
 struct CSpriteView;
 struct CVec4;
+void Set2DPrimitive(int prim);                                       // 0x001C6A20 (prim=ESI)
 void Set2DStateA(int index);                                        // 0x001C8470 (index=ESI)
 void Set2DStateB(int index);                                        // 0x001C83D0 (index=ESI)
 unsigned Apply2DPoolFlags(CFeHeapLayer *rec, unsigned prev);        // 0x001C6320 (rec=EDI, prev=EDX)
