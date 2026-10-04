@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **datadefs rollout** (`build/datadefs_rollout.py`): the 201 placeable globals, applied subsystem by subsystem. Each one is measured before and after with progress.py and reverted automatically on any lost match, ERROR or new DRIFT. Breakdown: frontend 82, debug 44, render 26, net 19, the rest under 10 each.
+- **Batch p44_hot (Sonnet):** the next hot neighbours from `tools/hotlist.py`: 0xCDDD0, 0xD3AF0, 0x1C99D0, 0xC9240, 0x6F900, 0x289D0.
 - **Permuter batch 7** (`--all-nonmatching --max-size 0x200 --jobs 10`, log `build/permuter/batch7.log`). Batch 6 died unnoticed at about 09:53 on 2026-10-04 with 247 targets done; batch 7 resumes from summary.csv.
 
 ## Next
@@ -110,7 +110,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - vehiclephysics: 0x132D10, 0x134AC0.
 
 **Data definitions (esc14):**
-- Apply `tools/datadefs.py --apply` to the other ~188 placeable globals, one subsystem at a time with progress and ltcgfull checks.
+- 18 TUs still need their stand-in headers untangled before datadefs can apply: app/feloadtask, audio_014/017/020, audioengine, entitymgr, loadscreen, C_vt_003ABF94, screens_023, C_vt_003AB4D0/518/558/5A0, widgets_010, net_001, netsession, radialblur, render_009.
 - Resolve its 81 address aliases and 14 type conflicts.
 - Turn the 80 g_raceObj-internal globals into members.
 - Make `app/racetask.h` compile on its own.
@@ -164,7 +164,7 @@ These were carried over from the wave and consolidation notes. They haven't been
   - **Rule R7c:** a callback whose address is taken in code is treated like an aligned call. It keeps its stack-argument pad, and the pad depends on its argument bytes. The prompt callbacks take `(ok, user)`, two dwords, not one.
   - In the original, functions whose address appears in code never realign; vtable-only ones realign 81 times.
   - **Data definitions (esc14):**
-- Apply `tools/datadefs.py --apply` to the other ~188 placeable globals, one subsystem at a time with progress and ltcgfull checks.
+- 18 TUs still need their stand-in headers untangled before datadefs can apply: app/feloadtask, audio_014/017/020, audioengine, entitymgr, loadscreen, C_vt_003ABF94, screens_023, C_vt_003AB4D0/518/558/5A0, widgets_010, net_001, netsession, radialblur, render_009.
 - Resolve its 81 address aliases and 14 type conflicts.
 - Turn the 80 g_raceObj-internal globals into members.
 - Make `app/racetask.h` compile on its own.
@@ -181,6 +181,8 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
 - **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
+- **datadefs applied:** 33 TUs (7 whole subsystems, then 25 TUs one at a time). Each was checked with its own harness and every TU that compiles it in. 18 TUs were reverted because shared stand-in headers define the same globals (LNK2005). **ltcgfull is unchanged at 1,283 / 2,255,** as esc14 predicted: definitions alone don't move it, but the final link needs them in their owning TUs.
+- **`tools/hotlist.py`:** ranks the undecompiled functions by how many whole-program losses they border (443 lost, 673 neighbours). The big hot callees are done; the top neighbour now borders 10. A rollout script's reverts had left 18 stale ERROR entries in build/progress.json; they were re-measured and are fine.
 - **Batch p42_hot (Sonnet, hot callees): 1/3.**
   - **0x1CD8D0 Play:** matches; audioengine is 31/33.
   - **0x1C1B20 SetupFontText:** a real body, NONMATCHING (scheduling and temp slots); render2d_005 is 12/13.
