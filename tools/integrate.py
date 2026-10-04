@@ -84,11 +84,33 @@ if risky:
     tus = set()
     files = glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True) + \
         glob.glob(os.path.join(ROOT, "harness", "**", "*.*"), recursive=True)
+    # functions whose definition line changed in src/ (return type or parameters): another TU may carry its own
+    # prototype or stand-in with the old signature (p67_rend made InitPoolView2D return int; render2d_006 kept a
+    # void prototype and stand-in and stopped linking), so every file that mentions the name is re-checked too
+    sig = set()
+    d = subprocess.run(["git", "diff", "-U0", "HEAD", "--", "src", "include"], cwd=ROOT, capture_output=True,
+                       text=True).stdout
+    kw = {"if", "while", "for", "switch", "return", "sizeof", "else", "case", "new", "delete"}
+    touched = {m.group(1) for m in re.finditer(r"^\+(?!\+)\s*(?:[\w:<>]+[\s*&]+)+(\w+)\s*\(", d, re.M)} - kw
+    if touched:
+        # every free-function declaration/definition of those names: `<ret> name(` at line start (not calls)
+        decl = re.compile(r"^\s*((?:(?:static|inline|extern|__forceinline|__declspec\(\w+\))\s+)*"
+                          r"(?:const\s+)?[\w:<>]+[\s*&]+)(%s)\s*\(" % "|".join(map(re.escape, sorted(touched))), re.M)
+        rets = {}
+        for f in files + glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True):
+            for m in decl.finditer(open(f, encoding="utf-8", errors="replace").read()):
+                r = re.sub(r"\b(static|inline|extern|__forceinline|__declspec\(\w+\))\s+", "", m.group(1))
+                rets.setdefault(m.group(2), set()).add(" ".join(r.replace("*", " * ").split()))
+        sig = {n for n, rs in rets.items() if len(rs) > 1}
+    if sig:
+        print(f"WARNING: return types disagree across declarations of: {', '.join(sorted(sig))} "
+              "(re-checking every TU that mentions them)")
     for f in files:
         if os.path.basename(f).startswith("_variant_"):
             continue
         txt = open(f, encoding="utf-8", errors="replace").read()
-        if not any(re.search(r'#include\s*"([^"]*/)?%s"' % re.escape(n), txt) for n in names):
+        if not any(re.search(r'#include\s*"([^"]*/)?%s"' % re.escape(n), txt) for n in names) \
+                and not any(re.search(r"\b%s\s*\(" % re.escape(n), txt) for n in sig):
             continue
         rel = os.path.relpath(f, ROOT).replace("\\", "/")
         if rel.startswith("harness/"):                  # harness/<tu>.<x>.cpp|h -> src/<tu>.cpp

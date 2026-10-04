@@ -44,6 +44,8 @@ The pipeline below was measured on an Xbox MSVC 7.1 `/GL`+`/LTCG` project: about
   - **Check:** after every progress run, list functions annotated as matching whose harness result differs.
   - **Cause:** binary-search the commit history in a scratch git worktree, with untracked inputs linked in (directory junctions on Windows), to tell regressions from annotations that never held. Here all 43 drifted functions were the latter, written when the session limit cut agents off mid-task.
 - **Shared-file blast radius.** Agents overwrite existing headers they think are new, and change signatures that stand-ins elsewhere define. When a batch deletes or changes lines in a header, or changes a source file that other harnesses compile in as a callee, re-run every TU that includes it.
+- **Signatures drift between TUs.** A TU often carries its own prototype or stand-in for a callee that lives elsewhere. When an agent changes that function's return type in its home file, the other TU still declares the old one and stops linking, and no header change gives it away. After each batch, collect every function declared in the diff, compare return types across all declarations of each name in the tree, and re-check every TU that mentions a name that disagrees.
+- **In-flight TU locks.** Two concurrent agents in one TU overwrite each other's work. A batch cutter should skip TUs held by recently cut batches that aren't integrated yet, plus any TUs an escalation has declared busy.
 - **Keyword clusters overstate.** Grouping NONMATCHING notes by keyword is a good first pass, but triage before escalating: only 7 of 32 "XMM" notes were really about XMM numbering.
 - **Cost controls that worked:**
   - a total tool-call cap per batch (about 70);
