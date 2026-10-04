@@ -1,5 +1,5 @@
 """python tools/mkbatch.py <name> <subsystem-prefix> [n=12]: writes build/batch_<name>.json, build/ctxpack_<name>.md (tools/ctxpack.py) and build/task_<name>.txt for the next batch of unattempted functions (under $MAXSIZE, default 0x100; smallest first, at most 3 TUs) from started TUs with drivers; NEW=1 also takes unstarted TUs, at most 2 per batch)."""
-import csv,os,sys,subprocess,collections,json
+import csv,os,sys,subprocess,collections,json,time
 name,pre=sys.argv[1],sys.argv[2]
 # mid-size batches cost calls x context, and both grow with batch size (p25_hud: 9 fns, 143 calls, 6.4M re-read per
 # match), so the default batch shrinks as MAXSIZE grows: 12 for small functions, 6 above 0x100
@@ -8,17 +8,25 @@ subprocess.run([sys.executable,'tools/workqueue.py','--max-size',('0x10000' if o
 taken=set()
 for f in os.listdir('build'):
     if f.startswith('batch_') and f.endswith('.json'): taken|={r['va'] for r in json.load(open('build/'+f))}
+# TUs held by in-flight batches (cut, but not yet integrated: no docs/research/batches/<name>.md) are off limits, so
+# two concurrent agents never edit one TU (p48/p49 both drew C_vt_003AC150); BUSY=tu,tu adds TUs held by escalations
+busy={t.strip() for t in os.environ.get('BUSY','').split(',') if t.strip()}
+for f in os.listdir('build'):
+    b=f[len('batch_'):-len('.json')] if f.startswith('batch_') and f.endswith('.json') else None
+    # (cut in the last 12 hours: a few old batches never got a report file)
+    if b and b!=name and not os.path.exists(f'docs/research/batches/{b}.md')             and time.time()-os.path.getmtime('build/'+f) < 12*3600:
+        busy|={r['tu'] for r in json.load(open('build/'+f))}
 # skip addresses tools/falsestarts.py suspects (inside another function; agents waste tries on them)
 r_fs=subprocess.run([sys.executable,'tools/falsestarts.py'],capture_output=True,text=True).stdout
 suspect={'0x%08X'%int(l.split()[0],16) for l in r_fs.splitlines() if l.startswith('0x')}
 taken|=suspect
-rows=[r for r in csv.DictReader(open(f'build/q_{name}.csv')) if r['va'] not in taken and int(r['size'])>=0x18 and r['tu'].startswith('src/')
+rows=[r for r in csv.DictReader(open(f'build/q_{name}.csv')) if r['va'] not in taken and r['tu'] not in busy and int(r['size'])>=0x18 and r['tu'].startswith('src/')
       and (os.environ.get('NEW') or (os.path.exists(r['tu']) and os.path.exists('harness/'+r['tu'][4:-4]+'.drv.cpp')))]
 # VAS=0x..,0x..: an explicit target list (e.g. the hot callees from docs/research/ltcgfull-gap.md), any size
 if os.environ.get('VAS'):
     want={int(v,16) for v in os.environ['VAS'].split(',')}
     rows=[r for r in csv.DictReader(open(f'build/q_{name}.csv')) if int(r['va'],16) in want and r['tu'].startswith('src/')
-          and r['va'] not in taken]  # VAS lists overlap between cuts: still skip functions another batch holds
+          and r['va'] not in taken and r['tu'] not in busy]  # VAS lists overlap between cuts: still skip functions another batch holds
     os.environ['MAXTUS']='9'
 by=collections.defaultdict(list)
 for r in rows: by[r['tu']].append(r)
