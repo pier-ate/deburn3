@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Sonnet batches (capped):** `p37_fe` (6, C_vt_003AC094/C_vt_003AC0C0).
+- **Sonnet batches (capped):** `p37_fe` (6, C_vt_003AC094/C_vt_003AC0C0), `p38_fe` (5, C_vt_003AC04C/moviegains/screens_023).
 - **Escalation esc11 (Opus, about 120-call cap):** the XMM register-choice cluster (31 notes).
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
