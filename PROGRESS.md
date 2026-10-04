@@ -42,7 +42,9 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Permuter batch 7** (`--all-nonmatching --max-size 0x200 --jobs 10`, log `build/permuter/batch7.log`). Batch 6 died unnoticed at about 09:53 on 2026-10-04 with 247 targets done; batch 7 resumes from summary.csv.
+- **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`). The reboot stopped batch 7; batch 8 resumes from summary.csv.
+- **Drift re-examination** (`build/redrift.py`, log `build/redrift.log`). It re-checks, with the fixed driftbisect, the 40 functions that 1b75136 marked NONMATCHING, to find which were real regressions.
+- **Batches p46_hot and p47_hot** (Sonnet, 6 functions each). Both are undecompiled neighbours of functions that are lost in the whole-program link (`tools/hotlist.py`, size ≤0x400).
 
 ## Next
 
@@ -137,6 +139,16 @@ These were carried over from the wave and consolidation notes. They haven't been
 | 10-03 | | 1,412 / 1,874 | 32.4% | 9.75% | lean Sonnet loop + esc1–3 |
 | 10-03 | | 1,587 / 2,088 | 36.4% | 10.9% | + esc4–5, PS2 maps |
 | 10-03 | 99d5713 | 1,594 / 2,095 | 36.6% | 10.9% | + esc6 |
+
+### 2026-10-04 (evening, after the reboot)
+
+- Permuter batch 7 ran until the reboot. `--apply-matches` applied 11 exact matches with no regressions (26ddcaf):
+  - C_vt_003AC6F8: 0x1BB970, 0x1BC7D0, 0x1BBD20;
+  - C_vt_003B1108: 0x10A960, 0x10A8E0, 0x1066A0;
+  - C_vt_003A939C 0x20930, ai_005 0x16AA50, world_009 0x19DBF0, hud_008 0x52620 (FormatRaceTime), race_003 0x166F80.
+
+  The summary now holds 55 matches.
+- **mkbatch fix:** a `VAS=` cut didn't skip functions that another batch already held, so p46 and p47 both took 0xFC9F0. Fixed.
 
 ### 2026-10-03 (late evening): PS2 names applied, esc6, NONMATCHING clustering, first skills
 
