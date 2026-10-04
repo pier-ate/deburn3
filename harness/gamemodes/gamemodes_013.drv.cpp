@@ -7,6 +7,7 @@
 #define HAVE_BASE_V08
 #define HAVE_BASE_V33
 #define NEED_MODE98
+#define HAVE_GM013_SLOTS
 #define HAVE_COL_V19
 #define HAVE_COL_V28
 #define HAVE_COL_OnRacerResult
@@ -503,21 +504,12 @@ CRaceResult g_result13;
 
 bool (*volatile g_pReturnTrue)() = ModeReturnTrue;
 // ResetState keeps the declared convention (this=ECX) in the game, as if its address were taken.
-void (CModeCOnline::*volatile g_pFunc29DF0v)(CRacer *, CRacer *) = &CModeCOnline::Func_29DF0;
-const unsigned short *(C_vt_003A98A0::*volatile g_pSlot17)() = &C_vt_003A98A0::Slot17Text;
-bool (CModeCOnline::*volatile g_pFunc29F30)(int, CCarEntity *, CCarEntity *, int) = &CModeCOnline::Func_29F30;
 void (CModeCOnline::*volatile g_pFunc29BF0)() = &CModeCOnline::Func_29BF0;
 void (CModeCOnline::*volatile g_pResetState)() = &CModeCOnline::ResetState;
 // Globals whose address the game takes (they alias the mode's own stores).
 void *volatile harness_escape[] = { &g_race, &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };
 int  (*volatile g_pCompare)(const SRankEntry *, const SRankEntry *) = CompareRankEntries;
 int  (*volatile g_pCompareF)(const SRankEntryF *, const SRankEntryF *) = CompareRankEntriesF;
-void (C_vt_003AA240::*volatile g_pEvent31)(CRacer *, int) = &C_vt_003AA240::OnEvent31;
-void (CModeCOnline::*volatile g_pV20)(CCarEntity *) = &CModeCOnline::OnV20;
-void (C_vt_003AA240::*volatile g_pSlot29)(CRacer *) = &C_vt_003AA240::OnSlot29;
-void (C_vt_003AA240::*volatile g_pV23)(CRacer *, CRacer *) = &C_vt_003AA240::OnV23;
-void (C_vt_003AA240::*volatile g_pV20b)(CCarEntity *) = &C_vt_003AA240::OnV20;
-bool (C_vt_003AA240::*volatile g_pV25)(int, CCarEntity *, CCarEntity *, int) = &C_vt_003AA240::OnV25;
 void *volatile harness_escape2[] = { &g_5A3764, &g_5A3718, &g_5A376C, &g_73B8A8, &g_snapshot,
                                      &g_localOwnerId, &g_73B938, &g_fe_567822, &g_minBoostTime, &g_boostEarnBase, g_boostBarSizes,
                                      g_boostEarningMult, g_boostRate, &g_localPlayerKey };
@@ -541,7 +533,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b,
     g_mode9528.Func_2A160();
     g_mode98a0.ClearFlags();
     // r2_game
-    (g_modeAA240.*g_pEvent31)(racer, a);
+    g_modeAA240.C_vt_003AA240::V31(racer, a);
     mode->V32(a, b);
     mode->V04();
     mode->V03();
@@ -558,15 +550,15 @@ extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b,
     r += Func_2AB80();
     ReturnToFrontEndIfNeeded();
     g_mode98a0.V01();
-    (g_mode98a0.*g_pV20)(car);
-    (g_modeAA240.*g_pV20b)(car);
-    (g_modeAA240.*g_pV25)(a, car, car2, b);
+    g_mode98a0.CModeCOnline::V20(car);
+    g_modeAA240.C_vt_003AA240::V20(car);
+    g_modeAA240.C_vt_003AA240::V25(a, car, car2, b);
     g_modeAA240.V19(car);
     r += g_modeAA240.Slot60(a);
     r += g_pCompareF(0, 0);
     // r4_gm
-    (g_modeAA240.*g_pSlot29)(racer);
-    (g_modeAA240.*g_pV23)(racer, (CRacer *)car);
+    g_modeAA240.C_vt_003AA240::V29(racer);
+    g_modeAA240.C_vt_003AA240::V23(racer, (CRacer *)car);
     r += on->Func_2A060(true, true);
     r += on->Func_2A060(false, true);
     on->Func_2AC30();
@@ -574,6 +566,6 @@ extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b,
     r += Func_2B3B0(a, b);
     r += Func_2A440((CModeCOnline *)mode);
     r += Func_2A5D0();
-    r += (int)((C_vt_003A98A0 *)&g_mode98a0)->Slot17Text();
+    r += (int)((C_vt_003A98A0 *)&g_mode98a0)->C_vt_003A98A0::V17();
     return r;
 }

@@ -135,32 +135,41 @@ static __declspec(noinline) void SessionCallerA() { CVec2 v(1.0f, 2.0f); g_align
 static int g_sinkInit;
 void CStateMachine::Init(int context, const CStateEntry *, CStateClock *) { g_sinkInit = context; }
 
-// p138_tiny vtable stubs: address-taken keeps the declared thiscall.
-// Tiny vtable slot bodies on their owner classes: address-taken keeps the declared thiscall.
-#define PIN_I0(cls, m) typedef int (cls::*PFN_##cls##_##m)(); PIN_METHOD(cls, m, PFN_##cls##_##m)
-PIN_I0(CGameMode, ScoreFlagsAll);
-PIN_I0(CModeCStates, GetM68);
-PIN_I0(C_vt_003A9280, GetM64);
-PIN_I0(C_vt_003A98A0, GetM6C);
-PIN_I0(C_vt_003A98A0, GetM70);
-PIN_I0(CModeCOnline, Ret7);
-PIN_I0(CGameMode, Ret6);
-PIN_I0(CGameMode, Ret13);
-PIN_I0(CGameMode, Ret15);
-PIN_I0(C_vt_003A9B18, Ret8);
-PIN_I0(C_vt_003A9528, Ret16);
-PIN_I0(C_vt_003AA240, Ret17);
-PIN_I0(CGameMode, Ret18);
-PIN_I0(C_vt_003A9280, Ret19);
-PIN_I0(C_vt_003A98A0, Ret20);
-PIN_I0(CGameMode, Ret3);
-typedef bool (CModeCOnline::*PFN_A_b1)(int);
-PIN_METHOD(CModeCOnline, Slot56False, PFN_A_b1);
-typedef bool (CGameMode::*PFN_A_b2)(int, int);
-PIN_METHOD(CGameMode, Slot65True, PFN_A_b2);
-typedef void (CModeCOnline::*PFN_A_v0)();
-PIN_METHOD(CModeCOnline, Set49, PFN_A_v0);
-PIN_METHOD(CModeCOnline, Set4A, PFN_A_v0);
+// esc20: the other tiny slot bodies are virtual overrides. A qualified (direct) call keeps each
+// one in the link; being virtual, it keeps its declared thiscall (R1).
+static volatile int g_slotSink;
+extern "C" __declspec(dllexport) void KeepSlots(CGameMode *m, CModeCOnline *o, CModeCStates *st,
+    C_vt_003A9280 *c80, C_vt_003A98A0 *c98, C_vt_003A9EA0 *cea, C_vt_003A9B18 *b18, C_vt_003A9528 *c528,
+    C_vt_003AA240 *a240, C_vt_003A9048 *c48, CModeSlots *sl, C_vt_003A9170 *c170)
+{
+    g_slotSink += m->CGameMode::ScoreFlags();
+    g_slotSink += (int)m->CGameMode::GetBoostEarnScale();
+    g_slotSink += m->CGameMode::V37();
+    g_slotSink += m->CGameMode::V15();
+    g_slotSink += m->CGameMode::BothKindZero((CRacer *)o, (CRacer *)st);
+    g_slotSink += o->CModeCOnline::SlotActive(g_slotSink);
+    g_slotSink += o->CModeCOnline::V36();
+    o->CModeCOnline::V54();
+    o->CModeCOnline::V55();
+    g_slotSink += st->CModeCStates::V58();
+    g_slotSink += c80->C_vt_003A9280::V10();
+    g_slotSink += c80->C_vt_003A9280::Slot13();
+    g_slotSink += c80->C_vt_003A9280::V62();
+    g_slotSink += c98->C_vt_003A98A0::Slot13();
+    g_slotSink += c98->C_vt_003A98A0::V58();
+    g_slotSink += c98->C_vt_003A98A0::V61();
+    g_slotSink += c98->C_vt_003A98A0::V62();
+    g_slotSink += cea->C_vt_003A9EA0::V10();
+    g_slotSink += b18->C_vt_003A9B18::V10();
+    g_slotSink += c528->C_vt_003A9528::Slot13();
+    g_slotSink += a240->C_vt_003AA240::Slot13();
+    g_slotSink += c48->C_vt_003A9048::V15();
+    g_slotSink += sl->CModeSlots::V66();
+    g_slotSink += c170->C_vt_003A9170::V66();
+    g_slotSink += c170->C_vt_003A9170::V41();
+    st->CModeCStates::V59(g_slotSink);
+    c98->C_vt_003A98A0::V59(g_slotSink);
+}
 // CPlayerFlow::Init (0x15560) is virtual: CPlayerFlow's vtable keeps it.
 static volatile int g_sinkSm;
 void CStateMachine::Notify(int a, int) { g_sinkSm = a; }
@@ -208,12 +217,4 @@ extern "C" __declspec(dllexport) int HarnessEntry(CRaceObj *self, CRandomGen *rn
     return r;
 }
 
-// p142_tiny
-typedef float (CGameMode::*PFN_A_f0)();
-PIN_METHOD(CGameMode, BoostEarnScale1, PFN_A_f0);
-typedef bool (CModeSlots::*PFN_C_b0)();
-PIN_METHOD(CModeSlots, Is40Eq2, PFN_C_b0);
-typedef bool (C_vt_003A9170::*PFN_C_b0b)();
-PIN_METHOD(C_vt_003A9170, Is40Eq3, PFN_C_b0b);
-typedef unsigned char (C_vt_003A98A0::*PFN_C_u0)();
-PIN_METHOD(C_vt_003A98A0, GetM11E, PFN_C_u0);
+

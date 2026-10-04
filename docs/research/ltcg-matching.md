@@ -498,6 +498,34 @@ How to write it:
 - Check the portable branches with the XDK compiler: a wrapper TU that includes `<xtl.h>` first, then
   `#undef _M_IX86`, then the source file; compile with `/Zs` (`/U_M_IX86` on the command line breaks WinNT.h).
 
+## Vtable slots: signatures, ICF bodies and virtual overrides (esc20)
+
+The F01 game-mode vtables (16 of them, 65/67/68 slots; config/vtables.csv) now carry real slot
+signatures in `include/gamemodes/gamemode.h`, and every tiny slot body is a real virtual override.
+
+- **Reading a slot's signature.** Scan every body of the slot across the vtables: the callee pop
+  (`ret N`) gives the stack-argument bytes; the return register gives the type. A `xor al,al` /
+  `mov al,1` body is bool. A body that sets EAX (`xor eax,eax` / `mov eax,1`) is *not* proof of int:
+  VC7.1 emits the full-register form for a bool function that returns a branchy `||` / `&&`
+  expression. Evidence: 0x15610 `bool V41() { return m_40 == 1 || m_40 == 4; }` and 0x243A0
+  `bool BothKindZero(a, b) { return a->kind == 0 && b->kind == 0; }` both match with `mov eax,1`;
+  written as `if (...) return true; return false;` the same function gives `mov al,1` and differs
+  (harness A/B, gamemodes_006). The callers decide it: 0x278B0 tests `al` after the slot-65 call.
+  With slot 65 bool, 0x155C0 (`mov al,1; ret 8`, 9 modes) is the base body and 0x243A0 the override.
+- **ICF bodies.** One body in many slots (0x24B90 `return 0` sits in slots 11/12/14/17/58/62 of most
+  modes) was an inline/one-line virtual per slot, folded by the linker. Define it once, under the slot
+  where it is the base default (CGameMode::V14), and leave the other slots declared-only (they are
+  ICF copies; a stand-in defines them in the harness). Class-specific constants go on the most
+  specific declared class that holds them (0x15640 `return 15` = C_vt_003A9280::V10).
+- **Keeping virtual bodies in the harness.** PIN_METHOD on a virtual takes a vcall thunk, not the
+  body. Use a qualified direct call from an exported driver function (`m->CGameMode::V15()`;
+  gameobj.drv / gamemodes_007.drv `KeepSlots`) or emit the vtable with an instance. A virtual
+  keeps its declared thiscall either way (every gameobj/gamemodes_007 tiny body still matches,
+  and match in ltcgfull, which /EXPORTs vtable slots).
+- **Views retired.** CModeIface66 (slot 66), CModeSlot58View (gamemodes_013) and CSessionMode36
+  (C_vt_003AC148) were vtable views for slots declared void; with real signatures the callers use
+  the slot directly (`V66()`, `mode->V58()`, `->V36()`); harness counts unchanged (0x277E0 still matches).
+
 ## Flags (current best guess)
 
 **Settled:** `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS`, `/EH`, `/Op` or `/J` (21 flag sets

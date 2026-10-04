@@ -122,9 +122,9 @@ void CModeCStated::OnQuit()
 
 // FUNCTION: 0x00028e50
 // Slot 25 (racer pair event, ret 0x10): the mode accepts the event, then drains boost by reason.
-bool C_vt_003AA240::OnV25(int kind, CCarEntity *a, CCarEntity *b, int d)
+bool C_vt_003AA240::V25(int kind, CCarEntity *a, CCarEntity *b, int d)
 {
-    bool ok = Func_29F30(kind, a, b, d);
+    bool ok = CModeCOnline::V25(kind, a, b, d);
     if (ok) {
         switch (kind) {
         case 1:
@@ -157,7 +157,7 @@ bool C_vt_003AA240::OnV25(int kind, CCarEntity *a, CCarEntity *b, int d)
 // Slot 29: the first time a racer is flagged, a replay-less race clamps its value up to 0 and, for a
 // low count, restarts the countdown at 0x86. Max (0x11510) is called out of line here, which
 // inline_depth(0) reproduces; the field accesses are written out for the same reason.
-void C_vt_003AA240::OnSlot29(CRacer *racer)
+void C_vt_003AA240::V29(CRacer *racer)
 {
     char *r = (char *)racer;
     if (!racer->progress.retired) {
@@ -203,9 +203,9 @@ void C_vt_003AA240::V19(CCarEntity *car)
         Func_17ACE0(effect);
 }
 
-// FUNCTION: 0x00029080 C_vt_003AA240::OnV20 (NONMATCHING extra register copy (mov ecx,eax) before the m_full store; tried: inline CBoostBar-style helper, single-bar-ref forms, racer reload forms)
+// FUNCTION: 0x00029080 C_vt_003AA240::V20 (NONMATCHING extra register copy (mov ecx,eax) before the m_full store; tried: inline CBoostBar-style helper, single-bar-ref forms, racer reload forms)
 // Slot 20: the car's racer drops one boost level (unless it has finished).
-void C_vt_003AA240::OnV20(CCarEntity *car)
+void C_vt_003AA240::V20(CCarEntity *car)
 {
     if (car->m_racer->progress.kind == 0) {
         int idx = car->m_racer->progress.playerIndex;
@@ -235,7 +235,7 @@ inline int &RacerTotalC(CRacer *racer) { return *(int *)((char *)racer + 0x117C)
 // FUNCTION: 0x000296c0
 // Slot 23 (racer a, racer b; ret 8): when the first local racer is hit by a finished racer, its boost
 // drops by one, then the base handles the pair; a finished racer b gives an unfinished a 2000.
-void C_vt_003AA240::OnV23(CRacer *a, CRacer *b)
+void C_vt_003AA240::V23(CRacer *a, CRacer *b)
 {
     if (a == &g_raceState.racerPool[0]) {
         if (!a->progress.finished && b->progress.finished) {
@@ -252,13 +252,13 @@ void C_vt_003AA240::OnV23(CRacer *a, CRacer *b)
             RacerTotalC(b) += 2000;
         }
     }
-    Func_29DF0(a, b);
+    CModeCOnline::V23(a, b);
 }
 
 // FUNCTION: 0x00029780
 // Slot 31 (racer, event; ret 8, `this` unused): event 1 for a human racer who has not finished
 // and a mode that scores awards adds a 3000 bonus to two of the racer's totals.
-void C_vt_003AA240::OnEvent31(CRacer *racer, int event)
+void C_vt_003AA240::V31(CRacer *racer, int event)
 {
     if (racer->progress.kind == 0 && event == 1 && !racer->progress.finished) {
         if (g_race.current->mode->ScoreFlags()) {
@@ -450,8 +450,8 @@ void CModeCOnline::V19(CCarEntity *car)
         Func_17ACE0(effect);
 }
 
-// FUNCTION: 0x00029d30 CModeCOnline::OnV20 (NONMATCHING the first m_full store folds to [racer+0x11EC] where the game computes racer+0x119C first; tried: bar pointer first, inline CBoostBar-style helper (hoists the m_30 load above the store), level read before bar pointer, re-derived bar pointers)
-void CModeCOnline::OnV20(CCarEntity *car)
+// FUNCTION: 0x00029d30 CModeCOnline::V20 (NONMATCHING the first m_full store folds to [racer+0x11EC] where the game computes racer+0x119C first; tried: bar pointer first, inline CBoostBar-style helper (hoists the m_30 load above the store), level read before bar pointer, re-derived bar pointers)
+void CModeCOnline::V20(CCarEntity *car)
 {
     if (car->m_racer->progress.kind == 0) {
         int idx = car->m_racer->progress.playerIndex;
@@ -1210,10 +1210,10 @@ void C_vt_003A98A0::V32(int, int selected)
         m_5c = false;
 }
 
-// FUNCTION: 0x00029f30 ?Func_29F30@CModeCOnline@@QAE_NHPAUCCarEntity@@0H@Z (NONMATCHING case 1 returns `mov al,[esp+0x18]` (low byte of param b) where ours has `mov al,1`; everything else identical; tried: return *(char*)&b, *(bool*)&b, (bool)(char)(int)b, (bool)(unsigned char), CONV_STACK/CONV_STACK_ASM on b)
+// FUNCTION: 0x00029f30 ?V25@CModeCOnline@@UAE_NHPAUCCarEntity@@0H@Z (NONMATCHING case 1 returns `mov al,[esp+0x18]` (low byte of param b) where ours has `mov al,1`; everything else identical; tried: return *(char*)&b, *(bool*)&b, (bool)(char)(int)b, (bool)(unsigned char), CONV_STACK/CONV_STACK_ASM on b)
 // Slot 25 base: the score-side reaction to a racer pair event, one callee per event kind; false for
 // an unknown kind. `this` is unused.
-bool CModeCOnline::Func_29F30(int kind, CCarEntity *a, CCarEntity *b, int d)
+bool CModeCOnline::V25(int kind, CCarEntity *a, CCarEntity *b, int d)
 {
     switch (kind) {
     case 1:
@@ -1268,11 +1268,11 @@ void CModeCOnline::Func_29BF0()
     g_40FC80 = false;
 }
 
-// FUNCTION: 0x00029df0 ?Func_29DF0@CModeCOnline@@QAEXPAUCRacer@@0@Z (NONMATCHING body and frame identical except register choice: orig copies the level through edx/ecx for the rate/multiplier indices and loads the Add argument via eax (ours: eax index, ecx); tried: bar reference vs direct, local size float, bar pointer, set-level helper with level param x2)
+// FUNCTION: 0x00029df0 ?V23@CModeCOnline@@UAEXPAUCRacer@@0@Z (NONMATCHING body and frame identical except register choice: orig copies the level through edx/ecx for the rate/multiplier indices and loads the Add argument via eax (ours: eax index, ecx); tried: bar reference vs direct, local size float, bar pointer, set-level helper with level param x2)
 // Slot 23 of the group C modes: the race-event bookkeeping, then the boost bar steps up a level
 // (at the top level it is filled and an award is posted instead) and earns boost for the event.
 // CBoostBar::Add (0x17A530) is inlined for the 720-unit earning, so it is written out.
-void CModeCOnline::Func_29DF0(CRacer *a, CRacer *b)
+void CModeCOnline::V23(CRacer *a, CRacer *b)
 {
     RecordGoals((const CRaceEvent *)a, b);
     if (b->progress.boostBar.m_30 < 3) {
@@ -1353,73 +1353,9 @@ void SyncSnapshotToSession()
     g_race.state = changed ? 10 : 12;
 }
 
-// A view of CGameMode's vtable for slot 58, which returns an int (CGameMode::V58 is declared void).
-class CModeSlot58View
-{
-public:
-    virtual void S00();
-    virtual void S01();
-    virtual void S02();
-    virtual void S03();
-    virtual void S04();
-    virtual void S05();
-    virtual void S06();
-    virtual void S07();
-    virtual void S08();
-    virtual void S09();
-    virtual void S10();
-    virtual void S11();
-    virtual void S12();
-    virtual void S13();
-    virtual void S14();
-    virtual void S15();
-    virtual void S16();
-    virtual void S17();
-    virtual void S18();
-    virtual void S19();
-    virtual void S20();
-    virtual void S21();
-    virtual void S22();
-    virtual void S23();
-    virtual void S24();
-    virtual void S25();
-    virtual void S26();
-    virtual void S27();
-    virtual void S28();
-    virtual void S29();
-    virtual void S30();
-    virtual void S31();
-    virtual void S32();
-    virtual void S33();
-    virtual void S34();
-    virtual void S35();
-    virtual void S36();
-    virtual void S37();
-    virtual void S38();
-    virtual void S39();
-    virtual void S40();
-    virtual void S41();
-    virtual void S42();
-    virtual void S43();
-    virtual void S44();
-    virtual void S45();
-    virtual void S46();
-    virtual void S47();
-    virtual void S48();
-    virtual void S49();
-    virtual void S50();
-    virtual void S51();
-    virtual void S52();
-    virtual void S53();
-    virtual void S54();
-    virtual void S55();
-    virtual void S56();
-    virtual void S57();
-    virtual int Slot58();
-};
 static __forceinline int CallSlot58(CGameMode *mode)
 {
-    return ((CModeSlot58View *)mode)->Slot58();
+    return mode->V58();
 }
 
 // FUNCTION: 0x0002b3b0 (NONMATCHING loop roles swapped: orig keeps the player in ESI and the entry pointer in EBX, ours the reverse; block layout, FindSlot inline and the sort/search tail match; tried: hoisted pid local, pid reuse for tie, explicit entry pointer, player pointer declared outside the loop, key local)
@@ -1583,10 +1519,10 @@ public:
     virtual const char *Name();
 };
 
-// FUNCTION: 0x0002bcb0 ?Slot17Text@C_vt_003A98A0@@QAEPBGXZ (NONMATCHING two register choices: the local-player path loads the format string into EAX (orig ECX), and the no-player path forms the buffer with lea instead of advancing ESI; whole block layout, switch and callees match; tried: bool read, buf local, per-path buffer, MakeText temporary, name local after fmt local)
+// FUNCTION: 0x0002bcb0 ?V17@C_vt_003A98A0@@UAEPBGXZ (NONMATCHING two register choices: the local-player path loads the format string into EAX (orig ECX), and the no-player path forms the buffer with lea instead of advancing ESI; whole block layout, switch and callees match; tried: bool read, buf local, per-path buffer, MakeText temporary, name local after fmt local)
 // Slot 17: the status line of the online lobby for the current state: "waiting for everyone"
 // style strings, or the "<name> is choosing" line built in the mode's text buffer (+0x74).
-const UTF16 *C_vt_003A98A0::Slot17Text()
+const UTF16 *C_vt_003A98A0::V17()
 {
     switch (m_state) {
     case 9:

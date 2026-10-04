@@ -94,13 +94,13 @@ int g_sink;
 class CModeCaller : public CGameMode
 {
 public:
-    virtual void V45();
+    virtual bool V45();
     void Caller(const CRaceEvent *event, CRacer *racer)
     {
         RecordGoals(event, racer);
     }
 };
-void CModeCaller::V45() {}
+bool CModeCaller::V45() { return false; }
 CModeCaller g_modeCaller;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CModeCaller *mode, const CRaceEvent *e, CRacer *r)

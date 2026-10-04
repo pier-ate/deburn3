@@ -45,54 +45,68 @@ public:
     virtual bool V09();                                             // slot 9 (0x23C10 false in most; 98a0 0x2BE10)
     virtual int  V10();                                             // slot 10 (constants in 0x297E0 / 0x2BCA0 / 0x1xxx)
     virtual int  Slot11();                                          // slot 11 (+0x2C; read by 0x18E820)
-    virtual void V12();
+    virtual int  V12();                                             // slot 12 (int: 0x24B90 / 0x271E0 / 0x17740 bodies)
     virtual int  Slot13();                                          // slot 13 (+0x34; front end)
-    virtual void V14(); virtual void V15();
+    virtual int  V14();                                             // slot 14, 0x24B90 (base: 0; also slots 11/12/17/58/62 by ICF)
+    virtual int  V15();                                             // slot 15, 0x17740 (base: 3; also 21 other slots by ICF)
     // slot 16 (+0x40): scoring flags (bit 0: events add points to the racer; bits 0-1: awards
     // carry a value). Read by the score combo (0x199D60, 0x199E10, 0x199EB0).
     virtual int  ScoreFlags();
-    virtual void V17();
+    virtual const unsigned short *V17();                            // slot 17 (0x3A98A0: 0x2BCB0 status text; base 0x24B90: NULL)
     // slot 18, 0x27CC0 in 0x3A93E8 and 0x3A9C40: a racer's result arrives (`this` unused, ret 8).
     virtual void OnRacerResult(CRacer *racer, const struct CRaceResult *result);
     virtual void V19(CCarEntity *car);                          // slot 19 (0x29D10 etc., ret 4)
-    virtual void V20(); virtual void V21();
-    virtual void V22(); virtual void V23(); virtual void V24(); virtual void V25();
-    virtual void V26();
+    virtual void V20(CCarEntity *car);                              // slot 20 (ret 4; 0x29D30 online; 0x24960/0x26B50 read it as a racer)
+    virtual void V21(CRacer *racer, int arg);                       // slot 21 (ret 8; 0x273D0, 0x26A70)
+    virtual void V22(int a);                                        // slot 22, 0x249B0 (base: no-op, ret 4; 119 slots by ICF)
+    virtual void V23(CRacer *a, CRacer *b);                         // slot 23 (ret 8; 0x273F0, 0x29DF0, 0x26B90)
+    virtual void V24(int a);                                        // slot 24 (0x249B0 in every mode, ICF)
+    // slot 25 (ret 0x10; 0x29F30 / 0x28E50 online, 0x27500 / 0x25970 slot-pair modes)
+    virtual bool V25(int kind, CCarEntity *a, CCarEntity *b, int d);
+    virtual void V26(CRacer *racer);                                // slot 26 (ret 4; 0x249D0, 0x24E30)
     // slot 27, 0x241E0 (base; 0x3A9528, 0x3A9770, 0x3A9FB8): reset the per-player timers and the
     // race stats. Group C overrides it (0x28900) and calls the base.
     virtual void ResetForRace();
     virtual void V28();                                              // slot 28 (0x2A040 in the online modes)
-    virtual void V29();
+    virtual void V29(CRacer *racer);                                 // slot 29 (ret 4; 0x25C50, 0x28F10)
     virtual void V30(CRacer *racer);                                 // slot 30 (0x28FD0 in 0x3AA240, ret 4)
-    virtual void V31();
+    virtual void V31(CRacer *racer, int event);                      // slot 31, 0x24BA0 (base: no-op, ret 8; 0x3AA240: 0x29780)
     virtual void V32(int a, int b);                                  // slot 32 (group C 0x283A0, ret 8)
     virtual bool V33(int id);                                        // slot 33 (group C 0x287F0, ret 4)
-    virtual void V34(); virtual void V35();
-    virtual void V36(); virtual void V37(); virtual void V38(); virtual void V39();
-    virtual void V40(); virtual void V41(); virtual void V42();
+    virtual bool V34(); virtual bool V35();                         // slots 34/35 (0x23C10 false; 0x29800 true)
+    virtual int  V36();                                             // slot 36 (int; online modes 0x155E0: 7)
+    virtual int  V37();                                             // slot 37, 0x15600 (base: 6)
+    virtual bool V38(); virtual bool V39();                         // slots 38-42 (0x23C10 false; 0x29800 true)
+    virtual bool V40(); virtual bool V41(); virtual bool V42();
     virtual float GetBoostEarnScale();                              // slot 43 (+0xAC; CBoostBar::Add; x87 return)
     virtual bool Slot44();                                          // slot 44 (+0xB0; called by 0x242E0)
-    virtual void V45();
+    virtual bool V45();                                             // slot 45 (0x23C10 / 0x29800)
     virtual bool CanRestart();                                      // slot 46 (+0xB8; front end, 0x72xxx pause menu)
-    virtual void V47(); virtual void V48();
+    virtual bool V47(); virtual bool V48();                         // slots 47/48 (0x23C10 / 0x29800)
     virtual void V49(int a, int b);                                  // slot 49 (group C 0x282F0, ret 8)
     virtual void V50(int a, unsigned char flags);                    // slot 50 (group C 0x282A0, ret 8)
     virtual void V51();                                              // slot 51 (group C 0x28300)
     virtual bool V52();                                              // slot 52 (group C 0x28310)
-    virtual void V53(); virtual void V54(); virtual void V55(); virtual void V56();
+    virtual bool V53();                                             // slot 53 (0x23C10 false; 0x3A9048: 0x24B20)
+    virtual void V54(); virtual void V55();                         // slots 54/55 (base: NullFunction 0x20CD0)
+    // slot 56, 0x278A0 (the slot-pair modes and the 0x3A9170 family; ret 4): the `active` byte of
+    // trigger slot i (SModeSlot at +0x20, gamemodes/modes007.h). The online modes return 0 (0x155B0).
+    virtual unsigned char SlotActive(int i);
     // slot 57, 0x241D0 (shared by 0x3A9048, 0x3A9528, 0x3A9770, 0x3A9D50, 0x3A9FB8, 0x3AA240).
     // `this` and the first argument are unused (ret 0xC).
     virtual void GetQueryValue(int unused, const CModeQuery *query, int *out);
-    virtual void V58(); virtual void V59();
+    virtual int  V58();                                             // slot 58 (int; base 0x24B90)
+    virtual void V59(int value);                                    // slot 59 (ret 4; base 0x249B0; 0x156F0 adds it to +0x68)
     virtual int  Slot60(int value);                                 // slot 60, 0x242D0 (base: returns value)
-    virtual void V61();
+    virtual bool V61();                                             // slot 61 (0x23C10 false; 0x3A98A0: 0x15740)
     virtual int  V62();                                             // slot 62 (+0xF8; group C 0x28310 compares it with the lap count)
     virtual bool Slot63();                                          // 0x23C10 (base: return false)
     virtual void DrainBoost(CRacer *racer, int unused, int reason); // slot 64, 0x23C20 (base)
-    // slot 65, 0x243A0 (0x3A9B18, 0x3A9FB8): 1 when neither racer has a nonzero kind. Returns
-    // int, not bool: the game sets EAX (`mov eax,1` / `xor eax,eax`).
-    virtual int  BothKindZero(const CRacer *a, const CRacer *b);
-    virtual void V66();
+    // slot 65 (ret 8): the base 0x155C0 returns true (9 modes); CGameModeB's 0x243A0 is true when
+    // neither racer has a nonzero kind. bool: 0x243A0's `mov eax,1` / `xor eax,eax` is VC7.1's
+    // codegen for a returned `&&` expression (esc20).
+    virtual bool BothKindZero(const CRacer *a, const CRacer *b);
+    virtual bool V66();                                             // slot 66 (0x155D0 / 0x155F0: m_40 == 2 / 3)
 
     bool  m_04;                         // +0x04
     bool  m_05;                         // +0x05
@@ -103,32 +117,17 @@ public:
 
     void RecordGoals(const struct CRaceEvent *event, CRacer *racer);    // 0x000242E0 (this=ECX, ret 8)
 
-    // Tiny slot bodies shared by the F01 vtables (one body in many classes' slots, or identical
-    // bodies of different slots folded by ICF; vtable/slot lists from config/vtables.csv). Declared
-    // non-virtual because the base slots above don't carry these signatures yet (MERGE ITEM);
-    // the harness pins each one to its thiscall. Formerly CModeStubsA/B (p138/p142 vtstubs).
-    int   ScoreFlagsAll();              // 0x00015590 slot 16 of 11 modes: -1 (gameobj)
-    float BoostEarnScale1();            // 0x000155A0 slot 43 of 15 modes: 1.0 (gameobj)
-    bool  Slot65True(int a, int b);     // 0x000155C0 slot 65 of 9 modes (ret 8; gameobj)
-    int   Ret6();                       // 0x00015600 slots 36/37 (17 slots; gameobj)
-    int   Ret13();                      // 0x00015630 0x3A9C40 slot 13, 0x3A9EA0 slot 10 (gameobj)
-    int   Ret15();                      // 0x00015640 0x3A9280 slot 10, 0x3A93E8/0x3A9650 slot 13 (gameobj)
-    int   Ret18();                      // 0x000156B0 0x3A9048 slot 15, 0x3A9EA0 slot 13 (gameobj)
-    int   Ret3();                       // 0x00017740 21 slots (also 0x3A9154 slot 6, ICF; gameobj)
-    void  NopArg(int a);                // 0x000249B0 119 slots (ret 4; gamemodes_007)
-    int   RetZero();                    // 0x00024B90 76 slots (gamemodes_007)
-    void  NopArgs2(int a, int b);       // 0x00024BA0 52 slots (ret 8; gamemodes_007)
-    int   Ret2();                       // 0x000271E0 8 slots (gamemodes_007)
-    // 0x000278A0 slot 56 of the slot-pair modes (CModeSlots and the 0x3A9170 family; ret 4):
-    // the `active` byte of trigger slot i (SModeSlot at +0x20, gamemodes/modes007.h).
-    unsigned char SlotActive(int i);
+    // The tiny slot bodies are the virtuals above. A body that sits in several slots (ICF) is
+    // defined once, under the slot named in its comment: ScoreFlags 0x15590, GetBoostEarnScale
+    // 0x155A0, V37 0x15600, V15 0x17740 (gameobj); V22 0x249B0, V14 0x24B90, V31 0x24BA0,
+    // SlotActive 0x278A0 (gamemodes_007). The other slots holding them are ICF copies.
 };
 
 // Group B intermediate base (classes.md 4: V022 0x3A9770 ~ V040 0x3A9FB8, V025 0x3A99A8 ~ V030 0x3A9B18).
 class CGameModeB : public CGameMode
 {
 public:
-    virtual int  BothKindZero(const CRacer *a, const CRacer *b);
+    virtual bool BothKindZero(const CRacer *a, const CRacer *b);
 };
 
 // 0x3A93E8 (g_raceObj+0x2DC04) and 0x3A9C40 (+0x2DB54) share slot 18 (one class, or ICF).
@@ -136,7 +135,7 @@ class C_vt_003A93E8 : public CGameMode
 {
 public:
     virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // 0x27CC0
-    int  Ret14();                       // 0x00024B80 slot 10 (also 0x3A9C40, 0x3AA130 slots 10/13; gamemodes_007)
+    virtual int  V10();                 // 0x00024B80: 14 (also 0x3A9C40, 0x3AA130 slots 10/13, ICF; gamemodes_007)
 };
 
 // Group C modes (65 slots; classes.md 4). Each overrides slot 63 with "state == 8".
@@ -159,19 +158,18 @@ public:
     void Func_2A160();                                  // 0x2A160 (this=EAX): clears m_51, tells the session
     bool Func_2A580();                                  // 0x2A580 (this=ESI): refreshes m_58 from the lobby, returns false
     bool Func_2B2B0();                                  // 0x2B2B0 (this=EAX): leaves to the front end if m_5d
-    bool Func_29F30(int kind, CCarEntity *a, CCarEntity *b, int d);   // 0x29F30 (this=ECX, ret 0x10; not decompiled)
-    void Func_29DF0(CRacer *a, CRacer *b);              // 0x29DF0 (this=ECX, ret 8; slot 23 of the group C modes; not decompiled)
+    virtual bool V25(int kind, CCarEntity *a, CCarEntity *b, int d);  // 0x29F30 (ret 0x10; slot 25 of the online modes)
+    virtual void V23(CRacer *a, CRacer *b);             // 0x29DF0 (ret 8; slot 23 of the online modes)
     bool Func_2A060(bool a, bool b);                    // 0x2A060 (this=ESI, a=AL, b on the stack, ret 4)
     void Func_2AC30();                                  // 0x2AC30 (this=ESI): picks the lobby slot 0 player
-    // Shared slot bodies of the five online group C modes (gameobj; formerly CModeStubsA).
-    int   Ret7();                       // 0x000155E0 slot 36 (also 0x3A99A8 slot 10, ICF)
-    bool  Slot56False(int a);           // 0x000155B0 slot 56 (ret 4)
-    void  Set49();                      // 0x00015670 slot 54
-    void  Set4A();                      // 0x00015680 slot 55
-    // 0x29D30 (shared by 0x3A9280, 0x3A9528, 0x3A98A0, 0x3A9EA0 as slot 20; this=ECX, ret 4): the
-    // car's racer is done with its boost level. Non-virtual here because CGameMode::V20 has no
-    // arguments (MERGE ITEM: V20(CCarEntity *car)).
-    void OnV20(CCarEntity *car);
+    // Shared slot bodies of the five online group C modes (gameobj).
+    virtual int  V36();                 // 0x000155E0: 7 (also 0x3A99A8 slot 10, ICF)
+    virtual unsigned char SlotActive(int i);    // 0x000155B0: 0 (ret 4)
+    virtual void V54();                 // 0x00015670: m_49 = true
+    virtual void V55();                 // 0x00015680: m_4a = true
+    // 0x29D30 (shared by 0x3A9280, 0x3A9528, 0x3A98A0, 0x3A9EA0 as slot 20; ret 4): the car's racer
+    // is done with its boost level.
+    virtual void V20(CCarEntity *car);
 
     virtual void V19(CCarEntity *car);                  // 0x29D10 (shared with the other modes)
     virtual void V28();                                 // 0x2A040
@@ -200,7 +198,8 @@ typedef char CheckSize_CModeCOnline[sizeof(CModeCOnline) == 0x60 ? 1 : -1];
 class CModeCStates : public CModeCOnline
 {
 public:
-    int   GetM68();                                     // 0x000156C0 slot 58 of both (gameobj)
+    virtual int V58();                                  // 0x000156C0: m_68 (slot 58 of both; gameobj)
+    virtual void V59(int value);                        // 0x000156F0: m_68 += value (gameobj)
 
     int   m_state;                                     // +0x60
     int   m_64;                                         // +0x64
@@ -229,7 +228,7 @@ class C_vt_003A9528 : public CModeCStated
 public:
     virtual bool V01();                                 // 0x29920
     virtual void V02();                                 // 0x29970 (the mode's state machine; p46_hot)
-    int  Ret16();                                       // 0x00015690 slot 13 (gameobj)
+    virtual int  Slot13();                              // 0x00015690: 16 (gameobj)
     char  m_pad64[0x74 - 0x64];
 };
 
@@ -240,22 +239,16 @@ public:
     virtual void V02();                                 // 0x289D0 (the mode's state machine; p45_hot)
     virtual int  V10();                                 // 0x297E0 (returns 9)
     virtual int  Slot11();                              // 0x297F0 (returns 5)
-    int  Ret17();                                       // 0x000156A0 slot 13 (gameobj)
+    virtual int  Slot13();                              // 0x000156A0: 17 (gameobj)
     virtual void V30(CRacer *racer);                    // 0x28FD0
-    // 0x29780: slot 31 of this class takes (racer, event) and pops 8; CGameMode::V31 is declared
-    // without arguments, so it is a non-virtual here (MERGE ITEM: give CGameMode::V31 the signature).
-    void OnEvent31(CRacer *racer, int event);           // 0x29780
+    virtual void V31(CRacer *racer, int event);         // 0x29780 (ret 8)
     virtual void DrainBoost(CRacer *racer, int unused, int reason);    // 0x29810
     virtual void V19(CCarEntity *car);                  // 0x28FF0
     virtual int  Slot60(int value);                     // 0x29830
-    // Slot 25 (0x28E50, 4 arguments, ret 0x10) and slot 20 (0x29080, ret 4) of this class; the base
-    // slots are declared without arguments, so these are non-virtual (MERGE ITEM: V20 / V25 signatures).
-    bool OnV25(int kind, CCarEntity *a, CCarEntity *b, int d);
-    void OnV20(CCarEntity *car);
-    // Slot 29 (0x28F10, ret 4) and slot 23 (0x296C0, ret 8) of this class; the base declares both
-    // without arguments, so non-virtual here (MERGE ITEM: V23 / V29 signatures).
-    void OnSlot29(CRacer *racer);
-    void OnV23(CRacer *a, CRacer *b);
+    virtual bool V25(int kind, CCarEntity *a, CCarEntity *b, int d);    // 0x28E50 (ret 0x10)
+    virtual void V20(CCarEntity *car);                  // 0x29080 (ret 4)
+    virtual void V29(CRacer *racer);                    // 0x28F10 (ret 4)
+    virtual void V23(CRacer *a, CRacer *b);             // 0x296C0 (ret 8)
 
     float m_64[6];                                      // +0x64 (100.0 at start)
     int   m_7c;                                         // +0x7C
@@ -277,8 +270,9 @@ public:
     virtual void V51();                                 // 0x28300
     virtual bool V52();                                 // 0x28310
     virtual bool Slot63();                              // 0x28440
-    int  Ret19();                                       // 0x000156D0 slot 13 (gameobj)
-    int  GetM64();                                      // 0x000156E0 slot 62 (gameobj)
+    virtual int  V10();                                 // 0x00015640: 15 (also 0x3A93E8/0x3A9650 slot 13, ICF; gameobj)
+    virtual int  Slot13();                              // 0x000156D0: 19 (gameobj)
+    virtual int  V62();                                 // 0x000156E0: m_64 (gameobj)
 };
 
 class C_vt_003A9EA0 : public CModeCStates   // g_raceObj+? (shares slots 0, 4, 5 with 0x3A9280)
@@ -293,6 +287,7 @@ public:
     virtual void V51();                                 // 0x28890
     virtual bool V52();                                 // 0x288A0
     virtual bool Slot63();                              // 0x28940
+    virtual int  V10();                                 // 0x00015630: 13 (also 0x3A9C40 slot 13, ICF; gameobj)
 };
 
 class C_vt_003A98A0 : public CModeCOnline   // g_raceObj+0x2DF44
@@ -316,13 +311,13 @@ public:
     virtual bool Slot63();                              // 0x2C070
 
     void ClearFlags();                                  // 0x2BF90 (this=ECX)
-    int  Ret20();                                       // 0x00015700 slot 13 (gameobj)
-    int  GetM70();                                      // 0x00015720 slot 58 (gameobj)
-    unsigned char GetM11E();                            // 0x00015740 slot 61 (gameobj)
-    int  GetM6C();                                      // 0x00015710 slot 62 (gameobj)
-    // 0x2BCB0 (slot 17; this=ECX; p29_gm): the status line for the lobby state; non-virtual here because
-    // CGameMode::V17 returns void (MERGE ITEM: V17 returns const unsigned short *).
-    const unsigned short *Slot17Text();
+    virtual int  Slot13();                              // 0x00015700: 20 (gameobj)
+    virtual int  V58();                                 // 0x00015720: m_70 (gameobj)
+    virtual void V59(int value);                        // 0x00015730: m_70 += value (gameobj)
+    virtual bool V61();                                 // 0x00015740: m_11e (gameobj)
+    virtual int  V62();                                 // 0x00015710: m_6c (gameobj)
+    // 0x2BCB0 (slot 17; p29_gm): the status line for the lobby state.
+    virtual const unsigned short *V17();
 
     int   m_60;                                         // +0x60
     int   m_64;                                         // +0x64

@@ -21,21 +21,6 @@
 // 0x674A0: the dialog's result handler; self=EAX, code=ECX.
 void FlowOptionsResult(C_vt_003AC148 *self, int code);
 
-// Slot 36 of the session's game mode returns an int (CGameMode::V36 is declared void).
-struct CSessionMode36
-{
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
-    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
-    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
-    virtual int  Slot36();
-};
-
 // FUNCTION: 0x00067420
 // Sub-state at +0x58: 0 = waiting for the options dialog's result, 1 = result handled through slot 1.
 void C_vt_003AC148::OnMessage(int msg, int a, int b, int c)
@@ -124,7 +109,7 @@ void FlowOptionsResult(C_vt_003AC148 *self, int code)
 
     case 65:
         if (g_session && *(CGameMode **)((char *)g_session + 0x1B8)) {
-            if (((CSessionMode36 *)*(CGameMode **)((char *)g_session + 0x1B8))->Slot36() == 6)
+            if ((*(CGameMode **)((char *)g_session + 0x1B8))->V36() == 6)
                 ((C_vt_003A9170 *)*(CGameMode **)((char *)g_session + 0x1B8))->Func_26C20();
         }
         break;

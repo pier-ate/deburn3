@@ -22,7 +22,7 @@ void CStateMachine::OnLeave(CState *, int) {}
 void CStateMachine::OnEnter(CState *, int) {}
 
 void CGameMode::GetQueryValue(int, const CModeQuery *, int *out) { *out = 1; }
-int  CGameMode::BothKindZero(const CRacer *a, const CRacer *) { return a->progress.kind; }
+bool CGameMode::BothKindZero(const CRacer *a, const CRacer *) { return a->progress.kind != 0; }
 // The other slots (placeholders): see moderules.standins.h.
 #define HAVE_DRAINBOOST
 #include "gamemodes/moderules.standins.h"

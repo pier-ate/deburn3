@@ -60,7 +60,7 @@ int C_vt_003A9048::Slot13()
 }
 
 // FUNCTION: 0x00024b20
-bool C_vt_003A9048::OnV53()
+bool C_vt_003A9048::V53()
 {
     if (g_race.current && g_race.current->owner == (CTask *)&g_race.series)
         return false;
@@ -124,9 +124,9 @@ bool C_vt_003A9170::V09()
 }
 
 // FUNCTION: 0x00026b50
-void C_vt_003A9170::OnV20(CRacer *racer)
+void C_vt_003A9170::V20(CCarEntity *car)
 {
-    CRacer *other = racer->progress.opponent;
+    CRacer *other = car->m_racer;
     if (other->progress.kind == 0) {
         int player = other->progress.playerIndex;
         m_timerB[player] = 4.0f;
@@ -143,7 +143,7 @@ void C_vt_003A9170::ResetForRace()
 }
 
 // FUNCTION: 0x000273d0
-void C_vt_003A9048::OnV21(CRacer *racer, int arg)
+void C_vt_003A9048::V21(CRacer *racer, int arg)
 {
     Func_197920(&racer->progress.opponent->progress, arg);
 }
@@ -205,15 +205,15 @@ bool CModeSlots::ResetSlotsAndFlag()
 }
 
 // FUNCTION: 0x00024960
-void C_vt_003A9048::OnV20(CRacer *racer)
+void C_vt_003A9048::V20(CCarEntity *car)
 {
-    CRacer *other = racer->progress.opponent;
+    CRacer *other = car->m_racer;
     if (other->progress.kind == 0) {
         int player = other->progress.playerIndex;
         m_timerB[player] = 4.0f;
         m_timerC[player] = 4.0f;
     }
-    Func_197840(&racer->progress.opponent->progress);
+    Func_197840(&car->m_racer->progress);
 }
 
 // FUNCTION: 0x000248f0
@@ -316,7 +316,7 @@ int C_vt_003A9770::Slot13()
     return 7;
 }
 
-// FUNCTION: 0x000278b0 ?OnRaceEvent@C_vt_003A9048@@QAEXPAUCRacer@@0@Z (NONMATCHING callee-saved reg rotation: this=EDI/b=ESI vs orig this=ESI/b=EDI, test eax vs test al after slot 65; tried: early-return form, nested ifs, no player local, slot local vs m_slots[player] twice, condition order)
+// FUNCTION: 0x000278b0 ?OnRaceEvent@C_vt_003A9048@@QAEXPAUCRacer@@0@Z (NONMATCHING callee-saved reg rotation: this=EDI/b=ESI vs orig this=ESI/b=EDI (the slot-65 `test al` now matches: BothKindZero returns bool, esc20); tried: early-return form, nested ifs, no player local, slot local vs m_slots[player] twice, condition order)
 void C_vt_003A9048::OnRaceEvent(CRacer *a, CRacer *b)
 {
     RecordGoals((const CRaceEvent *)a, b);
@@ -439,8 +439,8 @@ bool SModeSlot::Check()
     return false;
 }
 
-// FUNCTION: 0x000249d0 ?OnV26@C_vt_003A9048@@QAEXPAUCRacer@@@Z
-void C_vt_003A9048::OnV26(CRacer *)
+// FUNCTION: 0x000249d0 ?V26@C_vt_003A9048@@UAEXPAUCRacer@@@Z
+void C_vt_003A9048::V26(CRacer *)
 {
     if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_race.series)
         return;
@@ -453,8 +453,8 @@ void C_vt_003A9048::OnV26(CRacer *)
     }
 }
 
-// FUNCTION: 0x00024e30 ?OnV26@C_vt_003A9D50@@QAEXPAUCRacer@@@Z
-void C_vt_003A9D50::OnV26(CRacer *racer)
+// FUNCTION: 0x00024e30 ?V26@C_vt_003A9D50@@UAEXPAUCRacer@@@Z
+void C_vt_003A9D50::V26(CRacer *racer)
 {
     if (RawField<int>(racer, 0x10D8) != 2) {
         int count = 0;
@@ -480,10 +480,10 @@ void C_vt_003A9D50::OnV26(CRacer *racer)
     }
 }
 
-// FUNCTION: 0x00025a30 ?OnV23@C_vt_003A99A8@@QAEXPAUCRacer@@0@Z
-void C_vt_003A99A8::OnV23(CRacer *a, CRacer *b)
+// FUNCTION: 0x00025a30 ?V23@C_vt_003A99A8@@UAEXPAUCRacer@@0@Z
+void C_vt_003A99A8::V23(CRacer *a, CRacer *b)
 {
-    Func_273F0(a, b);
+    CModeSlots::V23(a, b);
     if (RawField<bool>(b, 0x11F1) && b->progress.kind == 0)
         RawField<char>(this, 0x68 + b->progress.playerIndex) = 1;
     if (a->progress.kind == 1 && b->progress.kind == 0)
@@ -492,8 +492,8 @@ void C_vt_003A99A8::OnV23(CRacer *a, CRacer *b)
         Func_25CC0(a, b);
 }
 
-// FUNCTION: 0x00025c50 ?OnV29@C_vt_003A99A8@@QAEXPAUCRacer@@@Z
-void C_vt_003A99A8::OnV29(CRacer *racer)
+// FUNCTION: 0x00025c50 ?V29@C_vt_003A99A8@@UAEXPAUCRacer@@@Z
+void C_vt_003A99A8::V29(CRacer *racer)
 {
     Func_25CC0(racer, 0);
     int slot = racer->progress.slot;
@@ -503,8 +503,8 @@ void C_vt_003A99A8::OnV29(CRacer *racer)
     RawField<unsigned char>(RawField<void *>(car, 0xCC4), 0x1015) |= 0x18;
 }
 
-// FUNCTION: 0x00025f40 ?OnV33@C_vt_003A99A8@@QAE_NH@Z
-bool C_vt_003A99A8::OnV33(int id)
+// FUNCTION: 0x00025f40 ?V33@C_vt_003A99A8@@UAE_NH@Z
+bool C_vt_003A99A8::V33(int id)
 {
     if (m_4c) {
         for (int i = 0; i < g_raceState.numLocal; i++) {
@@ -597,7 +597,7 @@ void C_vt_003A9170::Func_26C20()
 // FUNCTION: 0x000277e0 ?V03@C_vt_003A9048@@UAEXXZ
 void C_vt_003A9048::V03()
 {
-    if (!ModeIface66(this).Slot66())
+    if (!V66())
         return;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         bool paused = g_752D33;
@@ -884,10 +884,10 @@ static __forceinline void StepBoostLevel(CBoostBar &bar)
     }
 }
 
-// FUNCTION: 0x000273f0 ?Func_273F0@CModeSlots@@QAEXPAUCRacer@@0@Z (NONMATCHING orig tests level<3 twice (cmp/jge x2) and schedules the inlined CBoostBar::Add as xmm0=earn+fill, xmm1=earn+earned (stores earned first); ours folds the double test and loads earned/fill separately; tried: static forceinline step helper, && double test, else-if double test, fill/earned order x2, local fill)
+// FUNCTION: 0x000273f0 ?V23@CModeSlots@@UAEXPAUCRacer@@0@Z (NONMATCHING orig tests level<3 twice (cmp/jge x2) and schedules the inlined CBoostBar::Add as xmm0=earn+fill, xmm1=earn+earned (stores earned first); ours folds the double test and loads earned/fill separately; tried: static forceinline step helper, && double test, else-if double test, fill/earned order x2, local fill)
 // Slot 23 of 0x3A9770 / 0x3A9D50 / 0x3A9FB8: the 0x3A9048 race-event handling, then the boost bar
 // steps up one level (capped at 3) and earns boost for the event.
-void CModeSlots::Func_273F0(CRacer *a, CRacer *b)
+void CModeSlots::V23(CRacer *a, CRacer *b)
 {
     ((C_vt_003A9048 *)this)->OnRaceEvent(a, b);
     CBoostBar &bar = b->progress.boostBar;
@@ -997,55 +997,55 @@ bool C_vt_003A99A8::Func_27500(int kind, CRacer *a, CRacer *b, CRacer *c)
 
 // ---- p138_tiny: tiny slot bodies shared by several mode vtables (owners: gamemodes/gamemode.h, modes007.h) ----
 
-// FUNCTION: 0x000249b0 ?NopArg@CGameMode@@QAEXH@Z
-void CGameMode::NopArg(int) {}
+// FUNCTION: 0x000249b0 ?V22@CGameMode@@UAEXH@Z
+void CGameMode::V22(int) {}
 
-// FUNCTION: 0x000249c0 ?Slot25False@C_vt_003A9048@@QAE_NHHHH@Z
-bool C_vt_003A9048::Slot25False(int, int, int, int) { return false; }
+// FUNCTION: 0x000249c0 ?V25@C_vt_003A9048@@UAE_NHPAUCCarEntity@@0H@Z
+bool C_vt_003A9048::V25(int, CCarEntity *, CCarEntity *, int) { return false; }
 
-// FUNCTION: 0x00024b90 ?RetZero@CGameMode@@QAEHXZ
-int CGameMode::RetZero() { return 0; }
+// FUNCTION: 0x00024b90 ?V14@CGameMode@@UAEHXZ
+int CGameMode::V14() { return 0; }
 
-// FUNCTION: 0x00024ba0 ?NopArgs2@CGameMode@@QAEXHH@Z
-void CGameMode::NopArgs2(int, int) {}
+// FUNCTION: 0x00024ba0 ?V31@CGameMode@@UAEXPAUCRacer@@H@Z
+void CGameMode::V31(CRacer *, int) {}
 
-// FUNCTION: 0x00026b40 ?GetM51@C_vt_003A9170@@QAE_NXZ
-bool C_vt_003A9170::GetM51() { return m_51; }
+// FUNCTION: 0x00026b40 ?V08@C_vt_003A9170@@UAE_NXZ
+bool C_vt_003A9170::V08() { return m_51; }
 
-// FUNCTION: 0x00026b90 ?OnV23@C_vt_003A9048@@QAEXPAUCRacer@@0@Z
-void C_vt_003A9048::OnV23(CRacer *a, CRacer *b) { OnRaceEvent(a, b); }
+// FUNCTION: 0x00026b90 ?V23@C_vt_003A9048@@UAEXPAUCRacer@@0@Z
+void C_vt_003A9048::V23(CRacer *a, CRacer *b) { OnRaceEvent(a, b); }
 
-// FUNCTION: 0x00026ba0 ?Slot25True@C_vt_003A9170@@QAE_NHHHH@Z
-bool C_vt_003A9170::Slot25True(int, int, int, int) { return true; }
+// FUNCTION: 0x00026ba0 ?V25@C_vt_003A9170@@UAE_NHPAUCCarEntity@@0H@Z
+bool C_vt_003A9170::V25(int, CCarEntity *, CCarEntity *, int) { return true; }
 
 // ---- p142_tiny ----
 
-// FUNCTION: 0x00024b80 ?Ret14@C_vt_003A93E8@@QAEHXZ
-int C_vt_003A93E8::Ret14() { return 14; }
+// FUNCTION: 0x00024b80 ?V10@C_vt_003A93E8@@UAEHXZ
+int C_vt_003A93E8::V10() { return 14; }
 
-// FUNCTION: 0x000269c0 ?Ret10@C_vt_003A9170@@QAEHXZ
-int C_vt_003A9170::Ret10() { return 10; }
+// FUNCTION: 0x000269c0 ?V10@C_vt_003A9170@@UAEHXZ
+int C_vt_003A9170::V10() { return 10; }
 
-// FUNCTION: 0x000271e0 ?Ret2@CGameMode@@QAEHXZ
-int CGameMode::Ret2() { return 2; }
+// FUNCTION: 0x000271e0 ?Slot11@C_vt_003A9770@@UAEHXZ
+int C_vt_003A9770::Slot11() { return 2; }
 
-// FUNCTION: 0x00024b50 ?BoostEarnScale3@C_vt_003A9048@@QAEMXZ
-float C_vt_003A9048::BoostEarnScale3() { return 3.0f; }
+// FUNCTION: 0x00024b50 ?GetBoostEarnScale@C_vt_003A9048@@UAEMXZ
+float C_vt_003A9048::GetBoostEarnScale() { return 3.0f; }
 
-// FUNCTION: 0x00026c10 ?Is40Eq4@C_vt_003A9170@@QAE_NXZ
-bool C_vt_003A9170::Is40Eq4() { if (m_40 == 4) return true; return false; }
+// FUNCTION: 0x00026c10 ?Slot63@C_vt_003A9170@@UAE_NXZ
+bool C_vt_003A9170::Slot63() { if (m_40 == 4) return true; return false; }
 
-// FUNCTION: 0x00025fc0 ?ClearM51M40@C_vt_003A9170@@QAEXXZ
-void C_vt_003A9170::ClearM51M40() { m_51 = false; m_40 = 0; }
+// FUNCTION: 0x00025fc0 ?V00@C_vt_003A9170@@UAEXXZ
+void C_vt_003A9170::V00() { m_51 = false; m_40 = 0; }
 
-// FUNCTION: 0x000247c0 ?ClearState@CModeSlots@@QAEXXZ
-void CModeSlots::ClearState() { m_04 = false; m_40 = 0; m_05 = false; }
+// FUNCTION: 0x000247c0 ?V04@CModeSlots@@UAEXXZ
+void CModeSlots::V04() { m_04 = false; m_40 = 0; m_05 = false; }
 
-// FUNCTION: 0x00026890 ?ClearM51M40M05@C_vt_003A9170@@QAEXXZ
-void C_vt_003A9170::ClearM51M40M05() { m_51 = false; m_40 = 0; m_05 = false; }
+// FUNCTION: 0x00026890 ?V04@C_vt_003A9170@@UAEXXZ
+void C_vt_003A9170::V04() { m_51 = false; m_40 = 0; m_05 = false; }
 
-// FUNCTION: 0x00025040 ?StartViaB18@C_vt_003A99A8@@QAE_NXZ
-bool C_vt_003A99A8::StartViaB18()
+// FUNCTION: 0x00025040 ?V01@C_vt_003A99A8@@UAE_NXZ
+bool C_vt_003A99A8::V01()
 {
     C_vt_003A9B18 *self = (C_vt_003A9B18 *)this;
     self->m_4c = true;
@@ -1053,5 +1053,5 @@ bool C_vt_003A99A8::StartViaB18()
     return self->Func_26CC0();
 }
 
-// FUNCTION: 0x000278a0 ?SlotActive@CGameMode@@QAEEH@Z
+// FUNCTION: 0x000278a0 ?SlotActive@CGameMode@@UAEEH@Z
 unsigned char CGameMode::SlotActive(int i) { return ((unsigned char *)this)[i * 16 + 0x2e]; }

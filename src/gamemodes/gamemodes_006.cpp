@@ -5,9 +5,7 @@
 
 // FUNCTION: 0x000243a0
 // Slot 65. `this` is unused, so LTCG drops it but keeps thiscall's callee pop (ret 8).
-int CGameModeB::BothKindZero(const CRacer *a, const CRacer *b)
+bool CGameModeB::BothKindZero(const CRacer *a, const CRacer *b)
 {
-    if (a->progress.kind == 0 && b->progress.kind == 0)
-        return 1;
-    return 0;
+    return a->progress.kind == 0 && b->progress.kind == 0;
 }

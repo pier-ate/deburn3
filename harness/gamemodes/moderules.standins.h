@@ -1,6 +1,7 @@
 // Shared stand-ins for the game-mode TUs: every CGameMode virtual that the TU under test
 // doesn't define, selected by NEED_* / HAVE_* macros, plus the placeholder slots.
 #include "gamemodes/gamemode.h"
+#include "gamemodes/modes007.h"
 
 static int s_modeSink;
 void CGameMode::V00() { s_modeSink = 0; }
@@ -16,59 +17,73 @@ bool CGameMode::V08() { s_modeSink = 8; return s_modeSink != 0; }
 bool CGameMode::V09() { s_modeSink = 9; return false; }
 int  CGameMode::V10() { s_modeSink = 10; return 10; }
 int  CGameMode::Slot11() { return s_modeSink; }
-void CGameMode::V12() { s_modeSink = 12; }
-void CGameMode::V14() { s_modeSink = 14; }
-void CGameMode::V15() { s_modeSink = 15; }
+int  CGameMode::V12() { return s_modeSink + 12; }
+#ifndef HAVE_GM007_SLOTS
+int  CGameMode::V14() { return s_modeSink + 14; }
+#endif
+#ifndef HAVE_GAMEOBJ_SLOTS
+int  CGameMode::V15() { return s_modeSink + 15; }
 int  CGameMode::ScoreFlags() { return s_modeSink + 16; }
-void CGameMode::V17() { s_modeSink = 17; }
+#endif
+const unsigned short *CGameMode::V17() { s_modeSink = 17; return 0; }
 void CGameMode::V19(CCarEntity *) { s_modeSink = 19; }
-void CGameMode::V20() { s_modeSink = 20; }
-void CGameMode::V21() { s_modeSink = 21; }
-void CGameMode::V22() { s_modeSink = 22; }
-void CGameMode::V23() { s_modeSink = 23; }
-void CGameMode::V24() { s_modeSink = 24; }
-void CGameMode::V25() { s_modeSink = 25; }
-void CGameMode::V26() { s_modeSink = 26; }
+void CGameMode::V20(CCarEntity *) { s_modeSink = 20; }
+void CGameMode::V21(CRacer *, int) { s_modeSink = 21; }
+#ifndef HAVE_GM007_SLOTS
+void CGameMode::V22(int) { s_modeSink = 22; }
+#endif
+void CGameMode::V23(CRacer *, CRacer *) { s_modeSink = 23; }
+void CGameMode::V24(int) { s_modeSink = 24; }
+bool CGameMode::V25(int, CCarEntity *, CCarEntity *, int) { s_modeSink = 25; return false; }
+void CGameMode::V26(CRacer *) { s_modeSink = 26; }
 void CGameMode::V28() { s_modeSink = 28; }
-void CGameMode::V29() { s_modeSink = 29; }
+void CGameMode::V29(CRacer *) { s_modeSink = 29; }
 void CGameMode::V30(CRacer *) { s_modeSink = 30; }
-void CGameMode::V31() { s_modeSink = 31; }
+#ifndef HAVE_GM007_SLOTS
+void CGameMode::V31(CRacer *, int) { s_modeSink = 31; }
+#endif
 void CGameMode::V32(int, int) { s_modeSink = 32; }
 #ifndef HAVE_BASE_V33
 bool CGameMode::V33(int) { s_modeSink = 33; return false; }
 #endif
-void CGameMode::V34() { s_modeSink = 34; }
-void CGameMode::V35() { s_modeSink = 35; }
-void CGameMode::V36() { s_modeSink = 36; }
-void CGameMode::V37() { s_modeSink = 37; }
-void CGameMode::V38() { s_modeSink = 38; }
-void CGameMode::V39() { s_modeSink = 39; }
-void CGameMode::V40() { s_modeSink = 40; }
-void CGameMode::V41() { s_modeSink = 41; }
-void CGameMode::V42() { s_modeSink = 42; }
-void CGameMode::V45() { s_modeSink = 45; }
+bool CGameMode::V34() { return s_modeSink == 34; }
+bool CGameMode::V35() { return s_modeSink == 35; }
+int  CGameMode::V36() { return s_modeSink + 36; }
+#ifndef HAVE_GAMEOBJ_SLOTS
+int  CGameMode::V37() { return s_modeSink + 37; }
+#endif
+bool CGameMode::V38() { return s_modeSink == 38; }
+bool CGameMode::V39() { return s_modeSink == 39; }
+bool CGameMode::V40() { return s_modeSink == 40; }
+bool CGameMode::V41() { return s_modeSink == 41; }
+bool CGameMode::V42() { return s_modeSink == 42; }
+bool CGameMode::V45() { return s_modeSink == 45; }
 bool CGameMode::CanRestart() { return s_modeSink == 46; }
-void CGameMode::V47() { s_modeSink = 47; }
-void CGameMode::V48() { s_modeSink = 48; }
+bool CGameMode::V47() { return s_modeSink == 47; }
+bool CGameMode::V48() { return s_modeSink == 48; }
 void CGameMode::V49(int, int) { s_modeSink = 49; }
 void CGameMode::V50(int, unsigned char) { s_modeSink = 50; }
 void CGameMode::V51() { s_modeSink = 51; }
 bool CGameMode::V52() { s_modeSink = 52; return false; }
-void CGameMode::V53() { s_modeSink = 53; }
+bool CGameMode::V53() { return s_modeSink == 53; }
 void CGameMode::V54() { s_modeSink = 54; }
 void CGameMode::V55() { s_modeSink = 55; }
-void CGameMode::V56() { s_modeSink = 56; }
-void CGameMode::V58() { s_modeSink = 58; }
-void CGameMode::V59() { s_modeSink = 59; }
-void CGameMode::V61() { s_modeSink = 61; }
+#ifndef HAVE_GM007_SLOTS
+unsigned char CGameMode::SlotActive(int i) { return (unsigned char)(s_modeSink + i); }
+#endif
+int  CGameMode::V58() { return s_modeSink + 58; }
+void CGameMode::V59(int value) { s_modeSink = value; }
+bool CGameMode::V61() { return s_modeSink == 61; }
 int  CGameMode::V62() { s_modeSink = 62; return 62; }
-void CGameMode::V66() { s_modeSink = 66; }
+bool CGameMode::V66() { return s_modeSink == 66; }
 #ifndef HAVE_ONRACERRESULT
 void CGameMode::OnRacerResult(CRacer *, const CRaceResult *) { s_modeSink = 18; }
 #endif
 void CGameMode::OnQuit() { s_modeSink = 7; }
 int  CGameMode::Slot13() { return s_modeSink; }
+#ifndef HAVE_GAMEOBJ_SLOTS
 float CGameMode::GetBoostEarnScale() { return 1.0f; }
+#endif
 #ifndef HAVE_SLOT44
 bool CGameMode::Slot44() { return s_modeSink != 0; }
 #endif
@@ -87,15 +102,15 @@ void CGameMode::GetQueryValue(int, const CModeQuery *, int *) {}
 #ifdef NEED_SLOT63
 bool CGameMode::Slot63() { return false; }
 #endif
-#ifdef NEED_BOTHKINDZERO
-int CGameMode::BothKindZero(const CRacer *, const CRacer *) { return 0; }
+#if defined(NEED_BOTHKINDZERO) && !defined(HAVE_GAMEOBJ_SLOTS)
+bool CGameMode::BothKindZero(const CRacer *, const CRacer *) { return false; }
 #endif
 #ifndef HAVE_DRAINBOOST
 static int s_drainSink;
 void CGameMode::DrainBoost(CRacer *, int, int reason) { s_drainSink = reason; }
 #endif
 #ifdef NEED_BOTHKINDZERO_B
-int CGameModeB::BothKindZero(const CRacer *, const CRacer *) { return 0; }
+bool CGameModeB::BothKindZero(const CRacer *, const CRacer *) { return false; }
 #endif
 
 // Group C mode 0x3A9280's overrides, for the drivers that don't test them (HAVE_MODEC_<name> skips one).
@@ -207,4 +222,69 @@ bool C_vt_003A98A0::V52() { s_modeSink = 352; return false; }
 #ifndef HAVE_M98_ClearFlags
 void C_vt_003A98A0::ClearFlags() { s_modeSink = 399; }
 #endif
+#endif
+
+// esc20: the tiny slot bodies that are now virtual overrides. Each one is defined by
+// src/game/gameobj.cpp (HAVE_GAMEOBJ_SLOTS) or src/gamemodes/gamemodes_007.cpp (HAVE_GM007_SLOTS);
+// these copies let any driver that emits one of the mode vtables link.
+#ifndef HAVE_GAMEOBJ_SLOTS
+unsigned char CModeCOnline::SlotActive(int) { return false; }
+int  CModeCOnline::V36() { return 7; }
+void CModeCOnline::V54() { m_49 = true; }
+void CModeCOnline::V55() { m_4a = true; }
+int  CModeCStates::V58() { return m_68; }
+void CModeCStates::V59(int value) { m_68 += value; }
+void C_vt_003A98A0::V59(int value) { m_70 += value; }
+bool C_vt_003A9170::V41() { return m_40 == 1 || m_40 == 4; }
+int  C_vt_003A9280::V10() { return 15; }
+int  C_vt_003A9280::Slot13() { return 19; }
+int  C_vt_003A9280::V62() { return m_64; }
+int  C_vt_003A98A0::Slot13() { return 20; }
+int  C_vt_003A98A0::V58() { return m_70; }
+bool C_vt_003A98A0::V61() { return m_11e; }
+int  C_vt_003A98A0::V62() { return m_6c; }
+int  C_vt_003A9EA0::V10() { return 13; }
+int  C_vt_003A9528::Slot13() { return 16; }
+int  C_vt_003AA240::Slot13() { return 17; }
+int  C_vt_003A9B18::V10() { return 8; }
+int  C_vt_003A9048::V15() { return 18; }
+bool CModeSlots::V66() { return m_40 == 2; }
+bool C_vt_003A9170::V66() { return m_40 == 3; }
+#endif
+#ifndef HAVE_GM007_SLOTS
+void CModeSlots::V04() { m_04 = false; m_40 = 0; m_05 = false; }
+bool C_vt_003A9048::V25(int, CCarEntity *, CCarEntity *, int) { return false; }
+float C_vt_003A9048::GetBoostEarnScale() { return 3.0f; }
+void C_vt_003A9170::V00() { m_51 = false; m_40 = 0; }
+void C_vt_003A9170::V04() { m_51 = false; m_40 = 0; m_05 = false; }
+bool C_vt_003A9170::V08() { return m_51; }
+bool C_vt_003A9170::V25(int, CCarEntity *, CCarEntity *, int) { return true; }
+bool C_vt_003A9170::Slot63() { return m_40 == 4; }
+int  C_vt_003A9170::V10() { return 10; }
+int  C_vt_003A93E8::V10() { return 14; }
+int  C_vt_003A9770::Slot11() { return 2; }
+bool C_vt_003A99A8::V01() { return m_4c; }
+void C_vt_003A9048::V21(CRacer *, int) { s_modeSink = 521; }
+void C_vt_003A9048::V23(CRacer *, CRacer *) { s_modeSink = 523; }
+void C_vt_003A9048::V26(CRacer *) { s_modeSink = 526; }
+bool C_vt_003A9048::V53() { return s_modeSink == 553; }
+void C_vt_003A9D50::V26(CRacer *) { s_modeSink = 626; }
+void C_vt_003A99A8::V23(CRacer *, CRacer *) { s_modeSink = 723; }
+void C_vt_003A99A8::V29(CRacer *) { s_modeSink = 729; }
+bool C_vt_003A99A8::V33(int) { return s_modeSink == 733; }
+void CModeSlots::V23(CRacer *, CRacer *) { s_modeSink = 823; }
+void C_vt_003A9048::V20(CCarEntity *) { s_modeSink = 520; }
+void C_vt_003A9170::V20(CCarEntity *) { s_modeSink = 620; }
+#endif
+#ifndef HAVE_GM013_SLOTS
+// esc20: the gamemodes_013 slot overrides (HAVE_GM013_SLOTS: the TU defines them).
+void CModeCOnline::V20(CCarEntity *) { s_modeSink = 920; }
+void CModeCOnline::V23(CRacer *, CRacer *) { s_modeSink = 923; }
+bool CModeCOnline::V25(int, CCarEntity *, CCarEntity *, int) { return s_modeSink == 925; }
+bool C_vt_003AA240::V25(int, CCarEntity *, CCarEntity *, int) { return s_modeSink == 1025; }
+void C_vt_003AA240::V20(CCarEntity *) { s_modeSink = 1020; }
+void C_vt_003AA240::V29(CRacer *) { s_modeSink = 1029; }
+void C_vt_003AA240::V23(CRacer *, CRacer *) { s_modeSink = 1023; }
+void C_vt_003AA240::V31(CRacer *, int) { s_modeSink = 1031; }
+const unsigned short *C_vt_003A98A0::V17() { s_modeSink = 1117; return 0; }
 #endif

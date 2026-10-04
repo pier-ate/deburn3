@@ -528,76 +528,85 @@ void CPlayerFlow::Init(int context, const CStateEntry *table, CStateClock *clock
     CStateMachine::Init(context, table, clock);
 }
 
-// FUNCTION: 0x00015590 ?ScoreFlagsAll@CGameMode@@QAEHXZ
-int CGameMode::ScoreFlagsAll() { return -1; }
+// FUNCTION: 0x00015590 ?ScoreFlags@CGameMode@@UAEHXZ
+int CGameMode::ScoreFlags() { return -1; }
 
-// FUNCTION: 0x000155b0 ?Slot56False@CModeCOnline@@QAE_NH@Z
-bool CModeCOnline::Slot56False(int) { return false; }
+// FUNCTION: 0x000155b0 ?SlotActive@CModeCOnline@@UAEEH@Z
+unsigned char CModeCOnline::SlotActive(int) { return false; }
 
-// FUNCTION: 0x000155c0 ?Slot65True@CGameMode@@QAE_NHH@Z
-bool CGameMode::Slot65True(int, int) { return true; }
+// FUNCTION: 0x000155c0 ?BothKindZero@CGameMode@@UAE_NPBUCRacer@@0@Z
+bool CGameMode::BothKindZero(const CRacer *, const CRacer *) { return true; }
 
-// FUNCTION: 0x00015670 ?Set49@CModeCOnline@@QAEXXZ
-void CModeCOnline::Set49() { m_49 = true; }
+// FUNCTION: 0x00015670 ?V54@CModeCOnline@@UAEXXZ
+void CModeCOnline::V54() { m_49 = true; }
 
-// FUNCTION: 0x00015680 ?Set4A@CModeCOnline@@QAEXXZ
-void CModeCOnline::Set4A() { m_4a = true; }
+// FUNCTION: 0x00015680 ?V55@CModeCOnline@@UAEXXZ
+void CModeCOnline::V55() { m_4a = true; }
 
-// FUNCTION: 0x000156c0 ?GetM68@CModeCStates@@QAEHXZ
-int CModeCStates::GetM68() { return m_68; }
+// FUNCTION: 0x000156c0 ?V58@CModeCStates@@UAEHXZ
+int CModeCStates::V58() { return m_68; }
 
-// FUNCTION: 0x000156e0 ?GetM64@C_vt_003A9280@@QAEHXZ
-int C_vt_003A9280::GetM64() { return m_64; }
+// FUNCTION: 0x000156e0 ?V62@C_vt_003A9280@@UAEHXZ
+int C_vt_003A9280::V62() { return m_64; }
 
-// FUNCTION: 0x00015710 ?GetM6C@C_vt_003A98A0@@QAEHXZ
-int C_vt_003A98A0::GetM6C() { return m_6c; }
+// FUNCTION: 0x00015710 ?V62@C_vt_003A98A0@@UAEHXZ
+int C_vt_003A98A0::V62() { return m_6c; }
 
-// FUNCTION: 0x00015720 ?GetM70@C_vt_003A98A0@@QAEHXZ
-int C_vt_003A98A0::GetM70() { return m_70; }
+// FUNCTION: 0x00015720 ?V58@C_vt_003A98A0@@UAEHXZ
+int C_vt_003A98A0::V58() { return m_70; }
 
 // ---- p142_tiny ----
 
-// FUNCTION: 0x000155e0 ?Ret7@CModeCOnline@@QAEHXZ
-int CModeCOnline::Ret7() { return 7; }
+// FUNCTION: 0x000155e0 ?V36@CModeCOnline@@UAEHXZ
+int CModeCOnline::V36() { return 7; }
 
-// FUNCTION: 0x00015600 ?Ret6@CGameMode@@QAEHXZ
-int CGameMode::Ret6() { return 6; }
+// FUNCTION: 0x00015600 ?V37@CGameMode@@UAEHXZ
+int CGameMode::V37() { return 6; }
 
-// FUNCTION: 0x00015630 ?Ret13@CGameMode@@QAEHXZ
-int CGameMode::Ret13() { return 13; }
+// FUNCTION: 0x00015630 ?V10@C_vt_003A9EA0@@UAEHXZ
+int C_vt_003A9EA0::V10() { return 13; }
 
-// FUNCTION: 0x00015640 ?Ret15@CGameMode@@QAEHXZ
-int CGameMode::Ret15() { return 15; }
+// FUNCTION: 0x00015640 ?V10@C_vt_003A9280@@UAEHXZ
+int C_vt_003A9280::V10() { return 15; }
 
-// FUNCTION: 0x00015660 ?Ret8@C_vt_003A9B18@@QAEHXZ
-int C_vt_003A9B18::Ret8() { return 8; }
+// FUNCTION: 0x00015660 ?V10@C_vt_003A9B18@@UAEHXZ
+int C_vt_003A9B18::V10() { return 8; }
 
-// FUNCTION: 0x00015690 ?Ret16@C_vt_003A9528@@QAEHXZ
-int C_vt_003A9528::Ret16() { return 16; }
+// FUNCTION: 0x00015690 ?Slot13@C_vt_003A9528@@UAEHXZ
+int C_vt_003A9528::Slot13() { return 16; }
 
-// FUNCTION: 0x000156a0 ?Ret17@C_vt_003AA240@@QAEHXZ
-int C_vt_003AA240::Ret17() { return 17; }
+// FUNCTION: 0x000156a0 ?Slot13@C_vt_003AA240@@UAEHXZ
+int C_vt_003AA240::Slot13() { return 17; }
 
-// FUNCTION: 0x000156b0 ?Ret18@CGameMode@@QAEHXZ
-int CGameMode::Ret18() { return 18; }
+// FUNCTION: 0x000156b0 ?V15@C_vt_003A9048@@UAEHXZ
+int C_vt_003A9048::V15() { return 18; }
 
-// FUNCTION: 0x000156d0 ?Ret19@C_vt_003A9280@@QAEHXZ
-int C_vt_003A9280::Ret19() { return 19; }
+// FUNCTION: 0x000156d0 ?Slot13@C_vt_003A9280@@UAEHXZ
+int C_vt_003A9280::Slot13() { return 19; }
 
-// FUNCTION: 0x00015700 ?Ret20@C_vt_003A98A0@@QAEHXZ
-int C_vt_003A98A0::Ret20() { return 20; }
+// FUNCTION: 0x00015700 ?Slot13@C_vt_003A98A0@@UAEHXZ
+int C_vt_003A98A0::Slot13() { return 20; }
 
-// FUNCTION: 0x00017740 ?Ret3@CGameMode@@QAEHXZ
-int CGameMode::Ret3() { return 3; }
+// FUNCTION: 0x00017740 ?V15@CGameMode@@UAEHXZ
+int CGameMode::V15() { return 3; }
 
-// FUNCTION: 0x000155a0 ?BoostEarnScale1@CGameMode@@QAEMXZ
-float CGameMode::BoostEarnScale1() { return 1.0f; }
+// FUNCTION: 0x000155a0 ?GetBoostEarnScale@CGameMode@@UAEMXZ
+float CGameMode::GetBoostEarnScale() { return 1.0f; }
 
-// FUNCTION: 0x000155d0 ?Is40Eq2@CModeSlots@@QAE_NXZ
-bool CModeSlots::Is40Eq2() { return m_40 == 2; }
+// FUNCTION: 0x000155d0 ?V66@CModeSlots@@UAE_NXZ
+bool CModeSlots::V66() { return m_40 == 2; }
 
-// FUNCTION: 0x000155f0 ?Is40Eq3@C_vt_003A9170@@QAE_NXZ
-bool C_vt_003A9170::Is40Eq3() { return m_40 == 3; }
+// FUNCTION: 0x000155f0 ?V66@C_vt_003A9170@@UAE_NXZ
+bool C_vt_003A9170::V66() { return m_40 == 3; }
 
-// FUNCTION: 0x00015740 ?GetM11E@C_vt_003A98A0@@QAEEXZ
-unsigned char C_vt_003A98A0::GetM11E() { return m_11e; }
+// FUNCTION: 0x00015610 ?V41@C_vt_003A9170@@UAE_NXZ
+bool C_vt_003A9170::V41() { return m_40 == 1 || m_40 == 4; }
+
+// FUNCTION: 0x000156f0 ?V59@CModeCStates@@UAEXH@Z
+void CModeCStates::V59(int value) { m_68 += value; }
+
+// FUNCTION: 0x00015730 ?V59@C_vt_003A98A0@@UAEXH@Z
+void C_vt_003A98A0::V59(int value) { m_70 += value; }
+
+// FUNCTION: 0x00015740 ?V61@C_vt_003A98A0@@UAE_NXZ
+bool C_vt_003A98A0::V61() { return m_11e; }
