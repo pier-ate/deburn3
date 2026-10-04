@@ -11,7 +11,7 @@
 #include "frontend/online/screens_xblserver.h"
 #include "net/netsession_min.h"
 #include "game/raceobj.h"
-#include "common/conv.h"
+#include "core/conv.h"
 
 // The fields of the state (the class declares only m_data[0x78] after the CState header).
 struct SFlowState170 : CState

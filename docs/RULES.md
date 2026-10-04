@@ -141,3 +141,4 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 
 ## Report
 - `build/reports/<task>.txt`: table `va | size | status | attempts | note`, new rules, split corrections, merge items, symbols.csv rows `0x%08X,name,kind,convention,confidence,source,notes`.
+- `src/` must never include harness headers (`common/...`, stand-ins). ltcgfull and the final build have no `/I harness`. Use `core/conv.h` for CONV_* macros. A non-static function name+signature must be unique across src/ (`python tools/dupsyms.py`).

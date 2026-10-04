@@ -12,7 +12,7 @@
 #include "cg1/wstring.h"
 #include "net/fesprites.h"
 #include "audio/sfxplayer.h"
-#include "common/conv.h"
+#include "core/conv.h"
 
 extern CVec4 g_feBackdropColour;        // 0x00557980
 

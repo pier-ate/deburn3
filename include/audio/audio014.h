@@ -85,7 +85,7 @@ extern const char *g_modelSuffixLow;    // 0x003EC2D4
 extern const char *g_modelSuffixHigh;   // 0x003EC2D8
 
 // The same object as audio/audiogame.h's CAudioGame1A90 (+0x1A90 of the game audio object).
-struct CAmbientAudio
+struct CAmbientSlots
 {
     bool Reset();                       // 0x00145F00 (this on the stack, ret 4): clears all slots and loops
     bool IsAnyAudible();                // 0x00146480 (this=EAX)

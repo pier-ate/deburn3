@@ -6,7 +6,7 @@ CIdList g_vehicleList;
 const char *g_modelSuffixLow, *g_modelSuffixHigh;
 void *volatile harness_escape_ab[] = {&g_vehicleList, &g_modelSuffixLow, &g_modelSuffixHigh};
 
-extern "C" __declspec(dllexport) int HarnessEntry(CAmbientAudio *audio, CVehicleSoundBanks *banks, CAmbientLoop *loop, CAmbientSlot *slot, CgsID id, char *out)
+extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicleSoundBanks *banks, CAmbientLoop *loop, CAmbientSlot *slot, CgsID id, char *out)
 {
     int r = 0;
     audio->ReleaseAll();                // 0x13F251 (this=EAX)

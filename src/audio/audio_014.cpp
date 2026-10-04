@@ -25,7 +25,7 @@ void CAmbientLoop::StopVoice()
 }
 
 // FUNCTION: 0x00146280
-void CAmbientAudio::ReleaseAll()
+void CAmbientSlots::ReleaseAll()
 {
     for (int i = 0; i < 16; i++) {
         m_slots[i].Release();
@@ -34,7 +34,7 @@ void CAmbientAudio::ReleaseAll()
 }
 
 // FUNCTION: 0x00146480 (NONMATCHING the game hoists the 0.25f threshold into XMM0 before the loop and compares level > xmm0; ours keeps it a memory operand and aligns the loop; tried: literal, 0.25f < level, const local, float local, do-while pointer loop, continue chain, level in a local)
-bool CAmbientAudio::IsAnyAudible()
+bool CAmbientSlots::IsAnyAudible()
 {
     float limit = 0.25f;
     for (int i = 0; i < 16; i++) {
@@ -64,7 +64,7 @@ void CVehicleSoundBanks::Init()
 }
 
 // FUNCTION: 0x00145f00
-bool CAmbientAudio::Reset()
+bool CAmbientSlots::Reset()
 {
     for (int i = 0; i < 16; i++) {
         m_slots[i].Reset();

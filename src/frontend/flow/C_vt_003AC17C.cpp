@@ -11,7 +11,7 @@
 #include "cg1/xnetlink.h"
 #include "net/netsession_min.h"
 #include "game/raceobj.h"
-#include "common/conv.h"
+#include "core/conv.h"
 
 struct SFlowState17C : CState
 {

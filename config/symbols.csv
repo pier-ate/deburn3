@@ -2076,7 +2076,7 @@ address,name,kind,convention,confidence,source,notes
 0x001538F0,CSoundtrackInfo::GetSong,function,custom(this=EAX index=ECX out=ESI ret 8),guess,src/audio/audio_020.cpp,
 0x00153950,CMusicPlayer_BuildOrder,function,custom(this=EBX count=EAX),guess,src/audio/audio_020.cpp,
 0x001539B0,CMusicPlayer_SelectSong,function,custom(this=EAX song=ESI),guess,src/audio/audio_020.cpp,
-0x00145F00,CAmbientAudio::Reset,function,thiscall(this on stack ret 4),guess,src/audio/audio_014.cpp,
+0x00145F00,CAmbientSlots::Reset,function,thiscall(this on stack ret 4),guess,src/audio/audio_014.cpp,
 0x001464D0,CAmbientVoice::Reset,function,custom(this=EDI ret 8),guess,src/audio/audio_014.cpp,
 0x001490E0,GetVehicleModelPath,function,cdecl,guess,src/audio/audio_014.cpp,
 0x00146DD0,CAmbientSlot::Reset,function,custom(this=ESI),guess,src/audio/audio_014.cpp,callee of 0x145F00

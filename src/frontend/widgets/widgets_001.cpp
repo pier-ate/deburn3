@@ -4,7 +4,7 @@
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
 #include "frontend/febar.h"
-#include "common/conv.h"
+#include "core/conv.h"
 
 // FUNCTION: 0x000b52a0
 void CFeBarSprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,

@@ -8,7 +8,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/online/onlinefe.h"
 #include "net/netsession_min.h"
-#include "common/conv.h"
+#include "core/conv.h"
 #include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
 
 // Clears the lobby's request flags (as the failure paths do) and tests its result code. The game

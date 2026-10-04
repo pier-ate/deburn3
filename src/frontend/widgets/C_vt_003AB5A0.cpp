@@ -9,7 +9,7 @@
 #include "frontend/feicons.h"
 #include "net/fesprites.h"
 #include "game/raceobj.h"
-#include "common/conv.h"
+#include "core/conv.h"
 
 // Row metrics (.data, 0x4077D0..0x4077DC): label/icon padding and the icon size.
 float g_promptPadX = 4.0f;              // 0x004077D0
