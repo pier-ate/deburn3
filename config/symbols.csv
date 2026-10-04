@@ -2683,3 +2683,10 @@ address,name,kind,convention,confidence,source,notes
 0x0012D280,EdgeDots,func,"a=EAX,b=ECX,c=EDX,2 stack ret 8",likely,p35_phys,out=dot(b-a,norm(c-a)) yz; outNeg=len-out
 0x001292B0,ClampToBounds,func,"result slot=EAX,2 stack caller-pop",likely,p35_phys,min(bounds[0],max(bounds[1],v)) SSE asm
 0x0012F9B0,AddHit,func,"dir=EDI,hits=ESI,2 stack ret 8",likely,p35_phys,writes impact into first free (time<=0) or smallest-time slot of 4 at +0x80 stride 0x30
+0x0006F350,FlowState108_6F350,function,thiscall-ish(eax=result;ecx=state),medium,p36_fe,C_vt_003AC108 result handler sub-state 0 (main menu list)
+0x0006F590,FlowState108_6F590,function,(eax=result;ecx=state),medium,p36_fe,C_vt_003AC108 result handler (second vehicle pick)
+0x0006F7A0,FlowState108_6F7A0,function,(eax=result;ecx=state),medium,p36_fe,C_vt_003AC108 re-open handler by m_pick
+0x00082FC0,C_vt_003AC0D0::Func_82FC0,function,member(this=eax;stack bool;ret 4),low,p36_fe,aligned frame
+0x000828F0,C_vt_003ABFD4::Func_828F0,function,member(this=ebx;stack bool;ret 4),low,p36_fe,aligned frame
+0x00084E20,C_vt_003AC04C::Func_84E20,function,member(this=eax),low,p36_fe,
+0x00061E40,CFrontEndRequest::Func_61E40,function,member(this=esi),low,p36_fe,caches session flags into the block

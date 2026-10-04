@@ -783,6 +783,7 @@ class C_vt_003ABFD4 : public CScreen
 public:
     void Slot0();                       // 0x82BB0 (850 bytes)
     void Slot1();                       // 0x82F10
+    void Func_828F0(bool x);            // 0x828F0 (this EBX, x on the stack, ret 4; p36_fe)
     char m_04[0x54 - 0x04];             // +0x04
     bool m_54;                          // +0x54 (set while the screen is being left)
     char m_55[3];
@@ -950,6 +951,7 @@ class C_vt_003AC04C : public CScreen
 public:
     void Slot0();
     void Slot1();
+    void Func_84E20();                  // 0x84E20 (this EAX; p36_fe)
 private:
     char m_data[0x38];
 };
@@ -1124,6 +1126,7 @@ class C_vt_003AC0D0 : public CScreen
 public:
     void Slot0();                       // 0x83270
     void Slot1();                       // 0x834F0
+    void Func_82FC0(bool x);            // 0x82FC0 (this EAX, x on the stack, ret 4; p36_fe)
 
     unsigned short m_cursor;            // +0x04
     unsigned short m_count;             // +0x06

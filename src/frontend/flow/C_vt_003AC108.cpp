@@ -121,7 +121,7 @@ bool FlowState108_6F470(C_vt_003AC108 *state, int result)
     return true;
 }
 
-// FUNCTION: 0x0006f500 (NONMATCHING the game computes pos-1 (movzx/dec edx) before loading and pushing the vehicle id, then branches on it (je) between `push 5`/`push 6`; here the dec/branch sits before the loads; tried: if/else, switch(pos) case 1, ternary arg, mode local, if(pos==1) first)
+// FUNCTION: 0x0006f500
 bool FlowState108_6F500(int result, C_vt_003AC108 *state)
 {
     switch (result) {
@@ -133,12 +133,142 @@ bool FlowState108_6F500(int result, C_vt_003AC108 *state)
         View(state)->m_mode = 1;
         return true;
     }
-    if (VehicleScreenA()->m_list.pos != 1) {
-        OnlineSettingsOpen(&g_screenMgr.m_s6E40, 5, SelectionScreen()->m_08);
-        View(state)->m_mode = 5;
+    int p = VehicleScreenA()->m_list.pos - 1;
+    CgsID v = SelectionScreen()->m_08;
+    if (p != 0)
+        OnlineSettingsOpen(&g_screenMgr.m_s6E40, 5, v);
+    else
+        OnlineSettingsOpen(&g_screenMgr.m_s6E40, 6, v);
+    View(state)->m_mode = 5;
+    return true;
+}
+
+static inline COnlineScreen3AC084 *VehicleScreenB()
+{
+    return reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500);
+}
+
+static inline COnlineScreen3ABDEC *MenuScreen()
+{
+    return reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC);
+}
+
+// FUNCTION: 0x0006f350
+bool FlowState108_6F350(int result, C_vt_003AC108 *state)
+{
+    switch (result) {
+    default:
+        switch (MenuScreen()->m_list.pos) {
+        case 0:
+            OnlineSettingsOpen(&g_screenMgr.m_s6E40, 0, 0);
+            View(state)->m_mode = 4;
+            return true;
+        case 1:
+            OnlineSettingsOpen(&g_screenMgr.m_s6E40, 1, 0);
+            View(state)->m_mode = 4;
+            return true;
+        case 2:
+            OnlineSettingsOpen(&g_screenMgr.m_s6E40, 2, 0);
+            View(state)->m_mode = 4;
+            return true;
+        case 3:
+            OnlineSettingsOpen(&g_screenMgr.m_s6E40, 3, 0);
+            View(state)->m_mode = 4;
+            return true;
+        case 4:
+            OnlineSettingsOpen(&g_screenMgr.m_s6E40, 4, 0);
+            View(state)->m_mode = 4;
+            return true;
+        case 5:
+            SelectionScreen()->Func_B2520();
+            View(state)->m_mode = 1;
+            return true;
+        }
+        break;
+    case 0x24:
+        g_menuFlow.SetState(kState_6F8, 1);
+        return true;
+    case 3:
+        g_menuFlow.SetState(kState_5B0, 0);
+        break;
+    }
+    return true;
+}
+
+// FUNCTION: 0x0006f590
+bool FlowState108_6F590(int result, C_vt_003AC108 *state)
+{
+    switch (result) {
+    case 3:
+        SelectionScreen()->Func_B2520();
+        View(state)->m_mode = 1;
+        return true;
+    case 0x24:
+        g_menuFlow.SetState(kState_6F8, 1);
         return true;
     }
-    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 6, SelectionScreen()->m_08);
-    View(state)->m_mode = 5;
+    int p = VehicleScreenB()->m_list.pos - 1;
+    CgsID v = SelectionScreen()->m_10;
+    if (p != 0)
+        OnlineSettingsOpen(&g_screenMgr.m_s6E40, 7, v);
+    else
+        OnlineSettingsOpen(&g_screenMgr.m_s6E40, 8, v);
+    View(state)->m_mode = 6;
+    return true;
+}
+
+// FUNCTION: 0x0006f7a0
+bool FlowState108_6F7A0(int result, C_vt_003AC108 *state)
+{
+    if (result != 0x24) {
+        View(state)->m_mode = View(state)->m_pick;
+        switch (View(state)->m_pick) {
+        case 6: {
+            CgsID v = SelectionScreen()->m_10;
+            switch (VehicleScreenB()->m_list.pos) {
+            case 1:
+                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 8, v);
+                return true;
+            case 0:
+                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 7, v);
+                return true;
+            }
+            break;
+        }
+        case 5: {
+            CgsID v = SelectionScreen()->m_08;
+            switch (VehicleScreenA()->m_list.pos) {
+            case 1:
+                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 6, v);
+                return true;
+            case 0:
+                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 5, v);
+                return true;
+            }
+            break;
+        }
+        case 4:
+            switch (MenuScreen()->m_list.pos) {
+            case 0:
+                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 0, 0);
+                return true;
+            case 1:
+                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 1, 0);
+                return true;
+            case 2:
+                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 2, 0);
+                return true;
+            case 3:
+                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 3, 0);
+                return true;
+            case 4:
+                OnlineSettingsOpen(&g_screenMgr.m_s6E40, 4, 0);
+                return true;
+            }
+            break;
+        }
+    } else {
+        g_menuFlow.SetState(kState_6F8, 1);
+    }
     return true;
 }

@@ -94,6 +94,9 @@ bool FlowState108_6F620(int result, C_vt_003AC108 *state);
 bool FlowState108_6F690(int result, C_vt_003AC108 *state);
 bool FlowState108_6F470(C_vt_003AC108 *state, int result);
 bool FlowState108_6F500(int result, C_vt_003AC108 *state);
+bool FlowState108_6F350(int result, C_vt_003AC108 *state);
+bool FlowState108_6F590(int result, C_vt_003AC108 *state);
+bool FlowState108_6F7A0(int result, C_vt_003AC108 *state);
 
 static __declspec(noinline) void ExtraCallerA(int b)
 {
@@ -126,6 +129,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(int sel, int b)
     case 3: return FlowState108_6F690(b, s);
     case 4: return FlowState108_6F470(s, b);
     case 5: return FlowState108_6F500(b, s);
+    case 8: return FlowState108_6F350(b, s);
+    case 9: return FlowState108_6F590(b, s);
+    case 10: return FlowState108_6F7A0(b, s);
     case 6: ExtraCallerA(b); break;
     case 7: ExtraCallerB(b); break;
     }

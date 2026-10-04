@@ -12,6 +12,7 @@
 // The menu-selection block: sorted/id lists the menu cycles through (g_frontEndRequest).
 struct CFrontEndRequest
 {
+    void Func_61E40();                  // 0x61E40 (this ESI; p36_fe: caches session-dependent flags in the block)
     char pad000[0x138];
     int  m_list0[5];                    // +0x138 thresholds (count at +0x35D)
     int  m_list1[21];                   // +0x14C ids, the next entry follows (count at +0x35E)
