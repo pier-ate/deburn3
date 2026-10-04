@@ -17,6 +17,29 @@ struct CNodeLinks
 };
 
 
+// ---- added by p136_world ----
+// One scheduled event of a node's per-link schedule (0x20 bytes; 0x1A5C70, 0x1A6A30).
+struct CLinkEvent
+{
+    int           key[2];               // +0x00
+    int           m_08;                 // +0x08
+    int           m_0C;                 // +0x0C
+    float         param;                // +0x10 path parameter
+    float         time;                 // +0x14 fires once the clock reaches this
+    unsigned char type;                 // +0x18 (4 = special; also indexes CRoadNode::m_times)
+    unsigned char arg[3];               // +0x19
+    char          m_pad1C[4];
+};
+
+// What CRoadNode::m_30[link] points to.
+struct CLinkSchedule
+{
+    CLinkEvent    *events;              // +0x00
+    float          t;                   // +0x04
+    unsigned char  numReady;            // +0x08 events the per-frame step may fire
+    unsigned char  numAll;              // +0x09 events in total
+};
+
 struct CRoadNode                        // 0x118 bytes (the traffic node; was also world/trafficnode.h CTrafficNode)
 {
     int             m_00[4];            // +0x00
@@ -40,6 +63,9 @@ struct CRoadNode                        // 0x118 bytes (the traffic node; was al
     void StepLinks(int a, int b);                                   // 0x1A5FE0 (this on the stack, ret 0xC)
     void StepLink(int link, int a, int b, float c);                 // 0x1A5910 (not decompiled; this=EAX, ret 0x10)
     void UpdateLinks(bool all, int a, int b, float c, bool flag);   // 0x1A5880 (this=ESI, all=AL, ret 0x10)
+    // 0x1A6680 (p136_world; not decompiled): this=EDI, four stack arguments (ret 0x10); returns the offset (AL).
+    unsigned char PickOffset(unsigned char *dir, int v, int point, float *pos);
+    void RefreshTimes(float t, bool onlyDue);                       // 0x1A5790 (p136_world; this=EDI, ret 8)
 };
 typedef char CheckSize_CRoadNode[sizeof(CRoadNode) == 0x118 ? 1 : -1];
 extern CRoadNode g_roadNodes[];         // 0x006137E4

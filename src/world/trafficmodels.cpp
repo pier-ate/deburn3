@@ -564,3 +564,194 @@ bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigne
     *p4c = 0;
     return true;
 }
+
+// ---------------------------------------------------------------------------------------------
+// p136_world
+
+static __forceinline CTrafficPath *LinkPath(int index)
+{
+    return (index == 0xFF) ? 0 : &g_trafficPaths[index];
+}
+
+// FUNCTION: 0x001a2770 (NONMATCHING one dead `add eax,ebx` (entry pointer) left before the call, +2 bytes; everything else identical; tried: entry ref, key locals, int-indexed keys, while loop)
+void CTrafficWorld::SetLanesFromData()
+{
+#define DATA ((CTrafficDataEx *)m_data)
+    int slot = 0;
+    for (; slot < ((signed char *)this)[0x34450] - DATA->numFixed; slot++)
+        SetLaneByKey(DATA->tables[0].entries[slot].keyA, DATA->tables[0].entries[slot].keyB, slot);
+    if (DATA->numFixed) {
+        if (DATA->fixedMask & 1) {
+            SetLaneByKey(DATA->fixedKeys[0][0], DATA->fixedKeys[0][1], slot);
+            slot++;
+        }
+        if (DATA->fixedMask & 2) {
+            SetLaneByKey(DATA->fixedKeys[1][0], DATA->fixedKeys[1][1], slot);
+            slot++;
+        }
+        if (DATA->fixedMask & 4) {
+            SetLaneByKey(DATA->fixedKeys[2][0], DATA->fixedKeys[2][1], slot);
+            slot++;
+        }
+        if (DATA->fixedMask & 8) {
+            SetLaneByKey(DATA->fixedKeys[3][0], DATA->fixedKeys[3][1], slot);
+            slot++;
+        }
+        if (DATA->fixedMask & 0x10)
+            SetLaneByKey(DATA->fixedKeys[4][0], DATA->fixedKeys[4][1], slot);
+    }
+#undef DATA
+}
+
+// FUNCTION: 0x001a5790 (NONMATCHING this lands on the stack (ret 0xC, EBP) instead of EDI, loop IVs/spills allocated differently; tried: flat float index, base IV, pointer walk, early return, do-while with copied t/zero)
+void CRoadNode::RefreshTimes(float t, bool onlyDue)
+{
+    if (m_scripted || !g_trafficFrozen) {
+        for (int g = 0; g < m_links->numLinks; g++) {
+            for (int slot = 1; slot < 7; slot++) {
+                if (m_times[g][slot] > 0.0f) {
+                    float *cell = &((float *)this)[0x27 + g * 7 + slot];
+                    if (slot < 6) {
+                        if (onlyDue) {
+                            if (t >= *cell)
+                                *cell = RandomTime(g, slot, t);
+                        } else {
+                            *cell = RandomTime(g, slot, t);
+                        }
+                    } else {
+                        *cell = t;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x001a5c70
+void __stdcall AdvanceLink(CRoadNode *node, int link, float t)
+{
+    CLinkSchedule *sch = (CLinkSchedule *)node->m_30[link];
+    if (sch && node->m_110[link] < sch->numReady) {
+        CLinkEvent *ev = &sch->events[node->m_110[link]];
+        if (ev->time <= t) {
+            int mask = (ev->type != 4) - 1 & 0xB;
+            float nodeValue = *(float *)node->m_00[link];
+            int index = node->m_links->path[link];
+            float p = LinkPath(index)->curve.ParamAt(sch->t);
+            g_trafficWorld.SpawnOnLink(ev->type, ev->key[0], ev->key[1], mask, ev->m_08, ev->m_0C, LinkPath(index), p,
+                                       nodeValue, node->m_times[link][ev->type], ev->arg[0], ev->arg[1], ev->arg[2]);
+            node->m_110[link]++;
+        }
+    }
+}
+
+// FUNCTION: 0x001a6a30 (NONMATCHING node/link arrive in EDX/ECX and the loop schedule differs (orig spills the mask early, type in EDI, path/ParamAt arg order); tried: int/uchar type locals, mask/type order, do-while, ParamAt hoisted)
+void __stdcall FlushLink(CRoadNode *node, int link)
+{
+    CLinkSchedule *sch = (CLinkSchedule *)node->m_30[link];
+    if (sch) {
+        int index = node->m_links->path[link];
+        CTrafficPath *path = LinkPath(index);
+        float nodeValue = *(float *)node->m_00[link];
+        for (int i = 0; i < sch->numAll; i++) {
+            CLinkEvent *ev = &sch->events[i];
+            int mask = (ev->type != 4) - 1 & 0xB;
+            g_trafficWorld.SpawnOnLink(ev->type, ev->key[0], ev->key[1], mask, ev->m_08, ev->m_0C, path,
+                                       path->curve.ParamAt(ev->param), nodeValue, node->m_times[link][ev->type],
+                                       ev->arg[0], ev->arg[1], ev->arg[2]);
+        }
+        node->m_110[link] = sch->numAll;
+    }
+}
+
+// FUNCTION: 0x001a5e30
+CSpawnEntry *PickSpawnEntry(int kind)
+{
+    CTrafficDataEx *d = (CTrafficDataEx *)g_trafficWorld.m_data;
+    CSpawnEntry *list;
+    int count;
+    int modulus;
+    volatile int unset;                            // read uninitialised by the default case, as in the game
+    switch (kind) {
+    case 1:
+        list = d->tables[0].entries; count = d->tables[0].count; modulus = d->tables[0].modulus;
+        break;
+    case 2:
+        list = d->tables[1].entries; count = d->tables[1].count; modulus = d->tables[1].modulus;
+        break;
+    case 5:
+        list = d->tables[2].entries; count = d->tables[2].count; modulus = d->tables[2].modulus;
+        break;
+    case 3:
+        list = d->tables[3].entries; count = d->tables[3].count; modulus = d->tables[3].modulus;
+        break;
+    case 4:
+        list = d->tables[4].entries; count = d->tables[4].count; modulus = d->tables[4].modulus;
+        break;
+    case 11:
+        list = d->tables[5].entries; count = d->tables[5].count; modulus = d->tables[5].modulus;
+        break;
+    default:
+        list = (CSpawnEntry *)unset; count = unset; modulus = unset;
+        break;
+    }
+    if (count == 1)
+        return list;
+    int r = (int)(g_trafficRandom.Int() % (unsigned)modulus);
+    int sum = 0;
+    for (int i = 0; i < count; i++) {
+        sum += list[i].weight;
+        if (r <= sum)
+            return &list[i];
+    }
+    return 0;
+}
+
+// The lane record as 0x1A09F0 reads it (CTrafficRoute's declared view stops at +0x4C).
+struct CRouteView
+{
+    float           m_00;               // +0x00
+    char            m_pad04[0x24 - 4];
+    float           m_24;               // +0x24
+    char            m_pad28[0x30 - 0x28];
+    float           m_30;               // +0x30 path parameter
+    char            m_pad34[4];
+    CDistanceTable *m_38;               // +0x38
+    char            m_pad3C[0x47 - 0x3C];
+    unsigned char   m_47;               // +0x47
+    unsigned char   m_48;               // +0x48
+    char            m_pad49[2];
+    unsigned char   m_flags;            // +0x4B
+    bool            m_4c;               // +0x4C direction (read as a byte, passed on as a bool)
+    unsigned char   m_4d;               // +0x4D
+};
+
+// FUNCTION: 0x001a09f0 (NONMATCHING only the call set-up after PickOffset differs: orig loads m_4c into EDX/junction into EAX, ours the reverse; PickOffset stand-in cannot be given this=EDI (takes ESI); tried: points reloaded vs local, offset local, bool m_4c view, CONV_STACK(path), found block inside the for)
+// `path` is really the junction the route attaches to (its links list nodes and the points along them).
+void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
+{
+    CONV_STACK(path);
+    CRouteView *r = (CRouteView *)this;
+    const CJunction *junction = (const CJunction *)path;
+    if (r->m_flags & ROUTEFLAG_PENDING)
+        return;
+    for (int i = 0; i < junction->numLinks; i++) {
+        CRoadNode *node = &g_roadNodes[junction->links[LINK_NODE][i]];
+        if (node->m_links->point[junction->links[LINK_POINT][i]] != (int)r->m_30)
+            continue;
+        if (!scripted && !(char)flags) {
+            unsigned char offset = node->PickOffset((unsigned char *)&r->m_4c, r->m_4d, junction->links[LINK_POINT][i], &r->m_24);
+            r->m_48 = offset;
+            r->m_38 = node->NextTable(junction->links[LINK_POINT][i], offset, r->m_4c, &r->m_47);
+        }
+        int k = r->m_4c ? junction->links[LINK_POINT][i] - r->m_48 : junction->links[LINK_POINT][i] + r->m_48;
+        CDistanceTable *table = r->m_38;
+        r->m_00 = *(float *)node->m_00[k];
+        if (table == 0 && !g_trafficFrozen && !g_trafficNoBlink) {
+            float j = g_trafficRandom.Float() - 0.5f;
+            float scaled = (j + j) * r->m_00;
+            r->m_00 = scaled * 0.15f + r->m_00;
+        }
+        return;
+    }
+}

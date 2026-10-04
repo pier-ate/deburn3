@@ -24,36 +24,36 @@ void CRoadNode::StepLink(int link, int a, int b, float c)
     g_s2 = link + a + b + (int)c;
 }
 
-// 0x1A5C70: link=EBX, t=XMM0, this on the stack (ret 4). Shaped after the Ghidra body.
-struct CNodeStep
+// 0x1A2B20: this and thirteen arguments, all on the stack (ret 0x38).
+void CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,
+                                float nodeValue, float timeValue, unsigned char a0, unsigned char a1, unsigned char a2)
 {
-    char          m_pad[8];
-    unsigned char count;                // +0x08 (byte)
-};
-void __stdcall AdvanceLink(CRoadNode *node, int link, float t)
+    CONV_STACK_THIS();
+    CONV_STACK(type);
+    CONV_STACK(key0);
+    CONV_STACK(key1);
+    CONV_STACK(mask);
+    CONV_STACK(e2);
+    CONV_STACK(e3);
+    CONV_STACK(path);
+    CONV_STACK(pathParam);
+    CONV_STACK(nodeValue);
+    CONV_STACK(timeValue);
+    CONV_STACK(a0);
+    CONV_STACK(a1);
+    CONV_STACK(a2);
+    g_s2 = (int)this;
+    g_fp2();
+    g_s2 = type + key0 + key1 + mask + e2 + e3 + (int)path + (int)pathParam + (int)nodeValue + (int)timeValue + a0 + a1 + a2;
+}
+
+// 0x19E160 (world_011, NONMATCHING there): this=EAX, distance=XMM0, result XMM0.
+float CDistancePath::ParamAt(float distance) const
 {
-    CONV_STACK(node);
-    CRoadNode *const self = node;
-    int *grp = (int *)self->m_30[link];
-    if (grp != 0 && self->m_110[link] < ((unsigned char *)grp)[8]) {
-        unsigned char idx = self->m_110[link];
-        float *e = (float *)((char *)*(void **)grp + idx * 0x20);
-        if (e[5] <= t) {
-            g_s2 = (int)e;
-            g_fp2();
-            g_sf2 = e[0] + e[1] + (float)grp[1];
-            g_s3 = (int)e;
-            g_s2 = (int)grp;
-            g_fp2();
-            g_s2 = (int)e[6] + grp[2] + (int)e + link;
-            g_s3 = (int)grp + (int)e;
-            g_fp2();
-            g_s2 = (int)e + grp[3] + (int)grp + link;
-            g_s3 = (int)e + (int)grp + link;
-            g_fp2();
-            g_s3 = (int)e + (int)grp + link;
-        }
-    }
+    g_s2 = (int)this;
+    g_sf2 = distance;
+    g_fp2();
+    return g_sf2;
 }
 
 // 0x1A6070: link=EBX, pos=EAX, point=EDX, node=EDI, four stack arguments (ret 0x10).
@@ -112,4 +112,33 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
     g_s3 = (int)b;
     g_fp2();
     g_s2 = (int)owner + (int)pos + (int)vel + (int)size;
+}
+
+// p136_world
+// 0x1A6680: this=EDI, four stack arguments (ret 0x10), result in AL.
+unsigned char CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
+{
+    CONV_STACK(dir);
+    CONV_STACK(v);
+    CONV_STACK(point);
+    CONV_STACK(pos);
+    int acc = g_s3;
+    g_fp2();
+    g_s2 = acc;
+    g_fp2();
+    g_s3 = acc + acc;
+    g_sh1 = acc ^ acc;
+    g_sh2 = acc + 3;
+    g_cnt = acc * 5;
+    *dir = (unsigned char)(acc + v + point);
+    *pos = (float)acc;
+    return (unsigned char)(m_00[0] + m_00[1]);
+}
+
+// 0x48760 (core/random.cpp): this in EAX, result on x87.
+float CRandom::Float()
+{
+    g_s2 = a;
+    g_fp2();
+    return (float)(unsigned)g_s2;
 }

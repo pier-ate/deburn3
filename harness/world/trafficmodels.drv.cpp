@@ -31,6 +31,8 @@ void RestartDriver(void *mgr, CTrafficDriver *car)
     g_sink = ((int *)car)[3];
 }
 unsigned char g_trafficFrozenFlag;
+unsigned char g_trafficFrozen;
+unsigned char g_trafficNoBlink;
 extern const float kTrafficFixedStep;
 const float kTrafficFixedStep = 0.5f;
 CTrafficPath g_trafficPaths[64];
@@ -79,6 +81,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     g_fsink = TrafficCarGap((const CTrafficCar *)c, (const CTrafficCar *)d);
     g_fsink = TrafficCarJitter((const CTrafficCar *)c);
     g_sink += g_trafficWorld.StepLaneChoice(side, idx);
+    ((CTrafficRoute *)c)->Attach((CTrafficPath *)d, side != 0, idx);
+    g_trafficWorld.SetLanesFromData();
+    node->RefreshTimes((float)idx, side != 0);
+    AdvanceLink(node, side, (float)idx);
+    FlushLink(node, side);
+    g_sink += (int)PickSpawnEntry(side);
     g_cmp = CompareByFloat4;
     g_cmp = CompareByKeyByte9;
 }
