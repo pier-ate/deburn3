@@ -229,33 +229,9 @@ void CAudioStream::SetPaused(bool pause)
     m_state = pause;
     m_flags &= ~1;
 }
-// 0x1CD620: this=EDI, b=XMM0, three stack args, ret 0xC.
-void CSoundPlayer::Update(float b, float a, float t, float d)
-{
-    struct View { char pad[0x2304]; CPlayerChannel channels[16]; char list[16]; char pad2[0x2884 - 0x2654]; int active; int count; };
-    View *v = (View *)this;
-    g_mix[0] = b;
-    g_mix[1] = a;
-    v->count = 0;
-    CPlayerChannel *c = v->channels;
-    for (unsigned char i = 0; i < 16; i++, c++) {
-        c->Update();
-        if (c->state == 3) {
-            g_cs10 = 0;
-            g_fp();
-            g_cs10 = 0;
-            g_fp();
-            c->state = 0;
-            c->handleA = (void *)(c->state + c->m00);
-            v->list[v->count] = i;
-            v->count++;
-        }
-    }
-    v->active = 0;
-    g_mix[2] = t;
-    g_mix[3] = d;
-    g_fp();
-}
+// 0x1CC700: this=EAX, d on the stack (ret 4). 0x1CDBC0: this=EAX, d=XMM0.
+void CVoice::Func_1CC700(float d) { CONV_STACK(d); g_cs10 = (int)d; g_fp(); g_cs10 = pad00[0]; }
+void CSoundPlayer::Func_1CDBC0(float d) { g_cs10 = m_pad[0]; g_fp(); g_cs10 = (int)d; }
 typedef void (CSoundMgr::*PFN_CSoundMgr_ResumeVoices)();
 PIN_METHOD(CSoundMgr, ResumeVoices, PFN_CSoundMgr_ResumeVoices);
 PIN_METHOD(CSoundMgr, PauseVoices, PFN_CSoundMgr_ResumeVoices);
@@ -278,16 +254,8 @@ void CPool::Init(int align, int size, int count, const void *init, void *memory)
     g_fp();
     m_stride = size;
 }
-// 0x1CB480: effects=EAX, scaled=ECX, elem=ESI (used twice after the call, never written).
-struct SPoolElem { int m_a, m_b, m_c; };
-void PoolElemInit(int effects, int scaled, SPoolElem *elem)
-{
-    g_esc = (void *)effects;
-    g_cs2 <<= scaled;
-    g_fp();
-    g_cs2 = elem->m_a;
-    g_cs3 = elem->m_b;
-}
+extern "C" int Rw1F9050(int a, int b, int c, int d, int e) { g_cs11 = a + b + c + d + e; g_fp(); return g_cs11; }
+PIN_FUNC(Rw1F9050);
 static void *PoolAlloc(int size, int flags) { g_cs3 = size + flags; g_fp(); return g_esc; }
 void *(*g_onlineAlloc)(int size, int flags) = PoolAlloc;
 extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float f, char c, unsigned char *out, const CgsID *id)

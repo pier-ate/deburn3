@@ -7,6 +7,7 @@
 #include "audio/soundmgr.h"
 #include <stdio.h>
 #include <string.h>
+#include <new>
 #include "app/feloadtask.h"
 #include "cg1/audiostream.h"
 #include "cg1/cgsid.h"
@@ -143,6 +144,67 @@ bool CSoundHandle::IsActive()
         return r->active;
     default:
         return false;
+    }
+}
+
+// A voice-pool element (0x198 bytes, placeholder names; the pool node's payload).
+struct SPoolElem
+{
+    char  m_pad00[0x130];
+    void *m_table;                      // +0x130 onlineAlloc(count * 0x38)
+    int   m_134, m_138;
+    int   m_count;                      // +0x13C
+    int   m_140;
+    int   m_handle[2];                  // +0x144
+    int   m_info[2];                    // +0x14C
+    char  m_pad154[8];
+    float m_15c, m_160;
+    int   m_164;
+    char  m_pad168[4];
+    int   m_16c;                        // +0x16C Rw1F9050 result
+    int   m_170;
+    int   m_part[6];                    // +0x174 Rw1F63B0 results
+    char  m_pad18c[8];
+    bool  m_194, m_195, m_196;
+};
+
+struct SZeroPair
+{
+    int a, b;
+    SZeroPair() { a = 0; b = 0; }
+};
+static inline void ZeroPair(int *pair) { SZeroPair z; *(SZeroPair *)pair = z; }
+
+// FUNCTION: 0x001cb480 PoolElemInit (NONMATCHING the game zeroes m_info then m_handle through separate inlined pair stores (fresh xor edx / xor ecx, this=EAX copy of EBP) after the 0x164 store and stores m_16c before the alloc pushes; ours schedules the pair zeros earlier (plain inline) or merges them into EBX; tried: __forceinline pair, placement-new ctor (null check), Clear() member, non-inline copy (out-of-line call), plain inline ctor+assign)
+// Initialises a voice-pool element: effects block, tables and the two RenderWare handles.
+// effects=EAX, scaled=ECX, elem=ESI.
+void PoolElemInit(int effects, int scaled, SPoolElem *elem)
+{
+    elem->m_16c = Rw1F9050(effects, 0, 0, 0, 0);
+    elem->m_15c = 0.0f;
+    elem->m_160 = 0.0f;
+    elem->m_table = g_onlineAlloc(scaled * 0x38, 0);
+    elem->m_count = scaled;
+    elem->m_194 = false;
+    elem->m_170 = 0;
+    elem->m_195 = false;
+    elem->m_196 = false;
+    elem->m_134 = 0;
+    elem->m_138 = 0;
+    elem->m_140 = 0;
+    elem->m_164 = 0;
+    ZeroPair(elem->m_info);
+    ZeroPair(elem->m_handle);
+    for (int i = 0; i < 2; i++) {
+        int h = Rw1F6370(1, 6);
+        elem->m_handle[i] = h;
+        elem->m_part[0] = Rw1F63B0(h, 0, 1);
+        elem->m_part[1] = Rw1F63B0(h, 0, 2);
+        elem->m_part[2] = Rw1F63B0(h, 0, 3);
+        elem->m_part[3] = Rw1F63B0(h, 0, 4);
+        elem->m_part[4] = Rw1F63B0(h, 0, 5);
+        elem->m_part[5] = Rw1F63B0(h, 0, 6);
+        elem->m_info[i] = Rw1F5AA0(h);
     }
 }
 
@@ -1113,6 +1175,59 @@ void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
         ((CStreamVoice *)((char *)n + 8))->Func_1CB7E0();
     ((CAudioStreamPool *)&m_streams)->Update();
     m_player.Update(b, sfxVolume, time, d);
+}
+
+static __forceinline bool HandleBusy(void *handle) { return RwSoundHandleBusy(handle) != 0; }
+
+// FUNCTION: 0x001cd620 (NONMATCHING the game walks the channels through a pointer to handleB (esi=+0x2324, Update gets lea eax,[esi-0x20]), tests the busy handle as setne/test al and the keep flag as test/ja; ours anchors on the channel base, and the free-stack stores come out [edi+ecx] vs [ecx+edi]; tried: switch with continue vs keep bool, HandleBusy bool helper, ja form (moves this to ESI), SPlayerView struct (this to ESI), CONV_STACK(time) kept for ret 0xC)
+// Per-frame update of the one-shot player: refreshes the stream volumes, recycles finished
+// channels and voices onto their free stacks, then runs the 3D update.
+// this=EDI, b=XMM0, the rest on the stack.
+void CSoundPlayer::Update(float b, float sfxVolume, float time, float d)
+{
+    CONV_STACK(time);               // unused, but the original keeps the stack slot (ret 0xC)
+    char *self = m_pad;
+    g_streamBaseVolume = b;
+    g_audio4A1EF0 = sfxVolume;
+    *(unsigned *)(self + 0x2888) = 0;
+    CPlayerChannel *channel = (CPlayerChannel *)(self + 0x2304);
+    for (unsigned char i = 0; i < 16; i++, channel++) {
+        channel->Update();
+        switch (channel->state) {
+        case 0:
+        case 1:
+        case 3:
+            if (RwSoundHandleBusy(channel->handleA) != 0)
+                continue;
+            break;
+        case 2:
+            if (channel->flags & 8)
+                continue;
+            break;
+        }
+        if (channel->flags & 1)
+            continue;
+        RwSoundStopHandle(channel->handleA, 0);
+        RwSoundDetachHandle(channel->handleA, 0);
+        if (channel->handleB) {
+            RwSoundStopHandle(channel->handleB, 0);
+            RwSoundDetachHandle(channel->handleB, 0);
+        }
+        channel->state = 0;
+        channel->flags &= 1;
+        self[0x2870 + *(unsigned *)(self + 0x2888)] = i;
+        ++*(unsigned *)(self + 0x2888);
+    }
+    *(unsigned *)(self + 0x2884) = 0;
+    CVoice *voice = (CVoice *)(self + 4);
+    for (unsigned char i = 0; i < 0x8C; i++, voice = (CVoice *)((char *)voice + 0x40)) {
+        voice->Func_1CC700(d);
+        if (!voice->IsPlaying() && !(voice->flags37 & 1)) {
+            self[0x2784 + *(unsigned *)(self + 0x2884)] = i;
+            ++*(unsigned *)(self + 0x2884);
+        }
+    }
+    Func_1CDBC0(d);
 }
 
 // ---- CSoundPlayer::Play (0x1CD8D0, this=ESI, params=EDI) ----

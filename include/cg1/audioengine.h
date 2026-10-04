@@ -264,6 +264,7 @@ extern float g_streamBaseVolume;                                       // 0x004A
 extern "C" void RwSoundSetFrequency(int handle, float hz);       // 0x0020BC80 (outside LTCG)
 extern "C" void RwDspSetValueF(int handle, float value);         // 0x0020BCB0 (same function as RwDspSetValue, float argument)
 extern "C" int  Rw1FAFA0(int a, int b, int c, int d, int e);     // 0x001FAFA0
+extern "C" int  Rw1F9050(int a, int b, int c, int d, int e);     // 0x001F9050 (p112_aud)
 extern "C" int  Rw1F6370(int a, int b);                          // 0x001F6370
 extern "C" int  Rw1F63B0(int obj, int a, int b);                 // 0x001F63B0 (result stored as a byte)
 extern "C" int  Rw1F5AA0(int obj);                               // 0x001F5AA0

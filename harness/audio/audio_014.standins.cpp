@@ -8,6 +8,11 @@
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
 #include "cg1/audioengine.h"
+// enginesoundcfg.h's curve record shares its name with audio014.h's CSoundCurve: rename it here.
+#define CSoundCurve CSoundCurveCfg
+#include "audio/engineaudio.h"
+#undef CSoundCurve
+#include "audio/sound3d.h"
 
 static void (*volatile g_abFp)();
 volatile int g_abSink;
@@ -93,8 +98,8 @@ void CAmbientSlot::Reset()
     g_abSink = m_00 + (int)m_level;
 }
 
-// 0x142550: this=EAX.
-void CAmbientLoop::Init() { g_abSink = m_04; g_abFp(); }
+const char *g_menuBankPath = "sound\menu.awd";
+void *volatile harness_escape_menu[] = {&g_menuBankPath};
 
 // 0x1CCDA0: this=ESI (used twice after a call).
 void CVoice::Stop() { g_abFp(); g_abSink = m_id; g_abFp(); g_abSink = m_id + flags37; }
@@ -133,6 +138,7 @@ CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
 {
     CONV_STACK(bank);
     CONV_STACK(flags);
+    ALIGN_NEED();
     g_abSink = (int)*id;
     g_abFp();
     return (CSound *)((char *)bank + flags);
@@ -184,4 +190,67 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
         }
     }
     return 0;
+}
+
+// 0x1594E0: this=EAX, out=EDX, f18 on the stack (ret 4).
+void CEngineAudioSource::GetEngineParams(CEngineAudioParams *out, float f18) const
+{
+    CONV_STACK(f18);
+    g_abSink = m_player;
+    out->rpm = f18;
+    g_abFp();
+}
+// 0x1595A0: limits=EAX, cur=ECX, prev=EDX (a leaf: everything is read before the end).
+void LimitParamChange(const CEngineAudioParams *prev, CEngineAudioParams *cur, const CParamRange *limits)
+{
+    g_abSink = (int)limits->min + (int)cur->rpm + (int)prev->rpm;
+    cur->gear = prev->gear + limits->max;
+    g_abFp();
+}
+// 0x149270: src=EAX, slot=EDI, params=EBX (it uses ESI itself).
+void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src)
+{
+    int keep = g_abA;
+    g_abSink = src->m_player + keep;
+    g_abFp();
+    g_abSink = slot->m_carCounter + (int)params->rpm + keep;
+    g_abFp();
+    g_abSink = slot->m_racerFlag + (int)params->gear + keep;
+}
+// 0x158E30: this dropped, three stack arguments, ret 0xC.
+void CEngineSoundEval::EvaluateCurves(const CEngineSoundCfg *cfg, const float *inputs, float (*out)[CURVE_OUTPUTS])
+{
+    CONV_STACK(cfg);
+    CONV_STACK(inputs);
+    CONV_STACK(out);
+    g_abEscape = out;
+    g_abSink = (int)cfg->numGroups + (int)inputs[0];
+    out[0][0] = inputs[1];
+    g_abFp();
+}
+// 0x159330: this=ESI, gain=EAX, voice=EBX, scale on the stack (ret 4). (Here the voice lands in EDI:
+// the game's caller keeps its second-set walker in EDI and reloads EBX; see 0x14A0D0.)
+void CEngineVoice::Update3D(const float *gain, CSound3D *voice, float scale)
+{
+    CONV_STACK(scale);
+    g_abSink = (int)gain[0];
+    g_abFp();
+    g_abSink = ((int *)this)[0] + (int)scale + (int)((float *)voice)[0];
+    g_abFp();
+    g_abSink = ((int *)this)[1] + (int)((float *)voice)[1];
+    g_abFp();
+    g_abSink = ((int *)this)[2];
+}
+
+// 0x1C9C80: this, name, flags and size on the stack, ret 0x10.
+void *CSoundBankList::Load(const char *name, int flags, int size)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(name);
+    CONV_STACK(flags);
+    CONV_STACK(size);
+    ALIGN_NEED();
+    g_abSink = (int)name + flags + size;
+    g_abFp();
+    return (void *)m_pad[0];
 }

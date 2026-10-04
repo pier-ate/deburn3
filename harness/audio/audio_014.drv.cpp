@@ -22,7 +22,6 @@ void *volatile harness_escape_ab[] = {&g_vehicleList, &g_modelSuffixLow, &g_mode
 // Virtual slots of CVehicleSoundSlot other than Release (0x14A3E0 is in the source under test).
 static void (*volatile g_slotFp)();
 static volatile int g_slotSink;
-void CVehicleSoundSlot::Set(int a, int b, int c, int d) { g_slotSink = a + b + c + d; g_slotFp(); }
 bool CVehicleSoundBank::Play(char kind, CgsID id, int c) { g_slotSink = kind + (int)id + c + 1; g_slotFp(); return c != 0; }
 void CVehicleSoundBank::Set(int a, int b, int c, int d) { g_slotSink = a + b + c + d + 1; g_slotFp(); }
 void CVehicleSoundBank::Stop() { g_slotSink = 10; g_slotFp(); }
@@ -49,6 +48,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     if (audio->IsAnyAudible())          // 0x13F7B6
         r++;
     banks->Init();                      // 0x13E990 (this=EAX)
+    if (loop->Init())                   // 0x145F27 (this=EAX)
+        r++;
     loop->m_00 = g_abPick();            // 0x14266E: this in EDI across the call
     loop->StopVoice();
     r += loop->m_00;
@@ -61,6 +62,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     FxSoundSub((char *)audio, (SFxCrashCar *)slot);   // 0x1805a4 (snd=EBX, car=EDI)
     if (!g_slotObj)
         g_slotObj = new (g_slotObjStorage) CVehicleSoundSlot;
+    ((CVehicleSoundSet *)g_slotObj)->Set(r, r + 1, r + 2, r + 3);   // slot 1 of 0x3AD190 (the vcall site of 0x13F0xx)
     ((CVehicleSoundSet *)g_slotObj)->Stop();      // slot 3 of 0x3AD190
     ((CVehicleSoundSet *)g_slotObj)->Release();   // slot 4 of 0x3AD190
     if (!g_bankObj)

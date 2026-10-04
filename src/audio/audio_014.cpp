@@ -13,6 +13,10 @@
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
+// enginesoundcfg.h's curve record shares its name with audio014.h's CSoundCurve: rename it here.
+#define CSoundCurve CSoundCurveCfg
+#include "audio/engineaudio.h"
+#undef CSoundCurve
 #include "physics/corona.h"
 #include "cg1/audioengine.h"
 #include "core/conv.h"
@@ -46,6 +50,55 @@ float CSoundCurve::Eval(float a, float b)
     float lo = m_1c * p1;
     lo = lo * t;
     return hi + mid + lo;
+}
+
+// FUNCTION: 0x00142550 (NONMATCHING the body and calls match in order; the game has an `and esp,-8` frame (provider) and one shared fail epilogue, ours gets `sub esp,0xc` (aligned entry, since the real CAmbientSlots::Reset aligns for it) and per-path epilogues; tried: ALIGN_NEED in the Load/FindBankSound stand-ins; not tried: ALIGN_UNTRUSTED_CALL / a deleted-double provider)
+// Resets the loop's fields, loads the menu bank and the generic bank, and looks up the crash and
+// traffic-skid sounds. Returns false when a bank fails to load.
+bool CAmbientLoop::Init()
+{
+    struct Raw
+    {
+        char    pad00[0x08];
+        void   *m_bankA;                // +0x08
+        CSound *m_skidSmall1;           // +0x0C
+        CSound *m_skidSmall2;           // +0x10
+        CSound *m_skidLarge;            // +0x14
+        char    pad18[0x44 - 0x18];
+        void   *m_bankGeneric;          // +0x44
+        CSound *m_crash;                // +0x48
+    };
+    Raw *r = (Raw *)this;
+    m_04 = 0;
+    m_00 = 0;
+    *(float *)&((char *)this)[0x20] = 1.0f;
+    *(float *)&((char *)this)[0x24] = 0.0f;
+    *(float *)&((char *)this)[0x30] = 1.0f;
+    *(float *)&((char *)this)[0x34] = 1.0f;
+    if (!r->m_bankA) {
+        r->m_bankA = g_soundMgr.m_banks.Load(g_menuBankPath, 1, 0x2000);
+        if (!r->m_bankA)
+            return false;
+    }
+    if (!r->m_bankGeneric)
+        r->m_bankGeneric = g_soundMgr.m_banks.Load("sound\generic.awd", 1, 0x2000);
+    void *generic = r->m_bankGeneric;
+    if (!generic)
+        return false;
+    CgsID crash = CgsIDFromString("crashescap");
+    r->m_crash = FindBankSound(&crash, generic, 0);
+    void *bank = r->m_bankA;
+    if (bank) {
+        CgsID skid1 = CgsIDFromString("smltrafskd12");
+        r->m_skidSmall1 = FindBankSound(&skid1, bank, 0);
+        CgsID skid2 = CgsIDFromString("smltrafskd22");
+        r->m_skidSmall2 = FindBankSound(&skid2, bank, 0);
+        CgsID skid3 = CgsIDFromString("lrgtrafskd");
+        r->m_skidLarge = FindBankSound(&skid3, bank, 0);
+    }
+    StopVoice();
+    StopVoices();
+    return r->m_bankA == 0;
 }
 
 // FUNCTION: 0x00142c80
@@ -207,6 +260,55 @@ bool CAmbientSlots::IsAnyAudible()
         }
     }
     return false;
+}
+
+// FUNCTION: 0x0014a0d0 (NONMATCHING the registers of the prologue/body match (this=EBP, src=ESI); the game calls GetEngineParams with src set before out (lea edx last) and keeps the second-set walker in EDI with the first-set voice reloaded into EBX and the gain pointer/counter on the stack, ours homes the walker in EBX and the voice in EDI (depends on which callee-saved regs the Update3D stand-in preserves); tried: out[11] vs out[12] (frame 0x3E8 needs 12), unsigned counter, LimitParamChange stand-in clobbering ECX, VehicleSlotEngineStep arg order (params, slot, src), Update3D stand-ins with a third callee-saved local)
+// Per-frame engine sound of the slot: while the source car is audible, gathers its engine
+// parameters, limits their change, evaluates the layer curves and drives every layer's voices.
+// a = the engine audio source (the racer), b = layer volume scale (float), c = f18 (float), d unused.
+void CVehicleSoundSlot::Set(int a, int b, int c, int d)
+{
+    struct Raw
+    {
+        char                pad00[0x08];
+        CEngineAudioParams  prev;               // +0x08
+        char                pad24[0x34 - 0x24];
+        CEngineSoundCfg    *cfg;                // +0x34
+        char                pad38[0x5F - 0x38];
+        bool                started;            // +0x5F
+        bool                m_60;               // +0x60
+        char                pad61[0x68 - 0x61];
+        CSound3D           *voiceA[4];          // +0x68
+        CSound3D           *voiceB[4];          // +0x98 (the second set, when m_c8)
+        char                padA8[0xC8 - 0xA8];
+        bool                voiceBOn;           // +0xC8
+    };
+    Raw *r = (Raw *)this;
+    CEngineAudioSource *src = (CEngineAudioSource *)a;
+    if (!*((char *)src + 0x19A8)) {
+        if (r->started)
+            Release();
+        return;
+    }
+    if (!r->started)
+        Stop();
+    if (r->m_60)
+        return;
+    CEngineAudioParams params;
+    src->GetEngineParams(&params, *(float *)&c);
+    LimitParamChange(&r->prev, &params, r->cfg->limits);
+    AccumulateVoiceJitter((CRacer *)src, (CVoiceJitter *)this, &params.rpm);
+    VehicleSlotEngineStep(&params, (CVoiceJitter *)this, src);
+    float out[12][CURVE_OUTPUTS];
+    ((CEngineSoundEval *)0)->EvaluateCurves(r->cfg, &params.rpm, out);
+    float *gain = &out[0][0];
+    for (unsigned i = 0; i < r->cfg->numGroups; i++) {
+        ((CEngineVoice *)src)->Update3D(gain, r->voiceA[i], *(float *)&b);
+        if (r->voiceBOn)
+            ((CEngineVoice *)src)->Update3D(gain, r->voiceB[i], *(float *)&b);
+        gain += CURVE_OUTPUTS;
+    }
+    r->prev = params;
 }
 
 // FUNCTION: 0x0014a200

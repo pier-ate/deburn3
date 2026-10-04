@@ -50,6 +50,7 @@ struct CVoice
     // 0x001CD0D0 (this=ESI, ret 0x1C): per-channel mix levels.
     void SetMixLevels(float a, float b, float c, float d, float e, float f, int flag);
     void SetParams(const CSoundParams *params);     // 0x001CC3E0 (this=EAX, params=EDI)
+    void Func_1CC700(float d);                      // 0x001CC700 (this=EAX, d on the stack, ret 4; p112_aud, not decompiled)
 };
 
 // 0x001C99D0 (id=EAX, bank and flags on the stack, ret 8): looks a sound up in a bank.
@@ -123,6 +124,7 @@ struct CSoundPlayer
     void StopAll();
     // 0x1CD620 (this EDI, b XMM0, three stack arguments, ret 0xC; p21_aud)
     void Update(float b, float sfxVolume, float time, float d);
+    void Func_1CDBC0(float d);          // 0x1CDBC0 (this EAX, d XMM0; p112_aud, not decompiled)
     char m_pad[0x2890];
 };
 

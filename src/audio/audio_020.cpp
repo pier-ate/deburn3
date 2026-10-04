@@ -702,6 +702,51 @@ bool CMusicPlayerImpl::Func_1543B0()
     return true;
 }
 
+// FUNCTION: 0x00153e50
+// CMusicPlayer::Update (this=EAX): per-frame control: Start restarts the playlist, then the mode's step.
+void CMusicPlayer::Update()
+{
+    CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
+    g_rand4A1BE0.Int();
+    int mode = m_mode;
+    ((char *)this)[0x62F] = 0;
+    bool allowStart;
+    if (mode != 3 && ((char *)this)[0x630] && (g_raceState.f0c | g_raceState.f10) && m_state == 2)
+        allowStart = true;
+    else
+        allowStart = false;
+    if (((mode != 4 && mode != 5 && mode != 6) || !p->m_streamObj2) && allowStart &&
+        g_race.input.StartPressed()) {
+        Restart();
+        ((char *)this)[0x62F] = 1;
+    }
+    switch (m_mode) {
+    case 1:
+    case 2:
+        p->Func_1544C0();
+        break;
+    case 4:
+        p->Func_154800();
+        break;
+    case 5:
+        p->Func_154A70();
+        break;
+    case 6:
+        if (p->m_flags618 & 0x10)
+            p->Func_1543B0();
+        if (p->m_flags618 & 0x20)
+            p->Func_154460();
+        return;
+    }
+    if (p->m_flags618 & 0x10)
+        p->Func_1543B0();
+    if (p->m_flags618 & 0x20)
+        p->Func_154460();
+    if (g_race.IsShowingReplay())
+        return;
+    p->Func_152F30();
+}
+
 // FUNCTION: 0x00153f80 (NONMATCHING the build hoists the constant 0 into EBP (xor ebp,ebp; cmp ecx,ebp; mov [m_state],ebp) where the game stores immediates, which also moves the movss/m_mode loads; tried: header SetMode(0), open-coded SetMode with two m_mode reads, !m_mode, a mode local, restarted/flag order. esc17: the EBP zero comes from the five inline StopTrack copies (each `m_state = 0`) counted before the identical cases are merged; `case 1: case 2: ... case 5:` shared labels give the game's immediates (68 -> 27 lines) but lower the switch to a range check instead of the game's 5-entry table, so the original had five case bodies with fewer zero uses: find what differs in them)
 // CAudioGame::Release: stops the player. Returns false when the cue bank is still busy.
 bool CMusicPlayer::Func_153F80()

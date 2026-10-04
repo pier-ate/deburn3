@@ -15,6 +15,7 @@ public:
     void Func_155330();                 // 0x155330 (this in EAX)
     bool IsIdle();                      // 0x153A20 (this in EAX)
     bool IsReady();                     // 0x153A40 (this in ESI)
+    void Update();                      // 0x153E50 (this in EAX; p112_aud)
     void Restart();                     // 0x155420 (this on the stack, ret 4)
     void Func_153230();                 // 0x153230 (this in EAX)
     void Func_1552E0();                 // 0x1552E0 (this on the stack, ret 4)

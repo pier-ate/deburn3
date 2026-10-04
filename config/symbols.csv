@@ -3457,3 +3457,13 @@ address,name,kind,convention,confidence,source,notes
 0x0001ECE0,SubmitTrackResult,func,tracks=eax player+flags stack(ret 8),likely,p114_prof,submit racer results to the 4 track tables
 0x0001E2B0,Func_1E2B0,func,stdcall record entry x,low,p114_prof,not decompiled; stand-in only
 0x0001E1A0,Func_1E1A0,func,best=ecx stack record event(ret 8),low,p114_prof,not decompiled; stand-in only
+0x00153E50,CMusicPlayer::Update,function,thiscall-eax,likely,p112_aud,per-frame music control (mode step; Start restarts)
+0x001544C0,CMusicPlayerImpl::Func_1544C0,function,stdcall,likely,p112_aud,mode 1/2 step of CMusicPlayer::Update (this on stack)
+0x00154800,CMusicPlayerImpl::Func_154800,function,thiscall-eax,likely,p112_aud,mode 4 step
+0x00154A70,CMusicPlayerImpl::Func_154A70,function,stdcall,likely,p112_aud,mode 5 step (this on stack)
+0x00152F30,CMusicPlayerImpl::Func_152F30,function,thiscall-eax,likely,p112_aud,tail of CMusicPlayer::Update
+0x0014A0D0,CVehicleSoundSlot::Set,function,thiscall,likely,p112_aud,virtual slot 1 of vtable 0x3AD190: per-frame engine voices
+0x00149270,VehicleSlotEngineStep,function,custom,likely,p112_aud,src=EAX slot=EDI params=EBX; not decompiled
+0x001CC700,CVoice::Func_1CC700,function,custom,likely,p112_aud,this=EAX d on stack ret 4 (per-voice update)
+0x001CDBC0,CSoundPlayer::Func_1CDBC0,function,custom,likely,p112_aud,this=EAX d=XMM0 (3D listener update)
+0x003EC270,g_menuBankPath,data,,likely,p112_aud,char* to menu sound bank path (value 0x3AD1E8 "sound\generic.awd")

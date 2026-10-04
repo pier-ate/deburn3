@@ -50,10 +50,11 @@ struct CSoundCurve
 };
 
 // A looping ambient sound (0x5C bytes, sixteen at CAudioGame1A90 +0x13F0; its set-up is 0x142550).
+extern const char *g_menuBankPath;      // 0x003EC270 (the menu sound bank path)
 struct CAmbientLoop
 {
     void Release();                     // 0x00142890 (this=EAX)
-    void Init();                        // 0x00142550 (this=EAX): resets the loop's fields and allocates its voice
+    bool Init();                        // 0x00142550 (this=EAX): resets the loop's fields, loads the menu/generic banks (p112_aud)
     void StopVoice();                   // 0x00142C80 (this=EDI)
     void StopVoices();                  // 0x00142910 (this=EDI): stops the two voices at +0x4C/+0x50
 
@@ -133,6 +134,10 @@ struct CVoiceJitter
 };
 // 0x00149150 (racer=EDI, state=ECX, acc=EBX; called from 0x149730 and 0x14A0D0).
 void AccumulateVoiceJitter(CRacer *racer, CVoiceJitter *state, float *acc);
+struct CEngineAudioSource;
+struct CEngineAudioParams;
+// 0x00149270 (not decompiled; src=EAX, slot=EDI, params=EBX; p112_aud): one step of a vehicle sound slot's engine update.
+void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src);
 
 // The model-file suffixes (pointers in .data, 0x003EC2D4 ".l" and 0x003EC2D8 ".h").
 extern const char *g_modelSuffixLow;    // 0x003EC2D4

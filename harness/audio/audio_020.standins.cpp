@@ -192,3 +192,22 @@ CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
     g_mpFp();
     return (CVoice *)params->m_sound;
 }
+
+// 0x1544C0 / 0x154A70: this on the stack (ret 4). 0x154800 / 0x152F30: this=EAX.
+void CMusicPlayerImpl::Func_1544C0() { CONV_STACK_THIS(); g_mpSink = m_54c; g_mpFp(); }
+void CMusicPlayerImpl::Func_154A70() { CONV_STACK_THIS(); g_mpSink = m_548; g_mpFp(); g_mpSink = m_554; }
+void CMusicPlayerImpl::Func_154800() { g_mpSink = m_54c; g_mpFp(); }
+void CMusicPlayerImpl::Func_152F30()
+{
+    int a = m_4c0;
+    char *q = (char *)this + g_mpA;
+    g_mpFp();
+    g_mpSink = a + *(int *)q;
+    g_mpFp();
+    g_mpSink = *(int *)(q + 4);
+}
+
+// 0x18280: this=EDX (second argument of a pinned __fastcall sink), returns AL.
+static void __fastcall StartSink(int a, void *self) { g_mpSink = a + (int)self; }
+PIN_FUNC(StartSink);
+bool CInput::StartPressed() { StartSink(1, this); g_mpFp(); return g_mpSink != 0; }

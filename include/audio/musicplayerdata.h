@@ -97,6 +97,12 @@ public:
     bool Func_154460();
     // 0x001543B0 (this=ESI): the cue bank load tail (p60_hot: added, not decompiled).
     bool Func_1543B0();
+    // 0x001544C0 / 0x00154A70 (this on the stack, ret 4), 0x00154800 / 0x00152F30 (this=EAX): per-mode
+    // steps of CMusicPlayer::Update (p112_aud, not decompiled).
+    void Func_1544C0();
+    void Func_154A70();
+    void Func_154800();
+    void Func_152F30();
     // 0x00152ED0 (this=EAX): stops both players, resets the entry flags from g_options.
     bool Func_152ED0();
     // 0x00153950 (this=EBX, count=EAX): rebuilds the shuffled song order.
