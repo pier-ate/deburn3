@@ -129,7 +129,6 @@ void __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *t
 }
 
 // 0x1C35B0 draw callback (address taken) and 0x1C4A60 (sprite=ESI, caller-pop; 8-aligned frame).
-void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + 3; }
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
 {
     ALIGN_NEED();

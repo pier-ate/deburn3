@@ -7,7 +7,8 @@
 #include "debug/entitymgr.h"
 
 CTrackAudio g_trackAudio;
-void *volatile harness_escape_ta[] = {&g_trackAudio};
+float g_audio3EC410;
+void *volatile harness_escape_ta[] = {&g_trackAudio, &g_audio3EC410};
 
 float g_trackAudioConeCos;
 int g_numLocalRacers;
@@ -17,6 +18,11 @@ void *volatile harness_escape_cone[] = {&g_trackAudioConeCos, &g_numLocalRacers}
 __declspec(noinline) void PlayAtCaller(CCarEntity *car, float t)
 {
     g_trackAudio.Func_14ECB0(&car->m_matrix->row[3], t);
+}
+// 0x183B03: edx = pos, t in XMM0, push flag, mov eax,0x40F270 (a plain frame, no aligned locals).
+__declspec(noinline) void FadeCaller(CCarEntity *car, float t, bool flag)
+{
+    g_trackAudio.Func_150480(&car->m_matrix->row[3], t, flag);
 }
 const unsigned char *g_cueTable;
 CTrackCue *volatile g_cue;
@@ -33,6 +39,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     g_trackAudio.Func_14E780(type != 0, type, &car->m_matrix->row[3], t);  // 0x183B42: push 0x40F270; cl = flag
     g_trackAudio.Func_14FC30(type, &car->m_matrix->row[3], 100.0f);        // 0x125AB6
     g_trackAudio.Func_14E960(g_cue);                        // 0x183e98: mov ecx,esi; mov eax,0x40F270
+    FadeCaller(car, t, type != 0);
+    ta->Func_151D30();                                      // 0x14cc63 (this=ESI)
     ta->Func_14CDF0();                                      // 0x13EC56: lea edi,[ebp+0x1150]
     ta->Func_1513E0(&ta->At<char>(0x4E2));                   // 0x14C40A: lea edi,[ebp+0x4e2]; mov eax,edi
     g_trackAudio.Func_1512C0();                             // 0x136657: push 0x40F270

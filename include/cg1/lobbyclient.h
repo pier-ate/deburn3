@@ -140,6 +140,10 @@ struct SLobbyGameParams
 };
 
 
+// Slot 15 callback (0x1BB040): one game-list entry; false stops the walk.
+typedef bool (*LobbyGameListCb)(const char *name, int id, int a, int b, int c, int players, int d, int e,
+                                int f, int g, int h, int i, int j, int flags, void *user);
+
 typedef LobbyPlayerListCb PlayerListCb;   // slot 17 reports one entry with the same callback as ListPlayers
 
 class CLobbyClient
@@ -154,7 +158,8 @@ public:
     virtual void Vfn07(); virtual void Vfn08();
     virtual int  Logout();              // slot 9, 0x1BAA40
     virtual void Vfn10(); virtual void Vfn11();
-    virtual void Vfn12(); virtual void Vfn13(); virtual void Vfn14(); virtual void Vfn15();
+    virtual void Vfn12(); virtual void Vfn13(); virtual void Vfn14();
+    virtual int  ListGamesRange(int first, int count, int unused, LobbyGameListCb cb, void *ctx);   // slot 15, 0x1BB040 (ret 0x14, p156_cg1)
     virtual void Vfn16();
     virtual int  Vfn17(int index, PlayerListCb cb, void *ctx);  // slot 17, 0x1BB4B0 (ret 0xC): one list entry to cb
     virtual void Vfn18(); virtual void Vfn19();
@@ -346,6 +351,7 @@ struct SLobbyEvent
 void LobbyIgnoreCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x020CD0 (empty, ICF-folded)
 int  LobbyTranslateError(int code);     // 0x1BCA20 (code=ECX): lobby error code -> client status
 void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBF20
+void LobbyOnlineInfoCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBD90 (p156_cg1: reply of the follow-up gget)
 void LobbyPlayCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1B9210
 void LobbyRoomCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BA4B0 (r1_cg1: reply with 'ROOM')
 void LobbyJoinCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BAD10 (r1_cg1: reply with 'NAME')

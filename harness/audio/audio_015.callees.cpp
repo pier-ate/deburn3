@@ -180,7 +180,6 @@ volatile int g_cs8, g_cs9, g_cs10, g_cs11, g_cs12, g_cs13;
 // this=ESI (used twice after a call, never written).
 void CTrackAudio::Func_151990() { g_cs8 = m_randA; g_fp(); g_cs8 = m_randB; g_fp(); g_cs8 = At<int>(0x84C) + m_randA; }
 void CTrackAudio::Func_151B70() { g_cs9 = m_randA; g_fp(); g_cs9 = m_randB; g_fp(); g_cs9 = At<int>(0x84C) - m_randA; }
-void CTrackAudio::Func_151D30() { g_cs10 = m_randA; g_fp(); g_cs10 = m_randB; g_fp(); g_cs10 = At<int>(0x84C) * m_randA; }
 // 0x1520D0 (CTrackAudio::UpdateCarAlarms): this=ESI.
 void CTrackAudio::UpdateCarAlarms() { g_cs11 = m_numAlarms; g_fp(); g_cs11 = m_alarmTick; g_fp(); g_cs11 = m_randA + m_numAlarms; }
 // this on the stack, ret 4.
@@ -207,22 +206,21 @@ void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, int one, float f)
     g_fp();
     g_cs5 = one + (int)f + m_randA;
 }
-// 0x14E7D0: this and t on the stack (ret 8), cue=ESI, pos=EDI (each used twice after a call).
-void CTrackAudio::Func_14E7D0(const CVec4 *pos, const CTrackCue *cue, float t)
+// 0x14F690: pos=EAX, this and t on the stack, ret 8.
+volatile int g_cs14;
+void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
 {
     CONV_STACK_THIS(); CONV_STACK(t);
+    g_csp = pos;
+    g_cs14 = m_randA;
     g_fp();
-    g_csf = pos->x + cue->m_t;
-    g_fp();
-    g_csf = pos->y + cue->m_pos.x + t;
+    g_csf = t;
 }
-// 0x150480: this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4.
-void CTrackAudio::Func_150480(const CVec4 *pos, float t, int flag)
+// 0x14F3E0: pos=EAX, this=ECX, t=XMM0.
+volatile int g_cs15;
+void CTrackAudio::Func_14F3E0(const CVec4 *pos, float t)
 {
-    CONV_STACK(flag);
-    g_csf = t * 4.0f;
-    g_cs6 = m_randA;
-    EdxSink(m_randB, pos);
-    g_fp();
-    g_cs7 = flag;
+    g_csp = pos;
+    g_csf = t;
+    g_cs15 = m_randB;
 }

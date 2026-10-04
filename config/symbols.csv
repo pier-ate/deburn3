@@ -3795,3 +3795,17 @@ address,name,kind,convention,confidence,source,notes
 0x000E3B70,DrawFeRowText,function,cdecl,low,p153_sm,row text draw callback (address passed by 0xE4340)
 0x0074C144,g_fe_74C144,data,,low,p153_sm,empty-string slot used as a row name by 0xE79A0
 0x004083D0,g_feRowTextScale,data,,medium,p153_sm,CFeTextScale {1.2,1.2}
+0x001BBD90,LobbyOnlineInfoCallback,function,cdecl,medium,p156_cg1,reply of 'gget' after the 'onln' lookup
+0x001BB040,CLobbyClient::ListGamesRange,function,thiscall ret 0x14,medium,p156_cg1,vtable slot 15
+0x001C61A0,DrawFeTwoToneRectB,function,cdecl,medium,p156_cg1,draw callback two-tone rect colours L R L R
+0x001C7150,Init2DState,function,cdecl,high,p156_cg1,creates the 2D vertex shader and fills the render-state tables
+0x003A7C14,g_2dVSDecl,data,,medium,p156_cg1,vertex shader declaration
+0x003F7B18,g_2dVSProgram,data,,medium,p156_cg1,vertex shader microcode
+0x004A1B94,g_2dVSHandle,data,,medium,p156_cg1,vertex shader handle
+0x00137600,VehicleAudioFunc137600,function,custom(eax racer; stack va; ret 4),medium,p155_aud,tail of 0x137460 (not decompiled)
+0x00142CD0,AmbientLoopStartSkid,function,stdcall,high,p155_aud,starts skid voice for CAmbientLoop
+0x0014F3E0,CTrackAudio::Func_14F3E0,function,custom(eax pos; ecx this; xmm0 t),low,p155_aud,not decompiled
+0x0014F690,CTrackAudio::Func_14F690,function,custom(eax pos; stack this,t; ret 8),low,p155_aud,not decompiled
+0x0047A020,g_audio47A020,data,,medium,p155_aud,float volume used by 0x137950 for non-player racers
+0x003EC410,g_audio3EC410,data,,medium,p155_aud,float 0.8 track loop volume
+0x0039CBE0,kFadeSoundId,data,,medium,p155_aud,CgsID 0x5950A10FDA1B4380 bank sound id used by 0x150480

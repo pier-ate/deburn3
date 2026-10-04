@@ -61,6 +61,128 @@ void CTrackAudio::Func_14D580(CCarEntity *car)
     }
 }
 
+// The car and layer fields read by 0x14E7D0 (TODO(merge): game/racers.h's CRacer).
+struct CCueCarLoop
+{
+    char  pad000[0xBC];
+    float m_bc;                         // +0xBC
+    char  pad0C0[0x210 - 0xC0];
+    char  m_210;                        // +0x210 selects the start routine
+    char  pad211[0x13F4 - 0x211];
+    struct { char pad[0x19BC]; signed char m_slot; } *m_13F4;   // +0x13F4 -> slot index at +0x19BC
+};
+
+// FUNCTION: 0x0014e7d0 (NONMATCHING only register choice: the game loads the other emitter pointer/type through ECX (and pushes t through EDX) where ours uses EAX (ECX); layout, offsets and calls match; tried: unsigned char types, emitter pointer first, type before car, copy of t, callee stand-in clobber variants (0x14F3E0 stand-in is unverified: not decompiled))
+// Starts the layered loop of the car (the type-2 emitter) of a cue, at the cue position, once for each side
+// of the pair, and then the plain start for a type 3/4 pair (this and t on the stack, ret 8; cue=ESI, pos=EDI).
+void CTrackAudio::Func_14E7D0(const CVec4 *pos, const CTrackCue *cue, float t)
+{
+    float scale = 1.0f;
+    if (cue->m_a->m_type == 2) {
+        CCueCarLoop *car = (CCueCarLoop *)cue->m_a->m_car;
+        signed char other = cue->m_b->m_type;
+        int slot = car->m_13F4->m_slot;
+        float level = car->m_bc;
+        if (other == 0 || other == 1 || other == 2)
+            scale *= 2.5f;
+        CLayeredLoop *loop = &m_loops[slot];
+        int life = loop->m_life;
+        loop->m_value = level;
+        *(int *)loop->pad34 = 0;
+        loop->m_volume = scale;
+        *(CVec4 *)loop = *pos;
+        if (life < 25)
+            loop->m_life = life + 2;
+        loop->m_trigger = true;
+        if (car->m_210)
+            Func_14F690(pos, t);
+        else
+            Func_14F3E0(pos, t);
+    }
+    if (cue->m_b->m_type == 2) {
+        CCueCarLoop *car = (CCueCarLoop *)cue->m_b->m_car;
+        signed char other = cue->m_a->m_type;
+        int slot = car->m_13F4->m_slot;
+        float level = car->m_bc;
+        if (other == 0 || other == 1 || other == 2)
+            scale *= 2.5f;
+        CLayeredLoop *loop = &m_loops[slot];
+        int life = loop->m_life;
+        loop->m_value = level;
+        *(int *)loop->pad34 = 0;
+        loop->m_volume = scale;
+        *(CVec4 *)loop = *pos;
+        if (life < 25)
+            loop->m_life = life + 2;
+        loop->m_trigger = true;
+        if (car->m_210)
+            Func_14F690(pos, t);
+        else
+            Func_14F3E0(pos, t);
+    }
+    signed char a = cue->m_a->m_type;
+    if (a == 3 || a == 4) {
+        signed char b = cue->m_b->m_type;
+        if (b == 3 || b == 4)
+            Func_14F690(pos, t);
+    }
+}
+
+// The CTrackAudio fields read by 0x150480.
+struct CTrackAudioFade
+{
+    char          pad000[0x680];
+    float         m_680, m_684;         // +0x680 start and end time
+    float         m_688, m_68C;         // +0x688 volume range
+    float         m_690, m_694;         // +0x690 pitch range
+    float         m_698, m_69C;         // +0x698 volume scales (flag set / clear)
+    char          pad6A0[0x880 - 0x6A0];
+    void         *m_bank;               // +0x880
+    char          pad884[0x8D0 - 0x884];
+    unsigned char m_8D0;                // +0x8D0 state (5 = started)
+    char          pad8D1[0x8DF - 0x8D1];
+    unsigned char m_8DF;                // +0x8DF disabled
+};
+static const CgsID kFadeSoundId = 0x5950A10FDA1B4380ui64;
+
+// The game calls the CSoundParams constructor out of line here (0x1CD180, this=EAX).
+static __declspec(noinline) void ConstructSoundParams(CSoundParams *p);
+// FUNCTION: 0x00150480 (NONMATCHING convention (this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4), control flow, the out-of-line CSoundParams ctor and Play call match; XMM allocation differs: the game hoists 1.0 into XMM4 before the clamp (also m_20) and keeps the volume product in XMM3 while ours spills the level/volume to stack slots; tried: const one local, pitch before volume, scale local, forceinline clamp, inline_depth(0) (kills ClampF's inlining))
+// Starts the one-shot fade-in voice: once the fade time has come, ramps volume and pitch along the
+// time between m_680 and m_684 (this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4).
+void CTrackAudio::Func_150480(const CVec4 *pos, float t, bool flag)
+{
+    CTrackAudioFade *r = (CTrackAudioFade *)this;
+    if (r->m_8DF)
+        return;
+    if (r->m_680 > t)
+        return;
+    if (r->m_8D0)
+        return;
+    float frac = (t - r->m_680) / (r->m_684 - r->m_680);
+    r->m_8D0 = 5;
+    frac = ClampF(frac, 0.0f, 1.0f);
+    float level = (r->m_68C - r->m_688) * frac + r->m_688;
+    float volume = (flag ? r->m_698 : r->m_69C) * level;
+    float pitch = (r->m_694 - r->m_690) * frac + r->m_690;
+    if (0.1f > pitch)
+        return;
+    char storage[sizeof(CSoundParams)];
+    CSoundParams &params = *(CSoundParams *)storage;
+    ConstructSoundParams(&params);
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    params.m_sound = FindBankSound(&kFadeSoundId, r->m_bank, 1);
+    params.m_volume = volume;
+    params.m_20 = 1.0f;
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * (Jitter(0.1f) * pitch);
+    if (!r->m_8DF) {
+        params.m_priority = 3;
+        g_soundMgr.m_player.Play(&params);
+    }
+}
+
 // FUNCTION: 0x0014e780  (NONMATCHING: block layout; the game's compare chain keeps the shared handler's body right after the type==5 test, ours puts it at the end; tried: switch, if-chains in 4 shapes, gotos, ordering of the handlers)
 // Dispatches on the cue type (0,1,4,5 one handler; 2,3,6 the other).
 void CTrackAudio::Func_14E780(char flag, int type, const CVec4 *pos, float t)
@@ -196,6 +318,68 @@ void CTrackAudio::Func_1513E0(char *buf)
     strcat(buf, "_");
     strncat(buf, "v1", 2);
     strcat(buf, "\\");
+}
+
+// The racer fields read by 0x151D30 (TODO(merge): game/racers.h's CRacer).
+struct CRacerCarInfo
+{
+    char          pad00[0xB0];
+    CVec4         m_vel;                // +0xB0
+    char          padC0[0xCC4 - 0xC0];
+    struct { char pad[0x1016]; unsigned char m_1016; } *m_car;     // +0xCC4
+};
+struct CRacerTrack
+{
+    char           pad00[0x40];
+    CVec3f         m_pos;               // +0x40
+    char           pad4C[0x18FA - 0x4C];
+    bool           m_18FA;              // +0x18FA local human racer
+    char           pad18FB[0x2440 - 0x18FB];
+    CRacerCarInfo *m_info;              // +0x2440
+};
+
+// FUNCTION: 0x00151d30 (NONMATCHING structure, convention (this=ESI, aligned frame), calls and the loop-carried state in EBX/[esp+0xC] match; differences: the induction pointer is racer+0x44 (ours) vs racer+0x48 (game), so every racer offset is +/-4, and the game schedules the g_audio3EC410 load/push and the velocity stores interleaved; tried: int active, per-component pos, nested stop test, info pointer first, z-first pos, byte-offset racer pointer, volume local)
+// Keeps the loop voice (+0x878) of the first local racer whose car state asks for it: starts it, moves
+// it with the car and fades it, and stops it when no racer wants it (this=ESI).
+void CTrackAudio::Func_151D30()
+{
+    int active;
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
+        CVec3f pos;
+        pos.x = racer->m_pos.x;
+        pos.y = racer->m_pos.y;
+        pos.z = racer->m_pos.z;
+        active = 0;
+        if ((racer->m_info->m_car->m_1016 & 0xF0) && racer->m_18FA) {
+            active = 1;
+            if (!At<CVoice *>(0x878)) {
+                float startTime;
+                Func_1509F0(&pos, At<CSound *>(0x858), g_audio3EC410, (CSoundParams *)&At<char>(0x428),
+                            (CVoice **)&At<char>(0x878), &startTime);
+                At<signed char>(0x8D5) = (signed char)i;
+                At<bool>(0x8D6) = active;
+            } else if (At<signed char>(0x8D5) == i) {
+                CVec4 vel;
+                vel = racer->m_info->m_vel;
+                At<float>(0x434) = vel.x;
+                At<float>(0x438) = vel.y;
+                At<float>(0x43C) = vel.z;
+                ((CSoundParams *)&At<char>(0x428))->UpdateFade(&pos, (CVoice **)&At<char>(0x878), g_worldTime, 1.0f, g_audio3EC410);
+            }
+        }
+    }
+    if (!active) {
+        CSfxVoice *voice = At<CSfxVoice *>(0x878);
+        if (voice) {
+            RwSoundStop(voice->sound, 0);
+            RwSoundSetCallback(voice->sound, 0);
+            voice->active = false;
+            voice->level = 0.0f;
+            voice->flags &= 1;
+            At<CSfxVoice *>(0x878) = 0;
+        }
+    }
 }
 
 // FUNCTION: 0x001512c0

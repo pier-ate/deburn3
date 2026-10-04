@@ -159,6 +159,39 @@ void CAmbientLoop::UpdateVoices()
     }
 }
 
+// FUNCTION: 0x00142cd0 (NONMATCHING instruction set, sound pick and call match; the game emits the CSoundParams default stores in a different order around `push ebx`/`push ebp` and the CRandom step (z/volume/looped stores after the division), ours schedules them earlier; tried: store order x4 variants, CVec3f copy, m_24/m_2c before the params)
+// Starts one skid voice of an ambient loop at the owner's position: picks a small or large skid
+// sound by the owner's kind and a random length of 30..59 frames (loop on the stack, ret 4).
+void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
+{
+    struct Raw { char *owner; char pad04[8]; CSound *smallA; CSound *smallB; CSound *large; CVoice *voice; int id; char pad20[4]; float m_24; int m_28; int m_2c; };
+    CONV_STACK(loop);
+    Raw *r = (Raw *)loop;
+    CSoundParams params;
+    const float *pos = (const float *)(*(char **)(r->owner + 0x204) + 0x30);
+    params.m_x = pos[0];
+    params.m_y = pos[1];
+    params.m_z = pos[2];
+    params.m_looped = true;
+    params.m_volume = 0.0f;
+    r->m_24 = 0.0f;
+    r->m_28 = g_random40FBB8.Int() % 30 + 30;
+    r->m_2c = 0;
+    int kind = *(int *)(r->owner + 0x2420);
+    CSound *snd;
+    if (kind == 3 || kind == 4 || kind == 5)
+        snd = r->large;
+    else if (r->m_28 % 2 == 0)
+        snd = r->smallA;
+    else
+        snd = r->smallB;
+    params.m_sound = snd;
+    params.m_frequency = (float)snd->m_data->m_sampleRate;
+    r->voice = g_soundMgr.m_player.Play(&params);
+    if (r->voice)
+        r->id = r->voice->m_id;
+}
+
 // FUNCTION: 0x00142c80
 void CAmbientLoop::StopVoice()
 {

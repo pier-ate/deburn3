@@ -39,7 +39,8 @@ CRacerSlotRec g_slotCars[16];
 int g_frameCount;
 float g_frameTime, g_breakerRandScale, g_voiceJitterAmp, g_voiceJitterPeriod, g_voiceJitterBase;
 CRandom g_rand4A1BE0;
-void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_breakerRandScale, &g_voiceJitterAmp, &g_voiceJitterPeriod, &g_voiceJitterBase, &g_rand4A1BE0, &g_slotCars};
+CRandom g_random40FBB8;
+void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_breakerRandScale, &g_voiceJitterAmp, &g_voiceJitterPeriod, &g_voiceJitterBase, &g_rand4A1BE0, &g_random40FBB8, &g_slotCars};
 static char g_slotObjStorage[0xD0];
 static CVehicleSoundSlot *volatile g_slotObj;
 
@@ -58,6 +59,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     loop->StopVoices();
     loop->UpdateVoices();               // 0x142786 (this=ESI)
     AmbientLoopStart(loop);             // 0x14277d (loop pushed)
+    AmbientLoopStartSkid(loop);         // 0x14279b (loop pushed)
     if (audio->Reset())                 // 0x13EE8C (this pushed)
         r++;
     CAmbientVoice *av = (CAmbientVoice *)((char *)slot + 0x10);

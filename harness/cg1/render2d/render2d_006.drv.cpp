@@ -29,6 +29,20 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
     return;
 }
 PIN_FUNC(D3DDevice_SetPalette);
+// 0x34F440 D3DDevice_CreateVertexShader (stdcall, four stack arguments; non-LTCG library function)
+static const void *volatile g_vsSink;
+extern "C" long __stdcall D3DDevice_CreateVertexShader(const unsigned long *decl, const unsigned long *func, unsigned long *handle, unsigned long usage)
+{
+    g_vsSink = decl;
+    g_vsSink = func;
+    *handle = usage;
+    g_hook();
+    return 0;
+}
+PIN_FUNC(D3DDevice_CreateVertexShader);
+extern const unsigned long g_2dVSDecl[4] = {1, 2, 3, 4};
+extern const unsigned long g_2dVSProgram[4] = {5, 6, 7, 8};
+unsigned long g_2dVSHandle;
 
 unsigned char g_d3dDirtyFlags;
 unsigned g_d3dVSConstShadow[8];
@@ -166,6 +180,10 @@ void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, co
 void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx);
 // 0x1C6020 has no direct callers (stored as a draw callback): keep it alive.
 void *volatile g_pinTwoTone = (void *)&DrawFeTwoToneRect;
+void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx);
+void Init2DState();
+void *volatile g_pinInit2D = (void *)&Init2DState;
+void *volatile g_pinTwoToneB = (void *)&DrawFeTwoToneRectB;
 
 void *volatile harness_escape[] = { &g_feHeapLayers, &g_2dTexture, &g_2dBoundTexture, &g_2dBatchCount, &g_2dTexelBias };
 

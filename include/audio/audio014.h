@@ -67,6 +67,10 @@ struct CAmbientLoop
 // 0x00142990 (loop on the stack, ret 4): starts the two pitched voices at +0x4C/+0x50.
 struct CAmbientLoop;
 void __stdcall AmbientLoopStart(CAmbientLoop *loop);
+// 0x00142CD0 (loop on the stack, ret 4; p155_aud): starts one skid voice (+0x18) with a random length (+0x28).
+void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop);
+struct CRandom;
+extern CRandom g_random40FBB8;          // 0x0040FBB8 (inside g_soundMgr; the Int() step is inlined)
 
 // An ambient sound slot (0x130 bytes, sixteen at CAudioGame1A90 +0xF0).
 struct CAmbientSlot

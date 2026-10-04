@@ -118,6 +118,7 @@ PIN_FUNC(LobbyPlayCallback);
 PIN_FUNC(LobbyCountCallback);
 PIN_FUNC(LobbyRoomCallback);
 PIN_FUNC(LobbyJoinCallback);
+PIN_FUNC(LobbyOnlineCallback);
 PIN_FUNC(LobbyEntryIsBuddy);
 PIN_FUNC(LobbyCompareEntries);
 
@@ -167,7 +168,6 @@ void *volatile harness_escape_lobby[] = {&g_onlineAlloc, &g_onlineFree, &g_lobby
 
 void LobbyStateCallback(int a, int b, int status, CLobbyClient *client) { g_lib(a + b + status + (int)client); }
 void LobbyIgnoreCallback(LobbyApiRefT *, int, void *) {}
-void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user) { g_lib(event + 30); }
 
 // 0x1BCA20: code=ECX; touches only EAX/ECX (callers keep EDX live across it).
 static volatile int g_errBase;
@@ -176,7 +176,7 @@ int LobbyTranslateError(int code) { return g_errBase >> code; }
 // The slots this TU doesn't define.
 #define LOBBY_V(n) void CLobbyClient::Vfn##n() { g_lib(100 + 1##n - 100); }
 LOBBY_V(01) LOBBY_V(02) LOBBY_V(04) LOBBY_V(07) LOBBY_V(08) LOBBY_V(10) LOBBY_V(11)
-LOBBY_V(12) LOBBY_V(13) LOBBY_V(14) LOBBY_V(15) LOBBY_V(18) LOBBY_V(19)
+LOBBY_V(12) LOBBY_V(13) LOBBY_V(14) LOBBY_V(18) LOBBY_V(19)
 LOBBY_V(28) LOBBY_V(37) LOBBY_V(38) LOBBY_V(39) LOBBY_V(42) LOBBY_V(43) LOBBY_V(44) LOBBY_V(45)
 LOBBY_V(46) LOBBY_V(47) LOBBY_V(48) LOBBY_V(50)
 
@@ -208,6 +208,7 @@ CNetMsgPairTable g_pairTable;
 float g_netTime;
 struct SLobbyGameInfo { int m[15]; };
 static bool BuddyCb(int, const char *, int, int, bool, void *) { g_lib(60); return g_libSink != 0; }
+static bool GameCb(const char *, int, int, int, int, int, int, int, int, int, int, int, int, int, void *) { g_lib(62); return g_libSink != 0; }
 static void NewsHook(int, const char *, int) {}
 static void PlayerCb(const char *, int, bool, int, int, int, const char *, bool, void *) { g_lib(61); }
 
@@ -240,6 +241,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     if (c->IsConnected()) r++;
     c->Vfn05();
     c->Vfn16();
+    r += c->ListGamesRange(a, b, 0, GameCb, buf);
     r += c->GetRequestStatus();
     if (c->PollPlugState()) r++;
     if (c->CheckHostPresent()) r++;

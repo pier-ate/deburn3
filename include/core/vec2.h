@@ -55,4 +55,13 @@ inline CVec2 operator*(const CVec2 &a, const CVec2 &b)
     return r;
 }
 
+// Component-wise quotient (p156_cg1, 0x1C35B0: (point - origin) / scale).
+inline CVec2 operator/(const CVec2 &a, const CVec2 &b)
+{
+    CVec2 r;
+    r.x = a.x / b.x;
+    r.y = a.y / b.y;
+    return r;
+}
+
 #endif

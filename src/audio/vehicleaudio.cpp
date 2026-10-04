@@ -12,6 +12,8 @@
 #include <stdio.h>
 #include "core/valuedb.h"
 #include "cg1/cgsid.h"
+#include "game/input.h"
+#include "score/boostbar.h"
 
 // FUNCTION: 0x0013e4f0
 // Stops every layer voice (this on the stack) and drops the bank.
@@ -278,6 +280,91 @@ void CVehicleAudio::UpdateCommon(CRacer *racer)
         m_c4 = true;
     UpdateVoiceC(racer, this);
     UpdateVoiceD(racer, this);
+}
+
+// The racer fields read by 0x137460 and 0x137950 (TODO(merge): game/racers.h's CRacer).
+struct CRacerStart
+{
+    char   pad00[0x40];
+    CVec3f m_pos;                       // +0x40
+    char   pad4C[0x11D4 - 0x4C];
+    float  m_boost;                     // +0x11D4
+    char   pad11D8[0x1920 - 0x11D8];
+    int    m_kind;                      // +0x1920
+};
+
+// FUNCTION: 0x00137460
+// Starts the pair of looped voices of the timed sound (va and racer on the stack, ret 8).
+void __stdcall VehicleAudioFunc137460(CVehicleAudio *va, CRacer *racer)
+{
+    const CRacerStart *r = (const CRacerStart *)racer;
+    if (va->m_voiceA)
+        return;
+    CSoundParams params;
+    params.m_x = r->m_pos.x;
+    params.m_y = r->m_pos.y;
+    params.m_z = r->m_pos.z;
+    if (r->m_kind == 0) {
+        if (g_752D33 == 1)
+            return;
+        va->m_fade = 0.0f;
+        params.m_priority = 1;
+        params.m_volume = 0.0f;
+        params.m_looped = true;
+        params.m_sound = va->m_soundA4;
+        va->m_voiceA = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
+        if (!va->m_voiceA)
+            return;
+        ((CVoice *)va->m_voiceA)->SetMixLevels(1.0f, 1.0f, 1.0f, 0.39f, 1.0f, 1.0f, 1);
+        va->m_idA = ((CVoice *)va->m_voiceA)->m_id;
+        params.m_sound = va->m_soundA8;
+        va->m_voiceB = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
+        if (!va->m_voiceB)
+            return;
+        ((CVoice *)va->m_voiceB)->SetMixLevels(1.0f, 1.0f, 1.0f, 0.39f, 1.0f, 1.0f, 1);
+    }
+    VehicleAudioFunc137600(racer, va);
+}
+
+// FUNCTION: 0x00137950
+// Releases the timed voice pair and restarts the single drift-like voice at the racer's boost level
+// (this=ECX is the racer, va on the stack, ret 4).
+void CRacerSound::Func137950(CVehicleAudio *va)
+{
+    const CRacerStart *r = (const CRacerStart *)this;
+    if (!va->m_voiceA && !va->m_voiceB)
+        return;
+    if (va->m_voiceA) {
+        CVoice *voice = (CVoice *)va->m_voiceA;
+        voice->flags37 |= 4;
+        voice->m_fadeA = voice->m_fadeB = 0.3f;
+        va->m_voiceA = 0;
+    }
+    if (va->m_voiceB) {
+        CVoice *voice = (CVoice *)va->m_voiceB;
+        voice->flags37 |= 4;
+        voice->m_fadeA = voice->m_fadeB = 0.3f;
+        va->m_voiceB = 0;
+    }
+    va->m_bc = 0;
+    CSoundParams params;
+    params.m_x = r->m_pos.x;
+    params.m_y = r->m_pos.y;
+    params.m_z = r->m_pos.z;
+    params.m_sound = va->m_soundB0;
+    float boost = r->m_boost / g_boostBarSizes[3];
+    if (r->m_kind == 0) {
+        float scaled = boost * 0.25f;
+        params.m_volume = scaled + 0.25f;
+        params.m_frequency = ((1.0f - boost) * 0.2f + 0.9f) * (float)va->m_soundB0->m_data->m_sampleRate;
+    } else {
+        params.m_volume = g_audio47A020;
+    }
+    params.m_priority = 1;
+    params.m_looped = false;
+    va->m_voiceC = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
+    if (va->m_voiceC)
+        va->m_idC = ((CVoice *)va->m_voiceC)->m_id;
 }
 
 // FUNCTION: 0x00136120

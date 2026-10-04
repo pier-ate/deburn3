@@ -185,10 +185,13 @@ typedef char CheckSize_CVehicleAudio[sizeof(CVehicleAudio) == 0x1A0 ? 1 : -1];
 // Helpers of CVehicleAudio::UpdateCommon in the same module, not yet decompiled.
 // 0x00137460 (va and racer on the stack, ret 8).
 void __stdcall VehicleAudioFunc137460(CVehicleAudio *va, CRacer *racer);
+// 0x00137600 (racer=EAX, va on the stack, ret 4; p155_aud, not decompiled): the tail of 0x137460.
+void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va);
 // 0x00137AF0 (racer=ECX, va=ESI, realigns the stack).
 void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va);
 // 0x00137950 (this=ECX is the racer, va on the stack, ret 4).
 struct CRacerSound { void Func137950(CVehicleAudio *va); };
+extern float g_audio47A020;             // 0x0047A020 (volume of the timed loop on a non-player racer; p155_aud)
 
 // AI-car engine sound (vtable 0x3AD15C, 6 slots, I16). Code: vehicleaudioai.cpp. It shares
 // non-virtual code with CVehicleAudio (0x136F80 init, 0x1372F0 update, 0x13E4F0); those are

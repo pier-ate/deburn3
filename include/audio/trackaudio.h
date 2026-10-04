@@ -103,8 +103,10 @@ struct CTrackAudio
     void Func_14E960(const CTrackCue *cue);
     // 0x0014E7D0 (this and t on the stack, ret 8; cue=ESI, pos=EDI; realigns the stack; not decompiled).
     void Func_14E7D0(const CVec4 *pos, const CTrackCue *cue, float t);
-    // 0x00150480 (this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4; not decompiled).
-    void Func_150480(const CVec4 *pos, float t, int flag);
+    // 0x00150480 (this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4).
+    void Func_150480(const CVec4 *pos, float t, bool flag);
+    void Func_14F690(const CVec4 *pos, float t);                // 0x14F690 pos=EAX, this and t on the stack, ret 8 (p155_aud, not decompiled)
+    void Func_14F3E0(const CVec4 *pos, float t);                // 0x14F3E0 pos=EAX, this=ECX, t=XMM0 (p155_aud, not decompiled)
     void Func_14E510(int idx, const CVec4 *pos, int one, float f);   // 0x14E510 pos=EAX, idx=ECX, this on the stack, ret 0xC
     void Func_14ECB0(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0 (play at pos; physics_002 callers)
     void Func_14FC80(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
@@ -114,6 +116,7 @@ struct CTrackAudio
 };
 
 extern CTrackAudio g_trackAudio;            // 0x0040F270
+extern float g_audio3EC410;                 // 0x003EC410 (0.8f: volume of the track loops; p155_aud)
 
 // Crash stream voice (placeholder; the object behind CTrackAudio +0x884/+0x888, audio engine core).
 struct CStreamVoice

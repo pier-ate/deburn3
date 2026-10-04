@@ -396,6 +396,46 @@ void CLobbyClient::CancelRequest()
         LobbyApiCancel(m_request);
 }
 
+// FUNCTION: 0x001bb040 (NONMATCHING only the homes of the loop index/end differ (original: index in a new slot, end in the first-param slot; ours the reverse) and ebx lea order; tried: end local, first+=count, i hoisted, memset zero-init, flags init)
+// Slot 15 (this=ECX, ret 0x14): reports the games first..first+count-1 of the list to `cb` (not those that
+// already list this user's name), stopping when it returns false.
+int CLobbyClient::ListGamesRange(int first, int count, int unused, LobbyGameListCb cb, void *ctx)
+{
+    LobbyListUpdate(m_request);
+    int end = first + count;
+    int i = first;
+    for (; i < end; i++) {
+        int *entry = (int *)LobbyListGet(m_request, i);
+        if (!entry)
+            continue;
+        bool found = false;
+        const char *player = (const char *)(entry + 0x71);
+        for (int n = 0; n < entry[0x6f]; n++, player += 0x64) {
+            if (found)
+                break;
+            if (_stricmp(player, m_userName) == 0)
+                found = true;
+        }
+        if (found)
+            continue;
+        int params[9];
+        memset(params, 0, sizeof params);
+        LobbyParseInts(params, (const char *)(entry + 0x23));
+        unsigned sysFlags = entry[0x45];
+        int flags = 0;
+        if (sysFlags & 0x80000)
+            flags = 1;
+        if (sysFlags & 0x10000)
+            flags |= 2;
+        if (sysFlags & 0x1000)
+            flags |= 4;
+        if (!cb((const char *)(entry + 1), entry[0], params[0], params[1], params[2], entry[0x6f], entry[0x47],
+                entry[0x12], params[3], params[4], params[5], params[6], params[7], flags, ctx))
+            return LOBBYREQ_DONE;
+    }
+    return GetRequestStatus();
+}
+
 // FUNCTION: 0x001bb1e0
 // Slot 46: starts the 'gsea' game search; `cb(count, arg)` is called when it finishes.
 int CLobbyClient::StartListGames(int count, int room, bool async, void *cb, int arg)
@@ -626,6 +666,93 @@ void CLobbyClient::QueryOnline(const char *persona, int a, int b)
         m_failed = m_aborted = false;
         m_resultReady = false;
         m_resultCount = 0;
+    }
+}
+
+// Online-lookup completion hook stored at +0x438 by QueryOnline (0x1BBD20): the reply of the 'onln' request.
+typedef void (*LobbyOnlineHookT)(int ok, const char *name, const char *persona, int ranked, int status,
+                                 bool flags, int params3, int arg);
+#define LB_ONLINECB(o)     LOBBY_AT(o, LobbyOnlineHookT, 0x438)
+#define LB_ONLINEARG(o)    LOBBY_AT(o, int, 0x43c)
+#define LB_PERSONA(o)      ((char *)(o) + 0x440)
+#define LB_464(o)          LOBBY_AT(o, char, 0x464)
+#define LB_468(o)          LOBBY_AT(o, int, 0x468)
+
+// FUNCTION: 0x001bbd90
+// Second stage of the 'onln' lookup (reply of 'gget'): the game's name, its parameters and its flags.
+void LobbyOnlineInfoCallback(LobbyApiRefT *lobby, int event, void *user)
+{
+    const SLobbyEvent *ev = (const SLobbyEvent *)event;
+    CLobbyClient *client = (CLobbyClient *)user;
+    if (ev->m_error == 0) {
+        char name[0x24];
+        char paramStr[0x84];
+        TagFieldGetString(TagFieldFind(ev->m_record, "NAME"), name, 0x24, g_lobbyRequestData);
+        TagFieldGetString(TagFieldFind(ev->m_record, "PARAMS"), paramStr, 0x84, g_lobbyRequestData);
+        unsigned sysFlags = TagFieldGetNumber(TagFieldFind(ev->m_record, "SYSFLAGS"), 0);
+        bool ranked = ((sysFlags >> 16) & 1) != 0;
+        int params[9];
+        memset(params, 0, sizeof params);
+        LobbyParseInts(params, paramStr);
+        client->m_aborted = true;
+        if (LB_ONLINECB(client)) {
+            LB_ONLINECB(client)(1, name, LB_PERSONA(client), LB_464(client), LB_468(client), ranked,
+                                params[3], LB_ONLINEARG(client));
+            LB_ONLINECB(client) = 0;
+            LB_ONLINEARG(client) = 0;
+        }
+    } else {
+        if (LB_ONLINECB(client)) {
+            LB_ONLINECB(client)(0, 0, LB_PERSONA(client), LB_464(client), LB_468(client), 0, 0, LB_ONLINEARG(client));
+            LB_ONLINECB(client) = 0;
+            LB_ONLINEARG(client) = 0;
+        }
+        int status = LobbyTranslateError(ev->m_error);
+        client->m_failed = true;
+        client->m_busy = false;
+        client->m_resultCount = status;
+    }
+}
+
+// FUNCTION: 0x001bbf20
+// Reply of the 'onln' request: the persona's game id, its rank and name; with a game id a 'gget' follows.
+void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user)
+{
+    const SLobbyEvent *ev = (const SLobbyEvent *)event;
+    CLobbyClient *client = (CLobbyClient *)user;
+    if (ev->m_error == 0) {
+        LB_468(client) = TagFieldGetNumber(TagFieldFind(ev->m_record, "G"), -1);
+        if (LB_468(client) >= 0) {
+            LB_464(client) = (char)TagFieldGetNumber(TagFieldFind(ev->m_record, "RI"), 0);
+            TagFieldGetString(TagFieldFind(ev->m_record, "RM"), LB_PERSONA(client), 0x24, g_lobbyRequestData);
+            if (LB_468(client) == 0) {
+                client->m_aborted = true;
+                if (LB_ONLINECB(client)) {
+                    LB_ONLINECB(client)(1, 0, LB_PERSONA(client), LB_464(client), 0, 0, 0, LB_ONLINEARG(client));
+                    LB_ONLINECB(client) = 0;
+                    LB_ONLINEARG(client) = 0;
+                }
+                return;
+            }
+            char *record = g_lobbyRecord;
+            *record = 0;
+            TagFieldSetNumber(record, LOBBY_RECORD_SIZE, "IDENT", LB_468(client));
+            LobbyApiSend(client->m_lobby, 'gget', g_lobbyRecord, LobbyOnlineInfoCallback, client);
+            return;
+        }
+        client->m_failed = true;
+        client->m_busy = false;
+        client->m_resultCount = LobbyTranslateError('ugam');
+    } else {
+        if (LB_ONLINECB(client)) {
+            LB_ONLINECB(client)(0, 0, 0, -1, -1, 0, 0, LB_ONLINEARG(client));
+            LB_ONLINECB(client) = 0;
+            LB_ONLINEARG(client) = 0;
+        }
+        int status = LobbyTranslateError(ev->m_error);
+        client->m_busy = false;
+        client->m_failed = true;
+        client->m_resultCount = status;
     }
 }
 

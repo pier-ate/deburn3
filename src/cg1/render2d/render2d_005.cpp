@@ -487,6 +487,65 @@ void CFeSpriteDef::SetupAnchoredRect(const CVec2 *size, const CVec2 *pivot, cons
     FeSpriteFunc_1C4A60(this);
 }
 
+
+// A laid-out grid of cells (the data of an anchored-rect sprite, CFeSpriteDef +0x30; draw callback 0x1C35B0).
+struct SFeGridCell
+{
+    void (*draw)(CVec2 *pos, CVec2 *size, int arg, void *view, int cellArg);   // +0x00 (0 = empty cell)
+    int   m04;
+    int   cellArg;                      // +0x08
+};
+struct SFeGridMetric { float offset, extent, c; };
+struct SFeGridLayout
+{
+    char           pad0[8];
+    int            rows;                // +0x08
+    int            cols;                // +0x0C
+    SFeGridMetric *rowv;                // +0x10
+    SFeGridMetric *colv;                // +0x14
+    SFeGridCell   *cells;               // +0x18 (rows * cols)
+    int            arg;                 // +0x1C
+};
+struct SFeGridView { char pad0[0x20]; CVec2 origin; CVec2 scale; };
+struct SFeGrid
+{
+    char           pad0[0x10];
+    SFeGridLayout *layout;              // +0x10
+    SFeGridView   *view;                // +0x14
+};
+
+// FUNCTION: 0x001c35b0 FeDrawAnchoredRect (NONMATCHING prologue and the CVec2 origin/start copies match; the loop register allocation differs (original rows=EBX cols=ECX byte-offset=EDX/ESI with down-counters, ours rows=EDX cols=EAX offset=EBX); tried: float origin, pos+start copies, chained assign, local order, CVec2 ops)
+// Draw callback of SetupAnchoredRect: walks the grid and calls each cell's draw function with its position
+// and size. `spr` is really the CVec2 position, `ctx` the grid.
+void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx)
+{
+    const CVec2 *p = (const CVec2 *)spr;
+    SFeGrid *g = (SFeGrid *)ctx;
+    SFeGridView *view = g->view;
+    CVec2 pos, start;
+    pos = start = (*p - view->origin) / view->scale;
+    int base = 0;
+    int rows = g->layout->rows;
+    int cols = g->layout->cols;
+    CVec2 size;
+    for (int r = 0; r < rows; r++) {
+        pos.x = start.x;
+        float x = pos.x;
+        pos.y = g->layout->rowv[r].offset + pos.y;
+        for (int c = 0; c < cols; c++) {
+            pos.x = g->layout->colv[c].offset + x;
+            size.x = g->layout->colv[c].extent;
+            size.y = g->layout->rowv[r].extent;
+            SFeGridCell *cell = &g->layout->cells[base + c];
+            if (cell->draw)
+                cell->draw(&pos, &size, g->layout->arg, g->view, cell->cellArg);
+            x = g->layout->colv[c].extent + pos.x;
+        }
+        base += cols;
+        pos.y = g->layout->rowv[r].extent + pos.y;
+    }
+}
+
 #include "frontend/fetextpos.h"
 
 // Laid-out text of a text sprite (kept at CFeSpriteDef +0x30): per-line and per-column metrics.

@@ -380,6 +380,41 @@ void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx)
     DrawFeColouredQuad(q, &origin, 4, cols);
 }
 
+static __forceinline CVec4 FeBytesToVec4(const unsigned char *b)
+{
+    CVec4 v;
+    v.x = (float)b[0];
+    v.y = (float)b[1];
+    v.z = (float)b[2];
+    v.w = (float)b[3];
+    return v;
+}
+
+// FUNCTION: 0x001c61a0 (NONMATCHING same scheduling cause as 0x1C6020: the original loads the first byte colour into XMM1 after its fourth conversion and kByteScale into XMM3 first; corners, colour order (L,R,L,R) and call match; tried: inline conversions, FeBytesToVec4 helper)
+// The same two-tone rectangle with the colours interleaved (left, right, left, right per corner order).
+void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx)
+{
+    const unsigned char *bytes = (const unsigned char *)ctx;
+    CVec4 left = FeBytesToVec4(bytes);
+    CVec4 right = FeBytesToVec4(bytes + 4);
+    CVec4 cols[4];
+    CVec4 lc = left * spr->colour * kByteScale;
+    CVec4 rc = right * spr->colour * kByteScale;
+    cols[0] = lc;
+    cols[1] = rc;
+    cols[2] = lc;
+    cols[3] = rc;
+    CVec2 q[4];
+    q[0] = spr->pos;
+    q[3] = spr->size + spr->pos;
+    q[1].x = q[3].x;
+    q[1].y = q[0].y;
+    q[2].x = q[0].x;
+    q[2].y = q[3].y;
+    CVec2 origin(0.0f, 0.0f);
+    DrawFeColouredQuad(q, &origin, 4, cols);
+}
+
 // FUNCTION: 0x001c6500 (NONMATCHING frame, slots and flow match; only mulss operand order differs: the original has pos.y = parent*node and size.x/y = node*parent where ours has node*parent for pos.y and parent*node for size.x; tried: tint named/inline, colour operand order (parent first matches the movaps loads), size operand order, CFeSpriteDef vs 0x20-byte SFeRect local (frame size))
 // Draws every sprite node of a pool record: the node's rectangle and colour are resolved against its
 // parent's saved rectangle (pos * size + origin, colour * colour clamped to white) into a local
@@ -587,6 +622,38 @@ extern int g_2dModeTab2[];              // 0x004A1B00
 extern int g_2dModeTab3[];              // 0x004A1B34
 extern int g_rsQueuedTab[];             // 0x0075DB80 + id * 4
 extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
+
+// The 2D library's vertex shader (declaration at 0x3A7C14, microcode at 0x3F7B18) and its handle (0x4A1B94).
+extern const unsigned long g_2dVSDecl[];        // 0x003A7C14
+extern const unsigned long g_2dVSProgram[];     // 0x003F7B18
+extern unsigned long       g_2dVSHandle;        // 0x004A1B94
+
+// FUNCTION: 0x001c7150
+// Creates the 2D vertex shader and fills the 2D library's render-state tables with their defaults
+// (blend factors, texture-filter flags, ...; the value tables are indexed by mode / primitive / state id).
+void Init2DState()
+{
+    D3DDevice_CreateVertexShader(g_2dVSDecl, g_2dVSProgram, &g_2dVSHandle, 0);
+    g_2dPrim = 10;
+    g_2dModeTab0[0] = 0x302; g_2dModeTab0[1] = 0x302; g_2dModeTab0[2] = 0x302; g_2dModeTab0[3] = 1;
+    g_2dModeTab0[4] = 0x304; g_2dModeTab0[5] = 0x304; g_2dModeTab0[6] = 0x304; g_2dModeTab0[7] = 1;
+    g_2dModeTab1[0] = 0x303; g_2dModeTab1[1] = 1;     g_2dModeTab1[2] = 1;     g_2dModeTab1[3] = 0;
+    g_2dModeTab1[4] = 0x305; g_2dModeTab1[5] = 1;     g_2dModeTab1[6] = 1;     g_2dModeTab1[7] = 0;
+    g_2dModeTab2[0] = 0x8006; g_2dModeTab2[1] = 0x8006; g_2dModeTab2[2] = 0x800B; g_2dModeTab2[3] = 0x8006;
+    g_2dModeTab2[4] = 0x8006; g_2dModeTab2[5] = 0x8006; g_2dModeTab2[6] = 0x800B; g_2dModeTab2[7] = 0x8006;
+    for (int i = 0; i < 7; i++)
+        g_2dModeTab3[i] = 0x10101;
+    g_2dModeTab3[7] = 0x1000000;
+    g_2dStateBTab[0] = 2;
+    g_2dStateBTab[1] = 1;
+    g_2dStateATab0[0] = 3; g_2dStateATab0[1] = 1; g_2dStateATab0[2] = 3; g_2dStateATab0[3] = 1;
+    g_2dStateATab1[0] = 3; g_2dStateATab1[1] = 1; g_2dStateATab1[2] = 1; g_2dStateATab1[3] = 3;
+    g_2dBatchCount = 0;
+    g_2dTexture = 0;
+    float *vs = (float *)g_2dVSConst;
+    for (int i = 0; i < 8; i++)
+        vs[i] = 0.0f;
+}
 
 // FUNCTION: 0x001c82e0
 // Selects 2D mode (esi = mode): queues render states 0x3E, 0x3F, 0x4A and 0x43 with the mode's table values.
