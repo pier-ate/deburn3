@@ -1,6 +1,7 @@
 // Harness driver for src/cg1/math/math_001.cpp.
 #include "cg1/math_001.h"
 #include "cg1/spheretree.h"
+#include "score/scoregate.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"
@@ -67,6 +68,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 8: g_sink = SlabClip(&out[0].x, &out[1].x, tri[0].x, tri[1].x, tri[2].x, tri[3].x); break;
     case 9: g_sink = ClipPolyToPlanes(out, tri, 3, planes, &out[1]); break;
     case 10: g_sink = SphereInFrustum(&tri[0], (const CFrustumPlanes *)planes); break;
+    case 11: g_sink = SegmentHitsSphere((const CMoveSegment *)tri, &out[0]); break;
     case 6: g_sink = SphereTouchesBox(aabb, &tri[0]); break;
     }
 }

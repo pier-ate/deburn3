@@ -56,17 +56,18 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 }
 PIN_FUNC(RwXbDrawWithState);
 
-// 0x1C63A0: acc=EAX, rec=ESI
-static volatile int g_ret;
-int Step2DPool(int acc, CFeHeapLayer *rec)
+// 0x34E1B0 D3DDevice_SetScissors (stdcall, three stack arguments; non-LTCG library function)
+static const void *volatile g_scissorSink;
+extern "C" void __stdcall D3DDevice_SetScissors(DWORD count, BOOL exclusive, const D3DRECT *rects)
 {
-    g_sink = acc;
+    g_scissorSink = rects;
     g_hook();
-    g_sink = rec->mode;
-    g_hook();
-    rec->mode = 1;
-    return g_ret;
+    return;
 }
+PIN_FUNC(D3DDevice_SetScissors);
+static volatile int g_ret;
+void Set2DScissor(const CVec2 *lo, const CVec2 *hi);
+int Step2DPool(int acc, CFeHeapLayer *rec);
 // 0x1C6500: rec=EAX
 void Draw2DPool(CFeHeapLayer *rec)
 {
@@ -149,6 +150,12 @@ static __declspec(noinline) void DrawRectsAligned(CVec4 *col, const CVec2 *origi
     Draw2DRects(g_2dCorners, (const C2DColour *)col, origin, count, g_2dUVs);
 }
 
+static __declspec(noinline) void FlatRectsAligned(const CVec2 *rects, const CVec4 *col, const CVec2 *origin, int count)
+{
+    ALIGN_PROVIDER();
+    Draw2DFlatRects(rects, col, origin, count);
+}
+
 static __declspec(noinline) void GradientAligned(const CVec4 *c0, CFeSpriteDef *spr, const CVec2 *v2, const CVec4 *c1, int style)
 {
     ALIGN_PROVIDER();
@@ -182,6 +189,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 20: HudBeginBatch(); break;
     case 19: Draw2DTriangles(count, col, v2, v2 + 1, v2 + 2); break;
     case 13: Set2DPrimitive(count); break;
+    case 21: Set2DScissor(v2 + 1, v2); break;
+    case 22: g_sink = Step2DPool(count, rec); break;
+    case 23: FlatRectsAligned(g_2dCorners, col, v2, count); break;
     case 11: spr->SetupScaledRect(v2, v2 + 1, v2 + 2, (int)x, (int)y, count); break;
     }
 }

@@ -3596,3 +3596,6 @@ address,name,kind,convention,confidence,source,notes
 0x000D1660,C_vt_003AB538::Func_D1660,function,thiscall(this=edi; 2 stack; ret 8),low,p128_fe,message box poll returns choice (0/1/12)
 0x000E32F0,C_vt_003AB588::MoveBar,function,thiscall(this=eax; float on stack; ret 4),medium,p128_fe,slides highlight bar via CFeSpriteSetup::SetupBar
 0x0044CAA8,g_saveJob,data,,medium,p128_fe,CSaveJob passed as this (EDX) to StartSlot
+0x001C8510,Set2DScissor,function,custom(eax=hi;ecx=lo),medium,p130_cg1,clips the (lo,hi) rectangle to g_2dViewport and calls D3DDevice_SetScissors; sets g_2dModeB 1 (scissor) or 2 (empty)
+0x001C1060,FeWrapLine,function,custom(ecx=cursor;edx=text;edi=font;xmm3=scale;stack next flag;ret8),low,p130_cg1,finds the end of the text line starting at text (not decompiled)
+0x001B1050,TriangleBoxTest,function,custom(ecx edx edi + 2 stack),low,p130_cg1,called by 0x1B2940 per triangle; not decompiled

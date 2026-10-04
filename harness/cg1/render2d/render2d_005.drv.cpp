@@ -103,32 +103,29 @@ void CPool::Init(int align, int size, int count, const void *init, void *memory)
     g_ret = t;
     m_stride = (int)this;
 }
-// 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
 static float g_tcF, g_tcF2;
-static volatile int g_tcSink[16];
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
-                                const unsigned short *text, const void *params, int a, int b)
+// 0x1C1060 FeWrapLine: cursor=ECX, text=EDX, font=EDI, scale=XMM3, next and flag on the stack (ret 8).
+static volatile int g_wrapSink[8];
+static void (*volatile g_fpWrap)();
+static __declspec(noinline) void __fastcall WrapSink(int a, int b) { g_wrapSink[0] = a; g_wrapSink[1] = b; }
+void *volatile g_wrapSinkPin[] = { (void *)&WrapSink };
+void __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
+                          const unsigned short **next, bool flag)
 {
-    g_tcF = height;
+    CONV_STACK(next);
+    CONV_STACK(flag);
+    WrapSink((int)cursor, (int)text);
+    int t = g_wrapSink[6];
+    g_tcF = scale;
+    XmmBusy3();
+    g_tcF2 = scale;
+    g_fpWrap();
+    g_wrapSink[3] = (int)font;
+    g_wrapSink[4] = (int)font + t;
+    g_wrapSink[7] = t;
+    g_wrapSink[6] = t + 1;
     XmmBusy6();
-    g_tcF2 = height;
-    CONV_STACK(pos);
-    CONV_STACK(pivot);
-    CONV_STACK(fade);
-    CONV_STACK(text);
-    CONV_STACK(params);
-    CONV_STACK(a);
-    CONV_STACK(b);
-    ALIGN_NEED();
-    char *p = (char *)this;
-    g_tcSink[10] = p[8];
-    g_fp();
-    g_tcSink[14] = p[10];
-    g_tcSink[12] = p[11];
-    g_tcSink[13] = *(int *)this;
-    g_tcSink[11] = p[9];
-    g_tcSink[1] = (int)pos; g_tcSink[2] = (int)pivot; g_tcSink[3] = (int)fade; g_tcSink[4] = (int)text;
-    g_tcSink[5] = (int)params; g_tcSink[6] = a; g_tcSink[7] = b;
+    *next = (const unsigned short *)g_wrapSink[5];
 }
 
 // 0x1C35B0 draw callback (address taken) and 0x1C4A60 (sprite=ESI, caller-pop; 8-aligned frame).

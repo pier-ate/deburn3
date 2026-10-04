@@ -608,3 +608,48 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
     }
     *out = spr.size;
 }
+
+// ---- 0x001C2790 text box set-up ---------------------------------------------------------------
+// 0x001C1060 (not decompiled; cursor=ECX, text=EDX, font=EDI, scale=XMM3, then next and flag on the
+// stack, ret 8): finds where the line that starts at `text` ends.
+void __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
+                          const unsigned short **next, bool flag);
+
+struct CFeTextBoxLayout                 // the 0x571DA0 block's tail (CFeTextBoxParams)
+{
+    CVec2  offset;                      // +0x00
+    float  size;                        // +0x08
+    float  scale;                       // +0x0C
+    CFont *font;                        // +0x10
+};
+
+// FUNCTION: 0x001c2790 ?SetupTextBox@CFeSpriteDef@@ (NONMATCHING this=ESI now matches but height arrives on the stack (original XMM6; ret 0x20 vs 0x1c) with the FeWrapLine 0x1C1060 stand-in (ECX/EDX/EDI/XMM3 reproduced, XmmBusy6 clobber) in the driver; the body also loads/stores in other order; tried: bool flag, local boxH/scale order, stand-in clobbers XmmBusy3/6 and g_fp vs known noinline sink)
+// Lays `text` out in the box: counts the wrapped lines to get the box height, then fills in the sprite.
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+                                const unsigned short *text, const void *params, int a, int b)
+{
+    const CFeTextBoxLayout *p = (const CFeTextBoxLayout *)params;
+    float boxH = 0.0f - p->scale;
+    float scale = height / p->size;
+    const unsigned short *cursor = text;
+    const unsigned short *next;
+    do {
+        bool full = (a & 0x64) == 0x64;
+        FeWrapLine(&cursor, cursor, p->font, scale, &next, full);
+        if (cursor == next)
+            break;
+        boxH = (p->scale + p->size) + boxH;
+        cursor = next;
+    } while (*next != 0);
+    m_28 = (int)text;
+    invSize.y = 1.0f / boxH;
+    *(const void **)&m_2C = params;
+    *(float *)((char *)this + 0x34) = scale;
+    invSize.x = 1.0f / height;
+    *(int *)((char *)this + 0x30) = a;
+    CVec2 t(pivot->x * height, pivot->y * boxH);
+    this->pos = CVec2(pos->x - t.x, pos->y - t.y);
+    this->size = CVec2(height, boxH);
+    colour = *(const CVec4 *)fade;
+    draw = g_2dTextDraw[b];
+}

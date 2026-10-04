@@ -149,6 +149,7 @@ extern int g_2dStateBTab[];             // 0x004A1B54
 void Set2DMode(int mode);                       // 0x001C82E0 (mode=ESI)
 
 int  Step2DPool(int acc, CFeHeapLayer *rec);    // 0x001C63A0 (acc=EAX, rec=ESI)
+void Set2DScissor(const CVec2 *lo, const CVec2 *hi);   // 0x001C8510 (hi=EAX, lo=ECX)
 void Draw2DPool(CFeHeapLayer *rec);             // 0x001C6500 (rec=EAX)
 
 int InitPoolView2D(int size, int layers, CSpriteView *view);   // 0x001C17F0 (size=EAX, layers=ECX, view=EDX)
@@ -612,4 +613,107 @@ void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const C
         g_2dBatchCount = used;
         remaining -= n;
     } while (remaining > 0);
+}
+
+// Sets the scissor rectangle from the (lo, hi) corners, clipped to the viewport; an empty or
+// off-screen rectangle disables drawing (mode 2). hi=EAX, lo=ECX.
+// FUNCTION: 0x001c8510 (NONMATCHING cmov clamps match the original but it spills y0/y1 to [esp+0x10/0x14] and a zero to [esp+0x18] (x0 in EAX, x1 in EDX) while mine keeps them in EBX/EDI/ESI/EBP; tried: ternary clamps, MaxI/MinI helpers, if-assign clamps with a zero local, swapped decl (lo,hi) for the EAX/ECX roles, hi-first evaluation order)
+void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
+{
+    if (g_2dBatchCount > 0)
+        Flush2D();
+    int x0 = (int)(lo->x + 0.5f);
+    int x1 = (int)(hi->x - 0.5f);
+    int y0 = (int)(lo->y + 0.5f);
+    int y1 = (int)(hi->y - 0.5f);
+    int vpW = g_2dViewport.Width;
+    int vpH = g_2dViewport.Height;
+    if (x0 < vpW && x1 > 0 && y0 < vpH && y1 > 0) {
+        int zero = 0;
+        int left = x0;
+        if (left < 0)
+            left = zero;
+        int right = vpW;
+        if (x1 <= vpW)
+            right = x1;
+        int top = 0;
+        if (y0 >= 0)
+            top = y0;
+        int bottom = vpH;
+        if (y1 <= vpH)
+            bottom = y1;
+        if (left != right && top != bottom) {
+            D3DRECT r;
+            r.x1 = g_2dViewport.X + left;
+            r.y1 = g_2dViewport.Y + top;
+            r.x2 = g_2dViewport.X + right;
+            r.y2 = g_2dViewport.Y + bottom;
+            D3DDevice_SetScissors(1, FALSE, &r);
+            g_2dModeB = 1;
+            return;
+        }
+        g_2dModeB = 2;
+        D3DDevice_SetScissors(0, FALSE, NULL);
+        return;
+    }
+    D3DDevice_SetScissors(0, FALSE, NULL);
+    g_2dModeB = 2;
+}
+
+// Layer clip node: pos at +0x20, size at +0x28.
+struct SClipNode { char pad[0x20]; CVec2 pos; CVec2 size; };
+// FUNCTION: 0x001c63a0 Step2DPool (NONMATCHING acc arrives in ECX (original EAX; cmp ecx,eax already matches) and the body keeps min/max operands in other slots, the original copies the CVec2 temporaries through ecx/edx; tried: decl order (rec,acc), acc-first compare, size+pos vs pos+size, min/max inline expressions)
+// Applies the layer's clip rectangle (rec->m_0C) as the scissor when it differs from the previous
+// layer's (acc); returns the layer's clip.
+int Step2DPool(int acc, CFeHeapLayer *rec)
+{
+    SClipNode *clip = (SClipNode *)rec->m_0C;
+    if ((SClipNode *)acc != clip) {
+        if (clip) {
+            CVec2 end = clip->size + clip->pos;
+            CVec2 lo(MinF(clip->pos.x, end.x), MinF(clip->pos.y, end.y));
+            clip = (SClipNode *)rec->m_0C;
+            CVec2 hi(MaxF(clip->pos.x, end.x), MaxF(clip->pos.y, end.y));
+            Set2DScissor(&lo, &hi);
+        } else if (g_2dModeB) {
+            if (g_2dBatchCount > 0)
+                Flush2D();
+            D3DDevice_SetScissors(0, FALSE, NULL);
+            g_2dModeB = 0;
+        }
+    }
+    return rec->m_0C;
+}
+
+// Queues `count` untextured axis-aligned rectangles, rects[2i]/[2i+1] offset by origin.
+// FUNCTION: 0x001c75c0 Draw2DFlatRects (NONMATCHING prologue to the first MinU matches; the original enters the loop head by jmp with the batch count in EDX, n in ESI and writes vertices through two pointers (v and v+0x34) with ebx = origin; mine hoists the first n test and uses one base; tried: while-count loop, used-local with reload in loop, pointer-walk rects++ )
+void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count)
+{
+    CONV_STACK(origin);
+    CONV_STACK(count);
+    if (g_2dModeB == 2)
+        return;
+    unsigned argb = Pack2DColour(colour);
+    Set2DPrimitive(1);
+    unsigned used = g_2dBatchCount;
+    int n = MinU(count, (256 - used) >> 2);
+    do {
+        used = g_2dBatchCount;
+        if (n <= 0) {
+            Flush2D();
+            n = MinU(count, 0x40);
+            used = g_2dBatchCount;
+        }
+        C2DVertex *v = &g_2dVerts[used];
+        count -= n;
+        g_2dBatchCount = used + n * 4;
+        do {
+            v[0].pos = *origin + *rects++; v[0].colour = argb;
+            v[2].pos = *origin + *rects++; v[2].colour = argb;
+            v[1].pos.x = v[0].pos.x; v[1].pos.y = v[2].pos.y; v[1].colour = argb;
+            v[3].pos.x = v[2].pos.x; v[3].pos.y = v[0].pos.y; v[3].colour = argb;
+            v += 4;
+            n--;
+        } while (n > 0);
+    } while (count > 0);
 }
