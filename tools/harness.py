@@ -428,6 +428,8 @@ def main():
         if name is None:
             sys.exit(f"--score: no target at {want:#x}")
         cand = [s for s in syms if name in s]
+        if len(cand) > 1 and name in syms:
+            cand = [name]
         if len(cand) != 1:
             sys.exit(f"--score: {want:#x} {name}: symbol {'not found' if not cand else 'ambiguous'}")
         sva = syms[cand[0]]
@@ -451,6 +453,8 @@ def main():
     for va_s, name in targets:
         va = int(va_s, 16)
         cand = [s for s in syms if name in s]
+        if len(cand) > 1 and name in syms:     # an exact name wins over longer names that contain it
+            cand = [name]                       # (_DirtyMemFree vs _DirtyMemFreeEx-style neighbours)
         if len(cand) != 1:
             print(f"  {va:#010x} {name}: symbol {'not found' if not cand else 'ambiguous: ' + str(cand)}")
             continue

@@ -761,11 +761,6 @@ void LobbyNewCallback(LobbyApiRefT *lobby, int event, void *user)
 
 // FUNCTION: 0x001bb4b0
 // Slot 17 (this=ECX, ret 0xC): reports one list entry to a callback, then returns the request status.
-// Harness MATCH (r2_cg1), but it needs include/cg1/lobbyclient.h's slot 17 changed from
-// `virtual void Vfn17();` to `virtual int Vfn17(int index, PlayerListCb cb, void *ctx);` with
-//   typedef void (*PlayerListCb)(const char *name, int id, bool self, int, int, int, const char *, int, void *user);
-// declared before the class. Disabled until the header owner applies that.
-#if 0
 int CLobbyClient::Vfn17(int index, PlayerListCb cb, void *ctx)
 {
     if (!m_connected) {
@@ -778,7 +773,6 @@ int CLobbyClient::Vfn17(int index, PlayerListCb cb, void *ctx)
     }
     return GetRequestStatus();
 }
-#endif
 
 // ---- r3_cg1 ----
 

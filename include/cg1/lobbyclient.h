@@ -139,6 +139,9 @@ struct SLobbyGameParams
     int         m_leaveArg;             // +0x24
 };
 
+
+typedef LobbyPlayerListCb PlayerListCb;   // slot 17 reports one entry with the same callback as ListPlayers
+
 class CLobbyClient
 {
 public:
@@ -152,7 +155,9 @@ public:
     virtual int  Logout();              // slot 9, 0x1BAA40
     virtual void Vfn10(); virtual void Vfn11();
     virtual void Vfn12(); virtual void Vfn13(); virtual void Vfn14(); virtual void Vfn15();
-    virtual void Vfn16(); virtual void Vfn17(); virtual void Vfn18(); virtual void Vfn19();
+    virtual void Vfn16();
+    virtual int  Vfn17(int index, PlayerListCb cb, void *ctx);  // slot 17, 0x1BB4B0 (ret 0xC): one list entry to cb
+    virtual void Vfn18(); virtual void Vfn19();
     virtual int  AbortRequest();        // slot 20, 0x1BB910
     virtual int  GetErrorText(char *out);   // slot 21, 0x1BBB30 (ret 4)
     virtual int  GetRequestStatus2(int a, int b);   // slot 22, 0x1BBB60 (ret 8)

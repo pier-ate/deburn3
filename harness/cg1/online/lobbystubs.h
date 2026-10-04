@@ -58,9 +58,10 @@ void LobbyGameCallback(LobbyApiRefT *lobby, int event, void *user) { g_lib(event
 #define LOBBY_V(n) void CLobbyClient::Vfn##n() { g_lib(100 + 1##n - 100); }
 LOBBY_V(00) LOBBY_V(01) LOBBY_V(02) LOBBY_V(04) LOBBY_V(05) LOBBY_V(06) LOBBY_V(07) LOBBY_V(08)
 LOBBY_V(09) LOBBY_V(10) LOBBY_V(11) LOBBY_V(12) LOBBY_V(13) LOBBY_V(14) LOBBY_V(15) LOBBY_V(16)
-LOBBY_V(17) LOBBY_V(18) LOBBY_V(19) LOBBY_V(20) LOBBY_V(21) LOBBY_V(22) LOBBY_V(23) LOBBY_V(24)
+LOBBY_V(18) LOBBY_V(19) LOBBY_V(20) LOBBY_V(21) LOBBY_V(22) LOBBY_V(23) LOBBY_V(24)
 LOBBY_V(25) LOBBY_V(26) LOBBY_V(27) LOBBY_V(28) LOBBY_V(29) LOBBY_V(31) LOBBY_V(32) LOBBY_V(33)
 LOBBY_V(34) LOBBY_V(35) LOBBY_V(36) LOBBY_V(37) LOBBY_V(38) LOBBY_V(39) LOBBY_V(40)
+int  CLobbyClient::Vfn17(int index, PlayerListCb cb, void *ctx) { g_lib(117 + index); return (int)cb + (int)ctx; }
 int  CLobbyClient::GetRequestStatus() { return m_error ? m_error : m_busy; }
 int  CLobbyClient::GetHostPlayerId() { return m_resultCount; }
 bool CLobbyClient::IsGameOwner() { return strcmp(m_game->m_owner, m_userName) == 0; }
