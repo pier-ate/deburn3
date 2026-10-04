@@ -1,6 +1,6 @@
 """Whole-program LTCG build of all decompiled game source, diffed against the original.
 
-usage: python tools/ltcgfull.py [--show-diffs] [--jobs N]
+usage: python tools/ltcgfull.py [--show-diffs] [--jobs N] [--reuse | --relink] [--no-export]
 
 Compiles every src/**/*.cpp with the game flags (no harness drivers, no stand-ins), links them all
 into one image with /LTCG, and compares every `// FUNCTION:` annotated function with the original,
@@ -14,13 +14,20 @@ count rises with coverage. Neither this nor the harness proves byte-identity; on
 link's SHA-1 does.
 
 Unresolved references (undecompiled code) are allowed with /FORCE:UNRESOLVED, and duplicate
-definitions (per-TU header-inline copies, temporary duplicates) with /FORCE:MULTIPLE.
+definitions (per-TU header-inline copies, temporary duplicates) with /FORCE:MULTIPLE. Unresolved references all
+land on the image base, so they are wildcards in the address-mapping check. The link runs twice: the second
+/EXPORTs every decompiled function the original takes the address of (vtable slots, callbacks), standing in for
+vtables and tables that aren't decompiled yet. Causes of the remaining gap: docs/research/ltcgfull-gap.md.
+
+    --reuse   re-compare the last build      --relink   relink the last objects (no compile)
+    --no-export   skip the address-taken /EXPORTs (see export_names)
 """
 import argparse
 import concurrent.futures
 import glob
 import json
 import os
+import re
 import shlex
 import sys
 
@@ -34,9 +41,13 @@ FLAGS = "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL"
 OUT = os.path.join(ROOT, "build", "ltcgfull")
 
 
-def compile_one(src):
+def _obj_path(src):
     rel = os.path.relpath(src, os.path.join(ROOT, "src"))
-    obj = os.path.join(OUT, "obj", os.path.splitext(rel)[0].replace(os.sep, "__").replace("/", "__") + ".obj")
+    return os.path.join(OUT, "obj", os.path.splitext(rel)[0].replace(os.sep, "__").replace("/", "__") + ".obj")
+
+
+def compile_one(src):
+    obj = _obj_path(src)
     os.makedirs(os.path.dirname(obj), exist_ok=True)
     r = xdk.run("cl", ["/nologo", "/c", *shlex.split(FLAGS), "/D_XBOX", "/DNDEBUG",
                        f"/I{os.path.join(ROOT, 'include')}", src, f"/Fo{obj}"], capture_output=True, text=True)
@@ -47,18 +58,96 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--show-diffs", action="store_true")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    ap.add_argument("--reuse", action="store_true", help="skip compile and link; re-compare the last build")
+    ap.add_argument("--relink", action="store_true", help="skip compile; relink the last objects and compare")
+    ap.add_argument("--no-export", dest="export", action="store_false",
+                    help="don't /EXPORT the decompiled functions the original takes the address of (see export_names)")
     a = ap.parse_args()
     srcs = sorted(glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True))
     objs, failed = [], []
-    with concurrent.futures.ThreadPoolExecutor(a.jobs) as ex:
-        for src, obj, err in ex.map(compile_one, srcs):
-            if err:
-                failed.append((src, err.strip().splitlines()[-1]))
-            else:
-                objs.append((src, obj))
-    for src, err in failed:
-        print(f"  compile error, skipped: {os.path.relpath(src, ROOT)}: {err}")
+    if a.reuse or a.relink:
+        objs = [(s, _obj_path(s)) for s in srcs if os.path.exists(_obj_path(s))]
+    else:
+        with concurrent.futures.ThreadPoolExecutor(a.jobs) as ex:
+            for src, obj, err in ex.map(compile_one, srcs):
+                if err:
+                    failed.append((src, err.strip().splitlines()[-1]))
+                else:
+                    objs.append((src, obj))
+        for src, err in failed:
+            print(f"  compile error, skipped: {os.path.relpath(src, ROOT)}: {err}")
+    if not a.reuse:
+        link(objs, [])
+        if a.export:
+            exports = export_names(objs)
+            print(f"  relinking with {len(exports)} address-taken decompiled functions exported")
+            link(objs, exports)
+    compare_all(a, objs, failed)
 
+
+def export_names(objs):
+    """Map symbols of decompiled functions whose address the original takes: vtable slots (config/vtable_slots.csv)
+    and function pointers elsewhere in the image (callbacks, handler tables; see address_taken).
+    In the game they are address-taken, so LTCG keeps them standard (thiscall/cdecl/stdcall, args on the stack). Here
+    a class's vtable only exists once its constructor is decompiled, and a callback table once its owner is; without
+    them LTCG sees an uncalled, non-address-taken function and gives it a custom register convention (esc12: e.g.
+    OnMessage's first argument moves from [esp+4] to ECX). Exporting the symbol makes it externally visible, which
+    keeps the standard convention, as the vtable or table would."""
+    syms = harness.map_symbols(os.path.join(OUT, "game.map"))
+    objof = map_objects(os.path.join(OUT, "game.map"))
+    targets = [(src, int(va_s, 16), name) for src, _ in objs for va_s, name in harness.find_targets([src])]
+    taken = address_taken({va for _, va, _ in targets})
+    out = []
+    for src, va, name in targets:
+        if va in taken:
+            cand = _pick(syms, objof, name, src)
+            if len(cand) == 1:
+                out.append(cand[0])
+    return sorted(set(out))
+
+
+def address_taken(vas):
+    """The subset of `vas` whose address the original image holds: a vtable slot, a 4-byte-aligned dword in a
+    non-code section, or an imm32 operand of a decoded instruction in code of push or mov (push offset, mov reg/mem, offset;
+    not add/lea, whose immediates are often struct offsets that happen to equal a function address)."""
+    out = set()
+    for line in open(os.path.join(ROOT, "config", "vtable_slots.csv")).read().splitlines()[1:]:
+        f = line.split(",")
+        if len(f) >= 3 and f[2].startswith("0x"):
+            out.add(int(f[2], 16))
+    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    for sec in x.sections:
+        b = x.d[sec["raw"]:sec["raw"] + sec["rsize"]]
+        code = sec["flags"] & 4   # executable
+        for va in vas - out:
+            k, i = va.to_bytes(4, "little"), b.find(va.to_bytes(4, "little"))
+            while i >= 0:
+                if (not code and i % 4 == 0) or (code and _imm_at(b, sec["va"], i, va)):
+                    out.add(va)
+                    break
+                i = b.find(k, i + 1)
+    return out & vas
+
+
+def _imm_at(b, sec_va, i, value):
+    """Is b[i:i+4] the trailing imm32 operand (not a displacement) of an instruction starting at most 7 bytes earlier?"""
+    for st in range(max(0, i - 7), i):
+        for ins in harness.md.disasm(b[st:i + 4], sec_va + st, 1):
+            if ins.address + ins.size == sec_va + i + 4 and ins.mnemonic in ("push", "mov") and any(
+                    o.type == harness.capstone.x86.X86_OP_IMM and o.imm == value for o in ins.operands):
+                return True
+    return False
+
+
+def _pick(syms, objof, name, src):
+    cand = [s for s in syms if name in s]
+    if len(cand) > 1:   # same name in several TUs (overloads, header inlines): prefer this TU's own copy
+        own = [s for s in cand if objof.get(s) == os.path.basename(_obj_path(src))]
+        cand = own or cand
+    return cand
+
+
+def link(objs, exports):
     # Minimal CRT stubs (as in tools/harness.py), in a .lib so real definitions win.
     support = os.path.join(OUT, "support.lib")
     stub_c = os.path.join(OUT, "stubs.c")
@@ -69,13 +158,23 @@ def main():
     xdk.run("lib", ["/nologo", f"/OUT:{support}", stub_obj], capture_output=True, text=True)
 
     dll, mapf = os.path.join(OUT, "game.dll"), os.path.join(OUT, "game.map")
+    if os.path.exists(dll):
+        os.remove(dll)
     rsp = os.path.join(OUT, "link.rsp")
-    open(rsp, "w").write("\n".join(f'"{o}"' for _, o in objs) + f'\n"{support}"\n')
+    open(rsp, "w").write("\n".join(f'"{o}"' for _, o in objs) + f'\n"{support}"\n'
+                         # (/EXPORT takes C names undecorated: the linker adds the leading underscore back)
+                         + "".join(f"/EXPORT:{e[1:] if e.startswith('_') else e}\n" for e in exports))
     r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:NOREF", "/LTCG",
                          "/FORCE:UNRESOLVED", "/FORCE:MULTIPLE", f"/MAP:{mapf}", f"/OUT:{dll}", f"@{rsp}"],
                 capture_output=True, text=True)
+    # the unresolved-symbol warnings (LNK2001/2019) list undecompiled callees and declaration/definition mismatches
+    open(os.path.join(OUT, "link.log"), "w").write(r.stdout + r.stderr)
     if not os.path.exists(dll):
-        sys.exit("link failed:\n" + (r.stdout + r.stderr)[-3000:])
+        sys.exit("link failed:\n" +(r.stdout + r.stderr)[-3000:])
+
+
+def compare_all(a, objs, failed):
+    dll, mapf = os.path.join(OUT, "game.dll"), os.path.join(OUT, "game.map")
 
     base, tva, text = harness.pe_text(dll)
     syms = harness.map_symbols(mapf)
@@ -84,6 +183,10 @@ def main():
     new_starts = sorted(set(syms.values()))
     orig_img = (orig.base, orig.base + orig.hdr["size_image"])
     new_img = (base, base + 0x1000000)
+    # /FORCE:UNRESOLVED resolves every missing symbol to RVA 0, i.e. the image base (plus any field offset), so all
+    # unresolved references share one address and used to fail the 1:1 mapping check (esc12: 239 false losses).
+    unresolved = (base, base + 0x1000)
+    objof = map_objects(mapf)
 
     per_file, total, matched = {}, 0, 0
     for src, _ in objs:
@@ -91,7 +194,7 @@ def main():
         res = {}
         for va_s, name in harness.find_targets([src]):
             va = int(va_s, 16)
-            cand = [s for s in syms if name in s]
+            cand = _pick(syms, objof, name, src)
             if len(cand) != 1:
                 res[va_s] = "not emitted" if not cand else "ambiguous"
                 continue
@@ -100,8 +203,8 @@ def main():
             n_end = next((v for v in new_starts if v > sva), None)
             o = harness.func_insns(orig.read_va(va, 4096), va, o_end)
             n = harness.func_insns(text[sva - tva:], sva, n_end)
-            ok = harness.compare(o, n, orig_img, new_img, a.show_diffs) if a.show_diffs else \
-                _quiet_compare(o, n, orig_img, new_img)
+            ok = harness.compare(o, n, orig_img, new_img, a.show_diffs, unresolved) if a.show_diffs \
+                else _quiet_compare(o, n, orig_img, new_img, unresolved)
             res[va_s] = "MATCH" if ok else "differs"
         if res:
             per_file[rel] = res
@@ -115,11 +218,21 @@ def main():
               indent=1)
 
 
-def _quiet_compare(o, n, orig_img, new_img):
+def _quiet_compare(o, n, orig_img, new_img, unresolved):
     import contextlib
     import io
     with contextlib.redirect_stdout(io.StringIO()):
-        return harness.compare(o, n, orig_img, new_img, False)
+        return harness.compare(o, n, orig_img, new_img, False, unresolved)
+
+
+def map_objects(mapf):
+    """Map symbol -> object file name (the map's Lib:Object column)."""
+    out = {}
+    for line in open(mapf, errors="replace"):
+        m = re.match(r"\s*[0-9a-f]{4}:[0-9a-f]{8}\s+(\S+)\s+[0-9a-f]{8}\s+(?:f\s+)?(?:i\s+)?(\S+)\s*$", line)
+        if m:
+            out[m.group(1)] = m.group(2)
+    return out
 
 
 if __name__ == "__main__":

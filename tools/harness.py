@@ -274,13 +274,17 @@ def mapping_conflicts(pairs):
     return fatal, notes
 
 
-def compare(orig_ins, new_ins, orig_img, new_img, show):
+def compare(orig_ins, new_ins, orig_img, new_img, show, unresolved=None):
+    """`unresolved` (lo, hi): new-side addresses that are /FORCE:UNRESOLVED references (tools/ltcgfull.py). They all
+    land at the image base, so they are wildcards: excluded from the 1:1 address mapping check."""
     o_lo, o_hi = orig_ins[0].address, orig_ins[-1].address + orig_ins[-1].size
     n_lo, n_hi = new_ins[0].address, new_ins[-1].address + new_ins[-1].size
     a = [text(i, o_lo, o_hi) for i in orig_ins]
     b = [text(i, n_lo, n_hi) for i in new_ins]
     pairs = []
     eq = [k < len(a) and k < len(b) and same(a[k], b[k], orig_img, new_img, pairs) for k in range(max(len(a), len(b)))]
+    if unresolved:
+        pairs = [(x, y) for x, y in pairs if not unresolved[0] <= y < unresolved[1]]
     conflicts, fold_notes = mapping_conflicts(pairs)
     mapping_ok = not conflicts
     for n in sorted(set(fold_notes))[:4]:

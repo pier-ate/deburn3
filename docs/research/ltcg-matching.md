@@ -354,6 +354,21 @@ Side findings:
   GlobeDirection: slot=EDI, lon=XMM0, lat stacked). `CMatrix m; m = f();` / `CVec4 r; r = f(); return r;`
   read the result back through the returned pointer as the game does (0xF3000, 0x14C880).
 
+## Whole-program link (ltcgfull) versus harness (esc12)
+
+The full analysis is in `ltcgfull-gap.md`.
+- **Export stands in for address-taking.** An externally visible (`/EXPORT`ed) function keeps the standard
+  convention out of line, like a vtable slot or callback. A virtual function whose vtable isn't emitted (no
+  constructor decompiled), or a callback whose table isn't, otherwise gets a custom register convention because
+  it has no callers. Evidence: `0x168A40` OnMessage@C_vt_003A9C3C, where the first argument moves from `[esp+4]`
+  to ECX. ltcgfull now exports 564 such functions (+216 matches).
+- **Data escape changes code.** `0x27D50` C_vt_003A9280::V01 schedules two global stores differently unless the
+  globals are defined with their real types *and* their addresses escape. Undefined, defined but not escaping, or
+  `/alternatename` storage: all three still differ. An undefined external behaves as non-escaping.
+- **One function, one name across TUs.** A call to a decompiled function under another class view or signature
+  stays unresolved in the whole-program link (47 cases, e.g. `CPadDevice::Reset` versus `CXInputPad::Init`
+  `0x1B5000`). A harness stand-in with the caller's name hides this.
+
 ## Flags (current best guess)
 
 **Settled:** `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS`, `/EH`, `/Op` or `/J` (21 flag sets

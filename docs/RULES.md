@@ -139,6 +139,8 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - A virtual call on a global object is devirtualised unless made through a pointer/base reference (`CLobbyClient *l = &g.m_lobby; l->X()`).
 - Re-read members/globals the original reloads (don't cache in a local); hoist into a local what it computes once.
 
+- ltcgfull (esc12): a function the game reaches only through a vtable or callback must stay standard-convention; ltcgfull `/EXPORT`s them. Call a decompiled function by its one real name and signature, not by a stand-in class view. Define globals with real types and escape their addresses like the game (`ltcgfull-gap.md`).
+
 ## Report
 - `build/reports/<task>.txt`: table `va | size | status | attempts | note`, new rules, split corrections, merge items, symbols.csv rows `0x%08X,name,kind,convention,confidence,source,notes`.
 - `src/` must never include harness headers (`common/...`, stand-ins). ltcgfull and the final build have no `/I harness`. Use `core/conv.h` for CONV_* macros. A non-static function name+signature must be unique across src/ (`python tools/dupsyms.py`).
