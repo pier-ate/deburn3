@@ -3,8 +3,9 @@
 #define CG1_UILIST_H
 
 #include "cg1/raceclock.h"
+#include "core/vec2.h"
 
-struct SUiItem { char m_pad[0x28]; };           // 0x28 bytes each
+struct SUiItem { CVec2 m_pos; char m_pad[0x20]; };    // 0x28 bytes each (8-aligned: the recursive draw keeps two on its EBP frame)
 
 struct SUiItemList
 {
@@ -31,6 +32,10 @@ extern CRaceClock g_uiClock;            // 0x0049FA98
 
 // 0x1C07F0 (cdecl, recursive: keeps the declared convention; not decompiled)
 void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, int a, void *sub, int c, int d);
+// Callees of DrawUiItem, not decompiled yet (placeholder names; item/view/a/state/sub as DrawUiItem's).
+bool UiItemIsLeaf(SUiItem *item, int c);                                            // 0x1C0890 (item=EAX, c on the stack)
+void UiItemDrawLeaf(SUiItem *item, SUiView *view, int a, SUiState *state, void *sub, int d);   // 0x1C0BD0 (item=EAX, view=ECX, a=EDI)
+void UiItemSplit(SUiItem *item, SUiItem *out1, SUiItem *out2);                      // 0x1C09E0 (item=ESI, out1=EDI, out2 on the stack)
 // 0x1C0790 (cdecl, reached through a pointer)
 void UpdateUiList(SUiState *state, SUiView *view);
 

@@ -7,6 +7,9 @@
 #include "render/eatrax.h"
 #include "cg1/twod.h"
 #include "common/align.h"
+#include "common/xmmparam.h"
+#include "cg1/spheretree.h"
+#include "frontend/screenmgr.h"
 // Real d3d8ltcg.lib for D3DDevice_SetPalette (RULES 17).
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 
@@ -16,18 +19,6 @@ static CVec2 *volatile g_feAligned;
 static void DrawStub(CFeSpriteDef *spr, void *ctx) { g_feSink[0] = (int)spr; }
 PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub };
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };
-
-// 0x1C0F50 stand-in: the width of a string in a font (font=EDI, text=EDX, XMM0; leaf, keeps XMM2).
-__declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
-{
-    const CFontGlyph *g = font->Find(*text);
-    float w = -g->offset.x;
-    while (*++text) {
-        w = g->advance + w;
-        g = font->Find(*text);
-    }
-    return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
-}
 
 static int g_sink;
 static void *volatile g_esc2;
@@ -83,6 +74,58 @@ int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
 }
 
 void *volatile g_esc;
+int InitPoolView2D(int size, int layers, CSpriteView *view);   // 0x1C17F0 (src: render2d_005.cpp)
+
+// 0x1BEF30 CPool::Init: align=EAX, size=EBX, this=ESI, count/init/memory on the stack (ret 0xC).
+static volatile int g_ret;
+void CPool::Init(int align, int size, int count, const void *init, void *memory)
+{
+    CONV_STACK(count);
+    CONV_STACK(init);
+    CONV_STACK(memory);
+    g_sink = align;
+    m_block = (SPoolNode *)memory;
+    m_count = count;
+    m_free = (SPoolNode *)init;
+    int t = g_ret;
+    g_fp();
+    m_stride = size;
+    m_align = t;
+    g_fp();
+    m_align = size;
+    m_count = t;
+    m_free = (SPoolNode *)this;
+    m_block = (SPoolNode *)this;
+    g_ret = t;
+    m_stride = (int)this;
+}
+// 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
+static float g_tcF, g_tcF2;
+static volatile int g_tcSink[16];
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+                                const unsigned short *text, const void *params, int a, int b)
+{
+    g_tcF = height;
+    XmmBusy6();
+    g_tcF2 = height;
+    CONV_STACK(pos);
+    CONV_STACK(pivot);
+    CONV_STACK(fade);
+    CONV_STACK(text);
+    CONV_STACK(params);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    char *p = (char *)this;
+    g_tcSink[10] = p[8];
+    g_fp();
+    g_tcSink[14] = p[10];
+    g_tcSink[12] = p[11];
+    g_tcSink[13] = *(int *)this;
+    g_tcSink[11] = p[9];
+    g_tcSink[1] = (int)pos; g_tcSink[2] = (int)pivot; g_tcSink[3] = (int)fade; g_tcSink[4] = (int)text;
+    g_tcSink[5] = (int)params; g_tcSink[6] = a; g_tcSink[7] = b;
+}
 
 // 0x1C1670: this=ECX, one stack arg (ret 4); the real one has an aligned frame.
 void CFeNode::ApplyClip(const CVec2 *clip)
@@ -125,8 +168,8 @@ static __declspec(noinline) void Call8(CFeSpriteDef *node, const unsigned short 
 static __declspec(noinline) void Call9(CFeSpriteDef *node, const unsigned short *text, CVec2 *v2, CVec4 *col, int style)
 { FE_ALIGNED_FRAME(); node->SetupCaptionTextB(0.f, 0.f, g_feSink[3], text, col, v2, v2 + 1, g_font, style); }
 
-extern "C" __declspec(dllexport) void HarnessEntry(int which, CFeSpriteDef *node, CVec2 *out, CFeIconData *data,
-                                                   const unsigned short *text, CVec2 *v2, CVec4 *col, CFeNode *parent, int style, CFeSprite *spr)
+static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVec2 *out, CFeIconData *data,
+                                              const unsigned short *text, CVec2 *v2, CVec4 *col, CFeNode *parent, int style, CFeSprite *spr)
 {
     FE_ALIGNED_FRAME();
     switch (which) {
@@ -145,6 +188,20 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CFeSpriteDef *node
     case 13: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextB); break;
     case 14: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextShadowA); break;
     case 15: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextShadowB); break;
+    case 16: FontEqualiseDigits(g_font); break;
+    case 18: node->SetupRect(v2, v2 + 1, v2 + 2, col); break;
+    case 19: FeTextCellSize(out, 0, (CFeTextCell *)data); break;
+    case 20: ALIGN_TAKE(g_alignTaken = (void *)&FeTextCellSize); break;
     case 10: g_sink = (int)MeasureFontAdvance(g_font, text); break;
     }
+}
+
+// InitPoolView2D's real caller has no aligned frame: call it from an unaligned entry (RULES R7d).
+extern "C" __declspec(dllexport) void HarnessEntry(int which, CFeSpriteDef *node, CVec2 *out, CFeIconData *data,
+                                                   const unsigned short *text, CVec2 *v2, CVec4 *col, CFeNode *parent, int style, CFeSprite *spr)
+{
+    if (which == 17)
+        g_sink = InitPoolView2D((int)node, style, (CSpriteView *)parent);
+    else
+        EntryAligned(which, node, out, data, text, v2, col, parent, style, spr);
 }

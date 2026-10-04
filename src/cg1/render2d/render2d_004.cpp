@@ -11,3 +11,17 @@ void UpdateUiList(SUiState *state, SUiView *view)
         DrawUiItem(state, view, &l->m_items[i], view->m_08, state->m_10, l->m_0c, l->m_08);
     }
 }
+
+// FUNCTION: 0x001c07f0
+// Draws one item; a non-leaf item is split into two halves that are drawn recursively.
+void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, int a, void *sub, int c, int d)
+{
+    if (UiItemIsLeaf(item, c)) {
+        UiItemDrawLeaf(item, view, a, state, state->m_10, d);
+        return;
+    }
+    SUiItem second, first;
+    UiItemSplit(item, &first, &second);
+    DrawUiItem(state, view, &first, a, state->m_10, c, d);
+    DrawUiItem(state, view, &second, a, state->m_10, c, d);
+}

@@ -3139,3 +3139,8 @@ address,name,kind,convention,confidence,source,notes
 0x0010E610,SetPartTarget,function,custom(ecx=target;edx=car),medium,p66_veh,
 0x003EBDC0,g_netStampLead8,data,,low,p66_veh,int init -1 (g_netStampLead+0x8)
 0x004A1D8C,g_netClockFlag,data,,low,p66_veh,byte (g_netClock+0x8)
+0x001C0890,UiItemIsLeaf,func,"item=eax c=stack",low,p67_rend,DrawUiItem callee; not decompiled
+0x001C0BD0,UiItemDrawLeaf,func,"item=eax view=ecx a=edi state,sub,d=stack",low,p67_rend,DrawUiItem callee; not decompiled
+0x001C09E0,UiItemSplit,func,"item=esi out1=edi out2=stack",low,p67_rend,DrawUiItem callee; not decompiled
+0x001C1480,FontEqualiseDigits,func,font=edi,likely,p67_rend,digits 0-9 equal advance
+0x001C4950,FeTextCellSize,func,cdecl out/unused/cell,likely,p67_rend,text-box callback; callback address only

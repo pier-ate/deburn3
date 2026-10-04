@@ -1,12 +1,15 @@
 // Harness driver for src/cg1/render2d/render2d_004.cpp.
 #include "cg1/uilist.h"
 #include "common/pin.h"
+#include "common/conv.h"
+#include "common/align.h"
 #include "core/vec4.h"
 #include "core/vec2.h"
 
 static void (*volatile g_fp)();
 static void *volatile g_esc;
 static volatile int g_sink;
+static volatile int g_ret;
 CRaceClock g_uiClock;
 void *volatile harness_escape[] = { &g_uiClock };
 
@@ -65,16 +68,44 @@ void CRaceClock::ApplyRate()
 }
 
 
-// 0x1C07F0: recursive, cdecl with seven stack arguments.
-void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, int a, void *sub, int c, int d)
+// Stand-ins for the undecompiled callees of DrawUiItem.
+bool UiItemIsLeaf(SUiItem *item, int c)
 {
-    CVec4 aligned;
-    g_esc = &aligned;
-    g_esc = state; g_esc = view; g_esc = item; g_esc = sub;
-    g_sink = a + c + d;
+    CONV_STACK(c);
+    ALIGN_NEED();
+    g_esc = item;
     g_fp();
+    return g_sink + c != 0;
 }
-PIN_FUNC(DrawUiItem);
+void UiItemDrawLeaf(SUiItem *item, SUiView *view, int a, SUiState *state, void *sub, int d)
+{
+    CONV_STACK(state); CONV_STACK(sub); CONV_STACK(d);
+    ALIGN_NEED();
+    int t = g_ret;
+    g_esc = item;
+    g_esc = view;
+    g_fp();
+    g_sink = a + t;
+    g_ret = a;
+    g_sink = t + 3;
+    g_ret = t + 4;
+    g_sink = t;
+    g_sink = t + 1;
+    g_esc = state; g_esc = sub;
+    g_sink = d;
+}
+void UiItemSplit(SUiItem *item, SUiItem *out1, SUiItem *out2)
+{
+    CONV_STACK(out2);
+    ALIGN_NEED();
+    g_fp();
+    g_esc = item;
+    g_ret = (int)item;
+    g_esc = out1;
+    g_sink = (int)out1;
+    g_sink = (int)item;
+    g_esc = out2;
+}
 
 // 0x1C0790 has no direct callers: keep it alive and callable through a pointer.
 void *volatile g_pinUpdate = (void *)&UpdateUiList;
@@ -95,7 +126,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, SUiState *state, S
 {
     CVec2 fe_v(1.0f, 2.0f);
     g_esc = &fe_v;
-    if (which)
+    if (which == 2) {
+        ALIGN_PROVIDER();
+        DrawUiItem(state, view, (SUiItem *)g_esc, g_sink, g_esc, g_sink, g_sink);
+    } else if (which)
         CallA(state, view);
     else
         CallB(state, view);

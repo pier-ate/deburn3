@@ -78,7 +78,7 @@ void Set2DMode(int mode);                       // 0x001C82E0 (mode=ESI)
 int  Step2DPool(int acc, CFeHeapLayer *rec);    // 0x001C63A0 (acc=EAX, rec=ESI)
 void Draw2DPool(CFeHeapLayer *rec);             // 0x001C6500 (rec=EAX)
 
-void InitPoolView2D(int size, int layers, CSpriteView *view);   // 0x001C17F0 (size=EAX, layers=ECX, view=EDX)
+int InitPoolView2D(int size, int layers, CSpriteView *view);   // 0x001C17F0 (size=EAX, layers=ECX, view=EDX)
 
 extern PFN_FeSpriteDraw g_2dRectDraw[];         // 0x003A7BCC
 

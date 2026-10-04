@@ -59,6 +59,12 @@ struct CFont;
 float HudFontTextWidth(const CFont *font, const unsigned short *text);
 float MeasureFontAdvance(const CFont *font, const unsigned short *text);
 
+// 0x001C1480 (font=EDI): equalises the advance widths of the digit glyphs.
+void FontEqualiseDigits(CFont *font);
+// 0x001C4950 (cdecl, called through a pointer): size of a cell's text box.
+struct CFeTextCell;
+void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell);
+
 // 0x001C75C0 (rects=EAX, colour=ECX, origin and count on the stack): untextured rectangles.
 void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count);
 

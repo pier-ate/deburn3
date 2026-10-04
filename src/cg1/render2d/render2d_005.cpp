@@ -6,6 +6,7 @@
 #include "core/conv.h"
 #include "render/eatrax.h"      // CFont
 #include "cg1/twod.h"
+#include "cg1/spheretree.h"     // CPool
 
 // FUNCTION: 0x001c1610
 // Frees a root node: its children first, then the node itself from its parent's list into the pool.
@@ -318,4 +319,134 @@ void Draw2DTextShadowA(CFeSpriteDef *spr, CFeTextCtx *ctx)
         origin.y = 0.0f;
         Draw2DPoly(g_2dCorners, &spr->colour, &origin, n, g_2dUVs);
     }
+}
+
+// FUNCTION: 0x001c0f50
+float HudFontTextWidth(const CFont *font, const unsigned short *text)
+{
+    const CFontGlyph *g = font->Find(*text);
+    float w = -g->offset.x;
+    while (*++text) {
+        w = g->advance + w;
+        g = font->Find(*text);
+    }
+    return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
+}
+
+// FUNCTION: 0x001c1480
+// Makes the digit glyphs '0'-'9' equally wide: the widest advance wins and the narrower digits are
+// shifted to centre in it.
+void FontEqualiseDigits(CFont *font)
+{
+    float widest = -3.4028235e+38f;
+    for (unsigned short c = '0'; c <= '9'; c++) {
+        const CFontGlyph *g = font->Find(c);
+        if (g->code == c && g->advance > widest)
+            widest = g->advance;
+    }
+    if (!(0.0f > widest)) {
+        for (unsigned short c = '0'; c <= '9'; c++) {
+            CFontGlyph *g = (CFontGlyph *)font->Find(c);
+            if (g->code == c) {
+                g->offset.x += (widest - g->advance) * 0.5f;
+                g->advance = widest;
+            }
+        }
+    }
+}
+
+struct SRect2D
+{
+    CVec2 pos;
+    CVec2 size;
+    CVec4 colour;
+};
+// The root of a 2D view: two unit rectangles, then the list links of the node pool.
+struct SView2DRoot
+{
+    SRect2D  a;                         // +0x00
+    SRect2D  b;                         // +0x20
+    void    *m_40;                      // +0x40
+    int      m_44;
+    int      m_48;
+    void    *m_4C;
+};
+struct SPoolView2D : CPool
+{
+    SView2DRoot *m_root;                // +0x14
+};
+
+// FUNCTION: 0x001c17f0 InitPoolView2D (NONMATCHING ours takes view=ECX/layers=EDX (original layers=ECX, view=EDX), keeps layers in EDI and pushes EDI at entry instead of computing the pool bytes mid-call-setup; the root stores otherwise match except the second rect is not addressed via add eax,0x20; tried: bytes early/late/end var, local root pointers, param order swap, unaligned driver entry)
+// Gives the view its root node, initialises the node pool behind it and returns the end of the
+// pool memory (size is the address of the root; layers the node count).
+int InitPoolView2D(int size, int layers, CSpriteView *view)
+{
+    int bytes = layers * 0x60 + 0x10;
+    SPoolView2D *v = (SPoolView2D *)view;
+    SView2DRoot *root = (SView2DRoot *)size;
+    v->m_root = root;
+    root->a.pos.x = 0.0f;
+    root->a.pos.y = 0.0f;
+    root->a.size.x = 1.0f;
+    root->a.size.y = 1.0f;
+    root->a.colour.x = 1.0f;
+    root->a.colour.y = 1.0f;
+    root->a.colour.z = 1.0f;
+    root->a.colour.w = 1.0f;
+    char *poolMem = (char *)root + 0x50;
+    SView2DRoot *r2 = v->m_root;
+    r2->b.pos.x = 0.0f;
+    r2->b.pos.y = 0.0f;
+    r2->b.size.x = 1.0f;
+    r2->b.size.y = 1.0f;
+    r2->b.colour.x = 1.0f;
+    r2->b.colour.y = 1.0f;
+    r2->b.colour.z = 1.0f;
+    r2->b.colour.w = 1.0f;
+    SView2DRoot *r3 = v->m_root;
+    r3->m_40 = v;
+    r3->m_44 = 0;
+    v->m_root->m_48 = 0;
+    v->m_root->m_4C = v;
+    v->Init(0x10, 0x50, layers, v->m_root, poolMem);
+    return (int)poolMem + bytes;
+}
+
+// FUNCTION: 0x001c18a0 ?SetupRect@CFeSpriteDef@@QAEXPBUCVec2@@00PBUCVec4@@@Z
+void CFeSpriteDef::SetupRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour)
+{
+    CVec2 off = *pivot * *size;
+    pos = *anchor - off;
+    this->size = *size;
+    this->colour = *colour;
+    draw = (PFN_FeSpriteDraw)Draw2DSprite;
+}
+
+// What the 0x1C4950 callback receives: the cell's text-box parameters (placeholder layout).
+struct CFeTextCell
+{
+    char                  m_pad[0x18];
+    float                 height;       // +0x18 (-1: use height2)
+    float                 height2;      // +0x1C
+    const unsigned short *text;         // +0x20
+    const void           *params;       // +0x24
+    int                   a;            // +0x28
+    int                   b;            // +0x2C
+};
+
+// FUNCTION: 0x001c4950 (NONMATCHING only scheduling differs: original loads ctx/xorps/text, compares, then pushes ESI and stores the four zero floats; ours stores the zeros before the compare; tried: locals before/after the test, text in a local, stand-in this=ESI fixed)
+// Cell text: lays the cell's string out as a text box and returns the size it took.
+void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell)
+{
+    CVec2 pos(0.0f, 0.0f);
+    CVec2 pivot(0.0f, 0.0f);
+    const unsigned short *text = cell->text;
+    if (*text == 0) {
+        *out = CVec2(0.0f, 0.0f);
+        return;
+    }
+    float height = (cell->height == -1.0f) ? cell->height2 : cell->height;
+    CFeSpriteDef spr;
+    spr.SetupTextBox(height, &pos, &pivot, (const CFeFade *)cell, text, cell->params, cell->a, cell->b);
+    *out = spr.size;
 }

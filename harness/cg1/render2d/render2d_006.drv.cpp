@@ -83,13 +83,13 @@ void Draw2DPool(CFeHeapLayer *rec)
     g_ret++;
 }
 // 0x1C17F0: size=EAX, layers=ECX, view=EDX
-void InitPoolView2D(int size, int layers, CSpriteView *view)
+int InitPoolView2D(int size, int layers, CSpriteView *view)
 {
     g_sink = size;
     g_sink = layers;
     g_sink = (int)view;
     g_hook();
-    g_ret++;
+    return ++g_ret;
 }
 void HudBeginBatch() { g_hook(); }
 void HudEndBatch() { g_sink++; }
