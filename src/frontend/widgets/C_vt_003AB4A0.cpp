@@ -6,6 +6,104 @@
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/fesprite.h"
+#include "cg1/fenode.h"
+#include "net/fesprites.h"
+#include "vehicle/netsnapshot.h"
+#include "app/feloader.h"
+
+extern float g_fe_5712dc;               // 0x005712dc
+extern float g_fe_5712a0;               // 0x005712a0
+extern float g_fe_571268;               // 0x00571268
+extern float g_fe_571288;               // 0x00571288
+extern float g_fe_5712c4;               // 0x005712c4
+float g_fe_5712dc;
+float g_fe_5712a0;
+float g_fe_571268;
+float g_fe_571288;
+float g_fe_5712c4;
+
+// 0xD3CB0 (dst=EAX, src=ECX, caller-pop; a leaf): copies a sprite definition. Not decompiled yet.
+void FeCopySprite(CFeSpriteDef *dst, const CFeSpriteDef *src);
+
+// 0x1C1530 CFeNode::AddChild inlined into the widget.
+static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+static __forceinline void FeResetRect(CFeSpriteDef *n)
+{
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+}
+static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
+{
+    CVec2 p(x, y);
+    n->pos = p;
+}
+
+// FUNCTION: 0x000d3af0 (NONMATCHING only the final `mov al,1`: the game returns bool, the shared declaration is void (7 harness stand-ins define it as void); everything else matches)
+// Builds the widget: a root node, a panel on the widget's layer and one on the text layer, and
+// (unless the lobby loader owns the session) a copy of the first for the shadow.
+void C_vt_003AB4A0::Refresh()
+{
+    int layer = m_layer;
+    m_active = true;
+    m_0B = false;
+    CFeNode *root = (CFeNode *)g_feTextureId;
+    int textLayer = layer + 1;
+    m_18 = (CFeSpriteDef *)FeAddChildInline(root);
+    FeResetRect(m_18);
+    if (g_feScreenPhase == 0)
+        FeSetPos(m_18, 0.0f, g_fe_5712dc);
+    m_0c = g_feTexDict.Alloc(layer, (int)m_18);
+    m_14 = g_feTexDict.Alloc(textLayer, (int)m_18);
+    {
+        CVec2 size(g_fe_571268, g_fe_5712a0);
+        CVec2 pivot(0.0f, 1.0f);
+        CVec2 anchor(0.0f, g_fe_571288);
+        ((CFeSpriteSetup *)m_0c)->SetupPanel(&anchor, &pivot, &size);
+    }
+    {
+        CVec2 size2(g_fe_571268, 64.0f);
+        CVec2 pivot2(0.0f, 1.0f);
+        CVec2 anchor2(0.0f, g_fe_5712c4);
+        ((CFeSpriteSetup *)m_14)->SetupPanel(&anchor2, &pivot2, &size2);
+    }
+    if ((void *)g_session != (void *)&g_feLoader) {
+        m_10 = g_feTexDict.Alloc(textLayer, (int)m_18);
+        FeCopySprite(m_10, m_0c);
+    }
+}
 
 // FUNCTION: 0x000d3e40
 void C_vt_003AB4A0::Release()

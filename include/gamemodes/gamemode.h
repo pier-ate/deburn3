@@ -207,6 +207,7 @@ class C_vt_003AA240 : public CModeCStated
 {
 public:
     virtual bool V01();                                 // 0x28950
+    virtual void V02();                                 // 0x289D0 (the mode's state machine; p45_hot)
     virtual int  V10();                                 // 0x297E0 (returns 9)
     virtual int  Slot11();                              // 0x297F0 (returns 5)
     virtual void V30(CRacer *racer);                    // 0x28FD0

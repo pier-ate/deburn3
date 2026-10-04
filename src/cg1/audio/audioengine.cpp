@@ -158,6 +158,49 @@ bool HexDigitValue(char c, unsigned char *out)
     return false;
 }
 
+// FUNCTION: 0x001c99d0 (NONMATCHING original keeps bank in EBP and reuses its stack slot for hi and the base digit out-param, key spilled to the stack; ours reads bank from its slot, keeps key hi in EBP; tried: CONV_STACK params, byte flags test)
+// Looks a sound up in a bank. Entries are 16 bytes (CgsID first) sorted by id with the variant
+// number (id % 1600) removed; the count is the signed byte at +0x3A9. With `flags` set the
+// trimmed name's last characters (hex digits) give a variant count and a base, and a random
+// variant is picked.
+CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
+{
+    CgsID target = *id;
+    CgsID key = target - target % 1600;
+    char *entries = (char *)bank;
+    signed char count = entries[0x3A9];
+    if (!target || !count)
+        return 0;
+    int lo = 0;
+    int hi = count - 1;
+    if (hi < 0)
+        return 0;
+    int mid;
+    for (;;) {
+        mid = (lo + hi) >> 1;
+        CgsID e = *(CgsID *)(entries + mid * 16);
+        CgsID ekey = e - e % 1600;
+        if (ekey > key)
+            hi = mid - 1;
+        else if (ekey < key)
+            lo = mid + 1;
+        else
+            break;
+        if (lo > hi)
+            return 0;
+    }
+    if ((unsigned char)flags) {
+        char name[16];
+        unsigned char count2, base;
+        CgsIDToTrimmedString(*(CgsID *)(entries + mid * 16), name);
+        if (HexDigitValue(name[11], (unsigned char *)&flags) && HexDigitValue(name[10], &base)) {
+            count2 = (unsigned char)flags;
+            mid += (g_rand4A1BE0.Int() + count2) % count2 - base + 1;
+        }
+    }
+    return (CSound *)(entries + mid * 16);
+}
+
 // FUNCTION: 0x001ccda0
 void CVoice::Stop()
 {

@@ -6,6 +6,18 @@
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
 #include "frontend/flow_p15.h"
+#include "net/netsession_min.h"
+
+// The per-sub-state handlers below stay out of line in the game (called from OnMessage only).
+__declspec(noinline) bool FlowState108_6F760(int result);
+__declspec(noinline) bool FlowState108_6F700(int result, C_vt_003AC108 *state);
+__declspec(noinline) bool FlowState108_6F620(int result, C_vt_003AC108 *state);
+__declspec(noinline) bool FlowState108_6F690(int result, C_vt_003AC108 *state);
+__declspec(noinline) bool FlowState108_6F470(C_vt_003AC108 *state, int result);
+__declspec(noinline) bool FlowState108_6F500(int result, C_vt_003AC108 *state);
+__declspec(noinline) bool FlowState108_6F350(int result, C_vt_003AC108 *state);
+__declspec(noinline) bool FlowState108_6F590(int result, C_vt_003AC108 *state);
+__declspec(noinline) bool FlowState108_6F7A0(int result, C_vt_003AC108 *state);
 
 struct SFlowState108 : CState
 {
@@ -271,4 +283,126 @@ bool FlowState108_6F7A0(int result, C_vt_003AC108 *state)
         g_menuFlow.SetState(kState_6F8, 1);
     }
     return true;
+}
+
+// FUNCTION: 0x0006f900
+// Message handler. msg 0 resets the sub-state, 2 closes the rank query, 3 is "state entered"
+// (b points at the message: its +8 is the entered state's id) and opens the screen for the
+// sub-state, 5 forwards the result code to the per-sub-state handler.
+void C_vt_003AC108::OnMessage(int msg, int a, int b, int c)
+{
+    switch (msg) {
+    case 0:
+        View(this)->m_mode = 0;
+        return;
+    case 3:
+        if (*(const CgsID *)(b + 8) == kState_6F8) {
+            if (!g_netSession.m_lobby.OpenRankQuery("PS2.en"))
+                goto error;
+            switch (View(this)->m_mode) {
+            case 1:
+                SelectionScreen()->Func_B2520();
+                return;
+            case 2:
+                reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(SelectionScreen()->m_08);
+                return;
+            case 3:
+                VehicleScreenB()->Activate(SelectionScreen()->m_10);
+                return;
+            case 4:
+                switch (MenuScreen()->m_list.pos) {
+                case 1:
+                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 1, 0);
+                    return;
+                case 2:
+                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 2, 0);
+                    return;
+                case 3:
+                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 3, 0);
+                    return;
+                case 4:
+                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 4, 0);
+                    return;
+                default:
+                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 0, 0);
+                    return;
+                }
+            case 5: {
+                CgsID v = SelectionScreen()->m_08;
+                switch (VehicleScreenA()->m_list.pos) {
+                case 1:
+                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 6, v);
+                    break;
+                default:
+                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 5, v);
+                    break;
+                }
+                return;
+            }
+            case 6: {
+                CgsID v = SelectionScreen()->m_10;
+                switch (VehicleScreenB()->m_list.pos) {
+                case 1:
+                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 8, v);
+                    break;
+                default:
+                    OnlineSettingsOpen(&g_screenMgr.m_s6E40, 7, v);
+                    break;
+                }
+                return;
+            }
+            case 8:
+                OnlineListOpenOn(&g_screenMgr.m_sBDA0, (char *)&g_screenMgr.m_s6E40 + 4);
+                return;
+            case 7:
+                return;
+            default:
+                goto activate;
+            }
+        }
+        if (!g_netSession.m_lobby.OpenRankQuery("PS2.en")) {
+        error:
+            View(this)->m_mode = 7;
+            g_screenMgr.m_s0F0C.Show(0x81, 0x44F, 2);
+            return;
+        }
+        View(this)->m_mode = 0;
+    activate:
+        MenuScreen()->Activate();
+        return;
+    case 2:
+        g_netSession.m_lobby.CloseRankQuery();
+        return;
+    case 5:
+        switch (View(this)->m_mode) {
+        case 0:
+            FlowState108_6F350(b, this);
+            return;
+        case 1:
+            FlowState108_6F470(this, b);
+            return;
+        case 2:
+            FlowState108_6F500(b, this);
+            return;
+        case 3:
+            FlowState108_6F590(b, this);
+            return;
+        case 4:
+            FlowState108_6F700(b, this);
+            return;
+        case 5:
+            FlowState108_6F620(b, this);
+            return;
+        case 6:
+            FlowState108_6F690(b, this);
+            return;
+        case 7:
+            FlowState108_6F760(b);
+            return;
+        case 8:
+            FlowState108_6F7A0(b, this);
+            return;
+        }
+        return;
+    }
 }

@@ -13,6 +13,7 @@
 static void (*volatile g_fp)();
 volatile int g_sink;
 void *volatile g_esc;
+CRandom g_rand4A1BE0;
 
 extern "C" {
 void RwSoundStop(RwSound *s, int f) { g_esc = s; g_sink = f; g_fp(); }
@@ -24,16 +25,6 @@ void AudioSetListenerMode(int m) { g_sink = m; g_fp(); }
 }
 PIN_FUNC(RwSoundStop); PIN_FUNC(RwSoundSetCallback); PIN_FUNC(RwSoundStopHandle);
 PIN_FUNC(RwSoundDetachHandle); PIN_FUNC(RwSoundHandleBusy); PIN_FUNC(AudioSetListenerMode);
-
-// 0x1C99D0: id=EAX, bank and flags on the stack, ret 8.
-CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
-{
-    CONV_STACK(bank);
-    CONV_STACK(flags);
-    g_sink = (int)*id;
-    g_fp();
-    return (CSound *)((char *)bank + flags);
-}
 
 void CAudioListener::Slot0() { g_sink = 1; }
 void CAudioListener::Init(int i) { g_sink = i; }

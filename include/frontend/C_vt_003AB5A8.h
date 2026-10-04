@@ -38,6 +38,7 @@ public:
     void SelectPage3();                             // 0xCE000 (this=EAX)
     void SelectPage4();                             // 0xCE040 (this=EAX)
     void Func_D0120(int value);                     // 0xD0120 (this=ECX, value=EAX)
+    void Func_CDAD0(int arg);                       // 0xCDAD0 (this=EBX, arg on the stack, ret 4; realigns the stack to 16)
 
     char          m_0C[0x10 - 0x0C];
     CFeIdPair     m_page;               // +0x10

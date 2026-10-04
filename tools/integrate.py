@@ -48,6 +48,18 @@ if os.path.exists(bj):
             m += "NONMATCHING" not in mm.group(1)
     print(f"batch {name}: {m} annotated as matching / {a} annotated / {len(vas)} assigned")
 
+# Truncated files: an agent's failed shell redirect emptied src/frontend/widgets/C_vt_003AB490.cpp (p44_hot) and
+# the TU silently dropped out of progress ("no harness result"). Flag any tracked src/harness/include file that is
+# now empty or lost more than half its lines against HEAD.
+for l in subprocess.run(["git", "diff", "--numstat", "HEAD", "--", "src", "harness", "include"], cwd=ROOT,
+                        capture_output=True, text=True).stdout.splitlines():
+    add, dele, path = l.split("\t")
+    if add == "-" or not os.path.exists(os.path.join(ROOT, path)):
+        continue
+    now = sum(1 for _ in open(os.path.join(ROOT, path), encoding="utf-8", errors="replace"))
+    if now == 0 or (int(dele) > 20 and int(dele) > 2 * int(add) and now < int(dele)):
+        print(f"WARNING: {path} is now {now} lines (-{dele} +{add} vs HEAD): truncated or overwritten?")
+
 # Changed headers that lost or changed lines (not pure additions) can break other TUs: p31_rend overwrote an
 # existing header and p33_fe changed a signature that three stand-ins defined, and neither showed in the
 # batch's own TUs. Re-run every other TU that includes such a header (directly, or via its harness files).

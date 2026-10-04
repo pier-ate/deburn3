@@ -33,6 +33,7 @@ bool g_4D538C;       // defined first: LTCG orders the 0x2A060 stores by definit
 #include "game/raceobj.h"
 #include "gamemodes/modec.standins.h"
 #include "common/pin.h"
+#include "hud/hudplayer_min.h"
 #include "game/locks.h"
 #include "vehicle/netsnapshot.h"
 #include "cg1/statemachine.h"
@@ -467,6 +468,13 @@ CEventRequest g_eventRequest;
 CMusicPlayer g_musicPlayer;
 #include "gamemodes/modec.v02.standins.h"
 #include "gamemodes/moderules.standins.h"
+
+// p45_hot (0x289D0): callees and globals of C_vt_003AA240::V02.
+CHud g_hud;
+float g_audioTime;
+void UpdateCarParts() { ALIGN_NEED(); g_fp(); g_sink13 = 3; }                          // 0x23DE0: no arguments
+void __stdcall HudInitModeWidgets(CHud *hud) { CONV_STACK(hud); ALIGN_NEED(); g_sink13 = (int)hud; g_fp(); }   // 0x52CE0 (ret 4)
+void *volatile harness_escape3[] = { &g_hud, &g_audioTime };
 
 // Overrides of 0x3A9EA0 / 0x3A98A0 that belong to other TUs.
 bool C_vt_003A9EA0::V01() { return true; }

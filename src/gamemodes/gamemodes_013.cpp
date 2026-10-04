@@ -25,6 +25,7 @@
 #include "score/boostbar.h"
 #include "audio/musicplayer.h"
 #include "game/eventrequest.h"
+#include "hud/hudplayer_min.h"
 
 // The online pad record's short at +0x42 (g_onlinePlayers[active], stride 0x188), cleared on entry to the
 // "front end ready" state of the online state machines.
@@ -1509,5 +1510,135 @@ const UTF16 *C_vt_003A98A0::Slot17Text()
             return (UTF16 *)&m_pad74;
         }
         return g_textBank->strings[0x950 / 4];
+    }
+}
+
+// The session's task object (g_session + 0x1B8), seen only through slot 16 (+0x40).
+struct CSessionTaskView
+{
+    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
+    virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
+    virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
+    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
+    virtual int  Slot16();
+};
+
+static inline CSessionTaskView *SessionTask()
+{
+    return *(CSessionTaskView **)((char *)g_session + 0x1B8);
+}
+
+// FUNCTION: 0x000289d0 ?V02@C_vt_003AA240@@UAEXXZ
+// The mode's state machine (per frame; the state is at +0x60). States: 0 start, 1 music up,
+// 2 net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready.
+void C_vt_003AA240::V02()
+{
+    g_netSession.Func_FCE80(0);
+    switch (m_state) {
+    case 0:
+        m_state = 1;
+        return;
+    case 1:
+        g_musicPlayer.SetModeOol(4);
+        if (Func_2A060(false, true))
+            m_state = 2;
+        return;
+    case 2:
+        m_54 = g_audioTime;
+        g_netSession.Func_FCE80(1);
+        Func_2A160();
+        HudInitModeWidgets(&g_hud);
+        m_state = g_netSession.IsGameOwner() ? 3 : 4;
+        return;
+    case 3:
+        if (Func_2A180(this))
+            m_state = 5;
+        return;
+    case 4:
+        if (Func_2A440(this))
+            m_state = 5;
+        return;
+    case 5:
+        Func_2A580();
+        return;
+    case 6: {
+        g_musicPlayer.SetModeOol(5);
+        UpdateCarParts();
+        if (Func_2A5D0()) {
+            CStateMachine &flow = g_playerFlows[0];
+            flow.Notify(0x12, 0);
+            *((char *)&g_raceState.racerPool[0] + 0x27D9) = 1;
+            ReturnToFrontEndIfNeeded();
+            m_state = 7;
+        }
+        bool anyFlag = false;
+        for (int i = 0; i < g_raceState.numRacers; i++) {
+            if (*((char *)g_raceState.racers[i] + 0x1172))
+                anyFlag = true;
+        }
+        if (anyFlag) {
+            if (g_raceState.racerPool[0].progress.finished) {
+                if (g_73B8A8 == 0)
+                    g_raceState.racerPool[0].Retire(4);
+            } else if (g_73B8A8 == 0) {
+                if (SessionTask()->Slot16()) {
+                    *(int *)((char *)&g_raceState.racerPool[0] + 0x111C) += 1500;
+                    *(int *)((char *)&g_raceState.racerPool[0] + 0x1188) += 1500;
+                }
+                g_raceState.racerPool[0].Retire(5);
+            }
+        }
+        bool allOk = true;
+        for (int i = 0; i < g_raceState.numRacers; i++) {
+            CRacer *r = g_raceState.racers[i];
+            if (r->progress.finished)
+                continue;
+            int kind = r->progress.kind;
+            bool notDisabled = true;
+            if (kind == 2 && r->progress.time > 10.0f)
+                notDisabled = !r->progress.ai->disabled;
+            bool atPlace = *(int *)((char *)r + 0x16D8) == 2;
+            if (notDisabled && !r->progress.retired) {
+                if (!(kind == 2 && r->progress.ai->disabled) && !atPlace)
+                    allOk = false;
+            }
+        }
+        if (allOk) {
+            if (g_raceState.racerPool[0].progress.finished) {
+                if (g_73B8A8 == 0) {
+                    bool noneAt4 = true;
+                    for (int i = 0; i < g_raceState.numRacers; i++) {
+                        CRacer *r = g_raceState.racers[i];
+                        if (!*((char *)r + 0x1770) && *(int *)((char *)r + 0x16D8) == 4)
+                            noneAt4 = false;
+                    }
+                    if (!noneAt4) {
+                        if (SessionTask()->Slot16()) {
+                            *(int *)((char *)&g_raceState.racerPool[0] + 0x111C) += 1000;
+                            *(int *)((char *)&g_raceState.racerPool[0] + 0x1180) += 1000;
+                        }
+                    }
+                    g_raceState.racerPool[0].Retire(5);
+                }
+            } else if (g_73B8A8 == 0) {
+                g_raceState.racerPool[0].Retire(4);
+            }
+        }
+        if (!g_raceState.racerPool[0].progress.finished) {
+            float t = g_raceState.racerPool[0].progress.time;
+            if (t > 2.0f)
+                *(float *)((char *)&g_raceState.racerPool[0] + 0x1354) =
+                    g_raceState.racerPool[0].progress.startTimer - t;
+        }
+        Func_2B2B0();
+        return;
+    }
+    case 7:
+        *(short *)&g_onlinePlayers[g_onlineActivePlayer].m_pad00[0x42] = 0;
+        if (Func_2A720()) {
+            g_block565064 = g_block73B8A0;
+            m_state = 8;
+        }
+        return;
     }
 }

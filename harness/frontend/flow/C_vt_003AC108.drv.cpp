@@ -2,6 +2,7 @@
 #include "frontend/flow_p15.h"
 #include "common/conv.h"
 #include "w4a_align.h"
+#include "net/netsession_min.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -9,9 +10,12 @@ char g_menuFlowStorage[0x970];
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+extern "C" char g_netSessionStorage[0x30E00];
+char g_netSessionStorage[0x30E00];
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 extern "C" int __cdecl _purecall() { return 0; }
 
-void *volatile g_flowEscape[] = { &g_screenMgr, &g_menuFlow };
+void *volatile g_flowEscape[] = { &g_screenMgr, &g_menuFlow, &g_netSession };
 
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
@@ -24,6 +28,51 @@ void __stdcall OnlineListOpenOn(void *list, void *settings)
     g_sink[0] = (int)list + (int)settings;
     W4A_NEEDS_ALIGNED();
     g_clob();
+}
+
+// 0x75DB0: this and titleId on the stack, prompt=EAX, messageId=EBX (ret 8); calls out.
+bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
+{
+    CONV_STACK(titleId);
+    CONV_STACK_THIS();
+    int x = g_sink[10], y = g_sink[11];
+    g_sink[8] = prompt;
+    g_clob();
+    g_sink[9] = messageId;
+    g_sink[13] = x;
+    g_sink[14] = y;
+    g_clob();
+    g_sink[12] = messageId;
+    g_sink[15] = y;
+    g_clob();
+    g_sink[3] = x;
+    g_sink[4] = y;
+    return true;
+}
+
+// 0x1BD0A0: this=ESI, product on the stack (ret 4).
+bool CLobbyClient::OpenRankQuery(const char *product)
+{
+    CONV_STACK(product);
+    g_sink[0] = (int)product;
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    g_sink[1] = (int)this;
+    g_clob();
+    CLobbyClient *p = (CLobbyClient *)((char *)this + g_sink[2]);
+    g_sink[2] = (int)p;
+    return g_sink[3] != 0;
+}
+
+// 0x1BD0E0: this=ESI (caller-pop).
+bool CLobbyClient::CloseRankQuery()
+{
+    g_sink[4] = (int)this;
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    CLobbyClient *p = (CLobbyClient *)((char *)this + g_sink[5]);
+    g_sink[5] = (int)p;
+    return g_sink[6] != 0;
 }
 
 // 0xAF4D0: this on the stack (ret 4).
@@ -85,7 +134,6 @@ void COnlineScreen3AC084::Slot1() {}
 void COnlineScreen3ABDEC::Slot0() {}
 void COnlineScreen3ABDEC::Slot1() {}
 
-void C_vt_003AC108::OnMessage(int, int, int, int) {}
 C_vt_003AC108 g_state6D8;
 
 bool FlowState108_6F760(int result);

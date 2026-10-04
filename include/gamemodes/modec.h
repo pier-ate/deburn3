@@ -276,4 +276,9 @@ struct CNetMsgCarEvent : CNetMsgHeader
     void Post(unsigned char ev);        // 0x000FBD50 (this=EAX, ev=DL)
 };
 
+// --- p45_hot additions ---
+struct CHud;
+void __stdcall HudInitModeWidgets(CHud *hud);   // 0x00052CE0 (hud on the stack, ret 4; src/hud/hud_009.cpp)
+void UpdateCarParts();                  // 0x00023DE0 (no arguments; src/gamemodes/gamemodes_003.cpp)
+
 #endif

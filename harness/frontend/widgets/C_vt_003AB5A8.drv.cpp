@@ -3,6 +3,10 @@
 #define FE_W3B_SET
 #include "frontend/widgets/widget_standins.h"
 #include "cg1/unicode.h"
+#include "common/align.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/screenmgr.h"
+#define FE_WIDGETMGR_STORAGE
 
 bool g_fe_411C18;
 void *volatile g_escape5A8 = &g_fe_411C18;
@@ -12,7 +16,7 @@ C_vt_003AB5A8 g_w5A8;
 // 0x3973C4: the page ids (read-only data of another TU).
 // Dynamically initialised so that LTCG cannot fold the values into the callers.
 static volatile int g_pageSeed = 1;
-const CFeIdPair g_fePageIds[] = { {g_pageSeed, 1}, {2 * g_pageSeed, 1}, {3 * g_pageSeed, 1}, {4 * g_pageSeed, 1}, {3, 9} };
+const CFeIdPair g_fePageIds[] = { {g_pageSeed, 1}, {2 * g_pageSeed, 1}, {3 * g_pageSeed, 1}, {4 * g_pageSeed, 1}, {3, 9}, {4 * g_pageSeed, 2}, {4 * g_pageSeed, 8} };
 
 // 0xCED80: this, a and b on the stack, flag=AL, ret 0xC.
 void C_vt_003AB5A8::Func_CED80B(unsigned char flag, bool a, bool b)
@@ -40,6 +44,7 @@ void C_vt_003AB5A8::Func_CF0D0(bool flag, int type, int index)
 {
     CONV_STACK(type);
     CONV_STACK(index);
+    ALIGN_NEED();
     g_feSink[11] = flag;
     g_feClob();
     g_feSink[12] = (int)this;
@@ -75,6 +80,56 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_u8Sink += size;
 }
 
+// Globals of other TUs.
+extern "C" char g_widgetMgrStorage[0x7640];
+char g_widgetMgrStorage[0x7640];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+extern "C" char g_screenMgrStorage[0xDD70];
+char g_screenMgrStorage[0xDD70];
+#pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+extern "C" int __cdecl _purecall() { return 0; }
+void *g_feCurrentScreen;
+int g_feScreenPhase;
+#include "frontend/fedraw.h"
+void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_feSink[27] = a + b; }
+void *volatile g_escapeMore[] = { &g_feCurrentScreen, &g_feScreenPhase, &g_widgetMgrStorage, &g_screenMgrStorage };
+
+// 0xCDAD0 Func_CDAD0 (this=EBX, arg on the stack, ret 4; realigns the stack to 16).
+void C_vt_003AB5A8::Func_CDAD0(int arg)
+{
+    CONV_STACK(arg);
+    CVec4 v; v.x = 1.0f;
+    static CVec4 *volatile keep; keep = &v;
+    __asm { xor esi, esi }
+    __asm { xor edi, edi }
+    g_feClob();
+    g_feSink[20] = arg + m_layer;
+    g_feSink[21] = (int)this;
+}
+// 0x1C4A60 (sprite=ESI, caller-pop; 8-aligned frame).
+void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
+{
+    ALIGN_NEED();
+    g_feClob();
+    spr->m_28 = 0;
+    g_feClob();
+    spr->m_2C = 0;
+}
+// 0xD4700: this, a, b on the stack, c=EDX, ret 0xC; 0xD5AD0 Release (this=ECX).
+void __fastcall FeD4700Sink(int a, int b) { g_feSink[22] = a + b; g_feClob(); }
+PIN_FUNC(FeD4700Sink);
+void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+{
+    CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b);
+    FeD4700Sink(0, c);
+    g_feSink[23] = a + b + (int)this;
+}
+struct CFePinned { void Touch(); };
+void CFePinned::Touch() { g_feSink[24] = (int)this; g_feClob(); }
+typedef void (CFePinned::*PFN_FeTouch)();
+PFN_FeTouch volatile g_fePinTouch = &CFePinned::Touch;
+void C_vt_003AB5D0::Release() { ((CFePinned *)this)->Touch(); g_feSink[25] = 1; }
+void C_vt_003AB5D0::Slot0(int arg) { g_feSink[26] = arg; }
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *text, int v)
 {
     w->Release();
@@ -85,4 +140,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     x->Func_D0120(v);
     x->SetTextUtf8(text, v != 0);
     g_feSink[0] = g_fePageIds[0].Is(v, v + 1);
+    ALIGN_PROVIDER();
+    x->Func_CDDD0(v != 0, v);
 }

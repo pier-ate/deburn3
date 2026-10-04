@@ -42,7 +42,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p44_hot (0xC9240, 0xCDDD0, 0xD3AF0; widgets) and p45_hot (0x1C99D0, 0x6F900, 0x289D0) (Sonnet):** the next hot neighbours from `tools/hotlist.py`.
 - **Permuter batch 7** (`--all-nonmatching --max-size 0x200 --jobs 10`, log `build/permuter/batch7.log`). Batch 6 died unnoticed at about 09:53 on 2026-10-04 with 247 targets done; batch 7 resumes from summary.csv.
 
 ## Next
@@ -115,7 +114,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - Turn the 80 g_raceObj-internal globals into members.
 - Make `app/racetask.h` compile on its own.
 
-**Hot callees, follow-ups:** enable EntityMgr_Prepare 0x1AE340 (it needs ESI/EDI-input callee stubs); permuter runs for the large near-miss bodies 0xCBE40, 0xCCC90, 0xD4700, 0xD3F30, 0xD4180, 0x1C1B20 and the V02 state machines.
+**Hot callees, follow-ups:** make SetText 0xC9240 and Refresh 0xD3AF0 return bool, in widgetmgr.h plus 7 stand-ins each (list in docs/research/batches/p44_hot.md); enable EntityMgr_Prepare 0x1AE340 (it needs ESI/EDI-input callee stubs); permuter runs for the large near-miss bodies 0xCBE40, 0xCCC90, 0xD4700, 0xD3F30, 0xD4180, 0x1C1B20 and the V02 state machines.
 
 **Tooling:**
 - harness/progress should read `// FUNCTION:` annotations from included headers;
@@ -169,7 +168,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - Turn the 80 g_raceObj-internal globals into members.
 - Make `app/racetask.h` compile on its own.
 
-**Hot callees, follow-ups:** enable EntityMgr_Prepare 0x1AE340 (it needs ESI/EDI-input callee stubs); permuter runs for the large near-miss bodies 0xCBE40, 0xCCC90, 0xD4700, 0xD3F30, 0xD4180, 0x1C1B20 and the V02 state machines.
+**Hot callees, follow-ups:** make SetText 0xC9240 and Refresh 0xD3AF0 return bool, in widgetmgr.h plus 7 stand-ins each (list in docs/research/batches/p44_hot.md); enable EntityMgr_Prepare 0x1AE340 (it needs ESI/EDI-input callee stubs); permuter runs for the large near-miss bodies 0xCBE40, 0xCCC90, 0xD4700, 0xD3F30, 0xD4180, 0x1C1B20 and the V02 state machines.
 
 **Tooling:**
 - The permuter should read `// HARNESS-LINK:` lines from drivers. It calls link_dll directly (esc9 follow-up). `ALIGN_TAKE` in harness/common/align.h.
@@ -181,6 +180,10 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
 - **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
+- **Batch p45_hot (Sonnet, hot neighbours): 2/3.** 0x6F900 C_vt_003AC108::OnMessage matches (that TU is now 10/10) and 0x289D0 V02 matches (gamemodes_013 59/70). 0x1C99D0 FindBankSound is a full body, NONMATCHING.
+- **Batch p44_hot (Sonnet, hot neighbours): 0/3, all near-misses.** 0xD3AF0 Refresh and 0xC9240 SetText return bool where the shared declaration says void: change it together with 7 stand-ins each (backlog). 0xCDDD0 differs only in one path's register allocation.
+  - **Mishap:** the agent's own shell redirect emptied C_vt_003AB490.cpp. It was caught (the TU showed "no harness result") and the agent rewrote the file from its context; it's back at 1/2.
+  - **Guard:** integrate.py now warns about any tracked src/harness/include file that is empty, or has lost more than half its lines, against HEAD.
 - **datadefs applied:** 33 TUs (7 whole subsystems, then 25 TUs one at a time). Each was checked with its own harness and every TU that compiles it in. 18 TUs were reverted because shared stand-in headers define the same globals (LNK2005). **ltcgfull is unchanged at 1,283 / 2,255,** as esc14 predicted: definitions alone don't move it, but the final link needs them in their owning TUs.
 - **`tools/hotlist.py`:** ranks the undecompiled functions by how many whole-program losses they border (443 lost, 673 neighbours). The big hot callees are done; the top neighbour now borders 10. A rollout script's reverts had left 18 stale ERROR entries in build/progress.json; they were re-measured and are fine.
 - **Batch p42_hot (Sonnet, hot callees): 1/3.**

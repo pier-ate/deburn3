@@ -2743,3 +2743,17 @@ address,name,kind,convention,confidence,source,notes
 0x001CA270,FindListener,function,ecx_edx,low,p42_hot,pos=ECX id=EDX; returns CListenerRef* (+8 -> data, +0x30 position)
 0x001CC910,StartVoice,function,stdcall,low,p42_hot,voice slot pointer + params; ret 8
 0x001CD8D0,PlayVoice,function,esi_edi,medium,p42_hot,CSoundPlayer::Play body (params=EDI player=ESI)
+0x000C9370,FeTitleLayoutText,func,this=esi text on stack ret 4,low,p44_hot,C_vt_003AB490 text layout; called last by SetText 0xC9240; ebp8 frame
+0x000CDAD0,C_vt_003AB5A8::Func_CDAD0,func,this=ebx arg on stack ret 4,medium,p44_hot,Init of the music-player panel (allocs m_48/m_4C); realign16
+0x001C4A60,FeSpriteFunc_1C4A60,func,sprite=esi caller-pop,low,p44_hot,called by Func_CDDD0 with m_4C; ebp8 frame
+0x000D3CB0,FeCopySprite,func,dst=eax src=ecx caller-pop,medium,p44_hot,copies a CFeSpriteDef (leaf; mov dwords + movaps); used by Refresh 0xD3AF0
+0x00570710,g_fe_570710,data,float,low,p44_hot,C_vt_003AB490 title pos x (runtime-initialised)
+0x005707F4,g_fe_5707f4,data,float,low,p44_hot,C_vt_003AB490 title size x
+0x00570774,g_fe_570774,data,float,low,p44_hot,C_vt_003AB490 title size y
+0x005712DC,g_fe_5712dc,data,float,low,p44_hot,C_vt_003AB4A0 root y offset when g_feScreenPhase==0
+0x005712A0,g_fe_5712a0,data,float,low,p44_hot,C_vt_003AB4A0 panel size y
+0x00571268,g_fe_571268,data,float,low,p44_hot,C_vt_003AB4A0 panel size x
+0x00571288,g_fe_571288,data,float,low,p44_hot,C_vt_003AB4A0 first panel anchor y
+0x005712C4,g_fe_5712c4,data,float,low,p44_hot,C_vt_003AB4A0 second panel anchor y
+0x000289D0,C_vt_003AA240::V02,function,thiscall,medium,p45_hot,group C online mode state machine (slot 2); state at +0x60; state 6 = racing/finish logic
+0x0006F900,C_vt_003AC108::OnMessage,function,thiscall,medium,p45_hot,msg 0 reset 2 close rank query 3 entered state 5 dispatch result to FlowState108_* by +0x18
