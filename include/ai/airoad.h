@@ -27,6 +27,7 @@ struct CRoadTrack
     bool ClearAhead(unsigned short from, unsigned short count);
 };
 
+struct CAIPlanner;
 struct CRoadSeg
 {
     unsigned char m_id;                 // +0x00
@@ -52,6 +53,8 @@ struct CRoadSeg
     // p87_ai (merge item: members added to CRoadSeg)
     float     DistanceAtNode(float t);                      // 0x174E70 (this=EAX, t on the stack; ret 4)
     CRoadSeg *StepLink(int link, unsigned short *node);     // 0x175020 (not decompiled; this=ECX, link=EAX, node on the stack; ret 4)
+    CRoadSeg *AdvanceNode(unsigned short *node, signed char delta);   // 0x174EE0 (this=ECX, node=EAX, delta on the stack; ret 4)
+    unsigned  LaneState(CAIPlanner *pl, unsigned short node);    // 0x178520 (this=ECX, pl=EDX, node on the stack; ret 4)
     int       LanesAreSideBySide(unsigned short from, int a, unsigned short to);  // 0x178310 (not decompiled; this=ECX, from=EDX; ret 8)
 };
 extern CRoadSeg g_roadSegs[];           // 0x0060EA2C

@@ -4,10 +4,25 @@
 #include "common/conv.h"
 #include "vehicle/vehiclemodel.h"
 #include "vehicle/playercar.h"
+#include "audio/vehicleaudiomgr.h"
+#include "vehicle/netsnapshot.h"
+#include "game/eventrequest.h"
+#include "app/feloader.h"
 
 CRaceState g_raceState;                 // 0x0073A184
 float g_worldTime;                      // 0x0060EA20
 float *volatile g_worldTimePin = &g_worldTime;
+CSnapSession *g_session;                // 0x004D5370
+extern "C" char g_trackerStorage[0x100];
+char g_trackerStorage[0x100];
+#pragma comment(linker, "/alternatename:?g_tracker@@3VCRaceSetup@@A=_g_trackerStorage")
+extern "C" char g_feLoaderStorage[0x100];
+char g_feLoaderStorage[0x100];
+#pragma comment(linker, "/alternatename:?g_feLoader@@3UCFeLoader@@A=_g_feLoaderStorage")
+extern "C" char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
+char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
+#pragma comment(linker, "/alternatename:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=_g_vehicleAudioMgrStorage")
+void *volatile harness_escape7[] = { g_trackerStorage, g_feLoaderStorage, g_vehicleAudioMgrStorage };
 static void (*volatile g_fp)();
 volatile int g_sink;
 
@@ -17,7 +32,6 @@ void C_vt_003B1204::Slot1() { g_fp(); g_sink = 1; }
 void C_vt_003B1204::Slot3(int a) { g_fp(); g_sink = a; }
 CVec4 C_vt_003B1204::Slot5() { g_fp(); g_sink = 5; return m_19c0; }
 void C_vt_003B1204::Slot6() { g_fp(); g_sink = 2; }
-void C_vt_003B1204::Slot7() { g_fp(); g_sink = 3; }
 // 0x18E6B0: this=ECX, one stack arg, ret 4 (called non-virtually from Slot8).
 void C_vt_003B11C8::Slot8(bool restart) { CONV_STACK(restart); g_fp(); g_sink = restart; }
 // 0xFFBF0: src=ECX, h=EDX.
@@ -70,3 +84,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B1204 *d)
 }
 extern "C" __declspec(dllexport) void HarnessEntry2(C_vt_003B1204 *d) { d->Slot2(); }
 extern "C" __declspec(dllexport) void HarnessEntry3(C_vt_003B1204 *d) { d->Slot4(); }
+extern "C" __declspec(dllexport) bool HarnessEntry4(C_vt_003B1204 *d, CSnapSession *sess)
+{
+    g_session = sess;
+    return d->Slot7();
+}

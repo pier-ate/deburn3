@@ -6,11 +6,16 @@
 #include "common/pin.h"
 #include "ai/aiavoidance.h"
 #include "ai/aituning.h"
+#include "ai/b3aidriver.h"
+#include "game/racers.h"
+#include <stdlib.h>
 
 CRoadSeg g_roadSegs[256];               // 0x0060EA2C (inside the entity manager)
 CAITuning g_aiTuning;
+CRaceState g_raceState;                 // 0x0073A184
+float g_worldTime;                      // 0x0060EA20
 CVec4 g_vecUp;                          // 0x0040A8C0
-void *volatile harness_escape[] = { g_roadSegs, &g_vecUp };
+void *volatile harness_escape[] = { g_roadSegs, &g_vecUp, &g_raceState, &g_worldTime };
 static void (*volatile g_fp)();
 volatile int g_sink;
 int g_x, g_sh;
@@ -185,17 +190,6 @@ int CRoadSeg::LanesAreSideBySide(unsigned short from, int a, unsigned short to)
     return to;
 }
 
-// 0x175020: this=ECX, link=EAX, node on the stack, ret 4.
-CRoadSeg *CRoadSeg::StepLink(int link, unsigned short *node)
-{
-    CONV_STACK(node);
-    g_sink = link;
-    g_sink = (int)this;
-    g_fp();
-    *node = (unsigned short)link;
-    return this;
-}
-
 extern "C" __declspec(dllexport) float HarnessEntry12(CRoadSeg *seg, float t)
 {
     return seg->DistanceAtNode(t);
@@ -255,4 +249,51 @@ extern "C" __declspec(dllexport) float HarnessEntry18(CAILaneView *v, unsigned s
 extern "C" __declspec(dllexport) void HarnessEntry19(CAIPlanner *p, unsigned short node)
 {
     p->SetAheadPoint(node, &p->m_200);
+}
+
+// p91_ai call sites.
+// 0x1755da (KeyLookup): this=ECX, node=EAX, push delta.
+extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry21(CRoadSeg *seg, unsigned short *node, signed char d)
+{
+    return seg->AdvanceNode(node, d);
+}
+
+// 0x178c1d: this=ECX (seg), planner in EDX, push node.
+extern "C" __declspec(dllexport) unsigned HarnessEntry22(CRoadSeg *seg, CAIPlanner *pl, unsigned short node)
+{
+    return seg->LaneState(pl, node);
+}
+
+// 0x171ba0: this=EDI.
+extern "C" __declspec(dllexport) void HarnessEntry23(CB3AIDriver *d)
+{
+    d->UpdateBoostGrant();
+}
+extern "C" __declspec(dllexport) void HarnessEntry24(CB3AIDriver *d)
+{
+    d->m_difficulty = (unsigned char)d->CalcDifficultyIndex();
+}
+// 0x175020 callers are RoadAdvanceNode/0x1757f0 (src); a direct call:
+extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry25(CRoadSeg *seg, unsigned short *node, int link)
+{
+    return seg->StepLink(link, node);
+}
+
+// CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.
+static void *volatile g_crtEsc[4];
+extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *cmp)(const void *, const void *))
+{
+    g_crtEsc[0] = base;
+    g_sink = n + size;
+    g_sink += cmp(base, (char *)base + size);
+}
+PIN_FUNC(qsort);
+
+// 0x17A530: this=ESI, amount on the stack, ret 4.
+void CBoostBar::Add(float amount)
+{
+    CONV_STACK(amount);
+    g_fp();
+    m_fill = amount;
+    m_earned = amount;
 }

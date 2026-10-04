@@ -4,6 +4,9 @@
 #include "ai/aiplanner.h"
 #include "ai/aiavoidance.h"
 #include "ai/aituning.h"
+#include "ai/b3aidriver.h"
+#include "game/racers.h"
+#include <stdlib.h>
 #include "core/conv.h"
 #include "core/maths.h"
 #include "world/worldenv.h"
@@ -387,4 +390,136 @@ void CAIPlanner::SetAheadPoint(unsigned short node, CVec4 *out)
     float hi = 0.6f;
     d = MinF(d, hi);
     PointAlong(node, d, out);
+}
+
+// FUNCTION: 0x00174ee0 ?AdvanceNode@CRoadSeg@@QAEPAU1@PAGC@Z (NONMATCHING: ours takes this in EDI/node in ESI and calls our own RoadNextOnLink (link=ECX, seg=EAX, node=ESI) while the original uses this=ECX, node=EAX and RoadNextOnLink's real convention (link=EAX, seg=ECX, node=EDI); follows from the unsolved 0x174FE0 convention; tried: CONV_STACK(delta), link-0 step expanded by hand)
+// Moves *node by delta along this segment (wrapping on a loop); off the end of a non-looped
+// track it steps onto the first reachable neighbour (link 0, then 1). Returns the segment.
+CRoadSeg *CRoadSeg::AdvanceNode(unsigned short *node, signed char delta)
+{
+    CONV_STACK(delta);
+    int v = *node + delta;
+    if (v >= 0 && v < m_track->m_count) {
+        *node = (unsigned short)v;
+        return this;
+    }
+    if (m_track->m_loops) {
+        int c = m_track->m_count;
+        *node = (unsigned short)((v + c) % c);
+        return this;
+    }
+    unsigned short n = *node;
+    CRoadNode *nd = &m_track->m_nodes[n];       // RoadNextOnLink(0, ...) expanded here
+    unsigned char id = nd->m_seg[0];
+    CRoadSeg *r = 0;
+    if (id != 0xFF) {
+        n = nd->m_next[0];
+        r = &g_roadSegs[id];
+    }
+    if (!r)
+        r = RoadNextOnLink(1, this, &n);
+    return r;
+}
+
+// FUNCTION: 0x00171d90
+// Grants the boost the AI has been waiting for (m_a2c reached) and tracks the request flags.
+void CB3AIDriver::UpdateBoostGrant()
+{
+    if (m_a2c != -1.0f) {
+        if (m_a2c < g_worldTime)
+            m_a2c = -1.0f;
+        m_a18 = true;
+    }
+    if (m_a18) {
+        char *car = (char *)m_racer;
+        float amount = *(float *)(car + 0x11D0);
+        ((CBoostBar *)(car + 0x119C))->Add(amount);
+        m_a17 = false;
+        m_a18 = false;
+        m_a19 = true;
+        return;
+    }
+    m_a19 = m_a17 != false;
+    m_a17 = false;
+    m_a18 = false;
+}
+
+// FUNCTION: 0x00175020 ?StepLink@CRoadSeg@@QAEPAU1@HPAG@Z (NONMATCHING: body identical (ClearAhead expanded), but this/link arrive in EAX/ECX instead of ECX/EAX and the saved-register pushes differ; tried: out-of-line ClearAhead call, hand-expanded loop; a free (link, seg, node) form was not tried; permuter candidate)
+// Steps along link 0/1 to the neighbouring segment if its first node ahead is not blocked.
+CRoadSeg *CRoadSeg::StepLink(int link, unsigned short *node)
+{
+    CRoadNode *nodes = m_track->m_nodes;
+    unsigned n = *node;
+    unsigned char id = nodes[n].m_seg[link];
+    if (id == 0xFF)
+        return 0;
+    unsigned short next = nodes[n].m_next[link];
+    CRoadSeg *s = &g_roadSegs[id];
+    if (!s)
+        return 0;
+    CRoadTrack *t = s->m_track;                 // ClearAhead(next, 1) expanded here
+    unsigned short k = next;
+    short left = 1;
+    do {
+        left--;
+        if ((t->m_nodes[k].m_flags & 7) == 5)
+            return 0;
+        k++;
+        if (k >= t->m_count) {
+            if (!t->m_loops)
+                break;
+            k = 0;
+        }
+    } while (left);
+    *node = next;
+    return s;
+}
+
+// FUNCTION: 0x00178520 ?LaneState@CRoadSeg@@QAEIPAUCAIPlanner@@G@Z (NONMATCHING: same ops, but the original keeps the node array in ESI (push esi at entry, node index in ECX) while ours uses ECX for the array and EAX for the index with push esi only on the second block; tried: nodes local, r first, r after nodes, kind unsigned vs unsigned char; permuter candidate)
+// Lane state of node `node` on this segment for the planner: 4 = blocked, 1 = lane free, 4/1
+// from the planner's side flags otherwise.
+unsigned CRoadSeg::LaneState(CAIPlanner *pl, unsigned short node)
+{
+    CONV_STACK(node);
+    const char *p = (const char *)pl;
+    unsigned char kind = m_track->m_nodes[node].m_flags & 7;
+    unsigned r = 0;
+    if (kind == 5)
+        return 4;
+    if (*(int *)((char *)pl->m_driver + 0x1920) == 0) {
+        if (kind == 4)
+            return 1;
+    } else {
+        if (!p[0x1F1] && kind == 4)
+            r = p[0x291] ? 1 : 4;
+        if (!p[0x1F0] && (kind == 1 || kind == 3) && *(int *)(p + 0x1FC)) {
+            if (p[0x292])
+                return r | 1;
+            return r | 4;
+        }
+    }
+    return r;
+}
+
+// FUNCTION: 0x001727c0 ?CalcDifficultyIndex@CB3AIDriver@@QAEHXZ (NONMATCHING: ESI/EDI swapped, original keeps numRacers in EDI and the pickup-array pointer in ESI, ours the reverse; everything else identical; tried: pointer-walk local, base/cnt locals declared first; permuter candidate)
+// Ranks the racers (human-controlled first, then by m_4) and returns this car's place.
+int CB3AIDriver::CalcDifficultyIndex()
+{
+    CAISortEntry entries[6];
+    int n = g_raceState.numRacers;
+    for (int i = 0; i < n; i++) {
+        unsigned v = 0;
+        if (i < g_pickupState[7])
+            v = ((unsigned char *)g_pickupState[3])[0x97 + i * 0x98];
+        entries[i].m_4 = v;
+        entries[i].m_0 = i;
+        entries[i].m_8 = *(int *)((char *)g_raceState.racers[i] + 0x1920) == 1;
+    }
+    qsort(entries, n, sizeof(CAISortEntry), (int (*)(const void *, const void *))CompareSortEntries);
+    int idx;
+    for (idx = 0; idx < g_raceState.numRacers; idx++) {
+        if (entries[idx].m_0 == *((signed char *)m_racer + 0x19BC))
+            return idx;
+    }
+    return 0;
 }
