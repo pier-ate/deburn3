@@ -1,11 +1,70 @@
 // Harness driver for src/frontend/screens/screens_014.cpp.
+#define SS_R7B
 #define SS_GLOBALS
+#define SS_FADE
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_D4700
+#define SS_PLAY
 #define SS_ALIGNED_CALLEE
 #define SS_CDDD0
 #define SS_F0CB0
 #include "screen_standins.h"
+#include "game/savegame.h"
 
+SGameOptions g_options;
 const unsigned short *g_fe_553F44;
+// 0xB9620 C_vt_003AB4F0::Open (this and mode on the stack, ret 8; aligned callee).
+bool C_vt_003AB4F0::Open(int mode)
+{
+    ALIGN_NEED();
+    CONV_STACK_THIS();
+    CONV_STACK(mode);
+    g_ssClob();
+    m_style = (char)mode;
+    return true;
+}
+// 0xD0890 C_vt_003AB538::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
+{
+    ALIGN_NEED();
+    CONV_STACK(a);
+    CONV_STACK(text);
+    CONV_STACK(b);
+    CONV_STACK(c);
+    int p = g_ssSink[8];
+    int q = g_ssSink[9];
+    m_active = true;
+    m_0B = false;
+    g_ssSink[1] = 1 << flag;
+    g_ssClob();
+    g_ssSink[2] = a + (int)text + b + c + p + q;
+    g_ssClob();
+    g_ssSink[10] = p * q + (int)this;
+    g_ssSink[11] = p + q;
+    g_ssSink[12] = p - q;
+}
+// 0xD1660 C_vt_003AB538::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
+int C_vt_003AB538::Func_D1660(int a, int b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    int w = g_ssSink[20];
+    g_ssClob();
+    g_ssSink[17] = (int)this;
+    g_ssSink[21] = w;
+    g_ssClob();
+    g_ssSink[19] = (int)this + a;
+    g_ssSink[22] = w + 1;
+    g_ssSink[23] = w + 2;
+    return g_ssSink[18] + b;
+}
+void C_vt_003AB538::Release() { ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB538::Slot0(int arg) { g_ssClob(); }
+void C_vt_003AB5D0::Release() { g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB5D0::Slot0(int arg) { g_ssClob(); }
+void C_vt_003AC05C::Slot1() { g_ssClob(); }
+C_vt_003AC05C g_screen05C;
 void C_vt_003ABFDC::Slot0() { g_ssClob(); }
 void C_vt_003ABFDC::Slot1() { g_ssClob(); }
 C_vt_003ABFDC g_screen;
@@ -26,8 +85,17 @@ void AlignedCaller2(int n)
     g_screen.HideKeyboard();
     g_screen.StoreName();
 }
+__declspec(noinline) void CallScreen05C()
+{
+    CScreen *sc = &g_screen05C;
+    sc->Slot0();
+    sc->Slot1();
+    g_screen05C.Activate();
+}
+static void (*volatile g_call05C)() = &CallScreen05C;   // data-only reference: no aligned entry
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
+    g_call05C();
     AlignedCaller(n);
     AlignedCaller2(n);
 }

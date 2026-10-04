@@ -330,6 +330,7 @@ public:
     void Setup(struct CFeListPos *list, struct CMenuItem *items);
     void Func_E3980();                                      // 0xE3980 (this ECX) (W4C: added)
     void Init();                                            // 0xE2D30 (this EAX; p15_fe added)
+    void MoveBar(float t);                                  // 0xE32F0 (this=EAX, t on the stack, ret 4; p128_fe) slides the highlight bar
 private:
     char m_data[0x50];
 };

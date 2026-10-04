@@ -5,6 +5,12 @@
 #include "core/hconst/h6.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
+#include "frontend/fecommon.h"
+#include "net/fesprites.h"
+
+extern float g_fe_571950;               // 0x00571950
+extern float g_fe_5718C8;               // 0x005718C8
+extern float g_fe_5718AC;               // 0x005718AC the row pitch
 
 // FUNCTION: 0x000e2d30 ?Init@C_vt_003AB588@@QAEXXZ
 void C_vt_003AB588::Init()
@@ -24,4 +30,22 @@ void C_vt_003AB588::Init()
             row++;
         } while (i < Raw<char>(0x58));          // m_count
     }
+}
+
+// FUNCTION: 0x000e32f0 (NONMATCHING only instruction scheduling of the SetupBar arguments: the game pushes colour and t before computing the 4th float and the width last; tried: row/bar/arg locals, width local, operand order, inline bar cast)
+// Slides the highlight bar t of the way to the selected row (same shape as C_vt_003AB4C8::MoveBar).
+void C_vt_003AB588::MoveBar(float t)
+{
+    int idx = Raw<signed char>(0x59);
+    CFeSpriteDef *row = Raw<CFeSpriteDef *>(0x14 + idx * 4);
+    float rowTop = row->size.x;
+    float top = g_fe_571950 + rowTop;
+    CFeSpriteSetup *bar = (CFeSpriteSetup *)Raw<void *>(0x38);
+    float base = g_fe_5718C8;
+    t = (top - base) * t + base;
+    float diff = t - top;
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + Raw<float>(0x40));
+    float a = Raw<float>(0x44) - Raw<float>(0x4C) * rowTop;
+    bar->SetupBar(&anchor, &pivot, a, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
 }

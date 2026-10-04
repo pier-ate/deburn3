@@ -103,6 +103,9 @@ PFN_SsTouch volatile g_ssPinTouch = &CSsPinned::Touch;
 void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
 {
     CONV_STACK(arg);
+#ifdef SS_CDDD0_NEED
+    ALIGN_NEED();
+#endif
     g_ssSink[26] = show;
     ((CSsPinned *)this)->Touch();
     g_ssSink[27] = arg;

@@ -20,6 +20,25 @@ struct SScreenState
     int   sub;                          // +0x08
 };
 
+// The name typed on the on-screen keyboard (0x553F44, owned by widgetmgr.cpp).
+extern const unsigned short *g_fe_553F44;
+
+// The save-flow object at 0x55AB74 (0x7FFE0's this).
+struct SNameEntryFlow
+{
+    void   *vtbl;
+    bool    m_04;                       // +0x04
+    char    pad05[3];
+    int     sub;                        // +0x08
+    int     slot;                       // +0x0C
+    char    pad10[0x20 - 0x10];
+    int     m_20;                       // +0x20 the previous g_options+0x3F
+    float   m_24;                       // +0x24
+};
+
+// 0x7FFE0 (this=ESI): the typed name is confirmed; stores it and starts saving.
+void ConfirmNameEntry(SNameEntryFlow *s);
+
 // 0x80270: hides the hint widget again (tail jump to its Release).
 void HideHintWidget();
 
@@ -72,6 +91,65 @@ void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt)
     sprintf(text, "%u", *value);
     Utf8ToUnicode(text, arg.buf, 30);
     WStrFormat(dst, fmt, arg.text ? arg.text : arg.buf, 0, 0, 0);
+}
+
+// FUNCTION: 0x0007ee90
+// Stores the typed name (when there is one) in the profile, hides the keyboard and leaves the screen.
+void C_vt_003AC09C::Func_7EE90()
+{
+    unsigned length = 0;
+    while (g_fe_553F44[length] != 0)
+        length++;
+    if (length == 0)
+        return;
+    WStrNCpy(g_profile->name, g_fe_553F44, 9);
+    PlayFeStartSound();
+    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    g_fe_557A68 = 3;
+    g_feScreenPhase = 3;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = g_fe_557838;
+    PlayFeStartSound();
+}
+
+// FUNCTION: 0x0007ef80
+// Backs out of the name entry: the back cue, the keyboard hidden, the screen left.
+void C_vt_003AC09C::Func_7EF80()
+{
+    PlayFeBackSound();
+    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    g_fe_557A68 = 3;
+    g_feScreenPhase = 3;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = g_fe_557838;
+    PlayFeStartSound();
+}
+
+// FUNCTION: 0x0007ffe0 (NONMATCHING only the callee-saved EBX push: the game pushes ebx at entry, we shrink-wrap it after the strlen loop; tried: early returns, nested ifs, WStrLen with a typed local)
+void ConfirmNameEntry(SNameEntryFlow *s)
+{
+    if (s->sub == 0xE) {
+        unsigned length = 0;
+        while (g_fe_553F44[length] != 0)
+            length++;
+        if (length != 0) {
+            if (g_fe_553F44)
+                WStrNCpy(g_profile->name, g_fe_553F44, 9);
+            s->sub = 5;
+            s->m_24 = 0.0f;
+            if (s->m_04) {
+                s->m_20 = (signed char)g_options.pad3F;
+                g_options.pad3F = 1;
+            }
+            g_saveJob.StartSlot(s->slot, g_profile->name, 0);
+            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C0], 0, 0);
+            HideHintWidget();
+            g_sfx.Func_141440();
+        }
+    }
 }
 
 // FUNCTION: 0x000800c0

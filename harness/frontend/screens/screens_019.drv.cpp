@@ -7,9 +7,11 @@
 #define SS_D4700
 #define SS_PLAY
 #define SS_CDDD0
+#define SS_CDDD0_NEED
 #include "screen_standins.h"
 #include "core/textbank.h"
 #include "cg1/wstring.h"
+#include "game/savegame.h"
 
 struct SScreenState;
 void ShowPrompt6On();
@@ -85,11 +87,45 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_ssSink[24] = size;
 }
 
+SProfileRecord *g_profile;
+SGameOptions g_options;
+CSaveJob g_saveJob;
+const unsigned short *g_fe_553F44;
+void *volatile g_drvEscape[] = { &g_profile, &g_options, &g_fe_553F44 };
+struct SNameEntryFlow;
+void ConfirmNameEntry(SNameEntryFlow *s);
+// 0x21CE0 CSaveJob::StartSlot: this=EDX, slot=EAX, name and resetProfile on the stack, ret 8.
+static void __fastcall SsSinkEdx(int dummy, int b) { g_ssSink[16] = b + dummy; g_ssClob2(); }
+PIN_FUNC(SsSinkEdx);
+void CSaveJob::StartSlot(int slot, const unsigned short *name, int resetProfile)
+{
+    CONV_STACK(name);
+    CONV_STACK(resetProfile);
+    g_ssSink[13] = slot;
+    SsSinkEdx(0, (int)this);
+    g_ssSink[14] = (int)name + resetProfile;
+}
+// 0x141440 CSfxPlayer::Func_141440 (this=EAX, tail-called).
+void CSfxPlayer::Func_141440() { g_ssSink[15] = (int)this; g_ssClob(); }
+void C_vt_003AC09C::Slot0() { g_ssClob(); }
+void C_vt_003AC09C::Slot1() { g_ssClob(); }
+void C_vt_003AC09C::Show() { g_ssClob(); }
+C_vt_003AC09C g_screen9C;
 void C_vt_003AC0E8::Slot0() { g_ssClob(); }
 C_vt_003AC0E8 g_screen;
 C_vt_003ABE5C g_screen5C;
 void C_vt_003ABE5C::Slot0() {}
 void C_vt_003ABE5C::Slot1() {}
+__declspec(noinline) void CallP9C()
+{
+    ALIGN_PROVIDER();                       // 0x68C50: realign8 + pad
+    g_screen9C.Func_7EE90();
+    g_screen9C.Func_7EF80();
+}
+__declspec(noinline) void CallConfirm()
+{
+    ConfirmNameEntry((SNameEntryFlow *)g_ssSink[5]);       // 0x68f37: mov esi,0x55AB74
+}
 __declspec(noinline) void CallP118()
 {
     ShowPrompt6On();
@@ -97,6 +133,7 @@ __declspec(noinline) void CallP118()
     FormatUnsigned((const unsigned *)g_ssSink[0], (UTF16 *)g_ssSink[1], (const UTF16 *)g_ssSink[2]);
     ScreenFinishLoadStep((SScreenState *)g_ssSink[3]);
     ShowHintForKind(g_ssSink[4]);
+    CallP9C();
 }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
@@ -105,4 +142,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     s->Slot1();
     g_screen5C.Activate();
     ALIGN_UNTRUSTED_CALL(CallP118());      // 0x69141: push 0x55AB60
+    ALIGN_UNTRUSTED_CALL(CallConfirm());
 }
