@@ -4,6 +4,7 @@
 #include "ai/aiplanner.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/xmmparam.h"
 #include "ai/aiavoidance.h"
 #include "ai/aituning.h"
 #include "ai/b3aidriver.h"
@@ -111,15 +112,6 @@ extern "C" __declspec(dllexport) void HarnessEntry7(CRoadSeg *seg, unsigned shor
 
 // 0x172780 is a callback (qsort).
 PIN_FUNC(CompareSortEntries);
-
-// 0x175190: five stack args, ret 0x14, no register inputs.
-void __stdcall RoadStepFind(CRoadSeg *seg, unsigned node, int link, unsigned char *outSeg, unsigned *outNode)
-{
-    CONV_STACK(seg); CONV_STACK(node); CONV_STACK(link); CONV_STACK(outSeg); CONV_STACK(outNode);
-    g_fp();
-    *outSeg = seg->m_id;
-    *outNode = node + link;
-}
 
 // 0x175860: this=EDI, node=EAX, pos on the stack, ret 4; returns XMM0.
 float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
@@ -296,4 +288,75 @@ void CBoostBar::Add(float amount)
     g_fp();
     m_fill = amount;
     m_earned = amount;
+}
+
+// p101_ai call sites.
+// 0x175a83: this=EAX, preserved.
+extern "C" __declspec(dllexport) void HarnessEntry26(CAIPlanner *p)
+{
+    p->m_node = -1;
+    p->ResetLanes();
+    p->m_1f3 = 1;
+}
+
+static volatile int g_s;
+// 0x1742F0: from=EAX, lane and to on the stack, ret 8, result XMM0 (clobbers XMM0-XMM3).
+float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to)
+{
+    CONV_STACK(lane); CONV_STACK(to);
+    g_s = from;
+    XmmBusy4();
+    g_s = (int)lane + to;
+    return (float)g_s;
+}
+// 0x175390: seg=EAX, lane=ECX, two stack args, ret 8 (declared (lane, seg) here: the call sets ECX... see src).
+void __stdcall AILanePointAt(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out)
+{
+    CONV_STACK(side); CONV_STACK(out);
+    g_s = seg;
+    g_s = 1 << (int)lane;
+    XmmBusy4();
+    out->x = (float)side;
+}
+// 0x15eff3: lane=EDI, seg=ESI, push pos.
+extern "C" __declspec(dllexport) float HarnessEntry27(CAISegHolder *lane, unsigned short seg, const CVec4 *pos)
+{
+    return AILaneOffset(lane, seg, pos);
+}
+
+// 0x1772A0: self + 12 stack args, ret 0x34, no register inputs; the pointers escape.
+static void *volatile g_lsEsc[12];
+bool __stdcall AILaneStep(CAIPlanner *self, int seg, unsigned short node, short *a, short *b, short *c,
+                          int *d, int *e, int *f, int *g, int *h, char *i, char *j)
+{
+    CONV_STACK(self); CONV_STACK(seg); CONV_STACK(node); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
+    CONV_STACK(d); CONV_STACK(e); CONV_STACK(f); CONV_STACK(g); CONV_STACK(h); CONV_STACK(i); CONV_STACK(j);
+    g_lsEsc[0] = a; g_lsEsc[1] = b; g_lsEsc[2] = c; g_lsEsc[3] = d; g_lsEsc[4] = e; g_lsEsc[5] = f;
+    g_lsEsc[6] = g; g_lsEsc[7] = h; g_lsEsc[8] = i; g_lsEsc[9] = j; g_lsEsc[10] = self;
+    g_sink = seg + node;
+    g_fp();
+    return g_sink != 0;
+}
+// 0x176b14: this=EAX, result tested in AL.
+extern "C" __declspec(dllexport) int HarnessEntry28(CAIPlanner *p)
+{
+    if (p->StepLanes())
+        g_sink = 3;
+    return g_sink;
+}
+
+// 0x178B80: node=EAX, view=ECX, at=EDX, two stack args, ret 8; aligned frame.
+void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int unk, CVec4 *out)
+{
+    CONV_STACK(unk); CONV_STACK(out);
+    g_fsinkLanes((int)v, (int)at + node);
+    CVec4 keep;
+    g_vsink = &keep;
+    g_fp();
+    out->x = (float)unk;
+}
+// 0x179340: node=EDI, out=ESI, push unk, view, t.
+extern "C" __declspec(dllexport) void HarnessEntry29(unsigned short node, CVec4 *out, int unk, CAILaneView *v, float t)
+{
+    AILaneLerp(node, out, unk, v, t);
 }

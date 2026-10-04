@@ -64,6 +64,8 @@ CRoadSeg *RoadNextOnLink(int link, CRoadSeg *seg, unsigned short *node);
 
 // 0x173C40 (ai_016): slot in AL, count in EDX, start on the stack (cdecl).
 bool RoadRangeClear(unsigned char slot, unsigned short count, int start);
+// 0x175190 (ai_016): five stack args, ret 0x14.
+void __stdcall RoadStepFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode);
 void __stdcall RoadFind(unsigned short node, CRoadSeg *seg, int link, unsigned char *outSeg, unsigned short *outNode, bool fwd);   // 0x1752A0 (seg=EAX, node=EDX)
 
 extern CVec4 g_vecUp;                   // 0x0040A8C0 (0, 1, 0, 0)
@@ -107,6 +109,11 @@ struct CAILaneView
     CAILaneLinks *m_links;              // +0x04
     float SegLength(unsigned short i);  // 0x1748D0 (this=ECX, i=EAX): horizontal length of link i
 };
+// 0x178AD0 (ai_016): node=EDI, out=ESI, three stack args (ret 0xC): a value forwarded to 0x178B80,
+// the lane view and the fraction t; the point t of the way along the link, stored in *out.
+void __stdcall AILaneLerp(unsigned short node, CVec4 *out, int unk, CAILaneView *v, float t);
+// 0x178B80 (ai_016, not decompiled): node=EAX, view=ECX, at=EDX, two stack args (ret 8).
+void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int unk, CVec4 *out);
 // 0x1744F0 / 0x174580 (ai_016): i=EAX, v=ESI, out=EDI, caller-pop; true when the link has distinct ends.
 bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out);
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);

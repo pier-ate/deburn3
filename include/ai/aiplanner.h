@@ -130,7 +130,12 @@ struct __declspec(align(16)) CAIPlanner
     float DistanceToCarSegFwd();        // 0x178250 (ai_016; this=EAX)
     void PointAlong(unsigned short node, float dist, CVec4 *out);   // 0x1781C0 (ai_016; this=EDI, node=ESI, ret 8)
     void SetAheadPoint(unsigned short node, CVec4 *out);            // 0x178100 (ai_016; this=EAX, node=ESI, ret 4)
+    bool StepLanes();                   // 0x1771D0 (ai_016; this=EAX) forwards the lane state to 0x1772A0 (ret 0x34)
 };
+// 0x1772A0 (ai_016, not decompiled): the lane stepper; self first, then 12 more stack args (ret 0x34).
+bool __stdcall AILaneStep(CAIPlanner *self, int seg, unsigned short node, short *a, short *b, short *c,
+                          int *d, int *e, int *f, int *g, int *h, char *i, char *j);
+
 typedef char CheckSize_CAIPlanner[sizeof(CAIPlanner) == 0x7A0 ? 1 : -1];
 
 // 0x16A9F0 (ai_005): resets the AI's shared counters and seeds the AI random generator once.

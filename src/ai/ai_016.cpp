@@ -122,8 +122,78 @@ CVec4Raw CAIPathState::GetDirection()
 
 struct CRoadDist { float m_d; float m_pad; };       // 8-byte entries at CRoadTrack+0x04
 
-// Stand-in callee (0x175190, not decompiled): steps seg/node along a link, writing the new ones.
-void __stdcall RoadStepFind(CRoadSeg *seg, unsigned node, int link, unsigned char *outSeg, unsigned *outNode);
+// FUNCTION: 0x00175190 (NONMATCHING: original reloads g_roadSegs[id].m_track in the ClearAhead loop and peels differently, ours keeps the track in EBX and the whole prologue shape differs; tried: ClearAhead call, expanded ClearAhead, nodes cached vs reloaded, for(;;) vs while, CONV_STACK all params)
+// Follows `link` from `node` of `seg` through successive segments while the node reached is
+// clear (CRoadTrack::ClearAhead(next, 1)); outSeg/outNode get the last clear segment and node
+// (0xFF / 0xFFFF when there is none).
+void __stdcall RoadStepFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode)
+{
+    CONV_STACK(seg); CONV_STACK(node); CONV_STACK(link); CONV_STACK(outSeg); CONV_STACK(outNode);
+    *outSeg = 0xFF;
+    *outNode = 0xFFFF;
+    CRoadNode *nodes = seg->m_track->m_nodes;
+    for (;;) {
+        unsigned char id = nodes[node].m_seg[link];
+        unsigned short next = nodes[node].m_next[link];
+        if (id == 0xFF)
+            return;
+        CRoadNode *tn = g_roadSegs[id].m_track->m_nodes;
+        // CRoadTrack::ClearAhead(next, 1), expanded here
+        unsigned short from = next;
+        unsigned short count = 1;
+        while (count != 0) {
+            count--;
+            if ((tn[from].m_flags & 7) == 5)
+                return;
+            from++;
+            if (from >= g_roadSegs[id].m_track->m_count) {
+                if (!g_roadSegs[id].m_track->m_loops)
+                    break;
+                from = 0;
+            }
+        }
+        *outSeg = id;
+        *outNode = next;
+        nodes = g_roadSegs[id].m_track->m_nodes;
+        node = next;
+    }
+}
+
+// FUNCTION: 0x001752a0 (NONMATCHING not compiled in (draft below, logic only): the original takes seg=EAX, node=EDX (word) with four stack args; ours puts the word param on the stack and seg in EDX (free __stdcall), or this=ECX/node=EAX (member, int node); keeping the harness stand-in so CRoadSeg::Step 0x175360 keeps matching; tried: (seg,node) order, node as unsigned int, start local, CONV_STACK on the stack args, member WalkLink)
+#if 0
+// Steps from `node` of `seg` along `link` while the node reached has kind 4/5 flags clear: walks
+// segment to segment and reports where it stopped (seg=EAX, node=EDX in the original).
+void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode, bool fwd)
+{
+    CRoadNode *nodes = seg->m_track->m_nodes;
+    if (nodes[node].m_seg[link] == 0xFF) {
+        *outSeg = seg->m_id;
+        *outNode = node;
+        return;
+    }
+    unsigned char id;
+    unsigned short next;
+    do {
+        nodes = seg->m_track->m_nodes;
+        id = nodes[node].m_seg[link];
+        next = nodes[node].m_next[link];
+        seg = &g_roadSegs[id];
+        node = next;
+        CRoadNode *n2 = seg->m_track->m_nodes;
+        if (fwd) {
+            unsigned kind = n2[next].m_flags & 7;
+            if (kind == 5 || kind == 4)
+                break;
+        } else {
+            if ((n2[next].m_flags & 7) == 5 && n2[next].m_seg[link] == 0xFF)
+                break;
+        }
+    } while (true);
+    *outNode = next;
+    *outSeg = id;
+}
+
+#endif
 
 // FUNCTION: 0x00174880
 // The unit right-hand vector of the lane at a node (point x up); this=ECX is the lane/segment.
@@ -135,15 +205,15 @@ void __stdcall AILaneRight(CAISegHolder *lane, unsigned short seg, CVec4 *out)
     *out = Vec4Cross(v, g_vecUp);
 }
 
-// FUNCTION: 0x00175250 (NONMATCHING: ours movzx-loads the node and stores the id byte after the pushes, original does `mov [esp+3],al` first and `xor eax,eax; mov ax,[edi]`; tried: n/id declaration order, n=0 then assign, unsigned short temp, inverted if)
+// FUNCTION: 0x00175250
 CRoadSeg *CRoadSeg::StepSeg(unsigned short *node, int link)
 {
     unsigned char id = m_id;
-    unsigned n = *node;
+    unsigned short n = *node;
     RoadStepFind(this, n, link, &id, &n);
     if (id == 0xFF)
         return this;
-    *node = (unsigned short)n;
+    *node = n;
     return &g_roadSegs[id];
 }
 
@@ -523,3 +593,103 @@ int CB3AIDriver::CalcDifficultyIndex()
     }
     return 0;
 }
+
+// FUNCTION: 0x00176090 ?ResetLanes@CAIPlanner@@QAEXXZ (NONMATCHING same stores; original loads m_node into DX first and keeps 2 in ECX then 0xFFFF in ECX, ours has the node in CX and 2/0x10 in EDX; tried: loop vs unrolled, unsigned-short stores, local copies, store order x3)
+// Resets the lane-tracking state to "no lane": nodes follow the planner's node, side slots empty.
+void CAIPlanner::ResetLanes()
+{
+    unsigned short n = m_node;
+    m_1f8 = 2;
+    m_1fc = 2;
+    m_node218 = n;
+    m_node210 = n;
+    m_1f4 = 5;
+    m_1f3 = 0;
+    *(unsigned short *)&m_214 = 0xFFFF;
+    *(unsigned short *)&m_216 = 0xFFFF;
+    *(unsigned short *)&m_2a4 = 0xFFFF;
+    *(unsigned short *)&m_2a6 = 0xFFFF;
+    m_220.v = _mm_setzero_ps();
+    m_230.v = _mm_setzero_ps();
+    m_240.v = _mm_setzero_ps();
+    m_260[0] = (signed char)0xFF; *(unsigned short *)&m_264[0] = 0xFFFF; m_26c[0] = 16;
+    m_260[1] = (signed char)0xFF; *(unsigned short *)&m_264[1] = 0xFFFF; m_26c[1] = 16;
+    m_260[2] = (signed char)0xFF; *(unsigned short *)&m_264[2] = 0xFFFF; m_26c[2] = 16;
+    m_250.v = _mm_setzero_ps();
+}
+
+// 0x175390 seen from this TU with (lane, seg) declared in the order the call sets them up.
+void __stdcall AILanePointAt(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out);
+
+#pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
+// FUNCTION: 0x001754b0
+// Signed distance of `pos` from the lane's start point along the lane's flat right vector
+// (point x up, y cleared, normalised), divided by the lane length. lane=EDI, seg=ESI.
+float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4 *pos)
+{
+    float len = AILaneLength(seg, lane, seg);
+    CVec4 dir;
+    ((CRoadSeg *)lane)->Point(seg, &dir);
+    // Vec4Cross(dir, g_vecUp), written out: inline_depth(0) would also out-line the header inline
+    __m128 a1 = _mm_shuffle_ps(dir.v, dir.v, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    dir.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    dir.y = 0.0f;
+    dir.Normalise();
+    CVec4 p;
+    AILanePointAt(lane, seg, 1, &p);
+    __m128 sq = _mm_mul_ps(_mm_sub_ps(pos->v, p.v), dir.v);       // Dot(pos - p, dir)
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 sum3 = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    sum3 = _mm_add_ss(sum3, zwxy);
+    float d;
+    _mm_store_ss(&d, sum3);
+    return d / len;
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x001771d0
+// Steps the planner's lane state: from its lane-following node (+0x210) or, when that is unset,
+// from the planner's node (+0x1D8). The two calls differ only in that argument.
+bool CAIPlanner::StepLanes()
+{
+    char *base = (char *)this;
+    if ((unsigned short)m_node210 == 0xFFFF) {
+        return AILaneStep(this, *(int *)(base + 0x1D4), (unsigned short)m_node, &m_214, &m_216, &m_node218,
+                          (int *)(base + 0x298), (int *)(base + 0x29C), (int *)(base + 0x2A0),
+                          &m_1f4, &m_1fc, base + 0x213, &m_1f3);
+    }
+    return AILaneStep(this, *(int *)(base + 0x1D4), (unsigned short)m_node210, &m_214, &m_216, &m_node218,
+                      (int *)(base + 0x298), (int *)(base + 0x29C), (int *)(base + 0x2A0),
+                      &m_1f4, &m_1fc, base + 0x213, &m_1f3);
+}
+
+#pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) and SegLength out of line here
+// FUNCTION: 0x00178ad0 (NONMATCHING body and structure same (arms and hoisting now match); original keeps node=EDI, out=ESI, view=EBX (loaded from the stack), ours node=EBX, view=EDI, so the ESI/EDI/EBX naming and ax/cx loads differ, and the 0x178B80 stand-in conv (node=EAX, view=ECX, at=EDX) is not reproduced; tried: param order x2, CONV_STACK on the stack args, per-arm g_pickupState load, out stored/call in each arm, stand-in rewrites)
+// The point `t` (a fraction of the flat link length) along link `node` of a lane view, written to
+// *out; then handed on to 0x178B80.
+void __stdcall AILaneLerp(unsigned short node, CVec4 *out, int unk, CAILaneView *v, float t)
+{
+    CONV_STACK(unk); CONV_STACK(v); CONV_STACK(t);
+    const CAILaneLink *l = v->m_links->m_links + node;
+    if (l->m_a != l->m_b) {
+        const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+        CVec4 a;
+        a.v = pts[l->m_a].v;
+        CVec4 d;
+        d.v = _mm_sub_ps(pts[l->m_b].v, a.v);
+        d.Normalise();
+        float s = v->SegLength(node) * t;
+        CVec4 m;
+        m.v = _mm_mul_ps(d.v, _mm_load1_ps(&s));
+        out->v = _mm_add_ps(m.v, a.v);
+        AILaneAfter(node, v, out, unk, out);
+    } else {
+        out->v = ((const CVec4 *)g_pickupState[4])[l->m_a].v;
+        AILaneAfter(node, v, out, unk, out);
+    }
+}
+#pragma inline_depth()

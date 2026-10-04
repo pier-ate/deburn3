@@ -64,6 +64,9 @@ float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned s
 void  __stdcall AILanePoint(unsigned short seg, CAISegHolder *lane, int side, CVec4 *out);
 void  __stdcall AILaneRight(CAISegHolder *lane, unsigned short seg, CVec4 *out);
 
+// 0x1754B0 (ai_016): lane=EDI, seg=ESI, pos on the stack (ret 4); offset of pos from the lane start along its right vector / lane length.
+float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4 *pos);
+
 // The tuned risk scale (0x5A96EC, .data; set elsewhere).
 extern float g_aiRiskScale;
 
