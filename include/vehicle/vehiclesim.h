@@ -65,6 +65,10 @@ struct CVehicle
     void SetVelocityRatios(const CVec4 &v);
     // 0x0011FC10 (this=EAX).
     void Refresh();
+    // 0x00117730 (this=EAX): resets the network/replay state after Func_122500.
+    void ResetNetState();
+    // 0x0011F800 (this=EAX): removes the velocity component along the matrix's third row, scaled by +0x13D8.
+    void ClipVelocity();
 
     // Callees not decompiled (stand-ins in the harness).
     void SetVelocity(const CVec4 &v);       // 0x000FFC80 (v=EAX, this=ESI)
@@ -111,5 +115,19 @@ struct CListCursor
     void Next();                // 0x0011A7B0 (this=EAX)
     void Prev();                // 0x0011A7E0 (this=EAX)
 };
+
+extern int  g_netStampLead8;            // 0x003EBDC0 (g_netStampLead+0x8, init -1)
+extern bool g_netClockFlag;             // 0x004A1D8C (g_netClock+0x8)
+
+// 0x0011ABB0 (a=EAX, b=ECX): true when b is within 0.5 of a in height and within sqrt(0.2) in the ground plane.
+bool PointsClose(const CVec4 *a, const CVec4 *b);
+
+// 0x0011BBE0 (item and car on the stack, caller-pop): world-mesh callback of the player car.
+struct CMeshItem;
+struct CVtCar;
+bool PlayerContactCallback(CMeshItem *item, CVtCar *car);
+
+// 0x00122500 (car=ESI): placeholder name.
+void Func_122500(CVehicle *car);
 
 #endif

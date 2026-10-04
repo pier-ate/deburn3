@@ -6,6 +6,8 @@
 #include "core/hconst/h4.h"
 #include "net/netsession_min.h"
 #include "vehicle/vehiclesim.h"
+#include "vehicle/vtcar.h"
+#include "core/maths.h"
 
 // The tail of the network player record (CNetPlayer is 0x4DB0 bytes; netsession_min.h stops at +0x4D8C).
 struct SPlayerTail
@@ -97,4 +99,75 @@ void CVehicle::SetVelocityRatios(const CVec4 &v)
     float speed = m_speed;
     for (int i = 0; i < m_numWheels; i++)
         m_wheels[i].m_0C = speed / m_wheels[i].m_00;
+}
+
+// The mesh surface record seen by the callback: type byte + flag byte (0x1000 = word bit 12).
+struct CSurfaceFlags { char pad00[4]; unsigned short word; };
+struct CContactItem { char pad00[0x10]; CVec4 normal; char pad20[0x60 - 0x20]; CSurfaceFlags *surface; };
+struct CContactCar { char pad00[0xB0]; CVec4 m_b0; };
+
+// FUNCTION: 0x0011abb0
+bool PointsClose(const CVec4 *a, const CVec4 *b)
+{
+    CVec4 d = Vec4Sub(*b, *a);
+    if (Abs(d.y) < 0.5f && d.x * d.x + d.z * d.z < 0.2f)
+        return true;
+    return false;
+}
+
+// Header/stand-in: 0x13C60 CVec4::Dot is called out of line here.
+#pragma inline_depth(0)
+// FUNCTION: 0x0011bbe0
+bool PlayerContactCallback(CMeshItem *item, CVtCar *car)
+{
+    CContactItem *it = (CContactItem *)item;
+    unsigned short word = it->surface->word;
+    int type = word & 0xFF;
+    if (type != 0x23 && type != 0x22 && !(word & 0x1000)) {
+        if (type >= 0x15 && type <= 0x20) {
+            CVec4 n;
+            n.v = ((CContactCar *)car)->m_b0.v;
+            if (n.Dot(it->normal) > 0.5f)
+                return true;
+        }
+        if (-0.7f > it->normal.y)
+            return true;
+        return AddContactTri(item, car);
+    }
+    return true;
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x00117730
+void CVehicle::ResetNetState()
+{
+    Func_122500(this);
+    int lead = g_netStampLead8;
+    ((char *)this)[0x1169] = 4;
+    ((char *)this)[0x116A] = 4;
+    m_tuning = 0;
+    ((char *)this)[0x215] = 2;
+    if (lead == -1)
+        g_netStampLead8 = 0;
+    if (!g_netClockFlag)
+        g_netClockFlag = true;
+    ((char *)this)[0x215] = 1;
+    *(int *)((char *)this + 0x3A50) = 0;
+    *(int *)((char *)this + 0x3A54) = 0;
+    *(int *)((char *)this + 0x3A58) = 0;
+    ((char *)this)[0x3A69] = 0;
+    ((char *)this)[0x4AC3] = 1;
+    ((char *)this)[0x4AC2] = 0;
+    ((char *)this)[0x4AC4] = 0;
+}
+
+// FUNCTION: 0x0011f800 (NONMATCHING: the game reloads vel [+0xE0] for the final subps and keeps the d/k temporaries in separate slots (+8 for k, +0xC for d) with both splats loaded before the multiplies; ours keeps vel in a register and reuses slot +0xC; tried: operator-= vs Vec4Sub, n by reference vs copy, k before/after d, k inline)
+void CVehicle::ClipVelocity()
+{
+    CVec4 &vel = *(CVec4 *)((char *)this + 0xE0);
+    CVec4 n;
+    n = m_matrix->row[2];
+    float k = *(float *)((char *)this + 0x13D8);
+    float d = n.Dot(vel);
+    vel -= n * d * k;
 }

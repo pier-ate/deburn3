@@ -45,9 +45,12 @@ void CSlotCar::Func_10DD20(int zeroA, int slot, void *table, int zeroB)
 }
 int g_zeroA, g_zeroB;
 CSlotCar *volatile g_car;
+float g_worldTime;                      // 0x0060EA20
+CPartVec3 *volatile g_target;
+CVehicle *volatile g_vehicle;
 static CVec4 g_vecOut;
 static CCrashState g_stateOut;
-void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage, &g_carMgr, &g_race, g_modeA, &g_session };
+void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage, &g_carMgr, &g_race, g_modeA, &g_session, &g_worldTime };
 
 // The CVec4 temporaries live in their own helper so HarnessEntry stays unaligned (R7d / e43).
 static __declspec(noinline) void VecCalls(CCrashProp *p, CCrashRecords *recs, int idx)
@@ -63,4 +66,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords 
     Func_10DCA0(recs, g_car, idx, g_zeroB, g_zeroA);
     g_netSession.Func_10C5B0(b);
     ClearRecordSpeed(idx, recs);
+    SetPartTarget(g_target, g_vehicle);
 }

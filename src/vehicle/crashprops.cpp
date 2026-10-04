@@ -10,6 +10,8 @@
 #include "app/racetask.h"
 #include "vehicle/netsnapshot.h"
 #include "core/conv.h"
+#include "vehicle/vehiclesim.h"
+#include "debug/entitymgr.h"
 
 void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 extern CEntityTable g_carMgr;                                   // 0x0064B310
@@ -85,4 +87,21 @@ void ClearRecordSpeed(int index, CCrashRecords *records)
 {
     records->rec[index].f[0] = -1.0f;
     Func_114D10(&g_carMgr, index);
+}
+
+// FUNCTION: 0x0010e610 (NONMATCHING: the original loads the flag byte [+0x1015] after the three target stores, ours hoists it above them (everything else identical); tried: struct copy, int fields, float/flags locals)
+void SetPartTarget(const CPartVec3 *target, CVehicle *car)
+{
+    CPartState *s = (CPartState *)car->m_partState;
+    s->m_target.x = target->x;
+    s->m_target.y = target->y;
+    s->m_target.z = target->z;
+    s->m_flags |= 0x18;
+    s->m_targetTime = g_worldTime;
+    ((CPartState *)car->m_partState)->m_dirty |= 0xF0;
+    s->m_flags &= 0xF9;
+    if (s->m_mode != 2) {
+        s->m_mode = 2;
+        s->m_flags |= 1;
+    }
 }

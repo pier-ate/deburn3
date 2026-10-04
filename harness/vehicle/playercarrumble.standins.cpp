@@ -2,6 +2,7 @@
 #include "common/pin.h"
 #include "core/conv.h"
 #include "vehicle/vehiclesim.h"
+#include "vehicle/vtcar.h"
 
 static int g_s;
 static int Sink(int x) { return g_s += x; }
@@ -68,6 +69,26 @@ void CVehicle::SetVelocity(const CVec4 &v)
     m_speed = x;
     g_clob(2);
     m_220 = (int)this;
+}
+
+// 0x122500 (car=ESI, no stack arguments): used twice after an opaque call.
+void Func_122500(CVehicle *car)
+{
+    g_clob(1);
+    g_s += (int)car;
+    g_clob(2);
+    g_s += (int)car;
+}
+
+// 0x10A8E0 (item=ECX, car=ESI): returns AL.
+bool AddContactTri(CMeshItem *item, CVtCar *car)
+{
+    g_s <<= (int)item;                  // shift count: item arrives in ECX
+    g_clob(1);
+    g_s += (int)car;
+    g_clob(2);
+    g_s += (int)car;
+    return g_s != 0;
 }
 
 #include "unregister_standin.inc"

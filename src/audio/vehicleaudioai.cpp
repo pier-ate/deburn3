@@ -11,6 +11,8 @@
 #include "vehicle/carentity.h"
 #include "audio/sound3d.h"
 #include "core/valuedb.h"
+#include <stdio.h>
+#include "cg1/cgsid.h"
 
 // The idle loops of an AI car: two layers of the generic bank's idle sound, faded in while the
 // car stands still.
@@ -141,6 +143,20 @@ void CVehicleAudioAI::Stop()
 void CVehicleAudioAI::Pause()
 {
     StopIdle();
+}
+
+// FUNCTION: 0x00135b40
+// Picks the tuning block of the car model (the shared vehicle-audio FindConfig) and registers its
+// volume with the ValueDB (../Export/ValueDB/VehicleAudioAI/<model>.cfg).
+void CVehicleAudioAI::Load(CgsID id)
+{
+    ((CVehicleAudio *)this)->FindConfig(id);
+    if (m_registered) {
+        char name[16];
+        CgsIDToTrimmedString(id, name);
+        sprintf(m_cfgPath, "../Export/ValueDB/VehicleAudioAI/%s.cfg", name);
+        g_valueDB->m_registry.RegisterFloat("Car Volume", "VehicleAudioAI", (float *)((char *)m_cfg + 0x24), m_cfgPath, 0.0f, 0.0f, 0, 0);
+    }
 }
 
 // FUNCTION: 0x00135bc0

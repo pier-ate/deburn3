@@ -2,6 +2,7 @@
 #include "common/pin.h"
 #include "net/netsession_min.h"
 #include "vehicle/vehiclesim.h"
+#include "vehicle/vtcar.h"
 
 // CNetSession embeds a polymorphic CLobbyClient: raw storage (no constructor, no vtable).
 extern "C" char g_netSessionStorage[0x31000];
@@ -12,6 +13,11 @@ CWorldStream g_worldStreams[4];             // 0x007397C8
 float       g_frameTime;                    // 0x0060EA1C
 CVec4       g_va, g_vb;
 CVehicleTuning *g_tuning;
+int         g_netStampLead8 = -1;           // 0x003EBDC0
+bool        g_netClockFlag;                 // 0x004A1D8C
+void *volatile harness_escape_pcr[] = { &g_netStampLead8, &g_netClockFlag };
+bool (*volatile g_contactCb)(CMeshItem *, CVtCar *) = PlayerContactCallback;     // virtual/callback (0x11BBE0)
+int g_pcSink;
 
 // 0x118E10, 0x118E30 and 0x11A470 have no direct callers (virtual): pin them.
 typedef void (CVehicle::*PFN_v)();
@@ -36,4 +42,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CListCursor *c
     // 0x104C2D: movaps xmm0,...; addps; lea eax,[esp+0x20]; mov ecx,esi; call 0x120470
     CVec4 t = Vec4Add(g_va, g_vb);
     car->SetVelocityRatios(t);
+    if (PointsClose(&g_va, &g_vb))         // 0x11AD5E: lea eax,[ebp-0x40]; lea ecx,[ebp-0x60]
+        g_pcSink++;
+    car->ResetNetState();                  // 0x110295: mov eax,esi; call 0x117730
+    car->ClipVelocity();                   // 0x11DA4E: mov eax,ebx; call 0x11F800
 }

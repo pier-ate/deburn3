@@ -36,4 +36,22 @@ struct CCrashRecord { float f[0x3C / 4]; };
 struct CCrashRecords { char pad00[0x130]; CCrashRecord rec[1]; };
 void ClearRecordSpeed(int index, CCrashRecords *records);
 
+
+// The part-state block a vehicle points to at +0xCC4 (CVehicle::m_partState): a target position, its
+// time stamp and flag bytes.
+struct CPartVec3 { int x, y, z; };
+struct CPartState
+{
+    char          pad000[0x1000];
+    CPartVec3        m_target;             // +0x1000
+    float         m_targetTime;         // +0x100C
+    char          pad1010[4];
+    unsigned char m_mode;               // +0x1014
+    unsigned char m_flags;              // +0x1015
+    unsigned char m_dirty;              // +0x1016
+};
+struct CVehicle;
+// 0x10E610 (target=ECX, car=EDX): stores the target and stamps the part state as changed.
+void SetPartTarget(const CPartVec3 *target, CVehicle *car);
+
 #endif
