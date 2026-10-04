@@ -7,6 +7,8 @@
 #include "input/options.h"
 #include "net/netsession_min.h"
 #include "cg1/statemachine.h"
+#include "game/vtstubs_p138.h"
+#include "common/pin.h"
 #include "cg1/wstring.h"
 #include "rw/rwcore.h"
 #include "audio/vehicleaudiomgr.h"
@@ -127,6 +129,28 @@ static __declspec(noinline) void RenderCallerA(CRaceObj *s) { CVec2 v(1.0f, 2.0f
 static __declspec(noinline) void RenderCallerB(CRaceObj *s) { CVec2 v(3.0f, 4.0f); g_alignPtr = &v; s->RenderCurrent(); }
 
 static __declspec(noinline) void SessionCallerA() { CVec2 v(1.0f, 2.0f); g_alignPtr = &v; g_netSession.Func_FC710(); }
+
+
+// Stand-in for the real 0x1B4170 (thiscall, ret 0xC).
+static int g_sinkInit;
+void CStateMachine::Init(int context, const CStateEntry *, CStateClock *) { g_sinkInit = context; }
+
+// p138_tiny vtable stubs: address-taken keeps the declared thiscall.
+typedef int (CModeStubsA::*PFN_A_i0)();
+PIN_METHOD(CModeStubsA, RetMinus1, PFN_A_i0);
+PIN_METHOD(CModeStubsA, Get68, PFN_A_i0);
+PIN_METHOD(CModeStubsA, Get64, PFN_A_i0);
+PIN_METHOD(CModeStubsA, Get6C, PFN_A_i0);
+PIN_METHOD(CModeStubsA, Get70, PFN_A_i0);
+typedef bool (CModeStubsA::*PFN_A_b1)(int);
+PIN_METHOD(CModeStubsA, False4, PFN_A_b1);
+typedef bool (CModeStubsA::*PFN_A_b2)(int, int);
+PIN_METHOD(CModeStubsA, True8, PFN_A_b2);
+typedef void (CModeStubsA::*PFN_A_v0)();
+PIN_METHOD(CModeStubsA, Set49, PFN_A_v0);
+PIN_METHOD(CModeStubsA, Set4A, PFN_A_v0);
+typedef void (CStateMachineThunk::*PFN_SMT)(int, const CStateEntry *, CStateClock *);
+PIN_METHOD(CStateMachineThunk, InitThunk, PFN_SMT);
 
 extern "C" __declspec(dllexport) int HarnessEntry(CRaceObj *self, CRandomGen *rng, const UTF16 *src,
                                                    unsigned v)

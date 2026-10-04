@@ -25,6 +25,7 @@
 #include "score/combo.h"
 #include "score/scoreprogress.h"
 #include "vehicle/vehiclemodel.h"
+#include "game/vtstubs_p138.h"
 
 // FUNCTION: 0x000243d0
 bool C_vt_003A9B18::V01()
@@ -994,3 +995,20 @@ bool C_vt_003A99A8::Func_27500(int kind, CRacer *a, CRacer *b, CRacer *c)
 }
 
 #pragma inline_depth()
+
+// ---- p138_tiny: vtable stubs shared by several mode vtables (include/game/vtstubs_p138.h) ----
+
+// FUNCTION: 0x000249b0 ?Nop4@CModeStubsB@@QAEXH@Z
+void CModeStubsB::Nop4(int) {}
+
+// FUNCTION: 0x000249c0 ?False16@CModeStubsB@@QAE_NHHHH@Z
+bool CModeStubsB::False16(int, int, int, int) { return false; }
+
+// FUNCTION: 0x00024b90 ?RetZero@CModeStubsB@@QAEHXZ
+int CModeStubsB::RetZero() { return 0; }
+
+// FUNCTION: 0x00024ba0 ?Nop8@CModeStubsB@@QAEXHH@Z
+void CModeStubsB::Nop8(int, int) {}
+
+// FUNCTION: 0x00026b40 ?Get51@CModeStubsB@@QAE_NXZ
+bool CModeStubsB::Get51() { return m_51; }

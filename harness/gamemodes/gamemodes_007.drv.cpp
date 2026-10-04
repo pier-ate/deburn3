@@ -8,6 +8,7 @@
 #include "audio/sfxplayer.standins.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "game/vtstubs_p138.h"
 #include "gamemodes/modes007.h"
 #include "gamemodes/racestats.h"
 #include "game/raceobj.h"
@@ -374,6 +375,19 @@ PIN_METHOD(C_vt_003A9170, Func_26C20, PFN_F26C20);
 typedef bool (C_vt_003A9B18::*PFN_F26)();
 PIN_METHOD(C_vt_003A9B18, Func_26CC0, PFN_F26);
 CRaceResult g_result;
+
+
+// p138_tiny vtable stubs: address-taken keeps the declared thiscall.
+typedef void (CModeStubsB::*PFN_B_v1)(int);
+PIN_METHOD(CModeStubsB, Nop4, PFN_B_v1);
+typedef bool (CModeStubsB::*PFN_B_b4)(int, int, int, int);
+PIN_METHOD(CModeStubsB, False16, PFN_B_b4);
+typedef int (CModeStubsB::*PFN_B_i0)();
+PIN_METHOD(CModeStubsB, RetZero, PFN_B_i0);
+typedef void (CModeStubsB::*PFN_B_v2)(int, int);
+PIN_METHOD(CModeStubsB, Nop8, PFN_B_v2);
+typedef bool (CModeStubsB::*PFN_B_b0)();
+PIN_METHOD(CModeStubsB, Get51, PFN_B_b0);
 
 extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A9170 *b, C_vt_003A9B18 *c,
                                                    C_vt_003A9D50 *d, CRacer *racer, CCarEntity *car)

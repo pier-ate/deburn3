@@ -20,6 +20,7 @@
 #include "frontend/menuflow.h"
 #include "race/playerflow.h"
 #include "render/graphicsmgr.h"
+#include "game/vtstubs_p138.h"
 
 CRaceObj g_race;                        // 0x004A71A0, constructed by this TU's .CRT$XCU segment 0
 
@@ -517,3 +518,38 @@ void UpdateNumberSeparators()
     g_thousandSep = thousand;
     g_decimalPoint = decimal;
 }
+
+// ---- p138_tiny: vtable stubs shared by several mode vtables (include/game/vtstubs_p138.h) ----
+
+// FUNCTION: 0x00015560 ?InitThunk@CStateMachineThunk@@QAEXHPBUCStateEntry@@PAUCStateClock@@@Z
+void CStateMachineThunk::InitThunk(int context, const CStateEntry *table, CStateClock *clock)
+{
+    CStateMachine::Init(context, table, clock);
+}
+
+// FUNCTION: 0x00015590 ?RetMinus1@CModeStubsA@@QAEHXZ
+int CModeStubsA::RetMinus1() { return -1; }
+
+// FUNCTION: 0x000155b0 ?False4@CModeStubsA@@QAE_NH@Z
+bool CModeStubsA::False4(int) { return false; }
+
+// FUNCTION: 0x000155c0 ?True8@CModeStubsA@@QAE_NHH@Z
+bool CModeStubsA::True8(int, int) { return true; }
+
+// FUNCTION: 0x00015670 ?Set49@CModeStubsA@@QAEXXZ
+void CModeStubsA::Set49() { m_49 = true; }
+
+// FUNCTION: 0x00015680 ?Set4A@CModeStubsA@@QAEXXZ
+void CModeStubsA::Set4A() { m_4a = true; }
+
+// FUNCTION: 0x000156c0 ?Get68@CModeStubsA@@QAEHXZ
+int CModeStubsA::Get68() { return m_68; }
+
+// FUNCTION: 0x000156e0 ?Get64@CModeStubsA@@QAEHXZ
+int CModeStubsA::Get64() { return m_64; }
+
+// FUNCTION: 0x00015710 ?Get6C@CModeStubsA@@QAEHXZ
+int CModeStubsA::Get6C() { return m_6c; }
+
+// FUNCTION: 0x00015720 ?Get70@CModeStubsA@@QAEHXZ
+int CModeStubsA::Get70() { return m_70; }
