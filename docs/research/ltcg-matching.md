@@ -404,6 +404,46 @@ to 1252/2244 with no harness match lost.
 - **Include clashes block forwarders.** `CHudView::Render` -> `CSpriteView::Render` (0x1C67D0) needs
   render/eatrax.h, whose `CFont` clashes with hudwidget.h's. Merge the fonts first.
 
+## Constant registers: when 0 / 1 goes into a register (esc17)
+
+VC7.1 turns a repeated small constant into a register (`xor r,r` / `mov r,1`) instead of immediate
+operands by **counting the uses of that value in the whole function**, then splitting the register's
+live range. Experiments: research/phase4/constreg/c01-c10 (`python research/phase4/conventions/run.py
+research/phase4/constreg/c06_count.cpp -s "?Z" --dis`).
+
+- **What counts as a use**: every store of the value (dword, byte, word), every `push`, every compare
+  of a *register* against it (`if (f() != 1)` with the result in EAX: c09 W1). The value's C type does
+  not matter: int, unsigned, enum, pointer null and `false`/`true` stores are one constant (c08). A
+  `switch` case label is **not** a use (it lowers to `dec eax`/`sub eax,N`). A compare of memory
+  against 0 (`cmp [esi],0`) did not tip any count we tried (c07 C5).
+- **Thresholds** (c06, c07, c10): the value must survive a call (callee-saved register, EBX for byte
+  uses) -> about **5 uses**; 2-4 stay immediates. Within one call-free stretch (scratch register) ->
+  **3 dword uses**, or **2 byte uses** (`xor cl,cl` / `mov cl,1`); 2 dword uses stay immediates.
+  Word (`short`) stores are not merged with dword ones.
+- **Uses in inlined copies are counted before identical blocks are merged.** Five switch cases that
+  each expand the same inline (each with `m_state = 0`) count 5 zero stores even though the final code
+  has one merged block: 0x153F80 (audio_020) gets `xor ebp,ebp` from this; writing the cases as shared
+  labels gives the game's immediates (68 -> 27 lines) but a range check instead of the game's table.
+- **Placement / live range**: the register is loaded at the start of each region that needs it:
+  with no use in the entry block, each switch arm with 2+ uses gets its own `mov ebx,1`, single-use arms
+  keep immediates (c09 W0, W4). One use in the entry block (a compare) pins it at entry for the
+  whole function: 0x19CD10 CWorldStream::Update had `if (Poll() != 1) return;` -> `mov ebx,1; cmp
+  eax,ebx` + EBX stores in every arm; the game's `dec eax; jne` + immediates is a
+  `switch (Poll()) { case FILESTATE_OPEN: break; default: return; }` (MATCH, with two layout fixes).
+- **Which register**: scratch candidates are taken in the order EAX, EDX, ECX among the free ones;
+  callee-saved in the order ESI/EDI/EBX/EBP left over by the params (byte uses need EBX). A **return
+  value pulls its constant into EAX**: LTCG keeps a return value even when no caller uses it, so
+  "0 in EDX, 1 in EAX" in a void-looking Init is `return true;`/`return 1;`. 0x1B5A80 CRaceClock::Init
+  is `bool Init() { ...; return true; }` (MATCH; callers at 0x1AA156 ignore EAX). Signature: the
+  constant sits in EAX at the `ret` with no use there.
+- **A zero register that is a variable**: `xor ebp,ebp` used only by `mov eax,ebp` on one exit (0x1B33A0
+  CFileDevice::OpenFile) or `mov eax,ebx` on a second epilogue (0x1B6310 RecvFrom) is a local holding
+  0 that the optimiser could not propagate (a result variable assigned on another path), not a
+  constant CSE. Loop/`break` and `result` rewrites we tried were all propagated (unsolved).
+- Not a constant-register problem: 0x136C50 keeps the voice in EDX across the CSoundParams ctor call
+  in the game and in ESI here, which pushes the zero from ESI to EDI; `/d2:-inlT` and inline_depth
+  variants give the same allocation.
+
 ## Flags (current best guess)
 
 **Settled:** `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS`, `/EH`, `/Op` or `/J` (21 flag sets

@@ -2,8 +2,10 @@
 #include <xtl.h>
 #include "cg1/raceclock.h"
 
-// FUNCTION: 0x001b5a80  (NONMATCHING: register choice for the constants only (game: 0 in EDX, 1 in EAX; here the reverse). The game passes this in ECX; the driver pins Init to get it)
-void CRaceClock::Init()
+// FUNCTION: 0x001b5a80
+// Returns true (ignored by the only caller): LTCG keeps the return value, and its EAX preference is what
+// puts the constant 1 in EAX and the zero in EDX (esc17).
+bool CRaceClock::Init()
 {
     m_startFrame = g_frameCount;
     m_tickTime = g_frameStep;
@@ -16,6 +18,7 @@ void CRaceClock::Init()
     m_newRate = 1;
     m_running = false;
     m_time = 0.0f;
+    return true;
 }
 
 // FUNCTION: 0x001b5ac0

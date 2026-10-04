@@ -3126,3 +3126,9 @@ address,name,kind,convention,confidence,source,notes
 0x001543B0,CMusicPlayerImpl::Func_1543B0,func,this=esi,likely,p60_hot,failure tail of Func_153F80
 0x0018C510,C_vt_003B11A0::Slot1,function,thiscall,medium,p63_hot,per-frame model update (vslot 1)
 0x0039C358,kCarPosCue,data,,medium,p63_hot,CgsID used by 0x140480
+0x0007CD40,FeProfileScreenStart,func,esi=screen,likely,p62_new,C_vt_003ABEF4 (g_screenMgr+0x1810) start; MATCH
+0x0018AF90,UpdateSparks,func,stdcall,likely,p62_new,spark particles (5 x 0x30) caller 0x17F375; NONMATCHING xmm regs
+0x000B4770,FeStatsScreenStart,func,stdcall,likely,p62_new,stats screen start; caller 0x6E2E5; unverified
+0x0019DFD0,CTrafficAxle::Follow,func,esi=this,likely,p62_new,NONMATCHING
+0x0041A560,g_sparkKinds,data,int[3],likely,p62_new,0x17 0x18 0x19
+0x007547E0,g_sparkFlags,data,char[3],likely,p62_new,

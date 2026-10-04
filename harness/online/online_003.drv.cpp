@@ -1,0 +1,88 @@
+// Harness driver for src/online/online_003.cpp.
+#define SS_GLOBALS
+#define SS_FADE
+#define SS_R7B
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_CA090
+#define SS_ALLOC
+#include "../frontend/screens/screen_standins.h"
+#include "frontend/menuflow.h"
+#include "frontend/online/onlinefe.h"
+#include "frontend/C_vt_003AB4C0.h"
+#include "net/fesprites.h"
+#include "core/textbank.h"
+#include "render/eatrax.h"           // CFont / CFontGlyph for the SetupFontText stand-in
+bool __stdcall FeStatsScreenStart(void *screen);
+
+CFont *g_font;
+CVec2 g_fe_4A3140;
+// g_menuFlow as raw storage: defining a CMenuFlow would need its constructor and every flow vtable
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+short g_fe_554968;
+bool  g_fe_55496A;
+void *g_fe_554990;
+void *g_fe_554994;
+void *volatile g_s003Escape[] = { &g_fe_554968, &g_fe_55496A, &g_fe_554990, &g_fe_554994, &g_font,
+                                  &g_menuFlow, &g_fe_4A3140 };
+static void DrawDummyA(CFeSpriteDef *spr, void *ctx) { g_ssSink[0] = (int)spr + (int)ctx; }
+static void DrawDummyB(CFeSpriteDef *spr, void *ctx) { g_ssSink[1] = (int)spr - (int)ctx; }
+static void DrawDummyC(CFeSpriteDef *spr, void *ctx) { g_ssSink[2] = (int)spr ^ (int)ctx; }
+PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawDummyA, DrawDummyB, DrawDummyC };
+
+// 0xB9620 C_vt_003AB4F0::Open: this and mode on the stack, ret 8 (realigns).
+bool C_vt_003AB4F0::Open(int mode)
+{
+    ALIGN_NEED();
+    CONV_STACK_THIS();
+    CONV_STACK(mode);
+    g_ssClob();
+    m_style = (char)mode;
+    return true;
+}
+void C_vt_003AB4C0::Slot0(int arg) { g_ssSink[3] = arg; }
+void C_vt_003AB4C0::Release() { g_ssClob(); }
+C_vt_003AB4C0 g_dummyHelp;
+
+// 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
+static __declspec(noinline) float MeasureFontText(const CFont *font, const unsigned short *text)
+{
+    const CFontGlyph *g = font->Find(*text);
+    float w = -g->offset.x;
+    while (*++text) {
+        w = g->advance + w;
+        g = font->Find(*text);
+    }
+    return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
+}
+void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot,
+                                 const CVec4 *colour, const unsigned short *text,
+                                 PFN_FeSpriteDraw draw, float height)
+{
+    float w = MeasureFontText(font, text);
+    *(CFont **)&invSize.x = font;
+    *(const unsigned short **)&invSize.y = text;
+    *(float *)&m_28 = 1.0f / w;
+    float sw = w * height;
+    CVec2 sz(sw, height);
+    CVec2 off(pivot->x * sw, pivot->y * height);
+    pos = CVec2(anchor->x - off.x, anchor->y - off.y);
+    size = sz;
+    this->colour = *colour;
+    this->draw = draw;
+    __asm xorps xmm3, xmm3
+}
+// 0xFAD30 CFeSpriteSetup::SetupPanelEx: the real body.
+#include "../../src/net/net_004.cpp"
+
+extern "C" __declspec(dllexport) bool HarnessEntry(void *screen)
+{
+    ALIGN_PROVIDER();
+    return FeStatsScreenStart(screen);          // 0x6E2E5: push 0x565060
+}
+
+// Stand-ins for FeStatsScreenStart's remaining externals (p62_new left the driver unlinked).
+CVec4 g_feWhite;
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_ssSink[24] = (int)spr + (int)ctx; }

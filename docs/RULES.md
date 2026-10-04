@@ -101,6 +101,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - Early returns (`if (bad) return 0; ...`) vs one wrapping `if` give different layouts: copy the original's block order.
 - Several paths jumping into one `or eax,-1`/`xor eax,eax` block (e.g. a loop guard into another path's fail value) = ONE shared `return -1;` at the function end that those paths fall into (if/else, no ternary, no per-path return); a jcc landing on the wrong `ret` is this (NextList0..6 0x62830).
 - Two calls differing in one argument in an if/else (`push 1`/`push 0` diamond) = two full calls in the source; a ternary arg folds into one call.
+- Constant registers (esc17): a value used ~5 times across calls (3 dword / 2 byte uses in a call-free stretch) goes into a register; uses are counted per function, across int/enum/pointer/bool types, before identical inline copies are merged; a `cmp reg,K` in the entry block pins it at entry (`switch` labels don't count: 0x19CD10); a constant in EAX at `ret` with no use = a kept return value (`bool Init() {...; return true;}` 0x1B5A80).
 - `x > -1` = cmp/jle, `x >= 0` = test/jl; `x <= 9` keeps 9, `x < 10` keeps 10; `!(x < k)` is the NaN-aware form.
 - `bool` params passed from compares are pushed without `xor edx,edx`; an int param gets it. `bool` member passed as int: `xor eax,eax; mov al,[x]`.
 - A byte param arriving in EBX is `unsigned char`; `cmp r16,0xFFFF` imm16 = unsigned short, imm8 -1 = short.

@@ -22,7 +22,7 @@ PIN_FUNC(SystemTimeToFileTime);
 PIN_FUNC(FileTimeToLocalFileTime);
 PIN_FUNC(FileTimeToSystemTime);
 
-typedef void (CRaceClock::*ClockFn)();
+typedef bool (CRaceClock::*ClockFn)();
 PIN_METHOD(CRaceClock, Init, ClockFn);
 
 struct CGhostStub { CRaceClock m_clock; char m_pad[0x100]; int m_state; };

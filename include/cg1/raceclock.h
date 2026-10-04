@@ -11,7 +11,8 @@ extern float g_frameStep;               // 0x49C120, seconds per frame
 class CRaceClock
 {
 public:
-    void Init();                        // 0x1B5A80
+    bool Init();                        // 0x1B5A80 (always true; the callers ignore it, but the kept
+                                        // return value is why the constant 1 sits in EAX: esc17)
     void Update();                      // 0x1B5AC0
     void ApplyRate();                   // 0x1B5B60
 

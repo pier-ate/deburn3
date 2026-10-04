@@ -306,12 +306,18 @@ bool CWorldStream::StepA()
     return false;
 }
 
-// FUNCTION: 0x0019cd10 ?Update@CWorldStream@@  (NONMATCHING: this build keeps the constant 1 in EBX and lays out the phase arms differently)
-// One step of the streaming state machine (only while the file is idle).
+// FUNCTION: 0x0019cd10 ?Update@CWorldStream@@
+// One step of the streaming state machine (only while the file is open and idle). The Poll() test is a
+// switch, not `!= 1`: a compare with 1 in the entry block counts as a use of the constant and makes it
+// a function-wide EBX register; the game has `dec eax` and immediates (esc17).
 void CWorldStream::Update()
 {
-    if (g_streamPool.m_file->Poll() != 1)
+    switch (g_streamPool.m_file->Poll()) {
+    case FILESTATE_OPEN:
+        break;
+    default:
         return;
+    }
     int count = g_streamIndex->m_numSections;
     switch (m_phase) {
     case 0:
@@ -326,15 +332,14 @@ void CWorldStream::Update()
         if (m_stepA == 0)
             m_stepA = 1;
         if (StepA()) {
-            if (m_flush) {
+            if (!m_flush) {
+                m_loadedA++;
+                m_nextA = (m_nextA + 1) % count;
+                if (m_loadedA >= m_wantA)
+                    m_doneA = true;
+                m_phase = 0;
+            } else
                 m_phase = 2;
-                return;
-            }
-            m_loadedA++;
-            m_nextA = (m_nextA + 1) % count;
-            if (m_loadedA >= m_wantA)
-                m_doneA = true;
-            m_phase = 0;
         }
         break;
     case 2:
@@ -352,8 +357,8 @@ void CWorldStream::Update()
         break;
     case 3:
         if (m_flush) {
-            m_loadedB++;
             m_loadedA++;
+            m_loadedB++;
             m_nextA = (m_nextA + 1) % count;
             m_nextB = (m_nextB + 1) % count;
             int slotA = (m_slotA + 1) % m_numA;
@@ -362,8 +367,6 @@ void CWorldStream::Update()
             g_streamPool.ReleaseB(m_blocksB[slotB]);
             m_blocksA[slotA] = 0;
             m_blocksB[slotB] = 0;
-            m_phase = 0;
-            return;
         }
         m_phase = 0;
         break;
