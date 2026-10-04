@@ -4,6 +4,7 @@
 #include "cg1/netpeers.h"
 #include "cg1/netclock.h"
 #include "common/pin.h"
+#include "core/conv.h"
 
 static void (*volatile g_clob)();
 static const void *volatile g_escape;
@@ -21,41 +22,6 @@ extern "C" char *strncpy(char *d, const char *s, size_t n) { ESC(d); ESC(s); g_c
 PIN_FUNC(strncpy);
 void DispatchMsgSlot(CNetMsgHeader *msg, CNetPlayer *player);
 
-// 0x1B6840 SPeerSlot::Reset: this=EAX (kept), id=ECX; clobbers ECX, EDX and XMM0.
-static float g_resetConst;
-void SPeerSlot::Reset(int newId)
-{
-    float c = g_resetConst;
-    unsigned char *p = (unsigned char *)this;
-    *(int *)(p + 0x14) = newId;
-    *(int *)p = 4;
-    *(float *)(p + 0x2c) = c;
-    *(float *)(p + 0x54) = c;
-    int zero = 0;
-    *(int *)(p + 0x1c) = zero;
-    *(int *)(p + 0x20) = zero;
-    *(int *)(p + 0x30) = zero;
-    p[0x34] = 0;
-    for (int i = 0x58; i <= 0x5e; i++)
-        p[i] = 0;
-    int neg = -1;
-    *(int *)(p + 4) = neg;
-    *(int *)(p + 8) = neg;
-    *(int *)(p + 0xc) = neg;
-    *(int *)(p + 0x10) = neg;
-    *(int *)(p + 0x18) = neg;
-    *(int *)(p + 0x24) = neg;
-    *(int *)(p + 0x28) = neg;
-    for (int k = 0x60; k <= 0x80; k += 0x10) {
-        p[k] = 0;
-        p[k + 1] = 0xff;
-        p[k + 2] = 0;
-        p[k + 3] = (unsigned char)neg;
-        *(int *)(p + k + 4) = neg;
-        *(int *)(p + k + 8) = neg;
-        *(unsigned short *)(p + k + 0xc) = 0xffff;
-    }
-}
 // 0x1B6E10 CNetPlayer::Func_1B6E10: this=ESI (kept).
 void CNetPlayer::Func_1B6E10()
 {
@@ -206,4 +172,54 @@ extern "C" __declspec(dllexport) bool HarnessReleasePeers(CNetSession *s)
 {
     s->Func_1B86A0();
     return s->m_isHost;
+}
+
+// ---- p97_cg1 additions ----
+// 0x4A1EC0: function pointer called by the outgoing-message dispatcher (0x1B7040).
+void (*g_netTypeHook)(int);
+void *volatile harness_escape_p97[] = { &g_netTypeHook };
+// 0x1B6BF0 (id=EAX, table pointer on the stack, ret 4): not decompiled.
+void __stdcall NetPeerAssign(SPeerTable *table, int newId)
+{
+    CONV_STACK(table);
+    g_sink[0] = newId;
+    ESC(table);
+    g_clob();
+}
+// 0xFD562: `push 0; push 0x3e8; push esi; mov eax,ebp; call` with the id in EBX.
+extern "C" __declspec(dllexport) void HarnessAddPlayer(CNetSession *s, int a1, int id)
+{
+    s->Func_1B7D80(id, a1, 0x3e8, 0);
+    g_sink[1] = id;
+}
+// 0x1B7F7E: `mov esi,ebp; push edi; call; test al,al`.
+extern "C" __declspec(dllexport) int HarnessAckIn(CNetSession *s, CNetMsgHeader *msg)
+{
+    g_clob();
+    if (s->Func_1B84E0(msg))
+        return 1;
+    g_sink[2] = (int)s;
+    return msg->type;
+}
+// 0x1B8051: `mov eax,ebp(msg); mov ebx,esi(player); push size; call`.
+extern "C" __declspec(dllexport) void HarnessPlayerMsg(CNetPlayer *p, CNetMsgHeader *msg, int size)
+{
+    p->Func_1B7040(msg, size);
+    g_sink[3] = size;
+}
+// 0x14B9C ...: `mov esi, 0x572980; call`.
+extern "C" __declspec(dllexport) void HarnessDropPlayers()
+{
+    g_netSession.Func_1B7CC0();
+}
+// 0xFE505: `mov eax,edi; call; call 0xfe520`.
+extern "C" __declspec(dllexport) void HarnessClearOut(CNetSession *s)
+{
+    s->Func_1B8750();
+}
+// 0x1B7E29 / 0xFDB05: `mov eax,slot; or ecx,-1; call`.
+extern "C" __declspec(dllexport) void HarnessSlotReset(SPeerSlot *s, int id)
+{
+    s->Reset(id);
+    g_sink[4] = id;
 }

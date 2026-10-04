@@ -87,6 +87,7 @@ struct SPeerLink
 // 0x1B6B40 (cdecl; reached through a pointer): msg->id names the slot; set = mark it, else 7 -> 6.
 struct SPeerMsgAck { int m_00, m_04; int id; };
 void PeerMsgSetFlag(bool set, const SPeerMsgAck *msg, SPeerTable *table);
+void __stdcall NetPeerAssign(SPeerTable *table, int id);                    // 0x1B6BF0 (id=EAX, table on the stack, ret 4; not decompiled)
 void SetPeerValue(SPeerTable *table, int id, int value);                    // 0x1B7420 (table=EDX, value=ESI, id=EDI)
 void OnPeerMsg(const SPeerMsg *msg, int unused, SPeerTable *table);         // 0x1B6B00 (cdecl; reached through a pointer)
 

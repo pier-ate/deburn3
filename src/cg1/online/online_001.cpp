@@ -269,7 +269,8 @@ struct CNetSessionView
     CNetTransport *m_transport;         // +0x7C
     char           pad80[0x84 - 0x80];
     int            m_msgSize;           // +0x84 size of one buffered message
-    char           pad88[0x98 - 0x88];
+    char           pad88[0x94 - 0x88];
+    void         (*m_ackHook)(int seq, int type, int stamp);   // +0x94
     char          *m_msgPool;           // +0x98
     char           pad9c[0xa0 - 0x9c];
     SNetOutEntry   m_out[32];           // +0x0A0
@@ -503,3 +504,166 @@ void SNetMsgPair::Func_1B88F0()
     }
 }
 
+
+extern void (*g_netTypeHook)(int);              // 0x4A1EC0
+typedef void (*PFN_NetHandler)(CNetMsgHeader *msg, int size, int arg);
+
+struct SPlayerInit                              // a free player record; slot 0 initialises it
+{
+    virtual void Init(int a1, int a2, CNetTransport *transport, int id, int a3);
+};
+
+// FUNCTION: 0x001b6840 ?Reset@SPeerSlot@@QAEXH@Z (NONMATCHING the original is straight-line code that leaves EAX untouched, with `or edx,-1` after the byte zero stores; this loop form modifies EAX, which is what the matched callers 0x1B6A90/0x1B6BC0 expect (they reload it after each call), so the explicit form regressed them; tried: explicit statements, signed-char -1 stores, literal -1, uchar zero)
+void SPeerSlot::Reset(int newId)
+{
+    unsigned char *p = (unsigned char *)this;
+    *(int *)(p + 0x14) = newId;
+    *(int *)p = 4;
+    *(float *)(p + 0x2c) = -1.0f;
+    *(float *)(p + 0x54) = -1.0f;
+    int zero = 0;
+    *(int *)(p + 0x1c) = zero;
+    *(int *)(p + 0x20) = zero;
+    *(int *)(p + 0x30) = zero;
+    p[0x34] = 0;
+    for (int i = 0x58; i <= 0x5e; i++)
+        p[i] = 0;
+    int neg = -1;
+    *(int *)(p + 4) = neg;
+    *(int *)(p + 8) = neg;
+    *(int *)(p + 0xc) = neg;
+    *(int *)(p + 0x10) = neg;
+    *(int *)(p + 0x18) = neg;
+    *(int *)(p + 0x24) = neg;
+    *(int *)(p + 0x28) = neg;
+    for (int k = 0x60; k <= 0x80; k += 0x10) {
+        p[k] = 0;
+        p[k + 1] = 0xff;
+        p[k + 2] = 0;
+        p[k + 3] = (unsigned char)neg;
+        *(int *)(p + k + 4) = neg;
+        *(int *)(p + k + 8) = neg;
+        *(unsigned short *)(p + k + 0xc) = 0xffff;
+    }
+}
+
+// FUNCTION: 0x001b7cc0
+void CNetSession::Func_1B7CC0()
+{
+    CNetSessionView *s = (CNetSessionView *)this;
+    for (int i = 0; i < m_numPlayers; i++) {
+        if (m_players[i]) {
+            int id = m_players[i]->id;
+            for (int j = 0; j < NET_PEER_SLOTS; j++) {
+                if (s->link.table.slots[j].id == id) {
+                    SPeerSlot *slot = &s->link.table.slots[j];
+                    unsigned char *flag = (unsigned char *)slot + 0x5e;
+                    if (*flag) {
+                        ((SPeerOwnerTimer *)s->link.m_owner)->Start(1000);
+                        *flag = 0;
+                    }
+                    slot->Reset(-1);
+                    break;
+                }
+            }
+            ((SPeerConn *)m_players[i])->Release();
+            s->m_freeConns[s->m_numFree] = (SPeerConn *)m_players[i];
+            s->m_numFree++;
+            m_players[i] = 0;
+        }
+    }
+    m_numPlayers = 0;
+    m_localPlayerId = -1;
+    m_hostPlayerId = -1;
+}
+
+// FUNCTION: 0x001b7d80 (NONMATCHING two tail calls to 0x1B6BF0 set up `mov eax,ebx` before `push esi`, the original pushes first; tried: member with stack this, __stdcall (id,table) and (table,id), shared tail, pointer walk)
+void CNetSession::Func_1B7D80(int id, int a1, int a2, int a3)
+{
+    CNetSessionView *s = (CNetSessionView *)this;
+    for (int i = 0; i < s->m_numConns; i++) {
+        if (s->m_conns[i] && s->m_conns[i]->id == id) {
+            m_players[m_numPlayers] = (CNetPlayer *)s->m_conns[i];
+            s->m_conns[i] = 0;
+            m_numPlayers++;
+            return;
+        }
+    }
+    s->m_numFree--;
+    SPlayerInit *p = (SPlayerInit *)s->m_freeConns[s->m_numFree];
+    p->Init(a1, a2, s->m_transport, id, a3);
+    m_players[m_numPlayers] = (CNetPlayer *)p;
+    m_numPlayers++;
+    SPeerTable *t = &s->link.table;
+    for (int j = 0; j < NET_PEER_SLOTS; j++) {
+        if (t->slots[j].id < 0) {
+            t->slots[j].Reset(id);
+            NetPeerAssign(t, id);
+            return;
+        }
+    }
+    NetPeerAssign(t, id);
+}
+
+// FUNCTION: 0x001b84e0
+bool CNetSession::Func_1B84E0(CNetMsgHeader *msg)
+{
+    CONV_STACK_THIS();
+    CNetSessionView *s = (CNetSessionView *)this;
+    if (msg->reliable & 2) {
+        for (int i = 0; i < 32; i++) {
+            SNetOutEntry *e = &s->m_out[i];
+            if (s->m_out[i].done)
+                continue;
+            unsigned char bit = s->m_out[i].msg->flags & 2;
+            if (bit && !(msg->flags & 2))
+                msg->flags |= 2;
+            else if (bit != 2 && (msg->flags & 2))
+                msg->flags &= 0xfd;
+            if (s->m_out[i].msg->stamp == msg->stamp && s->m_out[i].msg->type == msg->type &&
+                s->m_out[i].msg->seq == msg->seq && s->m_out[i].msg->ack == msg->ack) {
+                if (s->m_ackHook)
+                    s->m_ackHook(msg->seq, e->msg->type, e->msg->stamp);
+                s->m_out[i].done = true;
+                break;
+            }
+        }
+        if (msg->flags & 2)
+            msg->flags &= 0xfd;
+        return true;
+    }
+    if (msg->flags & 2)
+        msg->flags &= 0xfd;
+    return false;
+}
+
+// FUNCTION: 0x001b7040
+void CNetPlayer::Func_1B7040(CNetMsgHeader *msg, int size)
+{
+    for (int i = 0; i < m_numMsgSlots; i++) {
+        if (msg->type == m_outSlots[i].state) {
+            if (size > 16)
+                g_netTypeHook(msg->type);
+            if (msg->reliable & 1) {
+                ((PFN_NetHandler)m_outSlots[i].pad[0])(msg, size, m_outSlots[i].pad[2]);
+                return;
+            }
+            bool isEcho = msg->type == 2;
+            CNetMsgHeader *dst = m_outSlots[i].msg;
+            unsigned short last = dst->stamp;
+            if (last == 0xffff || (msg->stamp < 0x5555 && last > 0xaaaa) ||
+                (!(last < 0x5555 && msg->stamp > 0xaaaa) && msg->stamp > last) || isEcho)
+                memcpy(dst, msg, size);
+            return;
+        }
+    }
+}
+
+// FUNCTION: 0x001b8750
+void CNetSession::Func_1B8750()
+{
+    int *w = (int *)this;
+    for (int i = 0; i < 30; i++)
+        w[0xc9 + i] = -1;
+    w[0xc9 + 30] = 0;
+}

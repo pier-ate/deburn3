@@ -3335,3 +3335,5 @@ address,name,kind,convention,confidence,source,notes
 0x0005E6C0,CEventRequest::Reset,function,thiscall this=ecx,likely,p94_game,clears g_eventRequest (0x463AF0) to defaults; caller 0x14760
 0x003C84B4,g_3C84B4,data,int[3],likely,p94_game,2/4/6 initially; overwritten by 0x25AB0 with truncated lap-source tuning
 0x00463B28,g_463B28,data,int,low,p94_game,percent-ish handicap scale read by 0x25AB0 (x0.01)
+0x001B6BF0,NetPeerAssign,func,stdcall(EAX=id;stack=table),low,p97_cg1,assigns peer slot for id; ret 4; not decompiled
+0x004A1EC0,g_netTypeHook,data,,low,p97_cg1,function pointer called with msg type by 0x1B7040 when size>16

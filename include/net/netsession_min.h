@@ -69,6 +69,7 @@ struct CNetPlayer
 
     char *Name4B8() { return (char *)this + 0x4b8; }    // +0x4B8: the player's record key for the lobby (W4C: added; placeholder)
     void Func_1027C0();                         // 0x1027C0 (this=ECX): clears the two 6-byte input tables at +0x4D8D/+0x4D93 (n2_net: added)
+    void Func_1B7040(CNetMsgHeader *msg, int size);   // 0x1B7040 (this=EBX, msg=EAX, size on the stack, ret 4): routes an incoming message to its out slot
     void Func_1B7380();                         // 0x1B7380 (this=EDI; online_001) (n2_net: added)
     void Func_1002F0();                         // 0x1002F0 (this=ESI) (W4S: added)
     void ResetMessages();
@@ -181,6 +182,8 @@ struct CNetSession
     void Func_1B8300(CNetMsgHeader *msg, DWORD addr, DWORD port);   // 0x1B8300 (this=EBX, msg=ECX, ret 8; p93): same with type 4 and slots 10..19
     bool Func_1B85A0(CNetMsgHeader *msg);       // 0x1B85A0 (msg=EAX, this on the stack, ret 4; p93)
     void Func_1B86A0();                         // 0x1B86A0 (this=ESI; p93): releases the pending peer connections
+    void Func_1B7D80(int id, int a1, int a2, int a3);   // 0x1B7D80 (this=EAX, id=EBX, 3 stack args, ret 0xC): takes a pending/free player for `id`
+    bool Func_1B84E0(CNetMsgHeader *msg);       // 0x1B84E0 (msg=ESI, this on the stack, ret 4): acknowledges a sent message
     void Func_1B8750();                         // 0x1B8750 (this=EAX, ECX clobbered; online_001; n2_net: added)
     void Func_1B7EB0();                         // 0x1B7EB0 (this on the stack, ret 4; not decompiled)
     // W4C (added; placeholder names): called by the online front-end screens.
