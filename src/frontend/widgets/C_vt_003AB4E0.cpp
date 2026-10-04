@@ -8,8 +8,55 @@
 #include "camera/cartables.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"      // g_vehicleUnlocked
 #include "core/maths.h"
+#include "core/conv.h"
 #include "frontend/felobby.h"
 #include "frontend/C_vt_003AB4E8.h"        // g_feShowCars
+
+// FUNCTION: 0x000bca70
+// Position of a vehicle among the vehicles of its class (counting only the enabled ones when
+// asked), or -1.
+int FeVehicleIndexInClass(CgsID id, bool onlyEnabled)
+{
+    int cls = GetVehicleClass(id);
+    int pos = 0;
+    for (int i = 0; i < g_vehicleList.CountOfClass(cls); i++) {
+        CgsID v = g_vehicleList.GetNthOfClass(cls, i);
+        if (onlyEnabled && !g_vehicleList.IsEnabled(v))
+            continue;
+        if (v == id)
+            return pos;
+        pos++;
+    }
+    return -1;
+}
+
+// FUNCTION: 0x000bcb10
+// Registers the widget (one layer group of four) and clears its list state (called by the
+// widget manager's set-up).
+void C_vt_003AB4E0::Init()
+{
+    m_active = false;
+    m_0B = false;
+    m_layer = (short)g_feNextLayer;
+    g_feNextLayer += 4;
+    m_next = g_feWidgets;
+    g_feWidgets = this;
+    Raw<int>(0x20C) = 0;
+    m_mode = 9;
+    Raw<int>(0x260) = -1;
+    m_page = 0;
+    Raw<int>(0x254) = 0;
+    m_pos = 0;
+    m_prevPos = 0;
+    Raw<int>(0x250) = 0;
+    Raw<int>(0x210) = 0;
+    Raw<int>(0x218) = 0;
+    Raw<int>(0x21C) = 0;
+    Raw<int>(0x220) = 0;
+    Raw<int>(0x224) = 0;
+    Raw<int>(0x228) = 0;
+    Raw<int>(0x22C) = 0;
+}
 
 // FUNCTION: 0x000bcef0
 int FeLobbyPageTextId(int page)
@@ -206,4 +253,25 @@ unsigned __int64 CFeLobby::SlotCar(int slot)
         return 0;
     const signed char *row = (const signed char *)this + slot * 12;
     return g_vehicleList.GetNthOfClass(row[0x11], row[0x10]);
+}
+
+// FUNCTION: 0x000be1b0
+// Stores the selected slot's variant and, when the cursor sits on a player with variants, mirrors
+// it (modulo the player's variant count, at most 6) into the matching preview object.
+void CFeLobby::SetVariant(char variant)
+{
+    CONV_STACK(variant);
+    m_entries[m_selected].index = variant;
+    if (*(int *)((char *)this + 0x260) == -1) {
+        CFeLobbyRow *entry = (CFeLobbyRow *)((char *)this + m_selected * 12);
+        int count = entry->player->count;
+        if (count) {
+            int index = entry->index;
+            int v = index % Min(count, 6);
+            if (m_selected == 0)
+                (*(char **)((char *)this + 0x1EC))[0x31] = (char)v;
+            else
+                (*(char **)((char *)this + 0x1F0))[0x31] = (char)v;
+        }
+    }
 }

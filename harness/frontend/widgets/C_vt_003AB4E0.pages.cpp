@@ -41,15 +41,6 @@ void C_vt_003AB4E0::Func_BD9C0()
     g_sinkP[4] = ((int *)this)[1];
 }
 
-// 0xBE1B0: this=ECX, the variant byte on the stack (ret 4).
-void CFeLobby::SetVariant(char variant)
-{
-    CONV_STACK(variant);
-    g_sinkP[5] <<= (int)this;
-    g_sinkP[6] = variant;
-    g_clobP();
-}
-
 // 0x157440: this, cls and n on the stack (ret 0xC), returns EDX:EAX.
 CgsID CIdList::GetNthOfClass(int cls, int n)
 {
@@ -59,4 +50,27 @@ CgsID CIdList::GetNthOfClass(int cls, int n)
     g_sinkP[7] = cls + n;
     g_clobP();
     return ((CgsID)g_sinkP[8] << 32) | (unsigned)g_sinkP[9];
+}
+
+// 0x157300: cdecl, the CgsID on the stack.
+int GetVehicleClass(CgsID id)
+{
+    g_sinkP[8] = (int)id;
+    g_clobP();
+    return g_sinkP[9];
+}
+
+// 0x1574A0: this=EBX (kept), cls on the stack (ret 4).
+int CIdList::CountOfClass(int cls)
+{
+    CONV_STACK(cls);
+    g_clobP();
+    int *p = g_arrP;
+    for (int n = g_nP; n; n--, p++) {
+        g_clobP();
+        *p = n;
+    }
+    g_sinkP[10] = (int)this;
+    g_sinkP[11] = ((int *)this)[1] + cls;
+    return g_sinkP[12];
 }

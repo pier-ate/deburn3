@@ -59,10 +59,13 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     if (x->CanPageBack()) r += 4;
     if (x->CanPageForward()) r += 8;
     x->BeginStepForward();
+    g_feLobby.SetVariant((char)dt);
+    x->Init();
     x->BeginStepBack();
     r += FeLobbyPageTextId(dt);
     CgsID id = ((CgsID)r << 32) | (unsigned)dt;
     if (FeVehicleAvailable(id)) r += 16;
+    r += FeVehicleIndexInClass(id, dt != 0);
     x->BeginPageForward();              // 0x71E40: eax = 0x5560F0
     x->BeginPageBack();
     if (FeLobbyCursorHasVariants()) r += 32;

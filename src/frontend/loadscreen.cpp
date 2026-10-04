@@ -14,6 +14,9 @@
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 #include "gamemodes/modec.h"
+#include "net/netsession_min.h"
+#include "vehicle/netsnapshot.h"
+#include "camera/cartables.h"
 #include <string.h>
 
 // FUNCTION: 0x00061e00 (NONMATCHING instruction scheduling only: orig stores m_dirty between the arg pushes and loads g_profile after it; tried: local profile before/after the store, direct g_profile reads, stdcall + CONV_STACK)
@@ -355,6 +358,90 @@ int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, bool plain, int key)
                     return ((const int *)((char *)req + 0xE4))[i];
                 i++; p++;
             } while (i < n);
+        }
+    }
+    return -1;
+}
+
+struct SMenuSelectTail
+{
+    char pad[0x6B4];
+    int  m_6B4;
+    int  m_6B8;
+    int  m_a[8];                        // +0x6BC
+    int  m_b[8];                        // +0x6DC
+    int  m_6FC;
+    int  m_700;
+    int  m_704;
+    bool m_708;
+    unsigned char m_709;
+};
+
+// FUNCTION: 0x00062b40
+// Resets the menu selection state at the tail of the request block (this = EAX).
+void ResetMenuSelection(CFrontEndRequest *req)
+{
+    SMenuSelectTail *t = (SMenuSelectTail *)req;
+    for (int i = 0; i < 8; i++) {
+        t->m_a[i] = 0;
+        t->m_b[i] = 0;
+    }
+    t->m_708 = false;
+    t->m_6FC = 0;
+    t->m_704 = 0;
+    t->m_6B4 = 1;
+    t->m_6B8 = 0;
+    t->m_709 = 0xFF;
+}
+
+// FUNCTION: 0x00061f20
+// Net game: when the table's state byte is 0xD and its flags are set, the state becomes 0xB, 10 or
+// 12 by comparing the local racer's counter with the last known player's slot (table = EBX).
+void Func_61F20(char *table)
+{
+    if (table[0xDF] == 0xD && table[0xD8] && !table[0xD7] && table[0xD5]) {
+        int id = -1;
+        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+            if (g_netSession.m_players[i])
+                id = *(int *)((char *)g_netSession.m_players[i] + 8);
+        }
+        SNetSlot *slot = g_netSession.FindSlot(id);
+        if (slot && *((char *)*(void **)((char *)g_session + 0x1B8) + 0x73)) {
+            int other = *(int *)((char *)slot + 0x40);
+            if (g_73B938 > other)
+                table[0xDF] = 0xB;
+            else
+                table[0xDF] = (g_73B938 < other) ? 12 : 10;
+        }
+    }
+}
+
+// FUNCTION: 0x00062a60
+// The car after `cur` whose class is `cls` (or any class when cls is 0 or 0xF); -1 = none.
+// `plain` set: scan every car; otherwise the request's car list (+0x1F8, count +0x363).
+int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur)
+{
+    CONV_STACK(cur);
+    if (plain) {
+        for (int i = cur + 1; i < NUM_CARS; i++) {
+            int c = (i == -1 || i >= NUM_CARS) ? 0 : g_carClass[i];
+            if (c == cls || cls == 0xF || cls == 0)
+                return i;
+        }
+    } else {
+        int n = *(signed char *)((char *)req + 0x363);
+        int j = 0;
+        if (j < n) {
+            const int *p = (const int *)((char *)req + 0x1F8);
+            do {
+                int v = *p;
+                if (v != -1 && v > cur) {
+                    int c = (v < NUM_CARS) ? g_carClass[v] : 0;
+                    if (c == cls || cls == 0xF || cls == 0)
+                        return ((const int *)((char *)req + 0x1F8))[j];
+                }
+                j++; p++;
+            } while (j < n);
         }
     }
     return -1;

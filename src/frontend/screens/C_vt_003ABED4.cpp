@@ -10,6 +10,8 @@
 #include "audio/musicplayer.h"
 #include "audio/musicpreset.h"
 #include "game/savegame.h"
+#include "audio/musicplayerdata.h"
+#include "core/conv.h"
 
 // FUNCTION: 0x000848a0  (NONMATCHING: the inlined SetMode keeps a zero in EDI so m_9B8 = 0 is a register store and the cleanup code differs; same SetMode allocation failure as flow_013 / C_vt_003ABEFC; tried: store after SetMode, pointer to g_musicPlayer; p64: the header SetMode has five identical StopTrack copies whose `m_state = 0` stores count toward the zero register (5 + m_9B8 + the final one); open-coding with shared labels gives the game's immediates but a range check (test/jle/cmp 5/jg) instead of the table, two copies (cases 1,2,3,5 / 4) keep the table but still get EDI; the original must have five bodies with fewer zero uses)
 // Leaving the screen: stop the soundtrack preview and restore the normal music mode.
@@ -73,4 +75,47 @@ void ApplySongOptions()
     const unsigned char *saved = (const unsigned char *)&g_options;
     for (unsigned i = 0; i < preset.count; i++)
         preset.entries[i].flags = (preset.entries[i].flags & ~SONG_FLAG_MASK) | saved[i];
+}
+
+// FUNCTION: 0x00084a80
+// Restarts the soundtrack preview on `song` and queues the resume of the stream.
+void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song)
+{
+    CONV_STACK(song);
+    CONV_STACK(screen);
+    ((CMusicPlayer *)screen->m_9B8)->Stop();
+    ((CMusicPlayerImpl *)screen->m_9B8)->Func_1537C0(song);
+    ((CSoundtrackInfo *)screen->m_9BC)->GetSong(song, (CMusicEntry *)&screen->m_944[4], 0, 0);
+    CMusicPlayer *player = (CMusicPlayer *)screen->m_9B8;
+    if (player->m_554 != -1) {
+        player->m_566 = true;
+        player->m_564_0 = true;
+        if (player->m_538) {
+            if (*(int *)((char *)player + 0x544) == 6)
+                player->Func_153230();
+        } else {
+            ((CMusicPlayerImpl *)player)->m_stream.Resume();
+        }
+    }
+}
+
+// FUNCTION: 0x00084b10 (NONMATCHING: the game spills [m_9B8] to the argument slot [esp+0x10] right after Stop but still reloads m_9B8 for both later uses; ours reloads the spill for the m_9BC store; tried: player local used for the call, for the 0x4E4 store, declaration order)
+// Selects soundtrack `index` (0 = the built-in one) into the screen's preset copy and starts it.
+void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen)
+{
+    ((CMusicPlayer *)screen->m_9B8)->Stop();
+    CMusicPreset *preset = (CMusicPreset *)&screen->m_960;
+    CMusicPlayerImpl *player = (CMusicPlayerImpl *)screen->m_9B8;
+    if (index < 1) {
+        *preset = g_musicPreset;
+    } else {
+        ((CSoundtrackInfo *)preset)->Load(index - 1);
+        preset->m_50 = index;
+    }
+    if (*(int *)&screen->m_960[4]) {
+        ((CMusicPlayerImpl *)screen->m_9B8)->Func_1535C0(preset, 0, screen->m_9C0);
+        screen->m_9BC = (int)((char *)player + 0x4E4);
+    } else {
+        screen->m_9BC = (int)preset;
+    }
 }

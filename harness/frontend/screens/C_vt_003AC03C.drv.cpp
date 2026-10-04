@@ -224,11 +224,17 @@ int FindCarIndex(CgsID id) { g_ac03cFp(); return (int)id; }
 bool CIdList::IsEnabled(CgsID id) { g_ac03cSink = (int)id + (int)this; g_ac03cFp(); return g_ac03cSink != 0; }
 bool CIdList::Contains(CgsID id) { g_ac03cSink = (int)id - (int)this; g_ac03cFp(); return g_ac03cSink != 0; }
 
+// p124_fe: C_vt_003AB4E0::Init (compiled in above) links the widget registry.
+int g_feNextLayer;
+CFeWidget *g_feWidgets;
+
 // p120_fe: externals of the lobby page/slot functions (never called by this TU).
 signed char g_feLobbyCursor;
 CFeShowCar g_feShowCars[5];
 void __stdcall Func_BE250(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
 void __stdcall Func_BCBA0(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w + 1; g_ac03cFp(); }
 void C_vt_003AB4E0::Func_BD9C0() { g_ac03cFp(); g_ac03cSink = (int)this; }
-void CFeLobby::SetVariant(char v) { g_ac03cSink = v; g_ac03cFp(); }
+// CFeLobby::SetVariant (0xBE1B0): the real body, from src/frontend/widgets/C_vt_003AB4E0.cpp.
+int GetVehicleClass(CgsID id) { g_ac03cSink = (int)id; g_ac03cFp(); return g_ac03cSink; }
+int CIdList::CountOfClass(int cls) { g_ac03cSink = cls + (int)this; g_ac03cFp(); return g_ac03cSink; }
 CgsID CIdList::GetNthOfClass(int cls, int n) { g_ac03cSink = cls * n; g_ac03cFp(); return g_ac03cSink; }

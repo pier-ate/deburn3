@@ -3557,3 +3557,10 @@ address,name,kind,convention,confidence,source,notes
 0x00464634,g_feTexture464634,data,CTexture*,low,p122_fe,image texture of C_vt_003AB500 items
 0x00464650,g_feTexture464650,data,CTexture*,low,p122_fe,icon texture of C_vt_003AB500 items
 0x004A3490,g_fe_4A3490,data,CVec4,low,p122_fe,colour set on item sprites 3 and 4
+0x00084A80,RestartSongPreview,function,stdcall,medium,p124_fe,screen song preview restart (screen m_9B8 player; ret 8)
+0x00084B10,SelectSoundtrack,function,stdcall,medium,p124_fe,loads soundtrack index into screen preset copy and starts it (ret 8; eax=index inline)
+0x000BCA70,FeVehicleIndexInClass,function,cdecl,high,p124_fe,position of a vehicle among its class (enabled only if flag)
+0x000BCB10,C_vt_003AB4E0::Init,function,custom,high,p124_fe,registers widget (4 layers) and clears list state; this=EAX
+0x00061F20,Func_61F20,function,custom,high,p124_fe,net game state byte 0xB/10/12 from racer counter vs slot +0x40; table=EBX
+0x00062A60,FindCarOfClass,function,custom,high,p124_fe,next car after cur of class cls; plain=AL req=EBX cls=EDI cur on stack
+0x00062B40,ResetMenuSelection,function,custom,high,p124_fe,resets menu selection state at g_frontEndRequest+0x6B4; req=EAX

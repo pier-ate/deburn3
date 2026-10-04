@@ -96,4 +96,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     Func_61A20(&g_lsBlock);
     Func_61AA0(&g_lsBlock);
     g_out[7] = FindGoalSlot(&g_frontEndRequest, a, g_hudPlainMode, b);
+    ResetMenuSelection(&g_frontEndRequest);
+    Func_61F20((char *)&g_frontEndRequest);
+    g_out[0] += FindCarOfClass(&g_frontEndRequest, g_hudPlainMode, a, b);
 }
