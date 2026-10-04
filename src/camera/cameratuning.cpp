@@ -9,6 +9,7 @@
 #include <string.h>
 #include "core/valuedb.h"
 #include "cg1/cgsid.h"
+#include "vehicle/vehiclesim.h"
 
 extern int g_replayCameraBase;          // 0x0047A134
 extern int g_pickupState[10];           // 0x0073A164
@@ -123,6 +124,98 @@ bool Place(CCamPath *p, int a, float s, int b)
     m = p->m_pose.ToMatrix();
     CVec4 pos = Vec4Add(m.row[3], m.row[2] * s);
     return PlaceAt(p, &pos, a, b);
+}
+
+// FUNCTION: 0x00162f60
+// Builds the camera basis in ctl (a CMatrix: right, up, at, pos): looks along `look` flattened to the
+// horizontal plane (straight down +Z when it is nearly vertical), up is the world up.
+void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look)
+{
+    CMatrix *m = (CMatrix *)ctl;
+    CVec4 *at = &m->row[2];
+    m->row[0] = g_vecX;
+    m->row[1] = g_vecY;
+    m->row[2] = g_vecZ;
+    m->row[3] = g_vecOrigin;
+    SubjectEye(s, &m->row[3]);
+    m->row[1] = g_camUp;
+    if (Abs(look->y) > 0.9f) {
+        at->x = 0.0f;
+        at->y = 0.0f;
+        at->z = 1.0f;
+    } else {
+        m->row[2] = *look;
+        m->row[2].y = 0.0f;
+        m->row[2].Normalise();
+    }
+    m->row[0] = Vec4Cross(m->row[1], m->row[2]);
+}
+
+// FUNCTION: 0x001630d0  (NONMATCHING: same logic and calls; the game takes the hidden return pointer on the stack (loaded into EBX) and hoists FLT_MAX into XMM4 at entry with this-of-Cast in EDI; ours takes the return slot in EDI and keeps FLT_MAX in memory; tried: if(block) best local, forms of the FLT_MAX compare, CallSnap helper with an escaping CVec4 + ALIGN_PROVIDER, explicit CVec4 *result param (stack OK but movaps copy), stand-in clobber variants)
+// Snaps a position to the ground: casts a 60 m vertical segment (30 above to 30 below) through the lighting
+// block holding it, taking the nearest hit ShotAllowed accepts; y moves by that distance.
+CVec4 SnapToGround(const CVec4 *pos, int stream)
+{
+    CVec4 seg[2];
+    seg[0] = *pos;
+    seg[1] = *pos;
+    CVec4 out;
+    out = *pos;
+    seg[0].y = pos->y + 30.0f;
+    seg[1].y = pos->y - 30.0f;
+    float range[2];
+    range[0] = pos->y;
+    float best = 3.402823466e+38f;
+    range[1] = best;
+    CWorldStream *ws = &g_worldStreams[stream];
+    int slot = WorldSectionAt(ws, pos);
+    SStreamBlock *block = ws->ReadyB(slot);
+    if (block) {
+        ((CShotTree *)block->m_A0)->Cast(seg, ShotAllowed, range);
+        best = range[1];
+    }
+    if (best != 3.402823466e+38f)
+        out.y += best;
+    return out;
+}
+
+// FUNCTION: 0x00162350
+// Per-axis reciprocal of the extent between two points (ab[0], ab[1]); a near-zero extent gives FLT_MAX.
+CVec4 RecipExtent(const CVec4 *ab)
+{
+    CVec4 d = Vec4Sub(ab[1], ab[0]);
+    CVec4 r;
+    if (Abs(d.x) <= 1.52588e-05f) r.x = 3.402823466e+38f; else r.x = 1.0f / d.x;
+    if (Abs(d.y) <= 1.52588e-05f) r.y = 3.402823466e+38f; else r.y = 1.0f / d.y;
+    if (Abs(d.z) <= 1.52588e-05f) r.z = 3.402823466e+38f; else r.z = 1.0f / d.z;
+    return r;
+}
+
+// FUNCTION: 0x001631e0  (NONMATCHING: same as 0x1630D0: hidden return pointer in EBX from the stack and FLT_MAX in XMM4 at entry in the game; see there)
+// The short variant of SnapToGroundShort: the segment runs from 5 m above the position down to it.
+CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
+{
+    CVec4 seg[2];
+    seg[0] = *pos;
+    seg[1] = *pos;
+    CVec4 out;
+    out = *pos;
+    seg[0].y = pos->y + 5.0f;
+    seg[1].y = pos->y;
+    float range[2];
+    range[0] = pos->y;
+    float best = 3.402823466e+38f;
+    range[1] = best;
+    CWorldStream *ws = &g_worldStreams[stream];
+    int slot = WorldSectionAt(ws, pos);
+    SStreamBlock *block = ws->ReadyB(slot);
+    if (block) {
+        ((CShotTree *)block->m_A0)->Cast(seg, ShotAllowed, range);
+        best = range[1];
+    }
+    if (best != 3.402823466e+38f)
+        out.y += best;
+    return out;
 }
 
 // FUNCTION: 0x00162ef0

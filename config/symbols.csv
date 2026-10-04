@@ -3707,3 +3707,8 @@ address,name,kind,convention,confidence,source,notes
 0x00142990,AmbientLoopStart,func,stdcall(loop;ret 4),medium,p146_aud,plays 2 pitched voices (2.0x/2.05x rate)
 0x003EC208,g_layerScaleA,data,,medium,p146_aud,float 1.0 in .data (non-const)
 0x003EC20C,g_layerScaleB,data,,medium,p146_aud,float 3.0 in .data
+0x00162350,RecipExtent,function,custom(ecx=ab;eax=ret slot),medium,p150_cam,per-axis 1/(b-a) with FLT_MAX for ~0
+0x001630D0,SnapToGround,function,custom(eax=pos;ecx=stream;stack ret slot),low,p150_cam,vertical +-30 cast through the lighting block
+0x001631E0,SnapToGroundShort,function,custom(eax=pos;ecx=stream;stack ret slot),low,p150_cam,vertical 5..0 cast
+0x00162D70,SubjectEye,function,custom(eax=s;stack out),low,p150_cam,not decompiled
+0x001AFC90,CShotTree_Cast,function,custom(edi=this;stack seg,cb,range;ret 0xC),low,p150_cam,not decompiled

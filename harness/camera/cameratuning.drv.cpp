@@ -6,6 +6,7 @@
 #include "core/valuedb.h"
 #include "camera/C_vt_003A93BC.h"
 #include "common/align.h"
+#include "vehicle/vehiclesim.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink, g_sink2, g_sink3;
@@ -13,6 +14,11 @@ volatile float g_fsink;
 
 // g_fovMin: defined in src/camera/cameratuning.cpp (tools/datadefs.py)
 float g_fovMax = 60.0f;                 // 0x003F7224
+const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
+const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
+const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
+CVec4 g_vecOrigin;                      // 0x004A1F70
+CVec4 g_camUp;                          // 0x00414AE0
 int g_replayCameraBase;                 // 0x0047A134
 int g_pickupState[10];                  // 0x0073A164
 CRacerSlotRec g_slotCars[8];            // 0x0064B380
@@ -51,15 +57,37 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, int a, int b)
     g_sink = a + b;
     return g_sink != 0;
 }
-void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos)
+// 0x162D70: s in EAX, out on the stack (caller-pop); an 8-aligned frame (realign16).
+void SubjectEye(CShotSubject *s, CVec4 *out)
 {
-    CONV_STACK(pos);
-    CONV_STACK(s);
-    g_sink = *(int *)ctl;
-    g_fp();
-    g_fsink = pos->x;
+    CONV_STACK(out);
+    ALIGN_NEED();
     g_sink = (int)s;
-    g_sink2 = *(int *)ctl;
+    g_fp();
+    out->x = 1.0f;
+}
+
+// 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL).
+int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
+{
+    CONV_STACK(stream);
+    CONV_STACK(pos);
+    int r = g_sink2 % (int)stream;        // leaf, but clobbers EAX/ECX/EDX and no XMM
+    g_sink3 = (int)pos << r;
+    return (char)r;
+}
+CWorldStream g_worldStreams[2];         // 0x007397C8
+// 0x1AFC90: this in EDI, three stack args, ret 0xC, an 8-aligned frame.
+void CShotTree::Cast(const CVec4 *seg, bool (*cb)(CShotPick *, float *), float *range)
+{
+    CONV_STACK(seg); CONV_STACK(cb); CONV_STACK(range);
+    ALIGN_NEED();
+    g_sink = (int)seg;
+    g_fp();
+    range[1] = 1.0f;
+    g_sink2 = (int)this + (int)cb;
+    g_fp();
+    g_sink3 = (int)this;
 }
 
 // 0x175570: ECX unused, id in EDX, idx and ctx on the stack, ret 8 (a plain __fastcall: pinned).
@@ -127,6 +155,8 @@ static __declspec(noinline) void CallVecs(CKey *keys, CKeyIndex *ki, float t, in
     CMatrix mm;
     CVec4 e = TransformVec4(&mm, &d.x);
     g_fsink = e.x;
+    CVec4 rc = RecipExtent(&keys->pos);
+    g_fsink = rc.x;
 }
 
 // esc10 (R7d): the game's three callers of KeyUpdate (0x159D60/0x159E80/0x15A790) all have `and esp,-16` frames
@@ -141,6 +171,18 @@ static __declspec(noinline) void CallKeyUpdate(CKeyObj *ko, int n, CKeyCtx *kc)
     ALIGN_PROVIDER();
     g_sink = KeyUpdate(ko, n, kc);
 }
+// The ground-snap callers (0x159D60/0x159E80/0x15A790, 0x15F270) hold aligned CVec4 locals.
+static __declspec(noinline) void CallSnap(CKey *keys, int n)
+{
+    CVec4 keep;
+    keep.x = keep.y = keep.z = keep.w = 0.0f;
+    g_keyUpdateSink = &keep;
+    ALIGN_PROVIDER();
+    CVec4 g1 = SnapToGround(&keys->pos, n);
+    g_fsink = g1.y;
+    CVec4 g2 = SnapToGroundShort(&keys->pos, n);
+    g_fsink = g2.y;
+}
 extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams *sp, unsigned __int64 id,
                                                    CCamPath *path, CCamCtl *ctl, CShotSubject *sub,
                                                    CKeyObj *ko, CKeyCtx *kc, CKey *keys,
@@ -153,6 +195,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
     ctl->Select(sub);
     CallKeyUpdate(ko, n, kc);
     CallVecs(keys, ki, t, n);
+    CallSnap(keys, n);
     g_fsink = FovFromDist(t);
     CCamPathObj *po = (CCamPathObj *)path;
     AddPoint(po, &keys->pos);                 // 0x1597f3

@@ -6,6 +6,7 @@
 #include "camera/cameratuning.h"
 #include "camera/C_vt_003A93BC.h"
 #include "common/pin.h"
+#include "race/flowrecord.h"
 
 static void (*volatile g_fp)();
 volatile float g_fsink;
@@ -80,3 +81,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCamRig *r, CCamOut *o, float
     g_sink = ((C_vt_003A93D0 *)r)->Fill(o);     // virtual slot 2
 }
 
+
+// 0x15B170 Apply: snapshot in ECX, dst in EAX.
+extern "C" __declspec(dllexport) void HarnessEntryApply(CFlowSnapshot *s, void *dst)
+{
+    s->Apply(dst);
+}

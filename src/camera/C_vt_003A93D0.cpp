@@ -5,6 +5,7 @@
 #include "core/maths.h"
 #include "camera/cameratuning.h"
 #include "camera/C_vt_003A93BC.h"
+#include "race/flowrecord.h"
 
 extern void __stdcall NormaliseLook(CMatrix *m);    // 0x40AE0 (render/water.cpp)
 
@@ -118,4 +119,32 @@ bool C_vt_003A93D0::Fill(CCamOut *out)
 void C_vt_003A93D0::V00()
 {
     ((char *)this)[4] = 0;     // (the vtable-0x3A93D0 view pads the vptr to 16; the byte is at +4)
+}
+
+// FUNCTION: 0x0015b170 ?Apply@CFlowSnapshot@@QAEXPAX@Z
+// Copies a 0xD1-byte flow snapshot (this = source in ECX, dst in EAX). Field view of the data.
+struct SSnapView
+{
+    CVec4 v[8];                 // +0x00
+    int   i80, i84;             // +0x80
+    char  pad88[8];
+    struct { int a, b, c, d; } q;   // +0x90
+    CVec4 w;                    // +0xA0
+    int   t[8];                 // +0xB0
+    char  last;                 // +0xD0
+};
+
+void CFlowSnapshot::Apply(void *dst)
+{
+    const SSnapView *s = (const SSnapView *)this;
+    SSnapView *d = (SSnapView *)dst;
+    for (int i = 0; i < 8; i++)
+        d->v[i] = s->v[i];
+    d->i80 = s->i80;
+    d->i84 = s->i84;
+    d->q = s->q;
+    d->w = s->w;
+    for (int i = 0; i < 8; i++)
+        d->t[i] = s->t[i];
+    d->last = s->last;
 }

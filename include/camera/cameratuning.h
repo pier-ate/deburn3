@@ -105,7 +105,9 @@ class CCamCtl
 public:
     void Select(CShotSubject *s);                                   // 0x162EF0
 };
-void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos);        // 0x162F60 (not decompiled; ctl in ESI)
+void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos);        // 0x162F60 (ctl in ESI)
+CVec4 RecipExtent(const CVec4 *ab);                                // 0x162350 (ab in ECX, hidden return in EAX)
+void SubjectEye(CShotSubject *s, CVec4 *out);                       // 0x162D70 (not decompiled; s in EAX, out on the stack)
 
 bool Place(CCamPath *p, int a, float s, int b);                     // 0x162A30
 bool PlaceAt(CCamPath *p, const CVec4 *pos, int a, int b);          // 0x162A90 (not decompiled)
@@ -158,6 +160,14 @@ struct CShotPick
     CShotFlags *m_60;           // +0x60
 };
 bool ShotAllowed(CShotPick *p, float *range);                       // 0x163040
+// 0x1AFC90 (this=EDI, segment/callback/range on the stack, ret 0xC; not decompiled): casts the segment
+// through a block's collision tree, calling cb on each candidate to narrow range.
+struct CShotTree
+{
+    void Cast(const CVec4 *seg, bool (*cb)(CShotPick *, float *), float *range);
+};
+CVec4 SnapToGround(const CVec4 *pos, int stream);                   // 0x1630D0 (pos=EAX, stream=ECX, hidden return on the stack)
+CVec4 SnapToGroundShort(const CVec4 *pos, int stream);              // 0x1631E0 (same convention)
 
 // ---- 0x15F550, 0x1629A0, 0x1622C0 ----
 extern float g_fovMin;                                              // 0x3F7220 (25.0)
