@@ -153,6 +153,7 @@ public:
 
 // 0x189C0: puts both save flows back to idle (the front end calls it when it starts and on its way out).
 void ResetSaveFlows();
+void StartLoad();                          // 0x18700 (no arguments; p118_fe)
 
 extern CSaveGame       g_saveGame;      // 0x00420C88
 extern SGameProgress   g_progress;      // 0x0044D680

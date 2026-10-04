@@ -5,9 +5,20 @@
 #define SS_SETTEXT
 #define SS_REFRESH
 #define SS_D4700
+#define SS_PLAY
+#define SS_CDDD0
 #include "screen_standins.h"
 #include "core/textbank.h"
+#include "cg1/wstring.h"
 
+struct SScreenState;
+void ShowPrompt6On();
+void ShowPrompt6Off();
+void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt);
+void ScreenFinishLoadStep(SScreenState *s);
+void ShowHintForKind(int kind);
+void HideHintWidget();
+void StartLoad();
 // 0x189C0 ResetSaveFlows: no arguments, calls out.
 void ResetSaveFlows() { g_ssSink[0]++; g_ssClob(); }
 
@@ -42,15 +53,56 @@ void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int
     g_ssSink[12] = p - q;
 }
 
+// 0xD1440 / 0xD5AD0 (Release slots, called directly: this=ECX) and the Slot0s of the widgets.
+void C_vt_003AB538::Release() { ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB538::Slot0(int arg) { g_ssClob(); }
+void C_vt_003AB5D0::Release() { g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB5D0::Slot0(int arg) { g_ssClob(); }
+// 0x80270 (same TU, not decompiled): no arguments, calls out.
+void HideHintWidget() { g_ssSink[20]++; g_ssClob(); }
+// 0x18700 StartLoad is the real one from src/game/savegame.cpp; stood in here: no arguments.
+void StartLoad() { g_ssSink[21]++; g_ssClob2(); }
+// 0x243215 sprintf (CRT; cdecl, outside LTCG).
+static void *volatile g_ssCrtEsc[8];
+extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...)
+{
+    g_ssCrtEsc[0] = buf;
+    g_ssCrtEsc[1] = (void *)fmt;
+    g_ssClob();
+    buf[0] = 0;
+    return g_ssSink[22];
+}
+PIN_FUNC(sprintf);
+// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
+static void __fastcall Utf8SinkSs(int a, const char *b) { g_ssSink[23] = (int)b + a; }
+PIN_FUNC(Utf8SinkSs);
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+{
+    CONV_STACK(size);
+    g_ssCrtEsc[2] = dst;
+    Utf8SinkSs(0, src);
+    g_ssClob();
+    g_ssSink[24] = size;
+}
+
 void C_vt_003AC0E8::Slot0() { g_ssClob(); }
 C_vt_003AC0E8 g_screen;
 C_vt_003ABE5C g_screen5C;
 void C_vt_003ABE5C::Slot0() {}
 void C_vt_003ABE5C::Slot1() {}
+__declspec(noinline) void CallP118()
+{
+    ShowPrompt6On();
+    ShowPrompt6Off();
+    FormatUnsigned((const unsigned *)g_ssSink[0], (UTF16 *)g_ssSink[1], (const UTF16 *)g_ssSink[2]);
+    ScreenFinishLoadStep((SScreenState *)g_ssSink[3]);
+    ShowHintForKind(g_ssSink[4]);
+}
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen;
     s->Slot0();
     s->Slot1();
-    g_screen5C.Activate();      // 0x69141: push 0x55AB60
+    g_screen5C.Activate();
+    ALIGN_UNTRUSTED_CALL(CallP118());      // 0x69141: push 0x55AB60
 }

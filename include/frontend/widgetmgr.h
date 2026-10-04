@@ -408,6 +408,7 @@ public:
     void Func_D4180(bool alt);                              // 0xD4180 (this=EDI, ret 4)
     void Func_D45E0(int textId, bool flag);                 // 0xD45E0 (this=EBX, flag=CL, ret 4)
     void Func_D4C80();                                      // 0xD4C80 (this=ECX, keeps ECX)
+    void Init();                                            // 0xD3EA0 (this=EAX; p118_fe)
 private:
     char m_data[0xac];
 };

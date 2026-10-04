@@ -161,6 +161,19 @@ void C_vt_003AB5A8::Func_CE200()
     Func_CF0D0(true, m_page.type, m_page.index);
 }
 
+// FUNCTION: 0x000ce250 ?Func_CE250@C_vt_003AB5A8@@QAEXXZ (NONMATCHING the game keeps the first-step type in edx and recomputes (edx+1)%5 with idiv (no fold of the second step to 3); mine folds it to the constant; same as Func_CE200; tried: local t, ++/%= form, Is() inline, pointer to type, braces)
+// Step the page forward one (skipping page 2 of type 0xB), wrapping to 1.
+void C_vt_003AB5A8::Func_CE250()
+{
+    Func_CF0D0(false, m_page.type, m_page.index);
+    m_page.type = (m_page.type + 1) % 5;
+    if (m_page.type == 2 && m_page.index == 0xb)
+        m_page.type = (m_page.type + 1) % 5;
+    if (m_page.type == 0)
+        m_page.type = 1;
+    Func_CF0D0(true, m_page.type, m_page.index);
+}
+
 // FUNCTION: 0x000d0020
 // Convert a UTF-8 string to UTF-16 (64 characters at most) and set it as the text.
 void C_vt_003AB5A8::SetTextUtf8(const char *text, bool flag)

@@ -3507,3 +3507,10 @@ address,name,kind,convention,confidence,source,notes
 0x000BD9C0,C_vt_003AB4E0::Func_BD9C0,function,custom(ebx=this),low,p120_fe,not decompiled
 0x000BE250,Func_BE250,function,stdcall(ret 4),low,p120_fe,not decompiled
 0x000BCBA0,Func_BCBA0,function,stdcall(ret 4; and esp -16),low,p120_fe,not decompiled
+0x000D3EA0,C_vt_003AB5D0::Init,function,custom this=EAX,likely,p118_fe,Register(1) + clears slots
+0x0007E8A0,ShowPrompt6On,function,custom no args,likely,p118_fe,message box prompt 6 style on + hint 0x105
+0x00080170,ShowPrompt6Off,function,custom no args,likely,p118_fe,same with style off
+0x0007E900,FormatUnsigned,function,custom value=EAX + 2 stack ret caller-pop,likely,p118_fe,"%u" into WStrFormat
+0x000801D0,ShowHintForKind,function,custom kind=ESI,likely,p118_fe,switch 0..4 -> Func_D4700 text id
+0x000800C0,ScreenFinishLoadStep,function,custom screen=EAX,likely,p118_fe,sub-state 0xE: title box + StartLoad + back cue
+0x00080270,HideHintWidget,function,custom no args,likely,p118_fe,if m_w0D80.m_active tail-jmp Release (not decompiled)

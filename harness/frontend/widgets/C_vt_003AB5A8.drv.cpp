@@ -138,6 +138,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     g_feSink[1] = FeVec4Equal(pv[0], pv[1]);
     x->Func_CDF80();
     x->Func_CE200();
+    x->Func_CE250();
     x->SelectPage2();
     x->SelectPage3();
     x->SelectPage4();
