@@ -123,6 +123,9 @@ struct CPartDyn
     // ---- added by p74_phys ----
     void          Func_12F820();                                        // 0x12F820 (this=EDI)
     void          Func_12E4D0();                                        // 0x12E4D0 (this=EAX; not yet decompiled)
+    // ---- added by p103_phys ----
+    void          Func_12C530(float t);                                 // 0x12C530 (this=EAX, t on the stack, ret 4)
+    bool          Func_12F8E0(int type);                                // 0x12F8E0 (type=EAX, this=ECX)
 };
 
 // 0x12F9B0 (dir=EDI, hits=ESI, pos and t on the stack, ret 8): free function, as `this` would not take ESI.

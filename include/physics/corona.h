@@ -74,6 +74,7 @@ struct CCoronaFx
     void Render(int view);              // 0x17F770 (this in ESI, ret 4)
     void Func_17F730(SFxCar *car);      // this=EAX, ret 4
     void Func_1871E0(SFxCar *car);      // this=ECX, ret 4 (not yet decompiled)
+    void EndUpdate();                   // 0x17F290 (this in ESI; p103_phys)
 };
 
 // ---- added by batch p35_phys: the car record as the hit-sound path sees it ----
@@ -139,5 +140,19 @@ struct SFxPlaceCar
 // 0x17E7F0 (car=EDI, pos=ESI, return slot on the stack, caller-pop): pos, moved one unit back along the
 // car's matrix row 2 when the player's flow has flag 0x20 and pos lies in front of the car (z > 0).
 CVec4 FxPlacePos(SFxPlaceCar *car, const CVec4 *pos);
+
+// ---- added by p103_phys ----
+#include "core/random.h"
+// A box for a random point: base + scale * (three random numbers in [0,1)).
+struct SFxRandRange { CVec4 base; CVec4 scale; };
+// 0x17E600 is CRandom::PointInRange (core/random.h): this=ECX, range on the stack, return slot=EAX, ret 4.
+
+// The car as 0x1879E0 sees it: the matrix at +0, and at +0x40 the definition holding, per slot, a list
+// of glow points (position and direction, 0x30 bytes each) at +0x1664 and the list lengths at +0x16AC.
+struct SFxGlowPoint { CVec4 pos; CVec4 dir; char pad20[0x10]; };
+struct SFxGlowDef { char pad00[0x1664]; SFxGlowPoint *lists[8]; char pad1684[0x16AC - 0x1684]; unsigned char counts[8]; };
+struct SFxMatCar { CMatrix m; SFxGlowDef *def; };
+// 0x1879E0 (index=EDX with ECX unused, five stack dwords, ret 0x14): FxGlowStreak for every point of one slot.
+void __fastcall FxGlowStreaks(int unused, int index, SFxGlowOwner *owner, SFxMatCar *car, const CVec4 *vel, const CVec4 *a, float size);
 
 #endif

@@ -4,6 +4,9 @@
 
 // kRandScale (uint32 -> [0,1)) is header block H1, include/core/hconst/h1.h.
 #include "core/hconst/h1.h"
+#include "core/vec4.h"
+
+struct SFxRandRange;                    // physics/corona.h
 
 struct CRandom
 {
@@ -21,6 +24,9 @@ struct CRandom
     // into hi+((a<<16)+b) (b loaded first). On a register-homed `this` (0x15510, 0x48760) both
     // forms give the same code. A (short) cast on the high half changes nothing. See
     // docs/research/ltcg-matching.md "CRandom step".
+    // 0x0017E600 (physics/corona.cpp, p103_phys): range->base + range->scale * (three steps scaled to [0,1)).
+    CVec4 PointInRange(const SFxRandRange *volatile range);
+
     unsigned Int()
     {
         a = (a << 16) + (a >> 16);

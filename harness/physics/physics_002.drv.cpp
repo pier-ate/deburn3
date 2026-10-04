@@ -13,6 +13,8 @@ void *g_ambientBank;                        // 0x0040FAF0
 int g_partSlotTable[8];                     // 0x003EBFAC
 int g_partPairTable[8];                     // 0x003EBF8C
 PIN_FUNC(Func_1293D0);
+float g_breakerRandScale;                   // 0x0054F46C
+float g_partWearHi, g_partWearLo;           // 0x005A8284, 0x005A82A4
 void *volatile harness_escape[] = {&g_trackAudio};
 volatile int g_sinkI;
 CVec4 g_sinkV;
@@ -27,8 +29,11 @@ static __declspec(noinline) void CallPartPos(CPartFx *fx, int part, CVec4 *out)
 
 CVec4 g_dA, g_dB, g_dC, g_dOut;
 float g_dF1, g_dF2;
-static __declspec(noinline) void CallDyn(CPartDyn *p, float t, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
+static __declspec(noinline) void CallDyn(CPartDyn *p, float t, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc, int sel)
 {
+    p->Func_12C530(t);                      // 0x12e50c: push [edi+0x17c]; mov eax,edi
+    if (p->Func_12F8E0((signed char)sel))   // 0x1247f3: movsx eax,byte; mov ecx,esi
+        g_sinkI++;
     if (p->Func_12E450())                   // 0x12e52e: mov esi,edi; call; test al,al
         g_sinkI++;
     p->Func_12C5F0();                       // 0x12eb7c: mov esi,edi; call
@@ -60,7 +65,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
 {
     CallHull((CPartHull *)fx, id, part, n, sel);
     CallPairs(fx, dyn, part);
-    CallDyn(dyn, t, bounds, pa, pb, pc);
+    CallDyn(dyn, t, bounds, pa, pb, pc, sel);
     CallP72(fx, part, pa, t, bounds, (CMatrix *)pb, (CMatrix *)pc);
     fx->MarkPart(id);                       // 0x129f97: esi = this, edi = id, both reused after
     g_fp2();

@@ -9,6 +9,8 @@
 #include "gamemodes/carparts.h"
 #include "core/maths.h"
 #include "debug/entitymgr.h"
+#include "core/random.h"
+#include "fx/fxtypes.h"
 
 // Index of the part with the given type id, or -1.
 static inline int FindPartId(const SPartModel *m, int id)
@@ -328,4 +330,65 @@ void CPartDyn::Func_12F820()
             h->kind--;
         }
     }
+}
+
+// Views over the dynamics object for the p103_phys functions (offsets from the code).
+struct SPartPoseState { char pad00[0x1010]; float m_wear; unsigned char m_level; unsigned char m_flags; };
+extern float g_partWearHi;              // 0x005A8284 (.data)
+extern float g_partWearLo;              // 0x005A82A4 (.data)
+
+// FUNCTION: 0x0012c530 (NONMATCHING block layout only: the game keeps the wear-threshold true arm inline and moves the 0.25 else block after the final ret (jmp back), we emit it inline with a jmp over it; xmm1=0.1 load matches; tried: default+override, if/else, ternaries, flag local, both-defaults arm)
+// Advances the part's wear by (random + 1) * t and raises the level byte (0 -> 1 -> 2, setting a
+// change flag on 2) when it crosses the thresholds; the thresholds depend on the +0x38 field.
+void CPartDyn::Func_12C530(float t)
+{
+    CRandom *rng = (CRandom *)this;
+    float r = (float)(unsigned)rng->Int() * g_breakerRandScale;
+    SPartPoseState *pose = (SPartPoseState *)m_pose;
+    pose->m_wear += (r + 1.0f) * t;
+    float lo = 0.1f;
+    float hi;
+    if (*(int *)((char *)this + 0x38)) {
+        lo = g_partWearLo;
+        hi = g_partWearHi;
+    } else {
+        hi = 0.25f;
+    }
+    pose = (SPartPoseState *)m_pose;
+    if (pose->m_wear > hi && pose->m_level != 2) {
+        pose->m_level = 2;
+        pose->m_flags |= 1;
+    } else if (pose->m_wear > lo && pose->m_level == 0) {
+        pose->m_level = 1;
+    }
+}
+
+static __forceinline float UnitSign(float x)
+{
+    union { float f; unsigned int u; } s;
+    s.f = x;
+    s.u = (s.u & 0xbf800000) | 0x3f800000;
+    return s.f;
+}
+
+// FUNCTION: 0x0012f8e0 (NONMATCHING the game spills abs/sign temporaries all through one slot ([esp+0xc]) with the 0.150 load before the first sign op and both signs in registers; we use two slots ([esp+8]/[esp+0xc]); convention, frame size and flow match; tried: asm abs + union, UnitSign helper, single union, single float via pointer, Abs() helper)
+// For the four part types with a pose/model slot: when the slot's pose-vs-model offset is at
+// least 0.01 and its sign differs from the sign of the current direction (+0x150), the direction
+// block is cleared. True when it was cleared.
+bool CPartDyn::Func_12F8E0(int type)
+{
+    if (type == 0 || type == 1 || type == 4 || type == 5) {
+        int off = g_partSlotTable[type] << 6;
+        float d = *(float *)((char *)m_pose + off + 0x730) - *(float *)((char *)m_model + off + 0xA0);
+        if (0.01f > Abs(d))
+            return false;
+        float cur = m_150[0];
+        float sd = UnitSign(d);
+        float sc = UnitSign(cur);
+        if (!(sd == sc)) {
+            ((CVec4 *)m_150)->v = _mm_setzero_ps();
+            return true;
+        }
+    }
+    return false;
 }

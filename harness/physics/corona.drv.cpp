@@ -76,6 +76,25 @@ void DrawShapePool(CShapeParticlePool *pool, int arg)
 }
 // 0x3B2B0: this on the stack, ret 4.
 void CSkidMgr::Render() { CONV_STACK_THIS(); g_s3 = buffer; g_fp(); g_s3 = m_21638; }
+// 0x3B180 CSkidMgr::Update: this=EDI.
+void CSkidMgr::Update()
+{
+    int a = g_s1;
+    g_fp();
+    g_s3 = buffer + a;
+    g_fp();
+    g_s3 += m_21638 + a;
+}
+// 0x44D70 CScrapeMgr::Update: this=EBX.
+void CScrapeMgr::Update()
+{
+    int a = g_s1, b = g_s2;
+    g_fp();
+    g_s3 = m_8B14 + a + b;
+    g_fp();
+    g_s3 += m_8B14 + a + b;
+}
+float g_frameTime;                          // 0x0060EA1C
 // 0x44E70: this=EBX.
 void CScrapeMgr::Render()
 {
@@ -175,6 +194,18 @@ char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
 void *volatile harness_escape9[] = {g_playerFlowsStorage};
 CVec4 g_placeOut;
+CRandom g_rngA;
+PIN_FUNC(FxGlowStreaks);
+// 0x187d23: push ecx(size); lea edx(a); push edx; push 0x4161b0(vel); push esi(car); xor edx,edx; push edi(owner)
+static __declspec(noinline) void CallStreaks(SFxGlowOwner *o, SFxMatCar *car, const CVec4 *vel, const CVec4 *a, float size)
+{
+    FxGlowStreaks(0, 0, o, car, vel, a, size);
+    FxGlowStreaks(0, 1, o, car, vel, a, size);
+}
+static __declspec(noinline) void CallRand(CRandom *rng, const SFxRandRange *rr, CVec4 *out)
+{
+    *out = rng->PointInRange(rr);          // 0x181ee6: lea eax,[slot]; push range; mov ecx,rng
+}
 // 0x184158: pos = ESI, car = EDI, return slot pushed.
 static __declspec(noinline) void CallPlacePos(SFxPlaceCar *car, const CVec4 *pos)
 {
@@ -187,6 +218,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
 {
     CallPlacePos((SFxPlaceCar *)hc, a);
     CallP72(a, b, o, pos, vel, size, e, out);
+    CallStreaks(o, (SFxMatCar *)hc, a, b, size);
+    CallRand(&g_rngA, (const SFxRandRange *)b, out);
     FxCrashUpdate(&g_fx, (SFxCrashCar *)e);     // 0x1aa8b7: eax = g_fx, esi = car (no CVec4 in this frame)
     FxFadeByte(tbl, size, vel->x);              // 0x180970: p=ESI, target=XMM1
     hc->HitSound(tbl[0], arg);  // 0x183ada: esi = byte table lookup, edi = car
@@ -194,5 +227,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     g_fx.ClearLists();          // 0x1ae4a4
     g_fx.ResetAnchor();         // 0x1ae474
     g_fx.Func_17F730(car);      // 0x18df94: push esi; mov eax,0x5a9a00
+    g_fx.EndUpdate();           // 0x1aa864: mov esi,0x5a9a00
     g_fx.Render(view);          // 0x1ae4c4: push ebx; mov esi,0x5a9a00
 }

@@ -11,6 +11,8 @@
 #include "game/racers.h"
 #include "race/playerflow.h"
 #include "core/matrix.h"
+#include "core/maths.h"
+#include "debug/entitymgr.h"
 
 // 0x17E490 (EAX = return slot, EDX = placement): the third column of the placement's rotation,
 // from the quaternion scaled by sqrt(2).
@@ -194,4 +196,77 @@ CVec4 FxPlacePos(SFxPlaceCar *car, const CVec4 *pos)
         }
     }
     return *pos;
+}
+
+// Fields of the effects object that 0x17F290 maintains (offsets from the code; p103_phys).
+struct SFxFrameView
+{
+    char     pad00[0x64570];
+    float    m_wobbleA;                 // +0x64570
+    float    m_wobbleB;                 // +0x64574
+    float    m_time;                    // +0x64578 (seconds, advanced elsewhere)
+    float    m_dt;                      // +0x6457C
+    float    m_invDt;                   // +0x64580
+    unsigned m_frame;                   // +0x64584
+};
+
+// FUNCTION: 0x0017f290
+// CB3EffectsManager::EndUpdate: latches the frame time (and its inverse), counts the frame, derives
+// two sinusoidal wobble values from the running time (27.07 and 21.05 degrees per second) and
+// updates the skid and scrape managers.
+void CCoronaFx::EndUpdate()
+{
+    SFxFrameView *v = (SFxFrameView *)this;
+    v->m_dt = g_frameTime;
+    v->m_invDt = 1.0f / v->m_dt;
+    float a = v->m_time * 21.0526f;
+    v->m_frame++;
+    a = a * 0.0174533f;
+    float wb = Sin(a);
+    float c = v->m_time * 27.0677f;
+    c = c * 0.0174533f;
+    v->m_wobbleA = Sin(c);
+    v->m_wobbleB = wb;
+    ((CSkidMgr *)skidMgr)->Update();
+    ((CScrapeMgr *)scrapeMgr)->Update();
+}
+
+// FUNCTION: 0x0017e600 (NONMATCHING range pointer (stack arg, kept with a volatile param) is loaded into EDX before the movaps of v where the game loads it into ECX after the scale broadcast; everything else matches; tried: free __stdcall fn, CONV_STACK on free fn and member (both push the return slot onto the stack), interleaved conversions, volatile+local copy)
+// A random point in a box: three generator steps (z first) scaled to [0,1), then range->base +
+// range->scale * v.
+CVec4 CRandom::PointInRange(const SFxRandRange *volatile range)
+{
+    CVec4 v;
+    unsigned r1 = Int();
+    unsigned r2 = Int();
+    unsigned r3 = Int();
+    v.x = (float)r3;
+    v.y = (float)r2;
+    v.z = (float)r1;
+    CVec4 s;
+    s = v * kRandScale;
+    const SFxRandRange *rr = range;
+    CVec4 r;
+    r.v = _mm_add_ps(rr->base.v, _mm_mul_ps(rr->scale.v, s.v));
+    return r;
+}
+
+// FUNCTION: 0x001879e0 (NONMATCHING only stack slots: the game keeps TransformPoint's temporary at esp+0x20 and the copied world position at esp+0x30, we swap them; convention (pinned __fastcall, EDX index), loop and calls match; tried: local/dir declaration order, hoisting locals out of the loop, count-first/if-return forms)
+// Queues a glow streak (FxGlowStreak) for every point of one slot's list, with the point moved into
+// world space by the car's matrix.
+void __fastcall FxGlowStreaks(int, int index, SFxGlowOwner *owner, SFxMatCar *car, const CVec4 *vel, const CVec4 *a, float size)
+{
+    SFxGlowDef *def = car->def;
+    int count = def->counts[index];
+    CVec4 local;
+    CVec4 dir;
+    SFxGlowPoint *pt = def->lists[index];
+    if (count <= 0)
+        return;
+    for (; count > 0; count--, pt++) {
+        local = pt->pos;
+        CVec4 world = TransformPoint(car->m, local);
+        dir = pt->dir;
+        FxGlowStreak(a, &dir, owner, (const RwV3d *)&world, vel, size);
+    }
 }

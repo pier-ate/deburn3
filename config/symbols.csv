@@ -3392,3 +3392,9 @@ address,name,kind,convention,confidence,source,notes
 0x001CBE00,CVoicePool::Init,function,custom eax count + stack this ret 0xC,medium,p102_cg1,builds the voice node pool
 0x001CB480,PoolElemInit,function,custom eax ecx esi,low,p102_cg1,per-element voice init (not decompiled)
 0x00210A80,XlUserFn_210A80,function,cdecl,low,p102_cg1,EA user lib: sets the user's record from a tagged buffer
+0x0012C530,CPartDyn::Func_12C530,func,member(this=EAX; ret 4),medium,p103_phys,rand step then part wear level/flags thresholds
+0x0012F8E0,CPartDyn::Func_12F8E0,func,member(type=EAX this=ECX),medium,p103_phys,clears dir block when pose/model offset sign differs
+0x0017E600,CRandom::PointInRange,func,member(this=ECX slot=EAX; ret 4),high,p103_phys,base + scale * 3 rand values in [0 1)
+0x001879E0,FxGlowStreaks,func,fastcall(index=EDX; ret 0x14),medium,p103_phys,glow streak per point of one slot
+0x005A8284,g_partWearHi,data,float,low,p103_phys,.data wear threshold (0x12C530)
+0x005A82A4,g_partWearLo,data,float,low,p103_phys,.data wear threshold (0x12C530)
