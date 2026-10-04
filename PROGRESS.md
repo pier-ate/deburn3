@@ -43,7 +43,8 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Permuter batch 7** (`--all-nonmatching --max-size 0x200 --jobs 10`, log `build/permuter/batch7.log`). Batch 6 died unnoticed at about 09:53 on 2026-10-04 with 247 targets done; batch 7 resumes from summary.csv.
-- **Escalation esc14 (Opus):** `tools/datadefs.py`, typed data definitions for the 809 unresolved globals, placed in their owning TUs in bss-order order, piloted on one subsystem.
+- **Hot-callee batches (Sonnet), from the ltcgfull-gap "hot absent neighbours" list:** `p42_hot` (0x1C1B20 SetFontText, 0x1AE340 EntityMgr_Prepare, 0x1CD8D0) and `p43_hot` (0x2B690, 0x27DE0, 0x284E0 in gamemodes). `VAS=` cuts ignore the subsystem filter if it is "".
+- **Escalation esc14 (Opus, finishing its final checks):** `tools/datadefs.py`, typed data definitions for the 809 unresolved globals, placed in their owning TUs in bss-order order, piloted on one subsystem.
 
 ## Next
 
