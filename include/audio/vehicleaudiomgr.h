@@ -189,6 +189,7 @@ public:
     virtual void Pause();                           // 0x135AE0
 
     void UpdateCommon(CRacer *racer);               // 0x1372F0 (thiscall; shared code)
+    bool InitCommon(CgsID id, int c);               // 0x136F80 (this=ECX, ret 0xC; shared with CVehicleAudio)
     void StopIdle();                                // 0x135C20 (this=EAX)
     void StartIdle();                               // 0x135C80 (this on the stack, ret 4)
     void UpdateIdle(CRacer *racer);                 // 0x135DC0 (this=ESI, racer=EAX)

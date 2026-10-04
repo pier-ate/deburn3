@@ -163,3 +163,25 @@ void CVoice::SetParams(const CSoundParams *params)
     for (int i = g_abLoop; i != 0; i = g_abLoop + i)
         g_abFp();
 }
+
+// 0x1C9E50: this=EAX, id=EBX, flags on the stack, ret 4. The real body walks the bank list
+// (node in ESI, flags in EDI, id in EBX).
+struct CSoundBankNode
+{
+    CSoundBankNode *next;
+    char            pad04[4];
+    char            bank[0x3B2 - 8];    // +0x08 handed to FindBankSound
+    bool            loaded;             // +0x3B2
+};
+CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
+{
+    CONV_STACK(flags);
+    for (CSoundBankNode *node = *(CSoundBankNode **)&m_pad[0x34]; node; node = node->next) {
+        if (node->loaded) {
+            CSound *sound = FindBankSound(id, node->bank, flags);
+            if (sound)
+                return sound;
+        }
+    }
+    return 0;
+}

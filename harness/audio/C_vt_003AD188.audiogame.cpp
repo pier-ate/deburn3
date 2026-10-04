@@ -86,3 +86,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
     g_agFp();
     return (void *)(m_pad[0] + flags + size);
 }
+
+// 0x1CB1C0: this=ESI (CSoundHandle::Stop).
+#include "audio/musicplayerdata.h"
+void CSoundHandle::Stop() { g_agSink = ((int *)this)[5]; g_agFp(); g_agSink = ((int *)this)[8]; }

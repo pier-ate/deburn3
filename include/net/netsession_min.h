@@ -177,6 +177,7 @@ struct CNetSession
     void Func_FC710();                          // 0x0FC710 (this=ESI; R1: called by CRaceObj::UpdateCurrent)
     void Func_FE4D0(bool full);                 // 0x0FE4D0 (this=EAX, bool on the stack, ret 4): drops every player (n2_net: added)
     void Func_FE5C0();                          // 0x0FE5C0 (this=ECX): marks every player's byte +0x4D79 = 3 (n2_net: added)
+    void Func_1B80C0(int key, const unsigned char *data, int size);   // 0x1B80C0 (this=EAX, ret 0xC; p102): queues a reliable message (data, size) under key in the first free outgoing entry unless an identical one is pending
     void Func_1B81B0();                         // 0x1B81B0 (this=ECX; p93): resets the 32 outgoing message entries
     void Func_1B8270(CNetMsgHeader *msg, DWORD addr, DWORD port);   // 0x1B8270 (this=EBX, msg=ECX, ret 8; p93): echoes a reliable message (type 2) into the first free session slot of 0..9 and sends it
     void Func_1B8300(CNetMsgHeader *msg, DWORD addr, DWORD port);   // 0x1B8300 (this=EBX, msg=ECX, ret 8; p93): same with type 4 and slots 10..19

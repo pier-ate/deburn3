@@ -110,6 +110,28 @@ void CAudioGame::Release()
     *((char *)this + 0x3D3D) = 0;                  // TODO(header): CAudioGame::m_3d3d
 }
 
+// FUNCTION: 0x0013f2c0
+// Restarts the looped "take" cue (the takedown camera's) at half volume in the front-end bank list,
+// stopping the previous voice; the +0x3D30 timer is set to three seconds (this=EDI).
+void CAudioGame::StartTakeLoop()
+{
+    CSoundParams params;
+    CgsID cue = 0xBC3DD1DDC9000000ui64;                 // "take"
+    params.m_sound = g_soundMgr.m_banks.FindSound(&cue, 0);
+    params.m_volume = 0.5f;
+    params.m_looped = true;
+    params.m_pan = 0.0f;
+    params.m_2c = 0.0f;
+    params.m_30 = 0.5f;
+    if (m_3d34) {
+        ((CSoundHandle *)m_3d34)->Stop();
+        m_3d34 = 0;
+    }
+    params.m_priority = 1;
+    m_3d34 = (int)g_soundMgr.m_player.PlayLooped(&params);
+    *(float *)&m_3d30 = 3.0f;
+}
+
 // FUNCTION: 0x0013f9c0
 // The in-game bank for the current game mode (0 outside a race).
 const char *GetGameBankName()

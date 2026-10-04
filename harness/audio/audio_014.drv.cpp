@@ -25,7 +25,6 @@ static volatile int g_slotSink;
 void CVehicleSoundSlot::Set(int a, int b, int c, int d) { g_slotSink = a + b + c + d; g_slotFp(); }
 bool CVehicleSoundBank::Play(char kind, CgsID id, int c) { g_slotSink = kind + (int)id + c + 1; g_slotFp(); return c != 0; }
 void CVehicleSoundBank::Set(int a, int b, int c, int d) { g_slotSink = a + b + c + d + 1; g_slotFp(); }
-void CVehicleSoundBank::Update() { g_slotSink = 9; g_slotFp(); }
 void CVehicleSoundBank::Stop() { g_slotSink = 10; g_slotFp(); }
 bool g_752D80;
 int g_activeAmbientSlots;
@@ -36,6 +35,10 @@ void *volatile harness_escape_slot[] = {&g_activeAmbientSlots, &g_752D80, &g_voi
 static char g_bankObjStorage[0xC8];
 static CVehicleSoundBank *volatile g_bankObj;
 CRacerSlotRec g_slotCars[16];
+int g_frameCount;
+float g_frameTime, g_breakerRandScale, g_voiceJitterAmp, g_voiceJitterPeriod, g_voiceJitterBase;
+CRandom g_rand4A1BE0;
+void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_breakerRandScale, &g_voiceJitterAmp, &g_voiceJitterPeriod, &g_voiceJitterBase, &g_rand4A1BE0, &g_slotCars};
 static char g_slotObjStorage[0xD0];
 static CVehicleSoundSlot *volatile g_slotObj;
 
@@ -66,6 +69,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     r += ((CVehicleSoundSet *)g_slotObj)->Play((char)r, id, r);   // slot 0 of 0x3AD190
     AmbientSlotStartA(slot);            // 0x1476bb
     AmbientSlotStartB(slot);            // 0x147005
+    AmbientSlotStartHorn(slot);         // 0x1471C8
+    float jitter = 0.0f;
+    AccumulateVoiceJitter((CRacer *)slot, (CVoiceJitter *)loop, &jitter);   // 0x1498D4 (racer=EDI, state=ECX, acc=EBX)
+    r += (int)jitter;
     r += (int)((CSoundCurve *)slot)->Eval(*g_updVol, g_curveB);   // 0x148BEC (this=ESI, a=XMM0, b pushed)
     slot->Retire();                     // 0x145F85 (this=EDI)
     slot->UpdateVoice((float)r);   // 0x14766a (this=EDX, one push)

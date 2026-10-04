@@ -73,6 +73,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     if (g_sfx.LoadBanks(g_ding))
         g_sink++;
     g_sink++;
+    g_audioGamePtr->StartTakeLoop();    // 0x1685D6 (this=EDI)
     g_audioGamePtr->Release();
 }
 const CgsID kCarPosCue = 0xB77A0416DB9FF9C0ui64;

@@ -3402,3 +3402,10 @@ address,name,kind,convention,confidence,source,notes
 0x00195CE0,ScoreWindowAwards,function,custom(edi=progress),medium,p107_score,pays takedown window awards B/C
 0x00198390,ProgressReplayHook,function,custom(eax=progress),low,p107_score,not decompiled; called by Func_1986A0
 0x003F74F0,g_positionPoints,data,,low,p107_score,int table indexed by position gained
+0x00146360,NextHornSoundId,func,custom(bl=high;esi=state),high,src/audio/audio_014.cpp,picks next horn variant id (traff_horn14 / truck_horn12)
+0x00148080,AmbientSlotStartHorn,func,stdcall,high,src/audio/audio_014.cpp,starts horn voice of an ambient slot
+0x00149150,AccumulateVoiceJitter,func,custom(edi=racer;ecx=state;ebx=acc),high,src/audio/audio_014.cpp,sine jitter of engine voice level
+0x0013F2C0,CAudioGame::StartTakeLoop,func,thiscall(edi),high,src/audio/C_vt_003AD188.cpp,looped take cue (+0x3D34 handle +0x3D30 timer)
+0x003EC2EC,g_voiceJitterAmp,data,,medium,src/audio/audio_014.cpp,float 250
+0x003EC2F0,g_voiceJitterPeriod,data,,medium,src/audio/audio_014.cpp,float 1.2
+0x003EC2F4,g_voiceJitterBase,data,,medium,src/audio/audio_014.cpp,float 0.5

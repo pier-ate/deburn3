@@ -57,6 +57,7 @@ struct CAudioGame
 
     void Init();                        // 0x0013E980 (this=EBX)
     void Release();                     // 0x0013F1D0 (this=ESI)
+    void StartTakeLoop();               // 0x0013F2C0 (this=EDI): starts the looped "take" cue, handle at +0x3D34
 };
 
 // Reset to 0 by CAudioGame::Init when still -1 (0x003EC970, 0x003EC24C; not identified).

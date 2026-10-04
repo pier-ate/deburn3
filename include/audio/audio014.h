@@ -89,6 +89,8 @@ extern int g_activeAmbientSlots;        // 0x004A1DC8
 // 0x00147EA0 / 0x00147F90 (slot on the stack, ret 4): start the slot's two looped voices (+0xC0 / +0xC4).
 void __stdcall AmbientSlotStartA(CAmbientSlot *slot);
 void __stdcall AmbientSlotStartB(CAmbientSlot *slot);
+// 0x00148080 (slot on the stack, ret 4): starts the horn voice of the slot.
+void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot);
 
 // 0x00146530 (all seven on the stack, ret 0x1C, realigns the stack; not yet decompiled): per-slot voice update.
 struct CVec4;
@@ -112,6 +114,25 @@ struct CAmbientVoice
 
 // 0x001490E0 (cdecl): "<vehicle path><.h|.l>" of a vehicle's model file.
 void GetVehicleModelPath(CgsID id, bool high, char *out);
+
+// Tuning floats of the engine-voice jitter (.data, 0x003EC2EC amplitude 250, 0x003EC2F0 period 1.2,
+// 0x003EC2F4 base level 0.5); used by AccumulateVoiceJitter (0x00149150).
+extern float g_voiceJitterAmp;          // 0x003EC2EC
+extern float g_voiceJitterPeriod;       // 0x003EC2F0
+extern float g_voiceJitterBase;         // 0x003EC2F4
+struct CRacer;
+// Per-voice jitter record of a vehicle sound set (state+0x40 level, +0x5C and +0x61 flag bytes).
+struct CVoiceJitter
+{
+    char          pad00[0x40];
+    float         m_level;              // +0x40
+    char          pad44[0x5C - 0x44];
+    unsigned char m_carCounter;         // +0x5C copy of the car's counter at +0x14C8
+    char          pad5D[0x61 - 0x5D];
+    unsigned char m_racerFlag;          // +0x61 copy of the racer's byte at +0x11EE
+};
+// 0x00149150 (racer=EDI, state=ECX, acc=EBX; called from 0x149730 and 0x14A0D0).
+void AccumulateVoiceJitter(CRacer *racer, CVoiceJitter *state, float *acc);
 
 // The model-file suffixes (pointers in .data, 0x003EC2D4 ".l" and 0x003EC2D8 ".h").
 extern const char *g_modelSuffixLow;    // 0x003EC2D4

@@ -17,7 +17,13 @@
 #include "cg1/audioengine.h"
 #include "core/conv.h"
 #include "gamemodes/modec.h"
+#include "core/maths.h"
+#include "cg1/raceclock.h"
+#include "debug/entitymgr.h"
+#include "audio/musicplayerdata.h"
+extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 #include <stdio.h>
+#include "cg1/cgsid.h"
 
 // FUNCTION: 0x00143190
 float CSoundCurve::Eval(float a, float b)
@@ -140,6 +146,52 @@ void FxSoundSub(char *snd, SFxCrashCar *car)
     }
     if (freeSlot != -1 && freeSlot < 16)
         slots->m_loops[freeSlot].m_00 = (int)car;
+}
+
+// The two horn-variant counters of the ambient sound manager (g_soundMgr + 0x48A0).
+struct CHornState
+{
+    char          pad00[0xD1];
+    unsigned char m_cycleHigh;          // +0xD1 variant counter of the high horn
+    unsigned char m_cycleLow;           // +0xD2 variant counter of the low horn
+};
+
+// FUNCTION: 0x00146360 (NONMATCHING: convention and the body up to the counter update match; the game shares one `n>=36 -> (n>10 ? uninit : '0'+n)` tail across both counter arms and keeps the '0'+n block once, ours duplicates it per arm; tried: per-arm tails, shared tail after if/else, `n<=10` third arm, n>=10&&n<36)
+// Picks the next variant of a horn sound: the id's last character is the number of variants, the
+// one before it is replaced by the counter.
+CgsID NextHornSoundId(bool high, CHornState *state)
+{
+    char buf[CGSID_MAX_CHARS + 1];
+    unsigned char count;
+    char variant;
+    CgsIDToString(high ? 0xBEADD71AAF0A9F27ui64 : 0xBEC06656E82A9F25ui64, buf);
+    for (char *p = &buf[CGSID_MAX_CHARS - 1]; *p == ' ' && p >= buf; p--)
+        *p = 0;
+    char c = buf[CGSID_MAX_CHARS - 1];
+    if (c >= 'A' && c <= 'Z')
+        count = c - 'A' + 10;
+    else if (c >= 'a' && c <= 'z')
+        count = c - 'a' + 10;
+    else if (c >= '0' && c <= '9')
+        count = c - '0';
+    if (high) {
+        state->m_cycleHigh = (unsigned char)(state->m_cycleHigh + 1) % count;
+        unsigned char n = state->m_cycleHigh + 1;
+        if (n < 10)
+            variant = (char)('0' + n);
+        else if (n < 36)
+            variant = (char)(n + 'A' - 10);
+        buf[CGSID_MAX_CHARS - 2] = variant;
+        return CgsIDFromString(buf);
+    }
+    state->m_cycleLow = (unsigned char)(state->m_cycleLow + 1) % count;
+    unsigned char n = state->m_cycleLow + 1;
+    if (n < 10)
+        variant = (char)('0' + n);
+    else if (n < 36)
+        variant = (char)(n + 'A' - 10);
+    buf[CGSID_MAX_CHARS - 2] = variant;
+    return CgsIDFromString(buf);
 }
 
 // FUNCTION: 0x00146480 (NONMATCHING the game hoists the 0.25f threshold into XMM0 before the loop and compares level > xmm0; ours keeps it a memory operand and aligns the loop; tried: literal, 0.25f < level, const local, float local, do-while pointer loop, continue chain, level in a local)
@@ -331,6 +383,36 @@ static inline CSfxVoice *AllocVoiceRec()
     return 0;
 }
 
+// FUNCTION: 0x00149150
+// Jitters the engine voice while the car is in the air: re-rolls the level when the car's counter
+// moves past the stored one, then adds a sine wobble scaled by the level to *acc and decays it.
+void AccumulateVoiceJitter(CRacer *racer, CVoiceJitter *state, float *acc)
+{
+    struct Car { char pad000[0x14A4]; int m_airborne; char pad14A8[0x14C8 - 0x14A8]; int m_counter; };
+    struct Racer { char pad000[0x11EE]; unsigned char m_flag; char pad11EF[0x19BC - 0x11EF]; signed char m_slot; };
+    Racer *r = (Racer *)racer;
+    Car *car = (Car *)g_slotCars[r->m_slot].car;
+    if (car->m_airborne) {
+        if (car->m_counter > (signed char)state->m_carCounter) {
+            float rnd = (float)(unsigned)g_rand4A1BE0.Int() * g_breakerRandScale;
+            state->m_level = g_voiceJitterBase - rnd * (g_voiceJitterBase * 0.5f);
+        }
+    }
+    if (state->m_level > 0.0f && !car->m_airborne) {
+        float ratio;
+        if (g_voiceJitterBase >= state->m_level)
+            ratio = state->m_level / g_voiceJitterBase;
+        else
+            ratio = 1.0f;
+        float wobble = Sin((float)(unsigned)g_frameCount / g_voiceJitterPeriod);
+        float amp = g_voiceJitterAmp * ratio;
+        *acc = *acc + amp * wobble;
+        state->m_level = state->m_level - g_frameTime;
+    }
+    state->m_carCounter = (unsigned char)car->m_counter;
+    state->m_racerFlag = r->m_flag;
+}
+
 // FUNCTION: 0x00149fe0 (NONMATCHING the voice-record alloc: the game reloads g_numFreeVoices for the returned pointer and ors the flag through `add eax, base; or [eax+0x37]`; ours CSEs the second index and folds the base; tried: local rec pointer, CSfxVoice flags, char* +0x37, direct array form as vehicleaudio.cpp, CVoice flags37; rest of the function matches in shape)
 bool CVehicleSoundSlot::Play(char kind, CgsID id, int c)
 {
@@ -372,6 +454,51 @@ static inline void StopStreamVoice(void *voice)
     }
     r->type = 0;
     r->flags &= 1;
+}
+
+// FUNCTION: 0x00149a10
+// Releases the set, then stops the stream and voice of every entry and unloads the bank.
+void CVehicleSoundBank::Update()
+{
+    struct Entry { char pad00[0xD]; unsigned char type; char pad0e[2]; };
+    struct Set { char pad00[0x3C]; Entry *entries; unsigned char count; };
+    struct Raw { char pad00[0x30]; void *bank; Set *set; void *m_38; char pad3c[0x68 - 0x3C]; void *streams[4]; char pad78[0x98 - 0x78]; CSfxVoice *voice; };
+    struct Stream { char pad[0x14]; void *h; char pad18[8]; void *h2; char pad24[10]; unsigned char type; char pad2f[2]; unsigned char flags; };
+    Raw *r = (Raw *)this;
+    Release();
+    for (unsigned i = 0; i < r->set->count; i++) {
+        switch (r->set->entries[i].type & 0xF) {
+        case 0:
+            if (Stream *s = (Stream *)r->streams[i]) {
+                RwSoundStopHandle(s->h, 0);
+                RwSoundDetachHandle(s->h, 0);
+                if (s->h2) {
+                    RwSoundStopHandle(s->h2, 0);
+                    RwSoundDetachHandle(s->h2, 0);
+                }
+                s->type = 0;
+                s->flags = 0;
+                r->streams[i] = 0;
+            }
+            break;
+        case 2:
+            if (CSfxVoice *v = r->voice) {
+                RwSoundStop(v->sound, 0);
+                RwSoundSetCallback(v->sound, 0);
+                v->active = false;
+                v->level = 0.0f;
+                v->flags = 0;
+                r->voice = 0;
+            }
+            break;
+        }
+    }
+    if (r->bank) {
+        g_soundMgr.m_banks.Unload(r->bank);
+        r->bank = 0;
+    }
+    r->set = 0;
+    r->m_38 = 0;
 }
 
 // FUNCTION: 0x00149cc0
@@ -465,6 +592,50 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
     if (v)
         r->idB = v->m_id;
 }
+
+#pragma inline_depth(0)
+// FUNCTION: 0x00148080 (NONMATCHING: pushes of ESI/EDI sit after the flag switch in ours (game: push ebx; push esi before the jump table, edi after FindSound) and the CSoundParams field stores are scheduled differently (game loads the max-distance float early); calls and convention match; tried: hoisted state-pointer local, maxDistance assigned first)
+// Starts the horn of an ambient slot (kinds 1-3 the high horn, 4-5 the low one).
+void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
+{
+    struct Raw { char pad00[0xB0]; CVec3f pos; char padbc[0xC8 - 0xBC]; CVoice *voice; char padcc[0xD4 - 0xCC]; CSound *sound; float m_d8; char paddc[0xE8 - 0xDC]; float m_e8; char padec[0x114 - 0xEC]; unsigned char flags; char pad115[0x120 - 0x115]; int kind; };
+    CONV_STACK(slot);
+    Raw *r = (Raw *)slot;
+    if (!(r->flags & 8))
+        return;
+    if (r->m_e8 == 0.0f)
+        return;
+    if (*(int *)&g_soundMgr.m_pad47A0[0x1D4] >= 2)
+        return;
+    bool high;
+    switch (r->kind) {
+    case 4:
+    case 5:
+        high = false;
+        break;
+    case 1:
+    case 2:
+    case 3:
+        high = true;
+        break;
+    default:
+        return;
+    }
+    CgsID id = NextHornSoundId(high, (CHornState *)&g_soundMgr.m_pad47A0[0x100]);
+    r->sound = g_soundMgr.m_banks.FindSound(&id, 0);
+    CSoundParams params;
+    params.m_x = r->pos.x;
+    params.m_y = r->pos.y;
+    params.m_z = r->pos.z;
+    params.m_sound = r->sound;
+    params.m_volume = 0.0f;
+    params.m_maxDistance = *(float *)&g_soundMgr.m_pad47A0[0x1AC];
+    params.m_looped = true;
+    params.m_priority = 9;
+    r->m_d8 = 0.0f;
+    r->voice = g_soundMgr.m_player.Play(&params);
+}
+#pragma inline_depth()
 
 // FUNCTION: 0x00148400
 void CAmbientSlot::UpdateParams(float rateMul, float volMul)

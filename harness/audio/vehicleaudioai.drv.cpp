@@ -14,9 +14,25 @@ CPlayerSlot g_playerSlots[6];
 void *volatile harness_escape_vaai[] = {&g_raceState, &g_playerSlots, &g_valueDB, &g_numVehicleCfgs};
 
 // Virtual slots this TU doesn't define (standard thiscall, clobber the scratch registers).
-bool CVehicleAudioAI::Init(CgsID id, int c) { g_coreSink = (int)id + (int)(id >> 32) + c; g_coreFp(); return c != 0; }
 // 0x1371A0 (this=ECX, id on the stack, ret 8).
 void CVehicleAudio::FindConfig(CgsID id) { g_coreSink = (int)id + (int)(id >> 32); g_coreFp(); }
+
+// 0x136F80 shared init: this=ECX, id and c on the stack, ret 0xC.
+bool CVehicleAudioAI::InitCommon(CgsID id, int c) { g_coreSink = (int)id + (int)(id >> 32) + c; g_coreFp(); return c != 0; }
+// 0x1C9C80: this, name, flags and size on the stack, ret 0x10.
+void *CSoundBankList::Load(const char *name, int flags, int size)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(name);
+    CONV_STACK(flags);
+    CONV_STACK(size);
+    g_coreSink = (int)name + flags + size;
+    g_coreFp();
+    return (void *)m_pad[0];
+}
+char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
+#pragma comment(linker, "/alternatename:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=?g_vehicleAudioMgrStorage@@3PADA")
+void *volatile harness_escape_mgr = g_vehicleAudioMgrStorage;
 
 // 0x1372F0 shared update: thiscall, racer pushed, ret 4.
 void CVehicleAudioAI::UpdateCommon(CRacer *racer) { g_coreSink = (int)racer + m_idleFrames; g_coreFp(); }
@@ -40,6 +56,7 @@ CgsID g_loadId;
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) void HarnessEntry(CVehicleAudioAI *va, int racer)
 {
+    va->Init(g_loadId, racer);          // virtual slot 0
     va->Update(racer);                  // virtual slot 1
     va->Load(g_loadId);                 // virtual slot 3
     va->Stop();
