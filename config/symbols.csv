@@ -3718,3 +3718,7 @@ address,name,kind,convention,confidence,source,notes
 0x0018E710,UpdateSpeedSpread,func,this=eax,medium,p148_veh,4-sample ring of velocity length and max-min spread
 0x00114910,CEntityTable::Func_114910,func,this=ecx 6 stack args ret 0x18,low,p148_veh,not decompiled
 0x0064AF64,g_slotPairs,data,,low,p148_veh,12-byte records {racer ptr; +5,+6 bytes}
+0x001B8390,CNetSession::Func_1B8390,function,custom(this=EAX msg=EDX),medium,p149_cg1,reliable-message duplicate filter; 10-entry ring at session+0x324 cursor +0x39C (caller 0x1B7EF0)
+0x001C0520,SUiPanel::Init,function,custom(this=ESI list=EDI 5 stack args; ret 0x14),medium,p149_cg1,draw-list panel setup: extent, 1/extent, origin, colour; restarts g_uiClock; sets +0x3C=UpdateUiList
+0x001C6020,DrawFeTwoToneRect,function,cdecl(spr ctx),medium,p149_cg1,draw callback: two RGBA byte colours (ctx) times spr colour on a 4-corner quad via 0x1C7EC0
+0x00752F74,kByteScale,data,float,low,p149_cg1,per-TU dynamic-init float (1/255 presumed) read by 0x1C6020

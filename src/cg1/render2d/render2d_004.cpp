@@ -17,7 +17,7 @@ void UpdateUiList(SUiState *state, SUiView *view)
 
 // FUNCTION: 0x001c07f0
 // Draws one item; a non-leaf item is split into two halves that are drawn recursively.
-void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, int a, void *sub, int c, int d)
+void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, int a, void *sub, float c, int d)
 {
     if (UiItemIsLeaf(item, c)) {
         UiItemDrawLeaf(item, view, a, state, state->m_10, d);
@@ -65,4 +65,53 @@ void UiListExtent(const SUiItemList *list, CVec2 *out)
         }
     }
     *out = CVec2(maxX - minX, maxY - minY);
+}
+
+// FUNCTION: 0x001c0890 (NONMATCHING identical up to the divss; then the original scales dy,dx in place (xmm1,xmm2 *= inv; xmm0 = -xmm1) and keeps the x component in XMM2 across the edge loads, ours allocates XMM3 and re-orders the dot-product operands; tried: separate uy/ny locals, CVec2 u, in-place d*=inv, CVec2 n)
+// True when both side edges of the quad lie within `tolerance` of the p0-p3 edge line (the item is
+// flat enough to draw as one piece).
+bool UiItemIsLeaf(SUiItem *item, float tolerance)
+{
+    const CVec2 *p = (const CVec2 *)item;
+    CVec2 d = p[3] - p[0];
+    float len = Sqrt(d.x * d.x + d.y * d.y);
+    float inv = 1.0f / len;
+    float nx = 0.0f - d.y * inv;
+    float ny = d.x * inv;
+    CVec2 e1 = p[1] - p[0];
+    CVec2 e2 = p[2] - p[3];
+    float dist1 = Abs(e1.x * nx + e1.y * ny);
+    float dist2 = Abs(e2.x * nx + e2.y * ny);
+    return tolerance > MaxF(dist1, dist2);
+}
+
+// FUNCTION: 0x001c0520 (NONMATCHING same instructions modulo: inlined clock Init store order (original: startFrame, rate, newRate, tickTime, zeros; ours puts tickTime before rate/newRate), m_count/m_list stores hoisted above the 1/extent divides in the original, and the extent local sits at the lowest slot [esp+8] in the original (ours [esp+0x10]); tried: Init order variants (rate/newRate first made 1 live in EAX), named inv local, count/list before/after)
+void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color, float f, int count, SUiItemList *list)
+{
+    CVec2 ext;
+    UiListExtent(list, &ext);
+    // Restart the UI clock (CRaceClock::Init open-coded).
+    g_uiClock.m_startFrame = g_frameCount;
+    g_uiClock.m_tickTime = g_frameStep;
+    g_uiClock.m_lastFrame = 0;
+    g_uiClock.m_lastElapsed = 0;
+    g_uiClock.m_stoppedFrames = 0;
+    g_uiClock.m_ticks = 0;
+    g_uiClock.m_subTicks = 0;
+    g_uiClock.m_rate = 1;
+    g_uiClock.m_newRate = 1;
+    g_uiClock.m_running = false;
+    g_uiClock.m_time = 0.0f;
+    g_uiClock.Update();
+    g_uiClock.m_running = true;
+    CVec2 inv(1.0f / ext.x, 1.0f / ext.y);
+    m_count = count;
+    m_list = list;
+    m_30 = f;
+    m_invExtent = inv;
+    CVec2 off(scale->x * ext.x, scale->y * ext.y);
+    m_origin = CVec2(origin->x - off.x, origin->y - off.y);
+    m_extent = ext;
+    m_color = *color;
+    m_update = UpdateUiList;
 }

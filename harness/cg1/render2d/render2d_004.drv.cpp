@@ -69,14 +69,6 @@ void CRaceClock::ApplyRate()
 
 
 // Stand-ins for the undecompiled callees of DrawUiItem.
-bool UiItemIsLeaf(SUiItem *item, int c)
-{
-    CONV_STACK(c);
-    ALIGN_NEED();
-    g_esc = item;
-    g_fp();
-    return g_sink + c != 0;
-}
 void UiItemDrawLeaf(SUiItem *item, SUiView *view, int a, SUiState *state, void *sub, int d)
 {
     CONV_STACK(state); CONV_STACK(sub); CONV_STACK(d);
@@ -130,11 +122,25 @@ static __declspec(noinline) void StripCaller()
     BuildUiStrip((const SUiSegment *)g_esc, (CVec2 *)g_esc, 2, (CVec2 *)g_esc, g_frameStep);
     g_fp();
 }
+// 0xD944C ...: `push [color]; ...; push origin; call` with this=ESI, list=EDI.
+static __declspec(noinline) void PanelCaller(SUiPanel *panel, SUiItemList *list)
+{
+    CVec2 fe_o(7.0f, 8.0f);
+    CVec2 fe_s(9.0f, 1.0f);
+    CVec4 fe_c;
+    g_esc = &fe_o;
+    g_esc = &fe_s;
+    g_esc = &fe_c;
+    panel->Init(&fe_o, &fe_s, &fe_c, g_frameStep, 3, list);
+    g_fp();
+}
 extern "C" __declspec(dllexport) void HarnessEntry(int which, SUiState *state, SUiView *view)
 {
     CVec2 fe_v(1.0f, 2.0f);
     g_esc = &fe_v;
-    if (which == 3) {
+    if (which == 5) {
+        PanelCaller((SUiPanel *)g_esc, view->m_list);
+    } else if (which == 3) {
         StripCaller();
     } else if (which == 4) {
         ALIGN_PROVIDER();

@@ -258,3 +258,12 @@ extern "C" __declspec(dllexport) void HarnessLinkInit(char *obj)
 {
     ((SPeerLink *)(obj + 0x4e0))->Init();
 }
+// 0x1B803F: `mov edx,ebp(msg); mov eax,edi(session); call; test al,al`.
+extern "C" __declspec(dllexport) int HarnessSeen(CNetSession *s, CNetMsgHeader *msg)
+{
+    g_clob();
+    if (s->Func_1B8390(msg))
+        return 1;
+    g_sink[6] = (int)s;
+    return msg->type;
+}

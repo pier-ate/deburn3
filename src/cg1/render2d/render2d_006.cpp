@@ -6,6 +6,7 @@
 #include <string.h>
 #include "core/ftoi.h"
 #include "core/vec4.h"
+#include "vehicle/collisionhull.h"      // Vec4Min
 #include "render/eatrax.h"              // CSpriteView
 #include "render/radialblur.h"          // g_blurSlot* (the render-state change queue)
 #include "frontend/feicons.h"           // CFeSpriteDef
@@ -334,6 +335,74 @@ void CSpriteView::Render(int firstPool, int count)
     if (g_2dBatchCount > 0)
         Flush2D();
     HudEndBatch();
+}
+
+struct SFeRect { CVec2 pos; CVec2 size; CVec4 colour; };      // the resolved rectangle handed to a draw callback
+typedef void (*PFN_FeRectDraw)(SFeRect *rect, void *ctx);
+// 0x1C7EC0 (not decompiled; defined as a stand-in in the harness): four corners (EAX), an origin, the
+// count and one colour per corner on the stack.
+void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);
+
+// A per-TU .bss copy with a dynamic initialiser (0x752F74), read as a variable, not folded.
+static float kByteScale = 1.0f / 255.0f;
+
+// FUNCTION: 0x001c6020 (NONMATCHING quad corner/store sequence matches; the colour part differs only in scheduling: the original loads the first byte colour into XMM1 right after its fourth conversion and builds the 1/255 splat before the first mulps, ours loads it after all eight conversions and multiplies before the splat; tried: left/right colour computed right after each byte group, corner temps as CVec2 constructors (worse; the scalar q[1].x = q[0].x form matches the original's stores))
+// Draw callback of a two-tone rectangle: ctx holds two RGBA byte colours; the left corner pair gets the
+// first, the right pair the second, both multiplied by the sprite's colour.
+void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx)
+{
+    const unsigned char *bytes = (const unsigned char *)ctx;
+    CVec4 left;
+    left.x = (float)bytes[0];
+    left.y = (float)bytes[1];
+    left.z = (float)bytes[2];
+    left.w = (float)bytes[3];
+    CVec4 right;
+    right.x = (float)bytes[4];
+    right.y = (float)bytes[5];
+    right.z = (float)bytes[6];
+    right.w = (float)bytes[7];
+    CVec4 cols[4];
+    CVec4 lc = left * spr->colour * kByteScale;
+    cols[0] = lc;
+    cols[1] = lc;
+    CVec4 rc = right * spr->colour * kByteScale;
+    cols[2] = rc;
+    cols[3] = rc;
+    CVec2 q[4];
+    q[0] = spr->pos;
+    q[3] = spr->size + spr->pos;
+    q[1].x = q[0].x;
+    q[1].y = q[3].y;
+    q[2].x = q[3].x;
+    q[2].y = q[0].y;
+    CVec2 origin(0.0f, 0.0f);
+    DrawFeColouredQuad(q, &origin, 4, cols);
+}
+
+// FUNCTION: 0x001c6500 (NONMATCHING frame, slots and flow match; only mulss operand order differs: the original has pos.y = parent*node and size.x/y = node*parent where ours has node*parent for pos.y and parent*node for size.x; tried: tint named/inline, colour operand order (parent first matches the movaps loads), size operand order, CFeSpriteDef vs 0x20-byte SFeRect local (frame size))
+// Draws every sprite node of a pool record: the node's rectangle and colour are resolved against its
+// parent's saved rectangle (pos * size + origin, colour * colour clamped to white) into a local
+// sprite and handed to the node's draw callback together with the node's own draw data (+0x28).
+// Node layout: block link (8 bytes), pos +0x08, size +0x10, colour +0x18, draw data +0x28,
+// parent +0x40, callback +0x44.
+void Draw2DPool(CFeHeapLayer *rec)
+{
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    for (char *node = (char *)rec->blocks.used; node; node = *(char **)node) {
+        const CFeNode *parent = *(CFeNode **)(node + 0x40);
+        SFeRect spr;
+        CVec2 scaled = *(const CVec2 *)(node + 0x08) * parent->savedSize;
+        spr.pos = scaled + parent->savedPos;
+        spr.size = *(const CVec2 *)(node + 0x10) * parent->savedSize;
+        CVec4 tint = parent->savedColour * *(const CVec4 *)(node + 0x18);
+        spr.colour = Vec4Min(tint, white);
+        (*(PFN_FeRectDraw *)(node + 0x44))(&spr, node + 0x28);
+    }
 }
 
 // FUNCTION: 0x001c6660 (NONMATCHING the original computes the node-pool byte count early in EDI and spills totalSize-poolBytes, mine keeps nodeCount/totalSize live and recomputes after Init; tried: expression order x3, early/late locals, pinned vs free __fastcall, per-iteration pools reload)

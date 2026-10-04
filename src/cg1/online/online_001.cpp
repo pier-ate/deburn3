@@ -316,6 +316,13 @@ struct SPeerOwnerTimer                  // SPeerOwner as seen by the session: sl
     virtual void Start(int ms);         // slot 4
 };
 
+struct SNetSeen                         // 12 bytes
+{
+    int seq;
+    int stamp;
+    int type;
+};
+
 struct CNetSessionView
 {
     char           pad0[5];
@@ -335,7 +342,8 @@ struct CNetSessionView
     char           pad9c[0xa0 - 0x9c];
     SNetOutEntry   m_out[32];           // +0x0A0
     int            m_numOut;            // +0x320
-    char           pad324[0x3a0 - 0x324];
+    SNetSeen       m_seen[10];          // +0x324 recently received reliable messages
+    int            m_seenNext;          // +0x39C ring cursor
     CNetMsgHeader  m_msgs[20];          // +0x3A0 header-only messages (to +0x4E0)
     SPeerLink      link;                // +0x4E0
 };
@@ -743,6 +751,47 @@ void CNetSession::Func_1B7D80(int id, int a1, int a2, int a3)
     }
     NetPeerAssign(t, id);
 }
+
+// FUNCTION: 0x001b8390 (NONMATCHING  logic matches; original keeps two dead-looking locals (-1 in ebx, 0 and loop index spilled to [esp+0x10]/[esp+0x14]) and sub esp,8 frame, ours is register-only; tried: found=i, cand local copied into found on the seq-match path)
+bool CNetSession::Func_1B8390(CNetMsgHeader *msg)
+{
+    CNetSessionView *s = (CNetSessionView *)this;
+    if (!(msg->reliable & 1))
+        return false;
+    int found = -1;
+    int cand = 0;
+    for (int i = 0; i < 10; i++) {
+        SNetSeen *e = &s->m_seen[i];
+        if (e->seq == msg->seq) {
+            unsigned short stamp = msg->stamp;
+            if (e->stamp == stamp && e->type == msg->type)
+                return true;
+            if (e->type == msg->type) {
+                unsigned short last = (unsigned short)e->stamp;
+                if (last < 0x5555 && stamp > 0xaaaa)
+                    return true;
+                if (!(stamp < 0x5555 && last > 0xaaaa) && last > stamp)
+                    return true;
+                if (e->type == msg->type)
+                    cand = i;
+            }
+            found = cand;
+        }
+    }
+    if (found != -1) {
+        s->m_seen[found].seq = msg->seq;
+        s->m_seen[found].stamp = msg->stamp;
+        s->m_seen[found].type = msg->type;
+        return false;
+    }
+    s->m_seen[s->m_seenNext].seq = msg->seq;
+    s->m_seen[s->m_seenNext].stamp = msg->stamp;
+    s->m_seen[s->m_seenNext].type = msg->type;
+    if (++s->m_seenNext >= 10)
+        s->m_seenNext = 0;
+    return false;
+}
+
 
 // FUNCTION: 0x001b84e0
 bool CNetSession::Func_1B84E0(CNetMsgHeader *msg)

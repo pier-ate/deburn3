@@ -184,6 +184,7 @@ struct CNetSession
     bool Func_1B85A0(CNetMsgHeader *msg);       // 0x1B85A0 (msg=EAX, this on the stack, ret 4; p93)
     void Func_1B86A0();                         // 0x1B86A0 (this=ESI; p93): releases the pending peer connections
     void Func_1B7D80(int id, int a1, int a2, int a3);   // 0x1B7D80 (this=EAX, id=EBX, 3 stack args, ret 0xC): takes a pending/free player for `id`
+    bool Func_1B8390(CNetMsgHeader *msg);       // 0x1B8390 (this=EAX, msg=EDX): true if a reliable message was already received (duplicate filter)
     bool Func_1B84E0(CNetMsgHeader *msg);       // 0x1B84E0 (msg=ESI, this on the stack, ret 4): acknowledges a sent message
     void Func_1B8750();                         // 0x1B8750 (this=EAX, ECX clobbered; online_001; n2_net: added)
     void Func_1B7EB0();                         // 0x1B7EB0 (this on the stack, ret 4; not decompiled)

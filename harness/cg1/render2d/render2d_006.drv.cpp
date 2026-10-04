@@ -68,13 +68,6 @@ PIN_FUNC(D3DDevice_SetScissors);
 static volatile int g_ret;
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);
 int Step2DPool(int acc, CFeHeapLayer *rec);
-// 0x1C6500: rec=EAX
-void Draw2DPool(CFeHeapLayer *rec)
-{
-    g_sink = (int)rec;
-    g_hook();
-    g_ret++;
-}
 // 0x1C17F0: size=EAX, layers=ECX, view=EDX
 int InitPoolView2D(int size, int layers, CSpriteView *view)
 {
@@ -161,6 +154,18 @@ static __declspec(noinline) void GradientAligned(const CVec4 *c0, CFeSpriteDef *
     ALIGN_PROVIDER();
     SetupGradientRect(c0, spr, v2, v2 + 1, v2 + 2, c1, style);
 }
+
+// 0x1C7EC0: corners=EAX (4 corners), origin/count/colours on the stack (caller-pop); the callee holds an
+// 8-aligned frame.
+void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(colours);
+    ALIGN_NEED();
+    g_sink = (int)corners; g_hook(); g_sink = (int)origin; g_sink = (int)colours + count;
+}
+void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx);
+// 0x1C6020 has no direct callers (stored as a draw callback): keep it alive.
+void *volatile g_pinTwoTone = (void *)&DrawFeTwoToneRect;
 
 void *volatile harness_escape[] = { &g_feHeapLayers, &g_2dTexture, &g_2dBoundTexture, &g_2dBatchCount, &g_2dTexelBias };
 
