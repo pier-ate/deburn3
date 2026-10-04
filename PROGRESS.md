@@ -42,6 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
+- **esc18 (Opus): an audit of every `__asm` in src/** (14 files). Each block is classed as hand-written original, intrinsic, or forced match; asm is replaced with C or intrinsics where the match holds, and portable fallbacks are noted for the x64 port.
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -174,6 +175,10 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Tiny vtable stubs, final tally: 57 of 57 across p138, p139, p141, p142 and p143.** gameobj 40/45, gamemodes_007 57/65.
+  - p143 forced two of its matches with naked asm, because the declarations said void. Replaced with C: C_vt_003B1204::Slot6 returns int and CSoundMgr::Slot2 returns bool, with the declarations and 7 stand-ins updated. Both still match, and all 46 includers are clean.
+  - New rule (RULES and task text): no `__asm`/naked to force a match. It's allowed only for originals that are clearly hand-written assembly, like FrustumTest.
+- **Batch p140_veh: 3 of 6.** 0x10D9E0, 0x111140 and 0x104D30 matched (vehicle_001 6/9). UnlinkSlot's body is under `#if 0`: it changes RestartDriver's convention.
 - **Tiny vtable stubs (<0x18 bytes, `TINY=1` in mkbatch): 22 of 22.** The default cut had been skipping 86 of them. p138 matched 15/15 in 12 tool calls (gameobj 25/30, gamemodes_007 45/53) and p139 matched 7/7. Their placeholder stub structs live in include/game/vtstubs_p138.h etc. Consolidation item: fold them into the real classes' vtables.
 - **Fix:** p134's `DrawFontString(..., const wchar_t *, ...)` in fenode.h broke C_vt_003AB4C0, because wchar_t is a typedef in VC7.1. fenode.h now includes <stddef.h>, and C_vt_003AB4C0 is 5/6 again.
 - **Batches p135–p137:** p135_race 1/6 (0x164480 FlowSegDist), p136_world 2/6 (AdvanceLink, PickSpawnEntry; trafficmodels 26/38), p137_aud 1/6 (0x1CD9F0 PlayLooped). Mostly near-misses now; the fresh ≤0x200 pool in these subsystems is down to the harder functions.
