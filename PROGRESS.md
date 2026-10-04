@@ -35,13 +35,14 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
-| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-04, after esc14) | 1,283 / 2,249 annotated | 57.0% |
+| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-04, after the hot-callee batches) | 1,283 / 2,255 annotated | 56.9% |
 | Symbols in `config/symbols.csv` | about 2,488 rows | |
 
 **Proof status:** the relink from extracted code is proven byte-identical, both from blobs and with every relocation recomputed by the linker (target SHA-1 `2b25b18c…`). Harness matches of decompiled source are evidence only: nothing in `src/` is proven until the final full-link SHA-1.
 
 ## Active work
 
+- **datadefs rollout** (`build/datadefs_rollout.py`): the 201 placeable globals, applied subsystem by subsystem. Each one is measured before and after with progress.py and reverted automatically on any lost match, ERROR or new DRIFT. Breakdown: frontend 82, debug 44, render 26, net 19, the rest under 10 each.
 - **Permuter batch 7** (`--all-nonmatching --max-size 0x200 --jobs 10`, log `build/permuter/batch7.log`). Batch 6 died unnoticed at about 09:53 on 2026-10-04 with 247 targets done; batch 7 resumes from summary.csv.
 
 ## Next
