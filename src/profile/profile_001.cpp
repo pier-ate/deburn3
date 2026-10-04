@@ -874,3 +874,9 @@ bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region)
     }
     return false;
 }
+
+// ---- p142_tiny ----
+#include "game/vtstubs_p138.h"
+
+// FUNCTION: 0x0001af30 ?GetLapCount@CNetRaceLapView@@QAEHXZ
+int CNetRaceLapView::GetLapCount() { return m_1cc; }

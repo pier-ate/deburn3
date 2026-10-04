@@ -588,3 +588,17 @@ int CModeStubsA::Ret20() { return 20; }
 
 // FUNCTION: 0x00017740 ?Ret3@CModeStubsA@@QAEHXZ
 int CModeStubsA::Ret3() { return 3; }
+
+// ---- p142_tiny ----
+
+// FUNCTION: 0x000155a0 ?Ret1f@CModeStubsA@@QAEMXZ
+float CModeStubsA::Ret1f() { return 1.0f; }
+
+// FUNCTION: 0x000155d0 ?Is40Eq2@CModeStubsC@@QAE_NXZ
+bool CModeStubsC::Is40Eq2() { return m_40 == 2; }
+
+// FUNCTION: 0x000155f0 ?Is40Eq3@CModeStubsC@@QAE_NXZ
+bool CModeStubsC::Is40Eq3() { return m_40 == 3; }
+
+// FUNCTION: 0x00015740 ?Get11e@CModeStubsC@@QAEEXZ
+unsigned char CModeStubsC::Get11e() { return m_11e; }

@@ -1018,3 +1018,40 @@ void C_vt_003A9048::OnV23(CRacer *a, CRacer *b) { OnRaceEvent(a, b); }
 
 // FUNCTION: 0x00026ba0 ?True16@CModeStubsB@@QAE_NHHHH@Z
 bool CModeStubsB::True16(int, int, int, int) { return true; }
+
+// ---- p142_tiny ----
+
+// FUNCTION: 0x00024b80 ?Ret14@CModeStubsB@@QAEHXZ
+int CModeStubsB::Ret14() { return 14; }
+
+// FUNCTION: 0x000269c0 ?Ret10@CModeStubsB@@QAEHXZ
+int CModeStubsB::Ret10() { return 10; }
+
+// FUNCTION: 0x000271e0 ?Ret2@CModeStubsB@@QAEHXZ
+int CModeStubsB::Ret2() { return 2; }
+
+// FUNCTION: 0x00024b50 ?Ret3f@CModeStubsB@@QAEMXZ
+float CModeStubsB::Ret3f() { return 3.0f; }
+
+// FUNCTION: 0x00026c10 ?Is40Eq4@CModeStubsB@@QAE_NXZ
+bool CModeStubsB::Is40Eq4() { if (m_40 == 4) return true; return false; }
+
+// FUNCTION: 0x00025fc0 ?Clear51_40@CModeStubsB@@QAEXXZ
+void CModeStubsB::Clear51_40() { m_51 = false; m_40 = 0; }
+
+// FUNCTION: 0x000247c0 ?Clear04_40_05@CModeStubsB@@QAEXXZ
+void CModeStubsB::Clear04_40_05() { m_04 = false; m_40 = 0; m_05 = false; }
+
+// FUNCTION: 0x00026890 ?Clear51_40_05@CModeStubsB@@QAEXXZ
+void CModeStubsB::Clear51_40_05() { m_51 = false; m_40 = 0; m_05 = false; }
+
+// FUNCTION: 0x00025040 ?Set4c4dThen26CC0@CModeStubsB@@QAE_NXZ
+bool CModeStubsB::Set4c4dThen26CC0()
+{
+    m_4c = true;
+    m_4d = true;
+    return ((C_vt_003A9B18 *)this)->Func_26CC0();
+}
+
+// FUNCTION: 0x000278a0 ?Get2E@CModeStubsB@@QAEEH@Z
+unsigned char CModeStubsB::Get2E(int i) { return ((unsigned char *)this)[i * 16 + 0x2e]; }

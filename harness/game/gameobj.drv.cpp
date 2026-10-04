@@ -202,3 +202,12 @@ extern "C" __declspec(dllexport) int HarnessEntry(CRaceObj *self, CRandomGen *rn
     ConstructRaceObj(self);             // 0x257586: mov esi,0x4a71a0; call
     return r;
 }
+
+// p142_tiny
+typedef float (CModeStubsA::*PFN_A_f0)();
+PIN_METHOD(CModeStubsA, Ret1f, PFN_A_f0);
+typedef bool (CModeStubsC::*PFN_C_b0)();
+PIN_METHOD(CModeStubsC, Is40Eq2, PFN_C_b0);
+PIN_METHOD(CModeStubsC, Is40Eq3, PFN_C_b0);
+typedef unsigned char (CModeStubsC::*PFN_C_u0)();
+PIN_METHOD(CModeStubsC, Get11e, PFN_C_u0);

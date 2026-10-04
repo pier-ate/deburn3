@@ -441,3 +441,18 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
 // p79: 0x27500 is slot 25 of three other mode vtables as well, so it keeps its declared convention.
 typedef bool (C_vt_003A99A8::*PFN_Func_27500)(int, CRacer *, CRacer *, CRacer *);
 PIN_METHOD(C_vt_003A99A8, Func_27500, PFN_Func_27500);
+
+// p142_tiny
+PIN_METHOD(CModeStubsB, Ret14, PFN_B_i0);
+PIN_METHOD(CModeStubsB, Ret10, PFN_B_i0);
+PIN_METHOD(CModeStubsB, Ret2, PFN_B_i0);
+typedef float (CModeStubsB::*PFN_B_f0)();
+PIN_METHOD(CModeStubsB, Ret3f, PFN_B_f0);
+PIN_METHOD(CModeStubsB, Is40Eq4, PFN_B_b0);
+typedef void (CModeStubsB::*PFN_B_v0)();
+PIN_METHOD(CModeStubsB, Clear51_40, PFN_B_v0);
+PIN_METHOD(CModeStubsB, Clear04_40_05, PFN_B_v0);
+PIN_METHOD(CModeStubsB, Clear51_40_05, PFN_B_v0);
+PIN_METHOD(CModeStubsB, Set4c4dThen26CC0, PFN_B_b0);
+typedef unsigned char (CModeStubsB::*PFN_B_u1)(int);
+PIN_METHOD(CModeStubsB, Get2E, PFN_B_u1);

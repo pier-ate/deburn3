@@ -38,6 +38,20 @@ struct CModeStubsA
     int  Ret19();                            // 0x156D0 (mov eax,19)
     int  Ret20();                            // 0x15700 (mov eax,20)
     int  Ret3();                            // 0x17740 (mov eax,3)
+    float Ret1f();                          // 0x155A0 (fld 1.0)
+};
+
+// p142_tiny: stubs on game-mode objects (gameobj.cpp)
+struct CModeStubsC
+{
+    char m_pad00[0x40];
+    int  m_40;                              // +0x40
+    char m_pad44[0x11E - 0x44];
+    unsigned char m_11e;                    // +0x11E
+
+    bool Is40Eq2();                         // 0x155D0
+    bool Is40Eq3();                         // 0x155F0
+    unsigned char Get11e();                 // 0x15740
 };
 
 struct CStateMachineThunk : public CStateMachine
@@ -48,7 +62,15 @@ struct CStateMachineThunk : public CStateMachine
 // src/gamemodes/gamemodes_007.cpp (0x243d0-0x27cc0)
 struct CModeStubsB
 {
-    char m_pad00[0x51];
+    char m_pad00[4];
+    bool m_04;                              // +0x04
+    bool m_05;                              // +0x05
+    char m_pad06[0x40 - 6];
+    int  m_40;                              // +0x40
+    char m_pad44[0x4C - 0x44];
+    bool m_4c;                              // +0x4C
+    bool m_4d;                              // +0x4D
+    char m_pad4e[0x51 - 0x4E];
     bool m_51;                              // +0x51
 
     void Nop4(int a);                       // 0x249B0 (ret 4)
@@ -57,6 +79,25 @@ struct CModeStubsB
     bool False16(int a, int b, int c, int d);   // 0x249C0 (ret 0x10)
     bool Get51();                           // 0x26B40
     bool True16(int a, int b, int c, int d);    // 0x26BA0 (ret 0x10)
+    // p142_tiny
+    int  Ret14();                           // 0x24B80
+    int  Ret10();                           // 0x269C0
+    int  Ret2();                            // 0x271E0
+    float Ret3f();                          // 0x24B50 (fld 3.0)
+    bool Is40Eq4();                         // 0x26C10
+    void Clear51_40();                      // 0x25FC0
+    void Clear04_40_05();                   // 0x247C0
+    void Clear51_40_05();                   // 0x26890
+    bool Set4c4dThen26CC0();                // 0x25040 (tail jmp 0x26CC0)
+    unsigned char Get2E(int i);             // 0x278A0 (ret 4)
+};
+
+// src/profile/profile_001.cpp: CNetRaceTask::GetLapCount view (real class has pad1c4[] across +0x1CC)
+struct CNetRaceLapView
+{
+    char m_pad00[0x1CC];
+    int  m_1cc;                             // +0x1CC
+    int  GetLapCount();                     // 0x1AF30
 };
 
 #endif
