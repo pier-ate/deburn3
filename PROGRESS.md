@@ -27,11 +27,11 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness (full run, 2026-10-05) | 1,841 / 4,358 | 42.2% |
+| Functions matching in the harness (full run, 2026-10-05, +3 since: C_vt_003AC6F8) | 1,844 / 4,358 | 42.3% |
 | Bytes matching in the harness | 236,821 / 1,755,448 | 13.5% |
 | Functions attempted | 2,451 / 4,358 | 56.2% |
 | Attempted functions that match | 1,841 / 2,451 | 75.1% |
-| Annotated as matching but failing the harness (DRIFT) | 3 (symbol lookups in C_vt_003AC6F8) | |
+| Annotated as matching but failing the harness (DRIFT) | 0 (the last 3 cleared 2026-10-05) | |
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
@@ -169,6 +169,10 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **The last 3 DRIFTs are cleared, so there are 0 DRIFTs and 0 ERRORs.**
+  - harness.py (and its `--score` path) now prefers an exact symbol name over longer names that contain it. That fixed _DirtyMemFree and _DirtyMemAlloc.
+  - CLobbyClient slot 17, 0x1BB4B0, got the signature its merge note asked for (`int Vfn17(int, PlayerListCb, void*)`, PlayerListCb = LobbyPlayerListCb), with its driver and lobbystubs.h stand-ins updated.
+  - C_vt_003AC6F8 went from 68/80 to 71/80. All 7 other includers of lobbyclient.h are unchanged.
 - **Full run, 2026-10-05: 1,841 / 4,358 harness (42.2%, +82), ltcgfull 1,414 / 2,451 (+81).** The only DRIFTs are the same 3 C_vt_003AC6F8 symbol lookups, with 0 ERRORs.
 - **Batch p82_prof (Sonnet, 31 calls): 3 of 6.** 0x1B6F0, 0x1D010 and 0x1CED0 matched.
 - **ResetProfile 0x1B5C0, fixed by hand:** it returns bool (savegame.h plus 2 stand-ins), and the reset counter increments after the second copy. MATCH; profile_001 15/20. screens_016 and savegame are unchanged.
