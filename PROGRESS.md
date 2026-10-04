@@ -64,6 +64,8 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 These were carried over from the wave and consolidation notes. They haven't been re-verified since; check each one before doing the work, because a later batch may already have done it.
 
+**Stub structs to consolidate:** include/game/vtstubs_p138.h, include/game/c_vt_003aae18.h and include/traffic/c_vt_003b11ec.h hold tiny vtable methods on placeholder structs. Fold them into the owning classes before the final link: one name per function, vtables complete.
+
 **Duplicate type names** (found in p89_aud): `struct CVehicleSoundSlot` in include/audio/audio014.h (0xD0 bytes, no vtable) and `class CVehicleSoundSlot : CVehicleSoundSet` in include/audio/vehicleaudiomgr.h (vtable 0x3AD190, stride 0xD0) are the same game object declared twice, since n1_au. Unify them before the final link: one mangled name, one layout.
 
 **Split audit** (integrate's tu_split range check, 2026-10-04):
@@ -172,6 +174,8 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Tiny vtable stubs (<0x18 bytes, `TINY=1` in mkbatch): 22 of 22.** The default cut had been skipping 86 of them. p138 matched 15/15 in 12 tool calls (gameobj 25/30, gamemodes_007 45/53) and p139 matched 7/7. Their placeholder stub structs live in include/game/vtstubs_p138.h etc. Consolidation item: fold them into the real classes' vtables.
+- **Fix:** p134's `DrawFontString(..., const wchar_t *, ...)` in fenode.h broke C_vt_003AB4C0, because wchar_t is a typedef in VC7.1. fenode.h now includes <stddef.h>, and C_vt_003AB4C0 is 5/6 again.
 - **Batches p135–p137:** p135_race 1/6 (0x164480 FlowSegDist), p136_world 2/6 (AdvanceLink, PickSpawnEntry; trafficmodels 26/38), p137_aud 1/6 (0x1CD9F0 PlayLooped). Mostly near-misses now; the fresh ≤0x200 pool in these subsystems is down to the harder functions.
 - **Permuter batch 10** is producing again: applied 0x1782B0 (ai_016 22/42), 0xD61E0 (C_vt_003AB570 3/3) and 0x1CA5A0 (audioengine 51/66).
 - **Morning batches p129–p134:**
