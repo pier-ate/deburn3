@@ -44,7 +44,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
 - **Batches p52_hot and p53_hot** (Sonnet, hot neighbours).
-- **Batches p50_d3d (6) and p54_d3d (3)** (Sonnet): retries of NONMATCHING functions that call D3D, now with the real libraries linked (RULES 17) and esc16's names (RULES 19). 0x4FCA0 (hud_003) and 0x2DF00 (eatrax) are still to retry. There are also 114 unattempted functions that call D3D.
 
 ## Next
 
@@ -159,6 +158,10 @@ These were carried over from the wave and consolidation notes. They haven't been
   - 0x6B5B0 and 0x2D510 turned out to be a LoadStage body problem. 0xE6C40, 0xE5B10, 0xB8690, 0x4D8B0, 0x4D940, 0x19D360 and EntityMgr_Prepare remain.
   - RULES items 5 and 16–18.
 - **Batch p48_hot (Sonnet, 61 calls): 4 of 5.** 0x1B23F0 FrustumTest, 0x197750 SetRaceResult, 0x17ACE0 and 0xAB9C0. 0x1C9C80 is left for the permuter (same instructions, different block layout).
+- **D3D retries, 2 of 9.**
+  - **p50_d3d (58 calls): 2 of 6.** shadow.cpp is 7/7 (0x43DF0, 0x43EF0). It needed the real `D3DDevice_SetVertexShaderConstant4`, the real `XGMatrixTranspose` (the game calls xgmath; it isn't a hand-written SSE transpose) and an `__stdcall` RwMatrixMul. 0x3BFB0 is now only register homes, so it's left for the permuter.
+  - **p54_d3d (35 calls): 0 of 3.** render_018 and render_020 now link the real library; the shader calls have the right shape, but the rep movsd scheduling still differs. For skids the real library doesn't help (SetFence stays inlined), so it went back to stand-ins.
+  - Verdict: real libraries are necessary for D3D callers, but not enough on their own. 0x4FCA0 and 0x2DF00 are still to retry.
 - **esc16 (Opus research, 71 calls): the D3D and XGRPH sections are named.**
   - The new `tools/cilmatch.py` links the CIL libraries into a DLL with /LTCG and every symbol forced in, then fuzzy-matches the result against the XBE: masked instructions, constants, callees. Key finding: each library object's functions sit together in the XBE in the same order as in that DLL, so confident matches pin down the ones between them.
   - D3D: 245 of 246 starts named (235 high confidence). XGRPH: 32 of 32. Results are in config/cil/d3dnames.csv, with hand-checked rows in config/cil/d3d_overrides.csv.
