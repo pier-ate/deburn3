@@ -63,6 +63,10 @@ struct CAmbientSlot
     char          m_1c[0x130 - 0x1C];
 };
 
+// 0x00147EA0 / 0x00147F90 (slot on the stack, ret 4): start the slot's two looped voices (+0xC0 / +0xC4).
+void __stdcall AmbientSlotStartA(CAmbientSlot *slot);
+void __stdcall AmbientSlotStartB(CAmbientSlot *slot);
+
 // 0x00146530 (all seven on the stack, ret 0x1C, realigns the stack; not yet decompiled): per-slot voice update.
 struct CVec4;
 void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30, const CVec4 *vel, void *pos, void *owner90, int arg);

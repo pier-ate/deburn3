@@ -14,6 +14,9 @@
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
 #include "physics/corona.h"
+#include "cg1/audioengine.h"
+#include "core/conv.h"
+#include "gamemodes/modec.h"
 #include <stdio.h>
 
 // FUNCTION: 0x00142c80
@@ -268,4 +271,150 @@ void GetVehicleModelPath(CgsID id, bool high, char *out)
     g_vehicleList.GetVehiclePath(path, g_vehicleList.ids[index]);
     const char *suffix = high ? g_modelSuffixHigh : g_modelSuffixLow;
     sprintf(out, "%s%s", path, suffix);
+}
+
+// Takes a voice record from the free list (inlined at 0x149FE0).
+static inline CSfxVoice *AllocVoiceRec()
+{
+    if (g_numFreeVoices > 0) {
+        g_numFreeVoices--;
+        g_voiceRecords[g_freeVoiceList[g_numFreeVoices]].flags |= 1;
+        return (CSfxVoice *)&g_voiceRecords[g_freeVoiceList[g_numFreeVoices]];
+    }
+    return 0;
+}
+
+// FUNCTION: 0x00149fe0 (NONMATCHING the voice-record alloc: the game reloads g_numFreeVoices for the returned pointer and ors the flag through `add eax, base; or [eax+0x37]`; ours CSEs the second index and folds the base; tried: local rec pointer, CSfxVoice flags, char* +0x37, direct array form as vehicleaudio.cpp, CVoice flags37; rest of the function matches in shape)
+bool CVehicleSoundSlot::Play(char kind, CgsID id, int c)
+{
+    struct Set { char pad00[0x40]; unsigned char count; };
+    struct Raw { char pad00[8]; float f08, f0c, f10, f14, f18, f1c, f20; char pad24[0x34 - 0x24]; Set *set; int state; char pad3c[0x68 - 0x3C]; CSfxVoice *voiceA[4]; char pad78[0x98 - 0x78]; CSfxVoice *voiceB[4]; char pad_a8[0xC8 - 0xA8]; char voiceBOn; };
+    Raw *r = (Raw *)this;
+    if (!Load(kind, id, c))
+        return false;
+    if (r->state != 5) {
+        for (unsigned i = 0; i < r->set->count; i++) {
+            r->voiceA[i] = AllocVoiceRec();
+            r->voiceBOn = kind;
+            if (kind)
+                r->voiceB[i] = (CSfxVoice *)((CVoiceSlotPool *)&g_soundMgr.m_player)->Alloc();
+        }
+        r->state = 5;
+    }
+    Release();
+    r->f08 = 0.0f;
+    r->f0c = 0.0f;
+    r->f10 = 0.0f;
+    r->f14 = 0.0f;
+    r->f18 = 0.0f;
+    r->f1c = 0.0f;
+    r->f20 = 0.0f;
+    return true;
+}
+
+// Stops a stream-type voice (the body of 0x1CB1C0, inlined).
+static inline void StopStreamVoice(void *voice)
+{
+    struct Raw { char pad[0x14]; void *h; char pad18[8]; void *h2; char pad24[10]; unsigned char type; char pad2f[2]; unsigned char flags; };
+    Raw *r = (Raw *)voice;
+    RwSoundStopHandle(r->h, 0);
+    RwSoundDetachHandle(r->h, 0);
+    if (r->h2) {
+        RwSoundStopHandle(r->h2, 0);
+        RwSoundDetachHandle(r->h2, 0);
+    }
+    r->type = 0;
+    r->flags &= 1;
+}
+
+// FUNCTION: 0x00149cc0
+void CVehicleSoundBank::Release()
+{
+    struct Entry { char pad00[0xD]; unsigned char type; char pad0e[2]; };
+    struct Set { char pad00[0x3C]; Entry *entries; unsigned char count; };
+    struct Raw { char pad00[0x34]; Set *set; char pad38[0x5F - 0x38]; bool m_5f; char pad60[0x68 - 0x60]; void *streams[4]; char pad78[0x98 - 0x78]; CSfxVoice *voice; };
+    Raw *r = (Raw *)this;
+    for (unsigned i = 0; i < r->set->count; i++) {
+        switch (r->set->entries[i].type & 0xF) {
+        case 0:
+            if (void *s = r->streams[i])
+                StopStreamVoice(s);
+            break;
+        case 2:
+            if (CSfxVoice *v = r->voice) {
+                RwSoundStop(v->sound, 0);
+                RwSoundSetCallback(v->sound, 0);
+                v->active = false;
+                v->level = 0.0f;
+                v->flags &= 1;
+            }
+            break;
+        }
+    }
+    r->m_5f = false;
+}
+
+// FUNCTION: 0x00147700 (NONMATCHING the game stores +0x110/+0x00/+0x124 before loading the voice at +0x10; ours hoists that load first; tried: declared members instead of Raw, local voice pointer, char flag store)
+void CAmbientSlot::Release()
+{
+    struct Raw { char pad00[0x44]; int m_44; char pad48[0xC0 - 0x48]; CSfxVoice *voiceA, *voiceB, *voiceC; char pad_cc[0x110 - 0xCC]; int m_110; char pad114[0x124 - 0x114]; char m_124; };
+    Raw *r = (Raw *)this;
+    ReleaseVoice(r->voiceA);
+    ReleaseVoice(r->voiceB);
+    ReleaseVoice(r->voiceC);
+    r->m_110 = -1;
+    m_00 = 0;
+    r->m_124 = 0;
+    CVoice *v = m_voice;
+    if (v) {
+        if (v->IsPlaying()) {
+            v = m_voice;
+            if (v->m_id == r->m_44)
+                v->Stop();
+        }
+        m_voice = 0;
+    }
+    m_14 = 0;
+    r->m_44 = 0;
+    m_16[0] = 0x3C;
+}
+
+// FUNCTION: 0x00147ea0 (NONMATCHING ours keeps the dead m_voice = -1 default store that the game drops; tried: early sound load, voice offset before the maxDistance branch, unsigned modulo)
+void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
+{
+    struct Raw { char pad00[0xC0]; CVoice *voiceA; CVoice *voiceB; char pad_c8[4]; CSound *soundA; CSound *soundB; char pad_d4[0x110 - 0xD4]; int m_110; char pad114[4]; int idA; int idB; };
+    CONV_STACK(slot);
+    Raw *r = (Raw *)slot;
+    CSound *sound = r->soundA;
+    CSoundParams params;
+    params.m_sound = sound;
+    params.m_priority = 8;
+    params.m_looped = true;
+    if (g_752D80)
+        params.m_maxDistance = 500.0f;
+    params.m_voice = r->m_110 * 100 % 0xFD2;
+    CVoice *v = g_soundMgr.m_player.Play(&params);
+    r->voiceA = v;
+    if (v)
+        r->idA = v->m_id;
+}
+
+// FUNCTION: 0x00147f90 (NONMATCHING ours keeps the dead m_voice = -1 default store that the game drops; same shape as 0x147EA0)
+void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
+{
+    struct Raw { char pad00[0xC0]; CVoice *voiceA; CVoice *voiceB; char pad_c8[4]; CSound *soundA; CSound *soundB; char pad_d4[0x110 - 0xD4]; int m_110; char pad114[4]; int idA; int idB; };
+    CONV_STACK(slot);
+    Raw *r = (Raw *)slot;
+    CSound *sound = r->soundB;
+    CSoundParams params;
+    params.m_sound = sound;
+    params.m_priority = 8;
+    params.m_looped = true;
+    if (g_752D80)
+        params.m_maxDistance = 500.0f;
+    params.m_voice = r->m_110 * 100 % 0xF6E;
+    CVoice *v = g_soundMgr.m_player.Play(&params);
+    r->voiceB = v;
+    if (v)
+        r->idB = v->m_id;
 }

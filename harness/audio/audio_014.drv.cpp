@@ -20,9 +20,19 @@ void *volatile harness_escape_ab[] = {&g_vehicleList, &g_modelSuffixLow, &g_mode
 // Virtual slots of CVehicleSoundSlot other than Release (0x14A3E0 is in the source under test).
 static void (*volatile g_slotFp)();
 static volatile int g_slotSink;
-bool CVehicleSoundSlot::Play(char kind, CgsID id, int c) { g_slotSink = kind + (int)id + c; g_slotFp(); return c != 0; }
 void CVehicleSoundSlot::Set(int a, int b, int c, int d) { g_slotSink = a + b + c + d; g_slotFp(); }
 void CVehicleSoundSlot::Stop() { g_slotSink = 8; g_slotFp(); }
+bool CVehicleSoundBank::Play(char kind, CgsID id, int c) { g_slotSink = kind + (int)id + c + 1; g_slotFp(); return c != 0; }
+void CVehicleSoundBank::Set(int a, int b, int c, int d) { g_slotSink = a + b + c + d + 1; g_slotFp(); }
+void CVehicleSoundBank::Update() { g_slotSink = 9; g_slotFp(); }
+void CVehicleSoundBank::Stop() { g_slotSink = 10; g_slotFp(); }
+bool g_752D80;
+CVoiceRec g_voiceRecords[158];
+unsigned char g_freeVoiceList[256];
+unsigned int g_numFreeVoices;
+void *volatile harness_escape_slot[] = {&g_752D80, &g_voiceRecords, &g_freeVoiceList, &g_numFreeVoices};
+static char g_bankObjStorage[0xC8];
+static CVehicleSoundBank *volatile g_bankObj;
 CRacerSlotRec g_slotCars[16];
 static char g_slotObjStorage[0xD0];
 static CVehicleSoundSlot *volatile g_slotObj;
@@ -47,6 +57,12 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     if (!g_slotObj)
         g_slotObj = new (g_slotObjStorage) CVehicleSoundSlot;
     ((CVehicleSoundSet *)g_slotObj)->Release();   // slot 4 of 0x3AD190
+    if (!g_bankObj)
+        g_bankObj = new (g_bankObjStorage) CVehicleSoundBank;
+    ((CVehicleSoundSet *)g_bankObj)->Release();   // slot 4 of 0x3AD148
+    r += ((CVehicleSoundSet *)g_slotObj)->Play((char)r, id, r);   // slot 0 of 0x3AD190
+    AmbientSlotStartA(slot);            // 0x1476bb
+    AmbientSlotStartB(slot);            // 0x147005
     slot->UpdateVoice((float)r);   // 0x14766a (this=EDX, one push)
     return r;
 }

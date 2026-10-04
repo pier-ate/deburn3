@@ -140,6 +140,7 @@ struct CSfxPlayer
     void PlayIntro();                       // 0x00142200 (this on the stack, ret 4)
     void PlaySwoosh();                      // 0x00142340 (this=ESI)
     void PlayCash();                        // 0x00142390 (this=EAX)
+    void PlayBoostLoss();                   // 0x00140EF0 (this=EAX) BOOSTLOSS
 };
 
 extern CSfxPlayer g_sfx;                // 0x00411560

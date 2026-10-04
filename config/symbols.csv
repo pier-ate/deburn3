@@ -3365,3 +3365,10 @@ address,name,kind,convention,confidence,source,notes
 0x001B0F00,DequantVertex,function,custom(eax=retslot;edx=index;stack=mesh;ret 4),medium,p99_cg1,16-bit quantised vertex to model space
 0x001B8820,CNetClockSync_Restart,function,custom(edi=this),medium,p99_cg1,registers the request/reply pair as slot 1 of the host player and resets the sync state
 0x004A4240,g_zeroVec4,data,,medium,p99_cg1,zero CVec4 in .data (maxps clamp operand)
+0x00149FE0,CVehicleSoundSlot::Play,function,thiscall,likely,p100_aud,vtable 0x3AD190 slot 0; ret 0x10
+0x00149CC0,CVehicleSoundBank::Release,function,thiscall,likely,p100_aud,vtable 0x3AD148 slot 4
+0x00148EE0,CVehicleSoundSet::Load,function,thiscall,likely,p100_aud,shared by Play 0x149510 and 0x149FE0; ret 0x10
+0x00147EA0,AmbientSlotStartA,function,stdcall,likely,p100_aud,plays slot sound at +0xCC into +0xC0
+0x00147F90,AmbientSlotStartB,function,stdcall,likely,p100_aud,plays slot sound at +0xD0 into +0xC4
+0x00140EF0,CSfxPlayer::PlayBoostLoss,function,thiscall,likely,p100_aud,BOOSTLOSS cue; this=EAX; caller 0x4CD13
+0x003EC268,g_boostLossVolume,data,,likely,p100_aud,float 0.8

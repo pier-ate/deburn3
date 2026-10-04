@@ -40,6 +40,9 @@ public:
     virtual void Stop() = 0;
     virtual void Release() = 0;
 
+    // 0x00148EE0 (this=ECX, ret 0x10): loads the set's bank and sounds; shared by both Play overrides.
+    bool Load(char kind, CgsID id, int c);
+
     char         m_pad04[0x30 - 4];
     CBankHandle *m_bank;                // +0x30 the bank this set plays from
     char         m_pad34[0x5D - 0x34];

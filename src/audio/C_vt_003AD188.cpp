@@ -44,6 +44,7 @@ const char *g_bankRoadRage = "sound\\roadrage.awd";   // 0x003EC234
 const char *g_bankCrash    = "sound\\crash.awd";      // 0x003EC238
 const char *g_bankElim     = "sound\\elim.awd";       // 0x003EC23C
 const char *g_bankFrontEnd = "sound\\fe.awd";         // 0x003EC264
+float g_boostLossVolume = 0.8f;                       // 0x003EC268
 
 // FUNCTION: 0x0013e980
 void CAudioGame::Init()
@@ -555,4 +556,21 @@ void CSfxPlayer::PlayCBreak()
 void CSfxPlayer::PlaySpeedUp()
 {
     Play(m_channelA, 0xB894EB49168A0000ui64, 1.0f, 1.0f, false, 0.0f);   // SPEEDUP
+}
+
+// FUNCTION: 0x00140ef0
+// The boost bar's loss cue (BOOSTLOSS from the in-game bank, at its own volume and the sound's own rate).
+void CSfxPlayer::PlayBoostLoss()
+{
+    static const CgsID id = 0x5585572C7804B600ui64;     // BOOSTLOSS
+    CSoundParams params;
+    params.m_sound = FindBankSound(&id, (void *)m_channelA, 0);
+    if (params.m_sound) {
+        params.m_volume = g_boostLossVolume;
+        params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
+        params.m_priority = 1;
+        CVoice *voice = g_soundMgr.m_player.Play(&params);
+        if (voice)
+            voice->flags37 |= 0x10;
+    }
 }
