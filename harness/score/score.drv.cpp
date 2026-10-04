@@ -150,7 +150,7 @@ void *volatile harness_escape_p113[] = { &g_comboBoostRate, &g_shuntBoost, &g_sh
 void __stdcall CalculateScoreForTakedowns(CRaceProgress *p);
 void Func_197260(CRaceProgress *p);
 int Func_197F90(CCarEntity *b, CCarEntity *a);
-bool Func_197BE0(bool flag, CCarEntity *a, CCarEntity *b, int d);
+bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d);
 bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag);
 
 #pragma inline_depth(0)
@@ -208,7 +208,7 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 80) CalculateScoreForTakedowns(&a->progress);
     if (k == 81) Func_197260(&a->progress);
     if (k == 82) r += Func_197F90((CCarEntity *)b, (CCarEntity *)a);
-    if (k == 83 && Func_197BE0(slot != 0, (CCarEntity *)a, (CCarEntity *)b, slot)) r += 10;
+    if (k == 83 && Func_197BE0((CCarEntity *)a, slot != 0, (CCarEntity *)b, slot)) r += 10;
     if (k == 84 && Func_197D20((CCarEntity *)a, (CCarEntity *)b, slot, k != 0)) r += 11;
     if (k == 85) { if (((CRacerEndBlock *)((char *)&g_raceState.racerPool[0] + 0x16D0))->Func_198250(true, &g_raceState.racerPool[0])) r += 12; }
     switch (k) {

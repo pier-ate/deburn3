@@ -966,14 +966,14 @@ bool C_vt_003A99A8::Func_27500(int kind, CRacer *a, CRacer *b, CRacer *c)
         ok = Func_197D20((CCarEntity *)a, (CCarEntity *)b, (int)c, 1);
         break;
     case 5:
-        ok = Func_197BE0(false, (CCarEntity *)a, (CCarEntity *)b, (int)c);
+        ok = Func_197BE0((CCarEntity *)a, false, (CCarEntity *)b, (int)c);
         if (b->progress.opponent->progress.kind == 0)
             armed = true;
         else
             m_45 = false;
         break;
     case 6:
-        ok = Func_197BE0(true, (CCarEntity *)a, (CCarEntity *)b, (int)c);
+        ok = Func_197BE0((CCarEntity *)a, true, (CCarEntity *)b, (int)c);
         if (b->progress.opponent->progress.kind == 0)
             armed = true;
         else

@@ -202,7 +202,7 @@ bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag)
     return g_sink != 0;
 }
 // 0x197BE0: flag=AL, a=ECX, b=EDI, d on the stack (caller pops), returns AL.
-bool Func_197BE0(bool flag, CCarEntity *a, CCarEntity *b, int d)
+bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d)
 {
     CONV_STACK(d);
     __asm xor esi, esi

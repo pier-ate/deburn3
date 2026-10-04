@@ -1227,9 +1227,9 @@ bool CModeCOnline::Func_29F30(int kind, CCarEntity *a, CCarEntity *b, int d)
     case 4:
         return Func_197D20(a, b, d, 1);
     case 5:
-        return Func_197BE0(false, a, b, d);
+        return Func_197BE0(a, false, b, d);
     case 6:
-        return Func_197BE0(true, a, b, d);
+        return Func_197BE0(a, true, b, d);
     }
     return false;
 }

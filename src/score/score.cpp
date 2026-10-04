@@ -1195,10 +1195,10 @@ void Func_197260(CRaceProgress *p)
     }
 }
 
-// FUNCTION: 0x00197be0 Func_197BE0 (NONMATCHING only the entry registers: original flag=EAX a=ECX, the build gives the first declared scratch parameter ECX so (flag, a) comes out flag=ECX a=EAX. VERIFIED: declared (a, flag, b, d) it MATCHES in the harness; kept (flag, a, b, d) because modec.h and 4 callers in gamemodes_007/013 use that order)
+// FUNCTION: 0x00197be0 Func_197BE0
 // Two racers hit each other: registers the slam unless one just got hit by the other's
 // opponent, and flags it for the network. flag=AL, a=ECX, b=EDI, d on the stack.
-bool Func_197BE0(bool flag, CCarEntity *a, CCarEntity *b, int d)
+bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d)
 {
     CRacer *oppB = ((CRacer *)b)->progress.opponent;
     CRacer *oppA = ((CRacer *)a)->progress.opponent;
