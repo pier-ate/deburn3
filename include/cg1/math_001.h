@@ -61,4 +61,29 @@ int ClipTriangleToBox(const CVec4 *tri, CVec4 *out, const CAabb *box);
 // 0x001B23F0 (cdecl, hand-written asm): frustum (g_graphicsManager+0x680) vs eight corners.
 int FrustumTest(void *frustum, const void *corners);
 
+// 0x004A4240: a zero vector in .data (the lower clamp of the sphere-box distance below).
+extern CVec4 g_zeroVec4;
+
+// 0x001B0420 (box=ECX, sphere=EAX; p99_cg1): true when the sphere (xyz centre, w radius) reaches the box.
+bool SphereTouchesBox(const CAabb *box, const CVec4 *sphere);
+
+// A quantised mesh header (callers 0x1B24A0, 0x1B26F0, 0x1B2940; p99_cg1, placeholder names): vertices are
+// three 16-bit components scaled by 1000/65536 and offset by the signed-byte origin at +0x0A times 500.
+struct SQuantMesh
+{
+    unsigned char  *m_indices;          // +0x00
+    unsigned short *m_verts;            // +0x04 six bytes per vertex
+    char            m_pad08[2];
+    signed char     m_origin[3];        // +0x0A
+    unsigned char   m_dimA;             // +0x0D
+    unsigned char   m_dimB;             // +0x0E
+};
+
+// 0x001B0F00 (return slot=EAX, index=EDX, mesh on the stack, ret 4): the vertex `index` in model space.
+CVec4 __stdcall DequantVertex(int index, const SQuantMesh *mesh);
+
+// 0x001B0330 (tMax=ECX, tMin=EDX, p1=XMM0, p0=XMM3, lo/hi on the stack, ret 8; p99_cg1): clips the parameter
+// range [*tMin, *tMax] of the segment p0 -> p1 against the slab lo..hi on one axis; false when nothing is left.
+bool __stdcall SlabClip(float *tMax, float *tMin, float p1, float p0, float lo, float hi);
+
 #endif

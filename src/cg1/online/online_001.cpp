@@ -667,3 +667,79 @@ void CNetSession::Func_1B8750()
         w[0xc9 + i] = -1;
     w[0xc9 + 30] = 0;
 }
+
+void NullFunction();                            // 0x20CD0 (src/app/app_003.cpp)
+
+// CNetSession::FindPlayer as expanded inline by the callers below.
+static __forceinline CNetPlayer *FindPlayerInline(CNetSession *session, int id)
+{
+    if (id == session->m_localPlayerId)
+        return 0;
+    for (int i = 0; i < session->m_numPlayers; i++)
+        if (session->m_players[i] && session->m_players[i]->id == id)
+            return session->m_players[i];
+    return 0;
+}
+
+// True when the player already has an in-slot for message `state` (inlined at every use).
+static __forceinline bool HasInSlot(CNetPlayer *player, int state)
+{
+    for (int i = 0; i < player->m_numMsgSlots; i++)
+        if (player->m_inSlots[i].state == state)
+            return true;
+    return false;
+}
+
+// FUNCTION: 0x001b7160
+void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
+                                int size, int a, int b, int c)
+{
+    SNetMsgSlot *inSlot = &player->m_inSlots[player->m_numMsgSlots];
+    inSlot->state = id;
+    inSlot->msg = in;
+    inSlot->m_04 = size;
+    SNetMsgSlot *outSlot = &player->m_outSlots[player->m_numMsgSlots];
+    outSlot->m_04 = size;
+    outSlot->state = id;
+    outSlot->msg = out;
+    player->m_outSlots[player->m_numMsgSlots].pad[0] = a;
+    player->m_outSlots[player->m_numMsgSlots].pad[1] = b;
+    player->m_outSlots[player->m_numMsgSlots].pad[2] = c;
+    in->Reset();
+    if (out)
+        out->Reset();
+    player->m_numMsgSlots++;
+}
+
+// FUNCTION: 0x001b6bf0
+void __stdcall NetPeerAssign(SPeerTable *table, int newId)
+{
+    CONV_STACK(table);
+    SPeerLink *link = (SPeerLink *)table;
+    CNetSession *session = (CNetSession *)link->m_arg;
+    CNetPlayer *player = FindPlayerInline(session, newId);        // a missing player is dereferenced as is
+    SPeerSlot *slot = table->Find(newId);                   // so is a missing peer slot
+    if (!HasInSlot(player, 5))
+        NetPlayerAddSlot(player, 5, (CNetMsgHeader *)((char *)slot + 0x60), 0, 0x10, (int)NullFunction, 0, (int)table);
+    if (!HasInSlot(player, 4))
+        NetPlayerAddSlot(player, 4, (CNetMsgHeader *)((char *)slot + 0x80), 0, 0x10, (int)PeerMsgSetFlag, (int)OnPeerMsg, (int)table);
+}
+
+// FUNCTION: 0x001b8820
+void CNetClockSync::Func_1B8820()
+{
+    CNetSession *session = *(CNetSession **)((char *)this + 0x40);
+    CNetPlayer *player = FindPlayerInline(session, session->m_hostPlayerId);   // a missing player is dereferenced as is
+    if (!HasInSlot(player, 1))
+        NetPlayerAddSlot(player, 1, &m_request.m_hdr, &m_reply.m_hdr, 0x20, 0, 0, 0);
+    m_lastStamp = 0xFFFF;
+    m_roundTripIndex = 0;
+    m_replies = 0;
+    m_numRoundTrips = 0;
+    m_offsetIndex = 0;
+    m_numOffsets = 0;
+    for (int i = 0; i < 4; i++)
+        m_roundTrip[i] = 0.0f;
+    for (int i = 0; i < 4; i++)
+        m_offset[i] = 3.4028235e38f;
+}

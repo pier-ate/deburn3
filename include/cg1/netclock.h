@@ -57,6 +57,7 @@ class CNetClockSync
 {
 public:
     void Update(float *clock, unsigned short now);      // 0x1B8960 (this=EAX, clock=EDI, now on the stack; ret 4)
+    void Func_1B8820();                                 // 0x1B8820 (this=EDI; p99_cg1): restart the sync, registers the request/reply pair as slot 1 of the host's player
 
     SNetTimeMsg   m_request;            // +0x00
     SNetTimeMsg   m_reply;              // +0x20

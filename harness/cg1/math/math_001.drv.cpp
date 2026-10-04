@@ -8,6 +8,8 @@
 
 static void (*volatile g_fp)();
 static int g_sink;
+CVec4 g_zeroVec4;                       // 0x4A4240 (zero in .data)
+void *volatile g_escZero[] = { &g_zeroVec4 };
 typedef void (CBoxCorners::*PFN_Build)(const CBoxBasis *);
 PIN_METHOD(CBoxCorners, Build, PFN_Build);
 static volatile float g_fsink, g_fsink2;
@@ -45,5 +47,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 3: g_sink = ClipTriangleToBox(tri, out, aabb); break;
     case 4: g_sink = FrustumTest(out, tri); break;
     case 5: g_sink = SphereClassify(out[0], out[1]); break;
+    case 7: out[0] = DequantVertex(g_sink, (const SQuantMesh *)tri); break;
+    case 8: g_sink = SlabClip(&out[0].x, &out[1].x, tri[0].x, tri[1].x, tri[2].x, tri[3].x); break;
+    case 6: g_sink = SphereTouchesBox(aabb, &tri[0]); break;
     }
 }

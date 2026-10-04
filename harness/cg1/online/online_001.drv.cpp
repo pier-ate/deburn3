@@ -178,14 +178,6 @@ extern "C" __declspec(dllexport) bool HarnessReleasePeers(CNetSession *s)
 // 0x4A1EC0: function pointer called by the outgoing-message dispatcher (0x1B7040).
 void (*g_netTypeHook)(int);
 void *volatile harness_escape_p97[] = { &g_netTypeHook };
-// 0x1B6BF0 (id=EAX, table pointer on the stack, ret 4): not decompiled.
-void __stdcall NetPeerAssign(SPeerTable *table, int newId)
-{
-    CONV_STACK(table);
-    g_sink[0] = newId;
-    ESC(table);
-    g_clob();
-}
 // 0xFD562: `push 0; push 0x3e8; push esi; mov eax,ebp; call` with the id in EBX.
 extern "C" __declspec(dllexport) void HarnessAddPlayer(CNetSession *s, int a1, int id)
 {
@@ -222,4 +214,15 @@ extern "C" __declspec(dllexport) void HarnessSlotReset(SPeerSlot *s, int id)
 {
     s->Reset(id);
     g_sink[4] = id;
+}
+
+// ---- p99_cg1 additions ----
+void NullFunction() {}
+PIN_FUNC(NullFunction);
+// 0xFCBDC: `push edi; lea edi,[esi+0x30d10]; call; mov al,1; pop edi`.
+extern "C" __declspec(dllexport) int HarnessSyncRestart(CNetSession *s)
+{
+    CNetClockSync *c = (CNetClockSync *)((char *)s + 0x30d10);
+    c->Func_1B8820();
+    return 1;
 }

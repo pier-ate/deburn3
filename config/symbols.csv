@@ -3360,3 +3360,8 @@ address,name,kind,convention,confidence,source,notes
 0x00165840,CFlowSnapshot::Build2,func,custom(this=EDI) ret 8,medium,p98_race,replay camera shot setup mode 0
 0x001666A0,CFlowPartState::Func_1666A0,func,custom(this=EAX) ret 0x14,medium,p98_race,picks camera distance triple
 0x00166790,CFlowPartState::Func_166790,func,custom(this=EDI e=EAX) ret 0x1C,low,p98_race,not decompiled
+0x001B0330,SlabClip,function,custom(ecx=tMax;edx=tMin;xmm0=p1;xmm3=p0;stack lo hi;ret 8),medium,p99_cg1,segment-vs-slab clip on one axis (NONMATCHING)
+0x001B0420,SphereTouchesBox,function,custom(ecx=box;eax=sphere),medium,p99_cg1,sphere (xyz centre w radius) vs CAabb
+0x001B0F00,DequantVertex,function,custom(eax=retslot;edx=index;stack=mesh;ret 4),medium,p99_cg1,16-bit quantised vertex to model space
+0x001B8820,CNetClockSync_Restart,function,custom(edi=this),medium,p99_cg1,registers the request/reply pair as slot 1 of the host player and resets the sync state
+0x004A4240,g_zeroVec4,data,,medium,p99_cg1,zero CVec4 in .data (maxps clamp operand)

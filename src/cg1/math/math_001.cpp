@@ -2,6 +2,7 @@
 // functions are decompiled so far.
 #include "cg1/math_001.h"
 #include "cg1/spheretree.h"
+#include "vehicle/collisionhull.h"
 #include "core/conv.h"
 
 // FUNCTION: 0x001b02b0
@@ -32,6 +33,81 @@ void CFixupHeader::Fixup()
             r->b += (int)r;
         } while (i < m_count);
     }
+}
+
+// Componentwise |a| in inline asm (the same helper as AbsVec 0xFF090, expanded here).
+inline CVec4 AbsVec4(const CVec4 &a)
+{
+    int mask = 0x7fffffff;
+    CVec4 r;
+    __asm {
+        mov     esi, a
+        movss   xmm0, mask
+        shufps  xmm0, xmm0, 0
+        andps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+}
+
+// Componentwise max(a, 0) against the zero vector in .data, in inline asm.
+inline CVec4 MaxZeroVec4(const CVec4 &a)
+{
+    const CVec4 *pa = &a;
+    CVec4 r;
+    __asm {
+        mov     esi, pa
+        mov     edi, offset g_zeroVec4
+        movaps  xmm0, [esi]
+        maxps   xmm0, [edi]
+        movaps  r, xmm0
+    }
+    return r;
+}
+
+// FUNCTION: 0x001b0330 ?SlabClip@@YG_NPAM0MMMM@Z (NONMATCHING body matches except: tMin arrives in EAX (original EDX; tMax=ECX matches), `mov al,1` is not hoisted above the final stores, and the parallel case ends with an inline `xor al,al` where the original jumps to one shared fail block; tried: __fastcall decl, swapped (tMin,tMax) decl, !(x >= y) NaN forms, bool local returned, one combined `||` condition)
+bool __stdcall SlabClip(float *tMax, float *tMin, float p1, float p0, float lo, float hi)
+{
+    float d = p1 - p0;
+    if (IsNearZero(d)) {
+        // parallel to the slab: inside or out for the whole segment
+        if (!(p0 >= lo) || !(hi >= p0))
+            return false;
+        return true;
+    }
+    float inv = 1.0f / d;
+    float a, b;
+    if (inv > 0.0f) {
+        a = lo;
+        b = hi;
+    } else {
+        a = hi;
+        b = lo;
+    }
+    float t1 = (b - p0) * inv;
+    float t0 = (a - p0) * inv;
+    if (!(t1 >= *tMin))
+        return false;
+    if (!(*tMax >= t0))
+        return false;
+    *tMin = MaxF(*tMin, t0);
+    *tMax = MinF(*tMax, t1);
+    return true;
+}
+
+// FUNCTION: 0x001b0420
+bool SphereTouchesBox(const CAabb *box, const CVec4 *sphere)
+{
+    CVec4 half = Vec4Sub(box->a, box->b) * 0.5f;
+    CVec4 centre = Vec4Add(box->b, half);
+    CVec4 d = Vec4Sub(*sphere, centre);
+    d = AbsVec4(d);
+    d = Vec4Sub(d, half);
+    d = MaxZeroVec4(d);
+    float distSq = LengthSq(d);
+    if (sphere->w * sphere->w > distSq)
+        return true;
+    return false;
 }
 
 // FUNCTION: 0x001b0c00
@@ -66,6 +142,28 @@ void CBoxCorners::Build(const CBoxBasis *box)
     corner[5].v = _mm_add_ps(c1, e1);
     corner[6].v = _mm_add_ps(c2, e1);
     corner[7].v = _mm_add_ps(c3, e1);
+}
+
+// FUNCTION: 0x001b0f00
+CVec4 __stdcall DequantVertex(int index, const SQuantMesh *mesh)
+{
+    CONV_STACK(mesh);
+    CVec4 origin;
+    origin.x = (float)mesh->m_origin[0];
+    origin.y = (float)mesh->m_origin[1];
+    origin.z = (float)mesh->m_origin[2];
+    CVec4 shift = origin * 500.0f;
+    const unsigned short *p = mesh->m_verts + index * 3;
+    CVec4 v;
+    v.x = (float)p[0];
+    v.y = (float)p[1];
+    v.z = (float)p[2];
+    float range = 65536.0f;
+    v.v = _mm_div_ps(v.v, _mm_load1_ps(&range));
+    v = v * 1000.0f;
+    CVec4 r;
+    r.v = _mm_add_ps(v.v, shift.v);
+    return r;
 }
 
 // The game calls the out-of-line Normalise (0x11640).
