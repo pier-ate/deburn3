@@ -2,11 +2,16 @@
 // code (see the split-correction notes in the n1_veh report): a net voice setter and a text-block
 // helper.
 #include <string.h>
+#include <float.h>
 #include "net/netvoice.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/playercar.h"
 #include "vehicle/vtcar.h"
 #include "debug/entitymgr.h"
+#include "vehicle/slottables.h"
+#include "game/raceobj.h"
+#include "game/racers.h"
+#include "ai/aidriver.h"
 
 // What 0x104CA0 reads of the car beyond CCarFields: a timestamp at +0x1570 (-1 = unset).
 struct CCarTimer
@@ -87,4 +92,136 @@ void CVehicle::ReleaseTuning()
 {
     g_tuningBank.Release(m_tuning);
     m_tuning = 0;
+}
+
+// The car's racer-slot state at +0x1550 (flags, timers and the racer it follows).
+struct CCarSlotState
+{
+    char   pad0000[0x1550];
+    bool   m_1550;                      // +0x1550
+    bool   m_1551;                      // +0x1551
+    bool   m_1552;                      // +0x1552
+    bool   m_1553;                      // +0x1553
+    bool   m_1554;                      // +0x1554
+    char   pad1555[3];
+    int    m_1558;                      // +0x1558
+    float  m_155C;                      // +0x155C
+    float  m_1560;                      // +0x1560
+    float  m_1564;                      // +0x1564
+    void  *m_racer;                     // +0x1568
+    float  m_156C;                      // +0x156C
+    float  m_1570;                      // +0x1570
+    float  m_1574;                      // +0x1574
+    float  m_1578;                      // +0x1578
+    float  m_157C;                      // +0x157C
+};
+
+// FUNCTION: 0x001049a0 (NONMATCHING only constant register allocation: the game loads FLT_MAX into XMM1 then zero into XMM0 and reloads -1 into XMM1 after, ours puts FLT_MAX in XMM0 and -1 in XMM1 up front, zero byte reg ECX not EDX; tried: int keys vs __int64 key, separate globals vs one CSlotTables object (store order fixed by the latter), escaping the tables)
+void CVehicle::Func_1049A0(void *racer)
+{
+    CCarSlotState *s = (CCarSlotState *)this;
+    ((CPlayerCar *)this)->Func_11A8F0((CPlayerInput *)racer);
+    s->m_1560 = FLT_MAX;
+    s->m_1564 = FLT_MAX;
+    s->m_racer = racer;
+    s->m_155C = 0.0f;
+    s->m_156C = 0.0f;
+    s->m_1570 = -1.0f;
+    s->m_1574 = -1.0f;
+    s->m_157C = -1.0f;
+    s->m_1578 = -1.0f;
+    s->m_1552 = false;
+    s->m_1553 = false;
+    s->m_1558 = 0;
+    s->m_1554 = false;
+    s->m_1550 = true;
+    s->m_1551 = true;
+    g_slotTables.keyHi = 0xDEADF00D;
+    g_slotTables.keyLo = 0x21520FF2;
+    CSlotRecord *r = &g_slotTables.rec[*(signed char *)((char *)racer + 0x19BC)];
+    r->m_04 = 0.0f;
+    r->m_18 = 0;
+    g_slotTables.flagB[*(signed char *)((char *)racer + 0x19BC)] = 0;
+    g_slotTables.flagA[*(signed char *)((char *)racer + 0x19BC)] = 0;
+    g_slotTables.value[*(signed char *)((char *)racer + 0x19BC)] = 0.0f;
+}
+
+// The racer record as 0x104D30 and 0x106290 read it (beyond CPlayerRacer).
+struct CRacerRoute { char pad00[4]; struct CRouteTable *table; };
+struct CRouteTable { char pad00[8]; unsigned char *entries; };
+struct CRacerLink
+{
+    char          pad0000[0x134C];
+    int           m_134C;               // +0x134C
+    char          pad1350[0x16D8 - 0x1350];
+    int           m_16D8;               // +0x16D8 (2 = replay-capable mode)
+    char          pad16DC[0x179C - 0x16DC];
+    int           m_179C;               // +0x179C
+    char          pad17A0[0x18C4 - 0x17A0];
+    CRacerRoute  *m_route;              // +0x18C4
+    unsigned short m_routeIndex;        // +0x18C8
+    char          pad18CA[0x19A8 - 0x18CA];
+    bool          m_19A8;               // +0x19A8
+};
+// The driver object at +0x1568 of the car (beyond C_vt_003B1204's declared members).
+struct CDriverView
+{
+    char  pad0000[0x1BF8];
+    int   m_1BF8;                       // +0x1BF8
+    int   m_1BFC;                       // +0x1BFC
+    char  pad1C00[0x23D0 - 0x1C00];
+    float m_23D0;                       // +0x23D0
+};
+struct CCarExtra { char pad[0x1438]; float m_1438; };   // +0x1438
+
+// FUNCTION: 0x00104d30
+void CPlayerCar::Func_104D30()
+{
+    CCarSlotState *s = (CCarSlotState *)this;
+    s->m_1552 = false;
+    bool replay = ((CRacerLink *)m_racer)->m_16D8 == 2 && g_race.IsShowingReplay();
+    if (((CRacerLink *)m_racer)->m_19A8 && !replay) {
+        if (((CRacerLink *)m_racer)->m_134C == 0)
+            Func_105150();
+        else if (((CRacerLink *)m_racer)->m_179C == 1)
+            Func_105340();
+        else
+            Func_104E20(this);
+        if (0.1f > m_BC)
+            m_1408 = 0.0f;
+        ((CCarExtra *)this)->m_1438 = 0.0f;
+    } else {
+        m_1414 = 0.0f;
+        m_1400 = 0.0f;
+        m_1408 = 0.0f;
+    }
+    if (((CRacerLink *)m_racer)->m_134C != 0) {
+        m_1400 = m_1414 * m_13BC;
+        if (m_1400 > 1.0f)
+            m_1400 = 1.0f;
+    }
+    Func_11ECF0();
+}
+
+// FUNCTION: 0x00106290 (NONMATCHING only the home of `this`: ours ESI with a copy to EDI before the 0x11F890 call, the game keeps it in EDI (callee 0x1204C0 also clobbers EDI there); tried: expression order, SetCarMatrix stand-in with car in EDX (done, matches), this-in-EDI stand-ins with decoy locals)
+void CPlayerCar::Func_106290()
+{
+    CCarSlotState *s = (CCarSlotState *)this;
+    CRacerLink *racer = (CRacerLink *)m_racer;
+    if (racer->m_route && (racer->m_route->table->entries[racer->m_routeIndex * 10 + 3] & 7) == 5) {
+        C_vt_003B1204::Func_1709F0((C_vt_003B1204 *)s->m_racer, g_raceState.pointToPoint);
+        return;
+    }
+    CDriverView *d = (CDriverView *)s->m_racer;
+    float t;
+    if (d->m_1BFC == 0 && d->m_1BF8 == 1)
+        t = d->m_23D0;
+    else
+        t = m_BC;
+    SetCarMatrix(m_matrix, (CVtCar *)this);
+    ZeroForces();
+    if (Func_11F890(0, 0)) {
+        Func_1204C0(t);
+        s->m_1550 = true;
+    }
 }

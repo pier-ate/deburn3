@@ -59,7 +59,6 @@ void C_vt_003B1204::Slot0() { g_fp(); }
 void C_vt_003B1204::Slot1() { g_fp(); g_sink = 1; }
 void C_vt_003B1204::Slot2() { g_fp(); g_sink = 2; }
 void C_vt_003B1204::Slot4() { g_fp(); g_sink = 4; }
-void C_vt_003B1204::Slot6() { g_fp(); g_sink = 6; }
 bool C_vt_003B1204::Slot7() { g_fp(); g_sink = 7; return true; }
 void C_vt_003B1204::Slot8(bool a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
 
@@ -211,7 +210,6 @@ void CModelSlot1::Func_18D790() { g_sink = g_sink << (int)this; g_fp(); }
 void CModelSlot1::Func_1711B0() { g_sink = g_sink >> (int)this; g_fp(); }
 // C_vt_003B11C8's other slots (the vtable must stay alive).
 void C_vt_003B11C8::Slot3(int a) { CONV_STACK(a); g_fp(); g_sink = a + 3; }
-void C_vt_003B11C8::Slot4() { g_fp(); g_sink = 4; }
 CVec4 C_vt_003B11C8::Slot5() { g_fp(); return CVec4(_mm_setzero_ps()); }
 void C_vt_003B11C8::Slot6() { g_fp(); g_sink = 6; }
 C_vt_003B11C8 g_c;

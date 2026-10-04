@@ -176,9 +176,16 @@ void CAudioStreamPool::Shutdown()
 }
 CSoundBank g_bank;
 static char g_mgr[0x6C00];      // CSoundMgr is polymorphic: raw storage
+// Keeps the CSoundMgr vtable (0x3AD174) alive so Slot2 (0x1CA780) is linked.
+void CSoundMgr::Slot0() { g_sink = 20; }
+void CSoundMgr::Slot1() { g_sink = 21; }
+void CSoundMgr::LoadEffects() { g_sink = 23; }
+void CSoundMgr::DisableEffects() { g_sink = 24; }
+#include <new>
+__declspec(noinline) void KeepMgrVtable() { new (g_mgr) CSoundMgr; }
 CStreamVoice g_voice2;
 CFeStreamBuffer g_fbuf;
-void *volatile harness_escape2[] = {&g_bank, &g_hooks, &g_memHookOwner, &g_onlineFree, &g_mgr, &g_voice2, &g_fbuf};
+void *volatile harness_escape2[] = {&g_bank, &g_hooks, &g_memHookOwner, &g_onlineFree, &g_mgr, &g_voice2, &g_fbuf, (void *)&KeepMgrVtable};
 
 
 // --- p109_aud stand-ins ---

@@ -88,4 +88,7 @@ void Func_10E580(int index, ICrashSlotOwner *owner, CRecordTable *table);
 // 0x0010ED30 (table=ECX, car=EDX): sometimes starts a breaking part's target at the car's position.
 void Func_10ED30(CRecordTable *table, CVehicle *car);
 
+// 0x0010D9E0 (box=EAX, quadrant=EDX, edge=ESI, point on the stack, ret 4; declared edge before quadrant so they land in ESI/EDX): where a point lies in a two-corner box.
+void __stdcall Func_10D9E0(const CVec4 *box, int *edge, int *quadrant, const CVec4 *pt);
+
 #endif

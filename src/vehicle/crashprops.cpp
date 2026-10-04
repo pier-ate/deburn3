@@ -53,6 +53,33 @@ struct CSessionMode
     virtual bool IsReplayLike();        // slot 40 (+0xA0)
 };
 
+// FUNCTION: 0x0010d9e0
+void __stdcall Func_10D9E0(const CVec4 *box, int *edge, int *quadrant, const CVec4 *pt)
+{
+    CONV_STACK(pt);
+    CVec4 dead;
+    float u = (pt->x - box[1].x) / (box->x - box[1].x);
+    float v = (pt->z - box[1].z) / (box->z - box[1].z);
+    float ru = 1.0f - u;
+    if (v > u) {
+        if (v > ru) *quadrant = 0; else *quadrant = 2;
+    } else {
+        if (v > ru) *quadrant = 3; else *quadrant = 1;
+    }
+    *edge = 0;
+    if (0.3f > u) {
+        if (0.3f > v)
+            *edge = 2;
+        else if (v > 0.7f)
+            *edge = 1;
+    } else if (u > 0.7f) {
+        if (0.3f > v)
+            *edge = 4;
+        else if (v > 0.7f)
+            *edge = 3;
+    }
+}
+
 // FUNCTION: 0x0010dca0
 void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {

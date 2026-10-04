@@ -5,6 +5,7 @@
 #include "vehicle/vehiclesim.h"
 #include "vehicle/playercar.h"
 #include "debug/entitymgr.h"
+#include "vehicle/slottables.h"
 #include "../net/voip_standins.h"
 
 CNetComms g_netComms;
@@ -22,6 +23,15 @@ PIN_METHOD(CPlayerCar, Func_104CA0, PFN_104CA0);
 typedef void (CVehicle::*PFN_ReleaseTuning)();
 PIN_METHOD(CVehicle, ReleaseTuning, PFN_ReleaseTuning);
 
+// 0x104D30 is virtual (slot 9): keeps its declared thiscall.
+typedef void (CPlayerCar::*PFN_104D30)();
+PIN_METHOD(CPlayerCar, Func_104D30, PFN_104D30);
+// 0x1049A0 is virtual (slot 6): keeps its declared thiscall.
+typedef void (CVehicle::*PFN_1049A0)(void *);
+PIN_METHOD(CVehicle, Func_1049A0, PFN_1049A0);
+CSlotTables g_slotTables;               // 0x00478934
+void *volatile harness_escape[] = { &g_slotTables };
+
 extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayerCar *car, float v, void *user)
 {
     // 0x6C54A: mov eax,0x57392C; mov ecx,[ebp+0x14]; call
@@ -31,4 +41,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayer
     car->Func_104CA0(v);
     // 0x8F5D5 etc: string pointer in EAX
     g_text = SkipBlockHeader(text);
+    ((CVehicle *)car)->Func_1049A0(user);
+    car->Func_106290();
 }

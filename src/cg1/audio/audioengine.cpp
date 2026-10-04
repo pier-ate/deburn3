@@ -1366,6 +1366,13 @@ CVoice *CSoundPlayer::Play(const CSoundParams *params)
     return PlayVoice(params, this);
 }
 
+// FUNCTION: 0x001ca780 ?Slot2@CSoundMgr@@
+// Returns the flag byte at +0x2E05.
+bool CSoundMgr::Slot2()
+{
+    return *((bool *)this + 0x2E05);
+}
+
 // FUNCTION: 0x001ca790 (NONMATCHING only the second call's argument set-up: the game puts &m24 in ECX and computes obj+8 in EAX before the last push, ours uses EAX for &m24 then lea eax after the push; tried: obj+8 local, early return for mode != 2, if/else form, param order)
 // Resets a one-shot channel and loads its first layer (and the second one for mode 2).
 void CPlayerChannel::Init(int p, const unsigned char *obj, int mode)

@@ -64,8 +64,15 @@ static __declspec(noinline) void VecCalls(CCrashProp *p, CCrashRecords *recs, in
     p->m_state.CopyTo(&g_stateOut);
 }
 
+static __declspec(noinline) void BoxCall(CCrashRecords *recs)
+{
+    CVec4 pt = g_vecOut;
+    Func_10D9E0((const CVec4 *)recs, &g_zeroA, &g_zeroB, &pt);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords *recs, int idx, unsigned char b, ICrashSlotOwner *owner, CRecordTable *tbl)
 {
+    BoxCall(recs);
     Func_10E580(idx, owner, tbl);
     VecCalls(p, recs, idx);
     Func_10DCA0(recs, g_car, idx, g_zeroB, g_zeroA);

@@ -44,6 +44,88 @@ int __cdecl CompareFloatsDescending(const float *a, const float *b)
     return 1;
 }
 
+// An object of one of the table's six pools: only the vtable's slot 1 (Release) is called here.
+struct CPoolObject
+{
+    virtual void V0();
+    virtual void Release();             // slot 1 (+0x04)
+};
+// The six pools of the entity table, as seen by 0x111140 (the pool 3 and pool 4 ranges overlap, so they are
+// addressed by byte offset): base offset, object stride, and the counts at +0xE6C80..+0xE6C88.
+struct CPoolTableView
+{
+    char pad00[0xE6C80];
+    int  count0;                        // +0xE6C80
+    int  count1;                        // +0xE6C84
+    int  count2;                        // +0xE6C88
+
+    CPoolObject *Obj(int base, int stride, int i) { return (CPoolObject *)((char *)this + base + i * stride); }
+};
+
+// FUNCTION: 0x00111140
+// Releases every object of the table's pools (the first three are filled up to their counts).
+void ReleasePools(CPoolTableView *t)
+{
+    for (int i = 0; i < t->count0; i++)
+        t->Obj(0x1CB80, 0x4AD0, i)->Release();
+    for (int i = 0; i < t->count1; i++)
+        t->Obj(0x26120, 0x1580, i)->Release();
+    for (int i = 0; i < t->count2; i++)
+        t->Obj(0x2CCA0, 0x1560, i)->Release();
+    for (int i = 0; i < 0x40; i++)
+        t->Obj(0x33780, 0x2430, i)->Release();
+    for (int i = 0; i < 0x20; i++)
+        t->Obj(0xC4380, 0x780, i)->Release();
+    for (int i = 0; i < 0x40; i++)
+        t->Obj(0xD3380, 0x4E0, i)->Release();
+}
+
+// One link entry of the entity table: 8 bytes, two per slot; 'id' names the slot it belongs to.
+struct SLinkEntry
+{
+    int   a;                            // +0
+    short id;                           // +4
+    short b;                            // +6
+};
+// The table as UnlinkSlot sees it: three groups of 0x990 link entries from +0xE5F0, the slot count and the
+// per-group link count.
+struct CLinkTableView
+{
+    char       pad00[0xE5F0];
+    SLinkEntry link[3 * 0x990];        // +0xE5F0
+    int        slotCount;               // +0x1CB70
+    int        linkCount;               // +0x1CB74
+};
+
+// FUNCTION: 0x00111bd0 (NONMATCHING index lands in ESI and the scan counter in EDI, the game has them swapped and keeps a second spilled strided pointer [esp+0xc]; the rest of the body is identical; tried: nested g[3][0x990], flat base index, flat second phase, pointer walk, separate walk pointer, short index copy). Disabled with #if 0 so RestartDriver's harness stand-in (EDX=table, EDI=index) keeps matching.
+#if 0
+// Removes the two link entries of slot 'index' from each group, then renames the last slot's entries to 'index'.
+void UnlinkSlot(CEntityTable *table, int index)
+{
+    CLinkTableView *t = (CLinkTableView *)table;
+    for (int base = 0; base < 3 * 0x990; base += 0x990) {
+        int k = 0;
+        while (t->link[base + k].id != index)
+            k++;
+        if (t->link[base + k + 1].id != index) {
+            do {
+                t->link[base + k] = t->link[base + k + 1];
+                k++;
+            } while (t->link[base + k + 1].id != index);
+        }
+        for (; k < t->linkCount - 2; k++)
+            t->link[base + k] = t->link[base + k + 2];
+    }
+    t->linkCount -= 2;
+    for (int base = 0; base < 3 * 0x990; base += 0x990) {
+        for (int k = 0; k < t->linkCount; k++) {
+            if (t->link[base + k].id == t->slotCount)
+                t->link[base + k].id = (short)index;
+        }
+    }
+}
+#endif
+
 // FUNCTION: 0x00111620 ?AddCrashedCar@CEntityTable@@QAEXPAUCCrashCar@@@Z
 void CEntityTable::AddCrashedCar(CCrashCar *car)
 {

@@ -14,7 +14,7 @@ void *volatile harness_escape_soundmgr = &g_soundMgr;
 void CSoundMgr::Slot0() { g_coreSink = 1; }
 void CSoundMgr::Slot1() { g_coreSink = 2; }
 #endif
-void CSoundMgr::Slot2() { g_coreSink = 3; }
+bool CSoundMgr::Slot2() { g_coreSink = 3; return false; }
 void CSoundMgr::LoadEffects() { g_coreSink = 4; }
 #ifndef SOUNDCORE_OWN_DISABLEFX
 void CSoundMgr::DisableEffects() { m_effectsOn = false; }

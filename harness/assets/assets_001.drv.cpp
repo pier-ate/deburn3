@@ -60,7 +60,7 @@ bool CSoundMgr::Shutdown() { g_entrySink = m_2e00 + m_surround; g_entryFp(); ret
 // The CSoundMgr virtual slots (other TUs).
 void CSoundMgr::Slot0() { g_entrySink = 1; }
 void CSoundMgr::Slot1() { g_entrySink = 2; }
-void CSoundMgr::Slot2() { g_entrySink = 3; }
+bool CSoundMgr::Slot2() { g_entrySink = 3; return false; }
 void CSoundMgr::LoadEffects() { g_entrySink = 4; }
 void CSoundMgr::DisableEffects() { m_effectsOn = false; }
 

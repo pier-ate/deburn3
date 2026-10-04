@@ -32,7 +32,7 @@ void C_vt_003B1204::Slot0() { g_fp(); }
 void C_vt_003B1204::Slot1() { g_fp(); g_sink = 1; }
 void C_vt_003B1204::Slot3(int a) { g_fp(); g_sink = a; }
 CVec4 C_vt_003B1204::Slot5() { g_fp(); g_sink = 5; return m_19c0; }
-void C_vt_003B1204::Slot6() { g_fp(); g_sink = 2; }
+int C_vt_003B1204::Slot6() { g_fp(); g_sink = 2; return g_sink; }
 // 0x18E6B0: this=ECX, one stack arg, ret 4 (called non-virtually from Slot8).
 void C_vt_003B11C8::Slot8(bool restart) { CONV_STACK(restart); g_fp(); g_sink = restart; }
 // 0xFFBF0: src=ECX, h=EDX.

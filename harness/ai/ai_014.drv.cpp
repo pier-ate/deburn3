@@ -148,7 +148,7 @@ void C_vt_003B1204::Slot2() {}
 void C_vt_003B1204::Slot3(int) {}
 void C_vt_003B1204::Slot4() {}
 CVec4 C_vt_003B1204::Slot5() { CVec4 v; v.v = _mm_setzero_ps(); return v; }
-void C_vt_003B1204::Slot6() {}
+int C_vt_003B1204::Slot6() { return 0; }
 bool C_vt_003B1204::Slot7() { return true; }
 void C_vt_003B1204::Slot8(bool) {}
 

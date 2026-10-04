@@ -45,28 +45,23 @@ bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *
     g_clob((int)pt + (int)dir);
     return g_s != 0;
 }
-// 0x197A20: progress=EDI.
+// 0x197A20: progress=EDI (callee-saved, used after an opaque call).
 void ScoreTakedownEvent(CRaceProgress *p)
 {
-    int keep = g_s;
     g_clob(0);
-    g_s += *(int *)p;
-    g_s += ((int *)p)[1];
-    g_t3 = keep;
-    g_t4 = keep;
-    g_t5 = keep;
+    g_s += *(char *)p;
+    g_t2 = ((char *)p)[1];
 }
 // 0x114730: world=EAX, slot=ESI.
 bool Func_114730(void *world, CEntitySlot *slot)
 {
     g_s = (int)world;
     g_clob(0);
-    g_s += slot->type;
-    g_s += slot->dirty;
-    g_t2 = slot->type;
+    g_s += *(char *)slot;
+    g_t3 = ((char *)slot)[1];
     return g_s != 0;
 }
-// 0x113960: aligned frame.
+// 0x113960: aligned frame, stack arguments, ret 8.
 void __stdcall Func_113960(void *world, CCollisionPair *pair)
 {
     ALIGN_NEED();
@@ -77,7 +72,8 @@ PIN_FUNC(HandleCrashedPair);
 PIN_FUNC(Func_113960);
 static void __fastcall FSink(int a, int b) { g_s = a + b; }
 static void (__fastcall *volatile g_fsink)(int, int) = FSink;
-// 0x111BD0: table=EDX, index=EDI (callee-saved, used after an opaque call).
+// 0x111BD0: table=EDX, index=EDI (callee-saved, used after an opaque call). The real body in src/ is #if 0
+// (NONMATCHING register roles), so this stand-in stays.
 void UnlinkSlot(CEntityTable *table, int index)
 {
     g_fsink(0, (int)table);
@@ -135,6 +131,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CEntitySlot *s, CEntitySlot *
 extern "C" __declspec(dllexport) void HarnessEntry3(void *world, CCollisionPair *pair)
 {
     HandleCrashedPair(world, pair);
+}
+extern "C" __declspec(dllexport) void HarnessEntry5(CPoolTableView *t)
+{
+    ReleasePools(t);
 }
 extern "C" __declspec(dllexport) void HarnessEntry4(CProximityTable *t)
 {

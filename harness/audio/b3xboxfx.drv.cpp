@@ -29,7 +29,7 @@ PIN_FUNC(XGetAudioFlags);
 
 void CSoundMgr::Slot0() { g_sink = 0; }
 void CSoundMgr::Slot1() { g_sink = 1; }
-void CSoundMgr::Slot2() { g_sink = 2; }
+bool CSoundMgr::Slot2() { g_sink = 2; return false; }
 void CSoundMgr::DisableEffects() { m_effectsOn = false; }
 void CSoundMgr::UpdateEngine(float, float, float, float) { g_hook(); }
 

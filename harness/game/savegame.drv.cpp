@@ -46,7 +46,7 @@ CSoundMgr g_soundMgr;                   // 0x0040B310
 // Its virtuals (the object needs the vtable); not called here.
 void CSoundMgr::Slot0() {}
 void CSoundMgr::Slot1() {}
-void CSoundMgr::Slot2() {}
+bool CSoundMgr::Slot2() { return false; }
 void CSoundMgr::LoadEffects() {}
 void CSoundMgr::DisableEffects() {}
 int g_loadedSlot;

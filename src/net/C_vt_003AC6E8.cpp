@@ -148,6 +148,7 @@ class CNetPlayerVt
 public:
     virtual void Vfn00();
     virtual void Reset();                   // slot 1
+    virtual char *Vfn02();                  // slot 2
     int  m_04;                              // +0x04
     int  m_id;                              // +0x08
     char pad0c[8];
@@ -179,6 +180,13 @@ void __fastcall PushRec(const SRec16 *c, const SRec16 *d, CNetRecQueue *q, int a
         BuildQueueRec(b, q->m_recs[q->m_count], a, d, c);
         q->m_count++;
     }
+}
+
+// FUNCTION: 0x00102600
+// Virtual slot 2: the embedded record at +0x4B8.
+char *CNetPlayerVt::Vfn02()
+{
+    return (char *)this + 0x4B8;
 }
 
 // FUNCTION: 0x00102470

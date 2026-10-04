@@ -57,4 +57,8 @@ void BuildNearLists(CProximityTable *table);
 // qsort comparator, descending (0x00110AD0, stack arguments, caller-pop).
 int __cdecl CompareFloatsDescending(const float *a, const float *b);
 
+struct CPoolTableView;
+// 0x00111140 (table=EAX): calls slot 1 (Release) of every object in the table's six pools.
+void ReleasePools(CPoolTableView *table);
+
 #endif

@@ -66,6 +66,7 @@ class CNetPlayerVt
 public:
     virtual void Vfn00();
     virtual void Reset();
+    virtual char *Vfn02();
     int  m_04, m_id;
     char pad0c[8];
     char m_addr[16];

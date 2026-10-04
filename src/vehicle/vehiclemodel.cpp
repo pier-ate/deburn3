@@ -212,6 +212,21 @@ CVec4 C_vt_003B1204::Slot5()
     return *(const CVec4 *)((const char *)this + 0x40);
 }
 
+// FUNCTION: 0x0018e000 ?Slot6@C_vt_003B1204@@
+// Returns the int at +0x18D0.
+int C_vt_003B1204::Slot6()
+{
+    return *(int *)((char *)this + 0x18D0);
+}
+
+// FUNCTION: 0x0018e040 ?Slot4@C_vt_003B11C8@@
+void C_vt_003B11C8::Slot4()
+{
+    C_vt_003B1204 *d = (C_vt_003B1204 *)this;
+    d->m_18fa = false;
+    d->m_18fb = true;
+}
+
 // FUNCTION: 0x0018e010
 void C_vt_003B1204::Slot3(int a)
 {

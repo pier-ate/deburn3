@@ -166,6 +166,13 @@ public:
     CVec4 VelocityAt(const CVec4 *p) const;     // 0x1066A0 (this=ECX, return slot=EAX, p on the stack, ret 4): m_B0 + m_D0 x (p - position)
 
     void Func_104CA0(float v);          // 0x104CA0 (this=ECX, v on the stack, ret 4)
+    void Func_104D30();                 // 0x104D30 (this=ECX; virtual slot 9 of the shared car interface): per-frame throttle/brake update, then Func_11ECF0
+    void Func_105150();                 // 0x105150 (this=ECX; not decompiled)
+    void Func_105340();                 // 0x105340 (this=EDI; not decompiled)
+    static void __stdcall Func_104E20(CPlayerCar *car);     // 0x104E20 (ret 4; not decompiled)
+    bool Func_11F890(int a, int b);     // 0x11F890 (this=EDI, two stack arguments, ret 8; src/vehicle/playercarrumble.cpp, holds an aligned frame)
+    void Func_1204C0(float t);          // 0x1204C0 (this=EAX, t=XMM0; playercarrumble.cpp, holds an aligned frame)
+    void Func_106290();                 // 0x106290 (this=EAX): racer-driver reset, then the matrix/force clear
     void FUN_10EE20();                  // 0x10EE20 (this=ESI)
     void FUN_10EEF0(const CMatrix *m);  // 0x10EEF0 (m=EAX, this=ESI)
     void FUN_10EF80();                  // 0x10EF80

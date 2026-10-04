@@ -88,7 +88,7 @@ public:
     // vtable 0x003AD174 (I18: five slots, no arguments).
     virtual void Slot0();               // 0x001356E0: pauses the voices and the music stream
     virtual void Slot1();               // 0x00135710: resumes them
-    virtual void Slot2();               // 0x001CA780
+    virtual bool Slot2();               // 0x001CA780 (returns the byte at +0x2E05)
     virtual void LoadEffects();         // 0x0014A4E0: loads Sound/DSP/B3XboxFx.bin (b3xboxfx.cpp)
     virtual void DisableEffects();      // 0x0014A6A0: m_effectsOn = false
 
