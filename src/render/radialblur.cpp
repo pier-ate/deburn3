@@ -6,13 +6,90 @@
 #include <xtl.h>
 #include "core/conv.h"
 #include "core/matrix.h"
+#include "core/vec2.h"
 #include "render/radialblur.h"
+#include "track/texdict.h"
 #include "rw/rwcore.h"
 
 extern void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, void *arg);        // 0x31AB0
 extern CMatrix *BuildBlurMatrix(CMatrix *out, const void *src);                 // 0x313E0 (out in EAX, src in ECX; returns out)
 float g_blurConst;                                                              // 0x004A1CF4
 extern void SetBlurConstants(const CMatrix *view);                              // 0x31920 (view in EAX)
+extern CTexDict *g_hudTextures;                                                 // 0x004D1FE0
+extern void InitBlurView(void *view);                                           // 0x2EBE0 (view in EDI)
+extern void ResetBlurSlotTable(void *table);                                    // 0x30150 (table in EAX)
+extern char g_blurSlotTable[];
+void HudBeginBatch();                                                           // 0x1C72F0
+void HudEndBatch();                                                             // 0x1C6F30
+void Set2DMode(int mode);                                                       // 0x1C82E0 (mode in ESI)
+void Flush2D();                                                                 // 0x1C69C0
+extern unsigned int g_2dBatchCount;                                             // 0x004A1B9C
+void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count);   // 0x1C75C0
+static const int kScreenQuadModes[] = { 0, 1, 5, 2 };                           // 0x386738 (more entries follow)                                                  // 0x004D6C90
+
+// FUNCTION: 0x0002ffe0
+// Fills the current camera's whole screen with `colour`, halved in RGB (scale 0.5, 0.5, 0.5, 1) in
+// the 2D blend mode kScreenQuadModes[mode], then restores mode 0.
+void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
+{
+    CVec4 scale;
+    scale.x = 0.5f;
+    scale.y = 0.5f;
+    scale.z = 0.5f;
+    scale.w = 1.0f;
+    const int *cam = *(const int **)((char *)this + 0x3B0);
+    CVec2 rect[2];
+    rect[0].x = 0.0f;
+    rect[0].y = 0.0f;
+    rect[1].x = (float)cam[0x78 / 4];
+    rect[1].y = (float)cam[0x7C / 4];
+    HudBeginBatch();
+    Set2DMode(kScreenQuadModes[mode]);
+    CVec4 tint = *colour * scale;
+    Draw2DFlatRects(rect, &tint, rect, 1);
+    Set2DMode(0);
+    if (g_2dBatchCount > 0)
+        Flush2D();
+    HudEndBatch();
+}
+
+// FUNCTION: 0x0002f260
+// One-time set-up of the manager's glass overlay (windscreen damage) state: looks up its four
+// textures, resets the two blur views and the slot table and turns every layer on. Called by
+// the race start-up through g_graphicsManager.
+bool __stdcall InitGlassOverlay(CGraphicsManager *gm)
+{
+    char *self = (char *)gm;
+    *(int *)(self + 0x7C) = 0;
+    *(CTexture **)(self + 0x38) = g_hudTextures->Find("UnbrokenGlass");
+    *(CTexture **)(self + 0x3C) = g_hudTextures->Find("CrackedGlass");
+    *(CTexture **)(self + 0x40) = g_hudTextures->Find("SmashedGlass");
+    *(CTexture **)(self + 0x44) = g_hudTextures->Find("VehicleUnderside");
+    InitBlurView(self + 0x1D0);
+    InitBlurView(self + 0x270);
+    ResetBlurSlotTable(g_blurSlotTable);
+    self[0x48] = 0;
+    *(int *)(self + 0x4C) = 0;
+    self[0x5C] = 0;
+    self[0x55] = 1;
+    self[0x56] = 1;
+    self[0x57] = 1;
+    self[0x58] = 1;
+    self[0x59] = 1;
+    self[0x5A] = 1;
+    self[0x5B] = 1;
+    self[0x5D] = 1;
+    self[0x5E] = 1;
+    self[0x5F] = 1;
+    self[0x60] = 1;
+    self[0x61] = 1;
+    self[0x62] = 1;
+    self[0x63] = 1;
+    self[0x64] = 1;
+    self[0x54] = 1;
+    *(int *)(self + 0x80) = 0x17;
+    return true;
+}
 
 // FUNCTION: 0x0002f330
 // Picks the view's camera/state pair for `view` (0 = full screen, 1 = top half, 2 = bottom half;

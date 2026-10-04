@@ -37,14 +37,6 @@ void SetVSConstant4(int reg, const void *data)
     ConstSink(reg, data);
     g_fp();
 }
-// 0x3FE10 (dst in EAX, src in EDX)
-struct SViewBlock { int d[0x174 / 4]; };
-void CopyViewBlock(void *dst, const void *src)
-{
-    g_sinkP = dst;
-    *(SViewBlock *)dst = *(const SViewBlock *)src;
-    g_fp();
-}
 
 // 0x41480 (record in EBX) and 0x41EC0 (record in ESI)
 // The 3D passes keep aligned locals (they use SSE vectors), which puts their callers in

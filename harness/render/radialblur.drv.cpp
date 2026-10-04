@@ -9,13 +9,15 @@
 #include "common/pin.h"
 #include "render/radialblur.h"
 #include "rw/rwcore.h"
+#include "track/texdict.h"
 
 typedef void (SBlurSet::*PFN_Reloc)();
 PIN_METHOD(SBlurSet, Relocate, PFN_Reloc);
 CGraphicsManager g_graphicsManager;
 int g_blurSlotValue[16], g_blurSlotQueued[16], g_blurSlotCount[4], g_blurSlotList[64];
+extern CTexDict *g_hudTextures;
 void *volatile g_pinBlur[] = { &g_graphicsManager, g_blurSlotValue, g_blurSlotQueued, g_blurSlotCount,
-                               g_blurSlotList };
+                               g_blurSlotList, &g_hudTextures };
 
 static void (*volatile g_fp)();
 const void *volatile g_sinkP;
@@ -28,6 +30,29 @@ CMatrix *BuildBlurMatrix(CMatrix *out, const void *src)
     g_sinkP = out;
     g_fp();
     return out;
+}
+// 0x2F260 callees: CTexDict::Find is the real one (radialblur.texdict.cpp).
+
+char g_blurSlotTable[0x80];
+static volatile int g_ivSink[4];
+void __declspec(noinline) InitBlurView(void *view)          // 0x2EBE0 (view in EDI)
+{
+    int n = g_ivSink[0];
+    g_fp();
+    ((float *)view)[0] = (float)n;
+    g_ivSink[1] = n;
+    ((float *)view)[1] = (float)n;
+    g_ivSink[2] = n;
+    ((float *)view)[2] = (float)n;
+    g_ivSink[3] = n;
+    g_ivSink[0] = n;
+}
+void ResetBlurSlotTable(void *table)                        // 0x30150 (table in EAX; leaf)
+{
+    int *t = (int *)table;
+    g_sinkP = t;
+    if (t[0] == -1) t[0] = 0;
+    if (t[1] == -1) t[1] = 0;
 }
 static float g_blurArg0, g_blurArg1;
 static SBlurGeometry *g_geo;
@@ -78,6 +103,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     BlurSlotSet(b, 2, 3);
     SetBlurGeometry(g_geo, g_geoSrc, g_blurArg0, g_blurArg1);
     ResetBlurDeviceState();                 // 0x1A52AA etc.
+    CVec4 tintColour = g_dirIn[0];
+    g_graphicsManager.DrawScreenQuad(&tintColour, b);   // 0x17FAA8: colour on the stack, mode 1
+    g_sinkP = (const void *)(int)InitGlassOverlay(&g_graphicsManager);
     WaterAligned(a);
     WaterAligned2(b);
     DrawBlurParts(&g_view[0], s, &g_graphicsManager, a, 1.0f, 0x3ff, g_sets[2]);

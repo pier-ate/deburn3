@@ -48,6 +48,20 @@ void CFeNode::FreeChildren()
     }
 }
 
+// FUNCTION: 0x001c1670
+// Clips a node into its parent's saved rectangle: the saved position, size and colour become this
+// node's values scaled into `clip` (a parent's savedPos/savedSize/savedColour block), then the
+// children follow with this node's saved block.
+void CFeNode::ApplyClip(const CVec2 *clip)
+{
+    // clip is a parent's {pos, size, colour} block (the savedPos/savedSize/savedColour of CFeNode)
+    savedPos = clip[0] + clip[1] * pos;
+    savedSize = clip[1] * size;
+    savedColour = colour * *(const CVec4 *)(clip + 2);
+    for (CFeBlock *k = kids.used; k; k = k->next)
+        ((CFeNode *)(k + 1))->ApplyClip(&savedPos);
+}
+
 // FUNCTION: 0x001c17a0
 void CFeNodeOwner::SaveRect()
 {
@@ -449,4 +463,26 @@ void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell)
     CFeSpriteDef spr;
     spr.SetupTextBox(height, &pos, &pivot, (const CFeFade *)cell, text, cell->params, cell->a, cell->b);
     *out = spr.size;
+}
+
+void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx);      // 0x1C35B0 (draw callback, address taken)
+void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);                // 0x1C4A60 (sprite=ESI)
+
+// FUNCTION: 0x001c32c0 (NONMATCHING only register roles differ: with data/anchor/colour pinned to the stack ours takes size=EDX, pivot=ECX (game size=EAX, pivot=ECX, anchor loaded into EDX); tried: store/first-use orders, CVec2 vs int pivot copy, size.x/y copies, pointer local, CONV_STACK on data/anchor/colour)
+void CFeSpriteDef::SetupAnchoredRect(const CVec2 *size, const CVec2 *pivot, const void *data, const CVec2 *anchor, const CVec4 *colour)
+{
+    CONV_STACK(data);
+    CONV_STACK(anchor);
+    CONV_STACK(colour);
+    *(const void **)&m_30 = data;
+    *(int *)((char *)this + 0x34) = *(int *)&m_38[0];
+    invSize = *anchor;
+    *(int *)&m_28 = *(const int *)pivot;
+    *((int *)&m_28 + 1) = *((const int *)pivot + 1);
+    CVec2 off = *pivot * *size;
+    pos = *anchor - off;
+    this->size = *size;
+    this->colour = *colour;
+    draw = FeDrawAnchoredRect;
+    FeSpriteFunc_1C4A60(this);
 }

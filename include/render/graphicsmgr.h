@@ -13,6 +13,7 @@ class CGraphicsManager
 {
 public:
     void PushRenderTarget(int target);          // 0x3C810 (this in EDI, ret 4)
+    void DrawScreenQuad(const struct CVec4 *colour, int mode);   // 0x2FFE0 (radialblur; this in EAX, ret 8)
     void SetView(int view);                     // 0x2F380 (radialblur; this in EDI, ret 4)
     void BeginView(int view);                   // 0x2F330 (radialblur; this in EAX, view in ECX)
     void SetSplitViews();                       // 0x2F480 (radialblur; this in ESI)

@@ -127,14 +127,15 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_tcSink[5] = (int)params; g_tcSink[6] = a; g_tcSink[7] = b;
 }
 
-// 0x1C1670: this=ECX, one stack arg (ret 4); the real one has an aligned frame.
-void CFeNode::ApplyClip(const CVec2 *clip)
+// 0x1C35B0 draw callback (address taken) and 0x1C4A60 (sprite=ESI, caller-pop; 8-aligned frame).
+void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + 3; }
+void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
 {
-    CVec4 aligned;
-    g_esc = &aligned;
-    g_esc = (void *)clip;
-    g_sink = (int)pos.x;
+    ALIGN_NEED();
     g_fp();
+    spr->m_28 = 0;
+    g_fp();
+    spr->m_2C = 0;
 }
 typedef void (CFeNode::*PFN_ApplyClip)(const CVec2 *);
 PIN_METHOD(CFeNode, ApplyClip, PFN_ApplyClip);
@@ -192,6 +193,7 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     case 18: node->SetupRect(v2, v2 + 1, v2 + 2, col); break;
     case 19: FeTextCellSize(out, 0, (CFeTextCell *)data); break;
     case 20: ALIGN_TAKE(g_alignTaken = (void *)&FeTextCellSize); break;
+    case 21: node->SetupAnchoredRect(v2, v2 + 1, out, v2 + 2, col); break;
     case 10: g_sink = (int)MeasureFontAdvance(g_font, text); break;
     }
 }

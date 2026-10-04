@@ -57,6 +57,8 @@ struct SBlurGeometry;
 struct SBlurGeometrySrc;
 void __stdcall SetBlurGeometry(SBlurGeometry *geo, const SBlurGeometrySrc *src, float constant, float scale);
 
+bool __stdcall InitGlassOverlay(CGraphicsManager *gm);       // 0x2F260 (placeholder name; ret 4)
+
 extern int g_blurSlotValue[], g_blurSlotQueued[], g_blurSlotCount[], g_blurSlotList[];
 
 #endif

@@ -21,7 +21,36 @@ void FeViewPassA(CFeViewRecord *rec);                            // 0x41480 (rec
 void FeViewPassB(CFeViewRecord *rec);                            // 0x41EC0 (record in ESI)
 
 void SetVSConstant4(int reg, const void *data);         // 0x34F8F0 (reg in ECX, data in EDX; LTCG)
-void CopyViewBlock(void *dst, const void *src);          // 0x3FE10 (dst in EAX, src in EDX; 0x174 bytes)
+
+// The camera block copied between the live and saved copies (0x174 bytes): four 4x4 matrices,
+// a 24-byte record, five vectors and a trailing dword. Placeholder layout, member-wise copies.
+struct SViewMat { float f[16]; };
+struct SViewRec { int d[6]; };
+struct SViewBlock
+{
+    SViewMat m0, m1, m2, m3;
+    SViewRec rec;
+    CVec4    v0, v1, v2, v3, v4;
+    int      last;
+};
+
+// FUNCTION: 0x0003fe10 CopyViewBlock
+void CopyViewBlock(const void *src, void *dst)
+{
+    SViewBlock *d = (SViewBlock *)dst;
+    const SViewBlock *s = (const SViewBlock *)src;
+    d->m0 = s->m0;
+    d->m1 = s->m1;
+    d->m2 = s->m2;
+    d->m3 = s->m3;
+    d->rec = s->rec;
+    d->v0 = s->v0;
+    d->v1 = s->v1;
+    d->v2 = s->v2;
+    d->v3 = s->v3;
+    d->v4 = s->v4;
+    d->last = s->last;
+}
 
 // FUNCTION: 0x000402c0
 // Makes the back buffer the render target again, keeping the manager's depth buffer (the
@@ -34,14 +63,14 @@ void __stdcall RestoreBackBuffer(CGraphicsManager *gm)
     D3DResource_Release(backBuffer);
 }
 
-// FUNCTION: 0x000405f0
+// FUNCTION: 0x000405f0 (NONMATCHING only with the real CopyViewBlock 0x3FE10 in the same program: LTCG learns that it never writes EAX and keeps this caller's pointer in EAX across the call, where the game keeps it in EBP as if the callee were opaque. Matched against an opaque stand-in (p69_rend). Same open question as the container constructors in ltcg-conventions.md "Open questions"; the whole-program link decides) 
 // Copies the saved camera block over the live one and pushes its view and projection transforms
 // and shader constants to the device.
 void __stdcall SetViewTransforms(SWaterView *view)
 {
     CONV_STACK(view);
     D3DMATRIX *m = (D3DMATRIX *)view->view;
-    CopyViewBlock(m, view->saved);
+    CopyViewBlock(view->saved, m);
     D3DDevice_SetTransform(D3DTS_VIEW, m);
     D3DDevice_SetTransform(D3DTS_PROJECTION, &m[1]);
     SetVSConstant4(0x70, view->vsConst);
@@ -79,7 +108,7 @@ void CGraphicsManager::ReflectView(float height)
 {
     SWaterView *view = (SWaterView *)this;
     D3DMATRIX *m = (D3DMATRIX *)view->view;
-    CopyViewBlock(view->saved, m);
+    CopyViewBlock(m, view->saved);
     XGPLANE plane(0.0f, 1.0f, 0.0f, -height);
     XGMATRIX reflect;
     XGMatrixReflect(&reflect, &plane);

@@ -3150,3 +3150,6 @@ address,name,kind,convention,confidence,source,notes
 0x0010E580,Func_10E580,function,custom(eax=index,ecx=owner,esi=table),likely,p68_veh,reset slot + new flow mark with random flag
 0x00119C00,CVehicle::Func_119C00,function,thiscall,likely,p68_veh,virtual slot 3 of C_vt_003B1160; leave crashed state
 0x0011C720,CVehicle::Func_11C720,function,custom(eax=this),likely,p68_veh,copies speed/rpm/drive flags into def and part state
+0x0002FFE0,CGraphicsManager::DrawScreenQuad,function,thiscall-eax,medium,p69_rend,fills the camera area with colour*(0.5 0.5 0.5 1) in 2D mode table[mode]
+0x0002F260,InitGlassOverlay,function,stdcall,medium,p69_rend,looks up UnbrokenGlass/CrackedGlass/SmashedGlass/VehicleUnderside; resets blur views and slot table
+0x001C35B0,FeDrawAnchoredRect,function,cdecl,low,p69_rend,draw callback of SetupAnchoredRect (not decompiled)
