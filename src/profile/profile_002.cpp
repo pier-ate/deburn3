@@ -10,6 +10,7 @@
 #include "camera/cartables.h"
 #include "cg1/wstring.h"
 #include <xtl.h>
+#include "core/conv.h"
 
 int FindTrackIndex(CgsID id);                   // 0x158640 (cdecl)
 #include "assets/vehicledb.h"           // FindVehicleIndex (0x157720, cdecl): indexes the event records too
@@ -273,4 +274,29 @@ void __stdcall MergeRecords(SRecords *saved, const SRecords *live)
         MergeScores(&s->times, 3, &l->times);
         MergeResults(&s->results, 3, &l->results);
     }
+}
+
+// FUNCTION: 0x0001ece0
+// Submit a player's results to a track's four tables (flags: 1 = time, 2 = score, 4 and 8 = the other two times);
+// true if the player ended up listed in any of them (tracks=EAX).
+bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned char flags)
+{
+    CONV_STACK(player);
+    CONV_STACK(flags);
+    const char *racer = (const char *)&g_raceState.racerPool[player];
+    if (flags & 1)
+        InsertTime(&tracks->tables[0], 0, *(float *)(racer + 0x170C), player);
+    if (flags & 2)
+        InsertRecord(&tracks->tables[1], *(int *)(racer + 0x1738), player, 3);
+    if (flags & 4)
+        InsertTime(&tracks->tables[2], 3, *(float *)(racer + 0x1734), player);
+    if (flags & 8)
+        InsertTime(&tracks->tables[3], 3, *(float *)(racer + 0x172C), player);
+    for (int t = 0; t < 4; t++) {
+        for (int i = 0; i < 5; i++) {
+            if (tracks->tables[t].rows[i].player == player)
+                return true;
+        }
+    }
+    return false;
 }

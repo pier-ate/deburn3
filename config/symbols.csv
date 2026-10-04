@@ -3451,3 +3451,9 @@ address,name,kind,convention,confidence,source,notes
 0x001991B0,ScoreComboExpire,func,custom(eax=combo),low,p113_score,not decompiled; posts msg -1 and re-arms 0xD1 award
 0x003F73F8,g_shuntBoost,data,float,low,p113_score,50.0
 0x003F743C,g_shuntPoints,data,int,low,p113_score,50
+0x0001CF50,Profile_1CF50,func,record=esi,likely,p114_prof,sets g_44D127..9 cup/milestone flags from best levels
+0x0001B2B0,Profile_1B2B0,func,dst=edx ret al=1,likely,p114_prof,clears first 0x162 bytes of profile block
+0x0001E3D0,Func_1E3D0,func,flag=eax record=ebx region=stack(ret 4),likely,p114_prof,vehicle(flag)/event in region search
+0x0001ECE0,SubmitTrackResult,func,tracks=eax player+flags stack(ret 8),likely,p114_prof,submit racer results to the 4 track tables
+0x0001E2B0,Func_1E2B0,func,stdcall record entry x,low,p114_prof,not decompiled; stand-in only
+0x0001E1A0,Func_1E1A0,func,best=ecx stack record event(ret 8),low,p114_prof,not decompiled; stand-in only

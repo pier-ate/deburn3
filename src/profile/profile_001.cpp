@@ -33,13 +33,13 @@ bool IsGoalDone(const SProfileRecord *record, int goal);        // 0x1D1D0 (reco
 
 // Placeholders for 0x1B5C0's callees and data (profile block 0x44CB20).
 void Profile_1AF70(SProfileRecord *record);         // 0x1AF70 (record=EDX)
-void Profile_1B2B0(bool *dst);                      // 0x1B2B0 (dst=EDX)
+bool Profile_1B2B0(bool *dst);                      // 0x1B2B0 (dst=EDX)
 extern bool g_profileCopyA[0x9E * 4];               // 0x0044D240
 extern bool g_profileCopyB[0x58 * 4 + 2];           // 0x0044D4B8
 extern int  g_profileResets;                        // 0x0044CFC0 (g_goalSet+4)
 extern bool g_cupDone[5];                           // 0x0044D122 (indexed by cup type 1..4)
 extern const int g_goalCarTable[20];                // 0x0039FB00
-void Profile_1B3A0(bool *list);                     // 0x1B3A0 (list=EDX)
+bool Profile_1B3A0(bool *list);                     // 0x1B3A0 (list=EDX)
 void UpdateCupFlags();                              // 0x1CED0
 
 static inline int FindCarIdx(CgsID id)       // inlined copy of FindCarIndex (0x158A60)
@@ -348,7 +348,7 @@ bool AllGoalsDoneFor(int key)
     return false;
 }
 
-// FUNCTION: 0x0001d490  (NONMATCHING: the IsGoalDone stand-in (record=EDX kept live, goal=EDI, a leaf) is not reproduced; the body is the same)
+// FUNCTION: 0x0001d490
 void UpdateGoals(const SProfileRecord *record)
 {
     g_numGoalsDone = 0;
@@ -406,7 +406,7 @@ static __forceinline int MinI(int a, int b)
     return r;
 }
 
-// FUNCTION: 0x0001be60 (NONMATCHING only the UpdateGoals call: the game passes record in EDX (0x1D1D0 IsGoalDone is a real leaf reading [edx+0x344..], not decompiled); the rest lines up; tried: forceinline Min/Max, MaxF operand order, pinned stdcall stand-ins)
+// FUNCTION: 0x0001be60
 void ApplyProfile(SProfileRecord *record)
 {
     Profile_1B3A0(g_carUnlocked);
@@ -432,9 +432,10 @@ void ApplyProfile(SProfileRecord *record)
 
 // Profile helpers with custom conventions (placeholder names).
 int Func_1E050();                                       // 0x1E050
-// 0x1E3D0 (not decompiled): flag=EAX, record=EBX, skip=EDI, slot on the stack, ret 4.
-struct CSlotCheck { bool Check(int slot, bool flag, int skip, SProfileRecord *record); };
-extern CSlotCheck g_slotCheck;
+// 0x1E1A0 (best=ECX, callee-pop) and 0x1E2B0 (no register inputs): not decompiled yet.
+bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event);
+bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x);
+bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region);   // flag=EAX, record=EBX
 
 // The front end's selection: +0x34 points to an entry whose id (+8) names an event or a vehicle.
 struct SFeSelectView
@@ -564,13 +565,231 @@ int __stdcall Func_1E180(int unused)
     return Func_1E050() / 13;
 }
 
-// FUNCTION: 0x0001e5c0 (NONMATCHING only the 0x1E3D0 stand-in convention (flag=EAX, record=EBX, skip=EDI, ret 4) is not reproduced, so record/skip land in other registers; tried: member this stand-in, dummy-class member, local/param use counts, param order)
+// FUNCTION: 0x0001e5c0
 // Is any slot other than `skip` usable (placeholder reading).
 bool Func_1E5C0(SProfileRecord *record, int skip)
 {
     for (int i = 0; i < 3; i++) {
-        if (i != skip && g_slotCheck.Check(i, !record->m_49A, skip, record))
-            return true;
+        if (i != skip) {
+            bool flag = !record->m_49A;
+            if (Func_1E3D0(flag, record, i))
+                return true;
+        }
+    }
+    return false;
+}
+
+// ---- p114_prof ----
+// The live profile block (0x44CFC8, g_carUnlocked on): 0x1B2B0 clears the first 0x162 bytes, 0x1B3A0 the rest.
+#pragma pack(push, 1)
+struct SProfileState
+{
+    char  head[0x43];                   // +0x000
+    int   f43, f47, f4b, f4f, f53;      // +0x043
+    char  mid[0x49];                    // +0x057
+    char  block[0x64];                  // +0x0A0
+    int   a104[9];                      // +0x104
+    int   f128, f12c;                   // +0x128
+    short f130;                         // +0x130
+    int   f132, f136;                   // +0x132
+    short f13a;                         // +0x13A
+    int   a13c[5];                      // +0x13C
+    int   f150, f154;                   // +0x150
+    short f158;                         // +0x158
+    int   f15a;                         // +0x15A
+    char  f15e;                         // +0x15E
+    short f15f;                         // +0x15F
+    char  f161;                         // +0x161
+    char  pad162[2];
+    int   car;                          // +0x164 (g_profileCar)
+    int   trackA;                       // +0x168
+    float f16c;                         // +0x16C
+    int   trackB;                       // +0x170
+    float f174;                         // +0x174
+    int   f178, f17c;                   // +0x178
+    int   a180[10];                     // +0x180
+    int   t[4][5];                      // +0x1A8
+    int   f1f8;                         // +0x1F8
+    char  pad1fc[0x274 - 0x1FC];
+    int   f274;                         // +0x274
+};
+#pragma pack(pop)
+
+// FUNCTION: 0x0001b2b0 (NONMATCHING only the zero register: the game re-zeroes EAX/ECX after each rep stosd and stores through them (no EBX, no push); here one zero is hoisted into EBX; tried: loops vs explicit stores for the int runs, memset sizes)
+// Clear the first part of the profile block (dst=EDX).
+bool Profile_1B2B0(bool *dst)
+{
+    SProfileState *s = (SProfileState *)dst;
+    memset(s->head, 0, sizeof(s->head));
+    s->f43 = 0;
+    s->f47 = 0;
+    s->f4b = 0;
+    s->f4f = 0;
+    s->f53 = 0;
+    memset(s->mid, 0, sizeof(s->mid));
+    memset(s->block, 0, sizeof(s->block));
+    for (int i = 0; i < 9; i++)
+        s->a104[i] = 0;
+    s->f128 = 0;
+    s->f12c = 0;
+    s->f130 = 0;
+    s->f132 = 0;
+    s->f136 = 0;
+    s->f13a = 0;
+    for (int i = 0; i < 5; i++)
+        s->a13c[i] = 0;
+    s->f150 = 0;
+    s->f154 = 0;
+    s->f158 = 0;
+    s->f15a = 0;
+    s->f15e = 0;
+    s->f15f = 0;
+    s->f161 = 0;
+    return true;
+}
+
+// FUNCTION: 0x0001b3a0
+// Clear the whole profile block (list=EDX).
+bool Profile_1B3A0(bool *list)
+{
+    SProfileState *s = (SProfileState *)list;
+    Profile_1B2B0(list);
+    s->f16c = 0.0f;
+    s->f174 = 0.0f;
+    s->car = -1;
+    s->trackA = -1;
+    s->trackB = -1;
+    s->f178 = 0;
+    s->f17c = 0;
+    s->t[3][4] = 0;
+    for (int i = 0; i < 10; i++)
+        s->a180[i] = 0;
+    s->t[0][4] = 0;
+    s->t[1][4] = 0;
+    s->t[2][4] = 0;
+    s->t[0][0] = 0;
+    s->t[1][0] = 0;
+    s->t[2][0] = 0;
+    s->t[3][0] = 0;
+    s->t[0][1] = 0;
+    s->t[1][1] = 0;
+    s->t[2][1] = 0;
+    s->t[3][1] = 0;
+    s->t[0][2] = 0;
+    s->t[1][2] = 0;
+    s->t[2][2] = 0;
+    s->t[3][2] = 0;
+    s->f1f8 = 0;
+    s->t[0][3] = 0;
+    s->t[1][3] = 0;
+    s->t[2][3] = 0;
+    s->t[3][3] = 0;
+    s->f274 = 0;
+    return true;
+}
+
+extern bool g_44D127, g_44D128, g_44D129;
+static inline int FindVehicleSlot(CgsID id)     // inlined copy of the g_vehicleIds search
+{
+    for (int i = 0; i < kNumVehicleIds; i++) {
+        if (g_vehicleIds[i] == id)
+            return i;
+    }
+    return -1;
+}
+// FUNCTION: 0x0001cf50
+// Cup flags from the best levels reached: every event / vehicle at level 3, and the two milestone entries.
+__declspec(noinline) void Profile_1CF50(SProfileRecord *record)
+{
+    SSelectView *r = (SSelectView *)record;
+    bool allEvents = true;
+    bool allVehicles = true;
+    for (int i = 0; i < 0x49; i++) {
+        if (r->eventLevel[i] != 3) {
+            allEvents = false;
+            break;
+        }
+    }
+    for (int i = 0; i < 100; i++) {
+        if (r->vehicleLevel[i] != 3) {
+            allVehicles = false;
+            break;
+        }
+    }
+    g_44D127 = r->eventLevel[FindEvent(0x11E910E5664BF854ui64)] > 0;
+    g_44D128 = r->vehicleLevel[FindVehicleSlot(0x1A0F3A891F1A3A94ui64)] > 0;
+    if (allVehicles && allEvents)
+        g_44D129 = true;
+    else
+        g_44D129 = false;
+}
+
+extern const int g_goalTypes[20];       // 0x0039FBB0
+extern const int g_goalTargets[20];     // 0x0039FC00
+extern int g_44D14C;
+// FUNCTION: 0x0001d1d0
+// Whether goal `goal` is reached: a counter of the record (chosen by the goal's type) against its target.
+bool IsGoalDone(const SProfileRecord *record, int goal)
+{
+    bool done = false;
+    int value = 0;
+    switch (g_goalTypes[goal]) {
+    case 0:  value = record->goalCounts[5]; break;
+    case 1:  value = record->goalCounts[0]; break;
+    case 2:  value = record->goalCounts[3]; break;
+    case 3:  value = record->goalCounts[1]; break;
+    case 4:  value = record->goalCounts[2]; break;
+    case 5:  value = record->goalCounts[4]; break;
+    case 6:  value = record->goalCounts[9]; break;
+    case 7:  value = record->goalCounts[10]; break;
+    case 8:  value = record->goalCounts[11]; break;
+    case 9:  value = record->goalCounts[12]; break;
+    case 10: value = record->goalCounts[6]; break;
+    case 11: value = record->goalCounts[13]; break;
+    case 12: value = record->goalCounts[14]; break;
+    case 13: value = record->goalCounts[7]; break;
+    case 14: value = *(const int *)((const char *)record + 0x200) + g_44D14C; break;
+    }
+    if (value >= g_goalTargets[goal])
+        done = true;
+    return done;
+}
+
+// Index of a track variant (the inlined copy of FindTrackIndex, 0x158640).
+static inline int FindVariantIdx(CgsID id)
+{
+    for (int i = 0; i < kNumTrackVariants; i++) {
+        if (g_trackVariants[i] == id)
+            return i;
+    }
+    return -1;
+}
+
+// FUNCTION: 0x0001e3d0 Func_1E3D0
+// Whether a vehicle (flag) or event of this profile belongs to `region` (flag=EAX, record=EBX, region on the stack).
+bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region)
+{
+    if (flag) {
+        int rank = Func_1E050();
+        for (int i = 0; i < kNumVehicleIds; i++) {
+            if (Func_1E2B0(record, i, rank) && IsInRegion(i, region))
+                return true;
+        }
+        return false;
+    }
+    int best = -1;
+    for (int i = 0; i < kNumEvents; i++) {
+        if (g_eventUnlocked[i] && g_eventRank[i] > best)
+            best = g_eventRank[i];
+    }
+    for (int i = 0; i < kNumEvents; i++) {
+        if (Func_1E1A0(best, record, i)) {
+            CgsID id = g_events[i];
+            if (id < kNumEventGroups)
+                id = g_eventGroups[id][0];
+            if (region == GetTrackRegion(FindVariantIdx(GetEventTrack(id))))
+                return true;
+        }
     }
     return false;
 }

@@ -26,7 +26,8 @@ int FindEvent(CgsID id) { g_fp(); return (int)id; }
 void *volatile g_pinFindEvent = (void *)(int (*)(CgsID))&FindEvent;
 int FindVehicleIndex(CgsID id) { g_fp(); return (int)id + 1; }
 PIN_FUNC(FindVehicleIndex);
-void *volatile harness_escape[] = { &g_vehicleDb, &g_fe_463C08, g_goalDoneCopy };
+extern int g_numGoalsDone;
+void *volatile harness_escape[] = { &g_vehicleDb, &g_fe_463C08, g_goalDoneCopy, &g_numGoalsDone };
 void AddClamped(SProfileRecord *record, int amount);
 void UpdateCupFlags();
 bool AllGoalsDoneFor(int key);
@@ -71,7 +72,7 @@ int FindTrackIndex(CgsID id)
     return -1;
 }
 PIN_FUNC(FindTrackIndex);
-// 0x1CBC0 (car=EAX, record=ECX), 0x1D1D0 (record=EDX, goal=EDI)
+// 0x1CBC0 (car=EAX, record=ECX)
 bool IsCarEarned(const SProfileRecord *record, int car)
 {
     g_sink = car;
@@ -79,25 +80,12 @@ bool IsCarEarned(const SProfileRecord *record, int car)
     g_fp();
     return g_sink != 0;
 }
-void __fastcall Touch(int a, const SProfileRecord *b) { g_sink = a + b->carA; g_fp(); }
-PIN_FUNC(Touch);
-volatile int g_s3;
-bool IsGoalDone(const SProfileRecord *record, int goal)
-{
-    int x = g_s3;
-    Touch(x, record);
-    g_sink = goal + x;
-    g_s3 = goal;
-    return g_sink != 0;
-}
 
 bool g_profileGoalsCopy[20];
 int  g_profileCount1B8, g_profileScore;
 void __fastcall FSink2(int a, bool *b) { g_sink = a; g_s6 = (int)b; g_fp(); }
 PIN_FUNC(FSink2);
-void Profile_1B3A0(bool *list) { FSink2(g_s5, list); }
 void Profile_1AF70(SProfileRecord *r) { FSink2(g_s4, (bool *)r); }
-void Profile_1B2B0(bool *dst) { FSink2(g_s6, dst); }
 void __stdcall Profile_1C340(SProfileRecord *r) { g_s4 = (int)r; g_fp(); }
 PIN_FUNC(Profile_1C340);
 void __stdcall Profile_1D4C0(SProfileRecord *r) { g_s5 = (int)r; g_fp(); }
@@ -107,7 +95,6 @@ void Profile_1DE50(SProfileRecord *r) { g_fp(); g_s5 = r->carA; g_s6 = r->carB; 
 void Profile_1D090(SProfileRecord *r) { g_s6 = r->carB; g_fp(); }
 void __stdcall Profile_1C9D0(SProfileRecord *r) { g_s6 = (int)r; g_fp(); }
 PIN_FUNC(Profile_1C9D0);
-void Profile_1CF50(SProfileRecord *r) { g_fp(); g_s6 = r->carA + 1; g_s4 = r->carB + 2; }
 
 extern "C" __declspec(naked) void _CIpow()
 {
@@ -143,20 +130,36 @@ volatile CgsID g_out;
 
 int Func_1E050() { g_fp(); return g_s4; }
 PIN_FUNC(Func_1E050);
-struct CSlotCheck { bool Check(int slot, bool flag, int skip, SProfileRecord *record); };
-CSlotCheck g_slotCheck;
-bool CSlotCheck::Check(int slot, bool flag, int skip, SProfileRecord *record)
+bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event)
 {
-    CONV_STACK(slot);
-    g_s4 = flag;
+    CONV_STACK(profile);
+    CONV_STACK(event);
+    g_s4 = 1 << best;
     g_fp();
-    g_fp();
-    g_s5 = (int)record + skip;
-    g_fp();
-    g_s6 = (int)record - skip;
-    g_s4 = (int)record;
-    return g_s4 != 0;
+    return g_s4 == (int)profile + event;
 }
+bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x)
+{
+    g_fp();
+    g_s5 = (int)profile + entry + x;
+    return g_s5 != 0;
+}
+PIN_FUNC(Func_1E2B0);
+char IsInRegion(int entry, int region)
+{
+    CONV_STACK(region);
+    g_s6 = entry;
+    g_fp();
+    return (char)(g_s5 == region);
+}
+CgsID GetEventTrack(CgsID event) { g_fp(); return event + 1; }
+int GetTrackRegion(int index) { g_s4 = index; g_fp(); return g_s5; }
+bool g_44D127, g_44D128, g_44D129;
+int g_44D14C;
+extern const int g_goalTypes[20] = { 1 };
+extern const int g_goalTargets[20] = { 2 };
+extern const CgsID g_vehicleIds[kNumVehicleIds] = { 3 };
+extern const signed char g_eventRank[kNumEvents] = { 5 };
 void WINAPI GetSystemTime(SYSTEMTIME *t)
 {
     const void *volatile esc = t;
