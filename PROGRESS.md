@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batch p69_rend** (Sonnet, 6 fresh render functions).
+- **Batch p70_veh** (Sonnet, 6 fresh vehicle functions).
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
 
 ## Next
@@ -64,6 +64,11 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Open backlog
 
 These were carried over from the wave and consolidation notes. They haven't been re-verified since; check each one before doing the work, because a later batch may already have done it.
+
+**Split audit** (integrate's tu_split range check, 2026-10-04):
+- 6 annotated functions lie outside their file's tu_split range: pad.cpp 0x1B57A0 and 0x1B57E0; C_vt_003AB528 0xEF060; widgets_006 0xE2880 and 0xE2A60; score_004 0x199350.
+- src/core/random.cpp and src/core/vec4.cpp aren't TUs in tu_split.csv.
+- For each, decide whether the split or the file is wrong before the final link; the .text order follows the object files.
 
 **Escalation queue** (`build/escalation_queue.txt`):
 - Stand-in conventions in frontend online: Setup 0xD0150, SkipBlockHeader and SetupTextBox 0x1C2790 (p37_fe), plus esc10's remaining kinds (see build/reports/esc10.txt).
@@ -164,6 +169,9 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batch p69_rend (Sonnet, 55 calls): 4 of 6.** 0x2FFE0, 0x3FE10 CopyViewBlock, 0x2F260 and 0x1C1670 matched.
+  - The agent put 0x3FE10 in a new file so that its caller 0x405F0 kept matching. Folded back into water.cpp (its tu_split range), so 0x405F0 is now NONMATCHING. The game's caller ignores the leaf's clobber set (it keeps the pointer in EBP); this is recorded as an open question in ltcg-conventions.md, alongside the container constructors.
+  - integrate now warns when an annotated function lies outside its file's tu_split range, or when a file isn't a TU at all. The first audit found 6 such functions and 2 such files (see Backlog).
 - **Batch p68_veh (Sonnet, 49 calls): 5 of 6.** 0x112170, 0x10FC50, 0x10E580, 0x11A720 LookAt and 0x11C720 matched (surfaces 9/9). 0x119C00 differs in one lea base/index swap (permuter).
 - **The new signature check caught a real bug on its first run.** LookAt 0x11A720 was defined as `CMatrix LookAt(fwd, up)` but declared and stubbed in traffic as `void LookAt(CMatrix *out, fwd, up)`, a different decorated name that would have been unresolved in the final link. It's unified on the CMatrix form, with no loss in C_vt_003B1188 10/14, traffic_001 4/7 or surfaces 9/9. A whole-tree scan (build/sigscan.py) found no other real cases; the rest are harness-local helpers and legitimate overloads.
 - **Fresh mid-size functions beat retries:** p66 and p67 matched 8 of 12 at about 46 calls each, against 1 of 12 for the constant-register retries.

@@ -48,6 +48,32 @@ if os.path.exists(bj):
             m += "NONMATCHING" not in mm.group(1)
     print(f"batch {name}: {m} annotated as matching / {a} annotated / {len(vas)} assigned")
 
+# File boundaries are the original object files (config/tu_split.csv), and the final link's .text order follows
+# them. p69_rend moved 0x3FE10 into a new src file to dodge an LTCG effect in its harness; flag any annotated
+# function whose VA lies outside its own file's split range.
+import csv as _csv
+_ranges = {}
+for _r in _csv.reader(open(os.path.join(ROOT, "config", "tu_split.csv"), encoding="utf-8", errors="replace")):
+    if len(_r) > 3 and _r[1].startswith("src/"):
+        try:
+            _ranges.setdefault(_r[1], []).append((int(_r[2], 16), int(_r[3], 16)))
+        except ValueError:
+            pass
+for _f in subprocess.run(["git", "status", "--porcelain", "--", "src"], cwd=ROOT, capture_output=True,
+                         text=True).stdout.splitlines():
+    _p = _f[3:].strip().replace("\\", "/")
+    if not _p.endswith(".cpp") or not os.path.exists(os.path.join(ROOT, _p)):
+        continue
+    _txt = open(os.path.join(ROOT, _p), encoding="utf-8", errors="replace").read()
+    for _m in re.finditer(r"//\s*FUNCTION:\s*0x([0-9a-fA-F]+)", _txt):
+        _va = int(_m.group(1), 16)
+        if _p not in _ranges:
+            print(f"WARNING: {_p} is not a TU in config/tu_split.csv (new file outside the object-file split?)")
+            break
+        if not any(lo <= _va < hi for lo, hi in _ranges[_p]):
+            print(f"WARNING: {_p} defines {_va:#x}, outside its tu_split range(s) "
+                  + ", ".join(f"{lo:#x}-{hi:#x}" for lo, hi in _ranges[_p]))
+
 # Truncated files: an agent's failed shell redirect emptied src/frontend/widgets/C_vt_003AB490.cpp (p44_hot) and
 # the TU silently dropped out of progress ("no harness result"). Flag any tracked src/harness/include file that is
 # now empty or lost more than half its lines against HEAD.
