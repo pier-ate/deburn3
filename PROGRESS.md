@@ -43,6 +43,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`). The reboot stopped batch 7; batch 8 resumes from summary.csv.
+- **Escalation esc15 (Opus)** on about 15 functions whose bodies already match but whose callee stand-ins can't reproduce the original's register convention (lone this=EBX, a direct ESI/EDI input, this=EDX; d3d8ltcg callees taking the resource in ECX, tested by linking the real d3d8ltcg.lib). It may also unblock EntityMgr_Prepare 0x1AE340.
 - **Batches p46_hot and p47_hot** (Sonnet, 6 functions each). Both are undecompiled neighbours of functions that are lost in the whole-program link (`tools/hotlist.py`, size ≤0x400).
 
 ## Next
