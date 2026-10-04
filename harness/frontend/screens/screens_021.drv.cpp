@@ -77,7 +77,7 @@ void FormatGoalText(int goal, int mode, UTF16 *out)
 }
 
 // 0xC9240 SetText: this=ECX, style=EAX, text on the stack (ret 4); reaches an aligned frame.
-void C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool C_vt_003AB490::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
     g_ssSink[3] = style;
@@ -85,10 +85,11 @@ void C_vt_003AB490::SetText(int style, const unsigned short *text)
     W4A_NEEDS_ALIGNED();
     g_ssClob();
     g_ssSink[5] = (int)text;
+    return true;
 }
 
 // 0xD3AF0 Refresh: this=EDI; reaches an aligned frame.
-void C_vt_003AB4A0::Refresh()
+bool C_vt_003AB4A0::Refresh()
 {
     W4A_NEEDS_ALIGNED();
     volatile int *p = &g_ssSink[g_ssSink[6]];
@@ -96,6 +97,7 @@ void C_vt_003AB4A0::Refresh()
     p[0] = (int)m_0c;
     g_ssClob();
     p[1] = (int)m_10;
+    return true;
 }
 
 // 0x82010: this=ESI, caller-pop.

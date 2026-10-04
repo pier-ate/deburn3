@@ -61,12 +61,13 @@ PIN_FUNC(OnlFast);
 
 #ifdef ONL_WIDGETS
 // 0xC9240 C_vt_003AB490::SetText: this=ECX, style=EAX, text on the stack, ret 4.
-void C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool C_vt_003AB490::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
     g_onlSink[0] = style;
     ((COnlPinned *)this)->Touch();
     g_onlSink[1] = (int)text;
+    return true;
 }
 
 // 0xB9620 C_vt_003AB4F0::Open: this and mode on the stack, ret 8.
@@ -93,7 +94,7 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
 }
 
 // 0xD3AF0 C_vt_003AB4A0::Refresh: this=EDI (kept), calls out.
-void C_vt_003AB4A0::Refresh()
+bool C_vt_003AB4A0::Refresh()
 {
     char *p = (char *)this;
     g_onlClob();
@@ -102,6 +103,7 @@ void C_vt_003AB4A0::Refresh()
         g_onlSink[4] += p[i];
     }
     g_onlSink[5] = p[5];
+    return true;
 }
 #endif
 

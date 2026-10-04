@@ -16,7 +16,7 @@ CTextBank *g_textBank;
 void *volatile g_escape006[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase, &g_feFlag_55927D };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4; calls out.
-void C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool C_vt_003AB490::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
     ALIGN_NEED();
@@ -24,6 +24,7 @@ void C_vt_003AB490::SetText(int style, const unsigned short *text)
     g_feSink[5] = (int)this;
     g_feClob1();
     g_feSink[4] = (int)text;
+    return true;
 }
 
 static void __fastcall FastSink(int a, int b) { g_feSink[6] = a + b; g_feClob2(); }
@@ -41,7 +42,7 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
 }
 
 // 0xD3AF0: this=EDI (kept), plain ret.
-void C_vt_003AB4A0::Refresh()
+bool C_vt_003AB4A0::Refresh()
 {
     ALIGN_NEED();
     int *p = (int *)this;
@@ -52,6 +53,7 @@ void C_vt_003AB4A0::Refresh()
         g_feClob1();
         g_feSink[13] = p[i];
     }
+    return true;
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry()

@@ -74,7 +74,7 @@ static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
 // FUNCTION: 0x000d3af0 (NONMATCHING only the final `mov al,1`: the game returns bool, the shared declaration is void (7 harness stand-ins define it as void); everything else matches)
 // Builds the widget: a root node, a panel on the widget's layer and one on the text layer, and
 // (unless the lobby loader owns the session) a copy of the first for the shadow.
-void C_vt_003AB4A0::Refresh()
+bool C_vt_003AB4A0::Refresh()
 {
     int layer = m_layer;
     m_active = true;
@@ -103,6 +103,7 @@ void C_vt_003AB4A0::Refresh()
         m_10 = g_feTexDict.Alloc(textLayer, (int)m_18);
         FeCopySprite(m_10, m_0c);
     }
+    return true;
 }
 
 // FUNCTION: 0x000d3e40

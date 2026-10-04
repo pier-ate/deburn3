@@ -47,6 +47,11 @@ MODE_SLOT(28) MODE_SLOT(30) MODE_SLOT(31) MODE_SLOT(32) MODE_SLOT(33) MODE_SLOT(
 MODE_SLOT(36)
 void CModeIface::OnSlot29(CRacer *) { g_ssClob(); }
 int CModeIface::Slot37() { g_ssClob(); return g_ssSink[0]; }
+// Slots 38+ were added to CModeIface by p43_hot (2ab2942); this driver instantiates the vtable, so define them.
+MODE_SLOT(38) MODE_SLOT(39) MODE_SLOT(40) MODE_SLOT(41) MODE_SLOT(42) MODE_SLOT(43) MODE_SLOT(44)
+MODE_SLOT(45) MODE_SLOT(46) MODE_SLOT(47) MODE_SLOT(48) MODE_SLOT(49) MODE_SLOT(50b) MODE_SLOT(51b)
+MODE_SLOT(52) MODE_SLOT(53) MODE_SLOT(54) MODE_SLOT(55) MODE_SLOT(56) MODE_SLOT(57) MODE_SLOT(58)
+void CModeIface::Slot59(int) { g_ssClob(); }
 static CModeIface g_modeObj;
 static char g_sessionStorage[0x200];
 

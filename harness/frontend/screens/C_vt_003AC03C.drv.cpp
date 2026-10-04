@@ -45,7 +45,7 @@ bool C_vt_003AB4F0::Open(int mode)
     return true;
 }
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
-void C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool C_vt_003AB490::SetText(int style, const unsigned short *text)
 {
     ALIGN_NEED();
     CONV_STACK(text);
@@ -53,6 +53,7 @@ void C_vt_003AB490::SetText(int style, const unsigned short *text)
     g_sink[4] = (int)this;
     g_clob();
     g_sink[5] = (int)text;
+    return true;
 }
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall SinkFast(int a, int b) { g_sink[8] = a + b; g_clob2(); }
@@ -67,7 +68,7 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
     g_sink[9] = a + b + (int)this;
 }
 // 0xD3AF0: this=EDI.
-void C_vt_003AB4A0::Refresh()
+bool C_vt_003AB4A0::Refresh()
 {
     ALIGN_NEED();
     volatile int *p = &g_sink[g_sink[6]];
@@ -75,6 +76,7 @@ void C_vt_003AB4A0::Refresh()
     p[0] = (int)m_0c;
     g_clob();
     p[1] = (int)m_10;
+    return true;
 }
 // 0xC9F50: this=ECX.
 void C_vt_003AB4C0::Func_C9F50()

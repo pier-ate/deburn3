@@ -34,23 +34,25 @@ void CActPinned::Touch() { g_actSink[31] = (int)this; g_actClob(); }
 typedef void (CActPinned::*PFN_ActTouch)();
 PFN_ActTouch volatile g_actPinTouch = &CActPinned::Touch;
 
-void C_vt_003AB490::SetText(int style, const unsigned short *text)
+bool C_vt_003AB490::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
     g_actSink[3] = style;
     g_actSink[4] = (int)this;
     g_actClob();
     g_actSink[5] = (int)text;
+    return true;
 }
 
 // 0xD3AF0: this=EDI.
-void C_vt_003AB4A0::Refresh()
+bool C_vt_003AB4A0::Refresh()
 {
     volatile int *p = &g_actSink[g_actSink[6]];
     g_actClob();
     p[0] = (int)m_0c;
     g_actClob();
     p[1] = (int)m_10;
+    return true;
 }
 
 // 0xD4700: this, a, b on the stack, c=EDX, ret 0xC.

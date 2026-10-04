@@ -41,7 +41,7 @@ class C_vt_003AB490 : public CFeWidget       // size <= 0x2c
 {
     DECLARE_WIDGET_METHODS
 public:
-    void SetText(int style, const unsigned short *text);   // 0xC9240 (this ECX, style EAX)
+    bool SetText(int style, const unsigned short *text);   // 0xC9240 (returns true: mov al,1) (this ECX, style EAX)
 
     struct CFeSpriteDef *m_0c;          // +0x0C (layer + 1)
     struct CFeSpriteDef *m_10;          // +0x10
@@ -55,7 +55,7 @@ class C_vt_003AB4A0 : public CFeWidget       // size <= 0x1c
 {
     DECLARE_WIDGET_METHODS
 public:
-    void Refresh();                                         // 0xD3AF0 (this EDI)
+    bool Refresh();                                         // 0xD3AF0 (returns true: mov al,1) (this EDI)
 
     struct CFeSpriteDef *m_0c;          // +0x0C
     struct CFeSpriteDef *m_10;          // +0x10 (layer + 1)

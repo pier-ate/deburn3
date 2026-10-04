@@ -70,6 +70,14 @@ num = subprocess.run(["git", "diff", "--numstat", "HEAD", "--", "include", "harn
 risky = [l.split("\t")[2] for l in num.splitlines()
          if (l.split("\t")[1] not in ("0", "-") and l.split("\t")[2].endswith(".h"))
          or (l.split("\t")[2].startswith("src/") and l.split("\t")[2].endswith(".cpp"))]
+# an added `virtual` is an addition that still breaks other TUs: every driver that instantiates the class's vtable
+# needs the new slots (p43_hot's CModeIface Slot38+ left C_vt_003ABE6C with 22 unresolved externals)
+for l in num.splitlines():
+    path = l.split("\t")[2]
+    if path.endswith(".h") and path not in risky:
+        d = subprocess.run(["git", "diff", "HEAD", "--", path], cwd=ROOT, capture_output=True, text=True).stdout
+        if re.search(r"^\+(?!\+).*\bvirtual\b", d, re.M):
+            risky.append(path)
 if risky:
     names = {os.path.basename(h) for h in risky}
     own = {r["tu"][4:] for r in json.load(open(bj))} if os.path.exists(bj) else set()
