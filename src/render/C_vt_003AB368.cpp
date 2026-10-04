@@ -171,3 +171,21 @@ CVec2 g_boostFlameSize;                                  // 0x003fcaa0  TODO: in
 extern float g_breakerRandScale;
 float g_breakerRandScale;                                // 0x0054f46c
 // ==== end datadefs ====
+
+// FUNCTION: 0x0004d990 (NONMATCHING convention/ret/copy match but the original has an `and esp,-8` esp-based frame with CVec2 temporaries stored via [esp+4]/[esp+8], mine is an EBP frame with the whole struct built in locals and ECX/EDX swapped onto topLeft/size; tried: plain fields, named CVec2 a/c/e locals, a+c, three parameter orders)
+// UV rectangle from texel coordinates: uv0 = topLeft / texSize, uv1 = uv0 + size / texSize, uv2/uv3 the
+// other two corners (the 2D library's corner order). Returned through the hidden slot.
+CUVRect MakeUVRect(const CVec2 &texSize, const CVec2 &size, const CVec2 &topLeft)
+{
+    float sx = 1.0f / texSize.x;
+    float sy = 1.0f / texSize.y;
+    CVec2 a(topLeft.x * sx, topLeft.y * sy);
+    CVec2 c(size.x * sx, size.y * sy);
+    CVec2 e = a + c;
+    CUVRect r;
+    r.uv0 = a;
+    r.uv1 = e;
+    r.uv2 = CVec2(e.x, a.y);
+    r.uv3 = CVec2(a.x, e.y);
+    return r;
+}

@@ -208,7 +208,11 @@ struct CUVRect                          // 0x20 bytes
     CVec2 uv3;                          // +0x18 bottom-left
 
     CUVRect(const CVec2 &texSize, const CVec2 &topLeft, const CVec2 &size);
+    CUVRect() {}
 };
+// 0x4D990 as the game compiled it: cdecl, hidden return slot first (the caller pushes the static's address),
+// topLeft on the stack, texSize=ECX, size=EDX.
+CUVRect MakeUVRect(const CVec2 &texSize, const CVec2 &size, const CVec2 &topLeft);
 
 // Decimal formatting is IntToWStr (0x001B2EF0, include/cg1/wstring.h; was FormatNumber here).
 

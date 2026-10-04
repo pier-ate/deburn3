@@ -122,11 +122,24 @@ static __declspec(noinline) void CallB(SUiState *state, SUiView *view)
     UpdateUiList(state, view);
     g_fp();
 }
+// 0x1C0D20 is called from an aligned frame (UiItemDrawLeaf holds CVec2/CVec4 locals).
+static __declspec(noinline) void StripCaller()
+{
+    CVec2 fe_s(5.0f, 6.0f);
+    g_esc = &fe_s;
+    BuildUiStrip((const SUiSegment *)g_esc, (CVec2 *)g_esc, 2, (CVec2 *)g_esc, g_frameStep);
+    g_fp();
+}
 extern "C" __declspec(dllexport) void HarnessEntry(int which, SUiState *state, SUiView *view)
 {
     CVec2 fe_v(1.0f, 2.0f);
     g_esc = &fe_v;
-    if (which == 2) {
+    if (which == 3) {
+        StripCaller();
+    } else if (which == 4) {
+        ALIGN_PROVIDER();
+        UiListExtent(view->m_list, (CVec2 *)g_esc);
+    } else if (which == 2) {
         ALIGN_PROVIDER();
         DrawUiItem(state, view, (SUiItem *)g_esc, g_sink, g_esc, g_sink, g_sink);
     } else if (which)

@@ -6,6 +6,7 @@
 CBoostBarWidget g_boostWidgets[2];      // 0x003FD550, 0x003FE6A0
 CBoostBarWidget *g_widget = &g_boostWidgets[0];
 float g_dt;
+void *volatile g_esc;
 bool g_fadeIn;
 int g_a, g_b;
 
@@ -53,6 +54,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_boostWidgets[1].m_flames.Reset();
     g_sc[0] = SinCosVec(g_ang[0]);
     g_sc[1] = SinCosVec2(g_ang[0], g_ang[1]);
+    // 0x266790 builds the button UV rectangle (0x4D990)
+    { CVec2 tex(1.0f, 1.0f), at(g_dt, g_dt); static CUVRect r = MakeUVRect(tex, g_piv, at); g_esc = &r; }
     CHudWidget *w = g_widget;
     w->Update(g_dt);
     w->SetFade(g_dt, g_fadeIn, g_a, g_b);

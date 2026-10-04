@@ -56,15 +56,6 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 }
 PIN_FUNC(RwXbDrawWithState);
 
-// 0x1C82E0: mode=ESI
-static int g_modeTab[8];
-void Set2DMode(int mode)
-{
-    g_hook();
-    g_sink = mode;
-    g_hook();
-    g_modeTab[mode] = 0;
-}
 // 0x1C63A0: acc=EAX, rec=ESI
 static volatile int g_ret;
 int Step2DPool(int acc, CFeHeapLayer *rec)
@@ -142,6 +133,8 @@ PIN_FUNC(InitSpriteView);
 void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + (int)ctx; g_hook(); }
 CFeCamera g_feCamera;
 int g_2dState;
+int g_2dMode, g_2dModeTab0[8], g_2dModeTab1[8], g_2dModeTab2[8], g_2dModeTab3[8];
+int g_rsQueuedTab[256], g_rsValueTab[256];
 CVec2 g_2dCorners[508], g_2dUVs[508];
 static void (*volatile g_primHook)();
 int g_rsQueued, g_rsCount, g_rsList[64], g_rsValue;
@@ -181,6 +174,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 14: g_feCamera.Setup(spr, v2, v2 + 2, col, v2 + 1); break;
     case 15: GradientAligned(col, spr, v2, col + 1, count); break;
     case 16: view->Reset(); break;
+    case 17: g_feCamera.SetupScaled(spr, v2 + 2, col, v2, v2 + 3, v2 + 1); break;
+    case 18: Set2DMode(count); break;
+    case 19: Draw2DTriangles(count, col, v2, v2 + 1, v2 + 2); break;
     case 13: Set2DPrimitive(count); break;
     case 11: spr->SetupScaledRect(v2, v2 + 1, v2 + 2, (int)x, (int)y, count); break;
     }

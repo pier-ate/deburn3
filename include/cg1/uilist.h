@@ -39,4 +39,19 @@ void UiItemSplit(SUiItem *item, SUiItem *out1, SUiItem *out2);                  
 // 0x1C0790 (cdecl, reached through a pointer)
 void UpdateUiList(SUiState *state, SUiView *view);
 
+// 0x1C0430 (render2d_004; placeholder names): a line segment record of the draw list, 0x30 bytes.
+struct SUiSegment
+{
+    float x, y;                         // +0x00 start
+    float dx, dy;                       // +0x08 direction
+    float pad10[4];                     // +0x10
+    float v;                            // +0x20 texture coordinate along the line
+    float pad24[3];                     // +0x24
+};
+// Builds `count` thick-line quads' two vertex pairs: corners (4 floats per segment) and uvs, offset by
+// +/- the unit normal * thickness / 2. segs=EAX, corners=ECX, thickness=XMM3, count and uvs on the stack.
+void BuildUiStrip(const SUiSegment *segs, CVec2 *corners, int count, CVec2 *uvs, float thickness);
+// 0x1C0680: bounds (max - min) of the four points of every item in the list; list=EDX, out on the stack.
+void UiListExtent(const SUiItemList *list, CVec2 *out);
+
 #endif

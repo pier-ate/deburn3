@@ -31,6 +31,10 @@ struct CFeCamera                        // 0x4D41D8
     // 0x1C57C0: this=ESI, out=EAX, size=ECX, pivot=EDI, anchor and colour on the stack (ret 8).
     // Fills `out` as a sprite at anchor - pivot * size, drawn by 0x1C59A0.
     void Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot);
+    // 0x1C58A0 (render2d_006; placeholder name): Setup plus scale/size at +0x28; size=ECX, scale=EDI, pivot=EBX,
+    // out/anchor/colour on the stack (ret 0xC).
+    void SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *size, const CVec2 *scale,
+                     const CVec2 *pivot);
 };
 extern CFeCamera g_feCamera;            // 0x004D41D8
 

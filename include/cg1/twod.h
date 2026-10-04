@@ -68,4 +68,8 @@ unsigned Pack2DColour(const CVec4 *c);                              // 0x001C692
 void __fastcall InitSpriteView(int totalSize, int nodeCount, CSpriteView *view, int numPools, int layers,
                                void *mem);
 
+void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, const CVec2 *uvs);   // 0x001C81C0 (tris=EAX, colour=ECX)
+
+void Set2DMode(int mode);                                          // 0x001C82E0 (mode=ESI)
+
 #endif

@@ -35,6 +35,30 @@ void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor,
     out->draw = DrawFeCameraSprite;
 }
 
+// FUNCTION: 0x001c58a0 (NONMATCHING same cause as Setup 0x1C57C0: the original divides w/w as divss xmm0,xmm2 (copy as divisor) and the +0x28/+0x2C ratio loads scale before size via EDI/ECX; mine divides into xmm2 and loads pivot/size operands in swapped order; tried: stack pins for out/anchor/colour, decl order, ratio local vs inline)
+// Camera text backdrop: like Setup, but the sprite also keeps scale / size at +0x28 and a flag byte 1.
+// this=ESI, size=ECX, scale=EDI, pivot=EBX, out/anchor/colour on the stack (ret 0xC); `and esp,-16` frame.
+void CFeCamera::SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *size,
+                            const CVec2 *scale, const CVec2 *pivot)
+{
+    CONV_STACK(out);
+    CONV_STACK(anchor);
+    CONV_STACK(colour);
+    const SFeViewport *vp = m_fixed ? 0 : &m_views[m_cur];
+    float w = (float)vp->width;
+    float h = (float)vp->height;
+    out->invSize = CVec2(w / w, h / h);
+    *(const CFeCamera **)&out->m_30 = this;        // +0x30 owner (the union's first bytes)
+    *((unsigned char *)out + 0x34) = 1;
+    CVec2 ratio(scale->x / size->x, scale->y / size->y);
+    *(CVec2 *)&out->m_28 = ratio;
+    CVec2 scaled = *pivot * *size;
+    out->pos = *anchor - scaled;
+    out->size = *size;
+    out->colour = *colour;
+    out->draw = DrawFeCameraSprite;
+}
+
 // FUNCTION: 0x001c5f40
 // A scaled rectangle whose "inverse size" slots carry two packed colours (c0 and c1, scaled by 255).
 void __fastcall SetupGradientRect(const CVec4 *c0, CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot,
@@ -449,4 +473,109 @@ void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *ori
             v[3].uv.x = v[2].uv.x; v[3].uv.y = v[0].uv.y; v[3].colour = argb;
         }
     }
+}
+
+// The 2D mode tables (placeholder names) and the queued render-state arrays Set2DMode and Set2DPrimitive feed
+// (one array each in the game, indexed by render-state id).
+extern int g_2dMode;                    // 0x004A1B5C
+extern int g_2dModeTab0[];              // 0x004A1A90
+extern int g_2dModeTab1[];              // 0x004A1AB0
+extern int g_2dModeTab2[];              // 0x004A1B00
+extern int g_2dModeTab3[];              // 0x004A1B34
+extern int g_rsQueuedTab[];             // 0x0075DB80 + id * 4
+extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
+
+// FUNCTION: 0x001c82e0
+// Selects 2D mode (esi = mode): queues render states 0x3E, 0x3F, 0x4A and 0x43 with the mode's table values.
+void Set2DMode(int mode)
+{
+    if (mode != g_2dMode) {
+        if (g_2dBatchCount > 0)
+            Flush2D();
+        int v0 = g_2dModeTab0[mode];
+        if (!g_rsQueuedTab[0x3E]) {
+            g_rsList[g_rsCount] = 0x3E;
+            g_rsQueuedTab[0x3E] = 1;
+            g_rsCount++;
+        }
+        g_rsValueTab[0x3E] = v0;
+        int v1 = g_2dModeTab1[mode];
+        if (!g_rsQueuedTab[0x3F]) {
+            g_rsList[g_rsCount] = 0x3F;
+            g_rsQueuedTab[0x3F] = 1;
+            g_rsCount++;
+        }
+        g_rsValueTab[0x3F] = v1;
+        int v2 = g_2dModeTab2[mode];
+        if (!g_rsQueuedTab[0x4A]) {
+            g_rsList[g_rsCount] = 0x4A;
+            g_rsQueuedTab[0x4A] = 1;
+            g_rsCount++;
+        }
+        g_rsValueTab[0x4A] = v2;
+        int v3 = g_2dModeTab3[mode];
+        if (!g_rsQueuedTab[0x43]) {
+            g_rsList[g_rsCount] = 0x43;
+            g_rsQueuedTab[0x43] = 1;
+            g_rsCount++;
+        }
+        g_rsValueTab[0x43] = v3;
+
+        g_2dMode = mode;
+    }
+}
+
+// Unsigned minimum as an inline-asm helper (operands in memory, as the original's spilled locals show).
+static __forceinline unsigned MinU(unsigned a, unsigned b)
+{
+    unsigned r;
+    __asm {
+        mov eax, a
+        mov ebx, eax
+        sub eax, b
+        cmova ebx, b
+        mov r, ebx
+    }
+    return r;
+}
+
+// FUNCTION: 0x001c81c0 (NONMATCHING only register allocation/schedule: the original keeps the batch count in ESI, the loop end in EDX and a temp in EBX, mine rotates them (EDX/EBX/ESI) and advances v before uvs; tried: ternary min, __forceinline MinU C, asm MinU (matches the cmova/spill shape), for vs do-while, increment orders)
+// Queues `tris` triangles (3 * tris vertices): position = origin + pts[i], uv = uvs[i], one packed colour;
+// the batch is flushed when its 255-vertex buffer fills. eax=tris, ecx=colour, the rest on the stack.
+void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, const CVec2 *uvs)
+{
+    CONV_STACK(origin);
+    CONV_STACK(pts);
+    CONV_STACK(uvs);
+    int remaining = tris * 3;
+    if (g_2dState == 2)
+        return;
+    unsigned argb = Pack2DColour(colour);
+    Set2DPrimitive(6);
+    unsigned used = g_2dBatchCount;
+    if (used > 0 && used > 0xFD) {
+        Flush2D();
+        used = g_2dBatchCount;
+    }
+    int n = MinU(remaining, 255 - used);
+    do {
+        if (used >= 255) {
+            Flush2D();
+            n = MinU(remaining, 255);
+            used = 0;
+        }
+        C2DVertex *v = &g_2dVerts[used];
+        C2DVertex *end = v + n;
+        do {
+            v->pos = *origin + *pts;
+            v->uv = *uvs;
+            v->colour = argb;
+            v++;
+            pts++;
+            uvs++;
+        } while (v < end);
+        used += n;
+        g_2dBatchCount = used;
+        remaining -= n;
+    } while (remaining > 0);
 }

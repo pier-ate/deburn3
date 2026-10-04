@@ -3182,3 +3182,13 @@ address,name,kind,convention,confidence,source,notes
 0x00180650,FxPoints180650,function,custom(eax src; ecx out),low,p72_phys,fills 2-dword SFxPoints from def+0x5C; not decompiled
 0x001807C0,FxWheelEffect,function,stdcall(7 stack dwords),low,p72_phys,per-wheel crash effect; not decompiled
 0x001462B0,FxSoundSub,function,custom(ebx snd; edi car),low,p72_phys,sound-mgr search on g_soundMgr+0x48A0; not decompiled
+0x001C81C0,Draw2DTriangles,function,custom(eax=tris;ecx=colour;stack origin pts uvs),medium,p73_rend,2D triangle batch (prim 6)
+0x001C58A0,CFeCamera::SetupScaled,function,thiscall-custom(esi=this;ecx=size;edi=scale;ebx=pivot;ret 0xC),medium,p73_rend,camera sprite with text scale at +0x28
+0x001C0430,BuildUiStrip,function,custom(eax=segs;ecx=corners;xmm3=thickness),medium,p73_rend,thick line quad corners/uvs
+0x001C0680,UiListExtent,function,custom(edx=list),high,p73_rend,max-min of 4 points per item
+0x0004D990,MakeUVRect,function,cdecl(hidden ret slot; ecx=texSize;edx=size),medium,p73_rend,UV rect from texel coords (not the ctor)
+0x004A1B5C,g_2dMode,data,,medium,p73_rend,current Set2DMode mode
+0x004A1A90,g_2dModeTab0,data,,low,p73_rend,value for rs 3E
+0x004A1AB0,g_2dModeTab1,data,,low,p73_rend,value for rs 3F
+0x004A1B00,g_2dModeTab2,data,,low,p73_rend,value for rs 4A
+0x004A1B34,g_2dModeTab3,data,,low,p73_rend,value for rs 43
