@@ -72,4 +72,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords 
     g_netSession.Func_10C5B0(b);
     ClearRecordSpeed(idx, recs);
     SetPartTarget(g_target, g_vehicle);
+    Func_10ED30((CRecordTable *)&g_netSessionStorage[0], g_vehicle);
 }

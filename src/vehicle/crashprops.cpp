@@ -125,3 +125,32 @@ void Func_10E580(int index, ICrashSlotOwner *owner, CRecordTable *table)
     else
         m->b8 = false;
 }
+
+// The car fields 0x10ED30 reads.
+struct SBreakCar
+{
+    char       pad000[0x160];
+    CVec4      m_160;               // +0x160 position
+    char       pad170[0x194 - 0x170];
+    float      m_194;               // +0x194
+    char       pad198[0xCC4 - 0x198];
+    CPartState *m_partState;        // +0xCC4
+    char       padCC8[0x116C - 0xCC8];
+    float      m_116C;              // +0x116C
+};
+
+// FUNCTION: 0x0010ed30
+void Func_10ED30(CRecordTable *table, CVehicle *car)
+{
+    SBreakCar *c = (SBreakCar *)car;
+    if (c->m_partState->m_flags & 0x10)
+        return;
+    float v = c->m_194;
+    CVec4 pos = c->m_160;
+    if (c->m_116C - pos.y > 30.0f) {
+        table->m_rng.Int();
+        float r = (float)(unsigned)table->m_rng.a * g_breakerRandScale;
+        if ((v - 8000.0f) * (1.0f / 17000.0f) > r)
+            SetPartTarget((const CPartVec3 *)&pos, car);
+    }
+}

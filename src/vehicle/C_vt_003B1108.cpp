@@ -7,6 +7,8 @@
 #include "vehicle/netsnapshot.h"
 #include "game/eventrequest.h"
 #include "render/water.h"
+#include "core/maths.h"
+#include "traffic/carview.h"
 
 extern char g_contactLock;              // 0x00478A30
 
@@ -141,3 +143,54 @@ void Func_10A960(CPlayerCar *car)
     car->m_C0 = car->m_matrix->row[2];
     car->ZeroForces();
 }
+
+// FUNCTION: 0x00107fd0 (NONMATCHING frame: the game shares the four projection slots with the MinF/MaxF asm spill slots (frame 0x10, a0/b1/b0/a1 at +0/+4/+8/+C); ours allocates fresh slots for the asm temps (frame 0x20); conventions match; tried: local decl orders, stand-in operand order)
+bool Func_107FD0(const CVec4 *axis, const CMatrix *a, const CMatrix *b, float *overlap)
+{
+    float a0, b1, b0, a1;
+    Func_107E90(a, axis, &a0, &a1);
+    Func_107E90(b, axis, &b0, &b1);
+    if (a0 > b1 || b0 > a1)
+        return true;
+    *overlap = MinF(a1, b1) - MaxF(a0, b0);
+    return false;
+}
+
+// FUNCTION: 0x00108f90
+void Mat3Transpose(CMat3 *m)
+{
+    CVec4 r0 = m->row[0];
+    CVec4 r1 = m->row[1];
+    CVec4 r2 = m->row[2];
+    m->row[0].y = r1.x;
+    m->row[0].z = r2.x;
+    m->row[1].x = r0.y;
+    m->row[1].z = r2.y;
+    m->row[2].x = r0.z;
+    m->row[2].y = r1.z;
+}
+
+// Both transforms and the matrix product are called out of line here (the header copies are COMDAT).
+#pragma inline_depth(0)
+// The returned temporary is read through the address the callee returns in EAX.
+#define AddrOf(e) (&(const CVec4 &)(e))
+// FUNCTION: 0x00108ef0 (NONMATCHING only the stand-in side differs: body matches the game apart from instruction scheduling of the product copy and the ECX/EDX loads, caused by the 0x1084E0 stand-in keeping `c` (ECX) on the stack; the real callee has not been decompiled; tried: CMatrix operator= vs __m128 rows, AddrOf for the EAX read, 4 stand-in shapes)
+bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const CMatrix *m, int c, const CMatrix *p4, const void *s1)
+{
+    // CVec4/CMatrix assignment would be out of line under inline_depth(0): copy the rows as __m128.
+    const CMatrix &t = *m * *a;
+    CMatrix prod;
+    ((__m128 *)&prod)[0] = ((const __m128 *)&t)[0];
+    ((__m128 *)&prod)[1] = ((const __m128 *)&t)[1];
+    ((__m128 *)&prod)[2] = ((const __m128 *)&t)[2];
+    ((__m128 *)&prod)[3] = ((const __m128 *)&t)[3];
+    bool hit = Func_1084E0(&prod, c, b, s1, pt, dir);
+    if (pt) {
+        *(__m128 *)pt = *(const __m128 *)AddrOf(TransformPoint(*p4, *pt));
+    }
+    if (dir) {
+        *(__m128 *)dir = *(const __m128 *)AddrOf(TransformDirection(*p4, *dir));
+    }
+    return hit;
+}
+#pragma inline_depth()

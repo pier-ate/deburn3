@@ -22,7 +22,9 @@ int g_60EA24;                               // 0x0060EA24
 float g_audio3EBFD0 = 1.0f;                 // 0x003EBFD0
 void *volatile harness_escape_pcr[] = { &g_netStampLead8, &g_netClockFlag, &g_60EA24, &g_audio3EBFD0 };
 bool (*volatile g_contactCb)(CMeshItem *, CVtCar *) = PlayerContactCallback;     // virtual/callback (0x11BBE0)
+char g_racers[0x27E0 * 2];                  // 0x0073A1D0
 int g_pcSink;
+int g_tuneSink;
 CMatrix g_lookOut;
 static __declspec(noinline) void LookCalls() { g_lookOut = LookAt(g_va, g_vb); }
 
@@ -32,7 +34,10 @@ typedef void (CVehicle::*PFN_vii)(int, int);
 PIN_METHOD(CVehicle, MarkRacerFlag, PFN_v);
 PIN_METHOD(CVehicle, Func_118E30, PFN_vii);
 PIN_METHOD(CVehicle, ClearTarget, PFN_v);
+PIN_FUNC(AcquireTuning);
 PIN_METHOD(CVehicle, Func_119C00, PFN_v);
+typedef bool (CVehicle::*PFN_irs)(void *);
+PIN_METHOD(CVehicle, InitRacerSlot, PFN_irs);
 
 extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CListCursor *cursor, int n)
 {
@@ -55,5 +60,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CListCursor *c
     car->ResetNetState();                  // 0x110295: mov eax,esi; call 0x117730
     car->Func_11C720();
     LookCalls();
+    g_tuneSink += (int)AcquireTuning((CVehicleTuning *)&g_tuningBank, car);   // 0x11A91B
+    car->InitRacerSlot(&g_racers[n]);      // virtual (0x1177B0), pinned below
     car->ClipVelocity();                   // 0x11DA4E: mov eax,ebx; call 0x11F800
 }

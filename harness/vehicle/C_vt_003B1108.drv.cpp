@@ -5,6 +5,7 @@
 #include "vehicle/netsnapshot.h"
 #include "game/eventrequest.h"
 #include "vehicle/playercar.h"
+#include "traffic/carview.h"
 
 char g_contactLock;                         // 0x00478A30
 CWorldStream g_worldStreams[2];             // 0x007397C8
@@ -20,6 +21,13 @@ PIN_METHOD(CVtCar, Reset, PFN_v);
 bool (*volatile g_cb)(CMeshItem *, CVtCar *) = CollectSurfaceCallback;
 CVec4 g_velOut;
 void Func_10A960(CPlayerCar *car);
+int g_sepSink;
+CVec4 *volatile g_pt, *volatile g_dir;
+const CMatrix *volatile g_m1, *volatile g_m2;
+CMat3 *volatile g_mat3;
+float *volatile g_overlapOut;
+const CVec4 *volatile g_axis;
+const CMatrix *volatile g_boxA, *volatile g_boxB;
 void *volatile harness_escape[] = { &g_velOut,  &g_contactLock, &g_worldStreams, &g_session, &g_crashSetup2P };
 
 extern "C" __declspec(dllexport) void HarnessEntry(CVtCar *car, const CMatrix *m, int n, CPlayerCar *pc, const CVec4 *p)
@@ -35,4 +43,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVtCar *car, const CMatrix *m
     Func_106630(pc);
     g_velOut = pc->VelocityAt(p);
     Func_10A960(pc);
+    g_sepSink += Func_107FD0(g_axis, g_boxA, g_boxB, g_overlapOut);   // 0x10869C
+    g_sepSink += Func_108EF0(g_m1, g_pt, g_dir, g_boxA, g_m2, 1, g_boxB, g_m1);   // 0x113A5D
+    Mat3Transpose(g_mat3);                 // 0x10920B
 }

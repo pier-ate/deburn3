@@ -35,3 +35,31 @@ bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
 // 0x40AE0 (ret 4).
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_escape = m; g_clob(3); }
 PIN_FUNC(NormaliseLook);
+
+// 0x107E90 (box=EAX, axis=ECX, two out-pointers on the stack, caller-pop): leaf.
+static float g_pj;
+void Func_107E90(const CMatrix *box, const CVec4 *axis, float *lo, float *hi)
+{
+    CONV_STACK(lo);
+    CONV_STACK(hi);
+    float ax = axis->x;
+    g_pj = ax;
+    *lo = box->row[2].x * ax;
+    *hi = box->row[2].y;
+}
+
+// 0x1084E0 (matrix=EAX, c=ECX, b=EDX, three stack arguments, caller-pop): not decompiled.
+static void __fastcall FSink84E0(int x, int y) { g_s += x ^ y; }
+static void (__fastcall *volatile g_fsink84E0)(int, int) = FSink84E0;
+bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *pt, CVec4 *dir)
+{
+    CONV_STACK(s1);
+    CONV_STACK(pt);
+    CONV_STACK(dir);
+    g_fsink84E0(c, (int)b);
+    g_s = (int)a;
+    g_s <<= c;
+    g_s += (int)s1;
+    g_clob((int)pt + (int)dir);
+    return g_s != 0;
+}

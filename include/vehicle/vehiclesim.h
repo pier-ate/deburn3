@@ -82,6 +82,9 @@ struct CVehicle
     void Func_1239C0();                     // 0x001239C0 (this on the stack, ret 4)
     void Func_123FD0(float dt);             // 0x00123FD0 (this and dt on the stack, ret 8)
     void Func_11FC60(int a, int b);         // 0x0011FC60 (this=ECX, ret 8)
+    // 0x001177B0 (this=ECX, one stack argument, ret 4; virtual slot 6): resets the racer slot state.
+    bool InitRacerSlot(void *racer);
+    void Func_1049A0(void *racer);          // 0x001049A0 (this=ECX, ret 4; virtual)
 };
 
 extern float g_frameTime;               // 0x0060EA1C frame time, seconds (also in debug/entitymgr.h)
@@ -135,5 +138,23 @@ bool PlayerContactCallback(CMeshItem *item, CVtCar *car);
 
 // 0x00122500 (car=ESI): placeholder name.
 void Func_122500(CVehicle *car);
+
+// 0x0011A810 (bank and car on the stack, ret 8): finds or registers the tuning record for the car's racer.
+CVehicleTuning * __stdcall AcquireTuning(CVehicleTuning *bank, CVehicle *car);
+// 0x00132D10 (record=EAX, car=EBX) and 0x00134710 (car=EAX, record=ECX): callees of AcquireTuning.
+void RegisterTuning(CVehicleTuning *record, CVehicle *car);
+void CopyTuning(CVehicle *car, CVehicleTuning *record);
+
+// 0x00107E90 (matrix=EAX, axis=ECX, two float out-pointers on the stack, caller-pop): projects a box onto an axis (min, max).
+void Func_107E90(const CMatrix *box, const CVec4 *axis, float *lo, float *hi);
+// 0x00107FD0 (axis=ESI, boxes a and b and the overlap out-pointer on the stack, caller-pop): true if the projections are
+// separated on the axis, else stores the overlap length and returns false.
+bool Func_107FD0(const CVec4 *axis, const CMatrix *a, const CMatrix *b, float *overlap);
+
+// 0x001084E0 (matrix copy=EAX, c=ECX, b=EDX, three stack arguments, caller-pop, returns AL): box-box test (not decompiled).
+bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *pt, CVec4 *dir);
+// 0x00108EF0 (a=EAX, pt=ESI, dir=EDI, five stack arguments, caller-pop): runs the box test on M*A and transforms
+// the optional point and direction results by the matrix p4.
+bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const CMatrix *m, int c, const CMatrix *p4, const void *s1);
 
 #endif

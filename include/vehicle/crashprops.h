@@ -85,4 +85,7 @@ struct CRecordTable
 // 0x10E580 (index=EAX, owner=ECX, table=ESI): resets a record slot and starts a new flow mark with a random flag.
 void Func_10E580(int index, ICrashSlotOwner *owner, CRecordTable *table);
 
+// 0x0010ED30 (table=ECX, car=EDX): sometimes starts a breaking part's target at the car's position.
+void Func_10ED30(CRecordTable *table, CVehicle *car);
+
 #endif

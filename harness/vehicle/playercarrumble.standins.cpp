@@ -3,6 +3,8 @@
 #include "core/conv.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/vtcar.h"
+#include "debug/entitymgr.h"
+#include <string.h>
 
 static int g_s;
 static int Sink(int x) { return g_s += x; }
@@ -101,3 +103,53 @@ bool AddContactTri(CMeshItem *item, CVtCar *car)
 }
 
 #include "unregister_standin.inc"
+
+// 0x132D10 (record=EAX, car=EBX): the locals take ESI/EDI (more uses), car lands in EBX.
+static int g_rtA, g_rtB;
+void RegisterTuning(CVehicleTuning *record, CVehicle *car)
+{
+    g_s = (int)record;
+    int a = g_rtA, b = g_rtB;
+    g_clob(1);
+    g_s += (int)car->m_racer + a + b;
+    g_clob(a);
+    g_s += (int)car->m_racer + a + b;
+    g_clob(b);
+    g_s += (int)car->m_racer + a + b;
+    g_clob(a + b);
+    g_s += a + b;
+}
+
+// 0x134710 (car=EAX, record=ECX): leaf, keeps EAX.
+void CopyTuning(CVehicle *car, CVehicleTuning *record)
+{
+    char *r = (char *)car->m_racer;
+    *(int *)(r + 0x1F0) = *(int *)((char *)record + 0xB8);
+    *(int *)(r + 0xCAC) = *(int *)((char *)record + 0xC8);
+}
+
+// 0x1AB5F0 (buf=EDX): copy of the matched src/debug/entitymgr.cpp body.
+bool EntityMgr_ClearBuffers(void *buf)
+{
+    char *b = (char *)buf;
+    *(int *)(b + 0x24C0) = 0;
+    *(int *)(b + 0x24C4) = 0;
+    *(int *)(b + 0x24C8) = 0;
+    b[0x24D9] = 0;
+    b[0x24D8] = 0;
+    *(int *)(b + 0x24D4) = -1;
+    memset(buf, 0, 0x2A0 * 4);
+    memset(b + 0xA80, 0, 0x2A0 * 4);
+    *(int *)(b + 0x24CC) = 0;
+    *(short *)(b + 0x24D0) = 0;
+    return true;
+}
+
+// 0x1049A0 (this=ECX, one stack argument, ret 4): declared convention, pinned.
+void CVehicle::Func_1049A0(void *racer)
+{
+    CONV_STACK(racer);
+    g_clob((int)this + (int)racer);
+}
+typedef void (CVehicle::*PFN_1049A0)(void *);
+PIN_METHOD(CVehicle, Func_1049A0, PFN_1049A0);

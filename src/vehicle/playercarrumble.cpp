@@ -11,6 +11,8 @@
 #include "gamemodes/modes007.h"
 #include "audio/soundmgr.h"
 #include "score/scoreshadow.h"
+#include "debug/entitymgr.h"
+#include <string.h>
 
 // The tail of the network player record (CNetPlayer is 0x4DB0 bytes; netsession_min.h stops at +0x4D8C).
 struct SPlayerTail
@@ -232,3 +234,55 @@ CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
     return m;
 }
 #pragma inline_depth()
+
+// Racer record fields read by AcquireTuning: the id at +0x1970.
+struct SRacerId { char pad000[0x1970]; CgsID m_id; };
+
+// FUNCTION: 0x0011a810 (NONMATCHING regalloc: game keeps i=ESI, car=EDI/EBX reloaded from the stack, bank=EBP; ours i=ESI,bank=EBX; Register(0x132D10) stand-in could not get car into EBX (callee EAX=record,EBX=car); tried: PIN_FUNC, volatile car, 3 stand-in shapes)
+CVehicleTuning * __stdcall AcquireTuning(CVehicleTuning *bank, CVehicle *volatile car)
+{
+    CTuningBank *b = (CTuningBank *)bank;
+    for (int i = 0; i < 6; i++) {
+        CVehicleTuning *t = b->m_slots[i];
+        if (!t) {
+            t = &bank[i];
+            b->m_slots[i] = t;
+            RegisterTuning(t, car);
+            CopyTuning(car, t);
+            return b->m_slots[i];
+        }
+        SRacerId *id = (SRacerId *)car->m_racer;
+        if (t->m_id == id->m_id) {
+            CopyTuning(car, b->m_slots[i]);
+            return b->m_slots[i];
+        }
+    }
+    return 0;
+}
+
+// FUNCTION: 0x001177b0 (NONMATCHING one swap: the game stores [+0x3A78]=0.0 before [+0x4ACC]=(int)m_217, ours after; tried: local slot (movsx moves late), store before/after 3A78, 3A78 moved up)
+bool CVehicle::InitRacerSlot(void *racer)
+{
+    extern char g_racers[];
+    char *p = (char *)this;
+    *(void **)(p + 0x1580) = racer;
+    Func_1049A0(racer);
+    EntityMgr_ClearBuffers(p + 0x1590);
+    *(float *)(p + 0x3A70) = 1.0f;
+    if (*(void **)(p + 0x1580))
+        m_217 = *(void **)(p + 0x1580) != g_racers;
+    *(int *)(p + 0x4ACC) = m_217;
+    *(float *)(p + 0x3A70) = 1.0f;
+    p[0x13FC] = 0;
+    *(float *)(p + 0x3A74) = -1.0f;
+    p[0x4AC0] = 0;
+    p[0x4AC1] = 0;
+    p[0x4AC4] = 0;
+    p[0x4AC6] = 0;
+    p[0x4AC7] = 0;
+    p[0x4AC8] = 0;
+    *(int *)(p + 0x3A7C) = 0;
+    *(float *)(p + 0x3A78) = 0.0f;
+    memset(p + 0x3A80, 0, 0x410 * 4);
+    return true;
+}
