@@ -17,7 +17,8 @@ rows=[r for r in csv.DictReader(open(f'build/q_{name}.csv')) if r['va'] not in t
 # VAS=0x..,0x..: an explicit target list (e.g. the hot callees from docs/research/ltcgfull-gap.md), any size
 if os.environ.get('VAS'):
     want={int(v,16) for v in os.environ['VAS'].split(',')}
-    rows=[r for r in csv.DictReader(open(f'build/q_{name}.csv')) if int(r['va'],16) in want and r['tu'].startswith('src/')]
+    rows=[r for r in csv.DictReader(open(f'build/q_{name}.csv')) if int(r['va'],16) in want and r['tu'].startswith('src/')
+          and r['va'] not in taken]  # VAS lists overlap between cuts: still skip functions another batch holds
     os.environ['MAXTUS']='9'
 by=collections.defaultdict(list)
 for r in rows: by[r['tu']].append(r)
