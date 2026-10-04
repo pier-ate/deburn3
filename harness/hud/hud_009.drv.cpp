@@ -13,7 +13,7 @@ CRaceState     g_raceState;
 CPlayerCar     g_playerCars[2];
 int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
-CVec4          g_hudBarColour, g_hudColourHi, g_hudWhite, g_hudColourLo, g_hudColourMid;
+// g_hudWhite: defined in src/hud/hud_009.cpp (tools/datadefs.py)
 CVec2          g_hudAnchors[9];
 const int      g_hudStateMasks[7] = { 0, 1, 2, 4, 8, 15, 0 };
 int            g_language;
@@ -24,7 +24,7 @@ float          g_padTime, g_worldTime, g_frameTime;
 bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
-CHud           g_hud;                   // 0x0054F900
+// g_hud: defined in src/hud/hud_009.cpp (tools/datadefs.py)
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 
 CHudWidget3AB3C8 g_hudWidget3AB3C8;     // 0x003FDFF0

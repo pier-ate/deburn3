@@ -9,7 +9,7 @@ static void (*volatile g_fp)();
 volatile int g_sink, g_sink2, g_sink3;
 volatile float g_fsink;
 
-float g_fovMin = 25.0f;                 // 0x003F7220
+// g_fovMin: defined in src/camera/cameratuning.cpp (tools/datadefs.py)
 float g_fovMax = 60.0f;                 // 0x003F7224
 int g_replayCameraBase;                 // 0x0047A134
 int g_pickupState[10];                  // 0x0073A164

@@ -21,6 +21,9 @@ vtables and tables that aren't decompiled yet. Causes of the remaining gap: docs
 
     --reuse   re-compare the last build      --relink   relink the last objects (no compile)
     --no-export   skip the address-taken /EXPORTs (see export_names)
+    --no-data-standins   don't define still-unresolved data in generated stand-in TUs (data_standins; esc14)
+    --no-export-data     don't /EXPORT defined data (export_data: every global escapes except config/data_noescape.csv)
+    --extra f.cpp ...    link extra experiment sources
 """
 import argparse
 import concurrent.futures
@@ -29,6 +32,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -43,6 +47,8 @@ OUT = os.path.join(ROOT, "build", "ltcgfull")
 
 def _obj_path(src):
     rel = os.path.relpath(src, os.path.join(ROOT, "src"))
+    if rel.startswith(".."):
+        rel = "extra/" + os.path.basename(src)
     return os.path.join(OUT, "obj", os.path.splitext(rel)[0].replace(os.sep, "__").replace("/", "__") + ".obj")
 
 
@@ -62,9 +68,14 @@ def main():
     ap.add_argument("--relink", action="store_true", help="skip compile; relink the last objects and compare")
     ap.add_argument("--no-export", dest="export", action="store_false",
                     help="don't /EXPORT the decompiled functions the original takes the address of (see export_names)")
+    ap.add_argument("--no-export-data", dest="export_data", action="store_false",
+                    help="don't /EXPORT the defined data symbols whose address the original takes (see export_data)")
+    ap.add_argument("--no-data-standins", dest="data_standins", action="store_false",
+                    help="don't define the still-undefined data symbols in generated stand-in TUs (see data_standins)")
+    ap.add_argument("--extra", nargs="*", default=[], help="extra .cpp files linked in (experiments; not compared)")
     a = ap.parse_args()
     srcs = sorted(glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True))
-    objs, failed = [], []
+    objs, failed, extra_objs = [], [], []
     if a.reuse or a.relink:
         objs = [(s, _obj_path(s)) for s in srcs if os.path.exists(_obj_path(s))]
     else:
@@ -76,12 +87,25 @@ def main():
                     objs.append((src, obj))
         for src, err in failed:
             print(f"  compile error, skipped: {os.path.relpath(src, ROOT)}: {err}")
+    for e in a.extra:
+        _, obj, err = compile_one(os.path.abspath(e))
+        if err:
+            sys.exit(f"extra {e}: {err}")
+        extra_objs.append((None, obj))
     if not a.reuse:
-        link(objs, [])
+        link(objs + extra_objs, [])
+        shutil.copy(os.path.join(OUT, "link.log"), os.path.join(OUT, "link1.log"))
+        if a.data_standins:
+            extra_objs += data_standins(a.jobs)
         if a.export:
             exports = export_names(objs)
-            print(f"  relinking with {len(exports)} address-taken decompiled functions exported")
-            link(objs, exports)
+            print(f"  relinking with {len(exports)} address-taken decompiled functions exported", end="")
+            if a.export_data:
+                data = export_data()
+                print(f", {len(data)} address-taken data symbols exported", end="")
+                exports += data
+            print()
+            link(objs + extra_objs, exports)
     compare_all(a, objs, failed)
 
 
@@ -106,12 +130,47 @@ def export_names(objs):
     return sorted(set(out))
 
 
-def address_taken(vas):
+def data_standins(jobs):
+    """Compile tools/datadefs.py's stand-in TUs: a definition of every data symbol the first link left unresolved
+    (one TU per declaring header), dllexport'ed when its address escapes in the original. An undefined external
+    behaves like a non-escaping global and changes store scheduling (R-ltcgfull-2, esc14: +4 in gamemodes). These
+    stand in for data TUs not written yet; they are not part of src/."""
+    import datadefs
+    d = os.path.join(OUT, "standins")
+    n, e = datadefs.standin(d, os.path.join(OUT, "link1.log"))
+    srcs = sorted(glob.glob(os.path.join(d, "standin_*.cpp")))
+    out, bad = [], []
+    with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
+        for src, obj, err in ex.map(compile_one, srcs):
+            (bad if err else out).append(src if err else (None, obj))
+    print(f"  data stand-ins: {n} definitions ({e} escaping) in {len(out)} TUs; {len(bad)} headers don't compile alone:"
+          f" {', '.join(os.path.basename(b) for b in bad)}")
+    return out
+
+
+def export_data():
+    """Defined C++ data symbols whose address the original takes (esc14, R-ltcgfull-2). Whether a global's address
+    escapes changes how LTCG schedules and aliases stores to it (0x27D50: g_race2E1F0/g_752D80 stores move around a
+    push unless the globals escape). In the game the escape is code we haven't decompiled yet (a pointer passed or
+    stored); an exported symbol is externally visible, which LTCG treats as escaping. Addresses come from the
+    declarations' `// 0x00XXXXXX` comments (tools/datadefs.py data_address_map)."""
+    import datadefs
+    amap = datadefs.data_address_map()
+    syms = {}
+    for line in open(os.path.join(OUT, "game.map"), errors="replace"):
+        m = re.match(r"\s*000[2-9]:[0-9a-f]{8}\s+(\?([A-Za-z_][A-Za-z0-9_]*)(?:@[^@\s]+)*@@3\S*)\s", line)
+        if m and m.group(2) in amap:
+            syms[m.group(1)] = amap[m.group(2)]
+    taken = datadefs.address_taken_data(set(syms.values()))
+    return sorted(f"{s},DATA" for s, va in syms.items() if va in taken)
+
+
+def address_taken(vas, slots=True):
     """The subset of `vas` whose address the original image holds: a vtable slot, a 4-byte-aligned dword in a
     non-code section, or an imm32 operand of a decoded instruction in code of push or mov (push offset, mov reg/mem, offset;
     not add/lea, whose immediates are often struct offsets that happen to equal a function address)."""
     out = set()
-    for line in open(os.path.join(ROOT, "config", "vtable_slots.csv")).read().splitlines()[1:]:
+    for line in (open(os.path.join(ROOT, "config", "vtable_slots.csv")).read().splitlines()[1:] if slots else []):
         f = line.split(",")
         if len(f) >= 3 and f[2].startswith("0x"):
             out.add(int(f[2], 16))

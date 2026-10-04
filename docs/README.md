@@ -8,6 +8,7 @@
 | [../PROGRESS.md](../PROGRESS.md) | Current status and dated session log |
 | [research/ltcg-matching.md](research/ltcg-matching.md) | How to match MSVC 7.1 `/GL` + `/LTCG` code; harness usage; rules learned, with evidence |
 | [research/ltcgfull-gap.md](research/ltcgfull-gap.md) | Why harness matches are lost in the whole-program link (`tools/ltcgfull.py`): causes with counts, tooling fixes, merge items, hot callees (esc12) |
+| [research/data-definitions.md](research/data-definitions.md) | Typed data definitions for the whole-program link: `tools/datadefs.py` ownership by address, data stand-ins and the escape policy in ltcgfull (esc14) |
 | [research/ltcg-data-layout.md](research/ltcg-data-layout.md) | Where LTCG puts data: `.rdata`/`.data`/`.bss` order, string and float literal pools, vtables, jump tables, `.CRT$XCU` initialisers; experiments in `research/phase1/dataorder2/` and checks against the XBE |
 | [research/xbox-platform.md](research/xbox-platform.md) | XDVDFS, the XBE format and signing, XDK 5849 toolchain facts, library QFE records |
 | [research/game-architecture.md](research/game-architecture.md) | Burnout 3's code layout, global objects, startup, save format, maths library |

@@ -3,7 +3,7 @@
 
 static void (*volatile g_fp)();
 volatile int g_sink;
-float g_blendFrom0, g_blendFrom1, g_blendFrom3;
+float g_blendFrom0;  // g_blendFrom1: defined in src/camera/C_vt_003AA118.cpp (tools/datadefs.py)  // g_blendFrom3: defined in src/camera/C_vt_003AA118.cpp (tools/datadefs.py)
 
 void CFlowBlend::Reset() {}
 void CFlowBlend::V01() {}

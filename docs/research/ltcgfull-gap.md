@@ -125,6 +125,8 @@ harness drivers model this with `harness_escape[]`. So the whole-program link ne
 of the data, and a data TU per subsystem is part of the final link anyway. Even then, only globals whose address
 the game really takes should be made to escape.
 
+**Update (esc14, [`data-definitions.md`](data-definitions.md)):** ltcgfull now defines the still-unresolved data in generated stand-in TUs and `/EXPORT`s them (export = escape), except the measured `config/data_noescape.csv`: 1255 -> 1283 with no loss. A defined but non-escaping global behaves exactly like an undefined one (R-ltcgfull-3). `tools/datadefs.py` places the real definitions in their owner TUs.
+
 There are 809 unresolved C++ data symbols in the link today. A cheap batch task would be: define each global in
 its owner TU with its real type, and add the address-taking that the game has.
 
