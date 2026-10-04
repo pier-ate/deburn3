@@ -1,6 +1,7 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB4F0.cpp.
 #define FE_WIDGETMGR
 #define FE_FEFREE
+#define FE_ALLOC
 #include "widget_standins.h"
 
 void C_vt_003AB4F0::Slot0(int arg) { g_feClob(); }   // 0xBA6A0
@@ -17,10 +18,26 @@ void C_vt_003AB4F0::Close()
     }
 }
 C_vt_003AB4F0 g_widget;
+int g_feTextureId;
+float g_fe_56FD1C, g_fe_56FD78, g_fe_56FDD8, g_fe_56FDEC, g_fe_56FDFC;
+CTexture *g_feTexture464660;
+CVec4 g_fe_557970;
+void *volatile g_escape4F0[] = { &g_fe_56FD1C, &g_fe_56FD78, &g_fe_56FDD8, &g_fe_56FDEC, &g_fe_56FDFC, &g_feTexture464660, &g_fe_557970, &g_feTextureId };
 
+// 0x1C1930 Draw2DSprite and 0x1C19A0 CFeSprite::SetImage (the real body).
+void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
+#include "frontend/widgets/fe_setimage.h"
+
+// The game's callers hold 8-aligned locals (realign16 frames).
+static __declspec(noinline) void AlignedCaller()
+{
+    FE_ALIGNED_FRAME();
+    g_widget.Update();
+}
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CFeWidget *w = &g_widget;
     w->Release();
+    AlignedCaller();
     g_widgetMgr.m_w0000.Close();         // e.g. 0x787C0: this in EAX
 }

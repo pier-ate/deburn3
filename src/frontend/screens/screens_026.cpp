@@ -17,6 +17,7 @@
 #include "gamemodes/modec.h"
 #include "net/netsession_min.h"
 #include "vehicle/netsnapshot.h"
+#include "score/scoremessage.h"
 
 // 0x8A730 (this=EAX, player=EDI): the online screens' shared per-frame update (C_vt_003AC084.cpp).
 void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);
@@ -238,6 +239,27 @@ bool CMaskScreenView::PromptSelect()
     Init(false, 0, g_fe_463C8C);
     m_38 = 1;
     SetPromptBar(0x123, 4);
+    return true;
+}
+
+// FUNCTION: 0x00087d30
+// The countdown prompt: the text is the screen's string with a number (21) formatted into it.
+bool CMaskScreenView::Func_87D30()
+{
+    Init(false, 0, g_fe_463C8C);
+    m_38 = 3;
+    *(float *)m_pad40 = 20.0f;
+    int value = 21;
+    FormatInt(&value, (UTF16 *)m_44, g_textBank->strings[0x126]);
+    const unsigned short *text = (const unsigned short *)m_44;
+    const unsigned short *button1 = 0;
+    const unsigned short *button2 = 0;
+    if (g_promptButtons[3].first <= 9)
+        button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[3].first]];
+    if (g_promptButtons[3].second <= 9)
+        button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[3].second]];
+    g_widgetMgr.m_w0E70.SetPromptTexts(3, text, button1, button2, 1, false);
+    MarkPlayersPending();
     return true;
 }
 

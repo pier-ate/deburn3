@@ -230,3 +230,54 @@ void C_vt_003AB500::Func_E46D0(int index, float v, int a, int b)
     g_stubClob();
     g_stubSink[15] = a + b;
 }
+
+// 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
+void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+{
+    CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
+    g_stubSink[0] = channel;
+    g_stubClob();
+    g_stubSink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
+}
+
+// 0xE7EA0: this=EDI, arg on the stack, ret 4; an 8-aligned frame (ebp8).
+void C_vt_003AB500::Func_E7EA0(int arg)
+{
+    CONV_STACK(arg);
+    ALIGN_NEED();
+    int k = g_stubSink[8];
+    g_stubSink[0] = arg;
+    g_stubClob();
+    g_stubSink[1] = (int)this;
+    g_stubSink[9] = k;
+    g_stubClob();
+    g_stubSink[2] = (int)this + k;
+    g_stubSink[10] = k;
+}
+
+// 0xE84E0: this=EDI (ecx used inside), arg on the stack, ret 4; changes EDI.
+void C_vt_003AB500::Func_E84E0(int arg)
+{
+    CONV_STACK(arg);
+    ALIGN_NEED();
+    int k = g_stubSink[11];
+    g_stubSink[3] = arg;
+    g_stubClob();
+    g_stubSink[4] = (int)this;
+    g_stubSink[12] = k;
+    g_stubClob();
+    g_stubSink[5] = (int)this + k;
+    g_stubSink[13] = k;
+}
+
+// 0xE8BC0: this=EAX, arg on the stack, ret 4; realigns to 16.
+void C_vt_003AB500::Func_E8BC0(int arg)
+{
+    CONV_STACK(arg);
+    ALIGN_NEED();
+    CVec4 v4; v4.x = 1.0f; v4.w = 2.0f;
+    g_stubAligned16 = &v4;
+    g_stubSink[6] = (int)this;
+    g_stubClob();
+    g_stubSink[7] = arg;
+}

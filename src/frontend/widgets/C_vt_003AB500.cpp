@@ -2,6 +2,7 @@
 // 304: headers H1 H2 H3 H4 H5 H6). A row of up to eight items. Only part of the TU is decompiled.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include "frontend/fetally.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -12,6 +13,8 @@
 #include "audio/sfxplayer.h"
 #include "frontend/C_vt_003AB5D8.h"
 #include "game/raceobj.h"
+#include "frontend/feicons.h"
+#include <float.h>
 
 static inline int WLen(const UTF16 *s)
 {
@@ -79,6 +82,25 @@ void C_vt_003AB500::Func_E47B0(const CFeUVRect *uv, int index, int slot)
                   &uv->uv1, 0);
 }
 
+// FUNCTION: 0x000e4410 ?FeAddPromptSprite@@YGX_NHPAVC_vt_003AB500@@HH@Z (NONMATCHING body shape right but convention: game flag=AL, index=ECX, this=EBX direct, ret 8; here flag=CL, index=EAX, this on the stack (ret 0xc, frame 0x18 vs 0x10); tried: member vs __stdcall free function, swapped param order, ALIGN_PROVIDER or not in the driver helper)
+// Adds a prompt text sprite (slot `dst`) at the right end of sprite `src` of item `index`.
+void __stdcall FeAddPromptSprite(bool flag, int index, C_vt_003AB500 *w, int dst, int src)
+{
+    if (!flag)
+        return;
+    CFeRowItem *item = &w->m_items[index];
+    CFeSpriteDef *ref = item->m_10[src];
+    float x = ref->pos.x;
+    float sw = ref->size.x;
+    float y = ref->pos.y;
+    CHudSprite *spr = (CHudSprite *)g_feTexDict.Alloc(w->m_layer + 3, item->m_08);
+    item->m_10[dst] = (CFeSpriteDef *)spr;
+    CVec2 pivot(1.0f, 0.7f);
+    CVec2 pos(sw + x - 50.0f, y);
+    spr->SetPromptText(g_font, (const wchar_t *)w->m_130, &pos, &pivot, (const CVec4 *)g_feCameraTarget,
+                       1, 1, 1, 28.0f, 0, FLT_MAX);
+}
+
 // FUNCTION: 0x000e4840
 // Gives item `index` its 128x128 icon sprite (the first icon uv rectangle) and plays the intro cue.
 void C_vt_003AB500::Func_E4840(int index)
@@ -93,6 +115,40 @@ void C_vt_003AB500::Func_E4840(int index)
     spr->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget, g_feTexture464650,
                   &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
     g_sfx.PlayIntro();
+}
+
+extern CTexture *g_feIconTextures[8];  // 0x004646D4
+extern int g_feIconFlags[8];            // 0x004646F4
+extern float g_fe_571A24;               // 0x00571A24
+
+// FUNCTION: 0x000e48e0 ?Func_E48E0@C_vt_003AB500@@QAEXHHHM@Z (NONMATCHING body shape right, convention differs: game this=EDX, index=ECX, icon=EAX (copied to EDI), ret 8; here icon is left on the stack (first use is a table index memory operand, R2) and this=ECX, ret 0xc; tried: member with (icon,index) and (index,icon) order, free __stdcall (icon,index,w), hoisting the table loads)
+// Gives item `index` a 40 high icon sprite (texture and flags of icon `icon`) at x, as slot `slot`.
+void C_vt_003AB500::Func_E48E0(int index, int icon, int slot, float x)
+{
+    CFeRowItem *item = &m_items[index];
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(m_layer + 2, item->m_08);
+    item->m_10[slot] = (CFeSpriteDef *)spr;
+    CVec2 size(g_fe_571A24, 40.0f);
+    CVec2 pivot(0.5f, 0.5f);
+    CVec2 pos(x, 0.0f);
+    spr->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget, g_feIconTextures[icon],
+                  &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, g_feIconFlags[icon]);
+}
+
+// FUNCTION: 0x000e4990 ?Func_E4990@C_vt_003AB500@@QAEXHHHPAUCFeSpriteDef@@0_N1@Z (NONMATCHING body/call order right; callee conventions wrong as in 0xE6C40/0xE5B10: SetRowSprite spr=EBX and 0xE4410's flag=AL/index=ECX/this=EBX not reproduced by the stand-ins, frame has no ebp/ecx pads; 1 attempt, depends on those)
+// Sets item `index` up with a type, a text and a sprite (plus a prompt text), and an optional
+// second sprite with its own prompt text.
+void C_vt_003AB500::Func_E4990(int a, int index, int textIndex, CFeSpriteDef *spr1, CFeSpriteDef *spr2,
+                               bool flag1, bool flag2)
+{
+    SetRowType(index, 0, a);
+    SetRowText(index, 0, g_textBank->strings[textIndex], 0.0f, 30.0f);
+    SetRowSprite(index, spr1, 1, 1.0f, g_fe_571A54);
+    FeAddPromptSprite(flag1, index, this, 2, 1);
+    if (spr2) {
+        SetRowSprite(index, spr2, 3, 1.0f, -190.0f);
+        FeAddPromptSprite(flag2, index, this, 4, 3);
+    }
 }
 
 extern CVec4 g_fe_4A3490;               // 0x004A3490
@@ -111,6 +167,34 @@ void C_vt_003AB500::Func_E6CB0(int a, int b, int index, int type, int textIndex)
         Func_E46D0(index, 0.0f, 4, 0xbf5);
         m_items[index].m_10[3]->colour = g_fe_4A3490;
         m_items[index].m_10[4]->colour = g_fe_4A3490;
+    }
+}
+
+// FUNCTION: 0x000e6160 ?FeTextIdForBit@@YAHI@Z (NONMATCHING table starts at case 1 in the game (dec eax, cmp 0xf; entry 0 = the default block) but an explicit case 1 is merged with default or moves the default block to the top; here add eax,-2 / cmp 0xe; tried: unsigned param, case 1 first, case 1+default at end, default last)
+// The text id of a one-bit flag.
+int FeTextIdForBit(unsigned bit)
+{
+    switch (bit) {
+    case 2:
+        return 0x9c2;
+    case 4:
+        return 0x362;
+    case 8:
+        return 0x35d;
+    case 0x10:
+        return 0x9c3;
+    case 0x20:
+        return 0x9c4;
+    case 0x40:
+        return 0x363;
+    case 0x80:
+        return 0x9c5;
+    case 0x100:
+        return 0x9c6;
+    case 0x200:
+        return 0x366;
+    default:
+        return 0x35e;
     }
 }
 
@@ -197,6 +281,35 @@ bool C_vt_003AB500::Func_E54F0()
     return true;
 }
 
+// FUNCTION: 0x000e81c0
+// Advances the pending selection scan (+0x1F8 = the position being tested, +0x1F9 = the result,
+// negative while none): finds the next position whose entry (+0x1C0) differs from its own index.
+void C_vt_003AB500::Func_E81C0(int count)
+{
+    if (Raw<signed char>(0x1f9) >= 0)
+        return;
+    while (Raw<signed char>(0x1f8) < count) {
+        signed char pos = Raw<signed char>(0x1f8);
+        int j = pos;
+        while (j < count) {
+            if (Raw<signed char>(0x1c0 + j) == pos) {
+                if (j != pos) {
+                    if (g_sfx.m_cooldown == 0) {
+                        g_sfx.Play(g_sfx.m_channelA, 0xB9A33E7654300000ui64, 0.4f, 2.0f, true, 0.0f);
+                        g_sfx.m_cooldown = 5;
+                    }
+                    Raw<signed char>(0x1f9) = (signed char)j;
+                    return;
+                }
+                break;
+            }
+            j++;
+        }
+        Raw<signed char>(0x1f8) = pos + 1;
+    }
+    Raw<signed char>(0x1f9) = -1;
+}
+
 // FUNCTION: 0x000e8b70 ?SetItemsOfType@C_vt_003AB500@@QAEXHMH@Z (NONMATCHING body equivalent; the harness stand-in for 0xE8A70 can't be given this=EBX (it takes this on the stack) and the game's frame has a 4-byte pad (push ecx / pop ecx); tried: do-while, pointer walk, local copy of value, CONV_STACK, aligned CVec4/CVec2 stand-in frames)
 // Applies a value to every item of a type.
 void C_vt_003AB500::SetItemsOfType(int type, float value, int flag)
@@ -261,6 +374,34 @@ void C_vt_003AB500::Func_E5B10(int a, int index, int textIndex, CFeSpriteDef *sp
     SetRowSprite(index, spr, 1, 1.0f, g_fe_571A54);
     if (spr2)
         SetRowSprite(index, spr2, 2, 1.0f, -190.0f);
+}
+
+// FUNCTION: 0x000e9900 ?Slot0@C_vt_003AB500@@UAEXH@Z (NONMATCHING and-esp frame/switch/ret match; the game copies this to EDI once at entry (mov edi,ecx) and the default path uses [edi+0x204]; here this stays in ECX and EDI is set per arm; tried: ALIGN_NEED in callee stand-ins + CONV_ALIGN_NEED, stand-in with local k so this takes EDI)
+// Widget slot 0 (per-frame update): dispatches on the row's state to the per-state update.
+void C_vt_003AB500::Slot0(int arg)
+{
+    CONV_ALIGN_NEED();
+    switch (m_134) {
+    case 0:
+    case 3:
+    case 4:
+        Func_E7EA0(arg);
+        return;
+    case 1:
+    case 2:
+        Func_E84E0(arg);
+        return;
+    case 5:
+    case 6:
+        Func_E8BC0(arg);
+        return;
+    }
+    if (g_feScreenPhase >= 2) {
+        if (g_feScreenPhase <= 4)
+            SetCameraTarget();
+        else if (g_feScreenPhase == 5)
+            Raw<char>(0x204) = 1;
+    }
 }
 
 // FUNCTION: 0x000e9d20

@@ -3582,3 +3582,13 @@ address,name,kind,convention,confidence,source,notes
 0x000CFDE0,C_vt_003AB5A8::Func_CFDE0,function,this=EBX,low,p127_fe,adds a text line (not decompiled)
 0x000CFF40,C_vt_003AB5A8::Func_CFF40,function,this=ESI,low,p127_fe,redraws text (not decompiled)
 0x0039FFB8,g_carTextIds,data,,medium,p127_fe,.rdata text id per car index (default 0x4EA)
+0x000E6160,FeTextIdForBit,function,custom(eax),medium,p126_fe,text id of a one-bit flag (switch 1..0x200)
+0x000E81C0,C_vt_003AB500::Func_E81C0,function,custom(this=esi;ecx=count),high,p126_fe,selection scan; plays the 0x141010 cue
+0x000E9900,C_vt_003AB500::Slot0,function,thiscall,high,p126_fe,state dispatch (virtual slot 0)
+0x000E4410,FeAddPromptSprite,function,custom(al;ecx;ebx;stack2) ret 8,medium,p126_fe,adds a prompt text sprite next to a row sprite
+0x000E48E0,C_vt_003AB500::Func_E48E0,function,custom(this=edx;ecx=index;eax=icon) ret 8,medium,p126_fe,adds a 40 high icon sprite
+0x000E4990,C_vt_003AB500::Func_E4990,function,custom(this=ecx;eax;esi) ret 0x14,medium,p126_fe,sets up a row item with two sprites and prompts
+0x000BA100,C_vt_003AB4F0::Update,function,custom(this=esi),high,p126_fe,builds the fader image sprite
+0x004646D4,g_feIconTextures,data,,medium,p126_fe,8 CTexture* indexed by icon
+0x004646F4,g_feIconFlags,data,,medium,p126_fe,8 ints indexed by icon
+0x00571A24,g_fe_571A24,data,,low,p126_fe,float (icon sprite width)

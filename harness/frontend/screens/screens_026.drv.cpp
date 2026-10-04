@@ -14,6 +14,7 @@
 #include "gamemodes/modec.h"
 #include "net/netsession_min.h"
 #include "vehicle/netsnapshot.h"
+#include "score/scoremessage.h"
 
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
@@ -63,6 +64,18 @@ void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
     g_ssSink[29] = (int)dst + textId + (int)value;
     g_ssClob();
 }
+// 0x589E0 FormatInt: value=EAX, dst/fmt on the stack, caller-pop; calls out.
+void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
+{
+    CONV_STACK(dst);
+    CONV_STACK(fmt);
+    g_ssSink[2] = *value + 1;
+    g_ssClob();
+    g_ssPtr = (float *)dst;
+    g_ssPtr = (float *)fmt;
+}
+// 0x2B100 MarkPlayersPending (no arguments, calls out).
+void MarkPlayersPending() { g_ssClob(); g_ssSink[24] = 1; }
 // 0x2B190 MarkPlayersPending2 (no arguments).
 void MarkPlayersPending2() { g_ssClob(); }
 
@@ -183,6 +196,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     v->Func_87BA0(a, list);
     v->PromptConfirm();
     v->PromptSelect();
+    v->Func_87D30();
     Func_88720();
     v->PromptCountdown();
     CScreenItemI14 *s = &g_screenA4;
