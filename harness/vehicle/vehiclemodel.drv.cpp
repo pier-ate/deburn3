@@ -1,6 +1,7 @@
 // Harness driver for src/vehicle/vehiclemodel.cpp. Call sites shaped like the originals.
 #include <string.h>
 #include "common/pin.h"
+#include "common/align.h"
 #include "core/conv.h"
 #include "ai/aidriver.h"
 #include "camera/cartables.h"
@@ -53,7 +54,6 @@ void CHudPlayer::SetState(int s)
 }
 
 // Virtual slots that are not under test (vtables must stay alive).
-void C_vt_003B11A0::Slot4() { g_fp(); g_sink = 4; }
 void C_vt_003B11A0::Slot8(int a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
 void C_vt_003B1204::Slot0() { g_fp(); }
 void C_vt_003B1204::Slot1() { g_fp(); g_sink = 1; }
@@ -103,6 +103,9 @@ void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
 void C_vt_003B11C8::Func_18D0E0() { g_sink = (int)this; g_fp(); }
 typedef void (C_vt_003B11C8::*PFN_18D0E0)();
 PIN_METHOD(C_vt_003B11C8, Func_18D0E0, PFN_18D0E0);
+// 0x1709F0 (both on the stack, ret 8): the AI driver's own copy of the road-position reset.
+void __stdcall C_vt_003B1204::Func_1709F0(C_vt_003B1204 *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d + toPoint; g_fp(); }
+bool g_752D33;                          // 0x00752D33
 PIN_FUNC(FindFreeRoadNode);             // the game's caller 0x1709F0 keeps ECX/EDX + 4 stack dwords
 typedef void (C_vt_003B1204::*PFN_18DD20)();
 PIN_METHOD(C_vt_003B1204, Func_18DD20, PFN_18DD20);

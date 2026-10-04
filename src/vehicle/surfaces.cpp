@@ -11,6 +11,9 @@
 #include "app/racetask.h"
 #include "vehicle/vehiclesim.h"
 #include "gamemodes/modes007.h"
+#include "vehicle/vtcar.h"
+#include "vehicle/playercar.h"
+#include "render/water.h"
 
 // FUNCTION: 0x0010fb20 ?IsCar@CEntitySlot@@QBE_NXZ
 HEADER_INLINE(bool CEntitySlot::IsCar() const)
@@ -194,6 +197,63 @@ void CEntityTable::AddCrashedCar(CCrashCar *car)
     *(int *)((char *)this + 0x1CB70) += 1;
 }
 
+// What 0x111230 reads of a racer: the pose it copies (+0x1798), its kind (+0x1920) and slot (+0x19BC).
+struct CRacerPoseView
+{
+    char            pad0000[0x1798];
+    CMatrix       **m_pose;             // +0x1798
+    char            pad179C[0x1920 - 0x179C];
+    int             m_kind;             // +0x1920 0, 1, 2: which of the three object pools the car lives in
+    char            pad1924[0x19BC - 0x1924];
+    signed char     m_slot;             // +0x19BC
+};
+
+// FUNCTION: 0x00111230 (NONMATCHING only scheduling: the game pushes the NormaliseLook arg after the third movaps store of m_70, ours before the first; everything else identical; tried: CONV_STACK on both args (needed), local CMatrix assignment, s->obj reload after the call, store orders of model/hull/dirty/index, named look pointer)
+// Binds the racer's pool object (kind 0: pool at +0x1CB80, 1: +0x26120, 2: +0x2CCA0) to its entity slot.
+void CEntityTable::InitRacerSlot(CRacer *racer, int index)
+{
+    CONV_STACK(racer);
+    CONV_STACK(index);
+    CRacerPoseView *r = (CRacerPoseView *)racer;
+    CVtCar *obj;
+    switch (r->m_kind) {
+    case 0:
+        obj = (CVtCar *)((char *)this + 0x1CB80 + index * 0x4AD0);
+        break;
+    case 1:
+        obj = (CVtCar *)((char *)this + 0x26120 + index * 0x1580);
+        break;
+    case 2:
+        obj = (CVtCar *)((char *)this + 0x2CCA0 + index * 0x1560);
+        break;
+    }
+    ((CPlayerCar *)obj)->SetInput((CPlayerInput *)racer);
+    CEntitySlot *s = &slots[r->m_slot];
+    switch (r->m_kind) {
+    case 0:
+        s->type = 2;
+        break;
+    case 1:
+        s->type = 0;
+        break;
+    case 2:
+        s->type = 1;
+        break;
+    }
+    s->obj = (CCarObject *)obj;
+    CMatrix pose;
+    pose = **r->m_pose;
+    *obj->m_matrix = pose;
+    obj->m_70 = pose;
+    NormaliseLook(&obj->m_70);
+    ((CPlayerCar *)obj)->Func_11F890(0, 0);
+    s->model = ((CVtCar *)s->obj)->m_matrix;
+    *(char **)((char *)s + 8) = (char *)s->obj + 0x1D0;
+    s->dirty = 0;
+    ((char *)s)[2] = (char)index;
+    InitCrashSlot(s);
+}
+
 // FUNCTION: 0x0010fbc0 ?Category@CEntitySlot@@QBEHXZ
 int CEntitySlot::Category() const
 {
@@ -334,6 +394,44 @@ void __stdcall HandleCrashedPair(void *world, CCollisionPair *pair)
     }
 }
 #pragma inline_depth()
+
+// What 0x114610 reads of an entity slot's car object: the flag at +0x20E, the section at +0x216 and the
+// flag byte at +0x1353 (bit 2 set while the car is wrecked or being towed; placeholder meaning).
+struct CSlotCarFlags
+{
+    char        pad000[0x20E];
+    char        m_20E;                  // +0x20E
+    char        pad20F[0x216 - 0x20F];
+    signed char m_216;                  // +0x216 -1 = none
+    char        pad217[0x1353 - 0x217];
+    char        m_1353;                 // +0x1353
+};
+
+// FUNCTION: 0x00114610
+// Whether two entity slots may interact: false for two crashed cars or two kind-5 slots, for two cars with
+// +0x20E set, when either plain car has bit 2 of +0x1353, for a 5/3 pair, or when a car has no section.
+bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b)
+{
+    if (a->type == 3 && b->type == a->type)
+        return false;
+    if (a->type == 5 && b->type == a->type)
+        return false;
+    if (a->IsCar() && ((CSlotCarFlags *)a->obj)->m_20E == 1 && b->IsCar() && ((CSlotCarFlags *)b->obj)->m_20E == 1)
+        return false;
+    if (a->IsPlainCar() && (((CSlotCarFlags *)a->obj)->m_1353 & 4))
+        return false;
+    if (b->IsPlainCar() && (((CSlotCarFlags *)b->obj)->m_1353 & 4))
+        return false;
+    if (a->type == 5 && b->type == 3)
+        return false;
+    if (b->type == 5 && a->type == 3)
+        return false;
+    if (a->IsCar() && ((CSlotCarFlags *)a->obj)->m_216 == -1)
+        return false;
+    if (b->IsCar() && ((CSlotCarFlags *)b->obj)->m_216 == -1)
+        return false;
+    return true;
+}
 
 // FUNCTION: 0x00114e60
 void BuildNearLists(CProximityTable *table)

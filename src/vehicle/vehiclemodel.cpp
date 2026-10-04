@@ -8,6 +8,9 @@
 #include "gamemodes/modec.h"
 #include "hud/hudplayer_min.h"
 #include "race/playerflow.h"
+#include "cg1/statemachine.h"
+#include "ai/airoad.h"
+#include "game/input.h"
 #include "vehicle/vehiclemodel.h"
 #include "audio/sound3d.h"
 #include "audio/vehicleaudiomgr.h"
@@ -526,6 +529,101 @@ struct CModelStateView
 struct CModelSlot1 { void Func_18D790(); void Func_1711B0(); };
 extern void Func_17AF50(char *fx);                          // 0x17AF50 (fx=EDI; fx_001.cpp)
 extern void __stdcall Func_18C940(C_vt_003B11A0 *self, bool pointToPoint);   // 0x18C940 (ret 8)
+#if 0   // disabled: a real Func_18C940 calling FindFreeRoadNode re-homes IsRacerIdFree's EBX id on the stack (0x18E2A0 stops matching); the harness keeps the stand-in
+// Where a racer stands on the road graph (0x18C940): its segment and node.
+struct CRoadPos
+{
+    char            pad0000[0x18C4];
+    CRoadSeg       *m_seg;              // +0x18C4
+    unsigned short  m_node;             // +0x18C8
+};
+extern void __stdcall Func_18E3E0(C_vt_003B11A0 *self);     // 0x18E3E0 (ret 4; not decompiled)
+
+// FUNCTION: 0x0018c940 (NONMATCHING disabled with #if 0 because enabling it breaks 0x18E2A0 (FindFreeRoadNode gets a second, pad-aligned caller); 10 diff lines when enabled: game sets ECX=node before EDX=seg for the 0x18E2F0 calls (ours EDX first), writes the loop start to its own [esp+0x14] local (ours reuses the pointToPoint arg slot [esp+0x24]) and evaluates `found` (a real zeroed byte local [esp+0x13], modelled volatile) only on the call-false path with no store; tried: p local vs self casts (self casts needed), volatile found with if/or/done forms, no found)
+// Walks the racer's road position to the end of the chain of linked segments in the travel direction, then
+// searches (wrapping on a looped track) from there for the first free node and handles its node flags.
+void __stdcall Func_18C940(C_vt_003B11A0 *self, bool pointToPoint)
+{
+#define P ((CRoadPos *)self)
+    CRoadSeg *seg = P->m_seg;
+    if (!seg)
+        return;
+    int dir = pointToPoint ? 1 : 0;
+    int node = P->m_node;
+    CRoadNode *nodes = seg->m_track->m_nodes;
+    unsigned char next = nodes[node].m_seg[dir];
+    unsigned short nextNode = nodes[node].m_next[dir];
+    volatile bool found = false;
+    while (next != 0xFF) {
+        seg = &g_roadSegs[next];
+        node = nextNode;
+        nodes = seg->m_track->m_nodes;
+        next = nodes[node].m_seg[dir];
+        nextNode = nodes[node].m_next[dir];
+    }
+    int start = node;
+    bool done = FindFreeRoadNode((unsigned short)node, seg, (CRacer *)self, pointToPoint, &P->m_seg, &P->m_node) || found;
+    if (!done) {
+        do {
+            CRoadTrack *t = seg->m_track;
+            node++;
+            if (node >= t->m_count) {
+                if (t->m_loops)
+                    node -= t->m_count;
+                else
+                    node = start;
+            }
+        } while (!FindFreeRoadNode((unsigned short)node, seg, (CRacer *)self, pointToPoint, &P->m_seg, &P->m_node) && node != start);
+    }
+    if (P->m_seg->m_track->m_nodes[P->m_node].m_flags & 0xC0)
+        Func_18E3E0(self);
+    else
+        Func_18E3E0(self);
+}
+
+#undef P
+
+#endif
+
+// What 0x18C820 reads of the racer beyond the declared members.
+struct CSlot4View
+{
+    char    pad0000[0x10D8];
+    int     m_10d8;                     // +0x10D8
+    char    pad10DC[0x27D8 - 0x10DC];
+    bool    m_27d8;                     // +0x27D8
+};
+
+// FUNCTION: 0x0018c820 (NONMATCHING only addressing: the game reaches g_playerFlows as g_race+0x28980 (loads [ecx+0x4cfb24] first, `lea ecx` after the null test), ours adds the base first; everything else identical incl. the aligned frame and the dead volatile-like local slot; tried: named CVec4 zero, volatile slot, if/else slot arms; needs g_playerFlows modelled as a CRaceObj member)
+void C_vt_003B11A0::Slot4()
+{
+    CLocalSlotView *volatile slot;
+    if (m_27d0 < g_localCountA)
+        slot = (CLocalSlotView *)&g_localSlotA + m_27d0;
+    else
+        slot = 0;
+    Func_18C940(this, g_raceState.pointToPoint);
+    if (((CSlot4View *)this)->m_27d8) {
+        C_vt_003B1204 *ai = (C_vt_003B1204 *)this;
+        C_vt_003B1204::Func_1709F0(ai, g_raceState.pointToPoint);
+        m_18fa = false;
+        ai->m_18fb = true;
+        ai->m_19c0.v = _mm_setzero_ps();
+        ai->m_19d0.v = _mm_setzero_ps();
+        ai->m_planner.Reset();
+    } else {
+        m_18fa = false;
+        ((C_vt_003B1204 *)this)->m_18fb = true;
+    }
+    CPlayerFlow *flow = &g_playerFlows[m_27d0];
+    if (CurrentStateId(flow) != 0xBA38E7C8878337FFui64) {
+        if (!g_752D33 && ((CSlot4View *)this)->m_10d8 != 1 && ((CSlot4View *)this)->m_10d8 != 5)
+            flow->Notify(0x11, 0);
+        else
+            flow->Notify(0x14, 0);
+    }
+    g_hud.players[m_27d0].SetState(1);
+}
 struct CPlayerCarRumble { void Func_11F890(int a, int b); };   // 0x11F890 (this=EDI, ret 8; playercarrumble.cpp)
 
 // FUNCTION: 0x0018c3b0 ?Slot1@C_vt_003B11C8@@UAEXXZ
@@ -759,7 +857,7 @@ bool __fastcall FindFreeRoadNode(unsigned short node, CRoadSeg *seg, CRacer *sel
     CRoadNode *nodes = seg->m_track->m_nodes;
     unsigned char next = nodes[node].m_seg[dir];
     unsigned short nextNode = nodes[node].m_next[dir];
-    bool found = false;
+    volatile bool found = false;
     while (next != 0xFF) {
         CRoadSeg *s = &g_roadSegs[next];
         unsigned short n = nextNode;

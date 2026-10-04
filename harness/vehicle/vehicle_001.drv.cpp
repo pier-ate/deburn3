@@ -8,6 +8,9 @@
 #include "vehicle/slottables.h"
 #include "../net/voip_standins.h"
 
+struct CSlotEase;
+void Func_104890(CSlotEase *s);
+float g_frameTime;
 CNetComms g_netComms;
 CTuningBank g_tuningBank;
 char       *g_text;
@@ -30,7 +33,7 @@ PIN_METHOD(CPlayerCar, Func_104D30, PFN_104D30);
 typedef void (CVehicle::*PFN_1049A0)(void *);
 PIN_METHOD(CVehicle, Func_1049A0, PFN_1049A0);
 CSlotTables g_slotTables;               // 0x00478934
-void *volatile harness_escape[] = { &g_slotTables };
+void *volatile harness_escape[] = { &g_slotTables, &g_frameTime };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayerCar *car, float v, void *user)
 {
@@ -43,4 +46,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayer
     g_text = SkipBlockHeader(text);
     ((CVehicle *)car)->Func_1049A0(user);
     car->Func_106290();
+    Func_104890((CSlotEase *)&g_slotTables.rec[(int)v]);
 }

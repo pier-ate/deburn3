@@ -12,6 +12,9 @@
 #include "app/racetask.h"
 #include "vehicle/vehiclesim.h"
 #include "gamemodes/modes007.h"
+#include "vehicle/vtcar.h"
+#include "vehicle/playercar.h"
+#include "render/water.h"
 
 bool g_collideTable[7][7];                  // 0x0039AE50 (.rdata in the game)
 int g_collideKind[7][7];                    // 0x0039AE88 (.rdata in the game)
@@ -25,6 +28,22 @@ static int (*volatile g_clob)(int) = Sink;
 
 // 0x114270: slot=EAX (kept).
 void InitCrashSlot(CEntitySlot *slot) { slot->dirty = 1; g_clob(1); }
+// 0x40AE0 NormaliseLook and 0x11F890 (this=EDI, aligned frame, ret 8) stand-ins for 0x111230.
+static CMatrix *volatile g_nlSink;
+void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_nlSink = m; g_clob(3); }
+PIN_FUNC(NormaliseLook);
+bool CPlayerCar::Func_11F890(int a, int b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    int t = g_s;
+    g_clob(0);
+    ((int *)this)[0] = t;
+    ((int *)this)[1] = t + 1;
+    g_s = a + b + t;
+    return t != 0;
+}
 // 0x111AC0 (LinkSlot) is real now (src/vehicle/surfaces.cpp).
 
 CTrafficDriver g_trafficDrivers[4];
@@ -128,6 +147,16 @@ extern "C" __declspec(dllexport) void HarnessEntry(CEntitySlot *s, CEntitySlot *
 }
 
 // 0x1A39B0: mgr=EAX, car=EBX (kept direct: no aligned locals here).
+extern "C" __declspec(dllexport) void HarnessEntry7(CRacer *racer, int index)
+{
+    g_entityTable.InitRacerSlot(racer, index);
+}
+// 0x110C49: a=EDX+0x70 -> EDI, b=EAX+0x70 -> ESI.
+extern "C" __declspec(dllexport) void HarnessEntry8(CEntityTable *p, CEntityTable *q)
+{
+    if (CanSlotsInteract(&q->slots[0], &p->slots[0]))
+        g_sink = 5;
+}
 extern "C" __declspec(dllexport) void HarnessEntry3(void *world, CCollisionPair *pair)
 {
     HandleCrashedPair(world, pair);

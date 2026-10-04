@@ -82,4 +82,7 @@ struct CPoolTableView;
 // 0x00111140 (table=EAX): calls slot 1 (Release) of every object in the table's six pools.
 void ReleasePools(CPoolTableView *table);
 
+// 0x00114610 (a=EDI, b=ESI): whether two entity slots may interact.
+bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b);
+
 #endif

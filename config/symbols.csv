@@ -3727,3 +3727,9 @@ address,name,kind,convention,confidence,source,notes
 0x0015B540,C_vt_003A93D0::V04,function,thiscall ret 8,high,p151_cam,per-frame update; vtable 0x3A93D0 slot 4
 0x0015B320,CamReseed,function,custom(cam=EAX dt=XMM5),medium,p151_cam,called by V04 when m_dc==0 (not decompiled)
 0x0015A030,CCamRig::Resume,function,custom(this=EDI) ret 4,low,p151_cam,called at end of Start (not decompiled)
+0x00104890,Func_104890,function,custom(eax=slot),medium,p152_veh,eases a slot record (out/cur/a/dur/b/timer/on) towards or away from its target with smoothstep
+0x00111230,CEntityTable::InitRacerSlot,function,thiscall(this=eax; racer,index stack ret 8),medium,p152_veh,binds pool object of a racer (kind 0/1/2 pools at +0x1CB80/+0x26120/+0x2CCA0) to its entity slot
+0x00114610,CanSlotsInteract,function,custom(edi=a esi=b),high,p152_veh,whether two entity slots may interact
+0x0018C820,C_vt_003B11A0::Slot4,function,thiscall,high,p152_veh,virtual slot 4 restart
+0x0018C940,Func_18C940,function,stdcall(self,pointToPoint),medium,p152_veh,walks road chain to its end then FindFreeRoadNode search with wrap
+0x0018E3E0,Func_18E3E0,function,stdcall(self),low,p152_veh,aligned 0x104-byte frame; reads node flags at +0x18C4/+0x18C8; not decompiled
