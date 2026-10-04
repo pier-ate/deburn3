@@ -36,6 +36,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID tra
         r++;
     CSoundtrackInfo *st = (CSoundtrackInfo *)p;
     st->GetSong(g_path[1], (CMusicEntry *)g_path, (WCHAR *)g_path, g_path[2]);  // 0x8460B (this=EAX, index=ECX, out=ESI)
+    ((CMusicPlayer *)p)->Restart();     // 0x14A9B (this pushed)
+    ((CMusicPlayer *)p)->Func_155330(); // 0x14A6C (this=EAX)
+    ((CMusicPlayer *)p)->Func_153230(); // 0x14ABC (this=EAX)
     ShuffleBytes(r, (unsigned char *)g_path);
     return r;
 }

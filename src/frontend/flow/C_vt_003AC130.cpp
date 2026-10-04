@@ -8,14 +8,61 @@
 #include "frontend/online/screens_online_004.h"
 #include "track/series.h"
 #include "core/conv.h"
+#include "frontend/screenmgr.h"
+#include "frontend/online/screens_C_vt_003ABE04.h"
+#include "frontend/flow_p15.h"
 
 struct SFlowState130 : CState
 {
     int m_mode;                         // +0x18
 };
 
-// 0x6EF70 (not decompiled yet): this=ECX, result code=EAX; handles result code in mode 0.
+// 0x6EF70: this=ECX, result code=EAX; handles result code in mode 0.
 void FlowState130_Mode0Result(int result, C_vt_003AC130 *state);
+
+// FUNCTION: 0x0006ef70
+// The lobby menu's result codes while the menu itself is up (mode 0): picks the next flow state
+// or opens one of the prompts (modes 1 and 2).
+void FlowState130_Mode0Result(int result, C_vt_003AC130 *state)
+{
+    SFlowState130 *self = static_cast<SFlowState130 *>(static_cast<CState *>(state));
+    switch (result) {
+    case 1:
+        switch (g_screenBDF4.m_list.pos) {
+        case 1:
+            g_menuFlow.SetState(kState_5F0, 0);
+            break;
+        case 0:
+            g_menuFlow.SetState(kState_5D0, 0);
+            break;
+        }
+        break;
+    case 3:
+        g_menuFlow.SetState(kState_5B0, 0);
+        break;
+    case 27:
+        g_screenBDF4.Func_A7D50();
+        break;
+    case 25:
+        g_screenBDF4.LeaveState();
+        break;
+    case 26:
+        g_screenBDF4.RestoreState();
+        break;
+    case 36:
+        g_menuFlow.SetState(kState_6F8, 0);
+        break;
+    case 42:
+        self->m_mode = 1;
+        reinterpret_cast<COnlineScreen3ABE04 *>(&g_screenMgr.m_s6BE0)
+            ->Activate(reinterpret_cast<const unsigned short *>(g_screenBDF4.m_name), 2);
+        break;
+    case 44:
+        self->m_mode = 2;
+        OnlineListOpenOn(&g_screenMgr.m_sBDA0, g_screenBDF4.m_name);
+        break;
+    }
+}
 
 // FUNCTION: 0x0006f0c0
 // Result handler for the modes 1 and 2: the prompt closes, back to the menu (code 1 or 3).

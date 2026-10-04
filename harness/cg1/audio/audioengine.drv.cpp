@@ -18,7 +18,7 @@ CRandom g_rand4A1BE0;
 extern "C" {
 void RwSoundStop(RwSound *s, int f) { g_esc = s; g_sink = f; g_fp(); }
 void RwSoundSetCallback(RwSound *s, void *cb) { g_esc = s; g_esc = cb; g_fp(); g_sink = 2; }
-void RwSoundStopHandle(void *h, int f) { g_esc = h; g_sink = f; g_fp(); }
+void RwSoundStopHandle(void *h, int f) { g_esc = h; g_sink = f; g_fp(); g_sink = 4; }
 void RwSoundDetachHandle(void *h, int f) { g_esc = h; g_sink = f; g_fp(); g_sink = 3; }
 int RwSoundHandleBusy(void *h) { g_esc = h; g_fp(); return g_sink; }
 void AudioSetListenerMode(int m) { g_sink = m; g_fp(); }
@@ -272,6 +272,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 15: return g_fmt.FormatTime();
     case 16: FadeOutStream(&g_sv, 0, c != 0); return 0;
     case 17: g_vpool.StopAll(); return 0;
+    case 34: g_player.StopAll(); return 0;        // 0x13530F (this pushed)
     case 19: g_fbuf.Release(); return 0;
     case 20: g_bank.Func_1C9840(); return 0;
     case 21: ((CSoundMgr *)g_mgr)->Func_1CA620(); return 0;

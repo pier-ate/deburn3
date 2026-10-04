@@ -2784,3 +2784,8 @@ address,name,kind,convention,confidence,source,notes
 0x00088890,Func_88890,function,custom(mask=eax;screen on stack ret 4),medium,p49_hot,screens_026: set up C_vt_003ABEA4 screen
 0x0008B210,Func_8B210,function,custom(mask=eax;screen on stack ret 4),medium,p49_hot,C_vt_003ABF04 screen setup
 0x00087D30,CMaskScreenView::Func_87D30,function,custom(this=eax),medium,p49_hot,prompt action; clobbers EBP
+0x00155420,CMusicPlayer::Restart,function,thiscall-stack-this,medium,p51_hot,this on the stack ret 4; stops, picks soundtrack preset, starts a song (0x1535C0)
+0x00155330,CMusicPlayer::Func_155330,function,custom-eax-this,medium,p51_hot,state 13; Stop, releases cue handle, tail-calls Func_1553D0
+0x001535C0,CMusicPlayerImpl::Func_1535C0,function,custom-eax-edx,low,p51_hot,this=EAX preset=EDX song/mode on stack ret 8 (not decompiled)
+0x0006EF70,FlowState130_Mode0Result,function,custom-eax-ecx,medium,p51_hot,result code switch of the lobby menu state (mode 0); jump table 0x6F068
+0x000A7D50,COnlineScreen3ABDF4::Func_A7D50,function,custom-eax-this,low,p51_hot,result code 27 of the lobby menu (not decompiled)

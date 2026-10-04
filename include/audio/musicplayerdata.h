@@ -66,6 +66,9 @@ public:
     void Func_1539B0(int song);
     // 0x001530D0 (this=EAX): advances the stream state machine (not decompiled).
     void Func_1530D0();
+    // 0x001535C0 (this=EAX, preset=EDX, song and mode on the stack, ret 8): starts `song` of the
+    // soundtrack described by `preset` (not decompiled).
+    void Func_1535C0(const CMusicPreset *preset, int song, int mode);
 
     char           m_00[4];             // +0x000
     float          m_fade;              // +0x004

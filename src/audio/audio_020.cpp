@@ -232,3 +232,78 @@ void CMusicPlayer::Stop()
     } else
         p->m_stream.Stop();
 }
+
+// Fields of the player past the end of what CMusicPlayerImpl names (placeholder accessors).
+static inline int &PlayerInt(void *player, int offset) { return *(int *)((char *)player + offset); }
+
+// FUNCTION: 0x00155420
+void CMusicPlayer::Restart()
+{
+    Stop();
+    int soundtrack = PlayerInt(this, 0x568);
+    CMusicPreset preset;
+    if (soundtrack < 1)
+        preset = g_musicPreset;
+    else {
+        ((CSoundtrackInfo *)&preset)->Load(soundtrack - 1);
+        preset.m_50 = soundtrack;
+    }
+    unsigned char shuffle = ((unsigned char *)&g_options)[0x3A];
+    int mode = (shuffle != 0) + 1;
+    ((CMusicPlayerImpl *)this)->m_548 = mode;
+    int song = NextSong();
+    ((CMusicPlayerImpl *)this)->Func_1535C0(&preset, song, mode);
+    ((unsigned char *)&g_options)[0x37] = (unsigned char)song;
+}
+
+// FUNCTION: 0x00155330
+void CMusicPlayer::Func_155330()
+{
+    CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
+    PlayerInt(this, 0x5FC) = 0;
+    PlayerInt(this, 0x600) = -1;
+    PlayerInt(this, 0x604) = -1;
+    PlayerInt(this, 0x608) = 0;
+    PlayerInt(this, 0x60C) = 0;
+    p->m_flags618 &= 0x30;
+    ((char *)this)[0x62D] = 0;
+    m_state = 13;
+    Stop();
+    if (p->m_handle) {
+        if (p->m_handle->IsActive())
+            p->m_handle->Stop();
+    }
+    p->m_handle = 0;
+    p->m_flags618 &= ~4u;
+    Func_1552E0();
+    Func_1553D0();
+}
+
+// Kept out of the build: defining it makes LTCG pick this=ECX for it and for its tail-caller
+// Func_1532D0 (0x1532D0 would regress); the harness keeps the EAX stand-in until it matches.
+#if 0
+// FUNCTION: 0x00153230 (NONMATCHING this arrives in ECX not EAX (so temps use al/dl), the Pause call sets flags through eax before the pushes (ours or [mem]); tried: early return vs wrapping if, ~bits forms, trimmed branches)
+void CMusicPlayer::Func_153230()
+{
+    CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
+    if (p->m_554 == -1)
+        return;
+    if (p->m_useStream) {
+        if (p->m_streamState == 4) {
+            unsigned char bits = ((unsigned char *)this)[0x564];
+            if (bits & 0x10)
+                p->m_streamState = 1;
+            else
+                p->m_streamState = (~bits >> 4) & 2;
+        } else if (p->m_streamState == 6)
+            p->m_streamState = 0;
+    } else {
+        CMusicStream *s = &p->m_stream;
+        if (!(s->m_flags & 2))
+            s->CreateDecoder();
+        s->m_flags |= 4;
+        IDirectSoundStream_Pause(s->m_stream, DSSTREAMPAUSE_PAUSE);
+        s->m_flags |= 0x12;
+    }
+}
+#endif

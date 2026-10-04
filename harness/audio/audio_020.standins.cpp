@@ -41,7 +41,21 @@ void CAudioStreamPool::Free(CAudioStream *stream)
 
 // 0x155BB0: this=EAX. 0x153230: this=EAX.
 void CMusicStream::Resume() { g_mpSink = m_state; g_mpFp(); }
+
 void CMusicPlayer::Func_153230() { g_mpSink = m_state; g_mpFp(); }
+// 0x1535C0: this=EAX, preset=EDX, song/mode on the stack (ret 8).
+void CMusicPlayerImpl::Func_1535C0(const CMusicPreset *preset, int song, int mode)
+{
+    CONV_STACK(song);
+    CONV_STACK(mode);
+    g_mpSink = m_54c;
+    g_mpSink = preset->count;
+    g_mpFp();
+    g_mpSink = song + mode;
+}
+extern "C" HRESULT WINAPI IDirectSoundStream_Pause(LPDIRECTSOUNDSTREAM s, DWORD p)
+{ g_mpSink = p + 1; g_mpFp(); return (HRESULT)s + 4; }
+PIN_FUNC(IDirectSoundStream_Pause);
 
 // 0x158640 (cdecl) and 0x1586A0 (index=EAX), camera_001.cpp.
 int FindTrackIndex(CgsID id) { g_mpSink = (int)id; g_mpFp(); return (int)(id >> 32); }
@@ -95,3 +109,23 @@ BOOL WINAPI XGetSoundtrackSongInfo(DWORD a, UINT b, PDWORD c, PDWORD d, PWSTR e,
     return TRUE;
 }
 PIN_FUNC(XGetSoundtrackSongInfo);
+
+CMusicPreset g_musicPreset;
+void *volatile harness_escape_preset[] = {&g_musicPreset};
+
+// 0x155CB0: this=EAX, index on the stack (ret 4).
+void CSoundtrackInfo::Load(int index)
+{
+    CONV_STACK(index);
+    m_id = index;
+    g_mpFp();
+}
+// 0x155DB0: this=ESI.
+void CMusicStream::CreateDecoder() { g_mpFp(); g_mpSink = m_state; g_mpFp(); g_mpSink = m_flags; }
+// 0x153660: this=EAX, uses EBX/ESI/EDI internally.
+int CMusicPlayer::NextSong()
+{
+    int r = *(int *)((char *)this + 0x548);
+    g_mpFp();
+    return r + g_mpSink;
+}

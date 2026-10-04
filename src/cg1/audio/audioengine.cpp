@@ -686,3 +686,42 @@ CVoice *CSoundPlayer::Play(const CSoundParams *params)
 {
     return PlayVoice(params, this);
 }
+
+// A one-shot channel of the player (16 at +0x2304, 0x34 bytes each; placeholder names).
+struct CPlayerChannel
+{
+    char          pad00[0x14];
+    void         *handleA;              // +0x14
+    char          pad18[0x20 - 0x18];
+    void         *handleB;              // +0x20 optional second handle
+    char          pad24[0x2E - 0x24];
+    unsigned char state;                // +0x2E
+    char          pad2F[2];
+    unsigned char flags;                // +0x31 bit 0 kept
+    char          pad32[2];
+};
+
+// FUNCTION: 0x001cd760
+void CSoundPlayer::StopAll()
+{
+    CPlayerChannel *channel = (CPlayerChannel *)(m_pad + 0x2304);
+    for (int i = 0; i < 16; i++, channel++) {
+        RwSoundStopHandle(channel->handleA, 0);
+        RwSoundDetachHandle(channel->handleA, 0);
+        if (channel->handleB) {
+            RwSoundStopHandle(channel->handleB, 0);
+            RwSoundDetachHandle(channel->handleB, 0);
+        }
+        channel->state = 0;
+        channel->flags &= 1;
+    }
+    char *voice = m_pad + 4;
+    for (int i = 0; i < 140; i++, voice += 0x40) {
+        CSfxVoice *v = (CSfxVoice *)voice;
+        RwSoundStop(v->sound, 0);
+        RwSoundSetCallback(v->sound, 0);
+        v->active = false;
+        v->level = 0.0f;
+        v->flags &= 1;
+    }
+}

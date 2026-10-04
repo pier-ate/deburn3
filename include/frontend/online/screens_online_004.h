@@ -21,6 +21,7 @@ public:
     void PollPrompt6();                 // 0xA93B0 (this on the stack, ret 4): state 6
     void LeaveState();                  // 0xA7FA0 (this ESI)
     void RestoreState();                // 0xA7F50 (this EAX)
+    void Func_A7D50();                  // 0xA7D50 (this EAX; not decompiled, p51_hot: called by C_vt_003AC130's result handler)
     // Not yet decompiled (stand-ins in the harness).
     void UpdateMenu();                  // 0xA71E0 (this EAX)
     void Func_A7410();                  // 0xA7410 (this on the stack, ret 4)
