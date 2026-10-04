@@ -72,6 +72,10 @@ struct CFlowRecord : CSphereTree
     char        pad104A[0x1050 - 0x104A];
 
     void Clear();                           // 0x1650D0 (this=EDI)
+    void Setup();                           // 0x163E70 (this=ECX)
+    void Func_164FB0(float dt);             // 0x164FB0 (this=EAX, ret 4)
+    void Func_1645A0();                     // 0x1645A0 (this=EAX; not decompiled)
+    float Func_164C80(const CVec4 *query, const void *b);   // 0x164C80 (this=EAX, ret 8)
     bool Begin(CFlowCar *owner);            // 0x163F70 (this=ECX, owner=EAX; p98)
     void ApplyContacts();                   // 0x1643B0 (this=EDI; p98)
     void ForCars();                         // 0x164040 (this=EAX)
@@ -117,6 +121,8 @@ struct CFlowPartState
     bool Func_166C90(CKeyCtx *ctx); // 0x166C90 (this=EAX, ctx=ESI)
     void Update(float dt);          // 0x165940 (this=EAX, ret 4)
     void UpdateReplay(float dt);    // 0x165F30 (this=EBX, ret 4)
+    // 0x166DA0 (this=ESI, a=AL, snap=ECX, b stack, ret 4): frustum weight of the entries around the snapshot.
+    float Func_166DA0(bool a, CFlowSnapshot *snap, bool b);
     void Func_1659A0(float dt);     // 0x1659A0 (this=ESI, ret 4; not decompiled)
     void Func_165FA0(float dt);     // 0x165FA0 (this=EDI, ret 4; not decompiled)
     // 0x1666A0 (this=EAX, five stack args, ret 0x14; p98): picks a camera distance triple for the part's
@@ -129,6 +135,7 @@ struct CFlowPartState
 // 0x175570 with the dummy first (ECX) argument typed as the idx pointer the game happens to have in ECX.
 CKeyHandle * __fastcall KeyLookupP(unsigned short *dummy, unsigned id, unsigned short *idx, CKeyCtx *ctx);
 void Func_162440(void *p, int v);   // 0x162440 (cdecl, camera/cameratuning.cpp)
+void __stdcall FlowSegDist(const CVec4 *a, const CVec4 *b, const CVec4 *c, const CVec4 *d, float *outT, float *outDist);   // 0x164480 (race_001.cpp)
 
 extern CFlowRecord g_flowRecords[]; // 0x00737710, stride 0x1050
 extern CFlowCar   *g_flowCars[];    // 0x00731E90

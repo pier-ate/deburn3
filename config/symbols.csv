@@ -3631,3 +3631,11 @@ address,name,kind,convention,confidence,source,notes
 0x003C8018,g_glyphDigits,data,,medium,p134_app,CGlyph3D[10] 24 bytes each
 0x003C8108,g_glyphLetters,data,,medium,p134_app,CGlyph3D[26] 24 bytes each
 0x0074A7C0,g_netRaceCars,data,,low,p134_app,racer/car objects 0x1AB0 apart linked to net players by CNetRaceTask::Start
+0x00163E70,CFlowRecord::Setup,function,thiscall(ecx),medium,p135_race,sphere-tree level radii + 10 node leaf slots; called from CB3World::Construct for each record
+0x00164480,FlowSegDist,function,stdcall(a=eax;b=ecx;c,d stack;outT=edi;outDist=esi),medium,p135_race,squared distance to the line through a->b and param along it; matches in harness
+0x00164C80,CFlowRecord::Func_164C80,function,member(this=eax;ret 8),low,p135_race,frustum/query best weight; replay path tries reversed near plane first
+0x00164FB0,CFlowRecord::Func_164FB0,function,member(this=eax;ret 4),medium,p135_race,per-frame record update: drop/score/reseat entries then Update + FlowResetWeights
+0x00166DA0,CFlowPartState::Func_166DA0,function,member(this=esi;a=eax;snap=ecx;ret 4),low,p135_race,builds frustum from snapshot fov and queries weights
+0x001645A0,FlowRecord_Func_1645A0,function,member(this=eax),low,p135_race,called by 0x164FB0; calls 0x164480; big (0x7a4 frame); not decompiled
+0x00164AD0,FlowQueryCb,function,cdecl(node;result;box;ctx),low,p135_race,query callback used by 0x164C80
+0x00164DB0,CFlowRay_Reach,function,member(this=esi;ret 8),low,p135_race,reads dir via [esi]; compares against g_slotCars-like table at 0x734fc0; not decompiled

@@ -9,6 +9,7 @@
 #include "render/water.h"
 #include "world/worldenv.h"
 #include "audio/sound3d.h"
+#include "cg1/frustum.h"
 
 int g_3F7278 = -1;      // 0x003F7278
 
@@ -728,4 +729,202 @@ void CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, 
         f3 = 60.0f;
     }
     Func_166790(e, snap, ctl, f1, f2, f3, a, b);
+}
+
+// FUNCTION: 0x00163e70 (NONMATCHING: only scheduling differs: the original emits lea eax,[ecx+0x60] before the 0x2c store and loads 10.0 after it, ours loads 10.0 first, and the last pair-store lea/mov interleave is swapped in three pairs; tried: loop, m_nodes view, raw offsets, pair orders, field store orders)
+// Sets up the record's sphere tree (level radii, ten nodes at +0x60, one leaf slot per node).
+void CFlowRecord::Setup()
+{
+    m_levelRadius[0] = 0.5f;
+    m_levelRadius[1] = 300.0f;
+    m_levelRadius[2] = 150.0f;
+    m_levelRadius[3] = 75.0f;
+    m_numLevels = 1;
+    m_numNodes = 10;
+    m_nodes = (SSphereNode *)((char *)this + 0x60);
+    m_levelRadius[4] = 10.0f;
+    CSphereTree::Init();
+    *(CFlowLeaf **)((char *)this + 0x94) = (CFlowLeaf *)(pad1008 + 0);
+    *(CFlowLeaf **)((char *)this + 0xD4) = (CFlowLeaf *)(pad1008 + 4);
+    *(CFlowLeaf **)((char *)this + 0x114) = (CFlowLeaf *)(pad1008 + 8);
+    *(CFlowLeaf **)((char *)this + 0x154) = (CFlowLeaf *)(pad1008 + 12);
+    *(CFlowLeaf **)((char *)this + 0x194) = (CFlowLeaf *)(pad1008 + 16);
+    *(CFlowLeaf **)((char *)this + 0x1D4) = (CFlowLeaf *)(pad1008 + 20);
+    *(CFlowLeaf **)((char *)this + 0x214) = (CFlowLeaf *)(pad1008 + 24);
+    *(CFlowLeaf **)((char *)this + 0x254) = (CFlowLeaf *)(pad1008 + 28);
+    *(CFlowLeaf **)((char *)this + 0x294) = (CFlowLeaf *)(pad1008 + 32);
+    *(CFlowLeaf **)((char *)this + 0x2D4) = (CFlowLeaf *)(pad1008 + 36);
+    m_levelRadius[1] = 25.0f;
+    m_1049 = false;
+    m_numEntries = 0;
+    m_1034 = 0;
+}
+
+// The state the query callback (0x164AD0, not decompiled) accumulates into (16-aligned on the frame).
+struct __declspec(align(16)) CFlowQueryCtx
+{
+    CVec4         m_pos;                // +0x00 the owner's key position
+    CFlowKeyCar  *m_owner;              // +0x10
+    float         m_best;               // +0x14
+    bool          m_live;               // +0x18
+};
+// 0x164AD0 (not decompiled): query callback, cdecl.
+void FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx);
+// 0x164DB0 (not decompiled): this=ESI is a direction, two stack args, ret 8, result in XMM0.
+struct __declspec(align(16)) CFlowRay
+{
+    CVec4 m_dir;
+    float Reach(const void *b, const void *keyCtx);
+};
+
+// FUNCTION: 0x00164c80 (NONMATCHING: this=EDI, query=EBX and the call chain match but the Query stand-in takes ctx on the stack (original EDX) and the ctx struct lands at esp+0x40 instead of sharing the negation temporary at esp+0x30; tried: ctx declared first/late, real Query copy, CONV_STACK on args)
+// Best flow weight of the entries near the query: the replay path first tries the reversed direction
+// against the owner's key context and returns its non-zero result outright (this=EAX, two stack
+// args, ret 8).
+float CFlowRecord::Func_164C80(const CVec4 *query, const void *b)
+{
+    CONV_STACK(query);
+    CONV_STACK(b);
+    float x = 0.0f;
+    CFlowKeyCar *owner;
+    CFlowQueryCtx ctx;
+    if (g_race.IsShowingReplay()) {
+        CVec4 v = query[1];
+        v = -v;
+        owner = *(CFlowKeyCar **)pad1000;
+        x = ((CFlowRay *)&v)->Reach(b, (char *)owner->m_live + 0x30);
+        if (x != 0.0f)
+            return x;
+    }
+    owner = *(CFlowKeyCar **)pad1000;
+    ctx.m_pos = *(CVec4 *)((char *)owner->m_live + 0x30);
+    ctx.m_owner = owner;
+    ctx.m_best = 0.0f;
+    ctx.m_live = !g_race.IsShowingReplay() && FLOWREC_BYTE(this, 0x1048);
+    ((CSphereQueryTree *)this)->Query(query, FlowQueryCb, &ctx);
+    return ctx.m_best + x;
+}
+
+struct __declspec(align(16)) AlignedPlanes
+{
+    CFrustumPlanes m_p;
+};
+#define FLOWPART_CTX(p) (*(char **)((char *)(p)->m_context + 0x40))
+
+// FUNCTION: 0x00166da0 (NONMATCHING: frame/branch shape matches but part arrives in EDX (copied to EDI) and the planes address is kept in ESI, the original has part=ESI direct and re-lea of the planes address at each use; 0.5/0.0174533 products also stay separate there; tried: CFlowSnapshot member vs CFlowPartState member, aligned wrapper vs dead CVec4, separate fov multiplies, CVec2 pointer read)
+// Builds the view frustum for a snapshot (field of view from +0xB8, or the key's own window when `a`
+// is false) and returns the flow weight of the entries inside it: through the step callback when
+// `b`, else through the sphere-tree query (this=ECX the snapshot, part=ESI, a=AL, b on the stack, ret 4).
+float CFlowPartState::Func_166DA0(bool a, CFlowSnapshot *snap, bool b)
+{
+    CONV_STACK(b);
+    CFlowPartState *part = this;
+    CVec2 window(0.0f, 0.0f);
+    CVec2 offset;
+    CVec4 align16;                      // dead: the original frame is 16-aligned
+    (void)align16;
+    CFrustumPlanes planes;
+    float x, y;
+    if (a) {
+        float half = *(float *)(snap->data + 0xB8) * 0.5f;
+        float rad = half * 0.017453292f;
+        x = Tan(rad);
+        y = x / *(float *)(FLOWPART_CTX(part) + 0x74);
+    } else {
+        char *m = *(char **)(FLOWPART_CTX(part) + 0x58);
+        CVec2 *p = (CVec2 *)(m + 0x68);
+        x = p->x;
+        y = p->y;
+    }
+    offset.x = x;
+    offset.y = y * 0.75f;
+    BuildFrustumPlanes(&planes, *(CMatrix *)(snap->data + 0x40), window, offset, *(float *)(FLOWPART_CTX(part) + 0x84),
+                       *(float *)(FLOWPART_CTX(part) + 0x88));
+    if (b) {
+        float acc = 0.0f;
+        ((CSphereQueryTree *)part->m_record)->Query((const CVec4 *)&planes, (SphereQueryFn)FlowStepCallback, &acc);
+        return acc;
+    }
+    return part->m_record->Func_164C80((const CVec4 *)&planes, snap->data + 0x70);
+}
+
+// A car as the flow record walks it: slot 5 of its vtable answers whether the car has left the flow.
+struct CFlowCarVt
+{
+    virtual void Slot0() = 0;
+    virtual void Slot1() = 0;
+    virtual void Slot2() = 0;
+    virtual void Slot3() = 0;
+    virtual void Slot4() = 0;
+    virtual bool Slot5() = 0;
+    char          pad04[0x204 - 4];
+    CFlowKeyLive *m_live;               // +0x204
+    char          pad208[0x20E - 0x208];
+    bool          m_20E;                // +0x20E
+};
+#define FLOWENT_F(e, off) (*(float *)((char *)(e) + (off)))
+#define FLOWENT_B(e, off) (*(bool *)((char *)(e) + (off)))
+
+// FUNCTION: 0x00164fb0 (NONMATCHING: same code, but the original creates the zero register (ESI) only before the loop, with imm stores/test al,al in the early part and the car in EBX; ours hoists zero into EBX at entry (cmp al,bl) and puts the car in ESI; tried: volatile 1048 store, for vs do-while, FLOWREC macro)
+// Per-frame update of an active record: drops the entries whose cars left the flow, scores and
+// re-seats the leaves of the others, advances their timers by dt and refreshes the tree weights
+// (this=EAX, dt on the stack, ret 4).
+void CFlowRecord::Func_164FB0(float dt)
+{
+    if (!m_1049)
+        return;
+    *(volatile bool *)((char *)this + 0x1048) = false;
+    ApplyContacts();
+    Func_1645A0();
+    int i = 0;
+    if (m_numEntries > 0) do {
+        CFlowEntry *e = &m_entries[i];
+        if (e->m_keep)
+            continue;
+        CFlowCarVt *car = (CFlowCarVt *)e->m_car;
+        if (car->Slot5()) {
+            if (e->node.m_parent)
+                RemoveChild(&e->node);
+            else
+                e->node.m_link.Unlink();
+            FLOWENT_F(e, 0x60) = 0.0f;
+            FLOWENT_F(e, 0x54) = -1.0f;
+            e->node.m_link.m_prev = 0;
+            e->node.m_link.m_next = 0;
+            e->node.m_dirtyLink.m_prev = 0;
+            e->node.m_dirtyLink.m_next = 0;
+            e->m_keep = true;
+            FLOWENT_B(e, 0x68) = false;
+        } else {
+            FLOWENT_F(e, 0x60) = FlowEntryScore((CFlowEntryS *)e, (CFlowRecordS *)this);
+            if (!car->m_20E)
+                FlowMoveLeaf((const CVec4 *)((char *)car->m_live + 0x30), this, &e->node);
+            FLOWENT_F(e, 0x48) = FLOWENT_F(e, 0x48) + dt;
+        }
+    } while (++i < m_numEntries);
+    Update();
+    FlowResetWeights(this);
+}
+
+// FUNCTION: 0x00164480
+// Distance of the point c - d from the segment direction b - a: *outDist is the squared distance to
+// the line, *outT the position along it in segment lengths (-1 when the segment is degenerate)
+// (a=EAX, b=ECX, c and d on the stack, outT=EDI, outDist=ESI, ret 8).
+void __stdcall FlowSegDist(const CVec4 *a, const CVec4 *b, const CVec4 *c, const CVec4 *d, float *outT, float *outDist)
+{
+    CONV_STACK(c);
+    CONV_STACK(d);
+    CVec4 dir = Vec4Sub(*b, *a);
+    CVec4 e;
+    e = Vec4Sub(*c, *d);
+    if (LengthSq(dir) < kVec4ZeroLenSq) {
+        *outDist = LengthSq(e);
+        *outT = -1.0f;
+        return;
+    }
+    float len = dir.NormaliseLength();
+    float t = dir.Dot(e);
+    float ee = LengthSq(e);
+    *outDist = ee - t * t;
+    *outT = t / len;
 }

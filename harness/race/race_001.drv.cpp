@@ -23,6 +23,8 @@ bool FlowStepCallback(struct CFlowMsgSrc *src, int msg, struct CFlowMsgArg *arg,
 bool FlowKindCallback(struct CFlowCbObj *obj, bool *out);
 PIN_FUNC(FlowStepCallback);
 PIN_FUNC(FlowKindCallback);
+void FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx);
+PIN_FUNC(FlowQueryCb);
 
 void FlowResetWeights(CFlowRecord *rec);
 CFlowEntry *FlowFastestEntry(CFlowRecord *rec);
@@ -53,6 +55,13 @@ bool CSphereTree::Init()
 volatile float g_fsink3;
 int g_pickupState[10];
 void *volatile harness_escape2[] = { g_slotCars, g_fxContacts, &g_fxContactCount, &g_raceState };                  // 0x0073A164
+static CFlowRecord *volatile g_nRec;
+static const CVec4 *volatile g_nV;
+static void *volatile g_nB2;
+static CFlowNode *volatile g_nB;
+static CFlowPartState *volatile g_nPart;
+static CFlowSnapshot *volatile g_nSnap;
+static volatile bool g_nW, g_nF;
 static CFlowPartState *volatile g_updPart;
 static CFlowSnapshot *volatile g_bSnap;
 static CFlowPartState *volatile g_bPart;
@@ -76,6 +85,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CPlayerFlow *flow,
     case 13: ((CFlowEntryShot *)node)->StartShot(part, (CMatrix *)ctx); break;
     case 15: g_sink = rec->Begin((CFlowCar *)node); break;
     case 16: rec->ApplyContacts(); break;
+    case 19: rec->Setup(); break;
+    case 20: g_nRec = rec; g_nV = (const CVec4 *)ctx; g_nB = node; ALIGN_UNTRUSTED_CALL(g_fsink3 = g_nRec->Func_164C80(g_nV, g_nB)); break;
+    case 23: rec->Func_164FB0(g_raceFrameTime); break;
+    case 24: { const CVec4 *v = (const CVec4 *)ctx; float t, dd; FlowSegDist(v, v + 1, v + 2, v + 3, &t, &dd); g_fsink3 = t + dd; break; }
+    case 22: g_nPart = part; g_nSnap = (CFlowSnapshot *)ctx; g_nW = which != 0; g_nF = node != 0; ALIGN_UNTRUSTED_CALL(g_fsink3 = g_nPart->Func_166DA0(g_nW, g_nSnap, g_nF)); break;
     case 17: g_bSnap = (CFlowSnapshot *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->Build(g_bPart, g_bLeaf)); break;
     case 18: g_bSnap = (CFlowSnapshot *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->Build2(g_bPart, g_bLeaf)); break;
     case 14: g_sink = part->Func_166C90(ctx); break;

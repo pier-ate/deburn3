@@ -215,3 +215,123 @@ void CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *ctl, 
     g_fsink = m_18 + f1;
     g_sink2 = m_20;
 }
+
+// 0x164AD0 query callback (address-taken, cdecl; pinned from the driver).
+void FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
+{
+    g_sink2 = (int)node;
+    g_sink2 = result;
+    g_vecEsc = &box->a;
+    g_sink2 = (int)ctx;
+    g_fp();
+}
+
+// 0x164DB0: this=ESI (a direction), two stack args, ret 8, result in XMM0.
+struct __declspec(align(16)) CFlowRay
+{
+    CVec4 m_dir;
+    float Reach(const void *b, const void *keyCtx);
+};
+float CFlowRay::Reach(const void *b, const void *keyCtx)
+{
+    CONV_STACK(b);
+    CONV_STACK(keyCtx);
+    ALIGN_NEED();
+    g_fp();
+    g_fsink = m_dir.x;
+    g_fp();
+    g_fsinkA = m_dir.y;
+    g_sink2 = (int)b;
+    g_sink2 = (int)keyCtx;
+    return g_fsink;
+}
+
+// 0x1B0820 SphereTest: node=EAX, query=ESI, out buffer on the stack (caller-pop).
+volatile int g_stRet;
+int SphereTest(SSphereNode *node, const CVec4 *query, SSphereHit *out)
+{
+    CONV_STACK(out);
+    g_sink2 = (int)node;
+    g_fp();
+    g_sink2 = (int)query;
+    g_fp();
+    out->a.x = query->x;
+    return g_stRet + (int)query;
+}
+
+// 0x1BF6E0 / 0x1BF640: copies of the matched bodies (src/cg1/render2d/render2d_001.cpp).
+void CSphereQueryTree::Visit(SSphereNode *node, int mode)
+{
+    SSphereHit box;
+    int result = mode;
+    if (mode == 1) {
+        result = SphereTest(node, m_query, &box);
+        if (result == 0)
+            return;
+    }
+    if (node->m_numChildren == 0) {
+        m_callback(node, result, &box, m_ctx);
+        return;
+    }
+    for (SListLink *l = node->m_children.m_next; l != &node->m_children;) {
+        SSphereNode *child = (SSphereNode *)((char *)l - 0x14);
+        l = l->m_next;
+        Visit(child, result);
+    }
+}
+
+void CSphereQueryTree::Query(const CVec4 *query, SphereQueryFn fn, void *ctx)
+{
+    SSphereHit box;
+    m_query = query;
+    m_callback = fn;
+    m_ctx = ctx;
+    for (SListLink *l = m_roots.m_next; l != &m_roots; l = l->m_next)
+        Visit((SSphereNode *)((char *)l - 0x14), 1);
+    for (SListLink *l = m_pending.m_next; l != &m_pending; l = l->m_next) {
+        SSphereNode *leaf = (SSphereNode *)((char *)l - 0x14);
+        int result = SphereTest(leaf, m_query, &box);
+        if (result)
+            m_callback(leaf, result, &box, m_ctx);
+    }
+}
+
+// 0x1AF280 BuildFrustumPlanes: cam=ECX, window=EDX, out/offset/near/far on the stack (caller-pop).
+#include "cg1/frustum.h"
+void BuildFrustumPlanes(CFrustumPlanes *out, const CMatrix &cam, const CVec2 &window, const CVec2 &off,
+                        float nearDist, float farDist)
+{
+    CONV_STACK_ASM(off);
+    ALIGN_NEED();
+    g_fsink = cam.row[0].x;
+    g_fsinkA = window.x;
+    g_fp();
+    out->m_far.x = nearDist;
+    out->m_far.y = farDist;
+    out->m_near.x = off.x;
+    out->m_near.y = off.y;
+}
+
+// 0x1645A0 (not decompiled): this=EAX.
+volatile int g_sink3;
+void CFlowRecord::Func_1645A0()
+{
+    g_sink3 = (int)this;
+    g_fp();
+}
+
+// 0x1BF0B0 CSphereTree::Update: this=EBX.
+int g_updArr[8];
+int g_updN;
+void CSphereTree::Update()
+{
+    g_fp();
+    g_sink3 = m_numNodes;
+    int *p = g_updArr;
+    for (int n = g_updN; n; n--, p++) {
+        g_fp();
+        *p = n;
+    }
+    g_sink3 = m_numFree;
+    g_sink3 = m_numLevels;
+}
