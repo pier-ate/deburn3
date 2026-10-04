@@ -35,14 +35,15 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
-| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-04) | 773 / 2,240 annotated (46% of the 1,692 harness matches); 0 compile failures | 34.5% |
+| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-04, after esc12's tooling fixes) | 1,234 / 2,240 annotated (71% of harness matches) | 55.1% |
 | Symbols in `config/symbols.csv` | about 2,488 rows | |
 
 **Proof status:** the relink from extracted code is proven byte-identical, both from blobs and with every relocation recomputed by the linker (target SHA-1 `2b25b18c…`). Harness matches of decompiled source are evidence only: nothing in `src/` is proven until the final full-link SHA-1.
 
 ## Active work
 
-- **Research escalation esc12:** classifying the ltcgfull gap (harness 1,692 vs whole-program 773; `tools/ltcggap.py`). Is it callers not yet in src/ (expected), stand-ins that differ from the real callee, header mismatches, or tooling? Output: docs/research/ltcgfull-gap.md.
+- **Batch p40_hot (Sonnet):** the hot callees 0xCCC90, 0xCBE40, 0x63670 and 0xD4700, which many lost whole-program matches depend on. Cut with the new `VAS=` option of mkbatch.
+- **Escalation esc13 (Opus):** the 47 name mismatches between TUs from esc12. Target: one declaration per function, dupsyms 0, and a better ltcgfull count.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
@@ -165,6 +166,22 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
 - **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
+- **Research escalation esc12 (Opus): ltcgfull went from 773 to 1,234 / 2,240 (it keeps 71% of harness matches, up from 46%).** docs/research/ltcgfull-gap.md.
+  - **Tooling fixes:**
+    - every `/FORCE:UNRESOLVED` reference landed on the image base and failed the address-mapping check (239 false losses);
+    - overloads came out "ambiguous";
+    - functions reached only through a vtable or callback are now recovered (216).
+  - **The remaining 488 losses:**
+    - 415 are callers or callees not decompiled yet (316 a callee);
+    - 34 call a decompiled function under another name (47 merge items);
+    - 19 have a wrong harness stand-in;
+    - 4 differ because data globals are undefined;
+    - 15 fail symbol lookup.
+  - **Rule:** whether a global's address escapes changes store scheduling, so the final link needs real, typed data definitions (809 unresolved today).
+  - **Plan, in order:**
+    1. the hot callees;
+    2. the name mismatches;
+    3. typed data definitions.
 - **ltcgfull ran clean (0 compile failures): 773 / 2,240 annotated functions match in the whole-program link,** against 378 / 922 before wave 4. `tools/ltcggap.py` shows only 46% of harness matches survive. The biggest losses are C_vt_003AC6F8 64→13, gamemodes_013 58→13 and gamemodes_007 38→9, and 168 files lose all their matches.
 - **ltcgfull link blockers fixed.** It hadn't run since wave 4 and now hit:
   - **Two duplicate COMDATs:** two different functions named CompareByFloat4 (0x1AAEE0 is VehicleDistanceQSortCallback, its PS2 name), and two different classes named CAmbientAudio (audio014's is now CAmbientSlots).

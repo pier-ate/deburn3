@@ -4,7 +4,7 @@ name,pre=sys.argv[1],sys.argv[2]
 # mid-size batches cost calls x context, and both grow with batch size (p25_hud: 9 fns, 143 calls, 6.4M re-read per
 # match), so the default batch shrinks as MAXSIZE grows: 12 for small functions, 6 above 0x100
 n=int(sys.argv[3]) if len(sys.argv)>3 else (12 if int(os.environ.get('MAXSIZE','0x100'),16)<=0x100 else 6)
-subprocess.run([sys.executable,'tools/workqueue.py','--max-size',os.environ.get('MAXSIZE','0x100'),'--filter',pre,'--csv',f'build/q_{name}.csv'],capture_output=True)
+subprocess.run([sys.executable,'tools/workqueue.py','--max-size',('0x10000' if os.environ.get('VAS') else os.environ.get('MAXSIZE','0x100')),'--filter',pre,'--csv',f'build/q_{name}.csv'],capture_output=True)
 taken=set()
 for f in os.listdir('build'):
     if f.startswith('batch_') and f.endswith('.json'): taken|={r['va'] for r in json.load(open('build/'+f))}
@@ -14,6 +14,11 @@ suspect={'0x%08X'%int(l.split()[0],16) for l in r_fs.splitlines() if l.startswit
 taken|=suspect
 rows=[r for r in csv.DictReader(open(f'build/q_{name}.csv')) if r['va'] not in taken and int(r['size'])>=0x18 and r['tu'].startswith('src/')
       and (os.environ.get('NEW') or (os.path.exists(r['tu']) and os.path.exists('harness/'+r['tu'][4:-4]+'.drv.cpp')))]
+# VAS=0x..,0x..: an explicit target list (e.g. the hot callees from docs/research/ltcgfull-gap.md), any size
+if os.environ.get('VAS'):
+    want={int(v,16) for v in os.environ['VAS'].split(',')}
+    rows=[r for r in csv.DictReader(open(f'build/q_{name}.csv')) if int(r['va'],16) in want and r['tu'].startswith('src/')]
+    os.environ['MAXTUS']='9'
 by=collections.defaultdict(list)
 for r in rows: by[r['tu']].append(r)
 # smallest functions first across TUs, at most 3 TUs per batch (cost per match grows with size)
