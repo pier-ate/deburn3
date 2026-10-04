@@ -11,7 +11,7 @@ volatile int g_sink;
 // 0x1A06F0: this on the stack, ret 4.
 void CTrafficCar::Unlink() { CONV_STACK_THIS(); g_fp(); g_sink = ((CTrafficRoute *)this)->m_45; }
 // 0x1A0600: this in EAX.
-void CTrafficRoute::Clear() { g_sink = m_49; g_fp(); }
+bool CTrafficRoute::Clear() { g_sink = m_49; g_fp(); return true; }
 // 0x1A3970: this in ESI, car in EAX, flags on the stack, ret 4.
 void CTrafficWorld::ReleaseCar(CTrafficDriver *car, bool flags)
 {

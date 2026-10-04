@@ -33,6 +33,7 @@ public:
     // Shared with the sibling screens (0x8A2B0, 0x8A2F0; `this` is unused, ret 4).
     void ApplyDecrease(int arg);
     void ApplyIncrease(int arg);
+    void PollPrompts();                 // 0x8A940 (this EAX): the board's two prompts (answer 5 re-opens the mask, 4 leaves)
     char m_pad04[0x50 - 0x04];
 };
 #endif

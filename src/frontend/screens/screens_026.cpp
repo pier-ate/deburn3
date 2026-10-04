@@ -12,6 +12,8 @@
 #include "frontend/online/screens_C_vt_003ABF84.h"
 #include "core/textbank.h"
 #include "audio/sfxplayer.h"
+#include "audio/soundmgr.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"
 #include "gamemodes/modec.h"
 #include "net/netsession_min.h"
 #include "vehicle/netsnapshot.h"
@@ -252,6 +254,37 @@ void Func_88720()
     g_feScreenTimer = g_fe_557838;
     g_feScreenPhase = 3;
     PlayFeStartSound();
+}
+
+// FUNCTION: 0x00088380 (NONMATCHING only scheduling of the tail-call block: orig has `mov eax,0x550da0` before `pop edi`, ours after; tried: branch order, prompt pointer local)
+// The countdown prompt: answer 1 leaves for phase 3 (state 0x45); otherwise the timer runs down
+// and the screen is left (Func_88720) when it expires or every player finished, else the
+// remaining time is formatted into the prompt text.
+void CMaskScreenView::PromptCountdown()
+{
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {
+        MarkPlayersPending4();
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_fe_557A68 = 0x45;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
+        return;
+    }
+    float *timer = (float *)((char *)this + 0x40);
+    float left = *timer - g_audio4AE1FC;
+    *timer = left;
+    if (left < 0.0f || NetAllPlayersFinished()) {
+        Func_88720();
+        return;
+    }
+    FormatTextNumber((UTF16 *)m_44, 0x126, left);
+    C_vt_003AB5A0 *prompt = &g_widgetMgr.m_w0E70;
+    if (!((char *)prompt)[0xA])
+        prompt->SetPrompt(3, (const unsigned short *)m_44, 1, false);
+    else
+        prompt->Func_CD190((const unsigned short *)m_44);
 }
 
 // FUNCTION: 0x000892f0

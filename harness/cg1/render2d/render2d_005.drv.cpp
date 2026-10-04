@@ -50,6 +50,18 @@ void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *ori
     g_esc2 = (void *)uvs;
     g_esc2 = (void *)count;
 }
+// 0x1C7710: corners=EAX, colour=ECX, three on the stack.
+void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
+    ALIGN_NEED();
+    g_esc2 = (void *)corners;
+    g_esc2 = (void *)colour;
+    g_fp();
+    g_esc2 = (void *)origin;
+    g_esc2 = (void *)uvs;
+    g_esc2 = (void *)count;
+}
 // 0x1C1CB0 (spr=EAX, ctx on the stack) and 0x1C4FA0 (both on the stack): the rect builders.
 int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {
@@ -131,6 +143,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CFeSpriteDef *node
     case 11: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DImage); break;
     case 12: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextA); break;
     case 13: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextB); break;
+    case 14: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextShadowA); break;
+    case 15: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextShadowB); break;
     case 10: g_sink = (int)MeasureFontAdvance(g_font, text); break;
     }
 }

@@ -18,6 +18,7 @@ public:
     bool CanStepBack();                 // 0xBDEF0 (this=EAX)
     bool CanPageBack();                 // 0xBDF60 (this=EAX)
     void BeginStepBack();               // 0xBE030 (this=EAX)
+    void BeginStepForward();            // 0xBDFF0 (this=EAX; not decompiled: the forward counterpart of BeginStepBack)
     unsigned char EntryFlag(int index); // 0xBEAE0 (this=EAX, index=EDX)
 
     struct Entry { char pad[3]; unsigned char flag; char pad2[8]; };    // 12 bytes

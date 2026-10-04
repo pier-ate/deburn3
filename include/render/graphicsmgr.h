@@ -17,6 +17,7 @@ public:
     void BeginView(int view);                   // 0x2F330 (radialblur; this in EAX, view in ECX)
     void SetSplitViews();                       // 0x2F480 (radialblur; this in ESI)
     void RenderWater(int pass);                 // 0x3D9E0 (water; this in ESI, pass in EDI)
+    void ReflectView(float height);             // 0x40500 (water; this in ESI, height on the stack, ret 4)
 
     char        _pad0[0x470];
     DWORD       m_shapeParticleVS;              // +0x470 (0x004D65E0)

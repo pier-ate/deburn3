@@ -20,6 +20,9 @@ public:
     void Func_B3340();                  // 0xB3340 (this on the stack, ret 4)
     void PollUserState();               // 0xB3A80 (this EBX; p52_hot): maps the Live user's state/error to a message prompt
     void Func_B3E70();                  // 0xB3E70 (this on the stack, ret 4; not decompiled)
+    void Func_B34F0();                  // 0xB34F0 (this on the stack, ret 4; not decompiled)
+    void Func_B3C40();                  // 0xB3C40 (this ESI; not decompiled)
+    void Func_B4350();                  // 0xB4350 (this EDI; not decompiled)
 
     char m_pad04[0x110 - 0x04];
     int  m_110;                         // +0x110

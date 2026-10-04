@@ -16,6 +16,7 @@ CTextBank *g_textBank;
 #include "online_standins.h"
 #include "common/align.h"
 
+// 0xB03B0 State3 is a real function now (src). Its NONMATCHING pad (push ecx) is the alignment mode.
 // State handlers not in this case. 0xAFCD0: this=EAX, calls out.
 void COnlineScreen3ABE14::State0()
 {
@@ -24,9 +25,8 @@ void COnlineScreen3ABE14::State0()
     m_state = 1;
     g_onlClob();
 }
-// 0xAFF30, 0xB03B0: this on the stack, ret 4.
+// 0xAFF30: this on the stack, ret 4.
 void COnlineScreen3ABE14::State1() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_state; g_onlClob(); }
-void COnlineScreen3ABE14::State3() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[2] = m_state; g_onlClob(); }
 // 0xB0270: this=EBX (kept), calls out.
 void COnlineScreen3ABE14::State4()
 {

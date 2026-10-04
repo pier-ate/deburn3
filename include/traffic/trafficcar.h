@@ -43,7 +43,7 @@ struct CTrafficRoute
     // 0x19FFA0 (not decompiled): the lane frame at path parameter t (this in ECX, ret 8).
     void GetFrame(float t, CTrafficFrame *out);
     // Unlink (0x1A06F0) is CTrafficCar::Unlink (world/trafficlight.h, src/world/trafficmodels.cpp).
-    void Clear();                       // 0x1A0600 (not decompiled; this=EAX)
+    bool Clear();                       // 0x1A0600 (this=EAX): unlinks the car from its lane; returns true
 };
 
 enum { ROUTEFLAG_PENDING = 4 };

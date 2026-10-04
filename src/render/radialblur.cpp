@@ -93,6 +93,22 @@ void BlurSlotSet(int slot, int id, int value)
     g_blurSlotValue[slot + id * 4] = value;
 }
 
+// FUNCTION: 0x00031800 (NONMATCHING the game inlines a release of the object at device+0xF98 (data=[dev+0x2c], refcount -0x80000, D3D::DestroyResource) before SetStreamSource; real D3DDevice_SetIndices inlines the +0x7A0 variant instead, so that prologue differs (the +0xF98 owner API is unidentified); stage/render-state tail via RwXbSet*State is untested; tried: D3DDevice_SetIndices(NULL,0))
+// Unbinds the index buffer and both vertex streams and puts the RenderWare stage-0/1 texture
+// states back to the plain (untextured) defaults (the d3d8ltcg.lib SetIndices release is inlined).
+void ResetBlurDeviceState()
+{
+    D3DDevice_SetIndices(NULL, 0);
+    D3DDevice_SetStreamSource(0, NULL, 0);
+    D3DDevice_SetStreamSource(1, NULL, 0);
+    g_rwXbStageTexture[0] = NULL;
+    g_rwXbStageTexture[1] = NULL;
+    RwXbSetStageState(0, 0xB, 0);
+    RwXbSetStageState(1, 0, 1);
+    RwXbSetStageState(1, 1, 1);
+    RwXbSetRenderState(0x93, 0x900);
+}
+
 // FUNCTION: 0x00031e10
 // Draws every part of the set whose pass mask intersects `mask`.
 void __stdcall DrawBlurParts(const CMatrix *view, SBlurSet *set, CGraphicsManager *gm, int unused1,

@@ -232,3 +232,52 @@ bool COnlineScreen3ABE34::Activate()
     }
     return true;
 }
+
+// FUNCTION: 0x000b31d0 ?Slot0@COnlineScreen3ABE34@@UAEXXZ (NONMATCHING switch/case layout, jump table and callees in the same order; the game saves EBX and pads (push ecx) because its PollUserState call takes this=EBX (the callee, 0xB3A80, is itself NONMATCHING with this=EDI), so ours loses push ebx/push ecx; tried: one build only, structure from the disassembly)
+// Per-frame update (phase 5 only): dispatches on the connection state at +0x110.
+void COnlineScreen3ABE34::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    switch (m_110) {
+    case 0:
+        Func_B44D0();
+        return;
+    case 1:
+        Func_B34F0();
+        return;
+    case 2:
+        m_390++;
+        if (m_390 > 720) {
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            if (!g_sfx.m_backStarted) {
+                g_sfx.m_backStarted = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            }
+        } else {
+            PollUserState();
+        }
+        return;
+    case 3:
+        Func_B4350();
+        return;
+    case 4: {
+        int r = g_widgetMgr.m_w0E70.Poll(0, true);
+        if (r == 0 || r == 4)
+            Func_B3340();
+        return;
+    }
+    case 5:
+        Func_B3C40();
+        return;
+    case 6:
+        PollExitPrompt();
+        return;
+    }
+}

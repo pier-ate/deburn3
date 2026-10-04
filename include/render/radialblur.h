@@ -46,6 +46,7 @@ struct SBlurSet
 };
 
 void SetPartMode(SBlurSet *s, int mode);                    // 0x300A0 (s in EAX, mode in EDX)
+void ResetBlurDeviceState();                                // 0x31800 (placeholder name)
 void BlurSlotSet(int slot, int id, int value);              // 0x313A0 (slot ECX, id ESI, value EDI)
 void __stdcall DrawBlurParts(const CMatrix *view, SBlurSet *set, CGraphicsManager *gm, int unused1,
                              float unused2, unsigned short mask, void *arg);   // 0x31E10 (view EAX, set ESI)

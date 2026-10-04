@@ -42,6 +42,7 @@ public:
     void SpawnFlareA();                 // 0x00188EE0 (this=EAX)
     void SpawnFlareB();                 // 0x00188F80 (this=EAX)
     void DrawEffect();                  // 0x00188E10 (this=EAX)
+    void DrawEffectsAndFlare();         // 0x00189040 (this=ESI; placeholder name)
 };
 extern CEnvironment g_environment;      // 0x0060E040
 

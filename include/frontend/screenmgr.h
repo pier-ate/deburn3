@@ -546,6 +546,7 @@ public:
     void Slot0();                       // 0x86C60
     void Slot1();                       // 0x86D80
     void Activate(bool a, bool instant); // 0x85F70 (this=EBX, two stack args, ret 8)
+    void Func_86B50(int player);                // 0x86B50 (this on the stack, ret 4): polls the prompt (Slot0's result handler)
     char m_04[0x62 - 0x04];             // +0x04
     bool m_62;                          // +0x62
     char m_63[0x6c - 0x63];
@@ -827,7 +828,7 @@ public:
     void Slot0();
     void Slot1();
     bool PollPrompt();                  // 0x780D0 (tail-called by Slot0 phase 0; ignores this)
-    void Func_78160();                  // 0x78160 (this EAX; Slot0 phase 1)
+    bool Func_78160();                  // 0x78160 (this EAX; Slot0 phase 1; returns true)
 private:
     char m_data[0x50];
 };

@@ -8,6 +8,10 @@
 #include "frontend/felobby.h"
 #include "core/textbank.h"
 #include "core/conv.h"
+#include "frontend/C_vt_003AB4E0.h"
+#include "frontend/fecommon.h"
+#include "audio/sfxplayer.h"
+#include "game/raceobj.h"
 
 // This screen's +4 member (the private m_data of C_vt_003AC03C starts there).
 // MERGE ITEM: name it in the class (int m_mode).
@@ -75,4 +79,43 @@ void C_vt_003AC03C::Func_81320(int index)
         text = ModeTextOff(index, Mode(this), &g_widgetMgr.m_w5D20);
     }
     g_widgetMgr.m_w0D08.SetText(text, 1, 0, 80.0f);
+}
+
+// FUNCTION: 0x00081140 ?Slot0@C_vt_003AC03C@@UAEXXZ (NONMATCHING body identical, only the frame: ours gets push ebp/and esp,-8 when Func_81320 is kept aligned in the harness; without that Slot0 matches but Func_81320 loses its pad; tried: ALIGN_NEED on Play/Func_141400/MenuSink/Release stand-ins, UNTRUSTED_CALL, noinline helper)
+// Per-frame update (phase 5 only): back leaves, up/down step the lobby list by one entry.
+void C_vt_003AC03C::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    if (g_race.input.MenuBack(0)) {
+        g_fe_557A68 = 3;
+        g_feScreenPhase = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    if (g_race.input.MenuUp(0)) {
+        if (g_feLobby.m_state == 0 && g_feLobby.m_selected > 0) {
+            g_sfx.Func_141400();
+            int index = g_feLobby.m_selected - 1;
+            ((C_vt_003AB4E0 *)&g_feLobby)->BeginStepBack();
+            g_widgetMgr.m_w5D20.Release();
+            Func_81320(index);
+        }
+    } else if (g_race.input.MenuDown(0)) {
+        if (((C_vt_003AB4E0 *)&g_feLobby)->CanStepForward()) {
+            g_sfx.Func_141400();
+            int index = g_feLobby.m_selected + 1;
+            ((C_vt_003AB4E0 *)&g_feLobby)->BeginStepForward();
+            g_widgetMgr.m_w5D20.Release();
+            Func_81320(index);
+        }
+    }
 }

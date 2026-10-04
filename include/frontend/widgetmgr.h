@@ -353,6 +353,7 @@ public:
     // C_vt_003AB5A0.cpp (split correction: that TU ends at 0xCD350).
     int  Poll(char player, bool accept);
     void Func_CCC90();                  // 0xCCC90 (this ECX) (W4C: added; placeholder name)
+    void Func_CD190(const unsigned short *text);    // 0xCD190 (this=EAX, text=EDX; p56_hot: added, not decompiled)
     void LayoutPrompt(const float *boxA, const float *boxB, const float *boxC,
                       const unsigned short *text, const unsigned short *button1,
                       const unsigned short *button2, int style);   // 0xCC080 (this=EDI, ret 0x1c; p40: added, not yet decompiled)

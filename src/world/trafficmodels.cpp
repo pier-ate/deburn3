@@ -54,6 +54,48 @@ void CTrafficCar::Reset()
     m_3E = 0xFFFF;
 }
 
+// FUNCTION: 0x001a0600 (NONMATCHING this arrives in ECX instead of EAX so every register differs; g_laneCars hoisted to EBP at entry in orig; tried: CTrafficRoute vs CTrafficCar field views, peeled last-slot loop, call result used/unused)
+// Removes the car from its lane: the neighbours' links, the path's nearest-car slot and every
+// g_laneCars entry it occupies.
+bool CTrafficRoute::Clear()
+{
+    CTrafficCar *self = (CTrafficCar *)this;
+    CTrafficPath *path = GetTrafficPath(m_path);
+    if (m_45 != 0xFF)
+        g_trafficCars[self->ahead].behind = self->behind;
+    if (self->behind != 0xFF)
+        g_trafficCars[self->behind].ahead = self->ahead;
+    else
+        path->firstCar = self->ahead;
+    int count = path->curve.m_table->count;
+    int i = (int)m_30;
+    if (i >= count)
+        i = count - 1;
+    for (; i >= 0; i--) {
+        unsigned char *slot = &g_laneCars[path->laneBase + i];
+        if (*slot != self->m_49)
+            break;
+        if (self->behind != 0xFF)
+            *slot = self->behind;
+        else
+            *slot = 0xFF;
+    }
+    count = path->curve.m_table->count;
+    int j = count - 1;
+    unsigned char *last = &g_laneCars[path->laneBase + j];
+    if (*last == self->m_49)
+        *last = 0xFF;
+    for (j--; j >= 0; j--) {
+        unsigned char *slot = &g_laneCars[path->laneBase + j];
+        if (*slot == self->m_49)
+            *slot = slot[1];
+    }
+    self->behind = 0xFF;
+    self->ahead = 0xFF;
+    self->m_1C = 0.0f;
+    return true;
+}
+
 // FUNCTION: 0x001a06f0
 void CTrafficCar::Unlink()
 {

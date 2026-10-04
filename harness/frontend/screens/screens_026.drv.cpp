@@ -3,6 +3,8 @@
 #define SS_ALIGNED_CALLEE
 #define SS_PLAY
 #define SS_PROMPTTEXTS
+#define SS_POLL
+#define SS_SETPROMPT
 #include "screen_standins.h"
 #include "frontend/screens_026.h"
 #include "frontend/C_vt_003AC150.h"
@@ -46,6 +48,21 @@ void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
 
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[2] = m_numPlayers; g_ssSink[3] = m_localPlayerId; return m_isHost; }
+// 0x2B220 MarkPlayersPending4, 0xFEEE0 NetAllPlayersFinished (no arguments, calls out).
+void MarkPlayersPending4() { g_ssClob(); g_ssSink[24] = 4; }
+bool NetAllPlayersFinished() { g_ssClob(); g_ssSink[25] = 1; return g_ssSink[26] != 0; }
+float g_audio4AE1FC;
+// 0xCCC90 (this=ECX), 0xCD190 (this=EAX, text=EDX), 0x8A700 (three stack arguments, ret 0xC).
+void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[27] = 1; }
+static void __fastcall SsSinkText(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }
+PIN_FUNC(SsSinkText);
+void C_vt_003AB5A0::Func_CD190(const unsigned short *text) { SsSinkText(*(int *)((char *)this + 0x84), (int)text); }
+void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
+{
+    CONV_STACK(dst); CONV_STACK(textId); CONV_STACK(value);
+    g_ssSink[29] = (int)dst + textId + (int)value;
+    g_ssClob();
+}
 // 0x2B190 MarkPlayersPending2 (no arguments).
 void MarkPlayersPending2() { g_ssClob(); }
 
@@ -167,6 +184,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     v->PromptConfirm();
     v->PromptSelect();
     Func_88720();
+    v->PromptCountdown();
     CScreenItemI14 *s = &g_screenA4;
     s->Slot0();
 }

@@ -103,6 +103,38 @@ void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
     FormatInt(&number, dst, g_textBank->strings[textId]);
 }
 
+// FUNCTION: 0x0008a940
+// Polls the prompt widget: answer 5 restores the widget mask saved at +0x38 and re-lays the sprites
+// out, answer 4 leaves the screen (phase 3, state 0x42).
+void COnlineScreen3ABF84::PollPrompts()
+{
+    if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
+        BoardShow2();
+    int answer = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (answer == 5) {
+        unsigned saved = RawAt<unsigned>(this, 0x38);
+        RawAt<int>(this, 0x38) = 0;
+        RawAt<int>(this, 0x3C) = 0;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        void *c = &RawAt<char>(this, 0x08);
+        void *d = &RawAt<char>(this, 0x10);
+        void *b = &RawAt<char>(this, 0x18);
+        g_widgetMgr.m_w49D0.Func_ECB60(0, b, c, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ED6C0();
+        SetMask(saved);
+        RawAt<int>(this, 0x24) = 0;
+        return;
+    }
+    answer = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (answer == 4) {
+        g_fe_557A68 = 0x42;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
+    }
+}
+
 // FUNCTION: 0x0008b180 (NONMATCHING two instructions: the lea of this+8 goes through ECX/push ECX where the game uses EDX; tried: pointer locals in all orders, inline &RawAt args, stand-in use order)
 // Clears the detail text box of the screen when the player pressed back.
 void COnlineScreen3ABF84::ResetDetail(const COnlinePlayerInput *player)

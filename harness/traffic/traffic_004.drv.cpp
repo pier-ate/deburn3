@@ -30,7 +30,7 @@ bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsig
 }
 
 // 0x1A0600: this in EAX.
-void CTrafficRoute::Clear() { g_sink = m_49; g_fp(); }
+bool CTrafficRoute::Clear() { g_sink = m_49; g_fp(); return true; }
 
 // 0x1A03F0: this in ESI (arrives directly), mode in EAX, three stack arguments, ret 0xC.
 void CTrafficRoute::Place(int mode, CTrafficPath *path, float param, float offset)

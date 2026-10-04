@@ -1,4 +1,6 @@
 #include "common/align.h"
+// Real xgraphicsltcg.lib for XGMatrixReflect/XGMatrixMultiply (RULES 17).
+// HARNESS-LINK: xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 // Harness driver for src/render/water.cpp (run with water.d3d.cpp).
 // Call sites: 0x3DA9F/0x42A4F (RestoreBackBuffer: `push &g_graphicsManager; call`), 0x1AD246 etc.
 // (SetViewTransforms: view pushed), 0x42C85 and 40 others (NormaliseLook: matrix pushed),
@@ -109,4 +111,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     NormaliseLook(&g_mats[1]);
     DrawPassesAligned();
     g_graphicsManager.RenderWater(i);
+    g_graphicsManager.ReflectView(g_sink * 0.5f);
 }

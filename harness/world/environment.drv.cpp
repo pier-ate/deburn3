@@ -114,6 +114,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CEnvHeader *src, float dt)
     g_environment.ResetLighting();          // 0x14DED: mov edi, 0x60e040
     g_environment.Update(dt);               // 0x1AA7B7: push dt; mov ebx, 0x60e040
     g_environment.DrawEffect();             // 0x1AE46A
+    // g_environment.DrawEffectsAndFlare(); // 0x1AE3E5: left out, its aligned frame re-homes the DrawEffectStrip EBX stand-in arg and regresses DrawEffect
     g_environment.SpawnFlareA();            // 0x1AE5E0
     g_environment.SpawnFlareB();            // 0x3FD2E
     *(CEnvHeader *)&g_environment = *src;   // 0x188A40: mov ecx,[ebx+0x148]; mov eax,ebx

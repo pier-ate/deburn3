@@ -5,6 +5,8 @@
 // (0x3D6 bytes; the `je 0x41856` at 0x415DD ends it), so 0x41480 is not decompiled here.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include <xtl.h>
+#include <xgmath.h>
+#include <xmmintrin.h>
 #include "core/conv.h"
 #include "core/matrix.h"
 #include "game/eventrequest.h"
@@ -44,6 +46,49 @@ void __stdcall SetViewTransforms(SWaterView *view)
     D3DDevice_SetTransform(D3DTS_PROJECTION, &m[1]);
     SetVSConstant4(0x70, view->vsConst);
     view->dirty = 0x900;
+}
+
+// Stores the transpose of a 4x4 matrix with SSE shuffles, as 64-bit halves (the destination isn't aligned).
+static __forceinline void TransposeStore(float *dstArg, const float *srcArg)
+{
+    const float *volatile src;
+    float *volatile dst;
+    src = srcArg;
+    dst = dstArg;
+    const __m128 *s = (const __m128 *)src;
+    __m64 *out = (__m64 *)dst;
+    __m128 r0 = s[0], r1 = s[1], r2 = s[2], r3 = s[3];
+    __m128 a = _mm_unpacklo_ps(r0, r1);
+    __m128 b = _mm_unpackhi_ps(r0, r1);
+    __m128 c = _mm_unpacklo_ps(r2, r3);
+    __m128 d = _mm_unpackhi_ps(r2, r3);
+    _mm_storel_pi(out + 0, a);
+    _mm_storel_pi(out + 1, c);
+    _mm_storeh_pi(out + 2, a);
+    _mm_storeh_pi(out + 3, c);
+    _mm_storel_pi(out + 4, b);
+    _mm_storel_pi(out + 5, d);
+    _mm_storeh_pi(out + 6, b);
+    _mm_storeh_pi(out + 7, d);
+}
+
+// FUNCTION: 0x00040500 ?ReflectView@CGraphicsManager@@QAEXM@Z (NONMATCHING only the transpose differs: game spills src/dst pointers to [esp+0xc]/[esp+8] then loads rows into xmm0,2,3,5 before the unpacks, ours has them swapped and different xmm allocation; tried: plain pointers, volatile ptr locals, row locals, decl/assign order)
+// Mirrors the view about the horizontal plane y = height (XGMatrixReflect, plane (0,1,0,-height))
+// and pushes the new view-projection, transposed, as the vertex-shader constants.
+void CGraphicsManager::ReflectView(float height)
+{
+    SWaterView *view = (SWaterView *)this;
+    D3DMATRIX *m = (D3DMATRIX *)view->view;
+    CopyViewBlock(view->saved, m);
+    XGPLANE plane(0.0f, 1.0f, 0.0f, -height);
+    XGMATRIX reflect;
+    XGMatrixReflect(&reflect, &plane);
+    XGMatrixMultiply((XGMATRIX *)m, &reflect, (XGMATRIX *)m);
+    XGMATRIX *vp = (XGMATRIX *)((char *)view + 0x580);
+    XGMatrixMultiply(vp, (XGMATRIX *)m, (XGMATRIX *)view->proj);
+    TransposeStore(view->vsConst, (const float *)vp);
+    SetVSConstant4(0x70, view->vsConst);
+    view->dirty = 0x901;
 }
 
 // FUNCTION: 0x00040ae0

@@ -277,3 +277,45 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx)
         Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &origin, n, g_2dUVs);
     }
 }
+
+// FUNCTION: 0x001c5230 (NONMATCHING the shadow-offset temp sits at [esp+0x18] and the copy at [esp+0x10], original has them the other way round and loads ctx->font earlier; tried: copy-init, assign from temp, origin declared first, CVec2[2] array, operator* temp)
+// Text sprite with a drop shadow: the rectangles first in black (own alpha) at the scaled offset,
+// then in the sprite colour.
+void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx)
+{
+    int n = FeTextRectsB(spr, ctx);
+    if (n > 0) {
+        const float *scale = (const float *)ctx;
+        CVec4 shadow;
+        shadow.x = 0.0f;
+        shadow.y = 0.0f;
+        shadow.z = 0.0f;
+        shadow.w = spr->colour.w;
+        CVec2 origin = spr->size * *(const CVec2 *)(scale + 4);
+        Set2DTexture(ctx->font->texture);
+        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &origin, n, g_2dUVs);
+        origin.x = 0.0f;
+        origin.y = 0.0f;
+        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &origin, n, g_2dUVs);
+    }
+}
+
+// FUNCTION: 0x001c2110 (NONMATCHING same slot swap as 0x1c5230; tried: same list)
+void Draw2DTextShadowA(CFeSpriteDef *spr, CFeTextCtx *ctx)
+{
+    int n = FeTextRectsA(spr, ctx);
+    if (n > 0) {
+        const float *scale = (const float *)ctx;
+        CVec4 shadow;
+        shadow.x = 0.0f;
+        shadow.y = 0.0f;
+        shadow.z = 0.0f;
+        shadow.w = spr->colour.w;
+        CVec2 origin = spr->size * *(const CVec2 *)(scale + 4);
+        Set2DTexture(ctx->font->texture);
+        Draw2DPoly(g_2dCorners, &shadow, &origin, n, g_2dUVs);
+        origin.x = 0.0f;
+        origin.y = 0.0f;
+        Draw2DPoly(g_2dCorners, &spr->colour, &origin, n, g_2dUVs);
+    }
+}

@@ -77,7 +77,16 @@ SOnlineMessage g_onlineMessages[16];
 COnlinePlayerInput g_onlinePlayers[8];
 static int InitMessages() { for (int i = 0; i < 16; i++) { g_onlineMessages[i].textId = 3 + i; g_onlineMessages[i].prompt = (i * 5) & 9; } return 0; }
 static int g_onlineMsgInit = InitMessages();
-void COnlineScreen3ABE34::Slot0() {}
+// 0xB34F0: this on the stack, ret 4. 0xB3C40: this=ESI. 0xB4350: this=EDI.
+void COnlineScreen3ABE34::Func_B34F0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[10] = m_390; g_onlClob(); }
+void COnlineScreen3ABE34::Func_B3C40() { g_onlClob(); g_onlSink[11] = m_390; g_onlSink[12] = m_110; }
+void COnlineScreen3ABE34::Func_B4350()
+{
+    volatile int *p = &g_onlSink[g_onlSink[13]];
+    g_onlClob();
+    p[0] = (int)this + m_110;
+    p[1] = m_390;
+}
 void COnlineScreen3ABE34::Slot1() {}
 COnlineScreen3ABE34 g_screen;
 
@@ -103,5 +112,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(unsigned kind)
     g_screen.Func_B44D0();
     g_screen.PollUserState();      // 0xB32CC (ebx=this)
     g_screen.PollExitPrompt();
+    CScreen *vs = &g_screen;
+    vs->Slot0();
     return AlignedCaller(kind) + AlignedCaller2(kind);
 }

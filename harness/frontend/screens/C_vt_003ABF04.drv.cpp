@@ -2,6 +2,8 @@
 #define SS_GLOBALS
 #define SS_ALIGNED_CALLEE
 #define SS_FADE
+#define SS_PLAY
+#define SS_POLL
 #include "screen_standins.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "hud/hudwidget.h"
@@ -124,6 +126,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(COnlineScreen3ABF84 *s, int n
     item->Slot3((int)row);
     s->ApplyDecrease((int)row);
     s->Open(n);
+    s->PollPrompts();
     s->ResetDetail((const COnlinePlayerInput *)row);
     FormatTextNumber(dst, n, v);
     if (!AllPlayersReady())

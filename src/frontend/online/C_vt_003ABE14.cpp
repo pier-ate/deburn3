@@ -80,3 +80,22 @@ void OnlineSetLeavePrompt(bool variant, void *user)
     else
         FeSetPrompt(2, g_textBank->strings[0x4a], 0, false);
 }
+
+// FUNCTION: 0x000b03b0 ?State3@COnlineScreen3ABE14@@ (NONMATCHING ours pads push ecx (alignment mode from the W CCC90 stand-in) and keeps edi live for CCC90 this; orig has no pad; tried: switch form, W/non-W CCC90 stand-in, extra W callee)
+void COnlineScreen3ABE14::State3()
+{
+    switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
+    case 0:
+        g_feFlag_55927F = false;
+        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A68 = 1;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
+        break;
+    case 1:
+        m_state = 0;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        break;
+    }
+}

@@ -9,6 +9,7 @@ unsigned char g_edgeBits[0x100];
 CTrafficWorld g_trafficWorld;
 CTrafficCar g_trafficCars[8];
 CTrafficFrame g_trafficFrames[8];
+unsigned char *g_laneCars;
 
 void CTrafficCar::GetFrame(float t, CTrafficFrame *out) { g_sink = (int)t + (int)this; g_fp(); g_sink = (int)out; }
 
@@ -51,6 +52,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     g_trafficWorld.QueuePending(d);
     g_trafficWorld.QueueRemoved(d);
     c->Unlink();
+    ((CTrafficRoute *)c)->Clear();
     g_trafficWorld.FreeRoute(c);
     g_trafficWorld.ReleaseCar(d, side != 0);
     g_trafficWorld.SetLaneByKey(side, idx, side + 1);

@@ -7,6 +7,11 @@
 #include "common/pin.h"
 #include "common/align.h"
 #include "common/xmmparam.h"
+#include "game/raceobj.h"
+#include "audio/sfxplayer.h"
+#include "frontend/fecommon.h"
+#include "frontend/C_vt_003AB4E0.h"
+#include "../../../src/frontend/widgets/C_vt_003AB4E0.cpp"
 
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
@@ -29,8 +34,13 @@ bool g_feFlag_55927D;
 bool g_feFlag_55927F;
 CTextBank *g_textBank;
 CFeLobby g_feLobby;
+CRaceObj g_race;
+CSfxPlayer g_sfx;
+int g_fe_557A68;
+float g_fe_557838;
 void *volatile g_escape[] = { &g_feCurrentScreen, &g_feFlag_55927D, &g_feFlag_55927F, &g_feScreenTimer,
-                              &g_feScreenPhase, &g_feLobby, &g_textBank };
+                              &g_feScreenPhase, &g_feLobby, &g_textBank,
+                              &g_race, &g_sfx, &g_fe_557A68, &g_fe_557838 };
 
 // 0x63670: this=EAX, calls out.
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
@@ -159,14 +169,54 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
 void C_vt_003AB4C0::Slot0(int arg) { g_sink[1] = arg; }
 void C_vt_003AB4C0::Release() { g_clob(); }
 
-void C_vt_003AC03C::Slot0() {}
+// 0x17810/0x17850/0x17890: this=EDX, player=AL, returns AL.
+static void __fastcall MenuSink(int a, int b) { g_sink[20] = a + b; g_clob(); }
+PIN_FUNC(MenuSink);
+bool CInput::MenuBack(char player) { g_sink[16] = player; MenuSink(1, (int)this); return g_sink[17] != 0; }
+bool CInput::MenuUp(char player) { g_sink[16] = player; MenuSink(2, (int)this); return g_sink[18] != 0; }
+bool CInput::MenuDown(char player) { g_sink[16] = player; MenuSink(3, (int)this); return g_sink[19] != 0; }
+// 0x141010: channel=EAX, the rest on the stack, ret 0x18.
+void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+{
+    CONV_STACK(id);
+    CONV_STACK(volume);
+    CONV_STACK(pitch);
+    CONV_STACK(loop);
+    CONV_STACK(fade);
+    ALIGN_NEED();   // keeps Func_81320 aligned (Slot0 then gets `and esp,-8`: NONMATCHING)
+    g_sink[0] = channel;
+    g_clob2();
+    g_sink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
+}
+// 0x141400 (this=EAX).
+void CSfxPlayer::Func_141400() { m_enabled = false; g_clob(); }
+// 0xBDFF0 (this=EAX): leaf.
+void C_vt_003AB4E0::BeginStepForward()
+{
+    if (m_state == 0 && m_pos < m_count - 1) {
+        m_prevPos = m_pos;
+        m_state = 2;
+        m_stateTime = 0.0f;
+        m_pos = m_pos + 1;
+    }
+}
+void C_vt_003AB4E0::Update(int) {}
+// 0xD65B0 (this=ECX).
+struct CPinnedEcx { void Touch(); };
+void CPinnedEcx::Touch() { g_sink[2] = (int)this; g_clob(); }
+typedef void (CPinnedEcx::*PFN_Touch)();
+PFN_Touch volatile g_pinTouch = &CPinnedEcx::Touch;
+void C_vt_003AB570::Release() { ((CPinnedEcx *)this)->Touch(); }
 void C_vt_003AC03C::Slot1() {}
 C_vt_003AC03C g_screen;
 C_vt_003AB4C0 g_dummyHelp;
 
+static __declspec(noinline) void CallSlot0() { CScreen *vs = &g_screen; vs->Slot0(); }
 extern "C" __declspec(dllexport) void HarnessEntry(int mode, int index)
 {
     ALIGN_PROVIDER();
     g_screenMgr.m_s1090.Show(mode);     // 0x693BA: push mode; push 0x55A420
-    g_screen.Func_81320(index);         // 0x81235 / 0x81282 (further callers)
+    CScreen *vs = &g_screen;
+    vs->Slot0();                        // 0x81235 / 0x81282 call Func_81320 from Slot0
+
 }

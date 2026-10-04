@@ -77,6 +77,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     BlurSlotSet(a, 1, 3);
     BlurSlotSet(b, 2, 3);
     SetBlurGeometry(g_geo, g_geoSrc, g_blurArg0, g_blurArg1);
+    ResetBlurDeviceState();                 // 0x1A52AA etc.
     WaterAligned(a);
     WaterAligned2(b);
     DrawBlurParts(&g_view[0], s, &g_graphicsManager, a, 1.0f, 0x3ff, g_sets[2]);
