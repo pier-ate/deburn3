@@ -27,7 +27,7 @@ void  EntityMgr_Clock(CEntityMgr *mgr);                            // 0x1AA920 (
 void  EntityMgr_RetireLate(CEntityMgr *mgr);                       // 0x1AB560 (mgr=EDI) retire racers past the time limit
 void  EntityMgr_RenderStream(void *task);                          // 0x1AE200 (task=ESI)
 void  __stdcall EntityMgr_SetTrack(CEntityMgr *mgr, CgsID track);  // 0x1AAE30
-int   __cdecl   CompareByFloat4(const void *a, const void *b);     // 0x1AAEE0 sort callback (descending field +4)
+int   __cdecl   VehicleDistanceQSortCallback(const void *a, const void *b);     // 0x1AAEE0 sort callback (descending field +4)
 bool  EntityMgr_ClearBuffers(void *buf);                           // 0x1AB5F0 (buf=EDX)
 
 void EntityMgr_InitBuffers(void *p);        // 0x1A99F0 (p=EBX)

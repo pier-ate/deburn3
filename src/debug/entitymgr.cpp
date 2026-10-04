@@ -105,7 +105,7 @@ int SVehicleFlags::Func_1A98D0()
 
 // FUNCTION: 0x001aaee0
 // Sort callback: descending by the float at +4.
-int __cdecl CompareByFloat4(const void *a, const void *b)
+int __cdecl VehicleDistanceQSortCallback(const void *a, const void *b)
 {
     if (((const float *)a)[1] > ((const float *)b)[1])
         return -1;

@@ -2216,7 +2216,7 @@ address,name,kind,convention,confidence,source,notes
 0x00571098,g_fe_571098,data,float,low,p8_fe,"TU-local 640.0 (XCU init 0x2ABEB0), bar start"
 0x00571118,g_fe_571118,data,float,low,p8_fe,"TU-local = [0x5710C0]*40+4 (XCU init 0x2AC2F0), bar slide"
 0x001A98D0,SVehicleFlags::Func_1A98D0,function,thiscall,medium,p1_dbg,slot 5 of the vehicle vtables; (m_216 != -1 && m_1352) ? 0 : 1
-0x001AAEE0,CompareByFloat4,function,cdecl,medium,p1_dbg,"sort callback descending by float at +4; ps2name=_VehicleDistanceQSortCallback(const void*,const void*)"
+0x001AAEE0,VehicleDistanceQSortCallback,function,cdecl,medium,p1_dbg,"sort callback descending by float at +4; ps2name=_VehicleDistanceQSortCallback(const void*,const void*)"
 0x001A98F0,EntityMgr_SetName,function,custom(eax=mgr ecx=src),medium,p1_dbg,15-wchar name copy into mgr+0x1984
 0x001AB5F0,EntityMgr_ClearBuffers,function,custom(edx=buf),medium,p1_dbg,clears 0x24DC-byte buffer; returns true
 0x001AA920,EntityMgr_Clock,function,custom(esi=mgr),medium,p1_dbg,starts/stops the race clock from the two stream Follow() results

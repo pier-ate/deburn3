@@ -35,7 +35,7 @@ void *volatile harness_escape[] = { &g_graphicsManager, &g_trackList, &g_race, &
 
 typedef int (SVehicleFlags::*PFN_Flags)();
 PIN_METHOD(SVehicleFlags, Func_1A98D0, PFN_Flags);
-PIN_FUNC(CompareByFloat4);
+PIN_FUNC(VehicleDistanceQSortCallback);
 PIN_FUNC(WorldSectionAt);
 
 extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStream *ws, const CVec4 *pos,
