@@ -78,3 +78,25 @@ extern "C" __declspec(dllexport) void HarnessEntry2(CVehicle *car)
 {
     car->Func_1203A0();
 }
+
+// 0x119F40: this=ESI (callers 0x110370 / 0x110764: lea esi,[ebp+0xc4380]; loop over 0x20 slots of 0x780).
+struct CRumbleSlot;
+void ResetRumbleSlot(CRumbleSlot *s);
+struct CRumbleHead { int m_0; char *m_4; char *m_8; };
+CRumbleHead g_rumbleHead;                   // 0x005A3AA0
+char g_rumblePoolA[0x1800];                 // 0x005A3AB0
+char g_rumblePoolB[0x10];                   // 0x005A52B0
+void *volatile harness_escape_rumble[] = { &g_rumbleHead, g_rumblePoolA, g_rumblePoolB };
+extern "C" __declspec(dllexport) void HarnessEntry3(char *base)
+{
+    for (int i = 0; i < 0x20; i++)
+        ResetRumbleSlot((CRumbleSlot *)(base + 0xc4380 + i * 0x780));
+}
+
+// 0x1121F0 / 0x112E70: car in EAX, impulse in EDI, point on the stack.
+#include "vehicle/carentity.h"
+CVec4 g_impA, g_impB;
+extern "C" __declspec(dllexport) void HarnessEntry4(CCarEntity *car)
+{
+    car->ApplyImpulseCapped(g_impA, g_impB);
+}

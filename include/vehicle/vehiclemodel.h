@@ -57,7 +57,7 @@ class CVehicleAudioAI;
 class C_vt_003B11C8
 {
 public:
-    virtual void Slot0();
+    virtual void Slot0();                       // 0x18C2C0 (this=ECX): resets the input record, then tail-calls Func_18D0E0
     virtual void Slot1();
     virtual void Slot2();
     virtual void Slot3(int a);
@@ -66,6 +66,8 @@ public:
     virtual void Slot6();
     virtual bool Slot7();                       // 0x18C3D0 (this=ECX): claims an AI engine voice and starts it
     virtual void Slot8(bool restart);           // 0x18E6B0 (ret 4)
+
+    void Func_18D0E0();                         // 0x18D0E0 (this=ECX; the .bgv loader, not decompiled)
 
     char    m_pad04[0x179C - 4];
     int     m_179c;                             // +0x179C
@@ -88,5 +90,12 @@ void ResetModelState(C_vt_003B1204 *self);
 // 0x18E2A0 (self=EDX, id=EBX, stamp on the stack, ret 4): true if no other racer carries this id/stamp pair.
 struct CRacer;
 bool __stdcall IsRacerIdFree(CRacer *self, int id, short stamp);
+
+// 0x18E2F0 (node=ECX, seg=EDX, self/flag/outSeg/outNode on the stack, ret 0x10): follows the road links from
+// `node` of `seg` (link 1 when `flag` is false, link 0 when set) to the first node that is not blocked and not
+// occupied by another racer; stores it in *outSeg / *outNode. Callers 0x1709F0, 0x18C940.
+struct CRoadSeg;
+bool __fastcall FindFreeRoadNode(unsigned short node, CRoadSeg *seg, CRacer *self, bool flag,
+                                 CRoadSeg **outSeg, unsigned short *outNode);
 
 #endif

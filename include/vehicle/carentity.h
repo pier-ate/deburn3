@@ -54,6 +54,9 @@ struct CCarEntity
     }
 
     void  ApplyForce(const CVec4 &force, const CVec4 &point);
+    // 0x001205E0 (this=EAX, impulse=EDI, point on the stack, ret 4; playercarrumble.cpp): adds the impulse
+    // linearly while the car is in state 1/2 or its spin (+0xD0) and the induced torque agree in sign.
+    void  ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point);
     void  TorqueAt(CVec4 &out, const CVec4 &point, const CVec4 &force) const;
     // Header inline; out-of-line copy at 0x00106600 (this=ECX, return slot=EAX).
     CVec4 GetPosition() const { return m_matrix->row[3]; }

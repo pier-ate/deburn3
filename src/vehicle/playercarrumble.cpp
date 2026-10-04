@@ -17,6 +17,7 @@
 #include "audio/sfxplayer.h"
 #include "vehicle/netsnapshot.h"
 #include "cg1/cgsid.h"
+#include "core/conv.h"
 
 // The tail of the network player record (CNetPlayer is 0x4DB0 bytes; netsession_min.h stops at +0x4D8C).
 struct SPlayerTail
@@ -350,3 +351,121 @@ void CVehicle::Func_1203A0()
     else if (!strncmp(name, "HEVY", 4))
         Func_109190(g_hevyTuning[2], g_hevyTuning[1], g_hevyTuning[0]);
 }
+
+// ---- 0x119F40: resets one 0x780-byte slot record (the 0x20-entry array walked by 0x110280) ----
+// The two work areas inside the record: a counted buffer (+0x230) and a table of five pointers (+0x570).
+struct CRumbleBufA
+{
+    int   m_head;                       // +0x00 (-1 = empty)
+    char *m_lo;                         // +0x04 start of the data (+0x10)
+    char *m_hi;                         // +0x08 end of the data (+0x310)
+    char  m_data[0x330 - 12];
+};
+struct CRumbleBufB
+{
+    char *m_0;                          // +0x00 (+0x1C)
+    char *m_4;                          // +0x04 (+0x40)
+    char *m_8;                          // +0x08 (+0x100)
+    char *m_c;                          // +0x0C (+0x180)
+    char *m_10;                         // +0x10 (+0x1A4)
+    char  m_data[0x210 - 20];
+};
+struct CRumbleSlot
+{
+    char         pad000[0x200];
+    void        *m_200;                 // +0x200
+    void        *m_204;                 // +0x204
+    char         pad208[0x215 - 0x208];
+    char         m_215;                 // +0x215
+    char         pad216[0x220 - 0x216];
+    int          m_220;                 // +0x220
+    float        m_224;                 // +0x224
+    char         pad228[0x230 - 0x228];
+    CRumbleBufA  m_230;                 // +0x230
+    int          m_560[4];              // +0x560
+    CRumbleBufB  m_570;                 // +0x570
+};
+struct CRumbleHead
+{
+    int   m_0;
+    char *m_4;
+    char *m_8;
+};
+extern CRumbleHead g_rumbleHead;        // 0x005A3AA0 (the pools sit right behind it)
+extern char g_rumblePoolA[];            // 0x005A3AB0
+extern char g_rumblePoolB[];            // 0x005A52B0
+void __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270 (C_vt_003B1108.cpp; not decompiled)
+
+struct CZero4 { int a, b, c, d; void Clear() { a = 0; b = 0; c = 0; d = 0; } };
+
+// FUNCTION: 0x00119f40 (NONMATCHING the original zeroes +0x560 through a lea ecx pointer with EAX (after the rep stosd) and computes lea ebp/xor eax/mov edi before lea edx,[esi+0x570]; ours stores through ESI with EBX and hoists lea edx first; all else identical; tried: member stores, int* local, memset(16), Clear() helper, direct member exprs)
+void ResetRumbleSlot(CRumbleSlot *s)
+{
+    s->m_215 = 0;
+    s->m_204 = 0;
+    s->m_200 = &g_rumbleHead;
+    g_rumbleHead.m_0 = 0;
+    g_rumbleHead.m_4 = g_rumblePoolA;
+    g_rumbleHead.m_8 = g_rumblePoolB;
+    Func_109270(s);
+    s->m_220 = 0;
+    s->m_215 = 6;
+    s->m_224 = -1.0f;
+    CRumbleBufA *a = &s->m_230;
+    memset(a, 0, sizeof(CRumbleBufA));
+    ((CZero4 *)s->m_560)->Clear();
+    CRumbleBufB *b = &s->m_570;
+    memset(b, 0, sizeof(CRumbleBufB));
+    b->m_4 = (char *)b + 0x40;
+    b->m_0 = (char *)b + 0x1C;
+    b->m_8 = (char *)b + 0x100;
+    b->m_c = (char *)b + 0x180;
+    b->m_10 = (char *)b + 0x1A4;
+    a->m_head = 0;
+    a->m_lo = (char *)a + 0x10;
+    a->m_hi = (char *)a + 0x310;
+    a->m_head = -1;
+    s->m_200 = a;
+}
+
+// ---- 0x1205E0: impulse with the angular part dropped while the spin and the induced torque agree ----
+// What it reads of the car beyond CCarEntity.
+struct CCarSpinView
+{
+    char  pad000[0xD0];
+    CVec4 m_d0;                         // +0xD0
+    char  pad0E0[0x1524 - 0xE0];
+    int   m_1524;                       // +0x1524 state (1 and 2 take the plain path)
+};
+
+#pragma inline_depth(0)
+// FUNCTION: 0x001205e0 (NONMATCHING prologue, TorqueAt call and the checks match; block layout inverted: the game falls through the sign test into the plain m_impulse add and puts the ApplyImpulse call last, ours puts the add last (jnp instead of jp), and the abs/sign temporaries use slot +8 instead of +0xC with xmm1 preloaded; tried: bool plain, nested if/else, goto, != form, one reused union, Abs helper (out of line under inline_depth(0)))
+void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
+{
+    CONV_STACK_ASM(point);
+    const CCarSpinView *v = (const CCarSpinView *)this;
+    CVec4 d = v->m_d0;
+    CVec4 t;
+    TorqueAt(t, point, impulse);
+    if (v->m_1524 != 2 && v->m_1524 != 1) {
+        float spin = d.y;
+        __asm fld spin
+        __asm fabs
+        __asm fstp spin
+        if (!(spin > 2.0f))
+            goto full;
+        union { float f; unsigned int u; } s;
+        s.f = d.y;
+        s.u = (s.u & 0xbf800000) | 0x3f800000;
+        float sa = s.f;
+        s.f = t.y;
+        s.u = (s.u & 0xbf800000) | 0x3f800000;
+        if (!(sa == s.f))
+            goto full;
+    }
+    m_impulse.v = _mm_add_ps(m_impulse.v, impulse.v);
+    return;
+full:
+    ApplyImpulse(impulse, point);
+}
+#pragma inline_depth()

@@ -60,11 +60,53 @@ void C_vt_003B1204::Slot1() { g_fp(); g_sink = 1; }
 void C_vt_003B1204::Slot2() { g_fp(); g_sink = 2; }
 void C_vt_003B1204::Slot4() { g_fp(); g_sink = 4; }
 void C_vt_003B1204::Slot6() { g_fp(); g_sink = 6; }
-void C_vt_003B1204::Slot7() { g_fp(); g_sink = 7; }
+bool C_vt_003B1204::Slot7() { g_fp(); g_sink = 7; return true; }
 void C_vt_003B1204::Slot8(bool a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
 
-// 0x18DD20: this=ECX, caller-pop.
-void C_vt_003B1204::Func_18DD20() { g_sink = m_2464; g_fp(); g_sink = m_2410; g_sink = m_2464; }
+// ---- p90_veh: callees and globals of 0x18DD20 / 0x18C2C0 ----
+#include "ai/airoad.h"
+#include "core/loadqueue.h"
+#include "frontend/screenload.h"
+#include "app/racetask.h"
+#include "gamemodes/carparts.h"
+struct CSlotState16 { int m_state; char pad[12]; };
+CSlotState16 g_slotStateA[8];           // 0x003FA5A4
+CSlotState16 g_slotStateB[8];           // 0x003FA0E4
+CSlotState16 g_slotStateC[8];           // 0x003F9DC4
+const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
+const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
+const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
+CVec4 g_vecOrigin;                      // 0x004A1F70
+CRoadSeg g_roadSegs[256];               // 0x0060EA2C
+int g_localOwnerId;                     // 0x003FA644
+extern "C" char g_loadQueueStorage[0x800];
+char g_loadQueueStorage[0x800];
+#pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
+void *volatile harness_escape3[] = { g_loadQueueStorage, &g_localOwnerId, g_slotStateA, g_slotStateB, g_slotStateC, g_roadSegs };
+// 0x113F0 CLoadQueue::Cancel: this=ESI, id=EDI (both kept), calls out.
+bool CLoadQueue::Cancel(int id)
+{
+    g_fp();
+    g_sink = id + m_head;
+    g_fp();
+    g_sink = id + m_tail;
+    g_sink = m_nextId;
+    return m_finished;
+}
+// 0x12FEE0: this=EAX, two stack arguments, ret 8.
+void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
+{
+    CONV_STACK(def); CONV_STACK(damage);
+    g_sink = (int)this;
+    g_fp();
+}
+// 0x18D0E0: this=ECX (tail-called by 0x18C2C0).
+void C_vt_003B11C8::Func_18D0E0() { g_sink = (int)this; g_fp(); }
+typedef void (C_vt_003B11C8::*PFN_18D0E0)();
+PIN_METHOD(C_vt_003B11C8, Func_18D0E0, PFN_18D0E0);
+PIN_FUNC(FindFreeRoadNode);             // the game's caller 0x1709F0 keeps ECX/EDX + 4 stack dwords
+typedef void (C_vt_003B1204::*PFN_18DD20)();
+PIN_METHOD(C_vt_003B1204, Func_18DD20, PFN_18DD20);
 
 // ---- p22_veh: globals and callees of the added functions ----
 CSnapSession *g_session;                // 0x004D5370
@@ -169,7 +211,6 @@ struct CModelSlot1 { void Func_18D790(); void Func_1711B0(); };
 void CModelSlot1::Func_18D790() { g_sink = g_sink << (int)this; g_fp(); }
 void CModelSlot1::Func_1711B0() { g_sink = g_sink >> (int)this; g_fp(); }
 // C_vt_003B11C8's other slots (the vtable must stay alive).
-void C_vt_003B11C8::Slot0() { g_fp(); }
 void C_vt_003B11C8::Slot1() { g_fp(); g_sink = 1; }
 void C_vt_003B11C8::Slot2() { g_fp(); g_sink = 2; }
 void C_vt_003B11C8::Slot3(int a) { CONV_STACK(a); g_fp(); g_sink = a + 3; }
@@ -213,4 +254,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B11A0 *a, C_vt_003B12
     g_sink = c->Slot7();
     c->C_vt_003B11C8::Slot8(flag);
     a->Slot1();
+    c->Slot0();
+    CRoadSeg *os;
+    unsigned short on;
+    g_sink = FindFreeRoadNode((unsigned short)id, g_roadSegs, r, flag, &os, &on);
+    g_sink = (int)os + on;
 }

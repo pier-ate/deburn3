@@ -194,3 +194,36 @@ bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const C
     return hit;
 }
 #pragma inline_depth()
+
+// What 0x109190 touches of the vehicle: the diagonal tensor at +0x10, the world-space product at +0x40
+// and the body matrix pointer at +0x204 (same shape as CInertiaView in traffic/C_vt_003B1188.cpp).
+struct CVehicleTensor
+{
+    char   pad00[0x10];
+    CMat3  m_local;                     // +0x10
+    CMat3  m_world;                     // +0x40
+    char   pad70[0x204 - 0x70];
+    CMat3 *m_basis;                     // +0x204
+};
+
+// FUNCTION: 0x00109190 (NONMATCHING the b store (+0x24) is scheduled after the c store instead of before the +0x30/+0x34 zeros, the original re-leas the rt address after the Mat3Transpose call (real callee keeps EAX) and shares one Mat3Mul result slot (0x74) for both products; same sibling as 0x121EB0; tried: memory-order stores, zeros-first, b-first, construct order, row reference)
+void CVehicle::Func_109190(float a, float b, float c)
+{
+    CVehicleTensor *v = (CVehicleTensor *)this;
+    v->m_local.row[0].x = a;
+    v->m_local.row[0].y = 0.0f;
+    v->m_local.row[0].z = 0.0f;
+    v->m_local.row[1].x = 0.0f;
+    v->m_local.row[1].z = 0.0f;
+    v->m_local.row[1].y = b;
+    v->m_local.row[2].x = 0.0f;
+    v->m_local.row[2].y = 0.0f;
+    v->m_local.row[2].z = c;
+    CMat3 r;
+    r = *v->m_basis;
+    CMat3 rt;
+    rt = r;
+    Mat3Transpose(&rt);
+    v->m_world = Mat3Mul(v->m_local, rt);
+    v->m_world = Mat3Mul(r, v->m_world);
+}

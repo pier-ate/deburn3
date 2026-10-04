@@ -3295,3 +3295,14 @@ address,name,kind,convention,confidence,source,notes
 0x001551E0,Func_1551E0,function,stdcall,low,p89_aud,path on stack ret 4
 0x001537C0,CMusicPlayerImpl::Func_1537C0,function,custom-EAX-EDI,low,p89_aud,song=EAX this=EDI
 0x00155590,CMusicPlayerImpl::Func_155590,function,thiscall-stack,medium,p89_aud,b=ECX a=EAX path/this on stack ret 8
+0x00174EE0,CRoadSeg::AdvanceNode,function,custom(this=ecx node=eax delta=stack ret 4),low,p91_ai,member twin of RoadAdvanceNode 0x174F70; link-0 RoadNextOnLink inlined
+0x00171D90,CB3AIDriver::UpdateBoostGrant,function,custom(this=edi),medium,p91_ai,grants boost via CBoostBar::Add(m_size) when m_a2c elapsed; called from Update 0x171A10
+0x00178520,CRoadSeg::LaneState,function,custom(this=ecx pl=edx node=stack ret 4),low,p91_ai,returns 4 blocked/1 free/planner side flags
+0x00171100,C_vt_003B1204::Slot7,function,thiscall,medium,p91_ai,virtual slot 7 returns bool; claims an AI engine voice (twin of 0x18C3D0)
+0x00119F40,ResetRumbleSlot,function,custom(esi=slot),guess,p90_veh,resets one 0x780-byte slot record of the 0x20-entry array walked by 0x110280
+0x0018E2F0,FindFreeRoadNode,function,fastcall(ecx;edx;stack4),guess,p90_veh,walks road links to a node free of other racers
+0x001205E0,CCarEntity::ApplyImpulseCapped,function,member(eax;edi;stack),guess,p90_veh,impulse with angular part dropped when spin and torque agree in sign
+0x005A3AA0,g_rumbleHead,data,,guess,p90_veh,3-dword list head {0,0x5A3AB0,0x5A52B0}
+0x003FA5A4,g_slotStateA,data,,guess,p90_veh,stride-16 array indexed by model slot (local owner 0)
+0x003FA0E4,g_slotStateB,data,,guess,p90_veh,stride-16 array indexed by model slot (local owner 2)
+0x003F9DC4,g_slotStateC,data,,guess,p90_veh,stride-16 array indexed by model slot (other owners)

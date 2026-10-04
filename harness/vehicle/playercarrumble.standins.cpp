@@ -200,3 +200,12 @@ void CVehicle::Func_109190(float a, float b, float c)
     g_f109190c = c;
     g_clob(0);
 }
+
+// 0x109270: this on the stack, ret 4 (__stdcall free function; C_vt_003B1108.cpp, not decompiled).
+struct CRumbleSlot;
+static void (*volatile g_fp109270)();
+void __stdcall Func_109270(CRumbleSlot *s)
+{
+    CONV_STACK(s);
+    g_fp109270();
+}

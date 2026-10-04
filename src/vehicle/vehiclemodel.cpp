@@ -1,6 +1,7 @@
 // Vehicle model / racer object accessors (config/tu_split.csv: 0x18C2C0-0x18E820).
 #include <new>
 #include "core/defs.h"
+#include "core/conv.h"
 #include "ai/aidriver.h"
 #include "camera/cartables.h"
 #include "game/racers.h"
@@ -583,4 +584,152 @@ void C_vt_003B11A0::Slot7()
     }
     if (self->m_voice)
         self->m_voice->Init(self->m_id, self->m_slot);
+}
+
+// ---- p90_veh ----
+#include "core/loadqueue.h"
+#include "frontend/screenload.h"
+#include "app/racetask.h"
+#include "gamemodes/carparts.h"
+#include "ai/airoad.h"
+
+// What 0x18C2C0 resets of the model object: the input record at +0x19C0 (CPlayerInput's layout).
+struct CModelInputView
+{
+    char          pad0000[0x19C0];
+    CVec4         m_19c0, m_19d0, m_19e0, m_19f0;   // +0x19C0 basis and position
+    CVec4         m_1a00, m_1a10;                   // +0x1A00
+    unsigned char m_1a20;                           // +0x1A20
+    signed char   m_1a21;                           // +0x1A21
+    unsigned char m_1a22;                           // +0x1A22 (the top three bits survive)
+    bool          m_1a23, m_1a24, m_1a25, m_1a26;   // +0x1A23
+    int           m_1a28;                           // +0x1A28
+    char          pad1A2C[4];
+    CVec4         m_1a30;                           // +0x1A30
+    bool          m_1a40;                           // +0x1A40
+    char          pad1A41[0x1A50 - 0x1A41];
+    CVec4         m_1a50, m_1a60, m_1a70, m_1a80;   // +0x1A50
+    int           m_1a90;                           // +0x1A90
+    bool          m_1a94, m_1a95;                   // +0x1A94
+    char          pad1A96[0x1AA0 - 0x1A96];
+    bool          m_1aa0;                           // +0x1AA0
+};
+
+// FUNCTION: 0x0018c2c0 (NONMATCHING one scheduling difference: the game stores the masked +0x1A22 byte right after +0x1A21 (before +0x1A24..0x1A28), ours after +0x1A28; all else identical; tried: |= mask in place, local keep byte)
+void C_vt_003B11C8::Slot0()
+{
+    CModelInputView *v = (CModelInputView *)this;
+    v->m_1a23 = false;
+    v->m_1a94 = false;
+    v->m_1a95 = false;
+    v->m_19c0 = g_vecX;
+    v->m_19d0 = g_vecY;
+    v->m_19e0 = g_vecZ;
+    v->m_19f0 = g_vecOrigin;
+    v->m_1a00 = CVec4(_mm_setzero_ps());
+    v->m_1a10 = CVec4(_mm_setzero_ps());
+    unsigned char keep = v->m_1a22;
+    v->m_1a20 = 0;
+    v->m_1a21 = 0;
+    keep &= 0xE0;
+    v->m_1a22 = keep;
+    v->m_1a24 = false;
+    v->m_1a25 = false;
+    v->m_1a26 = false;
+    v->m_1a28 = 0;
+    v->m_1a30 = CVec4(_mm_setzero_ps());
+    v->m_1a40 = false;
+    v->m_1a50 = g_vecX;
+    v->m_1a60 = g_vecY;
+    v->m_1a70 = g_vecZ;
+    v->m_1a80 = g_vecOrigin;
+    v->m_1a90 = 0;
+    v->m_1aa0 = true;
+    Func_18D0E0();
+}
+
+// What 0x18DD20 clears on the model object.
+struct CModelResetView
+{
+    char              pad0000[0x50];
+    int               m_50;                         // +0x50 set while the part effects are live
+    char              pad54[0x1360 - 0x54];
+    int               m_1360, m_1364;               // +0x1360
+    char              pad1368[0x13B0 - 0x1368];
+    int               m_13b0, m_13b4;               // +0x13B0
+    char              pad13B8[0x1924 - 0x13B8];
+    CVehicleAudioAI  *m_voice;                      // +0x1924
+    char              pad1928[0x1978 - 0x1928];
+    int               m_1978;                       // +0x1978
+    char              pad197C[0x19A4 - 0x197C];
+    int               m_19a4;                       // +0x19A4 queued load id
+    char              pad19A8[0x19AA - 0x19A8];
+    bool              m_19aa;                       // +0x19AA
+    char              pad19AB[0x19BC - 0x19AB];
+    signed char       m_slot;                       // +0x19BC
+};
+struct CSlotState16 { int m_state; char pad[12]; };
+extern CSlotState16 g_slotStateA[];     // 0x003FA5A4 (local owner 0)
+extern CSlotState16 g_slotStateB[];     // 0x003FA0E4 (local owner 2)
+extern CSlotState16 g_slotStateC[];     // 0x003F9DC4 (any other owner)
+
+// FUNCTION: 0x0018dd20 (NONMATCHING one scheduling difference: ours hoists the unconditional +0x1978=0x18 store above the race-state test, the game stores it after the optional zeroing; all else identical; tried: this pinned thiscall, natural order only)
+void C_vt_003B1204::Func_18DD20()
+{
+    CModelResetView *v = (CModelResetView *)this;
+    if (!v->m_19aa) {
+        g_loadQueue.Cancel(v->m_19a4);
+        v->m_19a4 = 0;
+    }
+    if (v->m_voice) {
+        v->m_voice->Stop();
+        if (v->m_voice)
+            ((CAIVoiceView *)v->m_voice)->m_c5 = false;
+        v->m_voice = 0;
+    }
+    int slot = v->m_slot;
+    if (g_localOwnerId == 0)
+        g_slotStateA[slot].m_state = 2;
+    else if (g_localOwnerId == 2)
+        g_slotStateB[slot].m_state = 2;
+    else
+        g_slotStateC[slot].m_state = 2;
+    if (v->m_50) {
+        ((CPartEffects *)((char *)this + 0x390))->Func_12FEE0((CCarDef *)((char *)this + 0x10), (CCarDamage *)((char *)this + 0x90));
+        v->m_50 = 0;
+    }
+    if (g_raceState.f0c | g_raceState.f10) {
+        v->m_1360 = 0;
+        v->m_1364 = 0;
+        v->m_13b0 = 0;
+        v->m_13b4 = 0;
+    }
+    v->m_1978 = 0x18;
+}
+
+// FUNCTION: 0x0018e2f0 (NONMATCHING register assignment: with the pinned fastcall the node/dir temporaries land in other registers (ours dir in ECX, node in EDX; the game keeps dir=EBP, flag read from its stack slot into BL, the next-node local stored as a dword at [esp+0xC] and the flag slot reused as the result byte); tried: written params vs locals, found local, CONV_STACK(flag), PIN_FUNC)
+bool __fastcall FindFreeRoadNode(unsigned short node, CRoadSeg *seg, CRacer *self, bool flag,
+                                 CRoadSeg **outSeg, unsigned short *outNode)
+{
+    CONV_STACK(flag);
+    int dir = !flag;
+    CRoadNode *nodes = seg->m_track->m_nodes;
+    unsigned char next = nodes[node].m_seg[dir];
+    unsigned short nextNode = nodes[node].m_next[dir];
+    bool found = false;
+    while (next != 0xFF) {
+        CRoadSeg *s = &g_roadSegs[next];
+        unsigned short n = nextNode;
+        unsigned char f = s->m_track->m_nodes[n].m_flags;
+        int kind = f & 7;
+        if (kind != 7 && kind != 5 && (f & 0xC0) && IsRacerIdFree(self, (int)s, n)) {
+            *outSeg = s;
+            *outNode = n;
+            return true;
+        }
+        nodes = s->m_track->m_nodes;
+        next = nodes[n].m_seg[dir];
+        nextNode = nodes[n].m_next[dir];
+    }
+    return found;
 }
