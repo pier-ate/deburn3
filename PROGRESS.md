@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p79_game, p81_score and p82_prof** (Sonnet, 6 fresh functions each).
+- **Batches p82_prof, p83_cg1 and p84_world** (Sonnet, 6 fresh functions each).
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
 
 ## Next
@@ -169,6 +169,8 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batch p79_game (Sonnet, 67 calls): 1 of 6.** 0x27500 matched (gamemodes_007 39/45). 0x16D00, 0x16EF0 and 0x170B0 are near-misses for the permuter. The vtable-store constructors 0x15790 and 0x15900 differ in store clustering.
+- **Batch p81_score (Sonnet, 34 calls): 3 of 6.** 0x199BE0, 0x199CA0 and 0x194490 matched (score 28/33).
 - **Batch p80_score (Sonnet, 25 calls): 5 of 6.** 0x199020, 0x194430, 0x1992F0, 0x199460 and 0x194380 matched (score 25/27). The cheapest batch yet.
 - **Batch p78_prof (Sonnet, 43 calls): 5 of 6.** 0x1AF40, 0x1BD50, 0x1E180, 0x21BE0 and 0x21CE0 matched. It added code with 8 new externals to profiles.cpp, which broke the two harnesses that compile it in (game_006, profile_003, LNK1120); integrate's re-check caught it. Fixed with a shared harness/profile/profiles_deps.inc (game_006 6/6, profile_003 1/3). Since then the task text tells agents to stand in new externals for every harness that compiles in the edited file.
 - **Batch p75_cam (Sonnet, 55 calls): 4 of 6.** 0x15B270 (C_vt_003A93D0::Fill), 0x160790, 0x160AD0 and 0x163C90 matched. Place and PlaceAt now return bool.
