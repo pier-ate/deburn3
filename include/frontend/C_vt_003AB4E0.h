@@ -24,6 +24,7 @@ public:
     void BeginStepForward();            // 0xBDFF0 (this=EAX; not decompiled: the forward counterpart of BeginStepBack)
     bool CanPageForward();              // 0xBDF10 (this=EAX)
     unsigned char EntryFlag(int index); // 0xBEAE0 (this=EAX, index=EDX)
+    void Init();                        // 0xBCB10 (this=EAX; p124_fe)
 
     struct Entry { char pad[3]; unsigned char flag; char pad2[8]; };    // 12 bytes
     char  m_0C[0x10 - 0x0C];
@@ -47,6 +48,7 @@ public:
 void __stdcall Func_BE250(C_vt_003AB4E0 *w);        // 0xBE250 (ret 4; not yet decompiled)
 void __stdcall Func_BCBA0(C_vt_003AB4E0 *w);        // 0xBCBA0 (ret 4; not yet decompiled)
 bool FeLobbyCursorHasVariants();                    // 0xBDF90 (p120_fe)
+int  FeVehicleIndexInClass(CgsID id, bool onlyEnabled);   // 0xBCA70 (cdecl; p124_fe): position among the class's (enabled) vehicles, -1 if absent
 int  FeLobbyPageTextId(int page);                   // 0xBCEF0 (page=EAX): text id of the page title
 bool __stdcall FeVehicleAvailable(CgsID id);        // 0xBD580 (ret 8): enabled, in the vehicle list and unlocked
 #endif

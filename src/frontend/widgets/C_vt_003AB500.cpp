@@ -8,6 +8,10 @@
 #include "frontend/fetext.h"
 #include "core/conv.h"
 #include "core/textbank.h"
+#include "game/racers.h"
+#include "audio/sfxplayer.h"
+#include "frontend/C_vt_003AB5D8.h"
+#include "game/raceobj.h"
 
 static inline int WLen(const UTF16 *s)
 {
@@ -34,6 +38,102 @@ unsigned short *CFeFrontEnd::AddMoney(int value)
     FormatMoney(s, value);
     m_next += WLen(s) + 1;
     return s;
+}
+
+// FUNCTION: 0x000e3e90
+void C_vt_003AB500::Init()
+{
+    Register(5);
+    m_12c = 0;
+    m_130 = 0;
+    m_134 = 0;
+    for (int i = 0; i < 8; i++) {
+        CFeRowItem *item = &m_items[i];
+        item->m_00 = 0;
+        item->m_04 = 0;
+        item->m_08 = 0;
+        item->m_0C = 0;
+        m_1c8[i] = 0xc;
+        m_1c8[8 + i] = 5;
+        for (int j = 0; j < 5; j++)
+            item->m_10[j] = 0;
+    }
+}
+
+extern struct CTexture *g_feTexture464634;      // 0x00464634
+extern struct CTexture *g_feTexture464650;      // 0x00464650
+
+// FUNCTION: 0x000e47b0 (NONMATCHING: uv stays a stack param (ret 8, game: uv=EAX copied to EDI, ret 4) and the frame is 0x18 not 0x1c; this=EDX/index=ECX do match; tried: layer-first, hoisted uv0/uv1 pointers, local copy of uv, param order (index, uv, slot))
+// Gives item `index` a 64x64 image sprite (uv rectangle `uv`) under its first sprite, as slot `slot`.
+void C_vt_003AB500::Func_E47B0(const CFeUVRect *uv, int index, int slot)
+{
+    int layer = m_layer;
+    CFeRowItem *item = &m_items[index];
+    float x = item->m_00->pos.x;
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(layer + 2, item->m_08);
+    item->m_10[slot] = (CFeSpriteDef *)spr;
+    CVec2 size(64.0f, 64.0f);
+    CVec2 pivot(0.5f, 0.5f);
+    CVec2 pos(x, 0.0f);
+    spr->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget, g_feTexture464634, &uv->uv0,
+                  &uv->uv1, 0);
+}
+
+// FUNCTION: 0x000e4840
+// Gives item `index` its 128x128 icon sprite (the first icon uv rectangle) and plays the intro cue.
+void C_vt_003AB500::Func_E4840(int index)
+{
+    int layer = m_layer;
+    CFeRowItem *item = &m_items[index];
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(layer, item->m_08);
+    item->m_04 = (CFeSpriteDef *)spr;
+    CVec2 size(128.0f, 128.0f);
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 pos(30.0f, 0.0f);
+    spr->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget, g_feTexture464650,
+                  &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
+    g_sfx.PlayIntro();
+}
+
+extern CVec4 g_fe_4A3490;               // 0x004A3490
+
+// FUNCTION: 0x000e6cb0 (NONMATCHING: index (EDX in the game, copied to ESI) is left on the stack by LTCG here (ret 0xc, game ret 8); rest of the body matches in shape; tried: plain body, local copy of index, int-array stores)
+// Sets item `index` of the row up: a/b stored per item, then type and text; a type-0xB item gets
+// two extra sprites and its two sprites 3 and 4 coloured.
+void C_vt_003AB500::Func_E6CB0(int a, int b, int index, int type, int textIndex)
+{
+    m_140[index + 0x10] = (CFeSpriteDef *)a;       // +0x180
+    m_140[index + 0x18] = (CFeSpriteDef *)b;       // +0x1A0
+    Func_E7A70(0.0f, index);
+    Func_E6C40(type, index, m_140[index], textIndex);
+    if (type == 0xb) {
+        Func_E44D0(index, 3, 1);
+        Func_E46D0(index, 0.0f, 4, 0xbf5);
+        m_items[index].m_10[3]->colour = g_fe_4A3490;
+        m_items[index].m_10[4]->colour = g_fe_4A3490;
+    }
+}
+
+// FUNCTION: 0x000e7db0
+// Colours (camera target colour, alpha `alpha`) and scales the two end sprites of every type-0 item.
+void C_vt_003AB500::Func_E7DB0(float alpha, float scale)
+{
+    CVec4 c = *(const CVec4 *)g_feCameraTarget;
+    c.w = alpha;
+    for (int i = 0; i < m_138; i++) {
+        if (m_1c8[i] == 0) {
+            CFeSpriteDef *s = m_items[i].m_10[2];
+            if (s) {
+                s->m_2C = scale;
+                s->colour = c;
+            }
+            s = m_items[i].m_10[4];
+            if (s) {
+                s->m_2C = scale;
+                s->colour = c;
+            }
+        }
+    }
 }
 
 // FUNCTION: 0x000e4ba0
@@ -78,6 +178,22 @@ bool C_vt_003AB500::Func_E5390()
     m_134 = 0;
     Func_E5270();
     Func_E4BD0(m_138, 0, 294.0f, 60.0f, g_fe_57198C);
+    return true;
+}
+
+// FUNCTION: 0x000e54f0
+// Fills the row with one item per racer.
+bool C_vt_003AB500::Func_E54F0()
+{
+    Func_E4A30();
+    int count = g_raceState.numRacers;
+    m_134 = 1;
+    m_1c8[0x35] = 1;
+    for (int i = 0; i < count; i++) {
+        Func_E53E0(m_138, *((signed char *)&g_race + 0x2e0ba + i), i);
+        m_138++;
+    }
+    Func_E4BD0(m_138, 0, 240.0f, 44.0f, 0.0f);
     return true;
 }
 

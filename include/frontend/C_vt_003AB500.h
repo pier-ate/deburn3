@@ -6,6 +6,7 @@
 
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
+#include "frontend/C_vt_003AB5D8.h"       // CFeUVRect
 
 class C_vt_003AB500;
 
@@ -42,6 +43,13 @@ public:
     void SetCameraTarget();                     // 0xE7E40 (this on the stack, ret 4)
     void CentreItemY(int index, float y);       // 0xE83C0 (this=ECX, index=EAX, y=XMM0)
     void SetItemsOfType(int type, float value, int flag);   // 0xE8B70 (this=EDI, ret 0xC)
+    void Func_E47B0(const CFeUVRect *uv, int index, int slot);  // 0xE47B0 (this=EDX, index=ECX, uv=EAX, slot on the stack, ret 4; p122_fe)
+    void Func_E4840(int index);                 // 0xE4840 (this=EDX, index=ECX; p122_fe)
+    void Func_E7DB0(float alpha, float scale);  // 0xE7DB0 (this=ESI, alpha=XMM0, scale on the stack, ret 4; p122_fe)
+    void Func_E6CB0(int a, int b, int index, int type, int textIndex);  // 0xE6CB0 (this=EDI, a=EAX, b=ECX, index=EDX, type/textIndex on the stack, ret 8; p122_fe)
+    void Func_E7A70(float t, int index);        // 0xE7A70 (this=EAX, t=XMM0, index on the stack, ret 4; p122_fe)
+    void Func_E44D0(int index, int a, int b);   // 0xE44D0 (this=ECX, index=EAX, ret 8; p122_fe)
+    void Func_E46D0(int index, float v, int a, int b);  // 0xE46D0 (this=ECX, index=EAX, v=XMM2, ret 8; p122_fe)
     void Init();                                // 0xE3E90 (this=EAX; p122_fe)
     bool Func_E54F0();                          // 0xE54F0 (this=EDI; p122_fe)
     void Func_E53E0(int row, int racer, int slot);  // 0xE53E0 (this=EAX, slot=ESI, ret 8; p122_fe)

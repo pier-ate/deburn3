@@ -1,6 +1,10 @@
 // Stand-ins for the callees of src/frontend/widgets/C_vt_003AB500.cpp.
+#define FE_ALLOC
 #include "frontend/widgets/widget_standins.h"
+#include "audio/sfxplayer.h"
 #include "frontend/fetext.h"
+#include "common/align.h"
+#include "common/xmmparam.h"
 
 static void (*volatile g_stubClob)();
 static volatile int g_stubSink[16];
@@ -59,6 +63,7 @@ void C_vt_003AB500::Func_E4BD0(int end, int begin, float x, float spacing, float
 {
     CONV_STACK_THIS();
     CONV_STACK(z);
+    ALIGN_NEED();
     g_stubShift <<= g_stubShiftBy;
     g_stubF[0] = x;
     g_stubF[1] = spacing;
@@ -162,4 +167,66 @@ void C_vt_003AB500::SetRowSprite(int index, CFeSpriteDef *spr, int slot, float s
     sp->colour.z = 5.0f;
     ip->m_08 = 9;
     spr->size.x = 3.0f;
+}
+
+// 0xE53E0: this=EAX, slot=ESI, row/racer on the stack, ret 8; calls out.
+void C_vt_003AB500::Func_E53E0(int row, int racer, int slot)
+{
+    CONV_STACK(row);
+    CONV_STACK(racer);
+    g_stubSink[8] = (int)this;
+    g_stubClob();
+    g_stubClob();
+    g_stubSink[9] = slot;
+    g_stubClob();
+    g_stubSink[7] = slot;
+}
+
+// 0x1C1930 Draw2DSprite and 0x1C19A0 CFeSprite::SetImage (the real body).
+void Draw2DSprite(CFeSprite *spr, void *ctx) { g_stubSink[7] = (int)spr; }
+#include "frontend/widgets/fe_setimage.h"
+
+// 0x142200 CSfxPlayer::PlayIntro: this on the stack, ret 4; calls out.
+void CSfxPlayer::PlayIntro()
+{
+    CONV_STACK_THIS();
+    g_stubClob();
+}
+
+// 0xE7A70: this=EAX, t=XMM0, index on the stack, ret 4; calls out.
+void C_vt_003AB500::Func_E7A70(float t, int index)
+{
+    CONV_STACK(index);
+    ALIGN_NEED();
+    g_stubF[0] = t;
+    g_stubSink[8] = (int)this;
+    g_stubClob();
+    g_stubSink[9] = index;
+}
+
+// 0xE44D0: this=ECX, index=EAX, two stack arguments, ret 8; an 8-aligned frame.
+void C_vt_003AB500::Func_E44D0(int index, int a, int b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    g_stubSink[10] = index;
+    g_stubSink[11] = (int)this;
+    g_stubClob();
+    g_stubSink[12] = a + b;
+}
+
+// 0xE46D0: this=ECX, index=EAX, v=XMM2, two stack arguments, ret 8; an 8-aligned frame.
+void C_vt_003AB500::Func_E46D0(int index, float v, int a, int b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    g_stubSink[13] = index;
+    g_stubSink[14] = (int)this;
+    g_stubFa = v;
+    XmmBusy2();
+    g_stubFb = v;
+    g_stubClob();
+    g_stubSink[15] = a + b;
 }

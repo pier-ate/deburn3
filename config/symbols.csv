@@ -3540,3 +3540,20 @@ address,name,kind,convention,confidence,source,notes
 0x000B0E50,COnlineScreen3ABF9C::Func_B0E50,function,custom(this=eax),low,p123_fe,Slot0 phase 3
 0x000B1190,COnlineScreen3ABF9C::Func_B1190,function,custom(this=eax),low,p123_fe,Slot0 phase 4
 0x000B06F0,COnlineScreen3ABF9C::Func_B06F0,function,custom(this=eax),low,p123_fe,Slot0 phase 5 fallback
+0x000E3E90,C_vt_003AB500::Init,function,thiscall(eax),medium,p122_fe,registers widget (5 layers) and clears 8 row items
+0x000E54F0,C_vt_003AB500::Func_E54F0,function,thiscall(edi),medium,p122_fe,one row item per racer
+0x000E4840,C_vt_003AB500::Func_E4840,function,thiscall(edx; index=ecx),medium,p122_fe,icon sprite for an item plus PlayIntro
+0x000E47B0,C_vt_003AB500::Func_E47B0,function,thiscall(edx; index=ecx; uv=eax),medium,p122_fe,64x64 image sprite for an item slot
+0x000E7DB0,C_vt_003AB500::Func_E7DB0,function,thiscall(esi),medium,p122_fe,colours and scales end sprites of type-0 items
+0x000E6CB0,C_vt_003AB500::Func_E6CB0,function,thiscall(edi),medium,p122_fe,sets an item up (type 0xB adds two sprites)
+0x000E53E0,C_vt_003AB500::Func_E53E0,function,thiscall(eax; slot=esi),low,p122_fe,racer item setup (not decompiled)
+0x000E7A70,C_vt_003AB500::Func_E7A70,function,thiscall(eax; xmm0),low,p122_fe,not decompiled
+0x000E44D0,C_vt_003AB500::Func_E44D0,function,thiscall(ecx; index=eax),low,p122_fe,not decompiled
+0x000E46D0,C_vt_003AB500::Func_E46D0,function,thiscall(ecx; index=eax; xmm2),low,p122_fe,not decompiled
+0x000EEF50,C_vt_003AB510::Func_EEF50,function,thiscall(eax),medium,p122_fe,positions m_1c sprite
+0x00082F30,C_vt_003ABFD4::Func_82F30,function,thiscall(eax; i=ecx),medium,p122_fe,shows a volume/option value on the sound menu
+0x004088DC,g_fe_4088DC,data,float,low,p122_fe,32.0f
+0x00571F40,g_fe_571F40,data,float,low,p122_fe,x anchor of C_vt_003AB510 sprite
+0x00464634,g_feTexture464634,data,CTexture*,low,p122_fe,image texture of C_vt_003AB500 items
+0x00464650,g_feTexture464650,data,CTexture*,low,p122_fe,icon texture of C_vt_003AB500 items
+0x004A3490,g_fe_4A3490,data,CVec4,low,p122_fe,colour set on item sprites 3 and 4

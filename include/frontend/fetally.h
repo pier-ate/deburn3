@@ -13,6 +13,7 @@ struct CFeSpriteDef;
 
 extern CVec4 g_feColourOne;             // 0x004064F0 (1, 1, 1, 1 in .data)
 
+void DrawTallySprite(CFeSpriteDef *spr, void *ctx);   // 0xB6F90 (draw callback; not decompiled)
 int FeTallyPoints(int mode);            // 0xB6E20 (mode=EAX)
 
 // 0xB6ED0 (this=EAX, size=ECX, pivot=EDX, anchor=ESI, invX/invY on the stack, ret 8): fills a

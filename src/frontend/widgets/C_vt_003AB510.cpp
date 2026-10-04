@@ -32,3 +32,17 @@ void C_vt_003AB510::Release()
     FeFreeRootSprite(m_root0);
     m_root0 = 0;
 }
+
+extern float g_fe_4088DC;               // 0x004088DC (32.0f)
+extern float g_fe_571F40;               // 0x00571F40
+
+// FUNCTION: 0x000eef50 (NONMATCHING instruction order only: original computes size.x*0.5 and 32*t+414 into XMM1/XMM0 before the first store, we load XMM0/XMM1 differently; tried: direct CVec2 temporaries, operator- with named a/half, extra copy h2, hoisted hx/y locals, a-before-half)
+// Places the centre sprite: x from g_fe_571F40, y from t.
+void C_vt_003AB510::Func_EEF50(float t)
+{
+    CFeSpriteDef *s = m_1c;
+    CVec2 half(s->size.x * 0.5f, s->size.y);
+    CVec2 h2 = half;
+    CVec2 a(g_fe_571F40, g_fe_4088DC * t + 414.0f);
+    s->pos = a - h2;
+}

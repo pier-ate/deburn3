@@ -98,4 +98,8 @@ struct CFeFade;
 void FeStartScreenForward(CFeFade *fade, int result, bool flag);       // 0x63A80 (fade=EAX, result=ECX, flag=DL)
                                     // 0x61570
 
+void ResetMenuSelection(CFrontEndRequest *req);            // 0x62B40 (req=EAX; p124_fe)
+void Func_61F20(char *table);                              // 0x61F20 (table=EBX; p124_fe)
+int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur);   // 0x62A60 (plain=AL, req=EBX, cls=EDI, cur on the stack; p124_fe)
+
 #endif
