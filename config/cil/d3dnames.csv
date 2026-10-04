@@ -1,0 +1,278 @@
+va,symbol,confidence,evidence
+0x0034C2E0,_D3DDevice_Clear@24,high,D3D anchor score=1.05 global_runnerup=0.37(_D3DDevice_SetScissors@12) xn=319 ln=312 obj=d3d8ltcg:clear.obj ghidra=D3DDevice_Clear
+0x0034C700,?CleanPrivateData@D3D@@YGXPAX@Z,high,D3D anchor score=0.95 global_runnerup=0.32(?OffsetFDMatrixSet@D3D@@YGXPAUNV_PATCH_INFO@1@HPAY0BA@PAUFDMatrix@1@HH@Z) xn=30 ln=30 obj=d3d8ltcg:resource.obj
+0x0034C750,?DestroyResource@D3D@@YGXPAUD3DResource@@@Z,medium,D3D order score=0.69 global_runnerup=0.25(?BlockOnResource@D3D@@YGXPAUD3DResource@@@Z) xn=53 ln=45 obj=d3d8ltcg:resource.obj ghidra=D3D_DestroyResource__LTCG
+0x0034C800,?InternalReleaseSurface@D3D@@YGXPAUD3DResource@@@Z,high,D3D anchor score=0.88 global_runnerup=0.66(?Release@D3DResource@@QAGKXZ) xn=30 ln=31 obj=d3d8ltcg:resource.obj
+0x0034C860,_D3DResource_AddRef@4,high,D3D order score=1.00 global_runnerup=1.00(?AddRef@D3DResource@@QAGKXZ) xn=19 ln=19 obj=d3d8ltcg:resource.obj ghidra=D3DResource_AddRef
+0x0034C8A0,_D3DResource_Release@4,high,D3D order score=0.99 global_runnerup=1.01(_D3DResource_Release@4) xn=26 ln=27 obj=d3d8ltcg:resource.obj ghidra=D3DResource_Release
+0x0034C8F0,_D3DResource_GetType@4,high,D3D anchor score=0.82 global_runnerup=0.24(?HandleShaderSnapshotPreSwap@D3D@@YGXXZ) xn=42 ln=42 obj=d3d8ltcg:resource.obj ghidra=D3DResource_GetType_0
+0x0034C970,_D3DResource_IsBusy@4,high,D3D anchor score=0.93 global_runnerup=0.51(?BlockOnResource@D3D@@YGXPAUD3DResource@@@Z) xn=48 ln=48 obj=d3d8ltcg:resource.obj ghidra=D3DResource_IsBusy
+0x0034CA00,_D3DResource_BlockUntilNotBusy@4,high,"D3D manual: resource.obj run right after IsBusy (DLL order IsBusy,GetDevice,Register,BlockUntilNotBusy; the two between are unused by the game); body = mov ecx,[esp+4]; call D3D::BlockOnResource; ret 4 ghidra=D3DResource_BlockUntilNotBusy"
+0x0034CA10,?GetPitch@PixelJar@D3D@@YGKPAUD3DPixelContainer@@@Z,high,D3D anchor score=0.82 global_runnerup=0.41(?GetWidth@PixelJar@D3D@@YGKPAUD3DPixelContainer@@@Z) xn=29 ln=34 obj=d3d8ltcg:pushres.obj
+0x0034CA70,?GetSlice@PixelJar@D3D@@YGKPAUD3DPixelContainer@@@Z,high,D3D anchor score=0.96 global_runnerup=0.39(?GetPitch@PixelJar@D3D@@YGKPAUD3DPixelContainer@@@Z) xn=52 ln=52 obj=d3d8ltcg:d3dbase.obj
+0x0034CAF0,_D3DDevice_GetDisplayMode@4,high,D3D anchor score=1.00 global_runnerup=0.48(_Direct3D_GetAdapterDisplayMode@8) xn=76 ln=76 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_GetDisplayMode
+0x0034CBF0,_D3DDevice_SetRenderTarget@8,high,D3D anchor score=1.13 global_runnerup=0.30(_D3DPushBuffer_SetRenderTarget@16) xn=224 ln=228 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_SetRenderTarget
+0x0034CEF0,_D3DDevice_SetRenderTargetFast@12,high,D3D anchor score=1.05 global_runnerup=0.44(?FreeFrameBuffers@CDevice@D3D@@QAEXXZ) xn=102 ln=103 obj=d3d8ltcg:d3dbase.obj
+0x0034D060,_D3DDevice_CopyRects@20,high,D3D anchor score=1.13 global_runnerup=0.29(?CommonSetMultiSampleModeAndScale@D3D@@YIXPAVCDevice@1@PBU_D3DVIEWPORT8@@@Z) xn=264 ln=270 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_CopyRects
+0x0034D390,_D3DDevice_GetRenderTarget2@0,high,D3D anchor score=1.04 global_runnerup=0.82(_D3DVolume_GetContainer2@4) xn=18 ln=18 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_GetRenderTarget2
+0x0034D3D0,_D3DDevice_GetDepthStencilSurface2@0,high,D3D anchor score=1.04 global_runnerup=0.84(_D3DDevice_GetDepthStencilSurface@4) xn=20 ln=20 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_GetDepthStencilSurface2
+0x0034D410,_D3DDevice_SetTransform@8,high,D3D anchor score=1.08 global_runnerup=0.20(?LazySetSpecFogCombiner@D3D@@YGXPAVCDevice@1@@Z) xn=82 ln=82 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_SetTransform
+0x0034D530,_D3DDevice_SetViewport@4,high,D3D anchor score=1.16 global_runnerup=0.44(?GetRenderTargetFactors@D3D@@YGXPAVCDevice@1@PAUD3DSurface@@PAKPAM322@Z) xn=168 ln=170 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_SetViewport
+0x0034D750,_D3DDevice_SetMaterial@4,high,D3D order score=1.00 global_runnerup=0.97(?SetMaterial@D3DDevice@@SGJPBU_D3DMATERIAL8@@@Z) xn=12 ln=12 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_SetMaterial
+0x0034D780,_D3DDevice_SetLight@8,high,D3D anchor score=0.93 global_runnerup=0.14(?LazySetLights@D3D@@YGXPAVCDevice@1@K@Z) xn=286 ln=210 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_SetLight
+0x0034DB40,_D3DDevice_LightEnable@8,high,D3D anchor score=1.04 global_runnerup=0.18(?HalGrLoadChannelContext@CMiniport@D3D@@AAEXK@Z) xn=93 ln=93 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_LightEnable
+0x0034DCA0,_D3DDevice_SetTexture@8,high,D3D anchor score=1.11 global_runnerup=0.42(_D3DDevice_SetPalette@8) xn=130 ln=131 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_SetTexture
+0x0034DE60,_D3DDevice_SetPalette@8,high,D3D anchor score=1.04 global_runnerup=0.42(_D3DDevice_SetRenderState_SampleAlpha@4) xn=50 ln=51 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_SetPalette
+0x0034DF00,_D3DDevice_Release@0,high,D3D anchor score=1.00 global_runnerup=0.30(?Release@D3DResource@@QAGKXZ) xn=17 ln=17 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_Release
+0x0034DF40,_D3DDevice_BeginVisibilityTest@0,high,D3D anchor score=1.04 global_runnerup=0.98(_D3DDevice_SetRenderState_EdgeAntiAlias@4) xn=18 ln=18 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_BeginVisibilityTest
+0x0034DF80,?GetVisibilityAddress@D3D@@YGPAKK@Z,high,D3D anchor score=0.93 global_runnerup=0.36(_D3DResource_FreePrivateData@8) xn=33 ln=32 obj=d3d8ltcg:d3dbase.obj
+0x0034DFE0,_D3DDevice_EndVisibilityTest@4,high,D3D anchor score=0.96 global_runnerup=0.69(_D3DDevice_BeginVisibilityTest@0) xn=31 ln=32 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_EndVisibilityTest_0
+0x0034E040,_D3DDevice_GetVisibilityTestResult@12,high,D3D anchor score=0.85 global_runnerup=0.33(_D3DDevice_SetRenderState_LogicOp@4) xn=33 ln=31 obj=d3d8ltcg:d3dbase.obj
+0x0034E0A0,_D3DDevice_GetDisplayFieldStatus@4,high,D3D anchor score=1.00 global_runnerup=0.34(_D3DDevice_GetOverlayUpdateStatus@0) xn=16 ln=16 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_GetDisplayFieldStatus
+0x0034E0E0,?SetTileNoWait@D3D@@YGXKPBU_D3DTILE@@@Z,high,D3D anchor score=0.85 global_runnerup=0.28(_D3DPushBuffer_RunPushBuffer@16) xn=71 ln=73 obj=d3d8ltcg:d3dbase.obj ghidra=D3D_SetTileNoWait_0__LTCG_eax1_ecx2
+0x0034E1B0,_D3DDevice_SetScissors@12,high,D3D anchor score=1.16 global_runnerup=0.40(_D3DDevice_Clear@24) xn=210 ln=210 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_SetScissors
+0x0034E4A0,_D3DDevice_SetFlickerFilter@4,high,D3D anchor score=0.91 global_runnerup=0.56(_D3DDevice_SetSoftDisplayFilter@4) xn=15 ln=17 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_SetFlickerFilter_0
+0x0034E4E0,_D3DDevice_SetScreenSpaceOffset@8,high,D3D anchor score=1.07 global_runnerup=0.49(_D3DDevice_SetRenderState_YuvEnable@4) xn=20 ln=23 obj=d3d8ltcg:d3dbase.obj ghidra=D3DDevice_SetScreenSpaceOffset
+0x0034E530,?D3DInternals@D3D@@YAJKPAX@Z,high,D3D anchor score=0.93 global_runnerup=0.18(?FillIntCornerUL@D3D@@YGIPAUNV_PATCH_INFO@1@PAUNV_PATCH_QUAD_INFO@1@1HPAM@Z) xn=192 ln=194 obj=d3d8ltcg:d3dbase.obj
+0x0034E770,_D3DDevice_DeletePixelShader@4,high,D3D order score=0.85 global_runnerup=0.81(?DeletePixelShader@D3DDevice@@SGJK@Z) xn=9 ln=9 obj=d3d8ltcg:pshader.obj ghidra=D3DDevice_DeletePixelShader
+0x0034E790,_D3DDevice_SetPixelShader@4,high,D3D anchor score=1.15 global_runnerup=0.28(_D3DDevice_SelectVertexShader@8) xn=129 ln=131 obj=d3d8ltcg:pshader.obj ghidra=D3DDevice_SetPixelShader
+0x0034E9A0,_D3DDevice_SetPixelShaderConstant@12,high,D3D anchor score=0.91 global_runnerup=0.26(_D3DDevice_SetVertexShader@4) xn=189 ln=193 obj=d3d8ltcg:pshader.obj ghidra=D3DDevice_SetPixelShaderConstant_4
+0x0034EC70,?InitializeVertexShaderFromFvf@D3D@@YGXPAUVertexShader@1@K@Z,high,D3D anchor score=0.96 global_runnerup=0.30(?ParseDeclarationConstants@D3D@@YGKPBKPCK@Z) xn=102 ln=99 obj=d3d8ltcg:vshader.obj
+0x0034EDB0,_D3DDevice_SetStreamSource@12,high,D3D anchor score=1.00 global_runnerup=0.44(_D3DDevice_SetIndices@8) xn=41 ln=40 obj=d3d8ltcg:vshader.obj ghidra=D3DDevice_SetStreamSource
+0x0034EE40,?ShadowVertexShaderState@D3D@@YGXPAUVertexShader@1@K@Z,high,D3D anchor score=0.92 global_runnerup=0.44(?ParseProgram@D3D@@YGPCKPCKPBKK@Z) xn=57 ln=57 obj=d3d8ltcg:vshader.obj
+0x0034EEF0,?ParseProgram@D3D@@YGPCKPCKPBKK@Z,high,D3D anchor score=0.98 global_runnerup=0.46(?ShadowVertexShaderState@D3D@@YGXPAUVertexShader@1@K@Z) xn=35 ln=37 obj=d3d8ltcg:vshader.obj
+0x0034EF50,_D3DDevice_LoadVertexShader@8,high,D3D anchor score=0.91 global_runnerup=0.54(_D3DDevice_LoadVertexShaderProgram@8) xn=47 ln=48 obj=d3d8ltcg:vshader.obj ghidra=D3DDevice_LoadVertexShader_4
+0x0034EFE0,_D3DDevice_SelectVertexShader@8,high,D3D anchor score=1.08 global_runnerup=0.51(_D3DDevice_SetRenderState_MultiSampleAntiAlias@4) xn=48 ln=51 obj=d3d8ltcg:vshader.obj ghidra=D3DDevice_SelectVertexShader_0__LTCG_eax1_ebx2
+0x0034F080,_D3DDevice_SetShaderConstantMode@4,high,D3D anchor score=1.03 global_runnerup=0.25(?InitializeKelvin@D3D@@YGXXZ) xn=65 ln=68 obj=d3d8ltcg:vshader.obj
+0x0034F1A0,?ParseDeclarationStream@D3D@@YGXPAUVertexShader@1@PBKH@Z,high,D3D anchor score=0.94 global_runnerup=0.21(?ParseDeclarationConstants@D3D@@YGKPBKPCK@Z) xn=130 ln=129 obj=d3d8ltcg:vshader.obj
+0x0034F340,?ParseDeclarationConstants@D3D@@YGKPBKPCK@Z,high,D3D anchor score=1.00 global_runnerup=0.40(_D3DPushBuffer_SetVertexShaderConstant@20) xn=81 ln=81 obj=d3d8ltcg:vshader.obj
+0x0034F440,_D3DDevice_CreateVertexShader@16,high,D3D anchor score=1.12 global_runnerup=0.17(_D3DResource_FreePrivateData@8) xn=113 ln=112 obj=d3d8ltcg:vshader.obj ghidra=D3DDevice_CreateVertexShader
+0x0034F590,_D3DDevice_DeleteVertexShader@4,high,D3D order score=1.00 global_runnerup=0.96(?DeleteVertexShader@D3DDevice@@SGJK@Z) xn=9 ln=9 obj=d3d8ltcg:vshader.obj ghidra=D3DDevice_DeleteVertexShader
+0x0034F5B0,?CommonSetPassthroughProgram@D3D@@YIXPAVCDevice@1@@Z,high,D3D anchor score=1.06 global_runnerup=0.45(_D3DDevice_LoadVertexShaderProgram@8) xn=83 ln=87 obj=d3d8ltcg:vshader.obj
+0x0034F6D0,_D3DDevice_SetVertexShader@4,high,D3D anchor score=1.08 global_runnerup=0.26(?SwapFlip@D3D@@YGXPAVCDevice@1@@Z) xn=114 ln=119 obj=d3d8ltcg:vshader.obj ghidra=D3DDevice_SetVertexShader
+0x0034F840,@D3DDevice_SetVertexShaderConstant1@8,high,D3D anchor score=1.04 global_runnerup=0.87(@D3DDevice_SetVertexShaderConstant1Fast@8) xn=31 ln=31 obj=d3d8ltcg:vshader.obj ghidra=D3DDevice_SetVertexShaderConstant1
+0x0034F8A0,@D3DDevice_SetVertexShaderConstant1Fast@8,high,D3D anchor score=1.04 global_runnerup=0.87(@D3DDevice_SetVertexShaderConstant1@8) xn=23 ln=23 obj=d3d8ltcg:vshader.obj ghidra=D3DDevice_SetVertexShaderConstant1Fast
+0x0034F8F0,@D3DDevice_SetVertexShaderConstant4@8,high,D3D anchor score=1.04 global_runnerup=0.37(@D3DDevice_SetVertexShaderConstant1@8) xn=42 ln=42 obj=d3d8ltcg:vshader.obj ghidra=D3DDevice_SetVertexShaderConstant4
+0x0034F9A0,@D3DDevice_SetVertexShaderConstantNotInlineFast@12,high,D3D anchor score=1.08 global_runnerup=0.42(@D3DDevice_SetVertexShaderConstant4@8) xn=64 ln=64 obj=d3d8ltcg:vshader.obj ghidra=D3DDevice_SetVertexShaderConstantNotInlineFast
+0x0034FA80,?CreateSurfaceOfTexture@D3D@@YGPAUD3DSurface@@KKPAUD3DBaseTexture@@PAX@Z,high,D3D order score=0.84 global_runnerup=0.80(?CreateVolumeOfTexture@D3D@@YGPAUD3DVolume@@KPAUD3DBaseTexture@@PAX@Z) xn=33 ln=33 obj=d3d8ltcg:surface.obj
+0x0034FAF0,_D3DDevice_CreateSurface2@16,high,D3D anchor score=0.99 global_runnerup=0.67(_D3DDevice_CreateTexture@28) xn=47 ln=49 obj=d3d8ltcg:surface.obj
+0x0034FB80,_D3DSurface_GetDesc@8,high,"D3D manual: surface.obj run between CreateSurface2 and D3DSurface_LockRect (DLL order GetContainer2,GetDesc,LockRect); calls PixelJar::Get2DSurfaceDesc, ret 8 ghidra=D3DSurface_GetDesc"
+0x0034FBA0,_D3DSurface_LockRect@16,medium,D3D order score=0.72 global_runnerup=0.76(_D3DTexture_LockRect@20) xn=11 ln=11 obj=d3d8ltcg:surface.obj ghidra=D3DSurface_LockRect
+0x0034FBC0,_D3DDevice_CreateVertexBuffer2@4,high,D3D anchor score=1.00 global_runnerup=0.71(_D3DDevice_CreatePalette2@4) xn=24 ln=24 obj=d3d8ltcg:buffer.obj ghidra=D3DDevice_CreateVertexBuffer2
+0x0034FC10,_D3DVertexBuffer_Lock2@8,high,D3D anchor score=1.10 global_runnerup=0.76(_D3DPalette_Lock2@8) xn=43 ln=45 obj=d3d8ltcg:buffer.obj ghidra=D3DVertexBuffer_Lock2
+0x0034FCA0,_D3DPalette_Lock2@8,high,D3D anchor score=1.05 global_runnerup=0.90(_D3DPalette_Lock@12) xn=24 ln=26 obj=d3d8ltcg:buffer.obj ghidra=D3DPalette_Lock2
+0x0034FCF0,?FastCopyToWC@D3D@@YGXPCKPAKK@Z,high,D3D anchor score=1.00 global_runnerup=0.55(?MMXMemCpyDwordBlock@D3D@@YGXPBX0K@Z) xn=51 ln=51 obj=d3d8ltcg:drawprim.obj
+0x0034FD80,_D3DDevice_DrawVerticesUP@16,high,D3D anchor score=1.14 global_runnerup=0.90(_D3DDevice_DrawIndexedVerticesUP@20) xn=140 ln=140 obj=d3d8ltcg:drawprim.obj ghidra=D3DDevice_DrawVerticesUP
+0x0034FF30,_D3DDevice_DrawVertices@12,high,D3D anchor score=1.06 global_runnerup=0.47(_D3DDevice_BeginPush@4) xn=64 ln=64 obj=d3d8ltcg:drawprim.obj ghidra=D3DDevice_DrawVertices
+0x00350000,_D3DDevice_DrawIndexedVertices@12,high,D3D anchor score=1.14 global_runnerup=0.41(_D3DDevice_DrawIndexedVerticesUP@20) xn=226 ln=226 obj=d3d8ltcg:drawprim.obj ghidra=D3DDevice_DrawIndexedVertices
+0x003502E0,_D3DDevice_SetVertexData2f@12,high,D3D anchor score=1.04 global_runnerup=0.94(_D3DDevice_SetRenderState_EdgeAntiAlias@4) xn=20 ln=20 obj=d3d8ltcg:drawprim.obj ghidra=D3DDevice_SetVertexData2f
+0x00350320,_D3DDevice_End@0,high,D3D anchor score=1.08 global_runnerup=0.64(_D3DDevice_Nop@0) xn=24 ln=24 obj=d3d8ltcg:drawprim.obj ghidra=D3DDevice_End
+0x00350370,?SwapSetState@D3D@@YGXPAUSwapSavedState@1@@Z,medium,D3D order score=0.67 global_runnerup=0.49(?SwapRestoreState@D3D@@YGXPAUSwapSavedState@1@@Z) xn=90 ln=156 obj=d3d8ltcg:present.obj
+0x003504C0,?SwapSaveState@D3D@@YGXPAUSwapSavedState@1@@Z,high,D3D anchor score=1.00 global_runnerup=0.27(?CommonSetTextureBumpEnv@D3D@@YIPCKPAVCDevice@1@PCK@Z) xn=57 ln=57 obj=d3d8ltcg:present.obj
+0x003505A0,?SwapRestoreState@D3D@@YGXPAUSwapSavedState@1@@Z,high,D3D anchor score=0.96 global_runnerup=0.46(?SwapSetState@D3D@@YGXPAUSwapSavedState@1@@Z) xn=162 ln=184 obj=d3d8ltcg:present.obj
+0x003507D0,?SwapSaveSurfaces@D3D@@YGXPAVCDevice@1@@Z,high,D3D anchor score=1.12 global_runnerup=0.44(?SwapRestoreSurfaces@D3D@@YGXPAVCDevice@1@@Z) xn=73 ln=73 obj=d3d8ltcg:present.obj
+0x003508B0,?SwapRestoreSurfaces@D3D@@YGXPAVCDevice@1@@Z,medium,D3D order score=0.67 global_runnerup=0.40(?Release@D3DResource@@QAGKXZ) xn=57 ln=96 obj=d3d8ltcg:present.obj
+0x00350950,?SwapCopyBlt@D3D@@YGXPAVCDevice@1@@Z,high,D3D anchor score=1.08 global_runnerup=0.44(_D3DDevice_SetBackBufferScale@8) xn=190 ln=211 obj=d3d8ltcg:present.obj
+0x00350BD0,(static present.obj helper),low,D3D manual: present.obj run between SwapCopyBlt and SwapCopy; only caller SwapCopy (twice); reads [0x35FD54] and builds flip-interval bits; inlined into SwapCopy in the forced-all DLL so it has no counterpart
+0x00350C10,?SwapCopy@D3D@@YGXPAVCDevice@1@K@Z,high,D3D anchor score=0.92 global_runnerup=0.32(?InitializeHardware@D3D@@YGXXZ) xn=119 ln=151 obj=d3d8ltcg:present.obj
+0x00350DB0,?SwapFlip@D3D@@YGXPAVCDevice@1@@Z,high,D3D anchor score=1.04 global_runnerup=0.47(?SwapCopy@D3D@@YGXPAVCDevice@1@K@Z) xn=85 ln=85 obj=d3d8ltcg:present.obj
+0x00350EC0,?SwapFirstFlip@D3D@@YGXPAVCDevice@1@@Z,high,D3D anchor score=1.03 global_runnerup=0.22(_D3DResource_SetPrivateData@20) xn=120 ln=121 obj=d3d8ltcg:present.obj ghidra=D3D_VBlankHandler
+0x00351050,?SwapFinish@D3D@@YGXPAVCDevice@1@@Z,high,D3D anchor score=1.08 global_runnerup=0.39(?UninitializePushBuffer@CDevice@D3D@@QAEXXZ) xn=20 ln=20 obj=d3d8ltcg:present.obj
+0x00351090,_D3DDevice_Swap@4,high,D3D anchor score=1.15 global_runnerup=0.28(?BlockOnResource@D3D@@YGXPAUD3DResource@@@Z) xn=68 ln=70 obj=d3d8ltcg:present.obj ghidra=D3DDevice_Swap
+0x00351180,?GPUScale@D3D@@YGXPAUD3DSurface@@0M@Z,high,D3D anchor score=1.16 global_runnerup=0.17(_D3DDevice_BeginPushBuffer@4) xn=42 ln=42 obj=d3d8ltcg:present.obj
+0x00351240,_D3DDevice_CreateTexture2@28,high,D3D anchor score=1.00 global_runnerup=0.74(_D3DDevice_CreateTexture@28) xn=58 ln=60 obj=d3d8ltcg:texture.obj ghidra=D3DDevice_CreateTexture2
+0x003512F0,_D3DTexture_GetSurfaceLevel2@8,high,D3D order score=0.95 global_runnerup=0.99(_D3DVolumeTexture_GetVolumeLevel2@8) xn=26 ln=28 obj=d3d8ltcg:texture.obj ghidra=D3DTexture_GetSurfaceLevel2
+0x00351340,_D3DTexture_LockRect@20,high,D3D order score=0.79 global_runnerup=0.80(_D3DSurface_LockRect@16) xn=12 ln=12 obj=d3d8ltcg:texture.obj ghidra=D3DTexture_LockRect
+0x00351370,_D3DCubeTexture_GetCubeMapSurface2@12,high,D3D anchor score=1.06 global_runnerup=0.97(_D3DCubeTexture_GetCubeMapSurface@16) xn=27 ln=29 obj=d3d8ltcg:texture.obj ghidra=D3DCubeTexture_GetCubeMapSurface2
+0x003513C0,_D3DCubeTexture_LockRect@24,high,"D3D manual: texture.obj run after D3DCubeTexture_GetCubeMapSurface2; calls PixelJar::Lock2DSurface, ret 0x18 (6 args: this,FaceType,Level,pLockedRect,pRect,Flags) ghidra=D3DCubeTexture_LockRect"
+0x003513F0,?InitializePushBuffer@CDevice@D3D@@QAEJXZ,high,D3D anchor score=0.87 global_runnerup=0.30(_D3DDevice_CreateIndexBuffer@20) xn=49 ln=50 obj=d3d8ltcg:pusher.obj
+0x00351490,?SetFence@D3D@@YGKK@Z,high,D3D anchor score=1.03 global_runnerup=0.41(?InitializeKelvin@D3D@@YGXXZ) xn=64 ln=61 obj=d3d8ltcg:pusher.obj ghidra=D3D_SetFence
+0x00351550,?ComputeGap@D3D@@YIKPAVCDevice@1@PAUFence@1@PCK@Z,high,D3D anchor score=0.88 global_runnerup=0.24(_D3DFixup_GetSpace@8) xn=16 ln=20 obj=d3d8ltcg:pusher.obj
+0x00351580,?FindFence@D3D@@YGPAUFence@1@K@Z,high,D3D anchor score=1.00 global_runnerup=0.27(?IsPatchRational@D3D@@YGHPAUNV_PATCH_INFO@1@H@Z) xn=106 ln=106 obj=d3d8ltcg:pusher.obj
+0x00351680,?GpuGet@CDevice@D3D@@QAEPCKXZ,high,D3D anchor score=1.00 global_runnerup=0.22(__dosmaperr) xn=50 ln=50 obj=d3d8ltcg:pusher.obj
+0x00351700,?GpuGetOrNewer@D3D@@YGPCKPAVCDevice@1@H@Z,high,D3D anchor score=0.89 global_runnerup=0.21(?HalVideoControlInit@CMiniport@D3D@@AAEXXZ) xn=37 ln=43 obj=d3d8ltcg:pusher.obj
+0x00351770,?BlockOnTime@D3D@@YGXKK@Z,high,D3D anchor score=1.06 global_runnerup=0.20(_D3DPushBuffer_SetRenderTarget@16) xn=117 ln=121 obj=d3d8ltcg:pusher.obj ghidra=D3D_BlockOnTime_4
+0x003518E0,?MakeRequestedSpace@D3D@@YGPCKKK@Z,high,D3D anchor score=1.16 global_runnerup=0.16(_D3DPushBuffer_SetVertexShaderInput@20) xn=113 ln=114 obj=d3d8ltcg:pusher.obj ghidra=D3D_MakeRequestedSpace_8
+0x00351A20,_D3DDevice_MakeSpace@0,high,D3D anchor score=0.89 global_runnerup=0.75(?StartPush@CDevice@D3D@@QAEPCKXZ) xn=6 ln=6 obj=d3d8ltcg:pusher.obj ghidra=D3DDevice_MakeSpace
+0x00351A30,?KickOff@CDevice@D3D@@QAEXXZ,high,D3D anchor score=0.88 global_runnerup=0.52(?ReentrantKickOffAndWait@CDevice@D3D@@QAEXXZ) xn=46 ln=56 obj=d3d8ltcg:pusher.obj ghidra=CDevice_KickOff_0__LTCG_edx1
+0x00351AE0,?ReentrantKickOffAndWait@CDevice@D3D@@QAEXXZ,high,D3D order score=0.81 global_runnerup=0.49(?KickOff@CDevice@D3D@@QAEXXZ) xn=28 ln=38 obj=d3d8ltcg:pusher.obj
+0x00351B50,?BlockOnResource@D3D@@YGXPAUD3DResource@@@Z,high,D3D anchor score=0.86 global_runnerup=0.58(_D3DPalette_Lock2@8) xn=42 ln=50 obj=d3d8ltcg:pusher.obj ghidra=D3D_BlockOnResource_0
+0x00351BD0,?FlushWCCache@D3D@@YGXXZ,high,D3D anchor score=1.00 global_runnerup=0.37(?GrDone@CMiniport@D3D@@AAEXXZ) xn=9 ln=9 obj=d3d8ltcg:pusher.obj
+0x00351C00,_D3DDevice_IsFencePending@4,high,D3D anchor score=1.00 global_runnerup=0.92(?IsTimePending@CDevice@D3D@@QAEHK@Z) xn=10 ln=10 obj=d3d8ltcg:pusher.obj ghidra=D3DDevice_IsFencePending
+0x00351C20,_D3DDevice_BeginPush@4,high,D3D anchor score=1.07 global_runnerup=0.68(_D3DDevice_BeginStateBig@4) xn=27 ln=26 obj=d3d8ltcg:pusher.obj ghidra=D3DDevice_BeginPush_4
+0x00351C80,_D3DDevice_EndPush@4,high,D3D order score=0.85 global_runnerup=0.85(_D3DDevice_EndPush@4) xn=3 ln=3 obj=d3d8ltcg:pusher.obj ghidra=D3DDevice_EndPush
+0x00351C90,?DumpMatrixTransposed@D3D@@YGXPCKKPBU_D3DMATRIX@@@Z,high,D3D anchor score=0.96 global_runnerup=0.39(??0Swizzler@@QAE@XZ) xn=34 ln=36 obj=d3d8ltcg:pusher.obj
+0x00351D00,_Direct3D_CreateDevice@24,high,D3D anchor score=1.06 global_runnerup=0.27(_D3DRDI_GetRamData@16) xn=46 ln=46 obj=d3d8ltcg:d3ddev.obj ghidra=Direct3D_CreateDevice
+0x00351DB0,?FloatToLong@D3D@@YGJM@Z,high,D3D anchor score=0.85 global_runnerup=0.00() xn=1 ln=1 obj=d3d8ltcg:floatmath.obj
+0x00351DC0,?Cos@D3D@@YGMM@Z,high,D3D anchor score=0.85 global_runnerup=0.50(_sqrtf@4) xn=2 ln=2 obj=d3d8ltcg:floatmath.obj
+0x00351DD0,?Exp@D3D@@YGMM@Z,high,D3D anchor score=1.00 global_runnerup=0.25(__set_statfp) xn=36 ln=36 obj=d3d8ltcg:floatmath.obj
+0x00351E30,?Log@D3D@@YGMM@Z,high,D3D anchor score=0.85 global_runnerup=0.00() xn=3 ln=3 obj=d3d8ltcg:floatmath.obj
+0x00351E40,?Log2@D3D@@YIKK@Z,high,D3D anchor score=0.85 global_runnerup=0.70(?Log2@XGRAPHICS@@YIKK@Z) xn=6 ln=6 obj=d3d8ltcg:pixeljar.obj
+0x00351E50,?MapToLinearD3DFORMAT@D3D@@YG?AW4_D3DFORMAT@@W42@@Z,medium,D3D order score=0.56 global_runnerup=0.13(?GetSurfaceFormat@PixelJar@D3D@@YGKPAUD3DPixelContainer@@0@Z) xn=52 ln=61 obj=d3d8ltcg:pixeljar.obj
+0x00351EF0,?CalcTilePitch@D3D@@YGKKW4_D3DFORMAT@@@Z,high,D3D anchor score=0.82 global_runnerup=0.31(?VideoBitsPerPixelOfD3DFORMAT@D3D@@YGKW4_D3DFORMAT@@@Z) xn=15 ln=16 obj=d3d8ltcg:pixeljar.obj
+0x00351F30,?GetSurfaceFormat@PixelJar@D3D@@YGKPAUD3DPixelContainer@@0@Z,medium,D3D order score=0.69 global_runnerup=0.19(_D3DPushBuffer_SetPalette@16) xn=49 ln=99 obj=d3d8ltcg:pixeljar.obj
+0x00352040,?GetDepthBufferScale@PixelJar@D3D@@YGXPAUD3DPixelContainer@@PAM@Z,high,D3D manual: pixeljar.obj run between GetSurfaceFormat and GetSize (same in DLL); switch on format writing 65535.0f/16777215.0f/... = max depth value
+0x00352090,?GetSize@PixelJar@D3D@@YGXPAUD3DPixelContainer@@KPAK1111@Z,high,D3D anchor score=0.89 global_runnerup=0.43(?FindSurfaceWithinTexture@PixelJar@D3D@@YGXPAUD3DPixelContainer@@W4_D3DCUBEMAP_FACES@@IPAPAEPAK333@Z) xn=126 ln=125 obj=d3d8ltcg:pixeljar.obj
+0x003521F0,?Get2DSurfaceDesc@PixelJar@D3D@@YGXPAUD3DPixelContainer@@IPAU_D3DSURFACE_DESC@@@Z,high,D3D anchor score=0.89 global_runnerup=0.51(?Get3DSurfaceDesc@PixelJar@D3D@@YGXPAUD3DPixelContainer@@IPAU_D3DVOLUME_DESC@@@Z) xn=48 ln=56 obj=d3d8ltcg:pixeljar.obj ghidra=Get2DSurfaceDesc_0
+0x00352290,?FindSurfaceWithinTexture@PixelJar@D3D@@YGXPAUD3DPixelContainer@@W4_D3DCUBEMAP_FACES@@IPAPAEPAK333@Z,high,D3D anchor score=0.91 global_runnerup=0.35(?EncodeFormat@PixelJar@D3D@@YGKKKKKW4_D3DFORMAT@@KHHPAK1@Z) xn=198 ln=193 obj=d3d8ltcg:pixeljar.obj
+0x003524D0,?Lock2DSurface@PixelJar@D3D@@YGXPAUD3DPixelContainer@@W4_D3DCUBEMAP_FACES@@IPAU_D3DLOCKED_RECT@@PBUtagRECT@@K@Z,high,D3D anchor score=0.91 global_runnerup=0.80(?Lock3DSurface@PixelJar@D3D@@YGXPAUD3DPixelContainer@@IPAU_D3DLOCKED_BOX@@PBU_D3DBOX@@K@Z) xn=49 ln=56 obj=d3d8ltcg:pixeljar.obj ghidra=Lock2DSurface_16
+0x00352560,?EncodeFormat@PixelJar@D3D@@YGKKKKKW4_D3DFORMAT@@KHHPAK1@Z,high,D3D anchor score=0.93 global_runnerup=0.38(?EncodeFormat@XGRAPHICS@@YGKKKKKW4_D3DFORMAT@@K_N1PAK2@Z) xn=188 ln=184 obj=d3d8ltcg:pixeljar.obj
+0x00352770,?JBInvSqrt@D3D@@YGMM@Z,high,D3D anchor score=0.85 global_runnerup=0.61(?nvSqrt@D3D@@YGMM@Z) xn=26 ln=26 obj=d3d8ltcg:math.obj
+0x003527D0,?NormalizeVector3@D3D@@YGXPAU_D3DVECTOR@@@Z,medium,D3D order score=0.72 global_runnerup=0.42(??_0XGQUATERNION@@QAEAAU0@M@Z) xn=26 ln=50 obj=d3d8ltcg:math.obj
+0x00352810,?XformBy4x3@D3D@@YGXPAU_D3DVECTOR@@PBU2@MPBU_D3DMATRIX@@@Z,high,D3D anchor score=1.00 global_runnerup=0.73(_XGVec3TransformNormal@12) xn=21 ln=21 obj=d3d8ltcg:math.obj
+0x00352870,?MatrixProduct4x4@D3D@@YGXPAU_D3DMATRIX@@PBU2@1@Z,high,D3D order score=1.00 global_runnerup=0.99(_XGMatrixMultiply@12) xn=67 ln=67 obj=d3d8ltcg:math.obj
+0x00352970,?Inverse4x4@D3D@@YGHPAU_D3DMATRIX@@PBU2@H@Z,high,D3D anchor score=0.86 global_runnerup=0.27(_XGMatrixInverse@12) xn=412 ln=404 obj=d3d8ltcg:math.obj
+0x00352EA0,?Explut@D3D@@YGXMPAM0@Z,high,D3D anchor score=0.94 global_runnerup=0.15(_XGQuaternionLn@8) xn=55 ln=59 obj=d3d8ltcg:math.obj
+0x00352F60,?InitializeKelvin@D3D@@YGXXZ,high,D3D anchor score=1.04 global_runnerup=0.48(_D3DDevice_SetRenderState_TwoSidedLighting@4) xn=60 ln=61 obj=d3d8ltcg:dxgcreate.obj
+0x00353060,?InitializeHardware@D3D@@YGXXZ,high,D3D anchor score=1.04 global_runnerup=0.42(?InitializeKelvin@D3D@@YGXXZ) xn=70 ln=70 obj=d3d8ltcg:dxgcreate.obj
+0x00353180,?InitializeD3dState@D3D@@YGXXZ,high,D3D anchor score=1.12 global_runnerup=0.41(?SwapSetState@D3D@@YGXPAUSwapSavedState@1@@Z) xn=133 ln=136 obj=d3d8ltcg:dxgcreate.obj
+0x00353360,?Init@CDevice@D3D@@QAEJPAU_D3DPRESENT_PARAMETERS_@@@Z,high,D3D anchor score=1.00 global_runnerup=0.07(?HandleShaderSnapshotOpcode@D3D@@YGXXZ) xn=780 ln=789 obj=d3d8ltcg:dxgcreate.obj
+0x00353FB0,?UnInit@CDevice@D3D@@QAEXXZ,high,D3D anchor score=1.11 global_runnerup=0.35(?SwapRestoreSurfaces@D3D@@YGXPAVCDevice@1@@Z) xn=154 ln=157 obj=d3d8ltcg:dxgcreate.obj
+0x003541A0,?FreeFrameBuffers@CDevice@D3D@@QAEXXZ,high,D3D anchor score=0.92 global_runnerup=0.35(_D3DDevice_SetRenderTargetFast@12) xn=158 ln=154 obj=d3d8ltcg:dxgcreate.obj ghidra=CDevice_FreeFrameBuffers_4
+0x003543B0,?InitializeFrameBuffers@CDevice@D3D@@QAEJPAU_D3DPRESENT_PARAMETERS_@@@Z,high,D3D anchor score=1.09 global_runnerup=0.24(_D3DDevice_SetRenderTarget@8) xn=436 ln=464 obj=d3d8ltcg:dxgcreate.obj ghidra=CDevice_InitializeFrameBuffers_4__LTCG_edi1
+0x00354980,_D3DDevice_SetRenderState_EdgeAntiAlias@4,high,D3D anchor score=1.04 global_runnerup=0.98(_D3DDevice_BeginVisibilityTest@0) xn=18 ln=18 obj=d3d8ltcg:state.obj
+0x003549C0,_D3DDevice_SetRenderState_ShadowFunc@4,high,D3D anchor score=1.04 global_runnerup=0.82(_D3DDevice_SetRenderState_FrontFace@4) xn=18 ln=18 obj=d3d8ltcg:state.obj
+0x00354A00,_D3DDevice_SetRenderState_FogColor@4,high,D3D anchor score=1.04 global_runnerup=0.95(_D3DDevice_SetVertexDataColor@8) xn=27 ln=27 obj=d3d8ltcg:state.obj
+0x00354A60,_D3DDevice_SetRenderState_CullMode@4,high,D3D anchor score=1.04 global_runnerup=0.72(_D3DDevice_SetRenderState_LogicOp@4) xn=34 ln=34 obj=d3d8ltcg:state.obj
+0x00354AE0,_D3DDevice_SetRenderState_FrontFace@4,high,D3D anchor score=1.04 global_runnerup=0.90(_D3DDevice_Nop@0) xn=20 ln=20 obj=d3d8ltcg:state.obj
+0x00354B30,_D3DDevice_SetRenderState_NormalizeNormals@4,high,D3D anchor score=1.04 global_runnerup=0.97(_D3DDevice_SetRenderState_VertexBlend@4) xn=18 ln=18 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetRenderState_NormalizeNormals
+0x00354B80,_D3DDevice_SetRenderState_ZEnable@4,high,D3D anchor score=1.13 global_runnerup=0.57(_D3DDevice_SetRenderState_MultiSampleAntiAlias@4) xn=48 ln=50 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetRenderState_ZEnable
+0x00354C20,_D3DDevice_SetRenderState_StencilEnable@4,high,D3D anchor score=1.04 global_runnerup=0.77(_D3DDevice_SetRenderState_StencilFail@4) xn=49 ln=49 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetRenderState_StencilEnable
+0x00354CD0,_D3DDevice_SetRenderState_StencilFail@4,high,D3D anchor score=1.04 global_runnerup=0.77(_D3DDevice_SetRenderState_StencilEnable@4) xn=35 ln=35 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetRenderState_StencilFail
+0x00354D50,_D3DDevice_SetRenderState_TextureFactor@4,high,D3D anchor score=1.04 global_runnerup=0.56(_D3DDevice_SetRenderState_LogicOp@4) xn=28 ln=28 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetRenderState_TextureFactor
+0x00354DB0,_D3DDevice_SetRenderState_LineWidth@4,high,D3D anchor score=1.08 global_runnerup=0.51(_D3DDevice_Nop@0) xn=33 ln=33 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetRenderState_LineWidth
+0x00354E20,_D3DDevice_SetRenderState_Dxt1NoiseEnable@4,high,D3D anchor score=1.04 global_runnerup=0.50(_D3DDevice_SetRenderState_SampleAlpha@4) xn=41 ln=41 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetRenderState_Dxt1NoiseEnable
+0x00354EA0,_D3DDevice_SetRenderState_YuvEnable@4,high,D3D anchor score=0.89 global_runnerup=0.55(?RestoreVertexShaders@D3D@@YGXPBKK@Z) xn=17 ln=17 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetRenderState_YuvEnable
+0x00354EE0,_D3DDevice_SetRenderState_OcclusionCullEnable@4,high,D3D order score=1.00 global_runnerup=1.04(_D3DDevice_SetRenderState_StencilCullEnable@4) xn=31 ln=31 obj=d3d8ltcg:state.obj identical=_D3DDevice_SetRenderState_StencilCullEnable@4
+0x00354F50,_D3DDevice_SetRenderState_StencilCullEnable@4,high,D3D order score=1.00 global_runnerup=1.04(_D3DDevice_SetRenderState_OcclusionCullEnable@4) xn=31 ln=31 obj=d3d8ltcg:state.obj identical=_D3DDevice_SetRenderState_OcclusionCullEnable@4
+0x00354FC0,_D3DDevice_SetRenderState_RopZCmpAlwaysRead@4,high,D3D order score=0.85 global_runnerup=0.89(_D3DDevice_SetRenderState_DoNotCullUncompressed@4) xn=3 ln=3 obj=d3d8ltcg:state.obj identical=_D3DDevice_SetRenderState_RopZRead@4|_D3DDevice_SetRenderState_DoNotCullUncompressed@4
+0x00354FE0,_D3DDevice_SetRenderState_RopZRead@4,high,D3D order score=0.85 global_runnerup=0.89(_D3DDevice_SetRenderState_DoNotCullUncompressed@4) xn=3 ln=3 obj=d3d8ltcg:state.obj identical=_D3DDevice_SetRenderState_RopZCmpAlwaysRead@4|_D3DDevice_SetRenderState_DoNotCullUncompressed@4
+0x00355000,_D3DDevice_SetRenderState_DoNotCullUncompressed@4,high,D3D order score=0.85 global_runnerup=0.89(_D3DDevice_SetRenderState_RopZRead@4) xn=3 ln=3 obj=d3d8ltcg:state.obj identical=_D3DDevice_SetRenderState_RopZCmpAlwaysRead@4|_D3DDevice_SetRenderState_RopZRead@4
+0x00355020,_D3DDevice_SetRenderState_ZBias@4,high,D3D anchor score=1.01 global_runnerup=0.22(?InitEngines@CMiniport@D3D@@AAEHXZ) xn=47 ln=47 obj=d3d8ltcg:state.obj
+0x003550D0,_D3DDevice_SetRenderState_MultiSampleMode@4,high,D3D anchor score=0.82 global_runnerup=0.32(_D3DDevice_GetRenderState@8) xn=8 ln=8 obj=d3d8ltcg:state.obj
+0x00355100,_D3DDevice_SetRenderState_MultiSampleRenderTargetMode@4,high,D3D anchor score=0.82 global_runnerup=0.32(_D3DDevice_GetRenderState@8) xn=8 ln=8 obj=d3d8ltcg:state.obj
+0x00355130,_D3DDevice_SetRenderState_MultiSampleAntiAlias@4,high,"D3D manual: state.obj order (between MultiSampleRenderTargetMode and LogicOp, 3 XBE = 3 DLL); stores D3D__RenderState[152]=0x35FDB8 (base 0x35FB58), calls CommonSetPassthroughProgram+CommonSetAntiAliasingControl"
+0x00355170,_D3DDevice_SetRenderState_MultiSampleMask@4,high,D3D manual: state.obj order; stores D3D__RenderState[153]=0x35FDBC then CommonSetAntiAliasingControl
+0x00355190,_D3DDevice_SetRenderState_SampleAlpha@4,high,D3D manual: state.obj order; stores D3D__RenderState[158]=0x35FDD0 then CommonSetAntiAliasingControl
+0x003551B0,_D3DDevice_SetRenderState_LogicOp@4,high,D3D anchor score=1.04 global_runnerup=0.75(_D3DDevice_SetRenderState_EdgeAntiAlias@4) xn=27 ln=27 obj=d3d8ltcg:state.obj
+0x00355210,_D3DDevice_SetRenderState_FillMode@4,high,D3D anchor score=1.04 global_runnerup=0.95(_D3DDevice_SetRenderState_EdgeAntiAlias@4) xn=23 ln=23 obj=d3d8ltcg:state.obj
+0x00355260,_D3DDevice_SetRenderState_BackFillMode@4,high,"D3D manual: state.obj order (FillMode,BackFillMode,TwoSidedLighting); stores D3D__RenderState[140]=0x35FD88, tail-jumps to SetRenderState_FillMode with RenderState[139]"
+0x00355280,_D3DDevice_SetRenderState_TwoSidedLighting@4,high,D3D manual: state.obj order; pushes NV097 method 0x17C4 (two-side light enable)
+0x003552E0,_D3DDevice_SetRenderState_VertexBlend@4,high,D3D anchor score=1.04 global_runnerup=0.97(_D3DDevice_SetRenderState_NormalizeNormals@4) xn=20 ln=20 obj=d3d8ltcg:state.obj
+0x00355330,_D3DDevice_SetRenderState_PSTextureModes@4,high,D3D anchor score=1.00 global_runnerup=0.42(_D3DDevice_GetRenderState@8) xn=5 ln=5 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetRenderState_PSTextureModes
+0x00355360,@D3DDevice_SetRenderState_Simple@8,high,D3D anchor score=1.04 global_runnerup=0.73(@D3DDevice_SwitchTexture@12) xn=14 ln=14 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetRenderState_Simple
+0x00355390,_D3DDevice_SetRenderStateNotInline@8,high,D3D anchor score=1.04 global_runnerup=0.27(?allocCached@CPatch@D3D@@QAEHK@Z) xn=25 ln=25 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetRenderStateNotInline
+0x003553F0,_D3DDevice_SetTextureState_TexCoordIndex@8,high,D3D anchor score=1.04 global_runnerup=0.37(?GPUCopyVideoRectangle@D3D@@YGXKPAUtagRECT@@PAUtagPOINT@@@Z) xn=81 ln=81 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetTextureState_TexCoordIndex
+0x00355500,_D3DDevice_SetTextureState_BumpEnv@12,high,D3D anchor score=1.04 global_runnerup=0.53(_D3DDevice_SetRenderState_TextureFactor@4) xn=38 ln=38 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetTextureState_BumpEnv
+0x00355570,_D3DDevice_SetTextureState_BorderColor@8,high,D3D anchor score=1.04 global_runnerup=0.87(_D3DDevice_SetTextureState_ColorKeyColor@8) xn=22 ln=22 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetTextureState_BorderColor
+0x003555C0,_D3DDevice_SetTextureState_ColorKeyColor@8,high,D3D anchor score=1.04 global_runnerup=0.87(_D3DDevice_SetTextureState_BorderColor@8) xn=20 ln=20 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetTextureState_ColorKeyColor
+0x00355610,_D3DDevice_SetTextureStageStateNotInline@12,high,D3D anchor score=1.12 global_runnerup=0.17(_D3DDevice_SetRenderStateNotInline@8) xn=67 ln=67 obj=d3d8ltcg:state.obj ghidra=D3DDevice_SetTextureStageStateNotInline
+0x00355700,?CommonSetTextureBumpEnv@D3D@@YIPCKPAVCDevice@1@PCK@Z,high,D3D anchor score=0.96 global_runnerup=0.50(_D3DDevice_GetViewport@4) xn=39 ln=40 obj=d3d8ltcg:state.obj
+0x00355770,_D3DDevice_GetViewportOffsetAndScale@8,high,D3D anchor score=1.00 global_runnerup=0.36(?UpdateProjectionViewportTransform@D3D@@YGXXZ) xn=71 ln=71 obj=d3d8ltcg:state.obj ghidra=D3DDevice_GetViewportOffsetAndScale
+0x003558A0,?CommonSetViewport@D3D@@YIPCKPAVCDevice@1@PCK@Z,high,D3D anchor score=0.95 global_runnerup=0.29(_D3DDevice_GetViewportOffsetAndScale@8) xn=124 ln=115 obj=d3d8ltcg:state.obj
+0x00355AA0,?CommonSetControl0@D3D@@YIPCKPAVCDevice@1@PCK@Z,high,D3D anchor score=0.95 global_runnerup=0.41(?CommonSetOccludeZStencilEn@D3D@@YIPCKPAVCDevice@1@PCK@Z) xn=25 ln=27 obj=d3d8ltcg:state.obj
+0x00355B00,?CommonSetAntiAliasingControl@D3D@@YIXPAVCDevice@1@@Z,high,D3D order score=0.92 global_runnerup=0.93(_D3DDevice_SetRenderState_SampleAlpha@4) xn=26 ln=29 obj=d3d8ltcg:state.obj
+0x00355B50,?CommonSetDebugRegisters@D3D@@YIXXZ,high,D3D anchor score=1.04 global_runnerup=0.42(?CommonSetAntiAliasingControl@D3D@@YIXPAVCDevice@1@@Z) xn=51 ln=51 obj=d3d8ltcg:state.obj ghidra=D3D_CommonSetDebugRegisters
+0x00355C30,?CommonSetMultiSampleModeAndScale@D3D@@YIXPAVCDevice@1@PBU_D3DVIEWPORT8@@@Z,high,D3D anchor score=1.07 global_runnerup=0.72(?GetRenderTargetFactors@D3D@@YGXPAVCDevice@1@PAUD3DSurface@@PAKPAM322@Z) xn=236 ln=262 obj=d3d8ltcg:state.obj ghidra=D3D_CommonSetMultiSampleModeAndScale_4__LTCG_eax1
+0x00355F50,?UpdateProjectionViewportTransform@D3D@@YGXXZ,high,D3D anchor score=1.04 global_runnerup=0.34(_D3DDevice_GetViewportOffsetAndScale@8) xn=84 ln=84 obj=d3d8ltcg:state.obj ghidra=D3D_UpdateProjectionViewportTransform
+0x00356090,?InitHardware@CMiniport@D3D@@QAEHXZ,high,D3D anchor score=1.14 global_runnerup=0.19(?setupStreams@CPatch@D3D@@QAEXXZ) xn=114 ln=115 obj=d3d8ltcg:mpcore.obj ghidra=CMiniport_InitHardware
+0x003561F0,?MapRegisters@CMiniport@D3D@@AAEHXZ,high,D3D anchor score=1.00 global_runnerup=0.33(?GetGeneralInfo@CMiniport@D3D@@AAEHXZ) xn=9 ln=9 obj=d3d8ltcg:mpcore.obj
+0x0035621B,?GetGeneralInfo@CMiniport@D3D@@AAEHXZ,high,D3D anchor score=0.95 global_runnerup=0.23(?GetTimerTime@CMiniport@D3D@@AAE_KXZ) xn=14 ln=14 obj=d3d8ltcg:mpcore.obj
+0x0035625E,?InitEngines@CMiniport@D3D@@AAEHXZ,high,D3D anchor score=1.12 global_runnerup=0.21(__control87) xn=29 ln=30 obj=d3d8ltcg:mpcore.obj
+0x003562DF,?LoadEngines@CMiniport@D3D@@AAEHXZ,high,D3D anchor score=1.04 global_runnerup=0.22(_D3DDevice_SetRenderState_ZBias@4) xn=41 ln=44 obj=d3d8ltcg:mpcore.obj
+0x0035637E,?InitGammaRamp@CMiniport@D3D@@AAEXK@Z,high,D3D anchor score=0.93 global_runnerup=0.30(?ClearStateBlockFlags@D3D@@YGXXZ) xn=21 ln=21 obj=d3d8ltcg:mpcore.obj
+0x003563B8,?GetAddressInfo@CMiniport@D3D@@AAEXPAXPAPAXPAKH@Z,medium,D3D order score=0.58 global_runnerup=0.29(__unwind_handler) xn=19 ln=26 obj=d3d8ltcg:mpcore.obj
+0x003563FF,?CreateCtxDmaObject@CMiniport@D3D@@QAEHKKPAXKPAUOBJECTINFO@12@@Z,high,D3D anchor score=0.93 global_runnerup=0.35(?CreateGrObject@CMiniport@D3D@@QAEHKKPAUOBJECTINFO@12@@Z) xn=74 ln=79 obj=d3d8ltcg:mpcore.obj
+0x003564C8,?InitDMAChannel@CMiniport@D3D@@QAEHKPAUOBJECTINFO@12@0KPAPAX@Z,high,D3D anchor score=0.85 global_runnerup=0.27(_D3DDevice_SetRenderState_MultiSampleMask@4) xn=27 ln=30 obj=d3d8ltcg:mpcore.obj
+0x00356526,?ShutdownEngines@CMiniport@D3D@@QAEXXZ,high,D3D anchor score=1.09 global_runnerup=0.20(?FreeFrameBuffers@CDevice@D3D@@QAEXXZ) xn=118 ln=119 obj=d3d8ltcg:mpcore.obj
+0x003566DA,?CreateTile@CMiniport@D3D@@QAEHKKKKKKK@Z,high,D3D anchor score=1.09 global_runnerup=0.48(?DestroyTile@CMiniport@D3D@@QAEHKK@Z) xn=139 ln=140 obj=d3d8ltcg:mpcore.obj
+0x003568C5,?DestroyTile@CMiniport@D3D@@QAEHKK@Z,high,D3D anchor score=1.01 global_runnerup=0.32(?HalGrLoadChannelContext@CMiniport@D3D@@AAEXK@Z) xn=52 ln=55 obj=d3d8ltcg:mpcore.obj
+0x00356982,?TilingUpdateIdle@CMiniport@D3D@@QAEXPAK@Z,high,D3D anchor score=1.06 global_runnerup=0.27(_D3DPalette_Lock@12) xn=27 ln=30 obj=d3d8ltcg:mpcore.obj
+0x003569E8,?SetTimerAlarm@CMiniport@D3D@@AAEX_KH@Z,high,D3D anchor score=1.00 global_runnerup=0.28(__cftof2) xn=66 ln=66 obj=d3d8ltcg:mpcore.obj
+0x00356AC0,?GetTime@CMiniport@D3D@@QAEKXZ,high,D3D order score=0.85 global_runnerup=0.85(?GetTSC@CMiniport@D3D@@SG_KXZ) xn=2 ln=2 obj=d3d8ltcg:mpintr.obj
+0x00356AD0,?Isr@CMiniport@D3D@@SGEPAU_KINTERRUPT@@PAX@Z,high,D3D anchor score=1.04 global_runnerup=0.35(?VBlank@CMiniport@D3D@@AAEKXZ) xn=71 ln=72 obj=d3d8ltcg:mpintr.obj
+0x00356BF0,?Dpc@CMiniport@D3D@@SGXPAU_KDPC@@PAX11@Z,high,D3D anchor score=1.08 global_runnerup=0.36(?TilingUpdateIdle@CMiniport@D3D@@QAEXPAK@Z) xn=56 ln=56 obj=d3d8ltcg:mpintr.obj
+0x00356CD0,?ServiceQueuedFlips@CMiniport@D3D@@AAEKXZ,high,D3D anchor score=0.97 global_runnerup=0.30(_D3DDevice_SetGammaRamp@8) xn=56 ln=65 obj=d3d8ltcg:mpintr.obj
+0x00356DA0,?VBlank@CMiniport@D3D@@AAEKXZ,high,D3D anchor score=1.07 global_runnerup=0.36(?Isr@CMiniport@D3D@@SGEPAU_KINTERRUPT@@PAX@Z) xn=79 ln=79 obj=d3d8ltcg:mpintr.obj
+0x00356EB0,?ServiceTimerInterrupt@CMiniport@D3D@@AAEKXZ,high,D3D anchor score=1.05 global_runnerup=0.19(?ServiceQueuedFlips@CMiniport@D3D@@AAEKXZ) xn=90 ln=94 obj=d3d8ltcg:mpintr.obj
+0x00357000,?ServiceGrInterrupt@CMiniport@D3D@@AAEKXZ,high,D3D anchor score=1.03 global_runnerup=0.26(?Dpc@CMiniport@D3D@@SGXPAU_KDPC@@PAX11@Z) xn=55 ln=52 obj=d3d8ltcg:mpintr.obj
+0x003570C0,?ServiceFifoInterrupt@CMiniport@D3D@@AAEKXZ,high,D3D anchor score=1.11 global_runnerup=0.25(?Dpc@CMiniport@D3D@@SGXPAU_KDPC@@PAX11@Z) xn=96 ln=97 obj=d3d8ltcg:mpintr.obj
+0x00357250,?SoftwareMethod@CMiniport@D3D@@AAEXK@Z,high,D3D anchor score=0.89 global_runnerup=0.09(_D3DDevice_SetVertexShader@4) xn=180 ln=176 obj=d3d8ltcg:mpintr.obj
+0x003574A0,?ShutdownNotification@CMiniport@D3D@@SGXPAU_HAL_SHUTDOWN_REGISTRATION@@@Z,high,D3D anchor score=1.08 global_runnerup=0.28(?RecordSurfaceWritePush@CDevice@D3D@@QAEXPAUD3DResource@@@Z) xn=18 ln=18 obj=d3d8ltcg:mpintr.obj
+0x00357510,?ReportHardwareError@D3D@@YGXKKKK@Z,high,D3D anchor score=1.12 global_runnerup=0.38(_D3DTexture_LockRect@20) xn=21 ln=21 obj=d3d8ltcg:mpintr.obj
+0x00357558,?DacProgramVideoStart@CMiniport@D3D@@QAEXK@Z,high,D3D order score=0.79 global_runnerup=0.30(?HalDacProgramPClk@CMiniport@D3D@@AAEXXZ) xn=47 ln=46 obj=d3d8ltcg:mpdac.obj
+0x003575D6,?DacProgramGammaRamp@CMiniport@D3D@@QAEXPAU_D3DGAMMARAMP@@@Z,high,D3D anchor score=0.97 global_runnerup=0.25(?HalVideoControlInit@CMiniport@D3D@@AAEXXZ) xn=22 ln=22 obj=d3d8ltcg:mpdac.obj
+0x00357629,?GetDisplayCapabilities@CMiniport@D3D@@SGKXZ,high,D3D anchor score=1.00 global_runnerup=0.43(_D3DDevice_BlockUntilVerticalBlank@0) xn=10 ln=10 obj=d3d8ltcg:mpmode.obj ghidra=CMiniport_GetDisplayCapabilities
+0x00357648,?GetTableForCurrentAvInfo@D3D@@YGPBUDISPLAYMODE@1@XZ,high,D3D anchor score=1.04 global_runnerup=0.23(?GPUCopyVideoRectangle@D3D@@YGXKPAUtagRECT@@PAUtagPOINT@@@Z) xn=49 ln=49 obj=d3d8ltcg:mpmode.obj
+0x003576C1,?SetVideoMode@CMiniport@D3D@@QAEJKKKKW4_D3DFORMAT@@KK@Z,high,D3D anchor score=0.92 global_runnerup=0.17(_Direct3D_EnumAdapterModes@12) xn=190 ln=192 obj=d3d8ltcg:mpmode.obj
+0x00357930,?LazySetPointParams@D3D@@YGXPAVCDevice@1@@Z,high,D3D anchor score=1.00 global_runnerup=0.28(?InitializeKelvin@D3D@@YGXXZ) xn=99 ln=100 obj=d3d8ltcg:lazy.obj
+0x00357A90,?LazySetShaderStageProgram@D3D@@YGXPAVCDevice@1@@Z,high,D3D anchor score=1.03 global_runnerup=0.22(?LazySetTextureState@D3D@@YGXPAVCDevice@1@K@Z) xn=307 ln=309 obj=d3d8ltcg:lazy.obj
+0x00357E10,?LazySetTextureState@D3D@@YGXPAVCDevice@1@K@Z,high,D3D anchor score=1.08 global_runnerup=0.31(?LazySetSpecFogCombiner@D3D@@YGXPAVCDevice@1@@Z) xn=149 ln=149 obj=d3d8ltcg:lazy.obj
+0x00358010,?LazySetSpecFogCombiner@D3D@@YGXPAVCDevice@1@@Z,high,D3D anchor score=1.00 global_runnerup=0.33(?LazySetTextureState@D3D@@YGXPAVCDevice@1@K@Z) xn=137 ln=137 obj=d3d8ltcg:lazy.obj
+0x00358200,?LazySetTextureTransform@D3D@@YGXPAVCDevice@1@@Z,high,D3D anchor score=1.02 global_runnerup=0.22(_D3DDevice_SetVertexBlendModelView@16) xn=303 ln=308 obj=d3d8ltcg:lazy.obj
+0x003585D0,?GetColorMaterial@D3D@@YGKXZ,high,D3D anchor score=1.00 global_runnerup=0.23(?CommonSetOccludeZStencilEn@D3D@@YIPCKPAVCDevice@1@PCK@Z) xn=42 ln=42 obj=d3d8ltcg:lazy.obj
+0x00358670,?SetLightColors@D3D@@YGPCKPCKPBULight@1@KK@Z,high,D3D anchor score=1.00 global_runnerup=0.27(?CommonSetTextureBumpEnv@D3D@@YIPCKPAVCDevice@1@PCK@Z) xn=81 ln=81 obj=d3d8ltcg:lazy.obj
+0x00358760,?SetSceneAmbientAndMaterialEmission@D3D@@YGPCKPCKK@Z,high,D3D anchor score=0.94 global_runnerup=0.30(?SetLightColors@D3D@@YGPCKPCKPBULight@1@KK@Z) xn=112 ln=116 obj=d3d8ltcg:lazy.obj
+0x00358910,?SetSpecularParameters@D3D@@YGPCKPCK@Z,high,D3D anchor score=1.06 global_runnerup=0.22(?CommonSetTextureBumpEnv@D3D@@YIPCKPAVCDevice@1@PCK@Z) xn=83 ln=88 obj=d3d8ltcg:lazy.obj
+0x00358A30,?LazySetLights@D3D@@YGXPAVCDevice@1@K@Z,high,D3D anchor score=1.03 global_runnerup=0.31(_D3DDevice_SetCopyRectsState@8) xn=249 ln=273 obj=d3d8ltcg:lazy.obj
+0x00358DA0,?LazySetTransform@D3D@@YGXPAVCDevice@1@K@Z,high,D3D anchor score=1.07 global_runnerup=0.25(_D3DDevice_SetPixelShader@4) xn=153 ln=162 obj=d3d8ltcg:lazy.obj
+0x00358FB0,?LazySetState@D3D@@YGXXZ,high,D3D anchor score=1.11 global_runnerup=0.24(?HalGrIdle@CMiniport@D3D@@AAEXXZ) xn=47 ln=46 obj=d3d8ltcg:lazy.obj
+0x00359040,?LazySetStateVB@CDevice@D3D@@QAEXK@Z,high,D3D anchor score=0.96 global_runnerup=0.41(?LazySetStateUP@CDevice@D3D@@QAEXXZ) xn=131 ln=131 obj=d3d8ltcg:lazy.obj ghidra=CDevice_SetStateVB_8
+0x003591F0,?LazySetStateUP@CDevice@D3D@@QAEXXZ,high,D3D anchor score=1.06 global_runnerup=0.40(?LazySetStateVB@CDevice@D3D@@QAEXK@Z) xn=94 ln=96 obj=d3d8ltcg:lazy.obj ghidra=CDevice_SetStateUP_0__LTCG_esi1
+0x00359340,?InitSurfaceHeader@D3D@@YGXIIW4_D3DFORMAT@@PAUD3DSurface@@II@Z,high,D3D anchor score=0.91 global_runnerup=0.58(?CreateSurfaceWithContiguousHeader@D3D@@YGPAUD3DSurface@@KKW4_D3DFORMAT@@@Z) xn=19 ln=25 obj=d3d8ltcg:shadersnapshot.obj
+0x00359390,?HandleMovieFrameIdle@D3D@@YGXXZ,high,D3D anchor score=1.08 global_runnerup=0.43(?HandleShaderSnapshotOpcode@D3D@@YGXXZ) xn=274 ln=296 obj=d3d8ltcg:shadersnapshot.obj
+0x00359740,?HandleShaderSnapshotPreSwap@D3D@@YGXXZ,high,D3D anchor score=0.83 global_runnerup=0.19(_D3DResource_GetType@4) xn=37 ln=42 obj=d3d8ltcg:shadersnapshot.obj
+0x003597F0,?HandleShaderSnapshotOpcode@D3D@@YGXXZ,high,D3D anchor score=1.08 global_runnerup=0.41(?HandleMovieFrameIdle@D3D@@YGXXZ) xn=428 ln=450 obj=d3d8ltcg:shadersnapshot.obj
+0x00359D93,?HalMcControlInit@CMiniport@D3D@@AAEXXZ,high,D3D anchor score=0.99 global_runnerup=0.32(?HalDacProgramMClk@CMiniport@D3D@@AAEXXZ) xn=113 ln=116 obj=d3d8ltcg:mphal.obj
+0x00359EF6,?HalFbControlInit@CMiniport@D3D@@AAEXXZ,high,D3D anchor score=0.99 global_runnerup=0.25(?CommonSetTextureBumpEnv@D3D@@YIPCKPAVCDevice@1@PCK@Z) xn=69 ln=72 obj=d3d8ltcg:mphal.obj
+0x00359FF6,?HalDacControlInit@CMiniport@D3D@@AAEXXZ,high,D3D anchor score=1.00 global_runnerup=0.24(?HalMpControlInit@CMiniport@D3D@@AAEXXZ) xn=49 ln=49 obj=d3d8ltcg:mphal.obj
+0x0035A0C5,?HalVideoControlInit@CMiniport@D3D@@AAEXXZ,high,D3D anchor score=1.00 global_runnerup=0.39(__CopyMan) xn=18 ln=18 obj=d3d8ltcg:mphal.obj
+0x0035A0FB,?HalGrControlInit@CMiniport@D3D@@AAEXXZ,high,D3D anchor score=0.91 global_runnerup=0.37(__CopyMan) xn=15 ln=15 obj=d3d8ltcg:mphal.obj
+0x0035A12B,?HalFifoControlInit@CMiniport@D3D@@AAEXXZ,high,D3D anchor score=1.00 global_runnerup=0.25(??0Swizzler@@QAE@XZ) xn=19 ln=19 obj=d3d8ltcg:mphal.obj
+0x0035A19C,?HalGrControlLoad@CMiniport@D3D@@AAEXXZ,high,D3D anchor score=0.84 global_runnerup=0.17(?EmptyColumnVectorMatrix@D3D@@YGXHPBUFDMatrix@1@HPAMH@Z) xn=133 ln=133 obj=d3d8ltcg:mphal.obj
+0x0035A418,?HalGrIdle@CMiniport@D3D@@AAEXXZ,high,D3D anchor score=1.08 global_runnerup=0.47(?TilingUpdateIdle@CMiniport@D3D@@QAEXPAK@Z) xn=23 ln=23 obj=d3d8ltcg:mphal.obj
+0x0035A457,?HalGrLoadChannelContext@CMiniport@D3D@@AAEXK@Z,high,D3D anchor score=1.14 global_runnerup=0.34(?DestroyTile@CMiniport@D3D@@QAEHKK@Z) xn=75 ln=77 obj=d3d8ltcg:mphal.obj
+0x0035A578,?HalGrUnloadChannelContext@CMiniport@D3D@@AAEXK@Z,high,D3D anchor score=1.04 global_runnerup=0.29(_D3DDevice_GetPixelShaderFunction@8) xn=14 ln=14 obj=d3d8ltcg:mphal.obj
+0x0035A5B1,?HalFifoControlLoad@CMiniport@D3D@@AAEXXZ,high,D3D anchor score=0.96 global_runnerup=0.29(?LoadEngines@CMiniport@D3D@@AAEHXZ) xn=35 ln=33 obj=d3d8ltcg:mphal.obj
+0x0035A636,?HalFifoContextSwitch@CMiniport@D3D@@AAEXK@Z,high,D3D anchor score=0.97 global_runnerup=0.28(_D3DDevice_SetVertexBlendModelView@16) xn=128 ln=131 obj=d3d8ltcg:mphal.obj
+0x0035A82E,?HalFifoAllocDMA@CMiniport@D3D@@AAEXKKKPAUOBJECTINFO@12@@Z,high,D3D anchor score=0.87 global_runnerup=0.25(?EncodeFormat@XGRAPHICS@@YGKKKKKW4_D3DFORMAT@@K_N1PAK2@Z) xn=113 ln=114 obj=d3d8ltcg:mphal.obj
+0x0035A9C8,?HalGrInit3d@CMiniport@D3D@@AAEXXZ,high,D3D anchor score=1.00 global_runnerup=0.13(?CopyMatrix@D3D@@YGXPAUNV_PATCH_INFO@1@PAUFDMatrix@1@1@Z) xn=568 ln=568 obj=d3d8ltcg:mphal.obj
+0x0035B3B0,?FixupPushBuffer@D3D@@YGXPAUPushBufferFixup@1@@Z,high,D3D anchor score=0.87 global_runnerup=0.47(_D3DDevice_PrimeVertexCache@8) xn=56 ln=55 obj=d3d8ltcg:pushres.obj
+0x0035B450,?DBGPRINT@D3D@@YAXPADZZ,high,D3D anchor score=1.00 global_runnerup=0.37(__atoflt) xn=14 ln=14 obj=d3d8ltcg:debug.obj
+0x0035B490,?CombinerInput@D3D@@YGKKKK@Z,high,D3D anchor score=0.87 global_runnerup=0.21(_D3DDevice_SetRenderState_SampleAlpha@4) xn=52 ln=57 obj=d3d8ltcg:combiner.obj
+0x0035B530,?LazySetCombiners@D3D@@YGKPAVCDevice@1@K@Z,high,D3D anchor score=1.05 global_runnerup=0.15(_D3DDevice_DrawTriPatch@12) xn=414 ln=407 obj=d3d8ltcg:combiner.obj
+0x0035BB00,_Direct3DCreate8@4,high,D3D anchor score=0.85 global_runnerup=0.40(?BP_ResetTransform@@YGJPAUBP_Font@@@Z) xn=1 ln=1 obj=d3d8ltcg:enum.obj
+0x0035BB10,_Direct3D_GetAdapterModeCount@4,high,D3D anchor score=1.04 global_runnerup=0.50(_Direct3D_EnumAdapterModes@12) xn=59 ln=59 obj=d3d8ltcg:enum.obj ghidra=Direct3D_GetAdapterModeCount
+0x0035BBD0,_Direct3D_EnumAdapterModes@12,medium,D3D order score=0.68 global_runnerup=0.15(_Direct3D_SetPushBufferSize@8) xn=313 ln=145 obj=d3d8ltcg:enum.obj ghidra=Direct3D_EnumAdapterModes
+0x00360A60,?IsCompressedD3DFORMAT@XGRAPHICS@@YG_NK@Z,high,XGRPH anchor score=0.86 global_runnerup=0.67(?IsCompressedD3DFORMAT@D3D@@YG_NW4_D3DFORMAT@@@Z) xn=10 ln=10 obj=xgraphicsltcg:header.obj
+0x00360A75,?Log2@XGRAPHICS@@YIKK@Z,high,XGRPH anchor score=0.85 global_runnerup=0.70(?Log2@D3D@@YIKK@Z) xn=5 ln=5 obj=xgraphicsltcg:swizzler.obj
+0x00360A7F,?EncodeFormat@XGRAPHICS@@YGKKKKKW4_D3DFORMAT@@K_N1PAK2@Z,high,XGRPH anchor score=0.89 global_runnerup=0.37(?EncodeFormat@PixelJar@D3D@@YGKKKKKW4_D3DFORMAT@@KHHPAK1@Z) xn=165 ln=161 obj=xgraphicsltcg:header.obj
+0x00360C2A,?EncodeTexture@XGRAPHICS@@YGKKKKKKW4_D3DFORMAT@@K_N1KPAUD3DBaseTexture@@@Z,high,XGRPH anchor score=0.85 global_runnerup=0.71(_XGSetSurfaceHeader@24) xn=27 ln=28 obj=xgraphicsltcg:header.obj
+0x00360C73,_XGSetTextureHeader@36,high,XGRPH anchor score=0.98 global_runnerup=0.77(_XGSetVolumeTextureHeader@40) xn=15 ln=15 obj=xgraphicsltcg:header.obj ghidra=XGSetTextureHeader
+0x00360C9D,_XGSetPaletteHeader@12,high,XGRPH anchor score=1.00 global_runnerup=0.62(_XGSetIndexBufferHeader@24) xn=8 ln=8 obj=xgraphicsltcg:header.obj ghidra=XGSetPaletteHeader
+0x00360CBE,??0Swizzler@@QAE@XZ,high,XGRPH anchor score=0.97 global_runnerup=0.58(?Init@OBJECTINFO@CMiniport@D3D@@QAEXXZ) xn=11 ln=12 obj=xgraphicsltcg:swizzler.obj
+0x00360CDB,?Init@Swizzler@@QAEXKKK@Z,high,XGRPH anchor score=1.00 global_runnerup=0.28(_D3DDevice_PrimeVertexCache@8) xn=42 ln=42 obj=xgraphicsltcg:swizzler.obj
+0x00360D3C,?SwizzleU@Swizzler@@QAEKK@Z,high,XGRPH anchor score=1.00 global_runnerup=0.68(?SwizzleW@Swizzler@@QAEKK@Z) xn=18 ln=18 obj=xgraphicsltcg:swizzler.obj
+0x00360D65,?SwizzleV@Swizzler@@QAEKK@Z,high,XGRPH anchor score=1.00 global_runnerup=0.68(?SwizzleW@Swizzler@@QAEKK@Z) xn=18 ln=18 obj=xgraphicsltcg:swizzler.obj
+0x00360D8E,?GetMasks2@XGRAPHICS@@YGXHHPAK0@Z,high,XGRPH anchor score=0.89 global_runnerup=0.20(?GetAddressInfo@CMiniport@D3D@@AAEXPAXPAPAXPAKH@Z) xn=44 ln=45 obj=xgraphicsltcg:swizzler.obj
+0x00360DFE,?swiz2d_8bit@XGRAPHICS@@YGXPBXPAXHH@Z,high,XGRPH anchor score=1.03 global_runnerup=0.73(?swiz2d_16bit@XGRAPHICS@@YGXPBXPAXHH@Z) xn=105 ln=105 obj=xgraphicsltcg:swizzler.obj
+0x00360EFE,?swiz2d_16bit@XGRAPHICS@@YGXPBXPAXHH@Z,high,XGRPH anchor score=1.03 global_runnerup=0.81(?swiz2d_32bit@XGRAPHICS@@YGXPBXPAXHH@Z) xn=104 ln=104 obj=xgraphicsltcg:swizzler.obj
+0x00360FFC,?swiz2d_32bit@XGRAPHICS@@YGXPBXPAXHH@Z,high,XGRPH anchor score=1.03 global_runnerup=0.89(?unswiz2d_32bit@XGRAPHICS@@YGXPBXPAXHH@Z) xn=100 ln=100 obj=xgraphicsltcg:swizzler.obj
+0x003610F5,?unswiz2d_8bit@XGRAPHICS@@YGXPBXPAXHH@Z,high,XGRPH anchor score=1.03 global_runnerup=0.52(?swiz2d_8bit@XGRAPHICS@@YGXPBXPAXHH@Z) xn=70 ln=70 obj=xgraphicsltcg:swizzler.obj
+0x003611D8,?unswiz2d_16bit@XGRAPHICS@@YGXPBXPAXHH@Z,high,XGRPH anchor score=1.03 global_runnerup=0.77(?unswiz2d_32bit@XGRAPHICS@@YGXPBXPAXHH@Z) xn=105 ln=105 obj=xgraphicsltcg:swizzler.obj
+0x003612EA,?unswiz2d_32bit@XGRAPHICS@@YGXPBXPAXHH@Z,high,XGRPH anchor score=1.03 global_runnerup=0.89(?swiz2d_32bit@XGRAPHICS@@YGXPBXPAXHH@Z) xn=98 ln=98 obj=xgraphicsltcg:swizzler.obj
+0x003613E0,_XGBytesPerPixelFromFormat@4,medium,XGRPH order score=0.68 global_runnerup=0.23(?SizeAndTypeToType@D3D@@YG?AW4NV_PATCH_VERTEX_FORMAT_TYPE@1@K@Z) xn=55 ln=56 obj=xgraphicsltcg:swizzler.obj ghidra=XGBytesPerPixelFromFormat
+0x00361454,_XGSwizzleRect@32,high,XGRPH anchor score=1.12 global_runnerup=0.70(_XGUnswizzleRect@32) xn=652 ln=654 obj=xgraphicsltcg:swizzler.obj ghidra=XGSwizzleRect
+0x00361BB4,_XGUnswizzleRect@32,high,XGRPH anchor score=1.12 global_runnerup=0.70(_XGSwizzleRect@32) xn=564 ln=567 obj=xgraphicsltcg:swizzler.obj ghidra=XGUnswizzleRect
+0x003622DA,?Swizzle1x1Column@?$XGInternalSwizzler@K@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z,high,XGRPH order score=0.80 global_runnerup=0.86(?Swizzle1x1Column@?$XGInternalSwizzler@G@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z) xn=50 ln=51 obj=xgraphicsltcg:swizzler.obj
+0x00362355,?Unswizzle1x1Column@?$XGInternalSwizzler@K@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z,high,XGRPH order score=0.81 global_runnerup=0.87(?Unswizzle1x1Column@?$XGInternalSwizzler@G@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z) xn=50 ln=51 obj=xgraphicsltcg:swizzler.obj
+0x003623D0,?Swizzle2x1@?$XGInternalSwizzler@K@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z,high,XGRPH order score=0.87 global_runnerup=0.92(?Swizzle2x1@?$XGInternalSwizzler@_J@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z) xn=81 ln=84 obj=xgraphicsltcg:swizzler.obj
+0x0036249E,?Unswizzle2x1@?$XGInternalSwizzler@K@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z,high,XGRPH order score=0.87 global_runnerup=0.92(?Unswizzle2x1@?$XGInternalSwizzler@_J@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z) xn=81 ln=84 obj=xgraphicsltcg:swizzler.obj
+0x0036256C,?Swizzle1x1Column@?$XGInternalSwizzler@G@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z,high,XGRPH order score=0.80 global_runnerup=0.86(?Swizzle1x1Column@?$XGInternalSwizzler@K@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z) xn=50 ln=51 obj=xgraphicsltcg:swizzler.obj
+0x003625E9,?Unswizzle1x1Column@?$XGInternalSwizzler@G@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z,high,XGRPH order score=0.81 global_runnerup=0.87(?Unswizzle1x1Column@?$XGInternalSwizzler@K@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z) xn=50 ln=51 obj=xgraphicsltcg:swizzler.obj
+0x00362666,?Swizzle2x1@?$XGInternalSwizzler@G@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z,high,XGRPH order score=0.87 global_runnerup=0.90(?Unswizzle2x1@?$XGInternalSwizzler@G@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z) xn=78 ln=81 obj=xgraphicsltcg:swizzler.obj
+0x0036272C,?Unswizzle2x1@?$XGInternalSwizzler@G@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z,high,XGRPH order score=0.87 global_runnerup=0.90(?Swizzle2x1@?$XGInternalSwizzler@G@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z) xn=78 ln=81 obj=xgraphicsltcg:swizzler.obj
+0x003627F2,?Swizzle1x1Column@?$XGInternalSwizzler@E@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z,high,XGRPH order score=0.80 global_runnerup=0.83(?Unswizzle1x1Column@?$XGInternalSwizzler@E@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z) xn=48 ln=49 obj=xgraphicsltcg:swizzler.obj
+0x00362867,?Unswizzle1x1Column@?$XGInternalSwizzler@E@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z,high,XGRPH anchor score=0.88 global_runnerup=0.83(?Swizzle1x1Column@?$XGInternalSwizzler@E@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z) xn=48 ln=49 obj=xgraphicsltcg:swizzler.obj
+0x003628DC,?Swizzle2x1@?$XGInternalSwizzler@_J@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z,high,XGRPH order score=0.88 global_runnerup=0.92(?Swizzle2x1@?$XGInternalSwizzler@K@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z) xn=83 ln=86 obj=xgraphicsltcg:swizzler.obj
+0x003629B2,?Unswizzle2x1@?$XGInternalSwizzler@_J@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z,high,XGRPH order score=0.77 global_runnerup=0.81(?Unswizzle2x1@?$XGInternalSwizzler@K@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z) xn=111 ln=86 obj=xgraphicsltcg:swizzler.obj

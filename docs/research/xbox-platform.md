@@ -79,7 +79,8 @@ fields as wildcards. With `--data`, initialised data sections are included too.
 | `XNET` | `xonlines.lib` | 95.1% | QFE 7 vs QFE 1 |
 | `XONLINE` | `xonlines.lib` | 91.6% | about 10.6 KB of changed functions |
 | `XON_RD` | `xonlines.lib` | 74.6% | QFE |
-| `D3D` | `d3d8ltcg.lib` | n/a | LTCG intermediate code; only comparable after a real `/LTCG` link |
+| `D3D` | `d3d8ltcg.lib` | n/a | LTCG intermediate code; named by `tools/cilmatch.py` (below), not byte-matchable |
+| `XGRPH` | `xgraphicsltcg.lib` (swizzler.obj, header.obj) | n/a | also CIL; named by `tools/cilmatch.py` |
 | `DOLBY` | ? | 0.7% | not yet identified (DSP image?) |
 
 So the stock libraries can be relinked as-is. For the hotfixed Live and voice libraries, each object
@@ -92,3 +93,54 @@ After rematching (with libmatch's dedupe-by-name bug fixed), xapilib, xonlines, 
 is 98–100% matched. The only real `.text` change from QFEs is about 410 bytes in xvoice QFE4's
 `localtalker.obj`: an allocated object grew from `0x58` to `0x94` bytes, which changes four functions.
 xonlines QFE7 shows no `.text` change; its differences are in the XONLINE, XNET and XON_RD sections.
+
+## Naming the CIL library sections (D3D, XGRPH): tools/cilmatch.py (esc16)
+
+`d3d8ltcg.lib` and `xgraphicsltcg.lib` hold compiler IR, so there are no bytes to search for. The method
+is to make the code exist first, then match fuzzily:
+
+1. **Build.** The archive's first linker member lists every public symbol, C++ internals included
+   (`?BlockOnTime@D3D@@YGXKK@Z`, `?LazySetState@D3D@@YGXXZ`, ...). Link a DLL with `/LTCG /DLL /NOENTRY
+   /NODEFAULTLIB /FORCE:UNRESOLVED /OPT:NOICF` and one `/INCLUDE:` per symbol, with no object files.
+   d3d8ltcg gives 734 functions. xgraphicsltcg needs two workarounds: the HLSL-compiler members want a
+   PCH that isn't shipped (`C1083 ... pchxbox.pch`), so select members with `--members`; and
+   `swizzler.obj` makes LINK crash with `LNK1000 Internal error during BuildImage` unless `libcmt.lib` is
+   on the line to resolve `__SEH_prolog`/`__SEH_epilog`. The non-LTCG `xgraphics.lib` crashes the same way.
+2. **Match.** Disassemble each function on both sides. Normalise each instruction: mask registers, drop
+   branch targets, keep immediates and struct displacements below 0x10000, keep the memory access width
+   (that is what separates `XGInternalSwizzler<E/G/K/_J>`), and mask absolute addresses. The score is
+   0.45 x SequenceMatcher(tokens) + 0.25 x SequenceMatcher(mnemonics) + 0.30 x constant-multiset Jaccard,
+   plus a bonus or penalty for callee agreement, assigned greedily one to one over 4 iterations.
+3. **Order.** **The XBE keeps each library object's functions contiguous, in the same relative order as
+   the forced-all DLL** (verified over all 246 D3D starts: resource, d3dbase, pshader, vshader, surface,
+   buffer, drawprim, present, texture, pusher, ..., enum). Confident matches become anchors. Between two
+   anchors, the XBE functions are aligned (monotone DP) to the unclaimed DLL functions of the same object.
+   If the counts are equal they are paired in order: this names wrappers whose inlining differs, for
+   example the `SetRenderState_MultiSample*` setters, which the game build doesn't inline but the
+   forced-all build does.
+4. **Hand checks.** These are in `config/cil/d3d_overrides.csv`. The render-state setters were confirmed
+   through `D3D__RenderState` (base **0x35FB58**: `[152]`=0x35FDB8 MultiSampleAntiAlias, `[140]`=0x35FD88
+   BackFillMode). `D3D__pDevice` is 0x35FB48.
+
+Results (`build/d3dnames.csv`): **D3D 245 of 246 starts named (235 high, 9 medium, 1 low; the remaining
+start is a jump table), XGRPH 32 of 32 (31 high, 1 medium).** 101 names agree with the XbSymbolDatabase
+names in the Ghidra export. They disagree on one: 0x350EC0 is `D3D::SwapFirstFlip`, not
+"D3D_VBlankHandler" (that name came from sp00nznet). Corrections to older guesses in symbols.csv:
+0x351B50 is `D3D::BlockOnResource` (not D3DResource_BlockUntilNotBusy, which is 0x34CA00); 0x351490 is
+`D3D::SetFence` (not KickOff, which is 0x351A30 `CDevice::KickOff`); 0x358FB0 is `D3D::LazySetState`;
+0x352290 is `PixelJar::FindSurfaceWithinTexture`; 0x34FA80 is `D3D::CreateSurfaceOfTexture`; 0x3568C5 is
+`CMiniport::DestroyTile`; and 0x360A7F is `XGRAPHICS::EncodeFormat`.
+
+What game source must call (with `// HARNESS-LINK: d3d8ltcg.lib ...`, RULES 17). Internal `D3D::`
+functions are never called by name. They show up in game code because LTCG inlined a d3d8 API into the
+game function:
+- 0x358FB0 `D3D::LazySetState`: inlined `D3DDevice_Begin()`. Begin never exists out of line in the XBE.
+  See DrawSkids 0x3BA10 and 0x367C0.
+- 0x351490 `D3D::SetFence`: inlined `D3DDevice_End()` (0x350320 when it's out of line) or
+  `D3DDevice_InsertFence()`.
+- 0x3518E0 `D3D::MakeRequestedSpace`: the push-buffer-full slow path of any inlined push writer
+  (`D3DDevice_Begin`, `SetVertexData2f/4f/Color`, the `SetRenderState_*`/`SetTextureState_*` setters,
+  `D3DDevice_MakeSpace`).
+- 0x351770 `D3D::BlockOnTime`: inlined `D3DDevice_SetTile` (0x3D500), `D3DVertexBuffer_Lock` (0x3BFB0),
+  `D3DDevice_BlockOnFence` or `D3DDevice_BlockUntilIdle`.
+

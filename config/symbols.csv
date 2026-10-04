@@ -20,7 +20,7 @@ address,name,kind,convention,confidence,source,notes
 0x001DD490,RwEngineOpen,func,cdecl,confirmed,disasm,
 0x002442A0,memcpy,func,cdecl,likely,sp00nznet boot.md,internal jump-table arms are not functions
 0x002F7432,DirectSoundCreate,func,stdcall,likely,sp00nznet boot.md,
-0x00350EC0,D3D_VBlankHandler,func,,likely,sp00nznet boot.md,
+0x00350EC0,D3D::SwapFirstFlip,func,,confirmed,sp00nznet boot.md+cilmatch esc16,was D3D_VBlankHandler (corrected by esc16 cilmatch)
 0x0035FB48,g_pD3DDevice,data,,likely,sp00nznet boot.md,D3D device global
 0x003C6F44,__security_cookie,data,,confirmed,scan,never referenced: no /GS
 0x003FA604,g_locks,data,,guess,disasm,array of CLock
@@ -161,7 +161,7 @@ address,name,kind,convention,confidence,source,notes
 0x001B58E0,CFrameTimer::Update,func,this=esi ret 8,guess,src/cg1/timer/timer.cpp,fixed-step frame count
 0x004CF338,g_game.frameTimer,data,,likely,disasm,game object 0x4A71A0 + 0x2E198
 0x001B57E0,CPadMgr::PollDevices,func,stack1 ret 4,likely,disasm,XGetDeviceChanges/XInputOpen/Close/GetState x4
-0x00351B50,D3DResource_BlockUntilNotBusy,func,res=ecx,likely,disasm,d3d8ltcg
+0x00351B50,D3D::BlockOnResource,func,res=ecx,confirmed,disasm+cilmatch esc16,d3d8ltcg; was D3DResource_BlockUntilNotBusy (corrected by esc16 cilmatch)
 0x0034C970,D3DResource_IsBusy,func,res=ecx,likely,disasm,d3d8ltcg
 0x00106600,CCarEntity::GetPosition,func,this=ecx ret=eax,matched,src/vehicle/vehicle_003.cpp,header inline copy
 0x001064B0,CCarEntity::ApplyImpulse,func,this=esi imp=eax pt=stack ret 4,matched,src/vehicle/vehicle_002.cpp,header inline copy
@@ -320,8 +320,8 @@ address,name,kind,convention,confidence,source,notes
 0x0003B920,EndSkids,func,,matched,src/render/skids.cpp,
 0x0003BA10,DrawSkids,func,"type=edi skids,count=stack",guess,src/render/skids.cpp,NONMATCHING: float->int
 0x00043B80,ResetAlphaBlend,func,,matched,src/render/shadow.cpp,16 callers
-0x00358FB0,D3D_SetStateUP,func,,guess,disasm,d3d8ltcg internal: applies dirty device state before Begin
-0x00351490,D3D_KickOff,func,stdcall 1 arg,guess,disasm,called from End when stateFlags&0x1000
+0x00358FB0,D3D::LazySetState,func,,confirmed,disasm+cilmatch esc16,d3d8ltcg internal: applies dirty device state before Begin; was D3D_SetStateUP (corrected by esc16 cilmatch)
+0x00351490,D3D::SetFence,func,stdcall 1 arg,confirmed,disasm+cilmatch esc16,called from End when stateFlags&0x1000; was D3D_KickOff (corrected by esc16 cilmatch)
 0x003E7BC8,g_skidTypes,data,"CSkidType[5] (0x50 each, 'fxskid')",likely,disasm,
 0x003FBD10,g_skidLift,data,"CVec4 {0,0.0854,0,0}",likely,disasm,
 0x00754B90,DrawSkids_s_unused_guard,data,,guess,disasm,guard of an unused function-local static
@@ -1152,8 +1152,8 @@ address,name,kind,convention,confidence,source,notes
 0x001CEFC0,CAudioStream::FillRing,func,this=esi,matched,src/cg1/audio/audiostream.cpp,
 0x004A1BEC,g_streamGroupVolumes,data,,guess,disasm,"stride 8, audio engine"
 0x001C9200,CMovieFrame::Create,func,this=eax heap=esi height=ebx ret 4,guess,src/cg1/movie/moviectl.cpp,inlined XGSetTextureHeader + GetSurfaceLevel
-0x00352290,D3D_GetLevelInfo,func,stdcall 8,guess,disasm,d3d8ltcg; inlined GetSurfaceLevel2 part 1
-0x0034FA80,D3D_CreateSurface,func,data=eax parent=edi (ebx) ret 8,guess,disasm,d3d8ltcg; part 2
+0x00352290,D3D::PixelJar::FindSurfaceWithinTexture,func,stdcall 8,confirmed,disasm+cilmatch esc16,d3d8ltcg; inlined GetSurfaceLevel2 part 1; was D3D_GetLevelInfo (corrected by esc16 cilmatch)
+0x0034FA80,D3D::CreateSurfaceOfTexture,func,data=eax parent=edi (ebx) ret 8,confirmed,disasm+cilmatch esc16,d3d8ltcg; part 2; was D3D_CreateSurface (corrected by esc16 cilmatch)
 0x001BEEF0,CPackedTable::Fixup,func,this=eax,matched,src/cg1/online/online_010.cpp,
 0x001BEF30,CPool::Init,func,align=eax size=ebx this=esi ret 0xc,guess,src/cg1/online/online_010.cpp,
 0x001BEFF0,CPool::RebuildFreeList,func,this=esi,matched,src/cg1/online/online_010.cpp,
@@ -1248,9 +1248,9 @@ address,name,kind,convention,confidence,source,notes
 0x0004D830,CBoostBarWidget::SetFade,func,thiscall,matched,src/render/C_vt_003AB368.cpp,
 0x0004D8B0,CBoostBarWidget::AttachToPartner,func,this=esi,guess,src/render/C_vt_003AB368.cpp,NONMATCHING
 0x0004D940,CBoostBarWidget::AttachToSelf,func,this=esi,guess,src/render/C_vt_003AB368.cpp,NONMATCHING
-0x003568C5,D3D_FreeTileTags,func,index=ebx 2 stack ret 8,likely,disasm,d3d8ltcg.lib internal (name descriptive)
+0x003568C5,D3D::CMiniport::DestroyTile,func,index=ebx 2 stack ret 8,confirmed,disasm+cilmatch esc16,d3d8ltcg.lib internal (name descriptive); was D3D_FreeTileTags (corrected by esc16 cilmatch)
 0x0034E0E0,D3D_SetTileNoWait,func,index=eax tile=ecx,likely,disasm,d3d8ltcg.lib internal
-0x00360A7F,XGEncodeResourceHeader,func,cube=al height=ecx 8 stack ret 0x20,likely,disasm,xgraphics/d3d lib internal (name descriptive)
+0x00360A7F,XGRAPHICS::EncodeFormat,func,cube=al height=ecx 8 stack ret 0x20,confirmed,disasm+cilmatch esc16,xgraphics/d3d lib internal (name descriptive); was XGEncodeResourceHeader (corrected by esc16 cilmatch)
 0x004D65E4,g_graphicsManager.m_screenBlurPS,data,DWORD,likely,disasm,
 0x004D65E8,g_graphicsManager.m_screenBlurPS2,data,DWORD,likely,disasm,
 0x004D65EC,g_graphicsManager.m_trailVS,data,DWORD,likely,disasm,
@@ -2789,3 +2789,262 @@ address,name,kind,convention,confidence,source,notes
 0x001535C0,CMusicPlayerImpl::Func_1535C0,function,custom-eax-edx,low,p51_hot,this=EAX preset=EDX song/mode on stack ret 8 (not decompiled)
 0x0006EF70,FlowState130_Mode0Result,function,custom-eax-ecx,medium,p51_hot,result code switch of the lobby menu state (mode 0); jump table 0x6F068
 0x000A7D50,COnlineScreen3ABDF4::Func_A7D50,function,custom-eax-this,low,p51_hot,result code 27 of the lobby menu (not decompiled)
+0x0034C2E0,D3DDevice_Clear,func,stdcall ret 24,likely,cilmatch esc16,_D3DDevice_Clear@24
+0x0034C700,D3D::CleanPrivateData,func,,likely,cilmatch esc16,?CleanPrivateData@D3D@@YGXPAX@Z
+0x0034C800,D3D::InternalReleaseSurface,func,,likely,cilmatch esc16,?InternalReleaseSurface@D3D@@YGXPAUD3DResource@@@Z
+0x0034C8F0,D3DResource_GetType,func,stdcall ret 4,likely,cilmatch esc16,_D3DResource_GetType@4
+0x0034CA00,D3DResource_BlockUntilNotBusy,func,stdcall ret 4,likely,cilmatch esc16,_D3DResource_BlockUntilNotBusy@4
+0x0034CA10,D3D::PixelJar::GetPitch,func,,likely,cilmatch esc16,?GetPitch@PixelJar@D3D@@YGKPAUD3DPixelContainer@@@Z
+0x0034CA70,D3D::PixelJar::GetSlice,func,,likely,cilmatch esc16,?GetSlice@PixelJar@D3D@@YGKPAUD3DPixelContainer@@@Z
+0x0034CAF0,D3DDevice_GetDisplayMode,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_GetDisplayMode@4
+0x0034CBF0,D3DDevice_SetRenderTarget,func,stdcall ret 8,likely,cilmatch esc16,_D3DDevice_SetRenderTarget@8
+0x0034CEF0,D3DDevice_SetRenderTargetFast,func,stdcall ret 12,likely,cilmatch esc16,_D3DDevice_SetRenderTargetFast@12
+0x0034D060,D3DDevice_CopyRects,func,stdcall ret 20,likely,cilmatch esc16,_D3DDevice_CopyRects@20
+0x0034D390,D3DDevice_GetRenderTarget2,func,stdcall ret 0,likely,cilmatch esc16,_D3DDevice_GetRenderTarget2@0
+0x0034D3D0,D3DDevice_GetDepthStencilSurface2,func,stdcall ret 0,likely,cilmatch esc16,_D3DDevice_GetDepthStencilSurface2@0
+0x0034D530,D3DDevice_SetViewport,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetViewport@4
+0x0034D750,D3DDevice_SetMaterial,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetMaterial@4
+0x0034D780,D3DDevice_SetLight,func,stdcall ret 8,likely,cilmatch esc16,_D3DDevice_SetLight@8
+0x0034DB40,D3DDevice_LightEnable,func,stdcall ret 8,likely,cilmatch esc16,_D3DDevice_LightEnable@8
+0x0034DCA0,D3DDevice_SetTexture,func,stdcall ret 8,likely,cilmatch esc16,_D3DDevice_SetTexture@8
+0x0034DE60,D3DDevice_SetPalette,func,stdcall ret 8,likely,cilmatch esc16,_D3DDevice_SetPalette@8
+0x0034DF00,D3DDevice_Release,func,stdcall ret 0,likely,cilmatch esc16,_D3DDevice_Release@0
+0x0034DF40,D3DDevice_BeginVisibilityTest,func,stdcall ret 0,likely,cilmatch esc16,_D3DDevice_BeginVisibilityTest@0
+0x0034DF80,D3D::GetVisibilityAddress,func,,likely,cilmatch esc16,?GetVisibilityAddress@D3D@@YGPAKK@Z
+0x0034DFE0,D3DDevice_EndVisibilityTest,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_EndVisibilityTest@4
+0x0034E040,D3DDevice_GetVisibilityTestResult,func,stdcall ret 12,likely,cilmatch esc16,_D3DDevice_GetVisibilityTestResult@12
+0x0034E0A0,D3DDevice_GetDisplayFieldStatus,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_GetDisplayFieldStatus@4
+0x0034E1B0,D3DDevice_SetScissors,func,stdcall ret 12,likely,cilmatch esc16,_D3DDevice_SetScissors@12
+0x0034E4A0,D3DDevice_SetFlickerFilter,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetFlickerFilter@4
+0x0034E4E0,D3DDevice_SetScreenSpaceOffset,func,stdcall ret 8,likely,cilmatch esc16,_D3DDevice_SetScreenSpaceOffset@8
+0x0034E530,D3D::D3DInternals,func,,likely,cilmatch esc16,?D3DInternals@D3D@@YAJKPAX@Z
+0x0034E770,D3DDevice_DeletePixelShader,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_DeletePixelShader@4
+0x0034E790,D3DDevice_SetPixelShader,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetPixelShader@4
+0x0034E9A0,D3DDevice_SetPixelShaderConstant,func,stdcall ret 12,likely,cilmatch esc16,_D3DDevice_SetPixelShaderConstant@12
+0x0034EC70,D3D::InitializeVertexShaderFromFvf,func,,likely,cilmatch esc16,?InitializeVertexShaderFromFvf@D3D@@YGXPAUVertexShader@1@K@Z
+0x0034EDB0,D3DDevice_SetStreamSource,func,stdcall ret 12,likely,cilmatch esc16,_D3DDevice_SetStreamSource@12
+0x0034EE40,D3D::ShadowVertexShaderState,func,,likely,cilmatch esc16,?ShadowVertexShaderState@D3D@@YGXPAUVertexShader@1@K@Z
+0x0034EEF0,D3D::ParseProgram,func,,likely,cilmatch esc16,?ParseProgram@D3D@@YGPCKPCKPBKK@Z
+0x0034EF50,D3DDevice_LoadVertexShader,func,stdcall ret 8,likely,cilmatch esc16,_D3DDevice_LoadVertexShader@8
+0x0034EFE0,D3DDevice_SelectVertexShader,func,stdcall ret 8,likely,cilmatch esc16,_D3DDevice_SelectVertexShader@8
+0x0034F080,D3DDevice_SetShaderConstantMode,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetShaderConstantMode@4
+0x0034F1A0,D3D::ParseDeclarationStream,func,,likely,cilmatch esc16,?ParseDeclarationStream@D3D@@YGXPAUVertexShader@1@PBKH@Z
+0x0034F340,D3D::ParseDeclarationConstants,func,,likely,cilmatch esc16,?ParseDeclarationConstants@D3D@@YGKPBKPCK@Z
+0x0034F440,D3DDevice_CreateVertexShader,func,stdcall ret 16,likely,cilmatch esc16,_D3DDevice_CreateVertexShader@16
+0x0034F590,D3DDevice_DeleteVertexShader,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_DeleteVertexShader@4
+0x0034F5B0,D3D::CommonSetPassthroughProgram,func,,likely,cilmatch esc16,?CommonSetPassthroughProgram@D3D@@YIXPAVCDevice@1@@Z
+0x0034F6D0,D3DDevice_SetVertexShader,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetVertexShader@4
+0x0034F840,D3DDevice_SetVertexShaderConstant1,func,fastcall,likely,cilmatch esc16,@D3DDevice_SetVertexShaderConstant1@8
+0x0034F8A0,D3DDevice_SetVertexShaderConstant1Fast,func,fastcall,likely,cilmatch esc16,@D3DDevice_SetVertexShaderConstant1Fast@8
+0x0034F8F0,D3DDevice_SetVertexShaderConstant4,func,fastcall,likely,cilmatch esc16,@D3DDevice_SetVertexShaderConstant4@8
+0x0034FAF0,D3DDevice_CreateSurface2,func,stdcall ret 16,likely,cilmatch esc16,_D3DDevice_CreateSurface2@16
+0x0034FB80,D3DSurface_GetDesc,func,stdcall ret 8,likely,cilmatch esc16,_D3DSurface_GetDesc@8
+0x0034FBA0,D3DSurface_LockRect,func,stdcall ret 16,guess,cilmatch esc16,_D3DSurface_LockRect@16
+0x0034FBC0,D3DDevice_CreateVertexBuffer2,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_CreateVertexBuffer2@4
+0x0034FC10,D3DVertexBuffer_Lock2,func,stdcall ret 8,likely,cilmatch esc16,_D3DVertexBuffer_Lock2@8
+0x0034FCA0,D3DPalette_Lock2,func,stdcall ret 8,likely,cilmatch esc16,_D3DPalette_Lock2@8
+0x0034FCF0,D3D::FastCopyToWC,func,,likely,cilmatch esc16,?FastCopyToWC@D3D@@YGXPCKPAKK@Z
+0x0034FD80,D3DDevice_DrawVerticesUP,func,stdcall ret 16,likely,cilmatch esc16,_D3DDevice_DrawVerticesUP@16
+0x0034FF30,D3DDevice_DrawVertices,func,stdcall ret 12,likely,cilmatch esc16,_D3DDevice_DrawVertices@12
+0x00350000,D3DDevice_DrawIndexedVertices,func,stdcall ret 12,likely,cilmatch esc16,_D3DDevice_DrawIndexedVertices@12
+0x003502E0,D3DDevice_SetVertexData2f,func,stdcall ret 12,likely,cilmatch esc16,_D3DDevice_SetVertexData2f@12
+0x00350320,D3DDevice_End,func,stdcall ret 0,likely,cilmatch esc16,_D3DDevice_End@0
+0x00350370,D3D::SwapSetState,func,,guess,cilmatch esc16,?SwapSetState@D3D@@YGXPAUSwapSavedState@1@@Z
+0x003504C0,D3D::SwapSaveState,func,,likely,cilmatch esc16,?SwapSaveState@D3D@@YGXPAUSwapSavedState@1@@Z
+0x003505A0,D3D::SwapRestoreState,func,,likely,cilmatch esc16,?SwapRestoreState@D3D@@YGXPAUSwapSavedState@1@@Z
+0x003507D0,D3D::SwapSaveSurfaces,func,,likely,cilmatch esc16,?SwapSaveSurfaces@D3D@@YGXPAVCDevice@1@@Z
+0x003508B0,D3D::SwapRestoreSurfaces,func,,guess,cilmatch esc16,?SwapRestoreSurfaces@D3D@@YGXPAVCDevice@1@@Z
+0x00350950,D3D::SwapCopyBlt,func,,likely,cilmatch esc16,?SwapCopyBlt@D3D@@YGXPAVCDevice@1@@Z
+0x00350C10,D3D::SwapCopy,func,,likely,cilmatch esc16,?SwapCopy@D3D@@YGXPAVCDevice@1@K@Z
+0x00350DB0,D3D::SwapFlip,func,,likely,cilmatch esc16,?SwapFlip@D3D@@YGXPAVCDevice@1@@Z
+0x00351050,D3D::SwapFinish,func,,likely,cilmatch esc16,?SwapFinish@D3D@@YGXPAVCDevice@1@@Z
+0x00351090,D3DDevice_Swap,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_Swap@4
+0x00351180,D3D::GPUScale,func,,likely,cilmatch esc16,?GPUScale@D3D@@YGXPAUD3DSurface@@0M@Z
+0x00351240,D3DDevice_CreateTexture2,func,stdcall ret 28,likely,cilmatch esc16,_D3DDevice_CreateTexture2@28
+0x003512F0,D3DTexture_GetSurfaceLevel2,func,stdcall ret 8,likely,cilmatch esc16,_D3DTexture_GetSurfaceLevel2@8
+0x00351340,D3DTexture_LockRect,func,stdcall ret 20,likely,cilmatch esc16,_D3DTexture_LockRect@20
+0x00351370,D3DCubeTexture_GetCubeMapSurface2,func,stdcall ret 12,likely,cilmatch esc16,_D3DCubeTexture_GetCubeMapSurface2@12
+0x003513C0,D3DCubeTexture_LockRect,func,stdcall ret 24,likely,cilmatch esc16,_D3DCubeTexture_LockRect@24
+0x003513F0,D3D::CDevice::InitializePushBuffer,func,,likely,cilmatch esc16,?InitializePushBuffer@CDevice@D3D@@QAEJXZ
+0x00351550,D3D::ComputeGap,func,,likely,cilmatch esc16,?ComputeGap@D3D@@YIKPAVCDevice@1@PAUFence@1@PCK@Z
+0x00351580,D3D::FindFence,func,,likely,cilmatch esc16,?FindFence@D3D@@YGPAUFence@1@K@Z
+0x00351680,D3D::CDevice::GpuGet,func,,likely,cilmatch esc16,?GpuGet@CDevice@D3D@@QAEPCKXZ
+0x00351700,D3D::GpuGetOrNewer,func,,likely,cilmatch esc16,?GpuGetOrNewer@D3D@@YGPCKPAVCDevice@1@H@Z
+0x00351A20,D3DDevice_MakeSpace,func,stdcall ret 0,likely,cilmatch esc16,_D3DDevice_MakeSpace@0
+0x00351A30,D3D::CDevice::KickOff,func,,likely,cilmatch esc16,?KickOff@CDevice@D3D@@QAEXXZ
+0x00351AE0,D3D::CDevice::ReentrantKickOffAndWait,func,,likely,cilmatch esc16,?ReentrantKickOffAndWait@CDevice@D3D@@QAEXXZ
+0x00351BD0,D3D::FlushWCCache,func,,likely,cilmatch esc16,?FlushWCCache@D3D@@YGXXZ
+0x00351C00,D3DDevice_IsFencePending,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_IsFencePending@4
+0x00351C20,D3DDevice_BeginPush,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_BeginPush@4
+0x00351C80,D3DDevice_EndPush,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_EndPush@4
+0x00351C90,D3D::DumpMatrixTransposed,func,,likely,cilmatch esc16,?DumpMatrixTransposed@D3D@@YGXPCKKPBU_D3DMATRIX@@@Z
+0x00351D00,Direct3D_CreateDevice,func,stdcall ret 24,likely,cilmatch esc16,_Direct3D_CreateDevice@24
+0x00351DB0,D3D::FloatToLong,func,,likely,cilmatch esc16,?FloatToLong@D3D@@YGJM@Z
+0x00351DC0,D3D::Cos,func,,likely,cilmatch esc16,?Cos@D3D@@YGMM@Z
+0x00351DD0,D3D::Exp,func,,likely,cilmatch esc16,?Exp@D3D@@YGMM@Z
+0x00351E30,D3D::Log,func,,likely,cilmatch esc16,?Log@D3D@@YGMM@Z
+0x00351E40,D3D::Log2,func,,likely,cilmatch esc16,?Log2@D3D@@YIKK@Z
+0x00351E50,D3D::MapToLinearD3DFORMAT,func,,guess,cilmatch esc16,?MapToLinearD3DFORMAT@D3D@@YG?AW4_D3DFORMAT@@W42@@Z
+0x00351EF0,D3D::CalcTilePitch,func,,likely,cilmatch esc16,?CalcTilePitch@D3D@@YGKKW4_D3DFORMAT@@@Z
+0x00351F30,D3D::PixelJar::GetSurfaceFormat,func,,guess,cilmatch esc16,?GetSurfaceFormat@PixelJar@D3D@@YGKPAUD3DPixelContainer@@0@Z
+0x00352040,D3D::PixelJar::GetDepthBufferScale,func,,likely,cilmatch esc16,?GetDepthBufferScale@PixelJar@D3D@@YGXPAUD3DPixelContainer@@PAM@Z
+0x00352090,D3D::PixelJar::GetSize,func,,likely,cilmatch esc16,?GetSize@PixelJar@D3D@@YGXPAUD3DPixelContainer@@KPAK1111@Z
+0x003521F0,D3D::PixelJar::Get2DSurfaceDesc,func,,likely,cilmatch esc16,?Get2DSurfaceDesc@PixelJar@D3D@@YGXPAUD3DPixelContainer@@IPAU_D3DSURFACE_DESC@@@Z
+0x003524D0,D3D::PixelJar::Lock2DSurface,func,,likely,cilmatch esc16,?Lock2DSurface@PixelJar@D3D@@YGXPAUD3DPixelContainer@@W4_D3DCUBEMAP_FACES@@IPAU_D3DLOCKED_RECT@@PBUtagRECT@@K@Z
+0x00352560,D3D::PixelJar::EncodeFormat,func,,likely,cilmatch esc16,?EncodeFormat@PixelJar@D3D@@YGKKKKKW4_D3DFORMAT@@KHHPAK1@Z
+0x00352770,D3D::JBInvSqrt,func,,likely,cilmatch esc16,?JBInvSqrt@D3D@@YGMM@Z
+0x003527D0,D3D::NormalizeVector3,func,,guess,cilmatch esc16,?NormalizeVector3@D3D@@YGXPAU_D3DVECTOR@@@Z
+0x00352810,D3D::XformBy4x3,func,,likely,cilmatch esc16,?XformBy4x3@D3D@@YGXPAU_D3DVECTOR@@PBU2@MPBU_D3DMATRIX@@@Z
+0x00352870,D3D::MatrixProduct4x4,func,,likely,cilmatch esc16,?MatrixProduct4x4@D3D@@YGXPAU_D3DMATRIX@@PBU2@1@Z
+0x00352970,D3D::Inverse4x4,func,,likely,cilmatch esc16,?Inverse4x4@D3D@@YGHPAU_D3DMATRIX@@PBU2@H@Z
+0x00352EA0,D3D::Explut,func,,likely,cilmatch esc16,?Explut@D3D@@YGXMPAM0@Z
+0x00352F60,D3D::InitializeKelvin,func,,likely,cilmatch esc16,?InitializeKelvin@D3D@@YGXXZ
+0x00353060,D3D::InitializeHardware,func,,likely,cilmatch esc16,?InitializeHardware@D3D@@YGXXZ
+0x00353180,D3D::InitializeD3dState,func,,likely,cilmatch esc16,?InitializeD3dState@D3D@@YGXXZ
+0x00353360,D3D::CDevice::Init,func,,likely,cilmatch esc16,?Init@CDevice@D3D@@QAEJPAU_D3DPRESENT_PARAMETERS_@@@Z
+0x00353FB0,D3D::CDevice::UnInit,func,,likely,cilmatch esc16,?UnInit@CDevice@D3D@@QAEXXZ
+0x003541A0,D3D::CDevice::FreeFrameBuffers,func,,likely,cilmatch esc16,?FreeFrameBuffers@CDevice@D3D@@QAEXXZ
+0x003543B0,D3D::CDevice::InitializeFrameBuffers,func,,likely,cilmatch esc16,?InitializeFrameBuffers@CDevice@D3D@@QAEJPAU_D3DPRESENT_PARAMETERS_@@@Z
+0x00354980,D3DDevice_SetRenderState_EdgeAntiAlias,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_EdgeAntiAlias@4
+0x003549C0,D3DDevice_SetRenderState_ShadowFunc,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_ShadowFunc@4
+0x00354A00,D3DDevice_SetRenderState_FogColor,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_FogColor@4
+0x00354A60,D3DDevice_SetRenderState_CullMode,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_CullMode@4
+0x00354AE0,D3DDevice_SetRenderState_FrontFace,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_FrontFace@4
+0x00354B30,D3DDevice_SetRenderState_NormalizeNormals,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_NormalizeNormals@4
+0x00354B80,D3DDevice_SetRenderState_ZEnable,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_ZEnable@4
+0x00354C20,D3DDevice_SetRenderState_StencilEnable,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_StencilEnable@4
+0x00354CD0,D3DDevice_SetRenderState_StencilFail,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_StencilFail@4
+0x00354D50,D3DDevice_SetRenderState_TextureFactor,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_TextureFactor@4
+0x00354DB0,D3DDevice_SetRenderState_LineWidth,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_LineWidth@4
+0x00354E20,D3DDevice_SetRenderState_Dxt1NoiseEnable,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_Dxt1NoiseEnable@4
+0x00354EA0,D3DDevice_SetRenderState_YuvEnable,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_YuvEnable@4
+0x00354EE0,D3DDevice_SetRenderState_OcclusionCullEnable,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_OcclusionCullEnable@4
+0x00354F50,D3DDevice_SetRenderState_StencilCullEnable,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_StencilCullEnable@4
+0x00354FC0,D3DDevice_SetRenderState_RopZCmpAlwaysRead,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_RopZCmpAlwaysRead@4
+0x00354FE0,D3DDevice_SetRenderState_RopZRead,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_RopZRead@4
+0x00355000,D3DDevice_SetRenderState_DoNotCullUncompressed,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_DoNotCullUncompressed@4
+0x00355020,D3DDevice_SetRenderState_ZBias,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_ZBias@4
+0x003550D0,D3DDevice_SetRenderState_MultiSampleMode,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_MultiSampleMode@4
+0x00355100,D3DDevice_SetRenderState_MultiSampleRenderTargetMode,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_MultiSampleRenderTargetMode@4
+0x00355130,D3DDevice_SetRenderState_MultiSampleAntiAlias,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_MultiSampleAntiAlias@4
+0x00355170,D3DDevice_SetRenderState_MultiSampleMask,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_MultiSampleMask@4
+0x00355190,D3DDevice_SetRenderState_SampleAlpha,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_SampleAlpha@4
+0x003551B0,D3DDevice_SetRenderState_LogicOp,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_LogicOp@4
+0x00355210,D3DDevice_SetRenderState_FillMode,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_FillMode@4
+0x00355260,D3DDevice_SetRenderState_BackFillMode,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_BackFillMode@4
+0x00355280,D3DDevice_SetRenderState_TwoSidedLighting,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_TwoSidedLighting@4
+0x003552E0,D3DDevice_SetRenderState_VertexBlend,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_VertexBlend@4
+0x00355330,D3DDevice_SetRenderState_PSTextureModes,func,stdcall ret 4,likely,cilmatch esc16,_D3DDevice_SetRenderState_PSTextureModes@4
+0x00355360,D3DDevice_SetRenderState_Simple,func,fastcall,likely,cilmatch esc16,@D3DDevice_SetRenderState_Simple@8
+0x00355390,D3DDevice_SetRenderStateNotInline,func,stdcall ret 8,likely,cilmatch esc16,_D3DDevice_SetRenderStateNotInline@8
+0x003553F0,D3DDevice_SetTextureState_TexCoordIndex,func,stdcall ret 8,likely,cilmatch esc16,_D3DDevice_SetTextureState_TexCoordIndex@8
+0x00355500,D3DDevice_SetTextureState_BumpEnv,func,stdcall ret 12,likely,cilmatch esc16,_D3DDevice_SetTextureState_BumpEnv@12
+0x00355570,D3DDevice_SetTextureState_BorderColor,func,stdcall ret 8,likely,cilmatch esc16,_D3DDevice_SetTextureState_BorderColor@8
+0x003555C0,D3DDevice_SetTextureState_ColorKeyColor,func,stdcall ret 8,likely,cilmatch esc16,_D3DDevice_SetTextureState_ColorKeyColor@8
+0x00355610,D3DDevice_SetTextureStageStateNotInline,func,stdcall ret 12,likely,cilmatch esc16,_D3DDevice_SetTextureStageStateNotInline@12
+0x00355700,D3D::CommonSetTextureBumpEnv,func,,likely,cilmatch esc16,?CommonSetTextureBumpEnv@D3D@@YIPCKPAVCDevice@1@PCK@Z
+0x00355770,D3DDevice_GetViewportOffsetAndScale,func,stdcall ret 8,likely,cilmatch esc16,_D3DDevice_GetViewportOffsetAndScale@8
+0x003558A0,D3D::CommonSetViewport,func,,likely,cilmatch esc16,?CommonSetViewport@D3D@@YIPCKPAVCDevice@1@PCK@Z
+0x00355AA0,D3D::CommonSetControl0,func,,likely,cilmatch esc16,?CommonSetControl0@D3D@@YIPCKPAVCDevice@1@PCK@Z
+0x00355B00,D3D::CommonSetAntiAliasingControl,func,,likely,cilmatch esc16,?CommonSetAntiAliasingControl@D3D@@YIXPAVCDevice@1@@Z
+0x00355B50,D3D::CommonSetDebugRegisters,func,,likely,cilmatch esc16,?CommonSetDebugRegisters@D3D@@YIXXZ
+0x00355C30,D3D::CommonSetMultiSampleModeAndScale,func,,likely,cilmatch esc16,?CommonSetMultiSampleModeAndScale@D3D@@YIXPAVCDevice@1@PBU_D3DVIEWPORT8@@@Z
+0x00355F50,D3D::UpdateProjectionViewportTransform,func,,likely,cilmatch esc16,?UpdateProjectionViewportTransform@D3D@@YGXXZ
+0x00356090,D3D::CMiniport::InitHardware,func,,likely,cilmatch esc16,?InitHardware@CMiniport@D3D@@QAEHXZ
+0x003561F0,D3D::CMiniport::MapRegisters,func,,likely,cilmatch esc16,?MapRegisters@CMiniport@D3D@@AAEHXZ
+0x0035621B,D3D::CMiniport::GetGeneralInfo,func,,likely,cilmatch esc16,?GetGeneralInfo@CMiniport@D3D@@AAEHXZ
+0x0035625E,D3D::CMiniport::InitEngines,func,,likely,cilmatch esc16,?InitEngines@CMiniport@D3D@@AAEHXZ
+0x003562DF,D3D::CMiniport::LoadEngines,func,,likely,cilmatch esc16,?LoadEngines@CMiniport@D3D@@AAEHXZ
+0x0035637E,D3D::CMiniport::InitGammaRamp,func,,likely,cilmatch esc16,?InitGammaRamp@CMiniport@D3D@@AAEXK@Z
+0x003563B8,D3D::CMiniport::GetAddressInfo,func,,guess,cilmatch esc16,?GetAddressInfo@CMiniport@D3D@@AAEXPAXPAPAXPAKH@Z
+0x003563FF,D3D::CMiniport::CreateCtxDmaObject,func,,likely,cilmatch esc16,?CreateCtxDmaObject@CMiniport@D3D@@QAEHKKPAXKPAUOBJECTINFO@12@@Z
+0x003564C8,D3D::CMiniport::InitDMAChannel,func,,likely,cilmatch esc16,?InitDMAChannel@CMiniport@D3D@@QAEHKPAUOBJECTINFO@12@0KPAPAX@Z
+0x00356526,D3D::CMiniport::ShutdownEngines,func,,likely,cilmatch esc16,?ShutdownEngines@CMiniport@D3D@@QAEXXZ
+0x003566DA,D3D::CMiniport::CreateTile,func,,likely,cilmatch esc16,?CreateTile@CMiniport@D3D@@QAEHKKKKKKK@Z
+0x00356982,D3D::CMiniport::TilingUpdateIdle,func,,likely,cilmatch esc16,?TilingUpdateIdle@CMiniport@D3D@@QAEXPAK@Z
+0x003569E8,D3D::CMiniport::SetTimerAlarm,func,,likely,cilmatch esc16,?SetTimerAlarm@CMiniport@D3D@@AAEX_KH@Z
+0x00356AC0,D3D::CMiniport::GetTime,func,,likely,cilmatch esc16,?GetTime@CMiniport@D3D@@QAEKXZ
+0x00356AD0,D3D::CMiniport::Isr,func,,likely,cilmatch esc16,?Isr@CMiniport@D3D@@SGEPAU_KINTERRUPT@@PAX@Z
+0x00356BF0,D3D::CMiniport::Dpc,func,,likely,cilmatch esc16,?Dpc@CMiniport@D3D@@SGXPAU_KDPC@@PAX11@Z
+0x00356CD0,D3D::CMiniport::ServiceQueuedFlips,func,,likely,cilmatch esc16,?ServiceQueuedFlips@CMiniport@D3D@@AAEKXZ
+0x00356DA0,D3D::CMiniport::VBlank,func,,likely,cilmatch esc16,?VBlank@CMiniport@D3D@@AAEKXZ
+0x00356EB0,D3D::CMiniport::ServiceTimerInterrupt,func,,likely,cilmatch esc16,?ServiceTimerInterrupt@CMiniport@D3D@@AAEKXZ
+0x00357000,D3D::CMiniport::ServiceGrInterrupt,func,,likely,cilmatch esc16,?ServiceGrInterrupt@CMiniport@D3D@@AAEKXZ
+0x003570C0,D3D::CMiniport::ServiceFifoInterrupt,func,,likely,cilmatch esc16,?ServiceFifoInterrupt@CMiniport@D3D@@AAEKXZ
+0x00357250,D3D::CMiniport::SoftwareMethod,func,,likely,cilmatch esc16,?SoftwareMethod@CMiniport@D3D@@AAEXK@Z
+0x003574A0,D3D::CMiniport::ShutdownNotification,func,,likely,cilmatch esc16,?ShutdownNotification@CMiniport@D3D@@SGXPAU_HAL_SHUTDOWN_REGISTRATION@@@Z
+0x00357510,D3D::ReportHardwareError,func,,likely,cilmatch esc16,?ReportHardwareError@D3D@@YGXKKKK@Z
+0x00357558,D3D::CMiniport::DacProgramVideoStart,func,,likely,cilmatch esc16,?DacProgramVideoStart@CMiniport@D3D@@QAEXK@Z
+0x003575D6,D3D::CMiniport::DacProgramGammaRamp,func,,likely,cilmatch esc16,?DacProgramGammaRamp@CMiniport@D3D@@QAEXPAU_D3DGAMMARAMP@@@Z
+0x00357629,D3D::CMiniport::GetDisplayCapabilities,func,,likely,cilmatch esc16,?GetDisplayCapabilities@CMiniport@D3D@@SGKXZ
+0x00357648,D3D::GetTableForCurrentAvInfo,func,,likely,cilmatch esc16,?GetTableForCurrentAvInfo@D3D@@YGPBUDISPLAYMODE@1@XZ
+0x003576C1,D3D::CMiniport::SetVideoMode,func,,likely,cilmatch esc16,?SetVideoMode@CMiniport@D3D@@QAEJKKKKW4_D3DFORMAT@@KK@Z
+0x00357930,D3D::LazySetPointParams,func,,likely,cilmatch esc16,?LazySetPointParams@D3D@@YGXPAVCDevice@1@@Z
+0x00357A90,D3D::LazySetShaderStageProgram,func,,likely,cilmatch esc16,?LazySetShaderStageProgram@D3D@@YGXPAVCDevice@1@@Z
+0x00357E10,D3D::LazySetTextureState,func,,likely,cilmatch esc16,?LazySetTextureState@D3D@@YGXPAVCDevice@1@K@Z
+0x00358010,D3D::LazySetSpecFogCombiner,func,,likely,cilmatch esc16,?LazySetSpecFogCombiner@D3D@@YGXPAVCDevice@1@@Z
+0x00358200,D3D::LazySetTextureTransform,func,,likely,cilmatch esc16,?LazySetTextureTransform@D3D@@YGXPAVCDevice@1@@Z
+0x003585D0,D3D::GetColorMaterial,func,,likely,cilmatch esc16,?GetColorMaterial@D3D@@YGKXZ
+0x00358670,D3D::SetLightColors,func,,likely,cilmatch esc16,?SetLightColors@D3D@@YGPCKPCKPBULight@1@KK@Z
+0x00358760,D3D::SetSceneAmbientAndMaterialEmission,func,,likely,cilmatch esc16,?SetSceneAmbientAndMaterialEmission@D3D@@YGPCKPCKK@Z
+0x00358910,D3D::SetSpecularParameters,func,,likely,cilmatch esc16,?SetSpecularParameters@D3D@@YGPCKPCK@Z
+0x00358A30,D3D::LazySetLights,func,,likely,cilmatch esc16,?LazySetLights@D3D@@YGXPAVCDevice@1@K@Z
+0x00358DA0,D3D::LazySetTransform,func,,likely,cilmatch esc16,?LazySetTransform@D3D@@YGXPAVCDevice@1@K@Z
+0x00359040,D3D::CDevice::LazySetStateVB,func,,likely,cilmatch esc16,?LazySetStateVB@CDevice@D3D@@QAEXK@Z
+0x003591F0,D3D::CDevice::LazySetStateUP,func,,likely,cilmatch esc16,?LazySetStateUP@CDevice@D3D@@QAEXXZ
+0x00359340,D3D::InitSurfaceHeader,func,,likely,cilmatch esc16,?InitSurfaceHeader@D3D@@YGXIIW4_D3DFORMAT@@PAUD3DSurface@@II@Z
+0x00359390,D3D::HandleMovieFrameIdle,func,,likely,cilmatch esc16,?HandleMovieFrameIdle@D3D@@YGXXZ
+0x00359740,D3D::HandleShaderSnapshotPreSwap,func,,likely,cilmatch esc16,?HandleShaderSnapshotPreSwap@D3D@@YGXXZ
+0x003597F0,D3D::HandleShaderSnapshotOpcode,func,,likely,cilmatch esc16,?HandleShaderSnapshotOpcode@D3D@@YGXXZ
+0x00359D93,D3D::CMiniport::HalMcControlInit,func,,likely,cilmatch esc16,?HalMcControlInit@CMiniport@D3D@@AAEXXZ
+0x00359EF6,D3D::CMiniport::HalFbControlInit,func,,likely,cilmatch esc16,?HalFbControlInit@CMiniport@D3D@@AAEXXZ
+0x00359FF6,D3D::CMiniport::HalDacControlInit,func,,likely,cilmatch esc16,?HalDacControlInit@CMiniport@D3D@@AAEXXZ
+0x0035A0C5,D3D::CMiniport::HalVideoControlInit,func,,likely,cilmatch esc16,?HalVideoControlInit@CMiniport@D3D@@AAEXXZ
+0x0035A0FB,D3D::CMiniport::HalGrControlInit,func,,likely,cilmatch esc16,?HalGrControlInit@CMiniport@D3D@@AAEXXZ
+0x0035A12B,D3D::CMiniport::HalFifoControlInit,func,,likely,cilmatch esc16,?HalFifoControlInit@CMiniport@D3D@@AAEXXZ
+0x0035A19C,D3D::CMiniport::HalGrControlLoad,func,,likely,cilmatch esc16,?HalGrControlLoad@CMiniport@D3D@@AAEXXZ
+0x0035A418,D3D::CMiniport::HalGrIdle,func,,likely,cilmatch esc16,?HalGrIdle@CMiniport@D3D@@AAEXXZ
+0x0035A457,D3D::CMiniport::HalGrLoadChannelContext,func,,likely,cilmatch esc16,?HalGrLoadChannelContext@CMiniport@D3D@@AAEXK@Z
+0x0035A578,D3D::CMiniport::HalGrUnloadChannelContext,func,,likely,cilmatch esc16,?HalGrUnloadChannelContext@CMiniport@D3D@@AAEXK@Z
+0x0035A5B1,D3D::CMiniport::HalFifoControlLoad,func,,likely,cilmatch esc16,?HalFifoControlLoad@CMiniport@D3D@@AAEXXZ
+0x0035A636,D3D::CMiniport::HalFifoContextSwitch,func,,likely,cilmatch esc16,?HalFifoContextSwitch@CMiniport@D3D@@AAEXK@Z
+0x0035A82E,D3D::CMiniport::HalFifoAllocDMA,func,,likely,cilmatch esc16,?HalFifoAllocDMA@CMiniport@D3D@@AAEXKKKPAUOBJECTINFO@12@@Z
+0x0035A9C8,D3D::CMiniport::HalGrInit3d,func,,likely,cilmatch esc16,?HalGrInit3d@CMiniport@D3D@@AAEXXZ
+0x0035B3B0,D3D::FixupPushBuffer,func,,likely,cilmatch esc16,?FixupPushBuffer@D3D@@YGXPAUPushBufferFixup@1@@Z
+0x0035B450,D3D::DBGPRINT,func,,likely,cilmatch esc16,?DBGPRINT@D3D@@YAXPADZZ
+0x0035B490,D3D::CombinerInput,func,,likely,cilmatch esc16,?CombinerInput@D3D@@YGKKKK@Z
+0x0035B530,D3D::LazySetCombiners,func,,likely,cilmatch esc16,?LazySetCombiners@D3D@@YGKPAVCDevice@1@K@Z
+0x0035BB00,Direct3DCreate8,func,stdcall ret 4,likely,cilmatch esc16,_Direct3DCreate8@4
+0x0035BB10,Direct3D_GetAdapterModeCount,func,stdcall ret 4,likely,cilmatch esc16,_Direct3D_GetAdapterModeCount@4
+0x0035BBD0,Direct3D_EnumAdapterModes,func,stdcall ret 12,guess,cilmatch esc16,_Direct3D_EnumAdapterModes@12
+0x00360A60,XGRAPHICS::IsCompressedD3DFORMAT,func,,likely,cilmatch esc16,?IsCompressedD3DFORMAT@XGRAPHICS@@YG_NK@Z
+0x00360A75,XGRAPHICS::Log2,func,,likely,cilmatch esc16,?Log2@XGRAPHICS@@YIKK@Z
+0x00360C2A,XGRAPHICS::EncodeTexture,func,,likely,cilmatch esc16,?EncodeTexture@XGRAPHICS@@YGKKKKKKW4_D3DFORMAT@@K_N1KPAUD3DBaseTexture@@@Z
+0x00360C73,XGSetTextureHeader,func,stdcall ret 36,likely,cilmatch esc16,_XGSetTextureHeader@36
+0x00360C9D,XGSetPaletteHeader,func,stdcall ret 12,likely,cilmatch esc16,_XGSetPaletteHeader@12
+0x00360CBE,?0Swizzler,func,,likely,cilmatch esc16,??0Swizzler@@QAE@XZ
+0x00360CDB,Swizzler::Init,func,,likely,cilmatch esc16,?Init@Swizzler@@QAEXKKK@Z
+0x00360D3C,Swizzler::SwizzleU,func,,likely,cilmatch esc16,?SwizzleU@Swizzler@@QAEKK@Z
+0x00360D65,Swizzler::SwizzleV,func,,likely,cilmatch esc16,?SwizzleV@Swizzler@@QAEKK@Z
+0x00360D8E,XGRAPHICS::GetMasks2,func,,likely,cilmatch esc16,?GetMasks2@XGRAPHICS@@YGXHHPAK0@Z
+0x00360DFE,XGRAPHICS::swiz2d_8bit,func,,likely,cilmatch esc16,?swiz2d_8bit@XGRAPHICS@@YGXPBXPAXHH@Z
+0x00360EFE,XGRAPHICS::swiz2d_16bit,func,,likely,cilmatch esc16,?swiz2d_16bit@XGRAPHICS@@YGXPBXPAXHH@Z
+0x00360FFC,XGRAPHICS::swiz2d_32bit,func,,likely,cilmatch esc16,?swiz2d_32bit@XGRAPHICS@@YGXPBXPAXHH@Z
+0x003610F5,XGRAPHICS::unswiz2d_8bit,func,,likely,cilmatch esc16,?unswiz2d_8bit@XGRAPHICS@@YGXPBXPAXHH@Z
+0x003611D8,XGRAPHICS::unswiz2d_16bit,func,,likely,cilmatch esc16,?unswiz2d_16bit@XGRAPHICS@@YGXPBXPAXHH@Z
+0x003612EA,XGRAPHICS::unswiz2d_32bit,func,,likely,cilmatch esc16,?unswiz2d_32bit@XGRAPHICS@@YGXPBXPAXHH@Z
+0x003613E0,XGBytesPerPixelFromFormat,func,stdcall ret 4,guess,cilmatch esc16,_XGBytesPerPixelFromFormat@4
+0x00361454,XGSwizzleRect,func,stdcall ret 32,likely,cilmatch esc16,_XGSwizzleRect@32
+0x00361BB4,XGUnswizzleRect,func,stdcall ret 32,likely,cilmatch esc16,_XGUnswizzleRect@32
+0x003622DA,XGRAPHICS::XGInternalSwizzler<DWORD>::Swizzle1x1Column,func,,likely,cilmatch esc16,?Swizzle1x1Column@?$XGInternalSwizzler@K@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z
+0x00362355,XGRAPHICS::XGInternalSwizzler<DWORD>::Unswizzle1x1Column,func,,likely,cilmatch esc16,?Unswizzle1x1Column@?$XGInternalSwizzler@K@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z
+0x003623D0,XGRAPHICS::XGInternalSwizzler<DWORD>::Swizzle2x1,func,,likely,cilmatch esc16,?Swizzle2x1@?$XGInternalSwizzler@K@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z
+0x0036249E,XGRAPHICS::XGInternalSwizzler<DWORD>::Unswizzle2x1,func,,likely,cilmatch esc16,?Unswizzle2x1@?$XGInternalSwizzler@K@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z
+0x0036256C,XGRAPHICS::XGInternalSwizzler<WORD>::Swizzle1x1Column,func,,likely,cilmatch esc16,?Swizzle1x1Column@?$XGInternalSwizzler@G@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z
+0x003625E9,XGRAPHICS::XGInternalSwizzler<WORD>::Unswizzle1x1Column,func,,likely,cilmatch esc16,?Unswizzle1x1Column@?$XGInternalSwizzler@G@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z
+0x00362666,XGRAPHICS::XGInternalSwizzler<WORD>::Swizzle2x1,func,,likely,cilmatch esc16,?Swizzle2x1@?$XGInternalSwizzler@G@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z
+0x0036272C,XGRAPHICS::XGInternalSwizzler<WORD>::Unswizzle2x1,func,,likely,cilmatch esc16,?Unswizzle2x1@?$XGInternalSwizzler@G@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z
+0x003627F2,XGRAPHICS::XGInternalSwizzler<BYTE>::Swizzle1x1Column,func,,likely,cilmatch esc16,?Swizzle1x1Column@?$XGInternalSwizzler@E@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z
+0x00362867,XGRAPHICS::XGInternalSwizzler<BYTE>::Unswizzle1x1Column,func,,likely,cilmatch esc16,?Unswizzle1x1Column@?$XGInternalSwizzler@E@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z
+0x003628DC,XGRAPHICS::XGInternalSwizzler<__int64>::Swizzle2x1,func,,likely,cilmatch esc16,?Swizzle2x1@?$XGInternalSwizzler@_J@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z
+0x003629B2,XGRAPHICS::XGInternalSwizzler<__int64>::Unswizzle2x1,func,,likely,cilmatch esc16,?Unswizzle2x1@?$XGInternalSwizzler@_J@XGRAPHICS@@SGXPAUXGINTERNALSWIZZLE@2@@Z

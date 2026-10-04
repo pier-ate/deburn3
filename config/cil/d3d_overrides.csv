@@ -1,0 +1,12 @@
+va,symbol,confidence,evidence
+0x0034CA00,_D3DResource_BlockUntilNotBusy@4,high,"resource.obj run right after IsBusy (DLL order IsBusy,GetDevice,Register,BlockUntilNotBusy; the two between are unused by the game); body = mov ecx,[esp+4]; call D3D::BlockOnResource; ret 4"
+0x0034FB80,_D3DSurface_GetDesc@8,high,"surface.obj run between CreateSurface2 and D3DSurface_LockRect (DLL order GetContainer2,GetDesc,LockRect); calls PixelJar::Get2DSurfaceDesc, ret 8"
+0x003513C0,_D3DCubeTexture_LockRect@24,high,"texture.obj run after D3DCubeTexture_GetCubeMapSurface2; calls PixelJar::Lock2DSurface, ret 0x18 (6 args: this,FaceType,Level,pLockedRect,pRect,Flags)"
+0x00352040,?GetDepthBufferScale@PixelJar@D3D@@YGXPAUD3DPixelContainer@@PAM@Z,high,"pixeljar.obj run between GetSurfaceFormat and GetSize (same in DLL); switch on format writing 65535.0f/16777215.0f/... = max depth value"
+0x00350BD0,(static present.obj helper),low,"present.obj run between SwapCopyBlt and SwapCopy; only caller SwapCopy (twice); reads [0x35FD54] and builds flip-interval bits; inlined into SwapCopy in the forced-all DLL so it has no counterpart"
+0x00351FE0,-,none,"not a function: jump table of PixelJar::GetSurfaceFormat"
+0x00355130,_D3DDevice_SetRenderState_MultiSampleAntiAlias@4,high,"state.obj order (between MultiSampleRenderTargetMode and LogicOp, 3 XBE = 3 DLL); stores D3D__RenderState[152]=0x35FDB8 (base 0x35FB58), calls CommonSetPassthroughProgram+CommonSetAntiAliasingControl"
+0x00355170,_D3DDevice_SetRenderState_MultiSampleMask@4,high,"state.obj order; stores D3D__RenderState[153]=0x35FDBC then CommonSetAntiAliasingControl"
+0x00355190,_D3DDevice_SetRenderState_SampleAlpha@4,high,"state.obj order; stores D3D__RenderState[158]=0x35FDD0 then CommonSetAntiAliasingControl"
+0x00355260,_D3DDevice_SetRenderState_BackFillMode@4,high,"state.obj order (FillMode,BackFillMode,TwoSidedLighting); stores D3D__RenderState[140]=0x35FD88, tail-jumps to SetRenderState_FillMode with RenderState[139]"
+0x00355280,_D3DDevice_SetRenderState_TwoSidedLighting@4,high,"state.obj order; pushes NV097 method 0x17C4 (two-side light enable)"

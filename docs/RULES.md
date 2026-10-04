@@ -72,6 +72,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 16. this=EDX/index=ECX: first statement `FSink(index, (int)this)` with an address-taken `__fastcall FSink` (e42 C1). EAX for a non-first param: `CONV_STACK` the earlier ones, then use it first (e42 D2).
 17. CIL libraries (d3d8ltcg, xgraphicsltcg): no stand-ins; link the real lib: `// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xmv.lib xboxkrnl.lib /FORCE:UNRESOLVED` in the driver (esc15: 0x1C8DA0, 0x1C9200, 0x1C8E20 match). Stand-ins the game calls out of line need `__declspec(noinline)` (0x17CBB0's was being inlined).
 18. Register params may sit anywhere in the declaration (only stack params' order is fixed by the pushes); reorder them to fix swapped ESI/EDI/EBP homes (R3 reverse order; 0x10DCA0 `(table, car, slot, zeroB, zeroA)`).
+19. D3D/XGRPH names: `build/d3dnames.csv` (tools/cilmatch.py, esc16). Internal `D3D::` callees in game code (LazySetState 0x358FB0, SetFence 0x351490, MakeRequestedSpace 0x3518E0, BlockOnTime 0x351770) mean an inlined d3d8 API (`D3DDevice_Begin`/`End`/`SetVertexData*`/`SetTile`/`VertexBuffer_Lock`); call that API and link the real lib, never a stand-in named after the internal.
 
 ## Aliasing and escape (most common hidden cause)
 - Globals whose address the game takes (anything inside g_race/g_netSession/g_widgetMgr, anything reached by `&`) must be address-taken in the driver: `void *volatile harness_escape[] = {&g_x, ...};`. Otherwise LTCG hoists loads above `this->` stores, sinks stores, folds never-written globals.
