@@ -29,13 +29,12 @@ CgsID CgsIDFromString(const char *name)
     return id;
 }
 
-// FUNCTION: 0x001aecc0  (NONMATCHING: register allocation only. The game keeps the high half of id in ECX across the loop and copies EDX into it after each divide; here it stays in EDX)
+// FUNCTION: 0x001aecc0
 void CgsIDToString(CgsID id, char *buf)
 {
     for (int i = CGSID_MAX_CHARS - 1; i >= 0; i--) {
-        char digit = (char)(id % 40);
-        id /= 40;
         char c;
+        char digit = id % 40;
         if (digit == 39)
             c = '_';
         else if (digit >= 13)
@@ -51,6 +50,7 @@ void CgsIDToString(CgsID id, char *buf)
         else
             c = 0;
         buf[i] = c;
+        id /= 40;
     }
     buf[CGSID_MAX_CHARS] = 0;
 }

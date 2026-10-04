@@ -144,16 +144,22 @@ struct CFlowCbObj
     CFlowObj60 *m_60;                   // +0x60
 };
 
-// FUNCTION: 0x00165ef0 (NONMATCHING: the halfword is loaded with movzx into ECX (original: xor ecx,ecx / mov cx,[..] with the pointer in EAX) and the store goes through EDX; tried: unsigned/ushort v, char/uchar out, volatile out, early-return layout, uchar kind)
+// FUNCTION: 0x00165ef0
 // Callback: flags *out unless the object is one of the excluded kinds.
 bool FlowKindCallback(CFlowCbObj *obj, bool *out)
 {
-    unsigned short v = obj->m_60->m_04;
-    unsigned kind = v & 0xFF;
-    if (kind == 0x22 || kind == 0x23 || kind == 0x24 || kind == 0x20)
+    CFlowObj60 *c0 = obj->m_60;
+    unsigned kind = c0->m_04 & 0xFF;
+    if (kind != 0x22) {
+        if (kind == 0x23 || kind == 0x24 || (kind == 0x20)) {
+            return true;
+        }
+    } else {
         return true;
-    if ((v & 0xC00) == 0)
+    }
+    if (!(c0->m_04 & 0xC00)) {
         *out = true;
+    }
     return true;
 }
 
@@ -174,16 +180,11 @@ struct CFlowKeyInfo
     CFlowKeyTable *m_table;             // +0x04
 };
 
-// FUNCTION: 0x00166c30 (NONMATCHING: the row table pointer is loaded after the index, original loads idx between the two derefs; tried: bool expr, if/return true/false, rows local)
+// FUNCTION: 0x00166c30
 bool CFlowPartState::Func_166C30(CKeyCtx *ctx)
 {
-    CFlowDriver *d = m_record->m_entries[m_record->m_cur].m_car->m_driver;
-    unsigned short idx = d->m_18C8;
-    CFlowKeyInfo *info = (CFlowKeyInfo *)KeyLookupP(&idx, d->m_18C4, &idx, ctx);
-    CFlowKeyRow *rows = info->m_table->m_rows;
-    if ((rows[idx].m_03 & 7) != 5)
-        return true;
-    return false;
+    unsigned short idx = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_18C8;
+    return (7 & ((CFlowKeyInfo *)KeyLookupP(&idx, m_record->m_entries[m_record->m_cur].m_car->m_driver->m_18C4, &idx, ctx))->m_table->m_rows[idx].m_03) != 5 ? true : false;
 }
 
 // FUNCTION: 0x00166d60 (NONMATCHING: byte arg lands in ECX and p in EDX, original EAX/ECX; tried: direct arg, local int)

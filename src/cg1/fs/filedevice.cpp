@@ -263,21 +263,23 @@ void CDvdFile::Close()
     m_state = FILESTATE_CLOSED;
 }
 
-// FUNCTION: 0x001b36e0  (NONMATCHING: the game loads `buffer` before the async test; ours after)
+// FUNCTION: 0x001b36e0
 int CDvdFile::Read(void *buffer, DWORD size)
 {
     m_state = FILESTATE_BUSY;
     m_cancel = false;
     if (m_async) {
-        m_request = DVDREQ_READ;
         m_reqBuffer = (char *)buffer;
+        m_request = DVDREQ_READ;
         m_reqSize = size;
         SetEvent(m_device->m_wakeEvent);
         return 0;
     }
     int read = DoRead(buffer, size, true);
     if (m_error == 3 && m_device->m_errorCallback)
-        m_device->m_errorCallback(6, m_device->m_errorUser);
+        if (m_device->m_errorCallback) {
+            m_device->m_errorCallback(6, m_device->m_errorUser);
+        }
     return read;
 }
 

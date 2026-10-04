@@ -9,26 +9,26 @@
 #include "ai/airoad.h"
 #include "debug/entitymgr.h"
 
-// FUNCTION: 0x0017aac0 (NONMATCHING array pointer biased to +4 (field b) instead of base, a->type reloaded for the 2nd check in the original, prologue mov order; tried: do-while ptr, index loop, e[2] array, field-pointer walk, local b reuse, n copy)
+// FUNCTION: 0x0017aac0
 void FxContactsAddAll()
 {
     if (g_fxContactCount > 0) {
-        int n = g_fxContactCount;
         SFxContact *c = g_fxContacts;
+        int n = g_fxContactCount;
         do {
+            SFxEnt **c3 = c->e;
             if (c->active) {
-                SFxEnt *a = c->e[0];
-                unsigned char ta = a->type;
-                if (ta == 2 || ta == 0 || ta == 1 || ta == 4) {
-                    SFxEnt *b = c->e[1];
-                    unsigned char tb = b->type;
+                if (((*c3)->type) == 2 || ((*c3)->type) == 0 || ((*c3)->type) == 1 || ((*c3)->type) == 4) {
+                    unsigned char tb = c3[1]->type;
                     if (tb == 2 || tb == 0 || tb == 1 || tb == 4) {
-                        char *oa = a->owner;
-                        char *ob = b->owner;
-                        if (a->type == 2)
-                            FxListAdd((CFxList *)(*(char **)(oa + 0x13f4) + 0x2480), (int)ob);
+                        char *ob;
+                        SFxEnt *c2 = c3[0];
+                        char *oa = c2->owner;
+                        ob = c3[1]->owner;
+                        if (c2->type == 2)
+                            FxListAdd((CFxList *)(*(char * *)(oa + 0x13f4) + 0x2480), (int) ob);
                         if (c->e[1]->type == 2)
-                            FxListAdd((CFxList *)(*(char **)(ob + 0x13f4) + 0x2480), (int)oa);
+                            FxListAdd((CFxList *)(*(char * *)(ob + 0x13f4) + 0x2480), (int) oa);
                     }
                 }
             }
@@ -115,25 +115,23 @@ int SFxObj::ClassifyAxes()
     return 0;
 }
 
-// FUNCTION: 0x0017b030 ?FlushItems@SFxObj@@QAEXXZ (NONMATCHING loop tail: original loads m_itemsLeft, dec in edx, copies to eax, cmp eax,edi, then stores; ours dec/jne on memory or reg; tried: --x while, local next/left, x=x-1, while(x))
+// FUNCTION: 0x0017b030 ?FlushItems@SFxObj@@QAEXXZ
 void SFxObj::FlushItems()
 {
-    if (m_itemsLeft != 0) {
-        do {
-            SFxCar *car = m_items[m_itemCount - m_itemsLeft];
-            CFxRecord *r = NewRecord();
-            r->a = (int)car;
-            r->b = 1;
+    for (; m_itemsLeft != 0;) {
+        SFxCar *car = m_items[m_itemCount - m_itemsLeft];
+        CFxRecord *r = NewRecord();
+        r->a = (int) car;
+        r->b = 1;
+        r->c = 0;
+        if (*(int *)(*(char * *)((char *)car + 0xcc4) + 0x1024) != 0) {
+            r = NewRecord();
+            r->a = 0;
+            r->b = 0x18;
             r->c = 0;
-            if (*(int *)(*(char **)((char *)car + 0xcc4) + 0x1024) != 0) {
-                r = NewRecord();
-                r->a = 0;
-                r->b = 0x18;
-                r->c = 0;
-                r->d = 0.0f;
-            }
-            m_itemsLeft = m_itemsLeft - 1;
-        } while (m_itemsLeft != 0);
+            r->d = 0.0f;
+        }
+        m_itemsLeft--;
     }
 }
 

@@ -9,7 +9,7 @@
 extern const unsigned g_flashPatterns[16];     // 0x003A2638
 extern int g_nextFlashPattern;                  // 0x004A1E24
 
-// FUNCTION: 0x0016a830  (NONMATCHING: only the epilogue: the game stores m_flashTime (fstp) before pop edi, this build after)
+// FUNCTION: 0x0016a830
 // Two callers (0x198959, 0x198988, mode 1). Mode 1 flashes half the time, mode 0 one time in ten,
 // any other mode always.
 void CAIBehaviour::StartFlash(int mode)
@@ -27,7 +27,7 @@ void CAIBehaviour::StartFlash(int mode)
     }
     unsigned pattern = g_flashPatterns[g_nextFlashPattern];
     g_nextFlashPattern = (g_nextFlashPattern + 1) & 15;
-    float time = g_aiRandom.Float() * 2.5f + 0.5f;
+    float time = 0.5f + (g_aiRandom.Float() * 2.5f);
     m_flashPattern = pattern;
     m_flashStep = 0.05f;
     m_flashing = true;

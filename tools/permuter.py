@@ -272,6 +272,8 @@ def main():
     ap.add_argument("--no-adapt", action="store_true", help="fixed mutator weights (no adaptive re-weighting)")
     ap.add_argument("--apply-matches", action="store_true",
                     help="apply the exact matches recorded in summary.csv (no new search; regression-checked)")
+    ap.add_argument("--skip", nargs="*", default=[], metavar="TU-SUBSTRING",
+                    help="with --apply-matches: leave these TUs alone (e.g. ones a batch agent is editing)")
     ap.add_argument("--no-tidy", action="store_true", help="don't run the tidy pass on an exact match")
     ap.add_argument("--tidy", metavar="FILE", help="tidy pass only: FILE holds a matching function (a stored match.cpp); "
                     "its body is built inside the current src/<tu>.cpp and tidied toward the original (see --orig)")
@@ -321,6 +323,9 @@ def main():
             if r["matched"] != "yes" or r.get("error"):
                 continue
             va, tu = int(r["va"], 16), r["tu"]
+            if any(k in tu for k in a.skip):
+                print(f"{tu} {va:#x}: skipped (--skip)")
+                continue
             mp = os.path.join(outdir_for(tu, va, a.out), "match.cpp")
             if not os.path.exists(mp):
                 continue

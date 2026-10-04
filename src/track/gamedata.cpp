@@ -66,25 +66,29 @@ void CSeries::ResetStandings()
     }
 }
 
-// FUNCTION: 0x0002d400  (NONMATCHING: the original keeps both reset loops as int loops with a byte-pointer walk; int loops unroll here (as in 0x2D3A0, which matches unrolled), char loops don't unroll but count in AL)
+// FUNCTION: 0x0002d400
 bool CSeries::Slot1()
 {
     if (m_stage <= 0) {
         m_stage = 0;
-        for (char i = 0; i < kSeriesRacers; i++) {
-            m_points[i] = 0;
-            m_lastPoints[i] = 0;
+        for (int i = 0; kSeriesRacers > i; i++) {
+            m_lastPoints[i] = m_points[i] = 0;
             m_order[i] = i;
             m_lastOrder[i] = i;
         }
     }
     if (m_started)
         return true;
-    for (char i = 0; i < kSeriesRacers; i++) {
-        m_points[i] = 0;
-        m_lastPoints[i] = 0;
-        m_order[i] = i;
-        m_lastOrder[i] = i;
+    {
+        long i = 0;
+        if (i < kSeriesRacers) {
+            do {
+                m_lastPoints[i] = m_points[i] = 0;
+                m_order[i] = i;
+                m_lastOrder[i] = i;
+                i++;
+            } while (i < kSeriesRacers);
+        }
     }
     m_info = g_seriesInfo;
     m_0c = g_seriesTable[m_stage];

@@ -139,7 +139,7 @@ void CScrapeEmitter::AddPoint(CScrapeMgr *mgr, const CVec4 &pos, const CVec4 &no
     scrape->AddPoint(pos, mat, normal);
 }
 
-// FUNCTION: 0x00044fe0  (NONMATCHING: the RNG step now matches (canonical CRandom::Int); this build still keeps 0 in EDX for the zero stores and moves the time store later, the game stores immediates; tried: lists[1].count, lists+1 pointers, a random local, one int store for flags/buffer)
+// FUNCTION: 0x00044fe0
 bool CScrape::Reset(const CScrapeType *t)
 {
     type = t;
@@ -147,8 +147,8 @@ bool CScrape::Reset(const CScrapeType *t)
     time = -1.0f;
     buffer = 0;
     flags = 0;
-    drawList = &lists[0];
     list = &lists[1];
+    drawList = &lists[0];
     list->count = 0;
     variant = g_scrapeRandom.Int() & 3;
     return true;

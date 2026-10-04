@@ -9,14 +9,14 @@ static float s_pulseMid = 0.175f;       // 0x0054F5E4 (the TU's one local initia
 static float s_white[4] = { 1.0f, 1.0f, 1.0f, 1.0f };       // 0x003FCDE0
 
 
-// FUNCTION: 0x0004f7f0  (NONMATCHING: registers/stack slots match; the game sinks the constant stores (uv1, size) after the argument pushes, here they are scheduled before them; tried: declaration order of the CVec2 locals)
+// FUNCTION: 0x0004f7f0
 void CCrashBreakerWidget::SetIcon()
 {
     CVec2 uv1(1.0f, 1.0f);
     CVec2 uv0(0.0f, 0.0f);
+    CVec2 size(65.0f, 65.0f);
     CVec2 pivot(0.0f, 0.6f);
     CVec2 pos(-8.0f, -10.0f);
-    CVec2 size(65.0f, 65.0f);
     m_icon->SetImage(&pos, &pivot, &size, (const CVec4 *)s_white, m_iconTex, &uv0, &uv1, 0);
 }
 
