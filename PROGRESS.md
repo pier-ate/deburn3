@@ -43,7 +43,8 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`). The reboot stopped batch 7; batch 8 resumes from summary.csv.
-- **Escalation esc15 (Opus)** on about 15 functions whose bodies already match but whose callee stand-ins can't reproduce the original's register convention (lone this=EBX, a direct ESI/EDI input, this=EDX; d3d8ltcg callees taking the resource in ECX, tested by linking the real d3d8ltcg.lib). It may also unblock EntityMgr_Prepare 0x1AE340.
+- **Batch p49_hot** (Sonnet, 7 functions, frontend flow and audio_015).
+- **esc16 (Opus research):** name the D3D and XGRPH sections. The CIL libs get compiled to code via an LTCG DLL and fuzzy-matched against the XBE, giving a reusable `tools/cilmatch.py` and `build/d3dnames.csv`. It unblocks **p50_d3d** (`build/batch_p50_d3d.json`): 11 NONMATCHING functions that call D3D, to retry with the real library linked (RULES 17). The other 114 unattempted functions that call D3D need the names as well.
 
 ## Next
 
@@ -151,6 +152,14 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **driftbisect, second bug:** `_bisect` checked out `"HEAD"` inside the scratch worktree, which resolves to the worktree's own stale detached commit, not main's. It now passes main's SHA.
 - **Batch p46_hot (Sonnet, hot neighbours ≤0x400): 2 of 6.** 0xFC9F0 matched (netsession 9/11) and 0x29970 (gamemodes_013 60/71). 0x87900 is NONMATCHING: its body is under `#if 0` because compiling it regressed 5 callers in screens_026. Three functions weren't attempted when the 68-call budget ran out.
 - **Batch p47_hot (Sonnet): 3 of 6.** 0x153310 (audio_020 16/17), 0x1C19A0 (render2d_005 13/14) and 0xB4650 (new TU online_002, 1/1) matched. Three near-misses are NONMATCHING: 0x12B280 (this in ECX vs ESI), 0xED140 and 0x6AAC0. `COnlineScreen6E20::Open` now returns bool, and the C_vt_003AC108 stand-in was updated (still 10/10). Cost: 71 calls. integrate's header re-check over 21 TUs found nothing wrong.
+- **Escalation esc15 (Opus, 130 calls): +5.**
+  - Linking the real `d3d8ltcg.lib` (plus xgraphicsltcg, xmv, xboxkrnl, with `/FORCE:UNRESOLVED`) through a `// HARNESS-LINK:` line reproduces the D3D callee conventions (resource in ECX, parent in EDI). That matched 0x1C8DA0, 0x1C9200 and 0x1C8E20, and settles the open question in ltcg-conventions.md.
+  - New stand-in recipes (research/phase4/conventions/e42_forcereg.cpp): a lone this=EBX; a direct ESI or EDI input; this=EDX with index=ECX; EAX for a non-first parameter. Also, reordering register parameters in the declaration fixes swapped homes. These matched 0x1A3970 and 0x10DCA0.
+  - Still open (e43_ebxaligned.cpp): a caller holding a CVec4 or `__m128` pushes its callee's EBX parameter to the stack, yet the game's 0x18BF70 doesn't.
+  - 0x6B5B0 and 0x2D510 turned out to be a LoadStage body problem. 0xE6C40, 0xE5B10, 0xB8690, 0x4D8B0, 0x4D940, 0x19D360 and EntityMgr_Prepare remain.
+  - RULES items 5 and 16–18.
+- **Batch p48_hot (Sonnet, 61 calls): 4 of 5.** 0x1B23F0 FrustumTest, 0x197750 SetRaceResult, 0x17ACE0 and 0xAB9C0. 0x1C9C80 is left for the permuter (same instructions, different block layout).
+- **mkbatch:** TUs held by an in-flight batch are skipped. That means a batch cut in the last 12 hours that has no report file yet, plus any `BUSY=` list for escalations. It came from p48 and p49 both drawing C_vt_003AC150.
 - **mkbatch fix:** a `VAS=` cut didn't skip functions that another batch already held, so p46 and p47 both took 0xFC9F0. Fixed.
 
 ### 2026-10-03 (late evening): PS2 names applied, esc6, NONMATCHING clustering, first skills
