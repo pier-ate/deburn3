@@ -175,6 +175,29 @@ CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds)
     return r2;
 }
 
+// FUNCTION: 0x00129340 MovePartClamped (NONMATCHING only scheduling: the game loads t (xmm1) and *dir (xmm2) before the row copies, we load *dir first and t after; convention, frame and calls match; tried: add via intrinsic, CVec4 step local, operator+=, in-place row3)
+// Moves a part's pose translation by dir * t, clamped to bounds, and stores the matrix back.
+void CPartFx::MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *bounds)
+{
+    CMatrix m;
+    m = PartMatrix(part);
+    m.row[3] += *dir * t;
+    m.row[3] = ClampToBounds(&m.row[3], bounds);
+    SetPartMatrix(part, &m);
+}
+
+// FUNCTION: 0x001295b0 RotateAbout (NONMATCHING only scheduling: row3 of *m and origin are loaded earlier (xmm1/xmm0 roles swapped) than in the game; frame 0x84, convention and operator* call match; tried: per-row .v copies, CMatrix copy, separate r local, a = a * b in place, inline_depth(0))
+// b applied to m about origin: the translation row is taken relative to origin first, then put back.
+CMatrix __stdcall RotateAbout(const CMatrix *m, const CVec4 *origin, const CMatrix *b)
+{
+    CMatrix a;
+    a = *m;
+    a.row[3].v = _mm_sub_ps(a.row[3].v, origin->v);
+    a = a * *b;
+    a.row[3].v = _mm_add_ps(a.row[3].v, origin->v);
+    return a;
+}
+
 // FUNCTION: 0x0012f9b0 AddHit (NONMATCHING only instruction scheduling: the game computes idx*0x30 (shl ecx,4) before the (idx*3+9)*16 lea, we emit the lea first; registers and loop match; tried: struct-of-vec views, per-field stores, CVec3f struct copy, separate dir pointer, free fn so obj=ESI/dir=EDI)
 // Records an impact in the first free hit slot (time <= 0), else the one with the least time left.
 void __stdcall AddHit(const float *dir, CPartDyn *obj, const CVec4 *pos, float t)

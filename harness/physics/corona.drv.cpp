@@ -6,6 +6,8 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "audio/trackaudio.h"
+#include "vehicle/playercar.h"
+#include "audio/soundmgr.h"
 
 static void (*volatile g_fp)();
 CViewCamera *g_currentView;                 // 0x004D6520
@@ -96,8 +98,94 @@ void CScrapeMgr::Render()
     g_s3 += m_8B14 + a + b;
 }
 
-extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg)
+// ---- p72_phys ----
+CVec4 g_p72v;
+static void __fastcall Sink2(int a, int b) { g_s1 = a; g_s2 = b; }
+void (__fastcall *volatile g_sink2)(int, int) = Sink2;
+// 0x42B00 CGlowPool::Add: this=ECX, pos=EDX, four stack dwords, ret 0x10.
+void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float range, float size, float m14)
 {
+    CONV_STACK(dir); CONV_STACK(range); CONV_STACK(size); CONV_STACK(m14);
+    g_sink2((int)this, (int)&pos);
+    g_fp();
+    g_p72v = dir;
+    g_s2 += (int)(range + size + m14);
+}
+// 0x1066A0 CPlayerCar::VelocityAt: this=ECX, slot=EAX, p on the stack, ret 4; realigns the stack.
+CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
+{
+    CONV_STACK(p);
+    CVec4 out;
+    out.v = _mm_add_ps(_mm_mul_ps(p->v, g_p72v.v), *(const __m128 *)((const char *)this + 0xB0));
+    return out;
+}
+extern "C" __declspec(naked) void _ftol2()
+{
+    __asm
+    {
+        fistp   qword ptr [esp - 8]
+        mov     eax, [esp - 8]
+        mov     edx, [esp - 4]
+        xor     ecx, ecx
+        ret
+    }
+}
+// g_soundMgr has virtuals: raw storage (0x40B310).
+extern "C" char g_soundMgrStorage[0x6B68];
+char g_soundMgrStorage[0x6B68];
+#pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
+void *volatile harness_escape3[] = {&g_soundMgrStorage};
+int g_p72arr[8]; int g_p72n;
+// 0x180650: src=EAX, out=ECX.
+void FxPoints180650(const void *src, SFxPoints *out)
+{
+    g_s1 = g_s2 << (int)out;
+    out->a = ((const int *)src)[0];
+    out->b = ((const int *)src)[1];
+}
+// 0x1807C0: seven stack dwords, ret 0x1C.
+void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, int zero, SFxPoints *pts, int one, int minusOne)
+{
+    CONV_STACK(fx); CONV_STACK(car); CONV_STACK(wheel); CONV_STACK(zero); CONV_STACK(pts); CONV_STACK(one); CONV_STACK(minusOne);
+    g_s1 = (int)fx + (int)car + wheel + zero + (int)pts + one + minusOne;
+    g_fp();
+    g_s2 = pts->a;
+}
+// 0x181900: car=EAX, pts=EDI, fx on the stack, ret 4.
+void __stdcall FxUpdatePoints(SFxCrashCar *car, SFxPoints *pts, CCoronaFx *fx)
+{
+    g_s1 = car->numWheels;
+    int *q = g_p72arr + g_s2;
+    g_fp();
+    pts->a = g_s1;
+    pts->b = g_s2;
+    q[0] = 1; q[1] = 2; q[2] = 3;
+    g_s3 = (int)fx;
+}
+// 0x1462B0: snd=EBX, car=EDI.
+int *g_p72end;
+void FxSoundSub(char *snd, SFxCrashCar *car)
+{
+    for (int *p = g_p72arr; p != g_p72end; p++) { g_fp(); *p = 1; }
+    ((int *)snd)[0] = 1;
+    ((int *)snd)[1] = 2;
+    ((int *)car)[0] = 3;
+    ((int *)car)[1] = 4;
+}
+static __declspec(noinline) void CallP72(const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
+{
+    CVec4 loc;
+    loc = *a;
+    g_p72v = loc;
+    FxGlowStreak(a, b, o, pos, vel, size);      // 0x187a99
+    *out = FxHitVelocity(e, b);                 // 0x1845ca: esi = result slot
+}
+
+extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
+{
+    CallP72(a, b, o, pos, vel, size, e, out);
+    FxCrashUpdate(&g_fx, (SFxCrashCar *)e);     // 0x1aa8b7: eax = g_fx, esi = car (no CVec4 in this frame)
+    FxFadeByte(tbl, size, vel->x);              // 0x180970: p=ESI, target=XMM1
     hc->HitSound(tbl[0], arg);  // 0x183ada: esi = byte table lookup, edi = car
     ArmTimer(t);                // 0x16847e: mov eax,0x5a9a00 (a record inside g_fx)
     g_fx.ClearLists();          // 0x1ae4a4

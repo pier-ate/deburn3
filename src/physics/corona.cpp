@@ -6,6 +6,8 @@
 #include "render/graphicsmgr.h"
 #include "core/conv.h"
 #include "audio/trackaudio.h"
+#include "vehicle/playercar.h"
+#include "audio/soundmgr.h"
 
 // 0x17E490 (EAX = return slot, EDX = placement): a direction derived from a placement; the
 // callers need it as a vector. Not yet decompiled.
@@ -82,6 +84,69 @@ void CCoronaFx::Render(int view)
         if ((&g_hudHidden)[view * 0x27E0])
             ((CScrapeMgr *)scrapeMgr)->Render();
     }
+}
+
+// FUNCTION: 0x0017e550
+// The velocity of a hit entity: kind 3 scales its direction by the car's speed; the car kinds ask the car
+// for its velocity at p; anything else gives zero (w is left as it was).
+CVec4 __stdcall FxHitVelocity(SFxHitEnt *e, const CVec4 *p)
+{
+    CVec4 vel;
+    vel.x = 0.0f;
+    vel.y = 0.0f;
+    vel.z = 0.0f;
+    unsigned char k = e->kind;
+    if (k == 3) {
+        float speed = *(float *)((char *)e->car + 0xC4);
+        vel = e->dir->v20 * speed;
+    } else if (k == 2 || k == 0 || k == 1 || k == 4 || k == 6 || k == 7) {
+        vel = e->car->VelocityAt(p);
+    }
+    return vel;
+}
+
+// FUNCTION: 0x001805b0
+// Moves a colour byte towards target * 255 by at most step * 510 per call.
+void FxFadeByte(unsigned char *p, float target, float step)
+{
+    float cur = (float)*p;
+    float tgt = target * 255.0f;
+    float v;
+    if (tgt > cur)
+        v = MinF(cur + step * 510.0f, tgt);
+    else
+        v = MaxF(cur - step * 510.0f, tgt);
+    *p = (unsigned char)(unsigned int)(v + 0.5f);
+}
+
+// FUNCTION: 0x00187be0
+// Queues a glow sprite whose direction is vel scaled by the (positive) alignment of a with b.
+void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner, const RwV3d *pos, const CVec4 *vel, float size)
+{
+    float d = b->Dot(*a);
+    if (d > 0.0f) {
+        CVec4 dir = *vel * d;
+        owner->pool.Add(*pos, dir, 400.0f, size, 0.5f);
+    }
+}
+
+// FUNCTION: 0x00180520 FxCrashUpdate (NONMATCHING only the wheel-state compare encodes base/index swapped: game `cmp byte [ecx+eax+0x4ac],3` (damage pointer as base), ours `[eax+ecx+0x4ac]`; everything else matches; tried: wheel[table], signed/unsigned flip, struct-field vs pointer local)
+// Per-car crash update: refreshes the car's wheel points, runs the wheel effect for each wheel whose
+// state is not 3 (the wheel order flips with bit 0 of a counter), updates the crashing-vehicle
+// effect points and kicks the sound manager.
+void FxCrashUpdate(CCoronaFx *fx, SFxCrashCar *car)
+{
+    struct { SFxDamage *dmg; SFxPoints pts; } s;
+    s.dmg = car->damage;
+    FxPoints180650(car->def + 0x5C, &s.pts);
+    int flip = fx->m_64584 & 1;
+    for (int i = 0; i < car->numWheels; i++) {
+        int wheel = i ^ flip;
+        if (s.dmg->wheelState[wheel] != 3)
+            FxWheelEffect(fx, car, wheel, 0, &s.pts, 1, -1);
+    }
+    FxUpdatePoints(car, &s.pts, fx);
+    FxSoundSub(&g_soundMgr.m_pad47A0[256], car);        // 0x40FBB0 = g_soundMgr + 0x48A0
 }
 
 // FUNCTION: 0x00186bb0

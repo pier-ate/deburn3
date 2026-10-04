@@ -50,6 +50,10 @@ struct CPartFx
     CVec4       m_60;                   // +0x60
 
     void  MarkPart(int id);                                     // 0x128830 (this=ESI, id=EDI)
+    // ---- added by p72_phys ----
+    CMatrix PartMatrix(int part);                               // 0x128860 (this=EAX, part=ECX, slot on the stack, ret 4)
+    void  SetPartMatrix(int part, const CMatrix *m);            // 0x129040 (part=EAX, m=ECX, this on the stack, ret 4; not yet decompiled)
+    void  MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *bounds);   // 0x129340 (this=EDI, part=ESI, ret 0xC)
     CVec4 PartPos(int part);                                    // 0x1289B0 (out=EAX, part=EDX, this on the stack, ret 4)
     void  Func_12AC00(int part, float a, float t);              // this=EAX, part=ECX, ret 8
     void  Func_12AC70(int part, float a, float t);              // this=EAX, part=ECX, ret 8
@@ -107,5 +111,9 @@ void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *o
 
 // 0x1292B0 (result slot=EAX, args on the stack, caller-pop): v clamped to bounds[0] (upper) / bounds[1] (lower).
 CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds);
+
+// ---- added by p72_phys ----
+// 0x1295B0 (m=EAX, origin=ECX, slot and b on the stack, ret 8): (m with its translation moved by -origin) * b, translation + origin.
+CMatrix __stdcall RotateAbout(const CMatrix *m, const CVec4 *origin, const CMatrix *b);
 
 #endif

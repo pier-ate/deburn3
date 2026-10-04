@@ -33,9 +33,17 @@ static __declspec(noinline) void CallDyn(CPartDyn *p, float t, CVec4 *bounds, CV
     AddHit(p->m_150, p, &p->m_140, t);      // 0x12feba: edi = dir, esi = this
 }
 
+CMatrix g_p72m;
+static __declspec(noinline) void CallP72(CPartFx *fx, int part, CVec4 *dir, float t, CVec4 *bounds, CMatrix *ma, CMatrix *mb)
+{
+    fx->MovePartClamped(part, dir, t, bounds);      // 0x12b07b: esi = part, edi = fx
+    g_p72m = RotateAbout(ma, dir, mb);              // 0x12db24
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n, CPartDyn *dyn, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
 {
     CallDyn(dyn, t, bounds, pa, pb, pc);
+    CallP72(fx, part, pa, t, bounds, (CMatrix *)pb, (CMatrix *)pc);
     fx->MarkPart(id);                       // 0x129f97: esi = this, edi = id, both reused after
     g_fp2();
     g_sinkI += id;

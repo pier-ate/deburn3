@@ -3171,3 +3171,14 @@ address,name,kind,convention,confidence,source,notes
 0x0075DB60,g_rsCount,data,int,low,p71_rend,render-state queue count
 0x0075DE20,g_rsList,data,int[],low,p71_rend,render-state queue ids (4-byte stride)
 0x0075D5A8,g_rsValue,data,int,low,p71_rend,value of queued state 0x42
+0x00187BE0,FxGlowStreak,function,stdcall(eax a; ecx b; stack owner pos vel size),medium,p72_phys,queues glow sprite along vel*dot(a;b) when positive
+0x00129340,CPartFx::MovePartClamped,function,thiscall(edi this; esi part; stack dir t bounds),medium,p72_phys,pose translation += dir*t clamped to bounds; stores matrix (NONMATCHING scheduling)
+0x001295B0,RotateAbout,function,stdcall(eax m; ecx origin; stack slot b),medium,p72_phys,(m with translation-origin)*b + origin (NONMATCHING scheduling)
+0x00180520,FxCrashUpdate,function,custom(eax fx; esi car),medium,p72_phys,per-car crash effects update (NONMATCHING cmp base/index)
+0x001805B0,FxFadeByte,function,custom(esi p; xmm1 target; stack step),high,p72_phys,moves colour byte towards target*255 by step*510
+0x0017E550,FxHitVelocity,function,stdcall(ecx e; stack p; slot esi),high,p72_phys,hit entity velocity by kind
+0x00128860,CPartFx::PartMatrix,function,custom(eax this; ecx part; stack slot),medium,p72_phys,returns the part's 4x4 pose matrix
+0x00129040,CPartFx::SetPartMatrix,function,custom(eax part; ecx m; stack this),low,p72_phys,stores a part matrix; not decompiled
+0x00180650,FxPoints180650,function,custom(eax src; ecx out),low,p72_phys,fills 2-dword SFxPoints from def+0x5C; not decompiled
+0x001807C0,FxWheelEffect,function,stdcall(7 stack dwords),low,p72_phys,per-wheel crash effect; not decompiled
+0x001462B0,FxSoundSub,function,custom(ebx snd; edi car),low,p72_phys,sound-mgr search on g_soundMgr+0x48A0; not decompiled

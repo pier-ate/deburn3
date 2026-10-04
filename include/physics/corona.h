@@ -66,6 +66,8 @@ struct CCoronaFx
     CVec4               m_anchor;       // +0x64540
     char                pad64550[0x64578 - 0x64550];
     int                 m_poolArg;      // +0x64578 (passed on to each pool's Draw)
+    char                pad6457C[8];    // p72_phys
+    unsigned            m_64584;        // +0x64584 (bit 0 flips the wheel order)
 
     void ClearLists();                  // 0x17F6E0 (this in EAX)
     void ResetAnchor();                 // 0x17F670 (this in EDI)
@@ -86,5 +88,40 @@ struct SFxHitCar
     void Func_187E40(int arg, const void *tbl);   // 0x187E40 (this=EAX, ret 8; not yet decompiled)
 };
 extern char g_fxTable60DFD0;            // 0x0060DFD0
+
+// ---- added by p72_phys ----
+#include "render/glowpool.h"
+class CPlayerCar;
+struct SFxGlowOwner { char pad00[0x0C]; CGlowPool pool; };   // +0x0C a glow pool
+// 0x187BE0 (a=EAX, b=ECX, owner/pos/vel/size on the stack, ret 0x10): queues a glow sprite along vel scaled by dot(a, b) when positive.
+void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner, const RwV3d *pos, const CVec4 *vel, float size);
+// 0x1805B0 (p=ESI, target=XMM1, step on the stack): moves *p towards target * 255 by at most step * 510, rounded.
+void FxFadeByte(unsigned char *p, float target, float step);
+struct SFxDirPair { char pad00[0x20]; CVec4 v20; };
+struct SFxHitEnt { unsigned char kind; char pad01[3]; SFxDirPair *dir; char pad08[4]; CPlayerCar *car; };   // +4, +0xC
+// 0x17E550 (e=ECX, return slot=ESI, p on the stack, ret 4): the velocity of the entity at p, by kind.
+CVec4 __stdcall FxHitVelocity(SFxHitEnt *e, const CVec4 *p);
+
+// ---- added by p72_phys: the crash-effects update for one car (0x180520) ----
+struct SFxPoints { int a, b; };                                        // 8 bytes filled by 0x180650
+struct SFxDamage { char pad00[0x4AC]; unsigned char wheelState[8]; };  // +0x4AC per-wheel state (3 = nothing to do)
+struct SFxCrashCar                                                     // the car record at +0xCC0 / +0xCC4 / +0x1169
+{
+    char       pad00[0xCC0];
+    char      *def;                                                    // +0xCC0 (+0x5C is the part of interest)
+    SFxDamage *damage;                                                 // +0xCC4
+    char       pad0CC8[0x1169 - 0xCC8];
+    char       numWheels;                                              // +0x1169
+};
+// 0x180650 (src=EAX, out=ECX; not yet decompiled).
+void FxPoints180650(const void *src, SFxPoints *out);
+// 0x1807C0 (all on the stack, ret 0x1C; not yet decompiled).
+void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, int zero, SFxPoints *pts, int one, int minusOne);
+// 0x181900 (car=EAX, pts=EDI, fx on the stack, ret 4; CB3EffectsManager::UpdateCrashingVehicleEffectsPoints; not yet decompiled).
+void __stdcall FxUpdatePoints(SFxCrashCar *car, SFxPoints *pts, CCoronaFx *fx);
+// 0x1462B0 (snd=EBX, car=EDI; audio_014, not yet decompiled).
+void FxSoundSub(char *snd, SFxCrashCar *car);
+// 0x180520 (fx=EAX, car=ESI): per-car crash effects update.
+void FxCrashUpdate(CCoronaFx *fx, SFxCrashCar *car);
 
 #endif
