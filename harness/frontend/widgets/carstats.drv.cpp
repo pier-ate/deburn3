@@ -6,6 +6,8 @@
 #include "common/conv.h"
 #include "core/valuedb.h"
 #include "audio/sfxplayer.h"
+#include "core/matrix.h"
+#include "camera/C_vt_003A93BC.h"
 #include "frontend/widgets/widget_standins.h"
 
 CValueDB *g_valueDB;
@@ -39,7 +41,39 @@ PIN_FUNC(RwSoundStop);
 PIN_FUNC(RwSoundSetCallback);
 
 extern "C" int __cdecl _purecall() { return 0; }
-void C_vt_003AB4E8::Slot0(int arg) {}
+// Not decompiled: 0xC0230 (this=EDI), 0xC0960/0xC07E0/0xC1350 (this=ESI, dt on the stack, ret 4).
+void C_vt_003AB4E8::Func_C0230()
+{
+    int v = g_feSink[10];
+    g_feClob();
+    g_feSink[11] = v + m_layer;
+    g_feSink[12] = v + m_active;
+    g_feSink[13] = v;
+}
+void C_vt_003AB4E8::Func_C0960(int dt)
+{
+    CONV_STACK(dt);
+    g_feSink[14] = dt;
+    g_feClob();
+    g_feSink[15] = m_layer;
+    g_feSink[15] = m_active;
+}
+void C_vt_003AB4E8::Func_C07E0(int dt)
+{
+    CONV_STACK(dt);
+    g_feSink[14] = dt + 1;
+    g_feClob();
+    g_feSink[15] = m_layer + 1;
+    g_feSink[15] = m_active + 1;
+}
+void C_vt_003AB4E8::Func_C1350(int dt)
+{
+    CONV_STACK(dt);
+    g_feSink[14] = dt + 2;
+    g_feClob();
+    g_feSink[15] = m_layer + 2;
+    g_feSink[15] = m_active + 2;
+}
 void C_vt_003A9AEC::Reset() {}
 void C_vt_003A9AEC::ClearFlag() {}
 void C_vt_003A9AEC::Slot2() {}
@@ -50,7 +84,11 @@ void C_vt_003A9AEC::SetItems(void *, int) {}
 static C_vt_003AB4E8 g_w4E8;
 static volatile float g_sinkF;
 CVec4 g_vecs[4];
+CMatrix g_lookM, g_lookOut;
 #pragma inline_depth(0)
+
+// 0x126520 and others: LookBasis(dir=EAX, up=ECX, slot=EBX), called from a frame with no vector locals.
+static __declspec(noinline) void CallLookBasis() { g_lookOut = LookBasis(g_vecs[0], g_vecs[1]); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(float t, int a, char flag, float len)
 {
@@ -64,6 +102,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(float t, int a, char flag, fl
     CVec4 va = g_vecs[0], vb = g_vecs[1];
     g_vecs[2] = va -= vb;                   // 0x106E5A
     g_sinkF = AtanDeg(t);
+    CallLookBasis();
+    g_lookOut = CamLookAt(&g_lookM, &g_vecs[2], &g_vecs[3]);   // 0xC08AD
     CFeWidget *w = &g_w4E8;
+    w->Slot0(a);                            // vtable slot 0
     w->Release();                           // 0x71F15: this=ECX                   // 0xC0597
 }

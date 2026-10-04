@@ -8,6 +8,8 @@
 #include "core/defs.h"
 #include "core/maths.h"
 #include "core/vec4.h"
+#include "core/matrix.h"
+#include "camera/C_vt_003A93BC.h"      // CamLookAt
 #include "core/conv.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
@@ -20,6 +22,46 @@ HEADER_INLINE(float AtanDeg(float t))
 
 // FUNCTION: 0x000bfb10 ??ZCVec4@@
 HEADER_INLINE(CVec4 CVec4::operator-=(const CVec4 &o))
+
+// The game calls the out-of-line Normalise (0x11640) and CamLookAt calls LookBasis out of line;
+// inline_depth(0) also stops the header's Vec4Sub/Vec4Cross inlining, so they are written out.
+#pragma inline_depth(0)
+// FUNCTION: 0x000bfb50 ?LookBasis@@YA?AUCMatrix@@ABUCVec4@@0@Z (NONMATCHING the game takes the hidden return slot directly in EBX (no push, no re-load) while here it arrives on the stack (`push ebx; mov ebx,[ebp+8]`); body, row order and shuffles match; tried: swapped row stores, a noinline vector-free driver caller)
+// Orthonormal basis looking along `dir`: row 2 = dir, row 0 = normalise(up x dir), row 1 =
+// dir x row 0. (Row 3 is left unset; the caller fills it.)
+CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
+{
+    CMatrix m;
+    m.row[2].v = dir.v;
+    m.row[1].v = up.v;
+    __m128 a1 = _mm_shuffle_ps(up.v, up.v, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(dir.v, dir.v, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    m.row[0].v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    m.row[0].Normalise();
+    a1 = _mm_shuffle_ps(m.row[2].v, m.row[2].v, 0xC9);
+    b1 = _mm_shuffle_ps(m.row[0].v, m.row[0].v, 0xD2);
+    a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    m.row[1].v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    return m;
+}
+
+// FUNCTION: 0x000bfbe0 ?CamLookAt@@YA?AUCMatrix@@PBU1@PBUCVec4@@1@Z (NONMATCHING follows LookBasis: the slot is passed in EBX in the game, pushed here)
+// Camera matrix at `from` row 3 looking at *to with the given up vector.
+CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
+{
+    CVec4 pos;
+    pos.v = from->row[3].v;
+    CVec4 dir;
+    dir.v = _mm_sub_ps(to->v, pos.v);
+    dir.Normalise();
+    CMatrix m = LookBasis(dir, *up);
+    m.row[3].v = pos.v;
+    return m;
+}
+#pragma inline_depth()
 
 // FUNCTION: 0x000bfc40
 void C_vt_003AB4E8::Init()
@@ -92,6 +134,23 @@ void C_vt_003AB4E8::UpdateFlash(float dt)
         colour.w = f * 0.8f;
         m_flash->colour = colour;
     }
+}
+
+// FUNCTION: 0x000c14d0
+// Slot 0: per-frame update; `arg` carries the frame time (float bits).
+void C_vt_003AB4E8::Slot0(int arg)
+{
+    float dt = *(float *)&arg;
+    m_b4 += dt;
+    Func_C0230();
+    if (m_e4) {
+        Func_C0960(arg);
+        UpdateFlash(dt);
+    } else {
+        Func_C07E0(arg);
+    }
+    if (!m_e4)
+        Func_C1350(arg);
 }
 
 // FUNCTION: 0x000c1530 (NONMATCHING the game loads the component's vptr (`mov eax,[edi+0x20]`) before the `xor ebx,ebx` and the two stores; one scheduling difference (4 lines); tried: pointer local, stores before/after)

@@ -5,6 +5,7 @@
 
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
+#include "frontend/felist.h"            // CFeListPos
 
 class C_vt_003AB560 : public CFeWidget
 {
@@ -13,14 +14,21 @@ public:
     void Release();                     // 0xBBB10
     void Func_BAB00(int arg);           // 0xBAB00 (this ECX, arg EAX) (W4C: added)
     void Func_BC3E0();                  // 0xBC3E0 (this EAX) (W4C: added)
+    bool Func_BC490(char *out);         // 0xBC490 (this=ECX, ret 4): buddy name of the selected entry
+    bool Func_BC2F0();                  // 0xBC2F0 (this=EAX): list navigation by the menu pad
+    void Func_BBB90(int arg);           // 0xBBB90 (this=EDI, ret 4): not decompiled
 
     char          m_0C[0xE6C - 0x0C];
     CFeSpriteDef *m_E6C;                // +0xE6C on layer m_layer + 2
     CFeSpriteDef *m_E70;                // +0xE70 on layer m_layer
     CFeSpriteDef *m_root;               // +0xE74 root node
-    char          m_E78[4];
+    CFeListPos    m_list;               // +0xE78 selection and entry count
     CFeSpriteDef *m_E7C;                // +0xE7C on layer m_layer + 1
-    char          m_E80[0xE90 - 0xE80];
+    int           m_scroll;             // +0xE80 first visible roster entry
+    bool          m_E84;                // +0xE84 input enabled
+    char          m_E85[0xE90 - 0xE85];
 };
+
+extern float g_fe_406788;               // 0x00406788 (.data, 536.0)
 
 #endif

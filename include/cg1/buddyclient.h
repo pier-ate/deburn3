@@ -39,6 +39,7 @@ void BuddyApiSetProduct(BuddyApiRefT *ref, const char *title, int sku, const cha
 int  BuddyApiConnect(BuddyApiRefT *ref, int addr, int port, const char *user, const char *path); // 0x212FB0
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *ref, const char *name);                               // 0x211580 by name
 BuddyRosterT *BuddyApiGetRoster(BuddyApiRefT *ref, int index);                                 // 0x2115C0 by index (0 past the end)
+int  BuddyApiRosterCount(BuddyApiRefT *ref);                                                    // 0x2115F0
 const char *BuddyRosterName(BuddyRosterT *entry);                                              // 0x211310
 int  BuddyRosterState(BuddyRosterT *entry);                                                    // 0x2113B0
 int  BuddyRosterFlag(BuddyRosterT *entry);                                                     // 0x211320

@@ -30,4 +30,11 @@ public:
     char          m_64[0x6C - 0x64];
 };
 
+// Free helpers of this TU (called by Show, 0xC4AC0).
+// 0xC5A20 (text=ECX, ret 8): copy `text` onto the front-end text heap with title escapes, cut it
+// at the space nearest the middle; *start = the copy, *end = just after its terminator.
+void __stdcall FeSplitTitleText(const unsigned short *text, unsigned short **start, unsigned short **end);
+// 0xC5AC0 (value=EAX): format *value with "%d" and insert it into `fmt`, written to dst.
+void FeFormatByteText(const unsigned char *value, unsigned short *dst, const unsigned short *fmt);
+
 #endif

@@ -7,6 +7,12 @@
 #include "frontend/C_vt_003AB480.h"
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"         // g_feScreenPhase
+#include <stdio.h>
+#include "cg1/unicode.h"
+#include "cg1/wstring.h"
+#include "hud/timerwidget.h"            // FormatTitleText
+
+extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
 // FUNCTION: 0x000c4620 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // NONMATCHING: register allocation; the game zeroes with EDX (and EDI for the pair, through a copy of the item pointer in EBX), reads the layer counter before saving registers and keeps g_feWidgets' old value in EAX. Body, loop shape and stores match.
@@ -45,4 +51,43 @@ void C_vt_003AB480::Slot0(int arg)
         colour.w = g_fe_557A60;
         m_60->colour = colour;
     }
+}
+
+// FUNCTION: 0x000c5a20
+void __stdcall FeSplitTitleText(const unsigned short *text, unsigned short **start, unsigned short **end)
+{
+    int len = 0;
+    while (text[len])
+        len++;
+    int size = len * 2;
+    unsigned short *dst = g_feTextHeap;
+    g_feTextHeap += size;
+    FormatTitleText(dst, text, size, false);
+    unsigned short *p = dst + size / 2;
+    while (*p != ' ' && p != dst)
+        p--;
+    if (p == dst) {
+        p = dst + size / 2;
+        while (*p != ' ' && *p != 0)
+            p++;
+        if (*p != 0)
+            p = dst + size / 2;
+    }
+    *p = 0;
+    *start = dst;
+    *end = p + 1;
+}
+
+// FUNCTION: 0x000c5ac0
+void FeFormatByteText(const unsigned char *value, unsigned short *dst, const unsigned short *fmt)
+{
+    char number[32];
+    struct { UTF16 wide[30]; const UTF16 *extra; } t;
+    t.extra = 0;
+    sprintf(number, "%d", *value);
+    Utf8ToUnicode(number, t.wide, 30);
+    const UTF16 *arg = t.extra;
+    if (!arg)
+        arg = t.wide;
+    WStrFormat(dst, fmt, arg, 0, 0, 0);
 }

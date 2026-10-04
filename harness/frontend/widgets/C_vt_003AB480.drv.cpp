@@ -14,8 +14,16 @@ struct CMgrStub { char pad[0x5AD0]; C_vt_003AB480 w; };
 extern CMgrStub g_mgr480;
 CMgrStub g_mgr480;
 
+unsigned short *g_feTextHeap;
+unsigned short g_txt480[64];
+unsigned char g_byte480;
+unsigned short *g_o480a, *g_o480b;
+void *volatile g_escape480b[] = { &g_feTextHeap, g_txt480, &g_byte480 };
+
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
 {
+    FeSplitTitleText(g_txt480, &g_o480a, &g_o480b);
+    FeFormatByteText(&g_byte480, g_txt480, g_txt480 + 8);
     g_mgr480.w.Init();                  // 0x60A60: lea ecx,[edi+0x5AD0]; call
     w->Slot0(dt);
 }

@@ -3514,3 +3514,11 @@ address,name,kind,convention,confidence,source,notes
 0x000801D0,ShowHintForKind,function,custom kind=ESI,likely,p118_fe,switch 0..4 -> Func_D4700 text id
 0x000800C0,ScreenFinishLoadStep,function,custom screen=EAX,likely,p118_fe,sub-state 0xE: title box + StartLoad + back cue
 0x00080270,HideHintWidget,function,custom no args,likely,p118_fe,if m_w0D80.m_active tail-jmp Release (not decompiled)
+0x000BC490,C_vt_003AB560::Func_BC490,func,member,medium,p119_fe,this=ECX; ret 4; GetBuddyName of the selected list entry inlined
+0x000BC2F0,C_vt_003AB560::Func_BC2F0,func,custom,medium,p119_fe,this=EAX; menu up/down navigation of the buddy list
+0x000BFB50,LookBasis,func,custom,medium,p119_fe,dir=EAX up=ECX slot=EBX; orthonormal basis (row2=dir)
+0x000C5A20,FeSplitTitleText,func,stdcall,medium,p119_fe,text=ECX ret 8; heap copy cut at the space nearest the middle
+0x000C5AC0,FeFormatByteText,func,custom,medium,p119_fe,value=EAX; sprintf %d then WStrFormat
+0x000C14D0,C_vt_003AB4E8::Slot0,func,member,medium,p119_fe,virtual slot 0 (update); arg is float dt bits
+0x002115F0,BuddyApiRosterCount,func,cdecl,medium,p119_fe,buddy library: number of roster entries
+0x00406788,g_fe_406788,data,float,low,p119_fe,.data 536.0 (right edge used by 0xBC3E0)
