@@ -42,6 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
+- **Batches p88_ai, p89_aud and p90_veh** (Sonnet, 6 fresh functions each).
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
 
 ## Next
@@ -169,6 +170,9 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batch p85_aud (Sonnet, 66 calls): 4 of 6.** 0x142890 CAmbientLoop::Release, 0x1CA680 PauseVoices, 0x155630 PickTrackBank and 0x1CA4A0 OpenEngine matched (audioengine 37/44).
+- **Batch p86_veh (Sonnet, 78 calls): 4 of 6.** 0x111680, 0x114E60, 0x119C90 and 0x1203A0 matched (surfaces 11/12, playercarrumble 16/20).
+- **Batch p87_ai (Sonnet, 35 calls): 4 of 6.** 0x174E70, 0x174610, 0x174680 and 0x178830 matched (ai_016 9 → 13/21). The CRoadSeg additions are method declarations only, so no layout change.
 - **The last 3 DRIFTs are cleared, so there are 0 DRIFTs and 0 ERRORs.**
   - harness.py (and its `--score` path) now prefers an exact symbol name over longer names that contain it. That fixed _DirtyMemFree and _DirtyMemAlloc.
   - CLobbyClient slot 17, 0x1BB4B0, got the signature its merge note asked for (`int Vfn17(int, PlayerListCb, void*)`, PlayerListCb = LobbyPlayerListCb), with its driver and lobbystubs.h stand-ins updated.
