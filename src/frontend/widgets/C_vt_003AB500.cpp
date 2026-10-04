@@ -320,6 +320,27 @@ void C_vt_003AB500::SetItemsOfType(int type, float value, int flag)
     }
 }
 
+// FUNCTION: 0x000e78b0 ?Func_E78B0@C_vt_003AB500@@QAE_NH@Z (NONMATCHING all but the last 0xE4BD0 set-up: game loads z (g_fe_57198C) first and stores m_138+1 after pushing it; here the store/inc come before the z load; tried: m_138++, ++m_138, local end/z, m_138=m_138+1)
+bool C_vt_003AB500::Func_E78B0(int mode)
+{
+    Func_E4A30();
+    int n = m_138;
+    Raw<int>(0x200) = mode;
+    m_134 = (mode == 2) + 5;
+    Func_E6F60(mode);
+    Func_E4BD0(m_138, n, 200.0f, 40.0f, g_fe_57198C);
+    n = m_138;
+    Func_E7640(mode);
+    Func_E4BD0(m_138, n, 350.0f, 40.0f, g_fe_5719D4);
+    n = m_138;
+    SetRowType(n, 5, 2);
+    m_items[n].m_00->colour = g_fe_4A3490;
+    Func_E4840(n);
+    m_138++;
+    Func_E4BD0(m_138, n, 340.0f, 0.0f, g_fe_57198C);
+    return true;
+}
+
 // FUNCTION: 0x000e7e40
 void C_vt_003AB500::SetCameraTarget()
 {
@@ -430,4 +451,5 @@ void C_vt_003AB520::Init()
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 float g_fe_571A54;                                       // 0x00571a54
 float g_fe_57198C;                                       // 0x0057198c
+float g_fe_5719D4;                                       // 0x005719d4
 // ==== end datadefs ====

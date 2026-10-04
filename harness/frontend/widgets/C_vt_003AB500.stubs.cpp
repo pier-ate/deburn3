@@ -281,3 +281,20 @@ void C_vt_003AB500::Func_E8BC0(int arg)
     g_stubClob();
     g_stubSink[7] = arg;
 }
+
+// 0xE6F60: this=ECX, mode=EAX; calls out.
+void C_vt_003AB500::Func_E6F60(int mode)
+{
+    g_stubSink[0] = mode;
+    g_stubSink[1] = (int)this;
+    g_stubClob();
+}
+
+// 0xE7640: this=ESI, mode=ECX (shift count); calls out and uses this afterwards.
+void C_vt_003AB500::Func_E7640(int mode)
+{
+    g_stubShift <<= mode;
+    g_stubClob();
+    m_134 = 3;
+    m_138 = 4;
+}

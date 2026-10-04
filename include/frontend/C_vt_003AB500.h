@@ -61,13 +61,15 @@ public:
     void SetRowType(int index, int a, int b);   // 0xE3F20 (this=EDI, index=EDX, ret 8)
     void SetRowText(int index, int slot, const unsigned short *text, float scale, float y);   // 0xE41A0 (this=EDX, index=ECX, scale=XMM2, ret 0xC)
     void SetRowSprite(int index, CFeSpriteDef *spr, int slot, float scale, float offset);     // 0xE4340 (this=EDX, index=ECX, spr=EBX, scale=XMM2, ret 8)
-    void Func_E78B0(int mode);                  // 0xE78B0 (this=ECX, mode=EAX; p23_fe: added)
+    bool Func_E78B0(int mode);                  // 0xE78B0 (this=ECX, mode=EAX; p23_fe: added)
     void Func_E81C0(int count);                 // 0xE81C0 (this=ESI, count=ECX; p126_fe)
     void Func_E7EA0(int arg);                   // 0xE7EA0 (this=EDI, ret 4; not decompiled; p126_fe)
     void Func_E84E0(int arg);                   // 0xE84E0 (this=EDI, ret 4; not decompiled; p126_fe)
     void Func_E8BC0(int arg);                   // 0xE8BC0 (this=EAX, ret 4; not decompiled; p126_fe)
     void Func_E48E0(int index, int icon, int slot, float x);   // 0xE48E0 (this=EDX, index=ECX, icon=EAX, ret 8; p126_fe)
     void Func_E4990(int a, int index, int textIndex, CFeSpriteDef *spr1, CFeSpriteDef *spr2, bool flag1, bool flag2);  // 0xE4990 (a=EAX, this=ECX, index=ESI, ret 0x14; p126_fe)
+    void Func_E6F60(int mode);                  // 0xE6F60 (this=ECX, mode=EAX; p129_hot)
+    void Func_E7640(int mode);                  // 0xE7640 (this=ESI, mode=ECX; p129_hot)
     void Func_E4A30();                          // 0xE4A30 (this=ESI)
     void Func_E5270();                          // 0xE5270 (this=EAX)
     void Func_E4BD0(int end, int begin, float x, float spacing, float z);  // 0xE4BD0 (end=EAX, begin=EDX, this and z on the stack, ret 8)
@@ -90,6 +92,7 @@ int FeTextIdForBit(unsigned bit);            // 0xE6160 (bit=EAX)
 int FeTextIdForFlag(int flag);          // 0xE51F0 (flag=EAX)
 
 extern float g_fe_57198C;                 // 0x0057198C
+extern float g_fe_5719D4;                 // 0x005719D4
 extern float g_fe_571A54;                 // 0x00571A54
 
 #endif

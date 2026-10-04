@@ -18,6 +18,7 @@ public:
     void Func_B0AC0();                  // 0xB0AC0 (this on the stack, ret 4)
     void Func_B0E50();                  // 0xB0E50 (this EAX)
     void Func_B1190();                  // 0xB1190 (this EAX)
+    void Func_B08A0();                  // 0xB08A0 (this EAX; p129_hot)
     void Func_B06F0();                  // 0xB06F0 (this EAX)
     void PollBack();                    // 0xB15A0 (this ESI): waits for the back prompt
 

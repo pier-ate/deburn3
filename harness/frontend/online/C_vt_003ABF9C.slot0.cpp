@@ -10,18 +10,6 @@ static volatile int g_sfSink[16];
 static CVec2 *volatile g_sfAligned;
 #define SF_ALIGNED() CVec2 sf_v(1.0f, 2.0f); g_sfAligned = &sf_v
 
-// 0xB1080: this=EDI (kept); the loop takes ESI.
-void COnlineScreen3ABF9C::Func_B1080()
-{
-    ALIGN_NEED();
-    char *p = (char *)this;
-    g_sfClob();
-    for (int i = 0; i < 4; i++) {
-        g_sfClob();
-        g_sfSink[0] += p[i];
-    }
-    g_sfSink[1] = (int)this;
-}
 // 0xB0D20: this=EAX.
 void COnlineScreen3ABF9C::Func_B0D20() { ALIGN_NEED(); g_sfSink[2] = (int)this; g_sfClob(); }
 // 0xB0AC0: this on the stack, ret 4.

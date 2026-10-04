@@ -13,11 +13,12 @@
 #include "core/textbank.h"
 
 // 0xE78B0: this=ECX, mode=EAX.
-void C_vt_003AB500::Func_E78B0(int mode)
+bool C_vt_003AB500::Func_E78B0(int mode)
 {
     g_ssSink[0] = mode;
     g_ssSink[1] = (int)this;
     g_ssClob();
+    return true;
 }
 
 void C_vt_003ABF4C::Slot1() {}

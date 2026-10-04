@@ -119,8 +119,6 @@ extern "C" __declspec(dllexport) void HarnessPlayerClear(CNetPlayer *p)
 void NetSendHook(const void *buf) { g_sink[7] = *(const char *)buf; }
 void CNetSession::ResetMessages() { g_clob(); g_sink[0] = m_numPlayers; g_sink[7] = m_state0; }
 // 0x1B7240: player=EAX, id=ECX (tail-jumped from 0x1B88F0).
-static void *volatile g_rsA;
-void NetPlayerRemoveSlot(CNetPlayer *player, int id) { g_rsA = player; g_sink[1] = id; g_clob(); }
 PIN_FUNC(PeerMsgSetFlag);
 SNetMsgPair g_pairA;
 void *volatile harness_escape_p83[] = { &g_pairA };

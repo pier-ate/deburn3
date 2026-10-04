@@ -829,6 +829,39 @@ static __forceinline bool HasInSlot(CNetPlayer *player, int state)
     return false;
 }
 
+// FUNCTION: 0x001b7240 ?NetPlayerRemoveSlot@@YAXPAUCNetPlayer@@H@Z (NONMATCHING logic and block order match; register allocation differs: game keeps id=EDI, null=ESI, i=ECX, n loaded into EDX first, ours id=ESI, null=EDI; tried: rotated do-while, hoisted zero local (ptr/int), pointer walk, loop-with-break)
+// Removes the message slot with the given id: resets its out message, moves the last slot into the hole.
+void NetPlayerRemoveSlot(CNetPlayer *player, int id)
+{
+    for (int i = 0; i < player->m_numMsgSlots; i++) {
+        if (player->m_inSlots[i].state != id)
+            continue;
+        CNetMsgHeader *msg = player->m_outSlots[i].msg;
+        if (msg)
+            msg->Reset();
+        if (player->m_numMsgSlots > 1) {
+            player->m_inSlots[i] = player->m_inSlots[player->m_numMsgSlots - 1];
+            player->m_outSlots[i] = player->m_outSlots[player->m_numMsgSlots - 1];
+            player->m_inSlots[player->m_numMsgSlots - 1].state = -1;
+            player->m_inSlots[player->m_numMsgSlots - 1].m_04 = -1;
+            player->m_inSlots[player->m_numMsgSlots - 1].msg = 0;
+            player->m_outSlots[player->m_numMsgSlots - 1].state = -1;
+            player->m_outSlots[player->m_numMsgSlots - 1].m_04 = -1;
+            player->m_outSlots[player->m_numMsgSlots - 1].msg = 0;
+            player->m_numMsgSlots--;
+        } else {
+            player->m_inSlots[i].state = -1;
+            player->m_inSlots[i].m_04 = -1;
+            player->m_inSlots[i].msg = 0;
+            player->m_outSlots[i].state = -1;
+            player->m_outSlots[i].m_04 = -1;
+            player->m_outSlots[i].msg = 0;
+            player->m_numMsgSlots--;
+        }
+        return;
+    }
+}
+
 // FUNCTION: 0x001b7160
 void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
                                 int size, int a, int b, int c)

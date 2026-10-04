@@ -113,9 +113,6 @@ void CSoundBankList::Unload(void *bank)
     g_mpSink = m_pad[2] + a + b;
 }
 
-// 0x1530D0: this=EAX (keeps EAX).
-void CMusicPlayerImpl::Func_1530D0() { g_mpSink = m_54c; g_mpFp(); }
-
 // 0x155C00: this=ESI.
 void CMusicStream::Stop() { g_mpFp(); g_mpSink = m_state; g_mpFp(); g_mpSink = m_flags; }
 
@@ -211,3 +208,12 @@ void CMusicPlayerImpl::Func_152F30()
 static void __fastcall StartSink(int a, void *self) { g_mpSink = a + (int)self; }
 PIN_FUNC(StartSink);
 bool CInput::StartPressed() { StartSink(1, this); g_mpFp(); return g_mpSink != 0; }
+
+// p129_hot: globals read by CMusicPlayerImpl::Func_1530D0 (0x1530D0).
+#include "core/textbank.h"
+#include "render/eatrax.h"
+CTextBank *g_textBank;
+extern "C" char g_eaTraxStorage[0x50];
+char g_eaTraxStorage[0x50];
+#pragma comment(linker, "/alternatename:?g_eaTrax@@3VCEATrax@@A=_g_eaTraxStorage")
+void *volatile harness_escape_ea2[] = { &g_textBank, g_eaTraxStorage };

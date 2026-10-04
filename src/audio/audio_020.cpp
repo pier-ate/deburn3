@@ -18,6 +18,8 @@
 #include "cg1/unicode.h"
 #include "audio/musicpreset.h"
 #include "vehicle/netsnapshot.h"
+#include "render/eatrax.h"
+#include "core/textbank.h"
 
 // TU-local copy of a pooled constant (initialised by 0x2BE780).
 static float kSongSizeScale = 46.439910888671875f;
@@ -35,6 +37,54 @@ struct SMusicSongs
     char  pad558[0x55C - 0x558];
     int   m_bankHigh;                   // +0x55C 1 when the song is past 0x15
 };
+
+#define MP_RAW(T, off) (*(T *)((char *)this + (off)))
+
+// FUNCTION: 0x001530d0 ?Func_1530D0@CMusicPlayerImpl@@QAEXXZ (NONMATCHING switch, states and conventions match; the game loads all three song strings (esi, edi, edx) before storing them into g_eaTrax and loads the flags byte and the constant 1 (ECX) before the `m_54c == 3` branch with both arms storing ECX; ours interleaves load/store with ESI only and uses EDX/imm for 1; tried: store order, string locals, float local, const one, common m_54c store)
+// Advances the stream state machine (m_54c: 1 waiting for the stream to play, 2 show the song
+// text, 4 waiting for the song to run its time, 3/5 reset).
+void CMusicPlayerImpl::Func_1530D0()
+{
+    switch (m_54c) {
+    case 1:
+        if (MP_RAW(CMusicEntry *, 0x540) == 0 || m_565 != 0 || m_streamObj == 0 || m_streamObj->m_state != STREAM_PLAYING)
+            return;
+        m_54c = 2;
+    case 2:
+        if (!(MP_RAW(unsigned char, 0x564) & 8))
+            MP_RAW(int, 0x560) = m_streamObj->m_rate * m_streamObj->m_packetsDone + 5000;
+        {
+            CMusicEntry *entry = MP_RAW(CMusicEntry *, 0x540);
+            const unsigned short *const *strings = g_textBank->strings;
+            g_eaTrax.m_album = (const wchar_t *)strings[entry->artistId];
+            g_eaTrax.m_artist = (const wchar_t *)strings[entry->albumId];
+            g_eaTrax.m_title = (const wchar_t *)strings[entry->titleId];
+            g_eaTrax.m_timer = 5.0f;
+        }
+        m_54c = 4;
+    case 4:
+        if (m_streamObj->m_rate * m_streamObj->m_packetsDone < MP_RAW(int, 0x560))
+            return;
+        m_54c = 5;
+    case 3:
+    case 5:
+        g_eaTrax.m_title = 0;
+        g_eaTrax.m_artist = 0;
+        g_eaTrax.m_album = 0;
+        unsigned char flags = MP_RAW(unsigned char, 0x564);
+        if (m_54c == 3) {
+            flags |= 8;
+            m_565 = 0;
+            MP_RAW(unsigned char, 0x564) = flags;
+            m_54c = 1;
+        } else {
+            flags &= 0xF7;
+            m_565 = 1;
+            MP_RAW(unsigned char, 0x564) = flags;
+            m_54c = 1;
+        }
+    }
+}
 
 // FUNCTION: 0x001537c0
 void CMusicPlayerImpl::Func_1537C0(int song)

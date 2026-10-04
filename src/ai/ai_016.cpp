@@ -37,6 +37,55 @@ void CRoadSeg::Func1746F0(unsigned short node, CVec4 *out)
     *out = Vec4Cross(g_vecUp, v);
 }
 
+// An entry of a track's point list: two indices into the road point table.
+struct SRoadPtPair { unsigned short m_a, m_b; };
+
+// Disabled (not defined) until the convention is solved: defining it replaces the harness stand-in and regresses
+// the matched callers 0x1746F0 and 0x1754B0 (their harness case keeps the stand-in in harness/ai/ai_016.drv.cpp).
+#ifdef B3_ROADSEG_POINT
+// FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z (NONMATCHING body untested against the right convention: game has node=EAX with this and out on the stack (ret 8, and esp,-16 frame), ours gets this=EAX and node on the stack, or everything on the stack (ret 0xc) with CONV_STACK_THIS/CONV_STACK; the old stand-in got node=EAX by storing it first; tried: CONV_STACK_THIS, +CONV_STACK(out), early int copy of node, natural)
+// out = (sum of the four points of the next two entries) - (sum of the four points of this entry
+// and the next); the entries are index pairs into the road point table (g_pickupState[4]).
+void CRoadSeg::Point(unsigned short node, CVec4 *out)
+{
+    CRoadTrack *t = m_track;
+    const SRoadPtPair *pts = (const SRoadPtPair *)t->m_points;
+    unsigned e0, e1, e2, e3;
+    int count = t->m_count;
+    if (node == count - 2) {
+        if (t->m_loops) {
+            e2 = pts[1].m_a;
+            e3 = pts[1].m_b;
+        } else {
+            e2 = pts[count].m_a;
+            e3 = pts[count].m_b;
+        }
+        e0 = pts[node + 2].m_a;
+        e1 = pts[node + 2].m_b;
+    } else if (node == count - 1) {
+        if (t->m_loops) {
+            e0 = pts[1].m_a;
+            e1 = pts[1].m_b;
+            e2 = pts[2].m_a;
+            e3 = pts[2].m_b;
+        } else {
+            e0 = e2 = pts[count].m_a;
+            e1 = e3 = pts[count].m_b;
+        }
+    } else {
+        e0 = pts[node + 2].m_a;
+        e1 = pts[node + 2].m_b;
+        e2 = pts[node + 3].m_a;
+        e3 = pts[node + 3].m_b;
+    }
+    const SRoadPtPair *p = (const SRoadPtPair *)m_track->m_points + node;
+    const CVec4 *T = (const CVec4 *)g_pickupState[4];
+    __m128 lo = _mm_add_ps(_mm_add_ps(_mm_add_ps(T[p[0].m_a].v, T[p[0].m_b].v), T[p[1].m_a].v), T[p[1].m_b].v);
+    __m128 hi = _mm_add_ps(_mm_add_ps(_mm_add_ps(T[e0].v, T[e1].v), T[e2].v), T[e3].v);
+    out->v = _mm_sub_ps(hi, lo);
+}
+#endif
+
 // FUNCTION: 0x00174a50
 // True when node a is ahead of node b along the track (within half its length on a loop).
 bool CRoadSeg::IsBefore(unsigned short a, unsigned short b)

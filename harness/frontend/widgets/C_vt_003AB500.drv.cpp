@@ -33,7 +33,7 @@ CSfxPlayer g_sfx;
 CTexture *g_feTexture464634, *g_feTexture464650;
 CFeUVRect g_feIconUVs[16];
 CRaceState g_raceState;
-void *volatile g_escape500[] = { &g_fe_57198C, &g_fe_571A54, &g_feWidgets, &g_feNextLayer, &g_feScreenPhase, &g_font, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
+void *volatile g_escape500[] = { &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feNextLayer, &g_feScreenPhase, &g_font, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
 
 static void CallerA(int type, float f, int flag)
 {
@@ -76,6 +76,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     FE_ALIGNED_FRAME();
     CallerA(type, f, flag);
     CallerB(type, f, flag);
+    g_w500.Func_E78B0(type);
     CFeFrontEnd *fe = (CFeFrontEnd *)&g_feFade;
     g_feSink[1] = (int)fe->AddTime(f);
     g_feSink[2] = (int)fe->AddMoney(type);

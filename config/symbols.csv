@@ -3606,3 +3606,8 @@ address,name,kind,convention,confidence,source,notes
 0x00013B20,FillInvalidIds,func,"p=eax",likely,src/app/app_001.cpp,matched
 0x00014170,DrawDebugString,func,"text=edx ret 0x10",likely,src/app/app_002.cpp,matched
 0x001C1250,DrawFontString,func,"stdcall ret 0x18 (font,text,a,b,size,pos)",guess,src/app/app_002.cpp,placeholder
+0x000E6F60,C_vt_003AB500::Func_E6F60,func,this=ecx mode=eax,unverified,p129_hot,called by Func_E78B0 (not decompiled)
+0x000E7640,C_vt_003AB500::Func_E7640,func,this=esi mode=ecx,unverified,p129_hot,called by Func_E78B0 (not decompiled)
+0x000B08A0,COnlineScreen3ABF9C::Func_B08A0,func,this=eax,unverified,p129_hot,tail-called by Func_B1080 when MenuAccept (not decompiled)
+0x005719D4,g_fe_5719D4,data,float,low,p129_hot,x position/ spacing z argument of Func_E4BD0 in Func_E78B0
+0x0073A174,g_pickupState[4],data,CVec4 *,low,p129_hot,road point table pointer read by CRoadSeg::Point 0x174740 (already used as g_pickupState[4] in ai_016)
