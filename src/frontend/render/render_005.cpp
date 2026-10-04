@@ -1,6 +1,6 @@
 // render_005 (config/tu_split.csv tu 338, 0xF8480-0xF8F30): front-end text measuring / text sprite set-up.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
-#include "frontend/fetext.h"
+#include "frontend/textsprite.h"
 #include "core/conv.h"
 
 void NullFunction();

@@ -34,7 +34,9 @@ def run_one(src):
     res = {}
     for m in re.finditer(r"^\s+(0x[0-9a-f]+) (\S+): (MATCH|differs|symbol not found|symbol ambiguous.*)$", r.stdout, re.M):
         res[int(m.group(1), 16)] = m.group(3).split(":")[0]
-    err = None if res or r.returncode in (0, 1) else (r.stdout + r.stderr)[-2000:]
+    # harness.py exits 1 both for "some target differs" and for a failed build, so a TU with annotations
+    # but no per-function results is a build failure (it used to show as a silent 0/0: p33_fe broke 5 TUs)
+    err = None if res else (r.stdout + r.stderr)[-2000:]
     return rel, res, err
 
 
@@ -55,7 +57,7 @@ def main():
         for rel, res, err in ex.map(run_one, srcs):
             report[rel] = dict(results={f"{k:#010x}": v for k, v in res.items()}, error=err)
             ok = [va for va, v in res.items() if v == "MATCH"]
-            print(f"{rel:60} {len(ok):4}/{len(res):<4} matched" + (f"  ERROR: {err.splitlines()[-1]}" if err else ""))
+            print(f"{rel:60} {len(ok):4}/{len(res):<4} matched" + (f"  ERROR: {next((l for l in reversed(err.splitlines()) if 'error' in l.lower()), err.strip().splitlines()[-1] if err.strip() else '?')[:160]}" if err else ""))
     # drift: functions annotated as matching (no NONMATCHING note) whose harness result isn't MATCH. They went
     # unnoticed (C_vt_003ABF94: 6 annotated, 1 matching) because nothing compared the two.
     drift = []

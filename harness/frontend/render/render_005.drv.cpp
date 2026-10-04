@@ -1,5 +1,5 @@
 // Harness driver for src/frontend/render/render_005.cpp.
-#include "frontend/fetext.h"
+#include "frontend/textsprite.h"
 
 CFont *g_font;
 static void (*volatile g_clob)();
