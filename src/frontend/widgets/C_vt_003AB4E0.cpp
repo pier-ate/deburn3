@@ -7,6 +7,9 @@
 #include "assets/idlist.h"
 #include "camera/cartables.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"      // g_vehicleUnlocked
+#include "core/maths.h"
+#include "frontend/felobby.h"
+#include "frontend/C_vt_003AB4E8.h"        // g_feShowCars
 
 // FUNCTION: 0x000bcef0
 int FeLobbyPageTextId(int page)
@@ -124,4 +127,83 @@ unsigned char C_vt_003AB4E0::EntryFlag(int index)
     if (m_234 == 4 && (m_state == 3 || m_state == 4))
         return m_entriesB[index].flag;
     return m_entriesA[index].flag;
+}
+
+// The lobby player of the car shown at the lobby cursor (raw: the showroom car's +0x50 holds an
+// object whose +0x60 is the player).
+static __forceinline CFeLobbyPlayer *FeCursorPlayer(int cursor)
+{
+    char *car = (char *)&g_feShowCars[cursor];
+    return *(CFeLobbyPlayer **)(*(char **)(car + 0x50) + 0x60);
+}
+
+// FUNCTION: 0x000bdf90
+// True when a cursor is set and its player has more than one variant (count capped at 6).
+bool FeLobbyCursorHasVariants()
+{
+    int cursor = g_feLobbyCursor;
+    if (cursor == -1)
+        return false;
+    int count = FeCursorPlayer(cursor)->count;
+    if (Min(count, 6) > 1)
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x000be070
+// Start paging forward (state 3) when allowed.
+void C_vt_003AB4E0::BeginPageForward()
+{
+    if (CanPageForward()) {
+        Raw<int>(0x254) = m_page;
+        m_page = m_page + 1;
+        m_prevPos = m_pos;
+        m_pos = 0;
+        Func_BE250(this);
+        Func_BD9C0();
+        Func_BCBA0(this);
+        m_state = 3;
+        m_stateTime = 0.0f;
+    }
+}
+
+// FUNCTION: 0x000be0d0
+// Start paging back (state 4) in paged mode while idle and past the first page.
+void C_vt_003AB4E0::BeginPageBack()
+{
+    if (m_mode == 9 && m_state == 0 && m_page > 0) {
+        Raw<int>(0x254) = m_page;
+        m_page = m_page - 1;
+        m_prevPos = m_pos;
+        m_pos = 0;
+        Func_BE250(this);
+        Func_BD9C0();
+        Func_BCBA0(this);
+        m_state = 4;
+        m_stateTime = 0.0f;
+    }
+}
+
+// FUNCTION: 0x000be140
+// Steps the selected slot to its next variant, wrapping at the cursor player's variant count.
+void CFeLobby::NextVariant()
+{
+    int count = FeCursorPlayer(g_feLobbyCursor)->count;
+    SetVariant((m_entries[m_selected].index + 1) % Min(count, 6));
+}
+
+// FUNCTION: 0x000bea70
+// The car id of a slot (0 when out of range); the in-race states use the second group.
+unsigned __int64 CFeLobby::SlotCar(int slot)
+{
+    if (m_234 == 4 && (m_state == 3 || m_state == 4)) {
+        if (slot >= *(int *)((char *)this + 0x24C))
+            return 0;
+        const signed char *row = (const signed char *)this + slot * 12;
+        return g_vehicleList.GetNthOfClass(row[0x101], row[0x100]);
+    }
+    if (slot >= *(int *)((char *)this + 0x248))
+        return 0;
+    const signed char *row = (const signed char *)this + slot * 12;
+    return g_vehicleList.GetNthOfClass(row[0x11], row[0x10]);
 }

@@ -11,6 +11,7 @@ public:
     void Slot0(int arg);                // 0xB89E0 (arg is really the float frame time)
     void Release();                     // 0xB8A10
     void Layout();                      // 0xB9180 (this=EDI)
+    void Init();                        // 0xB95B0 (this=EAX; p120_fe)
 
     char  m_0C[0x70 - 0x0C];
     float m_time;                       // +0x70

@@ -18,6 +18,9 @@ public:
     bool CanStepBack();                 // 0xBDEF0 (this=EAX)
     bool CanPageBack();                 // 0xBDF60 (this=EAX)
     void BeginStepBack();               // 0xBE030 (this=EAX)
+    void BeginPageForward();            // 0xBE070 (this=EAX; p120_fe)
+    void BeginPageBack();               // 0xBE0D0 (this=EAX; p120_fe)
+    void Func_BD9C0();                  // 0xBD9C0 (this=EBX; not yet decompiled)
     void BeginStepForward();            // 0xBDFF0 (this=EAX; not decompiled: the forward counterpart of BeginStepBack)
     bool CanPageForward();              // 0xBDF10 (this=EAX)
     unsigned char EntryFlag(int index); // 0xBEAE0 (this=EAX, index=EDX)
@@ -41,6 +44,9 @@ public:
 
 
 #include "cg1/cgsid.h"
+void __stdcall Func_BE250(C_vt_003AB4E0 *w);        // 0xBE250 (ret 4; not yet decompiled)
+void __stdcall Func_BCBA0(C_vt_003AB4E0 *w);        // 0xBCBA0 (ret 4; not yet decompiled)
+bool FeLobbyCursorHasVariants();                    // 0xBDF90 (p120_fe)
 int  FeLobbyPageTextId(int page);                   // 0xBCEF0 (page=EAX): text id of the page title
 bool __stdcall FeVehicleAvailable(CgsID id);        // 0xBD580 (ret 8): enabled, in the vehicle list and unlocked
 #endif

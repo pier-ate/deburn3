@@ -24,4 +24,5 @@ C_vt_003AB478 g_w478;
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
 {
     w->Slot0(dt);
+    g_w478.Init();
 }

@@ -3496,3 +3496,14 @@ address,name,kind,convention,confidence,source,notes
 0x000CD780,FeVec4Equal,func,custom(eax,ecx),high,p117_fe,b-a all zero (inline asm)
 0x00079360,C_vt_003AC0F8::Func_79360,func,custom(this=edi),low,p117_fe,callee of slot0 (not decompiled)
 0x00079590,C_vt_003AC0F8::Func_79590,func,stdcall(this),low,p117_fe,callee of slot0 (not decompiled)
+0x00061570,FindLoadScreenRacerInfo,function,custom,medium,p120_fe,racer-info block of the racer with the smallest timer
+0x00060EE0,Func_60EE0,function,custom(eax=block),medium,p120_fe,load screen block config
+0x000BDF90,FeLobbyCursorHasVariants,function,custom,medium,p120_fe,min(count,6)>1 of cursor player
+0x000BE070,C_vt_003AB4E0::BeginPageForward,function,custom(eax=this),medium,p120_fe,
+0x000BE0D0,C_vt_003AB4E0::BeginPageBack,function,custom(eax=this),medium,p120_fe,
+0x000BE140,CFeLobby::NextVariant,function,custom(ecx=this),medium,p120_fe,
+0x000B95B0,C_vt_003AB478::Init,function,custom(eax=this),medium,p120_fe,NONMATCHING scheduling
+0x000BE1B0,CFeLobby::SetVariant,function,thiscall(ecx=this ret 4),medium,p120_fe,not decompiled
+0x000BD9C0,C_vt_003AB4E0::Func_BD9C0,function,custom(ebx=this),low,p120_fe,not decompiled
+0x000BE250,Func_BE250,function,stdcall(ret 4),low,p120_fe,not decompiled
+0x000BCBA0,Func_BCBA0,function,stdcall(ret 4; and esp -16),low,p120_fe,not decompiled

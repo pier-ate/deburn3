@@ -11,6 +11,7 @@
 #include "audio/sfxplayer.h"
 #include "frontend/fecommon.h"
 #include "frontend/C_vt_003AB4E0.h"
+#include "frontend/C_vt_003AB4E8.h"
 #include "../../../src/frontend/widgets/C_vt_003AB4E0.cpp"
 
 extern "C" char g_screenMgrStorage[0xDD70];
@@ -222,3 +223,12 @@ bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
 int FindCarIndex(CgsID id) { g_ac03cFp(); return (int)id; }
 bool CIdList::IsEnabled(CgsID id) { g_ac03cSink = (int)id + (int)this; g_ac03cFp(); return g_ac03cSink != 0; }
 bool CIdList::Contains(CgsID id) { g_ac03cSink = (int)id - (int)this; g_ac03cFp(); return g_ac03cSink != 0; }
+
+// p120_fe: externals of the lobby page/slot functions (never called by this TU).
+signed char g_feLobbyCursor;
+CFeShowCar g_feShowCars[5];
+void __stdcall Func_BE250(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
+void __stdcall Func_BCBA0(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w + 1; g_ac03cFp(); }
+void C_vt_003AB4E0::Func_BD9C0() { g_ac03cFp(); g_ac03cSink = (int)this; }
+void CFeLobby::SetVariant(char v) { g_ac03cSink = v; g_ac03cFp(); }
+CgsID CIdList::GetNthOfClass(int cls, int n) { g_ac03cSink = cls * n; g_ac03cFp(); return g_ac03cSink; }

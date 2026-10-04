@@ -1,0 +1,62 @@
+// Stand-ins for src/frontend/widgets/C_vt_003AB4E0.cpp's page/slot functions (p120_fe): the
+// not-yet-decompiled callees 0xBE250, 0xBD9C0, 0xBCBA0, 0xBE1B0 and the vehicle list's 0x157440.
+#include "frontend/C_vt_003AB4E0.h"
+#include "frontend/felobby.h"
+#include "assets/idlist.h"
+#include "common/conv.h"
+#include "core/vec4.h"
+static void (*volatile g_clobP)();
+static volatile int g_sinkP[16];
+static int g_arrP[8];
+static int g_nP;
+
+// 0xBE250: no register inputs, the widget on the stack (ret 4); calls out.
+void __stdcall Func_BE250(C_vt_003AB4E0 *w)
+{
+    CONV_STACK(w);
+    g_sinkP[0] = (int)w;
+    g_clobP();
+}
+
+// 0xBCBA0: the widget on the stack (ret 4); an aligned (and esp,-16) frame.
+void __stdcall Func_BCBA0(C_vt_003AB4E0 *w)
+{
+    CONV_STACK(w);
+    CVec4 v;
+    g_sinkP[1] = (int)&v;
+    g_sinkP[2] = (int)w;
+    g_clobP();
+}
+
+// 0xBD9C0: this=EBX (kept); a loop that calls out.
+void C_vt_003AB4E0::Func_BD9C0()
+{
+    g_clobP();
+    int *p = g_arrP;
+    for (int n = g_nP; n; n--, p++) {
+        g_clobP();
+        *p = n;
+    }
+    g_sinkP[3] = (int)this;
+    g_sinkP[4] = ((int *)this)[1];
+}
+
+// 0xBE1B0: this=ECX, the variant byte on the stack (ret 4).
+void CFeLobby::SetVariant(char variant)
+{
+    CONV_STACK(variant);
+    g_sinkP[5] <<= (int)this;
+    g_sinkP[6] = variant;
+    g_clobP();
+}
+
+// 0x157440: this, cls and n on the stack (ret 0xC), returns EDX:EAX.
+CgsID CIdList::GetNthOfClass(int cls, int n)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(cls);
+    CONV_STACK(n);
+    g_sinkP[7] = cls + n;
+    g_clobP();
+    return ((CgsID)g_sinkP[8] << 32) | (unsigned)g_sinkP[9];
+}

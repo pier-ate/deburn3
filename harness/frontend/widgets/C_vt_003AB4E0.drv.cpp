@@ -7,6 +7,8 @@
 #include "assets/idlist.h"
 #include "camera/cartables.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"
+#include "frontend/felobby.h"
+#include "frontend/C_vt_003AB4E8.h"
 // 0x1571C0 / 0x1575A0: the real bodies.
 bool CIdList::Contains(CgsID id)
 {
@@ -37,7 +39,10 @@ int FindCarIndex(CgsID id)
     }
     return -1;
 }
-void *volatile g_escape4E0[] = { &g_vehicleList, g_vehicleUnlocked };
+CFeLobby g_feLobby;                     // 0x005560F0
+signed char g_feLobbyCursor;            // 0x0055609E
+CFeShowCar g_feShowCars[5];             // 0x0073F190
+void *volatile g_escape4E0[] = { &g_vehicleList, g_vehicleUnlocked, &g_feLobby, &g_feLobbyCursor, g_feShowCars };
 
 int g_feScreenPhase;
 
@@ -58,5 +63,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     r += FeLobbyPageTextId(dt);
     CgsID id = ((CgsID)r << 32) | (unsigned)dt;
     if (FeVehicleAvailable(id)) r += 16;
+    x->BeginPageForward();              // 0x71E40: eax = 0x5560F0
+    x->BeginPageBack();
+    if (FeLobbyCursorHasVariants()) r += 32;
+    g_feLobby.NextVariant();
+    r += (int)g_feLobby.SlotCar(dt);
     return r + x->EntryFlag(dt);
 }

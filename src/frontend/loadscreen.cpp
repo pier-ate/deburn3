@@ -8,6 +8,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/fetext.h"
+#include "game/racers.h"
 #include <string.h>
 
 // FUNCTION: 0x00061e00 (NONMATCHING instruction scheduling only: orig stores m_dirty between the arg pushes and loads g_profile after it; tried: local profile before/after the store, direct g_profile reads, stdcall + CONV_STACK)
@@ -193,4 +194,50 @@ void CFeFade::Reset()
     CFeStringPool *pool = (CFeStringPool *)(self + 0x1F8);
     pool->m_next = pool->m_buf;
     memset(pool->m_buf, 0, sizeof(pool->m_buf));
+}
+
+// FUNCTION: 0x00061570
+// The racer-info block (racer+0x1984) of the racer with the smallest timer (racer+0x16DC) among
+// those with a non-null +0x16D8 and the flag at +0x1772; racer 0's when none qualifies.
+void *FindLoadScreenRacerInfo()
+{
+    char *found = (char *)g_raceState.racers[0];
+    float best = 3.4028235e+38f;
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        char *r = (char *)g_raceState.racers[i];
+        if (*(int *)(r + 0x16D8) != 0 && *(bool *)(r + 0x1772) && best > *(float *)(r + 0x16DC)) {
+            best = *(float *)(r + 0x16DC);
+            found = r;
+        }
+    }
+    return found + 0x1984;
+}
+
+// FUNCTION: 0x00060ee0
+// Fixed layout values, and (when flagged) the mode pair chosen by the mode at g_raceState+0x1794.
+void Func_60EE0(CLoadScreenBlock *block)
+{
+    block->m_D4 = true;
+    block->m_1C = 0x10;
+    block->m_20 = 0x200;
+    block->m_14 = 0x9B4;
+    if (block->m_D0) {
+        switch (*(int *)((char *)&g_raceState + 0x1794)) {
+        case 0:
+            block->m_0C = 3;
+            block->m_C4 = 2;
+            break;
+        case 1:
+            block->m_0C = 2;
+            block->m_C4 = 1;
+            break;
+        case 2:
+            block->m_0C = 1;
+            block->m_C4 = 0;
+            break;
+        default:
+            block->m_0C = 4;
+            break;
+        }
+    }
 }

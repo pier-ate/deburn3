@@ -65,4 +65,24 @@ int NextList6(CFrontEndRequest *req, bool plain, int cur);         // 0x62970
 int NextList4(CFrontEndRequest *req, bool plain, int cur);         // 0x629C0
 int NextList5(CFrontEndRequest *req, bool plain, int cur);         // 0x62A10
 
+// The block 0x60EE0 configures (this=EAX; p120_fe, placeholder layout).
+struct CLoadScreenBlock
+{
+    char pad00[0x0C];
+    int  m_0C;                          // +0x0C
+    char pad10[4];
+    int  m_14;                          // +0x14
+    char pad18[4];
+    int  m_1C;                          // +0x1C
+    int  m_20;                          // +0x20
+    char pad24[0xC4 - 0x24];
+    int  m_C4;                          // +0xC4
+    char padC8[0xD0 - 0xC8];
+    bool m_D0;                          // +0xD0
+    char padD1[3];
+    bool m_D4;                          // +0xD4
+};
+void Func_60EE0(CLoadScreenBlock *block);                           // 0x60EE0 (block=EAX)
+void *FindLoadScreenRacerInfo();                                    // 0x61570
+
 #endif

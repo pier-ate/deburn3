@@ -43,6 +43,10 @@ struct CFeLobby
     int SlotIndex(int slot);
     // 0xBEA70 (this=ECX, slot=EAX; p19_fe, placeholder name): the car id of a slot (0 when out of range).
     unsigned __int64 SlotCar(int slot);
+    // 0xBE140 (this=ECX; p120_fe, placeholder name): the selected slot's variant + 1 modulo its player's count (max 6).
+    void NextVariant();
+    // 0xBE1B0 (this=ECX, ret 4; not yet decompiled): stores the selected slot's variant.
+    void SetVariant(char variant);
 };
 
 extern CFeLobby g_feLobby;              // 0x005560F0

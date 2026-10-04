@@ -6,6 +6,7 @@
 #include "core/conv.h"
 #include "../common/pin.h"
 #include "frontend/screenmgr.h"
+#include "game/racers.h"
 
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 SProfileRecord  *g_profile;             // 0x0044CFBC
@@ -17,6 +18,8 @@ bool g_hudPlainMode;                    // 0x004A1D44 (byte read by the list cal
 int  g_delta;                           // 0x0073B938
 SCarSlotTextures g_slots;               // 0x00464018
 
+CRaceState g_raceState;                 // 0x0073A184
+CLoadScreenBlock g_lsBlock;
 CFeFade g_feFade;
 static void (*volatile g_ldClob)();
 static void *volatile g_ldSink;
@@ -43,7 +46,7 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *req)
     g_ldClob();
 }
 
-void *volatile g_ldEscape[] = { &g_feFade, &g_frontEndRequest, &g_slots, &g_feTextures, &g_hudTextures };
+void *volatile g_ldEscape[] = { &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_lsBlock, &g_feTextures, &g_hudTextures };
 PIN_FUNC(LoadHudSlotTextures);
 extern const UTF16 *g_text;
 const UTF16 *g_text;
@@ -64,4 +67,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     LoadFeSlotTextures(&g_slots);
     LoadHudSlotTextures(&g_slots);
     g_feFade.Reset();
+    g_ldSink = FindLoadScreenRacerInfo();
+    Func_60EE0(&g_lsBlock);
 }
