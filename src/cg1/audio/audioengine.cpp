@@ -1280,3 +1280,211 @@ void CStreamVoice::Func_1CBBC0(unsigned remaining, int value)
     r.count = remaining;
     RwStreamRequest(handle, &req);
 }
+
+// ---- p109_aud ----
+// The stream voice as 0x1CB5B0 / 0x1CB6C0 / 0x1CB7E0 see it.
+struct SStreamVoiceFile
+{
+    char path[0x100];                   // +0x000 file name (path separators as backslashes)
+    void *self;                         // +0x100
+    int  m104, m108, m10c, m110, m114, m118, m11c, m120, m124, m128, m12c;
+    int  m130, m134, m138;
+    char pad13c[0x164 - 0x13C];
+    struct SOwner { char pad00[0x54]; float level; } *owner;   // +0x164
+    float fade;                         // +0x168
+    int  handle;                        // +0x16C
+    int  state;                         // +0x170
+    char pad174[0x190 - 0x174];
+    int  m190;                          // +0x190
+    char m194;                          // +0x194 stream opened
+    char m195;
+    char m196;
+};
+
+// FUNCTION: 0x001cb5b0 (NONMATCHING only the order of the three loads/stores from +0x130..+0x138 into +0x114/+0x118/+0x11c (game: loads 138,134,130; stores 11c first, 114 after the self store, 118 late); tried: source orders ascending, descending, game order, temporaries)
+bool CStreamVoice::Func_1CB5B0(const char *path, int b)
+{
+    SStreamVoiceFile *v = (SStreamVoiceFile *)this;
+    m_195 = 0;
+    m_196 = 0;
+    m_18C = 0;
+    flags18D = 0;
+    int st = RwStreamGetState(handle);
+    if (!v->m194) {
+        if (st != 9)
+            return false;
+        strncpy(v->path, path, 0x100);
+        for (char *p = v->path; *p; p++) {
+            if (*p == '/')
+                *p = '\\';
+        }
+        v->m11c = v->m138;
+        v->m118 = v->m130;
+        v->m114 = v->m134;
+        v->self = v;
+        v->m104 = 1;
+        v->m10c = 0;
+        v->m110 = 0;
+        v->m108 = 0;
+        v->m120 = 0;
+        v->m128 = b;
+        v->m12c = 0;
+        v->m124 = 1;
+        Rw1F9350(handle, (int)&v->self);
+        state = 1;
+        v->m194 = 1;
+    }
+    return st == 3;
+}
+
+// FUNCTION: 0x001cb6c0
+bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
+{
+    SStreamVoiceFile *v = (SStreamVoiceFile *)this;
+    m_195 = 0;
+    m_196 = 0;
+    v->fade = -1.0f;
+    if (!v->m194) {
+        Func_1CB5B0(path, b);
+        return false;
+    }
+    switch (RwStreamGetState(handle)) {
+    case 6:
+        RwStreamSetState(handle, 1);
+        state = 1;
+        return false;
+    case 5: {
+        SRwStreamQuery q;
+        state = 2;
+        Func_1CBB50((float *)&a, &b);
+        q.value = 0;
+        q.mode = 3;
+        q.flag = 1;
+        RwStreamQuery(handle, &q);
+        v->m190 = q.count;
+        Func_1CBD50(c);
+        return true;
+    }
+    case 3:
+        state = 1;
+        Func_1CBBC0(a, c);
+        RwStreamSetState(handle, 3);
+        break;
+    }
+    return false;
+}
+
+// FUNCTION: 0x001cb7e0
+void CStreamVoice::Func_1CB7E0()
+{
+    SStreamVoiceFile *v = (SStreamVoiceFile *)this;
+    if (!v->m194)
+        return;
+    int st = RwStreamGetState(handle);
+    if (st == 9 || st == 2 || st == 0)
+        return;
+    switch (state) {
+    case 1:
+        v->fade = -1.0f;
+        if (st == 5) {
+            state = 2;
+            Func_1CBA60();
+            return;
+        }
+        break;
+    case 8:
+        if (st == 5) {
+            state = 7;
+            Func_1CBA60();
+            return;
+        }
+        break;
+    case 6:
+        if (v->owner) {
+            SRwStreamInfo info;
+            info.mode = 3;
+            info.flag = 1;
+            RwStreamGetInfo(handle, &info);
+            v->owner->level = info.level;
+        }
+    case 5:
+        if (st == 3)
+            state = 4;
+        break;
+    }
+    Func_1CBA60();
+}
+
+// FUNCTION: 0x001cad10
+void CPlayerChannel::Update()
+{
+    if (state != 2) {
+        unsigned char grp = (unsigned char)m30;
+        float vol = g_streamGroupLevels[grp].volume;
+        float master = g_streamGroupLevels[grp].master;
+        if (flags & 0x10) {
+            RwSoundSetFrequency((int)handleA, master * pitch);
+            if (handleB)
+                RwSoundSetFrequency((int)handleB, master * pitch);
+        } else {
+            RwSoundSetFrequency((int)handleA, g_streamBaseVolume * master * pitch);
+            if (handleB)
+                RwSoundSetFrequency((int)handleB, g_streamBaseVolume * master * pitch);
+        }
+        float g = gain;
+        if (!((unsigned char *)this)[0x33])
+            g = gain * g_audio4A1EF0;
+        g = g * vol;
+        if (g < 0.0f)
+            g = 0.0f;
+        else if (g > 1.0f)
+            g = 1.0f;
+        RwDspSetValueF((int)handleA, g);
+        if (handleB)
+            RwDspSetValueF((int)handleB, g);
+    }
+    PoolStreamUpdate((CPoolStream *)this);
+}
+
+// FUNCTION: 0x001cc2c0 (NONMATCHING only the XMM homes of the pooled floats: game loads 1.0 into XMM1 and zero into XMM0 first and loads 22000 into XMM1 later; ours puts 1.0 in XMM0, 22000 in XMM1 and zero last; tried: store orders, zero local, 22000 first)
+void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg)
+{
+    struct SRaw
+    {
+        char  b00;
+        char  pad01[3];
+        int   h04, h08, h0c, m10, m14, m18;
+        float f1c, f20, f24, f28;
+        char  pad2c[0x30 - 0x2C];
+        float f30;
+        char  b34, b35, b36, b37, b38, b39, b3a, b3b, b3c, b3d;
+    };
+    SRaw *v = (SRaw *)voice;
+    float zero = 0.0f;
+    v->f1c = 1.0f;
+    v->m10 = 0;
+    v->b34 = 0;
+    v->m14 = 0;
+    v->m18 = 0;
+    v->b35 = 0;
+    v->b36 = 0;
+    v->f30 = zero;
+    v->f20 = 22000.0f;
+    v->f24 = zero;
+    v->f28 = zero;
+    v->b37 = 0;
+    v->h0c = Rw1FAFA0(0, 0, 0, 0, 0);
+    v->h04 = Rw1F6370(1, 7);
+    v->b38 = (char)Rw1F63B0(v->h04, 0, cfg->m_04);
+    v->b39 = (char)Rw1F63B0(v->h04, 0, cfg->m_08);
+    v->b3a = (char)Rw1F63B0(v->h04, 0, cfg->m_14);
+    v->b3b = (char)Rw1F63B0(v->h04, 0, cfg->m_18);
+    v->b3c = (char)Rw1F63B0(v->h04, 0, cfg->m_0c);
+    v->b3d = (char)Rw1F63B0(v->h04, 0, cfg->m_10);
+    Rw1F63B0(v->h04, 0, 8);
+    v->h08 = Rw1F5AA0(v->h04);
+    if (cfg->m_1c)
+        Rw1FB1A0(v->h0c, v->h08);
+    ((CVoice *)voice)->SetMixLevels(1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0);
+    v->b00 = 0;
+}

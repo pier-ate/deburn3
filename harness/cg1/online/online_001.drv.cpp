@@ -248,3 +248,15 @@ extern "C" __declspec(dllexport) bool HarnessLinkConfig(CXNetLink *link, const c
 {
     return link->Func_1B6750(passcode);
 }
+
+// 0xB3744 (0xB36E0): `push esi; push g_xnetLink; call`.
+extern "C" __declspec(dllexport) int HarnessLinkSelect(CXNetLink *link, const char *name)
+{
+    return link->Func_1B6640(name);
+}
+
+// 0x1B79AB (CNetSession::Func_1B7460): `lea esi,[edi+0x4e0]; call`.
+extern "C" __declspec(dllexport) void HarnessLinkInit(char *obj)
+{
+    ((SPeerLink *)(obj + 0x4e0))->Init();
+}

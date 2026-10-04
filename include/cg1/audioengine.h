@@ -232,6 +232,7 @@ struct CPlayerChannel
     char          pad32[2];
 
     void Init(int p, const unsigned char *obj, int mode);   // 0x001CA790 (this=EAX, obj=EDI, ret 8)
+    void Update();                                          // 0x001CAD10 (this=EAX): per-frame levels (p109_aud)
 };
 
 // 0x001CA820 (obj=EAX, five stack arguments, cdecl; not decompiled): reads one layer of the
@@ -257,5 +258,23 @@ extern "C" int  Rw1FA7D0(int dst, int size);                           // 0x001F
 struct SStreamGroupLevel { float master; float volume; };
 extern SStreamGroupLevel g_streamGroupLevels[];                        // 0x004A1BE8 (volume overlaps g_streamGroupVolumes[].m_volume)
 extern float g_streamBaseVolume;                                       // 0x004A1EEC (stream volume when flag 0x10 of +0x18D is clear)
+
+
+// ---- p109_aud additions (names are placeholders) ----
+extern "C" void RwSoundSetFrequency(int handle, float hz);       // 0x0020BC80 (outside LTCG)
+extern "C" void RwDspSetValueF(int handle, float value);         // 0x0020BCB0 (same function as RwDspSetValue, float argument)
+extern "C" int  Rw1FAFA0(int a, int b, int c, int d, int e);     // 0x001FAFA0
+extern "C" int  Rw1F6370(int a, int b);                          // 0x001F6370
+extern "C" int  Rw1F63B0(int obj, int a, int b);                 // 0x001F63B0 (result stored as a byte)
+extern "C" int  Rw1F5AA0(int obj);                               // 0x001F5AA0
+extern "C" void Rw1FB1A0(int a, int b);                          // 0x001FB1A0
+// Init block read by 0x1CC2C0 (a stack copy built by the caller at 0x1CD200).
+struct SVoiceInitCfg
+{
+    int  m_00;
+    int  m_04, m_08, m_0c, m_10, m_14, m_18;   // +0x04 .. +0x18
+    bool m_1c;                                 // +0x1C
+};
+void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg);   // 0x001CC2C0 (voice=EAX, cfg=EDI)
 
 #endif

@@ -48,6 +48,7 @@ PIN_FUNC(RwStreamSetState);
 PIN_FUNC(FindListener);
 // p96_aud: out-of-LTCG stream calls (0x1CBA60 / 0x1CBBC0 now live in src).
 float g_streamBaseVolume = 1.0f;
+float g_audio4A1EF0 = 0.5f;
 SStreamGroupVolume g_streamGroupVolumes[4];
 SStreamGroupLevel g_streamGroupLevels[4];
 extern "C" void RwStreamSetVoiceLevel(int h, SRwVoiceLevel *q) { g_cs3 = h; g_esc = q; g_fp(); }
@@ -178,6 +179,23 @@ CFeStreamBuffer g_fbuf;
 void *volatile harness_escape2[] = {&g_bank, &g_hooks, &g_memHookOwner, &g_onlineFree, &g_mgr, &g_voice2, &g_fbuf};
 
 
+// --- p109_aud stand-ins ---
+static int g_cs11;
+extern "C" void RwSoundSetFrequency(int h, float hz) { g_cs11 = h; g_cs11 = (int)hz; g_fp(); }
+extern "C" void RwDspSetValueF(int h, float v) { g_cs11 = h + (int)v; g_fp(); }
+extern "C" int Rw1FAFA0(int a, int b, int c, int d, int e) { g_cs11 = a + b + c + d + e; g_fp(); return g_cs11; }
+extern "C" int Rw1F6370(int a, int b) { g_cs11 = a + b; g_fp(); return g_cs11; }
+extern "C" int Rw1F63B0(int o, int a, int b) { g_cs11 = o + a + b; g_fp(); return g_cs11; }
+extern "C" int Rw1F5AA0(int o) { g_cs11 = o; g_fp(); return g_cs11; }
+extern "C" void Rw1FB1A0(int a, int b) { g_cs11 = a - b; g_fp(); }
+extern "C" char *strncpy(char *d, const char *s, size_t n) { g_esc = d; g_esc = (void *)s; g_fp(); d[0] = s[n]; return d; }
+PIN_FUNC(strncpy);
+PIN_FUNC(RwSoundSetFrequency); PIN_FUNC(RwDspSetValueF); PIN_FUNC(Rw1FAFA0); PIN_FUNC(Rw1F6370);
+PIN_FUNC(Rw1F63B0); PIN_FUNC(Rw1F5AA0); PIN_FUNC(Rw1FB1A0);
+CPlayerChannel g_chan;
+CPoolVoice g_poolv;
+void *volatile harness_escape3[] = {&g_chan, &g_poolv};
+
 // --- p21_aud stand-ins ---
 #include "cg1/memstream.h"
 static int g_cs10;
@@ -185,12 +203,6 @@ static float g_mix[4];
 extern "C" void Rw20C2D0(void *obj, int arg) { g_esc = obj; g_cs10 = arg; g_fp(); }
 extern "C" void Rw1F9350(int handle, int arg) { g_cs10 = handle + arg; g_fp(); }
 PIN_FUNC(Rw20C2D0); PIN_FUNC(Rw1F9350);
-// 0x1CB7E0: this=EAX.
-void CStreamVoice::Func_1CB7E0()
-{
-    g_cs10 = *((char *)this + 0x194);
-    g_fp();
-}
 // 0x1CE0B0 (this=EBX) / 0x1CE1B0 (this=EBX, ret 4).
 void CAudioStreamPool::Update()
 {
@@ -218,24 +230,14 @@ void CAudioStream::SetPaused(bool pause)
     m_flags &= ~1;
 }
 // 0x1CD620: this=EDI, b=XMM0, three stack args, ret 0xC.
-struct SPlayerChan                      // 0x34 bytes at player+0x2304
-{
-    char          pad[0x20];
-    int           handle;               // +0x20
-    char          pad2[0x2E - 0x24];
-    unsigned char state;                // +0x2E
-    char          pad3[0x34 - 0x2F];
-    void Update();                      // 0x1CAD10 (this=EAX)
-};
-void SPlayerChan::Update() { g_cs10 = handle; g_fp(); handle = 0; }
 void CSoundPlayer::Update(float b, float a, float t, float d)
 {
-    struct View { char pad[0x2304]; SPlayerChan channels[16]; char list[16]; char pad2[0x2884 - 0x2654]; int active; int count; };
+    struct View { char pad[0x2304]; CPlayerChannel channels[16]; char list[16]; char pad2[0x2884 - 0x2654]; int active; int count; };
     View *v = (View *)this;
     g_mix[0] = b;
     g_mix[1] = a;
     v->count = 0;
-    SPlayerChan *c = v->channels;
+    CPlayerChannel *c = v->channels;
     for (unsigned char i = 0; i < 16; i++, c++) {
         c->Update();
         if (c->state == 3) {
@@ -244,7 +246,7 @@ void CSoundPlayer::Update(float b, float a, float t, float d)
             g_cs10 = 0;
             g_fp();
             c->state = 0;
-            c->handle = c->state + c->pad[0];
+            c->handleA = (void *)(c->state + c->m00);
             v->list[v->count] = i;
             v->count++;
         }
@@ -342,6 +344,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 48: g_voice2.Func_1CBA60(); return 0;
     case 49: ((CStreamVoice *)g_mgr)->Func_1CBBC0(a, b); return 0;   // 0x1CB7BA (this=ESI, remaining=EAX, value pushed)
     case 50: return (int)FindListener(&f, (int)out);
+    case 51: return ((CFeStreamVoice *)&g_voice2)->Open((const char *)out, a, b, (int)f);   // 0x1505a (this=EAX, path=ECX, c=EDI, a, b pushed)
+    case 52: g_voice2.Func_1CB7E0(); return 0;
+    case 53: g_chan.Update(); return 0;
+    case 54: InitPoolVoice(&g_poolv, (const SVoiceInitCfg *)out); return 0;   // 0x1CD476 (voice=EAX, cfg=EDI)
     case 18: { char buf[256]; MakeSoundPath("g_crsh04", "sound\\", ".awd", buf, 2); return buf[0]; }
     }
     return 0;

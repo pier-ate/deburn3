@@ -80,6 +80,7 @@ struct SPeerLink
     char         m_AC2;                 // +0xAC2
 
     bool Attach(SPeerOwner *owner, int arg, int unused);    // 0x1B6A20 (this=ECX, owner=EAX, ret 8)
+    void Init();                        // 0x1B6900 (p110; this=ESI): the constructor-style reset of the whole link
     bool Close();                       // 0x1B6A90 (this=ESI)
     bool Open(SPeerOwner *owner, int arg);                  // 0x1B6CD0 (this=ESI, owner=EAX, ret 4)
 };

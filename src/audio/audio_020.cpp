@@ -4,6 +4,8 @@
 #include "core/hconst/h1.h"
 #include "core/hconst/h2.h"
 #include <stdio.h>
+#include <string.h>
+#include "cg1/cgsid.h"
 #include "audio/musicplayerdata.h"
 #include "camera/tracktables.h"
 #include "audio/soundmgr.h"
@@ -203,6 +205,38 @@ struct CSessionInfo                     // g_session as seen by the music code
     virtual int  GetSubKind();          // slot 37 (+0x94)
 };
 struct CSessionView { char pad00[0x1B8]; CSessionInfo *m_info; CSessionRec *m_rec; };   // g_session +0x1B8 / +0x1BC
+
+// FUNCTION: 0x001550b0
+// Builds the bank path "tracks\<id[0..1]>\<id[3..4]>_<id[6]>1\<lang><djrace>.xwb" of a track and returns the
+// two slot ranges (b, a) its banks occupy: kind 0 / flag 0 = {0, 0x16}, kind 0 / flag 1 = {0x1e, 0x26},
+// kind 1 / flag 1 = {0x16, 0x1e}.
+void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind, bool flag)
+{
+    char idstr[CGSID_MAX_CHARS + 1];
+    char buf[0x20];
+    strcpy(buf, "tracks\\");
+    CgsIDToString(track, idstr);
+    strncat(buf, idstr, 2);
+    strcat(buf, "\\");
+    strncat(buf, idstr + 3, 2);
+    strcat(buf, "_");
+    idstr[7] = '1';
+    strncat(buf, idstr + 6, 2);
+    strcat(buf, "\\");
+    sprintf(path, "%s%s%s%s", buf, g_bankLanguage[g_language], g_bankDjRace, g_bankExt);
+    if (kind) {
+        if (flag) {
+            *b = 0x16;
+            *a = 0x1e;
+        } else {
+            *b = 0x1e;
+            *a = 0x26;
+        }
+    } else {
+        *b = 0;
+        *a = 0x16;
+    }
+}
 
 // FUNCTION: 0x001551e0
 // Builds the bank path of the DJ cue for the current kind of event ("djmfo", "djmgp", "djmra", "djmel",

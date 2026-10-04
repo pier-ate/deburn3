@@ -27,6 +27,64 @@ bool SPeerLink::Attach(SPeerOwner *owner, int arg, int unused)
     return Open(m_owner, m_arg);
 }
 
+// A peer slot's three 16-byte endpoint records (at SPeerSlot +0x60/+0x70/+0x80), all "unset".
+struct SPeerEndpoint
+{
+    unsigned char a, b, c;
+    signed char   d;
+    int           e, f;
+    unsigned short g;
+    char          pad[2];
+};
+
+struct SPeerSlotX { char pad[0x60]; SPeerEndpoint ep[3]; };   // a slot's endpoint records
+
+static __forceinline void InitEndpoint(SPeerEndpoint *ep)
+{
+    ep->a = 0;
+    ep->e = -1;
+    ep->f = -1;
+    ep->b = 0xFF;
+    ep->g = 0xFFFF;
+    ep->d = -1;
+    ep->c = 0;
+}
+
+// FUNCTION: 0x001b6900 (NONMATCHING 14 instrs: prologue scheduling only; the game stores 0x524/0x528/0x480 before `push ebx; or ebx,-1` and the other zero stores after the -1 stores, ours hoists all five zero stores up; tried: ResetAll call vs inline loop (inline needed), endpoint loop vs forceinline x3, slot-view cast, store order, w[] vs members)
+void SPeerLink::Init()
+{
+    int *w = (int *)this;
+    m_owner = 0;
+    m_arg = 0;
+    w[0x480 / 4] = 4;
+    w[0x484 / 4] = -1;
+    w[0x488 / 4] = -1;
+    w[0x48C / 4] = -1;
+    w[0x490 / 4] = -1;
+    m_574 = 0;
+    w[0x578 / 4] = 0;
+    m_58C = 0;
+    w[0x53C / 4] = -1;
+    w[0x540 / 4] = -1;
+    w[0x554 / 4] = -1;
+    w[0x558 / 4] = -1;
+    w[0x56C / 4] = -1;
+    w[0x570 / 4] = -1;
+    w[0x57C / 4] = -1;
+    m_580 = -1.0f;
+    for (int i = 0; i < NET_PEER_SLOTS; i++) {
+        SPeerSlotX *x = (SPeerSlotX *)&table.slots[i];
+        InitEndpoint(&x->ep[0]);
+        InitEndpoint(&x->ep[1]);
+        InitEndpoint(&x->ep[2]);
+    }
+    for (int i = 0; i < NET_PEER_SLOTS; i++)
+        table.slots[i].Reset(-1);
+    m_584 = 0;
+    m_588 = 2;
+    w[0xAC8 / 4] = 0;
+}
+
 // FUNCTION: 0x001b6a90
 bool SPeerLink::Close()
 {
@@ -554,6 +612,26 @@ struct SPlayerInit                              // a free player record; slot 0 
 {
     virtual void Init(int a1, int a2, CNetTransport *transport, int id, int a3);
 };
+
+// FUNCTION: 0x001b6640
+int CXNetLink::Func_1B6640(const char *gamertag)
+{
+    CONV_STACK_THIS();
+    int state = XlUserGetState(m_users);
+    XlUserGetError(m_users, state);
+    for (int i = 0; i < m_numUsers; i++) {
+        if (strcmp(m_userRecords + i * 0x100 + 8, gamertag) == 0) {
+            char buf[0x40];
+            strcpy(m_gamertag, gamertag);
+            buf[0] = 0;
+            TagFieldSetNumber(buf, sizeof(buf), "NETCFG", (int)(m_userRecords + i * 0x100));
+            TagFieldSetString(buf, sizeof(buf), "SERVICEID", "prod");
+            XlUserFn_210A80(m_users, state, buf);
+            return 0;
+        }
+    }
+    return 2;
+}
 
 // FUNCTION: 0x001b6750
 bool CXNetLink::Func_1B6750(const char *passcode)

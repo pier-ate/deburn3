@@ -14,11 +14,11 @@ volatile CgsID g_mpTrack;
 
 CAudioStreamPool g_audioStreamPool;
 CRandom g_rand4A1BE0;
-const char *g_bankDjWww, *g_bankDjGen;
+const char *g_bankDjWww, *g_bankDjGen, *g_bankDjRace;
 const char *g_bankDir, *g_bankExt, *g_bankRegion[3], *g_bankLanguage[9];
 int g_language;
 void *volatile harness_escape_mp[] = {&g_audioStreamPool, &g_rand4A1BE0, &g_bankDir, &g_bankExt,
-    &g_bankRegion, &g_bankLanguage, &g_language, &g_bankDjWww, &g_bankDjGen};
+    &g_bankRegion, &g_bankLanguage, &g_language, &g_bankDjWww, &g_bankDjGen, &g_bankDjRace};
 
 // 0x1CB210: this=ECX, returns AL (a jump-table leaf).
 bool CSoundHandle::IsActive() { bool r = ((char *)this)[0x2e] != 0; g_mpFp(); return r; }
@@ -154,29 +154,6 @@ int CMusicPlayer::NextSong()
     int r = *(int *)((char *)this + 0x548);
     g_mpFp();
     return r + g_mpSink;
-}
-
-// 0x1550B0: b=EBX, a=ESI (both used twice after a call), four stack dwords + the track, ret 0x14.
-void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, int kind, int flag)
-{
-    CONV_STACK(track);
-    CONV_STACK(path);
-    CONV_STACK(kind);
-    CONV_STACK(flag);
-    g_mpEscape = path;
-    g_mpSink = (int)track + kind + flag;
-    int c = g_mpA;
-    g_mpFp();
-    *b = g_mpSink;
-    *a = g_mpSink + c;
-    g_mpFp();
-    *a += 2;
-    g_mpSink = *a + c;
-    g_mpFp();
-    *a += c;
-    g_mpSink = *a + c;
-    *a += 1;
-    *b += 1;
 }
 
 // 0xE2780: this=EAX, returns the CgsID in EDX:EAX.

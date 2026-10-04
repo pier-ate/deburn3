@@ -39,7 +39,7 @@ void __stdcall BuildTrackBankPath(CgsID track, char *path);
 class CMusicPlayerImpl;
 
 // 0x001550B0 (not decompiled; ret 0x14): loads the track's bank; `b` arrives in EBX and `a` in ESI.
-void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, int kind, int flag);
+void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind, bool flag);
 
 // 0x001551E0 (ret 4, not decompiled): builds the path of the track bank of the current event into `path`.
 void __stdcall Func_1551E0(char *path);
@@ -66,6 +66,7 @@ extern const char *g_bankDir;               // 0x003EC8D8 "tracks\"
 extern const char *g_bankExt;               // 0x003EC8E8 ".xwb"
 extern const char *g_bankDjWww;             // 0x003EC8DC "djwww" (p96_aud)
 extern const char *g_bankDjGen;             // 0x003EC8E0 "djgen" (p96_aud)
+extern const char *g_bankDjRace;            // 0x003EC8E4 "djrace" (p109_aud)
 extern const char *g_bankRegion[3];         // 0x003EC8EC "DJUS" "DJEU" "DJAS"
 extern const char *g_bankLanguage[9];       // 0x003EC8F8 "E_" "E_" "J_" "G_" "F_" ...
 extern int g_language;                      // 0x0045B9BC

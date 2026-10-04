@@ -100,6 +100,7 @@ struct CStreamVoice
     void Func_1CBBC0(unsigned remaining, int value);   // 0x1CBBC0 (this=ESI, remaining=EAX, value on the stack, ret 4)
     void Func_1CBCA0(int a, float b, float c, float d, float e);   // this=EDI, a=ECX (-1), ret 0x10
     void Func_1CBD50(int a);                                        // 0x1CBD50 (this=ECX, a=EAX)
+    bool Func_1CB5B0(const char *path, int b);                      // 0x1CB5B0 (this=ESI, ret 8): starts the stream file (p109_aud)
 };
 
 // RenderWare audio stream calls (cdecl, outside LTCG; placeholder names).

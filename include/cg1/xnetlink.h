@@ -74,6 +74,7 @@ public:
     int  Connect();                     // 0x1B5EE0 (this=EAX), EXNetLinkStatus
     void OpenSocket(int port);          // 0x1B6460 (this=ESI, port=EAX)
     bool UpdateUsers(SXlUserList *list);    // 0x1B64E0 (this=EDI, ret 4)
+    int  Func_1B6640(const char *gamertag); // 0x1B6640 (this on the stack, ret 8; p110): selects the signed-in user by name, 0 = found, 2 = not found
     bool Func_1B6750(const char *passcode); // 0x1B6750 (this on the stack, ret 8; p102): stores the signed-in user's NETCFG record + passcode
 
     void       *m_recvBuf;              // +0x04

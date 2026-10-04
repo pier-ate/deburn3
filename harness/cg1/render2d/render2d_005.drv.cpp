@@ -10,6 +10,7 @@
 #include "common/xmmparam.h"
 #include "cg1/spheretree.h"
 #include "frontend/screenmgr.h"
+#include "frontend/fetextpos.h"
 // Real d3d8ltcg.lib for D3DDevice_SetPalette (RULES 17).
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 
@@ -74,6 +75,9 @@ int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
 }
 
 void *volatile g_esc;
+struct CFeStyledCell;
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);
+void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);
 int InitPoolView2D(int size, int layers, CSpriteView *view);   // 0x1C17F0 (src: render2d_005.cpp)
 
 // 0x1BEF30 CPool::Init: align=EAX, size=EBX, this=ESI, count/init/memory on the stack (ret 0xC).
@@ -156,7 +160,7 @@ void DrawFeCaptionTextB(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + 2; }
 
 PIN_FUNC(FeDrawIconTextAt);
 CFeNodeOwner g_owner;
-void *volatile harness_escape[] = {&g_owner};
+void *volatile harness_escape[] = {&g_owner, (void *)&FeDrawCellText, (void *)&FeDrawCellTextA};
 
 // The game's callers of these helpers have 8-aligned frames (named CVec2 locals).
 #define FE_ALIGNED_FRAME() CVec2 fe_v(1.0f, 2.0f); g_feAligned = &fe_v
@@ -194,6 +198,10 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     case 19: FeTextCellSize(out, 0, (CFeTextCell *)data); break;
     case 20: ALIGN_TAKE(g_alignTaken = (void *)&FeTextCellSize); break;
     case 21: node->SetupAnchoredRect(v2, v2 + 1, out, v2 + 2, col); break;
+    case 24: FeDrawCellText(out, 0, (CFeStyledCell *)data); break;
+    case 25: FeDrawCellTextA(out, 0, (CFeStyledCell *)data); break;
+    case 22: g_sink = (int)FeTextCharPos(node, out, style); break;
+    case 23: g_sink = (int)FeTextCharSize(node, out, style); break;
     case 10: g_sink = (int)MeasureFontAdvance(g_font, text); break;
     }
 }

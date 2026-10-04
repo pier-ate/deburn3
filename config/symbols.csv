@@ -3424,3 +3424,18 @@ address,name,kind,convention,confidence,source,notes
 0x0001E5F0,FillRecordRow,func,custom ebx=player esi=row,low,p108_prof,fills a record row (not decompiled)
 0x0001E6B0,FillResultRow,func,custom eax=player ecx=row,low,p108_prof,fills a result row (not decompiled)
 0x0044D4FB,g_goalDoneCopy,data,bool[20],medium,p108_prof,inside g_profileCopyB (0x44D4B8)
+0x001C4750,FeDrawCellText,function,cdecl,medium,p110_cg1,out=stack+4 cell=stack+0xC; lays styled cell text out (set B) and returns sprite size
+0x001C4850,FeDrawCellTextA,function,cdecl,medium,p110_cg1,set A twin of 0x1C4750 (Draw2DTextA); placeholder name
+0x001B6640,CXNetLink::Func_1B6640,function,thiscall,high,p110_cg1,this+name on stack ret 8; selects user by gamertag and writes NETCFG/SERVICEID record
+0x001B6900,SPeerLink::Init,function,thiscall,high,p110_cg1,this=ESI; resets peer link state
+0x001CB5B0,CStreamVoice::Func_1CB5B0,func,this=esi;ret 8,guess,p109_aud,starts the stream file; stack path then b
+0x001CAD10,CPlayerChannel::Update,func,this=eax,guess,p109_aud,per-frame levels of one player channel then PoolStreamUpdate
+0x001CB6C0,CFeStreamVoice::Open,func,this=eax;path=ecx;c=edi;ret 8,guess,p109_aud,opens/advances the soundtrack voice state machine
+0x001CC2C0,InitPoolVoice,func,voice=eax;cfg=edi,guess,p109_aud,initialises one 0x40-byte pool voice
+0x0020BC80,RwSoundSetFrequency,func,cdecl,guess,p109_aud,(handle; float hz)
+0x001FAFA0,Rw1FAFA0,func,cdecl,guess,p109_aud,5 int args; returns handle stored at voice+0xC
+0x001F6370,Rw1F6370,func,cdecl,guess,p109_aud,(1,7) returns handle stored at voice+4
+0x001F63B0,Rw1F63B0,func,cdecl,guess,p109_aud,(obj,0,value) returns a byte
+0x001F5AA0,Rw1F5AA0,func,cdecl,guess,p109_aud,(obj) returns handle stored at voice+8
+0x001FB1A0,Rw1FB1A0,func,cdecl,guess,p109_aud,(a,b)
+0x003EC8E4,g_bankDjRace,data,const char *,guess,p109_aud,"djrace" bank name

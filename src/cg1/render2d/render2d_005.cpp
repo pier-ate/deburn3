@@ -486,3 +486,125 @@ void CFeSpriteDef::SetupAnchoredRect(const CVec2 *size, const CVec2 *pivot, cons
     draw = FeDrawAnchoredRect;
     FeSpriteFunc_1C4A60(this);
 }
+
+#include "frontend/fetextpos.h"
+
+// Laid-out text of a text sprite (kept at CFeSpriteDef +0x30): per-line and per-column metrics.
+struct CFeTextMetric { float a, b, c; };
+struct CFeTextLayout
+{
+    char           pad0[8];
+    int            lines;               // +0x08
+    int            cols;                // +0x0C
+    CFeTextMetric *rows;                // +0x10
+    CFeTextMetric *colv;                // +0x14
+};
+
+// FUNCTION: 0x001c3380 (NONMATCHING 16 instrs: tail loop sums b+acc+a (ours b+a+acc) and the tail of the function loads/stores in a different order; tried: y+a+b, y+b+a, two += statements either order, parenthesised forms; the matched sibling 0x1C34A0 needed two += statements)
+// The top-left of character `index` inside a laid-out text sprite. (Xbox LTCG: index=EDI.)
+CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
+{
+    CFeTextLayout *lay = *(CFeTextLayout **)&text->textScale;
+    if (!lay || index < 0 || index > lay->lines) {
+        out->x = 0.0f;
+        out->y = 0.0f;
+        return out;
+    }
+    CVec2 r = text->pos;
+    float y = r.y;
+    for (int i = 0; i < index; i++)
+        y = y + ((CFeTextLayout *)*(CFeTextLayout **)&text->textScale)->rows[i].a + ((CFeTextLayout *)*(CFeTextLayout **)&text->textScale)->rows[i].b;
+    r.x = lay->colv[0].a + r.x;
+    r.y = lay->rows[index].a + y;
+    *out = r;
+    return out;
+}
+
+// FUNCTION: 0x001c34a0
+CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
+{
+    CFeTextLayout *lay = *(CFeTextLayout **)&text->textScale;
+    if (!lay || index < 0 || index > lay->lines) {
+        out->x = 0.0f;
+        out->y = 0.0f;
+        return out;
+    }
+    CFeTextMetric *rows = lay->rows;
+    CFeTextMetric *cv = lay->colv;
+    CVec2 r;
+    r.y = rows[index].b;
+    r.x = cv[0].b;
+    int n = lay->cols;
+    for (int i = 1; i < n; i++) {
+        r.x += cv[i].a;
+        r.x += cv[i].b;
+    }
+    *out = r;
+    return out;
+}
+
+// A styled table cell (online lists): colour, scale, height, font, text and the style that picks the
+// sprite set-up.
+struct CFeStyledCell
+{
+    char                  m_pad[0x20];
+    CVec4                 colour;       // +0x20
+    char                  m_30[8];
+    CVec2                 scale;        // +0x38
+    float                 height;       // +0x40
+    CFont                *font;         // +0x44
+    const unsigned short *text;         // +0x48
+    unsigned int          style;        // +0x4C (0: plain font text, 1/2: styled text, 3: caption)
+};
+
+// FUNCTION: 0x001c4750 (NONMATCHING 2 instrs: case 3 pushes the pivot address via ECX where the game uses EAX (rest matches); tried: colour pointer local, text local, case-3 local colour, anchor/pivot declaration order)
+// Lays a styled cell's string out (set B: draw callbacks 0x1C51A0 / 0x1C5500) and returns the size it took.
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
+{
+    CVec2 anchor(0.0f, 0.0f);
+    CVec2 pivot(0.0f, 0.0f);
+    if (*cell->text == 0) {
+        *out = CVec2(0.0f, 0.0f);
+        return;
+    }
+    CFeSpriteDef spr;
+    switch (cell->style) {
+    case 0:
+        spr.SetupFontText(cell->font, &anchor, &pivot, &cell->colour, cell->text, (PFN_FeSpriteDraw)Draw2DTextB, cell->height);
+        break;
+    case 1:
+    case 2:
+        spr.SetupStyledTextB(0.0f, 0.0f, cell->height, cell->style, cell->text, &cell->scale, &anchor, &pivot, &cell->colour, cell->font);
+        break;
+    case 3:
+        spr.SetupCaptionTextB(0.0f, 0.0f, cell->height, cell->text, &cell->colour, &anchor, &pivot, cell->font, (int)cell);
+        break;
+    }
+    *out = spr.size;
+}
+
+// FUNCTION: 0x001c4850 (NONMATCHING 2 instrs: case 3 pushes the pivot address via ECX where the game uses EAX (rest matches); tried: colour pointer local, text local, case-3 local colour, anchor/pivot declaration order)
+// The same for set A (draw callbacks 0x1C2080 / 0x1C23E0); reached through the cell's callback table.
+void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
+{
+    CVec2 anchor(0.0f, 0.0f);
+    CVec2 pivot(0.0f, 0.0f);
+    if (*cell->text == 0) {
+        *out = CVec2(0.0f, 0.0f);
+        return;
+    }
+    CFeSpriteDef spr;
+    switch (cell->style) {
+    case 0:
+        spr.SetupFontText(cell->font, &anchor, &pivot, &cell->colour, cell->text, (PFN_FeSpriteDraw)Draw2DTextA, cell->height);
+        break;
+    case 1:
+    case 2:
+        spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, cell->text, &cell->scale, &anchor, &pivot, &cell->colour, cell->font);
+        break;
+    case 3:
+        spr.SetupCaptionText(0.0f, 0.0f, cell->height, cell->text, &cell->colour, &anchor, &pivot, cell->font, (int)cell);
+        break;
+    }
+    *out = spr.size;
+}
