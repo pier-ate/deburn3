@@ -42,7 +42,9 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
+- **Permuter batch 7** (`--all-nonmatching --max-size 0x200 --jobs 10`, log `build/permuter/batch7.log`). Batch 6 died unnoticed at about 09:53 on 2026-10-04 with 247 targets done; batch 7 resumes from summary.csv.
+- **Batch p41_hot (Sonnet):** the next hot callees 0xCC080, 0xD3F30, 0xD4180, 0xD45E0, 0xD4C80 (stand-in-only helpers that p40's bodies call).
+- **Escalation esc14 (Opus):** `tools/datadefs.py`, typed data definitions for the 809 unresolved globals, placed in their owning TUs in bss-order order, piloted on one subsystem.
 
 ## Next
 
