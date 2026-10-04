@@ -601,6 +601,71 @@ void CModeCOnline::Func_2AC30()
     }
 }
 
+// FUNCTION: 0x0002ad10 ?Func_2AD10@@YA_NPAVC_vt_003A98A0@@@Z (NONMATCHING control flow and loads match; register allocation differs: the game keeps mode=EBX, p=ESI, id=EDI, served=EBP (lea ebp,[ebx+0x24] per player) and spills the loop index, ours puts mode in EDI and -1 in EBX; tried: served hoisted/per-loop, found flag vs k scan, pointer-walk free-slot search (best, 101 diff lines), int done)
+// Online host/client snapshot hand-off (mode in EBX). A client waits for the host's snapshot and
+// receives it; the host offers its snapshot to every player that has not got it yet. Returns
+// true when the snapshot was received (client) or every live player has been served (host).
+// The mode's +0x20 is the host's player id, +0x24 the eight ids already served, +0x48 a flag.
+bool Func_2AD10(C_vt_003A98A0 *mode)
+{
+    char *m = (char *)mode;
+    g_netSession.Func_FCE80(0);
+    int hostId = *(int *)(m + 0x20);
+    if (hostId != g_netSession.m_localPlayerId) {
+        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+            CNetPlayer *p = g_netSession.m_players[i];
+            if (p && p->id == hostId) {
+                p = g_netSession.m_players[i];
+                if (!p)
+                    break;
+                if (*(bool *)(m + 0x48)) {
+                    ReceiveSnapshot();
+                    return true;
+                }
+                if (*((char *)p + 0x4F8) == 0) {
+                    *(bool *)(m + 0x48) = false;
+                    return false;
+                }
+                *(bool *)(m + 0x48) = p->m_4FC + 1000 >= (int)g_snapshotInHeader->size;
+                return false;
+            }
+        }
+    }
+    bool done = true;
+    g_snapshot.FillHeader();
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        CNetPlayer *p = g_netSession.m_players[i];
+        if (!p)
+            continue;
+        if (g_audioTime - *(float *)((char *)p + 0x4D7C) > 60.0f)
+            continue;
+        int id = p->id;
+        int *served = (int *)(m + 0x24);
+        bool found = false;
+        for (int k = 0; k < 8; k++) {
+            if (id == served[k]) {
+                found = true;
+                break;
+            }
+            if (served[k] == -1)
+                break;
+        }
+        if (found)
+            continue;
+        done = false;
+        if (p->SendSnapshotStep(&g_snapshot, g_snapshot.data)) {
+            int *q = served;
+            for (int k = 0; k < 8; k++, q++) {
+                if (*q == -1) {
+                    *q = p->id;
+                    break;
+                }
+            }
+        }
+    }
+    return done;
+}
+
 // FUNCTION: 0x0002aea0 ReceiveSnapshot (NONMATCHING memcpy loads src ESI before dst EDI in the original, dst first here; tried: plain memcpy, inline CopyIn(src,n,dst), src/dst/n locals, const src, (char*)+0 args, GetSrc() call, byte loop)
 // A snapshot arrives: copy the header and the payload into the buffer and prepare it.
 void ReceiveSnapshot()

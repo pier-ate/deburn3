@@ -44,6 +44,7 @@ void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int 
 void __stdcall Func_61FC0(const void *request);
 extern bool g_752D81;                   // 0x00752D81 (cleared by the 0x3A9170 mode start)
 extern CVec4 g_40ADF0;                  // 0x0040ADF0 (0,1,0,0)
+extern int   g_3C84B4[3];                // 0x003C84B4 (2/4/6; 0x25AB0 overwrites them with the lap source's tuning, truncated)
 extern float g_3C84A8[3];               // 0x003C84A8 (100/80/70; the lap source's +0x3A8/+0x3A4/+0x3A0 are copied in by 0x24A40)
 struct CCarMgr;
 // 0x00111750 (g_carMgr=ESI, racer=EBX, two stack arguments: other, 0; ret 8; returns the slot car; not decompiled).
@@ -130,6 +131,8 @@ public:
 class C_vt_003A99A8 : public CModeSlots
 {
 public:
+    virtual void ResetForRace();                        // 0x25AB0 (slot 27; shared with 0x3A9B18)
+    virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // 0x27250 (slot 18, ret 8; shared with 0x3A9B18/0x3A9770/0x3A9D50)
     virtual void V19(CCarEntity *car);                  // 0x25850 (slot 19, ret 4)
     void OnV23(CRacer *a, CRacer *b);                   // 0x25A30 (slot 23, ret 8)
     bool OnV25(int kind, CRacer *a, CRacer *b, CRacer *c);  // 0x25970 (slot 25, ret 0x10)

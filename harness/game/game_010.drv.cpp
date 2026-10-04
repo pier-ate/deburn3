@@ -32,3 +32,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CHudSprite *s, CFont *font, c
 {
     s->SetPromptText(font, text, pos, pivot, colour, a, b, c, height, d, maxWidth);
 }
+
+#include "game/eventrequest.h"
+extern "C" __declspec(dllexport) void HarnessEntryReset(CEventRequest *r) { r->Reset(); }
+typedef void (CEventRequest::*PFN_Reset)();
+PIN_METHOD(CEventRequest, Reset, PFN_Reset);

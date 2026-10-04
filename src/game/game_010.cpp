@@ -81,3 +81,62 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
     this->colour = *colour;
     draw = fn;
 }
+
+#include "game/eventrequest.h"
+
+// FUNCTION: 0x0005e6c0 ?Reset@CEventRequest@@QAEXXZ (NONMATCHING all stores and order match; only registers differ: game zero=EDX/one=EAX, ours zero=EAX/one=EDX; tried: one/zero locals, bool field stores)
+// Clears the event request to its defaults (this=ECX).
+void CEventRequest::Reset()
+{
+    int *w = (int *)this;
+    char *bp = (char *)this;
+    const int zero = 0;
+    m_state = 0;
+    m_mode = 0;
+    m_rules[0] = 0;
+    m_rules[1] = 0;
+    m_rules[2] = 0;
+    w[6] = 5;
+    NumPlayers() = 0;
+    m_numCars = 4;
+    w[0x2c / 4] = 0;
+    w[0x30 / 4] = 0;
+    w[0x34 / 4] = 0;
+    *((char *)this + 0x176) = 0;
+    w[0x38 / 4] = 0;
+    w[8] = 1;
+    NumEvents() = 1;
+    for (int i = 0; i < 8; i++) {
+        w[0x3c / 4 + i] = 0;
+        w[0x5c / 4 + i] = 0;
+        m_cars[i].lo = 0;
+        m_cars[i].hi = 0;
+        m_colours[i] = 0;
+    }
+    w[0xe0 / 4] = 0;
+    w[0xe4 / 4] = 0;
+    w[0xe8 / 4] = 0;
+    w[0xec / 4] = 0;
+    w[0x14c / 4] = 0;
+    for (int i = 0; i < 5; i++) {
+        w[0xf0 / 4 + i * 2] = 0;
+        w[0xf4 / 4 + i * 2] = 0;
+        w[0x118 / 4 + i] = 0;
+        w[0x12c / 4 + i] = 0;
+    }
+    w[0x140 / 4] = 0;
+    w[0x144 / 4] = 0;
+    w[0x148 / 4] = 0;
+    w[0x150 / 4] = 0;
+    w[0x154 / 4] = 2;
+    *((unsigned char *)this + 0x170) = 10;
+    *((char *)this + 0x172) = 0;
+    m_171 = true;
+    *((char *)this + 0x173) = 0;
+    m_twoPlayers = false;
+    m_177 = false;
+    float one = 1.0f;
+    *(float *)((char *)this + 0x164) = one;
+    *(float *)((char *)this + 0x168) = one;
+    *(float *)((char *)this + 0x16c) = one;
+}

@@ -30,6 +30,7 @@
 #include "frontend/C_vt_003AB4E8.h"
 #include "app/racetask.h"
 #include "score/boostbar.h"
+#include "vehicle/vehiclemodel.h"
 #include <string.h>
 
 // Raw storage for the polymorphic g_playerFlows.
@@ -43,7 +44,7 @@ CRaceObj g_race;
 CRaceState g_raceState;                 // 0x0073A184
 CCarEntity *g_playerCar;
 bool g_4D538C, g_752D80;
-void *volatile harness_escape[] = { &g_race, &g_raceState, &g_4D538C, &g_752D80, &g_60EA24, &g_hud, g_slotCars };
+void *volatile harness_escape[] = { &g_audio4AE1FC, &g_race, &g_raceState, &g_4D538C, &g_752D80, &g_60EA24, &g_hud, g_slotCars };
 
 static void (*volatile g_fp)();
 static int g_sink;
@@ -70,6 +71,7 @@ void __fastcall Func_197920(CRaceProgress *progress, int arg)
 CSnapSession *g_session;
 SGameOptions g_options;
 float g_audio3EBFD0;
+float g_audio4AE1FC;
 int g_60EA24;
 
 // 0x197840: progress=ESI.
@@ -266,13 +268,15 @@ bool CRaceObj::IsShowingReplay()
     return false;
 }
 float g_3C84A8[3] = { 100.0f, 80.0f, 70.0f };
+int g_3C84B4[3] = { 2, 4, 6 };
+int g_463B28;
 CVec4 g_40ADF0;
 CFeShowCar g_feShowCars[4];
 void *g_feCurrentScreen;
 volatile float g_timeNow;
 CCarMgr g_carMgr;
 void *volatile harness_escape3[] = { &g_752D30, &g_752D31, &g_40FC80, &g_raceClock, &g_735524, g_boostBarSizes,
-                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_boostEarnBase, &g_649B9E, g_3C84A8, &g_40ADF0,
+                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_boostEarnBase, &g_649B9E, g_3C84A8, g_3C84B4, &g_463B28, &g_40ADF0,
                                      g_feShowCars, &g_feCurrentScreen, (void *)&g_timeNow, &g_carMgr };
 
 // 0x1B4260: this in EBX, callee-pop (the real body)
@@ -305,13 +309,13 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
             out[padOfPlayer[p]] = 0;
     }
 }
-// 0x27AD0: this=ESI.
-void SModeSlot::Func_27AD0()
+// 0x18CB60: self=EAX, on=ECX (shaped like the real body: compares against a flag, then acts).
+static bool g_modelOut;
+void SetModelOut(C_vt_003B1204 *self, bool on)
 {
+    g_sink = (int)self;
+    g_sink2 = on;
     g_fp();
-    g_sink = (int)this;
-    g_fp();
-    g_sink2 = (int)this;
 }
 // 0x17ACE0: effect=EAX.
 void Func_17ACE0(void *effect) { g_sink = (int)effect; g_fp(); }

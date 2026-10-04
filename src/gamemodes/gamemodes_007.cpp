@@ -24,6 +24,7 @@
 #include "score/boostbar.h"
 #include "score/combo.h"
 #include "score/scoreprogress.h"
+#include "vehicle/vehiclemodel.h"
 
 // FUNCTION: 0x000243d0
 bool C_vt_003A9B18::V01()
@@ -377,6 +378,54 @@ void SModeSlot::Release()
     time = -1.0f;
 }
 
+// FUNCTION: 0x00027ad0 ?Func_27AD0@SModeSlot@@QAEXXZ
+// Per-frame update of an active trigger slot (this=ESI): releases it when the racer is out or the
+// 4.8 s window ended; before 2.8 s the model stays out, from 2.5 s the slot is told to the player
+// flow and the HUD.
+void SModeSlot::Func_27AD0()
+{
+    if (!active)
+        return;
+    time = g_audio4AE1FC + time;
+    CRacer *racer = &g_raceState.racerPool[player];
+    if (RawField<int>(racer, 0x134C) == 3 || RawField<bool>(racer, 0x18FA)) {
+        Release();
+        return;
+    }
+    int slotId = -1;
+    if (target)
+        slotId = target->progress.slot;
+    if (!(4.8f > time)) {
+        Release();
+        return;
+    }
+    bool inWindow = time < 4.8f;
+    bool early = 2.8f > time;
+    bool early2 = 2.8f > time;
+    if (RawField<bool>(racer, 0x27D8) && !early) {
+        void *car = g_slotCars[racer->progress.slot].car;
+        if (RawField<int>(car, 0x1524) == 4)
+            RawField<int>(car, 0x1524) = 0;
+    }
+    SetModelOut((C_vt_003B1204 *)racer, early);
+    g_60EA24 = early2 ? 5 : 1;
+    if (!m_0d && time >= 2.5f && slotId != -1) {
+        ((CStateMachine *)&g_playerFlows[player])->Notify(10, (int)&slotId);
+        g_hud.players[player].SetState(1);
+        m_0d = true;
+    }
+    if (armed && time >= 2.5f && slotId != -1)
+        armed = false;
+    if (early) {
+        if (m_0f && !RawField<bool>(racer, 0x11F1))
+            RawField<char>(racer, 0x2417) = 1;
+        RawField<bool>(racer, 0x245D) = inWindow;
+    } else if (inWindow) {
+        void *car = g_slotCars[racer->progress.slot].car;
+        RawField<unsigned char>(car, 0x1353) |= 0x18;
+    }
+}
+
 // FUNCTION: 0x00027a60 ?Check@SModeSlot@@QAE_NXZ
 bool SModeSlot::Check()
 {
@@ -636,6 +685,117 @@ void C_vt_003A9048::ResetForRace()
             if (!g_raceState.pointToPoint)
                 RawField<int>(racer, 0x1394) = 0;
         }
+    }
+}
+
+// FUNCTION: 0x00027250 ?OnRacerResult@C_vt_003A99A8@@UAEXPAUCRacer@@PBUCRaceResult@@@Z (NONMATCHING logic and registers match; the game reaches the boost bar through "opponent + 0x119C" pointers for the first/level-0/tail stores (add eax,0x119c) and racer-relative offsets elsewhere, and computes size*mult with size first and tests 0<fill with jb; ours folds the first/tail offsets, swaps the mulss operands and emits ja; tried: bar pointer locals, references, macro re-reads, drain/fill temps, 0.0f < fill / !(fill > 0))
+// Slot 18 (ret 8; shared by 0x3A9B18/0x3A9770/0x3A9D50): copies the result to the opponent and
+// resets its boost bar to level 0, or steps it down one level when both flags are set.
+void C_vt_003A99A8::OnRacerResult(CRacer *racer, const CRaceResult *result)
+{
+    SetRaceResult(result, &racer->progress.opponent->progress);
+    racer->progress.opponent->progress.boostBar.m_full = false;
+    if (racer->progress.opponent->progress.boostBar.m_55 && racer->progress.opponent->progress.boostBar.m_56) {
+        CBoostBar *bar = &racer->progress.opponent->progress.boostBar;
+        if (!bar->m_full && !bar->m_infinite) {
+            bar->m_fill -= bar->m_size * bar->m_multiplier;
+            if (!(0.0f < bar->m_fill)) {
+                bar->m_fill = 0.0f;
+                if (bar->m_boosting && !bar->m_55)
+                    bar->m_53 = true;
+            }
+        }
+        bar = &racer->progress.opponent->progress.boostBar;
+        bar->m_30 = 0;
+        bar->m_size = g_boostBarSizes[0];
+        bar->m_rate = g_boostRate[0];
+        bar->m_multiplier = g_boostEarningMult[0];
+        bar->m_minFill = bar->m_rate * g_minBoostTime;
+    } else {
+        CBoostBar *bar = &racer->progress.opponent->progress.boostBar;
+        int level = bar->m_30;
+        if (level > 0) {
+            level--;
+            bar->m_30 = level;
+            bar->m_size = g_boostBarSizes[level];
+            bar->m_rate = g_boostRate[level];
+            bar->m_multiplier = g_boostEarningMult[level];
+            bar->m_minFill = bar->m_rate * g_minBoostTime;
+            if (bar->m_fill > bar->m_size)
+                bar->m_fill = bar->m_size;
+            bar->m_full = false;
+        }
+    }
+    racer->progress.opponent->progress.boostBar.m_55 = false;
+    racer->progress.opponent->progress.boostBar.m_56 = false;
+}
+
+extern int g_463B28;                    // 0x00463B28 (scales the human racers' 0x16C4 handicap by 1%)
+
+// A racer record seen through its vtable (the 0x27E0-byte records are polymorphic vehicle objects).
+struct CRacerVtView
+{
+    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3();
+    virtual void S4(); virtual void S5(); virtual void S6(); virtual void S7();
+    virtual void Slot8(bool restart);
+};
+
+// FUNCTION: 0x00025ab0 ?ResetForRace@C_vt_003A99A8@@UAEXXZ (NONMATCHING control flow and loads match; ours hoists the constant 0 into EBX across the loops (extra push/pop ebx, cmp [mem],ebx) where the game uses immediates; tried: loaded old-flag locals, !x vs ==0, bool 19a8, Slot8(0), rate pointer, forceinline SetRacerActive helper)
+// Slot 27 (shared with 0x3A9B18): every racer is activated, its handicap and lap-tuning pointers
+// are reset, and the per-player flag/state arrays at +0x68/+0x6C are cleared.
+void C_vt_003A99A8::ResetForRace()
+{
+    CGameMode::ResetForRace();
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        CRacer *r = g_raceState.racers[i];
+        int oldActive = RawField<int>(r, 0x16C8);
+        bool wasZero = oldActive == 0;
+        RawField<int>(r, 0x16C8) = 1;
+        if (wasZero != false) {
+            if (wasZero)
+                g_raceState.numHumanRacers++;
+            else
+                g_raceState.numHumanRacers--;
+        }
+        int kind = r->progress.kind;
+        if (kind == 0)
+            RawField<float>(r, 0x16C4) = 1.0f - (float)g_463B28 * 0.01f;
+        else
+            RawField<float>(r, 0x16C4) = 1.0f;
+        if (kind == 1) {
+            if (RawField<char>(r, 0x19A8)) {
+                RawField<char>(r, 0x19A8) = 0;
+                ((CRacerVtView *)r)->Slot8(false);
+            }
+            int oldActive2 = RawField<int>(r, 0x16C8);
+            bool wasZero2 = oldActive2 == 0;
+            RawField<int>(r, 0x16C8) = 0;
+            if (wasZero2 != true) {
+                if (wasZero2)
+                    g_raceState.numHumanRacers++;
+                else
+                    g_raceState.numHumanRacers--;
+            }
+        }
+        RawField<float>(this, 0x50 + i * 4) = 0.0f;
+    }
+    int *tuning = 0;
+    if (g_raceState.numLocal == 1) {
+        g_3C84B4[0] = (int)RawField<float>(g_735524, 0x3A8);
+        g_3C84B4[1] = (int)RawField<float>(g_735524, 0x3A4);
+        g_3C84B4[2] = (int)RawField<float>(g_735524, 0x3A0);
+        tuning = g_3C84B4;
+    }
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        CRacer *r = &g_raceState.racerPool[i];
+        RawField<int>(r, 0x1340) = 0x87;
+        RawField<char>(this, 0x68 + i) = 0;
+        CSnapSession *session = g_session;
+        if (session && *(void **)((char *)session + 0x1BC) == (void *)&g_race.series) {
+            RawField<int *>(r, 0x1150) = tuning;
+            RawField<float>(r, 0x13A0) = 180.0f;
+        }
+        RawField<int>(this, 0x6C + i * 4) = 4;
     }
 }
 

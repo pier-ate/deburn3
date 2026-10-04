@@ -3330,3 +3330,8 @@ address,name,kind,convention,confidence,source,notes
 0x003EC930,g_sfxScaleC,data,,medium,p95_aud,float 0.455
 0x003EC934,g_sfxScaleD,data,,medium,p95_aud,float 0.6
 0x003EC938,g_sfxScaleDefaults,data,,medium,p95_aud,float[10] defaults copied by CMusicPlayer::Init (entries 0 2 4 6)
+0x00027250,C_vt_003A99A8::OnRacerResult,function,thiscall ret 8,likely,p94_game,slot 18 shared by 0x3A9770/0x3A99A8/0x3A9B18/0x3A9D50; result copy + boost bar level step
+0x00025AB0,C_vt_003A99A8::ResetForRace,function,thiscall (virtual slot 27),likely,p94_game,shared by 0x3A99A8/0x3A9B18; activates racers and resets lap tuning
+0x0005E6C0,CEventRequest::Reset,function,thiscall this=ecx,likely,p94_game,clears g_eventRequest (0x463AF0) to defaults; caller 0x14760
+0x003C84B4,g_3C84B4,data,int[3],likely,p94_game,2/4/6 initially; overwritten by 0x25AB0 with truncated lap-source tuning
+0x00463B28,g_463B28,data,int,low,p94_game,percent-ish handicap scale read by 0x25AB0 (x0.01)

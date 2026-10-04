@@ -459,9 +459,18 @@ PIN_FUNC(qsort);
 #define HAVE_V02_REAL013
 #define HAVE_V02_RETIRE
 #define HAVE_V02_SETSTATE
-#define NEED_V02_2AD10
 #include "game/eventrequest.h"
 #include "audio/musicplayer.h"
+// 0x1024C0: snap=EAX, this=ESI, data on the stack, ret 4.
+bool CNetPlayer::SendSnapshotStep(const CSnapshotBuffer *snap, const void *data)
+{
+    CONV_STACK(data);
+    g_sink13 = (int)snap + (int)data;
+    g_fp();
+    g_sink13 += id;
+    g_fp();
+    return g_sink13 != 0;
+}
 bool CSnapshotBuffer::FillHeader() { g_fp(); g_sink13 = f60; return g_sink13 != 0; }   // this=EAX
 bool g_hudHidden;
 CEventRequest g_eventRequest;
