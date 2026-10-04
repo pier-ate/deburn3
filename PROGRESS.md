@@ -172,6 +172,24 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Overnight batches p108–p117:**
+
+  | Batch | Matched | Notes |
+  |---|---|---|
+  | p108_prof | 4/6 | |
+  | p109_aud | 4/6 | audioengine 49/61 |
+  | p110_cg1 | 2/6 | |
+  | p111_prof | 4/6 | |
+  | p112_aud | 1/6 | CAmbientLoop::Init now returns bool |
+  | p113_score | 2/6 | score 35/45 |
+  | p114_prof | 5/6 | plus 3 earlier near-misses flipped to MATCH once their real callees landed; profile_001 19 → 26/30 |
+  | p115_cg1 | 5/6 | C_vt_003AC6F8 75/84; ListGames now returns int |
+  | p116_prof | 1/6 | |
+  | p117_fe | **7/8 in 40 calls** | small (≤0x100) frontend functions are the cheapest vein now |
+
+  - p117's real BeginStepForward duplicated the C_vt_003AC03C driver's stand-in: that driver compiles C_vt_003AB4E0.cpp in. Fixed by dropping the stand-in and standing in the 5 new externals; back to 3/4.
+  - Merge item from p115: render2d_007's `static s_2dState8F` must lose `static` for the final link.
+
 - **Overnight batches p99–p107:**
 
   | Batch | Matched | Notes |
