@@ -51,10 +51,13 @@ if os.path.exists(bj):
 # Changed headers that lost or changed lines (not pure additions) can break other TUs: p31_rend overwrote an
 # existing header and p33_fe changed a signature that three stand-ins defined, and neither showed in the
 # batch's own TUs. Re-run every other TU that includes such a header (directly, or via its harness files).
-num = subprocess.run(["git", "diff", "--numstat", "HEAD", "--", "include", "harness"], cwd=ROOT,
+num = subprocess.run(["git", "diff", "--numstat", "HEAD", "--", "include", "harness", "src"], cwd=ROOT,
                      capture_output=True, text=True).stdout
+# headers that lost or changed lines, plus any changed src/*.cpp: some harness files compile another TU's real
+# source in as a callee (physics_003.render.cpp includes src/render/shadow.cpp), and new callees there break them
 risky = [l.split("\t")[2] for l in num.splitlines()
-         if l.split("\t")[1] not in ("0", "-") and l.split("\t")[2].endswith(".h")]
+         if (l.split("\t")[1] not in ("0", "-") and l.split("\t")[2].endswith(".h"))
+         or (l.split("\t")[2].startswith("src/") and l.split("\t")[2].endswith(".cpp"))]
 if risky:
     names = {os.path.basename(h) for h in risky}
     own = {r["tu"][4:] for r in json.load(open(bj))} if os.path.exists(bj) else set()
