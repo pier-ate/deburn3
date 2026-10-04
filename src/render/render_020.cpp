@@ -8,7 +8,7 @@
 #include <d3dx8math.h>
 
 
-// FUNCTION: 0x00044470  (NONMATCHING: `mov ecx,0x10; lea esi,[m]` scheduled before the 1.0f stores)
+// FUNCTION: 0x00044470  (NONMATCHING: `mov ecx,0x10; lea esi,[m]` scheduled before the 1.0f stores; p54: with the real d3d8ltcg.lib the SetVertexShader flag load is also hoisted above the rep movsd; same cause as 0x43020)
 // Same identity-world/rep-movsd scheduling difference as BeginShapeParticles (0x43020); the
 // state-cache part matches.
 // Point sprites on stage 3: texture * diffuse with alpha kill, blending on, z-test LESS without

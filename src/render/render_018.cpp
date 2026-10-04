@@ -6,7 +6,7 @@
 #include <d3dx8math.h>
 #include "rw/rwcore.h"
 
-// FUNCTION: 0x00043020  (NONMATCHING: `mov ecx,0x10; lea esi,[m]` scheduled before the four 1.0f stores)
+// FUNCTION: 0x00043020  (NONMATCHING: `mov ecx,0x10; lea esi,[m]` scheduled before the four 1.0f stores; p54: with the real d3d8ltcg.lib linked the inlined SetVertexShader flag load is also hoisted above the rep movsd; tried: real lib, noalign, ptr from D3DXMatrixIdentity, ctor-built matrix)
 // Everything else matches, including the inlined state-cache sets and the inlined SetTransform
 // (via the stand-in in harness/render/d3d.standins.cpp). The game sets up the rep movsd after the
 // diagonal stores. Tried: chained/explicit identity, D3DXMatrixIdentity as the argument, a pointer

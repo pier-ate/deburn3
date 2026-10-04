@@ -1,5 +1,6 @@
 // Harness driver for src/render/render_018.cpp (run with d3d.standins.cpp and rw.standins.cpp).
 // 0x17F991: Begin; three pool draws (0x42BC0, cdecl); End at 0x17F9BC.
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include "rw/rwcore.h"
 
 void BeginShapeParticles();
@@ -14,3 +15,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     EndShapeParticles();
 }
 
+
+// Address-taken so the real lib keeps its standard (stack) conventions, as in the full program.
+#include <xtl.h>
+extern "C" __declspec(dllexport) void *g_keepD3D[] = { (void *)D3DDevice_SetPixelShader, (void *)D3DDevice_SetVertexShader };

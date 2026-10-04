@@ -213,7 +213,7 @@ void EndSkids()
     RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
 }
 
-// FUNCTION: 0x0003ba10  (NONMATCHING: the four colour conversions; the game stores each lerped component to a stack float and converts with `cvttss2si r,[mem]`, this build fuses (int) and the byte mask into x87 _ftol2 calls. State set-up, texture lookup, Begin/End and the push-buffer writes match)
+// FUNCTION: 0x0003ba10  (NONMATCHING: p54: real d3d8ltcg.lib does not help here (its inlined SetFence stays inline, BeginSkids regresses) so the stand-ins stay; `volatile float f_i` per lerp gets cvttss2si [mem] but the game interleaves lerp/store/cvt with c0 in ECX, c1 in EDX, c2 spilled to [esp+0x2c], then byte-packs via bh/bl; the four colour conversions; the game stores each lerped component to a stack float and converts with `cvttss2si r,[mem]`, this build fuses (int) and the byte mask into x87 _ftol2 calls. State set-up, texture lookup, Begin/End and the push-buffer writes match)
 // Draws one type's skids as immediate-mode triangle strips: per point, a left and a right vertex
 // at +-width/2 along the side vector, fading colour and width with the point's age. typeIndex is
 // unused (LTCG drops it; the caller still counts it, 0x3B2E7).
