@@ -13,7 +13,7 @@ The file has five parts:
 
 The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `docs/README.md`).
 
-## Current status (2026-10-03, late evening)
+## Current status (2026-10-04, night)
 
 | Phase | State |
 |---|---|
@@ -27,15 +27,15 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness (full run during esc13, 2026-10-04) | 1,708 / 4,358 | 39.2% |
-| Bytes matching in the harness | 207,857 / 1,755,448 | 11.8% |
-| Functions attempted | 2,215 / 4,358 | 50.8% |
-| Attempted functions that match | 1,692 / 2,215 | 76.4% |
+| Functions matching in the harness (full run, 2026-10-04 night) | 1,759 / 4,358 | 40.4% |
+| Bytes matching in the harness | 223,228 / 1,755,448 | 12.7% |
+| Functions attempted | 2,315 / 4,358 | 53.1% |
+| Attempted functions that match | 1,759 / 2,315 | 76.0% |
 | Annotated as matching but failing the harness (DRIFT) | 3 (symbol lookups in C_vt_003AC6F8) | |
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
-| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-04 evening, after p46–p49 and esc15) | 1,323 / 2,282 annotated | 58.0% |
+| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-04 night) | 1,333 / 2,315 annotated | 57.6% |
 | Symbols in `config/symbols.csv` | about 2,488 rows | |
 
 **Proof status:** the relink from extracted code is proven byte-identical, both from blobs and with every relocation recomputed by the linker (target SHA-1 `2b25b18c…`). Harness matches of decompiled source are evidence only: nothing in `src/` is proven until the final full-link SHA-1.
@@ -43,7 +43,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
-- **Full measurement** (`progress.py`, then `ltcgfull.py`; logs build/progress_full.log and build/ltcgfull_run.log). No agents are running, so the working tree is clean for it.
 
 ## Next
 
@@ -138,6 +137,8 @@ These were carried over from the wave and consolidation notes. They haven't been
 | 10-03 | | 1,412 / 1,874 | 32.4% | 9.75% | lean Sonnet loop + esc1–3 |
 | 10-03 | | 1,587 / 2,088 | 36.4% | 10.9% | + esc4–5, PS2 maps |
 | 10-03 | 99d5713 | 1,594 / 2,095 | 36.6% | 10.9% | + esc6 |
+| 10-04 | | 1,712 / 2,261 | 39.3% | 12.2% | esc7–14, hot callees, permuter batches 1–7 |
+| 10-04 night | | 1,759 / 2,315 | 40.4% | 12.7% | after the reboot: esc15–16, p46–p58, permuter |
 
 ### 2026-10-04 (evening, after the reboot)
 
@@ -158,6 +159,7 @@ These were carried over from the wave and consolidation notes. They haven't been
   - 0x6B5B0 and 0x2D510 turned out to be a LoadStage body problem. 0xE6C40, 0xE5B10, 0xB8690, 0x4D8B0, 0x4D940, 0x19D360 and EntityMgr_Prepare remain.
   - RULES items 5 and 16–18.
 - **Batch p48_hot (Sonnet, 61 calls): 4 of 5.** 0x1B23F0 FrustumTest, 0x197750 SetRaceResult, 0x17ACE0 and 0xAB9C0. 0x1C9C80 is left for the permuter (same instructions, different block layout).
+- **Full run, 2026-10-04 night: 1,759 / 4,358 harness (40.4%), ltcgfull 1,333 / 2,315.** The only DRIFTs are the 3 known C_vt_003AC6F8 symbol lookups, and there are 0 ERRORs. The whole-program figure rose only +10 for 33 new annotations in this round, against +40 for 27 in the round before. The D3D and frontend batches touched fewer of the lost functions.
 - **Batch p56_hot (Sonnet, 67 calls): 1 of 5.** 0x8A940 PollPrompts matched. Near-misses: 0xB03B0 (alignment pad), 0x1A0600 (this in ECX vs EAX) and 0x88380 (permuter). `CTrafficRoute::Clear` now returns bool, with its 2 stand-ins updated.
 - **Batch p57_hot (Sonnet, 64 calls): 2 of 5.** 0x86B50 and 0x78160 matched. 0x81140 and 0x81320 are a stack-frame seesaw (making either match breaks the other). 0xB31D0 waits on its callee 0xB3A80 (this EBX vs EDI).
 - **Batch p58_d3d (Sonnet, 68 calls): 0 of 6.** Five near-misses annotated; 0x189040 is under `#if 0` because it regressed DrawEffect 0x188E10. D3D-caller yield so far: p55 4/6, p58 0/6.
