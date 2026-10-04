@@ -5,6 +5,9 @@
 #include "core/conv.h"
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
+#include "audio/sound3d.h"
+#include "core/maths.h"
+#include "debug/entitymgr.h"
 #include "audio/sfxplayer.h"
 #include <stdio.h>
 #include "core/valuedb.h"
@@ -116,6 +119,54 @@ struct CRacerVA
     bool   m_drifting;                  // +0x18FD
 };
 
+// The racer and car fields read by CEngineLayers::Update (TODO(merge): game/racers.h's CRacer).
+struct CRacerLayers
+{
+    char   pad00[0x10];
+    CVec4  m_right;                     // +0x10
+    char   pad20[0x10];
+    CVec4  m_forward;                   // +0x30
+    CVec4  m_pos;                       // +0x40
+    char   pad50[0x18FA - 0x50];
+    bool   m_18FA;                      // +0x18FA
+    char   pad18FB[0x1920 - 0x18FB];
+    int    m_kind;                      // +0x1920
+    char   pad1924[0x19BC - 0x1924];
+    signed char m_slot;                 // +0x19BC index into g_slotCars
+};
+struct CCarLayers
+{
+    char pad00[0xBC];
+    int  m_bc;                          // +0xBC
+    char padC0[0x6A0 - 0xC0];
+    char m_wheels[6][0xC0];             // +0x6A0 per-wheel records
+    char padB20[0x1169 - 0xB20];
+    signed char m_swap;                 // +0x1169
+    char pad116A[0x14C8 - 0x116A];
+    int  m_14C8;                        // +0x14C8
+};
+
+// FUNCTION: 0x0013dca0 (NONMATCHING the call sequence and callee-pop shape match, but the game keeps the 3.0/1.0 layer scales in XMM0/XMM4 stored into the four operator*(float) temps early and builds both CVec4 results from XMM1/XMM2 loaded at the top (frame 0x4c); ours holds the scales in XMM6/XMM7 and shares two temps (frame 0x3c); tried: raw wheel indexing, wheel base pointer, hoisted forward product, scale locals, in-place b via _mm_add_ps)
+// Positions the two wheel-pair groups of the car at +-3 across and updates the layer voices of each
+// (this=EBX, racer=EDI).
+void CEngineLayers::Update(const CRacer *racer)
+{
+    const CRacerLayers *r = (const CRacerLayers *)racer;
+    bool noKind = r->m_kind == 0;
+    CCarLayers *car = (CCarLayers *)g_slotCars[r->m_slot].car;
+    char (*w)[0xC0] = &car->m_wheels[car->m_swap];
+    const void *wheels[4];
+    wheels[3] = w[0];
+    wheels[1] = w[1];
+    wheels[0] = car->m_wheels[3];
+    wheels[2] = car->m_wheels[2];
+    CVec4 a = Vec4Add(Vec4Add(r->m_pos, r->m_right * g_layerScaleB), r->m_forward * g_layerScaleA);
+    CVec4 b = Vec4Add(Vec4Sub(r->m_pos, r->m_right * g_layerScaleB), r->m_forward * g_layerScaleA);
+    UpdateLayerGroup(&wheels[0], car->m_14C8 == -1, this, car->m_bc, &m_voices[0], &a, 1, &m_state[0], r->m_18FA, noKind);
+    UpdateLayerGroup(&wheels[2], car->m_14C8 == -1, this, car->m_bc, &m_voices[3], &b, 0, &m_state[2], r->m_18FA, noKind);
+}
+
+
 // The game calls the CSoundParams constructor out of line here (0x1CD180, this=EAX) and expands
 // it inline in UpdateVoiceD below, as in audio_003.cpp.
 #pragma inline_depth(0)
@@ -168,6 +219,65 @@ void CVehicleAudio::UpdateVoiceD(CRacer *racer, CVehicleAudio *va)
         voice->m_fadeA = voice->m_fadeB = 0.1f;
         va->m_voiceD = 0;
     }
+}
+
+// The racer fields read by CVehicleAudio::UpdateCommon (TODO(merge): game/racers.h's CRacer).
+struct CRacerUC
+{
+    char  pad00[0x10C3];
+    bool  m_10C3;                       // +0x10C3
+    char  pad10C4[0x11EE - 0x10C4];
+    bool  m_11EE;                       // +0x11EE
+    char  pad11EF[0x1350 - 0x11EF];
+    float m_1350;                       // +0x1350 time of the next event
+    char  pad1354[0x1920 - 0x1354];
+    int   m_kind;                       // +0x1920
+};
+
+// FUNCTION: 0x001372f0 (NONMATCHING the body, order and convention (this=ECX, racer on the stack, ret 4 via PIN_METHOD) match; only the 0x137D90 call differs: the game passes racer=EAX, va=ECX, ours (that function's convention is itself NONMATCHING) passes va=EAX, racer=EBX; tried: none beyond 0x137D90 variants)
+// Per-frame update shared by the player and AI engine sounds (this=ECX, racer on the stack): fades the
+// gain in, runs the timed voice pair at +0x74/+0x78 and the layer and loop voices.
+void CVehicleAudio::UpdateCommon(CRacer *racer)
+{
+    const CRacerUC *r = (const CRacerUC *)racer;
+    m_layers.Update(racer);
+    if (1.0f > m_gain)
+        m_gain += g_audio4AE1FC * 0.2f;
+    if (r->m_11EE) {
+        VehicleAudioFunc137460(this, racer);
+        VehicleAudioFunc137AF0(racer, this);
+    } else {
+        if (m_timer == 0.0f)
+            ((CRacerSound *)racer)->Func137950(this);
+        if (m_timer > g_worldTime) {
+            if (m_voiceA)
+                VehicleAudioFunc137AF0(racer, this);
+        } else {
+            if (m_voiceA) {
+                CVoice *voice = (CVoice *)m_voiceA;
+                voice->flags37 |= 4;
+                voice->m_fadeA = voice->m_fadeB = 0.3f;
+                m_voiceA = 0;
+            }
+            if (m_voiceB) {
+                CVoice *voice = (CVoice *)m_voiceB;
+                voice->flags37 |= 4;
+                voice->m_fadeA = voice->m_fadeB = 0.3f;
+                m_voiceB = 0;
+            }
+            m_timer = 0.0f;
+        }
+    }
+    if (r->m_kind == 0 && r->m_10C3) {
+        if (Abs(r->m_1350 - g_worldTime) < 0.01f) {
+            m_timer = g_worldTime + 1.2f;
+            VehicleAudioFunc137460(this, racer);
+        }
+    }
+    if (!r->m_11EE)
+        m_c4 = true;
+    UpdateVoiceC(racer, this);
+    UpdateVoiceD(racer, this);
 }
 
 // FUNCTION: 0x00136120

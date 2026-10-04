@@ -75,6 +75,7 @@ struct CEngineLayers
 {
     void Stop();                        // 0x0013E4F0 (this on the stack, ret 4)
     bool Load();                        // 0x0013DBC0 (this on the stack, ret 4)
+    void Update(const CRacer *racer);   // 0x0013DCA0 (this=EBX, racer=EDI): positions the two wheel-pair groups and updates their voices
 
     CSound        *m_sounds[3];         // +0x00 sounds of the generic bank (0x1C99D0)
     CSfxVoice     *m_voices[6];         // +0x0C
@@ -105,6 +106,13 @@ struct CEngineLayerCfg
     char  m_cfg[0x48 - 8];
 };
 extern CEngineLayerCfg g_engineLayerCfg[3];
+extern float g_layerScaleA;                     // 0x003EC208 (1.0)
+extern float g_layerScaleB;                     // 0x003EC20C (3.0)
+struct CVec4;
+// 0x0013DE10 (wheels=EAX, grounded=ECX, eight stack arguments, ret 0x20; not decompiled): updates the
+// voices of one wheel pair (layers=a1 ... a3 = first voice of the group, a6 = its two state words).
+void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngineLayers *layers, int carField,
+                                CSfxVoice **voices, const CVec4 *pos, int side, int *state, int human, bool noKind);
 extern bool g_surroundTuned;                    // 0x004A1DC4
 extern float g_vehicleTuned479EC0;              // 0x00479EC0 (ValueDB, Sound/Misc.cfg)
 extern int g_numVehicleCfgs;                    // 0x004A1DC0 blocks in use     // 0x003EC108
@@ -173,6 +181,14 @@ public:
     char               pad199[0x1A0 - 0x199];
 };
 typedef char CheckSize_CVehicleAudio[sizeof(CVehicleAudio) == 0x1A0 ? 1 : -1];
+
+// Helpers of CVehicleAudio::UpdateCommon in the same module, not yet decompiled.
+// 0x00137460 (va and racer on the stack, ret 8).
+void __stdcall VehicleAudioFunc137460(CVehicleAudio *va, CRacer *racer);
+// 0x00137AF0 (racer=ECX, va=ESI, realigns the stack).
+void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va);
+// 0x00137950 (this=ECX is the racer, va on the stack, ret 4).
+struct CRacerSound { void Func137950(CVehicleAudio *va); };
 
 // AI-car engine sound (vtable 0x3AD15C, 6 slots, I16). Code: vehicleaudioai.cpp. It shares
 // non-virtual code with CVehicleAudio (0x136F80 init, 0x1372F0 update, 0x13E4F0); those are

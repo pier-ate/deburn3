@@ -18,6 +18,8 @@ __declspec(noinline) void PlayAtCaller(CCarEntity *car, float t)
 {
     g_trackAudio.Func_14ECB0(&car->m_matrix->row[3], t);
 }
+const unsigned char *g_cueTable;
+CTrackCue *volatile g_cue;
 float g_sinkF;
 int g_sinkI;
 volatile float g_vol;
@@ -30,6 +32,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     g_trackAudio.Func_14EAC0(&car->m_matrix->row[3], t);   // 0x12A893: edi = pos, esi = 0x40F270
     g_trackAudio.Func_14E780(type != 0, type, &car->m_matrix->row[3], t);  // 0x183B42: push 0x40F270; cl = flag
     g_trackAudio.Func_14FC30(type, &car->m_matrix->row[3], 100.0f);        // 0x125AB6
+    g_trackAudio.Func_14E960(g_cue);                        // 0x183e98: mov ecx,esi; mov eax,0x40F270
     ta->Func_14CDF0();                                      // 0x13EC56: lea edi,[ebp+0x1150]
     ta->Func_1513E0(&ta->At<char>(0x4E2));                   // 0x14C40A: lea edi,[ebp+0x4e2]; mov eax,edi
     g_trackAudio.Func_1512C0();                             // 0x136657: push 0x40F270

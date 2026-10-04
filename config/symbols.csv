@@ -3694,3 +3694,16 @@ address,name,kind,convention,confidence,source,notes
 0x00383C18,g_feMovieSizes,data,int[],low,p147_app,per-movie height/size table read on both PAL and NTSC paths
 0x00420C64,g_feMovieName,data,char[],medium,p147_app,formatted movie file name
 0x003FA62C,g_feStreamBytes,data,unsigned,low,p147_app,size of the loader's packet buffer
+0x0014E960,CTrackAudio::Func_14E960,func,thiscall(this=EAX;cue=ECX),low,p146_aud,two-level dispatch on cue emitter types
+0x0014E7D0,CTrackAudio::Func_14E7D0,func,custom(this+t stack;cue=ESI;pos=EDI;ret 8),low,p146_aud,callee of 0x14E960 not decompiled
+0x00150480,CTrackAudio::Func_150480,func,custom(this=EAX;pos=EDX;t=XMM0;flag stack;ret 4),low,p146_aud,callee of 0x14E960 not decompiled
+0x0073767C,g_cueTable,data,,medium,p146_aud,byte table indexed by CCueCar::m_220[2]
+0x001372F0,CVehicleAudio::UpdateCommon,func,thiscall(this=ECX;racer stack;ret 4),high,p146_aud,
+0x0013DCA0,CEngineLayers::Update,func,custom(this=EBX;racer=EDI),medium,p146_aud,
+0x0013DE10,UpdateLayerGroup,func,custom(wheels=EAX;grounded=ECX;8 stack;ret 0x20),low,p146_aud,0x6C0 bytes not decompiled
+0x00137460,VehicleAudioFunc137460,func,stdcall(va;racer;ret 8),low,p146_aud,not decompiled
+0x00137AF0,VehicleAudioFunc137AF0,func,custom(racer=ECX;va=ESI),low,p146_aud,not decompiled; and esp,-16 frame
+0x00137950,CRacerSound::Func137950,func,thiscall(this=ECX racer;va stack;ret 4),low,p146_aud,not decompiled
+0x00142990,AmbientLoopStart,func,stdcall(loop;ret 4),medium,p146_aud,plays 2 pitched voices (2.0x/2.05x rate)
+0x003EC208,g_layerScaleA,data,,medium,p146_aud,float 1.0 in .data (non-const)
+0x003EC20C,g_layerScaleB,data,,medium,p146_aud,float 3.0 in .data

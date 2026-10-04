@@ -66,6 +66,10 @@ struct CAmbientLoop
     char          m_20[0x5C - 0x20];
 };
 
+// 0x00142990 (loop on the stack, ret 4): starts the two pitched voices at +0x4C/+0x50.
+struct CAmbientLoop;
+void __stdcall AmbientLoopStart(CAmbientLoop *loop);
+
 // An ambient sound slot (0x130 bytes, sixteen at CAudioGame1A90 +0xF0).
 struct CAmbientSlot
 {

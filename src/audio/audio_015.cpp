@@ -77,6 +77,62 @@ void CTrackAudio::Func_14E780(char flag, int type, const CVec4 *pos, float t)
         Func_150260(pos, t, flag);
 }
 
+// FUNCTION: 0x0014e960 (NONMATCHING only the Func_14E780 call differs: the game passes flag=CL, type=EDX, ours (that callee's own convention is NONMATCHING: type in ESI, flag in DL) type=ESI, flag=DL; everything else, incl. the two jump tables and the pos copy, matches; tried: type local before the pos copy, bool flag on 0x14E780 (moves flag to the stack))
+// Starts the sound of a cue from the types of its two emitters (0-4 / 5-6 / car).
+void CTrackAudio::Func_14E960(const CTrackCue *cue)
+{
+    signed char ta = cue->m_a->m_type;
+    CVec4 pos;
+    pos = cue->m_pos;
+    switch (ta) {
+    case 0: case 1: case 2: case 3: case 4:
+        switch (cue->m_b->m_type) {
+        case 0: case 1: case 2: case 3: case 4:
+            Func_14E7D0(&pos, cue, cue->m_t);
+            return;
+        case 5: case 6:
+            if (ta != 0) {
+                CCueCar *car = cue->m_b->m_car;
+                if (car->m_220)
+                    Func_14E510(g_cueTable[car->m_220[2]], &pos, 0, cue->m_t);
+            }
+            return;
+        case 7: {
+            CCueCar *car = cue->m_b->m_car;
+            if (!car->m_2BA)
+                Func_150480(&car->m_matrix->row[3], car->m_194, 0);
+            else
+                Func_14E780(0, car->m_2B8, &car->m_matrix->row[3], car->m_194);
+            return;
+        }
+        }
+        break;
+    case 5: case 6:
+        switch (cue->m_b->m_type) {
+        case 0: case 1: case 2: case 3: case 4:
+            Func_14E7D0(&pos, cue, cue->m_t);
+            return;
+        case 5: case 6:
+            if (cue->m_b->m_type != 0) {
+                CCueCar *car = cue->m_b->m_car;
+                if (car->m_220)
+                    Func_14E510(g_cueTable[car->m_220[2]], &pos, 0, cue->m_t);
+            }
+            return;
+        case 7: {
+            CCueCar *car = cue->m_b->m_car;
+            if (!car->m_2BA)
+                Func_150480(&car->m_matrix->row[3], car->m_194, 0);
+            else
+                Func_14E780(0, car->m_2B8, &car->m_matrix->row[3], car->m_194);
+            return;
+        }
+        }
+        break;
+    }
+}
+
+
 // FUNCTION: 0x0014eac0
 void CTrackAudio::Func_14EAC0(const CVec4 *pos, float t)
 {

@@ -17,6 +17,36 @@ struct CListener
     char  pad20[0x20];
 };
 
+// A world sound cue (0x30 bytes): a position, a time and two emitter references (0x14E960 dispatches on
+// their types; placeholder names).
+struct CCueCar
+{
+    char     pad000[0x194];
+    float    m_194;                     // +0x194 time
+    char     pad198[0x204 - 0x198];
+    CMatrix *m_matrix;                  // +0x204 world matrix (row 3 = position)
+    char     pad208[0x220 - 0x208];
+    unsigned char *m_220;               // +0x220 record whose byte +2 indexes g_cueTable (0x0073767C)
+    char     pad224[0x2B8 - 0x224];
+    short    m_2B8;                     // +0x2B8 cue type
+    bool     m_2BA;                     // +0x2BA
+};
+struct CCueEmitter
+{
+    signed char m_type;                 // +0x00 0-4 and 5-6 and 7 (a car)
+    char        pad01[0x0C - 0x01];
+    CCueCar    *m_car;                  // +0x0C
+};
+struct CTrackCue
+{
+    CVec4        m_pos;                 // +0x00
+    char         pad10[0x20 - 0x10];
+    float        m_t;                   // +0x20
+    CCueEmitter *m_a;                   // +0x24
+    CCueEmitter *m_b;                   // +0x28
+};
+extern const unsigned char *g_cueTable;   // 0x0073767C
+
 struct CTrackAudio
 {
     char          pad000[0x10];
@@ -69,6 +99,12 @@ struct CTrackAudio
     void Func_14DB50(const CVec4 *pos, void *x, int zero);      // this=EAX, ret 0xC
     void Func_14D8A0(const CVec4 *pos, void *x, int zero);      // this=EAX, ret 0xC
     void Func_14EB00(const CVec4 *pos, float t);                // this=EAX, pos=EDX, t=XMM0
+    // 0x0014E960 (this=EAX, cue=ECX): starts the sound for a cue from its two emitter types.
+    void Func_14E960(const CTrackCue *cue);
+    // 0x0014E7D0 (this and t on the stack, ret 8; cue=ESI, pos=EDI; realigns the stack; not decompiled).
+    void Func_14E7D0(const CVec4 *pos, const CTrackCue *cue, float t);
+    // 0x00150480 (this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4; not decompiled).
+    void Func_150480(const CVec4 *pos, float t, int flag);
     void Func_14E510(int idx, const CVec4 *pos, int one, float f);   // 0x14E510 pos=EAX, idx=ECX, this on the stack, ret 0xC
     void Func_14ECB0(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0 (play at pos; physics_002 callers)
     void Func_14FC80(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0

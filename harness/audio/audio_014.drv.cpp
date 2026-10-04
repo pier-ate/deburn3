@@ -54,6 +54,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     loop->StopVoice();
     r += loop->m_00;
     loop->StopVoices();
+    AmbientLoopStart(loop);             // 0x14277d (loop pushed)
     if (audio->Reset())                 // 0x13EE8C (this pushed)
         r++;
     CAmbientVoice *av = (CAmbientVoice *)((char *)slot + 0x10);

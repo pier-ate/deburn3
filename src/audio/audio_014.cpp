@@ -101,6 +101,37 @@ bool CAmbientLoop::Init()
     return r->m_bankA == 0;
 }
 
+// FUNCTION: 0x00142990 (NONMATCHING instruction set and registers match; the game emits the CSoundParams default stores interleaved with `push ebx`/the stack-arg load (pan/max/min/volume first, then velocity/sound/flags through EBX), ours schedules most of them before the push; tried: local sound, pos pointer before params, CVec3f copy, field-store order, volume before/after flags)
+// Starts the two pitched voices of an ambient loop (the same sound at 2x and 2.05x its rate), at the owner's position.
+void __stdcall AmbientLoopStart(CAmbientLoop *loop)
+{
+    struct Raw { char *owner; char pad04[0x44]; CSound *sound; CVoice *voiceA; CVoice *voiceB; int idA; int idB; };
+    CONV_STACK(loop);
+    Raw *r = (Raw *)loop;
+    CSoundParams params;
+    const float *pos = (const float *)(*(char **)(r->owner + 0x204) + 0x30);
+    params.m_x = pos[0];
+    params.m_y = pos[1];
+    params.m_z = pos[2];
+    params.m_maxDistance = 25.0f;
+    params.m_minDistance = 5.0f;
+    params.m_looped = true;
+    CSound *snd = r->sound;
+    params.m_volume = 0.0f;
+    params.m_sound = snd;
+    params.m_frequency = (float)snd->m_data->m_sampleRate * 2.0f;
+    r->voiceA = g_soundMgr.m_player.Play(&params);
+    snd = r->sound;
+    params.m_sound = snd;
+    params.m_frequency = (float)snd->m_data->m_sampleRate * 2.05f;
+    r->voiceB = g_soundMgr.m_player.Play(&params);
+    if (r->voiceA)
+        r->idA = r->voiceA->m_id;
+    if (r->voiceB)
+        r->idB = r->voiceB->m_id;
+}
+
+
 // FUNCTION: 0x00142c80
 void CAmbientLoop::StopVoice()
 {

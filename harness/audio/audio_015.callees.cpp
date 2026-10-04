@@ -197,3 +197,32 @@ void CLayeredLoop::Update(bool up)
     g_fp();
     m_value = m_fade;
 }
+
+// 0x14E510: pos=EAX, idx=ECX (shift count), this/one/f on the stack, ret 0xC.
+void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, int one, float f)
+{
+    CONV_STACK_THIS(); CONV_STACK(one); CONV_STACK(f);
+    g_csp = pos;
+    g_cs4 = 1 << idx;
+    g_fp();
+    g_cs5 = one + (int)f + m_randA;
+}
+// 0x14E7D0: this and t on the stack (ret 8), cue=ESI, pos=EDI (each used twice after a call).
+void CTrackAudio::Func_14E7D0(const CVec4 *pos, const CTrackCue *cue, float t)
+{
+    CONV_STACK_THIS(); CONV_STACK(t);
+    g_fp();
+    g_csf = pos->x + cue->m_t;
+    g_fp();
+    g_csf = pos->y + cue->m_pos.x + t;
+}
+// 0x150480: this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4.
+void CTrackAudio::Func_150480(const CVec4 *pos, float t, int flag)
+{
+    CONV_STACK(flag);
+    g_csf = t * 4.0f;
+    g_cs6 = m_randA;
+    EdxSink(m_randB, pos);
+    g_fp();
+    g_cs7 = flag;
+}
