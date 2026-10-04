@@ -8,6 +8,7 @@
 #include "game/locks.h"
 #include "app/racetask.h"
 #include "audio/sound3d.h"
+#include "gamemodes/racestats.h"
 #include "core/conv.h"
 
 template <class T> static inline T &RawAt(void *base, int off) { return *(T *)((char *)base + off); }
@@ -258,4 +259,60 @@ void ScoreGateCheckB(CRaceProgress *s)
             g->count++;
         }
     }
+}
+
+// 0x197430 (esi = progress, record on the stack, ret 4; not decompiled) and 0x17ABB0 (esi = effect,
+// edi = result; fx_001.cpp, not decompiled).
+void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record);
+void FxBeginResult(const CRaceResult *result, void *effect);
+
+struct CResultRecord
+{
+    char a, b;
+    int  c, d, e;
+};
+
+static inline void CopyResult16(void *dst, const void *src)
+{
+    const int *s = (const int *)src;
+    int *d = (int *)dst;
+    d[0] = s[0];
+    d[1] = s[1];
+    d[2] = s[2];
+    d[3] = s[3];
+}
+
+// FUNCTION: 0x00197750
+void __stdcall SetRaceResult(const CRaceResult *result, CRaceProgress *progress)
+{
+    if (RawAt<char>(progress, 0x11E) != 0 && RawAt<char>(progress, 0x121) == 0)
+        RawAt<char>(progress, 0x11F) = 1;
+    if (RawAt<int>(progress, 0x27C) == 3)
+        return;
+    CResultRecord *rec = &RawAt<CResultRecord>(progress, 0x308);
+    if (result == 0) {
+        rec->a = 0;
+        RawAt<char>(progress, 0x309) = 0;
+        RawAt<int>(progress, 0x30C) = 0;
+        RawAt<int>(progress, 0x310) = 0;
+        RawAt<int>(progress, 0x314) = 0;
+    } else {
+        *rec = *(const CResultRecord *)result;
+    }
+    UpdateTakeDownStats(progress, (CRaceResult *)rec);
+    int takedowns = RawAt<int>(progress, 0x338);
+    int total = RawAt<int>(progress, 0x9C);
+    void *effect = RawAt<void *>(progress, 0x278);
+    RawAt<int>(progress, 0x338) = takedowns + 1;
+    RawAt<int>(progress, 0x9C) = total + 1;
+    RawAt<int>(progress, 0x33C) = RawAt<int>(progress, 0xC);
+    RawAt<char>(progress, 0x2D6) = 0;
+    RawAt<char>(progress, 0x2D4) = 0;
+    if (effect)
+        FxBeginResult(result, effect);
+    RawAt<int>(progress, 0x254) = 0;
+    RawAt<int>(progress, 0x258) = 0;
+    RawAt<float>(progress, 0x25C) = 0.0f;
+    RawAt<char>(progress, 0x134) = 0;
+    RawAt<char>(progress, 0x135) = 0;
 }

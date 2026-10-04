@@ -85,3 +85,77 @@ CVec4 TriangleNormal(const CVec4 *a, const CVec4 *b, const CVec4 *c)
     return n;
 }
 #pragma inline_depth()
+
+// FUNCTION: 0x001b23f0
+// Frustum (four plane rows at +0x20..+0x50, and a 4x4 at +0x00 used to re-derive the planes for a
+// second pass) against eight corners. Hand-written SSE assembly in the original (not LTCG).
+// Returns 0 when fully outside, 1 when partly inside, 2 when fully inside.
+__declspec(naked) int FrustumTest(void *frustum, const void *corners)
+{
+    __asm {
+        push ebp
+        mov ebp, esp
+        push ebx
+        push esi
+        push edi
+        mov ebx, 0
+        mov ch, 2
+        mov esi, [ebp+8]
+        movaps xmm4, [esi+0x20]
+        movaps xmm5, [esi+0x30]
+        movaps xmm6, [esi+0x40]
+        movaps xmm7, [esi+0x50]
+    pass:
+        mov edx, 0
+        mov edi, [ebp+0xc]
+        mov cl, 8
+    corner:
+        movaps xmm0, [edi]
+        movaps xmm1, xmm0
+        shufps xmm1, xmm1, 0
+        mulps xmm1, xmm4
+        movaps xmm2, xmm0
+        shufps xmm2, xmm2, 0x55
+        mulps xmm2, xmm5
+        movaps xmm3, xmm0
+        shufps xmm3, xmm3, 0xaa
+        mulps xmm3, xmm6
+        addps xmm1, xmm2
+        addps xmm1, xmm3
+        subps xmm1, xmm7
+        movmskps eax, xmm1
+        cmp eax, 0xf
+        cmovne ebx, ecx
+        or edx, eax
+        add edi, 0x10
+        dec cl
+        jne corner
+        mov eax, 0
+        cmp edx, 0xf
+        jne done
+        dec ch
+        je inside
+        movaps xmm0, [esi]
+        movaps xmm1, [esi+0x10]
+        movaps xmm4, xmm0
+        shufps xmm4, xmm1, 0
+        movaps xmm5, xmm0
+        shufps xmm5, xmm1, 0x55
+        movaps xmm6, xmm0
+        shufps xmm6, xmm1, 0xaa
+        movaps xmm7, xmm0
+        shufps xmm7, xmm1, 0xff
+        jmp pass
+    inside:
+        mov eax, 2
+        mov ecx, 1
+        cmp bl, 0
+        cmovne eax, ecx
+    done:
+        pop edi
+        pop esi
+        pop ebx
+        pop ebp
+        ret
+    }
+}

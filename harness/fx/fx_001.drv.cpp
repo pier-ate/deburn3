@@ -3,9 +3,13 @@
 #include "score/scoremessage.h"
 #include "common/pin.h"
 #include "debug/entitymgr.h"
+#include "game/racers.h"
+#include "audio/sound3d.h"
+#include "race/flowrecord.h"
 
 static void (*volatile g_opaque)();
 static volatile int g_sink;
+void Func_17ACE0(void *effect);
 
 const int g_fxMsgTable[0x40] = { 1 };
 
@@ -27,7 +31,11 @@ int g_fxContactCount;
 char g_obj[0x400];
 CFxSlot g_slot;
 SFxObj g_fxobj;
-void *volatile harness_escape[] = { &g_fxobj, &g_vecUp, g_fxContacts, &g_fxContactCount, &g_worldTime, &g_obj, &g_slot };
+CFlowCar *g_flowCars[64];
+int g_numFlowCars;
+CRaceState g_raceState;
+CRacerSlotRec g_slotCars[8];
+void *volatile harness_escape[] = { g_flowCars, &g_numFlowCars, &g_raceState, g_slotCars, &g_fxobj, &g_vecUp, g_fxContacts, &g_fxContactCount, &g_worldTime, &g_obj, &g_slot };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int v, const UTF16 **unit, const UTF16 *str, UTF16 *dst, const UTF16 *fmt)
 {
@@ -45,4 +53,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int v, const UTF16 **unit, co
     o->UpdateBoost();
     o->UpdateTilt();
     FormatStrUnit(str, dst, fmt, unit);
+    Func_17ACE0(g_obj);
 }

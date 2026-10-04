@@ -58,4 +58,7 @@ int ClipPolyAxis(CVec4 *dst, const CVec4 *src, int n, int axis, float lo, float 
 // left.
 int ClipTriangleToBox(const CVec4 *tri, CVec4 *out, const CAabb *box);
 
+// 0x001B23F0 (cdecl, hand-written asm): frustum (g_graphicsManager+0x680) vs eight corners.
+int FrustumTest(void *frustum, const void *corners);
+
 #endif

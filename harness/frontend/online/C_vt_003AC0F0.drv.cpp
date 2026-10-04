@@ -45,7 +45,17 @@ void CSfxPlayer::Func_141440()
 
 // Not decompiled yet. 0xABE10: this=EAX, calls out.
 void COnlineScreen3AC0F0::BuildMenu() { ALIGN_NEED(); g_onlSink[2] = m_state; g_onlClob(); }
-void COnlineScreen3AC0F0::Slot0() {}
+// 0xAB9C0's callees (not decompiled): state handlers that hold aligned objects.
+void COnlineScreen3AC0F0::Func_AC170() { ALIGN_NEED(); g_onlSink[3] = (int)this; g_onlClob(); }
+void COnlineScreen3AC0F0::Func_AC440() { ALIGN_NEED(); g_onlSink[4] = (int)this; g_onlClob(); }
+void COnlineScreen3AC0F0::Func_ABB90() { ALIGN_NEED(); g_onlSink[5] = (int)this; g_onlClob(); g_onlSink[6] = (int)this; }
+void COnlineScreen3AC0F0::Func_AC9A0() { ALIGN_NEED(); g_onlSink[7] = (int)this; g_onlClob(); }
+void COnlineScreen3AC0F0::Func_AC760() { CONV_STACK_THIS(); ALIGN_NEED(); g_onlSink[8] = (int)this; g_onlClob(); }
+// 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
+extern "C" char g_netSessionStorage[0x30E00];
+char g_netSessionStorage[0x30E00];
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
+bool CNetSession::IsGameOwner() { g_onlClob(); g_onlSink[16] = m_numPlayers; g_onlSink[15] = m_localPlayerId; return m_isHost; }
 void COnlineScreen3AC0F0::Slot1() {}
 COnlineScreen3AC0F0 g_screenC0F0;
 
@@ -74,6 +84,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int arg)
     s->CloseWidgets();
     s->PollTab2();
     s->AddItem(arg, true, 0x4e);
+    ((COnlineScreen3AC0F0 *)&g_screenC0F0)->COnlineScreen3AC0F0::Slot0();
     g_screenC0F0.ResumeFromState3();
     // The lobby code takes the callbacks' addresses in aligned mode (R7c).
     ALIGN_TAKE((g_alignTaken = (void *)&PromptCallbackA, g_alignTaken = (void *)&PromptCallbackB));

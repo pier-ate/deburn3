@@ -5,6 +5,48 @@
 #include "audio/sfxplayer.h"
 #include "frontend/online/screens_C_vt_003AC0F0.h"
 #include "frontend/online/screens_online_004.h"     // CloseEntryWidgets
+#include "frontend/fescreen.h"
+
+// FUNCTION: 0x000ab9c0 ?Slot0@COnlineScreen3AC0F0@@UAEXXZ
+// The per-frame state machine; only runs while the front end is in phase 5.
+void COnlineScreen3AC0F0::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    if (m_state == STATE_LEAVE) {
+        if (g_widgetMgr.m_w0E70.Poll(0, g_netSession.IsGameOwner() ? false : true) == 0) {
+            g_feFlag_55927F = false;
+            g_fe_557A68 = 3;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+        }
+        return;
+    }
+    switch (m_state) {
+    case STATE_0:
+        Func_AC170();
+        break;
+    case STATE_MENU:
+        Func_AC440();
+        break;
+    case STATE_2:
+        PollTab2();
+        break;
+    case 3:
+        Func_ABB90();
+        break;
+    case STATE_5:
+        Func_AC9A0();
+        break;
+    case STATE_7:
+        Func_AC760();
+        break;
+    case STATE_4:
+        PollPrompt4();
+        break;
+    }
+}
 
 // FUNCTION: 0x000abb20 ?PollPrompt4@COnlineScreen3AC0F0@@
 // State 4 (a prompt is up): accepting it rebuilds the menu.

@@ -20,6 +20,12 @@ public:
     void PollTab2();                    // 0xAC720 (this on the stack, ret 4)
     void ResumeFromState3();            // 0xADEE0 (this EAX)
     void BuildMenu();                   // 0xABE10 (this EAX) not decompiled yet
+    // State handlers reached from Slot0 (not decompiled yet; placeholder names).
+    void Func_AC170();                  // 0xAC170 (this EAX), state 0
+    void Func_AC440();                  // 0xAC440 (this EAX), state 1
+    void Func_ABB90();                  // 0xABB90 (this ESI), state 3
+    void Func_AC9A0();                  // 0xAC9A0 (this EAX), state 5
+    void Func_AC760();                  // 0xAC760 (this on the stack, ret 4), state 7
 
     char       m_name[0x14];            // +0x04 the persona being looked at (strncpy'd, 0x10 bytes)
     char       m_18[0xca0 - 0x18];      // +0x18

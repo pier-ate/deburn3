@@ -523,6 +523,77 @@ void CSoundBankList::Unload(void *bank)
     BankNodeMove((SBankListRaw *)this, (SBankNode *)((char *)bank - 8));
 }
 
+// The bank object (SBankNode::bank) as 0x1C9C80 sees it.
+struct SBankRaw
+{
+    char          pad000[0x370];
+    char          name[0x34];           // +0x370 path, backslash separators
+    int           state;                // +0x3A4 (0x100 = just built / a load is pending)
+    unsigned char refs;                 // +0x3A8
+    char          pad3a9;
+    char          flag;                 // +0x3AA the load flags argument
+    bool          loaded;               // +0x3AB
+};
+static inline SBankRaw *BankOfNode(SBankNode *node) { return node ? (SBankRaw *)&node->bank : 0; }
+
+// 0x1C9660 (not decompiled): ecx = slot from CBankSlots::Mark, ebx = the list's first dword, esi =
+// the bank, edi = the name, size on the stack, ret 4. Reads the bank file; returns success.
+bool __stdcall BankRead(int slot, void *owner, const char *name, SBankRaw *bank, int size);
+
+// FUNCTION: 0x001c9c80 ?Load@CSoundBankList@@QAEPAXPBDHH@Z (NONMATCHING block layout: the game puts the not-found allocation path last (found block, fail call, link tail before it) and tests/loads bank state via EDX with lea esi hoisted; instruction set otherwise equal; tried: strlen count loop, head local, state local, if(!bank) first, node link variants)
+void *CSoundBankList::Load(const char *name, int flags, int size)
+{
+    SBankListRaw *list = (SBankListRaw *)this;
+    size_t len = strlen(name);
+    for (char *c = (char *)name; len != 0; c++, len--)
+        if (*c == '/')
+            *c = 0x5C;   // backslash
+    SBankRaw *bank = 0;
+    for (SBankNode *node = list->head; node; node = node->next) {
+        SBankRaw *b = BankOfNode(node);
+        if (_stricmp(b->name, name) == 0) {
+            bank = b;
+            break;
+        }
+    }
+    if (bank) {
+        if (bank->loaded) {
+            bank->refs++;
+            return bank;
+        }
+        if (bank->state == 0x100)
+            bank->loaded = true;
+        else
+            bank->loaded = BankRead(0, *(void **)this, name, bank, size);
+        if (!bank->loaded)
+            return 0;
+        bank->flag = (char)flags;
+        return bank;
+    }
+    for (SBankNode *node = list->head; node; node = node->next) {
+        SBankRaw *b = (SBankRaw *)&node->bank;
+        unsigned st = b->state;
+        if (st & 0x100) {
+            BankRead(0, *(void **)this, 0, b, 0);
+            return 0;
+        }
+    }
+    SBankNode *fresh = list->free->head;
+    if (!fresh)
+        return 0;
+    list->free->head = fresh->next;
+    if (fresh->next)
+        fresh->next->prev = 0;
+    SBankNode *head = list->head;
+    fresh->next = head;
+    if (head)
+        head->prev = fresh;
+    list->head = fresh;
+    int slot = ((CBankSlots *)this)->Mark(size);
+    BankRead(slot, *(void **)this, name, (SBankRaw *)&fresh->bank, size);
+    return 0;
+}
+
 // FUNCTION: 0x001cb900
 bool CStreamVoice::Func_1CB900b()
 {

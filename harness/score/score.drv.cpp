@@ -7,6 +7,7 @@
 #include "vehicle/netsnapshot.h"
 #include "game/locks.h"
 #include "audio/sound3d.h"
+#include "gamemodes/racestats.h"
 #include "common/pin.h"
 
 extern "C" char g_netSessionStorage[0x31000];
@@ -66,6 +67,24 @@ void __stdcall ScoreLapEvent(CRaceProgress *s)
     g_sinkS = (int)s + 7;
 }
 PIN_FUNC(TradingPaintImpl);
+// 0x197430: progress = ESI, record on the stack, ret 4.
+void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
+{
+    CONV_STACK(record);
+    g_fp();
+    *(volatile int *)progress = 1;
+    *(volatile int *)((char *)progress + 4) = (int)record;
+    *(volatile int *)((char *)progress + 8) = 3;
+}
+// 0x17ABB0: result = EDI, effect = ESI (never written, used twice after the call).
+void FxBeginResult(const CRaceResult *result, void *effect)
+{
+    g_fp();
+    *(volatile int *)effect = 1;
+    *(volatile int *)result = 2;
+    *(volatile int *)((char *)effect + 4) = 3;
+    *(volatile int *)((char *)result + 4) = 4;
+}
 
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
@@ -90,6 +109,7 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 22) ScoreGateCheckA(&a->progress);
     if (k == 23) ScoreGateCheckB(&a->progress);
     if (k == 24) g_snapshot.Prepare();
+    if (k == 31) SetRaceResult((const CRaceResult *)b, &a->progress);
     if (k == 25) RegisterNetworkSlam(true, g_raceState.racers[slot], 0, &a->progress);
     if (k == 26) RegisterNetworkSlam(true, a, 0, &g_raceState.racers[slot]->progress);
     if (k == 27) RegisterNetworkTradingPaint(true, g_raceState.racers[slot], &a->progress, 0);

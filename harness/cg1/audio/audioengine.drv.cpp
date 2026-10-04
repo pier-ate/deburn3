@@ -111,6 +111,42 @@ PIN_FUNC(RwListCount); PIN_FUNC(RwListGet); PIN_FUNC(RwListDestroy); PIN_FUNC(Rw
 PIN_FUNC(RwHandleRelease); PIN_FUNC(RwStreamGetState); PIN_FUNC(RwStreamGetInfo);
 // 0x1C9900: this on the stack, ret 4.
 void CSoundBank::Func_1C9900() { CONV_STACK_THIS(); g_esc = this; g_fp(); }
+struct SBankRaw;
+// The CRT's _stricmp (0x244C51) is outside LTCG: a naked cdecl stand-in (as harness/track/track_006.drv.cpp).
+extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
+{
+    __asm
+    {
+        mov     ecx, [esp + 4]
+        mov     edx, [esp + 8]
+    again:
+        mov     al, [ecx]
+        cmp     al, [edx]
+        jne     done
+        inc     ecx
+        inc     edx
+        test    al, al
+        jne     again
+    done:
+        movsx   eax, al
+        ret
+    }
+}
+// 0x1C9660: slot=ECX (shift count), owner=EBX, name=EDI, bank=ESI (last declared), size on the stack, ret 4.
+static volatile int g_bsA;
+bool __stdcall BankRead(int slot, void *owner, const char *name, SBankRaw *bank, int size)
+{
+    CONV_STACK(size);
+    g_bsA <<= slot;
+    g_fp();
+    ((volatile char *)owner)[0] = 1;
+    ((volatile char *)name)[0] = 2;
+    ((volatile char *)bank)[0] = 3;
+    ((volatile char *)owner)[1] = 4;
+    ((volatile char *)name)[1] = 5;
+    ((volatile char *)bank)[1] = 6;
+    return g_bsA != 0;
+}
 // 0x1CE100: this=EBX.
 void CAudioStreamPool::Shutdown()
 {
@@ -218,6 +254,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
 {
     switch (which) {
     case 0: return (int)g_banks.FindSound(id, a);
+    case 33: return (int)g_banks.Load((const char *)out, a, b);
     case 1: return g_slots.Mark(a);
     case 2: g_slots.Unmark(a); return 0;
     case 3: return g_listeners.SetCount(a);

@@ -42,5 +42,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 1: out[0] = TriangleNormal(&tri[0], &tri[1], &tri[2]); break;
     case 2: hdr->Fixup(); break;
     case 3: g_sink = ClipTriangleToBox(tri, out, aabb); break;
+    case 4: g_sink = FrustumTest(out, tri); break;
     }
 }
