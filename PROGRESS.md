@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **esc19 (Opus): register parameters landing on the stack in our build** (about 20 near-misses: `this` or a hidden return slot in EAX/EBX/EDI in the game, on the stack here, sometimes only once the body is in the same TU).
+- **R11 harness pass r11a/r11b** (Sonnet, harness only): move the aligned locals out of HarnessEntry in the 20 drivers that `tools/r11scan.py` lists (51 NONMATCHING in those TUs). Each change is kept only when it gains with no loss.
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -175,6 +175,11 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **esc19 (Opus, 108 calls): rule R11 found.** An aligned local or temporary (CVec2/CVec4/__m128/any `__declspec(align)`) written in a function's own body limits every callee, at any depth, to two scratch-register parameters; the third goes to the stack. The game mostly obeys it too; doubles, and aligned locals inside call-free inline helpers, don't trigger it. Experiments e44*.
+  - Matched: C_vt_003AB368 went 4/11 → 8/11 (MoveSprite 0x487A0, InitGlow 0x4B1C0, AttachToPartner, AttachToSelf), by moving vector locals into helpers and out of HarnessEntry.
+  - Open: callers that pass their own vectors' addresses still get three registers in the game (0xB6ED0/0xB8690, 0x3C0D0). 12 of the targets weren't reached.
+  - Follow-up: `tools/r11scan.py` lists the drivers whose HarnessEntry writes aligned locals, which is a harness artifact where the game's caller has none.
+- **Batches p144–p147:** p144_fe 3/7, p145_sm 2/5, p146_aud 0/4 (blocked by callees' conventions), p147_app 2/4 (CXmvMovie::Open's parameter order fixed).
 - **Full run, 2026-10-05 midday: 2,088 / 4,358 (47.9%),** with 0 DRIFTs and 0 ERRORs. It was run after esc18 touched core/vec4.h and core/maths.h, which nearly every TU includes.
 - **esc18 (Opus, 67 calls): inline asm audited.** All 15 live blocks are Criterion's own hand-written asm: MMX, cmov and fabs idioms that VC7.1 never emits, and the intrinsic forms compile differently (boottask fell from 16/16 to 2/16 with them). Each now has a `// HAND-ASM:` note and a portable `#else` body for the x64 port (FrustumTest included). The dead `if (0) __asm` pins became CONV_STACK_THIS(), and MinInt/MaxInt forward to core Min/Max. No forced asm was found. Write-up: ltcg-matching.md "Inline asm: when and how".
 - **Tiny vtable stubs, final tally: 57 of 57 across p138, p139, p141, p142 and p143.** gameobj 40/45, gamemodes_007 57/65.
