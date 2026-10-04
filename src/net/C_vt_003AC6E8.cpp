@@ -550,7 +550,7 @@ extern CVec4 g_boundsMargin;
 extern CVec4 g_boundsMin0, g_boundsMin1, g_boundsMax1, g_boundsMax0;    // 0x5A38E0, 0x5A3910, 0x5A3920, 0x5A3940
 extern int g_420C18;            // 0x00420C18 (-1 = unset)
 
-// FUNCTION: 0x001042a0 (NONMATCHING one operand order: original `mov bl,al; and bl,[esi]` for the second mask test, mine `mov bl,[esi]; and bl,al`; tried: commuted operands, int bit, temp byte, byte-and form, test order)
+// FUNCTION: 0x001042a0
 // Picks the first of five bit slots that is set in either mask at `idx` and encodes it in the
 // message byte at +0x2D (slot << 3 | idx, bit 6 = from the second mask); with none set the byte
 // becomes 0x28 (after a scan of the other AI racers that has no effect).
@@ -570,13 +570,13 @@ void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned ch
         }
     }
     if (c < 5) {
-        unsigned char v = (unsigned char)((c << 3) | (unsigned char)idx);
+        unsigned char v = (unsigned char)((c << 3) | (unsigned char) idx);
         msg[0x2d] = v;
         if (second)
             msg[0x2d] = v | 0x40;
         return;
     }
-    for (c = 0; c < 5; c++) {
+    for (c = 0; 5 > c; c++) {
         unsigned char bit = 1 << c;
         for (int j = 0; j < g_raceState.numRacers; j++) {
             if (j == idx)

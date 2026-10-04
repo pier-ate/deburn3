@@ -1054,22 +1054,25 @@ bool CLobbyClient::SendChat(const char *text)
 #define LB_3C(o)           LOBBY_AT(o, int, 0x3c)
 #define LB_0C(o)           LOBBY_AT(o, int, 0x0c)
 
-// FUNCTION: 0x001b98a0 (NONMATCHING the original materialises player = m_game + i*0x64 once (lea eax,[ecx+ebx]; [eax+0x1c0]); ours folds the 0x1c0 into the addressing; tried: players[i], raw offsets, int* view, game-ptr cast, condition forms)
+// FUNCTION: 0x001b98a0
 // Mirrors the players' names into the client's 8 slots of 0x24 bytes; true when the set changed.
 bool CLobbyClient::PlayersChanged()
 {
     int count = 0;
     bool changed = false;
     char *cache = (char *)this + 0x40;
-    for (int offset = 0; offset < 800; offset += 0x64, cache += 0x24) {
-        const int *entry = (const int *)((char *)m_game + offset);
-        if (entry[0x1c0 / 4]) {
-            count++;
-            const char *name = (const char *)entry + 0x200;
-            if (strcmp(name, cache) != 0) {
-                strncpy(cache, name, 0x24);
-                changed = true;
+    {
+        int offset = 0;
+        while (offset < 800) {
+            if (((const int *)((char *)m_game + offset))[0x1c0 / 4]) {
+                count++;
+                const char *name = (const char *)((const int *)((char *)m_game + offset)) + 0x200;
+                if (strcmp(name, cache) != 0) {
+                    strncpy(cache, name, 0x24);
+                    changed = true;
+                }
             }
+            offset += 0x64, cache += 0x24;
         }
     }
     if ((count != 0 && count != LB_3C(this)) || changed) {

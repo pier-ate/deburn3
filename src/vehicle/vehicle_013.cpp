@@ -27,11 +27,13 @@ void CCarControls::PackFull(CControlPacket *out, char extra)
     out->aux = (signed char)(aux * 127.0f);
 }
 
-// FUNCTION: 0x0018fef0  (NONMATCHING: the game computes the returned button bits as a byte (`mov al,[eax+2]; shr al,5`), here `movzx eax; shr eax,5`)
+// FUNCTION: 0x0018fef0
 unsigned char CCarControls::Unpack(const CControlPacket *in)
 {
-    UnpackBasic(in);
+    unsigned tmp0 = UnpackBasic(in);
     value = in->value;
+    tmp0;
     aux = in->aux * (1.0f / 127.0f);
-    return UnpackBasic(in);
+    unsigned tmp1 = UnpackBasic(in);
+    return tmp1;
 }

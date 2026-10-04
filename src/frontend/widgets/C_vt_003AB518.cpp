@@ -41,21 +41,20 @@ static __forceinline void FeListFree(CFeBlockList *list, CFeBlock *block)
 
 extern float g_fe_570418;               // 0x00570418
 
-// FUNCTION: 0x000c3550 (NONMATCHING the final `value += step` is addss xmm0,[mem] in the game, mine reloads into xmm1 then adds; tried: operand order, local step, += form, early return; esc11: also tried step local + +=, value + step, Abs into a local, dt as float&)
+// FUNCTION: 0x000c3550
 void C_vt_003AB518::Slot0(int arg)
 {
-    C518Data &d = *(C518Data *)m_data;
-    float dt = *(float *)&arg;
+    float dt = *(float *)& arg;
     Func_C36F0(arg);
-    if (d.value != d.target) {
+    if ((*(C518Data *)m_data).value != (*(C518Data *)m_data).target) {
         union { float f; unsigned int u; } s;
-        s.f = d.target - d.value;
+        s.f = (*(C518Data *)m_data).target - (*(C518Data *)m_data).value;
         s.u = (s.u & 0xbf800000) | 0x3f800000;
         dt = s.f * dt;
-        if (Abs(dt) > Abs(d.target - d.value))
-            d.value = d.target;
+        if (Abs(dt) > Abs((*(C518Data *)m_data).target - (*(C518Data *)m_data).value))
+            (*(C518Data *)m_data).value = (*(C518Data *)m_data).target;
         else
-            d.value = dt + d.value;
+            (*(C518Data *)m_data).value = dt + (*(C518Data *)m_data).value;
     }
 }
 

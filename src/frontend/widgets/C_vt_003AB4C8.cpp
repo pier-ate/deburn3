@@ -60,18 +60,18 @@ void C_vt_003AB4C8::SetSeparatorOn(int item, bool value)
     }
 }
 
-// FUNCTION: 0x000f0d30 (NONMATCHING the item-record pointer lands in different registers (orig: lea eax,[edx+ebx] with the items base in EDX; ours EAX/EDX swapped in both blocks), 6 lines; tried: &Items()[item] vs Items()+item, byte-array access, nested ifs, ternary vs if/else, (cur!=item)-1&0x11)
+// FUNCTION: 0x000f0d30
 // Shows an item as disabled (!on) and refreshes its colours.
 void C_vt_003AB4C8::SetItemEnabled(bool on, int item)
 {
     Items()[item].disabled = !on;
-    Func_EF450(item, *(int *)m_lists[0][item], Raw<int>(0xDC) == item);
+    Func_EF450(item, *(int *)m_lists[0][item], Raw < int > (0xDC) == item);
     CFeSpriteDef *label = (CFeSpriteDef *)m_lists[2][item];
     if (label) {
-        CItem4C8 *it = &Items()[item];
-        if (it->type != 7 && it->type != 8) {
-            int shade = it->disabled ? 2 : (Raw<int>(0xDC) == item);
-            label->colour = ((CVec4 *)&g_feFade)[shade];
+        if ((&Items()[item])->type != 7) {
+            if ((&Items()[item])->type != 8) {
+                label->colour = ((CVec4 *)& g_feFade)[(&Items()[item])->disabled ? 2 : Raw < int > (0xDC) == item];
+            }
         }
     }
     CFeSpriteDef *value = (CFeSpriteDef *)m_lists[3][item];
@@ -80,8 +80,12 @@ void C_vt_003AB4C8::SetItemEnabled(bool on, int item)
         if (Items()[item].disabled)
             shade = 2;
         else
-            shade = (Raw<int>(0xDC) == item) ? 0x11 : 0;
-        value->colour = ((CVec4 *)&g_feFade)[shade];
+            if (Raw < int > (0xDC) == item) {
+                shade = 0x11;
+            } else {
+                shade = 0;
+            }
+        value->colour = ((CVec4 *)& g_feFade)[shade];
     }
 }
 
