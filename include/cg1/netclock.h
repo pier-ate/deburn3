@@ -29,6 +29,8 @@ struct SNetMsgPair
     CNetSession *m_session;         // +0x40
     char        m_pad44[0x0C];
 
+    void Func_1B88F0();                 // 0x1B88F0 (this=EAX; online_001, p83): drops the host-id player's slot-1 message
+
     void Init(CNetSession *session)
     {
         m_session = session;
@@ -74,5 +76,7 @@ public:
 void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
                                 int size, int a, int b, int c);    // 0x1B7160 (player=EAX, in=ECX, out=EDX; ret 0x14)
 void NetPlayerRemoveSlot(CNetPlayer *player, int id);              // 0x1B7240 (player=EAX, id=ECX)
+// 0x1B6D40 (index=EAX, session=EDX, id on the stack, ret 4; online_001, p83)
+bool __stdcall NetPeerStampStale(int index, CNetSession *session, int id);
 
 #endif

@@ -284,6 +284,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 26: g_banks.Unload(&g_bank); return 0;
     case 27: ((CSoundMgr *)g_mgr)->UpdateEngine(f, f + 1.0f, f + 2.0f, f + 3.0f); return 0;
     case 28: ((CSoundMgr *)g_mgr)->ResumeVoices(); return 0;
+    case 36: return ((CSoundMgr *)g_mgr)->IsIdle();   // 0x13566D (this=ESI)
     case 29: return g_voice2.Func_1CB900b();
     case 30: return g_mstream.Write(out, a);
     case 31: return g_mstream.Read(out, a);

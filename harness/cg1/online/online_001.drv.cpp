@@ -2,6 +2,7 @@
 #include <string.h>
 #include "net/netsession_min.h"
 #include "cg1/netpeers.h"
+#include "cg1/netclock.h"
 #include "common/pin.h"
 
 static void (*volatile g_clob)();
@@ -145,4 +146,35 @@ extern "C" __declspec(dllexport) void HarnessDispatch(CNetMsgHeader *msg, CNetPl
 extern "C" __declspec(dllexport) void HarnessPlayerClear(CNetPlayer *p)
 {
     p->Func_1B7380();
+}
+
+// ---- p83_cg1 additions ----
+// 0x1B7450 (send hook; address stored in the link) and the CNetSession::ResetMessages callee (this=ESI).
+void NetSendHook(const void *buf) { g_sink[7] = *(const char *)buf; }
+void CNetSession::ResetMessages() { g_clob(); g_sink[0] = m_numPlayers; g_sink[7] = m_state0; }
+// 0x1B7240: player=EAX, id=ECX (tail-jumped from 0x1B88F0).
+static void *volatile g_rsA;
+void NetPlayerRemoveSlot(CNetPlayer *player, int id) { g_rsA = player; g_sink[1] = id; g_clob(); }
+PIN_FUNC(PeerMsgSetFlag);
+SNetMsgPair g_pairA;
+void *volatile harness_escape_p83[] = { &g_pairA };
+// 0x966A2: `mov edx,[g_audioTime]; push edx; push 0; mov ecx,0x102B50; mov edi,link; mov eax,session; call`.
+extern "C" __declspec(dllexport) int HarnessStartLink(CXNetLink *link, float t)
+{
+    return g_netSession.Func_1B7A40(0x102B50, 0, t, link);
+}
+// 0x1B6F41 (inside CNetPlayer::Func_1B6E10): eax=index, edx=session, id pushed.
+extern "C" __declspec(dllexport) int HarnessStale(int index, CNetSession *s, int id)
+{
+    return NetPeerStampStale(index, s, id);
+}
+// 0xFCBB0 / 0xFCDD0: `mov eax, 0x5a3690; call`.
+extern "C" __declspec(dllexport) void HarnessPairDrop()
+{
+    g_pairA.Func_1B88F0();
+}
+// 0xFCB7E: `mov eax, ebp; call`.
+extern "C" __declspec(dllexport) void HarnessSessionClear(CNetSession *s)
+{
+    s->Func_1B79C0();
 }

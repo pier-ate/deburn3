@@ -481,6 +481,22 @@ void CSoundBank::Func_1C98A0()
     m_state = 1;
 }
 
+// FUNCTION: 0x001ca5a0 ?IsIdle@CSoundMgr@@QAE_NXZ (NONMATCHING the 0x4EC store sinks below the memset count/ptr loads and xor eax; tried: store before loop, volatile store, count/ptr locals, <<3)
+bool CSoundMgr::IsIdle()
+{
+    m_player.StopAll();
+    char *self = (char *)this;
+    for (int i = 0; i < *(int *)(self + 0x4f8); i++) {
+        *(int *)(*(char **)(self + 0x4f0) + i * 12) = 0;
+        (*(char **)(self + 0x4f0))[i * 12 + 8] = 0;
+    }
+    *(int *)(self + 0x4ec) = 0;
+    memset(*(void **)(self + 0x2de8), 0, *(int *)(self + 0x2de0) * 8);
+    *(int *)(self + 0x528) = 0;
+    m_2e00 = 0x18;
+    return true;
+}
+
 // FUNCTION: 0x001ca620
 void CSoundMgr::Func_1CA620()
 {

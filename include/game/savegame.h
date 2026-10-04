@@ -60,7 +60,7 @@ struct SProfileRecord
 typedef char CheckSize_SProfileRecord[sizeof(SProfileRecord) == 0x49C ? 1 : -1];
 
 // The live profile record's reset (0x0001B5C0, this=EBX; profile_001).
-void ResetProfile(SProfileRecord *record);
+bool ResetProfile(SProfileRecord *record);   // returns true in AL (callers ignore it)
 // Apply a profile record to the live tables (0x0001BE60, record=EAX; profile_001).
 void ApplyProfile(SProfileRecord *record);
 

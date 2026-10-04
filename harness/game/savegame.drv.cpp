@@ -58,7 +58,7 @@ SRecordHead g_records, g_recordsShown;
 static SProfileRecord *volatile g_rec;
 struct SBig1 { int d[0x9E]; };
 SBig1 g_big1a, g_big1b;
-void ResetProfile(SProfileRecord *record)
+bool ResetProfile(SProfileRecord *record)
 {
     g_rec = record;
     g_fp();
@@ -66,6 +66,7 @@ void ResetProfile(SProfileRecord *record)
     ApplyProfile(record);
     g_records = g_recordsShown;
     g_rec = record;
+    return true;
 }
 void ApplyProfile(SProfileRecord *record)
 {

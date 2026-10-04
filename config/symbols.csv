@@ -3260,3 +3260,8 @@ address,name,kind,convention,confidence,source,notes
 0x001A0F50,TrafficCarGap,function,custom(self=ECX;other=EDX),medium,p84_world,gap between two traffic cars
 0x001A33B0,CTrafficWorld::StepLaneChoice,function,thiscall(this=ESI;ret 8),medium,p84_world,steps lane/segment byte at +0x363A7+idx
 0x0019FEC0,TrafficCarJitter,function,custom(car=EAX),medium,p84_world,m_1C or clamped random
+0x001B6B40,PeerMsgSetFlag,function,cdecl,medium,p83_cg1,callback; set slot byte +0x59 or state 7->6
+0x001B6D40,NetPeerStampStale,function,stdcall(eax=idx edx=session),medium,p83_cg1,session peer entry stamp older than 10 ticks
+0x001B79C0,CNetSession::Func_1B79C0,function,thiscall(eax),medium,p83_cg1,clears player tables state=0x19
+0x001B88F0,SNetMsgPair::Func_1B88F0,function,thiscall(eax),medium,p83_cg1,removes slot-1 message of the host-id player
+0x001B7450,NetSendHook,function,cdecl,low,p83_cg1,CXNetLink send hook installed by 0x1B7A40 (not decompiled)

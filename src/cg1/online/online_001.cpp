@@ -3,13 +3,15 @@
 #include <string.h>
 #include "net/netsession_min.h"
 #include "cg1/netpeers.h"
+#include "cg1/netclock.h"
 #include "core/conv.h"
 
 typedef void (*PFN_NetMsgHandler)(int isReliable, CNetMsgHeader *msg, int arg);
+void NetSendHook(const void *buf);             // 0x1B7450 (not decompiled)
 unsigned int IpFromString(const char *text);   // 0xFBDD0 (src/net/net_009.cpp)
 
 // FUNCTION: 0x001b6a20
-void SPeerLink::Attach(SPeerOwner *owner, int arg, int unused)
+bool SPeerLink::Attach(SPeerOwner *owner, int arg, int unused)
 {
     CONV_STACK(unused);
     if (m_owner == 0) {
@@ -20,7 +22,7 @@ void SPeerLink::Attach(SPeerOwner *owner, int arg, int unused)
         table.ResetAll();
     }
     m_AC2 = 0;
-    Open(m_owner, m_arg);
+    return Open(m_owner, m_arg);
 }
 
 // FUNCTION: 0x001b6a90
@@ -62,11 +64,52 @@ void OnPeerMsg(const SPeerMsg *msg, int unused, SPeerTable *table)
     table->Find(id)->m_58 = 1;          // a missing peer is dereferenced as is
 }
 
+// FUNCTION: 0x001b6b40
+void PeerMsgSetFlag(bool set, const SPeerMsgAck *msg, SPeerTable *table)
+{
+    if (set) {
+        int id = msg->id;
+        SPeerSlot *slot = table->Find(id);          // a missing peer is dereferenced as is
+        ((unsigned char *)slot)[0x59] = 1;
+    } else {
+        int id = msg->id;
+        SPeerSlot *slot = table->Find(id);
+        if (*(int *)((char *)slot + 0x20) == 7)
+            *(int *)((char *)slot + 0x20) = 6;
+    }
+}
+
 // FUNCTION: 0x001b6bc0
 void SPeerTable::ResetAll()
 {
     for (int i = 0; i < NET_PEER_SLOTS; i++)
         slots[i].Reset(-1);
+}
+
+// FUNCTION: 0x001b6d40 ?NetPeerStampStale@@YG_NHPAUCNetSession@@H@Z (NONMATCHING 1 insn: last path emits sub ax,cx for sub eax,ecx; tried: ushort/int/unsigned/masked diff)
+bool __stdcall NetPeerStampStale(int index, CNetSession *session, int id)
+{
+    char *entry = (char *)session + index * 0x14;
+    unsigned char busy = entry[0xb0];
+    if (busy)
+        return false;
+    int owner = ((int *)session)[index * 5 + 0x28];
+    if (owner != id)
+        return false;
+    if (*(int *)(entry + 0xa8) == -1)
+        return true;
+    unsigned short last = *(unsigned short *)(entry + 0xa8);
+    unsigned short now = *(unsigned short *)((char *)session + 0x88);
+    if (now < 0x5555 && last > 0xaaaa) {
+        unsigned short d = (unsigned short)(now - last - 1);
+        if (d > 10)
+            return true;
+        return false;
+    }
+    int d = now - last;
+    if ((unsigned short)d > 10)
+        return true;
+    return false;
 }
 
 // FUNCTION: 0x001b6db0
@@ -106,6 +149,51 @@ void CNetPlayer::Func_1B73F0(int state, int value)
 void SetPeerValue(SPeerTable *table, int id, int value)
 {
     table->Find(id)->m_18 = value;      // a missing peer is dereferenced as is
+}
+
+// FUNCTION: 0x001b79c0
+void CNetSession::Func_1B79C0()
+{
+    int *w = (int *)this;
+    for (int i = 0; i < 8; i++) {
+        w[2 + i] = 0;
+        w[11 + i] = 0;
+        w[20 + i] = 0;
+    }
+    w[0x1d] = 0;
+    m_numPlayers = 0;
+    w[0x13] = 0;
+    w[0x1c] = 0;
+    m_transport = 0;
+    m_localPlayerId = -1;
+    w[0x21] = 0;
+    w[0x25] = 0;
+    m_state0 = 0x19;
+}
+
+// FUNCTION: 0x001b7a40
+bool CNetSession::Func_1B7A40(int a, int b, float time, CXNetLink *link)
+{
+    CONV_STACK(b);
+    CONV_STACK(time);
+    switch (m_state0) {
+    case 1:
+    case 0x18:
+        m_transport = link;
+        *((unsigned char *)this + 0x8c) = 0xff;
+        *(int *)((char *)this + 0x94) = b;
+        *(int *)((char *)this + 0x90) = a;
+        ResetMessages();
+        ((CXNetLink *)m_transport)->m_sendHook = NetSendHook;
+        m_state0 = 2;
+        // fall through
+    case 2:
+        if (!((SPeerLink *)((char *)this + 0x4e0))->Attach((SPeerOwner *)link, (int)this, *(int *)&time))
+            return false;
+        m_state0 = 0x17;
+    }
+    pad5[0] = true;
+    return true;
 }
 
 // FUNCTION: 0x001b7e40
@@ -193,3 +281,26 @@ void CNetPlayer::Func_1B7380()
     }
     m_numMsgSlots = 0;
 }
+
+// FUNCTION: 0x001b88f0
+void SNetMsgPair::Func_1B88F0()
+{
+    CNetSession *s = m_session;
+    if (s->m_hostPlayerId == s->m_localPlayerId)
+        return;
+    for (int i = 0; i < s->m_numPlayers; i++) {
+        if (s->m_players[i] && s->m_players[i]->id == s->m_hostPlayerId) {
+            CNetPlayer *p = s->m_players[i];
+            if (!p)
+                return;
+            for (int j = 0; j < p->m_numMsgSlots; j++) {
+                if (p->m_inSlots[j].state == 1) {
+                    NetPlayerRemoveSlot(p, 1);
+                    return;
+                }
+            }
+            return;
+        }
+    }
+}
+

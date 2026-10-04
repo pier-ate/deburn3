@@ -181,6 +181,7 @@ struct CNetSession
     // W4C (added; placeholder names): called by the online front-end screens.
     void Func_1B7CC0();                         // 0x1B7CC0 (this=ESI): walks m_players
     void Func_FC9F0();                          // 0x0FC9F0 (this=EDI): frees +0x91B8/+0x30E1C, walks m_players
+    void Func_1B79C0();                         // 0x1B79C0 (this=EAX; online_001, p83): clears the player tables, state 0x19
     int  FindFreeSlot();                        // 0x1B7E40 (this=ECX): first empty m_players slot, -1 if none
     bool IsOnlineFlag5() const { return pad5[0] != 0; }   // byte +0x05 (placeholder)
     void Func_1B7AB0(int id);                   // 0x1B7AB0 (this=ECX, id on the stack, ret 4) (W4C: added)

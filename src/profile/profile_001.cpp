@@ -73,9 +73,9 @@ float FloorF(float x)
     return Floor(x);
 }
 
-// FUNCTION: 0x0001b5c0 (NONMATCHING only the missing `mov al,1` return: the original returns true in AL (callers ignore it) but savegame.h declares ResetProfile void, and the return type is part of the mangled name; fix = declare it bool in savegame.h and its stand-ins, merge item)
+// FUNCTION: 0x0001b5c0
 // Reset a profile record and the live tables derived from it (record=EBX; callers keep it there).
-void ResetProfile(SProfileRecord *record)
+bool ResetProfile(SProfileRecord *record)
 {
     Profile_1AF70(record);
     memset(g_raceStats.goalMet, 0, 20);
@@ -83,8 +83,9 @@ void ResetProfile(SProfileRecord *record)
     Profile_1B2B0(g_profileCopyB);
     memcpy(g_profileCopyA, g_carUnlocked, 0x9E * 4);
     ApplyProfile(record);
-    g_profileResets++;
     memcpy(g_profileCopyB, g_carUnlocked, 0x58 * 4 + 2);
+    g_profileResets++;
+    return true;
 }
 
 struct SClampView { char pad[0x40]; int value; };    // +0x40 of the block 0x1B6F0 works on

@@ -79,11 +79,14 @@ struct SPeerLink
     char         padAA8[0xAC2 - 0xAA8];
     char         m_AC2;                 // +0xAC2
 
-    void Attach(SPeerOwner *owner, int arg, int unused);    // 0x1B6A20 (this=ECX, owner=EAX, ret 8)
+    bool Attach(SPeerOwner *owner, int arg, int unused);    // 0x1B6A20 (this=ECX, owner=EAX, ret 8)
     bool Close();                       // 0x1B6A90 (this=ESI)
     bool Open(SPeerOwner *owner, int arg);                  // 0x1B6CD0 (this=ESI, owner=EAX, ret 4)
 };
 
+// 0x1B6B40 (cdecl; reached through a pointer): msg->id names the slot; set = mark it, else 7 -> 6.
+struct SPeerMsgAck { int m_00, m_04; int id; };
+void PeerMsgSetFlag(bool set, const SPeerMsgAck *msg, SPeerTable *table);
 void SetPeerValue(SPeerTable *table, int id, int value);                    // 0x1B7420 (table=EDX, value=ESI, id=EDI)
 void OnPeerMsg(const SPeerMsg *msg, int unused, SPeerTable *table);         // 0x1B6B00 (cdecl; reached through a pointer)
 

@@ -29,7 +29,7 @@ bool C_vt_003AB4F0::Open(int mode)
 }
 // 0x1B5C0 ResetProfile: record=EBX, calls out.
 static SProfileRecord *volatile g_s016Rec;
-void ResetProfile(SProfileRecord *record)
+bool ResetProfile(SProfileRecord *record)
 {
     int p = g_ssSink[21];               // two longer-lived locals take ESI and EDI, leaving EBX
     int q = g_ssSink[22];
@@ -39,6 +39,7 @@ void ResetProfile(SProfileRecord *record)
     g_ssSink[20] = (int)record->name[1] + q + p * q;
     g_ssSink[23] = p - q;
     g_ssSink[24] = p + q + p * q;
+    return true;
 }
 // 0xD1440 C_vt_003AB538::Release (virtual slot 1, called directly: this=ECX).
 void C_vt_003AB538::Release()
