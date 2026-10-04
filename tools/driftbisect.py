@@ -56,7 +56,8 @@ def make_tree(n):
 def check(tree, commit, tu, vas):
     """True if every VA in vas matches at commit."""
     git("checkout", "--detach", "-q", "-f", commit, cwd=tree)
-    src = os.path.join(tree, "src", tu)
+    tu = os.path.normpath(tu)       # mixed '/' and '\' made the driver appear twice in cases (built twice: every
+    src = os.path.join(tree, "src", tu)  # check failed, so every verdict was "already failing"; fixed 2026-10-04)
     if not os.path.exists(src):
         return False
     base = os.path.join(tree, "harness", os.path.splitext(tu)[0])
