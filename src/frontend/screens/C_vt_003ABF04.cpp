@@ -5,6 +5,9 @@
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include <stdlib.h>
 #include "core/conv.h"
+#include "frontend/fescreen.h"
+#include "gamemodes/modec.h"
+#include "audio/soundmgr.h"
 
 static inline int RowKey(const SOnlineBoardRow &row) { return *(const int *)&row.m_pad30[4]; }
 
@@ -101,6 +104,102 @@ void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
 {
     int number = (int)value + 1;
     FormatInt(&number, dst, g_textBank->strings[textId]);
+}
+
+// FUNCTION: 0x0008aff0 (NONMATCHING block layout: the game's host==local compare block sits after the common tail (cmp/je to the shared MarkPlayersPending2 call, else jmp); ours places it inline and uses sete; tried: nested if, swapped arms, goto done, ternary, bool flag)
+// Leaves the screen (phase 3, state 0x41): the session controller flags the players first, then
+// the confirm jingle plays once.
+void BoardShow2()
+{
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    if (lobby->IsConnected() || g_fe_5A3759) {
+        if (g_fe_5A375A) {
+            if (lobby->IsGameOwner())
+                MarkPlayersPending2();
+        } else if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId) {
+            MarkPlayersPending2();
+        }
+    }
+    g_fe_557A68 = 0x41;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = g_fe_557838;
+    g_feScreenPhase = 3;
+    PlayFeStartSound();
+}
+
+// FUNCTION: 0x0008aa40
+// Like PollPrompts, but answer 4 starts the countdown prompt (state 3, 20 seconds) and flags the
+// players.
+void COnlineScreen3ABF84::PollPromptsReady()
+{
+    if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
+        BoardShow2();
+    if (AllPlayersReady())
+        BoardShow2();
+    int answer = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (answer == 5) {
+        unsigned saved = RawAt<unsigned>(this, 0x38);
+        RawAt<int>(this, 0x38) = 0;
+        RawAt<int>(this, 0x3C) = 0;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        void *c = &RawAt<char>(this, 0x08);
+        void *d = &RawAt<char>(this, 0x10);
+        void *b = &RawAt<char>(this, 0x18);
+        g_widgetMgr.m_w49D0.Func_ECB60(0, b, c, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ED6C0();
+        SetMask(saved);
+        RawAt<int>(this, 0x24) = 0;
+        return;
+    }
+    answer = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (answer == 4) {
+        RawAt<int>(this, 0x24) = 3;
+        RawAt<float>(this, 0x2C) = 20.0f;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        int number = (int)RawAt<float>(this, 0x2C) + 1;
+        FormatInt(&number, RawAt<UTF16 *>(this, 0x30), g_textBank->strings[0x126]);
+        g_widgetMgr.m_w0E70.SetPrompt(3, RawAt<UTF16 *>(this, 0x30), 1, true);
+        MarkPlayersPending();
+    }
+}
+
+// FUNCTION: 0x0008ab50 (NONMATCHING only the lea of this+8 goes through ECX where the game uses EDX, as in ResetDetail 0x8B180; tried: pointer locals in 4 orders, inline &RawAt args)
+// The countdown: answer 1 re-opens the mask and flags the players, else the timer runs down and
+// the screen is left when it expires or everyone is ready; otherwise the remaining time is
+// formatted into the prompt.
+void COnlineScreen3ABF84::PollCountdown()
+{
+    int answer = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (answer == 1) {
+        unsigned saved = RawAt<unsigned>(this, 0x38);
+        RawAt<int>(this, 0x38) = 0;
+        RawAt<int>(this, 0x3C) = 0;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        void *c = &RawAt<char>(this, 0x08);
+        void *d = &RawAt<char>(this, 0x10);
+        void *b = &RawAt<char>(this, 0x18);
+        g_widgetMgr.m_w49D0.Func_ECB60(0, b, c, d, false, g_fe_56D810, g_fe_467738);
+        g_widgetMgr.m_w49D0.Func_ED6C0();
+        SetMask(saved);
+        RawAt<int>(this, 0x24) = 0;
+        MarkPlayersPending4();
+        return;
+    }
+    float left = RawAt<float>(this, 0x2C) - g_audio4AE1FC;
+    RawAt<float>(this, 0x2C) = left;
+    if (left < 0.0f || AllPlayersReady()) {
+        BoardShow2();
+        return;
+    }
+    FormatTextNumber(RawAt<UTF16 *>(this, 0x30), 0x126, left);
+    if (!RawAt<char>(&g_widgetMgr.m_w0E70, 0xA)) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w49D0.Func_ED140();
+        g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0E70.SetPrompt(3, RawAt<UTF16 *>(this, 0x30), 1, true);
+    } else {
+        g_widgetMgr.m_w0E70.Func_CD190(RawAt<UTF16 *>(this, 0x30));
+    }
 }
 
 // FUNCTION: 0x0008a940

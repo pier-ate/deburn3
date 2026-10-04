@@ -8,6 +8,50 @@
 #include "audio/sfxplayer.h"
 #include "game/racers.h"
 #include "core/conv.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+
+// FUNCTION: 0x00086c60
+// Slot 0: once the screen is idle (phase 5) the pad's answer is dispatched on the state at +0x40;
+// without a local player (-1) the back cue plays and the screen leaves (phase 4).
+void C_vt_003ABEEC::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    int player;
+    if (*((char *)this + 0x60)) {
+        player = 0;
+    } else {
+        player = g_race.feLocalPlayer;
+        if (player < 0) {
+            g_fe_557A68 = 6;
+            g_feFlag_55927F = true;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+            return;
+        }
+    }
+    switch (*(int *)((char *)this + 0x40)) {
+    case 6:
+        Func_863F0(&g_onlinePlayers[(&g_onlineActivePlayer)[(char)player]], this);
+        break;
+    case 1:
+        Func_86800();
+        break;
+    case 0:
+        Func_86910();
+        break;
+    case 2:
+    case 3:
+        Func_86A20();
+        break;
+    case 4:
+        Func_86B50(player);
+        break;
+    case 5:
+        break;
+    }
+}
 
 // FUNCTION: 0x00086d80
 void C_vt_003ABEEC::Slot1()

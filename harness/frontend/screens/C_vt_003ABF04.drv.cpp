@@ -4,6 +4,7 @@
 #define SS_FADE
 #define SS_PLAY
 #define SS_POLL
+#define SS_SETPROMPT
 #include "screen_standins.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "hud/hudwidget.h"
@@ -15,6 +16,7 @@ char g_netSessionStorage[0x30E00];
 CSnapSession *g_session;
 SOnlineBoardRow g_onlineBoard[8];
 bool g_fe_55490A;
+bool g_fe_5A3759, g_fe_5A375A;
 unsigned short *g_feTextHeap;
 // g_fe_56D810: defined in src/frontend/screens/C_vt_003ABF04.cpp (tools/datadefs.py)
 char g_fe_467738[16];
@@ -56,7 +58,14 @@ void C_vt_003AB5D0::Release() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch()
 // 0x8BD20 / 0x8BFF0 / 0x8AFF0.
 void __stdcall BoardShow(C_vt_003ABF04 *screen) { CONV_STACK(screen); SS_ALIGNED_FRAME(); g_ssSink[3] = (int)screen; g_ssClob(); }
 void __stdcall BoardApply(SBoardFlag flag) { CONV_STACK(flag); SS_ALIGNED_FRAME(); g_ssSink[4] = *(int *)&flag; g_ssClob(); }
-void BoardShow2() { g_ssClob(); }
+void MarkPlayersPending2() { g_ssClob(); }
+// 0x2B100 / 0x2B220 (no arguments, call out), 0xCD190 (this=EAX, text=EDX).
+void MarkPlayersPending() { g_ssClob(); g_ssSink[24] = 1; }
+void MarkPlayersPending4() { g_ssClob(); g_ssSink[24] = 4; }
+float g_audio4AE1FC;
+static void __fastcall SsSinkText(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }
+PIN_FUNC(SsSinkText);
+void C_vt_003AB5A0::Func_CD190(const unsigned short *text) { SsSinkText(*(int *)((char *)this + 0x84), (int)text); }
 
 // 0xCCC90 (this=ECX), 0xED140 (this=ECX), 0xED6C0 (this on the stack, ret 4), 0xECB60.
 void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
@@ -101,7 +110,7 @@ void C_vt_003ABF04::Slot1() {}
 C_vt_003ABF04 g_screen;
 void (*volatile g_keepSize)(CVec2 *, int, SFeTextBox *) = FeTextBoxSize;
 void *volatile g_escape[] = { &g_onlineBoard, &g_fe_55490A, g_netSessionStorage, &g_session, &g_feTextHeap,
-                              g_fe_56D810, g_fe_467738 };
+                              g_fe_56D810, g_fe_467738, &g_fe_5A3759, &g_fe_5A375A, &g_textBank };
 
 // Other callers of the aligned callees (the game's callers hold aligned frames too).
 __declspec(noinline) void AlignedCallerA(C_vt_003ABF04 *s, int n)
@@ -127,6 +136,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(COnlineScreen3ABF84 *s, int n
     s->ApplyDecrease((int)row);
     s->Open(n);
     s->PollPrompts();
+    s->PollPromptsReady();
+    s->PollCountdown();
     s->ResetDetail((const COnlinePlayerInput *)row);
     FormatTextNumber(dst, n, v);
     if (!AllPlayersReady())

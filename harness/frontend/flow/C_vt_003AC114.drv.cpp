@@ -16,11 +16,12 @@ CRaceObj g_race;
 // 0x7E960 stand-in: screen on the stack, ret 4; calls out.
 static void (*volatile g_clob7E960)();
 static volatile int g_sink7E960[4];
-void C_vt_003ABE5C::Activate()
+bool C_vt_003ABE5C::Activate()
 {
     CONV_STACK_THIS();
     g_clob7E960();
     g_sink7E960[0] = (int)this;
+    return true;
 }
 
 C_vt_003AC114 g_state338;

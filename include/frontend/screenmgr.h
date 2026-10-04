@@ -338,7 +338,7 @@ class C_vt_003ABE5C : public CScreen
 public:
     void Slot0();
     void Slot1();
-    void Activate();                    // 0x7E960 (this on the stack, ret 4)
+    bool Activate();                    // 0x7E960 (this on the stack, ret 4)
 
     int  m_selection;                   // +0x04 the selected item
 };
@@ -349,6 +349,8 @@ class C_vt_003ABE64 : public CScreen
 public:
     void Slot0();
     void Slot1();
+    void Func_B4B10();                  // 0xB4B10 (this=EAX; p61_new: added, statkeys.cpp)
+    int &State() { return *(int *)(m_data + 0xc8); }    // +0xCC (p61_new: added)
 private:
     char m_data[0xcc];
 };
@@ -540,6 +542,10 @@ private:
 };
 
 // size <= 0x6c
+struct COnlinePlayerInput;
+class C_vt_003ABEEC;
+void Func_863F0(COnlinePlayerInput *player, C_vt_003ABEEC *screen);   // 0x863F0 (player=EAX, screen=ECX; placeholder name)
+
 class C_vt_003ABEEC : public CScreen
 {
 public:
@@ -547,6 +553,9 @@ public:
     void Slot1();                       // 0x86D80
     void Activate(bool a, bool instant); // 0x85F70 (this=EBX, two stack args, ret 8)
     void Func_86B50(int player);                // 0x86B50 (this on the stack, ret 4): polls the prompt (Slot0's result handler)
+    void Func_86800();                          // 0x86800 (this on the stack, ret 4; placeholder name)
+    void Func_86910();                          // 0x86910 (this on the stack, ret 4; placeholder name)
+    void Func_86A20();                          // 0x86A20 (this ESI; placeholder name)
     char m_04[0x62 - 0x04];             // +0x04
     bool m_62;                          // +0x62
     char m_63[0x6c - 0x63];
