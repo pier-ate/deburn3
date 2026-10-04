@@ -42,6 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
+- **ltcgfull rerun** (whole-program LTCG link of all of src/; last run before wave 4).
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
@@ -59,7 +60,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
    - rename invented classes to their PS2 names (the `ps2name=` notes in symbols.csv; e.g. `CTimerWidget`→`CB3HUDTimer`, `CWorldEnv`→`CB3GameData`, `COnlineScreen3ABF34`→`CB3OnlineLobbyPage`);
    - apply the PS2 TU names;
    - work through the header items in the backlog below.
-6. **Community skills:** add the permuter, ctxpack, falsestarts/alignscan and nmclusters to `skills/`.
+6. **Community skills:** the permuter is done; ctxpack and falsestarts/alignscan remain.
 
 ## Open backlog
 
@@ -165,6 +166,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
 - **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
+- **Permuter:** 247 of about 480 targets done, 44 matches. All 24 real ones are applied; the other 20 were already fixed by agents. `skills/source-permuter` was written, and `skills/decomp-batch-pipeline` gained today's guards.
 - **Escalation esc11 (Opus, 105 calls, 10.8M re-read): +1 (0xE1130), plus rule R8b.**
   - **Rule R8b:** a float or CVec4 copied before a branch and reassigned inside it takes the lower XMM register; copying at the top of each arm gives XMM0.
   - **The 0x56200 XMM part** is fixed through an XmmBusy4 stand-in.
