@@ -8,6 +8,7 @@
 #include "vehicle/netsnapshot.h"
 #include "game/eventrequest.h"
 #include "app/feloader.h"
+#include "ai/aigaps.h"
 
 CRaceState g_raceState;                 // 0x0073A184
 float g_worldTime;                      // 0x0060EA20
@@ -88,4 +89,10 @@ extern "C" __declspec(dllexport) bool HarnessEntry4(C_vt_003B1204 *d, CSnapSessi
 {
     g_session = sess;
     return d->Slot7();
+}
+
+// 0x16a7df: mov eax,[esi+0x44]; call (b in ECX).
+extern "C" __declspec(dllexport) float HarnessEntry5(CCarEntity *a, CCarEntity *b)
+{
+    return CarGapOther(a, b);
 }

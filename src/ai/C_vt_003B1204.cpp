@@ -8,6 +8,8 @@
 #include "vehicle/netsnapshot.h"
 #include "game/eventrequest.h"
 #include "app/feloader.h"
+#include "ai/aigaps.h"
+#include "core/maths.h"
 
 // TODO(merge): CRaceState +0x16 (0x0073A19A) is inside pad15 in game/racers.h.
 static inline bool RaceState16() { return *((bool *)&g_raceState + 0x16); }
@@ -99,4 +101,22 @@ bool C_vt_003B1204::Slot7()
     if (car->m_voice)
         return car->m_voice->Init(*(CgsID *)&car->m_1970, car->m_slot);
     return true;
+}
+
+// FUNCTION: 0x001716d0
+// How far apart a and b are sideways: |(a - b) . right|, both flattened (a's right vector,
+// used as-is when it has no horizontal length). a=EAX, b=ECX.
+float CarGapOther(const CCarEntity *a, const CCarEntity *b)
+{
+    CVec4 diff = Vec4Sub(a->m_world.row[3], b->m_world.row[3]);
+    CVec4 dir = a->m_world.row[0];
+    dir.y = 0.0f;
+    diff.y = 0.0f;
+    CVec4 u;
+    if (!(LengthSq(dir) < kVec4ZeroLenSq)) {
+        dir.Normalise();
+        u = dir;
+    } else
+        u = a->m_world.row[0];
+    return Abs(diff.Dot(u));
 }

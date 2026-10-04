@@ -3409,3 +3409,9 @@ address,name,kind,convention,confidence,source,notes
 0x003EC2EC,g_voiceJitterAmp,data,,medium,src/audio/audio_014.cpp,float 250
 0x003EC2F0,g_voiceJitterPeriod,data,,medium,src/audio/audio_014.cpp,float 1.2
 0x003EC2F4,g_voiceJitterBase,data,,medium,src/audio/audio_014.cpp,float 0.5
+0x001716D0,CarGapOther,function,custom(eax=a;ecx=b),medium,p106_ai,|(a-b).right| both flattened; xmm0 result
+0x00175930,CRoadSeg::Distance,function,custom(edi=this;esi=node;ret 8),medium,p106_ai,fraction along lane link minus f margin
+0x001750C0,CRoadSeg::FollowLink,function,thiscall(ecx=this;ret 8),medium,p106_ai,follows link over blocked (kind 5) nodes; returns seg or 0
+0x00174960,KeyAcquire,function,custom(eax=idxp;esi=ctx;4 stack args cdecl),medium,p106_ai,keeps car key handle/index current; calls KeyFind 0x174CF0 and KeyLookup 0x175570
+0x00174CF0,KeyFind,function,cdecl(4 stack args),low,p106_ai,finds a key handle for ctx; not decompiled
+0x00173AE0,CKeyHandle::ScoreAlt,function,custom(ecx=this;eax=idx;ret 4),low,p106_ai,Score variant; not decompiled

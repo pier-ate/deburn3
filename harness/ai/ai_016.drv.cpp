@@ -9,6 +9,7 @@
 #include "ai/aituning.h"
 #include "ai/b3aidriver.h"
 #include "game/racers.h"
+#include "camera/cameratuning.h"
 #include <stdlib.h>
 
 CRoadSeg g_roadSegs[256];               // 0x0060EA2C (inside the entity manager)
@@ -45,19 +46,6 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
     g_fp();
     out->x = 1.0f;
     out->v = _mm_setzero_ps();
-}
-
-// 0x175930: this in EDI, node in ESI, pos and a float on the stack, ret 8.
-float CRoadSeg::Distance(unsigned short node, CVec4 *pos, float f)
-{
-    CONV_STACK(pos); CONV_STACK(f);
-    g_fp();
-    g_sink = (int)this;
-    g_sink = node;
-    g_fp();
-    g_sink = m_id;
-    g_sink = node;
-    return pos->x + f;
 }
 
 // 0x175b10: `mov edx,1; push start; call 0x173c40` with the slot in AL.
@@ -112,21 +100,6 @@ extern "C" __declspec(dllexport) void HarnessEntry7(CRoadSeg *seg, unsigned shor
 
 // 0x172780 is a callback (qsort).
 PIN_FUNC(CompareSortEntries);
-
-// 0x175860: this=EDI, node=EAX, pos on the stack, ret 4; returns XMM0.
-float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
-{
-    CONV_STACK(pos);
-    g_sink = node;
-    int k = g_x;
-    g_fp();
-    g_sink = k;
-    g_sink = k;
-    g_sink = k;
-    g_sink = (int)this;
-    g_sink = (int)this;
-    return pos->x;
-}
 
 // 0x174A90 is called with this=ECX, a=EDX, b=ESI (0x1761c4).
 extern "C" __declspec(dllexport) float HarnessEntry8(CRoadSeg *seg, unsigned short a, unsigned short b)
@@ -359,4 +332,60 @@ void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int u
 extern "C" __declspec(dllexport) void HarnessEntry29(unsigned short node, CVec4 *out, int unk, CAILaneView *v, float t)
 {
     AILaneLerp(node, out, unk, v, t);
+}
+
+// 0x170e1d: this=ECX, push 0 (link), push &node.
+extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry30(CRoadSeg *seg, unsigned short n)
+{
+    unsigned short node = n;
+    CRoadSeg *r = seg->FollowLink(&node, 0);
+    g_sink = node;
+    return r;
+}
+
+// 0x178e35: track=EAX, node=DX, out=ESI.
+extern "C" __declspec(dllexport) bool HarnessEntry31(CRoadTrack *t, unsigned short n, int *out)
+{
+    return t->GetSplineIndices(n, out);
+}
+
+// Key callees of 0x174960 (shapes copied from harness/camera/cameratuning.drv.cpp).
+// 0x174CF0: four stack args, caller-pop, nothing in registers.
+static void *volatile g_keyEsc[4];
+void KeyFind(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx *ctx)
+{
+    CONV_STACK(out); CONV_STACK(idx); CONV_STACK(flag); CONV_STACK(ctx);
+    g_keyEsc[0] = out; g_keyEsc[1] = idx; g_keyEsc[2] = flag; g_keyEsc[3] = ctx;
+    *out = (CKeyHandle *)ctx;
+    *idx = 3;
+    g_fp();
+}
+// 0x175570: ECX unused, id in EDX, idx and ctx on the stack, ret 8 (a plain __fastcall: pinned).
+CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
+{
+    *idx = (unsigned short)id;
+    g_sink = (int)ctx;
+    g_fp();
+    return (CKeyHandle *)ctx;
+}
+PIN_FUNC(KeyLookup);
+float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
+{
+    CONV_STACK(ctx);
+    g_sink = idx + (int)this;
+    g_fp();
+    return 1.0f;
+}
+float CKeyHandle::ScoreAlt(unsigned short idx, CKeyCtx *ctx)
+{
+    CONV_STACK(ctx);
+    g_sink = idx - (int)this;
+    g_fp();
+    return 2.0f;
+}
+
+// 0x18d68f: idxp=EAX, ctx=ESI, push 0, out, flag, handle slot.
+extern "C" __declspec(dllexport) bool HarnessEntry32(unsigned short *idxp, CKeyCtx *ctx, CKeyHandle **hp, unsigned char *flag, float *out)
+{
+    return KeyAcquire(hp, flag, out, false, idxp, ctx);
 }

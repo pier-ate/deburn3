@@ -25,6 +25,7 @@ struct CRoadTrack
     // 0x173C60 (ai_016; this=EDI, from=ECX, count=EDX): true if none of the `count` nodes from
     // `from` (wrapping on a looped track) is of kind 5.
     bool ClearAhead(unsigned short from, unsigned short count);
+    bool GetSplineIndices(unsigned short node, int *out);   // 0x178D20 (p106_ai; this=EAX, node=DX, out=ESI)
 };
 
 struct CAIPlanner;
@@ -55,6 +56,7 @@ struct CRoadSeg
     CRoadSeg *StepLink(int link, unsigned short *node);     // 0x175020 (not decompiled; this=ECX, link=EAX, node on the stack; ret 4)
     CRoadSeg *AdvanceNode(unsigned short *node, signed char delta);   // 0x174EE0 (this=ECX, node=EAX, delta on the stack; ret 4)
     unsigned  LaneState(CAIPlanner *pl, unsigned short node);    // 0x178520 (this=ECX, pl=EDX, node on the stack; ret 4)
+    CRoadSeg *FollowLink(unsigned short *node, int link);        // 0x1750C0 (p106_ai; this=ECX, node and link on the stack; ret 8)
     int       LanesAreSideBySide(unsigned short from, int a, unsigned short to);  // 0x178310 (not decompiled; this=ECX, from=EDX; ret 8)
 };
 extern CRoadSeg g_roadSegs[];           // 0x0060EA2C
@@ -128,5 +130,7 @@ CRoadSeg *RoadAdvanceNode(signed char delta, unsigned short *node, CRoadSeg *seg
 
 // 0x178830 (ai_016): p=EAX, v=ECX; clears the path state, returns true.
 bool CAIPathReset(CAIPathState *p, int v);
+
+// 0x178D20 (ai_016, p106_ai): track=EAX, node=DX, out=ESI (six ints); false when the track has < 6 nodes.
 
 #endif

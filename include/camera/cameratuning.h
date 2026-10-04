@@ -115,6 +115,7 @@ struct CKeyCtx;
 struct CKeyHandle
 {
     float Score(unsigned short idx, CKeyCtx *ctx);                  // 0x173790 (this in ECX, idx in EAX)
+    float ScoreAlt(unsigned short idx, CKeyCtx *ctx);               // 0x173AE0 (p106_ai; same shape as Score; this in ECX, idx in EAX; ret 4)
 };
 struct CKeyObj
 {
@@ -125,7 +126,11 @@ struct CKeyObj
 
 CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx);  // 0x175570
 void KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, float f);           // 0x1632E0
-unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx);                                  // 0x1633F0
+unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx);
+// p106_ai (ai_016): 0x174CF0 (not decompiled; four stack args, caller-pop) and 0x174960 (idxp=EAX, ctx=ESI,
+// four stack args, caller-pop; false when ctx is the zero vector or the key table is empty).
+void KeyFind(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx *ctx);
+bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CKeyCtx *ctx);                                  // 0x1633F0
 
 // Replay camera slots (0x160690, 0x160710; stand-in callees 0x160840 and 0x160AD0).
 CReplaySlot *AcquireSlot(unsigned __int64 id);                                // 0x160690

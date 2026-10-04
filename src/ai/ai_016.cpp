@@ -10,6 +10,7 @@
 #include "core/conv.h"
 #include "core/maths.h"
 #include "world/worldenv.h"
+#include "camera/cameratuning.h"
 
 // FUNCTION: 0x00172780
 // qsort comparator: entries with the flag clear sort after those with it set, then by m_4, m_0.
@@ -693,3 +694,192 @@ void __stdcall AILaneLerp(unsigned short node, CVec4 *out, int unk, CAILaneView 
     }
 }
 #pragma inline_depth()
+
+#pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) and SegLength out of line here
+// FUNCTION: 0x00175930 (NONMATCHING same ops and branches; the original has a in AX (mov ax,[eax]; movzx edx,ax) while ours puts it in DX and loads the g_pickupState base first, and f lives in XMM4/dot in XMM3 where ours has them swapped; tried: locals vs direct l->m_a, compare order, num/den split, forceinline helpers; permuter candidate)
+// How far `pos` is along link `node`'s flat direction, between `f` from either end, as a
+// fraction of the usable length (0.5 for a degenerate link). this=EDI is a lane view.
+float CRoadSeg::Distance(unsigned short node, CVec4 *pos, float f)
+{
+    CAILaneView *v = (CAILaneView *)this;
+    const CAILaneLink *l = v->m_links->m_links + node;
+    if (l->m_b != l->m_a) {
+        const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+        CVec4 p0;
+        p0.v = pts[l->m_a].v;
+        CVec4 d;
+        d.v = _mm_sub_ps(pts[l->m_b].v, p0.v);
+        d.Normalise();
+        __m128 sq = _mm_mul_ps(_mm_sub_ps(pos->v, p0.v), d.v);
+        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+        __m128 sum3 = _mm_add_ss(sq, yzwx);
+        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+        sum3 = _mm_add_ss(sum3, zwxy);
+        float dot;
+        _mm_store_ss(&dot, sum3);
+        return (dot - f) / (v->SegLength(node) - f * 2.0f);
+    }
+    return 0.5f;
+}
+
+// FUNCTION: 0x00175860 (NONMATCHING same ops; the original keeps the track distances in EDX and branches on node>0 with a dead `lea ecx,[edx+esi*8]` in the then-arm and the else-arm loading separately, ours hoists the common load above the branch; tried: pointer cur with cur[-1], if/else arms, node==0 first, dist[0] in else; permuter candidate)
+// Fraction (capped at 1) of the way along link `node`'s span that `pos` projects to. this=EDI.
+float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
+{
+    const CRoadDist *dist = (const CRoadDist *)m_track->m_04;
+    const CRoadDist *cur = &dist[node];
+    float len;
+    if (node > 0)
+        len = cur->m_d - cur[-1].m_d;
+    else
+        len = cur->m_d;
+    CVec4 dir;
+    Point(node, &dir);
+    dir.Normalise();
+    const CAILaneLink *l = ((const CAILaneLinks *)m_track)->m_links + node;
+    __m128 sq = _mm_mul_ps(_mm_sub_ps(pos->v, ((const CVec4 *)g_pickupState[4])[l->m_a].v), dir.v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 sum3 = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    sum3 = _mm_add_ss(sum3, zwxy);
+    float dot;
+    _mm_store_ss(&dot, sum3);
+    float one = 1.0f;
+    float t = dot / len;
+    float r;
+    __asm movss xmm0, t
+    __asm minss xmm0, one
+    __asm movss r, xmm0
+    return r;
+}
+
+// FUNCTION: 0x001750c0 (NONMATCHING same ops and branches (ClearAhead(next,1) expanded); the original loads link into ESI at entry and reloads it from the stack after the loop (counter takes ESI, track EDI, nodes EBP, next EBX), ours keeps link in ESI across the loop and the counter in EDI; tried: out-of-line ClearAhead call, expanded loop, volatile link; permuter candidate)
+// Follows `link` from *node, hopping segment to segment while the node reached is blocked
+// (kind 5); returns the segment where it settled (0 if the link runs out) and updates *node.
+CRoadSeg *CRoadSeg::FollowLink(unsigned short *node, int link)
+{
+    unsigned n = *node;
+    CRoadNode *nodes = m_track->m_nodes;
+    unsigned char id = nodes[n].m_seg[link];
+    if (id == 0xFF)
+        return 0;
+    unsigned short next = nodes[n].m_next[link];
+    CRoadSeg *seg = &g_roadSegs[id];
+    for (;;) {
+        if (seg == 0)
+            return 0;
+        CRoadTrack *tr = seg->m_track;
+        CRoadNode *tn = tr->m_nodes;
+        // CRoadTrack::ClearAhead(next, 1), expanded here
+        unsigned short from = next;
+        unsigned short count = 1;
+        bool blocked = false;
+        do {
+            count--;
+            if ((tn[from].m_flags & 7) == 5) {
+                blocked = true;
+                break;
+            }
+            from++;
+            if (from >= tr->m_count) {
+                if (!tr->m_loops)
+                    break;
+                from = 0;
+            }
+        } while (count != 0);
+        if (!blocked)
+            break;
+        tn = tr->m_nodes;
+        id = tn[next].m_seg[link];
+        if (id == 0xFF)
+            return 0;
+        next = tn[next].m_next[link];
+        seg = &g_roadSegs[id];
+    }
+    *node = next;
+    return seg;
+}
+#pragma inline_depth()
+
+#pragma inline_depth(0)             // the game calls Clamp (0x13B80) out of line here
+// FUNCTION: 0x00178d20 (NONMATCHING block layout now matches (loop path first); the original takes track=EAX, node=DX, out=ESI with EDI as scratch, ours gets track=EDX, node=EDI; tried: int/unsigned p, hoisted loops flag, p==0 compare, member this=EAX; permuter candidate)
+// The six spline control indices around `node` (p-1, p, p+1 .. p+4), wrapped on a looped track
+// or with p clamped to the track otherwise; false when the track has fewer than six nodes.
+bool CRoadTrack::GetSplineIndices(unsigned short node, int *out)
+{
+    const CRoadTrack *t = this;
+    int count = t->m_count;
+    if (count < 6)
+        return false;
+    int p = node;
+    if (t->m_loops) {
+        out[0] = p - 1;
+        out[2] = p + 1;
+        out[3] = p + 2;
+        out[4] = p + 3;
+        out[5] = p + 4;
+        out[1] = p;
+        if (p == count - 4) {
+            out[5] = 0;
+        } else if (p == count - 3) {
+            out[4] = 0;
+            out[5] = 1;
+        } else if (p == count - 2) {
+            out[3] = 0;
+            out[4] = 1;
+            out[5] = 2;
+        } else if (p == count - 1) {
+            out[2] = 0;
+            out[3] = 1;
+            out[4] = 2;
+            out[5] = 3;
+        } else if (node == 0) {
+            out[0] = count - 1;
+        }
+    } else {
+        p = (unsigned short)Clamp(p, 1, count - 5);
+        out[0] = p - 1;
+        out[2] = p + 1;
+        out[1] = p;
+        out[3] = p + 2;
+        out[4] = p + 3;
+        out[5] = p + 4;
+    }
+    return true;
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x00174960 (NONMATCHING prologue and params now match (hp CONV_STACK, idx compare against int -1, separate lookup idx local); the original keeps the handle in EDX through the stores and the KeyLookup call (no reload from its slot) and loads it before push ebp, ours reloads it from the escaped slot, and ours puts the lookup index store after the handle store; tried: param order (register params last), fh/fi escaped temporaries (worse), 0xFFFF compare; permuter candidate)
+// Keeps a car's key (handle *hp, index *idxp) up to date for the position ctx (its first three
+// floats): finds a key when there is none yet, re-looks it up, and optionally scores it into *out.
+// False when ctx is the zero vector or the key table is empty.
+bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CKeyCtx *ctx)
+{
+    CONV_STACK(hp);
+    unsigned short idx = *idxp;
+    CKeyHandle *h = *hp;
+    const float *c = (const float *)ctx;
+    if ((c[0] != 0.0f || c[1] != 0.0f || c[2] != 0.0f) && g_pickupState[5] > 0) {
+        if (h == 0 || idx == -1) {
+            KeyFind(&h, &idx, flag, ctx);
+            if (h == 0)
+                return false;
+            *hp = h;
+            *idxp = idx;
+            *flag = 0;
+        }
+        unsigned short found = idx;
+        h = KeyLookup(idx, (unsigned)h, &found, ctx);
+        *hp = h;
+        *idxp = found;
+        *flag = 0;
+        if (out != 0) {
+            if (alt)
+                *out = h->ScoreAlt(found, ctx);
+            else
+                *out = h->Score(found, ctx);
+        }
+        return true;
+    }
+    return false;
+}
