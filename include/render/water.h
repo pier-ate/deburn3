@@ -25,4 +25,9 @@ void __stdcall SetViewTransforms(SWaterView *view);     // 0x405F0 (ret 4)
 void __stdcall NormaliseLook(struct CMatrix *m);        // 0x40AE0 (ret 4)
 void __stdcall RestoreBackBuffer(class CGraphicsManager *gm);   // 0x402C0 (ret 4)
 
+// 0x40660 (same TU, not decompiled): refreshes the shader-constant block of the manager at +0x500
+// from the active render target's description (block in EDX, ECX unused, manager pushed, ret 4).
+class CGraphicsManager;
+void __fastcall UpdateViewBlock(int unused, void *block, CGraphicsManager *gm);
+
 #endif

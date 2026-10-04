@@ -5,6 +5,7 @@
 #include "frontend/C_vt_003AB5D8.h"
 #include "core/conv.h"
 #include "render/eatrax.h"      // CFont
+#include "cg1/twod.h"
 
 // FUNCTION: 0x001c1610
 // Frees a root node: its children first, then the node itself from its parent's list into the pool.
@@ -232,4 +233,47 @@ void CFeSpriteDef::SetupCaptionTextB(float u0, float u1, float height, const uns
     CVec2 ts(1.0f / size.x, 1.0f / size.y);
     textScale = *(CFeTextScale *)&ts;
     *(int *)&m_2C = extra;
+}
+
+// FUNCTION: 0x001c1a60
+// Draw callback of a textured rectangle sprite (ctx = the sprite's uv/texture/palette block).
+void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx)
+{
+    CVec2 rect[2];
+    rect[0] = spr->pos;
+    rect[1] = CVec2(spr->pos.x + spr->size.x, spr->pos.y + spr->size.y);
+    CTexture *tex = ctx->texture;
+    int pal = ctx->palette;
+    if (pal == 0) {
+        Set2DTexture(tex);
+    } else {
+        if (g_2dBatchCount > 0)
+            Flush2D();
+        D3DDevice_SetPalette(0, (&tex->palette)[pal]);
+        g_2dBoundTexture = tex;
+        g_2dTexture = tex;
+    }
+    Draw2DRects(rect, (const C2DColour *)&spr->colour, &g_2dZero, 1, (const CVec2 *)ctx);
+}
+
+// FUNCTION: 0x001c2080
+void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx)
+{
+    int n = FeTextRectsA(spr, ctx);
+    if (n > 0) {
+        Set2DTexture(ctx->font->texture);
+        CVec2 origin(0.0f, 0.0f);
+        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &origin, n, g_2dUVs);
+    }
+}
+
+// FUNCTION: 0x001c51a0
+void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx)
+{
+    int n = FeTextRectsB(spr, ctx);
+    if (n > 0) {
+        Set2DTexture(ctx->font->texture);
+        CVec2 origin(0.0f, 0.0f);
+        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &origin, n, g_2dUVs);
+    }
 }

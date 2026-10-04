@@ -5,6 +5,10 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "render/eatrax.h"
+#include "cg1/twod.h"
+#include "common/align.h"
+// Real d3d8ltcg.lib for D3DDevice_SetPalette (RULES 17).
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 
 CFont *g_font;
 static volatile int g_feSink[16];
@@ -25,8 +29,47 @@ __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned sh
     return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
 }
 
-static void (*volatile g_fp)();
 static int g_sink;
+static void *volatile g_esc2;
+static void (*volatile g_fp)();
+C2DTexture *g_2dTexture;
+C2DTexture *g_2dBoundTexture;
+unsigned int g_2dBatchCount;
+CVec2 g_2dCorners[508], g_2dUVs[508];
+CVec2 g_2dZero;                         // 0x004A42C0
+void Flush2D() { g_fp(); g_2dBatchCount = 0; }
+// 0x1C7430: corners=EAX, colour=ECX, three on the stack.
+void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
+    ALIGN_NEED();
+    g_esc2 = (void *)corners;
+    g_esc2 = (void *)colour;
+    g_fp();
+    g_esc2 = (void *)origin;
+    g_esc2 = (void *)uvs;
+    g_esc2 = (void *)count;
+}
+// 0x1C1CB0 (spr=EAX, ctx on the stack) and 0x1C4FA0 (both on the stack): the rect builders.
+int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
+{
+    CONV_STACK(ctx);
+    ALIGN_NEED();
+    g_esc2 = (void *)spr;
+    g_esc2 = (void *)ctx;
+    g_fp();
+    return g_sink;
+}
+int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
+{
+    CONV_STACK(spr); CONV_STACK(ctx);
+    ALIGN_NEED();
+    g_esc2 = (void *)spr;
+    g_esc2 = (void *)ctx;
+    g_fp();
+    return g_sink;
+}
+
 void *volatile g_esc;
 
 // 0x1C1670: this=ECX, one stack arg (ret 4); the real one has an aligned frame.
@@ -85,6 +128,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CFeSpriteDef *node
     case 7: Call7(node, text, v2, col, style); break;
     case 8: Call8(node, text, v2, col, style); break;
     case 9: Call9(node, text, v2, col, style); break;
+    case 11: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DImage); break;
+    case 12: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextA); break;
+    case 13: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextB); break;
     case 10: g_sink = (int)MeasureFontAdvance(g_font, text); break;
     }
 }

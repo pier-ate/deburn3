@@ -17,4 +17,25 @@ extern CTexDict *g_feTextures;          // 0x004D41D0
 extern CVec4 g_feTextColour;            // 0x005578C0
 extern CVec4 g_feTextColour2;           // 0x005578D0
 
+
+// p55_d3d: draw-callback contexts and callees of the 2D text/image sprite draws (0x1C1A60-0x1C51A0).
+struct CTexture;
+struct CFeTextCtx       // = &sprite->invSize: what SetupFontText stored (+0x20 font, +0x24 text, +0x28 1/width)
+{
+    CFont                 *font;
+    const unsigned short  *text;
+    float                  invWidth;
+};
+struct CFeImageCtx      // = &sprite->m_20 as CFeSprite::SetImage fills it
+{
+    CVec2     uv0, uv1;
+    CTexture *texture;
+    int       palette;                  // index into the texture's palette array
+};
+int  FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx);   // 0x1C1CB0 (spr=EAX, ctx on the stack): fills g_2dCorners/g_2dUVs, returns the rect count
+int  FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx);   // 0x1C4FA0 (both on the stack)
+void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx);    // 0x1C2080
+void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx);    // 0x1C51A0
+void Draw2DImage(struct CFeSprite *spr, CFeImageCtx *ctx);   // 0x1C1A60
+
 #endif

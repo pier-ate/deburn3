@@ -26,6 +26,7 @@ struct CAppState
     bool  m_2608;                       // 0x2608
 
     void Init();                        // 0x00013EB0 (this=ESI)
+    void DrawDebug();                   // 0x00013FB0 (this=EDI): the per-frame debug overlays
 };
 
 // The instance (raceobj.h's g_paused is its first byte). The race tasks run the game mode's

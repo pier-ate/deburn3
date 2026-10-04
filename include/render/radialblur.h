@@ -50,6 +50,12 @@ void BlurSlotSet(int slot, int id, int value);              // 0x313A0 (slot ECX
 void __stdcall DrawBlurParts(const CMatrix *view, SBlurSet *set, CGraphicsManager *gm, int unused1,
                              float unused2, unsigned short mask, void *arg);   // 0x31E10 (view EAX, set ESI)
 
+// 0x315C0 (geo EAX, src ECX, constant XMM0, scale on the stack, ret 4): blur geometry set-up. The
+// two structs are opaque here (vertex buffers at geo+0x48 and +0x54, matrix source at src+0x5C).
+struct SBlurGeometry;
+struct SBlurGeometrySrc;
+void __stdcall SetBlurGeometry(SBlurGeometry *geo, const SBlurGeometrySrc *src, float constant, float scale);
+
 extern int g_blurSlotValue[], g_blurSlotQueued[], g_blurSlotCount[], g_blurSlotList[];
 
 #endif

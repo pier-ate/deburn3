@@ -48,3 +48,12 @@ extern "C" inline void WINAPI D3DDevice_SetTransform(D3DTRANSFORMSTATETYPE state
     }
 }
 void *volatile g_pinSetTransform = (void *)&D3DDevice_SetTransform;
+
+// 0x34D530 D3DDevice_SetViewport: out of line in RenderWater (ret 4), reads the viewport the caller built.
+static const void *volatile g_vpSink;
+void WINAPI D3DDevice_SetViewport(CONST D3DVIEWPORT8 *pViewport)
+{
+    g_vpSink = pViewport;
+    g_projHook();
+}
+PIN_FUNC(D3DDevice_SetViewport);

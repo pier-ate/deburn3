@@ -3074,3 +3074,15 @@ address,name,kind,convention,confidence,source,notes
 0x000CD7F0,C_vt_003AB5A8::Func_CD7F0,function,this=ecx,low,p52_hot,called by OnlineFriendsActivate
 0x000809D0,C_vt_003ABFB4::Slot0,function,this=ecx (virtual),likely,p52_hot,selector/list screen update; matches in harness
 0x000CB010,C_vt_003AB568::Next,function,this=eax returns CgsID,likely,p52_hot,tail returns Refresh()
+0x001C1A60,Draw2DImage,function,cdecl,medium,p55_d3d,textured rect sprite draw callback (spr; ctx=uv/texture/palette block)
+0x001C2080,Draw2DTextA,function,cdecl,medium,p55_d3d,text sprite draw callback (rects from 0x1C1CB0)
+0x001C51A0,Draw2DTextB,function,cdecl,medium,p55_d3d,text sprite draw callback (rects from 0x1C4FA0)
+0x001C1CB0,FeTextRectsA,function,custom(eax=spr;stack ctx),low,p55_d3d,builds glyph rects into g_2dCorners/g_2dUVs; not decompiled
+0x001C4FA0,FeTextRectsB,function,cdecl,low,p55_d3d,builds glyph rects; not decompiled
+0x00040660,UpdateViewBlock,function,custom(edx=block;stack gm; ret 4),low,p55_d3d,not decompiled
+0x000315C0,SetBlurGeometry,function,custom(eax=geo;ecx=src;xmm0;stack scale; ret 4),medium,p55_d3d,NONMATCHING
+0x000313E0,BuildBlurMatrix,function,custom(eax=out;ecx=src),low,p55_d3d,not decompiled
+0x00013FB0,CAppState::DrawDebug,function,custom(this=edi),medium,p55_d3d,per-frame debug overlays
+0x004A42C0,g_2dZero,data,,medium,p55_d3d,zero CVec2 origin
+0x004A1CF4,g_blurConst,data,,low,p55_d3d,float stored by SetBlurGeometry
+0x004A4390,g_debugVerts4A4390,data,,low,p55_d3d,debug vertex buffer drawn by DrawDebug

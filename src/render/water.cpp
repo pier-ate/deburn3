@@ -95,3 +95,34 @@ void FeViewDrawPasses(CFeViewRecord *rec)
         FeViewPassB(rec);
     }
 }
+
+// FUNCTION: 0x0003d9e0 (NONMATCHING 1 pair: lea edx,[esi+0x500] is emitted before push esi (game: push esi first); tried: passing 0 vs h as dummy ECX, this-cast vs self base, hoisted block local, stand-in read order)
+// Starts view `pass` (0 = full screen); for the full-screen pass the viewport is the screen minus
+// the letterbox bars. Then records the active render target's size, resets the view origin and
+// refreshes the shader constants.
+void CGraphicsManager::RenderWater(int pass)
+{
+    char *self = (char *)this;
+    BeginView(pass);
+    if (pass == 0) {
+        D3DVIEWPORT8 vp;
+        vp.X = *(DWORD *)(self + 0x9B0);
+        vp.Y = *(DWORD *)(self + 0x9B8);
+        vp.Width = *(DWORD *)(self + 0x9A8);
+        vp.Height = *(DWORD *)(self + 0x3C0) - *(DWORD *)(self + 0x9B8) * 2;
+        vp.MinZ = 0.0f;
+        vp.MaxZ = 1.0f;
+        D3DDevice_SetViewport(&vp);
+    }
+    char *target = *(char **)(self + 0x3B0);
+    int w = *(int *)(*(char **)(target + 0x58) + 0x68);
+    *(int *)(self + 0x9A0) = w;
+    int h = *(int *)(*(char **)(target + 0x58) + 0x6C);
+    *(int *)(self + 0x9A4) = h;
+    *(int *)(self + 0x990) = 0;
+    *(int *)(self + 0x994) = 0;
+    *(int *)(self + 0x998) = *(int *)(target + 0x78);
+    void *block = self + 0x500;
+    *(int *)(self + 0x99C) = *(int *)(target + 0x7C);
+    UpdateViewBlock(h, block, this);
+}

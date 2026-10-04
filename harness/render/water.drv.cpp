@@ -71,6 +71,24 @@ void FeViewPassB(CFeViewRecord *rec)
     g_sinkP = &aligned;
 }
 
+// 0x2F330 BeginView (radialblur TU): this=EAX, view=ECX.
+static int g_beginSink;
+void CGraphicsManager::BeginView(int view)
+{
+    g_sink = (int)this;
+    g_beginSink <<= view;
+    g_fp();
+}
+// 0x40660: block=EDX, gm pushed (ret 4), ECX unused.
+void __fastcall UpdateViewBlock(int unused, void *block, CGraphicsManager *gm)
+{
+    CONV_STACK(gm);
+    g_sinkP = gm;
+    g_sinkP = block;
+    g_fp();
+}
+PIN_FUNC(UpdateViewBlock);
+
 SWaterView g_views[2];
 CMatrix g_mats[4];
 
@@ -90,4 +108,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     NormaliseLook(&g_mats[i]);
     NormaliseLook(&g_mats[1]);
     DrawPassesAligned();
+    g_graphicsManager.RenderWater(i);
 }

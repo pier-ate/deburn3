@@ -3,12 +3,15 @@
 // Not decompiled: 0x318E0 is not a function start (the config/ctxpack extent is a false start: the
 // bytes are the tail of the code before 0x31914 that begins mid-instruction at 0x318DF).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include <xtl.h>
 #include "core/conv.h"
 #include "core/matrix.h"
 #include "render/radialblur.h"
 #include "rw/rwcore.h"
 
 extern void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, void *arg);        // 0x31AB0
+extern CMatrix *BuildBlurMatrix(CMatrix *out, const void *src);                 // 0x313E0 (out in EAX, src in ECX; returns out)
+float g_blurConst;                                                              // 0x004A1CF4
 extern void SetBlurConstants(const CMatrix *view);                              // 0x31920 (view in EAX)
 
 // FUNCTION: 0x0002f330
@@ -103,4 +106,21 @@ void __stdcall DrawBlurParts(const CMatrix *view, SBlurSet *set, CGraphicsManage
         if ((set->parts[i].mask & mask) != 0)
             DrawPart(gm, &set->parts[i], arg);
     }
+}
+
+// FUNCTION: 0x000315c0 (NONMATCHING the 0x313E0 result matrix is read through EAX and rescaled into the same slot with &m rematerialised; here &m is kept in ESI and geo moves to EDI; tried: CMatrix-returning stand-in (slot pushed), pointer stand-in with m=*p / in-place p->row, row order)
+// Sets up the blur geometry: the shader constant block at c0x60 is the source's matrix scaled by
+// `scale`, and the object's two vertex buffers are bound to streams 0 and 1.
+void __stdcall SetBlurGeometry(SBlurGeometry *geo, const SBlurGeometrySrc *src, float constant, float scale)
+{
+    g_blurConst = constant;
+    CMatrix m;
+    m = *BuildBlurMatrix(&m, (const char *)src + 0x5C);
+    m.row[3] *= scale;
+    m.row[2] *= scale;
+    m.row[1] *= scale;
+    m.row[0] *= scale;
+    D3DDevice_SetVertexShaderConstant4(0x60, &m);
+    D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)((char *)geo + 0x48), 0x18);
+    D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)((char *)geo + 0x54), 8);
 }

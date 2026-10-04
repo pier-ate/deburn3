@@ -2,6 +2,9 @@
 // Call sites: 0x3101B (Relocate on a loaded set), 0x30585/0x30ADC (SetPartMode: set in EAX, mode in
 // EDX), 0x31CE2/0x335F2 (BlurSlotSet: slot ECX, id ESI, value EDI), 0x3D9E7 (BeginView: this EAX,
 // view ECX), 0x307D2 (DrawBlurParts: view matrix in EAX, set in ESI, five pushes, callee pops).
+// Real d3d8ltcg.lib (RULES 17/19): SetVertexShaderConstant4 / SetStreamSource.
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+#include <xtl.h>
 #include "core/conv.h"
 #include "common/pin.h"
 #include "render/radialblur.h"
@@ -16,6 +19,19 @@ void *volatile g_pinBlur[] = { &g_graphicsManager, g_blurSlotValue, g_blurSlotQu
 
 static void (*volatile g_fp)();
 const void *volatile g_sinkP;
+void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&D3DDevice_SetStreamSource };
+// 0x313E0: matrix builder (src in ECX, result slot returned in EAX), keeps EAX/EDX.
+static int g_shiftSink;
+CMatrix *BuildBlurMatrix(CMatrix *out, const void *src)
+{
+    g_shiftSink <<= (int)src;
+    g_sinkP = out;
+    g_fp();
+    return out;
+}
+static float g_blurArg0, g_blurArg1;
+static SBlurGeometry *g_geo;
+static SBlurGeometrySrc *g_geoSrc;
 
 extern "C" RwCamera *RwCameraBeginUpdate(RwCamera *camera) { g_sinkP = camera; g_fp(); return (RwCamera *)g_sinkP; }
 
@@ -60,6 +76,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     BlurSlotSet(0, 0xb, 4);
     BlurSlotSet(a, 1, 3);
     BlurSlotSet(b, 2, 3);
+    SetBlurGeometry(g_geo, g_geoSrc, g_blurArg0, g_blurArg1);
     WaterAligned(a);
     WaterAligned2(b);
     DrawBlurParts(&g_view[0], s, &g_graphicsManager, a, 1.0f, 0x3ff, g_sets[2]);

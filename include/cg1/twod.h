@@ -28,6 +28,7 @@ extern CVec2 g_2dUVs[];                 // 0x004A0AB0
 extern C2DTexture  *g_2dTexture;        // 0x004A1B78, texture of the batch being built
 extern unsigned int g_2dBatchCount;     // 0x004A1B9C, vertices queued
 extern C2DTexture  *g_2dBoundTexture;   // 0x0075DB70
+extern CVec2        g_2dZero;           // 0x004A42C0 (zero origin of the textured sprite draw)
 
 extern CVec2        g_2dTexelBias;        // 0x004A1AF8, UV bias added to the rectangles (Set2DTexelBias, 0x001C8650)
 void Set2DTextureOutOfLine(C2DTexture *tex);                        // 0x001C6AF0 (tex=ESI)
