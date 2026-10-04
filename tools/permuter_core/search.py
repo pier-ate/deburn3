@@ -526,13 +526,27 @@ class Search:
             if self.best_score == 0 and o.apply:
                 res["applied"] = self.ad.apply(self.best_text, self.say)
         self.write("log.txt", "\n".join(self.log) + "\n")
-        with open(os.path.join(self.outdir, "result.json"), "w") as f:
-            json.dump(res, f, indent=1)
+        self.write("result.json", json.dumps(res, indent=1))
         return res
 
     def write(self, name, text):
-        with open(os.path.join(self.outdir, name), "w", encoding="utf-8", newline="") as f:
-            f.write(text)
+        # A locked file (a worker of an earlier, killed run still holding it on Windows) used to raise
+        # PermissionError and kill the whole unattended batch on its first function (batch 9, 2026-10-04).
+        # Retry briefly, then fall back to a sibling name: an output file is never worth the batch.
+        path = os.path.join(self.outdir, name)
+        for attempt in range(5):
+            try:
+                with open(path, "w", encoding="utf-8", newline="") as f:
+                    f.write(text)
+                return
+            except PermissionError:
+                time.sleep(0.5)
+        base, ext = os.path.splitext(path)
+        try:
+            with open(f"{base}.{os.getpid()}{ext}", "w", encoding="utf-8", newline="") as f:
+                f.write(text)
+        except OSError:
+            pass
 
     def adapt(self):
         """Re-weight the mutators from their record (call with the lock held): weight = base x the build success

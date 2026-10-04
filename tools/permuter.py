@@ -307,6 +307,8 @@ def main():
                 r = Search(B3Adapter(tu, va), outdir_for(tu, va, a.out), opts).run()
             except (SystemExit, ValueError) as e:
                 r = dict(error=str(e)[:200])
+            except Exception as e:          # any other per-function failure (an OSError in batch 9) must not end
+                r = dict(error=f"{type(e).__name__}: {e}"[:200])   # the unattended batch: record it and move on
             r.update(va=f"{va:#x}", tu=tu, size=sz, matched="yes" if r.get("matched") else "no")
             rows.append(r)
             with open(os.path.join(out, "summary.csv"), "w", newline="") as f:
