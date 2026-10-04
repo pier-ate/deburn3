@@ -42,8 +42,9 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`). The reboot stopped batch 7; batch 8 resumes from summary.csv.
-- **esc16 (Opus research):** name the D3D and XGRPH sections. The CIL libs get compiled to code via an LTCG DLL and fuzzy-matched against the XBE, giving a reusable `tools/cilmatch.py` and `build/d3dnames.csv`. It unblocks **p50_d3d** (`build/batch_p50_d3d.json`): 11 NONMATCHING functions that call D3D, to retry with the real library linked (RULES 17). The other 114 unattempted functions that call D3D need the names as well.
+- **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
+- **Batches p52_hot and p53_hot** (Sonnet, hot neighbours).
+- **Batches p50_d3d (6) and p54_d3d (3)** (Sonnet): retries of NONMATCHING functions that call D3D, now with the real libraries linked (RULES 17) and esc16's names (RULES 19). 0x4FCA0 (hud_003) and 0x2DF00 (eatrax) are still to retry. There are also 114 unattempted functions that call D3D.
 
 ## Next
 
@@ -158,6 +159,11 @@ These were carried over from the wave and consolidation notes. They haven't been
   - 0x6B5B0 and 0x2D510 turned out to be a LoadStage body problem. 0xE6C40, 0xE5B10, 0xB8690, 0x4D8B0, 0x4D940, 0x19D360 and EntityMgr_Prepare remain.
   - RULES items 5 and 16–18.
 - **Batch p48_hot (Sonnet, 61 calls): 4 of 5.** 0x1B23F0 FrustumTest, 0x197750 SetRaceResult, 0x17ACE0 and 0xAB9C0. 0x1C9C80 is left for the permuter (same instructions, different block layout).
+- **esc16 (Opus research, 71 calls): the D3D and XGRPH sections are named.**
+  - The new `tools/cilmatch.py` links the CIL libraries into a DLL with /LTCG and every symbol forced in, then fuzzy-matches the result against the XBE: masked instructions, constants, callees. Key finding: each library object's functions sit together in the XBE in the same order as in that DLL, so confident matches pin down the ones between them.
+  - D3D: 245 of 246 starts named (235 high confidence). XGRPH: 32 of 32. Results are in config/cil/d3dnames.csv, with hand-checked rows in config/cil/d3d_overrides.csv.
+  - 259 new symbols.csv rows and 8 corrections. For example, 0x350EC0 is D3D::SwapFirstFlip, not a VBlank handler; 0x351490 is SetFence, not KickOff; 0x358FB0 is LazySetState.
+  - RULES item 19 says which public API reaches each internal function. Method write-up: xbox-platform.md.
 - **Batch p51_hot (Sonnet, 68 calls): 4 of 6.** 0x155420, 0x155330, 0x1CD760 and 0x6EF70 matched. 0x153230 (kept under `#if 0`) and 0xCB470 are left for the permuter.
 - **ltcgfull: 1,283 → 1,323 / 2,282 (+40)** after p46–p49, esc15 and the permuter matches, from 27 newly annotated functions. Neighbours give back more whole-program matches than they add, so the hot-neighbour batches continue.
 - **Batch p49_hot (Sonnet, 76 calls): 1 of 7.** 0x6AF90 OnButton matched. 0x6A7C0, 0x6AC10 and 0xB3020 differ only in the zero register and EBX placement. Three weren't attempted (0x14EB00, 0x6E4C0, 0x826F0). `COnlineScreen3ABE34::Activate` now returns bool.
