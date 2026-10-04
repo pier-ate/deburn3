@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Sonnet batches (6 functions, 70-call cap):** `p34_veh` (C_vt_003B1108/crashprops/surfaces), `p35_phys` (corona/physics_002).
-- **Frontend-wide drift check** for p33_fe's `SetText(bool,bool)` change; p33_fe (4/6) is uncommitted until it passes. The first run was killed for low system memory (2026-10-04); the user freed memory and it was rerun.
+- **Full progress run with build-failure detection,** to find any other TU that silently fails to build.
 - **Permuter matches to apply** after that check: 33 of 172 targets matched so far (some are already covered by esc8).
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
@@ -165,6 +165,13 @@ These were carried over from the wave and consolidation notes. They haven't been
   - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
+- **Silent build failures found and fixed (2026-10-04).** The frontend rerun showed 7 TUs at 0/0 with no ERROR, because harness.py exits 1 both for "differs" and for a failed build.
+  - **p31_rend** overwrote the existing `include/frontend/fetext.h`, which broke C_vt_003AB500 (8/11) and flow_001 (5/5). It's restored, and p31's declarations moved to `textsprite.h`.
+  - **p33_fe's** `SetText(bool,bool)` change broke 3 stand-ins that defined the old signature. They're updated, and C_vt_003AC084, C_vt_003AC08C, xblserver, C_vt_003AC03C and screens_027 are back.
+  - **progress.py** now reports a TU with annotations but no results as ERROR, with the compiler message.
+  - **integrate.py** re-runs every TU that includes a header with deleted or changed lines.
+  - **The task text** forbids overwriting existing headers.
+- **Batch p33_fe (Sonnet, capped): 4/6.** C_vt_003AB4C0 is 4/5 and C_vt_003AC1B0 1/1.
 - **Escalation esc10 (Opus, 111 calls, 12.2M re-read): +4 (0x18E2A0, 0x101080, 0x100B00, 0x1633F0), plus rule R7d.**
   - **Rule R7d:** a parameter arrives directly in EBX, or goes to the stack and is reloaded (`push ebx; mov ebx,[esp+N]`), depending on whether the harness caller is stack-aligned. The function body doesn't decide it, and the original's form is read from the target's first instructions.
   - **Direct form:** call it from a driver function with no CVec2/CVec4 locals or temporaries and no ALIGN_PROVIDER.
