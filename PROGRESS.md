@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batch p92_aud** (Sonnet, 6 fresh functions).
+- **Batches p94_game, p96_aud and p97_cg1** (Sonnet, 6 fresh functions each).
 - **Permuter batch 9** (`--all-nonmatching --jobs 10 --time-per 150`, log `build/permuter/batch9.log`).
 
 ## Next
@@ -172,6 +172,10 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batch p92_aud (Sonnet, 38 calls): 6 of 6,** the first clean sweep (audioengine 43/50, audio_020 24/28). CMusicPlayerImpl::Func_1543B0 now returns bool.
+- **Batch p93_cg1 (Sonnet, 50 calls): 2 of 6.** 0x1B85A0 and 0x1B86A0 matched. 0x1B8270 and 0x1B8300 keep a `mov [eax],3` store that ours drops as dead; the target is probably escaped or volatile memory.
+- **Batch p95_aud (Sonnet, 62 calls): 5 of 6.** 0x1C9900, 0x1537C0, 0x14A200, 0x152E00 and 0x153B00 matched (audioengine 44/52, audio_020 27/31). CFeVoicePool::Acquire now takes bool.
+- **Audio is the richest vein right now:** p77 5, p85 4, p89 5, p92 6, p95 5 of 6.
 - **Permuter, re-tuned:** 61 of its 66 matches came within 150 s (median 6 s, 90th percentile 144 s), so batch 8 (300 s per function) was stopped and batch 9 started at 150 s. That doubles throughput for about 8% fewer matches. The 565 NONMATCHING functions ≤0x200 now include about 170 annotated since batch 8 began; the summary had 364 done and 66 matched, all applied.
 - **Batch p90_veh (Sonnet, 61 calls): 0 of 6,** all near-misses (two are one store's position). The vehicle pool is getting harder; three of the last five vehicle batches matched 2 or fewer.
 - **Batch p91_ai (Sonnet, 51 calls): 1 of 6.** 0x171D90 matched. C_vt_003B1204::Slot7 now returns bool, with its 3 stand-ins updated. 0x1727C0 is only an ESI/EDI swap (permuter).
