@@ -88,6 +88,90 @@ void CMaskScreenView::RefreshButtons()
     g_widgetMgr.m_w0D80.Func_D4700((int)mask, (int)(mask >> 32), 3);
 }
 
+#if 0
+// 0xC8F10 (both on the stack, ret 8; C_vt_003AB490.cpp): sets the caption style without a text.
+void __stdcall Func_C8F10(C_vt_003AB490 *widget, int style);
+
+// FUNCTION: 0x00087900 (NONMATCHING not compiled: body kept under #if 0 because the real Init changes its callers' conventions; this=stack+EBP here vs EBX, no and-esp-16 frame; needs includes frontend/loadscreen.h, C_vt_003ABEE4.h, feheap.h, online/screens_C_vt_003ABF04.h and stand-ins for Start/Update/C8F10/FormatTextArgs/MakeCurrent/SetText/Refresh)
+// Opens the screen: `list` is the (position, count) pair of the menu list (null: none), `id` the
+// text id of the caption (>= 0xF90: no text).
+void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
+{
+    CONV_ALIGN_NEED();                  // the and esp,-16 frame (R7b); the callees hold 8/16-aligned objects
+    ((CScreen *)this)->MakeCurrent(a);
+    m_48 = false;
+    m_3c = 0.0f;
+    m_38 = 0;
+    m_44 = (int)g_feTextHeap;
+    g_feTextHeap += 0x80;
+    m_4d = false;
+    m_mask = 0xFFFFFFFFu;
+    if (list) {
+        if (list[0] > 0) {
+            m_49 = true;
+            m_4c = false;
+        } else {
+            m_4c = true;
+            if (*((const bool *)&g_frontEndRequest + 0xD4))
+                m_49 = true;
+            else
+                m_49 = false;
+        }
+        m_4b = (list[0] + 1 == list[1]);
+    } else {
+        m_49 = false;
+        m_4c = false;
+        m_4b = false;
+    }
+    int style;
+    switch (*(int *)((char *)&g_frontEndRequest + 0xC4)) {
+    case 0:
+        style = 0;
+        break;
+    case 1:
+        style = 1;
+        break;
+    case 2:
+        style = 2;
+        break;
+    default:
+        style = g_fe_463D57;
+        break;
+    }
+
+    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    fader.m_active = true;
+    int layer = fader.m_layer;
+    fader.m_64 = g_feFlag_55927D;
+    fader.m_0B = false;
+    fader.m_style = 8;
+    fader.m_fade = -1.0f;
+    fader.m_fadeTime = -1.0f;
+    fader.m_68 = false;
+    g_feHeapLayers[layer + 2].mode = 16;
+    g_feHeapLayers[layer + 1].mode = 8;
+    if (fader.m_64) {
+        fader.Start(0);
+        fader.Update();
+    }
+
+    unsigned short *&caption = *(unsigned short **)((char *)this + 0x28);   // m_28
+    if (id < 0xF90) {
+        caption = g_feTextHeap;
+        g_feTextHeap += 0x40;
+        int arg1 = *((signed char *)&g_frontEndRequest + 0xDC);
+        int arg0 = *((signed char *)&g_frontEndRequest + 0xDB);
+        FormatTextArgs(&arg0, caption, g_textBank->strings[id], &arg1);
+        g_widgetMgr.m_w0A98.SetText(style, caption);
+    } else {
+        caption = 0;
+        Func_C8F10(&g_widgetMgr.m_w0A98, style);
+    }
+    g_widgetMgr.m_w0A7C.Refresh();
+    RefreshButtons();
+}
+#endif
+
 // FUNCTION: 0x00087ad0
 bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
 {

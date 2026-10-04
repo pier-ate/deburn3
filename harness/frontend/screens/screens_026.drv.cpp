@@ -170,3 +170,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     CScreenItemI14 *s = &g_screenA4;
     s->Slot0();
 }
+

@@ -147,6 +147,31 @@ void Draw2DSprite(CFeSprite *spr, void *ctx)
     Draw2DFlatRects(rect, &spr->colour, &origin, 1);
 }
 
+// FUNCTION: 0x001c19a0
+void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size,
+                         const CVec4 *colour, CTexture *texture, const CVec2 *uv0,
+                         const CVec2 *uv1, int flags)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(pos);
+    CONV_STACK(colour);
+    CONV_STACK(texture);
+    CONV_STACK(uv0);
+    CONV_STACK(flags);
+    int *raw = (int *)this;
+    raw[0xC] = (int)texture;
+    raw[0xD] = flags;
+    raw[8] = ((const int *)uv0)[0];
+    raw[9] = ((const int *)uv0)[1];
+    raw[0xA] = ((const int *)uv1)[0];
+    raw[0xB] = ((const int *)uv1)[1];
+    CVec2 off = *size * *pivot;
+    this->pos = *pos - off;
+    this->size = *size;
+    this->colour = *colour;
+    draw = Draw2DSprite;
+}
+
 // FUNCTION: 0x001c1b20 ?SetupFontText@CFeSpriteDef@@QAEXPAUCFont@@PBUCVec2@@1PBUCVec4@@PBGP6AXPAU1@PAX@ZM@Z (NONMATCHING 17 instrs differ: the 1/w store is scheduled after the font/text stores and the CVec2 temporaries sit 8 bytes higher in the frame; tried: operator forms, local order, sz local, member-order, hoisted inv)
 // Lays out a string in a font: invSize/m_28 keep the font, the text and 1/width; the sprite is
 // `height` high and as wide as the text, placed at anchor - pivot * size.

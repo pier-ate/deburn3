@@ -57,6 +57,10 @@ struct CPartFx
     void  Func_12AD10(int part, float a, float t);              // this=EAX, part=ECX, ret 8
     // 0x12A8B0 (this=ESI, ret 0x14): not yet decompiled.
     void  Func_12A8B0(int a, int b, int c, int d, float e);
+    // 0x129D00 (this=EAX, ret 8, intensity in XMM1; added by p47_hot, not yet decompiled).
+    void  Func_129D00(int type, float duration, float intensity);
+    // 0x12A210 (this=EAX, ret 0xC; added by p47_hot, not yet decompiled).
+    void  Func_12A210(float intensity, float duration, int flag);
 };
 
 // 0x14ECB0 is CTrackAudio::Func_14ECB0 (audio/trackaudio.h): this=EAX, pos=EBX, t=XMM0.

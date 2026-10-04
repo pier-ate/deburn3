@@ -13,6 +13,7 @@
 #define ONL_ALIGNED_CALLEE
 #include "../online/online_standins.h"
 #include "w4a_align.h"
+#include "frontend/screens_026.h"
 
 CTextBank *g_textBank;
 float g_audio4AE1FC;
@@ -53,18 +54,29 @@ void CFlowState3AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
     g_onlClob();
     g_onlSink[4] = (int)screen + value + m_mode;
 }
-// 0x6AAC0, 0x6AC10: this=EDI (kept), calls out.
-void CFlowState3AC150::Enter0()
+// 0x76010: this=ESI.
+bool C_vt_003ABE6C::Activate()
 {
     W4A_NEEDS_ALIGNED();
-    char *p = (char *)this;
     g_onlClob();
-    for (int i = 0; i < 4; i++) {
-        g_onlClob();
-        g_onlSink[5] += p[i + 0x20];
-    }
-    g_onlSink[6] = p[0x1c];
+    g_onlSink[9] = (int)this;
+    g_onlClob();
+    g_onlSink[10] += (int)this;
+    return true;
 }
+// 0x87B40: this=EAX, list=ECX, a on the stack (ret 4).
+bool CMaskScreenView::Func_87B40(const unsigned short *list, bool a)
+{
+    CONV_STACK(a);
+    ((char *)this)[1] = 1;
+    int n4 = g_onlSink[11];
+    g_onlSink[12] = n4 << (int)list;
+    W4A_NEEDS_ALIGNED();
+    g_onlClob();
+    g_onlSink[13] = a;
+    return g_onlSink[14] != 0;
+}
+// 0x6AC10: this=EDI (kept), calls out.
 void CFlowState3AC150::Enter1()
 {
     W4A_NEEDS_ALIGNED();

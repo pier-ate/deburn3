@@ -2,6 +2,8 @@
 #include "net/netsession_min.h"
 #include <stdio.h>
 #include "core/conv.h"
+#include "cg1/netpeers.h"
+#include "cg1/buddyclient.h"
 
 extern int g_netTick;                                   // 0x005729F8
 extern bool g_pal50Hz;                                  // 0x0045B9C0 (input/options.h)
@@ -193,4 +195,82 @@ bool NotifyLobbyEvent(int value, CNetSession *session)
             g_netEventSink->OnEvent(5, g_netEventArg, 0x28, value);
     }
     return true;
+}
+
+// Xbox-specific: the kernel import KeWaitForSingleObject (ordinal 159, xboxkrnl.lib) and the part of the
+// D3D device object that the inlined D3D wait code (D3D__pDevice, 0x0035FB48) touches.
+extern "C" __declspec(dllimport) long __stdcall KeWaitForSingleObject(void *object, int waitReason, int waitMode,
+                                                                        unsigned char alertable, void *timeout);
+// D3D__pDevice (0x0035FB48) is declared by the XDK d3d8.h (pulled in through the includes above).
+struct SD3DWaitView
+{
+    char pad[0x1DBC];
+    char event[4];                                      // +0x1DBC (the kernel object waited on)
+    int  fence;                                         // +0x1DC0
+};
+
+// CRT/RW library code (non-LTCG): free() of a block, and a second release function.
+void __cdecl Crt_2425D0(void *p);                       // 0x002425D0
+void __cdecl Crt_214820(void *p);                       // 0x00214820
+
+// The slots called on CNetPlayer (slot 1: release) and the session's transport (slot 0: Disconnect).
+struct CNetPlayerVt
+{
+    virtual void Slot0() = 0;
+    virtual void Release() = 0;
+};
+
+// FUNCTION: 0x000fc9f0
+void CNetSession::Func_FC9F0()
+{
+    char *base = (char *)this;
+    void **pLobbyBlock = (void **)(base + 0x91B8);
+    void **pBlock2 = (void **)(base + 0x30E1C);
+    Crt_2425D0(*pLobbyBlock);
+    *pLobbyBlock = 0;
+    if (*pBlock2) {
+        Crt_214820(*pBlock2);
+        *pBlock2 = 0;
+    }
+    for (int i = 0; i < m_numPlayers; i++) {
+        CNetPlayerVt *player = (CNetPlayerVt *)m_players[i];
+        if (player)
+            player->Release();
+    }
+    bool closed;
+    do {
+        m_transport = 0;
+        *(int *)(base + 0x94) = 0;
+        if (!((SPeerLink *)(base + 0x4E0))->Close()) {
+            closed = false;
+        } else {
+            m_state0 = 0x18;
+            closed = true;
+        }
+        SD3DWaitView *dev = (SD3DWaitView *)D3D__pDevice;
+        dev->fence = 0;
+        KeWaitForSingleObject(dev->event, 6, 1, 0, 0);
+    } while (!closed);
+
+    CBuddyClient *buddy = (CBuddyClient *)(base + 0x984C);
+    if (buddy->m_created) {
+        if (buddy->m_connected) {
+            BuddyApiDisconnect(buddy->m_ref);
+            BuddyApiFlush(buddy->m_ref);
+        }
+        BuddyApiRefT *ref = buddy->m_ref;
+        buddy->m_created   = false;
+        buddy->m_busy      = false;
+        buddy->m_connected = false;
+        BuddyApiDestroy(ref);
+        buddy->m_ref = 0;
+    }
+    CLobbyClient *lobby = &m_lobby;
+    lobby->Vfn05();
+    ((CNetTransport *)(base + 0x92A8))->Disconnect();
+    *(int *)(base + 0x30E08) = 0;
+    *(int *)(base + 0x30E0C) = 0;
+    *(char *)(base + 0x30E02) = 0;
+    *(char *)(base + 0x30E03) = 0;
+    m_phase = 1;
 }

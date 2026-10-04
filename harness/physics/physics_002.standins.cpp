@@ -1,6 +1,7 @@
 // Stand-ins for physics_002's callees outside the batch.
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/xmmparam.h"
 #include "physics/partfx.h"
 #include "audio/trackaudio.h"
 #include "../audio/audio_015.callees.cpp"      // Func_14D5F0, Func_14EB00 (matching conventions)
@@ -58,4 +59,30 @@ unsigned char CPartDyn::Func_12C3F0(const CVec4 *v)
     float f;
     _mm_store_ss(&f, g_p35v.v);
     return (unsigned char)(int)f;
+}
+
+// ---- p47_hot ----
+// 0x129D00: this=EAX, type and duration on the stack (ret 8), intensity in XMM1.
+void CPartFx::Func_129D00(int type, float duration, float intensity)
+{
+    CONV_STACK(type);
+    CONV_STACK(duration);
+    g_p2a = (int)m_matrix;
+    g_p2f = intensity;
+    XmmBusy1();
+    g_p2f = intensity + duration;
+    g_p2b = type;
+    g_fp();
+}
+// 0x12A210: this=EAX, three stack dwords (ret 0xC).
+void CPartFx::Func_12A210(float intensity, float duration, int flag)
+{
+    CONV_STACK(intensity);
+    CONV_STACK(duration);
+    CONV_STACK(flag);
+    g_p2a = (int)m_matrix;
+    g_p2f = intensity + duration;
+    g_p2b = flag;
+    g_fp();
+    m_pose = 0;
 }

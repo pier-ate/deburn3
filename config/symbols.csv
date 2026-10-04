@@ -2757,3 +2757,13 @@ address,name,kind,convention,confidence,source,notes
 0x005712C4,g_fe_5712c4,data,float,low,p44_hot,C_vt_003AB4A0 second panel anchor y
 0x000289D0,C_vt_003AA240::V02,function,thiscall,medium,p45_hot,group C online mode state machine (slot 2); state at +0x60; state 6 = racing/finish logic
 0x0006F900,C_vt_003AC108::OnMessage,function,thiscall,medium,p45_hot,msg 0 reset 2 close rank query 3 entered state 5 dispatch result to FlowState108_* by +0x18
+0x000FC9F0,CNetSession::Func_FC9F0,func,thiscall,likely,p46_hot,frees +0x91B8/+0x30E1C; releases players; closes link; destroys buddy client; resets lobby/transport
+0x00029970,C_vt_003A9528::V02,func,thiscall,likely,p46_hot,state machine of the online group C mode (slot 2)
+0x00214820,Crt_214820,func,cdecl,likely,p46_hot,second release function (block at session+0x30E1C)
+0x0036B8EC,__imp_KeWaitForSingleObject,data,,likely,p46_hot,kernel import thunk ordinal 159 (called from Func_FC9F0 inlined D3D wait)
+0x001530D0,CMusicPlayer::Func_1530D0,function,custom(eax=this),low,p47_hot,stream state machine advance called by Stop
+0x00129D00,CPartFx::Func_129D00,function,custom(eax=this;xmm1=intensity;ret 8),low,p47_hot,called by FlashPart for part types 0/1
+0x0012A210,CPartFx::Func_12A210,function,custom(eax=this;ret 0xc),low,p47_hot,called by FlashPart for part type 4
+0x0012B280,CPartEffects::FlashPart,function,custom(esi=this;eax=car;ret 0xc),medium,p47_hot,NONMATCHING this in ECX
+0x000ED140,C_vt_003AB4A8::Func_ED140,function,thiscall,high,p47_hot,also Release slot 1
+0x0006AAC0,CFlowState3AC150::Enter0,function,custom(edi=this),medium,p47_hot,NONMATCHING

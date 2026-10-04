@@ -200,6 +200,7 @@ class C_vt_003A9528 : public CModeCStated
 {
 public:
     virtual bool V01();                                 // 0x29920
+    virtual void V02();                                 // 0x29970 (the mode's state machine; p46_hot)
     char  m_pad64[0x74 - 0x64];
 };
 

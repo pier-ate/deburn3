@@ -8,17 +8,28 @@
 #include "cg1/fenode.h"
 #include "net/fesprites.h"
 #include "render/eatrax.h"
+#include "common/pin.h"
 
 CFont *g_font;
 CVec4 g_feBackdropColour;
 // g_feTextLimit: defined in src/frontend/widgets/widgets_007.cpp (tools/datadefs.py)
 // g_feTextLimitNarrow: defined in src/frontend/widgets/widgets_007.cpp (tools/datadefs.py)
 int g_feSelectSink;
+int g_feArrowsEnabled;              // 0x4A1D70 (widgets_009)
+// 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
+void CFeTexDict::Free(void *mem, int layer)
+{
+    CONV_STACK_THIS();
+    FreeInline(mem, layer);
+}
 void *volatile g_wEscape[] = { &g_font, &g_feTextLimit, &g_feTextLimitNarrow, &g_feBackdropColour };
 void C_vt_003AB520::Slot0(int arg) {}
 void C_vt_003AB520::Release() {}
 void C_vt_003AB4A8::Slot0(int arg) {}
 void C_vt_003AB4A8::Release() {}
+// 0xED140 is also vtable slot 1 (Release): it keeps the declared thiscall.
+typedef void (C_vt_003AB4A8::*PFN_ED140)();
+PIN_METHOD(C_vt_003AB4A8, Func_ED140, PFN_ED140);
 
 // 0xEAA10 C_vt_003AB520::Select: this=EDI, index on the stack (ret 4); calls out.
 void C_vt_003AB520::Select(int index)
@@ -97,6 +108,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
     g_widgetMgr.m_w5B58.SelectNext();
     g_ssSink[8] = (int)FeFitText(row, g_table, 0, g_text);
     g_ssSink[9] = (int)FeFitText(row, g_table, 1, g_text);
+    g_widgetMgr.m_w49D0.Func_ED140();       // 0x7561b: mov ecx, g_widgetMgr+0x49d0
     BoxCaller1(flag);
     BoxCaller2(flag);
 }

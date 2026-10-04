@@ -211,3 +211,24 @@ void CMusicPlayerImpl::Func_1539B0(int song)
             m_4bc = i;
     }
 }
+
+// FUNCTION: 0x00153310
+void CMusicPlayer::Stop()
+{
+    CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
+    m_564_0 = 0;
+    if (m_538) {
+        if (p->m_streamObj) {
+            p->m_streamObj->Stop();
+            p->m_streamObj->Close();
+            g_audioStreamPool.Free(p->m_streamObj);
+            p->m_streamObj = 0;
+        }
+        if (p->m_54c == 4) {
+            p->m_54c = 5;
+            p->Func_1530D0();
+        }
+        p->m_streamState = 6;
+    } else
+        p->m_stream.Stop();
+}

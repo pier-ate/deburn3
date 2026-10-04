@@ -73,21 +73,11 @@ void CSoundBankList::Unload(void *bank)
     g_mpSink = m_pad[2] + a + b;
 }
 
-// 0x153310: this=EBX.
-void CMusicPlayer::Stop()
-{
-    CMusicPlayer *player = this;
-    int a = g_mpA, b = g_mpB;
-    g_mpFp();
-    g_mpSink = ((int *)player)[0] + a + b;
-    g_mpFp();
-    g_mpSink = ((int *)player)[1] + a + b;
-    g_mpFp();
-    g_mpSink = ((int *)player)[2] + a + b;
-}
+// 0x1530D0: this=EAX (keeps EAX).
+void CMusicPlayerImpl::Func_1530D0() { g_mpSink = m_54c; g_mpFp(); }
 
 // 0x155C00: this=ESI.
-void CMusicStream::Stop() { g_mpSink = m_state; g_mpFp(); }
+void CMusicStream::Stop() { g_mpFp(); g_mpSink = m_state; g_mpFp(); g_mpSink = m_flags; }
 
 // 0x17310: this=EAX, returns AL.
 bool CRaceObj::IsShowingReplay() { bool r = state != 0; g_mpFp(); return r; }

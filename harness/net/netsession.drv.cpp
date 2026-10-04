@@ -4,6 +4,8 @@
 #include "lobby_vstubs.h"
 #include <stdio.h>
 #include "common/pin.h"
+#include "cg1/netpeers.h"
+#include "cg1/buddyclient.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -34,6 +36,25 @@ void CNetPlayer::Func_1020A0() { CONV_STACK_THIS(); g_sink = (int)this; g_fp(); 
 volatile int g_sink2;
 void CNetSession::Func_1B7EB0() { CONV_STACK_THIS(); g_sink2 = (int)this + 1; g_fp(); }
 
+
+// ---- stand-ins for 0xFC9F0 ----
+static const void *volatile g_esc;
+void __cdecl Crt_2425D0(void *p) { CONV_STACK(p); g_esc = p; g_fp(); }
+static const void *volatile g_esc2;
+void __cdecl Crt_214820(void *p) { CONV_STACK(p); g_esc2 = p; g_fp(); g_sink = 2; }
+bool SPeerLink::Close() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; return g_sink != 0; }
+extern "C" {
+void BuddyApiDisconnect(BuddyApiRefT *r) { g_fp(); g_sink = (int)r + 7; }
+void BuddyApiFlush(BuddyApiRefT *r) { g_fp(); g_sink = (int)r + 8; }
+void BuddyApiDestroy(BuddyApiRefT *r) { g_fp(); g_sink = (int)r + 9; }
+}
+extern "C" { IDirect3DDevice8 *D3D__pDevice; }
+static long (__stdcall *volatile g_keWait)(void *, int, int, unsigned char, void *);
+extern "C" long (__stdcall *volatile g_keWaitImp)(void *, int, int, unsigned char, void *) = 0;
+#pragma comment(linker, "/alternatename:__imp__KeWaitForSingleObject@20=_g_keWaitImp")
+void *volatile g_netEsc[] = { (void *)&g_keWaitImp };
+void CXNetLink::Disconnect() { g_fp(); }
+
 extern "C" __declspec(dllexport) bool HarnessEntry(int *a, int *b, int n, CNetSession *sess)
 {
     bool r = false;
@@ -42,6 +63,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int *a, int *b, int n, CNetSe
             r |= g_netSession.m_players[i]->PostTick();
     if (g_netSession.m_players[0]->TakeGrid(a, b))
         g_sink = 1;
+    g_netSession.Func_FC9F0();
     g_netSession.Func_FC990();
     g_netSession.Func_FCBF0();
     if (g_netSession.Func_FCC90(a != 0))

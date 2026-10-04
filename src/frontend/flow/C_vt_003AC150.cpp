@@ -8,6 +8,7 @@
 #include "frontend/online/onlinefe.h"
 #include "audio/soundmgr.h"
 #include "gamemodes/modec.h"
+#include "frontend/screens_026.h"
 
 // FUNCTION: 0x0006a8f0 ?UpdateSessionScreen@CFlowState3AC150@@
 // The online step's per-frame screen update: shows the status mask and, once everyone finished
@@ -61,6 +62,45 @@ void CFlowState3AC150::Tick()
     case 3:
         if (m_timer > 120.0f)
             mode->Slot55();
+        break;
+    }
+}
+
+// FUNCTION: 0x0006aac0 ?Enter0@CFlowState3AC150@@ (NONMATCHING the m_20/m_24 zero stores use ECX (xor ecx,ecx before push esi) and EBX is cleared later (xor ebx,ebx after the slot count load); ours shares one zero in EBX and clears it first, which shifts everything after; case bodies and call set-ups look the same; tried: m_20 = m_24 = 0, stores after the loop)
+// Starts the online results step: clears the per-player flags and opens the screen the mode's
+// replay type calls for (0 and 2: the commit screen; 3, 4 and 5: the status mask screen).
+void CFlowState3AC150::Enter0()
+{
+    CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
+    m_20 = 0;
+    m_24 = 0;
+    for (int i = 0; i < g_netSession.m_numSlots; i++)
+        g_netSession.m_slots[i].m_4D = 0;
+    switch (mode->ReplayType()) {
+    case 0:
+    case 2:
+        g_screenMgr.m_s0D10.Activate();
+        m_mode = 0;
+        break;
+    case 3:
+        m_mode = 0;
+        StatusMaskB(mode);
+        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
+        Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
+        break;
+    case 4:
+        m_mode = 0;
+        StatusMaskA(mode);
+        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
+        if (NetAllPlayersFinished() && ((CFlowModeView *)g_race.current->mode)->m_flag73)
+            Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
+        break;
+    case 5:
+        m_mode = 1;
+        mode->Slot52();
+        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
+        if (*((char *)g_race.current->mode + 0x72))
+            Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
         break;
     }
 }

@@ -347,6 +347,60 @@ bool C_vt_003A9528::V01()
     return true;
 }
 
+// FUNCTION: 0x00029970
+// The mode's state machine (per frame; the state is at +0x60). States: 0 start, 1 music up,
+// 2 net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready.
+void C_vt_003A9528::V02()
+{
+    g_netSession.Func_FCE80(0);
+    switch (m_state) {
+    case 0:
+        m_state = 1;
+        return;
+    case 1:
+        g_musicPlayer.SetModeOol(4);
+        if (Func_2A060(false, true))
+            m_state = 2;
+        return;
+    case 2:
+        m_54 = g_audioTime;
+        g_netSession.Func_FCE80(1);
+        Func_2A160();
+        m_state = g_netSession.IsGameOwner() ? 3 : 4;
+        return;
+    case 3:
+        if (Func_2A180(this))
+            m_state = 5;
+        return;
+    case 4:
+        if (Func_2A440(this))
+            m_state = 5;
+        return;
+    case 5:
+        Func_2A580();
+        return;
+    case 6:
+        g_musicPlayer.SetModeOol(5);
+        if (Func_2A5D0()) {
+            CStateMachine &flow = g_playerFlows[0];
+            flow.Notify(0x12, 0);
+            *((char *)&g_raceState.racerPool[0] + 0x27D9) = 1;
+            ReturnToFrontEndIfNeeded();
+            m_state = 7;
+        } else {
+            Func_2B2B0();
+        }
+        return;
+    case 7:
+        *(short *)&g_onlinePlayers[g_onlineActivePlayer].m_pad00[0x42] = 0;
+        if (Func_2A720()) {
+            g_block565064 = g_block73B8A0;
+            m_state = 8;
+        }
+        return;
+    }
+}
+
 // FUNCTION: 0x00029ae0
 void CModeCStated::V04()
 {

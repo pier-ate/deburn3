@@ -54,7 +54,6 @@ void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origi
 // 0x1C23E0 / 0x1C5500: draw callbacks (address taken).
 void DrawFeCaptionText(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + 1; }
 void DrawFeCaptionTextB(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + 2; }
-#include "frontend/widgets/fe_setimage.h"
 
 PIN_FUNC(FeDrawIconTextAt);
 CFeNodeOwner g_owner;

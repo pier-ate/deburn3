@@ -3,6 +3,7 @@
 #include "audio/trackaudio.h"
 #include "audio/ambientaudio.h"
 #include "common/conv.h"
+#include "gamemodes/carparts.h"
 
 static void (*volatile g_fp2)();
 CTrackAudio g_trackAudio;                   // 0x0040F270
@@ -44,6 +45,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
     PosePart(fx, 0);
     g_sinkI += part;
     g_sinkP = (int)fx;
+    ((CPartEffects *)fx)->FlashPart((CCarEntity *)out, part, a, t);   // 0x23d89: this=ESI, car=EAX
     for (int k = 0; k < n; k++) {           // 0x12b280: push edi; push ebx; mov ecx,4; mov eax,esi; call
         switch (sel) {
         case 0: fx->Func_12AD10(0, a, t); break;

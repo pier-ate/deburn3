@@ -64,6 +64,8 @@ public:
     void BuildOrder(int count);
     // 0x001539B0 (this=EAX, song=ESI): selects a song in the order.
     void Func_1539B0(int song);
+    // 0x001530D0 (this=EAX): advances the stream state machine (not decompiled).
+    void Func_1530D0();
 
     char           m_00[4];             // +0x000
     float          m_fade;              // +0x004

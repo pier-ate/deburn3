@@ -25,7 +25,7 @@ class COnlineScreen6E20 : public CScreen
 public:
     void Slot0();
     void Slot1();
-    void Open(CgsID vehicle);           // 0xB4650 (this EAX, vehicle on the stack, ret 8)
+    bool Open(CgsID vehicle);           // 0xB4650 (this EAX, vehicle on the stack, ret 8; returns true: mov al,1 - was void)
 };
 
 // 0xADFE0: opens the menu of the lobby list screen `list` (g_screenMgr+0xBDA0) on top of

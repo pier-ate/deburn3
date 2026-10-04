@@ -96,12 +96,13 @@ bool COnlineScreen3AC084::Activate(CgsID vehicle)
 }
 
 // 0xB4650: this=EAX, vehicle on the stack (ret 8).
-void COnlineScreen6E20::Open(CgsID vehicle)
+bool COnlineScreen6E20::Open(CgsID vehicle)
 {
     g_sink[4] = (int)this;
     g_sink[5] = (int)vehicle;
     W4A_NEEDS_ALIGNED();
     g_clob();
+    return true;
 }
 
 // 0xB0460: all on the stack (ret 0x10).

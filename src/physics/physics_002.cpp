@@ -6,6 +6,7 @@
 #include "physics/partfx.h"
 #include "audio/trackaudio.h"
 #include "audio/ambientaudio.h"
+#include "gamemodes/carparts.h"
 
 // Index of the part with the given type id, or -1.
 static inline int FindPartId(const SPartModel *m, int id)
@@ -198,4 +199,57 @@ void __stdcall AddHit(const float *dir, CPartDyn *obj, const CVec4 *pos, float t
     *d = *(const CVec3f *)dir;
     obj->m_hits[idx].dirTime.w = t;
     obj->m_hits[idx].kind = 3;
+}
+
+// FUNCTION: 0x0012b280 (NONMATCHING this arrives in ECX and is copied to ESI (push esi/pop esi) instead of arriving directly in ESI; body, switch and calls match; tried: this-cast local vs inline casts, layout via m_c reload, 0.0f<x vs early return, CONV_STACK(part))
+// Flashes a part of the car: binds the effects to the car's parts, marks the part and fires
+// the effect its layout type selects (eight times in a row, as the game does).
+void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float duration)
+{
+    CONV_STACK(part);
+    CONV_STACK(intensity);
+    CONV_STACK(duration);
+    m_car = car;
+    if (!car)
+        return;
+    CCarDamage *damage = CarDamage(car);
+    m_b = damage;
+    if (!damage)
+        return;
+    CCarDef *def = CarDef(car);
+    m_a = def;
+    if (!def)
+        return;
+    m_c = def->m_layout;
+    if (!m_c)
+        return;
+    if (intensity <= 0.0f)
+        return;
+    {
+        ((unsigned char *)damage)[part + 0x101C] = 1;
+        int n = 8;
+        do {
+            switch (((CPartLayout *)m_c)->m_partType[part]) {
+            case 0:
+            case 1:
+                ((CPartFx *)this)->Func_129D00(((CPartLayout *)m_c)->m_partType[part], duration, intensity);
+                break;
+            case 2:
+                ((CPartFx *)this)->Func_12AD10(0, intensity, duration);
+                break;
+            case 3:
+                ((CPartFx *)this)->Func_12ACC0(4, intensity, duration);
+                break;
+            case 4:
+                ((CPartFx *)this)->Func_12A210(intensity, duration, 1);
+                break;
+            case 5:
+                ((CPartFx *)this)->Func_12AC00(4, intensity, duration);
+                break;
+            case 6:
+                ((CPartFx *)this)->Func_12AC70(4, intensity, duration);
+                break;
+            }
+        } while (--n);
+    }
 }
