@@ -41,7 +41,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Sonnet batch (6 functions, 70-call cap):** `p35_phys` (corona/physics_002).
+- **Sonnet batches (capped):** `p36_fe` (5, C_vt_003AC108/C_vt_003AC174/flow_014), `p37_fe` (6, C_vt_003AC094/C_vt_003AC0C0).
 - **Escalation esc11 (Opus, about 120-call cap):** the XMM register-choice cluster (31 notes).
 - **Full progress run with build-failure detection,** to find any other TU that silently fails to build.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
@@ -165,6 +165,7 @@ These were carried over from the wave and consolidation notes. They haven't been
   - Merge items: `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool (worked around with new names); fold `include/frontend/p23_fe.h` into the owning headers.
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
+- **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
 - **11 permuter matches applied** (batch 6, regression-checked, 0 restored): race_001 +2, fx_001 +2 (now 10/10), awarddebug, valuedb_001, sparks, filedevice, gamedata, hud_001, ai_004. 13 more were already applied, by agents or earlier. `--apply-matches --skip <tu>` leaves TUs that batches are editing alone.
 - **Batch p34_veh (Sonnet, capped, leftovers in started TUs): 1/6.** surfaces is 7/7. Leftovers keep yielding poorly, so they go to the permuter.
 - **Silent build failures found and fixed (2026-10-04).** The frontend rerun showed 7 TUs at 0/0 with no ERROR, because harness.py exits 1 both for "differs" and for a failed build.
