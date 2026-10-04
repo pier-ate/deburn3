@@ -83,7 +83,8 @@ def bisect(tu, vas):
 def _bisect(tree, tu, vas):
     good = git("log", "-1", "--format=%H", "--", "src/" + tu)
     revs = git("rev-list", "--first-parent", "--reverse", f"{good}..HEAD").split()
-    if check(tree, "HEAD", tu, vas):
+    # the main tree's HEAD as a SHA: "HEAD" inside the scratch worktree is its own stale detached checkout
+    if check(tree, git("rev-parse", "HEAD"), tu, vas):
         return tu, vas, "not reproduced (matches at HEAD in a clean checkout: uncommitted work in the main tree)"
     if not check(tree, good, tu, vas):
         return tu, vas, f"already failing at its last edit {good[:7]} ({git('log', '-1', '--format=%s', good)[:70]})"

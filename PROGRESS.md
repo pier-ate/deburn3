@@ -43,7 +43,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`). The reboot stopped batch 7; batch 8 resumes from summary.csv.
-- **Drift re-examination** (`build/redrift.py`, log `build/redrift.log`). It re-checks, with the fixed driftbisect, the 40 functions that 1b75136 marked NONMATCHING, to find which were real regressions.
 - **Batches p46_hot and p47_hot** (Sonnet, 6 functions each). Both are undecompiled neighbours of functions that are lost in the whole-program link (`tools/hotlist.py`, size ≤0x400).
 
 ## Next
@@ -148,6 +147,8 @@ These were carried over from the wave and consolidation notes. They haven't been
   - C_vt_003A939C 0x20930, ai_005 0x16AA50, world_009 0x19DBF0, hud_008 0x52620 (FormatRaceTime), race_003 0x166F80.
 
   The summary now holds 55 matches.
+- **Drift re-examination done: all 40 confirmed.** build/redrift.py ran the fixed driftbisect over the 40 functions that 1b75136 marked NONMATCHING (log build/redrift.log), and all 40 fail at their TU's last edit before the mark. So there were no regressions: the annotations had never held. Six of the 40 match now, after the permuter's work. Before trusting the verdict, the tool was validated: a scratch tree at main HEAD reproduces progress.py's ai_005 3/6.
+- **driftbisect, second bug:** `_bisect` checked out `"HEAD"` inside the scratch worktree, which resolves to the worktree's own stale detached commit, not main's. It now passes main's SHA.
 - **mkbatch fix:** a `VAS=` cut didn't skip functions that another batch already held, so p46 and p47 both took 0xFC9F0. Fixed.
 
 ### 2026-10-03 (late evening): PS2 names applied, esc6, NONMATCHING clustering, first skills
@@ -194,7 +195,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
 - **A regression found and fixed:** gamemodes_007 0x277E0. p43_hot added Slot50b/51b/Slot59(int) to CModeIface. CModeIface66's Slot50/51/59() then became new slots instead of overrides, which moved Slot66 three entries. Fixed in modes007.h; gamemodes_007 is 38/44.
   - It surfaced as a DRIFT line in a full run: 1,712 / 4,358, 0 ERRORs.
-  - **driftbisect bug:** mixed path separators listed the driver twice, so every check failed and every verdict read "already failing". Fixed, which makes the morning's "never matched" verdicts unproven; they're being re-examined.
+  - **driftbisect bug:** mixed path separators listed the driver twice, so every check failed and every verdict read "already failing". Fixed. The re-examination after the reboot confirmed the morning's verdicts anyway (see the 2026-10-04 evening entry).
 - **Batch p45_hot (Sonnet, hot neighbours): 2/3.** 0x6F900 C_vt_003AC108::OnMessage matches (that TU is now 10/10) and 0x289D0 V02 matches (gamemodes_013 59/70). 0x1C99D0 FindBankSound is a full body, NONMATCHING.
 - **Batch p44_hot (Sonnet, hot neighbours): 0/3, all near-misses.** 0xD3AF0 Refresh and 0xC9240 SetText return bool where the shared declaration says void: change it together with 7 stand-ins each (backlog). 0xCDDD0 differs only in one path's register allocation.
   - **Mishap:** the agent's own shell redirect emptied C_vt_003AB490.cpp. It was caught (the TU showed "no harness result") and the agent rewrote the file from its context; it's back at 1/2.
@@ -285,7 +286,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p25_hud (Sonnet, mid-size): 4/9.** hud_012 is 4/5, strikeout 10/14, hud_008 0/2 (new TU). Cost: 143 calls and 25.7M re-read tokens, about 6.4M per match. Response: mkbatch defaults to 6 functions above 0x100, and tasks cap a batch at about 70 tool calls.
 - **costreport:** shell edits (python heredocs, `sed -i`, `cat >`) were being counted as "search". Re-classified, mid-size cost is mostly real edit-and-test iteration (docs/research/inference-cost.md section 8).
 - **Batch p27_race (Sonnet, mid-size): 5/10.** race_001 is 12/20 and race_003 9/13. Cost: 94 calls. The false start 0x164270 (inside 0x164200) was dropped.
-- **Drift (CORRECTED later on 2026-10-04): this verdict was wrong.** A path bug in driftbisect meant it could never report a match; build/redrift.py is re-examining the 40 functions with the fixed tool. What was originally written:
+- **Drift. The verdict was put in doubt later on 2026-10-04 and then CONFIRMED.** A path bug in driftbisect meant it could never report a match. build/redrift.py re-ran all 40 functions with the fixed tool, and every one still fails at its TU's last edit before the mark. The original text:
   - `tools/driftbisect.py` (binary search in scratch worktrees, validated by reproducing C_vt_003AC6F8's 64/80 at 2e92ce9) showed all 43 differing functions already failing at their last edit. They were annotations that never held: 19 TUs, mostly from the wave-4 commit saved at the session limit.
   - `tools/markdrift.py` marked 40 of them NONMATCHING. hud_012 and race_001 were skipped because batches are editing them.
   - The match count was never inflated: it comes from harness results.
