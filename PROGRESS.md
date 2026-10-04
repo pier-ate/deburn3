@@ -43,7 +43,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Permuter batch 7** (`--all-nonmatching --max-size 0x200 --jobs 10`, log `build/permuter/batch7.log`). Batch 6 died unnoticed at about 09:53 on 2026-10-04 with 247 targets done; batch 7 resumes from summary.csv.
-- **Batch p41_hot (Sonnet):** the next hot callees 0xCC080, 0xD3F30, 0xD4180, 0xD45E0, 0xD4C80 (stand-in-only helpers that p40's bodies call).
 - **Escalation esc14 (Opus):** `tools/datadefs.py`, typed data definitions for the 809 unresolved globals, placed in their owning TUs in bss-order order, piloted on one subsystem.
 
 ## Next
@@ -166,6 +165,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
 - **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
+- **Batch p41_hot (Sonnet, the next hot callees): 1/5, plus 4 full bodies.** 0xD45E0 matches. 0xD3F30 is only an xmm5/xmm6 swap and 0xD4180 only one stack slot. The stand-ins for AddHint, Func_D4180, Func_D45E0 and Func_D4C80 are replaced by the real functions, and all 66 includer TUs are clean. C_vt_003AB5D0 is 5/10 and C_vt_003AB5A0 4/7.
 - **Escalation esc13 (Opus, 145 calls): 31 of the 47 name mismatches fixed. ltcgfull went from 1,234/2,240 to 1,252/2,244; harness 1,708 before and after, no file lost a match; dupsyms 0.**
   - **Pattern:** inline forwarders on the caller's view class (or a typedef), with the harness stand-ins moved to the real name.
   - **Not real mismatches:** 5 were false positives. 0x1356A0 and 0x194400 are header-inline COMDATs picked from another object, not names. 0x17DF50 needs convention work.

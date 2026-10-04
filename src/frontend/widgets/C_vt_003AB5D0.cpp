@@ -12,7 +12,10 @@
 #include "cg1/buddyclient.h"
 
 extern CVec2 g_feLayoutPos[];           // 0x00407EB0 (.data pairs: anchors of the prompt row)
-extern CVec4 g_feFadeColour2;           // 0x00557950 (g_feFade+0xD0)
+extern CVec4 g_feFadeColour2;
+extern float g_fe_57131c, g_fe_571318, g_fe_57134c, g_fe_571394, g_fe_571348, g_fe_571368;  // .data tuning floats 0x57131C...
+extern float g_fe_57132c;               // 0x0057132C (.data: width limit when no neighbour hint is visible)
+extern float g_hintScale[];             // 0x00397AF8 (.rdata: default scale per hint slot)           // 0x00557950 (g_feFade+0xD0)
 void DrawFeTextCB(CFeSpriteDef *spr, void *ctx);    // 0x001C51A0 (2D library text draw callback)
 
 typedef CFeSpriteDef *CFeSpritePtr;
@@ -105,6 +108,203 @@ void BuildPromptLabelFlag(C_vt_003AB5D0 *w, bool flag)
         w->Raw<CFeSpritePtr>(0x94) = g_feTexDict.Alloc(layer, texId);
     CVec2 btnPivot(0.5f, 0.5f);
     w->Raw<CFeSpritePtr>(0x94)->SetupButton(&g_feLayoutPos[3], &btnPivot, 8);
+}
+
+// Hint rows: a text sprite at +0x1C + slot*4 and its button glyph at +0x48 + slot*4. Opened by Func_D4700.
+// FUNCTION: 0x000d3f30 ?AddHint@C_vt_003AB5D0@@QAEXHHM@Z (NONMATCHING xmm5/xmm6 swapped only: the game holds the screen-phase x in xmm5 and the 0.5 constant in xmm6, we get them the other way round (same instructions otherwise); tried: x via ternary, += form, 571394+x vs x+571394 order, pre-offset temp, x computed first, pivot declared first, half-first)
+void C_vt_003AB5D0::AddHint(int textId, int slot, float scale)
+{
+    int layer = m_layer;
+    int texId = g_feTextureId;
+    if (scale < 0.0f)
+        scale = g_hintScale[slot];
+    float y = (g_fe_571368 - g_fe_571348) * scale + g_fe_571348;
+    float x = g_fe_57131c;
+    if (g_feScreenPhase == 5)
+        x = g_fe_57131c + g_fe_571394;
+    float half = g_feButtonSizes[slot].x * 0.5f + 5.0f;
+    float pivotX = 0.0f;
+    float textX;
+    if (scale > 0.5f) {
+        pivotX = 1.0f;
+        textX = y - half;
+    } else
+        textX = half + y;
+    if (!Raw<CFeSpritePtr>(0x1C + slot * 4))
+        Raw<CFeSpritePtr>(0x1C + slot * 4) = g_feTexDict.Alloc(layer, texId);
+    const unsigned short *text = g_textBank->strings[textId];
+    CVec2 pivot(pivotX, 0.5f);
+    CVec2 textPos(textX, x);
+    Raw<CFeSpritePtr>(0x1C + slot * 4)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, text,
+                                                      DrawFeTextCB, 24.0f);
+    if (!Raw<CFeSpritePtr>(0x48 + slot * 4))
+        Raw<CFeSpritePtr>(0x48 + slot * 4) = g_feTexDict.Alloc(layer, texId);
+    CVec2 btnPivot(0.5f, 0.5f);
+    CVec2 anchor(y, x);
+    Raw<CFeSpritePtr>(0x48 + slot * 4)->SetupButton(&anchor, &btnPivot, slot);
+}
+
+// FUNCTION: 0x000d4180 ?Func_D4180@C_vt_003AB5D0@@QAEX_N@Z (NONMATCHING only the button pivot slot: the game stores the {0.5,0.5} pivot in the stack slot the text-arm locals used ([ebp-0x1c]) before the branch, we give it its own slot ([ebp-0xc]); tried: arms with full calls and one shared button tail)
+void C_vt_003AB5D0::Func_D4180(bool alt)
+{
+    int layer = m_layer;
+    int texId = g_feTextureId;
+    if (!Raw<CFeSpritePtr>(0x78))
+        Raw<CFeSpritePtr>(0x78) = g_feTexDict.Alloc(layer, texId);
+    float half = g_feButtonSizes[5].x * 0.5f + 5.0f;
+    if (alt) {
+        const unsigned short *text = g_textBank->strings[0x14];
+        CVec2 pivot(0.0f, 0.5f);
+        CVec2 textPos(g_feLayoutPos[5].x + half, g_feLayoutPos[5].y);
+        Raw<CFeSpritePtr>(0x78)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, text,
+                                               DrawFeTextCB, 24.0f);
+    } else {
+        const unsigned short *text = g_textBank->strings[0x14];
+        CVec2 pivot(0.0f, 0.5f);
+        CVec2 textPos(g_feLayoutPos[1].x + half, g_feLayoutPos[1].y);
+        Raw<CFeSpritePtr>(0x78)->SetupFontText(g_font, &textPos, &pivot, &g_feFade.colour, text,
+                                               DrawFeTextCB, 24.0f);
+    }
+    if (!Raw<CFeSpritePtr>(0x8C))
+        Raw<CFeSpritePtr>(0x8C) = g_feTexDict.Alloc(layer, texId);
+    CVec2 btnPivot(0.5f, 0.5f);
+    if (alt)
+        Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[5], &btnPivot, 5);
+    else
+        Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[1], &btnPivot, 5);
+}
+
+// FUNCTION: 0x000d45e0
+void C_vt_003AB5D0::Func_D45E0(int textId, bool flag)
+{
+    int layer = m_layer;
+    int texId = g_feTextureId;
+    float x = g_fe_571318;
+    float y = g_fe_57131c;
+    if (!flag)
+        x = g_fe_57134c;
+    if (g_feScreenPhase == 5)
+        y = g_fe_571394 + g_fe_57131c;
+    if (!Raw<CFeSpritePtr>(0x9C))
+        Raw<CFeSpritePtr>(0x9C) = g_feTexDict.Alloc(layer, texId);
+    const unsigned short *text = g_textBank->strings[textId];
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 textPos(x + 21.0f, y);
+    Raw<CFeSpritePtr>(0x9C)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, text,
+                                           DrawFeTextCB, 24.0f);
+    if (!Raw<CFeSpritePtr>(0xA0))
+        Raw<CFeSpritePtr>(0xA0) = g_feTexDict.Alloc(layer, texId);
+    CVec2 boxPivot(0.5f, 0.5f);
+    CVec2 anchor(x, y);
+    Raw<CFeSpritePtr>(0xA0)->SetupFlagBox(&anchor, &boxPivot, Raw<int>(0x18));
+}
+
+// Hint placement order (0x397B24, .rdata): the slots in the order the layout pass visits them.
+static const int kHintOrder[11] = { 5, 8, 0, 9, 6, 7, 4, 3, 10, 2, 1 };
+
+// A hint slot takes part in the layout when it has a button sprite and its text sprite is not above 416.
+static __forceinline bool HintVisible(C_vt_003AB5D0 *w, int slot)
+{
+    if (!w->Raw<CFeSpritePtr>(0x48 + slot * 4))
+        return false;
+    return !(416.0f > w->Raw<CFeSpritePtr>(0x1C + slot * 4)->pos.y);
+}
+static __forceinline int FindPrevHint(C_vt_003AB5D0 *w, int i)
+{
+    int j = i - 1;
+    while (j >= 0 && !HintVisible(w, kHintOrder[j]))
+        j--;
+    return j;
+}
+static __forceinline int FindNextHint(C_vt_003AB5D0 *w, int i)
+{
+    int j = i + 1;
+    while (j < 11 && !HintVisible(w, kHintOrder[j]))
+        j++;
+    return j;
+}
+
+// FUNCTION: 0x000d4c80 (NONMATCHING decompiled from the asm, never compared line for line: the game unrolls the neighbour searches x4 and keeps xmm3/xmm4/xmm5/xmm6 as hoisted constants; the slot-0 special case leaves the search index stale in the game; tried: first compile only)
+// Squeezes each visible hint's text sprite so it doesn't run into its neighbour: for every slot in
+// kHintOrder it finds the nearest visible neighbour (before it for right-aligned hints, after it for
+// left-aligned ones) and, when the text is wider than the room, scales it down about its anchor.
+// this=ECX (kept).
+void C_vt_003AB5D0::Func_D4C80()
+{
+    for (int i = 0; i < 11; i++) {
+        int slot = kHintOrder[i];
+        CFeSpriteDef *hint = Raw<CFeSpritePtr>(0x1C + slot * 4);
+        if (!hint || 416.0f > hint->pos.y)
+            continue;
+        float anchorX, centreY, pivotX, limit;
+        const float pivotY = 0.5f;
+        if (0.5f >= g_hintScale[slot] || (slot == 2 && (Raw<unsigned __int64>(0x10) & 0x80))) {
+            // left-aligned: anchored at the text's own position, bounded by the next visible hint
+            anchorX = hint->pos.x;
+            pivotX = 0.0f;
+            centreY = hint->size.y * 0.5f + hint->pos.y;
+            int e;
+            int j = 0;
+            if (slot == 0 && (Raw<unsigned __int64>(0x10) & 0x80))
+                e = 2;
+            else {
+                j = FindNextHint(this, i);
+                e = kHintOrder[j < 11 ? j : 10];
+            }
+            CFeSpriteDef *right = Raw<CFeSpritePtr>(0xA4);
+            CFeSpriteDef *mine = Raw<CFeSpritePtr>(0x1C + slot * 4);
+            if (right && right->pos.x > mine->pos.x)
+                limit = right->pos.x - mine->pos.x - 5.0f;
+            else if (j < 11 && Raw<CFeSpritePtr>(0xA0) && g_hintScale[e] > 0.5f &&
+                     Raw<CFeSpritePtr>(0xA0)->pos.x > mine->pos.x)
+                limit = Raw<CFeSpritePtr>(0xA0)->pos.x - mine->pos.x - 5.0f;
+            else {
+                int k = FindNextHint(this, i);
+                if (k == 11)
+                    limit = g_fe_57132c;
+                else
+                    limit = Raw<CFeSpritePtr>(0x48 + kHintOrder[k] * 4)->pos.x - mine->pos.x - 5.0f;
+            }
+        } else {
+            // right-aligned: anchored at the text's far edge, bounded by the previous visible hint
+            CFeSpriteDef *mine = Raw<CFeSpritePtr>(0x1C + slot * 4);
+            anchorX = mine->size.x + mine->pos.x;
+            float anchorY = mine->size.y + mine->pos.y;
+            pivotX = 1.0f;
+            centreY = hint->size.y * 0.5f + anchorY;
+            int j = FindPrevHint(this, i);
+            bool done = false;
+            if (Raw<CFeSpritePtr>(0xA0) && j >= 0 && !(0.5f < g_hintScale[kHintOrder[j]])) {
+                CFeSpriteDef *box = Raw<CFeSpritePtr>(0x9C);
+                mine = Raw<CFeSpritePtr>(0x1C + slot * 4);
+                if (mine->size.x + mine->pos.x > box->size.x + box->pos.x) {
+                    limit = (mine->size.x + mine->pos.x) - (box->size.x + box->pos.x) - 5.0f;
+                    done = true;
+                }
+            }
+            if (!done) {
+                int k = FindPrevHint(this, i);
+                if (k < 0)
+                    limit = g_fe_57132c;
+                else {
+                    int e = kHintOrder[k];
+                    CFeSpriteDef *ref = (0.5f < g_hintScale[e]) ? Raw<CFeSpritePtr>(0x48 + e * 4)
+                                                                 : Raw<CFeSpritePtr>(0x1C + e * 4);
+                    mine = Raw<CFeSpritePtr>(0x1C + slot * 4);
+                    limit = (mine->size.x + mine->pos.x) - (ref->size.x + ref->pos.x) - 5.0f;
+                }
+            }
+        }
+        CFeSpriteDef *t = Raw<CFeSpritePtr>(0x1C + slot * 4);
+        if (t->size.x > limit) {
+            float f = limit / t->size.x;
+            t->size.x = t->size.x * f;
+            t->size.y = t->size.y * f;
+            t = Raw<CFeSpritePtr>(0x1C + slot * 4);
+            t->pos.x = anchorX - t->size.x * pivotX;
+            t->pos.y = centreY - t->size.y * pivotY;
+        }
+    }
 }
 
 // FUNCTION: 0x000d5da0

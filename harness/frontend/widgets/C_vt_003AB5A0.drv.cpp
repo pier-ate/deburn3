@@ -61,19 +61,35 @@ CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
     return s;
 }
 void *volatile g_escPhase[] = { &g_feScreenPhase, &g_feTextureId };
-// 0xCC080 C_vt_003AB5A0::LayoutPrompt: this=EDI (kept), seven stack arguments, ret 0x1c; calls out.
-void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const float *boxC,
-                                 const unsigned short *text, const unsigned short *button1,
-                                 const unsigned short *button2, int style)
+// 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
+#include "../../common/xmmparam.h"
+float g_promptBoxTextH;
+static volatile float g_tbF, g_tbF2;
+static void (*volatile g_tbLib)(int);
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+                                const unsigned short *text, const void *params, int a, int b)
 {
-    CONV_STACK(boxA); CONV_STACK(boxB); CONV_STACK(boxC); CONV_STACK(text);
-    CONV_STACK(button1); CONV_STACK(button2); CONV_STACK(style);
+    g_tbF = height;
+    XmmBusy6();
+    g_tbF2 = height;
+    CONV_STACK(pos);
+    CONV_STACK(pivot);
+    CONV_STACK(fade);
+    CONV_STACK(text);
+    CONV_STACK(params);
+    CONV_STACK(a);
+    CONV_STACK(b);
     ALIGN_NEED();
-    g_feClob();
-    Raw<float>(0x40) = boxA[0] + boxB[0] + boxC[0];
-    Raw<int>(0x4C) = (int)text + (int)button1 + (int)button2 + style;
-    Raw<float>(0x50) = Raw<float>(0x54);
+    char *p = (char *)this;
+    g_feSink[10] = p[8];
+    g_tbLib(8);
+    g_feSink[14] = p[10];
+    g_feSink[11] = p[9] + (int)pos + (int)pivot + (int)fade + (int)text + (int)params + a + b;
 }
+CVec4 g_feWhite;
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_feSink[12] = (int)spr; }
+#include "../../../src/net/net_004.cpp"
+void *volatile g_escPrompt[] = { &g_promptBoxTextH };
 // 0xD4700 (this, a, b on the stack, c=EDX) and 0xD5AD0 (this=ECX): leaves of the overlay widget.
 void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
 {

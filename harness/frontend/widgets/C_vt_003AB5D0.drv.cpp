@@ -61,44 +61,29 @@ float g_fe_557A60;
 CBuddyClient g_buddyClient;
 void *volatile g_feEscapeB[] = { &g_feScreenPhase, &g_fe_557A60, &g_buddyClient };
 static volatile float g_feFsA, g_feFsB;
-// A known (non-opaque) clobber of EAX/ECX/EDX and XMM0-XMM6: XMM7 survives the original AddHint.
-static __declspec(noinline) void HintClob() { g_feSink[5] = g_feSink[6] + g_feSink[7]; XmmBusy7(); }
-// 0xD3F30: this=EBX, slot=EDI, scale=XMM1, textId on the stack, ret 4.
-void C_vt_003AB5D0::AddHint(int textId, int slot, float scale)
+float g_fe_57131c, g_fe_571318, g_fe_57134c, g_fe_571394, g_fe_571348, g_fe_571368;
+float g_hintScale[11];
+// 0xF24A0 CFeSpriteDef::SetupFlagBox: this=EAX, pivot=ESI, anchor=EDI, flags on the stack, ret 4; `and esp,-16` frame.
+void CFeSpriteDef::SetupFlagBox(const CVec2 *anchor, const CVec2 *pivot, int flags)
 {
-    CONV_STACK(textId);
-    int keep = g_feSink[8];
-    g_feFsA = scale;
-    XmmBusy1();
-    g_feFsB = scale;
-    g_feSink[10] = keep;
-    g_feSink[11] = slot;
-    g_feSink[12] = (int)this;
-    HintClob();
-    g_feSink[14] = keep;
-    g_feSink[15] = slot;
-    g_feSink[0] = (int)this;
-}
-// 0xD4180: this=EDI, one stack argument, ret 4.
-void C_vt_003AB5D0::Func_D4180(int arg)
-{
-    CONV_STACK(arg);
+    CONV_STACK(flags);
+    CVec4 keep; keep.x = 1.0f; keep.y = 2.0f;
+    g_feSink[8] = (int)&keep;
+    g_feSink[1] <<= g_feSink[2];        // busy ECX at entry: this goes to EAX
+    char *self = (char *)this;
+    self[0x20] = 0;
+    self[0x21] = 0;
+    self[0x22] = 0;
+    self[0x23] = 0;
     g_feClob();
-    g_feSink[14] = (int)this;
-    g_feSink[15] = (int)this + 1;
-    g_feSink[0] = arg;
+    g_feSink[9] = (int)pivot->x;
+    g_feSink[10] = (int)anchor->y;
+    g_feSink[11] = flags;
+    g_feSink[12] = (int)pivot->y;
+    g_feSink[13] = (int)anchor->x;
+    g_feSink[14] = (int)pivot->x;
 }
-// 0xD45E0: this=EBX, flag=CL, textId on the stack, ret 4.
-void C_vt_003AB5D0::Func_D45E0(int textId, bool flag)
-{
-    CONV_STACK(textId);
-    g_feSink[1] = flag;
-    g_feClob();
-    g_feSink[2] = (int)this;
-    g_feSink[3] = (int)this + 1;
-}
-// 0xD4C80: this=ECX (kept: the caller reuses ECX afterwards), a leaf.
-void C_vt_003AB5D0::Func_D4C80() { g_feSink[4] = *(volatile int *)((char *)this + 0x10); }
+float g_fe_57132c;
 // 0x1BE4E0 / 0x1BE530 / 0x1BE580: this=EDI, caller-pop, return a bool.
 bool CBuddyClient::HasMessages() { g_feClob(); return *(volatile bool *)this; }
 bool CBuddyClient::HasInvites() { g_feClob(); return *((volatile bool *)this + 1); }
@@ -111,7 +96,8 @@ void BuildPromptLabelRight(C_vt_003AB5D0 *w);
 
 C_vt_003AB5D0 g_widget;
 void *volatile g_feEscape5D0[] = { &g_feTexDict, &g_feTextureId, &g_textBank, &g_feFade, &g_feFadeColour2,
-                                   &g_feButtonSizes, &g_feLayoutPos };
+                                   &g_feButtonSizes, &g_feLayoutPos, &g_fe_57131c, &g_fe_571318, &g_fe_57134c,
+                                   &g_fe_571394, &g_fe_571348, &g_fe_571368, &g_hintScale, &g_fe_57132c };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int a, int b, int c)
 {

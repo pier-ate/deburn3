@@ -404,7 +404,7 @@ public:
     void Func_D5DA0(int a, int b, int c);                   // 0xD5DA0 (this=ESI, ret 0xC): Release if active, then Func_D4700
     // p40 (not yet decompiled; stand-ins only): the prompt-hint helpers Func_D4700 calls.
     void AddHint(int textId, int slot, float scale);        // 0xD3F30 (this=EBX, slot=EDI, scale=XMM1, ret 4)
-    void Func_D4180(int arg);                               // 0xD4180 (this=EDI, ret 4)
+    void Func_D4180(bool alt);                              // 0xD4180 (this=EDI, ret 4)
     void Func_D45E0(int textId, bool flag);                 // 0xD45E0 (this=EBX, flag=CL, ret 4)
     void Func_D4C80();                                      // 0xD4C80 (this=ECX, keeps ECX)
 private:

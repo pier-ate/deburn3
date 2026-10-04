@@ -84,6 +84,9 @@ struct CFeSpriteDef
     void SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, int id, const CVec2 *size, bool flag);
     // 0xF2140 (render_001): this on the stack, id=ECX, pivot=EDX, anchor=ESI, ret 4.
     void SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id);
+    // 0xF24A0 (p41; placeholder name, not decompiled): this=EAX, pivot=ESI, anchor=EDI, flags on the stack
+    // (ret 4); `and esp,-16` frame. Clears the four bytes at +0x20 and sets one per flag bit.
+    void SetupFlagBox(const CVec2 *anchor, const CVec2 *pivot, int flags);
 
     // 0x1C1B20 (2D library, render2d_005): lays out a string in `font`, `height` high, placed
     // at anchor - pivot * size. this=ESI, font=EAX, height=XMM2, the rest on the stack (ret 0x14).
