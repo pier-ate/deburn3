@@ -2,6 +2,7 @@
 #include <string.h>
 #include "core/defs.h"
 #include "vehicle/vtcar.h"
+#include "vehicle/playercar.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/netsnapshot.h"
 #include "game/eventrequest.h"
@@ -82,4 +83,58 @@ void SetCarMatrix(const CMatrix *m, CVtCar *car)
     *car->m_matrix = *m;
     car->m_70 = *m;
     NormaliseLook(&car->m_70);
+}
+
+// FUNCTION: 0x00106630 (NONMATCHING car arrives in ECX not EAX, so scratch regs and the late reload of m_E0 differ; tried: ref vs copy of the row, one-expression, __m128 sub, operator-=, split n*d)
+void Func_106630(CPlayerCar *car)
+{
+    const CVec4 &n = car->m_matrix->row[2];
+    float d = n.Dot(car->m_E0);
+    car->m_E0 = Vec4Sub(car->m_E0, n * d);
+}
+
+// FUNCTION: 0x001066a0 (NONMATCHING m_B0 vector loaded last (xmm1) instead of first (xmm2), cross-product register naming; tried: early __m128/CVec4 base load, one-expression)
+CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
+{
+    CVec4 pos = m_matrix->row[3];
+    CVec4 r = Vec4Sub(*p, pos);
+    CVec4 c = Vec4Cross(m_D0, r);
+    CVec4 out;
+    out.v = _mm_add_ps(c.v, *(const __m128 *)&m_B0);
+    return out;
+}
+
+// FUNCTION: 0x0010a8e0 (NONMATCHING list pointer/count held in regs differently (car lands in EDI/ESI swapped, count read once); original compares [list] in memory then reloads count; tried: cached count, nested ifs, local list, re-read)
+bool AddContactTri(CMeshItem *item, CVtCar *car)
+{
+    if (!g_contactLock) {
+        if (car->m_contacts->count < 0x60) {
+            CContactList *list = car->m_contacts;
+            int n = list->count;
+            const CVec4 *src = (const CVec4 *)item;
+            CMatrix *t = &list->tris[n];
+            t->row[0] = src[2];
+            t->row[1] = src[3];
+            t->row[2] = src[4];
+            t->row[3] = src[1];
+            car->m_contacts->ids[n] = *(short *)((char *)item->surface + 4);
+            car->m_contacts->count = n + 1;
+            return true;
+        }
+    }
+    g_contactLock = 1;
+    return false;
+}
+
+// FUNCTION: 0x0010a960 (NONMATCHING m_matrix load hoisted above the movss stores of m_B0..m_BC (5 lines); tried: pointer local, volatile, B stores first, float zero local, CVec4 B store)
+void Func_10A960(CPlayerCar *car)
+{
+    car->m_D0 = CVec4(_mm_setzero_ps());
+    car->m_E0 = CVec4(_mm_setzero_ps());
+    car->m_B0 = 0.0f;
+    car->m_B4 = 0.0f;
+    car->m_B8 = 0.0f;
+    car->m_BC = 0.0f;
+    car->m_C0 = car->m_matrix->row[2];
+    car->ZeroForces();
 }

@@ -3,17 +3,17 @@
 #include "core/conv.h"
 #include "vehicle/entitytable.h"
 #include "vehicle/surfaces.h"
+#include "game/racers.h"
 
 bool g_collideTable[7][7];                  // 0x0039AE50 (.rdata in the game)
 CEntityTable g_carMgr;                      // 0x0064B310
+CRaceState g_raceState;                     // 0x0073A184
 CDebugShape *volatile g_shapeOut;
 volatile int g_sink;
 static int g_s;
 static int Sink(int x) { return g_s += x; }
 static int (*volatile g_clob)(int) = Sink;
 
-// 0x10FBC0: this=ECX (kept), leaf.
-int CEntitySlot::Category() const { return type * 3 + (int)(size_t)obj; }
 // 0x114270: slot=EAX (kept).
 void InitCrashSlot(CEntitySlot *slot) { slot->dirty = 1; g_clob(1); }
 // 0x111AC0: table=EAX, index=ECX.

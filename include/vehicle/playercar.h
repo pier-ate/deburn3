@@ -162,6 +162,8 @@ public:
     virtual void V8();
     virtual void Slot9();                           // slot 9, 0x10F670
 
+    CVec4 VelocityAt(const CVec4 *p) const;     // 0x1066A0 (this=ECX, return slot=EAX, p on the stack, ret 4): m_B0 + m_D0 x (p - position)
+
     void Func_104CA0(float v);          // 0x104CA0 (this=ECX, v on the stack, ret 4)
     void FUN_10EE20();                  // 0x10EE20 (this=ESI)
     void FUN_10EEF0(const CMatrix *m);  // 0x10EEF0 (m=EAX, this=ESI)
@@ -178,6 +180,7 @@ public:
     void SetVelocityRatios(const CVec4 &v);     // 0x120470 (v=EAX, this=ECX)
 };
 
+void Func_106630(CPlayerCar *car);                                    // 0x106630 (car=EAX; src/vehicle/C_vt_003B1108.cpp): removes the component of m_E0 along the matrix row 2
 void __fastcall Func_104840(int unused, CPlayerCar *car);              // 0x104840 (car=EDX)
 struct SMat4 { CVec4 r[4]; };                   // as in src/net/C_vt_003AC6E8.cpp
 struct SMatHolder;

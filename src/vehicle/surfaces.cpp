@@ -2,6 +2,7 @@
 #include "core/defs.h"
 #include "vehicle/entitytable.h"
 #include "vehicle/surfaces.h"
+#include "game/racers.h"
 
 // FUNCTION: 0x0010fb20 ?IsCar@CEntitySlot@@QBE_NXZ
 HEADER_INLINE(bool CEntitySlot::IsCar() const)
@@ -50,4 +51,26 @@ void CEntityTable::AddCrashedCar(CCrashCar *car)
     InitCrashSlot(s);
     LinkSlot(this, Count());
     *(int *)((char *)this + 0x1CB70) += 1;
+}
+
+// FUNCTION: 0x0010fbc0 ?Category@CEntitySlot@@QBEHXZ
+int CEntitySlot::Category() const
+{
+    int mine = g_raceState.racerPool[0].progress.slot;
+    switch (type) {
+    case 0:
+    case 2:
+        return 0;
+    case 1:
+        return 1;
+    case 3:
+        return 2;
+    case 4:
+        return (((int)*((char *)obj + 0x242B) != mine) ? 2 : 0) + 3;
+    case 5:
+    case 6:
+    case 7:
+        return 6;
+    }
+    return 6;
 }

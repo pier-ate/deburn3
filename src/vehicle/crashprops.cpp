@@ -4,6 +4,11 @@
 #include "vehicle/entitytable.h"
 #include "vehicle/surfaces.h"
 #include "net/netsession_min.h"
+#include "gamemodes/modes007.h"
+#include "audio/sound3d.h"
+#include "game/raceobj.h"
+#include "app/racetask.h"
+#include "vehicle/netsnapshot.h"
 
 void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 extern CEntityTable g_carMgr;                                   // 0x0064B310
@@ -25,6 +30,39 @@ void CNetSession::Func_10C5B0(unsigned char b)
             p->m_4d9c = b;
         }
     }
+}
+
+// The interface at g_session+0x1B8 (the game-mode object); only slot 40 (+0xA0) is called here.
+struct CSessionMode
+{
+    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
+    virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
+    virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
+    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
+    virtual void S16(); virtual void S17(); virtual void S18(); virtual void S19();
+    virtual void S20(); virtual void S21(); virtual void S22(); virtual void S23();
+    virtual void S24(); virtual void S25(); virtual void S26(); virtual void S27();
+    virtual void S28(); virtual void S29(); virtual void S30(); virtual void S31();
+    virtual void S32(); virtual void S33(); virtual void S34(); virtual void S35();
+    virtual void S36(); virtual void S37(); virtual void S38(); virtual void S39();
+    virtual bool IsReplayLike();        // slot 40 (+0xA0)
+};
+
+// FUNCTION: 0x0010dca0 (NONMATCHING not verified: stand-in for callee 0x10DD20 (this=EBX, EAX, ECX, 2 stack) kept `this` on the stack in the harness, so call setup differs; tried: asm xor esi/edi, two long-lived locals, this used before/after calls)
+void __stdcall Func_10DCA0(int zeroA, int zeroB, void *table, CSlotCar *car, int slot)
+{
+    CSessionMode *mode = *(CSessionMode **)((char *)g_session + 0x1B8);
+    if (!mode->IsReplayLike()) {
+        if (g_session) {
+            void *m = *(void **)((char *)g_session + 0x1B8);
+            if (m == (char *)&g_race + 0x2DB54 || m == (char *)&g_race + 0x2DC04 || m == g_modeA)
+                goto usePlayerSlot;
+        }
+        car->Func_10DD20(zeroA, slot, table, zeroB);
+        return;
+    }
+usePlayerSlot:
+    car->Func_10DD20(zeroA, *(signed char *)(*(char **)((char *)car + 0x13F4) + 0x19BC), table, zeroB);
 }
 
 // FUNCTION: 0x0010e510

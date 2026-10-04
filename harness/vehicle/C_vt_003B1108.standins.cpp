@@ -31,16 +31,6 @@ bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
     return g_s + slot != 0;
 }
 
-// 0x10A8E0 (item=ECX, car=ESI).
-bool AddContactTri(CMeshItem *item, CVtCar *car)
-{
-    g_s = 1 << (int)item;
-    g_clob(1);
-    g_s += (int)car;
-    g_clob(2);
-    car->m_20E = true;
-    return g_s != 0;
-}
 
 // 0x40AE0 (ret 4).
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_escape = m; g_clob(3); }

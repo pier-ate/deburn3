@@ -4,6 +4,7 @@
 #include "vehicle/vehiclesim.h"
 #include "vehicle/netsnapshot.h"
 #include "game/eventrequest.h"
+#include "vehicle/playercar.h"
 
 char g_contactLock;                         // 0x00478A30
 CWorldStream g_worldStreams[2];             // 0x007397C8
@@ -17,9 +18,11 @@ PIN_METHOD(CVtCar, Arm, PFN_ci);
 PIN_METHOD(CVtCar, Reset, PFN_v);
 
 bool (*volatile g_cb)(CMeshItem *, CVtCar *) = CollectSurfaceCallback;
-void *volatile harness_escape[] = { &g_contactLock, &g_worldStreams, &g_session, &g_crashSetup2P };
+CVec4 g_velOut;
+void Func_10A960(CPlayerCar *car);
+void *volatile harness_escape[] = { &g_velOut,  &g_contactLock, &g_worldStreams, &g_session, &g_crashSetup2P };
 
-extern "C" __declspec(dllexport) void HarnessEntry(CVtCar *car, const CMatrix *m, int n)
+extern "C" __declspec(dllexport) void HarnessEntry(CVtCar *car, const CMatrix *m, int n, CPlayerCar *pc, const CVec4 *p)
 {
     // 0x107357: edi = car
     car->CollectSurfaces();
@@ -29,4 +32,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVtCar *car, const CMatrix *m
     car->ResetTarget();
     car->Arm((char)n, 0);
     car->Reset();
+    Func_106630(pc);
+    g_velOut = pc->VelocityAt(p);
+    Func_10A960(pc);
 }
