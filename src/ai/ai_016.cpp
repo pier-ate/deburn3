@@ -286,13 +286,12 @@ float CRoadSeg::Span(unsigned short a, unsigned short b)
     return ((const CRoadDist *)m_track->m_04)[m_track->m_count - 1].m_d - fb + fa;
 }
 
-// FUNCTION: 0x001782b0 (NONMATCHING: this arrives in EAX here, ECX in the original; PIN_METHOD fixes this but then the float returns in ST0 instead of XMM0; tried: plain method, PIN_METHOD)
+// FUNCTION: 0x001782b0
 float CAIPlanner::DistanceToCarSeg()
 {
-    char *car = *(char **)((char *)m_driver + 0x2440);
-    CVec4 pos = *(CVec4 *)(*(char **)(car + 0x204) + 0x30);
-    CRoadSeg *seg = *(CRoadSeg **)((char *)this + 0x1D4);
-    return seg->DistanceTo(m_node, &pos);
+    char *car = *(char * *)((char *)m_driver + 0x2440);
+    CVec4 pos = *(CVec4 *)(*(char * *)(car + 0x204) + 0x30);
+    return (*(CRoadSeg * *)((char *)this + 0x1D4))->DistanceTo(m_node, &pos);
 }
 
 // FUNCTION: 0x001787d0 (NONMATCHING: original keeps a zero in EDX (xor edx,edx; cmp ecx,edx; mov [eax+0x212],dl), ours folds to test/imm 0; tried: early-clear store, bool flag var, nested ifs, if/return)

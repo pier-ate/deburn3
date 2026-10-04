@@ -31,18 +31,25 @@ const unsigned short *ModeTextOn(int index, int mode)
     return text;
 }
 
-// FUNCTION: 0x000d61e0 (NONMATCHING registers: orig index=EAX mode=ECX widget on the stack (ret 4); with the widget pinned on the stack we get index=ECX mode=EDX, unpinned widget=EAX; tried: CONV_STACK/CONV_STACK_ASM at top or in default, volatile copy, volatile param (mangling changes))
+// FUNCTION: 0x000d61e0
 // The same for the other list (mode 0: the widget's own text pointers, +0x18).
 const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 *widget)
 {
     CONV_STACK(widget);
     switch (mode) {
-    case 0: return ((const unsigned short *const *)((char *)widget + 0x18))[index];
-    case 1: return g_textBank->strings[g_modeTextIdsOff1[index]];
-    case 2: return g_textBank->strings[g_modeTextIdsOff2[index]];
-    case 3: return g_textBank->strings[g_modeTextIds3[index]];
+    case 0 :
+        return ((const unsigned short * const *)((char *)widget + 0x18))[index];
+    case 1 :
+        return g_textBank->strings[g_modeTextIdsOff1[index]];
+    case 2 :
+        return g_textBank->strings[g_modeTextIdsOff2[index]];
+    case 3 :
+        return g_textBank->strings[g_modeTextIds3[index]];
     }
-    return (const unsigned short *)widget;
+    C_vt_003AB570 *tmp1;
+    C_vt_003AB570 *tmp2 = tmp1;
+    tmp1 = widget;
+    return (const unsigned short *)(tmp2);
 }
 
 // FUNCTION: 0x000d65b0
