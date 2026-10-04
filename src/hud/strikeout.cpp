@@ -223,7 +223,7 @@ void CStrikePip::Setup(const CVec2 *origin, int n, int a, bool b)
     draw = fn;
 }
 
-// FUNCTION: 0x00056200 ?CreateScoreObject@CStrikeIcon@@QAEXH@Z (NONMATCHING digit loop, this-on-stack and call set-up match; the game loads tex0 early but derefs ->parent late (after the anchor copy), we hoist the whole parent load; zero reg is XMM4 there (our SetupFontText stand-in clobbers fewer XMMs); tried: parent as int/sprite local, before/after the anchor)
+// FUNCTION: 0x00056200 ?CreateScoreObject@CStrikeIcon@@QAEXH@Z (NONMATCHING digit loop, this-on-stack and call set-up match; the game loads tex0 early but derefs ->parent late (after the anchor copy), we hoist the whole parent load; the XMM4 zero register is reproduced since esc11 (the SetupFontText stand-in now clobbers XMM0-3 like 0x1C1B20, R8); tried: parent as int/sprite local, before/after the anchor)
 void CStrikeIcon::CreateScoreObject(int score)
 {
     CONV_STACK_THIS();

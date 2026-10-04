@@ -6,6 +6,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"
+#include "common/xmmparam.h"
 
 static void (*volatile g_fp)();
 static volatile int g_sink;
@@ -156,7 +157,8 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
     size = sz;
     this->colour = *colour;
     this->draw = drawFn;
-
+    // The real 0x1C1B20 writes XMM0-XMM3: 0x56200 keeps its zero in XMM4 across the call (R8).
+    XmmBusy4();
 }
 CFont *g_font;
 CVec4 g_hudTextColour;

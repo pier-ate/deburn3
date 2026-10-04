@@ -150,4 +150,19 @@ struct CShotPick
 };
 bool ShotAllowed(CShotPick *p, float *range);                       // 0x163040
 
+// ---- 0x15F550, 0x1629A0, 0x1622C0 ----
+extern float g_fovMin;                                              // 0x3F7220 (25.0)
+extern float g_fovMax;                                              // 0x3F7224 (60.0)
+float __stdcall FovFromDist(float d);                               // 0x15F550
+struct CShotPick2
+{
+    char        pad00[0x50];
+    float       m_50;           // +0x50
+    char        pad54[0x60 - 0x54];
+    CShotFlags *m_60;           // +0x60
+};
+bool ShotAllowed2(CShotPick2 *p, float *range);                     // 0x1629A0 (caller-pop, both args on the stack)
+// 0x1622C0: v in ECX, m in EDX, return slot on the stack, caller-pop. v * m (row vector times matrix).
+CVec4 TransformVec4(const CMatrix *m, const float *v);
+
 #endif

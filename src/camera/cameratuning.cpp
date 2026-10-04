@@ -146,3 +146,47 @@ CVec4 CKey::Tangent(int i)
     CVec4 q = DivSplat(d, k->dt);
     return Vec4Sub(q, k[1].tan) * 0.5f;
 }
+
+// FUNCTION: 0x0015f550
+float __stdcall FovFromDist(float d)
+{
+    float t = 10.0f / d;
+    float deg = AtanDeg(t) * 0.5f;
+    return ClampF(deg, g_fovMin, g_fovMax);
+}
+
+// FUNCTION: 0x001629a0  (NONMATCHING: same instructions and branches; the register for the two stores of p->m_50 is swapped (game: EDX in the 0x400 early-return block, ECX in the final one; ours the reverse); tried: nested type test, unsigned short flag temps, if/else on 0x400, goto store shared label)
+bool ShotAllowed2(CShotPick2 *p, float *range)
+{
+    unsigned short flags = p->m_60->m_flags;
+    unsigned type = flags & 0xFF;
+    if (type == 0x22 || type == 0x23 || type == 0x24 || type == 0x20)
+        return true;
+    if (*range > p->m_50) {
+        if ((flags & 0x800) && *range - p->m_50 < 0.5f)
+            goto store;
+        if ((flags & 0x400) && *range - p->m_50 < 10.0f) {
+            *range = p->m_50;
+            return true;
+        }
+        if (!(flags & 0x400) && !(flags & 0x800)) {
+store:
+            *range = p->m_50;
+        }
+    }
+    return true;
+}
+
+static __forceinline CVec4 ScaleRow(const CVec4 &r, const float &s)
+{
+    CVec4 o;
+    o.v = _mm_mul_ps(r.v, _mm_load1_ps(&s));
+    return o;
+}
+
+// FUNCTION: 0x001622c0  (NONMATCHING: frame, convention and the four float copies match; the game loads row 0 into XMM4 early and multiplies XMM4*splat, ours loads it late as splat*row; tried: operator* chain, product locals in both orders, ScaleRow(const float&) with array/scalar copies, row0 local)
+CVec4 TransformVec4(const CMatrix *m, const float *v)
+{
+    float x = v[0], y = v[1], z = v[2], w = v[3];
+    return Vec4Add(Vec4Add(Vec4Add(ScaleRow(m->row[0], x), ScaleRow(m->row[1], y)), ScaleRow(m->row[2], z)), ScaleRow(m->row[3], w));
+}

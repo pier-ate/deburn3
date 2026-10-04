@@ -1,0 +1,61 @@
+// A camera behaviour that follows a placement (config/tu_split.csv, 0x15DA10-0x15DC60, vtable
+// 0x3A9384). Placeholder names.
+#include "camera/C_vt_003A9384.h"
+#include "audio/sound3d.h"
+#include <xmmintrin.h>
+#include "core/conv.h"
+
+
+// The pose matrix the placement selects: the placement's own, offset by the car's translation (kind 1),
+// or composed with the car's pose (kind 2). CMatrix::operator* and GetQuat are called out of line
+// (the program ran out of inlining budget; harness: HARNESS-LINK /d2:-inlT).
+
+// FUNCTION: 0x0015da10  (NONMATCHING: frame 0x148, calls and case order match; game evaluates GetMatrix() before loading car->m_204 for operator* (mov eax,[esi+8]; mov edi,[edi+0x204]; push after the call), ours pushes m_204 first; kind-1 add is addps xmm0,xmm1 into the shared tail store (ours xmm1); tried: depth(0), raw intrinsics, prod local, kind-first (helped), +=, raw _mm_add_ps, swapped Vec4Add)
+bool C_vt_003A9384::Fill(CCamOut *out)
+{
+    unsigned kind = m_place->m_flags & 0xF;
+    CCamCar *car = (CCamCar *)g_slotCars[m_place->m_player].car;
+    CMatrix m;
+    switch (kind) {
+    case 2: {
+        CMatrix prod = m_place->GetMatrix() * *car->m_204;
+        m = prod;
+        break;
+    }
+    case 1:
+        m = m_place->GetMatrix();
+        m.row[3] = Vec4Add(car->m_204->row[3], m.row[3]);
+        break;
+    case 0:
+        m = m_place->GetMatrix();
+        break;
+    }
+    out->m_10 = (float)m_place->m_fovByte * 120.0f * (1.0f / 255.0f);
+    m.GetQuat(out->quat);
+    out->pos = m.row[3];
+    return true;
+}
+
+// FUNCTION: 0x0015db50  (NONMATCHING: same two differences as 0x15DA10: operator* arg evaluation order and kind-1 add register; ECX/this and car in ESI/EDI match)
+void C_vt_003A9384::FillPose(CCamOut *out, int unused)
+{
+    unsigned kind = m_place->m_flags & 0xF;
+    CCamCar *car = (CCamCar *)g_slotCars[m_place->m_player].car;
+    CMatrix m;
+    switch (kind) {
+    case 2: {
+        CMatrix prod = m_place->GetMatrix() * *car->m_204;
+        m = prod;
+        break;
+    }
+    case 1:
+        m = m_place->GetMatrix();
+        m.row[3] = Vec4Add(car->m_204->row[3], m.row[3]);
+        break;
+    case 0:
+        return;
+    }
+    out->m_10 = (float)m_place->m_fovByte * 120.0f * (1.0f / 255.0f);
+    m.GetQuat(out->quat);
+    out->pos = m.row[3];
+}

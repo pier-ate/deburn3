@@ -41,7 +41,7 @@ static __forceinline void FeListFree(CFeBlockList *list, CFeBlock *block)
 
 extern float g_fe_570418;               // 0x00570418
 
-// FUNCTION: 0x000c3550 (NONMATCHING the final `value += step` is addss xmm0,[mem] in the game, mine reloads into xmm1 then adds; tried: operand order, local step, += form, early return)
+// FUNCTION: 0x000c3550 (NONMATCHING the final `value += step` is addss xmm0,[mem] in the game, mine reloads into xmm1 then adds; tried: operand order, local step, += form, early return; esc11: also tried step local + +=, value + step, Abs into a local, dt as float&)
 void C_vt_003AB518::Slot0(int arg)
 {
     C518Data &d = *(C518Data *)m_data;

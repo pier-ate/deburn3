@@ -76,7 +76,7 @@ void CFeFlashSprite::Init(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *
     p.m_2c = 1.0f;
 }
 
-// FUNCTION: 0x000d7730 ?SetPhase@CFeFlashSprite@@QAEXMM@Z  (NONMATCHING: control flow identical, register allocation only: t arrives in XMM1 in the game, XMM2 here, and the game hoists the 2.0 and 1.0 constants only; tried: (this,t), (this,unused,t), source branch order)
+// FUNCTION: 0x000d7730 ?SetPhase@CFeFlashSprite@@QAEXMM@Z  (NONMATCHING: control flow identical, register allocation only: t arrives in XMM1 in the game, XMM2 here, and the game hoists the 2.0 and 1.0 constants only; tried: (this,t), (this,unused,t), source branch order; esc11: the game loads 0.5 into XMM2 after the zero compare (reusing the (int)t temp) while ours loads all three constants at entry; tried int local, implicit int->float, whole local, f*2 local, ternary, t >= 0.5)
 // Two triangle waves of the time t: m_24 goes 0 -> 1 -> -1 -> 0 over each unit (-1 before 0),
 // m_28 ramps 0 -> 1 over the first half.
 void CFeFlashSprite::SetPhase(float unused, float t)
@@ -154,15 +154,17 @@ void C_vt_003AB4D0::RefreshStatus()
     }
 }
 
-// FUNCTION: 0x000e1130 ?MovePrev@C_vt_003AB4D0@@QAE_NXZ  (NONMATCHING: xmm0/xmm1 swapped for the on/off colour copies, otherwise identical; tried: CVec4 declaration orders, reload of the global, reference)
+// FUNCTION: 0x000e1130 ?MovePrev@C_vt_003AB4D0@@QAE_NXZ
+// `on` lives for the whole block and `c` is declared in each branch: with both at the top the
+// allocator gives c XMM0 and on XMM1, swapped against the game (esc11, XMM scope rule).
 bool C_vt_003AB4D0::MovePrev()
 {
     if (m_isVehicle) {
-        CVec4 c;
-        c = g_feColourOn;
         CVec4 on;
         on = g_feColourOn;
         if (m_sel == 0) {
+            CVec4 c;
+            c = on;
             if (Scroll() <= 1)
                 c = g_feColourOff;
             if (ArrowUp())
@@ -179,6 +181,8 @@ bool C_vt_003AB4D0::MovePrev()
             }
             return false;
         }
+        CVec4 c;
+        c = on;
         if (Scroll() <= 1)
             c = g_feColourOff;
         if (ArrowUp())

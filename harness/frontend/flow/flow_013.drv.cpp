@@ -22,12 +22,13 @@ int          g_language;
 void        *g_currentScreen;           // 0x557A70
 
 // 0x85440 stand-in: this in EAX in the game; makes itself the current screen.
-void C_vt_003ABFE4::Activate()
+bool C_vt_003ABFE4::Activate()
 {
     if (g_currentScreen == this)
         m_data[0] = 0;
     g_currentScreen = this;
     m_data[4] = (char)m_selection;
+    return true;
 }
 
 // 0x86F70 stand-in: this in ECX, textId in EAX, the rest on the stack (ret 0xC).

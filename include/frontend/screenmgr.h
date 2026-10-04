@@ -813,7 +813,7 @@ class C_vt_003ABFE4 : public CScreen
 public:
     void Slot0();
     void Slot1();
-    void Activate();                    // 0x85440 (this in EAX): becomes the current screen
+    bool Activate();                    // 0x85440 (this in EAX): becomes the current screen
 
     int  m_selection;                   // +0x04
 private:
@@ -951,7 +951,7 @@ class C_vt_003AC04C : public CScreen
 public:
     void Slot0();
     void Slot1();
-    void Func_84E20();                  // 0x84E20 (this EAX; p36_fe)
+    bool Func_84E20();                  // 0x84E20 (this EAX; p36_fe, p38_fe: returns true)
 private:
     char m_data[0x38];
 };

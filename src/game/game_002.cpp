@@ -39,7 +39,7 @@ bool CInput::MenuPressed10(char player)
     return false;
 }
 
-// FUNCTION: 0x000179d0  (NONMATCHING: the two hoisted constants load in the other order: the original loads the dead zone before zeroing XMM1)
+// FUNCTION: 0x000179d0  (NONMATCHING: the two hoisted constants load in the other order: the original loads the dead zone before zeroing XMM1; esc11: same registers, only the emission order of the two loop-invariant constants differs (same kind as 0x24A40/0x380D0); tried 0.0f < v, local v, pad local, PressValue body shapes)
 // Analogue value 12 of the player's pads, optionally only on the frame it was pressed.
 bool CInput::ButtonAPressed(char player, bool edge)
 {

@@ -368,6 +368,40 @@ other differences left in 0xF1FC0, 0x7A1C0, 0xEDA80. Callers also show parameter
 order through their set-up order (0x15A710: Solve(basis, out, dir, f, g) evaluates g, dir, out; the
 0x189C40 callers set EAX before ECX: `from` (ECX) declared first).
 
+### R8b. XMM numbering inside a body: what decides it, and what doesn't (esc11)
+
+esc11 triaged the 32 NONMATCHING notes that `tools/nmclusters.py --show xmm` lists
+(build/reports/esc11.txt). Only 7 of them differ in XMM numbering alone. The rest are drafts or
+scheduling/convention problems that happen to mention an XMM register. None of the 7 was R8 applied
+wrongly: they are leaves, or the float is not a parameter. What was learned:
+
+- **The allocator ranks values by their references, not by declaration order.** A float or CVec4
+  variable that is **assigned before a branch and reassigned or used on both sides** is one long web
+  with many references, and it takes the lowest free XMM. The same copy made **inside each branch**
+  (`CVec4 c; c = on;` at the top of each arm) gives two short webs, and the long-lived source value
+  takes XMM0. Declaration order and lexical scope don't matter on their own: a top-level `float c;`
+  assigned in each arm gives the same code as the per-arm declaration
+  (build/agent_esc11/x1/x1.cpp: `Top` gives c=XMM0/on=XMM1, `Inner` and `TopSplit` give
+  on=XMM0/c=XMM1). This matched **0xE1130** `C_vt_003AB4D0::MovePrev`, where the notes had tried
+  declaration orders, a global reload and a reference. The sibling 0xE11F0 MoveNext uses the global
+  directly for the arrow that never changes, and it already matched.
+- **Emission order of hoisted loop-invariant loads is not a register choice.** 0x179D0 (dead zone
+  vs zero), 0x24A40 (boost size vs rate) and 0x380D0 (0.6666667 vs 1.0) give each constant the same
+  XMM register as the game, but load them, and in 0x24A40 store them, in a different order. Things
+  that changed nothing: operand order, compare direction, locals for the operands, the PressValue
+  body shape, the driver's global definition order, and dropping the tuning globals from the escape
+  list. Writing the stores in the sibling order (size first) fixes the order but then gives size
+  XMM0. This kind is unsolved: leave it to the permuter.
+- **Destroy or copy in a two-address add.** 0x169490 (`duration + now`), 0xC3550 (`dt + value`)
+  and 0xEC920 (trim sum) differ only in which operand register the `addss` overwrites, or whether it
+  copies first (`movaps xmm1,xmm2; addss xmm1,xmm0`). Writing `now` as a variable or as the
+  reloaded `m_startTime` gives the game's register numbers in 0x169490 but turns the add into a
+  copy. Unsolved.
+- **Constant load placement.** 0xD7730 SetPhase: the game loads 0.5 into XMM2 just before the first
+  branch, reusing the `(int)t` temporary, and t arrives in XMM1. Ours loads all three constants at
+  entry, so t moves to XMM2. Expression variants changed nothing. Unsolved; this is not R8 (it is a
+  leaf).
+
 ### R9. Call sites evaluate arguments right to left, register arguments included, `this` last (esc4)
 
 LTCG keeps the front end's evaluation order: the arguments of a call are set up from the **last

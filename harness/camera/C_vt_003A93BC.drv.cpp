@@ -1,0 +1,63 @@
+// Harness driver for src/camera/C_vt_003A93BC.cpp.
+#include "camera/C_vt_003A93BC.h"
+#include "common/align.h"
+#include "common/xmmparam.h"
+#include "core/conv.h"
+
+static void (*volatile g_fp)();
+volatile int g_sink, g_sink2;
+volatile float g_fsink, g_fsink2;
+void *volatile g_escape;
+float g_camScanSpeed0 = 30.0f;
+float g_camScanSpeedMid = 12.0f;
+float g_camScanSpeedHigh = 7.5f;
+CVec4 g_camUp;
+
+void C_vt_003A93BC::V00() { g_sink = 0; }
+void C_vt_003A93BC::V01() { g_sink = 1; }
+void C_vt_003A93BC::V02() { g_sink = 2; }
+void C_vt_003A93BC::V03() { g_sink = 3; }
+
+// 0x1653A0: rec in EDI, t0 in XMM0, dt in XMM1, the count in EAX.
+int FlowScanEntries(CFlowRecord *rec, float t0, float dt)
+{
+    g_fsink = t0 + dt;
+    int k = g_sink;
+    g_fp();
+    g_sink = *(volatile int *)rec;
+    g_sink = k;
+    g_sink2 = *((volatile int *)rec + 1) + k;
+    g_sink2 = k + 1;
+    return g_sink;
+}
+
+// 0x163C90: this in EDX, the return slot in EAX, t on the stack (ret 4); an 8-aligned frame.
+CVec4 CCamPathObj::PosAt(float t)
+{
+    CONV_STACK(t);
+    CVec4 r;
+    ALIGN_NEED();
+    g_fsink = m_960 * t;
+    r.x = g_fsink;
+    g_fp();
+    return r;
+}
+
+// 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
+CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
+{
+    CMatrix m;
+    ALIGN_NEED();
+    m.row[3].x = from->row[3].x;
+    m.row[0].x = to->x;
+    g_escape = (void *)up;
+    g_fp();
+    return m;
+}
+
+C_vt_003A93BC g_cam;
+
+extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A93BC *c, CCamOut *o, float dt)
+{
+    c->Update(o, dt);
+}

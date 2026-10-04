@@ -9,6 +9,8 @@ static void (*volatile g_fp)();
 volatile int g_sink, g_sink2, g_sink3;
 volatile float g_fsink;
 
+float g_fovMin = 25.0f;                 // 0x003F7220
+float g_fovMax = 60.0f;                 // 0x003F7224
 int g_replayCameraBase;                 // 0x0047A134
 int g_pickupState[10];                  // 0x0073A164
 CRacerSlotRec g_slotCars[8];            // 0x0064B380
@@ -82,6 +84,7 @@ void KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, flo
 }
 
 PIN_FUNC(ShotAllowed);
+PIN_FUNC(ShotAllowed2);
 
 // The CVec4-returning targets need an aligned frame; keep it out of HarnessEntry so the other
 // targets' call chains are not put in stack-alignment mode (see esc1 report).
@@ -91,6 +94,9 @@ static __declspec(noinline) void CallVecs(CKey *keys, CKeyIndex *ki, float t, in
     g_fsink = c.x;
     CVec4 d = keys->Tangent(0);
     g_fsink = d.x;
+    CMatrix mm;
+    CVec4 e = TransformVec4(&mm, &d.x);
+    g_fsink = e.x;
 }
 
 // esc10 (R7d): the game's three callers of KeyUpdate (0x159D60/0x159E80/0x15A790) all have `and esp,-16` frames
@@ -117,4 +123,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
     ctl->Select(sub);
     CallKeyUpdate(ko, n, kc);
     CallVecs(keys, ki, t, n);
+    g_fsink = FovFromDist(t);
 }

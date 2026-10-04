@@ -33,7 +33,7 @@ inline void CAIBehaviour::Reset()
     m_3c = 0.0f;
 }
 
-// FUNCTION: 0x00169490  (NONMATCHING: XMM0/XMM2 swapped between duration and now; everything else matches)
+// FUNCTION: 0x00169490  (NONMATCHING: XMM0/XMM2 swapped between duration and now; everything else matches; esc11: with now read back through m_startTime (`m_startTime = g_worldTime; m_endTime = duration + m_startTime`) the registers match (duration XMM0, now XMM2) but the add goes `movaps xmm1,xmm2; addss xmm1,xmm0` instead of `addss xmm0,xmm2`; also tried now/duration in inner scopes, now read first, ternary, ==-1 first, += forms, end local)
 // Caller 0x175A25. Starts the timer: it runs out g_aiTuning.m_aggressionStartDelay seconds from now (never if -1).
 bool CAIBehaviour::Start(CAIOwner *owner)
 {

@@ -310,7 +310,7 @@ static inline int RingPoints(float life, float scale)
     return ((int)(life * scale) + 3) & ~3;
 }
 
-// FUNCTION: 0x000380d0  (NONMATCHING: the game loads each life into XMM4 and multiplies by the scale (keeping the scale), this build copies the scale and multiplies by memory; the two hoisted constants load in the other order. Same symptom as CTrailPool::Init above. Tried open-coded, int locals, a by-value and a const& helper)
+// FUNCTION: 0x000380d0  (NONMATCHING: the game loads each life into XMM4 and multiplies by the scale (keeping the scale), this build copies the scale and multiplies by memory; the two hoisted constants load in the other order. Same symptom as CTrailPool::Init above. Tried open-coded, int locals, a by-value and a const& helper; esc11: same XMM numbers for the constants (0.6666667 XMM2, 1.0 XMM3), only their emission order differs; `pointsBig * (0.6666667f * inv)` gets the life-into-XMM4 shape of the first block but swaps sum/inv (15 lines); ptr/while/do loops and a sum local are worse)
 // Sizes the trail point memory: every def's normal and big pools, for 48 trails of 0x24 bytes
 // per point.
 void AllocTrailMemory()

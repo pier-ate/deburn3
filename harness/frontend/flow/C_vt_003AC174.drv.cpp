@@ -66,10 +66,11 @@ void C_vt_003ABFD4::Func_828F0(bool x)
     p[3] = 0;
 }
 // 0x84E20: this=EAX.
-void C_vt_003AC04C::Func_84E20()
+bool C_vt_003AC04C::Func_84E20()
 {
     g_sink[4] = (int)this;
     g_clob();
+    return true;
 }
 
 C_vt_003AC174 g_state400;

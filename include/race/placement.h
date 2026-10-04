@@ -16,6 +16,7 @@ struct CPlacement
     unsigned m_rot;                     // +0x10 packed rotation (UnpackQuat)
     unsigned m_flags;                   // +0x14 low 4 bits: kind
     unsigned char m_player;             // +0x18 index into g_playerSlots
+    unsigned char m_fovByte;            // +0x19 field of view, 0..255 -> 0..120 degrees
 
     CMatrix GetMatrix() const;          // 0x166EE0 (race_002; this=EAX, return slot pushed, ret 4)
 };
