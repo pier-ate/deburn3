@@ -157,3 +157,69 @@ extern "C" __declspec(dllexport) float HarnessEntry11(CAIPlanner *p)
     return a + p->DistanceToCarSegFwd();
 }
 
+
+extern "C" __declspec(naked) void _ftol2()
+{
+    __asm
+    {
+        fistp   qword ptr [esp - 8]
+        mov     eax, [esp - 8]
+        mov     edx, [esp - 4]
+        xor     ecx, ecx
+        ret
+    }
+}
+
+int g_pickupState[10];                  // 0x0073A164
+
+// 0x175a17 etc: p87_ai call sites.
+// 0x1785c0 callee: this=ECX, from=EDX, two stack args, ret 8.
+static void __fastcall FSinkLanes(int a, int b) { g_sink = a + b; }
+static void (__fastcall *volatile g_fsinkLanes)(int, int) = FSinkLanes;
+int CRoadSeg::LanesAreSideBySide(unsigned short from, int a, unsigned short to)
+{
+    CONV_STACK(a); CONV_STACK(to);
+    g_fsinkLanes((int)this, from);
+    g_sink = a;
+    g_fp();
+    return to;
+}
+
+// 0x175020: this=ECX, link=EAX, node on the stack, ret 4.
+CRoadSeg *CRoadSeg::StepLink(int link, unsigned short *node)
+{
+    CONV_STACK(node);
+    g_sink = link;
+    g_sink = (int)this;
+    g_fp();
+    *node = (unsigned short)link;
+    return this;
+}
+
+extern "C" __declspec(dllexport) float HarnessEntry12(CRoadSeg *seg, float t)
+{
+    return seg->DistanceAtNode(t);
+}
+
+extern "C" __declspec(dllexport) void HarnessEntry13(CAILaneView *v, unsigned short i, CVec4 *out)
+{
+    AILaneRight0(i, v, out);
+    AILaneRight1(i, v, out);
+}
+
+extern "C" __declspec(dllexport) int HarnessEntry14(unsigned char slot, int a, unsigned short f, unsigned short t)
+{
+    return RoadLaneCheck(slot, a, f, t);
+}
+
+// 0x1757ce: this=ESI, node=EDI, delta=DL.
+extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry15(CRoadSeg *seg, unsigned short *node)
+{
+    return RoadAdvanceNode(-1, node, seg);
+}
+
+// 0x175a17: p=EAX, v=ECX.
+extern "C" __declspec(dllexport) void HarnessEntry16(CAIPathState *p, int v)
+{
+    CAIPathReset(p, v);
+}

@@ -49,6 +49,10 @@ struct CRoadSeg
     float Span(unsigned short a, unsigned short b);
     // 0x175250: this=ESI, node=EDI, link on the stack (ret 4); the segment reached (this if none).
     CRoadSeg *StepSeg(unsigned short *node, int link);
+    // p87_ai (merge item: members added to CRoadSeg)
+    float     DistanceAtNode(float t);                      // 0x174E70 (this=EAX, t on the stack; ret 4)
+    CRoadSeg *StepLink(int link, unsigned short *node);     // 0x175020 (not decompiled; this=ECX, link=EAX, node on the stack; ret 4)
+    int       LanesAreSideBySide(unsigned short from, int a, unsigned short to);  // 0x178310 (not decompiled; this=ECX, from=EDX; ret 8)
 };
 extern CRoadSeg g_roadSegs[];           // 0x0060EA2C
 
@@ -89,5 +93,26 @@ struct CAISortEntry
     bool m_8;
 };
 int CompareSortEntries(const CAISortEntry *a, const CAISortEntry *b);   // 0x172780 (cdecl)
+
+// ---- p87_ai additions ----
+struct CAILaneLink { unsigned short m_a, m_b; };            // 4 bytes
+struct CAILaneLinks { CAILaneLink *m_links; };
+// A lane whose links index the point table g_pickupState[4] (a CVec4 array).
+struct CAILaneView
+{
+    int           m_00;
+    CAILaneLinks *m_links;              // +0x04
+};
+bool __stdcall AILaneRight0(unsigned short i, CAILaneView *v, CVec4 *out);  // 0x174610 (v=ECX, i=EAX, out on the stack; ret 4)
+bool __stdcall AILaneRight1(unsigned short i, CAILaneView *v, CVec4 *out);  // 0x174680 (same shape, the b halves)
+
+// 0x1785C0 (ai_016): slot=AL, three stack args (ret 0xC).
+int __stdcall RoadLaneCheck(unsigned char slot, int a, unsigned short from, unsigned short to);
+
+// 0x174F70 (ai_016): seg=ESI, node=EDI, delta=DL; caller-pop; returns the segment reached.
+CRoadSeg *RoadAdvanceNode(signed char delta, unsigned short *node, CRoadSeg *seg);
+
+// 0x178830 (ai_016): p=EAX, v=ECX; clears the path state, returns true.
+bool CAIPathReset(CAIPathState *p, int v);
 
 #endif

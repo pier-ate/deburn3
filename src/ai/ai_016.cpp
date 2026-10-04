@@ -5,6 +5,7 @@
 #include "ai/aiavoidance.h"
 #include "ai/aituning.h"
 #include "core/conv.h"
+#include "world/worldenv.h"
 
 // FUNCTION: 0x00172780
 // qsort comparator: entries with the flag clear sort after those with it set, then by m_4, m_0.
@@ -189,4 +190,105 @@ float CAIPlanner::DistanceToCarSegFwd()
     CVec4 pos = *(CVec4 *)(*(char **)(car + 0x204) + 0x30);
     CRoadSeg *seg = *(CRoadSeg **)((char *)this + 0x1D4);
     return seg->Distance(m_node, &pos, 0.0f);
+}
+
+// FUNCTION: 0x00174e70
+// The track distance at fractional node t (linear between the cumulative distances).
+float CRoadSeg::DistanceAtNode(float t)
+{
+    CRoadTrack *tr = m_track;
+    int count = tr->m_count;
+    const CRoadDist *d = (const CRoadDist *)tr->m_04;
+    unsigned short k = (unsigned short)(unsigned)t;
+    if (k > count)
+        k = (unsigned short)count;
+    int i = k;
+    int im1 = i - 1;
+    float lo = (im1 >= 0) ? d[im1].m_d : 0.0f;
+    if (i < count)
+        return lo + (d[i].m_d - lo) * (t - (float)i);
+    return lo;
+}
+
+// FUNCTION: 0x00174610
+bool __stdcall AILaneRight0(unsigned short i, CAILaneView *v, CVec4 *out)
+{
+    CONV_STACK(out);
+    unsigned idx = i;
+    const CAILaneLink *l = v->m_links->m_links + idx;
+    CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[l[0].m_a], ((const CVec4 *)g_pickupState[4])[l[1].m_a]);
+    CVec4 r = Vec4Cross(d, g_vecUp);
+    *out = r;
+    return true;
+}
+
+// FUNCTION: 0x00174680
+bool __stdcall AILaneRight1(unsigned short i, CAILaneView *v, CVec4 *out)
+{
+    CONV_STACK(out);
+    unsigned idx = i;
+    const CAILaneLink *l = v->m_links->m_links + idx;
+    CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[l[1].m_b], ((const CVec4 *)g_pickupState[4])[l[0].m_b]);
+    CVec4 r = Vec4Cross(d, g_vecUp);
+    *out = r;
+    return true;
+}
+
+// FUNCTION: 0x001785c0 (NONMATCHING: same ops and registers but the return-4 block sits right after the ClearAhead test in the original (jne to the Lanes call) and after the call in ours; tried: early return for 0xFF + seg pointer, || chain, && form, ternary-free if nest)
+// 4 = no route; otherwise whether the lanes from..to on a slot's track are side by side.
+int __stdcall RoadLaneCheck(unsigned char slot, int a, unsigned short from, unsigned short to)
+{
+    CONV_STACK(a); CONV_STACK(from); CONV_STACK(to);
+    int d = to - from;
+    if (d < 0)
+        d += g_roadSegs[slot].m_track->m_count;
+    if (slot == 0xFF || !g_roadSegs[slot].m_track->ClearAhead(from, (unsigned short)d))
+        return 4;
+    return g_roadSegs[slot].LanesAreSideBySide(from, a, to);
+}
+
+// FUNCTION: 0x00174f70 (NONMATCHING: seg/node arrive in ESI/EDI directly and delta in DL in the original, ours gets EAX/EDX/CL and pushes esi/edi; tried: member this=ECX, free function (delta,node,seg), track pointer local, early-return StepLink form)
+// Moves *node by delta along this segment (wrapping on a loop); off the end it steps to a
+// neighbouring segment (link 0, then 1) and returns it.
+CRoadSeg *RoadAdvanceNode(signed char delta, unsigned short *node, CRoadSeg *seg)
+{
+    unsigned short n = *node;
+    int v = n + delta;
+    if (v >= 0 && v < seg->m_track->m_count) {
+        *node = (unsigned short)v;
+        return seg;
+    }
+    if (seg->m_track->m_loops) {
+        int c = seg->m_track->m_count;
+        *node = (unsigned short)((v + c) % c);
+        return seg;
+    }
+    CRoadSeg *r = seg->StepLink(0, &n);
+    if (!r)
+        r = seg->StepLink(1, &n);
+    return r;
+}
+
+// FUNCTION: 0x00178830
+bool CAIPathReset(CAIPathState *p, int v)
+{
+    char *b = (char *)p;
+    *(int *)(b + 0x154) = v;
+    b[0x151] = 0;
+    b[0x150] = 0;
+    CVec4 *q = (CVec4 *)b;
+    q[0xE].v = _mm_setzero_ps();
+    q[0xF].v = _mm_setzero_ps();
+    q[0xC].v = _mm_setzero_ps();
+    q[0xD].v = _mm_setzero_ps();
+    q[0x11].v = _mm_setzero_ps();
+    q[0x13].v = _mm_setzero_ps();
+    q[0x10].v = _mm_setzero_ps();
+    q[0x12].v = _mm_setzero_ps();
+    q[0x14].v = _mm_setzero_ps();
+    for (int i = 0; i < 6; i++) {
+        q[i].v = _mm_setzero_ps();
+        q[i + 6].v = _mm_setzero_ps();
+    }
+    return true;
 }
