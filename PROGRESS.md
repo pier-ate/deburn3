@@ -42,6 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
+- **Batch p68_veh** (Sonnet, 6 fresh vehicle functions).
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
 
 ## Next
@@ -159,6 +160,11 @@ These were carried over from the wave and consolidation notes. They haven't been
   - 0x6B5B0 and 0x2D510 turned out to be a LoadStage body problem. 0xE6C40, 0xE5B10, 0xB8690, 0x4D8B0, 0x4D940, 0x19D360 and EntityMgr_Prepare remain.
   - RULES items 5 and 16–18.
 - **Batch p48_hot (Sonnet, 61 calls): 4 of 5.** 0x1B23F0 FrustumTest, 0x197750 SetRaceResult, 0x17ACE0 and 0xAB9C0. 0x1C9C80 is left for the permuter (same instructions, different block layout).
+- **Batch p66_veh (Sonnet, 43 calls): 4 of 6.** 0x11ABB0, 0x117730, 0x135B40 and 0x11BBE0 matched (playercarrumble 12/13, crashprops 5/6).
+- **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
+  - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
+  - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Fresh mid-size functions beat retries:** p66 and p67 matched 8 of 12 at about 46 calls each, against 1 of 12 for the constant-register retries.
 - **Constant-register retries: 1 of 12.** p64_const (40 calls) matched 0 of 6, and p65_const (44 calls) matched 1 of 6: 0x32CA0 InitFlareQuad, with the zero stores first in the source. Most of the rest have a cause found but not reproduced:
   - 0x776D0 needs an entry-block use of 1 that wasn't found;
   - 0x848A0's five SetMode copies push the zero count over the threshold;
