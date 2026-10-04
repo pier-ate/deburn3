@@ -44,7 +44,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`). The reboot stopped batch 7; batch 8 resumes from summary.csv.
 - **Escalation esc15 (Opus)** on about 15 functions whose bodies already match but whose callee stand-ins can't reproduce the original's register convention (lone this=EBX, a direct ESI/EDI input, this=EDX; d3d8ltcg callees taking the resource in ECX, tested by linking the real d3d8ltcg.lib). It may also unblock EntityMgr_Prepare 0x1AE340.
-- **Batches p46_hot and p47_hot** (Sonnet, 6 functions each). Both are undecompiled neighbours of functions that are lost in the whole-program link (`tools/hotlist.py`, size ≤0x400).
 
 ## Next
 
@@ -150,6 +149,8 @@ These were carried over from the wave and consolidation notes. They haven't been
   The summary now holds 55 matches.
 - **Drift re-examination done: all 40 confirmed.** build/redrift.py ran the fixed driftbisect over the 40 functions that 1b75136 marked NONMATCHING (log build/redrift.log), and all 40 fail at their TU's last edit before the mark. So there were no regressions: the annotations had never held. Six of the 40 match now, after the permuter's work. Before trusting the verdict, the tool was validated: a scratch tree at main HEAD reproduces progress.py's ai_005 3/6.
 - **driftbisect, second bug:** `_bisect` checked out `"HEAD"` inside the scratch worktree, which resolves to the worktree's own stale detached commit, not main's. It now passes main's SHA.
+- **Batch p46_hot (Sonnet, hot neighbours ≤0x400): 2 of 6.** 0xFC9F0 matched (netsession 9/11) and 0x29970 (gamemodes_013 60/71). 0x87900 is NONMATCHING: its body is under `#if 0` because compiling it regressed 5 callers in screens_026. Three functions weren't attempted when the 68-call budget ran out.
+- **Batch p47_hot (Sonnet): 3 of 6.** 0x153310 (audio_020 16/17), 0x1C19A0 (render2d_005 13/14) and 0xB4650 (new TU online_002, 1/1) matched. Three near-misses are NONMATCHING: 0x12B280 (this in ECX vs ESI), 0xED140 and 0x6AAC0. `COnlineScreen6E20::Open` now returns bool, and the C_vt_003AC108 stand-in was updated (still 10/10). Cost: 71 calls. integrate's header re-check over 21 TUs found nothing wrong.
 - **mkbatch fix:** a `VAS=` cut didn't skip functions that another batch already held, so p46 and p47 both took 0xFC9F0. Fixed.
 
 ### 2026-10-03 (late evening): PS2 names applied, esc6, NONMATCHING clustering, first skills
