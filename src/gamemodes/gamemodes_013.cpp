@@ -23,6 +23,15 @@
 #include "core/textbank.h"
 #include "gamemodes/modetext.h"
 #include "score/boostbar.h"
+#include "audio/musicplayer.h"
+#include "game/eventrequest.h"
+
+// The online pad record's short at +0x42 (g_onlinePlayers[active], stride 0x188), cleared on entry to the
+// "front end ready" state of the online state machines.
+static __forceinline void ClearOnlinePadShort()
+{
+    *(short *)((char *)&g_onlinePlayers[g_onlineActivePlayer] + 0x42) = 0;
+}
 
 struct CFrontEndRequest;
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
@@ -729,6 +738,158 @@ bool C_vt_003A98A0::V01()
     m_05 = true;
     m_selected = -1;
     return true;
+}
+
+// FUNCTION: 0x0002b690 (NONMATCHING first-cut (same shape as 0x284E0) body, not diffed in detail: the game hoists the constants 0xF/0xB/1 into ESI/EBX across the switch (cmp eax,esi at entry; mov ebx,1 shared by Func_2A060 args, flag stores and the g_73B8A8 compare) where ours uses immediates; tried: plain switch only)
+// The mode's state machine (per frame; this class keeps its state at +0x68). States: 0 start, 1 music up,
+// 2 net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready, 9 snapshot header,
+// 10 snapshot received, 12 wait for the guests, 13 leave, 14 load the next screen, 15 done.
+void C_vt_003A98A0::V02()
+{
+    g_netSession.Func_FCE80(0);
+    if (m_state == 15)
+        return;
+    if (Func_2AB80())
+        m_11e = true;
+    if (m_11f) {
+        m_state = 13;
+    } else if (m_49 && !m_120 && m_state != 11 && m_11e) {
+        m_120 = true;
+        Func_2AC30();
+        m_state = 10;
+    } else if (m_4a && !m_121 && m_state != 11) {
+        m_121 = true;
+        int ahead = V62();
+        if (ahead >= g_race.current->GetLapCount()) {
+            m_state = 14;
+        } else if (g_netSession.IsGameOwner()) {
+            for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+                CNetPlayer *p = g_netSession.m_players[i];
+                if (p)
+                    ((CNetMsgCarEvent *)((char *)p + 0x1640))->Post(8);
+            }
+            m_state = 12;
+            return;
+        }
+    }
+    switch (m_state) {
+    case 0:
+        m_state = 1;
+        break;
+    case 1:
+        g_musicPlayer.SetModeOol(4);
+        if (Func_2A060(false, true)) {
+            m_11d = false;
+            m_11c = false;
+            m_state = 2;
+        }
+        break;
+    case 2:
+        g_musicPlayer.SetModeOol(5);
+        if (Func_2A140()) {
+            if (!g_752D33)
+                m_6c++;
+            Func_2A160();
+            m_state = g_netSession.IsGameOwner() ? 3 : 4;
+        }
+        break;
+    case 3:
+        if (Func_2A180(this))
+            m_state = 5;
+        break;
+    case 4:
+        if (Func_2A440(this))
+            m_state = 5;
+        break;
+    case 5:
+        Func_2A580();
+        break;
+    case 6: {
+        if (m_11d) {
+            if (m_11c)
+                g_raceState.racerPool[0].Retire(6);
+        } else if (g_hudHidden) {
+            m_11d = true;
+        }
+        bool snapshotDone = g_752D33 && g_snapshot.f7c + 4 >= g_snapshot.f80;
+        if (!Func_2A5D0() && !snapshotDone) {
+            Func_2B2B0();
+            return;
+        }
+        if (!g_752D33) {
+            int out;
+            GetQueryValue(g_netSession.m_localPlayerId, (const CModeQuery *)&g_block73B8A0, &out);
+            ModeIface(this).Slot59(out);
+        }
+        if (g_73B8A8 == 1) {
+            CStateMachine &flow = g_playerFlows[0];
+            flow.Notify(0x12, 0);
+            *((char *)&g_raceState.racerPool[0] + 0x27D9) = 1;
+        }
+        ReturnToFrontEndIfNeeded();
+        m_state = 7;
+        break;
+    }
+    case 7:
+        ClearOnlinePadShort();
+        if (g_752D33 || Func_2A720())
+            m_state = 9;
+        break;
+    case 9:
+        g_snapshot.FillHeader();
+        SyncSnapshotToSession();
+        m_state = 11;
+        m_11d = false;
+        m_11c = false;
+        break;
+    case 10:
+        if (Func_2AD10(this)) {
+            SyncSnapshotToSession();
+            m_state = 11;
+            m_11d = false;
+            m_11c = false;
+        }
+        break;
+    case 12: {
+        bool all = true;
+        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+            CNetPlayer *p = g_netSession.m_players[i];
+            if (p && !p->m_dropped) {
+                int id = p->id;
+                bool found = false;
+                for (int k = 0; k < 8; k++) {
+                    if (m_f4[k] == id) {
+                        found = true;
+                        break;
+                    }
+                    if (m_f4[k] == -1)
+                        break;
+                }
+                if (!found)
+                    all = false;
+            }
+        }
+        if (all) {
+            int laps = g_race.current->GetLapCount();
+            m_state = V62() >= laps ? 14 : 13;
+        }
+        break;
+    }
+    case 13:
+        g_netSession.Func_FCB90();
+        g_feObject.CloseScreen();
+        g_netSession.Func_FE410();
+        g_netSession.Func_FE4D0(false);
+        g_eventRequest.Start();
+        m_state = 15;
+        break;
+    case 14:
+        g_feObject.CloseScreen();
+        g_race.Set2f0(&g_feLoader);
+        g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
+        m_state = 15;
+        break;
+    }
 }
 
 // FUNCTION: 0x0002bb30

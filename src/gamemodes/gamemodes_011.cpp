@@ -3,6 +3,18 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "gamemodes/modec.h"
 #include "game/raceobj.h"
+#include "audio/musicplayer.h"
+#include "app/racetask.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "game/racers.h"
+#include "game/eventrequest.h"
+
+// Online lobby/race bookkeeping shared by the three state machines (0x27DE0, 0x284E0, 0x2B690).
+// The online pad record's short at +0x42 (g_onlinePlayers[active], stride 0x188) is cleared on entry to state 7.
+static __forceinline void ClearOnlinePadShort()
+{
+    *(short *)((char *)&g_onlinePlayers[g_onlineActivePlayer] + 0x42) = 0;
+}
 
 // FUNCTION: 0x00028450 (NONMATCHING only the schedule of the two global stores around the Notify argument pushes; same as 0x27D50)
 bool C_vt_003A9EA0::V01()
@@ -26,6 +38,106 @@ bool C_vt_003A9EA0::V01()
     m_05 = true;
     m_selected = -1;
     return true;
+}
+
+// FUNCTION: 0x000284e0 (NONMATCHING first-cut body, not diffed in detail: the game hoists the constants 13/1 into ESI/EBX across the switch (cmp eax,esi at entry; mov ebx,1 shared by Func_2A060 args, flag stores and the g_73B8A8 compare) where ours uses immediates; tried: plain switch only)
+// The mode's state machine (per frame): the online flow of a group C race. States: 0 start, 1 music up,
+// 2 wait for the net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready,
+// 8 saved block, 10 owner tells the guests, 11 wait for every guest, 12 leave, 13 done.
+void C_vt_003A9EA0::V02()
+{
+    g_netSession.Func_FCE80(0);
+    if (m_state == 13)
+        return;
+    if (m_6f)
+        m_state = 12;
+    switch (m_state) {
+    case 0:
+        m_state = 1;
+        break;
+    case 1:
+        g_musicPlayer.SetModeOol(4);
+        if (Func_2A060(true, true))
+            m_state = 2;
+        break;
+    case 2:
+        if (Func_2A140()) {
+            Func_2A160();
+            m_state = g_netSession.IsGameOwner() ? 3 : 4;
+        }
+        break;
+    case 3:
+        if (Func_2A180(this))
+            m_state = 5;
+        break;
+    case 4:
+        if (Func_2A440(this))
+            m_state = 5;
+        break;
+    case 5:
+        Func_2A580();
+        break;
+    case 6:
+        g_musicPlayer.SetModeOol(5);
+        if (m_6c) {
+            if (m_6d)
+                g_raceState.racerPool[0].Retire(6);
+        } else if (g_hudHidden) {
+            m_6c = true;
+        }
+        if (Func_2A5D0()) {
+            if (g_73B8A8 == 1) {
+                CStateMachine &flow = g_playerFlows[0];
+                flow.Notify(0x12, 0);
+                *((char *)&g_raceState.racerPool[0] + 0x27D9) = 1;
+            }
+            ReturnToFrontEndIfNeeded();
+            m_state = 7;
+        } else {
+            Func_2B2B0();
+        }
+        break;
+    case 7:
+        ClearOnlinePadShort();
+        if (Func_2A720()) {
+            m_72 = true;
+            m_state = 8;
+        }
+        break;
+    case 8:
+        if (Func_2AB80())
+            m_state = 10;
+        break;
+    case 10:
+        if (g_netSession.IsGameOwner() && m_4a) {
+            for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+                CNetPlayer *p = g_netSession.m_players[i];
+                if (p)
+                    ((CNetMsgCarEvent *)((char *)p + 0x1640))->Post(8);
+            }
+            m_state = 11;
+        }
+        break;
+    case 11: {
+        bool all = true;
+        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+            CNetPlayer *p = g_netSession.m_players[i];
+            if (p && !p->m_dropped)
+                all = false;
+        }
+        if (m_70 || all)
+            m_state = 12;
+        break;
+    }
+    case 12:
+        g_netSession.Func_FCB90();
+        g_feObject.CloseScreen();
+        g_netSession.Func_FE410();
+        g_netSession.Func_FE4D0(false);
+        g_eventRequest.Start();
+        m_state = 13;
+        break;
+    }
 }
 
 // FUNCTION: 0x000287a0

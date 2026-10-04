@@ -2732,3 +2732,11 @@ address,name,kind,convention,confidence,source,notes
 0x00397B24,kHintOrder,data,,medium,p41_hot,int[11] {5 8 0 9 6 7 4 3 10 2 1}
 0x0057132C,g_fe_57132c,data,,low,p41_hot,float width limit
 0x00570C64,g_promptBoxTextH,data,,low,p41_hot,float height of prompt title text box
+0x000284E0,C_vt_003A9EA0::V02,function,thiscall,medium,p43_hot,online group C state machine (virtual slot 2)
+0x00027DE0,C_vt_003A9280::V02,function,thiscall,medium,p43_hot,online group C state machine (virtual slot 2)
+0x0002B690,C_vt_003A98A0::V02,function,thiscall,medium,p43_hot,online group C state machine (virtual slot 2; state at +0x68)
+0x00154110,CMusicPlayer::SetModeOol,function,custom(eax=mode ecx=this),medium,p43_hot,out-of-line copy of SetMode
+0x0002A180,Func_2A180,function,stdcall,low,p43_hot,lobby step; mode on the stack ret 4; returns bool
+0x0002A720,Func_2A720,function,cdecl,low,p43_hot,front end ready check; returns bool
+0x0002AD10,Func_2AD10,function,custom(ebx=mode),low,p43_hot,snapshot received check; changes EBX
+0x000FCB90,CNetSession::Func_FCB90,function,custom(eax=this),low,p43_hot,per-state session upkeep before leaving the race

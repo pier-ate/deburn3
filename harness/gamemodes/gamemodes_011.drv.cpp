@@ -8,6 +8,7 @@
 #define HAVE_MODEC_ResetState
 #include "game/raceobj.h"
 #include "gamemodes/modec.standins.h"
+#include "gamemodes/modec.v02.standins.h"
 
 static int g_sink11;
 
@@ -41,7 +42,6 @@ int g_localCountA, g_localCountB;
 
 #include "gamemodes/moderules.standins.h"
 // the override this TU doesn't test
-void C_vt_003A9EA0::V02() { g_sink11 = 102; }
 bool C_vt_003A9EA0::Slot63() { return false; }
 
 C_vt_003A9EA0 g_mode;
@@ -50,6 +50,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b)
 {
     int r = 0;
     mode->V01();
+    mode->V02();
     mode->OnQuit();
     mode->V33(a);
     mode->V49(a, b);

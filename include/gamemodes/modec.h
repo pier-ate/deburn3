@@ -224,6 +224,13 @@ public:
     virtual void Slot35();
     virtual void Slot36();
     virtual int  Slot37();                                      // slot 37 (+0x94)
+    virtual void Slot38(); virtual void Slot39(); virtual void Slot40(); virtual void Slot41();
+    virtual void Slot42(); virtual void Slot43(); virtual void Slot44(); virtual void Slot45();
+    virtual void Slot46(); virtual void Slot47(); virtual void Slot48(); virtual void Slot49();
+    virtual void Slot50b(); virtual void Slot51b(); virtual void Slot52(); virtual void Slot53();
+    virtual void Slot54(); virtual void Slot55(); virtual void Slot56(); virtual void Slot57();
+    virtual void Slot58();
+    virtual void Slot59(int value);                             // slot 59 (+0xEC; p43_hot: takes the slot 57 result)
 };
 inline CModeIface &ModeIface(CGameMode *m) { return *reinterpret_cast<CModeIface *>(m); }
 
@@ -254,5 +261,19 @@ void PostMsg0A(CNetMsgHeader *m);       // 0x00102C70 (m=EAX; src/net/C_vt_003AC
 bool Func_2A5D0();                      // 0x0002A5D0 (no arguments, returns AL; p29_gm): online lobby per-frame upkeep (race scores, pad wake-up, all racers finished?)
 void ScoreUpdate(CRaceProgress *progress);   // 0x001935F0 (progress=EAX; CB3Score::Update; not decompiled)
 void SyncSnapshotToSession();           // 0x0002AF10 (no arguments; p29_gm): copies the received snapshot's header into the session, then restarts the race clock
+
+
+// --- p43_hot additions: callees of the group C state machines (V02 of 0x3A9280 / 0x3A9EA0 / 0x3A98A0) ---
+bool __stdcall Func_2A180(CModeCOnline *mode);  // 0x0002A180 (mode on the stack, ret 4; not decompiled): per-frame lobby step, returns true to advance
+bool Func_2AD10(C_vt_003A98A0 *mode);   // 0x0002AD10 (mode in EBX, which the callee changes; not decompiled): snapshot received? 
+bool Func_2A720();                      // 0x0002A720 (no arguments; not decompiled): returns true when the front end is ready to continue
+// 0x00154110 CMusicPlayer::SetMode, out-of-line copy (this=ECX, mode=EAX; musicplayer.h's inline is the same code)
+// Net message at +0x1640 of a network player: one event byte (src/net/net_007.cpp has the same definition).
+struct CNetMsgCarEvent : CNetMsgHeader
+{
+    unsigned char event;        // +0x10
+
+    void Post(unsigned char ev);        // 0x000FBD50 (this=EAX, ev=DL)
+};
 
 #endif

@@ -43,7 +43,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Permuter batch 7** (`--all-nonmatching --max-size 0x200 --jobs 10`, log `build/permuter/batch7.log`). Batch 6 died unnoticed at about 09:53 on 2026-10-04 with 247 targets done; batch 7 resumes from summary.csv.
-- **Hot-callee batches (Sonnet), from the ltcgfull-gap "hot absent neighbours" list:** `p42_hot` (0x1C1B20 SetFontText, 0x1AE340 EntityMgr_Prepare, 0x1CD8D0) and `p43_hot` (0x2B690, 0x27DE0, 0x284E0 in gamemodes). `VAS=` cuts ignore the subsystem filter if it is "".
+- **Hot-callee batches (Sonnet), from the ltcgfull-gap "hot absent neighbours" list:** `p42_hot` (0x1C1B20 SetFontText, 0x1AE340 EntityMgr_Prepare, 0x1CD8D0). `VAS=` cuts ignore the subsystem filter if it is "".
 
 ## Next
 
@@ -177,6 +177,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
 - **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
+- **Batch p43_hot (Sonnet): 3 complete V02 state-machine bodies (0x284E0, 0x27DE0, 0x2B690), all NONMATCHING.** In 0x284E0 the game keeps 13 in ESI and 1 in EBX where ours uses immediates; the other two weren't diffed. No TU lost a match: gamemodes_009 10/12, 011 5/8, 013 58/69. esc14's "69 gamemodes losses" were this batch's edits in progress.
 - **Escalation esc14 (Opus, 123 calls): `tools/datadefs.py` plus escape modelling. ltcgfull went from 1,255 to 1,283 / 2,249, with 0 lost.** docs/research/data-definitions.md.
   - **Escape, not definition, matters.** 483 definitions alone changed nothing. ltcgfull now exports escaping data and generates stand-in definitions under build/ltcgfull/.
   - **Deny list:** `config/data_noescape.csv` lists 21 globals measured not to escape (mostly 0x4A1B98–0x4A1F70, which look like statics).

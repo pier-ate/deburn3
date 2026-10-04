@@ -266,6 +266,7 @@ class C_vt_003A98A0 : public CModeCOnline   // g_raceObj+0x2DF44
 public:
     virtual bool V01();                                 // 0x2B5E0
     virtual void V00();                                 // 0x2B5C0
+    virtual void V02();                                 // 0x2B690 (the mode's state machine; p43_hot)
     virtual void V03();                                 // 0x2BB30
     virtual void V04();                                 // 0x2BBB0
     virtual void OnQuit();                              // 0x2BC40

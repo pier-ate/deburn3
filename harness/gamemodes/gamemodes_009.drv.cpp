@@ -7,6 +7,8 @@
 #define HAVE_MODEC_V00
 #define HAVE_MODEC_V05
 #define HAVE_MODEC_V01
+#define HAVE_MODEC_V02
+#define HAVE_V02_CLOSESCREEN
 #define HAVE_MODEC_V04
 #define HAVE_MODEC_OnQuit
 #define HAVE_MODEC_V32
@@ -18,6 +20,11 @@
 #define HAVE_MODEC_Func_29BF0
 #include "game/raceobj.h"
 #include "gamemodes/modec.standins.h"
+SBlock200 g_block73B8A0;
+extern "C" char g_frontEndFlowStorage[0x100];
+char g_frontEndFlowStorage[0x100];
+#pragma comment(linker, "/alternatename:?g_frontEndFlow@@3VCStateMachine@@A=_g_frontEndFlowStorage")
+#include "gamemodes/modec.v02.standins.h"
 
 static int g_sink9;
 
@@ -73,6 +80,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b)
     mode->V00();
     mode->V05();
     mode->V01();
+    mode->V02();
     mode->V04();
     mode->OnQuit();
     mode->V32(a, b);

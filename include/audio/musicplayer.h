@@ -20,6 +20,7 @@ public:
     void Func_1553D0();                 // 0x1553D0 (this in ECX; 0x155330's tail call)
     void Stop();                        // 0x153310 (this in EBX; CSoundMgr::StopAll)
     int  NextSong();                    // 0x153660 (this in EAX; returns the song index)
+    void SetModeOol(int mode);          // 0x154110 (this=ECX, mode=EAX; the out-of-line copy of SetMode, called by the group C modes; p43_hot)
 
     // Inlined everywhere (0x152E0, 0x69B90 twice, ...). The original switch lists each old mode
     // separately: the jump table has five entries that all reach the same code.

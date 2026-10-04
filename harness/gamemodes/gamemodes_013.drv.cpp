@@ -26,6 +26,7 @@
 #define HAVE_M98_V32
 #define HAVE_M98_ClearFlags
 #define HAVE_M98_V03
+#define HAVE_M98_V02
 #define HAVE_M98_V04
 #define HAVE_M98_OnQuit
 bool g_4D538C;       // defined first: LTCG orders the 0x2A060 stores by definition order
@@ -452,6 +453,19 @@ extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *c
 }
 PIN_FUNC(qsort);
 
+#define HAVE_V02_GLOBALS
+#define HAVE_V02_FCE80
+#define HAVE_V02_REAL013
+#define HAVE_V02_RETIRE
+#define HAVE_V02_SETSTATE
+#define NEED_V02_2AD10
+#include "game/eventrequest.h"
+#include "audio/musicplayer.h"
+bool CSnapshotBuffer::FillHeader() { g_fp(); g_sink13 = f60; return g_sink13 != 0; }   // this=EAX
+bool g_hudHidden;
+CEventRequest g_eventRequest;
+CMusicPlayer g_musicPlayer;
+#include "gamemodes/modec.v02.standins.h"
 #include "gamemodes/moderules.standins.h"
 
 // Overrides of 0x3A9EA0 / 0x3A98A0 that belong to other TUs.
@@ -495,6 +509,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b,
 {
     int r = 0;
     r += mode->Slot63();
+    mode->V02();
     r += g_pReturnTrue();
     r += g_netSession.GetHostId();
     g_mode9ea0.Slot63();

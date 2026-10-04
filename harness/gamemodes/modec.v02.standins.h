@@ -1,0 +1,128 @@
+// Callee and global stand-ins for the three group C state machines (V02 of 0x3A9280 / 0x3A9EA0 / 0x3A98A0;
+// gamemodes_009 / 011 / 013 drivers). HAVE_V02_<name> skips one (the TU or the driver already has it).
+#include "core/conv.h"
+#include "audio/musicplayer.h"
+#include "game/eventrequest.h"
+#include "app/racetask.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "game/racers.h"
+#include "cg1/statemachine.h"
+#include "cg1/netclock.h"
+#include "app/feloader.h"
+#include "common/pin.h"
+
+static int g_v02s;
+
+#ifndef HAVE_V02_GLOBALS
+bool g_hudHidden;
+int  g_73B8A8;
+bool g_752D33;
+COnlinePlayerInput g_onlinePlayers[4];
+signed char g_onlineActivePlayer;
+CRaceState g_raceState;
+CFeLoader g_feLoader;
+CEventRequest g_eventRequest;
+int g_netClock;
+CMusicPlayer g_musicPlayer;
+void *volatile g_v02esc[] = { &g_musicPlayer, &g_hudHidden, &g_73B8A8, &g_752D33, g_onlinePlayers, &g_onlineActivePlayer, &g_raceState };
+#endif
+
+#ifndef HAVE_V02_FCE80
+void CNetSession::Func_FCE80(int flag)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(flag);
+    g_fp();
+    g_v02s = m_numPlayers + flag;
+}
+#endif
+void CMusicPlayer::SetModeOol(int mode)             // mode=EAX, this=ECX
+{
+    g_v02s = mode;
+    g_v02s <<= (int)this;
+    g_fp();
+}
+#ifndef HAVE_V02_REAL013
+bool CModeCOnline::Func_2A060(bool a, bool b)       // this=ESI, a=AL (kept in BL), b on the stack, ret 4
+{
+    CONV_STACK(b);
+    g_v02s = a;
+    g_fp();
+    *((bool *)this + 0x5E) = a;
+    g_fp();
+    a = a || g_v02s;
+    g_v02s += (int)b + m_50 + m_51 + m_5c;
+    m_5d = a;
+    m_50 = a;
+    __asm xor ebx, ebx
+    return g_v02s != 0;
+}
+bool CModeCOnline::Func_2A140() { g_v02s = (int)this; g_fp(); return g_v02s != 0; }
+void CModeCOnline::Func_2A160() { g_v02s = (int)this; g_fp(); }
+bool __stdcall Func_2A440(CModeCOnline *mode) { CONV_STACK(mode); g_v02s = (int)mode; g_fp(); return g_v02s != 0; }
+bool CModeCOnline::Func_2A580()                     // this=ESI
+{
+    g_fp();
+    g_v02s += m_5c;
+    g_fp();
+    m_58 = (float)g_v02s;
+    return false;
+}
+bool Func_2A5D0() { g_fp(); return g_v02s != 0; }
+void ReturnToFrontEndIfNeeded() { g_fp(); }
+bool CModeCOnline::Func_2B2B0() { g_v02s = (int)this; g_fp(); return g_v02s != 0; }
+bool Func_2AB80() { g_fp(); return g_v02s != 0; }
+#endif
+bool __stdcall Func_2A180(CModeCOnline *mode) { CONV_STACK(mode); g_v02s = (int)mode; g_fp(); return g_v02s != 0; }
+bool Func_2A720() { g_fp(); return g_v02s != 0; }
+#ifndef HAVE_V02_RETIRE
+void CRacer::Retire(int reason) { CONV_STACK(reason); g_v02s = (int)this; g_fp(); }
+#endif
+void CNetMsgCarEvent::Post(unsigned char ev)        // this=EAX, ev=DL (a leaf: the real body)
+{
+    unsigned char f = flags;
+    if (f & NETMSG_PENDING)
+        return;
+    event = ev;
+    unsigned short clock = (unsigned short)g_netClock;
+    if (clock == 0xFFFF)
+        clock = 0;
+    if (f & NETMSG_STALE)
+        flags = f & ~NETMSG_STALE;
+    type = 0x14;
+    stamp = clock;
+    reliable = 1;
+    flags |= NETMSG_PENDING;
+}
+void CNetSession::Func_FCB90() { g_v02s = (int)this; g_fp(); g_v02s += m_numPlayers; }
+#ifndef HAVE_V02_CLOSESCREEN
+bool CFeObject::CloseScreen() { g_v02s = (int)this; g_fp(); return g_v02s != 0; }
+#endif
+void CNetSession::Func_FE410() { g_v02s = (int)this; g_fp(); }
+void CNetSession::Func_FE4D0(bool full) { CONV_STACK(full); g_v02s = (int)this + full; g_fp(); }
+void CEventRequest::Start() { g_v02s = (int)this; g_fp(); }
+void CRaceObj::Set2f0(CFeLoader *t) { CONV_STACK(t); g_v02s = (int)this; g_fp(); }
+#ifndef HAVE_V02_SETSTATE
+void CStateMachine::SetState(CgsID id, int arg)     // this and id on the stack, arg in EDI, ret 0xC
+{
+    CONV_STACK_THIS();
+    CONV_STACK(id);
+    for (int i = 0; i < 3; i++) {
+        g_fp();
+        g_v02s += i;
+    }
+    g_v02s = arg;
+    g_fp();
+    g_v02s ^= arg;
+}
+#endif
+#ifdef NEED_V02_2AD10
+bool Func_2AD10(C_vt_003A98A0 *mode)                // mode=EBX
+{
+    g_fp();
+    g_v02s += mode->m_11c;
+    g_fp();
+    mode->m_11d = g_v02s != 0;
+    return g_v02s != 0;
+}
+#endif
