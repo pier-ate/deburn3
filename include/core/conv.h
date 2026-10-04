@@ -22,8 +22,13 @@
 #define CONV_H
 
 #define CONV_STACK(x)      { const void *conv_pin_##x = (const void *)&(x); (void)conv_pin_##x; }
+#if defined(_M_IX86)
 #define CONV_STACK_THIS()  if (0) { __asm mov eax, this }
 #define CONV_STACK_ASM(x)  if (0) { __asm mov eax, x }
+#else
+#define CONV_STACK_THIS()                   // dead asm only shapes the x86 LTCG convention
+#define CONV_STACK_ASM(x)
+#endif
 #define CONV_ALIGN_NEED()  { double conv_align_need_ = 0.0; (void)conv_align_need_; }
 
 #endif

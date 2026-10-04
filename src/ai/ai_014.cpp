@@ -189,9 +189,15 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
         return 0;
     float len = AILaneLength(seg, lane, seg);
     float alen = len;                   // Abs, expanded by hand (see below)
+#if defined(_M_IX86)
+    // HAND-ASM: core/maths.h Abs expanded (0x16FB91: movss [esp+4],xmm0; fld [esp+4]; fabs;
+    // fstp [esp+4]; comiss from the slot); inline_depth(0) would call Abs out of line.
     __asm fld alen
     __asm fabs
     __asm fstp alen
+#else
+    alen = Abs(alen);
+#endif
     if (!(alen > 1.5258789e-05f))
         return 0;
     if (seg != m_racer->m_seg || lane != m_racer->m_lane)

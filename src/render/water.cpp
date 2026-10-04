@@ -123,8 +123,11 @@ void CGraphicsManager::ReflectView(float height)
 // FUNCTION: 0x00040ae0
 // Inverts a rigid camera matrix in place: the rotation is transposed (inline asm: integer moves of
 // the six off-diagonal elements) and the translation becomes the negated, transposed-rotated one.
+// HAND-ASM: 0x40AFE reloads `lea edi,[esp+0x20]` right after the rep movsd that left EDI past the
+// copy, and moves floats through EAX/ECX pairs; the compiler would reuse the copy's registers.
 void __stdcall NormaliseLook(CMatrix *m)
 {
+#if defined(_M_IX86)
     CMatrix t = *m;
     __asm {
         mov     esi, m
@@ -155,6 +158,17 @@ void __stdcall NormaliseLook(CMatrix *m)
         movaps  [esi + 0x30], xmm0
     }
     m->row[3] = -m->row[3];
+#else
+    CMatrix t = *m;
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++)
+            (&m->row[i].x)[j] = (&t.row[j].x)[i];
+    CVec4 p = t.row[3];
+    m->row[3].v = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_set1_ps(p.x), m->row[0].v),
+                                        _mm_mul_ps(_mm_set1_ps(p.y), m->row[1].v)),
+                             _mm_mul_ps(_mm_set1_ps(p.z), m->row[2].v));
+    m->row[3] = -m->row[3];
+#endif
 }
 
 // FUNCTION: 0x00042ad0 FeViewDrawPasses

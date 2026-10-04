@@ -444,6 +444,60 @@ research/phase4/constreg/c06_count.cpp -s "?Z" --dis`).
   in the game and in ESI here, which pushes the zero from ESI to EDI; `/d2:-inlT` and inline_depth
   variants give the same allocation.
 
+## Inline asm: when and how (esc18)
+
+Criterion's source used inline asm for its maths helpers, and most of the game's x87, MMX, `cmov` and
+"SSE through a pointer" code is that asm expanded at call sites. The rule (RULES.md) is unchanged: asm in
+`src/` only where the original was hand-written. What esc18 measured is that, for these helpers, the
+compiler forms do **not** reproduce the bytes, so the asm is the original source and not a forced match.
+
+What VC 7.1 emits from C and intrinsic forms (`/O2 /Ob1 /G6 /arch:SSE /Oi`,
+`research/esc18/intrinsic_forms.cpp`, compiled with `/FAs`):
+
+| C / intrinsic form | VC 7.1 output | Game (hand asm) |
+|---|---|---|
+| `fabsf(x)`, `(float)fabs(x)` (XDK math.h float overloads) | `fld [x]; fabs`, then the value **stays on x87**: `fcomip` compare, no `movss` reload | `movss [s],xmm0; fld [s]; fabs; fstp [s]; movss xmm1,[s]` / `comiss` from the slot (0x16FB91, 0x120635) |
+| `sinf`/`cosf`/`atan2f`/`sqrtf` | `fsin`/`fcos`/`fpatan`/`fsqrt` inline, results kept on x87 and fused into x87 chains | each helper a separate `fld/op/fstp` through its own slot (0x159CAC) |
+| `_mm_min_ss(_mm_set_ss(a), _mm_set_ss(b))` | `minss xmm1,xmm0` in registers (plus an EBP frame) | `movss [a],xmm0; movss xmm0,[a]; minss xmm0,[b]; movss [r],xmm0; movss xmm0,[r]` (0x175909) |
+| `a < b ? a : b` (int / unsigned) | `cmp; jl/jb` branch. **VC 7.1 never emits `cmov`** | `cmova ebx,[m]` with a dead `sub` (0x1C821B), `cmovne` (0xCD7B9, 0x1B23F0) |
+| `abs(x)` | `cdq; xor; sub` in registers | AbsInt: the same three ops but through stack slots (0x19D100) |
+| `x < 0 ? -x : x` | `test; jge; neg` | - |
+| int min/max | branch | MMX `movd/pcmpgtd/pand/pandn/por/emms` (0x1BF64): **VC 7.1 never emits MMX** |
+| `_mm_and_ps(_mm_load1_ps(&mask), *a)` | both operands loaded to registers, `andps xmm0,xmm1` | `mov esi,[ebp+8]; andps xmm0,[esi]` (0xFF0A2) |
+| `(int)f` | `cvttss2si eax,[f]` (memory operand when f is a parameter) | FloatToInt (ftoi.h): `eax` always, slot reload |
+
+In-context test: `research/esc18/maths_intrinsics.h` is core/maths.h with Abs/Sin/Cos/ATan2/Sqrt/AbsInt/MinF
+as intrinsics. Included ahead of the real header it drops app/boottask from 16/16 to 2/16,
+render/C_vt_003AB368 to 2/11, net/net_018 0xFEFD0 and awarddebug 0x7B6C0 to 0/1.
+
+Fingerprints of hand-written asm (any one is enough; all are seen in the game):
+- MMX instructions or `emms`; `cmovcc`; `mov reg,0` / `cmp reg,0` where the compiler emits `xor`/`test`;
+- an operand stored and reloaded at once (`mov [esp+c],ecx; mov esi,[esp+c]`, `movss [s],xmm0; movss xmm0,[s]`):
+  the asm names a C variable, so the compiler must put it in memory at the asm boundary;
+- `mov edi, offset global` then `[edi]` (the compiler would use the global as a direct operand);
+- an EBP frame with no locals and a `dec ecx; jnz` loop (0x38C00), byte registers as loop counters (0x1B23F0);
+- `lea edi,[esp+N]` repeated right after a `rep movsd` that left EDI elsewhere (0x40AFE).
+
+How to write it:
+- Keep the helper in its header (core/maths.h, vec4.h, matrix.h, collisionhull.h) with a portable body behind
+  `#if defined(_M_IX86) ... #else ... #endif` (esc18 added these to every asm helper in include/). Under
+  `_M_IX86` the text is unchanged, so no match moves (28 TUs re-run: no loss).
+- When a caller needs the helper inlined but `/Ob1` calls it out of line, a **`__forceinline` wrapper that
+  only calls the header helper** forces the expansion: `static __forceinline int MaxI(int a, int b)
+  { return Max(a, b); }` keeps ApplyProfile 0x1BE60 and ProfileAdd 0x1B760 matching; naming `Max`
+  directly makes 0x1BE60 differ. hud/hudmath.h MinInt/MaxInt became the same wrappers (hud_007/hud_010
+  unchanged per function). No duplicate asm bodies needed.
+- Under `#pragma inline_depth(0)` even that does not inline, so a body that needs the helper expanded
+  spells the asm out in place, marked `// HAND-ASM: core/maths.h X expanded`, with `#else x = X(x);`
+  (0x16FB50, 0x1205E0, 0x175860, 0x159C90).
+- Dead asm used only to home a parameter in memory (`if (0) { __asm mov eax, this }`) goes through
+  `CONV_STACK_THIS()` / `CONV_STACK_ASM()` from core/conv.h, which expand to nothing off x86.
+- A `__declspec(naked)` original (FrustumTest 0x1B23F0) keeps its `// FUNCTION:` line inside the
+  `#if defined(_M_IX86)` block (the tools read the name from the line after the annotation) and gets
+  a scalar C version in `#else`.
+- Check the portable branches with the XDK compiler: a wrapper TU that includes `<xtl.h>` first, then
+  `#undef _M_IX86`, then the source file; compile with `/Zs` (`/U_M_IX86` on the command line breaks WinNT.h).
+
 ## Flags (current best guess)
 
 **Settled:** `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS`, `/EH`, `/Op` or `/J` (21 flag sets

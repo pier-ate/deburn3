@@ -44,6 +44,7 @@ struct __declspec(align(16)) CVec4
     // (see 0x11900).
     CVec4 operator-() const
     {
+#if defined(_M_IX86)
         int sign = 0x80000000;
         CVec4 r;
         __asm {
@@ -54,6 +55,11 @@ struct __declspec(align(16)) CVec4
             movaps  r, xmm0
         }
         return r;
+#else
+        CVec4 r;
+        r.v = _mm_xor_ps(_mm_set1_ps(-0.0f), v);
+        return r;
+#endif
     }
 
     // 0x000115C0
@@ -244,6 +250,7 @@ inline bool IsNearZero(const CVec4 &v)
 // going through pointer locals reproduces the spill. No out-of-line copy found.
 inline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
 {
+#if defined(_M_IX86)
     const CVec4 *pb = &b;
     const CVec4 *pa = &a;
     CVec4 r;
@@ -260,6 +267,11 @@ inline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
         movaps  r, xmm0
     }
     return r;
+#else
+    CVec4 r;
+    r.v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(b.v, a.v), _mm_set1_ps(t)), a.v);
+    return r;
+#endif
 }
 
 // Unit axes and the origin (were declared in assets/skin.h and cg1/childgroup.h).

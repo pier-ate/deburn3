@@ -8,11 +8,15 @@
 // minss in inline asm: both operands go through stack slots, as at 0x152B00.
 inline float MinSS(float a, float b)
 {
+#if defined(_M_IX86)
     float r;
     __asm movss xmm0, a
     __asm minss xmm0, b
     __asm movss r, xmm0
     return r;
+#else
+    return a < b ? a : b;
+#endif
 }
 
 struct CDspFilter

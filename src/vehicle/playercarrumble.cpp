@@ -449,9 +449,15 @@ void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
     TorqueAt(t, point, impulse);
     if (v->m_1524 != 2 && v->m_1524 != 1) {
         float spin = d.y;
+#if defined(_M_IX86)
+        // HAND-ASM: core/maths.h Abs expanded (0x120635: movss [esp+0xC],xmm0; fld; fabs; fstp;
+        // movss xmm1 from the slot); inline_depth(0) would call Abs out of line.
         __asm fld spin
         __asm fabs
         __asm fstp spin
+#else
+        spin = Abs(spin);
+#endif
         if (!(spin > 2.0f))
             goto full;
         union { float f; unsigned int u; } s;

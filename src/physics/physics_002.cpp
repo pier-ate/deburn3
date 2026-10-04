@@ -169,8 +169,11 @@ void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *o
 // v clamped between bounds[1] (lower) and bounds[0] (upper), in SSE inline asm like the game's other
 // vector helpers (core/vec4.h Lerp): the computed pointers are spilled to a stack slot, the
 // parameters named in the asm stay in their stack homes.
+// HAND-ASM: 0x1292C1 spills the computed pointer to [esp+0xC] and reloads it into ESI at once
+// (`mov [esp+0xc],ecx; mov esi,[esp+0xc]`), then maxps/minps through [esi]/[edi].
 CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds)
 {
+#if defined(_M_IX86)
     const CVec4 *pa = bounds + 1;
     CVec4 r1;
     __asm
@@ -193,6 +196,11 @@ CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds)
         movaps  r2, xmm0
     }
     return r2;
+#else
+    CVec4 r;
+    r.v = _mm_min_ps(bounds[0].v, _mm_max_ps(bounds[1].v, v->v));
+    return r;
+#endif
 }
 
 // FUNCTION: 0x00129340 MovePartClamped (NONMATCHING only scheduling: the game loads t (xmm1) and *dir (xmm2) before the row copies, we load *dir first and t after; convention, frame and calls match; tried: add via intrinsic, CVec4 step local, operator+=, in-place row3)

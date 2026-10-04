@@ -204,8 +204,11 @@ void CNetPlayerVt::Reset()
 
 // FUNCTION: 0x000ff090
 // Componentwise absolute value (result slot in EAX, the vector pushed).
+// HAND-ASM: 0xFF09A stores the mask to [esp+0xC] and reloads the pointer `mov esi,[ebp+8]` for
+// `andps xmm0,[esi]`; VC 7.1 _mm_and_ps loads both operands into registers (esc18 t1.cpp f_absv).
 CVec4 AbsVec(const CVec4 &a)
 {
+#if defined(_M_IX86)
     int mask = 0x7fffffff;
     CVec4 r;
     __asm {
@@ -216,6 +219,11 @@ CVec4 AbsVec(const CVec4 &a)
         movaps  r, xmm0
     }
     return r;
+#else
+    CVec4 r;
+    r.v = _mm_andnot_ps(_mm_set1_ps(-0.0f), a.v);
+    return r;
+#endif
 }
 
 // FUNCTION: 0x000ff0e0

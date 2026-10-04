@@ -24,6 +24,7 @@ struct __declspec(align(16)) CMatrix
     // 0x000116E0: affine product; the translation row of `this` picks up b's translation.
     CMatrix operator*(const CMatrix &b) const
     {
+#if defined(_M_IX86)
         CMatrix r;
         __asm {
             mov     esi, this
@@ -83,11 +84,21 @@ struct __declspec(align(16)) CMatrix
             movaps  r.row[48], xmm0
         }
         return r;
+#else
+        CMatrix r;
+        for (int i = 0; i < 4; i++)
+            r.row[i].v = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_set1_ps(row[i].x), b.row[0].v),
+                                               _mm_mul_ps(_mm_set1_ps(row[i].y), b.row[1].v)),
+                                    _mm_mul_ps(_mm_set1_ps(row[i].z), b.row[2].v));
+        r.row[3].v = _mm_add_ps(r.row[3].v, b.row[3].v);
+        return r;
+#endif
     }
 
     // 0x000117E0: same asm as operator*, then *this = r; returns a copy.
     CMatrix operator*=(const CMatrix &b)
     {
+#if defined(_M_IX86)
         CMatrix r;
         __asm {
             mov     esi, this
@@ -148,6 +159,16 @@ struct __declspec(align(16)) CMatrix
         }
         *this = r;
         return *this;
+#else
+        CMatrix r;
+        for (int i = 0; i < 4; i++)
+            r.row[i].v = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_set1_ps(row[i].x), b.row[0].v),
+                                               _mm_mul_ps(_mm_set1_ps(row[i].y), b.row[1].v)),
+                                    _mm_mul_ps(_mm_set1_ps(row[i].z), b.row[2].v));
+        r.row[3].v = _mm_add_ps(r.row[3].v, b.row[3].v);
+        *this = r;
+        return r;
+#endif
     }
 
     // 0x00011900: rotation by `degrees` about `axis` (normalised here), translation zero.
@@ -282,6 +303,7 @@ inline CVec4 QuatUp(const CVec4 &q)
 // copied out with integer moves; return slot in EAX.
 inline CVec4 TransformPoint(const CMatrix &m, const CVec4 &p)
 {
+#if defined(_M_IX86)
     CVec4 r;
     __asm {
         mov     esi, m
@@ -301,12 +323,20 @@ inline CVec4 TransformPoint(const CMatrix &m, const CVec4 &p)
         movaps  r, xmm0
     }
     return r;
+#else
+    CVec4 r;
+    r.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_set1_ps(p.x), m.row[0].v), m.row[3].v),
+                                _mm_mul_ps(_mm_set1_ps(p.y), m.row[1].v)),
+                     _mm_mul_ps(_mm_set1_ps(p.z), m.row[2].v));
+    return r;
+#endif
 }
 
 // 0x00031330 (radialblur): p * m for a direction (no translation): x*right + y*up + z*at. Same shape
 // as TransformPoint without the translation add (cdecl, matrix and vector on the stack, slot in EAX).
 inline CVec4 TransformDirection(const CMatrix &m, const CVec4 &p)
 {
+#if defined(_M_IX86)
     CVec4 r;
     __asm {
         mov     esi, m
@@ -325,6 +355,13 @@ inline CVec4 TransformDirection(const CMatrix &m, const CVec4 &p)
         movaps  r, xmm0
     }
     return r;
+#else
+    CVec4 r;
+    r.v = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_set1_ps(p.x), m.row[0].v),
+                                _mm_mul_ps(_mm_set1_ps(p.y), m.row[1].v)),
+                     _mm_mul_ps(_mm_set1_ps(p.z), m.row[2].v));
+    return r;
+#endif
 }
 
 // A unit quaternion (x, y, z, w). Was include/race/quat.h.

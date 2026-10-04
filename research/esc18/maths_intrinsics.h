@@ -1,0 +1,191 @@
+// Scalar maths helpers and constants.
+//
+// The game's float helpers are inline asm on the x87 stack (fabs, fsin, fcos, fpatan, fist),
+// not CRT calls or compiler intrinsics. VC 7.1 inlines functions that contain __asm, and the asm
+// takes the address of its operands, so callers spill the value to a stack slot and reload it
+// (`movss [esp],xmm0; fld [esp]; fabs; fstp [esp]; movss xmm0,[esp]`). The asm is opaque to the
+// optimiser, so two calls on one value are never merged (0x11FB0).
+//
+// Each __asm statement runs to the end of its line, so one-line asm statements can't share a line
+// with the closing brace. Min/Max are MMX asm (pcmpgtd select), with params on the stack.
+#ifndef CORE_MATHS_H
+#define CORE_MATHS_H
+
+#include <xmmintrin.h>
+#include <math.h>
+#include <stdlib.h>
+#pragma intrinsic(fabs, sin, cos, atan2, sqrt, abs)
+#include "core/defs.h"
+
+// Float constants. Literal width matters: a float literal gives a dword pool constant, a double
+// literal a qword one (flags-investigation.md rule 6).
+#define PI              3.1415927f
+#define DEG_TO_RAD      0.017453292f    // 0x3A1248 (pool)
+#define RAD_TO_DEG      57.29578f
+#define SQRT2           1.4142135f      // 0x3A34B8 (pool)
+
+// ---------------------------------------------------------------------------------------------
+// Integer min/max: MMX compare-and-select in inline asm. cdecl with both ints on the stack
+// (the asm reads them in place; `pandn mm0, a` reads a qword, so the upper half is b and is
+// ignored). The result goes through a stack slot because of the emms.
+
+// 0x000114E0 (out-of-line copy)
+inline int Min(int a, int b)
+{
+    int r;
+    __asm {
+        movd    mm0, a
+        movd    mm1, b
+        pcmpgtd mm0, mm1        // mask = a > b
+        pand    mm1, mm0        // b & mask
+        pandn   mm0, a          // a & ~mask
+        por     mm0, mm1
+        movd    r, mm0
+        emms
+    }
+    return r;
+}
+
+// 0x00011510 (out-of-line copy)
+inline int Max(int a, int b)
+{
+    int r;
+    __asm {
+        movd    mm0, b
+        movd    mm1, b
+        pcmpgtd mm0, a          // mask = b > a
+        pand    mm1, mm0        // b & mask
+        pandn   mm0, a          // a & ~mask
+        por     mm0, mm1
+        movd    r, mm0
+        emms
+    }
+    return r;
+}
+
+// 0x00013B80 (out-of-line copy, head of app_001's module): Max then Min, both expanded (cdecl,
+// three ints on the stack).
+inline int Clamp(int x, int lo, int hi)
+{
+    return Min(Max(x, lo), hi);
+}
+
+// ---------------------------------------------------------------------------------------------
+// x87 helpers.
+
+inline float Abs(float x)
+{
+    return fabsf(x);
+}
+
+// Integer absolute value in inline asm (cdq / xor / sub): the argument and the result both live
+// in stack slots, as in the world streamer (0x19D100).
+inline int AbsInt(int x)
+{
+    return abs(x);
+}
+
+inline float Sin(float x)
+{
+    return sinf(x);
+}
+
+inline float Cos(float x)
+{
+    return cosf(x);
+}
+
+// x87 tangent (fptan pushes 1.0, which is dropped). From the view camera (cg1/viewcamera.h).
+inline float Tan(float x)
+{
+    float r;
+    __asm fld x
+    __asm fptan
+    __asm ffree st(0)
+    __asm fincstp
+    __asm fstp r
+    return r;
+}
+
+inline float ATan2(float y, float x)
+{
+    return atan2f(y, x);
+}
+
+// SSE float min/max, also inline asm: arguments spilled, result through memory
+// (`movss [a]; movss xmm0,[a]; maxss xmm0,[b]; movss [r]`, 0xF6954, 0x4FD36). Out-of-line copy of
+// MaxF at 0x000198E0 (start of game_009, cdecl). MinF has no known copy; it is placed next to MaxF.
+// From include/hud/hudmath.h and include/app/pad.h.
+inline float MinF(float a, float b)
+{
+    float r; _mm_store_ss(&r, _mm_min_ss(_mm_set_ss(a), _mm_set_ss(b))); return r;
+}
+
+inline float MaxF(float a, float b)
+{
+    float r;
+    __asm movss xmm0, a
+    __asm maxss xmm0, b
+    __asm movss r, xmm0
+    return r;
+}
+
+// x clamped to [lo, hi], in one asm block (maxss, then minss) with the operands through stack
+// slots like MinF/MaxF. Inlined by 0x135740, 0x152400 (audio) and 0x168D60 (ai). No out-of-line
+// copy is known. Was include/audio/audiomath.h and a copy in src/ai/C_vt_003A964C.cpp.
+inline float ClampF(float x, float lo, float hi)
+{
+    float r;
+    __asm movss xmm0, x
+    __asm maxss xmm0, lo
+    __asm minss xmm0, hi
+    __asm movss r, xmm0
+    return r;
+}
+
+// Floor via fist/fisub and the sign of the remainder; out-of-line copy at 0x0001AF40.
+inline float Floor(float x)
+{
+    int i;
+    float rem;
+    __asm {
+        fld   x
+        fist  i
+        fisub i
+        fstp  rem
+        mov   eax, i
+        mov   edx, rem
+        add   edx, 0x7fffffff     // carry if rem < 0 (sign bit set, nonzero)
+        sbb   eax, 0
+        mov   i, eax
+    }
+    return (float)i;
+}
+
+// atan in degrees; out-of-line copy at 0x000BFAE0.
+inline float AtanDeg(float t)
+{
+    return ATan2(t, 1.0f) * RAD_TO_DEG;
+}
+
+// Square root: SSE, but also inline asm, so the argument and result go through stack slots
+// (`movss [x],xmm0; sqrtss xmm0,[x]; movss [r],xmm0`, as in 0x11B10).
+inline float Sqrt(float x)
+{
+    return sqrtf(x);
+}
+
+// acos in degrees (0x000FEFD0; callers are the car physics, 0x118BA8 and 0x12A60D, which push the
+// float and read XMM0). Defined in src/net/net_018.cpp.
+float ACosDeg(float c);
+
+// |x| within 2^-16 of zero. Out-of-line copy at 0x00019FB0 (x in XMM0, result in AL), the head of
+// src/app/worldtime.cpp's module; called by the car physics (0x104BA5, 0x1244EC, 0x12FAF2).
+inline bool IsNearZero(float x)
+{
+    if (Abs(x) <= 1.5258789e-05f)
+        return true;
+    return false;
+}
+
+#endif

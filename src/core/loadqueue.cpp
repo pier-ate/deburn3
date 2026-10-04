@@ -5,6 +5,7 @@
 // `vector constructor iterator` (not source), 0x11030-0x114DF is this queue, and 0x114E0 onwards
 // are out-of-line maths inlines (src/core/vec4.cpp). This is probably the first game TU in link
 // order.
+#include "core/conv.h"
 #include "core/loadqueue.h"
 #include <string.h>
 
@@ -95,9 +96,9 @@ void CLoadQueue::Update()
 int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
 {
     // The original keeps `this` in memory (all five arguments on the stack, ret 0x14). Dead asm
-    // naming `this` reproduces that without emitting code (docs/research/ltcg-conventions.md R2;
-    // the same as harness/common/conv.h's CONV_STACK_THIS, which src/ can't include).
-    if (0) { __asm mov eax, this }
+    // naming `this` (CONV_STACK_THIS, core/conv.h) reproduces that without emitting code
+    // (docs/research/ltcg-conventions.md R2).
+    CONV_STACK_THIS();
 
     // Find a free slot at the tail.
     if (m_req[m_tail].id != 0) {

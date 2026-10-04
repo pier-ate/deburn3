@@ -10,7 +10,11 @@
 #pragma warning(disable : 4035)         // no return value: the asm leaves it in EAX
 inline int FloatToInt(float f)
 {
+#if defined(_M_IX86)
     __asm cvttss2si eax, f
+#else
+    return (int)f;
+#endif
 }
 #pragma warning(pop)
 

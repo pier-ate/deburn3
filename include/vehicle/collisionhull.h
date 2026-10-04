@@ -91,6 +91,7 @@ void HullPointsBounds(const CVec4 *pts, int count, CVec4 *centre, CVec4 *mn, CVe
 // (the same shape as core/vec4.h's Lerp), and the result goes through a stack slot.
 inline CVec4 Vec4Min(const CVec4 &a, const CVec4 &b)
 {
+#if defined(_M_IX86)
     const CVec4 *pb = &b;
     const CVec4 *pa = &a;
     CVec4 r;
@@ -103,10 +104,16 @@ inline CVec4 Vec4Min(const CVec4 &a, const CVec4 &b)
         movaps  r, xmm0
     }
     return r;
+#else
+    CVec4 r;
+    r.v = _mm_min_ps(a.v, b.v);
+    return r;
+#endif
 }
 
 inline CVec4 Vec4Max(const CVec4 &a, const CVec4 &b)
 {
+#if defined(_M_IX86)
     const CVec4 *pb = &b;
     const CVec4 *pa = &a;
     CVec4 r;
@@ -119,6 +126,11 @@ inline CVec4 Vec4Max(const CVec4 &a, const CVec4 &b)
         movaps  r, xmm0
     }
     return r;
+#else
+    CVec4 r;
+    r.v = _mm_max_ps(a.v, b.v);
+    return r;
+#endif
 }
 
 #endif

@@ -21,24 +21,6 @@ float __stdcall SlopeAngle(float rise, float run)
     return ClampF(deg, g_camSlopeMin, g_camSlopeMax);
 }
 
-// Sin/Cos expanded inline (the game calls TransformPoint out of line, so inline_depth is 0 below).
-static __forceinline float SinInl(float x)
-{
-    float r;
-    __asm fld x
-    __asm fsin
-    __asm fstp r
-    return r;
-}
-static __forceinline float CosInl(float x)
-{
-    float r;
-    __asm fld x
-    __asm fcos
-    __asm fstp r
-    return r;
-}
-
 // The game calls TransformPoint and GetQuat out of line.
 #pragma inline_depth(0)
 // FUNCTION: 0x00159c90 Solve (NONMATCHING: f arrives in XMM1 and the frame matches, but the stack slots differ: game keeps sc at +0x20, p at +0x10 and the sin/cos temp at +0xC, ours sc +0x10, p +0x20, temps +4/+8/+0xC; tried: inline_depth(0) with Sin/Cos calls, __asm in body, forceinline helpers, sc*=w, intrinsic splat, local order)
@@ -51,12 +33,19 @@ void Solve(const CMatrix *basis, CVec4 *out, const CVec4 *dir, float f, float g)
     float rad = f * DEG_TO_RAD;
     CVec4 sc;
     float sn, cosv;                      // Sin/Cos spelled out: inline_depth(0) would call them
+#if defined(_M_IX86)
+    // HAND-ASM: core/maths.h Sin/Cos expanded (0x159CAC: fld [esp+8]; fsin; fstp [esp+0xC]; the
+    // same slot again for fcos); the helpers would be called out of line under inline_depth(0).
     __asm fld rad
     __asm fsin
     __asm fstp sn
     __asm fld rad
     __asm fcos
     __asm fstp cosv
+#else
+    sn = Sin(rad);
+    cosv = Cos(rad);
+#endif
     sc.x = sn;
     sc.y = cosv;
     float scale = w;

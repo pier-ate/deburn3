@@ -1,5 +1,6 @@
 // skids (config/tu_split.csv tu 70, 0x3B0B0-0x3BFB0, .CRT$XCU segment 64).
 // Skid marks: allocation, point laying, expiry and drawing (see include/render/skids.h).
+#include "core/conv.h"
 #include "core/hconst/h1.h"
 #include "core/hconst/h2.h"
 #include <xtl.h>
@@ -82,7 +83,7 @@ void CSkidMgr::Render()
 {
     // The game keeps `this` on the stack (ret 4); dead asm naming `this` does the same without
     // emitting code (docs/research/ltcg-conventions.md R2).
-    if (0) { __asm mov eax, this }
+    CONV_STACK_THIS();
     BeginSkids();
     for (int t = 0; t < SKID_NUM_TYPES; t++) {
         CSkid **list = lists[t].skids;

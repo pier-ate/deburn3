@@ -11,11 +11,15 @@ CVec4 CosV(const CVec4 &a);                 // 0x45910 (a in ECX, result slot EA
 // The game's inline-asm cosine (one `fld/fcos/fstp` per call, separate output slot).
 inline float CosF(float a)
 {
+#if defined(_M_IX86)
     float r;
     __asm fld a
     __asm fcos
     __asm fstp r
     return r;
+#else
+    return Cos(a);
+#endif
 }
 
 // ---- radialblur.cpp (0x2EBE0-0x32020): the render-part set shared by the speed/crash blur passes ----

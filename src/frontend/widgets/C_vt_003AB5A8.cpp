@@ -119,8 +119,11 @@ void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
 }
 
 // FUNCTION: 0x000cd780
+// HAND-ASM: 0xCD7B6 `cmp eax,0` (the compiler emits test), `cmovne eax,[esp+8]` (VC 7.1 never
+// emits cmov) and the byte store/reload of the flag at [esp+7].
 bool FeVec4Equal(const CVec4 &a, const CVec4 &b)
 {
+#if defined(_M_IX86)
     CVec4 d;
     d.v = _mm_sub_ps(b.v, a.v);
     const CVec4 *pd = &d;
@@ -138,6 +141,10 @@ bool FeVec4Equal(const CVec4 &a, const CVec4 &b)
     if (!differs)
         return true;
     return false;
+#else
+    __m128 d = _mm_sub_ps(b.v, a.v);
+    return _mm_movemask_ps(_mm_cmpneq_ps(_mm_setzero_ps(), d)) == 0;
+#endif
 }
 
 // FUNCTION: 0x000cd7d0

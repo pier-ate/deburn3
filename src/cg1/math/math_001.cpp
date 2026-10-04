@@ -37,8 +37,10 @@ void CFixupHeader::Fixup()
 }
 
 // Componentwise |a| in inline asm (the same helper as AbsVec 0xFF090, expanded here).
+// HAND-ASM: the AbsVec helper (net/C_vt_003AC6E8.cpp 0xFF090) expanded; see AbsVec for the evidence.
 inline CVec4 AbsVec4(const CVec4 &a)
 {
+#if defined(_M_IX86)
     int mask = 0x7fffffff;
     CVec4 r;
     __asm {
@@ -49,11 +51,19 @@ inline CVec4 AbsVec4(const CVec4 &a)
         movaps  r, xmm0
     }
     return r;
+#else
+    CVec4 r;
+    r.v = _mm_andnot_ps(_mm_set1_ps(-0.0f), a.v);
+    return r;
+#endif
 }
 
 // Componentwise max(a, 0) against the zero vector in .data, in inline asm.
+// HAND-ASM: `mov edi, offset g_zeroVec4; maxps xmm0,[edi]` (0x1B0420); the compiler would use the
+// global as a direct memory operand.
 inline CVec4 MaxZeroVec4(const CVec4 &a)
 {
+#if defined(_M_IX86)
     const CVec4 *pa = &a;
     CVec4 r;
     __asm {
@@ -64,6 +74,11 @@ inline CVec4 MaxZeroVec4(const CVec4 &a)
         movaps  r, xmm0
     }
     return r;
+#else
+    CVec4 r;
+    r.v = _mm_max_ps(a.v, g_zeroVec4.v);
+    return r;
+#endif
 }
 
 // FUNCTION: 0x001b0330 ?SlabClip@@YG_NPAM0MMMM@Z (NONMATCHING body matches except: tMin arrives in EAX (original EDX; tMax=ECX matches), `mov al,1` is not hoisted above the final stores, and the parallel case ends with an inline `xor al,al` where the original jumps to one shared fail block; tried: __fastcall decl, swapped (tMin,tMax) decl, !(x >= y) NaN forms, bool local returned, one combined `||` condition)
@@ -213,10 +228,14 @@ CVec4 TriangleNormal(const CVec4 *a, const CVec4 *b, const CVec4 *c)
 }
 #pragma inline_depth()
 
+#if defined(_M_IX86)
 // FUNCTION: 0x001b23f0
 // Frustum (four plane rows at +0x20..+0x50, and a 4x4 at +0x00 used to re-derive the planes for a
 // second pass) against eight corners. Hand-written SSE assembly in the original (not LTCG).
 // Returns 0 when fully outside, 1 when partly inside, 2 when fully inside.
+// HAND-ASM: `mov ebx,0` / `mov edx,0` / `mov eax,0` (the compiler emits xor), an EBP frame with no
+// locals, CH/CL byte loop counters, `cmp eax,0xf; cmovne ebx,ecx` (VC 7.1 never emits cmov) and
+// `cmp bl,0; cmovne` at 0x1B23F0. Kept as naked asm on x86.
 __declspec(naked) int FrustumTest(void *frustum, const void *corners)
 {
     __asm {
@@ -286,6 +305,46 @@ __declspec(naked) int FrustumTest(void *frustum, const void *corners)
         ret
     }
 }
+#else
+// Portable version for non-x86 builds (not matched): same tests in scalar C. A movmskps sign bit
+// is taken as `< 0.0f` (the asm also counts -0.0 and negative NaNs).
+int FrustumTest(void *frustum, const void *corners)
+{
+    const float *f = (const float *)frustum;
+    const float (*c)[4] = (const float (*)[4])corners;
+    float px[4], py[4], pz[4], pw[4];
+    for (int k = 0; k < 4; k++) {
+        px[k] = f[8 + k];
+        py[k] = f[12 + k];
+        pz[k] = f[16 + k];
+        pw[k] = f[20 + k];
+    }
+    int partial = 0;
+    for (int pass = 0; pass < 2; pass++) {
+        int any = 0;
+        for (int i = 0; i < 8; i++) {
+            int mask = 0;
+            for (int k = 0; k < 4; k++)
+                if (c[i][0] * px[k] + c[i][1] * py[k] + c[i][2] * pz[k] - pw[k] < 0.0f)
+                    mask |= 1 << k;
+            if (mask != 0xF)
+                partial = 1;
+            any |= mask;
+        }
+        if (any != 0xF)
+            return 0;
+        // second pass: lanes 0-1 from row 0 of the 4x4, lanes 2-3 from row 1 (shufps xmm0,xmm1,..)
+        for (int k = 0; k < 4; k++) {
+            const float *r = f + (k < 2 ? 0 : 4);
+            px[k] = r[0];
+            py[k] = r[1];
+            pz[k] = r[2];
+            pw[k] = r[3];
+        }
+    }
+    return partial ? 1 : 2;
+}
+#endif
 
 // FUNCTION: 0x001b0650 (NONMATCHING with the declared (outer, inner) order LTCG puts outer in ECX and inner in EAX (the original: outer=EAX); declaring (inner, outer) fixes the registers and leaves only the sum's operand order (original loads [ecx+0xc] then adds [eax+0xc]); tried: first-use outerW local, swapped decl, sum operand orders, !(d>x) compare forms, subtract-in-block)
 int SphereClassify(const CVec4 &outer, const CVec4 &inner)

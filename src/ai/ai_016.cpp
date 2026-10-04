@@ -795,9 +795,16 @@ float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
     float one = 1.0f;
     float t = dot / len;
     float r;
+#if defined(_M_IX86)
+    // HAND-ASM: core/maths.h MinF expanded (0x175909: movss [esp+8],xmm0; movss xmm0,[esp+8];
+    // minss xmm0,[esp+0xC]; movss [esp+4],xmm0; movss xmm0,[esp+4]: store/reload of the same
+    // register is an asm operand boundary); inline_depth(0) would call MinF out of line.
     __asm movss xmm0, t
     __asm minss xmm0, one
     __asm movss r, xmm0
+#else
+    r = MinF(t, one);
+#endif
     return r;
 }
 

@@ -374,36 +374,16 @@ void Profile_1D090(SProfileRecord *record);         // record=EAX
 void __stdcall Profile_1C9D0(SProfileRecord *record);
 void Profile_1CF50(SProfileRecord *record);         // record=ESI
 
-// Min/Max from core/maths.h as __forceinline: ApplyProfile expands both after Floor/MaxF.
+// core/maths.h Min/Max (MMX asm helpers, HAND-ASM there) forced inline: ApplyProfile expands both
+// after Floor/MaxF (0x1BF64: movd/pcmpgtd/pand/pandn/por/emms), but calls them out of line when
+// they are named directly (esc18: ApplyProfile then differs). The wrappers carry no asm of their own.
 static __forceinline int MaxI(int a, int b)
 {
-    int r;
-    __asm {
-        movd    mm0, b
-        movd    mm1, b
-        pcmpgtd mm0, a
-        pand    mm1, mm0
-        pandn   mm0, a
-        por     mm0, mm1
-        movd    r, mm0
-        emms
-    }
-    return r;
+    return Max(a, b);
 }
 static __forceinline int MinI(int a, int b)
 {
-    int r;
-    __asm {
-        movd    mm0, a
-        movd    mm1, b
-        pcmpgtd mm0, mm1
-        pand    mm1, mm0
-        pandn   mm0, a
-        por     mm0, mm1
-        movd    r, mm0
-        emms
-    }
-    return r;
+    return Min(a, b);
 }
 
 // FUNCTION: 0x0001be60

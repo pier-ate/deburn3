@@ -8,11 +8,19 @@
 //
 // Each __asm statement runs to the end of its line, so one-line asm statements can't share a line
 // with the closing brace. Min/Max are MMX asm (pcmpgtd select), with params on the stack.
+//
+// HAND-ASM: these are Criterion's own inline-asm helpers, not compiler output. VC 7.1 never emits
+// MMX, and its intrinsic forms (fabsf/sinf/atan2f/sqrtf/abs/_mm_min_ss) keep values in registers
+// or on the x87 stack and lose 14 of 16 boottask matches (ltcg-matching.md, "Inline asm: when and
+// how"). Each helper has a portable C body for non-x86 builds (#else of _M_IX86).
 #ifndef CORE_MATHS_H
 #define CORE_MATHS_H
 
 #include <xmmintrin.h>
 #include "core/defs.h"
+#if !defined(_M_IX86)
+#include <math.h>                      // portable fallbacks below (the x86 build keeps the original asm)
+#endif
 
 // Float constants. Literal width matters: a float literal gives a dword pool constant, a double
 // literal a qword one (flags-investigation.md rule 6).
@@ -29,6 +37,7 @@
 // 0x000114E0 (out-of-line copy)
 inline int Min(int a, int b)
 {
+#if defined(_M_IX86)
     int r;
     __asm {
         movd    mm0, a
@@ -41,11 +50,15 @@ inline int Min(int a, int b)
         emms
     }
     return r;
+#else
+    return a < b ? a : b;
+#endif
 }
 
 // 0x00011510 (out-of-line copy)
 inline int Max(int a, int b)
 {
+#if defined(_M_IX86)
     int r;
     __asm {
         movd    mm0, b
@@ -58,6 +71,9 @@ inline int Max(int a, int b)
         emms
     }
     return r;
+#else
+    return a > b ? a : b;
+#endif
 }
 
 // 0x00013B80 (out-of-line copy, head of app_001's module): Max then Min, both expanded (cdecl,
@@ -72,16 +88,21 @@ inline int Clamp(int x, int lo, int hi)
 
 inline float Abs(float x)
 {
+#if defined(_M_IX86)
     __asm fld x
     __asm fabs
     __asm fstp x
     return x;
+#else
+    return fabsf(x);
+#endif
 }
 
 // Integer absolute value in inline asm (cdq / xor / sub): the argument and the result both live
 // in stack slots, as in the world streamer (0x19D100).
 inline int AbsInt(int x)
 {
+#if defined(_M_IX86)
     int r;
     __asm {
         mov     eax, x
@@ -91,29 +112,41 @@ inline int AbsInt(int x)
         mov     r, eax
     }
     return r;
+#else
+    return x < 0 ? -x : x;
+#endif
 }
 
 inline float Sin(float x)
 {
+#if defined(_M_IX86)
     float r;
     __asm fld x
     __asm fsin
     __asm fstp r
     return r;
+#else
+    return sinf(x);
+#endif
 }
 
 inline float Cos(float x)
 {
+#if defined(_M_IX86)
     float r;
     __asm fld x
     __asm fcos
     __asm fstp r
     return r;
+#else
+    return cosf(x);
+#endif
 }
 
 // x87 tangent (fptan pushes 1.0, which is dropped). From the view camera (cg1/viewcamera.h).
 inline float Tan(float x)
 {
+#if defined(_M_IX86)
     float r;
     __asm fld x
     __asm fptan
@@ -121,16 +154,23 @@ inline float Tan(float x)
     __asm fincstp
     __asm fstp r
     return r;
+#else
+    return tanf(x);
+#endif
 }
 
 inline float ATan2(float y, float x)
 {
+#if defined(_M_IX86)
     float r;
     __asm fld y
     __asm fld x
     __asm fpatan
     __asm fstp r
     return r;
+#else
+    return atan2f(y, x);
+#endif
 }
 
 // SSE float min/max, also inline asm: arguments spilled, result through memory
@@ -139,20 +179,28 @@ inline float ATan2(float y, float x)
 // From include/hud/hudmath.h and include/app/pad.h.
 inline float MinF(float a, float b)
 {
+#if defined(_M_IX86)
     float r;
     __asm movss xmm0, a
     __asm minss xmm0, b
     __asm movss r, xmm0
     return r;
+#else
+    return a < b ? a : b;
+#endif
 }
 
 inline float MaxF(float a, float b)
 {
+#if defined(_M_IX86)
     float r;
     __asm movss xmm0, a
     __asm maxss xmm0, b
     __asm movss r, xmm0
     return r;
+#else
+    return a > b ? a : b;
+#endif
 }
 
 // x clamped to [lo, hi], in one asm block (maxss, then minss) with the operands through stack
@@ -160,17 +208,23 @@ inline float MaxF(float a, float b)
 // copy is known. Was include/audio/audiomath.h and a copy in src/ai/C_vt_003A964C.cpp.
 inline float ClampF(float x, float lo, float hi)
 {
+#if defined(_M_IX86)
     float r;
     __asm movss xmm0, x
     __asm maxss xmm0, lo
     __asm minss xmm0, hi
     __asm movss r, xmm0
     return r;
+#else
+    float r = x > lo ? x : lo;
+    return r < hi ? r : hi;
+#endif
 }
 
 // Floor via fist/fisub and the sign of the remainder; out-of-line copy at 0x0001AF40.
 inline float Floor(float x)
 {
+#if defined(_M_IX86)
     int i;
     float rem;
     __asm {
@@ -185,6 +239,9 @@ inline float Floor(float x)
         mov   i, eax
     }
     return (float)i;
+#else
+    return floorf(x);
+#endif
 }
 
 // atan in degrees; out-of-line copy at 0x000BFAE0.
@@ -197,10 +254,14 @@ inline float AtanDeg(float t)
 // (`movss [x],xmm0; sqrtss xmm0,[x]; movss [r],xmm0`, as in 0x11B10).
 inline float Sqrt(float x)
 {
+#if defined(_M_IX86)
     float r;
     __asm sqrtss xmm0, x
     __asm movss r, xmm0
     return r;
+#else
+    return sqrtf(x);
+#endif
 }
 
 // acos in degrees (0x000FEFD0; callers are the car physics, 0x118BA8 and 0x12A60D, which push the

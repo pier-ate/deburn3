@@ -13,6 +13,7 @@ struct CCarEntity;
 // core/matrix.h as one `inline` definition.
 inline void DebugTransformPoints(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
 {
+#if defined(_M_IX86)
     __asm {
         mov     esi, m
         movaps  xmm4, [esi]
@@ -41,6 +42,10 @@ inline void DebugTransformPoints(const CMatrix *m, CVec4 *dst, const CVec4 *src,
         dec     ecx
         jnz     next
     }
+#else
+    for (int i = 0; i < count; i++)
+        dst[i] = TransformPoint(*m, src[i]);
+#endif
 }
 
 // A plain three-float point, as stored by the collision debug buffers.

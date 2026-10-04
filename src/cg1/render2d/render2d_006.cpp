@@ -561,8 +561,11 @@ void Set2DMode(int mode)
 }
 
 // Unsigned minimum as an inline-asm helper (operands in memory, as the original's spilled locals show).
+// HAND-ASM: 0x1C821B `mov ebx,eax; sub eax,[ebp-8]; cmova ebx,[ebp-8]` with the dead difference;
+// VC 7.1 never emits cmov (an unsigned ?: is cmp/jb, esc18 t1.cpp f_minu).
 static __forceinline unsigned MinU(unsigned a, unsigned b)
 {
+#if defined(_M_IX86)
     unsigned r;
     __asm {
         mov eax, a
@@ -572,6 +575,9 @@ static __forceinline unsigned MinU(unsigned a, unsigned b)
         mov r, ebx
     }
     return r;
+#else
+    return a < b ? a : b;
+#endif
 }
 
 // FUNCTION: 0x001c81c0 (NONMATCHING only register allocation/schedule: the original keeps the batch count in ESI, the loop end in EDX and a temp in EBX, mine rotates them (EDX/EBX/ESI) and advances v before uvs; tried: ternary min, __forceinline MinU C, asm MinU (matches the cmova/spill shape), for vs do-while, increment orders)

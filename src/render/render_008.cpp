@@ -39,8 +39,11 @@ HEADER_INLINE(float LengthSq(const CVec4 &v))
 // FUNCTION: 0x00038c00
 // dst[i] = src[i].xyz * m (with translation), four lanes, in SSE asm. cdecl: everything on the
 // stack, since the asm names the parameters.
+// HAND-ASM: 0x38C00 has an EBP frame with no locals, the matrix pinned in XMM4-XMM7 and a
+// `dec ecx; jnz` loop over ESI/EDI (VC 7.1 counts up and compares).
 void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
 {
+#if defined(_M_IX86)
     __asm {
         mov     esi, m
         movaps  xmm4, [esi]
@@ -69,4 +72,12 @@ void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int coun
         dec     ecx
         jnz     next
     }
+#else
+    for (int i = 0; i < count; i++) {
+        __m128 r = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(src[i].x), m->row[0].v), m->row[3].v);
+        r = _mm_add_ps(r, _mm_mul_ps(_mm_set1_ps(src[i].y), m->row[1].v));
+        r = _mm_add_ps(r, _mm_mul_ps(_mm_set1_ps(src[i].z), m->row[2].v));
+        dst[i].v = r;
+    }
+#endif
 }
