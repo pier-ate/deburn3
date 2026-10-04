@@ -9,7 +9,7 @@
 #define SS_CD350
 #include "screen_standins.h"
 
-float  g_fe_56B1D4;
+// g_fe_56B1D4: defined in src/frontend/screens/screens_012.cpp (tools/datadefs.py)
 CVec2f g_fe_407888;
 CVec2f g_fe_570D40;
 int    g_fe_4D4960[2];

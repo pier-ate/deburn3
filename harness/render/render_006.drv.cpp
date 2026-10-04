@@ -5,8 +5,8 @@
 CFlareVertex g_flareVerts[4];
 CFlareCorner g_flareCorners[4];
 C2DTexture  *g_flareTex;
-int          g_flareArg;
-void        *g_flareTex2;
+// g_flareArg: defined in src/render/render_006.cpp (tools/datadefs.py)
+// g_flareTex2: defined in src/render/render_006.cpp (tools/datadefs.py)
 CTexture    *g_flareSunTex;
 int          g_flareQueryIdx;
 int          g_flareFrame;

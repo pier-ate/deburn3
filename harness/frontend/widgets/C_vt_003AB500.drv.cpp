@@ -12,8 +12,8 @@ C_vt_003AB520 g_w520;
 int g_feNextLayer;
 CFeWidget *g_feWidgets;
 
-float g_fe_57198C;
-float g_fe_571A54;
+// g_fe_57198C: defined in src/frontend/widgets/C_vt_003AB500.cpp (tools/datadefs.py)
+// g_fe_571A54: defined in src/frontend/widgets/C_vt_003AB500.cpp (tools/datadefs.py)
 CFeTexDict g_feTexDict;
 float g_fe_557A60;
 char  g_feCameraTarget[16];

@@ -129,7 +129,7 @@ void CNetPlayer::Func_1012B0(CNetMsgHeader *m, unsigned id)
 }
 
 // 0x103660 callees (not decompiled)
-CVec4 g_netWorldMin, g_netWorldMax, g_netWorldMargin;
+CVec4 g_netWorldMin, g_netWorldMax;  // g_netWorldMargin: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)
 static volatile float g_fa, g_fb, g_fc;
 void BuildRotationBytes(unsigned char a, unsigned char b, unsigned char c, CMatrix *out)
 {
@@ -164,7 +164,7 @@ float g_audioTime;
 void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned char *b, int idx);
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 void MatrixToQuatAxis(CVec4 *out, const float *m);
-CVec4 g_boundsMargin, g_boundsMin0, g_boundsMin1, g_boundsMax1, g_boundsMax0;
+CVec4 g_boundsMargin;  // g_boundsMax0: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMax1: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMin0: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)  // g_boundsMin1: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)
 int g_420C18;
 CRaceState g_raceState;
 extern "C" char g_netSessionStorage[0x30E00];

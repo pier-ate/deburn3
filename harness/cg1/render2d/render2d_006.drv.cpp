@@ -16,7 +16,7 @@ CFeTexDict g_feTexDict;
 C2DTexture *g_2dTexture;
 C2DTexture *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
-CVec2 g_2dTexelBias;
+// g_2dTexelBias: defined in src/cg1/render2d/render2d_006.cpp (tools/datadefs.py)
 static void (*volatile g_hook)();
 static volatile int g_sink;
 static void *volatile g_pal;
@@ -35,7 +35,7 @@ int g_2dPrimTable[8][3];
 int g_2dPrim;
 struct C2DVertex { float x, y, z; unsigned colour; float u, v; };
 C2DVertex g_2dVerts[256];
-int g_2dStateA, g_2dStateB;
+// g_2dStateB: defined in src/cg1/render2d/render2d_006.cpp (tools/datadefs.py)
 int g_2dStateATab0[4], g_2dStateATab1[4], g_2dStateBTab[4];
 int g_blurSlotValue[16], g_blurSlotQueued[16], g_blurSlotCount[4], g_blurSlotList[64];
 PFN_FeSpriteDraw g_2dRectDraw[4];

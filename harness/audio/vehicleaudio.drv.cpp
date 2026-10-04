@@ -79,7 +79,7 @@ CVehicleAudio g_va;
 void *volatile harness_escape_vaobj = &g_va;
 
 bool g_surroundTuned;
-float g_vehicleTuned479EC0;
+// g_vehicleTuned479EC0: defined in src/audio/vehicleaudio.cpp (tools/datadefs.py)
 int g_numVehicleCfgs;
 void *volatile harness_escape_vdb[] = {&g_surroundTuned, &g_vehicleTuned479EC0, (void *)&g_numVehicleCfgs, &g_valueDB};
 

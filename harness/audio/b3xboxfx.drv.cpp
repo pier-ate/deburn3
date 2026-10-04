@@ -5,7 +5,7 @@
 #include "common/pin.h"
 
 CSoundMgr g_soundMgr;
-int g_audioDevice;
+// g_audioDevice: defined in src/audio/b3xboxfx.cpp (tools/datadefs.py)
 float g_sfxVolumeScale, g_audio3EBFD0, g_audioTime, g_audio4AE1FC;
 int g_audio4D53AC;
 

@@ -37,7 +37,7 @@ CVec4 SinCosVec2(float a, float b);
 CVec4 g_sc[2];
 float g_ang[2];
 
-CVec2 g_boostFlameSize, g_boostGlowSize;
+CVec2 g_boostGlowSize;  // g_boostFlameSize: defined in src/render/C_vt_003AB368.cpp (tools/datadefs.py)
 void DrawBoostFlames(CHudSprite *spr, void *ctx) { g_hook((int)spr + (int)ctx); }
 void DrawBoostGlow(CHudSprite *spr, void *ctx) { g_hook((int)spr - (int)ctx); }
 CHudSprite *g_spr[2];

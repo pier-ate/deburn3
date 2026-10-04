@@ -5,7 +5,7 @@
 struct CWidgetStub { char pad[0x20]; CSprite *sprite; char pad2[0x60 - 0x24]; float v60; float v64; };
 CWidgetStub g_widgets[4];
 float g_f[4];
-CVec4 g_unitX, g_unitY, g_unitZ;
+CVec4 g_unitZ;  // g_unitX: defined in src/frontend/render/fe3d.cpp (tools/datadefs.py)  // g_unitY: defined in src/frontend/render/fe3d.cpp (tools/datadefs.py)
 CVec4 g_feWhite;
 int g_localOwnerId;
 CLock g_scratchLock;

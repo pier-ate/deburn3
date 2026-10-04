@@ -14,7 +14,7 @@ CSnapSession *g_session;
 SOnlineBoardRow g_onlineBoard[8];
 bool g_fe_55490A;
 unsigned short *g_feTextHeap;
-char g_fe_56D810[16];
+// g_fe_56D810: defined in src/frontend/screens/C_vt_003ABF04.cpp (tools/datadefs.py)
 char g_fe_467738[16];
 static void *volatile g_crtEsc[8];
 

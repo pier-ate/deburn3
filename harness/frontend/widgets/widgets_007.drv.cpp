@@ -11,8 +11,8 @@
 
 CFont *g_font;
 CVec4 g_feBackdropColour;
-float g_feTextLimit;
-float g_feTextLimitNarrow;
+// g_feTextLimit: defined in src/frontend/widgets/widgets_007.cpp (tools/datadefs.py)
+// g_feTextLimitNarrow: defined in src/frontend/widgets/widgets_007.cpp (tools/datadefs.py)
 int g_feSelectSink;
 void *volatile g_wEscape[] = { &g_font, &g_feTextLimit, &g_feTextLimitNarrow, &g_feBackdropColour };
 void C_vt_003AB520::Slot0(int arg) {}

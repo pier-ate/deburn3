@@ -3,9 +3,9 @@
 #include "cg1/online/lobbystubs.h"
 
 char        *g_lobbyRecord;
-unsigned     g_rankWhen;
+// g_rankWhen: defined in src/cg1/online/online_005.cpp (tools/datadefs.py)
 char         g_rankAuth[0x20];
-int          g_rankNumPlayers;
+// g_rankNumPlayers: defined in src/cg1/online/online_005.cpp (tools/datadefs.py)
 SRankPlayer  g_rankPlayers[8];
 int g_sink;
 // The lobby state block (0x49F548-0x49FA00) is passed around by address in the lobby client's file.

@@ -33,7 +33,7 @@ PFN_FeFree volatile g_keepFeFree = &CFeTexDict::Free;
 void C_vt_003AB568::Slot0(int arg) {}
 C_vt_003AB568 g_w568;
 
-CVec2 g_carArrowSize, g_carArrowLeftUV0, g_carArrowRightUV0, g_carArrowRightUV1, g_carArrowLeftUV1;
+CVec2 g_carArrowLeftUV1;  // g_carArrowLeftUV0: defined in src/frontend/widgets/C_vt_003AB568.cpp (tools/datadefs.py)  // g_carArrowRightUV0: defined in src/frontend/widgets/C_vt_003AB568.cpp (tools/datadefs.py)  // g_carArrowRightUV1: defined in src/frontend/widgets/C_vt_003AB568.cpp (tools/datadefs.py)  // g_carArrowSize: defined in src/frontend/widgets/C_vt_003AB568.cpp (tools/datadefs.py)
 CTexDict *g_feTextures;
 CVec4 g_feWhite, g_feTextColour, g_feTextColour2;
 CTextBank *g_textBank;
