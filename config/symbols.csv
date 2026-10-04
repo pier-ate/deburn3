@@ -3564,3 +3564,14 @@ address,name,kind,convention,confidence,source,notes
 0x00061F20,Func_61F20,function,custom,high,p124_fe,net game state byte 0xB/10/12 from racer counter vs slot +0x40; table=EBX
 0x00062A60,FindCarOfClass,function,custom,high,p124_fe,next car after cur of class cls; plain=AL req=EBX cls=EDI cur on stack
 0x00062B40,ResetMenuSelection,function,custom,high,p124_fe,resets menu selection state at g_frontEndRequest+0x6B4; req=EAX
+0x000B6D00,C_vt_003AB488::AddTallyRow,func,this=ecx first=al stack2 ret 8,guess,p125_fe,"adds a row sprite to tally column 0/1 (counters +0xC4/+0xC8)"
+0x000C7C60,CFeTitleSprite::SetupArrow,func,this+colour stack; size=ecx pivot=edx anchor=esi tex=edi angle=xmm0 ret 8,guess,p125_fe,"textured rect; draw cb 0xC7CF0"
+0x000C7F10,CFeTitleSprite::SetupFull,func,this=eax pivot=ecx anchor=edx,guess,p125_fe,"screen-sized rect (570730 x 570704); draw cb 0xC7FF0"
+0x000C8BF0,C_vt_003AB490::SetArrow,func,this=ebx stack2 ret 8,guess,p125_fe,"shows arrow 0-2 at state 3"
+0x000C7CF0,FeArrowDraw,func,,guess,p125_fe,"draw callback (not decompiled)"
+0x000C7FF0,FeTitleBackDraw,func,,guess,p125_fe,"draw callback (not decompiled)"
+0x000B6F90,DrawTallySprite,func,,guess,p125_fe,"draw callback (not decompiled)"
+0x0057072C,g_fe_57072C,data,float,low,p125_fe,"title text right edge"
+0x00570730,g_fe_570730,data,float,low,p125_fe,"screen width (SetupFull size.x)"
+0x00570704,g_fe_570704,data,float,low,p125_fe,"screen height (SetupFull size.y)"
+0x0046468C,g_feTexture46468C,data,CTexture*[],low,p125_fe,"arrow textures indexed by direction"

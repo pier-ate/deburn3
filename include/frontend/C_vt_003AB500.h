@@ -62,6 +62,10 @@ public:
     void SetRowText(int index, int slot, const unsigned short *text, float scale, float y);   // 0xE41A0 (this=EDX, index=ECX, scale=XMM2, ret 0xC)
     void SetRowSprite(int index, CFeSpriteDef *spr, int slot, float scale, float offset);     // 0xE4340 (this=EDX, index=ECX, spr=EBX, scale=XMM2, ret 8)
     void Func_E78B0(int mode);                  // 0xE78B0 (this=ECX, mode=EAX; p23_fe: added)
+    void Func_E81C0(int count);                 // 0xE81C0 (this=ESI, count=ECX; p126_fe)
+    void Func_E7EA0(int arg);                   // 0xE7EA0 (this=EDI, ret 4; not decompiled; p126_fe)
+    void Func_E84E0(int arg);                   // 0xE84E0 (this=EDI, ret 4; not decompiled; p126_fe)
+    void Func_E8BC0(int arg);                   // 0xE8BC0 (this=EAX, ret 4; not decompiled; p126_fe)
     void Func_E4A30();                          // 0xE4A30 (this=ESI)
     void Func_E5270();                          // 0xE5270 (this=EAX)
     void Func_E4BD0(int end, int begin, float x, float spacing, float z);  // 0xE4BD0 (end=EAX, begin=EDX, this and z on the stack, ret 8)
@@ -78,7 +82,9 @@ public:
 
 typedef char CheckSize_C_vt_003AB500[sizeof(C_vt_003AB500) == 0x208 ? 1 : -1];
 
+void __stdcall FeAddPromptSprite(bool flag, int index, C_vt_003AB500 *w, int dst, int src);  // 0xE4410 (flag=AL, index=ECX, w=EBX, ret 8; p126_fe)
 int FeTextIdForType(int type);          // 0xE4BA0 (type=EAX)
+int FeTextIdForBit(unsigned bit);            // 0xE6160 (bit=EAX)
 int FeTextIdForFlag(int flag);          // 0xE51F0 (flag=EAX)
 
 extern float g_fe_57198C;                 // 0x0057198C

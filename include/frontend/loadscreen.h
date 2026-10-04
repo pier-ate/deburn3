@@ -102,4 +102,7 @@ void ResetMenuSelection(CFrontEndRequest *req);            // 0x62B40 (req=EAX; 
 void Func_61F20(char *table);                              // 0x61F20 (table=EBX; p124_fe)
 int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur);   // 0x62A60 (plain=AL, req=EBX, cls=EDI, cur on the stack; p124_fe)
 
+void Func_61370(CLoadScreenBlock *block);                          // 0x61370 (block=EAX)
+void ResetFrontEndRequest(CFrontEndRequest *request);              // 0x61B20 (request=EAX)
+
 #endif

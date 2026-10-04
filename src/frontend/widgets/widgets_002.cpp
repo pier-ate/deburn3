@@ -21,6 +21,73 @@ void C_vt_003AB488::ResetTally()
     t->FreeAll();
 }
 
+// FUNCTION: 0x000b6d00 (NONMATCHING the game has the bool in EAX and this in ECX; here this takes EAX and the bool ECX, the rest of the body follows that swap; tried: member, free __stdcall (w,first) and (first,w), unsigned char flag)
+// Adds a row sprite to the first or second tally column (the column's counter steps up).
+void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
+{
+    C_vt_003AB488 *const self = this;
+    int n, col, sign;
+    if (first) {
+        n = *(int *)((char *)self + 0xc4);
+        sign = n;
+        col = 0;
+        *(int *)((char *)self + 0xc4) = n + 1;
+    } else {
+        n = *(int *)((char *)self + 0xc8);
+        sign = -n;
+        col = 1;
+        *(int *)((char *)self + 0xc8) = n + 1;
+    }
+    int parent = *(int *)((char *)self + 0x74 + col * 4);
+    CFeSprite **slot = &self->m_rows[0][n + col];
+    CVec2 size(38.0f, 38.0f);
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 anchor((float)sign * 40.0f, 0.0f);
+    CFeTexDict *dict = &g_feTexDict;
+    CFeSpriteDef *spr = dict->Alloc(*(short *)((char *)self + 8), parent);
+    *slot = (CFeSprite *)spr;
+    ((CFeTallySprite *)spr)->Setup(&anchor, &pivot, &size, count, points);
+    char *tail = (char *)*slot + 0x20;
+    *(tail + 0xc) = 6;
+    *(float *)(tail + 8) = 0.0f;
+}
+
+// FUNCTION: 0x000b6ed0 (NONMATCHING the game receives this in EAX (ret 8); here this arrives on the stack (ret 0xc) once the body lives in the same TU as its callers, although the same body as a driver stand-in got EAX; tried: draw/m_28 stores first or last, CONV_STACK on invX/invY on and off, named white vs c.x=c.y=.., static vs extern draw callback)
+// A sprite record at anchor - pivot * size, white, with the caller's inverse size words.
+void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int invX,
+                           int invY)
+{
+    CONV_STACK(invX);
+    CONV_STACK(invY);
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    pos = *anchor - *pivot * *size;
+    this->size = *size;
+    colour = white;
+    draw = DrawTallySprite;
+    *(int *)&invSize.x = invX;
+    *(int *)&invSize.y = invY;
+    m_28 = 0;
+    mode = 0;
+    kind = 0;
+}
+
+// FUNCTION: 0x000b8410 (NONMATCHING only the block-header pointer step differs: `add eax,-8` here vs the game's `sub eax,8` (twice); tried: m_extra[i] direct, local spr copy, manual unroll and noinline (both change ResetTally), same FreeInline as the matching FreeSprites)
+// Returns the two extra sprites to the heap.
+void CFeTallyObj::FreeAll()
+{
+    for (int i = 0; i < 2; i++) {
+        CFeSpriteDef *spr = m_extra[i];
+        if (spr) {
+            m_dict->FreeInline(spr, m_layerB);
+            m_extra[i] = 0;
+        }
+    }
+}
+
 // FUNCTION: 0x000b6dc0
 // The count kept for a game mode (1-7).
 int C_vt_003AB488::GetCount(int mode)

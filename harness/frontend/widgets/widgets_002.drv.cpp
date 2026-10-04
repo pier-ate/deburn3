@@ -63,27 +63,7 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
         g_clob();
 }
 
-static void DrawTally(CFeSpriteDef *spr, void *ctx) { g_sk[11] = (int)spr; }
-// 0xB6ED0: sprite=EAX, size=ECX, pivot=EDX, anchor=ESI, two on the stack (ret 8); a leaf using XMM0 only.
-void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int invX,
-                           int invY)
-{
-    CONV_STACK(invX);
-    CONV_STACK(invY);
-    draw = DrawTally;
-    m_28 = 0;
-    mode = 0;
-    kind = 0;
-    CVec4 c;
-    c.x = c.y = c.z = c.w = 1.0f;
-    pos = *anchor - *pivot * *size;
-    this->size = *size;
-    colour = c;
-    *(int *)&invSize.x = invX;
-    *(int *)&invSize.y = invY;
-}
-// 0xB8410: this=ECX, keeps ECX.
-void CFeTallyObj::FreeAll() { g_sk[9] = g_sk[10] << (int)this; }
+void DrawTallySprite(CFeSpriteDef *spr, void *ctx) { g_sk[11] = (int)spr; }
 
 static __declspec(noinline) void InitCaller(CFeTallyObj *t)
 {
@@ -112,6 +92,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003AB488 *w, int parent,
     t->ShowCentre(parent, false, text);
     t->ShowLeft(parent, false, text);
     t->ShowRight(parent, false, text);
+    w->AddTallyRow(mode != 0, idx, parent);
+    w->AddTallyRow(false, idx, mode);
     t->Rebuild(parent, idx);
     t->FreeSprites();
 }
