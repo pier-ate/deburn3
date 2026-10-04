@@ -10,6 +10,22 @@
 extern void          *g_fe_57C1C4;      // 0x0057C1C4 a buffer from the online library's allocator (g_onlineFree)
 extern ProtoHttpRefT *g_fe_57C1B8;      // 0x0057C1B8 the terms download
 
+// The text-box parameter block at 0x571DA0 (owner: the widgets TU; written before each 0x1C2790 call).
+struct CFeTextBoxParams
+{
+    CVec2  offset;                      // +0x00
+    float  size;                        // +0x08 32.0
+    float  scale;                       // +0x0C 1.0
+    CFont *font;                        // +0x10 g_font
+    short  a;                           // +0x14 -1
+    short  b;                           // +0x16 -1
+};
+extern CFeTextBoxParams g_feTextBoxParams;      // 0x00571DA0
+extern float g_fe_56ED58;               // 0x0056ED58 scroll bar height
+extern CVec2 g_fe_56ECD8;               // 0x0056ECD8 scroll bar anchor
+extern float g_fe_56ECCC;               // 0x0056ECCC text box height
+extern CVec2 g_fe_4A3000;               // 0x004A3000 (0, 0)
+
 class COnlineScreen3AC0C0 : public CScreen
 {
 public:
@@ -20,12 +36,21 @@ public:
     void ShowLoadFailedPrompt();        // 0xA5D80 (this EAX)
     void PollDone();                    // 0xA60C0
     void FreeBuffers();                 // 0xA57A0 (this ECX)
+    // p37_fe (added; placeholder names):
+    void HandleLobbyStatus();           // 0xA6030 (this EAX): lobby ready -> start the download / connect the buddy client
+    void PollDownload();                // 0xA5890 (this EAX): the terms text arrived or failed
+    void ShowTermsText();               // 0xA59A0 (this EAX): the text box with the scroll bar
+    void PollTermsPrompt(); // 0xA5EE0 (this on the stack): the accept / decline prompt answer
 
     char  m_pad04[0x11 - 0x04];
     char  m_state;                      // +0x11
-    char  m_agreed;                     // +0x12
-    char  m_pad13;
+    bool  m_agreed;                     // +0x12 (p37_fe: was char; the game passes the bytes as bool arguments)
+    bool  m_accepted;                   // +0x13 (p37_fe: was m_pad13)
     void *m_text;                       // +0x14 the downloaded terms text
+    void *m_download;                   // +0x18 the lobby client's web buffer (p37_fe)
+    CFeListPos m_list;                  // +0x1C scroll bar list (p37_fe)
 };
+
+void StartTosDownload();                // 0xA5800 (p37_fe)
 
 #endif

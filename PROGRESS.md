@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Sonnet batches (capped):** `p37_fe` (6, C_vt_003AC094/C_vt_003AC0C0), `p38_fe` (5, C_vt_003AC04C/moviegains/screens_023).
+- **Sonnet batches (capped):** `p38_fe` (5, C_vt_003AC04C/moviegains/screens_023).
 - **Escalation esc11 (Opus, about 120-call cap):** the XMM register-choice cluster (31 notes).
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
@@ -166,6 +166,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
 - **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
+- **Batch p37_fe (Sonnet, capped, frontend online): 1/6.** C_vt_003AC0C0 is 6/10. 2 near-misses go to the permuter; 3 wait on stand-in conventions (Setup 0xD0150, SkipBlockHeader, SetupTextBox).
 - **Batch p36_fe (Sonnet, capped): 4/5, plus 0x6F500 (+5 in total).** C_vt_003AC108 is 9/9 and C_vt_003AC174 1/1. Cost: 61 calls. Rule: with two calls that differ in one argument, load the locals first, then an if/else whose fall-through arm is the `!= 0` one.
 - **Full run with build-failure detection: 1,692 / 4,358 (38.8%), bytes 207,857 / 1,755,448 (11.8%).**
   - One TU failed to build: physics_003, a real regression found by bisecting. Wave 4 (3dbdaab) gave src/render/shadow.cpp new callees, but physics_003's harness compiles shadow.cpp in without them, so it was silently 0/0 from then on. It's fixed (stand-ins added) and back to 3/3.

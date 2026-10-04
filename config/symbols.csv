@@ -2690,3 +2690,12 @@ address,name,kind,convention,confidence,source,notes
 0x000828F0,C_vt_003ABFD4::Func_828F0,function,member(this=ebx;stack bool;ret 4),low,p36_fe,aligned frame
 0x00084E20,C_vt_003AC04C::Func_84E20,function,member(this=eax),low,p36_fe,
 0x00061E40,CFrontEndRequest::Func_61E40,function,member(this=esi),low,p36_fe,caches session flags into the block
+0x000AF380,COnlineScreen3AC094::UpdateList,func,stack this ret 4,likely,p37_fe,fills seven list rows (text + fading colour)
+0x000AEE30,COnlineScreen3AC094::Func_AEE30,func,this=eax index=ecx 2 stack ret 8,likely,p37_fe,caption row helper called by UpdateList
+0x000A5800,StartTosDownload,func,cdecl no args,likely,p37_fe,starts the terms text download
+0x000A6030,COnlineScreen3AC0C0::HandleLobbyStatus,func,this=eax,likely,p37_fe,lobby status: buddy connect / download / fail
+0x000A5890,COnlineScreen3AC0C0::PollDownload,func,this=eax,likely,p37_fe,terms text arrived or failed
+0x000A59A0,COnlineScreen3AC0C0::ShowTermsText,func,this=eax,likely,p37_fe,text box + scroll bar for the terms
+0x000A5EE0,COnlineScreen3AC0C0::PollTermsPrompt,func,stack this ret 4,likely,p37_fe,accept/decline answer then rebuild text box and panel
+0x0056F230,g_fe_56F230,data,,likely,p37_fe,float: list colour fall-off per row
+0x003EB058,s_captionIds,data,,likely,p37_fe,15 caption text ids of the option list

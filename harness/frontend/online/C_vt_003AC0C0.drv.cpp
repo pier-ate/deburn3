@@ -9,6 +9,10 @@ CTextBank *g_textBank;
 #define ONL_PROMPTTEXTS
 #define ONL_CCC90
 #define ONL_POLL
+#define ONL_WIDGETS
+#define ONL_LOBBY
+#define ONL_BUDDY
+#define ONL_ERRORTEXT
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 
@@ -69,7 +73,19 @@ void AlignedCaller2()
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ONL_ALIGNED_FRAME();
+    g_screenTos.HandleLobbyStatus();
+    g_screenTos.PollDownload();
+    g_screenTos.PollTermsPrompt();
+    StartTosDownload();
     AlignedCaller1();
     AlignedCaller2();
     g_screenTos.PollDone();
 }
+CFeTextBoxParams g_feTextBoxParams;
+float g_fe_56ED58, g_fe_56ECCC;
+CVec2 g_fe_56ECD8, g_fe_4A3000;
+int g_feTextureId;
+void *volatile g_onlTosEscape2[] = { &g_feTextBoxParams, &g_fe_56ED58, &g_fe_56ECCC, &g_fe_56ECD8, &g_fe_4A3000, &g_feTextureId, &g_font };
+extern const char g_lobbyRequestData[];
+const char g_lobbyRequestData[] = "";
+CFont *g_font;

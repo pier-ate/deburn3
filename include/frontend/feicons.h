@@ -72,6 +72,10 @@ struct CFeSpriteDef
     // 0xF9C00 (render_010): this on the stack, size=ECX, pivot=EDX, anchor=ESI, ret 0xC.
     // (With the pointers declared after a/b, LTCG passes this in EAX and anchor on the stack.)
     void SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int a, float b);
+    // p37_fe (added; placeholder name): 0x1C2790 text box (this=ESI, height=XMM6, seven stack arguments,
+    // ret 0x1C). `params` is the 0x571DA0 block (CFeTextBoxParams in frontend/online/screens_C_vt_003AC0C0.h).
+    void SetupTextBox(float height, const struct CVec2 *pos, const struct CVec2 *pivot,
+                      const struct CFeFade *fade, const unsigned short *text, const void *params, int a, int b);
     // 0xF9240 (render_007): this/anchor/colour/flag on the stack (ret 0x10), id=EAX, kind=ECX,
     // size=ESI, pivot=EDI.
     void SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int id, int kind,

@@ -1,0 +1,188 @@
+// Stand-ins for src/frontend/online/C_vt_003AC0C0.cpp's new functions (p37_fe); conventions from
+// convprobe on the original.
+#include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "net/fesprites.h"
+#include "common/conv.h"
+#include "common/pin.h"
+#include "common/xmmparam.h"
+#include "common/align.h"
+#include <math.h>
+
+static void (*volatile g_tcLib)(int);
+static void *volatile g_tcEsc[8];
+static volatile int g_tcSink[16];
+static volatile float g_tcF, g_tcF2;
+struct CTcPinned { void Touch(); };
+void CTcPinned::Touch() { g_tcSink[15] = (int)this; g_tcLib(1); }
+typedef void (CTcPinned::*PFN_TcTouch)();
+PFN_TcTouch volatile g_tcPinTouch = &CTcPinned::Touch;
+
+extern "C" {
+ProtoHttpRefT *ProtoHttpCreate(int size) { g_tcLib(size); return (ProtoHttpRefT *)g_tcEsc[0]; }
+int ProtoHttpGet(ProtoHttpRefT *h, const char *url, int mode) { g_tcEsc[1] = (void *)url; g_tcEsc[2] = h; g_tcLib(mode); return 0; }
+}
+PIN_FUNC(ProtoHttpCreate);
+PIN_FUNC(ProtoHttpGet);
+
+// 0x1BA6A0 CLobbyClient::GetTosUrl: this=ESI (kept), buf and size on the stack, ret 8; calls out.
+void CLobbyClient::GetTosUrl(char *buf, int size)
+{
+    CONV_STACK(buf);
+    CONV_STACK(size);
+    char *p = (char *)this;
+    g_tcLib(1);
+    g_tcSink[0] = p[8];
+    g_tcSink[1] = p[9];
+    g_tcEsc[3] = buf;
+    g_tcSink[2] = size;
+}
+
+// 0x1BA780 CLobbyClient::GetBuddyServer: this=EAX, host/size/port on the stack, ret 0xC; calls out.
+void CLobbyClient::GetBuddyServer(char *host, int size, int *port)
+{
+    CONV_STACK(host);
+    CONV_STACK(size);
+    CONV_STACK(port);
+    g_tcSink[3] = (int)this;
+    g_tcLib(2);
+    g_tcEsc[4] = host;
+    g_tcSink[4] = size;
+    *port = 80;
+}
+
+// 0x1BA620 CLobbyClient::SendSpam: this=ESI (kept), a=ECX, b=EDX; calls out.
+void CLobbyClient::SendSpam(bool a, bool b)
+{
+    char *p = (char *)this;
+    g_tcSink[5] <<= a;
+    g_tcSink[6] = b;
+    g_tcLib(3);
+    g_tcSink[7] = p[8];
+    g_tcSink[8] = p[9];
+}
+
+// 0x1BD6F0 CLobbyClient::ReceiveWebText: this=ESI (kept); calls out.
+int CLobbyClient::ReceiveWebText()
+{
+    char *p = (char *)this;
+    g_tcLib(4);
+    g_tcSink[9] = p[8];
+    g_tcSink[10] = p[9];
+    return g_tcSink[11];
+}
+
+// 0x1BDBD0 CBuddyClient::Connect: persona=EAX, account=ECX, this=ESI (kept), addr/port on the stack, ret 8.
+int CBuddyClient::Connect(const char *persona, const char *account, int addr, int port)
+{
+    CONV_STACK(addr);
+    CONV_STACK(port);
+    char *p = (char *)this;
+    g_tcEsc[5] = (void *)persona;
+    g_tcEsc[6] = (void *)account;
+    g_tcLib(5);
+    g_tcSink[12] = p[8] + addr;
+    g_tcSink[13] = p[9] + port;
+    return 0;
+}
+
+// 0x104800 SkipBlockHeader: text=EAX, returns it; a leaf-ish call.
+char *SkipBlockHeader(char *text)
+{
+    g_tcSink[14] = (int)text;
+    g_tcLib(6);
+    return (char *)g_tcEsc[5];
+}
+
+// 0x1BCA20: code=ECX; touches only EAX/ECX/EDX.
+static volatile int g_tcErrBase;
+int LobbyTranslateError(int code) { return g_tcErrBase >> code; }
+
+// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
+static void __fastcall TcUtf8Sink(int a, const char *src) { g_tcSink[0] += *src + a; }
+PIN_FUNC(TcUtf8Sink);
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+{
+    CONV_STACK(size);
+    g_tcEsc[7] = dst;
+    TcUtf8Sink(1, src);
+    g_tcLib(7);
+    g_tcSink[0] += size;
+}
+
+// 0xEDD80 C_vt_003AB550::Release (called directly): this=ECX.
+void C_vt_003AB550::Release() { ((CTcPinned *)this)->Touch(); }
+// 0xD0610 C_vt_003AB498::PlaceCursor: this=EAX.
+void C_vt_003AB498::PlaceCursor() { g_tcSink[1] = (int)this; g_tcLib(8); }
+// 0xCAD90 C_vt_003AB4C0::Release (virtual slot 1, called directly): this=ECX.
+void C_vt_003AB4C0::Release() { ALIGN_NEED(); ((CTcPinned *)this)->Touch(); }
+void C_vt_003AB4C0::Slot0(int arg) { g_tcSink[2] = arg; }
+void C_vt_003AB550::Slot0(int arg) { g_tcSink[2] = arg; }
+
+#include "frontend/online/onlinescreens.h"
+// 0xD0150 C_vt_003AB498::Setup: this=EDI (kept), pos=EBX, size/text/mode on the stack, ret 0xC.
+void C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
+{
+    CONV_STACK(size);
+    CONV_STACK(text);
+    CONV_STACK(mode);
+    char *p = (char *)this;
+    g_tcLib(4);
+    g_tcSink[3] = (int)pos->x;
+    g_tcLib(5);
+    g_tcSink[4] = (int)pos->y;
+    g_tcSink[5] = p[8] + p[9] + p[10];
+    g_tcEsc[3] = (void *)size;
+    g_tcEsc[3] = (void *)text;
+    g_tcSink[6] = mode;
+}
+
+// 0xE2880 C_vt_003AB5D8::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8.
+bool C_vt_003AB5D8::Init(const CFeListPos *list, const CVec2 *pivot, const CVec2 *anchor, float height)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(anchor);
+    g_tcF = height;
+    g_tcSink[7] = list->pos;
+    g_tcSink[8] = (int)pivot->x;
+    g_tcLib(6);
+    g_tcSink[9] = (int)(height + anchor->x);
+    return true;
+}
+
+// CRT ceil (0x243373, not LTCG): standard convention, kept by taking its address.
+static volatile double g_tcCeil;
+extern "C" double __cdecl ceil(double x) { g_tcCeil = x; g_tcLib(7); return g_tcCeil; }
+void *volatile g_tcPinCeil = (void *)(double (__cdecl *)(double))&ceil;
+
+// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf.
+CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+{
+    CONV_STACK(parent);
+    return (CFeSpriteDef *)(layer * 4 + parent + (int)this);
+}
+
+// 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+                                const unsigned short *text, const void *params, int a, int b)
+{
+    g_tcF = height;
+    XmmBusy6();
+    g_tcF2 = height;
+    CONV_STACK(pos);
+    CONV_STACK(pivot);
+    CONV_STACK(fade);
+    CONV_STACK(text);
+    CONV_STACK(params);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    char *p = (char *)this;
+    g_tcSink[10] = p[8];
+    g_tcLib(8);
+    g_tcSink[14] = p[10];
+    g_tcSink[11] = p[9] + (int)pos + (int)pivot + (int)fade + (int)text + (int)params + a + b;
+}
+
+CVec4 g_feWhite;
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_tcSink[12] = (int)spr; }
+#include "../../../src/net/net_004.cpp"
