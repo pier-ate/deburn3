@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batch p68_veh** (Sonnet, 6 fresh vehicle functions).
+- **Batch p69_rend** (Sonnet, 6 fresh render functions).
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
 
 ## Next
@@ -164,6 +164,8 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batch p68_veh (Sonnet, 49 calls): 5 of 6.** 0x112170, 0x10FC50, 0x10E580, 0x11A720 LookAt and 0x11C720 matched (surfaces 9/9). 0x119C00 differs in one lea base/index swap (permuter).
+- **The new signature check caught a real bug on its first run.** LookAt 0x11A720 was defined as `CMatrix LookAt(fwd, up)` but declared and stubbed in traffic as `void LookAt(CMatrix *out, fwd, up)`, a different decorated name that would have been unresolved in the final link. It's unified on the CMatrix form, with no loss in C_vt_003B1188 10/14, traffic_001 4/7 or surfaces 9/9. A whole-tree scan (build/sigscan.py) found no other real cases; the rest are harness-local helpers and legitimate overloads.
 - **Fresh mid-size functions beat retries:** p66 and p67 matched 8 of 12 at about 46 calls each, against 1 of 12 for the constant-register retries.
 - **Constant-register retries: 1 of 12.** p64_const (40 calls) matched 0 of 6, and p65_const (44 calls) matched 1 of 6: 0x32CA0 InitFlareQuad, with the zero stores first in the source. Most of the rest have a cause found but not reproduced:
   - 0x776D0 needs an entry-block use of 1 that wasn't found;
