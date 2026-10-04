@@ -43,7 +43,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
-- **Batches p52_hot and p53_hot** (Sonnet, hot neighbours).
+- **Batch p55_d3d** (Sonnet): 6 unattempted functions that call D3D, with the real libraries linked from the start.
 
 ## Next
 
@@ -158,6 +158,9 @@ These were carried over from the wave and consolidation notes. They haven't been
   - 0x6B5B0 and 0x2D510 turned out to be a LoadStage body problem. 0xE6C40, 0xE5B10, 0xB8690, 0x4D8B0, 0x4D940, 0x19D360 and EntityMgr_Prepare remain.
   - RULES items 5 and 16–18.
 - **Batch p48_hot (Sonnet, 61 calls): 4 of 5.** 0x1B23F0 FrustumTest, 0x197750 SetRaceResult, 0x17ACE0 and 0xAB9C0. 0x1C9C80 is left for the permuter (same instructions, different block layout).
+- **Batch p52_hot (Sonnet, 100 calls): 4 of 6, plus a bonus.** 0x13F1D0 CAudioGame::Release, 0x154110, 0x809D0 (new TU C_vt_003ABFB4) and the bonus 0x153A20 IsIdle. Signature changes: OnlineFriendsActivate now returns bool, and C_vt_003AB568::Next returns CgsID (its stand-in updated).
+- **Batch p53_hot (Sonnet, 96 calls): 1 of 6.** 0xCA700 matched. 0xF1DB0, 0x9F7D0 and 0x14ECB0 are near-misses; 0x1AA720 and 0xCF0D0 weren't attempted.
+- **Budget note:** p52 and p53 both overran the 70-call cap, by 30% and 40%. Batches with large frontend TUs keep hitting it.
 - **D3D retries, 2 of 9.**
   - **p50_d3d (58 calls): 2 of 6.** shadow.cpp is 7/7 (0x43DF0, 0x43EF0). It needed the real `D3DDevice_SetVertexShaderConstant4`, the real `XGMatrixTranspose` (the game calls xgmath; it isn't a hand-written SSE transpose) and an `__stdcall` RwMatrixMul. 0x3BFB0 is now only register homes, so it's left for the permuter.
   - **p54_d3d (35 calls): 0 of 3.** render_018 and render_020 now link the real library; the shader calls have the right shape, but the rep movsd scheduling still differs. For skids the real library doesn't help (SetFence stays inlined), so it went back to stand-ins.
