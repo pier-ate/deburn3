@@ -116,8 +116,10 @@ if risky:
     sig = set()
     d = subprocess.run(["git", "diff", "-U0", "HEAD", "--", "src", "include"], cwd=ROOT, capture_output=True,
                        text=True).stdout
-    kw = {"if", "while", "for", "switch", "return", "sizeof", "else", "case", "new", "delete"}
+    kw = {"if", "while", "for", "switch", "return", "sizeof", "else", "case", "new", "delete", "void", "int",
+          "bool", "char", "float", "unsigned", "const", "static", "inline", "extern"}
     touched = {m.group(1) for m in re.finditer(r"^\+(?!\+)\s*(?:[\w:<>]+[\s*&]+)+(\w+)\s*\(", d, re.M)} - kw
+    touched = {n for n in touched if not n.startswith("__")}   # __declspec(noinline), __stdcall: keywords, not names
     if touched:
         # every free-function declaration/definition of those names: `<ret> name(` at line start (not calls)
         # column 0 only: free functions (LookAt). Indented ones are class members, where Setup/Reset in unrelated

@@ -72,6 +72,8 @@ struct CFlowRecord : CSphereTree
     char        pad104A[0x1050 - 0x104A];
 
     void Clear();                           // 0x1650D0 (this=EDI)
+    bool Begin(CFlowCar *owner);            // 0x163F70 (this=ECX, owner=EAX; p98)
+    void ApplyContacts();                   // 0x1643B0 (this=EDI; p98)
     void ForCars();                         // 0x164040 (this=EAX)
     void Func_164080(CFlowCar *car);        // 0x164080 (this=EDI, ret 4; not decompiled)
     CFlowNode *Func_164920();               // 0x164920 (this=ECX; not decompiled)
@@ -85,6 +87,7 @@ struct __declspec(align(16)) CFlowSnapshot
 {
     char data[0xE0];
     void Build(CFlowPartState *part, CFlowLeaf *leaf);   // 0x165750 (this=EDI, ret 8; not decompiled)
+    void Build2(CFlowPartState *part, CFlowLeaf *leaf);  // 0x165840 (this=EDI, ret 8; p98)
     void Apply(void *dst);                               // 0x15B170 (this=ECX, dst=EAX; camera/C_vt_003A93D0)
 };
 
@@ -116,6 +119,11 @@ struct CFlowPartState
     void UpdateReplay(float dt);    // 0x165F30 (this=EBX, ret 4)
     void Func_1659A0(float dt);     // 0x1659A0 (this=ESI, ret 4; not decompiled)
     void Func_165FA0(float dt);     // 0x165FA0 (this=EDI, ret 4; not decompiled)
+    // 0x1666A0 (this=EAX, five stack args, ret 0x14; p98): picks a camera distance triple for the part's
+    // state and forwards to Func_166790.
+    void Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b);
+    // 0x166790 (this=EDI, e=EAX, seven stack args, ret 0x1C; not decompiled)
+    void Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *ctl, float f1, float f2, float f3, int a, bool b);
 };
 
 // 0x175570 with the dummy first (ECX) argument typed as the idx pointer the game happens to have in ECX.

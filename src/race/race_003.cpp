@@ -288,3 +288,42 @@ int g_47A0D4;                                            // 0x0047a0d4
 int g_47A10C;                                            // 0x0047a10c
 int g_47A100;                                            // 0x0047a100
 // ==== end datadefs ====
+
+// A flow state (vtable 0x003AA0D8): remembers the state to return to and answers a few notifications.
+class C_vt_003AA0D8 : public CState
+{
+public:
+    virtual void OnMessage(int msg, int context, int a, int b);
+    CgsID m_prevId;                     // +0x18
+};
+
+// FUNCTION: 0x00168170
+void C_vt_003AA0D8::OnMessage(int msg, int context, int a, int b)
+{
+    switch (msg) {
+    case STATEMSG_ENTER:
+        m_prevId = ((CState *)a)->m_id;
+        ((CPlayerFlow *)context)->Func_167CE0(0);
+        return;
+    case STATEMSG_NOTIFY:
+        switch (a) {
+        case 7:
+            ((CStateMachine *)context)->Notify(13, 0);
+            return;
+        case 13:
+            ((CStateMachine *)context)->SetState(m_prevId, 0);
+            return;
+        case 15:
+            m_prevId = 0xBA38E6DCF8C737FFui64;
+            return;
+        case 17:
+            m_prevId = 0xBA38E6DCA6D42A7Fui64;
+            return;
+        case 24:
+            ((CPlayerFlow *)context)->m_f9 = true;
+            ((CPlayerFlow *)context)->m_c8 = 0.0f;
+            return;
+        }
+        return;
+    }
+}

@@ -102,6 +102,32 @@ int g_47A134, g_47A110, g_47A12C;  // g_47A100: defined in src/race/race_003.cpp
 extern const CStateEntry g_flowStateTable[1];
 const CStateEntry g_flowStateTable[1] = { { 0x828A38A1ui64, 0 } };
 CEntityMgr g_entityMgr;
+class C_vt_003AA0D8 : public CState
+{
+public:
+    virtual void OnMessage(int msg, int context, int a, int b);
+    CgsID m_prevId;
+};
+C_vt_003AA0D8 g_stateDummy3;
+CState *volatile g_stateDummy3Ptr = &g_stateDummy3;
+// 0x146E0 CStateMachine::SetState (this and the id on the stack, arg in EDI, ret 0xC).
+void CStateMachine::SetState(CgsID id, int arg)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(id);
+    CState *next = FindState(id);
+    if (m_current == next)
+        return;
+    OnLeave(next, arg);
+    CState *prev = m_current;
+    m_current = next;
+    if (m_clock) {
+        m_enterTime = m_clock->m_time;
+        if (next)
+            next->m_enterTime = m_clock->m_time;
+    }
+    OnEnter(prev, arg);
+}
 // 0x165460: this=EAX, flow=ECX (matched in race_001).
 void CFlowPartState::Init(CPlayerFlow *flow)
 {
@@ -112,6 +138,7 @@ void CFlowPartState::Init(CPlayerFlow *flow)
 extern "C" __declspec(dllexport) void HarnessEntry(CPlayerFlow *flow, int idx)
 {
     g_stateDummy.OnMessage(idx, (int)flow, idx + 1, idx + 2);
+    g_stateDummy3Ptr->OnMessage(idx, (int)flow, idx + 1, idx + 2);
     flow->Setup(idx);
     NotifyLeader();
     flow->m_camera.Start();

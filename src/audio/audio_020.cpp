@@ -644,3 +644,51 @@ bool CMusicPlayer::Func_153F80()
     }
     return true;
 }
+
+// FUNCTION: 0x00154270
+// Starts the looped cue voice once the cue's bank is loaded and no handle is held yet.
+void CMusicPlayerImpl::Func_154270()
+{
+    if (m_5e4 && !m_handle) {
+        CSoundParams params;
+        params.m_sound = (CSound *)m_5e8;
+        params.m_volume = *(float *)((char *)this + 0x628);
+        params.m_looped = false;
+        params.m_priority = 0xD;
+        params.m_46 = true;
+        CVoice *voice = g_soundMgr.m_player.PlayLooped(&params);
+        m_handle = (CSoundHandle *)voice;
+        if (voice) {
+            m_flags618 |= 4;
+            voice->flags31 |= 0x10;
+        }
+    }
+}
+
+// FUNCTION: 0x001554a0 (NONMATCHING the game loads g_bankExt and the middle string, pushes them, loads g_language and only then stores *a/*b; ours stores first; tried: locals for ext/mid/language, *a = *b = 0, forceinline helper with the stores inside, ext local only)
+// Picks the bank of the next track: one time in 16 each of the "djwww" and "djgen" banks, one in 16
+// the 0x1551E0 path, otherwise the current track's bank.
+void CMusicPlayerImpl::Func_1554A0(int *a, char *path, int *b)
+{
+    CONV_STACK_THIS();
+    int pick = g_rand4A1BE0.Int() & 0xF;
+    if (pick == 0) {
+        *b = 0;
+        *a = 0;
+        sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language], g_bankDjWww, g_bankExt);
+        return;
+    }
+    if (pick == 7) {
+        *b = 0;
+        *a = 0;
+        sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language], g_bankDjGen, g_bankExt);
+        return;
+    }
+    if (pick == 0xF) {
+        Func_1551E0(path);
+        *b = 0;
+        *a = 0;
+        return;
+    }
+    LoadTrackBank(b, a, *(CgsID *)&g_raceState.f0c, path, 0, 0);
+}

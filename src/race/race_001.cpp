@@ -8,6 +8,7 @@
 #include "core/matrix.h"
 #include "render/water.h"
 #include "world/worldenv.h"
+#include "audio/sound3d.h"
 
 int g_3F7278 = -1;      // 0x003F7278
 
@@ -463,7 +464,7 @@ struct CFlowShotCtl
 // 0x159E80 (not decompiled): sets up a flow camera shot (ECX = 1, EDX = position, XMM0 = 180).
 void __fastcall FlowShotSetup(int one, const CVec4 *pos, float fov, CMatrix *out, int six, CFlowEntry *e,
                               float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
-                              int x74, int idx, int one1, int one2);
+                              int x74, int idx, bool one1, int one2);
 
 // FUNCTION: 0x001654f0 (NONMATCHING: prologue, Select, NormaliseLook and the 13-dword setup call match; the copy of the entry sphere is scheduled before the pushes (original stores it last) and the stand-in for 0x159E80 (ECX=1, EDX=pos, XMM0=180, no decl) takes pos on the stack and ctl by lea instead of ESI; tried: pos as late/early local, assignment vs copy, stand-in register shapes)
 // Frames the entry's car for the flow camera: selects the shot, normalises its look matrix and
@@ -535,4 +536,196 @@ bool CFlowPartState::Func_166C90(CKeyCtx *ctx)
     if (-3.0f > ((CKeyCtxY *)ctx)->m_y - p.y)
         return false;
     return true;
+}
+
+// Views of record/driver fields that the shared header only declares as padding.
+struct CFlowRecordView : CFlowRecord
+{
+    CFlowCar *Owner() { return *(CFlowCar **)pad1000; }
+};
+#define FLOWREC_INT(r, off)   (*(int *)((char *)(r) + (off)))
+#define FLOWREC_FLOAT(r, off) (*(float *)((char *)(r) + (off)))
+#define FLOWREC_BYTE(r, off)  (*(bool *)((char *)(r) + (off)))
+
+// FUNCTION: 0x00163f70
+// Starts the record for `owner`: clears the tree and state, then registers the owner's car, or (when
+// the owner's driver is not on this record's slot / is busy) every car on the slot.
+bool CFlowRecord::Begin(CFlowCar *owner)
+{
+    CSphereTree::Init();
+    *(CFlowCar **)pad1000 = owner;
+    m_slot = owner->m_slot;
+    FLOWREC_INT(this, 0x1044) = -1;
+    m_cur = -1;
+    m_numEntries = 0;
+    m_1034 = 0;
+    FLOWREC_INT(this, 0x1038) = 0;
+    m_1049 = true;
+    FLOWREC_FLOAT(this, 0x1040) = 0.0f;
+    if (!g_race.IsShowingReplay()) {
+        CFlowDriver *d = ((CFlowRecordView *)this)->Owner()->m_driver;
+        if (d->m_19BC != m_slot || *(int *)((char *)d + 0x1920) != 0)
+            ForCars();
+        if (g_raceState.numRacers > 0) {
+            int i = 0;
+            do {
+                Func_164080((CFlowCar *)g_slotCars[i].car);
+                i++;
+            } while (i < g_raceState.numRacers);
+        }
+        return true;
+    }
+    Func_164080(owner);
+    return true;
+}
+
+// A flow entry as the contact scan sees it.
+struct CFlowEntryFx
+{
+    char      pad00[0x40];
+    CFlowCar *m_car;                    // +0x40
+    int       m_44;                     // +0x44
+    float     m_48;                     // +0x48
+    int       m_4C;                     // +0x4C
+    float     m_50;                     // +0x50
+    float     m_54;                     // +0x54
+    char      pad58[0x68 - 0x58];
+    bool      m_68;                     // +0x68
+    char      pad69[0x70 - 0x69];
+};
+
+// The contact table as the scan sees it: a leading dword, then the SFxContact fields (the table symbol sits at +4).
+struct SFxContactV { int m_stamp; SFxEnt *e[2]; bool active; char pad[0x30 - 0x0D]; };
+
+static inline bool IsFlowFxKind(unsigned char t)
+{
+    return t == 0 || t == 1 || t == 2 || t == 4;
+}
+
+// FUNCTION: 0x001643b0 (NONMATCHING: same code, but the original anchors the contact pointer on e[0] (mov ecx,g_fxContacts; [ecx],[ecx+4],[ecx+8],[ecx-4]) and keeps the first kind flag in DL; ours anchors on e[1] ([edx-4]..) with CL; tried: index loop, pointer count-down loop, tail-field view, struct view with leading stamp dword at table-4)
+// For every active contact between two flow-kind objects, resets the entries whose car is one of the
+// pair and stamps them with the contact's leading dword (this=EDI).
+void CFlowRecord::ApplyContacts()
+{
+    if (g_fxContactCount <= 0)
+        return;
+    SFxContact *c = g_fxContacts;
+    for (int n = g_fxContactCount; n; n--, c++) {
+        bool a = IsFlowFxKind(c->e[0]->type);
+        bool b = IsFlowFxKind(c->e[1]->type);
+        if (c->active && a && b) {
+            CFlowEntryFx *e = (CFlowEntryFx *)m_entries;
+            for (int j = 0; j < m_numEntries; j++, e++) {
+                char *car = (char *)e->m_car;
+                if (car == c->e[0]->owner || car == c->e[1]->owner) {
+                    e->m_4C = ((int *)c)[-1];
+                    e->m_48 = 0.0f;
+                    e->m_50 = 0.0f;
+                    e->m_54 = 0.0f;
+                    e->m_44 = 0;
+                    e->m_68 = true;
+                }
+            }
+        }
+    }
+}
+
+// The snapshot's fields that the shot setup reads (the shared header only declares it as raw bytes).
+struct __declspec(align(16)) CFlowSnapshotView
+{
+    char         pad00[0x84];
+    CFlowEntry  *m_84;                  // +0x84
+    char         pad88[0x90 - 0x88];
+    CVec4        m_pos;                 // +0x90
+    char         padA0[0xB0 - 0xA0];
+    float        m_fov;                 // +0xB0
+    char         padB4[0xC8 - 0xB4];
+    int          m_c8;                  // +0xC8
+};
+
+// The car's key context holder (+0x204 -> +0x30).
+struct CFlowKeyLive
+{
+    char pad00[0x30];
+    char m_ctx[1];                      // +0x30 (a CKeyCtx)
+};
+struct CFlowKeyCar
+{
+    char          pad00[0x204];
+    CFlowKeyLive *m_live;               // +0x204
+};
+
+// FUNCTION: 0x00165750 (NONMATCHING: frame, Select, NormaliseLook, the 1666A0 call and the 13-dword setup call match; the original loads the key ctx via mov eax,[eax+0x204]/lea esi,[eax+0x30] (ours loads straight into ESI + add) and schedules the idx/x74/ok pushes and the pos copy/fov load differently (same scheduling issue as 0x1654F0); tried: ok as out-flag local, pos as out local, x74 inline vs local, typed key view)
+// Frames the entry's car for the replay camera (this=EDI the snapshot, part and entry on the stack, ret 8).
+void CFlowSnapshot::Build(CFlowPartState *part, CFlowLeaf *leaf)
+{
+    CONV_STACK(part);
+    CONV_STACK(leaf);
+    CFlowEntry *entry = (CFlowEntry *)leaf;
+    CFlowSnapshotView *snap = (CFlowSnapshotView *)this;
+    CVec4 pos;
+    CFlowShotCtl ctl;
+    bool ok;
+    ((CCamCtl *)&ctl)->Select((CShotSubject *)entry->m_car);
+    CMatrix look;
+    look = ctl.m_look;
+    NormaliseLook(&look);
+    part->Func_1666A0(this, &ok, entry, 0, true);
+    CKeyCtx *kc = (CKeyCtx *)&((CFlowKeyCar *)entry->m_car)->m_live->m_ctx;
+    ok = part->Func_166C90(kc);
+    pos = snap->m_pos;
+    FlowShotSetup(2, &pos, snap->m_fov, (CMatrix *)this, 4, snap->m_84, 5.5f, 14.0f, 75.0f, 6.0f, &ctl, &look,
+                  *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74), part->m_28, ok, 0);
+}
+
+// FUNCTION: 0x00165840 (NONMATCHING: same scheduling/ESI-lea differences as 0x165750; tried: same list)
+// Like Build, but starts the camera (mode 0, flag clear) and marks the snapshot as state 2.
+void CFlowSnapshot::Build2(CFlowPartState *part, CFlowLeaf *leaf)
+{
+    CONV_STACK(part);
+    CONV_STACK(leaf);
+    CFlowEntry *entry = (CFlowEntry *)leaf;
+    CFlowSnapshotView *snap = (CFlowSnapshotView *)this;
+    CVec4 pos;
+    CFlowShotCtl ctl;
+    bool ok;
+    ((CCamCtl *)&ctl)->Select((CShotSubject *)entry->m_car);
+    CMatrix look;
+    look = ctl.m_look;
+    NormaliseLook(&look);
+    part->Func_1666A0(this, &ok, entry, 0, false);
+    CKeyCtx *kc = (CKeyCtx *)&((CFlowKeyCar *)entry->m_car)->m_live->m_ctx;
+    ok = part->Func_166C90(kc);
+    pos = snap->m_pos;
+    FlowShotSetup(0, &pos, snap->m_fov, (CMatrix *)this, 4, snap->m_84, 5.5f, 14.0f, 75.0f, 6.0f, &ctl, &look,
+                  *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74), part->m_28, ok, 0);
+    snap->m_c8 = 2;
+}
+
+// FUNCTION: 0x001666a0 (NONMATCHING: identical code except this lands in ESI (original EDI) and the A block (2.5/8/60) is laid out right after the compare chain in the original, after the B block in ours; tried: A-first if, nested if, else-if with state<3 && (replay||!flag))
+// Picks the distance triple for the part's state (close-ups while the flow is in an early state or
+// the replay is showing, wide otherwise) and forwards to Func_166790 (this=EAX, five stack args).
+void CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b)
+{
+    CONV_STACK(snap);
+    CONV_STACK(ctl);
+    CONV_STACK(e);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    float f1, f2, f3;
+    int state = FLOWREC_INT(m_record, 0x1038);
+    if (m_30 || state > 5) {
+        f1 = 4.5f;
+        f2 = 14.0f;
+        f3 = 45.0f;
+    } else if (state < 3 && (g_race.IsShowingReplay() || !FLOWREC_BYTE(m_record, 0x1048))) {
+        f1 = 1.5f;
+        f2 = 6.0f;
+        f3 = 60.0f;
+    } else {
+        f1 = 2.5f;
+        f2 = 8.0f;
+        f3 = 60.0f;
+    }
+    Func_166790(e, snap, ctl, f1, f2, f3, a, b);
 }

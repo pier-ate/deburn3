@@ -14,10 +14,11 @@ volatile CgsID g_mpTrack;
 
 CAudioStreamPool g_audioStreamPool;
 CRandom g_rand4A1BE0;
+const char *g_bankDjWww, *g_bankDjGen;
 const char *g_bankDir, *g_bankExt, *g_bankRegion[3], *g_bankLanguage[9];
 int g_language;
 void *volatile harness_escape_mp[] = {&g_audioStreamPool, &g_rand4A1BE0, &g_bankDir, &g_bankExt,
-    &g_bankRegion, &g_bankLanguage, &g_language};
+    &g_bankRegion, &g_bankLanguage, &g_language, &g_bankDjWww, &g_bankDjGen};
 
 // 0x1CB210: this=ECX, returns AL (a jump-table leaf).
 bool CSoundHandle::IsActive() { bool r = ((char *)this)[0x2e] != 0; g_mpFp(); return r; }
@@ -212,3 +213,13 @@ void *volatile harness_escape_sfx[] = {&g_sfxScaleA, &g_sfxScaleB, &g_sfxScaleC,
 
 // 0x155720: this=EAX.
 void CMusicStream::Init() { g_mpSink = m_state; g_mpFp(); }
+
+// 0x1CD9F0: this=EAX, params on the stack, ret 4.
+CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
+{
+    CONV_STACK(params);
+    g_mpEscape = params;
+    g_mpSink = m_pad[0];
+    g_mpFp();
+    return (CVoice *)params->m_sound;
+}

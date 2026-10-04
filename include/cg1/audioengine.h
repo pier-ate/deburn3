@@ -201,7 +201,7 @@ struct CListenerRef
     void SetUp(const CVec3f *up);                                   // 0x001CA080 (this=ECX, up=EAX)
     void SetFront(const CVec3f *front);                             // 0x001CA130 (this=ECX, front=EAX)
 };
-CListenerRef *FindListener(const float *pos, int id);               // pos=ECX, id=EDX
+CListenerRef * __fastcall FindListener(const float *pos, int id);   // 0x001CA270 pos=ECX, id=EDX (the listener set pointer)
 void __stdcall StartVoice(CVoice *voice, const CSoundParams *params);   // ret 8
 
 // 0x1CD8D0 CSoundPlayer::Play's body, as the game's single function (params=EDI, player=ESI).
@@ -243,5 +243,17 @@ struct SRwVoiceQuery  { int voice; int index; int zero; };
 extern "C" void RwStreamQuery(int handle, SRwStreamQuery *q);        // 0x001F94A0 (outside LTCG)
 extern "C" void RwStreamGetVoice(int handle, SRwVoiceQuery *q);      // 0x001F9670 (outside LTCG)
 extern "C" void RwVoiceSetChannelLevel(void *voice, int channel, float level);   // 0x001F5A10 (outside LTCG)
+
+// ---- p96_aud additions (names are placeholders) ----
+struct SRwVoiceLevel { int index; float level; };
+struct SRwStreamRequest { SRwStreamQuery *query; int one; };
+extern "C" void RwStreamSetVoiceLevel(int handle, SRwVoiceLevel *q);   // 0x001F9410 (outside LTCG)
+extern "C" void RwStreamSetVolume(int handle, float volume);           // 0x001F9460 (outside LTCG)
+extern "C" void RwStreamRequest(int handle, SRwStreamRequest *r);      // 0x001F9170 (outside LTCG)
+extern "C" int  Rw20C280(int voice);                                   // 0x0020C280 (outside LTCG)
+extern "C" int  Rw1FA7D0(int dst, int size);                           // 0x001FA7D0 (outside LTCG)
+struct SStreamGroupLevel { float master; float volume; };
+extern SStreamGroupLevel g_streamGroupLevels[];                        // 0x004A1BE8 (volume overlaps g_streamGroupVolumes[].m_volume)
+extern float g_streamBaseVolume;                                       // 0x004A1EEC (stream volume when flag 0x10 of +0x18D is clear)
 
 #endif

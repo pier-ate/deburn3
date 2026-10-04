@@ -26,7 +26,7 @@ void RwVoiceSetChannelLevel(void *v, int ch, float l) { g_esc = v; g_sink = ch; 
 void RwVoiceSetMixFlag(void *h, int f) { g_esc = h; g_sink = f; g_fp(); }
 }
 PIN_FUNC(RwVoiceSetChannelLevel); PIN_FUNC(RwVoiceSetMixFlag);
-extern "C" void RwStreamQuery(int h, SRwStreamQuery *q) { g_esc = q; g_sink = h; g_fp(); q->count = g_sink; }
+extern "C" void RwStreamQuery(int h, SRwStreamQuery *q) { g_esc = q; g_sink = h; g_fp(); q->count = g_sink; q->pad08 = g_sink + 1; }
 extern "C" void RwStreamGetVoice(int h, SRwVoiceQuery *q) { g_esc = q; g_sink = h; g_fp(); q->voice = g_sink; }
 PIN_FUNC(RwStreamQuery); PIN_FUNC(RwStreamGetVoice);
 PIN_FUNC(RwSoundStop); PIN_FUNC(RwSoundSetCallback); PIN_FUNC(RwSoundStopHandle);
@@ -43,15 +43,18 @@ extern "C" void RwStreamCmd_1F9310(int handle, int arg) { g_cs5 = handle + arg; 
 extern "C" void RwStreamSetState(int handle, int state) { g_cs6 = handle - state; g_fp(); g_cs6 = 5; }
 PIN_FUNC(RwStreamCmd_1F9310);
 PIN_FUNC(RwStreamSetState);
-// 0x1CBA60: this=ESI (used twice after calls, never written).
-void CStreamVoice::Func_1CBA60()
-{
-    g_cs3 = (int)pad000[1];
-    g_fp();
-    g_cs3 = handle - state;
-    g_fp();
-    g_cs3 = m_196 - m_195;
-}
+// 0x1CA270 FindListener is pinned: the game's convention is pos=ECX, set=EDX (a free LTCG function gets EAX/ECX).
+PIN_FUNC(FindListener);
+// p96_aud: out-of-LTCG stream calls (0x1CBA60 / 0x1CBBC0 now live in src).
+float g_streamBaseVolume = 1.0f;
+SStreamGroupVolume g_streamGroupVolumes[4];
+SStreamGroupLevel g_streamGroupLevels[4];
+extern "C" void RwStreamSetVoiceLevel(int h, SRwVoiceLevel *q) { g_cs3 = h; g_esc = q; g_fp(); }
+extern "C" void RwStreamSetVolume(int h, float v) { g_cs3 = h; g_cs3 = (int)v; g_fp(); }
+extern "C" void RwStreamRequest(int h, SRwStreamRequest *r) { g_cs3 = h; g_esc = r; g_esc = r->query; g_fp(); }
+extern "C" int Rw20C280(int v) { g_cs3 = v; g_fp(); return g_cs3; }
+extern "C" int Rw1FA7D0(int a, int b) { g_cs3 = a; g_cs3 = b; g_fp(); return g_cs3; }
+PIN_FUNC(RwStreamSetVoiceLevel); PIN_FUNC(RwStreamSetVolume); PIN_FUNC(RwStreamRequest); PIN_FUNC(Rw20C280); PIN_FUNC(Rw1FA7D0);
 // 0x1CCED0 / 0x1CB2D0: obj=ESI (used twice after the call, never written).
 void PoolVoiceUpdate(CPoolVoice *v) { g_cs1 = v->m_flags; g_fp(); g_cs1 = v->m_flags; g_cs1 = v->m_pad00[1]; }
 void PoolStreamUpdate(CPoolStream *s) { g_cs2 = s->m_pad[3]; g_fp(); g_cs2 = s->m_pad[2]; g_cs2 = s->m_pad[5]; }
@@ -307,20 +310,14 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 46: g_bank.Func_1C9900(); return 0;
     case 47: return (int)((CFeVoicePool *)&g_vpool)->Acquire(c != 0);   // 0x15002 (this=ECX)
     case 45: g_vpool.Release((CStreamVoice *)out); return 0;   // 0x1546D (this=EAX, voice pushed)
+    case 48: g_voice2.Func_1CBA60(); return 0;
+    case 49: ((CStreamVoice *)g_mgr)->Func_1CBBC0(a, b); return 0;   // 0x1CB7BA (this=ESI, remaining=EAX, value pushed)
+    case 50: return (int)FindListener(&f, (int)out);
     case 18: { char buf[256]; MakeSoundPath("g_crsh04", "sound\\", ".awd", buf, 2); return buf[0]; }
     }
     return 0;
 }
 
-// 0x1CA270: pos=ECX (shift count), id=EDX, returns the listener (the caller reads +8 -> +0x30).
-static void __fastcall ListenerSink(int a, int b) { g_sink = a + b; g_fp(); }
-PIN_FUNC(ListenerSink);
-CListenerRef *FindListener(const float *pos, int id)
-{
-    g_sink <<= (int)pos;
-    ListenerSink(g_sink, id);
-    return (CListenerRef *)g_esc;
-}
 // 0x1CC910: voice and params on the stack, ret 8.
 void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
 {

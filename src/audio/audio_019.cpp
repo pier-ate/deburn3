@@ -6,6 +6,8 @@
 #include "audio/dspfilter.h"
 #include "camera/enginedsp.h"
 #include "audio/soundmgr.h"
+#include "audio/sound3d.h"
+#include "core/vec4.h"
 
 // FUNCTION: 0x001526a0
 void CEngineDsp::Init(void *effects)
@@ -54,4 +56,27 @@ void CDspFilter::SetParam(int id, float value)
         }
         break;
     }
+}
+
+// FUNCTION: 0x00152720
+// Moves the position of both filter handles of this player to the slot car's position.
+void CEngineDsp::Func_152720()
+{
+    char *self = (char *)this;
+    struct SCarMatrix { char pad[0x30]; CVec4 trans; };
+    struct SCar { char pad[0x204]; SCarMatrix *matrix; };
+    SCar *car = (SCar *)g_slotCars[*(int *)(self + 0x1A4)].car;
+    CVec4 pos = car->matrix->trans;
+    CVec3f p0;
+    p0.x = pos.x;
+    p0.y = pos.y;
+    p0.z = pos.z;
+    RwDspSetPosition(*(int *)(self + 0x11C), &p0);
+    RwDspSetValue(*(int *)(self + 0x11C), *(int *)(self + 0xF0));
+    CVec3f p1;
+    p1.x = pos.x;
+    p1.y = pos.y;
+    p1.z = pos.z;
+    RwDspSetPosition(*(int *)(self + 0x190), &p1);
+    RwDspSetValue(*(int *)(self + 0x190), *(int *)(self + 0x164));
 }

@@ -1148,3 +1148,72 @@ void CSoundPlayer::StopAll()
         v->flags &= 1;
     }
 }
+
+// FUNCTION: 0x001ca270 ?FindListener@@YIPAUCListenerRef@@PBMH@Z (NONMATCHING body only, with the pinned __fastcall convention the register set matches: ours keeps pos in XMM4-6 (game XMM3-5) and compares [edx+8] in memory instead of a loaded count; tried: locals for pos, best/other, count local, member, plain free function)
+// Picks the listener nearest to pos from the set (listener set at g_soundMgr+0x520; id is that pointer).
+CListenerRef * __fastcall FindListener(const float *pos, int id)
+{
+    float px = pos[0], py = pos[1], pz = pos[2];
+    CListenerSet *set = (CListenerSet *)id;
+    CListenerRef *best = (CListenerRef *)set->m_listeners[0];
+    unsigned count = set->m_count;
+    CListenerRef *other = (CListenerRef *)set->m_listeners[1];
+    if (count > 1) {
+        CVec3f pa = best->m_data->m_pos;
+        float ax = pa.x - px, ay = pa.y - py, az = pa.z - pz;
+        float da = ax * ax + ay * ay + az * az;
+        CVec3f pb = other->m_data->m_pos;
+        float bx = pb.x - px, by = pb.y - py, bz = pb.z - pz;
+        float db = bx * bx + by * by + bz * bz;
+        if (da > db)
+            best = other;
+    }
+    return best;
+}
+
+// FUNCTION: 0x001cba60
+void CStreamVoice::Func_1CBA60()
+{
+    if (RwStreamGetState(handle) == 6 || RwStreamGetState(handle) == 5) {
+        char *self = (char *)this;
+        float base = (flags18D & 0x10) ? 1.0f : g_streamBaseVolume;
+        float groupVol = g_streamGroupLevels[m_18C].volume;
+        float master = g_streamGroupLevels[m_18C].master;
+        for (unsigned i = 0; i < *(unsigned *)(self + 0x190); i++) {
+            SRwVoiceLevel q;
+            q.index = i;
+            q.level = ((float *)(self + 0x15C))[i] * groupVol;
+            RwStreamSetVoiceLevel(handle, &q);
+        }
+        RwStreamSetVolume(handle, master * base);
+    }
+}
+
+// FUNCTION: 0x001cbbc0
+void CStreamVoice::Func_1CBBC0(unsigned remaining, int value)
+{
+    char *self = (char *)this;
+    SRwStreamQuery q;
+    struct { int value, mode, count, flag; } r;      // the request block is the query without its output
+    SRwVoiceQuery vq;
+    SRwStreamRequest req;
+    q.value = value;
+    q.mode = 3;
+    q.flag = 2;
+    RwStreamQuery(handle, &q);
+    while ((unsigned)q.pad08 <= remaining) {
+        vq.zero = 0;
+        vq.index = 0;
+        RwStreamGetVoice(handle, &vq);
+        int dst = Rw20C280(vq.voice);
+        int chunk = *(int *)(self + 0x138) / *(int *)(self + 0x13C);
+        remaining -= Rw1FA7D0(dst + 0x10, chunk - chunk % 0x24);
+    }
+    req.query = (SRwStreamQuery *)&r;
+    req.one = 1;
+    r.mode = 3;
+    r.value = value;
+    r.flag = 2;
+    r.count = remaining;
+    RwStreamRequest(handle, &req);
+}

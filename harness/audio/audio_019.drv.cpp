@@ -3,6 +3,8 @@
 #include "camera/enginedsp.h"
 #include "audio/soundmgr.h"
 #include "common/conv.h"
+#include "common/pin.h"
+#include "audio/sound3d.h"
 
 int g_soundEngineTable2[4];
 static void (*volatile g_fp)();
@@ -21,6 +23,12 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
     return t + g_si;
 }
 
+// 0x20BC00 / 0x20BCB0: RenderWare DSP calls outside LTCG (cdecl, all arguments on the stack).
+extern "C" void RwDspSetPosition(int handle, const CVec3f *pos) { g_si = handle; g_si = (int)pos->x; g_fp(); }
+extern "C" void RwDspSetValue(int handle, int value) { g_si = handle + value; g_fp(); }
+PIN_FUNC(RwDspSetPosition); PIN_FUNC(RwDspSetValue);
+CRacerSlotRec g_slotCars[4];
+
 struct CDspPair { char pad[0xB8]; CDspFilter a; char pad2[0x12C - 0xB8 - sizeof(CDspFilter)]; CDspFilter b; };
 CDspPair g_dsp[2];                      // 0x411C20 + player offset
 struct CFxParams { int pad[6]; float gainB; char pad2[4]; float values[8]; };
@@ -29,6 +37,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int player, CFxParams *p, flo
 {
     ((CEngineDsp *)&g_dsp[player])->Init(p);   // 0x135089 (this=ESI, effects=EAX)
     // 0x159250: lea esi,[ebx+0xB8]; push [edi+0x18]; mov ecx,esi; call 0x152B50 (a in XMM0)
+    ((CEngineDsp *)&g_dsp[player])->Func_152720();   // 0x13F0F2 (this=ESI)
     CDspFilter *f = &g_dsp[player].a;
     f->SetGains(gainA * 0.5f, p->gainB);
     // 0x159304: push [edi]; mov eax,ebx; call 0x152BE0 (this in ESI), ids 0..

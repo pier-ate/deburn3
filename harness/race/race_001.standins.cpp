@@ -102,20 +102,6 @@ void CFlowPartState::Func_165FA0(float dt)
     g_sink2 = k + m_24;
 }
 
-// 0x165750: this=EDI (the snapshot), part and leaf on the stack, ret 8.
-void CFlowSnapshot::Build(CFlowPartState *part, CFlowLeaf *leaf)
-{
-    CONV_STACK(part);
-    CONV_STACK(leaf);
-    int k = g_sink2;
-    g_fp();
-    g_sink2 = k + data[0] + part->m_24;
-    g_fp();
-    g_sink2 = k + data[1] + (int)leaf;
-    g_fp();
-    g_sink2 = k + data[2];
-}
-
 // 0x15B170: dst=EAX, snapshot=ECX; keeps EAX.
 void CFlowSnapshot::Apply(void *dst)
 {
@@ -191,19 +177,20 @@ void __stdcall NormaliseLook(CMatrix *m)
     g_fp();
 }
 
+static void __fastcall FSinkFS(int a, int b) { g_sink2 = a; g_sink2 = b; }
+static void (__fastcall *volatile g_fsinkFS)(int, int) = FSinkFS;
 // 0x159E80: ECX = 1, EDX = position, XMM0 = fov, the other 13 dwords on the stack, ret 0x34.
 struct CFlowShotCtl;
 void __fastcall FlowShotSetup(int one, const CVec4 *pos, float fov, CMatrix *out, int six, CFlowEntry *e,
                               float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
-                              int x74, int idx, int one1, int one2)
+                              int x74, int idx, bool one1, int one2)
 {
     ALIGN_NEED();
     CONV_STACK(out); CONV_STACK(six); CONV_STACK(e); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
     CONV_STACK(ctl); CONV_STACK(look); CONV_STACK(x74); CONV_STACK(idx); CONV_STACK(one1); CONV_STACK(one2);
-    g_sink2 <<= one;
-    g_sink2 = (int)pos;
     g_fsink = fov;
     g_fsinkA = fov + 1.0f;
+    g_fsinkFS(one, (int)pos);
     g_fp();
 }
 
@@ -216,3 +203,15 @@ CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned 
     return (CKeyHandle *)ctx;
 }
 PIN_FUNC(KeyLookup);
+
+// 0x166790: this=EDI, entry=EAX, seven stack args, ret 0x1C.
+void CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *ctl, float f1, float f2, float f3, int a, bool b)
+{
+    CONV_STACK(snap); CONV_STACK(ctl); CONV_STACK(f1); CONV_STACK(f2); CONV_STACK(f3); CONV_STACK(a); CONV_STACK(b);
+    g_sink2 = (int)e;
+    g_fp();
+    g_sink2 = m_24;
+    g_fp();
+    g_fsink = m_18 + f1;
+    g_sink2 = m_20;
+}

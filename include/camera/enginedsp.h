@@ -29,6 +29,7 @@ struct SDspFilterSlot
 struct CEngineDsp
 {
     void Init(void *effects);           // 0x001526A0 (this=ESI, effects=EAX): creates the two filters (p21_aud)
+    void Func_152720();                 // 0x00152720 (this=ESI): moves both players' filter handles to the slot car's position (p96_aud)
     char           pad00[0xB8];
     SDspFilterSlot m_filters[2];        // +0xB8 one per player (0x411CD8)
 };
@@ -45,6 +46,11 @@ struct SDspSettings
     float m_gainA;                      // +0x1C
     float m_params[13];                 // +0x20 SetParam ids 0..12
 };
+
+// RenderWare-side DSP calls (cdecl, outside LTCG; placeholder names, p96_aud).
+struct CVec3f;
+extern "C" void RwDspSetPosition(int handle, const CVec3f *pos);   // 0x0020BC00
+extern "C" void RwDspSetValue(int handle, int value);               // 0x0020BCB0
 
 void UpdateEngineDsp(int player, const SDspSettings *settings);    // 0x00159240 (player=EAX, settings=ECX)
 

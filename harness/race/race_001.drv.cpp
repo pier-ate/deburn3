@@ -7,6 +7,7 @@
 #include "common/align.h"
 #include "fx/fxtypes.h"
 #include "game/racers.h"
+#include "audio/sound3d.h"
 extern float g_raceFrameTime;
 
 CRaceObj g_race;                        // 0x004A71A0
@@ -38,9 +39,24 @@ float CRaceProgress::LapDistance()
     return g_lapScale;
 }
 CRaceState g_raceState;
+CRacerSlotRec g_slotCars[8];            // 0x0064B380
+SFxContact g_fxContacts[8];             // 0x00731FC4
+int g_fxContactCount;                   // 0x00734FA0
+static void (*volatile g_fpd)();
+// 0x1BF040 CSphereTree::Init: this=ECX.
+bool CSphereTree::Init()
+{
+    g_sink <<= (int)this;
+    g_fpd();
+    return true;
+}
 volatile float g_fsink3;
-int g_pickupState[10];                  // 0x0073A164
+int g_pickupState[10];
+void *volatile harness_escape2[] = { g_slotCars, g_fxContacts, &g_fxContactCount, &g_raceState };                  // 0x0073A164
 static CFlowPartState *volatile g_updPart;
+static CFlowSnapshot *volatile g_bSnap;
+static CFlowPartState *volatile g_bPart;
+static CFlowLeaf *volatile g_bLeaf;
 extern "C" __declspec(dllexport) void HarnessEntry(int which, CPlayerFlow *flow, CFlowRecord *rec, CFlowNode *node, CKeyCtx *ctx)
 {
     CFlowPartState *part = (CFlowPartState *)((char *)flow + 0x18);
@@ -58,6 +74,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CPlayerFlow *flow,
     case 11: g_sink = FlowScanEntries(rec, g_raceFrameTime, *(float *)ctx); break;
     case 12: g_fsink3 = FlowEntryScore((CFlowEntryS *)node, (CFlowRecordS *)rec); break;
     case 13: ((CFlowEntryShot *)node)->StartShot(part, (CMatrix *)ctx); break;
+    case 15: g_sink = rec->Begin((CFlowCar *)node); break;
+    case 16: rec->ApplyContacts(); break;
+    case 17: g_bSnap = (CFlowSnapshot *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->Build(g_bPart, g_bLeaf)); break;
+    case 18: g_bSnap = (CFlowSnapshot *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->Build2(g_bPart, g_bLeaf)); break;
     case 14: g_sink = part->Func_166C90(ctx); break;
     case 7: g_sink = (int)rec->SumWeights(node); g_sink = (int)rec->BestLeaf(node); break;
     }

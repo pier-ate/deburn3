@@ -64,6 +64,8 @@ extern const char *g_eaTraxHigh;            // 0x003EC448 "1"
 extern const char *g_eaTraxExt;             // 0x003EC44C ".xwb"
 extern const char *g_bankDir;               // 0x003EC8D8 "tracks\"
 extern const char *g_bankExt;               // 0x003EC8E8 ".xwb"
+extern const char *g_bankDjWww;             // 0x003EC8DC "djwww" (p96_aud)
+extern const char *g_bankDjGen;             // 0x003EC8E0 "djgen" (p96_aud)
 extern const char *g_bankRegion[3];         // 0x003EC8EC "DJUS" "DJEU" "DJAS"
 extern const char *g_bankLanguage[9];       // 0x003EC8F8 "E_" "E_" "J_" "G_" "F_" ...
 extern int g_language;                      // 0x0045B9BC
@@ -84,6 +86,10 @@ public:
     void PickTrackBank(int *a, char *path, int *b);
     // 0x00153500 (this=EAX): resumes playback (sets the resume request, un-pauses the stream).
     void Func_153500();
+    // 0x00154270 (this=ESI): starts the looped cue voice once the cue bank is loaded (p96_aud).
+    void Func_154270();
+    // 0x001554A0 (this on the stack, unused; a=EAX, path=ECX, b=EDX; ret 4): picks a random bank path (p96_aud).
+    void Func_1554A0(int *a, char *path, int *b);
     // 0x00154370 (this=EDI): drops the cue handle.
     void ReleaseHandle();
     // 0x00154460 (this=ESI): drops the cue's sound bank; false while the cue is still busy.

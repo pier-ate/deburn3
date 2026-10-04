@@ -11,3 +11,10 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
     g_c8dspfp();
     return index + id + idArg + (int)effects;
 }
+
+// audio_019.cpp's 0x152720 (p96_aud) calls these; camera_008 never calls it.
+#include "common/pin.h"
+extern "C" void RwDspSetPosition(int handle, const CVec3f *pos) { g_c8dspfp(); (void)handle; (void)pos; }
+extern "C" void RwDspSetValue(int handle, int value) { g_c8dspfp(); (void)handle; (void)value; }
+PIN_FUNC(RwDspSetPosition); PIN_FUNC(RwDspSetValue);
+CRacerSlotRec g_slotCars[8];

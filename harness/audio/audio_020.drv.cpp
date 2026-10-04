@@ -58,6 +58,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID tra
     p->Func_1537C0(g_path[5]);          // 0x153615 (this=EDI, song=EAX)
     if (p->Func_1543B0())               // 0x153C25 (this=ESI)
         r++;
+    p->Func_154270();                   // 0x15485B (this=ESI)
+    p->Func_1554A0((int *)&g_path[8], g_path, (int *)&g_path[4]);   // 0x154CE9 (a=EAX, path=ECX, b=EDX, this pushed)
     ShuffleBytes(r, (unsigned char *)g_path);
     return r;
 }
