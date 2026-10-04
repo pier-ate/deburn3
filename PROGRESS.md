@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Overnight batch rotation** (Sonnet, 6 fresh functions each; audio, cg1, ai and race favoured, game paused).
+- **Small frontend batches p122/p123 and onwards** (Sonnet, 8 functions ≤0x100). Game and physics are paused.
 - **Permuter batch 9** (`--all-nonmatching --jobs 10 --time-per 150`, log `build/permuter/batch9.log`).
 
 ## Next
@@ -172,6 +172,12 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Small frontend batches (8 functions ≤0x100 each), p118–p121: 25 of 32.**
+  - p118: 7/8.
+  - p119: 5/8.
+  - p120: 7/8 (loadscreen 13/14, C_vt_003AB4E0 15/15).
+  - p121: 6/8 (loadscreen 18/19).
+  - Recurring near-miss, an open question: the game recomputes `(type+1)%5` with idiv where we constant-fold it (0xCE200, 0xCE250). The value probably isn't compile-time known in the original (a field or volatile).
 - **Overnight batches p108–p117:**
 
   | Batch | Matched | Notes |
