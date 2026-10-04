@@ -2,6 +2,8 @@
 #include "ai/aidriver.h"
 #include "game/racers.h"
 #include "common/conv.h"
+#include "vehicle/vehiclemodel.h"
+#include "vehicle/playercar.h"
 
 CRaceState g_raceState;                 // 0x0073A184
 float g_worldTime;                      // 0x0060EA20
@@ -16,7 +18,12 @@ void C_vt_003B1204::Slot3(int a) { g_fp(); g_sink = a; }
 CVec4 C_vt_003B1204::Slot5() { g_fp(); g_sink = 5; return m_19c0; }
 void C_vt_003B1204::Slot6() { g_fp(); g_sink = 2; }
 void C_vt_003B1204::Slot7() { g_fp(); g_sink = 3; }
-void C_vt_003B1204::Slot8(int a) { CONV_STACK(a); g_fp(); g_sink = a + 4; }
+// 0x18E6B0: this=ECX, one stack arg, ret 4 (called non-virtually from Slot8).
+void C_vt_003B11C8::Slot8(bool restart) { CONV_STACK(restart); g_fp(); g_sink = restart; }
+// 0xFFBF0: src=ECX, h=EDX.
+static void __fastcall FSinkMM(int a, int b) { g_sink = a; g_sink = b; }
+static void (__fastcall *volatile g_fsinkMM)(int, int) = FSinkMM;
+void SetMasterMatrix(const SMat4 *src, SMatHolder *h) { g_fsinkMM((int)src, (int)h); g_fp(); }
 
 // 0x18DD20: this=ECX, caller-pop.
 void C_vt_003B1204::Func_18DD20() { g_sink = m_2464; g_fp(); g_sink = m_2410; g_sink = m_2464; }

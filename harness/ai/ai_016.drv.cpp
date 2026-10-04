@@ -223,3 +223,36 @@ extern "C" __declspec(dllexport) void HarnessEntry16(CAIPathState *p, int v)
 {
     CAIPathReset(p, v);
 }
+
+// p88_ai call sites.
+// 0x15f0fb: lane view in ESI, node in AX, out in EDI.
+extern "C" __declspec(dllexport) void HarnessEntry17(CAILaneView *v, unsigned short i, CVec4 *out)
+{
+    bool b = AILaneRight2(i, v, out);
+    g_fp();
+    g_sink = b + v->m_00;
+    g_fsink = out->x;
+    g_fsink = out->y + (float)(int)(size_t)v;
+}
+
+// 0x15f87c: same shape, the other half.
+extern "C" __declspec(dllexport) void HarnessEntry20(CAILaneView *v, unsigned short i, CVec4 *out)
+{
+    bool b = AILaneRight3(i, v, out);
+    g_fp();
+    g_sink = b + v->m_00;
+    g_fsink = out->x;
+    g_fsink = out->y + (float)(int)(size_t)v;
+}
+
+// 0x16d87d: this=ECX (lane view), node=EAX.
+extern "C" __declspec(dllexport) float HarnessEntry18(CAILaneView *v, unsigned short i)
+{
+    return v->SegLength(i);
+}
+
+// 0x1769e0: this=EAX, node=ESI, push &m_200 (0x178100 forwards ESI to 0x1781c0).
+extern "C" __declspec(dllexport) void HarnessEntry19(CAIPlanner *p, unsigned short node)
+{
+    p->SetAheadPoint(node, &p->m_200);
+}

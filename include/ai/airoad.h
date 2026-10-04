@@ -102,7 +102,11 @@ struct CAILaneView
 {
     int           m_00;
     CAILaneLinks *m_links;              // +0x04
+    float SegLength(unsigned short i);  // 0x1748D0 (this=ECX, i=EAX): horizontal length of link i
 };
+// 0x1744F0 / 0x174580 (ai_016): i=EAX, v=ESI, out=EDI, caller-pop; true when the link has distinct ends.
+bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out);
+bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
 bool __stdcall AILaneRight0(unsigned short i, CAILaneView *v, CVec4 *out);  // 0x174610 (v=ECX, i=EAX, out on the stack; ret 4)
 bool __stdcall AILaneRight1(unsigned short i, CAILaneView *v, CVec4 *out);  // 0x174680 (same shape, the b halves)
 

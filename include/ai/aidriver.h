@@ -17,7 +17,7 @@ public:
     virtual CVec4 Slot5();                      // 0x18DFD0 (hidden result pointer on the stack, ret 4): +0x40
     virtual void Slot6();                       // 0x18E000
     virtual void Slot7();                       // 0x171100
-    virtual void Slot8(int a);                  // 0x171650 (ret 4)
+    virtual void Slot8(bool restart);           // 0x171650 (ret 4)
 
     void Func_18DD20();                         // 0x18DD20 (vehiclemodel.cpp; this=ECX)
     static void __stdcall Func_1709F0(C_vt_003B1204 *d, bool toPoint);   // 0x1709F0 (ret 8, both on the stack)

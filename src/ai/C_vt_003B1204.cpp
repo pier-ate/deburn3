@@ -2,6 +2,8 @@
 // functions are decompiled so far. Names are placeholders.
 #include "ai/aidriver.h"
 #include "game/racers.h"
+#include "vehicle/vehiclemodel.h"
+#include "vehicle/playercar.h"
 
 // TODO(merge): CRaceState +0x16 (0x0073A19A) is inside pad15 in game/racers.h.
 static inline bool RaceState16() { return *((bool *)&g_raceState + 0x16); }
@@ -33,4 +35,23 @@ void C_vt_003B1204::Update1714C0()
         m_19a8 = false;
         Slot8(0);
     }
+}
+
+// FUNCTION: 0x00171650
+// Slot 8: restart the (shared) vehicle model; on a restart the AI also clears its steering state,
+// otherwise the car's matrix is reset (+0x10) and the car's master matrix is re-applied.
+void C_vt_003B1204::Slot8(bool restart)
+{
+    ((C_vt_003B11C8 *)this)->C_vt_003B11C8::Slot8(restart);
+    if (restart) {
+        m_19c0.v = _mm_setzero_ps();
+        m_19d0.v = _mm_setzero_ps();
+        m_planner.Reset();
+        Func_1709F0(this, RaceState16());
+        *((bool *)this + 0x245E) = true;
+        return;
+    }
+    SMat4 *m = (SMat4 *)((char *)this + 0x10);
+    m->r[3].y = -100000.0f;
+    SetMasterMatrix(m, *(SMatHolder **)((char *)this + 0x2440));
 }

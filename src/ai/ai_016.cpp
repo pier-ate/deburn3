@@ -5,6 +5,7 @@
 #include "ai/aiavoidance.h"
 #include "ai/aituning.h"
 #include "core/conv.h"
+#include "core/maths.h"
 #include "world/worldenv.h"
 
 // FUNCTION: 0x00172780
@@ -291,4 +292,99 @@ bool CAIPathReset(CAIPathState *p, int v)
         q[i + 6].v = _mm_setzero_ps();
     }
     return true;
+}
+
+// FUNCTION: 0x001744f0 (NONMATCHING ours gets an `and esp,-16` frame with out on the stack and v in ECX, original is a frameless leaf with v=ESI, out=EDI; body ops otherwise the same; tried: CVec4 locals in branches, __m128 phis, pointer select then one sub, open-coded cross, forceinline cross helper, 16-bit vs unsigned index locals, caller keeping v/out live)
+// The right-hand vector of a lane link (a flat link has equal ends, so the next link is used).
+bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out)
+{
+    const CAILaneLink *l = v->m_links->m_links + i;
+    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    bool distinct;
+    __m128 p, q;
+    unsigned a = l[0].m_a, b = l[0].m_b;
+    if (a == b) {
+        p = pts[l[1].m_a].v;
+        q = pts[l[1].m_b].v;
+        distinct = false;
+    } else {
+        p = pts[a].v;
+        q = pts[b].v;
+        distinct = true;
+    }
+    __m128 d = _mm_sub_ps(p, q);
+    __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    return distinct;
+}
+
+// FUNCTION: 0x00174580 (NONMATCHING (same as 0x1744F0, negated) ours gets an `and esp,-16` frame with out on the stack and v in ECX, original is a frameless leaf with v=ESI, out=EDI; body ops otherwise the same; tried: CVec4 locals in branches, __m128 phis, pointer select then one sub, open-coded cross, forceinline cross helper, 16-bit vs unsigned index locals, caller keeping v/out live)
+bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
+{
+    const CAILaneLink *l = v->m_links->m_links + i;
+    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    bool distinct;
+    __m128 p, q;
+    unsigned a = l[0].m_a, b = l[0].m_b;
+    if (a == b) {
+        p = pts[l[1].m_b].v;
+        q = pts[l[1].m_a].v;
+        distinct = false;
+    } else {
+        p = pts[b].v;
+        q = pts[a].v;
+        distinct = true;
+    }
+    __m128 d = _mm_sub_ps(p, q);
+    __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    return distinct;
+}
+
+// FUNCTION: 0x001748d0
+float CAILaneView::SegLength(unsigned short i)
+{
+    const CAILaneLink *l = m_links->m_links + i;
+    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    CVec4 d = Vec4Sub(pts[l->m_a], pts[l->m_b]);
+    d.y = 0.0f;
+    return d.Length();
+}
+
+#pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
+// FUNCTION: 0x001781c0
+// The point `dist` (a fraction of the link's flat length) along the planner's current link.
+void CAIPlanner::PointAlong(unsigned short node, float dist, CVec4 *out)
+{
+    const CAILaneLink *l = (*(CAILaneView **)((char *)this + 0x1D4))->m_links->m_links + node;
+    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    CVec4 a;
+    a.v = pts[l->m_a].v;
+    CVec4 d;
+    d.v = _mm_sub_ps(pts[l->m_b].v, a.v);
+    d.Normalise();
+    float s = (*(CAILaneView *volatile *)((char *)this + 0x1D4))->SegLength(node) * dist;
+    CVec4 t;
+    t.v = _mm_mul_ps(d.v, _mm_load1_ps(&s));
+    out->v = _mm_add_ps(t.v, a.v);
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x00178100
+void CAIPlanner::SetAheadPoint(unsigned short node, CVec4 *out)
+{
+    float lo = 0.4f;
+    *(unsigned char *)&m_260[1] = 0xFF;
+    *(unsigned short *)&m_264[1] = 0xFFFF;
+    m_26c[1] = 16;
+    float d = MaxF(DistanceToCarSegFwd(), lo);
+    float hi = 0.6f;
+    d = MinF(d, hi);
+    PointAlong(node, d, out);
 }

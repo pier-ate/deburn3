@@ -128,6 +128,8 @@ struct __declspec(align(16)) CAIPlanner
     void UpdateDriftFlag();             // 0x1787D0 (ai_016; this=EAX) sets the byte at +0x212
     float DistanceToCarSeg();           // 0x1782B0 (ai_016; this=ECX)
     float DistanceToCarSegFwd();        // 0x178250 (ai_016; this=EAX)
+    void PointAlong(unsigned short node, float dist, CVec4 *out);   // 0x1781C0 (ai_016; this=EDI, node=ESI, ret 8)
+    void SetAheadPoint(unsigned short node, CVec4 *out);            // 0x178100 (ai_016; this=EAX, node=ESI, ret 4)
 };
 typedef char CheckSize_CAIPlanner[sizeof(CAIPlanner) == 0x7A0 ? 1 : -1];
 
