@@ -3,12 +3,16 @@
 #include "audio/trackaudio.h"
 #include "audio/ambientaudio.h"
 #include "common/conv.h"
+#include "common/pin.h"
+#include "common/align.h"
 #include "gamemodes/carparts.h"
 
 static void (*volatile g_fp2)();
 CTrackAudio g_trackAudio;                   // 0x0040F270
 void *g_ambientBank;                        // 0x0040FAF0
 int g_partSlotTable[8];                     // 0x003EBFAC
+int g_partPairTable[8];                     // 0x003EBF8C
+PIN_FUNC(Func_1293D0);
 void *volatile harness_escape[] = {&g_trackAudio};
 volatile int g_sinkI;
 CVec4 g_sinkV;
@@ -40,8 +44,22 @@ static __declspec(noinline) void CallP72(CPartFx *fx, int part, CVec4 *dir, floa
     g_p72m = RotateAbout(ma, dir, mb);              // 0x12db24
 }
 
+CVec4 g_hullOut;
+static __declspec(noinline) void CallHull(CPartHull *h, int a, int b, int c, int d)
+{
+    if (h->Func_1280C0(c, d, b, a))             // 0x128331: mov ecx,4; mov edx,8; push 6; push ebx
+        g_sinkI++;
+}
+static __declspec(noinline) void CallPairs(CPartFx *fx, CPartDyn *dyn, int part)
+{
+    fx->Func_12E3A0(part);                  // 0x12ea96: mov ebx,edi (this); esi = part
+    dyn->Func_12F820();                     // 0x12ba7: this=EDI
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n, CPartDyn *dyn, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
 {
+    CallHull((CPartHull *)fx, id, part, n, sel);
+    CallPairs(fx, dyn, part);
     CallDyn(dyn, t, bounds, pa, pb, pc);
     CallP72(fx, part, pa, t, bounds, (CMatrix *)pb, (CMatrix *)pc);
     fx->MarkPart(id);                       // 0x129f97: esi = this, edi = id, both reused after
@@ -63,3 +81,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
         }
     }
 }
+// HARNESS-LINK: /d2:-inlT60

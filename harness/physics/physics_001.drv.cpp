@@ -1,15 +1,42 @@
 // Harness driver for src/physics/physics_001.cpp.
 #include "core/defs.h"
 #include "vehicle/carentity.h"
+#include "traffic/carview.h"
+#include "core/conv.h"
 
 CgsID g_trafficCarIds[254];             // 0x00647B70
 CgsID CarOwnerId(const CCarEntity *car);
 volatile CgsID g_sink;
 
-// 0x127137: mov ecx,esi; call (result tested as a 64-bit value)
-extern "C" __declspec(dllexport) void HarnessEntry(CCarEntity *car)
+static void (*volatile g_fp)();
+static int g_sinkI;
+// 0x12FA40: damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C.
+void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+                                CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
+                                float dist, int one2)
 {
+    CONV_STACK(block); CONV_STACK(car); CONV_STACK(def); CONV_STACK(owner); CONV_STACK(two);
+    CONV_STACK(one); CONV_STACK(pos); CONV_STACK(dir); CONV_STACK(dist); CONV_STACK(one2);
+    g_sinkI <<= c;
+    g_sink = (CgsID)damage;
+    g_fp();
+}
+
+// 0x120859 / 0x127180: this=ESI, a=EAX, dir and dist on the stack; the callers realign the stack.
+static __declspec(noinline) void CallPiece(CCarView *car, const CVec3 *a, const CVec3 *dir, float dist)
+{
+    CVec4 v;
+    v.x = dist;
+    g_sink = (int)&v;
+    car->Func_1270D0(*a, dir, dist);
+}
+
+// 0x127137: mov ecx,esi; call (result tested as a 64-bit value)
+extern "C" __declspec(dllexport) void HarnessEntry(CCarEntity *car, const CVec3 *a, const CVec3 *dir, float dist)
+{
+    CallPiece((CCarView *)car, a, dir, dist);
     CgsID id = CarOwnerId(car);
     if (id != 0)
         g_sink = id;
 }
+// HARNESS-LINK: /d2:-inlT65

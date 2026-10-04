@@ -124,4 +124,20 @@ void FxSoundSub(char *snd, SFxCrashCar *car);
 // 0x180520 (fx=EAX, car=ESI): per-car crash effects update.
 void FxCrashUpdate(CCoronaFx *fx, SFxCrashCar *car);
 
+// ---- added by p74_phys ----
+struct CRacer;
+// The car record as 0x17E7F0 sees it: the placement matrix at +0x70, the matrix pointer at +0x204, the racer at +0x1580.
+struct SFxPlaceCar
+{
+    char     pad000[0x70];
+    CMatrix  m_70;                      // +0x70
+    char     pad0B0[0x204 - 0xB0];
+    CMatrix *m_matrix;                  // +0x204
+    char     pad208[0x1580 - 0x208];
+    CRacer  *m_racer;                   // +0x1580
+};
+// 0x17E7F0 (car=EDI, pos=ESI, return slot on the stack, caller-pop): pos, moved one unit back along the
+// car's matrix row 2 when the player's flow has flag 0x20 and pos lies in front of the car (z > 0).
+CVec4 FxPlacePos(SFxPlaceCar *car, const CVec4 *pos);
+
 #endif

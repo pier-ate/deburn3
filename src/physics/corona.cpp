@@ -8,10 +8,25 @@
 #include "audio/trackaudio.h"
 #include "vehicle/playercar.h"
 #include "audio/soundmgr.h"
+#include "game/racers.h"
+#include "race/playerflow.h"
+#include "core/matrix.h"
 
-// 0x17E490 (EAX = return slot, EDX = placement): a direction derived from a placement; the
-// callers need it as a vector. Not yet decompiled.
+// 0x17E490 (EAX = return slot, EDX = placement): the third column of the placement's rotation,
+// from the quaternion scaled by sqrt(2).
 CVec4 PlacementDirection(const CQuatPos &q);
+
+// FUNCTION: 0x0017e490 PlacementDirection (NONMATCHING z/w loaded into xmm0/xmm3 swapped (game: w=xmm0, reloads w from memory for r.w) and scheduling differs; tried: operand order, z*x first, r.z first, locals x/y/z/w, int copy of w, w rescaled)
+CVec4 PlacementDirection(const CQuatPos &qp)
+{
+    CVec4 q = qp.rot * 1.4142135f;
+    CVec4 r;
+    r.x = q.w * q.y + q.z * q.x;
+    r.y = q.y * q.z - q.w * q.x;
+    r.z = 1.0f - q.x * q.x - q.y * q.y;
+    r.w = q.w;
+    return r;
+}
 
 // FUNCTION: 0x00188720
 // Arms a timer record on first use: value 0, state 2, limit 0.8.
@@ -164,3 +179,19 @@ void SFxHitCar::HitSound(int type, int arg)
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 char g_fxTable60DFD0;                                    // 0x0060dfd0
 // ==== end datadefs ====
+
+// FUNCTION: 0x0017e7f0
+CVec4 FxPlacePos(SFxPlaceCar *car, const CVec4 *pos)
+{
+    if (g_playerFlows[car->m_racer->progress.playerIndex].m_flags & 0x20) {
+        CVec4 local;
+        local = TransformPoint(car->m_70, *pos);
+        if (local.z > 0.0f) {
+            float s = -1.0f;
+            CVec4 r;
+            r.v = _mm_add_ps(pos->v, (car->m_matrix->row[2] * s).v);
+            return r;
+        }
+    }
+    return *pos;
+}

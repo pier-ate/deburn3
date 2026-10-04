@@ -112,3 +112,23 @@ void CPartFx::SetPartMatrix(int part, const CMatrix *m)
     g_fp();
     m_pose = (SPartPose *)g_p2b;
 }
+
+// ---- p74_phys ----
+#include "common/align.h"
+// 0x1293D0: part=EDX (ECX unused), fx and v on the stack, ret 8; realigns the stack.
+void __fastcall Func_1293D0(int, int part, CPartFx *fx, const CVec4 *v)
+{
+    CONV_STACK(fx); CONV_STACK(v);
+    ALIGN_NEED();
+    g_p2a = part;
+    g_fp();
+    g_p2b = (int)fx + (int)v->x;
+}
+// 0x12E4D0: this=EAX, no stack arguments; realigns the stack.
+void CPartDyn::Func_12E4D0()
+{
+    ALIGN_NEED();
+    g_p2a = (int)m_owner;
+    g_fp();
+    g_p2b = (int)m_pose;
+}

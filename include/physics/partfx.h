@@ -65,6 +65,25 @@ struct CPartFx
     void  Func_129D00(int type, float duration, float intensity);
     // 0x12A210 (this=EAX, ret 0xC; added by p47_hot, not yet decompiled).
     void  Func_12A210(float intensity, float duration, int flag);
+    // ---- added by p74_phys ----
+    // 0x12E3A0 (this=EBX, part=ESI, caller-pop): projects the paired part's position off the part's
+    // normalised +0x1C0.. row 0 and hands the result to 0x1293D0.
+    void  Func_12E3A0(int part);
+};
+
+extern int g_partPairTable[];           // 0x003EBF8C (part -> paired part)
+
+// 0x1293D0 (part=EDX, ECX unused, fx and v on the stack, ret 8; not yet decompiled).
+void __fastcall Func_1293D0(int unused, int part, CPartFx *fx, const CVec4 *v);
+
+// 0x1280C0 (this=EDI, a=ECX, b=EDX, c and d on the stack, ret 8): view of an object whose +4 holds
+// a block with the point array at +8.
+struct SPointArray { char pad00[8]; CVec4 *pts; };
+struct CPartHull
+{
+    char          pad00[4];
+    SPointArray  *m_arr;                // +0x04
+    bool Func_1280C0(int c, int d, int b, int a);   // register params declared last (ECX = a, EDX = b)
 };
 
 // 0x14ECB0 is CTrackAudio::Func_14ECB0 (audio/trackaudio.h): this=EAX, pos=EBX, t=XMM0.
@@ -101,6 +120,9 @@ struct CPartDyn
     bool          Func_12E450();                                        // 0x12E450 (this=ESI)
     void          Func_12C5F0();                                        // 0x12C5F0 (this=ESI)
     unsigned char Func_12C3F0(const CVec4 *v);                          // this=EAX, ret 4 (not yet decompiled)
+    // ---- added by p74_phys ----
+    void          Func_12F820();                                        // 0x12F820 (this=EDI)
+    void          Func_12E4D0();                                        // 0x12E4D0 (this=EAX; not yet decompiled)
 };
 
 // 0x12F9B0 (dir=EDI, hits=ESI, pos and t on the stack, ret 8): free function, as `this` would not take ESI.

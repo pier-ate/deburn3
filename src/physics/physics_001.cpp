@@ -4,6 +4,8 @@
 #include "core/defs.h"
 #include "vehicle/carentity.h"
 #include "game/racers.h"
+#include "traffic/carview.h"
+#include "core/matrix.h"
 
 // Traffic vehicles' ids, by traffic index (CCarEntity +0x242A). TODO(merge): CCarEntity field.
 extern CgsID g_trafficCarIds[];         // 0x00647B70
@@ -19,4 +21,28 @@ CgsID CarOwnerId(const CCarEntity *car)
     if (control == 1 || control == 2 || control == 3)
         return *(const CgsID *)&car->m_racer->progress.snapA;
     return 0;
+}
+
+// 0x12FA40 (physics_002.cpp; damage=EAX, c=ECX, the rest on the stack, ret 0x2C): spawns one piece.
+void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+                                CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
+                                float dist, int one2);
+
+// FUNCTION: 0x001270d0 (NONMATCHING frame 0x4c vs 0x3c: the game shares the TransformPoint/Direction return slot with d (F+0x20) and loads *a first; we use a separate slot and load a after lo/hi; also damage lands in ECX not EDI; tried: copy-construct vs assign, __m128 frac, d/pos declaration orders, d reused as the point temp, inlT65)
+// Spawns one debris piece at a point of the car given as fractions (a) between its two corner
+// points (+0x1D0 / +0x1E0), moving along dir, both taken to world space by the car's matrix.
+void CCarView::Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist)
+{
+    __m128 frac = ((const CVec4 *)&a)->v;
+    CVec4 *lo = (CVec4 *)((char *)this + 0x1E0);    // TODO(merge): CCarView fields
+    CVec4 *hi = (CVec4 *)((char *)this + 0x1D0);
+    CVec4 local;
+    local.v = _mm_add_ps(lo->v, _mm_mul_ps(frac, _mm_sub_ps(hi->v, lo->v)));
+    CVec4 d;
+    CVec4 pos;
+    pos = TransformPoint(*m_matrix, local);
+    d = TransformDirection(*m_matrix, *(const CVec4 *)dir);
+    CgsID owner = CarOwnerId((const CCarEntity *)this);
+    if (owner != 0)
+        SpawnDebrisPiece(m_damage, 0xC, (char *)m_damage + 0x300, this, m_def, owner, 2, 1, &pos, &d, dist, 1);
 }

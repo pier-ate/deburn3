@@ -7,6 +7,8 @@
 #include "audio/trackaudio.h"
 #include "audio/ambientaudio.h"
 #include "gamemodes/carparts.h"
+#include "core/maths.h"
+#include "debug/entitymgr.h"
 
 // Index of the part with the given type id, or -1.
 static inline int FindPartId(const SPartModel *m, int id)
@@ -16,6 +18,22 @@ static inline int FindPartId(const SPartModel *m, int id)
             return i;
     }
     return -1;
+}
+
+// FUNCTION: 0x001280c0 (NONMATCHING convention matches (this=EDI, a=ECX, b=EDX, ret 8; register params declared last); remaining: v2/cross-copy xmm2/xmm3 roles swapped and one load scheduled earlier; tried: pin sets, param orders, return forms, cross-first, Dot operand order)
+// True when point d is on the non-negative side of the plane through a, b and c: the scalar
+// triple product (a-d) x (b-d) . (c-d) is >= 0.
+bool CPartHull::Func_1280C0(int c, int d, int b, int a)
+{
+    CONV_STACK(c);
+    CONV_STACK(d);
+    CVec4 v0 = Vec4Sub(m_arr->pts[a], m_arr->pts[d]);
+    CVec4 v1 = Vec4Sub(m_arr->pts[b], m_arr->pts[d]);
+    CVec4 v2 = Vec4Sub(m_arr->pts[c], m_arr->pts[d]);
+    float t = Vec4Cross(v0, v1).Dot(v2);
+    if (t >= 0.0f)
+        return true;
+    return false;
 }
 
 // FUNCTION: 0x00128830
@@ -274,5 +292,40 @@ void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float d
                 break;
             }
         } while (--n);
+    }
+}
+
+// FUNCTION: 0x0012e3a0 (NONMATCHING body matches instruction for instruction except the harness stand-in call: the real 0x1293D0 takes only EDX (ECX unread) but the __fastcall stand-in needs a dummy ECX arg, so we emit an extra xor ecx,ecx before the call; tried: uninit dummy, &d dummy, refs vs direct rows, Vec4Sub/_mm_sub_ps, diff local)
+void CPartFx::Func_12E3A0(int part)
+{
+    SPartPose *pose = m_pose;
+    CVec4 n;
+    n = pose->mats[part + 0x1C].row[0];
+    n.Normalise();
+    CVec4 diff;
+    diff = Vec4Sub(pose->mats[g_partPairTable[part] + 0x1C].row[3], pose->mats[part + 0x1C].row[3]);
+    float d = diff.Dot(n);
+    n = Vec4Sub(pose->mats[g_partPairTable[part] + 0x1C].row[3], n * d);
+    Func_1293D0(0, part, this, &n);
+}
+
+// FUNCTION: 0x0012f820 (NONMATCHING body and loop match; this arrives in EAX and is copied to ESI (loop pointer in EDI) where the game has this=EDI direct and the slot pointer in ESI; tried: loop forms (for n--, do-while), pointer declared first)
+// Ages the four hit slots: each live one (time > 0) is latched into the current-hit fields
+// (+0x140 pos, +0x150 direction, +0x17C time capped at the step, +0x180 cleared), its time
+// reduced by the step (20 x the frame time), 0x12E4D0 run and its kind count decremented.
+void CPartDyn::Func_12F820()
+{
+    float step = g_frameTime * 20.0f;
+    for (int i = 0; i < 4; i++) {
+        SPartHitSlot *h = &m_hits[i];
+        if (h->dirTime.w > 0.0f) {
+            *(float *)((char *)this + 0x17C) = MinF(step, h->dirTime.w);
+            *(CVec4 *)((char *)this + 0x150) = h->dirTime;
+            m_140 = h->pos;
+            *(float *)((char *)this + 0x180) = 0.0f;
+            h->dirTime.w -= step;
+            Func_12E4D0();
+            h->kind--;
+        }
     }
 }

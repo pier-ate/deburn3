@@ -42,18 +42,6 @@ void SFxHitCar::Func_187E40(int arg, const void *tbl)
 typedef void (CCoronaFx::*PFN_1871E0)(SFxCar *);
 PFN_1871E0 volatile harness_pin_1871E0 = &CCoronaFx::Func_1871E0;
 
-// 0x17E490: eax = return slot, edx = placement. Same shape as the original (a quaternion's axis).
-CVec4 PlacementDirection(const CQuatPos &qp)
-{
-    CVec4 q = qp.rot * 1.0f;
-    CVec4 r;
-    r.x = q.w * q.y + q.z * q.x;
-    r.y = q.y * q.z - q.w * q.x;
-    r.z = 1.0f - q.x * q.x - q.y * q.y;
-    r.w = q.w;
-    return r;
-}
-
 // 0x187C70: this=EDI, p=ESI, b=EBX.
 void FxSub187C70(CCoronaFx *fx, void *p, unsigned char b)
 {
@@ -181,8 +169,23 @@ static __declspec(noinline) void CallP72(const CVec4 *a, const CVec4 *b, SFxGlow
     *out = FxHitVelocity(e, b);                 // 0x1845ca: esi = result slot
 }
 
+// g_playerFlows holds polymorphic objects: raw storage under the symbol.
+extern "C" char g_playerFlowsStorage[0xC50 * 2];
+char g_playerFlowsStorage[0xC50 * 2];
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+void *volatile harness_escape9[] = {g_playerFlowsStorage};
+CVec4 g_placeOut;
+// 0x184158: pos = ESI, car = EDI, return slot pushed.
+static __declspec(noinline) void CallPlacePos(SFxPlaceCar *car, const CVec4 *pos)
+{
+    CVec4 r;
+    r = FxPlacePos(car, pos);
+    g_placeOut = r;
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
 {
+    CallPlacePos((SFxPlaceCar *)hc, a);
     CallP72(a, b, o, pos, vel, size, e, out);
     FxCrashUpdate(&g_fx, (SFxCrashCar *)e);     // 0x1aa8b7: eax = g_fx, esi = car (no CVec4 in this frame)
     FxFadeByte(tbl, size, vel->x);              // 0x180970: p=ESI, target=XMM1
