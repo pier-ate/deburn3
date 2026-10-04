@@ -42,7 +42,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batch p40_hot (Sonnet):** the hot callees 0xCCC90, 0xCBE40, 0x63670 and 0xD4700, which many lost whole-program matches depend on. Cut with the new `VAS=` option of mkbatch.
 - **Escalation esc13 (Opus):** the 47 name mismatches between TUs from esc12. Target: one declaration per function, dupsyms 0, and a better ltcgfull count.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
@@ -166,6 +165,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
 - **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
+- **Batch p40_hot (Sonnet, the hot callees): 1/4, and 3 full bodies.** 0x63670 CFeFade::Reset matches. 0xCBE40, 0xCCC90 (really Release) and 0xD4700 are complete: frame, convention and control flow match, with only ESI/EDI allocation and a hoisted -1.0f left. They're queued for dedicated permuter runs. Func_D5DA0 now matches against the real 0xD4700. 5 new stand-in-only declarations (0xCC080, 0xD3F30, 0xD4180, 0xD45E0, 0xD4C80) are the next hot callees.
 - **Research escalation esc12 (Opus): ltcgfull went from 773 to 1,234 / 2,240 (it keeps 71% of harness matches, up from 46%).** docs/research/ltcgfull-gap.md.
   - **Tooling fixes:**
     - every `/FORCE:UNRESOLVED` reference landed on the image base and failed the address-mapping check (239 false losses);
