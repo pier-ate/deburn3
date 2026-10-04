@@ -27,6 +27,7 @@ extern CVec2 g_2dCorners[];             // 0x0049FAD0
 extern CVec2 g_2dUVs[];                 // 0x004A0AB0
 extern C2DTexture  *g_2dTexture;        // 0x004A1B78, texture of the batch being built
 extern unsigned int g_2dBatchCount;     // 0x004A1B9C, vertices queued
+extern bool g_2dState8F;                // 0x004A1B98, RenderWare render-state 0x8F mirror (render2d_007.cpp)
 extern C2DTexture  *g_2dBoundTexture;   // 0x0075DB70
 extern CVec2        g_2dZero;           // 0x004A42C0 (zero origin of the textured sprite draw)
 

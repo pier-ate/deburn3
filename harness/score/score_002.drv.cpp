@@ -16,6 +16,7 @@ CPlayerFlow g_playerFlows[2];
 static void (*volatile g_fp)();
 void CStateMachine::Init(int, const CStateEntry *, CStateClock *) { g_fp(); }
 void CPlayerFlow::Shutdown() { g_fp(); }   // 0x167BE0 (added to playerflow.h by W4A)
+void CPlayerFlow::Init(int, const CStateEntry *, CStateClock *) { g_fp(); }   // 0x15560 (game/gameobj.cpp)
 void CStateMachine::Shutdown() { g_fp(); g_fp(); }
 void CStateMachine::Update() { g_fp(); g_fp(); g_fp(); }
 void CStateMachine::Notify(int a, int b) { g_sink = a + b; g_fp(); }

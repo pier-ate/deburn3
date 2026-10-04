@@ -3658,7 +3658,7 @@ address,name,kind,convention,confidence,source,notes
 0x003EC430,g_dspJitterBase,data,-,medium,p137_aud,0xF
 0x003EC434,g_dspJitterRange,data,-,medium,p137_aud,0xA
 0x003F7B84,g_audio3F7B84,data,-,low,p137_aud,-1 = unset (InitEngine resets to 0); also 3F7B88 and 3F7B8C
-0x00021D50,C_vt_003AAE18::V00,function,thiscall,medium,p139_tiny,empty virtual ret 0x10
+0x00021D50,C_vt_003AAE18::OnMessage,function,thiscall,medium,p139_tiny,empty CState::OnMessage override (ret 0x10); consolidation4
 0x00159C00,C_vt_003A93BC::V03,function,thiscall,medium,p139_tiny,clears m_fixed ret 4
 0x001213A0,C_vt_003B11EC::V01,function,thiscall,medium,p139_tiny,tail vcall slot 3
 0x001213B0,C_vt_003B11EC::V03,function,thiscall,medium,p139_tiny,if armed jmp C_vt_003B1188::Reset
@@ -3733,3 +3733,45 @@ address,name,kind,convention,confidence,source,notes
 0x0018C820,C_vt_003B11A0::Slot4,function,thiscall,high,p152_veh,virtual slot 4 restart
 0x0018C940,Func_18C940,function,stdcall(self,pointToPoint),medium,p152_veh,walks road chain to its end then FindFreeRoadNode search with wrap
 0x0018E3E0,Func_18E3E0,function,stdcall(self),low,p152_veh,aligned 0x104-byte frame; reads node flags at +0x18C4/+0x18C8; not decompiled
+0x00015560,CPlayerFlow::Init,function,thiscall,medium,consolidation4,slot 0 of 0x3AA0E0; jmp CStateMachine::Init 0x1B4170
+0x00015590,CGameMode::ScoreFlagsAll,function,thiscall,medium,consolidation4,slot 16 of 11 F01 modes; returns -1
+0x000155A0,CGameMode::BoostEarnScale1,function,thiscall,medium,consolidation4,slot 43 of 15 modes; fld1
+0x000155B0,CModeCOnline::Slot56False,function,thiscall,medium,consolidation4,slot 56 of the 5 online group C modes; ret 4
+0x000155C0,CGameMode::Slot65True,function,thiscall,medium,consolidation4,slot 65 of 9 modes; ret 8
+0x000155D0,CModeSlots::Is40Eq2,function,thiscall,medium,consolidation4,slot 66 of 0x3A9048/9770/99A8/9B18/9D50/9FB8
+0x000155E0,CModeCOnline::Ret7,function,thiscall,medium,consolidation4,slot 36 of the online group C modes (0x3A99A8 slot 10 ICF)
+0x000155F0,C_vt_003A9170::Is40Eq3,function,thiscall,medium,consolidation4,slot 66 of the 0x3A9170 family
+0x00015600,CGameMode::Ret6,function,thiscall,medium,consolidation4,slots 36/37 (17 refs)
+0x00015630,CGameMode::Ret13,function,thiscall,medium,consolidation4,0x3A9C40 slot 13; 0x3A9EA0 slot 10
+0x00015640,CGameMode::Ret15,function,thiscall,medium,consolidation4,0x3A9280 slot 10; 0x3A93E8/0x3A9650 slot 13
+0x00015660,C_vt_003A9B18::Ret8,function,thiscall,medium,consolidation4,slot 10
+0x00015670,CModeCOnline::Set49,function,thiscall,medium,consolidation4,slot 54
+0x00015680,CModeCOnline::Set4A,function,thiscall,medium,consolidation4,slot 55
+0x00015690,C_vt_003A9528::Ret16,function,thiscall,medium,consolidation4,slot 13
+0x000156A0,C_vt_003AA240::Ret17,function,thiscall,medium,consolidation4,slot 13
+0x000156B0,CGameMode::Ret18,function,thiscall,medium,consolidation4,0x3A9048 slot 15; 0x3A9EA0 slot 13
+0x000156C0,CModeCStates::GetM68,function,thiscall,medium,consolidation4,slot 58 of 0x3A9280/0x3A9EA0
+0x000156D0,C_vt_003A9280::Ret19,function,thiscall,medium,consolidation4,slot 13
+0x000156E0,C_vt_003A9280::GetM64,function,thiscall,medium,consolidation4,slot 62
+0x00015700,C_vt_003A98A0::Ret20,function,thiscall,medium,consolidation4,slot 13
+0x00015710,C_vt_003A98A0::GetM6C,function,thiscall,medium,consolidation4,slot 62
+0x00015720,C_vt_003A98A0::GetM70,function,thiscall,medium,consolidation4,slot 58
+0x00015740,C_vt_003A98A0::GetM11E,function,thiscall,medium,consolidation4,slot 61
+0x00017740,CGameMode::Ret3,function,thiscall,medium,consolidation4,21 slots incl. 0x3A9154 slot 6 (ICF)
+0x000247C0,CModeSlots::ClearState,function,thiscall,medium,consolidation4,slots 4/5 of the slot-pair modes
+0x000249B0,CGameMode::NopArg,function,thiscall,medium,consolidation4,119 slots; ret 4
+0x000249C0,C_vt_003A9048::Slot25False,function,thiscall,medium,consolidation4,slot 25; ret 0x10
+0x00024B50,C_vt_003A9048::BoostEarnScale3,function,thiscall,medium,consolidation4,slot 43; returns 3.0
+0x00024B80,C_vt_003A93E8::Ret14,function,thiscall,medium,consolidation4,slot 10 (also 0x3A9C40; 0x3AA130 slots 10/13)
+0x00024B90,CGameMode::RetZero,function,thiscall,medium,consolidation4,76 slots
+0x00024BA0,CGameMode::NopArgs2,function,thiscall,medium,consolidation4,52 slots; ret 8
+0x00025040,C_vt_003A99A8::StartViaB18,function,thiscall,medium,consolidation4,slot 1; sets +0x4C/+0x4D then jmp 0x26CC0
+0x00025FC0,C_vt_003A9170::ClearM51M40,function,thiscall,medium,consolidation4,slot 0 of the 0x3A9170 family
+0x00026890,C_vt_003A9170::ClearM51M40M05,function,thiscall,medium,consolidation4,slot 4 of the 0x3A9170 family
+0x000269C0,C_vt_003A9170::Ret10,function,thiscall,medium,consolidation4,slot 10 (also 0x3A9650)
+0x00026B40,C_vt_003A9170::GetM51,function,thiscall,medium,consolidation4,slot 8 of the 0x3A9170 family
+0x00026BA0,C_vt_003A9170::Slot25True,function,thiscall,medium,consolidation4,slot 25; ret 0x10
+0x00026C10,C_vt_003A9170::Is40Eq4,function,thiscall,medium,consolidation4,slot 63 of the 0x3A9170 family
+0x000271E0,CGameMode::Ret2,function,thiscall,medium,consolidation4,8 slots
+0x000278A0,CGameMode::SlotActive,function,thiscall,medium,consolidation4,slot 56 of the slot-pair modes; ret 4
+0x0001AF30,CNetRaceTask::GetLapCount,function,thiscall,medium,consolidation4,slot 6 of 0x3A9E5C; returns +0x1CC

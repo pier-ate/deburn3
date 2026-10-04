@@ -8,7 +8,6 @@
 #include "audio/sfxplayer.standins.h"
 #include "common/conv.h"
 #include "common/pin.h"
-#include "game/vtstubs_p138.h"
 #include "gamemodes/modes007.h"
 #include "gamemodes/racestats.h"
 #include "game/raceobj.h"
@@ -378,19 +377,20 @@ CRaceResult g_result;
 
 
 // p138_tiny vtable stubs: address-taken keeps the declared thiscall.
-typedef void (CModeStubsB::*PFN_B_v1)(int);
-PIN_METHOD(CModeStubsB, Nop4, PFN_B_v1);
-typedef bool (CModeStubsB::*PFN_B_b4)(int, int, int, int);
-PIN_METHOD(CModeStubsB, False16, PFN_B_b4);
-PIN_METHOD(CModeStubsB, True16, PFN_B_b4);
+typedef void (CGameMode::*PFN_B_v1)(int);
+PIN_METHOD(CGameMode, NopArg, PFN_B_v1);
+typedef bool (C_vt_003A9048::*PFN_B_b4)(int, int, int, int);
+PIN_METHOD(C_vt_003A9048, Slot25False, PFN_B_b4);
+typedef bool (C_vt_003A9170::*PFN_B_b4b)(int, int, int, int);
+PIN_METHOD(C_vt_003A9170, Slot25True, PFN_B_b4b);
 typedef void (C_vt_003A9048::*PFN_V23)(CRacer *, CRacer *);
 PIN_METHOD(C_vt_003A9048, OnV23, PFN_V23);
-typedef int (CModeStubsB::*PFN_B_i0)();
-PIN_METHOD(CModeStubsB, RetZero, PFN_B_i0);
-typedef void (CModeStubsB::*PFN_B_v2)(int, int);
-PIN_METHOD(CModeStubsB, Nop8, PFN_B_v2);
-typedef bool (CModeStubsB::*PFN_B_b0)();
-PIN_METHOD(CModeStubsB, Get51, PFN_B_b0);
+typedef int (CGameMode::*PFN_B_i0)();
+PIN_METHOD(CGameMode, RetZero, PFN_B_i0);
+typedef void (CGameMode::*PFN_B_v2)(int, int);
+PIN_METHOD(CGameMode, NopArgs2, PFN_B_v2);
+typedef bool (C_vt_003A9170::*PFN_B_b0)();
+PIN_METHOD(C_vt_003A9170, GetM51, PFN_B_b0);
 
 extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A9170 *b, C_vt_003A9B18 *c,
                                                    C_vt_003A9D50 *d, CRacer *racer, CCarEntity *car)
@@ -443,16 +443,20 @@ typedef bool (C_vt_003A99A8::*PFN_Func_27500)(int, CRacer *, CRacer *, CRacer *)
 PIN_METHOD(C_vt_003A99A8, Func_27500, PFN_Func_27500);
 
 // p142_tiny
-PIN_METHOD(CModeStubsB, Ret14, PFN_B_i0);
-PIN_METHOD(CModeStubsB, Ret10, PFN_B_i0);
-PIN_METHOD(CModeStubsB, Ret2, PFN_B_i0);
-typedef float (CModeStubsB::*PFN_B_f0)();
-PIN_METHOD(CModeStubsB, Ret3f, PFN_B_f0);
-PIN_METHOD(CModeStubsB, Is40Eq4, PFN_B_b0);
-typedef void (CModeStubsB::*PFN_B_v0)();
-PIN_METHOD(CModeStubsB, Clear51_40, PFN_B_v0);
-PIN_METHOD(CModeStubsB, Clear04_40_05, PFN_B_v0);
-PIN_METHOD(CModeStubsB, Clear51_40_05, PFN_B_v0);
-PIN_METHOD(CModeStubsB, Set4c4dThen26CC0, PFN_B_b0);
-typedef unsigned char (CModeStubsB::*PFN_B_u1)(int);
-PIN_METHOD(CModeStubsB, Get2E, PFN_B_u1);
+typedef int (C_vt_003A93E8::*PFN_B_i0a)();
+PIN_METHOD(C_vt_003A93E8, Ret14, PFN_B_i0a);
+typedef int (C_vt_003A9170::*PFN_B_i0b)();
+PIN_METHOD(C_vt_003A9170, Ret10, PFN_B_i0b);
+PIN_METHOD(CGameMode, Ret2, PFN_B_i0);
+typedef float (C_vt_003A9048::*PFN_B_f0)();
+PIN_METHOD(C_vt_003A9048, BoostEarnScale3, PFN_B_f0);
+PIN_METHOD(C_vt_003A9170, Is40Eq4, PFN_B_b0);
+typedef void (C_vt_003A9170::*PFN_B_v0)();
+PIN_METHOD(C_vt_003A9170, ClearM51M40, PFN_B_v0);
+typedef void (CModeSlots::*PFN_B_v0b)();
+PIN_METHOD(CModeSlots, ClearState, PFN_B_v0b);
+PIN_METHOD(C_vt_003A9170, ClearM51M40M05, PFN_B_v0);
+typedef bool (C_vt_003A99A8::*PFN_B_b0c)();
+PIN_METHOD(C_vt_003A99A8, StartViaB18, PFN_B_b0c);
+typedef unsigned char (CGameMode::*PFN_B_u1)(int);
+PIN_METHOD(CGameMode, SlotActive, PFN_B_u1);

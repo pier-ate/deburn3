@@ -67,6 +67,13 @@ for _f in subprocess.run(["git", "status", "--porcelain", "--", "src"], cwd=ROOT
     _txt = open(os.path.join(ROOT, _p), encoding="utf-8", errors="replace").read()
     for _m in re.finditer(r"//\s*FUNCTION:\s*0x([0-9a-fA-F]+)", _txt):
         _va = int(_m.group(1), 16)
+        # A HEADER_INLINE marker records where a header inline's out-of-line COMDAT copy sits (it lands in
+        # the first module using it, e.g. vec4.cpp's 0x114E0-0x11FA8 at the head of boottask, score_004's
+        # 0x199350 in score.cpp): not a definition of this file, so no range check (consolidation4).
+        _rest = [l.strip() for l in _txt[_m.end():].split(chr(10))[1:6]]
+        _rest = [l for l in _rest if l and not l.startswith("//")]
+        if _rest and _rest[0].startswith("HEADER_INLINE("):
+            continue
         if _p not in _ranges:
             print(f"WARNING: {_p} is not a TU in config/tu_split.csv (new file outside the object-file split?)")
             break

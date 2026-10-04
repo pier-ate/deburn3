@@ -79,7 +79,7 @@ int InitPoolView2D(int size, int layers, CSpriteView *view)
 }
 void Present2D() { g_hook(); }       // 0x1C6B30, not decompiled yet
 int g_2dModeB;                           // 0x4A1B60
-bool g_2dState8F;                        // 0x4A1B98 (static s_2dState8F in render2d_007.cpp)
+bool g_2dState8F;                        // 0x4A1B98 (render2d_007.cpp)
 D3DVIEWPORT8 g_2dViewport;               // 0x4A1B7C
 void HudEndBatch() { g_sink++; }
 // 0x1C17A0: this=EDI

@@ -7,7 +7,7 @@
 #include "input/options.h"
 #include "net/netsession_min.h"
 #include "cg1/statemachine.h"
-#include "game/vtstubs_p138.h"
+#include "gamemodes/modes007.h"
 #include "common/pin.h"
 #include "cg1/wstring.h"
 #include "rw/rwcore.h"
@@ -136,32 +136,37 @@ static int g_sinkInit;
 void CStateMachine::Init(int context, const CStateEntry *, CStateClock *) { g_sinkInit = context; }
 
 // p138_tiny vtable stubs: address-taken keeps the declared thiscall.
-typedef int (CModeStubsA::*PFN_A_i0)();
-PIN_METHOD(CModeStubsA, RetMinus1, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Get68, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Get64, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Get6C, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Get70, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Ret7, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Ret6, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Ret13, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Ret15, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Ret8, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Ret16, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Ret17, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Ret18, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Ret19, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Ret20, PFN_A_i0);
-PIN_METHOD(CModeStubsA, Ret3, PFN_A_i0);
-typedef bool (CModeStubsA::*PFN_A_b1)(int);
-PIN_METHOD(CModeStubsA, False4, PFN_A_b1);
-typedef bool (CModeStubsA::*PFN_A_b2)(int, int);
-PIN_METHOD(CModeStubsA, True8, PFN_A_b2);
-typedef void (CModeStubsA::*PFN_A_v0)();
-PIN_METHOD(CModeStubsA, Set49, PFN_A_v0);
-PIN_METHOD(CModeStubsA, Set4A, PFN_A_v0);
-typedef void (CStateMachineThunk::*PFN_SMT)(int, const CStateEntry *, CStateClock *);
-PIN_METHOD(CStateMachineThunk, InitThunk, PFN_SMT);
+// Tiny vtable slot bodies on their owner classes: address-taken keeps the declared thiscall.
+#define PIN_I0(cls, m) typedef int (cls::*PFN_##cls##_##m)(); PIN_METHOD(cls, m, PFN_##cls##_##m)
+PIN_I0(CGameMode, ScoreFlagsAll);
+PIN_I0(CModeCStates, GetM68);
+PIN_I0(C_vt_003A9280, GetM64);
+PIN_I0(C_vt_003A98A0, GetM6C);
+PIN_I0(C_vt_003A98A0, GetM70);
+PIN_I0(CModeCOnline, Ret7);
+PIN_I0(CGameMode, Ret6);
+PIN_I0(CGameMode, Ret13);
+PIN_I0(CGameMode, Ret15);
+PIN_I0(C_vt_003A9B18, Ret8);
+PIN_I0(C_vt_003A9528, Ret16);
+PIN_I0(C_vt_003AA240, Ret17);
+PIN_I0(CGameMode, Ret18);
+PIN_I0(C_vt_003A9280, Ret19);
+PIN_I0(C_vt_003A98A0, Ret20);
+PIN_I0(CGameMode, Ret3);
+typedef bool (CModeCOnline::*PFN_A_b1)(int);
+PIN_METHOD(CModeCOnline, Slot56False, PFN_A_b1);
+typedef bool (CGameMode::*PFN_A_b2)(int, int);
+PIN_METHOD(CGameMode, Slot65True, PFN_A_b2);
+typedef void (CModeCOnline::*PFN_A_v0)();
+PIN_METHOD(CModeCOnline, Set49, PFN_A_v0);
+PIN_METHOD(CModeCOnline, Set4A, PFN_A_v0);
+// CPlayerFlow::Init (0x15560) is virtual: CPlayerFlow's vtable keeps it.
+static volatile int g_sinkSm;
+void CStateMachine::Notify(int a, int) { g_sinkSm = a; }
+void CStateMachine::OnLeave(CState *, int arg) { g_sinkSm = arg + 1; }
+void CStateMachine::OnEnter(CState *, int arg) { g_sinkSm = arg + 2; }
+CPlayerFlow g_flowVtKeep;
 
 extern "C" __declspec(dllexport) int HarnessEntry(CRaceObj *self, CRandomGen *rng, const UTF16 *src,
                                                    unsigned v)
@@ -204,10 +209,11 @@ extern "C" __declspec(dllexport) int HarnessEntry(CRaceObj *self, CRandomGen *rn
 }
 
 // p142_tiny
-typedef float (CModeStubsA::*PFN_A_f0)();
-PIN_METHOD(CModeStubsA, Ret1f, PFN_A_f0);
-typedef bool (CModeStubsC::*PFN_C_b0)();
-PIN_METHOD(CModeStubsC, Is40Eq2, PFN_C_b0);
-PIN_METHOD(CModeStubsC, Is40Eq3, PFN_C_b0);
-typedef unsigned char (CModeStubsC::*PFN_C_u0)();
-PIN_METHOD(CModeStubsC, Get11e, PFN_C_u0);
+typedef float (CGameMode::*PFN_A_f0)();
+PIN_METHOD(CGameMode, BoostEarnScale1, PFN_A_f0);
+typedef bool (CModeSlots::*PFN_C_b0)();
+PIN_METHOD(CModeSlots, Is40Eq2, PFN_C_b0);
+typedef bool (C_vt_003A9170::*PFN_C_b0b)();
+PIN_METHOD(C_vt_003A9170, Is40Eq3, PFN_C_b0b);
+typedef unsigned char (C_vt_003A98A0::*PFN_C_u0)();
+PIN_METHOD(C_vt_003A98A0, GetM11E, PFN_C_u0);

@@ -4,7 +4,7 @@
 #include "game/savegame.h"
 #include "net/netsession_min.h"
 #include "gamemodes/savestate.h"
-#include "game/c_vt_003aae18.h"
+#include "cg1/statemachine.h"
 #include <xtl.h>
 
 extern const char *g_slotDefaultName;   // 0x004A1C7C
@@ -12,8 +12,8 @@ extern char g_slotNameBuf[];            // 0x004A1C80
 extern const char *g_slotNames[];       // 0x003C849C (.data) // 0x003C849C
 extern char *g_slotData;                // 0x003C838C
 
-// FUNCTION: 0x00021d50 ?V00@C_vt_003AAE18@@UAEXHHHH@Z
-void C_vt_003AAE18::V00(int, int, int, int)
+// FUNCTION: 0x00021d50 ?OnMessage@C_vt_003AAE18@@UAEXHHHH@Z
+void C_vt_003AAE18::OnMessage(int, int, int, int)
 {
 }
 

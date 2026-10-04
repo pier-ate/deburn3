@@ -361,7 +361,7 @@ CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int 
         int n = *(int *)((char *)table + 0xE6C8C);
         int idx = *(int *)(obj + 0x2424) ? n - 2 : n - 1;
         g_slotPairs[idx].m_6 = 0;
-        CPairFlowCar *c = g_flowCars[idx];
+        CPairFlowCar *c = (CPairFlowCar *)g_flowCars[idx];
         if (!c->m_2428) {
             c->m_116B = 1;
             g_slotPairs[idx].m_5 = 0;

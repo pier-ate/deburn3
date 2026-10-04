@@ -38,7 +38,8 @@ struct CSlotPair
 };
 extern CSlotPair g_slotPairs[];         // 0x0064AF64
 struct CPairFlowCar { char pad00[0x116B]; char m_116B; char pad116C[0x2428 - 0x116C]; char m_2428; };   // +0x116B, +0x2428
-extern CPairFlowCar *g_flowCars[];      // 0x00731E90 (race/flowrecord.h has the full CFlowCar)
+struct CFlowCar;                        // race/flowrecord.h
+extern CFlowCar *g_flowCars[];          // 0x00731E90 (seen through CPairFlowCar here)
 
 void UnlinkSlot(CEntityTable *table, int index);        // 0x00111BD0 (table=EDX, index=EDI)
 

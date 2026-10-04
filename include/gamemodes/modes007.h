@@ -58,6 +58,9 @@ public:
     bool ResetSlotsAndFlag();           // 0x00027670 (this=ECX; also sets m_05)
     void Func_27700();                  // 0x00027700 (this=ECX; updates both slots, then resets the front end after 300 s idle)
     void Func_273F0(CRacer *a, CRacer *b);  // 0x000273F0 (this=ECX, ret 8; slot 23 of 0x3A9770/0x3A9D50/0x3A9FB8; not decompiled)
+    // Shared slot bodies of 0x3A9048/0x3A9770/0x3A99A8/0x3A9B18/0x3A9D50/0x3A9FB8 (formerly CModeStubsB/C).
+    void ClearState();                  // 0x000247C0 slots 4 and 5: m_04, m_40, m_05 cleared (gamemodes_007)
+    bool Is40Eq2();                     // 0x000155D0 slot 66 (gameobj)
     SModeSlot m_slots[2];               // +0x20
     int   m_40;                         // +0x40
     char  m_pad44;
@@ -84,6 +87,8 @@ public:
     void OnV21(CRacer *racer, int arg);                                     // 0x273D0 (slot 21, ret 8)
     virtual void V03();                                                     // 0x277E0 (shared with 0x3A9170/0x3A93E8/0x3A9650)
     void OnV26(CRacer *unused);                                             // 0x249D0 (slot 26, ret 4)
+    bool Slot25False(int a, int b, int c, int d);                           // 0x000249C0 (slot 25, ret 0x10)
+    float BoostEarnScale3();                                                // 0x00024B50 (slot 43: 3.0)
 };
 
 class C_vt_003A9170 : public CGameMode
@@ -99,6 +104,15 @@ public:
     virtual bool V33(int id);                           // 0x269D0 (slot 33, ret 4)
     virtual bool V01();                                 // 0x25FD0 (slot 1)
     void Func_26C20();                                  // 0x26C20 (this=ECX; only caller 0x675F5 with ECX = g_session+0x1B8)
+    // Shared by the family 0x3A9170/0x3A93E8/0x3A9650/0x3A9C40/0x3AA130 (formerly CModeStubsB/C);
+    // non-virtual until the base slots get these signatures (MERGE ITEM).
+    void ClearM51M40();                                 // 0x00025FC0 slot 0
+    void ClearM51M40M05();                              // 0x00026890 slot 4
+    bool GetM51();                                      // 0x00026B40 slot 8
+    bool Slot25True(int a, int b, int c, int d);        // 0x00026BA0 slot 25 (ret 0x10)
+    bool Is40Eq4();                                     // 0x00026C10 slot 63
+    bool Is40Eq3();                                     // 0x000155F0 slot 66 (gameobj)
+    int  Ret10();                                       // 0x000269C0 slot 10 (also 0x3A9650)
 
     char  m_pad20[0x40 - 0x20];
     int   m_40;                                         // +0x40
@@ -116,6 +130,7 @@ public:
     virtual bool V09();                                 // 0x271F0
     virtual int  Slot13();                              // 0x25930
     bool Func_26CC0();                                  // 0x26CC0 (this=ECX)
+    int  Ret8();                                        // 0x00015660 slot 10 (gameobj)
 
     bool  m_4c;                                         // +0x4C
     bool  m_4d;                                         // +0x4D
@@ -138,6 +153,9 @@ public:
     void OnV23(CRacer *a, CRacer *b);                   // 0x25A30 (slot 23, ret 8)
     bool OnV25(int kind, CRacer *a, CRacer *b, CRacer *c);  // 0x25970 (slot 25, ret 0x10)
     void OnV29(CRacer *racer);                          // 0x25C50 (slot 29, ret 4)
+    // 0x00025040 slot 1: sets 0x3A9B18's +0x4C/+0x4D flags, then tail-calls its 0x26CC0 (the two
+    // classes share slots by ICF; probably one derives from the other).
+    bool StartViaB18();
     bool OnV33(int id);                                 // 0x25F40 (slot 33, ret 4)
     void Func_25CC0(CRacer *racer, CRacer *other);      // 0x25CC0 (this=ECX, racer=EAX, other on the stack, ret 4; not decompiled)
     bool Func_27500(int kind, CRacer *a, CRacer *b, CRacer *c); // 0x27500 (this=ECX, ret 0x10; not decompiled)

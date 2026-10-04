@@ -17,16 +17,15 @@ struct CHudCar
 };
 extern int      g_hudCarCount;          // 0x00731F9C
 extern CHudCar *g_hudCars[];            // 0x00731E90
-extern bool     s_2dState8F;            // 0x004A1B98 (static in render2d_007.cpp)
 
 // Set2DState8F(false) as it is expanded in this module (render2d_007.cpp:0x1C8690).
 static __forceinline void Set2DState8FOff()
 {
-    if (s_2dState8F) {
+    if (g_2dState8F) {
         if (g_2dBatchCount > 0)
             Flush2D();
         RwXbSetRenderState(0x8F, 0);
-        s_2dState8F = false;
+        g_2dState8F = false;
     }
 }
 

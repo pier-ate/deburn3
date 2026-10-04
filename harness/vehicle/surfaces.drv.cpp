@@ -176,7 +176,7 @@ extern "C" __declspec(dllexport) void HarnessEntry2(CTrafficDriver *drv)
 
 // 0x111750 callers (0x26ADB...): racer=EBX, mgr=ESI (g_carMgr), other and zero pushed.
 CSlotPair g_slotPairs[8];                   // 0x0064AF64
-CPairFlowCar *g_flowCars[8];                // 0x00731E90
+CFlowCar     *g_flowCars[8];                // 0x00731E90
 void *volatile harness_escape_pairs[] = { g_slotPairs, g_flowCars, &g_raceState };
 // 0x114910: this=ECX, six stack arguments, ret 0x18.
 void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)

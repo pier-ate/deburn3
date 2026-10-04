@@ -2,9 +2,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"
-#define CVehicleSoundSlot CVehicleSoundSlotData
 #include "audio/audio014.h"
-#undef CVehicleSoundSlot
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
 #include "cg1/audioengine.h"

@@ -5,7 +5,7 @@
 #include "gamemodes/savestate.h"
 #include <xtl.h>
 #include "common/pin.h"
-#include "game/c_vt_003aae18.h"
+#include "cg1/statemachine.h"
 
 CRaceObj g_race;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
 volatile int g_sink;

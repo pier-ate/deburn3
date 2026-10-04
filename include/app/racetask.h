@@ -90,10 +90,11 @@ public:
     virtual void Update();                              // 0x0001AC30
     virtual void Render();                              // 0x0001AD00
     virtual void Stop();                                // 0x0001ADF0
-    virtual int  GetLapCount();                         // 0x0001AF30 (profile_001)
+    virtual int  GetLapCount();                         // 0x0001AF30 (worldtime.cpp; returns m_lapCount)
     virtual void Slot7();                               // 0x0001AF20
 
-    char  pad1c4[0x1D0 - 0x1C4];
+    char  pad1c4[0x1CC - 0x1C4];
+    int   m_lapCount;                                   // +0x1CC
     int   step;                                         // +0x1D0 start-up step (1..0x19)
 };
 

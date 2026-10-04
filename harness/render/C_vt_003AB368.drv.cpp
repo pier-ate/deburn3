@@ -1,5 +1,6 @@
 // Harness driver for src/render/C_vt_003AB368.cpp: the widget's virtuals are reached through the
 // vtable, so the driver calls them through a pointer; stand-ins for the big members follow.
+#include "core/random.h"
 #include "render/boostwidget.h"
 #include "core/conv.h"
 
@@ -53,6 +54,18 @@ static __declspec(noinline) void SinCosHelper()
     g_sc[1] = SinCosVec2(g_ang[0], g_ang[1]);
 }
 
+// CRandom::Float (0x48760): this in EAX; the ST0 result feeds x87 multiplies at the call sites
+// (0x10CFAE, 0x1217CF). Formerly harness/core/random.drv.cpp.
+CRandom g_rng[2];
+float   g_rk1 = 1.2f, g_rk2 = 0.6f;
+float   g_rout[4];
+static __declspec(noinline) void RandomHelper(int i)
+{
+    g_rout[0] = g_rng[i].Float() * g_rk1;
+    g_rout[1] = g_rng[1].Float() * 1.2f;
+    g_rout[2] = g_rout[2] - g_rng[0].Float() * g_rk2;
+}
+
 static __declspec(noinline) void UVHelper()
 {
     CVec2 tex(1.0f, 1.0f), at(g_dt, g_dt);
@@ -70,6 +83,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     SinCosHelper();
     // 0x266790 builds the button UV rectangle (0x4D990)
     UVHelper();
+    RandomHelper((int)g_dt);
     CHudWidget *w = g_widget;
     w->Update(g_dt);
     w->SetFade(g_dt, g_fadeIn, g_a, g_b);

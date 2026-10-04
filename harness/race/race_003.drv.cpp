@@ -40,6 +40,7 @@ struct CDummyOwner : CStateMachine
     virtual void Notify(int a, int b) { g_sink = a * b; g_fp(); }
 };
 CDummyOwner g_dummyOwner;
+void CPlayerFlow::Init(int c, const CStateEntry *, CStateClock *) { g_sink = c; g_fp(); }   // 0x15560 (game/gameobj.cpp)
 CPlayerFlow g_flowDummy;   // keeps the vtable (and Shutdown) alive
 struct CModeObject { char pad[4]; };
 CModeObject *g_activeMode;

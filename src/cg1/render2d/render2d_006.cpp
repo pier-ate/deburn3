@@ -520,7 +520,6 @@ void Set2DPrimitive(int prim)
 // 0x004A1B5C.. : the 2D library's current-state mirrors, reset by HudBeginBatch (placeholder names).
 extern int            g_2dMode;                 // 0x004A1B5C
 extern int            g_2dModeB;                // 0x004A1B60
-extern bool           g_2dState8F;              // 0x004A1B98 (render2d_007's s_2dState8F; needs to lose its `static`)
 extern D3DVIEWPORT8   g_2dViewport;             // 0x004A1B7C, the device's viewport when the batch began
 
 // FUNCTION: 0x001c72f0 (NONMATCHING only scheduling: the original loads the render target and compares it before the first state store (g_2dBatchCount), ours stores first, and the viewport pointer is in ECX instead of EAX; tried: target fetch first (stores sink past the branch), BatchCount store last, vp local copy vs direct GetViewport(&g_2dViewport))

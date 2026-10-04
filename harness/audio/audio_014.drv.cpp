@@ -1,7 +1,5 @@
 // Harness driver for src/audio/audio_014.cpp.
-#define CVehicleSoundSlot CVehicleSoundSlotData
 #include "audio/audio014.h"
-#undef CVehicleSoundSlot
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
 #include "physics/corona.h"

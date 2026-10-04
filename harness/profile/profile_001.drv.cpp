@@ -203,7 +203,3 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     ProfileAdd(g_s4, g_goalSetRec, g_s5, g_s6);
 }
 
-// p142_tiny
-#include "game/vtstubs_p138.h"
-typedef int (CNetRaceLapView::*PFN_Lap)();
-PIN_METHOD(CNetRaceLapView, GetLapCount, PFN_Lap);

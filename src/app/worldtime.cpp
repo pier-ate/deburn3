@@ -400,3 +400,8 @@ void CNetRaceTask::Slot7()
 {
     step = 0x19;
 }
+
+// FUNCTION: 0x0001af30 ?GetLapCount@CNetRaceTask@@UAEHXZ
+// Slot 6. The split put it at the head of profile_001.cpp (p142_tiny filed it there on a view
+// class); it is the last of CNetRaceTask's methods, which all sit in this TU (0x1A910-0x1AF30).
+int CNetRaceTask::GetLapCount() { return m_lapCount; }

@@ -250,8 +250,11 @@ public:
     virtual void Stop();                            // 0x14A2D0
     virtual void Release();                         // 0x14A3E0
 
-    char m_pad5E[0xD0 - 0x60];
+    char m_pad60[0xC8 - 0x60];
+    bool m_c8;                                      // +0xC8 (cleared by CVehicleSoundBanks::Init 0x14A490)
+    char m_padC9[0xD0 - 0xC9];
 };
+typedef char CheckSize_CVehicleSoundSlot[sizeof(CVehicleSoundSlot) == 0xD0 ? 1 : -1];
 
 // Sub-object at manager+0x10 (out-of-line constructor 0x134FE0).
 struct CVehicleAudioSet

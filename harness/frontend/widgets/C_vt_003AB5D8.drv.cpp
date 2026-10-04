@@ -35,7 +35,44 @@ void CFeTexDict::Free(void *mem, int layer)
     list->heap->freeList = block;
 }
 
+// Init (0xE2880) and SetupArrow (0xE2A60) callees, as in widgets_006's former harness.
+int        g_feTextureId;
+CFeUVRect  g_feIconUVs[20];
+CTexture  *g_feArrowTexture;
+static volatile int g_sink5D8[4];
+void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink5D8[0] = (int)spr; }
+#include "frontend/widgets/fe_setimage.h"
+// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); the real body.
+CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+{
+    CFeBlockList *list = &m_layers[layer].blocks;
+    CFeBlock *b = list->heap->freeList;
+    if (b) {
+        list->heap->freeList = b->next;
+        if (b->next)
+            b->next->prev = 0;
+        b->next = list->used;
+        if (list->used)
+            list->used->prev = b;
+        list->used = b;
+    }
+    CFeSpriteDef *s = (CFeSpriteDef *)(b + 1);
+    *(int *)((char *)s + 0x38) = parent;
+    return s;
+}
+
 C_vt_003AB5D8 g_scrollBar;
+CFeListPos    g_scrollList;
+CVec2         g_v1, g_v2;
+
+// The game's callers of Init have 8-aligned frames.
+static __declspec(noinline) void InitCaller()
+{
+    CVec2 aligned(1.0f, 2.0f);
+    g_sink5D8[1] = (int)&aligned;
+    g_sink5D8[2] = (int)&g_feTextureId;
+    g_scrollBar.Init(&g_scrollList, &g_v1, &g_v2, 300.0f);
+}
 
 extern "C" __declspec(dllexport) void HarnessEntry(int arg)
 {
@@ -43,4 +80,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int arg)
     w->Slot0(arg);
     w->Release();
     g_widgetMgr.m_w6078.Release();      // 0x901B8 etc.: direct calls, this in ECX
+    InitCaller();
 }

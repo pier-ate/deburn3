@@ -179,7 +179,7 @@ __declspec(naked) RwCamera *RwCameraEndUpdate(RwCamera *camera)
     __asm ret
 }
 
-int  CNetRaceTask::GetLapCount() { g_op(); return g_sink; }
+// CNetRaceTask::GetLapCount (0x1AF30) is defined in src/app/worldtime.cpp.
 
 // ---- p129_hot: CNetRaceTask::Stop (0x1ADF0) callees ----
 #include "cg1/netclock.h"

@@ -133,6 +133,9 @@ struct CPlayerFlow : CStateMachine
     bool TestFlag(int bit) const;       // 0x36220 (this=ESI, bit=ECX; src/render/render_007.cpp)
     void Func_167CE0(int what);         // 0x167CE0 (this=ESI, what on the stack, ret 4)
     void LeaveSubState(int index);      // 0x167C90 (this=ESI, index in EDI)
+    // Slot 0, 0x15560 (gameobj): forwards to CStateMachine::Init (jmp 0x1B4170). Only reached through
+    // the vtable; the game's direct calls (0x167400) name the base explicitly.
+    virtual void Init(int context, const CStateEntry *table, CStateClock *clock);
     virtual void Shutdown();            // 0x167BE0 (thunk to CStateMachine::Shutdown 0x1B41F0)
     bool CanContinue();                 // 0x167BF0 (this=ESI)
     float ProgressPercent();            // 0x167E10 (this=EAX, result in XMM0)

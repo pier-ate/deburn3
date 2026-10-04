@@ -60,6 +60,7 @@ void C_vt_003AB558::Slot0(int arg) { g_sink[7] = arg; }
 void C_vt_003AB558::Release() { g_sink[8] = 1; }
 
 C_vt_003AB4C8 g_w4C8;
+struct CMgrStub { char m_pad[0xB9C]; C_vt_003AB4C8 m_w4C8; } g_mgr4C8;
 C_vt_003AB558 g_w558;
 
 __declspec(noinline) void BarCallerA(float t)
@@ -84,5 +85,6 @@ extern "C" __declspec(dllexport) int HarnessEntry(int item, bool on, float t)
     BarCallerA(t);
     BarCallerB(t);
     g_w558.Init();                      // 0x6076E: lea eax,[edi+0xAC4]
+    g_mgr4C8.m_w4C8.Init();             // 0x60784: lea eax,[edi+0xB9C]; call (0xEF060)
     return 0;
 }

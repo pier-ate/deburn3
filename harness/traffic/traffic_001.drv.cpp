@@ -1,7 +1,7 @@
 // Harness driver for src/traffic/traffic_001.cpp. Call sites shaped like the originals.
 #include "common/pin.h"
 #include "traffic/carview.h"
-#include "traffic/c_vt_003b11ec.h"
+#include "traffic/c_vt_003b1188.h"
 
 struct CCarMgr { char pad[0xE7000]; };
 CCarMgr g_carMgr;                       // 0x0064B310

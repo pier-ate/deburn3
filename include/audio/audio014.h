@@ -9,7 +9,8 @@
 #include "assets/idlist.h"
 
 // A bank of sounds from a wave dictionary (0xC8 bytes; CVehicleSoundBanks +0x08 and the first
-// member of each of the five slots).
+// 0xC8 bytes of each of the five CVehicleSoundSlots). The data view of vehicleaudiomgr.h's
+// CVehicleSoundSet / CVehicleSoundBank (MERGE ITEM: fold into CVehicleSoundSet).
 struct CWaveBank
 {
     void Init();                        // 0x00148C10 (this=EAX)
@@ -21,14 +22,10 @@ struct CWaveBank
     char m_9c[0xC8 - 0x9C];
 };
 
-// +0xD0, stride 0xD0, five of them.
-struct CVehicleSoundSlot
-{
-    CWaveBank bank;                     // +0x00
-    bool      m_c8;                     // +0xC8
-    char      pad_c9[7];
-};
-typedef char CheckSize_CVehicleSoundSlot[sizeof(CVehicleSoundSlot) == 0xD0 ? 1 : -1];
+// The five slots at CVehicleSoundBanks +0xD0 (stride 0xD0) are audio/vehicleaudiomgr.h's
+// CVehicleSoundSlot (vtable 0x3AD190; g_vehicleAudioMgr.m_slots): CWaveBank overlays their first
+// 0xC8 bytes, the vptr included. (consolidation4: this header's 0xD0-byte struct of the same name
+// was the same object.)
 
 // A two-ended response curve of the ambient engine sound (placeholder; this=ESI, found via 0x1489B0 / 0x149DB0).
 struct CSoundCurve

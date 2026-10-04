@@ -1,9 +1,11 @@
 // C_vt_003AB368 (config/tu_split.csv tu 90, 0x48680-0x4DA90, .CRT$XCU segment 84).
 // A HUD widget (include/render/boostwidget.h) and the 2D library's sprite-pool helpers it uses.
-// The range is probably several files (the HUD bar draw callbacks, CRandom at 0x48760 and the
-// tuning tables of segment 84; docs/research/file-split.md).
+// The range is probably several files (the HUD bar draw callbacks and the tuning tables of segment
+// 84; docs/research/file-split.md). CRandom::Float (0x48760) reads this TU's own copy of H1's 1/2^32
+// (0x54F46C, XCU segment 84), so it was compiled here (consolidation4 moved it from core/random.cpp).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "render/boostwidget.h"
+#include "core/random.h"
 
 // FUNCTION: 0x00048680
 // sin and cos of an angle in x and y (z and w are left unset). Called from 0x4CCCC and the HUD
@@ -26,6 +28,14 @@ CVec4 SinCosVec2(float a, float b)
     r.z = Sin(b);
     r.w = Cos(b);
     return r;
+}
+
+// FUNCTION: 0x00048760
+// CRandom (include/core/random.h): next value in [0,1). this in EAX, result on x87; 37 call sites
+// across the game.
+float CRandom::Float()
+{
+    return (float)Int() * kRandScale;
 }
 
 // FUNCTION: 0x00048800  (NONMATCHING: the store of pos.x is scheduled one instruction later; pivot*size via the CVec2 component product)

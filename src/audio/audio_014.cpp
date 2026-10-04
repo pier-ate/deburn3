@@ -5,11 +5,7 @@
 #include "core/hconst/h3.h"
 #include "core/hconst/h5.h"
 #include "core/hconst/h4.h"
-// audio014.h's CVehicleSoundSlot (the 0xD0-byte data overlay) shares its name with the virtual
-// class of audio/vehicleaudiomgr.h that owns 0x14A3E0; rename the overlay for this TU.
-#define CVehicleSoundSlot CVehicleSoundSlotData
 #include "audio/audio014.h"
-#undef CVehicleSoundSlot
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
@@ -452,10 +448,11 @@ void CVehicleSoundBanks::Init()
     bank->Init();
     bank->m_5e = true;
     bank->m_98 = 0;
-    CVehicleSoundSlotData *slots = (CVehicleSoundSlotData *)(m_pad + 0xD0);
+    CVehicleSoundSlot *slots = (CVehicleSoundSlot *)(m_pad + 0xD0);
     for (int i = 0; i < 5; i++) {
-        slots[i].bank.Init();
-        slots[i].bank.m_5e = false;
+        CWaveBank *slotBank = (CWaveBank *)&slots[i];
+        slotBank->Init();
+        slotBank->m_5e = false;
         slots[i].m_c8 = false;
     }
 }

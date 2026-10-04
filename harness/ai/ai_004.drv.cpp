@@ -16,7 +16,7 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 volatile float g_fsink;
 
-// 0x48760 (core/random.cpp): this in EAX, result on x87.
+// 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
 float CRandom::Float()
 {
     g_sink = a;

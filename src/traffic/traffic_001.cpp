@@ -3,7 +3,6 @@
 #include "core/conv.h"
 #include "traffic/carview.h"
 #include "vehicle/vehiclesim.h"
-#include "traffic/c_vt_003b11ec.h"
 #include "traffic/c_vt_003b1188.h"
 
 

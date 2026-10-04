@@ -20,7 +20,7 @@
 #include "frontend/menuflow.h"
 #include "race/playerflow.h"
 #include "render/graphicsmgr.h"
-#include "game/vtstubs_p138.h"
+#include "gamemodes/modes007.h"
 
 CRaceObj g_race;                        // 0x004A71A0, constructed by this TU's .CRT$XCU segment 0
 
@@ -519,86 +519,85 @@ void UpdateNumberSeparators()
     g_decimalPoint = decimal;
 }
 
-// ---- p138_tiny: vtable stubs shared by several mode vtables (include/game/vtstubs_p138.h) ----
+// ---- Tiny vtable slot bodies (p138_tiny, p142_tiny; owners in gamemodes/gamemode.h, gamemodes/modes007.h
+// and race/playerflow.h; vtables and slots in the header comments) ----
 
-// FUNCTION: 0x00015560 ?InitThunk@CStateMachineThunk@@QAEXHPBUCStateEntry@@PAUCStateClock@@@Z
-void CStateMachineThunk::InitThunk(int context, const CStateEntry *table, CStateClock *clock)
+// FUNCTION: 0x00015560 ?Init@CPlayerFlow@@UAEXHPBUCStateEntry@@PAUCStateClock@@@Z
+void CPlayerFlow::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
     CStateMachine::Init(context, table, clock);
 }
 
-// FUNCTION: 0x00015590 ?RetMinus1@CModeStubsA@@QAEHXZ
-int CModeStubsA::RetMinus1() { return -1; }
+// FUNCTION: 0x00015590 ?ScoreFlagsAll@CGameMode@@QAEHXZ
+int CGameMode::ScoreFlagsAll() { return -1; }
 
-// FUNCTION: 0x000155b0 ?False4@CModeStubsA@@QAE_NH@Z
-bool CModeStubsA::False4(int) { return false; }
+// FUNCTION: 0x000155b0 ?Slot56False@CModeCOnline@@QAE_NH@Z
+bool CModeCOnline::Slot56False(int) { return false; }
 
-// FUNCTION: 0x000155c0 ?True8@CModeStubsA@@QAE_NHH@Z
-bool CModeStubsA::True8(int, int) { return true; }
+// FUNCTION: 0x000155c0 ?Slot65True@CGameMode@@QAE_NHH@Z
+bool CGameMode::Slot65True(int, int) { return true; }
 
-// FUNCTION: 0x00015670 ?Set49@CModeStubsA@@QAEXXZ
-void CModeStubsA::Set49() { m_49 = true; }
+// FUNCTION: 0x00015670 ?Set49@CModeCOnline@@QAEXXZ
+void CModeCOnline::Set49() { m_49 = true; }
 
-// FUNCTION: 0x00015680 ?Set4A@CModeStubsA@@QAEXXZ
-void CModeStubsA::Set4A() { m_4a = true; }
+// FUNCTION: 0x00015680 ?Set4A@CModeCOnline@@QAEXXZ
+void CModeCOnline::Set4A() { m_4a = true; }
 
-// FUNCTION: 0x000156c0 ?Get68@CModeStubsA@@QAEHXZ
-int CModeStubsA::Get68() { return m_68; }
+// FUNCTION: 0x000156c0 ?GetM68@CModeCStates@@QAEHXZ
+int CModeCStates::GetM68() { return m_68; }
 
-// FUNCTION: 0x000156e0 ?Get64@CModeStubsA@@QAEHXZ
-int CModeStubsA::Get64() { return m_64; }
+// FUNCTION: 0x000156e0 ?GetM64@C_vt_003A9280@@QAEHXZ
+int C_vt_003A9280::GetM64() { return m_64; }
 
-// FUNCTION: 0x00015710 ?Get6C@CModeStubsA@@QAEHXZ
-int CModeStubsA::Get6C() { return m_6c; }
+// FUNCTION: 0x00015710 ?GetM6C@C_vt_003A98A0@@QAEHXZ
+int C_vt_003A98A0::GetM6C() { return m_6c; }
 
-// FUNCTION: 0x00015720 ?Get70@CModeStubsA@@QAEHXZ
-int CModeStubsA::Get70() { return m_70; }
-
-// ---- p141_tiny: constant-return vtable stubs ----
-
-// FUNCTION: 0x000155e0 ?Ret7@CModeStubsA@@QAEHXZ
-int CModeStubsA::Ret7() { return 7; }
-
-// FUNCTION: 0x00015600 ?Ret6@CModeStubsA@@QAEHXZ
-int CModeStubsA::Ret6() { return 6; }
-
-// FUNCTION: 0x00015630 ?Ret13@CModeStubsA@@QAEHXZ
-int CModeStubsA::Ret13() { return 13; }
-
-// FUNCTION: 0x00015640 ?Ret15@CModeStubsA@@QAEHXZ
-int CModeStubsA::Ret15() { return 15; }
-
-// FUNCTION: 0x00015660 ?Ret8@CModeStubsA@@QAEHXZ
-int CModeStubsA::Ret8() { return 8; }
-
-// FUNCTION: 0x00015690 ?Ret16@CModeStubsA@@QAEHXZ
-int CModeStubsA::Ret16() { return 16; }
-
-// FUNCTION: 0x000156a0 ?Ret17@CModeStubsA@@QAEHXZ
-int CModeStubsA::Ret17() { return 17; }
-
-// FUNCTION: 0x000156b0 ?Ret18@CModeStubsA@@QAEHXZ
-int CModeStubsA::Ret18() { return 18; }
-
-// FUNCTION: 0x000156d0 ?Ret19@CModeStubsA@@QAEHXZ
-int CModeStubsA::Ret19() { return 19; }
-
-// FUNCTION: 0x00015700 ?Ret20@CModeStubsA@@QAEHXZ
-int CModeStubsA::Ret20() { return 20; }
-
-// FUNCTION: 0x00017740 ?Ret3@CModeStubsA@@QAEHXZ
-int CModeStubsA::Ret3() { return 3; }
+// FUNCTION: 0x00015720 ?GetM70@C_vt_003A98A0@@QAEHXZ
+int C_vt_003A98A0::GetM70() { return m_70; }
 
 // ---- p142_tiny ----
 
-// FUNCTION: 0x000155a0 ?Ret1f@CModeStubsA@@QAEMXZ
-float CModeStubsA::Ret1f() { return 1.0f; }
+// FUNCTION: 0x000155e0 ?Ret7@CModeCOnline@@QAEHXZ
+int CModeCOnline::Ret7() { return 7; }
 
-// FUNCTION: 0x000155d0 ?Is40Eq2@CModeStubsC@@QAE_NXZ
-bool CModeStubsC::Is40Eq2() { return m_40 == 2; }
+// FUNCTION: 0x00015600 ?Ret6@CGameMode@@QAEHXZ
+int CGameMode::Ret6() { return 6; }
 
-// FUNCTION: 0x000155f0 ?Is40Eq3@CModeStubsC@@QAE_NXZ
-bool CModeStubsC::Is40Eq3() { return m_40 == 3; }
+// FUNCTION: 0x00015630 ?Ret13@CGameMode@@QAEHXZ
+int CGameMode::Ret13() { return 13; }
 
-// FUNCTION: 0x00015740 ?Get11e@CModeStubsC@@QAEEXZ
-unsigned char CModeStubsC::Get11e() { return m_11e; }
+// FUNCTION: 0x00015640 ?Ret15@CGameMode@@QAEHXZ
+int CGameMode::Ret15() { return 15; }
+
+// FUNCTION: 0x00015660 ?Ret8@C_vt_003A9B18@@QAEHXZ
+int C_vt_003A9B18::Ret8() { return 8; }
+
+// FUNCTION: 0x00015690 ?Ret16@C_vt_003A9528@@QAEHXZ
+int C_vt_003A9528::Ret16() { return 16; }
+
+// FUNCTION: 0x000156a0 ?Ret17@C_vt_003AA240@@QAEHXZ
+int C_vt_003AA240::Ret17() { return 17; }
+
+// FUNCTION: 0x000156b0 ?Ret18@CGameMode@@QAEHXZ
+int CGameMode::Ret18() { return 18; }
+
+// FUNCTION: 0x000156d0 ?Ret19@C_vt_003A9280@@QAEHXZ
+int C_vt_003A9280::Ret19() { return 19; }
+
+// FUNCTION: 0x00015700 ?Ret20@C_vt_003A98A0@@QAEHXZ
+int C_vt_003A98A0::Ret20() { return 20; }
+
+// FUNCTION: 0x00017740 ?Ret3@CGameMode@@QAEHXZ
+int CGameMode::Ret3() { return 3; }
+
+// FUNCTION: 0x000155a0 ?BoostEarnScale1@CGameMode@@QAEMXZ
+float CGameMode::BoostEarnScale1() { return 1.0f; }
+
+// FUNCTION: 0x000155d0 ?Is40Eq2@CModeSlots@@QAE_NXZ
+bool CModeSlots::Is40Eq2() { return m_40 == 2; }
+
+// FUNCTION: 0x000155f0 ?Is40Eq3@C_vt_003A9170@@QAE_NXZ
+bool C_vt_003A9170::Is40Eq3() { return m_40 == 3; }
+
+// FUNCTION: 0x00015740 ?GetM11E@C_vt_003A98A0@@QAEEXZ
+unsigned char C_vt_003A98A0::GetM11E() { return m_11e; }

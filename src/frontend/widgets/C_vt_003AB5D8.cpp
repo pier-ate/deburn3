@@ -1,8 +1,73 @@
-// Scroll-bar widget C_vt_003AB5D8 (config/tu_split.csv tu 320, 0xE2B50-0xE2D28; no .CRT$XCU
-// segment). 0xE2D30 in the same row is C_vt_003AB588's Init (the head of that class's TU).
+// Scroll-bar widget C_vt_003AB5D8 (config/tu_split.csv tu 320, 0xE2880-0xE2D30; no .CRT$XCU
+// segment). Init (0xE2880) heads the TU, as the widgets' Inits do (0xE2D30, 0xEF060); it and
+// SetupArrow (0xE2A60) were in widgets_006.cpp until consolidation4.
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
+#include "core/conv.h"
+
+extern int g_feTextureId;
+
+// FUNCTION: 0x000e2880  (NONMATCHING: frame, stores and blocks line up; the SetImage stand-in convention is now right (esc15 check); left: the game passes `list` in EAX, this build loads it from the stack ([ebp+0xc]), probably the R7d caller-context effect)
+// Sets the scroll bar up beside a list: two arrow sprites and a thumb sized to one entry (at
+// least 10 pixels high).
+bool C_vt_003AB5D8::Init(const CFeListPos *list, const CVec2 *pivot, const CVec2 *anchor,
+                         float height)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(anchor);
+    int root = g_feTextureId;
+    int layer = m_layer;
+    m_list = list;
+    m_active = true;
+    m_0B = false;
+    Size() = CVec2(10.0f, height);
+    Origin() = *anchor - *pivot * Size();
+    m_pos = -1;
+    m_count = list->count;
+    m_up = (CFeSprite *)g_feTexDict.Alloc(layer, root);
+    m_down = (CFeSprite *)g_feTexDict.Alloc(layer, root);
+    m_thumb = (CFeSprite *)g_feTexDict.Alloc(layer, root);
+    SetupArrow(0);
+    SetupArrow(1);
+
+    float perEntry = 1.0f / m_count;
+    float thumb = (m_height - 32.0f) * perEntry;
+    m_step = thumb;
+    if (thumb < 10.0f) {
+        m_step -= perEntry * 10.0f;
+        thumb = 10.0f;
+    }
+    m_thumb->Place(CVec2(m_left, m_list->pos * m_step + m_top + 16.0f), CVec2(0.0f, 0.0f),
+                   CVec2(10.0f, thumb), g_feColourHighlight, Draw2DSprite);
+    return true;
+}
+
+// FUNCTION: 0x000e2a60  (NONMATCHING: conventions now right (esc15 check: `which` arrives in ESI, SetImage via fe_setimage.h takes size=ECX/pivot=EDI/uv1=EDX as in the game); left: the arrow's pos/size stores are scheduled differently (y kept in XMM0, the size constant in XMM1))
+// An arrow at the top (0) or bottom (1), lit while the list is at that end.
+void C_vt_003AB5D8::SetupArrow(int which)
+{
+    CVec4 colour;
+    colour = g_feFade.colour;
+    int icon = 15;
+    float y;
+    if (which == 1) {
+        icon = 16;
+        if (m_list->pos == m_list->count - 1)
+            colour = g_feColourHighlight;
+        y = m_height + m_top - 8.0f;
+    } else {
+        if (m_list->pos == 0)
+            colour = g_feColourHighlight;
+        y = m_top + 8.0f;
+    }
+    CVec2 pos(m_left, y);
+    CVec2 size(10.0f, 10.0f);
+    CVec2 pivot(0.0f, 0.5f);
+    (&m_up)[which]->SetImage(&pos, &pivot, &size, &colour, g_feArrowTexture,
+                             &g_feIconUVs[icon].uv0, &g_feIconUVs[icon].uv1, 0);
+}
+
 
 // FUNCTION: 0x000e2b50  (NONMATCHING: the game converts count to float again for 10/count; the harness reuses the first conversion, which renumbers XMM registers. Frame, stores and blocks match)
 void C_vt_003AB5D8::Slot0(int arg)

@@ -25,7 +25,6 @@
 #include "score/combo.h"
 #include "score/scoreprogress.h"
 #include "vehicle/vehiclemodel.h"
-#include "game/vtstubs_p138.h"
 
 // FUNCTION: 0x000243d0
 bool C_vt_003A9B18::V01()
@@ -996,62 +995,63 @@ bool C_vt_003A99A8::Func_27500(int kind, CRacer *a, CRacer *b, CRacer *c)
 
 #pragma inline_depth()
 
-// ---- p138_tiny: vtable stubs shared by several mode vtables (include/game/vtstubs_p138.h) ----
+// ---- p138_tiny: tiny slot bodies shared by several mode vtables (owners: gamemodes/gamemode.h, modes007.h) ----
 
-// FUNCTION: 0x000249b0 ?Nop4@CModeStubsB@@QAEXH@Z
-void CModeStubsB::Nop4(int) {}
+// FUNCTION: 0x000249b0 ?NopArg@CGameMode@@QAEXH@Z
+void CGameMode::NopArg(int) {}
 
-// FUNCTION: 0x000249c0 ?False16@CModeStubsB@@QAE_NHHHH@Z
-bool CModeStubsB::False16(int, int, int, int) { return false; }
+// FUNCTION: 0x000249c0 ?Slot25False@C_vt_003A9048@@QAE_NHHHH@Z
+bool C_vt_003A9048::Slot25False(int, int, int, int) { return false; }
 
-// FUNCTION: 0x00024b90 ?RetZero@CModeStubsB@@QAEHXZ
-int CModeStubsB::RetZero() { return 0; }
+// FUNCTION: 0x00024b90 ?RetZero@CGameMode@@QAEHXZ
+int CGameMode::RetZero() { return 0; }
 
-// FUNCTION: 0x00024ba0 ?Nop8@CModeStubsB@@QAEXHH@Z
-void CModeStubsB::Nop8(int, int) {}
+// FUNCTION: 0x00024ba0 ?NopArgs2@CGameMode@@QAEXHH@Z
+void CGameMode::NopArgs2(int, int) {}
 
-// FUNCTION: 0x00026b40 ?Get51@CModeStubsB@@QAE_NXZ
-bool CModeStubsB::Get51() { return m_51; }
+// FUNCTION: 0x00026b40 ?GetM51@C_vt_003A9170@@QAE_NXZ
+bool C_vt_003A9170::GetM51() { return m_51; }
 
 // FUNCTION: 0x00026b90 ?OnV23@C_vt_003A9048@@QAEXPAUCRacer@@0@Z
 void C_vt_003A9048::OnV23(CRacer *a, CRacer *b) { OnRaceEvent(a, b); }
 
-// FUNCTION: 0x00026ba0 ?True16@CModeStubsB@@QAE_NHHHH@Z
-bool CModeStubsB::True16(int, int, int, int) { return true; }
+// FUNCTION: 0x00026ba0 ?Slot25True@C_vt_003A9170@@QAE_NHHHH@Z
+bool C_vt_003A9170::Slot25True(int, int, int, int) { return true; }
 
 // ---- p142_tiny ----
 
-// FUNCTION: 0x00024b80 ?Ret14@CModeStubsB@@QAEHXZ
-int CModeStubsB::Ret14() { return 14; }
+// FUNCTION: 0x00024b80 ?Ret14@C_vt_003A93E8@@QAEHXZ
+int C_vt_003A93E8::Ret14() { return 14; }
 
-// FUNCTION: 0x000269c0 ?Ret10@CModeStubsB@@QAEHXZ
-int CModeStubsB::Ret10() { return 10; }
+// FUNCTION: 0x000269c0 ?Ret10@C_vt_003A9170@@QAEHXZ
+int C_vt_003A9170::Ret10() { return 10; }
 
-// FUNCTION: 0x000271e0 ?Ret2@CModeStubsB@@QAEHXZ
-int CModeStubsB::Ret2() { return 2; }
+// FUNCTION: 0x000271e0 ?Ret2@CGameMode@@QAEHXZ
+int CGameMode::Ret2() { return 2; }
 
-// FUNCTION: 0x00024b50 ?Ret3f@CModeStubsB@@QAEMXZ
-float CModeStubsB::Ret3f() { return 3.0f; }
+// FUNCTION: 0x00024b50 ?BoostEarnScale3@C_vt_003A9048@@QAEMXZ
+float C_vt_003A9048::BoostEarnScale3() { return 3.0f; }
 
-// FUNCTION: 0x00026c10 ?Is40Eq4@CModeStubsB@@QAE_NXZ
-bool CModeStubsB::Is40Eq4() { if (m_40 == 4) return true; return false; }
+// FUNCTION: 0x00026c10 ?Is40Eq4@C_vt_003A9170@@QAE_NXZ
+bool C_vt_003A9170::Is40Eq4() { if (m_40 == 4) return true; return false; }
 
-// FUNCTION: 0x00025fc0 ?Clear51_40@CModeStubsB@@QAEXXZ
-void CModeStubsB::Clear51_40() { m_51 = false; m_40 = 0; }
+// FUNCTION: 0x00025fc0 ?ClearM51M40@C_vt_003A9170@@QAEXXZ
+void C_vt_003A9170::ClearM51M40() { m_51 = false; m_40 = 0; }
 
-// FUNCTION: 0x000247c0 ?Clear04_40_05@CModeStubsB@@QAEXXZ
-void CModeStubsB::Clear04_40_05() { m_04 = false; m_40 = 0; m_05 = false; }
+// FUNCTION: 0x000247c0 ?ClearState@CModeSlots@@QAEXXZ
+void CModeSlots::ClearState() { m_04 = false; m_40 = 0; m_05 = false; }
 
-// FUNCTION: 0x00026890 ?Clear51_40_05@CModeStubsB@@QAEXXZ
-void CModeStubsB::Clear51_40_05() { m_51 = false; m_40 = 0; m_05 = false; }
+// FUNCTION: 0x00026890 ?ClearM51M40M05@C_vt_003A9170@@QAEXXZ
+void C_vt_003A9170::ClearM51M40M05() { m_51 = false; m_40 = 0; m_05 = false; }
 
-// FUNCTION: 0x00025040 ?Set4c4dThen26CC0@CModeStubsB@@QAE_NXZ
-bool CModeStubsB::Set4c4dThen26CC0()
+// FUNCTION: 0x00025040 ?StartViaB18@C_vt_003A99A8@@QAE_NXZ
+bool C_vt_003A99A8::StartViaB18()
 {
-    m_4c = true;
-    m_4d = true;
-    return ((C_vt_003A9B18 *)this)->Func_26CC0();
+    C_vt_003A9B18 *self = (C_vt_003A9B18 *)this;
+    self->m_4c = true;
+    self->m_4d = true;
+    return self->Func_26CC0();
 }
 
-// FUNCTION: 0x000278a0 ?Get2E@CModeStubsB@@QAEEH@Z
-unsigned char CModeStubsB::Get2E(int i) { return ((unsigned char *)this)[i * 16 + 0x2e]; }
+// FUNCTION: 0x000278a0 ?SlotActive@CGameMode@@QAEEH@Z
+unsigned char CGameMode::SlotActive(int i) { return ((unsigned char *)this)[i * 16 + 0x2e]; }

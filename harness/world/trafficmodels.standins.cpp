@@ -135,7 +135,7 @@ unsigned char CRoadNode::PickOffset(unsigned char *dir, int v, int point, float 
     return (unsigned char)(m_00[0] + m_00[1]);
 }
 
-// 0x48760 (core/random.cpp): this in EAX, result on x87.
+// 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
 float CRandom::Float()
 {
     g_s2 = a;

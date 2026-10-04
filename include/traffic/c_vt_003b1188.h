@@ -47,4 +47,21 @@ public:
     CTrailState *Trail() { return (CTrailState *)((char *)this + 0x220); }
 };
 
+// The traffic car, vtable C_vt_003B11EC (0x3B11EC, 6 slots; 64 instances of 0x2430 bytes at
+// 0x60EA00+0x70090). In the game it derives from C_vt_003B1188 (ctor 0x1A99F0, config/vtables.csv);
+// here it is declared on its own with a real vptr, because CVtCar keeps its virtuals non-virtual
+// (its 16-aligned members would pad the vptr). Slot 1's body (0x1213A0) is also slot 14 of
+// C_vt_003AC6F8 (ICF). Formerly include/traffic/c_vt_003b11ec.h (p139_tiny).
+class C_vt_003B11EC
+{
+public:
+    virtual void V00();
+    virtual void V01();                 // 0x1213A0: calls slot 3 (jmp [eax+0xC])
+    virtual void V02();
+    virtual void V03();                 // 0x1213B0: when armed, runs C_vt_003B1188::Reset
+
+    char m_pad04[0x210 - 4];
+    bool m_armed;                       // +0x210 (CVtCar::m_armed)
+};
+
 #endif

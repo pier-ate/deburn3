@@ -28,11 +28,6 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
 
 #include "frontend/widgets/fe_setimage.h"
 
-void C_vt_003AB5D8::Slot0(int arg) { g_feClob(); }
-void C_vt_003AB5D8::Release() { g_feClob(); }
-C_vt_003AB5D8 g_scroll;
-CFeListPos    g_scrollList;
-CVec2         g_v1, g_v2;
 
 extern "C" __declspec(dllexport) int HarnessEntry()
 {
@@ -43,7 +38,6 @@ extern "C" __declspec(dllexport) int HarnessEntry()
     CVec2 aligned(1.0f, 2.0f);
     g_feSink[3] = (int)&aligned;
     g_feSink[4] = (int)&g_feTextureId;
-    g_scroll.Init(&g_scrollList, &g_v1, &g_v2, 300.0f);
     if (w->IsSelectedLocked())       // 0x7480C: test al,al
         g_feClob();
     return 0;

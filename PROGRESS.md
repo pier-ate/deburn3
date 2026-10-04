@@ -42,7 +42,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Consolidation pass 4 (Opus, running alone):** fold the tiny-stub placeholder structs into their owning classes, unify CVehicleSoundSlot, settle the split audit (6 functions outside their range, plus random.cpp and vec4.cpp), and drop render2d_007's `static`. It ends with integrate and ltcgfull.
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -65,15 +64,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 These were carried over from the wave and consolidation notes. They haven't been re-verified since; check each one before doing the work, because a later batch may already have done it.
 
-**Stub structs to consolidate:** include/game/vtstubs_p138.h, include/game/c_vt_003aae18.h and include/traffic/c_vt_003b11ec.h hold tiny vtable methods on placeholder structs. Fold them into the owning classes before the final link: one name per function, vtables complete.
-
-**Duplicate type names** (found in p89_aud): `struct CVehicleSoundSlot` in include/audio/audio014.h (0xD0 bytes, no vtable) and `class CVehicleSoundSlot : CVehicleSoundSet` in include/audio/vehicleaudiomgr.h (vtable 0x3AD190, stride 0xD0) are the same game object declared twice, since n1_au. Unify them before the final link: one mangled name, one layout.
-
-**Split audit** (integrate's tu_split range check, 2026-10-04):
-- 6 annotated functions lie outside their file's tu_split range: pad.cpp 0x1B57A0 and 0x1B57E0; C_vt_003AB528 0xEF060; widgets_006 0xE2880 and 0xE2A60; score_004 0x199350.
-- src/core/random.cpp and src/core/vec4.cpp aren't TUs in tu_split.csv.
-- For each, decide whether the split or the file is wrong before the final link; the .text order follows the object files.
-
 **Escalation queue** (`build/escalation_queue.txt`):
 - Stand-in conventions in frontend online: Setup 0xD0150, SkipBlockHeader and SetupTextBox 0x1C2790 (p37_fe), plus esc10's remaining kinds (see build/reports/esc10.txt).
 - C_vt_003ABF94: EnterBrowse `this` arrives in EAX in the game and EDI in ours. It blocks 0x94F90 and probably others in that TU.
@@ -88,6 +78,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - Permuter speed: a smaller harness per variant.
 
 **Header and class merges:**
+- consolidation4 left these: the 45 tiny slot bodies now on CGameMode / CModeCOnline / CModeCStates / CModeSlots / C_vt_003A9xxx are non-virtual until the base slots carry their signatures (then they become the real overrides); the 0x3A9170 family (0x3A9170, 0x3A93E8, 0x3A9650, 0x3A9C40, 0x3AA130) shares slots 0/4/8/25/63/66 and should be one class hierarchy (C_vt_003A93E8 derives from CGameMode directly today); C_vt_003A99A8 writes 0x3A9B18's +0x4C/+0x4D (one derives from the other); CWaveBank (audio014.h) is the data view of CVehicleSoundSet's first 0xC8 bytes; C_vt_003B11EC (traffic car) can't derive from C_vt_003B1188 until CVtCar gets a real vptr (file-split.md §7 and build/reports/consolidation4.txt);
 - `CChoiceView::Show`, `CExtrasList::Close` and `ScreenRefresh` should return bool, and `include/frontend/p23_fe.h` should be folded into the owning headers (p23_fe);
 - `Func_1CB900` (void) is `Func_1CB900b` (bool) (p21_aud);
 - CVoice is audio/sound3d.h's CSound3D (p21_aud);
@@ -175,6 +166,13 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Consolidation pass 4 (Opus, ~95 calls): the final-link blockers in the backlog are cleared.**
+  - The three stub-struct headers are deleted (vtstubs_p138.h, c_vt_003aae18.h, c_vt_003b11ec.h). Their 45 functions now sit on their owner classes, found with the new tools/vtref.py: CGameMode, CModeCOnline, CModeCStates, CModeSlots, the C_vt_003A9xxx modes, CPlayerFlow::Init, CNetRaceTask::GetLapCount, C_vt_003AAE18 (a CState) and C_vt_003B11EC.
+  - CVehicleSoundSlot is now one class (vehicleaudiomgr.h).
+  - Split audit: pad/timer and worldtime/profile_001 boundaries were moved. 0xEF060, 0xE2880/0xE2A60 and CRandom::Float (into C_vt_003AB368.cpp) went to their files. HEADER_INLINE markers are exempt from integrate's range check (file-split.md §7).
+  - render2d_007's `g_2dState8F` is no longer static.
+  - Also fixed: crashprops' g_flowCars type clash (an ERROR since p152). The TU is now 8/9.
+  - Result: 2099 → 2107 harness matches with 0 lost; ltcgfull 1678/2885 (report docs/research/batches/consolidation4.md).
 - **Batches p148–p152 (≤0x300):** p148_veh 3/5, p149_cg1 0/5, p150_cam 3/5 (cameratuning 13/20), p151_cam 1/5, p152_veh 1/5. Fresh yields are down to about 25%.
   - p149 shifted CNetSession by 4 bytes (an extra pad3a0[4] after replacing padding with fields). Two online_001 neighbours drifted, and the agent called it pre-existing. driftbisect showed HEAD clean, and the fix put online_001 back at 29/39. The task text now requires that replacing padding keeps the later offsets, with a size check.
 - **R11 harness pass (r11a/r11b, Sonnet, 19 and about 70 calls): no gain.** Moving the aligned locals out of HarnessEntry in 20 drivers left every count unchanged, and lost matches in C_vt_003B1188 (10 → 8) and math_001 (8 → 7), where those locals stand in for the game caller's alignment. All drivers were restored. R11 explains individual cases, not a harness-wide artifact; r11scan.py's docstring says so.
@@ -230,7 +228,6 @@ These were carried over from the wave and consolidation notes. They haven't been
   | p117_fe | **7/8 in 40 calls** | small (≤0x100) frontend functions are the cheapest vein now |
 
   - p117's real BeginStepForward duplicated the C_vt_003AC03C driver's stand-in: that driver compiles C_vt_003AB4E0.cpp in. Fixed by dropping the stand-in and standing in the 5 new externals; back to 3/4.
-  - Merge item from p115: render2d_007's `static s_2dState8F` must lose `static` for the final link.
 
 - **Overnight batches p99–p107:**
 

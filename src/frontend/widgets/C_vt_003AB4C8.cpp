@@ -1,6 +1,6 @@
 // Front-end widget C_vt_003AB4C8 (config/tu_split.csv tu 331, 0xEF060-0xF0E70, g_widgetMgr+0xB9C):
-// the options-style menu with up to 9 items per column. Init (0xEF060) is still filed in
-// C_vt_003AB528.cpp; the virtuals (0xEFF90/0xF0910) and SetItem (0xEF600) aren't decompiled yet.
+// the options-style menu with up to 9 items per column. Init (0xEF060) heads the TU (moved from
+// C_vt_003AB528.cpp by consolidation4); the virtuals (0xEFF90/0xF0910) and SetItem (0xEF600) aren't decompiled yet.
 // (p12_fe)
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -23,6 +23,24 @@ struct C558Init
     char  m_5C[0xC4 - 0x5C];
     float m_C4;                         // +0xC4
 };
+
+// FUNCTION: 0x000ef060
+void C_vt_003AB4C8::Init()
+{
+    Register();
+    for (int i = 0; i < 9; i++) {
+        m_lists[0][i] = 0;
+        m_lists[1][i] = 0;
+        m_lists[2][i] = 0;
+        m_lists[3][i] = 0;
+        m_extra[i] = 0;
+    }
+    m_A4 = 0;
+    m_A8 = 0;
+    m_D0 = 0;
+    m_D4 = 0;
+    m_D8 = 0;
+}
 
 // FUNCTION: 0x000efed0
 void C_vt_003AB4C8::MoveBar(float t)
