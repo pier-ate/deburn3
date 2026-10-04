@@ -53,7 +53,6 @@ void CHudPlayer::SetState(int s)
 }
 
 // Virtual slots that are not under test (vtables must stay alive).
-void C_vt_003B11A0::Slot1() { g_fp(); g_sink = 1; }
 void C_vt_003B11A0::Slot4() { g_fp(); g_sink = 4; }
 void C_vt_003B11A0::Slot7() { g_fp(); g_sink = 7; }
 void C_vt_003B11A0::Slot8(int a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
@@ -137,6 +136,39 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
     g_fp();
     return g_sink;
 }
+// ---- p63_hot: callees of C_vt_003B11A0::Slot1 (0x18C510) ----
+#include "debug/entitymgr.h"
+extern "C" char g_carMgrStorage[0xE6C90];
+char g_carMgrStorage[0xE6C90];
+#pragma comment(linker, "/alternatename:?g_carMgr@@3UCCarMgr@@A=_g_carMgrStorage")
+float g_frameTime;
+// 0x17AF50 (fx=EDI)
+void Func_17AF50(char *fx)
+{
+    int t = g_sink;
+    g_fp();
+    g_sink = t + fx[0x11A];
+    g_sink = t + *(int *)(fx + 0x30);
+    g_sink = t;
+}
+// 0x18C940 (stdcall, both on the stack)
+void __stdcall Func_18C940(C_vt_003B11A0 *self, bool p2p) { CONV_STACK(self); CONV_STACK(p2p); g_sink = (int)self + p2p; g_fp(); }
+// 0x11F890 (a, b on the stack, this=EDI, ret 8)
+struct CPlayerCarRumble { void Func_11F890(int a, int b); };
+void CPlayerCarRumble::Func_11F890(int a, int b)
+{
+    CONV_STACK(a); CONV_STACK(b);
+    int t = g_sink;
+    g_fp();
+    ((int *)this)[0] = t;
+    ((int *)this)[1] = t + 1;
+    g_sink = a + b + t;
+    g_sink = t;
+}
+struct CModelSlot1 { void Func_18D790(); void Func_1711B0(); };
+// 0x18D790 / 0x1711B0 (this=ECX)
+void CModelSlot1::Func_18D790() { g_sink = g_sink << (int)this; g_fp(); }
+void CModelSlot1::Func_1711B0() { g_sink = g_sink >> (int)this; g_fp(); }
 // C_vt_003B11C8's other slots (the vtable must stay alive).
 void C_vt_003B11C8::Slot0() { g_fp(); }
 void C_vt_003B11C8::Slot1() { g_fp(); g_sink = 1; }
@@ -150,7 +182,7 @@ void *volatile harness_escape2[] = { &g_c, &g_slotCars, &g_streamPool, &g_worldS
 
 C_vt_003B11A0 g_a;
 C_vt_003B1204 g_b;
-void *volatile harness_escape[] = { &g_a, &g_b, &g_hud, &g_raceState };
+void *volatile harness_escape[] = { &g_a, &g_b, &g_hud, &g_raceState, g_carMgrStorage };
 static CVec4 g_out;
 static int g_ints[4];
 
@@ -181,4 +213,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B11A0 *a, C_vt_003B12
     g_sink = RacerSection(r);
     g_sink = c->Slot7();
     c->C_vt_003B11C8::Slot8(flag);
+    a->Slot1();
 }

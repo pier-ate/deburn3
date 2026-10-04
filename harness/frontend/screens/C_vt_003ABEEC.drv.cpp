@@ -10,17 +10,6 @@
 COnlinePlayerInput g_onlinePlayers[4];
 signed char g_onlineActivePlayer;
 void *volatile g_eecEsc[] = { &g_onlinePlayers, &g_onlineActivePlayer };
-// 0x86800 / 0x86910: this on the stack, ret 4.
-void C_vt_003ABEEC::Func_86800() { CONV_STACK_THIS(); g_ssSink[8] = (int)this; g_ssClob(); }
-void C_vt_003ABEEC::Func_86910() { CONV_STACK_THIS(); g_ssSink[9] = (int)this; g_ssClob(); }
-// 0x86A20: this=ESI (used twice after the opaque call).
-void C_vt_003ABEEC::Func_86A20()
-{
-    g_ssClob();
-    g_ssSink[13] = (int)this;
-    g_ssClob2();
-    g_ssSink[14] += (int)this;
-}
 // 0x863F0: this(screen)=ECX read first, player=EAX.
 void Func_863F0(COnlinePlayerInput *player, C_vt_003ABEEC *screen)
 {
@@ -51,3 +40,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     s->Slot1();
     Call86B50(&g_screen);
 }
+#include "vehicle/netsnapshot.h"
+CSnapSession *g_session;
+void *volatile g_eecEsc2[] = { &g_session };

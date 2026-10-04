@@ -3124,3 +3124,5 @@ address,name,kind,convention,confidence,source,notes
 0x001C6A20,Set2DPrimitive,func,prim=esi,likely,p60_hot,Draw2DRects callee (arg 0)
 0x00211E70,BuddyApiBlockEx,func,cdecl 5 args,likely,p60_hot,(ref name 2 BuddyBlockCallback client)
 0x001543B0,CMusicPlayerImpl::Func_1543B0,func,this=esi,likely,p60_hot,failure tail of Func_153F80
+0x0018C510,C_vt_003B11A0::Slot1,function,thiscall,medium,p63_hot,per-frame model update (vslot 1)
+0x0039C358,kCarPosCue,data,,medium,p63_hot,CgsID used by 0x140480

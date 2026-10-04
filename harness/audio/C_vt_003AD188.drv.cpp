@@ -1,4 +1,5 @@
 // Harness driver for src/audio/C_vt_003AD188.cpp (CSfxPlayer::Play and the cue tail).
+#include "audio/ambientaudio.h"
 #include "soundcore.standins.h"
 #include "audio/sfxplayer.h"
 #include "debug/entitymgr.h"
@@ -71,3 +72,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_sink++;
     g_audioGamePtr->Release();
 }
+const CgsID kCarPosCue = 0xB77A0416DB9FF9C0ui64;

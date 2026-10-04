@@ -5,6 +5,8 @@
 // Sound ids are base-40 names (build/agent_w3d/cgs.py).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "audio/sfxplayer.h"
+#include "audio/ambientaudio.h"
+#include "core/conv.h"
 #include "audio/soundmgr.h"
 #include "debug/entitymgr.h"            // g_worldTime
 #include "vehicle/carentity.h"
@@ -467,6 +469,39 @@ void CSfxPlayer::PlayGameStart()
 {
     Play(m_channelB, 0x709430FF7FEBA000ui64, 0.5f, 1.0f, false, 0.0f);   // GAMESTART
 }
+
+// FUNCTION: 0x00140480
+// A positional cue for two cars: skipped while the previous one runs (+0x54) or when neither car is a
+// human player (racer kind 0); a human car's cue also ducks the engine sounds for a moment.
+void CSfxPlayer::Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(other);
+    bool human = false;
+    if (*(int *)((char *)this + 0x54) > 0)
+        return;
+    if (*(int *)((char *)other->m_racer + 0x1920) != 0 && *(int *)((char *)car->m_racer + 0x1920) != 0)
+        return;
+    if (*(int *)((char *)other->m_racer + 0x1920) == 0)
+        human = true;
+    CSoundParams params;
+    params.m_sound = FindBankSound(&kCarPosCue, (void *)m_channelA, 1);
+    params.m_volume = *(float *)((char *)this + 0x58);
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
+    params.m_pos.x = pos.x;
+    params.m_pos.y = pos.y;
+    params.m_priority = 2;
+    params.m_pos.z = pos.z;
+    if (human)
+        g_engineDuckTime = g_worldTime + 0.06f;
+    CVoice *voice = g_soundMgr.m_player.Play(&params);
+    if (voice) {
+        *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x87) = 0xBF;
+        *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x84) = 0xFF;
+    }
+    *(int *)((char *)this + 0x54) = 30;
+}
+
 
 // FUNCTION: 0x00141700
 void CSfxPlayer::Func_141700(CCarEntity *other, CCarEntity *car)

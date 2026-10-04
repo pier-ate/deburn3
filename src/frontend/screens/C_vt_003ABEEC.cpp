@@ -9,6 +9,8 @@
 #include "game/racers.h"
 #include "core/conv.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
+#include "vehicle/netsnapshot.h"
+#include "game/raceobj.h"
 
 // FUNCTION: 0x00086c60
 // Slot 0: once the screen is idle (phase 5) the pad's answer is dispatched on the state at +0x40;
@@ -36,14 +38,14 @@ void C_vt_003ABEEC::Slot0()
         Func_863F0(&g_onlinePlayers[(&g_onlineActivePlayer)[(char)player]], this);
         break;
     case 1:
-        Func_86800();
+        Func_86800(player);
         break;
     case 0:
-        Func_86910();
+        Func_86910(player);
         break;
     case 2:
     case 3:
-        Func_86A20();
+        Func_86A20(player);
         break;
     case 4:
         Func_86B50(player);
@@ -82,6 +84,105 @@ void C_vt_003ABEEC::Func_86B50(int player)
         g_raceState.racerPool[0].Retire(1);
         g_fe_557A68 = 6;
         g_feFlag_55927F = true;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        break;
+    }
+}
+
+// FUNCTION: 0x00086800
+void C_vt_003ABEEC::Func_86800(int player)
+{
+    CONV_STACK_THIS();
+    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
+    case 5:
+        *(int *)((char *)this + 0x40) = 6;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        break;
+    case 4:
+        g_fe_557A68 = 9;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        break;
+    }
+}
+
+// FUNCTION: 0x00086910
+void C_vt_003ABEEC::Func_86910(int player)
+{
+    CONV_STACK_THIS();
+    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
+    case 5:
+        *(int *)((char *)this + 0x40) = 6;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        break;
+    case 4:
+        g_fe_557A68 = 0xb;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        break;
+    }
+}
+
+// FUNCTION: 0x00086a20
+void C_vt_003ABEEC::Func_86A20(int player)
+{
+    switch (g_widgetMgr.m_w0E70.Poll((char)player, true)) {
+    case 5:
+        *(int *)((char *)this + 0x40) = 6;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        break;
+    case 4:
+        if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_race.series && g_race.series.stage > 0
+            && *(int *)((char *)this + 0x40) == 2)
+            g_fe_557A68 = 8;
+        else
+            g_fe_557A68 = 7;
+        g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
         g_feScreenPhase = 3;
         if (!g_sfx.m_started) {

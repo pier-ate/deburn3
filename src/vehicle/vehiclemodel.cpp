@@ -137,6 +137,13 @@ public:
     virtual void S24(); virtual void S25(); virtual void S26(); virtual void S27();
     virtual void S28(); virtual void S29(); virtual void S30();
     virtual void OnRetire(CRacer *racer, int reason);   // slot 31
+    virtual void S32(); virtual void S33(); virtual void S34(); virtual void S35();
+    virtual void S36(); virtual void S37(); virtual void S38(); virtual void S39();
+    virtual void S40(); virtual void S41(); virtual void S42(); virtual void S43();
+    virtual void S44(); virtual void S45(); virtual void S46(); virtual void S47();
+    virtual void S48(); virtual void S49(); virtual void S50(); virtual void S51();
+    virtual void S52(); virtual void S53(); virtual void S54(); virtual void S55();
+    virtual bool PlayerWaiting(int player);             // slot 56 (+0xE0), used by 0x18C510
 };
 struct CSessionView
 {
@@ -434,4 +441,96 @@ void C_vt_003B11C8::Slot8(bool restart)
     Func_104840(0, car);
     m_179c = 3;
     Func_10A960(car);
+}
+
+// ---- C_vt_003B11A0 slot 1 (0x18C510): per-frame update of the front-end/AI model ----
+#include "debug/entitymgr.h"
+// hud/racestate.h redefines CPlayerCar (clashes with vehicle/playercar.h): the CCarMgr view it declares,
+// same layout, with the out-of-line GetPlayerCar at 0x1A8F0 (this=ECX, player=EAX).
+struct CCarMgr
+{
+    char        pad00000[0x1CB80];
+    CPlayerCar  cars[2];                // +0x1CB80
+    char        pad26120[0xE6C80 - 0x1CB80 - sizeof(CPlayerCar) * 2];
+    int         numPlayers;             // +0xE6C80
+    __declspec(noinline) CPlayerCar *GetPlayerCar(int player)
+    {
+        if (player < numPlayers)
+            return &cars[player];
+        return 0;
+    }
+};
+extern CCarMgr g_carMgr;                // 0x0064B310
+struct CModelSlot1View
+{
+    char          pad0000[0x18FA];
+    bool          m_18fa;               // +0x18FA
+    char          pad18FB[0x190C - 0x18FB];
+    float         m_190c;               // +0x190C
+    char          pad1910[0x19D0 - 0x1910];
+    CVec4         m_19d0;               // +0x19D0
+    char          pad19E0[0x1A00 - 0x19E0];
+    CAIPlanner    m_planner;            // +0x1A00
+};
+struct CModelStateView
+{
+    char          pad0000[0x134C];
+    int           m_134c;               // +0x134C
+    char          pad1350[0x2440 - 0x1350];
+    char         *m_car;                // +0x2440 (speed at +0xBC)
+    char          pad2444[0x2480 - 0x2444];
+    char          m_fx[0x34C];          // +0x2480 (bytes +0x118, +0x11A, dword +0x334)
+    char          pad27cc[0x27D0 - 0x2480 - 0x34C];
+    int           m_27d0;               // +0x27D0
+    float         m_27d4;               // +0x27D4
+    bool          m_27d8;               // +0x27D8
+};
+struct CModelSlot1 { void Func_18D790(); void Func_1711B0(); };
+extern void Func_17AF50(char *fx);                          // 0x17AF50 (fx=EDI; fx_001.cpp)
+extern void __stdcall Func_18C940(C_vt_003B11A0 *self, bool pointToPoint);   // 0x18C940 (ret 8)
+struct CPlayerCarRumble { void Func_11F890(int a, int b); };   // 0x11F890 (this=EDI, ret 8; playercarrumble.cpp)
+
+// FUNCTION: 0x0018c510 (NONMATCHING the pointToPoint byte is pushed via xor ecx,ecx / mov cl, the game uses xor eax,eax / mov al (+1 byte); all else identical; tried: bool/int/!= 0/unsigned char argument, inline_depth(0) (breaks CVec4 inlining), noinline GetPlayerCar view)
+void C_vt_003B11A0::Slot1()
+{
+    CModelStateView *s = (CModelStateView *)this;
+    char *fx = s->m_fx;
+    if (fx[0x11A]) {
+        fx[0x118] = 0;
+        Func_17AF50(fx);
+        *(int *)(fx + 0x334) = 0;
+    }
+    if (s->m_27d8) {
+        ((C_vt_003B1204 *)this)->C_vt_003B1204::Slot1();
+        if (!m_18fa && ((CModelSlot1View *)this)->m_190c < 0.5f
+            && 5.0f > *(float *)(s->m_car + 0xBC) * 2.23694f
+            && g_session && ((CSessionView *)g_session)->m_mode
+            && ((CSessionView *)g_session)->m_mode->PlayerWaiting(m_27d0)) {
+            if (s->m_27d4 == -1.0f) {
+                s->m_27d4 = 0.25f;
+                return;
+            }
+            s->m_27d4 -= g_frameTime;
+            if (s->m_27d4 <= 0.0f) {
+                s->m_27d4 = -1.0f;
+                CPlayerCar *car = g_carMgr.GetPlayerCar(m_27d0);
+                Func_10A960(car);
+                Func_18C940(this, g_raceState.pointToPoint);
+                ((CPlayerCarRumble *)car)->Func_11F890(1, 0);
+            }
+        } else {
+            s->m_27d4 = -1.0f;
+        }
+    } else {
+        ((CModelSlot1 *)this)->Func_18D790();
+        ((CModelSlot1 *)this)->Func_1711B0();
+        if (s->m_134c == 3) {
+            if (s->m_27d8 != true) {
+                s->m_27d8 = true;
+                ((CModelSlot1View *)this)->m_19d0 = CVec4(_mm_setzero_ps());
+                ((CModelSlot1View *)this)->m_planner.Reset();
+            }
+            g_hud.players[m_27d0].SetState(4);
+        }
+    }
 }
