@@ -110,6 +110,8 @@ struct CPoolStream { char m_pad[0x34]; };
 
 void PoolVoiceSetPaused(CPoolVoice *voice, bool paused);         // 0x001CCE50 (voice=EAX, paused=CL)
 void PoolStreamSetPaused(CPoolStream *stream, bool paused);      // 0x001CB250 (stream=EAX, paused=CL)
+void PoolVoiceUpdate(CPoolVoice *voice);                         // 0x001CCED0 (voice=ESI), not decompiled
+void PoolStreamUpdate(CPoolStream *stream);                      // 0x001CB2D0 (stream=ESI), not decompiled
 
 struct CVoiceSlotPool
 {
@@ -120,6 +122,7 @@ struct CVoiceSlotPool
     unsigned char m_free[0x100];        // +0x2784 stack of free voice indices
     unsigned    m_freeCount;            // +0x2884
     CPoolVoice *Alloc();                // 0x001CD880 (this=EAX)
+    CPoolStream *AllocStream();         // 0x001CD800 (this=EBX): first stream slot that is idle and free
     void        SetPaused(bool paused); // 0x001CDB70 (this on the stack, paused=EBX, ret 4)
 };
 

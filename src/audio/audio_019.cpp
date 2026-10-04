@@ -4,6 +4,21 @@
 // 0x152720 (positions via 0x20BC00) and 0x152CC0 (pushes the parameters with 0x20A1B0).
 #include "core/defs.h"
 #include "audio/dspfilter.h"
+#include "camera/enginedsp.h"
+#include "audio/soundmgr.h"
+
+// FUNCTION: 0x001526a0
+void CEngineDsp::Init(void *effects)
+{
+    *(void **)((char *)this + 0x1A0) = effects;
+    g_soundEngineTable2[0] = 0xE;
+    g_soundEngineTable2[1] = m_filters[0].Create(1, effects, 0x11, 0x11);
+    g_soundEngineTable2[2] = 0xF;
+    g_soundEngineTable2[3] = m_filters[1].Create(2, effects, 0x12, 0x12);
+    *(int *)&m_filters[0] = 0;
+    *(int *)&m_filters[1] = 0;
+    *(char *)this = 0;
+}
 
 // FUNCTION: 0x00152b00 ?ToFixed@CDspFilter@@ (NONMATCHING: product converted from XMM0, not from its stack slot)
 HEADER_INLINE(int CDspFilter::ToFixed(float x))

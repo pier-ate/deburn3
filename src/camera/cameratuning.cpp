@@ -3,8 +3,12 @@
 #include <xmmintrin.h>
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
+#include "camera/C_vt_003A93BC.h"
 #include "core/maths.h"
 #include "core/conv.h"
+#include <string.h>
+#include "core/valuedb.h"
+#include "cg1/cgsid.h"
 
 extern int g_replayCameraBase;          // 0x0047A134
 extern int g_pickupState[10];           // 0x0073A164
@@ -67,6 +71,36 @@ void ReleaseSlot(unsigned __int64 id)
     }
 }
 
+// FUNCTION: 0x00160790
+// Builds "../Export/ValueDB/Camera/<id>.cfg" into the slot (the slot's CgsID is at +0xA0, the path at +0xA8).
+void BuildSlotPath(CReplaySlot *s)
+{
+    char name[CGSID_MAX_CHARS + 1];
+    CgsIDToString(s->m_id, name);
+    for (char *p = name + CGSID_MAX_CHARS - 1; *p == ' ' && p >= name; p--)
+        *p = 0;
+    char *path = (char *)s + 0xA8;
+    const char *src = "../Export/ValueDB/Camera/";
+    char *dst = path;
+    while ((*dst++ = *src++) != 0)
+        ;
+    dst--;
+    strcat(path, name);
+    strcat(path, ".cfg");
+}
+
+// FUNCTION: 0x00160ad0
+// Drops the slot's six registered values.
+void ClearSlot(CReplaySlot *s)
+{
+    UnregisterValue((char *)s + 0x30);
+    UnregisterValue(s);
+    UnregisterValue((char *)s + 0x60);
+    UnregisterValue((char *)s + 0x70);
+    UnregisterValue((char *)s + 0x80);
+    UnregisterValue((char *)s + 0x90);
+}
+
 // The point a shot looks at: the live subject position when the timer is low, else the cached
 // one. One Emit call: the compiler tail-duplicates it per branch. Writing two Emit calls makes `this`
 // arrive in ECX and get copied to ESI (a register forwarded at two call sites is not homed directly).
@@ -83,12 +117,12 @@ static inline CVec4 SubjectPos(const CShotSubject *s)
 // FUNCTION: 0x00162a30
 // CQuatPos::ToMatrix is called out of line (0x13E50, a plain function, see core/matrix.h); the
 // assignment (not copy-initialisation) reads the rows through the returned pointer.
-void Place(CCamPath *p, int a, float s, int b)
+bool Place(CCamPath *p, int a, float s, int b)
 {
     CMatrix m;
     m = p->m_pose.ToMatrix();
     CVec4 pos = Vec4Add(m.row[3], m.row[2] * s);
-    PlaceAt(p, &pos, a, b);
+    return PlaceAt(p, &pos, a, b);
 }
 
 // FUNCTION: 0x00162ef0
@@ -196,3 +230,51 @@ CVec4 TransformVec4(const CMatrix *m, const float *v)
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 float g_fovMin = 25.0f;                                  // 0x003f7220
 // ==== end datadefs ====
+
+// FUNCTION: 0x001637c0 AddPoint (NONMATCHING: identical instructions but EAX/ECX swapped: the game keeps path in EAX and the key count in ECX, ours the reverse; tried: member vs free function, count local vs reloads, last-key pointer local)
+// Appends a key at p; the previous key's segment time is its distance to p, and the path length
+// grows by the previous segment time.
+void AddPoint(CCamPathObj *path, const CVec4 *p)
+{
+    CKey *keys = (CKey *)path;
+    float len;
+    if (path->m_964 == 0) {
+        len = 0.0f;
+    } else {
+        CKey *last = &keys[path->m_964 - 1];
+        CVec4 d = Vec4Sub(last->pos, *p);
+        __m128 sq = _mm_mul_ps(d.v, d.v);
+        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+        __m128 sum = _mm_add_ss(sq, yzwx);
+        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+        CVec4 t;
+        t.v = _mm_add_ss(sum, zwxy);
+        t.v = _mm_sqrt_ss(t.v);
+        float dist;
+        _mm_store_ss(&dist, t.v);
+        last->dt = dist;
+        len = keys[path->m_964 - 1].dt + path->m_960;
+    }
+    path->m_960 = len;
+    keys[path->m_964].pos = *p;
+    path->m_964++;
+}
+
+// FUNCTION: 0x00163c90
+// The point at fraction t of the path length: find the segment holding it and evaluate the cubic
+// between the two keys, with both tangents scaled by the segment time.
+CVec4 CCamPathObj::PosAt(float t)
+{
+    CKey *keys = (CKey *)this;
+    float target = m_960 * t;
+    float acc = 0.0f;
+    int i = 0;
+    while (target > keys[i].dt + acc && i < 50) {
+        acc = keys[i].dt + acc;
+        i++;
+    }
+    CKey *k = &keys[i];
+    CVec4 m0 = k->tan * k->dt;
+    CVec4 m1 = keys[i + 1].tan * k->dt;
+    return keys[i + 1].Hermite(k, &m1, &m0, (target - acc) / k->dt);
+}

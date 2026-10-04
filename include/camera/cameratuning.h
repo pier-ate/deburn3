@@ -44,6 +44,9 @@ struct CKey
     char  pad24[0x30 - 0x24];
 
     CVec4 Tangent(int i);       // 0x163D60 (this on the stack, i in ECX)
+    // 0x163630 (not decompiled): the cubic segment from *prev to *this: this=ECX, prev=ESI, m1=EAX,
+    // return slot=EDI, m0 and t on the stack (ret 8).
+    CVec4 Hermite(const CKey *prev, const CVec4 *m1, const CVec4 *m0, float t);
 };
 
 // Table of keyframe indices (word pairs) into the point array at g_pickupState[4].
@@ -104,8 +107,8 @@ public:
 };
 void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos);        // 0x162F60 (not decompiled; ctl in ESI)
 
-void Place(CCamPath *p, int a, float s, int b);                     // 0x162A30
-void PlaceAt(CCamPath *p, const CVec4 *pos, int a, int b);          // 0x162A90 (not decompiled)
+bool Place(CCamPath *p, int a, float s, int b);                     // 0x162A30
+bool PlaceAt(CCamPath *p, const CVec4 *pos, int a, int b);          // 0x162A90 (not decompiled)
 
 // 0x1633F0 helper types.
 struct CKeyCtx;
@@ -127,6 +130,7 @@ unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx);                     
 // Replay camera slots (0x160690, 0x160710; stand-in callees 0x160840 and 0x160AD0).
 CReplaySlot *AcquireSlot(unsigned __int64 id);                                // 0x160690
 void         ReleaseSlot(unsigned __int64 id);                                // 0x160710
+void         BuildSlotPath(CReplaySlot *s);            // 0x160790 (s=EAX)
 void         InitSlot(CReplaySlot *s);                 // 0x160840 (not decompiled)
 void         ClearSlot(CReplaySlot *s);                             // 0x160AD0 (not decompiled)
 

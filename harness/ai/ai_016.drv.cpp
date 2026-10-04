@@ -4,8 +4,11 @@
 #include "ai/aiplanner.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "ai/aiavoidance.h"
+#include "ai/aituning.h"
 
 CRoadSeg g_roadSegs[256];               // 0x0060EA2C (inside the entity manager)
+CAITuning g_aiTuning;
 CVec4 g_vecUp;                          // 0x0040A8C0
 void *volatile harness_escape[] = { g_roadSegs, &g_vecUp };
 static void (*volatile g_fp)();
@@ -103,3 +106,54 @@ extern "C" __declspec(dllexport) void HarnessEntry7(CRoadSeg *seg, unsigned shor
 
 // 0x172780 is a callback (qsort).
 PIN_FUNC(CompareSortEntries);
+
+// 0x175190: five stack args, ret 0x14, no register inputs.
+void __stdcall RoadStepFind(CRoadSeg *seg, unsigned node, int link, unsigned char *outSeg, unsigned *outNode)
+{
+    CONV_STACK(seg); CONV_STACK(node); CONV_STACK(link); CONV_STACK(outSeg); CONV_STACK(outNode);
+    g_fp();
+    *outSeg = seg->m_id;
+    *outNode = node + link;
+}
+
+// 0x175860: this=EDI, node=EAX, pos on the stack, ret 4; returns XMM0.
+float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
+{
+    CONV_STACK(pos);
+    g_sink = node;
+    int k = g_x;
+    g_fp();
+    g_sink = k;
+    g_sink = k;
+    g_sink = k;
+    g_sink = (int)this;
+    g_sink = (int)this;
+    return pos->x;
+}
+
+// 0x174A90 is called with this=ECX, a=EDX, b=ESI (0x1761c4).
+extern "C" __declspec(dllexport) float HarnessEntry8(CRoadSeg *seg, unsigned short a, unsigned short b)
+{
+    return seg->Span(a, b);
+}
+
+// 0x1702bb: seg=ESI, node=EDI, push link.
+extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry9(CRoadSeg *seg, unsigned short *node, int link)
+{
+    return seg->StepSeg(node, link);
+}
+
+// 0x16d9ba: this=ECX, push seg, push out.
+extern "C" __declspec(dllexport) void HarnessEntry10(CAISegHolder *lane, unsigned short seg, CVec4 *out)
+{
+    AILaneRight(lane, seg, out);
+}
+
+// 0x176010 / 0x17605a / 0x17812e.
+extern "C" __declspec(dllexport) float HarnessEntry11(CAIPlanner *p)
+{
+    p->UpdateDriftFlag();
+    float a = p->DistanceToCarSeg();
+    return a + p->DistanceToCarSegFwd();
+}
+

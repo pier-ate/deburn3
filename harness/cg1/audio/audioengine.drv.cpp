@@ -46,9 +46,9 @@ void CStreamVoice::Func_1CBA60()
     g_fp();
     g_cs3 = m_196 - m_195;
 }
-// 0x1CCE50 / 0x1CB250: obj=EAX, paused=CL.
-void PoolVoiceSetPaused(CPoolVoice *v, bool paused) { g_cs1 = v->m_flags; g_cs1 <<= (int)paused; g_fp(); }
-void PoolStreamSetPaused(CPoolStream *s, bool paused) { g_cs2 = s->m_pad[3]; g_cs2 <<= (int)paused; g_fp(); g_cs2 = 7; }
+// 0x1CCED0 / 0x1CB2D0: obj=ESI (used twice after the call, never written).
+void PoolVoiceUpdate(CPoolVoice *v) { g_cs1 = v->m_flags; g_fp(); g_cs1 = v->m_flags; g_cs1 = v->m_pad00[1]; }
+void PoolStreamUpdate(CPoolStream *s) { g_cs2 = s->m_pad[3]; g_fp(); g_cs2 = s->m_pad[2]; g_cs2 = s->m_pad[5]; }
 // 0x1CC130: p4=EAX, name=ESI, three stack args (cdecl).
 void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4)
 {
@@ -270,6 +270,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 13: return (int)g_pool.Alloc();
     case 14: g_pool.SetPaused(c != 0); return 0;
     case 15: return g_fmt.FormatTime();
+    case 35: return (int)g_pool.AllocStream();   // 0x1495A6 (this=EBX)
     case 16: FadeOutStream(&g_sv, 0, c != 0); return 0;
     case 17: g_vpool.StopAll(); return 0;
     case 34: g_player.StopAll(); return 0;        // 0x13530F (this pushed)

@@ -16,6 +16,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     loop->m_00 = g_abPick();            // 0x14266E: this in EDI across the call
     loop->StopVoice();
     r += loop->m_00;
+    loop->StopVoices();
     if (audio->Reset())                 // 0x13EE8C (this pushed)
         r++;
     CAmbientVoice *av = (CAmbientVoice *)((char *)slot + 0x10);

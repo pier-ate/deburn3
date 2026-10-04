@@ -3,6 +3,8 @@
 #include "camera/cameratuning.h"
 #include "common/pin.h"
 #include "core/conv.h"
+#include "core/valuedb.h"
+#include "camera/C_vt_003A93BC.h"
 #include "common/align.h"
 
 static void (*volatile g_fp)();
@@ -22,16 +24,32 @@ void C_vt_003A975C::V04() { g_sink = 4; }
 C_vt_003A975C g_shot;
 
 void InitSlot(CReplaySlot *s) { g_sink = (int)s; g_fp(); }
-void ClearSlot(CReplaySlot *s) { g_sink = (int)s; g_fp(); }
+CValueDB *g_valueDB;                    // 0x004A1E94
+// 0x1AEF80 CValueRegistry::Find: this in EDI (arrives directly), var on the stack, ret 4.
+CValueEntry *CValueRegistry::Find(void *var)
+{
+    CONV_STACK(var);
+    int seen = 0;
+    for (int i = 0; seen < m_count && i < m_capacity; i++) {
+        CValueEntry *e = &m_entries[i];
+        if (e->type) {
+            if (e->var == var)
+                return &m_entries[i];
+            seen++;
+        }
+    }
+    return 0;
+}
 
 // 0x162A90: p=EAX, pos=ECX, a and b on the stack, caller-pop.
-void PlaceAt(CCamPath *p, const CVec4 *pos, int a, int b)
+bool PlaceAt(CCamPath *p, const CVec4 *pos, int a, int b)
 {
     CONV_STACK(a); CONV_STACK(b);
     g_sink = (int)p;
     g_fsink = pos->x;
     g_fp();
     g_sink = a + b;
+    return g_sink != 0;
 }
 void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos)
 {
@@ -83,6 +101,18 @@ void KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, flo
     g_sink = (int)base + (int)tbl;
 }
 
+// 0x163630: this=ECX, prev=ESI, m1=EAX, return slot=EDI, m0 and t on the stack (ret 8).
+CVec4 CKey::Hermite(const CKey *prev, const CVec4 *m1, const CVec4 *m0, float t)
+{
+    CONV_STACK(m0); CONV_STACK(t);
+    CVec4 r;
+    r.v = _mm_add_ps(pos.v, m1->v);
+    g_fp();
+    r.v = _mm_add_ps(r.v, _mm_add_ps(prev->pos.v, m0->v));
+    r.x = t + prev->dt;
+    return r;
+}
+
 PIN_FUNC(ShotAllowed);
 PIN_FUNC(ShotAllowed2);
 
@@ -124,4 +154,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
     CallKeyUpdate(ko, n, kc);
     CallVecs(keys, ki, t, n);
     g_fsink = FovFromDist(t);
+    CCamPathObj *po = (CCamPathObj *)path;
+    AddPoint(po, &keys->pos);                 // 0x1597f3
+    CVec4 pa = po->PosAt(t);               // 0x159933
+    g_fsink = pa.x;
+    BuildSlotPath(&((CReplayCam *)g_replayCameraBase)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
 }

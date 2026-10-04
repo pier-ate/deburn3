@@ -24,6 +24,34 @@ void CAmbientLoop::StopVoice()
     m_04 = 0;
 }
 
+// FUNCTION: 0x00142910
+void CAmbientLoop::StopVoices()
+{
+    struct Raw { char pad00[0x38]; int m_38; char pad3c[0x10]; CSfxVoice *a; CSfxVoice *b; int m_54; int m_58; };
+    Raw *r = (Raw *)this;
+    CSfxVoice *v = r->a;
+    if (v) {
+        RwSoundStop(v->sound, 0);
+        RwSoundSetCallback(v->sound, 0);
+        v->active = false;
+        v->level = 0.0f;
+        v->flags &= 1;
+        r->a = 0;
+        r->m_54 = 0;
+    }
+    v = r->b;
+    if (v) {
+        RwSoundStop(v->sound, 0);
+        RwSoundSetCallback(v->sound, 0);
+        v->active = false;
+        v->level = 0.0f;
+        v->flags &= 1;
+        r->b = 0;
+        r->m_58 = 0;
+    }
+    r->m_38 = 0;
+}
+
 // FUNCTION: 0x00146280
 void CAmbientSlots::ReleaseAll()
 {

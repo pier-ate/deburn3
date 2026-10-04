@@ -2,6 +2,8 @@
 // functions are decompiled so far. Names are placeholders.
 #include "ai/airoad.h"
 #include "ai/aiplanner.h"
+#include "ai/aiavoidance.h"
+#include "ai/aituning.h"
 #include "core/conv.h"
 
 // FUNCTION: 0x00172780
@@ -111,4 +113,80 @@ CVec4Raw CAIPathState::GetDirection()
         return *((const CVec4Raw *) & m_70);
     }
     return *((const CVec4Raw *) & m_10);
+}
+
+struct CRoadDist { float m_d; float m_pad; };       // 8-byte entries at CRoadTrack+0x04
+
+// Stand-in callee (0x175190, not decompiled): steps seg/node along a link, writing the new ones.
+void __stdcall RoadStepFind(CRoadSeg *seg, unsigned node, int link, unsigned char *outSeg, unsigned *outNode);
+
+// FUNCTION: 0x00174880
+// The unit right-hand vector of the lane at a node (point x up); this=ECX is the lane/segment.
+void __stdcall AILaneRight(CAISegHolder *lane, unsigned short seg, CVec4 *out)
+{
+    CRoadSeg *s = (CRoadSeg *)lane;
+    CVec4 v;
+    s->Point(seg, &v);
+    *out = Vec4Cross(v, g_vecUp);
+}
+
+// FUNCTION: 0x00175250 (NONMATCHING: ours movzx-loads the node and stores the id byte after the pushes, original does `mov [esp+3],al` first and `xor eax,eax; mov ax,[edi]`; tried: n/id declaration order, n=0 then assign, unsigned short temp, inverted if)
+CRoadSeg *CRoadSeg::StepSeg(unsigned short *node, int link)
+{
+    unsigned char id = m_id;
+    unsigned n = *node;
+    RoadStepFind(this, n, link, &id, &n);
+    if (id == 0xFF)
+        return this;
+    *node = (unsigned short)n;
+    return &g_roadSegs[id];
+}
+
+// FUNCTION: 0x00174a90 (NONMATCHING: same ops and registers but xmm zero lives in xmm1 and the a-1<0 arm is hoisted before the jcc instead of if/else layout with zero in xmm2; tried: a-1 expression vs --ia, fa=0 vs fa=fb, ternary, declaration order)
+float CRoadSeg::Span(unsigned short a, unsigned short b)
+{
+    float fa, fb = 0.0f;
+    int ia = a;
+    --ia;
+    if (ia < 0)
+        fa = fb;
+    else
+        fa = ((const CRoadDist *)m_track->m_04)[ia].m_d;
+    int ib = b;
+    --ib;
+    if (ib >= 0)
+        fb = ((const CRoadDist *)m_track->m_04)[ib].m_d;
+    if (b <= a)
+        return fa - fb;
+    return ((const CRoadDist *)m_track->m_04)[m_track->m_count - 1].m_d - fb + fa;
+}
+
+// FUNCTION: 0x001782b0 (NONMATCHING: this arrives in EAX here, ECX in the original; PIN_METHOD fixes this but then the float returns in ST0 instead of XMM0; tried: plain method, PIN_METHOD)
+float CAIPlanner::DistanceToCarSeg()
+{
+    char *car = *(char **)((char *)m_driver + 0x2440);
+    CVec4 pos = *(CVec4 *)(*(char **)(car + 0x204) + 0x30);
+    CRoadSeg *seg = *(CRoadSeg **)((char *)this + 0x1D4);
+    return seg->DistanceTo(m_node, &pos);
+}
+
+// FUNCTION: 0x001787d0 (NONMATCHING: original keeps a zero in EDX (xor edx,edx; cmp ecx,edx; mov [eax+0x212],dl), ours folds to test/imm 0; tried: early-clear store, bool flag var, nested ifs, if/return)
+void CAIPlanner::UpdateDriftFlag()
+{
+    char *p = (char *)this;
+    if (m_1fc == 0 && (m_1f8 == 1 || m_1f8 == 2) && *(float *)(p + 0x1EC) > *(float *)(p + 0x298)
+        && *(float *)(*(char **)((char *)m_driver + 0x2440) + 0xBC) > g_aiTuning.m_driftSpeedThreshold) {
+        *(bool *)(p + 0x212) = true;
+        return;
+    }
+    *(bool *)(p + 0x212) = false;
+}
+
+// FUNCTION: 0x00178250 (NONMATCHING: 4-line schedule diff, original loads the last CVec4 dword (mov edx,[edx+0xc]) before push edi, ours after; tried: seg-first, node temp, float temp; permuter candidate)
+float CAIPlanner::DistanceToCarSegFwd()
+{
+    char *car = *(char **)((char *)m_driver + 0x2440);
+    CVec4 pos = *(CVec4 *)(*(char **)(car + 0x204) + 0x30);
+    CRoadSeg *seg = *(CRoadSeg **)((char *)this + 0x1D4);
+    return seg->Distance(m_node, &pos, 0.0f);
 }

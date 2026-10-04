@@ -22,6 +22,7 @@ struct SDspFilterSlot
         };
     };
     char pad[0x74 - 0x54];
+    int Create(int index, void *effects, int id, int idArg);   // 0x00152800 (this=ECX, index=EAX, id=EDI, effects=EBX, ret 4)
 };
 
 // The engine DSP block at 0x00411C20 (0x1526A0 creates its filters).

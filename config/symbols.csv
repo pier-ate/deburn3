@@ -3196,3 +3196,20 @@ address,name,kind,convention,confidence,source,notes
 0x001280C0,CPartHull::Func_1280C0,function,member(edi=this;ecx=a;edx=b;ret 8),medium,p74_phys,triple-product sign test
 0x0012E3A0,CPartFx::Func_12E3A0,function,member(ebx=this;esi=part),medium,p74_phys,removes component along normalised row0 from paired part pos then calls 0x1293D0
 0x0012F820,CPartDyn::Func_12F820,function,member(edi=this),medium,p74_phys,ages the four hit slots
+0x00152800,SDspFilterSlot::Create,function,thiscall-custom(ecx;eax;ebx;edi;stack ret 4),low,p77_aud,creates a DSP effect for filter slot (not decompiled)
+0x00142910,CAmbientLoop::StopVoices,function,custom(edi=this),high,p77_aud,
+0x001CCED0,PoolVoiceUpdate,function,custom(esi),low,p77_aud,not decompiled
+0x001CB2D0,PoolStreamUpdate,function,custom(esi),low,p77_aud,not decompiled
+0x001CD800,CVoiceSlotPool::AllocStream,function,custom(ebx=this),medium,p77_aud,NONMATCHING
+0x0015B270,C_vt_003A93D0::Fill,func,this=ecx arg stack ret 4,matched,p75_cam,"virtual slot 2; fills CCamOut from pose, Place when m_dc==0"
+0x001637C0,AddPoint,func,path=eax p=edx caller-pop,nonmatching,p75_cam,"append key to CCamPathObj"
+0x00160790,BuildSlotPath,func,s=eax,matched,p75_cam,"../Export/ValueDB/Camera/<id>.cfg into slot+0xA8"
+0x00160AD0,ClearSlot,func,s=eax,matched,p75_cam,"unregister six slot values"
+0x00163630,CKey::Hermite,func,this=ecx prev=esi m1=eax ret=edi stack m0 t ret 8,likely,p75_cam,"cubic segment eval; not decompiled"
+0x00175250,CRoadSeg::StepSeg,function,custom(this=ESI;node=EDI;ret 4),medium,p76_ai,steps seg/node along a link; calls 0x175190
+0x00174A90,CRoadSeg::Span,function,custom(this=ECX;a=EDX;b=ESI),medium,p76_ai,track distance between nodes
+0x001782B0,CAIPlanner::DistanceToCarSeg,function,custom(this=ECX),medium,p76_ai,CRoadSeg::DistanceTo(node, car+0x204 ptr +0x30)
+0x001787D0,CAIPlanner::UpdateDriftFlag,function,custom(this=EAX),medium,p76_ai,sets byte +0x212
+0x00178250,CAIPlanner::DistanceToCarSegFwd,function,custom(this=EAX),medium,p76_ai,CRoadSeg::Distance(node,pos,0)
+0x00175190,RoadStepFind,function,stdcall(5 args ret 0x14),low,p76_ai,not decompiled
+0x00175860,CRoadSeg::DistanceTo,function,custom(this=EDI;node=EAX;ret 4),low,p76_ai,not decompiled

@@ -42,6 +42,33 @@ struct __declspec(align(16)) CCamRig
     void Export(CCamOut *out);                                      // 0x15B100
 };
 
+// The camera object of vtable 0x3A93D0 (slots: 0 0x15B160, 1 NullFunction 0x20CD0, 2 0x15B270, 3 0x249B0,
+// 4 0x15B540). Placeholder names; only the fields 0x15B270 touches are named. The CCamRig above is a
+// separate view of the same family with a different layout (no vptr).
+class C_vt_003A93D0
+{
+public:
+    virtual void V00();                         // 0x15B160
+    virtual void V01();                         // 0x20CD0 (NullFunction)
+    virtual bool Fill(CCamOut *out);            // slot 2, 0x15B270 (callee-pop 4)
+    virtual void V03();                         // 0x249B0
+    virtual void V04();                         // 0x15B540
+
+    char    m_pad10[0x40 - 0x10];       // (the 16-aligned members pad the vptr to 16)
+    CVec4   m_target;           // +0x40
+    CMatrix m_mat;              // +0x50 (rows: right, up, at, pos)
+    char    m_pad90[0xC8 - 0x90];
+    float   m_c8;               // +0xC8
+    char    m_padCC[0xD4 - 0xCC];
+    int     m_d4;               // +0xD4
+    char    m_padD8[0xDC - 0xD8];
+    int     m_dc;               // +0xDC
+    char    m_padE0[0x1D0 - 0xE0];
+    CVec4   m_1d0;              // +0x1D0
+    bool    m_1e0;              // +0x1E0
+    bool    m_1e1;              // +0x1E1
+};
+
 extern float g_camSlopeMin;                                           // 0x3F7128 (25.0)
 extern float g_camSlopeMax;                                           // 0x3F712C (90.0)
 // 0x159C90 (not decompiled): basis=EAX, dir=ECX, f=XMM1, out/g on the stack, caller-pop. Transforms

@@ -125,6 +125,9 @@ struct __declspec(align(16)) CAIPlanner
     void UpdateAheadOfPlayer();         // 0x16AEA0 (ai_005; this=EDI)
     void UpdateAttack();                // 0x16AF10 (ai_005; this=ECX)
     void UpdateRoadDistance();          // 0x178190 (ai_016; this=EBX)
+    void UpdateDriftFlag();             // 0x1787D0 (ai_016; this=EAX) sets the byte at +0x212
+    float DistanceToCarSeg();           // 0x1782B0 (ai_016; this=ECX)
+    float DistanceToCarSegFwd();        // 0x178250 (ai_016; this=EAX)
 };
 typedef char CheckSize_CAIPlanner[sizeof(CAIPlanner) == 0x7A0 ? 1 : -1];
 

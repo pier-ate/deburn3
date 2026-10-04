@@ -36,6 +36,7 @@ struct CAmbientLoop
     void Release();                     // 0x00142890 (this=EAX)
     void Init();                        // 0x00142550 (this=EAX): resets the loop's fields and allocates its voice
     void StopVoice();                   // 0x00142C80 (this=EDI)
+    void StopVoices();                  // 0x00142910 (this=EDI): stops the two voices at +0x4C/+0x50
 
     int           m_00;                 // +0x00
     int           m_04;                 // +0x04

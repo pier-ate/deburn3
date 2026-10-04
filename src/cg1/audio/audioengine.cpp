@@ -248,6 +248,116 @@ void CListenerSet::Release()
     last = 0;
 }
 
+// Pause state machine of a pool slot: state 0 idle/playing, 1 pausing, 2 paused, 3 resuming
+// (the byte after it counts the fade phase).
+// FUNCTION: 0x001cb250
+void PoolStreamSetPaused(CPoolStream *stream, bool paused)
+{
+    struct Raw { char pad[0x2E]; unsigned char state; unsigned char phase; };
+    Raw *r = (Raw *)stream;
+    switch (r->state) {
+    case 2:
+        if (!paused) {
+            r->state = 3;
+            PoolStreamUpdate(stream);
+            return;
+        }
+        break;
+    case 0:
+        if (paused == 1) {
+            r->state = 1;
+            PoolStreamUpdate(stream);
+            return;
+        }
+        break;
+    case 3:
+        if (paused) {
+            r->phase = 5 - r->phase;
+            r->state = 1;
+            PoolStreamUpdate(stream);
+            return;
+        }
+        break;
+    case 1:
+        if (paused != 1) {
+            r->phase = 5 - r->phase;
+            r->state = 3;
+        }
+        break;
+    }
+    PoolStreamUpdate(stream);
+}
+
+// FUNCTION: 0x001cce50
+void PoolVoiceSetPaused(CPoolVoice *voice, bool paused)
+{
+    struct Raw { char pad[0x34]; unsigned char state; unsigned char phase; };
+    Raw *r = (Raw *)voice;
+    switch (r->state) {
+    case 2:
+        if (!paused) {
+            r->state = 3;
+            PoolVoiceUpdate(voice);
+            return;
+        }
+        break;
+    case 0:
+        if (paused) {
+            r->state = 1;
+            PoolVoiceUpdate(voice);
+            return;
+        }
+        break;
+    case 3:
+        if (paused) {
+            r->phase = 5 - r->phase;
+            r->state = 1;
+            PoolVoiceUpdate(voice);
+            return;
+        }
+        break;
+    case 1:
+        if (paused != 1) {
+            r->phase = 5 - r->phase;
+            r->state = 3;
+        }
+        break;
+    }
+    PoolVoiceUpdate(voice);
+}
+
+// FUNCTION: 0x001cd180 ??0CSoundParams@@QAE@XZ
+HEADER_INLINE(CSoundParams::CSoundParams())
+
+// FUNCTION: 0x001cd800 (NONMATCHING the game tests the case-2 flag bit with test [esi],8 jumping into the shared busy-branch (its case block placed last) and keeps the case-0 result as setne/test al; ours branches on the flag directly (case block before the flag test) and drops the setne; tried: bool busy + goto default, !!, bitfield active, forceinline IsActive helper, continue-form (closest))
+CPoolStream *CVoiceSlotPool::AllocStream()
+{
+    struct Raw { char pad00[0x14]; void *handle; char pad18[0x16]; unsigned char state; char pad2f[2]; unsigned char flags; };
+    for (unsigned i = 0; i < 16; i++) {
+        Raw *s = (Raw *)&m_streams[i];
+        switch (s->state) {
+        case 0:
+        case 1:
+        case 3: {
+            bool busy = RwSoundHandleBusy(s->handle) != 0;
+            if (busy)
+                continue;
+            break;
+        }
+        case 2:
+            if (s->flags & 8)
+                continue;
+            break;
+        }
+        if (!(s->flags & 1)) {
+            CPoolStream *r = &m_streams[i];
+            ((Raw *)r)->flags = ((Raw *)&m_streams[i])->flags | 1;
+            return r;
+        }
+    }
+    return 0;
+}
+
 // FUNCTION: 0x001cd880
 CPoolVoice *CVoiceSlotPool::Alloc()
 {

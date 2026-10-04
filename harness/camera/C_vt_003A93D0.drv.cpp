@@ -2,6 +2,8 @@
 #include "camera/C_vt_003A93D0.h"
 #include "core/conv.h"
 #include "common/xmmparam.h"
+#include "common/align.h"
+#include "camera/cameratuning.h"
 
 static void (*volatile g_fp)();
 volatile float g_fsink;
@@ -10,22 +12,6 @@ float g_camSlopeMin = 25.0f;
 float g_camSlopeMax = 90.0f;
 
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_fsink = m->row[0].x; g_fp(); }
-float g_solveK = 0.5f;
-// 0x159C90: basis=EAX, dir=ECX, f=XMM1 (XmmBusy1: the game's body loads dir->w into XMM0 while
-// f is live), out and g on the stack.
-volatile float g_fsink2;
-void Solve(const CMatrix *basis, CVec4 *out, const CVec4 *dir, float f, float g)
-{
-    CONV_STACK(out);
-    CONV_STACK(g);
-    g_sink = (int)basis;
-    g_sink = (int)dir;
-    g_fsink = f;
-    XmmBusy1();
-    g_fsink2 = f;
-    out->x = g;
-    g_fp();
-}
 void *volatile g_escape;
 
 // 0x15A790: this in EDI, an aligned frame.
@@ -57,6 +43,26 @@ void CCamRig::Prepare(float f)
     m_90.x = v.y;
 }
 
+// 0x162A30 Place: p in ESI, the other three on the stack (caller-pop); the result in AL; an 8-aligned frame.
+bool Place(CCamPath *p, int a, float s, int b)
+{
+    CONV_STACK(a); CONV_STACK(s); CONV_STACK(b);
+    ALIGN_NEED();
+    g_sink = a + b;
+    g_fsink = s;
+    g_fp();
+    g_sink = *(int *)p;
+    g_fsink = p->m_pose.pos.x;
+    g_sink = ((int *)p)[1];
+    return g_sink != 0;
+}
+
+void C_vt_003A93D0::V00() { g_sink = 0; }
+void C_vt_003A93D0::V01() { g_sink = 1; }
+void C_vt_003A93D0::V03() { g_sink = 3; }
+void C_vt_003A93D0::V04() { g_sink = 4; }
+C_vt_003A93D0 g_vt;
+
 CCamRig g_rig;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CCamRig *r, CCamOut *o, float a, float b)
@@ -64,4 +70,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCamRig *r, CCamOut *o, float
     g_fsink = SlopeAngle(a, b);         // 0x15acb3
     r->UpdateLookPoint();               // 0x15a80a
     r->Export(o);                       // 0x15b571
+    g_sink = ((C_vt_003A93D0 *)r)->Fill(o);     // virtual slot 2
 }
+

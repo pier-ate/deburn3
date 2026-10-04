@@ -43,6 +43,12 @@ struct CRoadSeg
     void Point(unsigned short node, CVec4 *out);
     // 0x175930: this=EDI, node=ESI, pos and a float on the stack (ret 8); returns XMM0.
     float Distance(unsigned short node, CVec4 *pos, float f);
+    // 0x175860: this=EDI, node=EAX, pos on the stack (ret 4); returns XMM0.
+    float DistanceTo(unsigned short node, CVec4 *pos);
+    // 0x174A90: this=ECX, a=EDX, b=ESI; track length from node b to node a (float in XMM0).
+    float Span(unsigned short a, unsigned short b);
+    // 0x175250: this=ESI, node=EDI, link on the stack (ret 4); the segment reached (this if none).
+    CRoadSeg *StepSeg(unsigned short *node, int link);
 };
 extern CRoadSeg g_roadSegs[];           // 0x0060EA2C
 

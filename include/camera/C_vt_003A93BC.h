@@ -13,8 +13,12 @@ struct CCamPathObj
 {
     char  pad00[0x960];
     float m_960;                // +0x960 length
+    int   m_964;                // +0x964 number of keys (the CKey array, 0x30 each, starts at +0)
     CVec4 PosAt(float t);       // 0x163C90 (this=EDX, return slot=EAX, t on the stack, ret 4; cameratuning.cpp, not decompiled)
 };
+
+// 0x1637C0: path=EAX, p=EDX, caller-pop.
+void AddPoint(CCamPathObj *path, const CVec4 *p);
 
 // 0x0BFBE0 (carstats.cpp, not decompiled): aim matrix at `from` row 3 (EAX) looking at *to (ECX), with
 // the given up vector; the matrix is returned through a hidden slot on the stack (caller-pop).
