@@ -13,6 +13,10 @@
 #include "score/scoreshadow.h"
 #include "debug/entitymgr.h"
 #include <string.h>
+#include "game/raceobj.h"
+#include "audio/sfxplayer.h"
+#include "vehicle/netsnapshot.h"
+#include "cg1/cgsid.h"
 
 // The tail of the network player record (CNetPlayer is 0x4DB0 bytes; netsession_min.h stops at +0x4D8C).
 struct SPlayerTail
@@ -285,4 +289,64 @@ bool CVehicle::InitRacerSlot(void *racer)
     *(float *)(p + 0x3A78) = 0.0f;
     memset(p + 0x3A80, 0, 0x410 * 4);
     return true;
+}
+
+// The racer's replay/crash timer block at racer+0x11F4, as 0x119C90 sees it.
+struct CReplayTimers
+{
+    char  pad00[0x10];
+    bool  m_10;                 // +0x10
+    bool  m_11;                 // +0x11
+    char  pad12[0x130 - 0x12];
+    int   m_130;                // +0x130 frames in the state (0xCF = limit)
+    int   m_134;                // +0x134
+    int   m_138;                // +0x138 (the racer's race time when the limit was reached)
+    char  pad13C[0x148 - 0x13C];
+    char *m_148;                // +0x148 the opponent's racer record
+};
+
+// The session's mode object, as 0x119C90 calls it: slot 16 (+0x40) returns a flag.
+struct ISessionMode16
+{
+    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
+    virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
+    virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
+    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
+    virtual int  Slot16();
+};
+
+// Max is called out of line here.
+#pragma inline_depth(0)
+// FUNCTION: 0x00119c90
+void CVehicle::Func_119C90()
+{
+    CReplayTimers *t = (CReplayTimers *)((char *)m_racer + 0x11F4);
+    *((char *)this + 0x4AC6) = 1;
+    if (!g_race.IsShowingReplay() && t->m_130 > 0xCF) {
+        if (((ISessionMode16 *)*(void **)((char *)g_session + 0x1B8))->Slot16())
+            t->m_134 = Max(0, t->m_134);
+    } else {
+        t->m_11 = true;
+        ((ISessionMode16 *)*(void **)((char *)g_session + 0x1B8))->Slot16();
+        t->m_130 = 0xCF;
+        t->m_134 = Max(0, t->m_134);
+        t->m_138 = *(int *)(t->m_148 + 0x10DC);
+        t->m_10 = true;
+    }
+    g_sfx.Play(g_sfx.m_channelA, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x001203a0
+void CVehicle::Func_1203A0()
+{
+    Func_109190(0.0008f, 0.0011f, 0.0013f);
+    if (!m_racer)
+        return;
+    char name[13];
+    CgsIDToTrimmedString(((SRacerId *)m_racer)->m_id, name);
+    if (strcmp(name, "HEVYCAR5") == 0 || strcmp(name, "HEVYCAR6") == 0)
+        Func_109190(0.00075f, 0.0008f, 0.0011f);
+    else if (!strncmp(name, "HEVY", 4))
+        Func_109190(g_hevyTuning[2], g_hevyTuning[1], g_hevyTuning[0]);
 }

@@ -534,3 +534,53 @@ void C_vt_003B11A0::Slot1()
         }
     }
 }
+
+// What 0x18C6F0 reads of the model: the claimed audio voice, the car id and the slot.
+struct CVoiceHolderView
+{
+    char          pad00[0x1924];
+    CVehicleSound *m_voice;             // +0x1924
+    char          pad1928[0x1970 - 0x1928];
+    CgsID         m_id;                 // +0x1970
+    char          pad1978[0x19BC - 0x1978];
+    signed char   m_slot;               // +0x19BC
+};
+// The in-use flag at +0xC5 of a player engine voice (stride 0x1A0).
+struct CPlayerVoiceView
+{
+    char pad00[0xC5];
+    bool m_c5;
+    char pad_c6[0x1A0 - 0xC6];
+};
+
+// FUNCTION: 0x0018c6f0 (NONMATCHING voice-claim loops: the game keeps this in EBX, al=1 hoisted for both flag stores, three induction variables per loop (index, byte offset, flag pointer) and builds the voice pointer from the index after the loop via shared tails; ours has two IVs and different tails; tried: break-in-loop, index-then-if, pointer walk with unsigned offset, do/while; same family as 0x18C3D0)
+void C_vt_003B11A0::Slot7()
+{
+    CVoiceHolderView *self = (CVoiceHolderView *)this;
+    if (self->m_voice == 0) {
+        CVehicleSound *found = 0;
+        if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_feLoader) {
+            int i;
+            for (i = 0; i < 2; i++) {
+                if (!((CPlayerVoiceView *)&g_vehicleAudioMgr.m_set.m_player[i])->m_c5)
+                    break;
+            }
+            if (i < 2) {
+                ((CPlayerVoiceView *)&g_vehicleAudioMgr.m_set.m_player[i])->m_c5 = true;
+                found = &g_vehicleAudioMgr.m_set.m_player[i];
+            } else {
+                for (i = 0; i < 5; i++) {
+                    if (!((CAIVoiceView *)&g_vehicleAudioMgr.m_set.m_ai[i])->m_c5)
+                        break;
+                }
+                if (i < 5) {
+                    ((CAIVoiceView *)&g_vehicleAudioMgr.m_set.m_ai[i])->m_c5 = true;
+                    found = &g_vehicleAudioMgr.m_set.m_ai[i];
+                }
+            }
+        }
+        self->m_voice = found;
+    }
+    if (self->m_voice)
+        self->m_voice->Init(self->m_id, self->m_slot);
+}

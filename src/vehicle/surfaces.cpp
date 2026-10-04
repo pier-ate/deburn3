@@ -6,6 +6,10 @@
 #include "core/conv.h"
 #include "traffic/carview.h"
 #include "fx/fxtypes.h"
+#include "world/trafficnet.h"
+#include "traffic/trafficcar.h"
+#include "app/racetask.h"
+#include "vehicle/vehiclesim.h"
 
 // FUNCTION: 0x0010fb20 ?IsCar@CEntitySlot@@QBE_NXZ
 HEADER_INLINE(bool CEntitySlot::IsCar() const)
@@ -108,5 +112,75 @@ void CCarView::Func_112170(bool hit, CCarDamageView *damage, char *player)
         *((char *)towed + 0x13B8) = 0;
         if (towed->m_242C && !towed->m_damage->m_1023 && towed->m_damage->m_1024)
             towed->Func_125AC0();
+    }
+}
+
+// FUNCTION: 0x00111680
+// Frees the entity slot of a traffic car: the last slot is moved into the hole and its owner re-pointed.
+void RestartDriver(void *mgr, CTrafficDriver *car)
+{
+    CEntityTable *table = (CEntityTable *)mgr;
+    int index = ((char *)car->m_16c - (char *)table - 0x70) / (int)sizeof(CEntitySlot);
+    *(int *)((char *)table + 0x1CB70) -= 1;
+    UnlinkSlot(table, index);
+    car->m_16c = 0;
+    int last = table->Count();
+    if (index != last) {
+        CEntitySlot *src = &table->slots[last];
+        CEntitySlot *dst = &table->slots[index];
+        dst->type = src->type;
+        dst->dirty = src->dirty;
+        ((char *)dst)[2] = ((char *)src)[2];
+        dst->model = src->model;
+        *(int *)((char *)dst + 8) = *(int *)((char *)src + 8);
+        *(int *)((char *)dst + 0xC) = *(int *)((char *)src + 0xC);
+        *(CVec4 *)&dst->x0 = *(CVec4 *)&src->x0;
+        *(CVec4 *)&dst->x1 = *(CVec4 *)&src->x1;
+        if (dst->type == 3) {
+            ((CCrashCar *)table->slots[index].obj)->m_slot = dst;
+        } else if (g_fe_5A3759 && dst->type == 4) {
+            g_trafficDrivers[*((unsigned char *)table->slots[index].obj + 0x2429)].m_16c = (int)dst;
+        }
+    }
+}
+
+// operator* is called out of line in the game.
+#pragma inline_depth(0)
+// FUNCTION: 0x00113890 (NONMATCHING the game loads the two hull pointers (+8) after objA+0x70 is formed and keeps objA in a stack slot, we load them first; tried: hull locals before/after, pair slot locals, direct call args, CMatrix copy via assignment (calls operator=) vs __m128 row copies)
+void __stdcall HandleCrashedPair(void *world, CCollisionPair *pair)
+{
+    CCarObject *objA = pair->a->obj;
+    int hullA = *(int *)((char *)pair->a + 8);
+    void *hullB = *(void **)((char *)pair->b + 8);
+    CMatrix tmp = pair->b->model->operator*(*(const CMatrix *)((char *)objA + 0x70));
+    CMatrix prod;
+    for (int i = 0; i < 4; i++)
+        *(__m128 *)&prod.row[i] = *(__m128 *)&tmp.row[i];
+    if (Func_1084E0(&prod, hullA, hullB, 0, 0, 0)) {
+        char type = pair->a->type;
+        if (type == 2 || type == 0 || type == 1)
+            ScoreTakedownEvent(&objA->racer->progress);
+        if (Func_114730(world, pair->b)) {
+            if (pair->a->type < 8)
+                Func_113960(world, pair);
+        }
+    }
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x00114e60
+void BuildNearLists(CProximityTable *table)
+{
+    int racers = g_raceState.numRacers;
+    for (int i = 0; i < racers; i++) {
+        table->count[i] = 0;
+        for (int j = 0; j < table->objectCount; j++) {
+            CVec4 diff = Vec4Sub(table->slots[i].model->row[3], table->objects[j]->model->row[3]);
+            float d = LengthSq(diff);
+            if (d < 256.0f && table->count[i] < 16) {
+                ((unsigned char *)table->list)[i * 16 + table->count[i]] = (unsigned char)j;
+                table->count[i]++;
+            }
+        }
     }
 }

@@ -54,7 +54,6 @@ void CHudPlayer::SetState(int s)
 
 // Virtual slots that are not under test (vtables must stay alive).
 void C_vt_003B11A0::Slot4() { g_fp(); g_sink = 4; }
-void C_vt_003B11A0::Slot7() { g_fp(); g_sink = 7; }
 void C_vt_003B11A0::Slot8(int a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
 void C_vt_003B1204::Slot0() { g_fp(); }
 void C_vt_003B1204::Slot1() { g_fp(); g_sink = 1; }
@@ -62,7 +61,7 @@ void C_vt_003B1204::Slot2() { g_fp(); g_sink = 2; }
 void C_vt_003B1204::Slot4() { g_fp(); g_sink = 4; }
 void C_vt_003B1204::Slot6() { g_fp(); g_sink = 6; }
 void C_vt_003B1204::Slot7() { g_fp(); g_sink = 7; }
-void C_vt_003B1204::Slot8(int a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
+void C_vt_003B1204::Slot8(bool a) { CONV_STACK(a); g_fp(); g_sink = a + 8; }
 
 // 0x18DD20: this=ECX, caller-pop.
 void C_vt_003B1204::Func_18DD20() { g_sink = m_2464; g_fp(); g_sink = m_2410; g_sink = m_2464; }

@@ -3277,3 +3277,8 @@ address,name,kind,convention,confidence,source,notes
 0x001ca790,CPlayerChannel::Init,func,custom,medium,p85_aud,this=EAX obj=EDI ret 8; resets a one-shot channel and loads layers
 0x001ca820,LoadChannelLayer,func,custom,low,p85_aud,obj=EAX five stack args caller-pop; not decompiled
 0x001550b0,LoadTrackBank,func,custom,low,p85_aud,b=EBX a=ESI five stack dwords ret 0x14; not decompiled
+0x00111BD0,UnlinkSlot,function,custom(edx=table;edi=index),low,p86_veh,CEntityTable slot unlink (callee of RestartDriver); not decompiled
+0x00114730,Func_114730,function,custom(eax=world;esi=slot),low,p86_veh,callee of 0x113890; not decompiled
+0x00113960,Func_113960,function,stdcall ret8 aligned,low,p86_veh,callee of 0x113890; not decompiled
+0x00109190,Func_109190,function,custom(this=eax;xmm0;xmm1;stack ret4),medium,p86_veh,CVehicle 3-float tuning setter
+0x0041A4EC,g_hevyTuning,data,float[3],medium,p86_veh,heavy-car tuning triple (c,b,a) read by 0x1203A0

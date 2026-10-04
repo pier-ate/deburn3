@@ -6,11 +6,18 @@
 #include "gamemodes/modes007.h"
 #include "audio/soundmgr.h"
 #include "score/scoreshadow.h"
+#include "game/raceobj.h"
+#include "audio/sfxplayer.h"
+#include "vehicle/netsnapshot.h"
 
 // CNetSession embeds a polymorphic CLobbyClient: raw storage (no constructor, no vtable).
 extern "C" char g_netSessionStorage[0x31000];
 char g_netSessionStorage[0x31000];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
+CRaceObj g_race;                            // 0x004A71A0
+CSnapSession *g_session;                    // 0x004D5370
+CSfxPlayer g_sfx;                           // 0x00411560
+float g_hevyTuning[3] = { 0.0007f, 0.0006f, 0.0004f };      // 0x0041A4EC
 CTuningBank g_tuningBank;                   // 0x00478A50
 CWorldStream g_worldStreams[4];             // 0x007397C8
 float       g_frameTime;                    // 0x0060EA1C
@@ -20,7 +27,7 @@ int         g_netStampLead8 = -1;           // 0x003EBDC0
 bool        g_netClockFlag;                 // 0x004A1D8C
 int g_60EA24;                               // 0x0060EA24
 float g_audio3EBFD0 = 1.0f;                 // 0x003EBFD0
-void *volatile harness_escape_pcr[] = { &g_netStampLead8, &g_netClockFlag, &g_60EA24, &g_audio3EBFD0 };
+void *volatile harness_escape_pcr[] = { &g_race, &g_session, &g_sfx, g_hevyTuning, &g_netStampLead8, &g_netClockFlag, &g_60EA24, &g_audio3EBFD0 };
 bool (*volatile g_contactCb)(CMeshItem *, CVtCar *) = PlayerContactCallback;     // virtual/callback (0x11BBE0)
 char g_racers[0x27E0 * 2];                  // 0x0073A1D0
 int g_pcSink;
@@ -63,4 +70,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CListCursor *c
     g_tuneSink += (int)AcquireTuning((CVehicleTuning *)&g_tuningBank, car);   // 0x11A91B
     car->InitRacerSlot(&g_racers[n]);      // virtual (0x1177B0), pinned below
     car->ClipVelocity();                   // 0x11DA4E: mov eax,ebx; call 0x11F800
+    car->Func_119C90();                    // 0x1941A3: this=EAX
+}
+
+// 0x11A9AE: mov ebx,esi; call 0x1203A0.
+extern "C" __declspec(dllexport) void HarnessEntry2(CVehicle *car)
+{
+    car->Func_1203A0();
 }

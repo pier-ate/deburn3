@@ -5,6 +5,10 @@
 #include "vehicle/vtcar.h"
 #include "debug/entitymgr.h"
 #include <string.h>
+#include "common/xmmparam.h"
+#include "game/raceobj.h"
+#include "audio/sfxplayer.h"
+#include "cg1/cgsid.h"
 
 static int g_s;
 static int Sink(int x) { return g_s += x; }
@@ -153,3 +157,46 @@ void CVehicle::Func_1049A0(void *racer)
 }
 typedef void (CVehicle::*PFN_1049A0)(void *);
 PIN_METHOD(CVehicle, Func_1049A0, PFN_1049A0);
+
+// 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL).
+bool CRaceObj::IsShowingReplay()
+{
+    g_s += (int)this;
+    g_clob(0);
+    return g_s != 0;
+}
+
+// 0x141010 CSfxPlayer::Play: channel=EAX, `this` unused, six stack dwords, ret 0x18.
+void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+{
+    CONV_STACK(id);
+    CONV_STACK(volume);
+    CONV_STACK(pitch);
+    CONV_STACK(loop);
+    CONV_STACK(fade);
+    g_s = channel;
+    g_clob(0);
+    g_s += (int)id + (int)volume + (int)pitch + loop + (int)fade;
+}
+
+// 0x1AED30 CgsIDToTrimmedString: buf=EAX, id on the stack, caller-pop.
+void CgsIDToTrimmedString(CgsID id, char *buf)
+{
+    CONV_STACK(id);
+    buf[0] = (char)id;
+    buf[1] = (char)(id >> 8);
+    buf[12] = 0;
+    g_clob(0);
+}
+
+// 0x109190: this=EAX, a=XMM0, b=XMM1, c on the stack, ret 4.
+static volatile float g_f109190a, g_f109190b, g_f109190c;
+void CVehicle::Func_109190(float a, float b, float c)
+{
+    CONV_STACK(c);
+    g_s = (int)this;
+    g_f109190a = a + b;
+    g_f109190b = a * b;
+    g_f109190c = c;
+    g_clob(0);
+}

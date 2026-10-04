@@ -72,6 +72,12 @@ struct CVehicle
 
     // 0x00119C00 (this=ECX; virtual): leaves the crashed state: resets the part states and the audio gain.
     void Func_119C00();
+    // 0x00119C90 (this=EAX): marks the player car state (+0x4AC6) and updates the replay/crash timer in its racer.
+    void Func_119C90();
+    // 0x001203A0 (this=EBX): picks the suspension tuning by the racer's car id (the heavy cars get their own).
+    void Func_1203A0();
+    // 0x00109190 (this=EAX, a=XMM0, b=XMM1, c on the stack, ret 4): sets a three-value tuning triple (not decompiled).
+    void Func_109190(float a, float b, float c);
     // 0x0011C720 (this=EAX): copies the speed, gear, rpm and drive flags into the definition and part state.
     void Func_11C720();
 
@@ -156,5 +162,7 @@ bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *
 // 0x00108EF0 (a=EAX, pt=ESI, dir=EDI, five stack arguments, caller-pop): runs the box test on M*A and transforms
 // the optional point and direction results by the matrix p4.
 bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const CMatrix *m, int c, const CMatrix *p4, const void *s1);
+
+extern float g_hevyTuning[3];                  // 0x0041A4EC (c, b, a of the heavy-car tuning triple)
 
 #endif

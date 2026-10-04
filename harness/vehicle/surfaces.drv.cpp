@@ -1,11 +1,16 @@
 // Harness driver for src/vehicle/surfaces.cpp. Call sites shaped like the originals.
 #include "common/pin.h"
+#include "common/align.h"
 #include "core/conv.h"
 #include "vehicle/entitytable.h"
 #include "vehicle/surfaces.h"
 #include "game/racers.h"
 #include "traffic/carview.h"
 #include "fx/fxtypes.h"
+#include "world/trafficnet.h"
+#include "traffic/trafficcar.h"
+#include "app/racetask.h"
+#include "vehicle/vehiclesim.h"
 
 bool g_collideTable[7][7];                  // 0x0039AE50 (.rdata in the game)
 int g_collideKind[7][7];                    // 0x0039AE88 (.rdata in the game)
@@ -21,6 +26,70 @@ static int (*volatile g_clob)(int) = Sink;
 void InitCrashSlot(CEntitySlot *slot) { slot->dirty = 1; g_clob(1); }
 // 0x111AC0: table=EAX, index=ECX.
 void LinkSlot(CEntityTable *table, int index) { g_s = (int)table; g_clob(index); }
+
+CTrafficDriver g_trafficDrivers[4];
+bool g_fe_5A3759;
+static volatile int g_t2, g_t3, g_t4, g_t5;
+// 0x1084E0 (a=EAX, c=ECX, b=EDX, three stack args): not decompiled.
+static void __fastcall FSink84E0(int x, int y) { g_s += x ^ y; }
+static void (__fastcall *volatile g_fsink84E0)(int, int) = FSink84E0;
+bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *pt, CVec4 *dir)
+{
+    CONV_STACK(s1);
+    CONV_STACK(pt);
+    CONV_STACK(dir);
+    g_fsink84E0(c, (int)b);
+    g_s = (int)a;
+    g_s <<= c;
+    g_s += (int)s1;
+    g_clob((int)pt + (int)dir);
+    return g_s != 0;
+}
+// 0x197A20: progress=EDI.
+void ScoreTakedownEvent(CRaceProgress *p)
+{
+    int keep = g_s;
+    g_clob(0);
+    g_s += *(int *)p;
+    g_s += ((int *)p)[1];
+    g_t3 = keep;
+    g_t4 = keep;
+    g_t5 = keep;
+}
+// 0x114730: world=EAX, slot=ESI.
+bool Func_114730(void *world, CEntitySlot *slot)
+{
+    g_s = (int)world;
+    g_clob(0);
+    g_s += slot->type;
+    g_s += slot->dirty;
+    g_t2 = slot->type;
+    return g_s != 0;
+}
+// 0x113960: aligned frame.
+void __stdcall Func_113960(void *world, CCollisionPair *pair)
+{
+    ALIGN_NEED();
+    g_s = (int)world + (int)pair;
+    g_clob(0);
+}
+PIN_FUNC(HandleCrashedPair);
+PIN_FUNC(Func_113960);
+static void __fastcall FSink(int a, int b) { g_s = a + b; }
+static void (__fastcall *volatile g_fsink)(int, int) = FSink;
+// 0x111BD0: table=EDX, index=EDI (callee-saved, used after an opaque call).
+void UnlinkSlot(CEntityTable *table, int index)
+{
+    g_fsink(0, (int)table);
+    int keep = g_s;
+    g_clob(0);
+    g_sink = index;
+    g_t2 = index;
+    g_t3 = keep;
+    g_t4 = keep;
+    g_t5 = keep;
+    g_s += index;
+}
 
 int __cdecl CompareFloatsDescending(const float *a, const float *b);
 PIN_FUNC(CompareFloatsDescending);
@@ -60,4 +129,18 @@ extern "C" __declspec(dllexport) void HarnessEntry(CEntitySlot *s, CEntitySlot *
         g_sink = 4;
     g_sink = CollideKind(t, s);
     g_entityTable.AddCrashedCar(car);
+}
+
+// 0x1A39B0: mgr=EAX, car=EBX (kept direct: no aligned locals here).
+extern "C" __declspec(dllexport) void HarnessEntry3(void *world, CCollisionPair *pair)
+{
+    HandleCrashedPair(world, pair);
+}
+extern "C" __declspec(dllexport) void HarnessEntry4(CProximityTable *t)
+{
+    BuildNearLists(t);
+}
+extern "C" __declspec(dllexport) void HarnessEntry2(CTrafficDriver *drv)
+{
+    RestartDriver(&g_entityTable, drv);
 }
