@@ -35,14 +35,14 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
-| Whole-program LTCG link (`tools/ltcgfull.py`) | 378 / 922 (stale; last run before wave 4) | |
+| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-04) | 773 / 2,240 annotated (46% of the 1,692 harness matches); 0 compile failures | 34.5% |
 | Symbols in `config/symbols.csv` | about 2,488 rows | |
 
 **Proof status:** the relink from extracted code is proven byte-identical, both from blobs and with every relocation recomputed by the linker (target SHA-1 `2b25b18c…`). Harness matches of decompiled source are evidence only: nothing in `src/` is proven until the final full-link SHA-1.
 
 ## Active work
 
-- **ltcgfull rerun** (third attempt; the first two hit link blockers, now fixed).
+- **Research escalation esc12:** classifying the ltcgfull gap (harness 1,692 vs whole-program 773; `tools/ltcggap.py`). Is it callers not yet in src/ (expected), stand-ins that differ from the real callee, header mismatches, or tooling? Output: docs/research/ltcgfull-gap.md.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
@@ -54,7 +54,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 3. **Prefer cluster escalations.** Measured cost per match: esc6 0.1M and esc8 0.3M, against 1–6M for mid-size batches. After esc9, the next clusters from `tools/nmclusters.py`: the C_vt_003ABF94 EnterBrowse `this` register, then the XMM register choice (25) and the alignment frame (24).
 4. **When the permuter finishes:**
    - run `tools/permuter.py --apply-matches`;
-   - rerun `tools/ltcgfull.py`, which is stale;
    - check `python tools/relocs.py && python tools/delink.py`, which must stay byte-identical.
 5. **Consolidation pass** once no batch agents are running:
    - rename invented classes to their PS2 names (the `ps2name=` notes in symbols.csv; e.g. `CTimerWidget`→`CB3HUDTimer`, `CWorldEnv`→`CB3GameData`, `COnlineScreen3ABF34`→`CB3OnlineLobbyPage`);
@@ -166,6 +165,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
 - **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
+- **ltcgfull ran clean (0 compile failures): 773 / 2,240 annotated functions match in the whole-program link,** against 378 / 922 before wave 4. `tools/ltcggap.py` shows only 46% of harness matches survive. The biggest losses are C_vt_003AC6F8 64→13, gamemodes_013 58→13 and gamemodes_007 38→9, and 168 files lose all their matches.
 - **ltcgfull link blockers fixed.** It hadn't run since wave 4 and now hit:
   - **Two duplicate COMDATs:** two different functions named CompareByFloat4 (0x1AAEE0 is VehicleDistanceQSortCallback, its PS2 name), and two different classes named CAmbientAudio (audio014's is now CAmbientSlots).
   - **8 src files including the harness-only `common/conv.h`** (now `core/conv.h`).
