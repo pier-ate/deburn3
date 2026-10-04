@@ -435,6 +435,51 @@ writes through the result): declared `UTF16 *WStrCpy(...)` with `return dst;` th
 EAX and the function matches, while the inlined copies (WStrFormat 0x1B2FF0) are unchanged. When a
 leaf's pointer parameter sits in EAX against R3's order, try returning it.
 
+### R11. A forced-alignment object in a caller's own body costs every callee below it one scratch-register parameter (esc19)
+
+**Rule.** If a function's *own* source body (before inlining) holds an object of a forced-alignment type (a local
+or a temporary of `CVec2` (`__declspec(align(8))`), `CVec4`/`__m128`, `__m64`, or any `__declspec(align(N))`
+type, even `align(4)`, even when the optimiser scalarises it away), then every function it calls directly or
+transitively (through plain intermediates) can take **at most two parameters in EAX/ECX/EDX**. The parameter that
+loses is the one R2/R3 rank lowest (usually the one first used latest), and it goes to the stack: `ret N` grows
+by 4 and the callee reloads it (`mov eax,[ebp+8]`). Callee-saved homes (ESI/EDI) are not affected; e43's EBX
+re-homing under 16-class callers is probably the same mechanism (untested).
+
+What does **not** trigger it (all e44 toys, `research/phase4/conventions/e44*.cpp`, `research/phase4/conventions/e44x_*.cpp` (t2-t10 = e44x_t2..t10)):
+- `double` locals and unions holding a double (8-aligned but not forced): no realign, no restriction (e44b LIVED/UD, t3 TD/TP);
+- a provider that realigns without a forced-alignment local (`and esp,-8` from four W callees): the ltcgfull build has
+  `ClearRow -> SetRowBars` and `PollExitPrompt -> FeStartScreenBack` keeping three scratch parameters;
+- a forced-alignment local that lives in an **inline helper that calls nothing** (t8 IB/IC): the caller still realigns
+  (`and esp,-8`), but its callees keep three registers. The pre-pass that applies the limit works on the call graph
+  *before* inlining: an inlined helper that holds the object and itself makes the call does restrict (t9, inline,
+  `__forceinline` alike);
+- flags (`/Oy- /G7 /Ob2 /GS /Ox /Og /Zi /GX /GR /Oa /Ow /Zp* /Op /Oi- /Ob0 /GA /Gs /arch:SSE2`; t6) and the number
+  of unrestricted callers (one holder among nine callers is enough, t6, e44c F1). Module order is irrelevant (c_leaf/c_caller).
+
+Typical numbers (e44b, plain leaves `L1..L6(int...)` and members `M0..M4`): unrestricted `L3` = EAX ECX EDX,
+`M2` = this+2 in EAX ECX EDX; restricted `L3` = EAX ECX + 1 stack, `M2` = EAX ECX + `ret 4`; `L1`, `L2`, `M1` unchanged.
+
+**In the game.** Direct callees of realigning functions take three scratch parameters far less often than callees of
+plain functions (scan `build/agent_esc19/scan3.py`: 45 of 5,419 calls from `and esp,-16` functions, 11 of 1,767 from
+`and esp,-8`, 9 of 901 from EBP-frame functions, versus 383 of 8,173 from plain functions), so the game has the rule
+too. Its exceptions are the NONMATCHING cluster of esc19: 0x487A0, 0x4B1C0, 0xB6ED0, 0xC7F10, 0x53DE0, 0x3C0D0,
+0x12D280, 0x63A80/0x63B00, ... (`build/agent_esc19/scan4.py`).
+
+**Harness and source recipes.**
+1. Driver: HarnessEntry (and any driver helper on the path to the target) must not hold a CVec2/CVec4/CMatrix local
+   or temporary itself: `g_sc[0] = SinCosVec(a)` (a CVec4 return temporary) or `CVec2 tex(...)` in HarnessEntry limit
+   every target. Move them into their own `static __declspec(noinline)` helper that doesn't lead to the target.
+2. Source: a caller whose game frame realigns (or is an EBP frame) for a vector it only *stores* (no call uses it)
+   wrote that vector inside an inline helper. `AttachToPartner` 0x4D8B0: `CVec2 pos = m_slidePos; pos.y += 150;
+   root->pos = pos;` moved into `static inline SetSlideStart(root, from)`; the caller keeps its `and esp,-8`, and
+   MoveSprite 0x487A0 gets spr=EAX, from=EDX, to=ECX, `ret 4` as in the game. MATCH 0x487A0, 0x4D8B0, 0x4D940, and
+   0x4B1C0 InitGlow (driver recipe 1 only).
+3. Not solved: callers that pass the vectors' **addresses** to the target (AddTallyRow 0xB6D00 / Rebuild 0xB8690
+   -> Setup 0xB6ED0; 0x1834E0 -> 0x3C0D0). The holder must make the call, so an inline helper restricts too (tried in
+   widgets_002, reverted). In the game those callers have EBP frames without `and` and keep the callee's three
+   registers, so their vectors are probably of a type that is 8-aligned but not forced (a union with a double does
+   both in toys: t10), or the rule has a condition not found yet. See Open questions.
+
 ### Why the pilots' symptoms happened
 
 | Reported symptom | Actual cause | Fix |
@@ -634,6 +679,12 @@ is a body or allocation difference, not an unexplained convention.
   own `and esp,-16`, or is called in a loop (P0-P8). ESI/EDI parameters are not affected (P4), and an 8-class
   caller (double) leaves EBX alone. Yet the game has 0x18BF70 (16-class, CVec4 colour locals) calling 0x17CBB0
   with `this` in EBX directly: the full condition is still open.
+- **Callers passing forced-alignment vectors by address keep a callee's three scratch registers in the game (esc19, R11).**
+  0xB6D00/0xB8690/0xB8730 build three CVec2 (`size, pivot, anchor` at ebp-8/-0x10/-0x18) and pass their addresses to
+  Setup 0xB6ED0 (this=EAX, size=ECX, pivot=EDX, anchor=ESI); with our `__declspec(align(8))` CVec2 any such caller
+  limits Setup to two scratch parameters, and putting the vectors into an inline helper doesn't help because the
+  helper makes the call (t9). Candidates: a second, non-forced 8-aligned 2D vector type in the front end (union with a
+  double: t10 keeps three registers), or a condition in the pre-pass not found yet. Also 0x1834E0 -> 0x3C0D0, 0xC8F10 -> 0xC7F10.
 
 ## Experiments index (`research/phase4/conventions/`)
 
@@ -661,3 +712,4 @@ is a body or allocation difference, not an unexplained convention.
 | e41_xmmasm | R8: live inline asm in a function sends its parameters to the stack; dead asm doesn't |
 | e42_forcereg (esc15) | Forcing a stand-in parameter into EBX / ESI / EDI / EDX / EAX (recipes table) |
 | e43_ebxaligned (esc15) | A 16-class caller (CVec4/`__m128`, even dead) re-homes its callees' EBX parameters on the stack; 8-class does not |
+| e44_latethis, e44b_parity, e44c_who (esc19) | R11: a forced-alignment object in a caller's own body limits all callees below it to two scratch-register parameters; inlined holders that call nothing don't |

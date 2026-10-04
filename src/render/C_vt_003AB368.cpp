@@ -53,7 +53,7 @@ struct CSpritePoolList
     CSpriteLink *head;                  // record +0x08
 };
 
-// FUNCTION: 0x000487a0  (NONMATCHING: spr arrives on the stack instead of EAX; the from/to registers and the body line up)
+// FUNCTION: 0x000487a0
 // Unlinks a sprite from one pool's list and pushes it onto the front of another's.
 void CHudView::MoveSprite(CHudSprite *spr, int fromPool, int toPool)
 {
@@ -66,13 +66,14 @@ void CHudView::MoveSprite(CHudSprite *spr, int fromPool, int toPool)
         link->prev->next = link->next;
     else
         from->head = link->next;
-    if (to->head == NULL) {
+    CSpriteLink *head = to->head;
+    if (head == NULL) {
         link->next = NULL;
         link->prev = NULL;
         to->head = link;
     } else {
-        link->next = to->head;
-        to->head->prev = link;
+        link->next = head;
+        head->prev = link;
         link->prev = NULL;
         to->head = link;
     }
@@ -99,7 +100,17 @@ void CBoostBarWidget::SetFade(float t, bool fadeIn, int a, int b)
     CHudWidget::SetFade(t, fadeIn, a, b);
 }
 
-// FUNCTION: 0x0004d8b0  (NONMATCHING: follows MoveSprite's convention)
+// The slide-in start: `from` moved 150 units down. An inline helper, not open-coded in its caller: a
+// CVec2 local written in the caller's own body would limit MoveSprite (and every other callee below
+// it) to two scratch-register parameters (ltcg-conventions.md R11), while the game keeps three.
+static inline void SetSlideStart(CHudSprite *root, const CVec2 &from)
+{
+    CVec2 pos = from;
+    pos.y += 150.0f;
+    root->pos = pos;
+}
+
+// FUNCTION: 0x0004d8b0
 // Moves the flame into the partner widget's pool, parents it to the partner's root and starts the
 // slide-in from 150 units below.
 void CBoostBarWidget::AttachToPartner()
@@ -109,9 +120,7 @@ void CBoostBarWidget::AttachToPartner()
     m_flamePool = pool;
     m_flame->parent = m_partnerRoot;
     m_slideTime = 0.0f;
-    CVec2 pos = m_slidePos;
-    pos.y += 150.0f;
-    m_partnerRoot->pos = pos;
+    SetSlideStart(m_partnerRoot, m_slidePos);
 }
 
 // FUNCTION: 0x0004d940  (NONMATCHING: follows MoveSprite's convention)
@@ -148,7 +157,7 @@ void CBoostFlames::Reset()
     m_52c = 0;
 }
 
-// FUNCTION: 0x0004b1c0  (NONMATCHING: `this` arrives on the stack here, in EAX in the game; body otherwise identical)
+// FUNCTION: 0x0004b1c0
 // The glow sprite, untinted.
 void CBoostSprite::InitGlow(const CVec2 &at, const CVec2 &pivot, CBoostFlames *flames)
 {

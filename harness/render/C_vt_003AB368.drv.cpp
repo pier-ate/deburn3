@@ -45,6 +45,21 @@ CHudSprite *g_spr[2];
 CVec2 g_piv, g_at;
 CVec4 g_tint;
 
+// A CVec2 local in HarnessEntry itself would limit every callee below it to two scratch-register
+// parameters (ltcg-conventions.md R11): keep it in its own helper.
+static __declspec(noinline) void SinCosHelper()
+{
+    g_sc[0] = SinCosVec(g_ang[0]);
+    g_sc[1] = SinCosVec2(g_ang[0], g_ang[1]);
+}
+
+static __declspec(noinline) void UVHelper()
+{
+    CVec2 tex(1.0f, 1.0f), at(g_dt, g_dt);
+    static CUVRect r = MakeUVRect(tex, g_piv, at);
+    g_esc = &r;
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     // 0x4C0A9 / 0x4D2E2
@@ -52,10 +67,9 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     ((CBoostSprite *)g_spr[0])->InitFlame(g_at, g_piv, g_tint, &bw->m_flames);
     ((CBoostSprite *)g_spr[1])->InitGlow(g_at, g_piv, &bw->m_flames);
     g_boostWidgets[1].m_flames.Reset();
-    g_sc[0] = SinCosVec(g_ang[0]);
-    g_sc[1] = SinCosVec2(g_ang[0], g_ang[1]);
+    SinCosHelper();
     // 0x266790 builds the button UV rectangle (0x4D990)
-    { CVec2 tex(1.0f, 1.0f), at(g_dt, g_dt); static CUVRect r = MakeUVRect(tex, g_piv, at); g_esc = &r; }
+    UVHelper();
     CHudWidget *w = g_widget;
     w->Update(g_dt);
     w->SetFade(g_dt, g_fadeIn, g_a, g_b);

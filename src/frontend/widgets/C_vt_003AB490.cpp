@@ -51,7 +51,7 @@ void CFeTitleSprite::SetupArrow(const CVec2 *anchor, const CVec2 *pivot, const C
     draw = FeArrowDraw;
 }
 
-// FUNCTION: 0x000c7f10 (NONMATCHING the game takes this in EAX (pivot=ECX, anchor=EDX, caller-pop) and computes 1/570704 first; here this arrives on the stack (ret 4) and the divides are in the other order, so the register assignment differs; tried: member, free function (spr,pivot,anchor), invSize as CVec2 temp)
+// FUNCTION: 0x000c7f10 (NONMATCHING convention now right (this=EAX, pivot=ECX, anchor=EDX, caller-pop; esc19: the driver stand-in caller no longer holds CVec2 locals, R11); left: the game divides 1/570704 first (xmm2/xmm3) and uses temp slots esp+8/+0xc, ours divides x first into esp+0x10/+0x14; tried: member, free function (spr,pivot,anchor), invSize as CVec2 temp)
 void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
 {
     invSize = CVec2(1.0f / g_fe_570730, 1.0f / g_fe_570704);

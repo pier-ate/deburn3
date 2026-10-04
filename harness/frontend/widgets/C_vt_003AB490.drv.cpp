@@ -67,9 +67,11 @@ void __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style)
 {
     CONV_STACK(w);
     CONV_STACK(style);
-    CVec2 anchor(1.0f, 2.0f);
-    CVec2 pivot(0.0f, 0.0f);
-    CVec2 size(3.0f, 4.0f);
+    // Globals, not CVec2 locals: a vector local in this stand-in would limit SetupFull to two scratch-register
+    // parameters (ltcg-conventions.md R11; the game passes this, pivot and anchor in EAX, ECX, EDX).
+    static CVec2 anchor(1.0f, 2.0f);
+    static CVec2 pivot(0.0f, 0.0f);
+    static CVec2 size(3.0f, 4.0f);
     g_feClob();
     g_titleSpr->SetupFull(&anchor, &pivot);
     g_titleSpr->SetupArrow(&anchor, &pivot, &size, (const CVec4 *)g_feCameraTarget, g_feTexture46468C[style],
