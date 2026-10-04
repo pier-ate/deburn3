@@ -4,8 +4,15 @@
 #include "core/conv.h"
 #include "core/maths.h"
 #include "camera/cameratuning.h"
+#include "camera/C_vt_003A93BC.h"
 
 extern void __stdcall NormaliseLook(CMatrix *m);    // 0x40AE0 (render/water.cpp)
+
+// FUNCTION: 0x00159c00 ?V03@C_vt_003A93BC@@UAEXH@Z
+void C_vt_003A93BC::V03(int)
+{
+    m_fixed = false;
+}
 
 // FUNCTION: 0x00159c10
 float __stdcall SlopeAngle(float rise, float run)
@@ -116,3 +123,10 @@ bool C_vt_003A93D0::Fill(CCamOut *out)
     return true;
 }
 #pragma inline_depth()
+
+// FUNCTION: 0x0015b160 ?V00@C_vt_003A93D0@@UAEXXZ
+// Shared by the vtables 0x3A9384, 0x3A93D0, 0x3A94FC and 0x3A975C (clears the byte at +4).
+void C_vt_003A93D0::V00()
+{
+    ((char *)this)[4] = 0;     // (the vtable-0x3A93D0 view pads the vptr to 16; the byte is at +4)
+}

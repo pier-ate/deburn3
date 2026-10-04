@@ -38,7 +38,7 @@ public:
     virtual void V00();                                 // 0x20CD0 (NullFunction)
     virtual void V01();                                 // 0x20CD0 (NullFunction)
     virtual void V02();                                 // 0x159750 (not decompiled)
-    virtual void V03();                                 // 0x159C00 (not decompiled)
+    virtual void V03(int unused);                       // 0x159C00 (callee-pop 4; clears m_fixed)
     virtual void Update(CCamOut *out, float dt);        // slot 4, 0x159A80 (callee-pop 8)
 
     char         m_pad04[4];

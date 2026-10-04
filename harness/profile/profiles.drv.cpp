@@ -5,9 +5,11 @@
 #include "gamemodes/savestate.h"
 #include <xtl.h>
 #include "common/pin.h"
+#include "game/c_vt_003aae18.h"
 
 CRaceObj g_race;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
 volatile int g_sink;
+C_vt_003AAE18 g_vt_3AAE18;         // keeps the vtable (slot 0 = 0x21D50) alive
 
 // 0x18250 StopRumble: mov edi,eax; ...; call 0x21b40; pop edi; ret
 void StopRumbleLike(CInput *in)

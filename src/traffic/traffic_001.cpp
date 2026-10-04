@@ -3,6 +3,8 @@
 #include "core/conv.h"
 #include "traffic/carview.h"
 #include "vehicle/vehiclesim.h"
+#include "traffic/c_vt_003b11ec.h"
+#include "traffic/c_vt_003b1188.h"
 
 
 // 0x1270D0 (this=ESI, a=EAX, dir and dist on the stack, ret 8; physics_001.cpp)
@@ -18,6 +20,19 @@ void CCarView::Func_120800(int arg)
     Func_1270D0(CVec3(0.5f, 1.0f, 0.5f), (const CVec3 *)&down, 100000.0f);
     Func_1253C0(0);
     CarMgrCall(&g_carMgr, this, 0, arg);
+}
+
+// FUNCTION: 0x001213a0 ?V01@C_vt_003B11EC@@UAEXXZ
+void C_vt_003B11EC::V01()
+{
+    V03();
+}
+
+// FUNCTION: 0x001213b0 ?V03@C_vt_003B11EC@@UAEXXZ
+void C_vt_003B11EC::V03()
+{
+    if (m_armed)
+        ((C_vt_003B1188 *)this)->Reset();
 }
 
 // FUNCTION: 0x001213c0

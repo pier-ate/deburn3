@@ -98,6 +98,18 @@ struct ISessionObj
 // The embedded objects the constructor 0x1A9930 sets up (placeholders: only their vtables are known;
 // the classes are C_vt_003B122C, C_vt_003B11A0, C_vt_003B1204 and C_vt_003B11C8).
 
+// FUNCTION: 0x001a98c0
+bool SVehicleFlags::Func_1A98C0()
+{
+    return m_216 == -1;
+}
+
+// FUNCTION: 0x001a9c40
+SVehicleFlags *SVehicleFlags::Func_1A9C40()
+{
+    return this;
+}
+
 // ---- 0x1A98D0: a virtual of the vehicle classes (slot 5) ----
 // FUNCTION: 0x001a98d0
 int SVehicleFlags::Func_1A98D0()

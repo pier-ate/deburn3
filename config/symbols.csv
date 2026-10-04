@@ -3658,3 +3658,7 @@ address,name,kind,convention,confidence,source,notes
 0x003EC430,g_dspJitterBase,data,-,medium,p137_aud,0xF
 0x003EC434,g_dspJitterRange,data,-,medium,p137_aud,0xA
 0x003F7B84,g_audio3F7B84,data,-,low,p137_aud,-1 = unset (InitEngine resets to 0); also 3F7B88 and 3F7B8C
+0x00021D50,C_vt_003AAE18::V00,function,thiscall,medium,p139_tiny,empty virtual ret 0x10
+0x00159C00,C_vt_003A93BC::V03,function,thiscall,medium,p139_tiny,clears m_fixed ret 4
+0x001213A0,C_vt_003B11EC::V01,function,thiscall,medium,p139_tiny,tail vcall slot 3
+0x001213B0,C_vt_003B11EC::V03,function,thiscall,medium,p139_tiny,if armed jmp C_vt_003B1188::Reset

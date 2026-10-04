@@ -3,6 +3,7 @@
 #ifndef CG1_FENODE_H
 #define CG1_FENODE_H
 
+#include <stddef.h>                     // wchar_t (DrawFontString; a typedef in VC7.1, not a keyword)
 #include "core/vec2.h"
 #include "core/vec4.h"
 #include "frontend/feheap.h"

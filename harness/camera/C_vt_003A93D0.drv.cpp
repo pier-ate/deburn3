@@ -4,6 +4,8 @@
 #include "common/xmmparam.h"
 #include "common/align.h"
 #include "camera/cameratuning.h"
+#include "camera/C_vt_003A93BC.h"
+#include "common/pin.h"
 
 static void (*volatile g_fp)();
 volatile float g_fsink;
@@ -57,11 +59,16 @@ bool Place(CCamPath *p, int a, float s, int b)
     return g_sink != 0;
 }
 
-void C_vt_003A93D0::V00() { g_sink = 0; }
 void C_vt_003A93D0::V01() { g_sink = 1; }
 void C_vt_003A93D0::V03() { g_sink = 3; }
 void C_vt_003A93D0::V04() { g_sink = 4; }
 C_vt_003A93D0 g_vt;
+// The vtable 0x3A93BC is kept alive by an instance (a pointer to a virtual is a thunk); the other slots are stubs.
+void C_vt_003A93BC::V00() { g_sink = 10; }
+void C_vt_003A93BC::V01() { g_sink = 11; }
+void C_vt_003A93BC::V02() { g_sink = 12; }
+void C_vt_003A93BC::Update(CCamOut *, float) { g_sink = 14; }
+C_vt_003A93BC g_vt93BC;
 
 CCamRig g_rig;
 

@@ -21,6 +21,8 @@ struct SVehicleFlags
     char pad217[0x1352 - 0x217];
     char m_1352;
     int  Func_1A98D0();
+    bool Func_1A98C0();                 // 0x1A98C0 (slot 5 of C_vt_003B1108 / C_vt_003B1120; m_216 == -1)
+    SVehicleFlags *Func_1A9C40();       // 0x1A9C40 (returns this; a virtual, class unknown)
 };
 void  EntityMgr_SetName(CEntityMgr *mgr, const short *src);        // 0x1A98F0 (mgr=EAX, src=ECX) 15-char wide name copy
 void  EntityMgr_Clock(CEntityMgr *mgr);                            // 0x1AA920 (mgr=ESI) race clock start/stop

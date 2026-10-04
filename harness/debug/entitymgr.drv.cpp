@@ -35,6 +35,10 @@ void *volatile harness_escape[] = { &g_graphicsManager, &g_trackList, &g_race, &
 
 typedef int (SVehicleFlags::*PFN_Flags)();
 PIN_METHOD(SVehicleFlags, Func_1A98D0, PFN_Flags);
+typedef bool (SVehicleFlags::*PFN_Flags2)();
+PIN_METHOD(SVehicleFlags, Func_1A98C0, PFN_Flags2);
+typedef SVehicleFlags *(SVehicleFlags::*PFN_Self)();
+PIN_METHOD(SVehicleFlags, Func_1A9C40, PFN_Self);
 PIN_FUNC(VehicleDistanceQSortCallback);
 PIN_FUNC(WorldSectionAt);
 

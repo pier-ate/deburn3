@@ -1,6 +1,7 @@
 // Harness driver for src/traffic/traffic_001.cpp. Call sites shaped like the originals.
 #include "common/pin.h"
 #include "traffic/carview.h"
+#include "traffic/c_vt_003b11ec.h"
 
 struct CCarMgr { char pad[0xE7000]; };
 CCarMgr g_carMgr;                       // 0x0064B310
@@ -11,6 +12,11 @@ void *volatile harness_escape[] = { &g_carMgr };
 
 typedef void (CCarView::*PFN_120800)(int);
 PIN_METHOD(CCarView, Func_120800, PFN_120800);
+
+// The vtable 0x3B11EC is kept alive by an instance; slots 0 and 2 are stubs.
+void C_vt_003B11EC::V00() { g_sink = 100; }
+void C_vt_003B11EC::V02() { g_sink = 102; }
+C_vt_003B11EC g_vt11EC;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CCarView *car, CCarView *other, int arg, float rpm)
 {

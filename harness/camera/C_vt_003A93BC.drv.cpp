@@ -16,7 +16,7 @@ CVec4 g_camUp;
 void C_vt_003A93BC::V00() { g_sink = 0; }
 void C_vt_003A93BC::V01() { g_sink = 1; }
 void C_vt_003A93BC::V02() { g_sink = 2; }
-void C_vt_003A93BC::V03() { g_sink = 3; }
+void C_vt_003A93BC::V03(int) { g_sink = 3; }
 
 // 0x1653A0: rec in EDI, t0 in XMM0, dt in XMM1, the count in EAX.
 int FlowScanEntries(CFlowRecord *rec, float t0, float dt)

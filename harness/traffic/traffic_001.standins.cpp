@@ -58,3 +58,12 @@ void CVehicle::SetVelocity(const CVec4 &v)
     g_clob(2);
     m_220 = (int)this;
 }
+
+// 0x125BF0: C_vt_003B1188::Reset, this=ECX, caller-pop (real body is in C_vt_003B1188.cpp; NONMATCHING there).
+#include "traffic/c_vt_003b1188.h"
+void C_vt_003B1188::Reset()
+{
+    g_s3 = (int)this;
+}
+typedef void (C_vt_003B1188::*PFN_Reset1188)();
+PIN_METHOD(C_vt_003B1188, Reset, PFN_Reset1188);
