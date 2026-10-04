@@ -72,6 +72,9 @@ struct CEntitySlot                      // 0x30 bytes
 };
 
 extern bool g_collideTable[7][7];  // 0x0039AE50
+// 0x0010FC50 (self=EDI, other on the stack, ret 4): g_collideKind[other cat][self cat], with the player/opponent special case.
+int __stdcall CollideKind(const CEntitySlot *other, const CEntitySlot *self);
+extern int g_collideKind[7][7];    // 0x0039AE88 (.rdata)
 
 extern CEntitySlot g_entitySlots[];     // 0x0064B380 (the table's slots)
 

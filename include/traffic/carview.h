@@ -96,6 +96,8 @@ struct CCarView
     bool Func_125CF0(bool flag);
     // 0x00125AC0 (this=EDI).
     void Func_125AC0();
+    // 0x00112170 (this=ECX, hit=AL, damage and player on the stack, ret 8): clears the towing flag on this car and its towed car, re-runs Func_125AC0.
+    void Func_112170(bool hit, CCarDamageView *damage, char *player);
     };
 // 0x00125D70 (stdcall, car, flag, limit): is the car or (with flag) a wheel tilted past `limit`?
 bool __stdcall Func_125D70(CCarView *car, bool flag, float limit);
@@ -119,7 +121,7 @@ CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up);
 // 0x00121C00 (a=EAX, b=ECX, return slot=EBX): right/up/forward basis from two vectors.
 CMatrix MakeBasis(const CVec4 &a, const CVec4 &b);
 // 0x0011A720 (fwd=EAX, up=ECX; out matrix on the stack; playercarrumble.cpp).
-void LookAt(CMatrix *out, const CVec4 &fwd, const CVec4 &up);
+CMatrix LookAt(const CVec4 &fwd, const CVec4 &up);   // one declaration with playercarrumble.cpp / scoreshadow.h
 // 0x00125A50 is DetachPart (gamemodes/carparts.h).
 
 // 0x00104840 (vehicle_001.cpp; car=EDX).

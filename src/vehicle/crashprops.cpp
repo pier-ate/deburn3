@@ -12,6 +12,8 @@
 #include "core/conv.h"
 #include "vehicle/vehiclesim.h"
 #include "debug/entitymgr.h"
+#include "race/flowrecord.h"
+#include "fx/fxtypes.h"
 
 void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 extern CEntityTable g_carMgr;                                   // 0x0064B310
@@ -104,4 +106,22 @@ void SetPartTarget(const CPartVec3 *target, CVehicle *car)
         s->m_mode = 2;
         s->m_flags |= 1;
     }
+}
+
+// FUNCTION: 0x0010e580
+void Func_10E580(int index, ICrashSlotOwner *owner, CRecordTable *table)
+{
+    owner->ResetSlot(index, 0);
+    table->rec[index].f[2] = 1.0f;
+    CFlowMark *m = &table->marks[g_numFlowCars];
+    m->i4 = 0;
+    m->f0 = 0.0f;
+    m->b9 = false;
+    m->bA = true;
+    table->m_rng.Int();
+    float r = (float)(unsigned)table->m_rng.a * g_breakerRandScale;
+    if (r > 0.5f)
+        m->b8 = true;
+    else
+        m->b8 = false;
 }

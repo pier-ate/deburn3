@@ -3,6 +3,9 @@
 #include "net/netsession_min.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/vtcar.h"
+#include "gamemodes/modes007.h"
+#include "audio/soundmgr.h"
+#include "score/scoreshadow.h"
 
 // CNetSession embeds a polymorphic CLobbyClient: raw storage (no constructor, no vtable).
 extern "C" char g_netSessionStorage[0x31000];
@@ -15,9 +18,13 @@ CVec4       g_va, g_vb;
 CVehicleTuning *g_tuning;
 int         g_netStampLead8 = -1;           // 0x003EBDC0
 bool        g_netClockFlag;                 // 0x004A1D8C
-void *volatile harness_escape_pcr[] = { &g_netStampLead8, &g_netClockFlag };
+int g_60EA24;                               // 0x0060EA24
+float g_audio3EBFD0 = 1.0f;                 // 0x003EBFD0
+void *volatile harness_escape_pcr[] = { &g_netStampLead8, &g_netClockFlag, &g_60EA24, &g_audio3EBFD0 };
 bool (*volatile g_contactCb)(CMeshItem *, CVtCar *) = PlayerContactCallback;     // virtual/callback (0x11BBE0)
 int g_pcSink;
+CMatrix g_lookOut;
+static __declspec(noinline) void LookCalls() { g_lookOut = LookAt(g_va, g_vb); }
 
 // 0x118E10, 0x118E30 and 0x11A470 have no direct callers (virtual): pin them.
 typedef void (CVehicle::*PFN_v)();
@@ -25,6 +32,7 @@ typedef void (CVehicle::*PFN_vii)(int, int);
 PIN_METHOD(CVehicle, MarkRacerFlag, PFN_v);
 PIN_METHOD(CVehicle, Func_118E30, PFN_vii);
 PIN_METHOD(CVehicle, ClearTarget, PFN_v);
+PIN_METHOD(CVehicle, Func_119C00, PFN_v);
 
 extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CListCursor *cursor, int n)
 {
@@ -45,5 +53,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CListCursor *c
     if (PointsClose(&g_va, &g_vb))         // 0x11AD5E: lea eax,[ebp-0x40]; lea ecx,[ebp-0x60]
         g_pcSink++;
     car->ResetNetState();                  // 0x110295: mov eax,esi; call 0x117730
+    car->Func_11C720();
+    LookCalls();
     car->ClipVelocity();                   // 0x11DA4E: mov eax,ebx; call 0x11F800
 }

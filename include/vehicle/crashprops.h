@@ -4,6 +4,7 @@
 #define VEHICLE_CRASHPROPS_H
 
 #include "core/matrix.h"
+#include "core/random.h"
 
 // 0x60-byte state block at +0x160 of the crash object.
 struct CCrashState
@@ -53,5 +54,35 @@ struct CPartState
 struct CVehicle;
 // 0x10E610 (target=ECX, car=EDX): stores the target and stamps the part state as changed.
 void SetPartTarget(const CPartVec3 *target, CVehicle *car);
+
+// An object with a vtable whose slot 2 (+8) the 0x10E580 reset calls with (index, 0).
+struct ICrashSlotOwner
+{
+    virtual void V0();
+    virtual void V1();
+    virtual void ResetSlot(int index, int zero);        // slot 2
+};
+// One flow-car mark of the record table (12 bytes at +0x278 + 12 * g_numFlowCars).
+struct CFlowMark
+{
+    float f0;                           // +0x00
+    int   i4;                           // +0x04
+    bool  b8;                           // +0x08 random coin flip (rand * scale > 0.5)
+    bool  b9;                           // +0x09
+    bool  bA;                           // +0x0A
+    char  padB;
+};
+// The record table at 0x64ACE8 as 0x10E580 sees it: a generator (a, b) at +0, the 0x3C-byte records from +0x130,
+// the flow marks from +0x278.
+struct CRecordTable
+{
+    CRandom       m_rng;                // +0x00
+    char          pad08[0x130 - 0x08];
+    CCrashRecord  rec[1];               // +0x130
+    char          pad16C[0x278 - 0x16C];
+    CFlowMark     marks[1];             // +0x278
+};
+// 0x10E580 (index=EAX, owner=ECX, table=ESI): resets a record slot and starts a new flow mark with a random flag.
+void Func_10E580(int index, ICrashSlotOwner *owner, CRecordTable *table);
 
 #endif

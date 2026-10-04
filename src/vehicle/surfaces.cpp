@@ -3,6 +3,9 @@
 #include "vehicle/entitytable.h"
 #include "vehicle/surfaces.h"
 #include "game/racers.h"
+#include "core/conv.h"
+#include "traffic/carview.h"
+#include "fx/fxtypes.h"
 
 // FUNCTION: 0x0010fb20 ?IsCar@CEntitySlot@@QBE_NXZ
 HEADER_INLINE(bool CEntitySlot::IsCar() const)
@@ -73,4 +76,37 @@ int CEntitySlot::Category() const
         return 6;
     }
     return 6;
+}
+
+// FUNCTION: 0x0010fc50 ?CollideKind@@YGHPBUCEntitySlot@@0@Z
+int __stdcall CollideKind(const CEntitySlot *other, const CEntitySlot *self)
+{
+    CONV_STACK(other);
+    int a = other->Category();
+    int b = self->Category();
+    if (a == 1 && b == 5) {
+        if (*((char *)self->obj + 0x242B) == *((char *)*(char **)((char *)other->obj + 0x13F4) + 0x19BC))
+            b = 4;
+    } else if (b == 1 && a == 5) {
+        if (*((char *)other->obj + 0x242B) == *((char *)*(char **)((char *)self->obj + 0x13F4) + 0x19BC))
+            a = 4;
+    }
+    return g_collideKind[a][b];
+}
+
+// FUNCTION: 0x00112170 ?Func_112170@CCarView@@QAEX_NPAUCCarDamageView@@PAD@Z
+void CCarView::Func_112170(bool hit, CCarDamageView *damage, char *player)
+{
+    CONV_STACK(player);
+    if (hit)
+        BreakerHit(player, (char *)this, &g_breakerState);
+    *((char *)this + 0x13B8) = 0;
+    if (m_242C && !damage->m_1023 && damage->m_1024)
+        Func_125AC0();
+    CCarView *towed = m_towed;
+    if (towed) {
+        *((char *)towed + 0x13B8) = 0;
+        if (towed->m_242C && !towed->m_damage->m_1023 && towed->m_damage->m_1024)
+            towed->Func_125AC0();
+    }
 }

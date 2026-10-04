@@ -70,7 +70,13 @@ struct CVehicle
     // 0x0011F800 (this=EAX): removes the velocity component along the matrix's third row, scaled by +0x13D8.
     void ClipVelocity();
 
+    // 0x00119C00 (this=ECX; virtual): leaves the crashed state: resets the part states and the audio gain.
+    void Func_119C00();
+    // 0x0011C720 (this=EAX): copies the speed, gear, rpm and drive flags into the definition and part state.
+    void Func_11C720();
+
     // Callees not decompiled (stand-ins in the harness).
+    void Func_11FE90();                     // 0x0011FE90 (this=ECX; virtual slot 3; clobbers EBP)
     void SetVelocity(const CVec4 &v);       // 0x000FFC80 (v=EAX, this=ESI)
     void Func_11BC60(int a);                // 0x0011BC60 (a=EAX, this=ESI)
     void Func_1239C0();                     // 0x001239C0 (this on the stack, ret 4)

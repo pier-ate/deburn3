@@ -15,8 +15,7 @@
 CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up)
 {
     CONV_STACK_ASM(fwd);
-    CMatrix m;
-    LookAt(&m, fwd, up);
+    CMatrix m = LookAt(fwd, up);
     m.row[3] = pos;
     return m;
 }

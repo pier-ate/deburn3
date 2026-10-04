@@ -9,6 +9,8 @@
 #include "game/raceobj.h"
 #include "app/racetask.h"
 #include "vehicle/netsnapshot.h"
+#include "race/flowrecord.h"
+#include "fx/fxtypes.h"
 
 CEntityTable g_carMgr;                  // 0x0064B310
 extern "C" char g_netSessionStorage[0x30E00];
@@ -20,6 +22,8 @@ void __stdcall Func_114D10(CEntityTable *table, int index)
     CONV_STACK(table); CONV_STACK(index);
     g_s += (int)table + index;
 }
+int g_numFlowCars;                      // 0x00731F9C
+float g_breakerRandScale;               // 0x0054F46C
 CRaceObj g_race;
 char g_modeA[0x74];
 CSnapSession *g_session;                // 0x004D5370
@@ -50,7 +54,7 @@ CPartVec3 *volatile g_target;
 CVehicle *volatile g_vehicle;
 static CVec4 g_vecOut;
 static CCrashState g_stateOut;
-void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage, &g_carMgr, &g_race, g_modeA, &g_session, &g_worldTime };
+void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage, &g_carMgr, &g_race, g_modeA, &g_session, &g_worldTime, &g_numFlowCars, &g_breakerRandScale };
 
 // The CVec4 temporaries live in their own helper so HarnessEntry stays unaligned (R7d / e43).
 static __declspec(noinline) void VecCalls(CCrashProp *p, CCrashRecords *recs, int idx)
@@ -60,8 +64,9 @@ static __declspec(noinline) void VecCalls(CCrashProp *p, CCrashRecords *recs, in
     p->m_state.CopyTo(&g_stateOut);
 }
 
-extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords *recs, int idx, unsigned char b)
+extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords *recs, int idx, unsigned char b, ICrashSlotOwner *owner, CRecordTable *tbl)
 {
+    Func_10E580(idx, owner, tbl);
     VecCalls(p, recs, idx);
     Func_10DCA0(recs, g_car, idx, g_zeroB, g_zeroA);
     g_netSession.Func_10C5B0(b);

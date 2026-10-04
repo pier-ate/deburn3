@@ -8,6 +8,9 @@
 #include "vehicle/vehiclesim.h"
 #include "vehicle/vtcar.h"
 #include "core/maths.h"
+#include "gamemodes/modes007.h"
+#include "audio/soundmgr.h"
+#include "score/scoreshadow.h"
 
 // The tail of the network player record (CNetPlayer is 0x4DB0 bytes; netsession_min.h stops at +0x4D8C).
 struct SPlayerTail
@@ -171,3 +174,61 @@ void CVehicle::ClipVelocity()
     float d = n.Dot(vel);
     vel -= n * d * k;
 }
+
+// Raw field access for the parts of the player car that vehiclesim.h doesn't name yet.
+template <class T> static inline T &CarAt(void *base, int offset) { return *(T *)((char *)base + offset); }
+struct CDefTable { char pad00[0xC]; signed char m_count; };     // the table at CarDef+0x40: count at +0xC
+
+// FUNCTION: 0x00119c00 (NONMATCHING one instruction: the loop's `lea eax,[ecx+edx+0x4b2]` is [edx+ecx+0x4b2] here (base/index swapped); tried: ptr+int, int+ptr, array index, (char*)(i+K)+ptr, store/local order for g_60EA24 (fixed by escaping it in the driver))
+void CVehicle::Func_119C00()
+{
+    if (CarAt<char>(CarAt<void *>(this, 0x1580), 0x19BE)) {
+        Func_11FE90();
+        g_60EA24 = 1;
+        void *ps = CarAt<void *>(this, 0xCC4);
+        char *sub = &CarAt<char>(this, 0x3A80);
+        g_audio3EBFD0 = 1.0f;
+        Func_118E60(sub, ps);
+        int i = 0;
+        if (CarAt<CDefTable *>(CarAt<char *>(this, 0xCC0), 0x40)->m_count > 0) {
+            do {
+                char *state = &((char *)CarAt<void *>(this, 0xCC4))[i + 0x4B2];
+                if (*state == 3)
+                    *state = 4;
+                i++;
+            } while (i < CarAt<char *>(CarAt<char *>(this, 0xCC0), 0x40)[0xC]);
+        }
+        CarAt<char>(this, 0x4AC5) = 0;
+    }
+}
+
+// FUNCTION: 0x0011c720
+void CVehicle::Func_11C720()
+{
+    CarAt<float>(CarAt<void *>(this, 0xCC0), 0x54) = m_speed;
+    CarAt<int>(CarAt<void *>(this, 0xCC4), 0x1028) = CarAt<int>(this, 0x14C8);
+    CarAt<int>(CarAt<void *>(this, 0xCC4), 0x102C) = (int)(CarAt<float>(this, 0x149C) * 9.549296f);
+    CarAt<char>(CarAt<void *>(this, 0xCC4), 0x1030) = CarAt<char>(this, 0x1168);
+    bool drive = CarAt<int>(this, 0x1524) == 2 || CarAt<int>(this, 0x1524) == 1;
+    CarAt<char>(CarAt<void *>(this, 0xCC4), 0x1032) = drive;
+    CarAt<char>(CarAt<void *>(this, 0xCC4), 0x1031) = CarAt<char>(this, 0x1444);
+    CarAt<char>(CarAt<void *>(this, 0xCC4), 0x1033) = CarAt<char>(this, 0x1446);
+}
+
+// The cross products are open-coded: inline_depth(0) keeps the out-of-line CVec4::Normalise (0x11640)
+// call but would also stop the header inlines.
+#define CROSS(r, a, b)     { __m128 a1 = _mm_shuffle_ps((a), (a), 0xC9);       __m128 b1 = _mm_shuffle_ps((b), (b), 0xD2);       __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);       __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);       (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2)); }
+
+#pragma inline_depth(0)
+// FUNCTION: 0x0011a720
+CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
+{
+    CMatrix m;
+    m.row[1].v = fwd.v;
+    m.row[2].v = up.v;
+    CROSS(m.row[0].v, m.row[1].v, m.row[2].v);
+    m.row[0].Normalise();
+    CROSS(m.row[2].v, m.row[0].v, m.row[1].v);
+    return m;
+}
+#pragma inline_depth()

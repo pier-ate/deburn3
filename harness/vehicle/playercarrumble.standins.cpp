@@ -28,6 +28,15 @@ void CVehicle::Func_11FC60(int a, int b)
 typedef void (CVehicle::*PFN_11FC60)(int, int);
 PIN_METHOD(CVehicle, Func_11FC60, PFN_11FC60);
 
+// 0x11FE90: this=ECX (virtual slot 3).
+void CVehicle::Func_11FE90()
+{
+    g_clob((int)this);
+    g_s += m_217;
+}
+typedef void (CVehicle::*PFN_11FE90)();
+PIN_METHOD(CVehicle, Func_11FE90, PFN_11FE90);
+
 // 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL).
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
