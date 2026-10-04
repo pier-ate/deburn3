@@ -210,8 +210,6 @@ struct CModelSlot1 { void Func_18D790(); void Func_1711B0(); };
 void CModelSlot1::Func_18D790() { g_sink = g_sink << (int)this; g_fp(); }
 void CModelSlot1::Func_1711B0() { g_sink = g_sink >> (int)this; g_fp(); }
 // C_vt_003B11C8's other slots (the vtable must stay alive).
-void C_vt_003B11C8::Slot1() { g_fp(); g_sink = 1; }
-void C_vt_003B11C8::Slot2() { g_fp(); g_sink = 2; }
 void C_vt_003B11C8::Slot3(int a) { CONV_STACK(a); g_fp(); g_sink = a + 3; }
 void C_vt_003B11C8::Slot4() { g_fp(); g_sink = 4; }
 CVec4 C_vt_003B11C8::Slot5() { g_fp(); return CVec4(_mm_setzero_ps()); }

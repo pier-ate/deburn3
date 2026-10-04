@@ -553,3 +553,38 @@ int CModeStubsA::Get6C() { return m_6c; }
 
 // FUNCTION: 0x00015720 ?Get70@CModeStubsA@@QAEHXZ
 int CModeStubsA::Get70() { return m_70; }
+
+// ---- p141_tiny: constant-return vtable stubs ----
+
+// FUNCTION: 0x000155e0 ?Ret7@CModeStubsA@@QAEHXZ
+int CModeStubsA::Ret7() { return 7; }
+
+// FUNCTION: 0x00015600 ?Ret6@CModeStubsA@@QAEHXZ
+int CModeStubsA::Ret6() { return 6; }
+
+// FUNCTION: 0x00015630 ?Ret13@CModeStubsA@@QAEHXZ
+int CModeStubsA::Ret13() { return 13; }
+
+// FUNCTION: 0x00015640 ?Ret15@CModeStubsA@@QAEHXZ
+int CModeStubsA::Ret15() { return 15; }
+
+// FUNCTION: 0x00015660 ?Ret8@CModeStubsA@@QAEHXZ
+int CModeStubsA::Ret8() { return 8; }
+
+// FUNCTION: 0x00015690 ?Ret16@CModeStubsA@@QAEHXZ
+int CModeStubsA::Ret16() { return 16; }
+
+// FUNCTION: 0x000156a0 ?Ret17@CModeStubsA@@QAEHXZ
+int CModeStubsA::Ret17() { return 17; }
+
+// FUNCTION: 0x000156b0 ?Ret18@CModeStubsA@@QAEHXZ
+int CModeStubsA::Ret18() { return 18; }
+
+// FUNCTION: 0x000156d0 ?Ret19@CModeStubsA@@QAEHXZ
+int CModeStubsA::Ret19() { return 19; }
+
+// FUNCTION: 0x00015700 ?Ret20@CModeStubsA@@QAEHXZ
+int CModeStubsA::Ret20() { return 20; }
+
+// FUNCTION: 0x00017740 ?Ret3@CModeStubsA@@QAEHXZ
+int CModeStubsA::Ret3() { return 3; }

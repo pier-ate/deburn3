@@ -486,6 +486,12 @@ extern void Func_17AF50(char *fx);                          // 0x17AF50 (fx=EDI;
 extern void __stdcall Func_18C940(C_vt_003B11A0 *self, bool pointToPoint);   // 0x18C940 (ret 8)
 struct CPlayerCarRumble { void Func_11F890(int a, int b); };   // 0x11F890 (this=EDI, ret 8; playercarrumble.cpp)
 
+// FUNCTION: 0x0018c3b0 ?Slot1@C_vt_003B11C8@@UAEXXZ
+void C_vt_003B11C8::Slot1() { ((CModelSlot1 *)this)->Func_18D790(); }
+
+// FUNCTION: 0x0018c3c0 ?Slot2@C_vt_003B11C8@@UAEXXZ
+void C_vt_003B11C8::Slot2() { ((C_vt_003B1204 *)this)->Func_18DD20(); }
+
 // FUNCTION: 0x0018c510 (NONMATCHING the pointToPoint byte is pushed via xor ecx,ecx / mov cl, the game uses xor eax,eax / mov al (+1 byte); all else identical; tried: bool/int/!= 0/unsigned char argument, inline_depth(0) (breaks CVec4 inlining), noinline GetPlayerCar view)
 void C_vt_003B11A0::Slot1()
 {

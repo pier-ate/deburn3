@@ -27,6 +27,17 @@ struct CModeStubsA
     bool True8(int a, int b);               // 0x155C0 (ret 8)
     void Set49();                           // 0x15670
     void Set4A();                           // 0x15680
+    int  Ret7();                            // 0x155E0 (mov eax,7)
+    int  Ret6();                            // 0x15600 (mov eax,6)
+    int  Ret13();                            // 0x15630 (mov eax,13)
+    int  Ret15();                            // 0x15640 (mov eax,15)
+    int  Ret8();                            // 0x15660 (mov eax,8)
+    int  Ret16();                            // 0x15690 (mov eax,16)
+    int  Ret17();                            // 0x156A0 (mov eax,17)
+    int  Ret18();                            // 0x156B0 (mov eax,18)
+    int  Ret19();                            // 0x156D0 (mov eax,19)
+    int  Ret20();                            // 0x15700 (mov eax,20)
+    int  Ret3();                            // 0x17740 (mov eax,3)
 };
 
 struct CStateMachineThunk : public CStateMachine
@@ -45,6 +56,7 @@ struct CModeStubsB
     void Nop8(int a, int b);                // 0x24BA0 (ret 8)
     bool False16(int a, int b, int c, int d);   // 0x249C0 (ret 0x10)
     bool Get51();                           // 0x26B40
+    bool True16(int a, int b, int c, int d);    // 0x26BA0 (ret 0x10)
 };
 
 #endif

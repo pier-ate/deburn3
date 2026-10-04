@@ -1012,3 +1012,9 @@ void CModeStubsB::Nop8(int, int) {}
 
 // FUNCTION: 0x00026b40 ?Get51@CModeStubsB@@QAE_NXZ
 bool CModeStubsB::Get51() { return m_51; }
+
+// FUNCTION: 0x00026b90 ?OnV23@C_vt_003A9048@@QAEXPAUCRacer@@0@Z
+void C_vt_003A9048::OnV23(CRacer *a, CRacer *b) { OnRaceEvent(a, b); }
+
+// FUNCTION: 0x00026ba0 ?True16@CModeStubsB@@QAE_NHHHH@Z
+bool CModeStubsB::True16(int, int, int, int) { return true; }

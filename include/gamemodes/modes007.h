@@ -75,6 +75,7 @@ public:
     virtual bool V09();                                                     // 0x248F0
     virtual void ResetForRace();                                            // 0x24A40 (slot 27)
     void OnV20(CRacer *racer);                                              // 0x24960 (slot 20, ret 4)
+    void OnV23(CRacer *a, CRacer *b);                                       // 0x26B90 (slot 23, jmp 0x278B0)
     void OnRaceEvent(CRacer *a, CRacer *b);                                 // 0x278B0 (ret 8)
     virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // 0x24940 (slot 18)
     virtual int  V10();                                                     // 0x24B60
