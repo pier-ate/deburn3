@@ -119,6 +119,7 @@ bool Func_197EA0(CRacer *a, CRacer *b);
 void *volatile harness_escape_p107[] = { &g_session, &g_64B30C, &g_735524, g_positionPoints };
 
 // ---- p113_score ----
+float g_comboBoostRate = 15.0f;         // 0x3F75CC (p131; below g_frameTime like the original)
 float g_frameTime = 0.016f;
 float g_shuntBoost = 50.0f;
 int g_shuntPoints = 50;
@@ -142,7 +143,15 @@ bool Func_198E60(CRacer *victim, CRaceProgress *p);
 void ScoreComboUpdate(CScoreCombo *c);
 void ScoreCrashEscapeAward(CScoreCombo *combo, int idx);
 struct CB3FinishedScore { char raw[0xC8]; bool Prepare(short id); };
-void *volatile harness_escape_p113[] = { &g_shuntBoost, &g_shuntPoints, &g_frameTime };
+void *volatile harness_escape_p113[] = { &g_comboBoostRate, &g_shuntBoost, &g_shuntPoints, &g_frameTime };
+
+// ---- p131_score ----
+#include "score/scoreprogress.h"
+void __stdcall CalculateScoreForTakedowns(CRaceProgress *p);
+void Func_197260(CRaceProgress *p);
+int Func_197F90(CCarEntity *b, CCarEntity *a);
+bool Func_197BE0(bool flag, CCarEntity *a, CCarEntity *b, int d);
+bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag);
 
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
@@ -196,6 +205,12 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 72) { CB3FinishedScore fs; if (fs.Prepare(slot)) r += 9; g_sinkS = (int)&fs; }
     if (k == 73) ScoreComboUpdate((CScoreCombo *)((char *)a + 0x124));
     if (k == 74) ScoreCrashEscapeAward((CScoreCombo *)((char *)a + 0x124), slot);
+    if (k == 80) CalculateScoreForTakedowns(&a->progress);
+    if (k == 81) Func_197260(&a->progress);
+    if (k == 82) r += Func_197F90((CCarEntity *)b, (CCarEntity *)a);
+    if (k == 83 && Func_197BE0(slot != 0, (CCarEntity *)a, (CCarEntity *)b, slot)) r += 10;
+    if (k == 84 && Func_197D20((CCarEntity *)a, (CCarEntity *)b, slot, k != 0)) r += 11;
+    if (k == 85) { if (((CRacerEndBlock *)((char *)&g_raceState.racerPool[0] + 0x16D0))->Func_198250(true, &g_raceState.racerPool[0])) r += 12; }
     switch (k) {
     case 0: NetFlag10_A(&g_netSession, slot); break;
     case 1: NetFlag10_B(&g_netSession, slot); break;

@@ -44,4 +44,20 @@ void TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag);    // 0x001
 // 0x00194600 (score object pushed on the stack, ret 4)
 void __stdcall ScoreLapEvent(CRaceProgress *s);
 
+// 0x00198250 (this=EDI, ret 8): the block at racer+0x16D0 (race-end record) of a racer; swaps it
+// with the one of the other local racer when the session links replays.
+struct CRacerEndBlock
+{
+    int  f00, f04, f08;                 // +0x00
+    char pad0C[0x84 - 0x0C];
+    int  f84;                           // +0x84
+    int  pad88;
+    int  f8c, f90;                      // +0x8C
+    unsigned char f94;                  // +0x94
+    bool f95;                           // +0x95
+    short pad96;
+    int  f98;                           // +0x98
+    bool Func_198250(bool force, CRacer *racer);
+};
+
 #endif

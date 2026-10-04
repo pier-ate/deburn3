@@ -189,7 +189,7 @@ bool Func_197EA0(CRacer *a, CRacer *b)
     return g_sink != 0;
 }
 // 0x197D20: a=EAX, b=EBX, two stack arguments (caller pops), returns AL.
-bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, int flag)
+bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag)
 {
     CONV_STACK(d); CONV_STACK(flag);
     __asm xor esi, esi

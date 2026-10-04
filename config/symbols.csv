@@ -3617,3 +3617,11 @@ address,name,kind,convention,confidence,source,notes
 0x000125E0,OnlinePadClamped24,function,cdecl,medium,p133_app,Value(24) dead zone 0.3 clamp +-1
 0x000126A0,OnlinePadClamped25,function,cdecl,medium,p133_app,Value(25) dead zone 0.3 clamp +-1
 0x00014C80,CFeLoader::Slot2,function,thiscall,medium,p133_app,vslot2 of 0x3A9E7C
+0x00197260,Func_197260,func,eax,guess,src/score/score.cpp,CB3Score near-miss streak step (progress=EAX; ThresholdUpdate+boost bar add, pays streak via 0x19A050); NONMATCHING only a float product order
+0x00197F90,Func_197F90,func,eax ecx,matched,src/score/score.cpp,car pair meeting classifier from orientation matrices (+0x204): 1 head-on cue / 2-3 side on / 0 none; declared (b=ECX a=EAX)
+0x00198250,CRacerEndBlock::Func_198250,func,this=edi + 2 stack ret 8,guess,src/score/score.cpp,swaps the racer+0x16D0 end block of the two local racers when the session links replays (g_session->mode slots 37/40); NONMATCHING one movzx
+0x0019A050,ScoreComboStep,func,stdcall 5 stack ret 0x14,guess,src/score/score.cpp,combo update (combo,1,victim,g_3F74D8[streak],streak); not decompiled
+0x003F7400,g_takedownWindow,data,float,guess,src/score/score.cpp,1.0 (takedown confirm window)
+0x003F75CC,g_comboBoostRate,data,float,guess,src/score/score.cpp,15.0 (boost per second of near-miss streak)
+0x003F74D8,g_comboValues,data,int[8],guess,src/score/score.cpp,streak payout table indexed by streak level (first dword 5)
+0x0041A798,g_parallelAngle,data,float,guess,src/score/score.cpp,25.0 degrees tolerance of the side-on classifier

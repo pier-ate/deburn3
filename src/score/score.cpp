@@ -1066,3 +1066,262 @@ void ScoreCrashEscapeAward(CScoreCombo *combo, int idx)
     combo->Post(msg, pts, 1, false);
 }
 #pragma inline_depth()
+
+// ---- p131_score ----
+#include "core/vec4.h"
+#include "fx/fxtypes.h"
+#include "audio/sfxplayer.h"
+#include "gamemodes/modes007.h"
+
+extern float g_takedownWindow;                  // 0x003F7400 (1.0)
+extern float g_comboBoostRate;                  // 0x003F75CC (15.0)
+extern int   g_comboValues[];                   // 0x003F74D8
+extern float g_parallelAngle;                   // 0x0041A798 (25.0)
+// 0x0019A050 (score_006; not decompiled): five stack arguments, ret 0x14.
+void __stdcall ScoreComboStep(CScoreCombo *combo, int a, CRacer *victim, int value, int event);
+
+// The game-mode object at g_session+0x1B8 as the replay-link code sees it (slots 37 and 40).
+class ISessionReplay
+{
+public:
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
+    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
+    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
+    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
+    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23();
+    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
+    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
+    virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
+    virtual void V36();
+    virtual int  ReplayType();                  // slot 37 (+0x94)
+    virtual void V38(); virtual void V39();
+    virtual bool IsReplayLike();                // slot 40 (+0xA0)
+};
+static inline ISessionReplay *SessionReplay() { return RawAt<ISessionReplay *>(g_session, 0x1B8); }
+
+// The racer that touched `q`'s racer within the last second (null if none).
+static __forceinline CRacer *RecentContact(CRaceProgress *q)
+{
+    CRacer *r;
+    if (RawAt<float>(q, 0x5F0) == -1.0f)
+        r = 0;
+    else if (q->time > RawAt<float>(q, 0x5F0) + 1.0f)
+        r = 0;
+    else
+        r = RawAt<CRacer *>(q, 0x5EC);
+    return r;
+}
+
+// The race time is within a second of the mark at racer+off (a negative mark = unset).
+static __forceinline bool MarkWithin(CRaceProgress *q, int off)
+{
+    return (RawAt<float>(RacerOf(q), off) < 0.0f || RawAt<float>(RacerOf(q), 0x10DC) > RawAt<float>(RacerOf(q), off) + 1.0f) ? false : true;
+}
+
+// FUNCTION: 0x00197040 ?CalculateScoreForTakedowns@@YGXPAUCRaceProgress@@@Z (NONMATCHING 16 lines: orig loads numRacers before the pushes and folds the racers base to 0x739cd0-p (ours racers-walker), victim kind lands in ECX not EAX; body/branch shape identical; tried: >= 0 form, char/bool/RacerNoAwards forms, stamp as local, pointer-walk fp/rp, lim local, !(lim>time))
+// Pays out the takedowns whose window has closed (or that were confirmed) against every racer.
+void __stdcall CalculateScoreForTakedowns(CRaceProgress *p)
+{
+    float *fp = &RawAt<float>(p, 0x4D8);
+    CRacer **rp = g_raceState.racers;
+    for (int i = 0; i < g_raceState.numRacers; i++, fp++, rp++) {
+        if (*fp >= 0.0f) {
+            float stamp = *fp;
+            if (p->time >= stamp + g_takedownWindow || RawAt<bool>(p, 0x4F0 + i)) {
+                if (!RawAt<bool>(RacerOf(p), 0x18FA) || RawAt<bool>(p, 0x4F0 + i)) {
+                    CRacer *victim = *rp;
+                    if (Func_198E60(victim, p)) {
+                        if (victim->progress.kind == 0) {
+                            CRacer *me = (CRacer *)RacerOf(p);
+                            if (me->progress.kind == 2)
+                                NetFlag01_A(&g_netSession, RawAt<signed char>(me, 0x19BC));
+                        } else if (victim->progress.kind == 2) {
+                            CRacer *me = (CRacer *)RacerOf(p);
+                            if (me->progress.kind == 0)
+                                NetFlag01_B(&g_netSession, RawAt<signed char>(victim, 0x19BC));
+                        }
+                    }
+                }
+                *fp = -1.0f;
+                RawAt<bool>(p, 0x4F0 + i) = false;
+                RawAt<bool>(p, 0x4F6 + i) = false;
+            }
+        }
+    }
+    CRacer *last = RawAt<CRacer *>(p, 0x4D4);
+    if (last && !RacerNoAwards(last))
+        RawAt<CRacer *>(p, 0x4D4) = 0;
+}
+
+// FUNCTION: 0x00197260 Func_197260 (NONMATCHING only the second float product: orig loads g_frameTime into XMM0 then mulss [rate], ours loads the rate then mulss [g_frameTime]; everything else identical; tried: ft*rate, rate*ft, boost local *=, dt/rate locals, rate global placed below g_frameTime)
+// Per-frame step of the near-miss streak: feeds the threshold tracker and the boost bar, pays
+// the streak out when it is over. progress=EAX.
+void Func_197260(CRaceProgress *p)
+{
+    if (RawAt<bool>(p, 0x5E4)) {
+        float t = g_frameTime + RawAt<float>(p, 0x5C4);
+        CThresholdTracker *streak = (CThresholdTracker *)((char *)p + 0x5C4);
+        ThresholdUpdate(streak, t);
+        float dt = g_frameTime;
+        float rate = g_comboBoostRate;
+        p->boostBar.Add(dt * rate);
+        RawAt<bool>(p, 0x5E4) = false;
+        RawAt<bool>(p, 0x5D4) = true;
+        CRacer *v = RawAt<CRacer *>(p, 0x5E0);
+        if (v && !RacerNoAwards(v) && v->progress.kind == 1
+            && RawAt<signed char>(p, 0x5D5) == RawAt<signed char>(p, 0x5D7) - 1
+            && streak->value >= 1.0f) {
+            CRacer *self = RawAt<CRacer *>(p, 0xC8);
+            CVec4 diff;
+            diff.v = _mm_sub_ps(*(__m128 *)((char *)self + 0x40), *(__m128 *)((char *)v + 0x40));
+            CSlotCar *car = g_slotCars[RawAt<signed char>(v, 0x19BC)].car;
+            if (0.0f > diff.Dot(*(CVec4 *)((char *)self + 0x10)))
+                car->Func_125100(4, 0.25f, RawAt<char *>(car, 0x204) + 0x10);
+            else
+                car->Func_125100(8, 0.25f, RawAt<char *>(car, 0x204) + 0x10);
+            Func_10DCA0(g_64ACE8, car, RawAt<signed char>(RawAt<CRacer *>(p, 0x5E0), 0x19BC), 0, 0);
+        }
+    } else if (RawAt<bool>(p, 0x5D4)) {
+        int s = RawAt<signed char>(p, 0x5D5);
+        if (s != -1)
+            ScoreComboStep((CScoreCombo *)((char *)p + 0x124), 1, RawAt<CRacer *>(p, 0x5E0), g_comboValues[s], s);
+        RawAt<int>(p, 0x5CC) = RawAt<int>(p, 0x5C4);
+        RawAt<char>(p, 0x5D6) = RawAt<char>(p, 0x5D5);
+        RawAt<int>(p, 0x5C8) = RawAt<int>(RawAt<void *>(p, 0x5DC), 0xC);
+        RawAt<float>(p, 0x5C4) = 0.0f;
+        RawAt<bool>(p, 0x5D4) = false;
+        RawAt<signed char>(p, 0x5D5) = -1;
+    }
+}
+
+// FUNCTION: 0x00197be0 Func_197BE0 (NONMATCHING only the entry registers: original flag=EAX a=ECX, the build gives the first declared scratch parameter ECX so (flag, a) comes out flag=ECX a=EAX. VERIFIED: declared (a, flag, b, d) it MATCHES in the harness; kept (flag, a, b, d) because modec.h and 4 callers in gamemodes_007/013 use that order)
+// Two racers hit each other: registers the slam unless one just got hit by the other's
+// opponent, and flags it for the network. flag=AL, a=ECX, b=EDI, d on the stack.
+bool Func_197BE0(bool flag, CCarEntity *a, CCarEntity *b, int d)
+{
+    CRacer *oppB = ((CRacer *)b)->progress.opponent;
+    CRacer *oppA = ((CRacer *)a)->progress.opponent;
+    if (oppA->progress.state == 3 || oppB->progress.state == 3)
+        return false;
+    CRacer *contactA = RecentContact(&oppA->progress);
+    CRacer *contactB = RecentContact(&oppB->progress);
+    if (contactB == oppA || contactA == oppB)
+        return false;
+    SlamImpl((CSlotCar *)a, d, flag, (CSlotCar *)b);
+    CRacer *ra = ((CRacer *)a)->progress.opponent;
+    if (ra->progress.kind == 2) {
+        if (((CRacer *)b)->progress.opponent->progress.kind == 0) {
+            NetFlagSet_A(&g_netSession, ra->progress.slot, flag);
+            return true;
+        }
+    }
+    if (ra->progress.kind == 0) {
+        CRacer *rb = ((CRacer *)b)->progress.opponent;
+        if (rb->progress.kind == 2)
+            NetFlagSet_B(&g_netSession, rb->progress.slot, flag);
+    }
+    return true;
+}
+
+// FUNCTION: 0x00197d20 Func_197D20
+// Two racers trade paint: registers it unless the contact marks say it was already counted,
+// and flags it for the network. a=EAX, b=EBX, two stack arguments.
+bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag)
+{
+    CRaceProgress *q = &((CRacer *)b)->progress.opponent->progress;
+    CRacer *oppA = ((CRacer *)a)->progress.opponent;
+    if (oppA->progress.state == 3 || q->state == 3)
+        return false;
+    if (RecentContact(q) == oppA) {
+        if (MarkWithin(&oppA->progress, 0x1690))
+            return false;
+        if (q->TimeSinceMarkB(1.0f))
+            return false;
+    }
+    if (MarkWithin(&oppA->progress, 0x158C))
+        return false;
+    if (q->TimeSinceMarkA(1.0f))
+        return false;
+    TradingPaintImpl((CSlotCar *)a, (CSlotCar *)b, d, flag);
+    CRacer *ra = ((CRacer *)a)->progress.opponent;
+    if (ra->progress.kind == 2) {
+        if (((CRacer *)b)->progress.opponent->progress.kind == 0) {
+            NetFlag08_A(&g_netSession, ra->progress.slot);
+            return true;
+        }
+    }
+    if (ra->progress.kind == 0) {
+        CRacer *rb = ((CRacer *)b)->progress.opponent;
+        if (rb->progress.kind == 2)
+            NetFlag08_B(&g_netSession, rb->progress.slot);
+    }
+    return true;
+}
+
+// The orientation matrix (four CVec4 rows, position in row 3) of a car.
+static __forceinline CVec4 *CarMatrix(CCarEntity *car) { return RawAt<CVec4 *>(car, 0x204); }
+
+// FUNCTION: 0x00197f90 Func_197F90
+// How two cars meet, from their orientation matrices: 1 = head-on and close (plays the cue),
+// 2/3 = side on, running opposite/parallel, 0 = neither. a=EAX, b=ECX (declared (b, a): the build gives
+// the first declared scratch parameter ECX).
+int Func_197F90(CCarEntity *b, CCarEntity *a)
+{
+    float ang = AngleBetween(&CarMatrix(b)[2], &CarMatrix(a)[2]);
+    if (45.0f > ang) {
+        CVec4 diff;
+        diff.v = _mm_sub_ps(CarMatrix(a)[3].v, CarMatrix(b)[3].v);
+        if (30.0f > AngleBetween(&diff, &CarMatrix(b)[2])) {
+            g_sfx.Func_141700(a, b);
+            return 1;
+        }
+    } else if (135.0f > ang) {
+        CVec4 *ma = CarMatrix(a);
+        CVec4 *mb = CarMatrix(b);
+        CVec4 diff;
+        diff.v = _mm_sub_ps(mb[3].v, ma[3].v);
+        diff.Normalise();
+        float d1 = mb[0].Dot(ma[2]);
+        float d2 = diff.Dot(ma[0]);
+        float deg = (PI / 2 - ATan2(d1, Sqrt(1.0f - d1 * d1))) * RAD_TO_DEG;
+        if (g_parallelAngle > deg || deg > 180.0f - g_parallelAngle) {
+            volatile union { float f; unsigned int u; } s;
+            s.f = d2;
+            s.u = (s.u & 0xbf800000) | 0x3f800000;
+            float sign2 = s.f;
+            s.f = d1;
+            s.u = (s.u & 0xbf800000) | 0x3f800000;
+            float sign1 = s.f;
+            if (sign2 == sign1)
+                return 3;
+            return 2;
+        }
+    }
+    return 0;
+}
+
+// FUNCTION: 0x00198250 ?Func_198250@CRacerEndBlock@@QAE_N_NPAUCRacer@@@Z (NONMATCHING one instruction: the f94 swap loads this->f94 with `movzx eax,byte` in the original, `mov al,byte` here (1 byte shorter, so the shared fail-branch displacement differs); tried: char/unsigned char/bool temps and field types, separate temps, int temp)
+// Swaps the end-of-race block of the two racers when the session links replays; this=EDI.
+bool CRacerEndBlock::Func_198250(bool force, CRacer *racer)
+{
+    if (!SessionReplay()->IsReplayLike())
+        return false;
+    CRacerEndBlock *other = (CRacerEndBlock *)((char *)g_raceState.racers[racer->progress.slot == 0] + 0x16D0);
+    if (SessionReplay()->ReplayType() != 4 || force || RawAt<char>(SessionReplay(), 0x73)) {
+        if (other->f08) {
+            if (f95 || other->f95) {
+                int t;
+                t = f84; f84 = other->f84; other->f84 = t;
+                t = f90; f90 = other->f90; other->f90 = t;
+                unsigned char c = f94; f94 = other->f94; other->f94 = c;
+                t = f8c; f8c = other->f8c; other->f8c = t;
+                t = f98; f98 = other->f98; other->f98 = t;
+                bool c2 = f95; f95 = other->f95; other->f95 = c2;
+                RawAt<bool>(SessionReplay(), 6) = true;
+                return true;
+            }
+        }
+    }
+    return false;
+}
