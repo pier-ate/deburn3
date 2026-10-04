@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p59_hot, p60_hot (5 each) and p61_new (4, unstarted TUs)** (Sonnet).
+- **Escalation esc17 (Opus): the constant-register cluster.** About 20 near-misses where the only or main difference is a 0/1 constant held in a register (and which one) instead of immediate stores. The aim is a rule from experiments, then applying it.
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
 
 ## Next
@@ -160,6 +160,10 @@ These were carried over from the wave and consolidation notes. They haven't been
   - 0x6B5B0 and 0x2D510 turned out to be a LoadStage body problem. 0xE6C40, 0xE5B10, 0xB8690, 0x4D8B0, 0x4D940, 0x19D360 and EntityMgr_Prepare remain.
   - RULES items 5 and 16–18.
 - **Batch p48_hot (Sonnet, 61 calls): 4 of 5.** 0x1B23F0 FrustumTest, 0x197750 SetRaceResult, 0x17ACE0 and 0xAB9C0. 0x1C9C80 is left for the permuter (same instructions, different block layout).
+- **Batch p59_hot (Sonnet, 48 calls): 3 of 5.** 0x7E960, 0x8AA40 and 0x86C60 matched. `C_vt_003ABE5C::Activate` now returns bool.
+- **Batch p61_new (Sonnet, 54 calls): 2 of 4,** in 4 new TUs: 0xB4A90 (statkeys) and 0x19B110 (trackbloom). Split correction: 0xB4930 runs to 0xB4A82, not 0xB4A20.
+- **Batch p60_hot (Sonnet, 73 calls): 0 of 5,** all near-misses. `CMusicPlayer::Func_153F80` now returns bool.
+- **Yield check:** p56–p60 matched 1, 2, 3, 0, so the hot-neighbour batches are thinning out. The recurring near-miss cause, a constant 0/1 register (`tools/nmclusters.py`-style grep: about 45 notes mention it, about 20 as the main difference), went to esc17.
 - **Full run, 2026-10-04 night: 1,759 / 4,358 harness (40.4%), ltcgfull 1,333 / 2,315.** The only DRIFTs are the 3 known C_vt_003AC6F8 symbol lookups, and there are 0 ERRORs. The whole-program figure rose only +10 for 33 new annotations in this round, against +40 for 27 in the round before. The D3D and frontend batches touched fewer of the lost functions.
 - **Batch p56_hot (Sonnet, 67 calls): 1 of 5.** 0x8A940 PollPrompts matched. Near-misses: 0xB03B0 (alignment pad), 0x1A0600 (this in ECX vs EAX) and 0x88380 (permuter). `CTrafficRoute::Clear` now returns bool, with its 2 stand-ins updated.
 - **Batch p57_hot (Sonnet, 64 calls): 2 of 5.** 0x86B50 and 0x78160 matched. 0x81140 and 0x81320 are a stack-frame seesaw (making either match breaks the other). 0xB31D0 waits on its callee 0xB3A80 (this EBX vs EDI).
