@@ -172,6 +172,21 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Overnight batches p99–p107:**
+
+  | Batch | Matched | Notes |
+  |---|---|---|
+  | p99_cg1 | 5/6 | online_001 27/33, math_001 6/9 |
+  | p100_aud | 2/6 | |
+  | p101_ai | 2/6 | 0x175250 also matched as a side effect; ai_016 20/36 |
+  | p102_cg1 | 2/6 | BuildLangDir reverted: it regressed 0x1CC260 |
+  | p103_phys | 1/6 | physics paused (p72 3, p74 1, p103 1) |
+  | p104_aud | 5/6 | |
+  | p105_aud | 3/6 | |
+  | p106_ai | 1/6 | 4 permuter candidates |
+  | p107_score | 5/6 | score 33/39 |
+
+  p107's merge item, fixed: vehiclemodel called 0x1986A0 through a private `CProgressRetire` view. It now calls the real `CRaceProgress::Func_1986A0`, so the function has one name in the final link (vehiclemodel stays 13/20).
 - **Batch p94_game (Sonnet, 75 calls): 1 of 5.** 0x27AD0 matched; four constant-register near-misses. Game batches are paused (p79 1, p94 1).
 - **Batch p96_aud (Sonnet, 70 calls): 4 of 6.** 0x152720, 0x1CBBC0, 0x154270 and 0x1CBA60 matched (audioengine 46/55). FindListener is now `__fastcall`.
 - **Batch p97_cg1 (Sonnet, 47 calls): 4 of 6.** 0x1B7CC0, 0x1B84E0, 0x1B7040 and 0x1B8750 matched (online_001 24/30).
