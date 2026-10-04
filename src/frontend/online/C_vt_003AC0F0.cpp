@@ -12,6 +12,8 @@
 #include "core/textbank.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"     // g_feTextHeap
 #include "cg1/unicode.h"
+#include "cg1/buddyclient.h"
+#include "frontend/online/onlinefe.h"
 
 // The fields OnlineFriendsActivate fills (COnlineScreen3AC0F0 keeps them as padding).
 struct CFriendsScreenView
@@ -200,5 +202,64 @@ void COnlineScreen3AC0F0::ResumeFromState3()
     if (m_state == STATE_3) {
         m_state = STATE_MENU;
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+    }
+}
+
+// FUNCTION: 0x000ac760 ?Func_AC760@COnlineScreen3AC0F0@@ (NONMATCHING block structure: the game hoists mov ecx,&g_widgetMgr.m_w0E70 above the BuddyTranslateError branch and shares the failure prompt through a mov ecx;jmp stub, and orders the m_blockDone/m_blockUser stores differently around the 0x211E70 call; tried: shared-tail else-chain for the sfx result, early return in the success arm)
+// State 7 (a lobby prompt is up): accepting it tries to block the buddy, back/other keys return to
+// the menu. The start-cue helper of CSfxPlayer is expanded here (0x141440's body).
+void COnlineScreen3AC0F0::Func_AC760()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (result == 4) {
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+        if (entry) {
+            bool blocked = BuddyRosterIsBlocked(entry) == 1;
+            if (blocked) {
+                g_buddyClient.m_blockDone = (BuddyDoneT)PromptCallbackB;
+                g_buddyClient.m_blockUser = this;
+                int error = BuddyTranslateError(
+                    BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
+                if (error == 0) {
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    const unsigned short *const *strings = g_textBank->strings;
+                    const unsigned short *text = strings[0x44];
+                    const unsigned short *button1 = 0;
+                    const unsigned short *button2 = 0;
+                    if (g_promptButtons[0].first <= 9)
+                        button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+                    if (g_promptButtons[0].second <= 9)
+                        button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+                    g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+                    return;
+                }
+            }
+        }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        const unsigned short *const *strings = g_textBank->strings;
+        const unsigned short *text = strings[0x46];
+        const unsigned short *button1 = 0;
+        const unsigned short *button2 = 0;
+        if (g_promptButtons[2].first <= 9)
+            button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+        if (g_promptButtons[2].second <= 9)
+            button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+        g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+    } else {
+        if (result == 5)
+            g_sfx.Func_141480();
+        else if (result == 0)
+            g_sfx.Func_141440();
+        else
+            return;
+        m_state = STATE_MENU;
+        BuildMenu();
     }
 }

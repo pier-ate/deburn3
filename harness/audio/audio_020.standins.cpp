@@ -43,6 +43,8 @@ void CAudioStreamPool::Free(CAudioStream *stream)
 void CMusicStream::Resume() { g_mpSink = m_state; g_mpFp(); }
 
 void CMusicPlayer::Func_153230() { g_mpSink = m_state; g_mpFp(); }
+// 0x1543B0: this=ESI (two uses after the opaque call).
+void CMusicPlayerImpl::Func_1543B0() { g_mpFp(); g_mpSink = m_flags618; g_mpSink = m_615; }
 // 0x1535C0: this=EAX, preset=EDX, song/mode on the stack (ret 8).
 void CMusicPlayerImpl::Func_1535C0(const CMusicPreset *preset, int song, int mode)
 {

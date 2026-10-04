@@ -55,6 +55,7 @@ typedef void (*BuddyRequestCallbackT)(BuddyApiRefT *ref, int event, int error, v
 int  BuddyApiAdd(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);    // 0x211C20
 int  BuddyApiBlock(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);  // 0x211DA0
 int  BuddyApiSendAction(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x211FC0
+int  BuddyApiBlockEx(BuddyApiRefT *ref, const char *name, int mode, BuddyRequestCallbackT cb, void *user); // 0x211E70 (p60_hot: placeholder name; called by the online friends screen)
 int  BuddyApiRespond(BuddyApiRefT *ref, const char *name, int answer, BuddyRequestCallbackT cb,
                      void *user);                                                              // 0x211EF0
 int  BuddyApiInvite(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x212A50

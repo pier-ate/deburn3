@@ -3101,3 +3101,26 @@ address,name,kind,convention,confidence,source,notes
 0x001C2110,Draw2DTextShadowA,function,cdecl,medium,p58_d3d,text sprite with black drop shadow (font A rects)
 0x00189040,CEnvironment::DrawEffectsAndFlare,function,thiscall-esi,medium,p58_d3d,effect strip 6 + sun flare + strip 5
 0x00031800,ResetBlurDeviceState,function,cdecl,low,p58_d3d,unbinds streams and resets RW stage 0/1 and render state 0x93
+0x0008AA40,COnlineScreen3ABF84::PollPromptsReady,function,custom(this=EAX),medium,p59_hot,answer 4 starts the 20 s countdown prompt
+0x0008AB50,COnlineScreen3ABF84::PollCountdown,function,custom(this=EAX),medium,p59_hot,countdown prompt; tail-jumps MarkPlayersPending4/BoardShow2/Func_CD190
+0x00086800,C_vt_003ABEEC::Func_86800,function,stdcall(this on stack),low,p59_hot,Slot0 case 1 (undecompiled)
+0x00086910,C_vt_003ABEEC::Func_86910,function,stdcall(this on stack),low,p59_hot,Slot0 case 0 (undecompiled)
+0x00086A20,C_vt_003ABEEC::Func_86A20,function,custom(this=ESI),low,p59_hot,Slot0 cases 2/3 (undecompiled)
+0x000863F0,Func_863F0,function,custom(player=EAX screen=ECX),low,p59_hot,Slot0 case 6 (undecompiled)
+0x000B4930,C_vt_003ABE64::Slot0,function,thiscall,medium,p61_new,
+0x000B4A90,ShowLobbyError,function,stdcall,high,p61_new,code on stack
+0x000B4B10,C_vt_003ABE64::Func_B4B10,function,custom(eax=this),low,p61_new,
+0x000F67B0,MeasureFeText,function,custom(eax=text; flags stack),medium,p61_new,
+0x0019B110,ResetTrackBloom,function,stdcall,high,p61_new,
+0x003FA5F4,g_3FA5F4,data,,guess,p61_new,per-owner light changed word (g_3FA5E4+0x10)
+0x003FA154,g_3FA154,data,,guess,p61_new,per-owner light changed word
+0x003F9E34,g_3F9E34,data,,guess,p61_new,per-owner light changed word
+0x0001B3A0,ProfileFn_1B3A0,func,list=edx,likely,p60_hot,ApplyProfile callee (g_vehicleUnlocked in EDX)
+0x0001BBE0,ProfileFn_1BBE0,func,record=eax,likely,p60_hot,ApplyProfile callee
+0x0001C340,ProfileFn_1C340,func,record on stack ret 4,likely,p60_hot,ApplyProfile callee
+0x0001D4C0,ProfileFn_1D4C0,func,record on stack ret 4,likely,p60_hot,ApplyProfile callee
+0x0001C9D0,ProfileFn_1C9D0,func,record on stack ret 4,likely,p60_hot,ApplyProfile callee
+0x0001D1D0,IsGoalDone,func,record=edx goal=edi,likely,p60_hot,leaf with jump table; table 0x39FBB0 and thresholds 0x39FC00
+0x001C6A20,Set2DPrimitive,func,prim=esi,likely,p60_hot,Draw2DRects callee (arg 0)
+0x00211E70,BuddyApiBlockEx,func,cdecl 5 args,likely,p60_hot,(ref name 2 BuddyBlockCallback client)
+0x001543B0,CMusicPlayerImpl::Func_1543B0,func,this=esi,likely,p60_hot,failure tail of Func_153F80

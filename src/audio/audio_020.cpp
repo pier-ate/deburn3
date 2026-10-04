@@ -384,3 +384,50 @@ void CMusicPlayer::Func_153230()
     }
 }
 #endif
+
+// FUNCTION: 0x00153f80 (NONMATCHING the build hoists the constant 0 into EBP (xor ebp,ebp; cmp ecx,ebp; mov [m_state],ebp) where the game stores immediates, which also moves the movss/m_mode loads; tried: header SetMode(0), open-coded SetMode with two m_mode reads, !m_mode, a mode local, restarted/flag order)
+// CAudioGame::Release: stops the player. Returns false when the cue bank is still busy.
+bool CMusicPlayer::Func_153F80()
+{
+    CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
+    int phase = PlayerInt(this, 0x5F0);
+    if (phase >= 2 && (phase <= 7 || phase == 0x17)) {
+        Func_1552E0();
+        if (p->m_handle) {
+            if (p->m_handle->IsActive())
+                p->m_handle->Stop();
+        }
+        p->m_flags618 &= ~4u;
+        p->m_handle = 0;
+        if (!p->Func_154460()) {
+            p->Func_1543B0();
+            return false;
+        }
+        Stop();
+        ((char *)this)[0x62E] = 1;
+        PlayerInt(this, 0x5F0) = 0x18;
+    }
+    // SetMode(0) open-coded: the original reads m_mode twice (the switch value, then the compare).
+    int old = m_mode;
+    bool restarted = false;
+    m_paused = 0;
+    m_fade = 0.455f;
+    g_musicFlag_40FBAE = false;
+    if (m_mode == 0)
+        return true;
+    m_mode = 0;
+    switch (old) {
+    case 1: StopTrack(restarted); break;
+    case 2: StopTrack(restarted); break;
+    case 3: StopTrack(restarted); break;
+    case 4: StopTrack(restarted); break;
+    case 5: StopTrack(restarted); break;
+    }
+    if (m_mode == 4) {
+        Func_1552E0();
+        if (!restarted && (!m_538 || m_566 || !IsReady()))
+            Restart();
+        m_state = 0;
+    }
+    return true;
+}

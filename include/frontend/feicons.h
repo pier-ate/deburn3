@@ -147,4 +147,9 @@ void DrawFeQuad(CFeQuad *quad, void *ctx);              // 0xF96F0
 void DrawFeQuadIcon90(CFeQuad *quad, void *ctx);        // 0xF9650 (texture 0x90)
 void DrawFeQuadIcon92(CFeQuad *quad, void *ctx);        // 0xF96A0 (texture 0x92)
 
+// 0xF67B0 (text=EAX, flags on the stack): width of a string in the bitmap font g_font; the
+// sibling of MeasureFontText (0xF8480). flags: 0x20 = apply the space kerning, 0x40 = measure to
+// the last glyph's advance instead of its extent (p61_new: added).
+float MeasureFeText(const unsigned short *text, unsigned char flags);
+
 #endif

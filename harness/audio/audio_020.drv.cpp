@@ -42,6 +42,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID tra
     ((CMusicPlayer *)p)->Func_153230(); // 0x14ABC (this=EAX)
     if (((CMusicPlayer *)p)->IsIdle())   // 0x1541CD (this=EAX)
         r++;
+    if (((CMusicPlayer *)p)->Func_153F80())  // 0x13F298 (this=EDI)
+        r++;
     g_musicPlayer.SetModeOol(g_path[3]);  // 0x2536F: mode=EAX, this=ECX
     ShuffleBytes(r, (unsigned char *)g_path);
     return r;

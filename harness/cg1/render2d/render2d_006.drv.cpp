@@ -3,6 +3,7 @@
 #include "frontend/feheap.h"
 #include "core/vec4.h"
 #include "common/pin.h"
+#include "common/align.h"
 #include "common/conv.h"
 #include "render/eatrax.h"
 #include "render/radialblur.h"
@@ -33,7 +34,7 @@ unsigned g_d3dVSConstShadow[8];
 unsigned g_2dVSConst[8];
 int g_2dPrimTable[8][3];
 int g_2dPrim;
-struct C2DVertex { float x, y, z; unsigned colour; float u, v; };
+struct C2DVertex { CVec2 pos, uv; unsigned colour, pad14; };
 C2DVertex g_2dVerts[256];
 // g_2dStateB: defined in src/cg1/render2d/render2d_006.cpp (tools/datadefs.py)
 int g_2dStateATab0[4], g_2dStateATab1[4], g_2dStateBTab[4];
@@ -128,6 +129,23 @@ void CPool::Init(int align, int size, int count, const void *init, void *memory)
 }
 void Flush2D();
 PIN_FUNC(InitSpriteView);
+int g_2dState;
+CVec2 g_2dCorners[508], g_2dUVs[508];
+static void (*volatile g_primHook)();
+// 0x1C6A20: prim=ESI (used twice after an opaque call).
+void Set2DPrimitive(int prim)
+{
+    g_primHook();
+    g_sink = prim;
+    g_sink = prim + 1;
+}
+
+// The game's callers hold aligned frames: provider helper, then the direct call.
+static __declspec(noinline) void DrawRectsAligned(CVec4 *col, const CVec2 *origin, int count)
+{
+    ALIGN_PROVIDER();
+    Draw2DRects(g_2dCorners, (const C2DColour *)col, origin, count, g_2dUVs);
+}
 
 void *volatile harness_escape[] = { &g_feHeapLayers, &g_2dTexture, &g_2dBoundTexture, &g_2dBatchCount, &g_2dTexelBias };
 
@@ -147,6 +165,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 8: Set2DStateB(count); break;
     case 9: g_sink = Apply2DPoolFlags(rec, count); break;
     case 10: g_sink = Pack2DColour(col); break;
+    case 12: DrawRectsAligned(col, v2, count); break;
     case 11: spr->SetupScaledRect(v2, v2 + 1, v2 + 2, (int)x, (int)y, count); break;
     }
 }

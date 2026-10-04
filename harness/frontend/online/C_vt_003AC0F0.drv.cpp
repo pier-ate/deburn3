@@ -72,7 +72,39 @@ void COnlineScreen3AC0F0::Func_AC170() { ALIGN_NEED(); g_onlSink[3] = (int)this;
 void COnlineScreen3AC0F0::Func_AC440() { ALIGN_NEED(); g_onlSink[4] = (int)this; g_onlClob(); }
 void COnlineScreen3AC0F0::Func_ABB90() { ALIGN_NEED(); g_onlSink[5] = (int)this; g_onlClob(); g_onlSink[6] = (int)this; }
 void COnlineScreen3AC0F0::Func_AC9A0() { ALIGN_NEED(); g_onlSink[7] = (int)this; g_onlClob(); }
-void COnlineScreen3AC0F0::Func_AC760() { CONV_STACK_THIS(); ALIGN_NEED(); g_onlSink[8] = (int)this; g_onlClob(); }
+extern "C" char g_buddyClientStorage[0x124];
+char g_buddyClientStorage[0x124];
+#pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
+void *volatile g_budEscape[] = { g_buddyClientStorage };
+// Buddy library (EA, non-LTCG cdecl) and CBuddyClient pieces used by Func_AC760.
+static const void *volatile g_budEsc;
+extern "C" {
+BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_budEsc = n; g_onlSink[19] = (int)r; g_onlClob(); return (BuddyRosterT *)g_budEsc; }
+int BuddyRosterIsBlocked(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19]; }
+int BuddyApiBlockEx(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
+{ g_budEsc = n; g_budEsc = u; g_onlSink[19] = (int)r + m + (int)cb; g_onlClob(); return g_onlSink[19]; }
+}
+PIN_FUNC(BuddyApiFind);
+PIN_FUNC(BuddyRosterIsBlocked);
+PIN_FUNC(BuddyApiBlockEx);
+// online_008 0x1BE3A0: error code (EAX) -> game error; a leaf that only touches EAX.
+int BuddyTranslateError(int code)
+{
+    switch (code) {
+    case 0:   return 0;
+    case -1:  return 1;
+    case -2:  return 2;
+    case -3:  return 3;
+    case -4:  return 4;
+    case -5:  return 5;
+    case -10: return 6;
+    case -11: return 7;
+    default:  return 0x12;
+    }
+}
+void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[19] = error; }
+// 0x141480 CSfxPlayer::Func_141480 (this=EAX).
+void CSfxPlayer::Func_141480() { g_onlSink[20] = m_started; g_onlClob(); }
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];

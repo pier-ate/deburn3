@@ -58,6 +58,8 @@ public:
     void ReleaseHandle();
     // 0x00154460 (this=ESI): drops the cue's sound bank; false while the cue is still busy.
     bool Func_154460();
+    // 0x001543B0 (this=ESI): the cue bank load tail (p60_hot: added, not decompiled).
+    void Func_1543B0();
     // 0x00152ED0 (this=EAX): stops both players, resets the entry flags from g_options.
     bool Func_152ED0();
     // 0x00153950 (this=EBX, count=EAX): rebuilds the shuffled song order.

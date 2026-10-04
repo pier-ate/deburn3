@@ -8,6 +8,7 @@
 
 static void (*volatile g_fp)();
 volatile int g_sink;
+volatile int g_s4, g_s5, g_s6;
 
 CgsID SelectedTrackA();
 CgsID CarAOf(const SProfileRecord *record);
@@ -58,6 +59,40 @@ bool IsGoalDone(const SProfileRecord *record, int goal)
     return g_sink != 0;
 }
 
+bool g_profileGoalsCopy[20];
+int  g_profileCount1B8, g_profileScore;
+void __fastcall FSink2(int a, bool *b) { g_sink = a; g_s6 = (int)b; g_fp(); }
+PIN_FUNC(FSink2);
+void Profile_1B3A0(bool *list) { FSink2(g_s5, list); }
+void Profile_1BBE0(SProfileRecord *r) { g_sink = r->carA; g_fp(); }
+void __stdcall Profile_1C340(SProfileRecord *r) { g_s4 = (int)r; g_fp(); }
+PIN_FUNC(Profile_1C340);
+void __stdcall Profile_1D4C0(SProfileRecord *r) { g_s5 = (int)r; g_fp(); }
+PIN_FUNC(Profile_1D4C0);
+void Profile_1DBB0(SProfileRecord *r) { g_fp(); g_s4 = r->carA; g_s5 = r->carB; }
+void Profile_1DE50(SProfileRecord *r) { g_fp(); g_s5 = r->carA; g_s6 = r->carB; }
+void Profile_1D090(SProfileRecord *r) { g_s6 = r->carB; g_fp(); }
+void __stdcall Profile_1C9D0(SProfileRecord *r) { g_s6 = (int)r; g_fp(); }
+PIN_FUNC(Profile_1C9D0);
+void Profile_1CED0() { g_s4 = 7; g_fp(); }
+void Profile_1CF50(SProfileRecord *r) { g_fp(); g_s6 = r->carA + 1; g_s4 = r->carB + 2; }
+
+extern "C" __declspec(naked) void _CIpow()
+{
+    __asm xor eax, eax
+    __asm xor ecx, ecx
+    __asm xor edx, edx
+    __asm xorps xmm0, xmm0
+    __asm xorps xmm1, xmm1
+    __asm xorps xmm2, xmm2
+    __asm xorps xmm3, xmm3
+    __asm xorps xmm4, xmm4
+    __asm xorps xmm5, xmm5
+    __asm xorps xmm6, xmm6
+    __asm xorps xmm7, xmm7
+    __asm fstp st(1)
+    __asm ret
+}
 SProfileRecord g_rec;
 unsigned g_mask[0x40];
 SProfileRecord *g_goalSetRec;
@@ -75,4 +110,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     g_out = ProfileCar();
     UpdateUnlockedCars(g_goalSetRec);
     UpdateGoals(g_goalSetRec);
+    ApplyProfile(g_goalSetRec);
 }

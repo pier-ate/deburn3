@@ -5,6 +5,15 @@
 #include "input/options.h"
 #include "game/savegame.h"
 #include "common/conv.h"
+#include "game/input.h"
+#include "game/raceobj.h"
+#include "frontend/loadscreen.h"
+#include "frontend/online/onlinefe.h"
+#include "frontend/screenmgr.h"
+#include "gamemodes/modes007.h"
+#include "app/racetask.h"
+#include "app/feloader.h"
+#include "vehicle/netsnapshot.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -25,13 +34,25 @@ CRaceState g_raceState;
 SGameOptions g_options;
 void *volatile g_escape[] = { &g_race, &g_raceState, &g_options, &g_soundMgrStorage };
 
-// 0x674A0 (not decompiled): self=EAX, code=ECX (read first).
-void FlowOptionsResult(C_vt_003AC148 *self, int code)
-{
-    g_sink[1] = (int)self;
-    g_sink[0] = code;
-    g_clob();
-}
+// Callees of FlowOptionsResult (0x674A0).
+// 0x1B57A0 CInput::SetRumbleEnabled: on=AL, this=EDI.
+void CInput::SetRumbleEnabled(bool on) { g_sink[1] = (int)on; g_clob(); g_sink[2] = (int)this; }
+// 0x18E050 CRacer::Retire: this=EAX, reason on the stack (ret 4).
+void CRacer::Retire(int reason) { CONV_STACK(reason); g_sink[3] = (int)this; g_clob(); g_sink[4] = reason; }
+// 0x61E40 CFrontEndRequest::Func_61E40: this=ESI.
+void CFrontEndRequest::Func_61E40() { g_clob(); g_sink[5] = m_list0[0]; g_sink[6] = m_list0[1]; }
+// 0x828F0: this=EBX, one stack arg (ret 4). 0x82FC0: this=EAX (ECX read), one stack arg (ret 4).
+void C_vt_003ABFD4::Func_828F0(bool x) { CONV_STACK(x); g_clob(); g_sink[7] = (int)this + x; g_sink[0] = (int)this; }
+void C_vt_003AC0D0::Func_82FC0(bool x) { CONV_STACK(x); g_sink[7] = m_mode + x; g_clob(); }
+// 0x26C20 C_vt_003A9170::Func_26C20: this=ECX.
+void C_vt_003A9170::Func_26C20() { g_sink[0] = (int)this; g_clob(); }
+extern "C" char g_sessionStorage[0x200];
+char g_sessionStorage[0x200];
+CSnapSession *g_session = (CSnapSession *)g_sessionStorage;
+CFrontEndRequest g_frontEndRequest;
+bool g_fe_567822;
+CgsID g_raceMusicId;
+CFeLoader g_feLoader;
 // 0x85F70: this=EBX, two stack args (ret 8).
 void C_vt_003ABEEC::Activate(bool a, bool instant)
 {

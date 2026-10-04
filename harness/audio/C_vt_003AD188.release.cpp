@@ -68,7 +68,7 @@ void CAmbientSlots::ReleaseAll()
     g_rlSink = 9;
 }
 // 0x153F80: this=EDI (a local with more uses takes ESI).
-void CMusicPlayer::Func_153F80()
+bool CMusicPlayer::Func_153F80()
 {
     int a = g_rlA;
     g_rlFp();
@@ -77,4 +77,5 @@ void CMusicPlayer::Func_153F80()
     g_rlSink = ((int *)this)[1] + a + a;
     g_rlFp();
     g_rlSink = a;
+    return true;
 }

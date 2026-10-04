@@ -281,3 +281,44 @@ int g_2dStateB;                                          // 0x004a1b64
 int g_2dStateA;                                          // 0x004a1b20
 CVec2 g_2dTexelBias;                                     // 0x004a1af8
 // ==== end datadefs ====
+
+// The 2D vertex (24 bytes) as the rectangle batches write it.
+struct C2DVertex
+{
+    CVec2    pos;
+    CVec2    uv;
+    unsigned colour;
+    unsigned pad14;
+};
+extern int g_2dState;                   // 0x004A1B60 (2 = drawing disabled)
+void Set2DPrimitive(int prim);          // 0x001C6A20 (prim=ESI)
+
+// FUNCTION: 0x001c7430 (NONMATCHING the original addresses vertex 0 pos through EDX and the other fields through a second pointer EAX = v+0x54 and keeps the origin in ESI, uvs on the stack; mine uses one base register and keeps argb in EDI; tried: scalar stores, CVec2 temps for all corners, CVec2(x,y) temps for v1/v3 (worse), field copies for v1/v3, aligned provider helper in the driver)
+// Queues `count` axis-aligned textured rectangles, corners[2i]/[2i+1] offset by origin.
+void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count,
+                 const CVec2 *uvs)
+{
+    if (g_2dState == 2)
+        return;
+    unsigned argb = Pack2DColour((const CVec4 *)colour);
+    Set2DPrimitive(0);
+    while (count > 0) {
+        int room = (int)(256 - g_2dBatchCount) >> 2;
+        int n = (unsigned)count > (unsigned)room ? room : count;
+        if (n <= 0) {
+            Flush2D();
+            n = (unsigned)count > 64u ? 64 : count;
+        }
+        count -= n;
+        C2DVertex *v = &g_2dVerts[g_2dBatchCount];
+        g_2dBatchCount += n * 4;
+        for (; n > 0; n--, corners += 2, uvs += 2, v += 4) {
+            v[0].pos = *origin + corners[0]; v[0].uv = uvs[0]; v[0].colour = argb;
+            v[2].pos = *origin + corners[1]; v[2].uv = uvs[1]; v[2].colour = argb;
+            v[1].pos.x = v[0].pos.x; v[1].pos.y = v[2].pos.y;
+            v[1].uv.x = v[0].uv.x; v[1].uv.y = v[2].uv.y; v[1].colour = argb;
+            v[3].pos.x = v[2].pos.x; v[3].pos.y = v[0].pos.y;
+            v[3].uv.x = v[2].uv.x; v[3].uv.y = v[0].uv.y; v[3].colour = argb;
+        }
+    }
+}
