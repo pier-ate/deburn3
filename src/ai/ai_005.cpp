@@ -103,28 +103,33 @@ void CAIPlanner::UpdateAheadOfPlayer()
     m_aheadOfPlayer = 0;
 }
 
-// FUNCTION: 0x0016af10 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x0016af10
 // Picks the chased racer (m_1b8) as the attack target when they are each other's targets, this
 // racer is in attack mode (+0x2450), or the target goes at least 100 mph.
 void CAIPlanner::UpdateAttack()
 {
     m_attackMode = 0;
-    if (g_raceState.numLocal == 0)
-        return;
-    if (!m_191)
-        return;
-    CRacer *target = m_1b8;
-    if (target == 0)
-        return;
-    int slot = target->progress.slot;
-    CCarEntity *car = (CCarEntity *)g_racerSlots[slot].m_object;
-    CRacer *racer = m_racer;
-    int attacking = AIOwner(racer)->m_2450;
-    if (attacking == 0 && AIOwner(target)->m_11ee)
-        return;
-    if (slot == AIOwner(racer)->m_target || racer->progress.slot == AIOwner(target)->m_target
-        || attacking != 0 || car->m_speed * 2.2369363f >= 100.0f) {
-        m_attackTarget = target;
-        m_attackMode = (m_192 != 0) + 4;
-    }
+    if (g_raceState.numLocal)
+        if (m_191) {
+            if (m_1b8 == 0)
+                return;
+            int slot = m_1b8->progress.slot;
+            CCarEntity *car = (CCarEntity *)g_racerSlots[slot].m_object;
+            int attacking = AIOwner(m_racer)->m_2450;
+            if (attacking == 0) {
+                if (attacking == 0 && AIOwner(m_1b8)->m_11ee)
+                    return;
+            }
+            if (slot != AIOwner(m_racer)->m_target) {
+                if (m_racer->progress.slot != AIOwner(m_1b8)->m_target) {
+                    if (attacking == 0) {
+                        if (car->m_speed * 2.2369363f < 100.0f) {
+                            return;
+                        }
+                    }
+                }
+            }
+            m_attackTarget = m_1b8;
+            m_attackMode = (m_192 != 0) + 4;
+        }
 }

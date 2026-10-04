@@ -207,29 +207,30 @@ void OnlineLoadGameInfo()
     g_fe_4D4B34 = info.m_1f;
 }
 
-// FUNCTION: 0x000a2a20 ?SetRowIcon@COnlineScreen3ABF34@@ (NONMATCHING: only the icon-slot block differs (7 lines): the game computes the row record (this+row*0x48) before the slot (this+row*0x20) and stores the parameter through the slot base, we fuse the offsets; tried: m_icons[], raw pointers, split id stores)
+// FUNCTION: 0x000a2a20 ?SetRowIcon@COnlineScreen3ABF34@@
 // Gives the visible row `row` the icon `id` (0: the blank icon, -1: none).
 inline void COnlineScreen3ABF34::SetRowIcon(int row, CgsID id, int param)
 {
-    if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
-        if (id == 0) {
-            m_rows[row].m_iconDraw = FeDrawBlank;
-            m_rows[row].m_iconText = FeDrawBlankText;
-            m_rows[row].m_iconCtx = (char *)this + 0x320;
-            return;
+    if (row >= m_top) {
+        if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
+            if (id == 0) {
+                m_rows[row].m_iconDraw = FeDrawBlank;
+                m_rows[row].m_iconText = FeDrawBlankText;
+                m_rows[row].m_iconCtx = (char *)this + 0x320;
+                return;
+            }
+            if (id == (CgsID) - 1) {
+                m_rows[row].m_iconDraw = 0;
+                m_rows[row].m_iconText = 0;
+                return;
+            }
+            SOnlineRow *r = (SOnlineRow *)((char *)this + row * 0x48);
+            *(CgsID *)(((char *)this + row * 0x20) + 0x7D0) = id;
+            *(void * *)(((char *)(char *)r) + 0x19C) = ((char *)this + row * 0x20) + 0x7D0;
+            *(void * *)((char *)r + 0x194) = (void *)DrawFeIconBox;
+            *(void * *)((char *)r + 0x198) = (void *)SizeFeIconBox;
+            *(int *)(((char *)this + row * 0x20) + 0x7D8) = param;
         }
-        if (id == (CgsID)-1) {
-            m_rows[row].m_iconDraw = 0;
-            m_rows[row].m_iconText = 0;
-            return;
-        }
-        SOnlineRow *r = (SOnlineRow *)((char *)this + row * 0x48);
-        char *slot = (char *)this + row * 0x20;
-        *(CgsID *)(slot + 0x7D0) = id;
-        *(void **)((char *)r + 0x19C) = slot + 0x7D0;
-        *(void **)((char *)r + 0x194) = (void *)DrawFeIconBox;
-        *(void **)((char *)r + 0x198) = (void *)SizeFeIconBox;
-        *(int *)(slot + 0x7D8) = param;
     }
 }
 
