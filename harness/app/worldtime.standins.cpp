@@ -107,7 +107,30 @@ void HudFlush(int mode)
     g_op();
     g_viewTab[mode] = 0;
 }
-void DrawWorldTime() { g_op(); }
+// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (2nd argument of a pinned __fastcall sink), size on the stack.
+#include "cg1/unicode.h"
+#include "cg1/fenode.h"
+float g_worldTime;
+CFont *g_font;
+static void *volatile g_utfEscape;
+static void __fastcall Utf8Sink(int a, const char *src) { g_sink = *src + a; }
+PIN_FUNC(Utf8Sink);
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+{
+    CONV_STACK(size);
+    g_utfEscape = dst;
+    Utf8Sink(1, src);
+    g_op();
+    g_sink = size;
+}
+// 0x1C1250 DrawFontString: stdcall, ret 0x18.
+void __stdcall DrawFontString(CFont *font, const wchar_t *text, float x, float y, float size, const float *colour)
+{
+    ALIGN_NEED();
+    g_sink = (int)font + (int)text + (int)x + (int)y + (int)size + (int)colour;
+    g_op();
+}
+PIN_FUNC(DrawFontString);
 #include <xmmintrin.h>
 static __m128 g_vecSink;
 // 0x1A1E0: racer=EAX (copied to ESI).
@@ -156,7 +179,6 @@ __declspec(naked) RwCamera *RwCameraEndUpdate(RwCamera *camera)
     __asm ret
 }
 
-bool CNetRaceTask::Start() { g_op(); return g_sink != 0; }
 int  CNetRaceTask::GetLapCount() { g_op(); return g_sink; }
 
 // ---- p129_hot: CNetRaceTask::Stop (0x1ADF0) callees ----
@@ -174,3 +196,15 @@ extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *u
 { g_wtEsc[2] = ref; g_wtEsc[5] = user; g_sink = state + info + flags; g_op(); }
 PIN_FUNC(BuddyApiLogin);
 PIN_FUNC(BuddyApiPresence);
+
+// ---- p134_app: CNetRaceTask::Start callees ----
+// 0xFEDF0 CNetSession::SortPlayerIds: this=ESI (used after calls, never written).
+void CNetSession::SortPlayerIds()
+{
+    g_op();
+    g_sink = m_numPlayers;
+    g_op();
+    g_sink += m_localPlayerId;
+}
+// 0xFCB90 CNetSession::Func_FCB90: this=EAX.
+void CNetSession::Func_FCB90() { g_wtEsc[6] = this; g_sink = m_numPlayers; g_op(); }

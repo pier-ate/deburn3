@@ -3625,3 +3625,9 @@ address,name,kind,convention,confidence,source,notes
 0x003F75CC,g_comboBoostRate,data,float,guess,src/score/score.cpp,15.0 (boost per second of near-miss streak)
 0x003F74D8,g_comboValues,data,int[8],guess,src/score/score.cpp,streak payout table indexed by streak level (first dword 5)
 0x0041A798,g_parallelAngle,data,float,guess,src/score/score.cpp,25.0 degrees tolerance of the side-on classifier
+0x00014470,AppCallback14470,function,cdecl,medium,p134_app,debug text readout: label + three floats + bar; (text; a; b; c; flag)
+0x000141D0,CText3D::Draw,function,custom(this=EAX; ret 0x14),medium,p134_app,draws a string as 3D stroke-font line segments
+0x003C7F70,g_glyphPunct,data,,medium,p134_app,CGlyph3D[] stroke font ':'..'@' (indexed from '!')
+0x003C8018,g_glyphDigits,data,,medium,p134_app,CGlyph3D[10] 24 bytes each
+0x003C8108,g_glyphLetters,data,,medium,p134_app,CGlyph3D[26] 24 bytes each
+0x0074A7C0,g_netRaceCars,data,,low,p134_app,racer/car objects 0x1AB0 apart linked to net players by CNetRaceTask::Start

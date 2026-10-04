@@ -1,3 +1,4 @@
+#include "common/align.h"
 // Harness driver for src/app/app_002.cpp.
 // Real d3d8ltcg.lib for D3DDevice_SetVertexShaderConstant4 (RULES 17/19).
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
@@ -12,7 +13,9 @@
 #include "physics/physicsdebug.h"
 #include "render/eatrax.h"
 #include "cg1/unicode.h"
-void __fastcall DrawDebugString(int unused, const char *text, int a, int b, float size, const float *pos);
+#include "assets/skeldebug.h"
+#include "vehicle/debugdraw_standins.h"
+void __fastcall DrawDebugString(int unused, const char *text, float a, float b, float size, const float *pos);
 
 bool g_reqPauseOn, g_reqPause, g_reqPauseHold, g_reqPauseState, g_reqPauseOff, g_reqShow;
 int  g_420C60, g_420C5C;
@@ -39,9 +42,10 @@ void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_sink = mode + b + a + size; g_opaque(); }
 PIN_FUNC(RwXbDrawWithState);
 CFont *g_font;
-void __stdcall DrawFontString(CFont *font, const wchar_t *text, int a, int b, float size, const float *pos)
+void __stdcall DrawFontString(CFont *font, const wchar_t *text, float a, float b, float size, const float *pos)
 {
-    g_sink = (int)font + (int)text + a + b + (int)size + (int)pos;
+    ALIGN_NEED();
+    g_sink = (int)font + (int)text + (int)a + (int)b + (int)size + (int)pos;
     g_opaque();
 }
 PIN_FUNC(DrawFontString);
@@ -56,13 +60,27 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_sink = size;
 }
 void ResetDebugDisplay(CDebugDisplay *d) { g_sink = (int)d; g_opaque(); }
-void AppCallback14470() { g_opaque(); }
+
+struct CGlyph3D { unsigned char seg[6][4]; };
+extern const CGlyph3D g_glyphPunct[100] = {};
+extern const CGlyph3D g_glyphDigits[100] = {};
+extern const CGlyph3D g_glyphLetters[100] = {};
+CColourF g_textColour;
+CMatrix g_textView;
+const char *volatile g_textStr;
+float g_textScale;
+CVec4 g_textPos;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
+    if (i == 4) {
+        CText3D *t = (CText3D *)&g_textPos;     // 0x156EC2: this=EAX
+        t->Draw((CFont *)&g_app, g_textStr, &g_textView, g_textScale, &g_textColour);
+        return;
+    }
     static float pos[2];
     if (i == 3)
-        DrawDebugString(0, (const char *)g_opaque, i, i + 1, 20.0f, pos);     // 0x146A5
+        DrawDebugString(0, (const char *)g_opaque, (float)i, (float)i + 1, 20.0f, pos);     // 0x146A5
     else if (i == 2)
         g_app.DrawDebug();              // 0x1AE5A5: mov edi,0x4A4B90
     else if (i)

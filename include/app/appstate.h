@@ -45,8 +45,9 @@ void ApplyPauseRequests(CAppState *app);    // 0x00013F10 (app=EAX)
 
 extern int  g_420C60;                   // 0x00420C60
 extern int  g_420C5C;                   // 0x00420C5C
-typedef void (*AppCallback)();
+// Debug text callback (0x14470): text, then three floats printed in a row, then a flag (red when set).
+typedef void (*AppCallback)(const char *text, float a, float b, float c, bool flag);
 extern AppCallback g_appCallback;       // 0x00499E4C
-void AppCallback14470();                // 0x00014470 (app_002)
+void AppCallback14470(const char *text, float a, float b, float c, bool flag);   // 0x00014470 (app_002)
 
 #endif

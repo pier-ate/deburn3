@@ -16,6 +16,14 @@
 #include "audio/soundmgr.h"
 #include "cg1/netclock.h"
 #include "frontend/online/onlinefe.h"
+#include <stdio.h>
+#include "cg1/fenode.h"
+#include "cg1/unicode.h"
+#include "core/vec4.h"
+#include "frontend/feicons.h"
+#include "debug/entitymgr.h"
+#include "frontend/menuflow.h"
+#include "gamemodes/modec.h"
 
 // FUNCTION: 0x00019fb0 ?IsNearZero@@YA_NM@Z
 HEADER_INLINE(bool IsNearZero(float x))
@@ -83,6 +91,25 @@ void CRaceTask::Update()
     g_hud.Update(g_timeStep);
     if (g_app.showA)
         mode->Render();
+}
+
+// FUNCTION: 0x0001a590
+// Debug overlay: "World Time %.5f" centred near the top of the screen (640x480 reference layout).
+void DrawWorldTime()
+{
+    CVec4 aligned16;        // deleted: gives the game's `and esp,-16` frame
+    (void)aligned16;
+    float colour[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    float sx = (float)((int *)&g_graphicsManager)[0] * 0.0015625f;
+    float sy = (float)((int *)&g_graphicsManager)[1] * 0.00208333f;
+    float size = sy * 30.0f;
+    char text[256];
+    wchar_t wtext[256];
+    sprintf(text, "World Time %.5f", (double)g_worldTime);
+    Utf8ToUnicode(text, (UTF16 *)wtext, 256);
+    float y = sy * 50.0f;
+    float x = sx * 320.0f - HudFontTextWidth(g_font, (const unsigned short *)wtext) * size * 0.5f;
+    DrawFontString(g_font, wtext, x, y, size, colour);
 }
 
 // FUNCTION: 0x0001a6a0  (NONMATCHING: the `and esp,-8` frame now matches (esc5 R7b: a provider of four aligned objects: CONV_ALIGN_NEED plus the camera/boost/entity callees, ALIGN_NEED in their stand-ins); left: the game reuses EDI (&g_viewCamera) for UpdateBoostEffects' camera (mov ebx,edi) and loads mode into ECX, ours rematerialises the constant and uses EAX)
@@ -183,6 +210,96 @@ void CNetRaceTask::Reset()
     mode = 0;
     owner = 0;
     step = 1;
+}
+
+// The racers the online start-up links to the net players: CPlayerCar-sized objects (0x1AB0 bytes)
+// at 0x0074A7C0 (the storage after g_raceState.aiDrivers, which the front-end calls g_feShowCars[5]).
+struct CNetRaceCar
+{
+    char  pad[0x1A98];
+    void *ai;                           // +0x1A98 (back link to the net player)
+    char  pad1a9c[0x1AB0 - 0x1A9C];
+};
+extern CNetRaceCar g_netRaceCars[];     // 0x0074A7C0
+
+// FUNCTION: 0x0001a930 ?Start@CNetRaceTask@@UAE_NXZ (NONMATCHING: the body follows the game (cases 1-6 fall through, buddy login, race view set-up) but the game's switch has a 24-entry byte table (cmp 0x17; labels 7..0x18 map to the default block; ours folds them into default: cmp 5), `this` lives in ESI (ours EBX), the `g_raceStartDelay > 0` return is placed after the StartRace failure return (as CRaceTask::Start 0x1A000) and the store order of the case-1 flags differs; tried: case 7..24 labels before default, car pointer walk)
+// Start-up state machine (step 1..6 fall through one another, anything else finishes): link the
+// net players to cars, sort the players, log the buddy client in, then the race view set-up of
+// CRaceTask::Start.
+bool CNetRaceTask::Start()
+{
+    if (g_raceStartDelay > 0)
+        return false;
+    if (g_localOwnerId != 1)
+        g_localOwnerId = 1;
+    if (!StartRace())
+        return false;
+    switch (step) {
+    case 1: {
+        *((char *)&g_menuFlow + 0x6B1) = 1;
+        g_fe_567822 = true;
+        g_raceMusicId = 0x94413E09C8514CA1ui64;
+        g_fe_5A3759 = true;
+        g_fe_5A375A = false;
+        bool noHost = false;
+        CNetRaceCar *slot = &g_netRaceCars[5];
+        for (int i = 0; i < g_netSession.m_numPlayers; i++, slot++) {
+            CNetPlayer *player = g_netSession.m_players[i];
+            if (!player) {
+                g_netSession.m_active = true;
+                noHost = true;
+            } else {
+                CNetRaceCar *car = noHost ? slot - 1 : slot;
+                if (((CTaskLink *)g_race.current)->mode->ReplayType() != 3) {
+                    player->m_race = (CNetRaceState *)car;
+                    car->ai = player;
+                }
+            }
+        }
+        g_netSession.SortPlayerIds();
+        step = 2;
+    }
+    case 2:
+        *(int *)((char *)this + 0x1C8) = 0;
+        step = 3;
+    case 3:
+        step = 4;
+    case 4:
+        step = 5;
+    case 5:
+        step = 6;
+    case 6:
+        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+            if (g_netSession.m_players[i])
+                g_netSession.m_players[i]->m_5D4 = 1;
+        }
+        FeBuddyLogin(&g_buddyClient);
+        step = 7;
+        g_5A3718 = 0.0f;
+    case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15:
+    case 16: case 17: case 18: case 19: case 20: case 21: case 22: case 23: case 24:
+    default:
+        g_netSession.Func_FCB90();
+        g_racePad = &g_race.input.pads[g_race.input.padOfPlayer[g_raceLocalPlayer]];
+        g_raceViewReset = true;
+        g_raceStartTime = g_audioTime;
+        g_raceViewFlag = false;
+        g_graphicsManager.SetView(0);
+        int layout = mode->HudLayout();
+        g_hud.players[0].rectMin.x = 30.0f;
+        g_hud.players[0].rectMin.y = 22.0f;
+        g_hud.players[0].rectMax.x = g_hudSafeRight;
+        g_hud.players[0].rectMax.y = g_hudSafeBottom;
+        g_hud.m_174 = layout;
+        g_hud.layoutMode = 1;
+        g_40E128 = 1;
+        g_hud.players[1].rectMin.x = 0.0f;
+        g_hud.players[1].rectMin.y = 0.0f;
+        g_hud.players[1].rectMax.x = 0.0f;
+        g_hud.players[1].rectMax.y = 0.0f;
+        step = 0x17;
+        return true;
+    }
 }
 
 // FUNCTION: 0x0001adf0 ?Stop@CNetRaceTask@@UAEXXZ (NONMATCHING prologue, vcalls and the tail (buddy login, stores, clear loop) match in shape; block layout of the unregister/Func_1B88F0 choice differs: the game puts one shared UnregisterAll block right after the IsGameOwner test (je to the other path) and the host==local test after it, ours places Func_1B88F0 first; tried: && chain, nested if/else, gotos in game order, swapped arms)

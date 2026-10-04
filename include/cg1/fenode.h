@@ -58,6 +58,9 @@ struct CFont;
 // 0x001C0F50 (font=EDI, text=EDX, result XMM0; p16_fe): the width of a string, scaled by the font.
 float HudFontTextWidth(const CFont *font, const unsigned short *text);
 float MeasureFontAdvance(const CFont *font, const unsigned short *text);
+// 0x001C1250 (render2d_005; cdecl-looking, callee-pop ret 0x18): draws a wide string in a font at
+// (x, y) with a glyph size and an RGBA colour. app_002 passes x/y as ints (DrawDebugString).
+void __stdcall DrawFontString(CFont *font, const wchar_t *text, float x, float y, float size, const float *colour);
 
 // 0x001C1480 (font=EDI): equalises the advance widths of the digit glyphs.
 void FontEqualiseDigits(CFont *font);

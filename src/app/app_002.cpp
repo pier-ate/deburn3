@@ -1,6 +1,7 @@
 // App tasks: boot/front-end loader glue (provisional; config/tu_split.csv tu 4,
 // 0x13EB0-0x146E0). Only the two small state functions are decompiled.
 #include "core/hconst.h"
+#include "core/conv.h"
 #include <xtl.h>
 #include "app/appstate.h"
 #include "vehicle/debugdisplay.h"
@@ -10,14 +11,15 @@
 #include "physics/physicsdebug.h"
 #include "render/eatrax.h"
 #include "cg1/unicode.h"
+#include "cg1/fenode.h"
+#include "core/vec4.h"
+#include "assets/skeldebug.h"
+#include <stdio.h>
 
 void DrawEntityBoxes();                                         // 0x00116310 (vehicle_006)
 void DrawDebugDisplay116CB0(CDebugDisplay *d);                  // 0x00116CB0 (vehicle_006; d in EAX)
 void DrawTrafficDebug2C640();                                   // 0x0002C640 (track_002)
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (cdecl)
-// 0x001C1250 (render2d_005; placeholder name/params): draws a wide string in a font, cdecl-looking
-// but callee-pop (ret 0x18). The last pointer is the screen position.
-void __stdcall DrawFontString(CFont *font, const wchar_t *text, int a, int b, float size, const float *pos);
 extern char g_debugVerts4A4390[];                               // 0x004A4390 (debug vertex buffer)
 
 // FUNCTION: 0x00013eb0
@@ -115,9 +117,126 @@ void CAppState::DrawDebug()
 // FUNCTION: 0x00014170
 // Debug text: converts a UTF-8 string and draws it in g_font (the arguments after the string are
 // forwarded: the caller at 0x14550 passes two pointers, a size of 20.0 and a position).
-void __fastcall DrawDebugString(int unused, const char *text, int a, int b, float size, const float *pos)
+void __fastcall DrawDebugString(int unused, const char *text, float a, float b, float size, const float *pos)
 {
     wchar_t buf[256];
     Utf8ToUnicode(text, (UTF16 *)buf, 256);
     DrawFontString(g_font, buf, a, b, size, pos);
 }
+
+// The stroke font used by CText3D::Draw: per glyph six line segments of (x0, y0, x1, y1) bytes on a
+// 128-unit grid, ended by an all-zero segment. Digits, letters (upper case maps to lower) and the
+// punctuation ':' to '@'.
+struct CGlyph3D { unsigned char seg[6][4]; };
+extern const CGlyph3D g_glyphPunct[];           // 0x003C7F70 (indexed from '!')
+extern const CGlyph3D g_glyphDigits[];          // 0x003C8018
+extern const CGlyph3D g_glyphLetters[];         // 0x003C8108
+
+// FUNCTION: 0x000141d0 ?Draw@CText3D@@QAEXPAUCFont@@PBDPBUCMatrix@@MPBUCColourF@@@Z (NONMATCHING: convention, prologue, glyph selection and segment loop match through the Y/X products; left: the game builds each endpoint as a copy of the cursor in a fresh register (movaps xmm1,xmm7; addps xmm1,X; addps xmm1,Y) and keeps xmm7, ours adds in place into the cursor register / xmm5 and the block is 6 bytes shorter; tried: nested _mm_add_ps, operand swap, Vec4Add, stepwise adds; CONV_STACK(font,text,view,colour) needed to keep the stack params)
+// Draws `text` as 3D line segments starting at `pos`, along the view matrix's right and up rows
+// (identity when view is null); the cursor advances along the right row by 1.3 * scale per
+// character. `font` is the debug font object and goes unused.
+void CText3D::Draw(CFont *font, const char *text, const CMatrix *view, float scale, const CColourF *colour)
+{
+    CONV_STACK(font);
+    CONV_STACK(text);
+    CONV_STACK(view);
+    CONV_STACK(colour);
+    CMatrix identity;
+    if (!view) {
+        identity.row[0] = g_vecX;
+        identity.row[1] = g_vecY;
+        identity.row[2] = g_vecZ;
+        identity.row[3] = g_vecOrigin;
+        view = &identity;
+    }
+    CVec4 cursor;
+    cursor = pos;
+    if (*text) {
+        do {
+            const CGlyph3D *table;
+            int index;
+            char c = *text;
+            if (c >= '0' && c <= '9') {
+                table = g_glyphDigits;
+                index = c - '0';
+            } else if (c >= 'a' && c <= 'z') {
+                table = g_glyphLetters;
+                index = c - 'a';
+            } else if (c >= 'A' && c <= 'Z') {
+                table = g_glyphLetters;
+                index = c - 'A';
+            } else if (c >= ':' && c <= '@') {
+                table = g_glyphPunct;
+                index = c - '!';
+            } else {
+                goto advance;
+            }
+            {
+                float s = scale * 0.0078125f;
+                const unsigned char *seg = table[index].seg[0];
+                while (seg[0] || seg[2] || seg[1] || seg[3]) {
+                    CLine3D line;
+                    CVec4 ya = view->row[1] * s * (float)seg[1];
+                    CVec4 xa = view->row[0] * -s * (float)seg[0];
+                    line.a.v = _mm_add_ps(cursor.v, xa.v);
+                    line.a.v = _mm_add_ps(line.a.v, ya.v);
+                    CVec4 yb = view->row[1] * s * (float)seg[3];
+                    CVec4 xb = view->row[0] * -s * (float)seg[2];
+                    line.b.v = _mm_add_ps(cursor.v, xb.v);
+                    line.b.v = _mm_add_ps(line.b.v, yb.v);
+                    line.Draw(colour);
+                    seg += 4;
+                }
+            }
+advance:
+            cursor.v = _mm_add_ps(cursor.v, (view->row[0] * -1.3f * scale).v);
+        } while (*++text);
+    }
+}
+
+// FUNCTION: 0x00014470 ?AppCallback14470@@YAXPBDMMM_N@Z (NONMATCHING: the colour set-up; the game keeps both arms of `flag` separate (xorps xmm1 arm, jmp to the Utf8ToUnicode call) while ours tail-merges the arm stores into the call setup; frame (0x230), buffers, call sequence and bar loop shape follow the game; tried: if/else, ternary, init-then-override, split ifs, negated test)
+// Debug text readout at (g_app+0x2600, +0x2604): the label, three numbers in a row and a bar
+// of up to ten '*' for the ratio of the last two. The cursor moves down 16 per call.
+#define APP_DEBUG_X (*(float *)((char *)&g_app + 0x2600))
+#define APP_DEBUG_Y (*(float *)((char *)&g_app + 0x2604))
+#pragma inline_depth(0)
+void AppCallback14470(const char *text, float a, float b, float c, bool flag)
+{
+    CVec4 aligned16;        // deleted: gives the game's `and esp,-16` frame
+    (void)aligned16;
+    float colour[4];
+    colour[3] = 1.0f;
+    colour[0] = 1.0f;
+    float gb = flag ? 0.0f : 1.0f;
+    colour[1] = gb;
+    colour[2] = gb;
+    wchar_t wtext[256];
+    char buf[32];
+    Utf8ToUnicode(text, (UTF16 *)wtext, 256);
+    DrawFontString(g_font, wtext, APP_DEBUG_X, APP_DEBUG_Y, 20.0f, colour);
+    sprintf(buf, "%.03f", (double)a);
+    Utf8ToUnicode(buf, (UTF16 *)wtext, 256);
+    DrawFontString(g_font, wtext, APP_DEBUG_X + 270.0f, APP_DEBUG_Y, 20.0f, colour);
+    sprintf(buf, "%.03f", (double)b);
+    Utf8ToUnicode(buf, (UTF16 *)wtext, 256);
+    DrawFontString(g_font, wtext, APP_DEBUG_X + 340.0f, APP_DEBUG_Y, 20.0f, colour);
+    sprintf(buf, "%.03f", (double)c);
+    Utf8ToUnicode(buf, (UTF16 *)wtext, 256);
+    DrawFontString(g_font, wtext, APP_DEBUG_X + 410.0f, APP_DEBUG_Y, 20.0f, colour);
+    if (g_app.m_2608 && c > 0.0f) {
+        int n = Clamp(1 - (int)((1.0f - b / c) * -10.0f), 0, 10);
+        if (n > 0) {
+            buf[n] = 0;
+            int i = n;
+            do {
+                i--;
+                buf[i] = '*';
+            } while (i != 0);
+            DrawDebugString(0, buf, APP_DEBUG_X + 500.0f, APP_DEBUG_Y, 20.0f, colour);
+        }
+    }
+    APP_DEBUG_X = APP_DEBUG_X;
+    APP_DEBUG_Y += 16.0f;
+}
+#pragma inline_depth()
