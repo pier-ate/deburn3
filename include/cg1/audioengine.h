@@ -242,6 +242,12 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
 // 0x001CA820 (obj=EAX, five stack arguments, cdecl; not decompiled): reads one layer of the
 // sound object into the channel's out-fields.
 void LoadChannelLayer(const unsigned char *obj, void **handle, int *a, int *b, char *c, int p);
+// p154_aud: LoadChannelLayer's callees (cdecl, outside LTCG; placeholder names).
+extern "C" int  Rw1F8B10(int a, const void *guid, int b);              // 0x001F8B10
+extern "C" void Rw1F8580(int a, unsigned int *out);                    // 0x001F8580 (writes the first dword of the block)
+extern "C" int  Rw20B450(int p, void *block, int a, int b, int c);     // 0x0020B450 (returns the handle)
+extern const unsigned char kRwGuid36EA4C[16];                          // 0x0036EA4C
+extern int g_audio3F7B90;                                              // 0x003F7B90 (8)
 
 // ---- p92_aud additions (names are placeholders) ----
 // Query blocks of the stream calls 0x1F94A0 (the count of voices) and 0x1F9670 (one voice).

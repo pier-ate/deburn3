@@ -18,6 +18,7 @@
 #include "race/playerflow.h"
 #include "gamemodes/gamemode.h"
 #include "audio/musicplayerdata.h"
+#include "cg1/audioengine.h"
 
 // The game-mode rules object's type queries, slots 36 and 37 (+0x90/+0x94).
 // TODO(header): gamemodes/gamemode.h declares them as `void V36()`/`void V37()`; they return ints
@@ -130,6 +131,52 @@ void CAudioGame::StartTakeLoop()
     params.m_priority = 1;
     m_3d34 = (int)g_soundMgr.m_player.PlayLooped(&params);
     *(float *)&m_3d30 = 3.0f;
+}
+
+// FUNCTION: 0x0013f840 (NONMATCHING the game indexes g_streamGroupDefs[tracks[k]*15+g] per access (shl-by-2 index in ECX, no entry pointer) and keeps n in memory with best/worst/found, a countdown 15 beside g, src pointer spilled; ours takes an entry pointer, swaps AL/DL in the mask loop and uses a sub-based pointer walk; tried: pointer walks, indexed, do-while, countdown beside g, n/best/worst/found declared together, decl order of bit/n)
+// For each of the 15 stream groups picks, among the active tracks of the set, the one whose
+// definition is exclusive and has the highest volume (else the quietest non-exclusive one), copies
+// its level/volume to the set's output and re-arms the sound player's group slot.
+void SelectStreamGroupLevels(SStreamGroupSet *set)
+{
+    char tracks[12];
+    char n = 0, best = 0, worst = 0, found = 0;
+    char bit;
+    unsigned int mask = set->m_mask;
+    for (bit = 0; bit < 12; bit++) {
+        if (mask & (1 << bit))
+            tracks[n++] = bit;
+    }
+    if (n == 0)
+        return;
+    SStreamGroupSlot *slot = (SStreamGroupSlot *)((char *)&g_soundMgr.m_player + 0x2644);
+    const SStreamGroupLevel *src = g_streamGroupLevels;
+    SStreamGroupOut *out = set->m_out;
+    for (int g = 0, cnt = 15; cnt != 0; g++, cnt--) {
+        best = 0; worst = 0; found = 0;
+        for (char k = 0; k < n; k++) {
+            const SStreamGroupDef *d = &g_streamGroupDefs[tracks[k] * 15 + g];
+            if (d->exclusive) {
+                if (d->volume > g_streamGroupDefs[tracks[best] * 15 + g].volume)
+                    best = k;
+                found = 1;
+            } else {
+                if (g_streamGroupDefs[tracks[worst] * 15 + g].volume > d->volume)
+                    worst = k;
+            }
+        }
+        const SStreamGroupDef *pick = &g_streamGroupDefs[tracks[found ? best : worst] * 15 + g];
+        out->level = pick->level;
+        out->volume = pick->volume;
+        slot->level = src->master;
+        slot->volume = src->volume;
+        slot->out = out;
+        slot->m_0c = 0.1f;
+        slot->m_10 = 0.1f;
+        src++;
+        out++;
+        slot++;
+    }
 }
 
 // FUNCTION: 0x0013f9c0
@@ -493,6 +540,40 @@ void CSfxPlayer::PlayGameStart()
 {
     Play(m_channelB, 0x709430FF7FEBA000ui64, 0.5f, 1.0f, false, 0.0f);   // GAMESTART
 }
+
+// FUNCTION: 0x00140610
+// The cue of 0x140480 for the other cue sound: skipped while the cooldown (+0x50) runs or when neither
+// car is a human player; the cue ducks the engine sounds and a human car's is played at half volume.
+void CSfxPlayer::Func_140610(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(other);
+    bool human = false;
+    if (m_cooldown > 0)
+        return;
+    if (*(int *)((char *)other->m_racer + 0x1920) != 0 && *(int *)((char *)car->m_racer + 0x1920) != 0)
+        return;
+    if (*(int *)((char *)other->m_racer + 0x1920) == 0)
+        human = true;
+    CSoundParams params;
+    params.m_sound = FindBankSound(&kCarPosCueB, (void *)m_channelA, 1);
+    params.m_volume = *(float *)((char *)this + 0x5C);
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
+    g_engineDuckTime = g_worldTime + 0.06f;
+    params.m_pos.x = pos.x;
+    params.m_pos.y = pos.y;
+    params.m_priority = 2;
+    params.m_pos.z = pos.z;
+    if (human)
+        params.m_volume = params.m_volume * 0.5f;
+    CVoice *voice = g_soundMgr.m_player.Play(&params);
+    if (voice) {
+        *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x87) = 0xBF;
+        *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x84) = 0xFF;
+    }
+    m_cooldown = 30;
+}
+
 
 // FUNCTION: 0x00140480
 // A positional cue for two cars: skipped while the previous one runs (+0x54) or when neither car is a

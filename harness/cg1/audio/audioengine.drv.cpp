@@ -343,17 +343,14 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
     g_fp();
 }
 
-// 0x1CA820: obj=EAX, five stack arguments, cdecl (not decompiled).
-void LoadChannelLayer(const unsigned char *obj, void **handle, int *a, int *b, char *c, int p)
-{
-    CONV_STACK(handle); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(p);
-    g_esc = (void *)obj;
-    g_fp();
-    *handle = g_esc;
-    *a = g_sink;
-    *b = g_sink + p;
-    *c = (char)g_sink;
-}
+// p154_aud: LoadChannelLayer's callees (0x1CA820 itself is in the source under test).
+const unsigned char kRwGuid36EA4C[16] = {0x46, 0x37, 0xdc, 0x61, 0x48, 0x5c, 0x00, 0x4d};
+int g_audio3F7B90 = 8;
+extern "C" int Rw1F8B10(int a, const void *guid, int b) { g_esc = (void *)guid; g_sink = a + b; g_fp(); return g_sink; }
+extern "C" void Rw1F8580(int a, unsigned int *out) { g_esc = out; g_sink = a; g_fp(); *out = g_sink; }
+extern "C" int Rw20B450(int p, void *block, int a, int b, int c) { g_esc = block; g_sink = p + a + b + c; g_fp(); return g_sink; }
+PIN_FUNC(Rw1F8B10); PIN_FUNC(Rw1F8580); PIN_FUNC(Rw20B450);
+void *volatile harness_escape_cl[] = {&g_audio3F7B90};
 
 // p137_aud: InitEngine (0x1CA350) callees and globals.
 int g_audio3F7B84 = -1, g_audio3F7B88 = -1, g_audio3F7B8C = -1;

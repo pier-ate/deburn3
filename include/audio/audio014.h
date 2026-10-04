@@ -53,6 +53,7 @@ struct CAmbientLoop
     void Release();                     // 0x00142890 (this=EAX)
     bool Init();                        // 0x00142550 (this=EAX): resets the loop's fields, loads the menu/generic banks (p112_aud)
     void StopVoice();                   // 0x00142C80 (this=EDI)
+    void UpdateVoices();                // 0x00142B00 (this=ESI): per-frame volume/position update of the two voices
     void StopVoices();                  // 0x00142910 (this=EDI): stops the two voices at +0x4C/+0x50
 
     int           m_00;                 // +0x00
@@ -74,6 +75,7 @@ struct CAmbientSlot
     void Retire();                      // 0x00147CE0 (this=EDI): Release plus the active-slot count (g_activeAmbientSlots)
     void Reset();                       // 0x00146DD0 (this=ESI): drops the slot's voice and defaults its parameters
     void UpdateVoice(float param);      // 0x00147DF0 (this=EDX, ret 4): hands the slot's car state to 0x146530
+    void UpdateParamsB(float level);    // 0x00148820 (this=ESI, ret 4): re-applies position, volume and pitch to the voice at +0xC4 from the owner's speed
     void UpdateParams(float rateMul, float volMul);   // 0x00148400 (this=EAX, ret 8): re-applies position, volume and pitch to the voice at +0xC0
 
     int           m_00;                 // +0x00

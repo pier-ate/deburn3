@@ -32,6 +32,8 @@ struct CAmbientAudio
 extern CRandom g_audioRandom;           // 0x0040F790
 
 extern const CgsID kStartSound;         // 0x0039C330
+extern const CgsID kFallbackSound;      // 0x0039C8E8 (looked up in the banks when a set's sound is missing, 0x149B30)
+extern const CgsID kCarPosCueB;         // 0x0039C360 (used by 0x140610)
 extern const CgsID kCarPosCue;          // 0x0039C358 (kStartSound+0x28; used by 0x140480)
 extern const CgsID kMenuSound;          // 0x0040B7F4-relative local id 0x6C51001C37800000
 

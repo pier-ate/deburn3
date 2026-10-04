@@ -3775,3 +3775,16 @@ address,name,kind,convention,confidence,source,notes
 0x000271E0,CGameMode::Ret2,function,thiscall,medium,consolidation4,8 slots
 0x000278A0,CGameMode::SlotActive,function,thiscall,medium,consolidation4,slot 56 of the slot-pair modes; ret 4
 0x0001AF30,CNetRaceTask::GetLapCount,function,thiscall,medium,consolidation4,slot 6 of 0x3A9E5C; returns +0x1CC
+0x0013F840,SelectStreamGroupLevels,function,custom(eax),medium,p154_aud,picks per group the exclusive/loudest (else quietest) track def and rearms the stream-group slots
+0x00142B00,CAmbientLoop::UpdateVoices,function,custom(esi),medium,p154_aud,updates the two pitched ambient voices
+0x00148820,CAmbientSlot::UpdateParamsB,function,custom(esi) ret 4,medium,p154_aud,re-applies params to the second looped voice (+0xC4)
+0x00140610,CSfxPlayer::Func_140610,function,custom(eax edx) ret 8,medium,p154_aud,positional cue with kCarPosCueB
+0x004191B0,g_streamGroupDefs,data,SStreamGroupDef[],medium,p154_aud,stride 12 [track*15+group] {level volume exclusive}
+0x0040DE88,g_streamGroupSlots,data,SStreamGroupSlot[15],medium,p154_aud,stride 0x14 inside g_soundMgr.m_player (+0x2644)
+0x0039C360,kCarPosCueB,data,CgsID,medium,p154_aud,used by 0x140610
+0x0039C8E8,kFallbackSound,data,CgsID,medium,p154_aud,fallback bank sound in 0x149B30
+0x0036EA4C,kRwGuid36EA4C,data,u8[16],low,p154_aud,passed to 0x1F8B10 by 0x1CA820
+0x003F7B90,g_audio3F7B90,data,int,low,p154_aud,value 8; address stored in the 0x20B450 block by 0x1CA820
+0x001F8B10,Rw1F8B10,function,cdecl,low,p154_aud,3 stack args
+0x001F8580,Rw1F8580,function,cdecl,low,p154_aud,2 stack args (result, out)
+0x0020B450,Rw20B450,function,cdecl,low,p154_aud,5 stack args; returns the handle

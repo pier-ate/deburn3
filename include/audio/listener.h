@@ -49,4 +49,30 @@ public:
 
 extern C_vt_003AD188 g_listenerCtl[2];       // 0x00411E80, 0x00411E9C (p21_aud)
 
+
+// Stream-group level selection (0x0013F840, this=EAX, called from 0x13F610 with the pointer on its
+// stack): the first dword is the bit mask of active tracks (12 bits); the 15 group outputs sit at +0x3CB0.
+struct SStreamGroupDef                       // 12 bytes, g_streamGroupDefs[track * 15 + group] (0x004191B0)
+{
+    float         level;                     // +0x00
+    float         volume;                    // +0x04
+    unsigned char exclusive;                 // +0x08
+    char          pad09[3];
+};
+struct SStreamGroupOut { float level, volume; };
+struct SStreamGroupSet
+{
+    unsigned int    m_mask;                  // +0x0000
+    char            pad04[0x3CB0 - 4];
+    SStreamGroupOut m_out[15];               // +0x3CB0
+};
+struct SStreamGroupSlot                      // 0x14 bytes, 0x0040DE88 (g_soundMgr.m_player + 0x2644)
+{
+    float            level, volume;          // +0x00 copied from g_streamGroupLevels[group]
+    SStreamGroupOut *out;                    // +0x08
+    float            m_0c, m_10;             // +0x0C/+0x10 reset to 0.1
+};
+extern SStreamGroupDef g_streamGroupDefs[];  // 0x004191B0
+void SelectStreamGroupLevels(SStreamGroupSet *set);   // 0x0013F840 (set=EAX)
+
 #endif

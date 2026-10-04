@@ -129,6 +129,8 @@ struct CSfxPlayer
     // 0x00140480: a positional cue for two cars (this on the stack, pos=EAX, other on the stack,
     // car=EDX, ret 8). Sets +0x54 to 30 frames.
     void Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *car);
+    // 0x00140610: the same cue with the second sound (kCarPosCueB), cooldown +0x50, volume +0x5C (this and other on the stack, pos=EAX, car=EDX, ret 8).
+    void Func_140610(const CVec4 &pos, CCarEntity *other, CCarEntity *car);
     // 0x00141700: Func_140480 at `car`'s position (this and other on the stack, car=EDX, ret 8).
     void Func_141700(CCarEntity *other, CCarEntity *car);
 

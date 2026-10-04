@@ -151,6 +151,16 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
     g_abFp();
 }
 
+// 0x1CAE30: channel and params on the stack, ret 8.
+void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
+{
+    CONV_STACK(channel);
+    CONV_STACK(params);
+    g_abEscape = channel;
+    g_abEscape = (void *)params;
+    g_abFp();
+}
+
 // 0x1CC3E0: this=EAX, params=EDI (preserved); the block escapes (copied into the voice).
 const CSoundParams *volatile g_abEscapeSet;
 volatile int g_abLoop;

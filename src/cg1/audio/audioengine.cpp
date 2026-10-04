@@ -1373,6 +1373,50 @@ bool CSoundMgr::Slot2()
     return *((bool *)this + 0x2E05);
 }
 
+// FUNCTION: 0x001ca820
+// Reads one layer of a sound object (two dwords: kind, parameter) into the channel's out-fields:
+// opens it, wires the six channel levels (the sixth only when the kind is non-zero) and hands back the
+// handle, the voice, the stream object and the extra level.
+void LoadChannelLayer(const unsigned char *obj, void **handle, int *a, int *b, char *c, int p)
+{
+    struct SLayerParams { unsigned int flags; unsigned int param; int m08; int *extra; float scale; };
+    const unsigned int *o = (const unsigned int *)obj;
+    SLayerParams params;
+    Rw1F8580(Rw1F8B10(0, kRwGuid36EA4C, 0), &params.flags);
+    unsigned int kind = o[0];
+    params.flags |= 0x1400000;
+    params.scale = 0.5f;
+    params.extra = &g_audio3F7B90;
+    params.param = o[1];
+    int h = Rw20B450(p, &params, 0, 0, 0);
+    int stream;
+    if (kind)
+        stream = Rw1F6370(1, 6);
+    else
+        stream = Rw1F6370(1, 5);
+    int r1 = Rw1F63B0(stream, 0, 1);
+    int r2 = Rw1F63B0(stream, 0, 2);
+    int r3 = Rw1F63B0(stream, 0, 3);
+    int r4 = Rw1F63B0(stream, 0, 4);
+    int r5 = Rw1F63B0(stream, 0, 5);
+    char extraLevel;
+    if (kind)
+        extraLevel = (char)Rw1F63B0(stream, 0, kind);
+    int voice = Rw1F5AA0(stream);
+    RwVoiceSetChannelLevel((void *)voice, r1, 1.0f);
+    RwVoiceSetChannelLevel((void *)voice, r2, 1.0f);
+    RwVoiceSetChannelLevel((void *)voice, r3, 1.0f);
+    RwVoiceSetChannelLevel((void *)voice, r4, 1.0f);
+    RwVoiceSetChannelLevel((void *)voice, r5, 1.0f);
+    if (kind)
+        RwVoiceSetChannelLevel((void *)voice, (unsigned char)extraLevel, 0.0f);
+    Rw20C2D0((void *)h, voice);
+    *handle = (void *)h;
+    *a = voice;
+    *b = stream;
+    *c = extraLevel;
+}
+
 // FUNCTION: 0x001ca790 (NONMATCHING only the second call's argument set-up: the game puts &m24 in ECX and computes obj+8 in EAX before the last push, ours uses EAX for &m24 then lea eax after the push; tried: obj+8 local, early return for mode != 2, if/else form, param order)
 // Resets a one-shot channel and loads its first layer (and the second one for mode 2).
 void CPlayerChannel::Init(int p, const unsigned char *obj, int mode)

@@ -7,6 +7,7 @@
 #include "game/raceobj.h"
 #include "audio/audiogame.h"
 #include "audio/listener.h"
+#include "cg1/audioengine.h"
 extern C_vt_003AD188 g_listenerCtl[2];
 C_vt_003AD188 *volatile g_listenerPtr = &g_listenerCtl[1];
 volatile bool g_resetOk;
@@ -22,6 +23,11 @@ CSfxPlayer g_sfx;
 float g_engineDuckTime, g_worldTime;
 void *volatile harness_escape_ad188[] = {&g_sfx, &g_engineDuckTime, &g_worldTime, &g_boostLossVolume, &g_boostGainVolume};
 
+SStreamGroupDef g_streamGroupDefs[22 * 15];
+SStreamGroupLevel g_streamGroupLevels[15];
+SStreamGroupSet *volatile g_streamSet;
+void *volatile harness_escape_sg[] = {&g_streamGroupDefs, &g_streamGroupLevels};
+CVec4 g_cuePos;
 volatile int g_sink;
 volatile int g_level, g_medal;
 volatile bool g_ding;
@@ -29,6 +35,7 @@ CCarEntity *volatile g_carOther, *volatile g_carSelf;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pitch, int channel)
 {
+    SelectStreamGroupLevels(g_streamSet);    // 0x13F82E (set=EAX)
     g_sfx.Play(channel, id, vol, pitch, true, 0.0f);
     g_sfx.Play(g_sfx.m_channelA, id, vol, pitch, false, 0.5f);
     g_sfx.PlayTakedownHit(0);
@@ -58,6 +65,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_sfx.PlayPlayerLeft();
     g_sfx.PlayGameStart();
     g_sfx.Func_141700(g_carOther, g_carSelf);
+    g_sfx.Func_140610(g_cuePos, g_carOther, g_carSelf);   // 0x198a3d (pos=EAX, other=EDX)
     g_sfx.PlayMulti();
     g_sfx.PlayNMulti();
     g_sfx.PlaySteal();
@@ -76,4 +84,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_audioGamePtr->StartTakeLoop();    // 0x1685D6 (this=EDI)
     g_audioGamePtr->Release();
 }
+const CgsID kCarPosCueB = 0xB7FC61C5E1FFF9C0ui64;
 const CgsID kCarPosCue = 0xB77A0416DB9FF9C0ui64;

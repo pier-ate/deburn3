@@ -9,6 +9,8 @@
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
+#include "camera/enginedsp.h"
+#include "audio/ambientaudio.h"
 // enginesoundcfg.h's curve record shares its name with audio014.h's CSoundCurve: rename it here.
 #define CSoundCurve CSoundCurveCfg
 #include "audio/engineaudio.h"
@@ -21,6 +23,7 @@
 #include "cg1/raceclock.h"
 #include "debug/entitymgr.h"
 #include "audio/musicplayerdata.h"
+#include "game/raceobj.h"
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 #include <stdio.h>
 #include "cg1/cgsid.h"
@@ -127,6 +130,34 @@ void __stdcall AmbientLoopStart(CAmbientLoop *loop)
         r->idB = r->voiceB->m_id;
 }
 
+
+// FUNCTION: 0x00142b00
+// Per-frame update of an ambient loop's two pitched voices: while the fade counter (+0x38) is
+// positive both voices get the owner's position and velocity and a volume that follows the
+// counter; otherwise they are stopped.
+void CAmbientLoop::UpdateVoices()
+{
+    struct Raw { char *owner; char pad04[0x34]; int m_38; char pad3c[0x10]; CVoice *voiceA; CVoice *voiceB; };
+    Raw *r = (Raw *)this;
+    CSoundParams params;
+    const float *pos = (const float *)(*(char **)(r->owner + 0x204) + 0x30);
+    params.m_x = pos[0];
+    params.m_y = pos[1];
+    params.m_z = pos[2];
+    if (r->m_38 > 0) {
+        params.m_volume = (float)r->m_38 * 0.0166666667f;
+        params.m_volume = ClampF(params.m_volume, 0.0f, 0.85f);
+        CVec4 vel;
+        vel = *(CVec4 *)(r->owner + 0xB0);
+        params.m_vx = vel.x;
+        params.m_vy = vel.y;
+        params.m_vz = vel.z;
+        r->voiceA->SetParams(&params);
+        r->voiceB->SetParams(&params);
+    } else {
+        StopVoices();
+    }
+}
 
 // FUNCTION: 0x00142c80
 void CAmbientLoop::StopVoice()
@@ -631,6 +662,41 @@ void CVehicleSoundBank::Update()
     r->m_38 = 0;
 }
 
+// FUNCTION: 0x00149b30 (NONMATCHING frame size, switch, calls and spills match; the game has a dead per-entry counter kept in memory with a plain `inc dword [mem]` (no volatile) and computes the entry pointer once (lea eax,[edx+edi]); ours needs volatile for the counter (load/inc/store) and folds the entry address; tried: plain int counter (deleted), volatile counter, entry pointer local)
+// Starts every entry of the set: kind 0 plays its sound on the entry's stream channel, kind 1 sets the
+// DSP filter of the entry's player, kind 2 plays the (fallback) sound on the shared voice.
+void CVehicleSoundBank::Stop()
+{
+    struct Entry { CgsID id; char pad08[5]; unsigned char type; char pad0e[2]; };
+    struct Set { char pad00[0x3C]; Entry *entries; unsigned char count; };
+    struct Raw { char pad00[0x30]; void *bank; Set *set; char pad38[0x68 - 0x38]; CPlayerChannel *streams[4]; char pad78[0x98 - 0x78]; CVoice *voice; };
+    Raw *r = (Raw *)this;
+    CSoundParams params;
+    params.m_priority = 4;
+    params.m_looped = true;
+    volatile int dspCount = 0;
+    for (unsigned i = 0; i < r->set->count; i++) {
+        Entry *e = &r->set->entries[i];
+        switch (e->type & 0xF) {
+        case 2:
+            params.m_sound = FindBankSound(&e->id, r->bank, 0);
+            if (!params.m_sound)
+                params.m_sound = g_soundMgr.m_banks.FindSound(&kFallbackSound, 0);
+            StartVoice(r->voice, &params);
+            break;
+        case 1:
+            dspCount++;
+            *(int *)&g_engineDsp.m_filters[i] = e->type >> 4;
+            break;
+        case 0:
+            params.m_sound = FindBankSound(&e->id, r->bank, 0);
+            StartChannel(r->streams[i], &params);
+            break;
+        }
+    }
+    *((bool *)this + 0x5F) = true;
+}
+
 // FUNCTION: 0x00149cc0
 void CVehicleSoundBank::Release()
 {
@@ -781,6 +847,31 @@ void CAmbientSlot::UpdateParams(float rateMul, float volMul)
     params.m_volume = r->volume * volMul;
     params.m_frequency = (float)r->sound->m_data->m_sampleRate * r->rate * rateMul;
     if (g_752D80)
+        params.m_maxDistance = 500.0f;
+    r->voice->SetParams(&params);
+}
+
+// FUNCTION: 0x00148820
+// Re-applies position, volume and pitch to the slot's second looped voice (+0xC4): the volume follows
+// `level`, the pitch follows the owner's speed (+0xC4, clamped to 0..1).
+void CAmbientSlot::UpdateParamsB(float level)
+{
+    struct Owner { char pad00[0xC4]; float speed; };
+    struct Raw { Owner *owner; char pad04[0xAC]; CVec3f pos; char padbc[8]; CVoice *voice; char padc8[8]; CSound *sound; char padd0[0xF8 - 0xD4]; float volume; char padfc[0x108 - 0xFC]; float rate; };
+    Raw *r = (Raw *)this;
+    CSoundParams params;
+    params.m_x = r->pos.x;
+    params.m_y = r->pos.y;
+    params.m_z = r->pos.z;
+    float t = ClampF(r->owner->speed * 0.1f, 0.0f, 1.0f);
+    params.m_volume = r->volume * level;
+    if (params.m_volume < 0.2f)
+        params.m_volume = 0.2f;
+    params.m_frequency = r->rate * t;
+    if (params.m_frequency < 0.5f)
+        params.m_frequency = 0.5f;
+    params.m_frequency = (float)r->sound->m_data->m_sampleRate * params.m_frequency;
+    if (g_race.IsShowingReplay())
         params.m_maxDistance = 500.0f;
     r->voice->SetParams(&params);
 }

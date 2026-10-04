@@ -4,12 +4,15 @@
 #include "audio/soundmgr.h"
 #include "physics/corona.h"
 #include "audio/sound3d.h"
+#include "camera/enginedsp.h"
 #include <new>
 
 extern "C" char g_soundMgrStorage[0x6B68];
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
 
+CEngineDsp g_engineDsp;
+void *volatile harness_escape_dsp[] = {&g_engineDsp};
 static int (*volatile g_abPick)();
 float *volatile g_updVol;
 volatile float g_curveB;
@@ -22,7 +25,8 @@ static void (*volatile g_slotFp)();
 static volatile int g_slotSink;
 bool CVehicleSoundBank::Play(char kind, CgsID id, int c) { g_slotSink = kind + (int)id + c + 1; g_slotFp(); return c != 0; }
 void CVehicleSoundBank::Set(int a, int b, int c, int d) { g_slotSink = a + b + c + d + 1; g_slotFp(); }
-void CVehicleSoundBank::Stop() { g_slotSink = 10; g_slotFp(); }
+extern const CgsID kFallbackSound;
+const CgsID kFallbackSound = 0xBF2D5701878A8000ui64;
 bool g_752D80;
 int g_activeAmbientSlots;
 CVoiceRec g_voiceRecords[158];
@@ -52,6 +56,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     loop->StopVoice();
     r += loop->m_00;
     loop->StopVoices();
+    loop->UpdateVoices();               // 0x142786 (this=ESI)
     AmbientLoopStart(loop);             // 0x14277d (loop pushed)
     if (audio->Reset())                 // 0x13EE8C (this pushed)
         r++;
@@ -77,6 +82,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     r += (int)((CSoundCurve *)slot)->Eval(*g_updVol, g_curveB);   // 0x148BEC (this=ESI, a=XMM0, b pushed)
     slot->Retire();                     // 0x145F85 (this=EDI)
     slot->UpdateVoice((float)r);   // 0x14766a (this=EDX, one push)
+    slot->UpdateParamsB(*g_updVol);     // 0x147011 (this=ESI, one push)
     slot->UpdateParams(*(float *)((char *)slot + 0xE0), *g_updVol);   // 0x1476df (this=EAX, two pushes)
     return r;
 }
