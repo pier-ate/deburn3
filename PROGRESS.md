@@ -35,7 +35,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
-| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-04, after esc13) | 1,252 / 2,244 annotated | 55.8% |
+| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-04, after esc14) | 1,283 / 2,249 annotated | 57.0% |
 | Symbols in `config/symbols.csv` | about 2,488 rows | |
 
 **Proof status:** the relink from extracted code is proven byte-identical, both from blobs and with every relocation recomputed by the linker (target SHA-1 `2b25b18c…`). Harness matches of decompiled source are evidence only: nothing in `src/` is proven until the final full-link SHA-1.
@@ -44,7 +44,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 - **Permuter batch 7** (`--all-nonmatching --max-size 0x200 --jobs 10`, log `build/permuter/batch7.log`). Batch 6 died unnoticed at about 09:53 on 2026-10-04 with 247 targets done; batch 7 resumes from summary.csv.
 - **Hot-callee batches (Sonnet), from the ltcgfull-gap "hot absent neighbours" list:** `p42_hot` (0x1C1B20 SetFontText, 0x1AE340 EntityMgr_Prepare, 0x1CD8D0) and `p43_hot` (0x2B690, 0x27DE0, 0x284E0 in gamemodes). `VAS=` cuts ignore the subsystem filter if it is "".
-- **Escalation esc14 (Opus, finishing its final checks):** `tools/datadefs.py`, typed data definitions for the 809 unresolved globals, placed in their owning TUs in bss-order order, piloted on one subsystem.
 
 ## Next
 
@@ -110,6 +109,12 @@ These were carried over from the wave and consolidation notes. They haven't been
 - render: 0x32020, 0x32580, 0x38200, 0x3C390, 0x44170, DrawScrapes 0x453F0, DrawGlowPool 0x42BC0;
 - vehiclephysics: 0x132D10, 0x134AC0.
 
+**Data definitions (esc14):**
+- Apply `tools/datadefs.py --apply` to the other ~188 placeable globals, one subsystem at a time with progress and ltcgfull checks.
+- Resolve its 81 address aliases and 14 type conflicts.
+- Turn the 80 g_raceObj-internal globals into members.
+- Make `app/racetask.h` compile on its own.
+
 **Tooling:**
 - harness/progress should read `// FUNCTION:` annotations from included headers;
 - the Phase 2 item "function ID databases from the XDK libs" is still open;
@@ -156,7 +161,13 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Escalation esc7 (Opus, 112 calls, 11.9M re-read): +2 (0xABB20, 0xAC720), plus rule R7c.**
   - **Rule R7c:** a callback whose address is taken in code is treated like an aligned call. It keeps its stack-argument pad, and the pad depends on its argument bytes. The prompt callbacks take `(ok, user)`, two dwords, not one.
   - In the original, functions whose address appears in code never realign; vtable-only ones realign 81 times.
-  - **Tooling:**
+  - **Data definitions (esc14):**
+- Apply `tools/datadefs.py --apply` to the other ~188 placeable globals, one subsystem at a time with progress and ltcgfull checks.
+- Resolve its 81 address aliases and 14 type conflicts.
+- Turn the 80 g_raceObj-internal globals into members.
+- Make `app/racetask.h` compile on its own.
+
+**Tooling:**
 - The permuter should read `// HARNESS-LINK:` lines from drivers. It calls link_dll directly (esc9 follow-up). `ALIGN_TAKE` in harness/common/align.h.
   - **Status:** the pad is fixed in 13 callbacks, which still differ in the shared FeSetPrompt inline (backlog).
 - **Batch p23_fe (Sonnet, mid-size, 4 fresh TUs): 7/10.**
@@ -166,6 +177,11 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
 - **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
+- **Escalation esc14 (Opus, 123 calls): `tools/datadefs.py` plus escape modelling. ltcgfull went from 1,255 to 1,283 / 2,249, with 0 lost.** docs/research/data-definitions.md.
+  - **Escape, not definition, matters.** 483 definitions alone changed nothing. ltcgfull now exports escaping data and generates stand-in definitions under build/ltcgfull/.
+  - **Deny list:** `config/data_noescape.csv` lists 21 globals measured not to escape (mostly 0x4A1B98–0x4A1F70, which look like statics).
+  - **datadefs:** it places 200 of the 803 unresolved globals in 51 TUs and refuses 603 with reasons (211 owner ambiguous, 112 unbounded arrays, 81 address aliases, 80 should be g_raceObj members). It was applied to camera and hud (12 definitions).
+  - **`.bss` order:** placeholder names give chance-level order (783 of 1,543 pairs inverted), so names must be chosen with bss-order.md before the final link.
 - **Batch p41_hot (Sonnet, the next hot callees): 1/5, plus 4 full bodies.** 0xD45E0 matches. 0xD3F30 is only an xmm5/xmm6 swap and 0xD4180 only one stack slot. The stand-ins for AddHint, Func_D4180, Func_D45E0 and Func_D4C80 are replaced by the real functions, and all 66 includer TUs are clean. C_vt_003AB5D0 is 5/10 and C_vt_003AB5A0 4/7.
 - **Escalation esc13 (Opus, 145 calls): 31 of the 47 name mismatches fixed. ltcgfull went from 1,234/2,240 to 1,252/2,244; harness 1,708 before and after, no file lost a match; dupsyms 0.**
   - **Pattern:** inline forwarders on the caller's view class (or a typedef), with the harness stand-ins moved to the real name.
