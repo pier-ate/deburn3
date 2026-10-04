@@ -76,6 +76,7 @@ struct CRaceProgress
     bool TimeSinceMarkA(float margin);          // 0x00198190 (this=EAX, ret 4)
     bool TimeSinceMarkB(float margin);          // 0x001981D0 (this=EAX, ret 4)
     bool TimeSinceMarkC(float margin);          // 0x00198210 (this=EAX, ret 4)
+    void Func_1986A0(int reason);               // 0x001986A0 (this=ESI, reason on the stack, ret 4; ends the racer's race)
 
     // Distance covered within the current lap, interpolated between splits.
     inline float SplitDistance();

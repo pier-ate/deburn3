@@ -3398,3 +3398,7 @@ address,name,kind,convention,confidence,source,notes
 0x001879E0,FxGlowStreaks,func,fastcall(index=EDX; ret 0x14),medium,p103_phys,glow streak per point of one slot
 0x005A8284,g_partWearHi,data,float,low,p103_phys,.data wear threshold (0x12C530)
 0x005A82A4,g_partWearLo,data,float,low,p103_phys,.data wear threshold (0x12C530)
+0x00197180,ScorePositionAwards,function,stdcall,medium,p107_score,awards points per position gained; p on stack ret 4
+0x00195CE0,ScoreWindowAwards,function,custom(edi=progress),medium,p107_score,pays takedown window awards B/C
+0x00198390,ProgressReplayHook,function,custom(eax=progress),low,p107_score,not decompiled; called by Func_1986A0
+0x003F74F0,g_positionPoints,data,,low,p107_score,int table indexed by position gained

@@ -161,8 +161,7 @@ __declspec(noinline) void __fastcall Func_104840(int, CPlayerCar *car)
     g_fp();
 }
 // 0x1986A0 (this=ESI, reason on the stack, ret 4)
-struct CProgressRetire { void Func_1986A0(int reason); };
-void CProgressRetire::Func_1986A0(int reason)
+void CRaceProgress::Func_1986A0(int reason)
 {
     CONV_STACK(reason);
     g_fp();

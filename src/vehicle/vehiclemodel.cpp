@@ -157,11 +157,6 @@ struct CSlotCarView
     char        pad000[0x216];
     signed char m_216;
 };
-// 0x1986A0 (score.cpp; this = the racer's CRaceProgress in ESI, reason on the stack, ret 4).
-struct CProgressRetire
-{
-    void Func_1986A0(int reason);
-};
 extern bool g_64B30C;                   // 0x0064B30C
 struct CProgressCopy { int d[0x32]; };  // the 0xC8 bytes at +0x10D0 / +0x16D0
 
@@ -390,7 +385,7 @@ void CRacer::Retire(int reason)
     ((CSessionView *)g_session)->m_mode->OnRetire(this, reason);
     r->m_18f0 = r->m_18d0;
     r->m_18f4 = ((CSlotCarView *)g_slotCars[r->m_19bc].car)->m_216;
-    ((CProgressRetire *)&progress)->Func_1986A0(reason);
+    progress.Func_1986A0(reason);    // 0x1986A0, score.cpp (CRaceProgress in ESI)
     if (!g_64B30C) {
         *(CProgressCopy *)((char *)this + 0x16D0) = *(CProgressCopy *)&progress;
         if (reason == 1) {

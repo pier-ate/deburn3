@@ -555,3 +555,211 @@ void ProgressStartLap(CRaceProgress *p)
     if (flag)
         RawAt<bool>(p, 0x2D6) = true;
 }
+
+// ---- p107_score ----
+#include "vehicle/raceresults.h"
+#include <float.h>
+
+// The session's scoring interface at g_session+0x1B8 (only slot 16 is used here).
+class ISessionScoring
+{
+public:
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
+    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
+    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
+    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
+    virtual int CountsScore();
+};
+static inline ISessionScoring *SessionScoring() { return RawAt<ISessionScoring *>(g_session, 0x1B8); }
+
+extern int g_positionPoints[];                  // 0x3F74F0
+void ProgressReplayHook(CRaceProgress *p);      // 0x198390 (this=EAX)
+extern bool g_64B30C;                           // 0x0064B30C
+
+// FUNCTION: 0x00197180
+// Awards the points for each position gained since the last update. progress=stack, ret 4.
+void __stdcall ScorePositionAwards(CRaceProgress *p)
+{
+    while (RawAt<int>(p, 0x44) > p->rank) {
+        int n = --RawAt<int>(p, 0x44);
+        if (g_raceState.numRemote > 0 || g_raceState.numLocal > 1) {
+            int value = g_positionPoints[n];
+            if (SessionScoring()->CountsScore() & 1) {
+                int pts = (int)(float)value;
+                ProgressPointsA(p) += pts;
+                RawAt<int>(p, 0xB8) += pts;
+            }
+            if (SessionScoring()->CountsScore() & 1) {
+                int msg;
+                if (RawAt<int>(p, 0x44) == 5)
+                    msg = 0x7A;
+                else if (RawAt<int>(p, 0x44) == 4)
+                    msg = 0x7B;
+                else if (RawAt<int>(p, 0x44) == 3)
+                    msg = 0x7C;
+                else
+                    msg = 0x7D + (RawAt<int>(p, 0x44) != 2);
+                ((CScoreCombo *)((char *)p + 0x124))->Post(msg, value, 1, false);
+            }
+            RawAt<int>(p, 0x48) = RawAt<int>(p, 0xC);
+        }
+    }
+}
+
+// FUNCTION: 0x00197840 Func_197840
+// Clears the per-lap score state. progress=ESI.
+void Func_197840(CRaceProgress *p)
+{
+    void *car = RawAt<void *>(p, 0x278);
+    if (car)
+        RawAt<bool>(car, 0x119) = true;
+    if (p->state == 3)
+        return;
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        RawAt<float>(p, 0x4D8 + i * 4) = -1.0f;
+        RawAt<bool>(p, 0x4F0 + i) = false;
+        RawAt<bool>(p, 0x4F6 + i) = false;
+    }
+    RawAt<float>(p, 0x340) = p->time;
+    RawAt<bool>(p, 0x506) = false;
+    RawAt<bool>(p, 0x2D6) = false;
+    RawAt<bool>(p, 0x2D4) = false;
+    RawAt<bool>(p, 0x5BF) = false;
+    RawAt<float>(p, 0x5C0) = -1.0f;
+    RawAt<float>(p, 0x4C8) = -1.0f;
+    RawAt<float>(p, 0x4BC) = -1.0f;
+    RawAt<bool>(p, 0x5E4) = false;
+    RawAt<bool>(p, 0x5E5) = false;
+    RawAt<bool>(p, 0x5E6) = false;
+    RawAt<bool>(p, 0x504) = false;
+    RawAt<bool>(p, 0x505) = false;
+    RawAt<int>(p, 0x508) = 0;
+    ScoreComboReset((CScoreCombo *)((char *)p + 0x124));
+    RawAt<int>(p, 0x5EC) = 0;
+    RawAt<float>(p, 0x5F0) = -1.0f;
+}
+
+// FUNCTION: 0x00195ce0
+// Pays out the pending takedown awards once the window has closed. progress=EDI.
+void ScoreWindowAwards(CRaceProgress *p)
+{
+    if (!RawAt<bool>(p, 0x5E5))
+        return;
+    if (RawAt<float>(p, 0x5F0) == -1.0f)
+        return;
+    float lim = g_scoreWindow + RawAt<float>(p, 0x5F0);
+    if (p->time > lim)
+        return;
+    char *victim = RawAt<char *>(p, 0x5EC);
+    if (!victim)
+        return;
+    if (RawAt<bool>(p, 0x5E6)) {
+        ScoreComboPostC((CScoreCombo *)((char *)p + 0x124));
+        int value = g_awardValueC;
+        if (SessionScoring()->CountsScore() & 1) {
+            int pts = (int)(float)value;
+            ProgressPointsA(p) += pts;
+            RawAt<int>(p, 0xB0) += pts;
+        }
+    }
+    ScoreComboPostB((CScoreCombo *)(victim + 0x11F4));
+    int value = g_awardValueB;
+    if (SessionScoring()->CountsScore() & 1) {
+        int pts = (int)(float)value;
+        ProgressPointsA(p) += pts;
+        RawAt<int>(p, 0xB0) += pts;
+    }
+    RawAt<bool>(p, 0x5E5) = false;
+    RawAt<bool>(p, 0x5E6) = false;
+}
+
+// FUNCTION: 0x00194200 ?RaceProgressAhead@@YI_NPBUCRaceProgress@@0@Z
+// Whether `a` is ahead of `b` (b=ECX, a=EDX).
+bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a)
+{
+    if (a->state == 3 && RawAt<int>((void *)a, 8) == 1) {
+        if (b->state == 3 && RawAt<int>((void *)b, 8) == 1)
+        {
+            if (RawAt<short>(RacerOf((CRaceProgress *)a), 0x16D0) < RawAt<short>(RacerOf((CRaceProgress *)b), 0x16D0))
+                return true;
+            return false;
+        }
+        return true;
+    }
+    if (b->state == 3 && RawAt<int>((void *)b, 8) == 1)
+        return false;
+    void *rb = RacerOf((CRaceProgress *)b);
+    void *ra = RacerOf((CRaceProgress *)a);
+    bool fa = RawAt<bool>(ra, 0x19A8);
+    if (fa != RawAt<bool>(rb, 0x19A8))
+        return fa;
+    if (RawAt<int>((void *)a, 0x350) > RawAt<int>((void *)b, 0x350))
+        return true;
+    if (RawAt<int>((void *)a, 0x350) < RawAt<int>((void *)b, 0x350))
+        return false;
+    if (a->split > b->split)
+        return true;
+    if (a->split < b->split)
+        return false;
+    if (a->splitFrac > b->splitFrac)
+        return true;
+    if (b->splitFrac > a->splitFrac)
+        return false;
+    if (RawAt<signed char>(ra, 0x19BC) > RawAt<signed char>(rb, 0x19BC))
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x00197ea0 Func_197EA0
+// Registers a rear-end hit of racer a on racer b when both are fast enough (a=ECX, b=EAX).
+bool Func_197EA0(CRacer *a, CRacer *b)
+{
+    if (RawAt<int>(a, 0x134C) == 3 || RawAt<int>(b, 0x134C) == 3)
+        return false;
+    if (RawAt<float>(g_slotCars[RawAt<signed char>(a, 0x19BC)].car, 0xBC) * 2.23694f < 40.0f)
+        return false;
+    if (RawAt<float>(g_slotCars[RawAt<signed char>(b, 0x19BC)].car, 0xBC) * 2.23694f < 40.0f)
+        return false;
+    RawAt<bool>(a, 0x16B4) = true;
+    RawAt<CRacer *>(a, 0x16B0) = b;
+    int t = RawAt<int>(b, 0x10DC);
+    RawAt<CRacer *>(b, 0x16BC) = a;
+    RawAt<int>(b, 0x16C0) = t;
+    if (RawAt<int>(a, 0x1920) == 2 && RawAt<int>(b, 0x1920) == 0)
+        NetFlag10_A(&g_netSession, RawAt<signed char>(a, 0x19BC));
+    else if (RawAt<int>(a, 0x1920) == 0 && RawAt<int>(b, 0x1920) == 2)
+        NetFlag10_B(&g_netSession, RawAt<signed char>(b, 0x19BC));
+    return true;
+}
+
+// FUNCTION: 0x001986a0 ?Func_1986A0@CRaceProgress@@QAEXH@Z (NONMATCHING only the replay-medal block's registers: orig src=ECX v=EAX gold=ECX, ours src=EAX v=ECX gold=EAX (compares swapped); tried: local declaration orders of src/v/thresholds, no locals)
+// Ends the racer's race for `reason` (1 = finished, 2/3 = out). this=ESI, reason on the stack.
+void CRaceProgress::Func_1986A0(int reason)
+{
+    RawAt<int>(this, 8) = reason;
+    state = 3;
+    if (g_race.IsShowingReplay() && !g_64B30C)
+        ProgressReplayHook(this);
+    if (!finished && reason == 1 && RawAt<int>(RacerOf(this), 0x1920) == 0)
+        RawAt<bool>(this, 0xA2) = true;
+    if (g_race.IsShowingReplay() && !g_64B30C) {
+        CLapSource *src = g_735524;
+        int v = RawAt<int>(this, 0x98);
+        int bronze = (int)RawAt<float>(src, 0x3A8);
+        int silver = (int)RawAt<float>(src, 0x3A4);
+        int gold = (int)RawAt<float>(src, 0x3A0);
+        if (v >= gold)
+            RawAt<int>(this, 0x78) = 2;
+        else if (v >= silver)
+            RawAt<int>(this, 0x78) = 1;
+        else
+            RawAt<int>(this, 0x78) = (v >= bronze) ? 0 : 4;
+    }
+    if (reason == 2 || reason == 3) {
+        time = FLT_MAX;
+        if (RawAt<int>(this, 0x18) == 0)
+            RawAt<float>(this, 0x3C) = FLT_MAX;
+        if (!finished)
+            retired = true;
+    }
+}

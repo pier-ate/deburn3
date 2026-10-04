@@ -80,12 +80,16 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     *(volatile int *)((char *)result + 4) = 4;
 }
 
-// 0x1991F0: this=EAX, returns it (leaf, clobbers ECX/EDX/XMM).
-volatile int g_comboSink;
+// 0x1991F0: this=EAX, returns it (leaf; real body clobbers ECX/EDX/XMM0, keeps XMM1).
 CScoreCombo *ScoreComboReset(CScoreCombo *combo)
 {
-    combo->m_kind = 0;
-    g_comboSink = combo->m_count;
+    float *f = (float *)((char *)combo + 0x14);
+    for (int i = 0; i < 6; i++, f += 8) {
+        *(int *)(f + 1) = 0;
+        f[0] = -1.0f;
+        int *b = (int *)(f + 2);
+        b[0] = b[1] = b[2] = b[3] = b[4] = b[5] = 0xbf800000;
+    }
     return combo;
 }
 int g_tailgatePoints[8] = { 5, 10, 15, 20, 25, 30, 35, 40 };
@@ -106,6 +110,25 @@ int g_takedownPointMul = 10;
 int g_awardValueC = 15;
 int g_awardValueB = 10;
 PIN_FUNC(Func_197920);
+
+// ---- p107_score ----
+#include "app/racetask.h"
+CSnapSession *g_session;
+bool g_64B30C;
+int g_positionPoints[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+CLapSource *g_735524;
+// 0x198390: progress=EAX, clobbers like a call.
+void ProgressReplayHook(CRaceProgress *p)
+{
+    g_sinkS = (int)p;
+    g_fp();
+}
+void __stdcall ScorePositionAwards(CRaceProgress *p);
+void Func_197840(CRaceProgress *p);
+void ScoreWindowAwards(CRaceProgress *p);
+bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a);
+bool Func_197EA0(CRacer *a, CRacer *b);
+void *volatile harness_escape_p107[] = { &g_session, &g_64B30C, &g_735524, g_positionPoints };
 
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
@@ -148,6 +171,12 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 53) ScoreComboPostC((CScoreCombo *)((char *)a + 0x124));
     if (k == 54) Func_197920(&a->progress.opponent->progress, (int)b);
     if (k == 55) ProgressStartLap(&a->progress);
+    if (k == 60) ScorePositionAwards(&a->progress);
+    if (k == 61) Func_197840(&a->progress);
+    if (k == 62) ScoreWindowAwards(&a->progress);
+    if (k == 63 && RaceProgressAhead(&a->progress, &b->progress)) r += 6;
+    if (k == 64 && Func_197EA0(a, b)) r += 7;
+    if (k == 65) a->progress.Func_1986A0(slot);
     switch (k) {
     case 0: NetFlag10_A(&g_netSession, slot); break;
     case 1: NetFlag10_B(&g_netSession, slot); break;
