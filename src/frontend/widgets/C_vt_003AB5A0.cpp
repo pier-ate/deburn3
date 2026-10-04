@@ -25,6 +25,151 @@ static float kBarSlide = kPromptScale * 40.0f + g_promptPadX;
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 
+// Prompt layout boxes (.data 0x4077A0..0x4077CC): three {x, y} pairs for the first layout pass
+// and three for the retry when the rows overlap.
+float g_promptLayoutA[6] = { 64.0f, 112.0f, 513.0f, 241.0f, 320.0f, 240.0f };    // 0x004077A0
+float g_promptLayoutB[6] = { 64.0f, 80.0f, 513.0f, 321.0f, 320.0f, 240.0f };     // 0x004077B8
+
+// FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAEXHPBG00H_N@Z (NONMATCHING frame (and esp,-16), convention and control flow match; the game keeps this=EDI and g_feTextureId/style in ESI (we swap ESI/EDI), schedules the stores/constant loads differently, tail-merges the three D4700 arms differently and returns `mov al,1` (our decl is void); tried: tex local vs direct g_feTextureId, CVec2 temp vs float zero, CVec4 dead local for the frame)
+// Shows a button-prompt bar: allocates the two layout sprites, lays the rows out (a second time
+// with the other boxes when they overlap) and slides the overlay widget to fit the row count.
+void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
+                                   const unsigned short *button1, const unsigned short *button2,
+                                   int style, bool flag)
+{
+    CONV_STACK(prompt);
+    CONV_STACK(text);
+    CONV_STACK(button1);
+    CONV_STACK(button2);
+    CONV_STACK(style);
+    Raw<bool>(0x60) = flag;
+    m_active = true;
+    m_0B = false;
+    Raw<char>(0x94) = (char)prompt;
+    int tex = g_feTextureId;
+    Raw<CFeSpriteDef *>(0x80) = g_feTexDict.Alloc(m_layer, tex);
+    Raw<CFeSpriteDef *>(0x84) = g_feTexDict.Alloc(m_layer + 1, tex);
+    CVec4 aligned16;                    // dead: the original frame is `and esp,-16`
+    aligned16.v = _mm_setzero_ps();
+    CVec2 zero(0.0f, 0.0f);
+    Raw<CVec2>(0x68) = zero;
+    Raw<CFont *>(0x78) = g_font;
+    Raw<short>(0x7C) = -1;
+    Raw<short>(0x7E) = -1;
+    Raw<float>(0x74) = 1.0f;
+    Raw<float>(0x70) = 30.0f;
+    Raw<int>(0x20) = 0;
+    Raw<int>(0x24) = 0;
+    Raw<int>(0x28) = 0;
+    Raw<int>(0x2C) = 0;
+    Raw<int>(0x30) = 0;
+    Raw<int>(0x44) = 0;
+    Raw<bool>(0x95) = false;
+    LayoutPrompt(&g_promptLayoutA[0], &g_promptLayoutA[2], &g_promptLayoutA[4], text, button1,
+                 button2, style);
+    CFeSpriteDef *a = Raw<CFeSpriteDef *>(0x80);
+    CFeSpriteDef *b = Raw<CFeSpriteDef *>(0x84);
+    CFeSpriteDef *first = Raw<CFeSpriteDef *>(0x20);
+    bool overlap;
+    if (a->pos.y > b->pos.y)
+        overlap = true;
+    else if (first)
+        overlap = b->size.y + b->pos.y > first->pos.y;
+    else
+        overlap = b->size.y + b->pos.y > a->size.y + a->pos.y;
+    if (overlap) {
+        Raw<bool>(0x95) = true;
+        LayoutPrompt(&g_promptLayoutB[0], &g_promptLayoutB[2], &g_promptLayoutB[4], text, button1,
+                     button2, style);
+    }
+    int rows;
+    char mode = Raw<char>(0x94);
+    if (mode == 8)
+        rows = 3;
+    else if (g_promptButtons[mode].first == 15)
+        rows = 0;
+    else
+        rows = Raw<unsigned short>(0x0E);
+    if (!Raw<bool>(0x60)) {
+        C_vt_003AB5D0 &overlay = g_widgetMgr.m_w0D80;
+        CFeWidget *overlayBase = &overlay;
+        if (overlay.m_active) {
+            Raw<int>(0x88) = overlay.Raw<int>(0x10);
+            Raw<int>(0x8C) = overlay.Raw<int>(0x14);
+            Raw<int>(0x90) = overlay.Raw<int>(0x18);
+        } else {
+            Raw<int>(0x88) = 0;
+            Raw<int>(0x8C) = 0;
+            Raw<int>(0x90) = 0;
+        }
+        if (rows > 1) {
+            if (overlay.m_active)
+                overlayBase->Release();
+            overlay.Func_D4700(0x104, 0, 3);
+        } else if (rows == 1) {
+            if (overlay.m_active)
+                overlayBase->Release();
+            overlay.Func_D4700(4, 0, 0);
+        } else {
+            if (overlay.m_active)
+                overlayBase->Release();
+            overlay.Func_D4700(0, 0, 0);
+        }
+    }
+}
+
+// FUNCTION: 0x000ccc90 ?Func_CCC90@C_vt_003AB5A0@@QAEXXZ (NONMATCHING prologue and block layout match; the game keeps the null in EDI (ours EBX, hoisted so the m_active store uses bl), stores m_active as an immediate, tests the overlay byte with `mov al,[x]; test al,al` and tail-jumps direct to 0xD5AD0 while we emit a vcall/ebp save; tried: qualified C_vt_003AB5D0::Release(), bool local for the active test, layer+1 fix)
+// Release (vtable slot 1): frees the layout sprites and heap blocks, then re-opens the overlay
+// widget with the saved parameters (or releases it when they are all zero).
+void C_vt_003AB5A0::Func_CCC90()
+{
+    m_active = false;
+    g_feTexDict.Free(Raw<void *>(0x80), m_layer);
+    g_feTexDict.Free(Raw<void *>(0x84), m_layer + 1);
+    if (Raw<void *>(0x44)) {
+        g_feTexDict.Free(Raw<void *>(0x44), m_layer + 1);
+        Raw<void *>(0x44) = 0;
+    }
+    if (Raw<void *>(0x20)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x20), m_layer + 1);
+        Raw<void *>(0x20) = 0;
+    }
+    if (Raw<void *>(0x24)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x24), m_layer + 1);
+        Raw<void *>(0x24) = 0;
+    }
+    if (Raw<void *>(0x28)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x28), m_layer + 1);
+        Raw<void *>(0x28) = 0;
+    }
+    if (Raw<void *>(0x2C)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x2C), m_layer + 1);
+        Raw<void *>(0x2C) = 0;
+    }
+    if (Raw<void *>(0x30)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x30), m_layer + 1);
+        Raw<void *>(0x30) = 0;
+    }
+    Raw<void *>(0x80) = 0;
+    Raw<void *>(0x84) = 0;
+    if (!Raw<bool>(0x60) && g_feScreenPhase == 5) {
+        int a = Raw<int>(0x88);
+        int b = Raw<int>(0x8C);
+        int c = Raw<int>(0x90);
+        C_vt_003AB5D0 &overlay = g_widgetMgr.m_w0D80;
+        if (!(a | b) && c == 0) {
+            if (overlay.m_active)
+                overlay.C_vt_003AB5D0::Release();
+        } else {
+            CFeWidget *overlayBase = &overlay;
+            bool active = overlay.m_active;
+            if (active)
+                overlayBase->Release();
+            overlay.Func_D4700(a, b, c);
+        }
+    }
+}
+
 // FUNCTION: 0x000ccf00
 // Row `index`'s label: font text at (x, row y), 40 high and bold when flag, else 30.
 void C_vt_003AB5A0::PlaceLabel(int index, float x, bool flag)

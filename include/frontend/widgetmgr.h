@@ -353,6 +353,9 @@ public:
     // C_vt_003AB5A0.cpp (split correction: that TU ends at 0xCD350).
     int  Poll(char player, bool accept);
     void Func_CCC90();                  // 0xCCC90 (this ECX) (W4C: added; placeholder name)
+    void LayoutPrompt(const float *boxA, const float *boxB, const float *boxC,
+                      const unsigned short *text, const unsigned short *button1,
+                      const unsigned short *button2, int style);   // 0xCC080 (this=EDI, ret 0x1c; p40: added, not yet decompiled)
     // p20_fe: 0xCCF00 (this ECX, index EDX, x and flag on the stack, ret 8): lays out the label
     // of row `index` (flag = the bold, larger style).
     void PlaceLabel(int index, float x, bool flag);
@@ -399,6 +402,11 @@ class C_vt_003AB5D0 : public CFeWidget       // size <= 0xb8
 public:
     void Func_D4700(int a, int b, int c);                   // 0xD4700 (this on the stack, c in EDX)
     void Func_D5DA0(int a, int b, int c);                   // 0xD5DA0 (this=ESI, ret 0xC): Release if active, then Func_D4700
+    // p40 (not yet decompiled; stand-ins only): the prompt-hint helpers Func_D4700 calls.
+    void AddHint(int textId, int slot, float scale);        // 0xD3F30 (this=EBX, slot=EDI, scale=XMM1, ret 4)
+    void Func_D4180(int arg);                               // 0xD4180 (this=EDI, ret 4)
+    void Func_D45E0(int textId, bool flag);                 // 0xD45E0 (this=EBX, flag=CL, ret 4)
+    void Func_D4C80();                                      // 0xD4C80 (this=ECX, keeps ECX)
 private:
     char m_data[0xac];
 };

@@ -8,9 +8,10 @@
 #include "game/raceobj.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/align.h"
+#define FE_WIDGETMGR
 #include "frontend/widgets/widget_standins.h"
 
-extern "C" int __cdecl _purecall() { return 0; }
 CTextBank *g_textBank;
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
@@ -22,8 +23,67 @@ CTexture  *g_promptIconTex[4];
 static volatile float g_fsink[8];
 void *volatile g_esc5A0[] = { &g_feFade, g_feCameraTarget, &g_race, g_promptIconTex };
 
-void C_vt_003AB5A0::SetPromptTexts(int, const unsigned short *, const unsigned short *,
-                                   const unsigned short *, int, bool) { g_feSink[9] = 1; }
+int g_feScreenPhase;
+CFeHeapLayer *g_feHeapLayers;
+int           g_feNextLayer;
+CFeWidget    *g_feWidgets;
+int           g_feTextureId;
+CFeTexDict    g_feTexDict;
+void *volatile g_feEscape[] = { &g_feHeapLayers, &g_feNextLayer, &g_feWidgets };
+// 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4.
+void CFeTexDict::Free(void *mem, int layer)
+{
+    CONV_STACK_THIS();
+    g_feSink[8] = (int)mem;
+    g_feSink[9] = layer;
+    CFeBlock *block = (CFeBlock *)g_feSink[10];
+    CFeBlock *next = block->next;
+    block->next = next->prev;
+    next->prev = (CFeBlock *)m_layers;
+}
+// 0x1C6850 Alloc: this=ECX, layer=EAX, parent on the stack; holds an 8-aligned local.
+CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+{
+    ALIGN_NEED();
+    CFeBlockList *list = &m_layers[layer].blocks;
+    CFeBlock *b = list->heap->freeList;
+    if (b) {
+        list->heap->freeList = b->next;
+        if (b->next)
+            b->next->prev = 0;
+        b->next = list->used;
+        if (list->used)
+            list->used->prev = b;
+        list->used = b;
+    }
+    CFeSpriteDef *s = (CFeSpriteDef *)(b + 1);
+    *(int *)((char *)s + 0x38) = parent;
+    return s;
+}
+void *volatile g_escPhase[] = { &g_feScreenPhase, &g_feTextureId };
+// 0xCC080 C_vt_003AB5A0::LayoutPrompt: this=EDI (kept), seven stack arguments, ret 0x1c; calls out.
+void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const float *boxC,
+                                 const unsigned short *text, const unsigned short *button1,
+                                 const unsigned short *button2, int style)
+{
+    CONV_STACK(boxA); CONV_STACK(boxB); CONV_STACK(boxC); CONV_STACK(text);
+    CONV_STACK(button1); CONV_STACK(button2); CONV_STACK(style);
+    ALIGN_NEED();
+    g_feClob();
+    Raw<float>(0x40) = boxA[0] + boxB[0] + boxC[0];
+    Raw<int>(0x4C) = (int)text + (int)button1 + (int)button2 + style;
+    Raw<float>(0x50) = Raw<float>(0x54);
+}
+// 0xD4700 (this, a, b on the stack, c=EDX) and 0xD5AD0 (this=ECX): leaves of the overlay widget.
+void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+{
+    CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b);
+    ALIGN_NEED();
+    g_feSink[10] = a + b;
+    g_feSink[11] = c;
+}
+void C_vt_003AB5D0::Release() { ALIGN_NEED(); g_feSink[12] = 1; }
+void C_vt_003AB5D0::Slot0(int arg) { g_feSink[13] = arg; }
 void C_vt_003AB5A0::Slot0(int arg) { g_feSink[0] = arg; }
 void C_vt_003AB5A0::Release() { g_feSink[1] = 1; }
 
@@ -68,7 +128,11 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_feSink[7] = (int)spr; }
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[8] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 
+typedef void (C_vt_003AB5A0::*PFN_CCC90)();
+PIN_METHOD(C_vt_003AB5A0, Func_CCC90, PFN_CCC90);   // virtual slot 1 in the game: this=ECX
 C_vt_003AB5A0 g_w5A0;
+volatile int g_pi; volatile bool g_pflag;
+const unsigned short *volatile g_pText, *volatile g_pB1, *volatile g_pB2;
 
 __declspec(noinline) void RowCallerA(int i, float x)
 {
@@ -90,5 +154,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int i, float x, char player, b
 {
     RowCallerA(i, x);
     RowCallerB(i, x);
+    ALIGN_UNTRUSTED_CALL(g_w5A0.SetPromptTexts(g_pi, g_pText, g_pB1, g_pB2, g_pi, g_pflag));
+    ALIGN_UNTRUSTED_CALL(g_w5A0.Func_CCC90());
     return g_w5A0.Poll(player, accept);
 }

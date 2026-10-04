@@ -5,6 +5,10 @@
 #include "hud/hudwidget.h"
 #include "game/savegame.h"
 #include "core/conv.h"
+#include "frontend/screenmgr.h"
+#include "frontend/feheap.h"
+#include "frontend/fetext.h"
+#include <string.h>
 
 // FUNCTION: 0x00061e00 (NONMATCHING instruction scheduling only: orig stores m_dirty between the arg pushes and loads g_profile after it; tried: local profile before/after the store, direct g_profile reads, stdcall + CONV_STACK)
 // Applies a pending profile change (this = the request block in EBX).
@@ -169,4 +173,24 @@ int NextList5(CFrontEndRequest *req, bool plain, int cur)
                 return req->m_list5[i + 1];
     }
     return -1;      // one shared `return -1` (see ltcg-matching.md "Shared return tail")
+}
+
+// FUNCTION: 0x00063670 ?Reset@CFeFade@@
+// Resets the front-end object at 0x557880 (this=EAX): releases the current screen and every
+// active widget, then clears the transient string pool at +0x1F8 (CFeStringPool, m_next at +0x1800).
+void CFeFade::Reset()
+{
+    char *self = (char *)this;
+    CFeWidget *screen = *(CFeWidget **)(self + 0x1F0);
+    *(int *)(self + 0x1E4) = 6;
+    screen->Release();
+    CFeWidget *w = *(CFeWidget **)(self + 0x1D8);
+    *(CFeWidget **)(self + 0x1F0) = 0;
+    for (; w; w = w->m_next) {
+        if (w->m_active)
+            w->Release();
+    }
+    CFeStringPool *pool = (CFeStringPool *)(self + 0x1F8);
+    pool->m_next = pool->m_buf;
+    memset(pool->m_buf, 0, sizeof(pool->m_buf));
 }
