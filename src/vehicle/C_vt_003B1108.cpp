@@ -93,26 +93,28 @@ void Func_106630(CPlayerCar *car)
     car->m_E0 = Vec4Sub(car->m_E0, n * d);
 }
 
-// FUNCTION: 0x001066a0 (NONMATCHING m_B0 vector loaded last (xmm1) instead of first (xmm2), cross-product register naming; tried: early __m128/CVec4 base load, one-expression)
+// FUNCTION: 0x001066a0
 CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
 {
-    CVec4 pos = m_matrix->row[3];
-    CVec4 r = Vec4Sub(*p, pos);
-    CVec4 c = Vec4Cross(m_D0, r);
+    CVec4 pos = 3 [m_matrix->row];
     CVec4 out;
-    out.v = _mm_add_ps(c.v, *(const __m128 *)&m_B0);
+    CVec4 tmp0;
+    tmp0 = Vec4Cross(m_D0, Vec4Sub(*p, pos));
+    out.v = _mm_add_ps(tmp0.v, *(const __m128 *)& m_B0);
     return out;
 }
 
-// FUNCTION: 0x0010a8e0 (NONMATCHING list pointer/count held in regs differently (car lands in EDI/ESI swapped, count read once); original compares [list] in memory then reloads count; tried: cached count, nested ifs, local list, re-read)
+// FUNCTION: 0x0010a8e0
 bool AddContactTri(CMeshItem *item, CVtCar *car)
 {
     if (!g_contactLock) {
         if (car->m_contacts->count < 0x60) {
-            CContactList *list = car->m_contacts;
-            int n = list->count;
+            CMatrix *t;
+            CVtCar *tmp1 = car;
+            int n = tmp1->m_contacts->count;
             const CVec4 *src = (const CVec4 *)item;
-            CMatrix *t = &list->tris[n];
+            t = &(*tmp1->m_contacts).tris[n];
+            CVec4 *c0 = t->row;
             t->row[0] = src[2];
             t->row[1] = src[3];
             t->row[2] = src[4];
@@ -126,15 +128,16 @@ bool AddContactTri(CMeshItem *item, CVtCar *car)
     return false;
 }
 
-// FUNCTION: 0x0010a960 (NONMATCHING m_matrix load hoisted above the movss stores of m_B0..m_BC (5 lines); tried: pointer local, volatile, B stores first, float zero local, CVec4 B store)
+// FUNCTION: 0x0010a960
 void Func_10A960(CPlayerCar *car)
 {
     car->m_D0 = CVec4(_mm_setzero_ps());
     car->m_E0 = CVec4(_mm_setzero_ps());
-    car->m_B0 = 0.0f;
-    car->m_B4 = 0.0f;
+    car->m_B4 = car->m_B0 = 0.0f;
+    CPlayerCar *tmp0 = car;
     car->m_B8 = 0.0f;
-    car->m_BC = 0.0f;
+    CPlayerCar *tmp1 = tmp0;
+    tmp1->m_BC = 0.0f;
     car->m_C0 = car->m_matrix->row[2];
     car->ZeroForces();
 }

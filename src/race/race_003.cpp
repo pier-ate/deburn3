@@ -11,7 +11,7 @@ extern float         g_raceFrameTime;   // 0x004D53B0
 extern bool          g_camFlag1;        // 0x004D53BD
 extern bool          g_camFlag2;        // 0x004D53BE
 
-// FUNCTION: 0x00166f80  (NONMATCHING: identical code except the key count is kept in EAX instead of EDX in the scan loop setup; tried: guard shapes, active/else layout)
+// FUNCTION: 0x00166f80
 // Starts the track: positions it at the key for the current progress (this=EBX).
 void CFlowCamera::Start()
 {
@@ -29,7 +29,7 @@ void CFlowCamera::Start()
         else
             self->now = self->flow->m_c28;
         int i = 0;
-        if (time > 0) {
+        if (0 < time) {
             CCamKey *k = self->Keys();
             for (; i < time; i++, k++) {
                 if ((k->flags & 0x80000000) != 0x80000000 || k->time >= self->now)

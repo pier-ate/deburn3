@@ -12,16 +12,22 @@
 // The front-end state during which the split-screen HUD keeps drawing (the pause menu).
 const CgsID kStateRacePause = 0x94413EA3518C496Cui64;
 
-// FUNCTION: 0x00020930 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x00020930
 bool LoadTextBank(CTextBank *data, CTextBank **out)
 {
     *out = data;
-    int *count = (int *)((char *)data + 8);
-    data->strings = (const unsigned short **)((char *)data->strings + (int)data);
-    for (int i = 0; i < *count; i++) {
-        const unsigned short **s = &data->strings[i];
-        if (*s)
-            *s = (const unsigned short *)((char *)*s + (int)data);
+    data->strings = (const unsigned short * *)(((int) data) + (char *)data->strings);
+    {
+        int i = 0;
+        while (i < *((int *)((char *)data + 8))) {
+            const unsigned short **s = &data->strings[i];
+            if (*s) {
+                const unsigned short **tmp1 = s;
+                const unsigned short **tmp0 = tmp1;
+                *s = (const unsigned short *)(((char *)(char *)* tmp0) + (int)(data));
+            }
+            i++;
+        }
     }
     return true;
 }

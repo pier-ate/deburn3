@@ -377,10 +377,14 @@ void CLobbyClient::StartGame()
     LobbyApiSend(m_lobby, 'gsta', g_lobbyRecord, LobbyIgnoreCallback, this);
 }
 
-// FUNCTION: 0x001bb970 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x001bb970
 bool CLobbyClient::IsGameRanked()
 {
-    return (m_game->m_sysFlags >> 19) & 1;
+    if ((m_game->m_sysFlags >> 19) & 1) {
+        return true;
+    } else {
+        return false;
+    }
 }
 
 // FUNCTION: 0x001bb980
@@ -483,19 +487,18 @@ bool CLobbyClient::SetPresenceCallback(int a, int b)
     return true;
 }
 
-// FUNCTION: 0x001bbd20 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x001bbd20
 void CLobbyClient::QueryOnline(const char *persona, int a, int b)
 {
     if (m_lobby) {
         m_onlineArgs[0] = a;
-        m_onlineArgs[1] = b;
         char *record = g_lobbyRecord;
+        m_onlineArgs[1] = b;
         *record = 0;
         TagFieldSetString(record, LOBBY_RECORD_SIZE, "PERS", persona);
         LobbyApiSend(m_lobby, 'onln', g_lobbyRecord, LobbyOnlineCallback, this);
         m_busy = true;
-        m_aborted = false;
-        m_failed = false;
+        m_failed = m_aborted = false;
         m_resultReady = false;
         m_resultCount = 0;
     }
@@ -513,10 +516,13 @@ void *CLobbyClient::GetGameList()
     return m_gameList;
 }
 
-// FUNCTION: 0x001bc7d0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x001bc7d0
 bool CLobbyClient::IsGameOwner()
 {
-    return _stricmp(m_game->m_owner, m_userName) == 0;
+    if (_stricmp(m_game->m_owner, m_userName) == 0) {
+        return true;
+    }
+    return false;
 }
 
 // FUNCTION: 0x001bc7f0

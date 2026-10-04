@@ -29,13 +29,12 @@ void AIResetShared()
         g_ai3F72C0 = 0;
 }
 
-// FUNCTION: 0x0016aa50 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x0016aa50
 // Caller 0x1719EB (the planner set-up).
 bool CAIPlanner::InitSteering()
 {
     m_steerDir.v = _mm_setzero_ps();
-    m_780 = 0.0f;
-    m_steerDist = 0.0f;
+    m_steerDist = m_780 = 0.0f;
     m_788 = false;
     m_steering = true;
     m_aheadOfPlayer = 0;
@@ -44,7 +43,10 @@ bool CAIPlanner::InitSteering()
     m_798 = false;
     if (!Start175A10())
         return false;
-    return m_lanes.Init();
+    if (m_lanes.Init()) {
+        return true;
+    }
+    return false;
 }
 
 // FUNCTION: 0x0016adf0

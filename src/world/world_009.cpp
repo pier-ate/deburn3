@@ -10,11 +10,15 @@ inline CTrafficDriver *GetTrafficDriver(unsigned char index)
     return &g_trafficDrivers[index];
 }
 
-// FUNCTION: 0x0019dbf0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x0019dbf0
 void CTrafficAxle::Attach(const CTrafficDriver *driver)
 {
     const SScriptedLane *scripted = (const SScriptedLane *)driver->m_10c;
-    m_path = scripted ? scripted->path : driver->m_route->m_path;
+    if (scripted) {
+        m_path = scripted->path;
+    } else {
+        m_path = driver->m_route->m_path;
+    }
     m_driver = driver->m_index;
     m_pos.w = driver->m_120;
     m_points = GetTrafficPath(m_path)->curve.m_table->points;

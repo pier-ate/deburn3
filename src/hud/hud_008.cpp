@@ -9,20 +9,20 @@
 // 0x520D0: show a time (the widget on the stack, the time in XMM0; not decompiled).
 void __stdcall ShowRaceTime(CTimeWidget *w, float time);
 
-// FUNCTION: 0x00052620 ?FormatRaceTime@@YGXMPAG@Z (NONMATCHING the game converts t/60 to int twice (mins in ESI, no CSE; constant 1/60 held in a register) and we fold it to one; if/else zero branch matches; tried: nested casts, secs-first, temps, inline helper with out pointers, separate float temps)
+// FUNCTION: 0x00052620 ?FormatRaceTime@@YGXMPAG@Z
 void __stdcall FormatRaceTime(float time, UTF16 *dst)
 {
     char buf[32];
-    int  mins, secs, cs;
+    int mins, secs, cs;
     if (time == NO_TIME) {
-        mins = 0;
-        secs = 0;
+        secs = mins = 0;
         cs = 0;
     } else {
-        mins = (int)(time * (1.0f / 60.0f));
-        float rest = time - (float)(int)(time * (1.0f / 60.0f)) * 60.0f;
-        secs = (int)rest;
-        cs = (int)((rest - (float)secs) * 100.0f) % 100;
+        mins = (1.0f / 60.0f) * time;
+        float tmp2 = time;
+        float rest = time - ((int)(tmp2 * (1.0f / 60.0f)) * 60.0f);
+        secs = (int) rest;
+        cs = (int)((rest - (float) secs) * 100.0f) % 100;
     }
     _snprintf(buf, 31, "%02d:%02d:%02d", mins, secs, cs);
     Utf8ToUnicode(buf, dst, 32);
