@@ -27,11 +27,12 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness | 1,652 / 4,358 (frontend rerun after esc8) | 37.9% |
-| Bytes matching in the harness | 197,927 / 1,755,448 | 11.3% |
-| Functions attempted | 2,142 / 4,358 | 49.2% |
-| Attempted functions that match | 1,636 / 2,142 | 76.4% |
-| Annotated as matching but failing the harness (DRIFT) | 6 (3 symbol lookups in C_vt_003AC6F8; 3 in files being edited) | |
+| Functions matching in the harness (full run, 2026-10-04) | 1,692 / 4,358 | 38.8% |
+| Bytes matching in the harness | 207,857 / 1,755,448 | 11.8% |
+| Functions attempted | 2,215 / 4,358 | 50.8% |
+| Attempted functions that match | 1,692 / 2,215 | 76.4% |
+| Annotated as matching but failing the harness (DRIFT) | 3 (symbol lookups in C_vt_003AC6F8) | |
+| TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
 | Whole-program LTCG link (`tools/ltcgfull.py`) | 378 / 922 (stale; last run before wave 4) | |
@@ -43,7 +44,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 - **Sonnet batches (capped):** `p36_fe` (5, C_vt_003AC108/C_vt_003AC174/flow_014), `p37_fe` (6, C_vt_003AC094/C_vt_003AC0C0).
 - **Escalation esc11 (Opus, about 120-call cap):** the XMM register-choice cluster (31 notes).
-- **Full progress run with build-failure detection,** to find any other TU that silently fails to build.
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
@@ -166,6 +166,9 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
 - **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
+- **Full run with build-failure detection: 1,692 / 4,358 (38.8%), bytes 207,857 / 1,755,448 (11.8%).**
+  - One TU failed to build: physics_003, a real regression found by bisecting. Wave 4 (3dbdaab) gave src/render/shadow.cpp new callees, but physics_003's harness compiles shadow.cpp in without them, so it was silently 0/0 from then on. It's fixed (stand-ins added) and back to 3/3.
+  - Three DRIFT lines were a timing artifact of applying permuter matches during the run; all three TUs are clean.
 - **11 permuter matches applied** (batch 6, regression-checked, 0 restored): race_001 +2, fx_001 +2 (now 10/10), awarddebug, valuedb_001, sparks, filedevice, gamedata, hud_001, ai_004. 13 more were already applied, by agents or earlier. `--apply-matches --skip <tu>` leaves TUs that batches are editing alone.
 - **Batch p34_veh (Sonnet, capped, leftovers in started TUs): 1/6.** surfaces is 7/7. Leftovers keep yielding poorly, so they go to the permuter.
 - **Silent build failures found and fixed (2026-10-04).** The frontend rerun showed 7 TUs at 0/0 with no ERROR, because harness.py exits 1 both for "differs" and for a failed build.
