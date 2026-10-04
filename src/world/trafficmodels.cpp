@@ -127,13 +127,13 @@ bool CTrafficWorld::TestEdgeBit(int side, unsigned short index)
     return (bits & (unsigned char)(1 << bit)) != 0;
 }
 
-// FUNCTION: 0x001a3970 (NONMATCHING caller regs: the 0x111680 stand-in cannot take car in EBX and mgr in EAX only; the rest of the body matches)
+// FUNCTION: 0x001a3970
 void CTrafficWorld::ReleaseCar(CTrafficDriver *car, bool restart)
 {
-    if (g_trafficFrozen2 == 0)
-        QueuePending(car);
-    else
+    if (g_trafficFrozen2)
         QueueRemoved(car);
+    else
+        QueuePending(car);
     if ((!(car->m_174 & 4) || car->m_type == 8) && !(car->m_174 & 2) && restart)
         RestartDriver(&g_driverMgr, car);
     car->m_10c = 0;

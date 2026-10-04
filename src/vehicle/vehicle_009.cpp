@@ -29,7 +29,7 @@ enum
     kLightAlt       = 0x18
 };
 
-// FUNCTION: 0x0018bf70  (NONMATCHING: this lands in EBX instead of ESI and the replay flag is spilled; CModelFx1 stand-in (this=EBX) not reproduced)
+// FUNCTION: 0x0018bf70  (NONMATCHING: this lands in EBX instead of ESI and the replay flag is spilled. esc15: the Fx stand-ins were being inlined (now noinline); CModelFx1 (0x17CBB0, this=EBX direct) still gets this re-homed on the stack, because this function holds CVec4 locals: a 16-class caller re-homes its callees' EBX parameters (research/phase4/conventions/e43_ebxaligned.cpp), and the game's exception here is unexplained)
 // Sets the colours of the brake, rear and indicator lights for the given player's car and
 // updates the model's effects.
 void CVehicleModelSet::UpdateLights(int player)

@@ -39,7 +39,7 @@ extern char g_64ACE8[];                 // 0x0064ACE8 (placeholder; passed to 0x
 extern char g_463C78[];                 // 0x00463C78 (placeholder; passed to 0x61FC0)
 struct CSlotCar;
 // 0x0010DCA0 (two zero ints in ESI/EDI, three stack arguments, ret 0xC; src/vehicle/crashprops.cpp).
-void __stdcall Func_10DCA0(int zeroA, int zeroB, void *table, CSlotCar *car, int slot);
+void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA);   // zeroA=ESI, zeroB=EDI
 // 0x00061FC0 (one stack argument, ret 4; src/frontend/loadscreen.cpp).
 void __stdcall Func_61FC0(const void *request);
 extern bool g_752D81;                   // 0x00752D81 (cleared by the 0x3A9170 mode start)

@@ -26,17 +26,22 @@ CSnapSession *g_session;                // 0x004D5370
 static void (*volatile g_fp)();
 static int g_sink, g_sink2;
 // 0x10DD20 (this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack, ret 8).
+// esc15 recipe: zeroA/slot used first (declaration order -> EAX, ECX); `this` used twice after a call and
+// never inside the loop, whose two locals take ESI/EDI, so `this` gets EBX directly. The caller chain must not
+// hold a CVec4 (a 16-class caller re-homes EBX parameters on the stack: e43_ebxaligned.cpp).
+static int g_rdArr[8];
+static volatile int g_rdN;
 void CSlotCar::Func_10DD20(int zeroA, int slot, void *table, int zeroB)
 {
     CONV_STACK(table); CONV_STACK(zeroB);
     g_sink = zeroA;
     g_sink2 = slot;
-    __asm xor esi, esi
-    __asm xor edi, edi
     g_fp();
-    g_sink = (int)this + zeroB;
-    g_fp();
-    g_sink2 = (int)this + (int)table;
+    g_sink = *(int *)this;
+    int *p = g_rdArr;
+    for (int n = g_rdN; n; n--, p++) { g_fp(); *p = n; }
+    g_sink = ((int *)this)[1] + zeroB;
+    g_sink2 = ((int *)this)[2] + (int)table;
 }
 int g_zeroA, g_zeroB;
 CSlotCar *volatile g_car;
@@ -44,12 +49,18 @@ static CVec4 g_vecOut;
 static CCrashState g_stateOut;
 void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage, &g_carMgr, &g_race, g_modeA, &g_session };
 
-extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords *recs, int idx, unsigned char b)
+// The CVec4 temporaries live in their own helper so HarnessEntry stays unaligned (R7d / e43).
+static __declspec(noinline) void VecCalls(CCrashProp *p, CCrashRecords *recs, int idx)
 {
     CVec4 v = p->GetVec();
     g_vecOut = v;
     p->m_state.CopyTo(&g_stateOut);
+}
+
+extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords *recs, int idx, unsigned char b)
+{
+    VecCalls(p, recs, idx);
+    Func_10DCA0(recs, g_car, idx, g_zeroB, g_zeroA);
     g_netSession.Func_10C5B0(b);
     ClearRecordSpeed(idx, recs);
-    Func_10DCA0(g_zeroA, g_zeroB, recs, g_car, idx);
 }

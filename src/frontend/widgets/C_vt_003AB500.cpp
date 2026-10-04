@@ -116,7 +116,7 @@ void C_vt_003AB500::CentreItemY(int index, float y)
     }
 }
 
-// FUNCTION: 0x000e6c40 ?Func_E6C40@C_vt_003AB500@@QAEXHHPAUCFeSpriteDef@@H@Z (NONMATCHING body and switch shape match; the stand-ins for 0xE3F20/0xE41A0/0xE4340 can't reproduce this=EDX/index=ECX/spr=EBX, so the call set-up and the 4-byte pad differ)
+// FUNCTION: 0x000e6c40 ?Func_E6C40@C_vt_003AB500@@QAEXHHPAUCFeSpriteDef@@H@Z (NONMATCHING body and switch shape match; callee stand-ins wrong. esc15: the game's conventions are 0xE3F20 this=EDI/index=EDX, 0xE41A0 this=EDX/index=ECX/scale=XMM2, 0xE4340 this=EDX/index=ECX/spr=EBX/scale=XMM2, and this function takes this=ECX, type=EAX, index=ESI, spr=EBX; the harness stand-ins are currently inlined into it (they need __declspec(noinline)), and with noinline plus a first-use g_stubFast(index,this) they went to the stack: still open)
 void C_vt_003AB500::Func_E6C40(int type, int index, CFeSpriteDef *spr, int textIndex)
 {
     int a;

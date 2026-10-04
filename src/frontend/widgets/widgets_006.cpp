@@ -47,7 +47,7 @@ bool C_vt_003AB4D0::IsSelectedLocked()
     }
 }
 
-// FUNCTION: 0x000e2880  (NONMATCHING: frame, stores and blocks line up; register homes differ (this EDI / root ESI swapped, list on the stack) because the 0x1C19A0 SetImage stand-in takes pivot in ESI, not EDI, so SetupArrow's `which` can't stay in ESI)
+// FUNCTION: 0x000e2880  (NONMATCHING: frame, stores and blocks line up; the SetImage stand-in convention is now right (esc15 check); left: the game passes `list` in EAX, this build loads it from the stack ([ebp+0xc]), probably the R7d caller-context effect)
 // Sets the scroll bar up beside a list: two arrow sprites and a thumb sized to one entry (at
 // least 10 pixels high).
 bool C_vt_003AB5D8::Init(const CFeListPos *list, const CVec2 *pivot, const CVec2 *anchor,
@@ -82,7 +82,7 @@ bool C_vt_003AB5D8::Init(const CFeListPos *list, const CVec2 *pivot, const CVec2
     return true;
 }
 
-// FUNCTION: 0x000e2a60  (NONMATCHING: `which` arrives in EAX and is copied to ESI; the game passes it in ESI. Same SetImage stand-in limitation as 0xE2880)
+// FUNCTION: 0x000e2a60  (NONMATCHING: conventions now right (esc15 check: `which` arrives in ESI, SetImage via fe_setimage.h takes size=ECX/pivot=EDI/uv1=EDX as in the game); left: the arrow's pos/size stores are scheduled differently (y kept in XMM0, the size constant in XMM1))
 // An arrow at the top (0) or bottom (1), lit while the list is at that end.
 void C_vt_003AB5D8::SetupArrow(int which)
 {

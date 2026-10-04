@@ -1,7 +1,8 @@
 // CPackedTexture fix-up and size, config/tu_split.csv tu 555.
 #include "cg1/packedtexture.h"
 
-// FUNCTION: 0x001c8e20  (NONMATCHING: register swap only; the game keeps the slot pointer in ESI and the surface in EDX, the harness the reverse. this=ECX needs the harness pin)
+// FUNCTION: 0x001c8e20
+// (esc15: matches with the real d3d8ltcg.lib linked into the harness; its D3DResource_Register inlines as in the game)
 void CPackedTexture::Fixup()
 {
     Register(this);

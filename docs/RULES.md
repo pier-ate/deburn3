@@ -58,7 +58,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 2. Pin every stack param (`CONV_STACK`) and stack `this` (`CONV_STACK_THIS`), all of them, or another build moves them back. For thiscall with stack args pin only the args, not `this`.
 3. Scratch params: use them first, before any call, in declaration order. ECX: use as shift count (`g_s = x << (int)this`) or busy ECX at entry (`g_x <<= g_sh`). EDX: 2nd arg of a pinned `__fastcall` sink.
 4. Callee-saved params: use >= 2 times after an opaque call, only load/store through them (`a + b` writes the register). ESI = last-declared.
-5. `this` in EDI: give a later param or a local more uses (it takes ESI). `this` in EBX: two longer-lived locals/loops first (they take ESI/EDI), or clobber ESI/EDI with inline `__asm xor`.
+5. `this` in EDI: give a later param or a local more uses (it takes ESI). `this` in EBX direct (esc15, e42): use it after an opaque call and twice after a loop but **never inside the loop**; the loop has two int locals (`int *p=g_arr; for (int n=g_n; n; n--, p++) { g_fp(); *p = n; }`, no byte store: that wants BL). Fails when any caller up the chain holds a CVec4/`__m128` (16-class re-homes EBX params on the stack, e43): move those into a noinline helper. (`__asm xor esi/edi` does not work: asm sends params to the stack.)
 6. Clobbers: if the original calls anything, call `static void (*volatile g_fp)(); g_fp();` (clobbers EAX/ECX/EDX/XMM). If the original is a leaf, write a leaf with the same shape.
 7. Distinct bodies: ICF folds identical stand-ins ("addresses map inconsistently"); give each its own global.
 8. Non-LTCG library stubs (CRT/XAPI/RW/EA): store every pointer arg to a `const void *volatile` global, write out-buffers, clobber via g_fp. Otherwise LTCG packs the caller's stack buffers or keeps values live.
@@ -69,6 +69,9 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 13. A stand-in's internal shape can decide the caller's homes: when a convention/clobber stays wrong, use the real callee body.
 14. Float param in XMMn: `g_a = f; XmmBusy<n>(); g_b = f;` then `g_fp()` (harness/common/xmmparam.h; static helper, no asm in the stand-in itself; R8). ctxpack prints the XMM of each callee. Callee-pop with EDX + stack args and ECX unread (0x175570): pinned `__fastcall` with a dummy first param (PIN_FUNC).
 15. Stack-arg order from the pushes: last pushed = first stack param (0x162F60 is Emit(ctl=ESI, s, pos), not (ctl, pos, s)).
+16. this=EDX/index=ECX: first statement `FSink(index, (int)this)` with an address-taken `__fastcall FSink` (e42 C1). EAX for a non-first param: `CONV_STACK` the earlier ones, then use it first (e42 D2).
+17. CIL libraries (d3d8ltcg, xgraphicsltcg): no stand-ins; link the real lib: `// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xmv.lib xboxkrnl.lib /FORCE:UNRESOLVED` in the driver (esc15: 0x1C8DA0, 0x1C9200, 0x1C8E20 match). Stand-ins the game calls out of line need `__declspec(noinline)` (0x17CBB0's was being inlined).
+18. Register params may sit anywhere in the declaration (only stack params' order is fixed by the pushes); reorder them to fix swapped ESI/EDI/EBP homes (R3 reverse order; 0x10DCA0 `(table, car, slot, zeroB, zeroA)`).
 
 ## Aliasing and escape (most common hidden cause)
 - Globals whose address the game takes (anything inside g_race/g_netSession/g_widgetMgr, anything reached by `&`) must be address-taken in the driver: `void *volatile harness_escape[] = {&g_x, ...};`. Otherwise LTCG hoists loads above `this->` stores, sinks stores, folds never-written globals.

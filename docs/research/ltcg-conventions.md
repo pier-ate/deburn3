@@ -494,12 +494,24 @@ Write the stand-in in this order, then check with `convprobe match ... --target 
 | stack args, no `ret`, caller doesn't pop (0x214B0) | `__declspec(noreturn)` declaration; pins; `for (;;) g_fp();` |
 | only `push`ed args, `ret N`, no `this` (0x61FC0) | `__stdcall` or a member with unused `this`; pins |
 | all standard (`push`, `this`=ECX) | `PIN_FUNC` / `PIN_METHOD` (address taken), plus an opaque call |
+| lone `this` (or any pointer) in **EBX** direct (0x17CBB0, 0x111680, 0x10DD20) | use it once after an opaque call and twice after a loop, **never inside the loop**; the loop holds two int locals (pointer + counter, `*p = n`, not a byte store) that take ESI/EDI. e42 A5/A6/E2. Only from a caller chain with **no 16-class object** (CVec4/`__m128`, even dead): such a caller re-homes the EBX parameter on the stack (e43 P0-P8); 8-class (double/CVec2) is harmless. Matched 0x1A3970, 0x10DCA0 |
+| EBX `this` + EAX + ECX + stack (0x10DD20) | the EBX recipe, plus the scratch parameters used first in declaration order and the stack ones pinned. 0x10DCA0 MATCH |
+| parameter in **ESI** direct | lone parameter used twice after an opaque call, ESI never written (e26 L6, e42 B1) |
+| parameter in **EDI** direct | as ESI, plus one loop local that takes ESI (e42 B2), or a later-declared long-lived parameter that takes ESI (e42 B3) |
+| `this`=**EDX**, index=ECX (0xE41A0/0xE4340) | first statement `FSink(index, (int)this)` where `FSink` is an address-taken `__fastcall` (e42 C1/C2). If both are used again later they move to ESI/EDI and are copied (e42 C3) |
+| **EAX** for a non-first parameter | pin the earlier ones (`CONV_STACK`) or give them their own register by first use; then the parameter used first gets EAX (e42 D2). A shift count or fastcall-ECX first use alone is **not** enough: the next parameter went to the stack (e42 D1/D3) |
+| CIL library callees (d3d8ltcg, xgraphicsltcg) | no stand-in: link the real library. `// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xmv.lib xboxkrnl.lib /FORCE:UNRESOLVED` in the driver (the FORCE covers XMemAlloc/XMemFree/sprintf/_vsnprintf). 0x1C8DA0, 0x1C9200, 0x1C8E20 MATCH (esc15) |
 
 ### Target recipes (the body must match)
 
 - If the convention differs but the body is identical, the original memory-homed a parameter. Add
   `CONV_STACK(p)` (or `CONV_STACK_THIS()`): it emits no code. In the original this was probably debug
   code or a macro that takes the address, which the compiler sees even after the code is removed.
+- **Swapped callee-saved homes between a register and a stack parameter** (the "tie" below): the register
+  parameters' position in the declaration is free (only the stack ones' relative order is fixed by the callers'
+  pushes), and R3's reverse-declaration order decides the homes. 0x10DCA0 (esc15): `(zeroA, zeroB, table, car,
+  slot)` gave table=ESI and zeroA on the stack; `(table, car, slot, zeroB, zeroA)` gives zeroA=ESI, zeroB=EDI,
+  table loaded from the stack into EBP, as in the game: MATCH (with `CONV_STACK(car)`).
 - If the convention differs *and* registers inside the body differ, fix the body first.
   `Utf8ToUnicode`, `IntToWStr`'s `dst` and `CLoadQueue::Cancel` all differ in internal allocation too,
   and the entry follows the allocation.
@@ -605,8 +617,17 @@ is a body or allocation difference, not an unexplained convention.
 - **0x1633F0 KeyUpdate** (esc1): in the game `arg` is loaded from the stack into EBX and the local
   `idx` still gets a fresh slot (`push ecx`). In the harness `arg` arrives directly in EBX; with aligned
   callers (as in the game) it moves to the stack but `idx` is packed into its slot. Not resolved.
-- `d3d8ltcg.lib` callees take the resource in ECX in the game. The real library is CIL and takes part
-  in LTCG, so linking it into the harness, instead of stand-ins, should reproduce this. Untested.
+- ~~`d3d8ltcg.lib` callees take the resource in ECX in the game; linking the real library should reproduce
+  this.~~ **Confirmed (esc15):** with `// HARNESS-LINK: d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED` the harness
+  passes the resource in ECX (0x351B50/0x34C970) and 0x34FA80 takes its parent in EDI, as in the game. Unfixup
+  0x1C8DA0, CMovieFrame::Create 0x1C9200 and Fixup 0x1C8E20 match; CXmvMovie::Open 0x1C92C0 now gets `this` in
+  EDI like the game. Linking the real xmv.lib (plain code) also beats the stand-ins (Update keeps its MATCH).
+- **16-class callers re-home EBX parameters (esc15, e43_ebxaligned.cpp).** A callee whose parameter would
+  arrive directly in EBX gets it on the stack instead (`push ebx; mov ebx,[esp+N]`, one more `ret` slot) when its
+  caller holds a 16-byte-aligned object (`__m128`/CVec4, live or dead), whether or not the callee is NEED, has its
+  own `and esp,-16`, or is called in a loop (P0-P8). ESI/EDI parameters are not affected (P4), and an 8-class
+  caller (double) leaves EBX alone. Yet the game has 0x18BF70 (16-class, CVec4 colour locals) calling 0x17CBB0
+  with `this` in EBX directly: the full condition is still open.
 
 ## Experiments index (`research/phase4/conventions/`)
 
@@ -632,3 +653,5 @@ is a body or allocation difference, not an unexplained convention.
 | e38_xmmposition, e40_xmmforward | R8: a float after 8+ stack dwords stays on the stack; forwarded floats |
 | e39_inlineclobber | R8: an out-of-line `inline` (COMDAT) callee gets the standard clobber set |
 | e41_xmmasm | R8: live inline asm in a function sends its parameters to the stack; dead asm doesn't |
+| e42_forcereg (esc15) | Forcing a stand-in parameter into EBX / ESI / EDI / EDX / EAX (recipes table) |
+| e43_ebxaligned (esc15) | A 16-class caller (CVec4/`__m128`, even dead) re-homes its callees' EBX parameters on the stack; 8-class does not |

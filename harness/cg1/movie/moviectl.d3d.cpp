@@ -1,3 +1,6 @@
+// esc15: superseded. The driver now links the real d3d8ltcg.lib, xgraphicsltcg.lib (CIL, they join LTCG) and
+// xmv.lib (see the HARNESS-LINK line in moviectl.drv.cpp); these stand-ins are kept for reference only.
+#if 0
 // Stand-ins for the xgraphicsltcg/d3d8ltcg code that moviectl's CMovieFrame::Create inlines, and the
 // XMV library (non-LTCG, stdcall).
 #include <xtl.h>
@@ -86,3 +89,5 @@ HRESULT __stdcall XMVDecoder_GetNextFrame(XMVDecoder *dec, IDirect3DSurface8 *s,
 PIN_FUNC(XMVDecoder_CreateDecoderForFile);
 PIN_FUNC(XMVDecoder_GetVideoDescriptor);
 PIN_FUNC(XMVDecoder_GetNextFrame);
+
+#endif

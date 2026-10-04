@@ -1,6 +1,8 @@
 // Harness driver for src/cg1/movie/movie_004.cpp.
 #include <string.h>
-#include "cg1/movie/d3dstub.h"
+// esc15: the real d3d8ltcg.lib instead of d3dstub.h (CIL, joins LTCG).
+// HARNESS-LINK: d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+#include "cg1/packedtexture.h"
 #include "common/pin.h"
 
 // The game passes `this` in ECX at all 9 call sites; pinning reproduces that register choice.

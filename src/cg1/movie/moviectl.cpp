@@ -4,7 +4,7 @@
 #include <xgraphics.h>
 #include "core/maths.h"
 
-// FUNCTION: 0x001c9200  (NONMATCHING: this in ESI instead of EDI: the d3d8ltcg surface helper 0x34FA80 takes its parent in EDI (and reads EBX), which the stand-in doesn't reproduce)
+// FUNCTION: 0x001c9200
 // Sets up a linear texture header in place over the next 128-byte aligned block of the heap and
 // takes its level-0 surface.
 bool CMovieFrame::Create(SMovieHeap *heap, UINT width, UINT height)
@@ -29,7 +29,7 @@ bool CMovieFrame::Create(SMovieHeap *heap, UINT width, UINT height)
     return true;
 }
 
-// FUNCTION: 0x001c92c0  (NONMATCHING: register allocation (the game takes this in EDI directly and keeps 2 in EBX for the flag test and the frame loop))
+// FUNCTION: 0x001c92c0  (NONMATCHING: register allocation: with the real XDK libs linked (esc15) this now arrives in EDI as in the game; left: the game keeps 2 in EBX for the flag test and the frame loop)
 // One step of opening `file`; true once the movie has shown its first frame (or failed).
 bool CXmvMovie::Open(SMovieHeap *heap, DWORD flags, float frameTime, const char *file)
 {

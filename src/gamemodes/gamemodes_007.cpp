@@ -448,7 +448,7 @@ void C_vt_003A99A8::OnV29(CRacer *racer)
     Func_25CC0(racer, 0);
     int slot = racer->progress.slot;
     CSlotCar *car = g_slotCars[slot].car;
-    Func_10DCA0(0, 0, &g_64ACE8, car, slot);
+    Func_10DCA0(&g_64ACE8, car, slot, 0, 0);
     car->Func_125100(10, 0.3f, RawField<char *>(car, 0x204) + 0x10);
     RawField<unsigned char>(RawField<void *>(car, 0xCC4), 0x1015) |= 0x18;
 }
@@ -766,7 +766,7 @@ void C_vt_003A9D50::Func_24F10(CRacer *racer)
     int slot = racer->progress.slot;
     CSlotCar *car = g_slotCars[slot].car;
     if (!*((char *)racer + 0x18FA)) {
-        Func_10DCA0(0, 0, g_64ACE8, car, slot);
+        Func_10DCA0(g_64ACE8, car, slot, 0, 0);
         car->Func_125100(10, 0.4f, *(char **)((char *)car + 0x204) + 0x10);
         *(unsigned char *)(*(char **)((char *)car + 0xCC4) + 0x1015) |= 0x18;
     }

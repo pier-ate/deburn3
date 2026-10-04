@@ -186,7 +186,7 @@ void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
     g_sink += (int)other;
 }
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
-void __stdcall Func_10DCA0(int zeroA, int zeroB, void *table, CSlotCar *car, int slot)
+void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_fp();

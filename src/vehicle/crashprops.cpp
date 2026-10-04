@@ -9,6 +9,7 @@
 #include "game/raceobj.h"
 #include "app/racetask.h"
 #include "vehicle/netsnapshot.h"
+#include "core/conv.h"
 
 void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 extern CEntityTable g_carMgr;                                   // 0x0064B310
@@ -48,9 +49,10 @@ struct CSessionMode
     virtual bool IsReplayLike();        // slot 40 (+0xA0)
 };
 
-// FUNCTION: 0x0010dca0 (NONMATCHING not verified: stand-in for callee 0x10DD20 (this=EBX, EAX, ECX, 2 stack) kept `this` on the stack in the harness, so call setup differs; tried: asm xor esi/edi, two long-lived locals, this used before/after calls)
-void __stdcall Func_10DCA0(int zeroA, int zeroB, void *table, CSlotCar *car, int slot)
+// FUNCTION: 0x0010dca0
+void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {
+    CONV_STACK(car);    // the game loads car from the stack (memory-homed; no code)
     CSessionMode *mode = *(CSessionMode **)((char *)g_session + 0x1B8);
     if (!mode->IsReplayLike()) {
         if (g_session) {

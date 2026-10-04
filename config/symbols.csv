@@ -2767,3 +2767,4 @@ address,name,kind,convention,confidence,source,notes
 0x0012B280,CPartEffects::FlashPart,function,custom(esi=this;eax=car;ret 0xc),medium,p47_hot,NONMATCHING this in ECX
 0x000ED140,C_vt_003AB4A8::Func_ED140,function,thiscall,high,p47_hot,also Release slot 1
 0x0006AAC0,CFlowState3AC150::Enter0,function,custom(edi=this),medium,p47_hot,NONMATCHING
+0x00111680,RestartDriver,function,custom(mgr=EAX car=EBX),low,esc15,"traffic driver restart (stand-in in harness/world/trafficmodels.drv.cpp)"

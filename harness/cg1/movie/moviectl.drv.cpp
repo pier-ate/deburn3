@@ -1,4 +1,7 @@
 // Harness driver for src/cg1/movie/moviectl.cpp.
+// The real XDK libraries instead of stand-ins (esc15): d3d8ltcg/xgraphicsltcg are CIL and join LTCG, so their
+// custom conventions (0x34FA80 parent in EDI) come out as in the game; xmv.lib is plain code.
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xmv.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include "cg1/xmvmovie.h"
 #include "core/maths.h"
 

@@ -14,7 +14,20 @@ void CTrafficCar::GetFrame(float t, CTrafficFrame *out) { g_sink = (int)t + (int
 
 char g_trafficFrozen2;
 char g_driverMgr[0x100];
-void RestartDriver(void *mgr, CTrafficDriver *car) { g_fp(); g_sink = (int)mgr + (int)car; g_fp(); g_sink += (int)car; }
+// 0x111680: mgr=EAX, car=EBX direct (esc15 recipe: car used twice after a call, never inside the loop; the
+// loop's two locals take ESI/EDI, leaving EBX for car).
+static int g_rdArr[8];
+static volatile int g_rdN;
+void RestartDriver(void *mgr, CTrafficDriver *car)
+{
+    g_sink = *(int *)mgr;
+    g_fp();
+    g_sink = *(int *)car;
+    int *p = g_rdArr;
+    for (int n = g_rdN; n; n--, p++) { g_fp(); *p = n; }
+    g_sink = ((int *)car)[2];
+    g_sink = ((int *)car)[3];
+}
 unsigned char g_trafficFrozenFlag;
 extern const float kTrafficFixedStep;
 const float kTrafficFixedStep = 0.5f;

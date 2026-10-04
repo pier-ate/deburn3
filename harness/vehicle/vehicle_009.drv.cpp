@@ -23,28 +23,29 @@ typedef void (CModelLight::*PFN_SetColour)(int, const CVec4 *);
 PIN_METHOD(CModelLight, SetColour, PFN_SetColour);
 
 static volatile int g_cnt;
-// 0x17CBB0: this=EBX, player on the stack, ret 4 (loops keep ESI/EDI busy).
+// 0x17CBB0: this=EBX direct, player on the stack, ret 4. esc15 recipe: `this` used twice after a call but never
+// inside the loop, whose two locals (pointer, counter) take ESI/EDI; noinline (the game calls it).
 static char *volatile g_ptr;
-void CModelFx1::Update(int player)
+static CVec4 *volatile g_keep;
+__declspec(noinline) void CModelFx1::Update(int player)
 {
     CONV_STACK(player);
-    if (pad[8])
-        return;
-    if (!*(int *)pad)
-        return;
+    CVec4 keep;                 // the game's 0x17CBB0 has an aligned frame (and esp,-16) too
+    g_keep = &keep;
+    g_fp();
+    g_sink = pad[8];
     char *p = g_ptr;
-    for (int n = 6; n; n--) {
+    for (int n = g_cnt; n; n--) {
         g_fp();
-        g_ptr = p;
+        *(int *)p = n;
         p += 0x20;
     }
     g_sink = pad[1];
-    g_fp();
     g_sink = pad[2] + player;
 }
 
 // 0x17D1F0: this=EDI, arg on the stack, ret 4.
-void CModelFx2::Update(int arg)
+__declspec(noinline) void CModelFx2::Update(int arg)
 {
     CONV_STACK(arg);
     for (int i = g_cnt; i; i--)
