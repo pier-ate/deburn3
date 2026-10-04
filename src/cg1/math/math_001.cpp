@@ -1,6 +1,7 @@
 // Math library 2 (SSE geometry), config/tu_split.csv tu 521 (0x1AF980-0x1B2B90). Only the small
 // functions are decompiled so far.
 #include "cg1/math_001.h"
+#include "cg1/spheretree.h"
 #include "core/conv.h"
 
 // FUNCTION: 0x001b02b0
@@ -158,4 +159,18 @@ __declspec(naked) int FrustumTest(void *frustum, const void *corners)
         pop ebp
         ret
     }
+}
+
+// FUNCTION: 0x001b0650 (NONMATCHING with the declared (outer, inner) order LTCG puts outer in ECX and inner in EAX (the original: outer=EAX); declaring (inner, outer) fixes the registers and leaves only the sum's operand order (original loads [ecx+0xc] then adds [eax+0xc]); tried: first-use outerW local, swapped decl, sum operand orders, !(d>x) compare forms, subtract-in-block)
+int SphereClassify(const CVec4 &outer, const CVec4 &inner)
+{
+    CVec4 d = Vec4Sub(inner, outer);
+    float distSq = LengthSq(d);
+    float sum = inner.w + outer.w;
+    if (distSq > sum * sum)
+        return 0;
+    float diff = outer.w - inner.w;
+    if (diff < 0.0f || !(diff * diff > distSq))
+        return 1;
+    return 2;
 }

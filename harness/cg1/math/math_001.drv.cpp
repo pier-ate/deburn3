@@ -1,5 +1,6 @@
 // Harness driver for src/cg1/math/math_001.cpp.
 #include "cg1/math_001.h"
+#include "cg1/spheretree.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"
@@ -43,5 +44,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 2: hdr->Fixup(); break;
     case 3: g_sink = ClipTriangleToBox(tri, out, aabb); break;
     case 4: g_sink = FrustumTest(out, tri); break;
+    case 5: g_sink = SphereClassify(out[0], out[1]); break;
     }
 }

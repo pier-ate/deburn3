@@ -3315,3 +3315,8 @@ address,name,kind,convention,confidence,source,notes
 0x0039D468,kMusicCueSoundId,data,,low,p92_aud,CgsID of the menu cue sound looked up in the cue bank
 0x001F94A0,RwStreamQuery,function,cdecl,low,p92_aud,(handle, query block) not decompiled; clobbers EBP
 0x001F9670,RwStreamGetVoice,function,cdecl,low,p92_aud,(handle, query block) not decompiled
+0x001B81B0,CNetSession::Func_1B81B0,func,thiscall ECX,likely,p93_cg1,resets the 32 outgoing message entries (+0xA0 stride 0x14)
+0x001B8270,CNetSession::Func_1B8270,func,this=EBX msg=ECX ret 8,likely,p93_cg1,copies a reliable msg into session slot 0..9 (type 2) and SendTo
+0x001B8300,CNetSession::Func_1B8300,func,this=EBX msg=ECX ret 8,likely,p93_cg1,same with type 4 slots 10..19
+0x001B85A0,CNetSession::Func_1B85A0,func,msg=EAX this stack ret 4,likely,p93_cg1,matches a message against pending out entries and marks done
+0x001B86A0,CNetSession::Func_1B86A0,func,this=ESI,likely,p93_cg1,releases pending peer connections and resets their peer slots

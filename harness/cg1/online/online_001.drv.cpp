@@ -178,3 +178,32 @@ extern "C" __declspec(dllexport) void HarnessSessionClear(CNetSession *s)
 {
     s->Func_1B79C0();
 }
+
+// 0x6D16E / 0x99082 / 0x9D552 / 0x9DC1F: `mov ecx, 0x572980; call`.
+extern "C" __declspec(dllexport) void HarnessResetOut()
+{
+    g_netSession.Func_1B81B0();
+}
+// 0x1B8036 / 0x1B7FB4: msg=ECX, session=EBX, addr and port pushed.
+extern "C" __declspec(dllexport) void HarnessSessionEcho(CNetSession *s, CNetMsgHeader *msg, DWORD addr, DWORD port, int which)
+{
+    if (which)
+        s->Func_1B8300(msg, addr, port);
+    else
+        s->Func_1B8270(msg, addr, port);
+}
+// 0x1B7F8E: `push edi; mov eax, ebp; call; test al, al`.
+extern "C" __declspec(dllexport) int HarnessAckOut(CNetSession *s, CNetMsgHeader *msg)
+{
+    g_clob();
+    if (s->Func_1B85A0(msg))
+        return 1;
+    g_sink[6] = (int)s;
+    return msg->type;
+}
+// 0xFD612: `mov esi, ebp; call; mov al, [ebp+0x30dd9]`.
+extern "C" __declspec(dllexport) bool HarnessReleasePeers(CNetSession *s)
+{
+    s->Func_1B86A0();
+    return s->m_isHost;
+}

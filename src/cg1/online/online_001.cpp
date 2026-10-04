@@ -227,6 +227,176 @@ void CNetSession::Func_1B7EB0()
     }
 }
 
+// Raw view of the session fields the transmit helpers below touch (the shared CNetSession view in
+// net/netsession_min.h hides them in padding).
+struct SNetOutEntry                     // 0x14 bytes
+{
+    int            m_00;                // +0x00 -1
+    int            m_04;                // +0x04 0
+    int            m_08;                // +0x08 -1
+    CNetMsgHeader *msg;                 // +0x0C buffer slot of this entry
+    bool           done;                // +0x10 1 = nothing to resend
+    char           pad11[3];
+};
+
+struct SPeerConn                        // a pending peer connection (slot 1 releases it)
+{
+    virtual void Slot0();
+    virtual void Release();             // slot 1
+    int m_04;
+    int id;                             // +0x08
+};
+
+struct SPeerOwnerTimer                  // SPeerOwner as seen by the session: slot 4 takes a timeout
+{
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Start(int ms);         // slot 4
+};
+
+struct CNetSessionView
+{
+    char           pad0[5];
+    bool           m_active;            // +0x05
+    char           pad6[0x2c - 6];
+    SPeerConn     *m_freeConns[8];      // +0x2C
+    int            m_numFree;           // +0x4C
+    SPeerConn     *m_conns[8];          // +0x50
+    int            m_numConns;          // +0x70
+    char           pad74[0x7c - 0x74];
+    CNetTransport *m_transport;         // +0x7C
+    char           pad80[0x84 - 0x80];
+    int            m_msgSize;           // +0x84 size of one buffered message
+    char           pad88[0x98 - 0x88];
+    char          *m_msgPool;           // +0x98
+    char           pad9c[0xa0 - 0x9c];
+    SNetOutEntry   m_out[32];           // +0x0A0
+    int            m_numOut;            // +0x320
+    char           pad324[0x3a0 - 0x324];
+    CNetMsgHeader  m_msgs[20];          // +0x3A0 header-only messages (to +0x4E0)
+    SPeerLink      link;                // +0x4E0
+};
+
+// FUNCTION: 0x001b81b0 (NONMATCHING the original strength-reduces to a base at +0xA8 and keeps the pool pointer in ESI, the zero in EBP, -1 in EDI; ours bases at +0xA4 with other registers; tried: store orders (5), pointer walk, do-while)
+void CNetSession::Func_1B81B0()
+{
+    CNetSessionView *s = (CNetSessionView *)this;
+    s->m_numOut = 0;
+    for (int i = 0; i < 32; i++) {
+        SNetOutEntry *e = &s->m_out[i];
+        e->m_00 = -1;
+        e->msg = (CNetMsgHeader *)(s->m_msgPool + i * s->m_msgSize);
+        e->m_04 = 0;
+        e->m_08 = -1;
+        e->done = true;
+    }
+}
+
+// FUNCTION: 0x001b8270 (NONMATCHING the original keeps the first `slot->flags = 3` store (ours drops it as dead), stores type before zeroing cl and has no extra jump; this=EBX and the rest match; tried: msg-field locals, int type, sum variable, struct temporary copy, rolled do-while)
+void CNetSession::Func_1B8270(CNetMsgHeader *msg, DWORD addr, DWORD port)
+{
+    CNetSessionView *s = (CNetSessionView *)this;
+    if (msg->reliable & 1) {
+        CNetMsgHeader *slot = 0;
+        for (int i = 0; i < 10; i++) {
+            if (!(s->m_msgs[i].flags & 1)) {
+                slot = &s->m_msgs[i];
+                break;
+            }
+        }
+        if (slot) {
+            int type = msg->type;
+            int ack = msg->ack;
+            int seq = msg->seq;
+            unsigned short stamp = msg->stamp;
+            slot->stamp = stamp;
+            slot->type = type;
+            slot->flags = 3;
+            slot->seq = seq;
+            slot->ack = ack;
+            slot->reliable = 2;
+            slot->dest = 0;
+            slot->flags = 0;
+            unsigned char sum = 0;
+            int k = 0;
+            do {
+                sum ^= ((unsigned char *)slot)[k];
+                k++;
+            } while (k < 16);
+            slot->flags = sum | 3;
+            s->m_transport->SendTo(slot, 16, addr, (WORD)port);
+        }
+    }
+}
+
+// FUNCTION: 0x001b8300 (NONMATCHING the original keeps the first `slot->flags = 3` store (ours drops it as dead), stores type before zeroing cl and has no extra jump; this=EBX and the rest match; tried: msg-field locals, int type, sum variable, struct temporary copy, rolled do-while)
+void CNetSession::Func_1B8300(CNetMsgHeader *msg, DWORD addr, DWORD port)
+{
+    CNetSessionView *s = (CNetSessionView *)this;
+    if (msg->reliable & 1) {
+        CNetMsgHeader *slot = 0;
+        for (int i = 0; i < 10; i++) {
+            if (!(s->m_msgs[10 + i].flags & 1)) {
+                slot = &s->m_msgs[10 + i];
+                break;
+            }
+        }
+        if (slot) {
+            int type = msg->type;
+            int ack = msg->ack;
+            int seq = msg->seq;
+            unsigned short stamp = msg->stamp;
+            slot->stamp = stamp;
+            slot->type = type;
+            slot->flags = 3;
+            slot->seq = seq;
+            slot->ack = ack;
+            slot->reliable = 4;
+            slot->dest = 0;
+            slot->flags = 0;
+            unsigned char sum = 0;
+            int k = 0;
+            do {
+                sum ^= ((unsigned char *)slot)[k];
+                k++;
+            } while (k < 16);
+            slot->flags = sum | 3;
+            s->m_transport->SendTo(slot, 16, addr, (WORD)port);
+        }
+    }
+}
+
+// FUNCTION: 0x001b85a0
+bool CNetSession::Func_1B85A0(CNetMsgHeader *msg)
+{
+    CONV_STACK_THIS();
+    CNetSessionView *s = (CNetSessionView *)this;
+    if (msg->reliable & 4) {
+        for (int i = 0; i < 32; i++) {
+            if (s->m_out[i].done)
+                continue;
+            unsigned char bit = s->m_out[i].msg->flags & 2;
+            if (bit && !(msg->flags & 2))
+                msg->flags |= 2;
+            else if (bit != 2 && (msg->flags & 2))
+                msg->flags &= 0xfd;
+            if (s->m_out[i].msg->stamp == msg->stamp && s->m_out[i].msg->type == msg->type &&
+                s->m_out[i].msg->seq == msg->seq && s->m_out[i].msg->ack == msg->ack) {
+                s->m_out[i].done = true;
+                break;
+            }
+        }
+        if (msg->flags & 2)
+            msg->flags &= 0xfd;
+        return true;
+    }
+    if (msg->flags & 2)
+        msg->flags &= 0xfd;
+    return false;
+}
+
 // FUNCTION: 0x001b8650
 int CNetSession::FindPlayerSlot(int id)
 {
@@ -240,6 +410,35 @@ int CNetSession::FindPlayerSlot(int id)
         if (m_players[i] && m_players[i]->id == id)
             return i;
     return -1;
+}
+
+// FUNCTION: 0x001b86a0
+void CNetSession::Func_1B86A0()
+{
+    CNetSessionView *s = (CNetSessionView *)this;
+    for (int i = 0; i < s->m_numConns; i++) {
+        SPeerConn *c = s->m_conns[i];
+        if (c) {
+            int id = c->id;
+            for (int j = 0; j < NET_PEER_SLOTS; j++) {
+                if (s->link.table.slots[j].id == id) {
+                    SPeerSlot *slot = &s->link.table.slots[j];
+                    unsigned char *flag = (unsigned char *)slot + 0x5e;
+                    if (*flag) {
+                        ((SPeerOwnerTimer *)s->link.m_owner)->Start(1000);
+                        *flag = 0;
+                    }
+                    slot->Reset(-1);
+                    break;
+                }
+            }
+            s->m_conns[i]->Release();
+            s->m_freeConns[s->m_numFree] = s->m_conns[i];
+            s->m_numFree++;
+        }
+    }
+    s->m_numConns = 0;
+    s->m_active = true;
 }
 
 // FUNCTION: 0x001b7100

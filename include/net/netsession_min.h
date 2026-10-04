@@ -176,6 +176,11 @@ struct CNetSession
     void Func_FC710();                          // 0x0FC710 (this=ESI; R1: called by CRaceObj::UpdateCurrent)
     void Func_FE4D0(bool full);                 // 0x0FE4D0 (this=EAX, bool on the stack, ret 4): drops every player (n2_net: added)
     void Func_FE5C0();                          // 0x0FE5C0 (this=ECX): marks every player's byte +0x4D79 = 3 (n2_net: added)
+    void Func_1B81B0();                         // 0x1B81B0 (this=ECX; p93): resets the 32 outgoing message entries
+    void Func_1B8270(CNetMsgHeader *msg, DWORD addr, DWORD port);   // 0x1B8270 (this=EBX, msg=ECX, ret 8; p93): echoes a reliable message (type 2) into the first free session slot of 0..9 and sends it
+    void Func_1B8300(CNetMsgHeader *msg, DWORD addr, DWORD port);   // 0x1B8300 (this=EBX, msg=ECX, ret 8; p93): same with type 4 and slots 10..19
+    bool Func_1B85A0(CNetMsgHeader *msg);       // 0x1B85A0 (msg=EAX, this on the stack, ret 4; p93)
+    void Func_1B86A0();                         // 0x1B86A0 (this=ESI; p93): releases the pending peer connections
     void Func_1B8750();                         // 0x1B8750 (this=EAX, ECX clobbered; online_001; n2_net: added)
     void Func_1B7EB0();                         // 0x1B7EB0 (this on the stack, ret 4; not decompiled)
     // W4C (added; placeholder names): called by the online front-end screens.
