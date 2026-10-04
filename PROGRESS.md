@@ -42,6 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
+- **Consolidation pass 4 (Opus, running alone):** fold the tiny-stub placeholder structs into their owning classes, unify CVehicleSoundSlot, settle the split audit (6 functions outside their range, plus random.cpp and vec4.cpp), and drop render2d_007's `static`. It ends with integrate and ltcgfull.
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -174,6 +175,8 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batches p148–p152 (≤0x300):** p148_veh 3/5, p149_cg1 0/5, p150_cam 3/5 (cameratuning 13/20), p151_cam 1/5, p152_veh 1/5. Fresh yields are down to about 25%.
+  - p149 shifted CNetSession by 4 bytes (an extra pad3a0[4] after replacing padding with fields). Two online_001 neighbours drifted, and the agent called it pre-existing. driftbisect showed HEAD clean, and the fix put online_001 back at 29/39. The task text now requires that replacing padding keeps the later offsets, with a size check.
 - **R11 harness pass (r11a/r11b, Sonnet, 19 and about 70 calls): no gain.** Moving the aligned locals out of HarnessEntry in 20 drivers left every count unchanged, and lost matches in C_vt_003B1188 (10 → 8) and math_001 (8 → 7), where those locals stand in for the game caller's alignment. All drivers were restored. R11 explains individual cases, not a harness-wide artifact; r11scan.py's docstring says so.
 - **esc19 (Opus, 108 calls): rule R11 found.** An aligned local or temporary (CVec2/CVec4/__m128/any `__declspec(align)`) written in a function's own body limits every callee, at any depth, to two scratch-register parameters; the third goes to the stack. The game mostly obeys it too; doubles, and aligned locals inside call-free inline helpers, don't trigger it. Experiments e44*.
   - Matched: C_vt_003AB368 went 4/11 → 8/11 (MoveSprite 0x487A0, InitGlow 0x4B1C0, AttachToPartner, AttachToSelf), by moving vector locals into helpers and out of HarnessEntry.
