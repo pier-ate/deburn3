@@ -373,6 +373,8 @@ extern int            g_buttonTextIds[10];  // 0x003EBC5C (text ids of the butto
 class C_vt_003AB5B8 : public CFeWidget       // size <= 0xf0
 {
     DECLARE_WIDGET_METHODS
+public:
+    void Init();                        // 0xC2360 (this=EAX; p33_fe: added)
 private:
     char m_data[0xe4];
 };

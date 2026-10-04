@@ -2659,3 +2659,14 @@ address,name,kind,convention,confidence,source,notes
 0x000852B0,C_vt_003AC0C8::Slot0,func,thiscall,medium,p32_fe,virtual slot 0
 0x000C8F10,Func_C8F10,func,stdcall,low,p32_fe,(C_vt_003AB490*,style) ret 8
 0x000C4170,C_vt_003AB4B0::Func_C4170,func,thiscall-esi,low,p32_fe,set-up this=ESI
+0x000C9F10,C_vt_003AB4C0::SetHelpOne,func,text=eax b=cl width=xmm0 this+stack ret 4,likely,p33_fe,sets g_fe_46889C one-entry help then SetHelp
+0x000CAE20,C_vt_003AB4C0::UpdateBounds,func,this=eax,likely,p33_fe,hit rect from the 4 sprites
+0x000C9870,CFeHelpBox::Setup,func,this=esi 4 stack ret 0x10,likely,p33_fe,help box text sprite setup (NONMATCHING temporaries order)
+0x000C9990,DrawHelpBox,func,cdecl,tentative,p33_fe,draw callback stored at box+0x3C
+0x000C2360,C_vt_003AB5B8::Init,func,this=eax,likely,p33_fe,registers 2 layers and sets colours/id tables
+0x000B50C0,C_vt_003AC1B0::OnMessage,func,this=ecx ret 0x10,likely,p33_fe,lobby failure state: picks flow state or error prompt or launches dashboard (reason 6)
+0x00570848,g_fe_570848,data,float,tentative,p33_fe,help box layout y
+0x00570868,g_fe_570868,data,float,tentative,p33_fe,help box layout x
+0x0057087C,g_fe_57087C,data,float,tentative,p33_fe,help box width
+0x0046889C,g_fe_46889C,data,CFeHelpText,likely,p33_fe,single help entry (text, list pos/count at +4)
+0x005578B0,g_fe_5578B0,data,CVec4,tentative,p33_fe,g_feColourHighlight+0x10

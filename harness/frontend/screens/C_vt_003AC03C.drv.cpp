@@ -138,7 +138,7 @@ const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 
     return (const unsigned short *)g_sink[29];
 }
 // 0xCAD00: this=EDI, text/a/b on the stack, width in XMM0 (ret 0xC).
-void C_vt_003AB4C0::SetText(const unsigned short *text, int a, int b, float width)
+void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float width)
 {
     ALIGN_NEED();
     CONV_STACK(text);

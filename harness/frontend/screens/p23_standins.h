@@ -58,7 +58,7 @@ void C_vt_003AB4F0::Update()
 #endif
 
 #ifdef P23_HELPTEXT
-void C_vt_003AB4C0::SetText(const unsigned short *text, int a, int b, float width)
+void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float width)
 {
     CONV_STACK(text);
     CONV_STACK(a);

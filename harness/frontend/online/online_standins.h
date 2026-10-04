@@ -403,7 +403,7 @@ unsigned short *IntToWStr(unsigned short *out, unsigned value, int minDigits, un
 #ifdef ONL_SETTEXT_CAD00
 static volatile float g_onlSinkF;
 // 0xCAD00 C_vt_003AB4C0::SetText: this=EDI (kept), buf/a/b on the stack, width in XMM0, ret 0xC; calls out.
-void C_vt_003AB4C0::SetText(const unsigned short *text, int a, int b, float width)
+void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float width)
 {
     CONV_STACK(text);
     CONV_STACK(a);
