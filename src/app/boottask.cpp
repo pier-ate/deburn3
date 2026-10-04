@@ -32,6 +32,63 @@ bool OnlinePadAxis14Latch(char *obj)
     return true;
 }
 
+// FUNCTION: 0x00012040
+bool OnlinePadAxis1Latch(char *obj)
+{
+    CPad *pad = ActiveOnlinePad();
+    char *latch = obj + 0x230;
+    float v = pad->Value(1);
+    if (Abs(v) < 0.3f) {
+        if (latch)
+            *latch = 0;
+        return false;
+    }
+    if (latch) {
+        if (*latch)
+            return false;
+        *latch = 1;
+    }
+    return true;
+}
+
+// FUNCTION: 0x000120D0
+bool OnlinePadAxis15Latch(char *obj)
+{
+    CPad *pad = ActiveOnlinePad();
+    char *latch = obj + 0x231;
+    float v = pad->Value(15);
+    if (Abs(v) < 0.3f) {
+        if (latch)
+            *latch = 0;
+        return false;
+    }
+    if (latch) {
+        if (*latch)
+            return false;
+        *latch = 1;
+    }
+    return true;
+}
+
+// FUNCTION: 0x00012170
+bool OnlinePadAxis12Latch(char *obj)
+{
+    CPad *pad = ActiveOnlinePad();
+    char *latch = obj + 0x232;
+    float v = pad->Value(12);
+    if (Abs(v) < 0.3f) {
+        if (latch)
+            *latch = 0;
+        return false;
+    }
+    if (latch) {
+        if (*latch)
+            return false;
+        *latch = 1;
+    }
+    return true;
+}
+
 // FUNCTION: 0x00012200
 bool OnlinePadAxis0Active()
 {
@@ -107,6 +164,26 @@ float OnlinePadValue26()
 {
     CPad *pad = ActiveOnlinePad();
     return pad->Value(26);
+}
+
+// FUNCTION: 0x000125E0
+float OnlinePadClamped24()
+{
+    CPad *pad = ActiveOnlinePad();
+    float v = pad->Value(24);
+    if (Abs(v) < 0.3f)
+        return 0.0f;
+    return ClampF(v, -1.0f, 1.0f);
+}
+
+// FUNCTION: 0x000126A0
+float OnlinePadClamped25()
+{
+    CPad *pad = ActiveOnlinePad();
+    float v = pad->Value(25);
+    if (Abs(v) < 0.3f)
+        return 0.0f;
+    return ClampF(v, -1.0f, 1.0f);
 }
 
 // FUNCTION: 0x00012760

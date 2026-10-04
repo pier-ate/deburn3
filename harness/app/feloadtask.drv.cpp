@@ -9,6 +9,9 @@
 #include "frontend/screenmgr.h"
 #include "frontend/felobby.h"
 #include "audio/musicplayer.h"
+#include "game/raceobj.h"
+#include "app/appstate.h"
+#include "cg1/audioengine.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -140,6 +143,28 @@ bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
     return g_sink != 0;
 }
 
+CRaceObj g_race;                        // 0x004A71A0 (flag at +0x2E21C)
+CAppState g_app;                        // 0x004A4B90
+void *volatile harness_escape3[] = { &g_race, &g_app };
+
+// 0x1CE9F0 CAudioStream::Resume: this=ESI.
+void CAudioStream::Resume()
+{
+    g_sink = m_state;
+    g_fp();
+    g_sink = m_flags;
+}
+volatile int g_shift;
+// 0x1CBA10 FadeOutStream: voice=EAX, flag=DL.
+void FadeOutStream(CStreamVoice *voice, int unused, bool flag)
+{
+    g_sink = (int)voice;
+    g_sink = flag;
+    g_fp();
+}
+typedef void (CFeLoader::*PFN_Slot2)();
+PIN_METHOD(CFeLoader, Slot2, PFN_Slot2);
+
 void *volatile g_feLoader_voice;
 CStateMachine g_menuFlowSM;             // stand-in owner (0x567170 g_menuFlow)
 
@@ -147,6 +172,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPackedTable *table, int i)
 {
     FixupTextureTable(table);           // 0x14959: mov esi,[ebp+0x1c8]; call
     FeLoaderSlot3();                    // through the loader's vtable
+    g_feLoader.Slot2();
     g_feLoader.Func_154A0();
     ((CFeStreamVoice *)(void *)g_feLoader_voice)->Open(g_feVoiceFile, i, i + 1, i + 2);   // other callers (0x14B600 range)
     g_sink = g_feLoader.LoadMovie();    // 0x7891b: push &g_feLoader; call; mov [ebx+0xd],al            // 0x14d89

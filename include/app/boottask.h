@@ -47,4 +47,12 @@ bool  OnlinePadAxis18Active();          // 0x00012480
 bool  OnlinePadAxis17Active();          // 0x00012500
 bool  OnlinePadAxis14Latch(char *obj);  // 0x00011FB0 (edge latch at obj+0x24C)          // 0x00012380
 
+// Edge latches on the caller's bytes (this = the caller's object; ECX).
+bool OnlinePadAxis1Latch(char *obj);    // 0x00012040 (Value(1), latch obj+0x230)
+bool OnlinePadAxis15Latch(char *obj);   // 0x000120D0 (Value(15), latch obj+0x231)
+bool OnlinePadAxis12Latch(char *obj);   // 0x00012170 (Value(12), latch obj+0x232)
+// Value(24)/Value(25) with a 0.3 dead zone, clamped to [-1, 1].
+float OnlinePadClamped24();             // 0x000125E0
+float OnlinePadClamped25();             // 0x000126A0
+
 #endif

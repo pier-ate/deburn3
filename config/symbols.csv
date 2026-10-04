@@ -3611,3 +3611,9 @@ address,name,kind,convention,confidence,source,notes
 0x000B08A0,COnlineScreen3ABF9C::Func_B08A0,func,this=eax,unverified,p129_hot,tail-called by Func_B1080 when MenuAccept (not decompiled)
 0x005719D4,g_fe_5719D4,data,float,low,p129_hot,x position/ spacing z argument of Func_E4BD0 in Func_E78B0
 0x0073A174,g_pickupState[4],data,CVec4 *,low,p129_hot,road point table pointer read by CRoadSeg::Point 0x174740 (already used as g_pickupState[4] in ai_016)
+0x00012040,OnlinePadAxis1Latch,function,thiscall-ecx,medium,p133_app,Value(1) edge latch obj+0x230
+0x000120D0,OnlinePadAxis15Latch,function,thiscall-ecx,medium,p133_app,Value(15) edge latch obj+0x231
+0x00012170,OnlinePadAxis12Latch,function,thiscall-ecx,medium,p133_app,Value(12) edge latch obj+0x232
+0x000125E0,OnlinePadClamped24,function,cdecl,medium,p133_app,Value(24) dead zone 0.3 clamp +-1
+0x000126A0,OnlinePadClamped25,function,cdecl,medium,p133_app,Value(25) dead zone 0.3 clamp +-1
+0x00014C80,CFeLoader::Slot2,function,thiscall,medium,p133_app,vslot2 of 0x3A9E7C

@@ -10,6 +10,9 @@
 #include "frontend/screenmgr.h"
 #include "frontend/felobby.h"
 #include "audio/musicplayer.h"
+#include "game/raceobj.h"
+#include "app/appstate.h"
+#include "cg1/audioengine.h"
 
 // FUNCTION: 0x000146e0 ?SetState@CStateMachine@@
 void CStateMachine::SetState(CgsID id, int arg)
@@ -37,6 +40,38 @@ void FixupTextureTable(CPackedTable *table)
     for (int i = 0; i < table->m_count; i++) {
         SPackedEntry *e = table->m_entries;
         ((CPackedTexture *)e[i].m_data)->Fixup();
+    }
+}
+
+// The two sub-objects at CFeLoader+0x1B8 / +0x1BC (placeholder views; only these slots are called).
+struct CFeSubObject
+{
+    virtual void V0() = 0;
+    virtual void V1() = 0;
+    virtual void V2() = 0;
+    virtual void V3() = 0;
+    virtual void V4() = 0;
+};
+
+// FUNCTION: 0x00014c80 ?Slot2@CFeLoader@@ (NONMATCHING: body shape plausible but the FadeOutStream stand-in comes out flag=CL/stack instead of voice=EAX, flag=DL, so the call tail differs; tried: 7 stand-in shapes (flag first/after shift/real-body, unused read))
+void CFeLoader::Slot2()
+{
+    SFeLoaderData *d = (SFeLoaderData *)this;
+    CFeSubObject *subA, *subB;
+    if (g_race.flag && g_app.paused) {
+        if (d->m_state == MOVIESTATE_DONE) {
+            d->m_movie.Update();
+            if (d->m_stream && d->m_stream->m_state != 0xB)
+                d->m_stream->Resume();
+            if (d->m_voice && d->m_voice->state != 6)
+                FadeOutStream(d->m_voice, 0, g_feMovieIds[d->m_240] == 0x22);
+        }
+        subA = *(CFeSubObject **)((char *)this + 0x1B8);
+        if (subA)
+            subA->V2();
+        subB = *(CFeSubObject **)((char *)this + 0x1BC);
+        if (subB)
+            subB->V4();
     }
 }
 
