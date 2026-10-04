@@ -189,14 +189,6 @@ const char *g_eaTraxDir, *g_eaTraxSuffix, *g_eaTraxLow, *g_eaTraxHigh, *g_eaTrax
 signed char g_audioVolumeA;
 void *volatile harness_escape_ea[] = {&g_eaTraxDir, &g_eaTraxSuffix, &g_eaTraxLow, &g_eaTraxHigh, &g_eaTraxExt, &g_audioVolumeA};
 
-// 0x1551E0: path on the stack (ret 4), no register inputs.
-void __stdcall Func_1551E0(char *path)
-{
-    CONV_STACK(path);
-    g_mpEscape = path;
-    g_mpFp();
-}
-
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_mpSink = *src + a; }
 PIN_FUNC(Utf8Sink);

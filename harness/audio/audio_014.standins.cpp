@@ -127,3 +127,39 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
     g_abSink = (int)param + arg;
     g_abFp();
 }
+
+// 0x1C99D0: id=EAX, bank/flags on the stack, ret 8.
+CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
+{
+    CONV_STACK(bank);
+    CONV_STACK(flags);
+    g_abSink = (int)*id;
+    g_abFp();
+    return (CSound *)((char *)bank + flags);
+}
+// 0x1CC910: voice and params on the stack, ret 8.
+void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
+{
+    CONV_STACK(voice);
+    CONV_STACK(params);
+    g_abEscape = voice;
+    g_abEscape = (void *)params;
+    g_abFp();
+}
+
+// 0x1CC3E0: this=EAX, params=EDI (preserved); the block escapes (copied into the voice).
+const CSoundParams *volatile g_abEscapeSet;
+volatile int g_abLoop;
+void CVoice::SetParams(const CSoundParams *params)
+{
+    g_abSink = m_id;
+    g_abFp();
+    g_abEscapeSet = params;
+    g_abSink = m_id + params->m_voice;
+    g_abFp();
+    g_abSink = m_id + params->m_priority + flags37;
+    g_abFp();
+    g_abSink = params->m_voice + m_id + (int)m_fadeA + (int)m_fadeB;
+    for (int i = g_abLoop; i != 0; i = g_abLoop + i)
+        g_abFp();
+}

@@ -19,6 +19,29 @@
 #include "gamemodes/modec.h"
 #include <stdio.h>
 
+// FUNCTION: 0x00143190
+float CSoundCurve::Eval(float a, float b)
+{
+    float x = a > m_0c ? 0.0f : 1.0f - a / m_0c;
+    float p1 = x;
+    for (int i = 0; i < m_24; i++)
+        p1 = p1 * p1;
+    float p2 = x;
+    for (int i = 0; i < m_28; i++)
+        p2 = p2 * p2;
+    float t = b / m_10;
+    float hi = m_08;
+    hi = hi * p2;
+    hi = hi * m_20;
+    hi = hi * t;
+    float mid = m_18 * x;
+    float u = 1.0f - t;
+    mid = mid * u;
+    float lo = m_1c * p1;
+    lo = lo * t;
+    return hi + mid + lo;
+}
+
 // FUNCTION: 0x00142c80
 void CAmbientLoop::StopVoice()
 {
@@ -166,6 +189,30 @@ void CVehicleSoundSlot::Update()
     }
     r->set = 0;
     r->m_38 = 0;
+}
+
+// FUNCTION: 0x0014a2d0
+// Restarts every voice of the slot's set (the sounds named by the set's id table) at a long range
+// and priority 6, looped, then marks the slot started (+0x5F).
+void CVehicleSoundSlot::Stop()
+{
+    struct Entry { CgsID id; char pad08[8]; };
+    struct Set { char pad00[0x3C]; Entry *ids; unsigned char count; };
+    struct Raw { char pad00[0x30]; void *bank; Set *set; char pad38[0x68 - 0x38]; CVoice *voiceA[4]; char pad78[0x98 - 0x78]; CVoice *voiceB[4]; char pad_a8[0xC8 - 0xA8]; bool voiceBOn; };
+    struct Flag5F { char pad[0x5F]; bool v; };
+    Raw *r = (Raw *)this;
+    CSoundParams params;
+    params.m_looped = true;
+    params.m_priority = 6;
+    params.m_maxDistance = 150.0f;
+    for (unsigned i = 0; i < r->set->count; i++) {
+        const CgsID *id = &r->set->ids[i].id;
+        params.m_sound = FindBankSound(id, r->bank, 0);
+        StartVoice(r->voiceA[i], &params);
+        if (r->voiceBOn)
+            StartVoice(r->voiceB[i], &params);
+    }
+    ((Flag5F *)this)->v = true;
 }
 
 // FUNCTION: 0x0014a3e0
@@ -417,4 +464,50 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
     r->voiceB = v;
     if (v)
         r->idB = v->m_id;
+}
+
+// FUNCTION: 0x00148400
+void CAmbientSlot::UpdateParams(float rateMul, float volMul)
+{
+    struct Raw { char pad00[0xB0]; CVec3f pos; char padbc[4]; CVoice *voice; char padc4[8]; CSound *sound; char padd0[0xF4 - 0xD0]; float volume; char padf8[0x100 - 0xF8]; float rate; };
+    Raw *r = (Raw *)this;
+    if (!r->sound)
+        return;
+    CSoundParams params;
+    params.m_x = r->pos.x;
+    params.m_y = r->pos.y;
+    params.m_z = r->pos.z;
+    params.m_volume = r->volume * volMul;
+    params.m_frequency = (float)r->sound->m_data->m_sampleRate * r->rate * rateMul;
+    if (g_752D80)
+        params.m_maxDistance = 500.0f;
+    r->voice->SetParams(&params);
+}
+
+// FUNCTION: 0x00147ce0 (NONMATCHING same as 0x147700: the game stores +0x124/+0x00 before loading the voice at +0x10, ours loads it first (4 lines); tried: local voice, member reloads, forceinline drop helper, split stop flag, IsPlaying && id)
+void CAmbientSlot::Retire()
+{
+    struct Raw { char pad00[0x44]; int m_44; char pad48[0xC0 - 0x48]; CSfxVoice *voiceA, *voiceB, *voiceC; char pad_cc[0x110 - 0xCC]; int m_110; char pad114[0x120 - 0x114]; int m_120; char m_124; char pad125[0x12C - 0x125]; char m_12c; };
+    Raw *r = (Raw *)this;
+    ReleaseVoice(r->voiceA);
+    ReleaseVoice(r->voiceB);
+    ReleaseVoice(r->voiceC);
+    if (r->m_120 == 7)
+        g_activeAmbientSlots--;
+    r->m_12c = -1;
+    r->m_110 = -1;
+    r->m_124 = 0;
+    m_00 = 0;
+    CVoice *v = m_voice;
+    if (v) {
+        if (v->IsPlaying()) {
+            v = m_voice;
+            if (v->m_id == r->m_44)
+                v->Stop();
+        }
+        m_voice = 0;
+    }
+    m_14 = 0;
+    r->m_44 = 0;
+    m_16[0] = 0x3C;
 }

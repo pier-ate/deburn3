@@ -141,6 +141,7 @@ struct CSfxPlayer
     void PlaySwoosh();                      // 0x00142340 (this=ESI)
     void PlayCash();                        // 0x00142390 (this=EAX)
     void PlayBoostLoss();                   // 0x00140EF0 (this=EAX) BOOSTLOSS
+    void PlayBoostGain();                   // 0x00140DF0 (this=EAX) boost bar cue played twice
 };
 
 extern CSfxPlayer g_sfx;                // 0x00411560

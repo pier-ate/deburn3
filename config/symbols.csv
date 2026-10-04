@@ -3378,3 +3378,10 @@ address,name,kind,convention,confidence,source,notes
 0x001772A0,AILaneStep,function,stdcall(13 stack args ret 0x34),low,p101_ai,not decompiled
 0x00178B80,AILaneAfter,function,node=eax view=ecx at=edx + 2 stack args ret 8,low,p101_ai,not decompiled
 0x001752A0,RoadFind,function,seg=eax node=edx + 4 stack args ret 0x10,medium,p101_ai,walks a link to the next stop node (draft in ai_016.cpp)
+0x00140DF0,CSfxPlayer::PlayBoostGain,function,thiscall,likely,p104_aud,boost bar cue played twice; this=EAX; caller 0x4CC8A
+0x003EC26C,g_boostGainVolume,data,,likely,p104_aud,float 1.0
+0x00143190,CSoundCurve::Eval,function,thiscall,likely,p104_aud,this=ESI a=XMM0 b stack ret 4; callers 0x148BEC 0x149FCA
+0x00147CE0,CAmbientSlot::Retire,function,thiscall,likely,p104_aud,this=EDI; Release plus g_activeAmbientSlots--; callers 0x145F85 0x1461AD 0x147CA3
+0x0014A2D0,CVehicleSoundSlot::Stop,function,thiscall,likely,p104_aud,virtual slot 3 of 0x3AD190
+0x00148400,CAmbientSlot::UpdateParams,function,thiscall,likely,p104_aud,this=EAX ret 8; caller 0x1476DF
+0x004A1DC8,g_activeAmbientSlots,data,,low,p104_aud,dec'd by 0x147CE0 when slot+0x120==7

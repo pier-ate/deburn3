@@ -4,6 +4,7 @@
 #include "game/racers.h"
 #include "game/raceobj.h"
 #include "frontend/widgetmgr.h"
+#include "vehicle/netsnapshot.h"
 
 CMusicPlayer g_musicPlayer;
 bool g_musicFlag_40FBAE;
@@ -19,9 +20,33 @@ char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 CRaceState g_raceState;
 CRaceObj g_race;
 
+// g_session as read by Func_1551E0 (0x1551E0): +0x1B8 an object with virtual slots 36/37, +0x1BC a record.
+static int g_kindSel, g_subSel;
+static int __fastcall SessionKind(void *) { return g_kindSel; }
+static int __fastcall SessionSubKind(void *) { return g_subSel; }
+static void __fastcall SessionNop(void *) {}
+static void *g_sessionVtbl[38];
+static struct { void **vtbl; } g_sessionInfo = { g_sessionVtbl };
+static struct { char pad[8]; struct { char pad[0x38]; int v; } *sub; } g_sessionRecBody = { {0, 0, 0, 0, 0, 0, 0, 0}, 0 };
+struct SessionStorage { char pad[0x1B8]; void *info; void *rec; };
+static SessionStorage g_sessionStorage;
+CSnapSession *g_session = (CSnapSession *)&g_sessionStorage;
+void *volatile harness_escape_session[] = {&g_session, &g_sessionStorage, &g_sessionInfo, &g_sessionRecBody};
+static void InitSession()
+{
+    for (int i = 0; i < 36; i++)
+        g_sessionVtbl[i] = (void *)&SessionNop;
+    g_sessionVtbl[36] = (void *)&SessionKind;
+    g_sessionVtbl[37] = (void *)&SessionSubKind;
+    g_sessionStorage.info = &g_sessionInfo;
+    g_sessionStorage.rec = &g_sessionRecBody;
+}
+
 extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID track)
 {
     int r = 0;
+    InitSession();
+    Func_1551E0(g_path);                // 0x15555c (path pushed)
     if (p->Func_1538D0())               // 0x154EFF (this=EAX)
         r++;
     r += p->Func_153580();              // 0x154C3B

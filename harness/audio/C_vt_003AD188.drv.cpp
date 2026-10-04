@@ -17,10 +17,10 @@ void *volatile harness_escape_race_ad188 = &g_race;
 const char *GetGameBankName();
 const char *volatile g_bankOut;
 
-extern float g_boostLossVolume;
+extern float g_boostLossVolume, g_boostGainVolume;
 CSfxPlayer g_sfx;
 float g_engineDuckTime, g_worldTime;
-void *volatile harness_escape_ad188[] = {&g_sfx, &g_engineDuckTime, &g_worldTime, &g_boostLossVolume};
+void *volatile harness_escape_ad188[] = {&g_sfx, &g_engineDuckTime, &g_worldTime, &g_boostLossVolume, &g_boostGainVolume};
 
 volatile int g_sink;
 volatile int g_level, g_medal;
@@ -35,6 +35,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_sfx.PlayTakedownHit(g_level);
     g_sfx.PlayCount();
     g_sfx.PlayBoostLoss();              // 0x4CD13 (this=EAX)
+    g_sfx.PlayBoostGain();              // 0x4CC8A (this=EAX)
     g_sfx.PlayTakedown(g_level);
     g_sfx.PlayTakedown(4);
     g_sfx.PlayMedal(g_medal, g_ding);

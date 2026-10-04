@@ -45,6 +45,7 @@ const char *g_bankCrash    = "sound\\crash.awd";      // 0x003EC238
 const char *g_bankElim     = "sound\\elim.awd";       // 0x003EC23C
 const char *g_bankFrontEnd = "sound\\fe.awd";         // 0x003EC264
 float g_boostLossVolume = 0.8f;                       // 0x003EC268
+float g_boostGainVolume = 1.0f;                       // 0x003EC26C
 
 // FUNCTION: 0x0013e980
 void CAudioGame::Init()
@@ -572,5 +573,26 @@ void CSfxPlayer::PlayBoostLoss()
         CVoice *voice = g_soundMgr.m_player.Play(&params);
         if (voice)
             voice->flags37 |= 0x10;
+    }
+}
+
+// FUNCTION: 0x00140df0
+// The boost bar's second cue (id 0x558557275C523400, name unknown), played twice at g_boostGainVolume.
+void CSfxPlayer::PlayBoostGain()
+{
+    static const CgsID id = 0x558557275C523400ui64;
+    CSoundParams params;
+    params.m_sound = FindBankSound(&id, (void *)m_channelA, 0);
+    if (params.m_sound) {
+        params.m_volume = g_boostGainVolume;
+        params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
+        params.m_priority = 1;
+        CVoice *voice = g_soundMgr.m_player.Play(&params);
+        if (voice) {
+            voice->flags37 |= 0x10;
+            voice = g_soundMgr.m_player.Play(&params);
+            if (voice)
+                voice->flags37 |= 0x10;
+        }
     }
 }

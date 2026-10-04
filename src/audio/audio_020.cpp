@@ -15,6 +15,7 @@
 #include "input/options.h"
 #include "cg1/unicode.h"
 #include "audio/musicpreset.h"
+#include "vehicle/netsnapshot.h"
 
 // TU-local copy of a pooled constant (initialised by 0x2BE780).
 static float kSongSizeScale = 46.439910888671875f;
@@ -173,6 +174,75 @@ void __stdcall BuildTrackBankPath(CgsID track, char *path)
 {
     sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language],
             g_bankRegion[GetTrackRegion(FindTrackIndex(track))], g_bankExt);
+}
+
+// Network session objects as read by 0x1551E0 (placeholders; the real layout is in the session code).
+struct CSessionModeObj
+{
+    char pad00[0x38];
+    int  m_38;                          // +0x38
+};
+struct CSessionRec
+{
+    char             pad00[4];
+    int              m_04;              // +0x04
+    CSessionModeObj *m_08;              // +0x08
+};
+struct CSessionInfo                     // g_session as seen by the music code
+{
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual int  GetKind();             // slot 36 (+0x90)
+    virtual int  GetSubKind();          // slot 37 (+0x94)
+};
+struct CSessionView { char pad00[0x1B8]; CSessionInfo *m_info; CSessionRec *m_rec; };   // g_session +0x1B8 / +0x1BC
+
+// FUNCTION: 0x001551e0
+// Builds the bank path of the DJ cue for the current kind of event ("djmfo", "djmgp", "djmra", "djmel",
+// "djmrr", "djmbl", "djmcr"; none for the kinds that have no cue).
+void __stdcall Func_1551E0(char *path)
+{
+    CONV_STACK(path);
+    CSessionView *session = (CSessionView *)g_session;
+    CSessionInfo *info = session->m_info;
+    int kind = info->GetKind();
+    if (kind == 7) {
+        switch (info->GetSubKind()) {
+        case 0: kind = 0; break;
+        case 1: kind = 2; break;
+        case 2: kind = 3; break;
+        default: kind = 6; break;
+        }
+    }
+    const char *name = 0;
+    switch (kind) {
+    case 0:
+        if (g_raceState.numRemote == 1) {
+            name = "djmfo";
+        } else {
+            CSessionRec *rec = ((CSessionView *)g_session)->m_rec;
+            bool multi = false;
+            if (rec->m_04 == 1)
+                multi = rec->m_08->m_38 > 1;
+            if (multi)
+                name = "djmgp";
+            else
+                name = "djmra";
+        }
+        break;
+    case 1: name = "djmel"; break;
+    case 3: name = "djmrr"; break;
+    case 4: name = "djmbl"; break;
+    case 6: name = "djmcr"; break;
+    }
+    sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language], name, g_bankExt);
 }
 
 // FUNCTION: 0x00155590

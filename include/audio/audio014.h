@@ -30,6 +30,25 @@ struct CVehicleSoundSlot
 };
 typedef char CheckSize_CVehicleSoundSlot[sizeof(CVehicleSoundSlot) == 0xD0 ? 1 : -1];
 
+// A two-ended response curve of the ambient engine sound (placeholder; this=ESI, found via 0x1489B0 / 0x149DB0).
+struct CSoundCurve
+{
+    // 0x00143190 (this=ESI, a=XMM0, b on the stack, ret 4): blends three gains by a (a falloff raised to
+    // the powers m_24 / m_28 by repeated squaring) and b (a ramp over m_10).
+    float Eval(float a, float b);
+
+    char  pad00[8];
+    float m_08;                         // +0x08
+    float m_0c;                         // +0x0C range of a
+    float m_10;                         // +0x10 range of b
+    char  pad14[4];
+    float m_18;                         // +0x18
+    float m_1c;                         // +0x1C
+    float m_20;                         // +0x20
+    int   m_24;                         // +0x24 squaring count
+    int   m_28;                         // +0x28 squaring count
+};
+
 // A looping ambient sound (0x5C bytes, sixteen at CAudioGame1A90 +0x13F0; its set-up is 0x142550).
 struct CAmbientLoop
 {
@@ -50,8 +69,10 @@ struct CAmbientLoop
 struct CAmbientSlot
 {
     void Release();                     // 0x00147700 (this=EDI)
+    void Retire();                      // 0x00147CE0 (this=EDI): Release plus the active-slot count (g_activeAmbientSlots)
     void Reset();                       // 0x00146DD0 (this=ESI): drops the slot's voice and defaults its parameters
     void UpdateVoice(float param);      // 0x00147DF0 (this=EDX, ret 4): hands the slot's car state to 0x146530
+    void UpdateParams(float rateMul, float volMul);   // 0x00148400 (this=EAX, ret 8): re-applies position, volume and pitch to the voice at +0xC0
 
     int           m_00;                 // +0x00
     char          m_04[0x10 - 0x04];
@@ -62,6 +83,8 @@ struct CAmbientSlot
     float         m_level;              // +0x18
     char          m_1c[0x130 - 0x1C];
 };
+
+extern int g_activeAmbientSlots;        // 0x004A1DC8
 
 // 0x00147EA0 / 0x00147F90 (slot on the stack, ret 4): start the slot's two looped voices (+0xC0 / +0xC4).
 void __stdcall AmbientSlotStartA(CAmbientSlot *slot);

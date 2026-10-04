@@ -74,6 +74,7 @@ struct CVoicePool                       // CSoundMgr+0x2DC4
 {
     void StopAll();                     // 0x001CC0C0 (this=EAX)
     void Release(CStreamVoice *voice);  // 0x001CC010 (this=EAX, voice on the stack, ret 4)
+    void Init(int count, void *effects, int unitScale);   // 0x001CBE00 (count=EAX, this on the stack, ret 0xC; p102)
     char m_pad[0x2DFC - 0x2DC4];
 };
 
