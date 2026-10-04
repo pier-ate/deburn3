@@ -42,7 +42,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p64_const and p65_const** (Sonnet, 6 retries each): applying esc17's constant-register rule to its 12 unreached targets.
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
 
 ## Next
@@ -160,6 +159,12 @@ These were carried over from the wave and consolidation notes. They haven't been
   - 0x6B5B0 and 0x2D510 turned out to be a LoadStage body problem. 0xE6C40, 0xE5B10, 0xB8690, 0x4D8B0, 0x4D940, 0x19D360 and EntityMgr_Prepare remain.
   - RULES items 5 and 16–18.
 - **Batch p48_hot (Sonnet, 61 calls): 4 of 5.** 0x1B23F0 FrustumTest, 0x197750 SetRaceResult, 0x17ACE0 and 0xAB9C0. 0x1C9C80 is left for the permuter (same instructions, different block layout).
+- **Constant-register retries: 1 of 12.** p64_const (40 calls) matched 0 of 6, and p65_const (44 calls) matched 1 of 6: 0x32CA0 InitFlareQuad, with the zero stores first in the source. Most of the rest have a cause found but not reproduced:
+  - 0x776D0 needs an entry-block use of 1 that wasn't found;
+  - 0x848A0's five SetMode copies push the zero count over the threshold;
+  - 0x19A10's game calls CPadRepeat::Update out of line for 5 sites and inline for 4. The header now models that split (noinline forwarder plus forceinline body), but pad still lands on the stack.
+
+  Verdict: the rule explains these misses but rarely gives a cheap fix. What's left goes to the permuter.
 - **esc17 (Opus, 96 calls): constant registers, 2 of 19.**
   - 0x1B5A80 CRaceClock::Init matched; it returns bool, and a kept-but-ignored return value pulls the constant into EAX.
   - 0x19CD10 CWorldStream::Update matched with `switch (Poll())`; an entry `cmp reg,1` had pinned 1 in EBX.
