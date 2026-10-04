@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batch p72_phys** (Sonnet, 6 fresh physics functions).
+- **Batch p74_phys** (Sonnet, 6 fresh physics functions).
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
 
 ## Next
@@ -169,6 +169,9 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batch p72_phys (Sonnet, 51 calls): 3 of 6.** 0x187BE0, 0x1805B0 and 0x17E550 matched. The other three are scheduling or encoding near-misses.
+- **Batch p73_rend (Sonnet, 56 calls): 2 of 6.** 0x1C82E0 Set2DMode and 0x1C0680 UiListExtent matched. 0x1C81C0 Draw2DTriangles is a near-match (register rotation).
+- **Permuter batch 8 so far:** 5 more applied: 0x18FEF0, 0xF0D30, 0x1B98A0, 0xC3550 and 0x1042A0. The summary holds 65 matches from 349 functions tried.
 - **Batch p70_veh (Sonnet, 59 calls): 2 of 6.** 0x108F90 Mat3Transpose and 0x10ED30 matched. The vehicle mid-size pool is thinning (p66 4, p68 5, p70 2).
 - **Batch p71_rend (Sonnet, 63 calls): 4 of 6.** 0x1C6A20, 0x1C5F40, 0x1C66F0 and 0x31010 matched (render2d_006 10/17, radialblur 9/12). CFeCamera::Setup's signature changed, with its caller and stand-in updated.
 - **integrate's signature check** now looks only at column-0 (free-function) declarations. Same-named methods in unrelated classes (Setup, Reset) had triggered long, needless re-checks.
