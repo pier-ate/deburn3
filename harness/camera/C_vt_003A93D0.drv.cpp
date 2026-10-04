@@ -7,6 +7,7 @@
 #include "camera/C_vt_003A93BC.h"
 #include "common/pin.h"
 #include "race/flowrecord.h"
+#include "core/vec4.h"
 
 static void (*volatile g_fp)();
 volatile float g_fsink;
@@ -60,9 +61,66 @@ bool Place(CCamPath *p, int a, float s, int b)
     return g_sink != 0;
 }
 
+
+// ---- 0x159D60 Start's callees ----
+const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
+const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
+const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
+CVec4 g_vecOrigin;                                          // 0x004A1F70
+CFlowRecord g_flowRecords[3];                               // 0x00737710
+volatile int g_sink2, g_sink3;
+// 0x162EF0: this in ESI (forwarded to Emit), s in EAX; an 8-aligned frame.
+void CCamCtl::Select(CShotSubject *s)
+{
+    ALIGN_NEED();
+    g_sink = (int)s;
+    g_fp();
+    g_sink2 = *(int *)this;
+    g_sink3 = ((int *)this)[1];
+}
+// 0x1633F0: o in EAX, ctx in ESI, hidden return slot on the stack, caller-pop; an 8-aligned frame.
+unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
+{
+    CONV_STACK(arg);
+    ALIGN_NEED();
+    g_sink = (int)o;
+    g_fp();
+    g_sink2 = *(int *)ctx;
+    g_sink3 = ((int *)ctx)[1];
+    return arg;
+}
+// 0x1630D0: pos in EAX, stream in ECX, hidden return slot on the stack, caller-pop.
+CVec4 SnapToGround(const CVec4 *pos, int stream)
+{
+    ALIGN_NEED();
+    g_sink = stream;
+    g_fp();
+    CVec4 r;
+    r.v = pos->v;
+    return r;
+}
+// 0x15A030: this in EDI, one stack arg (ret 4); an 8-aligned frame.
+void CCamRig::Resume(int a)
+{
+    CONV_STACK(a);
+    ALIGN_NEED();
+    g_sink = a;
+    g_fp();
+    g_sink2 = *(int *)this;
+    g_sink3 = ((int *)this)[1];
+}
+
 void C_vt_003A93D0::V01() { g_sink = 1; }
 void C_vt_003A93D0::V03() { g_sink = 3; }
-void C_vt_003A93D0::V04() { g_sink = 4; }
+// 0x15B320: camera in EAX, dt in XMM5 (caller-pop).
+void CamReseed(C_vt_003A93D0 *cam, float dt)
+{
+    g_sink = (int)cam;
+    g_fsink = dt;
+    XmmBusy5();
+    g_fsink = dt;
+    g_fp();
+}
 C_vt_003A93D0 g_vt;
 // The vtable 0x3A93BC is kept alive by an instance (a pointer to a virtual is a thunk); the other slots are stubs.
 void C_vt_003A93BC::V00() { g_sink = 10; }
@@ -79,6 +137,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCamRig *r, CCamOut *o, float
     r->UpdateLookPoint();               // 0x15a80a
     r->Export(o);                       // 0x15b571
     g_sink = ((C_vt_003A93D0 *)r)->Fill(o);     // virtual slot 2
+    r->Start((CRigOwner *)o, g_sink, &r->m_a0, g_sink + 1, a, g_sink + 2, g_sink + 3, g_sink != 0);   // 0x16572e
 }
 
 

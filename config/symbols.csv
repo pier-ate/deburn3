@@ -3722,3 +3722,8 @@ address,name,kind,convention,confidence,source,notes
 0x001C0520,SUiPanel::Init,function,custom(this=ESI list=EDI 5 stack args; ret 0x14),medium,p149_cg1,draw-list panel setup: extent, 1/extent, origin, colour; restarts g_uiClock; sets +0x3C=UpdateUiList
 0x001C6020,DrawFeTwoToneRect,function,cdecl(spr ctx),medium,p149_cg1,draw callback: two RGBA byte colours (ctx) times spr colour on a 4-corner quad via 0x1C7EC0
 0x00752F74,kByteScale,data,float,low,p149_cg1,per-TU dynamic-init float (1/255 presumed) read by 0x1C6020
+0x0015EF20,CChaseState::Setup,function,custom(this=EBX slot=EAX mode=EDX),medium,p151_cam,sets chase camera yaw/side from lane corner; placeholder name
+0x00159D60,CCamRig::Start,function,thiscall-stack-this ret 0x18 (mode=ECX? see src; owner/mode in EAX/ECX pos=EDX),medium,p151_cam,starts the rig on a subject; placeholder name
+0x0015B540,C_vt_003A93D0::V04,function,thiscall ret 8,high,p151_cam,per-frame update; vtable 0x3A93D0 slot 4
+0x0015B320,CamReseed,function,custom(cam=EAX dt=XMM5),medium,p151_cam,called by V04 when m_dc==0 (not decompiled)
+0x0015A030,CCamRig::Resume,function,custom(this=EDI) ret 4,low,p151_cam,called at end of Start (not decompiled)

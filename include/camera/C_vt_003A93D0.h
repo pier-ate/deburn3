@@ -5,6 +5,7 @@
 
 #include "core/matrix.h"
 
+struct CRigOwner;
 struct CCamTarget
 {
     char  pad00[0x74];
@@ -38,6 +39,9 @@ struct __declspec(align(16)) CCamRig
     void Refresh();                                                 // 0x15A790 (not decompiled)
     void Prepare(float f);                                          // 0x15A970 (not decompiled)
 
+    // 0x159D60 (p151_cam): this on the stack, mode=EAX, owner=ECX, pos=EDX, the rest on the stack, ret 0x18.
+    void Start(CRigOwner *owner, int mode, const CVec4 *pos, int a, float f, int b, int c, bool flag);
+    void Resume(int a);                                             // 0x15A030 (this=EDI, ret 4; not decompiled)
     void UpdateLookPoint();                                         // 0x15A710
     void Export(CCamOut *out);                                      // 0x15B100
 };
@@ -52,7 +56,7 @@ public:
     virtual void V01();                         // 0x20CD0 (NullFunction)
     virtual bool Fill(CCamOut *out);            // slot 2, 0x15B270 (callee-pop 4)
     virtual void V03();                         // 0x249B0
-    virtual void V04();                         // 0x15B540
+    virtual void V04(CCamOut *out, float dt);   // 0x15B540 (callee-pop 8)
 
     char    m_pad10[0x40 - 0x10];       // (the 16-aligned members pad the vptr to 16)
     CVec4   m_target;           // +0x40
@@ -68,6 +72,9 @@ public:
     bool    m_1e0;              // +0x1E0
     bool    m_1e1;              // +0x1E1
 };
+
+// 0x15B320 (not decompiled): the camera in EAX, dt in XMM5 (caller-pop); re-seeds the rig's pose.
+void CamReseed(C_vt_003A93D0 *cam, float dt);
 
 extern float g_camSlopeMin;                                           // 0x3F7128 (25.0)
 extern float g_camSlopeMax;                                           // 0x3F712C (90.0)

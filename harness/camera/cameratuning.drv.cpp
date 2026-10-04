@@ -1,4 +1,5 @@
 // Harness driver for src/camera/cameratuning.cpp.
+// HARNESS-LINK: /d2:-inlT50
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
 #include "common/pin.h"
@@ -7,6 +8,8 @@
 #include "camera/C_vt_003A93BC.h"
 #include "common/align.h"
 #include "vehicle/vehiclesim.h"
+#include "game/raceobj.h"
+#include "ai/aiavoidance.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink, g_sink2, g_sink3;
@@ -57,14 +60,36 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, int a, int b)
     g_sink = a + b;
     return g_sink != 0;
 }
-// 0x162D70: s in EAX, out on the stack (caller-pop); an 8-aligned frame (realign16).
-void SubjectEye(CShotSubject *s, CVec4 *out)
+// 0x17310 CRaceObj::IsShowingReplay: this=EAX, ret AL.
+CRaceObj g_race;                        // 0x004A71A0
+int (*volatile g_replayModeSlot)(void *mode);
+bool CRaceObj::IsShowingReplay()
 {
-    CONV_STACK(out);
-    ALIGN_NEED();
-    g_sink = (int)s;
+    CLink *cur = current;
+    if (!cur)
+        return false;
+    CGameMode *m = cur->mode;
+    if (!m)
+        return false;
+    if (g_replayModeSlot(m) == 6)
+        return true;
+    if (g_replayModeSlot(m) == 3)
+        return true;
+    return false;
+}
+
+// 0x1754B0 AILaneOffset: lane=EDI, seg=ESI, pos on the stack (ret 4), result in XMM0 (real one: src/ai/ai_016.cpp).
+float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4 *pos)
+{
+    CONV_STACK(pos);
+    g_fsink = pos->x;
     g_fp();
-    out->x = 1.0f;
+    g_sink = *(volatile int *)lane;
+    g_sink2 = seg;
+    g_fp();
+    g_sink3 = *(volatile int *)lane;
+    g_sink = seg;
+    return g_fsink;
 }
 
 // 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL).
@@ -107,28 +132,6 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
     g_fp();
     return 1.0f;
 }
-// 0x1632E0: h in EAX, f in XMM3 (xmm0-xmm2 hold the first lerp when f is first used), arg/ctx/idx on
-// the stack, caller-pop. The real body's shape: two lerps between g_pickupState[4] points.
-CVec4 g_kout[2];
-void KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, float f)
-{
-    CONV_STACK(arg); CONV_STACK(ctx); CONV_STACK(idx);
-    const CVec4 *base = (const CVec4 *)g_pickupState[4];
-    char **tbl = *(char ***)((char *)h + 4);
-    unsigned short *t = (unsigned short *)(*tbl + (unsigned short)idx * 4);
-    const CVec4 &a0 = base[t[0]];
-    const CVec4 &a1 = base[t[2]];
-    g_kout[0] = Vec4Add(a0, Vec4Sub(a1, a0) * f);
-    t = (unsigned short *)(*tbl + (unsigned short)idx * 4);
-    const CVec4 &b0 = base[t[1]];
-    const CVec4 &b1 = base[t[3]];
-    g_kout[1] = Vec4Add(b0, Vec4Sub(b1, b0) * f);
-    g_fp();
-    g_sink = arg + (int)ctx + (int)base + (int)tbl;
-    g_fp();
-    g_sink = (int)base + (int)tbl;
-}
-
 // 0x163630: this=ECX, prev=ESI, m1=EAX, return slot=EDI, m0 and t on the stack (ret 8).
 CVec4 CKey::Hermite(const CKey *prev, const CVec4 *m1, const CVec4 *m0, float t)
 {
@@ -183,10 +186,17 @@ static __declspec(noinline) void CallSnap(CKey *keys, int n)
     CVec4 g2 = SnapToGroundShort(&keys->pos, n);
     g_fsink = g2.y;
 }
+static __declspec(noinline) void CallPosAt(CCamPathObj *po, float t)
+{
+    CVec4 pa = po->PosAt(t);
+    g_fsink = pa.x;
+}
+// 0x15EF20's callers hold no vector locals (R7d): keep the call out of HarnessEntry, which does.
+static __declspec(noinline) void CallChase(CChaseState *cs, int slot, int mode) { cs->Setup(slot, mode); }
 extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams *sp, unsigned __int64 id,
                                                    CCamPath *path, CCamCtl *ctl, CShotSubject *sub,
                                                    CKeyObj *ko, CKeyCtx *kc, CKey *keys,
-                                                   CKeyIndex *ki, float t, int n)
+                                                   CKeyIndex *ki, float t, int n, CChaseState *cs)
 {
     v->Prepare(sp);
     g_sink = (int)AcquireSlot(id);
@@ -194,12 +204,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
     Place(path, n, t, n + 1);
     ctl->Select(sub);
     CallKeyUpdate(ko, n, kc);
+    CallChase(cs, n, (int)t);
     CallVecs(keys, ki, t, n);
     CallSnap(keys, n);
     g_fsink = FovFromDist(t);
     CCamPathObj *po = (CCamPathObj *)path;
     AddPoint(po, &keys->pos);                 // 0x1597f3
-    CVec4 pa = po->PosAt(t);               // 0x159933
-    g_fsink = pa.x;
+    CallPosAt(po, t);                      // 0x159933
     BuildSlotPath(&((CReplayCam *)g_replayCameraBase)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
 }

@@ -10,6 +10,8 @@
 #include "core/valuedb.h"
 #include "cg1/cgsid.h"
 #include "vehicle/vehiclesim.h"
+#include "game/raceobj.h"
+#include "ai/aiavoidance.h"
 
 extern int g_replayCameraBase;          // 0x0047A134
 extern int g_pickupState[10];           // 0x0073A164
@@ -218,6 +220,77 @@ CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
     return out;
 }
 
+// FUNCTION: 0x00163440  (NONMATCHING: same instructions, but the game loads the g_pickupState[4] base after the two indices into ESI and computes b-a with a in xmm0 / b in xmm1; ours loads the base into EDI and swaps xmm0/xmm1, frame 8 vs 0xC; tried: reference vs copied vectors, indices as locals, split (b-a)*t, raw _mm intrinsics, 9 variants)
+CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t)
+{
+    int k = base + i * 2;
+    unsigned short *idx = tbl->m_idx;
+    const CVec4 &a = ((CVec4 *)g_pickupState[4])[idx[k]];
+    const CVec4 &b = ((CVec4 *)g_pickupState[4])[idx[k + 2]];
+    return Vec4Add(a, Vec4Sub(b, a) * t);
+}
+
+// BlendKeys as the game expands it inside KeyApply and SubjectEye.
+static __forceinline CVec4 BlendKeysInl(unsigned short i, CKeyIndex *tbl, int base, float t)
+{
+    int k = base + i * 2;
+    unsigned short *idx = tbl->m_idx;
+    const CVec4 &a = ((CVec4 *)g_pickupState[4])[idx[k]];
+    const CVec4 &b = ((CVec4 *)g_pickupState[4])[idx[k + 2]];
+    return Vec4Add(a, Vec4Sub(b, a) * t);
+}
+
+// The point on the key line nearest ctx: the key pair of h at idx is lerped by f between g_pickupState[4]
+// points into a line (a, b) (two BlendKeys, inlined), and ctx is projected onto it.
+static __forceinline CVec4 ProjectOnKeyLine(CKeyHandle *h, unsigned short idx, float f, const CVec4 *ctx)
+{
+    CKeyIndex *tbl = *(CKeyIndex **)((char *)h + 4);
+    CVec4 a = BlendKeysInl(idx, tbl, 0, f);
+    CVec4 b = BlendKeysInl(idx, tbl, 1, f);
+    CVec4 dir = Vec4Sub(b, a);
+    dir.Normalise();
+    float d = dir.Dot(Vec4Sub(*ctx, a));
+    return Vec4Add(a, dir * d);
+}
+
+// The shot subject as SubjectEye sees it.
+struct CShotLiveEye
+{
+    char  pad00[0x30];
+    CVec4 m_pos;                // +0x30
+};
+struct CShotSubjectEye
+{
+    char          pad00[0x204];
+    CShotLiveEye *m_live;       // +0x204
+    char          pad208[0x215 - 0x208];
+    unsigned char m_mode;       // +0x215
+    char          pad216[0x13F4 - 0x216];
+    CKeyObj      *m_key;        // +0x13F4
+};
+
+// FUNCTION: 0x00162d70  (NONMATCHING: same as KeyApply 0x1632E0, whose body the game inlines here (shared ProjectOnKeyLine); prologue, mode tests, Score call and tail match, the front lerps differ by register/addressing as in BlendKeys)
+// Where a shot's eye sits: the live position, or (modes 1-3, not in a replay) that position projected
+// onto the key line of the subject's key object. Mode 1 reads the stored fraction, 2 and 3 score it.
+void SubjectEye(CShotSubject *s, CVec4 *out)
+{
+    CShotSubjectEye *e = (CShotSubjectEye *)s;
+    CShotLiveEye *live = e->m_live;
+    if (!g_race.IsShowingReplay() && (e->m_mode == 1 || e->m_mode == 2 || e->m_mode == 3)) {
+        CKeyObj *o = e->m_key;
+        unsigned short idx = o->m_18C8;
+        CKeyHandle *h = (CKeyHandle *)o->m_18C4;
+        float f;
+        if (e->m_mode == 1)
+            f = *(float *)((char *)o + 0x18CC);
+        else
+            f = h->Score(idx, (CKeyCtx *)&live->m_pos);
+        *out = ProjectOnKeyLine(h, idx, f, &live->m_pos);
+        return;
+    }
+    *out = live->m_pos;
+}
+
 // FUNCTION: 0x00162ef0
 void CCamCtl::Select(CShotSubject *s)
 {
@@ -244,6 +317,15 @@ bool ShotAllowed(CShotPick *p, float *range)
     return true;
 }
 
+// FUNCTION: 0x001632e0  (NONMATCHING: convention, frame, the out-of-line CVec4::Normalise call and the projection tail match with /d2:-inlT50; the front lerps differ the way BlendKeys 0x163440 does: the game loads the g_pickupState[4] base into ESI first, reloads the key table pointer per pair and keeps idx*4 in a register, ours keeps tbl->m_idx in ECX and uses idx*2 addressing; tried: ref vs value vectors, volatile table pointer (gives the reload), BlendKeys call (not inlined), forceinline BlendKeys copy, load order of base/tbl)
+// h in EAX, f in XMM3; arg is the hidden return slot (a CVec4 *), returned in EAX.
+unsigned KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, float f)
+{
+    CONV_STACK(arg); CONV_STACK(ctx); CONV_STACK(idx);
+    *(CVec4 *)arg = ProjectOnKeyLine(h, idx, f, (const CVec4 *)ctx);
+    return arg;
+}
+
 // FUNCTION: 0x001633f0
 unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
 {
@@ -252,16 +334,6 @@ unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
     float f = h->Score(idx, ctx);
     KeyApply(h, arg, ctx, idx, f);
     return arg;
-}
-
-// FUNCTION: 0x00163440  (NONMATCHING: same instructions, but the game loads the g_pickupState[4] base after the two indices into ESI and computes b-a with a in xmm0 / b in xmm1; ours loads the base into EDI and swaps xmm0/xmm1, frame 8 vs 0xC; tried: reference vs copied vectors, indices as locals, split (b-a)*t, raw _mm intrinsics, 9 variants)
-CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t)
-{
-    int k = base + i * 2;
-    unsigned short *idx = tbl->m_idx;
-    const CVec4 &a = ((CVec4 *)g_pickupState[4])[idx[k]];
-    const CVec4 &b = ((CVec4 *)g_pickupState[4])[idx[k + 2]];
-    return Vec4Add(a, Vec4Sub(b, a) * t);
 }
 
 // FUNCTION: 0x00163d60  (NONMATCHING: same operations, but the game loads the three vectors up front into xmm0/xmm2/xmm3 and spills the 3.0 splat first; tried: forceinline DivSplat, locals for the vectors in several orders, named scalar locals, single expression, 7 variants)
@@ -370,4 +442,90 @@ CVec4 CCamPathObj::PosAt(float t)
     CVec4 m0 = k->tan * k->dt;
     CVec4 m1 = keys[i + 1].tan * k->dt;
     return keys[i + 1].Hermite(k, &m1, &m0, (target - acc) / k->dt);
+}
+
+// The car object of a slot as the camera sees it (the racer holding the lane and segment at +0x13F4, the
+// live record whose +0x30 is the position at +0x204), and the lane's segment table.
+struct CChaseCar
+{
+    char          pad00[0x204];
+    CShotLiveEye *m_live;       // +0x204
+    char          pad208[0x13F4 - 0x208];
+    CKeyObj      *m_key;        // +0x13F4
+};
+struct CLaneSeg                 // 10 bytes
+{
+    char          pad00[3];
+    unsigned char m_type;       // +3 (low 3 bits: 5 = corner)
+    unsigned char m_4;          // +4 0xFF = no outer lane
+    unsigned char m_5;          // +5 0xFF = no inner lane
+    char          pad06[4];
+};
+struct CLaneTable
+{
+    char            pad00[8];
+    CLaneSeg       *m_segs;     // +8
+    unsigned short  m_count;    // +0xC
+    bool            m_wrap;     // +0xE
+};
+struct CLaneHolder { char pad00[4]; CLaneTable *m_table; };
+
+// FUNCTION: 0x0015ef20 ?Setup@CChaseState@@QAEXHH@Z (NONMATCHING: convention (this=EBX, slot=EAX, mode=EDX), registers (idx=ESI, lane=EDI), blocks and branches match; the compiler schedules the idx*5 computation after the table loads (game: before) and uses ECX-first/DL-temp in the segment tests; tried: ternary vs if for the 90/35 pitch, member vs free function, goto vs flag for the corner result, declaration order of idx/lane)
+// Sets the chase camera up behind racer `slot`: mode 0/1/2 pick the pitch (90 / 0 / 90 or 35) and which side
+// of the lane the camera swings to (the lane's corner direction one segment ahead decides).
+void CChaseState::Setup(int slot, int mode)
+{
+    CChaseState *c = this;
+    c->m_6c = slot;
+    c->m_60 = 2.0f;
+    c->m_64 = 6.0f;
+    c->m_68 = 0.0f;
+    c->m_74 = true;
+    CChaseCar *car = (CChaseCar *)g_slotCars[slot].car;
+    CKeyObj *o = car->m_key;
+    CLaneHolder *lane;
+    unsigned short idx = o->m_18C8;
+    lane = (CLaneHolder *)o->m_18C4;
+    float ang;
+    if (mode == 2) {
+        ang = ((lane->m_table->m_segs[idx].m_type & 7) == 5) ? 90.0f : 35.0f;
+        c->m_5c = 60.0f;
+    } else {
+        c->m_5c = 0.0f;
+        ang = (mode == 1) ? 0.0f : 90.0f;
+    }
+    CLaneSeg *seg = &lane->m_table->m_segs[idx];
+    bool inner;
+    if (seg->m_4 == 0xFF) {
+        inner = false;
+    } else if (seg->m_5 == 0xFF) {
+        inner = true;
+    } else {
+        float d = AILaneOffset((CAISegHolder *)lane, idx, &car->m_live->m_pos);
+        CLaneTable *t = lane->m_table;
+        CLaneSeg *segs = t->m_segs;
+        unsigned short n = 1;
+        do {
+            if ((segs[idx].m_type & 7) == 5) {
+                inner = 0.5f > d;
+                goto done;
+            }
+            idx++;
+            if (idx >= t->m_count) {
+                if (!t->m_wrap)
+                    break;
+                idx = 0;
+            }
+        } while (--n);
+        inner = d > 0.5f;
+    }
+done:
+    c->m_54 = 180.0f;
+    if (inner) {
+        c->m_54 = 180.0f - ang;
+        c->m_58 = 1.0f;
+    } else {
+        c->m_54 = ang + 180.0f;
+        c->m_58 = -1.0f;
+    }
 }

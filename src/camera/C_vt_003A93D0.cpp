@@ -62,6 +62,54 @@ void Solve(const CMatrix *basis, CVec4 *out, const CVec4 *dir, float f, float g)
     out->v = TransformPoint(m, p).v;
 }
 
+// FUNCTION: 0x00159d60 ?Start@CCamRig@@QAEXPAUCRigOwner@@HPBUCVec4@@HMHH_N@Z (NONMATCHING: registers, stack args, callees and calls match; the game keeps &m_a0 in EBX and takes &m_mat.row[3] into ESI only after the TransformPoint call, ours hoists that pointer into EBX/ESI before the call and drops the m_a0 pointer, which shifts the register moves and scheduling around the stores; tried: owner/mode declaration order (no effect: mode lands in EAX once m_owner is volatile), pointer local p for row[3] with/without an a0 pointer, direct &m_mat.row[3] at each use)
+// Starts the rig on a subject: stores the mode, owner and look point, builds the basis through the
+// camera control (Select), puts the rig matrix at the transformed look point, and drops that point to
+// the ground (through the key line when `flag` is set); then hands `b` on.
+struct CRigOwner { char pad00[0x40]; CShotSubject *m_40; };
+struct CRigStartView                    // the fields Start writes that CCamRig does not name
+{
+    char        pad00[0x84];
+    CRigOwner *volatile m_owner;        // +0x84 (reloaded after the stores)
+    char        pad88[0xC4 - 0x88];
+    int         m_c4;                   // +0xC4 flow record / stream index
+    int         m_c8;                   // +0xC8
+    char        padCC[0xD0 - 0xCC];
+    bool        m_d0;                   // +0xD0 use the key line
+};
+void CCamRig::Start(CRigOwner *owner, int mode, const CVec4 *pos, int a, float f, int b, int c, bool flag)
+{
+    CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(f); CONV_STACK(b); CONV_STACK(c); CONV_STACK(flag);
+    CRigStartView *v = (CRigStartView *)this;
+    m_mode = mode;
+    v->m_owner = owner;
+    m_a0.v = pos->v;
+    m_b8 = f;
+    v->m_c8 = a;
+    v->m_c4 = c;
+    v->m_d0 = flag;
+    ((CCamCtl *)this)->Select(v->m_owner->m_40);
+    m_mat.row[0].v = g_vecX.v;
+    m_mat.row[1].v = g_vecY.v;
+    m_mat.row[2].v = g_vecZ.v;
+    m_mat.row[3].v = g_vecOrigin.v;
+    CVec4 *a0 = &m_a0;
+    m_mat.row[3].v = TransformPoint(m_look, *a0).v;
+    CVec4 *p = &m_mat.row[3];
+    CVec4 r;
+    if (v->m_d0) {
+        CFlowRecord *rec = &g_flowRecords[v->m_c4];
+        CKeyObj *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
+        CVec4 tmp;
+        r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)p))->v;
+    } else {
+        CVec4 g = SnapToGround(p, v->m_c4);
+        r.v = g.v;
+    }
+    p->y = a0->y + r.y;
+    Resume(b);
+}
+
 // FUNCTION: 0x0015a710
 void CCamRig::UpdateLookPoint()
 {
@@ -112,6 +160,50 @@ bool C_vt_003A93D0::Fill(CCamOut *out)
     }
     return true;
 }
+// FUNCTION: 0x0015b540 ?V04@C_vt_003A93D0@@UAEXPAUCCamOut@@M@Z
+// Updates the camera for one frame: exports the rig pose, re-places the output along its view
+// direction by the distance to the followed car's eye (stored in m_1e0), and while following (mode 3) pulls
+// the rig position to the output position (0.1 m along the line to it unless it is already there).
+// CVec4::Normalise, IsNearZero and the rest are called out of line here; the maths is spelled out.
+struct CRigEyeLive { char pad00[0x30]; CVec4 m_pos; };
+struct CRigEyeSubj { char pad00[0x204]; CRigEyeLive *m_live; };
+struct CRigEyeOwner { char pad00[0x40]; CRigEyeSubj *m_40; };
+void C_vt_003A93D0::V04(CCamOut *out, float dt)
+{
+    if (m_dc == 0) {
+        CamReseed(this, dt);
+        m_1e1 = false;
+    }
+    ((CCamRig *)((char *)this + 0x10))->Export(out);
+    const CVec4 *eye = &(*(CRigEyeOwner **)((char *)this + 0x94))->m_40->m_live->m_pos;
+    CVec4 d;
+    d.v = _mm_sub_ps(m_mat.row[3].v, eye->v);
+    __m128 sq = _mm_mul_ps(d.v, d.v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    CVec4 t;
+    t.v = _mm_add_ss(len, zwxy);
+    t.v = _mm_sqrt_ss(t.v);
+    float dist;
+    _mm_store_ss(&dist, t.v);
+    m_1e0 = Place((CCamPath *)out, (int)out->m_40, dist, m_d4);
+    if (m_1e0 && m_dc == 3) {
+        CVec4 pos;
+        pos.v = out->pos.v;
+        CVec4 diff;
+        diff.v = _mm_sub_ps(pos.v, m_mat.row[3].v);
+        if (IsNearZero(diff)) {
+            m_mat.row[3].v = pos.v;
+        } else {
+            diff.Normalise();
+            float step = 0.1f;
+            __m128 s = _mm_load1_ps(&step);
+            m_mat.row[3].v = _mm_add_ps(pos.v, _mm_mul_ps(diff.v, s));
+        }
+    }
+}
+
 #pragma inline_depth()
 
 // FUNCTION: 0x0015b160 ?V00@C_vt_003A93D0@@UAEXXZ

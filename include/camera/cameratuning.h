@@ -127,7 +127,7 @@ struct CKeyObj
 };
 
 CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx);  // 0x175570
-void KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, float f);           // 0x1632E0
+unsigned KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, float f);           // 0x1632E0
 unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx);
 // p106_ai (ai_016): 0x174CF0 (not decompiled; four stack args, caller-pop) and 0x174960 (idxp=EAX, ctx=ESI,
 // four stack args, caller-pop; false when ctx is the zero vector or the key table is empty).
@@ -183,5 +183,22 @@ struct CShotPick2
 bool ShotAllowed2(CShotPick2 *p, float *range);                     // 0x1629A0 (caller-pop, both args on the stack)
 // 0x1622C0: v in ECX, m in EDX, return slot on the stack, caller-pop. v * m (row vector times matrix).
 CVec4 TransformVec4(const CMatrix *m, const float *v);
+
+// 0x15EF20 (p151_cam): the chase-camera state embedded in the player flow at +0x2F0 (this=EBX, slot=EAX,
+// mode=EDX; caller-pop). Only the fields the setup writes are named.
+struct CChaseState
+{
+    char  pad00[0x54];
+    float m_54;                 // +0x54 yaw offset (degrees)
+    float m_58;                 // +0x58 side sign
+    float m_5c;                 // +0x5C
+    float m_60;                 // +0x60
+    float m_64;                 // +0x64
+    float m_68;                 // +0x68
+    int   m_6c;                 // +0x6C racer slot
+    char  pad70[4];
+    bool  m_74;                 // +0x74
+    void Setup(int slot, int mode);                         // 0x15EF20
+};
 
 #endif
