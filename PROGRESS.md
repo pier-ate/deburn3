@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batch p44_hot (Sonnet):** the next hot neighbours from `tools/hotlist.py`: 0xCDDD0, 0xD3AF0, 0x1C99D0, 0xC9240, 0x6F900, 0x289D0.
+- **Batches p44_hot (0xC9240, 0xCDDD0, 0xD3AF0; widgets) and p45_hot (0x1C99D0, 0x6F900, 0x289D0) (Sonnet):** the next hot neighbours from `tools/hotlist.py`.
 - **Permuter batch 7** (`--all-nonmatching --max-size 0x200 --jobs 10`, log `build/permuter/batch7.log`). Batch 6 died unnoticed at about 09:53 on 2026-10-04 with 247 targets done; batch 7 resumes from summary.csv.
 
 ## Next
