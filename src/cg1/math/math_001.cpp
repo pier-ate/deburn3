@@ -110,6 +110,33 @@ bool SphereTouchesBox(const CAabb *box, const CVec4 *sphere)
     return false;
 }
 
+// FUNCTION: 0x001b06e0
+int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum)
+{
+    CVec4 c;
+    c = *sphere;
+    float r = sphere->w;
+    float negR = 0.0f - r;
+    int result = 2;
+    int i = 0;
+    const SPlane *plane = &frustum->m_far;
+    for (; i < 2; i++, plane++) {
+        float dist = c.Dot(*(const CVec4 *)plane) - plane->d;
+        if (dist > r)
+            return 0;
+        if (dist > negR)
+            result = 1;
+    }
+    CVec4 d = Vec4Sub(Vec4Add(Vec4Add(*(const CVec4 *)frustum->m_nx * c.x, *(const CVec4 *)frustum->m_ny * c.y),
+                              *(const CVec4 *)frustum->m_nz * c.z),
+                      *(const CVec4 *)frustum->m_d);
+    if (d.x > r || d.y > r || d.z > r || d.w > r)
+        return 0;
+    if (d.x > negR || d.y > negR || d.z > negR || d.w > negR)
+        return 1;
+    return result;
+}
+
 // FUNCTION: 0x001b0c00
 int ClipTriangleToBox(const CVec4 *tri, CVec4 *out, const CAabb *box)
 {

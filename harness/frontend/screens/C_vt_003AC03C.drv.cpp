@@ -190,16 +190,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 }
 // 0x141400 (this=EAX).
 void CSfxPlayer::Func_141400() { m_enabled = false; g_clob(); }
-// 0xBDFF0 (this=EAX): leaf.
-void C_vt_003AB4E0::BeginStepForward()
-{
-    if (m_state == 0 && m_pos < m_count - 1) {
-        m_prevPos = m_pos;
-        m_state = 2;
-        m_stateTime = 0.0f;
-        m_pos = m_pos + 1;
-    }
-}
+// 0xBDFF0 BeginStepForward: real body in src/frontend/widgets/C_vt_003AB4E0.cpp (included above).
 void C_vt_003AB4E0::Update(int) {}
 // 0xD65B0 (this=ECX).
 struct CPinnedEcx { void Touch(); };
@@ -220,3 +211,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(int mode, int index)
     vs->Slot0();                        // 0x81235 / 0x81282 call Func_81320 from Slot0
 
 }
+
+// Externals of the C_vt_003AB4E0.cpp functions p117_fe added (compiled in above); this TU never calls them.
+#include "assets/idlist.h"
+#include "camera/cartables.h"
+static void (*volatile g_ac03cFp)();
+static volatile int g_ac03cSink;
+CIdList g_vehicleList;
+bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
+int FindCarIndex(CgsID id) { g_ac03cFp(); return (int)id; }
+bool CIdList::IsEnabled(CgsID id) { g_ac03cSink = (int)id + (int)this; g_ac03cFp(); return g_ac03cSink != 0; }
+bool CIdList::Contains(CgsID id) { g_ac03cSink = (int)id - (int)this; g_ac03cFp(); return g_ac03cSink != 0; }

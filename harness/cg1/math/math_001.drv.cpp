@@ -66,6 +66,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 7: out[0] = DequantVertex(g_sink, (const SQuantMesh *)tri); break;
     case 8: g_sink = SlabClip(&out[0].x, &out[1].x, tri[0].x, tri[1].x, tri[2].x, tri[3].x); break;
     case 9: g_sink = ClipPolyToPlanes(out, tri, 3, planes, &out[1]); break;
+    case 10: g_sink = SphereInFrustum(&tri[0], (const CFrustumPlanes *)planes); break;
     case 6: g_sink = SphereTouchesBox(aabb, &tri[0]); break;
     }
 }

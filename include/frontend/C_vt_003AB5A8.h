@@ -6,6 +6,8 @@
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
 #include "cg1/unicode.h"                // UTF16
+#include "core/vec4.h"
+bool FeVec4Equal(const CVec4 &a, const CVec4 &b);   // 0xCD780 (a=EAX, b=ECX): true when b - a is all zero
 
 // r2_fe (added): a {type, index} pair identifying a page. The game keeps the five pairs at
 // 0x3973C4 (g_fePageIds: (1,1) (2,1) (3,1) (4,1) then (3,9) (4,2) (4,8) (4,12) (4,14) (2,11)).

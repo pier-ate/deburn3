@@ -4,6 +4,41 @@
 #include "frontend/widgets/widget_standins.h"
 #include "frontend/screenmgr.h"
 
+#include "assets/idlist.h"
+#include "camera/cartables.h"
+#include "frontend/online/screens_C_vt_003ABECC.h"
+// 0x1571C0 / 0x1575A0: the real bodies.
+bool CIdList::Contains(CgsID id)
+{
+    for (int i = 0; i < count; i++) {
+        if (ids[i] == id)
+            return true;
+    }
+    return false;
+}
+bool CIdList::IsEnabled(CgsID id)
+{
+    for (int i = 0; i < count; i++) {
+        if (ids[i] == id)
+            return enabled[i] != 0;
+    }
+    return true;
+}
+
+CIdList g_vehicleList;                  // 0x004D2000
+bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];   // 0x0044CFC8
+const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
+// 0x158A60 (camera_005).
+int FindCarIndex(CgsID id)
+{
+    for (int i = 0; i < NUM_CARS; i++) {
+        if (g_carIds[i] == id)
+            return i;
+    }
+    return -1;
+}
+void *volatile g_escape4E0[] = { &g_vehicleList, g_vehicleUnlocked };
+
 int g_feScreenPhase;
 
 void C_vt_003AB4E0::Release() { g_feSink[6] = m_layer; }
@@ -17,6 +52,11 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     if (x->CanStepForward()) r += 1;
     if (x->CanStepBack()) r += 2;
     if (x->CanPageBack()) r += 4;
+    if (x->CanPageForward()) r += 8;
+    x->BeginStepForward();
     x->BeginStepBack();
+    r += FeLobbyPageTextId(dt);
+    CgsID id = ((CgsID)r << 32) | (unsigned)dt;
+    if (FeVehicleAvailable(id)) r += 16;
     return r + x->EntryFlag(dt);
 }

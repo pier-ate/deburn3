@@ -269,7 +269,10 @@ public:
     void *FindListEntry(int id);        // 0x1BD970 (this=EDI, id=EBX): entry+0x198 of id in m_3f0's list
     // 0x1BB370 (this=ECX, callback and user pointer on the stack, ret 8): asks for the game list (W4C: added; placeholder name).
     typedef bool (*ListCallback)(char *name, int a, int b, unsigned c, int d, int e, int f, int g, unsigned h, unsigned i, int j, int k, int l, unsigned char flags, void *user);
-    void ListGames(void *callback, void *user);
+    int  ListGames(void *callback, void *user);     // p115: returns 2 when the callback stops the walk, else the request status
+    // p115 additions (placeholder names for slots 10 and 46).
+    void Login(const char *name, const char *pass, int unused);     // 0x1BA7E0 (slot 10, this=ECX, ret 0xC): 'NAME'/'PASS'/'TOS' then the 'GTAG' session send
+    int  StartListGames(int count, int room, bool async, void *cb, int arg);   // 0x1BB1E0 (slot 46, this=ECX, ret 0x14): 'gsea' request
 
     LobbyApiRefT *m_lobby;              // +0x04
     void       *m_session;              // +0x08 destroyed by 0x21B0A0 on logout
@@ -408,5 +411,16 @@ int LobbyCompareEntries(void *ctx, void *list, const char *a, const char *b);
 extern char g_lobbyPlayInfo[];          // 0x49F550
 extern int  g_lobbyMsgCount;            // 0x49FA30
 extern char g_lobbyMsgs[][0x80];        // 0x49F0C8 (read from the top down)
+
+// p115 additions (0x1BA500 session callback; placeholder-named library calls).
+void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client);   // 0x1BA500
+extern "C" {
+void *LobbyTrackerCreate(LobbyApiRefT *lobby, int kind);        // 0x21BBA0
+int  LobbyTrackerReady(void *tracker);                          // 0x21BEA0
+void LobbyTrackerReset(void *tracker);                          // 0x21BC20
+void LobbyTrackerSetKind(void *tracker, const char *kind);      // 0x21BC50
+void *LobbyListCreate(LobbyApiRefT *lobby, int kind, int a, int b);   // 0x216330
+void LobbyListFlush(void *list);                                // 0x21C070
+}
 
 #endif

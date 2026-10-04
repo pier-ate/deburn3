@@ -2,6 +2,7 @@
 // share (config/tu_split.csv tu 203, 0x78D50-0x7A02F; no .CRT$XCU segment). The screen's Slot0
 // is at 0x79320. Not yet decompiled here: 0x78DD0 (1360 bytes), 0x79360, 0x79590, 0x79720,
 // 0x79880, 0x79A00, 0x79B20, 0x79BF0, 0x79DB0, 0x79FF0.
+#include "core/conv.h"
 #include "core/textbank.h"
 #include "frontend/menuoption.h"
 #include "frontend/screenmgr.h"
@@ -28,6 +29,23 @@ void COption::InitRange(const COptionRange *range, int textId, char b, int c)
     m_0e = b;
     m_10 = c;
     m_04 = 0;
+}
+
+// FUNCTION: 0x00079320
+// Slot 0: while the screen is idle, run the mode's update (0 and 1 are the two modes).
+void C_vt_003AC0F8::Slot0()
+{
+    CONV_ALIGN_NEED();
+    if (g_feScreenPhase == 5) {
+        switch (m_mode) {
+        case 0:
+            Func_79360();
+            break;
+        case 1:
+            Func_79590();
+            break;
+        }
+    }
 }
 
 // FUNCTION: 0x00079ff0

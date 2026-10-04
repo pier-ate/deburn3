@@ -50,6 +50,12 @@ void LobbyApiUpdate(LobbyApiRefT *lobby) { ESC(lobby); g_lib(70); }
 void *LobbySessionCreate(LobbyApiRefT *lobby, const char *name) { ESC(lobby); ESC(name); g_lib(71); return (void *)g_escape; }
 int  LobbySessionGetState(void *session, int id) { ESC(session); g_lib(id + 72); return (int)g_escape; }
 void LobbySessionSetHandler(void *session, int kind, int flags, void *user) { ESC(session); ESC(user); g_lib(kind + flags); }
+void *LobbyTrackerCreate(LobbyApiRefT *lobby, int kind) { ESC(lobby); g_lib(kind + 80); return (void *)g_escape; }
+int  LobbyTrackerReady(void *tracker) { ESC(tracker); g_lib(81); return (int)g_escape; }
+void LobbyTrackerReset(void *tracker) { ESC(tracker); g_lib(82); }
+void LobbyTrackerSetKind(void *tracker, const char *kind) { ESC(tracker); ESC(kind); g_lib(83); }
+void *LobbyListCreate(LobbyApiRefT *lobby, int kind, int a, int b) { ESC(lobby); g_lib(kind + a + b); return (void *)g_escape; }
+void LobbyListFlush(void *list) { ESC(list); g_lib(84); }
 int  LobbyPollOp(void *op, int which) { ESC(op); g_lib(which + 73); return (int)g_escape; }
 }
 PIN_FUNC(NetConnStatus);
@@ -74,6 +80,13 @@ PIN_FUNC(LobbySessionCreate);
 PIN_FUNC(LobbySessionGetState);
 PIN_FUNC(LobbySessionSetHandler);
 PIN_FUNC(LobbyPollOp);
+PIN_FUNC(LobbyTrackerCreate);
+PIN_FUNC(LobbyTrackerReady);
+PIN_FUNC(LobbyTrackerReset);
+PIN_FUNC(LobbyTrackerSetKind);
+PIN_FUNC(LobbyListCreate);
+PIN_FUNC(LobbyListFlush);
+PIN_FUNC(LobbyLoginCallback);
 PIN_FUNC(LobbyOptsCallback);
 PIN_FUNC(TagFieldSetNumber);
 PIN_FUNC(TagFieldSetString);
@@ -135,6 +148,13 @@ PIN_METHOD(CLobbyClient, SelectRoom, PFN_SelectRoom);
 PIN_METHOD(CLobbyClient, SetGameParams, PFN_SetParams);
 PIN_METHOD(CLobbyClient, GetGameParams, PFN_GetParams);
 PIN_METHOD(CLobbyClient, Func_1BC900, PFN_Kick);
+typedef void (CLobbyClient::*PFN_Login)(const char *, const char *, int);
+typedef int (CLobbyClient::*PFN_StartList)(int, int, bool, void *, int);
+typedef int (CLobbyClient::*PFN_ListGames)(void *, void *);
+PIN_METHOD(CLobbyClient, Login, PFN_Login);
+PIN_METHOD(CLobbyClient, StartListGames, PFN_StartList);
+PIN_METHOD(CLobbyClient, ListGames, PFN_ListGames);
+extern const char g_lobbyRequestData[]; const char g_lobbyRequestData[] = "";
 
 void *(*g_onlineAlloc)(int size, int flags);
 void  (*g_onlineFree)(void *mem);
@@ -265,5 +285,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     r += g_lobbyClient.GetGameParams(&params);
     r += params.m_userId;
     g_lobbyClient.Func_1BC900(buf, a);
+    g_lobbyClient.Login(buf, buf + 1, 0);
+    r += g_lobbyClient.StartListGames(a, b, buf[2] != 0, (void *)NewsHook, r);
+    r += g_lobbyClient.ListGames((void *)NewsHook, c);
     return r;
 }

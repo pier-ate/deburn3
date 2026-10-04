@@ -3474,3 +3474,25 @@ address,name,kind,convention,confidence,source,notes
 0x0001EE80,SubmitRaceRecords,function,stdcall(eax=records;ebx=flags),medium,p116_prof,submit finished race to records
 0x0044D558,g_44D558,data,,low,p116_prof,bool[100] vehicle done flags
 0x0044D50F,g_44D50F,data,,low,p116_prof,bool[73] event done flags (g_goalDoneCopy+0x14)
+0x001BA7E0,CLobbyClient::Login,function,thiscall,medium,p115_cg1,vtable slot 10; NAME/PASS/TOS record then GTAG session send (ret 0xC)
+0x001BA500,LobbyLoginCallback,function,cdecl,medium,p115_cg1,session callback of Login (status 2 fail / 3 ok); address taken
+0x001BB1E0,CLobbyClient::StartListGames,function,thiscall,medium,p115_cg1,vtable slot 46; 'gsea' request with START/COUNT/ROOM/ASYNC (ret 0x14)
+0x001BB370,CLobbyClient::ListGames,function,thiscall,medium,p115_cg1,vtable slot 47; walks m_3ec list calling a 15-arg callback (ret 8)
+0x001B06E0,SphereInFrustum,function,custom(sphere=EAX;frustum=ESI),medium,p115_cg1,0=outside 1=crosses 2=inside; callers 0x314F0 0x1A4710
+0x001C72F0,HudBeginBatch,function,cdecl,high,p115_cg1,resets 2D state mirrors; reads render target desc and viewport; sets g_2dVSConst 2/w -2/h x y; calls Present2D
+0x0021BBA0,LobbyTrackerCreate,function,cdecl,low,p115_cg1,EA lib (lobby, 10) -> tracker stored at CLobbyClient+0x4B0
+0x0021BEA0,LobbyTrackerReady,function,cdecl,low,p115_cg1,EA lib
+0x0021BC20,LobbyTrackerReset,function,cdecl,low,p115_cg1,EA lib
+0x0021BC50,LobbyTrackerSetKind,function,cdecl,low,p115_cg1,EA lib; called with "PS2"
+0x00216330,LobbyListCreate,function,cdecl,low,p115_cg1,EA lib (lobby, kind=4, 0, 0) -> list at CLobbyClient+0x3EC
+0x0021C070,LobbyListFlush,function,cdecl,low,p115_cg1,EA lib
+0x0041A7A4,s_listKind,data,,low,p115_cg1,.data dword init 4; kind of the list m_3ec
+0x004A1B60,g_2dModeB,data,,low,p115_cg1,reset to 0 by HudBeginBatch
+0x004A1B7C,g_2dViewport,data,,medium,p115_cg1,D3DVIEWPORT8 copy of the device viewport (device+0xEE0)
+0x00079320,C_vt_003AC0F8::Slot0,func,thiscall,high,p117_fe,virtual slot0; aligned frame
+0x000BCEF0,FeLobbyPageTextId,func,custom(eax),high,p117_fe,page index -> text id 0xBDA..0xBE0
+0x000BD580,FeVehicleAvailable,func,stdcall(CgsID),high,p117_fe,enabled+in list+unlocked
+0x000BDF10,C_vt_003AB4E0::CanPageForward,func,custom(this=eax),high,p117_fe,
+0x000CD780,FeVec4Equal,func,custom(eax,ecx),high,p117_fe,b-a all zero (inline asm)
+0x00079360,C_vt_003AC0F8::Func_79360,func,custom(this=edi),low,p117_fe,callee of slot0 (not decompiled)
+0x00079590,C_vt_003AC0F8::Func_79590,func,stdcall(this),low,p117_fe,callee of slot0 (not decompiled)

@@ -1197,8 +1197,12 @@ class C_vt_003AC0F8 : public CScreen
 public:
     void Slot0();
     void Slot1();
+    void Func_79360();                  // 0x79360 (this=EDI)
+    void Func_79590();                  // 0x79590 (this on the stack, ret 4)
+    int  Mode() const { return m_mode; }   // +0x6C4 (0 or 1 while the screen is idle)
 private:
-    char m_data[0x6c4];
+    char m_data[0x6c0];
+    int  m_mode;
 };
 
 // Front-end screen state at 0x557880..0x557A70 (owned elsewhere; names are placeholders).

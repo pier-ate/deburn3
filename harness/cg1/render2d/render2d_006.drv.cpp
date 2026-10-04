@@ -83,7 +83,10 @@ int InitPoolView2D(int size, int layers, CSpriteView *view)
     g_hook();
     return ++g_ret;
 }
-void HudBeginBatch() { g_hook(); }
+void Present2D() { g_hook(); }       // 0x1C6B30, not decompiled yet
+int g_2dModeB;                           // 0x4A1B60
+bool g_2dState8F;                        // 0x4A1B98 (static s_2dState8F in render2d_007.cpp)
+D3DVIEWPORT8 g_2dViewport;               // 0x4A1B7C
 void HudEndBatch() { g_sink++; }
 // 0x1C17A0: this=EDI
 void CFeNodeOwner::SaveRect()
@@ -176,6 +179,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 16: view->Reset(); break;
     case 17: g_feCamera.SetupScaled(spr, v2 + 2, col, v2, v2 + 3, v2 + 1); break;
     case 18: Set2DMode(count); break;
+    case 20: HudBeginBatch(); break;
     case 19: Draw2DTriangles(count, col, v2, v2 + 1, v2 + 2); break;
     case 13: Set2DPrimitive(count); break;
     case 11: spr->SetupScaledRect(v2, v2 + 1, v2 + 2, (int)x, (int)y, count); break;

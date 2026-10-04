@@ -61,13 +61,14 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_onlSink[24] += size;
 }
 // 0x1BB370 CLobbyClient::ListGames: this=ECX, callback and user on the stack, ret 8.
-void CLobbyClient::ListGames(void *callback, void *user)
+int CLobbyClient::ListGames(void *callback, void *user)
 {
     CONV_STACK(callback);
     CONV_STACK(user);
     ((COnlPinned *)this)->Touch();
     g_crtEsc[7] = callback;
     g_onlSink[29] = (int)user;
+    return g_onlSink[30];
 }
 
 SOnlineServiceId g_lobbyServiceId = { 5, 6 };

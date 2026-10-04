@@ -19,6 +19,7 @@ public:
     bool CanPageBack();                 // 0xBDF60 (this=EAX)
     void BeginStepBack();               // 0xBE030 (this=EAX)
     void BeginStepForward();            // 0xBDFF0 (this=EAX; not decompiled: the forward counterpart of BeginStepBack)
+    bool CanPageForward();              // 0xBDF10 (this=EAX)
     unsigned char EntryFlag(int index); // 0xBEAE0 (this=EAX, index=EDX)
 
     struct Entry { char pad[3]; unsigned char flag; char pad2[8]; };    // 12 bytes
@@ -38,4 +39,8 @@ public:
     char  m_260[0x268 - 0x260];
 };
 
+
+#include "cg1/cgsid.h"
+int  FeLobbyPageTextId(int page);                   // 0xBCEF0 (page=EAX): text id of the page title
+bool __stdcall FeVehicleAvailable(CgsID id);        // 0xBD580 (ret 8): enabled, in the vehicle list and unlocked
 #endif

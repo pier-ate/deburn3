@@ -13,6 +13,8 @@
 #include "cg1/spheretree.h"            // CPool
 #include "app/racetask.h"               // HudBeginBatch / HudEndBatch
 #include "frontend/fecommon.h"          // CFeCamera
+#include "frontend/feview.h"            // Present2D
+#include <xtl.h>
 
 // FUNCTION: 0x001c57c0 (NONMATCHING registers/frame/offsets match; the original's x/x divides use xmm0/xmm3 with the result copied via a temp before the +0x30/+0x34 stores, and loads pivot before size in the pos multiply; mine divides into xmm2 and stores +0x30/+0x34 first; tried: scalar w/w, CVec2 local x/y, CVec2(w/w,h/h) temp, interleaved stores, size*pivot vs pivot*size)
 // Sets up the camera's backdrop sprite: pos = anchor - pivot * size, white-balanced inverse size from
@@ -443,6 +445,38 @@ void Set2DPrimitive(int prim)
         g_blurSlotValue[64] = b;
         g_2dPrim = prim;
     }
+}
+
+// 0x004A1B5C.. : the 2D library's current-state mirrors, reset by HudBeginBatch (placeholder names).
+extern int            g_2dMode;                 // 0x004A1B5C
+extern int            g_2dModeB;                // 0x004A1B60
+extern bool           g_2dState8F;              // 0x004A1B98 (render2d_007's s_2dState8F; needs to lose its `static`)
+extern D3DVIEWPORT8   g_2dViewport;             // 0x004A1B7C, the device's viewport when the batch began
+
+// FUNCTION: 0x001c72f0 (NONMATCHING only scheduling: the original loads the render target and compares it before the first state store (g_2dBatchCount), ours stores first, and the viewport pointer is in ECX instead of EAX; tried: target fetch first (stores sink past the branch), BatchCount store last, vp local copy vs direct GetViewport(&g_2dViewport))
+// Starts a 2D batch: resets the state mirrors, reads the viewport and derives the vertex shader's
+// pixel-to-clip scale (2/w, -2/h) and offset (x, y); Present2D then uploads them.
+void HudBeginBatch()
+{
+    g_2dBatchCount = 0;
+    g_2dPrim = 10;
+    g_2dMode = 0;
+    g_2dStateB = 0;
+    g_2dStateA = 1;
+    g_2dState8F = false;
+    g_2dModeB = 0;
+    D3DSurface *target;
+    D3DDevice_GetRenderTarget(&target);
+    D3DSURFACE_DESC desc;
+    target->GetDesc(&desc);
+    target->Release();
+    D3DDevice_GetViewport(&g_2dViewport);
+    float *vs = (float *)g_2dVSConst;
+    vs[0] = 2.0f / (float)g_2dViewport.Width;
+    vs[1] = -2.0f / (float)g_2dViewport.Height;
+    vs[4] = (float)g_2dViewport.X;
+    vs[5] = (float)g_2dViewport.Y;
+    Present2D();
 }
 
 // FUNCTION: 0x001c7430 (NONMATCHING the original addresses vertex 0 pos through EDX and the other fields through a second pointer EAX = v+0x54 and keeps the origin in ESI, uvs on the stack; mine uses one base register and keeps argb in EDI; tried: scalar stores, CVec2 temps for all corners, CVec2(x,y) temps for v1/v3 (worse), field copies for v1/v3, aligned provider helper in the driver)

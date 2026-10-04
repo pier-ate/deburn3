@@ -3,6 +3,7 @@
 #define CG1_MATH_001_H
 
 #include "core/vec4.h"
+#include "cg1/frustum.h"
 
 // A box given by three edge vectors and an origin (a parallelepiped).
 struct CBoxBasis
@@ -103,5 +104,10 @@ int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst);
 // outSum (optional) receives the normalised sum of the planes. Returns the corner count, 0 when less than a
 // triangle is left.
 int ClipPolyToPlanes(CVec4 *dst, const CVec4 *src, int n, const CPlaneList *list, CVec4 *outSum);
+
+// 0x001B06E0 (sphere=EAX, frustum=ESI; p115_cg1, placeholder name): the sphere (xyz centre, w radius)
+// against the frustum at g_graphicsManager+0x680 (callers 0x314F0, 0x1A4710). Returns 0 when fully
+// outside, 1 when it crosses a plane, 2 when fully inside.
+int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum);
 
 #endif

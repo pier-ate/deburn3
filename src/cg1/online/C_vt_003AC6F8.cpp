@@ -36,6 +36,8 @@ typedef void (*LobbyNewHookT)(int, const char *, int);
 #define LB_23(o)           LOBBY_AT(o, bool, 0x23)
 #define LB_4B0(o)          LOBBY_AT(o, void *, 0x4b0)
 #define LB_PLUGFLAG(o)     LOBBY_AT(o, bool, 0x4cf)
+extern const char g_lobbyRequestData[];     // 0x3830E0
+static int s_listKind = 4;                   // 0x41A7A4: kind of the list m_3ec was created with
 #define LB_4CE(o)          LOBBY_AT(o, bool, 0x4ce)
 
 // FUNCTION: 0x001b9050 _DirtyMemFree
@@ -248,6 +250,39 @@ void LobbyRoomCallback(LobbyApiRefT *lobby, int event, void *user)
     client->m_resultCount = status;
 }
 
+// FUNCTION: 0x001ba500
+// Completion callback of the session send in Login: success marks the login done and opens the tracker.
+void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client)
+{
+    switch (status) {
+    case 2: {
+        SSessionError error;
+        LobbySessionGetError(client->m_session, &error);
+        client->m_failed = true;
+        client->m_busy = false;
+        client->m_resultCount = LobbyTranslateError(error.m_w[3]);
+        return;
+    }
+    case 3:
+        client->m_aborted = true;
+        if (LobbySessionGetId((void *)a) == 6) {
+            client->m_aborted = true;
+            client->m_loggedIn = true;
+            SSessionError error;
+            LobbySessionGetError((void *)a, &error);
+            TagFieldGetString(TagFieldFind((const char *)error.m_w[4], "LKEY"), client->m_gameList, 0x80,
+                              g_lobbyRequestData);
+            client->m_error = 1;
+            if (!LB_4B0(client))
+                LB_4B0(client) = LobbyTrackerCreate(client->m_lobby, 10);
+            if (!LobbyTrackerReady(LB_4B0(client)) || !LobbyPollOp(LB_4B0(client), 0))
+                LobbyTrackerReset(LB_4B0(client));
+            LobbyTrackerSetKind(LB_4B0(client), "PS2");
+        }
+        return;
+    }
+}
+
 // FUNCTION: 0x001ba780
 // The buddy server's host name and port, from the lobby's connection info.
 void CLobbyClient::GetBuddyServer(char *host, int size, int *port)
@@ -255,6 +290,35 @@ void CLobbyClient::GetBuddyServer(char *host, int size, int *port)
     const char *info = (const char *)LobbyApiGetInfo(m_lobby, 'conf');
     TagFieldGetString(TagFieldFind(info, "BUDDY_SERVER"), host, size, "");
     *port = TagFieldGetNumber(TagFieldFind(info, "BUDDY_PORT"), -1);
+}
+
+// FUNCTION: 0x001ba7e0
+// Slot 10: logs in as `name` (the NAME/PASS/TOS record, then the GTAG session request).
+void CLobbyClient::Login(const char *name, const char *pass, int unused)
+{
+    char *record = g_lobbyRecord;
+    record[0] = 0;
+    TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", name);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PASS", pass);
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "TOS", 1);
+    m_busy = true;
+    m_aborted = false;
+    m_failed = false;
+    m_resultReady = false;
+    m_resultCount = 0;
+    LobbySessionGetState(m_session, LobbySessionGetId(m_session));
+    LobbySessionSetHandler(m_session, 2, 0, this);
+    int id = LobbySessionGetId(m_session);
+    record = g_lobbyRecord;
+    record[0] = 0;
+    TagFieldSetString(record, LOBBY_RECORD_SIZE, "GTAG", name);
+    LobbySessionSend(m_session, id, g_lobbyRecord, LobbyLoginCallback, this);
+    LobbySessionGetState(m_session, LobbySessionGetId(m_session));
+    m_busy = true;
+    m_aborted = false;
+    strcpy(m_userName, name);
+    strncpy(m_gameName + 0x40, name, 0x20);
+    GetRequestStatus();
 }
 
 // FUNCTION: 0x001baa40
@@ -332,6 +396,38 @@ void CLobbyClient::CancelRequest()
         LobbyApiCancel(m_request);
 }
 
+// FUNCTION: 0x001bb1e0
+// Slot 46: starts the 'gsea' game search; `cb(count, arg)` is called when it finishes.
+int CLobbyClient::StartListGames(int count, int room, bool async, void *cb, int arg)
+{
+    LB_DONECB(this) = (LobbyHookT)cb;
+    m_47c = -1;
+    LB_DONEARG(this) = arg;
+    if (m_3ec) {
+        LobbyApiRemove(m_lobby, s_listKind, m_3ec);
+        m_3ec = 0;
+    }
+    s_listKind = 4;
+    m_3ec = LobbyListCreate(m_lobby, 4, 0, 0);
+    LobbyListFlush(m_3ec);
+    LobbyListAdvance(m_3ec, 1);
+    char *record = g_lobbyRecord;
+    record[0] = 0;
+    TagFieldSetNumber(record, LOBBY_RECORD_SIZE, "START", 0);
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "COUNT", count);
+    if (room != -1)
+        TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "ROOM", room);
+    if (async == 1)
+        TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "ASYNC", 1);
+    LobbyApiSend(m_lobby, 'gsea', g_lobbyRecord, LobbyCountCallback, this);
+    m_busy = true;
+    m_aborted = false;
+    m_failed = false;
+    m_resultReady = false;
+    m_resultCount = 0;
+    return GetRequestStatus();
+}
+
 // FUNCTION: 0x001bb310
 // Reply to a count request: the COUNT field, or the translated error.
 void LobbyCountCallback(LobbyApiRefT *lobby, int event, void *user)
@@ -349,6 +445,35 @@ void LobbyCountCallback(LobbyApiRefT *lobby, int event, void *user)
     client->m_failed = true;
     client->m_busy = false;
     client->m_resultCount = status;
+}
+
+// FUNCTION: 0x001bb370
+// Slot 47: reports every game of the list to `callback`; stops (returning 2) when it returns false.
+int CLobbyClient::ListGames(void *callback, void *user)
+{
+    LobbyListUpdate(m_3ec);
+    for (int i = 0; i < LobbyRequestGetId(m_3ec); i++) {
+        const char *entry = (const char *)LobbyListGet(m_3ec, i);
+        if (entry) {
+            unsigned sysflags = *(const unsigned *)(entry + 0x114);
+            int flags = 0;
+            if (sysflags & 0x80000)
+                flags = 1;
+            if (sysflags & 0x10000)
+                flags |= 2;
+            if (sysflags & 0x1000)
+                flags |= 4;
+            int v[9];
+            memset(v, 0, sizeof v);
+            LobbyParseInts(v, entry + 0x8c);
+            if (!((ListCallback)callback)((char *)entry + 4, *(const int *)entry, v[0], v[1], v[2],
+                                          *(const int *)(entry + 0x1bc), *(const int *)(entry + 0x11c),
+                                          *(const int *)(entry + 0x48), v[3], v[4], v[5], v[6], v[7],
+                                          (unsigned char)flags, user))
+                return 2;
+        }
+    }
+    return GetRequestStatus();
 }
 
 // FUNCTION: 0x001bb690

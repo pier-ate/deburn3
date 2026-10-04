@@ -84,6 +84,28 @@ void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
     }
 }
 
+// FUNCTION: 0x000cd780
+bool FeVec4Equal(const CVec4 &a, const CVec4 &b)
+{
+    CVec4 d;
+    d.v = _mm_sub_ps(b.v, a.v);
+    const CVec4 *pd = &d;
+    int one = 1;
+    bool differs;
+    __asm {
+        mov     esi, pd
+        xorps   xmm0, xmm0
+        cmpneqps xmm0, [esi]
+        movmskps eax, xmm0
+        cmp     eax, 0
+        cmovne  eax, one
+        mov     differs, al
+    }
+    if (!differs)
+        return true;
+    return false;
+}
+
 // FUNCTION: 0x000cd7d0
 int CFeIdPair::Is(int t, int i) const
 {
@@ -92,6 +114,14 @@ int CFeIdPair::Is(int t, int i) const
     if (type == t && index == i)
         return 1;
     return 0;
+}
+
+// FUNCTION: 0x000cdf80
+void C_vt_003AB5A8::Func_CDF80()
+{
+    Func_CF2E0(g_fePageIds[0].type, g_fePageIds[0].index);
+    if (m_page.type != 1 || m_page.index != 1)
+        Func_CF0D0(false, g_fePageIds[0].type, g_fePageIds[0].index);
 }
 
 // FUNCTION: 0x000cdfc0
@@ -116,6 +146,19 @@ void C_vt_003AB5A8::SelectPage4()
     Func_CF2E0(g_fePageIds[3].type, g_fePageIds[3].index);
     if (m_page.type != 4 || m_page.index != 1)
         Func_CF0D0(false, g_fePageIds[3].type, g_fePageIds[3].index);
+}
+
+// FUNCTION: 0x000ce200 ?Func_CE200@C_vt_003AB5A8@@QAEXXZ (NONMATCHING the game keeps the decremented type in edx and decrements a copy in eax again (no fold to 1) and loads the constant 1 after the store; mine folds t-1 to 1 and hoists it; tried: t local, t--/--t, memory-form decrement, <1 vs <=0)
+// Step the page back one (skipping page 2 of type 0xB), wrapping to 4.
+void C_vt_003AB5A8::Func_CE200()
+{
+    Func_CF0D0(false, m_page.type, m_page.index);
+    m_page.type--;
+    if (m_page.type == 2 && m_page.index == 0xb)
+        m_page.type--;
+    if (m_page.type < 1)
+        m_page.type = 4;
+    Func_CF0D0(true, m_page.type, m_page.index);
 }
 
 // FUNCTION: 0x000d0020
