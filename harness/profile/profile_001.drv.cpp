@@ -6,6 +6,8 @@
 #include "assets/events.h"
 #include "gamemodes/racestats.h"
 #include <xtl.h>
+#include "assets/vehicledb.h"
+#include "frontend/flowscreens.h"
 #include "common/conv.h"
 #include "common/pin.h"
 
@@ -14,6 +16,17 @@ volatile int g_sink;
 volatile int g_s4, g_s5, g_s6;
 
 float FloorF(float x);
+CgsID __stdcall FindVehicleIdByKey(int key);
+int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);
+void SelectEventOrVehicle(int level, SProfileRecord *record);
+CVehicleDb *g_vehicleDb;
+CLobbySlot *g_fe_463C08;
+bool g_goalDoneCopy[20];
+int FindEvent(CgsID id) { g_fp(); return (int)id; }
+void *volatile g_pinFindEvent = (void *)(int (*)(CgsID))&FindEvent;
+int FindVehicleIndex(CgsID id) { g_fp(); return (int)id + 1; }
+PIN_FUNC(FindVehicleIndex);
+void *volatile harness_escape[] = { &g_vehicleDb, &g_fe_463C08, g_goalDoneCopy };
 void AddClamped(SProfileRecord *record, int amount);
 void UpdateCupFlags();
 bool AllGoalsDoneFor(int key);
@@ -176,4 +189,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     g_goalSetRec->RecordBestB(*(volatile float *)&g_s5, g_out, g_out);
     g_goalSetRec->Stamp();
     g_sink = Func_1E5C0(g_goalSetRec, g_skip);
+    g_out = FindVehicleIdByKey(g_skip);
+    g_sink = NextOpenCup(g_s4, 0, g_s5);
+    SelectEventOrVehicle(g_skip, g_goalSetRec);
 }

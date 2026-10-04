@@ -2,6 +2,9 @@
 // 0x1E5F0-0x1F7C0, .CRT$XCU segment 14). Only the table walkers are decompiled so far.
 // Placeholder names.
 #include "profile/records.h"
+#include "game/racers.h"
+#include "gamemodes/modec.h"
+#include "frontend/screens_026.h"
 
 int FindTrackIndex(CgsID id);                   // 0x158640 (cdecl)
 #include "assets/vehicledb.h"           // FindVehicleIndex (0x157720, cdecl): indexes the event records too
@@ -19,6 +22,49 @@ extern int g_44D678;                    // 0x0044D678
 extern int g_44D67C;                    // 0x0044D67C
 extern int g_44D670;                    // 0x0044D670
 
+// A wide result row (0x30 bytes) with its ranking value at +0x18.
+struct SResultRowV
+{
+    char pad00[0x18];
+    int  value;                         // +0x18
+    char pad1C[0x30 - 0x1C];
+};
+struct SResultTableV
+{
+    SResultRowV rows[5];
+};
+
+void FillRecordRow(int player, SRecordRow *row);        // 0x1E5F0 (EBX = player, ESI = row)
+void FillResultRow(int player, SResultRowV *row);       // 0x1E6B0 (EAX = player, ECX = row)
+
+// 3 = value greater than the row's, 1 = equal, 0 = less.
+static inline int CompareValue(int value, int rowValue)
+{
+    if (value > rowValue)
+        return 3;
+    return value >= rowValue;
+}
+
+// FUNCTION: 0x0001e820
+// Insert a new row into a ranked table at the first row whose comparison equals mode.
+void __stdcall InsertRecord(SRecordTable *table, int value, int player, int mode)
+{
+    unsigned i = 0;
+    while (CompareValue(value, table->rows[i].value) != mode) {
+        if (++i >= 5)
+            return;
+    }
+    SRecordRow *row = &table->rows[i];
+    if (row) {
+        for (unsigned k = 4; k > i; k--)
+            table->rows[k] = table->rows[k - 1];
+        if (CompareValue(value, row->value) == mode) {
+            FillRecordRow(player, row);
+            row->value = value;
+        }
+    }
+}
+
 // FUNCTION: 0x0001eb00
 bool HasResultFor(const SResultTable *table, int player)
 {
@@ -26,6 +72,47 @@ bool HasResultFor(const SResultTable *table, int player)
         if (table->rows[i].player == player)
             return true;
     }
+    return false;
+}
+
+// FUNCTION: 0x0001eb20
+void __stdcall InsertResult(SResultTableV *table, int value, int player, int mode)
+{
+    unsigned i = 0;
+    while (CompareValue(value, table->rows[i].value) != mode) {
+        if (++i >= 5)
+            return;
+    }
+    SResultRowV *row = &table->rows[i];
+    if (row) {
+        for (unsigned k = 4; k > i; k--)
+            table->rows[k] = table->rows[k - 1];
+        if (CompareValue(value, row->value) == mode) {
+            FillResultRow(player, row);
+            row->value = value;
+        }
+    }
+}
+
+// FUNCTION: 0x0001edb0 (NONMATCHING only reg choice: racer ptr/sum in edx/ecx vs ecx/edx; tried: add order, locals split, idx hoist, byte vs int index)
+// Submit this player's result for an event; true if it ranked.
+bool SubmitEventResult(int mode, int player, SEventRecords *ev)
+{
+    int idx = player * 0x27e0;          // racerPool[player], in bytes
+    if (mode == 1) {
+        if (g_fe_463D4E)
+            return false;
+        InsertResult((SResultTableV *)&ev->results,
+                     *(int *)((char *)&g_73B938 + idx) + *(int *)((char *)g_raceState.racers[((char *)g_raceState.racerPool + 0x19bc)[idx] == 0] + 0x1768), player, 3);
+        for (int i = 0; i < 5; i++)
+            if (ev->results.rows[i].player == player)
+                return true;
+        return false;
+    }
+    InsertRecord(&ev->times, *(int *)((char *)&g_73B938 + idx), player, 3);   // racerPool[player] +0x1768
+    for (int i = 0; i < 5; i++)
+        if (ev->times.rows[i].player == player)
+            return true;
     return false;
 }
 

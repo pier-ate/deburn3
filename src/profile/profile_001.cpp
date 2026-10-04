@@ -6,6 +6,9 @@
 #include "camera/cartables.h"
 #include "camera/tracktables.h"
 #include "assets/events.h"
+#include "assets/vehicledb.h"
+#include "core/conv.h"
+#include "frontend/flowscreens.h"
 
 // Profile globals (inside the profile block 0x44CB20).
 extern int  g_profileCar;               // 0x0044D12C car index (-1 = none)
@@ -89,6 +92,43 @@ bool ResetProfile(SProfileRecord *record)
 }
 
 struct SClampView { char pad[0x40]; int value; };    // +0x40 of the block 0x1B6F0 works on
+
+// A vehicle's lookup key at +0x28 (the field behind the 0x1B640 search).
+struct CVehicleKeyView
+{
+    char          pad00[0x28];
+    int           key;                  // +0x28
+    char          pad2C[0x34 - 0x2C];
+    CVehicleInfo *info;                 // +0x34
+    char          pad38[0x40 - 0x38];
+};
+
+// A vehicle class from its vehicles pointer on (0x18 bytes in all).
+struct SClassTail
+{
+    CVehicle *vehicles;                 // +0x10 of the class
+    int       numVehicles;              // +0x14
+    char      pad08[0x10];
+};
+
+// FUNCTION: 0x0001b640
+// The id of the first vehicle in the database whose key matches (0 = none).
+CgsID __stdcall FindVehicleIdByKey(int key)
+{
+    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
+        CVehicleGroup *group = &g_vehicleDb->groups[g];
+        for (int c = 0; c < group->numClasses; c++) {
+            CVehicleClass *cls = &group->classes[c];
+            int numVehicles = cls->numVehicles;
+            for (int i = 0; i < numVehicles; i++) {
+                CVehicleKeyView *v = &((CVehicleKeyView *)cls->vehicles)[i];
+                if (v->key == key)
+                    return v->info->id;
+            }
+        }
+    }
+    return 0;
+}
 
 // FUNCTION: 0x0001b6f0
 // Add to a clamped counter in a profile-like block (this=EAX, amount=ECX).
@@ -222,6 +262,30 @@ void SProfileRecord::Stamp()
     empty = false;
     timestamp = (((((((unsigned)t.wYear % 100) * 12 + t.wMonth - 1) * 31 + t.wDay - 1) * 24 + t.wHour) * 60
                   + t.wMinute) * 60) + t.wSecond;
+}
+
+// 0x44D4FB: copy of the goal flags (inside g_profileCopyB, which starts at 0x44D4B8).
+extern bool g_goalDoneCopy[20];
+bool AllGoalsDoneFor(int key);                          // 0x1D010 (key=ECX)
+
+// FUNCTION: 0x0001bdb0
+// The next cup after `cup` whose goals are done but which still has fewer than five car goals
+// done in the copy (-1 = none). The second argument is unused.
+int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack)
+{
+    CONV_STACK(unusedStack);
+    for (cup++; cup < 4; cup++) {
+        if (!AllGoalsDoneFor(cup))
+            continue;
+        int count = 0;
+        for (int i = 0; i < 20; i++) {
+            if (g_goalCarTable[i] == cup && g_goalDoneCopy[i])
+                count++;
+        }
+        if (count < 5)
+            return cup;
+    }
+    return -1;
 }
 
 // FUNCTION: 0x0001ce70
@@ -371,6 +435,66 @@ int Func_1E050();                                       // 0x1E050
 // 0x1E3D0 (not decompiled): flag=EAX, record=EBX, skip=EDI, slot on the stack, ret 4.
 struct CSlotCheck { bool Check(int slot, bool flag, int skip, SProfileRecord *record); };
 extern CSlotCheck g_slotCheck;
+
+// The front end's selection: +0x34 points to an entry whose id (+8) names an event or a vehicle.
+struct SFeSelectView
+{
+    char          pad00[0x34];
+    CVehicleInfo *info;                 // +0x34
+};
+// The profile record as 0x1DFC0 sees it: the best level reached per event/vehicle at +0x386/+0x3CF
+// and the current selection at +0x380 and +0x494.
+struct SSelectView
+{
+    char pad000[0x380];
+    int  bestIndex;                     // +0x380
+    char bestLevel;                     // +0x384
+    char bestIsEvent;                   // +0x385
+    char eventLevel[0x3CF - 0x386];     // +0x386
+    char vehicleLevel[0x494 - 0x3CF];   // +0x3CF
+    char eventIndex;                    // +0x494
+    char vehicleIndex;                  // +0x495
+    char eventPicked;                   // +0x496
+    char vehiclePicked;                 // +0x497
+    char pad498[2];
+    char isEvent;                       // +0x49A
+};
+
+// FUNCTION: 0x0001dfc0 (NONMATCHING only ecx/edx swap: the isEvent flag lands in ECX and the loaded level in EDX, the game has them the other way round; tried: char/int/bool flag, declaration order, flag re-read from the record)
+// Remember the front end's selected event or vehicle at `level` and keep the best level reached.
+void SelectEventOrVehicle(int level, SProfileRecord *record)
+{
+    SSelectView *r = (SSelectView *)record;
+    CgsID id = ((SFeSelectView *)g_fe_463C08)->info->id;
+    int index = FindEvent(id);
+    char isEvent;
+    int current;
+    if (index == -1) {
+        index = FindVehicleIndex(id);
+        if (index == -1)
+            return;
+        isEvent = 0;
+        r->isEvent = 0;
+        r->vehiclePicked = (char)level;
+        r->vehicleIndex = (char)index;
+        if (level == 0)
+            return;
+        current = r->vehicleLevel[index];
+    } else {
+        isEvent = 1;
+        r->isEvent = 1;
+        r->eventPicked = (char)level;
+        r->eventIndex = (char)index;
+        if (level == 0)
+            return;
+        current = r->eventLevel[index];
+    }
+    if (current < level) {
+        r->bestIndex = index;
+        r->bestLevel = (char)level;
+        r->bestIsEvent = isEvent;
+    }
+}
 
 // FUNCTION: 0x0001e180
 int __stdcall Func_1E180(int unused)

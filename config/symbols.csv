@@ -3415,3 +3415,12 @@ address,name,kind,convention,confidence,source,notes
 0x00174960,KeyAcquire,function,custom(eax=idxp;esi=ctx;4 stack args cdecl),medium,p106_ai,keeps car key handle/index current; calls KeyFind 0x174CF0 and KeyLookup 0x175570
 0x00174CF0,KeyFind,function,cdecl(4 stack args),low,p106_ai,finds a key handle for ctx; not decompiled
 0x00173AE0,CKeyHandle::ScoreAlt,function,custom(ecx=this;eax=idx;ret 4),low,p106_ai,Score variant; not decompiled
+0x0001B640,FindVehicleIdByKey,func,stdcall,medium,p108_prof,id of the vehicle whose +0x28 key matches (0 = none)
+0x0001BDB0,NextOpenCup,func,fastcall ecx + stack,medium,p108_prof,next cup with goals done and fewer than 5 car goals
+0x0001DFC0,SelectEventOrVehicle,func,custom ebx=level esi=record,medium,p108_prof,store front-end selection into the profile record
+0x0001E820,InsertRecord,func,custom eax=table + stdcall 3,medium,p108_prof,ranked insert into 0x1C-byte row table
+0x0001EB20,InsertResult,func,custom eax=table + stdcall 3,medium,p108_prof,ranked insert into 0x30-byte row table
+0x0001EDB0,SubmitEventResult,func,custom ecx=mode edi=player esi=events,medium,p108_prof,insert racer result and report whether it ranked
+0x0001E5F0,FillRecordRow,func,custom ebx=player esi=row,low,p108_prof,fills a record row (not decompiled)
+0x0001E6B0,FillResultRow,func,custom eax=player ecx=row,low,p108_prof,fills a result row (not decompiled)
+0x0044D4FB,g_goalDoneCopy,data,bool[20],medium,p108_prof,inside g_profileCopyB (0x44D4B8)
