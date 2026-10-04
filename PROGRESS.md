@@ -13,7 +13,7 @@ The file has five parts:
 
 The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `docs/README.md`).
 
-## Current status (2026-10-05, morning)
+## Current status (2026-10-05, midday)
 
 | Phase | State |
 |---|---|
@@ -27,10 +27,10 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness (full run, 2026-10-05 morning) | 2,006 / 4,358 | 46.0% |
-| Bytes matching in the harness | 265,485 / 1,755,448 | 15.1% |
-| Functions attempted | 2,728 / 4,358 | 62.6% |
-| Attempted functions that match | 2,006 / 2,728 | 73.5% |
+| Functions matching in the harness (full run, 2026-10-05 midday) | 2,088 / 4,358 | 47.9% |
+| Bytes matching in the harness | 270,882 / 1,755,448 | 15.4% |
+| Functions attempted | 2,840 / 4,358 | 65.2% |
+| Attempted functions that match | 2,088 / 2,840 | 73.5% |
 | Annotated as matching but failing the harness (DRIFT) | 0 (the last 3 cleared 2026-10-05) | |
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
@@ -42,7 +42,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **esc18 (Opus): an audit of every `__asm` in src/** (14 files). Each block is classed as hand-written original, intrinsic, or forced match; asm is replaced with C or intrinsics where the match holds, and portable fallbacks are noted for the x64 port.
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -175,6 +174,8 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Full run, 2026-10-05 midday: 2,088 / 4,358 (47.9%),** with 0 DRIFTs and 0 ERRORs. It was run after esc18 touched core/vec4.h and core/maths.h, which nearly every TU includes.
+- **esc18 (Opus, 67 calls): inline asm audited.** All 15 live blocks are Criterion's own hand-written asm: MMX, cmov and fabs idioms that VC7.1 never emits, and the intrinsic forms compile differently (boottask fell from 16/16 to 2/16 with them). Each now has a `// HAND-ASM:` note and a portable `#else` body for the x64 port (FrustumTest included). The dead `if (0) __asm` pins became CONV_STACK_THIS(), and MinInt/MaxInt forward to core Min/Max. No forced asm was found. Write-up: ltcg-matching.md "Inline asm: when and how".
 - **Tiny vtable stubs, final tally: 57 of 57 across p138, p139, p141, p142 and p143.** gameobj 40/45, gamemodes_007 57/65.
   - p143 forced two of its matches with naked asm, because the declarations said void. Replaced with C: C_vt_003B1204::Slot6 returns int and CSoundMgr::Slot2 returns bool, with the declarations and 7 stand-ins updated. Both still match, and all 46 includers are clean.
   - New rule (RULES and task text): no `__asm`/naked to force a match. It's allowed only for originals that are clearly hand-written assembly, like FrustumTest.
