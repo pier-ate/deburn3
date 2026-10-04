@@ -222,7 +222,7 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     }
 }
 
-// FUNCTION: 0x000ccc90 ?Func_CCC90@C_vt_003AB5A0@@QAEXXZ (NONMATCHING prologue and block layout match; the game keeps the null in EDI (ours EBX, hoisted so the m_active store uses bl), stores m_active as an immediate, tests the overlay byte with `mov al,[x]; test al,al` and tail-jumps direct to 0xD5AD0 while we emit a vcall/ebp save; tried: qualified C_vt_003AB5D0::Release(), bool local for the active test, layer+1 fix)
+// FUNCTION: 0x000ccc90 ?Func_CCC90@C_vt_003AB5A0@@QAEXXZ (NONMATCHING prologue and block layout match; the game keeps the null in EDI (ours EBX, hoisted so the m_active store uses bl), stores m_active as an immediate, tests the overlay byte with `mov al,[x]; test al,al` and tail-jumps direct to 0xD5AD0 while we emit a vcall/ebp save; tried: qualified C_vt_003AB5D0::Release(), bool/char locals for the 0x60 and m_active tests, volatile m_active store (any byte use of the zero forces EBX), layer+1 fix)
 // Release (vtable slot 1): frees the layout sprites and heap blocks, then re-opens the overlay
 // widget with the saved parameters (or releases it when they are all zero).
 void C_vt_003AB5A0::Func_CCC90()
@@ -256,17 +256,19 @@ void C_vt_003AB5A0::Func_CCC90()
     }
     Raw<void *>(0x80) = 0;
     Raw<void *>(0x84) = 0;
-    if (!Raw<bool>(0x60) && g_feScreenPhase == 5) {
+    char locked = Raw<char>(0x60);
+    if (!locked && g_feScreenPhase == 5) {
         int a = Raw<int>(0x88);
         int b = Raw<int>(0x8C);
         int c = Raw<int>(0x90);
         C_vt_003AB5D0 &overlay = g_widgetMgr.m_w0D80;
         if (!(a | b) && c == 0) {
-            if (overlay.m_active)
+            char active = overlay.m_active;
+            if (active)
                 overlay.C_vt_003AB5D0::Release();
         } else {
             CFeWidget *overlayBase = &overlay;
-            bool active = overlay.m_active;
+            char active = overlay.m_active;
             if (active)
                 overlayBase->Release();
             overlay.Func_D4700(a, b, c);

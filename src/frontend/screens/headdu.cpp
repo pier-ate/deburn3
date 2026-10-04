@@ -113,7 +113,7 @@ bool C_vt_003AC034::Activate()
     return true;
 }
 
-// FUNCTION: 0x000776d0  (NONMATCHING: the game keeps the constant 1 in EBX (saved) for m_chosen, Poll's accept, g_fe_463C66, g_fe_557A68 and the sound flag; otherwise identical)
+// FUNCTION: 0x000776d0  (NONMATCHING: the game keeps the constant 1 in EBX (saved) for m_chosen, Poll's accept, g_fe_463C66, g_fe_557A68 and the sound flag; otherwise identical; p64: probe shows a use of 1 in the ENTRY block (after the phase check, before the m_chosen test) pins EBX for the whole function; 8 uses in the arms alone never gave a register; the game has some entry-block use of 1 that is not a visible store/compare; tried: extra duplicate uses (counted, no effect), probe entry store pins it but is not faithful)
 void C_vt_003AC034::Slot0()
 {
     const char *globalName;

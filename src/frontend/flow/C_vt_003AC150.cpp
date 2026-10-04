@@ -69,7 +69,7 @@ void CFlowState3AC150::Tick()
     }
 }
 
-// FUNCTION: 0x0006aac0 ?Enter0@CFlowState3AC150@@ (NONMATCHING the m_20/m_24 zero stores use ECX (xor ecx,ecx before push esi) and EBX is cleared later (xor ebx,ebx after the slot count load); ours shares one zero in EBX and clears it first, which shifts everything after; case bodies and call set-ups look the same; tried: m_20 = m_24 = 0, stores after the loop)
+// FUNCTION: 0x0006aac0 ?Enter0@CFlowState3AC150@@ (NONMATCHING the m_20/m_24 zero stores use ECX (xor ecx,ecx before push esi) and EBX is cleared later (xor ebx,ebx after the slot count load); ours shares one zero in EBX and clears it first, which shifts everything after; case bodies and call set-ups look the same; tried: m_20 = m_24 = 0, stores after the loop; p64: one u64 zero store, a forceinline ClearStepFlags helper (both identical to before). In the game the zero is defined before the esi load (eax still holds g_session, so ECX is picked) and the loop counter takes EAX later; ours defines it after the load)
 // Starts the online results step: clears the per-player flags and opens the screen the mode's
 // replay type calls for (0 and 2: the commit screen; 3, 4 and 5: the status mask screen).
 void CFlowState3AC150::Enter0()
@@ -196,7 +196,7 @@ static __forceinline void ShowMask(CFlowState3AC150 *self, CFlowModeView *mode, 
     self->Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
 }
 
-// FUNCTION: 0x0006ac10 ?Enter1@CFlowState3AC150@@ (NONMATCHING the m_20/m_24 zero: the game keeps it in ECX (xor ecx,ecx before push esi) and clears the loop counter separately, ours uses EAX shared; and in the case 4 block the game has mask lo in EBX / hi in EBP like case 3, ours swaps them; everything else (cases, call set-ups, bool push) matches; tried: int i=0 hoist, one shared mask local, ShowMask helper, per-case locals)
+// FUNCTION: 0x0006ac10 ?Enter1@CFlowState3AC150@@ (NONMATCHING the m_20/m_24 zero: the game keeps it in ECX (xor ecx,ecx before push esi) and clears the loop counter separately, ours uses EAX shared; and in the case 4 block the game has mask lo in EBX / hi in EBP like case 3, ours swaps them; everything else (cases, call set-ups, bool push) matches; tried: int i=0 hoist, one shared mask local, ShowMask helper, per-case locals; p64: float 0.0f stores for m_20/m_24 (xorps+movss, wrong); the game's xor ecx,ecx is scheduled before the mode load so ECX is picked since EAX still holds g_session, the loop's xor eax,eax is a separate rematerialisation)
 // Starts the online step in its second form: clears the per-player flags and opens the screen the
 // session mode's type calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask).
 void CFlowState3AC150::Enter1()

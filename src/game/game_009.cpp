@@ -23,7 +23,7 @@ static inline float StickBoost(float digital, float stick)
     return digital;
 }
 
-// FUNCTION: 0x00019a10  (NONMATCHING: the original takes pad in EDI and this in EDX with ebx=0 as a zero register; this build passes pad on the stack, so register allocation differs throughout. Logic and block order follow the original)
+// FUNCTION: 0x00019a10  (NONMATCHING: the original takes pad in EDI and this in EDX with ebx=0 as a zero register; this build passes pad on the stack, so register allocation differs throughout. Logic and block order follow the original. p65_const: the original calls CPadRepeat::Update out of line (0x19900) for the 5 repeating sites and expands the 4 non-repeating ones inline (cmp word [edx+0x142],bx at 0x19E50): now Update is noinline + UpdateBody forceinline in input.h, which reproduces that split; remaining difference: pad arrives on the stack here (EBP) instead of EDI, so no EBX zero register (original: 9 byte compares of device->connected + range checks against bl/ebx); with all sites noinline pad lands in EBX instead)
 void CMenuInput::Update(CPad *pad, float dt)
 {
     // Left stick: keep only the dominant axis.
@@ -67,8 +67,8 @@ void CMenuInput::Update(CPad *pad, float dt)
     }
 
     // Slots 23-26 are the axes again, without auto-repeat.
-    rep[25].Update(dt, 0.0f - x, false);
-    rep[26].Update(dt, x, false);
-    rep[23].Update(dt, y, false);
-    rep[24].Update(dt, 0.0f - y, false);
+    rep[25].UpdateBody(dt, 0.0f - x, false);
+    rep[26].UpdateBody(dt, x, false);
+    rep[23].UpdateBody(dt, y, false);
+    rep[24].UpdateBody(dt, 0.0f - y, false);
 }

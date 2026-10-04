@@ -67,15 +67,16 @@ inline void CVehicleAudioAI::StopIdle()
     m_idleFrames = 0;
 }
 
-// FUNCTION: 0x00135900  (NONMATCHING: ECX/EDX swapped between the zero register and the temporaries; the code otherwise lines up)
+// FUNCTION: 0x00135900  (NONMATCHING: ECX/EDX swapped between the zero register and the temporaries (game zero=ECX, loop ptr/wheels=EDX); tried: numLocal local, hoisted loop pointer)
 void CVehicleAudioAI::Update(int a)
 {
     CRacer *racer = (CRacer *)a;
     bool muted = false;
     UpdateCommon(racer);
-    if (g_raceState.numLocal > 0) {
+    int numLocal = g_raceState.numLocal;
+    if (numLocal > 0) {
         const CRacerAudioView *r = (const CRacerAudioView *)&g_raceState.racerPool[0];
-        for (int i = g_raceState.numLocal; i != 0; i--, r = (const CRacerAudioView *)((const char *)r + sizeof(CRacer))) {
+        for (int i = numLocal; i != 0; i--, r = (const CRacerAudioView *)((const char *)r + sizeof(CRacer))) {
             if (muted || r->m_muteAudio)
                 muted = true;
             else

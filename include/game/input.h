@@ -74,7 +74,10 @@ struct CPadRepeat                       // 12 bytes
     float last;                         // +0x4 previous value
     float timer;                        // +0x8 time to the next repeat
 
-    void Update(float dt, float value, int repeat)
+    // Out of line at 0x19900 for the repeating menu sites; the four non-repeating ones (0x19E50)
+    // are expanded in place, so the body lives in a forceinline UpdateBody.
+    __declspec(noinline) void Update(float dt, float value, int repeat) { UpdateBody(dt, value, repeat); }
+    __forceinline void UpdateBody(float dt, float value, int repeat)
     {
         pressed = 0;
         if (held) {

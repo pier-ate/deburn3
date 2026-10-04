@@ -26,7 +26,7 @@ void COnlineScreen3ABE04::Slot0()
     }
 }
 
-// FUNCTION: 0x00097e30 ?PollDone@COnlineScreen3ABE04@@ (NONMATCHING: 9 lines, register allocation only: the game keeps this in ECX, m_mode in EDX and the constant 1 in EAX; tried: statement orders, locals for m_mode / m_started)
+// FUNCTION: 0x00097e30 ?PollDone@COnlineScreen3ABE04@@ (NONMATCHING: 9 lines, register allocation only: the game keeps this in ECX, m_mode in EDX and the constant 1 in EAX; tried: statement orders, locals for m_mode / m_started; p64: no mode local (loses the early pop esi))
 void COnlineScreen3ABE04::PollDone()
 {
     if (g_race.input.MenuAccept(0)) {

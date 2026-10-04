@@ -32,15 +32,16 @@ void TransformVec3Array(const CVec4 *m, CVec4 *dst, const CVec4 *src, int n)
     } while (--n);
 }
 
-// FUNCTION: 0x00032ca0 (NONMATCHING: stores and the CVec2 stack round trips match; the game's temporaries use ECX/EDX (EAX holds the zero from the third UV on), ours EAX/ECX; tried: direct float stores, CVec2 local via struct copy)
+// FUNCTION: 0x00032ca0
+// The zero stores come first: a zero use in the entry stretch pulls the zero register (EAX) over the whole body, so the CVec2 round trips use ECX/EDX.
 void InitFlareQuad()
 {
+    g_flareTex = 0;
+    g_flareArg = 0;
     { CVec2 t = CVec2(0.0f, 0.0f); *(CFlareUV *)&g_flareVerts[0].u = *(CFlareUV *)&t; }
     { CVec2 t = CVec2(1.0f, 0.0f); *(CFlareUV *)&g_flareVerts[1].u = *(CFlareUV *)&t; }
     { CVec2 t = CVec2(1.0f, 1.0f); *(CFlareUV *)&g_flareVerts[2].u = *(CFlareUV *)&t; }
     { CVec2 t = CVec2(0.0f, 1.0f); *(CFlareUV *)&g_flareVerts[3].u = *(CFlareUV *)&t; }
-    g_flareTex = 0;
-    g_flareArg = 0;
     g_flareCorners[0].x = 0.0f; g_flareCorners[0].y = 0.0f;
     g_flareCorners[1].x = 1.0f; g_flareCorners[1].y = 0.0f;
     g_flareCorners[2].x = 1.0f; g_flareCorners[2].y = 1.0f;
