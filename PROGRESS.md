@@ -35,7 +35,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
-| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-04, after the hot-callee batches) | 1,283 / 2,255 annotated | 56.9% |
+| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-04 evening, after p46–p49 and esc15) | 1,323 / 2,282 annotated | 58.0% |
 | Symbols in `config/symbols.csv` | about 2,488 rows | |
 
 **Proof status:** the relink from extracted code is proven byte-identical, both from blobs and with every relocation recomputed by the linker (target SHA-1 `2b25b18c…`). Harness matches of decompiled source are evidence only: nothing in `src/` is proven until the final full-link SHA-1.
@@ -43,8 +43,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 ## Active work
 
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`). The reboot stopped batch 7; batch 8 resumes from summary.csv.
-- **Batch p51_hot** (Sonnet, 6 functions in audio_020, audioengine, C_vt_003AB5B0 and C_vt_003AC130).
-- **ltcgfull re-measure** after p46–p49 and esc15 (log build/ltcgfull_run.log; before: 1,283 / 2,255). It decides whether hot-neighbour batches are still worth their cost.
 - **esc16 (Opus research):** name the D3D and XGRPH sections. The CIL libs get compiled to code via an LTCG DLL and fuzzy-matched against the XBE, giving a reusable `tools/cilmatch.py` and `build/d3dnames.csv`. It unblocks **p50_d3d** (`build/batch_p50_d3d.json`): 11 NONMATCHING functions that call D3D, to retry with the real library linked (RULES 17). The other 114 unattempted functions that call D3D need the names as well.
 
 ## Next
@@ -160,6 +158,8 @@ These were carried over from the wave and consolidation notes. They haven't been
   - 0x6B5B0 and 0x2D510 turned out to be a LoadStage body problem. 0xE6C40, 0xE5B10, 0xB8690, 0x4D8B0, 0x4D940, 0x19D360 and EntityMgr_Prepare remain.
   - RULES items 5 and 16–18.
 - **Batch p48_hot (Sonnet, 61 calls): 4 of 5.** 0x1B23F0 FrustumTest, 0x197750 SetRaceResult, 0x17ACE0 and 0xAB9C0. 0x1C9C80 is left for the permuter (same instructions, different block layout).
+- **Batch p51_hot (Sonnet, 68 calls): 4 of 6.** 0x155420, 0x155330, 0x1CD760 and 0x6EF70 matched. 0x153230 (kept under `#if 0`) and 0xCB470 are left for the permuter.
+- **ltcgfull: 1,283 → 1,323 / 2,282 (+40)** after p46–p49, esc15 and the permuter matches, from 27 newly annotated functions. Neighbours give back more whole-program matches than they add, so the hot-neighbour batches continue.
 - **Batch p49_hot (Sonnet, 76 calls): 1 of 7.** 0x6AF90 OnButton matched. 0x6A7C0, 0x6AC10 and 0xB3020 differ only in the zero register and EBX placement. Three weren't attempted (0x14EB00, 0x6E4C0, 0x826F0). `COnlineScreen3ABE34::Activate` now returns bool.
 - **mkbatch:** TUs held by an in-flight batch are skipped. That means a batch cut in the last 12 hours that has no report file yet, plus any `BUSY=` list for escalations. It came from p48 and p49 both drawing C_vt_003AC150.
 - **mkbatch fix:** a `VAS=` cut didn't skip functions that another batch already held, so p46 and p47 both took 0xFC9F0. Fixed.
