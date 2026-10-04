@@ -13,7 +13,7 @@ The file has five parts:
 
 The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `docs/README.md`).
 
-## Current status (2026-10-04, night)
+## Current status (2026-10-05, early)
 
 | Phase | State |
 |---|---|
@@ -27,22 +27,21 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness (full run, 2026-10-04 night) | 1,759 / 4,358 | 40.4% |
-| Bytes matching in the harness | 223,228 / 1,755,448 | 12.7% |
-| Functions attempted | 2,315 / 4,358 | 53.1% |
-| Attempted functions that match | 1,759 / 2,315 | 76.0% |
+| Functions matching in the harness (full run, 2026-10-05) | 1,841 / 4,358 | 42.2% |
+| Bytes matching in the harness | 236,821 / 1,755,448 | 13.5% |
+| Functions attempted | 2,451 / 4,358 | 56.2% |
+| Attempted functions that match | 1,841 / 2,451 | 75.1% |
 | Annotated as matching but failing the harness (DRIFT) | 3 (symbol lookups in C_vt_003AC6F8) | |
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
-| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-04 night) | 1,333 / 2,315 annotated | 57.6% |
+| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-05) | 1,414 / 2,451 annotated | 57.7% |
 | Symbols in `config/symbols.csv` | about 2,488 rows | |
 
 **Proof status:** the relink from extracted code is proven byte-identical, both from blobs and with every relocation recomputed by the linker (target SHA-1 `2b25b18c…`). Harness matches of decompiled source are evidence only: nothing in `src/` is proven until the final full-link SHA-1.
 
 ## Active work
 
-- **Full measurement** (progress, then ltcgfull), with no agents running.
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
 
 ## Next
@@ -145,6 +144,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 | 10-03 | 99d5713 | 1,594 / 2,095 | 36.6% | 10.9% | + esc6 |
 | 10-04 | | 1,712 / 2,261 | 39.3% | 12.2% | esc7–14, hot callees, permuter batches 1–7 |
 | 10-04 night | | 1,759 / 2,315 | 40.4% | 12.7% | after the reboot: esc15–16, p46–p58, permuter |
+| 10-05 early | | 1,841 / 2,451 | 42.2% | 13.5% | esc17, p59–p84 fresh mid-size rotation, permuter |
 
 ### 2026-10-04 (evening, after the reboot)
 
@@ -169,6 +169,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Full run, 2026-10-05: 1,841 / 4,358 harness (42.2%, +82), ltcgfull 1,414 / 2,451 (+81).** The only DRIFTs are the same 3 C_vt_003AC6F8 symbol lookups, with 0 ERRORs.
 - **Batch p82_prof (Sonnet, 31 calls): 3 of 6.** 0x1B6F0, 0x1D010 and 0x1CED0 matched.
 - **ResetProfile 0x1B5C0, fixed by hand:** it returns bool (savegame.h plus 2 stand-ins), and the reset counter increments after the second copy. MATCH; profile_001 15/20. screens_016 and savegame are unchanged.
 - **Batch p83_cg1 (Sonnet, 51 calls): 4 of 6.** 0x1B7A40, 0x1B88F0, 0x1B79C0 and 0x1B6B40 matched (online_001 18/19). SPeerLink::Attach now returns bool.
