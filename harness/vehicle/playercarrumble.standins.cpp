@@ -9,6 +9,9 @@
 #include "game/raceobj.h"
 #include "audio/sfxplayer.h"
 #include "cg1/cgsid.h"
+#include "common/align.h"
+#include "vehicle/entitytable.h"
+#include "traffic/c_vt_003b1188.h"
 
 static int g_s;
 static int Sink(int x) { return g_s += x; }
@@ -34,12 +37,7 @@ void CVehicle::Func_11FC60(int a, int b)
 typedef void (CVehicle::*PFN_11FC60)(int, int);
 PIN_METHOD(CVehicle, Func_11FC60, PFN_11FC60);
 
-// 0x11FE90: this=ECX (virtual slot 3).
-void CVehicle::Func_11FE90()
-{
-    g_clob((int)this);
-    g_s += m_217;
-}
+// 0x11FE90 is real now (src/vehicle/playercarrumble.cpp); virtual slot 3, so pinned.
 typedef void (CVehicle::*PFN_11FE90)();
 PIN_METHOD(CVehicle, Func_11FE90, PFN_11FE90);
 
@@ -208,4 +206,36 @@ void __stdcall Func_109270(CRumbleSlot *s)
 {
     CONV_STACK(s);
     g_fp109270();
+}
+
+// 0x115FC0 CEntityTable::ResetRacerSlot: index=EAX, table on the stack, ret 4.
+void CEntityTable::ResetRacerSlot(int index)
+{
+    g_s = index;
+    g_clob(0);
+    g_s += (int)this;
+}
+
+// 0x125BF0 C_vt_003B1188::Reset: this=ECX, caller-pop (virtual slot 3).
+static int g_s1188;
+void C_vt_003B1188::Reset()
+{
+    g_s1188 = (int)this;
+}
+typedef void (C_vt_003B1188::*PFN_Reset1188)();
+PIN_METHOD(C_vt_003B1188, Reset, PFN_Reset1188);
+
+// 0x11F890: a, b on the stack, this=EDI, ret 8, aligned frame.
+bool CVehicle::Func_11F890(int a, int b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    int t = g_s;
+    g_clob(0);
+    ((int *)this)[0] = t;
+    ((int *)this)[1] = t + 1;
+    g_s = a + b + t;
+    g_s = t;
+    return t != 0;
 }

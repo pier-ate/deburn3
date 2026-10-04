@@ -454,6 +454,33 @@ void C_vt_003B11C8::Slot8(bool restart)
     Func_10A960(car);
 }
 
+// ---- 0x18E710: speed history of a model (four samples) and the spread between its fastest and slowest ----
+struct CModelSpeedView
+{
+    char  pad0000[0x40];
+    CVec4 m_velocity;                   // +0x40
+    char  pad0050[0x1908 - 0x50];
+    int   m_head;                       // +0x1908 index of the next sample
+    float m_spread;                     // +0x190C max - min of the samples
+    float m_samples[4];                 // +0x1910
+};
+
+// FUNCTION: 0x0018e710
+void UpdateSpeedSpread(CModelSpeedView *m)
+{
+    m->m_samples[m->m_head] = m->m_velocity.Length();
+    m->m_head = (m->m_head + 1) % 4;
+    float hi = m->m_samples[0];
+    float lo = hi;
+    for (int i = 1; i < 4; i++) {
+        if (lo > m->m_samples[i])
+            lo = m->m_samples[i];
+        else if (m->m_samples[i] > hi)
+            hi = m->m_samples[i];
+    }
+    m->m_spread = hi - lo;
+}
+
 // ---- C_vt_003B11A0 slot 1 (0x18C510): per-frame update of the front-end/AI model ----
 #include "debug/entitymgr.h"
 // hud/racestate.h redefines CPlayerCar (clashes with vehicle/playercar.h): the CCarMgr view it declares,

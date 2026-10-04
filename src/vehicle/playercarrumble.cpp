@@ -18,6 +18,9 @@
 #include "vehicle/netsnapshot.h"
 #include "cg1/cgsid.h"
 #include "core/conv.h"
+#include "vehicle/entitytable.h"
+#include "traffic/c_vt_003b1188.h"
+#include "hud/racestate.h"
 
 // The tail of the network player record (CNetPlayer is 0x4DB0 bytes; netsession_min.h stops at +0x4D8C).
 struct SPlayerTail
@@ -337,6 +340,75 @@ void CVehicle::Func_119C90()
     g_sfx.Play(g_sfx.m_channelA, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
 }
 #pragma inline_depth()
+
+// The racer record's virtual slot 4 (+0x10), as 0x11FE90 calls it.
+struct IRacerSlot4
+{
+    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3();
+    virtual void Slot4();
+};
+
+// FUNCTION: 0x0011fe90 (NONMATCHING the original computes `state != 3` as `cmp al,3; mov cl,1; jne; xor cl,cl` (cl kept for the test after the state==2 loads); ours emits setne cl, and otherwise identical; tried: if(state==3) flag=false forms (fold into je), ternary, ||-form with hoisted load, nested/duplicated call, go-flag)
+void CVehicle::Func_11FE90()
+{
+    char *racer = (char *)m_racer;
+    ((CEntityTable *)&g_carMgr)->ResetRacerSlot(CarAt<signed char>(racer, 0x19BC));
+    if (!CarAt<char>(this, 0x210) || !CarAt<char>(m_racer, 0x19BE))
+        return;
+    ((C_vt_003B1188 *)this)->C_vt_003B1188::Reset();
+    ((IRacerSlot4 *)m_racer)->Slot4();
+    unsigned char state = CarAt<unsigned char>(this, 0x215);
+    bool notThree = state != 3;
+    char *other = 0;
+    if (state == 2)
+        other = CarAt<char *>(m_racer, 0x2440);
+    if ((state != 2 || (other && other[0x1550])) && notThree)
+        Func_11F890(1, 0);
+    if (g_race.IsShowingReplay()) {
+        char name[13];
+        CgsIDToTrimmedString(((SRacerId *)m_racer)->m_id, name);
+        if (!strncmp(name, "HEVY", 4))
+            CarAt<int>(this, 0x1F0) = CarAt<int>(m_tuning, 0xB8);
+    }
+    Func_1203A0();
+    CarAt<float>(this, 0x152C) = 1.0f;
+    CarAt<char>(this, 0x1350) = 0;
+    CarAt<char>(this, 0x1351) = 0;
+}
+
+// FUNCTION: 0x001202a0
+void CVehicle::Func_1202A0(int type)
+{
+    float f = m_speed;
+    CVec4 &c0 = CarAt<CVec4>(this, 0xC0);
+    CVec4 &imp = CarAt<CVec4>(this, 0xF0);
+    switch (type) {
+    case 17:
+        f = f * 0.0223694f;
+        f = f * CarAt<float>(this, 0x1F0);
+        f = f * -0.7f;
+        imp += c0 * f;
+        break;
+    case 12: case 13:
+        f = f * 0.0223694f;
+        f = f * CarAt<float>(this, 0x1F0);
+        f = f * -0.9f;
+        imp += c0 * f;
+        break;
+    case 14: case 15:
+        f = f * 0.0223694f;
+        f = f * CarAt<float>(this, 0x1F0);
+        f = f * -1.2f;
+        imp += c0 * f;
+        break;
+    case 16: case 18: case 19: case 20:
+        f = f * 0.0223694f;
+        f = f * CarAt<float>(this, 0x1F0);
+        f = f * -1.5f;
+        imp += c0 * f;
+        break;
+    }
+}
 
 // FUNCTION: 0x001203a0
 void CVehicle::Func_1203A0()

@@ -19,6 +19,27 @@ struct CCrashCar
 void InitCrashSlot(CEntitySlot *slot);                  // 0x00114270 (slot=EAX)
 void LinkSlot(CEntityTable *table, int index);          // 0x00111AC0 (table=EAX, index=ECX)
 
+// What 0x111750 reads of a racer: its entity slot (+0x16C) and a signed slot number (+0x218).
+struct CSlotRacer
+{
+    char         pad000[0x16C];
+    CEntitySlot *m_slot;                // +0x16C
+    char         pad170[0x218 - 0x170];
+    signed char  m_218;                 // +0x218
+};
+// The entity table's pool count (+0xE6C8C) and the per-car pair record array at 0x0064AF64 (12 bytes each).
+struct CSlotPair
+{
+    CRacer *m_racer;                    // +0x00
+    char    pad04;
+    char    m_5;                        // +0x05
+    char    m_6;                        // +0x06
+    char    pad07[5];
+};
+extern CSlotPair g_slotPairs[];         // 0x0064AF64
+struct CPairFlowCar { char pad00[0x116B]; char m_116B; char pad116C[0x2428 - 0x116C]; char m_2428; };   // +0x116B, +0x2428
+extern CPairFlowCar *g_flowCars[];      // 0x00731E90 (race/flowrecord.h has the full CFlowCar)
+
 void UnlinkSlot(CEntityTable *table, int index);        // 0x00111BD0 (table=EDX, index=EDI)
 
 // A colliding pair as the contact handlers see it (0x00113890 and friends).

@@ -10,6 +10,7 @@
 #include "traffic/trafficcar.h"
 #include "app/racetask.h"
 #include "vehicle/vehiclesim.h"
+#include "gamemodes/modes007.h"
 
 // FUNCTION: 0x0010fb20 ?IsCar@CEntitySlot@@QBE_NXZ
 HEADER_INLINE(bool CEntitySlot::IsCar() const)
@@ -31,7 +32,7 @@ CDebugShape *CEntitySlot::GetShape() const
 }
 
 // FUNCTION: 0x0010fc30 ?CanCollide@CEntitySlot@@QBE_NPBU1@@Z
-bool CEntitySlot::CanCollide(const CEntitySlot *other) const
+inline bool CEntitySlot::CanCollide(const CEntitySlot *other) const
 {
     return g_collideTable[Category()][other->Category()];
 }
@@ -96,6 +97,57 @@ struct CLinkTableView
     int        slotCount;               // +0x1CB70
     int        linkCount;               // +0x1CB74
 };
+
+// One end of a slot's extent on an axis: the sorted-axis lists (three of 0x990 entries) keep a min and a max
+// entry per slot ('id' names the slot, 'isMin' tells the ends apart).
+struct SAxisEnd
+{
+    float          value;               // +0
+    unsigned short id;                  // +4
+    char           isMin;               // +6
+    char           pad07;
+};
+struct CAxisTableView
+{
+    char           pad00[0xE5F0];
+    SAxisEnd       axis[3][0x990];      // +0xE5F0
+    int            slotCount;           // +0x1CB70
+    int            linkCount;           // +0x1CB74 entries per axis
+};
+
+// FUNCTION: 0x00111ac0
+void LinkSlot(CEntityTable *table, int index)
+{
+    CAxisTableView *t = (CAxisTableView *)table;
+    float xLo = table->slots[index].x0, xHi = table->slots[index].x1;
+    SAxisEnd *e = &t->axis[0][t->linkCount];
+    e->id = (unsigned short)index;
+    e->value = xLo;
+    e->isMin = 1;
+    e = &t->axis[0][t->linkCount + 1];
+    e->id = (unsigned short)index;
+    e->value = xHi;
+    e->isMin = 0;
+    float yLo = table->slots[index].f14, yHi = table->slots[index].f24;
+    e = &t->axis[1][t->linkCount];
+    e->id = (unsigned short)index;
+    e->value = yLo;
+    e->isMin = 1;
+    e = &t->axis[1][t->linkCount + 1];
+    e->id = (unsigned short)index;
+    e->value = yHi;
+    e->isMin = 0;
+    float zLo = table->slots[index].z0, zHi = table->slots[index].z1;
+    e = &t->axis[2][t->linkCount];
+    e->id = (unsigned short)index;
+    e->value = zLo;
+    e->isMin = 1;
+    e = &t->axis[2][t->linkCount + 1];
+    e->id = (unsigned short)index;
+    e->value = zHi;
+    e->isMin = 0;
+    t->linkCount += 2;
+}
 
 // FUNCTION: 0x00111bd0 (NONMATCHING index lands in ESI and the scan counter in EDI, the game has them swapped and keeps a second spilled strided pointer [esp+0xc]; the rest of the body is identical; tried: nested g[3][0x990], flat base index, flat second phase, pointer walk, separate walk pointer, short index copy). Disabled with #if 0 so RestartDriver's harness stand-in (EDX=table, EDI=index) keeps matching.
 #if 0
@@ -224,6 +276,39 @@ void RestartDriver(void *mgr, CTrafficDriver *car)
             g_trafficDrivers[*((unsigned char *)table->slots[index].obj + 0x2429)].m_16c = (int)dst;
         }
     }
+}
+
+// FUNCTION: 0x00111750 (NONMATCHING body shape and the 114910 call identical but LTCG passes mgr on the stack here (ret 0xc, mgr reloaded into EBP) while the game has mgr=ESI direct (ret 8); the loop count/row land in ESI instead of EDI; tried: CanCollide call (convention right, but not inlined), CanCollide marked inline, explicit g_collideTable[Category][Category], row/col locals, non-constant mgr in the driver)
+CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero)
+{
+    CEntityTable *table = (CEntityTable *)mgr;
+    CSlotRacer *r = (CSlotRacer *)racer;
+    CEntitySlot *found = 0;
+    if (r->m_218 == -1)
+        r->m_218 = 0;
+    CEntitySlot *otherSlot = ((CSlotRacer *)other)->m_slot;
+    for (int i = 0; i < table->Count(); i++) {
+        if (table->slots[i].IsPlainCar() && (void *)table->slots[i].obj == (void *)racer) {
+            found = &table->slots[i];
+            break;
+        }
+    }
+    if (!otherSlot->CanCollide(found))
+        return 0;
+    table->Func_114910(otherSlot, g_raceState.racerPool[0].progress.slot, r->m_218, 0, 1, 1);
+    char *obj = (char *)otherSlot->obj;
+    if ((char)zero) {
+        int n = *(int *)((char *)table + 0xE6C8C);
+        int idx = *(int *)(obj + 0x2424) ? n - 2 : n - 1;
+        g_slotPairs[idx].m_6 = 0;
+        CPairFlowCar *c = g_flowCars[idx];
+        if (!c->m_2428) {
+            c->m_116B = 1;
+            g_slotPairs[idx].m_5 = 0;
+            g_slotPairs[idx].m_racer = racer;
+        }
+    }
+    return (CSlotCar *)obj;
 }
 
 // operator* is called out of line in the game.

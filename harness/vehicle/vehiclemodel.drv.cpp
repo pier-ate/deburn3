@@ -255,3 +255,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B11A0 *a, C_vt_003B12
     g_sink = FindFreeRoadNode((unsigned short)id, g_roadSegs, r, flag, &os, &on);
     g_sink = (int)os + on;
 }
+
+// 0x18D790 calls 0x18E710 (this=EAX): mov eax,ebx; call.
+struct CModelSpeedView;
+void UpdateSpeedSpread(CModelSpeedView *m);
+extern "C" __declspec(dllexport) void HarnessEntrySpread(CModelSpeedView *m)
+{
+    UpdateSpeedSpread(m);
+}

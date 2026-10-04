@@ -11,6 +11,7 @@
 #include "traffic/trafficcar.h"
 #include "app/racetask.h"
 #include "vehicle/vehiclesim.h"
+#include "gamemodes/modes007.h"
 
 bool g_collideTable[7][7];                  // 0x0039AE50 (.rdata in the game)
 int g_collideKind[7][7];                    // 0x0039AE88 (.rdata in the game)
@@ -24,8 +25,7 @@ static int (*volatile g_clob)(int) = Sink;
 
 // 0x114270: slot=EAX (kept).
 void InitCrashSlot(CEntitySlot *slot) { slot->dirty = 1; g_clob(1); }
-// 0x111AC0: table=EAX, index=ECX.
-void LinkSlot(CEntityTable *table, int index) { g_s = (int)table; g_clob(index); }
+// 0x111AC0 (LinkSlot) is real now (src/vehicle/surfaces.cpp).
 
 CTrafficDriver g_trafficDrivers[4];
 bool g_fe_5A3759;
@@ -143,4 +143,27 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CProximityTable *t)
 extern "C" __declspec(dllexport) void HarnessEntry2(CTrafficDriver *drv)
 {
     RestartDriver(&g_entityTable, drv);
+}
+
+// 0x111750 callers (0x26ADB...): racer=EBX, mgr=ESI (g_carMgr), other and zero pushed.
+CSlotPair g_slotPairs[8];                   // 0x0064AF64
+CPairFlowCar *g_flowCars[8];                // 0x00731E90
+void *volatile harness_escape_pairs[] = { g_slotPairs, g_flowCars, &g_raceState };
+// 0x114910: this=ECX, six stack arguments, ret 0x18.
+void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)
+{
+    CONV_STACK(other);
+    CONV_STACK(racerPoolSlot);
+    CONV_STACK(racerSlot);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    CONV_STACK(c);
+    g_s = (int)other + racerPoolSlot + racerSlot + a + b + c;
+    g_clob(0);
+}
+typedef void (CEntityTable::*PFN_114910)(CEntitySlot *, int, int, int, int, int);
+PIN_METHOD(CEntityTable, Func_114910, PFN_114910);
+extern "C" __declspec(dllexport) CSlotCar *HarnessEntry6(CRacer *racer, CRacer *other)
+{
+    return Func_111750(racer, (CCarMgr *)&g_entityTable, other, 0);
 }

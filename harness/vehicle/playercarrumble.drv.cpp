@@ -1,5 +1,6 @@
 // Harness driver for src/vehicle/playercarrumble.cpp. Call sites shaped like the originals.
 #include "common/pin.h"
+#include "hud/racestate.h"
 #include "net/netsession_min.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/vtcar.h"
@@ -27,7 +28,8 @@ int         g_netStampLead8 = -1;           // 0x003EBDC0
 bool        g_netClockFlag;                 // 0x004A1D8C
 int g_60EA24;                               // 0x0060EA24
 float g_audio3EBFD0 = 1.0f;                 // 0x003EBFD0
-void *volatile harness_escape_pcr[] = { &g_race, &g_session, &g_sfx, g_hevyTuning, &g_netStampLead8, &g_netClockFlag, &g_60EA24, &g_audio3EBFD0 };
+CCarMgr g_carMgr;                           // 0x0064B310
+void *volatile harness_escape_pcr[] = { &g_carMgr, &g_race, &g_session, &g_sfx, g_hevyTuning, &g_netStampLead8, &g_netClockFlag, &g_60EA24, &g_audio3EBFD0 };
 bool (*volatile g_contactCb)(CMeshItem *, CVtCar *) = PlayerContactCallback;     // virtual/callback (0x11BBE0)
 char g_racers[0x27E0 * 2];                  // 0x0073A1D0
 int g_pcSink;
@@ -99,4 +101,10 @@ CVec4 g_impA, g_impB;
 extern "C" __declspec(dllexport) void HarnessEntry4(CCarEntity *car)
 {
     car->ApplyImpulseCapped(g_impA, g_impB);
+}
+
+// 0x11FFA0 (not decompiled) calls 0x1202A0: mov eax,esi; mov ecx,type.
+extern "C" __declspec(dllexport) void HarnessEntry5(CVehicle *car, int type)
+{
+    car->Func_1202A0(type);
 }

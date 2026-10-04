@@ -3712,3 +3712,9 @@ address,name,kind,convention,confidence,source,notes
 0x001631E0,SnapToGroundShort,function,custom(eax=pos;ecx=stream;stack ret slot),low,p150_cam,vertical 5..0 cast
 0x00162D70,SubjectEye,function,custom(eax=s;stack out),low,p150_cam,not decompiled
 0x001AFC90,CShotTree_Cast,function,custom(edi=this;stack seg,cb,range;ret 0xC),low,p150_cam,not decompiled
+0x001202A0,CVehicle::Func_1202A0,func,this=eax type=ecx,medium,p148_veh,adds speed-scaled drag (surface type 12..20) to impulse sum
+0x0011FE90,CVehicle::Func_11FE90,func,this=ecx,medium,p148_veh,virtual slot 3; NONMATCHING setne
+0x00111750,Func_111750,func,racer=ebx mgr=esi stack other zero ret 8,medium,p148_veh,NONMATCHING; returns the other car object
+0x0018E710,UpdateSpeedSpread,func,this=eax,medium,p148_veh,4-sample ring of velocity length and max-min spread
+0x00114910,CEntityTable::Func_114910,func,this=ecx 6 stack args ret 0x18,low,p148_veh,not decompiled
+0x0064AF64,g_slotPairs,data,,low,p148_veh,12-byte records {racer ptr; +5,+6 bytes}
