@@ -77,7 +77,7 @@ void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, con
     invSize = CVec2(1.0f / this->size.x, 1.0f / this->size.y);
 }
 
-// FUNCTION: 0x000f9410  (NONMATCHING: same maths and calls, but the zero constant is hoisted into XMM4 and the CVec2 temporaries are scheduled differently; 4 attempts: scalar vs CVec2 half, sin/cos order)
+// FUNCTION: 0x000f9410  (NONMATCHING with the real d3d8ltcg linked (SetPalette matches): same maths and calls, but the zero constant is hoisted into XMM4 and the CVec2 temporaries are scheduled differently; 6 attempts: scalar vs CVec2 half, sin/cos order, scalar neg, if-form angle; frame is 0x5c vs 0x4c)
 // Draw callback: a (possibly rotated) textured quad centred in the sprite rectangle.
 void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx)
 {

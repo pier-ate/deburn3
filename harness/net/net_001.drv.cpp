@@ -1,4 +1,5 @@
 // Harness driver for src/net/net_001.cpp (shaped like net_004's driver).
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include "net/fesprites.h"
 #include "cg1/twod.h"
 #include "core/conv.h"
@@ -19,11 +20,6 @@ C2DTexture  *g_promptIconTex[8];
 CVec2 g_meterUV0[4] = { CVec2(0.1875f, 0.734375f), CVec2(0.1875f, 0.5f), CVec2(0.1875f, 0.296875f), CVec2(0.1875f, 0.0625f) };
 CVec2 g_meterUV1[4] = { CVec2(0.8125f, 0.90625f), CVec2(0.8125f, 0.671875f), CVec2(0.8125f, 0.46875f), CVec2(0.8125f, 0.234375f) };
 void Flush2D() { g_clob(); g_2dBatchCount = 0; }
-extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
-{
-    g_sink = (int)palette + stage;
-    g_clob();
-}
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: __stdcall
 // 0x1C7430: corners=EAX, colour=ECX (both used before the opaque call), three on the stack, caller-pop.
 void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count,

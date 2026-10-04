@@ -1,4 +1,5 @@
 // Harness driver for src/render/render_009.cpp (run with d3d.standins.cpp).
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include <xtl.h>
 #include "render/lightvolume.h"
 #include "common/pin.h"
@@ -29,3 +30,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     // 0x1ADC76: mov edi, 0x549E50; vb in EAX, mode in ECX (0), rotate in BL, five pushes.
     g_lightVolume.Setup(g_vb, 0, *g_box, g_type, g_f[0], g_f[1], g_f[2], g_rotate);
 }
+
+// The game's d3d8ltcg copy keeps the stack convention (address taken somewhere): take it here too.
+void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetStreamSource };

@@ -17,7 +17,7 @@ void SetVSConstant4(int reg, const void *data)
     P3ConstSink(reg, data);
     g_p3fp();
 }
-extern "C" void RwMatrixMul(void *out, const void *a, const void *b)
+extern "C" void __stdcall RwMatrixMul(void *out, const void *a, const void *b)
 {
     g_p3sink = (int)out + (int)a + (int)b;
     g_p3fp();
@@ -29,3 +29,8 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
     g_p3fp();
 }
 PIN_FUNC(RwXbDrawWithState);
+// shadow.cpp calls the real d3d8ltcg/xgraphicsltcg APIs; these TUs do not link them, so stand in.
+#include <xtl.h>
+#include <xgmath.h>
+void D3DFASTCALL D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data) { SetVSConstant4(reg, data); }
+XGMATRIX *WINAPI XGMatrixTranspose(XGMATRIX *out, CONST XGMATRIX *in) { g_p3sink = (int)out + (int)in; g_p3fp(); return out; }

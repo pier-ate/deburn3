@@ -1,2 +1,1 @@
-// Shared d3d8ltcg.lib stand-ins for render_012 (picked up by tools/progress.py).
-#include "render/d3d.standins.cpp"
+// d3d stand-ins removed: real d3d8ltcg.lib linked (HARNESS-LINK in render_012.drv.cpp).

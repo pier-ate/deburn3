@@ -32,7 +32,7 @@ void CLightVolume::SetBox(const CLightBox &box)
     corners[7] = Vec4Add(corners[3], dy);
 }
 
-// FUNCTION: 0x0003a740  (NONMATCHING: CMatrix::Rotation's out-of-line convention and `rotate` in DL)
+// FUNCTION: 0x0003a740  (NONMATCHING: CMatrix::Rotation (0x11900: axis=EAX, ret slot pushed) has another convention here (header inline outlined with slot in EAX, axis in ECX), and `rotate` lands in DL not BL; real d3d8ltcg now linked and SetStreamSource matches (address-taken in driver); tried: inline_depth(0), row-wise matrix copy)
 // In the game the Rotation copy (0x11900) takes the return slot on the stack and the axis in EAX;
 // the harness builds it with the slot in EAX and the axis in ECX. `rotate` arrives in BL in the
 // game (the caller copies it there) but in DL here, since SetBox leaves EDX alone.

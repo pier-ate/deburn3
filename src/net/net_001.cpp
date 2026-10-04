@@ -36,7 +36,7 @@ extern C2DTexture *g_promptIconTex[];   // 0x004645EC (one texture per row; the 
 extern CVec2 g_meterUV0[4];             // 0x00409590 (top-left UV of each row's segment)
 extern CVec2 g_meterUV1[4];             // 0x004095B0 (bottom-right UV)
 
-// FUNCTION: 0x000fa5f0 ?DrawFeMeter@@ (NONMATCHING structure, texture bind, Draw2DRects call set-up and loop shape agree; XMM numbering differs (original keeps cell width/height in XMM3/XMM4, mine XMM2/XMM3) and the x/y maths schedule differently (original loads pos.x/pos.y into registers instead of folding memory operands; zero origin stores come after the count test); tried: scalar vs CVec2 maths, origin scope, rows local, size copy)
+// FUNCTION: 0x000fa5f0 ?DrawFeMeter@@ (NONMATCHING with the real d3d8ltcg linked (SetPalette call matches): structure, texture bind, Draw2DRects call set-up and loop shape agree; XMM numbering differs (original keeps cell width/height in XMM3/XMM4, mine XMM2/XMM3) and the x/y maths schedule differently (original loads pos.x/pos.y into registers instead of folding memory operands; zero origin stores come after the count test); tried: scalar vs CVec2 maths (CVec2 gets the pos loads right but the temp/slot layout worse), origin scope (inside the inner loop does not hoist before the test), rows local, size copy)
 // Draw callback of the meter sprite: lights counts[row] six-per-line cells, rows 3..0 in turn.
 void DrawFeMeter(CFeSpriteDef *spr, void *ctx)
 {

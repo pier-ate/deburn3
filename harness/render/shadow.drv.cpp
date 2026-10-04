@@ -1,5 +1,7 @@
 // Harness driver for src/render/shadow.cpp (run with shadow.rw.cpp).
 // 0x13A9A etc.: plain calls with nothing live.
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+#include <xtl.h>
 #include "common/conv.h"
 #include "common/pin.h"
 unsigned char g_shadowFlag;             // 0x004A1D29
@@ -17,16 +19,9 @@ void DrawShadowMatrix6(const float *matrix, int a, int b);
 void DrawShadowMatrix2(const float *matrix, int a, int b);
 static void (*volatile g_fp)();
 static volatile int g_sink;
+void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4 };
 
-// 0x34F8F0 D3DDevice_SetVertexShaderConstant4 (register in ECX, data in EDX; LTCG)
-static void __fastcall ConstSink(int a, const void *b) { g_sink = a + (int)b; }
-PIN_FUNC(ConstSink);
-void SetVSConstant4(int reg, const void *data)
-{
-    ConstSink(reg, data);   // reg=ECX, data=EDX
-    g_fp();
-}
-extern "C" void RwMatrixMul(void *out, const void *a, const void *b)
+extern "C" void __stdcall RwMatrixMul(void *out, const void *a, const void *b)
 {
     g_sink = (int)out + (int)a + (int)b;
     g_fp();

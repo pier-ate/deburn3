@@ -1,5 +1,6 @@
 #include "common/align.h"
 // Harness driver for src/frontend/render/render_007.cpp.
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include "frontend/feicons.h"
 #include "frontend/fesprite.h"
 #include "assets/idlist.h"
@@ -19,12 +20,6 @@ CVec2        g_2dUVs[508];
 static void (*volatile g_clob)();
 static volatile int g_sink2[4];
 void Flush2D() { g_clob(); g_2dBatchCount = 0; }
-extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
-{
-    g_sink2[0] = (int)palette + stage;
-    g_clob();
-    return;
-}
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: __stdcall
 // 0x1C7710: corners=EAX, colour=ECX (both used before the opaque call), three on the stack,
 // caller-pop.
