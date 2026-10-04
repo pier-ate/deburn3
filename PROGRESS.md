@@ -42,7 +42,6 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Escalation esc17 (Opus): the constant-register cluster.** About 20 near-misses where the only or main difference is a 0/1 constant held in a register (and which one) instead of immediate stores. The aim is a rule from experiments, then applying it.
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
 
 ## Next
@@ -160,6 +159,13 @@ These were carried over from the wave and consolidation notes. They haven't been
   - 0x6B5B0 and 0x2D510 turned out to be a LoadStage body problem. 0xE6C40, 0xE5B10, 0xB8690, 0x4D8B0, 0x4D940, 0x19D360 and EntityMgr_Prepare remain.
   - RULES items 5 and 16–18.
 - **Batch p48_hot (Sonnet, 61 calls): 4 of 5.** 0x1B23F0 FrustumTest, 0x197750 SetRaceResult, 0x17ACE0 and 0xAB9C0. 0x1C9C80 is left for the permuter (same instructions, different block layout).
+- **esc17 (Opus, 96 calls): constant registers, 2 of 19.**
+  - 0x1B5A80 CRaceClock::Init matched; it returns bool, and a kept-but-ignored return value pulls the constant into EAX.
+  - 0x19CD10 CWorldStream::Update matched with `switch (Poll())`; an entry `cmp reg,1` had pinned 1 in EBX.
+  - **Rule** (ltcg-matching.md "Constant registers", plus a RULES line): the compiler counts every use of the same constant value in a function, across all C types, before inline copies are merged. About 5 uses across calls, or 3 dword / 2 byte uses in a stretch without calls, give the constant a register. `switch` case labels don't count as uses.
+  - 0x153F80's cause is known (five inlined StopTrack copies). 0x1B33A0 and 0x1B6310 hold a leftover variable rather than a constant, so they're a different problem. 12 targets weren't reached. Experiments: research/phase4/constreg.
+- **Batch p63_hot (Sonnet, 51 calls): 4 of 5.** 0x86800, 0x86910 and 0x86A20 (these take a player argument) and 0x140480 matched. The real body replaced its stand-in file.
+- **Batch p62_new (Sonnet, 70 calls): 1 of 4,** in 4 new TUs: 0x7CD40 FeProfileScreenStart. The online_003 driver didn't link, so I fixed it by hand (the eatrax.h include, g_menuFlow as alternatename storage, two stand-ins). 0xB4770 now compares and differs in its EBP frame.
 - **Batch p59_hot (Sonnet, 48 calls): 3 of 5.** 0x7E960, 0x8AA40 and 0x86C60 matched. `C_vt_003ABE5C::Activate` now returns bool.
 - **Batch p61_new (Sonnet, 54 calls): 2 of 4,** in 4 new TUs: 0xB4A90 (statkeys) and 0x19B110 (trackbloom). Split correction: 0xB4930 runs to 0xB4A82, not 0xB4A20.
 - **Batch p60_hot (Sonnet, 73 calls): 0 of 5,** all near-misses. `CMusicPlayer::Func_153F80` now returns bool.
