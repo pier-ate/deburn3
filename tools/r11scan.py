@@ -1,6 +1,10 @@
 """List harness drivers whose HarnessEntry writes aligned locals (CVec2/CVec4/__m128/CMatrix), which by rule R11
 (ltcg-conventions.md, esc19) limits every callee to two scratch-register parameters, a harness artifact when the
-game's real caller has none. Prints the driver list with the NONMATCHING count of its TU."""
+game's real caller has none. Prints the driver list with the NONMATCHING count of its TU.
+
+Result of the first pass (r11a/r11b, 2026-10-05): moving the locals out gained nothing in any of 20 drivers, and lost
+matches in two (C_vt_003B1188, math_001), where the aligned locals reproduce the game caller's alignment on purpose.
+Use this as a lead for a single function, not as a bulk fix."""
 import glob,re,os
 hits=[]
 for f in glob.glob('harness/**/*.drv.cpp',recursive=True):
