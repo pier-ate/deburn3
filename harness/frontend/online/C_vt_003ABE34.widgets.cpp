@@ -1,0 +1,21 @@
+// Widget / sound stand-ins for COnlineScreen3ABE34::Activate (0xB3020), taken from the shared
+// screen stand-ins (conventions from convprobe on the original).
+#define SS_FADE
+#define SS_PLAY
+#define SS_OPEN
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_D4700
+#define SS_CA090
+#define SS_R7B
+#include "../screens/screen_standins.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"
+
+unsigned short *g_feTextHeap;
+CFeHelpText g_fe_46889C;
+void *volatile g_b34WEsc[] = { &g_feTextHeap, &g_fe_46889C };
+// 0xC97F0 C_vt_003AB490::Release (slot 1, called directly): this=ECX.
+void C_vt_003AB490::Release() { ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB490::Slot0(int arg) { g_ssSink[1] = arg; }
+// NOTE: the shared SetHelp stand-in (SS_CA090) takes help in EDI and three stack words; the original is this=EAX, help=EBX
+// with two stack words (convprobe DIFF). Not solved (p49_hot ran out of budget).

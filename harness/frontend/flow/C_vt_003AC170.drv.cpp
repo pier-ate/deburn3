@@ -82,12 +82,13 @@ bool COnlineScreen3ABE44::Activate()
 }
 
 // 0xB3020: this=ESI (kept), calls out.
-void COnlineScreen3ABE34::Activate()
+bool COnlineScreen3ABE34::Activate()
 {
     g_clob();
     g_sink[6] = m_390;
     g_clob();
     g_sink[7] = m_390 + 1;
+    return true;
 }
 
 // 0xA52F0 / 0xA4900: everything on the stack.

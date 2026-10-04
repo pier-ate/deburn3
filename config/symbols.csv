@@ -2776,3 +2776,11 @@ address,name,kind,convention,confidence,source,notes
 0x000ABB90,COnlineScreen3AC0F0::Func_ABB90,func,custom(esi),low,decomp,state 3 handler
 0x000AC9A0,COnlineScreen3AC0F0::Func_AC9A0,func,custom(eax),low,decomp,state 5 handler
 0x000AC760,COnlineScreen3AC0F0::Func_AC760,func,thiscall(stack) ret 4,low,decomp,state 7 handler
+0x0006AF90,CFlowState3AC150::OnButton,function,thiscall(this=ecx;button=eax),high,p49_hot,online results step button handler (harness MATCH)
+0x0006A970,CFlowState3AC150::Func_6A970,function,custom(this=ebx),medium,p49_hot,m_mode==1 per-frame update (not decompiled)
+0x0006AE80,CFlowState3AC150::Func_6AE80,function,custom(a=eax;this=ecx),medium,p49_hot,m_mode==0 button handler (not decompiled)
+0x0006A480,CFlowState3AC150::Func_6A480,function,stdcall-member(this+screen+flag on stack),medium,p49_hot,show screen (ret 0xC) (not decompiled)
+0x0006B130,Func_6B130,function,cdecl,medium,p49_hot,leaf over g_netSession players (preserves ebp; not decompiled)
+0x00088890,Func_88890,function,custom(mask=eax;screen on stack ret 4),medium,p49_hot,screens_026: set up C_vt_003ABEA4 screen
+0x0008B210,Func_8B210,function,custom(mask=eax;screen on stack ret 4),medium,p49_hot,C_vt_003ABF04 screen setup
+0x00087D30,CMaskScreenView::Func_87D30,function,custom(this=eax),medium,p49_hot,prompt action; clobbers EBP

@@ -9,6 +9,9 @@
 #include "audio/soundmgr.h"
 #include "gamemodes/modec.h"
 #include "frontend/screens_026.h"
+#include "frontend/flow.h"
+#include "frontend/menuflow.h"
+#include "app/feloader.h"
 
 // FUNCTION: 0x0006a8f0 ?UpdateSessionScreen@CFlowState3AC150@@
 // The online step's per-frame screen update: shows the status mask and, once everyone finished
@@ -172,4 +175,175 @@ unsigned __int64 CFlowState3AC150::StatusMaskB(CFlowModeView *mode)
         return result;
     }
     return 0;
+}
+
+// Slot 38 read as the byte the 0x6A480 screen takes: the game pushes the result without a bool conversion
+// (CFlowModeView declares it returning int).
+struct CFlowModeBoolView
+{
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19(); virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35(); virtual void V36(); virtual void V37();
+    virtual bool Slot38();
+};
+static __forceinline bool Slot38AsBool(CFlowModeView *mode)
+{
+    return ((CFlowModeBoolView *)mode)->Slot38();
+}
+
+static __forceinline void ShowMask(CFlowState3AC150 *self, CFlowModeView *mode, unsigned __int64 mask)
+{
+    View(&g_screenMgr.m_s0D28)->Func_87AD0(0, false);
+    ScreenSetMask(&g_screenMgr.m_s0D28, mask);
+    self->Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
+}
+
+// FUNCTION: 0x0006ac10 ?Enter1@CFlowState3AC150@@ (NONMATCHING the m_20/m_24 zero: the game keeps it in ECX (xor ecx,ecx before push esi) and clears the loop counter separately, ours uses EAX shared; and in the case 4 block the game has mask lo in EBX / hi in EBP like case 3, ours swaps them; everything else (cases, call set-ups, bool push) matches; tried: int i=0 hoist, one shared mask local, ShowMask helper, per-case locals)
+// Starts the online step in its second form: clears the per-player flags and opens the screen the
+// session mode's type calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask).
+void CFlowState3AC150::Enter1()
+{
+    CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
+    unsigned __int64 mask;
+    m_20 = 0;
+    m_24 = 0;
+    for (int i = 0; i < g_netSession.m_numSlots; i++)
+        g_netSession.m_slots[i].m_4D = 0;
+    switch (mode->ReplayType()) {
+    case 0:
+        m_mode = 1;
+        Func_88890(0x220000, &g_screenMgr.m_s0C18);
+        Func_6A480(&g_screenMgr.m_s0C18, Slot38AsBool(mode));
+        break;
+    case 2: {
+        m_mode = 1;
+        CLobbyClient *lobby = &g_netSession.m_lobby;
+        if ((lobby->IsConnected() || g_fe_5A3759) && g_fe_5A375A)
+            lobby->IsGameOwner();
+        Func_8B210(0x220000, &g_screenMgr.m_s0CA0);
+        Func_6A480(&g_screenMgr.m_s0CA0, (char *)mode == (char *)&g_race + 0x2df44);
+        break;
+    }
+    case 3:
+        Func_6B130();
+        m_mode = 1;
+        mask = StatusMaskB(mode);
+        ShowMask(this, mode, mask);
+        break;
+    case 4:
+        m_mode = 1;
+        mask = StatusMaskA(mode);
+        ShowMask(this, mode, mask);
+        break;
+    }
+}
+
+// FUNCTION: 0x0006af90 ?OnButton@CFlowState3AC150@@
+// The step's button handler: confirm / back / select presses go to the status screen, the pad
+// codes 0..3 leave the step (back to the loading state) or advance it.
+void CFlowState3AC150::OnButton(int button)
+{
+    switch (button) {
+    case 0x43:
+        View(&g_screenMgr.m_s0D28)->PromptConfirm();
+        break;
+    case 0x44:
+        View(&g_screenMgr.m_s0D28)->Func_87D30();
+        break;
+    case 0x45:
+    case 0x47:
+        View(&g_screenMgr.m_s0D28)->Func_87B40(0, false);
+        break;
+    case 0x46:
+        View(&g_screenMgr.m_s0D28)->PromptSelect();
+        break;
+    case 0:
+    case 1:
+    case 2: {
+        CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
+        switch (mode->ReplayType()) {
+        case 0:
+        case 2:
+            g_race.Set2f0(&g_feLoader);
+            g_menuFlow.SetState(kState_018, 0);
+            break;
+        default:
+            mode->Slot55();
+            break;
+        }
+        break;
+    }
+    case 3:
+        switch (((CFlowModeView *)g_race.current->mode)->ReplayType()) {
+        case 0:
+        case 2:
+            g_fe_567822 = false;
+            g_race.Set2f0(&g_feLoader);
+            g_menuFlow.SetState(kState_018, 0);
+            break;
+        case 4:
+            Enter0();
+            break;
+        case 3:
+            AdvanceMode();
+            break;
+        case 5:
+            g_race.Set2f0(&g_feLoader);
+            g_menuFlow.SetState(kState_018, 0);
+            break;
+        }
+        break;
+    case 0x41:
+        g_fe_567822 = true;
+        g_race.Set2f0(&g_feLoader);
+        g_menuFlow.SetState(kState_018, 0);
+        break;
+    case 0x42:
+        g_fe_567822 = false;
+        g_race.Set2f0(&g_feLoader);
+        g_menuFlow.SetState(kState_018, 0);
+        break;
+    }
+}
+
+// FUNCTION: 0x0006a7c0 ?OnMessage@CFlowState3AC150@@ (NONMATCHING msg 3 clears m_20/m_24 through the zero register that is also the loop counter (xor eax,eax; mov [edi+20],eax) and the game leaves the byte stores as immediates; ours stores immediates then a separate counter, or with an int i=0 hoist uses EBX as the zero everywhere; case order, this=EDI/EBX hand-off and all calls match; tried: per-case locals, int i=0 hoist)
+void CFlowState3AC150::OnMessage(int msg, int context, int a, int b)
+{
+    switch (msg) {
+    case 3: {
+        m_20 = 0;
+        m_24 = 0;
+        for (int i = 0; i < g_netSession.m_numSlots; i++)
+            g_netSession.m_slots[i].m_4D = 0;
+        if (g_feCurrentScreen)
+            g_feFade.Reset();
+        m_timer = 0.0f;
+        m_28 = false;
+        Enter0();
+        break;
+    }
+    case 2:
+        if (g_feCurrentScreen)
+            g_feFade.Reset();
+        break;
+    case 5:
+        switch (m_mode) {
+        case 0:
+            Func_6AE80(a);
+            break;
+        case 1:
+            OnButton(a);
+            break;
+        case 2:
+        case 3:
+            FlowStartStep(a, this);
+            break;
+        }
+        break;
+    case 4:
+        Tick();
+        if (m_mode == 0)
+            UpdateSessionScreen();
+        else if (m_mode == 1)
+            Func_6A970();
+        break;
+    }
 }

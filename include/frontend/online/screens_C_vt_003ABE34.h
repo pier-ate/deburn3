@@ -13,7 +13,7 @@ class COnlineScreen3ABE34 : public CScreen
 public:
     void Slot0();                       // 0xB31D0
     void Slot1();                       // 0x20CD0 (the shared empty function)
-    void Activate();                    // 0xB3020 (this ESI; not yet decompiled)
+    bool Activate();                    // 0xB3020 (this ESI; p49_hot: now bool, `mov al,1`)
 
     void Func_B44D0();                  // 0xB44D0 (this ESI): starts the lobby connection
     void PollExitPrompt();              // 0xB4590 (this ESI): the exit prompt's result

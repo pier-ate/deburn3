@@ -58,7 +58,13 @@ public:
     unsigned __int64 StatusMaskB(CFlowModeView *mode);  // 0x6B2D0 (this=EAX, mode=ESI; returns EDX:EAX)
     void Func_6A130(C_vt_003ABE3C *screen, int value);  // 0x6A130 (this on the stack, ret 0xC; not decompiled)
     void Enter0();                      // 0x6AAC0 (this=EDI; not decompiled)
-    void Enter1();                      // 0x6AC10 (this=EDI; not decompiled)
+    void Enter1();                      // 0x6AC10 (this=EDI)
+    // p49_hot (added): the step's button handler (button=EAX, this=ECX; 0x6AF90) and the
+    // callees OnMessage / Enter1 reach (not decompiled: stand-ins in the driver).
+    void OnButton(int button);          // 0x6AF90
+    void Func_6A970();                  // 0x6A970 (this=EBX)
+    void Func_6AE80(int a);             // 0x6AE80 (a=EAX, this=ECX)
+    void Func_6A480(void *screen, bool flag);   // 0x6A480 (this on the stack, ret 0xC)
 
     int   m_mode;                       // +0x18 0 / 1 (online step), 2 / 3 after AdvanceMode
     float m_timer;                      // +0x1C seconds in the current step
@@ -79,6 +85,12 @@ unsigned __int64 FlowLobbyMask();
 void __stdcall ScreenSetMask(C_vt_003ABE3C *screen, unsigned __int64 mask);
 // 0x89DC0 is C_vt_003ABE0C::Func_89DC0 (screenmgr.h, screens_027).
 inline void ScreenRefresh(bool flag, C_vt_003ABE0C *screen) { screen->Func_89DC0(flag); }
+
+// p49_hot (added): 0x6B130 (no arguments, leaf over the players); 0x88890 / 0x8B210 (mask=EAX, screen on the
+// stack, ret 4; screens_026 / C_vt_003ABF04).
+void Func_6B130();
+void __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen);
+void __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen);
 
 // 0xFEEE0 (src/net/net_017.cpp)
 bool NetAllPlayersFinished();

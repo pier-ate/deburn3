@@ -41,6 +41,7 @@ struct CMaskScreenView
     bool Func_87BA0(bool a, const unsigned short *list);    // both on the stack, ret 8
     bool PromptConfirm();               // 0x87C30
     bool PromptSelect();                // 0x87CB0
+    bool Func_87D30();                  // 0x87D30 (this=EAX; p49_hot: not decompiled)
 };
 
 inline CMaskScreenView *View(C_vt_003ABE3C *s) { return reinterpret_cast<CMaskScreenView *>(s); }

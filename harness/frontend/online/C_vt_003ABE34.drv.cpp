@@ -80,6 +80,7 @@ int AlignedCaller2(unsigned kind)
 extern "C" __declspec(dllexport) int HarnessEntry(unsigned kind)
 {
     ONL_ALIGNED_FRAME();
+    g_screen.Activate();           // 0x6E361 (FlowState170_Mode3), 0x6E62E
     g_screen.Func_B44D0();
     g_screen.PollExitPrompt();
     return AlignedCaller(kind) + AlignedCaller2(kind);

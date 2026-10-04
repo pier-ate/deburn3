@@ -14,14 +14,21 @@
 #include "../online/online_standins.h"
 #include "w4a_align.h"
 #include "frontend/screens_026.h"
+#include "frontend/menuflow.h"
+#include "app/feloader.h"
 
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+CFeLoader g_feLoader;
+bool g_fe_567822;
 CTextBank *g_textBank;
 float g_audio4AE1FC;
 bool  g_4D538C;
 bool  g_fe_5A3759;
 bool  g_fe_5A375A;
 // The fields of g_race and the screen manager are reached through pointers in the game.
-void *volatile g_flowEscape[] = { &g_race, &g_4D538C, &g_fe_5A3759, &g_fe_5A375A, &g_audio4AE1FC };
+void *volatile g_flowEscape[] = { &g_race, &g_4D538C, &g_fe_5A3759, &g_fe_5A375A, &g_audio4AE1FC, &g_menuFlow, &g_fe_567822 };
 
 // The shared leaf: every game function that reaches an aligned frame keeps the stack aligned.
 // 0x877D0: screen=EAX, mask on the stack, ret 8.
@@ -76,19 +83,103 @@ bool CMaskScreenView::Func_87B40(const unsigned short *list, bool a)
     g_onlSink[13] = a;
     return g_onlSink[14] != 0;
 }
-// 0x6AC10: this=EDI (kept), calls out.
-void CFlowState3AC150::Enter1()
+// p49_hot stand-ins (callees of OnMessage / Enter1 / OnButton, not decompiled).
+// 0x88890 / 0x8B210: mask=EAX, screen on the stack, ret 4.
+void __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
 {
+    CONV_STACK(screen);
+    g_onlSink[15] = mask;
     W4A_NEEDS_ALIGNED();
-    char *p = (char *)this;
     g_onlClob();
-    for (int i = 0; i < 4; i++) {
-        g_onlClob();
-        g_onlSink[7] += p[i + 0x24];
-    }
-    g_onlSink[8] = p[0x1d];
+    g_onlSink[16] = (int)screen;
 }
-void CFlowState3AC150::OnMessage(int, int, int, int) {}
+void __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
+{
+    CONV_STACK(screen);
+    g_onlSink[17] = mask;
+    W4A_NEEDS_ALIGNED();
+    g_onlClob();
+    g_onlSink[18] = (int)screen + 1;
+}
+// 0x6A480: this, screen, flag on the stack, ret 0xC.
+void CFlowState3AC150::Func_6A480(void *screen, bool flag)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(screen);
+    CONV_STACK(flag);
+    W4A_NEEDS_ALIGNED();
+    g_onlClob();
+    g_onlSink[19] = (int)screen + flag + m_mode;
+}
+// 0x6B130: no arguments, a leaf over the players (clobbers the scratch registers).
+void Func_6B130()
+{
+    g_onlClob();
+    g_onlSink[20] = 1;
+}
+// 0x6A970: this=EBX (two longer-lived locals take ESI/EDI).
+void CFlowState3AC150::Func_6A970()
+{
+    int a = g_onlSink[1], b = g_onlSink[2];
+    g_onlClob();
+    m_20 = a;
+    g_onlSink[3] = b;
+    g_onlClob();
+    m_24 = a + b;
+    g_onlSink[4] = a;
+    g_onlSink[5] = b;
+    m_mode = 3;
+}
+// 0x6AE80: a=EAX, this=ECX.
+void CFlowState3AC150::Func_6AE80(int a)
+{
+    g_onlSink[23] = a;
+    g_onlSink[24] = 1 << (int)this;
+    W4A_NEEDS_ALIGNED();
+    g_onlClob();
+    g_onlSink[25] += 1;
+}
+// 0x172F0: this=EAX, one stack arg (ret 4).
+void CRaceObj::Set2f0(CFeLoader *t)
+{
+    if (mode == 5) {
+        thing = t;
+        state = 6;
+    }
+}
+// 0x87C30 / 0x87CB0: this=EAX, return al.
+bool CMaskScreenView::PromptConfirm()
+{
+    g_onlSink[28] = (int)this;
+    g_onlClob();
+    return g_onlSink[29] != 0;
+}
+bool CMaskScreenView::PromptSelect()
+{
+    g_onlSink[30] = (int)this;
+    g_onlClob();
+    return g_onlSink[31] != 0;
+}
+// 0x87AD0: this=EAX, list=ECX, a on the stack (ret 4).
+bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
+{
+    CONV_STACK(a);
+    ((char *)this)[0] = 1;
+    int n1 = g_onlSink[11];
+    g_onlSink[12] = n1 << (int)list;
+    W4A_NEEDS_ALIGNED();
+    g_onlClob();
+    g_onlSink[13] = a;
+    return g_onlSink[14] != 0;
+}
+// 0x87D30: this=EAX, changes EBP.
+bool CMaskScreenView::Func_87D30()
+{
+    g_onlSink[26] = (int)this;
+    W4A_NEEDS_ALIGNED();
+    g_onlClob();
+    return g_onlSink[27] != 0;
+}
 
 // 0xFEEE0 (src/net/net_017.cpp): a leaf loop over the session's players, clobbering only the
 // scratch registers.
@@ -123,21 +214,12 @@ void OtherCaller2(CFlowState3AC150 *s, int n)
     s->Func_6A130(&g_screenMgr.m_s0D28, n);
 }
 
-// 0x6A7C0: the state's OnMessage.
+// 0x6A7C0: the state's OnMessage (virtual; the callers are the state machine).
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int n)
 {
     W4A_NEEDS_ALIGNED();
     CFlowState3AC150 *s = &g_flowState178;
-    switch (msg) {
-    case 2:
-        s->Tick();
-        if (s->m_mode == 0)
-            s->UpdateSessionScreen();
-        break;
-    case 3:
-        FlowStartStep(n, s);
-        break;
-    }
+    s->OnMessage(msg, 0, n, 0);
     OtherCaller1(s, n);
     OtherCaller2(s, n);
 }
