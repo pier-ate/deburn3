@@ -42,6 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
+- **Batches p64_const and p65_const** (Sonnet, 6 retries each): applying esc17's constant-register rule to its 12 unreached targets.
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
 
 ## Next
