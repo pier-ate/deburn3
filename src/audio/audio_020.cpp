@@ -473,6 +473,131 @@ bool CMusicPlayerImpl::Func_152ED0()
     return stopped;
 }
 
+// FUNCTION: 0x00153390 ?Func_153390@CMusicPlayerImpl@@QAEXXZ (NONMATCHING the flags byte: the game clears bit 0 in DL, stores it and copies it to AL (ours uses AL for both); the m_streamState=4 store is scheduled after the strstr argument pushes; otherwise the instruction sequence is equal; tried: cleared/flags copy, useStream local)
+// Pauses the current song and rebuilds its bank file name (this=ESI).
+void CMusicPlayerImpl::Func_153390()
+{
+    SMusicSongs *s = (SMusicSongs *)this;
+    if (m_554 == -1)
+        return;
+    unsigned char cleared = MP_RAW(unsigned char, 0x564) & 0xFE;
+    bool useStream = m_useStream;
+    MP_RAW(unsigned char, 0x564) = cleared;
+    unsigned char flags = cleared;
+    if (useStream) {
+        if (m_streamObj) {
+            if (m_streamState == 3) {
+                s->m_550 = m_streamObj->m_playPos;
+            } else {
+                if (m_streamState == 1) {
+                    flags |= 0x10;
+                    MP_RAW(unsigned char, 0x564) = flags;
+                }
+                s->m_550 = 0;
+            }
+            if (m_54c == 4) {
+                m_54c = 5;
+                Func_1530D0();
+            }
+            CAudioStream *obj = m_streamObj;
+            if (obj->m_state == STREAM_PLAYING || obj->m_state == STREAM_PAUSED || obj->m_state == STREAM_STARTING || obj->m_state == STREAM_PRIMING) {
+                if (!(obj->m_flags & 0x10)) {
+                    if (!(obj->m_flags & STREAMF_FLUSHED)) {
+                        IDirectSoundStream_Pause(obj->m_stream, DSSTREAMPAUSE_PAUSE);
+                        obj->m_state = STREAM_PAUSED;
+                    }
+                    obj->m_flags &= ~STREAMF_PAUSE;
+                }
+            }
+            obj->m_flags |= 0x10;
+        } else {
+            flags |= 0x20;
+            s->m_550 = 0;
+            MP_RAW(unsigned char, 0x564) = flags;
+        }
+        m_streamState = 4;
+        if (strstr(m_4c4, g_eaTraxMatch)) {
+            const char *part;
+            if (m_554 <= 0x15) {
+                part = g_eaTraxLow;
+                s->m_bankHigh = 0;
+            } else {
+                part = g_eaTraxHigh;
+                s->m_bankHigh = 1;
+            }
+            sprintf(m_4c4, "%s%s%s%s", g_eaTraxDir, g_eaTraxSuffix, part, g_eaTraxExt);
+        }
+    } else {
+        IDirectSoundStream_Pause(m_stream.m_stream, DSSTREAMPAUSE_PAUSE);
+        m_stream.m_flags |= 0x12;
+    }
+}
+
+// FUNCTION: 0x00153660 ?NextSong@CMusicPlayer@@QAEHXZ (NONMATCHING case 1/5 loop: the game keeps the try counter in a plain stack slot (load/inc/compare/store, m_4e8 reloaded) and shares the m_d0=1/-1 tail between the cases; ours (volatile counter, the only way found to keep it apart from the index) reloads it after the store and duplicates the tail; tried: plain counter (merged into the index), volatile m_4e8 read, volatile counter)
+// Next song index to play for the current mode (m_548: 1/5 = next entry, 2 = shuffled order, 3/4 =
+// the current one); -1 (and m_d0 set) when no entry of the soundtrack suits the race state.
+int CMusicPlayer::NextSong()
+{
+    CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
+    int song = -1;
+    unsigned char mask;
+    if ((g_raceState.f0c | g_raceState.f10) == 0)
+        mask = 4;
+    else
+        mask = (g_race.IsShowingReplay() ? 2 : 1);
+    m_d0 = false;
+    switch (p->m_548) {
+    case 1:
+    case 5: {
+        unsigned count = m_4e8;
+        volatile unsigned tries = 0;
+        if (count > 0) {
+            unsigned idx = m_554 + 1;
+            do {
+                song = idx % count;
+                if (!m_538)
+                    break;
+                if (*(unsigned char *)&((CMusicEntry *)m_530)[song].flags & mask)
+                    break;
+                tries++;
+                idx++;
+            } while (tries < *(volatile unsigned *)&m_4e8);
+        }
+        if (tries == count) {
+            m_d0 = true;
+            song = -1;
+        }
+        break;
+    }
+    case 2: {
+        unsigned tries = 0;
+        if (m_4e8 > 0) {
+            do {
+                if (p->m_4c0 != (int)m_4e8)
+                    p->BuildOrder(m_4e8);
+                song = p->m_d2[p->m_4bc];
+                p->m_4bc = (p->m_4bc + 1) % p->m_4c0;
+                if (!m_538)
+                    break;
+                if (*(unsigned char *)&((CMusicEntry *)m_530)[song].flags & mask)
+                    break;
+                tries++;
+            } while (tries < m_4e8);
+        }
+        if (tries == m_4e8) {
+            m_d0 = true;
+            song = -1;
+        }
+        break;
+    }
+    case 3:
+    case 4:
+        song = m_554;
+        break;
+    }
+    return song;
+}
+
 // FUNCTION: 0x00153a40
 bool CMusicPlayer::IsReady()
 {

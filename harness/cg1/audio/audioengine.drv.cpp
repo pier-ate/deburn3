@@ -6,9 +6,11 @@
 #include "audio/musicplayerdata.h"
 #include "audio/sfxplayer.h"
 #include "audio/trackaudio.h"
+#include "rw/rwcore.h"
 #include "audio/soundmgr.h"
 #include <stdio.h>
 #include "app/feloadtask.h"
+#include <xtl.h>
 #include "cg1/audiostream.h"
 
 static void (*volatile g_fp)();
@@ -301,7 +303,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 30: return g_mstream.Write(out, a);
     case 31: return g_mstream.Read(out, a);
     case 32: { CSoundParams sp; sp.m_looped = c != 0; sp.m_volume = f; sp.m_sound = (CSound *)out; return (int)PlayVoice(&sp, &g_player); }
+    case 55: ((CSoundMgr *)g_mgr)->InitEngine((const SSoundConfig *)out); return 0;   // 0x135123 (this=ESI, config pushed)
+    case 57: return (int)g_player.PlayLooped((const CSoundParams *)out);   // 0x137799 (this=EAX, params pushed)
     case 40: g_voice3.SetMixLevels(f, f + 1.0f, f + 2.0f, f + 3.0f, f + 4.0f, f + 5.0f, c); return 0;
+    case 56: g_lref.Update((const CVec3f *)out, f); return 0;   // 0x13FCC7 (this=ESI, pos=EAX, time pushed)
     case 41: g_lref.SetUp((const CVec3f *)out); return 0;      // 0x13FCAF (up=EAX, this=ECX)
     case 42: g_lref.SetFront((const CVec3f *)out); return 0;   // 0x13FCB9
     case 43: ((CStreamVoice *)g_mgr)->Func_1CBCA0(-1, f, f + 1.0f, f + 2.0f, f + 3.0f); return 0;   // 0x150DE3 (this=EDI, a=ECX)
@@ -341,4 +346,38 @@ void LoadChannelLayer(const unsigned char *obj, void **handle, int *a, int *b, c
     *a = g_sink;
     *b = g_sink + p;
     *c = (char)g_sink;
+}
+
+// p137_aud: InitEngine (0x1CA350) callees and globals.
+int g_audio3F7B84 = -1, g_audio3F7B88 = -1, g_audio3F7B8C = -1;
+extern "C" SListenerObj *AudioCreateListenerObj(int a, int b, int c) { g_sink = a + b + c; g_fp(); return (SListenerObj *)g_esc; }
+extern "C" void AudioAttachEffects(void *effects, SListenerObj *l) { g_esc = effects; g_esc = l; g_fp(); }
+PIN_FUNC(AudioCreateListenerObj); PIN_FUNC(AudioAttachEffects);
+void CSoundPlayer::Init(SPlayerInit *init) { CONV_STACK_THIS(); g_esc = init; g_esc = this; g_fp(); }
+void CSoundBankList::Init(int a, void *effects, const void *table)
+{
+    g_sink = a; g_esc = effects; g_esc = (void *)table; g_fp();
+    int t = g_sink; g_fp();
+    *(int *)this = t; ((int *)this)[1] = t + 1; ((int *)this)[2] = t + 2; g_sink = t;
+}
+void WINAPI GetSystemTime(SYSTEMTIME *t) { g_esc = t; t->wDay = (WORD)g_sink; t->wHour = (WORD)g_sink; t->wMinute = (WORD)g_sink; t->wSecond = (WORD)g_sink; g_fp(); }
+PIN_FUNC(GetSystemTime);
+// 0x1CE050: size=EAX, count=ECX, this/device/buffers on the stack (ret 0xC).
+void CAudioStreamPool::Init(int totalSize, int count, CFileDevice *device, BYTE *buffers)
+{
+    CONV_STACK_THIS(); CONV_STACK(device); CONV_STACK(buffers);
+    g_sink = totalSize / count; g_esc = device; g_esc = buffers; g_fp();
+}
+// 0x1DBB70 RwV3dLength (non-LTCG, cdecl, result in ST0).
+RwReal RwV3dLength(const RwV3d *in) { g_esc = (void *)in; g_fp(); return (RwReal)g_sink; }
+PIN_FUNC(RwV3dLength);
+
+// 0x1CAE30: channel and params on the stack, ret 8.
+void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
+{
+    CONV_STACK(channel);
+    CONV_STACK(params);
+    g_esc = channel;
+    g_esc = (void *)params;
+    g_fp();
 }

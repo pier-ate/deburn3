@@ -145,23 +145,16 @@ void CSoundtrackInfo::Load(int index)
 }
 // 0x155DB0: this=ESI.
 void CMusicStream::CreateDecoder() { g_mpFp(); g_mpSink = m_state; g_mpFp(); g_mpSink = m_flags; }
-// 0x153660: this=EAX, uses EBX/ESI/EDI internally.
-int CMusicPlayer::NextSong()
-{
-    int r = *(int *)((char *)this + 0x548);
-    g_mpFp();
-    return r + g_mpSink;
-}
-
 // 0xE2780: this=EAX, returns the CgsID in EDX:EAX.
 CgsID C_vt_003AB4D0::CurrentTrack() { g_mpSink = m_isVehicle; g_mpFp(); return g_mpTrack; }
 
 // 0x155D60: this=ESI, song=EAX.
 void CMusicStream::OpenSong(int song) { g_mpSink = song; g_mpFp(); g_mpSink = m_state; g_mpFp(); g_mpSink = m_flags; }
 
+const char *g_eaTraxMatch;
 const char *g_eaTraxDir, *g_eaTraxSuffix, *g_eaTraxLow, *g_eaTraxHigh, *g_eaTraxExt;
 signed char g_audioVolumeA;
-void *volatile harness_escape_ea[] = {&g_eaTraxDir, &g_eaTraxSuffix, &g_eaTraxLow, &g_eaTraxHigh, &g_eaTraxExt, &g_audioVolumeA};
+void *volatile harness_escape_ea[] = {&g_eaTraxDir, &g_eaTraxSuffix, &g_eaTraxLow, &g_eaTraxHigh, &g_eaTraxExt, &g_eaTraxMatch, &g_audioVolumeA};
 
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_mpSink = *src + a; }
@@ -217,3 +210,7 @@ extern "C" char g_eaTraxStorage[0x50];
 char g_eaTraxStorage[0x50];
 #pragma comment(linker, "/alternatename:?g_eaTrax@@3VCEATrax@@A=_g_eaTraxStorage")
 void *volatile harness_escape_ea2[] = { &g_textBank, g_eaTraxStorage };
+
+// 0x243BD0 strstr (CRT; cdecl, outside LTCG).
+char *strstr(const char *a, const char *b) { g_mpEscape = (void *)a; g_mpEscape = (void *)b; g_mpFp(); return (char *)a + b[0]; }
+PIN_FUNC(strstr);

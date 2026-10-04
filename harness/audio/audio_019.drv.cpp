@@ -5,6 +5,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "audio/sound3d.h"
+#include "core/random.h"
 
 int g_soundEngineTable2[4];
 static void (*volatile g_fp)();
@@ -47,3 +48,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(int player, CFxParams *p, flo
     g_dsp[player].b.m_gainA = g_dsp[player].b.ToFixed(gainA);
 #pragma inline_depth()
 }
+
+// 0x152CC0 Commit: 0x20A1B0 (RW DSP, cdecl) and the globals it reads.
+int g_dspJitterBase = 0xF;
+unsigned g_dspJitterRange = 0xA;
+CRandom g_rand47A078;
+void RwDspPushParam(int handle, SDspParam *param) { g_si = handle; g_si = (int)param; g_si = *(int *)param->data; g_fp(); }
+PIN_FUNC(RwDspPushParam);
+extern "C" __declspec(dllexport) void HarnessCommit(CDspFilter *f) { f->Commit(); }

@@ -62,6 +62,7 @@ extern const char *g_eaTraxSuffix;          // 0x003EC43C "_EATrax"
 extern const char *g_eaTraxLow;             // 0x003EC444 "0" (songs 0..0x15)
 extern const char *g_eaTraxHigh;            // 0x003EC448 "1"
 extern const char *g_eaTraxExt;             // 0x003EC44C ".xwb"
+extern const char *g_eaTraxMatch;           // 0x003EC440 "EATraxD" (needle looked for in the song path at +0x4C4)
 extern const char *g_bankDir;               // 0x003EC8D8 "tracks\"
 extern const char *g_bankExt;               // 0x003EC8E8 ".xwb"
 extern const char *g_bankDjWww;             // 0x003EC8DC "djwww" (p96_aud)
@@ -115,6 +116,8 @@ public:
     void Func_152E00();
     // 0x001537C0 (this=EDI, song=EAX): starts a song through the DirectSound stream (not decompiled).
     void Func_1537C0(int song);
+    // 0x00153390 (this=ESI): pauses the current song (stream object or DirectSound stream) and rebuilds its bank path.
+    void Func_153390();
     // 0x00155590 (a=EAX, b=ECX, this unused on the stack, path on the stack, ret 8): replay/random bank picker.
     void Func_155590(int *b, int *a, char *volatile path);
     // 0x001535C0 (this=EAX, preset=EDX, song and mode on the stack, ret 8): starts `song` of the

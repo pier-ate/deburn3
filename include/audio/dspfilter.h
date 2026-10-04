@@ -42,4 +42,20 @@ inline int CDspFilter::ToFixed(float x)
     return (int)v;
 }
 
+
+// 0x0020A1B0 (RenderWare-side DSP, outside LTCG, cdecl): applies one parameter record to a DSP handle.
+struct SDspParam
+{
+    int   mode;                         // 1 or 2 (CDspFilter +0x54)
+    int   id;                           // parameter id (0x1C, 0x20, ...)
+    void *data;                         // points at the value
+    int   size;                         // 4
+};
+void RwDspPushParam(int handle, SDspParam *param);
+
+struct CRandom;
+extern int      g_dspJitterBase;        // 0x003EC430 (0xF)
+extern unsigned g_dspJitterRange;       // 0x003EC434 (0xA)
+extern CRandom  g_rand47A078;           // 0x0047A078
+
 #endif

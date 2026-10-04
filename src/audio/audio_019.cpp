@@ -8,6 +8,7 @@
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
 #include "core/vec4.h"
+#include "core/random.h"
 
 // FUNCTION: 0x001526a0
 void CEngineDsp::Init(void *effects)
@@ -79,4 +80,38 @@ void CEngineDsp::Func_152720()
     p1.z = pos.z;
     RwDspSetPosition(*(int *)(self + 0x190), &p1);
     RwDspSetValue(*(int *)(self + 0x190), *(int *)(self + 0x164));
+}
+
+// FUNCTION: 0x00152cc0 (NONMATCHING: lea of &value is scheduled before the div (EAX) and the call args take EAX/ECX/EDX in another rotation (game: ECX for lea, handle ECX, value EDX, &param EAX); tried: separate value/param locals, one struct, hoisted due flag, size/data order)
+// Pushes the filter parameters to the DSP every m_5c-th call (this=ESI). Fields past +0x50 are
+// reached through a local view (CDspFilter is padded to 0x54 in SDspFilterSlot).
+void CDspFilter::Commit()
+{
+    struct SView {
+        char     pad[0x54];
+        int      kind;                  // +0x54 (1 or 2)
+        unsigned count;                 // +0x58
+        unsigned period;                // +0x5C
+        int      handle;                // +0x60
+    };
+    SView *v = (SView *)this;
+    if (m_mode != 1)
+        return;
+    if (v->kind != 1 && v->kind != 2)
+        return;
+    struct { int value; SDspParam p; } b;
+    b.p.mode = v->kind;
+    b.p.data = &b.value;
+    b.p.size = 4;
+    if (v->count % v->period == 0) {
+        b.value = m_param[4]; b.p.id = 0x20; RwDspPushParam(v->handle, &b.p);
+        b.value = m_gainA;    b.p.id = 0x24; RwDspPushParam(v->handle, &b.p);
+        b.value = m_gainB;    b.p.id = 0x28; RwDspPushParam(v->handle, &b.p);
+        b.value = m_param[0]; b.p.id = 0x2C; RwDspPushParam(v->handle, &b.p);
+        b.value = *(int *)((char *)this + 0x44); b.p.id = 0x34; RwDspPushParam(v->handle, &b.p);
+        b.value = m_param[3]; b.p.id = 0x1C; RwDspPushParam(v->handle, &b.p);
+        v->period = g_dspJitterBase;
+        v->period += g_rand47A078.Int() % g_dspJitterRange;
+    }
+    v->count++;
 }

@@ -202,6 +202,7 @@ struct CListenerRef
     CListenerData *m_data;                                          // +0x08
     void SetUp(const CVec3f *up);                                   // 0x001CA080 (this=ECX, up=EAX)
     void SetFront(const CVec3f *front);                             // 0x001CA130 (this=ECX, front=EAX)
+    void Update(const CVec3f *pos, float time);                     // 0x001C9F10 (this=ESI, pos=EAX, time on the stack, ret 4): position and velocity from the new position
 };
 CListenerRef * __fastcall FindListener(const float *pos, int id);   // 0x001CA270 pos=ECX, id=EDX (the listener set pointer)
 void __stdcall StartVoice(CVoice *voice, const CSoundParams *params);   // ret 8
@@ -234,6 +235,9 @@ struct CPlayerChannel
     void Init(int p, const unsigned char *obj, int mode);   // 0x001CA790 (this=EAX, obj=EDI, ret 8)
     void Update();                                          // 0x001CAD10 (this=EAX): per-frame levels (p109_aud)
 };
+
+// 0x001CAE30 (stdcall, ret 8; not decompiled): starts the sound of `params` on a channel.
+void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params);
 
 // 0x001CA820 (obj=EAX, five stack arguments, cdecl; not decompiled): reads one layer of the
 // sound object into the channel's out-fields.
@@ -277,5 +281,24 @@ struct SVoiceInitCfg
     bool m_1c;                                 // +0x1C
 };
 void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg);   // 0x001CC2C0 (voice=EAX, cfg=EDI)
+
+
+// ---- p137_aud additions (InitEngine 0x1CA350; names are placeholders) ----
+// Listener object returned by the RW-audio side (+0x64 gain, +0x70 flags).
+struct SListenerObj
+{
+    char     m_pad00[0x64];
+    float    m_gain;                    // +0x64
+    char     m_pad68[0x70 - 0x68];
+    unsigned m_flags;                   // +0x70
+};
+extern "C" SListenerObj *AudioCreateListenerObj(int a, int b, int c);   // 0x001F7A90 (cdecl, outside LTCG)
+extern "C" void AudioAttachEffects(void *effects, SListenerObj *l);      // 0x0020A1F0 (cdecl; keeps EDX)
+// Init block handed to CSoundPlayer::Init (0x1CD200): config +0x20 {effects, listener set}.
+struct SPlayerInit
+{
+    void *m_effects;
+    void *m_listeners;
+};
 
 #endif

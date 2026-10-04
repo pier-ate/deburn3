@@ -3645,3 +3645,16 @@ address,name,kind,convention,confidence,source,notes
 0x001A5E30,PickSpawnEntry,function,ecx,high,p136_world,weighted spawn entry for vehicle kind 1-5/11
 0x001A2B20,CTrafficWorld::SpawnOnLink,function,stdcall-this-on-stack,low,p136_world,not decompiled; this + 13 args ret 0x38
 0x001A6680,CRoadNode::PickOffset,function,edi-stack,low,p136_world,not decompiled; this=EDI 4 stack args ret 0x10
+0x00152CC0,CDspFilter::Commit,function,thiscall-esi,high,p137_aud,pushes 6 params via 0x20A1B0 every m_5c-th call; period = 0xF + rand%0xA
+0x0020A1B0,RwDspPushParam,function,cdecl,medium,p137_aud,(handle; SDspParam* {mode,id,data*,size}) RW DSP parameter push (outside LTCG)
+0x001F7A90,AudioCreateListenerObj,function,cdecl,medium,p137_aud,(4;0;0) returns listener object (+0x64 gain +0x70 flags)
+0x0020A1F0,AudioAttachEffects,function,cdecl,medium,p137_aud,(effects; listener) keeps EDX
+0x001CD200,CSoundPlayer::Init,function,thiscall-eax-arg,medium,p137_aud,init=EAX {effects; listener set}; this stack; ret 4
+0x001C9B30,CSoundBankList::Init,function,custom,medium,p137_aud,this=EDI a=EAX effects=ECX table=EDX
+0x001CAE30,StartChannel,function,stdcall,medium,p137_aud,(channel; params) ret 8
+0x001C9F10,CListenerRef::Update,function,thiscall-esi,high,p137_aud,pos=EAX time=stack; velocity from position delta; rejects jumps >100
+0x00153390,CMusicPlayerImpl::Func_153390,function,thiscall-esi,high,p137_aud,pauses the current song stream and rebuilds the EATrax bank path
+0x003EC440,g_eaTraxMatch,data,-,high,p137_aud,"EATraxD" needle
+0x003EC430,g_dspJitterBase,data,-,medium,p137_aud,0xF
+0x003EC434,g_dspJitterRange,data,-,medium,p137_aud,0xA
+0x003F7B84,g_audio3F7B84,data,-,low,p137_aud,-1 = unset (InitEngine resets to 0); also 3F7B88 and 3F7B8C

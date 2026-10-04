@@ -8,16 +8,7 @@ volatile float g_dspF;
 
 CEngineDsp g_engineDsp;
 
-// SetGains/SetParam: the real bodies (camera_008.dsp.cpp). Commit (0x152CC0): this=ESI, never written.
-void CDspFilter::Commit()
-{
-    if (m_mode == 1) {
-        g_fp();
-        g_dspSink = m_param[2];
-        g_dspSink = m_sampleRate;
-    }
-}
-
+// SetGains/SetParam/Commit: the real bodies (camera_008.dsp.cpp).
 SDspSettings g_settings[4];
 extern "C" __declspec(dllexport) void HarnessEntry(int k, int player)
 {

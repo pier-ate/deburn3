@@ -18,3 +18,14 @@ extern "C" void RwDspSetPosition(int handle, const CVec3f *pos) { g_c8dspfp(); (
 extern "C" void RwDspSetValue(int handle, int value) { g_c8dspfp(); (void)handle; (void)value; }
 PIN_FUNC(RwDspSetPosition); PIN_FUNC(RwDspSetValue);
 CRacerSlotRec g_slotCars[8];
+
+// Externals of the real CDspFilter::Commit (0x152CC0): 0x20A1B0 (RW DSP, cdecl) and its globals.
+#include "common/pin.h"
+#include "core/random.h"
+static void (*volatile g_commitFp)();
+static volatile int g_commitSink;
+int g_dspJitterBase = 0xF;
+unsigned g_dspJitterRange = 0xA;
+CRandom g_rand47A078;
+void RwDspPushParam(int handle, SDspParam *param) { g_commitSink = handle; g_commitSink = (int)param; g_commitSink = *(int *)param->data; g_commitFp(); }
+PIN_FUNC(RwDspPushParam);

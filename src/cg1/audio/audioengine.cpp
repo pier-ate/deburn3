@@ -8,11 +8,14 @@
 #include <stdio.h>
 #include <string.h>
 #include <new>
+#include <xtl.h>
 #include "app/feloadtask.h"
 #include "cg1/audiostream.h"
 #include "cg1/cgsid.h"
 #include "cg1/memstream.h"
 #include "core/vec4.h"
+#include "core/maths.h"
+#include "rw/rwcore.h"
 #include "cg1/spheretree.h"
 
 extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4
@@ -80,6 +83,44 @@ static __forceinline void UpdateRight(CListenerRef *r)
     LISTENER_FRAME(r)->m_right.x = LISTENER_FRAME(r)->m_up.z * LISTENER_FRAME(r)->m_front.y - LISTENER_FRAME(r)->m_up.y * LISTENER_FRAME(r)->m_front.z;
     LISTENER_FRAME(r)->m_right.y = LISTENER_FRAME(r)->m_up.x * LISTENER_FRAME(r)->m_front.z - LISTENER_FRAME(r)->m_up.z * LISTENER_FRAME(r)->m_front.x;
     LISTENER_FRAME(r)->m_right.z = LISTENER_FRAME(r)->m_up.y * LISTENER_FRAME(r)->m_front.x - LISTENER_FRAME(r)->m_up.x * LISTENER_FRAME(r)->m_front.y;
+}
+
+// Position / velocity / change flags of the listener data behind CListenerRef::m_data (placeholder).
+struct SListenerKin
+{
+    char     pad00[0x30];
+    CVec3f   m_pos;                     // +0x30
+    CVec3f   m_vel;                     // +0x3C
+    char     pad48[0x6C - 0x48];
+    unsigned m_dirty;                   // +0x6C bit 0 = position, bit 1 = velocity
+};
+
+// FUNCTION: 0x001c9f10 ?Update@CListenerRef@@QAEXPBUCVec3f@@M@Z (NONMATCHING only the merged velocity's scratch registers: the game holds x/y/z in ECX/EAX/EDX, ours EAX/ECX/EDX; tried: keep=old/else v, keep=v then override, per-component assignment, <= form)
+// Derives the velocity from the position change; a jump of more than 100 units/s in velocity is ignored.
+void CListenerRef::Update(const CVec3f *pos, float time)
+{
+    SListenerKin *k = (SListenerKin *)m_data;
+    float *lastTime = (float *)((char *)this + 4);
+    CVec3f p = {pos->x, pos->y, pos->z};
+    CVec3f prev = k->m_pos;
+    float dt = time - *lastTime;
+    float adt = Abs(dt);
+    if (adt > 1.5258789e-05f) {
+        float inv = 1.0f / dt;
+        CVec3f v = {(p.x - prev.x) * inv, (p.y - prev.y) * inv, (p.z - prev.z) * inv};
+        CVec3f old = ((SListenerKin *)m_data)->m_vel;
+        CVec3f d = {v.x - old.x, v.y - old.y, v.z - old.z};
+        CVec3f keep;
+        if (RwV3dLength((const RwV3d *)&d) > 100.0f)
+            keep = old;
+        else
+            keep = v;
+        ((SListenerKin *)m_data)->m_vel = keep;
+        ((SListenerKin *)m_data)->m_dirty |= 2;
+    }
+    ((SListenerKin *)m_data)->m_pos = p;
+    ((SListenerKin *)m_data)->m_dirty |= 1;
+    *lastTime = time;
 }
 
 // FUNCTION: 0x001ca080
@@ -1270,6 +1311,51 @@ CVoice *PlayVoice(const CSoundParams *params, CSoundPlayer *player)
     }
     return voice;
 }
+// FUNCTION: 0x001cd9f0
+// Starts a looped/streamed voice on one of the player's channels (16 at +0x2304, free ones on the
+// byte stack at +0x2870): sounds with the distance flag further than 50 units from the listener
+// are dropped; the channel's levels are set to full on the first handle, silent on the second.
+CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
+{
+    CONV_STACK(params);
+    char *self = (char *)this;
+    if (!params->m_looped) {
+        if (params->m_volume == 0.0f)
+            return 0;
+        if (*(unsigned char *)((char *)params->m_sound->m_data + 0x54) & 2) {
+            CVec4 p;
+            p.x = params->m_x;
+            p.y = params->m_y;
+            p.z = params->m_z;
+            CListenerRef *l = FindListener(&p.x, *(int *)(self + 0x2880));
+            CVec3f lp = l->m_data->m_pos;
+            CVec4 q;
+            q.x = lp.x;
+            q.y = lp.y;
+            q.z = lp.z;
+            p.v = _mm_sub_ps(p.v, q.v);
+            if (LengthSq(p) > 2500.0f)
+                return 0;
+        }
+    }
+    CPlayerChannel *channel = 0;
+    unsigned int &count = *(unsigned int *)(self + 0x2888);
+    if (count > 0) {
+        count--;
+        channel = (CPlayerChannel *)(self + 0x2304 + (unsigned int)(unsigned char)self[0x2870 + count] * 0x34);
+        void *handleA = *(void **)((char *)channel + 0x18);
+        unsigned char countA = channel->m2c;
+        for (int i = 0; i < countA; i++)
+            RwVoiceSetChannelLevel(handleA, i, 1.0f);
+        unsigned char countB = channel->m2d;
+        void *handleB = *(void **)((char *)channel + 0x24);
+        for (int i = 0; i < countB; i++)
+            RwVoiceSetChannelLevel(handleB, i, 0.0f);
+        StartChannel(channel, params);
+    }
+    return (CVoice *)channel;
+}
+
 #pragma inline_depth()
 
 // Member view of PlayVoice for the other TUs (one function, two names).
@@ -1602,4 +1688,48 @@ void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg)
         Rw1FB1A0(v->h0c, v->h08);
     ((CVoice *)voice)->SetMixLevels(1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0);
     v->b00 = 0;
+}
+
+extern int g_audio3F7B84;                              // 0x003F7B84 (-1 = unset)
+extern int g_audio3F7B88;                              // 0x003F7B88
+extern int g_audio3F7B8C;                              // 0x003F7B8C
+
+// FUNCTION: 0x001ca350 ?InitEngine@CSoundMgr@@QAEXPBUSSoundConfig@@@Z (NONMATCHING register homes match (this ESI, listener EDI, config EBP, effects EBX) but scratch-register choice differs: the game reloads effects into EDX for the player-init stores and builds the call args in other scratch registers (callees CVoicePool::Init is the NONMATCHING real body); tried: effects local, config cast local vs inline, CONV_STACK(config), stand-in this homes)
+// Brings the engine core up from the config block built by CSoundMgr::Init (this=ESI, ret 4).
+void CSoundMgr::InitEngine(const SSoundConfig *config)
+{
+    CONV_STACK(config);
+    struct SListenerView {
+        void         *m_00, *m_04;
+        int           m_08;
+        void         *m_effects;                    // +0x0C
+        SListenerObj *m_obj;                        // +0x10
+    };
+    SListenerView *ls = (SListenerView *)((char *)this + 0x520);
+    void *fx = m_effects;
+    ls->m_obj = AudioCreateListenerObj(4, 0, 0);
+    ls->m_00 = 0;
+    ls->m_04 = 0;
+    AudioAttachEffects(fx, ls->m_obj);
+    ls->m_obj->m_gain = 0.01f;
+    ls->m_obj->m_flags |= 0x10;
+    AudioSetListenerMode(3);
+    ls->m_effects = fx;
+    SPlayerInit *pi = (SPlayerInit *)&((SSoundConfig *)config)->m_20;
+    pi->m_effects = m_effects;
+    pi->m_listeners = ls;
+    m_player.Init(pi);
+    m_banks.Init(config->m_00, m_effects, config->m_04);
+    m_voicePool.Init(config->m_08, m_effects, config->m_0c);
+    m_streams.Init(config->m_18, config->m_10, config->m_1c, (BYTE *)config->m_14);
+    SYSTEMTIME st;
+    GetSystemTime(&st);
+    unsigned seed = ((st.wDay * 60 + st.wHour) * 60 + st.wMinute) * 60 + st.wSecond;
+    g_rand4A1BE0.b = seed;
+    g_rand4A1BE0.a = ~seed;
+    m_2e00 = 1;
+    m_pad2E05[0] = 0;
+    if (g_audio3F7B84 == -1) g_audio3F7B84 = 0;
+    if (g_audio3F7B88 == -1) g_audio3F7B88 = 0;
+    if (g_audio3F7B8C == -1) g_audio3F7B8C = 0;
 }
