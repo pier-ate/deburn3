@@ -8,11 +8,16 @@
 #include "world/trafficnet.h"
 #include "render/graphicsmgr.h"
 #include "physics/physicsdebug.h"
+#include "render/eatrax.h"
+#include "cg1/unicode.h"
 
 void DrawEntityBoxes();                                         // 0x00116310 (vehicle_006)
 void DrawDebugDisplay116CB0(CDebugDisplay *d);                  // 0x00116CB0 (vehicle_006; d in EAX)
 void DrawTrafficDebug2C640();                                   // 0x0002C640 (track_002)
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (cdecl)
+// 0x001C1250 (render2d_005; placeholder name/params): draws a wide string in a font, cdecl-looking
+// but callee-pop (ret 0x18). The last pointer is the screen position.
+void __stdcall DrawFontString(CFont *font, const wchar_t *text, int a, int b, float size, const float *pos);
 extern char g_debugVerts4A4390[];                               // 0x004A4390 (debug vertex buffer)
 
 // FUNCTION: 0x00013eb0
@@ -105,4 +110,14 @@ void CAppState::DrawDebug()
         ResetAlphaBlend();
         g_420C60 = 0;
     }
+}
+
+// FUNCTION: 0x00014170
+// Debug text: converts a UTF-8 string and draws it in g_font (the arguments after the string are
+// forwarded: the caller at 0x14550 passes two pointers, a size of 20.0 and a position).
+void __fastcall DrawDebugString(int unused, const char *text, int a, int b, float size, const float *pos)
+{
+    wchar_t buf[256];
+    Utf8ToUnicode(text, (UTF16 *)buf, 256);
+    DrawFontString(g_font, buf, a, b, size, pos);
 }

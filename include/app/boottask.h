@@ -41,6 +41,10 @@ float OnlinePadValue26();               // 0x00012580 (the caller ignores the va
 bool  OnlinePadAxis0Active();           // 0x00012200 (|value| >= 0.3)
 bool  OnlinePadAxis21Active();          // 0x00012280
 bool  OnlinePadAxis20Active();          // 0x00012300
-bool  OnlinePadAxis19Active();          // 0x00012380
+bool  OnlinePadAxis19Active();
+bool  OnlinePadAxis16Active();          // 0x00012400
+bool  OnlinePadAxis18Active();          // 0x00012480
+bool  OnlinePadAxis17Active();          // 0x00012500
+bool  OnlinePadAxis14Latch(char *obj);  // 0x00011FB0 (edge latch at obj+0x24C)          // 0x00012380
 
 #endif

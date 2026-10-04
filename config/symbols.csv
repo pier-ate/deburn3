@@ -3599,3 +3599,10 @@ address,name,kind,convention,confidence,source,notes
 0x001C8510,Set2DScissor,function,custom(eax=hi;ecx=lo),medium,p130_cg1,clips the (lo,hi) rectangle to g_2dViewport and calls D3DDevice_SetScissors; sets g_2dModeB 1 (scissor) or 2 (empty)
 0x001C1060,FeWrapLine,function,custom(ecx=cursor;edx=text;edi=font;xmm3=scale;stack next flag;ret8),low,p130_cg1,finds the end of the text line starting at text (not decompiled)
 0x001B1050,TriangleBoxTest,function,custom(ecx edx edi + 2 stack),low,p130_cg1,called by 0x1B2940 per triangle; not decompiled
+0x00011FB0,OnlinePadAxis14Latch,func,"obj=ecx",likely,src/app/boottask.cpp,matched
+0x00012400,OnlinePadAxis16Active,func,"",likely,src/app/boottask.cpp,matched
+0x00012480,OnlinePadAxis18Active,func,"",likely,src/app/boottask.cpp,matched
+0x00012500,OnlinePadAxis17Active,func,"",likely,src/app/boottask.cpp,matched
+0x00013B20,FillInvalidIds,func,"p=eax",likely,src/app/app_001.cpp,matched
+0x00014170,DrawDebugString,func,"text=edx ret 0x10",likely,src/app/app_002.cpp,matched
+0x001C1250,DrawFontString,func,"stdcall ret 0x18 (font,text,a,b,size,pos)",guess,src/app/app_002.cpp,placeholder

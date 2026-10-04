@@ -12,6 +12,16 @@ CHud       g_hud;
 CRaceState g_raceState;
 CCarMgr    g_carMgr;
 bool  g_fe_5A3759;
+bool  g_fe_5A375A;
+float g_audioTime;
+// g_netSession (CLobbyClient inside has virtuals) and g_buddyClient as raw storage.
+extern "C" char g_netSessionStorage[0x30E00];
+char g_netSessionStorage[0x30E00];
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
+extern "C" char g_buddyClientStorage[0x124];
+char g_buddyClientStorage[0x124];
+#pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
+void *volatile harness_escape_net[] = { g_netSessionStorage, g_buddyClientStorage };
 int   g_localOwnerId;
 int   g_raceStartDelay;
 bool  g_raceOver;

@@ -5,6 +5,8 @@
 #include "core/vec4.h"
 #include "core/matrix.h"
 
+void FillInvalidIds(int *p);
+int      g_ids[32];
 CVec4    g_v[8];
 CMatrix  g_m[4];
 CQuatPos g_qp[2];
@@ -16,6 +18,7 @@ int      g_i[8];
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
+    FillInvalidIds(g_ids);              // 0x15BDF: mov eax,block; call
     // push hi; push lo; push x; call; add esp,0xC (0x14661)
     g_i[0] = Clamp(g_i[i], 0, g_i[1]);
     g_i[2] = Clamp(1 - g_i[3], 0, 5);

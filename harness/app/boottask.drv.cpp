@@ -42,4 +42,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
         g_sink = 3;
     if (OnlinePadAxis0Active())
         g_sink = 4;
+    if (OnlinePadAxis16Active())
+        g_sink = 5;
+    if (OnlinePadAxis18Active())
+        g_sink = 6;
+    if (OnlinePadAxis17Active())
+        g_sink = 7;
+    if (OnlinePadAxis14Latch((char *)g_task))
+        g_sink = 8;
 }

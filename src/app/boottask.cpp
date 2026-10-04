@@ -13,6 +13,25 @@ static __forceinline CPad *ActiveOnlinePad()
     return (CPad *)&g_onlinePlayers[g_onlineActivePlayer];
 }
 
+// FUNCTION: 0x00011FB0
+bool OnlinePadAxis14Latch(char *obj)
+{
+    CPad *pad = ActiveOnlinePad();
+    char *latch = obj + 0x24C;
+    float v = pad->Value(14);
+    if (Abs(v) < 0.3f) {
+        if (latch)
+            *latch = 0;
+        return false;
+    }
+    if (latch) {
+        if (*latch)
+            return false;
+        *latch = 1;
+    }
+    return true;
+}
+
 // FUNCTION: 0x00012200
 bool OnlinePadAxis0Active()
 {
@@ -48,6 +67,36 @@ bool OnlinePadAxis19Active()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(19);
+    if (Abs(v) < 0.3f)
+        return false;
+    return true;
+}
+
+// FUNCTION: 0x00012400
+bool OnlinePadAxis16Active()
+{
+    CPad *pad = ActiveOnlinePad();
+    float v = pad->Value(16);
+    if (Abs(v) < 0.3f)
+        return false;
+    return true;
+}
+
+// FUNCTION: 0x00012480
+bool OnlinePadAxis18Active()
+{
+    CPad *pad = ActiveOnlinePad();
+    float v = pad->Value(18);
+    if (Abs(v) < 0.3f)
+        return false;
+    return true;
+}
+
+// FUNCTION: 0x00012500
+bool OnlinePadAxis17Active()
+{
+    CPad *pad = ActiveOnlinePad();
+    float v = pad->Value(17);
     if (Abs(v) < 0.3f)
         return false;
     return true;

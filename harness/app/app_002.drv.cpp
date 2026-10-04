@@ -10,6 +10,9 @@
 #include "world/trafficnet.h"
 #include "render/graphicsmgr.h"
 #include "physics/physicsdebug.h"
+#include "render/eatrax.h"
+#include "cg1/unicode.h"
+void __fastcall DrawDebugString(int unused, const char *text, int a, int b, float size, const float *pos);
 
 bool g_reqPauseOn, g_reqPause, g_reqPauseHold, g_reqPauseState, g_reqPauseOff, g_reqShow;
 int  g_420C60, g_420C5C;
@@ -35,12 +38,32 @@ void BindShadowTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
 void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_sink = mode + b + a + size; g_opaque(); }
 PIN_FUNC(RwXbDrawWithState);
+CFont *g_font;
+void __stdcall DrawFontString(CFont *font, const wchar_t *text, int a, int b, float size, const float *pos)
+{
+    g_sink = (int)font + (int)text + a + b + (int)size + (int)pos;
+    g_opaque();
+}
+PIN_FUNC(DrawFontString);
+static void __fastcall Utf8Sink(int a, const char *src) { g_sink = *src + a; }
+PIN_FUNC(Utf8Sink);
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+{
+    CONV_STACK(size);
+    g_d3dEscape[0] = dst;
+    Utf8Sink(1, src);
+    g_opaque();
+    g_sink = size;
+}
 void ResetDebugDisplay(CDebugDisplay *d) { g_sink = (int)d; g_opaque(); }
 void AppCallback14470() { g_opaque(); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
-    if (i == 2)
+    static float pos[2];
+    if (i == 3)
+        DrawDebugString(0, (const char *)g_opaque, i, i + 1, 20.0f, pos);     // 0x146A5
+    else if (i == 2)
         g_app.DrawDebug();              // 0x1AE5A5: mov edi,0x4A4B90
     else if (i)
         g_app.Init();                   // 0x15C56: mov esi,0x4A4B90

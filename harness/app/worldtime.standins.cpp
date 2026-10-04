@@ -158,4 +158,19 @@ __declspec(naked) RwCamera *RwCameraEndUpdate(RwCamera *camera)
 
 bool CNetRaceTask::Start() { g_op(); return g_sink != 0; }
 int  CNetRaceTask::GetLapCount() { g_op(); return g_sink; }
-void CNetRaceTask::Stop() { g_op(); }
+
+// ---- p129_hot: CNetRaceTask::Stop (0x1ADF0) callees ----
+#include "cg1/netclock.h"
+#include "cg1/buddyclient.h"
+static void *volatile g_wtEsc[8];
+// 0x1B8D70: this on the stack, ret 4.
+void CNetMsgPairTable::UnregisterAll() { CONV_STACK_THIS(); g_wtEsc[0] = this; g_op(); }
+// 0x1B88F0: this=EAX.
+void SNetMsgPair::Func_1B88F0() { g_wtEsc[1] = this; g_op(); }
+// EA's non-LTCG buddy API (cdecl, pointer arguments escape).
+extern "C" void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
+{ g_wtEsc[2] = ref; g_wtEsc[3] = (void *)password; g_wtEsc[4] = (void *)locale; g_op(); }
+extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags)
+{ g_wtEsc[2] = ref; g_wtEsc[5] = user; g_sink = state + info + flags; g_op(); }
+PIN_FUNC(BuddyApiLogin);
+PIN_FUNC(BuddyApiPresence);

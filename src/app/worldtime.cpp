@@ -12,6 +12,10 @@
 #include "render/graphicsmgr.h"
 #include "cg1/viewcamera.h"
 #include "app/feloader.h"
+#include "net/netsession_min.h"
+#include "audio/soundmgr.h"
+#include "cg1/netclock.h"
+#include "frontend/online/onlinefe.h"
 
 // FUNCTION: 0x00019fb0 ?IsNearZero@@YA_NM@Z
 HEADER_INLINE(bool IsNearZero(float x))
@@ -179,6 +183,46 @@ void CNetRaceTask::Reset()
     mode = 0;
     owner = 0;
     step = 1;
+}
+
+// FUNCTION: 0x0001adf0 ?Stop@CNetRaceTask@@UAEXXZ (NONMATCHING prologue, vcalls and the tail (buddy login, stores, clear loop) match in shape; block layout of the unregister/Func_1B88F0 choice differs: the game puts one shared UnregisterAll block right after the IsGameOwner test (je to the other path) and the host==local test after it, ours places Func_1B88F0 first; tried: && chain, nested if/else, gotos in game order, swapped arms)
+void CNetRaceTask::Stop()
+{
+    reset = true;
+    if (owner)
+        owner->Slot2();
+    if (mode)
+        mode->Stop();
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    CNetMsgPairTable *pairTable = (CNetMsgPairTable *)((char *)&g_netSession + 0x30D90);
+    SNetMsgPair *pair = (SNetMsgPair *)((char *)&g_netSession + 0x30D10);
+    if (lobby->IsConnected() || g_fe_5A3759) {
+        if (g_fe_5A375A) {
+            if (!lobby->IsGameOwner())
+                pair->Func_1B88F0();
+            else
+                pairTable->UnregisterAll();
+        } else if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId) {
+            pairTable->UnregisterAll();
+        } else {
+            pair->Func_1B88F0();
+        }
+    } else {
+        pair->Func_1B88F0();
+    }
+    float now = g_audioTime;
+    g_fe_5A3759 = false;
+    g_fe_5A375A = true;
+    g_raceViewReset = true;
+    g_raceStartTime = now;
+    g_raceViewFlag = true;
+    g_raceStartTime2 = now;
+    for (char *p = (char *)&g_netSession + 0xA034; (int)p < (int)&g_netSession + 0x30DB4; p += 0x4DB0)
+        *p = 0;
+    step = 0x18;
+    g_race2E1F0 = 1;
+    FeBuddyLogin(&g_buddyClient);
+    g_raceStartDelay = 2;
 }
 
 // FUNCTION: 0x0001ac30
