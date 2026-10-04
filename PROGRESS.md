@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p90_veh and p91_ai** (Sonnet, 6 fresh functions each).
+- **Batch p92_aud** (Sonnet, 6 fresh functions).
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
 
 ## Next
@@ -172,6 +172,8 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batch p90_veh (Sonnet, 61 calls): 0 of 6,** all near-misses (two are one store's position). The vehicle pool is getting harder; three of the last five vehicle batches matched 2 or fewer.
+- **Batch p91_ai (Sonnet, 51 calls): 1 of 6.** 0x171D90 matched. C_vt_003B1204::Slot7 now returns bool, with its 3 stand-ins updated. 0x1727C0 is only an ESI/EDI swap (permuter).
 - **Batch p88_ai (Sonnet, 48 calls): 4 of 6.** 0x171650, 0x1748D0, 0x1781C0 and 0x178100 matched (ai_016 16/26, C_vt_003B1204 4/4). C_vt_003B1204::Slot8 now takes bool.
 - **Batch p89_aud (Sonnet, 69 calls): 5 of 6.** 0x155590, 0x1535C0 (returns bool), 0x1462B0, 0x14A3E0 and 0x1CD0D0 matched (audio_014 10/12, audio_020 23/27, audioengine 38/45).
 - **Batch p85_aud (Sonnet, 66 calls): 4 of 6.** 0x142890 CAmbientLoop::Release, 0x1CA680 PauseVoices, 0x155630 PickTrackBank and 0x1CA4A0 OpenEngine matched (audioengine 37/44).
