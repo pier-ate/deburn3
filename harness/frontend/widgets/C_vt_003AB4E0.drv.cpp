@@ -3,6 +3,9 @@
 #define FE_W3B_SET
 #include "frontend/widgets/widget_standins.h"
 #include "frontend/screenmgr.h"
+#include "common/align.h"
+#include "frontend/C_vt_003AB5D8.h"
+#include "core/textbank.h"
 
 #include "assets/idlist.h"
 #include "camera/cartables.h"
@@ -39,6 +42,26 @@ int FindCarIndex(CgsID id)
     }
     return -1;
 }
+extern const int g_carTextIds[2];
+const int g_carTextIds[2] = { 0x611, 0x612 };
+float g_fe_570014, g_fe_57005C;
+CVec4 g_feTextColour, g_feTextColour2;
+CTextBank *g_textBank;
+void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C };
+void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
+                        float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
+                        const unsigned short *text)
+{
+    ALIGN_NEED();
+    CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(colour); CONV_STACK(colour2); CONV_STACK(height);
+    CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
+    g_feSink[14] = (int)text;
+    g_feSink[15] = (int)pivot;
+    g_feClob();
+    this->pos = *pos;
+    this->colour = *colour;
+    this->colour.w = colour2->w + height + scale + maxWidth + flags;
+}
 CFeLobby g_feLobby;                     // 0x005560F0
 signed char g_feLobbyCursor;            // 0x0055609E
 CFeShowCar g_feShowCars[5];             // 0x0073F190
@@ -48,6 +71,12 @@ int g_feScreenPhase;
 
 void C_vt_003AB4E0::Release() { g_feSink[6] = m_layer; }
 C_vt_003AB4E0 g_w4E0;
+
+__declspec(noinline) void BD0D0Caller(C_vt_003AB4E0 *x)
+{
+    ALIGN_PROVIDER();
+    x->Func_BD0D0();
+}
 
 extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
 {
@@ -61,6 +90,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     x->BeginStepForward();
     g_feLobby.SetVariant((char)dt);
     x->Init();
+    BD0D0Caller(x);
+    x->Func_BD9C0();
     x->BeginStepBack();
     r += FeLobbyPageTextId(dt);
     CgsID id = ((CgsID)r << 32) | (unsigned)dt;

@@ -233,8 +233,26 @@ signed char g_feLobbyCursor;
 CFeShowCar g_feShowCars[5];
 void __stdcall Func_BE250(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
 void __stdcall Func_BCBA0(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w + 1; g_ac03cFp(); }
-void C_vt_003AB4E0::Func_BD9C0() { g_ac03cFp(); g_ac03cSink = (int)this; }
 // CFeLobby::SetVariant (0xBE1B0): the real body, from src/frontend/widgets/C_vt_003AB4E0.cpp.
 int GetVehicleClass(CgsID id) { g_ac03cSink = (int)id; g_ac03cFp(); return g_ac03cSink; }
 int CIdList::CountOfClass(int cls) { g_ac03cSink = cls + (int)this; g_ac03cFp(); return g_ac03cSink; }
 CgsID CIdList::GetNthOfClass(int cls, int n) { g_ac03cSink = cls * n; g_ac03cFp(); return g_ac03cSink; }
+
+// p127_fe: externals of C_vt_003AB4E0::Func_BD0D0 / Func_BD9C0 (compiled in above); never called by this TU.
+#include "frontend/C_vt_003AB5D8.h"
+extern const int g_carTextIds[2];
+const int g_carTextIds[2] = { 0x611, 0x612 };
+float g_fe_570014, g_fe_57005C;
+CVec4 g_feTextColour, g_feTextColour2;
+CFeTexDict g_feTexDict;
+void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
+                        float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
+                        const unsigned short *text)
+{
+    CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(colour); CONV_STACK(colour2); CONV_STACK(height);
+    CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
+    g_ac03cSink = (int)text + (int)pivot;
+    g_ac03cFp();
+    this->pos = *pos;
+}
+void *volatile g_ac03cEscape2[] = { &g_fe_570014, &g_fe_57005C, &g_feTexDict };

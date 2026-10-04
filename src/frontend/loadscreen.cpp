@@ -5,6 +5,7 @@
 #include "hud/hudwidget.h"
 #include "game/savegame.h"
 #include "core/conv.h"
+#include "core/textbank.h"
 #include "frontend/screenmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/fetext.h"
@@ -445,4 +446,74 @@ int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur
         }
     }
     return -1;
+}
+
+// FUNCTION: 0x00061370 (NONMATCHING orig keeps the mode word (movsx/dec) in ECX, ours in EDX; tried: != / == arm order, int/short local, session test shape)
+// Layout and caption ids for the two-player screen: the pair of text ids depends on the mode
+// (g_block73B8A0's first word) and the session flag is copied when a session exists.
+void Func_61370(CLoadScreenBlock *block)
+{
+    int *b = (int *)block;
+    b[0x1C / 4] = 13;
+    b[0x20 / 4] = 9;
+    b[0x14 / 4] = 0xB19;
+    char *sess = (char *)g_session + 8;
+    if (sess)
+        *((char *)block + 0xE0) = sess[0x78];
+    int t0, t1, t2;
+    if (*(short *)&g_block73B8A0 - 1 != 0) {
+        t0 = 0x32B; t1 = 0x32D; t2 = 0x32F;
+        b[0x0C / 4] = 4;
+    } else {
+        t0 = 0x32A; t1 = 0x32C; t2 = 0x32E;
+        b[0x0C / 4] = 1;
+        b[0xC4 / 4] = 0;
+    }
+    b[0] = (int)g_textBank->strings[t0];
+    if (t1 < 0xF90)
+        b[1] = (int)g_textBank->strings[t1];
+    if (t2 < 0xF90)
+        b[2] = (int)g_textBank->strings[t2];
+}
+
+// FUNCTION: 0x00061b20
+// Resets the menu-selection block to its start-up values (request=EAX).
+void ResetFrontEndRequest(CFrontEndRequest *request)
+{
+    char *c = (char *)request;
+    int *w = (int *)request;
+    w[0] = 0;
+    w[1] = 0;
+    w[2] = 0;
+    w[3] = 4;
+    w[4] = 0x370;
+    w[5] = 0x36F;
+    w[6] = 0x354;
+    w[7] = 0;
+    w[8] = 0;
+    w[9] = 0;
+    w[0xC4 / 4] = 3;
+    w[0xC8 / 4] = 3;
+    w[0xCC / 4] = 3;
+    c[0xD0] = 0;
+    c[0xD1] = 0;
+    c[0xD2] = 0;
+    c[0xD3] = 0;
+    c[0xD4] = 0;
+    c[0xD5] = 0;
+    c[0xD6] = 0;
+    c[0xD7] = 0;
+    c[0xD8] = 0;
+    c[0xD9] = 0;
+    c[0xDA] = 0;
+    c[0xDB] = 1;
+    c[0xDC] = 1;
+    c[0xDD] = 0;
+    c[0xDE] = 0;
+    c[0xDF] = 5;
+    c[0xE0] = 0;
+    *(short *)(c + 0xE1) = 0;
+    *(int *)(c + 0x72) = 0x1010101;
+    w[0x398 / 4] = -1;
+    request->m_dirty = false;
 }

@@ -3575,3 +3575,10 @@ address,name,kind,convention,confidence,source,notes
 0x00570730,g_fe_570730,data,float,low,p125_fe,"screen width (SetupFull size.x)"
 0x00570704,g_fe_570704,data,float,low,p125_fe,"screen height (SetupFull size.y)"
 0x0046468C,g_feTexture46468C,data,CTexture*[],low,p125_fe,"arrow textures indexed by direction"
+0x000BD0D0,C_vt_003AB4E0::Func_BD0D0,function,this=ESI,medium,p127_fe,shows the car name at the lobby cursor in the caption sprite via CFeSprite::SetText
+0x00061370,Func_61370,function,block=EAX,medium,p127_fe,layout and caption text ids for the two-player result screen
+0x00061B20,ResetFrontEndRequest,function,request=EAX,high,p127_fe,resets the front-end request block to start-up values
+0x000CDCB0,C_vt_003AB5A8::Slot0,function,thiscall ret 4 (virtual),high,p127_fe,blink + rebuild masked text
+0x000CFDE0,C_vt_003AB5A8::Func_CFDE0,function,this=EBX,low,p127_fe,adds a text line (not decompiled)
+0x000CFF40,C_vt_003AB5A8::Func_CFF40,function,this=ESI,low,p127_fe,redraws text (not decompiled)
+0x0039FFB8,g_carTextIds,data,,medium,p127_fe,.rdata text id per car index (default 0x4EA)

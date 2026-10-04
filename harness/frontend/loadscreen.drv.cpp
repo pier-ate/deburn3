@@ -13,6 +13,7 @@
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 #include "gamemodes/modec.h"
+#include "core/textbank.h"
 
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 SProfileRecord  *g_profile;             // 0x0044CFBC
@@ -32,6 +33,7 @@ COnlinePlayerInput g_onlinePlayers[8];  // 0x004AE724
 CSfxPlayer g_sfx;                       // 0x00411560
 CRaceObj g_race;                        // 0x004A71A0 (the game takes its address)
 SBlock200 g_block73B8A0;
+CTextBank *g_textBank;                  // 0x004D532C
 int g_73B8A8;
 const int g_goalCarTable[20] = { 1, 2 };
 static void (*volatile g_ldClob)();
@@ -68,7 +70,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_ldSink = (void *)((int)id + (int)volume + (int)pitch + loop + *(int *)&fade);
 }
 
-void *volatile g_ldEscape[] = { &g_sfx, &g_race, &g_block73B8A0, &g_73B8A8, &g_onlinePlayers, &g_fe_557838, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_lsBlock, &g_feTextures, &g_hudTextures };
+void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_race, &g_block73B8A0, &g_73B8A8, &g_onlinePlayers, &g_fe_557838, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_lsBlock, &g_feTextures, &g_hudTextures };
 PIN_FUNC(LoadHudSlotTextures);
 extern const UTF16 *g_text;
 const UTF16 *g_text;
@@ -91,6 +93,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     g_feFade.Reset();
     g_ldSink = FindLoadScreenRacerInfo();
     Func_60EE0(&g_lsBlock);
+    Func_61370(&g_lsBlock);
+    ResetFrontEndRequest(&g_frontEndRequest);
     FeStartScreenForward(&g_feFade, a, b != 0);
     FeStartScreenBack(&g_feFade, a, b != 0);
     Func_61A20(&g_lsBlock);

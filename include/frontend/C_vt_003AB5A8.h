@@ -47,6 +47,8 @@ public:
     void SelectPage3();                             // 0xCE000 (this=EAX)
     void SelectPage4();                             // 0xCE040 (this=EAX)
     void Func_D0120(int value);                     // 0xD0120 (this=ECX, value=EAX)
+    void Func_CFDE0();                              // 0xCFDE0 (this=EBX; not decompiled: adds a text line)
+    void Func_CFF40();                              // 0xCFF40 (this=ESI; not decompiled: redraws the text)
     void Func_CDAD0(int arg);                       // 0xCDAD0 (this=EBX, arg on the stack, ret 4; realigns the stack to 16)
 
     char          m_0C[0x10 - 0x0C];

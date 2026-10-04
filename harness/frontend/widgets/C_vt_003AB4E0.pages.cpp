@@ -28,19 +28,6 @@ void __stdcall Func_BCBA0(C_vt_003AB4E0 *w)
     g_clobP();
 }
 
-// 0xBD9C0: this=EBX (kept); a loop that calls out.
-void C_vt_003AB4E0::Func_BD9C0()
-{
-    g_clobP();
-    int *p = g_arrP;
-    for (int n = g_nP; n; n--, p++) {
-        g_clobP();
-        *p = n;
-    }
-    g_sinkP[3] = (int)this;
-    g_sinkP[4] = ((int *)this)[1];
-}
-
 // 0x157440: this, cls and n on the stack (ret 0xC), returns EDX:EAX.
 CgsID CIdList::GetNthOfClass(int cls, int n)
 {

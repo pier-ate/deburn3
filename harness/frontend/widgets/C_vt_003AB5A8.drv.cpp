@@ -10,7 +10,6 @@
 
 bool g_fe_411C18;
 void *volatile g_escape5A8 = &g_fe_411C18;
-void C_vt_003AB5A8::Slot0(int arg) { g_feSink[6] = arg; }
 C_vt_003AB5A8 g_w5A8;
 
 // 0x3973C4: the page ids (read-only data of another TU).
@@ -52,18 +51,20 @@ void C_vt_003AB5A8::Func_CF0D0(bool flag, int type, int index)
     g_feSink[13] = m_layer;
 }
 
-// 0xD0060: this on the stack, text=ECX, flag on the stack, ret 8.
-struct CPinText { void Touch(); };
-void CPinText::Touch() { g_feSink[3] = (int)this; g_feClob(); }
-typedef void (CPinText::*PFN_Touch)();
-PFN_Touch volatile g_pinTouch = &CPinText::Touch;
-void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
+// 0xCFDE0: this=EBX (kept); a leaf that calls out and uses ESI/EDI.
+void C_vt_003AB5A8::Func_CFDE0()
 {
-    CONV_STACK_THIS();
-    CONV_STACK(flag);
-    g_feSink[14] = *text;
-    ((CPinText *)text)->Touch();
-    g_feSink[15] = flag;
+    g_feClob();
+    g_feSink[3] = (int)this;
+    g_feSink[4] = ((int *)this)[1];
+}
+// 0xCFF40: this=ESI; calls out.
+void C_vt_003AB5A8::Func_CFF40()
+{
+    g_feClob();
+    g_feSink[5] = (int)this;
+    g_feClob();
+    g_feSink[6] = ((int *)this)[2];
 }
 
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack, caller-pop.
@@ -144,6 +145,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     x->SelectPage4();
     x->Func_D0120(v);
     x->SetTextUtf8(text, v != 0);
+    x->Func_CE080();
+    x->Func_CE140();
+    x->Slot0(v);
     g_feSink[0] = g_fePageIds[0].Is(v, v + 1);
     ALIGN_PROVIDER();
     x->Func_CDDD0(v != 0, v);

@@ -9,9 +9,43 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fedraw.h"
+#include "cg1/wstring.h"
 
 // 0x1C4A60 (sprite=ESI, caller-pop, an 8-aligned frame): render2d_005, not declared yet.
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);
+
+// FUNCTION: 0x000cdcb0
+// Per-frame update while the screen is idle: blinks the cursor flag every half second, then
+// rebuilds the shown text (masked with '*' when the widget hides its input) and redraws it.
+// arg is a float on the stack (virtual slot 0 keeps the int declaration).
+void C_vt_003AB5A8::Slot0(int arg)
+{
+    if (g_feScreenPhase == 5) {
+        float dt = *(float *)&arg;
+        float t = Raw<float>(0x20) + dt;
+        Raw<float>(0x20) = t;
+        if (t > 0.5f) {
+            Raw<bool>(0x1E) = !Raw<bool>(0x1E);
+            t -= 0.5f;
+            Raw<float>(0x20) = t;
+        }
+        int n = (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1;
+        if (n > 0) {
+            WStrNCpy(Raw<UTF16 *>(0x30D8), Raw<UTF16 *>(0x30CC), n);
+            if (Raw<bool>(0x1C)) {
+                int i = 0;
+                while (i < (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC))) {
+                    Raw<UTF16 *>(0x30D8)[i] = '*';
+                    i++;
+                }
+                Raw<UTF16 *>(0x30D8)[i] = 0;
+            }
+        } else {
+            *Raw<UTF16 *>(0x30D8) = 0;
+        }
+        Func_CFF40();
+    }
+}
 
 // FUNCTION: 0x000cdd80
 // Slot 1: free the two sprites and flag the music player (0x411C18).
@@ -148,6 +182,63 @@ void C_vt_003AB5A8::SelectPage4()
         Func_CF0D0(false, g_fePageIds[3].type, g_fePageIds[3].index);
 }
 
+// FUNCTION: 0x000ce080 ?Func_CE080@C_vt_003AB5A8@@QAEXXZ (NONMATCHING same family as Func_CE200: orig caches the type in ECX, keeps the constant 1 in EAX from the top and reloads index from memory after each constant store (no fold); mine folds the stores into the pushes; tried: volatile store, int* store, struct copy of m_page)
+// Step the page back one: type 3 / 4 sub-pages jump to their group starts, otherwise the index
+// decrements (skipping 0xB on type 2) and wraps to 0xE.
+void C_vt_003AB5A8::Func_CE080()
+{
+    Func_CF0D0(false, m_page.type, m_page.index);
+    if (m_page.type == 3 && m_page.index >= 9 && m_page.index < 12) {
+        m_page.index = 8;
+        Func_CF0D0(true, m_page.type, m_page.index);
+        return;
+    }
+    if (m_page.type == 4 && m_page.index >= 8 && m_page.index < 12) {
+        m_page.index = 7;
+        Func_CF0D0(true, m_page.type, m_page.index);
+        return;
+    }
+    if (m_page.type == 4 && m_page.index >= 2 && m_page.index < 8) {
+        m_page.index = 1;
+        Func_CF0D0(true, m_page.type, m_page.index);
+        return;
+    }
+    m_page.index--;
+    if (m_page.type == 2 && m_page.index == 0xB)
+        m_page.index--;
+    if (m_page.index < 1)
+        m_page.index = 0xE;
+    Func_CF0D0(true, m_page.type, m_page.index);
+}
+
+// FUNCTION: 0x000ce140 ?Func_CE140@C_vt_003AB5A8@@QAEXXZ (NONMATCHING same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants)
+// Step the page forward one: the counterpart of Func_CE080 (wraps modulo 15 to 1).
+void C_vt_003AB5A8::Func_CE140()
+{
+    Func_CF0D0(false, m_page.type, m_page.index);
+    if (m_page.type == 3 && m_page.index >= 9 && m_page.index < 12) {
+        m_page.index = 12;
+        Func_CF0D0(true, m_page.type, m_page.index);
+        return;
+    }
+    if (m_page.type == 4 && m_page.index >= 8 && m_page.index < 12) {
+        m_page.index = 12;
+        Func_CF0D0(true, m_page.type, m_page.index);
+        return;
+    }
+    if (m_page.type == 4 && m_page.index >= 2 && m_page.index < 8) {
+        m_page.index = 8;
+        Func_CF0D0(true, m_page.type, m_page.index);
+        return;
+    }
+    m_page.index = (m_page.index + 1) % 15;
+    if (m_page.type == 2 && m_page.index == 0xB)
+        m_page.index = (m_page.index + 1) % 15;
+    if (m_page.index == 0)
+        m_page.index = 1;
+    Func_CF0D0(true, m_page.type, m_page.index);
+}
+
 // FUNCTION: 0x000ce200 ?Func_CE200@C_vt_003AB5A8@@QAEXXZ (NONMATCHING the game keeps the decremented type in edx and decrements a copy in eax again (no fold to 1) and loads the constant 1 after the store; mine folds t-1 to 1 and hoists it; tried: t local, t--/--t, memory-form decrement, <1 vs <=0)
 // Step the page back one (skipping page 2 of type 0xB), wrapping to 4.
 void C_vt_003AB5A8::Func_CE200()
@@ -181,6 +272,43 @@ void C_vt_003AB5A8::SetTextUtf8(const char *text, bool flag)
     UTF16 buf[64];
     Utf8ToUnicode(text, buf, 64);
     SetText(buf, flag);
+}
+
+// The body of WStrNCpy (0x1B2E20) as inlined into SetText.
+static __forceinline UTF16 *CopyText(UTF16 *dst, const UTF16 *src, int size)
+{
+    UTF16 *last = dst + size - 1;
+    *dst = *src;
+    while (dst < last) {
+        if (*src == 0)
+            return dst;
+        *++dst = *++src;
+    }
+    *last = 0;
+    return last;
+}
+
+// FUNCTION: 0x000d0060 ?SetText@C_vt_003AB5A8@@QAEXPBG_N@Z (NONMATCHING register choice only: orig keeps this in EBX and the char temp in ESI (mine ESI/EDI), and lays the flag-store block before the limit-exit block; tried: break/return forms, volatile flag, self/buf locals)
+// Copies the text into the widget's buffer (63 characters at most), records its end and lays
+// it out line by line (Func_CFDE0 adds a line) until it fits or the line limit is reached;
+// flag is stored when done.
+void C_vt_003AB5A8::SetText(const UTF16 *text, volatile bool flag)
+{
+    CONV_STACK_THIS();
+    CopyText(Raw<UTF16 *>(0x30D4), text, 64);
+    Raw<UTF16 *>(0x30D0) = Raw<UTF16 *>(0x30D4) + WStrLen(Raw<UTF16 *>(0x30D4));
+    for (;;) {
+        if (Raw<int>(0x0C) == WStrLen(Raw<UTF16 *>(0x30D4)))
+            break;
+        if (Raw<int>(0x0C) >= Raw<int>(0x320C)) {
+            Raw<bool>(0x1D) = flag;
+            return;
+        }
+        if (flag)
+            break;
+        Func_CFDE0();
+    }
+    Raw<bool>(0x1D) = flag;
 }
 
 // FUNCTION: 0x000d0120
