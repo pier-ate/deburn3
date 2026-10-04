@@ -38,7 +38,7 @@ if os.path.exists(bj):
         out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "progress.py"), relp], cwd=ROOT,
                              capture_output=True, text=True).stdout
         lines = [l for l in out.splitlines() if l.replace("\\", "/").startswith(relp + " ") or l.startswith("DRIFT")]
-        print(lines[0] if lines else f"{tu}: no harness result (TU not created?)")
+        print("\n".join(lines) if lines else f"{tu}: no harness result (TU not created?)")
     src = "".join(open(os.path.join(ROOT, r), encoding="utf-8", errors="replace").read() for r in {x["tu"] for x in batch}
                   if os.path.exists(os.path.join(ROOT, r)))
     for v in vas:
@@ -47,3 +47,41 @@ if os.path.exists(bj):
             a += 1
             m += "NONMATCHING" not in mm.group(1)
     print(f"batch {name}: {m} annotated as matching / {a} annotated / {len(vas)} assigned")
+
+# Changed headers that lost or changed lines (not pure additions) can break other TUs: p31_rend overwrote an
+# existing header and p33_fe changed a signature that three stand-ins defined, and neither showed in the
+# batch's own TUs. Re-run every other TU that includes such a header (directly, or via its harness files).
+num = subprocess.run(["git", "diff", "--numstat", "HEAD", "--", "include", "harness"], cwd=ROOT,
+                     capture_output=True, text=True).stdout
+risky = [l.split("\t")[2] for l in num.splitlines()
+         if l.split("\t")[1] not in ("0", "-") and l.split("\t")[2].endswith(".h")]
+if risky:
+    names = {os.path.basename(h) for h in risky}
+    own = {r["tu"][4:] for r in json.load(open(bj))} if os.path.exists(bj) else set()
+    tus = set()
+    files = glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True) + \
+        glob.glob(os.path.join(ROOT, "harness", "**", "*.*"), recursive=True)
+    for f in files:
+        if os.path.basename(f).startswith("_variant_"):
+            continue
+        txt = open(f, encoding="utf-8", errors="replace").read()
+        if not any(re.search(r'#include\s*"([^"]*/)?%s"' % re.escape(n), txt) for n in names):
+            continue
+        rel = os.path.relpath(f, ROOT).replace("\\", "/")
+        if rel.startswith("harness/"):                  # harness/<tu>.<x>.cpp|h -> src/<tu>.cpp
+            stem = rel[len("harness/"):].split(".")[0]
+            if not os.path.exists(os.path.join(ROOT, "src", stem + ".cpp")):
+                continue
+            rel = "src/" + stem + ".cpp"
+        tus.add(rel[4:])
+    tus -= own
+    print(f"headers with deleted/changed lines: {', '.join(risky)}; re-checking {len(tus)} other TU(s) that include them")
+    bad = 0
+    for t in sorted(tus):
+        out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "progress.py"), t[:-4]], cwd=ROOT,
+                             capture_output=True, text=True).stdout
+        for l in out.splitlines():
+            if "ERROR" in l or l.startswith("DRIFT"):
+                print("  " + l[:220])
+                bad += 1
+    print(f"  {bad} problem line(s)" if bad else "  all clean")
