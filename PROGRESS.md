@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batch p74_phys** (Sonnet, 6 fresh physics functions).
+- **Batches p75_cam, p76_ai and p77_aud** (Sonnet, 6 fresh functions each).
 - **Permuter batch 8** (`--all-nonmatching --jobs 10`, log `build/permuter/batch8.log`).
 
 ## Next
@@ -169,6 +169,8 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batch p74_phys (Sonnet, 69 calls): 1 of 6.** 0x17E7F0 matched. Near-misses for the permuter: 0x1280C0 (XMM roles), 0x12E3A0 (an xor that only the harness emits) and 0x12F820 (this in EAX vs EDI).
+- **Remaining pool (≤0x200, unattempted):** about 950 functions, all in TUs already started: frontend 291, cg1 108, vehicle 75, ai 74, audio 73, profile 50, physics 37, game 35, score 33. Per-batch yields vary from 1 to 5, and the next batches rotate across subsystems.
 - **Batch p72_phys (Sonnet, 51 calls): 3 of 6.** 0x187BE0, 0x1805B0 and 0x17E550 matched. The other three are scheduling or encoding near-misses.
 - **Batch p73_rend (Sonnet, 56 calls): 2 of 6.** 0x1C82E0 Set2DMode and 0x1C0680 UiListExtent matched. 0x1C81C0 Draw2DTriangles is a near-match (register rotation).
 - **Permuter batch 8 so far:** 5 more applied: 0x18FEF0, 0xF0D30, 0x1B98A0, 0xC3550 and 0x1042A0. The summary holds 65 matches from 349 functions tried.
