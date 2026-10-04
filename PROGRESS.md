@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **ltcgfull rerun** (whole-program LTCG link of all of src/; last run before wave 4).
+- **ltcgfull rerun** (third attempt; the first two hit link blockers, now fixed).
 - **Permuter batch 6** (`--all-nonmatching --max-size 0x200 --jobs 12`, log `build/permuter/batch6.log`).
 
 ## Next
@@ -166,6 +166,11 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p28_net (Sonnet, mid-size): 2/10.** C_vt_003AC6E8 is 25/35. Cost: 116 calls and 20.2M re-read tokens, about 10.1M per match. Most misses are one cause: a parameter in a callee-saved register (esc10). The false start 0x1037B0 was dropped.
 - **Batch p31_rend (Sonnet, 6 functions): 2/6.** Cost: 4.3M re-read, about 2.2M per match.
 - **Batch p35_phys (Sonnet, capped): 3/6.** physics_002 is 9/12 and corona 5/6.
+- **ltcgfull link blockers fixed.** It hadn't run since wave 4 and now hit:
+  - **Two duplicate COMDATs:** two different functions named CompareByFloat4 (0x1AAEE0 is VehicleDistanceQSortCallback, its PS2 name), and two different classes named CAmbientAudio (audio014's is now CAmbientSlots).
+  - **8 src files including the harness-only `common/conv.h`** (now `core/conv.h`).
+  - **New guard:** `tools/dupsyms.py` finds same-signature definitions across TUs (0 now), and RULES.md forbids harness includes in src/.
+  - **Side effect of the fix:** physics_003's stand-ins moved to `physics_003.shadowdeps.cpp`, because entitymgr's stand-ins include physics_003.render.cpp too.
 - **Permuter:** 247 of about 480 targets done, 44 matches. All 24 real ones are applied; the other 20 were already fixed by agents. `skills/source-permuter` was written, and `skills/decomp-batch-pipeline` gained today's guards.
 - **Escalation esc11 (Opus, 105 calls, 10.8M re-read): +1 (0xE1130), plus rule R8b.**
   - **Rule R8b:** a float or CVec4 copied before a branch and reassigned inside it takes the lower XMM register; copying at the top of each arm gives XMM0.
