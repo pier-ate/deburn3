@@ -13,7 +13,7 @@ The file has five parts:
 
 The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `docs/README.md`).
 
-## Current status (2026-10-05, midday)
+## Current status (2026-10-05, afternoon)
 
 | Phase | State |
 |---|---|
@@ -27,15 +27,15 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness (full run, 2026-10-05 midday) | 2,088 / 4,358 | 47.9% |
-| Bytes matching in the harness | 270,882 / 1,755,448 | 15.4% |
-| Functions attempted | 2,840 / 4,358 | 65.2% |
-| Attempted functions that match | 2,088 / 2,840 | 73.5% |
+| Functions matching in the harness (full run, 2026-10-05 afternoon) | 2,107 / 4,358 | 48.4% |
+| Bytes matching in the harness | 274,986 / 1,755,448 | 15.7% |
+| Functions attempted | 2,885 / 4,358 | 66.2% |
+| Attempted functions that match | 2,107 / 2,885 | 73.0% |
 | Annotated as matching but failing the harness (DRIFT) | 0 (the last 3 cleared 2026-10-05) | |
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
-| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-05 morning) | 1,577 / 2,728 annotated | 57.8% |
+| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-05 afternoon) | 1,678 / 2,885 annotated | 58.2% |
 | Symbols in `config/symbols.csv` | about 2,488 rows | |
 
 **Proof status:** the relink from extracted code is proven byte-identical, both from blobs and with every relocation recomputed by the linker (target SHA-1 `2b25b18c…`). Harness matches of decompiled source are evidence only: nothing in `src/` is proven until the final full-link SHA-1.
@@ -142,6 +142,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 | 10-04 night | | 1,759 / 2,315 | 40.4% | 12.7% | after the reboot: esc15–16, p46–p58, permuter |
 | 10-05 early | | 1,841 / 2,451 | 42.2% | 13.5% | esc17, p59–p84 fresh mid-size rotation, permuter |
 | 10-05 morning | | 2,006 / 2,728 | 46.0% | 15.1% | overnight p85–p128 (subsystem rotation, then small frontend batches) |
+| 10-05 afternoon | | 2,107 / 2,885 | 48.4% | 15.7% | p129–p152, tiny stubs 57/57, esc18–19, consolidation 4 |
 
 ### 2026-10-04 (evening, after the reboot)
 
