@@ -17,6 +17,7 @@ bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned cha
 STrackRecords *__stdcall TrackRecords(SRecords *records, CgsID track);
 SEventRecords *__stdcall EventRecords(SRecords *records, CgsID event);
 void ClearRecordPlayers(SRecords *records);
+bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers);
 void __stdcall MergeRecords(SRecords *saved, const SRecords *live);
 
 int g_45B9B0, g_45B9B4, g_44D678, g_44D67C, g_44D670;
@@ -25,27 +26,6 @@ PIN_FUNC(FindTrackIndex);
 int FindVehicleIndex(CgsID id) { g_fp(); return (int)id + 1; }
 PIN_FUNC(FindVehicleIndex);
 
-// src in EDX: the second argument of a pinned __fastcall.
-void __fastcall TouchEdx(int a, const void *b) { g_sink = a + (int)b; g_fp(); }
-PIN_FUNC(TouchEdx);
-void __stdcall MergeTimes(SRecordTable *dst, int mode, const SRecordTable *src)
-{
-    CONV_STACK(dst); CONV_STACK(mode);
-    TouchEdx(0, src);
-    g_sink = (int)dst + mode;
-}
-void __stdcall MergeScores(SRecordTable *dst, int mode, const SRecordTable *src)
-{
-    CONV_STACK(dst); CONV_STACK(mode);
-    TouchEdx(1, src);
-    g_sink = (int)dst + mode;
-}
-void __stdcall MergeResults(SResultTable *dst, int mode, const SResultTable *src)
-{
-    CONV_STACK(dst); CONV_STACK(mode);
-    TouchEdx(2, src);
-    g_sink = (int)dst + mode;
-}
 void __stdcall ResetTrackRecords(SRecords *records) { CONV_STACK(records); g_fp(); g_sink = (int)records; }
 void __stdcall ResetEventRecords(SRecords *records) { CONV_STACK(records); g_fp(); g_sink = (int)records + 1; }
 
@@ -94,4 +74,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int player, CgsID id)
     g_sink = SubmitEventResult(g_sink, player, &g_ev);
     g_sink = SubmitTrackResult(&g_records[1].tracks[0], player, (unsigned char)g_sink);
     MergeRecords(&g_records[1], &g_records[0]);
+    g_sink = SubmitRaceRecords(&g_records[1], g_sink, g_sink != 0);
 }

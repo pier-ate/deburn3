@@ -3467,3 +3467,10 @@ address,name,kind,convention,confidence,source,notes
 0x001CC700,CVoice::Func_1CC700,function,custom,likely,p112_aud,this=EAX d on stack ret 4 (per-voice update)
 0x001CDBC0,CSoundPlayer::Func_1CDBC0,function,custom,likely,p112_aud,this=EAX d=XMM0 (3D listener update)
 0x003EC270,g_menuBankPath,data,,likely,p112_aud,char* to menu sound bank path (value 0x3AD1E8 "sound\generic.awd")
+0x0001E4C0,Func_1E4C0,function,stdcall(eax=flag;ebx=record),medium,p116_prof,Func_1E3D0 variant skipping done flags
+0x0001E8D0,MergeScores,function,stdcall(edx=src),medium,p116_prof,merge ranked table
+0x0001E9E0,MergeTimes,function,stdcall(edx=src),medium,p116_prof,merge float time table
+0x0001EBD0,MergeResults,function,stdcall(edx=src),medium,p116_prof,merge event result table
+0x0001EE80,SubmitRaceRecords,function,stdcall(eax=records;ebx=flags),medium,p116_prof,submit finished race to records
+0x0044D558,g_44D558,data,,low,p116_prof,bool[100] vehicle done flags
+0x0044D50F,g_44D50F,data,,low,p116_prof,bool[73] event done flags (g_goalDoneCopy+0x14)

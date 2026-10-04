@@ -22,6 +22,10 @@ void __stdcall MergeResults(SResultTable *dst, int mode, const SResultTable *src
 void __stdcall ResetTrackRecords(SRecords *records);    // 0x1F450
 void __stdcall ResetEventRecords(SRecords *records);    // 0x1EFE0
 
+bool SubmitEventResult(int mode, int player, SEventRecords *ev);
+void ClearRecordPlayers(SRecords *records);
+bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned char flags);
+
 extern int g_45B9B0;                    // 0x0045B9B0
 extern int g_45B9B4;                    // 0x0045B9B4
 extern int g_44D678;                    // 0x0044D678
@@ -167,6 +171,89 @@ void __stdcall InsertRecord(SRecordTable *table, int value, int player, int mode
     }
 }
 
+// Row comparison of the table mergers: 3 = greater, 0 = less, 1 = equal value but a different entry,
+// 2 = the very same entry.
+template <class ROW>
+static __forceinline bool SameEntry(const ROW *dst, const ROW *src)
+{
+    const unsigned short *a = dst->name;
+    const unsigned short *b = src->name;
+    while (*a) {
+        if (*a != *b)
+            return false;
+        a++; b++;
+    }
+    return dst->car == src->car && dst->colour == src->colour && dst->date == src->date;
+}
+template <class ROW, class V>
+static __forceinline int CompareEntry(V value, const ROW *dst, const ROW *src)
+{
+    if (value > *(const V *)&dst->value)
+        return 3;
+    if (value < *(const V *)&dst->value)
+        return 0;
+    if (SameEntry(dst, src))
+        return 2;
+    return 1;
+}
+
+// An event result row (0x30 bytes) as the merger sees it: the record row fields, then 0x18 more bytes.
+struct SResultEntry
+{
+    unsigned short name[9];
+    char           car, colour, player, date;
+    char           pad16[2];
+    int            value;
+    char           tail[0x18];
+};
+struct SResultEntries { SResultEntry rows[5]; };
+
+// FUNCTION: 0x0001e8d0 (NONMATCHING the original keeps the compare result in EAX and dispatches cmp eax,2 / cmp eax,mode after a shared join (mov eax,3 / cmp eax,2 is not threaded); here the 3/0 results are threaded straight to the mode test; tried: single-return int r, r=1 default, SameEntry helper, ternary)
+// Merge the live ranked table into the saved one (src in EDX, dst and mode on the stack).
+void __stdcall MergeScores(SRecordTable *dst, int mode, const SRecordTable *src)
+{
+    for (int n = 0; n < 5; n++) {
+        const SRecordRow *s = &src->rows[n];
+        if ((unsigned char)s->date == 0xff)
+            continue;
+        for (int j = 0; j < 5; j++) {
+            SRecordRow *d = &dst->rows[j];
+            int r = CompareEntry<SRecordRow, int>(s->value, d, s);
+            if (r == 2)
+                break;
+            if (r == mode) {
+                for (int k = 4; k > j; k--)
+                    dst->rows[k] = dst->rows[k - 1];
+                *d = *s;
+                break;
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x0001e9e0 (NONMATCHING the original keeps the compare result in EAX and dispatches cmp eax,2 / cmp eax,mode after a shared join (mov eax,3 / cmp eax,2 is not threaded); here the 3/0 results are threaded straight to the mode test; tried: single-return int r, r=1 default, SameEntry helper, ternary)
+// As MergeScores, for the float tables.
+void __stdcall MergeTimes(SRecordTable *dst, int mode, const SRecordTable *src)
+{
+    for (int n = 0; n < 5; n++) {
+        const SRecordRow *s = &src->rows[n];
+        if ((unsigned char)s->date == 0xff)
+            continue;
+        for (int j = 0; j < 5; j++) {
+            SRecordRow *d = &dst->rows[j];
+            int r = CompareEntry<SRecordRow, float>(*(const float *)&s->value, d, s);
+            if (r == 2)
+                break;
+            if (r == mode) {
+                for (int k = 4; k > j; k--)
+                    dst->rows[k] = dst->rows[k - 1];
+                *d = *s;
+                break;
+            }
+        }
+    }
+}
+
 // FUNCTION: 0x0001eb00
 bool HasResultFor(const SResultTable *table, int player)
 {
@@ -192,6 +279,31 @@ void __stdcall InsertResult(SResultTableV *table, int value, int player, int mod
         if (CompareValue(value, row->value) == mode) {
             FillResultRow(row, player);
             row->value = value;
+        }
+    }
+}
+
+// FUNCTION: 0x0001ebd0 (NONMATCHING the original keeps the compare result in EAX and dispatches cmp eax,2 / cmp eax,mode after a shared join (mov eax,3 / cmp eax,2 is not threaded); here the 3/0 results are threaded straight to the mode test; tried: single-return int r, r=1 default, SameEntry helper, ternary)
+// As MergeScores, for the event result table (0x30-byte rows).
+void __stdcall MergeResults(SResultTable *dstTable, int mode, const SResultTable *srcTable)
+{
+    SResultEntries *dst = (SResultEntries *)dstTable;
+    const SResultEntries *src = (const SResultEntries *)srcTable;
+    for (int n = 0; n < 5; n++) {
+        const SResultEntry *s = &src->rows[n];
+        if ((unsigned char)s->date == 0xff)
+            continue;
+        for (int j = 0; j < 5; j++) {
+            SResultEntry *d = &dst->rows[j];
+            int r = CompareEntry<SResultEntry, int>(s->value, d, s);
+            if (r == 2)
+                break;
+            if (r == mode) {
+                for (int k = 4; k > j; k--)
+                    dst->rows[k] = dst->rows[k - 1];
+                *d = *s;
+                break;
+            }
         }
     }
 }
@@ -229,6 +341,45 @@ bool ResetRecords(SRecords *records)
     g_44D67C = 0;
     g_44D670 = 3;
     return true;
+}
+
+// FUNCTION: 0x0001ee80 (NONMATCHING the game keeps the result in one stack byte ([esp+7] store after each SubmitEventResult call, then returns al) and the event arm tests differ by a few bytes; tried: per-arm return, shared ranked var, ranked=false init, if/else tail, order of g_session load)
+// Submit the finished race to the records: an event (flags 0x10 / 0x20) or a track (the second player too
+// when twoPlayers). EAX = records, EBX = flags.
+bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
+{
+    CONV_STACK(twoPlayers);
+    ClearRecordPlayers(records);
+    g_44D670 = 3;
+    if (!flags)
+        return false;
+    bool ranked = false;
+    char *session = (char *)g_session;
+    if (flags & 0x30) {
+        CgsID id = *(CgsID *)(session + 0x70);
+        g_44D678 = (int)id;
+        g_44D67C = (int)(id >> 32);
+        SEventRecords *ev = &records->events[FindVehicleIndex(id)];
+        if (flags & 0x10) {
+            g_44D670 = 1;
+            ranked = SubmitEventResult(0, 0, ev);
+        } else {
+            g_44D670 = 2;
+            ranked = SubmitEventResult(1, 0, ev);
+        }
+        return ranked;
+    }
+    CgsID track = *(CgsID *)(session + 8);
+    g_44D670 = 0;
+    g_45B9B0 = (int)track;
+    g_45B9B4 = (int)(track >> 32);
+    STrackRecords *tracks = &records->tracks[FindTrackIndex(track)];
+    ranked = SubmitTrackResult(tracks, 0, (unsigned char)flags);
+    if (twoPlayers) {
+        if (SubmitTrackResult(tracks, 1, (unsigned char)flags))
+            ranked = true;
+    }
+    return ranked;
 }
 
 // FUNCTION: 0x0001ef80

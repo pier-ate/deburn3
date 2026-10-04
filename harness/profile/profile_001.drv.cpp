@@ -130,14 +130,6 @@ volatile CgsID g_out;
 
 int Func_1E050() { g_fp(); return g_s4; }
 PIN_FUNC(Func_1E050);
-bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event)
-{
-    CONV_STACK(profile);
-    CONV_STACK(event);
-    g_s4 = 1 << best;
-    g_fp();
-    return g_s4 == (int)profile + event;
-}
 bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x)
 {
     g_fp();
@@ -170,6 +162,13 @@ void WINAPI GetSystemTime(SYSTEMTIME *t)
 }
 PIN_FUNC(GetSystemTime);
 volatile int g_skip;
+bool g_44D558[kNumVehicleIds], g_44D50F[kNumEvents];
+bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event);
+bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region);
+CVehicle *FindEventVehicle(int event) { g_s4 = event; g_fp(); return (CVehicle *)g_s5; }
+PIN_FUNC(FindEventVehicle);
+CVehicleClass *FindEventClass(int event) { g_s6 = event; g_fp(); return (CVehicleClass *)g_s4; }
+PIN_FUNC(FindEventClass);
 PIN_FUNC(Func_1E180);
 extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
 {
@@ -194,6 +193,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     g_goalSetRec->RecordBestB(*(volatile float *)&g_s5, g_out, g_out);
     g_goalSetRec->Stamp();
     g_sink = Func_1E5C0(g_goalSetRec, g_skip);
+    g_sink = Func_1E1A0(g_s4, g_goalSetRec, g_s5);
+    g_sink = Func_1E4C0(g_s4 != 0, g_goalSetRec, g_s6);
+    g_sink = Func_1E4C0(g_s5 != 0, g_goalSetRec, 1);
+    g_sink = Func_1E4C0(g_s6 != 0, g_goalSetRec, 2);
     g_out = FindVehicleIdByKey(g_skip);
     g_sink = NextOpenCup(g_s4, 0, g_s5);
     SelectEventOrVehicle(g_skip, g_goalSetRec);

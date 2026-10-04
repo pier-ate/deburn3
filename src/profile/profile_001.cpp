@@ -565,6 +565,56 @@ int __stdcall Func_1E180(int unused)
     return Func_1E050() / 13;
 }
 
+// A vehicle record as 0x1E1A0 sees it: a flag mask at +0x1C and four member keys at +0x24.
+struct SVehicleFlagView
+{
+    char          pad00[0x1C];
+    unsigned      flags;                // +0x1C
+    char          pad20[4];
+    unsigned char members[4];           // +0x24
+};
+
+// FUNCTION: 0x0001e1a0 Func_1E1A0 (NONMATCHING only block layout: the game keeps the first 'return false' epilogue (with edi popped) inline after the flags&1 test and later exits jump back to it; here the shared false/true epilogues sit at the end; tried: split ifs vs ||, flags&1 as one condition, final return true form)
+// Whether event `event` is still open to this profile and fits its current pick (best = ECX).
+bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event)
+{
+    const SSelectView *p = (const SSelectView *)profile;
+    if (!g_eventUnlocked[event])
+        return false;
+    if (p->eventLevel[event] > 0)
+        return false;
+    if (g_eventRank[event] == best)
+        return true;
+    char picked = p->eventPicked;
+    if (picked <= 0)
+        return false;
+    const SVehicleFlagView *v = (const SVehicleFlagView *)FindEventVehicle(event);
+    unsigned flags = v->flags;
+    if (flags & 4) {
+        if (picked != 3 || p->prevEventLevel == picked)
+            return false;
+    } else if (p->prevEventLevel > 0) {
+        return false;
+    }
+    if ((flags & 1) && p->eventIndex != event - 1)
+        return false;
+    if (flags & 8) {
+        for (int k = 0; k < 4; k++) {
+            if (v->members[k] != 0xFF) {
+                CgsID id = FindVehicleIdByKey(v->members[k]);
+                if (id != 0) {
+                    int index = FindEvent(id);
+                    if (index != -1 && index == p->eventIndex)
+                        return true;
+                }
+            }
+        }
+    }
+    if (!(flags & 0x20) || FindEventClass(p->eventIndex) != FindEventClass(event))
+        return false;
+    return true;
+}
+
 // FUNCTION: 0x0001e5c0
 // Is any slot other than `skip` usable (placeholder reading).
 bool Func_1E5C0(SProfileRecord *record, int skip)
@@ -788,6 +838,37 @@ bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region)
             if (id < kNumEventGroups)
                 id = g_eventGroups[id][0];
             if (region == GetTrackRegion(FindVariantIdx(GetEventTrack(id))))
+                return true;
+        }
+    }
+    return false;
+}
+
+// FUNCTION: 0x0001e4c0 Func_1E4C0
+// As Func_1E3D0, but skipping what the profile has marked done (flag=EAX, record=EBX, region on the stack).
+extern bool g_44D558[kNumVehicleIds];   // 0x0044D558
+extern bool g_44D50F[kNumEvents];       // 0x0044D50F (g_goalDoneCopy+0x14)
+bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region)
+{
+    if (flag) {
+        int rank = Func_1E050();
+        for (int i = 0; i < kNumVehicleIds; i++) {
+            if (Func_1E2B0(record, i, rank) && IsInRegion(i, region) && !g_44D558[i])
+                return true;
+        }
+        return false;
+    }
+    int best = -1;
+    for (int i = 0; i < kNumEvents; i++) {
+        if (g_eventUnlocked[i] && g_eventRank[i] > best)
+            best = g_eventRank[i];
+    }
+    for (int i = 0; i < kNumEvents; i++) {
+        if (Func_1E1A0(best, record, i)) {
+            CgsID id = g_events[i];
+            if (id < kNumEventGroups)
+                id = g_eventGroups[id][0];
+            if (region == GetTrackRegion(FindVariantIdx(GetEventTrack(id))) && !g_44D50F[i])
                 return true;
         }
     }
