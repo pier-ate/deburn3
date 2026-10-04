@@ -3444,3 +3444,10 @@ address,name,kind,convention,confidence,source,notes
 0x0039DE40,g_milestoneTrack,data,,likely,p111_prof,10 signed bytes track index per milestone
 0x0039DE4C,g_milestoneNeed,data,,likely,p111_prof,10 dwords total needed per milestone
 0x004CFAD4,g_playerNames,data,,likely,p111_prof,g_race+0x28934 UTF16[18] per player
+0x00197AD0,ScoreShuntAward,func,custom(edi=progress),low,p113_score,boost+points+pending shunt award
+0x00198E60,Func_198E60,func,custom(edi=victim esi=progress),low,p113_score,register hit of progress racer on victim; returns false if already hit
+0x00199080,ScoreComboUpdate,func,custom(ecx=combo),low,p113_score,per-frame combo timer upkeep; tail-calls 0x1991B0
+0x00199AB0,ScoreCrashEscapeAward,func,custom(eax=combo ecx=idx),low,p113_score,crash-escape award tier by timer then kind; jump table 0x199BB0
+0x001991B0,ScoreComboExpire,func,custom(eax=combo),low,p113_score,not decompiled; posts msg -1 and re-arms 0xD1 award
+0x003F73F8,g_shuntBoost,data,float,low,p113_score,50.0
+0x003F743C,g_shuntPoints,data,int,low,p113_score,50

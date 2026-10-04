@@ -569,6 +569,9 @@ public:
     virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
     virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
     virtual int CountsScore();
+    virtual void V17(); virtual void V18(); virtual void V19(); virtual void V20();
+    virtual void V21(); virtual void V22();
+    virtual void Hit(CRacer *victim, CRacer *attacker);     // slot 23 (0x5C)
 };
 static inline ISessionScoring *SessionScoring() { return RawAt<ISessionScoring *>(g_session, 0x1B8); }
 
@@ -763,3 +766,303 @@ void CRaceProgress::Func_1986A0(int reason)
             retired = true;
     }
 }
+
+// ---- p113_score ----
+#include "debug/entitymgr.h"
+extern float g_shuntBoost;                      // 0x003F73F8 (50.0)
+extern int   g_shuntPoints;                     // 0x003F743C (50)
+void ScoreComboExpire(CScoreCombo *combo);      // 0x1991B0 (this=EAX)
+
+struct SComboSlot { float a; int b; unsigned c[6]; };   // one 0x20-byte history entry
+static __forceinline void FillMinusOne(unsigned *c)
+{
+    c[0] = 0xbf800000;
+    c[1] = 0xbf800000;
+    c[2] = 0xbf800000;
+    c[3] = 0xbf800000;
+    c[4] = 0xbf800000;
+    c[5] = 0xbf800000;
+}
+
+// FUNCTION: 0x001991f0 (NONMATCHING history loop: orig recomputes ebx=slot+8 per pass, stores c[0..4] then c[5] after the add/dec, zero in EDX and -1 in EDI; ours strength-reduces two pointers; tail stores not yet compared; tried: unrolled stores, pointer c, forward statements, forceinline fill helper, SComboSlot struct)
+// Clears the combo state: history table back to -1 and every timer disarmed. this=EAX, returned.
+CScoreCombo *ScoreComboReset(CScoreCombo *combo)
+{
+    SComboSlot *slot = (SComboSlot *)((char *)combo + 0x14);
+    int n = 6;
+    do {
+        slot->b = 0;
+        slot->a = -1.0f;
+        FillMinusOne(slot->c);
+        slot++;
+    } while (--n);
+    combo->m_lastEvent = 0;
+    combo->m_d8 = -1.0f;
+    combo->m_lastTime = -1.0f;
+    RawAt<int>(combo, 0xE0) = 7;
+    combo->m_kind = 0;
+    combo->m_count = 0;
+    combo->m_eb = false;
+    combo->m_f0 = 0;
+    combo->m_f4 = -1.0f;
+    RawAt<int>(combo, 0x00) = 0;
+    RawAt<bool>(combo, 0x04) = false;
+    RawAt<bool>(combo, 0x05) = false;
+    RawAt<bool>(combo, 0x06) = false;
+    RawAt<bool>(combo, 0x07) = false;
+    RawAt<bool>(combo, 0x09) = false;
+    RawAt<int>(combo, 0x0C) = 0;
+    RawAt<float>(combo, 0x110) = -1.0f;
+    RawAt<int>(combo, 0x114) = 0;
+    RawAt<float>(combo, 0x118) = -1.0f;
+    RawAt<int>(combo, 0x11C) = 0;
+    RawAt<float>(combo, 0x120) = -1.0f;
+    RawAt<int>(combo, 0x124) = 0;
+    RawAt<int>(combo, 0x128) = 0;
+    RawAt<float>(combo, 0xF8) = -1.0f;
+    RawAt<float>(combo, 0xFC) = -1.0f;
+    RawAt<float>(combo, 0x100) = -1.0f;
+    RawAt<float>(combo, 0x104) = -1.0f;
+    RawAt<float>(combo, 0x108) = -1.0f;
+    RawAt<float>(combo, 0x10C) = -1.0f;
+    return combo;
+}
+
+#pragma inline_depth(0)
+// FUNCTION: 0x00197ad0 (NONMATCHING 2nd g_shuntPoints reload lands in EBX (push ebx) not ESI, rest identical; tried: single/dual pts locals, direct global reads, pointer-form adds)
+// Awards a shunt: boost, points (when the mode scores) and the pending "shunt" award. progress=EDI.
+void ScoreShuntAward(CRaceProgress *p)
+{
+    if (p->state == 3)
+        return;
+    p->boostBar.Add(g_shuntBoost);
+    int pts = g_shuntPoints;
+    if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1) {
+        int n = (int)(float)pts;
+        int *pa = (int *)((char *)p + 0x4C);
+        *pa += n;
+        int *pb = (int *)((char *)p + 0xB8);
+        *pb += n;
+    }
+    pts = g_shuntPoints;
+    if (g_race.IsShowingReplay())
+        return;
+    if ((*(int *)((char *)p + 0x254)) > 0x79) {
+        if (!((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1))
+            return;
+        (*(int *)((char *)p + 0x258)) = Max(pts, (*(int *)((char *)p + 0x258)));
+        return;
+    }
+    CRacer *racer = (*(CRacer * *)((char *)p + 0x26C));
+    (*(bool *)((char *)p + 0x135)) = false;
+    if ((*((const char *)racer + 0x18FA) != 0))
+        return;
+    if (!((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1))
+        pts = 0;
+    (*(int *)((char *)p + 0x254)) = 0x79;
+    (*(int *)((char *)p + 0x258)) = Max(pts, (*(int *)((char *)p + 0x258)));
+    (*(int *)((char *)p + 0x25C)) = (*(int *)((char *)racer + 0x10DC));
+    (*(bool *)((char *)p + 0x134)) = true;
+}
+#pragma inline_depth()
+
+// The per-racer award tracker at racer+0x13D8 (0x1994D0: this=ECX, four stack arguments, ret 0x10).
+struct CAwardTracker
+{
+    void Credit(CScoreCombo *combo, CRacer *racer, int flagA, int flagB);
+};
+
+// FUNCTION: 0x00198e60 (NONMATCHING register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=EAX i=EDX tmp=EBP) and early-load order of [p+0xc]/[p+0x68]/[p+0x80]; same shape otherwise; tried: index loop, ++ forms, levels local, i/lp declaration order)
+// Registers the hit of `p`'s racer on `victim`: marks the contact, advances the level and credits the award.
+// victim=EDI, p=ESI. Returns false if the victim was already hit.
+bool Func_198E60(CRacer *victim, CRaceProgress *p)
+{
+    CAwardTracker *tracker = 0;
+    if (RacerNoAwards(victim))
+        tracker = (CAwardTracker *)((char *)victim + 0x13D8);
+    if (!RawAt<bool>(victim, 0x15D6)) {
+        RawAt<CRacer *>(victim, 0x15DC) = RawAt<CRacer *>(p, 0xC8);
+        RawAt<bool>(victim, 0x15D6) = true;
+        RawAt<bool>(victim, 0x15D7) = true;
+        RawAt<int>(p, 0x500) = RawAt<int>(p, 0xC);
+        int hits = RawAt<int>(p, 0x68) + 1;
+        RawAt<int>(p, 0x68) = hits;
+        RawAt<CRacer *>(p, 0x4D4) = victim;
+        if (RawAt<const int *>(p, 0x80)) {
+            const int *lp = RawAt<const int *>(p, 0x80) + 3;
+            int i = 3;
+            do {
+                lp--;
+                i--;
+                if (hits >= *lp) {
+                    int cur = RawAt<int>(p, 0x74);
+                    if (i > cur || cur == 4) {
+                        RawAt<int>(p, 0x74) = i;
+                        break;
+                    }
+                }
+            } while (i != 0);
+        }
+        char *byVictim = (char *)p + RawAt<signed char>(victim, 0x19BC);
+        tracker->Credit((CScoreCombo *)((char *)p + 0x124), victim,
+                        (unsigned char)byVictim[0x4F6], (unsigned char)byVictim[0x4F0]);
+        SessionScoring()->Hit(victim, RawAt<CRacer *>(p, 0xC8));
+        bool *met = &RawAt<bool>(p, 0x5B9 + RawAt<signed char>(victim, 0x19BC));
+        if (*met) {
+            *met = false;
+            RawAt<bool>(victim, 0x168F) = true;
+        } else {
+            RawAt<bool>(victim, 0x1689 + RawAt<signed char>(RawAt<CRacer *>(p, 0xC8), 0x19BC)) = true;
+        }
+        if (RawAt<int>(victim, 0x1920) == 1)
+            RawAt<float>(victim, 0x240C) = RawAt<float>(victim, 0x10DC) + 5.0f;
+        return true;
+    }
+    return false;
+}
+
+// 0x192D70: the finished-race score record of one racer (CB3FinishedScore; placeholder fields).
+struct CB3FinishedScore
+{
+    short id;                   // +0x00
+    short id2;                  // +0x02
+    int   pad04;
+    int   m08;
+    float m0c, m10;
+    int   m14, m18;
+    float best[9];              // +0x1C..0x3C FLT_MAX
+    int   m40;
+    int   numRacers;            // +0x44
+    float m48;
+    int   m4c;
+    float m50[6];
+    int   m68, m6c, m70, m74, m78, m7c, m80, m84, m88, m8c, m90;
+    bool  m94, m95;
+    short pad96;
+    int   m98, m9c;
+    bool  ma0, ma1, ma2;
+    char  pada3;
+    char  pada4[8];
+    int   mac[7];
+
+    bool Prepare(short id);
+};
+
+// FUNCTION: 0x00192d70 ?Prepare@CB3FinishedScore@@ (NONMATCHING store order: ours emits [0x84],[0x88]=-1 before [0x68] and keeps the 4 in EDX (orig ESI), 10 lines differ; tried: chained assigns, CONV_STACK param)
+bool CB3FinishedScore::Prepare(short newId)
+{
+    CONV_STACK(newId);
+    id = newId;
+    m08 = 0;
+    m0c = 0.0f;
+    m10 = 0.0f;
+    m18 = 0;
+    id2 = -1;
+    m14 = -1;
+    for (int i = 0; i < 9; i++)
+        best[i] = FLT_MAX;
+    m40 = -1;
+    numRacers = g_raceState.numRacers;
+    m48 = -1.0f;
+    m4c = 0;
+    for (int i = 0; i < 6; i++)
+        m50[i] = 0.0f;
+    m68 = 0;
+    m6c = 0;
+    m7c = 0;
+    m80 = 0;
+    m84 = m88 = -1;
+    m8c = 0;
+    m90 = 0;
+    m94 = false;
+    m95 = false;
+    m98 = 0;
+    m9c = 0;
+    ma0 = false;
+    ma1 = false;
+    ma2 = false;
+    m70 = m74 = m78 = 4;
+    for (int i = 0; i < 7; i++)
+        mac[i] = 0;
+    return true;
+}
+
+// FUNCTION: 0x00199080
+// Per-frame upkeep of a combo: expires the shown award, the combo kinds and the timed marks. this=ECX.
+void ScoreComboUpdate(CScoreCombo *c)
+{
+    CRacer *racer = c->m_racer;
+    float t = racer->progress.time;
+    if (c->m_awardTime > 0.0f && c->m_awardTime + 0.25f <= t) {
+        if (ScoreAwardIsPlain(c->m_award))
+            c->m_award = 0;
+    }
+    if (t >= c->m_f4 + 8.0f)
+        c->m_f0 = 0;
+    if (c->m_kind != 0 && t >= c->m_d8 + 8.0f)
+        c->m_kind = 0;
+    if (RawAt<int>(c, 0x114) != 0 && t >= RawAt<float>(c, 0x110)) {
+        RawAt<int>(c, 0x114) = 0;
+        RawAt<float>(c, 0x110) = -1.0f;
+    }
+    if (RawAt<int>(c, 0x11C) != 0 && t >= RawAt<float>(c, 0x118)) {
+        RawAt<int>(c, 0x11C) = 0;
+        RawAt<float>(c, 0x118) = -1.0f;
+    }
+    if (RawAt<int>(c, 0x124) != 0 && t >= RawAt<float>(c, 0x120)) {
+        RawAt<int>(c, 0x124) = 0;
+        RawAt<float>(c, 0x120) = -1.0f;
+    }
+    float left = RawAt<float>(c, 0x144);
+    if (left != -1.0f) {
+        left -= g_frameTime;
+        RawAt<float>(c, 0x144) = left;
+        if (left <= 0.0f) {
+            RawAt<float>(c, 0x144) = 0.0f;
+            if (!RacerNoAwards(racer))
+                ScoreComboExpire(c);
+        }
+    }
+}
+
+#pragma inline_depth(0)
+// FUNCTION: 0x00199ab0
+// Posts the crash-escape award for slot `idx`: tier by the slot's timer, then by its kind. combo=EAX, idx=ECX.
+void ScoreCrashEscapeAward(CScoreCombo *combo, int idx)
+{
+    CRacer *racer = combo->m_racer;
+    int msg = 0x27;
+    int pts = 0x19;
+    if ((*(float *)((char *)racer + 0x1570 + idx * 4)) <= 15.0f) {
+        if ((*(float *)((char *)racer + 0x1570 + idx * 4)) <= 5.0f) {
+            msg = 0x29;
+            pts = 0x64;
+        } else {
+            msg = 0x28;
+            pts = 0x32;
+        }
+    }
+    if ((*(float *)((char *)racer + 0x1558 + idx * 4)) != -1.0f) {
+        switch ((*(int *)((char *)racer + 0x1540 + idx * 4))) {
+        case 1: msg = 0x2B; break;
+        case 2: msg = 0x2C; break;
+        case 3: msg = 0x2D; break;
+        case 4: msg = 0x2E; break;
+        case 5: msg = 0x2F; break;
+        case 7: msg = 0x30; break;
+        case 8: msg = 0x31; break;
+        case 9: msg = 0x32; break;
+        case 11: msg = 0x33; break;
+        case 12: msg = 0x2A; break;
+        }
+    }
+    if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1) {
+        int n = (int)(float)pts;
+        int *pa = (int *)((char *)racer + 0x111C);
+        *pa += n;
+        int *pb = (int *)((char *)racer + 0x1180);
+        *pb += n;
+    }
+    combo->Post(msg, pts, 1, false);
+}
+#pragma inline_depth()

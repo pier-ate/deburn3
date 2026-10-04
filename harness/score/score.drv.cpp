@@ -80,18 +80,6 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     *(volatile int *)((char *)result + 4) = 4;
 }
 
-// 0x1991F0: this=EAX, returns it (leaf; real body clobbers ECX/EDX/XMM0, keeps XMM1).
-CScoreCombo *ScoreComboReset(CScoreCombo *combo)
-{
-    float *f = (float *)((char *)combo + 0x14);
-    for (int i = 0; i < 6; i++, f += 8) {
-        *(int *)(f + 1) = 0;
-        f[0] = -1.0f;
-        int *b = (int *)(f + 2);
-        b[0] = b[1] = b[2] = b[3] = b[4] = b[5] = 0xbf800000;
-    }
-    return combo;
-}
 int g_tailgatePoints[8] = { 5, 10, 15, 20, 25, 30, 35, 40 };
 unsigned char g_tailgateMessage[8] = { 0x3D, 0x3E, 0x3F, 0x44, 0x44, 0x44, 0x40, 0x40 };
 void ScoreComboAttach(CScoreCombo *combo, CRacer *racer);
@@ -129,6 +117,32 @@ void ScoreWindowAwards(CRaceProgress *p);
 bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a);
 bool Func_197EA0(CRacer *a, CRacer *b);
 void *volatile harness_escape_p107[] = { &g_session, &g_64B30C, &g_735524, g_positionPoints };
+
+// ---- p113_score ----
+float g_frameTime = 0.016f;
+float g_shuntBoost = 50.0f;
+int g_shuntPoints = 50;
+// 0x1991B0: this=EAX.
+void ScoreComboExpire(CScoreCombo *combo)
+{
+    g_sinkS = (int)combo;
+    g_fp();
+}
+// 0x1994D0: this=ECX, four stack arguments, ret 0x10.
+struct CAwardTracker { void Credit(CScoreCombo *combo, CRacer *racer, int flagA, int flagB); };
+void CAwardTracker::Credit(CScoreCombo *combo, CRacer *racer, int flagA, int flagB)
+{
+    CONV_STACK(combo); CONV_STACK(racer); CONV_STACK(flagA); CONV_STACK(flagB);
+    g_sinkS = (int)this;
+    g_fp();
+    g_sinkS = (int)combo + (int)racer + flagA + flagB;
+}
+void ScoreShuntAward(CRaceProgress *p);
+bool Func_198E60(CRacer *victim, CRaceProgress *p);
+void ScoreComboUpdate(CScoreCombo *c);
+void ScoreCrashEscapeAward(CScoreCombo *combo, int idx);
+struct CB3FinishedScore { char raw[0xC8]; bool Prepare(short id); };
+void *volatile harness_escape_p113[] = { &g_shuntBoost, &g_shuntPoints, &g_frameTime };
 
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
@@ -177,6 +191,11 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 63 && RaceProgressAhead(&a->progress, &b->progress)) r += 6;
     if (k == 64 && Func_197EA0(a, b)) r += 7;
     if (k == 65) a->progress.Func_1986A0(slot);
+    if (k == 70) ScoreShuntAward(&a->progress);
+    if (k == 71 && Func_198E60(a, &b->progress)) r += 8;
+    if (k == 72) { CB3FinishedScore fs; if (fs.Prepare(slot)) r += 9; g_sinkS = (int)&fs; }
+    if (k == 73) ScoreComboUpdate((CScoreCombo *)((char *)a + 0x124));
+    if (k == 74) ScoreCrashEscapeAward((CScoreCombo *)((char *)a + 0x124), slot);
     switch (k) {
     case 0: NetFlag10_A(&g_netSession, slot); break;
     case 1: NetFlag10_B(&g_netSession, slot); break;
