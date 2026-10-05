@@ -27,10 +27,10 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness (full run, 2026-10-05 late evening) | 2,198 / 4,358 | 50.4% |
-| Bytes matching in the harness | 298,544 / 1,755,448 | 17.0% |
-| Functions attempted | 3,052 / 4,358 | 70.0% |
-| Attempted functions that match | 2,198 / 3,052 | 72.0% |
+| Functions matching in the harness (full run, 2026-10-06 early) | 2,220 / 4,358 | 50.9% |
+| Bytes matching in the harness | 309,145 / 1,755,448 | 17.6% |
+| Functions attempted | 3,153 / 4,358 | 72.4% |
+| Attempted functions that match | 2,220 / 3,153 | 70.4% |
 | Annotated as matching but failing the harness (DRIFT) | 0 (the last 3 cleared 2026-10-05) | |
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
@@ -168,6 +168,8 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batches p203–p226 and full run (2026-10-06 early): 2,220 / 4,358 (50.9%), bytes 17.6%.** p203 1/4, p204 0/4, p205 1/4, p206 1/4, p207 0/2, p208 1/4, p209 2/4, p210 2/4, p211 1/4, p212 2/4, p213 2/4, p214 1/4, p215 2/4, p216 1/4, p217 0/4, p218 0/4, p219 1/4, p220 3/4, p225 2/4, p226 0/4. The full run overlapped in-flight agents: its 2 ERRORs and 4 DRIFTs were in TUs being edited (C_vt_003AB4C0 and C_vt_003ABECC recheck clean; render_007 is esc27's, hud_009 p224's, flagged to it).
+  - esc27 (Opus) launched on the inlining budget: which small helpers the game calls out of line, so the final link can drop the per-harness /d2:-inlT budgets.
 - **Batches p194–p210 (9 agents in parallel, functions up to 0x400):** p194_fe 1/5, p195_fe 4/5 (+0x7DEE0; screens_017 4/4), p196_veh 1/5, p197_net 2/4, p198_cg1 0/4, p199_game 1/4, p200_hud 2/4, p201_aud 1/4, p202_fe 0/4, p209_fe 2/4, p210_net 2/4.
   - esc26 (Opus, 97 calls): XMM register choice, 0/8 matched. Rule R8c: a float parameter's register follows the callee's first use; `CVec2(x*s, y*s)` loads both before storing. Three body-numbering swaps resisted every source form and go to the permuter.
   - Tools for 8+ agents: tools/stagebatch.py stages one batch's own files (TUs, their harness files, report-named headers) and warns on overlaps. integrate re-checks only the batch's own changes, not every in-flight agent's. mkbatch treats any TU with uncommitted edits as busy (p209 was cut onto esc26's uncommitted C_vt_003AB4D0.cpp).
