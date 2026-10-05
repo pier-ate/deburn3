@@ -174,4 +174,23 @@ void DrawFeQuadIcon92(CFeQuad *quad, void *ctx);        // 0xF96A0 (texture 0x92
 // the last glyph's advance instead of its extent (p61_new: added).
 float MeasureFeText(const unsigned short *text, unsigned char flags);
 
+// p216_fe (added; placeholder names): the scaled-text draw at 0xCF640 (the sibling of 0x1C4510).
+struct SFeScaledText                    // the object at +0x50 of its owner (size >= 0x20)
+{
+    char  m_00[0x10];
+    CVec2 pivot;                        // +0x10
+    CVec2 size;                         // +0x18
+};
+struct SFeTextStyle                     // the draw parameters (size >= 0x40)
+{
+    char  m_00[0x20];
+    CVec2 offset;                       // +0x20
+    CVec2 scale;                        // +0x28
+    CVec4 colour;                       // +0x30
+};
+// 0xCF640 (text=EAX, scale=ECX, pos and style on the stack, caller-pop; `and esp,-16` frame): lays
+// the text out with SetupText at pos + scale * pivot, then draws it through the sprite's callback
+// with offset/scale/colour applied (colour clamped to 1).
+void FeDrawScaledText(const SFeScaledText *text, const CVec2 *scale, const CVec2 *pos, const SFeTextStyle *style);
+
 #endif

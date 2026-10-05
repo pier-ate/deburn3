@@ -3,13 +3,16 @@
 #define SS_GLOBALS
 #define SS_SETTEXT
 #define SS_REFRESH
+#define SS_D4700
 #include "screen_standins.h"
+#include "../flow/w4a_align.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "game/savegame.h"
 
 SGameOptions g_options;
 unsigned short *g_feTextHeap;
-void *volatile g_p19Escape[] = { &g_options, &g_feTextHeap };
+CFeHelpText g_fe_46889C;
+void *volatile g_p19Escape[] = { &g_options, &g_feTextHeap, &g_fe_46889C, &g_textBank };
 
 // Every callee of the original is an aligned (NEED) callee.
 void CFeFade::Reset() { ALIGN_NEED(); char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }
@@ -22,8 +25,49 @@ bool C_vt_003AB4F0::Open(int mode)
     m_style = (char)mode;
     return true;
 }
-// 0x709E0: this=EAX.
-void C_vt_003ABE4C::Func_709E0() { ALIGN_NEED(); g_ssSink[0] = (int)this; g_ssClob(); }
+// 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+{
+    ALIGN_NEED();
+    CONV_STACK(list);
+    CONV_STACK(b);
+    g_ssF[11] = width;
+    g_ssSink[2] = (int)this + m_layer;
+    int x = g_ssSink[12] + 1;
+    int y = g_ssSink[12] + 2;
+    g_ssClob();
+    g_ssSink[13] = x + (int)list + b;
+    g_ssSink[14] = y + (int)help->text;
+    g_ssClob();
+    g_ssSink[15] = x + y + (int)help;
+}
+void C_vt_003AB4C0::Release() { ALIGN_NEED(); g_ssSink[6] = 2; ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB4C0::Slot0(int arg) { g_ssSink[4] = arg; }
+void C_vt_003AB538::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB538::Slot0(int arg) {}
+void C_vt_003AB5D0::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB5D0::Slot0(int arg) {}
+// 0xD0890 Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
+{
+    CONV_STACK(a);
+    CONV_STACK(text);
+    CONV_STACK(b);
+    CONV_STACK(c);
+    W4A_NEEDS_ALIGNED();
+    int p = g_ssSink[8];
+    int q = g_ssSink[9];
+    m_active = true;
+    m_0B = false;
+    g_ssSink[1] = (int)flag;
+    g_ssClob();
+    g_ssSink[2] = a + (int)text + b + c + p + q;
+    g_ssClob();
+    g_ssSink[10] = p * q + (int)this;
+    g_ssSink[11] = p + q;
+    g_ssSink[12] = p - q;
+}
+void StartLoad() { g_ssSink[21]++; g_ssClob2(); }
 
 void C_vt_003ABE4C::Slot0() {}
 void C_vt_003ABE4C::Slot1() {}
@@ -33,4 +77,9 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ALIGN_PROVIDER();               // the caller (0x64580) has an `and esp,-8` frame
     g_screen.Activate();            // 0x64894: this=ESI
+}
+extern "C" __declspec(dllexport) void HarnessEntry2()
+{
+    ALIGN_PROVIDER();
+    g_screen.Func_709E0();          // 0x6FD8B: this=EAX
 }

@@ -12,6 +12,7 @@
 #include "cg1/wstring.h"
 #include "cg1/fenode.h"
 #include "core/vec2.h"
+#include "vehicle/collisionhull.h"      // Vec4Min
 
 // 0x1C4A60 (sprite=ESI, caller-pop, an 8-aligned frame): render2d_005, not declared yet.
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);
@@ -331,6 +332,67 @@ void C_vt_003AB5A8::Func_D0120(int value)
 // text must stay inside (.data float at 0x570E18). Placeholder names.
 extern CFont *g_fontSmall;              // 0x004D6188
 extern float g_feTextLimit;             // 0x00570E18
+
+// FUNCTION: 0x000cf640 ?FeDrawScaledText@@YAXPBUSFeScaledText@@PBUCVec2@@1PBUSFeTextStyle@@@Z (NONMATCHING structure right (SetupText, rect copy, in-place offset/scale, Vec4Min, draw callback) but with pos/style on the stack our text arrives in EDX and the CVec2 temporaries are scheduled differently (game: text=EAX, scale=ECX; temps through [esp+0x10..0x18]); tried: natural params, CONV_STACK(pos,style), rect built from products directly vs copied then modified)
+// Lays the text out at pos + scale * pivot (SetupText), then calls the sprite's draw callback with
+// a rectangle whose position, size and colour have the style's offset/scale/colour applied (the
+// colour clamped to 1). The scale is the 2D-library convention: CVec2 products as in 0x1C4510.
+void FeDrawScaledText(const SFeScaledText *text, const CVec2 *scale, const CVec2 *pos, const SFeTextStyle *style)
+{
+    CONV_STACK(pos);
+    CONV_STACK(style);
+    CVec4 one;
+    one.x = 1.0f;
+    one.y = 1.0f;
+    one.z = 1.0f;
+    one.w = 1.0f;
+    CVec2 anchor = *pos + *scale * text->pivot;
+    CFeSpriteDef sprite;
+    sprite.SetupText(&anchor, &text->pivot, &text->size, 1, 0.0f);
+    struct { CVec2 pos; CVec2 size; CVec4 colour; } rect;
+    rect.pos = sprite.pos;
+    rect.size = sprite.size;
+    rect.colour = sprite.colour;
+    rect.pos = style->offset + style->scale * rect.pos;
+    rect.size = style->scale * rect.size;
+    rect.colour = Vec4Min(rect.colour * style->colour, one);
+    ((void (*)(void *, void *))sprite.draw)(&rect, &sprite.invSize);
+}
+
+// FUNCTION: 0x000cfde0 ?Func_CFDE0@C_vt_003AB5A8@@QAEXXZ (NONMATCHING one load/add order in the loop head: the game loads cursor (EDX) then end (EAX) and does add edx,2; ours loads cursor into EAX and uses lea edx,[eax+2]; everything else identical; tried: ++Raw, Raw()++, cur/end locals, cur+1 local, WStrLen on the raw field vs local start)
+// Shows one more character of the text (scrolling the window start on by up to ten when the
+// cursor sat at its end), then shortens the start of the window until the line fits the limit.
+// this=EBX.
+void C_vt_003AB5A8::Func_CFDE0()
+{
+    UTF16 buf[64];
+    UTF16 *start = Raw<UTF16 *>(0x30D4);
+    int len = WStrLen(Raw<UTF16 *>(0x30D4));
+    int n = Raw<int>(0x0C);
+    if (n >= len)
+        return;
+    int next = n + 1;
+    Raw<int>(0x0C) = next;
+    if (start + next - 1 == Raw<UTF16 *>(0x30D0)) {
+        if (next < WStrLen(Raw<UTF16 *>(0x30D4)) - 11)
+            Raw<UTF16 *>(0x30D0) = start + next + 10;
+        else
+            Raw<UTF16 *>(0x30D0) = start + WStrLen(Raw<UTF16 *>(0x30D4));
+    }
+    if (*Raw<UTF16 *>(0x30CC) == 0)
+        return;
+    WStrNCpy(buf, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
+    float limit = g_feTextLimit - 5.0f;
+    float width = HudFontTextWidth(g_fontSmall, buf) * 29.0f;
+    while (width > limit) {
+        UTF16 *cur = Raw<UTF16 *>(0x30CC);
+        Raw<UTF16 *>(0x30CC) = cur + 1;
+        if (Raw<UTF16 *>(0x30D0) == cur + 1)
+            break;
+        CopyText(buf, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
+        width = HudFontTextWidth(g_fontSmall, buf) * 29.0f;
+    }
+}
 
 // FUNCTION: 0x000cfcc0
 // Takes one character off the shown text (scrolling the window start back by up to ten when the

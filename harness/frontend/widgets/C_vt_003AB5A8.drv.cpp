@@ -51,13 +51,6 @@ void C_vt_003AB5A8::Func_CF0D0(bool flag, int type, int index)
     g_feSink[13] = m_layer;
 }
 
-// 0xCFDE0: this=EBX (kept); a leaf that calls out and uses ESI/EDI.
-void C_vt_003AB5A8::Func_CFDE0()
-{
-    g_feClob();
-    g_feSink[3] = (int)this;
-    g_feSink[4] = ((int *)this)[1];
-}
 // 0x4D6188 / 0x570E18 (globals of other TUs); 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
 #include "cg1/fenode.h"
 #include "render/eatrax.h"
@@ -140,6 +133,11 @@ typedef void (CFePinned::*PFN_FeTouch)();
 PFN_FeTouch volatile g_fePinTouch = &CFePinned::Touch;
 void C_vt_003AB5D0::Release() { ((CFePinned *)this)->Touch(); g_feSink[25] = 1; }
 void C_vt_003AB5D0::Slot0(int arg) { g_feSink[26] = arg; }
+CVec2 *volatile g_scaleArg;
+extern "C" __declspec(dllexport) void HarnessEntry2(const SFeScaledText *t, const SFeTextStyle *st)
+{
+    FeDrawScaledText(t, g_scaleArg, g_scaleArg + 1, st);    // 0xCF54E: from 0xCF510 (and esp,-16 frame)
+}
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *text, int v)
 {
     w->Release();
@@ -157,6 +155,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     x->Func_CE080();
     x->Func_CE140();
     x->Func_CFCC0();
+    x->Func_CFDE0();
     ALIGN_UNTRUSTED_CALL(g_w5A8.Slot0(g_feSink[0]));
     g_feSink[0] = g_fePageIds[0].Is(v, v + 1);
     ALIGN_PROVIDER();

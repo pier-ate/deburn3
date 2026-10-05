@@ -9,6 +9,9 @@
 #include "game/savegame.h"
 #include "core/textbank.h"
 
+extern CFeHelpText g_fe_46889C;         // 0x0046889C
+#define kFeBlankText ((const unsigned short *)L"  ")      // 0x38E8A8 (pooled literal)
+
 // The screen's +0xC member: this screen's slice of the shared text heap (0x100 characters).
 // MERGE ITEM: name it in the class (unsigned short *m_text).
 static inline unsigned short *&TextSlice(C_vt_003ABE4C *s) { return *(unsigned short **)((char *)s + 0xC); }
@@ -39,4 +42,40 @@ bool C_vt_003ABE4C::Activate()
     TextSlice(this) = slice;
     Func_709E0();
     return true;
+}
+
+// FUNCTION: 0x000709e0 ?Func_709E0@C_vt_003ABE4C@@
+// Sets up the screen's message box and help line; with the option flag set it then starts the load.
+void C_vt_003ABE4C::Func_709E0()
+{
+    *(float *)((char *)this + 8) = 0.0f;
+    if (g_options.pad3F) {
+        *(int *)((char *)this + 4) = 2;
+        if (g_widgetMgr.m_w68F0.m_active)
+            g_widgetMgr.m_w68F0.Release();
+        if (g_widgetMgr.m_w0D08.m_active)
+            g_widgetMgr.m_w0D08.Release();
+        g_fe_46889C.list.pos = 0;
+        g_fe_46889C.list.count = 1;
+        g_fe_46889C.text = kFeBlankText;
+        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8BF], 0, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        StartLoad();
+    } else {
+        *(int *)((char *)this + 4) = 0;
+        if (g_widgetMgr.m_w68F0.m_active)
+            g_widgetMgr.m_w68F0.Release();
+        if (g_widgetMgr.m_w0D08.m_active)
+            g_widgetMgr.m_w0D08.Release();
+        g_fe_46889C.list.pos = 0;
+        g_fe_46889C.list.count = 1;
+        g_fe_46889C.text = kFeBlankText;
+        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+    }
 }
