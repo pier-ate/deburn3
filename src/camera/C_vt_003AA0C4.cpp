@@ -3,6 +3,8 @@
 #include "race/playerflow.h"
 #include "core/conv.h"
 #include "camera/C_vt_003A93D0.h"       // CCamOut
+#include "core/vec4.h"
+#include "core/maths.h"
 
 // The timer's owner is its CPlayerFlow (SFlowView names the fields used here).
 static inline CPlayerFlow *OwnerOf(CFlowTimer *t) { return (CPlayerFlow *)t->owner; }
@@ -11,6 +13,89 @@ static inline CPlayerFlow *OwnerOf(CFlowTimer *t) { return (CPlayerFlow *)t->own
 static inline float OwnerClock(const CFlowTimer *t, int which)
 {
     return *(float *)(t->owner + 0xC28 + which * 4);
+}
+
+// Sine by its Taylor series (the game's own, inlined at each use).
+static inline float SinSeries(float x)
+{
+    float x2 = x * x;
+    float p = x2 * 1.58969102e-10f;
+    p = p - 2.50507597e-08f;
+    p = p * x2;
+    p = p + 2.75573143e-06f;
+    p = p * x2;
+    p = p - 0.000198412701f;
+    p = p * x2;
+    p = p + 0.00833333377f;
+    p = p * x2;
+    p = p - 0.166666672f;
+    return p * (x2 * x) + x;
+}
+
+// HAND-ASM: Criterion's four-lane dot product (it names both pointers, so they live in ESI/EDI).
+static inline float Dot4(const CVec4 *x, const CVec4 *y)
+{
+#if defined(_M_IX86)
+    float r;
+    __asm {
+        mov     esi, x
+        mov     edi, y
+        movaps  xmm0, [esi]
+        mulps   xmm0, [edi]
+        movaps  xmm1, xmm0
+        shufps  xmm1, xmm1, 0x39
+        addss   xmm0, xmm1
+        shufps  xmm1, xmm1, 0x39
+        addss   xmm0, xmm1
+        shufps  xmm1, xmm1, 0x39
+        addss   xmm0, xmm1
+        movss   r, xmm0
+    }
+    return r;
+#else
+    __m128 m = _mm_mul_ps(x->v, y->v);
+    __m128 r1 = _mm_shuffle_ps(m, m, 0x39);
+    __m128 sum = _mm_add_ss(m, r1);
+    __m128 r2 = _mm_shuffle_ps(r1, r1, 0x39);
+    sum = _mm_add_ss(sum, r2);
+    __m128 r3 = _mm_shuffle_ps(r2, r2, 0x39);
+    sum = _mm_add_ss(sum, r3);
+    float r;
+    _mm_store_ss(&r, sum);
+    return r;
+#endif
+}
+
+// FUNCTION: 0x0015cdf0 ?QuatSlerp@@YA?AUCVec4@@PBU1@0M@Z (NONMATCHING: everything up to the last blend matches; in the y/z/w blend the game loads b.y/b.z/b.w before a.* (xmm1 = b term, addss xmm0(a*w0), xmm1) and ours loads a first and ends addss on the b term, plus the w store/reload order differs; tried: a*w0+b*w1 vs b*w1+a*w0 vs w0*a (compiler canonicalises, same output), 3-lane Dot vs intrinsic 4-lane vs asm Dot4 (asm matches the ESI/EDI prologue), if/else neg)
+CVec4 QuatSlerp(const CVec4 *a, const CVec4 *b, float t)
+{
+    CONV_STACK(a); CONV_STACK(b);
+    float w0 = 1.0f - t;
+    float w1 = t;
+    float d = Dot4(a, b);
+    bool neg;
+    if (d < 0.0f) {
+        d = 0.0f - d;
+        neg = true;
+    } else {
+        neg = false;
+    }
+    if (d < 0.999f) {
+        float ang = 1.57079637f - ATan2(d, Sqrt(1.0f - d * d));
+        float inv = 1.0f / SinSeries(ang);
+        float a0 = ang * w0;
+        float a1 = ang * t;
+        w0 = SinSeries(a0) * inv;
+        w1 = SinSeries(a1) * inv;
+    }
+    if (neg)
+        w1 = 0.0f - w1;
+    CVec4 r;
+    r.x = a->x * w0 + b->x * w1;
+    r.y = a->y * w0 + b->y * w1;
+    r.z = a->z * w0 + b->z * w1;
+    r.w = a->w * w0 + b->w * w1;
+    return r;
 }
 
 // FUNCTION: 0x0015d090 ?Start@CFlowTimer@@
@@ -102,4 +187,35 @@ bool CFlowTimer::Apply(const CCamOut *out)
         }
     }
     return true;
+}
+
+// FUNCTION: 0x0015d7c0 (NONMATCHING: convention, pose copies and both vcalls match; the spring maths schedules differently: the game computes goal-pos with goal first, stores the gain/len splat temps early but multiplies d*gain*len after -vel*damp, ours multiplies d*gain first; goal is the game's uninitialised aligned local at [esp+0x30]; tried: sub intrinsic vs d=goal;d-=*pos) ?TrackPose@CFlowTimer@@
+// Refreshes the pose records at +0xB0 and +0x100 (copied from +0x10 / +0x60 while their flags are set,
+// otherwise asked from the flow's states 0x178 / 0x17C), then damps *pos towards `goal` as a spring
+// with the velocity at +0x150 (goal is read uninitialised in the original).
+void CFlowTimer::TrackPose(CVec4 *pos, float dt)
+{
+    if (b188)
+        CopyPose(this, 0xB0, (CCamOut *)((char *)this + 0x10));
+    else
+        ((C_vt_003A93D0 *)OwnerOf(this)->m_states[i178])->V04((CCamOut *)((char *)this + 0xB0), dt);
+    if (b189)
+        CopyPose(this, 0x100, (CCamOut *)((char *)this + 0x60));
+    else
+        ((C_vt_003A93D0 *)OwnerOf(this)->m_states[i17c])->V04((CCamOut *)((char *)this + 0x100), dt);
+    CVec4 acc;
+    acc.x = 0.0f;
+    acc.y = 0.0f;
+    acc.z = 0.0f;
+    CVec4 goal;
+    CVec4 d;
+    d = goal;
+    d -= *pos;
+    float len = d.Length();
+    CVec4 *vel = (CVec4 *)((char *)this + 0x150);
+    acc += d * g_camFollowGain * len;
+    acc += -*vel * g_camFollowDamp;
+    acc *= dt;
+    *vel += acc;
+    *pos += *vel * dt;
 }

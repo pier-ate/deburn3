@@ -66,20 +66,31 @@ public:
     char    m_pad10[0x40 - 0x10];       // (the 16-aligned members pad the vptr to 16)
     CVec4   m_target;           // +0x40
     CMatrix m_mat;              // +0x50 (rows: right, up, at, pos)
-    char    m_pad90[0xC8 - 0x90];
+    char    m_pad90[0xAC - 0x90];
+    float   m_ac;               // +0xAC (x of the smoothed pose CamReseed damps; y/z/w are m_c0/m_c4/m_c8)
+    char    m_padB0[0xC0 - 0xB0];
+    float   m_c0;               // +0xC0
+    float   m_c4;               // +0xC4
     float   m_c8;               // +0xC8
     char    m_padCC[0xD4 - 0xCC];
     int     m_d4;               // +0xD4
     char    m_padD8[0xDC - 0xD8];
     int     m_dc;               // +0xDC
-    char    m_padE0[0x1D0 - 0xE0];
-    CVec4   m_1d0;              // +0x1D0
+    char    m_padE0[0x18C - 0xE0];
+    float   m_18c;              // +0x18C (goal for m_ac)
+    char    m_pad190[0x1A0 - 0x190];
+    float   m_1a0;              // +0x1A0 (goal for m_c0, an angle in degrees)
+    float   m_1a4;              // +0x1A4
+    float   m_1a8;              // +0x1A8
+    char    m_pad1AC[0x1D0 - 0x1AC];
+    CVec4   m_1d0;              // +0x1D0 (velocity of the damped pose)
     bool    m_1e0;              // +0x1E0
     bool    m_1e1;              // +0x1E1
 };
 
 // 0x15B320 (not decompiled): the camera in EAX, dt in XMM5 (caller-pop); re-seeds the rig's pose.
 void CamReseed(C_vt_003A93D0 *cam, float dt);
+extern float g_camDampTime;                                           // 0x3F713C (1.0): CamReseed's damping time
 
 extern float g_camSlopeMin;                                           // 0x3F7128 (25.0)
 extern float g_camSlopeMax;                                           // 0x3F712C (90.0)

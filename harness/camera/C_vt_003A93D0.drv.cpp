@@ -113,15 +113,7 @@ void CCamRig::Resume(int a)
 
 void C_vt_003A93D0::V01() { g_sink = 1; }
 void C_vt_003A93D0::V03() { g_sink = 3; }
-// 0x15B320: camera in EAX, dt in XMM5 (caller-pop).
-void CamReseed(C_vt_003A93D0 *cam, float dt)
-{
-    g_sink = (int)cam;
-    g_fsink = dt;
-    XmmBusy5();
-    g_fsink = dt;
-    g_fp();
-}
+float g_camDampTime = 1.0f;
 C_vt_003A93D0 g_vt;
 // The vtable 0x3A93BC is kept alive by an instance (a pointer to a virtual is a thunk); the other slots are stubs.
 void C_vt_003A93BC::V00() { g_sink = 10; }

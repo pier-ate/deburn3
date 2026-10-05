@@ -8,6 +8,7 @@
 #include "cg1/statemachine.h"
 
 struct CPlayerFlow;
+struct CVec4;
 
 // Embedded at CPlayerFlow+0x18.
 struct CPlayerFlowPart
@@ -80,7 +81,16 @@ struct CFlowTimer
     bool Apply(const struct CCamOut *out);                  // 0x0015D170
     // 0x0015D090: this, 0xC and a flag on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
     void Start(int mode, int i170, float f168, int i174, int i180);
+    // 0x0015D7C0 (p259_cam): this in EAX, pos and dt on the stack (ret 8). Advances the timer's two pose
+    // records and damps the follow point pos towards the pose along the velocity at +0x150.
+    void TrackPose(CVec4 *pos, float dt);
 };
+
+// 0x0015CDF0 (p259_cam): spherical interpolation of two unit quaternions (a, b on the stack, t on the
+// stack, hidden return slot in EAX, caller-pop); nlerp-like blend near parallel.
+CVec4 QuatSlerp(const CVec4 *a, const CVec4 *b, float t);
+extern float g_camFollowGain;       // 0x3F7204 (1.0)
+extern float g_camFollowDamp;       // 0x3F7208 (15.0)
 
 // Bits of CPlayerFlow::m_flags: bit n is set while sub-state n (CPlayerFlow::m_states[n]) is active.
 enum { PLAYERFLOW_FLAG_400 = 0x400, PLAYERFLOW_FLAG_2000 = 0x2000 };

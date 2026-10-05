@@ -272,6 +272,62 @@ bool C_vt_003A93D0::Fill(CCamOut *out)
     }
     return true;
 }
+#define SPLAT_MUL(a, s) (sc = (s), _mm_mul_ps((a), _mm_load1_ps(&sc)))
+
+#pragma inline_depth()
+// FUNCTION: 0x0015b320 ?CamReseed@@YAXPAVC_vt_003A93D0@@M@Z (NONMATCHING: structure, constants, poly and the splat slots all [esp+0xc] match the shape, but the angle wrap compiles to subss (d - sign*360) where the game has addss of sign*-360, the Abs/union temporaries use [esp+8] where the game uses [esp+0xc], and the damping multiplies schedule differently (game forms tmp*t right after tmp, ours defers it); tried: CVec4 operator form (dt moved to xmm3), intrinsic ScaleBy helper, shared splat float, separate-statement poly (now matches), s*-360+d vs d+=s*-360)
+// Critically damped step of the pose (m_ac, m_c0, m_c4, m_c8) towards the goal (m_18c, m_1a0, m_1a4,
+// m_1a8) with velocity m_1d0. When following (m_1e1) the angle goal is wrapped to within 180 degrees
+// of the current angle. dt arrives in XMM5.
+void CamReseed(C_vt_003A93D0 *cam, float dt)
+{
+    float sc;
+    CVec4 cur;
+    cur.x = cam->m_ac;
+    cur.y = cam->m_c0;
+    cur.z = cam->m_c4;
+    cur.w = cam->m_c8;
+    CVec4 goal;
+    if (cam->m_1e1) {
+        float d = cam->m_1a0 - cam->m_c0;
+        if (Abs(d) >= 180.0f) {
+            union { float f; unsigned int u; } s;
+            s.f = d;
+            s.u = (s.u & 0xbf800000) | 0x3f800000;
+            d += s.f * -360.0f;
+        }
+        goal.x = cam->m_18c;
+        goal.y = cam->m_c0 + d;
+        goal.z = cam->m_1a4;
+        goal.w = cam->m_1a8;
+    } else {
+        goal.v = cur.v;
+    }
+    float t = 2.0f / g_camDampTime;
+    float w = t * dt;
+    float w2 = w * w;
+    float quad = w2 * 0.48f;
+    float cube = w2 * w;
+    cube = cube * 0.235f;
+    float poly = cube + quad;
+    poly = poly + w;
+    poly = poly + 1.0f;
+    float e = 1.0f / poly;
+    __m128 diff = _mm_sub_ps(cur.v, goal.v);
+    __m128 vel = cam->m_1d0.v;
+    __m128 tmp = SPLAT_MUL(_mm_add_ps(vel, SPLAT_MUL(diff, t)), dt);
+    __m128 tt = SPLAT_MUL(tmp, t);
+    diff = _mm_add_ps(diff, tmp);
+    CVec4 np;
+    np.v = _mm_add_ps(goal.v, SPLAT_MUL(diff, e));
+    cam->m_1d0.v = SPLAT_MUL(_mm_sub_ps(vel, tt), e);
+    cam->m_ac = np.x;
+    cam->m_c0 = np.y;
+    cam->m_c4 = np.z;
+    cam->m_c8 = np.w;
+}
+
+#pragma inline_depth(0)
 // FUNCTION: 0x0015b540 ?V04@C_vt_003A93D0@@UAEXPAUCCamOut@@M@Z
 // Updates the camera for one frame: exports the rig pose, re-places the output along its view
 // direction by the distance to the followed car's eye (stored in m_1e0), and while following (mode 3) pulls

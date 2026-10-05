@@ -1,9 +1,22 @@
 // Harness driver for src/camera/C_vt_003AA0C4.cpp.
 #include "race/playerflow.h"
 #include "common/pin.h"
+#include "core/vec4.h"
+#include "camera/C_vt_003A93D0.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
+float g_camFollowGain = 1.0f;
+float g_camFollowDamp = 15.0f;
+void *volatile g_escape;
+__declspec(noinline) void TrackCaller(CFlowTimer *t, float dt)   // 0x15d63e (the caller holds an aligned local)
+{
+    CVec4 p;
+    g_escape = &p;
+    t->TrackPose(&p, dt);
+}
+CVec4 g_poseA, g_poseB, g_poseOut;
+__declspec(noinline) void SlerpCaller(float t) { g_poseOut = QuatSlerp(&g_poseA, &g_poseB, t); }   // 0x15d677
 
 void CFlowState::v0() {}
 void CFlowState::v1() {}
@@ -22,4 +35,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFlowTimer *t, int active, fl
     // 0x165a11: Progress.
     if (t->Progress() > 0.5f)
         g_sink = 2;
+    TrackCaller(t, len);
+    SlerpCaller(len);
 }
