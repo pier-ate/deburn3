@@ -3,6 +3,14 @@
 #include "frontend/online/onlinefe.h"
 #include "audio/soundmgr.h"
 #include "common/conv.h"
+#include "common/pin.h"
+#include "game/gameobj.h"
+#include "game/savegame.h"
+#include "core/textbank.h"
+#include "net/netvoice.h"
+#include "vehicle/netsnapshot.h"
+#include "app/racetask.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -22,8 +30,19 @@ void *volatile g_escState[] = { &g_race, &g_fe_5A375A, &g_audioTime, g_screenMgr
 static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
-// 0x67B40: c in EAX, caller pops; clobbers like a call.
-__declspec(noinline) void Func_67B40(int c) { g_sink[0] = c; g_clob(); }
+CTextBank *g_textBank;
+SProfileRecord *g_profile;
+CPad *g_racePad;
+CPad *g_racePad2;
+int g_gameMode;
+signed char g_onlineActivePlayer;
+CNetComms g_netComms;
+void *volatile g_escB40[] = { &g_racePad, &g_racePad2, &g_gameMode, &g_onlineActivePlayer, &g_profile, &g_textBank, &g_netComms };
+// 0x15530: this=EAX, name=ECX; clobbers like a call.
+void CViewSlot::SetName(const UTF16 *name) { g_sink[0] = (int)this; g_sink[2] = (int)name; g_clob(); }
+// EA's voice module (non-LTCG, cdecl; pointer arguments escape).
+extern "C" int VoipControl(VoipRefT *v, int c, int val) { g_escB40[0] = v; g_sink[3] = c + val; g_clob(); return g_sink[4]; }
+PIN_FUNC(VoipControl);
 // 0x77DC0: the screen manager on the stack (ret 4).
 void __stdcall Func_77DC0(CScreenMgr *mgr) { CONV_STACK(mgr); g_sink[1] = (int)mgr; g_clob(); }
 

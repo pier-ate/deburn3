@@ -4383,3 +4383,11 @@ address,name,kind,convention,confidence,source,notes
 0x001407B0,CSfxPlayer::PlayAward,function,thiscall-eax,medium,p252_hud,plays the award cue (kind;award;extra) ret 0xC
 0x0054FB8C,kStrike_8c,data,float,high,p252_hud,0.525f TU-local .data float (strikeout)
 0x0054F5AC,kPop_5ac,data,float,high,p252_hud,0.6f TU-local .data float (popup bar TU; XCU 0x2655C0)
+0x0008A0E0,InitBoardLayout,function,cdecl,medium,p254_fe,board layout tables init (and esp -16 frame)
+0x0008A730,UpdateOnlineScreen,function,custom(eax=screen edi=player),high,p254_fe,online screens shared per-frame update
+0x00067B40,Func_67B40,function,custom(eax=c),medium,p254_fe,C_vt_003AC12C result handler (NONMATCHING)
+0x00467980,g_fe_467980,data,,medium,p254_fe,SFeCell[14] (12 bytes each; 9 cells + extra row of 5)
+0x00467760,g_fe_467760,data,,medium,p254_fe,SFeStep[9][5] zeroed ints (12 bytes each)
+0x00468678,g_fe_468678,data,,low,p254_fe,pointer stored at grid+0x1C
+0x0056D660,g_fe_56D660,data,,medium,p254_fe,SFeStyle (camera target colour; font g_font)
+0x0056D870,g_fe_56D870,data,,medium,p254_fe,SFeStyle (selected colour; font g_font)

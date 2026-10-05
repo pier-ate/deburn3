@@ -27,6 +27,20 @@ bool g_fe_5A3759, g_fe_5A375A;
 unsigned short *g_feTextHeap;
 // g_fe_56D810: defined in src/frontend/screens/C_vt_003ABF04.cpp (tools/datadefs.py)
 char g_fe_467738[16];
+// 0x8A0E0's tables (defined here: the layouts are in src/frontend/screens/C_vt_003ABF04.cpp).
+struct SFeCell { float a; float b; bool c; };
+struct SFeStep { int a; int b; int c; };
+struct SFeStyle { CVec4 colour; CVec2 a; CVec2 b; float size; CFont *f; int m28, m2c, m30; };
+char g_fe_468678[64] = { 1 };
+char g_gapB[64] = { 1 };
+SFeCell g_fe_467980[14];
+char g_gapA[64] = { 1 };
+SFeStep g_fe_467760[9][5];
+SFeStyle g_fe_56D660;
+SFeStyle g_fe_56D870;
+char g_feCameraTarget[16];
+CVec4 g_feColourSelected;
+CFont *g_font;
 static void *volatile g_crtEsc[8];
 
 // CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.
@@ -128,6 +142,10 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
         g_promptClobber();
 }
 
+// 0x8AC70: this=EAX, player on the stack, ret 4; calls out.
+void COnlineScreen3ABF84::Func_8AC70(const COnlinePlayerInput *player) { CONV_STACK(player); g_ssSink[26] = (int)this; g_ssPtr = (float *)player; g_ssClob(); }
+void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);
+
 void C_vt_003ABF04::Slot0() {}
 void C_vt_003ABF04::Slot1() {}
 C_vt_003ABF04 g_screen;
@@ -166,6 +184,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(COnlineScreen3ABF84 *s, int n
     s->PollPromptsReady();
     s->PollCountdown();
     s->Func_8B0B0();
+    InitBoardLayout();
+    UpdateOnlineScreen(s, &g_onlinePlayers[g_onlineActivePlayer]);
     ALIGN_UNTRUSTED_CALL(Func_8B210(g_ssSink[3], &g_screen));
     s->ResetDetail((const COnlinePlayerInput *)row);
     FormatTextNumber(dst, n, v);

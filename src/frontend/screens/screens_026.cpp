@@ -20,6 +20,7 @@
 #include "score/scoremessage.h"
 #include "frontend/loadscreen.h"
 #include "frontend/C_vt_003AB4C0.h"
+#include "frontend/felist.h"
 
 // 0x8A730 (this=EAX, player=EDI): the online screens' shared per-frame update (C_vt_003AC084.cpp).
 void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);
@@ -37,6 +38,88 @@ static __forceinline void SetPromptBar(int textId, int style)
     if (g_promptButtons[7].second <= 9)
         button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
     g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, style, false);
+}
+
+// FUNCTION: 0x00087600 (NONMATCHING register allocation: the game keeps zero in EBX, count in EDX, mask bit in ESI and the item pointer EDI+0xD, rematerialising EDI+8; ours hoists const 8 into EBX, spills the bit and caches EDI+8 in EBP; tried: index vs pointer walk, per-arm duplicated stores, merged tails)
+// Rebuilds the prompt list from the rows the front end shows (g_frontEndRequest.m_1c bits 1, 2,
+// 4 and 8: one list entry each) and re-lays out the vertical menu (the help bar decides its place).
+void CMaskScreenView::Func_87600(bool flag)
+{
+    if (!m_4b)
+        return;
+
+    CMenuItem *items = (CMenuItem *)&m_pad08[0];
+    int count = 0;
+    for (unsigned bit = 1; bit < 0x10; bit <<= 1) {
+        switch (g_frontEndRequest.m_1c & bit) {
+        case 0:
+            continue;
+        case 1:
+            if (g_fe_463D49 && g_fe_463D4A) {
+                items[count].text = g_textBank->strings[0x2C6C / 4];
+                items[count].enabled = false;
+                items[count].highlight = false;
+                m_pad2c[count] = 2;
+            } else {
+                items[count].text = g_textBank->strings[0xDA4 / 4];
+                items[count].enabled = false;
+                items[count].highlight = false;
+                m_pad2c[count] = 2;
+            }
+            break;
+        case 2:
+            if (g_fe_463D49) {
+                items[count].text = g_textBank->strings[0x271C / 4];
+                items[count].enabled = false;
+                items[count].highlight = false;
+                m_pad2c[count] = 8;
+            } else {
+                items[count].text = g_textBank->strings[0xDA8 / 4];
+                items[count].enabled = false;
+                items[count].highlight = false;
+                m_pad2c[count] = 8;
+            }
+            break;
+        case 4:
+            if (g_fe_463D49) {
+                items[count].text = g_textBank->strings[0x2720 / 4];
+                items[count].enabled = false;
+                items[count].highlight = false;
+                m_pad2c[count] = 7;
+            } else {
+                items[count].text = g_textBank->strings[0xDAC / 4];
+                items[count].enabled = false;
+                items[count].highlight = false;
+                m_pad2c[count] = 7;
+            }
+            break;
+        case 8:
+            if (g_fe_463D4E) {
+                items[count].text = g_textBank->strings[0xE98 / 4];
+                items[count].enabled = false;
+                items[count].highlight = false;
+                m_pad2c[count] = 0xB;
+            } else {
+                items[count].text = g_textBank->strings[0xDB0 / 4];
+                items[count].enabled = false;
+                items[count].highlight = false;
+                m_pad2c[count] = 0xB;
+            }
+            break;
+        }
+        count++;
+    }
+    if (count == 0)
+        return;
+
+    CFeListPos *list = (CFeListPos *)&m_pad04[0];
+    list->pos = 0;
+    list->count = (unsigned short)count;
+    if (flag)
+        g_widgetMgr.m_w0AC4.Setup(84.0f, 340.0f, 30.0f, 40.0f, list, items, false, 150.0f, false);
+    else
+        g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, items, false, 400.0f, false);
+    RefreshButtons();
 }
 
 // FUNCTION: 0x000877d0 ScreenSetMask

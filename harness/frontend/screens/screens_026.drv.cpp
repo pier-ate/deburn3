@@ -5,6 +5,7 @@
 #define SS_PROMPTTEXTS
 #define SS_POLL
 #define SS_SETPROMPT
+#define SS_F0EA0
 #include "screen_standins.h"
 #include "frontend/screens_026.h"
 #include "frontend/C_vt_003AC150.h"
@@ -154,20 +155,6 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
     g_ssSink[16] = id;
     g_ssClob2();
     m_44 = id + (int)this;
-}
-// 0x87600: this=EDI, flag on the stack, ret 4.
-void CMaskScreenView::Func_87600(bool flag)
-{
-    CONV_STACK(flag);
-    volatile int *p = &g_ssSink[g_ssSink[21]];
-    m_48 = flag;
-    g_ssClob();
-    p[0] = (int)this;
-    g_ssClob2();
-    p[1] = 3;
-    p[2] = !m_4b;
-    p[3] = 6;
-    p[4] = (int)this;
 }
 void C_vt_003ABEA4::Slot1() {}
 void C_vt_003ABEA4::Slot2(int) {}

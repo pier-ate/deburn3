@@ -10,6 +10,8 @@
 #include "audio/soundmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/C_vt_003AC150.h"
+#include "frontend/feicons.h"
+#include "frontend/fecommon.h"
 
 static inline int RowKey(const SOnlineBoardRow &row) { return *(const int *)&row.m_pad30[4]; }
 
@@ -44,6 +46,83 @@ void COnlineScreen3ABF84::SetMask(unsigned __int64 mask)
         RawAt<bool>(this, 0x21) = (mask & 0x000001C00020681Cui64) != 0;
         g_widgetMgr.m_w0D80.Func_D4700(lo, hi, 3);
     }
+}
+
+// The two text-layout tables of the board (0x56D810 and 0x56D660 / 0x56D870), laid out by 0x8A0E0.
+struct SFeCell { float a; float b; bool c; };           // 12 bytes
+struct SFeStep { int a; int b; int c; };                // 12 bytes
+struct SFeGrid                                          // 0x56D810 (g_fe_56D810 is its first 16 bytes)
+{
+    CVec2    size;                                      // +0x00
+    int      m_08;
+    int      count;                                     // +0x0C
+    SFeCell *cells;                                     // +0x10
+    SFeCell *extra;                                     // +0x14
+    SFeStep *steps;                                     // +0x18
+    const void *m_1c;                                   // +0x1C
+};
+struct SFeStyle                                         // 0x56D660 / 0x56D870 (0x40 bytes apart in use)
+{
+    CVec4    colour;                                    // +0x00
+    CVec2    a;                                         // +0x10
+    CVec2    b;                                         // +0x18
+    float    size;                                      // +0x20
+    CFont   *font;                                      // +0x24
+    int      m_28;                                      // +0x28
+    int      m_2c;                                      // +0x2C
+    int      m_30;                                      // +0x30
+};
+extern SFeCell g_fe_467980[14];                         // 0x00467980 (9 cells, then the extra row of 5)
+extern SFeStep g_fe_467760[9][5];                       // 0x00467760
+extern char    g_fe_468678[];                           // 0x00468678
+extern SFeStyle g_fe_56D660;                            // 0x0056D660
+extern SFeStyle g_fe_56D870;                            // 0x0056D870
+
+// FUNCTION: 0x0008a0e0
+// Sets up the board's layout tables: the grid (cells zeroed, the extra row off) and the two text
+// styles (selected colour and the camera target colour, font g_font).
+void InitBoardLayout()
+{
+    SFeGrid *grid = (SFeGrid *)g_fe_56D810;
+    grid->size = CVec2(-1.0f, -1.0f);
+    grid->count = 5;
+    grid->m_1c = g_fe_468678;
+    for (int i = 0; i < 9; i++) {
+        g_fe_467980[i].c = true;
+        g_fe_467980[i].b = 0.0f;
+        g_fe_467980[i].a = 0.0f;
+        for (int j = 0; j < 5; j++) {
+            g_fe_467760[i][j].a = 0;
+            g_fe_467760[i][j].c = 0;
+            g_fe_467760[i][j].b = 0;
+        }
+    }
+    for (int i = 9; i < 14; i++) {
+        g_fe_467980[i].c = false;
+        g_fe_467980[i].b = 0.0f;
+        g_fe_467980[i].a = 0.0f;
+    }
+
+    g_fe_56D660.colour = *(CVec4 *)g_feCameraTarget;
+    g_fe_56D660.a = CVec2(0.0f, 0.0f);
+    g_fe_56D660.b = CVec2(1.4f, 1.4f);
+    g_fe_56D660.size = 25.0f;
+    g_fe_56D660.font = g_font;
+    g_fe_56D660.m_28 = 0;
+    g_fe_56D660.m_2c = 1;
+    g_fe_56D660.m_30 = 1;
+
+    g_fe_56D870.colour = g_feColourSelected;
+    g_fe_56D870.a = CVec2(0.5f, 0.5f);
+    g_fe_56D870.b = CVec2(1.4f, 1.4f);
+    g_fe_56D870.size = 25.0f;
+    g_fe_56D870.font = g_font;
+    g_fe_56D870.m_28 = 0;
+    g_fe_56D870.m_2c = 2;
+
+    grid->cells = g_fe_467980;
+    grid->extra = &g_fe_467980[9];
+    grid->steps = &g_fe_467760[0][0];
 }
 
 // FUNCTION: 0x0008a2b0
@@ -106,6 +185,62 @@ void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
 {
     int number = (int)value + 1;
     FormatInt(&number, dst, g_textBank->strings[textId]);
+}
+
+// FUNCTION: 0x0008a730
+// The online screens' shared per-frame update (screen = EAX, player = EDI). While the board is
+// up (g_fe_5A3759) it runs the screen's state (0 and 4 take the player) and then the countdown;
+// otherwise the pad's back / confirm / the 115 s timeout leave the screen (phase 3 or 4).
+void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
+{
+    if (g_fe_5A3759) {
+        switch (RawAt<int>(screen, 0x24)) {
+        case 0:
+            screen->Func_8AC70(player);
+            break;
+        case 1:
+            screen->PollPrompts();
+            break;
+        case 2:
+            screen->PollPromptsReady();
+            break;
+        case 3:
+            screen->PollCountdown();
+            break;
+        case 4:
+            screen->ResetDetail(player);
+            break;
+        }
+        screen->Func_8B0B0();
+        return;
+    }
+
+    if (RawAt<bool>(screen, 0x20) && RawAt<short>(player, 0x58) != 0) {
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        PlayFeBackSound();
+    }
+    if (RawAt<bool>(screen, 0x21) && RawAt<short>(player, 0x40) != 0) {
+        g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
+        g_fe_557A68 = 1;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
+    }
+    float t = RawAt<float>(screen, 0x28) + g_audio4AE1FC;
+    RawAt<float>(screen, 0x28) = t;
+    if (t > 115.0f) {
+        int player0 = *(signed char *)&g_onlinePlayers[4];
+        g_fe_557A68 = 1;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        g_fe_557A6C = player0;
+        PlayFeStartSound();
+    }
 }
 
 // FUNCTION: 0x0008aff0 (NONMATCHING block layout: the game's host==local compare block sits after the common tail (cmp/je to the shared MarkPlayersPending2 call, else jmp); ours places it inline and uses sete; tried: nested if, swapped arms, goto done, ternary, bool flag)

@@ -29,6 +29,7 @@ public:
     // p10_fe (src/frontend/screens/C_vt_003ABF04.cpp): the family's shared base methods.
     bool Open(unsigned flags);          // 0x89FE0 (this EAX, flags on the stack, ret 4): becomes the current screen
     void SetMask(unsigned __int64 mask);    // 0x8A060 (this ESI, mask on the stack, ret 8): the widget mask
+    void Func_8AC70(const struct COnlinePlayerInput *player);   // 0x8AC70 (this EAX, player on the stack, ret 4; p254_fe added, not decompiled)
     void ResetDetail(const struct COnlinePlayerInput *player);   // 0x8B180 (this EAX, player on the stack, ret 4)
     // Shared with the sibling screens (0x8A2B0, 0x8A2F0; `this` is unused, ret 4).
     void ApplyDecrease(int arg);
