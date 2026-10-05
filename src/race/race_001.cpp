@@ -465,7 +465,7 @@ struct CFlowShotCtl
 // 0x159E80 (not decompiled): sets up a flow camera shot (ECX = 1, EDX = position, XMM0 = 180).
 void __fastcall FlowShotSetup(int one, const CVec4 *pos, float fov, CMatrix *out, int six, CFlowEntry *e,
                               float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
-                              int x74, int idx, bool one1, int one2);
+                              int x74, int idx, bool one1, bool one2);
 
 // FUNCTION: 0x001654f0 (NONMATCHING: prologue, Select, NormaliseLook and the 13-dword setup call match; the copy of the entry sphere is scheduled before the pushes (original stores it last) and the stand-in for 0x159E80 (ECX=1, EDX=pos, XMM0=180, no decl) takes pos on the stack and ctl by lea instead of ESI; tried: pos as late/early local, assignment vs copy, stand-in register shapes)
 // Frames the entry's car for the flow camera: selects the shot, normalises its look matrix and

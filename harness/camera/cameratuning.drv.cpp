@@ -10,6 +10,7 @@
 #include "vehicle/vehiclesim.h"
 #include "game/raceobj.h"
 #include "ai/aiavoidance.h"
+#include "ai/airoad.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink, g_sink2, g_sink3;
@@ -25,6 +26,7 @@ CVec4 g_camUp;                          // 0x00414AE0
 int g_replayCameraBase;                 // 0x0047A134
 int g_pickupState[10];                  // 0x0073A164
 CRacerSlotRec g_slotCars[8];            // 0x0064B380
+CRoadSeg g_roadSegs[8];                 // 0x0060EA2C
 
 void C_vt_003A975C::V00() { g_sink = m_racer; }
 void C_vt_003A975C::V01() { g_sink = m_slot; }
@@ -144,6 +146,19 @@ CVec4 CKey::Hermite(const CKey *prev, const CVec4 *m1, const CVec4 *m0, float t)
     return r;
 }
 
+// 0x162070: g in EDX, hidden return slot in EAX, k on the stack (ret 4); an 8-aligned frame.
+float g_hermiteK = 2.0f;                // 0x00414B00
+CMatrix __stdcall HermiteBasis(const CMatrix *g, const float *k)
+{
+    CONV_STACK(k);
+    ALIGN_NEED();
+    g_fsink = *k;
+    g_fp();
+    CMatrix r;
+    r.row[0].v = g->row[0].v; r.row[1].v = g->row[1].v; r.row[2].v = g->row[2].v; r.row[3].v = g->row[3].v;
+    return r;
+}
+
 PIN_FUNC(ShotAllowed);
 PIN_FUNC(ShotAllowed2);
 
@@ -186,6 +201,10 @@ static __declspec(noinline) void CallSnap(CKey *keys, int n)
     CVec4 g2 = SnapToGroundShort(&keys->pos, n);
     g_fsink = g2.y;
 }
+static __declspec(noinline) void CallWalk(float d, float *frac, CRoadSeg **road, unsigned short *idx)
+{
+    RoadWalk(d, frac, road, idx, g_sink);
+}
 static __declspec(noinline) void CallPosAt(CCamPathObj *po, float t)
 {
     CVec4 pa = po->PosAt(t);
@@ -210,6 +229,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
     g_fsink = FovFromDist(t);
     CCamPathObj *po = (CCamPathObj *)path;
     AddPoint(po, &keys->pos);                 // 0x1597f3
+    CallWalk(t, (float *)&g_sink2, (CRoadSeg **)&g_sink3, (unsigned short *)&g_sink);
     CallPosAt(po, t);                      // 0x159933
     BuildSlotPath(&((CReplayCam *)g_replayCameraBase)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
 }

@@ -6,6 +6,7 @@
 #include "camera/cameratuning.h"
 #include "camera/C_vt_003A93BC.h"
 #include "race/flowrecord.h"
+#include "assets/vehicledb.h"
 
 extern void __stdcall NormaliseLook(CMatrix *m);    // 0x40AE0 (render/water.cpp)
 
@@ -110,6 +111,64 @@ void CCamRig::Start(CRigOwner *owner, int mode, const CVec4 *pos, int a, float f
     Resume(b);
 }
 
+// FUNCTION: 0x00159e80 FlowShotSetup (NONMATCHING: body near-identical but fov arrives in XMM1 (original XMM0) so the first loads/xmm numbers differ, and the game forms &m_90 in ECX early (z stored through it) which only appears here when a pointer local is used, and that local sends fov to the stack; tried: dir pointer local at x/z/all stores, bool one2 (original reads byte [ebp+0x38]; race_001 decl and stand-in changed to bool), store orders)
+// Sets a rig up for a flow-camera shot (the sibling of Start): the shot's basis, subject, look
+// distances and fov are stored, the rig matrix is put at the transformed look point, and the point is
+// dropped to the ground (through the key line when d0 is set) unless `noGround`; then hands `x74` on.
+// Declared with this signature in race/race_001.cpp (mangled name must agree); params there are
+// placeholders: out is the rig, e its subject owner, ctl the shot's basis.
+struct CFlowEntry;
+struct CFlowShotCtl;
+void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *out, int six, CFlowEntry *e,
+                              float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
+                              int x74, int idx, bool one1, bool one2)
+{
+    CONV_STACK(out); CONV_STACK(six); CONV_STACK(e); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
+    CONV_STACK(ctl); CONV_STACK(look); CONV_STACK(x74); CONV_STACK(idx); CONV_STACK(one1); CONV_STACK(one2);
+    CCamRig *rig = (CCamRig *)out;
+    CRigStartView *v = (CRigStartView *)rig;
+    rig->m_b8 = c;
+    rig->m_mode = mode;
+    rig->m_b0 = fov;
+    rig->m_b4 = a;
+    v->m_owner = (CRigOwner *)e;
+    ((float *)rig)[0xbc / 4] = d;
+    ((float *)rig)[0xc0 / 4] = fov + 180.0f;
+    rig->m_look.row[0].v = ((CMatrix *)ctl)->row[0].v;
+    rig->m_look.row[1].v = ((CMatrix *)ctl)->row[1].v;
+    rig->m_look.row[2].v = ((CMatrix *)ctl)->row[2].v;
+    rig->m_look.row[3].v = ((CMatrix *)ctl)->row[3].v;
+    v->m_c8 = six;
+    v->m_d0 = one1;
+    v->m_c4 = idx;
+
+    rig->m_90.x = pos->x;
+    rig->m_90.y = pos->y;
+    rig->m_90.z = pos->z;
+    rig->m_90.w = b;
+    rig->m_mat.row[0].v = g_vecX.v;
+    rig->m_mat.row[1].v = g_vecY.v;
+    rig->m_mat.row[2].v = g_vecZ.v;
+    rig->m_mat.row[3].v = g_vecOrigin.v;
+    CVec4 *p = &rig->m_mat.row[3];
+    Solve(&rig->m_look, p, &rig->m_90, rig->m_b0, rig->m_b4);
+    rig->m_a0.v = TransformPoint(*look, *p).v;
+    if (!one2) {
+        CVec4 r;
+        if (v->m_d0) {
+            CFlowRecord *rec = &g_flowRecords[v->m_c4];
+            CKeyObj *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
+            CVec4 tmp;
+            r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)p))->v;
+        } else {
+            CVec4 g = SnapToGround(p, v->m_c4);
+            r.v = g.v;
+        }
+        p->y = rig->m_a0.y + r.y;
+    }
+    rig->Resume(x74);
+}
+
 // FUNCTION: 0x0015a710
 void CCamRig::UpdateLookPoint()
 {
@@ -119,6 +178,59 @@ void CCamRig::UpdateLookPoint()
     NormaliseLook(&look);
     Solve(&m_look, &m_mat.row[3], &m_90, m_b0, m_b4);
     m_a0.v = TransformPoint(look, m_mat.row[3]).v;
+}
+
+extern CgsID g_tourEvent;               // 0x00463C30
+extern float g_camDropMax;              // 0x003F7134 (25.0)
+extern float g_camDropMaxTour;          // 0x003F7138 (45.0)
+struct CRefreshLive { char pad00[0x30]; CVec4 m_pos; };
+struct CRefreshCar { char pad00[0x204]; CRefreshLive *m_live; char pad208[0x13F4 - 0x208]; CKeyObj *m_key; };
+struct CRefreshSubj { char pad00[0x40]; CRefreshCar *m_40; };
+
+// FUNCTION: 0x0015a790 ?Refresh@CCamRig@@QAEXXZ (NONMATCHING: structure, ESI = &m_mat.row[3] (no pointer local) and callees match; SnapToGround stand-in takes its hidden return slot in ESI here (game: pos EAX, slot pushed) so the mode-0 ground call differs, the frame is 0x38 vs 0x28 (eye at +0x10 vs +0x20), MinF as _mm_min_ss intrinsic does not reproduce the game's spill/reload (memory operand minss through a stored limit), idx is spilled instead of kept in EBX; tried: p local vs per-use &row[3], MinF vs intrinsic)
+// Re-seeds the rig from its subject: mode 0 takes the subject's eye (SubjectEye), other modes its live
+// position; the look point and the rig position follow, and the rig is dropped onto the ground (the key
+// line in mode 0 when d0 is set, snapped otherwise); in mode 1 the drop below the key line is capped
+// (45 for the 100th vehicle of the tour, 25 otherwise).
+void CCamRig::Refresh()
+{
+    CRigStartView *v = (CRigStartView *)this;
+    CVec4 eye;
+    if (m_mode == 0)
+        SubjectEye((CShotSubject *)((CRefreshSubj *)v->m_owner)->m_40, &eye);
+    else
+        eye.v = ((CRefreshSubj *)v->m_owner)->m_40->m_live->m_pos.v;
+    m_look.row[3].v = eye.v;
+    m_90.x = eye.x;
+    m_90.y = eye.y;
+    m_90.z = eye.z;
+    UpdateLookPoint();
+    m_mat.row[3].v = TransformPoint(m_look, m_a0).v;
+    if (m_mode == 0) {
+        CVec4 r;
+        if (v->m_d0) {
+            CFlowRecord *rec = &g_flowRecords[v->m_c4];
+            CKeyObj *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
+            CVec4 tmp;
+            r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)&m_mat.row[3]))->v;
+        } else {
+            CVec4 g = SnapToGround(&m_mat.row[3], v->m_c4);
+            r.v = g.v;
+        }
+        m_mat.row[3].y = m_a0.y + r.y;
+    } else if (m_mode == 1) {
+        int idx = FindVehicleIndex(g_tourEvent) + 1;
+        CKeyObj *ko = ((CRefreshSubj *)v->m_owner)->m_40->m_key;
+        CVec4 tmp;
+        CVec4 r;
+        r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)&m_mat.row[3]))->v;
+        float d = m_mat.row[3].y - r.y;
+        float lim = (idx == 100) ? g_camDropMaxTour : g_camDropMax;
+        __m128 mn = _mm_min_ss(_mm_set_ss(d), _mm_set_ss(lim));
+        float m;
+        _mm_store_ss(&m, mn);
+        m_mat.row[3].y = r.y + m;
+    }
 }
 
 // FUNCTION: 0x0015b100  (NONMATCHING: aligned frame reproduced with a dead CVec4 local, but the game keeps out/this+0x40/out+0x20 in EBX/ESI/EDI across the GetQuat call and re-uses them for the pos copy; ours re-derives them from this/out (ESI/EDI swapped); tried: aligned stand-ins for 0x15A790/0x15A970 with this in EDI, CONV_STACK on the arg, inline_depth(0) for GetQuat)

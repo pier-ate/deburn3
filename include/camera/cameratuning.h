@@ -183,6 +183,12 @@ struct CShotPick2
 bool ShotAllowed2(CShotPick2 *p, float *range);                     // 0x1629A0 (caller-pop, both args on the stack)
 // 0x1622C0: v in ECX, m in EDX, return slot on the stack, caller-pop. v * m (row vector times matrix).
 CVec4 TransformVec4(const CMatrix *m, const float *v);
+// 0x162070 (p182_cam, not decompiled): a 4x4 matrix product with the constant block at 0x414B00 (2.0); g in EDX,
+// hidden return slot in EAX, k on the stack, callee-pop. Used by CKey::Hermite for the cubic basis.
+CMatrix __stdcall HermiteBasis(const CMatrix *g, const float *k);
+struct CRoadSeg;
+// 0x1634A0 (p182_cam): dist in XMM0, lane in EDI, frac/road/idx on the stack (caller-pop).
+void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int lane);
 
 // 0x15EF20 (p151_cam): the chase-camera state embedded in the player flow at +0x2F0 (this=EBX, slot=EAX,
 // mode=EDX; caller-pop). Only the fields the setup writes are named.

@@ -8,6 +8,7 @@
 #include "common/pin.h"
 #include "race/flowrecord.h"
 #include "core/vec4.h"
+#include "assets/vehicledb.h"
 
 static void (*volatile g_fp)();
 volatile float g_fsink;
@@ -18,19 +19,19 @@ float g_camSlopeMax = 90.0f;
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_fsink = m->row[0].x; g_fp(); }
 void *volatile g_escape;
 
-// 0x15A790: this in EDI, an aligned frame.
-void CCamRig::Refresh()
+// 0x162D70: s in EAX, out on the stack (caller-pop); an 8-aligned frame.
+void SubjectEye(CShotSubject *s, CVec4 *out)
 {
-    CVec4 v;
-    int a = g_sink;
-    int b = 0;
-    v.x = m_80.x;
-    g_escape = &v;
+    CONV_STACK(out);
+    ALIGN_NEED();
+    g_sink = (int)s;
     g_fp();
-    g_sink = a; g_sink = a + 1; g_sink = a + 2; g_sink = a - 1;
-    m_80.y = v.x;
-    m_90.x = v.y;
+    out->x = g_fsink; out->y = g_fsink; out->z = g_fsink;
 }
+CgsID g_tourEvent;                      // 0x00463C30
+float g_camDropMax = 25.0f;             // 0x003F7134
+float g_camDropMaxTour = 45.0f;         // 0x003F7138
+int FindVehicleIndex(CgsID id) { g_sink = (int)id; g_sink = (int)(id >> 32); g_fp(); return g_sink; }   // 0x157720 (cdecl)
 
 // 0x15A970: this in EDI, the float on the stack (ret 4), an aligned frame.
 void CCamRig::Prepare(float f)
@@ -136,6 +137,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCamRig *r, CCamOut *o, float
     g_fsink = SlopeAngle(a, b);         // 0x15acb3
     r->UpdateLookPoint();               // 0x15a80a
     r->Export(o);                       // 0x15b571
+    r->Refresh();
     g_sink = ((C_vt_003A93D0 *)r)->Fill(o);     // virtual slot 2
     r->Start((CRigOwner *)o, g_sink, &r->m_a0, g_sink + 1, a, g_sink + 2, g_sink + 3, g_sink != 0);   // 0x16572e
 }
@@ -145,4 +147,15 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCamRig *r, CCamOut *o, float
 extern "C" __declspec(dllexport) void HarnessEntryApply(CFlowSnapshot *s, void *dst)
 {
     s->Apply(dst);
+}
+
+// 0x159E80 FlowShotSetup: ECX = mode, EDX = pos, XMM0 = fov, 13 dwords on the stack (ret 0x34).
+struct CFlowEntry; struct CFlowShotCtl;
+void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *out, int six, CFlowEntry *e,
+                              float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
+                              int x74, int idx, bool one1, bool one2);
+extern "C" __declspec(dllexport) void HarnessEntryShot(CCamRig *r, CVec4 *pos, CMatrix *ctl, CMatrix *look, float f)
+{
+    FlowShotSetup(1, pos, 180.0f, (CMatrix *)r, 6, (CFlowEntry *)g_flowRecords, 3.5f, 7.0f, 60.0f, 3.0f,
+                  (CFlowShotCtl *)ctl, look, g_sink, g_sink2, true, true);
 }

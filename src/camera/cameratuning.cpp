@@ -12,6 +12,7 @@
 #include "vehicle/vehiclesim.h"
 #include "game/raceobj.h"
 #include "ai/aiavoidance.h"
+#include "ai/airoad.h"
 
 extern int g_replayCameraBase;          // 0x0047A134
 extern int g_pickupState[10];           // 0x0073A164
@@ -423,6 +424,87 @@ void AddPoint(CCamPathObj *path, const CVec4 *p)
     path->m_960 = len;
     keys[path->m_964].pos = *p;
     path->m_964++;
+}
+
+extern float g_hermiteK;                // 0x00414B00 (2.0)
+
+// Disabled: defining Hermite for real changes the convention LTCG gives it and regresses its matching caller
+// 0x163C90, which matches against the harness stand-in (integration of p182_cam).
+#if 0
+// DISABLED-FUNCTION: 0x00163630 (NONMATCHING: structure, frame, basis call and TransformVec4 call match; param registers differ (game this=ECX prev=ESI m1=EAX with m0 loaded into EDX; ours this=ESI prev=EDX m1=ECX, m0 into EAX), 1.0 is hoisted into XMM5 in ours (game reloads it from memory) and the matrix copy-back reads EAX rows; tried: decl order (m1, prev), g = HermiteBasis(&g) vs separate matrix)
+// The cubic Hermite segment from *prev to this with tangents m0/m1 at parameter t: the geometry matrix
+// (prev, this, m0, m1) is run through the basis, then evaluated at (t^3, t^2, t, 1). The result keeps
+// w = 1.
+CVec4 CKey::Hermite(const CKey *prev, const CVec4 *m1, const CVec4 *m0, float t)
+{
+    CONV_STACK(m0); CONV_STACK(t);
+    CMatrix g;
+    g.row[0].x = prev->pos.x; g.row[0].y = prev->pos.y; g.row[0].z = prev->pos.z; g.row[0].w = 0.0f;
+    g.row[1].x = pos.x; g.row[1].y = pos.y; g.row[1].z = pos.z; g.row[1].w = 0.0f;
+    g.row[2].x = m0->x; g.row[2].y = m0->y; g.row[2].z = m0->z; g.row[2].w = 0.0f;
+    g.row[3].x = m1->x; g.row[3].y = m1->y; g.row[3].z = m1->z; g.row[3].w = 0.0f;
+    g = HermiteBasis(&g, &g_hermiteK);
+    float t2 = t * t;
+    float v[4];
+    v[0] = t2 * t;
+    v[1] = t2;
+    v[2] = t;
+    v[3] = 1.0f;
+    CVec4 r = TransformVec4(&g, v);
+    CVec4 o;
+    o.x = r.x;
+    o.y = r.y;
+    o.z = r.z;
+    o.w = v[3];
+    return o;
+}
+#endif
+
+struct CRoadDist { float m_cum; float m_pad; };         // cumulative length at the end of each node
+struct CRoadTrackView
+{
+    void           *m_points;           // +0x00
+    CRoadDist      *m_dist;             // +0x04
+    CRoadNode      *m_nodes;            // +0x08
+    unsigned short  m_count;            // +0x0C
+    bool            m_loops;            // +0x0E
+};
+#define TRK(seg) ((CRoadTrackView *)(seg)->m_track)
+// FUNCTION: 0x001634a0 (NONMATCHING: same loop/blocks but dist arrives in XMM1 (game XMM0) so every float register is shifted, the game reloads road->m_track at each use (ours shares it) and keeps the road id in SI/DX 16-bit; tried: cached track pointer, per-use (*road)->m_track macro, seg local)
+// Walks `dist` metres along a lane of the road graph from position *frac (0..1) of segment *idx of
+// *road: whole segments are consumed (stepping to the next node, wrapping a looped track or crossing
+// onto the neighbouring road through the node's link for `lane`), the remainder moves *frac on.
+void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int lane)
+{
+    CONV_STACK(frac); CONV_STACK(road); CONV_STACK(idx);
+    while (dist > 0.0f) {
+        CRoadSeg *seg = *road;
+        unsigned short i = *idx;
+        float len;
+        if (i == 0)
+            len = TRK(seg)->m_dist[0].m_cum;
+        else
+            len = TRK(seg)->m_dist[i].m_cum - TRK(seg)->m_dist[i - 1].m_cum;
+        float rem = (1.0f - *frac) * len;
+        if (dist > rem) {
+            if (i < TRK(seg)->m_count - 1) {
+                i++;
+            } else if (TRK(seg)->m_loops) {
+                i = 0;
+            } else {
+                CRoadNode *n = &TRK(seg)->m_nodes[i];
+                seg = &g_roadSegs[n->m_seg[lane]];
+                i = n->m_next[lane];
+            }
+            *road = seg;
+            dist -= rem;
+            *idx = i;
+            *frac = 0.0f;
+        } else {
+            *frac += dist / len;
+            return;
+        }
+    }
 }
 
 // FUNCTION: 0x00163c90

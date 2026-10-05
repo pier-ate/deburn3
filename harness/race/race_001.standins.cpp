@@ -183,7 +183,7 @@ static void (__fastcall *volatile g_fsinkFS)(int, int) = FSinkFS;
 struct CFlowShotCtl;
 void __fastcall FlowShotSetup(int one, const CVec4 *pos, float fov, CMatrix *out, int six, CFlowEntry *e,
                               float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
-                              int x74, int idx, bool one1, int one2)
+                              int x74, int idx, bool one1, bool one2)
 {
     ALIGN_NEED();
     CONV_STACK(out); CONV_STACK(six); CONV_STACK(e); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
