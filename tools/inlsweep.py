@@ -1,4 +1,6 @@
-"""Sweep the LTCG inliner budget (`/d2:-inlT<n>`) for one function's TU (esc9).
+"""(esc27: prefer `// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"`, the game's own thresholds; ltcg-matching.md
+"Inliner thresholds". This sweep only moves -inlT.)
+Sweep the LTCG inliner budget (`/d2:-inlT<n>`) for one function's TU (esc9).
 
 usage: python tools/inlsweep.py 0x<va> [--t def,80,70,65,60,55,50]
 

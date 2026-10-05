@@ -45,7 +45,7 @@ void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int
     g_ssSink[12] = p - q;
 }
 // 0xD1660 C_vt_003AB538::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
-int C_vt_003AB538::Func_D1660(int a, int b)
+int C_vt_003AB538::Func_D1660(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);

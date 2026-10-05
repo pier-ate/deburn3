@@ -94,7 +94,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 unsigned short *g_feTextHeap;
 COnlinePlayerInput g_onlinePlayers[8];
 // 0xD1660 C_vt_003AB538::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
-int C_vt_003AB538::Func_D1660(int a, int b)
+int C_vt_003AB538::Func_D1660(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
