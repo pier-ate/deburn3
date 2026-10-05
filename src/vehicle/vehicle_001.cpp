@@ -14,6 +14,7 @@
 #include "ai/aidriver.h"
 #include "audio/sound3d.h"
 #include "ai/aituning.h"
+#include "vehicle/vehiclemodel.h"
 #include "core/random.h"
 #include "core/conv.h"
 #include "fx/fxtypes.h"
@@ -571,6 +572,150 @@ struct CFollowState
     float        m_1560[2];             // +0x1560
     CRacer      *m_1568;                // +0x1568
 };
+
+// What 0x105BD0 reads and writes of the car (this) and of the driver object at +0x1568.
+struct CNearCarView
+{
+    char         pad0000[0x216];
+    signed char  m_216;                 // +0x216 section index of the slot car being followed (0xFF = none)
+    char         pad217[0x1534 - 0x217];
+    float        m_1534;                // +0x1534
+    char         pad1538[0x1550 - 0x1538];
+    bool         m_1550;                // +0x1550
+    char         pad1551[2];
+    bool         m_1553;                // +0x1553
+    char         pad1554[4];
+    int          m_1558;                // +0x1558
+    float        m_155C;                // +0x155C
+    float        m_1560[2];             // +0x1560 squared distance of each local racer
+    struct CNearDriverView *m_1568;     // +0x1568
+};
+struct CNearDriverView
+{
+    char         pad0000[0x1688];
+    bool         m_1688;                // +0x1688
+    char         pad1689[0x1920 - 0x1689];
+    int          m_1920;                // +0x1920
+    char         pad1924[0x19BC - 0x1924];
+    signed char  m_19BC;                // +0x19BC
+    char         pad19BD[0x1B93 - 0x19BD];
+    bool         m_1B93;                // +0x1B93
+    char         pad1B94[0x2100 - 0x1B94];
+    float        m_2100;                // +0x2100
+    char         pad2104[0x2198 - 0x2104];
+    bool         m_2198;                // +0x2198
+    char         pad2199[0x245D - 0x2199];
+    bool         m_245D;                // +0x245D
+    char         pad245E[0x27D9 - 0x245E];
+    bool         m_27D9;                // +0x27D9
+};
+struct CNearSlotCarView { char pad0000[0x4ACC]; int m_4ACC; };      // +0x4ACC section of the slot car
+// 0x105FC0's result record (the stack block it fills).
+struct CNearResult { float a; float b; bool x; bool y; bool z; };
+
+// 0x00105FC0 (not decompiled; stack: car, result; racer in EAX, distance in XMM1, ret 8).
+void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best);
+
+// Picks the local racer nearest to the followed car (and its section), then derives the follow/blend flags and the
+// 0x1534 ramp from 0x105FC0's result.
+// The nearest local racer (squared distance into m_1560 per racer) that is inside a world stream.
+static __forceinline CRacer *NearestRacer(CPlayerCar *car, CNearCarView *s, float *bestOut)
+{
+    float best = FLT_MAX;
+    CRacer *nearest = 0;
+    s->m_1558 = 0;
+    s->m_155C = 1.0f;
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        const CVec4 &pos = car->m_matrix->row[3];
+        CVec4 p;
+        p = ((C_vt_003B11A0 *)&g_raceState.racerPool[i])->Slot5();
+        CVec4 d = Vec4Sub(p, pos);
+        float d2 = LengthSq(d);
+        s->m_1560[i] = d2;
+        if (WorldSectionAt(&g_worldStreams[i], &car->m_matrix->row[3]) != -1 && best > d2) {
+            nearest = &g_raceState.racerPool[i];
+            best = d2;
+        }
+    }
+    *bestOut = best;
+    return nearest;
+}
+// FUNCTION: 0x00105bd0 (NONMATCHING structure, both duplicated racer loops, pooled constants and the 0x105FC0 call shape match; differs in register allocation: the game keeps the racer pointer in EDI, the stream pointer in a stack slot and holds m_matrix in EBX across the Slot5 vcall (ours reloads it after the call and walks four induction variables), loads m_1920 first and stores best/out zeros in a different order, and reads the slot car's section as a dword; tried: single loop, helper-inlined loop in both arms, cached position reference, int section local; permuter candidate)
+void CPlayerCar::Func_105BD0()
+{
+    CNearCarView *s = (CNearCarView *)this;
+    float best = FLT_MAX;
+    CNearResult out;
+    out.a = 0.0f;
+    out.b = 0.0f;
+    CRacer *nearest = 0;
+    out.x = false;
+    out.y = false;
+    out.z = false;
+    float a, b;
+    bool x, z;
+    bool found = false;
+    if (s->m_1568->m_1920 == 0) {
+        if (s->m_1568->m_27D9)
+            nearest = NearestRacer(this, s, &best);
+        else
+            found = true;
+    } else {
+        nearest = NearestRacer(this, s, &best);
+    }
+    if (found) {
+        out.y = true;
+        x = true;
+        z = true;
+        a = 1.0f;
+        b = 1.0f;
+    } else {
+        if (nearest) {
+            CNearDriverView *r = (CNearDriverView *)nearest;
+            CNearSlotCarView *car = (CNearSlotCarView *)g_slotCars[r->m_19BC].car;
+            int sec = car->m_4ACC;
+            m_217 = (signed char)sec;
+            s->m_216 = (signed char)WorldSectionAt(&g_worldStreams[(signed char)sec], &m_matrix->row[3]);
+        } else {
+            s->m_216 = (signed char)0xFF;
+        }
+        Func_105FC0(this, &out, nearest, best);
+        a = out.a;
+        b = out.b;
+        x = out.x;
+        z = out.z;
+    }
+    CNearDriverView *d = s->m_1568;
+    if (d->m_1688)
+        z = true;
+    else if (d->m_245D || !d->m_1B93)
+        z = false;
+    d->m_245D = false;
+    d = s->m_1568;
+    if (x) {
+        d->m_2100 = 1.0f - a;
+        s->m_1568->m_2198 = a != 1.0f;
+        s->m_1534 = b * 0.97f + 0.03f;
+    } else {
+        d->m_2100 = 0.0f;
+        s->m_1568->m_2198 = true;
+        s->m_1534 = 0.03f;
+    }
+    if (s->m_1568->m_1688)
+        s->m_1534 = 0.03f;
+    if (!out.y)
+        m_flags1353 |= 2;
+    if (s->m_1553 && x)
+        s->m_1553 = false;
+    else if (!z)
+        m_flags1353 |= 0x18;
+    if (s->m_1550 != x) {
+        if (x)
+            Func_106290();
+        else
+            Func_106150();
+    }
+}
 
 // FUNCTION: 0x00106370 (NONMATCHING only register roles: the game keeps the racer record in ECX and the zero constant in EAX, ours swaps them (racer EAX, zero ECX) and IsAhead's two args follow; tried: null-default local, slot local, hoisted +27D0 read, store order, int zero for the flag, progress local; permuter candidate)
 void CPlayerCar::Func_106370()

@@ -4576,3 +4576,7 @@ address,name,kind,convention,confidence,source,notes
 0x00571610,g_fe571610,data,float 656.0,low,p288_fron,TU-local dynamic float of C_vt_003AB4D0
 0x00571778,g_fe571778,data,float 400.0,low,p288_fron,TU-local dynamic float of C_vt_003AB4D0
 0x004A1D64,g_fe4A1D64,data,float,low,p288_fron,float next to g_fe4A1D68
+0x00105FC0,Func_105FC0,function,custom-eax-xmm1-stdcall2,low,p289_vehi,racer in EAX; distance XMM1; stack car and CNearResult out; ret 8
+0x0018CBC0,Func_18CBC0,function,custom-eax,medium,p289_vehi,copies g_streamIndex tables into a locked arena block (bump allocator); false only if the lock fails
+0x003FA4D4,g_lockOwner2,data,,medium,p289_vehi,CLock (size word at +8) used when g_localOwnerId==2
+0x003FA014,g_lockOther,data,,medium,p289_vehi,CLock used otherwise

@@ -28,6 +28,11 @@
 #include "game/raceobj.h"
 #include "world/worldenv.h"
 #include <stddef.h>
+#include <string.h>
+#include "game/locks.h"
+#include "app/feloadtask.h"
+#include "app/racetask.h"
+#include "cg1/audioengine.h"
 
 extern const int g_vehicleCategory[0x43];                   // 0x0039FEA8 (frontend/online/screens_C_vt_003ABECC.h)
 
@@ -355,6 +360,136 @@ void SetModelOut(C_vt_003B1204 *self, bool on)
     car = ((CModelCarView *)self)->m_car;
     if (car->m_1524 == 4)
         car->m_1524 = 0;
+}
+
+// Carves the world-stream copy out of a locked block with a bump allocator (limit/cursor/alignment in a local
+// CFeStreamBuffer-shaped record): the matrix table, the byte table, the per-section pointer tables and the
+// run-length entry lists copied from g_streamIndex. Returns false only when the lock can't be taken.
+struct SStreamArena
+{
+    char     used;                      // +0x00 set by the first request (CFeStreamBuffer's flag byte)
+    char     pad01[3];
+    void    *buf;                       // +0x04
+    unsigned base;                      // +0x08
+    unsigned end;                       // +0x0C
+    unsigned cur;                       // +0x10 the cursor moves even when the request fails
+    unsigned align;                     // +0x14 alignment of the last request
+    unsigned result;                    // +0x18 the last result (0 = no room)
+
+    void *Alloc(unsigned size, unsigned al)
+    {
+        used = 1;
+        align = al;
+        unsigned p = (cur + al - 1) & ~(al - 1);
+        cur = p + size;
+        if (cur > end)
+            p = 0;
+        result = p;
+        return (void *)p;
+    }
+    void Release() { ((CFeStreamBuffer *)this)->Release(); }
+};
+struct SStreamRun { unsigned short value; unsigned char index; unsigned char zero; };
+struct SStreamCopy
+{
+    unsigned     base;                  // +0x00 the locked block's address (TryAcquire's value)
+    CMatrix     *matrices;              // +0x04
+    unsigned char *bytes;               // +0x08
+    int          m_0c;                  // +0x0C
+    unsigned short m_10;                // +0x10
+    unsigned char  m_12;                // +0x12
+    char         pad13;
+    unsigned char **counts;             // +0x14 [section] -> byte table
+    SStreamRun ****lists;             // +0x18 [section] -> [byte] -> entries
+    int          m_1c[0x20];            // +0x1C
+};
+struct SStreamIndexView
+{
+    char            pad00[0x36];
+    unsigned char   m_36;               // +0x36
+    char            pad37[0x40 - 0x37];
+    unsigned short  m_40;               // +0x40
+    char            pad42[2];
+    unsigned char  *m_44;               // +0x44
+    CMatrix        *m_48;               // +0x48
+    unsigned char **m_4c;               // +0x4C
+    SStreamRun ***m_50;               // +0x50
+    short           m_54;               // +0x54
+};
+extern CFeStreamBuffer *g_memHookOwner;    // 0x004A1ED8
+extern CLock g_lockOwner2;              // 0x003FA4D4 (its +8 word is the block size)
+extern CLock g_lockOther;               // 0x003FA014
+// FUNCTION: 0x0018cbc0 (NONMATCHING structure decoded (lock, matrix/byte/section tables, run lists, guard release) but the arena's flag/base/end/cursor/align/result stay in memory at [esp+0x24..0x3c] in the game (all escape through the inlined guard) while ours promotes them to registers; the game frame is `and esp,-16` (alignment mode, harness has none) and its two failure exits call Release twice; the cmovne size select does reproduce; tried: free helper with cursor args, arena struct with an inline Alloc method)
+bool Func_18CBC0(SStreamCopy *self)
+{
+    SStreamArena a;
+    a.used = 0;
+    a.buf = 0;
+    a.align = 4;
+    if (self->base == 0) {
+        CLock *lock = (g_localOwnerId == 2) ? &g_lockOwner2 : &g_lockOther;
+        self->base = lock->TryAcquire(g_localOwnerId);
+        if (self->base == 0) {
+            a.Release();
+            return false;
+        }
+    }
+    SStreamIndexView *idx = (SStreamIndexView *)g_streamIndex;
+    a.base = self->base;
+    a.end = self->base + (g_localOwnerId == 2 ? g_lockOwner2.pad : g_lockOther.pad);
+    a.cur = self->base;
+    int count = idx->m_40;
+    int nbytes = idx->m_36;
+    self->matrices = (CMatrix *)a.Alloc(count * 0x40, 0x10);
+    if (!self->matrices) { a.Release(); a.Release(); return true; }
+    for (int i = 0; i < count; i++)
+        self->matrices[i] = idx->m_48[i];
+    self->bytes = (unsigned char *)a.Alloc(nbytes, 1);
+    if (!self->bytes) { a.Release(); a.Release(); return true; }
+    for (int i = 0; i < nbytes; i++)
+        self->bytes[i] = idx->m_44[i];
+    self->counts = (unsigned char **)a.Alloc(idx->m_54 * 4, 4);
+    if (self->counts) {
+        for (int j = 0; j < idx->m_54; j++) {
+            self->counts[j] = (unsigned char *)a.Alloc(nbytes, 1);
+            if (!self->counts[j])
+                goto done;
+        }
+        for (int j = 0; j < idx->m_54; j++)
+            for (int i = 0; i < nbytes; i++)
+                self->counts[j][i] = idx->m_4c[j][i];
+        self->lists = (SStreamRun ****)a.Alloc(idx->m_54 * 4, 4);
+        if (self->lists) {
+            for (int j = 0; j < idx->m_54; j++) {
+                self->lists[j] = (SStreamRun ***)a.Alloc(nbytes * 4, 0x10);
+                if (!self->lists[j])
+                    goto done;
+                for (int i = 0; i < nbytes; i++) {
+                    self->lists[j][i] = (SStreamRun **)a.Alloc(self->counts[j][i] * 4, 2);
+                    if (!self->lists[j][i])
+                        goto done;
+                }
+            }
+            for (int j = 0; j < idx->m_54; j++)
+                for (int i = 0; i < nbytes; i++)
+                    for (int k = 0; k < self->counts[j][i]; k++) {
+                        SStreamRun *e = &((SStreamRun *)self->lists[j][i])[k];
+                        e->value = ((SStreamRun *)idx->m_50[j][i])[k].value;
+                        e->index = (unsigned char)i;
+                        e->zero = 0;
+                    }
+            self->m_10 = (unsigned short)count;
+            self->m_12 = (unsigned char)nbytes;
+            self->m_0c = 0;
+            memset(self->m_1c, 0, sizeof(self->m_1c));
+        }
+    }
+done:
+    if ((CFeStreamBuffer *)&a == g_memHookOwner) {
+        *GetOnlineMemHooks() = g_defaultMemHooks;
+        g_memHookOwner = 0;
+    }
+    return true;
 }
 
 // FUNCTION: 0x0018d020 (NONMATCHING the compiler hoists `mov edx,1` to the top instead of loading it before the +0x19AA store; all stores otherwise identical; tried: 394-before-390 split stores, 8 orderings of the trailing five stores, bool/int/named-one constants)

@@ -344,6 +344,86 @@ struct CVehicleTensor
     CMat3 *m_basis;                     // +0x204
 };
 
+// What 0x10A490 reads of the first car (ESI): the half-extent pairs at +0x1D0/+0x1E0 (the inertia box), the world-space
+// inverse inertia rows at +0x40, the mass at +0x1F0 and the body matrix at +0x204; of the second (EDI) a point and the mass.
+struct CHitBoxCar
+{
+    char     pad00[0x40];
+    CMat3    m_invInertia;              // +0x40
+    char     pad70[0x1D0 - 0x70];
+    float    m_1d0, m_1d4, m_1d8;       // +0x1D0 positive half extents
+    char     pad1DC[0x1E0 - 0x1DC];
+    float    m_1e0, m_1e4, m_1e8;       // +0x1E0 negative half extents
+    char     pad1EC[0x1F0 - 0x1EC];
+    float    m_mass;                    // +0x1F0
+    char     pad1F4[0x204 - 0x1F4];
+    CMatrix *m_matrix;                  // +0x204
+};
+struct CHitMassCar
+{
+    char     pad00[0xA0];
+    CVec4    m_a0;                      // +0xA0
+    char     padB0[0x168 - 0xB0];
+    float    m_mass;                    // +0x168
+};
+struct CHitCar;
+
+// (M (r x n)) x r.
+static __forceinline CVec4 HitAngular(const CMat3 &m, const CVec4 &r, const CVec4 &n)
+{
+    CVec4 rxn = Vec4Cross(r, n);
+    float x = rxn.x, y = rxn.y, z = rxn.z;
+    __m128 pz = _mm_mul_ps(m.row[2].v, _mm_load1_ps(&z));
+    __m128 py = _mm_mul_ps(m.row[1].v, _mm_load1_ps(&y));
+    __m128 px = _mm_mul_ps(m.row[0].v, _mm_load1_ps(&x));
+    CVec4 w;
+    w.v = _mm_add_ps(_mm_add_ps(px, py), pz);
+    return Vec4Cross(w, r);
+}
+
+// FUNCTION: 0x0010a490 (NONMATCHING body is the 0x10F8D0 formula plus the inline R*D*R^T and its structure/ops match the game; differs: the two out-of-line Mat3Mul calls use the build's own NONMATCHING 0x109040 convention (game: ret slot EAX, a=EDX, b pushed; ours ECX/pushed slot), the game keeps the zero constant in XMM1 (ours XMM7) with the MaxF temporaries in other slots (x/y/z at esp+0xc/0x18/0x14) and frame 0xEC vs 0xFC; tried: x2/y2/z2 locals vs inline squares; permuter candidate)
+// The two-body impulse of 0x10F8D0 with the second body's inverse inertia built here from its box extents
+// (R * diag * R^T, mass of the first car) instead of read: returns j and writes n * -|j| to force. The game passes the
+// restitution in the `stamp` slot (a float's bits).
+float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force)
+{
+    CHitBoxCar *a = (CHitBoxCar *)carA;
+    CHitMassCar *b = (CHitMassCar *)carB;
+    float e = *(float *)&stamp;
+    float x = MaxF(a->m_1d0, 0.0f - a->m_1e0);
+    float y = MaxF(a->m_1d4, 0.0f - a->m_1e4);
+    float z = MaxF(a->m_1d8, 0.0f - a->m_1e8);
+    CMat3 d;
+    d.row[0].x = 1.0f / ((y * y + z * z) * b->m_mass * 0.5f);
+    d.row[0].y = 0.0f;
+    d.row[0].z = 0.0f;
+    d.row[1].x = 0.0f;
+    d.row[1].y = 1.0f / ((x * x + z * z) * b->m_mass * 0.5f);
+    d.row[1].z = 0.0f;
+    d.row[2].x = 0.0f;
+    d.row[2].y = 0.0f;
+    d.row[2].z = 1.0f / ((x * x + y * y) * b->m_mass * 0.5f);
+    CMat3 r;
+    r = *(CMat3 *)a->m_matrix;
+    CMat3 rt;
+    rt = r;
+    Mat3Transpose(&rt);
+    d = Mat3Mul(d, rt);
+    d = Mat3Mul(r, d);
+    float vn = normal->Dot(*vel);
+    CVec4 ra = Vec4Sub(*point, a->m_matrix->row[3]);
+    CVec4 rb = Vec4Sub(*point, b->m_a0);
+    CVec4 ca = HitAngular(a->m_invInertia, ra, *normal);
+    CVec4 cb = HitAngular(d, rb, *normal);
+    CVec4 sum = Vec4Add(ca, cb);
+    float denom = 1.0f / a->m_mass + 1.0f / b->m_mass + sum.Dot(*normal);
+    float num = (e + 1.0f) * vn;
+    float j = (0.0f - num) / denom;
+    float mag = -Abs(j);
+    force->v = _mm_mul_ps(normal->v, _mm_load1_ps(&mag));
+    return j;
+}
+
 // FUNCTION: 0x00109190 (NONMATCHING the b store (+0x24) is scheduled after the c store instead of before the +0x30/+0x34 zeros, the original re-leas the rt address after the Mat3Transpose call (real callee keeps EAX) and shares one Mat3Mul result slot (0x74) for both products; same sibling as 0x121EB0; tried: memory-order stores, zeros-first, b-first, construct order, row reference)
 void CVehicle::Func_109190(float a, float b, float c)
 {

@@ -112,15 +112,6 @@ float g_5A3A20;                         // 0x005A3A20 (.data, 0.0)
 CAITuning g_aiTuning;                   // 0x0047A140
 
 static CVec4 *volatile g_clobv4;
-// 0x105BD0: this=ESI (callee-saved, used after an opaque call), aligned frame.
-void CPlayerCar::Func_105BD0()
-{
-    CVec4 loc = *(const CVec4 *)this;
-    g_clobv4 = &loc;
-    g_clob(1);
-    g_s += *(int *)this;
-    g_s += ((int *)this)[1];
-}
 // 0x11BE50: this=ECX, one stack argument, ret 4.
 void CPlayerCar::Func_11BE50(int arg)
 {

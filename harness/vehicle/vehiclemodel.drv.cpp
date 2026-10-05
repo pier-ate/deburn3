@@ -289,3 +289,11 @@ extern "C" __declspec(dllexport) void HarnessEntryDraw(CModelDrawView *m)
 // 0x18D790 keeps this=ECX in the game (its other caller, 0x170820 in the AI driver, is outside this TU).
 typedef void (CModelSlot1::*PFN_18D790)();
 PIN_METHOD(CModelSlot1, Func_18D790, PFN_18D790);
+
+// 0x18CBC0: lea eax,[ebp+0x128c74]; call (this-like block in EAX); result tested (test al,al).
+struct SStreamCopy;
+bool Func_18CBC0(SStreamCopy *self);
+extern "C" __declspec(dllexport) void HarnessEntryArena(SStreamCopy *self)
+{
+    g_sink = Func_18CBC0(self);
+}
