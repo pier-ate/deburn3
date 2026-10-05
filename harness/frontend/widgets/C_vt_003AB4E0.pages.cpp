@@ -64,16 +64,6 @@ int CIdList::CountOfClass(int cls)
     return g_sinkP[12];
 }
 
-// 0xBCF50 (p203_fe): the widget on the stack (ret 4); an ebp frame with CVec2 locals (8-aligned).
-#include "common/align.h"
-void __stdcall Func_BCF50(C_vt_003AB4E0 *w)
-{
-    ALIGN_NEED();
-    CONV_STACK(w);
-    g_sinkP[3] = (int)w;
-    g_clobP();
-}
-
 // 0xBD180 (p203_fe): this=EBX (kept), a=EAX, three stack args (ret 0xC).
 void C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, int c)
 {

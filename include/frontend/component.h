@@ -12,7 +12,7 @@ public:
     virtual void ClearFlag();                   // 0x1C8730: flag = 0
     virtual void Slot2();                       // 0x1C8770
     virtual void Slot3();                       // 0x1C8810
-    virtual void Slot4();                       // 0x1C8740
+    virtual void Slot4(float dt);               // 0x1C8740 (this=ECX, dt on the stack, ret 4)
     virtual void SetItems(void *items, int count);  // 0x1C8850
 
 private:

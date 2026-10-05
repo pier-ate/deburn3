@@ -14,6 +14,7 @@
 #include "cg1/unicode.h"
 #include "cg1/buddyclient.h"
 #include "frontend/online/onlinefe.h"
+#include "frontend/online/screens_C_vt_003ABE14.h"     // OnlineShowPrompt
 
 // The fields OnlineFriendsActivate fills (COnlineScreen3AC0F0 keeps them as padding).
 struct CFriendsScreenView
@@ -192,6 +193,37 @@ void PromptCallbackB(char flag, void *user)
     } else {
         g_widgetMgr.m_w0E70.Func_CCC90();
         FeSetPrompt(2, g_textBank->strings[0x46], 0, false);
+    }
+}
+
+// FUNCTION: 0x000add60 ?Func_ADD60@COnlineScreen3AC0F0@@
+// State 3 resume with the entered text: sends it to the buddy being looked at and waits on the
+// result prompt (state 4); an empty text rebuilds the menu.
+void COnlineScreen3AC0F0::Func_ADD60()
+{
+    if (m_state == STATE_3) {
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+        if (WStrLen(name) > 0) {
+            char text[200];
+            UnicodeToUtf8(name, text, 200);
+            m_state = STATE_4;
+            g_buddyClient.m_110Done = OnlineShowPrompt;
+            g_buddyClient.m_110User = this;
+            int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, m_name, text,
+                                                             BuddyErrorCallback, &g_buddyClient));
+            if (error == 0) {
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
+            } else {
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
+            }
+        } else {
+            BuildMenu();
+        }
     }
 }
 

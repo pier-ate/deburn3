@@ -17,6 +17,8 @@
 #include "core/valuedb.h"
 #include "audio/sfxplayer.h"
 #include "cg1/cgsid.h"
+#include "cg1/viewcamera.h"
+#include "audio/soundmgr.h"       // g_audio4AE1FC
 #include <stdio.h>
 
 // FUNCTION: 0x000bfae0 ?AtanDeg@@YAMM@Z
@@ -140,6 +142,41 @@ void C_vt_003AB4E8::UnregisterValues(int slot)
     UnregisterValue(&m_phys[slot][1]);
 }
 
+// The turntable's axis and up vector (0.0, 1.0, 0.0, 0.0).
+extern CVec4 g_fe_406B70;               // 0x00406B70
+extern CViewCamera g_viewCamera;        // 0x004D6200
+extern float g_invViewWidth;            // 0x004D6290
+
+// FUNCTION: 0x000c07e0 (NONMATCHING two scheduling diffs: after CamLookAt the game reads rows 1,0 into xmm1,xmm0 (ours xmm0,xmm1; the -1.0 constant then lands in xmm1 vs xmm0) and loads &g_viewCamera/g_audio4AE1FC before the vptr (ours vptr first); rest incl. Rotation/GetQuat/CamLookAt conventions match with driver /d2:-inlT40; tried: inline_depth(0)+intrinsics, ref vs assign, comp/cam locals, step local)
+// Turntable camera of the showroom (this=ESI, dt = float bits on the stack): spins the car
+// around the vertical axis, aims the view at the car and updates the shared view camera.
+void C_vt_003AB4E8::Func_C07E0(int dt)
+{
+    float ft = *(float *)&dt;
+    ((CViewTarget *)&m_component)->m_fov = 45.0f / m_8c;
+    m_88 = ft * 20.0f + m_88;
+    if (m_88 > 360.0f)
+        m_88 = m_88 - 360.0f;
+    CMatrix m;
+    m = CMatrix::Rotation(g_fe_406B70, m_88);
+    m.row[3] = m.row[2] * -m_84;
+    m.row[3].y = m_80;
+    m = CamLookAt(&m, (const CVec4 *)m_70, &g_fe_406B70);
+    if (m_90) {
+        float k = -1.0f;
+        m.row[3] -= m.row[0] * k;
+    }
+    ((CViewTarget *)&m_component)->m_placement.FromMatrix(m);
+    C_vt_003A9AEC *comp = &m_component;
+    g_viewCamera.m_target = (CViewTarget *)comp;
+    CViewCamera *cam = &g_viewCamera;
+    *(CViewCamera **)((char *)comp + 0x40) = cam;
+    float step = g_audio4AE1FC;
+    comp->Slot4(step);
+    cam->Update();
+    g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
+}
+
 // FUNCTION: 0x000c1270
 void C_vt_003AB4E8::StartFlash(float length)
 {
@@ -171,6 +208,52 @@ void C_vt_003AB4E8::UpdateFlash(float dt)
         colour.w = f * 0.8f;
         m_flash->colour = colour;
     }
+}
+
+// FUNCTION: 0x000c1350
+// Per-frame fade of the image sprite (this=ESI, dt = float bits on the stack): state 0 = fully
+// shown, 1 = fading out, 2 = hidden (voice stopped), 3 = fading in; then steps the sprite's
+// texture through m_d0 on a timer and writes the fade level into its alpha.
+void C_vt_003AB4E8::Func_C1350(int dt)
+{
+    float ft = *(float *)&dt;
+    switch (m_a8) {
+    case 0:
+        m_c0 = 1.0f;
+        break;
+    case 1:
+        m_c0 = m_c0 - ft * 5.0f;
+        if (m_c0 <= 0.0f) {
+            m_a8 = 2;
+            m_c0 = 0.0f;
+        }
+        break;
+    case 2:
+        m_c0 = 0.0f;
+        g_sfx.StopVoice();
+        break;
+    case 3:
+        m_c0 = ft * 5.0f + m_c0;
+        if (m_c0 >= 1.0f) {
+            m_a8 = 0;
+            m_c0 = 1.0f;
+        }
+        break;
+    }
+    if (m_b4 > m_c8) {
+        int tex = m_d0[m_cc];
+        if (tex != 0) {
+            int *s = (int *)((char *)m_fade + 0x20);
+            s[4] = tex;
+            s[5] = 0;
+            int next = (m_cc + 1) % 5;
+            m_c8 = m_b4 + 0.05f;
+            m_cc = next;
+        }
+    }
+    CVec4 colour = *(const CVec4 *)g_feCameraTarget;
+    colour.w = m_c0;
+    m_fade->colour = colour;
 }
 
 // FUNCTION: 0x000c14d0

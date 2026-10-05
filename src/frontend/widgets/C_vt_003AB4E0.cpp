@@ -19,6 +19,13 @@
 extern const int g_carTextIds[];        // 0x0039FFB8 (.rdata: text id per car)
 extern float g_fe_570014;               // 0x00570014 (text height)
 extern float g_fe_57005C;
+extern float g_fe_56FFC4;               // 0x0056FFC4 (arrow / caption x)
+extern float g_fe_57004C;               // 0x0057004C (arrow y)
+extern CVec2 g_fe_406938;               // 0x00406938 (12, 24: arrow size)
+extern CVec2 g_fe_406940;               // 0x00406940 (0.3125, 0)
+extern CVec2 g_fe_406948;               // 0x00406948 (0.5, 0)
+extern CVec2 g_fe_406950;               // 0x00406950 (0.3125, 0.65625)
+extern CVec2 g_fe_406958;               // 0x00406958 (0.5, 0.65625)
 extern float g_fe_56FFD8;               // 0x0056FFD8 (runtime-initialised: row step, mode 0)
 extern float g_fe_56FFCC;               // 0x0056FFCC (runtime-initialised: slide distance, other modes)               // 0x0057005C (text x)
 
@@ -79,6 +86,36 @@ int FeLobbyPageTextId(int page)
     case 4: return 0xBDE;
     case 6: return 0xBDF;
     default: return 0xBE0;
+    }
+}
+
+// FUNCTION: 0x000bcf50 (NONMATCHING convention/frame/locals/loads right; only schedule differs: orig loads xmm 0.5/1.0/g_fe_56FFC4 then pushes args interleaved with the local stores (stores after the lea), ours stores earlier and pushes colour later; tried: separate/shared CVec2 locals, field-wise vs ctor, store orders, 56FFC4 un-escaped)
+// Lays out the page caption and the two arrows beside it (only in the paged mode).
+void __stdcall Func_BCF50(C_vt_003AB4E0 *w)
+{
+    CONV_STACK(w);
+    if (w->m_mode == 9) {
+        int textId = FeLobbyPageTextId(w->m_page);
+        const UTF16 *text = g_textBank->strings[textId];
+        CTexture *tex = g_feTextures->Find("CarArrow");
+        {
+            CVec2 pivot(1.0f, 0.5f);
+            CVec2 pos(g_fe_56FFC4, g_fe_57004C);
+            w->Raw<CFeSprite *>(0x22C)->SetImage(&pos, &pivot, &g_fe_406938, (const CVec4 *)g_feCameraTarget,
+                                                 tex, &g_fe_406948, &g_fe_406950, 0);
+        }
+        {
+            CVec2 pos(g_fe_56FFC4 - (g_fe_406938.x + 8.0f), 76.0f);
+            CVec2 pivot(1.0f, 0.0f);
+            w->Raw<CFeSprite *>(0x218)->SetText(&pos, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f,
+                                                0x21, FLT_MAX, &pivot, text);
+        }
+        {
+            CVec2 pivot(1.0f, 0.5f);
+            CVec2 pos(w->Raw<CFeSprite *>(0x218)->pos.x - 8.0f, g_fe_57004C);
+            w->Raw<CFeSprite *>(0x228)->SetImage(&pos, &pivot, &g_fe_406938, (const CVec4 *)g_feCameraTarget,
+                                                 tex, &g_fe_406940, &g_fe_406958, 0);
+        }
     }
 }
 

@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/widgets/carstats.cpp.
+// HARNESS-LINK: /d2:-inlT40
 #define FE_FEFREE
 #include "frontend/widgetmgr.h"
 #include "frontend/feicons.h"
@@ -8,6 +9,7 @@
 #include "audio/sfxplayer.h"
 #include "core/matrix.h"
 #include "camera/C_vt_003A93BC.h"
+#include "cg1/viewcamera.h"
 #include "frontend/widgets/widget_standins.h"
 
 CValueDB *g_valueDB;
@@ -35,6 +37,35 @@ CFeShowCar g_feShowCars[5];
 void *volatile g_escape4E8[] = { g_feShowCars, &g_feHeapLayers, &g_feNextLayer, &g_feWidgets };
 CSfxPlayer g_sfx;
 void *volatile g_escapeSfx = &g_sfx;
+char g_feCameraTarget[16];
+CVec4 g_fe_406B70;
+CViewCamera g_viewCamera;
+float g_invViewWidth;
+float g_audio4AE1FC;
+void *volatile g_escapeView[] = { &g_fe_406B70, &g_viewCamera, &g_invViewWidth, &g_audio4AE1FC };
+// 0x1C8A60 CViewCamera::Update (this=EDI, kept), calls out.
+void CViewCamera::Update()
+{
+    for (int i = 0; i < g_feSink[4]; i++) {
+        g_feClob();
+        g_feSink[5 + i] = (int)m_target;
+    }
+    m_viewWindow.x = m_invWindow.x;
+}
+void *volatile g_escapeCam = g_feCameraTarget;
+// 0x142160 CSfxPlayer::StopVoice (this=EDI): the real body (src/audio/audio_010.cpp).
+void CSfxPlayer::StopVoice()
+{
+    CSfxVoice *voice = m_voice;
+    if (voice) {
+        RwSoundStop(voice->sound, 0);
+        RwSoundSetCallback(voice->sound, 0);
+        voice->active = false;
+        voice->level = 0.0f;
+        voice->flags &= 1;
+        m_voice = 0;
+    }
+}
 extern "C" void RwSoundStop(RwSound *sound, int flags) { g_feSink[0] = flags; g_feClob(); }
 extern "C" void RwSoundSetCallback(RwSound *sound, void *cb) { g_feSink[1] = (int)cb; g_feClob(); g_feSink[2] = 2; }
 PIN_FUNC(RwSoundStop);
@@ -58,27 +89,11 @@ void C_vt_003AB4E8::Func_C0960(int dt)
     g_feSink[15] = m_layer;
     g_feSink[15] = m_active;
 }
-void C_vt_003AB4E8::Func_C07E0(int dt)
-{
-    CONV_STACK(dt);
-    g_feSink[14] = dt + 1;
-    g_feClob();
-    g_feSink[15] = m_layer + 1;
-    g_feSink[15] = m_active + 1;
-}
-void C_vt_003AB4E8::Func_C1350(int dt)
-{
-    CONV_STACK(dt);
-    g_feSink[14] = dt + 2;
-    g_feClob();
-    g_feSink[15] = m_layer + 2;
-    g_feSink[15] = m_active + 2;
-}
 void C_vt_003A9AEC::Reset() {}
 void C_vt_003A9AEC::ClearFlag() {}
 void C_vt_003A9AEC::Slot2() {}
 void C_vt_003A9AEC::Slot3() {}
-void C_vt_003A9AEC::Slot4() {}
+void C_vt_003A9AEC::Slot4(float dt) {}
 void C_vt_003A9AEC::SetItems(void *, int) {}
 
 static C_vt_003AB4E8 g_w4E8;

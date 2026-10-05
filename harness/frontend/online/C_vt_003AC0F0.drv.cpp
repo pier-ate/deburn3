@@ -85,6 +85,9 @@ int BuddyRosterIsBlocked(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_
 int BuddyApiBlockEx(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = u; g_onlSink[19] = (int)r + m + (int)cb; g_onlClob(); return g_onlSink[19]; }
 }
+int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequestCallbackT cb, void *u)
+{ g_budEsc = n; g_budEsc = t; g_budEsc = u; g_onlSink[20] = (int)r + (int)cb; g_onlClob(); return g_onlSink[20]; }
+PIN_FUNC(BuddyApiSendText);
 PIN_FUNC(BuddyApiFind);
 PIN_FUNC(BuddyRosterIsBlocked);
 PIN_FUNC(BuddyApiBlockEx);
@@ -103,6 +106,9 @@ int BuddyTranslateError(int code)
     default:  return 0x12;
     }
 }
+void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
+void OnlineShowPrompt(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
+void (*volatile g_onlPinCb2)(bool, int, int, void *);
 void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[19] = error; }
 // 0x141480 CSfxPlayer::Func_141480 (this=EAX).
 void CSfxPlayer::Func_141480() { g_onlSink[20] = m_started; g_onlClob(); }
@@ -142,6 +148,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int arg)
     ((COnlineScreen3AC0F0 *)&g_screenC0F0)->COnlineScreen3AC0F0::Slot0();
     OnlineFriendsActivate(&g_screenC0F0);      // 0x6E7F6: this=EAX
     g_screenC0F0.ResumeFromState3();
+    g_screenC0F0.Func_ADD60();
     // The lobby code takes the callbacks' addresses in aligned mode (R7c).
+    ALIGN_TAKE(g_onlPinCb2 = &OnlineShowPrompt);
     ALIGN_TAKE((g_alignTaken = (void *)&PromptCallbackA, g_alignTaken = (void *)&PromptCallbackB));
 }

@@ -45,9 +45,45 @@ int FindCarIndex(CgsID id)
 extern const int g_carTextIds[2];
 const int g_carTextIds[2] = { 0x611, 0x612 };
 float g_fe_570014, g_fe_57005C, g_fe_56FFD8, g_fe_56FFCC;
+float g_fe_56FFC4, g_fe_57004C;
+CVec2 g_fe_406938(12.0f, 24.0f), g_fe_406940(0.3125f, 0.0f), g_fe_406948(0.5f, 0.0f);
+CVec2 g_fe_406950(0.3125f, 0.65625f), g_fe_406958(0.5f, 0.65625f);
+char g_feCameraTarget[16];
+CTexDict *g_feTextures;
+extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
+{
+    __asm
+    {
+        mov     ecx, [esp + 4]
+        mov     edx, [esp + 8]
+    again:
+        mov     al, [ecx]
+        cmp     al, [edx]
+        jne     done
+        inc     ecx
+        inc     edx
+        test    al, al
+        jne     again
+    done:
+        sbb     eax, eax
+        ret
+    }
+}
+#include "track/texdict.h"
+CTexture *CTexDict::Find(const char *name)
+{
+    for (int i = 0; i < count; i++) {
+        CTexture *t = entries[i].tex;
+        if (_stricmp(t->name, name) == 0)
+            return t;
+    }
+    return 0;
+}
+void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
+#include "frontend/widgets/fe_setimage.h"
 CVec4 g_feTextColour, g_feTextColour2;
 CTextBank *g_textBank;
-void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C, &g_fe_56FFD8, &g_fe_56FFCC };
+void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C, &g_fe_56FFD8, &g_fe_56FFCC, &g_fe_57004C, &g_feCameraTarget, &g_feTextures, &g_fe_406938, &g_fe_406940, &g_fe_406948, &g_fe_406950, &g_fe_406958 };
 void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
                         float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
                         const unsigned short *text)
@@ -97,6 +133,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     BD0D0Caller(x);
     x->Func_BD9C0();
     x->BeginStepBack();
+    Func_BCF50(x);
     r += FeLobbyPageTextId(dt);
     CgsID id = ((CgsID)r << 32) | (unsigned)dt;
     if (FeVehicleAvailable(id)) r += 16;

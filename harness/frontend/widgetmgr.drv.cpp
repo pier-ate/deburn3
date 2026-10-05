@@ -56,7 +56,7 @@ void C_vt_003A9AEC::Reset() {}
 void C_vt_003A9AEC::ClearFlag() { m_flag = false; }
 void C_vt_003A9AEC::Slot2() {}
 void C_vt_003A9AEC::Slot3() {}
-void C_vt_003A9AEC::Slot4() {}
+void C_vt_003A9AEC::Slot4(float dt) {}
 void C_vt_003A9AEC::SetItems(void *items, int count) { m_items = items; m_count = count; }
 
 // The game constructs g_widgetMgr from its .CRT$XCU initialiser (0x269510: mov eax,0x54FF30; jmp 0x603A0).

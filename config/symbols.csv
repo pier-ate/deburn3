@@ -4235,3 +4235,13 @@ address,name,kind,convention,confidence,source,notes
 0x004A2FB0,g_feJoinPivot,data,CVec2,low,p228_fe,EDA80 arg (zero)
 0x0056EA84,g_feJoinUnused,data,float,low,p228_fe,EDA80 unused float arg
 0x00463C63,g_fe_463C63,data,byte,low,p228_fe,flag read by 0x71F30
+0x000C1350,C_vt_003AB4E8::Func_C1350,func,this=ESI; dt stack; ret 4,high,p229_fe,car-stats image fade state machine + texture step
+0x000C07E0,C_vt_003AB4E8::Func_C07E0,func,this=ESI; dt stack; ret 4,medium,p229_fe,car-stats turntable camera
+0x00406938,g_fe_406938,data,CVec2 (12 24),medium,p229_fe,arrow sprite size
+0x00406940,g_fe_406940,data,CVec2 (0.3125 0),medium,p229_fe,arrow uv
+0x00406948,g_fe_406948,data,CVec2 (0.5 0),medium,p229_fe,arrow uv
+0x00406950,g_fe_406950,data,CVec2 (0.3125 0.65625),medium,p229_fe,arrow uv
+0x00406958,g_fe_406958,data,CVec2 (0.5 0.65625),medium,p229_fe,arrow uv
+0x00406B70,g_fe_406B70,data,CVec4 (0 1 0 0),medium,p229_fe,turntable axis / camera up
+0x0056FFC4,g_fe_56FFC4,data,float,low,p229_fe,lobby arrow/caption x
+0x0057004C,g_fe_57004C,data,float,low,p229_fe,lobby arrow y

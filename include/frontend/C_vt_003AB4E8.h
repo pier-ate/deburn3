@@ -69,7 +69,12 @@ public:
     char           m_af;
     CFeSprite     *m_fade;              // +0xB0
     float          m_b4;                // +0xB4
-    char           m_b8[0xE4 - 0xB8];
+    char           m_b8[0xC0 - 0xB8];
+    float          m_c0;                // +0xC0 fade level of the image sprite (0..1)
+    char           m_c4[4];
+    float          m_c8;                // +0xC8 time of the next texture step
+    int            m_cc;                // +0xCC index into m_d0
+    int            m_d0[5];             // +0xD0 texture ids to step through (0 = none)
     char           m_e4;                // +0xE4
     char           m_e5[3];
     int            m_e8;                // +0xE8
