@@ -1,6 +1,7 @@
 // Harness driver for src/render/render_006.cpp.
 // Real d3d8ltcg.lib (RULES 17/19): SetVertexShaderConstant4 (0x34F8F0).
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include <xtl.h>
 #include "render/graphicsmgr.h"
 #include "render/flare.h"
@@ -19,6 +20,12 @@ int          g_flareFrame;
 struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; };
 CFlareQuadVertex g_flareQuad[4];
 CGraphicsManager g_graphicsManager;
+bool  g_flareBehind;
+float g_flareSizeX, g_flareSizeY, g_flareAspect, g_flareInvFov, g_flareScreenW, g_flareScreenH, g_flareProjX, g_flareProjY;
+int   g_flareWidth, g_flareHeight;
+CVec4 g_flareSunA, g_flareSunB;
+CVec4 g_flareA, g_flareP;
+float g_flareH, g_flareS;
 C2DTexture *g_2dBoundTexture;
 int g_rsCount, g_rsList[64], g_rsQueuedTab[256], g_rsValueTab[256];
 static void (*volatile g_fp)();
@@ -40,4 +47,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTexture *tex, int arg, void 
     InitFlareQuad();
     SetFlareTextures(tex, arg, tex2);
     FlushFlareB();
+    // 0x188F6E etc: a=EAX, p=EDI, two floats pushed.
+    SetupFlareA(&g_flareA, &g_flareP, g_flareH, g_flareS);
 }

@@ -9,6 +9,10 @@
 #include "render/lightvolume.h"
 #include "render/graphicsmgr.h"
 #include "rw/rwcore.h"
+#include "cg1/twod.h"                     // g_2dBoundTexture
+#include "world/environment.h"            // g_environment
+#include "game/gameobj.h"                  // RwXbSetRenderStateOOL
+#include <math.h>
 
 extern float g_worldTime;               // 0x0060EA20 (debug/entitymgr.h)
 
@@ -120,4 +124,104 @@ void CLightVolume::Setup(void *vb, int mode, const CLightBox &box, int *type, fl
         D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)vertexBuffer, 24);
     else
         D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)vertexBuffer, 20);
+}
+
+extern DWORD g_rsDefault93;             // 0x004D6B34 (render state 0x93's default value)
+
+// A type record as 0x3A3C0 reads it (placeholder names; *type = kind).
+struct SLightTypeB
+{
+    int            kind;                // +0x00
+    int            pad04[2];
+    C2DTexture   **textures;            // +0x0C
+    signed char    texIndex;            // +0x10
+    char           pad11[0x0B];
+    float          scroll;              // +0x1C
+    float          factor;              // +0x20
+    unsigned char  flags;               // +0x24 (1: 0x3B on, 2: stage bit, 0x20: 0x93 off)
+    unsigned char  flags2;              // +0x25 (2: scroll about the fraction)
+};
+
+struct SRgba { float x, y, z, w; };
+
+static inline DWORD GmShader(int off) { return *(DWORD *)((char *)&g_graphicsManager + off); }
+
+// FUNCTION: 0x0003a3c0 ?SetTypeB@CLightVolume@@QAEXPAH@Z (NONMATCHING stage-state 0xB block takes EDX for the dirty flag/ECX for the value (game: ECX/EDX), 0x93 default load in EDX not EAX, and `mov ecx,0x63` follows `lea edx` (game: before); tried: CVec4 col/c/v locals per arm, stage value in a local)
+// Binds the shaders, constants and render state a light-volume type needs (sibling of SetType).
+void CLightVolume::SetTypeB(int *t)
+{
+    SLightTypeB *ty = (SLightTypeB *)t;
+    type = t;
+    RwXbSetRenderState(0x43, 0x10101);
+    switch (*t) {
+    case 4:
+        RwXbSetVertexShader(GmShader(0x418));
+        RwXbSetPixelShader(GmShader(0x41C));
+        RwXbSetRenderStateOOL(0x97, 1);
+        RwXbSetRenderStateOOL(0x3B, 1);
+        g_2dBoundTexture = NULL;
+        return;
+    case 10: {
+        CVec4 col = *(const CVec4 *)((char *)&g_environment + 0x60);
+        CVec4 c;
+        c.x = col.x;
+        c.y = col.y;
+        c.z = col.z;
+        c.w = ty->factor;
+        RwXbSetVertexShader(GmShader(0x3F0));
+        RwXbSetPixelShader(GmShader(0x410));
+        RwXbSetRenderStateOOL(0x43, 0x1010101);
+        D3DDevice_SetPixelShaderConstant(0, &c, 1);
+        break;
+    }
+    case 3:
+        RwXbSetVertexShader(GmShader(0x3F0));
+        RwXbSetPixelShader(GmShader(0x400));
+        break;
+    case 6: {
+        CVec4 c;
+        c.x = 0.0f;
+        c.y = 0.0f;
+        c.z = 0.0f;
+        c.w = ty->factor;
+        RwXbSetVertexShader(GmShader(0x3F0));
+        RwXbSetPixelShader(GmShader(0x404));
+        D3DDevice_SetPixelShaderConstant(0, &c, 1);
+        break;
+    }
+    default: {
+        CVec4 c;
+        c.x = 0.0f;
+        c.y = 0.0f;
+        c.z = 0.0f;
+        c.w = ty->factor;
+        RwXbSetVertexShader(GmShader(0x3F0));
+        RwXbSetPixelShader(GmShader(0x400));
+        D3DDevice_SetPixelShaderConstant(0, &c, 1);
+        break;
+    }
+    }
+    if (ty->textures)
+        g_2dBoundTexture = ty->textures[ty->texIndex];
+    else
+        g_2dBoundTexture = NULL;
+    RwXbSetRenderState(0x40, 1);
+    RwXbSetRenderState(0x97, 0);
+    if (ty->flags & 1)
+        RwXbSetRenderState(0x3B, 1);
+    else
+        RwXbSetRenderState(0x3B, 0);
+    RwXbSetStageState(0, 0xB, (ty->flags & 2) << 1);
+    if (ty->flags & 0x20)
+        RwXbSetRenderState(0x93, 0);
+    else
+        RwXbSetRenderState(0x93, g_rsDefault93);
+    CVec4 v;
+    if (ty->flags2 & 2)
+        v.x = 1.0f - (ty->scroll - floor(ty->scroll));
+    else
+        v.x = 0.0f;
+    v.z = 0.0f;
+    v.y = 0.0f;
+    D3DDevice_SetVertexShaderConstant1(0x63, &v);
 }

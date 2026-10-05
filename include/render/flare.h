@@ -44,4 +44,7 @@ void InitFlareQuad();
 // 0x32D80: texture=EAX, arg=ECX, tex2 on the stack (caller-pop); looks up the "envmapsun" texture.
 bool SetFlareTextures(CTexture *tex, int arg, void *tex2);
 
+// 0x32DC0: sun flare set-up (a=EAX, p=EDI, height and size on the stack; caller-pop).
+void SetupFlareA(const CVec4 *a, const CVec4 *p, float height, float size);
+
 #endif

@@ -4704,3 +4704,16 @@ address,name,kind,convention,confidence,source,notes
 0x0013EA20,CAudioGame::Func_13EA20,func,this=stack ret4,nonmatching,src/audio/C_vt_003AD188.cpp,staged audio prepare state machine (m_04 1..11; CB3World::Prepare) (p314_audi)
 0x0039C770,kSqueakSoundA,data,,medium,p314_audi,CgsID constant for the squeak sound (case 7 of AssignAmbientSlot)
 0x0039C778,kSqueakSoundB,data,,medium,p314_audi,CgsID constant for the rails sound (case 7 of AssignAmbientSlot)
+0x00032DC0,SetupFlareA,func,a=eax->esi p=edi height size stack caller-pop,likely,decomp p315_rend,sun flare set-up before FlushFlareA
+0x0045D168,g_flareBehind,data,bool,low,decomp p315_rend,
+0x0045D16C,g_flareSizeX,data,float,low,decomp p315_rend,
+0x0045D134,g_flareSizeY,data,float,low,decomp p315_rend,
+0x0045D178,g_flareAspect,data,float,low,decomp p315_rend,
+0x0045D17C,g_flareInvFov,data,float,low,decomp p315_rend,
+0x004D9200,g_flareScreenW,data,float,low,decomp p315_rend,
+0x004D9204,g_flareScreenH,data,float,low,decomp p315_rend,
+0x004D9220,g_flareSunA,data,CVec4,low,decomp p315_rend,
+0x004D9300,g_flareSunB,data,CVec4,low,decomp p315_rend,
+0x004D9408,g_flareProjX,data,float,low,decomp p315_rend,
+0x004D940C,g_flareProjY,data,float,low,decomp p315_rend,
+0x004D6B34,g_rsDefault93,data,DWORD,low,decomp p315_rend,default value of render state 0x93

@@ -116,6 +116,86 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D
 struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; };
 extern CFlareQuadVertex g_flareQuad[4];  // 0x004D9198
 
+// Flare globals written by 0x32DC0 (placeholder names; defined by the harness driver / datadefs).
+extern bool  g_flareBehind;             // 0x0045D168 (the sun is behind the camera)
+extern float g_flareSizeX;              // 0x0045D16C
+extern int   g_flareWidth;              // 0x0045D12C
+extern int   g_flareHeight;             // 0x0045D130
+extern float g_flareSizeY;              // 0x0045D134
+extern float g_flareAspect;             // 0x0045D178
+extern float g_flareInvFov;             // 0x0045D17C
+extern float g_flareScreenW;            // 0x004D9200
+extern float g_flareScreenH;            // 0x004D9204
+extern CVec4 g_flareSunA;               // 0x004D9220
+extern CVec4 g_flareSunB;               // 0x004D9300
+extern float g_flareProjX;              // 0x004D9408
+extern float g_flareProjY;              // 0x004D940C
+
+static inline int   GmInt(int off)   { return *(int *)((char *)&g_graphicsManager + off); }
+static inline float GmFloat(int off) { return *(float *)((char *)&g_graphicsManager + off); }
+static __forceinline void SetFlareXYZ(CFlareQuadVertex &q, const CVec4 &v)
+{
+    q.x = v.x;
+    q.y = v.y;
+    q.z = v.z;
+}
+
+static __forceinline CVec4 FlareRight(const CVec4 &p)
+{
+    CVec4 up;
+    up.x = 0.0f;
+    up.y = 1.0f;
+    up.z = 0.0f;
+    CVec4 right = Vec4Cross(p, up);
+    right.Normalise();
+    return right;
+}
+
+// FUNCTION: 0x00032dc0 ?SetupFlareA@@YAXPBUCVec4@@0MM@Z (NONMATCHING prologue/convention (a=EAX->ESI, p=EDI, two stack floats) and TransformDirection out-of-line call match, r.z lands in XMM4 (game XMM3), the game holds a*128 in XMM4 and stores the globals later (frame 0x4c vs ours 0x5c: one slot too many); tried: CVec4 r; r = ..., right *= 6000, helper for the up/cross, w/h loads first)
+// Sets up the sun flare for FlushFlareA: projects the sun direction `p` into the view, fills the
+// screen-size globals and builds the four corner positions (right/up from p, far-plane offsets).
+// a = EAX, p = EDI, the two floats are on the stack (ret 0 / caller-pop).
+void SetupFlareA(const CVec4 *a, const CVec4 *p, float height, float size)
+{
+    CVec4 r;
+    r = TransformDirection(*(const CMatrix *)((char *)&g_graphicsManager + 0x620), *p);
+    if (r.z <= 0.01f) {
+        g_flareBehind = true;
+    } else {
+        int w = GmInt(0x998);
+        int h = GmInt(0x99C);
+        g_flareSizeX = size * 2.0f;
+        g_flareSunA = *a * 128.0f;
+        g_flareSunB = *a * 128.0f;
+        g_flareScreenW = (float)w;
+        g_flareScreenH = (float)h;
+        float aspect = g_flareScreenH / g_flareScreenW;
+        float k = 1.0f / GmFloat(0x9A4);
+        aspect = aspect * k;
+        float fov = GmFloat(0x9A0);
+        g_flareAspect = aspect * fov;
+        g_flareInvFov = 1.0f / fov;
+        g_flareSizeY = g_flareInvFov * height;
+        float inv = 1.0f / r.z;
+        g_flareProjX = inv * r.x;
+        g_flareProjY = r.y * inv;
+        g_flareBehind = false;
+        g_flareWidth = w;
+        g_flareHeight = h;
+    }
+    CVec4 right = FlareRight(*p);
+    CVec4 upv = Vec4Cross(*p, right);
+    upv.Normalise();
+    CVec4 c = *(const CVec4 *)((char *)&g_graphicsManager + 0x660);
+    CVec4 far8 = *p * 8000.0f;
+    right *= 6000.0f;
+    upv *= 6000.0f;
+    SetFlareXYZ(g_flareQuad[0], Vec4Add(Vec4Add(Vec4Add(right, upv), c), far8));
+    SetFlareXYZ(g_flareQuad[1], Vec4Add(Vec4Add(Vec4Add(-right, upv), c), far8));
+    SetFlareXYZ(g_flareQuad[2], Vec4Add(Vec4Add(Vec4Sub(-right, upv), c), far8));
+    SetFlareXYZ(g_flareQuad[3], Vec4Add(Vec4Add(Vec4Sub(right, upv), c), far8));
+}
+
 #define QUEUE_RS(id)     if (!g_rsQueuedTab[id]) { g_rsList[g_rsCount] = (id); g_rsQueuedTab[id] = 1; g_rsCount++; }
 
 void FlushFlareB();                     // 0x00033F20 (include/world/envlight.h)
