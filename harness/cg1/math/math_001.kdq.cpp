@@ -8,16 +8,6 @@
 static void (*volatile g_fp)();
 static volatile int g_kdS;
 
-// 0x1B1370 (mesh=ECX, seg and out on the stack, caller-pop).
-int CastSegmentFloatMeshNearest(const SFloatMesh *mesh, const CMoveSegment *seg, SMeshHit *out)
-{
-    CONV_STACK(seg);
-    CONV_STACK(out);
-    g_kdS = g_kdS << (int)mesh;
-    g_fp();
-    return g_kdS;
-}
-
 // 0x162350 (src/camera/cameratuning.cpp, matching): copy of the real body.
 CVec4 RecipExtent(const CVec4 *ab)
 {

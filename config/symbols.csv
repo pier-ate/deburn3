@@ -4766,3 +4766,4 @@ address,name,kind,convention,confidence,source,notes
 0x003FCB60,g_boostFlameParamsB,data,,guess,p327_rend,float table passed to 0x4A740
 0x00460938,g_boostFlameTex,data,,guess,p327_rend,C2DTexture* bound by DrawBoostFlames
 0x004D7060,g_domeRings,data,,likely,p327_rend,33 rings x 8 vertices x 0x20 bytes
+0x00752F70,g_2dTextSlant,data,,likely,p328_cg1,float read by FeTextRectsA (glyph slant = invWidth*size.x*this/(size.y*2)); 0.0 in the XBE image

@@ -276,6 +276,122 @@ void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx)
     Draw2DRects(rect, (const C2DColour *)&spr->colour, &g_2dZero, 1, (const CVec2 *)ctx);
 }
 
+// FUNCTION: 0x001c1cb0 (NONMATCHING structure, frame size (0x70) and the 10 strength-reduced corner/uv pointers match; float register allocation differs (original keeps slant/bottom/w/x/scale.y/top/0.0 in XMM0-XMM7, ours spills and compares against memory 0.0) and the first glyph lookup is xor/mov di instead of movzx; tried: CVec2 array writes, scalar component copies, unsigned n (ja), font local for the first lookup)
+// Lays the string out glyph by glyph as a triangle strip: each visible glyph writes four corners and
+// four UVs (slots n+1..n+4, slot n = copy of the previous strip end), skewed by the slant factor;
+// returns the vertex count.
+int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
+{
+    CONV_STACK(ctx);
+    const unsigned short *text = ctx->text;
+    CFont *font = ctx->font;
+    const CFontGlyph *g = font->Find(*text);
+    float bottom = spr->size.y + spr->pos.y;
+    float top = spr->pos.y;
+    float slant = (ctx->invWidth * spr->size.x * g_2dTextSlant) / (spr->size.y * 2.0f);
+    CVec2 scale = spr->size * ctx->font->texSize;
+    float w = ctx->invWidth * scale.x;
+    float x = spr->pos.x - g->offset.x * w;
+    unsigned int n = 0;
+    for (;;) {
+        if (g->uv.x >= 0.0f) {
+            if (n > 0x1f7)
+                return n;
+            CVec2 *c = g_2dCorners + n;
+            CVec2 *u = g_2dUVs + n;
+            c[3] = g->offset * CVec2(w, scale.y) + CVec2(x, top);
+            u[3] = g->uv;
+            c[2] = c[3] + g->uvSize * CVec2(w, scale.y);
+            u[2] = g->uv + g->uvSize;
+            c[1].x = c[3].x;
+            c[1].y = c[2].y;
+            u[1].x = u[3].x;
+            u[1].y = u[2].y;
+            c[4].x = c[2].x;
+            c[4].y = c[3].y;
+            u[4].x = u[2].x;
+            u[4].y = u[3].y;
+            c[1].x = (bottom - c[1].y) * slant + c[1].x;
+            c[2].x = (bottom - c[2].y) * slant + c[2].x;
+            c[0] = c[1];
+            c[3].x = (bottom - c[3].y) * slant + c[3].x;
+            c[4].x = (bottom - c[4].y) * slant + c[4].x;
+            u[0] = u[1];
+            n += 5;
+        }
+        text++;
+        if (*text == 0)
+            return n;
+        if (n > 0x1fb)
+            return n;
+        g_2dCorners[n] = g_2dCorners[n - 1];
+        g_2dUVs[n] = g_2dUVs[n - 1];
+        n++;
+        x = g->advance * w + x;
+        g = ctx->font->Find(*text);
+    }
+}
+
+// What SetupCaptionText stores in the sprite (CFeTextCtx plus the style and the scale).
+struct CFeCaptionStyle
+{
+    CVec4 colour;           // outline colour (alpha scaled by the sprite alpha squared)
+    CVec2 shadow;           // +0x10 offset of the outline ring, in sprite sizes
+    CVec2 outline;          // +0x18 outline radius
+};
+struct CFeCaptionCtx
+{
+    CFont                 *font;
+    const unsigned short  *text;
+    float                  invWidth;
+    const CFeCaptionStyle *style;
+    CVec2                  scale;
+};
+
+// FUNCTION: 0x001c23e0 (NONMATCHING call order, colours (style/black/sprite) and frame match in shape; the origin CVec2 temporaries are built differently: original forms each origin in a temporary and copies it through integer moves into the argument slot, ours stores it directly; tried: ctor vs operator+/- origins, scalar negations)
+// Caption text with an outline: the rectangles drawn eight times around the text in the style colour,
+// then four times black at the centre ring, then once in the sprite colour.
+void DrawFeCaptionText(CFeSpriteDef *spr, void *vctx)
+{
+    CFeCaptionCtx *ctx = (CFeCaptionCtx *)vctx;
+    const CFeCaptionStyle *style = ctx->style;
+    int n = FeTextRectsA(spr, (CFeTextCtx *)ctx);
+    if (n > 0) {
+        CVec2 size = spr->size * ctx->scale;
+        CVec2 outline = style->outline * size;
+        CVec4 black;
+        black.x = 0.0f;
+        black.y = 0.0f;
+        black.z = 0.0f;
+        CVec2 shadow = style->shadow * size;
+        CVec4 col = style->colour;
+        float a2 = spr->colour.w * spr->colour.w;
+        black.w = a2;
+        col.w = style->colour.w * a2;
+        Set2DTexture(ctx->font->texture);
+        CVec2 o = outline + shadow;
+        Draw2DPoly(g_2dCorners, &col, &o, n, g_2dUVs);
+        CVec2 o2 = shadow - outline;
+        Draw2DPoly(g_2dCorners, &col, &o2, n, g_2dUVs);
+        outline.x = 0.0f - outline.x;
+        CVec2 o3 = outline + shadow;
+        Draw2DPoly(g_2dCorners, &col, &o3, n, g_2dUVs);
+        CVec2 o4 = shadow - outline;
+        Draw2DPoly(g_2dCorners, &col, &o4, n, g_2dUVs);
+        Draw2DPoly(g_2dCorners, &black, &outline, n, g_2dUVs);
+        float nx = 0.0f - outline.x;
+        float ny = 0.0f - outline.y;
+        CVec2 o5(nx, ny);
+        Draw2DPoly(g_2dCorners, &black, &o5, n, g_2dUVs);
+        outline.x = nx;
+        Draw2DPoly(g_2dCorners, &black, &outline, n, g_2dUVs);
+        CVec2 o6(0.0f - outline.x, ny);
+        Draw2DPoly(g_2dCorners, &black, &o6, n, g_2dUVs);
+        CVec2 zero(0.0f, 0.0f);
+        Draw2DPoly(g_2dCorners, &spr->colour, &zero, n, g_2dUVs);
+    }
+}
+
 // FUNCTION: 0x001c2080
 void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {

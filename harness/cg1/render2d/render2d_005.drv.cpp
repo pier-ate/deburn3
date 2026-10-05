@@ -58,16 +58,8 @@ void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, 
 }
 // 0x1C28E0: scale2=EAX, font=ECX, size=XMM0, scale=XMM3, four on the stack (caller-pop); 8-aligned frame.
 const float g_2dTextAlign[4] = { 0.0f, 0.0f, 1.0f, 0.5f };
-// 0x1C1CB0 (spr=EAX, ctx on the stack) and 0x1C4FA0 (both on the stack): the rect builders.
-int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
-{
-    CONV_STACK(ctx);
-    ALIGN_NEED();
-    g_esc2 = (void *)spr;
-    g_esc2 = (void *)ctx;
-    g_fp();
-    return g_sink;
-}
+float g_2dTextSlant = 0.25f;     // 0x752F70
+void *volatile g_slantEsc[] = { &g_2dTextSlant };
 void *volatile g_esc;
 struct CFeStyledCell;
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);
@@ -150,7 +142,6 @@ void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origi
     g_fp();
 }
 // 0x1C23E0 / 0x1C5500: draw callbacks (address taken).
-void DrawFeCaptionText(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + 1; }
 void DrawFeCaptionTextB(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + 2; }
 
 PIN_FUNC(FeDrawIconTextAt);

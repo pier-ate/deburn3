@@ -29,6 +29,7 @@ extern C2DTexture  *g_2dTexture;        // 0x004A1B78, texture of the batch bein
 extern unsigned int g_2dBatchCount;     // 0x004A1B9C, vertices queued
 extern bool g_2dState8F;                // 0x004A1B98, RenderWare render-state 0x8F mirror (render2d_007.cpp)
 extern C2DTexture  *g_2dBoundTexture;   // 0x0075DB70
+extern float        g_2dTextSlant;      // 0x00752F70 (slant factor of the glyph quads, FeTextRectsA; 0.0 in the image)
 extern CVec2        g_2dZero;           // 0x004A42C0 (zero origin of the textured sprite draw)
 
 extern CVec2        g_2dTexelBias;        // 0x004A1AF8, UV bias added to the rectangles (Set2DTexelBias, 0x001C8650)

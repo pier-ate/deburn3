@@ -16,6 +16,7 @@
 #include "frontend/fecommon.h"          // CFeCamera
 #include "frontend/feview.h"            // Present2D
 #include <xtl.h>
+#include "rw/rwcore.h"                // RwXbSetVertexShader / RwXbSetPixelShader
 
 // FUNCTION: 0x001c57c0 (NONMATCHING registers/frame/offsets match; the original's x/x divides use xmm0/xmm3 with the result copied via a temp before the +0x30/+0x34 stores, and loads pivot before size in the pos multiply; mine divides into xmm2 and stores +0x30/+0x34 first; tried: scalar w/w, CVec2 local x/y, CVec2(w/w,h/h) temp, interleaved stores, size*pivot vs pivot*size)
 // Sets up the camera's backdrop sprite: pos = anchor - pivot * size, white-balanced inverse size from
@@ -554,6 +555,169 @@ void Set2DPrimitive(int prim)
 
 extern int g_rsQueuedTab[];             // 0x0075DB80 + id * 4
 extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
+
+// The 2D library's mode / state tables (placeholder names; defined further down).
+extern int g_2dMode;                    // 0x004A1B5C
+extern int g_2dModeTab0[];              // 0x004A1A90
+extern int g_2dModeTab1[];              // 0x004A1AB0
+extern int g_2dModeTab2[];              // 0x004A1B00
+extern int g_2dModeTab3[];              // 0x004A1B34
+extern unsigned long g_2dVSHandle;      // 0x004A1B94
+extern unsigned char g_d3dDirtyFlags;   // 0x0035D6A8
+void D3D_DestroyResource(D3DResource *res);   // 0x0034C750 (D3D::DestroyResource, resource=EDI)
+
+// FUNCTION: 0x001c6b30
+// Puts the device into the 2D library's state: the 2D vertex shader and no pixel shader, the index
+// buffer released, the shader constants uploaded, and the queued render states (blur slots 0xE, 0xF,
+// 0x12, 0x13, the mode's table values, ids 0x3B, 0x3C, the state-A/B tables, 0x40, 0x90, 0x93, 0x8F).
+void Present2D()
+{
+    g_2dTexture = NULL;
+    RwXbSetVertexShader(g_2dVSHandle);
+    RwXbSetPixelShader(0);
+    char *dev = (char *)D3D__pDevice;
+    D3DResource *res = *(D3DResource **)(dev + 0xF98);
+    if (res) {
+        ((DWORD *)res)[2] = *(DWORD *)(dev + 0x2C);
+        res = *(D3DResource **)(dev + 0xF98);
+        if (!((res->Common -= 0x80000) & 0x78FFFF))
+            D3D_DestroyResource(res);
+    }
+    *(D3DResource **)(dev + 0xF98) = NULL;
+    if (!(*(volatile unsigned char *)&g_d3dDirtyFlags & 0x10))
+        memcpy(g_d3dVSConstShadow, g_2dVSConst, sizeof(g_2dVSConst));
+    D3D_SetVSConstNotInlineFast(0xBE, g_2dVSConst, 8);
+    if (!g_blurSlotQueued[0xE * 4]) {
+        g_blurSlotQueued[0xE * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = 0xE;
+        g_blurSlotCount[0]++;
+    }
+    g_blurSlotValue[0xE * 4] = 0;
+    if (!g_blurSlotQueued[0xF * 4]) {
+        g_blurSlotQueued[0xF * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = 0xF;
+        g_blurSlotCount[0]++;
+    }
+    g_blurSlotValue[0xF * 4] = 2;
+    if (!g_blurSlotQueued[0x12 * 4]) {
+        g_blurSlotQueued[0x12 * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = 0x12;
+        g_blurSlotCount[0]++;
+    }
+    g_blurSlotValue[0x12 * 4] = 0;
+    if (!g_blurSlotQueued[0x13 * 4]) {
+        g_blurSlotQueued[0x13 * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = 0x13;
+        g_blurSlotCount[0]++;
+    }
+    g_blurSlotValue[0x13 * 4] = 2;
+    int v0 = g_2dModeTab0[g_2dMode];
+    if (!g_rsQueuedTab[0x3E]) {
+        g_rsList[g_rsCount] = 0x3E;
+        g_rsQueuedTab[0x3E] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x3E] = v0;
+    int v1 = g_2dModeTab1[g_2dMode];
+    if (!g_rsQueuedTab[0x3F]) {
+        g_rsList[g_rsCount] = 0x3F;
+        g_rsQueuedTab[0x3F] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x3F] = v1;
+    int v2 = g_2dModeTab2[g_2dMode];
+    if (!g_rsQueuedTab[0x4A]) {
+        g_rsList[g_rsCount] = 0x4A;
+        g_rsQueuedTab[0x4A] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x4A] = v2;
+    int v3 = g_2dModeTab3[g_2dMode];
+    if (!g_rsQueuedTab[0x43]) {
+        g_rsList[g_rsCount] = 0x43;
+        g_rsQueuedTab[0x43] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x43] = v3;
+    if (!g_rsQueuedTab[0x3B]) {
+        g_rsList[g_rsCount] = 0x3B;
+        g_rsQueuedTab[0x3B] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x3B] = 1;
+    if (!g_rsQueuedTab[0x3C]) {
+        g_rsList[g_rsCount] = 0x3C;
+        g_rsQueuedTab[0x3C] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x3C] = 0;
+    int a = g_2dStateATab0[g_2dStateA];
+    if (!g_blurSlotQueued[0]) {
+        g_blurSlotQueued[0] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = 0;
+        g_blurSlotCount[0]++;
+    }
+    g_blurSlotValue[0] = a;
+    int a1 = g_2dStateATab1[g_2dStateA];
+    if (!g_blurSlotQueued[4]) {
+        g_blurSlotQueued[4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = 1;
+        g_blurSlotCount[0]++;
+    }
+    g_blurSlotValue[4] = a1;
+    int b = g_2dStateBTab[g_2dStateB];
+    if (!g_blurSlotQueued[12]) {
+        g_blurSlotQueued[12] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = 3;
+        g_blurSlotCount[0]++;
+    }
+    g_blurSlotValue[12] = b;
+    if (!g_blurSlotQueued[16]) {
+        g_blurSlotQueued[16] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = 4;
+        g_blurSlotCount[0]++;
+    }
+    g_blurSlotValue[16] = b;
+    if (!g_blurSlotQueued[20]) {
+        g_blurSlotQueued[20] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = 5;
+        g_blurSlotCount[0]++;
+    }
+    g_blurSlotValue[20] = 0;
+    if (!g_rsQueuedTab[0x40]) {
+        g_rsList[g_rsCount] = 0x40;
+        g_rsQueuedTab[0x40] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x40] = 0;
+    if (!g_rsQueuedTab[0x90]) {
+        g_rsList[g_rsCount] = 0x90;
+        g_rsQueuedTab[0x90] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x90] = 0;
+    if (!g_rsQueuedTab[0x93]) {
+        g_rsList[g_rsCount] = 0x93;
+        g_rsQueuedTab[0x93] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x93] = 0;
+    if (g_2dState8F) {
+        if (!g_rsQueuedTab[0x8F]) {
+            g_rsList[g_rsCount] = 0x8F;
+            g_rsQueuedTab[0x8F] = 1;
+            g_rsCount++;
+        }
+        g_rsValueTab[0x8F] = 1;
+    } else {
+        if (!g_rsQueuedTab[0x8F]) {
+            g_rsList[g_rsCount] = 0x8F;
+            g_rsQueuedTab[0x8F] = 1;
+            g_rsCount++;
+        }
+        g_rsValueTab[0x8F] = 0;
+    }
+}
 
 // FUNCTION: 0x001c6f30
 // Ends a 2D batch: queues the default render states back (ids 0x3E, 0x3F, 0x4A, 0x43, blur slots 0, 1, 3, 4, 5,

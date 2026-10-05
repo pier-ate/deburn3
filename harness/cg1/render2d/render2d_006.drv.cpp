@@ -1,5 +1,6 @@
 // Harness driver for src/cg1/render2d/render2d_006.cpp.
 #include "cg1/twod.h"
+#include "rw/rwcore.h"
 #include "frontend/feheap.h"
 #include "core/vec4.h"
 #include "common/pin.h"
@@ -91,7 +92,25 @@ int InitPoolView2D(int size, int layers, CSpriteView *view)
     g_hook();
     return ++g_ret;
 }
-void Present2D() { g_hook(); }       // 0x1C6B30, not decompiled yet
+// RenderWare (non-LTCG, cdecl): 0x1DABA0 / 0x1DABD0, one stack argument.
+static volatile int g_sinkPS;
+void RwXbSetVertexShader(RwUInt32 handle) { g_sink = handle; g_hook(); }
+void RwXbSetPixelShader(RwUInt32 handle) { g_sinkPS = handle; g_hook(); }
+PIN_FUNC(RwXbSetVertexShader);
+PIN_FUNC(RwXbSetPixelShader);
+// 0x34C750 D3D::DestroyResource (resource in EDI, held across its calls and used after them).
+static void (*volatile g_d3dFree)(void *, DWORD);
+volatile DWORD g_d3dDestroySink;
+__declspec(noinline) void D3D_DestroyResource(D3DResource *res)
+{
+    DWORD type = res->Common & D3DCOMMON_TYPE_MASK;
+    if (type != D3DCOMMON_TYPE_SURFACE || (int)res->Common < 0)
+        g_d3dFree(res, 1);
+    g_d3dFree(res, 2);
+    if (type == D3DCOMMON_TYPE_SURFACE)
+        g_d3dDestroySink = res->Data;
+    g_d3dFree(res, 0x24800000);
+}
 int g_2dModeB;                           // 0x4A1B60
 bool g_2dState8F;                        // 0x4A1B98 (render2d_007.cpp)
 D3DVIEWPORT8 g_2dViewport;               // 0x4A1B7C

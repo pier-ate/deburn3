@@ -659,6 +659,88 @@ bool TriangleBoxTest(const CVec4 *b, const CVec4 *a, const CAabb *box, const CVe
     return true;
 }
 
+// Copies the xyz of a float vertex (w stays unset, as in the original's stack triangles).
+static __forceinline void SetVec3(CVec4 *d, const float *v)
+{
+    d->x = v[0];
+    d->y = v[1];
+    d->z = v[2];
+}
+
+// FUNCTION: 0x001b1370 (NONMATCHING instruction stream, loop/branch structure, vertex copies and call set-up match; only the stack slot layout differs (game: scalars bestT/p/best/second/t/u/v/bestU/bestV at 0x14-0x3c and the temp triangles at 0x40-0x60 / 0x70-0x90; ours has the scalars 8 bytes lower and the triangles at 0x20-0x60/0x80-0x9c), same as 0x1b24a0; tried: CVec4 locals declared at the top vs in the body, na/nb/nc declaration order)
+// Casts the segment against every triangle of a float-vertex mesh (a quad's second triangle is p2 p1 p3) and
+// keeps the nearest hit closer than the best so far: out receives the point, the normal, t/u/v, the index
+// record, whether it is the second triangle and the vertex array. mesh=ECX, seg and out on the stack.
+int CastSegmentFloatMeshNearest(const SFloatMesh *mesh, const CMoveSegment *seg, SMeshHit *out)
+{
+    const unsigned char *p = mesh->m_indices;
+    int stride = mesh->m_stride;
+    const float *verts = mesh->m_verts;
+    const unsigned char *end = p + mesh->m_count * stride;
+    float bestT = 3.402823466e+38f;
+    const unsigned char *bestIndices = 0;
+    int bestSecond;
+    float bestU;
+    float bestV;
+    float t;
+    float u;
+    float v;
+    CVec4 tri2, tri0, tri1;
+    CVec4 q0, q1, q2;
+    while (p < end) {
+        const float *v2 = verts + p[2] * 3;
+        SetVec3(&tri2, v2);
+        const float *v1 = verts + p[1] * 3;
+        SetVec3(&tri1, v1);
+        SetVec3(&tri0, verts + p[0] * 3);
+        if (IntersectSegmentTriangle(&seg->from, &tri0, &tri1, &tri2, &t, &u, &v) && t < bestT) {
+            bestT = t;
+            bestU = u;
+            bestV = v;
+            bestIndices = p;
+            bestSecond = 0;
+        }
+        if (p[3] < 0xFF) {
+            SetVec3(&q0, verts + p[3] * 3);
+            SetVec3(&q1, v1);
+            SetVec3(&q2, v2);
+            if (IntersectSegmentTriangle(&seg->from, &q2, &q1, &q0, &t, &u, &v) && t < bestT) {
+                bestT = t;
+                bestU = u;
+                bestV = v;
+                bestIndices = p;
+                bestSecond = 1;
+            }
+        }
+        p += stride;
+    }
+    if (!bestIndices)
+        return 0;
+    float lerpT = bestT;
+    CVec4 point = Lerp(seg->from, seg->to, lerpT);
+    out->point = point;
+    CVec4 na, nb, nc;
+    const float *pa;
+    if (!bestSecond) {
+        SetVec3(&nc, verts + bestIndices[2] * 3);
+        SetVec3(&nb, verts + bestIndices[1] * 3);
+        pa = verts + bestIndices[0] * 3;
+    } else {
+        SetVec3(&nc, verts + bestIndices[3] * 3);
+        SetVec3(&nb, verts + bestIndices[1] * 3);
+        pa = verts + bestIndices[2] * 3;
+    }
+    SetVec3(&na, pa);
+    out->normal = TriangleNormal(&na, &nb, &nc);
+    out->t = bestT;
+    out->u = bestU;
+    out->v = bestV;
+    out->indices = bestIndices;
+    out->triIndex = bestSecond;
+    out->verts = verts;
+    return 1;
+}
+
 // FUNCTION: 0x001b1d40
 // Walks the index records of a float-vertex mesh; a record of three indices is one triangle, a fourth
 // index below 0xFF makes it a quad (second triangle p1 p2 p3). Calls cb for every triangle that touches the box.
