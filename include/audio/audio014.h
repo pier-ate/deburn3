@@ -77,7 +77,7 @@ struct CAmbientSlot
 {
     void Release();                     // 0x00147700 (this=EDI)
     void Retire();                      // 0x00147CE0 (this=EDI): Release plus the active-slot count (g_activeAmbientSlots)
-    void Reset();                       // 0x00146DD0 (this=ESI): drops the slot's voice and defaults its parameters
+    bool Reset();                       // 0x00146DD0 (this=ESI): drops the slot's voice and defaults its parameters
     void UpdateVoice(float param);      // 0x00147DF0 (this=EDX, ret 4): hands the slot's car state to 0x146530
     void UpdateParamsB(float level);    // 0x00148820 (this=ESI, ret 4): re-applies position, volume and pitch to the voice at +0xC4 from the owner's speed
     void UpdateParams(float rateMul, float volMul);   // 0x00148400 (this=EAX, ret 8): re-applies position, volume and pitch to the voice at +0xC0
@@ -93,6 +93,10 @@ struct CAmbientSlot
 };
 
 extern int g_activeAmbientSlots;        // 0x004A1DC8
+
+// 0x00148520 (p157_aud; sound=EAX, the rest on the stack, ret 0x18): plays a looped 3D voice for a slot.
+void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volume, float maxDistance,
+                             float minDistance, float rate, CVoice **out);
 
 // 0x00147EA0 / 0x00147F90 (slot on the stack, ret 4): start the slot's two looped voices (+0xC0 / +0xC4).
 void __stdcall AmbientSlotStartA(CAmbientSlot *slot);

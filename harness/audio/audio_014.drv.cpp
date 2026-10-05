@@ -47,6 +47,7 @@ static CVehicleSoundSlot *volatile g_slotObj;
 extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicleSoundBanks *banks, CAmbientLoop *loop, CAmbientSlot *slot, CgsID id, char *out)
 {
     int r = 0;
+    AmbientPlayAt(*(CSound **)((char *)slot + 0xD0), slot, g_frameTime, g_voiceJitterAmp, g_voiceJitterPeriod, g_voiceJitterBase, (CVoice **)out);   // 0x1474e9
     audio->ReleaseAll();                // 0x13F251 (this=EAX)
     if (audio->IsAnyAudible())          // 0x13F7B6
         r++;

@@ -40,6 +40,62 @@ struct SMusicSongs
 
 #define MP_RAW(T, off) (*(T *)((char *)this + (off)))
 
+extern int g_numLocalRacers;            // 0x0073A1C0
+
+// FUNCTION: 0x00152f30 (NONMATCHING the game has a dead `eax = (f0c|f10) ? g_numLocalRacers : f0c|f10` before Allocate (ours: volatile load into ECX) and loads/schedules the Play args as m_55c, m_550, imul, m_554 with the song in EAX, ours differs in register assignment of the three; tried: volatile read forms, song/offset locals)
+// Per-frame step of the EATrax stream (m_streamState: 0/5 allocate a stream, 1 start playing the
+// song, 2 apply the volumes and resume, 3 wait for the song to end and pick the next one).
+void CMusicPlayerImpl::Func_152F30()
+{
+    SMusicSongs *s = (SMusicSongs *)this;
+    switch (m_streamState) {
+    case 0:
+    case 5:
+        (void)((g_raceState.f0c | g_raceState.f10) ? *(volatile int *)&g_numLocalRacers : 0);
+        m_streamObj = g_audioStreamPool.Allocate();
+        if (m_streamObj == 0)
+            return;
+        MP_RAW(unsigned char, 0x564) &= 0xDF;
+        m_streamState = 1;
+    case 1:
+        if (!m_streamObj->Play((const char *)this + 0x4C4, s->m_song - s->m_bankHigh * 0x16, s->m_550))
+            return;
+        MP_RAW(unsigned char, 0x564) &= 0xEF;
+        m_streamState = 2;
+    case 2:
+        if (m_564_0) {
+            m_streamObj->SetMixVolumes(1.0f, 0.83f, 0.0f, 0.14f);
+            m_streamObj->Resume();
+            m_streamObj->m_volume = m_fade * MP_RAW(float, 0);
+            m_streamObj->m_group = 13;
+            m_streamState = 3;
+            Func_1530D0();
+            m_stream.Update();
+            return;
+        }
+        break;
+    case 3:
+        if (m_streamObj->m_state == STREAM_PLAYING || m_streamObj->m_state == STREAM_PAUSED) {
+            m_streamObj->m_volume = m_fade * MP_RAW(float, 0);
+            break;
+        }
+        MP_RAW(CMusicEntry *, 0x540)->flags &= ~8u;
+        ((unsigned char *)&g_options)[s->m_song] &= 0xF7;
+        ((CMusicPlayer *)this)->Stop();
+        {
+            int next = ((CMusicPlayer *)this)->NextSong();
+            if (next == -1) {
+                ((CMusicPlayer *)this)->Stop();
+                return;
+            }
+            Func_1537C0(next);
+        }
+        return;
+    }
+    Func_1530D0();
+    m_stream.Update();
+}
+
 // FUNCTION: 0x001530d0 ?Func_1530D0@CMusicPlayerImpl@@QAEXXZ (NONMATCHING switch, states and conventions match; the game loads all three song strings (esi, edi, edx) before storing them into g_eaTrax and loads the flags byte and the constant 1 (ECX) before the `m_54c == 3` branch with both arms storing ECX; ours interleaves load/store with ESI only and uses EDX/imm for 1; tried: store order, string locals, float local, const one, common m_54c store)
 // Advances the stream state machine (m_54c: 1 waiting for the stream to play, 2 show the song
 // text, 4 waiting for the song to run its time, 3/5 reset).

@@ -15,6 +15,7 @@
 #include "game/raceobj.h"
 #include "frontend/feicons.h"
 #include "frontend/loadscreen.h"
+#include "hud/timerwidget.h"            // FormatTitleText
 #include <float.h>
 
 static inline int WLen(const UTF16 *s)
@@ -605,3 +606,77 @@ float g_fe_571A54;                                       // 0x00571a54
 float g_fe_57198C;                                       // 0x0057198c
 float g_fe_5719D4;                                       // 0x005719d4
 // ==== end datadefs ====
+
+extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
+
+// FUNCTION: 0x000e46d0 ?Func_E46D0@C_vt_003AB500@@QAEXHMHH@Z (NONMATCHING convention matches (this=ECX, index=EAX, v=XMM2, ret 8; item pointer/layer read before the text bump) but callee-saved homes differ: game keeps this-copy/item in EBX, layer in ESI, buffer in EDI, here item=ESI, layer=EDI, buffer=EBX; tried: layer/item/bank order, ref fields read before Alloc (needed for XMM2); permuter candidate)
+// Gives item `index` a 36 high prompt text sprite (slot `a`, text `b`, pivot x `v`) right of its first sprite.
+void C_vt_003AB500::Func_E46D0(int index, float v, int a, int b)
+{
+    CTextBank *bank = g_textBank;
+    CFeRowItem *item = &m_items[index];
+    int layer = m_layer + 2;
+    unsigned short *buf = g_feTextHeap;
+    g_feTextHeap += 0x40;
+    FormatTitleText((wchar_t *)buf, (const wchar_t *)bank->strings[b], 0x40, false);
+    CFeSpriteDef *ref = item->m_00;
+    float width = ref->size.x;
+    float refX = ref->pos.x;
+    CHudSprite *spr = (CHudSprite *)g_feTexDict.Alloc(layer, item->m_08);
+    float x = width - 60.0f;
+    x = x * v;
+    x = x + refX;
+    item->m_10[a] = (CFeSpriteDef *)spr;
+    CVec2 pivot(v, 0.5f);
+    CVec2 pos(x + 30.0f, 0.0f);
+    spr->SetPromptText(g_font, (const wchar_t *)buf, &pos, &pivot, (const CVec4 *)g_feCameraTarget,
+                       1, 1, 0, 36.0f, 0, FLT_MAX);
+}
+
+// FUNCTION: 0x000e66b0 ?Func_E66B0@C_vt_003AB500@@QAEXXZ (NONMATCHING only the load/add schedule of the third count sum (game loads the three ints before the movsx bytes and ends with `sub eax,[0x463fe0]`); convention, pad and the two other rows match; tried: one expression, stepwise += / -=)
+// Adds a row for each non-zero tally count (this=ESI).
+void C_vt_003AB500::Func_E66B0()
+{
+    char *req = (char *)&g_frontEndRequest;
+    const signed char *cnt = (const signed char *)(req + 0x35C);
+    const int *used = (const int *)(req + 0x368);
+    int n = cnt[7] - used[7];
+    if (n > 0) {
+        Func_E6320(m_138, 0x9BC, 0x9BD, n);
+        m_138++;
+    }
+    n = (signed char)req[0xDE];
+    if (n > 0) {
+        Func_E6320(m_138, 0x9BE, 0x9BF, n);
+        m_138++;
+    }
+    n = cnt[5] - used[5] + cnt[4] - used[4] + cnt[2] - used[2] + cnt[1] - used[1] + cnt[0] - used[0];
+    if (n > 0) {
+        Func_E6320(m_138, 0x9C0, 0x9C1, n);
+        m_138++;
+    }
+}
+
+// FUNCTION: 0x000e80d0 ?FeRowUpdateText@@YGXHPBGMPAVC_vt_003AB500@@H@Z
+// Frees slot `slot` of item `index` when text is null, else lays the text out again in the same sprite.
+void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scale, C_vt_003AB500 *w, int slot)
+{
+    CONV_STACK(w);
+    CONV_STACK(slot);
+    CFeRowItem *item = &w->m_items[index];
+    CFeSpriteDef *spr = item->m_10[slot];
+    if (!spr)
+        return;
+    if (!text) {
+        g_feTexDict.Free(spr, w->m_layer + 2);
+        item->m_10[slot] = 0;
+        return;
+    }
+    CVec2 size = spr->size;
+    CVec2 pivot(scale, 0.5f);
+    CVec2 anchor(size.x * scale + spr->pos.x, 0.0f);
+    spr->SetupFontText(g_font, &anchor, &pivot, &spr->colour, text, DrawFeRowText, size.y);
+    CFeTextScale ts = { g_feRowTextScale.x / spr->size.x, g_feRowTextScale.y / spr->size.y };
+    spr->textScale = ts;
+    *(int *)&spr->m_2C = 0;
+}

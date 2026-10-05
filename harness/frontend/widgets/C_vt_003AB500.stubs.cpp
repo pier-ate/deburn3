@@ -172,19 +172,48 @@ void C_vt_003AB500::Func_E44D0(int index, int a, int b)
     g_stubSink[12] = a + b;
 }
 
-// 0xE46D0: this=ECX, index=EAX, v=XMM2, two stack arguments, ret 8; an 8-aligned frame.
-void C_vt_003AB500::Func_E46D0(int index, float v, int a, int b)
+// 0x5A920 FormatTitleText: dst=EAX, src=ECX, size and lastWord on the stack, caller-pop; a leaf.
+void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(size);
+    CONV_STACK(lastWord);
+    dst[0] = src[0];
+    dst[size - 1] = lastWord;   // a leaf: leaves the XMM registers alone like the real one
+}
+
+// 0xE6320: this=EAX, index=EDX, three on the stack, ret 0xC; a realign16 frame.
+void C_vt_003AB500::Func_E6320(int index, int textA, int textB, int count)
+{
+    CONV_STACK(textA);
+    CONV_STACK(textB);
+    CONV_STACK(count);
+    CVec4 v;
     ALIGN_NEED();
-    g_stubSink[13] = index;
-    g_stubSink[14] = (int)this;
-    g_stubFa = v;
-    XmmBusy2();
-    g_stubFb = v;
+    g_stubSink[15] = (int)this;
+    g_stubFast(g_stubShiftBy, index);   // index is the pinned fastcall sink's 2nd argument: EDX
+    g_stubAligned16 = &v;
     g_stubClob();
-    g_stubSink[15] = a + b;
+    g_stubSink[11] = textA + textB + count;
+}
+
+// 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4; the FeFree body.
+void CFeTexDict::Free(void *mem, int layer)
+{
+    CONV_STACK_THIS();
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &(*(CFeHeapLayer **)((char *)this + 0x2C))[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
 }
 
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.

@@ -6,6 +6,7 @@
 #include "game/savegame.h"
 #include "core/conv.h"
 #include "core/textbank.h"
+#include "game/eventrequest.h"
 #include "frontend/screenmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/fetext.h"
@@ -18,6 +19,8 @@
 #include "net/netsession_min.h"
 #include "vehicle/netsnapshot.h"
 #include "camera/cartables.h"
+#include "gamemodes/gamemode.h"
+#include "app/racetask.h"
 #include <string.h>
 
 // FUNCTION: 0x00061e00 (NONMATCHING instruction scheduling only: orig stores m_dirty between the arg pushes and loads g_profile after it; tried: local profile before/after the store, direct g_profile reads, stdcall + CONV_STACK)
@@ -516,4 +519,73 @@ void ResetFrontEndRequest(CFrontEndRequest *request)
     *(int *)(c + 0x72) = 0x1010101;
     w[0x398 / 4] = -1;
     request->m_dirty = false;
+}
+
+// FUNCTION: 0x00061e40 (NONMATCHING orig keeps g_fe_5A3759 in cl/dl and lays the d9/6f tails false-first (xor al,al arm falls through after the last je); tried: char/bool local, chained assign, if/else both orders, ternary stores, bool special)
+// Caches session-dependent flags in the request block (this=ESI).
+void CFrontEndRequest::Func_61E40()
+{
+    char *c = (char *)this;
+    CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
+    c[0xD0] = *(void **)((char *)g_session + 0x1BC) == (void *)&g_race.series;
+    c[0xD5] = ((g_session && (void *)g_session == (void *)&g_special) || mode->V39() || mode->V40()) ? 1 : 0;
+    char v = g_fe_5A3759;
+    c[0xD6] = v;
+    c[0xD3] = v;
+    bool b;
+    if (!g_session)
+        b = false;
+    else {
+        CGameMode *gm = *(CGameMode **)((char *)g_session + 0x1B8);
+        if (!gm)
+            b = false;
+        else
+            b = gm->V38();
+    }
+    c[0xD7] = b;
+    bool special = false;
+    if (g_session) {
+        char *m = *(char **)((char *)g_session + 0x1B8);
+        if (m == (char *)&g_race + 0x2DB54 || m == (char *)&g_race + 0x2DC04 || m == g_modeA)
+            special = true;
+    }
+    c[0xD9] = special;
+    c[0x6F] = 1;
+}
+
+extern float g_fe_557870;               // 0x00557870 (float scale factor; placeholder name)
+extern float g_fe_5592C8;               // 0x005592C8 (float scale factor; placeholder name)
+void Func_4DD00();                      // 0x4DD00 (src/hud/hudsigns.cpp, not yet decompiled)
+
+// FUNCTION: 0x00063590
+// Resets the front-end sprite view and root node scale, reloads the HUD slot textures and the
+// request block (this=ESI).
+bool CFeObject::Func_63590()
+{
+    char *c = (char *)this;
+    ((CHudView *)(c + 0x1A0))->Reset();
+    float *root = *(float **)(c + 0x1B4);
+    root[0] = 0.0f;
+    root[1] = 0.0f;
+    root[2] = 1.0f;
+    root[3] = 1.0f;
+    root[4] = 1.0f;
+    root[5] = 1.0f;
+    root[6] = 1.0f;
+    root[7] = 1.0f;
+    float sx = g_fe_557870 * 578.0f;
+    sx = sx * 2.44140625e-6f;
+    float sy = g_fe_5592C8 * 448.0f;
+    sy = sy * 4.3402778e-6f;
+    CVec2 scale(sx, sy);
+    *(CVec2 *)(root + 2) = scale;
+    LoadHudSlotTextures((SCarSlotTextures *)&g_carSlots);
+    Func_4DD00();
+    *(int *)(c + 0x1E4) = 6;
+    *(int *)(c + 0x1F4) = 0x17;
+    char *buf = c + 0x1F8;
+    *(char **)(buf + 0x1800) = buf;
+    memset(buf, 0, 0x1800);
+    ResetFrontEndRequest(&g_frontEndRequest);
+    return true;
 }

@@ -14,6 +14,9 @@
 #include "game/raceobj.h"
 #include "gamemodes/modec.h"
 #include "core/textbank.h"
+#include "app/racetask.h"
+#include "game/eventrequest.h"
+#include "common/align.h"
 
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 SProfileRecord  *g_profile;             // 0x0044CFBC
@@ -33,6 +36,11 @@ COnlinePlayerInput g_onlinePlayers[8];  // 0x004AE724
 CSfxPlayer g_sfx;                       // 0x00411560
 CRaceObj g_race;                        // 0x004A71A0 (the game takes its address)
 SBlock200 g_block73B8A0;
+char g_modeA[0x70];
+extern "C" char g_specialStorage[0x1C0];
+char g_specialStorage[0x1C0];
+#pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
+bool g_fe_5A3759;
 CTextBank *g_textBank;                  // 0x004D532C
 int g_73B8A8;
 const int g_goalCarTable[20] = { 1, 2 };
@@ -53,6 +61,14 @@ void ApplyProfile(SProfileRecord *record)
     g_ldSink = record;
     g_ldClob();
 }
+extern "C" char g_feObjStorage[0x2100];
+char g_feObjStorage[0x2100];
+#pragma comment(linker, "/alternatename:?g_feObject@@3UCFeObject@@A=_g_feObjStorage")
+float g_fe_557870;                      // 0x00557870
+float g_fe_5592C8;                      // 0x005592C8
+CCarSlots g_carSlots;
+void Func_4DD00() { g_ldClob(); }
+void CHudView::Reset() { g_ldSink = this; g_ldClob(); }
 // 0x62470 (ret 4).
 void __stdcall RefreshMenuLists(CFrontEndRequest *req)
 {
@@ -70,13 +86,14 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_ldSink = (void *)((int)id + (int)volume + (int)pitch + loop + *(int *)&fade);
 }
 
-void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_race, &g_block73B8A0, &g_73B8A8, &g_onlinePlayers, &g_fe_557838, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_lsBlock, &g_feTextures, &g_hudTextures };
+void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_race, &g_block73B8A0, &g_73B8A8, &g_onlinePlayers, &g_fe_557838, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_lsBlock, &g_special, &g_carSlots, &g_feObject, &g_fe_557870, &g_fe_5592C8, &g_modeA, &g_fe_5A3759, &g_feTextures, &g_hudTextures };
 PIN_FUNC(LoadHudSlotTextures);
 extern const UTF16 *g_text;
 const UTF16 *g_text;
 UTF16 g_buf[64];
 int  g_out[8];
 
+static __declspec(noinline) void Call63590() { ALIGN_PROVIDER(); g_ldSink = (void *)g_feObject.Func_63590(); }
 extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
 {
     g_out[0] = NextList0(&g_frontEndRequest, g_hudPlainMode, g_frontEndRequest.m_list0[0]);
@@ -102,5 +119,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     g_out[7] = FindGoalSlot(&g_frontEndRequest, a, g_hudPlainMode, b);
     ResetMenuSelection(&g_frontEndRequest);
     Func_61F20((char *)&g_frontEndRequest);
+    g_frontEndRequest.Func_61E40();
+    Call63590();
     g_out[0] += FindCarOfClass(&g_frontEndRequest, g_hudPlainMode, a, b);
 }

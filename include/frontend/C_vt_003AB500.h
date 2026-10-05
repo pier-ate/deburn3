@@ -76,6 +76,8 @@ public:
     void Func_E4A30();                          // 0xE4A30 (this=ESI)
     void Func_E5270();                          // 0xE5270 (this=EAX)
     void Func_E4BD0(int end, int begin, float x, float spacing, float z);  // 0xE4BD0 (end=EAX, begin=EDX, this and z on the stack, ret 8)
+    void Func_E66B0();                          // 0xE66B0 (this=ESI; p159_fe: adds the tally rows with a non-zero count)
+    void Func_E6320(int index, int textA, int textB, int count);  // 0xE6320 (this=EAX, index=EDX, three on the stack, ret 0xC; not decompiled; p159_fe)
 
     CFeRowItem    m_items[8];           // +0x0C
     CFeSpriteDef *m_12c;                // +0x12C
@@ -90,6 +92,9 @@ public:
 typedef char CheckSize_C_vt_003AB500[sizeof(C_vt_003AB500) == 0x208 ? 1 : -1];
 
 void __fastcall FeRowSetText(C_vt_003AB500 *w, int index, int slot, const unsigned short *text, float scale, float y);   // 0xE41A0 (index=ECX, w=EDX, scale=XMM2, ret 0xC)
+
+// 0xE80D0 (index=EAX, text=EDX, scale=XMM0, w and slot on the stack, ret 8; p159_fe): frees the item's text sprite when text is null, else re-lays it out.
+void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scale, C_vt_003AB500 *w, int slot);
 
 void __fastcall FeRowSetCaption(C_vt_003AB500 *w, int index, int slot, int textId);   // 0xE4270 (w=EDX, index=ECX, ret 8)
 void __fastcall FeRowSetLabel(CFeSpriteDef *spr, C_vt_003AB500 *w, int index, int slot, float scale, float offset);   // 0xE4340 (w=EDX, index=ECX, spr=EBX, scale=XMM2, ret 8)

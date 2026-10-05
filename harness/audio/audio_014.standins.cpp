@@ -87,14 +87,6 @@ void CWaveBank::Init()
     g_abFp();
 }
 
-// 0x146DD0: this=ESI (used twice after a call).
-void CAmbientSlot::Reset()
-{
-    g_abFp();
-    g_abSink = m_00;
-    g_abFp();
-    g_abSink = m_00 + (int)m_level;
-}
 
 const char *g_menuBankPath = "sound\menu.awd";
 void *volatile harness_escape_menu[] = {&g_menuBankPath};
@@ -262,3 +254,12 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
     g_abFp();
     return (void *)m_pad[0];
 }
+
+// p157_aud: 0x1CA270 FindListener (pos=ECX, id=EDX; a clobbering lookup).
+CListenerRef * __fastcall FindListener(const float *pos, int id)
+{
+    g_abSink = (int)pos + id;
+    g_abFp();
+    return (CListenerRef *)g_abSink;
+}
+PIN_FUNC(FindListener);

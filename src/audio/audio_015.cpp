@@ -46,6 +46,50 @@ void CTrackAudio::StopVoice864()
     }
 }
 
+// FUNCTION: 0x0014d0f0 (NONMATCHING structure, calls, ret 8 and the aligned frame match; the game keeps `ta` (stack arg) in EBX where ours uses EDI and loads/stores the position copy in a different order; tried: no pin (ta came in a register), CONV_STACK(ta))
+// Per-frame audio step of a car (this=ESI; ta and t on the stack, ret 8, realigned frame): records
+// the car's position in the loop slot of the opponent's racer, plays the one-shots while the car is
+// being tracked, then forwards the frame time to the fade/scrape sounds.
+void CTrackCar::Func_14D0F0(CTrackAudio *ta, float t)
+{
+    CONV_STACK(ta);
+    CVec4 pos = m_matrix->row[3];
+    if (m_racer->m_kind == 0) {
+        CLayeredLoop &loop = ta->m_loops[m_racer->m_slot];
+        loop.m_value = m_speed;
+        loop.m_volume = 1.0f;
+        *(CVec4 *)&loop = pos;
+        *(int *)((char *)&loop + 0x34) = 0;
+        if (loop.m_life < 0x19)
+            loop.m_life += 2;
+        loop.m_trigger = true;
+    }
+    if (m_210) {
+        if (m_racer->m_kind == 0 && ta->At<bool>(0x8DB) && !ta->At<bool>(0x8E0)) {
+            bool play = true;
+            if (g_race.IsShowingReplay()) {
+                if (m_1540) {
+                    ta->Func_1512C0();
+                    if (g_worldTime - ta->At<float>(0x8E8) < 1.0f)
+                        return;
+                }
+                play = m_212 && ta->At<float>(0x8A8) > 15.0f;
+            }
+            if (play)
+                ta->Func_150D40(&pos);
+        }
+        if (m_racer->m_kind == 0)
+            ta->Func_14F130(&pos, t / m_1F0, 0);
+        else
+            ta->Func_14F130(&pos, t / m_1F0 * 0.5f, 0);
+    } else {
+        if (m_racer->m_kind == 0)
+            ta->Func_14EEA0(&pos, t / m_1F0 * 10.0f);
+        else
+            ta->Func_14EEA0(&pos, t / m_1F0 * 0.5f);
+    }
+}
+
 // FUNCTION: 0x0014d580
 // Plays one of two crash variants at the car, picked by the additive generator (this=ECX, car=ESI).
 void CTrackAudio::Func_14D580(CCarEntity *car)
@@ -382,6 +426,48 @@ void CTrackAudio::Func_151D30()
     }
 }
 
+extern int g_ambientFlag4A1DD0;         // 0x004A1DD0 (g_activeAmbientSlots + 8)
+extern float g_audio3EC40C;             // 0x003EC40C (0.4f: volume of the alarm loop)
+
+// FUNCTION: 0x00151b70 (NONMATCHING same as 0x151d30: the game strength-reduces the racer pointer to racer+0x48 (ours racer+0x44, all racer offsets shifted by 4); also the game pushes the 0x3ec40c volume before storing m_840 and keeps a copy of the voice pointer in EAX before EDI in the stop tail; structure, calls and convention match; tried: ReleaseVoice, chained m_840 store, store inside the argument, CVec3f copy of the position, double-read tail)
+// Like Func_151D30 for the second loop voice (+0x860): starts it for the first local racer whose
+// car state asks for it (or while an ambient flag is set), moves and fades it, and stops it when no
+// racer wants it (this=ESI).
+void CTrackAudio::Func_151B70()
+{
+    static const CgsID kLoopSoundId = 0xB929D7BEAFAEFA00ui64;
+    int active;
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
+        CVec3f pos;
+        pos.x = racer->m_pos.x;
+        pos.y = racer->m_pos.y;
+        pos.z = racer->m_pos.z;
+        active = 0;
+        if (racer->m_info &&
+            (((racer->m_info->m_car->m_1016 & 0x0F) && racer->m_18FA) || g_ambientFlag4A1DD0)) {
+            active = 1;
+            if (!At<CVoice *>(0x860)) {
+                float startTime;
+                CSound *sound = At<CSound *>(0x840) = FindBankSound(&kLoopSoundId, At<void *>(0x880), 1);
+                Func_1509F0(&pos, sound, g_audio3EC40C, (CSoundParams *)&At<char>(0x3E0),
+                            (CVoice **)&At<char>(0x860), &startTime);
+                At<signed char>(0x8D2) = (signed char)i;
+                At<bool>(0x8D6) = active;
+            } else if (At<signed char>(0x8D2) == i) {
+                CVec4 vel;
+                vel = racer->m_info->m_vel;
+                At<float>(0x3EC) = vel.x;
+                At<float>(0x3F0) = vel.y;
+                At<float>(0x3F4) = vel.z;
+                ((CSoundParams *)&At<char>(0x3E0))->UpdateFade(&pos, (CVoice **)&At<char>(0x860), g_worldTime, 1.0f, g_audio3EC40C);
+            }
+        }
+    }
+    if (!active)
+        ReleaseVoice(At<CSfxVoice *>(0x860));
+}
+
 // FUNCTION: 0x001512c0
 // Starts the looped voice at +0x87C once.
 void CTrackAudio::Func_1512C0()
@@ -478,6 +564,34 @@ void CSoundParams::UpdateFade(const CVec3f *pos, CVoice **slot, float start, flo
 
 // The game calls CVec4::Length (0x13C10) out of line here (this=EAX); a wrapper keeps it a call.
 static __declspec(noinline) float LengthOf(const CVec4 &v) { return v.Length(); }
+
+// FUNCTION: 0x00150b90 (NONMATCHING the loop, convention, calls and all stores match; the game loads this->m_bank (+0x880) after the position copy, ours hoists the load into EDX before the pos stores, and the lea of the slot pointer; ~40 diff lines of scheduling; tried: volume/looped before FindBankSound, CVec3f pos copy, float locals, bank local, sound local, slot base split)
+// Plays the one-shot sound of every flagged emitter slot (4 slots of 0xC0 bytes at +0x820 of the
+// car record, flag at +0x8D2) for each local racer (this on the stack, ret 4).
+void CTrackAudio::Func_150B90()
+{
+    static const CgsID kEmitterSoundId = 0x8ACA4A6DD9FD3040ui64;
+    if (At<unsigned char>(0x8DF))
+        return;
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
+        for (int slot = 0; slot < 0x300; slot += 0xC0) {
+            char *car = (char *)racer->m_info + slot;
+            if (!*(unsigned char *)(car + 0x8D2))
+                continue;
+            CSoundParams params;
+            params.m_x = *(float *)(car + 0x820);
+            params.m_y = *(float *)(car + 0x824);
+            params.m_z = *(float *)(car + 0x828);
+            params.m_volume = 1.0f;
+            params.m_looped = false;
+            params.m_sound = FindBankSound(&kEmitterSoundId, At<void *>(0x880), 1);
+            params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
+            params.m_priority = 5;
+            g_soundMgr.m_player.Play(&params);
+        }
+    }
+}
 
 // FUNCTION: 0x00150d40  (NONMATCHING: the game loads both halves of the 64-bit event id into ECX/EAX before comparing, ours compares memory against immediates; tried: id locals, 32-bit halves, helper functions, a bail flag)
 // Single-player only: when the sound's position is close to listener 0 (50 m), and (in replays)

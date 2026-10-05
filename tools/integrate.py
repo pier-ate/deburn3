@@ -157,6 +157,18 @@ if risky:
             rel = "src/" + stem + ".cpp"
         tus.add(rel[4:])
     tus -= own
+    # TUs an in-flight batch is editing right now (cut < 12h ago, no report filed yet: mkbatch's busy rule) are
+    # skipped: their half-finished state is not this batch's doing, and building them races the agent for the same
+    # build/harness/<tu> folder ("Cannot open compiler generated file", p154/p158 false alarms)
+    import time as _t
+    for _f in os.listdir(os.path.join(ROOT, "build")):
+        _b = _f[len("batch_"):-len(".json")] if _f.startswith("batch_") and _f.endswith(".json") else None
+        if _b and _b != name and not os.path.exists(os.path.join(ROOT, "docs", "research", "batches", _b + ".md")) \
+                and _t.time() - os.path.getmtime(os.path.join(ROOT, "build", _f)) < 12 * 3600:
+            _busy = {r["tu"][4:] for r in json.load(open(os.path.join(ROOT, "build", _f)))}
+            if tus & _busy:
+                print(f"  skipping {len(tus & _busy)} TU(s) held by in-flight batch {_b}")
+            tus -= _busy
     print(f"headers with deleted/changed lines: {', '.join(risky)}; re-checking {len(tus)} other TU(s) that include them")
     bad = 0
     for t in sorted(tus):

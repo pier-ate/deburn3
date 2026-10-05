@@ -113,6 +113,9 @@ struct CTrackAudio
     void Func_14FE60(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
     void Func_150040(const CVec4 *pos, float t, bool flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
     void Func_150260(const CVec4 *pos, float t, bool flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
+    // p157_aud (not decompiled: stand-ins in harness/audio/audio_015.callees.cpp).
+    void Func_14F130(const CVec4 *pos, float t, int zero);      // 0x14F130 this=EAX, three stack args, ret 0xC
+    void Func_14EEA0(const CVec4 *pos, float t);                // 0x14EEA0 this=ECX, pos=EAX, t=XMM0
 };
 
 extern CTrackAudio g_trackAudio;            // 0x0040F270
@@ -140,6 +143,35 @@ struct CStreamVoice
     void Func_1CBCA0(int a, float b, float c, float d, float e);   // this=EDI, a=ECX (-1), ret 0x10
     void Func_1CBD50(int a);                                        // 0x1CBD50 (this=ECX, a=EAX)
     bool Func_1CB5B0(const char *path, int b);                      // 0x1CB5B0 (this=ESI, ret 8): starts the stream file (p109_aud)
+};
+
+// The car record as 0x14D0F0 reads it (the same object as CCarEntity/CVehicle; placeholder names).
+struct CTrackCar
+{
+    char     pad000[0xBC];
+    float    m_speed;                   // +0x0BC
+    char     pad0C0[0x1F0 - 0xC0];
+    float    m_1F0;                     // +0x1F0 divisor of the frame time
+    char     pad1F4[0x204 - 0x1F4];
+    CMatrix *m_matrix;                  // +0x204 world matrix (row 3 = position)
+    char     pad208[0x210 - 0x208];
+    bool     m_210;                     // +0x210
+    char     pad211;
+    bool     m_212;                     // +0x212
+    char     pad213[0x13F4 - 0x213];
+    struct CTrackCarRacer *m_racer;     // +0x13F4
+    char     pad13F8[0x1540 - 0x13F8];
+    bool     m_1540;                    // +0x1540
+    // 0x0014D0F0 (this=ESI, `ta` and `t` on the stack, ret 8; realigns the stack): feeds the car's
+    // position to the track audio (loop slot of the opponent's racer, one-shots, fades).
+    void Func_14D0F0(CTrackAudio *ta, float t);
+};
+struct CTrackCarRacer
+{
+    char     pad0000[0x1920];
+    int      m_kind;                    // +0x1920 (CRacer: kind)
+    char     pad1924[0x19BC - 0x1924];
+    signed char m_slot;                 // +0x19BC (CRacer: slot)
 };
 
 // RenderWare audio stream calls (cdecl, outside LTCG; placeholder names).

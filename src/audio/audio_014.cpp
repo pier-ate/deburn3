@@ -757,6 +757,59 @@ void CVehicleSoundBank::Release()
     r->m_5f = false;
 }
 
+// FUNCTION: 0x00146dd0
+// Drops the slot's three voices and puts its tuning parameters back to their defaults (this=ESI).
+bool CAmbientSlot::Reset()
+{
+#define SLOT(T, off) (*(T *)((char *)this + (off)))
+    CSfxVoice *voice = SLOT(CSfxVoice *, 0xC8);
+    SLOT(char, 0x12c) = -1;
+    SLOT(int, 0x110) = -1;
+    SLOT(char, 0x124) = 0;
+    if (voice) {
+        RwSoundStop(voice->sound, 0);
+        RwSoundSetCallback(voice->sound, 0);
+        voice->active = false;
+        voice->level = 0.0f;
+        voice->flags &= 1;
+        SLOT(CSfxVoice *, 0xC8) = 0;
+    }
+    ReleaseVoice(SLOT(CSfxVoice *, 0xC0));
+    ReleaseVoice(SLOT(CSfxVoice *, 0xC4));
+    SLOT(float, 0x50) = 0.5f;
+    if (g_752D80)
+        SLOT(float, 0x5c) = 500.0f;
+    else
+        SLOT(float, 0x5c) = 50.0f;
+    SLOT(float, 0x60) = 150.0f;
+    SLOT(int, 0x74) = 2;
+    SLOT(int, 0x78) = 3;
+    SLOT(float, 0x54) = 1.0f;
+    SLOT(float, 0x64) = 150.0f;
+    SLOT(float, 0x68) = 0.153f;
+    SLOT(float, 0x6c) = 0.6f;
+    SLOT(float, 0x70) = 0.35f;
+    SLOT(float, 0x7c) = 0.5f;
+    if (g_752D80)
+        SLOT(float, 0x88) = 500.0f;
+    else
+        SLOT(float, 0x88) = 50.0f;
+    SLOT(int, 0xa4) = 3;
+    SLOT(float, 0x8c) = 150.0f;
+    SLOT(int, 0xa0) = 2;
+    SLOT(float, 0x80) = 1.0f;
+    SLOT(float, 0x90) = 150.0f;
+    SLOT(float, 0x94) = 0.153f;
+    SLOT(float, 0x98) = 0.6f;
+    SLOT(float, 0x9c) = 0.35f;
+    SLOT(float, 0x100) = 1.0f;
+    SLOT(float, 0x104) = 1.0f;
+    SLOT(float, 0x108) = 1.0f;
+    SLOT(float, 0x10c) = 1.0f;
+    return true;
+}
+#undef SLOT
+
 // FUNCTION: 0x00147700 (NONMATCHING the game stores +0x110/+0x00/+0x124 before loading the voice at +0x10; ours hoists that load first; tried: declared members instead of Raw, local voice pointer, char flag store)
 void CAmbientSlot::Release()
 {
@@ -882,6 +935,42 @@ void CAmbientSlot::UpdateParams(float rateMul, float volMul)
     if (g_752D80)
         params.m_maxDistance = 500.0f;
     r->voice->SetParams(&params);
+}
+
+// FUNCTION: 0x00148520 (NONMATCHING the game runs this in an `and esp,-16` frame (it pads for the aligned PlayVoice) and ours stays unaligned with a different stack layout; the body (FindListener, listener velocity copied through a local, CSoundParams fields, x10 max distance, Play, Alloc path) is the same; tried: ALIGN_NEED in the Play/Alloc/FindListener stand-ins and CONV_ALIGN_NEED in the body (frame stays unaligned: needs a provider/4-W arrangement)
+// Plays `sound` as a looped 3D voice at the car's position with the listener's velocity (sound in
+// EAX, the rest on the stack, ret 0x18); without a sound it only reserves a voice slot.
+void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volume, float maxDistance,
+                             float minDistance, float rate, CVoice **out)
+{
+    struct SlotPos { char pad[0xB0]; CVec3f pos; };
+    struct ListenerVel { char pad[0x3C]; CVec3f vel; };
+    CONV_STACK(car); CONV_STACK(volume); CONV_STACK(maxDistance); CONV_STACK(minDistance);
+    CONV_STACK(rate); CONV_STACK(out);
+    if (!sound) {
+        *out = (CVoice *)((CVoiceSlotPool *)&g_soundMgr.m_player)->Alloc();
+        return;
+    }
+    CSoundParams params;
+    const CVec3f &pos = ((const SlotPos *)car)->pos;
+    CListenerRef *listener = FindListener(&pos.x, (int)((char *)&g_soundMgr + 0x520));
+    CVec3f vel = ((const ListenerVel *)listener->m_data)->vel;
+    params.m_x = pos.x;
+    params.m_y = pos.y;
+    params.m_z = pos.z;
+    params.m_vx = vel.x;
+    params.m_vy = vel.y;
+    params.m_vz = vel.z;
+    params.m_sound = sound;
+    params.m_volume = volume;
+    params.m_maxDistance = maxDistance;
+    params.m_minDistance = minDistance;
+    params.m_frequency = (float)sound->m_data->m_sampleRate * rate;
+    params.m_looped = true;
+    params.m_priority = 8;
+    if (g_752D80)
+        params.m_maxDistance = maxDistance * 10.0f;
+    *out = g_soundMgr.m_player.Play(&params);
 }
 
 // FUNCTION: 0x00148820

@@ -8,7 +8,9 @@
 
 CTrackAudio g_trackAudio;
 float g_audio3EC410;
-void *volatile harness_escape_ta[] = {&g_trackAudio, &g_audio3EC410};
+float g_audio3EC40C;
+int g_ambientFlag4A1DD0;
+void *volatile harness_escape_ta[] = {&g_trackAudio, &g_audio3EC410, &g_audio3EC40C, &g_ambientFlag4A1DD0};
 
 float g_trackAudioConeCos;
 int g_numLocalRacers;
@@ -40,6 +42,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     g_trackAudio.Func_14FC30(type, &car->m_matrix->row[3], 100.0f);        // 0x125AB6
     g_trackAudio.Func_14E960(g_cue);                        // 0x183e98: mov ecx,esi; mov eax,0x40F270
     FadeCaller(car, t, type != 0);
+    ((CTrackCar *)car)->Func_14D0F0(&g_trackAudio, t);      // 0x185cc8: push t; push 0x40F270; mov esi,car
+    ta->Func_151B70();                                      // 0x14cc5e (this=ESI)
     ta->Func_151D30();                                      // 0x14cc63 (this=ESI)
     ta->Func_14CDF0();                                      // 0x13EC56: lea edi,[ebp+0x1150]
     ta->Func_1513E0(&ta->At<char>(0x4E2));                   // 0x14C40A: lea edi,[ebp+0x4e2]; mov eax,edi

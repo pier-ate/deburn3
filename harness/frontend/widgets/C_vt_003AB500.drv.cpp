@@ -13,6 +13,7 @@ void C_vt_003AB520::Slot0(int arg) { g_feSink[7] = arg; }
 void C_vt_003AB520::Release() {}
 C_vt_003AB520 g_w520;
 int g_feNextLayer;
+unsigned short *g_feTextHeap;
 int g_feScreenPhase;
 CFeWidget *g_feWidgets;
 
@@ -39,7 +40,7 @@ CSfxPlayer g_sfx;
 CTexture *g_feTexture464634, *g_feTexture464650;
 CFeUVRect g_feIconUVs[16];
 CRaceState g_raceState;
-void *volatile g_escape500[] = { &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_feRowTextScale, &g_feColourSelected, &g_feCaptionColour, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
+void *volatile g_escape500[] = { &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_feRowTextScale, &g_feColourSelected, &g_feCaptionColour, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
 
 static void CallerA(int type, float f, int flag)
 {
@@ -62,6 +63,13 @@ static __declspec(noinline) void ProviderE47B0(int index, int slot)
     g_w500.Func_E4840(index);
     g_w500.Func_E4990(4, index, slot, (CFeSpriteDef *)g_feWidgets, (CFeSpriteDef *)g_feTexDict.m_layers, g_feIconFlags[0] != 0, g_feIconFlags[1] != 0);
     g_w500.Func_E48E0(index, slot, 2, 410.0f);
+}
+static __declspec(noinline) void ProviderE46D0(int index, int slot, float f)
+{
+    ALIGN_PROVIDER();
+    g_w500.Func_E46D0(index, f, slot, slot + 1);
+    g_w500.Func_E66B0();
+    FeRowUpdateText(index, g_fe_74C144, f, &g_w500, slot);
 }
 static __declspec(noinline) void ProviderE6CB0(int a, int b, float f)
 {
@@ -117,4 +125,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     Func_E6B70(&g_w500);
     ProviderE4410(flag != 0, type);
     ProviderE47B0(type, flag);
+    ProviderE46D0(type, flag, f);
 }
