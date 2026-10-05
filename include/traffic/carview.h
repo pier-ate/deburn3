@@ -88,6 +88,8 @@ struct CCarView
     void ReleaseTowed();
     // 0x00125380 (this=EAX, flags=ECX, two stack arguments, ret 8).
     void Func_125380(int flags, float b, int unused);
+    // 0x00125490 (this=EAX, q=ECX, two stack arguments, ret 8; not decompiled).
+    void Func_125490(const CVec4 *q, CVec4 *p, const CVec4 *n);
     // 0x00106F20 (this=EAX).
     void Func_106F20();
     // 0x001253C0 (this=ESI, one stack argument, ret 4).

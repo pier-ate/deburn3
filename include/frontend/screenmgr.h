@@ -1066,7 +1066,7 @@ class C_vt_003AC09C : public CScreen
 public:
     void Slot0();
     void Slot1();
-    void Show();                        // 0x7EB60 (this on the stack, ret 4)
+    bool Show();                        // 0x7EB60 (this on the stack, ret 4; returns true)
     void Func_7EE90();                  // 0x7EE90 (this unused; result 0x1B)
     void Func_7EF80();                  // 0x7EF80 (this unused; result 0x1A; plays a sound)
 private:

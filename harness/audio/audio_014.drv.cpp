@@ -23,7 +23,6 @@ void *volatile harness_escape_ab[] = {&g_vehicleList, &g_modelSuffixLow, &g_mode
 // Virtual slots of CVehicleSoundSlot other than Release (0x14A3E0 is in the source under test).
 static void (*volatile g_slotFp)();
 static volatile int g_slotSink;
-bool CVehicleSoundBank::Play(char kind, CgsID id, int c) { g_slotSink = kind + (int)id + c + 1; g_slotFp(); return c != 0; }
 void CVehicleSoundBank::Set(int a, int b, int c, int d) { g_slotSink = a + b + c + d + 1; g_slotFp(); }
 extern const CgsID kFallbackSound;
 const CgsID kFallbackSound = 0xBF2D5701878A8000ui64;
@@ -75,6 +74,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     if (!g_bankObj)
         g_bankObj = new (g_bankObjStorage) CVehicleSoundBank;
     ((CVehicleSoundSet *)g_bankObj)->Release();   // slot 4 of 0x3AD148
+    r += ((CVehicleSoundSet *)g_bankObj)->Play((char)r, id, r);   // slot 0 of 0x3AD148
     r += ((CVehicleSoundSet *)g_slotObj)->Play((char)r, id, r);   // slot 0 of 0x3AD190
     AmbientSlotStartA(slot);            // 0x1476bb
     AmbientSlotStartB(slot);            // 0x147005

@@ -11,6 +11,9 @@
 #include "vehicle/netsnapshot.h"
 #include "race/flowrecord.h"
 #include "fx/fxtypes.h"
+#define g_carMgr g_carMgr_carview
+#include "traffic/carview.h"
+#undef g_carMgr
 
 CEntityTable g_carMgr;                  // 0x0064B310
 extern "C" char g_netSessionStorage[0x30E00];
@@ -90,4 +93,33 @@ float g_limitArg;
 extern "C" __declspec(dllexport) void HarnessEntry2(SCrashCar *car, int u, bool noNet)
 {
     car->Func_10EC10(g_velArg, u, g_limitArg, noNet);
+}
+
+// 0x10C3B0: a=EAX, b=ECX, axis on the stack; callers hold aligned frames.
+static CVec4 g_angA, g_angB, g_angAxis;
+static float g_angOut;
+static __declspec(noinline) void AngleCall()
+{
+    g_angOut = SignedAngleAbout(&g_angA, &g_angB, &g_angAxis);
+}
+extern "C" __declspec(dllexport) void HarnessEntry3()
+{
+    AngleCall();
+}
+
+// 0x10DAC0: flags=ECX, pts=EDX, obj/car/m on the stack; its caller 0x10DD20 holds an aligned frame.
+static SCrashModeObj *volatile g_modeObj;
+static CCarView *volatile g_carView;
+static CMatrix *volatile g_modeMat;
+static const CVec4 *volatile g_modePts;
+static __declspec(noinline) void ModeCall()
+{
+    CVec4 aligned = g_angA;
+    g_modePts = &aligned;
+    if (Func_10DAC0(g_zeroA, g_modePts, g_modeObj, g_carView, g_modeMat))
+        g_sink = 1;
+}
+extern "C" __declspec(dllexport) void HarnessEntry4()
+{
+    ModeCall();
 }

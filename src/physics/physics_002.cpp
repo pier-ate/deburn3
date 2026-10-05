@@ -435,3 +435,31 @@ CVec4 CPartFxEnd::PartAnchor(bool wide, unsigned char fromModel)
     v.y += d;
     return v;
 }
+
+struct SPartBox { CVec4 lo, hi; };      // +0x00, +0x10 corners; 0x20 bytes each, at source +0xEA0
+
+// FUNCTION: 0x0012c3f0 (NONMATCHING body not compiled: with the real body Func_12C3F0 gets this on the stack (ret 8, game: this=EAX, ret 4) and, once defined next to its caller, is inlined into Func_12C5F0 unless inline_depth(0) is used, which turns the operator= copy into a call and regresses 0x12C5F0; loop, TransformPoint and compare shape were close; tried: noinline, inline_depth(0) around the caller)
+#if 0
+// Index of the part whose box centre, taken through that part's pose matrix, is nearest to v
+// (-1 when the source has no parts).
+unsigned char CPartDyn::Func_12C3F0(const CVec4 *v)
+{
+    CONV_STACK(v);
+    int best = -1;
+    float bestD = 3.4028235e+38f;
+    float half = 0.5f;
+    for (int i = 0; i < *(signed char *)((char *)m_owner->m_40 + 0xC); i++) {
+        const SPartBox *box = (const SPartBox *)((char *)m_owner->m_40 + 0xEA0) + i;
+        CVec4 mid;
+        mid.v = _mm_mul_ps(_mm_add_ps(box->hi.v, box->lo.v), _mm_load1_ps(&half));
+        CVec4 world = TransformPoint(*(const CMatrix *)((char *)m_pose + 0x180 + i * 0x40), mid);
+        CVec4 diff = Vec4Sub(world, *v);
+        float d = LengthSq(diff);
+        if (d < bestD) {
+            bestD = d;
+            best = i;
+        }
+    }
+    return (unsigned char)best;
+}
+#endif

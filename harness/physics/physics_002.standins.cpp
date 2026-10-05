@@ -60,7 +60,6 @@ unsigned char CPartDyn::Func_12C3F0(const CVec4 *v)
     _mm_store_ss(&f, g_p35v.v);
     return (unsigned char)(int)f;
 }
-
 // ---- p47_hot ----
 // 0x129D00: this=EAX, type and duration on the stack (ret 8), intensity in XMM1.
 void CPartFx::Func_129D00(int type, float duration, float intensity)

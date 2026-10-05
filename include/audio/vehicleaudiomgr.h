@@ -297,6 +297,14 @@ struct CVehicleAudioMgr
 };
 
 extern CVehicleAudioMgr g_vehicleAudioMgr;          // 0x0040E120
+// 0x0013B270 (set=stack, ret 4): updates every racer's engine voice and drives its sound slot (set = &g_vehicleAudioMgr.m_set).
+void __stdcall UpdateRacerSounds(CVehicleAudioSet *set);
+extern float g_vehicleSoundTwoPlayerSelf;       // 0x003EC0C0
+extern float g_vehicleSoundTwoPlayerOther;      // 0x003EC0C4
+extern float g_vehicleSoundCfgVolume;           // 0x003EC0CC
+extern float g_vehicleSoundSpeedLow;            // 0x003EC0D0
+extern float g_vehicleSoundSpeedHigh;           // 0x003EC0D4
+extern float g_vehicleSoundLayerMin;            // 0x003EC0D8
 
 // Traffic-car side of the vehicle audio set-up (0x134ED0). Field names are placeholders:
 // the caller (0x120D9B, traffic code) passes the car in EAX and a 0xB0-byte per-model record

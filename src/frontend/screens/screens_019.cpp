@@ -10,6 +10,8 @@
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
 #include "audio/sfxplayer.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
 #include <stdio.h>
 
 // The screen objects touched below (two state words after the vtable).
@@ -31,10 +33,14 @@ struct SNameEntryFlow
     char    pad05[3];
     int     sub;                        // +0x08
     int     slot;                       // +0x0C
-    char    pad10[0x20 - 0x10];
+    unsigned short *text;               // +0x10 (g_feTextHeap block, 0x100 characters)
+    unsigned short *rows[3];            // +0x14 (blocks of 0x12 characters)
     int     m_20;                       // +0x20 the previous g_options+0x3F
     float   m_24;                       // +0x24
 };
+
+// 0x7F040 (this=ESI): opens the name-entry screen (keyboard and message box widgets).
+bool OpenNameEntry(SNameEntryFlow *s);
 
 // 0x7FFE0 (this=ESI): the typed name is confirmed; stores it and starts saving.
 void ConfirmNameEntry(SNameEntryFlow *s);
@@ -208,4 +214,98 @@ void ShowHintForKind(int kind)
         g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
         break;
     }
+}
+
+// FUNCTION: 0x0007eb60
+// Opens the name-entry screen: the title text, the keyboard widget with the profile name, the hint.
+bool C_vt_003AC09C::Show()
+{
+    SetCurrentScreen(this);
+    g_widgetMgr.m_w0000.Open(1);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x194]);
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
+    g_widgetMgr.m_w0F40.m_3208 = 0x27E;
+    g_widgetMgr.m_w0F40.Func_CED80B(g_widgetMgr.m_w0F40.m_19 ^ g_widgetMgr.m_w0F40.m_18,
+                                    g_widgetMgr.m_w0F40.m_1A, g_widgetMgr.m_w0F40.m_1B);
+    g_widgetMgr.m_w0F40.SetText(g_profile->name, true);
+    g_widgetMgr.m_w0F40.Raw<int>(0x320C) = 9;
+    if (g_widgetMgr.m_w0D80.m_active)
+        g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 0xF);
+    return true;
+}
+
+// FUNCTION: 0x0007ea20
+// Per-frame: polls the message box; a choice other than 0xC/0xD leaves the screen with that choice,
+// 0xC leaves it with the back cue.
+void C_vt_003ABE5C::Slot0()
+{
+    if (g_feScreenPhase == 5) {
+        int r = g_widgetMgr.m_w68F0.Func_D1660(0, 1);
+        switch (r) {
+        default:
+            m_selection = r;
+            g_fe_557A6C = g_onlinePlayers[4].m_pad00[0];
+            g_fe_557A68 = 0;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+            break;
+        case 0xC:
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+            break;
+        case 0xD:
+            break;
+        }
+    }
+}
+
+// FUNCTION: 0x0007f040
+bool OpenNameEntry(SNameEntryFlow *s)
+{
+    SetCurrentScreen(s);
+    g_widgetMgr.m_w0000.Open(1);
+    g_widgetMgr.m_w0A7C.Refresh();
+    unsigned short *text = g_feTextHeap;
+    g_feTextHeap += 0x100;
+    s->text = text;
+    unsigned short **row = s->rows;
+    int n = 3;
+    do {
+        unsigned short *r = g_feTextHeap;
+        g_feTextHeap += 0x12;
+        *row++ = r;
+    } while (--n);
+    if (s->m_04)
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x195]);
+    else
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x193]);
+    s->m_24 = 0.0f;
+    if (s->m_04) {
+        s->sub = 0xF;
+        if (g_widgetMgr.m_w68F0.m_active)
+            g_widgetMgr.m_w68F0.Release();
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0xC00], 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+        g_widgetMgr.m_w0F40.Func_CD7F0();
+        return true;
+    }
+    s->sub = 0;
+    if (g_widgetMgr.m_w68F0.m_active)
+        g_widgetMgr.m_w68F0.Release();
+    g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
+    if (g_widgetMgr.m_w0D80.m_active)
+        g_widgetMgr.m_w0D80.Release();
+    StartLoad();
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    return true;
 }

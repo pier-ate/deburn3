@@ -25,6 +25,7 @@ struct CAudioGame1150
 {
     void Init();                        // 0x0014B3D0 (this=ESI)
     void Release();                     // 0x0014CEC0 (this=EAX)
+    void Func_14A710();                 // 0x0014A710 (this=EAX; called by Init, not decompiled)
     char m_pad[0x1A90 - 0x1150];
 };
 struct CAudioGame1A90

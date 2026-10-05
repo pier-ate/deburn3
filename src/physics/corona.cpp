@@ -13,6 +13,7 @@
 #include "core/matrix.h"
 #include "core/maths.h"
 #include "debug/entitymgr.h"
+#include "ai/airoad.h"
 
 // 0x17E490 (EAX = return slot, EDX = placement): the third column of the placement's rotation,
 // from the quaternion scaled by sqrt(2).
@@ -324,7 +325,7 @@ void __stdcall FxImpact(int kind, SFxImpCar *car, void *arg, const CPlayerCar *c
             f = 1.5f;
         else
             f = 1.0f;
-        FxSub188600(&p, &vel1, h, f, flag, &g_fxTable60DFD0, &vel2, arg);
+        FxSub188600(arg, &vel2, &g_fxTable60DFD0, &p, &vel1, h, f, flag);
         break;
     }
     }
@@ -389,3 +390,59 @@ void __fastcall FxGlowStreaksSided(int, int index, SFxGlowOwner *owner, SFxMatCa
         }
     }
 }
+
+// 0x182920 (flag=AL, fx/p/vel1/vel2/up/scale/h on the stack, ret 0x1C): the effect spawner behind the impact effects.
+void __stdcall FxSpawnImpact(bool flag, void *fx, const CVec4 *p, const CVec4 *vel1, const CVec4 *vel2,
+                             const CVec4 *up, float scale, float h);
+
+// FUNCTION: 0x00188600 FxSub188600 (NONMATCHING body and flow match; only vel2 arrives in EDX (game ECX, with vel1 then loaded into EDX) and the 182920 push order follows; arg=ESI and tbl=EAX match; tried: four declaration orders of the three register params)
+// Maps the faster of the two contact speeds through the table (below tbl[0] nothing, above tbl[1]
+// the maximum, linear in between), scales by the frame time and the factor, and spawns the effect.
+void __stdcall FxSub188600(void *arg, CVec4 *vel2, const char *tbl, const CVec4 *p, const CVec4 *vel1, float h, float f, bool flag)
+{
+    CONV_STACK(p);
+    CONV_STACK(vel1);
+    CONV_STACK(h);
+    CONV_STACK(f);
+    CONV_STACK(flag);
+    const float *t = (const float *)tbl;
+    float lenSqA = LengthSq(*vel2);
+    float lenSqB = LengthSq(*vel1);
+    float speed = Sqrt(MaxF(lenSqB, lenSqA));
+    float dt = *(float *)((char *)arg + 0x6457c);
+    float k;
+    if (t[0] >= speed)
+        k = 0.0f;
+    else if (speed >= t[1])
+        k = t[3] * dt;
+    else
+        k = ((speed - t[0]) / (t[1] - t[0]) * (t[3] - t[2]) + t[2]) * dt;
+    FxSpawnImpact(flag, arg, p, vel1, vel2, &g_vecUp, k * f, h);
+}
+
+// FUNCTION: 0x00186c20 FxTrailSparks (NONMATCHING convention (car=EAX->ESI, fx=EDI), constants, calls and push order match; schedule differs: game loads dt right after k into XMM1 and spills k later, ours spills k first and holds the m_vecs pointer in EAX (game ECX), and the game re-forms &uv with lea edx where we reuse ECX; tried: inline_depth(0) with intrinsic vector ops, early-return compares, re-read of m_2b4, stand-in clobber sets for 0x180650)
+// While the car's trail timer (0 .. 1.5 s) is running, spawns a spark line from last frame's
+// position along the car's velocity; the effect fades with the remaining time.
+#pragma inline_depth(0)             // the game calls CVec4::Length (0x13C10) out of line here
+void FxTrailSparks(SFxTrailCar *car, CCoronaFx *fx)
+{
+    if (car->m_2b4 <= 0.0f || car->m_2b4 >= 1.5f)
+        return;
+    {
+        float k = 1.0f - car->m_2b4 * 0.6666667f;
+        float dt = *(float *)((char *)fx + 0x6457C);
+        CVec4 oldPos = car->m_vecs->v30;
+        CVec4 vel;
+        vel.v = car->vel.v;
+        CVec4 scaled;
+        scaled.v = _mm_mul_ps(vel.v, _mm_load1_ps(&dt));
+        CVec4 newPos;
+        newPos.v = _mm_sub_ps(oldPos.v, scaled.v);
+        SFxPoints uv;
+        FxPoints180650(car->owner->def + 0x5C, &uv);
+        float length = scaled.Length();
+        SpawnSparksAlongLine(8, fx, &newPos, &oldPos, &vel, length, k * 0.25f + 0.75f, (const CVec2 *)&uv,
+                             k * 0.5f, &car->flag, 0, 1);
+    }
+}
+#pragma inline_depth()

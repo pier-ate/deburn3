@@ -14,6 +14,7 @@
 #include "cg1/cgsid.h"
 #include "game/input.h"
 #include "score/boostbar.h"
+#include "game/racers.h"
 
 // FUNCTION: 0x0013e4f0
 // Stops every layer voice (this on the stack) and drops the bank.
@@ -719,6 +720,68 @@ void CVehicleAudio::FindConfig(CgsID id)
             g_numVehicleCfgs++;
             m_registered = true;
             break;
+        }
+    }
+}
+
+// Tuning scales of the per-racer sound update (.data, initialised; 0x003EC0C0..0x003EC0D8).
+float g_vehicleSoundTwoPlayerSelf = 0.65f;      // 0x003EC0C0 volume scale of the human slot in split screen
+float g_vehicleSoundTwoPlayerOther = 1.0f;      // 0x003EC0C4
+float g_vehicleSoundCfgVolume = 1.0f;           // 0x003EC0CC scales the config volume at cfg+0x24
+float g_vehicleSoundSpeedLow = 0.6f;            // 0x003EC0D0 low speed bound as a fraction of the car's top speed
+float g_vehicleSoundSpeedHigh = 0.85f;          // 0x003EC0D4
+float g_vehicleSoundLayerMin = 0.5f;            // 0x003EC0D8 layer scale at full speed
+
+// FUNCTION: 0x0013b270 (NONMATCHING first loop, stack slots, calls and compare shapes match; ours hoists the constant 1 into EBX (push ebx; mov ebx,1 for the numLocal>1 and slot==1 compares, 3 uses with the loop increment) where the game compares against literal 1, and lo/hi land in XMM3/XMM2 where the game has XMM2/XMM3; tried: clamp forms, local order, struct of the three Set arguments (fixes the slot order), unsigned char flags, numLocal>=2 (drops EBX but flips the branch))
+// Updates every racer's engine voice, then drives its sound slot with a volume, the engine load and a layer scale
+// derived from the car's speed between 60% and 85% of its top speed. set = &g_vehicleAudioMgr.m_set.
+void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
+{
+    struct Model { char pad00[0x11D4]; float m_boost; char pad11D8[0x11EE - 0x11D8]; bool m_boosting; char pad11EF[0x27D0 - 0x11EF]; int m_layer; };
+    struct Car { char pad00[0xBC]; float m_speed; char pad0C0[0x13D4 - 0xC0]; float m_topSpeed; char pad13D8[0x13F4 - 0x13D8]; Model *m_model; };
+    struct Racer { char pad00[0x1924]; CVehicleAudioAI *m_voice; char pad1928[0x19BC - 0x1928]; signed char m_slot; };
+    struct Voice { char pad00[0x70]; struct { char pad00[0x24]; float m_volume; } *m_cfg; char pad74[0xC6 - 0x74]; bool m_c6; char pad_c7[0x158 - 0xC7]; float m_f18; };
+    CVehicleSoundSlot *slots[6];
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        Racer *racer = (Racer *)g_raceState.racers[i];
+        CVehicleAudioAI *voice = racer->m_voice;
+        if (voice) {
+            voice->Update((int)racer);
+            slots[i] = voice->m_slot;
+        } else {
+            slots[i] = 0;
+        }
+    }
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        CVehicleSoundSlot *slot = slots[i];
+        if (slot) {
+            Racer *racer = (Racer *)g_raceState.racers[i];
+            Voice *voice = (Voice *)racer->m_voice;
+            struct { float layer, volume, load; } p;
+            p.layer = 1.0f;
+            p.volume = voice->m_cfg->m_volume * g_vehicleSoundCfgVolume;
+            p.load = 0.0f;
+            if (voice->m_c6) {
+                p.load = voice->m_f18;
+                Car *car = (Car *)g_slotCars[racer->m_slot].car;
+                float lo = car->m_topSpeed * g_vehicleSoundSpeedLow;
+                float hi = car->m_topSpeed * g_vehicleSoundSpeedHigh;
+                float t = car->m_speed * 2.2369363f;
+                if (t < lo)
+                    t = lo;
+                else if (t > hi)
+                    t = hi;
+                if (Abs(hi - lo) > 1.5258789e-05f) {
+                    t = (t - lo) / (hi - lo);
+                    ((float *)((char *)set + 0x1E0))[car->m_model->m_layer] = t;
+                    p.layer = (g_vehicleSoundLayerMin - 1.0f) * t + 1.0f;
+                }
+                if (car->m_model->m_boosting)
+                    p.layer = ((1.0f - car->m_model->m_boost / g_boostBarSizes[3]) * 0.5f + 0.5f) * p.layer;
+                if (g_raceState.numLocal > 1)
+                    p.volume = (*((char *)slot + 0x5E) == 1 ? g_vehicleSoundTwoPlayerSelf : g_vehicleSoundTwoPlayerOther) * p.volume;
+            }
+            slot->Set((int)racer, *(int *)&p.volume, *(int *)&p.load, *(int *)&p.layer);
         }
     }
 }

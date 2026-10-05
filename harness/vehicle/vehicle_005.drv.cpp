@@ -27,6 +27,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPlayerCar *car, const CMatri
         g_sink = 1;
     car->FUN_10F080();
     g_sink = CPlayerCar::FUN_10F100(car, out);
+    g_sink = CPlayerCar::FUN_10F200(car, n, out);
     car->FUN_10F7E0();
     car->FUN_10F8A0();
 }

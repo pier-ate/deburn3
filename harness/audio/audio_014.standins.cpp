@@ -55,6 +55,23 @@ CVoice *CSoundPlayer::Play(const CSoundParams *params) { return PlayImpl(params,
 static CPoolVoice *volatile g_abPoolRet;
 CPoolVoice *CVoiceSlotPool::Alloc() { g_abSink = m_freeCount; g_abFp(); return g_abPoolRet; }
 
+// 0x1CD800: this=EBX; returns a stream slot.
+static CPoolStream *volatile g_abStreamRet;
+static int *volatile g_abStreamArr;
+static volatile int g_abStreamN;
+CPoolStream *CVoiceSlotPool::AllocStream()
+{
+    g_abFp();
+    int *p = g_abStreamArr;
+    for (int n = g_abStreamN; n; n--, p++) { g_abFp(); *p = n; }
+    g_abSink = m_freeCount;
+    g_abSink = m_free[0] + m_freeCount;
+    return g_abStreamRet;
+}
+// 0x1F5A10 (cdecl, outside LTCG).
+extern "C" void RwVoiceSetChannelLevel(void *v, int ch, float l) { g_abEscape = v; g_abSink = ch; g_abEscape = (void *)(int)l; g_abFp(); }
+PIN_FUNC(RwVoiceSetChannelLevel);
+
 // 0x1CCDD0: this=EAX, returns AL (a jump-table leaf over the voice state; clobbers ECX/EDX).
 bool CVoice::IsPlaying()
 {

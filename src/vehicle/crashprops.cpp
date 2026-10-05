@@ -14,6 +14,8 @@
 #include "debug/entitymgr.h"
 #include "race/flowrecord.h"
 #include "fx/fxtypes.h"
+#include "audio/trackaudio.h"
+#include "core/maths.h"
 // traffic/carview.h declares g_carMgr as a CCarMgr; this file sees it as a CEntityTable (below).
 #define g_carMgr g_carMgr_carview
 #include "traffic/carview.h"
@@ -21,6 +23,41 @@
 
 void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 extern CEntityTable g_carMgr;                                   // 0x0064B310
+
+// CVec4::NormaliseFast (0xFF030) as the game inlines it here, plus the AngleBetween (0xFF160) body.
+static inline float NormaliseFastInline(CVec4 &vec)
+{
+    __m128 a = vec.v;
+    __m128 sq = _mm_mul_ps(a, a);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    len = _mm_rsqrt_ss(len);
+    len = _mm_shuffle_ps(len, len, 0);
+    vec.v = _mm_mul_ps(a, len);
+    float r;
+    _mm_store_ss(&r, len);
+    return r;
+}
+
+// FUNCTION: 0x0010c3b0 (NONMATCHING the original loads both vectors (xmm1, xmm2) before normalising either, like AngleBetween 0xFF160, and loads the axis early into xmm3; ours reloads b and loads the axis later; tried: float-returning NormaliseFast, real-body ClampedDot stand-in with clobber, __m128 loads first, axis local, ternary)
+float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
+{
+    CVec4 na, nb;
+    __m128 va = a->v;
+    __m128 vb = b->v;
+    na.v = va;
+    nb.v = vb;
+    NormaliseFastInline(na);
+    NormaliseFastInline(nb);
+    float c = ClampedDot(nb, na);
+    float angle = (PI / 2 - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;
+    CVec4 cross = Vec4Cross(na, nb);
+    if (cross.Dot(*axis) < 0.0f)
+        return 360.0f - angle;
+    return angle;
+}
 
 // FUNCTION: 0x0010c520
 CVec4 CCrashProp::GetVec() const
@@ -83,6 +120,63 @@ void __stdcall Func_10D9E0(const CVec4 *box, int *edge, int *quadrant, const CVe
             *edge = 3;
     }
 }
+
+#pragma inline_depth(0)
+// FUNCTION: 0x0010dac0
+// Applies the mode's float of a crash object to a car view (modes 1-5), or places a point (mode 6);
+// returns false for any other mode. flags = ECX, pts = EDX, obj/car/m on the stack.
+bool __stdcall Func_10DAC0(int flags, const CVec4 *pts, SCrashModeObj *obj, CCarView *car, CMatrix *m)
+{
+    CONV_STACK(obj);
+    switch (obj->m_mode) {
+    case 1: {
+        float v = obj->m_f57C;
+        car->Func_125380(flags | 1, v, 0);
+        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
+        return true;
+    }
+    case 2: {
+        float v = obj->m_f580;
+        car->Func_125380(flags | 2, v, 0);
+        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
+        return true;
+    }
+    case 3: {
+        float v = obj->m_f584;
+        car->Func_125380(flags, v, 0);
+        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
+        return true;
+    }
+    case 4: {
+        float v = obj->m_f588;
+        car->Func_125380(1, v, 0);
+        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
+        return true;
+    }
+    case 5: {
+        float v = obj->m_f58C;
+        car->Func_125380(2, v, 0);
+        ((CSlotCar *)car)->Func_125100(0x10, v, (char *)car->m_matrix + 0x10);
+        return true;
+    }
+    case 6: {
+        CVec4 q, p;
+        float dx = pts[0].x - pts[1].x;
+        float dy = pts[0].y - pts[1].y;
+        q.y = dy;
+        q.x = dx;
+        q.z = dx;
+        p.x = 0.0f;
+        p.y = 0.0f;
+        p.z = pts[0].x;
+        p.v = TransformPoint(*m, p).v;
+        car->Func_125490(&q, &p, &m->row[2]);
+        return true;
+    }
+    }
+    return false;
+}
+#pragma inline_depth()
 
 // FUNCTION: 0x0010dca0
 void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)

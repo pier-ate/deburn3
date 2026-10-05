@@ -5,6 +5,7 @@
 #include "sfxplayer.standins.h"
 #include "audio/trackaudio.h"
 #include "debug/entitymgr.h"
+#include "audio/audiogame.h"
 
 CTrackAudio g_trackAudio;
 float g_audio3EC410;
@@ -12,6 +13,7 @@ float g_audio3EC40C;
 int g_ambientFlag4A1DD0;
 void *volatile harness_escape_ta[] = {&g_trackAudio, &g_audio3EC410, &g_audio3EC40C, &g_ambientFlag4A1DD0};
 
+int g_audio3EC42C = -1;
 float g_trackAudioConeCos;
 int g_numLocalRacers;
 void *volatile harness_escape_cone[] = {&g_trackAudioConeCos, &g_numLocalRacers};
@@ -46,6 +48,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     ta->Func_151B70();                                      // 0x14cc5e (this=ESI)
     ta->Func_151D30();                                      // 0x14cc63 (this=ESI)
     ta->Func_14CDF0();                                      // 0x13EC56: lea edi,[ebp+0x1150]
+    ((CAudioGame1150 *)ta)->Init();                         // 0x13E99B: lea esi,[ebx+0x1150]
     ta->Func_1513E0(&ta->At<char>(0x4E2));                   // 0x14C40A: lea edi,[ebp+0x4e2]; mov eax,edi
     g_trackAudio.Func_1512C0();                             // 0x136657: push 0x40F270
     g_sinkI += ta->Func_1518F0(0, &car->m_matrix->row[3], 0.8660254f);    // 0x150D72: xor eax,eax; mov ecx,ebx

@@ -111,8 +111,8 @@ struct CTrackAudio
     void Func_14ECB0(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0 (play at pos; physics_002 callers)
     void Func_14FC80(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
     void Func_14FE60(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
-    void Func_150040(const CVec4 *pos, float t, bool flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
-    void Func_150260(const CVec4 *pos, float t, bool flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
+    void Func_150040(const CVec4 *pos, float t, char flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
+    void Func_150260(const CVec4 *pos, float t, char flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
     // p157_aud (not decompiled: stand-ins in harness/audio/audio_015.callees.cpp).
     void Func_14F130(const CVec4 *pos, float t, int zero);      // 0x14F130 this=EAX, three stack args, ret 0xC
     void Func_14EEA0(const CVec4 *pos, float t);                // 0x14EEA0 this=ECX, pos=EAX, t=XMM0

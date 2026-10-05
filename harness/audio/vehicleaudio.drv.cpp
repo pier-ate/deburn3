@@ -5,6 +5,7 @@
 #include "audio/vehicleaudiomgr.h"
 #include "core/valuedb.h"
 #include "audio/sound3d.h"
+#include "game/racers.h"
 
 // 0x1C9C80: this, name, flags and size on the stack, ret 0x10.
 void *CSoundBankList::Load(const char *name, int flags, int size)
@@ -108,6 +109,11 @@ void CEngineLayers::Clear() { g_coreSink = (int)this; g_coreFp(); }
 int g_numVehicleCfgs;
 void *volatile harness_escape_vdb[] = {&g_surroundTuned, &g_vehicleTuned479EC0, (void *)&g_numVehicleCfgs, &g_valueDB};
 
+// 0x73A184: the race state (racers and counts read by UpdateRacerSounds, 0x13B270).
+CRaceState g_raceState;
+void *volatile harness_escape_race[] = {&g_raceState, &g_vehicleSoundTwoPlayerSelf, &g_vehicleSoundTwoPlayerOther, &g_vehicleSoundCfgVolume, &g_vehicleSoundSpeedLow, &g_vehicleSoundSpeedHigh, &g_vehicleSoundLayerMin};
+// 0x135900 (slot 1 of 0x3AD15C): called through the vtable.
+void CVehicleAudioAI::Update(int a) { g_coreSink = a; g_coreFp(); }
 int g_sink;
 bool g_752D33;
 float g_audio47A020;
@@ -135,8 +141,9 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngin
     g_coreFp();
 }
 #pragma inline_depth(0)
-extern "C" __declspec(dllexport) void HarnessEntry(CVehicleAudio *va, const char *name, CRacer *racer)
+extern "C" __declspec(dllexport) void HarnessEntry(CVehicleAudio *va, const char *name, CRacer *racer, CVehicleAudioSet *set)
 {
+    UpdateRacerSounds(set);                         // 0x13f0c0 (set pushed)
     va->Update((int)racer);
     va->Stop();
     va->InitCommon(*(CgsID *)name, 0);               // 0x135f55: this=ECX

@@ -3,6 +3,7 @@
 // g_trackAudio (0x0040F270, audio/trackaudio.h).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "audio/trackaudio.h"
+#include "audio/audiogame.h"
 #include "audio/soundmgr.h"
 #include "audio/sfxplayer.h"
 #include "core/conv.h"
@@ -225,6 +226,180 @@ void CTrackAudio::Func_150480(const CVec4 *pos, float t, bool flag)
         params.m_priority = 3;
         g_soundMgr.m_player.Play(&params);
     }
+}
+
+// The CTrackAudio fields read by 0x150040 and 0x150260 (two cue windows at +0x640 and +0x660).
+struct CTrackAudioWindows
+{
+    char          pad000[0x640];
+    float         m_640, m_644, m_648, m_64C, m_650, m_654, m_658, m_65C;
+    float         m_660, m_664, m_668, m_66C, m_670, m_674, m_678, m_67C;
+    char          pad680[0x880 - 0x680];
+    void         *m_bank;               // +0x880
+    char          pad884[0x8CE - 0x884];
+    unsigned char m_8CE, m_8CF;         // +0x8CE/+0x8CF state of the two windows
+    char          pad8D0[0x8DF - 0x8D0];
+    unsigned char m_8DF;                // +0x8DF disabled
+};
+extern float g_trackAudioConeCos;       // 0x003EC414 (data, placeholder name): the replay listener cone
+extern int g_numLocalRacers;            // 0x0073A1C0
+
+// FUNCTION: 0x00150040 (NONMATCHING body, calls and the replay/cone tail follow 0x150480 but the convention differs: the game takes pos in EBX with only the char flag on the stack (ret 4), ours puts pos on the stack too (ret 8, push ebx; mov ebx,[esp+0x5c]); also the same XMM/volume scheduling gap as 0x150480 (1.0 hoisted into XMM4, volume kept in XMM3); tried: bool then char flag (the game passes CL via 0x14E780))
+// Starts the one-shot fade sound of the cue window at +0x640 (like 0x150480): once its start time has come
+// ramps the volume and pitch along the window, and plays it at `pos` (this=EAX, pos=EBX, t=XMM0, flag on
+// the stack, ret 4). In a replay it only plays when a local racer's listener faces the position, louder and farther.
+void CTrackAudio::Func_150040(const CVec4 *pos, float t, char flag)
+{
+    CTrackAudioWindows *r = (CTrackAudioWindows *)this;
+    if (r->m_8DF)
+        return;
+    if (r->m_640 > t)
+        return;
+    if (r->m_8CE)
+        return;
+    float frac = (t - r->m_640) / (r->m_644 - r->m_640);
+    r->m_8CE = 15;
+    frac = ClampF(frac, 0.0f, 1.0f);
+    float level = (r->m_64C - r->m_648) * frac + r->m_648;
+    float volume = (flag ? r->m_658 : r->m_65C) * level;
+    float pitch = (r->m_654 - r->m_650) * frac + r->m_650;
+    if (0.1f > pitch)
+        return;
+    char storage[sizeof(CSoundParams)];
+    CSoundParams &params = *(CSoundParams *)storage;
+    ConstructSoundParams(&params);
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    static const CgsID kSoundId = 0x5950A10FD86D9380ui64;
+    params.m_sound = FindBankSound(&kSoundId, r->m_bank, 1);
+    params.m_volume = volume;
+    params.m_20 = 1.0f;
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * (Jitter(0.1f) * pitch);
+    if (g_race.IsShowingReplay()) {
+        bool inCone = false;
+        for (int i = 0; i < g_numLocalRacers; i++)
+            inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
+        if (!inCone)
+            return;
+        params.m_maxDistance = 120.0f;
+        params.m_volume = params.m_volume * 0.85f;
+    } else {
+        params.m_maxDistance = 40.0f;
+    }
+    params.m_priority = 3;
+    g_soundMgr.m_player.Play(&params);
+}
+
+// FUNCTION: 0x00150260 (NONMATCHING same as 0x150040: pos on the stack (ret 8) instead of EBX (ret 4), volume/XMM scheduling as 0x150480; twin of 0x150040 with the window at +0x660, state byte +0x8CF = 10, sound 0x5950A10FD894A380)
+// Starts the one-shot fade sound of the cue window at +0x660 (like 0x150480): once its start time has come
+// ramps the volume and pitch along the window, and plays it at `pos` (this=EAX, pos=EBX, t=XMM0, flag on
+// the stack, ret 4). In a replay it only plays when a local racer's listener faces the position, louder and farther.
+void CTrackAudio::Func_150260(const CVec4 *pos, float t, char flag)
+{
+    CTrackAudioWindows *r = (CTrackAudioWindows *)this;
+    if (r->m_8DF)
+        return;
+    if (r->m_660 > t)
+        return;
+    if (r->m_8CF)
+        return;
+    float frac = (t - r->m_660) / (r->m_664 - r->m_660);
+    r->m_8CF = 10;
+    frac = ClampF(frac, 0.0f, 1.0f);
+    float level = (r->m_66C - r->m_668) * frac + r->m_668;
+    float volume = (flag ? r->m_678 : r->m_67C) * level;
+    float pitch = (r->m_674 - r->m_670) * frac + r->m_670;
+    if (0.1f > pitch)
+        return;
+    char storage[sizeof(CSoundParams)];
+    CSoundParams &params = *(CSoundParams *)storage;
+    ConstructSoundParams(&params);
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    static const CgsID kSoundId = 0x5950A10FD894A380ui64;
+    params.m_sound = FindBankSound(&kSoundId, r->m_bank, 1);
+    params.m_volume = volume;
+    params.m_20 = 1.0f;
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * (Jitter(0.1f) * pitch);
+    if (g_race.IsShowingReplay()) {
+        bool inCone = false;
+        for (int i = 0; i < g_numLocalRacers; i++)
+            inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
+        if (!inCone)
+            return;
+        params.m_maxDistance = 120.0f;
+        params.m_volume = params.m_volume * 0.85f;
+    } else {
+        params.m_maxDistance = 40.0f;
+    }
+    params.m_priority = 3;
+    g_soundMgr.m_player.Play(&params);
+}
+
+// Raw field access for the track-audio block (CAudioGame1150, the same object as g_trackAudio).
+template <class T> static inline T &Fld(CAudioGame1150 *p, int off) { return *(T *)((char *)p + off); }
+extern int g_audio3EC42C;               // 0x003EC42C (data, placeholder name): reset to 0 when still -1
+
+// FUNCTION: 0x0014b3d0 (NONMATCHING the stores and the call match in order; ours takes this in EAX and copies it to ESI (the game gets ESI directly from the caller), keeps the 0x514/0x518 zero in EBX where the game uses a separate xor eax,eax, and spreads the float constants over XMM0/XMM2 where the game rotates XMM0/XMM2/XMM3; tried: one shape, no variants (batch budget))
+// Sets the track audio block to its start-up state: clears the voices and flags, loads the default
+// distances/volumes of the cue windows and the replay listener gain (this=ESI).
+void CAudioGame1150::Init()
+{
+    Fld<float>(this, 0x7C4) = 0.0f;
+    Fld<float>(this, 0x7C8) = 0.0f;
+    Fld<bool>(this, 0x8C5) = false;
+    Fld<bool>(this, 0x8C6) = false;
+    Fld<bool>(this, 0x8C7) = false;
+    Fld<bool>(this, 0x8CB) = false;
+    Fld<bool>(this, 0x8CC) = false;
+    Fld<bool>(this, 0x8CD) = false;
+    Fld<bool>(this, 0x8C3) = false;
+    Fld<bool>(this, 0x8C4) = false;
+    Fld<bool>(this, 0x8CE) = false;
+    Fld<bool>(this, 0x8CF) = false;
+    Fld<int>(this, 0x514) = 0;
+    Fld<int>(this, 0x518) = 0;
+    for (int i = 0; i < 6; i++) {
+        Fld<int>(this, 0x30 + i * 0x40) = 0;
+        Fld<int>(this, 0x34 + i * 0x40) = 0;
+    }
+    Fld<float>(this, 0x52C) = 55.0f;
+    Fld<float>(this, 0x53C) = 15.0f;
+    Fld<float>(this, 0x534) = 2.5f;
+    Fld<float>(this, 0x544) = 5.5f;
+    Fld<float>(this, 0x54C) = 1.2f;
+    Fld<float>(this, 0x55C) = 0.2f;
+    Fld<float>(this, 0x550) = 0.6f;
+    Fld<float>(this, 0x554) = 1.0f;
+    Fld<float>(this, 0x56C) = 1.0f;
+    Fld<float>(this, 0x574) = 1.0f;
+    Fld<float>(this, 0x528) = 50.0f;
+    Fld<float>(this, 0x538) = 20.0f;
+    Fld<float>(this, 0x570) = 1.0f;
+    Fld<float>(this, 0x834) = 1.0f;
+    Fld<float>(this, 0x530) = 2.0f;
+    Fld<float>(this, 0x540) = 4.0f;
+    Fld<float>(this, 0x838) = 0.85f;
+    Fld<float>(this, 0x564) = 0.0f;
+    Fld<float>(this, 0x548) = 0.9f;
+    Fld<float>(this, 0x558) = 0.5f;
+    Fld<float>(this, 0x560) = 0.0f;
+    Fld<float>(this, 0x568) = 0.9f;
+    Fld<float>(this, 0x83C) = g_sfxGainCScale;
+    Fld<int>(this, 0x884) = 0;
+    Fld<bool>(this, 0x8DC) = false;
+    Fld<int>(this, 0x888) = 0;
+    Fld<bool>(this, 0x8E2) = false;
+    Fld<bool>(this, 0x8E3) = false;
+    Fld<int>(this, 0x87C) = 0;
+    Func_14A710();
+    Fld<bool>(this, 0x8D8) = false;
+    Fld<bool>(this, 0x93E) = false;
+    Fld<int>(this, 0x000) = 1;
+    if (g_audio3EC42C == -1)
+        g_audio3EC42C = 0;
 }
 
 // FUNCTION: 0x0014e780  (NONMATCHING: block layout; the game's compare chain keeps the shared handler's body right after the type==5 test, ours puts it at the end; tried: switch, if-chains in 4 shapes, gotos, ordering of the handlers; esc22: the cmp chain is an if-chain (a switch gives a jump table), and the calls here convert flag with setne because Func_150040/150260 take bool: making them char moves pos to the stack in the stand-ins, so fix the callee stand-in conventions first)

@@ -171,6 +171,9 @@ public:
     void Func_105340();                 // 0x105340 (this=EDI; not decompiled)
     static void __stdcall Func_104E20(CPlayerCar *car);     // 0x104E20 (ret 4; not decompiled)
     bool Func_11F890(int a, int b);     // 0x11F890 (this=EDI, two stack arguments, ret 8; src/vehicle/playercarrumble.cpp, holds an aligned frame)
+    void Func_11C490(int a, int b);     // 0x11C490 (this=EDI, two stack arguments, ret 8; src/vehicle/playercarrumble.cpp; not decompiled)
+    // 0x10F200 (stdcall, car/arg/out on the stack): restores the car after a reset, stepping toward the saved matrix.
+    static bool __stdcall FUN_10F200(CPlayerCar *car, int arg, CMatrix *out);
     void Func_1204C0(float t);          // 0x1204C0 (this=EAX, t=XMM0; playercarrumble.cpp, holds an aligned frame)
     void Func_106290();                 // 0x106290 (this=EAX): racer-driver reset, then the matrix/force clear
     void Func_106150();                 // 0x106150 (this=EAX; vehicle_001.cpp): car reset (timer/slot, forces, wheel flags)

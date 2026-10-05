@@ -272,6 +272,9 @@ public:
     // declared before a9/a10: a float preceded by 8+ stack dwords stays on the stack (esc3, R8).
     bool Func_EDAF0(bool mode, int text, const CVec2 *textPos, const CVec2 *textPivot,
                     float height, float a8, int a9, int a10);
+    // p186_fe (added; placeholder name): 0xEDC70 (this=EDI, height=XMM2, anchor/pivot/textId on the stack,
+    // ret 0xC): lazily allocates the caption sprite and lays the string out in it (inlined SetupCaptionText).
+    bool Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int textId, float height);
 private:
     char m_data[0x34];
 };

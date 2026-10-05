@@ -90,3 +90,16 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
     CONV_STACK(pos);
     return g_clob((int)stream + (int)pos);
 }
+
+// 0x11C490: this=EDI (a local with more uses takes ESI), two stack arguments, ret 8.
+void CPlayerCar::Func_11C490(int a, int b)
+{
+    CONV_STACK(a); CONV_STACK(b);
+    int x = g_s;
+    g_clob(1);
+    ((int *)this)[0] = x;
+    g_clob(2);
+    ((int *)this)[1] = x + 1;
+    g_s = x + 2;
+    g_s += x;
+}

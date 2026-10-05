@@ -171,7 +171,7 @@ struct SFxImpCar                         // CPlayerCar seen by 0x184AD0
     SFxImpRacer *racer;                 // +0x13F4
 };
 // 0x188600 (tbl=EAX, vel2=ECX, arg=ESI, five stack dwords, ret 0x14; not yet decompiled).
-void __stdcall FxSub188600(const CVec4 *p, const CVec4 *vel1, float h, float f, bool flag, const char *tbl, CVec4 *vel2, void *arg);
+void __stdcall FxSub188600(void *arg, CVec4 *vel2, const char *tbl, const CVec4 *p, const CVec4 *vel1, float h, float f, bool flag);
 // 0x184AD0 (car=EAX, kind=EDI, arg/car2/pos on the stack, ret 0xC).
 void __stdcall FxImpact(int kind, SFxImpCar *car, void *arg, const CPlayerCar *car2, const CVec4 *pos);
 
@@ -202,3 +202,20 @@ void __stdcall FxCrashSparks(SFxFlashCar *car, CCoronaFx *fx, const CVec2 *uv);
 void __fastcall FxGlowStreaksSided(int unused, int index, SFxGlowOwner *owner, SFxMatCar *car, const CVec4 *velFront, const CVec4 *velBack, const CVec4 *a, float size);
 
 #endif
+
+// ---- added by p189_phys: 0x186C20 (spark trail while a car's crash timer runs) ----
+struct SFxTrailOwner { char pad00[0xCC0]; char *def; };    // +0xCC0 (+0x5C is the UV source)
+struct SFxTrailCar                                         // the car record as 0x186C20 sees it
+{
+    char           pad00[0xB0];
+    CVec4          vel;                                    // +0xB0 (w = speed)
+    char           padC0[0x204 - 0xC0];
+    SFxCarVec30   *m_vecs;                                 // +0x204 (+0x30 = last-frame position)
+    char           pad208[0x2B0 - 0x208];
+    SFxTrailOwner *owner;                                  // +0x2B0
+    float          m_2b4;                                  // +0x2B4 trail time left (0..1.5 s)
+    char           pad2B8[3];
+    char           flag;                                   // +0x2BB passed on to the spawner
+};
+// 0x186C20 (car=EAX, fx=EDI, caller-pop).
+void FxTrailSparks(SFxTrailCar *car, CCoronaFx *fx);

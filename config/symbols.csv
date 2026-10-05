@@ -3982,3 +3982,21 @@ address,name,kind,convention,confidence,source,notes
 0x003F7644,g_btvLoadMark,data,,guess,p185_world,"int init -1; set to 0 at first UpdateModelLoad step"
 0x003FA4EC,g_btvSizeA,data,,guess,p185_world,"load buffer size used when g_localOwnerId==2"
 0x003FA02C,g_btvSizeB,data,,guess,p185_world,"load buffer size otherwise"
+0x0007F040,OpenNameEntry,func,esi=SNameEntryFlow* ret bool,likely,p186_fe,opens name-entry screen (0x68FA2 caller)
+0x000EDC70,C_vt_003AB550::Func_EDC70,func,this=edi height=xmm2 3 stack ret 0xC,likely,p186_fe,inlined SetupCaptionText
+0x0010C3B0,SignedAngleAbout,function,custom(eax=a;ecx=b;stack axis),medium,p187_veh,angle a->b about axis 0..360 degrees
+0x0010DAC0,Func_10DAC0,function,stdcall+ecx/edx,high,p187_veh,mode (1..6) dispatch on crash object: applies float to car view or places point
+0x0010F200,CPlayerCar::FUN_10F200,function,stdcall,medium,p187_veh,restore car matrix after reset and step toward saved matrix
+0x0011C490,CPlayerCar::Func_11C490,function,custom(edi=this;stack 2),low,p187_veh,playercarrumble; 2 stack args
+0x00125490,CCarView::Func_125490,function,custom(eax=this;ecx=q;stack 2),low,p187_veh,takes point and normal row
+0x0013B270,UpdateRacerSounds,function,stdcall,medium,p188_aud,per-racer engine voice Update then slot Set(racer; volume; load; layer scale); set=&g_vehicleAudioMgr.m_set
+0x003EC0C0,g_vehicleSoundTwoPlayerSelf,data,,medium,p188_aud,float 0.65 split-screen volume scale (self)
+0x003EC0C4,g_vehicleSoundTwoPlayerOther,data,,medium,p188_aud,float 1.0
+0x003EC0CC,g_vehicleSoundCfgVolume,data,,medium,p188_aud,float 1.0 scales cfg+0x24 volume
+0x003EC0D0,g_vehicleSoundSpeedLow,data,,medium,p188_aud,float 0.6 of top speed
+0x003EC0D4,g_vehicleSoundSpeedHigh,data,,medium,p188_aud,float 0.85 of top speed
+0x003EC0D8,g_vehicleSoundLayerMin,data,,medium,p188_aud,float 0.5 layer scale at full speed
+0x003EC42C,g_audio3EC42C,data,,low,p188_aud,int reset to 0 when -1 by CAudioGame1150::Init
+0x0014A710,CAudioGame1150::Func_14A710,function,thiscall(eax),low,p188_aud,called by Init 0x14B3D0 (not decompiled)
+0x00182920,FxSpawnImpact,function,custom(eax=flag),medium,p189_phys,effect spawner called by FxSub188600; flag in AL + 7 stack dwords ret 0x1C
+0x00186C20,FxTrailSparks,function,custom(eax=car edi=fx),medium,p189_phys,spark trail while car+0x2B4 timer in (0,1.5)

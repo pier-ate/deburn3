@@ -105,5 +105,24 @@ struct SCrashCar
     void Func_10EC10(const CPartVec3 *vel, int unused, float limit, bool noNet);
 };
 
+// 0x0010C3B0 (a=EAX, b=ECX, axis on the stack): angle in degrees from a to b about axis, 0..360.
+float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis);
+
+// The object 0x10DAC0 dispatches on: +8 the mode (1..6), +0x57C..+0x58C one float per mode.
+struct SCrashModeObj
+{
+    char          pad000[8];
+    int           m_mode;               // +0x008
+    char          pad00C[0x57C - 0x0C];
+    float         m_f57C;               // +0x57C
+    float         m_f580;               // +0x580
+    float         m_f584;               // +0x584
+    float         m_f588;               // +0x588
+    float         m_f58C;               // +0x58C
+};
+struct CCarView;
+struct CMatrix;
+// 0x0010DAC0 (flags=ECX, pts=EDX, three stack arguments, ret 0xC): applies the mode's float to the car view, or (mode 6) transforms a point.
+bool __stdcall Func_10DAC0(int flags, const CVec4 *pts, SCrashModeObj *obj, CCarView *car, CMatrix *m);
 
 #endif

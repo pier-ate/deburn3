@@ -12,6 +12,8 @@
 #include "core/textbank.h"
 #include "cg1/wstring.h"
 #include "game/savegame.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
 
 struct SScreenState;
 void ShowPrompt6On();
@@ -20,6 +22,8 @@ void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt);
 void ScreenFinishLoadStep(SScreenState *s);
 void ShowHintForKind(int kind);
 void HideHintWidget();
+struct SNameEntryFlow;
+bool OpenNameEntry(SNameEntryFlow *s);
 void StartLoad();
 // 0x189C0 ResetSaveFlows: no arguments, calls out.
 void ResetSaveFlows() { g_ssSink[0]++; g_ssClob(); }
@@ -87,11 +91,53 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_ssSink[24] = size;
 }
 
+unsigned short *g_feTextHeap;
+COnlinePlayerInput g_onlinePlayers[8];
+// 0xD1660 C_vt_003AB538::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
+int C_vt_003AB538::Func_D1660(int a, int b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    int w = g_ssSink[26];
+    g_ssClob();
+    g_ssSink[27] = (int)this;
+    g_ssSink[28] = w;
+    g_ssClob();
+    g_ssSink[29] = (int)this + a;
+    g_ssSink[30] = w + 1;
+    g_ssSink[31] = w + 2;
+    return g_ssSink[25] + b;
+}
+// 0xCED80: this, a and b on the stack, flag=AL, ret 0xC.
+void C_vt_003AB5A8::Func_CED80B(unsigned char flag, bool a, bool b)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(b);
+    g_ssSink[25] = flag;
+    g_ssClob();
+    g_ssSink[26] = a + b;
+}
+// 0xD0060: this on the stack, text=ECX, flag on the stack, ret 8.
+struct CPinText019 { void Touch(); };
+void CPinText019::Touch() { g_ssSink[27] = (int)this; g_ssClob(); }
+typedef void (CPinText019::*PFN_Touch019)();
+PFN_Touch019 volatile g_pinTouch019 = &CPinText019::Touch;
+void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(flag);
+    g_ssSink[28] = *text;
+    ((CPinText019 *)text)->Touch();
+    g_ssSink[29] = flag;
+}
+// 0xCD7F0: this=ECX, kept; calls out.
+void C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[30] = 1; }
 SProfileRecord *g_profile;
 SGameOptions g_options;
 CSaveJob g_saveJob;
 const unsigned short *g_fe_553F44;
-void *volatile g_drvEscape[] = { &g_profile, &g_options, &g_fe_553F44 };
+void *volatile g_drvEscape[] = { &g_feTextHeap, &g_profile, &g_options, &g_fe_553F44 };
 struct SNameEntryFlow;
 void ConfirmNameEntry(SNameEntryFlow *s);
 // 0x21CE0 CSaveJob::StartSlot: this=EDX, slot=EAX, name and resetProfile on the stack, ret 8.
@@ -109,22 +155,22 @@ void CSaveJob::StartSlot(int slot, const unsigned short *name, int resetProfile)
 void CSfxPlayer::Func_141440() { g_ssSink[15] = (int)this; g_ssClob(); }
 void C_vt_003AC09C::Slot0() { g_ssClob(); }
 void C_vt_003AC09C::Slot1() { g_ssClob(); }
-void C_vt_003AC09C::Show() { g_ssClob(); }
 C_vt_003AC09C g_screen9C;
 void C_vt_003AC0E8::Slot0() { g_ssClob(); }
 C_vt_003AC0E8 g_screen;
 C_vt_003ABE5C g_screen5C;
-void C_vt_003ABE5C::Slot0() {}
 void C_vt_003ABE5C::Slot1() {}
 __declspec(noinline) void CallP9C()
 {
     ALIGN_PROVIDER();                       // 0x68C50: realign8 + pad
     g_screen9C.Func_7EE90();
     g_screen9C.Func_7EF80();
+    g_screen9C.Show();                      // 0x68CB8
 }
 __declspec(noinline) void CallConfirm()
 {
     ConfirmNameEntry((SNameEntryFlow *)g_ssSink[5]);       // 0x68f37: mov esi,0x55AB74
+    OpenNameEntry((SNameEntryFlow *)g_ssSink[5]);          // 0x68fa2
 }
 __declspec(noinline) void CallP118()
 {
@@ -141,6 +187,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     s->Slot0();
     s->Slot1();
     g_screen5C.Activate();
+    g_screen5C.C_vt_003ABE5C::Slot0();
     ALIGN_UNTRUSTED_CALL(CallP118());      // 0x69141: push 0x55AB60
     ALIGN_UNTRUSTED_CALL(CallConfirm());
 }

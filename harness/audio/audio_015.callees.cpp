@@ -57,24 +57,6 @@ void CTrackAudio::Func_14FE60(const CVec4 *pos, float t)
     for (int i = 0; i < g_cs1; i++) for (int j = 0; j < g_cs2; j++) { g_fp(); g_cs6 += i + j; }
     g_csf = pos->x + pos->y;
 }
-// this=EAX, pos=EBX, t=XMM0, flag on the stack, ret 4.
-void CTrackAudio::Func_150040(const CVec4 *pos, float t, bool flag)
-{
-    CONV_STACK(flag);
-    g_csf = t * 2.0f;
-    g_cs5 = m_randA;
-    for (int i = 0; i < g_cs1; i++) for (int j = 0; j < g_cs2; j++) { g_fp(); g_cs5 += i + j; }
-    g_csf = pos->x + pos->y + flag;
-}
-void CTrackAudio::Func_150260(const CVec4 *pos, float t, bool flag)
-{
-    CONV_STACK(flag);
-    g_csf = t * 3.0f;
-    g_cs6 = m_randB;
-    for (int i = 0; i < g_cs1; i++) for (int j = 0; j < g_cs2; j++) { g_fp(); g_cs6 += i + j; }
-    g_csf = pos->x + pos->y + flag;
-}
-
 // ---- r1_audio: the crash streams, the voice pool, RenderWare audio, the clock and the race state.
 #include "audio/soundmgr.h"
 #include "game/racers.h"
@@ -239,3 +221,7 @@ void CTrackAudio::Func_14EEA0(const CVec4 *pos, float t)
     g_cs17 = m_randA;
     g_fp();
 }
+
+// 0x14A710: this=EAX (called by CAudioGame1150::Init 0x14B3D0, not decompiled); the global at 0x3EC42C is owned by the driver.
+#include "audio/audiogame.h"
+void CAudioGame1150::Func_14A710() { g_cs7 = m_pad[0x514 - 0x1150 + 0x1150 - 0]; g_fp(); g_cs7 = m_pad[8]; }

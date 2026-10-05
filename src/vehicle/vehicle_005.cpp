@@ -115,6 +115,51 @@ bool __stdcall CPlayerCar::FUN_10F100(CPlayerCar *car, CMatrix *out)
     return ok;
 }
 
+// HAND-ASM: Abs (maths.h) expanded by hand; the function below is compiled with inlining off to keep Min out of line.
+#if defined(_M_IX86)
+#define ABS_IN_PLACE(v) __asm { __asm fld v __asm fabs __asm fstp v }
+#else
+#define ABS_IN_PLACE(v) ((v) = fabsf(v))
+#endif
+
+#pragma inline_depth(0)
+// FUNCTION: 0x0010f200 (NONMATCHING two register choices only: the original loads the 0x1A96 word into EAX (we use ECX) and the 0x1A90 store goes through EDX (we use EAX); tried: pinned stack params, hand-ASM abs, cached matrix pointer, if/early-return layouts; variants with n/cnt locals not completed)
+bool __stdcall CPlayerCar::FUN_10F200(CPlayerCar *car, int arg, CMatrix *out)
+{
+    CONV_STACK(car); CONV_STACK(arg); CONV_STACK(out);
+    CMatrix saved;
+    saved.row[0].v = car->m_matrix->row[0].v;
+    saved.row[1].v = car->m_matrix->row[1].v;
+    saved.row[2].v = car->m_matrix->row[2].v;
+    saved.row[3].v = car->m_matrix->row[3].v;
+    car->FUN_10EEF0(&car->m_input->m_19C0);
+    if (car->FUN_10EFB0())
+        car->Func_11C490(arg, Min(*(unsigned short *)&car->m_input->pad1A96[0] - 1, 8));
+    const CMatrix *cur = car->m_matrix;
+    out->row[0].v = cur->row[0].v;
+    out->row[1].v = cur->row[1].v;
+    out->row[2].v = cur->row[2].v;
+    out->row[3].v = cur->row[3].v;
+    car->m_input->m_1A90 = 10;
+    Func_FFDD0(car->m_input->m_1A90, &car->m_input->m_1A50, car->m_matrix, &car->m_input->m_1A30, &saved);
+    const CVec4 &d = car->m_input->m_1A30;
+    float fx = d.x;
+    ABS_IN_PLACE(fx);
+    if (!(fx <= 5.0f))
+        return false;
+    float fy = d.y;
+    ABS_IN_PLACE(fy);
+    if (!(fy <= 5.0f))
+        return false;
+    float fz = d.z;
+    ABS_IN_PLACE(fz);
+    if (!(fz <= 5.0f))
+        return false;
+    car->FUN_10EEF0(&saved);
+    return true;
+}
+#pragma inline_depth()
+
 // FUNCTION: 0x0010f670
 void CPlayerCar::Slot9()
 {

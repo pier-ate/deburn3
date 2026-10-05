@@ -566,6 +566,70 @@ void GetVehicleModelPath(CgsID id, bool high, char *out)
     sprintf(out, "%s%s", path, suffix);
 }
 
+// FUNCTION: 0x00149510 (NONMATCHING this lives in EBP here (ESI in the game, which spills it and reloads after the stream loops) and the 0x9C..0xC4 tuning constants are loaded/scheduled differently; stores and calls match; tried: cached stream pointer/count locals, pointer-walk streams/entries, helper and pointer-form tuning stores (a plain second store pair gets dead-store-eliminated, so the first group goes through a float *))
+// Loads the set, then takes what each entry needs: kind 0 a stream slot (its channels muted), kind 2 the
+// shared voice; sets the engine-sound tuning defaults. Plays through the slot's Release.
+bool CVehicleSoundBank::Play(char kind, CgsID id, int c)
+{
+    struct Set { char pad00[0x3C]; unsigned char *entries; unsigned char count; };
+    struct Stream { char pad00[0x18]; void *h; char pad1c[8]; void *h2; char pad28[4]; unsigned char n; unsigned char n2; };
+    struct Raw { char pad00[8]; float f08, f0c, f10, f14, f18, f1c, f20; char pad24[0x34 - 0x24]; Set *set; int state; char pad3c[0x68 - 0x3C]; Stream *streams[4]; char pad78[0x98 - 0x78]; CPoolVoice *voice; float f9c, fa0, fa4, fa8, fac, fb0, fb4, fb8, fbc; int fc0, fc4; };
+    Raw *r = (Raw *)this;
+    if (!Load(kind, id, c))
+        return false;
+    if (r->state != 5) {
+        Stream **sp = r->streams;
+        unsigned off = 0;
+        for (unsigned i = 0; i < r->set->count; i++, sp++, off += 16) {
+            switch (r->set->entries[off + 0xD] & 0xF) {
+            case 0: {
+                Stream *s = (Stream *)((CVoiceSlotPool *)&g_soundMgr.m_player)->AllocStream();
+                *sp = s;
+                void *h = s->h;
+                int n = s->n;
+                for (int j = 0; j < n; j++)
+                    RwVoiceSetChannelLevel(h, j, 0.0f);
+                s = *sp;
+                h = s->h2;
+                n = s->n2;
+                for (int j = 0; j < n; j++)
+                    RwVoiceSetChannelLevel(h, j, 0.0f);
+                break;
+            }
+            case 2:
+                r->voice = ((CVoiceSlotPool *)&g_soundMgr.m_player)->Alloc();
+                *sp = 0;
+            case 1:
+                *sp = 0;
+                break;
+            }
+        }
+        r->state = 5;
+    }
+    Release();
+    r->f9c = 0.5f;
+    r->fa8 = g_752D80 ? 500.0f : 50.0f;
+    r->fac = 150.0f;
+    r->fb0 = 150.0f;
+    float *t = &r->fb4;
+    t[0] = 0.153f; t[1] = 0.6f; t[2] = 0.35f;
+    r->fa0 = 1.0f;
+    r->fc0 = 2;
+    r->fc4 = 3;
+    r->fb4 = 0.9f;
+    r->fb8 = 0.0f;
+    r->fbc = 0.1f;
+    r->f08 = 0.0f;
+    r->f0c = 0.0f;
+    r->f10 = 0.0f;
+    r->f14 = 0.0f;
+    r->f18 = 0.0f;
+    r->f1c = 0.0f;
+    r->f20 = 0.0f;
+    return true;
+}
+
+
 // Takes a voice record from the free list (inlined at 0x149FE0).
 static inline CSfxVoice *AllocVoiceRec()
 {
