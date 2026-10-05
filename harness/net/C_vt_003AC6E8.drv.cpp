@@ -54,19 +54,41 @@ const void *volatile g_escape;
 extern "C" char *strncpy(char *d, const char *s, size_t n) { g_escape = d; g_escape = s; g_fp(); d[0] = s[n]; return d; }
 PIN_FUNC(strncpy);
 
+// 0x1B6DB0 CNetPlayer::Reset (online_001.cpp, matching): the real body (this=ESI, owner=EAX).
+void CNetPlayer::Reset(int owner)
+{
+    pad4 = 0;
+    id = -1;
+    ((int *)this)[3] = owner;
+    strncpy((char *)this + 0x14, "0.0.0.0", 16);
+    ((int *)this)[9] = -1;
+    ((int *)this)[10] = -1;
+    int *p = (int *)&m_inSlots[0].msg;
+    for (int i = 0; i < 24; i++) {
+        p[-2] = -1;
+        p[-1] = -1;
+        p[0] = 0;
+        p[0x8e] = -1;
+        p[0x8f] = -1;
+        p[0x90] = 0;
+        p += 6;
+    }
+    m_numMsgSlots = 0;
+}
+
 struct CNetRecQueue
 {
     char pad[0x2b]; unsigned char m_count; char pad2c[4]; char m_recs[0x18][0x16];
 };
 void __fastcall PushRec(const SRec16 *c, const SRec16 *d, CNetRecQueue *q, int a, int b);
-// 0x103150: eax = b, four stack args, ret 0x10
-void __stdcall BuildQueueRec(int b, char *rec, int a, const SRec16 *d, const SRec16 *c)
+// 0x102CA0 (not decompiled): eax = matrix, three stack byte pointers, caller-pop.
+void ExtractRotationBytes(const CMatrix *m, unsigned char *a, unsigned char *b, unsigned char *c)
 {
-    CONV_STACK(rec); CONV_STACK(a); CONV_STACK(d); CONV_STACK(c);
-    g_sink = b;
-    g_escape = rec; g_escape = d; g_escape = c;
+    CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
+    g_escape = m;
+    g_escape = a; g_escape = b; g_escape = c;
     g_fp();
-    g_sink += a;
+    *a = 1; *b = 2; *c = 3;
 }
 
 class CNetPlayerVt
@@ -160,6 +182,7 @@ struct SPoseTail { int m_00; int m_04; unsigned char m_08; char pad09[0x10 - 0x0
 struct CPoseMatrixFull : CMatrix
 {
     bool UnpackFull(const struct SCarPoseMsg *msg, CVec4 *a, CVec4 *b, SNetCarInput *in, SPoseTail *tail, int *extra);
+    void PackFull(struct SCarFullMsg *msg, const CVec4 *vel1, const CVec4 *vel2, const struct SByte3 *in, const struct SPoseTailPack *tail, unsigned short extra);
 };
 char g_sessionStorage197[0x1c8];
 CSnapSession *g_session = (CSnapSession *)g_sessionStorage197;
@@ -316,6 +339,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     g_sink += p->SendSnapshotStep(&g_snapshot, g_snapshot.data);
     Func_FFDD0(*(int *)(obj + 8), (CMatrix *)p, (CMatrix *)h, (CVec4 *)m, (CMatrix *)obj);
     p->Func_1002F0();
+    p->Func_FFF00(s, *(int *)(obj + 0x10));
+    ((CPoseMatrixFull *)obj)->PackFull((SCarFullMsg *)m, (CVec4 *)h, (CVec4 *)(obj + 0x100), (SByte3 *)(obj + 0x200), (SPoseTailPack *)p, s);
     SRec16 r1 = r, r2 = r;
     PushRec(&r1, &r2, (CNetRecQueue *)obj, ((unsigned char *)obj)[0x2429], *(int *)(obj + 0x204));
     PushRec(&r1, &r2, (CNetRecQueue *)obj, 0, *(int *)(obj + 0x208));

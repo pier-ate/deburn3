@@ -28,6 +28,7 @@
 #include "gamemodes/modes007.h"
 #include "score/scoreprogress.h"
 #include "debug/entitymgr.h"
+#include "vehicle/collisionhull.h"   // Vec4Min, Vec4Max
 
 // 0x005A3760: the lobby clock base (the front end's g_fe_5A375A+0x6 in onlinefe.h; a dword here).
 extern int g_netClockBase;
@@ -190,8 +191,21 @@ struct CNetRecQueue
 };
 void __fastcall PushRec(const SRec16 *c, const SRec16 *d, CNetRecQueue *q, int a, int b);
 
-// 0x00103150 (online/net record builder; not decompiled): fills `rec` from the two vectors.
-void __stdcall BuildQueueRec(int b, char *rec, int a, const SRec16 *d, const SRec16 *c);
+// Packed car pose as sent over the network (0x16 bytes).
+struct SCarPoseMsg
+{
+    unsigned char  a, b, c;     // +0x00 three angle bytes
+    char           tag;         // +0x03
+    unsigned short pos[3];      // +0x04 position as fractions of the (padded) world bounds
+    unsigned short v[6];        // +0x0A sign-magnitude 8.8 fixed point: two vectors
+};
+
+// A matrix that can be filled from a pose message (or written into one).
+struct CPoseMatrix : CMatrix
+{
+    bool Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg *msg);
+    void Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec4 *vel2);    // 0x103150 (this=EAX, ret 0x10)
+};
 
 // FUNCTION: 0x00103f50
 // Appends a record built from (c, d, a, b) unless the queue is full (this in ESI).
@@ -200,7 +214,7 @@ void __fastcall PushRec(const SRec16 *c, const SRec16 *d, CNetRecQueue *q, int a
     CONV_STACK(a);
     CONV_STACK(b);
     if (q->m_count < 0x18) {
-        BuildQueueRec(b, q->m_recs[q->m_count], a, d, c);
+        ((CPoseMatrix *)b)->Pack((SCarPoseMsg *)q->m_recs[q->m_count], (char)a, (const CVec4 *)d, (const CVec4 *)c);
         q->m_count++;
     }
 }
@@ -1097,9 +1111,12 @@ struct SPoseTail
 typedef char CheckSize_SPoseTail[sizeof(SPoseTail) == 0x30 ? 1 : -1];
 
 // 0x00103FB0 (this=EAX matrix, msg=EDI, five stack args, ret 0x14) and 0x00102810 (stdcall, ret 8): not decompiled.
+struct SByte3 { unsigned char b[3]; };
+struct SCarFullMsg;
 struct CPoseMatrixFull : CMatrix
 {
     bool UnpackFull(const struct SCarPoseMsg *msg, CVec4 *a, CVec4 *b, SNetCarInput *in, SPoseTail *tail, int *extra);
+    void PackFull(struct SCarFullMsg *msg, const CVec4 *vel1, const CVec4 *vel2, const SByte3 *in, const struct SPoseTailPack *tail, unsigned short extra);   // 0x103950 (this=EAX, ret 0x18)
 };
 void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail);
 
@@ -1454,15 +1471,6 @@ void Orthonormalise(CMatrix *m)
 // World bounds used to unpack positions (0x00752D60 / 0x00752D70) and the margin added (0x0040A200).
 extern CVec4 g_netWorldMin, g_netWorldMax, g_netWorldMargin;
 
-// Packed car pose as sent over the network (0x16 bytes).
-struct SCarPoseMsg
-{
-    unsigned char  a, b, c;     // +0x00 three angle bytes
-    char           tag;         // +0x03
-    unsigned short pos[3];      // +0x04 position as fractions of the (padded) world bounds
-    unsigned short v[6];        // +0x0A sign-magnitude 8.8 fixed point: two vectors
-};
-
 // Sign-magnitude 8.8 fixed point (bit 15 = sign).
 static __forceinline float UnpackFixed88(unsigned short w)
 {
@@ -1475,11 +1483,6 @@ static __forceinline float UnpackFixed88(unsigned short w)
     return v;
 }
 
-// A matrix that can be filled from a pose message.
-struct CPoseMatrix : CMatrix
-{
-    bool Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg *msg);
-};
 
 // FUNCTION: 0x00103660 ?Unpack@CPoseMatrix@@ (NONMATCHING esc10: the ring/out1 EBX convention is now right (unaligned HarnessEntry, R7d); remaining is body. Old note: out1 arrives on the stack and is loaded into EBX (extra push ebx, ret 0xc) where the original receives out1 directly in EBX with only two stack params (ret 8); fixed-point decode picks ECX/EDX for lo/hi the other way round; position maths order differs; this=EAX, msg=EDI and the byte-register call of 0x102FD0 agree; tried: free __stdcall, member + 3 declaration orders, decode forms)
 // Unpacks a car pose message: rotation (angle bytes) and position into this matrix, two vectors
@@ -1524,7 +1527,6 @@ struct SCarFullMsg
     unsigned char  m_2e, m_2f;      // +0x2E, +0x2F
 };
 
-struct SByte3 { unsigned char b[3]; };
 
 // The decoded tail as UnpackFull fills it (SPoseTail above names only what the callers read).
 struct SPoseTailFull
@@ -2268,3 +2270,223 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
     return r;
 }
 #pragma inline_depth()
+
+// ---- p282_net: the pose packers (inverses of CPoseMatrix::Unpack / CPoseMatrixFull::UnpackFull) and
+// the player record initialiser.
+
+// 0x00102CA0 (not decompiled): the three angle bytes of the matrix in EAX (inverse of BuildRotationBytes).
+void ExtractRotationBytes(const CMatrix *m, unsigned char *a, unsigned char *b, unsigned char *c);
+
+// Fraction part of |v| (the position fraction and the sign-magnitude 8.8 value both use it).
+static __forceinline float AbsFrac(float v, int *whole, bool *neg)
+{
+    int i = (int)v;
+    float frac;
+    if (v < 0.0f) {
+        i = -i;
+        float a = 0.0f - v;
+        frac = a - (float)i;
+        *neg = true;
+    } else {
+        frac = v - (float)i;
+        *neg = false;
+    }
+    *whole = i;
+    return frac;
+}
+
+// Sign-magnitude 8.8 fixed point (bit 15 = sign); the inverse of UnpackFixed88.
+static __forceinline unsigned short PackFixed88(float v)
+{
+    int whole;
+    bool neg;
+    float frac = AbsFrac(v, &whole, &neg);
+    unsigned short w = (unsigned short)((whole << 8) - (unsigned)(frac * -256.0f));
+    if (neg)
+        w |= 0x8000;
+    else
+        w &= 0x7fff;
+    return w;
+}
+
+static __forceinline unsigned short PackFraction(float v)
+{
+    int whole;
+    bool neg;
+    float frac = AbsFrac(v, &whole, &neg);
+    return (unsigned short)(unsigned)(frac * 65536.0f);
+}
+
+// v clamped to [lo, hi] in SSE inline asm (the game's own helper style, see ClampToBounds in
+// physics_002.cpp): v / lo / hi are named in the asm and so stay in their homes, the temporary's
+// address is spilled to a slot.
+// HAND-ASM: 0x103306.. `mov esi,[ebp+0x10]; mov edi,0x5A38E0; movaps; maxps` / `mov esi,[esp+0x1c]; mov edi,0x5A3940; minps`.
+static __forceinline CVec4 ClampVec(const CVec4 *v, const CVec4 *lo, const CVec4 *hi)
+{
+#if defined(_M_IX86)
+    CVec4 r1;
+    __asm
+    {
+        mov     esi, v
+        mov     edi, lo
+        movaps  xmm0, [esi]
+        maxps   xmm0, [edi]
+        movaps  r1, xmm0
+    }
+    CVec4 t = r1;
+    const CVec4 *pt = &t;
+    CVec4 r2;
+    __asm
+    {
+        mov     esi, pt
+        mov     edi, hi
+        movaps  xmm0, [esi]
+        minps   xmm0, [edi]
+        movaps  r2, xmm0
+    }
+    return r2;
+#else
+    CVec4 r;
+    r.v = _mm_min_ps(hi->v, _mm_max_ps(v->v, lo->v));
+    return r;
+#endif
+}
+
+// Position as a fraction of the padded world bounds, the two velocity vectors clamped to the
+// +-127 bounds, then everything quantised. Shared by both packers up to the message offsets.
+// FUNCTION: 0x00103150 ?Pack@CPoseMatrix@@ (NONMATCHING only stack-slot layout and instruction scheduling differ: the original has c1/c2 at +0x20/+0x30, frac at +0x40, one shared asm temp at +0x50 and the bounds at +0x60 (frame 0x64) where mine puts frac +0x20, bounds +0x30, c1/c2 +0x40/+0x50, temp +0x60 (frame 0x74), and the original loads the next component before storing the previous word and does `neg` before `subss`; calls, _ftol2 conversions, flags and tail agree; tried: Vec4Max/Min helpers, ClampVec asm helper (direct operand loads now match), shared locals b/f, c1/c2 declared first, t=r2 NRVO (worse), unsigned/ushort conversion forms)
+void CPoseMatrix::Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec4 *vel2)
+{
+    CONV_STACK(msg);
+    ExtractRotationBytes(this, &msg->a, &msg->b, &msg->c);
+    CVec4 c1, c2;
+    CVec4 lo, hi;
+    lo.v = _mm_sub_ps(g_netWorldMin.v, g_netWorldMargin.v);
+    hi.v = _mm_add_ps(g_netWorldMax.v, g_netWorldMargin.v);
+    CVec4 b;
+    b.v = _mm_add_ps(lo.v, g_boundsMargin.v);
+    CVec4 f = Vec4Max(b, row[3]);
+    b.v = _mm_sub_ps(hi.v, g_boundsMargin.v);
+    f.v = _mm_div_ps(_mm_sub_ps(Vec4Min(b, f).v, lo.v), _mm_sub_ps(hi.v, lo.v));
+    msg->pos[0] = PackFraction(f.x);
+    msg->pos[1] = PackFraction(f.y);
+    msg->pos[2] = PackFraction(f.z);
+    c1 = ClampVec(vel1, &g_boundsMin0, &g_boundsMax0);
+    c2 = ClampVec(vel2, &g_boundsMin1, &g_boundsMax1);
+    msg->v[0] = PackFixed88(c1.x);
+    msg->v[1] = PackFixed88(c1.y);
+    msg->v[2] = PackFixed88(c1.z);
+    msg->v[3] = PackFixed88(c2.x);
+    msg->v[4] = PackFixed88(c2.y);
+    msg->v[5] = PackFixed88(c2.z);
+    msg->tag = tag;
+}
+
+// The tail the packer reads (the event flags and the two racer-mask arrays PickMaskSlot scans).
+struct SPoseTailPack
+{
+    int                  m_00;              // racer index
+    int                  m_04;              // +0x04
+    int                  m_08;              // +0x08
+    unsigned char        m_0C;              // +0x0C
+    char                 pad0d[3];
+    int                  m_10;              // +0x10 (1 / 2)
+    unsigned char        m_14, m_15, m_16, m_17, m_18, m_19, m_1a;  // +0x14 flag bytes
+    char                 pad1b;
+    const unsigned char *m_1c;              // +0x1C
+    const unsigned char *m_20;              // +0x20
+};
+
+// FUNCTION: 0x00103950 ?PackFull@CPoseMatrixFull@@ (NONMATCHING only stack-slot layout and instruction scheduling differ: the original has c1/c2 at +0x20/+0x30, frac at +0x40, one shared asm temp at +0x50 and the bounds at +0x60 (frame 0x64) where mine puts frac +0x20, bounds +0x30, c1/c2 +0x40/+0x50, temp +0x60 (frame 0x74), and the original loads the next component before storing the previous word and does `neg` before `subss`; calls, _ftol2 conversions, flags and tail agree; tried: Vec4Max/Min helpers, ClampVec asm helper (direct operand loads now match), shared locals b/f, c1/c2 declared first, t=r2 NRVO (worse), unsigned/ushort conversion forms)
+void CPoseMatrixFull::PackFull(SCarFullMsg *msg, const CVec4 *vel1, const CVec4 *vel2, const SByte3 *in, const SPoseTailPack *tail, unsigned short extra)
+{
+    CONV_STACK(msg);
+    ExtractRotationBytes(this, &msg->rotA, &msg->rotB, &msg->rotC);
+    CVec4 c1, c2;
+    CVec4 lo, hi;
+    lo.v = _mm_sub_ps(g_netWorldMin.v, g_netWorldMargin.v);
+    hi.v = _mm_add_ps(g_netWorldMax.v, g_netWorldMargin.v);
+    CVec4 b;
+    b.v = _mm_add_ps(lo.v, g_boundsMargin.v);
+    CVec4 f = Vec4Max(b, row[3]);
+    b.v = _mm_sub_ps(hi.v, g_boundsMargin.v);
+    f.v = _mm_div_ps(_mm_sub_ps(Vec4Min(b, f).v, lo.v), _mm_sub_ps(hi.v, lo.v));
+    msg->pos[0] = PackFraction(f.x);
+    msg->pos[1] = PackFraction(f.y);
+    msg->pos[2] = PackFraction(f.z);
+    c1 = ClampVec(vel1, &g_boundsMin0, &g_boundsMax0);
+    c2 = ClampVec(vel2, &g_boundsMin1, &g_boundsMax1);
+    msg->v[0] = PackFixed88(c1.x);
+    msg->v[1] = PackFixed88(c1.y);
+    msg->v[2] = PackFixed88(c1.z);
+    msg->v[3] = PackFixed88(c2.x);
+    msg->v[4] = PackFixed88(c2.y);
+    msg->v[5] = PackFixed88(c2.z);
+    msg->pad2b = 0;
+    *(SByte3 *)msg->in = *in;
+    msg->m_13 = (unsigned char)tail->m_04;
+    msg->m_2e = (unsigned char)tail->m_08;
+    msg->m_2f = tail->m_0C;
+    msg->f2c = 0;
+    msg->f2d = 0;
+    if (tail->m_14)
+        msg->f2c = 4;
+    if (tail->m_15)
+        msg->f2c |= 8;
+    if (tail->m_16)
+        msg->f2c |= 0x10;
+    if (tail->m_10 == 1)
+        msg->f2c |= 2;
+    if (tail->m_10 == 2)
+        msg->f2c |= 1;
+    if (tail->m_17)
+        msg->f2c |= 0x20;
+    if (tail->m_18)
+        msg->f2c |= 0x40;
+    if (tail->m_1a)
+        msg->f2c |= 0x80;
+    PickMaskSlot((char *)msg, tail->m_1c, tail->m_20, tail->m_00);
+    if (tail->m_19) {
+        msg->f2d |= 0x80;
+        msg->m_26 = extra;
+        return;
+    }
+    msg->m_26 = extra;
+}
+
+// FUNCTION: 0x000fff00 ?Func_FFF00@CNetPlayer@@ (NONMATCHING only scheduling: all 161 instructions and registers agree, but the original emits `lea eax,[esi+0x6f8]` (the ResetBoundsAndMsg argument) before the 0x1740 header stores where mine emits it after them; tried: arg local before/after the block, 0x1750 store before the block, hoisted pointer local at function top)
+// Constructs a player record in place (called for the eight records at session+0x9A60): clears the
+// record (owner forwarded to Reset), stores `value` at +0x1654 and puts every message header slot
+// into the "none" state.
+void CNetPlayer::Func_FFF00(int owner, int value)
+{
+    char *b = (char *)this;
+    CNetMsgHeader *bounds = (CNetMsgHeader *)(b + 0x6f8);
+    m_5D4 = 0;
+    Reset(owner);
+    *(int *)(b + 0x1654) = value;
+    ((CNetMsgHeader *)(b + 0x1740))->Reset();
+    *(int *)(b + 0x1750) = 0;
+    ResetBoundsAndMsg(bounds);
+    ResetBoundsAndMsg((CNetMsgHeader *)(b + 0x938));
+    ((CNetMsgHeader *)(b + 0xb78))->Reset();
+    ((CNetMsgHeader *)(b + 0xbc0))->Reset();
+    ((CNetMsgHeader *)(b + 0xbd0))->Reset();
+    ((CNetMsgHeader *)(b + 0xc08))->Reset();
+    ((CNetMsgHeader *)(b + 0xc1c))->Reset();
+    ((CNetMsgHeader *)(b + 0xc30))->Reset();
+    ((CNetMsgHeader *)(b + 0xc44))->Reset();
+    ((CNetMsgHeader *)(b + 0xc58))->Reset();
+    ((CNetMsgHeader *)(b + 0xc6c))->Reset();
+    ((CNetMsgHeader *)(b + 0xc80))->Reset();
+    ((CNetMsgHeader *)(b + 0xcd0))->Reset();
+    ((CNetMsgHeader *)(b + 0xce4))->Reset();
+    ((CNetMsgHeader *)(b + 0xcf8))->Reset();
+    ((CNetMsgHeader *)(b + 0xd2c))->Reset();
+    ((CNetMsgHeader *)(b + 0xd60))->Reset();
+    ((CNetMsgHeader *)(b + 0xdd0))->Reset();
+    ((CNetMsgHeader *)(b + 0xe40))->Reset();
+    ((CNetMsgHeader *)(b + 0x1240))->Reset();
+    ((CNetMsgHeader *)(b + 0x1640))->Reset();
+    *(float *)(b + 0x4d7c) = 0.0f;
+}

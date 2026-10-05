@@ -100,6 +100,7 @@ struct CNetPlayer
     void Func_1B73F0(int state, int value);     // 0x1B73F0 (this=ESI, state=EDI, value on the stack, ret 4): sets m_inSlots[i].m_04 of the slot in `state`
     void Reset(int owner);                      // 0x1B6DB0 (this=ESI, owner=EAX): clears the record, strncpy "0.0.0.0" into +0x14 (online_001: added)
     void Func_100440();                         // 0x100440 (this=ESI): clears the record (n3_net: added)
+    void Func_FFF00(int owner, int value);      // 0x0FFF00 (this=ECX, owner=EAX forwarded to Reset, value on the stack, ret 4; p282_net): constructs a record in place
     bool Func_101FA0(unsigned *out);            // 0x101FA0 (this=ESI, out on the stack, ret 4): next send stamp (p4_net: added)
     void Func_1020A0();                         // 0x1020A0 (this on the stack, ret 4; C_vt_003AC6E8)
     void Func_101120(const struct SCarPoseMsg *msg);   // 0x101120 (this=ESI, msg=EDI; p197_net)
