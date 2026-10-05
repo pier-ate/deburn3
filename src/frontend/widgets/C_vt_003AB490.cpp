@@ -65,43 +65,46 @@ void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
     draw = FeTitleBackDraw;
 }
 
-// FUNCTION: 0x000c8a60 (NONMATCHING only two independent instructions swapped (movss xmm4,[eax] vs mov edx,[ebp-0xc] in the mid computation); tried: operator chains vs named CVec2 locals assigned (closest), limit first, scaled/ns copy-init, pos-first, re-read of w->m_0c for the pos store (needed to keep ESI = this))
+// FUNCTION: 0x000c8a60
 // Called when the title widget's state changes to 10-12 (while it sits in state 13): applies the
 // style for it and, if the backdrop sprite now runs past the arrow, shrinks it to fit the width.
 void Func_C8A60(int value, C_vt_003AB490 *w)
 {
-    if (!w->m_active || w->Raw<signed char>(0x26) != 13)
+    if (!w->m_active) {
+        return;
+    } else if (!w->m_active || w->Raw < signed char > (0x26) != 13)
         return;
     int style;
     switch (value) {
-    case 10:
+    case 10 :
         style = 2;
         break;
-    case 11:
+    case 11 :
         style = 0;
         break;
-    case 12:
+    case 12 :
         style = 1;
         break;
-    default:
+    default :
         return;
     }
     FeTitleApplyStyle(w, style);
-    w->Raw<signed char>(0x26) = (signed char)value;
     CFeSpriteDef *s = w->m_0c;
-    if (!s)
-        return;
-    CVec2 size = s->size;
-    float limit = g_fe_57072C - (w->m_14->size.x + w->m_14->pos.x) - g_fe_570754;
-    if (size.x > limit) {
-        CVec2 half, mid, t, ns, half2;
-        half = CVec2(size.x, size.y * 0.5f);
-        mid = s->pos + half;
-        t = size * limit;
-        ns = t * (1.0f / size.x);
-        s->size = ns;
-        half2 = CVec2(ns.x, ns.y * 0.5f);
-        w->m_0c->pos = mid - half2;
+    w->Raw < signed char > (0x26) = value;
+    if (s) {
+        CVec2 size = s->size;
+        float limit = g_fe_57072C - (w->m_14->size.x + w->m_14->pos.x) - g_fe_570754;
+        if (size.x > limit) {
+            CFeSpriteDef *tmp0 = s;
+            CVec2 half, mid, t, ns, half2;
+            half = CVec2(size.x, size.y * 0.5f);
+            CFeSpriteDef *tmp2 = tmp0;
+            mid = tmp2->pos + half;
+            t = size * limit;
+            s->size = ns = t * (1.0f / size.x);
+            half2 = CVec2(ns.x, ns.y * 0.5f);
+            w->m_0c->pos = mid - half2;
+        }
     }
 }
 

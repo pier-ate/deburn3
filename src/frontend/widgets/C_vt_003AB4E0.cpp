@@ -89,32 +89,29 @@ int FeLobbyPageTextId(int page)
     }
 }
 
-// FUNCTION: 0x000bcf50 (NONMATCHING convention/frame/locals/loads right; only schedule differs: orig loads xmm 0.5/1.0/g_fe_56FFC4 then pushes args interleaved with the local stores (stores after the lea), ours stores earlier and pushes colour later; tried: separate/shared CVec2 locals, field-wise vs ctor, store orders, 56FFC4 un-escaped)
+// FUNCTION: 0x000bcf50
 // Lays out the page caption and the two arrows beside it (only in the paged mode).
 void __stdcall Func_BCF50(C_vt_003AB4E0 *w)
 {
     CONV_STACK(w);
-    if (w->m_mode == 9) {
-        int textId = FeLobbyPageTextId(w->m_page);
-        const UTF16 *text = g_textBank->strings[textId];
+    C_vt_003AB4E0 *w_0 = w;
+    if (w_0->m_mode == 9) {
+        const UTF16 *text = g_textBank->strings[FeLobbyPageTextId(w_0->m_page)];
         CTexture *tex = g_feTextures->Find("CarArrow");
         {
             CVec2 pivot(1.0f, 0.5f);
             CVec2 pos(g_fe_56FFC4, g_fe_57004C);
-            w->Raw<CFeSprite *>(0x22C)->SetImage(&pos, &pivot, &g_fe_406938, (const CVec4 *)g_feCameraTarget,
-                                                 tex, &g_fe_406948, &g_fe_406950, 0);
+            w_0->Raw < CFeSprite * > (0x22C)->SetImage(&pos, &pivot, &g_fe_406938, (const CVec4 *)g_feCameraTarget, tex, &g_fe_406948, &g_fe_406950, 0);
         }
         {
-            CVec2 pos(g_fe_56FFC4 - (g_fe_406938.x + 8.0f), 76.0f);
             CVec2 pivot(1.0f, 0.0f);
-            w->Raw<CFeSprite *>(0x218)->SetText(&pos, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f,
-                                                0x21, FLT_MAX, &pivot, text);
+            CVec2 pos(g_fe_56FFC4 - (g_fe_406938.x + 8.0f), 76.0f);
+            w_0->Raw < CFeSprite * > (0x218)->SetText(&pos, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, 0x21, FLT_MAX, &pivot, text);
         }
         {
             CVec2 pivot(1.0f, 0.5f);
-            CVec2 pos(w->Raw<CFeSprite *>(0x218)->pos.x - 8.0f, g_fe_57004C);
-            w->Raw<CFeSprite *>(0x228)->SetImage(&pos, &pivot, &g_fe_406938, (const CVec4 *)g_feCameraTarget,
-                                                 tex, &g_fe_406940, &g_fe_406958, 0);
+            CVec2 pos(w->Raw < CFeSprite * > (0x218)->pos.x - 8.0f, g_fe_57004C);
+            w_0->Raw < CFeSprite * > (0x228)->SetImage(&pos, &pivot, &g_fe_406938, (const CVec4 *)g_feCameraTarget, tex, &g_fe_406940, &g_fe_406958, 0);
         }
     }
 }

@@ -52,22 +52,19 @@ void C_vt_003AC12C::OnMessage(int msg, int a, int b, int c)
     }
 }
 
-// FUNCTION: 0x00067b40 (NONMATCHING the original holds a zero constant in EDI from entry (push edi; xor edi,edi; cmp reg,edi; stores of edi) and ours uses test/imm stores; extra zero uses hoist it but into ESI; tried: zz extra zero stores, const zero local, int arg=0 local)
+// FUNCTION: 0x00067b40
 // The result handler: a screen's result code picks the player (c = the active online player),
 // names the two view slots from the profile (or the default text) and starts the matching flow
 // state for the game mode (g_screenMgr+4 = the screen the result came from).
 void Func_67B40(int c)
 {
-    CViewSlot *slot0 = (CViewSlot *)&g_racePad;
-    CViewSlot *slot1 = (CViewSlot *)&g_racePad2;
-
-    *((bool *)&g_race + 0x7BA7) = true;
-    g_onlineActivePlayer = (signed char)c;
+    CViewSlot *slot0 = (CViewSlot *)& g_racePad;
+    *((bool *)& g_race + 0x7BA7) = true;
+    g_onlineActivePlayer = (signed char) c;
     if (g_netComms.m_voip != 0)
-        VoipControl(g_netComms.m_voip, 0x706F7274, c);       // 'port'
-
-    switch (*(int *)((char *)&g_screenMgr + 4)) {
-    case 0:
+        VoipControl(g_netComms.m_voip, 0x706F7274, c);
+    switch (*(int *)((char *)& g_screenMgr + 4)) {
+    case 0 :
         if (g_profile != 0)
             slot0->SetName(g_profile->name);
         else
@@ -75,8 +72,7 @@ void Func_67B40(int c)
         g_gameMode = 0;
         g_menuFlow.SetState(kState_1A8, 0);
         break;
-
-    case 1:
+    case 1 :
         if (g_profile != 0)
             slot0->SetName(g_profile->name);
         else
@@ -84,25 +80,24 @@ void Func_67B40(int c)
         g_gameMode = 1;
         g_menuFlow.SetState(kState_0E0, 0);
         break;
-
-    case 2: {
-        const UTF16 *name2;
-        if (g_profile != 0) {
-            slot0->SetName((const UTF16 *)((char *)g_profile + 0x1A));
-            name2 = (const UTF16 *)((char *)g_profile + 0x2C);
-        } else {
-            slot0->SetName(g_textBank->strings[0x690 / 4]);
-            name2 = g_textBank->strings[0x694 / 4];
+    case 2 :
+        {
+            const UTF16 *name2;
+            if (g_profile != 0) {
+                SProfileRecord *c0 = g_profile;
+                slot0->SetName((const UTF16 *)((char *)c0 + 0x1A));
+                name2 = (const UTF16 *)((char *)c0 + 0x2C);
+            } else {
+                slot0->SetName(g_textBank->strings[0x690 / 4]);
+                name2 = g_textBank->strings[0x694 / 4];
+            }
+            ((CViewSlot *)& g_racePad2)->SetName(name2);
+            *(int *)((char *)& g_race + 0x2D7C0) = *(int *)((char *)& g_race + 0x2D7C4) = 0;
+            g_gameMode = 2;
+            g_menuFlow.SetState(kState_100, 0);
+            break;
         }
-        slot1->SetName(name2);
-        *(int *)((char *)&g_race + 0x2D7C0) = 0;
-        *(int *)((char *)&g_race + 0x2D7C4) = 0;
-        g_gameMode = 2;
-        g_menuFlow.SetState(kState_100, 0);
-        break;
-    }
-
-    case 3:
+    case 3 :
         if (g_profile != 0)
             slot0->SetName(g_profile->name);
         else
@@ -111,8 +106,7 @@ void Func_67B40(int c)
         g_gameMode = 3;
         g_menuFlow.SetState(kState_610, 0);
         break;
-
-    case 4:
+    case 4 :
         g_menuFlow.SetState(kState_138, 2);
         break;
     }

@@ -138,18 +138,22 @@ bool __stdcall CPlayerCar::FUN_10F100(CPlayerCar *car, CMatrix *out)
 #endif
 
 #pragma inline_depth(0)
-// FUNCTION: 0x0010f200 (NONMATCHING two register choices only: the original loads the 0x1A96 word into EAX (we use ECX) and the 0x1A90 store goes through EDX (we use EAX); tried: pinned stack params, hand-ASM abs, cached matrix pointer, if/early-return layouts; variants with n/cnt locals not completed)
+// FUNCTION: 0x0010f200
 bool __stdcall CPlayerCar::FUN_10F200(CPlayerCar *car, int arg, CMatrix *out)
 {
-    CONV_STACK(car); CONV_STACK(arg); CONV_STACK(out);
+    CONV_STACK(car);
+    CONV_STACK(arg);
+    CONV_STACK(out);
     CMatrix saved;
     saved.row[0].v = car->m_matrix->row[0].v;
     saved.row[1].v = car->m_matrix->row[1].v;
     saved.row[2].v = car->m_matrix->row[2].v;
     saved.row[3].v = car->m_matrix->row[3].v;
     car->FUN_10EEF0(&car->m_input->m_19C0);
-    if (car->FUN_10EFB0())
-        car->Func_11C490(arg, Min(*(unsigned short *)&car->m_input->pad1A96[0] - 1, 8));
+    if (car->FUN_10EFB0()) {
+        CPlayerInput *tmp0 = car->m_input;
+        car->Func_11C490(arg, Min(*(unsigned short *)& tmp0->pad1A96[0] - 1, 8));
+    }
     const CMatrix *cur = car->m_matrix;
     out->row[0].v = cur->row[0].v;
     out->row[1].v = cur->row[1].v;

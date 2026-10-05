@@ -1723,7 +1723,7 @@ void CNetPlayer::Func_100950()
     }
 }
 
-// FUNCTION: 0x000ff650 ?MatrixAxisAngle@@YAXPAUCVec4@@PAM0PAUCMatrix@@@Z (NONMATCHING only the first 14 instructions are scheduled differently: original finishes the three-term trace sum and loads 1.0 before storing v.x, mine stores v.x after two adds; everything after (length, axis, atan2, Vec4Sub block, translation) matches; tried: trace first/after, x as a local, separate sum local, d0/d1/d2 temps for the Vec4Sub block (that one fixed the tail))
+// FUNCTION: 0x000ff650 ?MatrixAxisAngle@@YAXPAUCVec4@@PAM0PAUCMatrix@@@Z
 // Axis, angle (degrees) and translation of a matrix (axis = EAX, angle on the stack, pos = EDI,
 // m = ESI): the axis is the antisymmetric part of the rotation, the angle atan2(|axis|, trace-1);
 // a near-zero angle with a negative trace falls back to MatrixToQuatAxis. The translation is
@@ -1736,13 +1736,16 @@ void MatrixAxisAngle(CVec4 *axis, float *angle, CVec4 *pos, CMatrix *m)
     v.y = m->row[2].x - m->row[0].z;
     v.z = m->row[0].y - m->row[1].x;
     float len = v.Length();
-    if (len > 0.0f)
+    if (len > 0.0f) {
+        CVec4 tmp0 = v;
         *axis = v * (1.0f / len);
-    else
+    } else
         axis->v = _mm_setzero_ps();
     *angle = ATan2(len, trace) * RAD_TO_DEG;
-    if (len <= 0.01f && trace <= 0.0f)
-        MatrixToQuatAxis(axis, (const float *)m);
+    if (len <= 0.01f) {
+        if (len <= 0.01f && trace <= 0.0f)
+            MatrixToQuatAxis(axis, (const float *)m);
+    }
     CMatrix t;
     CVec4 d0 = Vec4Sub(g_vecX, m->row[0]);
     CVec4 d1 = Vec4Sub(g_vecY, m->row[1]);

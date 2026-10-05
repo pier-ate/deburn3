@@ -1316,24 +1316,35 @@ int Func_197F90(CCarEntity *b, CCarEntity *a, int arg)
     return 0;
 }
 
-// FUNCTION: 0x00198250 ?Func_198250@CRacerEndBlock@@QAE_N_NPAUCRacer@@@Z (NONMATCHING one instruction: the f94 swap loads this->f94 with `movzx eax,byte` in the original, `mov al,byte` here (1 byte shorter, so the shared fail-branch displacement differs); tried: char/unsigned char/bool temps and field types, separate temps, int temp)
+// FUNCTION: 0x00198250 ?Func_198250@CRacerEndBlock@@QAE_N_NPAUCRacer@@@Z
 // Swaps the end-of-race block of the two racers when the session links replays; this=EDI.
 bool CRacerEndBlock::Func_198250(bool force, CRacer *racer)
 {
     if (!SessionReplay()->IsReplayLike())
         return false;
     CRacerEndBlock *other = (CRacerEndBlock *)((char *)g_raceState.racers[racer->progress.slot == 0] + 0x16D0);
-    if (SessionReplay()->ReplayType() != 4 || force || RawAt<char>(SessionReplay(), 0x73)) {
+    if (SessionReplay()->ReplayType() != 4 || force || RawAt < char > (SessionReplay(), 0x73)) {
         if (other->f08) {
             if (f95 || other->f95) {
-                int t;
-                t = f84; f84 = other->f84; other->f84 = t;
-                t = f90; f90 = other->f90; other->f90 = t;
-                unsigned char c = f94; f94 = other->f94; other->f94 = c;
-                t = f8c; f8c = other->f8c; other->f8c = t;
-                t = f98; f98 = other->f98; other->f98 = t;
-                bool c2 = f95; f95 = other->f95; other->f95 = c2;
-                RawAt<bool>(SessionReplay(), 6) = true;
+                int t = f84;
+                f84 = other->f84;
+                other->f84 = t;
+                t = f90;
+                f90 = other->f90;
+                other->f90 = t;
+                unsigned long c = f94;
+                f94 = other->f94;
+                other->f94 = c;
+                t = f8c;
+                f8c = other->f8c;
+                other->f8c = t;
+                t = f98;
+                f98 = other->f98;
+                other->f98 = t;
+                bool c2 = f95;
+                f95 = other->f95;
+                other->f95 = c2;
+                RawAt < bool > (SessionReplay(), 6) = true;
                 return true;
             }
         }
