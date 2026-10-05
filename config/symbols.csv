@@ -4656,3 +4656,19 @@ address,name,kind,convention,confidence,source,notes
 0x0054FE0C,g_strikeSlide,data,float[2],guess,p308_game,StrikeSpriteDraw fade slide constants
 0x004D6B2C,g_4D6B2C,data,int,guess,p308_game,copied to g_frameCountNext each frame
 0x003EAD58,g_3EAD58,data,float,guess,p308_game,countdown (-1 = off), decremented by audio step * 24 per tick in FrameStep
+0x0015A970,CCamRig::Prepare,function,thiscall,medium,p309_came,"this=EDI ret 4; float dt; per-frame version of Resume with Orthonormalise"
+0x00160080,C_vt_003A9AB8::V04,function,thiscall,medium,p309_came,"vtable 0x3A9AB8 slot 4; ret 8 (CCamOut*, float dt); aims out at racer m_10"
+0x0015E550,C_vt_003A9C28::V04,function,thiscall,medium,p309_came,"vtable 0x3A9C28 slot 4; ret 8 (CCamOut*, float dt); damped Fill"
+0x003F7110,g_camLimitA,data,float,medium,p309_came,"0.3 Resume/Prepare yaw step scale (kinds 1,3)"
+0x003F7114,g_camStepA,data,float,medium,p309_came,"0.1 Resume/Prepare pitch step scale (kinds 1,3)"
+0x003F7118,g_camScanSpeedA,data,float,medium,p309_came,"15.0 slope numerator, kind 1"
+0x003F711C,g_camLimitB,data,float,medium,p309_came,"0.1 yaw step scale, kind 2"
+0x003F7120,g_camStepB,data,float,medium,p309_came,"0.1 pitch step scale, kind 2"
+0x003F7124,g_camScanSpeedB,data,float,medium,p309_came,"40.0 slope numerator, kind 2"
+0x003F7130,g_camSlopeBlend,data,float,medium,p309_came,"0.2 blend of m_b8 toward the slope angle"
+0x003F7228,g_camAimLimit,data,float,medium,p309_came,"0.2 yaw cap scale in C_vt_003A9AB8::V04"
+0x003F722C,g_camAimStep,data,float,medium,p309_came,"0.3 pitch cap scale in C_vt_003A9AB8::V04"
+0x003F720C,g_camFramesPerSec,data,float,medium,p309_came,"60.0 damping steps per second in C_vt_003A9C28::V04"
+0x003F7210,g_camMountFovHigh,data,float,medium,p309_came,"110.0 fov at +0x11AC == 0"
+0x003F7218,g_camMountPull,data,float,medium,p309_came,"2.3 pull-back scale"
+0x003F721C,g_camMountSpeedMax,data,float,medium,p309_came,"50.0 mph threshold for PlaceAt"

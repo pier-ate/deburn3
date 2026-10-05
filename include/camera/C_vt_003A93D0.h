@@ -46,7 +46,7 @@ struct __declspec(align(16)) CCamRig
 
     // 0x159D60 (p151_cam): this on the stack, mode=EAX, owner=ECX, pos=EDX, the rest on the stack, ret 0x18.
     void Start(CRigOwner *owner, int mode, const CVec4 *pos, int a, float f, int b, int c, bool flag);
-    void Resume(int a);                                             // 0x15A030 (this=EDI, ret 4; not decompiled)
+    void Resume(float dt);                                          // 0x15A030 (this=EDI, ret 4; the caller pushes the raw dword)
     void UpdateLookPoint();                                         // 0x15A710
     void Export(CCamOut *out);                                      // 0x15B100
 };
@@ -94,6 +94,13 @@ extern float g_camDampTime;                                           // 0x3F713
 
 extern float g_camSlopeMin;                                           // 0x3F7128 (25.0)
 extern float g_camSlopeMax;                                           // 0x3F712C (90.0)
+extern float g_camLimitA;                                             // 0x3F7110 (0.3) Resume/Prepare: yaw step scale, modes 1, 3
+extern float g_camStepA;                                              // 0x3F7114 (0.1) Resume/Prepare: pitch step scale, modes 1, 3
+extern float g_camScanSpeedA;                                         // 0x3F7118 (15.0)
+extern float g_camLimitB;                                             // 0x3F711C (0.1) mode 2
+extern float g_camStepB;                                              // 0x3F7120 (0.1) mode 2
+extern float g_camScanSpeedB;                                         // 0x3F7124 (40.0)
+extern float g_camSlopeBlend;                                         // 0x3F7130 (0.2)
 // 0x159C90 (not decompiled): basis=EAX, dir=ECX, f=XMM1, out/g on the stack, caller-pop. Transforms
 // (sin(f), g, cos(f)) * dir->w by the basis rows 0-2 with dir as the origin row, into *out.
 // Parameter order from the caller's set-up order (0x15A747: g pushed, dir computed, out pushed).

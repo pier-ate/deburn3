@@ -6,6 +6,7 @@
 #include "camera/C_vt_003A93BC.h"
 #include "camera/C_vt_003A94FC.h"
 #include "camera/C_vt_003A9C28.h"
+#include "camera/C_vt_003A9AB8.h"
 #include "race/flowrecord.h"
 #include "world/trafficnet.h"
 #include "traffic/trafficcar.h"
@@ -22,6 +23,7 @@
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"
 #include "game/racers.h"
+#include "input/options.h"
 #include <stdio.h>
 
 int FindVehicleIndex(CgsID id);         // 0x00157720 (include/assets/vehicledb.h)
@@ -103,6 +105,90 @@ static __forceinline CVec4 DivSplat(const CVec4 &v, float s)
     CVec4 r;
     r.v = _mm_div_ps(v.v, _mm_load1_ps(&t));
     return r;
+}
+
+// Sign of x as +-1.0 (sign bit with the exponent of 1.0).
+static __forceinline float UnitSignF(float x)
+{
+    union { float f; unsigned int u; } s;
+    s.f = x;
+    s.u = (s.u & 0xbf800000) | 0x3f800000;
+    return s.f;
+}
+
+void Orthonormalise(CMatrix *m);        // 0xFF270 (net/C_vt_003AC6E8.cpp; the matrix in ESI)
+extern float g_camAimLimit;             // 0x003F7228 (0.2)
+extern float g_camAimStep;              // 0x003F722C (0.3)
+struct CAimRacer { char pad00[0x40]; CVec4 m_pos; };    // +0x40 position
+
+// FUNCTION: 0x00160080 ?V04@C_vt_003A9AB8@@UAEXPAUCCamOut@@M@Z (NONMATCHING semantics reconstructed from the disassembly, harness not iterated: the same shape as CCamRig::Prepare 0x15A970 (aim matrix steered by capped yaw/pitch steps, roll levelled, Orthonormalise), so expect the same slot-layout and register differences; tried: nothing yet)
+// Re-aims the shot held in `out` at racer m_10: the quat/pos in out give the current pose; the yaw and
+// pitch toward the racer are capped by steps scaled by out->m_10 (the fov), the roll is levelled, the
+// fov follows FovFromDist of the distance to the racer, and the new pose is stored back.
+void C_vt_003A9AB8::V04(CCamOut *out, float dt)
+{
+    if (m_20 != 0)
+        return;
+    CAimRacer *racer = (CAimRacer *)g_raceState.racers[m_10];
+    CMatrix a;
+    a = ((CQuatPos *)&out->quat)->ToMatrix();
+    CMatrix look;
+    look.row[0].v = a.row[0].v;
+    look.row[1].v = a.row[1].v;
+    look.row[2].v = a.row[2].v;
+    look.row[3].v = a.row[3].v;
+    NormaliseLook(&look);
+    CVec4 d;
+    d.v = TransformPoint(look, racer->m_pos).v;
+    float len = d.Length();
+    float yaw = ATan2(d.x, d.z);
+    float s = d.y / len;
+    float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
+    yaw = yaw * RAD_TO_DEG;
+    float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
+    float lim = out->m_10 * g_camAimLimit;
+    if (Abs(yaw) > lim)
+        yaw = yaw - UnitSignF(yaw) * lim;
+    else
+        yaw = 0.0f;
+    if (Abs(pn) > step) {
+        pn = pn - UnitSignF(pn) * step;
+    } else {
+        float r = a.row[2].y;
+        float p2 = ATan2(r, Sqrt(1.0f - r * r)) * RAD_TO_DEG;
+        float x2 = UnitSignF(p2) * step + pn;
+        pn = (Abs(p2) > Abs(x2)) ? x2 : p2;
+    }
+    CVec4 d4;
+    d4.v = _mm_sub_ps(racer->m_pos.v, a.row[3].v);
+    CVec4 q;
+    q.x = pn;
+    q.y = yaw;
+    q.z = FovFromDist(d4.Length()) - out->m_10;
+    out->m_10 = out->m_10 + q.z;
+    CVec4 saved;
+    saved.v = a.row[3].v;
+    a.row[3].v = _mm_setzero_ps();
+    CMatrix rot;
+    rot = CMatrix::Rotation(a.row[1], q.y);
+    a = a * rot;
+    rot = CMatrix::Rotation(a.row[0], q.x);
+    a = a * rot;
+    float roll;
+    if (Abs(a.row[0].y) <= 1.5258789e-05f) {
+        roll = 0.0f;
+        if (a.row[1].Dot(g_camUp) < 0.0f)
+            roll = 180.0f;
+    } else {
+        float r = a.row[0].y;
+        roll = 0.0f - ATan2(r, Sqrt(1.0f - r * r)) * RAD_TO_DEG;
+    }
+    rot = CMatrix::Rotation(a.row[2], roll);
+    a = a * rot;
+    a.row[3].v = saved.v;
+    Orthonormalise(&a);
+    a.GetQuat(out->quat);
+    out->pos = a.row[3];
 }
 
 // FUNCTION: 0x00160690
@@ -694,6 +780,118 @@ bool C_vt_003A9C28::Fill(CCamOut *out)
     q[1] = b.row[3];
     out->m_10 = g_camMountFov;
     return true;
+}
+
+struct CMountRacer                      // the fields of the racer record V04 reads
+{
+    char  pad00[0x11AC];
+    float m_11ac;                       // +0x11AC
+    char  pad11B0[0x27D0 - 0x11B0];
+    int   m_27d0;                       // +0x27D0 stream index
+};
+struct CMountCarFull
+{
+    char           pad00[0xBC];
+    float          m_bc;                // +0xBC speed (m/s)
+    char           padC0[0x204 - 0xC0];
+    const CMatrix *m_mat;               // +0x204
+    struct CMountLive { char pad00[0x30]; CVec4 m_pos; } *m_live;   // placeholder, see below
+};
+
+// FUNCTION: 0x0015e550 ?V04@C_vt_003A9C28@@UAEXPAUCCamOut@@M@Z (NONMATCHING semantics reconstructed from the disassembly/pseudo-C but not yet compared line by line: first harness build not examined; expect the same slot/temporary layout differences as 0x15E060 (Fill) and the unrolled damping loops)
+// The damped version of Fill: the car's pitch (m_1c) and yaw (m_18) follow the car's pose by
+// (1 - p) where p = (1 - mount coefficient) * speed^n over the n = floor(60 dt + 0.5) frames of this
+// step (PAL: raised to 1.2); the shot is the car matrix with those angles removed, a roll from the
+// mount, a fov that grows when the car is not climbing (+0x11AC), pulled back by the fov; below
+// 50 mph the shot is also placed (PlaceAt) 5 units ahead along the view.
+void C_vt_003A9C28::V04(CCamOut *out, float dt)
+{
+    CMountRacer *racer = (CMountRacer *)g_raceState.racers[m_slot];
+    CMountCar *car = (CMountCar *)g_slotCars[m_slot].car;
+    float speed = ((CMountCarFull *)car)->m_bc;
+    CMatrix a;
+    a = *car->m_mat;
+    float k = speed * 2.2369363f * 0.02f;
+    if (k > 1.0f)
+        k = 1.0f;
+    int n = (int)Floor(g_camFramesPerSec * dt + 0.5f);
+    float cp = (1.0f - m_mount->row[2].x) * k;
+    float cy = 1.0f - m_mount->row[2].y;
+    float pitchBlend = 1.0f, yawBlend = 1.0f;
+    if (g_pal50Hz) {
+        cp = (float)pow((double)cp, 1.2);
+        cy = (float)pow((double)cy, 1.2);
+    }
+    for (int i = 0; i < n; i++) {
+        pitchBlend = pitchBlend * cp;
+        yawBlend = yawBlend * cy;
+    }
+    if (m_flip) {
+        a.row[2] = a.row[2] * -1.0f;
+        a.row[0] = a.row[0] * -1.0f;
+    }
+    float ox = m_mount->row[1].x, oy = m_mount->row[1].y, oz = m_mount->row[1].z;
+    CVec4 t;
+    t.v = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_set1_ps(ox), a.row[0].v), a.row[3].v),
+                     _mm_add_ps(_mm_mul_ps(_mm_set1_ps(oy), a.row[1].v), _mm_mul_ps(_mm_set1_ps(oz), a.row[2].v)));
+    CMatrix b;
+    b.row[0] = g_vecX;
+    b.row[1] = g_vecY;
+    b.row[2] = g_vecZ;
+    b.row[3] = g_vecOrigin;
+    b.row[3] = m_mount->row[0];
+    float s = a.row[2].y;
+    m_1c = (ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG - m_1c) * (1.0f - pitchBlend) + m_1c;
+    CMatrix rot;
+    rot = CMatrix::Rotation(g_camRight, 0.0f - m_1c);
+    CMatrix r = b * rot;
+    b = r;
+    rot = CMatrix::Rotation(g_camUp, m_18);
+    CMatrix r1 = b * rot;
+    b = r1;
+    CVec4 e1;
+    e1.x = a.row[2].x;
+    e1.y = 0.0f;
+    e1.z = a.row[2].z;
+    CVec4 e2;
+    e2.x = b.row[2].x;
+    e2.y = 0.0f;
+    e2.z = b.row[2].z;
+    e1.Normalise();
+    e2.Normalise();
+    float c = ClampF(e1.Dot(e2), -1.0f, 1.0f);
+    float ang = (1.5707964f - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;
+    if (a.row[2].Dot(b.row[0]) < 0.0f)
+        ang *= -1.0f;
+    if (m_24)
+        m_18 += ang * (1.0f - yawBlend);
+    rot = CMatrix::Rotation(g_camUp, ang);
+    CMatrix r2 = b * rot;
+    b = r2;
+    b.row[3] = Vec4Add(r2.row[3], t);
+    rot = CMatrix::Rotation(g_camRight, m_mount->row[3].x);
+    CMatrix r3 = rot * b;
+    b = r3;
+    float z = racer->m_11ac - 1.0f;
+    float fov = (1.0f - z * z) * (g_camMountFovHigh - g_camMountFov) + g_camMountFov;
+    out->m_10 = fov;
+    float pull = g_camMountPull - (1.0f / Tan(fov * 0.5f * DEG_TO_RAD)) * g_camMountPull;
+    b.row[3].v = _mm_add_ps(b.row[3].v, _mm_mul_ps(b.row[2].v, _mm_set1_ps(pull)));
+    b.GetQuat(out->quat);
+    out->pos = b.row[3];
+    if (speed * 2.2369363f < g_camMountSpeedMax) {
+        CVec4 d;
+        d.v = _mm_sub_ps(out->pos.v, ((CMountCarFull *)car)->m_live->m_pos.v);
+        float dist = d.Length();
+        (void)dist;
+        CMatrix m;
+        m = ((CQuat *)&out->quat)->ToMatrix();
+        m.row[3] = out->pos;
+        CMatrix m2 = m;
+        CVec4 ahead;
+        ahead.v = _mm_add_ps(m2.row[3].v, _mm_mul_ps(m2.row[2].v, _mm_set1_ps(5.0f)));
+        PlaceAt((CCamPath *)out->m_40, &ahead, (CCamLens *)out, racer->m_27d0);
+    }
 }
 
 // FUNCTION: 0x0015f270 (NONMATCHING semantics reconstructed and the out-of-line calls (SubjectEye, TransformPoint, SnapToGroundShort, Normalise, LookBasis, GetQuat, Place) and inline sin/cos/min/splat-mul shapes agree; this=ECX direct in the game vs EBX copy, frame 0x114 vs 0xf4 (the game reuses one vector slot for eye/(sin,cos)/scaled and keeps the matrix copies as two stacked CMatrix; ours allocates separate slots); tried: inline_depth(0) with forceinline wrappers (wrappers are not expanded under depth 0), raw m_matRaw to avoid vptr padding, plain inline depth)

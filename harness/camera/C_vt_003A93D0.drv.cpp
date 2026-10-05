@@ -15,6 +15,9 @@ volatile float g_fsink;
 volatile int g_sink;
 float g_camSlopeMin = 25.0f;
 float g_camSlopeMax = 90.0f;
+float g_camLimitA = 0.3f, g_camStepA = 0.1f, g_camScanSpeedA = 15.0f;       // 0x3F7110..18
+float g_camLimitB = 0.1f, g_camStepB = 0.1f, g_camScanSpeedB = 40.0f;       // 0x3F711C..24
+float g_camSlopeBlend = 0.2f;                                               // 0x3F7130
 
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_fsink = m->row[0].x; g_fp(); }
 void *volatile g_escape;
@@ -33,19 +36,13 @@ float g_camDropMax = 25.0f;             // 0x003F7134
 float g_camDropMaxTour = 45.0f;         // 0x003F7138
 int FindVehicleIndex(CgsID id) { g_sink = (int)id; g_sink = (int)(id >> 32); g_fp(); return g_sink; }   // 0x157720 (cdecl)
 
-// 0x15A970: this in EDI, the float on the stack (ret 4), an aligned frame.
-void CCamRig::Prepare(float f)
+// 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls).
+void Orthonormalise(CMatrix *m)
 {
-    CONV_STACK(f);
-    CVec4 v;
-    int a = g_sink;
-    int b = 0;
-    v.x = f;
-    g_escape = &v;
     g_fp();
-    g_sink = a; g_sink = a + 1; g_sink = a + 2; g_sink = a - 1;
-    m_80.y = v.x;
-    m_90.x = v.y;
+    m->row[0].x = 1.0f;
+    g_fp();
+    m->row[1].y = 1.0f;
 }
 
 // 0x162A30 Place: p in ESI, the other three on the stack (caller-pop); the result in AL; an 8-aligned frame.
@@ -100,17 +97,6 @@ CVec4 SnapToGround(const CVec4 *pos, int stream)
     r.v = pos->v;
     return r;
 }
-// 0x15A030: this in EDI, one stack arg (ret 4); an 8-aligned frame.
-void CCamRig::Resume(int a)
-{
-    CONV_STACK(a);
-    ALIGN_NEED();
-    g_sink = a;
-    g_fp();
-    g_sink2 = *(int *)this;
-    g_sink3 = ((int *)this)[1];
-}
-
 void C_vt_003A93D0::V01() { g_sink = 1; }
 void C_vt_003A93D0::V03() { g_sink = 3; }
 float g_camDampTime = 1.0f;
@@ -124,12 +110,27 @@ C_vt_003A93BC g_vt93BC;
 
 CCamRig g_rig;
 
+CVec4 g_camUp;                          // 0x00414AE0
+// 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
+static void *volatile g_lookEscape;
+CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
+{
+    CMatrix m;
+    ALIGN_NEED();
+    m.row[3].x = from->row[3].x;
+    m.row[0].x = to->x;
+    g_lookEscape = (void *)up;
+    g_fp();
+    return m;
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CCamRig *r, CCamOut *o, float a, float b)
 {
     g_fsink = SlopeAngle(a, b);         // 0x15acb3
     r->UpdateLookPoint();               // 0x15a80a
     r->Export(o);                       // 0x15b571
     r->Refresh();
+    r->Resume(a);                       // 0x15a01b / 0x159e72
     g_sink = ((C_vt_003A93D0 *)r)->Fill(o);     // virtual slot 2
     r->Start((CRigOwner *)o, g_sink, &r->m_a0, g_sink + 1, a, g_sink + 2, g_sink + 3, g_sink != 0);   // 0x16572e
 }

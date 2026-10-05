@@ -16,6 +16,7 @@
 #include "core/loadqueue.h"
 #include "game/racers.h"
 #include "camera/C_vt_003A9C28.h"
+#include "camera/C_vt_003A9AB8.h"
 #include "race/flowrecord.h"
 #include "world/trafficnet.h"
 #include "traffic/trafficcar.h"
@@ -57,6 +58,21 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 C_vt_003A975C g_shot;
 CVec4 g_camRight;                       // 0x00414AD0
 float g_camMountFov = 90.0f;            // 0x003F7214
+// CRT x87 pow intrinsic (st1 ^ st0); the harness links no CRT. It clobbers EAX/ECX/EDX and the XMM
+// registers like the real one (V04 0x15E550 calls it through 0x244E9C).
+extern "C" __declspec(naked) void _CIpow()
+{
+    __asm xor eax, eax
+    __asm xor ecx, ecx
+    __asm xor edx, edx
+    __asm xorps xmm0, xmm0
+    __asm xorps xmm1, xmm1
+    __asm xorps xmm2, xmm2
+    __asm xorps xmm3, xmm3
+    __asm ret
+}
+bool g_pal50Hz;                         // 0x0045B9C0
+float g_camFramesPerSec = 60.0f, g_camMountFovHigh = 110.0f, g_camMountPull = 2.3f, g_camMountSpeedMax = 50.0f;   // 0x3F720C/10/18/1C
 CFlowCar *g_flowCars[8];                // 0x00731E90
 int g_numFlowCars;                      // 0x00731F9C
 CTrafficWorld g_trafficWorld;           // 0x006137E0
@@ -68,7 +84,6 @@ void *volatile harness_escape_mount[] = { &g_camRight, &g_camMountFov, g_flowCar
 void C_vt_003A9C28::V00() { g_sink = m_slot; }
 void C_vt_003A9C28::V01() { g_sink = m_slot + 1; }
 void C_vt_003A9C28::V03(int a) { g_sink = a + 2; }
-void C_vt_003A9C28::V04() { g_sink = m_slot + 3; }
 C_vt_003A9C28 g_mountCam;
 void C_vt_003A94FC::V00() { g_sink = m_slot; }
 void C_vt_003A94FC::V01() { g_sink = m_stream; }
@@ -348,3 +363,19 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
     UnregisterCamTuning((char *)ko);         // 0x1AAA69 (CB3World::Release)
     BuildSlotPath(&((CReplayCam *)g_replayCameraBase)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
 }
+
+// ---- 0x160080 (C_vt_003A9AB8 slot 4) ----
+float g_camAimLimit = 0.2f, g_camAimStep = 0.3f;                     // 0x3F7228 / 0x3F722C
+// 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls).
+void Orthonormalise(CMatrix *m)
+{
+    g_fp();
+    m->row[0].x = 1.0f;
+    g_fp();
+    m->row[1].y = 1.0f;
+}
+void C_vt_003A9AB8::V00() { g_sink = 20; }
+void C_vt_003A9AB8::V01() { g_sink = 21; }
+void C_vt_003A9AB8::V02() { g_sink = 22; }
+void C_vt_003A9AB8::V03(int a) { g_sink = a + 23; }
+C_vt_003A9AB8 g_aimCam;                 // keeps the vtable (and slot 4) alive

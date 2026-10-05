@@ -108,7 +108,7 @@ void CCamRig::Start(CRigOwner *owner, int mode, const CVec4 *pos, int a, float f
         r.v = g.v;
     }
     p->y = a0->y + r.y;
-    Resume(b);
+    Resume(*(float *)&b);
 }
 
 // FUNCTION: 0x00159e80 FlowShotSetup (NONMATCHING: body near-identical but fov arrives in XMM1 (original XMM0) so the first loads/xmm numbers differ, and the game forms &m_90 in ECX early (z stored through it) which only appears here when a pointer local is used, and that local sends fov to the stack; tried: dir pointer local at x/z/all stores, bool one2 (original reads byte [ebp+0x38]; race_001 decl and stand-in changed to bool), store orders)
@@ -166,8 +166,119 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
         }
         p->y = rig->m_a0.y + r.y;
     }
-    rig->Resume(x74);
+    rig->Resume(*(float *)&x74);
 }
+
+struct CRefreshLive { char pad00[0x30]; CVec4 m_pos; };
+struct CRefreshCar { char pad00[0x204]; CRefreshLive *m_live; char pad208[0x13F4 - 0x208]; CKeyObj *m_key; };
+struct CRefreshSubj { char pad00[0x40]; CRefreshCar *m_40; };
+struct CRigAimView                      // the fields Resume/Prepare read that CCamRig does not name
+{
+    char        pad00[0x84];
+    CRefreshSubj *m_owner;              // +0x84
+    char        pad88[0xB8 - 0x88];
+    float       m_b8;                   // +0xB8 smoothed pitch (degrees)
+    float       m_bc;                   // +0xBC
+    float       m_c0;                   // +0xC0
+    char        padC4[0xC8 - 0xC4];
+    int         m_c8;                   // +0xC8 camera kind
+};
+
+// Sign of x as +-1.0 (sign bit with the exponent of 1.0).
+static __forceinline float UnitSign(float x)
+{
+    union { float f; unsigned int u; } s;
+    s.f = x;
+    s.u = (s.u & 0xbf800000) | 0x3f800000;
+    return s.f;
+}
+
+// FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z (NONMATCHING structure, calls, constants and the first half (kinds 0/4/5/6 up to CamLookAt) match; the frame layout differs: the game puts the operator*/Rotation return temporaries at +0x80/+0xe0/+0x120 with the Rotation copy at +0x40 and the length temp at +0x30, d at +0x20, ours packs them differently, which also shifts XMM numbering (d in xmm4 vs xmm3, RAD_TO_DEG in xmm6 vs xmm5); tried: eye scoped inside the first block, d/eye order, CMatrix rot local (as the game: copy of Rotation then operator*), inline SlopeAngle as ClampF(AtanDeg), reloading the kind from [edi+0xC8])
+// Re-aims the rig matrix. Kinds 0 and 4 look at the subject's position, 5 at the mirrored look point,
+// 6 at the point Solve gives for the stored direction; kinds 1-3 chase the subject: the yaw is turned
+// toward it by a capped step, the pitch toward its slope, then the roll is levelled.
+#pragma inline_depth()
+void CCamRig::Resume(float dt)
+{
+    CRigAimView *v = (CRigAimView *)this;
+    if (v->m_c8 != 1 && v->m_c8 != 2 && v->m_c8 != 3) {
+        CVec4 eye;
+        switch (v->m_c8) {
+        case 0:
+        case 4:
+            eye = v->m_owner->m_40->m_live->m_pos;
+            break;
+        case 5: {
+            CVec4 p;
+            p = m_a0;
+            p.x = 0.0f - p.x;
+            p.z = 0.0f - p.z;
+            eye = TransformPoint(m_look, p);
+            break;
+        }
+        case 6: {
+            CVec4 dir = m_90;
+            dir.w = v->m_bc;
+            Solve(&m_look, &eye, &dir, v->m_c0, 0.0f);
+            break;
+        }
+        }
+        m_mat = CamLookAt(&m_mat, &eye, &g_camUp);
+        return;
+    }
+    CVec4 d;
+    d.v = _mm_sub_ps(v->m_owner->m_40->m_live->m_pos.v, m_mat.row[3].v);
+    float len = d.Length();
+    float yaw = ATan2(d.x, d.z) * RAD_TO_DEG;
+    float s = d.y / len;
+    float pitch;
+    if (Abs(1.0f - Abs(s)) <= 1.5258789e-05f)
+        pitch = UnitSign(s) * 90.0f;
+    else
+        pitch = ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
+    float pitchNeg = 0.0f - pitch;
+    if (v->m_c8 == 1 || v->m_c8 == 2) {
+        float speed = (v->m_c8 == 1) ? g_camScanSpeedA : g_camScanSpeedB;
+        CVec4 d2;
+        d2.v = _mm_sub_ps(v->m_owner->m_40->m_live->m_pos.v, m_mat.row[3].v);
+        float unused = d2.Length();
+        (void)unused;
+        float dist = d2.Length();
+        v->m_b8 = (ClampF(AtanDeg(speed / dist), g_camSlopeMin, g_camSlopeMax) - v->m_b8) * g_camSlopeBlend + v->m_b8;
+    }
+    float lim, step;
+    if (v->m_c8 == 2) {
+        lim = v->m_b8 * g_camLimitB;
+        step = v->m_b8 / dt * g_camStepB;
+    } else {
+        lim = v->m_b8 * g_camLimitA;
+        step = v->m_b8 / dt * g_camStepA;
+    }
+    if (Abs(pitchNeg) > step)
+        pitchNeg = pitchNeg - UnitSign(pitchNeg) * step;
+    else
+        pitchNeg = 0.0f;
+    if (v->m_c8 == 1 || v->m_c8 == 2) {
+        if (m_look.row[0].Dot(d) > 0.0f)
+            yaw = yaw - lim;
+        else
+            yaw = lim + yaw;
+    }
+    CVec4 saved;
+    saved.v = m_mat.row[3].v;
+    m_mat.row[3].v = _mm_setzero_ps();
+    CMatrix rot;
+    rot = CMatrix::Rotation(m_mat.row[1], yaw);
+    m_mat = m_mat * rot;
+    rot = CMatrix::Rotation(m_mat.row[0], pitchNeg);
+    m_mat = m_mat * rot;
+    float r = m_mat.row[0].y;
+    float roll = ATan2(r, Sqrt(1.0f - r * r)) * RAD_TO_DEG;
+    rot = CMatrix::Rotation(m_mat.row[2], 0.0f - roll);
+    m_mat = m_mat * rot;
+    m_mat.row[3].v = saved.v;
+}
+#pragma inline_depth(0)
 
 // FUNCTION: 0x0015a710
 void CCamRig::UpdateLookPoint()
@@ -183,9 +294,6 @@ void CCamRig::UpdateLookPoint()
 extern CgsID g_tourEvent;               // 0x00463C30
 extern float g_camDropMax;              // 0x003F7134 (25.0)
 extern float g_camDropMaxTour;          // 0x003F7138 (45.0)
-struct CRefreshLive { char pad00[0x30]; CVec4 m_pos; };
-struct CRefreshCar { char pad00[0x204]; CRefreshLive *m_live; char pad208[0x13F4 - 0x208]; CKeyObj *m_key; };
-struct CRefreshSubj { char pad00[0x40]; CRefreshCar *m_40; };
 
 // FUNCTION: 0x0015a790 ?Refresh@CCamRig@@QAEXXZ (NONMATCHING: structure, ESI = &m_mat.row[3] (no pointer local) and callees match; SnapToGround stand-in takes its hidden return slot in ESI here (game: pos EAX, slot pushed) so the mode-0 ground call differs, the frame is 0x38 vs 0x28 (eye at +0x10 vs +0x20), MinF as _mm_min_ss intrinsic does not reproduce the game's spill/reload (memory operand minss through a stored limit), idx is spilled instead of kept in EBX; tried: p local vs per-use &row[3], MinF vs intrinsic)
 // Re-seeds the rig from its subject: mode 0 takes the subject's eye (SubjectEye), other modes its live
@@ -232,6 +340,114 @@ void CCamRig::Refresh()
         m_mat.row[3].y = r.y + m;
     }
 }
+
+void Orthonormalise(CMatrix *m);        // 0xFF270 (net/C_vt_003AC6E8.cpp; the matrix in ESI)
+
+// FUNCTION: 0x0015a970 ?Prepare@CCamRig@@QAEXM@Z (NONMATCHING kind dispatch (test, cmp 1-3, sub/dec chain), reloads of [edi+0xC8] and the first half match; differs: the game calls CVec4::Length out of line for the SlopeAngle argument (0x13C10) while inline for the first and last Length, ours inlines all three (inline_depth(0) also stops Abs/ATan2/Sqrt/Dot expanding, so no depth setting gives the game's mix), eye/dir stack slots swapped (+0x20/+0x30), temporaries layout; tried: inline_depth(0) with __forceinline wrappers, default depth, switch vs if-chain, eye at function scope, block-scoped eye)
+// Brings the rig matrix up to date for this frame (dt = f): kinds 4-6 look at their point like Resume;
+// kinds 1-3 chase the subject by steps: the yaw and pitch toward the subject are capped by the
+// smoothed slope angle, the roll is levelled, and the basis is re-orthonormalised.
+#pragma inline_depth()
+void CCamRig::Prepare(float f)
+{
+    CRigAimView *v = (CRigAimView *)this;
+    CVec4 eye;
+    if (v->m_c8 == 0)
+        return;
+    if (v->m_c8 == 1 || v->m_c8 == 2 || v->m_c8 == 3) {
+        CMatrix look;
+        look.row[0].v = m_mat.row[0].v;
+        look.row[1].v = m_mat.row[1].v;
+        look.row[2].v = m_mat.row[2].v;
+        look.row[3].v = m_mat.row[3].v;
+        NormaliseLook(&look);
+        CVec4 *lp = &v->m_owner->m_40->m_live->m_pos;
+        CVec4 d;
+        d.v = TransformPoint(look, *lp).v;
+        float len = d.Length();
+        float yaw = ATan2(d.x, d.z);
+        float s = d.y / len;
+        yaw = yaw * RAD_TO_DEG;
+        float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
+        float lim, step;
+        if (v->m_c8 == 2) {
+            lim = v->m_b8 * g_camLimitB;
+            step = v->m_b8 / f * g_camStepB;
+        } else {
+            lim = v->m_b8 * g_camLimitA;
+            step = v->m_b8 / f * g_camStepA;
+        }
+        if (v->m_c8 == 1 || v->m_c8 == 2) {
+            float speed = (v->m_c8 == 1) ? g_camScanSpeedA : g_camScanSpeedB;
+            CVec4 d3;
+            d3.v = _mm_sub_ps(lp->v, m_mat.row[3].v);
+            v->m_b8 = (SlopeAngle(speed, d3.Length()) - v->m_b8) * g_camSlopeBlend + v->m_b8;
+            if (Abs(yaw) > lim)
+                yaw = yaw - UnitSign(yaw) * lim;
+            else
+                yaw = 0.0f;
+        }
+        if (Abs(pn) > step) {
+            pn = pn - UnitSign(pn) * step;
+        } else {
+            float r = m_mat.row[2].y;
+            float p2 = ATan2(r, Sqrt(1.0f - r * r)) * RAD_TO_DEG;
+            float x2 = UnitSign(p2) * step + pn;
+            pn = (Abs(p2) > Abs(x2)) ? x2 : p2;
+        }
+        CVec4 saved;
+        saved.v = m_mat.row[3].v;
+        CVec4 d4;
+        d4.v = _mm_sub_ps(lp->v, saved.v);
+        float unused = d4.Length();
+        (void)unused;
+        CVec4 q;
+        q.x = pn;
+        q.y = yaw;
+        q.z = 0.0f;
+        m_mat.row[3].v = _mm_setzero_ps();
+        CMatrix rot;
+        rot = CMatrix::Rotation(m_mat.row[1], q.y);
+        m_mat = m_mat * rot;
+        rot = CMatrix::Rotation(m_mat.row[0], q.x);
+        m_mat = m_mat * rot;
+        float roll;
+        if (Abs(m_mat.row[0].y) <= 1.5258789e-05f) {
+            roll = 0.0f;
+            if (m_mat.row[1].Dot(g_camUp) < 0.0f)
+                roll = 180.0f;
+        } else {
+            float r = m_mat.row[0].y;
+            roll = 0.0f - ATan2(r, Sqrt(1.0f - r * r)) * RAD_TO_DEG;
+        }
+        rot = CMatrix::Rotation(m_mat.row[2], roll);
+        m_mat = m_mat * rot;
+        m_mat.row[3].v = saved.v;
+        Orthonormalise(&m_mat);
+    } else {
+        switch (v->m_c8) {
+        case 4:
+            eye = v->m_owner->m_40->m_live->m_pos;
+            break;
+        case 5: {
+            CVec4 p;
+            p = m_a0;
+            p.x = 0.0f - p.x;
+            p.z = 0.0f - p.z;
+            eye = TransformPoint(m_look, p);
+            break;
+        }
+        case 6: {
+            CVec4 dir = m_90;
+            dir.w = v->m_bc;
+            Solve(&m_look, &eye, &dir, v->m_c0, 0.0f);
+            break;
+        }
+        }
+        m_mat = CamLookAt(&m_mat, &eye, &g_camUp);
+    }
+}
+#pragma inline_depth(0)
 
 // FUNCTION: 0x0015b100  (NONMATCHING: aligned frame reproduced with a dead CVec4 local, but the game keeps out/this+0x40/out+0x20 in EBX/ESI/EDI across the GetQuat call and re-uses them for the pos copy; ours re-derives them from this/out (ESI/EDI swapped); tried: aligned stand-ins for 0x15A790/0x15A970 with this in EDI, CONV_STACK on the arg, inline_depth(0) for GetQuat)
 void CCamRig::Export(CCamOut *out)
