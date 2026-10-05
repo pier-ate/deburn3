@@ -3845,3 +3845,7 @@ address,name,kind,convention,confidence,source,notes
 0x001769E0,CAIPlanner::ApplyLaneChoice,function,member-eax,medium,p161_ai,latches chosen lane candidate; NONMATCHING
 0x00169D70,AIBehaviour_Check169D70,function,esi,medium,p161_ai,speed/gap/angle check used by UpdateGaps (m_40); NONMATCHING
 0x00174AF0,CRoadSeg::LateralOffset,function,member-eax-stack2,medium,p161_ai,(pos-point)dot right vector capped to link length; NONMATCHING
+0x00024BB0,C_vt_003A9D50::V02,function,thiscall,medium,p163_gm,slot 2; finishes the sole remaining human racer then tail-calls 0x26D30
+0x00026D30,C_vt_003A9D50::Func_26D30,function,thiscall,low,p163_gm,shared slot 2 body of 0x3A9048/0x3A9770/0x3A9FB8; not decompiled
+0x003F7530,g_3F7530,data,,medium,p163_gm,int[] award scores 100/250/500/1000/1250/1500/1750/2000 indexed by combo step (0x25CC0)
+0x005A3768,g_5A3768,data,,low,p163_gm,int; player id last handled by the lobby start step (0x2A180)

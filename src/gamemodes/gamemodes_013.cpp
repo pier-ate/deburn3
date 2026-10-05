@@ -1697,3 +1697,98 @@ void C_vt_003AA240::V02()
         return;
     }
 }
+
+// FUNCTION: 0x0002a180 ?Func_2A180@@YG_NPAVCModeCOnline@@@Z (NONMATCHING logic and convention (stack arg) match; the game keeps 3 locals in a 0xC frame, loads the clock with movzx before the Reply push (ours drops it), lays Reply before the host test with Update after it, and unrolls the ten payload stores through four -1 registers (ebx/edi/ebp/ecx); ours: 8-byte frame, Update block at the end, -1 via edx; tried: reply bool + if/else, goto-shared Reply/Update blocks, volatile mode param, int clock with ushort cast, unrolled payload stores)
+// Per-frame lobby step of an online group C mode: the host answers the clients' clock requests and a
+// client syncs to the host, the player list is checked, and once everyone said hello (or the wait
+// timed out) every player gets a start message with the common timeout. Returns whether to go on.
+bool __stdcall Func_2A180(CModeCOnline *volatile mode)
+{
+    if (LobbyIface().IsConnected() || g_5A3759) {
+        if (g_5A375A) {
+            if (!LobbyIface().IsGameOwner())
+                goto sync;
+        } else if (g_netSession.m_hostPlayerId != g_netSession.m_localPlayerId) {
+            goto sync;
+        }
+        {
+            int clock = g_netClock;
+            if ((unsigned short)clock == 0xFFFF)
+                clock = 0;
+            ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_5A3718, (unsigned short)clock);
+        }
+        goto synced;
+    }
+sync:
+    {
+        unsigned short clock = (unsigned short)g_netClock;
+        if (clock == 0xFFFF)
+            clock = 0;
+        ((CNetClockSync *)((char *)&g_netSession + 0x30D10))->Update(&g_5A3718, clock);
+    }
+synced:
+    g_netSession.Func_FCE80(1);
+    int numPlayers = g_netSession.m_numPlayers;
+    int self = g_netSession.m_localPlayerId;
+    if (g_5A376C) {
+        mode->m_58 = g_5A3764;
+        int *id;
+        for (id = g_netSession.m_rankOrder; id < g_netSession.m_rankOrder + NET_MAX_PLAYERS; id++) {
+            if (*id == g_5A3768)
+                break;
+            if (*id == self)
+                return true;
+        }
+        if (id == g_netSession.m_rankOrder + NET_MAX_PLAYERS)
+            return true;
+    } else {
+        mode->m_58 = -1.0f;
+    }
+    float timeout;
+    if (((char *)mode)[0x5E])
+        timeout = 45.0f;
+    else if (mode->V38())
+        timeout = 60.0f;
+    else
+        timeout = 10.0f;
+    int present = 0;
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        if (g_netSession.m_players[i])
+            present++;
+    }
+    if (g_netSession.m_numHello != present) {
+        if (!(g_audioTime - mode->m_54 > timeout))
+            return false;
+    }
+    mode->m_58 = g_5A3718 + (mode->Slot44() ? 10.0f : 5.0f);
+    for (int i = 0; i < numPlayers; i++) {
+        CNetPlayer *player = g_netSession.m_players[i];
+        if (!player)
+            continue;
+        int *payload = (int *)((char *)player + 0xBE0);
+        payload[0] = self;
+        *(float *)&payload[1] = mode->m_58;
+        payload[2] = -1;
+        payload[3] = -1;
+        payload[4] = -1;
+        payload[5] = -1;
+        payload[6] = -1;
+        payload[7] = -1;
+        payload[8] = -1;
+        payload[9] = -1;
+        unsigned short clock = (unsigned short)g_netClock;
+        if (clock == 0xFFFF)
+            clock = 0;
+        CNetMsgHeader *msg = (CNetMsgHeader *)((char *)player + 0xBD0);
+        if (msg->flags & NETMSG_STALE)
+            msg->flags &= ~NETMSG_STALE;
+        msg->stamp = clock;
+        msg->flags |= NETMSG_PENDING;
+        msg->type = 0x0B;
+        msg->reliable = 1;
+    }
+    g_5A3768 = self;
+    g_5A3764 = mode->m_58;
+    g_5A376C = true;
+    return true;
+}

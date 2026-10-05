@@ -4,6 +4,7 @@
 #define NEED_BOTHKINDZERO
 #define NEED_BOTHKINDZERO_B
 #define NEED_MODEC
+#define HAVE_V02_2A180
 #define HAVE_BASE_V08
 #define HAVE_BASE_V33
 #define NEED_MODE98
@@ -60,6 +61,7 @@ CFeLoader g_feLoader;
 int g_netClock;
 bool g_5A376C;
 float g_5A3764, g_5A3718;
+int g_5A3768;
 int g_73B8A8;
 CSnapSession *g_session;
 int g_netClockBase;
@@ -510,7 +512,7 @@ void (CModeCOnline::*volatile g_pResetState)() = &CModeCOnline::ResetState;
 void *volatile harness_escape[] = { &g_race, &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };
 int  (*volatile g_pCompare)(const SRankEntry *, const SRankEntry *) = CompareRankEntries;
 int  (*volatile g_pCompareF)(const SRankEntryF *, const SRankEntryF *) = CompareRankEntriesF;
-void *volatile harness_escape2[] = { &g_5A3764, &g_5A3718, &g_5A376C, &g_73B8A8, &g_snapshot,
+void *volatile harness_escape2[] = { &g_5A3764, &g_5A3718, &g_5A3768, &g_5A376C, &g_73B8A8, &g_snapshot,
                                      &g_localOwnerId, &g_73B938, &g_fe_567822, &g_minBoostTime, &g_boostEarnBase, g_boostBarSizes,
                                      g_boostEarningMult, g_boostRate, &g_localPlayerKey };
 

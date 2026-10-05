@@ -25,6 +25,7 @@
 #include "score/combo.h"
 #include "score/scoreprogress.h"
 #include "vehicle/vehiclemodel.h"
+#include <string.h>
 
 // FUNCTION: 0x000243d0
 bool C_vt_003A9B18::V01()
@@ -1055,3 +1056,158 @@ bool C_vt_003A99A8::V01()
 
 // FUNCTION: 0x000278a0 ?SlotActive@CGameMode@@UAEEH@Z
 unsigned char CGameMode::SlotActive(int i) { return ((unsigned char *)this)[i * 16 + 0x2e]; }
+
+extern bool g_64B30C;                   // 0x0064B30C
+void ProgressReplayHook(CRaceProgress *p);      // 0x198390 (this=EAX)
+
+// FUNCTION: 0x00024bb0 ?V02@C_vt_003A9D50@@UAEXXZ
+// Slot 2: a retired AI racer that is still active is deactivated; with exactly one human racer,
+// the first racer in state 2 is finished (state 3) and its progress is graded by the lap source's
+// tuning and copied to +0x16D0. Ends in a tail call of the shared 0x26D30.
+void C_vt_003A9D50::V02()
+{
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        CRacer *r = g_raceState.racers[i];
+        if (RawField<int>(r, 0x10D8) == 2 && !RawField<char>(r, 0x18FA) && RawField<char>(r, 0x19A8) &&
+            RawField<int>(r, 0x1920) == 1) {
+            RawField<char>(r, 0x19A8) = 0;
+            ((CRacerVtView *)r)->Slot8(false);
+        }
+    }
+    if (g_raceState.numHumanRacers == 1) {
+        for (int i = 0; i < g_raceState.numRacers; i++) {
+            CRacer *r = g_raceState.racers[i];
+            if (RawField<int>(r, 0x134C) != 2)
+                continue;
+            ((CGameMode *)*(void **)((char *)g_session + 0x1B8))->V31(r, 5);
+            RawField<int>(r, 0x18F0) = RawField<int>(r, 0x18D0);
+            RawField<int>(r, 0x18F4) = RawField<signed char>(g_slotCars[r->progress.slot].car, 0x216);
+            CRaceProgress *p = &r->progress;
+            RawField<int>(p, 8) = 5;
+            RawField<int>(p, 0x27C) = 3;
+            if (g_session) {
+                CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
+                if (mode && (mode->V36() == 6 || mode->V37() == 3 || mode->V37() == 4 || mode->V37() == 5)) {
+                    if (!g_64B30C)
+                        ProgressReplayHook(p);
+                }
+                if (g_session) {
+                    mode = *(CGameMode **)((char *)g_session + 0x1B8);
+                    if (mode && (mode->V36() == 6 || mode->V37() == 3 || mode->V37() == 4 || mode->V37() == 5)) {
+                        if (g_64B30C)
+                            break;
+                        int v = RawField<int>(p, 0x98);
+                        int t0 = (int)RawField<float>(g_735524, 0x3A8);
+                        int t1 = (int)RawField<float>(g_735524, 0x3A4);
+                        int t2 = (int)RawField<float>(g_735524, 0x3A0);
+                        if (v >= t2)
+                            RawField<int>(p, 0x78) = 2;
+                        else if (v >= t1)
+                            RawField<int>(p, 0x78) = 1;
+                        else
+                            RawField<int>(p, 0x78) = v >= t0 ? 0 : 4;
+                    }
+                }
+            }
+            if (!g_64B30C)
+                memcpy(&RawField<char>(r, 0x16D0), p, 200);
+            break;
+        }
+    }
+    Func_26D30();
+}
+
+extern int g_3F7530[];            // 0x003F7530 (score per award step: 100, 250, 500, 1000, ...)
+
+#pragma inline_depth(0)
+// FUNCTION: 0x00025cc0 ?Func_25CC0@C_vt_003A99A8@@QAEXPAUCRacer@@0@Z (NONMATCHING logic and convention match (this=ECX racer=EAX, callers V19/V23/V29 still match); the game's loop strength-reduces on racer+0x117C (edi=0x73B34C, +0x54C for the 0x16C8 test) and keeps 0x85 in ESI, ours picks racer+0x1150/0 as the base and uses cmp [mem],0x85, plus load order of session/table differs; tried: raw-offset macros under inline_depth(0), explicit b=r+0x117C pointer, IV pointer walk, score int* local, countdown/shown/stage temps)
+// Releases a racer (counts it out of the active racers and drains its boost to 0); a human racer
+// retires (and ends the mode), and the opponent's counter +0x113C goes up. Each local racer
+// that is the opponent then collects the award for its combo step, scaled by the mode's score flags.
+void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
+{
+    int active = (*(int *)((char *)(racer) + (0x16C8)));
+    if (active != -1 && active > 0) {
+        (*(int *)((char *)(racer) + (0x16C8))) = --active;
+        if (active == 0)
+            g_raceState.numHumanRacers--;
+    }
+    (*(float *)((char *)(racer) + (0x16C4))) -= 1.0f;
+    if ((*(float *)((char *)(racer) + (0x16C4))) < 0.0f)
+        (*(float *)((char *)(racer) + (0x16C4))) = 0.0f;
+    if ((*(int *)((char *)(racer) + (0x16C8))) != 0) {
+        (*(float *)((char *)(racer) + (0x16C4))) = 1.0f;
+        return;
+    }
+    if (racer->progress.kind == 0) {
+        if (!m_4c)
+            return;
+        if ((*(int *)((char *)(racer) + (0x10D8))) == 0) {
+            if ((*(int *)((char *)(racer) + (0x1144))) == 4)
+                racer->Retire(4);
+            else
+                racer->Retire(5);
+        }
+        g_60EA24 = 5;
+        g_649B9E = 1;
+    }
+    if (other)
+        (*(int *)((char *)(other) + (0x113C)))++;
+    int *score = (int *)((char *)&g_raceState.racerPool[0] + 0x117C);
+    for (int i = 0; i < g_raceState.numLocal; i++, score = (int *)((char *)score + sizeof(CRacer))) {
+        char *b = (char *)score;
+        if ((*(int *)(b + (1356))) == 0 || (char *)other != b - 0x117C)
+            continue;
+        int amount = 0;
+        void *tuning = (*(void * *)(b + (-44)));
+        if (tuning) {
+            int step;
+            switch ((*(int *)(b + (-56)))) {
+            case 0:
+                step = 1;
+                break;
+            case 1:
+                step = 2;
+                break;
+            case 2:
+                step = Min((*(int *)(b + (-68))) - (*(int *)((char *)(tuning) + (8))) + 3, 7);
+                break;
+            default:
+                step = 0;
+                break;
+            }
+            amount = g_3F7530[step];
+            if (((CGameMode *)*(void **)((char *)g_session + 0x1B8))->ScoreFlags() & 2) {
+                int d = (int)(float)amount;
+                (*(int *)(b + (-96))) += d;
+                *score += d;
+            }
+            int shown = (*(int *)((char *)(this) + (0x6C + i * 4)));
+            int stage = (*(int *)(b + (-56)));
+            if (shown != stage) {
+                (*(int *)((char *)(this) + (0x6C + i * 4))) = stage;
+                ((CScoreCombo *)&(*(char *)(b + (120))))->PostAward((*(int *)(b + (-56))), 0);
+            }
+        }
+        bool seen = (*(bool *)(b + (137)));
+        if (g_race.IsShowingReplay())
+            continue;
+        int countdown = (*(int *)(b + (424)));
+        if (countdown > 0x85) {
+            if (((CGameMode *)*(void **)((char *)g_session + 0x1B8))->ScoreFlags() & 2)
+                (*(int *)(b + (428))) = Max(amount, (*(int *)(b + (428))));
+        } else {
+            CRacer *target = (*(CRacer * *)(b + (448)));
+            (*(bool *)(b + (137))) = seen;
+            if ((*(char *)((char *)(target) + (0x18FA))) && !seen)
+                continue;
+            if (!(((CGameMode *)*(void **)((char *)g_session + 0x1B8))->ScoreFlags() & 2))
+                amount = 0;
+            (*(int *)(b + (424))) = 0x85;
+            (*(int *)(b + (428))) = Max(amount, (*(int *)(b + (428))));
+            (*(int *)(b + (432))) = (*(int *)((char *)(target) + (0x10DC)));
+            (*(bool *)(b + (136))) = true;
+        }
+    }
+}
+#pragma inline_depth()

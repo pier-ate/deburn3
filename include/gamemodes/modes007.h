@@ -170,6 +170,8 @@ class C_vt_003A9D50 : public CGameMode
 {
 public:
     virtual void ResetForRace();                        // 0x24DF0 (slot 27)
+    virtual void V02();                                 // 0x24BB0 (slot 2; ends in a tail call of Func_26D30)
+    void Func_26D30();                                  // 0x26D30 (this=ECX; slot 2 of 0x3A9048/0x3A9770/0x3A9FB8; not decompiled)
     char  m_pad20[0x4C - 0x20];
     int   m_4c;                                         // +0x4C
     virtual bool V33(int id);                           // 0x24EE0 (slot 33, ret 4)

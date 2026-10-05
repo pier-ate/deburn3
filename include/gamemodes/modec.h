@@ -139,6 +139,7 @@ int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b);   // 0x0002
 extern bool  g_5A376C;                  // 0x005A376C
 extern float g_5A3764;                  // 0x005A3764
 extern float g_5A3718;                  // 0x005A3718
+extern int   g_5A3768;                  // 0x005A3768 (player id the lobby step last handled)
 void FeExitScreenWhenIdle();            // 0x00072480 (frontend/screens/screens_003.cpp)
 extern int   g_73B8A8;                  // 0x0073B8A8 (inside racerPool[0]: +0x16D8)
 extern bool  g_feFlag_55927E;           // 0x0055927E (frontend/screenmgr.h)

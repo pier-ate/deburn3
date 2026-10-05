@@ -213,14 +213,6 @@ bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d)
     g_sink += (int)b;
     return g_sink != 0;
 }
-// 0x25CC0: this=ECX, racer=EAX, other on the stack, ret 4.
-void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
-{
-    CONV_STACK(other);
-    g_sink = (int)racer << (int)this;
-    g_fp();
-    g_sink += (int)other;
-}
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
 void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {
@@ -241,6 +233,22 @@ void CSlotCar::Func_125100(int a, float b, void *c)
     g_fp();
     g_sink2 = (int)this;
 }
+
+// ---- p163_gm: 0x24BB0 ----
+bool g_64B30C;
+int g_3F7530[16] = { 100, 250, 500, 1000, 1250, 1500, 1750, 2000, 0, 0, 0, 0, 0, 0, 0, 0 };
+// 0x198390: progress=EAX, clobbers like a call.
+void ProgressReplayHook(CRaceProgress *p)
+{
+    g_sink = (int)p;
+    g_fp();
+}
+// 0x26D30: this=ECX, shared slot 2 of three other modes.
+void C_vt_003A9D50::Func_26D30() { g_sink = (int)this; g_fp(); }
+typedef void (C_vt_003A9D50::*PFN_F26D30)();
+PIN_METHOD(C_vt_003A9D50, Func_26D30, PFN_F26D30);
+
+#include "../../src/score/score_005.cpp"
 
 // ---- p5_gm stand-ins and globals ----
 bool g_752D30, g_752D31, g_40FC80;
@@ -277,7 +285,7 @@ void *g_feCurrentScreen;
 volatile float g_timeNow;
 CCarMgr g_carMgr;
 void *volatile harness_escape3[] = { &g_752D30, &g_752D31, &g_40FC80, &g_raceClock, &g_735524, g_boostBarSizes,
-                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_boostEarnBase, &g_649B9E, g_3C84A8, g_3C84B4, &g_463B28, &g_40ADF0,
+                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_boostEarnBase, &g_649B9E, &g_64B30C, &g_session, g_3F7530, g_3C84A8, g_3C84B4, &g_463B28, &g_40ADF0,
                                      g_feShowCars, &g_feCurrentScreen, (void *)&g_timeNow, &g_carMgr };
 
 // 0x1B4260: this in EBX, callee-pop (the real body)
@@ -411,6 +419,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
     g_sink += b->V33(g_sink);
     a->C_vt_003A9048::V26(racer);
     d->C_vt_003A9D50::V26(racer);
+    d->C_vt_003A9D50::V02();
     a->V03();
     g_sink += b->V01();
     b->Func_26C20();
