@@ -15,6 +15,7 @@
 #include "app/feloader.h"
 #include "frontend/femisc.h"
 #include "game/raceobj.h"
+#include "audio/sfxplayer.h"
 #include <string.h>
 
 extern CVec4 g_feColourFade;            // 0x00408100 (1, 1, 1, 0.35)
@@ -257,6 +258,8 @@ static float kBarEnd      = kBarBase + 16.0f;       // 0x571704
 static float kBarFadeLen  = 0.1f;                   // 0x571658
 static float kBarFadeInv  = 1.0f / kBarFadeLen;     // 0x5716B4
 static float kBarFadeMul  = kBarBase - kBarPad;     // 0x571604
+static float kBarAlphaScale = 2.5f;                 // 0x571618 (1 / 0.4)
+extern float g_fe4A1D68;                // 0x004A1D68 (placeholder: a float next to the texture-heap block 0x4A1D58)
 
 void __stdcall Func_D6D20(void *entry, float alpha, int flag);   // 0xD6D20 (same TU, not decompiled)
 
@@ -353,4 +356,51 @@ void C_vt_003AB4D0::UpdateBars(float t)
     }
     Field700() = 0;
     PlaceBar(t);
+}
+
+// FUNCTION: 0x000dd850 ?Func_DD850@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING body matches in shape; this arrives in EAX and is copied to ESI (push esi, frame 0x1c) because the last sprite pointer is loaded into ESI (game: EAX, ESI never written, this=ESI direct, frame 0x10), and the timer ramp float registers differ (game mulss xmm0,[k] in place); tried: !(0>t) compare, noinline helper caller, separate entry pointer local, ternary)
+// Moves the highlight to the newly selected entry (cue sound once), resets the entry flash colours
+// and, while the intro timer runs, ramps the selected entry's +0x2C value.
+void C_vt_003AB4D0::Func_DD850(float dt)
+{
+    signed char &cur = *(signed char *)&m_8e5;
+    if (m_sel != cur) {
+        if (cur >= 0)
+            Func_D6D20(EntryRaw(cur), 0.0f, 0);
+        signed char sel = (signed char)m_sel;
+        cur = sel;
+        Func_D6D20(EntryRaw(sel), 0.0f, 1);
+        PlaceBar(1.0f);
+        if (!g_sfx.m_verticalStarted) {
+            g_sfx.m_verticalStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+        }
+    }
+    g_fe4A1D68 = 0.0f;
+    for (int i = 0; i < Count(); i++) {
+        CFeSpriteDef *spr = *(CFeSpriteDef **)EntryRaw(i);
+        if (spr) {
+            CVec4 c;
+            c.x = 1.0f;
+            c.y = 1.0f;
+            c.z = 1.0f;
+            c.w = 0.0f;
+            spr->colour = c;
+        }
+    }
+    float &timer = *(float *)((char *)this + 0x70C);
+    if (!(0.0f > timer)) {
+        timer += dt;
+        float v = timer;
+        float a = v * kBarAlphaScale;
+        if (!(v < 0.4f))
+            a = -1.0f;
+        CFeSpriteDef **entry = (CFeSpriteDef **)EntryRaw((signed char)m_8e5);
+        CFeSpriteDef *spr = *entry;
+        if (spr)
+            spr->m_2C = a;
+    }
 }

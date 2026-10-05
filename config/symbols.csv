@@ -4202,3 +4202,16 @@ address,name,kind,convention,confidence,source,notes
 0x000EED30,?Slot0@C_vt_003AB510@@UAEXH@Z,func,thiscall ret 4,likely,p220_fe,camera-target colour fade by g_feScreenPhase; MATCH
 0x000C9B00,FeHelpLayoutLine,func,cdecl 5 stack args caller-pop returns rect count,guess,p220_fe,lays out one help text line (not decompiled)
 0x00407300,s_helpScale,data,CVec2 (0,1/28),likely,p220_fe,DrawHelpBox scale
+0x000E6780,Func_E6780,func,custom_eax,medium,p221_fe,C_vt_003AB500 results-row layout; this=EAX; returns true
+0x000E59A0,Func_E59A0,func,custom_eax,medium,p221_fe,C_vt_003AB500 racer row from lobby order; this=EAX; returns true
+0x000E5570,Func_E5570,func,stdcall,low,p221_fe,C_vt_003AB500 row item setup (w,row,index,slot); ret 0x10
+0x000DD850,C_vt_003AB4D0::Func_DD850,func,custom_esi,medium,p221_fe,picker selection-bar move + flash colour reset; this=ESI dt on stack ret 4
+0x000A8330,COnlineScreen3ABDF4::Func_A8330,func,custom_edi,medium,p221_fe,opens game list state 2; this=EDI
+0x00571618,kBarAlphaScale,data,,medium,p221_fe,float 2.5 dynamic init (0x2AE820)
+0x004A1D68,g_fe4A1D68,data,,low,p221_fe,float zeroed by 0xDD850
+0x00405870,s_listAnchor,data,,medium,p221_fe,CVec2 (32 128) game-list anchor
+0x00405878,s_listSize,data,,medium,p221_fe,CVec2 (241 240) game-list size
+0x00405880,s_listPivot,data,,medium,p221_fe,CVec2 (0.5 0)
+0x00557980,g_feListColour,data,,low,p221_fe,CVec4 colour passed to SetupAnchoredRect in 0xA8330
+0x0056EEF0,g_feScrollAnchor,data,,low,p221_fe,CVec2 anchor of the scroll widget Init
+0x0056EF10,g_feScrollHeight,data,,low,p221_fe,float height of the scroll widget Init

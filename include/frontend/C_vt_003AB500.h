@@ -120,6 +120,8 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found);
 // `bit` (mode 0 or 1), null when it has none.
 CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned bit, int mode);
 int FeTextIdForFlag(int flag);          // 0xE51F0 (flag=EAX)
+// 0xE5570 (four stack args, ret 0x10; not decompiled; p221_fe): sets up the row item `row` for racer `index` (result slot `slot`).
+void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int index, int slot);
 
 extern float g_fe_57198C;                 // 0x0057198C
 extern float g_fe_5719D4;                 // 0x005719D4

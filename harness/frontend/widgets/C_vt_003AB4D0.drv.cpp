@@ -11,6 +11,7 @@
 #include "frontend/femisc.h"
 #include "game/raceobj.h"
 #include "common/align.h"
+#include "audio/sfxplayer.h"
 
 SProfileRecord *g_profile;
 char       g_feCameraTarget[16];
@@ -96,7 +97,7 @@ float g_fe_557A60;
 int g_feScreenPhase;
 CFeTexDict g_feTexDict;
 void *g_fe4A1D58;
-void *volatile g_drvEscape5[] = { &g_feLoader, &g_fe_557A60, &g_feScreenPhase, &g_feTexDict, &g_fe4A1D58 };
+void *volatile g_drvEscapeSfx[] = { &g_feLoader, &g_fe_557A60, &g_feScreenPhase, &g_feTexDict, &g_fe4A1D58 };
 // 0x154A0: this=EDI (kept), calls out.
 void CFeLoader::Func_154A0()
 {
@@ -147,6 +148,21 @@ float g_f;
 void *volatile g_drvEscape3[] = { &g_f };
 
 // The game's callers hold 16-aligned frames (0xDC3E0, 0xDD850, 0xE12D0).
+CSfxPlayer g_sfx;
+float g_fe4A1D68;
+void *volatile g_drvEscapeDD850[] = { &g_sfx, &g_fe4A1D68 };
+// 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
+void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+{
+    CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
+    g_sink[6] = channel;
+    g_feClob();
+    g_sink[7] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
+}
+static __declspec(noinline) void CallDD850(float t)
+{
+    g_picker.Func_DD850(t);
+}
 static __declspec(noinline) void CallBars(float t)
 {
     CVec4 al;
@@ -173,6 +189,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     g_picker.PlaceBar(t);
     g_picker.UpdateBars(t);
     g_picker.C_vt_003AB4D0::Slot0(i);
+    CallDD850(t);
     return r;
 }
 

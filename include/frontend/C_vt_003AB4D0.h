@@ -41,6 +41,7 @@ public:
     void  Func_DE220(float t);          // 0xDE220 (this ESI, t XMM0; not decompiled; p209_fe)
     void  Func_E1F10(int arg);          // 0xE1F10 (this EAX, arg on the stack, ret 4; not decompiled; p209_fe)
     void  Func_E0440(int arg);          // 0xE0440 (this ESI, arg on the stack, ret 4; not decompiled; p209_fe)
+    void  Func_DD850(float dt);         // 0xDD850 (this ESI, dt on the stack, ret 4; p221_fe: moves the selection bar to the new entry, fades the flash colours)
     void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4; p177_fe: fades each entry's bar, then PlaceBar)
 
     // Fields past the named ones, reached by offset until the layout is split further.

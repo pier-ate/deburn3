@@ -7,6 +7,10 @@
 #include <string.h>
 #include "audio/sfxplayer.h"
 #include "cg1/unicode.h"
+#include "frontend/screenmgr.h"          // g_feFade
+#include "frontend/feicons.h"            // CFeSpriteDef::SetupAnchoredRect
+#include "net/fesprites.h"               // CFeSpriteSetup::SetupPanelEx
+#include "frontend/C_vt_003AB5D8.h"
 
 // FUNCTION: 0x000a7130 ?Slot0@COnlineScreen3ABDF4@@ (NONMATCHING the push ecx pad now matches; left: the game copies this to EAX at entry (its callees take this in EAX) and switches on ECX with movzx (m_state is probably unsigned char), ours keeps this in ECX and copies per arm; tried (esc21): (unsigned char) switch (fixes movzx only))
 // The per-frame update: dispatches on the menu state once the screen is fully faded in.
@@ -85,6 +89,63 @@ void COnlineScreen3ABDF4::ResetMenu()
         g_netSession.Func_1B7CC0();
         g_netSession.m_lobby.LeaveGame();
     }
+}
+
+// Layout data of the game list (pairs of floats in .data 0x405870..0x405880).
+static CVec2 s_listAnchor(32.0f, 128.0f);       // 0x405870
+static CVec2 s_listSize(241.0f, 240.0f);        // 0x405878
+static CVec2 s_listPivot(0.5f, 0.0f);           // 0x405880
+extern CVec4 g_feListColour;            // 0x00557980 (placeholder name)
+extern CVec2 g_feScrollAnchor;          // 0x0056EEF0 (placeholder name)
+extern float g_feScrollHeight;          // 0x0056EF10 (placeholder name)
+
+// FUNCTION: 0x000a8330 ?Func_A8330@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING frame, conventions of all six callees and the 9-row copy loop match; only schedule differs: game hoists the g_feScrollHeight float load and the Init anchor push above the w4A10 byte stores, loads m_0c once into EDX before the list stores, and pushes g_feTextureId after `inc eax` for the first Alloc; tried: do-while loop (fixed the unroll), real Alloc body in the stand-in, Init stand-in with height before the clobber)
+// Opens the game list (state 2): a framed text box with a background panel, the scroll bar and
+// the page hint, and clears the nine row styles to the fade colour (this EDI).
+void COnlineScreen3ABDF4::Func_A8330()
+{
+    CVec2 zero(0.0f, 0.0f);
+    m_state = STATE_GAMELIST;
+    m_scroll = 0;
+    C_vt_003AB4A8 &box = g_widgetMgr.m_w49D0;
+    int root = g_feTextureId;
+    box.m_active = true;
+    box.m_0B = false;
+    box.m_flags = 1;
+    box.Raw<int>(0x1C) = 0;
+    CFeSpriteDef *text = g_feTexDict.Alloc(box.m_layer + 1, root);
+    box.m_0c = text;
+    text->SetupAnchoredRect(&s_listSize, &zero, m_pad50 + 8, &s_listAnchor, &g_feListColour);
+    if (box.m_flags & 1) {
+        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(box.m_layer, root);
+        box.m_10 = (int)back;
+        if (box.m_flags & 2)
+            back->SetupPanelEx(&s_listAnchor, &zero, &((CFeSpriteDef *)box.m_0c)->size, 0x1F, 0);
+        else
+            back->SetupPanelEx(&s_listAnchor, &zero, &s_listSize, 0x1F, 0);
+    }
+    m_gameList.pos = 0;
+    CFeListPos *gameList = &m_gameList;
+    gameList->count = 9;
+    C_vt_003AB590 &bar = g_widgetMgr.m_w4A10;
+    bar.Raw<CFeListPos *>(0x0C) = gameList;
+    bar.m_active = true;
+    bar.m_0B = false;
+    bar.Raw<int>(0x18) = -1;
+    bar.Raw<int>(0x1C) = 0;
+    bar.Raw<void *>(0x10) = box.m_0c;
+    CFeListPos *scrollList = (CFeListPos *)&m_24;
+    scrollList->pos = 0;
+    scrollList->count = 9;
+    g_widgetMgr.m_w6078.Init(scrollList, &s_listPivot, &g_feScrollAnchor, g_feScrollHeight);
+    g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+    CVec4 *style = &Style(0);
+    int n = 9;
+    do {
+        *style = *(CVec4 *)&g_feFade;
+        style = (CVec4 *)((char *)style + 0x50);
+    } while (--n);
 }
 
 // FUNCTION: 0x000a8e40

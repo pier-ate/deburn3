@@ -16,6 +16,9 @@
 #include "frontend/feicons.h"
 #include "frontend/loadscreen.h"
 #include "hud/timerwidget.h"            // FormatTitleText
+#include "gamemodes/gamemode.h"
+#include "gamemodes/modec.h"
+#include "net/netsession_min.h"
 #include <float.h>
 
 static inline int WLen(const UTF16 *s)
@@ -500,6 +503,66 @@ bool C_vt_003AB500::Func_E54F0()
     return true;
 }
 
+extern bool g_fe_5A3759;                // 0x005A3759
+extern bool g_fe_463D50;                // 0x00463D50
+extern bool g_fe_463D51;                // 0x00463D51
+extern bool g_fe_463D4F;                // 0x00463D4F
+bool Func_E6780(C_vt_003AB500 *w);      // 0xE6780 (this=EAX; include/frontend/screens_026.h)
+bool Func_E59A0(C_vt_003AB500 *w);      // 0xE59A0 (this=EAX; include/frontend/screens_026.h)
+
+// FUNCTION: 0x000e59a0 ?Func_E59A0@@YA_NPAVC_vt_003AB500@@@Z (NONMATCHING body and layout match; only callee-saved pushes: game pushes ecx/ebx/ebp/esi/edi at entry, here EBX is shrink-wrapped (pushed before the second loop, popped after it); tried: separate loop counter, if/else vs separate ifs, FindSlot key order)
+// Fills the row with one item per racer in the result order (the lobby's players for an online race,
+// halved for a split view) and sets each one's place from the lobby's scores.
+bool Func_E59A0(C_vt_003AB500 *w)
+{
+    w->Func_E4A30();
+    bool online = g_fe_5A3759;
+    int count = g_netSession.m_numPlayers;
+    if (!online)
+        count = *((unsigned char *)&g_race + 0x2e183);
+    w->m_134 = 2;
+    w->m_1c8[0x35] = 1;
+    if (g_fe_463D51)
+        count /= 2;
+    int i;
+    if (online) {
+        for (i = 0; i < count; i++) {
+            Func_E5570(w, w->m_138, i, (signed char)g_playerOrder[i]);
+            w->m_138++;
+        }
+    } else {
+        for (i = 0; i < count; i++) {
+            Func_E5570(w, w->m_138, i, *((signed char *)&g_race + 0x2e178 + i));
+            w->m_138++;
+        }
+    }
+    if (online) {
+        CGameMode *mode = g_race.current->mode;
+        for (i = 0; i < count; i++) {
+            CNetPlayer *p = g_netSession.m_players[i];
+            int id;
+            int key;
+            if (p) {
+                id = p->id;
+                SNetSlot *slot = g_netSession.FindSlot(id);
+                if (slot) {
+                    key = slot->m_44;
+                    if (key < 0)
+                        key = g_playerScore[i];
+                } else {
+                    key = g_playerScore[i];
+                }
+            } else {
+                id = g_netSession.m_localPlayerId;
+                key = mode->V58();
+            }
+            g_playerOrder[Func_2B3B0(key, id)] = (unsigned char)i;
+        }
+    }
+    w->Func_E4BD0(w->m_138, 0, 232.0f, 38.0f, 0.0f);
+    return true;
+}
+
 // FUNCTION: 0x000e81c0
 // Advances the pending selection scan (+0x1F8 = the position being tested, +0x1F9 = the result,
 // negative while none): finds the next position whose entry (+0x1C0) differs from its own index.
@@ -884,6 +947,43 @@ void C_vt_003AB500::Func_E66B0()
         Func_E6320(m_138, 0x9C0, 0x9C1, n);
         m_138++;
     }
+}
+
+// FUNCTION: 0x000e6780 ?Func_E6780@@YA_NPAVC_vt_003AB500@@@Z
+// Starts the results row: the tally rows (or the request's rows), laid out in columns, with the
+// last row's sprite moved under its predecessor.
+bool Func_E6780(C_vt_003AB500 *w)
+{
+    w->Func_E4A30();
+    float z = g_fe_57198C;
+    int begin = w->m_138;
+    w->m_134 = 3;
+    bool tail;
+    if (g_fe_463D4D) {
+        w->Func_E6200();
+        w->Func_E4BD0(w->m_138, begin, 150.0f, 34.0f, z);
+        begin = w->m_138;
+        w->Func_E5270();
+        w->Func_E4BD0(w->m_138, begin, 330.0f, 50.0f, z);
+        tail = g_fe_463D50;
+    } else {
+        w->Func_E66B0();
+        w->Func_E4CF0(begin, w->m_138, 180.0f, 34.0f, z);
+        begin = w->m_138;
+        if (g_frontEndRequest.m_1c & 0x10)
+            w->Func_E5270();
+        w->Func_E6200();
+        w->Func_E4BD0(w->m_138, begin, 340.0f, 44.0f, z);
+        tail = g_fe_463D4F;
+    }
+    if (tail && w->m_138 > 1) {
+        w->Func_E4BD0(w->m_138 - 1, 0, 150.0f, 34.0f, z);
+        int n = w->m_138;
+        CFeSpriteDef *prev = (CFeSpriteDef *)w->m_items[n - 2].m_08;
+        CFeSpriteDef *last = (CFeSpriteDef *)w->m_items[n - 1].m_08;
+        last->pos = CVec2(z, prev->pos.y + 50.0f);
+    }
+    return true;
 }
 
 // FUNCTION: 0x000e80d0 ?FeRowUpdateText@@YGXHPBGMPAVC_vt_003AB500@@H@Z

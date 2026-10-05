@@ -114,6 +114,18 @@ static __declspec(noinline) void ProviderE6200()
     ALIGN_PROVIDER();
     g_w500.Func_E6200();
 }
+bool Func_E6780(C_vt_003AB500 *w);
+bool Func_E59A0(C_vt_003AB500 *w);
+static __declspec(noinline) void ProviderE6780()
+{
+    ALIGN_PROVIDER();
+    Func_E6780(&g_w500);
+}
+static __declspec(noinline) void ProviderE59A0()
+{
+    ALIGN_PROVIDER();
+    Func_E59A0(&g_w500);
+}
 static int g_rowIdx;
 static float g_rowVal;
 static int g_rowFlag;
@@ -152,4 +164,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     ProviderE4CF0(type, f, f * 3.0f);
     ProviderE5270();
     ProviderE6200();
+    ProviderE6780();
+    ProviderE59A0();
 }

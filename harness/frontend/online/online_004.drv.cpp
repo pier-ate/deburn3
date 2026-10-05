@@ -35,14 +35,7 @@ void *volatile g_onlEscape4[] = { &g_fe_554954 };
 // Callees in this TU that are not decompiled yet.
 // 0xA80F0: this=EAX, calls out.
 void COnlineScreen3ABDF4::Func_A80F0() { ONL_ALIGNED_FRAME(); m_45c = m_state; m_state = 1; g_onlClob(); }
-// 0xA8330, 0xA84A0: this=EDI (kept), calls out.
-void COnlineScreen3ABDF4::Func_A8330()
-{
-    char *p = (char *)this;
-    g_onlClob();
-    for (int i = 0; i < 4; i++) { g_onlClob(); g_onlSink[0] += p[i]; }
-    g_onlSink[1] = p[5];
-}
+// 0xA84A0: this=EDI (kept), calls out.
 void COnlineScreen3ABDF4::Func_A84A0()
 {
     char *p = (char *)this;

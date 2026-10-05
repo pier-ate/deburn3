@@ -104,9 +104,9 @@ void __stdcall Func_E9C50(C_vt_003AB500 *w)
     g_ssSink[4] = (int)w;
 }
 // 0xE6780 / 0xE6B70 / 0xE59A0: this=EAX, calls out.
-void Func_E6780(C_vt_003AB500 *w) { g_ssSink[5] = (int)w; g_ssClob(); }
+bool Func_E6780(C_vt_003AB500 *w) { g_ssSink[5] = (int)w; g_ssClob(); return true; }
 bool Func_E6B70(C_vt_003AB500 *w) { g_ssSink[6] = (int)w; g_ssClob2(); return true; }
-void Func_E59A0(C_vt_003AB500 *w) { g_ssSink[7] = (int)w + 1; g_ssClob(); }
+bool Func_E59A0(C_vt_003AB500 *w) { g_ssSink[7] = (int)w + 1; g_ssClob(); return true; }
 // 0xE54F0: this=EDI (used twice after the opaque call).
 void Func_E54F0(C_vt_003AB500 *w)
 {
