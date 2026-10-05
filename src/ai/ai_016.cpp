@@ -127,6 +127,43 @@ CRoadSeg *CRoadSeg::Step(unsigned short *node, int link)
     return &g_roadSegs[id];
 }
 
+// The key table behind a CKeyHandle (+0x04): word pairs (the two points of a segment) indexing the point array.
+struct CKeySegPoints { unsigned short m_a, m_b; };
+struct CKeyHandleView
+{
+    char             pad00[4];
+    CKeyIndex       *m_index;           // +0x04
+};
+
+static __forceinline CVec4 KeyMid(const CVec4 &a, const CVec4 &b, float s)
+{
+    __m128 sum = _mm_add_ps(a.v, b.v);
+    CVec4 r;
+    r.v = _mm_mul_ps(sum, _mm_load1_ps(&s));
+    return r;
+}
+
+// FUNCTION: 0x00173ae0 ?ScoreAlt@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z (NONMATCHING same ops, constants and tail (one fabs, clamp via ClampF); the game loads both mid-point sums before broadcasting the 0.5 (store/broadcast after the adds, sum in XMM0/XMM1), ours schedules the 0.5 store+broadcast first and keeps the sums in XMM3; the 0.5 is hoisted into XMM2 like the game only with a float param helper; tried: inline literal, named float local, helper with float param (sum*s and raw mul), Abs() on top of IsNearZero (double fabs); permuter candidate)
+// How far along the line through the key's two segment mid-points `ctx` is: the distance from the first mid-point
+// to the position, over the mid-point separation, clamped to [0, 1] (0 when the mid-points coincide).
+float CKeyHandle::ScoreAlt(unsigned short idx, CKeyCtx *ctx)
+{
+    const CKeySegPoints *e = (const CKeySegPoints *)((CKeyHandleView *)this)->m_index->m_idx + idx;
+    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    float half = 0.5f;
+    CVec4 hi = KeyMid(pts[e[1].m_b], pts[e[1].m_a], half);
+    CVec4 lo = KeyMid(pts[e[0].m_b], pts[e[0].m_a], half);
+    CVec4 d;
+    d.v = _mm_sub_ps(hi.v, lo.v);
+    float len = d.Length();
+    if (IsNearZero(len))
+        return 0.0f;
+    CVec4 off;
+    off.v = _mm_sub_ps(((const CVec4 *)ctx)->v, lo.v);
+    float t = off.Length() / len;
+    return ClampF(t, 0.0f, 1.0f);
+}
+
 // FUNCTION: 0x00173c40
 bool RoadRangeClear(unsigned char slot, unsigned short count, int start)
 {
@@ -988,6 +1025,78 @@ bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsi
         return true;
     }
     return false;
+}
+
+// 0x174050 (not decompiled): classifies the key node `node` of `seg` against the position `ctx`: node=ECX, seg=EDX,
+// ctx on the stack (ret 4); returns zero when the position is not found, else a mask: 4 = continue forwards along the
+// node list, 8 = backwards, 1 / 2 = leave the segment through link 0 / 1.
+unsigned __fastcall KeyNodeFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx);
+
+// FUNCTION: 0x00175570 ?KeyLookup@@YIPAUCKeyHandle@@GIPAGPAUCKeyCtx@@@Z (NONMATCHING ops, branches and arm order match; register homes differ: the game keeps node in EBP (xor ebp,ebp; mov bp,[idx]) and reloads ctx from its stack slot for every KeyNodeFlags call, with EDI a free temp for the next node, ours keeps ctx in EBP and the node in EDI and splits the loop-entry loads; tried: next-node ushort locals per arm, CONV_STACK(idx/ctx), volatile ctx (count then moves to EBP); permuter candidate)
+// Walks the road from `seg` (passed as `id`) and node *idx towards the node that `ctx` is nearest (at most 0x80
+// steps, never reversing the direction it came from), writes that node to *idx and returns its segment.
+CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
+{
+    CRoadSeg *seg = (CRoadSeg *)id;
+    unsigned short node = *idx;
+    int from = 16;
+    int count = 0;
+    unsigned cur = node;
+    unsigned flags = KeyNodeFlags(node, seg, ctx);
+    while (flags) {
+        if (++count == 0x80)
+            break;
+        if (flags & 4) {
+            if (from == 8)
+                break;
+            CRoadSeg *s = seg->AdvanceNode((unsigned short *)&cur, 1);
+            if (!s)
+                break;
+            node = (unsigned short)cur;
+            seg = s;
+            from = 4;
+        } else if (flags & 8) {
+            if (from == 4)
+                break;
+            CRoadSeg *s = seg->AdvanceNode((unsigned short *)&cur, -1);
+            if (!s)
+                break;
+            node = (unsigned short)cur;
+            seg = s;
+            from = 8;
+        } else if (flags & 1) {
+            if (from == 2)
+                break;
+            CRoadNode *nd = &seg->m_track->m_nodes[node];
+            if (nd->m_seg[0] == 0xFF)
+                break;
+            unsigned short next = nd->m_next[0];
+            cur = next;
+            CRoadSeg *s = &g_roadSegs[nd->m_seg[0]];
+            if (!s)
+                break;
+            from = 1;
+            node = next;
+            seg = s;
+        } else if (flags & 2) {
+            if (from == 1)
+                break;
+            CRoadNode *nd = &seg->m_track->m_nodes[node];
+            if (nd->m_seg[1] == 0xFF)
+                break;
+            unsigned short next = nd->m_next[1];
+            cur = next;
+            CRoadSeg *s = &g_roadSegs[nd->m_seg[1]];
+            if (!s)
+                break;
+            from = 2;
+            node = next;
+            seg = s;
+        }
+        flags = KeyNodeFlags(node, seg, ctx);
+    }
+    *idx = node;
+    return (CKeyHandle *)seg;
 }
 
 // FUNCTION: 0x00175a10

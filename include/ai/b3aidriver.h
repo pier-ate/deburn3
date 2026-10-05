@@ -19,6 +19,7 @@ struct CB3AIDriver
     float   m_a2c;                      // +0xA2C world time at which the boost is granted (-1 = none)
 
     int  CalcDifficultyIndex();         // 0x1727C0 (this on the stack, ret 4)
+    void Update();                      // 0x171A10 (this=EAX; the planner at driver+0x1A00; called from C_vt_003B1204::Slot1 0x170820)
     void UpdateBoostGrant();            // 0x171D90 (this=EDI; called from Update 0x171A10)
     void UpdateTargetSpeed();           // 0x173690 (this on the stack, ret 4; called from Update 0x171A10)
     float SpeedForSteering(float speed);    // 0x172E80 (this=EAX, speed on the stack, ret 4; result XMM0)

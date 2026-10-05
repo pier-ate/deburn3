@@ -4500,3 +4500,5 @@ address,name,kind,convention,confidence,source,notes
 0x00413D00,g_camEyePts,data,CVec4[][3],medium,p272_came,eye points per mode idx stride 0x30
 0x00413F40,g_camAimPts,data,CVec4[][3],medium,p272_came,aim points per mode idx stride 0x30
 0x004A1DDC,g_blendWavesB,data,none,medium,p273_came,CBlendWave[3] stride 0x18; read by C_vt_003AA118::Update case 0
+0x001712E0,C_vt_003B1204::Func_1712E0,func,this=eax,low,p274_ai,called from Slot1 after planner update (not decompiled)
+0x00174050,KeyNodeFlags,func,fastcall ecx=node edx=seg stack ctx ret 4,low,p274_ai,flags 4/8/1/2 for KeyLookup (not decompiled; aligned frame)

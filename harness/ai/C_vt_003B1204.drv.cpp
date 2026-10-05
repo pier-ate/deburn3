@@ -10,6 +10,12 @@
 #include "game/eventrequest.h"
 #include "app/feloader.h"
 #include "ai/aigaps.h"
+#include "ai/aicar.h"
+#include "ai/aituning.h"
+#include "ai/b3aidriver.h"
+#include "vehicle/vehiclesim.h"
+#include "debug/entitymgr.h"
+#include "common/pin.h"
 
 CRaceState g_raceState;                 // 0x0073A184
 float g_worldTime;                      // 0x0060EA20
@@ -30,7 +36,6 @@ volatile int g_sink;
 
 // Virtual slots (placeholders; the vtable must stay alive).
 void C_vt_003B1204::Slot0() { g_fp(); }
-void C_vt_003B1204::Slot1() { g_fp(); g_sink = 1; }
 void C_vt_003B1204::Slot3(int a) { g_fp(); g_sink = a; }
 CVec4 C_vt_003B1204::Slot5() { g_fp(); g_sink = 5; return m_19c0; }
 int C_vt_003B1204::Slot6() { g_fp(); g_sink = 2; return g_sink; }
@@ -86,6 +91,24 @@ void CAIPlanner::ResetLanes()
 }
 #include "../../src/ai/ai_017.cpp"
 
+// Slot1 (0x170820) callees.
+float g_frameTime;                      // 0x0060EA1C
+CAITuning g_aiTuning;                   // 0x0047A140
+void *volatile harness_escape8[] = { &g_frameTime };
+class CModelSlot1 { public: void Func_18D790(); };
+void CModelSlot1::Func_18D790() { g_sink = (int)this; g_fp(); }
+typedef void (CModelSlot1::*PFN_18D790)();
+PIN_METHOD(CModelSlot1, Func_18D790, PFN_18D790);
+volatile int g_sinkUpd;
+void CB3AIDriver::Update() { g_sinkUpd = (int)this; g_fp(); }
+void C_vt_003B1204::Func_1712E0() { g_sink = (int)this; g_fp(); }
+bool CAIDriver::IsCarFlag1550() { g_sink = (int)this; return g_sink != 0; }
+static float g_t1204;
+void CVehicle::Func_1204C0(float t) { g_sink = (int)this; g_t1204 = t; }
+
+// 0x10A960 (car=EAX; a leaf that touches ECX, XMM0, XMM1)
+void Func_10A960(CPlayerCar *car) { g_sink = (int)car; g_fp(); }
+
 C_vt_003B1204 g_driver;
 
 // 0x1708e4: `call 0x1714c0` with this=ECX.
@@ -112,3 +135,13 @@ extern "C" __declspec(dllexport) void HarnessEntry6(C_vt_003B1204 *d)
 {
     d->Func_1711B0();
 }
+
+// 0x2561c / 0x170906: value=EAX, carField=ECX, driver=ESI.
+#include "gamemodes/modes007.h"
+extern "C" __declspec(dllexport) void HarnessEntry7(CRacer *d, int v, void *f)
+{
+    Func_1714F0(v, f, d);
+}
+
+// 0x18c54a: virtual call of slot 1 (this=ECX).
+extern "C" __declspec(dllexport) void HarnessEntry8(C_vt_003B1204 *d) { d->Slot1(); }

@@ -355,12 +355,13 @@ void KeyFind(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx
     g_fp();
 }
 // 0x175570: ECX unused, id in EDX, idx and ctx on the stack, ret 8 (a plain __fastcall: pinned).
-CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
+// 0x174050: node=ECX, seg=EDX, ctx on the stack (ret 4), flags in EAX.
+unsigned __fastcall KeyNodeFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx)
 {
-    *idx = (unsigned short)id;
-    g_sink = (int)ctx;
+    CONV_STACK(ctx);
+    g_sink = node + (int)seg + (int)ctx;
     g_fp();
-    return (CKeyHandle *)ctx;
+    return g_sink;
 }
 PIN_FUNC(KeyLookup);
 float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
@@ -369,13 +370,6 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
     g_sink = idx + (int)this;
     g_fp();
     return 1.0f;
-}
-float CKeyHandle::ScoreAlt(unsigned short idx, CKeyCtx *ctx)
-{
-    CONV_STACK(ctx);
-    g_sink = idx - (int)this;
-    g_fp();
-    return 2.0f;
 }
 
 // 0x18d68f: idxp=EAX, ctx=ESI, push 0, out, flag, handle slot.
@@ -436,4 +430,16 @@ extern "C" __declspec(dllexport) void HarnessEntry51(CB3AIDriver *d)
 extern "C" __declspec(dllexport) void HarnessEntry62(CAIPlanner *p)
 {
     p->UpdateBrakeDistance();
+}
+
+// 0x174a21 (KeyAcquire): this=ECX, idx=EAX, ctx pushed.
+extern "C" __declspec(dllexport) float HarnessEntryScoreAlt(CKeyHandle *h, unsigned short idx, CKeyCtx *ctx)
+{
+    return h->ScoreAlt(idx, ctx);
+}
+
+// 0x1633F0-style call of KeyLookup (hint ECX unused, id EDX, idx and ctx pushed).
+extern "C" __declspec(dllexport) CKeyHandle *HarnessEntryKeyLookup(unsigned short hint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
+{
+    return KeyLookup(hint, id, idx, ctx);
 }

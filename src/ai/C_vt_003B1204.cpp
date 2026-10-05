@@ -10,6 +10,11 @@
 #include "app/feloader.h"
 #include "ai/aigaps.h"
 #include "ai/airoad.h"
+#include "ai/aicar.h"
+#include "vehicle/vehiclesim.h"
+#include "ai/aituning.h"
+#include "ai/b3aidriver.h"
+#include "debug/entitymgr.h"
 #include "core/maths.h"
 #include "world/worldenv.h"
 
@@ -24,6 +29,93 @@ struct CAIDriverRoadView
     unsigned short m_node;              // +0x18C8
 };
 extern void __stdcall Func_18E3E0(C_vt_003B11A0 *self);     // 0x18E3E0 (ret 4; vehiclemodel.cpp)
+
+// The driver fields Slot1 (0x170820) touches.
+struct CAIDriverUpdateView
+{
+    char           pad00[0x16C8];
+    int            m_16c8;              // +0x16C8
+    char           pad16CC[0x18C4 - 0x16CC];
+    CRoadSeg      *m_seg;               // +0x18C4
+    char           pad18C8[0x18D0 - 0x18C8];
+    int            m_18d0;              // +0x18D0
+    char           pad18D4[0x1904 - 0x18D4];
+    int            m_1904;              // +0x1904
+    char           pad1908[0x1BE4 - 0x1908];
+    float          m_1be4;              // +0x1BE4
+    float          m_1be8;              // +0x1BE8
+    char           pad1BEC[4];
+    bool           m_1bf0;              // +0x1BF0
+    char           pad1BF1[0x2440 - 0x1BF1];
+    void          *m_car;               // +0x2440
+    char           pad2444[0x244C - 0x2444];
+    float          m_244c;              // +0x244C
+    char           pad2450[0x245A - 0x2450];
+    unsigned short m_245a;              // +0x245A
+    char           pad245C[2];
+    bool           m_245e;              // +0x245E
+    char           pad245F;
+    int            m_2460;              // +0x2460
+};
+extern void Func_1714F0(int value, void *carField, CRacer *driver);    // 0x1714F0 (below)
+class CModelSlot1 { public: void Func_18D790(); };   // 0x18D790 (this=ECX; vehiclemodel.cpp)
+// Only slot 9 is called (jmp [vtable+0x24]); never instantiated, so no vtable is emitted.
+struct CAIDriverSlotView
+{
+    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
+    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
+};
+
+// FUNCTION: 0x00170820
+// Per-frame driver update: runs the two-phase (down, then up) timer pair at +0x1BE4/+0x1BE8, steps the shared model,
+// then, once the car is on the road and the driver is active, keeps the spline position (rebasing the car when the
+// position drifts past 200) and runs the planner; a driver that is not flagged finished re-enters slot 9.
+void C_vt_003B1204::Slot1()
+{
+    CAIDriverUpdateView *v = (CAIDriverUpdateView *)this;
+    if (v->m_1bf0) {
+        v->m_1be8 -= g_frameTime;
+        if (v->m_1be8 < 0.0f) {
+            v->m_1bf0 = false;
+            v->m_1be4 = 50.0f;
+        }
+    } else {
+        v->m_1be4 -= g_frameTime;
+        if (v->m_1be4 < 0.0f) {
+            v->m_1bf0 = true;
+            v->m_1be8 = 50.0f;
+        }
+    }
+    ((CModelSlot1 *)this)->Func_18D790();
+    if (!v->m_seg || !v->m_car || !m_19a8)
+        return;
+    if (v->m_245e) {
+        v->m_245e = false;
+        return;
+    }
+    if (v->m_16c8 == 0) {
+        Update1714C0();
+        return;
+    }
+    Func_1711B0();
+    if (v->m_1904 > 200) {
+        Func_1714F0(v->m_245a - 8, 0, (CRacer *)this);
+        ((CVehicle *)v->m_car)->Func_1204C0(g_aiTuning.m_minSpeedMps * 0.44704f);
+        v->m_1904 = 0;
+        v->m_2460 = 0;
+        return;
+    }
+    if (!m_18fa) {
+        ((CB3AIDriver *)&m_planner)->Update();
+        Func_1712E0();
+        if (!((CAIDriver *)this)->IsCarFlag1550())
+            ((CAIDriverSlotView *)this)->S9();
+        return;
+    }
+    v->m_245a = (unsigned short)v->m_18d0;
+    v->m_244c = 0.0f;
+    v->m_2460 = 0;
+}
 
 // FUNCTION: 0x001709f0 ?Func_1709F0@C_vt_003B1204@@SGXPAV1@_N@Z (NONMATCHING structure and ops match but the register allocation differs: the game keeps seg in EDI and node (zero-extended) in ESI through the walk with d turned into &d->m_node in EBP, ours keeps seg in ESI, node as BP/EAX words and nodes in EDI; tried: nodes local vs re-read, pnode/pseg pointers, unsigned node/next, v->m_seg inline; permuter candidate)
 // Puts the car back on the road after a restart: walks the road links (link 1 when `toPoint`, else link 0) to the
@@ -165,6 +257,83 @@ void C_vt_003B1204::Update1714C0()
         m_19a8 = false;
         Slot8(0);
     }
+}
+
+// The driver fields 0x1714F0 touches, and the car's force accumulators it clears.
+struct CAICarForces
+{
+    char  pad00[0xF0];
+    CVec4 m_f0, m_f1, m_f2, m_f3, m_f4; // +0xF0..+0x13F
+};
+struct CAIDriverPlaceView
+{
+    char           pad00[0x18C4];
+    CRoadSeg      *m_seg;               // +0x18C4
+    unsigned short m_node;              // +0x18C8
+    char           pad18CA[6];
+    int            m_18d0;              // +0x18D0
+    char           pad18D4[0x2440 - 0x18D4];
+    CAICarForces  *m_car;               // +0x2440
+    char           pad2444[0x245A - 0x2444];
+    short          m_245a;              // +0x245A
+};
+extern void Func_10A960(CPlayerCar *car);       // 0x10A960 (src/vehicle/C_vt_003B1108.cpp)
+
+// FUNCTION: 0x001714f0 ?Func_1714F0@@YAXHPAXPAUCRacer@@@Z (NONMATCHING only the register choice of `m_18d0 - nodes[node].pos` differs: the game computes it in EDX (the dying nodes pointer) with EDI free, ours puts it in EDI/EDX swapped and orders the add before the track reload; everything else matches; tried: unsigned/int/short node types, named start/delta locals, pos+= after the store; permuter candidate)
+// Puts the AI driver at spline position `value` (wrapped round the lap count, or clamped on a point-to-point
+// track): re-bases the road node by the change in position, clears the car's force accumulators and the steering
+// state, replans, and re-places the car on the road. `carField` is the matrix to apply first, when given.
+void Func_1714F0(int value, void *carField, CRacer *driver)
+{
+    CAIDriverPlaceView *d = (CAIDriverPlaceView *)driver;
+    if (carField)
+        SetMasterMatrix((const SMat4 *)carField, (SMatHolder *)d->m_car);
+    d->m_18d0 = value;
+    if (value >= g_raceState.numSplits) {
+        if (g_raceState.pointToPoint)
+            d->m_18d0 = g_raceState.numSplits - 1;
+        else
+            d->m_18d0 = value % g_raceState.numSplits;
+    }
+    d->m_245a = (short)d->m_18d0;
+    CRoadSeg *seg = d->m_seg;
+    int node = d->m_node;
+    unsigned char id = seg->m_track->m_nodes[node].m_seg[0];
+    unsigned short next = seg->m_track->m_nodes[node].m_next[0];
+    while (id != 0xFF) {
+        seg = &g_roadSegs[id];
+        node = next;
+        id = seg->m_track->m_nodes[node].m_seg[0];
+        next = seg->m_track->m_nodes[node].m_next[0];
+    }
+    int start = *(short *)&seg->m_track->m_nodes[node];
+    int delta = d->m_18d0 - start;
+    d->m_seg = seg;
+    int pos = node + delta;
+    if (seg->m_track->m_loops) {
+        if (pos < 0)
+            pos += seg->m_track->m_count;
+        if (pos > seg->m_track->m_count)
+            pos -= seg->m_track->m_count;
+    } else {
+        if (pos < 0)
+            pos = 0;
+        if (pos > seg->m_track->m_count)
+            pos = seg->m_track->m_count - 1;
+    }
+    d->m_node = (unsigned short)pos;
+    CAICarForces *car = d->m_car;
+    car->m_f0.v = _mm_setzero_ps();
+    car->m_f1.v = _mm_setzero_ps();
+    car->m_f2.v = _mm_setzero_ps();
+    car->m_f3.v = _mm_setzero_ps();
+    car->m_f4.v = _mm_setzero_ps();
+    C_vt_003B1204 *a = (C_vt_003B1204 *)driver;
+    a->m_19c0.v = _mm_setzero_ps();
+    a->m_19d0.v = _mm_setzero_ps();
+    a->m_planner.Reset();
+    C_vt_003B1204::Func_1709F0(a, RaceState16());
+    Func_10A960((CPlayerCar *)d->m_car);
 }
 
 // FUNCTION: 0x00171650
