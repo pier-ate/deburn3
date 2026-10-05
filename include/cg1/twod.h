@@ -73,4 +73,7 @@ void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const C
 
 void Set2DMode(int mode);                                          // 0x001C82E0 (mode=ESI)
 
+// 0x001C7710 (pts=EAX, colour=ECX, origin/count/uvs on the stack; p249_cg1, placeholder name): the textured strip.
+void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs);
+
 #endif

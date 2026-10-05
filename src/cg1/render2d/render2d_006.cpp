@@ -942,6 +942,58 @@ void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origi
     } while (count > 0);
 }
 
+// FUNCTION: 0x001c7710 (NONMATCHING only the addss operand order, same as Draw2DStrip 0x1C7C90: the game adds origin first for x in the loop and for x and y in the join, pts first for the loop's y; ours is pts first for x everywhere and for the join's y; frame, carry-over copy and flow match; tried: *pts + *origin in the join, CVec2(x,y) temporaries (loses the EBP frame))
+// The textured twin of Draw2DStrip (primitive 2): `count` points (pts[i] + origin) with their uvs and one
+// packed colour; a strip already in the batch is joined by a degenerate pair, and a full batch is flushed
+// with the last two vertices carried over. eax=pts, ecx=colour (to Pack2DColour), the rest on the stack.
+void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+{
+    CONV_STACK(origin);
+    CONV_STACK(count);
+    CONV_STACK(uvs);
+    if (g_2dModeB == 2)
+        return;
+    unsigned argb = Pack2DColour(colour);
+    Set2DPrimitive(2);
+    unsigned used = g_2dBatchCount;
+    if (used > 0) {
+        if (used > 0xFB) {
+            Flush2D();
+            used = g_2dBatchCount;
+        } else {
+            g_2dVerts[used] = g_2dVerts[used - 1];
+            g_2dVerts[used + 1].pos = *origin + *pts;
+            g_2dVerts[used + 1].uv = *uvs;
+            g_2dVerts[used + 1].colour = argb;
+            used += 2;
+            g_2dBatchCount = used;
+        }
+    }
+    int n = MinU(count, 256 - used);
+    do {
+        if (used >= 256) {
+            Flush2D();
+            n = MinU(count, 254);
+            g_2dVerts[0] = g_2dVerts[254];
+            g_2dVerts[1] = g_2dVerts[255];
+            used = 2;
+        }
+        C2DVertex *v = &g_2dVerts[used];
+        C2DVertex *end = v + n;
+        do {
+            v->pos = *origin + *pts;
+            v->uv = *uvs;
+            v->colour = argb;
+            v++;
+            pts++;
+            uvs++;
+        } while (v < end);
+        used += n;
+        g_2dBatchCount = used;
+        count -= n;
+    } while (count > 0);
+}
+
 // FUNCTION: 0x001c7c90 (NONMATCHING only the addss operand order: the game adds origin first for x (and in the join) `movss xmm0,[esi]; addss xmm0,[edi]` and pts first for the loop's y, ours loads pts first everywhere, plus the last join copy loads [edx+0x14] one slot earlier; structure, frame 0x24, the carry-over copy and loop padding match; tried: *pts + *origin, named CVec2 temps, per-component x/y statements (frame shrinks to 0x20), n computed before the carry-over copy (fixed that part))
 // Appends a triangle strip of `count` points (pts[i] + origin, one packed colour). A strip already in the
 // batch is joined by a degenerate pair (the last vertex is repeated, then the first new one is written

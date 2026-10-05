@@ -58,6 +58,8 @@ void *LobbyListCreate(LobbyApiRefT *lobby, int kind, int a, int b) { ESC(lobby);
 void LobbyListFlush(void *list) { ESC(list); g_lib(84); }
 int  LobbyPollOp(void *op, int which) { ESC(op); g_lib(which + 73); return (int)g_escape; }
 }
+const char *SocketInAddrGetText(unsigned a) { g_lib(6); return (const char *)a + g_libSink; }
+PIN_FUNC(SocketInAddrGetText);
 PIN_FUNC(NetConnStatus);
 PIN_FUNC(TagFieldSetHex);
 PIN_FUNC(LobbyListSetFilter);
@@ -136,6 +138,8 @@ PIN_METHOD(CLobbyClient, Func_1BAF70, PFN_Void0);
 PIN_METHOD(CLobbyClient, ListBuddies, PFN_ListBuddies);
 PIN_METHOD(CLobbyClient, RequestNews, PFN_RequestNews);
 PIN_METHOD(CLobbyClient, SendChat, PFN_SendChat);
+typedef void (CLobbyClient::*PFN_QueryPlayers)(int, int, int, int, CLobbyClient::PlayerCallback, void *);
+PIN_METHOD(CLobbyClient, QueryPlayers, PFN_QueryPlayers);
 PIN_METHOD(CLobbyClient, GetGameInfo, PFN_GameInfo);
 typedef int (CLobbyClient::*PFN_UpdateState)();
 typedef int (CLobbyClient::*PFN_OpenSession)(const char *, int);
@@ -184,8 +188,6 @@ LOBBY_V(12) LOBBY_V(13) LOBBY_V(14) LOBBY_V(18) LOBBY_V(19)
 LOBBY_V(28) LOBBY_V(37) LOBBY_V(38) LOBBY_V(39) LOBBY_V(42) LOBBY_V(44) LOBBY_V(45)
 LOBBY_V(46) LOBBY_V(47) LOBBY_V(48) LOBBY_V(50)
 
-// 0x1B9C80 (this=ESI, bool in AL): the login-state poll, not decompiled yet.
-bool CLobbyClient::ProcessLoginState() { g_lib(3); m_busy = true; g_lib(4); return m_aborted; }
 // 0x1BD0E0 (this=ESI), matched in online_004.cpp.
 bool CLobbyClient::CloseRankQuery()
 {

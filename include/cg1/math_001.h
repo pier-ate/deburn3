@@ -154,4 +154,9 @@ int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *
 // calling cb for every triangle hit; stops (0) when cb returns false, else returns whether any was hit.
 int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit cb, void *user);
 
+// 0x001B24A0 (mesh=EAX, seg and out on the stack, caller-pop; p249_cg1, placeholder name): casts the segment
+// against the quantised mesh and keeps the nearest triangle hit closer than out->t in `out`; returns whether
+// one was found.
+int CastSegmentMeshNearest(const SQuantMesh *mesh, const CMoveSegment *seg, SMeshHit *out);
+
 #endif

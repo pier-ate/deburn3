@@ -169,6 +169,11 @@ static __declspec(noinline) void GradientAligned(const CVec4 *c0, CFeSpriteDef *
 }
 
 void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count);
+static __declspec(noinline) void TexStripAligned(const CVec2 *pts, const CVec4 *col, const CVec2 *origin, int count, const CVec2 *uvs)
+{
+    ALIGN_PROVIDER();
+    Draw2DTexturedStrip(pts, col, origin, count, uvs);
+}
 static __declspec(noinline) void StripAligned(const CVec2 *pts, const CVec4 *col, const CVec2 *origin, int count)
 {
     ALIGN_PROVIDER();
@@ -220,6 +225,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 13: Set2DPrimitive(count); break;
     case 21: Set2DScissor(v2 + 1, v2); break;
     case 22: g_sink = Step2DPool(count, rec); break;
+    case 25: TexStripAligned(g_2dCorners, col, v2, count, g_2dUVs); break;
     case 24: StripAligned(g_2dCorners, col, v2, count); break;
     case 23: FlatRectsAligned(g_2dCorners, col, v2, count); break;
     case 11: spr->SetupScaledRect(v2, v2 + 1, v2 + 2, (int)x, (int)y, count); break;

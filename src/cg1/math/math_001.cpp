@@ -599,6 +599,67 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
 }
 #pragma inline_depth()
 
+// FUNCTION: 0x001b24a0 (NONMATCHING instruction stream and vertex slots match; only the scalar spill-slot layout differs (game: second 0x18, bestT 0x1c, v 0x20, u 0x24, bestIdx 0x28, bestSecond 0x2c, verts 0x30, bestU 0x34, t 0x38, bestV 0x3c) plus resulting store/load order and the prologue schedule; tried: separate a/b/c locals vs arrays, stride local vs mesh->m_dimA re-read, bestT init order)
+// Casts the segment against every triangle of a quantised mesh and keeps the nearest hit closer than
+// out->t (the caller's initial limit): out receives the point, the normal, t/u/v, the triangle's index
+// record, whether it is the quad's second triangle and the vertex array. mesh=EAX, seg and out on the stack.
+int CastSegmentMeshNearest(const SQuantMesh *mesh, const CMoveSegment *seg, SMeshHit *out)
+{
+    const unsigned char *p = mesh->m_indices;
+    const unsigned short *verts = mesh->m_verts;
+    const unsigned char *end = p + mesh->m_dimB * mesh->m_dimA;
+    const unsigned char *bestIndices = 0;
+    int bestSecond = 0;
+    int second = 0;
+    float bestT = out->t;
+    float bestU;
+    float bestV;
+    CVec4 tri[3];
+    CVec4 best[3];
+    float t;
+    float u;
+    float v;
+    while (p < end) {
+        if (!second) {
+            tri[0] = DequantVertex(p[0], mesh);
+            tri[1] = DequantVertex(p[1], mesh);
+            tri[2] = DequantVertex(p[2], mesh);
+        } else {
+            tri[0] = tri[2];
+            tri[2] = DequantVertex(p[3], mesh);
+        }
+        if (IntersectSegmentTriangle(&seg->from, &tri[0], &tri[1], &tri[2], &t, &u, &v) && t < bestT) {
+            best[0] = tri[0];
+            best[1] = tri[1];
+            best[2] = tri[2];
+            bestT = t;
+            bestU = u;
+            bestV = v;
+            bestIndices = p;
+            bestSecond = second;
+        }
+        if (p[3] < 0xFF && !second) {
+            second = 1;
+        } else {
+            p += mesh->m_dimA;
+            second = 0;
+        }
+    }
+    if (!bestIndices)
+        return 0;
+    float lerpT = bestT;
+    CVec4 point = Lerp(seg->from, seg->to, lerpT);
+    out->point = point;
+    out->normal = TriangleNormal(&best[0], &best[1], &best[2]);
+    out->t = bestT;
+    out->u = bestU;
+    out->v = bestV;
+    out->indices = bestIndices;
+    out->triIndex = bestSecond;
+    out->verts = verts;
+    return 1;
+}
+
 // FUNCTION: 0x001b26f0 (NONMATCHING frame 0xf4 vs 0xe4: the Lerp temporary and the spill slots are laid out differently (game: point temp at [esp+0x20] below the hit struct, `hit` result shares [esp+0x10] with Lerp's end pointer, seg re-read from [ebp+8] at each use, ours spills seg and keeps the temp above the struct); the hit struct overlay (a/b/c/t/u/v inside the callback block), DequantVertex/IST calls and normal maths match in shape; tried: separate a/b/c locals, struct-overlaid vertices, point hoisted out of the loop, pointer-cast Lerp args, volatile seg)
 // Casts the segment against every triangle of a quantised mesh (a quad's second triangle is p2 p1 p3,
 // reusing the vertices of the first); calls cb for every hit with the hit point and the unit normal.

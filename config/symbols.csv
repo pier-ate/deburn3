@@ -4368,3 +4368,5 @@ address,name,kind,convention,confidence,source,notes
 0x00408A28,g_fe_408A28,data,float,likely,p248_fe,256.0 used by Func_EF450 (item column width base)
 0x00211440,BuddyRosterKind,function,cdecl,guess,p248_fe,placeholder name; Activate tests ==1 (non-LTCG)
 0x000BC4F0,C_vt_003AB508::Func_BC4F0,function,member,guess,p248_fe,this=EDI ret 0xC; three g_menuFlow string pointers
+0x001B24A0,CastSegmentMeshNearest,func,custom(eax=mesh;stack seg,out),medium,p249_cg1,nearest triangle hit of a quantised mesh (SMeshHit out)
+0x001C7710,Draw2DTexturedStrip,func,custom(eax=pts;ecx=colour;stack origin,count,uvs),medium,p249_cg1,textured line/strip primitive 2 (twin of Draw2DStrip 0x1C7C90)

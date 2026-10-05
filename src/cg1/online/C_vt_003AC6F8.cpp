@@ -1381,6 +1381,93 @@ bool CLobbyClient::PlayersChanged()
     return false;
 }
 
+// FUNCTION: 0x001b9c80
+// The login-state poll (m_error: 1 look up ourselves, 2 wait for the lookup, 3 list the rooms and
+// move into ours, 4 wait for the move). this=ESI, always returns true except in state 0.
+bool CLobbyClient::ProcessLoginState()
+{
+    switch (m_error) {
+    case 0:
+        return false;
+    case 1: {
+        char *info = (char *)LobbyApiGetInfo(m_lobby, 'self');
+        if (*(int *)info != 0) {
+            const char *text = SocketInAddrGetText(*(unsigned *)(info + 0x20));
+            strcpy(m_errorText, text);
+            if (*(int *)(info + 0x130) == 0) {
+                m_game = 0;
+                m_error = 0;
+                m_aborted = true;
+                return true;
+            }
+            char *rec = g_lobbyRecord;
+            m_error = 2;
+            m_userId = *(int *)(info + 0x130);
+            LB_25(this) = false;
+            LB_28(this) = 0;
+            LB_HOSTPOLLS(this) = 0;
+            *rec = 0;
+            TagFieldSetNumber(rec, LOBBY_RECORD_SIZE, "IDENT", *(int *)(info + 0x130));
+            LobbyApiSend(m_lobby, 'gget', g_lobbyRecord, LobbyRoomCallback, this);
+            return true;
+        }
+        break;
+    }
+    case 2:
+        if (m_failed) {
+            m_error = 0;
+            LobbyApiLogout(m_lobby, 0);
+            m_aborted = false;
+            m_error = 3;
+            return true;
+        }
+        if (m_aborted) {
+            m_aborted = false;
+            m_error = 3;
+            return true;
+        }
+        break;
+    case 3:
+        LobbyListSetFilter(m_3e4, 0, 1, LobbyEntryIsBuddy);
+        LobbyListUpdate(m_3e4);
+        m_room = 0;
+        for (int i = 0; i < LobbyListCount(m_3e4); i++) {
+            if (m_room)
+                break;
+            void *entry = LobbyListGet(m_3e4, i);
+            if (entry && *(int *)entry == LB_ROOMCOUNT(this)) {
+                m_room = (char *)entry;
+                char *rec = g_lobbyRecord;
+                *rec = 0;
+                TagFieldSetString(rec, LOBBY_RECORD_SIZE, "NAME", m_room + 0x1c);
+                TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "IDENT", *(int *)m_room);
+                LobbyApiSend(m_lobby, LOBBYCMD_MOVE, g_lobbyRecord, LobbyCallback, this);
+                m_error = 4;
+                m_busy = true;
+                m_aborted = false;
+                m_failed = false;
+                m_resultReady = false;
+                m_resultCount = 0;
+            }
+        }
+        break;
+    case 4:
+        if (m_aborted) {
+            LB_2C(this) = 0;
+            m_aborted = false;
+            m_error = 0;
+            m_connected = true;
+            return true;
+        }
+        if (m_failed) {
+            LobbyApiLogout(m_lobby, 0);
+            m_error = 0;
+        }
+        break;
+    }
+    return true;
+}
+
 // FUNCTION: 0x001b9ee0
 // After 'join': waits (up to 600 polls) for our game to appear in the request's list and for our
 // name to be among its players.
@@ -1540,6 +1627,65 @@ int CLobbyClient::ListPlayers(int first, int last, LobbyPlayerListCb cb, void *c
         }
     }
     return GetRequestStatus();
+}
+
+// FUNCTION: 0x001bb6b0 (NONMATCHING address split in the connected loop: the original loads m_game into EDX, tests [ecx+edx+0x1c0] and only then lea esi,[ecx+edx]; the second list loop also tail-differs (jmp to its test); tried: raw char* offsets, memset values, call inline in args, typed m_players test, off local)
+// Slot 19: reports the players of game `id` to `cb` (the callback of ListPlayers). While connected
+// that is our own game, otherwise the game with that id in the request's or the buddy's list.
+void CLobbyClient::QueryPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx)
+{
+    LobbyPlayerListCb report = (LobbyPlayerListCb)cb;
+    if (m_connected) {
+        if (m_game) {
+            for (int i = 0; i < 8; i++) {
+                char *player = (char *)m_game + i * 0x64;
+                if (*(int *)(player + 0x1c0)) {
+                    bool last;
+                    if (i == 7)
+                        last = true;
+                    else
+                        last = *(int *)(player + 0x224) == 0;
+                    int values[3];
+                    memset(values, 0, sizeof values);
+                    LobbyParseInts3(values, player + 0x200);
+                    report(player + 0x1c4, *(int *)(player + 0x1c0), _stricmp(m_userName, player + 0x1c4) == 0,
+                           values[0], values[1], values[2], SocketInAddrGetText(*(unsigned *)(player + 0x1d4)), last, ctx);
+                }
+            }
+        }
+    } else {
+        SLobbyGame *game;
+        LobbyListUpdate(m_request);
+        for (int i = 0; i < LobbyRequestGetId(m_request); i++) {
+            game = (SLobbyGame *)LobbyListGet(m_request, i);
+            if (game && *(int *)game == id)
+                goto found;
+        }
+        for (int i = 0; i < LobbyRequestGetId(m_3ec); i++) {
+            game = (SLobbyGame *)LobbyListGet(m_3ec, i);
+            if (game && *(int *)game == id)
+                goto found;
+        }
+        GetRequestStatus();
+        return;
+    found:
+        for (int i = 0; i < 8; i++) {
+            char *player = (char *)game + i * 0x64;
+            if (*(int *)(player + 0x1c0)) {
+                bool last;
+                if (i == 7)
+                    last = true;
+                else
+                    last = *(int *)(player + 0x224) == 0;
+                int values[3];
+                    memset(values, 0, sizeof values);
+                LobbyParseInts3(values, player + 0x200);
+                report(player + 0x1c4, *(int *)(player + 0x1c0), _stricmp(m_userName, player + 0x1c4) == 0,
+                       values[0], values[1], values[2], SocketInAddrGetText(*(unsigned *)(player + 0x1d4)), last, ctx);
+            }
+        }
+    }
+    GetRequestStatus();
 }
 
 // FUNCTION: 0x001bb9f0 (NONMATCHING one scheduling difference: the original pushes the text pointer before storing the record's NUL; tried: statement order, record local, param copy, do-while, count-down loop)
