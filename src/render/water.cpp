@@ -341,6 +341,32 @@ void __stdcall NormaliseLook(CMatrix *m)
 #endif
 }
 
+// FUNCTION: 0x00040F90
+// Sets the render states and the four stages' first two texture-stage states of a screen-blur
+// style pass (through the RenderWare Xbox driver's queues) and selects its vertex and pixel shader.
+void SetBlurPassStates()
+{
+    RwXbSetRenderState(0x3B, 0);
+    RwXbSetRenderState(0x3C, 0);
+    RwXbSetRenderState(0x40, 0);
+    RwXbSetRenderState(0x8F, 0);
+    RwXbSetRenderState(0x93, 0);
+    RwXbSetRenderState(0x4A, 0x8006);
+    RwXbSetRenderState(0x3E, 1);
+    RwXbSetRenderState(0x3F, 0);
+    RwXbSetRenderState(0x41, 1);
+    RwXbSetStageState(0, 0, 3);
+    RwXbSetStageState(0, 1, 3);
+    RwXbSetStageState(1, 0, 3);
+    RwXbSetStageState(1, 1, 3);
+    RwXbSetStageState(2, 0, 3);
+    RwXbSetStageState(2, 1, 3);
+    RwXbSetStageState(3, 0, 3);
+    RwXbSetStageState(3, 1, 3);
+    RwXbSetVertexShader(0x444);
+    RwXbSetPixelShader(g_graphicsManager.m_screenBlurPS);
+}
+
 // FUNCTION: 0x00041270
 // Sets the render states of a plain textured pass, unbinds the four stage textures and makes the
 // first two texture-stage states of every stage 1 (through the RenderWare Xbox driver's queues).

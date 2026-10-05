@@ -4586,3 +4586,6 @@ address,name,kind,convention,confidence,source,notes
 0x00147800,AssignAmbientSlot,function,eax_ecx_edx_esi,low,p290_audi,gives a near traffic car a free ambient slot (driver=EAX carId=ECX racer=EDX slot=ESI)
 0x0040FC28,g_skidCurves,data,,medium,p290_audi,12 floats (speed/volume/pitch ranges A then B) in g_soundMgr+0x4918
 0x001A7210,CTrafficDriver::Setup,func,this=ecx ret 8,likely,p293_worl,initialises a freshly popped traffic driver for a vehicle type (called by SpawnOnLink for the main car and each trailer)
+0x00040F90,SetBlurPassStates,function,cdecl,high,p291_rend,render states + shaders of the FeView blur pass (called from 0x41500)
+0x00043570,ShadowDrawSegments,function,custom(ecx=seg1 eax=seg2 +4 stack),high,p291_rend,quad strip between two movement segments
+0x0054F058,g_shadowVerts,data,,medium,p291_rend,8 x 20-byte {x y z u v} blob-shadow vertices (g_shadowQuad is +0xC of it)

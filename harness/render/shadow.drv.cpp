@@ -5,6 +5,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "render/graphicsmgr.h"
+#include "score/scoreshadow.h"
 unsigned char g_shadowFlag;             // 0x004A1D29
 unsigned char g_texturedFlag;           // 0x004A1D2A
 int           g_blendMode;              // 0x004A1D30
@@ -12,6 +13,9 @@ void         *g_rwBoundTexture;         // 0x0075DB70
 float         g_shadowMatrix[16];       // 0x004D66F0
 float         g_shadowConst[4];         // 0x004D6730
 CGraphicsManager g_graphicsManager;
+struct SShadowVec3 { float x, y, z; SShadowVec3() {} SShadowVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct SShadowPosVert { SShadowVec3 pos; float u, v; };
+SShadowPosVert g_shadowVerts[8];       // 0x0054F058
 struct SShadowVert { float u, v, pad[3]; };
 SShadowVert   g_shadowQuad[8];          // 0x0054F064
 unsigned long g_debugVertexShader;      // 0x00460764
@@ -20,13 +24,15 @@ void BeginDebugDraw();
 void ResetAlphaBlend();
 void SetAlphaBlendStages();
 void SetBlendMode(int mode);
+static CMoveSegment g_seg2, g_seg1;
+static CMatrix g_segM;
 void DrawShadowConst5(int a, int b);
 void BindShadowTexture(void *texture);
 void DrawShadowMatrix6(const float *matrix, int a, int b);
 void DrawShadowMatrix2(const float *matrix, int a, int b);
 static void (*volatile g_fp)();
 static volatile int g_sink;
-void *volatile g_shadowEscape[] = { &g_graphicsManager, g_shadowQuad, &g_debugVertexShader };
+void *volatile g_shadowEscape[] = { &g_graphicsManager, g_shadowQuad, g_shadowVerts, &g_debugVertexShader };
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4 };
 
 extern "C" void __stdcall RwMatrixMul(void *out, const void *a, const void *b)
@@ -50,6 +56,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     BeginDebugDraw();
     ResetAlphaBlend();
     g_fp();
+    ShadowDrawSegments(&g_seg1, &g_seg2, &g_segM, 1.0f, 1.0f, 0.0f);   // 0x19A565
     SetAlphaBlendStages();     // 0x19A56D
     SetBlendMode(a);           // 0x1ACD4D: eax = mode
     DrawShadowConst5(a, b);    // 0x2C9E2

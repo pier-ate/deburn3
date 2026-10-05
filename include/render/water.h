@@ -58,5 +58,6 @@ bool __stdcall LoadWaterTextures(CTexture **out);
 
 // 0x41270 (p257): no arguments.
 void SetPlainTexturedPassStates();
+void SetBlurPassStates();                       // 0x40F90
 
 #endif

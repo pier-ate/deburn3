@@ -3,6 +3,7 @@
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include "render/sparkpool.h"
 #include "common/pin.h"
+#include <xtl.h>
 
 // The game calls DrawSparks with a plain cdecl push (0x17F850) and it reuses its argument slot as a
 // local, so its convention is fixed: pinned here (the real reason, e.g. a function-pointer use, is
@@ -13,7 +14,8 @@ struct CSparkSet { char pad[0x1890]; struct { CSparkPool pool; char pad[0xE150 -
 CSparkSet g_set;
 
 // Stand-in for 0x44170: keeps the pool live across calls (the real one uses ESI/EDI and calls
-// D3D's push-buffer helpers), so LTCG passes it in a callee-saved register.
+// D3D's push-buffer helpers), so LTCG passes it in a callee-saved register. (The real body in
+// render_020.cpp is under #if 0: see the note there.)
 void (*g_pushHook)(int);
 int g_sinkA, g_sinkB;
 void DrawSparkList(CSparkPool *pool)

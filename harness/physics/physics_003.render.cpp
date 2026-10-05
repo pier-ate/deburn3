@@ -10,11 +10,12 @@ unsigned char g_debugTextured;          // 0x004A1D2A
 static void (*volatile g_p3Fp)();
 static void *volatile g_p3Sink;
 
-// 0x43920: no arguments; saves EBX/ESI/EDI, clobbers EAX/ECX/EDX.
-void BeginDebugDraw()
-{
-    g_p3Fp();
-}
+// 0x43920 BeginDebugDraw and 0x43350 SetupBlobShadow: the real ones, from shadow.cpp above (p267).
+SShadowVert   g_shadowQuad[8];          // 0x0054F064
+SShadowPosVert g_shadowVerts[8];        // 0x0054F058 (the same strip as {x,y,z,u,v}; ShadowDrawSegments 0x43570)
+RwUInt32      g_debugVertexShader;      // 0x00460764
+CTexDict     *g_hudTextures;            // 0x004D1FE0
+CTexture *CTexDict::Find(const char *name) { g_p3Sink = (void *)name; g_p3Fp(); return 0; }
 
 // 0x43BF0 BindShadowTexture (texture in EAX): the real one, from shadow.cpp above.
 

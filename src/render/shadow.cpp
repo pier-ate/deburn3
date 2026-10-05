@@ -12,6 +12,7 @@
 #include "render/graphicsmgr.h"
 #include "hud/hudwidget.h"
 #include "track/texdict.h"
+#include "score/scoreshadow.h"
 
 extern unsigned char g_shadowFlag;      // 0x004A1D29 (placeholder name)
 extern unsigned char g_texturedFlag;    // 0x004A1D2A (set while a texture is bound by BindTexture)
@@ -30,7 +31,14 @@ void SetVSConstant4(int reg, const void *data);
 // 0x0054F064: eight 20-byte vertices of the blob-shadow quad strip (only +0/+4 are written here).
 struct SShadowVert { float u, v, pad[3]; };
 extern SShadowVert g_shadowQuad[8];
+// 0x0054F058: the same quad strip seen as eight 20-byte {x, y, z, u, v} vertices (the u/v pairs above start 12
+// bytes into it). The segment-pair quad below fills the positions.
+struct SShadowVec3 { float x, y, z; SShadowVec3() {} SShadowVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct SShadowPosVert { SShadowVec3 pos; float u, v; };
+extern SShadowPosVert g_shadowVerts[8];
 extern RwUInt32    g_debugVertexShader;  // 0x00460764 (vertex shader handle/FVF of the debug lines)
+
+struct Mat16 { float f[16]; };
 
 // FUNCTION: 0x00043350
 // Blob-shadow state: shaders from the graphics manager, "blobbyshadow" texture, render/stage states,
@@ -91,6 +99,36 @@ void ResetAlphaBlend()
     RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
 }
 
+// FUNCTION: 0x00043570
+// Draws the quad strip between two movement segments (x from the second segment's two ends, z from the
+// first and second segments' ends, y = c) with the shadow matrix * m in shader constant 0x70.
+// seg2=EAX, seg1=ECX; m and the three floats on the stack.
+void ShadowDrawSegments(const CMoveSegment *seg1, const CMoveSegment *seg2, const CMatrix *m, float a, float b, float c)
+{
+    const CMoveSegment *s2 = seg2;
+    float w = b * 0.7f;
+    float k[4] = { 1.0f, 1.0f, 1.0f, w * a };
+    D3DDevice_SetPixelShaderConstant(0, k, 1);
+    g_shadowVerts[0].pos = SShadowVec3(seg1->to.x, c, seg1->from.z);
+    g_shadowVerts[1].pos = SShadowVec3(seg1->from.x, c, seg1->from.z);
+    g_shadowVerts[2].pos = SShadowVec3(seg1->to.x, c, s2->from.z);
+    g_shadowVerts[3].pos = SShadowVec3(seg1->from.x, c, s2->from.z);
+    g_shadowVerts[4].pos = SShadowVec3(seg1->to.x, c, s2->to.z);
+    g_shadowVerts[5].pos = SShadowVec3(seg1->from.x, c, s2->to.z);
+    g_shadowVerts[6].pos = SShadowVec3(seg1->to.x, c, seg1->to.z);
+    g_shadowVerts[7].pos = SShadowVec3(seg1->from.x, c, seg1->to.z);
+    __declspec(align(16)) float mat[16];
+    *(Mat16 *)mat = *(const Mat16 *)m;
+    mat[3] = 0.0f;
+    mat[7] = 0.0f;
+    mat[11] = 0.0f;
+    mat[15] = 1.0f;
+    XGMatrixMultiply((XGMATRIX *)mat, (XGMATRIX *)mat, (const XGMATRIX *)g_shadowMatrix);
+    XGMatrixTranspose((XGMATRIX *)mat, (const XGMATRIX *)mat);      // xgraphicsltcg.lib, inlined by LTCG
+    D3DDevice_SetVertexShaderConstant4(0x70, mat);
+    RwXbDrawWithState(6, 8, (int)g_shadowVerts, 0x14);
+}
+
 // FUNCTION: 0x00043850
 // Normal alpha blending, with the first two stage states set to 1 (16 callers? 2 callers).
 void SetAlphaBlendStages()
@@ -139,7 +177,6 @@ void BindShadowTexture(void *texture)
     g_texturedFlag = 0;
 }
 
-struct Mat16 { float f[16]; };
 
 // FUNCTION: 0x00043df0
 // Shadow matrix * the projection, transposed into shader constant 0x70, then the draw (mode 6).

@@ -1,6 +1,9 @@
 // physics_003 only (not part of physics_003.render.cpp, which harness/debug/entitymgr.standins.cpp also
 // includes and which defines these itself).
 #include "common/pin.h"
+#include "render/graphicsmgr.h"
+CGraphicsManager g_graphicsManager;     // 0x004D6170 (shadow.cpp SetupBlobShadow)
+void *volatile g_p3gm = &g_graphicsManager;
 // Callees that src/render/shadow.cpp gained in wave 4 (3dbdaab); without them this TU failed to link
 // (silently 0/0 until progress.py reported build errors). Same shapes as harness/render/shadow.drv.cpp.
 unsigned char g_texturedFlag;           // 0x004A1D2A
@@ -34,3 +37,5 @@ PIN_FUNC(RwXbDrawWithState);
 #include <xgmath.h>
 void D3DFASTCALL D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data) { SetVSConstant4(reg, data); }
 XGMATRIX *WINAPI XGMatrixTranspose(XGMATRIX *out, CONST XGMATRIX *in) { g_p3sink = (int)out + (int)in; g_p3fp(); return out; }
+void WINAPI D3DDevice_SetPixelShaderConstant(DWORD reg, CONST void *data, DWORD count) { g_p3sink = reg + (int)data + count; g_p3fp(); }
+XGMATRIX *WINAPI XGMatrixMultiply(XGMATRIX *out, CONST XGMATRIX *a, CONST XGMATRIX *b) { g_p3sink = (int)out + (int)a + (int)b; g_p3fp(); return out; }

@@ -42,7 +42,7 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
     b.from = a.from;
     b.from.w = RawAt<float>(car, 0xBF8);
     b.to.z = RawAt<float>(car, RawAt<signed char>(car, 0xD) * 0x40 + 0xB38);
-    ShadowDrawSegments(&b, &a, &m, 1.0f, 1.0f, 0.0f);
+    ShadowDrawSegments(&a, &b, &m, 1.0f, 1.0f, 0.0f);
     SetAlphaBlendStages();
 }
 
@@ -76,6 +76,6 @@ void CScoreShadowCaster::DrawShadow(const CVec4 *fwd, float height, float fade)
         a.from = a.from * x;
         b.to = b.to * x;
         b.from = b.from * x;
-        ShadowDrawSegments(&b, &a, &m2, x, k, fade);
+        ShadowDrawSegments(&a, &b, &m2, x, k, fade);
     }
 }

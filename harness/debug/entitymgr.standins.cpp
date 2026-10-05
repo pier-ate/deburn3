@@ -119,6 +119,8 @@ void SetVSConstant4(int reg, const void *data)
 #include <xgmath.h>
 void D3DFASTCALL D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data) { SetVSConstant4(reg, data); }
 XGMATRIX *WINAPI XGMatrixTranspose(XGMATRIX *out, CONST XGMATRIX *in) { g_sink = (int)out + (int)in; g_fp(); return out; }
+void WINAPI D3DDevice_SetPixelShaderConstant(DWORD reg, CONST void *data, DWORD count) { g_sink = reg + (int)data + count; g_fp(); }
+XGMATRIX *WINAPI XGMatrixMultiply(XGMATRIX *out, CONST XGMATRIX *a, CONST XGMATRIX *b) { g_sink = (int)out + (int)a + (int)b; g_fp(); return out; }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 {
     g_sink = mode + b + a + size;

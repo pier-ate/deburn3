@@ -19,8 +19,8 @@ void *volatile harness_escape_s7[] = { &g_raceState, &g_graphicsManager, &g_envi
 void ShadowBeginState() { g_fp(); }
 // 0x43850.
 void SetAlphaBlendStages() { g_fp(); }
-// 0x43570: seg2=EAX, seg1=ECX, four stack arguments, caller-pop; a realigned (8-aligned frame) callee.
-void ShadowDrawSegments(const CMoveSegment *seg2, const CMoveSegment *seg1, const CMatrix *m, float a, float b, float c)
+// 0x43570: first pointer (seg1) = ECX, second (seg2) = EAX, four stack arguments, caller-pop; a realigned (8-aligned frame) callee.
+void ShadowDrawSegments(const CMoveSegment *seg1, const CMoveSegment *seg2, const CMatrix *m, float a, float b, float c)
 {
     CONV_STACK(m); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     g_s = (int)seg2;

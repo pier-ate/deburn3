@@ -6,7 +6,82 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "render/sparkpool.h"
 #include <d3dx8math.h>
+#include "core/vec4.h"
+#include "core/ftoi.h"
 
+extern float g_worldTime;               // 0x0060EA20
+
+
+#if 0   // disabled: the harness cannot link it next to the real d3d8ltcg.lib without regressing DrawSparks 0x44860 (its stand-in
+        // keeps the pool in EBX); enable once BeginPush can be kept out of line
+// The pool as DrawSparkList sees it: 400 blocks (the placeholder CSparkPool::blocks is 100), then the
+// config and the two end colours of the colour ramp.
+struct CSparkPoolFull
+{
+    char         _pad0[0x10];
+    CSparkBlock  blocks[400];               // +0x0010
+    char         _padE050[0xE110 - 0xE050];
+    char        *config;                    // +0xE110 (+0x0C life, +0x48 gravity)
+    char         _padE114[0xE11C - 0xE114];
+    float        fadeHeight;                // +0xE11C
+    char         _padE120[0xE130 - 0xE120];
+    CVec4        colourA;                   // +0xE130
+    CVec4        colourB;                   // +0xE140
+};
+
+// FUNCTION: 0x00044170 DrawSparkList (NONMATCHING the real d3d8ltcg.lib inlines D3DDevice_BeginPush (CIL) where the game calls 0x351C20 out of line with `push 0x1908`; every offset after the entry then differs (frame 0x84 vs 0x98), so the body is unverified; the chunk/block/spark loops, Lerp colour ramp and ARGB packing are written from the disassembly; tried: PIN_FUNC and an address-taken BeginPush, /d2 inline thresholds (-inlT30: out of line but with the lib wrapper convention esi=count+1), BeginPush/EndPush stand-ins (pusher.obj still pulled: duplicate COMDAT), FloatToInt for the colour bytes)
+// Writes every live spark as a point (x y z, packed ARGB) straight into the push buffer, in four
+// chunks of 100 blocks. pool in EBX.
+void DrawSparkList(CSparkPool *poolIn)
+{
+    CSparkPoolFull *pool = (CSparkPoolFull *)poolIn;
+    float now = g_worldTime;
+    DWORD *p = D3DDevice_BeginPush(0x1908);
+    *p++ = 0x417FC;
+    *p++ = 1;
+    CSparkBlock *blk = pool->blocks;
+    for (int chunk = 4; chunk != 0; chunk--) {
+        DWORD *hdr = p;
+        *p++ = 0x59001818;
+        int count = 0;
+        for (int b = 100; b != 0; b--, blk++) {
+            for (int j = 0; j < 4; j++) {
+                float t0 = blk->startTime[j];
+                float dt = now - t0;
+                if (t0 < now && now - *(float *)(pool->config + 0xC) < t0) {
+                    CSpark *sp = &blk->spark[j];
+                    float h = dt * dt * 0.5f;
+                    float gh = *(float *)(pool->config + 0x48) * h;
+                    CVec4 acc;
+                    acc.x = h; acc.z = h; acc.y = gh; acc.w = gh;
+                    CVec4 np = Vec4Add(Vec4Add(((CVec4 *)&sp->vel)[0] * dt, ((CVec4 *)&sp->pos)[0]), acc);
+                    np.y = (np.y > np.w) ? np.y : np.w;
+                    CVec4 pt;
+                    pt = np;
+                    float t = dt / *(float *)(pool->config + 0xC);
+                    CVec4 col = Lerp(pool->colourA, pool->colourB, t);
+                    float fade = 1.0f - pt.z / pool->fadeHeight;
+                    int a = FloatToInt(col.w * fade);
+                    int r = FloatToInt(col.x);
+                    int g = FloatToInt(col.y);
+                    int bl = FloatToInt(col.z);
+                    *(RwV3d *)p = *(RwV3d *)&pt;
+                    p += 3;
+                    *p++ = (((((a << 8) | (r & 0xFF)) << 8) | (g & 0xFF)) << 8) | (bl & 0xFF);
+                    count++;
+                }
+            }
+        }
+        if (count == 0)
+            p--;
+        else
+            *hdr = ((count << 20) & 0xFFFC0000) + 0x40001818;
+    }
+    *p++ = 0x417FC;
+    *p++ = 0;
+    D3DDevice_EndPush(p);
+}
+#endif
 
 // FUNCTION: 0x00044470  (NONMATCHING: `mov ecx,0x10; lea esi,[m]` scheduled before the 1.0f stores; p54: with the real d3d8ltcg.lib the SetVertexShader flag load is also hoisted above the rep movsd; same cause as 0x43020)
 // Same identity-world/rep-movsd scheduling difference as BeginShapeParticles (0x43020); the
