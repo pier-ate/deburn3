@@ -15,6 +15,11 @@
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"
 #include "game/racers.h"
+#include "camera/C_vt_003A9C28.h"
+#include "race/flowrecord.h"
+#include "world/trafficnet.h"
+#include "traffic/trafficcar.h"
+#include "render/water.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink, g_sink2, g_sink3;
@@ -50,6 +55,21 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
     return m;
 }
 C_vt_003A975C g_shot;
+CVec4 g_camRight;                       // 0x00414AD0
+float g_camMountFov = 90.0f;            // 0x003F7214
+CFlowCar *g_flowCars[8];                // 0x00731E90
+int g_numFlowCars;                      // 0x00731F9C
+CTrafficWorld g_trafficWorld;           // 0x006137E0
+CTrafficDriver g_trafficDrivers[4];     // 0x00625FB0
+// 0x40AE0 (ret 4).
+static void *volatile g_normEscape;
+void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
+void *volatile harness_escape_mount[] = { &g_camRight, &g_camMountFov, g_flowCars, &g_numFlowCars, &g_trafficWorld, g_trafficDrivers };
+void C_vt_003A9C28::V00() { g_sink = m_slot; }
+void C_vt_003A9C28::V01() { g_sink = m_slot + 1; }
+void C_vt_003A9C28::V03(int a) { g_sink = a + 2; }
+void C_vt_003A9C28::V04() { g_sink = m_slot + 3; }
+C_vt_003A9C28 g_mountCam;
 void C_vt_003A94FC::V00() { g_sink = m_slot; }
 void C_vt_003A94FC::V01() { g_sink = m_stream; }
 void C_vt_003A94FC::V02(int a) { g_sink = a; }
@@ -298,12 +318,16 @@ static __declspec(noinline) void CallBuild(CCamPathObj *po)
 }
 // 0x15EF20's callers hold no vector locals (R7d): keep the call out of HarnessEntry, which does.
 static __declspec(noinline) void CallChase(CChaseState *cs, int slot, int mode) { cs->Setup(slot, mode); }
+static __declspec(noinline) void CallBox(void *p, int slot) { g_sink = Func_162440(*(const CVec4 *)p, slot); }
 extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams *sp, unsigned __int64 id,
                                                    CCamPath *path, CCamCtl *ctl, CShotSubject *sub,
                                                    CKeyObj *ko, CKeyCtx *kc, CKey *keys,
                                                    CKeyIndex *ki, float t, int n, CChaseState *cs)
 {
     v->Prepare(sp);
+    C_vt_003A9C28 *mc = (C_vt_003A9C28 *)ko;
+    g_sink = mc->Fill((CCamOut *)ctl);       // slot 2 of 0x3A9C28 (virtual)
+    CallBox(keys, n);
     v->V04((CCamOut *)ctl, t);              // slot 4 (virtual)
     g_sink = (int)AcquireSlot(id);
     ReleaseSlot(id);

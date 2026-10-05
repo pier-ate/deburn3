@@ -134,7 +134,7 @@ struct CFlowPartState
 
 // 0x175570 with the dummy first (ECX) argument typed as the idx pointer the game happens to have in ECX.
 CKeyHandle * __fastcall KeyLookupP(unsigned short *dummy, unsigned id, unsigned short *idx, CKeyCtx *ctx);
-void Func_162440(void *p, int v);   // 0x162440 (cdecl, camera/cameratuning.cpp)
+bool Func_162440(const CVec4 &p, int v);   // 0x162440 (cdecl, camera/cameratuning.cpp)
 void __stdcall FlowSegDist(const CVec4 *a, const CVec4 *b, const CVec4 *c, const CVec4 *d, float *outT, float *outDist);   // 0x164480 (race_001.cpp)
 
 extern CFlowRecord g_flowRecords[]; // 0x00737710, stride 0x1050

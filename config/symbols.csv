@@ -4549,3 +4549,7 @@ address,name,kind,convention,confidence,source,notes
 0x00103150,CPoseMatrix::Pack,function,custom(this=EAX msg/tag/vel1/vel2 on stack ret 0x10),medium,p282_net,packs a pose into a 0x16-byte SCarPoseMsg; inverse of Unpack 0x103660; caller PushRec 0x103F50
 0x00103950,CPoseMatrixFull::PackFull,function,custom(this=EAX msg/vel1/vel2/in/tail/extra on stack ret 0x18),medium,p282_net,packs the full 0x30-byte car message; inverse of UnpackFull 0x103FB0; calls PickMaskSlot 0x1042A0
 0x00102CA0,ExtractRotationBytes,function,custom(matrix=EAX a/b/c stack caller-pop),low,p282_net,not decompiled: matrix -> three angle bytes (inverse of BuildRotationBytes 0x102FD0); and-esp-16 frame with fpatan; callers 0x103150 0x103950
+0x0015E060,C_vt_003A9C28::Fill,function,thiscall,medium,p284_came,"vtable 0x3A9C28 slot 2: mount camera on racer car; yaw m_18/pitch m_1c, ret 4; fills CCamOut"
+0x00162440,Func_162440,function,cdecl,medium,p284_came,"bool(const CVec4 &pos,int slot): pos inside 1.5-margin box of a flow car / racer / near traffic car of slot"
+0x00414AD0,g_camRight,data,CVec4,medium,p284_came,"(1,0,0,0) axis passed to CMatrix::Rotation"
+0x003F7214,g_camMountFov,data,float,medium,p284_came,"90.0 stored to CCamOut +0x10 by C_vt_003A9C28::Fill"

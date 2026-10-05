@@ -42,11 +42,12 @@ bool CRaceObj::IsShowingReplay()
 }
 
 // 0x162440: plain cdecl, two stack args.
-void Func_162440(void *p, int v)
+bool Func_162440(const CVec4 &p, int v)
 {
-    g_sink2 = (int)p;
+    g_sink2 = (int)&p;
     g_sink2 = v;
     g_fp();
+    return g_sink2 != 0;
 }
 PIN_FUNC(Func_162440);
 

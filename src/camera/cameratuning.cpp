@@ -5,6 +5,11 @@
 #include "camera/cameratuning.h"
 #include "camera/C_vt_003A93BC.h"
 #include "camera/C_vt_003A94FC.h"
+#include "camera/C_vt_003A9C28.h"
+#include "race/flowrecord.h"
+#include "world/trafficnet.h"
+#include "traffic/trafficcar.h"
+#include "render/water.h"
 #include "core/maths.h"
 #include "core/conv.h"
 #include <string.h>
@@ -624,6 +629,73 @@ CVec4 CKey::Tangent(int i)
     return Vec4Sub(q, k[1].tan) * 0.5f;
 }
 
+// The racer's car as the mount camera sees it: its pose matrix is at +0x204.
+struct CMountCar
+{
+    char           pad00[0x204];
+    const CMatrix *m_mat;               // +0x204
+};
+
+// FUNCTION: 0x0015e060 ?Fill@C_vt_003A9C28@@ (NONMATCHING everything matches except the GetQuat call set-up order in the tail (4 diff lines): the game emits `lea eax,&b` before `mov ecx,esi` (esi = &out->quat), ours the reverse, as in 0x15DCB0; tried: m_18 - m_1c vs 0 - pitch (the store order m_18, m_1c after the fpatan matters for the hoisted zero), out->quat/out->pos direct vs a CVec4 *q pointer (q matches the game's esi+0x10 pos store))
+// Mounts the camera on the racer's car: yaw (m_18) and pitch (m_1c) come from the car's pose, the
+// shot's orientation is the car matrix with those angles removed, plus the mount's own roll.
+bool C_vt_003A9C28::Fill(CCamOut *out)
+{
+    m_24 = true;
+    CMatrix a;
+    a = *((CMountCar *)g_slotCars[m_slot].car)->m_mat;
+    if (m_flip) {
+        a.row[2] = a.row[2] * -1.0f;
+        a.row[0] = a.row[0] * -1.0f;
+    }
+    CVec4 t;
+    t = TransformPoint(a, m_mount->row[1]);
+    CMatrix b;
+    b.row[0] = g_vecX;
+    b.row[1] = g_vecY;
+    b.row[2] = g_vecZ;
+    b.row[3] = g_vecOrigin;
+    b.row[3] = m_mount->row[0];
+    float s = a.row[2].y;
+    float pitch = ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
+    m_18 = 0.0f;
+    m_1c = pitch;
+    CMatrix rot;
+    rot = CMatrix::Rotation(g_camRight, 0.0f - pitch);
+    CMatrix r = b * rot;
+    b = r;
+    CVec4 e1;
+    e1.x = a.row[2].x;
+    e1.y = 0.0f;
+    e1.z = a.row[2].z;
+    CVec4 e2;
+    e2.x = b.row[2].x;
+    e2.y = 0.0f;
+    e2.z = b.row[2].z;
+    e1.Normalise();
+    e2.Normalise();
+    float c = ClampF(e1.Dot(e2), -1.0f, 1.0f);
+    float ang = (1.5707964f - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;
+    if (a.row[2].Dot(b.row[0]) < 0.0f)
+        ang *= -1.0f;
+    if (m_24)
+        m_18 += ang;
+    rot = CMatrix::Rotation(g_camUp, ang);
+    CMatrix r2 = b * rot;
+    b = r2;
+    b.row[3] = Vec4Add(r2.row[3], t);
+    rot = CMatrix::Rotation(g_camRight, m_mount->row[3].x);
+    CMatrix r3 = rot * b;
+    b = r3;
+    CVec4 *q = &out->quat;
+    b.GetQuat(*q);
+    q[1] = b.row[3];
+    b.GetQuat(*q);
+    q[1] = b.row[3];
+    out->m_10 = g_camMountFov;
+    return true;
+}
+
 // FUNCTION: 0x0015f270 (NONMATCHING semantics reconstructed and the out-of-line calls (SubjectEye, TransformPoint, SnapToGroundShort, Normalise, LookBasis, GetQuat, Place) and inline sin/cos/min/splat-mul shapes agree; this=ECX direct in the game vs EBX copy, frame 0x114 vs 0xf4 (the game reuses one vector slot for eye/(sin,cos)/scaled and keeps the matrix copies as two stacked CMatrix; ours allocates separate slots); tried: inline_depth(0) with forceinline wrappers (wrappers are not expanded under depth 0), raw m_matRaw to avoid vptr padding, plain inline depth)
 // Orbits the followed car: the camera sits on a circle (angle m_50, radius m_64, height m_60) around the
 // car's eye point, snapped onto the ground, and looks at the car; the shot's pose goes to `out`.
@@ -670,6 +742,104 @@ float __stdcall FovFromDist(float d)
     float t = 10.0f / d;
     float deg = AtanDeg(t) * 0.5f;
     return ClampF(deg, g_fovMin, g_fovMax);
+}
+
+// The car as the box test sees it: pose matrix at +0x70, local box corners at +0x1D0/+0x1E0, the live
+// record (position at +0x30) at +0x204. Both g_slotCars[].car and g_flowCars[] point at it.
+struct CBoxCar
+{
+    char          pad00[0x70];
+    CMatrix       m_matrix;             // +0x070
+    char          pad0B0[0x1CC - 0xB0];
+    float         m_radius;             // +0x1CC
+    CVec4         m_boxA;               // +0x1D0 (the corner the point is tested against from above)
+    CVec4         m_boxB;               // +0x1E0
+    char          pad1F0[0x204 - 0x1F0];
+    CFollowLive  *m_live;               // +0x204
+    char          pad208[0x210 - 0x208];
+    bool          m_210;                // +0x210
+    char          pad211[0x218 - 0x211];
+    signed char   m_slot;               // +0x218
+};
+
+// A traffic car's collision body as the box test sees it: radius at +0x14, local box at +0xE80/+0xE90.
+struct CBoxBody
+{
+    char  pad00[0x14];
+    float m_radius;                     // +0x14
+    char  pad18[0xE80 - 0x18];
+    CVec4 m_boxA;                       // +0xE80
+    CVec4 m_boxB;                       // +0xE90
+};
+
+static __forceinline bool InBox(const CVec4 &lp, const CVec4 &a, const CVec4 &b)
+{
+    return lp.x >= b.x - 1.5f && lp.y >= b.y - 1.5f && lp.z >= b.z - 1.5f
+        && a.x + 1.5f >= lp.x && a.y + 1.5f >= lp.y && a.z + 1.5f >= lp.z;
+}
+static __forceinline CVec4 TransformPointInl(const CMatrix &m, const CVec4 &p) { return TransformPoint(m, p); }
+
+// FUNCTION: 0x00162440 (NONMATCHING frame layout only: instructions, branches and the three-way inlining agree (the first TransformPoint is a call, the other two inline), but the stack slots differ (game: lensq 0x18, box b 0x50, TransformPoint slot 0x28, point 0x38; ours 0xc / 0x30 / 0x58 / 0x18, and the loop-2 box slots swapped); tried: pos as a reference param (needed: asm names it, then the prologue and pos reload match), margin local, InBox helper (89 diff lines from 317), a/b declaration order per loop, forceinline TransformPoint wrapper)
+// True when `pos` lies inside (a margin of 1.5 around) the box of a car near it: the flow cars of
+// the same slot, any racer, or the traffic cars listed near racer `slot`.
+bool Func_162440(const CVec4 &pos, int slot)
+{
+    CBoxCar *car = (CBoxCar *)g_slotCars[slot].car;
+    if (car->m_210) {
+        int id = car->m_slot;
+        for (int i = 0; i < g_numFlowCars; i++) {
+            CBoxCar *f = (CBoxCar *)g_flowCars[i];
+            if (f->m_slot == id) {
+                CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
+                float r = f->m_radius + 1.5f;
+                if (r * r >= LengthSq(d)) {
+                    CVec4 b, a;
+                    a = f->m_boxA;
+                    b = f->m_boxB;
+                    CMatrix m;
+                    m = f->m_matrix;
+                    CVec4 lp;
+                    lp = TransformPoint(m, pos);
+                    if (InBox(lp, a, b))
+                        return true;
+                }
+            }
+        }
+    }
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        CBoxCar *f = (CBoxCar *)g_slotCars[i].car;
+        CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
+        float r = f->m_radius + 1.5f;
+        if (r * r >= LengthSq(d)) {
+            CVec4 a, b;
+            a = f->m_boxA;
+            b = f->m_boxB;
+            CMatrix m;
+            m = f->m_matrix;
+            CVec4 lp = TransformPointInl(m, pos);
+            if (InBox(lp, a, b))
+                return true;
+        }
+    }
+    unsigned char n = g_trafficWorld.m_36350[slot];
+    for (int j = 0; j < n; j++) {
+        CTrafficDriver *drv = &g_trafficDrivers[g_trafficWorld.m_racerFlag[slot][j]];
+        CBoxBody *body = (CBoxBody *)drv->m_body;
+        CVec4 d = Vec4Sub(drv->m_matrix.row[3], pos);
+        float r = body->m_radius + 1.5f;
+        if (r * r >= LengthSq(d)) {
+            CVec4 a, b;
+            a = body->m_boxA;
+            b = body->m_boxB;
+            CMatrix m;
+            m = drv->m_matrix;
+            NormaliseLook(&m);
+            CVec4 lp = TransformPointInl(m, pos);
+            if (InBox(lp, a, b))
+                return true;
+        }
+    }
+    return false;
 }
 
 // FUNCTION: 0x001629a0  (NONMATCHING: same instructions and branches; the register for the two stores of p->m_50 is swapped (game: EDX in the 0x400 early-return block, ECX in the final one; ours the reverse); tried: nested type test, unsigned short flag temps, if/else on 0x400, goto store shared label)

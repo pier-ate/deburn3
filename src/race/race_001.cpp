@@ -193,7 +193,7 @@ bool CFlowPartState::Func_166C30(CKeyCtx *ctx)
 void CFlowPartState::Func_166D60(void *p)
 {
     int c = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_19BC;
-    Func_162440(p, c);
+    Func_162440(*(const CVec4 *)p, c);
 }
 
 // FUNCTION: 0x00165940
