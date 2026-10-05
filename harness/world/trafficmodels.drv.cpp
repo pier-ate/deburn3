@@ -21,7 +21,6 @@ CTrafficFrame g_trafficFrames[8];
 unsigned char *g_laneCars;
 void *volatile harness_escape[] = { &g_laneCars };
 
-void CTrafficCar::GetFrame(float t, CTrafficFrame *out) { g_sink = (int)t + (int)this; g_fp(); g_sink = (int)out; }
 
 char g_trafficFrozen2;
 char g_driverMgr[0x100];

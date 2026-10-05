@@ -1,3 +1,4 @@
+#if 0   // superseded: StepLaneSpan (0x1A3470) is now defined in src/world/trafficmodels.cpp
 // Stand-in for 0x1A3470 (StepLaneSpan, not decompiled): span in EAX, four stack arguments (ret 0x10).
 #include "world/trafficnet.h"
 #include "world/trafficnode.h"
@@ -15,3 +16,5 @@ void __stdcall StepLaneSpan(const CLaneSpan *span, CTrafficWorldView *world, int
     g_fpSpan();
     g_spanSink = (int)world + a + b + racer;
 }
+
+#endif

@@ -12,13 +12,173 @@
 #include <string.h>
 
 // ---------------------------------------------------------------------------------------------
+// Route frame spline (0x19EBA0 / 0x19FFA0)
+
+// 0x00417390: the two 4x4 coefficient tables of the cubic spline used by GetFrame (rows: t^3, t^2, t, 1 weights
+// for position; then the same for the derivative). Row r, column c weights point c.
+float g_splineBasis[8][4] = {
+    { -1.0f / 6.0f, 0.5f, -0.5f, 1.0f / 6.0f },
+    { 0.5f, -1.0f, 0.5f, 0.0f },
+    { -0.5f, 0.0f, 0.5f, 0.0f },
+    { 1.0f / 6.0f, 2.0f / 3.0f, 1.0f / 6.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f, 0.0f },
+    { -0.5f, 1.5f, -1.5f, 0.5f },
+    { 1.0f, -2.0f, 1.0f, 0.0f },
+    { -0.5f, 0.0f, 0.5f, 0.0f },
+};
+
+// FUNCTION: 0x0019eba0
+// Mixes four control points with the basis tables: pos = rows 0-3, tangent = rows 4-7 of g_splineBasis.
+void SplineBasis(const CVec4 *p0, const CVec4 *p1, const CVec4 *p2, const CVec4 *p3, CMatrix *pos, CMatrix *tan)
+{
+    CONV_STACK(p3);
+    CONV_STACK(pos);
+#define SPLINE_ROW(dst, r) {     CVec4 t3 = *p3 * g_splineBasis[r][3];     CVec4 t2 = *p2 * g_splineBasis[r][2];     CVec4 t1 = *p1 * g_splineBasis[r][1];     CVec4 t0 = *p0 * g_splineBasis[r][0];     (dst).v = _mm_add_ps(_mm_add_ps(_mm_add_ps(t0.v, t1.v), t2.v), t3.v); }
+    SPLINE_ROW(pos->row[0], 0);
+    SPLINE_ROW(pos->row[1], 1);
+    SPLINE_ROW(pos->row[2], 2);
+    SPLINE_ROW(pos->row[3], 3);
+    SPLINE_ROW(tan->row[0], 4);
+    SPLINE_ROW(tan->row[1], 5);
+    SPLINE_ROW(tan->row[2], 6);
+    SPLINE_ROW(tan->row[3], 7);
+#undef SPLINE_ROW
+}
+
+// ---------------------------------------------------------------------------------------------
 // CTrafficCar (lane record)
 
+#pragma inline_depth(0)             // GetFrame stays out of line and calls CVec4::GetX/GetZ (0x11540/0x116D0) out of line; the other helpers are expanded by hand
 // FUNCTION: 0x0019ff80
 void CTrafficCar::UpdateFrame()
 {
     GetFrame(pathParam, &g_trafficFrames[m_49]);
 }
+
+void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix *out, const CVec4 *ref);
+
+
+// FUNCTION: 0x0019ffa0 (NONMATCHING structure/callees right (GetX/GetZ out of line, Max/Min/Lerp expanded by hand, SplineBasis 0x19EBA0 MATCHES, UpdateFrame MATCHES) but frame is 0x1a4 vs 0x1b4 and the orig keeps lat at +0x30, i at +0x48 (reloaded each iteration), zero at +0x4c, Max/Min param slots at +0xa0/+0x20/+0x1c, tv at +0x50; ours allocates those slots elsewhere; tried: header Min/Max/Lerp inline (Min/Max stay out of line, GetX/GetZ inlined), forceinline wrappers under inline_depth(0), spelled-out asm with plain locals, spelled-out asm with by-value param slots)
+// Frame of the route at parameter t, shifted sideways by m_34: samples the lane-edge vertices of the four
+// path points around t, blends them across the lane, fits the cubic spline and builds the frame from it.
+__declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
+{
+    CONV_STACK(t);
+    CONV_STACK(out);
+    CTrafficPath *p = (path == 0xFF) ? 0 : &g_trafficPaths[path];
+    CDistanceTable *tab = p->curve.m_table;
+    CVec4 lat;
+    lat.x = m_34;
+    int count = tab->count;
+    int last = count - 1;
+    int i = (int)t;
+    if (i >= last) {
+        i = count - 2;
+        t = (float)last;
+    }
+    const CPathEdge *edges = tab->edges;
+    const CVec4 *points = tab->points;
+    float f = t - (float)i;
+    CVec4 tv;
+    tv.w = 1.0f;
+    tv.y = f * f;
+    tv.z = f;
+    tv.x = tv.y * f;
+
+    __m128 ed[8];                   // per path point: left and right lane-edge vertex
+    for (int k = 0; k < 4; k++) {
+        // The two expanded calls: Max(i + k - 1, 0), then Min(that, last). Each keeps its by-value parameters in stack slots.
+        int maxA = i + k - 1;
+        int maxB = 0;
+        int maxR;
+        int minA;
+        int minB;
+        int minR;
+        // HAND-ASM: core/maths.h Max/Min expanded (MMX compare-and-select), spelled out because inline_depth(0) is in force.
+#if defined(_M_IX86)
+        __asm {
+            movd    mm0, maxB
+            movd    mm1, maxB
+            pcmpgtd mm0, maxA
+            pand    mm1, mm0
+            pandn   mm0, maxA
+            por     mm0, mm1
+            movd    maxR, mm0
+            emms
+        }
+        minA = maxR;
+        minB = last;
+        __asm {
+            movd    mm0, minA
+            movd    mm1, minB
+            pcmpgtd mm0, mm1
+            pand    mm1, mm0
+            pandn   mm0, minA
+            por     mm0, mm1
+            movd    minR, mm0
+            emms
+        }
+#else
+        maxR = maxA > maxB ? maxA : maxB;
+        minR = maxR < last ? maxR : last;
+#endif
+        int idx = minR;
+        ed[2 * k] = points[edges[idx].left].v;
+        ed[2 * k + 1] = points[edges[idx].right].v;
+    }
+
+#if defined(_M_IX86)
+    // HAND-ASM: core/vec4.h Lerp expanded (a + (b - a) * t through pointer locals), spelled out because inline_depth(0) is in force.
+#define LERP_ASM(dst, a_, b_, t_) { \
+        const CVec4 *pb = (const CVec4 *)&(b_); \
+        const CVec4 *pa = (const CVec4 *)&(a_); \
+        float tp = (t_); \
+        __asm { \
+            __asm mov esi, pa \
+            __asm mov edi, pb \
+            __asm movaps xmm0, [edi] \
+            __asm subps xmm0, [esi] \
+            __asm movss xmm1, tp \
+            __asm shufps xmm1, xmm1, 0 \
+            __asm mulps xmm0, xmm1 \
+            __asm addps xmm0, [esi] \
+            __asm movaps dst, xmm0 } }
+#else
+#define LERP_ASM(dst, a_, b_, t_) (dst).v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(((const CVec4 *)&(b_))->v, ((const CVec4 *)&(a_))->v), _mm_set1_ps(t_)), ((const CVec4 *)&(a_))->v)
+#endif
+    CVec4 ahead;
+    LERP_ASM(ahead, ed[2], ed[4], tv.GetZ());
+    CVec4 behind;
+    LERP_ASM(behind, ed[3], ed[5], tv.GetZ());
+    CVec4 r;
+    LERP_ASM(r, ed[0], ed[1], lat.GetX());
+    CVec4 pt0 = r;
+    LERP_ASM(r, ed[2], ed[3], lat.GetX());
+    CVec4 pt1 = r;
+    LERP_ASM(r, ed[4], ed[5], lat.GetX());
+    CVec4 pt2 = r;
+    LERP_ASM(r, ed[6], ed[7], lat.GetX());
+    CVec4 pt3 = r;
+#undef LERP_ASM
+
+    CVec4 dir;
+    dir.v = _mm_sub_ps(ahead.v, behind.v);
+    {   // CVec4::Normalise expanded
+        __m128 sq = _mm_mul_ps(dir.v, dir.v);
+        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+        __m128 len = _mm_add_ss(sq, yzwx);
+        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+        len = _mm_add_ss(len, zwxy);
+        len = _mm_sqrt_ss(len);
+        __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), len);
+        dir.v = _mm_mul_ps(dir.v, _mm_shuffle_ps(inv, inv, 0));
+    }
+
+    CMatrix posM, tanM;
+    SplineBasis(&pt0, &pt1, &pt2, &pt3, &posM, &tanM);
+    BuildRouteFrame(&tv, &posM, &tanM, &out->m, &dir);
+}
+#pragma inline_depth()
 
 // The body of CTrafficCar::Reset, also expanded inline by CTrafficWorld::ResetAll (0x1A10E0).
 static __forceinline void ResetCarFields(CTrafficCar *c)
@@ -1554,6 +1714,98 @@ static __forceinline bool EdgeBitSet(const CTrafficWorld *tw, int side, unsigned
     unsigned char bits = g_edgeBits[index >> 2];
     int bit = (index % 4) * 2 + (side == 0);
     return (bits & (unsigned char)(1 << bit)) != 0;
+}
+
+// FUNCTION: 0x001a3470 (NONMATCHING span arrives in ECX instead of EAX; the game lays out the edge-bit set arm (kind/flag test -> set loop -> FindLink/RunLink loop) before the clear arm, ours puts the clear loop first; ours loads span->a into AX and swaps lo/hi through EAX/EBP where the game uses CX/DX/ESI; FreeRoute/Reset expanded by hand; tried: FreeRoute call vs expanded Reset+list code (expanded matches the game inline), flag/kind conditions in the game form)
+// Steps one lane span [a, b] of a path (CLaneSpan: lane-edge positions, path, kind). Depending on the kind and the world's
+// mode flag it either marks the span's edge-bit pairs and runs the junction links inside it (RunLink), or clears the pairs
+// and releases the traffic cars standing in it. `racer` selects the bit of each pair; `a`/`b` pass through to RunLink.
+void __stdcall StepLaneSpan(const CLaneSpan *span, CTrafficWorldView *view, int a, int b, int racer)
+{
+    CONV_STACK(view);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    CONV_STACK(racer);
+    CTrafficWorld *world = (CTrafficWorld *)view;
+    CTrafficPath *path = &g_trafficPaths[span->path];
+    int lo, hi;
+    if (span->a > span->b) {
+        lo = span->b;
+        hi = span->a;
+    } else {
+        lo = span->a;
+        hi = span->b;
+    }
+    unsigned short first = (unsigned short)(path->laneBase + lo);
+    unsigned short last = (unsigned short)(path->laneBase + hi);
+    unsigned char kind = span->kind;
+
+    if ((kind == 0 && world->m_363BC != 0) || ((kind == 1 || kind == 2) && world->m_363BC == 0)) {
+        for (int k = first; (unsigned short)k <= last; k++)
+            g_edgeBits[(unsigned short)k >> 2] |= (unsigned char)(1 << ((k % 4) * 2 + (unsigned char)racer));
+        CRoadNetwork *net = 0;
+        int point, nextPoint, pos;
+        CRoadNode *node = net->FindLinkAtOrBefore((const CJunction *)path, lo, &point, &pos);
+        CRoadNode *next = net->FindLinkAfter((const CJunction *)path, lo, &nextPoint, &pos);
+        if (node->m_links->point[point] > hi)
+            return;
+        int start = lo;
+        for (;;) {
+            int end = hi;
+            if (next && next->m_links->point[nextPoint] <= hi)
+                end = next->m_links->point[nextPoint];
+            RunLink(point, node, start, end, racer, a, b, 1);
+            if (end >= hi)
+                return;
+            point = nextPoint;
+            node = next;
+            start = end;
+            next = net->FindLinkAfter((const CJunction *)path, node->m_links->point[point], &nextPoint, &pos);
+            if (node->m_links->point[point] > hi)
+                return;
+        }
+    }
+
+    for (int k = first; (unsigned short)k <= last; k++)
+        g_edgeBits[(unsigned short)k >> 2] &= ~(unsigned char)(1 << ((k % 4) * 2 + (unsigned char)racer));
+    for (int cur = lo; cur <= hi;) {
+        unsigned char id = world->m_laneMask[path->laneBase + cur];
+        if (id == 0xFF)
+            return;
+        CTrafficCar *car = (CTrafficCar *)&world->m_cars[id];
+        if (car->pathParam > (float)hi)
+            return;
+        CTrafficDriver *driver = (CTrafficDriver *)&world->m_drivers[car->m_4A];
+        if ((driver->m_174 & 4) && driver->m_type != 8)
+            return;
+        if (driver->m_10c != 0)
+            return;
+        cur = (int)car->pathParam;
+        if (EdgeBitSet(world, racer, (unsigned short)(path->laneBase + cur))) {
+            cur++;
+            continue;
+        }
+        driver->m_17a |= 1;
+        if (driver->m_route) {
+            ((CTrafficCar *)driver->m_route)->Unlink();
+            driver->m_route->Clear();
+            CTrafficCar *r = (CTrafficCar *)driver->m_route;    // CTrafficWorld::FreeRoute, expanded
+            ResetCarFields(r);
+            r->behind = g_trafficWorld.m_routeCursor->m_49;
+            g_trafficWorld.m_routeCursor = r;
+            ClearSlotBit(g_trafficWorld.m_freeRoutes, r->m_49);
+            r->m_flags &= ~CARFLAG_FREE;
+            driver->m_route = 0;
+        }
+        if (driver->m_link) {
+            driver->m_link = 0;
+            driver->m_linkDist = -1.0f;
+        }
+        if (driver->m_trailer && (g_trafficFrozen || !(driver->m_174 & 2)))
+            driver->m_trailer->Remove();
+        g_trafficWorld.ReleaseCar(driver, true);
+        driver->m_174 = 0;
+    }
 }
 
 // FUNCTION: 0x001a3110 (NONMATCHING structure/branches/callees equivalent (StepLaneChoice, node loops, UpdateLinks, span loop, inlined edge-bit test), but homes differ: the game keeps world in EBP and the section in EDI, ours world=EDI and section=EBP; frame is push ecx + 4-byte local in the game vs sub esp,0xc; RefreshTimes (0x1A5790) is a NONMATCHING callee with the wrong convention (game: this=EDI); tried: key as ushort vs int (int right), CONV_STACK(world), ternary vs if/else for the span position (if/else right), hand-inlined EdgeBitSet vs call, sec declared early)
