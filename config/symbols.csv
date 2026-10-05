@@ -4774,3 +4774,4 @@ address,name,kind,convention,confidence,source,notes
 0x00415BA0,g_splineBasis,data,,high,p329_ai,8 CVec4: B-spline weight rows then tangent weight rows
 0x0016C370,CB3AIAvoidanceMap::GetFreeSpace,func,this=eax i=ecx ret=xmm0,ps2-high,p331_ai,header inline out-of-line copy m_b[i]*8/255
 0x0016C390,CB3AIAvoidanceMap::GetCoverValue,func,this=eax i=ecx ret=xmm0,ps2-high,p331_ai,header inline out-of-line copy m_c[i]*500/32767
+0x0012CEF0,CPartFxEnd::Func_12CEF0,function,thiscall-eax-stack1,medium,p333_phys,re-aims the two link parts of a chain end (index 1/4 then paired part); wide bool on stack ret 4

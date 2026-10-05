@@ -1,3 +1,4 @@
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // Harness driver for src/physics/corona.cpp: call sites shaped like the originals.
 #include "physics/corona.h"
 #include "cg1/viewcamera.h"
@@ -163,14 +164,7 @@ void __stdcall FxSub17FB10(CCoronaFx *fx, SFxCrashCarEx *car)
     g_s1 = (int)fx + (int)car;
     g_fp();
 }
-void __stdcall FxSub17FFF0(CCoronaFx *fx, SFxCrashCarEx *car)
-{
-    CONV_STACK(fx); CONV_STACK(car);
-    ALIGN_NEED();
-    g_s2 = (int)fx - (int)car;
-    g_fp();
-    g_s3 = 1;
-}
+// FxSub17FFF0 (0x17FFF0) is the real body in src/physics/corona.cpp (p333_phys); its callees are in corona.fx17ff.cpp.
 // 0x1820D0: kind=EAX, ten stack dwords, ret 0x28; realigns the stack.
 CVec4 g_vecZero4A3830;                      // 0x004A3830
 float g_fx7547D8;                           // 0x007547D8

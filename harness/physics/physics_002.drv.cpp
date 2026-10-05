@@ -122,6 +122,12 @@ static __declspec(noinline) void CallEdgeAnchor(CPartFxEnd *fx, int edge, CVec4 
     *out = fx->EdgeAnchor(edge);
 }
 
+// 0x12eabd (in 0x12e4d0, an aligned frame): this=EAX, wide pushed.
+static __declspec(noinline) void CallLinks(CPartFxEnd *fx, bool wide)
+{
+    fx->Func_12CEF0(wide);
+}
+
 // 0x128d40 GetBox: scale vectors in .data
 CVec4 g_boxScaleDefault = CVec4(_mm_set_ps(0, 0.5f, 2.0f, 0.2f));
 CVec4 g_boxScale6 = CVec4(_mm_set_ps(0, 0, 0.5f, 0));
@@ -159,6 +165,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
     CallPartPos(fx, part, out);
     CallAnchor((CPartFxEnd *)fx, n != 0, out);
     CallEdgeAnchor((CPartFxEnd *)fx, sel, out);
+    CallLinks((CPartFxEnd *)fx, n != 0);
     PosePart(fx, part);                     // 0x12926d: mov esi,3; call (edi = this)
     PosePart(fx, 0);
     g_sinkI += part;

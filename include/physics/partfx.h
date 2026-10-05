@@ -169,6 +169,9 @@ struct CPartFxEnd
     CVec4 PartAnchor(bool wide, unsigned char fromModel);
     // 0x12D460 (physics_002.cpp; edge=EAX, this=ESI, return slot on the stack, ret 4).
     CVec4 EdgeAnchor(int edge);
+    // ---- added by p333_phys ----
+    // 0x12CEF0 (this=EAX, wide on the stack, ret 4): re-aims the chain end's two link parts.
+    void Func_12CEF0(bool wide);
 };
 
 // ---- added by p215_phys ----

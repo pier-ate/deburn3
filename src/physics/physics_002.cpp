@@ -674,6 +674,46 @@ void CPartDyn::Func_12C5F0()
     }
 }
 
+// FUNCTION: 0x0012cef0 (NONMATCHING branch layout, loop shape, vector maths and calls match; differs: the game keeps n in EBX and loads m_pose/m_model (and the model-side ent.y in XMM2) before the second PartAnchor call in the first arm where we load after it and spill n; frame 0x74 vs ours 0x84 (first PartAnchor result is copied into pos in the game, slot +0x40); tried: ?: vs &&/|| arm test (|| form matches the branches), CVec4 pos = vs pos =, merged temporaries (a/e/u), ey local before the call)
+// Re-aims the two link parts of the chain end (index 1 or 4, then its pair): the part's row 0 is
+// pointed along the vector between the old anchor and the pose anchor (scaled by the stretch against
+// the model's own anchor), rows 1 and 2 are rebuilt orthogonal to it, then the part is re-posed.
+void CPartFxEnd::Func_12CEF0(bool wide)
+{
+    int n = wide ? 4 : 1;
+    CVec4 pos;
+    pos = PartAnchor(wide, 0);
+    for (int j = 0; j < 2; j++) {
+        CVec4 d;
+        float gap;
+        if ((wide && j == 0) || (!wide && j == 1)) {
+            d.v = _mm_sub_ps(m_pose->mats[0x1C + n].row[3].v, pos.v);
+            gap = PartAnchor(wide, 1).y - m_model->ent[n].b.y;
+        } else {
+            float ey = m_model->ent[n].b.y;
+            d.v = _mm_sub_ps(pos.v, m_pose->mats[0x1C + n].row[3].v);
+            gap = ey - PartAnchor(wide, 1).y;
+        }
+        d.y += gap;
+        d.x = 0.0f;
+        float len = d.Length();
+        if (Abs(len) <= 1.5258789e-05f)
+            return;
+        CVec4 e;
+        e.v = _mm_sub_ps(m_model->ent[n].b.v, PartAnchor(wide, 1).v);
+        float ratio = len / e.Length();
+        d.Normalise();
+        if (ratio > 0.2f)
+            m_pose->mats[0x1C + n].row[0] = d * ratio;
+        m_pose->mats[0x1C + n].row[1] = Vec4Cross(m_pose->mats[0x1C + n].row[2], m_pose->mats[0x1C + n].row[0]);
+        m_pose->mats[0x1C + n].row[1].Normalise();
+        m_pose->mats[0x1C + n].row[2] = Vec4Cross(m_pose->mats[0x1C + n].row[0], m_pose->mats[0x1C + n].row[1]);
+        m_pose->mats[0x1C + n].row[2].Normalise();
+        PosePart((CPartFx *)this, n);
+        n = g_partPairTable[n];
+    }
+}
+
 // FUNCTION: 0x0012d280 EdgeDots (NONMATCHING third register param c arrives on the stack in the harness build ([ebp+8], ret 0xc) where the game has EAX/ECX/EDX and ret 8; body otherwise as the game; tried: driver with runtime pointers, __fastcall decl, v2-first, raw _mm_sub_ps, len-vs-0 fix)
 void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *out, float *outNeg)
 {

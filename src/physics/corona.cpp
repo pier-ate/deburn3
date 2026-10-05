@@ -15,6 +15,7 @@
 #include "debug/entitymgr.h"
 #include "ai/airoad.h"
 #include "render/water.h"
+#include "render/trails.h"
 
 // 0x17E490 (EAX = return slot, EDX = placement): the third column of the placement's rotation,
 // from the quaternion scaled by sqrt(2).
@@ -186,6 +187,95 @@ void FxCrashUpdate(CCoronaFx *fx, SFxCrashCar *car)
     }
     FxUpdatePoints(fx, &s.pts, car);
     FxSoundSub(&g_soundMgr.m_pad47A0[256], car);        // 0x40FBB0 = g_soundMgr + 0x48A0
+}
+
+// The car and effects record as 0x17FFF0 reads them.
+struct SFxTrailBlock { char pad00[0x18]; float m_18; char pad1C[0xE80 - 0x1C]; float m_e80; char padE84[0xC]; float m_e90, m_e94, m_e98; };
+struct SFxTrailDef   { CMatrix m; SFxTrailBlock *block; };           // the car def: matrix at +0, block at +0x40
+struct SFxTrailDmg   { char pad00[0x49C]; float heat; };             // +0x49C
+struct SFxTrailRacer { char pad00[0x18FA]; char m_18fa; };           // +0x18FA
+struct SFxTrailSmokeCar
+{
+    char           pad00[0xB0];
+    CVec4          vel;                                              // +0xB0 (w = speed)
+    char           padC0[0x215 - 0xC0];
+    unsigned char  m_215;                                            // +0x215
+    char           pad216[0xCC0 - 0x216];
+    SFxTrailDef   *def;                                              // +0xCC0
+    SFxTrailDmg   *dmg;                                              // +0xCC4
+    char           padCC8[0x13F4 - 0xCC8];
+    SFxTrailRacer *racer;                                            // +0x13F4
+};
+extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
+struct SFxTrailFx
+{
+    char     pad00[0x64558];
+    CRandom  rng;                                                    // +0x64558
+    char     pad64560[0x64578 - 0x64560];
+    float    m_time;                                                 // +0x64578
+    float    m_dt;                                                   // +0x6457C
+};
+
+// FUNCTION: 0x0017fff0 FxSub17FFF0 (NONMATCHING branch/FP/RNG/call structure and constants match (p setup, operator*= x2, Float, AddPoint call set-up); differs: stack layout, the game's frame is 0xb4 with the height float h at [esp+0x3c] inside an otherwise unused 16-byte slot (n at 0x14, count at 0x18) and the TransformPoint result sharing the vel slot, ours is 0xa4 with h/n/count in the scalar area, and the game takes edi=block+0xe80 once for the e80/e90 reads; tried: reverse/forward p stores, p from locals, `float *q = &b->m_e80`, h as CVec4.w (frame size matches then but a 7th slot appears), declaration order, dead named CVec4 temp)
+// The crash smoke trail of a fast car: from the transformed trail anchor, a point per generator
+// round is added to the fx trail pool, drifting along the car's row 0 with a random velocity
+// that carries the car's own.
+void __stdcall FxSub17FFF0(CCoronaFx *fxArg, SFxCrashCarEx *carArg)
+{
+    SFxTrailFx *fx = (SFxTrailFx *)fxArg;
+    const SFxTrailSmokeCar *car = (const SFxTrailSmokeCar *)carArg;
+    if (car->m_215 != 1)
+        return;
+    if (car->racer->m_18fa)
+        return;
+    float speed = car->vel.w;
+    if (8.938889f > speed)
+        return;
+    float k;
+    if (62.572224f > speed)
+        k = (speed - 8.938889f) * 1.6780609f + 120.0f;
+    else
+        k = 210.0f;
+    float n = fx->m_dt * k;
+    CMatrix m;
+    CVec4 p;
+    m = car->def->m;
+    SFxTrailBlock *b = car->def->block;
+    float pz = b->m_e98 * 0.95f;
+    float py = b->m_e94;
+    float px = b->m_e90;
+    p.x = px;
+    p.y = py;
+    p.z = pz;
+    p = TransformPoint(m, p);
+    CVec4 d = m.row[0] * (b->m_e80 - b->m_e90);
+    p.v = _mm_add_ps(p.v, (d * 0.099999994f).v);
+    d *= 0.8f;
+    p.y -= car->def->block->m_18 * 0.5f;
+    float h = car->dmg->heat + m.row[3].y - p.y;
+    int count = (int)n;
+    CVec4 vel;
+    vel = car->vel;
+    if (count <= 0)
+        return;
+    d *= 1.0f / n;
+    float r = fx->rng.Float();
+    CVec4 v = d * r;
+    p += v;
+    do {
+        unsigned r1 = fx->rng.Int();
+        unsigned r2 = fx->rng.Int();
+        unsigned r3 = fx->rng.Int();
+        v.x = (float)r3 * g_breakerRandScale - 0.5f;
+        v.y = (float)r2 * g_breakerRandScale + 1.5f + speed * 0.025f;
+        v.z = (float)r1 * g_breakerRandScale - 0.5f;
+        unsigned r4 = fx->rng.Int();
+        float sc = (float)r4 * g_breakerRandScale * 0.19f + 0.8f;
+        v.v = _mm_add_ps(v.v, (vel * sc).v);
+        ((CTrail *)((char *)fx + 0x39DD0))->AddPoint(false, h, p, v, fx->m_time);
+        p.v = _mm_add_ps(p.v, d.v);
+        h = d.y + h;
+    } while (--count);
 }
 
 // FUNCTION: 0x001803c0 ?UpdateEffects@SFxCrashCarEx@@ (NONMATCHING two diffs: wheel-state compare base/index swapped (same as 0x180520), and the final `racer->m_16c4 < 0.1f` loads the value into XMM0 and the constant into XMM1 (comiss xmm1,xmm0) where we do movss xmm0,const; comiss xmm0,[mem]; rest matches; tried: inline_depth(0) (calls operator= out of line), temp-ref row copy, MulOut helper, 0.1f > x, float locals for value/constant)

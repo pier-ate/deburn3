@@ -1,0 +1,35 @@
+// Callees of FxSub17FFF0 (0x17FFF0): CRandom::Float (0x48760), CTrail::AddPoint (0x365D0, stand-in),
+// and the out-of-line header inlines TransformPoint (0x13CA0) / CVec4::operator+= (0x13BD0) from app_001.
+#include "physics/corona.h"
+#include "render/trails.h"
+#include "core/random.h"
+#include "common/conv.h"
+#include "common/align.h"
+#include "common/xmmparam.h"
+#pragma inline_depth(0)
+#include "../../src/app/app_001.cpp"
+#pragma inline_depth()
+
+static void (*volatile g_tpFp)();
+static volatile int g_tpSink;
+static volatile float g_tpSinkF;
+float g_breakerRandScale = (float)g_tpSink;   // 0x0054F46C: dynamic initialiser so it is not folded
+void *volatile harness_escape_fx17[] = {&g_breakerRandScale};
+
+// 0x48760: this=EAX, result on x87.
+float CRandom::Float()
+{
+    return (float)Int() * kRandScale;
+}
+
+// 0x365D0: this, pos, vel and time on the stack, big in AL, height in XMM5, ret 0x10.
+void CTrail::AddPoint(bool big, float height, const CVec4 &pos, const CVec4 &vel, float time)
+{
+    CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(vel); CONV_STACK(time);
+    g_tpSink = big;
+    g_tpSinkF = height;
+    XmmBusy5();
+    g_tpSinkF = height;
+    g_tpSink = (int)&pos + (int)&vel + (int)time;
+    g_tpFp();
+}
