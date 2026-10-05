@@ -113,7 +113,7 @@ int   g_netClock, g_frameCount, g_netEventArg;
 CNetEventSink *g_netEventSink;
 CFeObject g_feObject;
 CRaceClock g_raceClock;
-CEntityMgr g_entityMgr;
+STORAGE(CEntityMgr, g_entityMgr, 0x140000)   // StartRace reaches the slot arrays inside it
 extern "C" {
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
 int g_rwXbRenderStateNumDirty;
@@ -177,6 +177,9 @@ void CStateMachine::OnLeave(CState *, int arg) { g_sinkSm = arg + 1; }
 void CStateMachine::OnEnter(CState *, int arg) { g_sinkSm = arg + 2; }
 CPlayerFlow g_flowVtKeep;
 
+CTaskLink *volatile g_taskLink;
+typedef bool (CTaskLink::*PFN_StartRace)();
+PIN_METHOD(CTaskLink, StartRace, PFN_StartRace);
 extern "C" __declspec(dllexport) int HarnessEntry(CRaceObj *self, CRandomGen *rng, const UTF16 *src,
                                                    unsigned v)
 {
@@ -213,6 +216,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CRaceObj *self, CRandomGen *rn
     g_race.ShutdownRace();              // 0x1564FA: mov edi,0x4a71a0; call
     self->UpdateFrameFlags();           // 0x16A76: mov esi,ebp; call
     self->FrameService();               // 0x16C12: mov edi,ebp; call
+    g_taskLink->StartRace();            // 0x128c6: mov ecx,esi; call
     ConstructRaceObj(self);             // 0x257586: mov esi,0x4a71a0; call
     return r;
 }

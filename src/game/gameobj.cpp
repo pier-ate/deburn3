@@ -21,6 +21,12 @@
 #include "race/playerflow.h"
 #include "render/graphicsmgr.h"
 #include "gamemodes/modes007.h"
+#include <string.h>
+#include "game/eventrequest.h"
+#include "game/racers.h"
+#include "camera/cartables.h"
+#include "frontend/online/screens_C_vt_003ABECC.h"
+#include "world/worldenv.h"
 
 CRaceObj g_race;                        // 0x004A71A0, constructed by this TU's .CRT$XCU segment 0
 
@@ -517,6 +523,91 @@ void UpdateNumberSeparators()
     }
     g_thousandSep = thousand;
     g_decimalPoint = decimal;
+}
+
+// The car slots a race set-up fills, seen through the three object arrays that hold them: the two
+// racers (CRacer, 0x27E0 each, g_raceState.racerPool), team B's AI drivers (0x2470 each, 0x73F190)
+// and the opponents (0x1AB0 each, 0x74A7C0 = g_entityMgr+0x13BDC0). Each keeps the car id at
+// +0x1970, its category at +0x1980 and the colour's low byte at +0x69.
+struct SCarSlotView
+{
+    char  pad000[0x69];
+    char  flag;                         // +0x69
+    char  pad06A[0x1970 - 0x6A];
+    CgsID car;                          // +0x1970
+    char  pad1978[0x1980 - 0x1978];
+    int   category;                     // +0x1980
+};
+template <int SIZE> struct SCarSlot : SCarSlotView { char tail[SIZE - sizeof(SCarSlotView)]; };
+
+extern CWorldEnv g_worldEnv;            // 0x00734FC0 (the same address as g_vehicleModelSet)
+// 0x1AACB0 (mgr=EAX, numOpponents=ECX, numB=EDX, numA on the stack, ret 4): clears the entity
+// manager's slot lists and counts the race's cars (not decompiled yet).
+void __stdcall EntityMgr_StartRace(CEntityMgr *mgr, int numB, int numOpponents, int numA);
+
+// FindCarIndex (0x158A60) as the loops below expand it.
+static inline int FindCarIndexInline(CgsID id)
+{
+    for (int i = 0; i < NUM_CARS; i++) {
+        if (g_carIds[i] == id)
+            return i;
+    }
+    return -1;
+}
+
+// One car slot: the id, its vehicle category and the colour's low byte.
+static __forceinline void FillCarSlot(SCarSlotView *slot, const SCarId &car, const int &colour)
+{
+    slot->car = *(const CgsID *)&car;
+    int index = FindCarIndexInline(slot->car);
+    if (index == -1)
+        slot->category = 0;
+    else
+        slot->category = g_vehicleCategory[index];
+    slot->flag = (char)colour;
+}
+
+// FUNCTION: 0x00017450 ?StartRace@CTaskLink@@QAE_NXZ (NONMATCHING only the first loop's pointer increments swap (add edx,8 / add eax,0x27E0 order); loops 2 and 3 match; tried: racerPool cast, CRacer* local with per-element cast, &racerPool[0], colour by reference)
+// Start the race a task was set up for: copy the set-up's cars into the car slots, hand the track
+// and event to the world environment and entity manager, then start the mode and its owner.
+// (this is a CRaceSetup: the task classes derive from the set-up's layout.)
+bool CTaskLink::StartRace()
+{
+    if (reset) {
+        SRaceSetupData *data = ((CRaceSetup *)this)->Data();
+        EntityMgr_StartRace(&g_entityMgr, data->numB, data->numOpponents, data->numA);
+        SCarSlot<0x27E0> *racers = (SCarSlot<0x27E0> *)g_raceState.racerPool;
+        for (int i = 0; i < data->numA; i++)
+            FillCarSlot(&racers[i], data->cars[i], data->colours[i]);
+        SCarSlot<0x2470> *drivers = (SCarSlot<0x2470> *)g_raceState.aiDrivers;
+        for (int i = 0; i < data->numB; i++)
+            FillCarSlot(&drivers[i], data->cars[2 + i], data->colours[2 + i]);
+        SCarSlot<0x1AB0> *opponents = (SCarSlot<0x1AB0> *)((char *)&g_entityMgr + 0x13BDC0);
+        for (int i = 0; i < data->numOpponents; i++)
+            FillCarSlot(&opponents[i], data->cars[7 + i], data->colours[7 + i]);
+        if (data->track != 0) {
+            strncpy((char *)&g_worldEnv + 0x458, data->trackPath, 0x100);
+            g_worldEnv.m_589 = true;
+        }
+        CgsID event = data->event;
+        if (event != 0) {
+            *(CgsID *)((char *)&g_worldEnv + 0x558) = event;
+            g_worldEnv.m_58A = true;
+        }
+        EntityMgr_SetTrack(&g_entityMgr, data->track);
+        float *view = (float *)((char *)&g_graphicsManager + 0x68);
+        view[0] = 15.0f;
+        view[1] = 30.0f;
+        view[2] = 60.0f;
+        view[3] = 20.0f;
+        view[4] = 80.0f;
+        reset = false;
+    }
+    if (mode)
+        mode->V01();
+    if (owner)
+        owner->Slot1();
+    return true;
 }
 
 // ---- Tiny vtable slot bodies (p138_tiny, p142_tiny; owners in gamemodes/gamemode.h, gamemodes/modes007.h

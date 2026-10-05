@@ -58,20 +58,47 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int player)
     g_setups[0].m_0C = a + b;
     return &g_setups[0];
 }
-CRaceSetup *SetupMultiRace(CEventRequest *request)
-{
-    g_sink = request->m_mode;
-    g_fp();
-    return &g_setups[1];
-}
-CRaceSetup *SetupTeamRace(CEventRequest *request)
-{
-    g_sink = request->m_numCars;
-    g_fp();
-    return &g_setups[2];
-}
-
 CRaceObj g_race;
+
+// ---- SetupMultiRace (0x5F4A0) / SetupTeamRace (0x5F7B0).
+CRaceSetup *SetupMultiRace(CEventRequest *request);
+CRaceSetup *SetupTeamRace(CEventRequest *request);
+#include "camera/cartables.h"
+#include "frontend/online/screens_C_vt_003ABECC.h"
+#include "world/worldenv.h"
+const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
+const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 1 };
+int FindCarIndex(CgsID id)              // 0x158A60 (camera_005)
+{
+    for (int i = 0; i < NUM_CARS; i++) {
+        if (g_carIds[i] == id)
+            return i;
+    }
+    return -1;
+}
+CWorldEnv g_worldEnv;
+void CWorldEnv::Configure(int kind, int value, bool flag)   // 0x18BED0 (this=EAX, kind=ECX, value=EDX)
+{
+    m_580 = value;
+    m_58B = flag;
+    switch (kind) {                     // copy of src/world/pickups.cpp
+    case 0: m_kind = 1; return;
+    case 1: m_kind = 4; return;
+    case 2: m_kind = 3; return;
+    case 3: m_kind = 2; return;
+    case 4: m_kind = 5; return;
+    default: m_kind = 0; return;
+    }
+}
+#define RULES_STORAGE(name)     __declspec(align(16)) char name##Storage[0x80];     __pragma(comment(linker, "/ALTERNATENAME:?" #name "@@3VCGameMode@@A=?" #name "Storage@@3PADA"))
+RULES_STORAGE(g_multiRules0)
+RULES_STORAGE(g_multiRules1)
+RULES_STORAGE(g_multiRules2)
+RULES_STORAGE(g_multiRules3)
+RULES_STORAGE(g_teamRules0)
+RULES_STORAGE(g_teamRules1)
+RULES_STORAGE(g_teamRules2)
+RULES_STORAGE(g_teamRules3)
 
 // ---- SetupTeamCrash (0x5FB20) / SetupOnlineRace (0x5FD30).
 CRaceSetup g_crashSetup1P, g_crashSetup2P, g_onlineSetup;
@@ -126,6 +153,8 @@ SEventEntry *volatile g_found;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_eventRequest.Start();                 // 0x2816b: mov eax,0x463af0
+    g_sink = SetupMultiRace(&g_eventRequest)->m_id;
+    g_sink = SetupTeamRace(&g_eventRequest)->m_id;
     g_sink = SetupTeamCrash(&g_eventRequest)->m_id;
     g_sink = SetupOnlineRace(&g_eventRequest)->m_id;
     if (IsTeamEvent())                      // 0x66b4d

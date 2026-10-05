@@ -4,6 +4,7 @@
 #include "hud/hudwidget.h"
 #include "core/vec2.h"
 #include "core/conv.h"
+#include "core/vec4.h"
 
 // The text part of a sprite (CHudSprite +0x20, filled by SetPromptText; CHudSprite names those
 // bytes u/v/textScale). Placeholder names.
@@ -80,6 +81,64 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
     this->size = size;
     this->colour = *colour;
     draw = fn;
+}
+
+// 0x1C7710 (corners=EAX, colour=ECX, the rest on the stack): queue a textured polygon (hud/hudwidget.h's
+// HudDrawPoly; frontend/feicons.h declares the same function).
+void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
+                const CVec2 *uvs);
+extern CVec4 g_colourWhite;             // 0x003FFB40 (1, 1, 1, 1)
+
+// HAND-ASM: the same a + (b - a) * t as core/vec4.h's Lerp, but with the operands named directly in
+// the asm, which is how this function's copy comes out (no spill of the two addresses).
+static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
+{
+#if defined(_M_IX86)
+    CVec4 r;
+    __asm
+    {
+        mov     esi, a
+        mov     edi, b
+        movaps  xmm0, [edi]
+        subps   xmm0, [esi]
+        movss   xmm1, t
+        shufps  xmm1, xmm1, 0
+        mulps   xmm0, xmm1
+        addps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    return Lerp(a, b, t);
+#endif
+}
+
+// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@PBUCVec2@@1000HM@Z (NONMATCHING right shape, register params (dir=EAX, span=ECX) and frame size 0x94 vs 0xA4: the game keeps the loop Lerp result in its own slot [esp+0xA0] and the prologue/loop colours in different slots, and schedules the det loads differently; tried: LerpDirect hand-asm, driver caller with a CVec4, declaration order, unsigned do/while, named tint locals)
+// Draw a run of quads whose colour fades along an axis: each group of corners takes the colour
+// between `to` and `from` (both tinted by `base`, then faded towards white by `fade`) given by
+// where the quad's mid-point falls along the axis (dir, span; axisA=EAX, axisB=ECX, the rest on
+// the stack).
+void DrawFadeQuads(const CVec4 *base, const CVec2 *dir, const CVec2 *span, const CVec4 *from,
+                   const CVec4 *to, const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs,
+                   int count, float fade)
+{
+    float inv = 1.0f / (span->y * dir->x - span->x * dir->y);
+    CVec2 axis(inv * (0.0f - dir->y), dir->x * inv);
+    CVec4 colourFrom = LerpDirect(*from, g_colourWhite, fade) * *base;
+    CVec4 colourTo = LerpDirect(*to, g_colourWhite, fade) * *base;
+    if (count >= 4) {
+        const CVec2 *quad = corners;
+        unsigned n = (unsigned)(count + 2) / 3;
+        do {
+            CVec2 sum = quad[0] + quad[3];
+            CVec2 mid = sum * 0.5f;
+            float s = ClampF(mid.y * axis.y + mid.x * axis.x, 0.0f, 1.0f);
+            CVec4 colour = LerpDirect(colourFrom, colourTo, s);
+            Draw2DPoly(quad, &colour, origin, 4, uvs);
+            quad += 6;
+            uvs += 6;
+        } while (--n != 0);
+    }
 }
 
 #include "game/eventrequest.h"
