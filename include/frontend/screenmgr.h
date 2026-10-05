@@ -627,6 +627,7 @@ public:
     void Func_8D020();                  // 0x8D020 (this on the stack, ret 4; p13_fe, not decompiled)
     void ShowMenu(unsigned short count);    // 0x8D590 (this=EDI, count on the stack, ret 4; p13_fe)
     void ShowMenuTwo(unsigned short count); // 0x8D490 (this=EDI, count on the stack, ret 4): two bodies, columns 2
+    void ShowMenuThree(unsigned short count);   // 0x8D330 (this=EDI, count on the stack, ret 4): three bodies, columns 3; p213_fe
 private:
     char m_data[0x6c4];
 };
@@ -776,9 +777,16 @@ public:
     void Slot0();
     void Slot1();
     bool Activate();                    // 0x7ADF0 (this in EAX; W4A flow_006)
-private:
-    char m_data[0x80];
+    void BuildItems();                  // 0x7B320 (this ESI; p211_fe: not decompiled)
+    int             m_04;               // +0x04 the choice (see CUnlockMenuView): the list's cursor
+    int             m_08;               // +0x08
+    int             m_0C;               // +0x0C
+    int             m_10;               // +0x10 (-1 on activation)
+    CFeListPos      m_list;             // +0x14
+    CMenuItem       m_menu[9];          // +0x18
+    unsigned short *m_texts[9];         // +0x60 (64 UTF-16 units each, from g_feTextHeap)
 };
+typedef char CheckSize_C_vt_003ABFBC[sizeof(C_vt_003ABFBC) == 0x84 ? 1 : -1];
 
 // size <= 0x48
 class C_vt_003ABFC4 : public CScreenItemI14

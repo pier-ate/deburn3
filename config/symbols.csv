@@ -4149,3 +4149,6 @@ address,name,kind,convention,confidence,source,notes
 0x0010F8D0,Func_10F8D0,func,stdcall,medium,p204_veh,two-body collision impulse: ECX=a EAX=b + 6 stack (ret 0x18) returns j in XMM0
 0x00111850,RetireFinishedSlots,func,custom,medium,p204_veh,this=ESI entity table; retires dirty slots (type 4/6/7 cleanup + UnlinkSlot + move last slot down)
 0x004A3830,g_vecZero4A3830,data,,medium,p204_veh,zero CVec4 assigned to car m_E0 by 0x106D00 (not the same as g_zeroVec4 0x4A4240)
+0x000617D0,Func_617D0,function,custom(block=ESI),medium,p213_fe,CLoadScreenBlock result layout (ranked/other outcome); caller 0x620D8
+0x000C0080,RegisterVehicleValues,function,stdcall(widget slot),medium,p213_fe,binds Mass (Kg) and Max Speed In Boost of a showroom slot to the ValueDB; caller 0xC046D
+0x0008D330,C_vt_003ABF1C::ShowMenuThree,function,custom(this=EDI count on stack),medium,p213_fe,three-column options menu; caller 0x8CD37 (Start)

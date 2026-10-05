@@ -91,7 +91,9 @@ struct CLoadScreenBlock
     unsigned char m_71;                 // +0x71
     unsigned char m_72;                 // +0x72 (p192_fe)
     unsigned char m_73;                 // +0x73
-    char pad74[0xC4 - 0x74];
+    unsigned char m_74;                 // +0x74 (p213_fe)
+    unsigned char m_75;                 // +0x75
+    char pad76[0xC4 - 0x76];
     int  m_C4;                          // +0xC4
     char padC8[0xD0 - 0xC8];
     bool m_D0;                          // +0xD0
@@ -122,6 +124,7 @@ typedef char CheckOff_LS_6C[offsetof(CLoadScreenBlock, m_6C) == 0x6C ? 1 : -1];
 void Func_60EE0(CLoadScreenBlock *block);                           // 0x60EE0 (block=EAX)
 void *FindLoadScreenRacerInfo();
 void Func_61420(CLoadScreenBlock *block);                           // 0x61420 (block=EAX)
+void Func_617D0(CLoadScreenBlock *block);                           // 0x617D0 (block=ESI; p213_fe)
 void Func_610D0(CLoadScreenBlock *block);                           // 0x610D0 (block=ESI; p192_fe)
 void Func_60DC0(CLoadScreenBlock *block);                           // 0x60DC0 (block=ESI; p177_fe)
 void Func_61CF0(bool flag, CLoadScreenBlock *block);               // 0x61CF0 (flag=AL, block=ECX; p177_fe)

@@ -16,6 +16,8 @@
 #include "frontend/feicons.h"
 #include "core/valuedb.h"
 #include "audio/sfxplayer.h"
+#include "cg1/cgsid.h"
+#include <stdio.h>
 
 // FUNCTION: 0x000bfae0 ?AtanDeg@@YAMM@Z
 HEADER_INLINE(float AtanDeg(float t))
@@ -93,6 +95,41 @@ void C_vt_003AB4E8::SetSlotFlag(int v)
 {
     if (m_slotB > -1)
         g_feShowCars[m_slotB].flag = v;
+}
+
+// The inlined CValueRegistry::RegisterFloat (0x1AEE20) with a zero range.
+static __forceinline void RegisterPhysFloat(CValueRegistry *r, const char *name, const char *group,
+                                            float *var, const char *cfg)
+{
+    CValueEntry *e = r->Register(name, group, cfg, 0);
+    e->var   = var;
+    e->type  = VALUE_FLOAT;
+    e->count = 0;
+    e->min   = 0.0f;
+    e->max   = 0.0f;
+    r->Apply(e);
+    if (r->IsFileEnabled(cfg) == true) {
+        r->Notify(e);
+    } else {
+        e->type = VALUE_FREE;
+        r->m_count--;
+    }
+}
+
+// FUNCTION: 0x000c0080 (NONMATCHING orig computes each &widget->m_phys[slot][n] into EBP before the Register call and keeps slot in ESI, reloading widget/slot from the stack for block 2; ours sinks the lea and keeps slot in EBP; stand-in conventions/registers otherwise agree; tried: helper with expression arg, named float* locals, hand-inlined bodies, volatile widget)
+void __stdcall RegisterVehicleValues(C_vt_003AB4E8 *widget, int slot)
+{
+    char name[16];
+    char cfg[0x100];
+    CgsIDToString(*(CgsID *)((char *)&g_feShowCars[slot] + 0x1970), name);
+    char *p = name + 11;
+    while (*p == ' ' && p >= name)
+        *p-- = 0;
+    sprintf(cfg, "../Export/ValueDB/VehiclePhysics/%s.cfg", name);
+    CValueRegistry *r = &g_valueDB->m_registry;
+    RegisterPhysFloat(r, "Mass (Kg)", "Physics/Vehicle", &widget->m_phys[slot][0], cfg);
+    r = &g_valueDB->m_registry;
+    RegisterPhysFloat(r, "Max Speed In Boost", "Physics/Race Car/Misc", &widget->m_phys[slot][1], cfg);
 }
 
 // FUNCTION: 0x000c01e0

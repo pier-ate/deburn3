@@ -83,4 +83,8 @@ public:
 
 typedef char CheckSize_C_vt_003AB4E8[sizeof(C_vt_003AB4E8) == 0x100 ? 1 : -1];
 
+// 0xC0080 (this and slot on the stack, ret 8): binds the slot's mass and boost speed to the value
+// registry under the car's VehiclePhysics cfg (p213_fe).
+void __stdcall RegisterVehicleValues(C_vt_003AB4E8 *widget, int slot);
+
 #endif

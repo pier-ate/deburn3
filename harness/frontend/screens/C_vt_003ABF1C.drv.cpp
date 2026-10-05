@@ -69,6 +69,7 @@ C_vt_003ABF1C g_screen;
 
 static __declspec(noinline) void CallerA(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenu(count); g_sk[12] = g_sk[13]; }
 static __declspec(noinline) void CallerD(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenuTwo(count); g_sk[12] = g_sk[13]; }
+static __declspec(noinline) void CallerE(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenuThree(count); g_sk[12] = g_sk[13]; }
 static __declspec(noinline) void CallerB(CScreen *s) { ALIGNED_FRAME(); s->Slot0(); g_sk[14] = g_sk[15]; }
 static __declspec(noinline) void CallerC(CScreen *s) { ALIGNED_FRAME(); s->Slot0(); g_sk[13] = g_sk[14]; }
 
@@ -81,5 +82,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
     s->Slot1();
     CallerA(count);
     CallerD(count);
+    CallerE(count);
     g_screen.ShowMenu(count);
 }

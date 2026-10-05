@@ -101,6 +101,11 @@ public:
     char pad000[0x6BC];
     struct CPackedTexture *m_tex[8];                     // +0x6BC packed copy of each slot's car texture (p177_fe)
     int   m_colour[8];                                   // +0x6DC colour index, wrapped to the texture's surface count
+    struct CPackedTable *m_table;                        // +0x6FC the loaded LoadScrn.bin image (p213_fe)
+    void *m_image;                                       // +0x700 its first texture
+    class IFile *m_file;                                 // +0x704 the open file while a load runs
+    signed char m_numEntries;                            // +0x708
+    signed char m_cur;                                   // +0x709 the entry being loaded (-1 none)
     bool Set(int index, SCarId car, int colour);         // 0x62DE0 (all on the stack, ret 0x14)
     bool Func_62EE0();                                   // 0x62EE0 (this=EDI; p19_fe, placeholder name; loadscreen.cpp)
 };

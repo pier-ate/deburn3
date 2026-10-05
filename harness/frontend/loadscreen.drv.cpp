@@ -147,8 +147,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     Call63590();
     g_out[0] += FindCarOfClass(&g_frontEndRequest, g_hudPlainMode, a, b);
     g_carSlots.Set(a, g_carId, b);
+    g_out[1] += g_carSlots.Func_62EE0();
     Func_60DC0(&g_lsBlock);
     Func_610D0(&g_lsBlock);
+    Func_617D0(&g_lsBlock);
     Func_61420(&g_lsBlock);
     Func_61CF0(a != 0, &g_lsBlock);
 }

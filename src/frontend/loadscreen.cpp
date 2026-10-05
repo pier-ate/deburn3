@@ -25,6 +25,11 @@
 #include "cg1/cgsid.h"
 #include "fx/fxtypes.h"
 #include "cg1/packedtexture.h"
+#include "cg1/hddfile.h"
+#include "core/loadqueue.h"                // g_fileDevice
+#include "cg1/spheretree.h"               // CPackedTable
+#include "app/feloadtask.h"               // FixupTextureTable
+#include "frontend/randomunlock.h"         // g_feRandom
 #include <string.h>
 #include <float.h>
 
@@ -228,6 +233,83 @@ void *FindLoadScreenRacerInfo()
         }
     }
     return found + 0x1984;
+}
+
+// FUNCTION: 0x000617d0
+// Sets up the result screen layout for the other ranked outcome (block = ESI): the heading by the
+// lobby state (g_73B8A8), and in a ranked result (m_D0) the texts and mode by the player's rank;
+// otherwise by whether the race value beats the track record.
+void Func_617D0(CLoadScreenBlock *block)
+{
+    block->m_1C = 2;
+    block->m_20 = 9;
+    block->m_14 = 0x9B3;
+    block->m_73 = 0;
+    block->m_74 = 0;
+    block->m_75 = 0;
+    int first;
+    switch (g_73B8A8) {
+    case 4:
+    case 5:
+        first = 0x330;
+        break;
+    case 1:
+        first = 0x323;
+        break;
+    default:
+        first = 0x331;
+        break;
+    }
+    int heading;
+    int caption;
+    if (block->m_D0) {
+        switch (*(int *)((char *)&g_raceState.racerPool[0] + 0x1744)) {
+        case 0:
+            heading = 0x334;
+            caption = 0x317;
+            block->m_0C = 3;
+            block->m_C4 = 2;
+            break;
+        case 1:
+            heading = 0x333;
+            caption = 0x316;
+            block->m_0C = 2;
+            block->m_C4 = 1;
+            break;
+        case 2:
+            heading = 0x332;
+            caption = 0x315;
+            block->m_0C = 1;
+            block->m_C4 = 0;
+            break;
+        default:
+            heading = 0x335;
+            caption = 0x318;
+            block->m_0C = 4;
+            break;
+        }
+    } else {
+        int best = 0x7FFFFFFF;
+        CgsID track = *(CgsID *)&g_raceState.f0c;
+        char *record = (char *)&g_progress + FindTrackIndex(track) * 0x230;
+        if (record)
+            best = *(int *)(record + 0x114);
+        if (*(int *)((char *)&g_raceState.racerPool[0] + 0x1738) > best) {
+            heading = 0x337;
+            caption = 0x339;
+            block->m_0C = 1;
+        } else {
+            heading = 0x338;
+            caption = 0x33A;
+            block->m_0C = 4;
+        }
+    }
+    if (first < 0xF90)
+        block->m_00 = g_textBank->strings[first];
+    if (heading < 0xF90)
+        block->m_04 = g_textBank->strings[heading];
+    if (caption < 0xF90)
+        block->m_08 = g_textBank->strings[caption];
 }
 
 // FUNCTION: 0x000610d0
@@ -822,6 +904,59 @@ void Func_61BF0(CFrontEndRequest *request)
         c[0x35C + i] = 1;
         w[0x368 / 4 + i] = 1;
     }
+}
+
+// One entry of the LoadScrn.bin directory at the start of the slots block (16 bytes each).
+struct SLoadScrnEntry
+{
+    int m_00, m_04;
+    int m_size;                         // +0x08 bytes to read
+    int m_offset;                       // +0x0C file offset (before the 0x800 header)
+};
+
+// FUNCTION: 0x00062ee0
+// Steps the background load of the next LoadScrn.bin image (this = EDI): open, seek to a random
+// entry, read it, then fix up the table. Returns true once the image is ready.
+bool CCarSlots::Func_62EE0()
+{
+    SLoadScrnEntry *entries = (SLoadScrnEntry *)this;
+    if (m_file) {
+        switch (m_file->Poll()) {
+        case 0:
+        case 2:
+            return false;
+        }
+    }
+    switch (*(int *)((char *)this + 0x6B8)) {
+    case 0:
+        m_file = g_fileDevice->OpenFile("Data\LoadScrn.bin", 0x11);
+        if (m_file)
+            *(int *)((char *)this + 0x6B8) = 1;
+        return false;
+    case 1:
+        if (m_cur == -1)
+            m_cur = g_feRandom.Int() % m_numEntries;
+        m_cur++;
+        if (m_cur == m_numEntries)
+            m_cur = 0;
+        m_file->Seek((__int64)(entries[m_cur].m_offset + 0x800), 0);
+        *(int *)((char *)this + 0x6B8) = 2;
+        return false;
+    case 2:
+        m_file->Read(m_table, entries[m_cur].m_size);
+        *(int *)((char *)this + 0x6B8) = 3;
+        return false;
+    case 3: {
+        m_file->Close();
+        CPackedTable *table = m_table;
+        m_file = 0;
+        FixupTextureTable(table);
+        m_image = table->m_entries[0].m_data;
+        *(int *)((char *)this + 0x6B8) = 0;
+        return true;
+    }
+    }
+    return false;
 }
 
 // FUNCTION: 0x00062de0
