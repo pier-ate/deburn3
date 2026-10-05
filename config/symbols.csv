@@ -3809,3 +3809,8 @@ address,name,kind,convention,confidence,source,notes
 0x0047A020,g_audio47A020,data,,medium,p155_aud,float volume used by 0x137950 for non-player racers
 0x003EC410,g_audio3EC410,data,,medium,p155_aud,float 0.8 track loop volume
 0x0039CBE0,kFadeSoundId,data,,medium,p155_aud,CgsID 0x5950A10FDA1B4380 bank sound id used by 0x150480
+0x001BA310,CLobbyClient::RegisterAccount,func,this=esi account=edi,likely,p158_cg1,'accc'/'acct' sign-up request (NAME/PASS/MAIL/PMAIL/BORN/GEND/FROM/LANG/DEFPER/SPAM/ALTS)
+0x001BC480,CLobbyClient::CreateGame,func,this=ecx params=stack ret 4,likely,p158_cg1,lobby vtable slot 43; 'gset' with ROOM/MAXSIZE/MINSIZE/PARAMS
+0x0020BCD0,RwSoundGetGain,func,cdecl,guess,p158_cg1,leaf fld [handle+0x54] (float in ST0)
+0x0020BD30,RwSoundSetPosition,func,cdecl,guess,p158_cg1,restores playback position (handle; pos)
+0x0020BDB0,RwSoundGetPosition,func,cdecl,guess,p158_cg1,leaf mov eax [handle+0xA8]

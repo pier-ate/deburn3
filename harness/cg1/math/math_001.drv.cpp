@@ -2,6 +2,7 @@
 #include "cg1/math_001.h"
 #include "cg1/spheretree.h"
 #include "score/scoregate.h"
+#include "world/trafficaxle.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"
@@ -69,6 +70,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 9: g_sink = ClipPolyToPlanes(out, tri, 3, planes, &out[1]); break;
     case 10: g_sink = SphereInFrustum(&tri[0], (const CFrustumPlanes *)planes); break;
     case 11: g_sink = SegmentHitsSphere((const CMoveSegment *)tri, &out[0]); break;
+    case 12: g_sink = SphereTest((SSphereNode *)&tri[0], &out[0], (SSphereHit *)&out[1]); break;
+    case 13: g_sink = IntersectSegmentTriangle(&tri[0], &tri[3], &tri[4], &tri[5], &out[0].x, &out[1].x, &out[2].x); break;
     case 6: g_sink = SphereTouchesBox(aabb, &tri[0]); break;
     }
 }

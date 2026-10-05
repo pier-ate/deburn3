@@ -146,6 +146,34 @@ typedef bool (*LobbyGameListCb)(const char *name, int id, int a, int b, int c, i
 
 typedef LobbyPlayerListCb PlayerListCb;   // slot 17 reports one entry with the same callback as ListPlayers
 
+// The new-account form (0x1BA310, 'accc'); every text field is a C string.
+struct SLobbyAccount
+{
+    const char *m_name;                 // +0x00 NAME
+    const char *m_password;             // +0x04 PASS
+    const char *m_mail;                 // +0x08 MAIL
+    const char *m_parentMail;           // +0x0C PMAIL (optional)
+    const char *m_born;                 // +0x10 BORN
+    const char *m_gender;               // +0x14 GEND
+    const char *m_from;                 // +0x18 FROM
+    const char *m_lang;                 // +0x1C LANG
+    bool        m_spamA;                // +0x20
+    bool        m_spamB;                // +0x21
+};
+
+// The game CLobbyClient::CreateGame (slot 43, 0x1BC480) hosts.
+struct SLobbyCreateParams
+{
+    const char *m_name;                 // +0x00
+    const char *m_password;             // +0x04
+    int         m_maxSize;              // +0x08
+    int         m_params[8];            // +0x0C "PARAMS"
+    LobbyListenerT m_playersCb;         // +0x2C
+    int         m_playersArg;           // +0x30
+    LobbyListenerT m_leaveCb;           // +0x34
+    int         m_leaveArg;             // +0x38
+};
+
 class CLobbyClient
 {
 public:
@@ -183,7 +211,8 @@ public:
     virtual void Vfn37(); virtual void Vfn38(); virtual void Vfn39();
     virtual void *GetRoom(int index);   // slot 40, 0x1BC380 (+0x274, 16 bytes each)
     virtual bool IsGameOwner();         // slot 41 (+0xA4), 0x1BC7D0: m_game->m_owner == m_userName
-    virtual void Vfn42(); virtual void Vfn43(); virtual void Vfn44(); virtual void Vfn45();
+    virtual void Vfn42(); virtual int  CreateGame(const struct SLobbyCreateParams *params);   // slot 43, 0x1BC480 (ret 4, p158_cg1)
+    virtual void Vfn44(); virtual void Vfn45();
     virtual void Vfn46(); virtual void Vfn47(); virtual void Vfn48();
     virtual bool SetBuddyCallback(int a, int b);    // slot 49, 0x1BC8C0
     virtual void Vfn50();
@@ -201,6 +230,7 @@ public:
     // W4C: lobby vtable slot 12 (0x1BAD70, this=ECX, request on the stack, ret 4), called directly
     // by the password screen (frontend/online/onlinefe.h has SLobbyRequest).
     int  Join(const struct SLobbyRequest *request);
+    void RegisterAccount(const struct SLobbyAccount *account);   // 0x1BA310 (this=ESI, account=EDI; p158_cg1): 'accc' request
     int  GetFreeSlots();                // 0x1BCA00 (this=EAX): 0 unless connected to a game
     // 0x1BC900 (this=ECX, ret 8; lobby vtable slot 50 called directly): sends the game's state record
     // (r1-frontend: added; placeholder name and argument meanings).

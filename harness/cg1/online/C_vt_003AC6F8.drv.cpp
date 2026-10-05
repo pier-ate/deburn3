@@ -177,7 +177,7 @@ int LobbyTranslateError(int code) { return g_errBase >> code; }
 #define LOBBY_V(n) void CLobbyClient::Vfn##n() { g_lib(100 + 1##n - 100); }
 LOBBY_V(01) LOBBY_V(02) LOBBY_V(04) LOBBY_V(07) LOBBY_V(08) LOBBY_V(10) LOBBY_V(11)
 LOBBY_V(12) LOBBY_V(13) LOBBY_V(14) LOBBY_V(18) LOBBY_V(19)
-LOBBY_V(28) LOBBY_V(37) LOBBY_V(38) LOBBY_V(39) LOBBY_V(42) LOBBY_V(43) LOBBY_V(44) LOBBY_V(45)
+LOBBY_V(28) LOBBY_V(37) LOBBY_V(38) LOBBY_V(39) LOBBY_V(42) LOBBY_V(44) LOBBY_V(45)
 LOBBY_V(46) LOBBY_V(47) LOBBY_V(48) LOBBY_V(50)
 
 // 0x1B9C80 (this=ESI, bool in AL): the login-state poll, not decompiled yet.
@@ -211,6 +211,27 @@ static bool BuddyCb(int, const char *, int, int, bool, void *) { g_lib(60); retu
 static bool GameCb(const char *, int, int, int, int, int, int, int, int, int, int, int, int, int, void *) { g_lib(62); return g_libSink != 0; }
 static void NewsHook(int, const char *, int) {}
 static void PlayerCb(const char *, int, bool, int, int, int, const char *, bool, void *) { g_lib(61); }
+
+#include "frontend/online/onlinefe.h"
+typedef int (CLobbyClient::*PFN_JoinX)(const SLobbyRequest *);
+PIN_METHOD(CLobbyClient, Join, PFN_JoinX);
+static __declspec(noinline) int JoinCaller(CLobbyClient *c, int *size, int a, int b)
+{
+    SLobbyRequest req;
+    memset(&req, 0, sizeof req);
+    req.slot = a; req.a = b;
+    int r = c->Join(&req);
+    SLobbyAccount acct;
+    memset(&acct, 0, sizeof acct);
+    acct.m_name = (const char *)size;
+    acct.m_spamA = a != 0;
+    g_lobbyClient.RegisterAccount(&acct);
+    SLobbyCreateParams cp;
+    memset(&cp, 0, sizeof cp);
+    cp.m_maxSize = b;
+    r += g_lobbyClient.CreateGame(&cp);
+    return r;
+}
 
 extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, char **text, int *size, int a, int b)
 {
@@ -290,5 +311,6 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     g_lobbyClient.Login(buf, buf + 1, 0);
     r += g_lobbyClient.StartListGames(a, b, buf[2] != 0, (void *)NewsHook, r);
     r += g_lobbyClient.ListGames((void *)NewsHook, c);
+    r += JoinCaller(c, size, a, b);
     return r;
 }

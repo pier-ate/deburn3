@@ -9,6 +9,7 @@
 #include "cg1/netconn.h"
 #include "cg1/netclock.h"
 #include "core/maths.h"
+#include "frontend/online/onlinefe.h"    // SLobbyRequest (Join)
 
 // Fields of CLobbyClient that include/cg1/lobbyclient.h still hides in its padding (r1_cg1).
 #define LOBBY_AT(obj, T, off) (*(T *)((char *)(obj) + (off)))
@@ -1419,7 +1420,7 @@ int CLobbyClient::UpdateState()
 }
 
 // FUNCTION: 0x001ba230
-// Reply to the 'accc' request: on 'dupl' the OPTS field lists the five room names.
+// Reply to the 'acct' request: on 'dupl' the OPTS field lists the five room names.
 void LobbyOptsCallback(LobbyApiRefT *lobby, int event, void *user)
 {
     const SLobbyEvent *ev = (const SLobbyEvent *)event;
@@ -1617,4 +1618,120 @@ void CLobbyClient::Func_1BC900(const void *record, int mode)
         LobbyApiSend(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
     }
     GetRequestStatus();
+}
+
+// FUNCTION: 0x001bad70 (NONMATCHING only the schedule of the g_lobbyRecord load around the callback stores differs; tried: lobby/record locals at five positions)
+// Joins (request->slot >= 0) or creates (slot < 0) a game: the 'gset'/'gjoi' request.
+int CLobbyClient::Join(const SLobbyRequest *request)
+{
+    int values[3];
+    char text[0x24];
+    memset(values, 0, sizeof values);
+    values[0] = request->a;
+    values[1] = request->b;
+    values[2] = request->c;
+    LobbyFormatInts3(values, text);
+    char *record = g_lobbyRecord;
+    m_busy = true;
+    m_aborted = false;
+    m_failed = false;
+    m_resultReady = false;
+    m_resultCount = 0;
+    *record = 0;
+    if (request->slot < 0) {
+        TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_gameName);
+        TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "USERPARAMS", text);
+        LobbyApiSend(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
+    } else {
+        TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", request->name);
+        TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PASS", request->password);
+        TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "USERPARAMS", text);
+        strcpy(m_gameName, request->name);
+        strcpy(m_gameName + 0x20, request->password);
+        m_userId = request->slot;
+        LB_PLAYERSCB(this) = (LobbyHookT)request->callbackA;
+        LB_PLAYERSARG(this) = (int)request->userA;
+        char *rec = g_lobbyRecord;
+        LB_LEAVECB(this) = (LobbyHookT)request->callbackB;
+        LobbyApiRefT *lobby = m_lobby;
+        LB_LEAVEARG(this) = (int)request->userB;
+        LB_25(this) = false;
+        LB_2C(this) = 0;
+        m_game = 0;
+        LobbyApiSend(lobby, 'gjoi', rec, LobbyJoinCallback, this);
+    }
+    for (int i = 0; i < 8; i++)
+        LOBBY_AT(this, char, 0x40 + i * 0x24) = 0;
+    LOBBY_AT(this, int, 0x3c) = -1;
+    LB_INGAME(this) = false;
+    return GetRequestStatus();
+}
+
+// FUNCTION: 0x001ba310 (NONMATCHING the original loads m_lobby into ECX before the send's pushes, ours after g_lobbyRecord; tried: lobby/rec locals in both orders, self alias, comma-expression arg)
+// Creates an account: the 'acct' request carrying the sign-up form.
+void CLobbyClient::RegisterAccount(const SLobbyAccount *account)
+{
+    char spam[3];
+    char *record = g_lobbyRecord;
+    *record = 0;
+    TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", account->m_name);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PASS", account->m_password);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "MAIL", account->m_mail);
+    if (account->m_parentMail)
+        TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PMAIL", account->m_parentMail);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "BORN", account->m_born);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "GEND", account->m_gender);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "FROM", account->m_from);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "LANG", account->m_lang);
+    if (strlen(account->m_name) <= 15)
+        TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "DEFPER", 1);
+    spam[0] = account->m_spamA ? 'Y' : 'N';
+    spam[1] = account->m_spamB ? 'Y' : 'N';
+    spam[2] = 0;
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "SPAM", spam);
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "ALTS", 5);
+    LobbyApiRefT *lobby = m_lobby;
+    char *rec = g_lobbyRecord;
+    m_busy = true;
+    m_aborted = false;
+    m_failed = false;
+    m_resultReady = false;
+    m_resultCount = 0;
+    LobbyApiSend(lobby, 'acct', rec, LobbyOptsCallback, this);
+    GetRequestStatus();
+}
+
+// FUNCTION: 0x001bc480 (NONMATCHING only the schedule of the g_lobbyRecord/m_lobby loads around the last callback stores differs; tried: lobby/record locals at four positions)
+// Slot 43: hosts a new game ('gset' with ROOM/MAXSIZE/MINSIZE/PARAMS).
+int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
+{
+    int values[9];
+    char text[0x84];
+    memset(values, 0, sizeof values);
+    for (int i = 0; i < 8; i++)
+        values[i] = params->m_params[i];
+    LobbyFormatInts9(values, text);
+    char *record = g_lobbyRecord;
+    *record = 0;
+    TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", params->m_name);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PASS", params->m_password);
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "ROOM", *(int *)m_room);
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "MAXSIZE", params->m_maxSize);
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "MINSIZE", 2);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PARAMS", text);
+    strcpy(m_gameName, params->m_name);
+    strcpy(m_gameName + 0x20, params->m_password);
+    LB_PLAYERSCB(this) = params->m_playersCb;
+    LB_PLAYERSARG(this) = params->m_playersArg;
+    char *rec = g_lobbyRecord;
+    LB_LEAVECB(this) = params->m_leaveCb;
+    LobbyApiRefT *lobby = m_lobby;
+    LB_LEAVEARG(this) = params->m_leaveArg;
+    m_busy = true;
+    m_aborted = false;
+    m_failed = false;
+    m_resultReady = false;
+    m_resultCount = 0;
+    LobbyApiSend(lobby, LOBBYCMD_GAMESET, rec, LobbyCallback, this);
+    return GetRequestStatus();
 }

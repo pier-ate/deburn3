@@ -418,6 +418,70 @@ void CListenerSet::Release()
 
 // Pause state machine of a pool slot: state 0 idle/playing, 1 pausing, 2 paused, 3 resuming
 // (the byte after it counts the fade phase).
+// FUNCTION: 0x001cb2d0
+// Per-tick state machine of a one-shot channel's fade: state 1 fades out over five ticks (then
+// remembers the playback position and stops the handles), state 3 fades back in.
+void PoolStreamUpdate(CPoolStream *stream)
+{
+    CPlayerChannel *c = (CPlayerChannel *)stream;
+    switch (c->state) {
+    case 3:
+        if (!(c->flags & 8)) {
+            c->state = 0;
+            return;
+        }
+        if (c->m2f == 0) {
+            RwSoundStopHandle(c->handleA, 1);
+            RwSoundSetPosition(c->handleA, c->m08);
+            if (c->handleB) {
+                RwSoundStopHandle(c->handleB, 1);
+                RwSoundSetPosition(c->handleB, c->m08);
+            }
+        }
+        if ((unsigned char)c->m2f < 5 && ((CSoundHandle *)c)->IsActive()) {
+            float g = RwSoundGetGain(c->handleA);
+            float fade = (float)(unsigned char)c->m2f * 0.2f;
+            float v = fade * g;
+            RwDspSetValueF((int)c->handleA, v);
+            if (c->handleB)
+                RwDspSetValueF((int)c->handleB, v);
+            c->m2f++;
+            return;
+        }
+        c->state = 0;
+        c->m2f = 0;
+        return;
+    case 1:
+        if ((unsigned char)c->m2f < 5) {
+            if (RwSoundHandleBusy(c->handleA)) {
+                float g = RwSoundGetGain(c->handleA);
+                float v = (1.0f - (float)(unsigned char)c->m2f * 0.2f) * g;
+                RwDspSetValueF((int)c->handleA, v);
+                if (c->handleB)
+                    RwDspSetValueF((int)c->handleB, v);
+                c->m2f++;
+                return;
+            }
+            c->m2f = 0;
+            RwSoundStopHandle(c->handleA, 0);
+            if (c->handleB)
+                RwSoundStopHandle(c->handleB, 0);
+            unsigned char f = c->flags & ~8;
+            c->state = 2;
+            c->flags = f;
+            return;
+        }
+        c->flags |= 8;
+        c->m08 = RwSoundGetPosition(c->handleA);
+        RwSoundStopHandle(c->handleA, 0);
+        if (c->handleB)
+            RwSoundStopHandle(c->handleB, 0);
+        c->state = 2;
+        c->m2f = 0;
+        return;
+    }
+}
+
 // FUNCTION: 0x001cb250
 void PoolStreamSetPaused(CPoolStream *stream, bool paused)
 {

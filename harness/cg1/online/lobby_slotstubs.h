@@ -30,7 +30,7 @@ bool  CLobbyClient::SetBuddyCallback(int a, int b) { g_lobbySlotSink = a - b; re
 void *CLobbyClient::GetRoomInfo() { return m_room; }
 bool  CLobbyClient::IsConnected() { return m_connected; }
 void  CLobbyClient::Vfn42() { g_lobbySlotSink = 42; }
-void  CLobbyClient::Vfn43() { g_lobbySlotSink = 43; }
+int   CLobbyClient::CreateGame(const SLobbyCreateParams *p) { g_lobbySlotSink = p->m_maxSize; return 43; }
 void  CLobbyClient::Vfn44() { g_lobbySlotSink = 44; }
 void  CLobbyClient::Vfn45() { g_lobbySlotSink = 45; }
 void  CLobbyClient::Vfn46() { g_lobbySlotSink = 46; }

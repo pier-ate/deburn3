@@ -4,7 +4,9 @@
 #include "cg1/spheretree.h"
 #include "vehicle/collisionhull.h"
 #include "core/conv.h"
+#include "core/maths.h"
 #include "score/scoregate.h"          // CMoveSegment, SegmentHitsSphere
+#include "world/trafficaxle.h"        // IntersectSegmentTriangle
 
 // FUNCTION: 0x001b02b0
 // Turns the header's stored offsets into pointers.
@@ -150,6 +152,54 @@ int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum)
         return 0;
     if (d.x > negR || d.y > negR || d.z > negR || d.w > negR)
         return 1;
+    return result;
+}
+
+// HAND-ASM: the three-operand sibling of core/maths.h's MaxF (one asm block, `maxss` twice), as the
+// original's SphereTest expands it.
+static __forceinline float MaxF3(float a, float b, float c)
+{
+#if defined(_M_IX86)
+    float r;
+    __asm movss xmm0, a
+    __asm maxss xmm0, b
+    __asm maxss xmm0, c
+    __asm movss r, xmm0
+    return r;
+#else
+    float m = a > b ? a : b;
+    return m > c ? m : c;
+#endif
+}
+
+// FUNCTION: 0x001b0820 (NONMATCHING only `mov eax,1` is sunk after the penetration store (the original sets it at the head of the crossing block); the rest matches incl. the 3-operand max asm; tried: result=1 / one local / return 1 / if-else shapes)
+// Classifies a node's bounding sphere against six frustum planes (query[0..1] as xyz.w planes, then
+// the other four as the transposed rows nx, ny, nz, d): 0 = outside, 1 = crossing, 2 = inside.
+// For a crossing sphere out->c.x receives the penetration (radius - the largest signed distance).
+// node=EAX, query=ESI, out on the stack.
+int SphereTest(SSphereNode *node, const CVec4 *query, SSphereHit *out)
+{
+    CVec4 c;
+    c.v = node->m_sphere.v;
+    float r = node->m_sphere.w;
+    float nr = 0.0f - r;
+    int result = 2;
+    for (int i = 0; i < 2; i++) {
+        float d = c.Dot(query[i]) - query[i].w;
+        if (d > r)
+            return 0;
+        if (d > nr)
+            result = 1;
+    }
+    c = Vec4Sub(Vec4Add(Vec4Add(query[2] * c.x, query[3] * c.y), query[4] * c.z), query[5]);
+    if (c.x > r || c.y > r || c.z > r || c.w > r)
+        return 0;
+    if (!(c.x > nr || c.y > nr || c.z > nr || c.w > nr))
+        return result;
+    result = 1;
+    float zw = MaxF(c.z, c.w);
+    float m = MaxF3(c.x, c.y, zw);
+    out->c.x = r - m;
     return result;
 }
 
@@ -359,6 +409,58 @@ int SphereClassify(const CVec4 &outer, const CVec4 &inner)
         return 1;
     return 2;
 }
+
+// The game calls the out-of-line CVec4::Dot (0x13C60) for the last product only; the other three
+// dot products are expanded inline, so they are written out here under inline_depth(0).
+#pragma inline_depth(0)
+#define SEG_DOT(a, b, out)                                                                      {                                                                                               __m128 sq = _mm_mul_ps(a, b);                                                               __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);                                                 __m128 len = _mm_add_ss(sq, yzwx);                                                          __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);                                             len = _mm_add_ss(len, zwxy);                                                                _mm_store_ss(&(out), len);                                                              }
+#define SEG_CROSS(r, a, b)                                                                      {                                                                                               __m128 a1 = _mm_shuffle_ps(a, a, 0xC9);                                                     __m128 b1 = _mm_shuffle_ps(b, b, 0xD2);                                                     __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);                                                   __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);                                                   (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));                               }
+
+// FUNCTION: 0x001b2230 (NONMATCHING xmm/GPR numbering and operand load order differ (original loads v0, v2, seg0, seg1, v1 and keeps the 1e-8 constant in XMM3; ours gets the constant in XMM1 and det in XMM6), t is inv*st in the original; instruction forms match; tried: __m128 locals loaded in the original order, lo/hi order, eps local, split compares)
+// Moller-Trumbore: the segment seg[0]..seg[1] against the triangle v0 v1 v2; *t, *u, *v are the
+// fractions along the segment and the barycentric coordinates. seg=EAX, v0=ECX, the rest on the stack.
+bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
+                              float *t, float *u, float *v)
+{
+    __m128 a0 = v0->v;
+    __m128 a2 = v2->v;
+    __m128 s0 = seg[0].v;
+    __m128 s1 = seg[1].v;
+    __m128 a1 = v1->v;
+    CVec4 e2;
+    e2.v = _mm_sub_ps(a2, a0);
+    CVec4 d;
+    d.v = _mm_sub_ps(s1, s0);
+    __m128 p;
+    SEG_CROSS(p, d.v, e2.v);
+    __m128 e1 = _mm_sub_ps(a1, a0);
+    float det;
+    SEG_DOT(e1, p, det);
+    if (1e-8f >= det)
+        return false;
+    float lo = det * -1e-5f;
+    float hi = det * 1.00001f;
+    __m128 s = _mm_sub_ps(s0, a0);
+    float su;
+    SEG_DOT(s, p, su);
+    if (lo >= su || su > hi)
+        return false;
+    CVec4 q;
+    SEG_CROSS(q.v, s, e1);
+    float sv;
+    SEG_DOT(d.v, q.v, sv);
+    if (lo >= sv || sv + su > hi)
+        return false;
+    float st = e2.Dot(q);
+    if (lo >= st || st > hi)
+        return false;
+    float inv = 1.0f / det;
+    *t = inv * st;
+    *u = su * inv;
+    *v = sv * inv;
+    return true;
+}
+#pragma inline_depth()
 
 #pragma inline_depth(0)                 // the game calls CVec4::Normalise (0x11640) out of line here
 // FUNCTION: 0x001b2a90

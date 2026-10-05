@@ -33,6 +33,13 @@ extern "C" void RwStreamQuery(int h, SRwStreamQuery *q) { g_esc = q; g_sink = h;
 extern "C" void RwStreamGetVoice(int h, SRwVoiceQuery *q) { g_esc = q; g_sink = h; g_fp(); q->voice = g_sink; }
 PIN_FUNC(RwStreamQuery); PIN_FUNC(RwStreamGetVoice);
 PIN_FUNC(RwSoundStop); PIN_FUNC(RwSoundSetCallback); PIN_FUNC(RwSoundStopHandle);
+static volatile float g_gainVal;
+extern "C" {
+float RwSoundGetGain(void *h) { g_esc = h; return g_gainVal; }     // 0x20BCD0: leaf, keeps ECX/EDX
+void RwSoundSetPosition(void *h, int p) { g_esc = h; g_sink = p; g_fp(); g_sink = 5; }
+int RwSoundGetPosition(void *h) { g_esc = h; return g_sink; }      // 0x20BDB0: leaf, keeps ECX/EDX
+}
+PIN_FUNC(RwSoundGetGain); PIN_FUNC(RwSoundSetPosition); PIN_FUNC(RwSoundGetPosition);
 PIN_FUNC(RwSoundDetachHandle); PIN_FUNC(RwSoundHandleBusy); PIN_FUNC(AudioSetListenerMode);
 
 void CAudioListener::Slot0() { g_sink = 1; }
@@ -61,7 +68,6 @@ extern "C" int Rw1FA7D0(int a, int b) { g_cs3 = a; g_cs3 = b; g_fp(); return g_c
 PIN_FUNC(RwStreamSetVoiceLevel); PIN_FUNC(RwStreamSetVolume); PIN_FUNC(RwStreamRequest); PIN_FUNC(Rw20C280); PIN_FUNC(Rw1FA7D0);
 // 0x1CCED0 / 0x1CB2D0: obj=ESI (used twice after the call, never written).
 void PoolVoiceUpdate(CPoolVoice *v) { g_cs1 = v->m_flags; g_fp(); g_cs1 = v->m_flags; g_cs1 = v->m_pad00[1]; }
-void PoolStreamUpdate(CPoolStream *s) { g_cs2 = s->m_pad[3]; g_fp(); g_cs2 = s->m_pad[2]; g_cs2 = s->m_pad[5]; }
 // 0x1CC130: p4=EAX, name=ESI, three stack args (cdecl).
 void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4)
 {

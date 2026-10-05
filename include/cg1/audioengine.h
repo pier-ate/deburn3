@@ -10,6 +10,9 @@
 extern "C" void RwSoundStopHandle(void *handle, int flags);      // 0x0020BCE0
 extern "C" void RwSoundDetachHandle(void *handle, int flags);    // 0x0020BEB0
 extern "C" int  RwSoundHandleBusy(void *handle);                 // 0x0020BD20
+extern "C" float RwSoundGetGain(void *handle);                   // 0x0020BCD0 (leaf: fld [handle+0x54]; p158_cg1, placeholder name)
+extern "C" void RwSoundSetPosition(void *handle, int pos);       // 0x0020BD30 (p158_cg1, placeholder name)
+extern "C" int  RwSoundGetPosition(void *handle);                // 0x0020BDB0 (leaf: [handle+0xA8]; p158_cg1, placeholder name)
 extern "C" void AudioSetListenerMode(int mode);                  // 0x001F7800
 
 // Linked list of voices at +0x18 of the voice pool (CSoundMgr+0x2DC4).
