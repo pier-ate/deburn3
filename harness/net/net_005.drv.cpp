@@ -1,12 +1,43 @@
 // Harness driver for src/net/net_005.cpp (shaped like render_010's driver).
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include "net/fesprites.h"
+#include "cg1/twod.h"
+#include "frontend/C_vt_003AB5D8.h"
+#include "core/conv.h"
+#include "common/pin.h"
+#include "common/align.h"
 
 CVec4 g_feWhite;
 float g_barHeight;
 static volatile int g_sink;
 void DrawFePanel(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + (int)ctx; }
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr - (int)ctx; }
-void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr ^ (int)ctx; }
+
+// 2D library stand-ins (other TU).
+C2DTexture  *g_2dTexture;
+unsigned int g_2dBatchCount;
+C2DTexture  *g_2dBoundTexture;
+CVec2 g_2dCorners[508];
+struct CTexture *g_feArrowTexture;
+float g_feBarUV[12];
+static void (*volatile g_clob)();
+static volatile int g_poly[6];
+void Flush2D() { g_clob(); g_2dBatchCount = 0; }
+void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;
+void *volatile g_escBar[] = { g_2dCorners, g_feBarUV, &g_feArrowTexture, &g_2dTexture };
+// 0x1C7960: pts=EAX, four stack arguments, caller-pop.
+void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs, const CVec4 *colours)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs); CONV_STACK(colours);
+    ALIGN_NEED();
+    g_poly[0] = (int)pts;
+    g_clob();
+    g_poly[1] = (int)origin;
+    g_poly[2] = count;
+    g_poly[3] = (int)uvs;
+    g_poly[4] = (int)colours;
+}
+void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_poly[5] = (int)spr + (int)ctx; }   // 0xFB900 stand-in (body disabled in src)
 
 CFeSpriteSetup g_spr[2];
 CVec4 g_colour;
@@ -16,4 +47,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(float x, float y, float t)
     g_spr[0].SetupBar(&anchor, &pivot, t, x - t, &g_colour, x + 1.0f);
     CVec2 pivot2(0.5f, t), anchor2(x, 0.5f);
     g_spr[1].SetupBar(&anchor2, &pivot2, y, t, &g_colour, y * 2.0f);
+}
+extern "C" __declspec(dllexport) void HarnessEntry2(void *ctx)
+{
+    ALIGN_TAKE(g_alignTaken = (void *)&DrawFeBar);
+    g_spr[0].draw(&g_spr[0], ctx);
 }

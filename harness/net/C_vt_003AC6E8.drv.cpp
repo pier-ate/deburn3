@@ -108,20 +108,7 @@ float ClampedDot(const CVec4 &a, const CVec4 &b);
 float AngleBetween(const CVec4 *a, const CVec4 *b);
 void MatrixAxisAngle(CVec4 *axis, float *angle, CVec4 *pos, CMatrix *m);
 
-// 0xFF830 (not decompiled): stand-in, hidden result slot + three args + angle pointer on the stack, cdecl.
-CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut)
-{
-    CMatrix r;
-    r.row[0].v = a.row[0].v;
-    r.row[1].v = b.row[1].v;
-    r.row[2].v = a.row[2].v;
-    r.row[3].v = b.row[3].v;
-    g_escape = angleOut;
-    g_sink = (int)t;
-    g_fp();
-    return r;
-}
-PIN_FUNC(MatrixSlerp);
+// MatrixSlerp (0xFF830) is now defined in src (p269_net).
 void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
 
 // 0x103660 callees (not decompiled)
@@ -177,12 +164,7 @@ struct CPoseMatrixFull : CMatrix
 char g_sessionStorage197[0x1c8];
 CSnapSession *g_session = (CSnapSession *)g_sessionStorage197;
 void *volatile g_escSession[] = { &g_session };
-void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
-{
-    CONV_STACK(p); CONV_STACK(tail);
-    g_escape = p; g_escape = tail;
-    g_fp();
-}
+// DealWithShuntsAndSlams (0x102810) is now defined in src (p269_net).
 
 
 // no direct callers: address-taken

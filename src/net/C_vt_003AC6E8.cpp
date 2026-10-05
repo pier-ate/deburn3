@@ -23,6 +23,11 @@
 #include "vehicle/entitytable.h"
 #include "vehicle/crashprops.h"
 #include "hud/racestate.h"
+#include "audio/sfxplayer.h"
+#include "gamemodes/modec.h"
+#include "gamemodes/modes007.h"
+#include "score/scoreprogress.h"
+#include "debug/entitymgr.h"
 
 // 0x005A3760: the lobby clock base (the front end's g_fe_5A375A+0x6 in onlinefe.h; a dword here).
 extern int g_netClockBase;
@@ -361,7 +366,7 @@ struct SPeerRec
 {
     char           pad0[0x08];
     int            m_08;            // +0x08
-    int            m_0c;            // +0x0C
+    int            m_0C;            // +0x0C
     char           pad10[0x3c - 0x10];
     int            m_3c;            // +0x3C
     char           pad40[0x68 - 0x40];
@@ -386,7 +391,7 @@ struct SPeerMsg
     unsigned char  m_a0, m_a1, m_a2;    // +0x01
     int            m_04;            // +0x04
     int            m_08;            // +0x08
-    int            m_0c;            // +0x0C
+    int            m_0C;            // +0x0C
     int            m_10;            // +0x10
     int            m_14;            // +0x14
     int            m_18;            // +0x18
@@ -407,8 +412,8 @@ void PackPeer(SPeerMsg *m, const SPeerRec *r)
     m->m_a1 = r->m_a1;
     m->m_a2 = r->m_a2;
     m->m_04 = r->m_08;
-    m->m_08 = r->m_0c;
-    m->m_0c = r->m_3c;
+    m->m_08 = r->m_0C;
+    m->m_0C = r->m_3c;
     m->m_10 = r->m_68;
     m->m_1c = r->m_88;
     m->m_18 = r->m_84;
@@ -426,8 +431,8 @@ void UnpackPeer(const SPeerMsg *m, SPeerRec *r)
     r->m_a0 = m->m_a0;
     r->m_a1 = m->m_a1;
     r->m_a2 = m->m_a2;
-    r->m_0c = m->m_08;
-    r->m_3c = m->m_0c;
+    r->m_0C = m->m_08;
+    r->m_3c = m->m_0C;
     r->m_68 = m->m_10;
     r->m_88 = m->m_1c;
     r->m_84 = m->m_18;
@@ -823,8 +828,8 @@ float AngleBetween(const CVec4 *a, const CVec4 *b)
     return (PI / 2 - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;
 }
 
-// 0x000FF830 (not decompiled): spherical blend of two matrices by t (angle optionally returned);
-// result by value (hidden slot first on the stack), cdecl.
+// Spherical blend of two matrices by t (angle optionally returned); result by value (hidden slot
+// first on the stack), cdecl. Defined below (0xFF830).
 CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut);
 
 void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
@@ -1076,12 +1081,20 @@ struct SPoseTail
     int           m_00;
     int           m_04;             // scaled by 1/255 into the race record's m_16c4
     unsigned char m_08;             // flag bits (1, 2)
-    char          pad09[0x10 - 0x09];
+    char          pad09[3];
+    unsigned char m_0C;             // stored to the player's +0x4D9D (scripted car id)
+    char          pad0d[3];
     int           m_10;
     unsigned char m_14;
     unsigned char m_15, m_16;
-    char          pad17[0x30 - 0x17];
+    unsigned char m_17, m_18, m_19, m_1a;   // DealWithShuntsAndSlams event flags
+    char          pad1b[0x24 - 0x1b];
+    unsigned char m_24;             // which side of the contact the local racer is
+    char          pad25[3];
+    int           m_28;             // racer index of the other party
+    int           m_2c;             // event kind (0..4)
 };
+typedef char CheckSize_SPoseTail[sizeof(SPoseTail) == 0x30 ? 1 : -1];
 
 // 0x00103FB0 (this=EAX matrix, msg=EDI, five stack args, ret 0x14) and 0x00102810 (stdcall, ret 8): not decompiled.
 struct CPoseMatrixFull : CMatrix
@@ -1519,7 +1532,7 @@ struct SPoseTailFull
     int           m_00;
     int           m_04;             // +0x04
     int           m_08;             // +0x08
-    unsigned char m_0c;             // +0x0C
+    unsigned char m_0C;             // +0x0C
     char          pad0d[3];
     int           m_10;             // +0x10
     unsigned char m_14, m_15, m_16, m_17, m_18, m_19, m_1a;     // +0x14
@@ -1559,7 +1572,7 @@ bool CPoseMatrixFull::UnpackFull(const SCarPoseMsg *msgArg, CVec4 *a, CVec4 *b, 
         *(SByte3 *)in = *(const SByte3 *)msg->in;
         tail->m_04 = msg->m_13;
         tail->m_08 = msg->m_2e;
-        tail->m_0c = msg->m_2f;
+        tail->m_0C = msg->m_2f;
         tail->m_14 = 0;
         tail->m_15 = 0;
         tail->m_16 = 0;
@@ -2049,3 +2062,209 @@ void CNetPlayer::Func_101790(SRingEntry *e)
         }
     }
 }
+
+// ---- 0x102810 ----
+// Views of the objects DealWithShuntsAndSlams calls through vtables (only the slots it uses).
+class CNetVObj
+{
+public:
+    virtual void S00(); virtual void S01();
+    virtual void S02(int a, int b);
+    virtual void S03(); virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
+    virtual void S08(int a);
+};
+class CNetVMode
+{
+public:
+    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
+    virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
+    virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
+    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
+    virtual int  S16();
+};
+// The sub-object at (local racer + 0x13F4)->+0x11F4 (a hit/shunt timer block).
+struct SShuntBlock
+{
+    char          pad00[0x10];
+    unsigned char m_10, m_11;
+    char          pad12[0x130 - 0x12];
+    int           m_130;
+    int           m_134;
+    float         m_138;
+    char          pad13c[0x148 - 0x13c];
+    CRacer       *m_148;
+};
+struct SLocalSlotView { char pad[0x13F4]; char *m_13f4; };
+
+bool Func_198E60(CRacer *victim, CRaceProgress *p);     // 0x198E60 (score.cpp)
+
+
+// FUNCTION: 0x00102810 (NONMATCHING two diffs, rest identical incl. p=EBX tail=EBP: the game tests the race byte twice (`test al,al; je; test al,al; je`, an inlined `if (f)` helper) where CSE leaves one; its first mode->S16() reaches g_session via EAX (`mov eax,[g_session]; mov ecx,[eax+0x1b8]`) where mine uses ECX; tried: nested ifs, __forceinline helper with/without a bool param, per-case racer hoist)
+// Applies the shunt/slam tail of a received car message: cools down a pending contact, restarts the
+// local slot's contact timer and the effects, then registers the event the tail names (0..4)
+// against the racer it names.
+void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
+{
+    int &cooldown = *(int *)((char *)p + 0x4da4);
+    if (cooldown > 0) {
+        cooldown--;
+    } else {
+        if (tail->m_17) {
+            (*(CNetVObj **)((char *)p + 0x6f4))->S08(0);
+            cooldown = 5;
+        }
+        if (tail->m_18) {
+            CLocalSlot *a = g_localCountA > 0 ? &g_localSlotA : 0;
+            int idx = g_raceState.racerPool[0].progress.slot;
+            Func_10DCA0(g_64ACE8, (CSlotCar *)a, idx, 0, 0);
+            ((CNetVObj *)a)->S02(idx, 0);
+            ((CNetVObj *)a)->S08(1);
+            *(float *)((char *)a + 0x3a74) = g_worldTime;
+            cooldown = 5;
+        }
+        if (tail->m_19) {
+            CLocalSlot *a = g_localCountA > 0 ? &g_localSlotA : 0;
+            SShuntBlock *r = (SShuntBlock *)(((SLocalSlotView *)a)->m_13f4 + 0x11f4);
+            if (!g_race.IsShowingReplay() && r->m_130 > 0xd0) {
+                if ((*(CNetVMode **)((char *)g_session + 0x1b8))->S16())
+                    r->m_134 = Max(0, r->m_134);
+            } else {
+                r->m_11 = 1;
+                (*(CNetVMode **)((char *)g_session + 0x1b8))->S16();
+                r->m_130 = 0xd0;
+                r->m_134 = Max(0, r->m_134);
+                r->m_138 = r->m_148->progress.time;
+                r->m_10 = 1;
+            }
+            g_sfx.Play(g_sfx.m_channelA, 0xB929D77B9C000000ui64, 1.0f, 1.0f, false, 0.0f);
+        }
+    }
+    *(unsigned char *)((char *)p + 0x4d9d) = tail->m_0C;
+    if (tail->m_1a) {
+        CNetVObj *race = *(CNetVObj **)((char *)p + 0x6f0);
+        if (*((unsigned char *)race + 0x19a8)) {
+            if (*((unsigned char *)race + 0x19a8)) {
+                *((unsigned char *)race + 0x19a8) = 0;
+                race->S08(0);
+            }
+        }
+    }
+    switch (tail->m_2c) {
+    case 4: {
+        CRacer *other = g_raceState.racers[tail->m_28];
+        if (tail->m_24) ((CRacer *)p->m_race)->progress.LinkRacer(other);
+        else other->progress.LinkRacer((CRacer *)p->m_race);
+        break;
+    }
+    case 3: {
+        CRacer *other = g_raceState.racers[tail->m_28];
+        if (tail->m_24) RegisterNetworkTradingPaint(true, other, &((CRacer *)p->m_race)->progress, 0);
+        else RegisterNetworkTradingPaint(true, (CRacer *)p->m_race, &other->progress, 0);
+        break;
+    }
+    case 2: {
+        CRacer *other = g_raceState.racers[tail->m_28];
+        if (tail->m_24) RegisterNetworkSlam(true, other, (int)&((CRacer *)p->m_race)->progress, 0);
+        else RegisterNetworkSlam(true, (CRacer *)p->m_race, (int)&other->progress, 0);
+        break;
+    }
+    case 1: {
+        CRacer *other = g_raceState.racers[tail->m_28];
+        if (tail->m_24) RegisterNetworkSlam(false, other, (int)&((CRacer *)p->m_race)->progress, 0);
+        else RegisterNetworkSlam(false, (CRacer *)p->m_race, (int)&other->progress, 0);
+        break;
+    }
+    case 0: {
+        CRacer *other = g_raceState.racers[tail->m_28];
+        if (tail->m_24) Func_198E60(other, &((CRacer *)p->m_race)->progress);
+        else Func_198E60((CRacer *)p->m_race, &other->progress);
+        break;
+    }
+    }
+}
+
+// ---- 0xFF830 ----
+// The game calls CVec4::operator*=, Normalise, CMatrix::operator* and Rotation out of line here.
+#pragma inline_depth(0)
+// FUNCTION: 0x000ff830 MatrixSlerp (NONMATCHING instruction sequence agrees (both paths, calls and constants) but the stack slots differ: the game has m at +0x10, r at +0x50, pos +0x90, axis +0xC0, the operator* temporary at +0xD0, a0 at +0x110; mine puts the temporary lowest (m +0x50, rel +0x10); also AngleBetween's b arrives in EDX (our 0xFF160 is itself NONMATCHING) where the game uses ECX; tried: Vec4Sub vs _mm_sub_ps, a_i copies, m reused as the difference matrix, local declaration orders, m = m*b (calls operator=), forceinline assign helper)
+// Blends matrix a towards b by t in [0, 1]: t <= 0 gives a, t >= 1 gives b; otherwise the relative
+// rotation (normalised a * b, as axis and angle in degrees) is scaled by t and applied to a, with
+// the translation interpolated linearly (a nearly-equal pair is interpolated row-wise and
+// renormalised instead). *angleOut receives the remaining angle in degrees.
+CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut)
+{
+    if (t <= 0.0f) {
+        if (angleOut)
+            *angleOut = AngleBetween(&a.row[2], &b.row[2]);
+        return a;
+    }
+    if (t >= 1.0f) {
+        if (angleOut)
+            *angleOut = 0.0f;
+        return b;
+    }
+    CVec4 axis;
+    CVec4 pos;
+    CMatrix r;
+    CMatrix m;
+    float angle;
+    m.row[0].v = a.row[0].v;
+    m.row[1].v = a.row[1].v;
+    m.row[2].v = a.row[2].v;
+    m.row[3].v = a.row[3].v;
+    NormaliseLook(&m);
+    CMatrix rel = m * b;
+    m.row[0].v = rel.row[0].v;
+    m.row[1].v = rel.row[1].v;
+    m.row[2].v = rel.row[2].v;
+    m.row[3].v = rel.row[3].v;
+    MatrixAxisAngle(&axis, &angle, &pos, &m);
+    if (angle < 2.0f) {
+        CVec4 a0, a1, a2, a3;
+        a0.v = a.row[0].v;
+        m.row[0].v = _mm_sub_ps(b.row[0].v, a0.v);
+        a1.v = a.row[1].v;
+        m.row[1].v = _mm_sub_ps(b.row[1].v, a1.v);
+        a2.v = a.row[2].v;
+        m.row[2].v = _mm_sub_ps(b.row[2].v, a2.v);
+        a3.v = a.row[3].v;
+        m.row[3].v = _mm_sub_ps(b.row[3].v, a3.v);
+        m.row[0] *= t;
+        m.row[1] *= t;
+        m.row[2] *= t;
+        m.row[3] *= t;
+        r.row[0].v = _mm_add_ps(a0.v, m.row[0].v);
+        r.row[1].v = _mm_add_ps(a1.v, m.row[1].v);
+        r.row[2].v = _mm_add_ps(a2.v, m.row[2].v);
+        r.row[3].v = _mm_add_ps(a3.v, m.row[3].v);
+        r.row[0].Normalise();
+        r.row[1].Normalise();
+        r.row[2].Normalise();
+    } else {
+        CVec4 b3;
+        b3.v = b.row[3].v;
+        CVec4 a3;
+        a3.v = a.row[3].v;
+        CMatrix m2;
+        m2.row[0].v = a.row[0].v;
+        m2.row[1].v = a.row[1].v;
+        m2.row[2].v = a.row[2].v;
+        m2.row[3].v = a3.v;
+        m2.row[3].x = 0.0f;
+        m2.row[3].y = 0.0f;
+        m2.row[3].z = 0.0f;
+        CMatrix rot;
+        rot = CMatrix::Rotation(axis, angle * t);
+        CMatrix prod = m2 * rot;
+        r.row[0].v = prod.row[0].v;
+        r.row[1].v = prod.row[1].v;
+        r.row[2].v = prod.row[2].v;
+        r.row[3].v = _mm_sub_ps(b3.v, a3.v);
+        r.row[3] *= t;
+        r.row[3].v = _mm_add_ps(r.row[3].v, a3.v);
+    }
+    if (angleOut)
+        *angleOut = angle - angle * t;
+    return r;
+}
+#pragma inline_depth()

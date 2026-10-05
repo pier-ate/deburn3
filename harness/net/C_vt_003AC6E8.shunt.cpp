@@ -1,0 +1,75 @@
+// Stand-ins for the callees of DealWithShuntsAndSlams (0x102810, p269_net) and globals it reads.
+#include "common/pin.h"
+#include "core/conv.h"
+#include "net/netsession_min.h"
+#include "game/racers.h"
+#include "audio/sfxplayer.h"
+#include "gamemodes/modec.h"
+#include "gamemodes/modes007.h"
+#include "score/scoreprogress.h"
+#include "debug/entitymgr.h"
+
+static void (*volatile g_fpS)();
+static volatile int g_sS, g_sS2;
+const void *volatile g_escS;
+
+CLocalSlot g_localSlotA;
+int g_localCountA;
+float g_worldTime;
+CSfxPlayer g_sfx;
+void *volatile harness_escape_shunt[] = { &g_localSlotA, &g_sfx, &g_localCountA };
+
+// 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
+void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
+{
+    CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
+    g_fpS();
+    g_sS = zeroA;
+    g_sS2 = zeroB;
+    g_fpS();
+    g_sS2 += zeroA;
+    g_sS += zeroB;
+}
+// 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
+void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+{
+    CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
+    g_escS = (void *)channel;
+    g_fpS();
+    g_escS = (void *)((int)id + (int)volume + (int)pitch + loop + *(int *)&fade);
+}
+// 0x197720: this=ECX, other=EAX, caller-pops.
+void CRaceProgress::LinkRacer(struct CRacer *other)
+{
+    g_sS = (int)other;
+    g_sS <<= (int)this;
+    g_fpS();
+}
+// 0x197680 / 0x1976D0: flag=AL, racer=EDX, two stack arguments, ret 8.
+void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, int arg, CRaceProgress *other)
+{
+    CONV_STACK(arg); CONV_STACK(other);
+    g_sS = flag;
+    g_escS = racer;
+    g_fpS();
+    g_sS2 = arg + (int)other;
+}
+void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgress *other, int arg)
+{
+    CONV_STACK(other); CONV_STACK(arg);
+    g_sS = flag;
+    g_escS = racer;
+    g_fpS();
+    g_sS2 = arg + (int)other;
+}
+// 0x198E60: victim=EDI, p=ESI.
+bool Func_198E60(CRacer *victim, CRaceProgress *p)
+{
+    g_fpS();
+    g_sS = (int)victim;
+    g_fpS();
+    g_sS2 = (int)p;
+    g_sS += (int)victim;
+    g_sS2 += (int)p;
+    return g_sS != 0;
+}

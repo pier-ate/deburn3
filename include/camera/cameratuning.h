@@ -3,7 +3,9 @@
 #ifndef CAMERA_CAMERATUNING_H
 #define CAMERA_CAMERATUNING_H
 
+#include <stddef.h>
 #include "core/matrix.h"
+#include "camera/C_vt_003A93D0.h"       // CCamOut
 
 // A camera parameter block (a cut / countdown shot parameter set).
 struct CShotParams
@@ -27,13 +29,28 @@ public:
     virtual void V01();                         // 0x15E040
     virtual bool Prepare(CShotParams *p);       // slot 2, 0x15DC60
     virtual void V03();                         // 0x249B0
-    virtual void V04();                         // 0x15DCB0
+    virtual void V04(CCamOut *out, float dt);   // 0x15DCB0 (callee-pop 8; dt unused)
 
-    char m_pad04[0x28 - 0x04];
+    char m_pad04[4];
+    unsigned char m_08;                         // +0x08 index into the two per-mode point tables
+    char m_pad09[3];
+    const CVec4 *m_0c;                          // +0x0C the shot's target points (pos, pos + 0x10)
+    char m_pad10[0x28 - 0x10];
     int  m_racer;                               // +0x28
     int  m_slot;                                // +0x2C
     int  m_carId;                               // +0x30
 };
+typedef char CheckOff_C_vt_003A975C_0c[offsetof(C_vt_003A975C, m_0c) == 0x0C ? 1 : -1];
+typedef char CheckOff_C_vt_003A975C_racer[offsetof(C_vt_003A975C, m_racer) == 0x28 ? 1 : -1];
+// A racer seen through g_raceState.racers[]: the boost factor the in-car shot's fov follows.
+struct CShotRacer
+{
+    char  pad00[0x11AC];
+    float m_boost;                              // +0x11AC
+};
+// 0x15DCB0's two point tables: per mode index, three points (stride 0x30).
+extern CVec4 g_camEyePts[][3];                  // 0x00413D00
+extern CVec4 g_camAimPts[][3];                  // 0x00413F40
 
 // Spline key (0x30 bytes): position, tangent, segment time.
 struct CKey
@@ -110,7 +127,18 @@ CVec4 RecipExtent(const CVec4 *ab);                                // 0x162350 (
 void SubjectEye(CShotSubject *s, CVec4 *out);                       // 0x162D70 (not decompiled; s in EAX, out on the stack)
 
 bool Place(CCamPath *p, int a, float s, int b);                     // 0x162A30
-bool PlaceAt(CCamPath *p, const CVec4 *pos, int a, int b);          // 0x162A90 (not decompiled)
+// The camera lens/projection parameters PlaceAt reads (the shot's view object).
+struct CCamLens
+{
+    char  pad00[0x6C];
+    float m_6c;                 // +0x6C field of view (degrees)
+    float m_70;                 // +0x70
+    float m_74;                 // +0x74
+    char  pad78[0x84 - 0x78];
+    float m_84;                 // +0x84 distance
+};
+typedef char CheckSize_CCamLens_84[offsetof(CCamLens, m_84) == 0x84 ? 1 : -1];
+bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream);   // 0x162A90 (p=EAX, pos=ECX)
 
 // 0x1633F0 helper types.
 struct CKeyCtx;
@@ -139,6 +167,7 @@ CReplaySlot *AcquireSlot(unsigned __int64 id);                                //
 void         ReleaseSlot(unsigned __int64 id);                                // 0x160710
 void         BuildSlotPath(CReplaySlot *s);            // 0x160790 (s=EAX)
 void         InitSlot(CReplaySlot *s);                 // 0x160840 (not decompiled)
+void         UnregisterCamTuning(char *p);             // 0x161990 (p=EAX)
 void         ClearSlot(CReplaySlot *s);                             // 0x160AD0 (not decompiled)
 
 // Pose helpers.
