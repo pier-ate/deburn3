@@ -185,6 +185,12 @@ struct CPartProbe
     // segment among those whose edge record carries `type` (falls back to the triangle query).
     void Func_130B40(const CVec4 *t, const SPartMesh *mesh, const CVec4 *verts, int type, CVec4 *out);
 };
+// Probe fractions passed to Func_130B40 by 0x131780 (.data): seven CVec4 from 0x40B050, and one at 0x4A38F0.
+extern CVec4 g_partProbeT[7];           // 0x0040B050
+extern CVec4 g_partProbeTZero;          // 0x004A38F0
+struct SPartMeshVerts { char pad00[8]; const CVec4 *verts; };   // SPartMesh +0x08 is the vertex array
+// 0x131780 (probe=EDI, out=EBX, mesh=ESI, caller-pop): four extents of the mesh along the probe axes, at least 0.05.
+void PartProbeExtents(float *out, CPartProbe *probe, const SPartMesh *mesh);
 // 0x1309F0 (mesh=EAX, three stack args, caller-pop): distance from p to the nearest triangle whose plane
 // projection lands inside it; *out = that projected point. FLT_MAX when none.
 float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVec4 *out);

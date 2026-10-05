@@ -612,3 +612,24 @@ unsigned char CPartDyn::Func_12C3F0(const CVec4 *v)
     return (unsigned char)best;
 }
 #endif
+
+// FUNCTION: 0x00131780
+void PartProbeExtents(float *out, CPartProbe *probe, const SPartMesh *mesh)
+{
+    CVec4 a, b, c, d, e, f, g, h;
+    const SPartMeshVerts *m = (const SPartMeshVerts *)mesh;
+    probe->Func_130B40(&g_partProbeT[0], mesh, m->verts, 8, &a);
+    probe->Func_130B40(&g_partProbeT[1], mesh, m->verts, 8, &b);
+    probe->Func_130B40(&g_partProbeT[2], mesh, m->verts, 8, &c);
+    probe->Func_130B40(&g_partProbeT[3], mesh, m->verts, 8, &d);
+    probe->Func_130B40(&g_partProbeT[4], mesh, m->verts, 8, &e);
+    probe->Func_130B40(&g_partProbeT[5], mesh, m->verts, 8, &f);
+    probe->Func_130B40(&g_partProbeTZero, mesh, m->verts, 8, &g);
+    probe->Func_130B40(&g_partProbeT[6], mesh, m->verts, 8, &h);
+    out[0] = b.y - a.y;
+    out[1] = f.y - e.y;
+    out[2] = d.y - c.y;
+    out[3] = h.y - g.y;
+    for (int i = 0; i < 4; i++)
+        out[i] = MaxF(out[0], 0.05f);
+}

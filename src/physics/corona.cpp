@@ -123,6 +123,26 @@ CVec4 __stdcall FxHitVelocity(SFxHitEnt *e, const CVec4 *p)
     return vel;
 }
 
+// FUNCTION: 0x00180650 FxPoints180650
+// Two blend factors from the pair at src (src=EAX, out=ECX).
+void FxPoints180650(const float *src, SFxPoints *out)
+{
+    float a2 = src[0] * 2.0f;
+    float b2 = src[1] * 2.0f;
+    float lo = MinF(b2, a2);
+    float ca = ClampF((a2 - g_fxPtsOffA) * g_fxPtsScaleA, 0.0f, 1.0f);
+    float cb = ClampF((b2 - g_fxPtsOffB) * g_fxPtsScaleD, 0.0f, 1.0f);
+    float s = (ca + cb) * (ca + cb);
+    float m;
+    if (cb > ca)
+        m = ca + s;
+    else
+        m = cb + s;
+    float v = ClampF(g_fxPtsScaleB * m, 0.0f, 1.0f);
+    out->b = v;
+    out->a = ClampF(g_fxPtsScaleC * lo, 0.0f, 1.0f - v);
+}
+
 // FUNCTION: 0x001805b0
 // Moves a colour byte towards target * 255 by at most step * 510 per call.
 void FxFadeByte(unsigned char *p, float target, float step)
@@ -156,7 +176,7 @@ void FxCrashUpdate(CCoronaFx *fx, SFxCrashCar *car)
 {
     struct { SFxDamage *dmg; SFxPoints pts; } s;
     s.dmg = car->damage;
-    FxPoints180650(car->def + 0x5C, &s.pts);
+    FxPoints180650((const float *)(car->def + 0x5C), &s.pts);
     int flip = fx->m_64584 & 1;
     for (int i = 0; i < car->numWheels; i++) {
         int wheel = i ^ flip;
@@ -165,6 +185,65 @@ void FxCrashUpdate(CCoronaFx *fx, SFxCrashCar *car)
     }
     FxUpdatePoints(car, &s.pts, fx);
     FxSoundSub(&g_soundMgr.m_pad47A0[256], car);        // 0x40FBB0 = g_soundMgr + 0x48A0
+}
+
+// FUNCTION: 0x001803c0 ?UpdateEffects@SFxCrashCarEx@@ (NONMATCHING two diffs: wheel-state compare base/index swapped (same as 0x180520), and the final `racer->m_16c4 < 0.1f` loads the value into XMM0 and the constant into XMM1 (comiss xmm1,xmm0) where we do movss xmm0,const; comiss xmm0,[mem]; rest matches; tried: inline_depth(0) (calls operator= out of line), temp-ref row copy, MulOut helper, 0.1f > x, float locals for value/constant)
+// Matrix-carrying variant of FxCrashUpdate: with a racer matrix the wheel effect gets the car matrix
+// times it; the points are updated either with the crashing-vehicle effect or the racer's.
+void SFxCrashCarEx::UpdateEffects(CCoronaFx *fx)
+{
+    bool wet = m_210;
+    SFxDamage *dmg = damage;
+    const CMatrix *mp = 0;
+    SFxPoints pts;
+    FxPoints180650((const float *)(def + 0x5C), &pts);
+    signed char sel;
+    if (m_215 == 1)
+        sel = slot->m_27d0;
+    else
+        sel = -1;
+    int flip = fx->m_64584 & 1;
+    CMatrix m;
+    if (racer->m_19ab) {
+        m = m_70 * racer->m_1930;
+        mp = &m;
+    }
+    for (int i = 0; i < numWheels; i++) {
+        int wheel = i ^ flip;
+        if (dmg->wheelState[wheel] != 3)
+            FxWheelEffect(fx, (SFxCrashCar *)this, wheel, mp, &pts, wet, sel);
+    }
+    if (wet)
+        FxUpdatePoints((SFxCrashCar *)this, &pts, fx);
+    else
+        FxSub180EE0(racer, fx, &pts);
+    if (racer->m_16c4 < 0.1f) {
+        FxSub17FB10(fx, this);
+        FxSub17FFF0(fx, this);
+    }
+}
+
+// FUNCTION: 0x00181610 ?DoVehicleSteam@SFxCrashCarEx@@ (NONMATCHING convention (this=ECX, ret 0xC, FxSpawnSteam kind=EAX), frame, matrix movaps copy and the call set-up match; scheduling differs: the game reloads this->def into EDX before loading fx/damage and keeps the steam block in ESI (count tested in AL, loop mask in CL), we load fx into EDX and keep steam in EAX/EBX; also the pos result copy order; tried: CMatrix m = x (rep movsd), cached def pointer, p as copy-construct vs assignment, steam/mask loaded first, matrix first)
+// A steam puff at every point of the car's steam list whose damage bit is set.
+void SFxCrashCarEx::DoVehicleSteam(CCoronaFx *fx, float intensity, const SFxPoints *lighting)
+{
+    CMatrix m;
+    m = ((const SFxSteamDef *)def)->m;
+    float k = *(float *)((char *)fx + 0x6457C) * 9.87f;
+    const SFxSteamPts *s = ((const SFxSteamDef *)def)->steam;
+    unsigned char mask = ((const SFxSteamDmg *)damage)->mask;
+    unsigned char bit = 1;
+    const SFxGlowPoint *pt = s->pts;
+    for (int n = s->count; n; n--) {
+        if (mask & bit) {
+            CVec4 p;
+            p = pt->pos;
+            CVec4 pos = TransformPoint(m, p);
+            FxSpawnSteam(11, fx, &pos, &g_vecZero4A3830, &g_vecZero4A3830, k, lighting, intensity, &g_fx7547D8, 0, 1);
+        }
+        bit <<= 1;
+        pt++;
+    }
 }
 
 // FUNCTION: 0x00186bb0
@@ -439,7 +518,7 @@ void FxTrailSparks(SFxTrailCar *car, CCoronaFx *fx)
         CVec4 newPos;
         newPos.v = _mm_sub_ps(oldPos.v, scaled.v);
         SFxPoints uv;
-        FxPoints180650(car->owner->def + 0x5C, &uv);
+        FxPoints180650((const float *)(car->owner->def + 0x5C), &uv);
         float length = scaled.Length();
         SpawnSparksAlongLine(8, fx, &newPos, &oldPos, &vel, length, k * 0.25f + 0.75f, (const CVec2 *)&uv,
                              k * 0.5f, &car->flag, 0, 1);

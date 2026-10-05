@@ -90,10 +90,20 @@ static __declspec(noinline) void CallProbe(CPartProbe *pr, int type)
     g_sinkV = loc;
 }
 
+CVec4 g_partProbeT[7];                      // 0x0040B050
+CVec4 g_partProbeTZero;                     // 0x004A38F0
+void *volatile harness_escape3[] = {g_partProbeT, &g_partProbeTZero};
+float g_probeOut[4];
+static __declspec(noinline) void CallExtents(CPartProbe *pr)
+{
+    PartProbeExtents(g_probeOut, pr, &g_meshA);  // 0x131954: edi = probe, ebx = &out, esi = mesh
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n, CPartDyn *dyn, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
 {
     CallAxisAngle();
     CallProbe((CPartProbe *)fx, id);
+    CallExtents((CPartProbe *)fx);
     CallHull((CPartHull *)fx, id, part, n, sel);
     CallPairs(fx, dyn, part);
     CallDyn(dyn, t, bounds, pa, pb, pc, sel);

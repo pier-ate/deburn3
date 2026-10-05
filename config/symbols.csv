@@ -4441,3 +4441,18 @@ address,name,kind,convention,confidence,source,notes
 0x00160840,InitSlot,function,custom(eax=slot),medium,p261_came,registers the replay camera slot's six ValueDB camera-offset values
 0x00161DE0,KfsLoadStep,function,stdcall+eax(mode),medium,p261_came,Data\Intro/After/Replay.kfs clip loader state machine (ld at 0x47A0D0)
 0x0015F270,C_vt_003A94FC::Update,function,thiscall,medium,p261_came,orbit camera around the followed car (vtable 0x3A94FC slot 4)
+0x00131780,PartProbeExtents,function,cdecl(EDI probe;EBX out;ESI mesh),medium,p263_phys,four extents along probe axes via eight Func_130B40 calls; clamps to >=0.05
+0x001803C0,SFxCrashCarEx::UpdateEffects,function,thiscall(ESI this; fx on stack; ret 4),medium,p263_phys,matrix-carrying variant of FxCrashUpdate 0x180520
+0x00180EE0,FxSub180EE0,function,stdcall(EAX racer; 2 stack),low,p263_phys,called from 0x1803C0 (not decompiled)
+0x0017FB10,FxSub17FB10,function,stdcall(2 stack),low,p263_phys,called from 0x1803C0 (not decompiled)
+0x0017FFF0,FxSub17FFF0,function,stdcall(2 stack),low,p263_phys,called from 0x1803C0 (not decompiled)
+0x001820D0,FxSpawnSteam,function,stdcall(EAX kind; 10 stack; ret 0x28),low,p263_phys,steam puff spawner called by DoVehicleSteam (not decompiled)
+0x007547DC,g_fxPtsOffA,data,float,low,p263_phys,tunable .data float used by 0x180650
+0x0041A548,g_fxPtsScaleB,data,float,low,p263_phys,tunable used by 0x180650
+0x0041A54C,g_fxPtsScaleC,data,float,low,p263_phys,tunable used by 0x180650
+0x0041A550,g_fxPtsScaleD,data,float,low,p263_phys,tunable used by 0x180650
+0x0041A554,g_fxPtsOffB,data,float,low,p263_phys,tunable used by 0x180650
+0x0041A558,g_fxPtsScaleA,data,float,low,p263_phys,tunable used by 0x180650
+0x007547D8,g_fx7547D8,data,float,low,p263_phys,address passed to FxSpawnSteam
+0x0040B050,g_partProbeT,data,CVec4[7],low,p263_phys,probe fractions for Func_130B40 (stride 0x10 to 0x40B0B0)
+0x004A38F0,g_partProbeTZero,data,CVec4,low,p263_phys,probe fraction (zero) for Func_130B40

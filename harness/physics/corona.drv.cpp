@@ -5,6 +5,7 @@
 #include "render/graphicsmgr.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/align.h"
 #include "common/xmmparam.h"
 #include "audio/trackaudio.h"
 #include "vehicle/playercar.h"
@@ -152,18 +153,53 @@ static __declspec(noinline) void XmmBusy8()
     __asm xor ecx, ecx
 }
 // 0x180650: src=EAX, out=ECX.
-void FxPoints180650(const void *src, SFxPoints *out)
+float g_fxPtsOffA = 0.0f, g_fxPtsScaleB = 1.0f, g_fxPtsScaleC = 1.0f, g_fxPtsScaleD = 1.0f, g_fxPtsOffB = 0.1f, g_fxPtsScaleA = 1.0f;
+void *volatile harness_escape_pts[] = {&g_fxPtsOffA, &g_fxPtsScaleB, &g_fxPtsScaleC, &g_fxPtsScaleD, &g_fxPtsOffB, &g_fxPtsScaleA};
+// 0x180EE0: racer=EAX, two stack dwords, ret 8; realigns the stack.
+void __stdcall FxSub180EE0(SFxCrashRacer *racer, CCoronaFx *fx, SFxPoints *pts)
 {
-    g_s1 = g_s2 << (int)out;
-    XmmBusy8();
-    out->a = ((const int *)src)[0];
-    out->b = ((const int *)src)[1];
+    CONV_STACK(fx); CONV_STACK(pts);
+    ALIGN_NEED();
+    g_s1 = (int)racer->m_16c4 + (int)fx;
+    g_fp();
+    g_s2 = (int)pts;
+}
+// 0x17FB10 / 0x17FFF0: two stack dwords, ret 8; realign the stack.
+void __stdcall FxSub17FB10(CCoronaFx *fx, SFxCrashCarEx *car)
+{
+    CONV_STACK(fx); CONV_STACK(car);
+    ALIGN_NEED();
+    g_s1 = (int)fx + (int)car;
+    g_fp();
+}
+void __stdcall FxSub17FFF0(CCoronaFx *fx, SFxCrashCarEx *car)
+{
+    CONV_STACK(fx); CONV_STACK(car);
+    ALIGN_NEED();
+    g_s2 = (int)fx - (int)car;
+    g_fp();
+    g_s3 = 1;
+}
+// 0x1820D0: kind=EAX, ten stack dwords, ret 0x28; realigns the stack.
+CVec4 g_vecZero4A3830;                      // 0x004A3830
+float g_fx7547D8;                           // 0x007547D8
+void *volatile harness_escape_steam[] = {&g_vecZero4A3830, &g_fx7547D8};
+void __stdcall FxSpawnSteam(int kind, CCoronaFx *fx, const CVec4 *pos, const CVec4 *zeroA, const CVec4 *zeroB, float k,
+                            const SFxPoints *lighting, float intensity, const float *tbl, int zero, int one)
+{
+    CONV_STACK(fx); CONV_STACK(pos); CONV_STACK(zeroA); CONV_STACK(zeroB); CONV_STACK(k); CONV_STACK(lighting);
+    CONV_STACK(intensity); CONV_STACK(tbl); CONV_STACK(zero); CONV_STACK(one);
+    ALIGN_NEED();
+    g_s3 = kind;
+    g_s1 = (int)fx + (int)pos + (int)zeroA + (int)zeroB + (int)lighting + (int)tbl + zero + one;
+    g_fp();
+    g_s2 = (int)(k + intensity);
 }
 // 0x1807C0: seven stack dwords, ret 0x1C.
-void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, int zero, SFxPoints *pts, int one, int minusOne)
+void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, const CMatrix *zero, SFxPoints *pts, bool one, signed char minusOne)
 {
     CONV_STACK(fx); CONV_STACK(car); CONV_STACK(wheel); CONV_STACK(zero); CONV_STACK(pts); CONV_STACK(one); CONV_STACK(minusOne);
-    g_s1 = (int)fx + (int)car + wheel + zero + (int)pts + one + minusOne;
+    g_s1 = (int)fx + (int)car + wheel + (int)zero + (int)pts + one + minusOne;
     g_fp();
     g_s2 = pts->a;
 }
@@ -279,6 +315,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     CallCrashSparks((SFxFlashCar *)hc, &g_fx, (const CVec2 *)b);
     CallTrail((SFxTrailCar *)hc, &g_fx);
     CallRand4(&g_rngA, (const SFxRandRange *)b, out);
+    ((SFxCrashCarEx *)e)->UpdateEffects(&g_fx);
+    ((SFxCrashCarEx *)e)->DoVehicleSteam(&g_fx, size, (const SFxPoints *)a);   // 0x181971: ecx = car
     FxCrashUpdate(&g_fx, (SFxCrashCar *)e);     // 0x1aa8b7: eax = g_fx, esi = car (no CVec4 in this frame)
     FxFadeByte(tbl, size, vel->x);              // 0x180970: p=ESI, target=XMM1
     hc->HitSound(tbl[0], arg);  // 0x183ada: esi = byte table lookup, edi = car

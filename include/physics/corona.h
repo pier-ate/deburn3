@@ -104,7 +104,7 @@ struct SFxHitEnt { unsigned char kind; char pad01[3]; SFxDirPair *dir; char pad0
 CVec4 __stdcall FxHitVelocity(SFxHitEnt *e, const CVec4 *p);
 
 // ---- added by p72_phys: the crash-effects update for one car (0x180520) ----
-struct SFxPoints { int a, b; };                                        // 8 bytes filled by 0x180650
+struct SFxPoints { float a, b; };                                      // 8 bytes filled by 0x180650
 struct SFxDamage { char pad00[0x4AC]; unsigned char wheelState[8]; };  // +0x4AC per-wheel state (3 = nothing to do)
 struct SFxCrashCar                                                     // the car record at +0xCC0 / +0xCC4 / +0x1169
 {
@@ -115,9 +115,16 @@ struct SFxCrashCar                                                     // the ca
     char       numWheels;                                              // +0x1169
 };
 // 0x180650 (src=EAX, out=ECX; not yet decompiled).
-void FxPoints180650(const void *src, SFxPoints *out);
+void FxPoints180650(const float *src, SFxPoints *out);
+// Spark tuning floats (.data, written at run time): 0x7547DC, 0x41A548..0x41A558.
+extern float g_fxPtsOffA;               // 0x007547DC
+extern float g_fxPtsScaleB;             // 0x0041A548
+extern float g_fxPtsScaleC;             // 0x0041A54C
+extern float g_fxPtsScaleD;             // 0x0041A550
+extern float g_fxPtsOffB;               // 0x0041A554
+extern float g_fxPtsScaleA;             // 0x0041A558
 // 0x1807C0 (all on the stack, ret 0x1C; not yet decompiled).
-void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, int zero, SFxPoints *pts, int one, int minusOne);
+void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, const CMatrix *mat, SFxPoints *pts, bool flag, signed char sel);
 // 0x181900 (car=EAX, pts=EDI, fx on the stack, ret 4; CB3EffectsManager::UpdateCrashingVehicleEffectsPoints; not yet decompiled).
 void __stdcall FxUpdatePoints(SFxCrashCar *car, SFxPoints *pts, CCoronaFx *fx);
 // 0x1462B0 (snd=EBX, car=EDI; audio_014, not yet decompiled).
@@ -219,3 +226,54 @@ struct SFxTrailCar                                         // the car record as 
 };
 // 0x186C20 (car=EAX, fx=EDI, caller-pop).
 void FxTrailSparks(SFxTrailCar *car, CCoronaFx *fx);
+
+// ---- added by p263_phys: 0x1803C0 (crash effects update, matrix-carrying variant of 0x180520) ----
+struct SFxCrashRacer                                       // the racer at car+0x13F4
+{
+    char    pad00[0x16C4];
+    float   m_16c4;                                        // +0x16C4
+    char    pad16C8[0x1930 - 0x16C8];
+    CMatrix m_1930;                                        // +0x1930
+    char    pad1970[0x19AB - 0x1970];
+    bool    m_19ab;                                        // +0x19AB
+};
+struct SFxCrashSlot { char pad00[0x27D0]; unsigned char m_27d0; };   // +0x27D0
+struct SFxCrashCarEx                                       // the car record as 0x1803C0 sees it
+{
+    char           pad000[0x70];
+    CMatrix        m_70;                                   // +0x70
+    char           pad0B0[0x210 - 0xB0];
+    bool           m_210;                                  // +0x210
+    char           pad211[0x215 - 0x211];
+    unsigned char  m_215;                                  // +0x215
+    char           pad216[0xCC0 - 0x216];
+    char          *def;                                    // +0xCC0 (+0x5C is the point source)
+    SFxDamage     *damage;                                 // +0xCC4
+    char           padCC8[0x1169 - 0xCC8];
+    char           numWheels;                              // +0x1169
+    char           pad116A[0x13F4 - 0x116A];
+    SFxCrashRacer *racer;                                  // +0x13F4
+    char           pad13F8[0x1580 - 0x13F8];
+    SFxCrashSlot  *slot;                                   // +0x1580
+
+    void UpdateEffects(CCoronaFx *fx);                     // 0x1803C0 (this=ESI, ret 4)
+    void DoVehicleSteam(CCoronaFx *fx, float intensity, const SFxPoints *lighting);   // 0x181610 (this=ECX, ret 0xC)
+};
+typedef char CheckSize_SFxCrashRacerOff[((char *)&((SFxCrashRacer *)0)->m_19ab - (char *)0) == 0x19AB ? 1 : -1];
+typedef char CheckSize_SFxCrashCarEx[((char *)&((SFxCrashCarEx *)0)->slot - (char *)0) == 0x1580 ? 1 : -1];
+// 0x180EE0 (racer=EAX, fx and pts on the stack, ret 8; not yet decompiled).
+void __stdcall FxSub180EE0(SFxCrashRacer *racer, CCoronaFx *fx, SFxPoints *pts);
+// 0x17FB10 and 0x17FFF0 (fx and car on the stack, ret 8; not yet decompiled).
+void __stdcall FxSub17FB10(CCoronaFx *fx, SFxCrashCarEx *car);
+void __stdcall FxSub17FFF0(CCoronaFx *fx, SFxCrashCarEx *car);
+
+// ---- added by p263_phys: 0x181610 (vehicle steam, per-point effect) ----
+struct SFxSteamPts { char pad00[0x168C]; SFxGlowPoint *pts; char pad1690[0x16B6 - 0x1690]; unsigned char count; };   // +0x168C / +0x16B6
+struct SFxSteamDef { CMatrix m; SFxSteamPts *steam; };   // the car def: matrix at +0, points block at +0x40
+struct SFxSteamDmg { char pad00[0x1016]; unsigned char mask; };   // +0x1016: one bit per point
+extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
+extern float g_fx7547D8;                // 0x007547D8 (.data, passed by address)
+// 0x1820D0 (kind=EAX, ten stack dwords, ret 0x28; not yet decompiled): spawns one steam puff.
+void __stdcall FxSpawnSteam(int kind, CCoronaFx *fx, const CVec4 *pos, const CVec4 *zeroA, const CVec4 *zeroB, float k,
+                            const SFxPoints *lighting, float intensity, const float *tbl, int zero, int one);
+
