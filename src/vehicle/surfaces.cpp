@@ -465,8 +465,8 @@ struct CMgrObj
     char          m_kind;               // +0x2BA
     char          pad2BB[0x4E0 - 0x2BB];
 };
-// 0x001069C0 (part=EAX, car=ECX, obj=ESI, kind on the stack, ret 4): not decompiled; binds the object to a car.
-void __stdcall BindMgrObj(int part, CCarObject *car, char kind, CMgrObj *obj);
+// 0x001069C0 (part=EAX, car=ECX, obj=ESI, kind on the stack, ret 4; C_vt_003B1108.cpp): binds the object to a car; returns true (AL, unused by the callers).
+bool __stdcall BindMgrObj(CCarObject *car, int part, char kind, CMgrObj *obj);
 struct CMgrView
 {
     char             pad00[0x70];
@@ -506,7 +506,7 @@ CCarView *__stdcall CarMgrFind(CCarMgr *mgr, CCarView *car, int part, int kind)
             obj->m_target->partState->state[obj->m_part] = 4;
             break;
         }
-        BindMgrObj(part, (CCarObject *)car, (char)kind, obj);
+        BindMgrObj((CCarObject *)car, part, (char)kind, obj);
         if (c->m_210)
             obj->Release(c->m_218, 0);
         for (int i = 0; i < m->slotCount; i++) {
@@ -531,7 +531,7 @@ CCarView *__stdcall CarMgrFind(CCarMgr *mgr, CCarView *car, int part, int kind)
             return 0;
         m->used |= bit;
         obj = &m->objs[i];
-        BindMgrObj(part, (CCarObject *)car, (char)kind, obj);
+        BindMgrObj((CCarObject *)car, part, (char)kind, obj);
         if (c->m_210)
             obj->Release(c->m_218, 0);
         SRetSlot *s = &m->slots[m->slotCount];

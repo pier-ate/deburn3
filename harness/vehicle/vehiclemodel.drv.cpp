@@ -256,6 +256,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B11A0 *a, C_vt_003B12
     c->Slot0();
     c->Slot1();
     Func_18E3E0(a);
+    Func_18DA00(r);
     CRoadSeg *os;
     unsigned short on;
     g_sink = FindFreeRoadNode((unsigned short)id, g_roadSegs, r, flag, &os, &on);

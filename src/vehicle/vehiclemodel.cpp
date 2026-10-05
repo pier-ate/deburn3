@@ -876,6 +876,90 @@ extern CSlotState16 g_slotStateA[];     // 0x003FA5A4 (local owner 0)
 extern CSlotState16 g_slotStateB[];     // 0x003FA0E4 (local owner 2)
 extern CSlotState16 g_slotStateC[];     // 0x003F9DC4 (any other owner)
 
+// What 0x18DA00 reads and writes of the model object (and of the object at +0x1198, which has the same layout).
+struct CModelShakeSrc { char pad00[0x50]; float pad50; };
+struct CModelShakeView
+{
+    char    pad00[0x10];
+    CMatrix m_10;                       // +0x10 placement
+    CModelShakeSrc *m_50;               // +0x50 (its +0xE88 is the pivot height)
+    float   m_54, m_58, m_5c, m_60;     // +0x54 sin/cos pairs of the two wobbles
+    char    pad64[0x10DC - 0x64];
+    float   m_10dc;                     // +0x10DC
+    char    pad10E0[0x1198 - 0x10E0];
+    CModelShakeView *m_1198;            // +0x1198 the model it follows
+    char    pad119C[0x158C - 0x119C];
+    float   m_158c;                     // +0x158C
+    char    pad1590[0x1598 - 0x1590];
+    float   m_1598;                     // +0x1598
+    char    m_159c;                     // +0x159C wobble kind (0 = body roll, 1 = pitch kick)
+    char    pad159D[0x1920 - 0x159D];
+    int     m_1920;                     // +0x1920
+    char    pad1924[0x1930 - 0x1924];
+    CMatrix m_1930;                     // +0x1930 replay placement (row 3 = +0x1960)
+    char    pad1970[0x19AB - 0x1970];
+    bool    m_19ab;                     // +0x19AB
+};
+// The model-wobble constants (.data 0x3F7368-0x3F7384, non-const so they are loaded, not folded).
+static float kShakeDur = 1.25f;         // 0x3F7368
+static float kShakeAmpA = 7.5f;         // 0x3F736C
+static float kShakeAmpB = 15.0f;        // 0x3F7370
+static float kShakeAmpC = 7.5f;         // 0x3F7374
+static float kShakeSpinA = 720.0f;      // 0x3F7378
+static float kShakeDurB = 0.75f;        // 0x3F737C
+static float kShakeAmpD = 10.0f;        // 0x3F7380
+static float kShakeSpinB = 720.0f;      // 0x3F7384
+
+// racer=ESI. Replay model wobble: for a short window after the follow-time mark, tilts the replay placement about
+// the pivot and stores the sin/cos pair of the wobble angle (m_54/m_58 for kind 0, m_5c/m_60 for kind 1).
+// FUNCTION: 0x0018da00 (NONMATCHING body flow and constants match (fade before angle, per-branch sin*amp, rot*m, row3 -/+ pivot); the callee CMatrix::Rotation (0x11900, src/core/vec4.cpp NONMATCHING) is built with the axis in ECX and the return slot in EAX where the game has axis=EAX + stack slot, which moves every stack slot (frame 0xAC vs 0xBC) and the sin temporaries; also the game lea edi,[esi+0x1930] after the first row copy; tried: inline_depth(0) in src (inlines nothing else), real vec4.cpp as callee (harness/vehicle/vehiclemodel.vec4.cpp), ternary vs per-branch amplitude, ang-before-fade)
+void Func_18DA00(void *racer)
+{
+    CModelShakeView *m = (CModelShakeView *)racer;
+    CVec4 up;
+    up.x = 0.0f;
+    up.y = 1.0f;
+    up.z = 0.0f;
+    CVec4 pivot;
+    pivot.x = 0.0f;
+    pivot.y = 0.0f;
+    pivot.z = 0.0f;
+    if (!m->m_159c) {
+        CModelShakeView *f = m->m_1198;
+        if (!(0.0f > f->m_1598) && !(f->m_10dc > f->m_1598 + kShakeDur)) {
+            pivot.z = ((float *)m->m_50)[0xE88 / 4];
+            m->m_1930 = m->m_10;
+            float t = m->m_10dc - m->m_1598;
+            float fade = 1.0f - t / kShakeDur;
+            float ang = kShakeSpinA * t * DEG_TO_RAD;
+            float roll;
+            if (m->m_1920 == 0)
+                roll = Sin(ang) * kShakeAmpA * fade;
+            else
+                roll = Sin(ang) * kShakeAmpB * fade;
+            CMatrix rot;
+            rot = CMatrix::Rotation(up, roll);
+            m->m_1930.row[3] -= pivot;
+            m->m_1930 = rot * m->m_1930;
+            m->m_1930.row[3] += pivot;
+            float w = Sin(ang) * kShakeAmpC * fade;
+            m->m_54 = Sin(w);
+            m->m_58 = Cos(w);
+            m->m_19ab = true;
+        }
+    }
+    if (m->m_159c == 1) {
+        CModelShakeView *f = m->m_1198;
+        if (!(0.0f > f->m_158c) && !(f->m_10dc > f->m_158c + kShakeDurB)) {
+            float t = m->m_10dc - m->m_158c;
+            float s = Sin(kShakeSpinB * t * DEG_TO_RAD);
+            float w = (1.0f - t / kShakeDurB) * s * kShakeAmpD;
+            m->m_5c = Sin(w);
+            m->m_60 = Cos(w);
+        }
+    }
+}
+
 // FUNCTION: 0x0018dd20 (NONMATCHING one scheduling difference: ours hoists the unconditional +0x1978=0x18 store above the race-state test, the game stores it after the optional zeroing; all else identical; tried: this pinned thiscall, natural order only)
 void C_vt_003B1204::Func_18DD20()
 {

@@ -11,6 +11,9 @@
 #include "core/maths.h"
 #include "core/conv.h"
 #include "traffic/carview.h"
+#include "assets/hull.h"
+#include "core/random.h"
+#include "gamemodes/modes007.h"
 
 extern char g_contactLock;              // 0x00478A30
 
@@ -437,6 +440,212 @@ void Func_1068A0(CRumbleSlotB *s)
     b->m_8 = (char *)b + 0x100;
     b->m_c = (char *)b + 0x180;
     b->m_10 = (char *)b + 0x1A4;
+}
+
+// ---- p265_vehi: 0x1069C0 binds a manager object (the 0x4E0-byte records of the entity table) to a car part ----
+struct CBindWheel { float m_00; char pad04[0xC0 - 4]; };            // 0xC0 per wheel at car+0x870
+struct CBindPartRec { char pad00[0x0C]; signed char m_0c; char pad0d[3]; CMatrix m_10; };   // 0x50 bytes
+struct CBindRecTable { char pad00[8]; CBindPartRec *m_8; };
+struct CBindDamage { char pad000[0x180]; CMatrix m_180[16]; char pad580[0x1024 - 0x580]; CBindRecTable *m_1024; };
+struct CBindDef { char pad00[0x40]; unsigned char *m_40; };         // box/extent tables: CVec4 pairs from +0xEA0, flag bytes from +0xADC
+struct CBindCar
+{
+    char          pad000[0x870];
+    CBindWheel    m_870[4];
+    char          padB70[0xCC0 - 0xB70];
+    CBindDef     *m_def;                // +0xCC0
+    CBindDamage  *m_damage;             // +0xCC4
+    CMatrix      *m_cc8[4];             // +0xCC8
+};
+struct CBindObj
+{
+    char          pad000[0x1CC];
+    float         m_1cc;                // +0x1CC extent length
+    CVec4         m_1d0;                // +0x1D0 upper extents
+    CVec4         m_1e0;                // +0x1E0 lower extents
+    float         m_1f0;                // +0x1F0 mass
+    float         pad1f4;
+    float         m_1f8;                // +0x1F8
+    char          pad1fc[8];
+    CMatrix      *m_204;                // +0x204 the matrix the object follows
+    CHull        *m_208;                // +0x208 its hull (the table at +0x2C0)
+    char          m_20c;                // +0x20C
+    char          pad20d[0x220 - 0x20D];
+    CMatrix       m_220;                // +0x220
+    CVec4         m_260;                // +0x260 offset of the centre
+    char          pad270[0x2B0 - 0x270];
+    CBindCar     *m_2b0;                // +0x2B0
+    float         m_2b4;                // +0x2B4
+    short         m_2b8;                // +0x2B8 part
+    char          m_2ba;                // +0x2BA kind
+    unsigned char m_2bb;                // +0x2BB
+    char          pad2bc[4];
+    CRumbleTable  m_2c0;                // +0x2C0
+    char          m_4d0;                // +0x4D0
+    char          pad4d1[0x4E0 - 0x4D1];
+};
+typedef char CheckSize_BindObj[sizeof(CBindObj) == 0x4E0 ? 1 : -1];
+
+static __forceinline CVec4 BoxSum(const CVec4 &a, const CVec4 &b)
+{
+    CVec4 r;
+    r.v = _mm_add_ps(a.v, b.v);
+    return r;
+}
+
+template <class T> static __forceinline void InitBoxHull(T *o)
+{
+    CRumbleTable *b = &o->m_2c0;
+    b->m_4 = (char *)b + 0x40;
+    b->m_0 = (char *)b + 0x1C;
+    b->m_8 = (char *)b + 0x100;
+    b->m_c = (char *)b + 0x180;
+    b->m_10 = (char *)b + 0x1A4;
+    ((CHull *)b)->MakeBox(*(const CHullVec *)&o->m_1e0, *(const CHullVec *)&o->m_1d0);
+}
+
+// FUNCTION: 0x001069c0
+// part=EAX, car=ECX, obj=ESI (the stack argument of 0x109270 too), kind on the stack, ret 4.
+bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CMgrObj *obj)
+{
+    CBindObj *o = (CBindObj *)obj;
+    CBindCar *c = (CBindCar *)car;
+    Func_109270((CRumbleSlot *)o);
+    o->m_2b0 = c;
+    o->m_2b8 = (short)part;
+    o->m_2ba = kind;
+    o->m_2b4 = 0.0f;
+    o->m_2bb = 0xFF;
+    o->m_4d0 = 0;
+    if (kind == 0) {
+        o->m_204 = c->m_cc8[part];
+        float w = c->m_870[part].m_00;
+        o->m_20c = 1;
+        o->m_208 = (CHull *)&o->m_2c0;
+        o->m_1cc = w;
+        ((CHullVec *)&o->m_1e0)->Set(-0.1f, 0.0f - w, 0.0f - w);
+        ((CHullVec *)&o->m_1d0)->Set(0.1f, w, w);
+        InitBoxHull(o);
+        o->m_260 = CVec4(_mm_setzero_ps());
+        o->m_1f8 = 0.7f;
+    } else if (kind == 1) {
+        o->m_204 = &c->m_damage->m_180[part];
+        o->m_20c = 1;
+        o->m_208 = (CHull *)&o->m_2c0;
+        const CVec4 *box = (const CVec4 *)(c->m_def->m_40 + (part + 0x75) * 32);
+        CVec4 *ext = &o->m_1d0;
+        ext[0] = box[0];
+        ext[1] = box[1];
+        InitBoxHull(o);
+        o->m_1cc = o->m_1d0.Length();
+        o->m_260 = BoxSum(o->m_1e0, o->m_1d0) * 0.5f;
+        int flags = c->m_def->m_40[o->m_2b8 + 0xADC];
+        if (flags == 0) {
+            o->m_260.y = 0.0f;
+        } else if (flags == 1) {
+            o->m_260.x = 0.0f;
+        } else if (flags == 2) {
+            o->m_260.z = 0.0f;
+            o->m_260.y = 0.0f;
+        }
+    } else if (kind == 2) {
+        CBindPartRec *rec = &c->m_damage->m_1024->m_8[part];
+        o->m_220 = rec->m_10;
+        o->m_204 = &o->m_220;
+        o->m_20c = 1;
+        o->m_208 = (CHull *)&o->m_2c0;
+        const CVec4 *box = (const CVec4 *)(c->m_def->m_40 + (rec->m_0c + 0x7B) * 32);
+        CVec4 *ext = &o->m_1d0;
+        ext[0] = box[0];
+        ext[1] = box[1];
+        InitBoxHull(o);
+        o->m_1cc = o->m_1d0.Length();
+    }
+    o->m_1f0 = 260.0f;
+    ((CVehicle *)o)->Func_109BB0();
+    return true;
+}
+
+// ---- p265_vehi: 0x106F20 drives a bound object's box from the car it follows ----
+struct CBoxCarVtbl                      // the virtual slots of the object (a polymorphic class cannot hold the aligned fields)
+{
+    virtual void v0();
+    virtual void v1();
+    virtual void Release(int racerIndex, int zero);     // slot 2 (+8)
+};
+struct CBoxCar
+{
+    char          pad00[0x10];
+    float         m_10;                 // +0x10 mass
+    char          pad14[0x70 - 0x14];
+    CMatrix       m_70;                 // +0x70 copy of the matrix
+    char          padB0[0xBC - 0xB0];
+    float         m_BC;                 // +0xBC
+    char          padC0[0xE0 - 0xC0];
+    CVec4         m_E0;                 // +0xE0 velocity of the box
+    char          padF0[0x100 - 0xF0];
+    CVec4         m_100;                // +0x100
+    char          pad110[0x1D0 - 0x110];
+    CVec4         m_1d0;                // +0x1D0
+    CVec4         m_1e0;                // +0x1E0
+    float         m_1f0;                // +0x1F0
+    char          pad1f4[0x204 - 0x1F4];
+    CMatrix      *m_204;                // +0x204
+    CHull        *m_208;                // +0x208
+    char          m_20c;                // +0x20C
+    char          pad20d[0x218 - 0x20D];
+    signed char   m_218;                // +0x218
+    char          pad219[0x260 - 0x219];
+    CVec4         m_260;                // +0x260
+    char          pad270[0x2B0 - 0x270];
+    CBoxCar      *m_2b0;                // +0x2B0 the car it follows
+    float         pad2b4;
+    short         m_2b8;                // +0x2B8 part
+    char          m_2ba;                // +0x2BA kind
+    char          pad2bb[5];
+    CRumbleTable  m_2c0;                // +0x2C0
+};
+typedef char CheckOff_BoxCar[offsetof(CBoxCar, m_2c0) == 0x2C0 && offsetof(CBoxCar, m_70) == 0x70 && offsetof(CBoxCar, m_204) == 0x204 && offsetof(CBoxCar, m_2ba) == 0x2BA ? 1 : -1];
+extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
+
+// FUNCTION: 0x00106f20 (NONMATCHING only scheduling: the game stores the first three rows of m_70 before pushing &m_70 for NormaliseLook (ours pushes first), and defers each `fsub 0.5` of the random vector until after the next step's integer arithmetic (ours subtracts right after the fmul), plus ecx/eax naming of the wheel-vector lea; all calls, conventions and the hull set-up match; tried: m_70 assigned in the call argument, tm local for the target matrix (fixed the matrix load order), float locals for the random terms (worse))
+// this=EAX.
+void CCarView::Func_106F20()
+{
+    CBoxCar *b = (CBoxCar *)this;
+    if (b->m_2b0->m_218 >= 0)
+        ((CBoxCarVtbl *)b)->Release(b->m_2b0->m_218, 0);
+    CMatrix m = *b->m_204 * *b->m_2b0->m_204;
+    *b->m_204 = m;
+    NormaliseLook(&(b->m_70 = m));
+    CVec4 vel = ((CPlayerCar *)b->m_2b0)->VelocityAt(&b->m_204->row[3]) * 1.0f;
+    if (b->m_2ba == 2) {
+        CRandom &rng = *(CRandom *)g_64ACE8;
+        CVec4 rv;
+        rv.x = (float)(unsigned)rng.Int() * g_breakerRandScale - 0.5f;
+        rv.y = (float)(unsigned)rng.Int() * g_breakerRandScale * 0.5f;
+        rv.z = (float)(unsigned)rng.Int() * g_breakerRandScale - 0.5f;
+        float t = ((float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f) * 15.0f;
+        vel += rv * t;
+    }
+    ((CVehicle *)b)->SetVelocity(vel);
+    if (b->m_2ba == 0) {
+        b->m_100 = b->m_204->row[0] * (b->m_BC / b->m_10);
+    } else {
+        b->m_E0 = b->m_2b0->m_E0;
+        float k = b->m_1f0 / b->m_2b0->m_1f0;
+        b->m_E0 *= k;
+        const CMatrix &tm = *b->m_2b0->m_204;
+        b->m_E0 += TransformDirection(tm, *(const CVec4 *)((char *)b->m_2b0 + 0xD70 + b->m_2b8 * 0xC0));
+        b->m_E0 *= 2.5f;
+    }
+    if (b->m_2ba == 1) {
+        b->m_1e0 -= b->m_260;
+        b->m_1d0 -= b->m_260;
+    }
+    b->m_20c = 1;
+    b->m_208 = (CHull *)&b->m_2c0;
+    InitBoxHull(b);
 }
 
 // ---- 0x109BB0: the box inertia: half-sizes from the +0x1D0 / -(+0x1E0) extents, mass +0x1F0 ----

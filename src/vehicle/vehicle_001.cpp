@@ -14,6 +14,9 @@
 #include "ai/aidriver.h"
 #include "audio/sound3d.h"
 #include "ai/aituning.h"
+#include "core/random.h"
+#include "core/conv.h"
+#include "fx/fxtypes.h"
 
 // What 0x104CA0 reads of the car beyond CCarFields: a timestamp at +0x1570 (-1 = unset).
 struct CCarTimer
@@ -376,6 +379,96 @@ void CPlayerCar::Func_104D30()
             m_1400 = 1.0f;
     }
     Func_11ECF0();
+}
+
+// The racer's timing/slot fields 0x104E20 reads.
+struct CRacerCheckView
+{
+    char  pad0000[0x1350];
+    float m_1350;                       // +0x1350 end time of the current window (negative = unset)
+    char  pad1354[0x19BC - 0x1354];
+    signed char m_19BC;                 // +0x19BC local slot
+    char  pad19BD[0x2412 - 0x19BD];
+    char  m_2412;                       // +0x2412
+};
+
+// FUNCTION: 0x00104e20 (NONMATCHING structure and constants match, schedule does not: the game keeps `this` in ESI, the slot in EBX, the key halves live in registers across the three steps (lo stored each step and re-read for the high half, hi stored only after the last: the key is not aliased by the float tables, ours stores hi every step and reloads), and the rec pointer is formed after the m_04/m_18 tests; a separate key object (g_slotRand) removed some reloads but not the rest; tried: five full case bodies, shared tail via ca/cc locals, CRandom through the table, separate CRandom object)
+void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
+{
+    CONV_STACK(car);
+    CCarSlotState *s = (CCarSlotState *)car;
+    CRacerCheckView *r = (CRacerCheckView *)s->m_racer;
+    car->m_1408 = 0.0f;
+    float t = r->m_1350;
+    if (t >= 0.0f) {
+        t -= g_worldTime;
+        if (t >= 0.0f && r->m_1350 * 0.25f > t) {
+            if (r->m_2412) {
+                car->m_1446 = true;
+                car->m_1528 = 1;
+                car->m_1404 = 0.0f;
+                car->m_1400 = 1.0f;
+                car->m_1414 = 1.0f;
+            }
+            return;
+        }
+    }
+    signed char slot = r->m_19BC;
+    if (!(slot & 1))
+        return;
+    CSlotEase *rec = (CSlotEase *)&g_slotTables.rec[slot];
+    if (!(0.0f < rec->m_cur) && !rec->m_on) {
+        if (g_slotTables.value[slot] > 0.0f)
+            g_slotTables.value[slot] -= g_frameTime;
+        CRandom *rnd = (CRandom *)&g_slotTables.keyLo;
+        g_slotTables.value[slot] = (float)rnd->Int() * g_breakerRandScale * 1.5f;
+        float hold = (float)rnd->Int() * g_breakerRandScale * 1.5f;
+        float ca, cc;
+        switch (g_slotTables.flagB[slot]) {
+        case 0:
+            rec->m_a = 0.4f;
+            cc = 0.01f;
+            ca = 0.2f;
+            break;
+        case 1:
+            rec->m_a = 0.4f;
+            cc = 0.025f;
+            ca = 0.24f;
+            break;
+        case 2:
+            rec->m_a = 0.2f;
+            cc = 0.255f;
+            ca = 0.4f;
+            break;
+        case 3:
+            rec->m_a = 0.2f;
+            cc = 0.185f;
+            ca = 0.25f;
+            break;
+        case 4:
+            rec->m_a = 0.4f;
+            cc = 0.175f;
+            ca = 0.75f;
+            break;
+        }
+        rec->m_b = cc;
+        rec->m_on = 1;
+        rec->m_dur = ca;
+        rec->m_timer = hold;
+        rec->m_cur = ca;
+        if (g_slotTables.flagA[slot] == 0) {
+            g_slotTables.flagA[slot] = rnd->Int() % 3;
+            g_slotTables.flagB[slot] = rnd->Int() % 5;
+        } else {
+            g_slotTables.flagA[slot]--;
+        }
+    }
+    CSlotEase *cur = (CSlotEase *)&g_slotTables.rec[((CRacerSlotView *)s->m_racer)->m_19BC];
+    Func_104890(cur);
+    car->m_1404 = 0.0f;
+    cur = (CSlotEase *)&g_slotTables.rec[((CRacerSlotView *)s->m_racer)->m_19BC];
+    car->m_1400 = cur->m_out;
+    car->m_1414 = car->m_1400;
 }
 
 // FUNCTION: 0x00106290 (NONMATCHING only the home of `this`: ours ESI with a copy to EDI before the 0x11F890 call, the game keeps it in EDI (callee 0x1204C0 also clobbers EDI there); tried: expression order, SetCarMatrix stand-in with car in EDX (done, matches), this-in-EDI stand-ins with decoy locals)

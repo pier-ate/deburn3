@@ -56,13 +56,6 @@ void CPlayerCar::Func_105340()
     g_k3 = keep + 2;
     g_s += ((int *)this)[1];
 }
-// 0x104E20: car on the stack, ret 4.
-void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
-{
-    CONV_STACK(car);
-    g_s += (int)car;
-    g_clob(0);
-}
 // 0x11ECF0: this=ECX.
 void CPlayerCar::Func_11ECF0()
 {

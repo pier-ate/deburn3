@@ -349,7 +349,7 @@ extern "C" __declspec(dllexport) void HarnessEntry14(void *world, CCollisionPair
 // ---- p236_veh: 0x111340 CarMgrFind (callers 0x1231F1, 0x125A7B, 0x125AFF: push b; push a; push car; push g_carMgr) ----
 struct CMgrObj;
 // 0x1069C0: part=EAX, car=ECX, obj=ESI (callee-saved, used after an opaque call), kind on the stack, ret 4.
-void __stdcall BindMgrObj(int part, CCarObject *car, char kind, CMgrObj *obj)
+bool __stdcall BindMgrObj(CCarObject *car, int part, char kind, CMgrObj *obj)
 {
     CONV_STACK(kind);
     g_s = part + (int)car;
@@ -357,6 +357,7 @@ void __stdcall BindMgrObj(int part, CCarObject *car, char kind, CMgrObj *obj)
     g_t2 = (int)obj;
     g_t3 = ((int *)obj)[0x2B0 / 4];
     ((int *)obj)[0x2B0 / 4] = (int)car + kind;
+    return true;
 }
 struct CMgrStore { char pad[0xEA000]; };
 CMgrStore g_mgrStore;

@@ -1,6 +1,7 @@
 // Harness driver for src/vehicle/vehicle_001.cpp (link with vehicle_001.pcr.cpp, which brings in
 // CTuningBank::Release from playercarrumble.cpp, and vehicle_001.standins.cpp).
 #include "common/pin.h"
+#include "core/random.h"
 #include "net/netvoice.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/playercar.h"
@@ -36,6 +37,7 @@ PIN_METHOD(CPlayerCar, Func_104A90, PFN_104A90);
 // 0x1049A0 is virtual (slot 6): keeps its declared thiscall.
 typedef void (CVehicle::*PFN_1049A0)(void *);
 PIN_METHOD(CVehicle, Func_1049A0, PFN_1049A0);
+float g_breakerRandScale;               // 0x0054F46C
 CSlotTables g_slotTables;               // 0x00478934
 CRacerSlotRec g_slotCars[16];           // 0x0064B380
 void *volatile harness_escape[] = { &g_slotTables, &g_frameTime, g_slotCars };
@@ -56,4 +58,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayer
     car->Func_106150();
     car->Func_104A90((int)user);
     Func_104890((CSlotEase *)&g_slotTables.rec[(int)v]);
+    CPlayerCar::Func_104E20(car);
 }

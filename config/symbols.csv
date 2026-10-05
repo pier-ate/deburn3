@@ -4476,3 +4476,5 @@ address,name,kind,convention,confidence,source,notes
 0x00460764,g_debugVertexShader,data,,guess,p267_rend,vertex shader handle for BeginDebugDraw
 0x004A1CF8,g_effectVB,data,,likely,p267_rend,quad vertex buffer SetStreamSource(0,vb,0x20)
 0x004A1CFC,g_effectDrawArg,data,,guess,p267_rend,third arg to LightDraw(5,0x540,x)
+0x003F7368,g_kShakeDur,data,float 1.25,low,p265_veh,.data tuning float of Func_18DA00
+0x003F737C,g_kShakeDurB,data,float 0.75,low,p265_veh,.data tuning float of Func_18DA00

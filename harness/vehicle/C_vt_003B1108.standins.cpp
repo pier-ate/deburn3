@@ -82,3 +82,13 @@ void CVehicle::Func_109560(int a)
     g_s9560 += a;
     g_clob(9);
 }
+
+// 0xFFC80 (v=EAX, this=ESI): writes the speed and direction, calls sqrt (same shape as playercarrumble.standins.cpp).
+void CVehicle::SetVelocity(const CVec4 &v)
+{
+    float x = v.x;
+    g_clob(1);
+    m_speed = x;
+    g_clob(2);
+    m_220 = (int)this;
+}

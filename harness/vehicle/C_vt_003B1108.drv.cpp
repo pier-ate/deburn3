@@ -108,3 +108,21 @@ extern "C" __declspec(dllexport) void HarnessEntry5()
 {
     g_sepSink += Func_109270(g_slot109270);
 }
+
+// 0x1069C0 (callers 0x11148F, 0x1115B0 in CarMgrFind): part=EAX, car=ECX, kind pushed, obj=ESI.
+struct CCarObject;
+struct CMgrObj;
+bool __stdcall BindMgrObj(CCarObject *car, int part, char kind, CMgrObj *obj);
+extern "C" __declspec(dllexport) void HarnessEntryBind(int part, CCarObject *car, char kind, CMgrObj *obj)
+{
+    BindMgrObj(car, part, kind, obj);
+}
+
+// 0x106F20 (this=EAX; callers 0x12320A, 0x125A9B, 0x125B08).
+char g_64ACE8[0x10];                    // 0x0064ACE8 (the random generator state a, b)
+float g_breakerRandScale;               // 0x0054F46C
+void *volatile harness_escape_box[] = { g_64ACE8, &g_breakerRandScale };
+extern "C" __declspec(dllexport) void HarnessEntryBox(CCarView *v)
+{
+    v->Func_106F20();
+}
