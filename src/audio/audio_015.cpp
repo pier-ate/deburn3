@@ -120,7 +120,7 @@ struct CCueCarLoop
     struct { char pad[0x19BC]; signed char m_slot; } *m_13F4;   // +0x13F4 -> slot index at +0x19BC
 };
 
-// FUNCTION: 0x0014e7d0 (NONMATCHING only register choice: the game loads the other emitter pointer/type through ECX (and pushes t through EDX) where ours uses EAX (ECX); layout, offsets and calls match; tried: unsigned char types, emitter pointer first, type before car, copy of t, callee stand-in clobber variants (0x14F3E0 stand-in is unverified: not decompiled))
+// FUNCTION: 0x0014e7d0
 // Starts the layered loop of the car (the type-2 emitter) of a cue, at the cue position, once for each side
 // of the pair, and then the plain start for a type 3/4 pair (this and t on the stack, ret 8; cue=ESI, pos=EDI).
 void CTrackAudio::Func_14E7D0(const CVec4 *pos, const CTrackCue *cue, float t)
@@ -128,19 +128,18 @@ void CTrackAudio::Func_14E7D0(const CVec4 *pos, const CTrackCue *cue, float t)
     float scale = 1.0f;
     if (cue->m_a->m_type == 2) {
         CCueCarLoop *car = (CCueCarLoop *)cue->m_a->m_car;
-        signed char other = cue->m_b->m_type;
         int slot = car->m_13F4->m_slot;
+        signed char other = cue->m_b->m_type;
         float level = car->m_bc;
         if (other == 0 || other == 1 || other == 2)
             scale *= 2.5f;
         CLayeredLoop *loop = &m_loops[slot];
-        int life = loop->m_life;
         loop->m_value = level;
         *(int *)loop->pad34 = 0;
         loop->m_volume = scale;
         *(CVec4 *)loop = *pos;
-        if (life < 25)
-            loop->m_life = life + 2;
+        if (loop->m_life < 25)
+            loop->m_life = loop->m_life + 2;
         loop->m_trigger = true;
         if (car->m_210)
             Func_14F690(pos, t);
@@ -149,19 +148,21 @@ void CTrackAudio::Func_14E7D0(const CVec4 *pos, const CTrackCue *cue, float t)
     }
     if (cue->m_b->m_type == 2) {
         CCueCarLoop *car = (CCueCarLoop *)cue->m_b->m_car;
-        signed char other = cue->m_a->m_type;
         int slot = car->m_13F4->m_slot;
+        signed char other = cue->m_a->m_type;
         float level = car->m_bc;
         if (other == 0 || other == 1 || other == 2)
             scale *= 2.5f;
+        else if (other == 1 || other == 2) {
+            scale *= 2.5f;
+        }
         CLayeredLoop *loop = &m_loops[slot];
-        int life = loop->m_life;
         loop->m_value = level;
         *(int *)loop->pad34 = 0;
         loop->m_volume = scale;
         *(CVec4 *)loop = *pos;
-        if (life < 25)
-            loop->m_life = life + 2;
+        if (loop->m_life < 25)
+            loop->m_life += 2;
         loop->m_trigger = true;
         if (car->m_210)
             Func_14F690(pos, t);
@@ -1015,20 +1016,21 @@ bool CTrackAudio::Func_1518F0(int idx, const CVec4 *pos, float cosLimit)
     return false;
 }
 
-// FUNCTION: 0x001509f0  (NONMATCHING: the store order of the inlined CSoundParams default init differs; tried: explicit ctor call, placement new, assignment from a temporary, 6 permutations of hand-written stores)
+// FUNCTION: 0x001509f0
 // Starts a looped voice at `pos` (the sound's own sample rate as its frequency) unless disabled.
 void CTrackAudio::Func_1509F0(const CVec3f *pos, CSound *sound, float volume, CSoundParams *params,
                               CVoice **voiceOut, float *timeOut)
 {
     CONV_STACK_THIS();
     CONV_STACK(params);
-    if (!At<unsigned char>(0x8DF)) {
-        params->CSoundParams::CSoundParams();
-        params->m_pos = *pos;
-        params->m_volume = volume;
-        params->m_looped = true;
-        params->m_sound = sound;
-        params->m_frequency = (float)sound->m_data->m_sampleRate;
+    CSoundParams *params_0 = params;
+    if (!At < unsigned char > (0x8DF)) {
+        params_0->CSoundParams::CSoundParams();
+        params_0->m_pos = *pos;
+        params_0->m_volume = volume;
+        params_0->m_looped = true;
+        params_0->m_sound = sound;
+        params->m_frequency = (float) sound->m_data->m_sampleRate;
         *timeOut = g_worldTime;
         params->m_priority = 3;
         *voiceOut = g_soundMgr.m_player.Play(params);
