@@ -609,3 +609,38 @@ matter for code too: under LTCG *all* LTCG code is placed before every non-LTCG 
 
 - Does the harness reproduce cross-file *inlining* decisions (header `inline` functions used from several files)? Multi-file support exists now; cases are still to be written.
 - How do header-defined inline functions that weren't inlined get placed (first file to use them?), and how does ICF interact with them?
+
+## Switch lowering (esc22)
+
+Experiments: research/phase4/switch/s01-s08 (`python research/phase4/conventions/run.py
+research/phase4/switch/s05_grid.cpp -s S_R --dis`). VC7.1 /O2 decides the switch shape **at lowering, from the
+labels and arms written in the source**, before dead code is removed; the jump targets are merged afterwards.
+
+- **Chain vs table.** 1-3 labels: a `sub eax,K0; je / dec eax; je / sub eax,N; jne` chain (first test is
+  `sub eax,0` for a `case 0`). 4+ labels: a jump table (`cmp eax,R-1; ja default; jmp [eax*4+T]`) up to a range
+  of at least 128; range 256 splits into a compare tree with sub-tables (s01, s08). A `cmp reg,K; je` chain
+  (`test reg,reg` for 0) is an **if-chain**: VC7.1 does not turn if-chains into switches (0x14E780; a `switch`
+  there gives a table, s04/audio variants).
+- **Bias.** The index is `value - min label` (`dec eax`, `add eax,-3`); `cmp eax, max-min`. So the table range
+  shows the smallest and largest labels that survived lowering.
+- **Which labels survive.** An arm counts if it has any statement that makes IL: a call (even to an empty inline),
+  `return;`, `if (x) {}`, a dead local store, `+= 0` (s02 R1-R5, s03 T1/T4/T5/T7/T9). Dropped: `break;` alone,
+  `;`, `{}`, `(void)0`, a bare expression `f;`, and labels grouped with `default:` (s03 T0/T2/T3/T6/T8, s07 V1/V2).
+  A kept arm that later becomes empty points its table entry at the switch exit, merged with default.
+- **dword vs byte-index table.** With R = table range and t = number of distinct arms at lowering (labels sharing
+  one arm count once; a kept dead arm counts): a byte-index table (`movzx eax,byte [eax+B]; jmp [eax*4+T]`) iff
+  **3R > 4t + 12** (byte table R + dword table 4(t+1) + ~8 bytes of code smaller than 4R). Fitted on s04-s06 and
+  s08: R8 t4 dword, R11 t5 byte / t6 dword, R12 t5 byte / t6 dword, R16 t8 byte / t9 dword, R25 t9 byte.
+- **Reading the original.** Dump both tables (`xbedata.py T n --as dword`, `xbedata.py B R --as byte`) and map
+  every value to its block before writing labels: 0x1B4A0's byte table sends type **11** (not 9) to the counts[4]
+  arm; with `case 9` the range was 1..9 and the table dword (MATCH with `case 11`).
+- **Two dword entries on one block** = an explicit arm whose body equals another (usually default's), merged after
+  lowering. 0xE6160 FeTextIdForBit: entry 0 (bit 1) and the default entry both hit `mov eax,0x35e`: the source has
+  `case 1: return 0x35e;` as its own arm (sets the sub-table base to 1) and, for the block order, `default:` first in
+  the source, `case 1:` last (MATCH; case 1 first or before default: 18-22 lines).
+- **Matches.** 0x6EE00 (`case 3: return;` gives the 4th label), 0x68C50 (a dead double temp in case 0x19 keeps the
+  label and is also the 4th W object for `and esp,-8`, R7b; with ALIGN_NEED in the three aligned screen callees'
+  stand-ins), 0x1B4A0, 0xE6160.
+- **Open: 0xB4930.** With both inner status tests as switches (the game's dec chains) the block layout matches
+  but VC7.1 picks EBX for zero (each dec-chain test seems to count as a use of 0 on top of the 9 zero stores/pushes;
+  if-chains or one copy of the failure block stay below the threshold). Not solved (variants in build/agent_esc22).

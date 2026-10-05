@@ -114,6 +114,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - The jump-table range shows which labels were written explicitly (write every label in range, incl. `case 0:` returning the default value).
 - Identical case bodies written twice (not shared labels) give a single dword table; shared labels give a byte-index table.
 - Every case with its own `return` for status switches; a `default` reading an uninitialised local = missing default.
+- (esc22) 1-3 labels = dec/sub chain, 4+ = table; arms with only `break`/`;`/`{}` or grouped with `default` are dropped before lowering, so a table entry that goes to the exit/default = an arm with dead code (`return;`, empty inline call): count arms t over range R, byte-index table iff 3R > 4t+12; a cmp chain = if-chain. Map every table entry before writing labels (0x6EE00, 0x68C50, 0x1B4A0, 0xE6160; ltcg-matching 'Switch lowering').
 
 ## Inline vs out-of-line
 - Cross-file inlining needs `inline` on the definition (even in a .cpp); `/Ob1` never inlines plain functions across files.

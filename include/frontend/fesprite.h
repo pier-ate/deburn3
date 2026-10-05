@@ -38,6 +38,7 @@ void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx);    // 0x1C2080
 void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx);    // 0x1C51A0
 void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx);   // 0x1C5230
 void Draw2DTextShadowA(CFeSpriteDef *spr, CFeTextCtx *ctx);   // 0x1C2110
+void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx);   // 0x1C2210
 void Draw2DImage(struct CFeSprite *spr, CFeImageCtx *ctx);   // 0x1C1A60
 
 #endif

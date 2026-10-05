@@ -227,7 +227,7 @@ void CTrackAudio::Func_150480(const CVec4 *pos, float t, bool flag)
     }
 }
 
-// FUNCTION: 0x0014e780  (NONMATCHING: block layout; the game's compare chain keeps the shared handler's body right after the type==5 test, ours puts it at the end; tried: switch, if-chains in 4 shapes, gotos, ordering of the handlers)
+// FUNCTION: 0x0014e780  (NONMATCHING: block layout; the game's compare chain keeps the shared handler's body right after the type==5 test, ours puts it at the end; tried: switch, if-chains in 4 shapes, gotos, ordering of the handlers; esc22: the cmp chain is an if-chain (a switch gives a jump table), and the calls here convert flag with setne because Func_150040/150260 take bool: making them char moves pos to the stack in the stand-ins, so fix the callee stand-in conventions first)
 // Dispatches on the cue type (0,1,4,5 one handler; 2,3,6 the other).
 void CTrackAudio::Func_14E780(char flag, int type, const CVec4 *pos, float t)
 {

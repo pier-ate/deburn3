@@ -105,7 +105,7 @@ void FlowState17C_6ECC0(int result, C_vt_003AC17C *state)
     }
 }
 
-// FUNCTION: 0x0006ee00 ?OnMessage@C_vt_003AC17C@@ (NONMATCHING original uses a 4-entry jump table for m_mode 0..3 (3 = fallthrough end); we emit a dec/je chain; tried: case 3 empty, default, unsigned, case 3+4, if/else)
+// FUNCTION: 0x0006ee00 ?OnMessage@C_vt_003AC17C@@
 // Message handler: msg 3 -> state 630; msg 5 -> per-sub-state result handler (result in a).
 void C_vt_003AC17C::OnMessage(int msg, int context, int a, int b)
 {
@@ -122,7 +122,7 @@ void C_vt_003AC17C::OnMessage(int msg, int context, int a, int b)
             FlowState17C_6ED80(a);
             break;
         case 3:
-            break;
+            return;     // a non-empty arm keeps label 3, so 4 labels -> jump table (esc22 S02)
         }
         break;
     case 3:

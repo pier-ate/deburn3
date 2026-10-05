@@ -5,6 +5,7 @@
 
 #include "frontend/flow.h"
 #include "common/conv.h"
+#include "common/align.h"
 
 static void (*volatile g_fsClob)();
 static volatile int g_fsSink[8];
@@ -45,12 +46,13 @@ void C_vt_003ABF44::Show()
 void C_vt_003AC09C::Show()
 {
     CONV_STACK_THIS();
+    ALIGN_NEED();       // the game's 0x7EB60/0x7EF80/0x7EE90 are aligned (push ecx pad): 0x68C50 realigns for them
     g_fsClob();
     g_fsSink[4] = (int)this;
 }
 // 0x7EF80 / 0x7EE90: no arguments, caller-pop, call out.
-void C_vt_003AC09C::Func_7EF80() { g_fsClob(); g_fsSink[5] = 1; }
-void C_vt_003AC09C::Func_7EE90() { g_fsClob(); g_fsSink[6] = 2; }
+void C_vt_003AC09C::Func_7EF80() { ALIGN_NEED(); g_fsClob(); g_fsSink[5] = 1; }
+void C_vt_003AC09C::Func_7EE90() { ALIGN_NEED(); g_fsClob(); g_fsSink[6] = 2; }
 #endif
 
 #endif

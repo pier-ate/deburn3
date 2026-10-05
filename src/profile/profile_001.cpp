@@ -869,7 +869,8 @@ extern int  g_44D14C;                           // 0x0044D14C
 extern int  g_goalExtraCount;                   // 0x0044D23C
 extern bool g_goalExtraCopy[10];                // 0x0044D118
 
-// FUNCTION: 0x0001b4a0 (NONMATCHING only the switch dispatch: the game uses an 11-entry byte-index table (types 1..11, types 2/3/6/7/10/11 all go to the end), here a 9-entry dword table (types 1..9); same blocks in the same order, and every other instruction matches; tried: case order, explicit empty labels for 2/3/6/7/10/11 (before/after, with and without default); the compiler drops empty labels)
+// FUNCTION: 0x0001b4a0
+// esc22: the byte table sends type 11 (not 9) to the counts[4] arm; 5 arms over range 11 -> byte-index table.
 // Counts a race event for the local player (this=EAX, event=EDX, flag=BL); counts[14] is the
 // field at +0x4C that racestats.h does not declare (the array there stops at counts[13]).
 void CRaceStats::Record(const CRaceEvent *event, bool flag)
@@ -898,7 +899,7 @@ void CRaceStats::Record(const CRaceEvent *event, bool flag)
             break;
         case 4:
             counts[3]++;
-        case 9:
+        case 11:
             if (!flag)
                 counts[4]++;
             break;

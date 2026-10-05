@@ -10,7 +10,7 @@
 #include "net/netsession_min.h"
 #include "online/statkeys.h"
 
-// FUNCTION: 0x000b4930 ?Slot0@C_vt_003ABE64@@UAEXXZ (NONMATCHING block order: the original shares one error tail between case 0 and 1 and tests case 0 with a dec chain, and keeps g_sfx.m_started loaded after the g_fe_557A6C store; tried: bool done, int pending (r-2), goto advance + nested switch, early return, switch in case 0 (adds ebx zero))
+// FUNCTION: 0x000b4930 ?Slot0@C_vt_003ABE64@@UAEXXZ (NONMATCHING block order: the original shares one error tail between case 0 and 1 and tests case 0 with a dec chain, and keeps g_sfx.m_started loaded after the g_fe_557A6C store; tried: bool done, int pending (r-2), goto advance + nested switch, early return, switch in case 0 (adds ebx zero); esc22: switches in both cases give the game's dec chains and block order but an EBX zero register, one shared failure block (goto) removes EBX but loses the game's second `State()=2; push` prefix (38 lines))
 void C_vt_003ABE64::Slot0()
 {
     if (g_feScreenPhase != 5)

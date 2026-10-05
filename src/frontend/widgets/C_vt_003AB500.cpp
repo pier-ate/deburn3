@@ -236,11 +236,13 @@ void C_vt_003AB500::Func_E6CB0(int a, int b, int index, int type, int textIndex)
     }
 }
 
-// FUNCTION: 0x000e6160 ?FeTextIdForBit@@YAHI@Z (NONMATCHING table starts at case 1 in the game (dec eax, cmp 0xf; entry 0 = the default block) but an explicit case 1 is merged with default or moves the default block to the top; here add eax,-2 / cmp 0xe; tried: unsigned param, case 1 first, case 1+default at end, default last)
+// FUNCTION: 0x000e6160 ?FeTextIdForBit@@YAHI@Z
 // The text id of a one-bit flag.
 int FeTextIdForBit(unsigned bit)
 {
     switch (bit) {
+    default:
+        return 0x35e;
     case 2:
         return 0x9c2;
     case 4:
@@ -259,7 +261,7 @@ int FeTextIdForBit(unsigned bit)
         return 0x9c6;
     case 0x200:
         return 0x366;
-    default:
+    case 1:             // its own arm (same body as default): table entry 0 -> range 1..16 (esc22)
         return 0x35e;
     }
 }
