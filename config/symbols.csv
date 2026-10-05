@@ -4456,3 +4456,6 @@ address,name,kind,convention,confidence,source,notes
 0x007547D8,g_fx7547D8,data,float,low,p263_phys,address passed to FxSpawnSteam
 0x0040B050,g_partProbeT,data,CVec4[7],low,p263_phys,probe fractions for Func_130B40 (stride 0x10 to 0x40B0B0)
 0x004A38F0,g_partProbeTZero,data,CVec4,low,p263_phys,probe fraction (zero) for Func_130B40
+0x00094690,COnlineScreen3ABF94::PollBlockPrompt,function,thiscall-custom(this=EBX),medium,p264_fron,block-confirm prompt poll
+0x00094860,COnlineScreen3ABF94::PollInvitePrompt0,function,thiscall-custom(this=EBX),medium,p264_fron,invite prompt poll mode 0
+0x00094A30,COnlineScreen3ABF94::PollInvitePrompt1,function,thiscall-custom(this=EBX),medium,p264_fron,invite prompt poll mode 1

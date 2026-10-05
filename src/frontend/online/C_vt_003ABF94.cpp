@@ -81,6 +81,138 @@ void COnlineScreen3ABF94::PollDialog14()
     }
 }
 
+// FUNCTION: 0x00094690 ?PollBlockPrompt@COnlineScreen3ABF94@@ (NONMATCHING only the `this` convention: the game takes this directly in EBX with no ebx push/pop, no ret N, called from the realigning Slot0 0x923F0; ours re-homes it on the stack (`push ebx; mov ebx,[esp+0xc]`, ret 4); the body is otherwise the same shape; tried: PromptCaller from HarnessEntry / via ALIGN_UNTRUSTED_CALL / with ALIGN_PROVIDER, this-copy local, name local first, m_state store before the sfx call. Same TU-wide this-register problem as PollBrowseInput 0x931B0)
+void COnlineScreen3ABF94::PollBlockPrompt()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (result == 4) {
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+        int error = 1;
+        bool ready = false;
+        if (entry) {
+            ready = BuddyRosterIsBlocked(entry) == 1;
+            if (ready) {
+                g_buddyClient.m_blockDone = (BuddyDoneT)PromptCallbackB;
+                g_buddyClient.m_blockUser = this;
+                error = BuddyTranslateError(
+                    BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
+            }
+        }
+        if (error == 0 && ready) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(0, g_textBank->strings[0x44], 0xF, false);
+            return;
+        }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x46], 0, false);
+    } else {
+        if (result == 5) {
+            g_sfx.Func_141480();
+            m_state = 3;
+        } else if (result == 0) {
+            g_sfx.Func_141440();
+            EnterBrowse();
+        } else
+            return;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    }
+}
+
+// FUNCTION: 0x00094860 ?PollInvitePrompt0@COnlineScreen3ABF94@@ (NONMATCHING only the `this` convention: the game takes this directly in EBX with no ebx push/pop, no ret N, called from the realigning Slot0 0x923F0; ours re-homes it on the stack (`push ebx; mov ebx,[esp+0xc]`, ret 4); the body is otherwise the same shape; tried: PromptCaller from HarnessEntry / via ALIGN_UNTRUSTED_CALL / with ALIGN_PROVIDER, this-copy local, name local first, m_state store before the sfx call. Same TU-wide this-register problem as PollBrowseInput 0x931B0)
+void COnlineScreen3ABF94::PollInvitePrompt0()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (result == 4) {
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+        int error = 1;
+        bool ready = false;
+        if (entry) {
+            ready = BuddyRosterIsInvited(entry) == 1;
+            if (ready) {
+                g_buddyClient.m_blockDone = (BuddyDoneT)LobbyPromptCb3;
+                g_buddyClient.m_blockUser = this;
+                error = BuddyTranslateError(
+                    BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 0, BuddyBlockCallback, &g_buddyClient));
+            }
+        }
+        if (error == 0 && ready) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(0, g_textBank->strings[0x38], 0xF, false);
+            return;
+        }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x3a], 0, false);
+    } else {
+        if (result == 5) {
+            g_sfx.Func_141480();
+            m_state = 3;
+        } else if (result == 0) {
+            g_sfx.Func_141440();
+            EnterBrowse();
+        } else
+            return;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    }
+}
+
+// FUNCTION: 0x00094a30 ?PollInvitePrompt1@COnlineScreen3ABF94@@ (NONMATCHING only the `this` convention: the game takes this directly in EBX with no ebx push/pop, no ret N, called from the realigning Slot0 0x923F0; ours re-homes it on the stack (`push ebx; mov ebx,[esp+0xc]`, ret 4); the body is otherwise the same shape; tried: PromptCaller from HarnessEntry / via ALIGN_UNTRUSTED_CALL / with ALIGN_PROVIDER, this-copy local, name local first, m_state store before the sfx call. Same TU-wide this-register problem as PollBrowseInput 0x931B0)
+void COnlineScreen3ABF94::PollInvitePrompt1()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (result == 4) {
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+        int error = 1;
+        bool ready = false;
+        if (entry) {
+            ready = BuddyRosterIsInvited(entry) == 1;
+            if (ready) {
+                g_buddyClient.m_blockDone = (BuddyDoneT)LobbyPromptCb4;
+                g_buddyClient.m_blockUser = this;
+                error = BuddyTranslateError(
+                    BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 1, BuddyBlockCallback, &g_buddyClient));
+            }
+        }
+        if (error == 0 && ready) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(0, g_textBank->strings[0x3c], 0xF, false);
+            return;
+        }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x3e], 0, false);
+    } else {
+        if (result == 5) {
+            g_sfx.Func_141480();
+            m_state = 3;
+        } else if (result == 0) {
+            g_sfx.Func_141440();
+            EnterBrowse();
+        } else
+            return;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    }
+}
+
 // The result prompts of lobby requests: leave the previous dialog and ask `ok ? yes : no`.
 // Each branch makes its own FeSetPrompt call; the compiler tail-merges the two inlined copies, which gives the
 // game's register choice in the shared tail (esc8; one call after the if/else does not match).

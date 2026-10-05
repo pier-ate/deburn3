@@ -80,7 +80,7 @@ void COnlineScreen3ABE44::Slot0()
 // where the game uses EBX (EBP frame, and esp,-8), which breaks Slot0 (0x964F0), which only matches
 // against a callee with this in EBX (the harness driver has a stand-in). Best attempt follows.
 #if 0
-// 0x00096520 ?PollAuth@COnlineScreen3ABE44@@ (NONMATCHING: the game has an EBP frame with `and esp,-8` and this in EBX, a bool spilled to [esp+0xf] (EBX is this, so no byte register); ours has no frame, this in EDI and the bool in BL; tried: u/int clock, started-first order; stand-ins for 0x1B7A40/0xFC5D0/0x1B9480 guessed)
+// FUNCTION: 0x00096520 ?PollAuth@COnlineScreen3ABE44@@ (NONMATCHING (p264: passing g_audioTime (non-volatile float, 0x4AE200) to Func_1B7A40 gives the game's `mov edx,[g]; push edx`, not g_timeNow; a dead CVec2 local does not create the frame): the game has an EBP frame with `and esp,-8` and this in EBX, a bool spilled to [esp+0xf] (EBX is this, so no byte register); ours has no frame, this in EDI and the bool in BL; tried: u/int clock, started-first order; stand-ins for 0x1B7A40/0xFC5D0/0x1B9480 guessed)
 // Authentication: phase 0 waits for the Xbox Live link and starts the lobby connection, 1 starts
 // the session and waits for it, 2 waits for the lobby connection.
 void COnlineScreen3ABE44::PollAuth()

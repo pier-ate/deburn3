@@ -64,9 +64,18 @@ __declspec(noinline) void PlainCaller()
     g_brClob();
     s->AddEntry(1, 2, true);
 }
+__declspec(noinline) void PromptCaller()
+{
+    ALIGN_PROVIDER();
+    COnlineScreen3ABF94 *s = g_scrPtr;
+    s->PollBlockPrompt();
+    s->PollInvitePrompt0();
+    s->PollInvitePrompt1();
+}
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     ALIGN_UNTRUSTED_CALL(PlainCaller());
+    ALIGN_UNTRUSTED_CALL(PromptCaller());
     ONL_ALIGNED_FRAME();
     AlignedCaller(n);
     AlignedCaller2(n);

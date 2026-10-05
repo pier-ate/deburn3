@@ -19,6 +19,9 @@ public:
     void PollDialog8();                 // 0x93AF0 (this on the stack, ret 4): state 8
     void PollDialog14();                // 0x95EE0 (this on the stack, ret 4): state 0x14
     void PollBrowseInput();             // 0x931B0 (this EDI): the browse list's accept / back / up / down keys
+    void PollBlockPrompt();             // 0x94690 (this EBX): state with a block-confirm prompt (BlockEx mode 2)
+    void PollInvitePrompt0();           // 0x94860 (this EBX): BlockEx mode 0
+    void PollInvitePrompt1();           // 0x94A30 (this EBX): BlockEx mode 1
     void Func_932B0();                  // 0x932B0 (this EAX): not decompiled yet (the accept action)
 
     struct SEntry
@@ -36,7 +39,8 @@ public:
     int    m_state;                     // +0x0EC
     int    m_pad0f0;
     int    m_values[17];                // +0x0F4
-    char   m_pad138[0x150 - 0x138];
+    char   m_pad138[0x13c - 0x138];
+    char   m_name[0x14];                // +0x13C the buddy's name (0x94690)
     bool   m_150;                       // +0x150
     bool   m_answer;                    // +0x151 the last prompt answer
     bool   m_152;                       // +0x152
@@ -57,6 +61,8 @@ extern bool  g_fe_5559A4;               // 0x005559A4
 extern const CVec2 g_feListPivot;       // 0x00404DF8 {0.5, 0}
 extern const CVec2 g_feListAnchor;      // 0x00404DF0 {600, 112}
 
+
+void PromptCallbackB(char flag, void *user);        // 0xAC920 (src/frontend/online/C_vt_003AC0F0.cpp)
 
 // Prompt answer callbacks: the buddy client calls them as cb(ok, user) (BuddyF0Callback 0x1BDFD0, two cdecl
 // stack arguments). The unused `user` matters: an address-taken function taken in aligned-mode code has an
