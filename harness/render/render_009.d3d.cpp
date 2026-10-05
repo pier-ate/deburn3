@@ -35,3 +35,12 @@ void D3DFASTCALL D3DDevice_SetVertexShaderConstant1(INT reg, CONST void *data)  
     dst[2] = src[2];
     dst[3] = src[3];
 }
+
+// 0x34F8F0 (ECX, EDX): four constant registers from a 4x4 block, a leaf like Constant1.
+void D3DFASTCALL D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data)
+{
+    DWORD *dst = &g_r9Const[(reg & 0x7F) * 4];
+    const DWORD *src = (const DWORD *)data;
+    for (int i = 0; i < 16; i++)
+        dst[i] = src[i];
+}

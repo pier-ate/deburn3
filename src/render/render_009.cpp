@@ -13,6 +13,7 @@
 #include "world/environment.h"            // g_environment
 #include "game/gameobj.h"                  // RwXbSetRenderStateOOL
 #include <math.h>
+#include "world/texanim.h"                 // g_texAnimPhase
 
 extern float g_worldTime;               // 0x0060EA20 (debug/entitymgr.h)
 
@@ -29,6 +30,57 @@ struct SConst4
     float x, y, z, w;
     SConst4(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
 };
+
+// The fields of a CEnvEntry (include/world/environment.h) that 0x38D10 reads, laid over its padding.
+struct SEnvFogView                      // starts at entry +0x10
+{
+    float m_fogRGB[3];                  // +0x10 fog colour (0..1)
+    float m_pad1C;
+    float m_fogEnd;                     // +0x20
+    float m_fogRange;                   // +0x24 > 0 enables the fog states
+};
+
+extern float g_549E08;                  // 0x00549E08 (x of the fog vertex-shader constant)
+
+// FUNCTION: 0x00038d10 Render_Begin (NONMATCHING frame is 0x54 not 0x64: our neg temp shares a slot with lightB (game keeps 5 vec slots, lightB lowest, temp highest), fog fields addressed off entry base not entry+0x10; tried: local declaration orders x6, entry view at +0x0/+0x10)
+// Sets the frame's fog and light vertex-shader constants (0x78, 0x61, 0x60, 0x70) from the current
+// environment entry, programs the fog render states and puts stage 0 back to the draw defaults.
+void Render_Begin()
+{
+    CVec4 col = g_environment.m_entries[g_environment.m_130].m_color;
+    CVec4 negCol = -col;
+    const SEnvFogView &e = *(const SEnvFogView *)((char *)&g_environment.m_entries[g_environment.m_130] + 0x10);
+    float m2 = -2.0f;
+    CVec4 lightB = *(CVec4 *)((char *)&g_graphicsManager + 0x660);
+    SConst4 fog(g_549E08, 0.0f, e.m_fogEnd, 0.0f);
+    if (e.m_fogRange > 0.0f) {
+        float a = e.m_fogEnd * 0.05f;
+        float b = (e.m_fogEnd - a) / e.m_fogRange + a;
+        int r = (int)(e.m_fogRGB[0] * 127.5f);
+        int g = (int)(e.m_fogRGB[1] * 127.5f);
+        int bl = (int)(e.m_fogRGB[2] * 127.5f);
+        unsigned rgb = (((r | 0xFFFFFF00) << 8 | (g & 0xFF)) << 8) | (bl & 0xFF);
+        RwXbSetRenderState(0x8A, rgb);
+        RwXbSetRenderState(0x5E, *(RwUInt32 *)&a);
+        RwXbSetRenderState(0x5F, *(RwUInt32 *)&b);
+        RwXbSetRenderState(0x5D, 3);
+        RwXbSetRenderState(0x5C, 1);
+    }
+    D3DDevice_SetVertexShaderConstant1(0x78, &fog);
+    lightB.y += 5.0f;
+    RwXbSetRenderState(0x40, 1);
+    RwXbSetRenderState(0x3C, 0);
+    RwXbSetRenderState(0x3D, 0x40);
+    RwXbSetRenderState(0x3A, 0x204);
+    RwXbSetRenderState(0x9D, 0x3F666666);
+    RwXbSetStageState(0, 6, *(RwUInt32 *)&m2);
+    RwXbSetStageState(0, 3, 2);
+    RwXbSetStageState(0, 4, 2);
+    RwXbSetStageState(0, 5, 2);
+    D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+    D3DDevice_SetVertexShaderConstant1(0x61, &negCol);
+    D3DDevice_SetVertexShaderConstant1(0x60, &lightB);
+}
 
 // FUNCTION: 0x00039140
 // Puts the render and texture-stage states of the blur passes back to their defaults through the
@@ -77,6 +129,49 @@ void SetBlurPassStates()
     RwXbSetStageState(0, 1, 3);
     RwXbSetStageState(0, 3, 2);
     RwXbSetStageState(0, 4, 2);
+}
+
+// Words of CGraphicsManager that include/render/graphicsmgr.h still holds as padding (an array of
+// shader handles at 0x468 and the trail textures at 0x4AC); read through the object's address.
+#define GM_WORD(off) (*(DWORD *)((char *)&g_graphicsManager + (off)))
+
+// FUNCTION: 0x00039f60
+// Sets up the trail pass's draw state: the vertex-shader constant, the shaders, the render states
+// and the stage states of two stages (stage 0 reading the trail texture, stage 1 a bump matrix).
+void SetTrailPassStates()
+{
+    SConst4 t(0.0f, 0.0f, 0.5f, -0.5f);
+    SConst4 c = t;
+    D3DDevice_SetVertexShaderConstant1(100, &c);
+    RwXbSetRenderState(0x40, 1);
+    RwXbSetRenderState(0x3B, 1);
+    RwXbSetRenderState(0x43, 0x01010101);
+    RwXbSetRenderState(0x93, 0);
+    RwXbSetRenderState(0x3C, 0);
+    RwXbSetVertexShader(GM_WORD(0x468));
+    RwXbSetPixelShader(GM_WORD(0x46C));
+    g_rwXbStageTexture[0] = (void *)((DWORD *)((char *)&g_graphicsManager + 0x4AC))[g_texAnimPhase];
+    RwXbSetStageState(0, 5, 2);
+    RwXbSetStageState(0, 10, 0xE0000000);
+    RwXbSetStageState(0, 11, 0);
+    RwXbSetStageState(0, 3, 3);
+    RwXbSetStageState(0, 4, 3);
+    RwXbSetStageState(0, 0, 1);
+    RwXbSetStageState(0, 1, 1);
+    float m1 = -1.0f;
+    RwXbSetStageState(0, 6, *(RwUInt32 *)&m1);
+    g_rwXbStageTexture[1] = (void *)GM_WORD(0x4A8);
+    RwXbSetStageState(1, 0, 3);
+    RwXbSetStageState(1, 1, 3);
+    RwXbSetStageState(1, 0x16, 0);
+    RwXbSetStageState(1, 0x17, 0);
+    RwXbSetStageState(1, 0x19, 0);
+    RwXbSetStageState(1, 0x18, 0);
+    float h = 0.5f;
+    RwXbSetStageState(1, 0x16, *(RwUInt32 *)&h);
+    RwXbSetStageState(1, 0x17, 0);
+    RwXbSetStageState(1, 0x19, 0);
+    RwXbSetStageState(1, 0x18, *(RwUInt32 *)&h);
 }
 
 // FUNCTION: 0x0003a740

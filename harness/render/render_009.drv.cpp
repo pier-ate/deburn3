@@ -19,6 +19,8 @@ CLightBox *g_box;
 float g_worldTime;
 DWORD g_rsDefault93;                    // 0x004D6B34
 C2DTexture *g_2dBoundTexture;           // 0x0075DB70
+float g_549E08;                         // 0x00549E08
+int g_texAnimPhase;                     // 0x004D6660
 CEnvironment g_environment;             // 0x0060E040
 int *g_typeB;
 static volatile unsigned g_oolSink;
@@ -62,6 +64,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     // 0x1AD18F, 0x1AD494 and four more call sites: plain calls.
     SetBlurPassStates();
+    Render_Begin();
+    SetTrailPassStates();
     ResetBlurPassStates();
     // 0x1ACEA9: mov eax, 0x549E50 (box in ECX)
     g_lightVolume.SetBox(*g_box);

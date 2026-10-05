@@ -44,6 +44,7 @@ struct CShapeParticlePool
     int              numTriVerts;   // +0x10
     float            radius;        // +0x14: bounding radius of the shape
 
+    void Draw(float time);          // 0x3C390 (this in EDI, time on the stack)
     void CreateShape(int shape);    // 0x3BFB0 (this in EDI, shape in EAX)
     // 0x3C0D0: this ECX, pos EAX, vel EDX, spin EDI, height XMM5, the rest on the stack (ret 0xC)
     void AddParticle(const RwV3d &pos, const RwV3d &vel, const RwV3d &spin, float height,

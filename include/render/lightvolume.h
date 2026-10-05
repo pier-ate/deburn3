@@ -58,5 +58,7 @@ inline void CLightVolume::SetBox(const CLightBox &box)
 // Blur-pass render-state helpers (render_009; p257). Free functions, no arguments.
 void ResetBlurPassStates();     // 0x39140
 void SetBlurPassStates();       // 0x39D60
+void SetTrailPassStates();      // 0x39F60
+void Render_Begin();             // 0x38D10
 
 #endif

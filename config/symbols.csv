@@ -4792,3 +4792,8 @@ address,name,kind,convention,confidence,source,notes
 0x003EC418,g_audio3EC418,data,float,low,p338_audi,copy of 0x3EC41C stored in Func_14A710
 0x0039C780,g_ambHornTable,data,u8[16*n],medium,p338_audi,per-type horn/squeak pattern table
 0x003EC3A4,g_trkGroup3EC3A4,data,ptr,low,p338_audi,value group name pointers 0x3EC3A4..0x3EC3C0 step 4 (and 0x3EC3C8 in 0x14B600)
+0x00039F60,SetTrailPassStates,function,cdecl,medium,p339_rend,sets trail pass VS const+render/stage states
+0x00038D10,Render_Begin,function,cdecl,medium,p339_rend,fog+light VS constants and render states
+0x001CF251,XGMatrixRotationAxis,function,custom,medium,p339_rend,pOut+angle on stack axis in ECX ret 8
+0x001D7D30,RwXbDrawPrim,function,cdecl,low,p339_rend,(primType start count) as called by 0x3C390
+0x003FBED0,g_shapeGravity4,data,,medium,p339_rend,CVec4 gravity used by CShapeParticlePool::Draw
