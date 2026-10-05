@@ -38,6 +38,7 @@ struct CEnvChannel                      // 0x70 bytes
     char m_64[0x0C];
 
     void Update(float *a, float *b, int numRacers);    // 0x0017D0F0 (this EAX, ret 0xC)
+    void Setup(const char *rec);                       // 0x0017CE70 (this EAX, rec ECX; realigns the stack)
 };
 
 // The environment's data block (+0x56C; only the channel count is known).
@@ -94,6 +95,7 @@ public:
     void Shutdown();                    // 0x0018BD60 (this EAX; pickups.cpp)
     void Configure(int kind, int value, bool flag);     // 0x0018BED0 (this EAX, kind ECX, value EDX)
     bool IsIdle();                      // 0x0018BF50 (this EAX)
+    bool Prepare();                     // 0x0018B250 (this EDI): the load state machine
 
     // Added for 0x18BC90 (TODO(header): +0x428/+0x42C/+0x56C are fields inside the pads above).
     unsigned char m_numSlots;           // +0x58C slots updated per frame

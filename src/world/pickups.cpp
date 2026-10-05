@@ -5,6 +5,17 @@
 #include "game/statustable.h"
 #include "game/racers.h"
 #include "debug/entitymgr.h"           // g_worldTime
+#include "track/texdict.h"
+#include "hud/hudwidget.h"
+#include "ai/airoad.h"
+#include "world/trafficnet.h"
+#include "world/trafficlight.h"
+#include "camera/trackscene.h"
+#include "camera/trackdata.h"
+#include "game/locks.h"
+#include "cg1/hddfile.h"
+#include "core/loadqueue.h"
+#include "vehicle/netsnapshot.h"
 
 extern CStatusTable g_statusTable;      // 0x003F9CC0
 
@@ -117,5 +128,327 @@ bool CWorldEnv::IsIdle()
         return true;
     default:
         return false;
+    }
+}
+
+// ---- 0x0018B250 CWorldEnv::Prepare: the load state machine ---------------------------------
+// The environment file reader's real slots (CEnvFile in worldenv.h only declares Poll).
+class CEnvReader
+{
+public:
+    virtual void V0();
+    virtual void Close();                           // slot 1
+    virtual void Read(void *dest, int size);        // slot 2
+    virtual void V3();
+    virtual void Seek(__int64 offset, int whence);  // slot 4
+    virtual void V5();
+    virtual void V6();
+    virtual int  Poll();                            // slot 7
+};
+
+// The pad object at g_session+0x1B8 (vtable slots 36, 37, 39, 40).
+class CSessionPads
+{
+public:
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
+    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
+    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
+    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
+    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23();
+    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
+    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
+    virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
+    virtual int  Kind();                            // slot 36
+    virtual int  Mode();                            // slot 37
+    virtual void V38();
+    virtual char FlagB();                           // slot 39
+    virtual char FlagA();                           // slot 40
+};
+
+struct CSessionView { char pad[0x1B8]; CSessionPads *pads; };
+
+// Raw view of the CWorldEnv fields Prepare touches (offsets as the original reads them).
+struct CEnvRaw
+{
+    struct Slot { char *rec; char pad4[4]; char m_08, m_09; signed char m_0A; char pad0B; CTexture *tex; };
+    struct Box  { char *rec; CTexture *tex; CTexture *tex2; char flag; char pad[3]; };
+    struct Pair { char *rec; CTexture *tex; };
+    Slot    slots[20];                              // +0x000
+    char    pad140[0x370 - 0x140];
+    char   *ptrs[6];                                // +0x370
+    Box     boxes[4];                               // +0x388
+    Pair    pairs[12];                              // +0x3C8
+    int     f428, f42C;                             // +0x428
+    CTexture *names[9];                             // +0x430
+    CTexture *f454;                                 // +0x454
+    char    path[0x558 - 0x458];                    // +0x458
+    int     idLo, idHi;                             // +0x558
+    char   *lock;                                   // +0x560 (a CLock in the file buffer, or 0)
+    char   *buf564;                                 // +0x564
+    char   *buf568;                                 // +0x568
+    char   *data;                                   // +0x56C
+    char   *splines;                                // +0x570
+    char   *trackData;                              // +0x574
+    CEnvReader *file;                               // +0x578
+    int     kind, value;                            // +0x57C
+    int     mode;                                   // +0x584
+    char    b588, b589, b58A, b58B;
+    unsigned char numSlots;                         // +0x58C
+};
+
+extern const char *g_pickupNames[9];                // 0x003F7344
+extern int g_pickupSplineCount;                     // 0x0073A160
+
+extern CLock g_lockA;                               // 0x003FA4C4
+extern CLock g_lockB;                               // 0x003FA004
+extern int g_localOwnerId;                          // 0x003FA644
+
+// FUNCTION: 0x0018b250 ?Prepare@CWorldEnv@@ (NONMATCHING frame 0xc vs 8 (game keeps flag bytes/loop counters in stack slots); case 5 table-search loop reloads m_560 per iteration and hoists idLo/idHi in the game; tried: seek as __int64, case order, offset=0 removal, e0/e4 order)
+bool CWorldEnv::Prepare()
+{
+    CEnvRaw *e = (CEnvRaw *)this;
+    if (!e->b589 || !e->b58A)
+        return true;
+    switch (e->mode) {
+    case 1:
+    case 0x18:
+        e->b588 = 0;
+        e->lock = 0;
+        e->lock = (char *)(g_localOwnerId == 2 ? g_lockA.TryAcquire(g_localOwnerId)
+                                               : g_lockB.TryAcquire(g_localOwnerId));
+        if (!e->lock)
+            return false;
+        e->mode = 2;
+    case 2:
+        e->file = (CEnvReader *)g_fileDevice->OpenFile(e->path, 0x11);
+        if (!e->file)
+            return false;
+        e->mode = 3;
+    case 3:
+        if (!IsIdle())
+            return false;
+        e->file->Read(e->lock, 0x800);
+        e->mode = 4;
+    case 4:
+        if (!IsIdle())
+            return false;
+        e->buf568 = e->lock + 0x800;
+        e->file->Read(e->buf568, 0x2800);
+        e->mode = 5;
+    case 5:
+        {
+            if (!IsIdle())
+                return false;
+            int *tab = (int *)e->lock;
+            int offset = 0;
+            int i = 0;
+            if (0 < tab[0x98]) {
+                int *p = tab;
+                do {
+                    if (p[2] == e->idLo && p[3] == e->idHi) {
+                        offset = tab[i + 0x66];
+                        goto found;
+                    }
+                    i++;
+                    p += 2;
+                } while (i < *(int *)(e->lock + 0x260));
+            }
+        found:
+            e->buf564 = e->buf568 + 0x2800;
+            e->file->Seek(offset, 0);
+            e->mode = 6;
+        }
+    case 6:
+        if (e->file->Poll() - 1 != 0)
+            return false;
+        e->file->Read(e->buf564, 0x800);
+        e->mode = 7;
+    case 7:
+        if (!IsIdle())
+            return false;
+        if (e->b58B) {
+            g_pickupState[3] = (int)(e->buf568 + e->kind * 0x390);
+            g_pickupState[7] = *(int *)(e->buf568 + 0x2010 + e->kind * 4);
+        } else {
+            g_pickupState[3] = (int)e->buf564;
+            g_pickupState[7] = *(int *)(e->buf564 + 0x3B4);
+        }
+        e->data = e->buf564 + 0x800;
+        {
+            int off = *(int *)(e->buf564 + 0x3C0);
+            e->file->Seek(off, 0);
+        }
+        e->mode = 8;
+    case 8:
+        if (!IsIdle())
+            return false;
+        e->file->Read(e->data, *(int *)(e->buf564 + 0x3BC));
+        e->mode = 9;
+    case 9:
+        if (!IsIdle())
+            return false;
+        {
+            char *d = e->data;
+            *(int *)(d + 0x3E0) += (int)d;
+            *(int *)(d + 0x3E4) += (int)d;
+        }
+        *(int *)&g_trafficWorld = *(int *)(e->buf564 + 0x3BC) + (int)e->data;
+        {
+            int off;
+            if (e->b58B)
+                off = *(int *)(e->buf568 + 0x2040 + e->value * 4);
+            else
+                off = *(int *)(e->buf564 + 0x3C8);
+            e->file->Seek(off, 0);
+        }
+        e->mode = 10;
+    case 10:
+        if (!IsIdle())
+            return false;
+        {
+            int size;
+            if (e->b58B)
+                size = *(int *)(e->buf568 + 0x2034 + e->value * 4);
+            else
+                size = *(int *)(e->buf564 + 0x3C4);
+            e->file->Read((void *)*(int *)&g_trafficWorld, size);
+        }
+        e->mode = 11;
+    case 11:
+        if (!IsIdle())
+            return false;
+        ((CTrackScene *)*(int *)&g_trafficWorld)->Relocate(*(int *)&g_trafficWorld);
+        {
+            int size;
+            if (e->b58B)
+                size = *(int *)(e->buf568 + 0x2034 + e->value * 4);
+            else
+                size = *(int *)(e->buf564 + 0x3C4);
+            e->splines = (char *)(*(int *)&g_trafficWorld + size);
+        }
+        {
+            int off = *(int *)(e->buf564 + 0x3D0);
+            e->file->Seek(off, 0);
+        }
+        e->mode = 12;
+    case 12:
+        if (!IsIdle())
+            return false;
+        e->file->Read(e->splines, *(int *)(e->buf564 + 0x3CC));
+        e->mode = 13;
+    case 13:
+        if (!IsIdle())
+            return false;
+        ((CTrackSplines *)e->splines)->Relocate((int)e->splines);
+        for (int i = 0; i < ((CTrackSplines *)e->splines)->numRecs; i++)
+            *(char **)&g_trafficPaths[i] = (char *)((CTrackSplines *)e->splines)->recs + i * 0x14;
+        g_pickupSplineCount = ((CTrackSplines *)e->splines)->numRecs;
+        e->trackData = e->splines + *(int *)(e->buf564 + 0x3CC);
+        {
+            int off = *(int *)(e->buf564 + 0x3D8);
+            e->file->Seek(off, 0);
+        }
+        e->mode = 14;
+    case 14:
+        if (!IsIdle())
+            return false;
+        e->file->Read(e->trackData, *(int *)(e->buf564 + 0x3D4));
+        e->mode = 15;
+    case 15:
+        if (!IsIdle())
+            return false;
+        e->file->Close();
+        e->file = 0;
+        ((CTrackData *)e->trackData)->Relocate();
+        g_pickupState[0] = (int)e->trackData;
+        g_pickupState[4] = *(int *)(e->trackData + 0x20);
+        g_pickupState[1] = *(int *)(e->trackData + 0x14);
+        g_pickupState[2] = *(int *)(e->trackData + 0x1C);
+        g_pickupState[8] = *(int *)(e->trackData + 0x18);
+        g_pickupState[5] = *(int *)(e->trackData + 4);
+        g_pickupState[6] = *(int *)(e->trackData + 0xC);
+        g_pickupState[9] = *(int *)(e->trackData + 8);
+        for (int i = 0; i < *(int *)(e->trackData + 4); i++)
+            g_roadSegs[i].m_track = (CRoadTrack *)(g_pickupState[1] + i * 0x10);
+        e->mode = 0x17;
+        return false;
+    case 0x17:
+        e->ptrs[0] = e->data;
+        e->ptrs[1] = e->data + 0x50;
+        e->ptrs[2] = e->data + 0xA0;
+        e->ptrs[3] = e->data + 0xF0;
+        e->ptrs[4] = e->data + 0x140;
+        e->ptrs[5] = e->data + 0x190;
+        for (int i = 0; i < 2; i++) {
+            int n = e->lock ? *(int *)(e->data + 0x3EC) : 0;
+            if (i < n) {
+                CEnvRaw::Box *b = &e->boxes[i];
+                char *rec = e->data + 0x1E0 + i * 0x20;
+                b->flag = 0;
+                if (!b->tex)
+                    b->tex = g_hudTextures->Find("check");
+                b->rec = rec;
+            }
+        }
+        for (int i = 0; i < 2; i++) {
+            int n = e->lock ? *(int *)(e->data + 0x3F0) : 0;
+            if (i < n) {
+                CEnvRaw::Box *b = &e->boxes[2 + i];
+                char *rec = e->data + 0x220 + i * 0x20;
+                b->flag = 1;
+                if (!b->tex2)
+                    b->tex2 = g_hudTextures->Find("finish");
+                if (!b->tex)
+                    b->tex = g_hudTextures->Find("check");
+                b->rec = rec;
+            }
+        }
+        for (int i = 0; i < 12; i++) {
+            int n = e->lock ? *(int *)(e->data + 0x3F4) : 0;
+            if (i < n) {
+                char *rec = e->data + 0x260 + i * 0x20;
+                if (!e->pairs[i].tex)
+                    e->pairs[i].tex = g_hudTextures->Find("check");
+                e->pairs[i].rec = rec;
+            }
+        }
+        e->numSlots = 0;
+        {
+            CSessionView *session = (CSessionView *)g_session;
+            if (!session)
+                return true;
+            CSessionPads *pads = session->pads;
+            if (!pads)
+                return true;
+            if (pads->Kind() != 6 && pads->Mode() != 3 && pads->Mode() != 4 && pads->Mode() != 5)
+                return true;
+            pads = ((CSessionView *)g_session)->pads;
+            char flagA = pads->FlagA();
+            char flagB = pads->FlagB();
+            bool plain = !flagA && !flagB;
+            for (int i = 0; i < 9; i++)
+                e->names[i] = g_hudTextures->Find(g_pickupNames[i]);
+            for (int i = 0; i < *(int *)(e->data + 0x3F8); i++) {
+                char *rec = *(char **)(e->data + 0x3E0) + i * 0x20;
+                if ((plain && (rec[0x11] & 1)) || (flagA && (rec[0x11] & 4)) || (flagB && (rec[0x11] & 2))) {
+                    CEnvRaw::Slot *s = &e->slots[e->numSlots];
+                    s->m_0A = -1;
+                    s->m_09 = 0;
+                    s->m_08 = 0;
+                    s->rec = rec;
+                    s->tex = e->names[(unsigned char)rec[0x10]];
+                    e->numSlots++;
+                }
+            }
+            e->f454 = g_hudTextures->Find("ramp");
+            for (int i = 0; i < *(int *)(e->data + 0x3FC); i++)
+                ((CEnvChannel *)(e->pad140 + i * 0x70))->Setup(*(char **)(e->data + 0x3E4) + i * 0x50);
+            e->f428 = 4;
+            e->f42C = 4;
+        }
+        return true;
+    default:
+        return true;
     }
 }

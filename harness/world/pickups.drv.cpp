@@ -19,6 +19,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int kind, int value)
     g_world.m_env.Update();
     g_world.m_env.Shutdown();
     g_world.m_env.Configure(kind, value, true);
+    if (g_world.m_env.Prepare())
+        g_sink = 2;
     if (g_world.m_env.IsIdle())
         g_sink = 1;
 }

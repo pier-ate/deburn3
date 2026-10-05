@@ -4695,3 +4695,8 @@ address,name,kind,convention,confidence,source,notes
 0x0010D490,Func_10D490,function,stdcall(eax=car;edi=mark),low,p313_vehi,flow-car steering/horn trigger; rng+dt on stack ret 8
 0x0010E690,Func_10E690,function,stdcall(esi=rng),low,p313_vehi,crash hit -> part break roll; hit on stack ret 4
 0x0041A4B0,g_flowTune,data,-,medium,p313_vehi,float[4] 40/1/0.5/10 flow-car tuning
+0x0017CE70,CEnvChannel::Setup,function,custom(this=EAX rec=ECX),medium,p317_worl,channel init from rec; and esp -16
+0x0073A160,g_pickupSplineCount,data,,medium,p317_worl,count of g_trafficPaths set by CWorldEnv::Prepare state 13
+0x003FA4C4,g_lockA,data,,medium,p317_worl,CLock taken when g_localOwnerId==2
+0x003FA004,g_lockB,data,,medium,p317_worl,CLock taken otherwise
+0x003F7344,g_pickupNames,data,,high,p317_worl,9 pickup texture names pickup_boost..pickup_stealer
