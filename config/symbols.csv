@@ -4605,3 +4605,6 @@ address,name,kind,convention,confidence,source,notes
 0x00074750,C_vt_003AC0D8::Func_74750,func,this=eax state=cl title stack ret 4,likely,p300_fron,page header/help text
 0x00074940,C_vt_003AC0D8::Func_74940,func,this+3 stack ret 0x10 returns true,likely,p300_fron,screen activation (opens page mode 0/1/4/other)
 0x00074450,C_vt_003ABEBC::Slot0,func,this=ecx virtual slot 0,likely,p300_fron,car-select screen update
+0x00117F90,CVehicle::Func_117F90,function,thiscall,medium,p301_vehi,player car input update; virtual slot 9 of C_vt_003B1160; tail-calls 0x11ECF0
+0x0010CD10,Func_10CD10,function,stdcall,medium,p301_vehi,crash-prop trigger per racer slot car; index=EAX table/unused/dt on stack ret 0xC; caller 0x10D1C0
+0x0012B390,Func_12B390,function,stdcall,low,p301_vehi,stdcall one arg (racer+0x390); called by 0x10CD10

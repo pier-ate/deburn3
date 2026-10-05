@@ -19,6 +19,8 @@
 // traffic/carview.h declares g_carMgr as a CCarMgr; this file sees it as a CEntityTable (below).
 #define g_carMgr g_carMgr_carview
 #include "traffic/carview.h"
+#include "gamemodes/gamemode.h"
+#include "game/racers.h"
 #undef g_carMgr
 
 void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
@@ -310,5 +312,97 @@ void SCrashCar::Func_10EC10(const CPartVec3 *vel, int unused, float limit, bool 
         }
         if (m_2428)
             ((CCarView *)this)->ReleaseTowed();
+    }
+}
+
+// ---- p301_vehi: 0x10CD10 ----
+// 0x0012B390 (one stack argument, ret 4; physics_002.cpp): called with the racer's record at +0x390.
+void __stdcall Func_12B390(void *record);
+// A slot car as the crash-prop update reads it: velocity, contact vectors, the matrix, wheel flags.
+struct SPropCar
+{
+    char       pad000[0xB0];
+    CVec4      m_B0;                    // +0xB0 (w lane = speed, +0xBC)
+    CVec4      m_C0;                    // +0xC0
+    CVec4      m_D0;                    // +0xD0
+    char       padE0[0x204 - 0xE0];
+    CMatrix   *m_matrix;                // +0x204
+    char       pad208[0x870 - 0x208];
+    struct { char pad00[0x63]; char m_63; char pad64[0xC0 - 0x64]; } m_wheels[4];   // +0x870
+    char       padB70[0x1169 - 0xB70];
+    signed char m_numWheels;            // +0x1169
+};
+
+// FUNCTION: 0x0010cd10 (NONMATCHING all calls, constants and branch structure written; differs: the game computes the record pointer (imul/add) in each arm of the bare-wheel test and stores f[6] once at the join (ours stores in each arm), keeps the record in EDI and the session mode in a stack slot (ours: record spilled, mode in EDI), so register homes and offsets shift; tried: CONV_STACK on table/unused, record local vs repeated table->rec[index], arm order, dropping the numWheels>0 test)
+void __stdcall Func_10CD10(int index, CRecordTable *table, int unused, float dt)
+{
+    CONV_STACK(table);
+    CONV_STACK(unused);
+    Func_12B390((char *)g_raceState.racers[index] + 0x390);
+    SPropCar *car = (SPropCar *)g_slotCars[index].car;
+    CMatrix *m = car->m_matrix;
+    int bare = 0;
+    for (int w = 0; w < car->m_numWheels; w++) {
+        if (!car->m_wheels[w].m_63)
+            bare++;
+    }
+    if (bare <= 2)
+        table->rec[index].f[6] = table->rec[index].f[6] + dt;
+    else
+        table->rec[index].f[6] = 0.0f;
+    CVec4 vel;
+    vel = car->m_B0;
+    CVec4 contact = car->m_C0;
+    if (table->rec[index].f[6] > 0.1f) {
+        if (g_session) {
+            CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
+            if (mode) {
+                if (mode->V36() == 6)
+                    return;
+                if (mode->V37() == 3)
+                    return;
+                if (mode->V37() == 4)
+                    return;
+                if (mode->V37() == 5)
+                    return;
+            }
+        }
+        float f = Sqrt(Abs(m->row[0].Dot(vel)));
+        float angle = AngleBetween(&m->row[2], &contact);
+        if (20.0f > angle) {
+            float len = car->m_D0.Length();
+            if (1.0f > len && *(int *)&table->rec[index].f[4] == 0 && car->m_B0.w > 25.0f) {
+                if (car->m_B0.w > 50.0f) {
+                    CVec4 v = car->m_D0;
+                    int kind = 0x20;
+                    if (!(0.0f > v.y))
+                        kind = 0x40;
+                    float amount = ClampF(table->m_rng.Float() * 1.2f, 0.6f, 1.2f);
+                    ((CCarView *)car)->Func_125380(kind, amount, 0);
+                    *(int *)&table->rec[index].f[4] = 1;
+                    return;
+                }
+                int kind = 1;
+                if (!(0.0f > contact.Dot(m->row[2])))
+                    kind = 2;
+                float amount = ClampF(table->m_rng.Float() * 3.0f, 1.8f, 3.0f);
+                ((CCarView *)car)->Func_125380(kind, amount, 0);
+                *(int *)&table->rec[index].f[4] = 1;
+                return;
+            }
+        }
+        if (f > 15.0f && *(int *)&table->rec[index].f[5] == 0) {
+            float k = (f - 14.0f) * 0.1f;
+            float side = m->row[0].Dot(contact);
+            table->m_rng.Int();
+            float amount = ClampF((1.0f / k) * ((float)table->m_rng.a * g_breakerRandScale * 1.4f + 1.0f), 0.7f, 1.4f);
+            if (side > 0.5f)
+                ((CSlotCar *)car)->Func_125100(8, amount, (char *)m + 0x10);
+            else if (-0.5f > side)
+                ((CSlotCar *)car)->Func_125100(4, amount, (char *)m + 0x10);
+            else
+                return;
+            *(int *)&table->rec[index].f[5] = 1;
+        }
     }
 }

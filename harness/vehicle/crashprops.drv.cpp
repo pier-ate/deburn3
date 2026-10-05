@@ -123,3 +123,11 @@ extern "C" __declspec(dllexport) void HarnessEntry4()
 {
     ModeCall();
 }
+
+// ---- p301_vehi: 0x10CD10 (caller 0x10D1C0: eax=index, push dt, push table, push edi) ----
+float g_dt10CD10;
+int g_idx10CD10;
+extern "C" __declspec(dllexport) void HarnessEntry5(CRecordTable *tbl)
+{
+    Func_10CD10(g_idx10CD10, tbl, 0, g_dt10CD10);
+}

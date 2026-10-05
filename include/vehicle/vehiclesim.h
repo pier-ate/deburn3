@@ -106,6 +106,8 @@ struct CVehicle
     // 0x0011A490 (this=ECX; virtual slot 4 of C_vt_003B1120): re-collects the contact triangles when the car left its anchor radius.
     void Func_11A490();
     void Func_109560(float dt);             // 0x00109560 (this=ECX, dt on the stack, ret 4): the float view of Func_109560(int)
+    // 0x00117F90 (this=ECX; virtual slot 9 of C_vt_003B1160): player car input update (pad -> controls, rumble, packed input), then Func_11ECF0.
+    void Func_117F90();
     int  Func_11AEF0();                     // 0x0011AEF0 (this=ECX; not decompiled)
     void Func_126D40(int part);             // 0x00126D40 (this=ESI, part on the stack, ret 4; C_vt_003B1188.cpp)
     void Func_11FFA0();                     // 0x0011FFA0 (this=ESI; not decompiled)

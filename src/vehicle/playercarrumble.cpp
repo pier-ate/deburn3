@@ -37,6 +37,13 @@
 #include "vehicle/carstate.h"
 #include "fx/fxtypes.h"
 #include "race/playerflow.h"
+#include "game/input.h"
+#include "audio/sound3d.h"
+#include "vehicle/carcontrols.h"
+#include "score/boostbar.h"
+#include "gamemodes/gamemode.h"
+#include "render/graphicsmgr.h"
+#include "vehicle/carentity.h"
 
 // The tail of the network player record (CNetPlayer is 0x4DB0 bytes; netsession_min.h stops at +0x4D8C).
 struct SPlayerTail
@@ -1623,3 +1630,189 @@ void CPlayerCar::Func_11C490(int a, int steps)
     car->Func_11C720();
     car->Func_11FFA0();
 }
+
+// ---- p301_vehi: 0x117F90 ----
+// The racer record (CRacer) as the player-car input update sees it.
+struct CPadHolder
+{
+    CPad *pad;                          // +0x00
+};
+struct CRacerInputView
+{
+    char          pad0000[0x119C];
+    char          m_boostBar[0x11EE - 0x119C];   // +0x119C CBoostBar (its tail holds the flags below)
+    bool          m_11EE;               // +0x11EE
+    bool          m_11EF;               // +0x11EF
+    char          pad11F0;
+    bool          m_11F1;               // +0x11F1
+    char          pad11F2[0x18FD - 0x11F2];
+    bool          m_18FD;               // +0x18FD
+    char          pad18FE[0x19BC - 0x18FE];
+    signed char   m_19BC;               // +0x19BC racer slot
+    bool          m_19BD;               // +0x19BD
+    char          pad19BE[0x2470 - 0x19BE];
+    CPadHolder   *m_pads;               // +0x2470
+    unsigned char m_pack[3];            // +0x2474 packed throttle/brake, steering, flags
+    char          pad2477[0x27D8 - 0x2477];
+    bool          m_out;                // +0x27D8
+};
+// The racer the car follows (+0x1198 of the car's racer): two floats.
+struct CRacerMark
+{
+    char  pad0000[0x10DC];
+    float m_time;                       // +0x10DC
+    char  pad10E0[0x1598 - 0x10E0];
+    float m_1598;                       // +0x1598
+};
+// The racer the car points at (+0x13F4).
+struct CRacerRefView
+{
+    char        pad0000[0x10D0];
+    char        m_progress[1];          // +0x10D0 CRaceProgress (embedded, runs to the end of the racer)
+    char        pad10D1[0x1198 - 0x10D1];
+    CRacerMark *m_followed;             // +0x1198
+    char        pad119C[0x11EE - 0x119C];
+    bool        m_11EE;                 // +0x11EE
+    char        pad11EF[2];
+    bool        m_11F1;                 // +0x11F1
+};
+// The player car at 0x117F90 (the vehicle with vtable C_vt_003B1160).
+struct CRumbleCarView
+{
+    char             pad0000[0x13BC];
+    float            m_13BC;            // +0x13BC
+    char             pad13C0[0x13F4 - 0x13C0];
+    CRacerRefView   *m_racer;           // +0x13F4
+    char             pad13F8[0x13FC - 0x13F8];
+    unsigned char    m_13FC;            // +0x13FC CCarControls
+    char             pad13FD[3];
+    float            m_1400;            // +0x1400
+    float            m_1404;            // +0x1404
+    float            m_1408;            // +0x1408
+    char             pad140C[0x1414 - 0x140C];
+    float            m_1414;            // +0x1414
+    char             pad1418[0x14C8 - 0x1418];
+    int              m_gear;            // +0x14C8
+    char             pad14CC[0x1534 - 0x14CC];
+    float            m_boostScale;      // +0x1534
+    char             pad1538[0x1580 - 0x1538];
+    CRacerInputView *m_racerIn;         // +0x1580
+    char             pad1584[0x4AC0 - 0x1584];
+    char             m_4AC0;            // +0x4AC0
+    char             pad4AC1;
+    bool             m_4AC2;            // +0x4AC2
+    char             pad4AC3;
+    bool             m_4AC4;            // +0x4AC4
+};
+
+// CPad::Button16 is called out of line here (the inline budget of this big function is spent).
+#pragma inline_depth(0)
+// FUNCTION: 0x00117f90 (NONMATCHING one reload only: after the out-of-line CPad::Button16 call (0x211B0, clobbers xmm0/xmm1 only) the game keeps 0.1f in xmm2, ours reloads it because the harness copy of Button16 is an inline COMDAT that LTCG treats as clobbering all XMM; the rest of the body matched in the last compare, offsets shift after that; tried: reload of racer locals, CCarControls pointer vs member bytes, unsigned ftol casts, inline_depth(0))
+void CVehicle::Func_117F90()
+{
+    CRumbleCarView *c = (CRumbleCarView *)this;
+    CRacerInputView *r = c->m_racerIn;
+    if (!r->m_19BD) {
+        c->m_1404 = 0.0f;
+        c->m_1400 = 0.0f;
+        c->m_1414 = 0.0f;
+        ((CPlayerCar *)this)->Func_11ECF0();
+        return;
+    }
+    if (r->m_out) {
+        ((CPlayerCar *)this)->CPlayerCar::Func_104D30();
+        return;
+    }
+    CPad *pad = r->m_pads->pad;
+    c->m_1414 = pad->Accelerate();
+    c->m_1404 = pad->Brake();
+    c->m_1408 = pad->SteerX();
+    c->m_13FC = 0;
+    if (c->m_racer->m_11EE)
+        c->m_1414 = 1.0f;
+    if (pad->Button17() > 0.1f)
+        c->m_13FC |= 1;
+    if (pad->Button18() > 0.1f)
+        c->m_13FC |= 2;
+    if (pad->Button18() > 0.1f)
+        c->m_13FC |= 0x10;
+    if (*((char *)&g_graphicsManager + 0xC))
+        c->m_1408 = 0.0f - c->m_1408;
+    bool boosting = c->m_4AC4;
+    if (c->m_racer->m_11F1 && c->m_racer->m_11EE)
+        boosting = true;
+    if ((pad->Button16() > 0.1f && c->m_gear > 0) || boosting)
+        c->m_13FC |= 4;
+    if (pad->Button14() > 0.1f)
+        c->m_13FC |= 8;
+    ((CCarControls *)&c->m_13FC)->Receive(&g_snapshot, false);
+    if (c->m_13FC & 4) {
+        if (!c->m_racerIn->m_11EE)
+            ((CBoostBar *)c->m_racerIn->m_boostBar)->TryStart((CCarEntity *)this);
+    } else if (c->m_racerIn->m_11EE && !c->m_racerIn->m_11F1) {
+        c->m_racerIn->m_11EF = true;
+    }
+    if (!(c->m_13FC & 8))
+        c->m_4AC0 = 0;
+    CRacerInputView *ri = c->m_racerIn;
+    if (!ri->m_11EE)
+        c->m_13FC &= 0xFB;
+    c->m_1400 = c->m_13BC * c->m_1414;
+    if (c->m_1400 > 1.0f)
+        c->m_1400 = 1.0f;
+    if (c->m_4AC2) {
+        if (c->m_13FC & 4) {
+            Func_10DCA0(g_64ACE8, (CSlotCar *)this, ri->m_19BC, 0, 0);
+            ((CSlotCar *)this)->Func_125100(9, 0.6f, (char *)m_matrix + 0x10);
+        } else if (c->m_13FC & 0x10) {
+            Func_10DCA0(g_64ACE8, (CSlotCar *)this, ri->m_19BC, 0, 0);
+            ((CSlotCar *)this)->Func_125100(5, 0.6f, (char *)m_matrix + 0x10);
+        } else if (c->m_13FC & 1) {
+            Func_10DCA0(g_64ACE8, (CSlotCar *)this, ri->m_19BC, 0, 0);
+            ((CSlotCar *)this)->Func_125100(10, 0.6f, (char *)m_matrix + 0x10);
+        } else if (c->m_13FC & 2) {
+            Func_10DCA0(g_64ACE8, (CSlotCar *)this, ri->m_19BC, 0, 0);
+            ((CSlotCar *)this)->Func_125100(6, 0.6f, (char *)m_matrix + 0x10);
+        }
+    }
+    if (c->m_13FC & 8)
+        c->m_racerIn->m_18FD = true;
+    else
+        c->m_racerIn->m_18FD = false;
+    unsigned char *pk = c->m_racerIn->m_pack;
+    *pk = (*pk & 0xE0) + (unsigned)(c->m_1414 * 31.0f);
+    pk = c->m_racerIn->m_pack;
+    *pk = (*pk & 0x1F) + ((unsigned)(c->m_1404 * 7.0f) << 5);
+    c->m_racerIn->m_pack[1] = (int)(c->m_1408 * 127.0f);
+    pk = c->m_racerIn->m_pack;
+    if (c->m_13FC & 8)
+        pk[2] |= 0x10;
+    else
+        pk[2] &= 0xEF;
+    pk = c->m_racerIn->m_pack;
+    if (c->m_13FC & 4)
+        pk[2] |= 8;
+    else
+        pk[2] &= 0xF7;
+    pk = c->m_racerIn->m_pack;
+    int gear = c->m_gear;
+    if (gear < 0)
+        gear = 7;
+    pk[2] = (pk[2] & 0xF8) | (unsigned char)gear;
+    CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
+    float boost;
+    if (!mode->V35() ||
+        0.0f > c->m_racer->m_followed->m_1598 ||
+        c->m_racer->m_followed->m_time > c->m_racer->m_followed->m_1598 + 1.0f ||
+        ((CRaceProgress *)c->m_racer->m_progress)->TimeSinceMarkC(1.0f)) {
+        if (c->m_racer->m_11F1 && c->m_racer->m_11EE)
+            boost = 0.25f;
+        else
+            boost = mode->V45() ? 0.5f : 1.0f;
+    } else {
+        boost = 0.3f;
+    }
+    c->m_boostScale = boost;
+    ((CPlayerCar *)this)->Func_11ECF0();
+}
+#pragma inline_depth()

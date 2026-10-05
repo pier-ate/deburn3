@@ -212,3 +212,6 @@ extern "C" __declspec(dllexport) bool HarnessEntry44(CVehicle *car, int a, int b
 {
     return car->Func_11F890(a, b);
 }
+
+// ---- p301_vehi: 0x117F90 (virtual slot 9 of C_vt_003B1160, no direct callers): pinned.
+PIN_METHOD(CVehicle, Func_117F90, PFN_v);

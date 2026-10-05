@@ -1,0 +1,37 @@
+// p301_vehi stand-ins for 0x10CD10 (Func_10CD10).
+#include "common/pin.h"
+#include "core/conv.h"
+#include "core/vec4.h"
+#include "core/random.h"
+#include "fx/fxtypes.h"
+#include "game/racers.h"
+#include "audio/sound3d.h"
+
+static void (*volatile g_fp301)();
+static volatile int g_s301;
+static volatile float g_f301;
+CRaceState g_raceState;                     // 0x0073A184
+CRacerSlotRec g_slotCars[8];                // 0x0064B380
+void *volatile harness_escape_p301[] = { &g_raceState, g_slotCars };
+// 0x12B390: one stack argument, ret 4.
+void __stdcall Func_12B390(void *record)
+{
+    CONV_STACK(record);
+    g_s301 = (int)record;
+    g_fp301();
+}
+// 0xFF160: a=EAX, b=ECX, result XMM0.
+float AngleBetween(const CVec4 *a, const CVec4 *b)
+{
+    g_s301 = (int)a;
+    g_s301 <<= (int)b;
+    g_fp301();
+    return g_f301;
+}
+// 0x48760: this=EAX, x87 result.
+float CRandom::Float()
+{
+    g_s301 = a;
+    g_fp301();
+    return g_f301;
+}
