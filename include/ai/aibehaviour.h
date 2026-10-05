@@ -56,6 +56,7 @@ struct __declspec(align(16)) CAIBehaviour
 
     inline void Reset();
     bool Start(CAIOwner *owner);        // 0x169490 (ai_002; this=ECX, owner=EAX, ret AL)
+    void Update();                      // 0x169540 (ai_003; this=EAX; the per-frame state machine)
     void UpdateGaps();                  // 0x16A7D0 (ai_003; this=EAX)
     void StartFlash(int mode);          // 0x16A830 (ai_004; this=ESI, mode=EAX)
     void UpdateFlash();                 // 0x16A8C0 (ai_004; this=EAX)

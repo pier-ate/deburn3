@@ -16,6 +16,7 @@
 #include "vehicle/vehiclesim.h"
 #include "debug/entitymgr.h"
 #include "common/pin.h"
+#include "vehicle/vtcar.h"
 
 CRaceState g_raceState;                 // 0x0073A184
 float g_worldTime;                      // 0x0060EA20
@@ -155,3 +156,33 @@ static void *volatile g_prepEsc;
 // this=ESI: kept live over the opaque call.
 bool CB3AIDriver::Prepare() { g_fp(); g_prepEsc = this; g_sink = (int)this; return g_sink != 0; }
 extern "C" __declspec(dllexport) bool HarnessEntry40(C_vt_003B1204 *d) { return d->Slot0(); }
+
+CVec4 g_vecUp;                          // 0x0040A8C0
+// Func_170B30 (slot 9): this=ECX; callees 0xFF160 (a=EAX, b=ECX), 0xFF270 (matrix=ESI), 0x10A440 (m=EAX, car=EDX).
+static volatile float g_fretAB;
+float AngleBetween(const CVec4 *a, const CVec4 *b)
+{
+    g_sink = (int)a;
+    g_sink <<= (int)b;
+    g_fp();
+    return g_fretAB;
+}
+void Orthonormalise(CMatrix *m)
+{
+    g_fp();
+    m->row[0].x = 1.0f;
+    g_fp();
+    m->row[1].y = 1.0f;
+}
+static CMatrix g_matCopy170;
+static void __fastcall FSinkMat170(int a, int b) { g_sink += a ^ b; }
+static void (__fastcall *volatile g_fsinkMat170)(int, int) = FSinkMat170;
+void SetCarMatrix(const CMatrix *m, CVtCar *car)
+{
+    g_matCopy170 = *m;
+    g_fsinkMat170(0, (int)car);
+    g_fp();
+}
+extern "C" __declspec(dllexport) void HarnessEntry41(C_vt_003B1204 *d) { d->Func_170B30(); }
+typedef void (C_vt_003B1204::*PFN_170B30)();
+PIN_METHOD(C_vt_003B1204, Func_170B30, PFN_170B30);

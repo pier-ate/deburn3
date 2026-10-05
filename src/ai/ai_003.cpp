@@ -15,6 +15,272 @@ static __forceinline float UnitSign(float x)
     return s.f;
 }
 
+// The owner/target racer fields CAIBehaviour::Update reads (see ai/aigaps.h's CAIRacerView; these are the ones
+// it does not have). The owner's matrix rows are right (+0x10), up (+0x20), at (+0x30), position (+0x40).
+struct CAIUpdCar { char pad00[0xBC]; float m_speed; };               // +0xBC
+struct CAIUpdOwner
+{
+    char       pad00[0x10];
+    CVec4      m_row[4];                // +0x10
+    char       pad50[0x10DC - 0x50];
+    float      m_10dc;                  // +0x10DC
+    char       pad10E0[0x134C - 0x10E0];
+    int        m_134c;                  // +0x134C
+    char       pad1350[0x15E0 - 0x1350];
+    float      m_15e0[8];               // +0x15E0 per racer slot
+    char       pad1600[0x1920 - 0x1600];
+    int        m_1920;                  // +0x1920
+    char       pad1924[0x1BF1 - 0x1924];
+    char       m_1bf1;                  // +0x1BF1
+    char       pad1BF2[0x23E0 - 0x1BF2];
+    float      m_23e0;                  // +0x23E0
+    char       pad23E4[0x2440 - 0x23E4];
+    CAIUpdCar *m_car;                   // +0x2440
+    char       pad2444[0x2450 - 0x2444];
+    int        m_2450;                  // +0x2450
+};
+struct CAIUpdTarget
+{
+    char       pad00[0x40];
+    CVec4      m_pos;                   // +0x40
+    char       pad50[0x18FA - 0x50];
+    bool       m_18fa;                  // +0x18FA
+    char       pad18FB[0x19BC - 0x18FB];
+    signed char m_slot;                 // +0x19BC
+};
+
+#define OWN ((CAIUpdOwner *)m_owner)
+#pragma inline_depth(0)
+// FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ (NONMATCHING prologue, early-out, expiry test, target clear block and the switch dispatch match; the per-case code follows the original's structure but the callees' conventions differ because their real bodies in this TU are themselves NONMATCHING (PickTarget arrives with this on the stack instead of EDI, StartPass/Steer/AimAtTarget likewise), and the case layout/shared tails (state 5 reset block, setTimer) then differ; tried: owner cached local (wrong: game keeps zero in EDI and re-reads +0x44), per-use owner reads, g_worldTime escaped in the driver, one shared goto-label per tail; permuter candidate once the sibling bodies match)
+// The behaviour's per-frame update (this=EAX; caller 0x17607E, CB3AITarget::Update): runs the attack/block state
+// machine (0 idle, 1 pick, 2 wait, 3/4 steer out and slam, 5 cooling down, 6 steer in, 7 line up) on the owner racer
+// and sets m_23 (task running) / m_24.
+void CAIBehaviour::Update()
+{
+    float dur;
+    if ((OWN->m_1920 == 0 && OWN->m_134c != 3) || OWN->m_134c == 0) {
+        m_20 = false;
+        m_24 = false;
+        return;
+    }
+    UpdateFlash();
+    bool flag = false;
+    if (m_endTime != -1.0f && m_endTime <= g_worldTime)
+        flag = true;
+    if (m_target && ((CAIUpdTarget *)m_target)->m_18fa) {
+        dur = OWN->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+        m_state = 5;
+        m_startTime = g_worldTime;
+        float e = -1.0f;
+        if (dur != -1.0f)
+            e = m_startTime + dur;
+        m_endTime = e;
+        m_20 = false;
+        ((CAIUpdOwner *)m_owner)->m_1bf1 = 0;
+        m_21 = false;
+        m_22 = false;
+        m_target = 0;
+        m_38 = 0.0f;
+        m_3c = 0.0f;
+        m_40 = false;
+        m_41 = false;
+        m_42 = false;
+    }
+    UpdateGaps();
+    CAIUpdTarget *t;
+    switch (m_state) {
+    case 0:
+        m_20 = false;
+        if (AIBehaviour_PickTarget(this)) {
+            m_21 = true;
+            dur = g_aiTuning.m_maxTimeTryGetIntoSlamming;
+            m_state = 1;
+            goto setTimer;
+        }
+        break;
+    case 1:
+        if (TryAttack())
+            goto flagged;
+        m_22 = m_42;
+        if (m_40)
+            goto steerOut;
+        if (AIBehaviour_StartPass(this) && AIBehaviour_SimilarProgress(this)) {
+            float mn = g_aiTuning.m_minTimeTryBlockSeconds;
+            dur = (g_aiTuning.m_maxTimeTryBlockSeconds - mn) * ((CAIUpdOwner *)m_owner)->m_23e0 + mn;
+            m_state = 7;
+            goto setTimer;
+        }
+        break;
+    case 2:
+        if (TryAttack())
+            goto flagged;
+        m_22 = m_42;
+        if (flag) {
+            if (m_40)
+                goto steerOut;
+            dur = OWN->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+            if ((dur < 0.1f || OWN->m_2450 != 0) && m_target && !((CAIUpdTarget *)m_target)->m_18fa)
+                goto waitBlock;
+            goto coolDown;
+        } else if (!m_40) {
+            AIBehaviour_StartPass(this);
+            break;
+        }
+    steerOut:
+        dur = g_aiTuning.m_steerOutTimeSeconds;
+        if (m_38 > 2.5f)
+            goto slam;
+        m_state = 3;
+        goto setTimer;
+    case 3:
+        t = (CAIUpdTarget *)m_target;
+        m_22 = m_42;
+        if (flag) {
+            *((char *)g_slotCars[t->m_slot].car + 0x153d) = 0;
+            goto slam;
+        } else {
+            CAIUpdOwner *ow = (CAIUpdOwner *)m_owner;
+            CVec4 d;
+            d.v = _mm_sub_ps(ow->m_row[3].v, t->m_pos.v);
+            float dot = d.Dot(ow->m_row[0]);
+            union { float f; unsigned u; } s;
+            s.f = dot;
+            s.u = (s.u & 0xbf800000) | 0x3f800000;
+            m_34 = s.f;
+            float sign = s.f;
+            CVec4 A;
+            A.v = _mm_add_ps(ow->m_row[3].v, (ow->m_row[2] * (ow->m_car->m_speed * 0.15f)).v);
+            CVec4 B = ow->m_row[0] * g_aiTuning.m_steerOutDistanceMeters;
+            A.v = _mm_add_ps(A.v, (B * sign).v);
+            m_10 = A;
+            m_20 = AIBehaviour_CanOvertake(0, this);
+        }
+        break;
+    slam:
+        dur = g_aiTuning.m_slamTimeSeconds;
+        m_state = 4;
+    setTimer:
+        m_startTime = g_worldTime;
+        {
+            float e = -1.0f;
+            if (dur != -1.0f)
+                e = m_startTime + dur;
+            m_endTime = e;
+        }
+        break;
+    case 4:
+        m_22 = true;
+        ((CAIUpdOwner *)m_owner)->m_1bf1 = 1;
+        if (flag) {
+            dur = OWN->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+            if ((dur < 0.1f || OWN->m_2450 != 0) && m_target && !((CAIUpdTarget *)m_target)->m_18fa)
+                goto waitBlock;
+        coolDown:
+            m_state = 5;
+            m_startTime = g_worldTime;
+            {
+                float e = -1.0f;
+                if (dur != -1.0f)
+                    e = dur + m_startTime;
+                m_endTime = e;
+            }
+            ((CAIUpdOwner *)m_owner)->m_1bf1 = 0;
+            m_20 = false;
+            m_21 = false;
+            m_22 = false;
+            m_target = 0;
+            m_38 = 0.0f;
+            m_3c = 0.0f;
+            m_40 = false;
+            m_41 = false;
+            m_42 = false;
+        } else {
+            AIBehaviour_Steer(this);
+        }
+        break;
+    case 5:
+        if (flag)
+            AIBehaviour_End(this);
+        break;
+    case 6:
+        m_22 = false;
+        if (flag) {
+            dur = OWN->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+            if (!((dur < 0.1f || OWN->m_2450 != 0) && m_target && !((CAIUpdTarget *)m_target)->m_18fa))
+                goto coolDown;
+        waitBlock:
+            m_state = 2;
+            m_startTime = g_worldTime;
+            m_endTime = m_startTime + 1.0f;
+        } else {
+            CAIUpdOwner *ow = (CAIUpdOwner *)m_owner;
+            float sign;
+            {
+                union { float f; unsigned u; } s;
+                s.f = 0.0f - m_34;
+                s.u = (s.u & 0xbf800000) | 0x3f800000;
+                sign = s.f;
+            }
+            CVec4 A;
+            A.v = _mm_add_ps(ow->m_row[3].v, (ow->m_row[2] * (ow->m_car->m_speed * 0.15f)).v);
+            CVec4 B = ow->m_row[0] * g_aiTuning.m_steerOutDistanceMeters;
+            A.v = _mm_add_ps(A.v, (B * sign).v);
+            m_10 = A;
+            m_20 = AIBehaviour_CanOvertake(0, this);
+        }
+        break;
+    case 7:
+        m_22 = false;
+        m_21 = true;
+        if (TryAttack())
+            goto flagged;
+        if (flag || !AIBehaviour_AimAtTarget(this)) {
+            dur = g_aiTuning.m_maxTimeTryGetIntoSlamming;
+            m_state = 1;
+        } else {
+            if (!m_40)
+                goto flagged;
+            if (m_38 > 1.0f) {
+                dur = g_aiTuning.m_slamTimeSeconds;
+                m_state = 4;
+            } else {
+                dur = g_aiTuning.m_steerOutTimeSeconds;
+                m_state = 3;
+            }
+        }
+        m_startTime = g_worldTime;
+        {
+            float e = -1.0f;
+            if (dur != -1.0f)
+                e = dur + m_startTime;
+            m_endTime = e;
+        }
+        goto flagged;
+    default:
+        goto flagged;
+    }
+    flag = false;
+    if (g_raceState.numLocal > 0) {
+        CRacer *r = g_raceState.racerPool;
+        CAIUpdOwner *oo = (CAIUpdOwner *)m_owner;
+        for (int n = g_raceState.numLocal; n != 0; n--, r++) {
+            float v = oo->m_15e0[((CAIUpdTarget *)r)->m_slot] + g_aiTuning.m_longAfterHittingSomethingDisableImmunity;
+            if (v > oo->m_10dc)
+                flag = true;
+        }
+        if (flag)
+            goto flagged;
+    }
+    m_23 = false;
+    m_24 = false;
+    return;
+flagged:
+    m_23 = true;
+    m_24 = false;
+}
+#undef OWN
+#pragma inline_depth()
+
 // FUNCTION: 0x00169bd0 (NONMATCHING this arrives in EBX, pick in ESI after the loop and the racer loop's induction pointer is based on the slot byte (eax=&r->m_slot, pick = lea) instead of the racer, counter in EDX not EBX; tried: g_raceState.numLocal reloaded loop bound, pointer walk vs index, flag-test-first, slot local, value local, do-while; permuter candidate)
 // Picks the target racer for a new attack (this=EDI, result AL; caller 0x169649): the local racer with
 // the smallest speed-gap to the owner, if any is close enough ahead/behind and fast enough.
