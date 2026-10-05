@@ -6,6 +6,12 @@
 #include "hud/timerwidget.h"
 #include "hud/messagewidget.h"
 #include "cg1/fenode.h"
+#include "hud/letterboxwidget.h"
+#include "hud/buttonwidget.h"
+#include "hud/crashbreakerwidget.h"
+#include "hud/hud3ab32cwidget.h"
+#include "hud/strikeout.h"
+#include "hud/countdownwidget.h"
 #include "core/conv.h"
 #include "common/pin.h"
 
@@ -123,3 +129,97 @@ void CHudView::Reset()
     g_sink[4] = (int)this;
     g_clobber();
 }
+
+// ---- widget Inits called by 0x53300 / 0x53420 (conventions read off the original)
+#define ALIGNED16_FRAME() CVec4 al_w; al_w.x = 1.0f; al_w.y = 2.0f; al_w.z = 3.0f; al_w.w = 4.0f; g_aligned4 = &al_w
+static CVec4 *volatile g_aligned4;
+
+// 0x509B0: this=ESI, flags=EAX, anchor=ECX, player on the stack (ret 4).
+bool CLetterboxWidget::Init(int player, int anchor, int flags)
+{
+    CONV_STACK(player);
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    g_clobber();
+    m_topBar = 0;
+    m_topLine = 0;
+    return true;
+}
+void CLetterboxWidget::SetFade(float t, bool fadeIn, int state, int prevState) { g_sink[6] = (int)t + 4; }
+
+// 0x511C0: this=EDI, flags=EAX, anchor=ECX, player on the stack (ret 4).
+bool CButtonWidget::Init(int player, int anchor, int flags)
+{
+    CONV_STACK(player);
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    int n = g_sink[1];
+    g_clobber();
+    m_sprites[0] = (CHudSprite *)n;
+    m_sprites[1] = (CHudSprite *)(n + 1);
+    g_sink[2] = n;
+    g_sink[3] = n;
+    return true;
+}
+void CButtonWidget::Update(float dt) { g_sink[6] = (int)dt + 5; }
+
+// 0x4F020: this on the stack, flags=EAX, anchor=ECX, player=EDX (ret 4); realigns the stack to 16.
+bool CCrashBreakerWidget::Init(int player, int anchor, int flags)
+{
+    CONV_STACK_THIS();
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    g_sink[4] = player;
+    ALIGNED16_FRAME();
+    g_clobber();
+    m_label = 0;
+    return true;
+}
+void CCrashBreakerWidget::Update(float dt) { g_sink[6] = (int)dt + 6; }
+
+// 0x4EDC0: as 0x4F020 with an 8-aligned frame.
+bool CHudWidget3AB32C::Init(int player, int anchor, int flags)
+{
+    CONV_STACK_THIS();
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    g_sink[4] = player;
+    ALIGNED_FRAME();
+    g_clobber();
+    m_bar = 0;
+    return true;
+}
+void CHudWidget3AB32C::Update(float dt) { g_sink[6] = (int)dt + 7; }
+void CHudWidget3AB32C::SetFade(float t, bool fadeIn, int state, int prevState) { g_sink[6] = (int)t + 8; }
+
+// 0x54630: this=ESI, flags=EAX, anchor=ECX, player=EDX, arg on the stack (ret 4); 8-aligned frame.
+bool CStrikeWidget::Init(int player, int anchor, int flags, int arg)
+{
+    CONV_STACK(arg);
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    g_sink[4] = player;
+    ALIGNED_FRAME();
+    g_clobber();
+    m_arg = 0;
+    m_award = 0;
+    return true;
+}
+void CStrikeWidget::Update(float dt) { g_sink[6] = (int)dt + 9; }
+void CStrikeWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink[6] = (int)t + 10; }
+void CStrikeWidget::Slot2(bool on, int state, int prevState) { g_sink[6] = state + 11; }
+
+// 0x4F990: this=ESI, player=EDI, flags=EAX, anchor=ECX, allRacers on the stack (ret 4).
+bool CCountdownWidget::Init(int player, int anchor, int flags, bool allRacers)
+{
+    CONV_STACK(allRacers);
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    g_clobber();
+    g_sink[4] = player;
+    m_slot = 0;
+    m_racer = player;
+    m_sprite = 0;
+    return true;
+}
+void CCountdownWidget::Update(float dt) { g_sink[6] = (int)dt + 12; }

@@ -3,6 +3,7 @@
 #include "hud/hud3ab32cwidget.h"
 #include "score/scoremessage.h"
 #include "core/conv.h"
+#include "net/fesprites.h"
 
 // FUNCTION: 0x0004e3b0 (NONMATCHING the original takes extent=ECX, scale=EDX, origin=ESI, ctx=EDI with no push/pop (only `this` on the stack, ret 4); mine keeps scale on the stack (ret 8) and copies through ESI; tried: temporaries vs locals, offset first, CVec2 operators inline, parameter order)
 void CHudSprite::SetPopupBar(const CVec2 *extent, const CVec2 *scale, const CVec2 *origin, void *ctx)
@@ -18,6 +19,28 @@ void CHudSprite::SetPopupBar(const CVec2 *extent, const CVec2 *scale, const CVec
     size = *extent;
     colour = g_hudBarColour;
     draw = HudDrawPopupBar;
+}
+
+// FUNCTION: 0x0004edc0 ?Init@CHudWidget3AB32C@@QAE_NHHH@Z (NONMATCHING everything up to the SetupPanel call matches; the last call differs only because the real SetPopupBar (0x4E3B0, itself NONMATCHING) takes scale on the stack where the game passes ECX/EDX/ESI/EDI, so the arg set-up and temp slots shift; tried: stand-in callees for Alloc/Init/SetupPanel, local declaration orders, temporaries)
+bool CHudWidget3AB32C::Init(int player, int anchor, int flags)
+{
+    CONV_STACK_THIS();
+    CHudWidget::Init(1, player, 2, 0, anchor, flags);
+    CHudView *view = &m_owner->players[m_player].view;
+    int pool = m_poolId;
+    m_progress = (CRaceProgress *)&g_raceState.racerPool[player].progress;
+    m_spriteA = view->AllocSprite(pool, m_root);
+    m_spriteB = view->AllocSprite(pool, m_root);
+    CVec2 panelSize(kH4_Epsilon, 32.0f);
+    CVec2 panelPivot(0.0f, 0.0f);
+    CVec2 panelAnchor(0.0f, kLetterboxBottom - 32.0f);
+    ((CFeSpriteSetup *)m_spriteB)->SetupPanel(&panelAnchor, &panelPivot, &panelSize);
+    m_bar = m_spriteA;
+    CVec2 scale(0.0f, 0.5f);
+    CVec2 extent(kH4_Epsilon, 25.0f);
+    CVec2 origin(0.0f, kLetterboxBottom - 16.0f);
+    m_bar->SetPopupBar(&extent, &scale, &origin, *(void **)((char *)m_progress + 0x278));
+    return true;
 }
 
 // FUNCTION: 0x0004ed40 (NONMATCHING convention matches; the two string copy loops differ: the original walks one induction variable with src-dst kept in ECX (`mov dx,[ecx+eax+2]`), mine keeps two pointers; tried: pointer pair, index, do-while post-increment, explicit pointer difference)

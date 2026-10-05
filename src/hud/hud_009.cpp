@@ -5,6 +5,13 @@
 #include "hud/distancewidget.h"
 #include "hud/timerwidget.h"
 #include "hud/messagewidget.h"
+#include "hud/letterboxwidget.h"
+#include "hud/buttonwidget.h"
+#include "hud/crashbreakerwidget.h"
+#include "hud/hud3ab32cwidget.h"
+#include "hud/strikeout.h"
+#include "hud/countdownwidget.h"
+#include "hud/awardswidget.h"
 #include "render/graphicsmgr.h"
 #include "cg1/fenode.h"
 #include "core/conv.h"
@@ -15,6 +22,15 @@ extern CHudWidget3AB3C8 g_hudWidget3AB3C8;      // 0x003FDFF0
 extern CDistanceWidget  g_distanceWidget;       // 0x003FE410
 extern CTimerWidget     g_timerWidget;          // 0x003FDFA8
 extern CMessageWidget   g_messageWidgets[2];    // 0x003FE4B8, 0x003FF190
+extern CLetterboxWidget g_letterbox;            // 0x003FF2C8
+extern CHudWidget3AB32C g_popupBarWidget;       // 0x003FF338
+extern CButtonWidget    g_buttonWidget;         // 0x003FF304
+extern CCrashBreakerWidget g_crashBreakers[2];  // 0x003FDF10, 0x003FEF88
+extern CCountdownWidget g_countdownWidget;      // 0x003FDF70
+extern CStrikeWidget    g_strikeWidgets[2];     // 0x003FE268, 0x003FEFE8
+extern char             g_strikeArgs[2][0x20];  // 0x003FDC00, 0x003FED50 (widgets of vtable 0x3AB380, passed as Init's `arg`)
+extern float            g_hudViewWidth;         // 0x0054FA88
+extern float            g_hudViewHeight;        // 0x0054F8F0
 
 // FUNCTION: 0x00052ce0
 void __stdcall HudInitModeWidgets(CHud *hud)
@@ -29,6 +45,78 @@ void __stdcall HudInitModeWidgets(CHud *hud)
         } else {
             g_timerWidget.Init(0, 7, 1, false);
         }
+    }
+}
+
+// FUNCTION: 0x00053300
+// Creates the widgets of the single-player HUD layouts (CHud::m_174 1..15; the layout id selects a
+// letterbox / pop-up bar / button / crash breaker combination).
+void HudInitLayoutWidgetsA(CHud *hud)
+{
+    switch (hud->m_174) {
+    case 1:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+        g_letterbox.Init(0, 0, 6);
+        g_popupBarWidget.Init(0, 8, 2);
+        g_buttonWidget.Init(0, 7, 2);
+        break;
+    case 3:
+    case 9:
+        g_letterbox.Init(0, 0, 6);
+        g_popupBarWidget.Init(0, 8, 2);
+        break;
+    case 10:
+    case 11:
+    case 12:
+        g_buttonWidget.Init(0, 7, 2);
+        g_crashBreakers[0].Init(0, 3, 2);
+        break;
+    case 13:
+    case 15:
+        g_crashBreakers[0].Init(0, 3, 2);
+        break;
+    case 14:
+        g_crashBreakers[0].Init(0, 3, 2);
+        g_crashBreakers[1].Init(1, 3, 2);
+        break;
+    }
+}
+
+// FUNCTION: 0x00053420
+// The strike-out / countdown widgets of the same layouts.
+void HudInitLayoutWidgetsB(CHud *hud)
+{
+    switch (hud->m_174) {
+    case 2:
+    case 8:
+        g_strikeWidgets[0].Init(0, 8, 7, 0);
+        g_strikeWidgets[1].Init(1, 8, 7, 0);
+        break;
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 15:
+        g_countdownWidget.Init(0, 0, 3, false);
+        g_strikeWidgets[0].Init(0, 8, 3, (int)g_strikeArgs[0]);
+        break;
+    case 14:
+        g_countdownWidget.Init(0, 0, 3, true);
+        g_strikeWidgets[0].Init(0, 8, 3, (int)g_strikeArgs[0]);
+        g_strikeWidgets[1].Init(1, 8, 3, (int)g_strikeArgs[1]);
+        break;
+    case 1:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 9:
+        g_strikeWidgets[0].Init(0, 8, 7, (int)g_strikeArgs[0]);
+        break;
     }
 }
 
@@ -92,6 +180,46 @@ void CHud::Render()
     if (*((char *)&g_graphicsManager + 0x63)) {
         for (int i = 0; i < layoutMode; i++)
             players[i].view.Render(0, players[i].viewNumPools);
+    }
+}
+
+// FUNCTION: 0x00053700 (NONMATCHING instruction set and branches match; only the store/XMM scheduling differs: the game stores rectMin (30, 22) before the computed halves and shares one load of g_hudSafeBottom/Right, ours sinks the constant stores and keeps 22 in another XMM; tried: per-field stores, CVec2 assignments (worse: stack temporaries), left/top locals, escaping the safe-area globals in the driver, bottom/right locals)
+// Lays out one or two player views: split screen divides the safe area down the middle (wide bar)
+// or across it. The halves are cached in function statics.
+void CHud::SetViews(int count)
+{
+    layoutMode = count;
+    if (count == 2) {
+        if (g_hudWideBar) {
+            static float halfWidth = g_hudViewWidth * 0.5f;
+            players[0].rectMin.x = 30.0f;
+            players[0].rectMin.y = 22.0f;
+            players[0].rectMax.x = halfWidth - 30.0f;
+            players[0].rectMax.y = g_hudSafeBottom;
+            players[1].rectMin.x = halfWidth + 30.0f;
+            players[1].rectMin.y = 22.0f;
+            players[1].rectMax.y = g_hudSafeBottom;
+            players[1].rectMax.x = g_hudSafeRight;
+        } else {
+            static float halfHeight = g_hudViewHeight * 0.5f;
+            players[0].rectMin.x = 30.0f;
+            players[0].rectMin.y = 22.0f;
+            players[0].rectMax.x = g_hudSafeRight;
+            players[0].rectMax.y = halfHeight - 22.0f;
+            players[1].rectMin.y = halfHeight + 22.0f;
+            players[1].rectMin.x = 30.0f;
+            players[1].rectMax.x = g_hudSafeRight;
+            players[1].rectMax.y = g_hudSafeBottom;
+        }
+    } else {
+        players[0].rectMin.x = 30.0f;
+        players[0].rectMin.y = 22.0f;
+        players[0].rectMax.x = g_hudSafeRight;
+        players[0].rectMax.y = g_hudSafeBottom;
+        players[1].rectMin.x = 0.0f;
+        players[1].rectMin.y = 0.0f;
+        players[1].rectMax.y = 0.0f;
+        players[1].rectMax.x = 0.0f;
     }
 }
 

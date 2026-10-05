@@ -2,6 +2,9 @@
 #include "hud/hud3ab32cwidget.h"
 #include "score/scoremessage.h"
 #include "core/conv.h"
+#define HUD_REAL_WIDGET_BASE
+#include "hud_standins.h"
+#include "net/fesprites.h"
 
 static void (*volatile g_clobber)();
 static volatile int g_sink;
@@ -45,3 +48,39 @@ void CHudWidget::SetVisible(bool show)
     }
 }
 void CHudWidget::Slot2(bool on, int state, int prevState) {}
+
+static CVec2 *volatile g_aligned;
+#define ALIGNED_FRAME() CVec2 al_v(1.0f, 2.0f); g_aligned = &al_v
+static volatile float g_initF;
+static volatile int g_initI;
+CVec4 g_feWhite;
+
+// 0x4E100 CHudWidget::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
+bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(nSprites);
+    CONV_STACK(nTexts);
+    CONV_STACK(anchor);
+    CONV_STACK(flags);
+    g_initI <<= nPools;
+    m_flags = flags;
+    m_anchor = anchor;
+    m_nPools = nPools;
+    m_player = player;
+    Register(player, m_owner, nPools, nSprites, nTexts + 1);
+    g_initF = 1.0f;
+    ALIGNED_FRAME();
+    return true;
+}
+
+// 0xFA780 SetupPanel (real body; matched in net_002).
+void DrawFePanel(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + (int)ctx; }
+void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size)
+{
+    invSize = CVec2(1.0f / size->x, 1.0f / size->y);
+    pos = *anchor - *pivot * *size;
+    this->size = *size;
+    colour = g_feWhite;
+    draw = DrawFePanel;
+}

@@ -4,6 +4,12 @@
 #include "hud/timerwidget.h"
 #include "hud/messagewidget.h"
 #include "render/graphicsmgr.h"
+#include "hud/letterboxwidget.h"
+#include "hud/buttonwidget.h"
+#include "hud/crashbreakerwidget.h"
+#include "hud/hud3ab32cwidget.h"
+#include "hud/strikeout.h"
+#include "hud/countdownwidget.h"
 #include "common/align.h"
 
 // Stand-ins for globals owned by other TUs.
@@ -32,10 +38,22 @@ CHudWidget3AB3C8 g_hudWidget3AB3C8;     // 0x003FDFF0
 CDistanceWidget  g_distanceWidget;      // 0x003FE410
 CTimerWidget     g_timerWidget;         // 0x003FDFA8
 CMessageWidget   g_messageWidgets[2];   // 0x003FE4B8, 0x003FF190
+CLetterboxWidget g_letterbox;           // 0x003FF2C8
+CHudWidget3AB32C g_popupBarWidget;      // 0x003FF338
+CButtonWidget    g_buttonWidget;        // 0x003FF304
+CCrashBreakerWidget g_crashBreakers[2]; // 0x003FDF10, 0x003FEF88
+CCountdownWidget g_countdownWidget;     // 0x003FDF70
+CStrikeWidget    g_strikeWidgets[2];    // 0x003FE268, 0x003FEFE8
+char             g_strikeArgs[2][0x20]; // 0x003FDC00, 0x003FED50
+float            g_hudViewWidth, g_hudViewHeight;   // 0x0054FA88, 0x0054F8F0
+bool             g_hudWideBar;                      // 0x004D617F
+bool *volatile   g_escapeWideBar = &g_hudWideBar;
 
 extern void __stdcall HudInitModeWidgets(CHud *hud);
 extern void HudInitMessageWidgets(CHud *hud);
 extern void __stdcall HudSetAllStates(CHud *hud);
+extern void HudInitLayoutWidgetsA(CHud *hud);
+extern void HudInitLayoutWidgetsB(CHud *hud);
 
 CHudWidget *g_widgets[4] = { &g_hudWidget3AB3C8, &g_distanceWidget, &g_timerWidget, &g_messageWidgets[0] };
 float g_dt;
@@ -45,6 +63,10 @@ CVec2 g_a, g_b;
 // Data-only address: CallReset gets no aligned entry, so 0x538B0 keeps its own `and esp,-8` (R7c).
 static void CallReset() { g_hud.players[g_numPlayers].ResetView(); }
 static void (*volatile g_cbReset)() = &CallReset;
+
+// 0x53300 / 0x53420 are called from 0x52AB0 (an 8-aligned frame): provider helpers.
+static __declspec(noinline) void CallLayoutA() { ALIGN_PROVIDER(); HudInitLayoutWidgetsA(&g_hud); }
+static __declspec(noinline) void CallLayoutB() { ALIGN_PROVIDER(); HudInitLayoutWidgetsB(&g_hud); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
@@ -57,6 +79,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     case 5: HudInitMessageWidgets(&g_hud); break;   // 0x52C79
     case 6: g_cbReset(); break;   // 0x52AFA
     case 7: g_hud.players[g_numPlayers].SetRoot(&g_a, &g_b); break;   // 0x52B90
+    case 8: CallLayoutA(); break;   // 0x52C6B
+    case 9: CallLayoutB(); break;   // 0x52C72
+    case 10: g_hud.SetViews(g_numPlayers); break;   // 0x20A8A
     }
     g_widgets[i & 3]->Update(g_dt);
 }
