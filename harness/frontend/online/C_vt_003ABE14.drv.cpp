@@ -77,12 +77,10 @@ bool C_vt_003AB560::Func_BC490(char *out)
 void COnlineScreen3ABE14::State0()
 {
     ONL_ALIGNED_FRAME();
-    m_pad04[0] = (char)m_state;
+    *(char *)&m_list = (char)m_state;
     m_state = 1;
     g_onlClob();
 }
-// 0xAFF30: this on the stack, ret 4.
-void COnlineScreen3ABE14::State1() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_state; g_onlClob(); }
 void COnlineScreen3ABE14::Slot1() {}    // 0x20CD0, the shared empty function
 COnlineScreen3ABE14 g_screen6DF4;
 void (*volatile g_onlPinCb)(bool, void *);
@@ -102,6 +100,8 @@ static void AlignedCaller2(int n)
     g_onlPinCb(n != 0, 0);
 }
 // 0xAF9E0 is called by a flow state (0x6CB71) with an unaligned frame (this=EBX stays direct).
+// 0xAF7B0 is called by the flow state 0x6C920 (push 0x560184).
+static __declspec(noinline) bool CallActivate() { return g_screen6DF4.Activate(); }
 static __declspec(noinline) void CallSendEnteredText() { g_screen6DF4.SendEnteredText(); }
 static __declspec(noinline) void AlignedEntry(int n)
 {
@@ -120,4 +120,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     AlignedEntry(n);
     CallSendEnteredText();
+    g_onlSink[0] = CallActivate();
 }

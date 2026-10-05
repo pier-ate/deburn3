@@ -42,6 +42,7 @@ BuddyRosterT *BuddyApiGetRoster(BuddyApiRefT *ref, int index);                  
 int  BuddyApiRosterCount(BuddyApiRefT *ref);                                                    // 0x2115F0
 const char *BuddyRosterName(BuddyRosterT *entry);                                              // 0x211310
 int  BuddyRosterState(BuddyRosterT *entry);                                                    // 0x2113B0
+int  BuddyRosterKind(BuddyRosterT *entry);                                                     // 0x211440 (p248_fe: placeholder name; 1 = the row's kind the prompt screen tests)
 int  BuddyRosterFlag(BuddyRosterT *entry);                                                     // 0x211320
 void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale);               // 0x2116D0
 void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags);          // 0x2116E0

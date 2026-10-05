@@ -17,6 +17,33 @@ void C_vt_003AB478::Slot0(int arg)
     }
 }
 
+// FUNCTION: 0x000b8a10 (NONMATCHING only the prologue: orig stores m_active=bl right after xor ebx,ebx before loading [this+0xc]; we hoist the load above the store; tried: plain, volatile store, char store, int zero)
+// Slot 1: frees the widget's five heap blocks (four on its first layer, one on the next).
+void C_vt_003AB478::Release()
+{
+    m_active = false;
+    if (Raw<void *>(0x0C)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x0C), m_layer);
+        Raw<void *>(0x0C) = 0;
+    }
+    if (Raw<void *>(0x10)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x10), m_layer);
+        Raw<void *>(0x10) = 0;
+    }
+    if (Raw<void *>(0x14)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x14), m_layer);
+        Raw<void *>(0x14) = 0;
+    }
+    if (Raw<void *>(0x18)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x18), m_layer + 1);
+        Raw<void *>(0x18) = 0;
+    }
+    if (Raw<void *>(0x1C)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x1C), m_layer + 1);
+        Raw<void *>(0x1C) = 0;
+    }
+}
+
 // FUNCTION: 0x000b95b0 (NONMATCHING only the scheduling of `mov dl,1`: orig emits it after the 0x65 byte store, we hoist it above the 0x20 store; tried: chained bool assign, char/unsigned char stores, a local `one`)
 // Registers the widget (6 layers) and clears its state; the layout is still raw offsets.
 void C_vt_003AB478::Init()

@@ -18,7 +18,6 @@ void C_vt_003AB478::Layout()
         g_feSink[6] = p[i];
     }
 }
-void C_vt_003AB478::Release() { g_feSink[7] = m_layer; }
 // 0xB8BC0 stand-in: this=EAX, realigns (16-class local), leaf.
 void C_vt_003AB478::Func_B8BC0()
 {

@@ -9,8 +9,15 @@
 #include "frontend/felist.h"
 #include "frontend/fecommon.h"
 #include "net/fesprites.h"
+#include "core/conv.h"
+#include "frontend/feicons.h"
+#include "cg1/fenode.h"
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
+extern CFont *g_fontSmall;              // 0x004D6188
+extern float g_fe_408A28;               // 0x00408A28 (256.0)
+
+void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 extern float g_fe_572034;               // 0x00572034
 extern float g_fe_572070;               // 0x00572070
 
@@ -40,6 +47,60 @@ void C_vt_003AB4C8::Init()
     m_D0 = 0;
     m_D4 = 0;
     m_D8 = 0;
+}
+
+// FUNCTION: 0x000ef450
+// Lays out an item's label text (item = index, firstWord = the float x of the label anchor) and
+// shrinks its height until it fits the item's column; falls back to the small font under 18.
+void C_vt_003AB4C8::Func_EF450(int item, int firstWord, bool selected)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(item);
+    CONV_STACK(selected);
+    CFont *font = g_font;
+    float y = (float)item * 32.0f + Raw<float>(0xE4);
+    CItem4C8 *it = &Items()[item];
+    int style;
+    if (it->disabled)
+        style = 2;
+    else
+        style = (selected != 0);
+    float maxW;
+    if (it->type == 0)
+        maxW = g_fe_408A28 + g_fe_572104[1] - 68.0f;
+    else
+        maxW = g_fe_572104[it->type] - 68.0f - 40.0f;
+    float height;
+    if (selected) {
+        height = 40.0f;
+        Raw<float>(0xE0) = 0.0f;
+    } else {
+        height = 30.0f;
+    }
+    const unsigned short *text = *(const unsigned short **)it;
+    float w = HudFontTextWidth(font, text);
+    if (w * height > maxW)
+        height = maxW / w;
+    if (18.0f > height) {
+        font = g_fontSmall;
+        if (selected) {
+            height = 40.0f;
+            Raw<float>(0xE0) = 0.0f;
+        } else {
+            height = 30.0f;
+        }
+        text = *(const unsigned short **)it;
+        w = HudFontTextWidth(font, text);
+        if (w * height > maxW)
+            height = maxW / w;
+    }
+    CFeSpriteDef *spr = (CFeSpriteDef *)m_lists[0][item];
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 anchor(*(float *)&firstWord, y);
+    spr->SetupFontText(font, &anchor, &pivot, &(&g_feFade.colour)[style], text, DrawFeMenuText, height);
+    CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
+    *(CVec2 *)&spr->textScale = inv;
+    spr->m_2C = -1.0f;
 }
 
 // FUNCTION: 0x000efed0

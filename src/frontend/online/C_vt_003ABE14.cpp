@@ -10,6 +10,12 @@
 #include "frontend/menuflow.h"
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
+#include "core/conv.h"
+#include "game/raceobj.h"
+#include "game/input.h"
+#include "audio/sfxplayer.h"
+#include "cg1/buddyclient.h"
+#include "frontend/screenmgr.h"
 
 // FUNCTION: 0x000af960 ?Slot0@COnlineScreen3ABE14@@
 void COnlineScreen3ABE14::Slot0()
@@ -36,6 +42,132 @@ void COnlineScreen3ABE14::Slot0()
     case 5:
         PollPrompt();
         break;
+    }
+}
+
+// FUNCTION: 0x000af7b0 ?Activate@COnlineScreen3ABE14@@ (NONMATCHING the original reaches the list/items through `lea ecx,[ebp+4]`/`lea eax,[ebp+8]` computed inside the arms and stores items[0] via eax (we hoist lea eax,[ebp+4] and use ecx); everything else matches incl. conventions; tried: call in each arm, list/items locals, &m_items[0], list stores last, if(single) form)
+// Makes the screen current and builds the prompt: the title, the widgets, and a one- or
+// four-button menu (one when the selected buddy's row is of kind 1).
+bool COnlineScreen3ABE14::Activate()
+{
+    CONV_STACK_THIS();
+    SetCurrentScreen(this);
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1A]);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, (char *)&g_menuFlow + 0x71E);
+    bool single = false;
+    if (entry)
+        single = BuddyRosterKind(entry) == 1;
+    if (single) {
+        m_list.pos = 0;
+        m_list.count = 1;
+        m_items[0].text = g_textBank->strings[0x2F];
+        m_items[0].enabled = false;
+        m_items[0].highlight = false;
+    } else {
+        m_list.pos = 1;
+        m_list.count = 4;
+        m_items[1].text = g_textBank->strings[0x2E];
+        m_items[1].enabled = false;
+        m_items[1].highlight = false;
+        m_items[0].text = g_textBank->strings[0x2F];
+        m_items[0].enabled = false;
+        m_items[0].highlight = false;
+        m_items[2].text = g_textBank->strings[0x1F];
+        m_items[2].enabled = false;
+        m_items[2].highlight = false;
+        m_items[3].text = g_textBank->strings[0x42B];
+        m_items[3].enabled = false;
+        m_items[3].highlight = false;
+    }
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, 172.0f, false);
+    g_widgetMgr.m_w5A80.Func_BC4F0((char *)&g_menuFlow + 0x71E, (char *)&g_menuFlow + 0x7F6,
+                                   (char *)&g_menuFlow + 0x72E);
+    m_state = 0;
+    return true;
+}
+
+// FUNCTION: 0x000aff30 ?State1@COnlineScreen3ABE14@@ (NONMATCHING block layout: the original lays out the Right (CE140) arm, then the pad-hit CE080 arm, then the shared Play tail, then the Up arm (jumping back to Play); we place CE080+Play first; tried: hit||right merged, hit-first with goto, goto-left at the end, else-if chain with tail, !hit nesting)
+// State 1 (the page list is shown): navigation of the 0xF40 widget by the pads and the menu
+// buttons, back returns to state 0.
+void COnlineScreen3ABE14::State1()
+{
+    CONV_STACK_THIS();
+    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, 0);
+    bool hit = false;
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        if (p && p->menu.rep[0].pressed) {
+            hit = true;
+            break;
+        }
+    }
+    if (hit) {
+        w.Func_CE080();
+    playBack:
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        return;
+    }
+    if (g_race.input.MenuRight(0)) {
+        w.Func_CE140();
+        goto playBack;
+    }
+    if (g_race.input.MenuUp(0)) {
+        w.Func_CE200();
+        goto playBack;
+    }
+    if (g_race.input.MenuDown(0)) {
+        w.Func_CE250();
+        g_sfx.PlayKbMove();
+        return;
+    }
+    if (g_race.input.MenuAccept(0)) {
+        w.Func_CF2E0(w.m_page.type, w.m_page.index);
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (g_race.input.MenuPressed12(0)) {
+        w.Func_CDF80();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (g_race.input.MenuPressed13(0)) {
+        w.SelectPage2();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        bool pressed = false;
+        if (p)
+            pressed = p->menu.rep[14].pressed != 0;
+        if (pressed) {
+            w.SelectPage3();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+    }
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        bool pressed = false;
+        if (p)
+            pressed = p->menu.rep[15].pressed != 0;
+        if (pressed) {
+            g_sfx.PlayKbSelect();
+            w.SelectPage4();
+            return;
+        }
+    }
+    if (g_race.input.MenuBack(0)) {
+        m_state = 0;
+        w.Func_CDDD0(false, 0);
     }
 }
 

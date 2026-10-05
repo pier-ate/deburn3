@@ -4,6 +4,9 @@
 #include "frontend/felist.h"
 #include "frontend/fecommon.h"
 #include "net/fesprites.h"
+#include "frontend/feicons.h"
+#include "cg1/fenode.h"
+#include "render/eatrax.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"
@@ -13,6 +16,8 @@ static volatile int g_sink[16];
 static volatile float g_fsink[16];
 static const void *volatile g_psink[4];
 
+extern CFont *g_fontSmall;
+extern float g_fe_408A28;
 float g_fe_572104[9];
 float g_fe_572034;
 float g_fe_572070;
@@ -21,7 +26,7 @@ CFeFade g_feFade;
 int        g_feNextLayer;
 CFeWidget *g_feWidgets;
 void *volatile g_esc4C8[] = { g_fe_572104, &g_fe_572034, &g_fe_572070, g_feCameraTarget, &g_feFade,
-                              &g_feNextLayer, &g_feWidgets };
+                              &g_feNextLayer, &g_feWidgets, &g_font, &g_fontSmall, &g_fe_408A28 };
 
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
 void C_vt_003AB4C8::SetItem(int item, bool on, float scale)
@@ -38,17 +43,39 @@ void C_vt_003AB4C8::SetItem(int item, bool on, float scale)
     g_sink[1] = on;
     g_clob();
 }
-// 0xEF450: this, item, first word, selected on the stack (ret 0x10).
-void C_vt_003AB4C8::Func_EF450(int item, int firstWord, bool selected)
+// 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
+__declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {
-    CONV_STACK_THIS();
-    CONV_STACK(item);
-    CONV_STACK(firstWord);
-    CONV_STACK(selected);
-    g_sink[2] = item + firstWord + selected;
-    g_clob();
-    g_sink[3] = (int)this;
+    const CFontGlyph *g = font->Find(*text);
+    float w = -g->offset.x;
+    while (*++text) {
+        w = g->advance + w;
+        g = font->Find(*text);
+    }
+    return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
 }
+// 0x1C1B20 SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
+void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot,
+                                 const CVec4 *colour, const unsigned short *text,
+                                 PFN_FeSpriteDraw draw, float height)
+{
+    float w = HudFontTextWidth(font, text);
+    *(CFont **)&invSize.x = font;
+    *(const unsigned short **)&invSize.y = text;
+    *(float *)&m_28 = 1.0f / w;
+    float sw = w * height;
+    CVec2 sz(sw, height);
+    CVec2 off(pivot->x * sw, pivot->y * height);
+    pos = CVec2(anchor->x - off.x, anchor->y - off.y);
+    size = sz;
+    this->colour = *colour;
+    this->draw = draw;
+    __asm xorps xmm3, xmm3
+}
+CFont *g_font;
+CFont *g_fontSmall;
+float g_fe_408A28 = 256.0f;
+void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { g_sink[9] = (int)spr; }
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
 float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }

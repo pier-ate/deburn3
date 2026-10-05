@@ -5,6 +5,7 @@
 #define FRONTEND_ONLINE_SCREENS_C_VT_003ABE14_H
 
 #include "frontend/online/onlinescreens.h"
+#include "frontend/screenmgr.h"          // CMenuItem
 
 class COnlineScreen3ABE14 : public CScreen
 {
@@ -19,9 +20,11 @@ public:
     void State1();                      // 0xAFF30 (this on the stack, ret 4)
     void State3();                      // 0xB03B0 (this on the stack, ret 4)
     void State4();                      // 0xB0270 (this EBX)
+    bool Activate();                    // 0xAF7B0 (this on the stack, ret 4; p248_fe): makes the screen current and builds its widgets
     void SendEnteredText();             // 0xAF9E0 (this EBX; p195_fe: placeholder name)
 
-    char m_pad04[0x28 - 0x04];
+    CFeListPos m_list;                  // +0x04 the menu cursor (pos, count)
+    CMenuItem  m_items[4];              // +0x08 the buttons of the menu shown by Activate
     int  m_state;                       // +0x28
 };
 typedef char CheckSize_COnlineScreen3ABE14[sizeof(COnlineScreen3ABE14) == 0x2c ? 1 : -1];

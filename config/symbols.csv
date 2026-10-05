@@ -4362,3 +4362,9 @@ address,name,kind,convention,confidence,source,notes
 0x0020A200,AudioSetI3DL2Listener,function,cdecl,medium,p247_aud,XDK: (effects image, DSI3DL2LISTENER*)
 0x003EC250,g_reverbRoom,data,int,medium,p247_aud,reverb lRoom easing target init -5000
 0x003EC254,g_reverbRoomApplied,data,int,medium,p247_aud,last lRoom sent to DSP init -10001
+0x000B8A10,C_vt_003AB478::Release,function,thiscall,likely,p248_fe,slot 1 frees five heap blocks (+0xC,+0x10,+0x14 layer; +0x18,+0x1C layer+1)
+0x000AF7B0,COnlineScreen3ABE14::Activate,function,member-stack,likely,p248_fe,makes the prompt screen current and builds widgets and a 1 or 4 button menu; called by flow 0x6C920 with &g_screenMgr+0x6DF4
+0x000AFF30,COnlineScreen3ABE14::State1,function,member-stack,likely,p248_fe,page list navigation by pads and menu buttons
+0x00408A28,g_fe_408A28,data,float,likely,p248_fe,256.0 used by Func_EF450 (item column width base)
+0x00211440,BuddyRosterKind,function,cdecl,guess,p248_fe,placeholder name; Activate tests ==1 (non-LTCG)
+0x000BC4F0,C_vt_003AB508::Func_BC4F0,function,member,guess,p248_fe,this=EDI ret 0xC; three g_menuFlow string pointers

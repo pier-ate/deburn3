@@ -163,6 +163,8 @@ class C_vt_003AB508 : public CFeWidget       // size <= 0x50
 {
     DECLARE_WIDGET_METHODS
 public:
+    // 0xBC4F0 (p248_fe, this=EDI, ret 0xC; placeholder name; the three arguments are strings in g_menuFlow).
+    void Func_BC4F0(const char *a, const char *b, const char *c);
     char                 m_0c[0x30 - 0x0C];
     struct CFeSpriteDef *m_30;          // +0x30
     struct CFeSpriteDef *m_items[5];    // +0x34 (layer + 1)
