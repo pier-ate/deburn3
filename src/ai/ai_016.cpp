@@ -1825,3 +1825,222 @@ void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int u
         nd = &g_roadSegs[id].m_track->m_nodes[n];
     }
 }
+
+#if 0   // CB3AIDriver::Update draft, see the note below
+// PARKED (not compiled: calling UpdateTargetSpeed from this aligned frame flips TargetSpeedA/B's EBX `this` to the stack and regresses 0x173690/0x172BC0/0x172D20 in the harness) FUNCTION: 0x00171a10 (NONMATCHING all ops match; 4 register-choice diffs: the game's second table index goes to EDX (lea edx,[edx+ecx*8+0x1f0]) where ours uses ECX, and the copies of the lap time use EDX/ECX where ours has ECX/EDX, the final byte reload uses AL (ours DL); tried: index as lap+s*8 in each/both, row pointers, m_8c0/m_7c0 field arrays, now-local, signed char slot; permuter candidate)
+// Per-frame update of the AI driver (the planner block at driver+0x1A00): target speed, steering,
+// lap-time bookkeeping against the racer's lap, drift, desired speed and the boost grant.
+void CB3AIDriver::Update()
+{
+    char *self = (char *)this;
+    UpdateTargetSpeed();
+    ((CAIPlanner *)this)->UpdateSteering(false);
+    char *car = (char *)m_racer;
+    int lap = Clamp(*(int *)(car + 0x10E4), 0, 7);
+    unsigned char slot = m_a10;
+    car = (char *)m_racer;
+    if (slot == 0xFF) {
+        m_a10 = (unsigned char)car[0x245C];
+    } else if (slot != (unsigned char)car[0x245C]) {
+        m_a04 = 0.0f;
+        if (m_9fc < 0.0f) {
+            m_9fc = *(float *)(car + 0x10DC);
+            m_a00 = *(float *)(car + 0x10DC);
+        } else {
+            int s = (signed char)slot;
+            m_9fc = ((float *)(self + 0x8C0))[s * 8 + lap] + m_9fc;
+            if (*(float *)(car + 0x10DC) > m_9fc)
+                m_a04 = m_9fc - *(float *)(car + 0x10DC);
+            m_a00 = ((float *)(self + 0x7C0))[s * 8 + lap] + m_a00;
+            if (m_a00 > *(float *)(car + 0x10DC))
+                m_a04 = m_a00 - *(float *)(car + 0x10DC);
+        }
+        m_a10 = (unsigned char)car[0x245C];
+    }
+    m_7b0 = *(CVec4 *)(self + 0x770);
+    m_9c8 = *(float *)(self + 0x784);
+    m_7b0.Normalise();
+    CalculateSteerAngle();
+    CheckForDrift();
+    CalculateDesiredSpeed();
+    UpdateBoostGrant();
+    if (m_a04 > 0.0f && m_a31)
+        *(*(char **)((char *)m_racer + 0x2440) + 0x1553) = 1;
+}
+
+#endif
+
+// FUNCTION: 0x001734c0 (NONMATCHING branch structure, ops and callee set-up match; the game keeps -1.0 in XMM0 / lapStart in XMM1 (no movaps copy), the count in ESI and the racer in EDI spilled to [esp+0x10] with a sub esp,8 frame, and re-reads racer+0x2440 in the tail (reloading racer and car from slots); ours has the count in EDI, racer in ESI, a push ecx frame and CSEs the second car load; tried: lapStart/numLaps locals, LapDistance()-ls form, nested ifs; permuter candidate)
+// Rubber-band speed for the AI: speed + 45 when a human player is within a few places ahead (the
+// slack depends on the game mode; m_9dc gets the boost scale then), otherwise the speed unchanged.
+// A driver past its lap-fraction trigger (m_9e8) resets its catch-up latch (m_a04/m_a31) instead.
+float CB3AIDriver::CalcCatchupSpeed(float speed)
+{
+    CONV_STACK_THIS();
+    static const int kRankSlack[7] = { 1, 1, 2, 2, 3, 3, 1 };      // 0x3A29EC
+    CRacer *racer = m_racer;
+    CRaceProgress *prog = &racer->progress;
+    m_9dc = 0.0f;
+    float frac = 0.0f;
+    if (prog->lapStart != -1.0f && prog->numLaps > 0)
+        frac = prog->LapProgress() / RaceLength(prog->numLaps);
+    if (frac >= m_9e8 && !m_a31) {
+        m_a04 = 0.0f;
+        m_a31 = true;
+        return speed;
+    }
+    CAIOwner *o = AIOwner(racer);
+    switch (o->m_2450) {
+    case 0: {
+        if (*(int *)((char *)o->m_car + 0x1558) != 3)
+            return speed;
+        int mode = *(int *)((char *)&g_raceState.racerPool[0] + 0x1980);
+        int slack = (mode == 8) ? 2 : kRankSlack[mode];
+        short rank = prog->rank;
+        int lo = rank - slack;
+        for (int i = 0; i < g_raceState.numRacers; i++) {
+            CRacer *other = g_raceState.racers[i];
+            short r = other->progress.rank;
+            if (r >= lo && r < rank && other->progress.kind == 0)
+                goto found;
+        }
+        return speed;
+    }
+    case 1:
+        if (*(int *)((char *)o->m_car + 0x1558) != 3)
+            return speed;
+        goto found;
+    default:
+        return speed;
+    }
+found:
+    if (AIOwnerCarFlag(AIOwner(racer))) {
+        m_9dc = *(float *)((char *)o->m_car + 0x155C) * 17.8816f + 17.8816f;
+        return speed + 45.0f;
+    }
+    return g_aiTuning.m_topSpeedMps + 45.0f;
+}
+
+// What CAIPlannerPath::Direction reads (offsets from the path, planner+0x10; names are placeholders).
+struct CAIPathRacerView
+{
+    char    m_pad000[0x40];
+    CVec4   m_pos;                      // +0x40
+    char    m_pad050[0x1BF8 - 0x50];
+    int     m_1bf8;                     // +0x1BF8 2 = following a lane
+    int     m_1bfc;                     // +0x1BFC
+    char    m_pad1C00[0x1C40 - 0x1C00];
+    CVec4   m_1c40;                     // +0x1C40
+    CVec4   m_1c50;                     // +0x1C50
+    char    m_pad1C60[2];
+    unsigned char m_1c62;               // +0x1C62 0xFF = none
+    char    m_pad1C63[0x2440 - 0x1C63];
+    CCarEntity *m_car;                  // +0x2440
+};
+struct CAIPathView
+{
+    char    m_pad000[0x110];
+    CVec4   m_110, m_120, m_130, m_140;
+    char    m_pad150;
+    bool    m_151;                      // +0x151 selects the second pair
+    char    m_pad152[2];
+    CAIPathRacerView *m_racer;          // +0x154
+};
+
+// FUNCTION: 0x001788a0 (NONMATCHING ops, branches, Dot/Length/Normalise expansion all match; two diffs: the game reloads racer=[this+0x154] before the first-path `*out` store as well as after it (ours only after) and keeps this in EAX / racer in EDX, ours this=EDX; the second path reloads *out (movaps xmm1,[ecx]) for the *80 step where ours forwards the stored a in a register (xmm3 vs xmm0/xmm4 shifts); tried: racer local vs p->m_racer at every use, pointer-selected a/b, out->v direct store, mode hoisted; permuter candidate)
+// The direction the planner steers along (written to out, normalised unless the lane-following
+// shortcut applies) and its distance term (XMM0): the shortcut returns the projection of the
+// next lane point onto the lane direction, scaled by speed and clamped to 0.1..0.5.
+float CAIPlannerPath::Direction(CVec4 *out)
+{
+    CAIPathView *p = (CAIPathView *)this;
+    if (p->m_racer->m_1bfc == 0 && p->m_racer->m_1bf8 == 2) {
+        int mode = *(int *)((char *)p->m_racer->m_car + 0x1524);
+        if ((mode == 2 || mode == 1) && p->m_racer->m_1c62 != 0xFF) {
+            *out = p->m_racer->m_1c50;
+            CVec4 d = Vec4Sub(p->m_racer->m_1c40, p->m_racer->m_pos);
+            float speed = p->m_racer->m_car->m_speed;
+            float len;
+            if (speed > 1.0f)
+                len = out->Dot(d) / speed;
+            else
+                len = out->Dot(d);
+            return ClampF(len, 0.1f, 0.5f);
+        }
+    }
+    CVec4 a, b;
+    if (p->m_151) {
+        b.v = p->m_140.v;
+        a.v = p->m_130.v;
+    } else {
+        b.v = p->m_120.v;
+        a.v = p->m_110.v;
+    }
+    *out = a;
+    CVec4 d = Vec4Sub(b, p->m_racer->m_pos);
+    float speed = p->m_racer->m_car->m_speed;
+    float len;
+    if (speed > 1.0f)
+        len = d.Length() / speed;
+    else
+        len = d.Length();
+    out->v = _mm_add_ps((*out * 80.0f).v, d.v);
+    out->Normalise();
+    return len;
+}
+
+// CRoadTrack::ClearAhead (0x173C60) expanded in place by AILaneLength.
+static __forceinline bool ClearAheadInline(CRoadTrack *tr, unsigned short from, unsigned short count)
+{
+    while (count != 0) {
+        count--;
+        if ((tr->m_nodes[from].m_flags & 7) == 5)
+            return false;
+        from++;
+        if (from >= tr->m_count) {
+            if (!tr->m_loops)
+                return true;
+            from = 0;
+        }
+    }
+    return true;
+}
+
+// FUNCTION: 0x001742f0 (NONMATCHING logic and the two expanded ClearAhead walks right, `to` on the stack and from=EAX; the game keeps (a, b, node) as word spills with the node/seg state in EDX/ECX/EDI and the point lookups ordered differently, ours uses ESI/EDI/EBX homes with the first walk's id in AL; tried: ClearAhead call (out of line, conv wrong), forceinline copy, unsigned vs unsigned short a/b, CONV_STACK(to), g_roadSegs[id].m_track-> at every use (worse); permuter candidate)
+// Horizontal length of the lane between its start and end node: the two road points are taken from
+// the end node, then replaced by those reached by following link 0 (start point) and link 1 (end
+// point) of the start node through successive segments while the node reached is clear.
+// from=EAX, lane and to on the stack (ret 8), result XMM0.
+float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to)
+{
+    CONV_STACK(to);
+    CRoadSeg *s = (CRoadSeg *)lane;
+    int n = to - from;
+    const SRoadPtPair *pp = (const SRoadPtPair *)s->m_track->m_points;
+    unsigned short a = pp[from + n].m_a;
+    unsigned short b = pp[from + n].m_b;
+    unsigned char id = s->m_track->m_nodes[from].m_seg[0];
+    unsigned short node = s->m_track->m_nodes[from].m_next[0];
+    while (id != 0xFF) {
+        CRoadTrack *tr = g_roadSegs[id].m_track;
+        if (!ClearAheadInline(tr, node, 1))
+            break;
+        a = ((const SRoadPtPair *)tr->m_points)[node + n].m_a;
+        id = tr->m_nodes[node].m_seg[0];
+        node = tr->m_nodes[node].m_next[0];
+    }
+    id = s->m_track->m_nodes[from].m_seg[1];
+    node = s->m_track->m_nodes[from].m_next[1];
+    while (id != 0xFF) {
+        CRoadTrack *tr = g_roadSegs[id].m_track;
+        if (!ClearAheadInline(tr, node, 1))
+            break;
+        b = ((const SRoadPtPair *)tr->m_points)[node + n].m_b;
+        id = tr->m_nodes[node].m_seg[1];
+        node = tr->m_nodes[node].m_next[1];
+    }
+    const CVec4 *tbl = (const CVec4 *)g_pickupState[4];
+    CVec4 d = Vec4Sub(tbl[a], tbl[b]);
+    d.y = 0.0f;
+    return d.Length();
+}

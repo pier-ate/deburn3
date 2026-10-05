@@ -4672,3 +4672,4 @@ address,name,kind,convention,confidence,source,notes
 0x003F7210,g_camMountFovHigh,data,float,medium,p309_came,"110.0 fov at +0x11AC == 0"
 0x003F7218,g_camMountPull,data,float,medium,p309_came,"2.3 pull-back scale"
 0x003F721C,g_camMountSpeedMax,data,float,medium,p309_came,"50.0 mph threshold for PlaceAt"
+0x003A29EC,kCatchupRankSlack,data,none,medium,p310_ai,dword table {1 1 2 2 3 3 1} indexed by game mode; read by CalcCatchupSpeed

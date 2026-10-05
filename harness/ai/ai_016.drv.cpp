@@ -10,6 +10,7 @@
 #include "ai/aiavoidance.h"
 #include "ai/aituning.h"
 #include "ai/b3aidriver.h"
+#include "common/align.h"
 #include "game/racers.h"
 #include "camera/cameratuning.h"
 #include <stdlib.h>
@@ -267,15 +268,6 @@ extern "C" __declspec(dllexport) void HarnessEntry26(CAIPlanner *p)
 }
 
 static volatile int g_s;
-// 0x1742F0: from=EAX, lane and to on the stack, ret 8, result XMM0 (clobbers XMM0-XMM3).
-float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to)
-{
-    CONV_STACK(lane); CONV_STACK(to);
-    g_s = from;
-    XmmBusy4();
-    g_s = (int)lane + to;
-    return (float)g_s;
-}
 // 0x175390: seg=EAX, lane=ECX, two stack args, ret 8 (declared (lane, seg) here: the call sets ECX... see src).
 void __stdcall AILanePointAt(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out)
 {
@@ -490,4 +482,58 @@ extern "C" __declspec(dllexport) bool HarnessEntryLinkReaches(CRoadSeg *seg, CRo
 extern "C" __declspec(dllexport) void HarnessEntryAfter(unsigned short node, CAILaneView *v, CVec4 *at, int unk, CVec4 *out)
 {
     AILaneAfter(node, v, at, unk, out);
+}
+
+#if 0   // parked with CB3AIDriver::Update (src/ai/ai_016.cpp)
+// p310_ai: callees of CB3AIDriver::Update 0x171A10 (called from 0x170943 with this=EAX).
+// 0x16AAC0 CAIPlanner::UpdateSteering: this and keep on the stack, ret 8 (0x171a26: push 0; push esi).
+void CAIPlanner::UpdateSteering(bool keep)
+{
+    CONV_STACK_THIS(); CONV_STACK(keep);
+    g_fp();
+    g_sink = keep;
+}
+// 0x171E30: this=ESI, 8-aligned frame.
+void CB3AIDriver::CalculateSteerAngle()
+{
+    ALIGN_NEED();
+    g_fp();
+    m_9d0 = m_9d4;
+    m_9d4 = 1.0f;
+}
+// 0x1724F0: this=EAX.
+void CB3AIDriver::CalculateDesiredSpeed()
+{
+    g_s = (int)this;
+    g_fp();
+}
+extern "C" __declspec(dllexport) void HarnessEntryUpdate(CB3AIDriver *d)
+{
+    d->Update();
+}
+
+#endif
+// 0x194380 LapDistance: the real body (src/score/score.cpp), so callers see its clobbers.
+float CRaceProgress::LapDistance()
+{
+    if (g_raceState.numSplits == 0)
+        return 0.0f;
+    CSplit *sp = g_raceState.splits;
+    float start = 0.0f;
+    if (split)
+        start = sp[split - 1].distance;
+    float seg = sp[split].distance - start;
+    if (g_raceState.pointToPoint)
+        return splitFrac * seg + start;
+    return RaceLength(*(int *)((char *)this + 0x350) + 1) + (splitFrac * seg + start);
+}
+// 0x1726ee (CalculateDesiredSpeed): push speed; push this.
+extern "C" __declspec(dllexport) float HarnessEntryCatchup(CB3AIDriver *d, float speed)
+{
+    return d->CalcCatchupSpeed(speed);
+}
+// 0x16ae88: this=EAX (planner+0x10), out=ECX.
+extern "C" __declspec(dllexport) float HarnessEntryDirection(CAIPlannerPath *p, CVec4 *out)
+{
+    return p->Direction(out);
 }
