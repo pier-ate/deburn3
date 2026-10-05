@@ -76,6 +76,9 @@ struct CPartFx
     // ---- added by p311_phys ----
     // 0x129FF0 (this on the stack, ret 0x14): pair-of-parts angle (angleOut), gap (zOut) and length ratio.
     float Func_129FF0(float f, unsigned char flag, float *zOut, float *angleOut);
+    // ---- added by p342_phys ----
+    // 0x1298B0 (this on the stack, t=XMM3, ret 4): opens the flap parts by t (0..1) and plays the creak.
+    void Func_1298B0(float t);
 };
 
 extern int g_partPairTable[];           // 0x003EBF8C (part -> paired part)
@@ -216,5 +219,12 @@ bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *n, CVec4 *out, co
 // 0x129640 (m=EAX, angle=XMM0, return slot/axis/flag on the stack, ret 0xC; not yet decompiled): the matrix
 // m rotated by `angle` degrees about `axis`.
 CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, int flag);
+
+// ---- added by p342_phys: 0x127CC0 ----
+struct SPartVert { CVec4 pos; CVec4 aux; };                 // 0x20 bytes
+struct SPartVertRef { const SPartVert *verts; };            // the global at 0x478A48 starts with the vertex pointer
+struct SPartBoxPts { CVec4 c[12]; };                           // twelve points: 8 corners, then 4 fitted ones
+// 0x127CC0 (box=EAX, src=EDX, caller-pop; returns box): fits the part box from sixteen vertices.
+SPartBoxPts *PartBoxFromVerts(SPartBoxPts *box, const SPartVertRef *src);
 
 #endif

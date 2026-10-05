@@ -209,7 +209,7 @@ void __stdcall FxCrashSparks(SFxFlashCar *car, CCoronaFx *fx, const CVec2 *uv);
 // 0x187AC0 (index=EDX with ECX unused, six stack dwords, ret 0x18): FxGlowStreak for every point of one slot, velBack for points with z < 0.
 void __fastcall FxGlowStreaksSided(int unused, int index, SFxGlowOwner *owner, SFxMatCar *car, const CVec4 *velFront, const CVec4 *velBack, const CVec4 *a, float size);
 
-#endif
+
 
 // ---- added by p189_phys: 0x186C20 (spark trail while a car's crash timer runs) ----
 struct SFxTrailOwner { char pad00[0xCC0]; char *def; };    // +0xCC0 (+0x5C is the UV source)
@@ -278,7 +278,7 @@ extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
 extern float g_fx7547D8;                // 0x007547D8 (.data, passed by address)
 // 0x1820D0 (kind=EAX, ten stack dwords, ret 0x28; not yet decompiled): spawns one steam puff.
 void __stdcall FxSpawnSteam(int kind, CCoronaFx *fx, const CVec4 *pos, const CVec4 *zeroA, const CVec4 *zeroB, float k,
-                            const SFxPoints *lighting, float intensity, const float *tbl, int zero, int one);
+                            const SFxPoints *lighting, float intensity, const float *tbl, bool zero, bool one);
 
 
 // ---- added by p275_phys: 0x181780 (vehicle fire, per-point effect) ----
@@ -310,3 +310,22 @@ struct SFxCarRows { CVec4 a, b; void Func18A170(SFxFireSys *sys, const SFxCarVec
 // 0x184BE0 (this=ECX, fx and the two points floats by value on the stack, ret 0xC; not yet decompiled).
 // 0x181130 (fx, car, pts on the stack, ret 0xC; DoVehicleGlass; not yet decompiled).
 void __stdcall FxDoVehicleGlass(CCoronaFx *fx, SFxCrashCarEx *car, const SFxPoints *pts);
+
+// ---- added by p342_phys: 0x1820D0 / 0x1824C0 (steam and glass particle spawners) ----
+// One entry of the 0x3A3648 table (stride 0x38): which streak of the effects object the particles go
+// into (+0, shifted by 8 into fx+0x90) and the ranges they are drawn from.
+struct SFxSteamKind
+{
+    int   stream;                       // +0x00
+    char  pad04[0x0C - 0x04];
+    float m0c, m10, m14, m18;           // +0x0C
+    char  pad1c[0x20 - 0x1C];
+    float m20, m24, m28, m2c, m30, m34; // +0x20
+};
+typedef char CheckSize_SFxSteamKind[sizeof(SFxSteamKind) == 0x38 ? 1 : -1];
+extern SFxSteamKind g_fxSteamKinds[];   // 0x003A3648
+// 0x1824C0 (tbl=EAX, kind=ECX, nine more stack dwords, ret 0x24): spawns glass shards around pos.
+void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CCoronaFx *fx, const CVec4 *pos, const CVec4 *axis, const CVec4 *vel,
+                            float k, const SFxPoints *lighting, float intensity, bool zero, bool one);
+
+#endif

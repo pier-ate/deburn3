@@ -118,6 +118,16 @@ void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *x, bool zero)
     g_fp();
     g_cs2 = (int)pos + (int)x + (int)zero;
 }
+// ---- p342_phys ----
+// 0x14DB50 (defined in src/audio/audio_015.cpp, not linked here): this=EAX, three stack dwords, ret 0xC.
+volatile int g_cs2b;
+void CTrackAudio::Func_14DB50(const CVec4 *pos, void *x, bool flag)
+{
+    CONV_STACK(pos); CONV_STACK(x); CONV_STACK(flag);
+    g_cs2b = m_randA;
+    g_fp();
+    g_cs2b = (int)pos + (int)x + (int)flag;
+}
 // 0x129640: m=EAX, angle=XMM0 (forwarded to its own callee), slot/axis/flag on the stack, ret 0xC; realigns the stack.
 CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, int flag)
 {

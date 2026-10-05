@@ -4797,3 +4797,7 @@ address,name,kind,convention,confidence,source,notes
 0x001CF251,XGMatrixRotationAxis,function,custom,medium,p339_rend,pOut+angle on stack axis in ECX ret 8
 0x001D7D30,RwXbDrawPrim,function,cdecl,low,p339_rend,(primType start count) as called by 0x3C390
 0x003FBED0,g_shapeGravity4,data,,medium,p339_rend,CVec4 gravity used by CShapeParticlePool::Draw
+0x001824C0,FxSpawnGlass,func,stdcall(tbl=EAX;kind=ECX),med,p342_phys,spawns glass shard segments; ret 0x24; caller DoVehicleGlass 0x181130
+0x00127CC0,PartBoxFromVerts,func,eax=box;edx=src,med,p342_phys,fits 12-point part box from 16 vertices (stride 0x20); returns box
+0x001298B0,CPartFx::Func_1298B0,func,this on stack;t=XMM3;ret 4,med,p342_phys,opens flap parts 0/1 by t and plays creak
+0x003A3648,g_fxSteamKinds,data,,med,p342_phys,steam/glass kind table stride 0x38 (stream index <<8 into fx+0x90, ranges)

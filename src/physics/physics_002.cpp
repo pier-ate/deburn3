@@ -27,6 +27,51 @@ static inline int FindPartId(const SPartModel *m, int id)
     return -1;
 }
 
+static __forceinline void FitBoxX(CVec4 *p, const CVec4 *c0, const CVec4 *c1, float extra)
+{
+    float t = (p->z - c0->z) / (c1->z - c0->z);
+    float lerp = t * (c1->x - c0->x);
+    p->x = lerp + (c0->x - p->x) + p->x + extra;
+}
+
+// FUNCTION: 0x00127cc0 PartBoxFromVerts (NONMATCHING everything up to the four y stores matches (loops, copies, clamps); the x re-interpolations differ only in load order (the game loads the numerator c.z - c0.z before the denominator c1.z - c0.z, we load the denominator first) and so the xmm register roles; tried: inline expression, helper with num/den locals, t/lerp locals, FitBoxX forceinline helper)
+// Fits the twelve-point box of a part from sixteen vertices (stride 0x20): the box's top is the highest
+// y of the vertices and of the first eight corners; the last four points are the vertices 12..15 pulled
+// inside the corner pairs (z clamped 0.1 clear of the corners, x re-interpolated along the corner edge).
+SPartBoxPts *PartBoxFromVerts(SPartBoxPts *box, const SPartVertRef *src)
+{
+    float top = -3.402823466e+38f;
+    for (int i = 0; i < 16; i++) {
+        CVec4 v = src->verts[i].pos;
+        top = MaxF(top, v.y);
+    }
+    for (int i = 0; i < 8; i++)
+        top = MaxF(top, box->c[i].y);
+    CVec4 t0 = src->verts[12].pos;
+    box->c[8] = t0;
+    CVec4 t1 = src->verts[13].pos;
+    box->c[10] = t1;
+    CVec4 t2 = src->verts[14].pos;
+    box->c[9] = t2;
+    CVec4 t3 = src->verts[15].pos;
+    box->c[11] = t3;
+    box->c[8].z = MinF(box->c[8].z, box->c[0].z - 0.1f);
+    box->c[10].z = MinF(box->c[10].z, box->c[2].z - 0.1f);
+    box->c[9].z = MaxF(box->c[9].z, box->c[1].z + 0.1f);
+    box->c[11].z = MaxF(box->c[11].z, box->c[3].z + 0.1f);
+    box->c[8].y = top;
+    box->c[9].y = top;
+    box->c[10].y = top;
+    box->c[11].y = top;
+    FitBoxX(&box->c[8], &box->c[0], &box->c[1], 0.0f);
+    FitBoxX(&box->c[9], &box->c[0], &box->c[1], 0.0f);
+    CVec4 u = src->verts[13].pos;
+    FitBoxX(&box->c[10], &box->c[2], &box->c[3], u.x);
+    CVec4 w = src->verts[15].pos;
+    FitBoxX(&box->c[11], &box->c[2], &box->c[3], w.x);
+    return box;
+}
+
 // FUNCTION: 0x001280c0 (NONMATCHING convention matches (this=EDI, a=ECX, b=EDX, ret 8; register params declared last); remaining: v2/cross-copy xmm2/xmm3 roles swapped and one load scheduled earlier; tried: pin sets, param orders, return forms, cross-first, Dot operand order)
 // True when point d is on the non-negative side of the plane through a, b and c: the scalar
 // triple product (a-d) x (b-d) . (c-d) is >= 0.
@@ -353,6 +398,157 @@ static __forceinline float AbsInline(float x) { return Abs(x); }   // inline asm
 extern CVec4 g_partAngleAxis2;          // 0x0040AF80 (.data; second axis vector after g_partAngleAxis)
 
 #pragma inline_depth(0)                 // the game calls CMatrix::operator* (0x116e0) out of line here
+// PartFlap, expanded by hand (inline_depth(0)): the pose of flap part `id` follows `ratio`.
+#define PART_FLAP(ID, RATIO)                                                                                   \
+    {                                                                                                          \
+        int i_ = -1;                                                                                           \
+        for (int k_ = 0; k_ < m_model->count; k_++) {                                                          \
+            if ((ID) == m_model->ids[k_]) {                                                                    \
+                i_ = k_;                                                                                       \
+                break;                                                                                         \
+            }                                                                                                  \
+        }                                                                                                      \
+        if (i_ >= 0) {                                                                                         \
+            unsigned char st_ = ((unsigned char *)m_pose)[0x4B2 + i_];                                         \
+            if (st_ == 0 || st_ == 1) {                                                                        \
+                int off_ = i_ << 7;                                                                            \
+                *(float *)((char *)m_pose + off_ + 0xC74) = *(float *)((char *)m_model + off_ + 0x2E4) * (RATIO); \
+                CMatrix r_ = *(const CMatrix *)((char *)m_model + off_ + 0x7B0) * *(const CMatrix *)((char *)m_pose + off_ + 0xC40); \
+                CVec4 *d_ = (CVec4 *)((char *)m_pose + off_ + 0x940);                                          \
+                d_[0].v = r_.row[0].v;                                                                         \
+                d_[1].v = r_.row[1].v;                                                                         \
+                d_[2].v = r_.row[2].v;                                                                         \
+                d_[3].v = r_.row[3].v;                                                                         \
+                int j_ = -1;                                                                                   \
+                for (int k_ = 0; k_ < m_model->count; k_++) {                                                  \
+                    if ((ID) == m_model->ids[k_]) {                                                            \
+                        j_ = k_;                                                                               \
+                        break;                                                                                 \
+                    }                                                                                          \
+                }                                                                                              \
+                if (j_ >= 0)                                                                                   \
+                    ((unsigned char *)m_pose)[0x101C + j_] = 1;                                                \
+            }                                                                                                  \
+        }                                                                                                      \
+    }
+
+// FUNCTION: 0x001298b0 (NONMATCHING float t arrives in XMM1 (game XMM3: the game keeps its 1.0 and 0.0 clamp constants in XMM1/XMM2 so the parameter lands in XMM3) and the frame is 0xb4 vs 0xa4 with different spill slots for the two clamp calls; everything else (flow, hand-expanded helpers, calls, the audio tail) follows the game; tried: out-of-line helpers (inline_depth(0) blocks forceinline), hand-expanded FindPartId/ClampF/MaxF/Vec4Min/Vec4Max, clamp local declaration order)
+// Opens the car's bonnet/boot-style part effect by `t` (0..1): the part-6 box (GetBox's maths) bounds
+// how far the pose offsets move, the two flap parts 0 and 1 get their pose rebuilt, parts 7 and 6 are
+// reposed, and the effect is heard when t is positive.
+void CPartFx::Func_1298B0(float t)
+{
+    CONV_STACK_THIS();
+    float c, c2;
+#if defined(_M_IX86)
+    // HAND-ASM: ClampF (core/maths.h) expanded because inline_depth(0) keeps the helper out of line.
+    {
+        float hi = 1.0f, lo = 0.0f, x = t;
+        __asm movss xmm0, x
+        __asm maxss xmm0, lo
+        __asm minss xmm0, hi
+        __asm movss c, xmm0
+    }
+    {
+        float hi = 1.0f, lo = 0.0f, x = t;
+        __asm movss xmm0, x
+        __asm maxss xmm0, lo
+        __asm minss xmm0, hi
+        __asm movss c2, xmm0
+    }
+#else
+    c = c2 = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
+#endif
+    ((unsigned char *)m_pose)[0x101B] = 1;
+    CVec4 r = m_model->slot[g_partSlotTable[6]].pos;
+    CVec4 pos;
+    pos = r;
+    __m128 scale;
+    switch (*(int *)((char *)this + 0x38)) {
+    case 0:
+    case 2:
+        scale = g_boxScale6.v;
+        break;
+    case 1:
+        scale = g_boxScaleB6.v;
+        break;
+    default:
+        scale = g_boxScaleOne.v;
+        break;
+    }
+    CVec4 ext;
+    ext.v = _mm_mul_ps(pos.v, scale);
+    pos.x = (pos.x - ext.x) * 1.4f + pos.x;
+    CVec4 lo4, hi4;
+#if defined(_M_IX86)
+    // HAND-ASM: Vec4Min / Vec4Max (vehicle/collisionhull.h) expanded because inline_depth(0) keeps them out of line.
+    {
+        const CVec4 *pb = &pos;
+        const CVec4 *pa = &ext;
+        __asm
+        {
+            mov     esi, pa
+            mov     edi, pb
+            movaps  xmm0, [esi]
+            minps   xmm0, [edi]
+            movaps  lo4, xmm0
+        }
+    }
+    {
+        const CVec4 *pb = &pos;
+        const CVec4 *pa = &ext;
+        __asm
+        {
+            mov     esi, pa
+            mov     edi, pb
+            movaps  xmm0, [esi]
+            maxps   xmm0, [edi]
+            movaps  hi4, xmm0
+        }
+    }
+#else
+    lo4.v = _mm_min_ps(ext.v, pos.v);
+    hi4.v = _mm_max_ps(ext.v, pos.v);
+#endif
+    ext = lo4;
+    pos = hi4;
+    float *pf = (float *)((char *)m_pose + 0x1010);
+    *pf = c2 * 0.25f + *pf;
+    float m;
+#if defined(_M_IX86)
+    {
+        float a = *(float *)((char *)m_pose + 0x8F4) - c2, b = ext.y;
+        __asm movss xmm0, a
+        __asm maxss xmm0, b
+        __asm movss m, xmm0
+    }
+#else
+    m = *(float *)((char *)m_pose + 0x8F4) - c2;
+    if (m < ext.y)
+        m = ext.y;
+#endif
+    *(float *)((char *)m_pose + 0x8F4) = m;
+    *(float *)((char *)m_pose + 0x8B4) = m;
+    float ratio = *(float *)((char *)m_pose + 0x8F4) / *(float *)((char *)m_model + 0x264);
+    PART_FLAP(0, ratio)
+    PART_FLAP(1, ratio)
+    PosePart(this, 7);
+    PosePart(this, 6);
+    if (c > 0.0f) {
+        const CVec4 *p = &m_matrix->row[3];
+        float level = c * 40.0f;
+        if (g_ambientBank) {
+            if (level > g_trackAudio.At<float>(0x59C)) {
+                union { float f; void *p; } bits;
+                bits.f = level;
+                g_trackAudio.Func_14DB50(p, bits.p, false);
+            }
+            g_trackAudio.Func_14EB00(p, level);
+        }
+    }
+}
+#undef PART_FLAP
+
 // FUNCTION: 0x00129d00 (NONMATCHING convention (this=EAX, type/duration on the stack, intensity XMM1, ret 8), flow, constants, calls (SignedAngleAbout, 0x129640 x2, operator* x2, MarkPart, 14D8A0, 14EB00) and the hand-asm clamp match; differs: the swing/amount spill slots are swapped ([esp+0xc]/[esp+0x10]), the clamp locals sit in a different slot order, and the game's pose pointer is reloaded after each 0x129640 call while we hoist it before the call (movaps copies then use EAX/ECX differently); tried: CMatrix assignment (calls operator= under inline_depth(0)), per-row copies from a local vs from the call result, local declaration orders, clamp local order)
 // Rocks the hinge part of the given type (0: bonnet, 1: boot) by `intensity`: accumulates the swing
 // into the pose, re-derives the part's two rotated matrices clamped to +-20 degrees, rebuilds the two

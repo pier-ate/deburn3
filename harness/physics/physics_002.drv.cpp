@@ -145,9 +145,20 @@ static __declspec(noinline) void CallGetBox(CPhysicsDebug *d, int part)
     d->GetBox(part, &g_boxOut);
 }
 
+SPartVertRef g_partVerts;                   // 0x00478A48 (first dword: the vertex array)
+SPartBoxPts g_partBoxOut;
+void *volatile harness_escape_box[] = {&g_partVerts};
+static __declspec(noinline) void CallBox()
+{
+    SPartBoxPts *r = PartBoxFromVerts(&g_partBoxOut, &g_partVerts);     // 0x131764: eax = out, edx = 0x478a48
+    g_sinkP = (int)r;
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n, CPartDyn *dyn, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
 {
     CallAxisAngle();
+    CallBox();
+    fx->Func_1298B0(t * 1.5f);                // 0x12addd: push ebx; xmm3 = t * k
     CallGetBox((CPhysicsDebug *)fx, part);
     g_sinkV.x = fx->Func_129FF0(a, (unsigned char)sel, &g_zOut, &g_angOut);   // 0x12a41a
     CallModelPart(fx);

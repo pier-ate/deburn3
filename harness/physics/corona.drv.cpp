@@ -169,17 +169,9 @@ void __stdcall FxSub17FB10(CCoronaFx *fx, SFxCrashCarEx *car)
 CVec4 g_vecZero4A3830;                      // 0x004A3830
 float g_fx7547D8;                           // 0x007547D8
 void *volatile harness_escape_steam[] = {&g_vecZero4A3830, &g_fx7547D8};
-void __stdcall FxSpawnSteam(int kind, CCoronaFx *fx, const CVec4 *pos, const CVec4 *zeroA, const CVec4 *zeroB, float k,
-                            const SFxPoints *lighting, float intensity, const float *tbl, int zero, int one)
-{
-    CONV_STACK(fx); CONV_STACK(pos); CONV_STACK(zeroA); CONV_STACK(zeroB); CONV_STACK(k); CONV_STACK(lighting);
-    CONV_STACK(intensity); CONV_STACK(tbl); CONV_STACK(zero); CONV_STACK(one);
-    ALIGN_NEED();
-    g_s3 = kind;
-    g_s1 = (int)fx + (int)pos + (int)zeroA + (int)zeroB + (int)lighting + (int)tbl + zero + one;
-    g_fp();
-    g_s2 = (int)(k + intensity);
-}
+// FxSpawnSteam (0x1820D0) / FxSpawnGlass (0x1824C0) are the real bodies in src/physics/corona.cpp; callees in corona.streak.cpp.
+SFxSteamKind g_fxSteamKinds[16];                // 0x003A3648
+void *volatile harness_escape_kinds[] = {g_fxSteamKinds};
 typedef void (SFxCrashCarEx::*PFN_181780)(CCoronaFx *, float);
 PIN_METHOD(SFxCrashCarEx, DoVehicleFire, PFN_181780);   // 0x181780: this=ECX
 // 0x189D50: this=EAX (g_fxFireSys), three stack dwords, ret 0xC; realigns the stack.
@@ -328,6 +320,11 @@ static __declspec(noinline) void CallPlacePos(SFxPlaceCar *car, const CVec4 *pos
     g_placeOut = r;
 }
 
+static __declspec(noinline) void CallGlass(const CVec4 *pos, const CVec4 *axis, const CVec4 *vel, float k, const SFxPoints *pts, float intensity)
+{
+    FxSpawnGlass(12, 0, &g_fx, pos, axis, vel, k, pts, intensity, false, true);   // 0x1813c3: eax = 0, ecx = 0xc
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
 {
     CallPlacePos((SFxPlaceCar *)hc, a);
@@ -338,6 +335,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     CallCrashSparks((SFxFlashCar *)hc, &g_fx, (const CVec2 *)b);
     CallTrail((SFxTrailCar *)hc, &g_fx);
     CallRand4(&g_rngA, (const SFxRandRange *)b, out);
+    CallGlass(a, b, vel, size, (const SFxPoints *)o, size);
     ((SFxCrashCarEx *)e)->UpdateEffects(&g_fx);
     ((SFxCrashCarEx *)e)->DoVehicleSteam(&g_fx, size, (const SFxPoints *)a);   // 0x181971: ecx = car
     ((SFxCrashCarEx *)e)->DoVehicleFire(&g_fx, 1.0f);   // 0x18199a: push 1.0f; push fx; ecx = car

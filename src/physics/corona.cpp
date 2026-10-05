@@ -843,3 +843,162 @@ void FxSub187C70(CCoronaFx *fx, void *p, unsigned char b)
         FxGlowStreaks(0, 4, owner, car, (const CVec4 *)&s_glowVelF, &a, size * 0.5f);
 }
 #pragma inline_depth()
+
+
+// FUNCTION: 0x001820d0 FxSpawnSteam (NONMATCHING convention (kind=EAX, one as byte, ret 0x28), flow, calls and constants match in shape; differs: our build hoists the 0.5 and 0.75 constants into XMM registers at entry (the game loads them from memory at each use), keeps frac-to-byte in x87 (fild/fsubr) where the game computes it in SSE and spills it, and the frame is smaller (0xd4 vs 0x114: the game keeps zeroA, dir and the three range pairs in separate slots); tried: ternary vs if/else base, bool params, zeroA local copy, declaration orders)
+// Spawns a burst of steam puffs: the number of puffs is the damage-scaled k (jittered by the effects
+// generator) times the kind's density, the fractional part going into the caller's byte. Each puff
+// is a streak segment whose velocity is zeroA + (zeroB - zeroA) * random, size and alpha drawn from
+// three ranges derived from the kind table and the lighting pair.
+void __stdcall FxSpawnSteam(int kind, CCoronaFx *fx, const CVec4 *pos, const CVec4 *zeroA, const CVec4 *zeroB, float k,
+                            const SFxPoints *lighting, float intensity, const float *tbl, bool zero, bool one)
+{
+    const SFxSteamKind *def = &g_fxSteamKinds[kind];
+    CStreak *streak = (CStreak *)((char *)fx + 0x90 + (def->stream << 8));
+    float base = tbl ? (float)*(const unsigned char *)tbl * 0.00390625f : 0.5f;
+    SFxTrailFx *tf = (SFxTrailFx *)fx;
+    CRandom *rng = &tf->rng;
+    k = k * ((float)(unsigned)rng->Int() * g_breakerRandScale * 0.25f + 0.875f);
+    int n0, n1, last;
+    float sum;
+    if (one) {
+        float s0 = def->m30 * k * 0.75f + base;
+        n0 = (int)s0;
+        sum = (s0 - (float)n0) + def->m34 * k;
+        n1 = (int)sum;
+        last = n1;
+    } else {
+        sum = k * 0.75f + base;
+        n0 = (int)sum;
+        n1 = 0;
+        last = n0;
+    }
+    float frac = sum - (float)last;
+    if (tbl)
+        *(unsigned char *)tbl = (unsigned char)(frac * 255.99f);
+    CVec4 hi, lo;
+    hi.x = def->m2c * intensity;
+    hi.y = def->m18;
+    hi.z = def->m24;
+    lo.x = def->m28 * intensity;
+    lo.y = 0.0f - def->m18;
+    lo.z = def->m20;
+    SFxRandRange rsize;
+    rsize.base = lo;
+    rsize.scale.v = _mm_sub_ps(hi.v, lo.v);
+    CVec4 c, d;
+    c.x = 0.0f - def->m10;
+    c.y = 0.0f;
+    c.z = 0.0f - def->m10;
+    d.x = def->m10;
+    d.y = def->m14;
+    d.z = def->m10;
+    SFxRandRange rjit;
+    rjit.base = c;
+    rjit.scale.v = _mm_sub_ps(d.v, c.v);
+    CVec4 za;
+    za = *zeroA;
+    CVec4 dir;
+    dir.v = _mm_sub_ps(zeroB->v, za.v);
+    CVec4 e, f;
+    e.x = lighting->b;
+    e.y = 1.0f;
+    e.z = def->m0c * 1.1f;
+    f.x = lighting->b * 0.5f;
+    f.y = 0.0f;
+    f.z = def->m0c * 0.75f;
+    SFxRandRange rlife;
+    rlife.base = f;
+    rlife.scale.v = _mm_sub_ps(e.v, f.v);
+    int n = n1 + n0;
+    while (n > 0) {
+        n--;
+        CVec4 v1 = rng->PointInRange(&rsize);
+        if (v1.x > 0.01f) {
+            CVec4 r2 = rng->PointInRange(&rlife);
+            float rf = (float)(unsigned)rng->Int() * g_breakerRandScale;
+            CVec4 p;
+            p.v = _mm_add_ps(za.v, _mm_mul_ps(dir.v, _mm_set1_ps(rf)));
+            CVec4 r3 = rng->PointInRange(&rjit);
+            p.v = _mm_add_ps(_mm_mul_ps(p.v, _mm_set1_ps(r2.z)), r3.v);
+            streak->AddSegment(*pos, p, tf->m_time, (lighting->b - r2.x) * r2.y + lighting->a, r2.x, v1.z, v1.x, v1.y,
+                               zero, n > n0);
+        }
+    }
+}
+
+// FUNCTION: 0x001824c0 FxSpawnGlass (NONMATCHING convention matches (tbl=EAX, kind=ECX, ret 0x24, bool flags) and the loop shape is as the game; differs: constants 0.5/0.75 hoisted at entry, x87 frac conversion, smaller frame (0xd4 vs 0xf4), second-flag and force handling (game pushes the raw force dword); tried: kind/tbl declaration order, ternary base, bool zero/one)
+// As FxSpawnSteam, for the glass shards: the velocity is drawn from a symmetric box mirrored to the
+// side of `axis`, the velocity scale comes from vel, and the shard's size/alpha from a four-vector.
+void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CCoronaFx *fx, const CVec4 *pos, const CVec4 *axis, const CVec4 *vel,
+                            float k, const SFxPoints *lighting, float intensity, bool zero, bool one)
+{
+    const SFxSteamKind *def = &g_fxSteamKinds[kind];
+    CStreak *streak = (CStreak *)((char *)fx + 0x90 + (def->stream << 8));
+    float base = tbl ? (float)*tbl * 0.00390625f : 0.5f;
+    SFxTrailFx *tf = (SFxTrailFx *)fx;
+    CRandom *rng = &tf->rng;
+    k = k * ((float)(unsigned)rng->Int() * g_breakerRandScale * 0.25f + 0.875f);
+    int n0, n1, last;
+    float sum;
+    if (one) {
+        float s0 = def->m30 * k * 0.75f + base;
+        n0 = (int)s0;
+        sum = (s0 - (float)n0) + def->m34 * k;
+        n1 = (int)sum;
+        last = n1;
+    } else {
+        sum = k * 0.75f + base;
+        n0 = (int)sum;
+        n1 = 0;
+        last = n0;
+    }
+    float frac = sum - (float)last;
+    if (tbl)
+        *tbl = (unsigned char)(frac * 255.99f);
+    CVec4 a;
+    a.x = def->m10;
+    a.y = def->m14;
+    a.z = def->m10;
+    float s = def->m0c;
+    CVec4 w = *vel * s;
+    CVec4 na = -a;
+    SFxRandRange rdir;
+    rdir.base = na;
+    rdir.scale.v = _mm_sub_ps(a.v, na.v);
+    CVec4 hv = w * 0.5f;
+    CVec4 rest;
+    rest.v = _mm_sub_ps(w.v, hv.v);
+    float lo = def->m28 * intensity;
+    float spread = def->m2c * intensity - lo;
+    CVec4 e, f;
+    e.x = def->m18;
+    e.y = def->m24;
+    e.z = lighting->b;
+    e.w = 1.0f;
+    f.x = 0.0f - def->m18;
+    f.y = def->m20;
+    f.z = lighting->b * 0.5f;
+    f.w = 0.0f;
+    SFxRandRange rlife;
+    rlife.base = f;
+    rlife.scale.v = _mm_sub_ps(e.v, f.v);
+    int n = n1 + n0;
+    if (n) {
+        do {
+            n--;
+            float rf = (float)(unsigned)rng->Int() * g_breakerRandScale * spread + lo;
+            if (rf > 0.01f) {
+                CVec4 v = rng->PointInRange(&rdir);
+                if (v.Dot(*axis) < 0.0f)
+                    v = -v;
+                float rf2 = (float)(unsigned)rng->Int() * g_breakerRandScale;
+                CVec4 p;
+                p.v = _mm_add_ps(v.v, _mm_add_ps(hv.v, _mm_mul_ps(rest.v, _mm_set1_ps(rf2))));
+                CVec4 r = rng->Vec4InRange(&rlife);
+                streak->AddSegment(*pos, p, tf->m_time, (lighting->b - r.z) * r.w + lighting->a, r.z, r.y, rf, r.x,
+                                   zero, n >= n0);
+            }
+        } while (n);
+    }
+}
