@@ -10,6 +10,8 @@
 #include "render/radialblur.h"
 #include "rw/rwcore.h"
 #include "track/texdict.h"
+#include "cg1/twod.h"
+#include "world/environment.h"
 
 typedef void (SBlurSet::*PFN_Reloc)();
 PIN_METHOD(SBlurSet, Relocate, PFN_Reloc);
@@ -22,7 +24,7 @@ void *volatile g_pinBlur[] = { &g_graphicsManager, g_blurSlotValue, g_blurSlotQu
 
 static void (*volatile g_fp)();
 const void *volatile g_sinkP;
-void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&D3DDevice_SetStreamSource, (void *)&D3DDevice_SetVertexShaderConstant1, (void *)&D3DDevice_SetVertexShaderConstantNotInlineFast };
+void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&D3DDevice_SetStreamSource, (void *)&D3DDevice_SetVertexShaderConstant1, (void *)&D3DDevice_SetVertexShaderConstantNotInlineFast, &g_environment, &g_2dBoundTexture };
 // 0x2F260 callees: CTexDict::Find is the real one (radialblur.texdict.cpp).
 
 char g_blurSlotTable[0x80];
@@ -40,12 +42,14 @@ extern "C" RwCamera *RwCameraBeginUpdate(RwCamera *camera) { g_sinkP = camera; g
 // SetBlurConstants (0x31920) is the real function now (p205).
 void *g_blurStageTex;
 
-// 0x31AB0: gm, part, arg pushed, ret 0xC.
-void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, void *arg)
-{
-    CONV_STACK(gm); CONV_STACK(part); CONV_STACK(arg);
-    g_sinkP = gm; g_sinkP = part; g_sinkP = arg; g_fp();
-}
+// 0x31AB0 DrawPart is the real function now (src/render/radialblur.cpp); its callees:
+C2DTexture *g_2dBoundTexture;
+CEnvironment g_environment;
+extern "C" void LightDraw(int a, int b, int c) { g_sinkP = (void *)(a + b + c); g_fp(); }   // 0x1D7D10 (cdecl)
+PIN_FUNC(LightDraw);
+void RwXbSetRenderStateOOL(unsigned state, unsigned value) { RwXbSetRenderState(state, value); }   // 0x15750
+SBlurPart g_drawParts[4];
+CVec4 g_drawBlurTune[8];
 
 CMatrix g_blurMat;
 CVec4 g_dirOut[2];

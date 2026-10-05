@@ -5,6 +5,7 @@
 #include "render/graphicsmgr.h"
 #include "render/flare.h"
 #include "common/align.h"
+#include "core/matrix.h"
 void FlushFlareB();
 
 CFlareVertex g_flareVerts[4];
@@ -34,6 +35,7 @@ CVec4 g_m[4], g_buf[8];
 extern "C" __declspec(dllexport) void HarnessEntry(CTexture *tex, int arg, void *tex2)
 {
     ALIGN_PROVIDER();
+    MatrixInverse((CMatrix *)g_m);
     TransformVec3Array(g_m, g_buf, g_buf, 4);
     InitFlareQuad();
     SetFlareTextures(tex, arg, tex2);

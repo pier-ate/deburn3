@@ -10,6 +10,8 @@ bool g_flagA, g_flagB;
 void (*g_hook)();
 
 CTrailDef g_trailDefs[8];
+CStreakDef g_streakDefs[24];
+char *g_streakObjs;
 void *g_trailBuffer;
 void *(*g_onlineAlloc)(int size, int flags);
 char g_trailMemory[0x10000];
@@ -49,6 +51,9 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     // 0x45E60: `mov esi, flow; mov ecx, 2; call; test al,al`
     if (!g_flows[0].TestFlag(2) && g_flows[0].TestFlag(5))
         g_flowOut = 1;
+    // 0x17E9B2: Init on each streak (this in ESI, type in EAX, stride 0x100).
+    for (int i = 0; i < g_trailCount; i++)
+        ((CStreak *)(g_streakObjs + i * 0x100))->Init(i);
     // 0x17ED2B: Init on each trail (this in ESI, type in EAX).
     CTrail *t = g_trails;
     for (int i = 0; i < g_trailCount; i++, t++)

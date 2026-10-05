@@ -2,6 +2,7 @@
 // Light-trail ribbons drawn from the effects pass (0x17F871 begin, 0x17F90F/0x17F949/0x17F972
 // per trail, 0x17F98C end), plus a few neighbours whose ownership is not settled (see the notes on
 // each). The range probably holds more than one source file.
+#include <stddef.h>
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/defs.h"
 #include <xtl.h>
@@ -25,6 +26,137 @@ HEADER_INLINE(CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t))
 
 bool g_trailsPassB;                     // 0x0045D190
 bool g_trailsPassA;                     // 0x0045D191
+
+// Field view of a CStreak for Init (the header keeps the tail as padding); offsets checked below.
+struct CStreakView
+{
+    CStreakList      lists[2];          // +0x00, +0x1C
+    void            *texture;           // +0x38
+    const CStreakDef *def;              // +0x3C
+    CVec4            colour[3];         // +0x40
+    CVec4            one;               // +0x70
+    CVec4            zero;              // +0x80
+    float            dir[3];            // +0x90
+    int              f9C;               // +0x9C
+    float            fA0;               // +0xA0
+    float            fA4;               // +0xA4
+    float            fA8;               // +0xA8
+    int              fAC;               // +0xAC
+    int              mode;              // +0xB0
+    float            fB4;               // +0xB4
+    int              fB8;               // +0xB8
+    float            time;              // +0xBC
+    int              fC0, fC4, fC8, fCC, fD0, fD4, fD8, fDC;   // +0xC0..+0xDC
+    float            fE0, fE4;          // +0xE0, +0xE4
+    int              fE8;               // +0xE8
+    char             _padEC[0xF0 - 0xEC];
+    float            fF0;               // +0xF0
+    float            fF4;               // +0xF4
+    int              blend;             // +0xF8
+};
+typedef char CheckOfs_CStreakView[(offsetof(CStreakView, def) == 0x3C && offsetof(CStreakView, one) == 0x70 && offsetof(CStreakView, mode) == 0xB0 && offsetof(CStreakView, blend) == 0xF8) ? 1 : -1];
+
+static __forceinline void StreakByteColour(CVec4 &dst, const unsigned char *src)
+{
+    dst.x = (float)src[0];
+    dst.y = (float)src[1];
+    dst.z = (float)src[2];
+    dst.w = (float)src[3];
+}
+
+// FUNCTION: 0x00035740 (NONMATCHING field sequence, switch and jump table right; game batches the four byte loads of each colour before the stores (our loads stay interleaved), re-reads this->def per group, stores zero(0x80) before one(0x70) before dir(0x90), copies def+0x44 with movss; tried: helper with pointer, per-group def local, float locals fwd/rev, store group permutations)
+void CStreak::Init(int type)
+{
+    CStreakView *s = (CStreakView *)this;
+    const CStreakDef *d = &g_streakDefs[type];
+    s->def = d;
+    s->texture = 0;
+    int n0 = d->count0;
+    s->lists[0].count = n0;
+    s->lists[0].next = 0;
+    s->lists[0].interval = 0.0f;
+    if (n0 == 0)
+        s->lists[0].segs = 0;
+    else
+        s->lists[0].segs = (CStreakSegment *)g_onlineAlloc(n0 * (int)sizeof(CStreakSegment), 0);
+    int n1 = s->def->count1;
+    s->lists[1].count = n1;
+    s->lists[1].next = 0;
+    s->lists[1].interval = 0.0f;
+    if (n1 == 0)
+        s->lists[1].segs = 0;
+    else
+        s->lists[1].segs = (CStreakSegment *)g_onlineAlloc(n1 * (int)sizeof(CStreakSegment), 0);
+    {
+        const CStreakDef *dd = s->def;
+        s->colour[0].w = (float)dd->colour[0][3];
+        s->colour[0].z = (float)dd->colour[0][2];
+        s->colour[0].y = (float)dd->colour[0][1];
+        s->colour[0].x = (float)dd->colour[0][0];
+    }
+    {
+        const CStreakDef *dd = s->def;
+        s->colour[1].w = (float)dd->colour[1][3];
+        s->colour[1].z = (float)dd->colour[1][2];
+        s->colour[1].y = (float)dd->colour[1][1];
+        s->colour[1].x = (float)dd->colour[1][0];
+    }
+    {
+        const CStreakDef *dd = s->def;
+        s->colour[2].w = (float)dd->colour[2][3];
+        s->colour[2].z = (float)dd->colour[2][2];
+        s->colour[2].y = (float)dd->colour[2][1];
+        s->colour[2].x = (float)dd->colour[2][0];
+    }
+    float v = 0.5f;
+    if (s->def->dim == 0)
+        v = 0.25f;
+    CVec4 scale;
+    scale.x = scale.y = scale.z = v;
+    scale.w = 1.0f;
+    s->colour[0] *= scale;
+    s->colour[1] *= scale;
+    s->colour[2] *= scale;
+    s->dir[0] = 0.0f; s->dir[1] = 0.0f; s->dir[2] = 0.0f;
+    s->one.x = 1.0f; s->one.y = 1.0f; s->one.z = 1.0f; s->one.w = 1.0f;
+    s->zero.x = 0.0f; s->zero.y = 0.0f; s->zero.z = 0.0f; s->zero.w = 0.0f;
+    s->f9C = s->def->f70;
+    s->fA4 = s->def->f44;
+    s->fA0 = 0.0f;
+    s->fA8 = 0.0f;
+    s->fAC = s->def->f74;
+    s->time = 0.0f;
+    s->fB4 = s->def->f10;
+    s->fB8 = s->def->f14;
+    s->fC8 = s->def->f34;
+    s->fCC = s->def->f38;
+    s->fC0 = s->def->f3C;
+    s->fC4 = s->def->f40;
+    s->fD4 = s->def->f28;
+    s->fD8 = s->def->f2C;
+    s->fDC = s->def->f30;
+    s->fE8 = s->def->f58;
+    s->fE0 = s->def->f4C;
+    s->fE4 = Sqrt(1.0f - s->def->f4C * s->def->f4C);
+    s->fD0 = s->def->f6C;
+    s->fF4 = s->fB4;
+    s->fF0 = s->def->f78 * s->fB4;
+    s->blend = s->def->blend;
+    switch (s->def->mode) {
+    case 0:
+        s->mode = s->def->hasList1 != 0;
+        break;
+    case 1:
+        s->mode = (s->def->hasList1 != 0) + 2;
+        break;
+    case 2:
+        s->mode = 4;
+        break;
+    case 3:
+        s->mode = 5;
+        break;
+    }
+}
 
 // FUNCTION: 0x00035a80  (NONMATCHING: with the driver's inlining budget (HARNESS-LINK /d2:-inlT60, esc9) Normalise is called out of line (0x11640) and `this` comes from the stack as in the game; left: the game keeps max/d at esp+0x30 and limit at +0x20 (ours swapped) and re-reads d.y for Dir()[2]; tried: limit declared first, `CVec4 d; d = dir;` (kept: gives the game's movaps copy))
 // Per-frame set-up: the two colours (scaled, clamped, alpha 1) and the normalised direction.

@@ -8,6 +8,8 @@
 #include "core/matrix.h"
 #include "core/vec2.h"
 #include "render/radialblur.h"
+#include "cg1/twod.h"                     // g_2dBoundTexture
+#include "world/environment.h"            // g_environment
 #include "track/texdict.h"
 #include "rw/rwcore.h"
 #include "cg1/packedtexture.h"
@@ -17,7 +19,7 @@
 #include <xgmath.h>
 #include <xmmintrin.h>
 
-extern void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, void *arg);        // 0x31AB0
+void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, void *arg);        // 0x31AB0
 float g_blurConst;                                                              // 0x004A1CF4
 extern CTexDict *g_hudTextures;                                                 // 0x004D1FE0
 extern char g_blurSlotTable[];
@@ -732,6 +734,96 @@ void ResetBlurDeviceState()
     RwXbSetStageState(1, 0, 1);
     RwXbSetStageState(1, 1, 1);
     RwXbSetRenderState(0x93, 0x900);
+}
+
+extern "C" void LightDraw(int a, int b, int c);                                 // 0x1D7D10 (RW draw, cdecl)
+void RwXbSetRenderStateOOL(unsigned state, unsigned value);                     // 0x15750 (state=EAX, value=EDX; game/gameobj.cpp)
+
+// The tuning block the graphics manager points to at +0x370 (placeholder names).
+struct SBlurTuneTab
+{
+    char  pad0[8];
+    float c[8];                         // +0x08
+    float a[8];                         // +0x28
+    float b[8];                         // +0x48
+    float f68, f6c;                     // +0x68, +0x6C
+};
+
+// FUNCTION: 0x00031ab0 (NONMATCHING structure, pass-mask arms, shader/constant calls and RS/stage inlines match; left: the game keeps the F vector at esp+0x10 / G at +0x30 (ours G +0x10, F +0x30), copies the mask with `mov cl,al` (ours re-reads [ebx+0x18]), hoists the 0.8f/0.25f constants into XMM3 and stores F before SetVertexShaderConstant1; tried: shader handles via g_graphicsManager vs gm, arm order, mask local (worse), local declaration orders, g at function scope, split 1/d*0.25*b)
+// Draws one part of a blur set: binds its texture, picks the pixel shader and constants by the part's pass mask
+// (gm and part on the stack, arg = the pass mask being drawn; ret 0xC).
+void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
+{
+    char *gm = (char *)gmObj;
+    CVec4 g;
+    CTexture *tex = ((CTexture **)(gm + 0x334))[part->mode];
+    if (tex)
+        g_2dBoundTexture = tex;
+    RwXbSetStageState(0, 0xB, 0);
+    if (part->mask & 2) {
+        RwXbSetRenderState(0x3B, part->f14);
+        RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E8));
+    } else if (((unsigned char)part->mask & (unsigned char)(unsigned)arg) & 0xFC) {
+        RwXbSetRenderState(0x3B, 0);
+        RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3EC));
+    } else {
+        CVec4 e, f, h, v;
+        CVec4 env = *(const CVec4 *)((char *)&g_environment + 0x60);
+        e.x = env.x;
+        e.y = env.y;
+        e.z = env.z;
+        float d, w;
+        if ((part->mask & 0x300) == 0) {
+            RwXbSetRenderStateOOL(0x3B, part->f14);
+            float x;
+            if (part->f14) {
+                RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E4));
+                x = 0.5f;
+            } else {
+                RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E0));
+                x = (*(SBlurTuneTab **)(gm + 0x370))->c[*(signed char *)(gm + 0x374)];
+            }
+            g.x = x;
+            v = *(const CVec4 *)(gm + 0x360);
+            SBlurTuneTab *tune = *(SBlurTuneTab **)(gm + 0x370);
+            signed char i = *(signed char *)(gm + 0x374);
+            d = 1.0f - tune->a[i];
+            float r = 1.0f / d;
+            float q = r * 0.25f;
+            w = q * tune->b[i];
+        } else {
+            g.x = 0.0f;
+            g.y = 0.0f;
+            g.z = 0.0f;
+            g.w = part->f4;
+            RwXbSetRenderState(0x3B, 1);
+            BlurSlotSet(0, 0xB, 4);
+            RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3D8));
+            D3DDevice_SetPixelShaderConstant(0xD, &g, 1);
+            LightDraw(6, part->f10, part->off_c);
+            RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3DC));
+            v = *(const CVec4 *)(gm + 0x350);
+            SBlurTuneTab *tune = *(SBlurTuneTab **)(gm + 0x370);
+            d = 1.0f - tune->f68;
+            float r = 1.0f / d;
+            float q = r * 0.25f;
+            w = q * tune->f6c;
+            e.w = 0.8f;
+        }
+        f.x = 1.0f;
+        f.y = 1.0f;
+        f.z = d;
+        f.w = w;
+        D3DDevice_SetVertexShaderConstant1(0x6F, &v);
+        D3DDevice_SetPixelShaderConstant(0xE, &e, 1);
+        D3DDevice_SetPixelShaderConstant(0xF, &f, 1);
+        h.x = 0.0f;
+        h.y = 0.0f;
+        h.z = 0.0f;
+        h.w = g_blurConst;
+        D3DDevice_SetPixelShaderConstant(3, &h, 1);
+    }
+    LightDraw(6, part->f10, part->off_c);
 }
 
 // FUNCTION: 0x00031e10

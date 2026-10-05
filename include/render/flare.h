@@ -34,6 +34,9 @@ extern CTexture    *g_flareSunTex;      // 0x0045D184 ("envmapsun")
 extern int          g_flareQueryIdx;    // 0x0045D174
 extern int          g_flareFrame;       // 0x0045D18C
 
+// 0x32930: in-place inverse of an affine CMatrix (this in EAX; render_006).
+struct CMatrix;
+void MatrixInverse(CMatrix *m);
 // 0x32C40: dst[i] = m[0] * src[i].x + m[1] * src[i].y + m[2] * src[i].z for i < n (cdecl; dst may be src).
 void TransformVec3Array(const CVec4 *m, CVec4 *dst, const CVec4 *src, int n);
 // 0x32CA0: resets the quad's UVs, the corner table and the flare state (no arguments).

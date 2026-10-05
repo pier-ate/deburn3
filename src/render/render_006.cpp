@@ -2,6 +2,7 @@
 // 0x32930, 0x32DC0 and 0x33270 are not decompiled yet.
 #include "core/hconst/h1.h"
 #include "core/hconst/h2.h"
+#include "core/matrix.h"
 #include <xtl.h>
 #include "core/conv.h"
 #include "rw/rwcore.h"
@@ -11,6 +12,45 @@
 extern CTexDict *g_hudTextures;         // 0x004D1FE0 (declared in hud/hudwidget.h)
 
 struct CFlareUV { float u, v; };
+
+// FUNCTION: 0x00032930 (NONMATCHING structure right (cofactors, sign vectors, det/IsNearZero, operator*=(float), operator-) but schedule/regs differ: game loads b.z,c.y,c.z,b.y into regs right after the row copies, ours reloads from memory and puts a/b/c at other slots; tried: row copy order, sp/sn first, float locals, inv first)
+// In-place inverse of an affine matrix (rows 0-2 by adjugate / determinant, row 3 = -(t * R^-1)); `this` in EAX.
+void MatrixInverse(CMatrix *m)
+{
+    CVec4 a = m->row[0];
+    CVec4 b = m->row[1];
+    CVec4 c = m->row[2];
+    CVec4 sp, sn;
+    sp.x = 1.0f; sp.y = -1.0f; sp.z = 1.0f;
+    sn.x = -1.0f; sn.y = 1.0f; sn.z = -1.0f;
+    float inv = 1.0f;
+
+    m->row[0].x = c.z * b.y - c.y * b.z;
+    m->row[0].y = a.y * c.z - a.z * c.y;
+    m->row[0].z = a.y * b.z - a.z * b.y;
+    m->row[0] *= sp;
+    float det = m->row[0].y * b.x + m->row[0].z * c.x + a.x * m->row[0].x;
+    if (!IsNearZero(det))
+        inv = 1.0f / det;
+    m->row[0] *= inv;
+
+    m->row[1].x = c.z * b.x - b.z * c.x;
+    m->row[1].y = c.z * a.x - a.z * c.x;
+    m->row[1].z = b.z * a.x - a.z * b.x;
+    m->row[1] *= sn;
+    m->row[1] *= inv;
+
+    m->row[2].x = c.y * b.x - b.y * c.x;
+    m->row[2].y = c.y * a.x - a.y * c.x;
+    m->row[2].z = b.y * a.x - a.y * b.x;
+    m->row[2] *= sp;
+    m->row[2] *= inv;
+
+    CVec4 r = m->row[0] * m->row[3].x;
+    r += m->row[1] * m->row[3].y;
+    r += m->row[2] * m->row[3].z;
+    m->row[3] = -r;
+}
 
 // FUNCTION: 0x00032c40 (NONMATCHING: the game hoists the three rows into xmm4-6 (loaded via ESI=m) and has an AE EBP frame (push esi/edi, no `and esp`), computes x then y then z; ours reorders z first and realigns with `and esp,-16`; tried: named __m128 rows, single expression, dependent chain, CONV_ALIGN_NEED, CONV_STACK on all four)
 void TransformVec3Array(const CVec4 *m, CVec4 *dst, const CVec4 *src, int n)
