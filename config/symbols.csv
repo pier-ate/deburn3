@@ -4067,3 +4067,32 @@ address,name,kind,convention,confidence,source,notes
 0x00101790,CNetPlayer::Func_101790,func,custom(e=EAX;this=ECX),low,p197_net,applies a ring entry; calls 0x101120 with EDI=entry; not decompiled
 0x001019B0,Func_1019B0,func,stdcall,low,p197_net,called by 0x101C90 with the player; not decompiled
 0x00103FB0,CPoseMatrixFull::UnpackFull,func,custom(this=EAX;msg=EDI;5 stack),medium,p197_net,full car-message unpack: matrix, two CVec4, input block, tail, extra; ret 0x14
+0x0005F4A0,SetupMultiRace,function,custom(eax=request),medium,p199_game,multi-car race set-up (mode 1); fills g_crashSetup1P
+0x0005F7B0,SetupTeamRace,function,custom(eax=request),medium,p199_game,two-player race set-up (mode 2 rule != 4); fills g_crashSetup2P
+0x0005DD40,DrawFadeQuads,function,custom(eax=dir ecx=span; 8 stack args; cdecl),medium,p199_game,quads faded along an axis between two tinted colours; callers 0x5B63F 0x5BFCA 0x5C334
+0x00017450,?StartRace@CTaskLink@@QAE_NXZ,function,thiscall(ecx=this),medium,p199_game,copies the set-up's cars into racer/AI/opponent slots then starts mode and owner
+0x001AACB0,EntityMgr_StartRace,function,custom(eax=mgr ecx=numOpponents edx=numB; numA stack; ret 4),low,p199_game,not decompiled; clears entity slot lists for numA/numB/numOpponents cars
+0x004D4B40,g_multiRules0,data,-,low,p199_game,CGameMode inside g_race; SetupMultiRace rule 0
+0x004D4B8C,g_multiRules1,data,-,low,p199_game,CGameMode inside g_race; SetupMultiRace rule 1
+0x004D4C9C,g_multiRules3,data,-,low,p199_game,CGameMode inside g_race; SetupMultiRace rule 3
+0x004D4E54,g_teamRules0,data,-,low,p199_game,CGameMode inside g_race; SetupTeamRace rule 0
+0x004D4EA0,g_teamRules1,data,-,low,p199_game,CGameMode inside g_race; SetupTeamRace rule 1
+0x004D4CF4,g_teamRules2,data,-,low,p199_game,CGameMode inside g_race; SetupTeamRace rule 2
+0x004D4DFC,g_teamRules3,data,-,low,p199_game,CGameMode inside g_race; SetupTeamRace rule 3
+0x003FFB40,g_colourWhite,data,-,medium,p199_game,CVec4 {1 1 1 1}
+0x00053300,HudInitLayoutWidgetsA,function,,likely,src/hud/hud_009.cpp,creates letterbox/pop-up bar/button/crash-breaker widgets by CHud::m_174
+0x00053420,HudInitLayoutWidgetsB,function,,likely,src/hud/hud_009.cpp,creates strike/countdown widgets by CHud::m_174
+0x0054FA88,g_hudViewWidth,data,,guess,src/hud/hud_009.cpp,float; half cached for 2-player wide-bar split
+0x0054F8F0,g_hudViewHeight,data,,guess,src/hud/hud_009.cpp,float; half cached for 2-player split
+0x00754808,s_halfWidth,data,,likely,src/hud/hud_009.cpp,CHud::SetViews function static (init flag bit 1 of 0x75480C)
+0x00754804,s_halfHeight,data,,likely,src/hud/hud_009.cpp,CHud::SetViews function static (init flag bit 2 of 0x75480C)
+0x0075480C,s_setViewsInitFlags,data,,likely,src/hud/hud_009.cpp,CHud::SetViews static-init flags
+0x003FF338,g_popupBarWidget,data,,likely,src/hud/hud_009.cpp,CHudWidget3AB32C instance
+0x003FDF10,g_crashBreakers,data,,likely,src/hud/hud_009.cpp,CCrashBreakerWidget[0]; [1] at 0x3FEF88
+0x003FE268,g_strikeWidgets,data,,likely,src/hud/hud_009.cpp,CStrikeWidget[0]; [1] at 0x3FEFE8
+0x0013F3F0,CAudioGame::UpdateTakeLoop,function,thiscall-edi,medium,p201_aud,take-loop timer +0x3D30 fades the take cue volume and g_audio3EBFD0 duck
+0x00151490,CTrackAudio::Func_151490,function,custom-pos-eax-flag-cl-stack-this-t,high,p201_aud,starts the car-alarm style one-shot (bank sound 0x4ED677740EA40000)
+0x00149DB0,EngineListenerResponse,function,stdcall-eax-ebx-edi,medium,p201_aud,doppler/distance pitch+gain of a vehicle sound slot via curve at slot+0x9C
+0x001432A0,CSoundCurve::EvalPitch,function,custom-edx-xmm0-stack,low,p201_aud,not decompiled; called by 0x149DB0
+0x005A8558,g_audio5A8558,data,,low,p201_aud,.data float 0.0 take-loop fade point
+0x003EC22C,g_audio3EC22C,data,,low,p201_aud,.data float 2.0 take-loop fade length

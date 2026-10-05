@@ -2,6 +2,7 @@
 // and the message helpers around it (config/tu_split.csv tu 364, 0xFF090-0x104410). Only the
 // small functions are decompiled here so far. Names are placeholders.
 #include <string.h>
+#include <math.h>
 #include "net/netsession_min.h"
 #include "vehicle/netsnapshot.h"
 #include "net/netvoice.h"
@@ -12,9 +13,13 @@
 #include "audio/trackaudio.h"
 #include "vehicle/vehiclesim.h"
 #include "game/racers.h"
+#include "game/raceobj.h"
+#include "race/flowrecord.h"
+#include "app/racetask.h"
 
 // 0x005A3760: the lobby clock base (the front end's g_fe_5A375A+0x6 in onlinefe.h; a dword here).
 extern int g_netClockBase;
+unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window);   // 0xFBE60 (net_009.cpp)
 
 // 16-byte record copied out of a player (and out of other objects with the same field order).
 struct SRec16
@@ -1012,8 +1017,244 @@ void CNetPlayer::Func_100BB0(int id)
     }
 }
 
-// 0x00102FD0 (not decompiled): builds the rotation part of `out` (ESI) from three angle bytes.
-void BuildRotationBytes(unsigned char a, unsigned char b, unsigned char c, CMatrix *out);
+// Per-car input/flag block at SNetRaceRec+0x1A20 (0x10 bytes; only the bytes the receive step touches).
+struct SNetCarInput
+{
+    char          pad00[2];
+    unsigned char m_flags;          // +0x02 (0x1A22; bit 3 = ...)
+    unsigned char m_23;             // +0x03 (0x1A23)
+    char          pad04;
+    unsigned char m_25, m_26;       // +0x05, +0x06 (0x1A25 / 0x1A26)
+    char          pad07;
+    int           m_28;             // +0x08 (0x1A28)
+    char          pad0c[4];
+};
+
+// Fields of the per-player race record (CNetPlayer::m_race, +0x6F0) used by the receive step.
+struct SNetRaceRec
+{
+    char          pad0[0x1171];
+    unsigned char m_1171;           // +0x1171
+    unsigned char m_1172;           // +0x1172
+    char          pad1173[0x11ee - 0x1173];
+    unsigned char m_11ee;           // +0x11EE
+    char          pad11ef[0x16c4 - 0x11ef];
+    float         m_16c4;           // +0x16C4
+    char          pad16c8[0x179c - 0x16c8];
+    int           m_179c;           // +0x179C
+    char          pad17a0[0x18f8 - 0x17a0];
+    unsigned char m_18f8;           // +0x18F8
+    char          pad18f9[0x19c0 - 0x18f9];
+    CMatrix       m_19c0;           // +0x19C0
+    CVec4         m_1a00;           // +0x1A00
+    CVec4         m_1a10;           // +0x1A10
+    SNetCarInput  m_1a20;           // +0x1A20
+    char          pad1a30[0x1a94 - 0x1a30];
+    unsigned char m_1a94, m_1a95;   // +0x1A94 / +0x1A95
+};
+
+// Decoded tail of a received car message (filled by 0x103FB0 through its fourth stack argument).
+struct SPoseTail
+{
+    int           m_00;
+    int           m_04;             // scaled by 1/255 into the race record's m_16c4
+    unsigned char m_08;             // flag bits (1, 2)
+    char          pad09[0x10 - 0x09];
+    int           m_10;
+    char          pad14[1];
+    unsigned char m_15, m_16;
+    char          pad17[0x20 - 0x17];
+};
+
+// 0x00103FB0 (this=EAX matrix, msg=EDI, five stack args, ret 0x14) and 0x00102810 (stdcall, ret 8): not decompiled.
+struct CPoseMatrixFull : CMatrix
+{
+    void UnpackFull(const struct SCarPoseMsg *msg, CVec4 *a, CVec4 *b, SNetCarInput *in, SPoseTail *tail, int *extra);
+};
+void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail);
+
+// 0x00100950 (this=ESI), 0x00101790 (member: e=EAX, this=ECX), 0x001019B0 (player on the stack, ret 4): not decompiled.
+void __stdcall Func_1019B0(CNetPlayer *p);
+
+// FUNCTION: 0x00101c90 ?Func_101C90@CNetPlayer@@ (NONMATCHING only two things differ: an extra `movzx eax,ax` before Func_100BB0(now) (original passes the raw AX result, as if the param were a ushort; declaring it ushort flips 100BB0's id/this to ECX/EAX) and `old` is loaded into ECX (original: EAX, then `mov cx,ax`) for IsStampNewer; tried: int/ushort now, ushort Func_100BB0 param, ++field vs local counter, cached vs reloaded m_race)
+// Per-tick receive step (this=EAX): stamps the player, then (when the lobby clock runs and the
+// player is a live remote) feeds the entry ring, applies the oldest due entry, and watches the
+// age of the last arrival: more than 180 ticks quiet switches the race record to state 2.
+void CNetPlayer::Func_101C90()
+{
+    char *b = (char *)this;
+    unsigned short clk = (unsigned short)g_netClock;
+    if (clk == 0xffff)
+        clk = 0;
+    *(int *)(b + 0x10) = clk;
+    Func_100950();
+    if (b[0x5d4] && !b[0x5d5] && *(int *)(b + 0x6f4) && g_netClockBase != -1) {
+        int now = NetClockSinceBase();
+        unsigned short d = now - *(unsigned short *)(b + 0x5e0) - g_netStampLead;
+        if (d == 0xffff)
+            d = 0;
+        Func_100BB0(now);
+        SEntryRing *ring = (SEntryRing *)this;
+        SRingEntry *e = ring->FindAndPrune(d);
+        if (e) {
+            int old = *(int *)(b + 0x5dc);
+            if (old == -1 || IsStampNewer((const char *)e, (unsigned short)old))
+                Func_101790(e);
+            RemoveEntry(e, ring);
+        }
+        Func_1019B0(this);
+        unsigned short last = *(unsigned short *)(b + 0x4d84);
+        if (last != 0xffff) {
+            unsigned short now = (unsigned short)g_netClock;
+            if (now == 0xffff)
+                now = 0;
+            if (SeqDiff(now, last, 0x5555) > 180) {
+                if (!b[0x4d8c]) {
+                    *(int *)(b + 0x4d88) = 0;
+                    b[0x4d8c] = 1;
+                    *(int *)(b + 0x4d80) = ((SNetRaceRec *)m_race)->m_179c;
+                    ((SNetRaceRec *)m_race)->m_179c = 2;
+                    return;
+                }
+                if (++*(int *)(b + 0x4d88) > 30)
+                    ((SNetRaceRec *)m_race)->m_18f8 = 0;
+                if (*(int *)(b + 0x4d88) > 60)
+                    *(int *)(b + 0x4d88) = 0;
+            } else if (b[0x4d8c]) {
+                ((SNetRaceRec *)m_race)->m_179c = *(int *)(b + 0x4d80);
+                b[0x4d8c] = 0;
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x00101e10
+// Send-rate gate for this player (player on the stack, ret 4). While flow cars are assigned to the
+// free session slot, works out the minimum number of ticks between two sends from the bandwidth
+// budget (10240 shared by the players, minus 76 bytes of overhead at the player's rate, per 22 bytes per
+// car); false when the last send (+0x6E8) is more recent than that.
+bool __stdcall Func_101E10(CNetPlayer *p)
+{
+    int hits = 0;
+    if (g_numFlowCars == 0)
+        return true;
+    int cap = g_race.IsShowingReplay() ? 0x18 : 8;
+    int players = 0;
+    for (int i = 0; i < g_netSession.m_numPlayers; i++)
+        if (g_netSession.m_players[i])
+            players++;
+    float fplayers = (float)players;
+    int numCars = g_numFlowCars;
+    for (int i = 0; i < numCars; i++) {
+        CFlowCar *car = g_flowCars[i];
+        int slot = FreeSlotOf(*(CNetSession **)((char *)p + 0x0c));
+        if (*(signed char *)((char *)car + 0x242b) == slot) {
+            if (hits >= cap)
+                break;
+            hits++;
+        }
+    }
+    if (hits != 0) {
+        float fhits = (float)(unsigned)(hits * 0x16);
+        float perCar = (10240.0f / fplayers - (60.0f / (float)*(short *)((char *)p + 0x6ea)) * 76.0f) / fhits;
+        int minGap = (int)ceil(60.0f / perCar);
+        int clk = g_netClock;
+        if ((unsigned short)clk == 0xffff)
+            clk = 0;
+        unsigned short last = *(unsigned short *)((char *)p + 0x6e8);
+        if (last != 0xffff) {
+            unsigned short diff;
+            if ((unsigned short)clk < 0x5555 && last > 0xaaaa)
+                diff = clk - last - 1;
+            else
+                diff = clk - last;
+            if ((int)diff < minGap)
+                return false;
+        }
+        *(unsigned short *)((char *)p + 0x6e8) = (unsigned short)clk;
+    }
+    return true;
+}
+
+// FUNCTION: 0x00101120 ?Func_101120@CNetPlayer@@ (NONMATCHING body/offsets agree and the and-esp frame is reproduced with a dead CVec4 local, but the original frame is 0x3c (ours 0x2c) and it keeps ZERO in EBX (stores 1 as immediates, `cmp [esi+0x6f4],ebx`) where ours keeps ONE in EBX (`mov bl,1`), plus case-2 flag test via AL; tried: member + stand-in with this=EAX/msg=EDI (ALIGN_NEED), dead aligned local)
+// Applies a freshly decoded car message to the player's race record (this=ESI, msg=EDI): unpacks
+// the pose and input tail, copies the input bytes, then (by the session mode's replay type) turns
+// the tail into the throttle scale and the two flag bytes.
+void CNetPlayer::Func_101120(const SCarPoseMsg *msg)
+{
+    ((SNetRaceRec *)m_race)->m_1a20.m_23 = 1;
+    ((SNetRaceRec *)m_race)->m_1a95 = 1;
+    ((SNetRaceRec *)m_race)->m_1a94 = 0;
+    int extra;
+    SPoseTail tail;
+    CVec4 aligned;                  // dead: the original frame is `and esp,-16`
+    (void)aligned;
+    SNetRaceRec *r = (SNetRaceRec *)m_race;
+    ((CPoseMatrixFull *)&r->m_19c0)->UnpackFull(msg, &r->m_1a00, &r->m_1a10, &r->m_1a20, &tail, &extra);
+    ((SNetRaceRec *)m_race)->m_1a20.m_25 = tail.m_15;
+    ((SNetRaceRec *)m_race)->m_1a20.m_26 = tail.m_16;
+    ((SNetRaceRec *)m_race)->m_1a20.m_28 = tail.m_10;
+    ((SNetRaceRec *)m_race)->m_11ee = 0;
+    if (((SNetRaceRec *)m_race)->m_1a20.m_flags & 8)
+        ((SNetRaceRec *)m_race)->m_11ee = 1;
+    if (*(int *)((char *)this + 0x6f4))
+        DealWithShuntsAndSlams(this, &tail);
+    switch (((CTaskMode *)*(void **)((char *)g_session + 0x1b8))->ReplayType()) {
+    case 0:
+    case 3:
+    case 4:
+    case 5:
+        ((SNetRaceRec *)m_race)->m_16c4 = (float)tail.m_04 * (1.0f / 255.0f);
+        break;
+    case 2:
+        ((SNetRaceRec *)m_race)->m_16c4 = (float)tail.m_04 * (1.0f / 255.0f);
+        ((SNetRaceRec *)m_race)->m_1172 = 0;
+        if (tail.m_08 & 1)
+            ((SNetRaceRec *)m_race)->m_1172 = 1;
+        ((SNetRaceRec *)m_race)->m_1171 = 0;
+        if (tail.m_08 & 2)
+            ((SNetRaceRec *)m_race)->m_1171 = 1;
+        break;
+    }
+}
+
+// 0x005A3964: radians per angle byte (2*pi/255 style scale; set at run time).
+extern float g_netAngleScale;
+CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/C_vt_003AB368.cpp)
+// SinCosVec (0x48680) expanded in place.
+static __forceinline CVec4 SinCosInline(float angle)
+{
+    CVec4 r;
+    r.x = Sin(angle);
+    r.y = Cos(angle);
+    return r;
+}
+
+// FUNCTION: 0x00102FD0 BuildRotationBytes
+// Builds the rotation part of `out` (ESI) from three angle bytes (yaw-like a, pitch-like b, roll c).
+void BuildRotationBytes(unsigned char a, unsigned char b, unsigned char c, CMatrix *out)
+{
+    float ang0 = (float)a * g_netAngleScale - 3.14159f;
+    float ang1 = (float)b * g_netAngleScale - 3.14159f;
+    float ang2 = (float)c * g_netAngleScale - 3.14159f;
+    CVec4 v;
+    v = SinCosVec2(ang2, ang1);
+    CVec4 sc = SinCosInline(ang0);
+    float sA = sc.x;
+    float cA = sc.y;
+    float sinc = v.x, cosc = v.y, sinb = v.z, cosb = v.w;
+    out->row[0].x = cosc * cA;
+    out->row[0].y = cosc * sA;
+    out->row[0].z = 0.0f - sinc;
+    float t = sinb * cA;
+    out->row[1].x = t * sinc - cosb * sA;
+    out->row[1].y = sinb * sinc * sA + cosb * cA;
+    out->row[1].z = sinb * cosc;
+    float u = cosb * cA;
+    out->row[2].x = u * sinc + sinb * sA;
+    out->row[2].y = cosb * sinc * sA - t;
+    out->row[2].z = cosb * cosc;
+}
 // 0x000FF270 (not decompiled): orthonormalises the rotation rows of the matrix in ESI.
 void Orthonormalise(CMatrix *m);
 

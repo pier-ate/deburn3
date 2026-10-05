@@ -1,5 +1,6 @@
 // Harness driver for src/net/C_vt_003AC6E8.cpp.
 #include "common/pin.h"
+#include "common/align.h"
 #include "core/conv.h"
 #include "net/netsession_min.h"
 #include "vehicle/netsnapshot.h"
@@ -132,16 +133,59 @@ void CNetPlayer::Func_1012B0(CNetMsgHeader *m, unsigned id)
 // 0x103660 callees (not decompiled)
 CVec4 g_netWorldMin, g_netWorldMax;  // g_netWorldMargin: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)
 static volatile float g_fa, g_fb, g_fc;
-void BuildRotationBytes(unsigned char a, unsigned char b, unsigned char c, CMatrix *out)
+float g_netAngleScale;      // 0x5A3964
+
+// 0x101E10 callees: CRT ceil (0x243373, non-LTCG), IsShowingReplay (0x17310), globals.
+#include <math.h>
+#include "game/raceobj.h"
+#include "race/flowrecord.h"
+bool __stdcall Func_101E10(CNetPlayer *p);
+static volatile double g_ceilBox;
+extern "C" double __cdecl ceil(double x) { g_ceilBox = x; g_fp(); return g_ceilBox; }
+void *volatile g_pinCeil = (void *)(double (__cdecl *)(double))&ceil;
+CRaceObj g_race;
+void *volatile harness_escape_race197[] = {&g_race};
+int g_numFlowCars;
+CFlowCar *g_flowCars[64];
+bool CRaceObj::IsShowingReplay() { g_escape = this; g_fp(); return g_sink != 0; }
+
+// 0xFBE60 SeqDiff (net_009.cpp, matching): the real body.
+unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window)
 {
-    CONV_STACK(c);
-    g_fa = (float)a;
-    g_fb = (float)b;
-    g_fc = (float)c;
+    if (a < window && b > (unsigned short)(0xFFFF - window))
+        return a - b + 0xFFFF;
+    return a - b;
+}
+
+// 0x100950 (this=ESI), 0x101790 (e=EAX, p=ECX), 0x1019B0 (stdcall, p on the stack): not decompiled.
+void CNetPlayer::Func_100950()
+{
     g_fp();
-    out->row[0].x = 1.0f;
-    out->row[1].y = 2.0f;
-    out->row[2].z = 3.0f;
+    g_sink += *(int *)((char *)this + 0x6f0);
+    *(int *)((char *)this + 0x6f4) = g_sink;
+}
+void CNetPlayer::Func_101790(SRingEntry *e)
+{
+    g_escape = e;
+    g_sink = 1 << (int)this;
+    g_fp();
+}
+void __stdcall Func_1019B0(CNetPlayer *p)
+{
+    CONV_STACK(p);
+    g_escape = p;
+    g_fp();
+}
+
+// 0x486E0 SinCosVec2: hidden result slot in EAX, two float args on the stack, cdecl (not LTCG-visible here).
+CVec4 SinCosVec2(float a, float b)
+{
+    CVec4 r;
+    r.x = Sin(a);
+    r.y = Cos(a);
+    r.z = Sin(b);
+    r.w = Cos(b);
+    return r;
 }
 void Orthonormalise(CMatrix *m)
 {
@@ -152,6 +196,44 @@ void Orthonormalise(CMatrix *m)
 }
 struct SCarPoseMsg { unsigned char a, b, c; char tag; unsigned short pos[3]; unsigned short v[6]; };
 struct CPoseMatrix : CMatrix { bool Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg *msg); };
+// 0x101120 callees: 0x103FB0 (this=EAX matrix, msg=EDI, 5 stack args, ret 0x14), 0x102810 (stdcall), g_session.
+struct SNetCarInput { char pad00[2]; unsigned char m_flags; unsigned char m_23; char pad04; unsigned char m_25, m_26; char pad07; int m_28; char pad0c[4]; };
+struct SPoseTail { int m_00; int m_04; unsigned char m_08; char pad09[0x10 - 0x09]; int m_10; char pad14[1]; unsigned char m_15, m_16; char pad17[0x20 - 0x17]; };
+struct CPoseMatrixFull : CMatrix
+{
+    void UnpackFull(const struct SCarPoseMsg *msg, CVec4 *a, CVec4 *b, SNetCarInput *in, SPoseTail *tail, int *extra);
+};
+char g_sessionStorage197[0x1c8];
+CSnapSession *g_session = (CSnapSession *)g_sessionStorage197;
+void *volatile g_escSession[] = { &g_session };
+void CPoseMatrixFull::UnpackFull(const SCarPoseMsg *msg, CVec4 *a, CVec4 *b, SNetCarInput *in, SPoseTail *tail, int *extra)
+{
+    CONV_STACK(a); CONV_STACK(b); CONV_STACK(in); CONV_STACK(tail); CONV_STACK(extra);
+    ALIGN_NEED();
+    g_escape = this;
+    int acc = 0;
+    g_fp();
+    acc += msg->a;
+    acc += msg->b;
+    acc += msg->c;
+    acc += msg->tag;
+    g_sink = acc;
+    tail->m_04 = acc;
+    tail->m_08 = msg->tag;
+    tail->m_10 = acc;
+    tail->m_15 = (unsigned char)acc;
+    tail->m_16 = (unsigned char)acc;
+    in->m_flags = (unsigned char)acc;
+    *extra = acc;
+    g_escape = a; g_escape = b;
+}
+void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
+{
+    CONV_STACK(p); CONV_STACK(tail);
+    g_escape = p; g_escape = tail;
+    g_fp();
+}
+
 
 // no direct callers: address-taken
 void (*volatile g_clr)(CNetPlayer *) = ClearPlayerFlag4B0;
@@ -211,6 +293,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     p->Func_1027C0();
     g_sink += ((CPoseMatrix *)obj)->Unpack((char *)p, (float *)(obj + 0x100), (float *)h, (SCarPoseMsg *)m);
     p->Func_100BB0(s);
+    p->Func_101C90();
+    g_sink += Func_101E10(p);
+    p->Func_101120((SCarPoseMsg *)m);
     for (int i = 0; i < g_netSession.m_numPlayers; i++)
         if (g_netSession.m_players[i])
             SendPlayerList(0, g_netSession.m_players[i]);
