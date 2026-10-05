@@ -4553,3 +4553,7 @@ address,name,kind,convention,confidence,source,notes
 0x00162440,Func_162440,function,cdecl,medium,p284_came,"bool(const CVec4 &pos,int slot): pos inside 1.5-margin box of a flow car / racer / near traffic car of slot"
 0x00414AD0,g_camRight,data,CVec4,medium,p284_came,"(1,0,0,0) axis passed to CMatrix::Rotation"
 0x003F7214,g_camMountFov,data,float,medium,p284_came,"90.0 stored to CCamOut +0x10 by C_vt_003A9C28::Fill"
+0x00169BD0,AIBehaviour_PickTarget,function,custom(edi=this),medium,p286_ai,placeholder name; picks the attack target racer; ret AL
+0x00169E80,AIBehaviour_Steer,function,custom(esi=this),medium,p286_ai,placeholder name; attack steering decision; void
+0x0016A0A0,AIBehaviour_StartPass,function,custom(esi=this),medium,p286_ai,placeholder name; starts a pass/aims beside target; ret AL
+0x0016A620,AIBehaviour_Check16A620,function,custom(esi=this),medium,p286_ai,placeholder name; sticky-speed candidate check; ret AL

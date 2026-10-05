@@ -4,7 +4,66 @@
 #include "ai/aituning.h"
 #include "audio/sound3d.h"             // g_slotCars
 #include "core/maths.h"
+#include "ai/airoad.h"                // g_vecUp
 #include "debug/entitymgr.h"           // g_worldTime
+
+static __forceinline float UnitSign(float x)
+{
+    union { float f; unsigned int u; } s;
+    s.f = x;
+    s.u = (s.u & 0xbf800000) | 0x3f800000;
+    return s.f;
+}
+
+// FUNCTION: 0x00169bd0 (NONMATCHING this arrives in EBX, pick in ESI after the loop and the racer loop's induction pointer is based on the slot byte (eax=&r->m_slot, pick = lea) instead of the racer, counter in EDX not EBX; tried: g_raceState.numLocal reloaded loop bound, pointer walk vs index, flag-test-first, slot local, value local, do-while; permuter candidate)
+// Picks the target racer for a new attack (this=EDI, result AL; caller 0x169649): the local racer with
+// the smallest speed-gap to the owner, if any is close enough ahead/behind and fast enough.
+bool AIBehaviour_PickTarget(CAIBehaviour *b)
+{
+    b->m_target = 0;
+    CAIRacerView *o = (CAIRacerView *)b->m_owner;
+    if (g_aiTuning.m_minAggressionAttacking > o->m_23e0)
+        return false;
+    CRacer *pick = 0;
+    if (g_raceState.numLocal == 1) {
+        pick = &g_raceState.racerPool[0];
+    } else {
+        float best = 3.4028235e+38f;
+        CRacer *r = g_raceState.racerPool;
+        for (int i = 0; i < g_raceState.numLocal; i++, r++) {
+            CAIRacerView *rv = (CAIRacerView *)r;
+            if (r != (CRacer *)b->m_owner && !rv->m_18fa
+                && Abs(((CAIRacerView *)b->m_owner)->m_18a4[rv->m_slot]) <= best) {
+                best = Abs(((CAIRacerView *)b->m_owner)->m_18a4[rv->m_slot]);
+                pick = r;
+            }
+        }
+        if (best > 50.0f) {
+            if (g_raceState.numLocal == 0)
+                return false;
+            pick = &g_raceState.racerPool[*((signed char *)((CAIRacerView *)b->m_owner)->m_car + 0x1554)];
+        }
+    }
+    if (!pick)
+        return false;
+    CAIRacerView *pv = (CAIRacerView *)pick;
+    if (pick == (CRacer *)b->m_owner || (pv->m_1920 == 0 && pv->m_27d8))
+        return false;
+    if (((CAIRacerView *)b->m_owner)->m_2450 == 0) {
+        float a = pick->progress.LapDistance();
+        float c = ((CRacer *)b->m_owner)->progress.LapDistance();
+        float d = a - c;
+        if (d > g_aiTuning.m_maxDistanceApartBeginAttackingBehind)
+            return false;
+        if (0.0f - g_aiTuning.m_maxDistanceApartBeginAttackingAhead > d)
+            return false;
+        if (g_slotCars[pv->m_slot].car->velocity.w * 2.2369363f < g_aiTuning.m_minTargetSpeedConsiderAttackingMph)
+            return false;
+    }
+    b->m_target = pick;
+    b->UpdateGaps();
+    return true;
+}
 
 #pragma inline_depth(0)             // the game calls CVec4::Dot (0x13C60) out of line here
 // FUNCTION: 0x00169d70 (NONMATCHING same ops, branches and tail; the original keeps the slot-car pointer in EAX (ours ECX) and the second speed's index in EDX, and orders the negative-gap arm as reload owner / subss / mulss; tried: helper forceinline (not inlined under inline_depth(0)), arm order, tail form; permuter candidate)
@@ -53,7 +112,124 @@ bool AIBehaviour_Check169D70(CAIBehaviour *b)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x0016a310 (NONMATCHING instruction order only: the game stores m_state (mov [eax],ecx) right after xor ecx,ecx and before the movss pair, this build sinks it after xorps; tried: 9 store-order permutations incl. state first/last/after floats)
+// FUNCTION: 0x00169e80 (NONMATCHING block order and ops match but register homes differ: the game keeps the slot car in EBX, the target in EDI and the zero byte constant in EDX with xorps xmm0 computed per path; ours hoists xorps xmm3 to entry, car in EDI, zero in EBX, target in EDX; CanOvertake call passes a dead ECX arg; tried: != arm order (matches game layout), dur assigned per arm, dur loaded at top, dead arg = owner; permuter candidate)
+// The attack's steering decision (this=ESI, no result; caller 0x1699BF): flips to the cool-down state 6
+// when flagged, otherwise chases (aim vector) / backs off (state 2) / ends the task (state 5).
+void AIBehaviour_Steer(CAIBehaviour *b)
+{
+    CAIRacerView *o = (CAIRacerView *)b->m_owner;
+    CSlotCar *car = g_slotCars[o->m_slot].car;
+    float dur;
+    if (b->m_24) {
+        dur = g_aiTuning.m_steerOutTimeSeconds;
+        b->m_state = 6;
+        b->m_startTime = g_worldTime;
+        if (dur != -1.0f)
+            b->m_endTime = dur + b->m_startTime;
+        else
+            b->m_endTime = -1.0f;
+        b->m_34 = 0.0f - b->m_34;
+    } else {
+        CAIRacerView *t = (CAIRacerView *)b->m_target;
+        CVec4 d;
+        d.v = _mm_sub_ps(((CVec4 *)((char *)o + 0x40))->v, ((CVec4 *)((char *)t + 0x40))->v);
+        float side = d.Dot(*(CVec4 *)((char *)o + 0x10));
+        if (UnitSign(b->m_34) != UnitSign(side)) {
+            dur = o->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+            if ((dur < 0.1f || o->m_2450 != 0) && t && !t->m_18fa) {
+back_off:
+                b->m_state = 2;
+                b->m_startTime = g_worldTime;
+                b->m_endTime = b->m_startTime + 1.0f;
+                return;
+            }
+        } else {
+            if (b->m_40) {
+                float s = car->velocity.w * 0.1f;
+                b->m_10.v = _mm_add_ps(((CVec4 *)((char *)t + 0x40))->v,
+                                       _mm_mul_ps(((CVec4 *)((char *)t + 0x30))->v, _mm_load1_ps(&s)));
+                b->m_20 = AIBehaviour_CanOvertake((int)o, b);
+                return;
+            }
+            if (t->m_1920 != 1)
+                goto back_off;
+            dur = o->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+        }
+        b->m_state = 5;
+        b->m_startTime = g_worldTime;
+        if (dur != -1.0f)
+            b->m_endTime = dur + b->m_startTime;
+        else
+            b->m_endTime = -1.0f;
+        b->m_20 = false;
+        o->m_1bf1 = 0;
+    }
+    b->m_21 = false;
+    b->m_22 = false;
+    b->m_target = 0;
+    b->m_38 = 0.0f;
+    b->m_3c = 0.0f;
+    b->m_40 = false;
+    b->m_41 = false;
+    b->m_42 = false;
+}
+
+// FUNCTION: 0x0016a0a0 (NONMATCHING frame (and esp, sub 0x28), calls, slot cars and shuffles match; the game spills the target position tp to [esp+0x20] across the calls and reloads m_10 from memory (xmm5 holds the 0.25 splat, one extra live value in ours: tp kept in XMM4, 0.25 in XMM6) and sets up its dead CanOvertake arg without xor ecx; tried: CVec4 operators (Vec4Sub/Vec4Add/operator*/+=), assigned vs copy-constructed tp, split scale statement; permuter candidate)
+// Starts a pass on the target (this=ESI, result AL; callers 0x1696AC, 0x169710): gives up (state 5) if
+// the target is too slow, otherwise aims beside it and records the side.
+bool AIBehaviour_StartPass(CAIBehaviour *b)
+{
+    CAIRacerView *t = (CAIRacerView *)b->m_target;
+    CAIRacerView *o = (CAIRacerView *)b->m_owner;
+    CSlotCar *oc = g_slotCars[o->m_slot].car;
+    CSlotCar *tc = g_slotCars[t->m_slot].car;
+    if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > tc->velocity.w * 2.2369363f) {
+        float dur = o->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
+        b->m_state = 5;
+        b->m_startTime = g_worldTime;
+        float end = -1.0f;
+        if (dur != -1.0f)
+            end = b->m_startTime + dur;
+        b->m_20 = false;
+        b->m_endTime = end;
+        o->m_1bf1 = 0;
+        b->m_21 = false;
+        b->m_22 = false;
+        b->m_target = 0;
+        b->m_40 = false;
+        b->m_41 = false;
+        b->m_42 = false;
+        b->m_38 = 0.0f;
+        b->m_3c = 0.0f;
+        return false;
+    }
+    CVec4 tp;
+    tp.v = ((CVec4 *)((char *)t + 0x40))->v;
+    CVec4 d;
+    d.v = _mm_sub_ps(((CVec4 *)((char *)o + 0x40))->v, tp.v);
+    d.NormaliseLength();
+    float ahead = ((CRacer *)t)->progress.LapDistance() + tc->velocity.w * 0.25f;
+    float behind = ((CRacer *)o)->progress.LapDistance() + oc->velocity.w * 0.25f;
+    float gap = ahead - behind;
+    if (gap > 0.0f)
+        gap = gap + 50.0f;
+    else
+        gap = 50.0f - gap;
+    float side = UnitSign(b->m_34);
+    CVec4 cr = Vec4Cross(g_vecUp, *(CVec4 *)((char *)t + 0x18E0));
+    float sc = side;
+    b->m_10.v = _mm_add_ps(tp.v, _mm_mul_ps(((CVec4 *)((char *)o + 0x18E0))->v, _mm_load1_ps(&gap)));
+    float five = 5.0f;
+    cr.v = _mm_mul_ps(cr.v, _mm_load1_ps(&sc));
+    b->m_10.v = _mm_add_ps(b->m_10.v, _mm_mul_ps(cr.v, _mm_load1_ps(&five)));
+    bool ov = AIBehaviour_CanOvertake(0, b);
+    b->m_20 = ov;
+    ((CAIRacerView *)b->m_owner)->m_1bf1 = ov;
+    b->m_34 = d.Dot(*(CVec4 *)((char *)b->m_owner + 0x10));
+    return true;
+}
+
+// FUNCTION: 0x0016a310(NONMATCHING instruction order only: the game stores m_state (mov [eax],ecx) right after xor ecx,ecx and before the movss pair, this build sinks it after xorps; tried: 9 store-order permutations incl. state first/last/after floats)
 // Ends the current task: forgets the target (this=EAX; one caller, 0x169BA5).
 void AIBehaviour_End(CAIBehaviour *b)
 {
@@ -117,14 +293,6 @@ bool AIBehaviour_SimilarProgress(CAIBehaviour *b)
     return OnEnd(o);
 }
 
-static __forceinline float UnitSign(float x)
-{
-    union { float f; unsigned int u; } s;
-    s.f = x;
-    s.u = (s.u & 0xbf800000) | 0x3f800000;
-    return s.f;
-}
-
 // FUNCTION: 0x0016a4e0 (NONMATCHING the game spills the target position tp to [esp+0x20] (loaded before the owner's, sign in XMM4) while ours keeps it in XMM4 across the calls, and its (0-gap)/den*15+15 uses the pooled 15 in XMM1 with the sign/lap values in other registers; registers (target=EBX, owner=EDI), LapDistance ECX/XMM0 and the call sequence match; tried: t/o declaration order x2, tp as CVec4 vs __m128 vs reloaded, split float statements, LapDistance stand-in recipe)
 // When the target is at a similar progress: points the behaviour's aim vector (+0x10) at a spot beside the
 // target, from the target's position plus its +0x30 vector scaled by how far ahead it is, then a step of
@@ -154,7 +322,49 @@ bool AIBehaviour_AimAtTarget(CAIBehaviour *b)
     return true;
 }
 
-// FUNCTION: 0x0016a7d0 ?UpdateGaps@CAIBehaviour@@
+// FUNCTION: 0x0016a620
+// Is the target a candidate for sticking beside (close in lap distance, similar or fast enough)?
+// this=ESI, result AL; caller 0x16A80B (UpdateGaps).
+bool AIBehaviour_Check16A620(CAIBehaviour *b)
+{
+    if (!b->m_target)
+        return false;
+    CAIRacerView *o = (CAIRacerView *)b->m_owner;
+    if (o->m_2431)
+        return false;
+    CRaceProgress *op = &((CRacer *)o)->progress;
+    CAIRacerBack *r = o->m_1198;
+    if (!(r->m_1598 < 0.0f || r->m_1598 + 3.0f < r->m_time))
+        return false;
+    float lim = 40.0f;
+    if (o->m_2450 != 1)
+        lim = g_aiTuning.m_maximumDistanceFromPlayerStickySpeed;
+    lim = (lim - 3.0f) * o->m_23e0 + 3.0f;
+    float lo = op->LapDistance();
+    float lt = ((CRacer *)b->m_target)->progress.LapDistance();
+    if (Abs(lo - lt) > lim)
+        return false;
+    if (!b->m_22 && ((CAIRacerView *)b->m_owner)->m_2450 != 1) {
+        float dv = g_slotCars[((CAIRacerView *)b->m_owner)->m_slot].car->velocity.w * 2.2369363f
+                 - g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car->velocity.w * 2.2369363f;
+        if (Abs(dv) > g_aiTuning.m_maximumDiffenceSpeedsStickySpeedMatching)
+            return false;
+    }
+    CAIRacerView *ow = (CAIRacerView *)b->m_owner;
+    int mode = ow->m_2450;
+    float minSpeed = 100.0f;
+    if (mode == 1)
+        minSpeed = 60.0f;
+    if (minSpeed > g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car->velocity.w * 2.2369363f)
+        return false;
+    if (mode == 0 && AIOwner(b->m_target)->m_11ee)
+        return false;
+    if (((CAIRacerView *)b->m_owner)->m_2444 * 1.1f > b->m_38)
+        return false;
+    return true;
+}
+
+// FUNCTION: 0x0016a7d0?UpdateGaps@CAIBehaviour@@
 void CAIBehaviour::UpdateGaps()
 {
     if (m_target) {

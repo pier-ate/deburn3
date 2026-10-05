@@ -11,14 +11,21 @@ CRaceState g_raceState;                 // 0x0073A184
 float          g_worldTime;             // 0x0060EA20
 CAITuning      g_aiTuning;              // 0x0047A140
 CRacerSlotRec  g_slotCars[6];           // 0x0064B380
+CVec4          g_vecUp;                 // 0x0040A8C0
 
-// 0x194380 LapDistance stand-in: this=ECX preserved, result XMM0 (busy ECX at entry pins this=ECX).
-volatile float g_lapScale;
-volatile int g_lapSink;
+// 0x194380 LapDistance: the real body (src/score/score.cpp), so callers see its clobbers (EAX, EDX, XMM0-3).
 float CRaceProgress::LapDistance()
 {
-    g_lapSink <<= (int)this;
-    return g_lapScale;
+    if (g_raceState.numSplits == 0)
+        return 0.0f;
+    CSplit *sp = g_raceState.splits;
+    float start = 0.0f;
+    if (split)
+        start = sp[split - 1].distance;
+    float seg = sp[split].distance - start;
+    if (g_raceState.pointToPoint)
+        return splitFrac * seg + start;
+    return RaceLength(*(int *)((char *)this + 0x350) + 1) + (splitFrac * seg + start);
 }
 
 static void (*volatile g_fp)();
@@ -32,15 +39,6 @@ float CarGapOther(const CCarEntity *a, const CCarEntity *b)
     g_sink = (int)b;
     g_fp();
     return g_fsink;
-}
-
-// 0x16A620: this in ESI, result AL (0x169D70 is the real function in src/ai/ai_003.cpp).
-bool AIBehaviour_Check16A620(CAIBehaviour *b)
-{
-    g_fp();
-    g_fsink = b->m_38;
-    g_fsink = b->m_3c;
-    return g_sink != 1;
 }
 
 // 0x169ba5: mov eax,esi; call.  0x169ae2: mov edx,esi; call; mov [esi+0x20],al
@@ -73,4 +71,19 @@ extern "C" __declspec(dllexport) void HarnessEntry2(CAIBehaviour *b)
 {
     if (AIBehaviour_AimAtTarget(b))
         g_sink = 2;
+}
+
+// 0x169649: mov edi,esi; mov [esi+0x20],0; call; test al,al.  0x1699bf: call (this=ESI, void).
+// 0x1696ac: call 0x16a0a0; test al,al (this=ESI).
+extern "C" __declspec(dllexport) void HarnessEntry3(CAIBehaviour *b, int op)
+{
+    if (op == 0) {
+        b->m_20 = false;
+        if (AIBehaviour_PickTarget(b))
+            g_sink = 3;
+    } else if (op == 1) {
+        AIBehaviour_Steer(b);
+    } else if (AIBehaviour_StartPass(b)) {
+        g_sink = 4;
+    }
 }
