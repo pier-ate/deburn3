@@ -42,8 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **esc22 (Opus): switch lowering**, i.e. jump table vs compare chain, the table base, and case/shared-tail layout. About 6 near-misses.
-- **Batches p162_veh and p164_aud** (Sonnet, ≤0x300).
+- **Batches p166_cg1 and p167_world** (Sonnet, ≤0x300).
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -174,6 +173,10 @@ These were carried over from the wave and consolidation notes. They haven't been
   - No vtable is complete yet; the best are 64/65 and 64/67, and the gaps (ICF-folded bodies, about 10 undecompiled bodies) are in the report.
 - **Batches p153–p156:** p153_sm 1/6, p154_aud 4/6, p155_aud 2/6, p156_cg1 3/6 (C_vt_003AC6F8 77/87).
   - p156 renamed CLobbyClient::Vfn15 to ListGamesRange, and the old name broke 45 net/online functions through harness/net/lobby_vstubs.h. esc20's full run caught it, I told p156, and it fixed the stand-ins; the includer re-check is clean.
+- **esc22 (Opus, 84 calls): switch lowering, 4 of 6** (0x6EE00, 0x68C50, 0x1B4A0, 0xE6160).
+  - Rule: 1–3 labels give a dec/sub chain and 4+ a jump table; a cmp chain means the source was an if-chain. Break-only arms are dropped, but any statement keeps its label. A byte-index table is used iff 3R > 4t+12.
+  - Write-up: ltcg-matching.md "Switch lowering"; experiments s01–s08.
+- **Batches p162, p164, p165:** p162_veh 2/5 (crashprops 9/10), p164_aud 2/5 (stopped at its budget), p165_phys 1/5.
 - **esc21 (Opus, 110 calls): dead stores, 5 of 9 matched** (0x116310, 0x159330, 0x147EA0, 0x147F90, 0xD3AD0).
   - Rule: overwritten default stores in a local struct survive only if a callee escapes the struct's address and a load through a memory-loaded pointer sits between the two stores. Stand-ins must therefore read and escape structs the way the real callees do.
   - Write-up: ltcg-matching.md "Dead stores"; experiments d01–d13.
