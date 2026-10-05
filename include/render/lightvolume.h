@@ -32,4 +32,8 @@ struct __declspec(align(16)) CLightVolume
                float spin, bool rotate);  // 0x3A740 (this=EDI vb=EAX mode=ECX rotate=BL, ret 0x14)
 };
 
+// Blur-pass render-state helpers (render_009; p257). Free functions, no arguments.
+void ResetBlurPassStates();     // 0x39140
+void SetBlurPassStates();       // 0x39D60
+
 #endif

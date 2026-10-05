@@ -4391,3 +4391,14 @@ address,name,kind,convention,confidence,source,notes
 0x00468678,g_fe_468678,data,,low,p254_fe,pointer stored at grid+0x1C
 0x0056D660,g_fe_56D660,data,,medium,p254_fe,SFeStyle (camera target colour; font g_font)
 0x0056D870,g_fe_56D870,data,,medium,p254_fe,SFeStyle (selected colour; font g_font)
+0x00039140,ResetBlurPassStates,func,cdecl,confirmed,p257 harness MATCH,"RwXb deferred render/stage state defaults; SetStreamSource(0,NULL,0); releases g_4A1D10"
+0x00039D60,SetBlurPassStates,func,cdecl,confirmed,p257 harness MATCH,"VS const 100, blur VS/PS from gm+0x460/0x464, RS 3B 3C 40 43 93, stage 0 reads blur texture 1"
+0x00041270,SetPlainTexturedPassStates,func,cdecl,confirmed,p257 harness MATCH,"RS 8F 93 40 41, stage textures NULL, stage states 0/1 = 1 for stages 0-3"
+0x001DD310,RwEngineFunc_1DD310,func,cdecl,guess,p257,"one int arg (0), called between RwEngineInit and RwEngineOpen"
+0x001ED200,RwEngineFunc_1ED200,func,cdecl,guess,p257,"no args, called before RwEngineOpen"
+0x001DB150,RwEngineFunc_1DB150,func,cdecl,guess,p257,"takes pointer to {mode*} (video mode set-up), before RwEngineStart"
+0x001DACF0,RwEngineStart,func,cdecl,guess,p257,"returns 0 on failure; failure path calls 0x1DADC0 then 0x1DAE20"
+0x001DADC0,RwEngineFunc_1DADC0,func,cdecl,guess,p257,"failure path of 0x3D690 (RwEngineStop?)"
+0x001DAE20,RwEngineFunc_1DAE20,func,cdecl,guess,p257,"failure path of 0x3D690 (RwEngineClose?)"
+0x001CFF80,XGetAVPack,func,stdcall,likely,p257,"returns XC_AV_PACK_HDTV (1) tested together with video flag 8 (480p) in 0x3D690"
+0x004A1D10,g_4A1D10,data,D3DResource*,guess,p257,"released and nulled by 0x39140"

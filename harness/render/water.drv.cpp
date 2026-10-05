@@ -90,6 +90,7 @@ static __declspec(noinline) void DrawPassesAligned()
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
 
+    SetPlainTexturedPassStates();           // 0x42A8E, 0x42ABF, 0x48085: plain calls
     RestoreBackBuffer(&g_graphicsManager);
     InitCubeProbe((SCubeProbe *)((char *)&g_graphicsManager + 0x9d0));
     SetViewTransforms(&g_views[i]);

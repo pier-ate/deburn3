@@ -4,6 +4,7 @@
 // 0x3D890: CreateSurface with the surface in EDI, three pushes, caller pops.
 #include <xtl.h>
 #include "render/graphicsmgr.h"
+#include "input/options.h"
 
 void CreateTiledSurface(DWORD tileIndex, D3DSurface *surface, UINT width, UINT height, D3DFORMAT format);
 void CreateSurface(D3DSurface *surface, UINT width, UINT height, D3DFORMAT format);
@@ -11,11 +12,14 @@ void CreateSurface(D3DSurface *surface, UINT width, UINT height, D3DFORMAT forma
 void __stdcall CreateBlurTargets(CGraphicsManager *gm);
 
 CGraphicsManager g_graphicsManager;
+bool g_pal50Hz;                 // 0x0045B9C0
+char g_45B9B8;                  // 0x0045B9B8
 extern const int g_blurTextureSizes[4] = {256, 128, 64, 32};
 D3DSurface g_blurSurfaces[4];
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
+    g_graphicsManager.OpenRenderWare();
     CreateBlurTargets(&g_graphicsManager);
     CreateTiledSurface(2, &g_blurSurfaces[0], 640, 480, D3DFMT_LIN_A8R8G8B8);
     CreateSurface(&g_blurSurfaces[1], 320, 240, D3DFMT_LIN_R5G6B5);

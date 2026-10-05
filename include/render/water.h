@@ -48,4 +48,7 @@ struct SCubeProbe
 };
 void __stdcall InitCubeProbe(SCubeProbe *probe);        // 0x40B90 (ret 4)
 
+// 0x41270 (p257): no arguments.
+void SetPlainTexturedPassStates();
+
 #endif

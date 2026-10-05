@@ -13,6 +13,7 @@
 #include "game/eventrequest.h"
 #include "render/graphicsmgr.h"
 #include "render/water.h"
+#include "rw/rwcore.h"
 #include "vehicle/netsnapshot.h"
 
 // From include/frontend/feview.h, which can't be included next to <xtl.h> (cg1/twod.h clash).
@@ -232,6 +233,29 @@ void __stdcall NormaliseLook(CMatrix *m)
                              _mm_mul_ps(_mm_set1_ps(p.z), m->row[2].v));
     m->row[3] = -m->row[3];
 #endif
+}
+
+// FUNCTION: 0x00041270
+// Sets the render states of a plain textured pass, unbinds the four stage textures and makes the
+// first two texture-stage states of every stage 1 (through the RenderWare Xbox driver's queues).
+void SetPlainTexturedPassStates()
+{
+    RwXbSetRenderState(0x8F, 1);
+    RwXbSetRenderState(0x93, 0x900);
+    RwXbSetRenderState(0x40, 1);
+    RwXbSetRenderState(0x41, 0);
+    g_rwXbStageTexture[0] = NULL;
+    g_rwXbStageTexture[1] = NULL;
+    g_rwXbStageTexture[2] = NULL;
+    g_rwXbStageTexture[3] = NULL;
+    RwXbSetStageState(0, 0, 1);
+    RwXbSetStageState(0, 1, 1);
+    RwXbSetStageState(1, 0, 1);
+    RwXbSetStageState(1, 1, 1);
+    RwXbSetStageState(2, 0, 1);
+    RwXbSetStageState(2, 1, 1);
+    RwXbSetStageState(3, 0, 1);
+    RwXbSetStageState(3, 1, 1);
 }
 
 // FUNCTION: 0x00042ad0 FeViewDrawPasses

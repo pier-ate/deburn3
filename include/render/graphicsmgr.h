@@ -22,8 +22,21 @@ public:
     void RenderWater(int pass);                 // 0x3D9E0 (water; this in ESI, pass in EDI)
     void Func_2EE70();                          // 0x2EE70 (radialblur; this in ESI; p79)
     void ReflectView(float height);             // 0x40500 (water; this in ESI, height on the stack, ret 4)
+    void OpenRenderWare();                      // 0x3D690 (this in ESI; p257)
 
-    char        _pad0[0x470];
+    int         m_width;                        // +0x000 640
+    int         m_height;                       // +0x004 480
+    int         m_bitsPerPixel;                 // +0x008 32
+    char        _pad00C[1];
+    bool        m_widescreen;                   // +0x00D set by Construct (0x3C8A0)
+    bool        m_pal50;                        // +0x00E PAL console at 50 Hz
+    char        _pad00F[0x3BC - 0xF];
+    int         m_displayWidth;                 // +0x3BC 640
+    int         m_displayHeight;                // +0x3C0 480
+    char        _pad3C4[0x460 - 0x3C4];
+    DWORD       m_blurVS;                       // +0x460 (0x004D65D0) vertex shader of the blur quads (0x39D60)
+    DWORD       m_blurPS;                       // +0x464 (0x004D65D4)
+    char        _pad468[0x470 - 0x468];
     DWORD       m_shapeParticleVS;              // +0x470 (0x004D65E0)
     DWORD       m_screenBlurPS;                 // +0x474 (0x004D65E4) pixel shader of the blur quads
     DWORD       m_screenBlurPS2;                // +0x478 (0x004D65E8)
@@ -32,13 +45,20 @@ public:
     char        _pad484[0x860 - 0x484];
     D3DSurface *m_savedRenderTarget;            // +0x860
     D3DSurface *m_savedDepthStencil;            // +0x864
-    char        _pad868[0x86C - 0x868];
+    D3DSurface *m_bootDepthStencil;             // +0x868 (0x3D690: the depth-stencil surface after RwEngineStart)
     D3DTexture *m_blurTextures[4];              // +0x86C (0x3D890; sizes 256..32, R5G6B5)
     D3DSurface *m_renderTargets[4];             // +0x87C level 0 of each blur texture
     int         m_renderTargetCount;            // +0x88C
     char        m_blurSurfaces[4][0x18];        // +0x890 four D3DSurface headers (0x3D890)
+    char        _pad8F0[0x9A8 - 0x8F0];
+    int         m_9a8;                          // +0x9A8 640 (0x3D690)
+    int         m_9ac;                          // +0x9AC 448
+    int         m_9b0;                          // +0x9B0
+    int         m_9b4;                          // +0x9B4
+    int         m_9b8;                          // +0x9B8 16
 };
-typedef char CheckSize_CGraphicsManager_870[sizeof(CGraphicsManager) == 0x8F0 ? 1 : -1];
+typedef char CheckSize_CGraphicsManager_870[sizeof(CGraphicsManager) == 0x9BC ? 1 : -1];
+typedef char CheckOff_gm_depth[(int)&((CGraphicsManager *)0)->m_blurTextures == 0x86C ? 1 : -1];
 
 extern CGraphicsManager g_graphicsManager;      // 0x004D6170
 
