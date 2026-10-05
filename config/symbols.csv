@@ -4717,3 +4717,9 @@ address,name,kind,convention,confidence,source,notes
 0x004D9408,g_flareProjX,data,float,low,decomp p315_rend,
 0x004D940C,g_flareProjY,data,float,low,decomp p315_rend,
 0x004D6B34,g_rsDefault93,data,DWORD,low,decomp p315_rend,default value of render state 0x93
+0x001B2940,WalkQuantMeshSphere,function,"sphere=eax mesh,cb,user=stack",medium,p316_cg1,quantised-mesh sphere walk; caller-pop; aligned frame; not decompiled
+0x001CA9A0,PlaceVoice,function,stdcall,medium,p316_cg1,(channel; cue params) ret 8; re-places a playing channel
+0x0020BC20,RwSoundSetVelocity,function,cdecl,low,p316_cg1,(handle; const float *v) outside LTCG
+0x0020C290,RwSoundSetPan,function,cdecl,low,p316_cg1,(handle; float pan) leaf keeps EDX
+0x0020BDC0,RwSoundSetLooped,function,cdecl,low,p316_cg1,(handle; int looped) leaf keeps EDX
+0x004A1EE8,g_channelSerial,data,int,low,p316_cg1,start counter stored in CPlayerChannel+4 by StartChannel

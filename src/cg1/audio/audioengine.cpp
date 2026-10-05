@@ -18,6 +18,8 @@
 #include "core/maths.h"
 #include "rw/rwcore.h"
 #include "cg1/spheretree.h"
+#include "camera/emitterspec.h"
+#include "camera/enginedsp.h"
 
 extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4
 
@@ -2200,6 +2202,215 @@ void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg)
         Rw1FB1A0(v->h0c, v->h08);
     ((CVoice *)voice)->SetMixLevels(1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0);
     v->b00 = 0;
+}
+
+// A one-shot channel as PlaceVoice / StartChannel see it (CPlayerChannel with the +0x33 byte named).
+struct SChannelRaw
+{
+    void         *sound;                // +0x00 the sound object of the cue (CSound)
+    int           serial;               // +0x04 start order
+    int           m08;                  // +0x08
+    float         gain;                 // +0x0C
+    float         pitch;                // +0x10
+    int           handleA;              // +0x14
+    int           levelsA;              // +0x18
+    int           m1c;                  // +0x1C
+    int           handleB;              // +0x20 optional second handle
+    int           levelsB;              // +0x24
+    int           m28;                  // +0x28
+    unsigned char countA;               // +0x2C
+    unsigned char countB;               // +0x2D
+    unsigned char state;                // +0x2E
+    char          m2f;                  // +0x2F
+    unsigned char group;                // +0x30
+    unsigned char flags;                // +0x31 bit 0 kept, bit 4: no base volume
+    char          pad32;
+    unsigned char noScale;              // +0x33
+};
+typedef char CheckSize_SChannelRaw[sizeof(SChannelRaw) == 0x34 ? 1 : -1];
+
+// RenderWare sound-handle calls of the channel set-up (cdecl, outside LTCG; placeholder names).
+extern "C" void RwSoundSetVelocity(int handle, const float *v);    // 0x0020BC20
+extern "C" void Rw20BC40(int handle, float value);                 // 0x0020BC40
+extern "C" void Rw20BC60(int handle, float value);                 // 0x0020BC60
+extern "C" void RwSoundSetPan(int handle, float pan);              // 0x0020C290
+extern "C" void RwSoundSetLooped(int handle, int looped);          // 0x0020BDC0
+extern int g_channelSerial;                                        // 0x004A1EE8 (start counter)
+
+// FUNCTION: 0x001ca9a0 (NONMATCHING control flow, calls and constants match in shape; the game loads the frequency first and keeps the group level in XMM0 (only the volume spilled), shares ONE float->push temp in the dead arg slot [esp+0x38] (frame 0x28; ours 0x2c with its own temp slots); tried: !(f<0) vs f>=0 compares, level local vs inline, f built in two arms vs conditional *=, level declared first)
+// Re-places a playing channel from the cue's parameters: pitch, velocity, start offset, pan, channel
+// levels and gain on both handles (a stereo cue has a second one). (voice and place are the channel and its
+// CSoundParams; the declaration is the emitter code's view of the same two blocks.)
+void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
+{
+    SChannelRaw *ch = (SChannelRaw *)voice;
+    const CSoundParams *p = (const CSoundParams *)place;
+    float groupVol = g_streamGroupLevels[ch->group].volume;
+    float level = g_streamGroupLevels[ch->group].master;
+    bool gainSet = false;
+    if (p->m_frequency >= 0.0f)
+        ch->pitch = p->m_frequency;
+    float f;
+    if (!(ch->flags & 0x10))
+        f = ch->pitch * g_streamBaseVolume * level;
+    else
+        f = ch->pitch * level;
+    RwSoundSetFrequency(ch->handleA, f);
+    if (p->m_vx != FLT_MIN || p->m_vy != FLT_MIN || p->m_vz != FLT_MIN)
+        RwSoundSetVelocity(ch->handleA, &p->m_vx);
+    if (p->m_voice != 0xFFFFFFFF) {
+        CSoundFormat fmt = *(CSoundFormat *)(((CSoundFormatHolder *)p->m_sound)->m_src + 0x10);
+        unsigned int length = (unsigned int)((float)fmt.m_size * (8.0f / fmt.m_bits));
+        if (p->m_voice < length)
+            RwSoundSetPosition((void *)ch->handleA, p->m_voice);
+    }
+    if (p->m_pan != FLT_MIN)
+        RwSoundSetPan(ch->handleA, p->m_pan);
+    if (ch->handleB) {
+        RwSoundSetFrequency(ch->handleB, f);
+        if (p->m_vx != FLT_MIN || p->m_vy != FLT_MIN || p->m_vz != FLT_MIN)
+            RwSoundSetVelocity(ch->handleB, &p->m_vx);
+        if (p->m_voice != 0xFFFFFFFF && p->m_voice < ((CSoundFormatHolder *)p->m_sound)->FormatTime())
+            RwSoundSetPosition((void *)ch->handleB, p->m_voice);
+        if (p->m_pan != FLT_MIN)
+            RwSoundSetPan(ch->handleB, p->m_pan);
+    }
+    if (p->m_2c != FLT_MIN) {
+        float a = Sin((p->m_2c + 3.0f) * 0.785398f);
+        float b = Sin((p->m_2c + 1.0f) * 0.785398f);
+        RwVoiceSetChannelLevel((void *)ch->levelsA, ch->countA, a);
+        if (ch->handleB)
+            RwVoiceSetChannelLevel((void *)ch->levelsB, ch->countB, b);
+    }
+    if (p->m_30 >= 0.0f) {
+        ch->gain = p->m_30;
+        gainSet = true;
+    }
+    {
+        float v = ch->gain;
+        if (!ch->noScale)
+            v *= g_audio4A1EF0;
+        v *= groupVol;
+        if (v < 0.0f)
+            v = 0.0f;
+        else if (v > 1.0f)
+            v = 1.0f;
+        float dsp = v * 0.375f;
+        RwDspSetValueF(ch->handleA, dsp);
+        if (ch->handleB)
+            RwDspSetValueF(ch->handleB, dsp);
+    }
+    if (!gainSet) {
+        if (p->m_volume >= 0.0f)
+            ch->gain = p->m_volume;
+        float v = ch->gain;
+        if (!ch->noScale)
+            v *= g_audio4A1EF0;
+        v *= groupVol;
+        if (v < 0.0f)
+            v = 0.0f;
+        else if (v > 1.0f)
+            v = 1.0f;
+        RwDspSetValueF(ch->handleA, v);
+        if (ch->handleB)
+            RwDspSetValueF(ch->handleB, v);
+    }
+}
+
+// FUNCTION: 0x001cae30 (NONMATCHING only scheduling/register detail in the prologue: the game copies the serial (mov ecx,eax before the pushes) and loads the second operand pairs earlier; rest not yet compared past the first 60 lines; tried: serial local vs ch->serial = g++, sound+8 reloaded per call vs cached, >= 0 compares)
+// Starts the cue `params` on the channel: detaches what the handles played, sets the pitch, gain, ranges,
+// velocity and start offset on both handles (a stereo cue has a second one) and leaves the channel idle.
+void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
+{
+    SChannelRaw *ch = (SChannelRaw *)channel;
+    int serial = g_channelSerial;
+    ch->serial = serial;
+    g_channelSerial = serial + 1;
+    ch->group = params->m_priority;
+    unsigned char kept = ch->flags & 1;
+    ch->flags = kept;
+    CSound *sound = params->m_sound;
+    ch->sound = sound;
+    RwSoundDetachHandle((void *)ch->handleA, *(int *)((char *)sound + 8));
+    if (ch->handleB)
+        RwSoundDetachHandle((void *)ch->handleB, *(int *)((char *)sound + 8));
+    float level = g_streamGroupLevels[ch->group].master;
+    float groupVol = g_streamGroupLevels[ch->group].volume;
+    RwSoundSetLooped(ch->handleA, params->m_looped);
+    if (ch->handleB)
+        RwSoundSetLooped(ch->handleB, params->m_looped);
+    if (params->m_frequency >= 0.0f)
+        ch->pitch = params->m_frequency;
+    else
+        ch->pitch = (float)*(unsigned int *)(((CSoundFormatHolder *)ch->sound)->m_src + 0x10);
+    float f = g_streamBaseVolume * ch->pitch * level;
+    RwSoundSetFrequency(ch->handleA, f);
+    if (ch->handleB)
+        RwSoundSetFrequency(ch->handleB, f);
+    if (params->m_volume >= 0.0f)
+        ch->gain = params->m_volume;
+    else
+        ch->gain = 0.0f;
+    ch->noScale = params->m_46;
+    float v;
+    if (ch->noScale)
+        v = groupVol;
+    else
+        v = g_audio4A1EF0 * groupVol;
+    v *= ch->gain;
+    if (v < 0.0f)
+        v = 0.0f;
+    else if (v > 1.0f)
+        v = 1.0f;
+    RwDspSetValueF(ch->handleA, v);
+    if (ch->handleB)
+        RwDspSetValueF(ch->handleB, v);
+    if (params->m_minDistance != FLT_MIN) {
+        Rw20BC40(ch->handleA, params->m_minDistance);
+        if (ch->handleB)
+            Rw20BC40(ch->handleB, params->m_minDistance);
+    } else {
+        Rw20BC40(ch->handleA, 10.0f);
+        if (ch->handleB)
+            Rw20BC40(ch->handleB, 10.0f);
+    }
+    if (params->m_maxDistance != FLT_MIN) {
+        Rw20BC60(ch->handleA, params->m_maxDistance);
+        if (ch->handleB)
+            Rw20BC60(ch->handleB, params->m_maxDistance);
+    } else {
+        Rw20BC60(ch->handleA, 50.0f);
+        if (ch->handleB)
+            Rw20BC60(ch->handleB, 50.0f);
+    }
+    if (params->m_vx != FLT_MIN || params->m_vy != FLT_MIN || params->m_vz != FLT_MIN) {
+        RwSoundSetVelocity(ch->handleA, &params->m_vx);
+        if (ch->handleB)
+            RwSoundSetVelocity(ch->handleB, &params->m_vx);
+    } else {
+        float zero[3] = { 0.0f, 0.0f, 0.0f };
+        RwSoundSetVelocity(ch->handleA, zero);
+        if (ch->handleB)
+            RwSoundSetVelocity(ch->handleB, zero);
+    }
+    if (params->m_voice != 0xFFFFFFFF) {
+        CSoundFormat fmt = *(CSoundFormat *)(((CSoundFormatHolder *)params->m_sound)->m_src + 0x10);
+        unsigned int length = (unsigned int)((float)fmt.m_size * (8.0f / fmt.m_bits));
+        if (params->m_voice < length) {
+            RwSoundSetPosition((void *)ch->handleA, params->m_voice);
+            if (ch->handleB)
+                RwSoundSetPosition((void *)ch->handleB, params->m_voice);
+        }
+    }
+    RwDspSetPosition(ch->handleA, (const CVec3f *)params);
+    RwSoundSetPan(ch->handleA, 0.0f);
+    RwSoundStopHandle((void *)ch->handleA, 1);
+    if (ch->handleB) {
+        RwDspSetPosition(ch->handleB, (const CVec3f *)params);
+        RwSoundSetPan(ch->handleB, 0.0f);
+        RwSoundStopHandle((void *)ch->handleB, 1);
+    }
+    ch->state = 0;
 }
 
 extern int g_audio3F7B84;                              // 0x003F7B84 (-1 = unset)

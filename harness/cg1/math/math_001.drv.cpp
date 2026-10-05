@@ -26,6 +26,7 @@ static const void *volatile g_esc;
 // 0x1B1050 TriangleBoxTest is defined in src.
 static bool MeshCbA(const SMeshHit *h, void *user) { g_isink = (int)h + (int)user; return g_isink != 0; }
 static PFN_MeshHit volatile g_meshCb = MeshCbA;
+void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx);   // 0x1AFF70
 // 0x11AD90 / 0x1AD063: callers have aligned frames.
 extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corners, const CBoxBasis *box,
                                                    CVec4 *out, const CVec4 *tri, CFixupHeader *hdr, const CAabb *aabb, const CPlaneList *planes)
@@ -51,6 +52,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 16: g_sink = CastSegmentMeshNearest((const SQuantMesh *)&tri[2], (const CMoveSegment *)tri, (SMeshHit *)out); break;
     case 17: g_sink = SphereBoxClass((const CAabb *)&tri[0], &out[0]); break;
     case 18: g_sink = ((CCollMesh *)hdr)->Query(tri, out); break;
+    case 19: WalkMesh((int)hdr, (void *)&tri[0], (void *)g_meshCb, out); break;
     case 6: g_sink = SphereTouchesBox(aabb, &tri[0]); break;
     }
 }

@@ -152,6 +152,10 @@ bool TriangleBoxTest(const CVec4 *b, const CVec4 *a, const CAabb *box, const CVe
 // the mesh that touches the box; stops (0) when cb returns false, else returns whether any was hit.
 int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *user);
 
+// 0x001B2940 (sphere=EAX, mesh, cb and user on the stack, caller-pop; aligned frame; not decompiled): the
+// quantised-mesh counterpart of WalkMeshBox: calls cb for every triangle that touches the sphere (xyz centre, w radius).
+int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit cb, void *user);
+
 // 0x001B26F0 (all four on the stack, caller-pop): casts the segment against the quantised mesh,
 // calling cb for every triangle hit; stops (0) when cb returns false, else returns whether any was hit.
 int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit cb, void *user);

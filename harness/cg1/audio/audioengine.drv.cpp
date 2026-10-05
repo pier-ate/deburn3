@@ -12,6 +12,8 @@
 #include "app/feloadtask.h"
 #include <xtl.h>
 #include "cg1/audiostream.h"
+#include "camera/emitterspec.h"
+#include "camera/enginedsp.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -259,6 +261,16 @@ extern "C" int Rw1F9050(int a, int b, int c, int d, int e) { g_cs11 = a + b + c 
 PIN_FUNC(Rw1F9050);
 static void *PoolAlloc(int size, int flags) { g_cs3 = size + flags; g_fp(); return g_esc; }
 void *(*g_onlineAlloc)(int size, int flags) = PoolAlloc;
+// p316_cg1: RenderWare handle calls of PlaceVoice (0x1CA9A0) / StartChannel (0x1CAE30), outside LTCG.
+int g_channelSerial;                                   // 0x4A1EE8
+static float g_cs12;
+extern "C" void RwSoundSetVelocity(int h, const float *v) { g_cs11 = h; g_esc = (void *)v; g_cs12 = v[0] + v[2]; g_fp(); }
+extern "C" void Rw20BC40(int h, float v) { g_cs11 = h; g_cs12 = v; g_fp(); }
+extern "C" void Rw20BC60(int h, float v) { g_cs11 = h; g_cs12 = v; g_fp(); }
+extern "C" void RwSoundSetPan(int h, float v) { g_cs11 = h; g_cs12 = v; }       // 0x20C290: leaf, keeps EDX
+extern "C" void RwSoundSetLooped(int h, int v) { g_cs11 = h; g_cs11 = v; }      // 0x20BDC0: leaf, keeps EDX
+extern "C" void RwDspSetPosition(int h, const CVec3f *pos) { g_cs11 = h; g_esc = (void *)pos; g_cs12 = pos->x; g_fp(); }
+PIN_FUNC(RwSoundSetVelocity); PIN_FUNC(Rw20BC40); PIN_FUNC(Rw20BC60); PIN_FUNC(RwSoundSetPan); PIN_FUNC(RwSoundSetLooped); PIN_FUNC(RwDspSetPosition);
 extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float f, char c, unsigned char *out, const CgsID *id)
 {
     switch (which) {
@@ -297,6 +309,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 38: return ((CSoundMgr *)g_mgr)->OpenEngine(a, b, 0, 1);   // 0x1352bc (this=EDI, four pushes)
     case 39: { CPlayerChannel ch; ch.Init(a, out, b); return ch.m2c; }   // 0x1CD23C (this=EAX, obj=EDI, two pushes)
     case 37: ((CSoundMgr *)g_mgr)->PauseVoices(); return 0;
+    case 70: PlaceVoice((SVoice *)out, (const SEmitterPlace *)(out + 0x40)); return 0;   // 0x1CA9A0
+    case 71: { CSoundParams sp; StartChannel((CPlayerChannel *)out, &sp); return 0; }   // 0x1CAE30
     case 36: return ((CSoundMgr *)g_mgr)->IsIdle();   // 0x13566D (this=ESI)
     case 29: return g_voice2.Func_1CB900b();
     case 30: return g_mstream.Write(out, a);
@@ -369,15 +383,6 @@ void CAudioStreamPool::Init(int totalSize, int count, CFileDevice *device, BYTE 
 RwReal RwV3dLength(const RwV3d *in) { g_esc = (void *)in; g_fp(); return (RwReal)g_sink; }
 PIN_FUNC(RwV3dLength);
 
-// 0x1CAE30: channel and params on the stack, ret 8.
-void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
-{
-    CONV_STACK(channel);
-    CONV_STACK(params);
-    g_esc = channel;
-    g_esc = (void *)params;
-    g_fp();
-}
 
 // p164_aud: 0x1CCED0's out-of-LTCG callees (cdecl).
 extern "C" void RwSoundSetParam(void *h, int p, int f, float v) { g_esc = h; g_cs1 = p + f + (int)v; g_fp(); }

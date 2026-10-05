@@ -30,6 +30,12 @@ struct SKdEntry
     float           tB;
 };
 
+struct SKdWalkEntry
+{
+    const SKdChild *child;
+    unsigned int    mask;
+};
+
 struct CCollMesh
 {
     CAabb                m_box;         // +0x00 upper corner, +0x10 lower corner
@@ -139,6 +145,102 @@ int CCollMesh::Query(const void *a, void *b)
         result |= r;
     } while (e > stack);
     return result;
+}
+
+// FUNCTION: 0x001aff70 (NONMATCHING vector set-up, frame (0x254) and stack slots now match; the walk loop differs in register homes: game keeps the mesh in EBX during the box setup and reloads it from [ebp+8] in the loop, flags/mask in EDI+EBX, `first` int with ushort index, count spilled to [esp+0x14]; ours homes mesh in EDI and count in EBX; tried: CVec4 q[4] array for hi/lo/inner/outer, single-expression flags, child/mask locals vs e->child/e->mask, node computed per branch, int first/count)
+// Calls cb for every triangle of every leaf mesh of the kd-tree that the sphere (xyz centre, w radius)
+// can touch. The flags word of a stack entry tells which sides of the sphere's box are still undecided;
+// with none left, the whole leaf range below an inner node is walked without testing the splits.
+void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
+{
+    const CCollMesh *mesh = (const CCollMesh *)meshArg;
+    const CVec4 *sphere = (const CVec4 *)posArg;
+    PFN_MeshHit cb = (PFN_MeshHit)fnArg;
+    if (!SphereTouchesBox(&mesh->m_box, sphere))
+        return;
+    CVec4 q[4];                         // the sphere's box: upper, lower, then the two 0.577-radius corners
+    CVec4 &hi = q[0], &lo = q[1], &inner = q[2], &outer = q[3];
+    CVec4 c;
+    c = *sphere;
+    float t = sphere->w;
+    lo.v = _mm_sub_ps(c.v, _mm_load1_ps(&t));
+    hi = c + sphere->w;
+    float s = (1.0f / sphere->w) * 0.577f;
+    float u = s;
+    outer.v = _mm_sub_ps(c.v, _mm_load1_ps(&u));
+    inner = c + s;
+    if (!(hi.x >= mesh->m_box.b.x) || !(hi.y >= mesh->m_box.b.y) || !(hi.z >= mesh->m_box.b.z))
+        return;
+    if (!(mesh->m_box.a.x >= lo.x) || !(mesh->m_box.a.y >= lo.y) || !(mesh->m_box.a.z >= lo.z))
+        return;
+    SKdChild root;
+    root.index = 0;
+    if (mesh->m_rootInner == 0)
+        root.kind = mesh->m_rootKind;
+    else
+        root.kind = 0xFF;
+    SKdWalkEntry stack[64];
+    SKdWalkEntry *e = stack + 1;
+    stack[0].child = &root;
+    unsigned int flags = (outer.x > mesh->m_box.b.x ? 1 : 0) | (outer.y > mesh->m_box.b.y ? 4 : 0) |
+                         (outer.z > mesh->m_box.b.z ? 0x10 : 0) | (mesh->m_box.a.x > inner.x ? 2 : 0) |
+                         (mesh->m_box.a.y > inner.y ? 8 : 0) | (mesh->m_box.a.z > inner.z ? 0x20 : 0);
+    stack[0].mask = flags;
+    do {
+        e--;
+        const SKdChild *child = e->child;
+        unsigned int mask = e->mask;
+        int first;
+        int count;
+        while (child->kind == 0xFF) {
+            if (e->mask != 0) {
+                const SKdNode *node = (const SKdNode *)(mesh->m_nodes + (child->index << 4));
+                int ax = node->child[0].axis;
+                if (node->child[1].split > (&hi.x)[ax]) {
+                    e->child = &node->child[0];
+                } else {
+                    e->child = &node->child[1];
+                    if (!(node->child[0].split < (&lo.x)[ax])) {
+                        if (!(node->child[1].split < (&outer.x)[ax]))
+                            e->mask = e->mask & ~(1 << ax);
+                        e++;
+                        e->child = &node->child[0];
+                        e->mask = mask;
+                        if (!((&inner.x)[ax] < node->child[0].split))
+                            e->mask = mask & ~(2 << ax);
+                    }
+                }
+                child = e->child;
+                mask = e->mask;
+            } else {
+                const SKdNode *node = (const SKdNode *)(mesh->m_nodes + (child->index << 4));
+                const SKdChild *left = &node->child[0];
+                while (left->kind == 0xFF)
+                    left = &((const SKdNode *)(mesh->m_nodes + (left->index << 4)))->child[0];
+                const SKdChild *right = &node->child[1];
+                while (right->kind == 0xFF)
+                    right = &((const SKdNode *)(mesh->m_nodes + (right->index << 4)))->child[1];
+                first = left->index;
+                count = (unsigned short)(right->index - first + 1);
+                if (count == 0)
+                    goto next;
+                goto walk;
+            }
+        }
+        first = child->index;
+        count = 1;
+    walk:
+        do {
+            const unsigned char *leaf = mesh->m_leaves + ((unsigned short)first << 4);
+            if (mesh->m_quant)
+                WalkQuantMeshSphere(sphere, (const SQuantMesh *)leaf, cb, ctxArg);
+            else
+                WalkMeshBox((const SFloatMesh *)leaf, (const CAabb *)sphere, cb, ctxArg);
+            first++;
+            count--;
+        } while (count != 0);
+    next:;
+    } while (e > stack);
 }
 
 // FUNCTION: 0x001b02b0
