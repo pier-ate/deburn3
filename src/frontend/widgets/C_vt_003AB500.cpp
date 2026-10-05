@@ -529,6 +529,65 @@ void C_vt_003AB500::Func_E81C0(int count)
     Raw<signed char>(0x1f9) = -1;
 }
 
+void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst);  // 0xD3CB0 (dst=EAX, src=ECX; src/frontend/widgets/C_vt_003AB4A0.cpp)
+
+// The same copy inlined (the game inlines it in the loop of 0xE8260 and calls 0xD3CB0 for the first one).
+static __forceinline void FeCopySpriteInline(const CFeSpriteDef *src, CFeSpriteDef *dst)
+{
+    const int *sp = (const int *)src;
+    int *d = (int *)dst;
+    d[0] = sp[0];
+    d[1] = sp[1];
+    d[2] = sp[2];
+    d[3] = sp[3];
+    dst->colour = src->colour;
+    d[8] = sp[8];
+    d[9] = sp[9];
+    d[10] = sp[10];
+    d[11] = sp[11];
+    d[12] = sp[12];
+    d[13] = sp[13];
+    d[14] = sp[14];
+    d[15] = sp[15];
+}
+
+// FUNCTION: 0x000e8260 ?Func_E8260@C_vt_003AB500@@QAEXH_N@Z
+// Moves the sprites of item `index` two layers up (`up`) or down: each is re-allocated on its new layer
+// as a copy and the old one is freed.
+void C_vt_003AB500::Func_E8260(int index, bool up)
+{
+    CFeRowItem *item = &m_items[index];
+    int layer = m_layer;
+    int fromRest = layer + 2;
+    int fromFirst = layer + 1;
+    int toFirst = fromFirst;
+    int toRest = fromRest;
+    if (up) {
+        toFirst = fromFirst + 2;
+        toRest += 2;
+    } else {
+        fromFirst += 2;
+        fromRest += 2;
+    }
+    CFeSpriteDef **slot = &item->m_00;
+    if (*slot) {
+        CFeSpriteDef *spr = g_feTexDict.Alloc(toFirst, *(int *)(*slot)->m_38);
+        FeCopySprite(*slot, spr);
+        g_feTexDict.Free(*slot, fromFirst);
+        *slot = spr;
+    }
+    slot = item->m_10;
+    for (int i = 5; i != 0; i--, slot++) {
+        if (*slot) {
+            int parent = *(int *)(*slot)->m_38;
+            CFeSpriteDef *spr = g_feTexDict.Alloc(toRest, parent);
+            FeCopySpriteInline(*slot, spr);
+            g_feTexDict.FreeInline(*slot, fromRest);
+            *slot = spr;
+        }
+    }
+}
+
 // FUNCTION: 0x000e8a70 ?Func_E8A70@CFeRowItem@@QAEXMH@Z (NONMATCHING body, stores and frame match; left: (1) the first Lerp is the game's out-of-line 0x340E0 (a, b, t on the stack, out=EAX) but our COMDAT copy takes a in ECX (no harness way to give the header inline the shared convention; a second inline_depth(0) caller did not change it); (2) the inlined second Lerp spills only `a` (mov [esp+0x18],a; mov esi,[esp+0x18]; mov edi,b) where vec4.h's asm spills both; (3) y of the position temp sits at esp+0x20 (after push t) vs ours esp+0x1c; (4) `this` is EBX directly only when no aligned-frame caller reaches it (HarnessEntry without FE_ALIGNED_FRAME and SetItemsOfType out of the aligned callers); the shared driver keeps the aligned callers, so there it arrives on the stack; tried: separate x/y stores, CVec2 temp/named, ALIGN_UNTRUSTED_CALL)
 // Highlights one row item for `value` (0..1): grows the backdrop, moves the marker and blends the colours.
 void CFeRowItem::Func_E8A70(float value, int flag)

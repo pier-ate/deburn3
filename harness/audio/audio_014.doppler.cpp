@@ -25,11 +25,6 @@ __declspec(noinline) float ClampedDot(const CVec4 &a, const CVec4 &b)
     return d;
 }
 
-// 0x1432A0: this=EDX, a=XMM0, b on the stack, ret 4.
-float CSoundCurve::EvalPitch(float a, float b)
-{
-    CONV_STACK(b);
-    float r = a * m_0c;
-    g_dpFp();
-    return r + b + m_08;
-}
+// CSoundCurve::EvalPitch (0x1432A0) is the real src/audio/audio_014.cpp function; its tables:
+float g_pitchCurveGainA[4], g_pitchCurveGainB[4], g_pitchCurveSpeed[4];
+void *volatile harness_escape_pitch[] = {g_pitchCurveGainA, g_pitchCurveGainB, g_pitchCurveSpeed};

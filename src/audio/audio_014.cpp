@@ -53,6 +53,44 @@ float CSoundCurve::Eval(float a, float b)
     return hi + mid + lo;
 }
 
+// Tuning tables of CSoundCurve::EvalPitch (0x0047A034, 0x0047A044, 0x0047A054; unnamed, next to g_boostInVolume).
+extern float g_pitchCurveGainA[4];      // 0x0047A034
+extern float g_pitchCurveGainB[4];      // 0x0047A044
+extern float g_pitchCurveSpeed[4];      // 0x0047A054 (descending thresholds)
+
+// FUNCTION: 0x001432A0
+// Pitch-side response: blends the A/B gain pairs of the two table segments that bracket |b|.
+float CSoundCurve::EvalPitch(float a, float b)
+{
+    float x = a < 0.0f ? -b : b;
+    float t = a / m_14;
+    float s = (1360.0f - a) * 0.000735294f;
+    if (x >= g_pitchCurveSpeed[0])
+    {
+        float v = (m_08 * m_00 + m_04 * t) * 0.5f;
+        return ClampF(v * g_pitchCurveGainA[0] + g_pitchCurveGainB[0] * s, 0.01f, 2.0f);
+    }
+    if (g_pitchCurveSpeed[3] >= x)
+    {
+        float v = (m_08 * m_00 + m_04 * t) * 0.5f;
+        return ClampF(v * g_pitchCurveGainA[3] + g_pitchCurveGainB[3] * s, 0.01f, 2.0f);
+    }
+    int k, i;
+    for (int j = 1; j < 4; j++) {
+        if (x >= g_pitchCurveSpeed[j]) {
+            k = j - 1;
+            i = j;
+            break;
+        }
+    }
+    float d = g_pitchCurveSpeed[k] - g_pitchCurveSpeed[i];
+    float f = (d - (x - g_pitchCurveSpeed[i])) / d;
+    float v = (m_08 * m_00 + m_04 * t) * 0.5f;
+    float r = (v * g_pitchCurveGainA[k] + g_pitchCurveGainB[k] * s) * (1.0f - f)
+            + (v * g_pitchCurveGainA[i] + g_pitchCurveGainB[i] * s) * f;
+    return ClampF(r, 0.01f, 2.0f);
+}
+
 // FUNCTION: 0x00142550 (NONMATCHING the body and calls match in order; the game has an `and esp,-8` frame (provider) and one shared fail epilogue, ours gets `sub esp,0xc` (aligned entry, since the real CAmbientSlots::Reset aligns for it) and per-path epilogues; tried: ALIGN_NEED in the Load/FindBankSound stand-ins; not tried: ALIGN_UNTRUSTED_CALL / a deleted-double provider)
 // Resets the loop's fields, loads the menu bank and the generic bank, and looks up the crash and
 // traffic-skid sounds. Returns false when a bank fails to load.
@@ -1111,6 +1149,55 @@ void CAmbientSlot::UpdateParamsB(float level)
     if (g_race.IsShowingReplay())
         params.m_maxDistance = 500.0f;
     r->voice->SetParams(&params);
+}
+
+extern float g_trafficRacerDist[][254];     // 0x00647C34 (traffic/trafficcar.h)
+
+// FUNCTION: 0x001489b0 (NONMATCHING the body, the calls and the final order match in shape but the game schedules the loads differently: it loads the driver pointer (edx) and the speed copy (-> [esp+0x18]) right after the +0xDC store, uses EBX for the pos copy (3 callee-saved pushes, ours 2), and reloads +0xDC into XMM6 after the dot products (ours forwards the table value); tried: separate dot statements vs one expression, float spd local before/after the pos copy, 2x ClampF as in the game)
+// Doppler/distance response of an ambient slot's traffic car: derives the closing speed (+0xFC)
+// between the listener car and the traffic car along their line, then feeds the slot's curve (+0x50):
+// *pitchOut = EvalPitch(closing speed, distance), *gainOut = Eval(|distance|, |speed in mph|).
+void CAmbientSlot::UpdateDoppler(float *pitchOut, float *gainOut, float curveGain)
+{
+    struct Driver { char pad00[0x90]; CVec4 m_at; CVec4 m_pos; char pad0b0[0xBC - 0xB0]; float m_bc; char pad0c0[4]; float m_speed; char pad0c8[0x177 - 0xC8]; unsigned char m_index; };
+    struct Car { char pad00[0xB0]; CVec4 m_velocity; char pad0c0[0x204 - 0xC0]; char *m_204; };
+    struct Raw
+    {
+        Driver *m_driver;
+        char    pad04[0x4C];
+        CSoundCurve m_curve;            // +0x50
+        char    pad7c[0xDC - 0x7C];
+        float   m_dc;                   // +0xDC distance to the car
+        char    padE0[0xF4 - 0xE0];
+        float   m_f4;                   // +0xF4
+        float   m_f8;                   // +0xF8
+        float   m_fc;                   // +0xFC closing speed
+        char    pad100[4];
+        float   m_104;                  // +0x104
+        char    pad108[4];
+        float   m_10c;                  // +0x10C
+        char    pad110[0x12C - 0x110];
+        signed char m_slot;             // +0x12C
+    };
+    Raw *r = (Raw *)this;
+    CSlotCar *car = g_slotCars[r->m_slot].car;
+    unsigned index = r->m_driver->m_index;
+    ClampF(r->m_driver->m_speed * 0.025f, 0.0f, 1.0f);
+    float k = ClampF(r->m_driver->m_speed * 0.025f, 0.0f, 1.0f);
+    r->m_f4 = r->m_104 * k;
+    r->m_f8 = r->m_10c * k;
+    float dist = g_trafficRacerDist[r->m_slot][index];
+    r->m_dc = dist;
+    float spd = r->m_driver->m_speed;
+    CVec4 pos = *(CVec4 *)(((Car *)car)->m_204 + 0x30);
+    CVec4 dir;
+    dir.v = _mm_div_ps(_mm_sub_ps(pos.v, r->m_driver->m_pos.v), _mm_load1_ps(&dist));
+    r->m_fc = car->velocity.Dot(dir) - (r->m_driver->m_at * spd).Dot(dir);
+    float d = r->m_dc;
+    float mph = *(float *)((char *)g_slotCars[r->m_slot].car + 0xBC) * 2.23694f;
+    r->m_curve.m_08 = curveGain;
+    *pitchOut = r->m_curve.EvalPitch(r->m_fc, d);
+    *gainOut = r->m_curve.Eval(Abs(d), Abs(mph));
 }
 
 // FUNCTION: 0x00147ce0 (NONMATCHING same as 0x147700: the game stores +0x124/+0x00 before loading the voice at +0x10, ours loads it first (4 lines); tried: local voice, member reloads, forceinline drop helper, split stop flag, IsPlaying && id)

@@ -2,7 +2,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "audio/audiogame.h"
-struct CAmbientSlots { void ReleaseAll(); char m_00[4]; };
+struct CAmbientSlots { void ReleaseAll(); bool IsAnyAudible(); char m_00[4]; };
 #include "audio/musicplayerdata.h"
 #include "audio/soundmgr.h"
 
@@ -66,6 +66,13 @@ void CAmbientSlots::ReleaseAll()
     g_rlSink = m_00[0];
     g_rlFp();
     g_rlSink = 9;
+}
+// 0x146480: this=EAX.
+bool CAmbientSlots::IsAnyAudible()
+{
+    g_rlSink = m_00[1];
+    g_rlFp();
+    return g_rlSink != 0;
 }
 // 0x153F80: this=EDI (a local with more uses takes ESI).
 bool CMusicPlayer::Func_153F80()

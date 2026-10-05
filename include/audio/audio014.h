@@ -36,11 +36,12 @@ struct CSoundCurve
     // 0x001432A0 (this=EDX, a=XMM0, b on the stack, ret 4; not decompiled): the pitch-side response.
     float EvalPitch(float a, float b);
 
-    char  pad00[8];
+    float m_00;                         // +0x00 (EvalPitch)
+    float m_04;                         // +0x04 (EvalPitch)
     float m_08;                         // +0x08
     float m_0c;                         // +0x0C range of a
     float m_10;                         // +0x10 range of b
-    char  pad14[4];
+    float m_14;                         // +0x14 (EvalPitch)
     float m_18;                         // +0x18
     float m_1c;                         // +0x1C
     float m_20;                         // +0x20
@@ -82,6 +83,7 @@ struct CAmbientSlot
     bool Reset();                       // 0x00146DD0 (this=ESI): drops the slot's voice and defaults its parameters
     void UpdateVoice(float param);      // 0x00147DF0 (this=EDX, ret 4): hands the slot's car state to 0x146530
     void UpdateParamsB(float level);    // 0x00148820 (this=ESI, ret 4): re-applies position, volume and pitch to the voice at +0xC4 from the owner's speed
+    void UpdateDoppler(float *pitchOut, float *gainOut, float curveGain);   // 0x001489B0 (this=EAX, ret 0xC): pitch/gain of the slot's engine curve from the closing speed
     void UpdateParams(float rateMul, float volMul);   // 0x00148400 (this=EAX, ret 8): re-applies position, volume and pitch to the voice at +0xC0
 
     int           m_00;                 // +0x00

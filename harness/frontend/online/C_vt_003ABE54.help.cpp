@@ -1,0 +1,109 @@
+// Stand-ins for src/frontend/online/C_vt_003ABE54.cpp's help-text functions (p211_fe; 0x98BC0, 0x98D20).
+#include "frontend/online/screens_C_vt_003ABE54.h"
+#include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "frontend/online/onlinefe.h"
+#include "net/fesprites.h"
+#include "common/conv.h"
+#include "common/pin.h"
+#include "common/xmmparam.h"
+#include "common/align.h"
+
+static void (*volatile g_hlLib)(int);
+static volatile int g_hlSink[16];
+static volatile float g_hlF, g_hlF2;
+static void *volatile g_hlAlignedPtr;
+static void *volatile g_hlEsc[4];
+
+// 0x1C6850 CFeTexDict::Alloc: the real body (copy of src/cg1/render2d/render2d_006.cpp), a leaf that
+// clobbers EDX/ECX but no XMM register.
+CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+{
+    CONV_STACK(parent);
+    CFeHeap *heap = m_layers[layer].blocks.heap;
+    CFeBlockList *list = &m_layers[layer].blocks;
+    CFeBlock *block = heap->freeList;
+    if (block) {
+        heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        if (list->used) {
+            block->next = list->used;
+            list->used->prev = block;
+        } else {
+            block->next = 0;
+        }
+        list->used = block;
+    }
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
+}
+
+// 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); holds an aligned local.
+void CFeTexDict::Free(void *mem, int layer)
+{
+    CONV_STACK_THIS();
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &(*(CFeHeapLayer **)((char *)this + 0x2C))[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    list->heap->freeList = block;
+    CVec2 v(1.0f, 2.0f);
+    g_hlAlignedPtr = &v;
+}
+
+// 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+                                const unsigned short *text, const void *params, int a, int b)
+{
+    g_hlF = height;
+    XmmBusy6();
+    g_hlF2 = height;
+    CONV_STACK(pos);
+    CONV_STACK(pivot);
+    CONV_STACK(fade);
+    CONV_STACK(text);
+    CONV_STACK(params);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    g_hlEsc[3] = (void *)pos;
+    g_hlEsc[2] = (void *)pivot;
+    char *p = (char *)this;
+    g_hlSink[10] = p[8];
+    g_hlLib(8);
+    g_hlSink[14] = p[10];
+    g_hlSink[11] = p[9] + (int)pos + (int)pivot + (int)fade + (int)text + (int)params + a + b;
+}
+
+short g_fe_554968;
+bool  g_fe_55496A;
+void *g_fe_554990, *g_fe_554994;
+CVec2 g_fe_4A2F50;
+CFont *g_font;
+CFeTextBoxParams g_feTextBoxParams;
+void *volatile g_hlEscape[] = { &g_fe_554968, &g_fe_55496A, &g_fe_554990, &g_fe_554994, &g_fe_4A2F50, &g_font,
+                                &g_feTextBoxParams, &g_feTextureId };
+CVec4 g_feWhite;
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_hlSink[12] = (int)spr; }
+#include "../../../src/net/net_004.cpp"
+
+// 0x1B2EA0 WStrNCat: dst=EAX, src=ECX, size on the stack (caller-pop); writes through dst, clobbers via g_hlLib.
+#include "cg1/wstring.h"
+UTF16 *WStrNCat(UTF16 *dst, const UTF16 *src, int size)
+{
+    CONV_STACK(size);
+    g_hlEsc[0] = (void *)src;
+    g_hlEsc[1] = dst;
+    dst[0] = 1;
+    g_hlSink[1] = size;
+    g_hlLib(2);
+    return (UTF16 *)g_hlEsc[2];
+}

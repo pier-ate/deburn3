@@ -74,5 +74,7 @@ struct SStreamGroupSlot                      // 0x14 bytes, 0x0040DE88 (g_soundM
 };
 extern SStreamGroupDef g_streamGroupDefs[];  // 0x004191B0
 void SelectStreamGroupLevels(SStreamGroupSet *set);   // 0x0013F840 (set=EAX)
+struct CAudioGame;
+void __stdcall UpdateStreamGroupMask(CAudioGame *audio);   // 0x0013F610 (audio on the stack, ret 4): rebuilds the group mask (first dword), then SelectStreamGroupLevels
 
 #endif

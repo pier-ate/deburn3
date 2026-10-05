@@ -64,6 +64,7 @@ public:
    // 0xE41A0 (this=EDX, index=ECX, scale=XMM2, ret 0xC)
     // SetRowSprite (0xE4340) is the free function FeRowSetLabel below (spr is really the string).
     bool Func_E78B0(int mode);                  // 0xE78B0 (this=ECX, mode=EAX; p23_fe: added)
+    void Func_E8260(int index, bool up);        // 0xE8260 (this=ECX, index=EAX, up=DL; p211_fe)
     void Func_E81C0(int count);                 // 0xE81C0 (this=ESI, count=ECX; p126_fe)
     void Func_E7EA0(int arg);                   // 0xE7EA0 (this=EDI, ret 4; not decompiled; p126_fe)
     void Func_E84E0(int arg);                   // 0xE84E0 (this=EDI, ret 4; not decompiled; p126_fe)

@@ -22,7 +22,6 @@ void COnlineScreen3ABE54::Func_983E0()
 // 0x98680: this on the stack, ret 4.
 void COnlineScreen3ABE54::Func_98680() { CONV_STACK_THIS(); CVec2 v(1.0f, 2.0f); g_ssAlignedPtr = &v; g_ssSink[2] = m_e0; g_ssClob(); }
 // 0x98BC0: this=EAX, ECX unused, calls out (the tail of 0x988D0).
-void COnlineScreen3ABE54::Func_98BC0() { g_ssSink[11] = m_e0; g_ssClob(); }
 // 0x988D0's callees.
 #include "common/xmmparam.h"
 static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }

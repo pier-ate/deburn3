@@ -35,11 +35,12 @@ void *volatile harness_escape_slot[] = {&g_activeAmbientSlots, &g_752D80, &g_voi
 static char g_bankObjStorage[0xC8];
 static CVehicleSoundBank *volatile g_bankObj;
 CRacerSlotRec g_slotCars[16];
+float g_trafficRacerDist[6][254];
 int g_frameCount;
 float g_frameTime, g_breakerRandScale, g_voiceJitterAmp, g_voiceJitterPeriod, g_voiceJitterBase;
 CRandom g_rand4A1BE0;
 CRandom g_random40FBB8;
-void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_breakerRandScale, &g_voiceJitterAmp, &g_voiceJitterPeriod, &g_voiceJitterBase, &g_rand4A1BE0, &g_random40FBB8, &g_slotCars};
+void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_breakerRandScale, &g_voiceJitterAmp, &g_voiceJitterPeriod, &g_voiceJitterBase, &g_rand4A1BE0, &g_random40FBB8, &g_slotCars, &g_trafficRacerDist};
 static char g_slotObjStorage[0xD0];
 static CVehicleSoundSlot *volatile g_slotObj;
 
@@ -92,6 +93,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
         float gainOut = 0.0f, pitchOut = 0.0f;
         DopplerCaller((CEngineAudioSource *)slot, &gainOut, &pitchOut, (CVehicleSoundSlot *)audio);   // 0x149906
         r += (int)(gainOut + pitchOut);
+    }
+    {
+        float *o = (float *)((char *)slot + 0xE0);
+        slot->UpdateDoppler(o, o + 1, *g_updVol);   // 0x146FE5 (this=EAX, &+0xE0, &+0xE4, float)
     }
     slot->Retire();                     // 0x145F85 (this=EDI)
     slot->UpdateVoice((float)r);   // 0x14766a (this=EDX, one push)

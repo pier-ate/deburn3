@@ -785,6 +785,63 @@ void CTrackAudio::Func_151490(const CVec3f *pos, bool flag, float t)
     }
 }
 
+extern bool g_hudHidden;                // 0x0073BACA (the first racer's byte; stride 0x27E0)
+extern float g_engineDuckTime;          // 0x0040E12C (g_soundMgr+0x2E1C: the count cue may retrigger after this time)
+
+// FUNCTION: 0x001516c0 (NONMATCHING the calls, constants and params match; the game reloads the local-racer count after every Func_1518F0 call and reuses that ECX as the HUD-loop counter, with the hidden flag (BL) cleared before loop one and the CSoundParams stores before both loops; ours caches the count (callee is known leaf-pure) and orders the stores/loops differently; tried: g_numLocalRacers vs g_raceState.numLocal, hidden declared at the top (spills it), if/assign form of the flag loop)
+// Replay count cue: when a local racer's listener faces pos, plays the positional cue (the louder
+// variant while a local racer's HUD is hidden) on both the player and, without surround, a second
+// voice, then feeds pos to the two track-audio cue starters (this and pos on the stack, ret 8).
+void CTrackAudio::Func_1516C0(const CVec4 *pos)
+{
+    CONV_STACK_THIS();
+    bool inCone = false;
+    for (int i = 0; i < g_raceState.numLocal; i++)
+        inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
+    if (!inCone)
+        return;
+    CSoundParams params;
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    bool hidden = false;
+    for (int i = 0; i < g_raceState.numLocal; i++)
+        hidden = hidden || *((bool *)&g_hudHidden + i * 0x27E0);
+    CSound *sound;
+    float volume;
+    if (hidden) {
+        g_engineDuckTime = g_worldTime + 0.75f;
+        static const CgsID kLoudSoundId = 0x684B27D360000000ui64;
+        sound = FindBankSound(&kLoudSoundId, At<void *>(0x880), 1);
+        volume = 1.0f;
+    } else {
+        static const CgsID kQuietSoundId = 0x684B27D360000000ui64;
+        sound = FindBankSound(&kQuietSoundId, At<void *>(0x880), 1);
+        volume = 0.5f;
+    }
+    params.m_sound = sound;
+    params.m_volume = volume;
+    params.m_frequency = (float)sound->m_data->m_sampleRate;
+    params.m_maxDistance = 450.0f;
+    params.m_minDistance = 100.0f;
+    params.m_priority = 2;
+    CVoice *voice = g_soundMgr.m_player.Play(&params);
+    if (voice) {
+        voice->flags37 |= 0x10;
+        voice->SetParams(&params);
+    }
+    if (!g_soundMgr.m_surround) {
+        voice = g_soundMgr.m_player.Play(&params);
+        if (voice) {
+            params.m_volume = 0.5f;
+            voice->flags37 |= 0x10;
+            voice->SetParams(&params);
+        }
+    }
+    Func_14D5F0(pos, 100000.0f, 1);
+    Func_14F130(pos, 100000.0f, 1);
+}
+
 // FUNCTION: 0x001518f0  (NONMATCHING: the two lea instructions that set up the ClampedDot arguments come out in the other order; tried: 12 shapes of locals, temporaries, ctor/copy forms)
 // True when `pos` lies inside the cone of listener `idx` (the listeners are 0x40 bytes apart at
 // +0x270: a direction at +0x00 and a position at +0x10).

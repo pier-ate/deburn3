@@ -7,6 +7,14 @@
 #include "frontend/widgetmgr.h"
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
+#include "cg1/wstring.h"
+#include "core/textbank.h"
+#include "frontend/feheap.h"
+#include "frontend/feicons.h"
+#include "frontend/screenmgr.h"
+#include "frontend/online/onlinefe.h"
+#include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "net/fesprites.h"
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
@@ -92,4 +100,71 @@ void COnlineScreen3ABE54::Func_988D0()
             g_widgetMgr.m_w0B9C.SetItem(m_40, *cursor, g_fe_572104[item->type]);
     }
     Func_98BC0();
+}
+
+extern CVec2 g_fe_4A2F50;               // 0x004A2F50 (0, 0)
+static CVec2 s_helpPos    = CVec2(320.0f, 352.0f);      // 0x405170 text box position
+static CVec2 s_helpPivot  = CVec2(0.5f, 0.5f);          // 0x405178
+static CVec2 s_helpSize   = CVec2(64.0f, 304.0f);       // 0x405180 panel size
+static CVec2 s_helpAnchor = CVec2(512.0f, 96.0f);       // 0x405188 panel anchor
+
+// FUNCTION: 0x00098d20 ?BuildHelpText@COnlineScreen3ABE54@@ (NONMATCHING sep[] stores come before the first text-bank load in ours, after the first push 0x80 in the game, and the m_a8 clear is ordered after the bank load; body otherwise identical; tried: sep decl first/after clear/inside the if/element stores)
+// Joins the key-hint strings, each followed by ", ", into the help text buffer.
+__declspec(noinline) void COnlineScreen3ABE54::BuildHelpText()
+{
+    *m_a8 = 0;
+    unsigned short sep[3];
+    sep[0] = ',';
+    sep[1] = ' ';
+    sep[2] = 0;
+    WStrNCat(m_a8, g_textBank->strings[0x3C6], 0x80);
+    if (m_e8 <= 6) {
+        WStrNCat(m_a8, g_textBank->strings[0x2C5], 0x80);
+        WStrNCat(m_a8, sep, 0x80);
+        WStrNCat(m_a8, g_textBank->strings[0x2C8], 0x80);
+        WStrNCat(m_a8, sep, 0x80);
+        if (m_e8 == 2) {
+            WStrNCat(m_a8, g_textBank->strings[0x2CA], 0x80);
+            WStrNCat(m_a8, sep, 0x80);
+            WStrNCat(m_a8, g_textBank->strings[0x2C6], 0x80);
+            WStrNCat(m_a8, sep, 0x80);
+        }
+    }
+    WStrNCat(m_a8, g_textBank->strings[0x2C9], 0x80);
+}
+
+// FUNCTION: 0x00098bc0 ?Func_98BC0@COnlineScreen3ABE54@@ (NONMATCHING callee-saved homes: game has text=EDI, texture=EBX, box=ESI and no hoisted zero, ours hoists a zero constant into EBX/EDI and homes texture in ESI; the game computes height (xmm6) before the params stores and keeps the stores in another interleaving; tried: text/texture/height locals before the stores, no text local (this moved to the stack), Alloc stand-in leaf / real body / clobbering)
+// Rebuilds the help text and replaces the text box and its panel.
+void COnlineScreen3ABE54::Func_98BC0()
+{
+    BuildHelpText();
+    if (g_fe_55496A) {
+        g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
+        g_fe_55496A = false;
+        if (g_fe_554994) {
+            g_feTexDict.Free(g_fe_554994, g_fe_554968);
+            g_fe_554994 = 0;
+        }
+        g_fe_554990 = 0;
+    }
+    unsigned short *text = m_a8;
+    int texture = g_feTextureId;
+    float height = s_helpAnchor.x - 16.0f;
+    CVec2 offset(0.0f, 0.0f);
+    g_feTextBoxParams.offset = offset;
+    g_feTextBoxParams.size = 26.0f;
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_0B = false;
+    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
+    box->SetupTextBox(height, &s_helpPos, &s_helpPivot, &g_feFade, text,
+                      &g_feTextBoxParams, 3, 0);
+    g_fe_554990 = box;
+    g_fe_554994 = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
+    g_fe_554994 = panel;
+    panel->SetupPanelEx(&s_helpAnchor, &g_fe_4A2F50, &s_helpSize, 0x1b, 0);
 }

@@ -20,6 +20,11 @@
 #include "audio/musicplayerdata.h"
 #include "camera/emitterspec.h"
 #include "cg1/audioengine.h"
+#include "vehicle/netsnapshot.h"          // g_session
+#include "game/eventrequest.h"           // g_tracker
+#include "app/feloader.h"                // g_feLoader
+#include "gamemodes/modec.h"             // g_localSlotA, g_752D30
+#include "frontend/C_vt_003AB4E8.h"      // g_feShowCars
 
 // The game-mode rules object's type queries, slots 36 and 37 (+0x90/+0x94).
 // TODO(header): gamemodes/gamemode.h declares them as `void V36()`/`void V37()`; they return ints
@@ -76,6 +81,7 @@ void CAudioGame::Init()
 struct CAmbientSlots
 {
     void ReleaseAll();                  // 0x00146280 (this=EAX)
+    bool IsAnyAudible();                // 0x00146480 (this=EAX)
 };
 
 // FUNCTION: 0x0013f1d0
@@ -196,6 +202,101 @@ void CAudioGame::UpdateTakeLoop()
         ((CSoundHandle *)m_3d34)->Stop();
         m_3d34 = 0;
     }
+}
+
+extern signed char g_audioVolumeA;      // 0x004AE1D5 (percent)
+extern int g_clockState;                // 0x0060EA18 (+0x18 of the entity manager; 1 = running)
+extern float g_streamNearDist;          // 0x003EC240 (.data, 10.0)
+
+// FUNCTION: 0x0013f610
+// Rebuilds the stream-group track mask (the first dword of the game audio object) from the race
+// state, then reselects the group levels when it changed. Does nothing while the tracker session is
+// current; the front-end loader session keeps only the mask's tail rules (1, 0x400).
+void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
+{
+    struct SessionView { char pad00[0xA8]; int m_racers; int m_showCars; };
+    struct RacerView
+    {
+        char          pad0000[0x11EE];
+        unsigned char m_11ee;
+        char          pad11ef[0x1498 - 0x11EF];
+        unsigned char m_1498;
+        unsigned char m_1499;
+        unsigned char m_149a;
+        char          pad149b[0x19BC - 0x149B];
+        signed char   m_slot;
+        char          pad19bd[0x27E0 - 0x19BD];
+    };
+    struct LocalView { char pad00[0x210]; unsigned char m_210; char pad211[0x4AD0 - 0x211]; };
+    struct AudioView
+    {
+        unsigned int m_mask;
+        char         pad04[8];
+        float        m_duckTime;
+        char         pad10[0x3AA8 - 0x10];
+        char        *m_streamObj;
+        char         pad3aac[0x3D3D - 0x3AAC];
+        bool         m_3d3d;
+    };
+    AudioView *a = (AudioView *)audio;
+    SessionView *s = (SessionView *)g_session;
+    if ((void *)s == (void *)&g_tracker)
+        return;
+    unsigned int oldMask = a->m_mask;
+    a->m_mask = 1;
+    RacerView *pool = (RacerView *)g_raceState.racerPool;
+    if ((void *)s != (void *)&g_feLoader) {
+        unsigned char any = 0;
+        for (int i = 0; i < s->m_racers; i++)
+            any |= pool[i].m_11ee;
+        if (any)
+            a->m_mask = 3;
+        any = 0;
+        for (int i = 0; i < s->m_racers; i++)
+            any |= pool[i].m_1499;
+        if (any)
+            a->m_mask |= 4;
+        any = 0;
+        for (int i = 0; i < s->m_racers; i++)
+            any |= pool[i].m_149a;
+        if (any)
+            a->m_mask |= 0x20;
+        any = 0;
+        for (int i = 0; i < s->m_racers; i++)
+            any |= pool[i].m_1498;
+        if (any)
+            a->m_mask |= 0x40;
+        unsigned char local = 0;
+        LocalView *slots = (LocalView *)&g_localSlotA;
+        for (int i = 0; i < s->m_racers; i++)
+            local |= (i < g_localCountA ? &slots[i] : 0)->m_210;
+        if (local)
+            a->m_mask |= 8;
+        bool found = false;
+        for (int i = 0; i < s->m_racers; i++) {
+            int slot = pool[i].m_slot;
+            for (int j = 0; j < s->m_showCars; j++) {
+                if (Abs(((float *)((char *)g_feShowCars + 0x18A4 + j * 0x2470))[slot]) < g_streamNearDist) {
+                    found = true;
+                    break;
+                }
+            }
+        }
+        if (found)
+            a->m_mask |= 0x80;
+        if (g_clockState != 1)
+            a->m_mask |= 0x10;
+        if (((CAmbientSlots *)&g_soundMgr.m_pad47A0[256])->IsAnyAudible())
+            a->m_mask |= 0x100;
+        if (a->m_duckTime > g_worldTime)
+            a->m_mask |= 0x200;
+        if (a->m_3d3d || g_752D31 || g_752D30)
+            a->m_mask = 0x800;
+    }
+    if (a->m_streamObj && *(int *)(a->m_streamObj + 0x24) == 11 && g_audioVolumeA > 0)
+        a->m_mask |= 0x400;
+    if (a->m_mask != oldMask)
+        SelectStreamGroupLevels((SStreamGroupSet *)a);
 }
 
 // FUNCTION: 0x0013f840 (NONMATCHING the game indexes g_streamGroupDefs[tracks[k]*15+g] per access (shl-by-2 index in ECX, no entry pointer) and keeps n in memory with best/worst/found, a countdown 15 beside g, src pointer spilled; ours takes an entry pointer, swaps AL/DL in the mask loop and uses a sub-based pointer walk; tried: pointer walks, indexed, do-while, countdown beside g, n/best/worst/found declared together, decl order of bit/n)

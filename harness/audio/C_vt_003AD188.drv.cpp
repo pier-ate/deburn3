@@ -8,6 +8,11 @@
 #include "audio/audiogame.h"
 #include "audio/listener.h"
 #include "cg1/audioengine.h"
+#include "vehicle/netsnapshot.h"
+#include "game/eventrequest.h"
+#include "app/feloader.h"
+#include "gamemodes/modec.h"
+#include "frontend/C_vt_003AB4E8.h"
 extern C_vt_003AD188 g_listenerCtl[2];
 C_vt_003AD188 *volatile g_listenerPtr = &g_listenerCtl[1];
 volatile bool g_resetOk;
@@ -37,9 +42,24 @@ volatile int g_level, g_medal;
 volatile bool g_ding;
 CCarEntity *volatile g_carOther, *volatile g_carSelf;
 
+// Globals read by UpdateStreamGroupMask (0x13F610).
+CSnapSession *g_session;
+CRaceSetup g_tracker;
+CFeLoader g_feLoader;
+CLocalSlot g_localSlotA;
+int g_localCountA;
+CFeShowCar g_feShowCars[5];
+int g_clockState;
+float g_streamNearDist;
+bool g_752D30, g_752D31;
+signed char g_audioVolumeA;
+CAudioGame *volatile g_audioPtr;
+void *volatile harness_escape_mask[] = {&g_session, &g_tracker, &g_feLoader, &g_raceState, &g_localSlotA, &g_localCountA, g_feShowCars, &g_clockState, &g_752D30, &g_752D31, &g_audioVolumeA};
+
 extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pitch, int channel)
 {
     SelectStreamGroupLevels(g_streamSet);    // 0x13F82E (set=EAX)
+    UpdateStreamGroupMask(g_audioPtr);       // 0x13EFF2 / 0x13F0AB (one push)
     g_sfx.Play(channel, id, vol, pitch, true, 0.0f);
     g_sfx.Play(g_sfx.m_channelA, id, vol, pitch, false, 0.5f);
     g_sfx.PlayTakedownHit(0);

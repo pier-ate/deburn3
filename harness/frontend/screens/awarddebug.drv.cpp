@@ -20,3 +20,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, int up)
 {
     AwardCaller(&g_counters[i], up);
 }
+
+// 0x7ADF0 C_vt_003ABFBC::Activate (p211_fe): called from 0x67E3E with this in EAX.
+C_vt_003ABFBC g_unlockMenu;
+void C_vt_003ABFBC::Slot0() {}
+void C_vt_003ABFBC::Slot1() {}
+extern "C" __declspec(dllexport) void HarnessActivate() { g_unlockMenu.Activate(); }

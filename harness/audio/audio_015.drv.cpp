@@ -16,7 +16,9 @@ void *volatile harness_escape_ta[] = {&g_trackAudio, &g_audio3EC410, &g_audio3EC
 int g_audio3EC42C = -1;
 float g_trackAudioConeCos;
 int g_numLocalRacers;
-void *volatile harness_escape_cone[] = {&g_trackAudioConeCos, &g_numLocalRacers};
+bool g_hudHidden;
+float g_engineDuckTime;
+void *volatile harness_escape_cone[] = {&g_trackAudioConeCos, &g_numLocalRacers, &g_hudHidden, &g_engineDuckTime};
 // 0x12ACA8: push ebx; mov ebx,[esi+0x10]; add ebx,0x30; mov eax,0x40F270. A helper with no aligned locals,
 // so pos keeps EBX (R7d).
 __declspec(noinline) void PlayAtCaller(CCarEntity *car, float t)
@@ -57,6 +59,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     float startTime;
     ta->Func_1509F0(&pos3, ta->m_alarmSoundB, g_vol, (CSoundParams *)&ta->At<char>(0x7E8),
                     (CVoice **)&ta->At<char>(0x868), &startTime);       // 0x151A77
+    g_trackAudio.Func_1516C0(&car->m_matrix->row[3]);        // 0x18AB39: push pos; push 0x40F270
     g_trackAudio.Func_151490(&pos3, type != 0, t);          // 0x125367: lea eax,[esp+0x18]; cl = flag; push g_trackAudio
     PlayAtCaller(car, t);
     ta->Update();                                           // 0x13F0CB: lea ebx,[edi+0x1150]

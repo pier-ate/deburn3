@@ -89,6 +89,7 @@ struct CTrackAudio
     void Func_1513E0(char *buf);                                // this unused, buf=EAX: "tracks\xx\yy_v1\\"
     void Func_151490(const CVec3f *pos, bool flag, float t);    // 0x151490 pos=EAX, flag=CL, this and t on the stack, ret 8
     void Func_1512C0();                                         // this on the stack, ret 4
+    void Func_1516C0(const CVec4 *pos);                         // 0x1516C0 this and pos on the stack, ret 8: replay count cue
     bool Func_1518F0(int idx, const CVec4 *pos, float cosLimit);    // idx=EAX, this=ECX, ret 8
     void Func_1509F0(const CVec3f *pos, CSound *sound, float volume, CSoundParams *params,
                      CVoice **voiceOut, float *timeOut);        // pos=EAX, sound=ECX, this on the stack, ret 0x14
