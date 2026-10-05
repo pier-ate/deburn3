@@ -8,6 +8,8 @@
 #include "game/racers.h"
 #include "race/playerflow.h"
 #include "render/graphicsmgr.h"
+#include "common/align.h"
+#include "audio/soundmgr.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink, g_sink2, g_sink3;
@@ -35,6 +37,7 @@ void SpawnFlare(const CVec4 *pos, const CVec4 *colour, float size, int id)
 }
 
 // g_environment: defined in src/world/environment.cpp (tools/datadefs.py)
+CScreenFade g_screenFade;
 CRaceState g_raceState;
 CGraphicsManager g_graphicsManager;
 CIdList g_trackList;
@@ -45,7 +48,7 @@ float g_flareGreenLift = 0.3f;
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
-void *volatile harness_escape[] = { &g_environment, &g_raceState, &g_graphicsManager, &g_playerFlowsStorage,
+void *volatile harness_escape[] = { &g_environment, &g_screenFade, &g_audio4D53AC, &g_audio4AE1FC, &g_raceState, &g_graphicsManager, &g_playerFlowsStorage,
                                     &g_3FA5E4, &g_3FA66C, &g_3FA65C };
 
 // 0x157630: this unused (ret 8), the id on the stack.
@@ -103,6 +106,19 @@ void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
     entry->m_color.x = 2.0f;
 }
 
+// 0x2FFE0 (this=EAX, ret 8): an 8-aligned frame in the original.
+void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
+{
+    CONV_STACK(colour);
+    CONV_STACK(mode);
+    g_sink = (int)this;
+    ALIGN_NEED();
+    g_sink = (int)colour->x + mode;
+    g_fp();
+}
+int g_audio4D53AC;
+float g_audio4AE1FC;
+
 // Keeps an out-of-line CVec4::Normalise (0x11640) alive: the game's ResetLighting calls it.
 CVec4 g_normVec;
 #pragma inline_depth(0)
@@ -111,6 +127,7 @@ static void CallNormalise() { g_normVec.Normalise(); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(CEnvHeader *src, float dt)
 {
+    g_screenFade.Update();                  // 0x17FAF4: mov eax,ebx
     g_environment.ResetLighting();          // 0x14DED: mov edi, 0x60e040
     g_environment.Update(dt);               // 0x1AA7B7: push dt; mov ebx, 0x60e040
     g_environment.DrawEffect();             // 0x1AE46A

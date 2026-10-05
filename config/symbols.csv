@@ -3878,3 +3878,8 @@ address,name,kind,convention,confidence,source,notes
 0x00188600,FxSub188600,func,custom,low,p165_phys,"tbl=EAX vel2=ECX arg=ESI five stack ret 0x14 (not decompiled)"
 0x0041A514,g_fxSparkKinds,data,,medium,p165_phys,"int[3] 0x14 0x15 0x16 spark kinds for 0x186D50"
 0x007547CC,g_fxSparkFlags,data,,medium,p165_phys,"char[3] flags for 0x186D50 sparks"
+0x00188750,CScreenFade::Update,function,custom(eax=this),medium,p167_world,per-frame screen fade pulse (modes 1,2); calls CGraphicsManager::DrawScreenQuad
+0x001A5680,CRoadNode::Init,function,custom(eax=this edx=links),medium,p167_world,zeroes schedule/cursor state then RefreshTimes(0,false)
+0x001A68D0,AssignLinkCars,function,custom(edi=node esi=link),medium,p167_world,assigns node link+distance table to queued cars up to the node position
+0x001A4540,AxisAlignedRotation,function,cdecl(eax=ret slot; stack axis*,radians),medium,p167_world,axis-angle matrix without cross terms
+0x0019F030,BuildRouteFrame,function,custom(eax=w edx=a ecx=b esi=out; stack ref),medium,p167_world,weighted position row + normalised forward/up/right rows

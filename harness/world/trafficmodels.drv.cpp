@@ -2,7 +2,11 @@
 #include "world/trafficnet.h"
 #include "world/trafficnode.h"
 #include "world/roadnet.h"
+#include "core/matrix.h"
+CMatrix AxisAlignedRotation(const CVec4 &axis, float radians);
+void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix *out, const CVec4 *ref);
 
+void AssignLinkCars(CRoadNode *node, int link);
 static void (*volatile g_fp)();
 static volatile float g_fsink;
 volatile int g_sink;
@@ -11,6 +15,7 @@ CTrafficWorld g_trafficWorld;
 CTrafficCar g_trafficCars[8];
 CTrafficFrame g_trafficFrames[8];
 unsigned char *g_laneCars;
+void *volatile harness_escape[] = { &g_laneCars };
 
 void CTrafficCar::GetFrame(float t, CTrafficFrame *out) { g_sink = (int)t + (int)this; g_fp(); g_sink = (int)out; }
 
@@ -43,6 +48,12 @@ int g_laneValues[128];
 CRandom g_trafficRandom;
 void (*volatile g_addfn)(CTrafficDriver *, int, CDriverBatch *) = AddDriverToBatch;
 int (*volatile g_cmp)(const void *, const void *);
+
+// A CMatrix temporary: its own noinline helper, so HarnessEntry keeps an unaligned frame.
+static __declspec(noinline) void AxisHelper(CTrafficCar *c, CTrafficDriver *d, int idx)
+{
+    *(CMatrix *)c = AxisAlignedRotation(*(const CVec4 *)d, (float)idx);
+}
 
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDriver *d, int side, unsigned short idx)
 {
@@ -83,6 +94,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     g_sink += g_trafficWorld.StepLaneChoice(side, idx);
     ((CTrafficRoute *)c)->Attach((CTrafficPath *)d, side != 0, idx);
     g_trafficWorld.SetLanesFromData();
+    g_sink += node->Init((const CNodeLinks *)d);
+    AssignLinkCars(node, side);
+    BuildRouteFrame((const CVec4 *)c, (const CMatrix *)node, (const CMatrix *)d, (CMatrix *)g_laneKeys, (const CVec4 *)g_laneValues);
+    AxisHelper(c, d, idx);
     node->RefreshTimes((float)idx, side != 0);
     AdvanceLink(node, side, (float)idx);
     FlushLink(node, side);

@@ -755,3 +755,160 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
         return;
     }
 }
+
+// FUNCTION: 0x001a5680 (NONMATCHING this/links arrive in ECX/ESI instead of EAX->EDI/EDX because the RefreshTimes callee (0x1a5790, itself NONMATCHING: this on the stack, ret 0xC) has the wrong convention here; the body itself is the same shape; tried: nested loop vs flat zeroing, cast views)
+bool CRoadNode::Init(const CNodeLinks *links)
+{
+    for (int g = 0; g < 4; g++)
+        for (int s = 0; s < 7; s++)
+            m_9c[g][s] = 0;
+    m_links = (CNodeLinks *)links;
+    m_scripted = (*(const unsigned char *)&links->m_pad0C & 3) != 0;
+    ((int *)this)[0x94 / 4] = 0;
+    ((int *)this)[0x98 / 4] = 0;
+    for (int i = 0; i < links->numLinks; i++) {
+        int *e = &((int *)this)[0x48 / 4 + i * 5];
+        e[0] = 0;
+        e[2] = 0;
+        e[3] = 0;
+        m_cursor[i] = 0;
+    }
+    if (!g_trafficNoBlink)
+        RefreshTimes(0.0f, false);
+    return true;
+}
+
+static __forceinline CDistanceTable *TakeTable(CRoadNode *node, int link, CTrafficCar *car)
+{
+    if (node->m_tables[link]->count <= 0)
+        return 0;
+    car->m_47 = node->m_cursor[link];
+    unsigned char next = node->m_cursor[link] + 1;
+    node->m_cursor[link] = next;
+    node->m_cursor[link] = next % node->m_tables[link]->count;
+    return node->m_tables[link];
+}
+
+// FUNCTION: 0x001a68d0 (NONMATCHING only the cursor update: orig keeps cursor in DL, stores cursor+1 then reloads the table for the idiv and reloads the table again for m_38 after the null test, and indexes [esi+edi] (mine [edi+esi]); everything else identical; tried: if/else swap, TakeTable helper, ++ then %=, next local, ternary reload)
+// Assigns the node's link (and its distance table) to every car queued on the path of `link`, up to the
+// node's position. Custom convention: node=EDI, link=ESI (every caller is visible).
+void AssignLinkCars(CRoadNode *node, int link)
+{
+    unsigned char *laneCars = g_laneCars;
+    CTrafficPath *path = LinkPath(node->m_links->path[link]);
+    node->m_cursor[link] = 0;
+    int pos = node->m_links->point[link];
+    int outPoint, outPos;
+    if (!g_roadNet.FindLinkAfter((const CJunction *)path, pos, &outPoint, &outPos))
+        outPos = path->curve.m_table->count - 1;
+    int limit = outPos;
+    unsigned char c = laneCars[path->laneBase + pos];
+    CTrafficCar *car = GetTrafficCar(c);
+    if (car) {
+        float limitF = (float)limit;
+        do {
+            if (limitF < car->pathParam)
+                break;
+            if (car->m_48 == 0) {
+                CDistanceTable *table = TakeTable(node, link, car);
+                if (table == 0)
+                    car->m_47 = 0xFF;
+                car->m_38 = (int)table;
+            } else {
+                car->m_47 = 0xFF;
+                car->m_38 = 0;
+            }
+            unsigned short idx = (unsigned short)(int)car->pathParam;
+            unsigned char n = laneCars[idx + path->laneBase + 1];
+            if (n == 0xFF || n == c)
+                break;
+            c = n;
+            car = &g_trafficCars[n];
+        } while (car);
+    }
+}
+
+#include "core/matrix.h"
+#include "core/maths.h"
+
+// FUNCTION: 0x001a4540 (NONMATCHING same instructions; orig loads the 1.0 constant first (XMM1) and computes t=1-cos before the negation, then the scheduling/XMM homes of the later 1-diag terms follow; mine loads 1.0 into XMM0 after the negation; tried: -axis+1 in one expression, split neg/add/mul, t before/after the vector copy, += with set1)
+// Rotation by `radians` about an axis-aligned unit axis (the cross terms of a general axis rotation are
+// dropped, so `axis` must have a single non-zero component). Returned by value (hidden slot in EAX).
+CMatrix AxisAlignedRotation(const CVec4 &axis, float radians)
+{
+    CVec4 sc;
+    sc.x = Sin(radians);
+    sc.y = Cos(radians);
+    CVec4 v = sc;
+    float t = 1.0f - v.y;
+    CVec4 diag = -axis;
+    diag = diag + 1.0f;
+    diag = diag * t;
+    CVec4 ns = axis * v.x;
+
+    CMatrix r;
+    r.row[0].x = 1.0f - diag.x;
+    r.row[0].y = ns.z;
+    r.row[0].z = -ns.y;
+    r.row[1].x = -ns.z;
+    r.row[1].y = 1.0f - diag.y;
+    r.row[1].z = ns.x;
+    r.row[2].x = ns.y;
+    r.row[2].y = -ns.x;
+    r.row[2].z = 1.0f - diag.z;
+    r.row[3].v = _mm_setzero_ps();
+    return r;
+}
+
+#pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
+// FUNCTION: 0x0019f030 (NONMATCHING convention matches (w=EAX, a=EDX, b=ECX, out=ESI, ref on the stack) and Normalise is out of line, but the open-coded operator*(float) terms schedule differently: orig loads the three matrix rows up front and reuses one float slot, mine hoists all four w components; with the real header inlines (no inline_depth(0)) the multiply part matches but Normalise is then inlined; tried: Vec4Add/operator* inlines, single reused t, per-term row locals, row-load-first)
+// Builds a route frame: the position row is the weighted sum of `a`'s rows, the forward row the weighted sum
+// of `b`'s rows (normalised); then up = forward x ref and right = up x forward, each normalised.
+// The header inlines (operator*(float), Vec4Add, Vec4Cross) are written out because inline_depth(0) is in force.
+void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix *out, const CVec4 *ref)
+{
+    __m128 pv3 = a->row[3].v;
+    float pt3 = w->w;
+    __m128 p3 = _mm_mul_ps(pv3, _mm_load1_ps(&pt3));
+    __m128 pv2 = a->row[2].v;
+    float pt2 = w->z;
+    __m128 p2 = _mm_mul_ps(pv2, _mm_load1_ps(&pt2));
+    __m128 pv1 = a->row[1].v;
+    float pt1 = w->y;
+    __m128 p1 = _mm_mul_ps(pv1, _mm_load1_ps(&pt1));
+    __m128 pv0 = a->row[0].v;
+    float pt0 = w->x;
+    __m128 p0 = _mm_mul_ps(pv0, _mm_load1_ps(&pt0));
+    out->row[3].v = _mm_add_ps(_mm_add_ps(_mm_add_ps(p0, p1), p2), p3);
+
+    __m128 qv3 = b->row[3].v;
+    float qt3 = w->w;
+    __m128 q3 = _mm_mul_ps(qv3, _mm_load1_ps(&qt3));
+    __m128 qv2 = b->row[2].v;
+    float qt2 = w->z;
+    __m128 q2 = _mm_mul_ps(qv2, _mm_load1_ps(&qt2));
+    __m128 qv1 = b->row[1].v;
+    float qt1 = w->y;
+    __m128 q1 = _mm_mul_ps(qv1, _mm_load1_ps(&qt1));
+    __m128 qv0 = b->row[0].v;
+    float qt0 = w->x;
+    __m128 q0 = _mm_mul_ps(qv0, _mm_load1_ps(&qt0));
+    out->row[2].v = _mm_add_ps(_mm_add_ps(_mm_add_ps(q0, q1), q2), q3);
+
+    out->row[2].Normalise();
+
+    __m128 a1 = _mm_shuffle_ps(out->row[2].v, out->row[2].v, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(ref->v, ref->v, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    out->row[1].v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    out->row[1].Normalise();
+
+    __m128 c1 = _mm_shuffle_ps(out->row[1].v, out->row[1].v, 0xC9);
+    __m128 d1 = _mm_shuffle_ps(out->row[2].v, out->row[2].v, 0xD2);
+    __m128 c2 = _mm_shuffle_ps(c1, c1, 0xC9);
+    __m128 d2 = _mm_shuffle_ps(d1, d1, 0xD2);
+    out->row[0].v = _mm_sub_ps(_mm_mul_ps(c1, d1), _mm_mul_ps(c2, d2));
+    out->row[0].Normalise();
+}
+#pragma inline_depth()

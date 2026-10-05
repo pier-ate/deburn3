@@ -44,6 +44,16 @@ public:
     void DrawEffect();                  // 0x00188E10 (this=EAX)
     void DrawEffectsAndFlare();         // 0x00189040 (this=ESI; placeholder name)
 };
+// A full-screen timed fade (0x00188750 Update; placeholder name; caller 0x17F7E0 passes a screen
+// effect object). mode 1 = white pulse, mode 2 = fast-in cubic-out blue-white flash.
+struct CScreenFade
+{
+    float m_time;                       // +0x00
+    float m_duration;                   // +0x04
+    int   m_mode;                       // +0x08 (0 = idle)
+    void Update();                      // 0x00188750 (this=EAX)
+};
+
 extern CEnvironment g_environment;      // 0x0060E040
 
 #endif

@@ -11,6 +11,7 @@
 #include "game/racers.h"
 #include "race/playerflow.h"
 #include "render/graphicsmgr.h"
+#include "audio/soundmgr.h"
 
 // The block at m_98 is a packed texture: CPackedTexture::Fixup (0x001C8E20, this=ECX) relocates it.
 #include "cg1/packedtexture.h"
@@ -306,3 +307,43 @@ void CEnvironment::DrawEffectsAndFlare()
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 CEnvironment g_environment;                              // 0x0060e040
 // ==== end datadefs ====
+
+// FUNCTION: 0x00188750
+void CScreenFade::Update()
+{
+    m_time += (float)g_audio4D53AC * g_audio4AE1FC;
+    if (m_mode == 1) {
+        float x = m_time / m_duration;
+        CVec4 colour;
+        colour.x = 1.0f;
+        colour.y = 1.0f;
+        colour.z = 1.0f;
+        float a;
+        if (0.5f > x)
+            a = x * 2.0f;
+        else
+            a = 1.0f - (x - 0.5f) * 2.0f;
+        if (m_time >= m_duration) {
+            a = 0.0f;
+            m_mode = 0;
+        }
+        colour.w = a * 0.8f;
+        g_graphicsManager.DrawScreenQuad(&colour, 1);
+    } else if (m_mode == 2) {
+        float a = 1.0f;
+        if (!(0.125f > m_time)) {
+            float k = (m_duration - m_time) * (1.0f / m_duration);
+            a = k * k * k;
+        }
+        if (m_time >= m_duration) {
+            a = 0.0f;
+            m_mode = 0;
+        }
+        CVec4 colour;
+        colour.x = 1.0f;
+        colour.y = 1.6f;
+        colour.z = 2.0f;
+        colour.w = a;
+        g_graphicsManager.DrawScreenQuad(&colour, 1);
+    }
+}
