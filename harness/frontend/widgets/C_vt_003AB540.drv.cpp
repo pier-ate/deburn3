@@ -28,7 +28,7 @@ static void (*volatile g_fpWrap540)();
 static __declspec(noinline) void __fastcall WrapSink540(int a, int b) { g_wrapSink540[0] = a; g_wrapSink540[1] = b; }
 void *volatile g_wrapSinkPin540[] = { (void *)&WrapSink540 };
 static float g_tcF540, g_tcF2540;
-void __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
+float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
                           const unsigned short **next, bool flag)
 {
     CONV_STACK(next);
@@ -44,6 +44,7 @@ void __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *t
     g_wrapSink540[7] = t;
     g_wrapSink540[6] = t + 1;
     *next = (const unsigned short *)g_wrapSink540[5];
+    return g_tcF2540;
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w)
