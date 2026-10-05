@@ -4646,3 +4646,6 @@ address,name,kind,convention,confidence,source,notes
 0x0019BF30,CTrafficJunction::StepLane,function,stdcall-this-stack,low,p305_worl,per-lane queue/hold step (this and lane on the stack; ret 8; not decompiled)
 0x0019F560,CTrafficCar::UpdateSpeed,function,member-edi-this-stack3,medium,p305_worl,per-car target speed/accel from racers behind/ahead (this=EDI; numFlow,skipA,skipB; ret 0xC)
 0x001A13F0,CTrafficWorld::UpdateLoad,function,eax-this,low,p305_worl,traffic model load state machine (24 states; switch on +0x374F8 of CB3World)
+0x001C3750,DrawFeCellFitB,function,cdecl-stack,medium,p304_cg1,fits cell text to limit->x with ellipsis then draws via style switch (set B callbacks 0x1C51A0)
+0x001C3A80,DrawFeCellFitA,function,cdecl-stack,medium,p304_cg1,set A twin of 0x1C3750 (fit loop n>0; callbacks 0x1C2080)
+0x001FBAE0,RwSoundSetVec,function,cdecl,low,p304_cg1,RenderWare sound vector param (handle;param 0=pos 1=vel;flag;float*)

@@ -7,6 +7,7 @@
 #include "audio/soundmgr.h"
 #include <stdio.h>
 #include <string.h>
+#include <float.h>
 #include <new>
 #include <xtl.h>
 #include "app/feloadtask.h"
@@ -1308,6 +1309,123 @@ struct SVoiceUpd
     char           pad38[0x3F - 0x38];
     unsigned char  b3f;                 // +0x3F
 };
+
+// RenderWare sound-object vector parameter (cdecl, outside LTCG; placeholder name).
+extern "C" void RwSoundSetVec(void *handle, int param, int flag, const float *v);   // 0x001FBAE0
+
+// The playing voice and its sound object as 0x1CC3E0 sees them.
+struct SSetSoundRaw
+{
+    char          pad00[0x30];
+    CVec3f        pos;                  // +0x30
+    CVec3f        vel;                  // +0x3C
+    char          pad48[0x60 - 0x48];
+    void         *handle;               // +0x60
+    char          pad64[8];
+    int           value;                // +0x6C
+    char          pad70[8];
+    float         m_78;                 // +0x78
+    float         m_minDist;            // +0x7C
+    float         m_maxDist;            // +0x80
+    char          pad84;
+    unsigned char volume;               // +0x85
+};
+struct SSetVoiceRaw
+{
+    char           started;             // +0x00
+    char           pad01[0x0B];
+    SSetSoundRaw  *sound;               // +0x0C
+    char           pad10[0x0C];
+    float          volume;              // +0x1C
+    float          m_20;                // +0x20
+    char           pad24[8];
+    float          m_2c;                // +0x2C
+    char           pad30[6];
+    unsigned char  group;               // +0x36
+    unsigned char  flags;               // +0x37 bit 4: owned by a cue, bit 5: updated, bit 7: restart
+    char           pad38[6];
+    unsigned char  priority;            // +0x3E
+    unsigned char  noScale;             // +0x3F
+};
+
+// FUNCTION: 0x001cc3e0 ?SetParams@CVoice@@QAEXPBUCSoundParams@@@Z (NONMATCHING only XMM register numbers: the game keeps the frequency in XMM1 and the hoisted 0.0 in XMM2, ours the reverse, which re-homes the flags&0x10 arms' temporaries and the shared RwSoundSetParam tail; tried: group volume loaded first (fixed the entry), !(f<0), ternary clamp, one shared scale local)
+void CVoice::SetParams(const CSoundParams *params)
+{
+    SSetVoiceRaw *v = (SSetVoiceRaw *)this;
+    float groupVol = g_streamGroupLevels[v->group].volume;
+    float level = g_streamGroupLevels[v->group].master;
+    if (IsPlaying()) {
+        if (v->priority < g_audioLangC)
+            v->priority++;
+        if (params->m_minDistance != FLT_MIN) {
+            v->sound->m_minDist = params->m_minDistance;
+            if (v->sound->handle)
+                RwSoundSetParam(v->sound->handle, 4, 1, params->m_minDistance);
+        }
+        if (params->m_maxDistance != FLT_MIN) {
+            v->sound->m_maxDist = params->m_maxDistance;
+            if (v->sound->handle)
+                RwSoundSetParam(v->sound->handle, 5, 1, params->m_maxDistance);
+            v->m_2c = params->m_maxDistance;
+        }
+        if (!(params->m_frequency < 0.0f))
+            v->m_20 = params->m_frequency;
+        if (v->flags & 0x10) {
+            v->sound->m_78 = v->m_20 * level;
+            if (v->sound->handle)
+                RwSoundSetParam(v->sound->handle, 6, 1, v->m_20 * level);
+        } else {
+            v->sound->m_78 = v->m_20 * g_streamBaseVolume * level;
+            if (v->sound->handle)
+                RwSoundSetParam(v->sound->handle, 6, 1, v->m_20 * g_streamBaseVolume * level);
+        }
+        if (params->m_volume >= 0.0f) {
+            float vol = params->m_volume;
+            v->volume = vol;
+            if (vol < 0.0f)
+                vol = 0.0f;
+            else if (vol > 1.0f)
+                vol = 1.0f;
+            v->volume = vol;
+        }
+        float out = v->volume;
+        if (!v->noScale)
+            out *= g_audio4A1EF0;
+        out *= groupVol;
+        if (out < 0.0f)
+            out = 0.0f;
+        else if (out > 1.0f)
+            out = 1.0f;
+        v->sound->volume = (unsigned char)(unsigned)(out * 255.0f);
+        if (v->sound->handle)
+            RwSoundSetParam(v->sound->handle, 7, 1, out);
+        if (params->m_vx != FLT_MIN || params->m_vy != FLT_MIN || params->m_vz != FLT_MIN) {
+            v->sound->vel = *(const CVec3f *)&params->m_vx;
+            if (v->sound->handle)
+                RwSoundSetVec(v->sound->handle, 1, 1, &params->m_vx);
+        }
+        if (params->m_x != FLT_MIN || params->m_y != FLT_MIN || params->m_z != FLT_MIN) {
+            v->sound->pos = params->m_pos;
+            if (v->sound->handle)
+                RwSoundSetVec(v->sound->handle, 0, 1, &params->m_x);
+        }
+        if (params->m_voice != 0xFFFFFFFF && params->m_voice < ((CSoundFormatHolder *)params->m_sound)->FormatTime()) {
+            v->sound->value = params->m_voice;
+            if (v->sound->handle)
+                RwSoundSetParam(v->sound->handle, 9, 1, *(const float *)&params->m_voice);
+        }
+        v->started = 0;
+        PoolVoiceUpdate((CPoolVoice *)this);
+        v->flags |= 0x20;
+    } else {
+        if (v->flags & 0x80) {
+            v->flags &= 0x7F;
+            v->started = 1;
+        }
+        PoolVoiceUpdate((CPoolVoice *)this);
+        v->flags |= 0x20;
+    }
+}
 
 // FUNCTION: 0x001cc700 (NONMATCHING frame, control flow and the x87 tail match; the SSE scheduling at the top differs: the game loads volume then master into XMM0 (m_20 in XMM1, `mulss xmm1,xmm0`), ours loads master into XMM1 early and uses memory operands, and `f * g_audio4A1EF0` is loaded into XMM1 then moved; tried: pointer to the group entry, master declared first/late, named product local, swapped multiply operands)
 void CVoice::Func_1CC700(float d)

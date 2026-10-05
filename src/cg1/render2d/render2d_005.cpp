@@ -663,6 +663,132 @@ struct CFeStyledCell
     unsigned int          style;        // +0x4C (0: plain font text, 1/2: styled text, 3: caption)
 };
 
+// FUNCTION: 0x001c3750 (NONMATCHING the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (the driver needs the -inlT56 link switch so WStrCpy stays out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis)
+// Draws a styled cell's text transformed by xf like DrawFeCellTextXformA (0x1C3DB0), after fitting it to the
+// width limit->x (set B: draw callbacks 0x1C51A0 / 0x1C5500): the cell's string is copied into buf and cut back (with an
+// ellipsis) until it fits, the cell's height being the glyph width scale. buf may be null: then the cell's own
+// string is used unchanged. The origin is pos + limit * cell pivot.
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell)
+{
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    if (*cell->text == 0)
+        return;
+    const unsigned short *text;
+    if (buf) {
+        WStrCpy(buf, cell->text);
+        CFont *font = cell->font;
+        text = buf;
+        if (HudFontTextWidth(font, buf) * cell->height > limit->x) {
+            const unsigned short *ellipsis = (const unsigned short *)L"\x2026";
+            float dots = HudFontTextWidth(font, ellipsis) * cell->height;
+            int n = WStrLen(buf);
+            float w = HudFontTextWidth(font, buf) * cell->height;
+            while (n > 1 && dots + w > limit->x) {
+                n--;
+                buf[n] = 0;
+                font = cell->font;
+                w = HudFontTextWidth(font, buf) * cell->height;
+            }
+            WStrCat(buf, ellipsis);
+        }
+    } else {
+        text = cell->text;
+    }
+    CVec2 off = *limit * cell->pivot;
+    CVec2 at = *pos + off;
+    const CVec2 *pivot = &cell->pivot;
+    CFeSpriteDef spr;
+    switch (cell->style) {
+    case 0:
+        spr.SetupFontText(cell->font, &at, pivot, &cell->colour, text, (PFN_FeSpriteDraw)Draw2DTextB, cell->height);
+        break;
+    case 1:
+    case 2:
+        spr.SetupStyledTextB(0.0f, 0.0f, cell->height, cell->style, text, &cell->scale, &at, pivot, &cell->colour, cell->font);
+        break;
+    case 3:
+        spr.SetupCaptionTextB(0.0f, 0.0f, cell->height, text, &cell->colour, &at, pivot, cell->font, (int)cell);
+        break;
+    }
+    SFeIconRect out;
+    out.pos = spr.pos;
+    out.size = spr.size;
+    out.colour = spr.colour;
+    CVec2 scaled = xf->scale * out.pos;
+    out.pos = xf->offset + scaled;
+    out.size = out.size * xf->scale;
+    CVec4 tint = out.colour * xf->tint;
+    out.colour = Vec4Min(tint, white);
+    ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
+}
+
+// FUNCTION: 0x001c3a80 (NONMATCHING the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (the driver needs the -inlT56 link switch so WStrCpy stays out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis)
+// Draws a styled cell's text transformed by xf like DrawFeCellTextXformA (0x1C3DB0), after fitting it to the
+// width limit->x (set A: draw callbacks 0x1C2080 / 0x1C2210): the cell's string is copied into buf and cut back (with an
+// ellipsis) until it fits, the cell's height being the glyph width scale. buf may be null: then the cell's own
+// string is used unchanged. The origin is pos + limit * cell pivot.
+void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell)
+{
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    if (*cell->text == 0)
+        return;
+    const unsigned short *text;
+    if (buf) {
+        WStrCpy(buf, cell->text);
+        CFont *font = cell->font;
+        text = buf;
+        if (HudFontTextWidth(font, buf) * cell->height > limit->x) {
+            const unsigned short *ellipsis = (const unsigned short *)L"\x2026";
+            float dots = HudFontTextWidth(font, ellipsis) * cell->height;
+            int n = WStrLen(buf);
+            float w = HudFontTextWidth(font, buf) * cell->height;
+            while (n > 0 && dots + w > limit->x) {
+                n--;
+                buf[n] = 0;
+                font = cell->font;
+                w = HudFontTextWidth(font, buf) * cell->height;
+            }
+            WStrCat(buf, ellipsis);
+        }
+    } else {
+        text = cell->text;
+    }
+    CVec2 off = *limit * cell->pivot;
+    CVec2 at = *pos + off;
+    const CVec2 *pivot = &cell->pivot;
+    CFeSpriteDef spr;
+    switch (cell->style) {
+    case 0:
+        spr.SetupFontText(cell->font, &at, pivot, &cell->colour, text, (PFN_FeSpriteDraw)Draw2DTextA, cell->height);
+        break;
+    case 1:
+    case 2:
+        spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, text, &cell->scale, &at, pivot, &cell->colour, cell->font);
+        break;
+    case 3:
+        spr.SetupCaptionText(0.0f, 0.0f, cell->height, text, &cell->colour, &at, pivot, cell->font, (int)cell);
+        break;
+    }
+    SFeIconRect out;
+    out.pos = spr.pos;
+    out.size = spr.size;
+    out.colour = spr.colour;
+    CVec2 scaled = xf->scale * out.pos;
+    out.pos = xf->offset + scaled;
+    out.size = out.size * xf->scale;
+    CVec4 tint = out.colour * xf->tint;
+    out.colour = Vec4Min(tint, white);
+    ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
+}
+
 // FUNCTION: 0x001c4750 (NONMATCHING 2 instrs: case 3 pushes the pivot address via ECX where the game uses EAX (rest matches); tried: colour pointer local, text local, case-3 local colour, anchor/pivot declaration order)
 // Lays a styled cell's string out (set B: draw callbacks 0x1C51A0 / 0x1C5500) and returns the size it took.
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)

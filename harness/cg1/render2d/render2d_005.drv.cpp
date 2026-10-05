@@ -1,4 +1,5 @@
 // Harness driver for src/cg1/render2d/render2d_005.cpp.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "cg1/fenode.h"
 #include "frontend/fedraw.h"
 #include "frontend/fesprite.h"
@@ -72,6 +73,8 @@ struct CFeStyledCell;
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3DB0
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
+void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3A80
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);   // 0x1C4030
 int InitPoolView2D(int size, int layers, CSpriteView *view);   // 0x1C17F0 (src: render2d_005.cpp)
 
@@ -211,6 +214,8 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     case 41: DrawFeIconAnchored((const CFeImageBox *)data, (const CFeIconXform *)col, out, v2); break;
     case 42: DrawFeCellTextXformA(out, v2, g_sink, (const CFeIconXform *)col, (CFeStyledCell *)data); ALIGN_TAKE(g_alignTaken = (void *)&DrawFeCellTextXformA); break;
     case 43: DrawFeCellTextFit(out, v2, (unsigned short *)text, (const CFeIconXform *)col, (CFeTextCell *)data); ALIGN_TAKE(g_alignTaken = (void *)&DrawFeCellTextFit); break;
+    case 44: DrawFeCellFitB(out, v2, (unsigned short *)text, (const CFeIconXform *)col, (CFeStyledCell *)data); ALIGN_TAKE(g_alignTaken = (void *)&DrawFeCellFitB); break;
+    case 45: DrawFeCellFitA(out, v2, (unsigned short *)text, (const CFeIconXform *)col, (CFeStyledCell *)data); ALIGN_TAKE(g_alignTaken = (void *)&DrawFeCellFitA); break;
     case 28: DrawFeIcon(out, v2, g_sink, (int)col, (CFeIconRow *)data); ALIGN_TAKE(g_alignTaken = (void *)&DrawFeIcon); break;
     }
 }

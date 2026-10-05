@@ -175,6 +175,11 @@ static __declspec(noinline) void TexStripAligned(const CVec2 *pts, const CVec4 *
     Draw2DTexturedStrip(pts, col, origin, count, uvs);
 }
 void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);
+static __declspec(noinline) void ColVertsAligned(const CVec2 *pts, const CVec4 *col, const CVec2 *origin, int count, const CVec2 *uvs)
+{
+    ALIGN_PROVIDER();
+    Draw2DColouredVerts(pts, origin, count, uvs, col);
+}
 static __declspec(noinline) void QuadAligned(const CVec2 *pts, const CVec4 *col, const CVec2 *origin, int count)
 {
     ALIGN_PROVIDER();
@@ -226,6 +231,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 22: g_sink = Step2DPool(count, rec); break;
     case 25: TexStripAligned(g_2dCorners, col, v2, count, g_2dUVs); break;
     case 24: StripAligned(g_2dCorners, col, v2, count); break;
+    case 27: ColVertsAligned(g_2dCorners, col, v2, count, g_2dUVs); break;
     case 26: QuadAligned(g_2dCorners, col, v2, count); break;
     case 23: FlatRectsAligned(g_2dCorners, col, v2, count); break;
     case 11: spr->SetupScaledRect(v2, v2 + 1, v2 + 2, (int)x, (int)y, count); break;

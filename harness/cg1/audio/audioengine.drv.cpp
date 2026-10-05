@@ -320,6 +320,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 52: g_voice2.Func_1CB7E0(); return 0;
     case 53: g_chan.Update(); return 0;
     case 54: InitPoolVoice(&g_poolv, (const SVoiceInitCfg *)out); return 0;   // 0x1CD476 (voice=EAX, cfg=EDI)
+    case 61: g_voice.SetParams((const CSoundParams *)out); return 0;   // 0x1CC3E0 (this=EAX, params=EDI)
     case 18: { char buf[256]; MakeSoundPath("g_crsh04", "sound\\", ".awd", buf, 2); return buf[0]; }
     }
     return 0;
@@ -382,3 +383,5 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
 extern "C" void RwSoundSetParam(void *h, int p, int f, float v) { g_esc = h; g_cs1 = p + f + (int)v; g_fp(); }
 extern "C" int RwSoundGetParam(void *h, int p, int f, int a) { g_esc = h; g_cs1 = p + f + a; g_fp(); return g_cs1; }
 PIN_FUNC(RwSoundSetParam); PIN_FUNC(RwSoundGetParam);
+extern "C" void RwSoundSetVec(void *h, int p, int f, const float *v) { g_esc = h; g_esc = (void *)v; g_cs1 = p + f; g_fp(); }
+PIN_FUNC(RwSoundSetVec);
