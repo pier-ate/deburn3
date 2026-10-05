@@ -10,6 +10,9 @@ struct CNetMsgBlocks : CNetMsgHeader
     bool Receive(int *outA, int *outB);
 };
 
+struct CNetMsgPeers : CNetMsgHeader { SPeerList list; };
+void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session);
+void (*volatile g_peerHandler)(CNetMsgPeers *, int, CNetSession *) = HandlePeerList;
 void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session);
 void HandleBlocks(CNetMsgBlocks *msg, int unused, CNetSession *session);
 void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
@@ -34,4 +37,5 @@ void (*volatile g_snapHandler)(CNetMsgData *, int, CNetSession *) = HandleSnapBl
 extern "C" __declspec(dllexport) void HarnessEntry(CNetMsgBlocks *m, CNetSession *s)
 {
     g_handlers[0](m, 0, s);
+    g_peerHandler((CNetMsgPeers *)m, 0, s);
 }

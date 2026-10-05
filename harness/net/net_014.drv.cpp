@@ -18,6 +18,7 @@ bool LeaveOnlineSession(int unused, CNetSession *session);
 void __cdecl Crt_2425D0(void *p);
 int LobbyEventTextId(int kind);
 int LobbyErrorTextId(int code);
+int LobbyErrorTextIdLow(int code);
 bool IsReliableMsgType(int type);
 
 CNetSession g_netSession;
@@ -116,4 +117,6 @@ void CStateMachine::OnEnter(CState *, int b) { g_sink = b * 3; g_fp(); }
     g_sink += (int)g_netSession.FindSlot(k);
     g_sink += LobbyEventTextId(k);
     g_sink += LobbyErrorTextId(k);
+    g_sink += g_netSession.ErrorTextId(k);
+    g_sink += LobbyErrorTextIdLow(k - 1100);
 }

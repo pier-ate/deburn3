@@ -3,6 +3,14 @@
 // the sending player by id.
 #include "net/netsession_min.h"
 #include "core/conv.h"
+#include "core/defs.h"
+#include "game/raceobj.h"
+#include "app/feloader.h"
+#include "cg1/statemachine.h"
+#include "app/racetask.h"
+#include "frontend/screenmgr.h"
+#include "frontend/menuflow.h"
+#include "frontend/online/onlinefe.h"
 
 // Message with two 8-word blocks (src/net/net_006.cpp).
 struct CNetMsgBlocks : CNetMsgHeader
@@ -140,4 +148,90 @@ void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session)
                 player->pad4f5 = 1;
         }
     }
+}
+
+extern int g_netClock;                  // 0x004A1D84
+
+// Message carrying a peer list (payload at +0x10).
+struct CNetMsgPeers : CNetMsgHeader
+{
+    SPeerList list;             // +0x10
+};
+
+// FUNCTION: 0x000fde90 (NONMATCHING entry compare loads m_30DE4 into XMM0 then m_30D98 into XMM1 (comiss xmm1,xmm0) where mine does comiss xmm0,[mem]; the player stores of ids[] are scheduled in a different order (orig: load/store pairs ascending); the -1 constant is not hoisted into ECX for the fill loop; tried: SPeerList struct local, scalar locals, struct{id,time}+int ids[8] (best: frame and the uninitialised-read slots match), >=/<= orientations, float local for m_30DE4)
+// A peer list arrived (cdecl: msg, unused, session): remember it for every player that is not in
+// it, and if it is newer than the session's own clock drop back to the lobby menu.
+void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session)
+{
+    if (session->m_30DEC && session->m_30DE4 <= session->m_30D98)
+        return;
+    int from = msg->seq;
+    struct { int id; float time; } list;
+    int ids[8];
+    if (msg->flags & NETMSG_PENDING) {
+        list.id = msg->list.id;
+        list.time = msg->list.time;
+        for (int i = 0; i < 8; i++)
+            ids[i] = msg->list.ids[i];
+        msg->flags &= ~NETMSG_PENDING;
+    }
+    if (session->m_30DEC) {
+        for (int i = 0; i < 8; i++) {
+            if (session->m_rankOrder[i] == list.id)
+                return;
+            if (session->m_rankOrder[i] == session->m_30DE8)
+                break;
+        }
+    }
+    if (list.time < session->m_30D98) {
+        if (g_feCurrentScreen)
+            g_feFade.Reset();
+        *((char *)&g_menuFlow + 0x6B1) = 0;
+        g_fe_567822 = false;
+        g_raceMusicId = 0x94414018F8506BD2ui64;
+        g_menuFlow.SetState(0x94413FA737AAA797ui64, 0);
+        if (g_race.mode == 5) {
+            g_race.thing = &g_feLoader;
+            g_race.state = 6;
+        }
+        g_fe_567822 = false;
+    }
+    int n = 0;
+    do {
+        if (ids[n] == -1) {
+            ids[n] = from;
+            break;
+        }
+        n++;
+    } while (n < 8);
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        CNetPlayer *p = g_netSession.m_players[i];
+        if (!p)
+            continue;
+        int j = 0;
+        do {
+            if (ids[j] == p->id)
+                goto next;
+            j++;
+        } while (j < 8);
+        if (!(p->m_bd0 & 1)) {
+            p->m_peers.id = list.id;
+            p->m_peers.time = list.time;
+            for (int k = 0; k < 8; k++)
+                p->m_peers.ids[k] = ids[k];
+            int clock = g_netClock;
+            if ((short)clock == -1)
+                clock = 0;
+            if (p->m_bd0 & 2)
+                p->m_bd0 &= ~2;
+            p->m_bdc = (unsigned short)clock;
+            p->m_bd3 = 0xB;
+            p->m_bd2 = 1;
+            p->m_bd0 |= 1;
+        }
+    next:;
+    }
+    session->m_30DE8 = list.id;
+    session->m_30DE4 = list.time;
+    session->m_30DEC = true;
 }
