@@ -10,6 +10,10 @@
 #include "game/racers.h"
 #include "cg1/unicode.h"
 #include "track/series.h"
+#include "fx/fxtypes.h"
+#include "gamemodes/modec.h"
+#include "audio/sfxplayer.h"
+#include "frontend/fecommon.h"
 
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4 };
 
@@ -207,6 +211,92 @@ void C_vt_003ABF74::BuildList()
         m_shown[m_numShown++] = &m_itemB0;
     if (m_numShown < 9)
         m_shown[m_numShown++] = &m_itemA4;
+}
+
+// The local racer's result block inside g_raceState.racerPool[0] (placeholder: the fields have no names yet).
+#define RACER0_AT(T, off) (*(T *)((char *)&g_raceState.racerPool[0] + (off)))
+
+// FUNCTION: 0x00076fd0 (NONMATCHING structure and callees right; game keeps `menu` in ESI in cases 0/1 (ours EAX/ECX), loads/stores of cases 2/3 scheduled differently and the threshold loops index [esi+eax*4-4] where ours walk a pointer; tried: do-while pointer, for i=2..0, for i=3..1 with i-1, extra dead menu read)
+// DebugMenuAction ("FORCE COMPLETION"): copies the entered results (time, score, takedowns, position,
+// cash) into the local racer's result block, according to the event type, and ends the race.
+void ForceCompletion(int screen)
+{
+    C_vt_003ABF74 *menu = (C_vt_003ABF74 *)screen;
+    switch (((CFeEventDef *)g_seriesTable[g_race.series.stage])->type) {
+    case 0:
+        RACER0_AT(float, 0x110C) = menu->m_item74.m_value;
+        RACER0_AT(int, 0x111C) = menu->m_item2C.m_value;
+        RACER0_AT(int, 0x1138) = menu->m_item5C.m_value;
+        g_raceState.racerPool[0].Retire(1);
+        *(short *)&g_block73B8A0 = (short)menu->m_item14.m_value;
+        break;
+    case 1:
+        RACER0_AT(float, 0x110C) = menu->m_item74.m_value;
+        RACER0_AT(int, 0x111C) = menu->m_item2C.m_value;
+        RACER0_AT(int, 0x1138) = menu->m_item5C.m_value;
+        if (menu->m_item14.m_value == 1)
+            g_raceState.racerPool[0].Retire(5);
+        else
+            g_raceState.racerPool[0].Retire(2);
+        break;
+    case 2: {
+        RACER0_AT(int, 0x111C) = menu->m_item2C.m_value;
+        RACER0_AT(int, 0x1138) = menu->m_item5C.m_value;
+        int *thresholds = RACER0_AT(int *, 0x1150);
+        int rank = RACER0_AT(int, 0x1144);
+        RACER0_AT(int, 0x1138) = menu->m_item5C.m_value;
+        if (thresholds) {
+            int i = 3;
+            do {
+                int need = thresholds[i - 1];
+                i--;
+                if (menu->m_item5C.m_value >= need && (i > rank || rank == 4)) {
+                    rank = i;
+                    RACER0_AT(int, 0x1144) = rank;
+                    break;
+                }
+            } while (i != 0);
+        }
+        g_raceState.racerPool[0].Retire(rank == 4 ? 4 : 5);
+        break;
+    }
+    case 3: {
+        RACER0_AT(int, 0x111C) = menu->m_item2C.m_value;
+        float time = menu->m_item74.m_value;
+        float *thresholds = RACER0_AT(float *, 0x114C);
+        RACER0_AT(float, 0x110C) = time;
+        RACER0_AT(float, 0x10DC) = menu->m_item74.m_value;
+        if (thresholds) {
+            int rank = RACER0_AT(int, 0x1140);
+            int i = 3;
+            do {
+                float t = thresholds[i - 1];
+                i--;
+                if (t >= time && (i > rank || rank == 4)) {
+                    RACER0_AT(int, 0x1140) = i;
+                    break;
+                }
+            } while (i != 0);
+        }
+        g_raceState.racerPool[0].Retire(1);
+        break;
+    }
+    case 6:
+        g_breakerState.m_override = menu->m_item44.m_value;
+        g_raceState.racerPool[0].Retire(6);
+        break;
+    }
+    g_fe_557A68 = 3;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = g_fe_557838;
+    g_feScreenPhase = 3;
+    if (!g_sfx.m_started) {
+        g_sfx.m_started = true;
+        if (g_sfx.m_enabled)
+            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+        else
+            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+    }
 }
 
 // FUNCTION: 0x000771d0

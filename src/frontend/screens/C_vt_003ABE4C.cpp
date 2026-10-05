@@ -79,3 +79,64 @@ void C_vt_003ABE4C::Func_709E0()
         g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
     }
 }
+
+void Screen_EnterState707E0(int state);
+
+// FUNCTION: 0x000707e0 (NONMATCHING cases 8/6/1 (shared tail) load g_textBank string into EDX/EAX/ECX in the game, here EDX,EAX,ECX order differs (edx<-textBank, eax<-+0xc, ecx<-str); everything else matches; tried: cached strings local, case order c2 first/mid/last, shared 6/1 case with ternary, goto common label with text local)
+// Enters sub-state `state` of the load-confirm screen: tears down the message box, help line and the
+// widget at +0xD80, then rebuilds them for that state. The state is passed in ESI by both callers.
+void Screen_EnterState707E0(int state)
+{
+    if (g_widgetMgr.m_w68F0.m_active)
+        g_widgetMgr.m_w68F0.Release();
+    if (g_widgetMgr.m_w0D08.m_active)
+        g_widgetMgr.m_w0D08.Release();
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.list.count = 1;
+    g_fe_46889C.text = kFeBlankText;
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    switch (state) {
+    case 0:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8BF], 0, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        break;
+    case 5:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8BF], 0, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        if (g_widgetMgr.m_w0D08.m_active)
+            g_widgetMgr.m_w0D08.Release();
+        g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
+        break;
+    case 7:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x8C2], 0, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+        break;
+    case 8:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x8C3], 0, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+        break;
+    case 6:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+        break;
+    case 1:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BD], 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+        break;
+    case 2:
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+        break;
+    }
+}

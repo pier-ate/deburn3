@@ -666,7 +666,7 @@ class C_vt_003ABF44 : public CScreen
 public:
     void Slot0();
     void Slot1();
-    void Show();                        // 0x80290 (this on the stack, ret 4)
+    bool Show();                        // 0x80290 (this on the stack, ret 4)
     void Func_806D0();                  // 0x806D0 (this on the stack, ret 4; p16_fe, placeholder name): re-opens the +0xD80 prompt for the cursor item at +8
 public:
     int  m_selection;                   // +0x04, cleared by state C_vt_003AC1D0's init

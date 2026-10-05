@@ -18,15 +18,27 @@ static volatile int g_actSink[32];
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-extern "C" char g_raceStateStorage[0x100];
-char g_raceStateStorage[0x100];
+extern "C" char g_raceStateStorage[0x1400];
+char g_raceStateStorage[0x1400];
 #pragma comment(linker, "/alternatename:?g_raceState@@3UCRaceState@@A=_g_raceStateStorage")
 
 unsigned short *g_feTextHeap;
 CFeHeapLayer   *g_feHeapLayers;
 void *volatile g_actEscape[] = { &g_feHeapLayers, &g_feTextHeap };
 
-void ForceCompletion(int screen) { g_actSink[0] = screen; }
+// 0x18E050 Retire: this=EAX, reason on the stack, ret 4.
+void CRacer::Retire(int reason)
+{
+    CONV_STACK(reason);
+    g_actSink[0] = (int)this;
+    g_actClob();
+    g_actSink[1] = reason;
+}
+#include "fx/fxtypes.h"
+#include "gamemodes/modec.h"
+CBreakerState g_breakerState;
+SBlock200     g_block73B8A0;
+void *volatile g_actEscape2[] = { &g_breakerState, &g_block73B8A0 };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
 struct CActPinned { void Touch(); };

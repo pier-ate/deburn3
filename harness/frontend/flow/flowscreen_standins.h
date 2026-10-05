@@ -33,11 +33,12 @@ bool C_vt_003ABEB4::Show()
 
 #ifdef FLOWSCR_80290
 // 0x80290 C_vt_003ABF44::Show: this on the stack, ret 4.
-void C_vt_003ABF44::Show()
+bool C_vt_003ABF44::Show()
 {
     CONV_STACK_THIS();
     g_fsClob();
     g_fsSink[3] = m_selection;
+    return true;
 }
 #endif
 

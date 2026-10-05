@@ -66,6 +66,15 @@ void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int
     g_ssSink[11] = p + q;
     g_ssSink[12] = p - q;
 }
+// 0xC9F10 SetHelpOne: this on the stack, text=EAX, b=CL, width=XMM0, ret 4.
+void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, int b, float width)
+{
+    CONV_STACK_THIS();
+    g_ssSink[25] = (int)text;
+    g_ssSink[26] = (char)b;
+    g_ssF[5] = width;
+    g_ssClob();
+}
 void StartLoad() { g_ssSink[21]++; g_ssClob2(); }
 
 void C_vt_003ABE4C::Slot0() {}
@@ -81,4 +90,12 @@ extern "C" __declspec(dllexport) void HarnessEntry2()
 {
     ALIGN_PROVIDER();
     g_screen.Func_709E0();          // 0x6FD8B: this=EAX
+}
+
+void Screen_EnterState707E0(int state);
+volatile int g_stateArg;
+extern "C" __declspec(dllexport) void HarnessEntry3()
+{
+    ALIGN_PROVIDER();
+    Screen_EnterState707E0(g_stateArg);       // 0x70182: esi = state
 }
