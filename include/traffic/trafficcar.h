@@ -176,6 +176,7 @@ struct __declspec(align(16)) CTrafficDriver
     void StartHorn(int i);
     void Remove();                      // 0x1A75A0 (this=ECX; recursive through m_trailer)
     void ReleaseRoute();                // 0x1A8C30 (this=ESI)
+    bool Setup(int type, int a2);       // 0x1A7210 (traffic_003; this=ECX, ret 8): initialises a freshly popped driver for a vehicle type
 };
 extern CTrafficDriver g_trafficDrivers[];             // 0x00625FB0 (0x180 bytes each, by m_index)
 

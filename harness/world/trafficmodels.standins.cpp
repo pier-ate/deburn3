@@ -12,7 +12,8 @@ static volatile int g_cnt;
 static volatile int g_sh1, g_sh2, g_s3;
 CRoadNode g_roadNodes[64];
 
-// 0x1A2B20: this and thirteen arguments, all on the stack (ret 0x38).
+// 0x1A2B20: this and thirteen arguments, all on the stack (ret 0x38). The real body is in src/world/trafficmodels.cpp
+// under #if 0 (p293_worl: enabling it changes ReleaseCar's convention); this stand-in stays until it matches.
 CTrafficDriver *CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,
                                 float nodeValue, float timeValue, unsigned char a0, unsigned char a1, unsigned char a2)
 {

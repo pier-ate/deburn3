@@ -71,11 +71,13 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     g_trafficWorld.ResetAll();   // 0x1A9CF9: this=ESI
     g_trafficWorld.Init();       // 0x1A1A1A: mov eax,esi
     StepSectionLoad((CLoadWorld *)&g_trafficWorld, 0.0f);   // 0x1A1B43: push 0; push esi
+    g_sink += (int)g_trafficWorld.SpawnOnLink(side, idx, side + 1, side + 2, idx + 3, side + 4, g_findLink, (float)idx, g_findDist, g_findPos,
+                                              (unsigned char)side, (unsigned char)idx, (unsigned char)(side + 5));
     c->UpdateFrame();
     c->Reset();
     g_sink += g_trafficWorld.RandomLane();
-    g_trafficWorld.PopPending();
-    g_trafficWorld.AdvanceRouteCursor();
+    g_sink += (int)g_trafficWorld.PopPending();
+    g_sink += (int)g_trafficWorld.AdvanceRouteCursor();
     g_sink += g_trafficWorld.TestEdgeBit(side, idx);
     g_trafficWorld.QueuePending(d);
     g_trafficWorld.QueueRemoved(d);

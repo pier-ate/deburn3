@@ -4585,3 +4585,4 @@ address,name,kind,convention,confidence,source,notes
 0x00146FA0,CAmbientSlot::UpdateSlot,function,edi_this_ret4,low,p290_audi,per-slot update called from Func_145F60 with m_d8[0]
 0x00147800,AssignAmbientSlot,function,eax_ecx_edx_esi,low,p290_audi,gives a near traffic car a free ambient slot (driver=EAX carId=ECX racer=EDX slot=ESI)
 0x0040FC28,g_skidCurves,data,,medium,p290_audi,12 floats (speed/volume/pitch ranges A then B) in g_soundMgr+0x4918
+0x001A7210,CTrafficDriver::Setup,func,this=ecx ret 8,likely,p293_worl,initialises a freshly popped traffic driver for a vehicle type (called by SpawnOnLink for the main car and each trailer)

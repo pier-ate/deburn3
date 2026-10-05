@@ -362,7 +362,7 @@ unsigned char CTrafficWorld::RandomLane()
 }
 
 // FUNCTION: 0x001a38f0 (NONMATCHING null case should be an in-line ret before the pushes (jne/ret); mine jumps to the shared epilogue; tried: early return, if-body, else-return)
-void CTrafficWorld::PopPending()
+CTrafficDriver *CTrafficWorld::PopPending()
 {
     CTrafficDriver *d = m_pendingHead;
     if (d != 0) {
@@ -374,18 +374,20 @@ void CTrafficWorld::PopPending()
         if (m_pendingHead == 0)
             m_pendingTail = 0;
     }
+    return d;
 }
 
 // FUNCTION: 0x001a3a10 (NONMATCHING same early ret layout as PopPending; Reset call is a stand-in)
-void CTrafficWorld::AdvanceRouteCursor()
+CTrafficCar *CTrafficWorld::AdvanceRouteCursor()
 {
-    if (m_routeCursor != 0) {
-        m_routeCursor = GetTrafficCar(m_routeCursor->behind);
-        CTrafficCar *c = m_routeCursor;      // placeholder: the call returns the cursor's old route
+    CTrafficCar *c = m_routeCursor;
+    if (c != 0) {
+        m_routeCursor = GetTrafficCar(c->behind);
         c->Reset();
         SetSlotBit(m_freeRoutes, c->m_49);
         c->m_flags |= CARFLAG_FREE;
     }
+    return c;
 }
 
 // FUNCTION: 0x001a4150 (NONMATCHING bit test: original loads the byte first into AL and tests with TEST AL,DL / SETNE; mine folds the load into AND DL,[mem] + NEG/SBB; tried: 8 shapes of char/int mask)
@@ -675,6 +677,167 @@ void CTrafficWorld::SetLaneByKey(int keyA, int keyB, int slot)
         }
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// p293_world: SpawnOnLink (0x1A2B20)
+#include "game/gameobj.h"
+#include "hud/racestate.h"
+#include "vehicle/entitytable.h"
+
+#if 0   // p293_worl NONMATCHING attempt: enabling it regresses ReleaseCar 0x1A3970 (see annotation)
+#pragma inline_depth(0)             // the game calls CMatrix::operator=, CVec4::operator*(float) and operator+= out of line here
+// FUNCTION: 0x001a2b20 (NONMATCHING structure/branches/callee order identical but `this` is homed in EDI and route in ESI (game: this reloaded from [ebp+8], route EDI, cur/t ESI), which also makes ReleaseCar 0x1A3970 take this=EDI/car=ESI instead of this=ESI/car=EAX and regresses it; kept under #if 0 so ReleaseCar keeps matching, the harness uses a stand-in; tried: BindLaneBody forceinline helper (not inlined under inline_depth(0)), open-coded loops, operand order of the pending checks, CONV_STACK_THIS/CONV_STACK pins (no change), this copy local (folded), volatile seed pointer (worse))
+CTrafficDriver *CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,
+                                           float nodeValue, float timeValue, unsigned char a0, unsigned char a1, unsigned char a2)
+{
+    CTrafficWorld *w = this;
+    if (((unsigned char *)w)[0x363BE] == 0 && type != 0 && w->m_pendingHead != 0 && w->m_pendingHead->m_108 != 0) {
+        if (type == 7) {
+            if (w->m_numPending + 3 > w->m_363AB)
+                return 0;
+        } else if (w->m_numPending + 2 > w->m_363AB) {
+            return 0;
+        }
+        CTrafficDriver *d = w->PopPending();
+        CTrafficCar *route = w->AdvanceRouteCursor();
+        if (route == 0) {
+            if (d != 0) {
+                w->ReleaseCar(d, false);
+                return 0;
+            }
+            return 0;
+        }
+        if (d != 0) {
+            int i = 0;
+            if (*((signed char *)w + 0x34450) > 0) {
+                const int *keys = (const int *)((char *)w + 0x34390);
+                do {
+                    if (key0 == keys[0] && key1 == keys[1]) {
+                        d->m_body = *(CTrafficBody **)((char *)w + 0x343F0 + i * 4);
+                        d->m_176 = (unsigned char)i;
+                        break;
+                    }
+                    i++;
+                    keys += 2;
+                } while (i < *((signed char *)w + 0x34450));
+            }
+            if (!d->Setup(type, a2)) {
+                w->ReleaseCar(d, false);
+                w->FreeRoute(route);
+                return 0;
+            }
+            unsigned r = ((CRandomGen *)&w->m_seedA)->Next();
+            route->m_00 = nodeValue;
+            if (!((CTrafficRoute *)route)->Place(1, path, pathParam, (float)(int)(r % 1000 - 500) * 0.0001f + 0.5f)) {
+                w->ReleaseCar(d, false);
+                w->FreeRoute(route);
+                return 0;
+            }
+            d->m_route = (CTrafficRoute *)route;
+            d->m_speed = route->m_2C;
+            route->m_4A = d->m_index;
+            route->m_4D = (unsigned char)type;
+            route->m_24 = timeValue;
+            if (d->m_body != 0) {
+                route->m_08 = d->m_body->boxMin.z;
+                route->m_0C = d->m_body->boxMax.z;
+            }
+            d->m_128 = (float)(unsigned char)((CRandomGen *)&w->m_seedA)->Next();
+            d->m_17a |= 1;
+            ((CTrafficCar *)d->m_route)->UpdateFrame();
+            d->m_matrix = ((CTrafficFrame *)((char *)w + 0x2F430))[((CTrafficCar *)d->m_route)->m_49].m;
+            d->m_matrix.row[3] += d->m_matrix.row[1] * d->m_120;
+            if (!(d->m_174 & 4) || type == 8)
+                ((CEntityTable *)&g_carMgr)->AddCrashedCar((CCrashCar *)d);
+            d->m_171 = 0;
+            d->m_c9 = a0;
+            if (type == 7 || type == 8 || type == 9) {
+                CTrafficDriver *cur = d;
+                int n = (type == 7) + 1;
+                for (int k = 0; k < n; k++) {
+                    CTrafficDriver *t = w->PopPending();
+                    if (t == 0) {
+                        w->ReleaseCar(d, false);
+                        w->FreeRoute(route);
+                        return 0;
+                    }
+                    t->m_body = cur->m_body;
+                    t->m_176 = cur->m_176;
+                    if (!t->Setup(type, a2)) {
+                        w->ReleaseCar(d, false);
+                        w->ReleaseCar(t, false);
+                        w->FreeRoute(route);
+                        return 0;
+                    }
+                    cur->m_trailer = t;
+                    t->m_10c = (int)cur;
+                    t->m_speed = cur->m_speed;
+                    t->m_c9 = a0;
+                    if (t->m_body != 0)
+                        route->m_0C = t->m_body->boxMax.z + cur->m_134 + t->m_138;
+                    t->m_128 = (float)(unsigned char)((CRandomGen *)&w->m_seedA)->Next();
+                    t->m_17a |= 1;
+                    t->m_matrix = cur->m_matrix;
+                    if (type == 8 || type == 9)
+                        t->m_138 = t->m_134;
+                    if (type == 8)
+                        ((CEntityTable *)&g_carMgr)->AddCrashedCar((CCrashCar *)t);
+                    cur = t;
+                }
+            }
+            if (mask == 0)
+                return d;
+            CTrafficDriver *t = w->PopPending();
+            if (t == 0) {
+                w->ReleaseCar(d, true);
+                w->FreeRoute(route);
+                return 0;
+            }
+            int j = 0;
+            if (*((signed char *)w + 0x34450) > 0) {
+                const int *keys = (const int *)((char *)w + 0x34390);
+                do {
+                    if (e2 == keys[0] && e3 == keys[1]) {
+                        t->m_body = *(CTrafficBody **)((char *)w + 0x343F0 + j * 4);
+                        t->m_176 = (unsigned char)j;
+                        break;
+                    }
+                    j++;
+                    keys += 2;
+                } while (j < *((signed char *)w + 0x34450));
+            }
+            if (!t->Setup(mask, a2)) {
+                w->ReleaseCar(t, false);
+                w->ReleaseCar(d, true);
+                w->FreeRoute(route);
+                return 0;
+            }
+            d->m_trailer = t;
+            t->m_10c = (int)d;
+            t->m_speed = d->m_speed;
+            if (t->m_body != 0)
+                route->m_0C = t->m_body->boxMax.z + t->m_138 + d->m_134;
+            CRandom *rng = (CRandom *)&w->m_seedA;
+            rng->Int();
+            t->m_128 = (float)(rng->a & 0xFF);
+            t->m_17a |= 1;
+            t->m_matrix.row[0].v = d->m_matrix.row[0].v;
+            t->m_matrix.row[1].v = d->m_matrix.row[1].v;
+            t->m_matrix.row[2].v = d->m_matrix.row[2].v;
+            t->m_matrix.row[3].v = d->m_matrix.row[3].v;
+            ((CEntityTable *)&g_carMgr)->AddCrashedCar((CCrashCar *)t);
+            t->m_171 = w->RandomLane();
+            t->m_c9 = a1;
+            return d;
+        }
+        w->FreeRoute(route);
+        return 0;
+    }
+    return 0;
+}
+#pragma inline_depth()
+#endif
+
 
 // FUNCTION: 0x001a5f40
 unsigned __int64 CRoadNode::GetTypeInfo()
