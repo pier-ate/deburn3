@@ -9,6 +9,8 @@
 #include "common/xmmparam.h"
 #include "cg1/twod.h"
 #include "hud/barwidget.h"
+#include "audio/sfxplayer.h"
+#include "core/textbank.h"
 
 static void (*volatile g_fp)();
 static volatile int g_sink;
@@ -33,19 +35,53 @@ void CFeTexDict::Free(void *mem, int layer)
     FreeInline(mem, layer);
 }
 
-// 0x54700 CStrikeWidget::Refresh (this=EDI; not decompiled).
-void CStrikeWidget::Refresh()
+// 0x53BE0 / 0x53C90 CHudPlayer::AnchorPos / PivotPos (the real, matching bodies; hidden result in EAX, this on the stack).
+CVec2 g_hudAnchors[9];
+CVec2 CHudPlayer::AnchorPos(int anchor)
 {
-    g_fp();
-    CStrikeProgress *p = m_progress;
-    g_fp();
-    p->m_506 = true;
-    p->m_5bf = false;
-    p->car->m_18fa = true;
-    p->m_506 = false;
-    p->car->m_18fa = false;
-    m_timer = 1.0f;
+    if (anchor == 8)
+        return CVec2(0.0f, 0.0f);
+    CVec2 size = rectMax - rectMin;
+    CVec2 offset = g_hudAnchors[anchor] * size;
+    return rectMin + offset;
 }
+CVec2 CHudPlayer::PivotPos(const CVec2 &pivot)
+{
+    CVec2 size = rectMax - rectMin;
+    CVec2 offset = pivot * size;
+    return rectMin + offset;
+}
+// 0x584F0 SetBarSlot (idx=ECX, value=EDX, w on the stack, ret 4).
+void __fastcall SetBarSlot(int idx, int value, CBarWidget *w)
+{
+    CONV_STACK(w);
+    g_sink = idx;
+    g_sink = value;
+    g_sink = (int)w;
+    g_fp();
+}
+// 0x55C90 (mode=EAX, nine stack arguments, ret 0x24; an `and esp,-16` frame).
+void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CHudSprite *root,
+                               const unsigned short *text, int slot, int extra, bool flagB, int zero, bool flagA)
+{
+    CONV_STACK(icon); CONV_STACK(pos); CONV_STACK(root); CONV_STACK(text); CONV_STACK(slot);
+    CONV_STACK(extra); CONV_STACK(flagB); CONV_STACK(zero); CONV_STACK(flagA);
+    ALIGN_NEED();
+    g_sink = mode;
+    g_sink = (int)icon + (int)pos + (int)root + (int)text + slot + extra + flagB + zero + flagA;
+    g_fp();
+}
+// 0x1407B0 CSfxPlayer::PlayAward (this=EAX, three stack arguments, ret 0xC).
+CSfxPlayer g_sfx;
+CTextBank *g_textBank;
+void CSfxPlayer::PlayAward(int kind, int award, int extra)
+{
+    CONV_STACK(kind); CONV_STACK(award); CONV_STACK(extra);
+    g_sink = (int)this;
+    g_sink = kind + award + extra;
+    g_fp();
+}
+void *volatile harness_escape_strike3[] = { &g_sfx, &g_textBank, g_hudAnchors };
 
 // CHudWidget's own slots (0x4E1B0, 0x4E2F0), only for the base vtable.
 void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink = a + b; }
@@ -188,7 +224,6 @@ void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *ori
 void StrikeScoreDraw(CHudSprite *spr, void *ctx) { g_sink = (int)spr * 3 + (int)ctx; }
 
 // 0x55150 / 0x54D90: the marker's draw callbacks (cdecl).
-void StrikePipDrawFar(CHudSprite *spr, void *ctx) { g_sink = (int)spr + (int)ctx + 2; }
 
 static __declspec(noinline) void XmmBusy8()
 {
@@ -262,6 +297,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
     CallPrepare(i, i + 4, i + 5, i + 6);
     CallPip(i, i + 1, i > 2);
     CallScore(i);
+    g_strike.Refresh();
     g_strike.Update(dt);                // 0x54B20 is only reached through the vtable
     g_strike.SetFade(dt, true, 0, 0);
     g_strike.Slot2(true, i, 0);
@@ -275,3 +311,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
     g_sink = (int)&StrikeIconBurstOut;  // 0x568A0: address-taken (stage callback)
     g_sink = (int)&StrikeIconFadeOut;   // 0x56CF0: address-taken (stage callback)
 }
+
+// 0x2DDF0 CTexDict::Find: the real (matching) body; the HUD texture dictionary.
+#include "../../src/track/track_006.cpp"
+CTexDict *g_hudTextures;
+void *volatile harness_escape_strike2[] = { &g_hudTextures };
+extern "C" int __cdecl _stricmp(const char *a, const char *b) { g_sink = (int)a + (int)b; g_fp(); return g_sink; }

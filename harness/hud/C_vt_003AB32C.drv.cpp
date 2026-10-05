@@ -21,6 +21,9 @@ bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
+CVec2          g_2dCorners[508], g_2dUVs[508];
+void *volatile harness_escape_pop[] = { &g_hudFont, g_2dCorners, g_2dUVs };
+
 CHudWidget3AB32C g_widget;
 CHudWidget *g_widgets[1] = { &g_widget };
 float g_dt;
@@ -40,8 +43,16 @@ static __declspec(noinline) void CallSetBar(CHudSprite *spr, float a, float b, f
     spr->SetPopupBar(&ext, &scale, &origin, ctx);
 }
 
+static __declspec(noinline) void CallLayout(const UTF16 *text, const CHudSprite *spr, float a, float b)
+{
+    CVec2 scale(a, b);
+    CVec2 offset(b, a);
+    g_idx = LayoutSlantedText(&scale, &offset, text, spr);      // 0x4E7E0, from the aligned 0x4E450
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
+    CallLayout(g_buf, &g_sprite, g_dt, g_dt + 1.0f);
     switch (i) {
     case 0: CallSetBar(&g_sprite, g_dt, g_dt + 1.0f, g_dt * 2.0f, g_ctx); break;    // 0x4EEC2
     case 2: g_widget.Init(0, 8, 2); break;                                          // 0x53345

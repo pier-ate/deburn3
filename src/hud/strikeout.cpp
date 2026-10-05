@@ -11,6 +11,10 @@
 #include "core/maths.h"
 #include "hud/barwidget.h"
 #include "cg1/fenode.h"
+#include "hud/hudwidget.h"
+#include "track/texdict.h"
+#include "audio/sfxplayer.h"
+#include "core/textbank.h"
 
 // TU-local constants (the 9 TU-local .CRT$XCU initialisers 0x267540+, after the H1-H5 blocks); the names carry the
 // last digits of the .bss address 0x54fbXX.
@@ -77,12 +81,181 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
     }
 }
 
+// FUNCTION: 0x00054d90 (NONMATCHING all instructions and constants match in order; remaining diff is scheduling: the game evaluates `lea eax,corners` before `lea ecx,colour` (ours the reverse, as in 0x55150), loads sideA before the *2.0 chain (ours size.x first: reassociated), and stores t after the uv zeros; tried: float loop counter, component uv/corner stores, (1.5/k)*time, ka/kb locals, u/w/col declaration orders)
+// Draw callback of a marker with count == 0 (ctx = the sprite's +0x20 block): a ghost trail of seven fading
+// copies, the marker itself, a shrink-back and, once finished, the "HUD_Strikeout" icon.
+void StrikePipDrawFar(CHudSprite *spr, void *vctx)
+{
+    static float sideA = StaticInit(-3.125f);
+    static float sideB = StaticInit(6.25f);
+    CStrikePipCtx *ctx = (CStrikePipCtx *)vctx;
+    Set2DTexture(ctx->tex);
+    CVec2 uv[2];
+    uv[1].x = 1.0f;
+    uv[1].y = 1.0f;
+    float t = (1.5f / kStrike_8c) * ctx->time;
+    CVec2 corners[2];
+    corners[0].x = 0.0f;
+    corners[0].y = 0.0f;
+    corners[1] = spr->size;
+    uv[0].x = 0.0f;
+    uv[0].y = 0.0f;
+    CVec4 col;
+    if (t < 0.8f) {
+        col = spr->colour;
+        float u = 0.5f - t;
+        float w = spr->colour.w * 0.6f;
+        CVec2 origin;
+        origin.y = spr->pos.y;
+        for (int i = 0; i < 7.0f; i++) {
+            if (u <= 0.5f && u > 0.0f) {
+                col.w = w;
+                origin.x = sideA * 2.0f * u * spr->size.x + spr->pos.x;
+                Draw2DRects(corners, (const C2DColour *)&col, &origin, 1, uv);
+                origin.x = sideB * 2.0f * u * spr->size.x + spr->pos.x;
+                Draw2DRects(corners, (const C2DColour *)&col, &origin, 1, uv);
+            }
+            u = u + 0.05f;
+            w = w * 0.8f;
+        }
+    }
+    if (t >= 0.5f) {
+        col = spr->colour;
+        Draw2DRects(corners, (const C2DColour *)&col, &spr->pos, 1, uv);
+        if (t < 1.0f) {
+            float k = 0.8f - (t - 0.5f) * 1.6f;
+            float m = 3.0f - k * k * 2.0f;
+            col.w = col.w * k;
+            float q = (1.0f - m) * 0.5f;
+            float p = (m + 1.0f) * 0.5f;
+            corners[0] = CVec2(spr->size.x * q, spr->size.y * q);
+            corners[1] = CVec2(spr->size.x * p, spr->size.y * p);
+            Draw2DRects(corners, (const C2DColour *)&col, &spr->pos, 1, uv);
+        }
+    }
+    if (ctx->flag && t >= 0.95f) {
+        Set2DTexture(g_hudTextures->Find("HUD_Strikeout"));
+        col = spr->colour;
+        Draw2DRects(corners, (const C2DColour *)&col, &spr->pos, 1, uv);
+    }
+}
+
 // FUNCTION: 0x00056550
 bool StrikeIconRunning(CStrikeIcon *icon)
 {
     if (icon->duration <= icon->time)
         return false;
     return true;
+}
+
+// The progress record's first two fields as the widget reads them (the CRaceProgress is not fully typed).
+static inline float ProgressTimer(CStrikeProgress *p) { return *(float *)((char *)p + 0xC); }
+static inline int   ProgressBusy(CStrikeProgress *p)  { return *(int *)((char *)p + 0x8); }
+static inline int   ProgressExtra(CStrikeProgress *p) { return *(int *)((char *)p + 0x260); }
+
+// FUNCTION: 0x00054700 ?Refresh@CStrikeWidget@@QAEXXZ (NONMATCHING control flow, switch table and call set-up follow the game, but the frame differs: the game has `and esp,-8`, this=EDI, hp=EBX (lea ebx,[eax+esi]) and the award row spilled to [esp+0x10]; ours has this=EDI but hp spilled and the row in EBX, no `and esp`; Update 0x54B20 still MATCHes; tried: hp named local (this=EBX, hp=EDI), m_owner->players[m_player] expressions (current), hp named only in the anchored branch)
+// Called every update: when a new award is posted (the score combo's row), picks the icon animation for its kind
+// and places it (above the player's anchor, or at the pivot in split screen), then clears the posted award.
+void CStrikeWidget::Refresh()
+{
+    int extra = 0;
+    bool replay = g_race.IsShowingReplay();
+    bool flagA = false;
+    CStrikeProgress *pr = m_progress;
+    if (0.01f > ProgressTimer(pr))
+        return;
+    if (ProgressBusy(pr) != 0)
+        return;
+    if (!(m_owner->players[m_player].fade == -1.0f))
+        return;
+    const SAwardRow *row = FindAward();
+    if (!row)
+        return;
+    bool flagB;
+    CVec2 pos;
+    if (*((char *)m_owner + 0xE0) && !replay && (m_owner->players[m_player].state == 2 || m_owner->players[m_player].state == 3)) {
+        unsigned char kind = row->kind;
+        if (kind != 4 && kind != 3 && kind != 10 && kind != 11 && kind != 12)
+            return;
+        flagB = false;
+        if (kind == 4 || kind == 3) {
+            CVec2 a = m_owner->players[m_player].AnchorPos(1);
+            pos.x = a.x + 64.0f;
+            pos.y = a.y - 4.0f;
+        } else {
+            CVec2 a = m_owner->players[m_player].AnchorPos(1);
+            pos.x = a.x + 48.0f;
+            pos.y = a.y - 4.0f;
+            flagA = true;
+        }
+    } else {
+        if (m_icon.tex0) {
+            if (!replay) {
+                if (!m_icon.IsDone())
+                    return;
+            }
+            m_icon.Free();
+        }
+        flagB = true;
+        if (m_owner->layoutMode == 2) {
+            CVec2 pivot(0.5f, 0.23f);
+            pos = m_owner->players[m_player].PivotPos(pivot);
+        } else if (row->kind == 3) {
+            CVec2 a = m_owner->players[m_player].AnchorPos(1);
+            pos.x = a.x + 64.0f;
+            pos.y = a.y - 4.0f;
+            flagB = false;
+        } else {
+            CVec2 pivot(0.5f, 0.15f);
+            pos = m_owner->players[m_player].PivotPos(pivot);
+        }
+    }
+    int arg = *(unsigned short *)&row->m_02;
+    int mode;
+    switch (row->kind) {
+    case 4:  mode = 6; break;
+    case 3:  mode = 7; break;
+    case 9:  mode = 1; break;
+    case 12: mode = 3; break;
+    case 11: mode = 4; break;
+    case 10: mode = 5; break;
+    case 15: mode = 9; break;
+    case 16: mode = 10; break;
+    case 17: mode = 11; break;
+    case 18: mode = 12; break;
+    case 19: mode = 13; break;
+    case 20: mode = 8; break;
+    case 21: mode = 14; break;
+    case 22: mode = 15; break;
+    case 23: mode = 16; break;
+    case 13:
+        extra = ProgressExtra(m_progress);
+        mode = 2;
+        if (row->award == 0x75) {
+            arg += extra;
+            extra++;
+        }
+        break;
+    default:
+        mode = 0;
+        break;
+    }
+    int slot = m_progress->Combo()->m_awardValue;
+    if (m_arg && slot) {
+        SetBarSlot(slot, 1, (CBarWidget *)m_arg);
+        SetBarSlot(0, 1, (CBarWidget *)m_arg);
+    } else
+        slot = 0;
+    CHudSprite *root = m_root;
+    pos.x = pos.x / root->size.x;
+    pos.y = pos.y / root->size.y;
+    StrikeIconStart(mode, &m_icon, &pos, root, g_textBank->strings[arg], slot, extra, flagB, 0, flagA);
+    g_sfx.PlayAward(row->kind, row->award, extra);
+    CScoreCombo *cb = m_progress->Combo();
+    cb->m_award = 0;
+    cb->m_awardValue = 0;
+    cb->m_awardTime = 0.0f;
+    cb->m_showAward = false;
 }
 
 // FUNCTION: 0x00054b20 ?Update@CStrikeWidget@@UAEXM@Z

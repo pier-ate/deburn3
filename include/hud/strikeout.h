@@ -73,6 +73,7 @@ struct CStrikePipCtx
     struct CTexture *tex;               // +0x00 (C2DTexture)
     float        time;                  // +0x04
     int          count;                 // +0x08
+    bool         flag;                  // +0x0C (StrikePipDrawFar: draw the finishing icon)
 };
 struct CStrikePip
 {
@@ -128,6 +129,11 @@ bool StrikeIconRunning(CStrikeIcon *icon);              // 0x00056550 (stage cal
 bool StrikeIconHold(CStrikeIcon *icon);                  // 0x00056570 (stage callback, cdecl)
 bool StrikeIconSlideIn(CStrikeIcon *icon);              // 0x00056B30 (stage callback, cdecl)
 bool StrikeIconFadeOut(CStrikeIcon *icon);              // 0x00056CF0 (stage callback, cdecl)
+
+// 0x00055C90 (mode=EAX, nine stack arguments, ret 0x24; not decompiled): starts the award icon `icon` of animation
+// `mode` (0..16) at the normalised position *pos in `root`, with the award's text, bar slot and the two flags.
+void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CHudSprite *root,
+                               const unsigned short *text, int slot, int extra, bool flagB, int zero, bool flagA);
 
 class CStrikeWidget : public CHudWidget
 {

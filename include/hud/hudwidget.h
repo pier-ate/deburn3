@@ -154,10 +154,13 @@ struct CHud
     char       pad150[0x170 - 0x150];
     int        layoutMode;      // 0x170 number of player views (2 = split screen: widgets scale to 0.75)
     int        m_174;           // 0x174 the game mode's HUD layout (CTaskMode::HudLayout)
+    int        m_178;           // 0x178 set-up stage (0x17 once CHud::Setup has run)
 
     void Update(float dt);      // 0x000535E0 (this=EBX, ret 4): updates each view (0x53970)
     void Render();              // 0x000536C0 (this=EBX)
     void Shutdown();            // 0x00053660 (this=EBX; hud_009)
+    bool Setup();               // 0x00052AB0 (this=EBX): frees the views' widgets, lays the views out, creates the layout widgets
+    void PrepareNormalComponents();     // 0x00052D50 (this=EDI)
     void SetViews(int count);   // 0x00053700 (this=EAX, count=ECX): lays out 1 or 2 player views
 };
 extern CHud  g_hud;                     // 0x0054F900

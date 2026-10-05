@@ -4378,3 +4378,8 @@ address,name,kind,convention,confidence,source,notes
 0x0039EA18,g_goalTextIds,data,,medium,p251_fe,text id per goal (starts 0x698)
 0x004A1D88,g_dnasError,data,,low,p251_fe,u32 shown by BuildItems as DNAS err (g_netClock+4)
 0x0056F424,g_fe_56F424,data,float,low,p251_fe,menu width passed to Setup by 0xB06F0
+0x0004E960,LayoutSlantedText,function,custom eax=scale ecx=offset,high,p252_hud,slanted glyph quad layout into g_2dCorners/g_2dUVs; returns vertex count; NONMATCHING
+0x00055C90,StrikeIconStart,function,stdcall eax=mode,medium,p252_hud,starts award icon animation (9 stack args ret 0x24)
+0x001407B0,CSfxPlayer::PlayAward,function,thiscall-eax,medium,p252_hud,plays the award cue (kind;award;extra) ret 0xC
+0x0054FB8C,kStrike_8c,data,float,high,p252_hud,0.525f TU-local .data float (strikeout)
+0x0054F5AC,kPop_5ac,data,float,high,p252_hud,0.6f TU-local .data float (popup bar TU; XCU 0x2655C0)

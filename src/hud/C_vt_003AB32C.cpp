@@ -4,6 +4,7 @@
 #include "score/scoremessage.h"
 #include "core/conv.h"
 #include "net/fesprites.h"
+#include "cg1/twod.h"
 
 // FUNCTION: 0x0004e3b0 (NONMATCHING the original takes extent=ECX, scale=EDX, origin=ESI, ctx=EDI with no push/pop (only `this` on the stack, ret 4); mine keeps scale on the stack (ret 8) and copies through ESI; tried: temporaries vs locals, offset first, CVec2 operators inline, parameter order)
 void CHudSprite::SetPopupBar(const CVec2 *extent, const CVec2 *scale, const CVec2 *origin, void *ctx)
@@ -19,6 +20,83 @@ void CHudSprite::SetPopupBar(const CVec2 *extent, const CVec2 *scale, const CVec
     size = *extent;
     colour = g_hudBarColour;
     draw = HudDrawPopupBar;
+}
+
+// The bitmap font as this TU sees it (the full CFont/CFontGlyph are in render/eatrax.h, which clashes with the
+// placeholder CFont of hud/hudwidget.h).
+struct SPopGlyph
+{
+    CVec2          uv;                  // 0x00 (uv.x < 0: nothing to draw)
+    CVec2          uvSize;              // 0x08
+    CVec2          offset;              // 0x10
+    float          advance;             // 0x18
+    unsigned short code;                // 0x1C
+};
+struct SPopFont
+{
+    int            m_00;
+    void          *texture;             // 0x04
+    CVec2          texSize;             // 0x08
+    char           pad10[0x1C - 0x10];
+    SPopGlyph     *last;                // 0x1C
+    SPopGlyph     *buckets[128];        // 0x20
+    const SPopGlyph *Find(unsigned short c) const
+    {
+        const SPopGlyph *g = buckets[c & 0x7F];
+        while (g->code != c && g != last)
+            g++;
+        return g;
+    }
+};
+
+// TU-local constant (the .CRT$XCU initialiser 0x2655C0 copies 0.6f from .rdata).
+static float kPop_5ac = 0.6f;
+
+// FUNCTION: 0x0004e960 (NONMATCHING semantics and frame style reproduced (ebp frame, memory round-trips of the CVec2 temporaries) but the pointer homes differ: the game keeps induction pointers for c[-1],c[0..3] and uv[-1..3] (c[4]/uv[4] via c[0]/uv[0]+0x20), ours keeps ~12 and a 0x94 frame vs 0x68; the game compares n unsigned (ja); tried: texSize local, unsigned n, += vs a=b+a stores, off declared late)
+int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text, const CHudSprite *spr)
+{
+    CVec2 off = *offset;
+    const SPopFont *font = (const SPopFont *)g_hudFont;
+    const SPopGlyph *g = font->Find(*text);
+    float bottom = spr->size.y + spr->pos.y;
+    float slant = scale->x * kPop_5ac * 0.6f;
+    CVec2 size = *scale * font->texSize * 25.0f;
+    CVec2 *c = g_2dCorners;
+    CVec2 *uv = g_2dUVs;
+    int n = 0;
+    for (;;) {
+        if (g->uv.x >= 0.0f) {
+            if (n > 0x1f7)
+                return n;
+            c[3] = g->offset * size + off;
+            uv[3] = g->uv;
+            c[2] = c[3] + g->uvSize * size;
+            uv[2] = uv[3] + g->uvSize;
+            c[1] = CVec2(c[3].x, c[2].y);
+            uv[1] = CVec2(uv[3].x, uv[2].y);
+            c[4] = CVec2(c[2].x, c[3].y);
+            uv[4] = CVec2(uv[2].x, uv[3].y);
+            c[1].x = (bottom - c[1].y) * slant + c[1].x;
+            c[2].x = (bottom - c[2].y) * slant + c[2].x;
+            c[0] = c[1];
+            c[3].x = (bottom - c[3].y) * slant + c[3].x;
+            c[4].x = (bottom - c[4].y) * slant + c[4].x;
+            uv[0] = uv[1];
+            c += 5;
+            uv += 5;
+            n += 5;
+        }
+        text++;
+        if (!*text)
+            return n;
+        c[0] = c[-1];
+        uv[0] = uv[-1];
+        c++;
+        uv++;
+        n++;
+        off.x = g->advance * size.x + off.x;
+        g = font->Find(*text);
+    }
 }
 
 // FUNCTION: 0x0004edc0 ?Init@CHudWidget3AB32C@@QAE_NHHH@Z (NONMATCHING everything up to the SetupPanel call matches; the last call differs only because the real SetPopupBar (0x4E3B0, itself NONMATCHING) takes scale on the stack where the game passes ECX/EDX/ESI/EDI, so the arg set-up and temp slots shift; tried: stand-in callees for Alloc/Init/SetupPanel, local declaration orders, temporaries)
