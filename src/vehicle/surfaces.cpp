@@ -17,6 +17,7 @@
 #include "vehicle/playercar.h"
 #include "render/water.h"
 #include "vehicle/netsnapshot.h"
+#include "vehicle/carentity.h"
 
 // What 0x10F8D0 reads of a body: the world-space inverse inertia rows at +0x40, the mass at +0x1F0 and the
 // body matrix pointer at +0x204 (the same layout as CImpulseBody in C_vt_003B1108.cpp).
@@ -630,6 +631,121 @@ CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int 
         }
     }
     return (CSlotCar *)obj;
+}
+
+// ---- 0x1135E0: contact response of two cars (p227_veh) ----
+// What the response reads of a car (the entity slot's object): the previous-frame matrix copy, the velocity
+// bookkeeping at +0x130, the world matrix (+0x204), the collision shape (+0x208) and a few state bytes.
+struct CHitCar
+{
+    char          pad000[0x70];
+    CMatrix       m_70;                 // +0x70
+    char          padB0[0xC4 - 0xB0];
+    float         m_C4;                 // +0xC4
+    char          padC8[0x130 - 0xC8];
+    CVec4         m_130;                // +0x130 (accumulates the positional drift since the last response)
+    char          pad140[0x204 - 0x140];
+    CMatrix      *m_matrix;             // +0x204
+    CDebugShape  *m_shape;              // +0x208
+    char          pad20C[0x210 - 0x20C];
+    char          m_210;                // +0x210
+    char          m_211;                // +0x211
+    char          pad212[0x218 - 0x212];
+    signed char   m_218;                // +0x218
+};
+
+// The block 0x10ABC0 consumes (collisionhull.h's CCollisionPair, which clashes with surfaces.h's name for the slot
+// pair): both bodies' hull, matrices and the previous-frame matrices; the contact point and normal come back at +0x200/+0x1F0.
+struct CHullPairBlock
+{
+    CDebugShape  *hullA;                // +0x000
+    char          pad004[0x30 - 0x04];
+    CMatrix       matrixA;              // +0x030
+    CMatrix       prevMatrixA;          // +0x070
+    char          padB0[0xF0 - 0xB0];
+    CDebugShape  *hullB;                // +0x0F0
+    char          padF4[0x120 - 0xF4];
+    CMatrix       matrixB;              // +0x120
+    CMatrix       prevMatrixB;          // +0x160
+    char          pad1A0[0x1E0 - 0x1A0];
+    int           flag;                 // +0x1E0
+    int           hasDrift;             // +0x1E4
+    char          pad1E8[0x1F0 - 0x1E8];
+    CVec4         normal;               // +0x1F0
+    CVec4         point;                // +0x200
+};
+
+// The slot pair (surfaces.h CCollisionPair) seen as the contact result: point, normal, penetration, hit flag.
+struct CHitResult
+{
+    CVec4         point;                // +0x00
+    CVec4         normal;               // +0x10
+    float         depth;                // +0x20
+    char          pad24[0x2C - 0x24];
+    bool          hit;                  // +0x2C
+};
+
+// 0x0010ABC0 GenerateContacts (vehicle_004.cpp; pair in EAX): its parameter type is named CCollisionPair there, which is
+// the slot pair here, so it is reached through the linker alias below.
+bool GenerateContactsFor(CHullPairBlock *block);
+#pragma comment(linker, "/alternatename:?GenerateContactsFor@@YA_NPAUCHullPairBlock@@@Z=?GenerateContacts@@YA_NPAUCCollisionPair@@@Z")
+// 0x0010A490 (carB=EDI, carA=ESI, five stack arguments, ret 0x14): the impulse response; returns the strength and
+// writes the force to apply to the first car.
+float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force);
+extern int g_netClockTick;              // 0x004A1D9C
+
+// FUNCTION: 0x001135e0 HandleCarContact (NONMATCHING pushes of EDI/ESI are placed at entry here vs after the first matrix copies in the game (lazy saves), the game reads the VelocityAt result straight through EAX (movaps xmm1,[eax]) before the scale load while ours reloads it from the slot, and the game moves slotB->obj into EDI (mov edi,ecx) before the 0x10A490 call; the frame size, block layout, matrix copies, hull switch, contact call and force branch match; tried: scope-shared v/force slots, one shared force/velocity local, intrinsic vs Vec4Sub drift, assign-form VelocityAt)
+void __stdcall HandleCarContact(void *world, CCollisionPair *pair)
+{
+    CHitCar *carA = (CHitCar *)pair->a->obj;
+    CEntitySlot *slotB = pair->b;
+    CHullPairBlock c;
+    c.matrixA = *carA->m_matrix;
+    c.prevMatrixA = carA->m_70;
+    c.hullA = carA->m_shape;
+    c.matrixB = *slotB->model;
+    c.prevMatrixB = *slotB->model;
+    NormaliseLook(&c.prevMatrixB);
+    CDebugShape *hull = 0;
+    if (slotB->type == 3) {
+        if (slotB->obj->body)
+            hull = &slotB->obj->body->shape;
+    } else if (slotB->IsCar()) {
+        hull = slotB->obj->shape;
+    }
+    c.hullB = hull;
+    c.flag = 1;
+    CHitResult *res = (CHitResult *)pair;
+    res->hit = GenerateContactsFor(&c);
+    if (!res->hit)
+        return;
+    carA->m_211 = 1;
+    if (carA->m_210) {
+        ((CEntityTable *)world)->Func_114910(slotB, g_raceState.racerPool[0].progress.slot, carA->m_218, 1, 1, 1);
+        ((CHitCar *)slotB->obj)->m_211 = 1;
+        Func_113960(world, pair);
+        return;
+    }
+    res->point = c.point;
+    res->normal = c.normal;
+    if (c.hasDrift) {
+        CVec4 dB, dA;
+        dB.v = _mm_sub_ps(c.matrixB.row[3].v, slotB->model->row[3].v);
+        dA.v = _mm_sub_ps(c.matrixA.row[3].v, carA->m_matrix->row[3].v);
+        carA->m_130 = Vec4Add(carA->m_130, Vec4Sub(dA, dB));
+    }
+    CVec4 force = ((CPlayerCar *)carA)->VelocityAt(&res->point);      // the velocity first, then the force out
+    CHitCar *carB = (CHitCar *)slotB->obj;
+    float scale = carB->m_C4;
+    CVec4 vel;
+    vel.v = _mm_sub_ps(_mm_mul_ps(slotB->model->row[2].v, _mm_load1_ps(&scale)), force.v);
+    float strength = Func_10A490(carB, carA, &res->point, &vel, &res->normal, g_netClockTick, &force);
+    if (strength > 0.0f) {
+        ((CCarEntity *)carA)->ApplyForce(force, res->point);
+        res->depth = strength;
+    } else {
+        res->depth = 0.0f;
+    }
 }
 
 // operator* is called out of line in the game.

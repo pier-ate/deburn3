@@ -16,6 +16,7 @@
 #include "vehicle/playercar.h"
 #include "render/water.h"
 #include "vehicle/netsnapshot.h"
+#include "vehicle/carentity.h"
 
 bool g_collideTable[7][7];                  // 0x0039AE50 (.rdata in the game)
 int g_collideKind[7][7];                    // 0x0039AE88 (.rdata in the game)
@@ -285,4 +286,61 @@ float g_impResult;
 extern "C" __declspec(dllexport) void HarnessEntry13()
 {
     g_impResult = Func_10F8D0(g_impA, g_impB, g_impP, g_impP, g_impV, g_impN, g_impE, g_impOut);
+}
+
+// ---- p227_veh: callees and call site of 0x1135E0 (caller 0x111D86: push pair; push world) ----
+int g_netClockTick;                         // 0x004A1D9C
+struct CHitCar;
+struct CHullPairBlock { char pad[0x210]; };
+static CVec4 g_p227Out;
+// 0x10ABC0 GenerateContacts: block in EAX, aligned frame, returns AL (alias GenerateContactsFor).
+bool GenerateContactsFor(CHullPairBlock *block)
+{
+    ALIGN_NEED();
+    g_s = (int)block;
+    ((int *)block)[0x7C] = g_s;
+    g_clob(1);
+    return g_s != 0;
+}
+// 0x10A490: carB=EDI, carA=ESI (both used after opaque calls), five stack arguments, ret 0x14, aligned frame.
+float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force)
+{
+    CONV_STACK(point);
+    CONV_STACK(vel);
+    CONV_STACK(normal);
+    CONV_STACK(stamp);
+    CONV_STACK(force);
+    ALIGN_NEED();
+    g_clob(1);
+    g_s += (int)carA + (int)carB;
+    g_p227Out = *vel;
+    g_clob(2);
+    g_s += (int)carA + (int)carB + (int)point + (int)normal + stamp;
+    *force = g_p227Out;
+    return (float)g_s;
+}
+// 0x106500 CCarEntity::ApplyForce: this=EAX, force=ECX, point on the stack, ret 4, aligned frame.
+void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point)
+{
+    CONV_STACK(point);
+    ALIGN_NEED();
+    g_s = (int)this;
+    g_p227Out = force;
+    g_clob(4);
+    g_p227Out = point;
+}
+// 0x1066A0 CPlayerCar::VelocityAt: this=ECX, slot=EAX, p on the stack, ret 4; realigns the stack.
+static CVec4 g_p227Vel;
+CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
+{
+    CONV_STACK(p);
+    CVec4 out;
+    out.v = _mm_add_ps(_mm_mul_ps(p->v, g_p227Vel.v), *(const __m128 *)((const char *)this + 0xB0));
+    return out;
+}
+void __stdcall HandleCarContact(void *world, CCollisionPair *pair);
+PIN_FUNC(HandleCarContact);
+extern "C" __declspec(dllexport) void HarnessEntry14(void *world, CCollisionPair *pair)
+{
+    HandleCarContact(world, pair);
 }

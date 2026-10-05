@@ -192,7 +192,7 @@ public:
     void FUN_10F8A0();                  // 0x10F8A0
 
     // Callees outside this TU (stand-ins in the harness).
-    void Func_11A8F0(CPlayerInput *in); // 0x11A8F0 (this=ECX, ret 4)
+    bool Func_11A8F0(CPlayerInput *in); // 0x11A8F0 (this=ECX, ret 4; returns true; src/vehicle/playercarrumble.cpp)
     void Func_11ECF0();                 // 0x11ECF0 (this=ECX)
     // 0x120470 (v=EAX, this=ECX): CVehicle::SetVelocityRatios (vehiclesim.h, src/vehicle/playercarrumble.cpp)
     // on the same car object.

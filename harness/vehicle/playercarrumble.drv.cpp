@@ -1,6 +1,10 @@
 // Harness driver for src/vehicle/playercarrumble.cpp. Call sites shaped like the originals.
 #include "common/pin.h"
+#define CPlayerCar CPlayerCarRaceView
 #include "hud/racestate.h"
+#undef CPlayerCar
+#include "vehicle/playercar.h"
+#include "game/eventrequest.h"
 #include "net/netsession_min.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/vtcar.h"
@@ -145,4 +149,33 @@ extern "C" __declspec(dllexport) void HarnessEntry9()
 extern "C" __declspec(dllexport) void HarnessEntry10(CVehicle *dst, CVehicle *src)
 {
     *(CCarStateBlock *)((char *)dst + 0x300) = *(CCarStateBlock *)((char *)src + 0x300);
+}
+
+// ---- p227_veh ----
+float g_rumbleAnchorPad = 0.5f;             // 0x003EBF5C
+int   g_3EBF60 = -1;                        // 0x003EBF60
+CVehicleTuning g_vehicleTuning[6];          // 0x00478A50
+CRaceSetup g_crashSetup2P;                  // 0x004D4798
+const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
+const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
+const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
+CVec4 g_vecOrigin;                          // 0x004A1F70
+void *volatile harness_escape_p227[] = { &g_rumbleAnchorPad, &g_3EBF60, g_vehicleTuning, &g_crashSetup2P };
+
+// 0x11A490: virtual slot 4 of C_vt_003B1120 (no direct callers): pinned.
+PIN_METHOD(CVehicle, Func_11A490, PFN_v);
+
+// 0x11A8F0: callers 0x1049A9 / 0x10EDFE (this=ECX, one stack argument).
+int g_p227Sink;
+typedef bool (CPlayerCar::*PFN_11A8F0)(CPlayerInput *);
+PIN_METHOD(CPlayerCar, Func_11A8F0, PFN_11A8F0);
+extern "C" __declspec(dllexport) void HarnessEntry11(CPlayerCar *car, CPlayerInput *in)
+{
+    g_p227Sink += car->Func_11A8F0(in);
+}
+
+// 0x11C490: caller 0x10F273 (mov edi,ebx; two pushes).
+extern "C" __declspec(dllexport) void HarnessEntry12(CPlayerCar *car, int a, int b)
+{
+    car->Func_11C490(a, b);
 }

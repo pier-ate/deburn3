@@ -259,3 +259,105 @@ void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx)
     CONV_STACK(ctx);
     g_clob(mesh + (int)pos + (int)fn + (int)ctx);
 }
+
+// ---- p227_veh: callees of 0x11A490 / 0x11A8F0 / 0x11C490 ----
+// 0x109D20: this=EDI, aligned frame (C_vt_003B1108.cpp; NONMATCHING there).
+void CVtCar::CollectSurfaces()
+{
+    ALIGN_NEED();
+    g_clob(1);
+    g_s += (int)this;
+    g_clob(2);
+    g_s += (int)this;
+}
+// 0x109EA0: this=ECX, aligned frame.
+void CVtCar::Func_109EA0()
+{
+    ALIGN_NEED();
+    g_s <<= (int)this;
+    g_clob(6);
+}
+// 0x109560 (float view): this=ECX, dt on the stack, ret 4, aligned frame.
+static volatile float g_s9560f;
+void CVehicle::Func_109560(float dt)
+{
+    CONV_STACK(dt);
+    ALIGN_NEED();
+    g_s <<= (int)this;
+    g_s9560f = dt;
+    g_clob(9);
+}
+// 0x11D460: car and dt on the stack, ret 8, aligned frame.
+void __stdcall Func_11D460(CVehicle *car, float dt)
+{
+    CONV_STACK(car);
+    CONV_STACK(dt);
+    ALIGN_NEED();
+    g_clob((int)car + (int)dt);
+}
+PIN_FUNC(Func_11D460);
+// 0x11AEF0: this=ECX, returns EAX.
+int CVehicle::Func_11AEF0()
+{
+    g_s <<= (int)this;
+    g_clob(7);
+    return g_s;
+}
+// 0x126D40: this=ESI, part on the stack, ret 4, aligned frame.
+void CVehicle::Func_126D40(int part)
+{
+    CONV_STACK(part);
+    ALIGN_NEED();
+    g_clob(1);
+    g_s += (int)this + part;
+    g_clob(2);
+    g_s += (int)this;
+}
+// 0x126520: car, part, dt on the stack, ret 0xC, aligned frame.
+void __stdcall Func_126520(CVehicle *car, int part, float dt)
+{
+    CONV_STACK(car);
+    CONV_STACK(part);
+    CONV_STACK(dt);
+    ALIGN_NEED();
+    g_clob((int)car + part + (int)dt);
+}
+PIN_FUNC(Func_126520);
+// 0x18DA00: racer=ESI, aligned frame.
+void Func_18DA00(void *racer)
+{
+    ALIGN_NEED();
+    g_clob(1);
+    g_s += (int)racer;
+    g_clob(2);
+    g_s += (int)racer;
+}
+// 0x11FFA0: this=ESI, aligned frame.
+void CVehicle::Func_11FFA0()
+{
+    ALIGN_NEED();
+    g_clob(1);
+    g_s += (int)this;
+    g_clob(2);
+    g_s += (int)this;
+}
+// 0x122830: this=ESI, two stack arguments, ret 8, aligned frame.
+void CVehicle::Func_122830(const void *a, const void *b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    g_clob(1);
+    g_s += (int)this + (int)a;
+    g_clob(2);
+    g_s += (int)this + (int)b;
+}
+// 0x1214A0 CGearbox::Init (traffic_001.cpp): this=EAX, owner on the stack, ret 4.
+bool CGearbox::Init(CCarView *owner)
+{
+    CONV_STACK(owner);
+    g_s = (int)this;
+    g_clob(0);
+    g_s += (int)owner;
+    return true;
+}

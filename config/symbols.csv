@@ -4245,3 +4245,16 @@ address,name,kind,convention,confidence,source,notes
 0x00406B70,g_fe_406B70,data,CVec4 (0 1 0 0),medium,p229_fe,turntable axis / camera up
 0x0056FFC4,g_fe_56FFC4,data,float,low,p229_fe,lobby arrow/caption x
 0x0057004C,g_fe_57004C,data,float,low,p229_fe,lobby arrow y
+0x0011A490,CVehicle::Func_11A490,function,thiscall,medium,p227_veh,slot 4 of C_vt_003B1120; re-gathers contact triangles when the car leaves its anchor radius
+0x001135E0,HandleCarContact,function,stdcall,medium,p227_veh,contact response of two cars (world pair)
+0x0011D460,Func_11D460,function,stdcall,low,p227_veh,car and dt on stack; called by 0x11C490
+0x0011AEF0,CVehicle::Func_11AEF0,function,thiscall,low,p227_veh,returns int; called by 0x11C490
+0x00126D40,CVehicle::Func_126D40,function,custom(this=ESI; ret 4),low,p227_veh,per-part update; called by 0x11C490
+0x00126520,Func_126520,function,stdcall,low,p227_veh,car part dt; called by 0x11C490
+0x0018DA00,Func_18DA00,function,custom(racer=ESI),low,p227_veh,vehiclemodel.cpp; called by 0x11C490
+0x0011FFA0,CVehicle::Func_11FFA0,function,custom(this=ESI),low,p227_veh,called by 0x11C490
+0x00122830,CVehicle::Func_122830,function,custom(this=ESI; ret 8),low,p227_veh,copies two input matrices; called by 0x11A8F0
+0x0010A490,Func_10A490,function,custom(EDI=carB ESI=carA; ret 0x14),low,p227_veh,impulse response; returns strength
+0x003EBF5C,g_rumbleAnchorPad,data,,medium,p227_veh,float 0.5 radius padding of the contact anchor
+0x003EBF60,g_3EBF60,data,,low,p227_veh,int init -1; cleared to 0 by 0x11A8F0
+0x004A1D9C,g_netClockTick,data,,low,p227_veh,int; passed to 0x10A490

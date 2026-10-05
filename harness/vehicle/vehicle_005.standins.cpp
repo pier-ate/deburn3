@@ -11,12 +11,13 @@ static int Sink(int x) { return g_s += x; }
 static int (*volatile g_clob)(int) = Sink;
 
 // 0x11A8F0: this=ECX, one stack argument, ret 4.
-void CPlayerCar::Func_11A8F0(CPlayerInput *in)
+bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
 {
     CONV_STACK(in);
     g_clob((int)in);
+    return true;
 }
-typedef void (CPlayerCar::*PFN_11A8F0)(CPlayerInput *);
+typedef bool (CPlayerCar::*PFN_11A8F0)(CPlayerInput *);
 PIN_METHOD(CPlayerCar, Func_11A8F0, PFN_11A8F0);
 
 // 0x11ECF0: this=ECX.

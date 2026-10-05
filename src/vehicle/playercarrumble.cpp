@@ -21,7 +21,11 @@
 #include "core/conv.h"
 #include "vehicle/entitytable.h"
 #include "traffic/c_vt_003b1188.h"
+#define CPlayerCar CPlayerCarRaceView     // hud/racestate.h declares its own CPlayerCar (clashes with vehicle/playercar.h)
 #include "hud/racestate.h"
+#undef CPlayerCar
+#include "vehicle/playercar.h"
+#include "game/eventrequest.h"
 #include "race/placement.h"
 #include "vehicle/carstate.h"
 #include "fx/fxtypes.h"
@@ -905,4 +909,241 @@ void ApplyForceCapped(CCarForceView *car, const CVec4 &force, const CVec4 &point
     return;
 full:
     ((CCarEntity *)car)->ApplyForce(force, point);
+}
+
+// ---- p227_veh: 0x11A490 (slot 4), 0x11A8F0 (SetInput helper) and 0x11C490 (multi-step update) ----
+
+// FUNCTION: 0x0011a490 CVehicle::Func_11A490 (NONMATCHING ESI/EDI roles swapped: the game keeps the saved list in ESI and the section-lookup position in EDI (lea edi,[eax+0x30]), ours the reverse, and it hoists the row-3 add into a callee-saved register instead of reloading m_204 per block; tried: int section, saved at top vs lazy, p declared early, p=0 init, inline &row[3] x2)
+// Keeps the contact triangles around the car: while the car stays inside the anchor radius they are kept,
+// otherwise the anchor moves to the car and the triangles are gathered again (into the scratch list at
+// 0x5A3AA0, the saved list receives a copy when it fits).
+void CVehicle::Func_11A490()
+{
+    int section = m_216;
+    const CVec4 *p = 0;
+    CContactList *saved = CarAt<CContactList *>(this, 0x200);
+    int &head = CarAt<int>(this, 0x230);                // the rumble buffer's head (-1 = no anchor)
+    CVec4 &anchor = CarAt<CVec4>(this, 0x560);          // anchor position, radius in w
+    float &radius = CarAt<float>(this, 0x1CC);
+    if (head != -1) {
+        CVec4 pos = m_matrix->row[3];
+        float dist = Vec4Sub(anchor, pos).Length();
+        if (radius + dist > anchor.w)
+            head = -1;
+    }
+    if (head != -1) {
+        p = &m_matrix->row[3];
+        m_216 = WorldSectionAt(&g_worldStreams[m_217], p);
+        if ((void *)g_session == (void *)&g_crashSetup2P && m_216 == -1) {
+            m_217 = 1 - m_217;
+            m_216 = WorldSectionAt(&g_worldStreams[m_217], p);
+        }
+    } else {
+        CVec4 pos = m_matrix->row[3];
+        anchor.x = pos.x;
+        anchor.y = pos.y;
+        anchor.z = pos.z;
+        float old = radius;
+        radius = anchor.w = old + g_rumbleAnchorPad;
+        CarAt<CContactList *>(this, 0x200) = (CContactList *)&g_rumbleHead;
+        g_rumbleHead.m_0 = 0;
+        g_rumbleHead.m_4 = g_rumblePoolA;
+        g_rumbleHead.m_8 = g_rumblePoolB;
+        ((CVtCar *)this)->CollectSurfaces();
+        int n = CarAt<CContactList *>(this, 0x200)->count;
+        if (n <= 12) {
+            saved->count = n;
+            memcpy(saved->tris, CarAt<CContactList *>(this, 0x200)->tris, n * 64);
+            memcpy(saved->ids, CarAt<CContactList *>(this, 0x200)->ids, saved->count * 2);
+        }
+        radius = old;
+    }
+    if (section == -1) {
+        if (m_216 == -1)
+            return;
+        CarAt<CVec4>(this, 0xF0) = CVec4(_mm_setzero_ps());
+        CarAt<CVec4>(this, 0x100) = CVec4(_mm_setzero_ps());
+        CarAt<CVec4>(this, 0x110) = CVec4(_mm_setzero_ps());
+        CarAt<CVec4>(this, 0x120) = CVec4(_mm_setzero_ps());
+        CarAt<CVec4>(this, 0x130) = CVec4(_mm_setzero_ps());
+    }
+    if (m_216 != -1)
+        ((CVtCar *)this)->Func_109EA0();
+}
+
+// The identity basis as the game writes it: through a CVec4 temporary inside an inline helper (the
+// temporary gives the caller its 16-byte aligned frame without limiting the callees' conventions).
+static __forceinline void SetIdentityRows(char *basis)
+{
+    CVec4 row;
+    row = g_vecX;
+    *(CVec4 *)basis = row;
+    row = g_vecY;
+    *(CVec4 *)(basis + 0x10) = row;
+    row = g_vecZ;
+    *(CVec4 *)(basis + 0x20) = row;
+    row = g_vecOrigin;
+    *(CVec4 *)(basis + 0x30) = row;
+}
+
+// A 64-bit car id compared as two words (the id the input record carries at +0x1970).
+static __forceinline bool IdIs(unsigned lo, unsigned hi, unsigned kLo, unsigned kHi)
+{
+    return lo == kLo && hi == kHi;
+}
+
+// FUNCTION: 0x0011a8f0 CPlayerCar::Func_11A8F0 (NONMATCHING prologue (and esp,-16 / push ecx / convention) and the call sequence match; the car-id test chain is jump-threaded here (the first id's high-word miss goes straight to the end) while the game falls into the next id's tests, and the game stores [+0x1440] after the byte stores via a mov ecx,eax copy while ours stores it next to [+0x1430]; tried: goto/else-if forms, IdIs inline helper, local gear vs two reads)
+// Attaches the car to its input record: matrices, tuning record, gearbox, per-car steering limits, and
+// clears every per-run state field.
+bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
+{
+    CVehicle *car = (CVehicle *)this;
+    car->Func_122830((char *)in + 0x10, (char *)in + 0x90);
+    CarAt<CPlayerInput *>(this, 0x13F4) = in;
+    CarAt<CVehicleTuning *>(this, 0x13F8) = AcquireTuning(g_vehicleTuning, car);
+    ((CGearbox *)((char *)this + 0x1448))->Init((CCarView *)this);
+    CarAt<char>(this, 0x218) = -1;
+    unsigned lo = CarAt<unsigned>(in, 0x1970);
+    unsigned hi = CarAt<unsigned>(in, 0x1974);
+    float limit;
+    if (lo == 0xA1182C00 && hi == 0x790798FB) {
+        CarAt<float>(this, 0x1E0) = -1.2f;
+        limit = 1.2f;
+        goto setLimit;
+    }
+    if ((lo == 0xA1192600 && hi == 0x790798FB) || (lo == 0xA11A2000 && hi == 0x790798FB)) {
+        CarAt<float>(this, 0x1E0) = -1.015f;
+        limit = 1.015f;
+    setLimit:
+        CarAt<float>(this, 0x1D0) = limit;
+    }
+    car->Func_1203A0();
+    CarAt<int>(this, 0x1430) = CarAt<int>(this, 0x1390);
+    CarAt<char>(this, 0x13FC) = 0;
+    CarAt<float>(this, 0x1400) = 0.0f;
+    CarAt<float>(this, 0x1404) = 0.0f;
+    CarAt<float>(this, 0x1408) = 0.0f;
+    CarAt<float>(this, 0x1414) = 0.0f;
+    CarAt<int>(this, 0x1410) = 0;
+    CarAt<int>(this, 0x1418) = 0;
+    CarAt<float>(this, 0x141C) = 0.0f;
+    CarAt<float>(this, 0x1420) = 0.0f;
+    CarAt<float>(this, 0x1424) = 0.0f;
+    CarAt<float>(this, 0x1428) = 0.0f;
+    CarAt<float>(this, 0x142C) = 0.0f;
+    CarAt<float>(this, 0x1434) = 0.0f;
+    CarAt<float>(this, 0x1438) = 0.0f;
+    CarAt<char>(this, 0x1444) = 0;
+    CarAt<float>(this, 0x143C) = 0.0f;
+    CarAt<char>(this, 0x1445) = 0;
+    CarAt<char>(this, 0x1446) = 0;
+    CarAt<char>(this, 0x1528) = 0;
+    CarAt<char>(this, 0x1529) = 0;
+    CarAt<char>(this, 0x152A) = 0;
+    CarAt<char>(this, 0x152B) = 0;
+    CarAt<int>(this, 0x1440) = CarAt<int>(this, 0x1390);
+    char *basis = (char *)this + 0x14E0;
+    memset(basis, 0, 0x40);
+    SetIdentityRows(basis);
+    CarAt<float>(this, 0x152C) = -1.0f;
+    CarAt<float>(this, 0x1534) = 1.0f;
+    CarAt<float>(this, 0x1F4) = (CarAt<float>(this, 0x1D4) - CarAt<float>(this, 0x1E4)) * 0.1f;
+    CarAt<float>(this, 0x1520) = 0.0f;
+    CarAt<int>(this, 0x1524) = 0;
+    CarAt<char>(this, 0x217) = 0;
+    CarAt<float>(this, 0x1538) = 0.0f;
+    CarAt<char>(this, 0x153D) = 0;
+    CarAt<char>(this, 0x153E) = 0;
+    CarAt<char>(this, 0x153F) = 0;
+    CarAt<char>(this, 0x1540) = 0;
+    CarAt<int>(this, 0x13D4) = CarAt<int>(CarAt<CVehicleTuning *>(this, 0x13F8), 0x1A4);
+    CarAt<char>(this, 0x153C) = 0;
+    CarAt<float>(this, 0x1530) = 0.0f;
+    CarAt<float>(CarAt<void *>(this, 0xCC0), 0x54) = 0.0f;
+    CarAt<int>(CarAt<void *>(this, 0xCC4), 0x1028) = 0;
+    CarAt<int>(CarAt<void *>(this, 0xCC4), 0x102C) = 0;
+    CarAt<char>(CarAt<void *>(this, 0xCC4), 0x1030) = 0;
+    CarAt<char>(CarAt<void *>(this, 0xCC4), 0x1031) = 0;
+    CarAt<char>(CarAt<void *>(this, 0xCC4), 0x1032) = 0;
+    CarAt<char>(CarAt<void *>(this, 0xCC4), 0x1033) = 0;
+    if (g_3EBF60 == -1)
+        g_3EBF60 = 0;
+    return true;
+}
+
+// FUNCTION: 0x0011c490 CPlayerCar::Func_11C490 (NONMATCHING the game keeps the loop counter in a stack slot ([esp+0xc], stored at entry with steps still in EBX) and reloads it at the loop top, ours holds it in ESI and has no entry spill; ours also hoists the racer load [+0x13F4] above the state compare; everything else (two-step loop, per-arm dt*2 calls, zero block, part loop, tail calls) matches; tried: i declared at top vs before the loop, ternary vs per-arm calls)
+// Advances the car by `steps` physics steps of dt (the first argument is a float passed as raw bits: the
+// caller, vehicle_005.cpp, declares it int). Steps run two at a time while more than one remains.
+void CPlayerCar::Func_11C490(int a, int steps)
+{
+    float dt = *(float *)&a;
+    CVehicle *car = (CVehicle *)this;
+    CCarObject *obj = (CCarObject *)this;
+    car->Func_11BC60(steps);
+    Slot9();
+    car->Func_1239C0();
+    for (int w = 0; w < m_numWheels; w++)
+        m_wheels[w].m_10 = m_wheels[w].m_14;
+    CVec4 d0;
+    d0 = m_impulse;
+    CVec4 d1;
+    d1 = m_angImpulse;
+    Func_11D460(car, dt);
+    d0 = Vec4Sub(m_impulse, d0);
+    d1 = Vec4Sub(m_angImpulse, d1);
+    bool two = steps > 1;
+    int i = steps;
+    while (i > 0) {
+        for (;;) {
+            if (i < steps) {
+                m_impulse = d0;
+                m_angImpulse = d1;
+            }
+            m_212 = 0;
+            CarAt<char>(this, 0x213) = 0;
+            if (car->Func_11AEF0()) {
+                m_1524 = 3;
+                m_212 = 1;
+            } else if (m_1524 == 3) {
+                m_1524 = 0;
+            }
+            if (i < steps)
+                car->Func_1239C0();
+            if (two)
+                car->Func_123FD0(dt * 2.0f);
+            else
+                car->Func_123FD0(dt);
+            int state = CarAt<int>(m_racer, 0x179C);
+            if ((m_BC < 0.5f && m_1400 <= 0.1f) || state == 0 || state == 2) {
+                m_B0 = 0.0f;
+                m_B4 = 0.0f;
+                m_B8 = 0.0f;
+                m_BC = 0.0f;
+                m_impulse.x = 0.0f;
+                m_impulse.z = 0.0f;
+            }
+            if (two)
+                car->Func_109560(dt * 2.0f);
+            else
+                car->Func_109560(dt);
+            i--;
+            if (!two)
+                break;
+            i--;
+            if (i != 1)
+                break;
+            two = false;
+        }
+    }
+    if (CarAt<float>(this, 0x152C) >= -0.0001f)
+        CarAt<float>(this, 0x152C) = CarAt<float>(this, 0x152C) - (float)steps * dt;
+    for (int p = 0; p < obj->model->parts->count; p++) {
+        if (obj->partState->state[p] == 2) {
+            car->Func_126D40(p);
+            Func_126520(car, p, dt);
+        }
+    }
+    Func_18DA00(m_racer);
+    car->Func_11C720();
+    car->Func_11FFA0();
 }

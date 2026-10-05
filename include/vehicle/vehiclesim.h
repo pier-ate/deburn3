@@ -101,6 +101,15 @@ struct CVehicle
     // 0x001177B0 (this=ECX, one stack argument, ret 4; virtual slot 6): resets the racer slot state.
     bool InitRacerSlot(void *racer);
     void Func_1049A0(void *racer);          // 0x001049A0 (this=ECX, ret 4; virtual)
+
+    // p227_veh additions.
+    // 0x0011A490 (this=ECX; virtual slot 4 of C_vt_003B1120): re-collects the contact triangles when the car left its anchor radius.
+    void Func_11A490();
+    void Func_109560(float dt);             // 0x00109560 (this=ECX, dt on the stack, ret 4): the float view of Func_109560(int)
+    int  Func_11AEF0();                     // 0x0011AEF0 (this=ECX; not decompiled)
+    void Func_126D40(int part);             // 0x00126D40 (this=ESI, part on the stack, ret 4; C_vt_003B1188.cpp)
+    void Func_11FFA0();                     // 0x0011FFA0 (this=ESI; not decompiled)
+    void Func_122830(const void *a, const void *b);     // 0x00122830 (this=ESI, two stack arguments, ret 8; C_vt_003B1188.cpp)
 };
 
 extern float g_frameTime;               // 0x0060EA1C frame time, seconds (also in debug/entitymgr.h)
@@ -174,5 +183,15 @@ bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *
 bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const CMatrix *m, int c, const CMatrix *p4, const void *s1);
 
 extern float g_hevyTuning[3];                  // 0x0041A4EC (c, b, a of the heavy-car tuning triple)
+
+// p227_veh additions (callees of 0x11C490 / 0x11A490 / 0x11A8F0).
+// 0x0011D460 (car and dt on the stack, ret 8; not decompiled).
+void __stdcall Func_11D460(CVehicle *car, float dt);
+// 0x00126520 (car, part and dt on the stack, ret 0xC; C_vt_003B1188.cpp).
+void __stdcall Func_126520(CVehicle *car, int part, float dt);
+// 0x0018DA00 (racer=ESI; vehiclemodel.cpp).
+void Func_18DA00(void *racer);
+extern float g_rumbleAnchorPad;         // 0x003EBF5C (.data, 0.5)
+extern int   g_3EBF60;                  // 0x003EBF60 (.data, init -1)
 
 #endif
