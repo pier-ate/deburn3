@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p169_fe and p170_veh** (Sonnet).
+- **Batches p174_fe, p175_veh, p176_audio and p177_fe** (Sonnet).
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -168,6 +168,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batches p170–p173 (rerun after the weekly limit cut them off; the partial edits were reverted and kept in a scratch patch):** p170_veh 0/5 (four near-misses; `depth[]` is 39 floats, not 43, which fixes the 0x10BCC0/0x10BE70 frame sizes), p171_layout 2/6 (esc23 layout retries: 0x7AB90, 0x14FC30), p172_fe 3/5 (0x61930, 0x61BF0, 0x9D490), p173_fe 1/5 plus 0x8D590 ShowMenu flipped. Includer re-checks clean.
 - **esc20 (Opus, 129 calls): CGameMode's 32 placeholder slots have real signatures.** 41 tiny and 21 larger slot bodies are now real virtual overrides, plus 3 new matches (0x15610, 0x156F0, 0x15730); gameobj is 43/48.
   - Rule: a bool returning an `||`/`&&` expression compiles to `mov eax,1`/`xor eax,eax`, so slot 65 is bool.
   - No vtable is complete yet; the best are 64/65 and 64/67, and the gaps (ICF-folded bodies, about 10 undecompiled bodies) are in the report.
