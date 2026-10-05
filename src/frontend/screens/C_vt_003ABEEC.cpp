@@ -11,6 +11,8 @@
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "vehicle/netsnapshot.h"
 #include "game/raceobj.h"
+#include "net/netvoice.h"
+#include "frontend/online/onlinefe.h"
 
 // FUNCTION: 0x00086c60
 // Slot 0: once the screen is idle (phase 5) the pad's answer is dispatched on the state at +0x40;
@@ -194,4 +196,77 @@ void C_vt_003ABEEC::Func_86A20(int player)
         }
         break;
     }
+}
+
+// The menu part of the screen: the list position (+0x04) and the row array (+0x08, stride 8).
+struct CVoiceMenuView
+{
+    void       *vptr;                   // +0x00
+    CFeListPos  m_list;                 // +0x04
+    CMenuItem   m_items[7];             // +0x08
+};
+
+// FUNCTION: 0x00086d90 (NONMATCHING the game keeps `this` in EDI (list in ESI, all four callee-saved pushed at entry) with a 12-byte local area (bool at +0x17, text at +0x18); ours has this in ESI, list in EDI, 8 bytes of locals; tried: int/short pos, item pointer local, HasHeadset in a bool local / nested if)
+// Rebuilds the sixth row of the menu with the next voice mode's caption (headset / speakers / off;
+// headset is skipped without a headset) and lays the list out again, keeping the cursor.
+void Func_86D90(C_vt_003ABEEC *screen)
+{
+    CVoiceMenuView *view = (CVoiceMenuView *)screen;
+    CFeListPos *list = &view->m_list;
+    int pos = list->pos;
+    g_widgetMgr.m_w0AC4.Release();
+    int mode = g_netComms.m_voiceMode + 1;
+    if (mode >= 3)
+        mode = VOICE_HEADSET;
+    if (mode == VOICE_HEADSET && !g_netComms.HasHeadset())
+        mode = VOICE_SPEAKERS;
+    const unsigned short *text;
+    switch (mode) {
+    case VOICE_HEADSET:
+        text = g_textBank->strings[0x2C0 / 4];
+        break;
+    case VOICE_SPEAKERS:
+        text = g_textBank->strings[0x2BC / 4];
+        break;
+    case VOICE_OFF:
+        text = g_textBank->strings[0x2C4 / 4];
+        break;
+    }
+    view->m_items[5].text = text;
+    view->m_items[5].enabled = false;
+    view->m_items[5].highlight = false;
+    list->pos = 0;
+    list->count = 7;
+    list->pos = pos;
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
+}
+
+// FUNCTION: 0x00086e70 (NONMATCHING the game pops Login's 0xC bytes right after the call and pushes &g_buddyClient as an immediate; we defer the pops to one add esp,0x20 at the join; tried: buddy pointer local, single Login/Presence sequence with ternaries)
+// Toggles the buddy client between online and offline presence, captions the sixth row with the
+// state it just switched to and lays the list out again, keeping the cursor.
+void Func_86E70(C_vt_003ABEEC *screen)
+{
+    CVoiceMenuView *view = (CVoiceMenuView *)screen;
+    CFeListPos *list = &view->m_list;
+    int pos = list->pos;
+    g_widgetMgr.m_w0AC4.Release();
+    int text;
+    if (g_buddyClient.m_state == BUDDYSTATE_6) {
+        g_buddyClient.m_state = BUDDYSTATE_ONLINE;
+        BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+        BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_presence, &g_buddyClient, 0);
+        text = 0xD5E;
+    } else {
+        g_buddyClient.m_state = BUDDYSTATE_6;
+        BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+        BuddyApiPresence(g_buddyClient.m_ref, 0, g_buddyClient.m_presence, &g_buddyClient, 0);
+        text = 0xD5F;
+    }
+    view->m_items[6].text = g_textBank->strings[text];
+    view->m_items[6].enabled = false;
+    view->m_items[6].highlight = false;
+    list->pos = 0;
+    list->count = 7;
+    list->pos = pos;
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
 }

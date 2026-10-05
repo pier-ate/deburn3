@@ -64,6 +64,7 @@ public:
     void SetRowHeader(int row, int kind);   // 0x9E600 (this EDI, row EAX, kind ECX)
     void SetRowLabel(int row, int textIndex);   // 0x9E740 (this ECX, row EAX, textIndex EDX)
     void SetRowCount(int cur, int row, int max);    // 0x9E7D0 (this EDI, cur EAX, row ECX, max on the stack, ret 4)
+    bool JoinEntry(int index);          // 0x9D490 (this ECX, index EAX; p172_fe, placeholder name): joins the lobby game of list entry `index`
 
     // The table's cells, labels and bars; cells and labels are indexed row * 5 + column.
     SOnlineCell  &Cell(int i)  { return ((SOnlineCell *)((char *)this + 0x134C))[i]; }
@@ -74,7 +75,8 @@ public:
     unsigned short   *m_rowText[9];     // +0x1224
     char              m_pad1248[0x1880 - 0x1248];
     SOnlineListEntry2 m_listB[9];       // +0x1880
-    char              m_pad1b08[0x1b15 - 0x1b08];
+    int               m_count;          // +0x1B08 (p172_fe: replaces m_pad1b08[0x1b15 - 0x1b08]) number of entries
+    char              m_pad1b0c[0x1b15 - 0x1b0c];
     char              m_state;          // +0x1B15
 };
 

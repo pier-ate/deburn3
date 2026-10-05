@@ -20,6 +20,8 @@
 
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 SProfileRecord  *g_profile;             // 0x0044CFBC
+int g_44D14C;                          // 0x0044D14C
+void *volatile g_ldEsc44D14C = &g_44D14C;
 CTexDict        *g_feTextures;          // 0x004D41D0
 CTexDict        *g_hudTextures;         // 0x004D1FE0
 const char *const g_feSlotTexNames[kNumFeSlotTextures] = { "a" };
@@ -112,8 +114,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     Func_60EE0(&g_lsBlock);
     Func_61370(&g_lsBlock);
     ResetFrontEndRequest(&g_frontEndRequest);
+    Func_61BF0(&g_frontEndRequest);
     FeStartScreenForward(&g_feFade, a, b != 0);
     FeStartScreenBack(&g_feFade, a, b != 0);
+    Func_61930(&g_lsBlock);
     Func_61A20(&g_lsBlock);
     Func_61AA0(&g_lsBlock);
     g_out[7] = FindGoalSlot(&g_frontEndRequest, a, g_hudPlainMode, b);

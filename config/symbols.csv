@@ -3906,3 +3906,8 @@ address,name,kind,convention,confidence,source,notes
 0x000ADD60,COnlineScreen3AC0F0::Func_ADD60,func,this=eax,unknown,p169_fe,"tail-jumped from 0x6EB35 (result 0x1b); sub esp 0xcc, state 3 check at +0xD4D"
 0x004D6188,g_fontSmall,data,,likely,p169_fe,"CFont* (g_graphicsManager+0x18) used by widget text measurement"
 0x00570E18,g_feTextLimit,data,,likely,p169_fe,"float .data: right edge of the text field (minus 5.0f)"
+0x00086D90,Func_86D90,function,custom(eax=screen),medium,p172_fe,rebuilds the voice-mode menu row on C_vt_003ABEEC
+0x00086E70,Func_86E70,function,custom(eax=screen),medium,p172_fe,toggles buddy presence and re-captions the menu row
+0x00061930,Func_61930,function,custom(eax=block),high,p172_fe,load-screen block for the rank-based mode (CLoadScreenBlock)
+0x00061BF0,Func_61BF0,function,custom(eax=request),high,p172_fe,clears the menu-selection request block when +0x39D set; tail-jumped from 0x14F94
+0x0009D490,COnlineScreen3ABE7C::JoinEntry,function,custom(ecx=this eax=index),high,p172_fe,joins the lobby game of list entry

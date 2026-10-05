@@ -589,3 +589,105 @@ bool CFeObject::Func_63590()
     ResetFrontEndRequest(&g_frontEndRequest);
     return true;
 }
+
+// FUNCTION: 0x00061930
+// Layout and caption ids for the mode that ranks the local racer (first-place / last-place texts):
+// the rank (1.. numRacers, or 1 when the racer has no place yet) picks the mode pair and the three ids.
+void Func_61930(CLoadScreenBlock *block)
+{
+    block->m_1C = 13;
+    block->m_20 = 9;
+    block->m_14 = 0x9B5;
+    short place = *(short *)((char *)&g_raceState.racerPool[0] + 0x16D2);
+    int rank = 1;
+    if (place != -1)
+        rank = g_raceState.numRacers - place + 1;
+    int t1, t2;
+    switch (rank) {
+    case 1:
+        t1 = 0x328;
+        t2 = 0x315;
+        block->m_0C = 1;
+        block->m_C4 = 0;
+        break;
+    case 2:
+        t1 = 0x329;
+        t2 = 0x316;
+        block->m_0C = 2;
+        block->m_C4 = 1;
+        break;
+    case 3:
+        t1 = 0x329;
+        t2 = 0x317;
+        block->m_0C = 3;
+        block->m_C4 = 2;
+        break;
+    default:
+        t1 = 0x329;
+        t2 = 0x318;
+        block->m_0C = 4;
+        break;
+    }
+    int t0 = rank + 0x30C;
+    if (t0 < 0xF90)
+        block->m_00 = g_textBank->strings[t0];
+    if (t1 < 0xF90)
+        block->m_04 = g_textBank->strings[t1];
+    if (t2 < 0xF90)
+        block->m_08 = g_textBank->strings[t2];
+}
+
+extern int g_44D14C;                            // 0x0044D14C (profile_001.cpp)
+
+// FUNCTION: 0x00061bf0
+// Clears the menu-selection block's per-session state (only when the flag at +0x39D is set): the two
+// seven-entry tables, the profile counters, the -1 list heads and the twelve "unlocked" slots.
+void Func_61BF0(CFrontEndRequest *request)
+{
+    char *c = (char *)request;
+    int *w = (int *)request;
+    if (!c[0x39D])
+        return;
+    SProfileRecord *profile = g_profile;
+    int *p = w + 0x44 / 4;
+    for (char n = 4; n; n--, p++) {
+        p[-7] = 0;
+        p[0] = 0;
+    }
+    p = w + 0x54 / 4;
+    for (char n = 3; n; n--, p++) {
+        p[-7] = 0;
+        p[0] = 0;
+    }
+    w[0x60 / 4] = 0;
+    w[0x64 / 4] = 0;
+    if (profile == 0) {
+        w[0x78 / 4] = 0;
+        w[0x7C / 4] = 0;
+        w[0x80 / 4] = 0;
+    } else {
+        w[0x78 / 4] = *(int *)((char *)profile + 0x40);
+        w[0x7C / 4] = *(int *)((char *)profile + 0x200) + g_44D14C;
+        w[0x80 / 4] = *(int *)((char *)profile + 0x44);
+    }
+    w[0xE4 / 4] = -1;
+    request->m_list0[0] = -1;
+    request->m_list1[0] = -1;
+    request->m_list2[0] = -1;
+    request->m_list3[0] = -1;
+    w[0x1F8 / 4] = -1;
+    request->m_list4[0] = -1;
+    request->m_list5[0] = -1;
+    request->m_list6[0] = -1;
+    w[0x68 / 4] = 9;
+    c[0x6C] = 1;
+    c[0x6D] = 0;
+    c[0x6E] = 0;
+    c[0x70] = 0;
+    c[0x71] = 0;
+    c[0x39D] = 0;
+    for (int i = 0; i < 12; i++) {
+        c[0x35C + i] = 1;
+        w[0x368 / 4 + i] = 1;
+    }
+}

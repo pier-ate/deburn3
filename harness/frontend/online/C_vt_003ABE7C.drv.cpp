@@ -76,5 +76,44 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
     AlignedCaller1();
     AlignedCaller2(index);
     g_screenFriends.ShowLobbyError(index);
+    r += g_screenFriends.JoinEntry(index);
     return r;
+}
+
+// ---- 0x9D490's callees ----
+int g_fe_463B70, g_fe_463B74;
+bool g_titleKeySet;
+void *volatile g_escapeJoin[] = { &g_titleKeySet, &g_fe_463B70, &g_fe_463B74 };
+// 0xFD710 / 0xFD720 (netsession.cpp): taken by address only.
+void NetSessionLobbyCallbackA(void *session) { g_onlSink[26] = (int)session; g_onlClob(); }
+void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_onlClob(); }
+// 0x1BAD70: this=ECX (lobby client), request on the stack, ret 4; the request escapes.
+static void *volatile g_onlReqEsc;
+int CLobbyClient::Join(const SLobbyRequest *request)
+{
+    g_onlReqEsc = (void *)request;
+    g_onlClob();
+    return m_error;
+}
+typedef int (CLobbyClient::*PFN_OnlJoin)(const SLobbyRequest *);
+PFN_OnlJoin volatile g_onlPinJoin = &CLobbyClient::Join;
+// 0x1B7AB0 CNetSession::Func_1B7AB0: this=ECX, id on the stack (ret 4).
+void CNetSession::Func_1B7AB0(int id)
+{
+    CONV_STACK(id);
+    ((COnlPinned *)this)->Touch();
+    g_onlSink[6] = id;
+}
+// 0x1B81B0 CNetSession::Func_1B81B0: this=ECX.
+void CNetSession::Func_1B81B0() { ((COnlPinned *)this)->Touch(); g_onlSink[7] = 1; }
+// 0xFDAC0 CNetSession::Func_FDAC0: this=EDI (kept), calls out.
+void CNetSession::Func_FDAC0()
+{
+    char *p = (char *)this;
+    g_onlClob();
+    for (int i = 0; i < 4; i++) {       // the loop takes ESI; this gets EDI
+        g_onlClob();
+        g_onlSink[8] += p[i];
+    }
+    g_onlSink[9] = p[5];
 }

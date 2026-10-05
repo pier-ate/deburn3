@@ -545,6 +545,8 @@ private:
 struct COnlinePlayerInput;
 class C_vt_003ABEEC;
 void Func_863F0(COnlinePlayerInput *player, C_vt_003ABEEC *screen);   // 0x863F0 (player=EAX, screen=ECX; placeholder name)
+void Func_86D90(C_vt_003ABEEC *screen);   // 0x86D90 (screen=EAX; p172_fe, placeholder name): rebuilds the voice-mode menu
+void Func_86E70(C_vt_003ABEEC *screen);   // 0x86E70 (screen=EAX; p172_fe, placeholder name): toggles the buddy presence menu
 
 class C_vt_003ABEEC : public CScreen
 {
@@ -622,6 +624,7 @@ public:
     void Func_8CDF0();                  // 0x8CDF0 (this=EDI; p13_fe, not decompiled)
     void Func_8D020();                  // 0x8D020 (this on the stack, ret 4; p13_fe, not decompiled)
     void ShowMenu(unsigned short count);    // 0x8D590 (this=EDI, count on the stack, ret 4; p13_fe)
+    void ShowMenuTwo(unsigned short count); // 0x8D490 (this=EDI, count on the stack, ret 4): two bodies, columns 2
 private:
     char m_data[0x6c4];
 };

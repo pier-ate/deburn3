@@ -68,7 +68,9 @@ int NextList5(CFrontEndRequest *req, bool plain, int cur);         // 0x62A10
 // The block 0x60EE0 configures (this=EAX; p120_fe, placeholder layout).
 struct CLoadScreenBlock
 {
-    char pad00[0x0C];
+    const unsigned short *m_00;         // +0x00 (p172_fe: replaces pad00[0x0C])
+    const unsigned short *m_04;         // +0x04
+    const unsigned short *m_08;         // +0x08
     int  m_0C;                          // +0x0C
     char pad10[4];
     int  m_14;                          // +0x14
@@ -89,6 +91,7 @@ struct CLoadScreenBlock
 };
 void Func_60EE0(CLoadScreenBlock *block);                           // 0x60EE0 (block=EAX)
 void *FindLoadScreenRacerInfo();
+void Func_61930(CLoadScreenBlock *block);                           // 0x61930 (block=EAX; p172_fe)
 void Func_61A20(CLoadScreenBlock *block);                           // 0x61A20 (block=EAX)
 void Func_61AA0(CLoadScreenBlock *block);                           // 0x61AA0 (block=EAX)
 extern const int g_goalCarTable[20];                                // 0x0039FB00 (.rdata; key per goal)
@@ -103,6 +106,7 @@ void Func_61F20(char *table);                              // 0x61F20 (table=EBX
 int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur);   // 0x62A60 (plain=AL, req=EBX, cls=EDI, cur on the stack; p124_fe)
 
 void Func_61370(CLoadScreenBlock *block);                          // 0x61370 (block=EAX)
+void Func_61BF0(CFrontEndRequest *request);                        // 0x61BF0 (request=EAX; p172_fe; tail-jumped from 0x14F94)
 void ResetFrontEndRequest(CFrontEndRequest *request);              // 0x61B20 (request=EAX)
 
 #endif

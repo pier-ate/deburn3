@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include "frontend/online/screens_C_vt_003ABE7C.h"
 #include "cg1/wstring.h"
+#include "frontend/online/onlinefe.h"
+#include "cg1/xnetlink.h"
 
 // FUNCTION: 0x0009c790 ?ShowLobbyError@COnlineScreen3ABE7C@@
 // Closes the list's widgets and shows the lobby error `code` as a prompt (-0x26: the "full" text).
@@ -156,4 +158,47 @@ void COnlineScreen3ABE7C::HideDialog()
 {
     if (m_state == 5)
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+}
+
+// FUNCTION: 0x0009d490
+// Joins the lobby game shown in list entry `index` (the table at +0x1870, 0x48-byte entries; m_listB is
+// the same table from +0x1880): copies the entry's ids and name into the screen, resets the session
+// and sends the lobby the request (new game slot, name, password).
+// Entry fields: +0x1870 id, +0x1874, +0x1880 name, +0x18A0, +0x18AC the lobby slot.
+bool COnlineScreen3ABE7C::JoinEntry(int index)
+{
+    if (index >= m_count)
+        return false;
+    char *e = (char *)this + index * 0x48;
+    int *self = (int *)this;
+    self[2] = *(int *)(e + 0x1870);
+    self[3] = *(int *)(e + 0x1874);
+    self[0x30 / 4] = *(int *)(e + 0x18AC);
+    self[0x34 / 4] = *(int *)(e + 0x18A0);
+    const char *src = e + 0x1880;
+    char *dst = (char *)this + 0x10;
+    char c;
+    do {
+        c = *src;
+        *dst++ = c;
+        src++;
+    } while (c);
+    g_netSession.Func_1B7CC0();
+    SLobbyRequest request;
+    request.slot = *(int *)(e + 0x18AC);
+    g_netSession.Func_1B7AB0(self[0x30 / 4]);
+    request.a = g_fe_463B70;
+    request.b = g_fe_463B74;
+    request.c = 0;
+    request.name = e + 0x1880;
+    request.password = (const char *)this + 0x15A4;
+    request.callbackA = NetSessionLobbyCallbackA;
+    request.userA = &g_netSession;
+    request.callbackB = NetSessionLobbyCallbackB;
+    request.userB = &g_netSession;
+    g_netSession.Func_1B81B0();
+    g_titleKeySet = false;
+    g_netSession.Func_FDAC0();
+    g_netSession.m_lobby.Join(&request);
+    return true;
 }
