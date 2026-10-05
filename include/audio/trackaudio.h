@@ -98,7 +98,7 @@ struct CTrackAudio
     template <class T> T &At(int offset) { return *(T *)((char *)this + offset); }
     // Callees of those (other TUs' code in the game; harness stand-ins in audio_015.callees.cpp).
     void Func_14D5F0(const CVec4 *pos, float t, int zero);      // this=EAX, ret 0xC
-    void Func_14DB50(const CVec4 *pos, void *x, int zero);      // this=EAX, ret 0xC
+    void Func_14DB50(const CVec4 *pos, void *x, bool flag);      // this=EAX, ret 0xC
     void Func_14D8A0(const CVec4 *pos, void *x, int zero);      // this=EAX, ret 0xC
     void Func_14EB00(const CVec4 *pos, float t);                // this=EAX, pos=EDX, t=XMM0
     // 0x0014E960 (this=EAX, cue=ECX): starts the sound for a cue from its two emitter types.
@@ -109,7 +109,7 @@ struct CTrackAudio
     void Func_150480(const CVec4 *pos, float t, bool flag);
     void Func_14F690(const CVec4 *pos, float t);                // 0x14F690 pos=EAX, this and t on the stack, ret 8 (p155_aud, not decompiled)
     void Func_14F3E0(const CVec4 *pos, float t);                // 0x14F3E0 pos=EAX, this=ECX, t=XMM0 (p155_aud, not decompiled)
-    void Func_14E510(int idx, const CVec4 *pos, int one, float f);   // 0x14E510 pos=EAX, idx=ECX, this on the stack, ret 0xC
+    void Func_14E510(int idx, const CVec4 *pos, bool one, float f);   // 0x14E510 pos=EAX, idx=ECX, this on the stack, ret 0xC
     void Func_14ECB0(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0 (play at pos; physics_002 callers)
     void Func_14FC80(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
     void Func_14FE60(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0

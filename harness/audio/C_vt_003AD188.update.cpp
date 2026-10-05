@@ -1,0 +1,44 @@
+// p247: stand-ins for the callees of CVehicleAudioMgr::Func_13EF40 (0x13EF40).
+#include "common/conv.h"
+#include "common/pin.h"
+#include "audio/audiogame.h"
+#include "audio/soundmgr.h"
+#include "audio/vehicleaudiomgr.h"
+#include "audio/trackaudio.h"
+#include "audio/proximityaudio.h"
+#include "camera/enginedsp.h"
+
+static void (*volatile g_ufFp)();
+volatile int g_ufSink, g_ufA, g_ufB;
+float g_sfxVolumeScale, g_audio4A1EF0, g_sfxGainCScale;
+bool g_4D538C;
+void *volatile harness_escape_uf[] = {&g_sfxVolumeScale, &g_audio4A1EF0, &g_sfxGainCScale, &g_4D538C};
+
+// 0x153E50: this=EAX.
+void CMusicPlayer::Update() { g_ufSink = ((int *)this)[0]; g_ufFp(); }
+// 0x145F60: this on the stack, ret 4.
+void CAudioGame1A90::Func_145F60() { CONV_STACK_THIS(); g_ufSink = m_pad[0]; g_ufFp(); }
+// 0x13B270: set on the stack, ret 4.
+void __stdcall UpdateRacerSounds(CVehicleAudioSet *set) { g_ufSink = (int)set; g_ufFp(); }
+// 0x14C880: this=EBX (used twice after a call).
+void CTrackAudio::Update()
+{
+    int a = g_ufA, b = g_ufB;
+    g_ufFp();
+    g_ufSink = ((int *)this)[0] + a + b;
+    g_ufFp();
+    g_ufSink = ((int *)this)[1] + a + b;
+}
+// 0x155FD0: this on the stack, ret 4.
+void CProximityAudio::Update() { CONV_STACK_THIS(); g_ufSink = (int)m_lastTime; g_ufFp(); }
+// 0x152720: this=ESI (used twice after a call).
+void CEngineDsp::Func_152720() { g_ufFp(); g_ufSink = ((int *)this)[0]; g_ufFp(); g_ufSink = ((int *)this)[1]; }
+// 0x20A200 (XDK, cdecl, outside LTCG).
+struct SI3DL2Listener;
+extern "C" void AudioSetI3DL2Listener(void *effects, const SI3DL2Listener *params)
+{
+    g_ufSink = (int)effects;
+    g_ufSink = *(const int *)params;
+    g_ufFp();
+}
+PIN_FUNC(AudioSetI3DL2Listener);

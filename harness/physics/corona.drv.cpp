@@ -21,7 +21,7 @@ CTrackAudio g_trackAudio;                   // 0x0040F270
 // g_fxTable60DFD0: defined in src/physics/corona.cpp (tools/datadefs.py)
 void *volatile harness_escape2[] = {&g_trackAudio};
 // 0x14E510: pos=EAX, idx=ECX, this and two more dwords on the stack, ret 0xC.
-void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, int one, float f)
+void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, bool one, float f)
 {
     CONV_STACK_THIS(); CONV_STACK(one); CONV_STACK(f);
     g_s2 = (int)pos->x << idx;

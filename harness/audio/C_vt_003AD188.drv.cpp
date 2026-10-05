@@ -15,6 +15,7 @@
 #include "frontend/C_vt_003AB4E8.h"
 #include "net/netsession_min.h"
 #include "common/conv.h"
+#include "audio/vehicleaudiomgr.h"
 extern C_vt_003AD188 g_listenerCtl[2];
 C_vt_003AD188 *volatile g_listenerPtr = &g_listenerCtl[1];
 volatile bool g_resetOk;
@@ -114,6 +115,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_sfx.PlaySpeedUp();
     g_bankOut = GetGameBankName();
     g_audioGamePtr->Init();
+    ((CVehicleAudioMgr *)g_audioPtr)->Func_13EF40();     // 0x170e3: mov eax,0x40E120
     g_resetOk = g_listenerPtr->Reset(g_level);
     if (g_sfx.LoadBanks(false))
         g_sink++;

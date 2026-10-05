@@ -6,12 +6,14 @@
 #include "audio/trackaudio.h"
 #include "debug/entitymgr.h"
 #include "audio/audiogame.h"
+#include <string.h>
 
 CTrackAudio g_trackAudio;
 float g_audio3EC410;
+float g_breakerRandScale;
 float g_audio3EC40C;
 int g_ambientFlag4A1DD0;
-void *volatile harness_escape_ta[] = {&g_trackAudio, &g_audio3EC410, &g_audio3EC40C, &g_ambientFlag4A1DD0};
+void *volatile harness_escape_ta[] = {&g_trackAudio, &g_audio3EC410, &g_audio3EC40C, &g_ambientFlag4A1DD0, &g_breakerRandScale};
 
 int g_audio3EC42C = -1;
 float g_trackAudioConeCos;
@@ -35,6 +37,18 @@ CTrackCue *volatile g_cue;
 float g_sinkF;
 int g_sinkI;
 volatile float g_vol;
+// 0x129cdd: pos=EBX, push 0, push t, push pos, mov eax,0x40F270 (a plain frame).
+__declspec(noinline) void HudCueCaller(CCarEntity *car, float t)
+{
+    void *x;
+    memcpy(&x, &t, 4);
+    g_trackAudio.Func_14DB50(&car->m_matrix->row[3], x, false);
+}
+// 0x14d293 (CTrackCar::Func_14D0F0): pos=EAX, this=ECX, t=XMM0 (t * 10).
+__declspec(noinline) void CueCaller(CCarEntity *car, float t)
+{
+    g_trackAudio.Func_14EEA0(&car->m_matrix->row[3], t * 10.0f);
+}
 extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *mgr, CCarEntity *car, int type, float t)
 {
     g_sinkF = ta->Jitter(0.1f);                 // 0x14D498: push 0x3dcccccd; mov eax,esi; fstp
@@ -62,6 +76,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     g_trackAudio.Func_1516C0(&car->m_matrix->row[3]);        // 0x18AB39: push pos; push 0x40F270
     g_trackAudio.Func_151490(&pos3, type != 0, t);          // 0x125367: lea eax,[esp+0x18]; cl = flag; push g_trackAudio
     PlayAtCaller(car, t);
+    ta->Func_14E510(type, &car->m_matrix->row[3], false, t);   // 0x14ea14: pos=EAX, idx=ECX, push t, push 0, push this
+    HudCueCaller(car, t);
+    CueCaller(car, t);
     ta->Update();                                           // 0x13F0CB: lea ebx,[edi+0x1150]
     ta->Func_150D40(&car->m_matrix->row[3]);                // 0x14D20B: lea eax,[esp+0x10]; ebx = this
     ((CSoundParams *)&ta->At<char>(0x7E8))->UpdateFade(&pos3, (CVoice **)&ta->At<char>(0x868),

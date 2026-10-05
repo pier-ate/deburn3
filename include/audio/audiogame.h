@@ -31,6 +31,7 @@ struct CAudioGame1150
 struct CAudioGame1A90
 {
     void Init();                        // 0x001434E0 (this=EAX; registers Sound/*.cfg values)
+    void Func_145F60();                 // 0x00145F60 (this on the stack, ret 4; called by CVehicleAudioMgr::Func_13EF40; not decompiled)
     char m_pad[0x3440 - 0x1A90];
 };
 

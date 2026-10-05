@@ -16,13 +16,7 @@ void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, int zero)
     g_fp();
     g_cs1 = (int)pos + (int)t + zero;
 }
-void CTrackAudio::Func_14DB50(const CVec4 *pos, void *x, int zero)
-{
-    CONV_STACK(pos); CONV_STACK(x); CONV_STACK(zero);
-    g_cs2 = m_randA;
-    g_fp();
-    g_cs2 = (int)pos + (int)x + zero;
-}
+// 0x14DB50 is defined in src/audio/audio_015.cpp.
 void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *x, int zero)
 {
     CONV_STACK(pos); CONV_STACK(x); CONV_STACK(zero);
@@ -175,15 +169,7 @@ void CLayeredLoop::Update(bool up)
     m_value = m_fade;
 }
 
-// 0x14E510: pos=EAX, idx=ECX (shift count), this/one/f on the stack, ret 0xC.
-void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, int one, float f)
-{
-    CONV_STACK_THIS(); CONV_STACK(one); CONV_STACK(f);
-    g_csp = pos;
-    g_cs4 = 1 << idx;
-    g_fp();
-    g_cs5 = one + (int)f + m_randA;
-}
+// 0x14E510 is defined in src/audio/audio_015.cpp.
 // 0x14F690: pos=EAX, this and t on the stack, ret 8.
 volatile int g_cs14;
 void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
@@ -213,15 +199,20 @@ void CTrackAudio::Func_14F130(const CVec4 *pos, float t, int zero)
     g_fp();
     g_cs16 = (int)pos + (int)t + zero;
 }
-// 0x14EEA0: pos=EAX, this=ECX, t=XMM0.
-void CTrackAudio::Func_14EEA0(const CVec4 *pos, float t)
-{
-    g_csp = pos;
-    g_csf = t;
-    g_cs17 = m_randA;
-    g_fp();
-}
+// 0x14EEA0 is defined in src/audio/audio_015.cpp.
 
 // 0x14A710: this=EAX (called by CAudioGame1150::Init 0x14B3D0, not decompiled); the global at 0x3EC42C is owned by the driver.
 #include "audio/audiogame.h"
 void CAudioGame1150::Func_14A710() { g_cs7 = m_pad[0x514 - 0x1150 + 0x1150 - 0]; g_fp(); g_cs7 = m_pad[8]; }
+
+// p247: 0x1CD0D0 CVoice::SetMixLevels (this=ESI, seven stack arguments, ret 0x1C); not in the soundcore stand-ins.
+#include "audio/soundparams.h"
+volatile int g_cs18;
+void CVoice::SetMixLevels(float a, float b, float c, float d, float e, float f, int flag)
+{
+    CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d); CONV_STACK(e); CONV_STACK(f); CONV_STACK(flag);
+    g_fp();
+    g_cs18 = m_id + (int)a + (int)b + (int)c + (int)d + (int)e + (int)f + flag;
+    g_fp();
+    g_cs18 = m_id + flags37;
+}

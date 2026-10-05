@@ -100,7 +100,7 @@ void CTrackAudio::Func_14D580(CCarEntity *car)
         m_randA += m_randB;
         m_randB += m_randA;
         if ((unsigned)m_randA % 10 < 5)
-            Func_14DB50(&car->m_matrix->row[3], At<void *>(0x5A8), 0);
+            Func_14DB50(&car->m_matrix->row[3], At<void *>(0x5A8), false);
         else
             Func_14D8A0(&car->m_matrix->row[3], At<void *>(0x5A8), 0);
     }
@@ -192,6 +192,63 @@ static const CgsID kFadeSoundId = 0x5950A10FDA1B4380ui64;
 
 // The game calls the CSoundParams constructor out of line here (0x1CD180, this=EAX).
 static __declspec(noinline) void ConstructSoundParams(CSoundParams *p);
+extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
+
+// The cue record table read by 0x14E510 (CTrackAudio +0x190, stride 0x18) and its state bytes (+0x514).
+struct CTrackCueRec
+{
+    CgsID id;                           // +0x00 sound id
+    float start, end;                   // +0x08 time window
+    float a, b;                         // +0x10 level range
+};
+struct CTrackAudioCues
+{
+    char          pad000[0x190];
+    CTrackCueRec  recs[1];              // +0x190
+};
+
+// FUNCTION: 0x0014e510 (NONMATCHING pos arrives in EDX (ours) vs EAX (game), so ours pushes EBX and uses it as the zero register where the game uses EDX; the early loads of the record (id into EDI/EAX, start/end/a/b), the clamp, x87 detune, FindSound/Play/SetMixLevels tail match in shape; tried: decl order (idx,pos) [the original's: corona's caller sets pos before idx], m_pos struct copy, px/py/pz locals, record fields hoisted to locals, id as two dwords)
+// Starts a cue's one-shot voice once its window has opened: ramps the level along the window, picks a
+// random detune and plays it with fixed mix levels (this on the stack, pos=EAX, idx=ECX, ret 0xC).
+void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, bool one, float f)
+{
+    CTrackAudioCues *c = (CTrackAudioCues *)this;
+    CTrackCueRec *rec = &c->recs[idx];
+    float px = pos->x, py = pos->y, pz = pos->z;
+    CSoundParams params;
+    params.m_x = px;
+    params.m_y = py;
+    params.m_z = pz;
+    float start = rec->start, end = rec->end, a = rec->a, b = rec->b;
+    CgsID id = rec->id;
+    if (start > f)
+        return;
+    if (At<unsigned char>(0x514 + idx))
+        return;
+    float frac = (f - start) / (end - start);
+    At<unsigned char>(0x514 + idx) = 4;
+    frac = ClampF(frac, 0.0f, 1.0f);
+    float level = (b - a) * frac + a;
+    m_randA = (m_randA << 16) + (m_randA >> 16);
+    m_randA += m_randB;
+    m_randB += m_randA;
+    float vol = level - (float)(unsigned)m_randA * g_breakerRandScale * At<float>(0x7B0) * level;
+    params.m_volume = vol;
+    if (one)
+        params.m_volume = params.m_volume * 0.5f;
+    params.m_20 = 1.0f;
+    params.m_sound = g_soundMgr.m_banks.FindSound(&id, 1);
+    if (!params.m_sound)
+        return;
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
+    params.m_frequency = params.m_frequency * Jitter(0.1f);
+    params.m_maxDistance = 50.0f;
+    params.m_priority = 3;
+    CVoice *voice = g_soundMgr.m_player.Play(&params);
+    if (voice)
+        voice->SetMixLevels(0.8f, 0.8f, 1.0f, 0.7f, 1.0f, 1.0f, 0);
+}
+
 // FUNCTION: 0x00150480 (NONMATCHING convention (this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4), control flow, the out-of-line CSoundParams ctor and Play call match; XMM allocation differs: the game hoists 1.0 into XMM4 before the clamp (also m_20) and keeps the volume product in XMM3 while ours spills the level/volume to stack slots; tried: const one local, pitch before volume, scale local, forceinline clamp, inline_depth(0) (kills ClampF's inlining))
 // Starts the one-shot fade-in voice: once the fade time has come, ramps volume and pitch along the
 // time between m_680 and m_684 (this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4).
@@ -1094,6 +1151,99 @@ extern int g_numLocalRacers;            // 0x0073A1C0
 // The game calls the CSoundParams constructor (0x1CD180, this=EAX) out of line here; a plain
 // helper keeps it a call (the header copy is inlined everywhere else).
 static __declspec(noinline) void ConstructSoundParams(CSoundParams *p) { p->CSoundParams::CSoundParams(); }
+
+extern bool g_hudHidden;                // 0x0073BACA (the first racer's byte; stride 0x27E0)
+
+// FUNCTION: 0x0014db50 (NONMATCHING the zero register: the game hoists EBX=0 at entry (cmp al,bl; cmp byte [..],bl; byte ctor stores from BL) and ours uses EDI=0 created after the first tests with imm/test forms for the byte compares; the hidden-HUD loop (dec edx, ecx pointer), params, replay/cone tail and calls match in shape; tried: params at top, index loop (ours picked an up-counter), pointer loop)
+// Starts the one-shot HUD-hidden cue sound at `pos` (this=EAX, pos/x/flag on the stack, ret 0xC): needs a local
+// racer with the HUD hidden; `x` carries the time as a float's bits. Fades volume and pitch along the window
+// m_59C..m_5A8; in a replay it is louder and reaches farther when a local racer's listener faces pos.
+void CTrackAudio::Func_14DB50(const CVec4 *pos, void *x, bool flag)
+{
+    float t = *(float *)&x;
+    if (At<bool>(0x8DF))
+        return;
+    bool hidden = false;
+    const bool *hud = &g_hudHidden;
+    for (int n = g_numLocalRacers; n > 0; n--, hud += 0x27E0)
+        hidden = hidden || *hud;
+    if (!hidden)
+        return;
+    if (At<unsigned char>(0x8CD) && !flag)
+        return;
+    CSoundParams params;
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    At<unsigned char>(0x8CD) = 30;
+    params.m_20 = 1.0f;
+    float frac = (t - At<float>(0x59C)) / (At<float>(0x5A8) - At<float>(0x59C));
+    frac = ClampF(frac, 0.0f, 1.0f);
+    float freqScale = (At<float>(0x5D8) - At<float>(0x5CC)) * frac + At<float>(0x5CC);
+    float volume = (At<float>(0x5C0) - At<float>(0x5B4)) * frac + At<float>(0x5B4);
+    if (g_race.IsShowingReplay()) {
+        bool inCone = false;
+        for (int i = 0; i < g_numLocalRacers; i++)
+            inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
+        if (!inCone)
+            return;
+        params.m_maxDistance = 45.0f;
+        volume = volume * 0.85f;
+    } else {
+        params.m_maxDistance = 15.0f;
+    }
+    params.m_volume = volume;
+    static const CgsID kSoundId = 0x72231F9BBA8081C0ui64;
+    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
+    params.m_priority = 3;
+    g_soundMgr.m_player.Play(&params);
+}
+
+// FUNCTION: 0x0014eea0 (NONMATCHING only the reload: the game keeps params.m_sound in its stack slot and reloads it after the Jitter call, ours also copies it into EBP and reads the sample rate through that (same open problem as 0x14ECB0/0x14FC80); everything else, incl. the ctor stores, clamp, random step, cone loop and shared Play call, matches; tried: one expression, Jitter*pitch in a local)
+// Starts the one-shot cue at `pos` (this=ECX, pos=EAX, t=XMM0) once its window (m_6A0..m_6A4) has opened and
+// the retrigger counter m_8C8 is clear; picks the next retrigger delay (20..39) from the generator.
+void CTrackAudio::Func_14EEA0(const CVec4 *pos, float t)
+{
+    if (At<float>(0x6A0) > t)
+        return;
+    if (At<unsigned char>(0x8C8))
+        return;
+    m_randA = (m_randA << 16) + (m_randA >> 16);
+    m_randA += m_randB;
+    m_randB += m_randA;
+    unsigned delay = (unsigned)m_randA % 20;
+    float frac = (t - At<float>(0x6A0)) / (At<float>(0x6A4) - At<float>(0x6A0));
+    At<unsigned char>(0x8C8) = (unsigned char)(delay + 20);
+    frac = ClampF(frac, 0.0f, 1.0f);
+    float volume = (At<float>(0x6AC) - At<float>(0x6A8)) * frac + At<float>(0x6A8);
+    float pitch = (At<float>(0x6B4) - At<float>(0x6B0)) * frac + At<float>(0x6B0);
+    CSoundParams params;
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    params.m_20 = 1.0f;
+    if (At<bool>(0x8DF))
+        volume = volume * 2.0f;
+    params.m_volume = volume;
+    static const CgsID kSoundId = 0x7DFA26669FBC1200ui64;
+    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    float rateScale = Jitter(0.1f) * pitch;
+    params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
+    params.m_priority = 3;
+    if (g_race.IsShowingReplay()) {
+        bool inCone = false;
+        for (int i = 0; i < g_numLocalRacers; i++)
+            inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
+        if (!inCone)
+            return;
+        params.m_maxDistance = 150.0f;
+        params.m_volume = params.m_volume * 0.85f;
+    } else {
+        params.m_maxDistance = 50.0f;
+    }
+    g_soundMgr.m_player.Play(&params);
+}
 
 // FUNCTION: 0x0014ecb0 (NONMATCHING the game stores the x87 pitch ((m60C-m608)*t+m608) to a stack slot before the out-of-line CSoundParams ctor call; ours keeps it in ST0 across our helper (LTCG knows the helper leaves x87 alone) and so the Jitter/rate multiplies are ordered differently; convention (this=EAX, pos=EBX, t=XMM0) and the replay loop now match; tried: inline_depth(0) (breaks At<> inlining), /d2:-inlT 45-60, noinline ctor helper, found = found || call, call from a noinline CVec-free helper)
 // Starts the one-shot track sound (the 0x3B16A8 pitch-shifted cue) at `pos` when its time window

@@ -15,6 +15,10 @@
 #include "audio/audiogame.h"
 #include "audio/vehicleaudiomgr.h"
 #include "audio/listener.h"
+#include "audio/trackaudio.h"
+#include "audio/proximityaudio.h"
+#include "camera/enginedsp.h"
+#include <stdlib.h>
 #include "game/racers.h"
 #include "race/playerflow.h"
 #include "gamemodes/gamemode.h"
@@ -153,6 +157,94 @@ static __forceinline float TakeFadeOut(float x)
         return 1.0f;
     float v = (x - 2.75f) * 4.0f;
     return (3.0f - v * 2.0f) * v * v;
+}
+
+// The DirectSound I3DL2 listener (reverb) block the audio manager builds each frame (XDK DSI3DL2LISTENER,
+// 0x30 bytes); lRoom follows the listener's surroundings (0x13EF40).
+struct SI3DL2Listener
+{
+    int   lRoom;                        // +0x00 (mB)
+    int   lRoomHF;                      // +0x04
+    float flRoomRolloffFactor;          // +0x08
+    float flDecayTime;                  // +0x0C
+    float flDecayHFRatio;               // +0x10
+    int   lReflections;                 // +0x14
+    float flReflectionsDelay;           // +0x18
+    int   lReverb;                      // +0x1C
+    float flReverbDelay;                // +0x20
+    float flDiffusion;                  // +0x24
+    float flDensity;                    // +0x28
+    float flHFReference;                // +0x2C
+};
+// 0x0020A200 (XDK, cdecl): applies the listener block to the DSP effect image (g_soundMgr.m_effects).
+extern "C" void AudioSetI3DL2Listener(void *effects, const SI3DL2Listener *params);
+int g_reverbRoom = -5000;               // 0x003EC250 (.data): the room level the reverb is easing towards
+int g_reverbRoomApplied = -10001;       // 0x003EC254 (.data): the room level last sent to the DSP
+
+// FUNCTION: 0x0013ef40 (NONMATCHING structure, calls and constants match in order; differs: the game keeps the in-session flag in a stack byte and zero in EBX/EBP-free registers (ours EBP holds lRoom, +push ebp), runs a dead `or bl,[racer+0x123A]` loop over the session players that we cannot reproduce, and spills the reverb easing (diff/abs/step) through the lRoom stack slot with the 300 step as a compare/branch (ours setle/and); tried: one natural shape only (batch budget; the permuter can take it))
+
+// Per-frame update of the game audio (this=EAX; 0x40E120): sfx cues, the stream-group mask, the sfx volume
+// fade-in, racer sounds, the track audio and, with players in a network session, the reverb room level.
+void CVehicleAudioMgr::Func_13EF40()
+{
+    CAudioGame *audio = (CAudioGame *)this;
+    SI3DL2Listener reverb = {-1000, -1000, 0.0f, 10.05f, 0.23f, -602, 0.02f, 198, 0.03f, 100.0f, 100.0f, 5000.0f};
+    CSnapSession *session = g_session;
+    bool inSession = false;
+    audio->m_sfx.Func_1401F0();
+    if (g_4D538C && session) {
+        inSession = true;
+        UpdateStreamGroupMask(audio);
+    }
+    if (g_race.feLocalPlayer != -1)
+        return;
+    audio->m_music.Update();
+    if (!inSession)
+        return;
+    unsigned char *fade = (unsigned char *)audio + 0x3D3C;
+    if (*fade <= 10) {
+        float scale = (float)*fade * 0.1f;
+        g_sfxVolumeScale = scale;
+        float gain = (float)g_soundMgr.m_sfxVolume * (1.0f / 255.0f) * scale;
+        g_audio4A1EF0 = scale;
+        g_soundMgr.m_sfxGain = gain;
+        g_soundMgr.m_sfxGainB = gain * 0.85f;
+        g_soundMgr.m_sfxGainC = gain * g_sfxGainCScale;
+        (*fade)++;
+    }
+    int players = *(int *)((char *)session + 0xA8);
+    if (players > 0) {
+        UpdateStreamGroupMask(audio);
+        audio->m_1a90.Func_145F60();
+        UpdateRacerSounds(audio->Vehicles());
+        ((CTrackAudio *)&audio->m_1150)->Update();
+        ((CProximityAudio *)((char *)audio + 0x34C0))->Update();
+        char *dsp = (char *)audio + 0x3B00;
+        *(int *)(dsp + 0x1A4) = g_raceState.racerPool[0].progress.slot;
+        *dsp = 1;
+        ((CEngineDsp *)dsp)->Func_152720();
+        for (int i = 0; i < g_raceState.numLocal; i++) {
+            char *car = *(char **)((char *)&g_raceState + 0x248C + i * 0x27E0);
+            if (car && (*(unsigned char *)(car + 0x1161) & 2)) {
+                reverb.lRoom = -2500;
+                break;
+            }
+            reverb.lRoom = -5000;
+        }
+        audio->UpdateTakeLoop();
+    } else {
+        reverb.lRoom = -10000;
+        *((char *)audio + 0x3B00) = 0;
+    }
+    int diff = reverb.lRoom - g_reverbRoom;
+    if (abs(diff) >= 300) {
+        g_reverbRoom += (reverb.lRoom > g_reverbRoom) ? 300 : -300;
+        reverb.lRoom = g_reverbRoom;
+    }
+    if (reverb.lRoom != g_reverbRoomApplied) {
+        AudioSetI3DL2Listener(g_soundMgr.m_effects, &reverb);
+        g_reverbRoomApplied = reverb.lRoom;
+    }
 }
 
 // FUNCTION: 0x0013f3f0 (NONMATCHING only the duck store: the game does `mulss xmm1,[-0.92]; addss xmm1,xmm2; store g_audio3EBFD0` before reloading the timer; ours folds r*-0.92+1 into `1 - r*0.92` (subss, store after the timer subtract); PlaceVoice is __stdcall now; tried: r*-0.92f+1, 1+r*-0.92f, -0.92f*r+1, separate duck local)
