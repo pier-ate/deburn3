@@ -36,10 +36,11 @@ int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
 }
 
 // 0x310F0: buffer=ESI (used twice after the call).
-void FixupLoadedModel(void *buffer)
+bool FixupLoadedModel(void *buffer)
 {
     g_btvSink = *(int *)buffer;
     g_fpBtv();
     g_btvSink = ((int *)buffer)[1];
     g_btvSink = ((int *)buffer)[2];
+    return true;
 }

@@ -1,7 +1,7 @@
 // render_004 (config/tu_split.csv tu 62, 0x32020-0x328B0, .CRT$XCU segment 56).
 // Full-screen effect passes drawn with their own render target (0x4A1D04) and quad vertex buffer
 // (0x4A1CF8); callers at 0x3FD08.., 0x401C6.. and 0x188EB2...
-// Not yet attempted:
+// Not yet attempted (0x32580 is now DrawEffectStrip, below):
 // - 0x32020 (0x3A1 bytes): builds the 33x7 vertex dome for the effect (cos/sin rings into
 //   0x4D7060.., then a locked vertex buffer); inlined D3D lock like render_012.
 // - 0x32580 (0x284 bytes): draws the effect quad strip (mode in EBX: 1, 4 or 6); needs stand-ins
@@ -10,10 +10,17 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include <xtl.h>
 #include "rw/rwcore.h"
+#include "core/vec4.h"
+#include "render/graphicsmgr.h"
+#include <xgmath.h>
 
 extern D3DSurface *g_effectTarget;              // 0x004A1D04
 extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 extern D3DSurface *g_effectSavedDepth;          // 0x004A1D0C
+extern D3DVertexBuffer *g_effectVB;             // 0x004A1CF8 (quad vertex buffer; placeholder name)
+extern int          g_effectDrawArg;            // 0x004A1CFC (third argument of the strip draw; placeholder name)
+extern int          g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (render/world environment.cpp)
+extern "C" void LightDraw(int a, int b, int c);   // 0x001D7D10 (RW draw, cdecl; debug/entitymgr.cpp)
 
 // FUNCTION: 0x000323d0
 // No blending, alpha test or z-writes; z-test on; no culling.
@@ -46,4 +53,47 @@ void PushEffectTarget()
     D3DDevice_GetRenderTarget(&g_effectSavedTarget);
     D3DDevice_GetDepthStencilSurface(&g_effectSavedDepth);
     D3DDevice_SetRenderTarget(g_effectTarget, NULL);
+}
+
+// FUNCTION: 0x00032580 (NONMATCHING one swap at entry: the game does xorps xmm0 before loading g_sunTexA, ours loads it first; rest identical; tried: stage-texture store before/after pos and scale, if/else form, m declared first)
+// Draws the effect quad strip for one pass (mode in EBX: 1, 4 or 6 draw; 2 and the rest do nothing).
+void DrawEffectStrip(int mode)
+{
+    if (mode == 2)
+        return;
+    float scale = *(const float *)((char *)&g_graphicsManager + 0x670) - 1000.0f;
+    g_rwXbStageTexture[0] = g_sunTexA ? g_effectTarget : 0;
+    CVec4 pos = *(const CVec4 *)((char *)&g_graphicsManager + 0x660);
+    __declspec(align(16)) float m[16];
+    m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f;
+    m[4] = 0.0f; m[6] = 0.0f; m[7] = 0.0f;
+    m[8] = 0.0f; m[9] = 0.0f; m[11] = 0.0f;
+    m[12] = pos.x; m[13] = pos.y; m[14] = pos.z;
+    m[0] = scale; m[5] = scale; m[10] = scale;
+    m[15] = 1.0f;
+    XGMATRIX world = *(XGMATRIX *)m;
+    D3DDevice_SetStreamSource(0, g_effectVB, 0x20);
+    if (mode == 1) {
+        RwXbSetVertexShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x444));
+        RwXbSetPixelShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x44C));
+        g_rwXbStageTexture[1] = (void *)g_sunTexB;
+        RwXbSetStageState(1, 1, 3);
+    } else if (mode == 4) {
+        RwXbSetVertexShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x448));
+        RwXbSetPixelShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x44C));
+        g_rwXbStageTexture[1] = (void *)g_sunTexC;
+    } else if (mode == 6) {
+        RwXbSetVertexShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x444));
+        RwXbSetPixelShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x44C));
+        g_rwXbStageTexture[1] = (void *)g_sunTexB;
+    } else {
+        return;
+    }
+    XGMatrixMultiply((XGMATRIX *)m, &world, (XGMATRIX *)((char *)&g_graphicsManager + 0x580));
+    XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);      // xgraphicsltcg.lib, inlined by LTCG
+    D3DDevice_SetVertexShaderConstant4(0x70, m);
+    float half[4] = { 0.5f, 0.5f, 0.5f, 1.0f };
+    D3DDevice_SetPixelShaderConstant(0, half, 1);
+    LightDraw(5, 0x540, g_effectDrawArg);
+    D3DDevice_SetStreamSource(0, NULL, 0);
 }

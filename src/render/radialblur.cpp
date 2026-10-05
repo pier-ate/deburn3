@@ -10,6 +10,8 @@
 #include "render/radialblur.h"
 #include "track/texdict.h"
 #include "rw/rwcore.h"
+#include "cg1/packedtexture.h"
+#include "audio/enginesoundcfg.h"
 #include "cg1/rendertarget.h"
 #include "audio/soundmgr.h"          // g_audioTime
 #include <xgmath.h>
@@ -369,6 +371,107 @@ void RelocateBlurFile(SBlurFile *file)
         RelocateEntry(file, &file->setsB[3 - n]);
     for (int n = 8; n; n--)
         RelocateEntry(file, &file->setsC[8 - n]);
+}
+
+// SBlurSet::Relocate expanded in place (FixupLoadedModel inlines it three times).
+static __forceinline void RelocateSetInline(SBlurSet *set)
+{
+    set->partsOff += (int)set;
+    for (int i = 0; i < set->count; i++) {
+        SBlurPart *e = (SBlurPart *)((char *)set->parts + i * 0x1c);
+        e->off_c += (int)e;
+    }
+}
+
+// A blur file as the model loader sees it: SBlurFile plus the tail that FixupLoadedModel relocates.
+struct SModelBlurFile : SBlurFile
+{
+    struct SData
+    {
+        unsigned int flags;             // +0x48 / +0x54 (bits 16-18: memory type)
+        unsigned int data;              // +0x4C / +0x58 offset from the file, then an address
+        char         pad[4];
+    } blob[2];
+    SBlurSet     set60;                 // +0x60 embedded set
+};
+
+// A loaded model block: offsets become pointers (placeholder name; 0x1C8E20 / 0x31010 / 0x159470 are
+// the per-block fix-ups).
+struct SLoadedModel
+{
+    char          pad00[0x4C];
+    SModelBlurFile *blur[5];            // +0x4C
+    CPackedTexture *tex;                // +0x60
+    SBlurSet       *setA;               // +0x64
+    SBlurSet       *setB;               // +0x68
+    char          pad6c[0x1060 - 0x6C];
+    int           tab1060[5];           // +0x1060 offsets from +0x1060
+    char          pad1074[0x1664 - 0x1074];
+    int           tab1664[3][6];        // +0x1664
+    char          pad16ac[0x16c0 - 0x16AC];
+    char         *list16c0;             // +0x16C0
+    char         *p16c4;                // +0x16C4
+    signed char   count16c8;            // +0x16C8
+    char          pad16c9[0x16dc - 0x16C9];
+    CEngineSoundCfg *cfg[2];            // +0x16DC
+};
+
+// FUNCTION: 0x000310f0 (NONMATCHING one swap: the game stores blob[0].data before loading blob[1].flags, ours loads flags first; tried: char* data, unsigned data, 2-iteration loop, pointer b, forceinline helper)
+// Turns the offsets of a freshly loaded model block into pointers (buffer = ESI).
+bool FixupLoadedModel(void *buffer)
+{
+    SLoadedModel *m = (SLoadedModel *)buffer;
+    if (m->tex) {
+        m->tex = (CPackedTexture *)((char *)m->tex + (int)m);
+        m->tex->Fixup();
+    }
+    for (int n = 0; n < 5; n++) {
+        if (m->blur[n]) {
+            SModelBlurFile *f = (SModelBlurFile *)((char *)m->blur[n] + (int)m);
+            m->blur[n] = f;
+            RelocateBlurFile(f);
+            for (int k = 0; k < 2; k++) {
+                SModelBlurFile::SData *b = &f->blob[k];
+                unsigned int d = b->data + (unsigned int)f;
+                if ((b->flags & 0x70000) != 0x20000)
+                    d &= 0x0FFFFFFF;
+                b->data = d;
+            }
+            RelocateSetInline(&f->set60);
+        }
+    }
+    if (m->setA) {
+        m->setA = (SBlurSet *)((char *)m->setA + (int)m);
+        RelocateSetInline(m->setA);
+    }
+    if (m->setB) {
+        m->setB = (SBlurSet *)((char *)m->setB + (int)m);
+        RelocateSetInline(m->setB);
+    }
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 6; j++)
+            if (m->tab1664[i][j])
+                m->tab1664[i][j] += (int)m;
+    if (m->p16c4)
+        m->p16c4 += (int)m;
+    if (m->list16c0) {
+        m->list16c0 += (int)m;
+        for (int i = 0; i < m->count16c8; i++)
+            *(int *)(m->list16c0 + i * 12 + 8) += (int)m;
+    }
+    int *t = m->tab1060;
+    t[0] += (int)t;
+    t[1] += (int)t;
+    t[2] += (int)t;
+    t[3] += (int)t;
+    t[4] += (int)t;
+    for (int i = 0; i < 2; i++) {
+        if (m->cfg[i]) {
+            m->cfg[i] = (CEngineSoundCfg *)((char *)m->cfg[i] + (int)m);
+            m->cfg[i]->Relocate();
+        }
+    }
+    return true;
 }
 
 // FUNCTION: 0x000300a0

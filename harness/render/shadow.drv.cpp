@@ -4,12 +4,19 @@
 #include <xtl.h>
 #include "common/conv.h"
 #include "common/pin.h"
+#include "render/graphicsmgr.h"
 unsigned char g_shadowFlag;             // 0x004A1D29
 unsigned char g_texturedFlag;           // 0x004A1D2A
 int           g_blendMode;              // 0x004A1D30
 void         *g_rwBoundTexture;         // 0x0075DB70
 float         g_shadowMatrix[16];       // 0x004D66F0
 float         g_shadowConst[4];         // 0x004D6730
+CGraphicsManager g_graphicsManager;
+struct SShadowVert { float u, v, pad[3]; };
+SShadowVert   g_shadowQuad[8];          // 0x0054F064
+unsigned long g_debugVertexShader;      // 0x00460764
+void SetupBlobShadow();
+void BeginDebugDraw();
 void ResetAlphaBlend();
 void SetAlphaBlendStages();
 void SetBlendMode(int mode);
@@ -19,6 +26,7 @@ void DrawShadowMatrix6(const float *matrix, int a, int b);
 void DrawShadowMatrix2(const float *matrix, int a, int b);
 static void (*volatile g_fp)();
 static volatile int g_sink;
+void *volatile g_shadowEscape[] = { &g_graphicsManager, g_shadowQuad, &g_debugVertexShader };
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4 };
 
 extern "C" void __stdcall RwMatrixMul(void *out, const void *a, const void *b)
@@ -38,6 +46,8 @@ PIN_FUNC(RwXbDrawWithState);
 extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
 {
     g_fp();
+    SetupBlobShadow();         // 0x19A473
+    BeginDebugDraw();
     ResetAlphaBlend();
     g_fp();
     SetAlphaBlendStages();     // 0x19A56D

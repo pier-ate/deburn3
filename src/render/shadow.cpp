@@ -9,6 +9,9 @@
 #include <xmmintrin.h>
 #include <string.h>
 #include "rw/rwcore.h"
+#include "render/graphicsmgr.h"
+#include "hud/hudwidget.h"
+#include "track/texdict.h"
 
 extern unsigned char g_shadowFlag;      // 0x004A1D29 (placeholder name)
 extern unsigned char g_texturedFlag;    // 0x004A1D2A (set while a texture is bound by BindTexture)
@@ -23,6 +26,61 @@ extern "C" void __stdcall RwMatrixMul(void *out, const void *a, const void *b);
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);
 
 void SetVSConstant4(int reg, const void *data);
+
+// 0x0054F064: eight 20-byte vertices of the blob-shadow quad strip (only +0/+4 are written here).
+struct SShadowVert { float u, v, pad[3]; };
+extern SShadowVert g_shadowQuad[8];
+extern RwUInt32    g_debugVertexShader;  // 0x00460764 (vertex shader handle/FVF of the debug lines)
+
+// FUNCTION: 0x00043350
+// Blob-shadow state: shaders from the graphics manager, "blobbyshadow" texture, render/stage states,
+// and the quad strip's coordinates.
+void SetupBlobShadow()
+{
+    RwXbSetVertexShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x438));
+    RwXbSetPixelShader(*(RwUInt32 *)((char *)&g_graphicsManager + 0x43C));
+    g_rwBoundTexture = g_hudTextures->Find("blobbyshadow");
+    RwXbSetRenderState(0x3C, 1);
+    RwXbSetRenderState(0x3B, 1);
+    RwXbSetRenderState(0x40, 0);
+    RwXbSetRenderState(0x3E, 0x302);
+    RwXbSetRenderState(0x3F, 0x303);
+    RwXbSetRenderState(0x93, 0);
+    RwXbSetStageState(0, 0, 2);
+    RwXbSetStageState(0, 1, 2);
+    g_shadowQuad[0].u = 0.0f;  g_shadowQuad[0].v = 0.0f;
+    g_shadowQuad[1].u = 1.0f;  g_shadowQuad[1].v = 0.0f;
+    g_shadowQuad[2].u = 0.0f;  g_shadowQuad[2].v = 0.1875f;
+    g_shadowQuad[3].u = 1.0f;  g_shadowQuad[3].v = 0.1875f;
+    g_shadowQuad[4].u = 0.0f;  g_shadowQuad[4].v = 0.8125f;
+    g_shadowQuad[5].u = 1.0f;  g_shadowQuad[5].v = 0.8125f;
+    g_shadowQuad[6].u = 0.0f;  g_shadowQuad[6].v = 1.0f;
+    g_shadowQuad[7].u = 1.0f;  g_shadowQuad[7].v = 1.0f;
+}
+
+// FUNCTION: 0x00043920
+// Debug-draw state (16 callers): untextured, additive-ish blend states.
+void BeginDebugDraw()
+{
+    float one;
+    RwXbSetVertexShader(g_debugVertexShader);
+    RwXbSetPixelShader(0);
+    RwXbSetRenderState(0x3B, 1);
+    RwXbSetRenderState(0x3C, 1);
+    RwXbSetRenderState(0x3D, 0);
+    RwXbSetRenderState(0x3A, 0x206);
+    RwXbSetRenderState(0x40, 1);
+    RwXbSetRenderState(0x3E, 0x302);
+    RwXbSetRenderState(0x3F, 0x303);
+    RwXbSetRenderState(0x93, 0);
+    RwXbSetStageState(0, 0xE, 0);
+    RwXbSetStageState(0, 0xF, 2);
+    RwXbSetStageState(0, 0x12, 0);
+    RwXbSetStageState(0, 0x13, 2);
+    one = 1.0f;
+    RwXbSetRenderState(0x9D, *(RwUInt32 *)&one);
+    g_shadowFlag = 1;
+}
 
 // FUNCTION: 0x00043b80
 // Back to normal alpha blending (16 callers across the game).

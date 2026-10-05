@@ -1838,7 +1838,7 @@ void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix
 extern int g_btvLoadMark;               // 0x003F7644 (-1 until the first load step)
 extern int g_btvSizeA;                  // 0x003FA4EC buffer size used when g_localOwnerId == 2
 extern int g_btvSizeB;                  // 0x003FA02C otherwise
-void FixupLoadedModel(void *buffer);    // 0x000310F0 (buffer=ESI)
+bool FixupLoadedModel(void *buffer);    // 0x000310F0 (buffer=ESI)
 
 // The load state kept in the tail of g_trafficWorld (the world object is 0x37xxx bytes).
 struct CTrafficLoadView

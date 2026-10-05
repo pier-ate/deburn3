@@ -83,6 +83,9 @@ static __declspec(noinline) void DirsAligned(int a, int b)
     g_dirOut[1] = TransformDirection(g_view[1], g_dirIn[0]);
 }
 static __declspec(noinline) void DirMatrix() { g_blurMat = BuildDirectionMatrix(&g_dirIn[0], g_blurArg0, g_blurArg1); }   // 0x3059E (aligned frame, own helper)
+bool FixupLoadedModel(void *buffer);
+static void *volatile g_modelBuf;
+static __declspec(noinline) void FixupModel() { FixupLoadedModel(g_modelBuf); }   // 0x18D2B6: buffer in ESI
 static __declspec(noinline) void RelocateFile() { RelocateBlurFile(g_file); }
 char g_modelBlurBlob[0x400];
 void *volatile g_pinBlob = g_modelBlurBlob;
@@ -92,6 +95,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     SBlurSet *s = g_sets[which];
     s->Relocate();
     RelocateFile();
+    FixupModel();
     SetPartMode(s, a);
     SetPartMode(g_sets[1], b);
     BlurSlotSet(0, 0xb, 4);
