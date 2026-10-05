@@ -39,3 +39,30 @@ void CSaveJob::Init()
     m_5C = (void *)m_bytes;
     m_64 = 0;
 }
+// Externals of C_vt_003AADFC::OnMessage (0x21D60): the save-flow owner (real state-machine base,
+// so Notify is a real call) and the device poll (this=ECX, mode=EAX, outSize on the stack, ret 4).
+#include "../../src/cg1/fs/statemachine.cpp"
+#include "common/conv.h"
+CStateMachine g_saveFlow;
+void CStateMachine::Update() {}
+int CSaveDevice::Poll(int mode, DWORD *outSize)
+{
+    CONV_STACK(outSize);
+    int r;
+    switch (mode) {
+    case 0:
+        r = m_current->m_state;
+        if (outSize)
+            *outSize = m_current->m_size;
+        break;
+    case 1:
+        r = m_current->m_error;
+        break;
+    default:
+        m_current->m_error = SAVEERR_FAILED;
+        r = SAVESTATE_ERROR;
+        break;
+    }
+    m_state = r;
+    return r;
+}

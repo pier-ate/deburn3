@@ -6,9 +6,11 @@
 #include <xtl.h>
 #include "common/pin.h"
 #include "cg1/statemachine.h"
+#include "common/conv.h"
 
 CRaceObj g_race;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
 volatile int g_sink;
+C_vt_003AADFC g_vt_3AADFC;         // keeps the vtable (slot 0 = 0x21D60) alive
 C_vt_003AAE18 g_vt_3AAE18;         // keeps the vtable (slot 0 = 0x21D50) alive
 
 // 0x18250 StopRumble: mov edi,eax; ...; call 0x21b40; pop edi; ret
@@ -45,6 +47,34 @@ void CSaveJob::Init()
     m_64 = 0;
 }
 
+// The real state-machine base (0x1B4170-0x1B42E0): Notify is a real call, g_saveFlow its object.
+#include "../../src/cg1/fs/statemachine.cpp"
+CStateMachine g_saveFlow;
+void CStateMachine::Update() {}
+// 0x1B4CF0 stand-in: this=ECX, mode=EAX (switch on it first), outSize on the stack, ret 4.
+int CSaveDevice::Poll(int mode, DWORD *outSize)
+{
+    CONV_STACK(outSize);
+    int r;
+    switch (mode) {
+    case 0:
+        r = m_current->m_state;
+        if (outSize)
+            *outSize = m_current->m_size;
+        break;
+    case 1:
+        r = m_current->m_error;
+        break;
+    default:
+        m_current->m_error = SAVEERR_FAILED;
+        r = SAVESTATE_ERROR;
+        break;
+    }
+    m_state = r;
+    return r;
+}
+void *volatile g_flowEscape[] = { &g_saveFlow, &g_saveDevice };
+
 const unsigned short *g_wname;
 char *CopySlotName(const char **name);
 void *volatile g_profEscape[] = { &g_slotDefaultName, &g_slotData, &g_job };
@@ -57,4 +87,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CInput *in, int x)
     g_sink = (int)CopySlotName(&g_nm);
     g_job.StartSlot(x, g_wname, 1);
     g_job.Setup();
+    g_vt_3AADFC.C_vt_003AADFC::OnMessage(x, 0, 0, 0);
 }

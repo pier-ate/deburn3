@@ -17,6 +17,49 @@ void C_vt_003AAE18::OnMessage(int, int, int, int)
 {
 }
 
+// FUNCTION: 0x00021d60 ?OnMessage@C_vt_003AADFC@@UAEXHHHH@Z (NONMATCHING only the two `m_current->OnMessage(NOTIFY, ctx, 4|0, 0)` arms: the game tail-calls them (patches the four incoming argument slots, `jmp [edx]`), here push + call + ret; block layout, jump table and the Notify calls match; tried: return-form, pointer local for the out-size, if/else order)
+// Save-flow state that polls the device (the poll's out-size reuses the message argument): the
+// flow is told how a failed poll ended.
+void C_vt_003AADFC::OnMessage(int msg, int context, int a, int b)
+{
+    int result;
+    switch (msg) {
+    case STATEMSG_ENTER:
+        if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
+            g_saveDevice.Poll(1, 0);
+        g_saveDevice.Poll(0, (DWORD *)&msg);
+        break;
+    case STATEMSG_UPDATE:
+        result = g_saveDevice.Poll(0, (DWORD *)&msg);
+        if (result != SAVESTATE_IDLE) {
+            if (result == SAVESTATE_ERROR) {
+                switch (g_saveDevice.m_error) {
+                case 1:
+                    g_saveFlow.Notify(1, 0);
+                    break;
+                case 2:
+                    g_saveFlow.Notify(3, 0);
+                    break;
+                case 3:
+                    g_saveFlow.Notify(2, 0);
+                    break;
+                case 9:
+                    g_saveFlow.Notify(0, 0);
+                    break;
+                default:
+                    if (g_saveFlow.m_current)
+                        g_saveFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_saveFlow.m_context, 4, 0);
+                    break;
+                }
+            }
+        } else {
+            if (g_saveFlow.m_current)
+                g_saveFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_saveFlow.m_context, 0, 0);
+        }
+        break;
+    }
+}
+
 // FUNCTION: 0x00021b40
 // Sends each active player's motor levels to their pad.
 void CInput::OutputRumble()

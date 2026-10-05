@@ -27,7 +27,13 @@ void *volatile g_pinFindEvent = (void *)(int (*)(CgsID))&FindEvent;
 int FindVehicleIndex(CgsID id) { g_fp(); return (int)id + 1; }
 PIN_FUNC(FindVehicleIndex);
 extern int g_numGoalsDone;
-void *volatile harness_escape[] = { &g_vehicleDb, &g_fe_463C08, g_goalDoneCopy, &g_numGoalsDone };
+extern CRaceState g_raceState;
+int Func_1E050();
+bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x);
+extern char g_unlocked[];
+extern int g_profilePctA, g_profilePctB, g_numGoalsDoneB, g_goalExtraCount, g_44D14C;
+extern bool g_goalExtraCopy[10];
+void *volatile harness_escape[] = { &g_vehicleDb, &g_fe_463C08, g_goalDoneCopy, &g_numGoalsDone, &g_raceState, g_unlocked, &g_44D14C, &g_profilePctA, &g_profilePctB, &g_numGoalsDoneB, &g_goalExtraCount, g_goalExtraCopy };
 void AddClamped(SProfileRecord *record, int amount);
 void UpdateCupFlags();
 bool AllGoalsDoneFor(int key);
@@ -91,8 +97,6 @@ PIN_FUNC(Profile_1C340);
 void __stdcall Profile_1D4C0(SProfileRecord *r) { g_s5 = (int)r; g_fp(); }
 PIN_FUNC(Profile_1D4C0);
 void Profile_1DBB0(SProfileRecord *r) { g_fp(); g_s4 = r->carA; g_s5 = r->carB; }
-void Profile_1DE50(SProfileRecord *r) { g_fp(); g_s5 = r->carA; g_s6 = r->carB; }
-void Profile_1D090(SProfileRecord *r) { g_s6 = r->carB; g_fp(); }
 void __stdcall Profile_1C9D0(SProfileRecord *r) { g_s6 = (int)r; g_fp(); }
 PIN_FUNC(Profile_1C9D0);
 
@@ -128,15 +132,16 @@ unsigned g_mask[0x40];
 SProfileRecord *g_goalSetRec;
 volatile CgsID g_out;
 
-int Func_1E050() { g_fp(); return g_s4; }
-PIN_FUNC(Func_1E050);
-bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x)
-{
-    g_fp();
-    g_s5 = (int)profile + entry + x;
-    return g_s5 != 0;
-}
-PIN_FUNC(Func_1E2B0);
+#include "frontend/randomunlock.h"
+char g_unlocked[kNumUnlockables];
+extern const signed char g_rankTable[20] = { 1 };
+CVehicle *FindVehicle(int index) { g_s4 = index; g_fp(); return (CVehicle *)g_s5; }
+PIN_FUNC(FindVehicle);
+CVehicleClass *FindVehicleClass(int index) { g_s6 = index; g_fp(); return (CVehicleClass *)g_s4; }
+PIN_FUNC(FindVehicleClass);
+CRaceState g_raceState;
+int g_profilePctA, g_profilePctB, g_numGoalsDoneB, g_goalExtraCount;
+bool g_goalExtraCopy[10];
 char IsInRegion(int entry, int region)
 {
     CONV_STACK(region);
@@ -201,5 +206,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     g_sink = NextOpenCup(g_s4, 0, g_s5);
     SelectEventOrVehicle(g_skip, g_goalSetRec);
     ProfileAdd(g_s4, g_goalSetRec, g_s5, g_s6);
+    g_raceStats.Record((const CRaceEvent *)g_goalSetRec, g_s5 != 0);
+    g_sink = Func_1E2B0(g_goalSetRec, g_s4, g_s5);
+    g_sink = Func_1E050();
 }
 

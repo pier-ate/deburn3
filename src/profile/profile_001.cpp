@@ -855,3 +855,172 @@ bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region)
     return false;
 }
 
+
+// ---- p160_prof ----
+#include "frontend/randomunlock.h"
+
+extern const signed char g_rankTable[20];       // 0x0039DD20 (rank within a block of 20 unlockables)
+CVehicle      *FindVehicle(int index);          // 0x157760 (cdecl)
+CVehicleClass *FindVehicleClass(int index);     // 0x157850 (cdecl)
+extern int  g_profilePctA;                      // 0x0044D140
+extern int  g_profilePctB;                      // 0x0044D144
+extern int  g_numGoalsDoneB;                    // 0x0044D148
+extern int  g_44D14C;                           // 0x0044D14C
+extern int  g_goalExtraCount;                   // 0x0044D23C
+extern bool g_goalExtraCopy[10];                // 0x0044D118
+
+// FUNCTION: 0x0001b4a0 (NONMATCHING only the switch dispatch: the game uses an 11-entry byte-index table (types 1..11, types 2/3/6/7/10/11 all go to the end), here a 9-entry dword table (types 1..9); same blocks in the same order, and every other instruction matches; tried: case order, explicit empty labels for 2/3/6/7/10/11 (before/after, with and without default); the compiler drops empty labels)
+// Counts a race event for the local player (this=EAX, event=EDX, flag=BL); counts[14] is the
+// field at +0x4C that racestats.h does not declare (the array there stops at counts[13]).
+void CRaceStats::Record(const CRaceEvent *event, bool flag)
+{
+    if (event->racer != g_raceState.racerPool)
+        return;
+    if (flag)
+        counts[10]++;
+    else
+        counts[9]++;
+    const char *e = (const char *)event;
+    const char *rs = (const char *)&g_raceState;
+    if (e[0x13D9] && *(const char *const *)(e + 0x13E0)) {
+        counts[8]++;
+        switch (*(const signed char *)(*(const char *const *)(e + 0x13E0) + 0x173)) {
+        case 1:
+            counts[0]++;
+            break;
+        case 5:
+            if (!flag)
+                counts[1]++;
+            break;
+        case 8:
+            if (!flag)
+                counts[2]++;
+            break;
+        case 4:
+            counts[3]++;
+        case 9:
+            if (!flag)
+                counts[4]++;
+            break;
+        }
+    }
+    if (e[0x13D8] && !flag)
+        counts[5]++;
+    if (rs[0x1247])
+        counts[7]++;
+    if (rs[0x1248] && !flag)
+        counts[6]++;
+    if (*(const int *)(rs + 0x1354) == 2 || *(const int *)(rs + 0x1368) == 2)
+        counts[11]++;
+    if (*(const int *)(rs + 0x1354) == 3 || *(const int *)(rs + 0x1368) == 3)
+        counts[12]++;
+    if (*(const int *)(rs + 0x135C) == 5)
+        counts[13]++;
+    if (rs[0x1246])
+        (&counts[0])[14]++;
+}
+
+// FUNCTION: 0x0001e050 (NONMATCHING only the rank sum: the game ends each step with `add eax,edx; cmp eax,ecx; mov ecx,eax` (quotient*13 in EAX, table value added into it), here `add edx,eax` (same instructions otherwise); tried: operand order, unsigned sum, separate locals, `rank += ...` forms)
+// The highest rank among the unlocked vehicles (-1 when none).
+int Func_1E050()
+{
+    int best = -1;
+    for (int i = 0; i < kNumVehicleIds; i++) {
+        if (g_unlocked[i]) {
+            int rank = (int)((unsigned)i / 20 * 13 + g_rankTable[(unsigned)i % 20]);
+            if (rank > best)
+                best = rank;
+        }
+    }
+    return best;
+}
+
+struct SVehKeys { char pad00[0x1C]; unsigned flags; char pad20[4]; unsigned char keys[4]; };
+// FUNCTION: 0x0001e2b0 Func_1E2B0 (NONMATCHING only block layout and the key loop: the game keeps the flags&1 mismatch `return false` epilogue inline and walks the keys with a pointer plus a -(veh+0x24) offset register (lea eax,[edi+esi]; cmp eax,4); the head up to the flags tests matches; tried: split first ifs (fixed the head), pointer/index/hoisted key loops, merged flags&1 condition, nested body)
+bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x)
+{
+    const signed char *p = (const signed char *)profile;
+    if (!g_unlocked[entry])
+        return false;
+    if (p[0x3CF + entry] > 0)
+        return false;
+    if (entry / 20 * 13 + g_rankTable[entry % 20] == x)
+        return true;
+    signed char kind = p[0x497];
+    if (kind <= 0)
+        return false;
+    const SVehKeys *veh = (const SVehKeys *)FindVehicle(entry);
+    unsigned flags = veh->flags;
+    if (flags & 4) {
+        if (kind != 3)
+            return false;
+        if (p[0x499] == kind)
+            return false;
+    } else {
+        if (p[0x499] > 0)
+            return false;
+    }
+    if (flags & 1) {
+        if (p[0x495] != entry - 1)
+            return false;
+    }
+    if (flags & 8) {
+        for (const unsigned char *k = veh->keys; k < veh->keys + 4; k++) {
+            if (*k != 0xFF) {
+                CgsID id = FindVehicleIdByKey(*k);
+                if (id != 0) {
+                    int idx = FindVehicleIndex(id);
+                    if (idx != -1 && idx == p[0x495])
+                        return true;
+                }
+            }
+        }
+    }
+    if (flags & 0x20) {
+        if (FindVehicleClass(p[0x495]) == FindVehicleClass(entry))
+            return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x0001d090
+// Copies the ten flags at +0x447 to the live table and counts the set ones (record=EAX).
+void Profile_1D090(SProfileRecord *record)
+{
+    const bool *src = (const bool *)record + 0x447;
+    g_goalExtraCount = 0;
+    for (int i = 0; i < 10; i++) {
+        if (src[i])
+            g_goalExtraCount++;
+        g_goalExtraCopy[i] = src[i];
+    }
+}
+
+// FUNCTION: 0x0001de50
+// Event/goal percentages and counts of the record (record=ESI).
+void Profile_1DE50(SProfileRecord *record)
+{
+    const unsigned *f = (const unsigned *)record;
+    if (f[0x200 / 4] == f[0x208 / 4])
+        g_profilePctA = 50;
+    else
+        g_profilePctA = (int)((float)f[0x208 / 4] / (float)(f[0x208 / 4] + f[0x200 / 4]) * 100.0f);
+    g_44D14C = 0;
+    g_44D14C = f[0x154 / 4];
+    g_44D14C += f[0x158 / 4];
+    g_44D14C += f[0x15C / 4];
+    g_44D14C += f[0x160 / 4];
+    g_44D14C += f[0x164 / 4];
+    g_44D14C += f[0x168 / 4];
+    g_44D14C += f[0x16C / 4];
+    g_44D14C -= f[0x200 / 4];
+    if ((unsigned)g_44D14C == f[0x204 / 4])
+        g_profilePctB = 50;
+    else
+        g_profilePctB = (int)((float)f[0x204 / 4] / (float)(f[0x204 / 4] + g_44D14C) * 100.0f);
+    g_numGoalsDoneB = 0;
+    for (int i = 0; i < 20; i++) {
+        if (record->goalDone[i])
+            g_numGoalsDoneB++;
+    }
+}
