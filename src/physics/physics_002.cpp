@@ -1,5 +1,6 @@
 // physics_002 (config/tu_split.csv tu 384, 0x127340-0x1319C0): per-part car pose and effects
 // (placeholder names). See include/physics/partfx.h. Not yet attempted: most of the range.
+#include <string.h>
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/vec4.h"
 #include "core/conv.h"
@@ -10,6 +11,7 @@
 #include "core/maths.h"
 #include "debug/entitymgr.h"
 #include "core/random.h"
+#include "vehicle/crashprops.h"
 #include "fx/fxtypes.h"
 
 // Index of the part with the given type id, or -1.
@@ -46,6 +48,42 @@ void CPartFx::MarkPart(int id)
     if (idx >= 0)
         m_pose->flags[idx] = 1;
 }
+
+#pragma inline_depth(0)                 // the game calls CVec4::Length (0x13C10) out of line here
+// FUNCTION: 0x00128860
+// The pose matrix of a part type: types 2 and 3 are an identity basis at the anchor (m_50 / m_60) with
+// its x pulled towards the model's reference point by the pose's scale; the rest are pose slots.
+CMatrix CPartFx::PartMatrix(int part)
+{
+    CMatrix m;
+    switch (part) {
+    case 2:
+    {
+        m.row[0].v = g_vecX.v;
+        m.row[1].v = g_vecY.v;
+        m.row[2].v = g_vecZ.v;
+        memcpy(&m.row[3], &m_50, sizeof(CVec4));
+        float len = m_pose->mats[0x1F].row[0].Length();
+        float ref = m_model->slot[3].pos.x;
+        m.row[3].x = (1.0f - len) * (ref - m.row[3].x) + (m_pose->mats[0x1F].row[3].x + m.row[3].x);
+        return m;
+    }
+    case 3:
+    {
+        m.row[0].v = g_vecX.v;
+        m.row[1].v = g_vecY.v;
+        m.row[2].v = g_vecZ.v;
+        memcpy(&m.row[3], &m_60, sizeof(CVec4));
+        float len = m_pose->mats[0x1F].row[0].Length();
+        float ref = m_model->slot[3].pos.x;
+        m.row[3].x = (1.0f - len) * (ref - m.row[3].x) + (m_pose->mats[0x1F].row[3].x + m.row[3].x);
+        return m;
+    }
+    default:
+        return m_pose->mats[g_partSlotTable[part] + 0x1C];
+    }
+}
+#pragma inline_depth()
 
 // FUNCTION: 0x001289b0
 // The anchor point of a part type: types 2 and 3 have their own, the rest come from the model's slots.
@@ -165,6 +203,54 @@ void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *o
     *outNeg = len - d;
 }
 
+#pragma inline_depth(0)                 // the game calls IsNearZero and Normalise out of line here
+// FUNCTION: 0x0012d310 AxisAngleBetween (NONMATCHING only b/out homes: the game has b=EBX (loaded from the stack) and the return slot in ESI, we get b=ESI and out=EBX with identical ops; the original returns a CVec4 by hidden pointer in ESI, written here as an explicit out pointer; tried: struct return, param orders (no effect), per-field copy (changes angle's home), memcpy)
+// The axis and signed angle (-180..180 degrees, stored to *angle) that turn direction a onto b; a
+// degenerate pair gives the Y axis and no angle.
+CVec4 *__stdcall AxisAngleBetween(const CVec4 *a, float *angle, CVec4 *out, const CVec4 *b)
+{
+    CVec4 axis;
+    // the first near-zero test is expanded in the game while the later ones are calls
+    __m128 sq = _mm_mul_ps(a->v, a->v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    float lenSq;
+    _mm_store_ss(&lenSq, len);
+    if (lenSq < kVec4ZeroLenSq || IsNearZero(*b)) {
+        axis.x = 0.0f;
+        axis.y = 1.0f;
+        axis.z = 0.0f;
+        *angle = 0.0f;
+    } else {
+        CVec4 na;
+        na.v = a->v;
+        CVec4 nb;
+        nb.v = b->v;
+        na.Normalise();
+        nb.Normalise();
+        __m128 a1 = _mm_shuffle_ps(na.v, na.v, 0xC9);
+        __m128 b1 = _mm_shuffle_ps(nb.v, nb.v, 0xD2);
+        __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+        __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+        axis.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+        if (IsNearZero(axis)) {
+            axis.x = 0.0f;
+            axis.y = 1.0f;
+            axis.z = 0.0f;
+        }
+        axis.Normalise();
+        float deg = SignedAngleAbout(&na, &nb, &axis);
+        *angle = deg;
+        if (deg >= 180.0f)
+            *angle = deg - 360.0f;
+    }
+    memcpy(out, &axis, sizeof(CVec4));
+    return out;
+}
+#pragma inline_depth()
+
 // FUNCTION: 0x001292b0
 // v clamped between bounds[1] (lower) and bounds[0] (upper), in SSE inline asm like the game's other
 // vector helpers (core/vec4.h Lerp): the computed pointers are spilled to a stack slot, the
@@ -224,6 +310,64 @@ CMatrix __stdcall RotateAbout(const CMatrix *m, const CVec4 *origin, const CMatr
     a = a * *b;
     a.row[3].v = _mm_add_ps(a.row[3].v, origin->v);
     return a;
+}
+
+// FUNCTION: 0x001309f0 (NONMATCHING only the loop's next-normal pointer reload uses EDX where the game uses ECX (mov ecx,[esp+0x14] / add ecx,0x10); everything else matches with the 0x130700 stand-in in EAX/EDX/ESI/EDI; tried: increments in the for header, copy styles, stand-in clobber/register orders)
+float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVec4 *out)
+{
+    float bestSq = 3.4028235e38f;
+    CVec4 bestPt;
+    const unsigned char *tri = mesh->tris;
+    const CVec4 *normal = mesh->normals;
+    for (int i = mesh->triCount; i > 0; i--, normal++, tri += 3) {
+        CVec4 n, v0, v1, v2;
+        n = *normal;
+        v0 = verts[tri[0]];
+        v1 = verts[tri[1]];
+        v2 = verts[tri[2]];
+        CVec4 hit;
+        if (TriProject(&v1, &v2, &n, &hit, p, &v0, bestSq)) {
+            CVec4 d = Vec4Sub(*p, hit);
+            float dSq = LengthSq(d);
+            if (bestSq > dSq) {
+                bestSq = dSq;
+                bestPt = hit;
+            }
+        }
+    }
+    if (bestSq < 3.4028235e38f) {
+        *out = bestPt;
+        return Sqrt(bestSq);
+    }
+    return 3.4028235e38f;
+}
+
+// FUNCTION: 0x00130b40
+void CPartProbe::Func_130B40(const CVec4 *t, const SPartMesh *mesh, const CVec4 *verts, int type, CVec4 *out)
+{
+    CVec4 pt;
+    pt.v = _mm_add_ps(m_owner->m_40->b.v, _mm_mul_ps(t->v, _mm_sub_ps(m_owner->m_40->a.v, m_owner->m_40->b.v)));
+    if (type == 8) {
+        MeshClosest(mesh, verts, &pt, out);
+        return;
+    }
+    int best = -1;
+    float bestD = 3.4028235e38f;
+    for (int i = 0; i < mesh->edgeCount; i++) {
+        const unsigned char *e = mesh->edges + i * 12;
+        if (e[8] == type || e[9] == type) {
+            float d = Vec4Sub(verts[i], pt).Length();
+            if (bestD > d) {
+                bestD = d;
+                best = i;
+            }
+        }
+    }
+    if (best < 0) {
+        MeshClosest(mesh, verts, &pt, out);
+        return;
+    }
+    *out = verts[best];
 }
 
 // FUNCTION: 0x0012f9b0 AddHit (NONMATCHING only instruction scheduling: the game computes idx*0x30 (shl ecx,4) before the (idx*3+9)*16 lea, we emit the lea first; registers and loop match; tried: struct-of-vec views, per-field stores, CVec3f struct copy, separate dir pointer, free fn so obj=ESI/dir=EDI)

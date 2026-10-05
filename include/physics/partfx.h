@@ -160,4 +160,36 @@ struct CPartFxEnd
     CVec4 PartAnchor(bool wide, unsigned char fromModel);
 };
 
+// ---- added by p215_phys ----
+// 0x12D310 (a=EAX, b on the stack, angle=EDI, return slot=ESI, ret 4): axis and signed angle from a to b.
+CVec4 *__stdcall AxisAngleBetween(const CVec4 *a, float *angle, CVec4 *out, const CVec4 *b);
+
+// 0x1309F0 / 0x130B40 / 0x130700: closest-point queries on a part's collision mesh.
+struct SPartMesh                        // the mesh block the queries walk
+{
+    const unsigned char *tris;          // +0x00 three vertex indices per triangle
+    const CVec4         *normals;       // +0x04 one plane normal per triangle
+    char                 pad08[8];
+    const unsigned char *edges;         // +0x10 twelve-byte records; bytes 8 and 9 are two type ids
+    char                 pad14[4];
+    unsigned char        edgeCount;     // +0x18
+    unsigned char        triCount;      // +0x19
+};
+struct SPartAnchors { char pad00[0xE80]; CVec4 a; CVec4 b; };   // +0xE80 / +0xE90: the two ends of the probe segment
+struct SPartAnchorOwner { char pad00[0x40]; SPartAnchors *m_40; };
+struct CPartProbe
+{
+    char              pad00[0x10];
+    SPartAnchorOwner *m_owner;          // +0x10
+    // 0x130B40 (this=EDX, five stack dwords, ret 0x14): the vertex of `verts` nearest a point on the probe
+    // segment among those whose edge record carries `type` (falls back to the triangle query).
+    void Func_130B40(const CVec4 *t, const SPartMesh *mesh, const CVec4 *verts, int type, CVec4 *out);
+};
+// 0x1309F0 (mesh=EAX, three stack args, caller-pop): distance from p to the nearest triangle whose plane
+// projection lands inside it; *out = that projected point. FLT_MAX when none.
+float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVec4 *out);
+// 0x130700 (n=EAX, v2=EDX, v1=ESI, out=EDI, p/v0/maxSq on the stack, caller-pop; not yet decompiled): projects p
+// onto the plane of triangle (v0,v1,v2) with normal n; true when within maxSq of the plane and inside.
+bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *n, CVec4 *out, const CVec4 *p, const CVec4 *v0, float maxSq);
+
 #endif

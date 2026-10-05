@@ -4172,3 +4172,7 @@ address,name,kind,convention,confidence,source,notes
 0x000B2E50,COnlineScreen3ABE84::ShowMenu,func,thiscall-edi-ret4,medium,p216_fe,builds the 3-column options menu header/bodies then SetItem x3
 0x000CF640,FeDrawScaledText,func,custom eax=text ecx=scale stack pos style,medium,p216_fe,SetupText + clamp colour + draw callback; sibling of 0x1C4510
 0x000CF510,FeDrawScaledTextOrPlain,func,custom,low,p216_fe,caller of 0xCF640/0x1C4510 (not decompiled)
+0x0012D310,AxisAngleBetween,function,custom (a=EAX; angle=EDI; return slot=ESI; b stack; ret 4),medium,p215_phys,axis (Y if degenerate) and signed angle in (-180;180] between two directions; callers 0x12D948 0x12DD2E 0x12DDA3
+0x001309F0,MeshClosest,function,custom (mesh=EAX; 3 stack; caller-pop),medium,p215_phys,distance from p to nearest triangle whose plane projection lands inside it (FLT_MAX none); *out=projected point
+0x00130B40,CPartProbe::Func_130B40,function,member this=EDX 5 stack ret 0x14,medium,p215_phys,nearest vertex of verts to a point on probe segment among edge records with type id; falls back to MeshClosest
+0x00130700,TriProject,function,custom (n=EAX; v2=EDX; v1=ESI; out=EDI; p v0 maxSq stack; caller-pop; bool),low,p215_phys,projects p onto triangle plane within maxSq and inside; not decompiled

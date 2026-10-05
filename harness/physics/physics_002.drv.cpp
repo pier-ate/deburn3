@@ -15,7 +15,10 @@ int g_partPairTable[8];                     // 0x003EBF8C
 PIN_FUNC(Func_1293D0);
 float g_breakerRandScale;                   // 0x0054F46C
 float g_partWearHi, g_partWearLo;           // 0x005A8284, 0x005A82A4
-void *volatile harness_escape[] = {&g_trackAudio};
+const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
+const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
+const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
+void *volatile harness_escape[] = {&g_trackAudio, (void *)&g_vecX, (void *)&g_vecY, (void *)&g_vecZ};
 volatile int g_sinkI;
 CVec4 g_sinkV;
 volatile int g_sinkP;
@@ -65,8 +68,32 @@ static __declspec(noinline) void CallPairs(CPartFx *fx, CPartDyn *dyn, int part)
     dyn->Func_12F820();                     // 0x12ba7: this=EDI
 }
 
+CVec4 g_axA, g_axB, g_axOut;
+float g_axAngle;
+// 0x12d948 (in 0x12d640, an aligned frame): axis = AxisAngleBetween(&a, &b, &angle)
+static __declspec(noinline) void CallAxisAngle()
+{
+    CVec4 loc;
+    loc = *AxisAngleBetween(&g_axA, &g_axAngle, &g_axOut, &g_axB);
+    g_sinkV = loc;
+}
+
+SPartMesh g_meshA;
+CVec4 g_meshVerts[8], g_meshOut, g_meshP;
+void *volatile harness_escape2[] = {&g_meshA, g_meshVerts};
+// 0x130b40's callers (0x130c80...) hold aligned frames
+static __declspec(noinline) void CallProbe(CPartProbe *pr, int type)
+{
+    CVec4 loc;
+    loc = g_meshP;
+    pr->Func_130B40(&loc, &g_meshA, g_meshVerts, type, &g_meshOut);
+    g_sinkV = loc;
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n, CPartDyn *dyn, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
 {
+    CallAxisAngle();
+    CallProbe((CPartProbe *)fx, id);
     CallHull((CPartHull *)fx, id, part, n, sel);
     CallPairs(fx, dyn, part);
     CallDyn(dyn, t, bounds, pa, pb, pc, sel);

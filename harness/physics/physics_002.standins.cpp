@@ -6,7 +6,7 @@
 #include "audio/trackaudio.h"
 #include "../audio/audio_015.callees.cpp"      // Func_14D5F0, Func_14EB00 (matching conventions)
 
-volatile int g_p2a, g_p2b;
+volatile int g_p2a, g_p2b, g_p2sh;
 volatile float g_p2f;
 
 // 0x14ECB0 CTrackAudio::Func_14ECB0: this=EAX, pos=EBX (direct, never written), t=XMM0, caller-pop.
@@ -87,18 +87,6 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
 }
 
 // ---- p72_phys ----
-// 0x128860: this=EAX, part=ECX, return slot on the stack, ret 4; realigns the stack.
-CMatrix CPartFx::PartMatrix(int part)
-{
-    g_p2b = (int)m_pose;
-    g_p2a = 1 << part;
-    CMatrix r;
-    r = *m_matrix;
-    g_fp();
-    r.row[0].x = g_p2f;
-    g_p2a += part;
-    return r;
-}
 // 0x129040: part=EAX, m=ECX, this on the stack, ret 4; realigns the stack.
 void CPartFx::SetPartMatrix(int part, const CMatrix *m)
 {
@@ -130,4 +118,31 @@ void CPartDyn::Func_12E4D0()
     g_p2a = (int)m_owner;
     g_fp();
     g_p2b = (int)m_pose;
+}
+
+// ---- p215_phys ----
+#include "vehicle/crashprops.h"
+// 0x10C3B0: a=EAX, b=ECX, axis on the stack; realigns the stack.
+float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
+{
+    CONV_STACK(axis);
+    ALIGN_NEED();
+    g_p2f = a->x + b->x;
+    g_fp();
+    return axis->x + g_p2f;
+}
+
+static void __fastcall FSinkTri(int a, int b) { g_p2a = a; g_p2b = b; }
+static void (__fastcall *volatile g_fsinkTri)(int, int) = FSinkTri;
+// 0x130700: n=EAX, v2=EDX, v1=ESI, out=EDI, p/v0/maxSq on the stack, caller-pop; returns bool; realigns the stack.
+bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *n, CVec4 *out, const CVec4 *p, const CVec4 *v0, float maxSq)
+{
+    CONV_STACK(p); CONV_STACK(v0); CONV_STACK(maxSq);
+    ALIGN_NEED();
+    g_p2f = n->x + v0->x;
+    g_fsinkTri(g_p2sh, (int)v2);
+    g_fp();
+    out->x = v1->x;
+    out->y = v1->y + g_p2f;
+    return v1->z > 0.0f;
 }
