@@ -41,6 +41,83 @@ void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
     }
 }
 
+// TODO(merge): include/audio/soundmgr.h declares this too.
+extern float g_audio4AE1FC;             // 0x004AE1FC frame time
+
+// FUNCTION: 0x001797F0 (NONMATCHING structure/branch layout matches the original but XMM allocation differs: game dt=xmm1 zero=xmm4 2.0=xmm6 mph=xmm3 lo=xmm5 hi=xmm2, ours zero=xmm3 2.0=xmm7 mph=xmm2 hi=xmm4; flag byte in AL vs DL; tried: clamp as two statements, local order x3, no bool temp)
+// Per-frame blur/flame animation of the boost bar (called from CBoostBar::Update): eases the
+// flame strength and the three blur blend factors (m_04, m_08, m_0c, m_10, m_20) from the boost
+// state and the car's speed (in mph).
+void CBoostBar::UpdateEffects(CRacer *racer)
+{
+    CCarEntity *car = g_playerSlots[racer->progress.slot].car;
+    float mph = car->m_speed * 2.23694f;
+    float lo = *(float *)((char *)car + 0x13D4) * 0.0f;
+    float hi = *(float *)((char *)car + 0x13D4) * 0.3f;
+    float dt = g_audio4AE1FC;
+
+    bool grow;
+    if (*(char *)(*(char **)((char *)car + 0xCC4) + 0x1033)) {
+        if (m_flame == 0.0f) {
+            m_flame = 2.0f;
+            m_carried = MinF(m_pending * 0.4f, m_self->m_fill / g_boostBarSizes[3]);
+            m_pending = 0.0f;
+        }
+        grow = true;
+    } else {
+        grow = m_self->m_boosting;
+    }
+    if (grow)
+        { m_flame = m_flame - dt * 2.5f; m_flame = MaxF(m_flame, 1.0f); }
+    else
+        { m_flame = m_flame - dt * 2.0f; m_flame = MaxF(m_flame, 0.0f); }
+
+    const CBoostBar *self = m_self;
+    if (self->m_boosting && self->m_fill / g_boostBarSizes[3] > 0.1f) {
+        { m_10 = dt * 0.571429f + m_10; m_10 = MinF(m_10, 1.0f); }
+        if (m_10 > 0.5f)
+            { m_0c = dt * 0.5f + m_0c; m_0c = MinF(m_0c, 1.0f); }
+        if (m_10 > 0.5f)
+            { m_20 = m_20 - dt * 2.0f; m_20 = MaxF(m_20, 0.0f); }
+        else
+            { m_20 = dt * 10.0f + m_20; m_20 = MinF(m_20, 1.0f); }
+    } else {
+        { m_10 = m_10 - dt; m_10 = MaxF(m_10, 0.0f); }
+        { m_0c = m_0c - dt * 0.5f; m_0c = MaxF(m_0c, 0.0f); }
+        { m_20 = m_20 - dt * 2.0f; m_20 = MaxF(m_20, 0.0f); }
+        m_pending = m_pending + dt;
+    }
+
+    float t;
+    if (mph > lo) {
+        if (mph >= hi)
+            t = 1.0f;
+        else
+            t = (mph - lo) / (hi - lo);
+    } else {
+        t = 0.0f;
+    }
+    float step = dt * 2.0f;
+    if (m_04 > t)
+        m_04 = MinF(m_04 + step, t);
+    else
+        m_04 = MaxF(m_04 - step, t);
+
+    float u;
+    if (mph > 100.0f) {
+        if (mph >= 165.0f)
+            u = 1.0f;
+        else
+            u = (mph - 100.0f) * 0.0153846f;
+    } else {
+        u = 0.0f;
+    }
+    if (m_04 > u)
+        m_08 = MinF(m_08 + step, u);
+    else
+        m_08 = MaxF(m_08 - step, u);
+}
+
 // FUNCTION: 0x00179c90  (NONMATCHING: convention and maths written out; the game has flow=ECX, racer=EDI, view=EBX, fx=ESI and the bar on the stack, flags tested before the ToMatrix calls; this build homes racer/bar differently. 4 attempts)
 // Steering lean of the boost blur: the blur centre follows how much the car turns against the
 // flow's orientation, scaled by the boost bar. Both branches measure the car's direction

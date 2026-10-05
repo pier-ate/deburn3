@@ -13,6 +13,9 @@ struct CFlameRacer
 };
 
 volatile float g_sink;
+float g_audio4AE1FC;                    // 0x004AE1FC
+float g_boostBarSizes[4];               // 0x003F72E4
+
 
 // 0x18720a: xor eax,eax; mov al,[esi+0x1901]; lea ecx,[esi+0x119c]; push eax; lea eax,[esp+..]; call
 extern "C" __declspec(dllexport) void HarnessEntry(CFlameRacer *r)
@@ -43,4 +46,10 @@ extern "C" __declspec(dllexport) void HarnessBoostFx(CFlameRacer *r, int i)
     // 0x1A6DA: eax = racer, ebx = view, the fx block pushed
     SetupBoostFx((CRacer *)r, &g_view[i], &g_fx[i]);
     SetupBoostFx(0, &g_view[1], &g_fx[0]);
+}
+
+// 0x17A480 (Update) tail-calls UpdateEffects: this=ECX, racer=EAX.
+extern "C" __declspec(dllexport) void HarnessUpdateFx(CFlameRacer *r)
+{
+    r->bar.UpdateEffects((CRacer *)r);
 }

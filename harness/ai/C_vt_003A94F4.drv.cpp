@@ -9,7 +9,8 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 const void *volatile g_esc;
 CRaceState g_raceState;                 // 0x0073A184
-void *volatile g_pins[] = { &g_raceState };
+float g_raceFrameTime;                  // 0x004D53B0 (inside g_race)
+void *volatile g_pins[] = { &g_raceFrameTime, &g_raceState };
 
 // xapilib.lib: ordinary stdcall machine code.
 BOOL WINAPI QueryPerformanceCounter(LARGE_INTEGER *c)
@@ -36,10 +37,14 @@ void CFlowState::Leave(int) {}
 void CFlowState::Enter(void *context) { g_esc = context; g_fp(); }
 CFlowState g_stub;
 
-void C_vt_003A94F4::OnMessage(int, int, int, int) {}
 C_vt_003A94F4 g_state;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CPlayerFlow *flow, C_vt_003A94F4 *st)
 {
     EnterCrash(flow, st);
+}
+extern "C" __declspec(dllexport) void HarnessMsg(int msg, int ctx, int a, int b)
+{
+    CState *s = &g_state;
+    s->OnMessage(msg, ctx, a, b);
 }
