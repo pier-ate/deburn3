@@ -5,6 +5,8 @@
 #include "common/align.h"
 #include "core/vec4.h"
 #include "core/vec2.h"
+#include "core/matrix.h"
+#include "camera/cameratuning.h"
 
 static void (*volatile g_fp)();
 static void *volatile g_esc;
@@ -86,17 +88,18 @@ void UiItemDrawLeaf(SUiItem *item, SUiView *view, int a, SUiState *state, void *
     g_esc = state; g_esc = sub;
     g_sink = d;
 }
-void UiItemSplit(SUiItem *item, SUiItem *out1, SUiItem *out2)
+// 0x1622C0 TransformVec4: v=ECX, m=EDX, hidden result slot on the stack (caller-pop).
+CMatrix g_uiSplitLeft, g_uiSplitRight;
+static __forceinline CVec4 ScaleRow(const CVec4 &r, const float &s)
 {
-    CONV_STACK(out2);
-    ALIGN_NEED();
-    g_fp();
-    g_esc = item;
-    g_ret = (int)item;
-    g_esc = out1;
-    g_sink = (int)out1;
-    g_sink = (int)item;
-    g_esc = out2;
+    CVec4 o;
+    o.v = _mm_mul_ps(r.v, _mm_load1_ps(&s));
+    return o;
+}
+CVec4 TransformVec4(const CMatrix *m, const float *v)
+{
+    float x = v[0], y = v[1], z = v[2], w = v[3];
+    return Vec4Add(Vec4Add(Vec4Add(ScaleRow(m->row[0], x), ScaleRow(m->row[1], y)), ScaleRow(m->row[2], z)), ScaleRow(m->row[3], w));
 }
 
 // 0x1C0790 has no direct callers: keep it alive and callable through a pointer.

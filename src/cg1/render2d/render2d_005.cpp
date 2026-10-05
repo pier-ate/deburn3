@@ -7,6 +7,8 @@
 #include "render/eatrax.h"      // CFont
 #include "cg1/twod.h"
 #include "cg1/spheretree.h"     // CPool
+#include "frontend/fedraw.h"       // DrawFeIcon
+#include "vehicle/collisionhull.h"      // Vec4Min
 struct CHudSprite;
 void HudDrawFontText(CHudSprite *spr, void *ctx);   // include/hud/awardswidget.h (clashes with CFont there)
 
@@ -825,5 +827,85 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
             break;
         y += lineH;
         line++;
+    }
+}
+
+// ---- 0x001C4320 icon draw --------------------------------------------------------------------------
+// The icon's transform block (the `b` argument of the draw callbacks; only the fields used here).
+struct CFeIconXform
+{
+    char  m_00[0x20];
+    CVec2 offset;                       // +0x20
+    CVec2 scale;                        // +0x28
+    CVec4 tint;                         // +0x30
+};
+
+struct SFeIconRect { CVec2 pos; CVec2 size; CVec4 colour; };    // the transformed rectangle handed to the sprite's draw callback
+
+// FUNCTION: 0x001c4320 (NONMATCHING frame (0xa8), locals and instruction sequence match; the CVec2 temporaries of the pos/size transform sit at different [esp+x] slots (game: product temps at +0x10, copies at +0x18; ours one slot lower) and the pos offset add takes its operands the other way round in the y component; tried: named off/scaled locals, copy-out first vs direct, operator forms vs per-component, local declaration orders, SFeIconRect vs CFeSprite out)
+// Draws one icon: the image sprite is placed at pos + size * pivot, then drawn transformed by
+// b (scaled, offset, tinted and clamped to white) through its own draw callback.
+// The declaration (fedraw.h) keeps `b` an int and `row` the row view; both are the icon's data here.
+void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
+{
+    const CFeIconXform *xf = (const CFeIconXform *)b;
+    const CFeIconData *icon = (const CFeIconData *)row;
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    CFeSprite spr;
+    CVec2 at = *pos + *size * icon->pivot;
+    spr.SetImage(&at, &icon->pivot, &icon->size, &icon->colour, icon->texture, &icon->uv0, &icon->uv1, 0);
+    SFeIconRect out;
+    out.pos = spr.pos;
+    out.size = spr.size;
+    out.colour = spr.colour;
+    CVec2 scaled = out.pos * xf->scale;
+    out.pos = scaled + xf->offset;
+    out.size = out.size * xf->scale;
+    CVec4 tint = out.colour * xf->tint;
+    out.colour = Vec4Min(tint, white);
+    ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.m_20);
+}
+
+// ---- 0x001C4FA0 text rectangles (set B) ----------------------------------------------------------
+// FUNCTION: 0x001c4fa0 (NONMATCHING structure and CVec2-temporary shape match (stack params, EBP frame, same op order); register allocation differs: ours keeps the corner/uv write pointers as base+constant offsets and the temporaries at other [ebp-x] slots (game steps edx/esi by 8, frame 0x44 vs ours 0x4c); tried: scalar floats (custom EAX/ECX convention, no CVec2 temps), CVec2 off/tl/ext locals with CONV_STACK on both params)
+// Lays the string out glyph by glyph from the sprite's top-left, writing one rectangle (two
+// corners, two UVs) per visible glyph into g_2dCorners / g_2dUVs; returns the rectangle count.
+int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
+{
+    CONV_STACK(spr);
+    CONV_STACK(ctx);
+    const unsigned short *text = ctx->text;
+    CFont *font = ctx->font;
+    const CFontGlyph *g = font->Find(*text);
+    CVec2 scale = spr->size * font->texSize;
+    float w = ctx->invWidth * scale.x;
+    float x = spr->pos.x - g->offset.x * w;
+    float y = spr->pos.y;
+    int n = 0;
+    CVec2 *corner = g_2dCorners;
+    CVec2 *uv = g_2dUVs;
+    for (;;) {
+        if (g->uv.x >= 0.0f) {
+            CVec2 off = g->offset * CVec2(w, scale.y);
+            CVec2 tl = off + CVec2(x, y);
+            corner[0] = tl;
+            uv[0] = g->uv;
+            CVec2 ext = g->uvSize * CVec2(w, scale.y);
+            corner[1] = ext + tl;
+            uv[1] = g->uv + g->uvSize;
+            corner += 2;
+            uv += 2;
+            n++;
+        }
+        text++;
+        unsigned short c = *text;
+        if (c == 0)
+            return n;
+        x = g->advance * w + x;
+        g = ctx->font->Find(c);
     }
 }

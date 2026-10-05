@@ -4096,3 +4096,11 @@ address,name,kind,convention,confidence,source,notes
 0x001432A0,CSoundCurve::EvalPitch,function,custom-edx-xmm0-stack,low,p201_aud,not decompiled; called by 0x149DB0
 0x005A8558,g_audio5A8558,data,,low,p201_aud,.data float 0.0 take-loop fade point
 0x003EC22C,g_audio3EC22C,data,,low,p201_aud,.data float 2.0 take-loop fade length
+0x00417FE0,g_uiSplitLeft,data,,medium,p198_cg1,CMatrix 4x4 de Casteljau t=0.5 left-half matrix used by UiItemSplit 0x1C09E0
+0x00418020,g_uiSplitRight,data,,medium,p198_cg1,CMatrix 4x4 de Casteljau t=0.5 right-half matrix used by UiItemSplit 0x1C09E0
+0x00571474,g_fe_571474,data,float,tentative,p202_fe,bar width used by C_vt_003AB598::SlideBars
+0x00571450,g_fe_571450,data,float,tentative,p202_fe,bottom bar rest position in SlideBars
+0x00571408,g_fe_571408,data,float,tentative,p202_fe,x anchor of the caption text in Func_D5DD0
+0x00571464,g_fe_571464,data,float,tentative,p202_fe,y anchor of the caption text in Func_D5DD0
+0x0046467C,g_feTexture46467C,data,CTexture*,tentative,p202_fe,icon texture of C_vt_003AB598 (= g_carSlots+0x664)
+0x000ECA20,C_vt_003AB4A8::Func_ECA20,function,stdcall-member(this stack; ret 0x14),likely,p202_fe,builds text box with two panels; returns bool

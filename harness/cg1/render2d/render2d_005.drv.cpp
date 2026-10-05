@@ -1,5 +1,6 @@
 // Harness driver for src/cg1/render2d/render2d_005.cpp.
 #include "cg1/fenode.h"
+#include "frontend/fedraw.h"
 #include "frontend/fesprite.h"
 #include "frontend/C_vt_003AB5D8.h"
 #include "common/conv.h"
@@ -85,16 +86,6 @@ int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
     g_fp();
     return g_sink;
 }
-int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
-{
-    CONV_STACK(spr); CONV_STACK(ctx);
-    ALIGN_NEED();
-    g_esc2 = (void *)spr;
-    g_esc2 = (void *)ctx;
-    g_fp();
-    return g_sink;
-}
-
 void *volatile g_esc;
 struct CFeStyledCell;
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);
@@ -230,6 +221,7 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     case 22: g_sink = (int)FeTextCharPos(node, out, style); break;
     case 23: g_sink = (int)FeTextCharSize(node, out, style); break;
     case 10: g_sink = (int)MeasureFontAdvance(g_font, text); break;
+    case 28: DrawFeIcon(out, v2, g_sink, (int)col, (CFeIconRow *)data); ALIGN_TAKE(g_alignTaken = (void *)&DrawFeIcon); break;
     }
 }
 

@@ -36,7 +36,10 @@ void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, int a, void *sub,
 // Callees of DrawUiItem, not decompiled yet (placeholder names; item/view/a/state/sub as DrawUiItem's).
 bool UiItemIsLeaf(SUiItem *item, float tolerance);                                  // 0x1C0890 (item=EAX, tolerance on the stack; render2d_004)
 void UiItemDrawLeaf(SUiItem *item, SUiView *view, int a, SUiState *state, void *sub, int d);   // 0x1C0BD0 (item=EAX, view=ECX, a=EDI)
-void UiItemSplit(SUiItem *item, SUiItem *out1, SUiItem *out2);                      // 0x1C09E0 (item=ESI, out1=EDI, out2 on the stack)
+struct CMatrix;
+extern CMatrix g_uiSplitLeft;                                                       // 0x417FE0
+extern CMatrix g_uiSplitRight;                                                      // 0x418020
+void UiItemSplit(SUiItem *out1, SUiItem *item, SUiItem *out2);                      // 0x1C09E0 (out1=EDI, item=ESI, out2 on the stack; the declaration order makes LTCG home them so)
 // 0x1C0790 (cdecl, reached through a pointer)
 void UpdateUiList(SUiState *state, SUiView *view);
 
