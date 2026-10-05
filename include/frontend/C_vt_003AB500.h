@@ -74,6 +74,7 @@ public:
     void Func_E6F60(int mode);                  // 0xE6F60 (this=ECX, mode=EAX; p129_hot)
     void Func_E7640(int mode);                  // 0xE7640 (this=ESI, mode=ECX; p129_hot)
     void Func_E68F0(int n, float b, float a);   // 0xE68F0 (this=ESI, n=EDI, floats on the stack, ret 8; not decompiled)
+    void Func_E7C40(float *pos, float *outA, float *outB);  // 0xE7C40 (this=EAX, pos=ESI, outA/outB on the stack, ret 8; p232_fe)
     void Func_E4A30();                          // 0xE4A30 (this=ESI)
     void Func_E6200();                          // 0xE6200 (this=EAX)
     void Func_E5270();                          // 0xE5270 (this=EAX)

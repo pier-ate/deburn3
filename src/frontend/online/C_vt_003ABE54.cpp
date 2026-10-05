@@ -57,6 +57,52 @@ void COnlineScreen3ABE54::Slot0()
     }
 }
 
+// FUNCTION: 0x000989f0 ?Func_989F0@COnlineScreen3ABE54@@QAEXXZ (NONMATCHING body/branch shape written from the disassembly; convention differs: game this=EDI direct, plain ret, name pointer kept in EAX for UnicodeToUtf8; here this arrives on the stack (ret 4) and the name pointer lives in EDI (mov eax,edi before each call); tried: unsigned short page local, dead early this-read, call from a non-aligned noinline helper, name/length computed later)
+// Takes what was typed in the keyboard widget: page 0 is the name (copied as UTF-16 and UTF-8), page 1
+// the password (4..17 characters, else a prompt asks again). Then refreshes the page's menu item.
+void COnlineScreen3ABE54::Func_989F0()
+{
+    char utf8[0x20];
+    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+    int length = 0;
+    while (name[length] != 0)
+        length++;
+    if (m_40 == 0) {
+        UnicodeToUtf8(name, utf8, 0x20);
+        if (length != 0) {
+            WStrNCpy(m_98, name, 0x20);
+            strncpy(m_ac, utf8, 0x20);
+        }
+        m_e0 = 0;
+    } else if (m_40 == 1) {
+        UnicodeToUtf8(name, utf8, 0x11);
+        if ((length >= 4 && length <= 0x11) || length == 0) {
+            if (length != 0) {
+                WStrNCpy(m_9c, name, 0x11);
+                strncpy(m_cc, utf8, 0x11);
+            } else {
+                m_cc[0] = 0;
+                *m_9c = 0;
+            }
+            m_e0 = 0;
+        } else {
+            const UTF16 *text = g_textBank->strings[0x3C5];
+            const UTF16 *button1 = 0;
+            const UTF16 *button2 = 0;
+            if (g_promptButtons[2].first <= 9)
+                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+            m_e0 = 5;
+        }
+    }
+    CItem4C8 *item = &g_widgetMgr.m_w0B9C.Items()[m_40];
+    if (item->type != 0 && item->type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(m_40, 0, g_fe_572104[item->type]);
+}
+
 // FUNCTION: 0x000988d0 ?Func_988D0@COnlineScreen3ABE54@@ (NONMATCHING extra lea ecx,[edx+ecx*4] for the item pointer, `push ecx` instead of `sub esp,8`, mov eax,ebx before the tail jmp placed after pops; registers and branch layout otherwise match; tried: if/switch on m_40, case-3 statement orders, float scale local, direct Items()[m_40] expressions, tail-callee this=EAX stand-in)
 // Left/right on the keyboard's list pages (state 3: page 2 list, 4: page 3 list): moves the cursor
 // with wrap-around, plays the vertical-move cue and refreshes the item.

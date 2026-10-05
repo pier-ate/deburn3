@@ -5,6 +5,7 @@
 #define SS_CDDD0
 #define SS_POLL
 #define SS_PLAY
+#define SS_PROMPTTEXTS
 #include "../screens/screen_standins.h"
 
 // 0xCCC90 C_vt_003AB5A0::Func_CCC90: this=ECX; calls out.
@@ -28,6 +29,9 @@ static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob()
 PIN_FUNC(MenuSink);
 CRaceObj *volatile g_raceEsc = &g_race;
 float g_fe_572104[16];
+int g_buttonTextIds[10];
+CPromptButtons g_promptButtons[8];
+void *volatile g_promptEsc[] = { g_buttonTextIds, g_promptButtons };
 void *volatile g_fe572104Esc = g_fe_572104;
 bool CInput::MenuLeft(char player) { g_ssSink[16] = player; MenuSink(4, (int)this); return g_ssSink[21] != 0; }
 bool CInput::MenuRight(char player) { g_ssSink[16] = player; MenuSink(5, (int)this); return g_ssSink[22] != 0; }
@@ -63,11 +67,20 @@ void AlignedCaller2(int n)
     g_screenKeyboard.ClearResult();
     g_screenKeyboard.PollConfirm();
 }
-extern "C" __declspec(dllexport) void HarnessEntry(int n)
+static __declspec(noinline) void HarnessAligned(int n)
 {
     SS_ALIGNED_FRAME();
     AlignedCaller(n);
     AlignedCaller2(n);
     CScreen *s = &g_screenKeyboard;
     s->Slot0();
+}
+static __declspec(noinline) void Call989F0()
+{
+    g_screenKeyboard.Func_989F0();      // 0x6D292 (this in EDI): not an aligned frame
+}
+extern "C" __declspec(dllexport) void HarnessEntry(int n)
+{
+    HarnessAligned(n);
+    Call989F0();
 }

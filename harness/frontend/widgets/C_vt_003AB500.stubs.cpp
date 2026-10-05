@@ -44,14 +44,6 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 }
 
 
-// 0xE4A30: this=ESI; calls out and uses this twice afterwards.
-void C_vt_003AB500::Func_E4A30()
-{
-    g_stubClob();
-    m_134 = 1;
-    m_138 = 2;
-}
-
 // 0xE68F0: this=ESI, n=EDI, two floats on the stack, ret 8; calls out.
 void C_vt_003AB500::Func_E68F0(int n, float b, float a)
 {

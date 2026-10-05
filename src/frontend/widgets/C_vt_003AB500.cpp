@@ -19,6 +19,7 @@
 #include "gamemodes/gamemode.h"
 #include "gamemodes/modec.h"
 #include "net/netsession_min.h"
+#include "cg1/fenode.h"
 #include <float.h>
 
 static inline int WLen(const UTF16 *s)
@@ -308,6 +309,31 @@ void C_vt_003AB500::Func_E6200()
     }
 }
 
+extern float g_fe_5719BC;               // 0x005719BC
+extern float g_fe_571A08;               // 0x00571A08
+extern float g_fe_571A0C;               // 0x00571A0C
+extern float g_fe_571AA4;               // 0x00571AA4
+
+// FUNCTION: 0x000e7c40
+// Row slide-in: derives the two fade values of the row from how far `*pos` is behind the row's target
+// (m_13c), plays the first-arrival cue once, and advances `*pos`.
+void C_vt_003AB500::Func_E7C40(float *pos, float *outA, float *outB)
+{
+    float t = *(float *)&m_13c - *pos;
+    float a = ClampF(t, 0.0f, 0.25f);
+    float b = ClampF(t - 0.02f, 0.0f, 0.25f);
+    a = 1.0f - g_fe_5719BC * a;
+    if (a == 0.0f && 1.0f - g_fe_5719BC * b > 0.0f && !g_sfx.m_busy) {
+        g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, 0.2f);
+        g_sfx.m_busy = 5;
+    }
+    *outA = g_fe_571AA4 * a;
+    float c = ClampF(t, 0.0f, 0.2f);
+    float g = g_fe_571A08;
+    *outB = c * g;
+    *pos += g_fe_571A0C;
+}
+
 // FUNCTION: 0x000e7db0
 // Colours (camera target colour, alpha `alpha`) and scales the two end sprites of every type-0 item.
 void C_vt_003AB500::Func_E7DB0(float alpha, float scale)
@@ -328,6 +354,88 @@ void C_vt_003AB500::Func_E7DB0(float alpha, float scale)
             }
         }
     }
+}
+
+// 0x1C1530 CFeNode::AddChild inlined into the widget (as in C_vt_003AB4A0.cpp).
+static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+{
+    CFeBlockList *kids = &parent->kids;
+    CFeBlock *block = kids->heap->freeList;
+    if (block) {
+        kids->heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = kids->used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        kids->used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+static __forceinline void FeResetRect(CFeSpriteDef *n)
+{
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+}
+
+extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
+
+// FUNCTION: 0x000e4a30 ?Func_E4A30@C_vt_003AB500@@QAEXXZ (NONMATCHING body, stores and loop match; the inlined AddChild differs: game keeps the parent in EDI (mov edi,eax) and works through lea edx,[parent+0x40] with [edx+4] for kids.used, materialises the null block with `xor eax,eax; jmp`, ours folds to [ecx+0x44] and je-skips; shifts everything after; tried: forwarding helper, local kids/heap pointers, open-coded, if/else null arm, do-while loop, int/short tail store loops)
+// Builds the row widget: a root node under the front end's, empty item/sprite tables and a text buffer.
+void C_vt_003AB500::Func_E4A30()
+{
+    m_active = true;
+    m_0B = false;
+    CFeNode *root = (CFeNode *)g_feTextureId;
+    m_12c = (CFeSpriteDef *)FeAddChildInline(root);
+    FeResetRect(m_12c);
+    m_1c8[0x30] = -1;
+    m_1c8[0x31] = -1;
+    m_1c8[0x32] = -1;
+    m_1c8[0x36] = -1;
+    m_134 = 7;
+    m_138 = 0;
+    *(float *)&m_13c = 0.0f;
+    m_1c8[0x3c] = 0;
+    m_1c8[0x34] = 0;
+    m_1c8[0x33] = 0;
+    m_1c8[0x35] = 0;
+    unsigned short *buf = g_feTextHeap;
+    g_feTextHeap += 0x20;
+    m_130 = (int)buf;
+    FormatTitleText((wchar_t *)buf, (const wchar_t *)g_textBank->strings[0x9af], 0x20, false);
+    int i = 0;
+    do {
+        m_140[i] = 0;
+        m_140[8 + i] = 0;
+        m_1c8[i - 8] = 0;
+        m_140[16 + i] = 0;
+        m_140[24 + i] = 0;
+        i++;
+    } while (i < 8);
+    int *tail = (int *)&m_1c8[0x10];
+    for (int k = 0; k < 8; k++)
+        tail[k] = 0x4000400;
 }
 
 // FUNCTION: 0x000e4ba0

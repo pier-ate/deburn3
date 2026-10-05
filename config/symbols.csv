@@ -4271,3 +4271,17 @@ address,name,kind,convention,confidence,source,notes
 0x001006C0,CNetPlayerVt::Vfn00,func,thiscall this=ecx 5 stack args ret 0x14 (virtual slot 0),medium,p231_net,connection setup: RegisterMessages; race ptr; message tables -1/5; Func_100440; voice peer add; msg slot 6; strncpy addr + sscanf a.b.c.d
 0x000FD7D0,HandleFD7D0,func,msg handler (msg unused session),low,p231_net,receive handler installed for message 6 by Vfn00 (not decompiled)
 0x004D5368,g_race+0x2E1C8,data,int,low,p231_net,set to 1 by 0x1012B0 when the stamp jumps more than 4 ahead
+0x000E7C40,C_vt_003AB500::Func_E7C40,function,custom(eax=this;esi=pos;stack=outA,outB;ret 8),medium,p232_fe,row slide-in fade values + first-arrival cue (Play 0xB701A7E2A9E00000 1.0 1.5 0.2)
+0x000989F0,COnlineScreen3ABE54::Func_989F0,function,custom(edi=this),medium,p232_fe,takes typed keyboard text (name page 0 / password page 1, 4..17 chars else prompt 2)
+0x005719BC,g_fe_5719BC,data,float,low,p232_fe,read by 0xE7C40 (scale factor, 0 in file)
+0x00571A08,g_fe_571A08,data,float,low,p232_fe,0xE7C40 (g_fe_5719D4+0x34)
+0x00571A0C,g_fe_571A0C,data,float,low,p232_fe,0xE7C40 (g_fe_5719D4+0x38)
+0x00571AA4,g_fe_571AA4,data,float,low,p232_fe,0xE7C40
+0x005704D4,g_fe_5704D4,data,float,low,p232_fe,C_vt_003AB4B0 animation end time
+0x0057049C,g_fe_57049C,data,float,low,p232_fe,C_vt_003AB4B0 end of fade-in
+0x005704D8,g_fe_5704D8,data,float,low,p232_fe,C_vt_003AB4B0 fade-in rate
+0x00570540,g_fe_570540,data,float,low,p232_fe,C_vt_003AB4B0 end of shrink
+0x005704E4,g_fe_5704E4,data,float,low,p232_fe,C_vt_003AB4B0 shrink rate
+0x00570524,g_fe_570524,data,float,low,p232_fe,C_vt_003AB4B0 second sprite fade start
+0x005704C0,g_fe_5704C0,data,float,low,p232_fe,C_vt_003AB4B0 second sprite fade end
+0x005704B8,g_fe_5704B8,data,float,low,p232_fe,C_vt_003AB4B0 second sprite fade rate

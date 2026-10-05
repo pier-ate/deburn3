@@ -13,6 +13,7 @@ void C_vt_003AB520::Slot0(int arg) { g_feSink[7] = arg; }
 void C_vt_003AB520::Release() {}
 C_vt_003AB520 g_w520;
 int g_feNextLayer;
+int g_feTextureId;
 unsigned short *g_feTextHeap;
 int g_feScreenPhase;
 CFeWidget *g_feWidgets;
@@ -43,7 +44,7 @@ CSfxPlayer g_sfx;
 CTexture *g_feTexture464634, *g_feTexture464650;
 CFeUVRect g_feIconUVs[16];
 CRaceState g_raceState;
-void *volatile g_escape500[] = { &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_feRowTextScale, &g_feRowEndPad, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
+void *volatile g_escape500[] = { &g_feTextureId, &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_feRowTextScale, &g_feRowEndPad, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
 
 static void CallerA(int type, float f, int flag)
 {
@@ -126,6 +127,14 @@ static __declspec(noinline) void ProviderE59A0()
     ALIGN_PROVIDER();
     Func_E59A0(&g_w500);
 }
+float g_fe_5719BC, g_fe_571A08, g_fe_571A0C, g_fe_571AA4;
+static __declspec(noinline) void CallE7C40(float f)
+{
+    float pos[2] = { f, f * 2.0f };
+    float a = 0.0f, b = 0.0f;
+    g_w500.Func_E7C40(pos, &a, &b);
+    g_feSink[6] = (int)(pos[0] + a + b);
+}
 static int g_rowIdx;
 static float g_rowVal;
 static int g_rowFlag;
@@ -166,4 +175,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     ProviderE6200();
     ProviderE6780();
     ProviderE59A0();
+    CallE7C40(f);
 }

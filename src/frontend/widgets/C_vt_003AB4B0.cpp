@@ -8,6 +8,7 @@
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"         // g_feScreenPhase
+#include "frontend/widgetmgr.h"         // g_widgetMgr (the row widget at +0x6620)
 
 // FUNCTION: 0x000c43c0
 // Slot 0: animate while the screen opens (2) or is idle (5); fade with the screen otherwise.
@@ -25,6 +26,52 @@ void C_vt_003AB4B0::Slot0(int arg)
         m_root->colour = colour;
         break;
     }
+    }
+}
+
+extern float g_fe_5704D4;               // 0x005704D4 end of the animation
+extern float g_fe_57049C;               // 0x0057049C end of the fade-in
+extern float g_fe_5704D8;               // 0x005704D8 fade-in rate
+extern float g_fe_570540;               // 0x00570540 end of the shrink
+extern float g_fe_5704E4;               // 0x005704E4 shrink rate
+extern float g_fe_570524;               // 0x00570524 start of the second sprite's fade
+extern float g_fe_5704C0;               // 0x005704C0 end of the second sprite's fade
+extern float g_fe_5704B8;               // 0x005704B8 its rate
+
+// FUNCTION: 0x000c4450 ?Animate@C_vt_003AB4B0@@QAEXH@Z (NONMATCHING body and flow match; only XMM constant homes differ: game holds the end time in XMM1 and 1.0 in XMM2, ours the reverse (end in XMM2, 1.0 in XMM1); tried: local end, early return (fixed compare order), scale hoisted/after widget check, colour.w reuse, no local; CVec4 operator= out-of-lined for spriteB stores until written via .v)
+// Per-frame animation (`dt` is a float passed as its bits): the root fades in and pops (scale 1.2 ->
+// 1), then the second sprite fades in; jumps to the end while the row widget is skipping.
+void C_vt_003AB4B0::Animate(int dt)
+{
+    float end = g_fe_5704D4;
+    if (m_time >= end)
+        return;
+    {
+        CVec4 colour = *(const CVec4 *)g_feCameraTarget;
+        float scale = 1.0f;
+        if (g_widgetMgr.m_w6620.m_active && g_widgetMgr.m_w6620.m_1c8[0x3c])
+            m_time = end;
+        else
+            m_time = *(float *)&dt + m_time;
+        if (m_time < g_fe_57049C) {
+            float k = g_fe_5704D8 * m_time;
+            colour.w = k;
+            scale = k * 0.2f + scale;
+        } else if (m_time < g_fe_570540) {
+            scale = (m_time - g_fe_57049C) * g_fe_5704E4 * -0.2f + 1.2f;
+        } else if (!(g_fe_570524 > m_time)) {
+            if (m_time < g_fe_5704C0) {
+                if (m_spriteB) {
+                    CVec4 v = *(const CVec4 *)g_feCameraTarget;
+                    v.w = (m_time - g_fe_570524) * g_fe_5704B8;
+                    m_spriteB->colour.v = v.v;
+                }
+            } else if (m_spriteB) {
+                m_spriteB->colour.v = ((const CVec4 *)g_feCameraTarget)->v;
+            }
+        }
+        m_root->size = CVec2(scale, scale);
+        m_root->colour = colour;
     }
 }
 

@@ -1,6 +1,7 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB4B0.cpp.
 #include "frontend/C_vt_003AB4B0.h"
 #define FE_W3B_SET
+#define FE_WIDGETMGR
 #include "frontend/widgets/widget_standins.h"
 #include "frontend/screenmgr.h"
 
@@ -9,13 +10,9 @@ float g_fe_557A60;
 int   g_feScreenPhase;
 void *volatile g_escape4B0[] = { &g_feWhite, &g_fe_557A60, &g_feScreenPhase };
 
-// 0xC4450 stand-in: this=EAX, dt on the stack, ret 4; calls nothing but uses XMM registers.
-void C_vt_003AB4B0::Animate(int dt)
-{
-    CONV_STACK(dt);
-    m_time = m_time + 1.0f;
-    g_feSink[4] = dt;
-}
+float g_fe_5704D4, g_fe_57049C, g_fe_5704D8, g_fe_570540, g_fe_5704E4, g_fe_570524, g_fe_5704C0, g_fe_5704B8;
+char g_feCameraTarget[16];
+void *volatile g_escape4B0b[] = { g_feCameraTarget, &g_fe_5704D4 };
 
 C_vt_003AB4B0 g_w4B0;
 
