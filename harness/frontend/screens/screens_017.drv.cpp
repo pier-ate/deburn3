@@ -2,18 +2,25 @@
 #define SS_GLOBALS
 #define SS_CDDD0
 #define SS_D4700
+#define SS_FADE
+#define SS_R7B
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_PLAY
 #include "screen_standins.h"
 #include "frontend/screens_017.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #include "game/savegame.h"
 #include "core/textbank.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"
 
 // Globals and calls owned by other TUs.
 SProfileRecord *g_profile;
+unsigned short *g_feTextHeap;
 bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
 struct SRecordHead { char data[0x162]; };
 SRecordHead g_recordsShown;
-void *volatile g_s017Escape[] = { &g_profile, &g_vehicleUnlocked, &g_recordsShown };
+void *volatile g_s017Escape[] = { &g_profile, &g_vehicleUnlocked, &g_recordsShown, &g_feTextHeap };
 
 // 0x189C0 ResetSaveFlows: no arguments, calls out.
 void ResetSaveFlows() { g_ssSink[0]++; g_ssClob(); }
@@ -68,9 +75,30 @@ C_vt_003AB5D0 g_w5D0keep;
 void C_vt_003AB5A8::Slot0(int arg) {}
 void C_vt_003AB5A8::Release() {}
 
+// 0xB9620 C_vt_003AB4F0::Open: this and mode on the stack, ret 8 (realigns).
+bool C_vt_003AB4F0::Open(int mode)
+{
+    ALIGN_NEED();
+    CONV_STACK_THIS();
+    CONV_STACK(mode);
+    g_ssClob();
+    m_style = (char)mode;
+    return true;
+}
+// 0x18790 StartDelete: no arguments, calls out.
+void StartDelete() { g_ssSink[26]++; g_ssClob(); }
+
+static __declspec(noinline) bool DeleteStart()
+{
+    ALIGN_PROVIDER();
+    return FeDeleteScreenStart(&g_screenMgr.m_s17D8);       // mov esi,0x55AB68
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screenMgr.m_s1810;
     s->Slot1();
     FeProfileNameEntered(&g_screenMgr.m_s1810);     // mov esi,0x55ABA0
+    FeProfileNameConfirm(&g_screenMgr.m_s1810);     // mov eax,0x55ABA0
+    DeleteStart();
 }

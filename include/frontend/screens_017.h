@@ -9,4 +9,18 @@
 // shows the confirmation box.
 void FeProfileNameEntered(C_vt_003ABEF4 *screen);
 
+// 0x7DFA0 (screen=EAX; called with g_screenMgr.m_s1810 from 0x68620): confirm on the name screen.
+void FeProfileNameConfirm(C_vt_003ABEF4 *screen);
+
+// Field view of C_vt_003AC0B0 (g_screenMgr+0x17D8).
+struct SSimpleScreenView
+{
+    void           *vtable;             // +0x00
+    int             state;              // +0x04
+    unsigned short *text;               // +0x08 text buffer (0x100 characters)
+};
+
+// 0x7E0D0 (screen=ESI; called with g_screenMgr.m_s17D8 from 0x68980): the save-delete screen's start.
+bool FeDeleteScreenStart(C_vt_003AC0B0 *screen);
+
 #endif

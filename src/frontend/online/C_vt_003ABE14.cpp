@@ -7,6 +7,9 @@
 #include "core/textbank.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
+#include "frontend/menuflow.h"
+#include "cg1/unicode.h"
+#include "cg1/wstring.h"
 
 // FUNCTION: 0x000af960 ?Slot0@COnlineScreen3ABE14@@
 void COnlineScreen3ABE14::Slot0()
@@ -119,5 +122,73 @@ void COnlineScreen3ABE14::State3()
         m_state = 0;
         g_widgetMgr.m_w0E70.Func_CCC90();
         break;
+    }
+}
+
+// FUNCTION: 0x000b0270
+// State 4: the prompt was answered; sends the request for the selected buddy (name at
+// g_menuFlow+0x71E) and shows the matching two-button prompt, or goes back on cancel.
+void COnlineScreen3ABE14::State4()
+{
+    switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
+    case 4: {
+        g_buddyClient.m_F0Done = OnlineSetLeavePrompt;
+        g_buddyClient.m_F0User = this;
+        int error = BuddyTranslateError(BuddyApiNamedRequest(g_buddyClient.m_ref,
+                                                            (char *)&g_menuFlow + 0x71E,
+                                                            BuddyF0Callback, &g_buddyClient));
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        if (error == 0) {
+            BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, (char *)&g_menuFlow + 0x71E);
+            if (entry)
+                BuddyRosterSetMark(entry, error);
+            FeSetPrompt(0, g_textBank->strings[0x48], 0xF, false);
+        } else {
+            FeSetPrompt(2, g_textBank->strings[0x4A], 0, false);
+        }
+        m_state = 2;
+        break;
+    }
+    case 5:
+        m_state = 0;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        break;
+    }
+}
+
+// FUNCTION: 0x000af9e0
+// Name entered (this=EBX, called by the flow with g_screenMgr+0x6DF4): in state 1 sends the text
+// to the selected buddy, then waits on the prompt (state 5); an empty text goes back to state 0.
+void COnlineScreen3ABE14::SendEnteredText()
+{
+    switch (m_state) {
+    case 1:
+        break;
+    default:
+        return;
+    }
+    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+    if (WStrLen(name) > 0) {
+        char buddyName[16];
+        char text[200];
+        UnicodeToUtf8(name, text, 200);
+        g_widgetMgr.m_w4BF0.Func_BC490(buddyName);
+        g_buddyClient.m_110Done = OnlineShowPrompt;
+        g_buddyClient.m_110User = this;
+        int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, buddyName, text,
+                                                         BuddyErrorCallback, &g_buddyClient));
+        if (error != 0) {
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
+        } else {
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
+        }
+        m_state = 5;
+    } else {
+        m_state = 0;
     }
 }

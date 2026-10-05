@@ -19,6 +19,7 @@ public:
     void State1();                      // 0xAFF30 (this on the stack, ret 4)
     void State3();                      // 0xB03B0 (this on the stack, ret 4)
     void State4();                      // 0xB0270 (this EBX)
+    void SendEnteredText();             // 0xAF9E0 (this EBX; p195_fe: placeholder name)
 
     char m_pad04[0x28 - 0x04];
     int  m_state;                       // +0x28

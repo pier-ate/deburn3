@@ -121,6 +121,39 @@ __declspec(noinline) void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *ds
         d[i] = s[i];
 }
 
+// FUNCTION: 0x000d3d00 ?Slot0@C_vt_003AB4A0@@ (NONMATCHING phases 2-4 only: 11 lines of float scheduling/registers differ (orig computes scale*32 into xmm0 before the x/y copies and subtracts in xmm1; ours subtracts in xmm0); jump table, frame and the other phases match; tried: FeSetPos, named CVec2 copy + y -= off, p.x=p.x, off hoisted, constructed CVec2 store, -96 expression forms (named `off` for the tail matches))
+// Slot 0: places the shadow panel (m_0c) against the text panel (m_14) while the screen fades, and
+// slides the root node with the fade (the argument is unused).
+void C_vt_003AB4A0::Slot0(int arg)
+{
+    switch (g_feScreenPhase) {
+    case 2:
+    case 3:
+    case 4:
+        if (g_widgetMgr.m_w0D08.m_active) {
+            float off = g_fe_557A60 * 32.0f;
+            CVec2 p = m_14->pos;
+            p.y -= off;
+            m_0c->pos = CVec2(p.x, p.y);
+        }
+        break;
+    case 5:
+        if (g_widgetMgr.m_w0D08.m_active)
+            FeSetPos(m_0c, m_0c->pos.x, m_14->pos.y - 32.0f);
+        else if (m_0c->pos.y != m_14->pos.y)
+            FeSetPos(m_0c, m_0c->pos.x, m_14->pos.y);
+        // fall through
+    case 0:
+    case 1: {
+        float off = g_fe_557A60 * -96.0f;
+        FeSetPos(m_18, 0.0f, off + g_fe_5712dc);
+        break;
+    }
+    }
+    if (m_10)
+        FeCopySprite(m_0c, m_10);
+}
+
 // FUNCTION: 0x000d3e40
 void C_vt_003AB4A0::Release()
 {

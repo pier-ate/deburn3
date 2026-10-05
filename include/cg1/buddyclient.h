@@ -53,6 +53,9 @@ int  TagFieldGetString(const char *field, char *buf, int size, const char *defva
 // online_008's requests and roster queries (placeholder names; the request callbacks get
 // (ref, user, event, error, this)).
 typedef void (*BuddyRequestCallbackT)(BuddyApiRefT *ref, int event, int error, void *user);
+int  BuddyApiNamedRequest(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);  // 0x2129F0 (p195_fe: placeholder name; completes through `cb`)
+int  BuddyApiSendText(BuddyApiRefT *ref, const char *name, const char *text, BuddyRequestCallbackT cb, void *user); // 0x2120C0 (p195_fe: placeholder name)
+void BuddyRosterSetMark(BuddyRosterT *entry, int mark);                                        // 0x211500 (p195_fe: placeholder name)
 int  BuddyApiAdd(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);    // 0x211C20
 int  BuddyApiBlock(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);  // 0x211DA0
 int  BuddyApiSendAction(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x211FC0

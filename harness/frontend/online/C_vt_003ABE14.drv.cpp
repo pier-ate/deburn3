@@ -15,6 +15,62 @@ CTextBank *g_textBank;
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 #include "common/align.h"
+#include "common/pin.h"
+#include "frontend/menuflow.h"
+#include "cg1/buddyclient.h"
+#include "frontend/C_vt_003AB560.h"
+
+// g_menuFlow and g_buddyClient are members of bigger objects in the game: raw storage.
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+extern "C" char g_buddyClientStorage[0x124];
+char g_buddyClientStorage[0x124];
+#pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
+void *volatile g_abe14Escape[] = { g_menuFlowStorage, g_buddyClientStorage };
+
+// Buddy library (EA, non-LTCG cdecl): pointer arguments escape.
+static const void *volatile g_budEsc;
+extern "C" {
+int BuddyApiNamedRequest(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+{ g_budEsc = n; g_budEsc = u; g_onlSink[19] = (int)r + (int)cb; g_onlClob(); return g_onlSink[19]; }
+int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequestCallbackT cb, void *u)
+{ g_budEsc = n; g_budEsc = t; g_budEsc = u; g_onlSink[20] = (int)r + (int)cb; g_onlClob(); return g_onlSink[20]; }
+void BuddyRosterSetMark(BuddyRosterT *e, int m) { g_budEsc = e; g_onlSink[21] = m; g_onlClob(); }
+BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_budEsc = n; g_onlSink[22] = (int)r; g_onlClob(); return (BuddyRosterT *)g_budEsc; }
+}
+PIN_FUNC(BuddyApiNamedRequest);
+PIN_FUNC(BuddyApiSendText);
+PIN_FUNC(BuddyRosterSetMark);
+PIN_FUNC(BuddyApiFind);
+// online_008 0x1BE3A0: error code (EAX) -> game error; a leaf that only touches EAX.
+int BuddyTranslateError(int code)
+{
+    switch (code) {
+    case 0:   return 0;
+    case -1:  return 1;
+    case -2:  return 2;
+    case -3:  return 3;
+    case -4:  return 4;
+    case -5:  return 5;
+    case -10: return 6;
+    case -11: return 7;
+    default:  return 0x12;
+    }
+}
+void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
+void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[24] = error; }
+// 0xBC490 C_vt_003AB560::Func_BC490: this=ECX, out on the stack, ret 4.
+static char *volatile g_bc490Out;
+bool C_vt_003AB560::Func_BC490(char *out)
+{
+    CONV_STACK(out);
+    g_onlSink[25] = (int)this;
+    g_bc490Out = out;
+    out[0] = 0;
+    g_onlClob();
+    return true;
+}
 
 // 0xB03B0 State3 is a real function now (src). Its NONMATCHING pad (push ecx) is the alignment mode.
 // State handlers not in this case. 0xAFCD0: this=EAX, calls out.
@@ -27,17 +83,6 @@ void COnlineScreen3ABE14::State0()
 }
 // 0xAFF30: this on the stack, ret 4.
 void COnlineScreen3ABE14::State1() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_state; g_onlClob(); }
-// 0xB0270: this=EBX (kept), calls out.
-void COnlineScreen3ABE14::State4()
-{
-    ONL_ALIGNED_FRAME();
-    char *p = (char *)this;
-    int a = g_onlSink[9], b = g_onlSink[10];
-    g_onlClob();
-    g_onlSink[11] = p[1] + a + b;
-    g_onlClob();
-    g_onlSink[12] = p[2] + a + b;
-}
 void COnlineScreen3ABE14::Slot1() {}    // 0x20CD0, the shared empty function
 COnlineScreen3ABE14 g_screen6DF4;
 void (*volatile g_onlPinCb)(bool, void *);
@@ -56,7 +101,9 @@ static void AlignedCaller2(int n)
     g_screen6DF4.CancelWait();
     g_onlPinCb(n != 0, 0);
 }
-extern "C" __declspec(dllexport) void HarnessEntry(int n)
+// 0xAF9E0 is called by a flow state (0x6CB71) with an unaligned frame (this=EBX stays direct).
+static __declspec(noinline) void CallSendEnteredText() { g_screen6DF4.SendEnteredText(); }
+static __declspec(noinline) void AlignedEntry(int n)
 {
     ONL_ALIGNED_FRAME();
     CScreen *s = &g_screen6DF4;
@@ -68,4 +115,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     // 0xB0270 takes the callback's address in aligned mode (R7c).
     ALIGN_TAKE(g_onlPinCb = &OnlineSetLeavePrompt);
     ALIGN_TAKE(g_onlPinCb2 = &OnlineShowPrompt);
+}
+extern "C" __declspec(dllexport) void HarnessEntry(int n)
+{
+    AlignedEntry(n);
+    CallSendEnteredText();
 }
