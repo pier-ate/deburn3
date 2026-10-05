@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **About 9 concurrent Sonnet batches** (raised from 4 on 2026-10-05 at the user's request): p203, p204, p208, p211–p215 running; p205–p207 integrating.
+- **About 9 concurrent agents:** esc27 (Opus, inlining budget) and Sonnet batches p234–p241.
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -168,6 +168,9 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batches p220–p233:** p220_fe 3/4, p221_fe 1/4, p222_fe 2/4, p223_net 1/4, p224_hud 1/4, p227_veh 0/4, p228_fe 0/4, p229_fe 2/4, p230_rend 2/4 (+0x31920 flipped), p231_net 1/4, p232_fe 1/4, p233_hud 0/4.
+  - p230 found the game's matrix transposes are the inlined XGRAPHICS `XGMatrixTranspose` (ltcg-matching.md); p241 retries water.cpp with it.
+  - p224's real CHud::Setup body regressed 3 hud_009 functions; it is `#if 0` (now 6 disabled callee bodies, for a later escalation). p228 and I fixed SetHelp stand-ins left bool against a void header (47 includers rebuilt clean); p229's new Func_BCF50 body broke C_vt_003AC03C (it compiles C_vt_003AB4E0.cpp in), fixed in its driver.
 - **Batches p203–p226 and full run (2026-10-06 early): 2,220 / 4,358 (50.9%), bytes 17.6%.** p203 1/4, p204 0/4, p205 1/4, p206 1/4, p207 0/2, p208 1/4, p209 2/4, p210 2/4, p211 1/4, p212 2/4, p213 2/4, p214 1/4, p215 2/4, p216 1/4, p217 0/4, p218 0/4, p219 1/4, p220 3/4, p225 2/4, p226 0/4. The full run overlapped in-flight agents: its 2 ERRORs and 4 DRIFTs were in TUs being edited (C_vt_003AB4C0 and C_vt_003ABECC recheck clean; render_007 is esc27's, hud_009 p224's, flagged to it).
   - esc27 (Opus) launched on the inlining budget: which small helpers the game calls out of line, so the final link can drop the per-harness /d2:-inlT budgets.
 - **Batches p194–p210 (9 agents in parallel, functions up to 0x400):** p194_fe 1/5, p195_fe 4/5 (+0x7DEE0; screens_017 4/4), p196_veh 1/5, p197_net 2/4, p198_cg1 0/4, p199_game 1/4, p200_hud 2/4, p201_aud 1/4, p202_fe 0/4, p209_fe 2/4, p210_net 2/4.

@@ -827,3 +827,11 @@ Side rules:
   Nothing changed the tie: declaration and load order, direct member use instead of locals, the
   include order of the globals' declarations, address-taken stand-ins (worse), member assignment
   instead of a constructor, or /G7, /Ox and /arch:SSE2. Leave these to the permuter.
+
+## Matrix transposes come from XGMatrixTranspose (p230_rend)
+
+The game's 4x4 transposes are the XGRAPHICS library's `XGMatrixTranspose` (xgraphicsltcg.lib, LTCG intermediate code,
+so it inlines into the caller), not hand-written code. A hand-written `TransposeStore` in radialblur.cpp gave the right
+operations with the wrong register shape; calling `XGMatrixTranspose` with the real library linked
+(`// HARNESS-LINK: ... xgraphicsltcg.lib`, see esc15) matched 0x31920 SetBlurConstants exactly. Before hand-writing an
+SSE shuffle sequence, check whether it is an XGRAPHICS helper (tools/cilmatch.py names the out-of-line ones).
