@@ -167,7 +167,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_mpFp();
     g_mpSink = size;
 }
-float g_sfxScaleA, g_sfxScaleB, g_sfxScaleC, g_sfxScaleD, g_sfxScaleDefaults[10];
+float g_sfxScaleA, g_sfxScaleB, g_sfxScaleC, g_sfxScaleD, g_sfxScaleDefaults[11];
 void *volatile harness_escape_sfx[] = {&g_sfxScaleA, &g_sfxScaleB, &g_sfxScaleC, &g_sfxScaleD, &g_sfxScaleDefaults};
 
 // 0x155720: this=EAX.
@@ -183,10 +183,9 @@ CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
     return (CVoice *)params->m_sound;
 }
 
-// 0x1544C0 / 0x154A70: this on the stack (ret 4). 0x154800 / 0x152F30: this=EAX.
+// 0x1544C0 / 0x154A70: this on the stack (ret 4). 0x152F30: this=EAX (0x154800 is the real src body).
 void CMusicPlayerImpl::Func_1544C0() { CONV_STACK_THIS(); g_mpSink = m_54c; g_mpFp(); }
 void CMusicPlayerImpl::Func_154A70() { CONV_STACK_THIS(); g_mpSink = m_548; g_mpFp(); g_mpSink = m_554; }
-void CMusicPlayerImpl::Func_154800() { g_mpSink = m_54c; g_mpFp(); }
 
 // 0x18280: this=EDX (second argument of a pinned __fastcall sink), returns AL.
 static void __fastcall StartSink(int a, void *self) { g_mpSink = a + (int)self; }
@@ -213,8 +212,9 @@ CAudioStream *CAudioStreamPool::Allocate() { g_mpFp(); g_mpSink = (int)this; g_m
 bool CAudioStream::Play(const char *path, int song, int offset)
 {
     CONV_STACK(path); CONV_STACK(song); CONV_STACK(offset);
-    g_mpSink = (int)this + (int)path + song + offset;
+    g_mpSink = (int)this;
     g_mpFp();
+    g_mpSink = (int)path + song + offset;
     return g_mpSink != 0;
 }
 // 0x1CEDB0: this=ESI, four floats on the stack, ret 0x10.
@@ -233,3 +233,26 @@ void CMusicStream::Update() { g_mpSink = m_state; g_mpFp(); }
 typedef void (CMusicStream::*PFN_MsUpdate)();
 PIN_METHOD(CMusicStream, Update, PFN_MsUpdate);
 int g_numLocalRacers;   // 0x73A1C0 (read by Func_152F30)
+
+// p237_aud: globals and callees of CMusicPlayerImpl::Func_154800 (0x154800).
+bool g_fe_5A3759;       // 0x5A3759
+int g_gameMode;         // 0x463AF4
+void *volatile harness_escape_154800[] = {&g_fe_5A3759, &g_gameMode, &g_numLocalRacers};
+#include "cg1/audioengine.h"
+// 0x1CC110: this=ECX (pinned).
+int CVoiceList::CountKind1() { g_mpSink = (int)this; g_mpFp(); return g_mpSink; }
+typedef int (CVoiceList::*PFN_CountKind1)();
+PIN_METHOD(CVoiceList, CountKind1, PFN_CountKind1);
+// 0x1CE500: this=EDI (used twice after a call), path on the stack, ret 4.
+bool CAudioStream::LoadBank(const char *path)
+{
+    CONV_STACK(path);
+    int k = (int)path;
+    g_mpFp();
+    g_mpSink = m_state + k;
+    g_mpFp();
+    g_mpSink = k + m_flags;
+    g_mpFp();
+    g_mpSink = k;
+    return g_mpSink != 0;
+}

@@ -5,6 +5,7 @@
 // Sound ids are base-40 names (build/agent_w3d/cgs.py).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "audio/sfxplayer.h"
+#include "audio/sound3d.h"
 #include "audio/ambientaudio.h"
 #include "core/conv.h"
 #include "audio/soundmgr.h"
@@ -25,6 +26,7 @@
 #include "app/feloader.h"                // g_feLoader
 #include "gamemodes/modec.h"             // g_localSlotA, g_752D30
 #include "frontend/C_vt_003AB4E8.h"      // g_feShowCars
+#include "net/netsession_min.h"         // g_netEventSink, g_netSession
 
 // The game-mode rules object's type queries, slots 36 and 37 (+0x90/+0x94).
 // TODO(header): gamemodes/gamemode.h declares them as `void V36()`/`void V37()`; they return ints
@@ -740,6 +742,87 @@ void CSfxPlayer::Func_140610(const CVec4 &pos, CCarEntity *other, CCarEntity *ca
     m_cooldown = 30;
 }
 
+
+extern char g_mode_4D4C28[];            // 0x004D4C28 a game-mode rules object (CLink::mode)
+
+// FUNCTION: 0x001401f0
+// Per-frame tick of the cue player (this on the stack, ret 4): counts every cue's cooldown down, plays
+// the delayed cue when +0x68 runs out, ages the sound-test voices (stopping them at zero) and announces
+// players joining or leaving a lobby (session 0x4D4008 with the menu-flow event sink in its state).
+void CSfxPlayer::Func_1401F0()
+{
+    g_rand4A1BE0.Int();
+    if (g_session && *(char **)((char *)g_session + 0x1B8) == g_mode_4D4C28)
+        PlayCountdownTick10(g_raceState.racerPool[0].progress.startTimer - g_raceState.racerPool[0].progress.time);
+    int &cooldownA = m_cooldown;
+    int &cooldownB = *(int *)pad54;         // +0x54
+    if (cooldownA)
+        cooldownA--;
+    if (cooldownB)
+        cooldownB--;
+    if ((unsigned char)m_busy > 0)
+        m_busy--;
+    if (m_68) {
+        m_68--;
+        if (!m_68)
+            Play(m_channelB, 0xA4F3B88DDAB40000ui64, 1.0f, 1.0f, false, 0.0f);
+    }
+    if (pad6A[0])
+        pad6A[0]--;
+    if (pad6A[1])
+        pad6A[1]--;
+    if (m_countBusy)
+        m_countBusy--;
+    int &timer14 = *(int *)pad14;
+    if (timer14)
+        timer14--;
+    if (m_testLevel < 1.0f)
+        m_testLevel += 0.05f;
+    if (m_testTimer) {
+        m_testTimer--;
+        CSound3DParams params;
+        params.volume = m_testLevel;
+        if (m_testVoiceA)
+            ((CSound3D *)m_testVoiceA)->SetParams(&params);
+        if (m_testVoiceB)
+            ((CSound3D *)m_testVoiceB)->SetParams(&params);
+        if (!m_testTimer) {
+            if (m_testVoiceA) {
+                m_testVoiceA->Stop();
+                m_testVoiceA = 0;
+            }
+            if (m_testVoiceB) {
+                m_testVoiceB->Stop();
+                m_testVoiceB = 0;
+            }
+        }
+    }
+    m_verticalStarted = false;
+    m_started = false;
+    m_backStarted = false;
+    if ((void *)g_session == (void *)&g_feLoader && g_netEventSink) {
+        struct Id { unsigned lo, hi; };
+        const Id id = *(const Id *)((char *)g_netEventSink + 8);
+        if (id.lo == 0xF8506AFE && id.hi == 0x94414018) {
+            int &lastPlayers = *(int *)(pad6D + (0x70 - 0x6D));
+            if (lastPlayers != g_netSession.m_numPlayers) {
+                if (lastPlayers == -1) {
+                    lastPlayers = g_netSession.m_numPlayers;
+                    return;
+                }
+                if (g_netSession.m_numPlayers < lastPlayers) {
+                    if (g_netSession.m_numPlayers == 0)
+                        PlayGameShut();
+                    else
+                        PlayPlayerLeft();
+                } else {
+                    PlayPlayerJoin();
+                }
+                lastPlayers = g_netSession.m_numPlayers;
+            }
+        }
+    }
+}
 
 // FUNCTION: 0x00140480
 // A positional cue for two cars: skipped while the previous one runs (+0x54) or when neither car is a

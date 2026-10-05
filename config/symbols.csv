@@ -4315,3 +4315,7 @@ address,name,kind,convention,confidence,source,notes
 0x00405D48,g_fe_405D48,data,,low,p234_fe,CVec2 scroll list pivot (0.5 ...) passed to C_vt_003AB5D8::Init by 0xB08A0
 0x0056F474,g_fe_56F474,data,,low,p234_fe,float scroll list height passed to Init by 0xB08A0
 0x00419188,g_trailDefs+0x2E8,data,,low,p234_fe,ctxpack names it g_trailDefs[7]+0x10 but 0x418EA0+6*0x7C = 0x419188 so it is g_trailDefs[6] (the last of 7): colours read by 0xB8850 are floats [0..9] from there
+0x001401F0,CSfxPlayer::Func_1401F0,func,thiscall_stack_ret4,medium,p237_aud,per-frame cue tick (cooldowns, test voices, lobby join/leave cues)
+0x001481A0,CAmbientSlot::UpdateParamsC,func,member_esi_stack_ret4,medium,p237_aud,doppler pitch of voice at +0xC8
+0x00153E34,jt_Func_153BE0_bytes,data,-,medium,p237_aud,byte index table of the 0x153BE0 switch (jump table 0x153E14)
+0x00154A3C,jt_Func_154800,data,-,high,p237_aud,12-entry switch table of CMusicPlayerImpl::Func_154800

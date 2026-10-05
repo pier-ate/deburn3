@@ -84,6 +84,7 @@ struct CAmbientSlot
     void UpdateVoice(float param);      // 0x00147DF0 (this=EDX, ret 4): hands the slot's car state to 0x146530
     void UpdateParamsB(float level);    // 0x00148820 (this=ESI, ret 4): re-applies position, volume and pitch to the voice at +0xC4 from the owner's speed
     void UpdateDoppler(float *pitchOut, float *gainOut, float curveGain);   // 0x001489B0 (this=EAX, ret 0xC): pitch/gain of the slot's engine curve from the closing speed
+    void UpdateParamsC(float level);    // 0x001481A0 (this=ESI, ret 4): Doppler-shifted pitch and volume of the voice at +0xC8
     void UpdateParams(float rateMul, float volMul);   // 0x00148400 (this=EAX, ret 8): re-applies position, volume and pitch to the voice at +0xC0
 
     int           m_00;                 // +0x00

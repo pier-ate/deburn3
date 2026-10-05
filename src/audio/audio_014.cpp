@@ -1072,6 +1072,53 @@ void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
 }
 #pragma inline_depth()
 
+// FUNCTION: 0x001481a0 (NONMATCHING 10 lines: FindListener args set up edx before ecx (game ecx first), the dot-product shuffles are scheduled differently (addss before the second movaps) and the sound-data pointer chain uses eax/edx/eax where ours uses edx/eax/ecx; frame, body and calls match; tried: owner*speed through _mm_load1_ps(&speed), pos as a const CVec4 &, CVec3f temp reused for listener pos/vel, frequency before velocity, sound-data local, ratio local, listener-set local)
+// Doppler-shifts the slot's voice at +0xC8: the pitch follows the closing speed between the listener
+// (its velocity) and the owner (+0x00, velocity +0x90 scaled by its speed), along the line from the
+// listener to the slot; volume is the slot's +0xE8 times `level`. Only for slots with flag 8 (+0x114)
+// that have a sound (this=ESI, level on the stack, ret 4).
+void CAmbientSlot::UpdateParamsC(float level)
+{
+    struct Owner { char pad00[0x90]; CVec4 m_vel; char padA0[0xC4 - 0xA0]; float m_speed; };
+    struct Raw { Owner *owner; char pad04[0xAC]; CVec4 pos; char padC0[8]; CVoice *voice; char padCC[8]; CSound *sound; char padD4[0xE8 - 0xD8]; float volume; float rate; float soundSpeed; char padF4[0x114 - 0xF4]; unsigned char flags; };
+    Raw *r = (Raw *)this;
+    if (r->flags & 8) {
+        CSoundParams params;
+        const CVec4 &pos = r->pos;
+        params.m_x = pos.x;
+        params.m_y = pos.y;
+        params.m_z = pos.z;
+        params.m_maxDistance = *(float *)&g_soundMgr.m_pad47A0[0x1AC];
+        if (r->sound) {
+            Owner *owner = r->owner;
+            float speed = owner->m_speed;
+            CListenerRef *listener = FindListener(&pos.x, (int)((char *)&g_soundMgr + 0x520));
+            CVec3f t = *(const CVec3f *)((char *)listener->m_data + 0x30);
+            CVec4 lp;
+            lp.x = t.x;
+            lp.y = t.y;
+            lp.z = t.z;
+            t = *(const CVec3f *)((char *)listener->m_data + 0x3C);
+            CVec4 lv;
+            lv.x = t.x;
+            lv.y = t.y;
+            lv.z = t.z;
+            CVec4 dir;
+            dir.v = _mm_sub_ps(pos.v, lp.v);
+            dir.Normalise();
+            CVec4 rel;
+            rel.v = _mm_sub_ps(lv.v, _mm_mul_ps(owner->m_vel.v, _mm_load1_ps(&speed)));
+            float closing = dir.Dot(rel);
+            params.m_frequency = (float)r->sound->m_data->m_sampleRate * (r->soundSpeed / (r->soundSpeed - closing)) * r->rate;
+            params.m_vx = t.x;
+            params.m_vy = t.y;
+            params.m_vz = t.z;
+            params.m_volume = r->volume * level;
+            r->voice->SetParams(&params);
+        }
+    }
+}
+
 // FUNCTION: 0x00148400
 void CAmbientSlot::UpdateParams(float rateMul, float volMul)
 {

@@ -101,6 +101,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     slot->Retire();                     // 0x145F85 (this=EDI)
     slot->UpdateVoice((float)r);   // 0x14766a (this=EDX, one push)
     slot->UpdateParamsB(*g_updVol);     // 0x147011 (this=ESI, one push)
+    slot->UpdateParamsC(*g_updVol);     // 0x1474a4 (this=ESI, one push)
     slot->UpdateParams(*(float *)((char *)slot + 0xE0), *g_updVol);   // 0x1476df (this=EAX, two pushes)
     return r;
 }

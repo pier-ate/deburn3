@@ -134,6 +134,7 @@ struct CSfxPlayer
     // 0x00141700: Func_140480 at `car`'s position (this and other on the stack, car=EDX, ret 8).
     void Func_141700(CCarEntity *other, CCarEntity *car);
 
+    void Func_1401F0();                     // 0x001401F0 (this on the stack, ret 4): per-frame tick
     void PlayTimerTick(float volume);       // 0x001418A0 (this=ESI, ret 4)
     void PlayCountdownTick5(float left);    // 0x00141950 (this=EDI, ret 4)
     void PlayCountdownTick10(float left);   // 0x001419A0 (this=EDI, ret 4)

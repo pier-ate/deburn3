@@ -13,6 +13,8 @@
 #include "app/feloader.h"
 #include "gamemodes/modec.h"
 #include "frontend/C_vt_003AB4E8.h"
+#include "net/netsession_min.h"
+#include "common/conv.h"
 extern C_vt_003AD188 g_listenerCtl[2];
 C_vt_003AD188 *volatile g_listenerPtr = &g_listenerCtl[1];
 volatile bool g_resetOk;
@@ -44,6 +46,18 @@ CCarEntity *volatile g_carOther, *volatile g_carSelf;
 
 // Globals read by UpdateStreamGroupMask (0x13F610).
 CSnapSession *g_session;
+char g_mode_4D4C28[0x10];
+CNetEventSink *g_netEventSink;
+int g_netEventArg;
+extern "C" char g_netSessionStorage[sizeof(CNetSession)];
+char g_netSessionStorage[sizeof(CNetSession)];     // CNetSession has virtual members: raw storage
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
+CRandom g_rand4A1BE0;
+void *volatile harness_escape_ev[] = {&g_netEventSink, g_netSessionStorage, &g_rand4A1BE0};
+// 0x1ccda0: this=ESI (used twice after a call).
+void CVoice::Stop() { g_coreFp(); g_coreSink = m_id; g_coreFp(); g_coreSink = m_id + flags37; }
+// 0x1419a0: this=EDI (used twice after a call), left on the stack, ret 4.
+void CSfxPlayer::PlayCountdownTick10(float left) { CONV_STACK(left); int v = (int)left; g_coreFp(); g_coreSink = m_tickCount + v; g_coreFp(); g_coreSink = v + (int)m_busy; g_coreFp(); g_coreSink = v; }
 CRaceSetup g_tracker;
 CFeLoader g_feLoader;
 CLocalSlot g_localSlotA;
@@ -64,6 +78,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_sfx.Play(g_sfx.m_channelA, id, vol, pitch, false, 0.5f);
     g_sfx.PlayTakedownHit(0);
     g_sfx.PlayTakedownHit(g_level);
+    g_sfx.Func_1401F0();
     g_sfx.PlayCount();
     g_sfx.PlayBoostLoss();              // 0x4CD13 (this=EAX)
     g_sfx.PlayBoostGain();              // 0x4CC8A (this=EAX)
