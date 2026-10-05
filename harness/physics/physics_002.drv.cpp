@@ -38,6 +38,7 @@ CVec4 g_dA, g_dB, g_dC, g_dOut;
 float g_dF1, g_dF2;
 static __declspec(noinline) void CallDyn(CPartDyn *p, float t, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc, int sel)
 {
+    p->Func_12C670(t);                      // 0x124709: push [esi+0x17c]; mov eax,esi
     p->Func_12C530(t);                      // 0x12e50c: push [edi+0x17c]; mov eax,edi
     if (p->Func_12F8E0((signed char)sel))   // 0x1247f3: movsx eax,byte; mov ecx,esi
         g_sinkI++;
@@ -69,6 +70,13 @@ static __declspec(noinline) void CallHull(CPartHull *h, int a, int b, int c, int
 {
     if (h->Func_1280C0(c, d, b, a))             // 0x128331: mov ecx,4; mov edx,8; push 6; push ebx
         g_sinkI++;
+}
+float g_nearT;
+char g_nearA, g_nearB;
+// 0x1247e5 (in 0x123fd0, an aligned frame): edi = this, pos = this+0x140
+static __declspec(noinline) void CallNearest(CPartFx *fx, CVec4 *pos)
+{
+    fx->NearestParts(pos, &g_nearA, &g_nearB, &g_nearT);
 }
 static __declspec(noinline) void CallPairs(CPartFx *fx, CPartDyn *dyn, int part)
 {
@@ -121,6 +129,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
     CallExtents((CPartProbe *)fx);
     CallHull((CPartHull *)fx, id, part, n, sel);
     CallPairs(fx, dyn, part);
+    CallNearest(fx, (CVec4 *)pa);
     CallDyn(dyn, t, bounds, pa, pb, pc, sel);
     CallP72(fx, part, pa, t, bounds, (CMatrix *)pb, (CMatrix *)pc);
     fx->MarkPart(id);                       // 0x129f97: esi = this, edi = id, both reused after

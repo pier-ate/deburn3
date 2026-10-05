@@ -70,6 +70,9 @@ struct CPartFx
     // 0x12E3A0 (this=EBX, part=ESI, caller-pop): projects the paired part's position off the part's
     // normalised +0x1C0.. row 0 and hands the result to 0x1293D0.
     void  Func_12E3A0(int part);
+    // ---- added by p298_phys ----
+    // 0x128A20 (this=EDI, ret 0x10): the two parts nearest pos and the position along their segment.
+    void  NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t);
 };
 
 extern int g_partPairTable[];           // 0x003EBF8C (part -> paired part)
@@ -127,6 +130,8 @@ struct CPartDyn
     // ---- added by p103_phys ----
     void          Func_12C530(float t);                                 // 0x12C530 (this=EAX, t on the stack, ret 4)
     bool          Func_12F8E0(int type);                                // 0x12F8E0 (type=EAX, this=ECX)
+    // ---- added by p298_phys ----
+    void          Func_12C670(float a);                                 // 0x12C670 (this=EAX, a on the stack, ret 4)
 };
 
 // 0x12F9B0 (dir=EDI, hits=ESI, pos and t on the stack, ret 8): free function, as `this` would not take ESI.

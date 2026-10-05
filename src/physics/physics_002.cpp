@@ -159,6 +159,64 @@ CVec4 CPartFx::PartPos(int part)
     }
 }
 
+// FUNCTION: 0x00128a20 (NONMATCHING loop/flow/instructions match after the i<7 + continue form; only stack slot homes differ: the game has the LengthSq temp at [esp+0xc], d1/d2 at 0x10/0x14 and the best index at 0x28, we get 0x18, 0x14/0x1c and 0x10; tried: i!=6 loop (hoists pos), const/non-const/volatile pos, Vec4Sub temporaries, local declaration order abd)
+// Finds the two of parts 0..5 (6 is skipped) whose anchors are nearest pos, and where pos projects
+// onto the segment between them: *t = 1 past the nearest, 0 before the second, else the distance
+// along the segment.
+void CPartFx::NearestParts(CVec4 *volatile pos, char *nearA, char *nearB, float *t)
+{
+    float d1 = 3.402823466e+38f;
+    float d2 = 3.402823466e+38f;
+    int a = 7;
+    int b = 7;
+    for (int i = 0; i < 7; i++) {
+        if (i == 6)
+            continue;
+        CVec4 diff = Vec4Sub(PartMatrix(i).row[3], *pos);
+        float d = LengthSq(diff);
+        if (d < d1) {
+            b = a;
+            d2 = d1;
+            a = i;
+            d1 = d;
+        } else if (d < d2) {
+            b = i;
+            d2 = d;
+        }
+    }
+    *nearA = (char)a;
+    *nearB = (char)b;
+    CMatrix ma = PartMatrix(*nearA);
+    CVec4 pa = ma.row[3];
+    CMatrix mb = PartMatrix(*nearB);
+    CVec4 pb = mb.row[3];
+    CVec4 dir;
+    dir.v = _mm_sub_ps(pa.v, pb.v);
+    __m128 sq = _mm_mul_ps(dir.v, dir.v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 ls = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    ls = _mm_add_ss(ls, zwxy);
+    CVec4 lv;
+    lv.v = _mm_sqrt_ss(ls);
+    __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), lv.v);
+    float len;
+    _mm_store_ss(&len, lv.v);
+    dir.v = _mm_mul_ps(dir.v, _mm_shuffle_ps(inv, inv, 0));
+    CVec4 ra;
+    ra.v = _mm_sub_ps(pos->v, pa.v);
+    float ta = ra.Dot(dir);
+    CVec4 rb;
+    rb.v = _mm_sub_ps(pos->v, pb.v);
+    float tb = rb.Dot(dir);
+    if (ta < 0.0f && tb > 0.0f)
+        *t = tb / len;
+    else if (ta > 0.0f)
+        *t = 1.0f;
+    else
+        *t = 0.0f;
+}
+
 // FUNCTION: 0x00128fe0
 void PosePart(CPartFx *fx, int part)
 {
@@ -572,6 +630,39 @@ void CPartDyn::Func_12C530(float t)
         pose->m_flags |= 1;
     } else if (pose->m_wear > lo && pose->m_level == 0) {
         pose->m_level = 1;
+    }
+}
+
+// FUNCTION: 0x0012c670 (NONMATCHING instruction stream and branch layout match; register homes differ: the game has the part table in EDX, the loop counter in ECX and the pose pointer in ESI where we put them in ECX/EDX/ECX-EDI (so SIB order [esi+edi] vs [edi+ecx], and pose+bump add operand order); tried: cached vs re-read pose pointer, *f = *f + bump, int-cast address, counter declared outside, dir declared after src)
+// Wears the part pose: every slot whose face (pose row dot the +0x150 direction) points against it
+// gets a clamped bump from the impact strength a, and once the strength passes the model's mean
+// threshold the second set of slots gets a randomised bump.
+void CPartDyn::Func_12C670(float a)
+{
+    char *src = (char *)m_owner->m_40;     // the owner's part table (+0x0C/+0x0D slot counts, +0xE84/+0xE94 limits)
+    CVec4 *dir = (CVec4 *)((char *)this + 0x150);
+    for (int i = 0; i < *(signed char *)(src + 0xc); i++) {
+        float d = dir->Dot(*(CVec4 *)((int)m_pose + i * 0x40 + 0x1b0));
+        if (d < 0.0f) {
+            float bump = MinF(a * 0.002f, 0.1f);
+            float *f = (float *)((char *)m_pose + 0xf90 + i * 4);
+            *f = *f + bump;
+        }
+        src = (char *)m_owner->m_40;
+    }
+    src = (char *)m_owner->m_40;
+    if ((*(float *)(src + 0xe94) + *(float *)(src + 0xe84)) * 0.5f > *(float *)((char *)this + 0x144)) {
+        for (int i = 0; i < *(signed char *)(src + 0xd); i++) {
+            float d = dir->Dot(*(CVec4 *)((char *)m_pose + i * 0x40 + 0x30));
+            if (d < 0.0f) {
+                CRandom *rng = (CRandom *)this;
+                float r = (float)(unsigned)rng->Int() * g_breakerRandScale;
+                float bump = MinF((r + 1.0f) * 0.5f * a * 0.02f, 0.5f);
+                float *f = (float *)((char *)m_pose + 0xf78 + i * 4);
+                *f = *f + bump;
+            }
+            src = (char *)m_owner->m_40;
+        }
     }
 }
 
