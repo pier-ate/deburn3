@@ -112,6 +112,10 @@ struct CRaceObj
     void FrameService();                // 0x000170B0 (this=EDI): net event, sound service, frame-time scale
     void ShutdownRace();                // 0x00016D00 (this=EDI): tears down the audio/session/flow state
     void UpdateFrameFlags();            // 0x00016EF0 (this=ESI): pause/resume bookkeeping around the front end
+    // p308_game: the start-up load state machine (this on the stack, ret 4, returns true when done) and one
+    // frame of the race object (this on the stack, ret 4). Placeholder names.
+    bool LoadStep();                    // 0x00015F10
+    void FrameStep();                   // 0x000165F0
 };
 
 extern bool     g_paused;               // 0x004A4B90 (first byte of another global)

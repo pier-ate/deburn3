@@ -12,19 +12,8 @@ static void (*volatile g_g010Fp)();
 volatile int g_g010Sink;
 
 struct CPromptTextView;
-// 0x5DFD0 (scale=EAX, view on the stack): holds an 8-aligned frame in the original.
-int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
-{
-    CONV_STACK(view);
-    ALIGN_NEED();
-    int x = (int)scale->x;
-    g_g010Sink = (int)view;
-    g_g010Fp();
-    return x + g_g010Sink;
-}
 void PromptDrawA(CHudSprite *spr, void *ctx) { g_g010Sink = 1; }
 void PromptDrawB(CHudSprite *spr, void *ctx) { g_g010Sink = 2; }
-void PromptDrawC(CHudSprite *spr, void *ctx) { g_g010Sink = 3; }
 
 extern "C" __declspec(dllexport) void HarnessEntry(CHudSprite *s, CFont *font, const wchar_t *text, const CVec2 *pos,
                                                    const CVec2 *pivot, const CVec4 *colour, int a, int b, int c,
@@ -66,3 +55,29 @@ static __declspec(noinline) void CallFade()
     DrawFadeQuads(g_gqBase, g_gqDir, g_gqSpan, g_gqFrom, g_gqTo, g_gqOrigin, g_gqCorners, g_gqUvs, g_gqCount, g_gqFade);
 }
 extern "C" __declspec(dllexport) void HarnessEntryFade() { CallFade(); }
+
+// ---- StrikeSpriteDraw (0x5C380) / MeasurePromptText (0x5DFD0): globals and stand-ins of the 2D library.
+CVec4 g_strikeColours[2];
+float g_strikeSlide[2];
+float g_breakerRandScale;
+CVec4 g_hudColourMid, g_hudColourLo;
+CVec2 g_2dCorners[508];                 // 0x0049FAD0
+CVec2 g_2dUVs[508];                     // 0x004A0AB0
+C2DTexture *g_2dTexture;
+unsigned int g_2dBatchCount;
+C2DTexture *g_2dBoundTexture;
+D3DPalette *g_2dLastPalette;
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
+{
+    g_2dLastPalette = palette;
+    (void)stage;
+}
+void *g_keep2dSetPalette = (void *)&D3DDevice_SetPalette;
+void Flush2D()
+{
+    g_g010Fp();
+    g_2dBatchCount = 0;
+}
+void *volatile harness_escape_g010b[] = { g_2dCorners, g_2dUVs, g_strikeColours, g_strikeSlide };
+void StrikeSpriteDraw(CHudSprite *spr, void *ctx);
+void *volatile g_keepStrike = (void *)&StrikeSpriteDraw;

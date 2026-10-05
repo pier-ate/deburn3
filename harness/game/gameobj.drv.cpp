@@ -1,4 +1,5 @@
 // Harness driver for src/game/gameobj.cpp: call sites shaped like the originals.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "game/raceobj.h"
 #include "game/gameobj.h"
 #include "app/racetask.h"
@@ -218,6 +219,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(CRaceObj *self, CRandomGen *rn
     self->FrameService();               // 0x16C12: mov edi,ebp; call
     g_taskLink->StartRace();            // 0x128c6: mov ecx,esi; call
     g_race.Init();                      // 0x156442: push 0x4a71a0; call 0x15a60 (ret 4)
+    if (g_race.LoadStep())              // 0x15644c: push 0x4a71a0; call 0x15f10; test al,al
+        r++;
+    g_race.FrameStep();                 // 0x1564a5: push 0x4a71a0; call 0x165f0
     ConstructRaceObj(self);             // 0x257586: mov esi,0x4a71a0; call
     return r;
 }

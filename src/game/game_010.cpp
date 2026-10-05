@@ -16,7 +16,7 @@ struct CPromptTextView
     float          m_0c;                // +0x0C
     unsigned char  m_10;                // +0x10
     char           type;                // +0x11 selects the draw callback (0-3)
-    char           m_12;                // +0x12
+    unsigned char  m_12;                // +0x12
     unsigned char  m_13;                // +0x13
     float          tableValue;          // +0x14 g_hudPromptTable[index]
 };
@@ -30,7 +30,7 @@ extern CUiFadeEntry g_uiFadeTable[];    // 0x0049FAC8 (placeholder; g_uiClock+0x
 int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);
 void PromptDrawA(CHudSprite *spr, void *ctx);       // 0x5AC20
 void PromptDrawB(CHudSprite *spr, void *ctx);       // 0x5B670
-void PromptDrawC(CHudSprite *spr, void *ctx);       // 0x5C380
+void StrikeSpriteDraw(CHudSprite *spr, void *ctx);  // 0x5C380 (include/hud/strikeout.h)
 
 // FUNCTION: 0x0005aa60 ?SetPromptText@CHudSprite@@QAEXPAUCFont@@PBGPBUCVec2@@2PBUCVec4@@HHHMHM@Z (NONMATCHING everything else matches; only the head store order differs: the game stores +0x13 then the floats +8/+0xc and the byte +0x10 last (with dl=a, al=d); ours emits the +0x10 byte before the floats; tried: store orders of the byte fields, CONV_STACK(c), CVec2 declaration order, named result local, f <= 0 compare)
 // Sets up a text sprite from a string: positions it by its pivot, shrinks it to fit maxWidth and
@@ -74,7 +74,7 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
     case 0:
     case 1: fn = PromptDrawA; break;
     case 2: fn = PromptDrawB; break;
-    case 3: fn = PromptDrawC; break;
+    case 3: fn = StrikeSpriteDraw; break;
     }
     CVec2 offset = *pivot * size;
     this->pos = *pos - offset;
@@ -88,6 +88,137 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
 void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
                 const CVec2 *uvs);
 extern CVec4 g_colourWhite;             // 0x003FFB40 (1, 1, 1, 1)
+
+// The text part's font (CFont of hud/hudwidget.h only names baseline): glyphs are bucketed by the low
+// 7 bits of the character code (see render/eatrax.h's CFont, which this TU cannot include).
+struct CPromptGlyph
+{
+    CVec2          uv;                  // 0x00 (uv.x < 0: nothing to draw)
+    CVec2          uvSize;              // 0x08
+    CVec2          offset;              // 0x10
+    float          advance;             // 0x18
+    unsigned short code;                // 0x1C
+};
+struct CPromptFont
+{
+    int            m_00;                // 0x00
+    C2DTexture    *texture;             // 0x04
+    CVec2          texSize;             // 0x08
+    float          baseline;            // 0x10
+    char           pad14[0x1C - 0x14];
+    CPromptGlyph  *last;                // 0x1C
+    CPromptGlyph  *buckets[128];        // 0x20
+
+    const CPromptGlyph *Find(unsigned short c) const
+    {
+        const CPromptGlyph *g = buckets[c & 0x7F];
+        while (g->code != c && g != last)
+            g++;
+        return g;
+    }
+};
+
+#include "core/random.h"
+#include "core/maths.h"
+extern CVec4 g_strikeColours[2];        // 0x003FFA60 (placeholder; colour pair of prompt type 5)
+extern float g_strikeSlide[2];          // 0x0054FE0C (placeholder)
+extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
+
+// FUNCTION: 0x0005c380 StrikeSpriteDraw (NONMATCHING first build only, frame 0x114 vs 0x154: the out-of-line Lerp (0x340E0) is called with a/b/t on the stack in the game but the header inline's COMDAT copy gets b in ECX here; the game also builds the shadow colours/origins through CVec4/CVec2 temporaries (stack copies) that ours folds; tried: one build only, no stand-in Lerp possible (LNK2005 against the COMDAT copy))
+// Draw callback of the faded text sprite (prompt type 3): the glyph quads from MeasurePromptText are
+// drawn six times (a drop-shadow ring in black, then the text in its fading colour pair), each
+// quad skipped or faded by a random dissolve value.
+void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
+{
+    CPromptTextView *view = (CPromptTextView *)ctx;
+    float inv = 0.5f / spr->size.x;
+    int count = MeasurePromptText(&spr->size, view);
+    if (count == 0)
+        return;
+    if (view->m_0c >= 1.0f) {
+        PromptDrawA(spr, ctx);
+        return;
+    }
+    CVec4 cols[2];
+    switch (view->m_10) {
+    case 5:
+        cols[0].v = g_strikeColours[0].v;
+        cols[1].v = g_strikeColours[1].v;
+        break;
+    case 4:
+        cols[0].v = g_hudColourMid.v;
+        cols[1].v = g_hudColourLo.v;
+        break;
+    case 0:
+        cols[0].v = g_colourWhite.v;
+        cols[1].v = cols[0].v;
+        break;
+    }
+    float tint = (float)view->m_12 * 0.003921569f;
+    cols[0] = Lerp(cols[0], g_colourWhite, tint) * spr->colour;
+    tint = (float)view->m_12 * 0.003921569f;
+    cols[1] = Lerp(cols[1], g_colourWhite, tint) * spr->colour;
+
+    float ey = spr->size.y * 0.036f;
+    float ex = spr->size.x * (view->scale * 0.036f);
+    float ex2 = ex * 2.7777777f;
+    float ey2 = ey * 2.7777777f;
+    float shear = spr->size.x / spr->size.y * ey * view->scale * -0.4f;
+    float sa = shear - ex;
+    float sb = ex + shear;
+    CVec4 black;
+    black.v = _mm_setzero_ps();
+    black.w = spr->colour.w;
+    CVec4 halfBlack = black * 0.5f;
+
+    C2DTexture *tex = ((CPromptFont *)view->font)->texture;
+    if (tex != g_2dTexture) {
+        if (g_2dBatchCount > 0)
+            Flush2D();
+        if (tex->palette)
+            D3DDevice_SetPalette(0, tex->palette);
+        g_2dBoundTexture = tex;
+        g_2dTexture = tex;
+    }
+
+    CRandom rng;
+    rng.a = -0x75bcd16;
+    rng.b = 0x75bcd15;
+    CVec2 *quad = g_2dCorners;
+    int remaining = count;
+    do {
+        float r = (float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f - (view->m_0c + view->m_0c);
+        float fade = ClampF(r, 0.0f, 1.0f);
+        if (fade < 1.0f) {
+            float t = ClampF((quad[3].x + quad[0].x) * inv, 0.0f, 1.0f);
+            CVec4 col = Lerp(cols[0], cols[1], t);
+            CVec4 shadowA = halfBlack;
+            CVec4 shadowB = black;
+            CVec2 pos = spr->pos;
+            if (fade > 0.0f) {
+                float f = 1.0f - fade * fade;
+                col.w *= f;
+                shadowA.w *= f;
+                pos.y = (fade * fade * g_strikeSlide[0] + fade * g_strikeSlide[1]) * spr->size.y + pos.y;
+                shadowB.w = shadowA.w * f;
+            }
+            const CVec2 *uvs = quad + 508;
+            CVec2 o0(ex2 + pos.x, ey2 + pos.y);
+            Draw2DPoly(quad, &shadowA, &o0, 4, uvs);
+            CVec2 o1(pos.x + sa, pos.y + ey);
+            Draw2DPoly(quad, &shadowB, &o1, 4, uvs);
+            CVec2 o2(pos.x + sb, pos.y + ey);
+            Draw2DPoly(quad, &shadowB, &o2, 4, uvs);
+            CVec2 o3(pos.x - sa, pos.y - ey);
+            Draw2DPoly(quad, &shadowB, &o3, 4, uvs);
+            CVec2 o4(pos.x - sb, pos.y - ey);
+            Draw2DPoly(quad, &shadowB, &o4, 4, uvs);
+            Draw2DPoly(quad, &col, &pos, 4, uvs);
+        }
+        remaining -= 6;
+        quad += 6;
+    } while (remaining > 0);
+}
 
 // HAND-ASM: the same a + (b - a) * t as core/vec4.h's Lerp, but with the operands named directly in
 // the asm, which is how this function's copy comes out (no spill of the two addresses).
@@ -138,6 +269,84 @@ void DrawFadeQuads(const CVec4 *base, const CVec2 *dir, const CVec2 *span, const
             quad += 6;
             uvs += 6;
         } while (--n != 0);
+    }
+}
+
+// FUNCTION: 0x0005dfd0 MeasurePromptText (NONMATCHING first build only: the game keeps an EBP frame without `and esp` and builds every quad coordinate through CVec2 operator temporaries (store to stack, reload as ints), scale in EAX, loop pointers spilled to [ebp-N]; ours is plain float code with `and esp,-8`, pointers in registers, a hoisted constant per use; tried: one build only)
+// Lays the text out as a triangle strip of glyph quads into g_2dCorners / g_2dUVs (scale=EAX, view on
+// the stack) and returns the number of vertices. A backslash plus a digit selects a smaller size,
+// glyphs with uv.x < 0 only advance the pen, and the quads are sheared by `scale`.
+int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
+{
+    static float kScale[4] = { 0.5f, 0.625f, 0.8f, 1.0f };
+    static float kOffset[4] = { -0.175f, -0.175f, 0.0f, 0.0f };
+
+    CPromptFont *font = (CPromptFont *)view->font;
+    const unsigned short *text = (const unsigned short *)view->text;
+    font->Find(*text);
+    float sy = scale->y;
+    float spread = scale->x / sy * view->scale * 0.4f;
+    CVec2 *corners = g_2dCorners;
+    CVec2 *uvs = g_2dUVs;
+    int n = 0;
+    float spaceAdv = font->Find(0x20)->advance * -0.2f;
+    float ySize = font->texSize.y * sy;
+    float xSize = view->tableValue * scale->x * font->texSize.x * view->scale;
+    int idx = 3;
+    if (*text == 0x5c && view->m_13 == 0) {
+        idx = text[1] - 0x31;
+        text += 2;
+    }
+    float w = kScale[idx] * xSize;
+    float h = ySize * kScale[idx];
+    float yb = ((1.0f - kScale[idx]) * font->baseline + kOffset[idx]) * sy;
+    const CPromptGlyph *g = font->Find(*text);
+    float pen = 0.0f - g->offset.x * w;
+    for (;;) {
+        if (g->uv.x >= 0.0f) {
+            float x0 = g->offset.x * w + pen;
+            float y0 = g->offset.y * h + yb;
+            float x1 = w * g->uvSize.x + x0;
+            float y1 = g->uvSize.y * h + y0;
+            float s1 = (sy * 0.5f - y1) * spread;
+            float s0 = (sy * 0.5f - y0) * spread;
+            float u = g->uv.x, v = g->uv.y;
+            float uw = g->uvSize.x, vh = g->uvSize.y;
+            if (n > 0) {
+                corners[n] = corners[n - 1];
+                uvs[n] = uvs[n - 1];
+                corners[n + 1] = CVec2(x0 + s0, y0);
+                uvs[n + 1] = CVec2(u, v);
+                n += 2;
+            }
+            corners[n] = CVec2(x0 + s0, y0);
+            uvs[n] = CVec2(u, v);
+            corners[n + 1] = CVec2(x1 + s0, y0);
+            uvs[n + 1] = CVec2(u + uw, v);
+            corners[n + 2] = CVec2(x0 + s1, y1);
+            uvs[n + 2] = CVec2(u, v + vh);
+            corners[n + 3] = CVec2(x1 + s1, y1);
+            uvs[n + 3] = CVec2(u + uw, v + vh);
+            n += 4;
+        }
+        const unsigned short *next = text + 1;
+        if (*next == 0)
+            return n;
+        float adv = g->advance + spaceAdv;
+        if (g->uv.x < 0.0f && text[2] == 0x5c)
+            adv *= 0.5f;
+        pen = w * adv + pen;
+        if (*next == 0x5c && view->m_13 == 0) {
+            idx = text[2] - 0x31;
+            w = kScale[idx] * xSize;
+            h = ySize * kScale[idx];
+            yb = ((1.0f - kScale[idx]) * font->baseline + kOffset[idx]) * sy;
+            next += 2;
+        }
+        text = next;
+        g = font->Find(*text);
+        if (n > 0x1f6)
+            return n;
     }
 }
 

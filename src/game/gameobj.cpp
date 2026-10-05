@@ -35,6 +35,20 @@
 #include "cg1/frametimer.h"
 #include "frontend/loadscreen.h"
 #include "frontend/screenmgr.h"
+#include "game/locks.h"
+#include "frontend/screenload.h"
+#include "app/feloadtask.h"
+#include "camera/relocdata.h"
+#include "render/water.h"
+#include "render/radialblur.h"
+#include "ai/aituning.h"
+class CSaveDevice { public: int Reset(); };      // 0x1B4310 (cg1/savedevice.h needs <xtl.h>)
+struct SRecords;
+bool ResetRecords(SRecords *records);           // 0x0001EE50 (profile/profile_002.cpp)
+void CheckVehicleDb();                          // 0x00157680 (assets/assets_008.cpp)
+void UpdateDebugMaxima();                       // 0x00116110 (vehicle/vehicle_006.cpp)
+void RegisterBoostBarTuning();                  // 0x0017A0F0 (score/boostbar.cpp)
+void RegisterRumbleTuning();                    // 0x0001F7C0 (input/rumbletuning.cpp)
 
 CRaceObj g_race;                        // 0x004A71A0, constructed by this TU's .CRT$XCU segment 0
 
@@ -413,6 +427,441 @@ void CRaceObj::Init()
     RaceField<int>(this, 0x2E1E0) = -1;
     fe2E1E4 = -1;
     feLocalPlayer = -1;
+}
+
+// ---- p308_game: the load state machine (0x15F10) and the per-frame step (0x165F0) -----------------
+// Callees and globals whose owners have no header yet (placeholder names; addresses in the comments).
+extern int          g_4D6B2C;           // 0x004D6B2C (copied to g_frameCountNext each step)
+extern bool         g_fe_5A3749;        // 0x005A3749 (frontend/online/screens_xblserver.h)
+extern float        g_3EAD58;           // 0x003EAD58 (a countdown, -1 = off)
+extern int          g_feView4D6B30;     // 0x004D6B30
+extern bool         g_feFlag555D5A;     // 0x00555D5A (g_widgetMgr+0x5E2A)
+extern void        *g_feSprites557A50;  // 0x00557A50
+extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
+extern bool         g_app25F4;          // 0x004A7184 (g_app+0x25F4)
+extern char         g_app2609;          // 0x004A7199 (g_app+0x2609)
+extern int          g_4A719C;           // 0x004A719C
+extern int          g_gm4D64D8;         // 0x004D64D8 (g_graphicsManager+0x368)
+extern CEntityMgr   g_entityMgr;        // 0x0060EA00
+extern CFeFade      g_feFade;           // 0x00557880
+extern char         g_activePadTable[]; // 0x004AED45
+extern char         g_onlinePlayersTable[];  // 0x004AE724 (stride 0x188)
+
+bool  WaitDiscReady(CRaceObj *race);                // 0x00021790 (race=EBX)
+void  StatusTable_Update(CStatusTable *t);          // 0x00023800 (C_vt_003AAE48::Update, this=ECX)
+void  EntityMgr_Release(CEntityMgr *mgr);           // 0x001AA990 (mgr=EAX)
+bool  __stdcall EntityMgr_Prepare(CEntityMgr *mgr); // 0x001AA100 (ret 4)
+void  RwObjectRelease(int obj);                     // 0x001D9280 (cdecl)
+void  RwCameraSetup(int gm, int a, int b);          // 0x001D9420 (cdecl)
+void  ResetPlayerSlotsB();                          // 0x00190430 (noreturn in the pack)
+
+// Copies a wide name of at most 8 characters (+ terminator) into a player record.
+static __forceinline void CopyName(short *dst, const short *src)
+{
+    short *end = dst + 8;
+    *dst = *src;
+    while (dst < end) {
+        if (*src == 0)
+            return;
+        src++;
+        dst++;
+        *dst = *src;
+    }
+    *end = 0;
+}
+// Calls a virtual slot (byte offset into the vtable) of an object with no typed class here.
+static inline void CallModeSlot(void *obj, int off)
+{
+    if (obj)
+        reinterpret_cast<void(__fastcall *)(void *, int)>((*reinterpret_cast<void ***>(obj))[off / 4])(obj, 0);
+}
+
+static inline CLock *StatusLock(int off) { return reinterpret_cast<CLock *>(reinterpret_cast<char *>(&g_statusTable) + off); }
+static inline int StatusWord(int off) { return *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_statusTable) + off); }
+
+// FUNCTION: 0x00015f10 (NONMATCHING first draft: the harness links with /FORCE:UNRESOLVED (no stand-ins for ~45 callees), so every call keeps its default convention (CLoadQueue::Update/Load, CLock::TryAcquire, the savedevice reset, the RW/render/profile callees); flow, jump table and field offsets follow the game; unverified: shared `xor ebx,ebx` zero register, the order of the tail stores, CopyName loop shape; tried: one build only)
+// One step of the start-up load sequence (state at +0x2E1E8, 1..0x18): each state starts the next
+// file read through the load queue and waits for it; the last one resets the clocks, the app flags,
+// the sprite views and the options/tuning singletons. Returns true once everything is loaded.
+bool CRaceObj::LoadStep()
+{
+    char *p = reinterpret_cast<char *>(this);
+    CLoadQueue *queue = reinterpret_cast<CLoadQueue *>(p + 0x7C3C);
+    queue->Update();
+    switch (RaceField<int>(this, 0x2E1E8)) {
+    case 1:
+    case 0x18:
+        if (!WaitDiscReady(this))
+            return false;
+        reinterpret_cast<CSaveDevice *>(p + 0x2A220)->Reset();
+        RaceField<bool>(this, 0x2CE62) = true;
+        RaceField<int>(this, 0x2E1E8) = 2;
+    case 2:
+        RaceField<int>(this, 0x2AE40) = StatusLock(4)->TryAcquire(g_localOwnerId);
+        if (RaceField<int>(this, 0x2AE40) == 0)
+            return false;
+        g_loadQueue.Load("Data/Global.txd", &RaceField<bool>(this, 0x2AE44), (void *)RaceField<int>(this, 0x2AE40), StatusWord(0xC));
+        RaceField<int>(this, 0x2E1E8) = 3;
+    case 3:
+        if (!RaceField<bool>(this, 0x2AE44))
+            return false;
+        FixupTextureTable((CPackedTable *)RaceField<int>(this, 0x2AE40));
+        RaceField<int>(this, 0x2E1FC) = StatusLock(0x14)->TryAcquire(g_localOwnerId);
+        RaceField<int>(this, 0x2E200) = StatusLock(0x24)->TryAcquire(g_localOwnerId);
+        if (RaceField<int>(this, 0x2E1FC) == 0 || RaceField<int>(this, 0x2E200) == 0)
+            return false;
+        {
+            const char *globalBank, *headBank;
+            SetUsLanguage(&globalBank, &headBank);
+            queue->Load(globalBank, &RaceField<bool>(this, 0x2AE4C), (void *)RaceField<int>(this, 0x2E1FC), StatusWord(0x1C));
+            queue->Load(headBank, &RaceField<bool>(this, 0x2AE4D), (void *)RaceField<int>(this, 0x2E200), StatusWord(0x2C));
+        }
+        RaceField<int>(this, 0x2E1E8) = 4;
+    case 4:
+        if (!RaceField<bool>(this, 0x2AE4C) || !RaceField<bool>(this, 0x2AE4D))
+            return false;
+        LoadTextBank((CTextBank *)RaceField<int>(this, 0x2E1FC), (CTextBank **)(p + 0x2E18C));
+        LoadTextBank((CTextBank *)RaceField<int>(this, 0x2E200), (CTextBank **)(p + 0x2E190));
+        queue->Load("pveh/vlist.bin", &RaceField<bool>(this, 0x2CE60), p + 0x2AE60, 0x1000);
+        RaceField<int>(this, 0x2E1E8) = 5;
+    case 5:
+        if (!RaceField<bool>(this, 0x2CE60))
+            return false;
+        queue->Load("Tracks/tlist.bin", &RaceField<bool>(this, 0x2CE61), p + 0x2BE60, 0x1000);
+        RaceField<int>(this, 0x2E1E8) = 6;
+    case 6:
+        if (!RaceField<bool>(this, 0x2CE61))
+            return false;
+        RaceField<int>(this, 0x2E204) = StatusLock(0x34)->TryAcquire(g_localOwnerId);
+        if (RaceField<int>(this, 0x2E204) == 0)
+            return false;
+        queue->Load("Data/PrgData.bin", &RaceField<bool>(this, 0x2AE4E), (void *)RaceField<int>(this, 0x2E204), StatusWord(0x3C));
+        RaceField<int>(this, 0x2E1E8) = 7;
+    case 7:
+        if (!RaceField<bool>(this, 0x2AE4E))
+            return false;
+        RaceField<int>(this, 0x2AE48) = RaceField<int>(this, 0x2E204);
+        ((CRelocSet *)RaceField<int>(this, 0x2AE48))->Relocate(p);
+        {
+            int *count = (int *)(*(int *)(RaceField<int>(this, 0x2AE48) + 4) + 4);
+            if (*count > 6)
+                (*count)--;
+        }
+        CountCourseEvents();
+        CheckVehicleDb();
+        RaceField<int>(this, 0x2E1E8) = 8;
+    case 8:
+        LoadWaterTextures((CTexture **)&g_graphicsManager.m_trailPS + 0x28 / 4);
+        if (!InitGlassOverlay(&g_graphicsManager))
+            return false;
+        ResetProfile((SProfileRecord *)g_saveSpaceFree);
+        g_profile = (SProfileRecord *)g_saveSpaceFree;
+        if (!ResetRecords(reinterpret_cast<SRecords *>(&g_progress)))
+            return false;
+        RaceField<int>(this, 0x2E1E8) = 9;
+    case 9:
+        if (*reinterpret_cast<int *>(reinterpret_cast<char *>(&g_soundMgr) + 0x2E00) < 1)
+            g_soundMgr.Init();
+        if (!g_soundMgr.Start())
+            return false;
+        RaceField<int>(this, 0x2E1E8) = 10;
+    case 10:
+        if (!g_netSession.Func_FC5D0(1))
+            return false;
+        RaceField<int>(this, 0x2E1E8) = 11;
+    case 11:
+        RaceField<bool>(this, 0x2AE4F) = false;
+        memset(this, 0, 0x3000);
+        queue->Load("Data/EALogin.ico", &RaceField<bool>(this, 0x2AE4F), this, 0x3000);
+        RaceField<int>(this, 0x2E1E8) = 12;
+    case 12:
+        if (!RaceField<bool>(this, 0x2AE4F))
+            return false;
+        RaceField<int>(this, 0x2E1E8) = 13;
+    case 13:
+        if (!g_carSlots.Func_62BD0())
+            return false;
+        RaceField<int>(this, 0x2E1E8) = 14;
+    default:
+        break;
+    }
+
+    g_flag3F7B14 = !g_pal50Hz;
+    g_frameCountNext = g_4D6B2C;
+    RaceField<int>(this, 0x7058) = 1;
+    RaceField<int>(this, 0x7064) = 1;
+    RaceField<float>(this, 0x705C) = g_frameStep;
+    RaceField<int>(this, 0x7054) = g_frameCount;
+    RaceField<int>(this, 0x7040) = 0;
+    RaceField<int>(this, 0x7044) = 0;
+    RaceField<int>(this, 0x7048) = 0;
+    RaceField<int>(this, 0x704C) = 0;
+    RaceField<int>(this, 0x7050) = 0;
+    RaceField<bool>(this, 0x7068) = false;
+    RaceField<float>(this, 0x7060) = 0.0f;
+    CRaceClock *clock = reinterpret_cast<CRaceClock *>(p + 0x7040);
+    clock->Update();
+    clock->m_running = true;
+    g_420C60 = 0;
+    g_app2609 = 0;
+    g_4A719C = 0;
+    g_app.pauseLatched = false;
+    g_app.showLatched = false;
+    g_reqPauseOn = false;
+    g_reqPause = false;
+    g_reqPauseHold = false;
+    g_reqPauseState = false;
+    g_reqPauseOff = false;
+    g_reqShow = false;
+    g_app.paused = true;
+    g_app.showA = true;
+    g_feObject.Func_63590();
+    CSpriteView *view = reinterpret_cast<CSpriteView *>(&g_eaTrax);
+    view->Reset();
+    CEATraxSprite *sprite = reinterpret_cast<CEATraxSprite *>(g_feTexDict.Alloc(0, *(int *)((char *)&g_eaTrax + 0x14)));
+    *(CEATraxSprite **)((char *)&g_eaTrax + 0x34) = sprite;
+    InitEATraxSprite(sprite);
+    *(float *)((char *)&g_eaTrax + 0x38) = g_audioTime;
+    *(float *)((char *)&g_eaTrax + 0x3C) = 0.0f;
+    *(int *)((char *)&g_eaTrax + 0x40) = 0;
+    *(int *)((char *)&g_eaTrax + 0x44) = 0;
+    *(int *)((char *)&g_eaTrax + 0x48) = 0;
+    RaceField<char *>(this, 0x28930) = g_onlinePlayersTable + (int)g_activePadTable[(int)RaceField<char>(this, 0x28948)] * 0x188;
+    RaceField<float>(this, 0x2894C) = g_audioTime;
+    CopyName(&RaceField<short>(this, 0x28934), *(const short **)(*(int *)((char *)g_textBank + 0xC) + 0x690));
+    RaceField<char *>(this, 0x28954) = g_onlinePlayersTable + (int)g_activePadTable[(int)RaceField<char>(this, 0x2896C)] * 0x188;
+    RaceField<float>(this, 0x28970) = g_audioTime;
+    CopyName(&RaceField<short>(this, 0x28958), *(const short **)(*(int *)((char *)g_textBank + 0xC) + 0x694));
+    RaceField<int>(this, 0x2E1E0) = -1;
+    RaceField<int>(this, 0x2E1E4) = -1;
+    feLocalPlayer = -1;
+    if (RaceField<bool>(this, 0x7BE8)) {
+        input.SetRumbleEnabled(false);
+        RaceField<bool>(this, 0x7BE8) = false;
+    }
+    RaceField<bool>(this, 0x7BE9) = true;
+    RaceField<bool>(this, 0x7BEA) = true;
+    input.OutputRumble();
+    RaceField<bool>(this, 0x2E1EC) = false;
+    RaceField<bool>(this, 0x2E1ED) = false;
+    RaceField<bool>(this, 0x2E1EE) = false;
+    RaceField<int>(this, 0x2E1F0) = 1;
+    RaceField<int>(this, 0x2E1F4) = 3;
+    reinterpret_cast<CValueDB *>(p + 0x83E0)->Load(RaceField<CFileDevice *>(this, 0x7BFC), "Data/vdb.xml");
+    g_aiTuning.Init();
+    ResetPlayerSlotsB();
+    RegisterBoostBarTuning();
+    RegisterRumbleTuning();
+    CGameOptions *options = reinterpret_cast<CGameOptions *>(p + 0x7000);
+    RaceField<int>(this, 0x2E20C) = 1;
+    options->Apply();
+    g_soundMgr.ApplyOptions(options);
+    thing = reinterpret_cast<CFeLoader *>(p + 0x2CE68);
+    RaceField<int>(this, 0x2E1E8) = 0x17;
+    mode = 1;
+    state = 1;
+    return true;
+}
+
+// FUNCTION: 0x000165f0 (NONMATCHING first draft: same /FORCE:UNRESOLVED harness as 0x15F10 (no callee stand-ins, so conventions of ~35 callees differ); case layout (mode 1..0xC), the goto into the mode-4 else arm and the field offsets follow the game; unverified: timer-call arms, the loop counter, final stores; tried: one build only)
+// One frame of the race object: advances the id generator, applies the pause requests and then runs
+// the state of the front end / race (modes 1..0xC): load, start, update, render; finally flushes
+// the views and releases the per-frame camera.
+void CRaceObj::FrameStep()
+{
+    char *p = reinterpret_cast<char *>(this);
+    int a = RaceField<int>(this, 0x2AE38);
+    int b = RaceField<int>(this, 0x2AE3C);
+    a = (a << 16) + ((a >> 16) + b);
+    RaceField<int>(this, 0x2AE38) = a;
+    RaceField<int>(this, 0x2AE3C) = a + b;
+    ApplyPauseRequests(&g_app);
+    if (pad21d)
+        flag = false;
+    else if (b2E21E)
+        flag = true;
+    pad21d = 0;
+    b2E21E = false;
+    if (g_race.flag && g_app.paused && mode != state)
+        mode = state;
+    reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Update();
+    StatusTable_Update(&g_statusTable);
+    g_frameCountNext = g_4D6B2C;
+    *reinterpret_cast<float *>(g_slotData + 0x18) += RaceField<float>(this, 0x705C);
+    switch (mode) {
+    case 1:
+        g_frameCount++;
+        g_netClock++;
+        reinterpret_cast<CRaceClock *>(p + 0x7040)->Update();
+        g_raceClock.Update();
+        g_feFlag_55927D = true;
+        current = reinterpret_cast<CLink *>(thing);
+        thing = 0;
+        reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
+        g_feObject.Func_636D0();
+        state = 7;
+        break;
+    case 5:
+        goto frame;
+    case 6:
+        g_frameCount++;
+        g_netClock++;
+        reinterpret_cast<CRaceClock *>(p + 0x7040)->Update();
+        g_raceClock.Update();
+        g_feFlag_55927D = true;
+        feLocalPlayer = -1;
+        RaceField<int>(this, 0x2E1E0) = -1;
+        fe2E1E4 = -1;
+        if (!g_fe_5A3749) {
+            input.StopRumble();
+            input.Poll();
+        }
+        EntityMgr_Release(&g_entityMgr);
+        RaceField<bool>(this, 0x2E1EC) = false;
+        current->V04();
+        current = reinterpret_cast<CLink *>(thing);
+        thing = 0;
+        RaceField<bool>(this, 0x2E1EE) = false;
+        RaceField<bool>(this, 0x2E1ED) = false;
+        reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
+        g_feObject.Func_636D0();
+        state = 7;
+        break;
+    case 7:
+    case 9:
+        if (BeginTask()) {
+            state = 4;
+            mode = 4;
+        }
+        break;
+    case 8:
+        g_frameCount++;
+        g_netClock++;
+        reinterpret_cast<CRaceClock *>(p + 0x7040)->Update();
+        g_raceClock.Update();
+        g_feFlag_55927D = true;
+        feLocalPlayer = -1;
+        RaceField<int>(this, 0x2E1E0) = -1;
+        fe2E1E4 = -1;
+        input.StopRumble();
+        g_soundMgr.StopAll();
+        EntityMgr_Release(&g_entityMgr);
+        RaceField<bool>(this, 0x2E1EC) = false;
+        *(reinterpret_cast<char *>(current) + 0x1C0) = 1;
+        state = 9;
+        mode = 9;
+        break;
+    case 10:
+        feLocalPlayer = -1;
+        RaceField<int>(this, 0x2E1E0) = -1;
+        fe2E1E4 = -1;
+        input.StopRumble();
+        g_soundMgr.StopAll();
+        EntityMgr_Release(&g_entityMgr);
+        RaceField<bool>(this, 0x2E1EC) = false;
+        *(reinterpret_cast<char *>(current) + 0x1C0) = 1;
+        state = 11;
+        mode = 11;
+    case 11:
+        if (BeginTask()) {
+            state = 12;
+            mode = 12;
+        }
+        break;
+    case 12:
+        current->V05();
+        state = 4;
+        mode = 4;
+    case 4:
+        RaceField<bool>(this, 0x2E1EC) = EntityMgr_Prepare(&g_entityMgr);
+        if (!RaceField<bool>(this, 0x2E1EC)) {
+            g_frameCount++;
+            g_netClock++;
+            reinterpret_cast<CRaceClock *>(p + 0x7040)->Update();
+            g_raceClock.Update();
+            g_feFlag_55927D = true;
+            reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
+            g_feObject.Func_636D0();
+            if (!g_fe_5A3749) {
+                input.StopRumble();
+                input.Poll();
+            }
+            g_soundMgr.Service();
+            g_netSession.Func_FC710();
+            CallModeSlot(current->mode, 0x70);
+            g_netSession.Func_FC990();
+        } else {
+            if (current)
+                CallModeSlot(current->mode, 0x6C);
+            RaceField<int>(this, 0x2E198) = 0;
+            RaceField<int>(this, 0x2E1A8) = 0;
+            RaceField<int>(this, 0x2E1AC) = 0;
+            RaceField<int>(this, 0x2E1A0) = 0;
+            RaceField<int>(this, 0x2E1A4) = 0;
+            RaceField<int>(this, 0x2E1C4) = 0;
+            RaceField<int>(this, 0x2E1C0) = 0;
+            RaceField<int>(this, 0x2E1C8) = 0;
+            state = 5;
+            mode = 5;
+            g_menuFlow.EnterFromGame();
+        frame:
+            UpdateFrameFlags();
+            int step = RaceField<int>(this, 0x2E1F4);
+            if (step == 3)
+                step = RaceField<int>(this, 0x2E1F0);
+            if (feLocalPlayer == -1 && !Check2d0())
+                RaceField<bool>(this, 0x2E1CC) = false;
+            else
+                RaceField<bool>(this, 0x2E1CC) = true;
+            RaceField<int>(this, 0x2E198) = step;
+            int i = 0;
+            if (RaceField<int>(this, 0x2E20C) > 0) {
+                while (RaceField<int>(this, 0x2E1E0) == -1) {
+                    g_frameCount++;
+                    g_netClock++;
+                    reinterpret_cast<CRaceClock *>(p + 0x7040)->Update();
+                    g_raceClock.Update();
+                    if (!g_fe_5A3749)
+                        input.Poll();
+                    if (reinterpret_cast<CPad *>(p + 0x28930)->AnyButton())
+                        RaceField<float>(this, 0x2894C) = g_audioTime;
+                    if (reinterpret_cast<CPad *>(p + 0x28954)->AnyButton())
+                        RaceField<float>(this, 0x28970) = g_audioTime;
+                    UpdateDebugMaxima();
+                    if (!g_app25F4)
+                        g_taskFlag649B9B = 0;
+                    if (g_3EAD58 >= 0.0f)
+                        g_3EAD58 = g_3EAD58 - g_audio4AE1FC * 24.0f;
+                    if (feLocalPlayer != -1 || g_app.paused)
+                        UpdateCurrent();
+                    if (g_app.paused && g_netEventSink)
+                        g_netEventSink->OnEvent(4, g_netEventArg, 0, 0);
+                    g_feObject.Func_636D0();
+                    if (state != 5 || ++i >= RaceField<int>(this, 0x2E20C))
+                        goto render;
+                }
+                RaceField<int>(this, 0x2E1C0) = i;
+            }
+        render:
+            FrameService();
+            if (!RaceField<bool>(this, 0x2E1EE))
+                RaceField<int>(this, 0x2E20C) = reinterpret_cast<CFrameTimer *>(p + 0x2E198)->Update(1, 4);
+            else
+                RaceField<int>(this, 0x2E20C) = reinterpret_cast<CFrameTimer *>(p + 0x2E198)->Update(2, 8);
+            RenderCurrent();
+        }
+    }
+    g_graphicsManager.RenderWater(0);
+    if (g_feCurrentScreen || g_feFlag555D5A)
+        reinterpret_cast<CSpriteView *>(&g_feTexDict)->Render(0, (int)g_feSprites557A50);
+    g_eaTrax.Render();
+    RwObjectRelease(*reinterpret_cast<int *>(reinterpret_cast<char *>(g_currentView) + 0x58));
+    g_currentView = 0;
+    g_currentView2 = 0;
+    g_feView4D6B30 = 0;
+    RwCameraSetup(g_gm4D64D8, 0, 1);
+    RaceField<bool>(this, 0x295C6) = false;
+    RaceField<bool>(this, 0x2A216) = false;
 }
 
 // FUNCTION: 0x00016d00 (NONMATCHING only the order differs: orig loads flow0's vptr (mov eax,[edi+0x28980]) before the byte store [edi+0x2e1d8]; ours stores first; tried: char/bool store, per-call casts vs cached pointer)
