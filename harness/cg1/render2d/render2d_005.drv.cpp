@@ -54,6 +54,27 @@ void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, 
     g_esc2 = (void *)uvs;
     g_esc2 = (void *)count;
 }
+// 0x1C28E0: scale2=EAX, font=ECX, size=XMM0, scale=XMM3, four on the stack (caller-pop); 8-aligned frame.
+const float g_2dTextAlign[4] = { 0.0f, 0.0f, 1.0f, 0.5f };
+static float g_tbF, g_tbF2;
+static volatile int g_tbSink[8];
+static __declspec(noinline) void __fastcall TbSink(int a, int b) { g_tbSink[0] = a; g_tbSink[1] = b; }
+void *volatile g_tbSinkPin[] = { (void *)&TbSink };
+int FeTextBoxRectsA(const CVec2 *scale2, CFont *font, float size, float scale, CFeSpriteDef *spr,
+                    const unsigned short **cursor, float align, int flags)
+{
+    CONV_STACK(spr); CONV_STACK(cursor); CONV_STACK(align); CONV_STACK(flags);
+    ALIGN_NEED();
+    TbSink((int)scale2, (int)font);
+    g_tbF = size;
+    XmmBusy3();
+    g_tbF2 = scale;
+    g_tbSink[2] = (int)spr;
+    g_tbSink[3] = (int)align;
+    XmmBusy6();
+    *cursor = (const unsigned short *)g_tbSink[5];
+    return g_tbSink[6] + flags;
+}
 // 0x1C1CB0 (spr=EAX, ctx on the stack) and 0x1C4FA0 (both on the stack): the rect builders.
 int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {
@@ -169,6 +190,14 @@ static __declspec(noinline) void Call8(CFeSpriteDef *node, const unsigned short 
 static __declspec(noinline) void Call9(CFeSpriteDef *node, const unsigned short *text, CVec2 *v2, CVec4 *col, int style)
 { FE_ALIGNED_FRAME(); node->SetupCaptionTextB(0.f, 0.f, g_feSink[3], text, col, v2, v2 + 1, g_font, style); }
 
+struct CHudSprite;
+void HudDrawFontText(CHudSprite *spr, void *ctx);
+
+struct CFeTextBoxCtx;
+void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);
+// Draw callbacks sit in a data table in the game (no aligned entry, R7c).
+void *volatile g_textBoxPin[] = { (void *)&Draw2DTextBoxA };
+
 static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVec2 *out, CFeIconData *data,
                                               const unsigned short *text, CVec2 *v2, CVec4 *col, CFeNode *parent, int style, CFeSprite *spr)
 {
@@ -189,6 +218,8 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     case 13: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextB); break;
     case 14: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextShadowA); break;
     case 15: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextShadowB); break;
+    case 26: ALIGN_TAKE(g_alignTaken = (void *)&HudDrawFontText); break;
+    case 27: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextOutlineA); break;
     case 16: FontEqualiseDigits(g_font); break;
     case 18: node->SetupRect(v2, v2 + 1, v2 + 2, col); break;
     case 19: FeTextCellSize(out, 0, (CFeTextCell *)data); break;

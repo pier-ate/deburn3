@@ -1701,6 +1701,48 @@ void CLobbyClient::RegisterAccount(const SLobbyAccount *account)
     GetRequestStatus();
 }
 
+// FUNCTION: 0x001baaf0 (NONMATCHING only register homes in the tail differ: original loads leaveCb into EDX, g_lobbyRecord into ECX and the last callback into EAX where ours uses EAX/EDX/ECX (same family as 0x1bc480); everything else matches; tried: rec/lobby locals before or after the leave-callback store, leaveCb in a local)
+// Slot 11: hosts a game and asks for the identity reply ('gcre' with NAME/PASS/PARAMS/MINSIZE/
+// MAXSIZE/SYSFLAGS/ROOM; LobbyIdentCallback answers).
+int CLobbyClient::CreateIdentGame(const SLobbyCreateParams *params)
+{
+    int values[9];
+    char text[0x84];
+    memset(values, 0, sizeof values);
+    for (int i = 0; i < 8; i++)
+        values[i] = params->m_params[i];
+    LobbyFormatInts9(values, text);
+    char *record = g_lobbyRecord;
+    *record = 0;
+    TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", params->m_name);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PASS", params->m_password);
+    TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PARAMS", text);
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "MINSIZE", 2);
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "MAXSIZE", params->m_maxSize);
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "SYSFLAGS", 0x40140);
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "ROOM", *(int *)m_room);
+    strcpy(m_gameName, params->m_name);
+    strcpy(m_gameName + 0x20, params->m_password);
+    LOBBY_AT(this, char, 0x3c8) = (char)params->m_params[3];
+    LB_PLAYERSCB(this) = params->m_playersCb;
+    LB_PLAYERSARG(this) = params->m_playersArg;
+    LobbyListenerT leaveCb = params->m_leaveCb;
+    char *rec = g_lobbyRecord;
+    LB_LEAVECB(this) = leaveCb;
+    LobbyApiRefT *lobby = m_lobby;
+    LB_LEAVEARG(this) = params->m_leaveArg;
+    LB_25(this) = false;
+    LB_2C(this) = 0;
+    m_game = 0;
+    m_busy = true;
+    m_aborted = false;
+    m_failed = false;
+    m_resultReady = false;
+    m_resultCount = 0;
+    LobbyApiSend(lobby, 'gcre', rec, LobbyIdentCallback, this);
+    return GetRequestStatus();
+}
+
 // FUNCTION: 0x001bc480 (NONMATCHING only the schedule of the g_lobbyRecord/m_lobby loads around the last callback stores differs; tried: lobby/record locals at four positions)
 // Slot 43: hosts a new game ('gset' with ROOM/MAXSIZE/MINSIZE/PARAMS).
 int CLobbyClient::CreateGame(const SLobbyCreateParams *params)

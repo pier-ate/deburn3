@@ -185,7 +185,8 @@ public:
     virtual int  GetGameCount(int unused);  // slot 6, 0x1B9890 (always 0)
     virtual void Vfn07(); virtual void Vfn08();
     virtual int  Logout();              // slot 9, 0x1BAA40
-    virtual void Vfn10(); virtual void Vfn11();
+    virtual void Vfn10();
+    virtual int  CreateIdentGame(const SLobbyCreateParams *params);   // slot 11, 0x1BAAF0 (ret 4, p166_cg1): 'gcre' (same parameters as CreateGame)
     virtual void Vfn12(); virtual void Vfn13(); virtual void Vfn14();
     virtual int  ListGamesRange(int first, int count, int unused, LobbyGameListCb cb, void *ctx);   // slot 15, 0x1BB040 (ret 0x14, p156_cg1)
     virtual void Vfn16();

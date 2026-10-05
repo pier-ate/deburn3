@@ -188,6 +188,7 @@ struct CNetSession
     bool Func_1B84E0(CNetMsgHeader *msg);       // 0x1B84E0 (msg=ESI, this on the stack, ret 4): acknowledges a sent message
     void Func_1B8750();                         // 0x1B8750 (this=EAX, ECX clobbered; online_001; n2_net: added)
     void Func_1B7EB0();                         // 0x1B7EB0 (this on the stack, ret 4; not decompiled)
+    void Func_1B7EF0();                         // 0x1B7EF0 (this on the stack, ret 4; p166): drains the transport's receive queue (caller 0xFC8B1)
     // W4C (added; placeholder names): called by the online front-end screens.
     void Func_1B7CC0();                         // 0x1B7CC0 (this=ESI): walks m_players
     void Func_FC9F0();                          // 0x0FC9F0 (this=EDI): frees +0x91B8/+0x30E1C, walks m_players

@@ -175,7 +175,7 @@ int LobbyTranslateError(int code) { return g_errBase >> code; }
 
 // The slots this TU doesn't define.
 #define LOBBY_V(n) void CLobbyClient::Vfn##n() { g_lib(100 + 1##n - 100); }
-LOBBY_V(01) LOBBY_V(02) LOBBY_V(04) LOBBY_V(07) LOBBY_V(08) LOBBY_V(10) LOBBY_V(11)
+LOBBY_V(01) LOBBY_V(02) LOBBY_V(04) LOBBY_V(07) LOBBY_V(08) LOBBY_V(10)
 LOBBY_V(12) LOBBY_V(13) LOBBY_V(14) LOBBY_V(18) LOBBY_V(19)
 LOBBY_V(28) LOBBY_V(37) LOBBY_V(38) LOBBY_V(39) LOBBY_V(42) LOBBY_V(44) LOBBY_V(45)
 LOBBY_V(46) LOBBY_V(47) LOBBY_V(48) LOBBY_V(50)
@@ -230,6 +230,7 @@ static __declspec(noinline) int JoinCaller(CLobbyClient *c, int *size, int a, in
     memset(&cp, 0, sizeof cp);
     cp.m_maxSize = b;
     r += g_lobbyClient.CreateGame(&cp);
+    r += g_lobbyClient.CreateIdentGame(&cp);
     return r;
 }
 

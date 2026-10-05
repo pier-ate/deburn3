@@ -267,3 +267,19 @@ extern "C" __declspec(dllexport) int HarnessSeen(CNetSession *s, CNetMsgHeader *
     g_sink[6] = (int)s;
     return msg->type;
 }
+
+// ---- p166_cg1 additions ----
+// 0x1B5D90 CheckPacketParity (src/cg1/online/C_vt_003AC7CC.cpp): packet in ECX, length in ESI (kept).
+bool CheckPacketParity(unsigned char *pkt, int len)
+{
+    ESC(pkt);
+    g_clob();
+    g_sink[1] = len;
+    g_sink[2] = len + 1;
+    return g_sink[0] != 0;
+}
+// 0xFC8B1 (CNetSession::Func_FC710): `push esi; call` with this on the stack.
+extern "C" __declspec(dllexport) void HarnessRecvPump(CNetSession *s)
+{
+    s->Func_1B7EF0();
+}

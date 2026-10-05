@@ -11,6 +11,8 @@
 typedef void (*PFN_NetMsgHandler)(int isReliable, CNetMsgHeader *msg, int arg);
 void NetSendHook(const void *buf);             // 0x1B7450 (not decompiled)
 unsigned int IpFromString(const char *text);   // 0xFBDD0 (src/net/net_009.cpp)
+void IpToString(char *text, unsigned int ip);  // 0xFBE20 (src/net/net_009.cpp)
+void DispatchMsgSlot(CNetMsgHeader *msg, CNetPlayer *player);   // 0x1B7100
 
 // FUNCTION: 0x001b6a20
 bool SPeerLink::Attach(SPeerOwner *owner, int arg, int unused)
@@ -963,4 +965,82 @@ void CNetClockSync::Func_1B8820()
         m_roundTrip[i] = 0.0f;
     for (int i = 0; i < 4; i++)
         m_offset[i] = 3.4028235e38f;
+}
+
+// ---- 0x001B7EF0 receive pump -----------------------------------------------------------------
+int g_netRxPackets;     // 0x004A1EC4 datagrams taken off the transport (debug counter)
+int g_netRxEchoes;      // 0x004A1EC8 datagrams from a known player address that were echoed
+
+struct CNetSessionRx                    // the session fields the pump reads (the shared view hides them)
+{
+    char           pad0[4];
+    bool           m_active;            // +0x04
+    char           pad5[0x7c - 5];
+    CNetTransport *m_transport;         // +0x7C
+    char           pad80[0x8c - 0x80];
+    unsigned char  m_localSlot;         // +0x8C destination byte of our own messages
+    char           pad8d[3];
+    void         (*m_addrHook)(CNetPlayer *player, DWORD addr, DWORD oldAddr);   // +0x90 peer address changed
+    char           pad94[0xa1c - 0x94];
+    DWORD          m_linkAddr;          // +0xA1C datagrams from this address are ignored
+};
+struct CNetPlayerAddr { char pad[0x24]; DWORD addr; };    // CNetPlayer +0x24: the peer's address
+
+// FUNCTION: 0x001b7ef0 (NONMATCHING block order, frame 0x24 and the per-branch call set-up match; the loop is peeled (first RecvFrom before the loop, a copy at the bottom, zero held in EBX) where the original is one loop with a reload head `mov edi,[esp+0x38]` that the entry jumps over and zero in EAX; tried: return vs break, if/else nesting for the block order (fixed it), one shared text buffer (fixed frame), this reloaded inside the loop, chained zero stores)
+// Takes every queued datagram off the transport and routes it: acknowledgements, messages for
+// another slot (echoed back), messages from known players (echoed, filtered, stored) and from
+// unknown ones.
+void CNetSession::Func_1B7EF0()
+{
+    CONV_STACK_THIS();
+    if (!((CNetSessionRx *)this)->m_transport || !((CNetSessionRx *)this)->m_active)
+        return;
+    char text[16];
+    g_netRxPackets = 0;
+    g_netRxEchoes = 0;
+    for (;;) {
+        CNetSessionRx *s = (CNetSessionRx *)this;
+        void *buf;
+        DWORD addr, port;
+        int size = s->m_transport->RecvFrom(&buf, &addr, &port);
+        if (size <= 0)
+            break;
+        if (addr == s->m_linkAddr)
+            continue;
+        g_netRxPackets++;
+        CNetMsgHeader *msg = (CNetMsgHeader *)buf;
+        if (!CheckPacketParity((unsigned char *)msg, size))
+            break;
+        msg->flags &= 0xfd;
+        if (!Func_1B84E0(msg) && !Func_1B85A0(msg)) {
+            if (msg->dest != s->m_localSlot) {
+                Func_1B8300(msg, addr, port);
+            } else {
+                int id = msg->seq;
+                CNetPlayer *player = FindPlayer(id);
+                if (player) {
+                    DWORD oldAddr = ((CNetPlayerAddr *)player)->addr;
+                    if (oldAddr != addr) {
+                        IpToString(text, addr);
+                        IpToString(text, oldAddr);
+                        if (s->m_addrHook)
+                            s->m_addrHook(player, addr, oldAddr);
+                    } else {
+                        g_netRxEchoes++;
+                        Func_1B8270(msg, addr, port);
+                        if (!Func_1B8390(msg))
+                            player->Func_1B7040(msg, size);
+                        SetPeerValue((SPeerTable *)((char *)this + 0x4e0), id, port);
+                    }
+                } else {
+                    IpToString(text, addr);
+                    Func_1B8300(msg, addr, port);
+                }
+            }
+        } else {
+            CNetPlayer *p = FindPlayer(msg->ack);
+            if (p)
+                DispatchMsgSlot(msg, p);
+        }
+    }
 }

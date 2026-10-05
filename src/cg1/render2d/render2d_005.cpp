@@ -7,6 +7,8 @@
 #include "render/eatrax.h"      // CFont
 #include "cg1/twod.h"
 #include "cg1/spheretree.h"     // CPool
+struct CHudSprite;
+void HudDrawFontText(CHudSprite *spr, void *ctx);   // include/hud/awardswidget.h (clashes with CFont there)
 
 // FUNCTION: 0x001c1610
 // Frees a root node: its children first, then the node itself from its parent's list into the pool.
@@ -680,6 +682,8 @@ struct CFeTextBoxLayout                 // the 0x571DA0 block's tail (CFeTextBox
     float  size;                        // +0x08
     float  scale;                       // +0x0C
     CFont *font;                        // +0x10
+    short  firstLine;                   // +0x14 first line drawn
+    short  lastLine;                    // +0x16 last line (-1: no limit; else relative to firstLine)
 };
 
 // FUNCTION: 0x001c2790 ?SetupTextBox@CFeSpriteDef@@ (NONMATCHING this=ESI now matches but height arrives on the stack (original XMM6; ret 0x20 vs 0x1c) with the FeWrapLine 0x1C1060 stand-in (ECX/EDX/EDI/XMM3 reproduced, XmmBusy6 clobber) in the driver; the body also loads/stores in other order; tried: bool flag, local boxH/scale order, stand-in clobbers XmmBusy3/6 and g_fp vs known noinline sink)
@@ -711,4 +715,115 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     this->size = CVec2(height, boxH);
     colour = *(const CVec4 *)fade;
     draw = g_2dTextDraw[b];
+}
+
+// FUNCTION: 0x001c5330 HudDrawFontText (NONMATCHING the offset temp sits at [esp+0x18] and the origin copy at [esp+0x10] (original: temp 0x10, origin 0x18, first product ctx.x*size.x then size.y*ctx.y, the origin copy sunk below the ctx->font load); the rest of the frame matches; tried: operator* operand order, named temp, assign vs copy-init, origin declared first/after shadow, explicit component products, forceinline helper; same slot swap as 0x1c5230)
+// Text sprite with a four-way outline: the rectangles in black (own alpha) at (+x,+y), (-x,-y),
+// (-x,+y), (+x,-y) of the scaled offset, then in the sprite colour. Reached through 0x3A7B88.
+void HudDrawFontText(CHudSprite *hudSpr, void *hudCtx)
+{
+    CFeSpriteDef *spr = (CFeSpriteDef *)hudSpr;
+    CFeTextCtx   *ctx = (CFeTextCtx *)hudCtx;
+    int n = FeTextRectsB(spr, ctx);
+    if (n > 0) {
+        const float *scale = (const float *)ctx;
+        CVec4 shadow;
+        shadow.x = 0.0f;
+        shadow.y = 0.0f;
+        shadow.z = 0.0f;
+        shadow.w = spr->colour.w;
+        CVec2 origin = *(const CVec2 *)(scale + 4) * spr->size;
+        Set2DTexture(ctx->font->texture);
+        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &origin, n, g_2dUVs);
+        CVec2 mirror(-origin.x, -origin.y);
+        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &mirror, n, g_2dUVs);
+        origin.x = -origin.x;
+        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &origin, n, g_2dUVs);
+        CVec2 flip(-origin.x, -origin.y);
+        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &flip, n, g_2dUVs);
+        CVec2 zero(0.0f, 0.0f);
+        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &zero, n, g_2dUVs);
+    }
+}
+
+// FUNCTION: 0x001c2210 (NONMATCHING same temp/origin slot swap as 0x1c5330; not retried separately)
+// The 0x1C5330 outline text for the A-variant rectangle builder (caller 0xE3B70 DrawFeRowText).
+void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx)
+{
+    int n = FeTextRectsA(spr, ctx);
+    if (n > 0) {
+        const float *scale = (const float *)ctx;
+        CVec4 shadow;
+        shadow.x = 0.0f;
+        shadow.y = 0.0f;
+        shadow.z = 0.0f;
+        shadow.w = spr->colour.w;
+        CVec2 origin;
+        origin = *(const CVec2 *)(scale + 4) * spr->size;
+        Set2DTexture(ctx->font->texture);
+        Draw2DPoly(g_2dCorners, &shadow, &origin, n, g_2dUVs);
+        CVec2 mirror(-origin.x, -origin.y);
+        Draw2DPoly(g_2dCorners, &shadow, &mirror, n, g_2dUVs);
+        origin.x = -origin.x;
+        Draw2DPoly(g_2dCorners, &shadow, &origin, n, g_2dUVs);
+        CVec2 flip(-origin.x, -origin.y);
+        Draw2DPoly(g_2dCorners, &shadow, &flip, n, g_2dUVs);
+        CVec2 zero(0.0f, 0.0f);
+        Draw2DPoly(g_2dCorners, &spr->colour, &zero, n, g_2dUVs);
+    }
+}
+
+// ---- 0x001C2BC0 text box draw ---------------------------------------------------------------
+struct CFeTextBoxCtx                    // = &sprite->invSize as SetupTextBox filled it
+{
+    CVec2                 invSize;      // +0x00
+    const unsigned short *text;         // +0x08
+    const CFeTextBoxLayout *params;     // +0x0C
+    int                   flags;        // +0x10
+    float                 scale;        // +0x14
+};
+extern const float g_2dTextAlign[];     // 0x003A7B08 {0, 0, 1, 0.5}: per-alignment line offset factor
+// 0x001C28E0 (not decompiled; scale=EAX, font=ECX, size=XMM0, scale=XMM3, then spr, cursor, align
+// factor and flags on the stack, caller-pop): builds the rectangles of one line, returns their count.
+int FeTextBoxRectsA(const CVec2 *scale2, CFont *font, float size, float scale, CFeSpriteDef *spr,
+                    const unsigned short **cursor, float align, int flags);
+
+// FUNCTION: 0x001c2bc0 (NONMATCHING frame (and esp,-8, sub 0x3c), callee conventions (EAX/ECX/XMM0/XMM3 + 4 stack) and xmm6 for lineH match; the original builds scale2 through a temporary at [esp+0x30] copied to [esp+0x38] (y first) and stores slots in another order; tried: operator* vs explicit ctor vs copy-init, origin at function scope vs loop, tex hoisted, XmmBusy5/6 stand-in)
+// Draw callback of SetupTextBox (set A): draws the wrapped lines one after the other, only those
+// between firstLine and lastLine.
+void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
+{
+    const unsigned short *text = ctx->text;
+    const CFeTextBoxLayout *p = ctx->params;
+    float size = p->size;
+    CFont *font = p->font;
+    C2DTexture *tex = font->texture;
+    CVec2 scale2 = CVec2(spr->size.x * ctx->invSize.x, spr->size.y * ctx->invSize.y);
+    CVec2 origin;
+    float align = g_2dTextAlign[ctx->flags & 3];
+    int first = p->firstLine;
+    float lineH = (p->scale + p->size) * scale2.y;
+    float y = 0.0f;
+    int line = 0;
+    int last;
+    if (p->lastLine == -1)
+        last = -1;
+    else
+        last = p->lastLine + first;
+    Set2DTexture(tex);
+    while (*text != 0) {
+        int n = FeTextBoxRectsA(&scale2, font, size, ctx->scale, spr, &text, align, ctx->flags);
+        if (n == 0)
+            break;
+        if (last == -1 || (line >= first && line <= last)) {
+            if (n != -1) {
+                origin = CVec2(0.0f, y);
+                Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &origin, n, g_2dUVs);
+            }
+        }
+        if (last != -1 && line > last)
+            break;
+        y += lineH;
+        line++;
+    }
 }
