@@ -35,7 +35,20 @@ CRoadSeg g_roadSegs[8];                 // 0x0060EA2C
 void C_vt_003A975C::V00() { g_sink = m_racer; }
 void C_vt_003A975C::V01() { g_sink = m_slot; }
 void C_vt_003A975C::V03() { g_sink = m_carId; }
-void C_vt_003A975C::V04() { g_sink = 4; }
+CVec4 g_camEyePts[3][3];                // 0x00413D00
+CVec4 g_camAimPts[3][3];                // 0x00413F40
+// 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
+static void *volatile g_lookEscape;
+CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
+{
+    CMatrix m;
+    ALIGN_NEED();
+    m.row[3].x = from->row[3].x;
+    m.row[0].x = to->x;
+    g_lookEscape = (void *)up;
+    g_fp();
+    return m;
+}
 C_vt_003A975C g_shot;
 void C_vt_003A94FC::V00() { g_sink = m_slot; }
 void C_vt_003A94FC::V01() { g_sink = m_stream; }
@@ -126,14 +139,14 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
     return m;
 }
 
-// 0x162A90: p=EAX, pos=ECX, a and b on the stack, caller-pop.
-bool PlaceAt(CCamPath *p, const CVec4 *pos, int a, int b)
+// 0x162A90: p=EAX, pos=ECX, lens and stream on the stack, caller-pop.
+bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
 {
-    CONV_STACK(a); CONV_STACK(b);
+    CONV_STACK(lens); CONV_STACK(stream);
     g_sink = (int)p;
     g_fsink = pos->x;
     g_fp();
-    g_sink = a + b;
+    g_sink = (int)lens + stream;
     return g_sink != 0;
 }
 // 0x17310 CRaceObj::IsShowingReplay: this=EAX, ret AL.
@@ -291,6 +304,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
                                                    CKeyIndex *ki, float t, int n, CChaseState *cs)
 {
     v->Prepare(sp);
+    v->V04((CCamOut *)ctl, t);              // slot 4 (virtual)
     g_sink = (int)AcquireSlot(id);
     ReleaseSlot(id);
     Place(path, n, t, n + 1);
@@ -307,5 +321,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
     CallBuild(po);                         // 0x159835
     g_chase.Update((CCamOut *)sp, t);              // 0x15F270 (virtual)
     g_sink = KfsLoadStep((CKfsLoad *)ko, kc, n);     // 0x167220
+    UnregisterCamTuning((char *)ko);         // 0x1AAA69 (CB3World::Release)
     BuildSlotPath(&((CReplayCam *)g_replayCameraBase)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
 }

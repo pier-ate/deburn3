@@ -128,6 +128,76 @@ void CFlowTimer::Start(int mode, int i170, float f168, int i174, int i180)
     o->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
+// FUNCTION: 0x0015d340 ?Update@CFlowTimer@@ (NONMATCHING structure, calls and all arms agree; the game calls CVec4::Length (0x13C10), unary operator- (0x11570) and Lerp (0x340E0) out of line where ours expands them, keeps the constant 2 (i180 / mode compares) in EDI and addresses rec60/rec10 by lea at use, ours hoists them into ESI/EDI; frame 0x44 vs 0x34; tried: -inlT20/-inlfcsw10 link thresholds (broke the matched Apply), pinned Update (this=ECX, stack args))
+// Mode 2 counts its own clock (f16C); progress p runs from f164 over f168. The state at i174 is asked for the
+// end pose (+0x60) every frame. Once p reaches 1 the end pose is taken over (mode-2 shots keep damping the
+// position towards it) and the states are released; before that p is eased by i180 and the pose is blended from
+// the start record (+0x10) towards the end record (+0x60).
+void CFlowTimer::Update(CCamOut *out, float dt)
+{
+    CCamOut *rec10 = (CCamOut *)((char *)this + 0x10);
+    CCamOut *rec60 = (CCamOut *)((char *)this + 0x60);
+    if (mode == 2)
+        f16C += dt;
+    float t;
+    switch (mode) {
+    case 0:  t = OwnerClock(this, 0); break;
+    case 1:  t = OwnerClock(this, 1); break;
+    case 2:  t = f16C; break;
+    }
+    float p = (t - f164) / f168;
+    ((C_vt_003A93D0 *)OwnerOf(this)->m_states[i174])->V04(rec60, dt);
+    if (p >= 1.0f) {
+        if (i180 == 2) {
+            CVec4 acc;
+            acc.x = 0.0f;
+            acc.y = 0.0f;
+            acc.z = 0.0f;
+            CVec4 d;
+            d = rec60->pos;
+            d -= out->pos;
+            float len = d.Length();
+            CVec4 *vel = (CVec4 *)((char *)this + 0x150);
+            acc += d * g_camFollowGain * len;
+            acc += -*vel * g_camFollowDamp;
+            acc *= dt;
+            *vel += acc;
+            out->pos += *vel * dt;
+        } else {
+            out->quat = rec60->quat;
+            out->pos = rec60->pos;
+        }
+        out->m_10 = rec60->m_10;
+        OwnerOf(this)->m_flags |= 1ui64 << i174;
+        OwnerOf(this)->LeaveSubState(10);
+        OwnerOf(this)->m_states[i170]->m_04 = false;
+        OwnerOf(this)->m_states[i174]->m_04 = false;
+        return;
+    }
+    float s;
+    switch (i180) {
+    case 0:
+    case 2:
+        s = p;
+        break;
+    case 1: {
+        float q = (3.0f - p * 2.0f) * p * p;
+        s = (3.0f - q * 2.0f) * q * q;
+        break;
+    }
+    case 3:
+        s = (3.0f - p * 2.0f) * p * p;
+        break;
+    }
+    ((C_vt_003A93D0 *)OwnerOf(this)->m_states[i170])->V04(rec10, dt);
+    if (i180 == 2)
+        TrackPose(&out->pos, dt);
+    else
+        out->pos = Lerp(rec10->pos, rec60->pos, s);
+    out->quat = QuatSlerp(&rec10->quat, &rec60->quat, s);
+    out->m_10 = (rec60->m_10 - rec10->m_10) * s + rec10->m_10;
+}
+
 // FUNCTION: 0x0015d6c0 ?Elapsed@CFlowTimer@@
 float CFlowTimer::Elapsed()
 {

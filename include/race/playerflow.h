@@ -84,6 +84,9 @@ struct CFlowTimer
     // 0x0015D7C0 (p259_cam): this in EAX, pos and dt on the stack (ret 8). Advances the timer's two pose
     // records and damps the follow point pos towards the pose along the velocity at +0x150.
     void TrackPose(CVec4 *pos, float dt);
+    // 0x0015D340 (p272_cam; slot 4 of vtable 0x3AA0C4, reached only through the vtable: this=ECX, out and dt on
+    // the stack, ret 8). Advances the timer and blends the pose records at +0x10 and +0x60 into `out`.
+    void Update(struct CCamOut *out, float dt);
 };
 
 // 0x0015CDF0 (p259_cam): spherical interpolation of two unit quaternions (a, b on the stack, t on the

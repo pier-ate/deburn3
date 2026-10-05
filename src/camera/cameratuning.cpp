@@ -35,6 +35,63 @@ bool C_vt_003A975C::Prepare(CShotParams *p)
     return true;
 }
 
+// FUNCTION: 0x0015dcb0 (NONMATCHING everything matches except the GetQuat call set-up order in the tail: the game emits `lea eax,[esp+0x30]` before `mov ecx,esi` (esi = &out->quat), ours the reverse; tried: out->quat/out->pos direct, CQuatPos::FromMatrix, local pose pointer at the end / at the top (worse: frame +0x10); inline_depth(0) and manual row copies were worse)
+// Places the shot for one of the in-car/chase views (m_slot): the car's matrix with its row 3 moved to the
+// eye point and, for the look-at views, turned towards the aim point; the result goes to out as a quaternion
+// and position. The CVec4 operators and TransformPoint are called out of line here (inline_depth(0)).
+void C_vt_003A975C::V04(CCamOut *out, float dt)
+{
+    if (m_slot == 4)
+        return;
+    CMatrix m;
+    m = *(CMatrix *)m_carId;
+    CVec4 v;
+    switch (m_slot) {
+    case 1:
+        v = *m_0c;
+        v.y += 0.25f;
+        m.row[2] *= -1.0f;
+        m.row[0] *= -1.0f;
+        m.row[3] = TransformPoint(*(CMatrix *)m_carId, v);
+        break;
+    case 0:
+        m.row[3] = TransformPoint(*(CMatrix *)m_carId, *m_0c);
+        {
+            float d = ((CShotRacer *)g_raceState.racers[m_racer])->m_boost - 1.0f;
+            out->m_10 = (1.0f - d * d) * 25.0f + 90.0f;
+        }
+        break;
+    case 2:
+        v = TransformPoint(*(CMatrix *)m_carId, m_0c[1]);
+        m.row[3] = TransformPoint(*(CMatrix *)m_carId, m_0c[0]);
+        m = CamLookAt(&m, &v, &g_camUp);
+        break;
+    case 3:
+        v = TransformPoint(*(CMatrix *)m_carId, m_0c[1]);
+        m.row[3] += *m_0c;
+        m = CamLookAt(&m, &v, &g_camUp);
+        break;
+    case 5:
+        v = TransformPoint(*(CMatrix *)m_carId, g_camAimPts[m_08][0]);
+        m.row[3] = TransformPoint(*(CMatrix *)m_carId, g_camEyePts[m_08][0]);
+        m = CamLookAt(&m, &v, &g_camUp);
+        break;
+    case 6:
+        v = TransformPoint(*(CMatrix *)m_carId, g_camAimPts[m_08][1]);
+        m.row[3] = TransformPoint(*(CMatrix *)m_carId, g_camEyePts[m_08][1]);
+        m = CamLookAt(&m, &v, &g_camUp);
+        break;
+    case 7:
+        v = TransformPoint(*(CMatrix *)m_carId, g_camAimPts[m_08][2]);
+        m.row[3] = TransformPoint(*(CMatrix *)m_carId, g_camEyePts[m_08][2]);
+        m = CamLookAt(&m, &v, &g_camUp);
+        break;
+    }
+    CQuatPos *pose = (CQuatPos *)&out->quat;
+    m.GetQuat(pose->rot);
+    pose->pos.v = m.row[3].v;
+}
+
 static __forceinline CVec4 DivSplat(const CVec4 &v, float s)
 {
     float t = s;
@@ -144,6 +201,46 @@ void InitSlot(CReplaySlot *s)
     RegisterVector("Focus Offset", "Camera/Follow/", focus, cfg);
     RegisterVector("Spring Coeff", "Camera/Follow/", spring, cfg);
     g_valueDB->m_registry.RegisterFloat("Down Angle", "Camera/Follow/", down, cfg, 0.0f, 0.0f, 0, 0);
+}
+
+// FUNCTION: 0x00161990
+// Drops every ValueDB registration of the camera tuning block (52 variables, called from CB3World::Release).
+void UnregisterCamTuning(char *p)
+{
+    UnregisterValue(p + 0x30);
+    UnregisterValue(p + 0x40);
+    UnregisterValue(p + 0x50);
+    UnregisterValue(p + 0x60);
+    UnregisterValue(p + 0x70);
+    UnregisterValue(p + 0x80);
+    UnregisterValue(p + 0x90);
+    UnregisterValue(p + 0xA0);
+    UnregisterValue(p + 0xB0);
+    UnregisterValue(p + 0xC0);
+    UnregisterValue(p + 0xD0);
+    UnregisterValue(p + 0xE0);
+    UnregisterValue(p + 0xF0);
+    UnregisterValue(p + 0x100);
+    UnregisterValue(p + 0x110);
+    UnregisterValue(p + 0x120);
+    UnregisterValue(p + 0x130);
+    UnregisterValue(p + 0x140);
+    UnregisterValue(p + 0x150);
+    UnregisterValue(p + 0x160);
+    UnregisterValue(p + 0x170);
+    UnregisterValue(p + 0x180);
+    UnregisterValue(p + 0x190);
+    UnregisterValue(p + 0x1A0);
+    UnregisterValue(p + 0x1B0);
+    UnregisterValue(p + 0x1C0);
+    UnregisterValue(p + 0x1D0);
+    UnregisterValue(p + 0x1E0);
+    UnregisterValue(p + 0x1F0);
+    UnregisterValue(p + 0x200);
+    UnregisterValue(p);
+    UnregisterValue(p + 0x10);
+    UnregisterValue(p + 0x20);
+    UnregisterValue(p + 0x24);
 }
 
 // FUNCTION: 0x00161de0 (NONMATCHING convention ret 8 / mode=EAX, buffer reloaded, state machine and calls match; the game has ld in EBX, mode in ESI, 0 in EDI, rec in EBP and a 0x50 frame (ours ld ESI, mode EDI, 0 EBX, frame 0x20); tried: decl order of mode, volatile buf, CONV_STACK, function-level path/name arrays)
@@ -258,7 +355,7 @@ bool Place(CCamPath *p, int a, float s, int b)
     CMatrix m;
     m = p->m_pose.ToMatrix();
     CVec4 pos = Vec4Add(m.row[3], m.row[2] * s);
-    return PlaceAt(p, &pos, a, b);
+    return PlaceAt(p, &pos, (const CCamLens *)a, b);
 }
 
 // FUNCTION: 0x00162f60
@@ -401,6 +498,54 @@ struct CShotSubjectEye
     char          pad216[0x13F4 - 0x216];
     CKeyObj      *m_key;        // +0x13F4
 };
+
+// Disabled: defining PlaceAt for real changes the convention LTCG gives it (pos goes to the stack) and regresses its
+// matching caller Place 0x162A30, which matches against the harness stand-in.
+#if 0
+// DISABLED-FUNCTION: 0x00162a90 (NONMATCHING algorithm, calls (ToMatrix, WorldSectionAt, Cast, GetQuat) and loop/switch shape agree; the game takes pos in ECX (copied to EDI) with lens/stream on the stack, ours puts pos on the stack too (stream in ECX when unpinned); the game also hoists 1.0 into XMM5 and the lens loads (m_70/m_74/m_84) ahead of the dot; tried: CONV_STACK on lens/stream, range declared first/after ToMatrix, lens fields as locals, WorldSectionAt before ToMatrix)
+// Moves the pose forward along its view axis to the first surface the frustum's four corner rays hit: each
+// corner (half-extents from the lens fov/aspect at the lens distance) is cast `depth` along the view axis
+// through the world block under `pos`; the shortest accepted hit fraction moves the pose's position.
+bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
+{
+    CONV_STACK(lens);
+    CONV_STACK(stream);
+    CMatrix m;
+    m = p->m_pose.ToMatrix();
+    float range = 1.0f;
+    CWorldStream *ws = &g_worldStreams[stream];
+    int slot = WorldSectionAt(ws, pos);
+    float depth = Vec4Sub(*pos, m.row[3]).Dot(m.row[2]) - lens->m_84;
+    float hx = Tan(lens->m_6c * 0.5f * 0.017453292f) * lens->m_70 * lens->m_84;
+    CVec4 ext;
+    ext.x = hx;
+    ext.y = hx / lens->m_74;
+    ext.z = lens->m_84;
+    CVec4 seg[2];
+    for (int i = 0; i < 4; i++) {
+        switch (i) {
+        case 1:
+        case 3:
+            ext.x = 0.0f - ext.x;
+            break;
+        case 2:
+            ext.y = 0.0f - ext.y;
+            break;
+        }
+        seg[0] = TransformPoint(m, ext);
+        seg[1] = Vec4Add(seg[0], m.row[2] * depth);
+        SStreamBlock *block = ws->ReadyB(slot);
+        if (block)
+            ((CShotTree *)block->m_A0)->Cast(seg, (bool (*)(CShotPick *, float *))ShotAllowed2, &range);
+    }
+    if (range == 1.0f)
+        return false;
+    float t = (1.0f - range) * depth;
+    m.row[3] = Vec4Add(m.row[3], m.row[2] * t);
+    p->m_pose.FromMatrix(m);
+    return true;
+}
+#endif
 
 // FUNCTION: 0x00162d70  (NONMATCHING: same as KeyApply 0x1632E0, whose body the game inlines here (shared ProjectOnKeyLine); prologue, mode tests, Score call and tail match, the front lerps differ by register/addressing as in BlendKeys)
 // Where a shot's eye sits: the live position, or (modes 1-3, not in a replay) that position projected

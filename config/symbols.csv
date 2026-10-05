@@ -4494,3 +4494,8 @@ address,name,kind,convention,confidence,source,notes
 0x000521F0,UpdateRaceTimeView,function,stdcall,low,p271_hud,time widget refresh: countdown cues + best time text/icon (called from ShowRaceTime 0x520D0 side)
 0x003EAF28,g_hudViewMem,data,,medium,p271_hud,two sprite-view memory block pointers (0x4621D0 0x460950)
 0x00388560,g_signNames,data,,medium,p271_hud,17 sign texture names (.rdata pointer table)
+0x00161990,UnregisterCamTuning,function,custom(eax=block),medium,p272_came,52 UnregisterValue calls; caller CB3World::Release 0x1AA990
+0x0015DCB0,C_vt_003A975C::V04,function,thiscall ret 8,medium,p272_came,in-car/chase shot placement by m_slot (0..7)
+0x0015D340,CFlowTimer::Update,function,thiscall ret 8,medium,p272_came,flow timer step: progress/ease/blend of pose records +0x10/+0x60
+0x00413D00,g_camEyePts,data,CVec4[][3],medium,p272_came,eye points per mode idx stride 0x30
+0x00413F40,g_camAimPts,data,CVec4[][3],medium,p272_came,aim points per mode idx stride 0x30
