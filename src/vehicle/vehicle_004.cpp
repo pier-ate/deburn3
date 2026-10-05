@@ -156,13 +156,13 @@ int ClipSegmentsByPlane(const CVec4 *plane, int count, CVec4 *dst, const CVec4 *
     return n;
 }
 
-// FUNCTION: 0x0010bcc0  (NONMATCHING: same instruction mix but SSE register assignment/scheduling differs (xmm0/xmm1 roles in the dot products) and frame is 0x10 larger; tried: temps vs inline Vec4 expressions, Lerp helper)
+// FUNCTION: 0x0010bcc0  (NONMATCHING: same instruction mix, frame now equal (depth[39]), but SSE register assignment/scheduling differs (xmm0/xmm1 roles in the dot products); tried: temps vs inline Vec4 expressions, Lerp helper)
 // Clips the ray start -> start + dir * 100 against the planes of `hull`, writing the index of the
 // last plane it crosses to *plane and returning the distance travelled inside (min 0.005).
 // hull in EDX, start in EDI, plane and dir on the stack.
 float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4 *start)
 {
-    float depth[43];
+    float depth[39];
     *plane = -1;
     CVec4 end = Vec4Add(*dir * 100.0f, *start);
     for (int i = 0; i < hull->numPlanes; i++) {
@@ -176,6 +176,105 @@ float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4
                 return 0.005f;
             if (Abs(d - ds) > 0.0001f) {
                 float t = (pl.w - ds) / (d - ds);
+                CVec4 delta = Vec4Sub(end, *start);
+                end = Vec4Add(*start, delta * t);
+            }
+        }
+    }
+    if (*plane < 0) {
+        *plane = 0;
+        return 0.005f;
+    }
+    CVec4 span = Vec4Sub(*start, end);
+    float len = span.Length();
+    if (len < 0.005f)
+        len = 0.005f;
+    return len;
+}
+
+// ---- p170_veh: 0x10C0D0 ----
+// Two ping-pong buffers of 0x78 vertices each (0x005A53C0, 0x005A5B40).
+extern CVec4 g_clipBuf[2][0x78];
+
+// Componentwise |a| (the AbsVec helper of 0xFF090, expanded here).
+// HAND-ASM: Criterion's inline asm; see AbsVec in net/C_vt_003AC6E8.cpp for the evidence.
+static __forceinline CVec4 AbsOfV(const CVec4 &a)
+{
+#if defined(_M_IX86)
+    int mask = 0x7fffffff;
+    CVec4 r;
+    __asm {
+        mov     esi, a
+        movss   xmm0, mask
+        shufps  xmm0, xmm0, 0
+        andps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    CVec4 r;
+    r.v = _mm_andnot_ps(_mm_set1_ps(-0.0f), a.v);
+    return r;
+#endif
+}
+
+// FUNCTION: 0x0010c0d0 (NONMATCHING register homes only: ours calls ClipSegmentsByPlane with plane in EAX/count in ECX (that callee is itself NONMATCHING; the game passes plane ECX, count EDX and keeps count in EDX), so n/numPlanes/loop counters land in other registers; body shape (ping-pong, dedupe loop, AbsOfV asm) agrees; tried: int vs unsigned n)
+// Clips the segment list `src` (count vertices) against the planes in turn, then copies the surviving
+// vertices to `out`, dropping any within 1e-7 of one already kept. Returns how many were kept.
+// src in EAX, count in EDX; out, planes and numPlanes on the stack (caller-pop).
+int ClipSegmentsToPlanes(const CVec4 *src, int count, CVec4 *out, const CVec4 *planes, unsigned int numPlanes)
+{
+    unsigned int n = ClipSegmentsByPlane(planes, count, g_clipBuf[0], src);
+    int cur = 0;
+    for (unsigned char i = 1; i < numPlanes && n > 1; i++) {
+        n = ClipSegmentsByPlane(&planes[i], n, g_clipBuf[1 - cur], g_clipBuf[cur]);
+        cur = 1 - cur;
+    }
+    unsigned int kept = 0;
+    CVec4 *dst = out;
+    for (unsigned int k = 0; k < n; k++) {
+        const CVec4 *p = &g_clipBuf[cur][k];
+        bool dup = false;
+        for (unsigned int j = 0; j < kept; j++) {
+            CVec4 d = Vec4Sub(*p, out[j]);
+            float e = 1e-7f;
+            d.v = _mm_sub_ps(AbsOfV(d).v, _mm_load1_ps(&e));
+            if (d.x < 0.0f && d.y < 0.0f && d.z < 0.0f) {
+                dup = true;
+                break;
+            }
+        }
+        if (!dup) {
+            *dst = *p;
+            kept++;
+            dst++;
+        }
+    }
+    return kept;
+}
+
+// ---- p170_veh: 0x10BE70 ----
+// FUNCTION: 0x0010be70 (NONMATCHING only SSE register roles, same as ClipRayToHull 0x10BCC0: the game loads `start` into XMM1 before the splat and holds end in XMM3, ours loads it into XMM0 after; instruction mix and frame (0xCC) agree; tried: diff local, intrinsic form with start hoisted; permuter candidate)
+// ClipRayToHull's body over an explicit plane array: plane out in EDI, dir in ECX, start in ESI,
+// numPlanes in DL, planes on the stack (caller-pop).
+float ClipRayToPlanes(int *plane, const CVec4 *dir, const CVec4 *start, unsigned char numPlanes, const CVec4 *planes)
+{
+    CONV_STACK(planes);
+    float depth[39];
+    *plane = -1;
+    CVec4 end = Vec4Add(*dir * 100.0f, *start);
+    for (int i = 0; i < numPlanes; i++) {
+        const CVec4 &pl = planes[i];
+        float d = end.Dot(pl);
+        depth[i] = d;
+        if (d >= pl.w) {
+            *plane = i;
+            float ds = start->Dot(pl);
+            if (ds >= pl.w)
+                return 0.005f;
+            float diff = d - ds;
+            if (Abs(diff) > 0.0001f) {
+                float t = (pl.w - ds) / diff;
                 CVec4 delta = Vec4Sub(end, *start);
                 end = Vec4Add(*start, delta * t);
             }

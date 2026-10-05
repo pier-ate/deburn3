@@ -3911,3 +3911,10 @@ address,name,kind,convention,confidence,source,notes
 0x00061930,Func_61930,function,custom(eax=block),high,p172_fe,load-screen block for the rank-based mode (CLoadScreenBlock)
 0x00061BF0,Func_61BF0,function,custom(eax=request),high,p172_fe,clears the menu-selection request block when +0x39D set; tail-jumped from 0x14F94
 0x0009D490,COnlineScreen3ABE7C::JoinEntry,function,custom(ecx=this eax=index),high,p172_fe,joins the lobby game of list entry
+0x0010C0D0,ClipSegmentsToPlanes,func,custom(src=EAX count=EDX; out planes numPlanes on stack),medium,p170_veh,clips segment list against planes in turn then dedupes into out; returns count
+0x0010BE70,ClipRayToPlanes,func,custom(plane=EDI dir=ECX start=ESI numPlanes=DL; planes on stack),medium,p170_veh,ClipRayToHull over explicit planes
+0x00106150,CPlayerCar::Func_106150,func,this=EAX,medium,p170_veh,car reset: timer/slot clear or ResetRacerSlot; forces; wheel flags; racer +19C0/19D0
+0x005A53C0,g_clipBuf,data,,medium,p170_veh,two 0x780-byte CVec4 ping-pong buffers
+0x00494E70,g_hudTagHeight,data,,medium,p170_veh,float set by CHudCar::DrawTag
+0x00494E78,g_hudTagName,data,,medium,p170_veh,64 wchar tag name buffer
+0x0018F060,DrawTagSprite,func,custom(pos=EDX; 9 stack args ret 0x24),medium,p170_veh,draws a car tag (not decompiled; callee of DrawTag)

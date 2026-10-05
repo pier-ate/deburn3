@@ -372,3 +372,88 @@ void CPlayerCar::Func_106370()
     f->m_155C = ClampF(f->m_155C, 0.0f, 1.0f);
     f->m_153E = f->m_1558 == 3;
 }
+
+// ---- p170_veh: 0x106150 (car reset) ----
+#include "vehicle/entitytable.h"
+#include "vehicle/netsnapshot.h"
+
+// 0x0064AE18, stride 0x3C: per racer slot timers (hud/countdownwidget.h has the full view).
+struct CRacerTimerRec { float timeLeft; char pad04[0x3C - 4]; };
+extern CRacerTimerRec g_racerTimers[];
+
+void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
+
+// The game-mode object at g_session+0x1B8; only slot 44 (+0xB0) is called here.
+struct CSessionModeV44
+{
+    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
+    virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
+    virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
+    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
+    virtual void S16(); virtual void S17(); virtual void S18(); virtual void S19();
+    virtual void S20(); virtual void S21(); virtual void S22(); virtual void S23();
+    virtual void S24(); virtual void S25(); virtual void S26(); virtual void S27();
+    virtual void S28(); virtual void S29(); virtual void S30(); virtual void S31();
+    virtual void S32(); virtual void S33(); virtual void S34(); virtual void S35();
+    virtual void S36(); virtual void S37(); virtual void S38(); virtual void S39();
+    virtual void S40(); virtual void S41(); virtual void S42(); virtual void S43();
+    virtual bool Slot44();
+};
+// What 0x106150 reads and clears of the racer record.
+struct CResetRacer
+{
+    char   pad0000[0x19BC];
+    signed char m_19BC;                 // +0x19BC local slot
+    char   pad19BD[0x19C0 - 0x19BD];
+    CVec4  m_19C0;                      // +0x19C0
+    CVec4  m_19D0;                      // +0x19D0
+};
+struct CResetCar
+{
+    char          pad0000[0x210];
+    char          m_210;                // +0x210 timer valid
+    char          pad211[0x218 - 0x211];
+    signed char   m_218;                // +0x218 racer slot
+    char          pad219[0x1550 - 0x219];
+    bool          m_1550;               // +0x1550
+    char          pad1551[0x1568 - 0x1551];
+    CResetRacer  *m_racer;              // +0x1568
+};
+
+// FUNCTION: 0x00106150 (NONMATCHING scheduling only: the second `m_212 = 0` comes after the flags byte store and `lea edx` in the game, ours hoists it above them (as 0x104840), and `pop edi` sits before the racer's +0x19C0 store; tried: m_212 before/after/between the memset, hoisted p160 local, racer local)
+void CPlayerCar::Func_106150()
+{
+    CResetCar *c = (CResetCar *)this;
+    CVtCar *v = (CVtCar *)this;
+    c->m_1550 = false;
+    if (c->m_210) {
+        g_racerTimers[c->m_218].timeLeft = -1.0f;
+        Func_114D10((CEntityTable *)&g_carMgr, c->m_218);
+    } else if (((CSessionModeV44 *)*(void **)((char *)g_session + 0x1B8))->Slot44()) {
+        ((CEntityTable *)&g_carMgr)->ResetRacerSlot(c->m_racer->m_19BC);
+    }
+    ZeroForces();
+    m_1160 = 0;
+    m_198 = 0;
+    m_212 = 0;
+    m_211 = 0;
+    for (int i = 0; i < m_numWheels; i++) {
+        m_wheels[i].m_63 = 0;
+        m_wheels[i].m_60 = 0;
+        m_wheels[i].m_28 = 0;
+    }
+    CVec4 *p160 = &v->m_160;
+    m_flags1353 |= 0x1F;
+    m_212 = 0;
+    CVec4 z(_mm_setzero_ps());
+    memset(p160, 0, 0x60);
+    v->m_190 = 0;
+    v->m_198 = 0;
+    m_1524 = 0;
+    v->m_170 = z;
+    v->m_194 = 0.0f;
+    CResetRacer *r = c->m_racer;
+    *p160 = z;
+    r->m_19C0 = z;
+    r->m_19D0 = z;
+}

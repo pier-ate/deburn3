@@ -25,6 +25,9 @@ void BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
 
 bool CollideHulls(CCollisionPair *pair);
 
+CVec4 g_clipBuf[2][0x78];               // 0x005A53C0
+void *volatile harness_escape_p170[] = { g_clipBuf };
+
 extern "C" __declspec(dllexport) void HarnessEntry(const CVec4 *pts, int n, CVec4 *out, CVec4 *mn, CVec4 *mx,
                                                    CHull *hull, int *cnt, CCollisionPair *pair,
                                                    CCollisionBody *a, CCollisionBody *b, bool flag)
@@ -39,4 +42,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(const CVec4 *pts, int n, CVec
     SetupPairFromBody(pair, a);
     g_sink = ClipSegmentsByPlane(mn, n, out, pts);
     g_sink = (int)ClipRayToHull(cnt, mx, hull, mn);
+    g_sink = ClipSegmentsToPlanes(pts, n, out, mn, (unsigned int)*cnt);
+    g_sink = (int)ClipRayToPlanes(cnt, mx, mn, hull->numPlanes, hull->planes);
 }

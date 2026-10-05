@@ -48,5 +48,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayer
     car->Func_106290();
     car->Func_105AA0();
     car->Func_106370();
+    car->Func_106150();
     Func_104890((CSlotEase *)&g_slotTables.rec[(int)v]);
 }

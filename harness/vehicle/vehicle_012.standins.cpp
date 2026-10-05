@@ -4,7 +4,7 @@
 #include "cg1/twod.h"
 #include "fx/fxtypes.h"
 
-struct CHudCar { void DrawTag(int idx, void *arg, int id, float scale, int zero); };
+struct CHudCar { void DrawTag(int idx, void *tags, int money, float scale, bool flag); };
 static int g_s;
 static int Sink(int x) { return g_s += x; }
 static int (*volatile g_clob)(int) = Sink;
@@ -34,16 +34,4 @@ void Set2DStateB(int index)
     g_clob(5);
     g_s += index;
 }
-// 0x18EF10: this=ESI, idx=EAX, four stack arguments, ret 0x10.
-void CHudCar::DrawTag(int idx, void *arg, int id, float scale, int zero)
-{
-    CONV_STACK(arg);
-    CONV_STACK(id);
-    CONV_STACK(scale);
-    CONV_STACK(zero);
-    g_s = idx;
-    g_clob(6);
-    g_s += (int)this;
-    g_clob(7);
-    g_s += (int)this;
-}
+// 0x18EF10 CHudCar::DrawTag is now decompiled in src/vehicle/vehicle_012.cpp (callees: vehicle_012.p170.cpp).
