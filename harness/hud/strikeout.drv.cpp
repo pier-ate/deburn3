@@ -7,6 +7,8 @@
 #include "common/pin.h"
 #include "common/align.h"
 #include "common/xmmparam.h"
+#include "cg1/twod.h"
+#include "hud/barwidget.h"
 
 static void (*volatile g_fp)();
 static volatile int g_sink;
@@ -162,11 +164,30 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
 }
 CFont *g_font;
 CVec4 g_hudTextColour;
+// 2D library: texture binding state, 0x1C69C0 Flush2D, D3D SetPalette, 0x1C7430 Draw2DRects (corners=EAX,
+// colour=ECX, origin/count/uvs on the stack; an `and esp,-8` frame).
+C2DTexture *g_2dTexture, *g_2dBoundTexture;
+unsigned int g_2dBatchCount;
+void Flush2D() { g_fp(); }
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
+{
+    g_sink = (int)palette + stage;
+    g_fp();
+}
+PIN_FUNC(D3DDevice_SetPalette);
+void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
+    ALIGN_NEED();
+    g_sink = (int)corners;
+    g_sink = (int)colour;
+    g_fp();
+    g_sink = (int)origin + count + (int)uvs;
+}
 // 0x55400: the score text's draw callback (cdecl).
 void StrikeScoreDraw(CHudSprite *spr, void *ctx) { g_sink = (int)spr * 3 + (int)ctx; }
 
 // 0x55150 / 0x54D90: the marker's draw callbacks (cdecl).
-void StrikePipDrawNear(CHudSprite *spr, void *ctx) { g_sink = (int)spr + (int)ctx + 1; }
 void StrikePipDrawFar(CHudSprite *spr, void *ctx) { g_sink = (int)spr + (int)ctx + 2; }
 
 static __declspec(noinline) void XmmBusy8()
@@ -190,6 +211,24 @@ CVec4 SinCosVec2(float a, float b)
     r.w = Cos(b);
     XmmBusy8();     // the caller (0x56300) reloads its XMM5 after the call
     return r;
+}
+
+// 0x1585A0 IsBonusEvent (cdecl) and the mode link's vtable.
+bool IsBonusEvent(unsigned __int64 id) { g_sink = (int)id; g_fp(); return g_sink != 0; }
+void CLink::V00() {}
+void CLink::V01() {}
+void CLink::V02() {}
+void CLink::V03() {}
+void CLink::V04() {}
+void CLink::V05() {}
+int  CLink::GetLapCount() { return 0; }
+
+void CBarWidget::Update(float dt) { g_sink = (int)dt; }     // keeps the vtable linkable (0x58380)
+CBarWidget g_bar;
+static __declspec(noinline) void CallPrepare(int flags, int anchor, int player, int mask)
+{
+    ALIGN_PROVIDER();
+    g_sink = g_bar.Prepare(flags, anchor, player, mask);
 }
 
 CStrikePip g_pip;
@@ -220,6 +259,7 @@ static __declspec(noinline) void CallInit(int player, int anchor, int flags, int
 extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
 {
     CallInit(i, i + 1, i + 2, i + 3);
+    CallPrepare(i, i + 4, i + 5, i + 6);
     CallPip(i, i + 1, i > 2);
     CallScore(i);
     g_strike.Update(dt);                // 0x54B20 is only reached through the vtable
@@ -231,6 +271,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
     g_strike.m_icon.stage[0] = StrikeIconRunning;
     ALIGN_TAKE(g_alignTaken = (void *)&StrikeIconSlideIn);   // 0x56B30: address-taken (stage callback)
     g_sink = (int)&StrikeIconSpinIn;    // 0x56300: address-taken (stage callback)
+    g_sink = (int)&StrikeIconHold;      // 0x56570: address-taken (stage callback)
     g_sink = (int)&StrikeIconBurstOut;  // 0x568A0: address-taken (stage callback)
     g_sink = (int)&StrikeIconFadeOut;   // 0x56CF0: address-taken (stage callback)
 }

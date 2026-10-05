@@ -4258,3 +4258,4 @@ address,name,kind,convention,confidence,source,notes
 0x003EBF5C,g_rumbleAnchorPad,data,,medium,p227_veh,float 0.5 radius padding of the contact anchor
 0x003EBF60,g_3EBF60,data,,low,p227_veh,int init -1; cleared to 0 by 0x11A8F0
 0x004A1D9C,g_netClockTick,data,,low,p227_veh,int; passed to 0x10A490
+0x00056570,StrikeIconHold,func,cdecl,medium,p233_hud,"stage callback of CStrikeIcon (squash stage); NONMATCHING"

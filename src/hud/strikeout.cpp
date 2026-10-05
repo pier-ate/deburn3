@@ -7,6 +7,10 @@
 #include "game/racers.h"
 #include "core/conv.h"
 #include "frontend/feicons.h"
+#include "cg1/twod.h"
+#include "core/maths.h"
+#include "hud/barwidget.h"
+#include "cg1/fenode.h"
 
 // TU-local constants (the 9 TU-local .CRT$XCU initialisers 0x267540+, after the H1-H5 blocks); the names carry the
 // last digits of the .bss address 0x54fbXX.
@@ -26,6 +30,51 @@ int CStrikeIcon::IsDone()
     if (duration <= time)
         return 1;
     return 0;
+}
+
+// The game's function-local `static float` initialised from a compile-time constant still gets a one-time
+// guard; an identity inline reproduces that (as gamemodes_007.cpp does).
+static inline float StaticInit(float v) { return v; }
+
+// FUNCTION: 0x00055150 (NONMATCHING ~159 diff lines: the guard/static, texture bind and call set-up shapes are right, but the game keeps the loop count in EBX and 0.5/0.0 in XMM3/XMM4 across the draw call while ours allocates differently, and it stores corners[0]/uv zero late; tried: corners hoisted vs in-loop, CVec4 copy-init vs assign, uv store order)
+// Draw callback of a marker with count > 0 (ctx = the sprite's +0x20 block): `count` pips in a row, each
+// one a textured square that pops in (grows and wobbles) in turn as the timer passes its own phase.
+void StrikePipDrawNear(CHudSprite *spr, void *vctx)
+{
+    static float step = StaticInit(0.1875f);
+    CStrikePipCtx *ctx = (CStrikePipCtx *)vctx;
+    Set2DTexture(ctx->tex);
+    CVec2 uv[2];
+    uv[0] = CVec2(0.0f, 0.0f);
+    uv[1] = CVec2(1.0f, 1.0f);
+    CVec2 half = spr->size * 0.5f;
+    CVec2 centre = spr->pos + half;
+    int n = ctx->count;
+    float x = (float)ctx->count * half.x + centre.x;
+    float f = ctx->time - (float)n * step;
+    for (; n; n--) {
+        x -= half.x;
+        f = step + f;
+        if (f > 0.0f) {
+            CVec4 col;
+            col = spr->colour;
+            CVec2 h = spr->size * 0.5f;
+            if (f < 0.25f) {
+                col.w = f * 4.0f;
+                float scale = 2.5f - f * 6.0f;
+                h.x = h.x * scale;
+                h.y = h.y * scale;
+                float a = 0.25f - f;
+                a = a * a * 100.53096f;
+                h.x = h.x * Cos(a);
+            }
+            CVec2 corners[2];
+            corners[0] = CVec2(0.0f - h.x, 0.0f - h.y);
+            corners[1] = h;
+            CVec2 origin(x, centre.y);
+            Draw2DRects(corners, (const C2DColour *)&col, &origin, 1, uv);
+        }
+    }
 }
 
 // FUNCTION: 0x00056550
@@ -309,6 +358,81 @@ bool StrikeIconSpinIn(CStrikeIcon *icon)
     return true;
 }
 
+// FUNCTION: 0x00056570 StrikeIconHold (NONMATCHING 42 lines: XMM allocation of the 0.56 threshold/1.0/0.75 constants (game xmm3/xmm4/xmm2, ours xmm4/xmm5/xmm3) and the sx spill slot (game esp+0x20, ours 0x18); tried: rem/span locals, size.x/size.y stores, clamp ternary, k folded, sy-first)
+// Hold stage: from half a second after the icon's duration the plate squashes (width and height scale
+// by different curves) while its alpha byte ramps; the score text spins out and is freed at half a second.
+bool StrikeIconHold(CStrikeIcon *icon)
+{
+    CVec4 c;
+    CVec2 size;
+    float d = icon->time - icon->duration;
+    if (d > kStrike_80) {
+        float sx, ramp;
+        float e = kStrike_80 + 0.06f;
+        if (e > d) {
+            sx = (d - kStrike_80) * 23.333334f + 1.0f;
+            ramp = 0.0f;
+        } else {
+            float span = kStrike_84 - e;
+            float rem = kStrike_84 - d;
+            float inv = 1.0f / span;
+            float k = inv * 2.0f;
+            float u = (d - e) * inv;
+            sx = rem * k + 0.4f;
+            ramp = u;
+            if (u > 1.0f)
+                ramp = 1.0f;
+        }
+        ((CStrikeSprite *)icon->tex0)->m_32 = (unsigned char)(int)(ramp * 255.99f);
+        float sy;
+        if (kStrike_80 + 0.2f > d)
+            sy = (kStrike_84 - d) * 4.5f + 0.1f;
+        else
+            sy = 0.1f;
+        size = CVec2(icon->width * sx, icon->height * sy);
+        CVec2 half = size * 0.5f;
+        CVec2 pos = icon->base - half;
+        ((CStrikeSprite *)icon->tex0)->pos = pos;
+        ((CStrikeSprite *)icon->tex0)->size = size;
+        if (icon->tex2) {
+            size = CVec2(icon->extent.x * sx, icon->extent.y * sy);
+            CVec2 half2 = size * 0.5f;
+            CVec2 pos2 = icon->center - half2;
+            ((CStrikeSprite *)icon->tex2)->pos = pos2;
+            ((CStrikeSprite *)icon->tex2)->size = size;
+        }
+    }
+    if (icon->tex1) {
+        float a, b;
+        if (d > 0.25f) {
+            a = 0.0f;
+            b = 1.0f;
+        } else {
+            float q = d * 4.0f;
+            a = 1.0f - q;
+            b = q * 2.0f + 1.0f;
+        }
+        CStrikeText *text = (CStrikeText *)icon->tex1;
+        text->scale = b;
+        text->timer = a;
+        if (d > kStrike_4c) {
+            float end = kStrike_4c + 0.25f;
+            if (end > d) {
+                CStrikeSprite *spr = (CStrikeSprite *)icon->tex1;
+                c = spr->colour;
+                c.w = (end - d) * 4.0f;
+                spr->colour = c;
+            } else {
+                icon->dict->Free(icon->tex1, icon->layerA);
+                icon->tex1 = 0;
+            }
+        }
+    }
+    if (d >= kStrike_84)
+        return false;
+    return true;
+}
+
 // FUNCTION: 0x000568a0
 // Burst-out stage: from half a second after the icon's duration the plate and back plate grow a
 // quarter while fading out; the score text pops and is freed at half a second.
@@ -416,5 +540,97 @@ bool StrikeIconSlideIn(CStrikeIcon *icon)
     ((CStrikeSprite *)icon->tex0)->alpha = grow;
     if (t >= kStrike_50)
         return false;
+    return true;
+}
+
+// 0x1C1530 CFeNode::AddChild inlined into the widget (as in hud_009.cpp's SetRoot).
+static __forceinline CFeNode *StrikeAddChild(CFeNode *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+// FUNCTION: 0x00056db0 ?Prepare@CBarWidget@@QAE_NHHHH@Z (NONMATCHING structure/stores match; ESI/EDI/EBX homes swapped: the game homes player=EBX (loaded first from [ebp+8]) and mask=EDI, ours player=EDI, mask=EBX, so ~137 lines differ by register; the 3rd-declared param always goes to the stack; tried: 4 declaration orders, p/m copy locals, racer local; the ps2 name is CB3HUDScore::Prepare(int player, EHUDAlign anchor, int flags, int mask))
+bool CBarWidget::Prepare(int flags, int anchor, int player, int mask)
+{
+    CHudWidget::Init(2, player, 4, 2, anchor, flags);
+    if (m_owner->layoutMode == 2)
+        m_root->size = CVec2(0.75f, 0.75f);
+    SetPoolLayers();
+    m_playerIdx = player;
+    CRacer *racer = &g_raceState.racerPool[player];
+    m_racer = racer;
+    m_progress = &racer->progress;
+    m_on = (mask & 0x10) != 0x10;
+    m_13f = (mask & 1) != 0;
+    m_140 = (mask & 2) == 2;
+    m_141 = (mask & 4) == 4;
+    m_142 = (mask & 8) == 8;
+    m_bonus = false;
+    if (g_race.current && g_race.current->owner == reinterpret_cast<CTask *>(&g_race.series) && g_race.series.event)
+        m_bonus = IsBonusEvent(g_race.series.event->id);
+    if (g_raceState.pointToPoint || g_race.current->GetLapCount() <= 1)
+        m_140 = false;
+    m_pos = -1.0f;
+    m_d4 = 0;
+    m_d8 = 0;
+    m_108 = 0;
+    m_10c = 0;
+    m_114 = 0.0f;
+    m_11c[0] = false;
+    m_11c[1] = false;
+    m_11c[2] = false;
+    m_11c[3] = false;
+    m_11c[4] = false;
+    m_124 = 5.0f;
+    m_20 = 0;
+    m_24 = 0;
+    m_28 = 0;
+    m_slot[1] = 0;
+    m_slot[0] = 0;
+    m_total = 0;
+    m_2c = 0;
+    CFeNode *n = StrikeAddChild((CFeNode *)m_root);
+    m_node = n;
+    CFeNode *r = m_node;
+    r->pos.x = 0.0f;        // the game's own reset of the new node's rectangle
+    r->pos.y = 0.0f;
+    r->size.x = 1.0f;
+    r->size.y = 1.0f;
+    r->colour.x = 1.0f;
+    r->colour.y = 1.0f;
+    r->colour.z = 1.0f;
+    r->colour.w = 1.0f;
+    m_b4 = 0.0f;
+    m_c0 = 0;
+    m_c4 = m_poolId;
+    m_138 = 0;
+    m_13c = 0;
+    m_130 = -5.0f;
+    m_134 = 0;
+    m_118 = 20.0f;
     return true;
 }

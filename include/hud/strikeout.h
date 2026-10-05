@@ -58,7 +58,8 @@ struct CStrikeSprite
     float        alpha;                 // +0x2C
     char         m_30;                  // +0x30
     unsigned char mode;                 // +0x31 (3 = fading out)
-    char         pad32[0x3C - 0x32];
+    unsigned char m_32;                 // +0x32
+    char         pad33[0x3C - 0x33];
     HudDrawFn    draw;                  // +0x3C
 };
 void StrikeSpriteDraw(CHudSprite *spr, void *ctx);      // 0x0005C380 (draw callback, cdecl)
@@ -66,6 +67,13 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx);      // 0x0005C380 (draw call
 // A marker sprite of the award widget (node fields at +0x20..+0x2C are its draw callback's context).
 void StrikePipDrawNear(CHudSprite *spr, void *ctx);     // 0x00055150 (cdecl)
 void StrikePipDrawFar(CHudSprite *spr, void *ctx);      // 0x00054D90 (cdecl)
+// The draw callbacks' ctx: the sprite's +0x20 block.
+struct CStrikePipCtx
+{
+    struct CTexture *tex;               // +0x00 (C2DTexture)
+    float        time;                  // +0x04
+    int          count;                 // +0x08
+};
 struct CStrikePip
 {
     CVec2        pos;                   // +0x00
@@ -95,10 +103,11 @@ struct CStrikeIcon
     void       *tex1;                   // +0x14
     CVec2       base;                   // +0x18 the icon's origin
     float       width;                  // +0x20
-    char        pad024[0x28 - 0x24];
+    float       height;                 // +0x24
     CVec2       center;                 // +0x28 where the icon sits
     CVec2       extent;                 // +0x30 its full size
-    char        pad038[0x13C - 0x38];
+    int         score;                  // +0x38 (0 = none)
+    char        pad03C[0x13C - 0x3C];
     wchar_t     text[8];                // +0x13C the score digits (CreateScoreObject)
     int         state;                  // +0x14C 0..2 stages, 3 = done
     float       time;                   // +0x150
@@ -113,7 +122,10 @@ struct CStrikeIcon
     void Advance(float dt);             // 0x00056120 (this=EAX, dt=XMM0)
 };
 void StrikeScoreDraw(CHudSprite *spr, void *ctx);       // 0x00055400 (draw callback of the score text, cdecl)
+bool StrikeIconSpinIn(CStrikeIcon *icon);               // 0x00056300 (stage callback, cdecl)
+bool StrikeIconBurstOut(CStrikeIcon *icon);             // 0x000568A0 (stage callback, cdecl)
 bool StrikeIconRunning(CStrikeIcon *icon);              // 0x00056550 (stage callback, cdecl)
+bool StrikeIconHold(CStrikeIcon *icon);                  // 0x00056570 (stage callback, cdecl)
 bool StrikeIconSlideIn(CStrikeIcon *icon);              // 0x00056B30 (stage callback, cdecl)
 bool StrikeIconFadeOut(CStrikeIcon *icon);              // 0x00056CF0 (stage callback, cdecl)
 
