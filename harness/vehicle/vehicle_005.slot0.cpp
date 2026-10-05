@@ -1,0 +1,86 @@
+// Stand-ins for the callees of 0x10F370 (p255_veh) that live in other TUs.
+#include "common/pin.h"
+#include "common/align.h"
+#include "core/conv.h"
+#include "vehicle/playercar.h"
+#include "audio/sound3d.h"
+
+struct CEntityTable;
+struct CRacerTimer { float timeLeft; char pad04[0x3C - 0x04]; };
+static volatile int g_s0;
+static void S0Sink() { g_s0++; }
+static void (*volatile g_s0fp)() = S0Sink;
+
+// 0x114D10: table and index on the stack, ret 8.
+void __stdcall Func_114D10(CEntityTable *table, int index)
+{
+    CONV_STACK(table);
+    CONV_STACK(index);
+    g_s0 = (int)table + index;
+    g_s0fp();
+}
+CRacerTimer g_racerTimers[8];               // 0x0064AE18
+char g_64ACE8[0x100];                       // 0x0064ACE8
+// g_carMgr (0x0064B310) holds polymorphic cars: raw storage.
+extern "C" char g_carMgrStorage0[0xE6C90];
+char g_carMgrStorage0[0xE6C90];
+#pragma comment(linker, "/alternatename:?g_carMgr@@3UCCarMgr@@A=_g_carMgrStorage0")
+void *volatile harness_escape_slot0[] = { g_racerTimers, g_64ACE8, g_carMgrStorage0 };
+
+// 0x10DD20 (this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack, ret 8): esc15 recipe.
+static int g_rdArr[8];
+static volatile int g_rdN;
+static int g_sk1, g_sk2;
+void CSlotCar::Func_10DD20(int zeroA, int slot, void *table, int zeroB)
+{
+    CONV_STACK(table); CONV_STACK(zeroB);
+    g_sk1 = zeroA;
+    g_sk2 = slot;
+    g_s0fp();
+    g_sk1 = *(int *)this;
+    int *p = g_rdArr;
+    for (int n = g_rdN; n; n--, p++) { g_s0fp(); *p = n; }
+    g_sk1 = ((int *)this)[1] + zeroB;
+    g_sk2 = ((int *)this)[2] + (int)table;
+}
+
+// 0x11F890: a, b on the stack, this=EDI, ret 8, aligned frame.
+static int g_s1;
+bool CPlayerCar::Func_11F890(int a, int b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    int t = g_s1;
+    g_s0fp();
+    ((int *)this)[0] = t;
+    ((int *)this)[1] = t + 1;
+    g_s1 = a + b + t;
+    g_s1 = t;
+    return t != 0;
+}
+
+// 0x1204C0: this=EAX, t=XMM0, aligned frame.
+static float g_t1204;
+void CPlayerCar::Func_1204C0(float t)
+{
+    ALIGN_NEED();
+    g_s1 = (int)this;
+    g_t1204 = t;
+}
+
+// 0x11FC10: this=EAX.
+void CVehicle::Refresh()
+{
+    g_s1 = (int)this;
+    g_s0fp();
+}
+
+// 0x11BE50: this=ECX, one stack argument, ret 4.
+void CPlayerCar::Func_11BE50(int arg)
+{
+    CONV_STACK(arg);
+    g_s1 <<= (int)this;
+    g_s0fp();
+    g_s1 += arg;
+}

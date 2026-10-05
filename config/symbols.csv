@@ -4407,3 +4407,6 @@ address,name,kind,convention,confidence,source,notes
 0x00408320,g_fe_408320,data,,low,p253_fe,CVec4 colour scale (rows three away) in .data
 0x005718C4,g_fe_5718C4,data,,low,p253_fe,default list label height (float)
 0x00391C8C,g_fe_391C8C,data,,low,p253_fe,.rdata int table: mode per cursor (index 0 -> 0, 1 -> 1) followed by the option-row item records at +8/+0x18/+0x20
+0x00108240,Func_108240,func,custom(ecx=box;edx=out6;stack res,in;cdecl),medium,p255_veh,box-vs-point push-out; fills 3 (lo;hi) pairs and returns the pushed centre
+0x00109270,Func_109270,func,stdcall(ret 4),medium,p255_veh,resets the physical body part of a rumble/crash slot; returns true
+0x0010F370,CPlayerCar::Func_10F370,func,thiscall(ret 4),medium,p255_veh,slot 0 of C_vt_003B1138: per-frame input/replay step

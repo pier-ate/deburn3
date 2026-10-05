@@ -100,7 +100,7 @@ struct CCrashObj
     float         m_224;                // +0x224 age (smaller = steal first)
     char          pad228[0x780 - 0x228];
     // 0x0011A020 (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4): not decompiled.
-    void Init(const CMatrix *model, const float *vec, unsigned *cue);
+    bool Init(const CMatrix *model, const float *vec, unsigned *cue);   // returns true (p255_veh)
 };
 extern int g_crashCueCount;             // 0x00737680
 extern unsigned g_crashCues[];          // 0x00737690

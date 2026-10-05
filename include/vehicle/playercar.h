@@ -17,6 +17,8 @@ struct CPlayerRacer
     bool m_1171;                    // +0x1171
     char pad1172[0x19A8 - 0x1172];
     bool m_19A8;                    // +0x19A8
+    char pad19A9[0x19BC - 0x19A9];
+    signed char m_19BC;             // +0x19BC (racer slot index; p255_veh)
 };
 
 // The record at CPlayerCar+0x1550 (0x1AA1+ bytes): the input / replay state of the car.
@@ -31,10 +33,13 @@ struct CPlayerInput
     unsigned char m_1A20;           // +0x1A20 low 5 bits throttle, high 3 bits
     signed char   m_1A21;           // +0x1A21 steering
     unsigned char m_1A22;           // +0x1A22 bits 0-2 gear (7 = reverse), 0x08, 0x10 flags
-    char          pad1A23[2];
+    bool          m_1A23;           // +0x1A23 (p255_veh)
+    char          m_1A24;           // +0x1A24 (p255_veh)
     bool          m_1A25;           // +0x1A25
     bool          m_1A26;           // +0x1A26
-    char          pad1A27[0x1A30 - 0x1A27];
+    char          pad1A27[1];
+    int           m_1A28;           // +0x1A28 (p255_veh)
+    char          pad1A2C[0x1A30 - 0x1A2C];
     CVec4         m_1A30;           // +0x1A30
     bool          m_1A40;           // +0x1A40
     char          pad1A41[0x1A50 - 0x1A41];
@@ -96,7 +101,10 @@ struct CCarFields
     int           m_198;            // +0x198
     char          pad19C[0x204 - 0x19C];
     CMatrix      *m_matrix;         // +0x204
-    char          pad208[0x211 - 0x208];
+    char          pad208[0x20E - 0x208];
+    bool          m_20E;            // +0x20E (p255_veh)
+    char          pad20F[1];
+    char          m_210;            // +0x210 (p255_veh)
     char          m_211;            // +0x211
     char          m_212;            // +0x212
     char          pad213[0x217 - 0x213];
@@ -165,6 +173,7 @@ public:
 
     CVec4 VelocityAt(const CVec4 *p) const;     // 0x1066A0 (this=ECX, return slot=EAX, p on the stack, ret 4): m_B0 + m_D0 x (p - position)
 
+    void Func_10F370(int arg);          // 0x10F370 (p255_veh; this=ECX, arg on the stack, ret 4; slot 0 of C_vt_003B1138): per-frame input/replay step
     void Func_104A90(int arg);          // 0x104A90 (this=ECX, arg on the stack, ret 4; virtual slot 0 of the shared car interface)
     void Func_105BD0();                 // 0x105BD0 (this=ESI; not decompiled; holds an aligned frame)
     void Func_11BE50(int arg);          // 0x11BE50 (this=ECX, arg on the stack, ret 4; not decompiled)

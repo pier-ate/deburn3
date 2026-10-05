@@ -1,5 +1,6 @@
 // Vehicle object C_vt_003B1108 (config/tu_split.csv tu 371, 0x106630-0x10A9D0).
 #include <string.h>
+#include <stddef.h>
 #include "core/defs.h"
 #include "vehicle/vtcar.h"
 #include "vehicle/playercar.h"
@@ -8,6 +9,7 @@
 #include "game/eventrequest.h"
 #include "render/water.h"
 #include "core/maths.h"
+#include "core/conv.h"
 #include "traffic/carview.h"
 
 extern char g_contactLock;              // 0x00478A30
@@ -364,7 +366,7 @@ void CVehicle::Func_109190(float a, float b, float c)
 // ---- 0x1068A0: resets one 0x4E0-byte slot record (the 0x40-entry array walked by 0x110280) ----
 // Sibling of ResetRumbleSlot (0x119F40, playercarrumble.cpp) with the +0x220 block set to the unit axes.
 struct CRumbleSlot;
-void __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270 (not decompiled)
+bool __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270
 struct CRumbleHead { int m_0; char *m_4; char *m_8; };
 extern CRumbleHead g_rumbleHead;        // 0x005A3AA0
 extern char g_rumblePoolA[];            // 0x005A3AB0
@@ -541,4 +543,167 @@ void CVehicle::Func_109BB0()
     float b = 1.0f / ((xx + zz) * v->m_1f0 * 0.5f);
     float c = 1.0f / ((xx + yy) * v->m_1f0 * 0.5f);
     Func_109190(a, b, c);
+}
+
+// FUNCTION: 0x00108240 (NONMATCHING prologue, row loads and dots match; left: -0.001/-2 are hoisted into registers together with a third constant (the game keeps only two) and the pos spill/dot-store schedule differs; tried: rolled loop, CVec4 vs __m128 row copies, CONV_STACK(res), *res vs memcpy, __forceinline per-axis helper)
+CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *in)
+{
+    CONV_STACK(res);
+    const __m128 r0 = box->m_frame.row[0].v;
+    const __m128 r1 = box->m_frame.row[1].v;
+    const __m128 r2 = box->m_frame.row[2].v;
+    CVec4 pos;
+    pos = box->m_frame.row[3];
+    float d[3];
+    d[0] = in->Dot(box->m_frame.row[0]);
+    d[1] = in->Dot(box->m_frame.row[1]);
+    d[2] = in->Dot(box->m_frame.row[2]);
+    if (d[0] < -0.001f) {
+        pos += CVec4(r0) * box->m_limit[0];
+        out6[0] = box->m_limit[0] * -2.0f;
+        out6[1] = 0.0f;
+    } else if (d[0] > 0.001f) {
+        pos -= CVec4(r0) * box->m_limit[0];
+        out6[0] = 0.0f;
+        out6[1] = box->m_limit[0] * 2.0f;
+    } else {
+        out6[0] = 0.0f - box->m_limit[0];
+        out6[1] = box->m_limit[0];
+    }
+    if (d[1] < -0.001f) {
+        pos += CVec4(r1) * box->m_limit[1];
+        out6[2] = box->m_limit[1] * -2.0f;
+        out6[3] = 0.0f;
+    } else if (d[1] > 0.001f) {
+        pos -= CVec4(r1) * box->m_limit[1];
+        out6[2] = 0.0f;
+        out6[3] = box->m_limit[1] * 2.0f;
+    } else {
+        out6[2] = 0.0f - box->m_limit[1];
+        out6[3] = box->m_limit[1];
+    }
+    if (d[2] < -0.001f) {
+        pos += CVec4(r2) * box->m_limit[2];
+        out6[4] = box->m_limit[2] * -2.0f;
+        out6[5] = 0.0f;
+    } else if (d[2] > 0.001f) {
+        pos -= CVec4(r2) * box->m_limit[2];
+        out6[4] = 0.0f;
+        out6[5] = box->m_limit[2] * 2.0f;
+    } else {
+        out6[4] = 0.0f - box->m_limit[2];
+        out6[5] = box->m_limit[2];
+    }
+    memcpy(res, &pos, sizeof(CVec4));
+    return res;
+}
+
+// ---- 0x109270: resets the physical body part of a rumble slot / crash object (this on the stack, ret 4) ----
+// The layout is the first 0x219 bytes shared by CRumbleSlot (playercarrumble.cpp), CRumbleSlotB and CCrashObj.
+struct CBodyReset
+{
+    char          pad00[0x10];
+    CMat3         m_local;              // +0x10 inertia tensor
+    CMat3         m_world;              // +0x40 world-space tensor
+    CVec4         m_70, m_80, m_90, m_a0;   // +0x70 unit axes X, Y, Z and the origin
+    float         m_b0, m_b4, m_b8, m_bc, m_c0, m_c4, m_c8;     // +0xB0
+    CVec4         m_d0[7];              // +0xD0
+    float         m_140, m_144, m_148;  // +0x140
+    CVec4         m_150;                // +0x150
+    CVec4         m_160;                // +0x160 (the 0x60 bytes +0x160..+0x1BF are cleared)
+    CVec4         m_170;                // +0x170
+    char          pad180[0x190 - 0x180];
+    unsigned short m_190;               // +0x190
+    char          pad192[2];
+    float         m_194;                // +0x194
+    int           m_198;                // +0x198
+    char          pad19c[0x1c0 - 0x19c];
+    float         m_1c0, m_1c4, m_1c8, m_1cc;   // +0x1C0
+    CVec4         m_1d0, m_1e0;         // +0x1D0
+    float         m_1f0, m_1f4, m_1f8, m_1fc;   // +0x1F0
+    CRumbleHead  *m_200;                // +0x200
+    int           m_204, m_208;         // +0x204
+    char          m_20c, m_20d, m_20e, m_20f, m_210, m_211, m_212, m_213, m_214;
+    char          pad215;
+    char          m_216, m_217, m_218;  // +0x216
+};
+typedef char CheckOff_BodyReset[offsetof(CBodyReset, m_218) == 0x218 ? 1 : -1];
+typedef char CheckOff_BodyReset2[offsetof(CBodyReset, m_1f0) == 0x1f0 && offsetof(CBodyReset, m_160) == 0x160 ? 1 : -1];
+
+// FUNCTION: 0x00109270 (NONMATCHING body shape and store order match; the real in-TU Mat3Mul (NONMATCHING, takes b in ECX and never clobbers XMM7) changes the registers: xmm7/xmm1 hold hoisted 0.0/1.0 across the calls and the identity stores/call set-up differ, whereas the game reloads xmm0/xmm2 after the call; tried: for-loop vs unrolled zero stores (loop became an int copy loop), local zero4 vector)
+bool __stdcall Func_109270(CRumbleSlot *slot)
+{
+    CBodyReset *s = (CBodyReset *)slot;
+    CMat3 r;
+    memset(&r, 0, sizeof(CMat3));
+    memset(&s->m_local, 0, sizeof(CMat3));
+    memset(&s->m_world, 0, sizeof(CMat3));
+    CMat3 id;
+    id.row[0].x = 1.0f; id.row[0].y = 0.0f; id.row[0].z = 0.0f;
+    id.row[1].x = 0.0f; id.row[1].y = 1.0f; id.row[1].z = 0.0f;
+    id.row[2].x = 0.0f; id.row[2].y = 0.0f; id.row[2].z = 1.0f;
+    r.row[0].x = 1.0f; r.row[0].y = 0.0f; r.row[0].z = 0.0f;
+    r.row[1].x = 0.0f; r.row[1].y = 1.0f; r.row[1].z = 0.0f;
+    r.row[2].x = 0.0f; r.row[2].y = 0.0f; r.row[2].z = 1.0f;
+    CMat3 rt(id);
+    s->m_world = Mat3Mul(s->m_local, rt);
+    s->m_world = Mat3Mul(r, s->m_world);
+    s->m_200->m_0 = 0;
+    s->m_70 = g_vecX;
+    s->m_80 = g_vecY;
+    s->m_90 = g_vecZ;
+    s->m_a0 = g_vecOrigin;
+    s->m_b0 = 0.0f;
+    s->m_b4 = 0.0f;
+    s->m_b8 = 0.0f;
+    s->m_bc = 0.0f;
+    s->m_c0 = 0.0f;
+    s->m_c4 = 0.0f;
+    s->m_c8 = 1.0f;
+    CVec4 zero4(_mm_setzero_ps());
+    s->m_d0[0] = zero4;
+    s->m_d0[1] = zero4;
+    s->m_d0[2] = zero4;
+    s->m_d0[3] = zero4;
+    s->m_d0[4] = zero4;
+    s->m_d0[5] = zero4;
+    s->m_d0[6] = zero4;
+    s->m_144 = 0.0f;
+    s->m_148 = 0.0f;
+    s->m_140 = 1.0f;
+    s->m_204 = 0;
+    memset(&s->m_160, 0, 0x60);
+    s->m_194 = 0.0f;
+    s->m_160 = zero4;
+    s->m_170 = zero4;
+    s->m_190 = 0;
+    s->m_198 = 0;
+    s->m_150 = zero4;
+    s->m_20c = 0;
+    s->m_208 = 0;
+    s->m_1c0 = 0.0f;
+    s->m_1c4 = 0.0f;
+    s->m_1c8 = 0.0f;
+    s->m_1cc = 0.0f;
+    s->m_1f4 = 0.0f;
+    s->m_1f8 = 0.1f;
+    s->m_1e0 = zero4;
+    s->m_1d0 = zero4;
+    s->m_20d = 0;
+    s->m_20e = 0;
+    s->m_20f = 0;
+    s->m_210 = 0;
+    s->m_211 = 0;
+    s->m_212 = 0;
+    s->m_213 = 0;
+    s->m_214 = 0;
+    s->m_1f0 = 1.0f;
+    s->m_1fc = -0.75f;
+    s->m_216 = 0;
+    s->m_217 = 0;
+    s->m_218 = -1;
+    g_rumbleHead.m_0 = 0;
+    g_rumbleHead.m_4 = g_rumblePoolA;
+    g_rumbleHead.m_8 = g_rumblePoolB;
+    return true;
 }

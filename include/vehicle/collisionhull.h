@@ -17,6 +17,8 @@ struct CHull
     unsigned char   numVerts;           // +0x18
     unsigned char   numPlanes;          // +0x19
     unsigned char   numEdges;           // +0x1A
+    // p255_veh: 0x00156510 (assets/hull.h declares the full box builder on its own view of this struct)
+    void MakeBox(const struct CHullVec &mn, const struct CHullVec &mx);
 };
 
 // A rigid body as the contact generator sees it (placeholder; only the fields it reads).

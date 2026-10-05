@@ -78,7 +78,7 @@ void ScoreTakedownEvent(CRaceProgress *p)
 int g_crashCueCount;                        // 0x00737680
 unsigned g_crashCues[16];                   // 0x00737690
 static CVec4 *volatile g_v4Sink;
-void CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
+bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
 {
     CONV_STACK(cue);
     CVec4 loc = *(const CVec4 *)model;
@@ -92,6 +92,7 @@ void CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
     g_s += (int)cue;
     g_t2 = ((int *)this)[1];
     g_t4 = ((int *)this)[2];
+    return true;
 }
 void CCrashObj::v0() {}
 void CCrashObj::Release() { g_clob(9); }

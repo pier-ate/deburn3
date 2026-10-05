@@ -8,6 +8,21 @@
 
 // WorldSectionAt (0x001AD4A0) and g_worldStreams: vehicle/vehiclesim.h (via playercar.h).
 #include "game/racers.h"
+#include "audio/sound3d.h"
+#include <stddef.h>
+
+struct CEntityTable;
+struct CCarMgr;
+extern CCarMgr g_carMgr;                // 0x0064B310 (hud/racestate.h; only its address is used here)
+struct CRacerTimer { float timeLeft; char pad04[0x3C - 0x04]; };   // as in hud/countdownwidget.h
+extern CRacerTimer g_racerTimers[];     // 0x0064AE18
+extern char g_64ACE8[];                 // 0x0064ACE8 (gamemodes/modes007.h)
+void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
+
+typedef char CheckOff_PlayerInput[offsetof(CPlayerInput, m_1A28) == 0x1A28 && offsetof(CPlayerInput, m_1A24) == 0x1A24
+                                  && offsetof(CPlayerInput, m_1A30) == 0x1A30 ? 1 : -1];
+typedef char CheckOff_CarFields[offsetof(CCarFields, m_210) + 0x10 == 0x210 && offsetof(CCarFields, m_211) + 0x10 == 0x211 ? 1 : -1];
+typedef char CheckOff_PlayerRacer[offsetof(CPlayerRacer, m_19BC) == 0x19BC ? 1 : -1];
 
 // 0x73A1D0: the first racer (virtual slot 5 returns its position).
 #define g_racerFirst ((CRacerPosSource *)&g_raceState.racerPool[0])
@@ -159,6 +174,96 @@ bool __stdcall CPlayerCar::FUN_10F200(CPlayerCar *car, int arg, CMatrix *out)
     return true;
 }
 #pragma inline_depth()
+
+// FUNCTION: 0x0010f370 (NONMATCHING body shape and call set-up match; left: the compiler hoists the m_210 byte load above the first mode test (mov cl,[esi+0x210]) where the game re-reads it in each branch (cmp byte [esi+0x210],bl x3) so the first branches are laid out differently; tried: && chain, nested if + goto, bool active local)
+void CPlayerCar::Func_10F370(int arg)
+{
+    Slot7();
+    if (!m_racer->m_19A8)
+        return;
+    m_20E = *(char *)&m_input->m_1A98->disabled != 0;
+    CMatrix tmp;
+    if (m_input->m_1A94) {
+        m_input->m_1A94 = false;
+        FUN_10EE20();
+        if (m_input->m_1A25)
+            m_1528 = 1;
+        m_1446 = m_input->m_1A26 != 0;
+        m_1524 = m_input->m_1A28;
+        char mode = m_input->m_1A24;
+        if (mode == 0) {
+            if (m_210 != 0) {
+                int slot = m_racer->m_19BC;
+                g_racerTimers[slot].timeLeft = -1.0f;
+                Func_114D10((CEntityTable *)&g_carMgr, slot);
+                V3();
+                m_1554 = false;
+                FUN_10EE20();
+                m_input->m_1A40 = FUN_10F200(this, arg, &tmp);
+                m_input->m_1A40 = false;
+                goto joined;
+            }
+        } else if (m_210 == 0) {
+            ((CSlotCar *)this)->Func_10DD20(0, m_racer->m_19BC, g_64ACE8, 0);
+            m_input->m_1A40 = FUN_10F100(this, &tmp);
+            m_input->m_1A40 = false;
+            goto joined;
+        }
+        if (m_210 != 0 && mode != 0)
+            m_input->m_1A40 = FUN_10F100(this, &tmp);
+        else
+            m_input->m_1A40 = FUN_10F200(this, arg, &tmp);
+    }
+joined:
+    CPlayerInput *in = m_input;
+    if (in->m_1A40) {
+        if (in->m_1AA0) {
+            FUN_10F080();
+        } else if (!m_1554) {
+            in->m_1A90 = 0;
+            FUN_10EEF0(&tmp);
+        }
+    } else if (in->m_1A23) {
+        in->m_1A23 = false;
+        FUN_10EE20();
+        FUN_10EF80();
+        m_1524 = m_input->m_1A28;
+        m_input->m_1A40 = FUN_10F100(this, &tmp);
+        in = m_input;
+        if (in->m_1A40) {
+            if (in->m_1AA0) {
+                FUN_10F080();
+            } else if (!m_1554) {
+                in->m_1A90 = 0;
+                FUN_10EEF0(&tmp);
+            }
+        } else if (in->m_1A90 > 0) {
+            FUN_10F080();
+        }
+    } else if (in->m_1A90 > 0) {
+        FUN_10F080();
+    }
+    bool isNear = FUN_10EFB0();
+    in = m_input;
+    bool active = in->m_1AA0;
+    if (active && !isNear) {
+        in->m_1AA0 = false;
+        FUN_10F7E0();
+    } else if (!active && isNear) {
+        FUN_10EEF0(&in->m_19C0);
+        m_input->m_1AA0 = true;
+        FUN_10F8A0();
+        if (m_210 == 0 && m_input->m_1A24 == 0) {
+            float t = m_BC;
+            Func_11F890(0, 0);
+            Func_1204C0(t);
+        } else {
+            ((CVehicle *)this)->Refresh();
+        }
+    }
+    if (m_input->m_1AA0)
+        Func_11BE50(arg);
+}
 
 // FUNCTION: 0x0010f670
 void CPlayerCar::Slot9()

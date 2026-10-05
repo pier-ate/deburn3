@@ -194,4 +194,16 @@ void Func_18DA00(void *racer);
 extern float g_rumbleAnchorPad;         // 0x003EBF5C (.data, 0.5)
 extern int   g_3EBF60;                  // 0x003EBF60 (.data, init -1)
 
+// p255_veh additions.
+// A box with a basis/position matrix at +0x20 and the three half-extents at +0x60 (0x00108240's `this`).
+struct CBoxLimits
+{
+    char    pad00[0x20];
+    CMatrix m_frame;                    // +0x20 (rows 0-2 axes, row 3 centre)
+    float   m_limit[3];                 // +0x60
+};
+// 0x00108240 (box=ECX, out6=EDX, res and in on the stack, caller-pop, returns res): pushes the centre out along each
+// axis whose projection of `in` is beyond +-0.001, and writes the (lo, hi) pairs to out6.
+CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *in);
+
 #endif

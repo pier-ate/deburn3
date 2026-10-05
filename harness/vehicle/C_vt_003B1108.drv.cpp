@@ -89,3 +89,22 @@ extern "C" __declspec(dllexport) void HarnessEntry3(CVehicle *car)
 {
     car->Func_109BB0();
 }
+
+// 0x108240: called from 0x1084E0 (box=ECX, out6=EDX, hidden return slot + in on the stack).
+CBoxLimits *volatile g_boxLim;
+float *volatile g_out6;
+const CVec4 *volatile g_in108240;
+CVec4 g_res108240;
+extern "C" __declspec(dllexport) void HarnessEntry4()
+{
+    Func_108240(g_boxLim, g_out6, &g_res108240, g_in108240);
+}
+
+// 0x109270: called from 0x1068A0 / 0x119F40 / 0x11A020 / 0x122500 with the slot pushed.
+struct CRumbleSlot;
+bool __stdcall Func_109270(CRumbleSlot *s);
+CRumbleSlot *volatile g_slot109270;
+extern "C" __declspec(dllexport) void HarnessEntry5()
+{
+    g_sepSink += Func_109270(g_slot109270);
+}

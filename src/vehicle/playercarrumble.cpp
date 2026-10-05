@@ -21,6 +21,11 @@
 #include "vehicle/netsnapshot.h"
 #include "cg1/cgsid.h"
 #include "core/conv.h"
+#include "core/random.h"
+// surfaces.h (CCrashObj) defines its own CCollisionPair, which clashes with collisionhull.h's: rename it here.
+#define CCollisionPair CCollisionPairSurf
+#include "vehicle/surfaces.h"
+#undef CCollisionPair
 #include "vehicle/entitytable.h"
 #include "traffic/c_vt_003b1188.h"
 #define CPlayerCar CPlayerCarRaceView     // hud/racestate.h declares its own CPlayerCar (clashes with vehicle/playercar.h)
@@ -1027,7 +1032,7 @@ struct CRumbleHead
 extern CRumbleHead g_rumbleHead;        // 0x005A3AA0 (the pools sit right behind it)
 extern char g_rumblePoolA[];            // 0x005A3AB0
 extern char g_rumblePoolB[];            // 0x005A52B0
-void __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270 (C_vt_003B1108.cpp; not decompiled)
+bool __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270 (C_vt_003B1108.cpp)
 
 struct CZero4 { int a, b, c, d; void Clear() { a = 0; b = 0; c = 0; d = 0; } };
 
@@ -1059,6 +1064,81 @@ void ResetRumbleSlot(CRumbleSlot *s)
     a->m_hi = (char *)a + 0x310;
     a->m_head = -1;
     s->m_200 = a;
+}
+
+// ---- 0x11A020: CCrashObj::Init (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4) ----
+// What Init touches of the object (the class itself has a vtable; surfaces.h).
+struct CCrashObjView
+{
+    char         pad000[0x1CC];
+    float        m_1cc;                 // +0x1CC |vec[0]|
+    CVec4        m_1d0;                 // +0x1D0 vec[0]
+    CVec4        m_1e0;                 // +0x1E0 vec[1]
+    float        m_1f0;                 // +0x1F0
+    float        m_1f4;                 // +0x1F4
+    char         pad1f8[0x200 - 0x1F8];
+    CRumbleBufA *m_200;                 // +0x200
+    CMatrix     *m_204;                 // +0x204 the model matrix
+    CRumbleBufB *m_208;                 // +0x208
+    char         pad20c;                // +0x20C (1)
+    char         pad20d[0x220 - 0x20D];
+    unsigned    *m_220;                 // +0x220
+    float        m_224;                 // +0x224
+    char         pad228[0x230 - 0x228];
+    CRumbleBufA  m_230;                 // +0x230
+    char         pad560[0x570 - 0x230 - sizeof(CRumbleBufA)];
+    CRumbleBufB  m_570;                 // +0x570
+};
+
+// FUNCTION: 0x0011a020 ?Init@CCrashObj@@QAE_NPBUCMatrix@@PBMPAI@Z (NONMATCHING body, conventions (this=EAX, model=EDI, vec=EBX) and the call set-up match; left: the SetCarMatrix args are set up edx before eax, the real MakeBox callee in the harness takes this on the stack, the game keeps the dead [a]=-1 store of the buffer head and loads lea ecx/edx for the buffer in the other order; tried: CMatrix copy-construct (rep movsd, wrong convention) vs row assignment (fixed it))
+bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
+{
+    CCrashObjView *o = (CCrashObjView *)this;
+    Func_109270((CRumbleSlot *)this);
+    CMatrix m;
+    m.row[0] = model->row[0];
+    m.row[1] = model->row[1];
+    m.row[2] = model->row[2];
+    m.row[3] = model->row[3];
+    o->m_220 = cue;
+    o->m_204 = (CMatrix *)model;
+    SetCarMatrix(model, (CVtCar *)this);
+    ((CMatrix *)model)->row[0].w = m.row[0].w;
+    ((CMatrix *)model)->row[1].w = m.row[1].w;
+    ((CMatrix *)model)->row[2].w = m.row[2].w;
+    ((CMatrix *)model)->row[3].w = m.row[3].w;
+    CRumbleBufB *b = &o->m_570;
+    o->m_208 = b;
+    const CVec4 *v = (const CVec4 *)vec;
+    o->m_1d0 = v[0];
+    o->m_1e0 = v[1];
+    o->m_1cc = v[0].Length();
+    b->m_4 = (char *)b + 0x40;
+    b->m_0 = (char *)b + 0x1C;
+    b->m_8 = (char *)b + 0x100;
+    b->m_c = (char *)b + 0x180;
+    b->m_10 = (char *)b + 0x1A4;
+    o->pad20c = 1;
+    ((CHull *)b)->MakeBox(*(const CHullVec *)&v[1], *(const CHullVec *)&v[0]);
+    o->m_1f0 = MaxF((o->m_1d0.x - o->m_1e0.x) * (o->m_1d0.z - o->m_1e0.z) * 200.0f, 100.0f);
+    ((CVehicle *)this)->Func_109BB0();
+    o->m_224 = g_worldTime + 10.0f;
+    CRumbleBufA *a = &o->m_230;
+    a->m_head = -1;
+    o->m_200 = a;
+    a->m_hi = (char *)a + 0x310;
+    a->m_head = 0;
+    a->m_lo = (char *)a + 0x10;
+    CRandom &rng = *(CRandom *)g_64ACE8;
+    CVec4 vel;
+    vel.x = (float)(unsigned)rng.Int() * g_breakerRandScale - 0.5f;
+    vel.y = (float)(unsigned)rng.Int() * g_breakerRandScale * 0.5f;
+    vel.z = (float)(unsigned)rng.Int() * g_breakerRandScale - 0.5f;
+    float t = ((float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f) * 5.0f;
+    vel *= t;
+    ((CVehicle *)this)->SetVelocity(vel);
+    o->m_1f4 = o->m_1d0.y - (o->m_1d0.y - o->m_1e0.y) * 0.5f;
+    return true;
 }
 
 // ---- 0x1205E0: impulse with the angular part dropped while the spin and the induced torque agree ----

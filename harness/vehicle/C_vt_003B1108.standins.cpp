@@ -70,14 +70,7 @@ bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *
     return g_s != 0;
 }
 
-// 0x109270: this on the stack, ret 4 (__stdcall free function; not decompiled).
-struct CRumbleSlot;
-static void (*volatile g_fp109270)();
-void __stdcall Func_109270(CRumbleSlot *s)
-{
-    CONV_STACK(s);
-    g_fp109270();
-}
+// (0x109270 is defined in src/vehicle/C_vt_003B1108.cpp now.)
 
 // 0x109560 (this=ECX, one stack argument, ret 4), aligned frame; same shape as harness/vehicle/playercarrumble.standins.cpp.
 static volatile int g_s9560;

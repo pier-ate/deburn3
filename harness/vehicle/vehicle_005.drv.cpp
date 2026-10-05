@@ -31,3 +31,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPlayerCar *car, const CMatri
     car->FUN_10F7E0();
     car->FUN_10F8A0();
 }
+
+// 0x10F370 is slot 0 of C_vt_003B1138 (no direct callers): keep its declared thiscall.
+typedef void (CPlayerCar::*PFN_10F370)(int);
+PIN_METHOD(CPlayerCar, Func_10F370, PFN_10F370);
