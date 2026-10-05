@@ -4580,3 +4580,8 @@ address,name,kind,convention,confidence,source,notes
 0x0018CBC0,Func_18CBC0,function,custom-eax,medium,p289_vehi,copies g_streamIndex tables into a locked arena block (bump allocator); false only if the lock fails
 0x003FA4D4,g_lockOwner2,data,,medium,p289_vehi,CLock (size word at +8) used when g_localOwnerId==2
 0x003FA014,g_lockOther,data,,medium,p289_vehi,CLock used otherwise
+0x00142690,CAmbientLoop::Update,function,eax_this,low,p290_audi,per-frame step of an active loop (caller of UpdateSkid at 0x1427A4)
+0x00142E70,CAmbientLoop::UpdateSkid,function,eax_this,medium,p290_audi,skid voice pitch/volume/position from owner state (curves g_soundMgr+0x4918..0x4944)
+0x00146FA0,CAmbientSlot::UpdateSlot,function,edi_this_ret4,low,p290_audi,per-slot update called from Func_145F60 with m_d8[0]
+0x00147800,AssignAmbientSlot,function,eax_ecx_edx_esi,low,p290_audi,gives a near traffic car a free ambient slot (driver=EAX carId=ECX racer=EDX slot=ESI)
+0x0040FC28,g_skidCurves,data,,medium,p290_audi,12 floats (speed/volume/pitch ranges A then B) in g_soundMgr+0x4918

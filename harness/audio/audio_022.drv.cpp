@@ -19,4 +19,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     g_prox.PlaySound(p, 1.0f, g_pitch[i] + 1.0f);
     CVec4 q = g_points[i + 1];
     g_prox.PlaySound(q, 1.0f, g_pitch[0] + 1.0f);
+    g_prox.Update();                    // 0x13F0D7 (this pushed)
 }

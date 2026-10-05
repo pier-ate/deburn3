@@ -64,6 +64,8 @@ struct CAmbientLoop
     void StopVoice();                   // 0x00142C80 (this=EDI)
     void UpdateVoices();                // 0x00142B00 (this=ESI): per-frame volume/position update of the two voices
     void StopVoices();                  // 0x00142910 (this=EDI): stops the two voices at +0x4C/+0x50
+    void Update();                      // 0x00142690 (this=EAX, not decompiled): per-frame step of an active loop
+    void UpdateSkid();                  // 0x00142E70 (this=EAX): fades the skid level and re-applies pitch, volume and position to the voice at +0x18
 
     int           m_00;                 // +0x00
     int           m_04;                 // +0x04
@@ -85,6 +87,7 @@ extern CRandom g_random40FBB8;          // 0x0040FBB8 (inside g_soundMgr; the In
 struct CAmbientSlot
 {
     void Release();                     // 0x00147700 (this=EDI)
+    void UpdateSlot(float level);       // 0x00146FA0 (this=EDI, ret 4, not decompiled)
     void Retire();                      // 0x00147CE0 (this=EDI): Release plus the active-slot count (g_activeAmbientSlots)
     bool Reset();                       // 0x00146DD0 (this=ESI): drops the slot's voice and defaults its parameters
     void UpdateVoice(float param);      // 0x00147DF0 (this=EDX, ret 4): hands the slot's car state to 0x146530
@@ -102,6 +105,10 @@ struct CAmbientSlot
     float         m_level;              // +0x18
     char          m_1c[0x130 - 0x1C];
 };
+
+// 0x00147800 (not decompiled; driver=EAX, carId=ECX, racer=EDX, slot=ESI): hands a near traffic car to a free slot.
+struct CTrafficDriver;
+void AssignAmbientSlot(CTrafficDriver *driver, int carId, int racer, CAmbientSlot *slot);
 
 extern int g_activeAmbientSlots;        // 0x004A1DC8
 

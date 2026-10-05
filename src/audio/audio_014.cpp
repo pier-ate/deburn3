@@ -32,6 +32,10 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 #include "camera/emitterspec.h"
 #include "cg1/cgsid.h"
 #include "core/valuedb.h"
+#include "game/racers.h"
+#include "traffic/trafficcar.h"
+extern unsigned char g_aiNearCarIds[][25];      // 0x006499F8 (ai/aiavoidance.h)
+extern unsigned char g_aiNearCarCount[];        // 0x00649B36
 
 // FUNCTION: 0x00143190
 float CSoundCurve::Eval(float a, float b)
@@ -174,6 +178,58 @@ void __stdcall AmbientLoopStart(CAmbientLoop *loop)
 }
 
 
+// Sound/*.cfg curve values of the skid loop (g_soundMgr + 0x4918, 0x0040FC28..0x0040FC57): the speed
+// range, volume range and pitch range of the ground-contact loop (A) and of the airborne/crash cases (B).
+struct SSkidCurves
+{
+    float speedLoA, speedHiA, volLoA, volHiA, pitchLoA, pitchHiA;
+    float speedLoB, speedHiB, volLoB, volHiB, pitchLoB, pitchHiB;
+};
+
+// FUNCTION: 0x00142e70 ?UpdateSkid@CAmbientLoop@@QAEXXZ (NONMATCHING everything up to the state test matches; the game keeps only the x87 pitch chain and the rate fild in each arm and shares one tail (volume lerp, jge/fadd 2^32, fmulp, fstp, vel copy) with lo/hi in XMM0/XMM1, ours duplicates the whole tail per arm (v3) or computes pitch in SSE (v2); also the game loads the speed after the state compares; tried: arms setting t/lo/hi/sound/scaled with a shared tail, full per-arm expressions, one statement per value)
+// Per-frame update of an ambient loop's skid voice (+0x18): the level (+0x34) drifts by 0.05 up or down
+// and is clamped to 0..1, then the voice gets the owner's position and velocity, a volume and a
+// pitch that follow the owner's speed through the curves of the owner's state (3-5 use set B).
+void CAmbientLoop::UpdateSkid()
+{
+    struct Raw { char *owner; char pad04[8]; CSound *soundA; char pad10[4]; CSound *soundB; CVoice *voice; char pad1c[4]; float m_20; float m_24; char pad28[4]; int m_2c; float m_30; float m_34; };
+    Raw *r = (Raw *)this;
+    const SSkidCurves *c = (const SSkidCurves *)((char *)&g_soundMgr + 0x4918);
+    CSoundParams params;
+    const float *pos = (const float *)(*(char **)(r->owner + 0x204) + 0x30);
+    params.m_x = pos[0];
+    params.m_y = pos[1];
+    params.m_z = pos[2];
+    g_random40FBB8.Int();
+    float level = r->m_34;
+    if (r->m_2c)
+        level -= 0.05f;
+    else
+        level += 0.05f;
+    r->m_34 = level;
+    level = ClampF(level, 0.0f, 1.0f);
+    r->m_34 = level;
+    r->m_30 = level * 0.25f + 1.0f;
+    int state = *(int *)(r->owner + 0x2420);
+    if (state == 3 || state == 4 || state == 5) {
+        float t = ClampF((*(float *)(r->owner + 0xBC) - c->speedLoB) / (c->speedHiB - c->speedLoB), 0.0f, 1.0f);
+        params.m_frequency = (float)r->soundB->m_data->m_sampleRate *
+                             (((c->pitchHiB - c->pitchLoB) * t + c->pitchLoB) * (r->m_24 + 1.0f) * r->m_30);
+        params.m_volume = r->m_20 * r->m_34 * ((c->volHiB - c->volLoB) * t + c->volLoB);
+    } else {
+        float t = ClampF((*(float *)(r->owner + 0xBC) - c->speedLoA) / (c->speedHiA - c->speedLoA), 0.0f, 1.0f);
+        params.m_frequency = (float)r->soundA->m_data->m_sampleRate *
+                             (((c->pitchHiA - c->pitchLoA) * t + c->pitchLoA) * (r->m_24 + 1.0f) * r->m_30);
+        params.m_volume = r->m_20 * r->m_34 * ((c->volHiA - c->volLoA) * t + c->volLoA);
+    }
+    CVec4 vel;
+    vel = *(CVec4 *)(r->owner + 0xB0);
+    params.m_vx = vel.x;
+    params.m_vy = vel.y;
+    params.m_vz = vel.z;
+    r->voice->SetParams(&params);
+}
+
 // FUNCTION: 0x00142b00
 // Per-frame update of an ambient loop's two pitched voices: while the fade counter (+0x38) is
 // positive both voices get the owner's position and velocity and a volume that follows the
@@ -303,6 +359,119 @@ void CAmbientLoop::Release()
     if (r->m_08) {
         g_soundMgr.m_banks.Unload(r->m_08);
         r->m_08 = 0;
+    }
+}
+
+// The part of a CAmbientSlot (0x130 bytes) that the game-side update reads.
+struct SAmbientSlotRaw
+{
+    char pad00[0xC8];
+    int  m_c8;                          // +0xC8 voice
+    char padCC[0x110 - 0xCC];
+    int  carId;                         // +0x110 near traffic car index (-1 = free)
+    char pad114[0x12C - 0x114];
+    signed char racer;                  // +0x12C racer slot it follows (-1 = free)
+    char pad12D[3];
+};
+
+// Slot lookup of CAudioGame1A90::Func_145F60: the first slot following `carId` for `racer`.
+static __forceinline int FindAmbientSlot(const SAmbientSlotRaw *slots, int carId, signed char racer)
+{
+    for (int i = 0; i < 16; i++) {
+        if (slots[i].carId == carId && slots[i].racer == racer)
+            return i;
+    }
+    return -1;
+}
+
+// FUNCTION: 0x00145f60 ?Func_145F60@CAudioGame1A90@@QAEXXZ (NONMATCHING structure, loops, callees and the dead `found |= active` stack byte follow the game; the game keeps `this` in EDX (loaded from the stack arg, reloaded after the calls) with the racer slot index in EBX, rec pointer EDI, count ESI, d8 pointer EBP, ours homes `this` in EBX and the slot index in EAX/stack so every later instruction shifts; tried: shared `found` variable, FindSlot as forceinline helper; not tried: volatile this, pointer-walk forms for r->m_d8)
+// Per-frame update of the ambient traffic sounds (this on the stack, ret 4): fades the per-racer levels
+// (+0xD8) towards 1 while the racer is active and towards 0 otherwise, gives every near traffic car of
+// each racer a slot (+0xF0, sixteen), retires the slots whose car is no longer near, counts the slots in
+// use (+0xD4) and updates the slots and loops (+0x13F0, sixteen).
+void CAudioGame1A90::Func_145F60()
+{
+    CONV_STACK_THIS();
+    struct Raw
+    {
+        char pad00[0xD0];
+        bool m_d0;
+        char padD1[3];
+        int m_d4;
+        float m_d8[2];
+        int m_e0;
+        char padE4[0xF0 - 0xE4];
+        CAmbientSlot slots[16];
+        CAmbientLoop loops[16];
+    };
+    Raw *r = (Raw *)this;
+    const SAmbientSlotRaw *raw = (const SAmbientSlotRaw *)r->slots;
+    if (r->m_d0) {
+        for (int i = 0; i < 16; i++) {
+            if (r->slots[i].m_00)
+                r->slots[i].Retire();
+        }
+        return;
+    }
+    r->m_e0 = 0;
+    bool found = false;
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        const char *racer = (const char *)&g_raceState.racerPool[0] + i * 0x27E0;
+        int ri = (signed char)racer[0x19BC];
+        int count = g_aiNearCarCount[ri];
+        r->m_e0 += count;
+        bool active = racer[0x11EE] != 0;
+        found |= active;
+        if (active) {
+            if (r->m_d8[i] < 1.0f) {
+                r->m_d8[i] += 0.01f;
+                if (r->m_d8[i] > 1.0f)
+                    r->m_d8[i] = 1.0f;
+            }
+        } else {
+            if (r->m_d8[i] > 0.0f) {
+                r->m_d8[i] -= 0.1f;
+                if (r->m_d8[i] < 0.0f)
+                    r->m_d8[i] = 0.0f;
+            }
+        }
+        for (int j = 0; j < count; j++) {
+            int id = g_aiNearCarIds[ri][j];
+            if (FindAmbientSlot(raw, id, (signed char)ri) == -1) {
+                int freeIdx = FindAmbientSlot(raw, -1, -1);
+                if (freeIdx != -1)
+                    AssignAmbientSlot(&g_trafficDrivers[id], id, ri, &r->slots[freeIdx]);
+            }
+        }
+    }
+    for (int s = 0; s < 16; s++) {
+        found = false;
+        int carId = raw[s].carId;
+        if (carId != -1) {
+            for (int i = 0; i < g_raceState.numLocal; i++) {
+                const char *racer = (const char *)&g_raceState.racerPool[0] + i * 0x27E0;
+                int count = g_aiNearCarCount[(signed char)racer[0x19BC]];
+                for (int k = 0; k < count; k++) {
+                    if (g_aiNearCarIds[raw[s].racer][k] == carId)
+                        found = true;
+                }
+            }
+            if (!found)
+                r->slots[s].Retire();
+        }
+    }
+    r->m_d4 = 0;
+    for (int i = 0; i < 16; i++) {
+        if (raw[i].m_c8)
+            r->m_d4++;
+    }
+    for (int i = 0; i < 16; i++) {
+        if (r->slots[i].m_00)
+            r->slots[i].UpdateSlot(r->m_d8[0]);
+    }
+    for (int i = 0; i < 16; i++) {
+        if (r->loops[i].m_00)
+            r->loops[i].Update();
     }
 }
 

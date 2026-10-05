@@ -935,6 +935,112 @@ bool CMusicPlayerImpl::Func_1543B0()
     return true;
 }
 
+// FUNCTION: 0x001544c0 ?Func_1544C0@CMusicPlayerImpl@@QAEXXZ (NONMATCHING structure and calls match; the game computes `sete al; test al,al` for the m_62c==0 test (ours test/jne), loads the PickTrackBank path lea before keeping the track in ESI, and lays out the LoadBank arm; tried: idle bool local, forceinline bool helpers, flipped flags&2 arms, early break on g_gameMode)
+// Mode 1/2 (menu music from the stream pool) step of CMusicPlayer::Update: modes 0-2 reset the stream,
+// 3/4 pick the bank of the current track and start a song of it, then m_5f4 steps the resume request.
+void CMusicPlayerImpl::Func_1544C0()
+{
+    CONV_STACK_THIS();
+    if (*(int *)((char *)&g_race + 0x2D0A8) < 0x1A)
+        return;
+    switch (MP_RAW(int, 0x5FC)) {
+    case 0:
+    case 1:
+    case 2:
+        ((CMusicPlayer *)this)->Func_1552E0();
+        m_flags618 &= ~2u;
+        MP_RAW(bool, 0x62D) = false;
+        break;
+    case 3:
+    case 4:
+        if (!m_56c) {
+            CgsID track = g_widgetMgr.m_w0070.CurrentTrack();
+            PickTrackBank(&MP_RAW(int, 0x60C), (char *)&m_56c, &MP_RAW(int, 0x608));
+            *(CgsID *)((char *)this + 0x5D8) = track;
+        }
+        if (g_gameMode != 0)
+            break;
+        bool idle = MP_RAW(char, 0x62C) == 0;
+        if (idle) {
+            if (!MP_RAW(bool, 0x62D)) {
+                if (!m_streamObj2)
+                    m_streamObj2 = g_audioStreamPool.Allocate();
+                if (m_streamObj2) {
+                    if (!(m_flags618 & 2)) {
+                        if (m_streamObj2->LoadBank((const char *)&m_56c)) {
+                            MP_RAW(int, 0x604) = *(int *)((char *)m_streamObj2->m_format + 4);
+                            if (MP_RAW(int, 0x60C) == 0)
+                                MP_RAW(int, 0x60C) = MP_RAW(int, 0x604);
+                            int range = MP_RAW(int, 0x60C) - MP_RAW(int, 0x608);
+                            int idx = (MP_RAW(char, 0x615) + 1) % 0x26;
+                            MP_RAW(char, 0x615) = (char)idx;
+                            int old = MP_RAW(int, 0x600);
+                            int pick = MP_RAW(int, 0x608) + m_order[(char)idx] % range;
+                            MP_RAW(int, 0x600) = pick;
+                            if (old == pick) {
+                                idx = ((char)idx + 1) % 0x26;
+                                MP_RAW(char, 0x615) = (char)idx;
+                                MP_RAW(int, 0x600) = MP_RAW(int, 0x608) + m_order[(char)idx] % range;
+                            }
+                        }
+                        if (MP_RAW(int, 0x604) > 0 &&
+                            m_streamObj2->Play((const char *)&m_56c, MP_RAW(int, 0x600), 0)) {
+                            m_flags618 |= 2;
+                            m_streamObj2->SetMixVolumes(1.0f, 0.0f, 0.125f, 0.0f);
+                            m_streamObj2->Resume();
+                            m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_sfxScaleDefaults[0];
+                            m_streamObj2->m_group = 14;
+                            MP_RAW(bool, 0x62D) = true;
+                        }
+                    } else {
+                        if (m_streamObj2->IsNotPlaying()) {
+                            m_flags618 &= ~2u;
+                            ((CMusicPlayer *)this)->Func_1552E0();
+                            MP_RAW(int, 0x604) = -1;
+                        }
+                    }
+                }
+            }
+            goto step;
+        }
+        break;
+    }
+    if (!MP_RAW(bool, 0x62D)) {
+        m_flags618 &= ~2u;
+        ((CMusicPlayer *)this)->Func_1552E0();
+        MP_RAW(int, 0x604) = -1;
+    }
+step:
+    switch (MP_RAW(int, 0x5F4)) {
+    case 0:
+        if (m_useStream && m_streamState != 2)
+            return;
+        MP_RAW(int, 0x5F4) = 1;
+    case 1:
+        if ((signed char)m_flags618 < 0) {
+            Func_153500();
+            m_flags618 &= ~0x80u;
+        } else {
+            Func_1532D0();
+            m_flags618 &= ~0x40u;
+        }
+        m_flags618 |= 1;
+        MP_RAW(int, 0x5F4) = 2;
+    case 2:
+        if (m_useStream) {
+            if (m_564_0)
+                return;
+        } else {
+            int s = MP_RAW(int, 0xC8);
+            if (s == 4 || s == 2)
+                return;
+            if (s == 1 && (MP_RAW(unsigned char, 0xCC) & 0x20))
+                return;
+        }
+        Func_1532D0();
+    }
+}
+
 // FUNCTION: 0x00153e50
 // CMusicPlayer::Update (this=EAX): per-frame control: Start restarts the playlist, then the mode's step.
 void CMusicPlayer::Update()

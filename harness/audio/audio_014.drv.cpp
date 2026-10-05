@@ -4,6 +4,7 @@
 #include "audio/soundmgr.h"
 #include "physics/corona.h"
 #include "audio/sound3d.h"
+#include "audio/audiogame.h"
 #include "camera/enginedsp.h"
 #include <new>
 #include "core/valuedb.h"
@@ -73,8 +74,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     r += loop->m_00;
     loop->StopVoices();
     loop->UpdateVoices();               // 0x142786 (this=ESI)
+    loop->UpdateSkid();                 // 0x1427a4 (this=EAX)
     AmbientLoopStart(loop);             // 0x14277d (loop pushed)
     AmbientLoopStartSkid(loop);         // 0x14279b (loop pushed)
+    ((CAudioGame1A90 *)audio)->Func_145F60();   // 0x13F0B7 (this pushed)
     if (audio->Reset())                 // 0x13EE8C (this pushed)
         r++;
     CAmbientVoice *av = (CAmbientVoice *)((char *)slot + 0x10);

@@ -8,6 +8,13 @@
 #include "core/hconst/h5.h"
 #include "audio/soundmgr.h"
 #include "audio/proximityaudio.h"
+#include "audio/vehicleaudiomgr.h"
+#include "audio/sound3d.h"
+#include "world/worldstream.h"
+#include "vehicle/vehiclesim.h"
+#include "game/racers.h"
+#include "debug/entitymgr.h"
+#include "core/conv.h"
 
 static const CgsID kProximitySound = 0xB9268EAB393CD7C0ui64;   // 0x0039D670 (const data)
 static float s_pitchRange = 0.4f;                              // 0x005A8A40 (seg 398, TU-local)
@@ -30,4 +37,69 @@ void CProximityAudio::PlaySound(const CVec4 &pos, float volume, float pitch)
     params.m_sound = g_soundMgr.m_banks.FindSound(&kProximitySound, 1);
     params.m_frequency = (s_pitchRange * pitch + 0.8f) * params.m_sound->m_data->m_sampleRate;
     g_soundMgr.m_player.Play(&params);
+}
+
+// FUNCTION: 0x00155fd0 ?Update@CProximityAudio@@QAEXXZ (NONMATCHING logic, calls, SSE ops and the block layout follow the game (174 of ~200 lines differ only through the induction base: the game strength-reduces on the racer+0x40 position pointer (edi, the WorldSectionAt arg) with the car at [edi+0x2400], ours bases on the active byte (raw offsets) or on the car field (SRacerView); also frame 0x104 vs 0x114; tried: raw byte pointer, SRacerView struct; not tried: named CVec4 *pos local as the base, separate seg temporaries)
+// Per-frame proximity whoosh (this on the stack, ret 4): for every local racer fast enough (25+) it casts
+// a short ray from the car (ahead along its velocity, scaled by the slot car's speed factor) into the
+// world; a hit on an ordinary surface starts the whoosh once (debounced through m_nextTime) and
+// remembers the time, no hit after a hit plays it once more if the last hit is more than half a second old.
+void CProximityAudio::Update()
+{
+    CONV_STACK_THIS();
+    struct SQueryHit { char pad00[0x60]; const unsigned short *surface; char pad64[0x70 - 0x64]; };
+    struct SRacerView
+    {
+        char  pad00[0x10];
+        CVec4 dirB;                     // +0x10
+        char  pad20[0x10];
+        CVec4 dirA;                     // +0x30 velocity
+        CVec4 pos;                      // +0x40
+        char  pad50[0x11EE - 0x50];
+        bool  active;                   // +0x11EE
+        char  pad11EF[0x19BC - 0x11EF];
+        signed char slot;               // +0x19BC
+        char  pad19BD[0x2440 - 0x19BD];
+        const char *car;                // +0x2440
+    };
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        const SRacerView *rv = (const SRacerView *)((const char *)&g_raceState.racerPool[0] + i * 0x27E0);
+        if (!rv->car || !rv->active)
+            continue;
+        float speed = ((const CVec4 *)(rv->car + 0xB0))->Length();
+        if (25.0f > speed)
+            continue;
+        int section = WorldSectionAt(&g_worldStreams[i], &rv->pos);
+        CVec4 seg[2];
+        seg[0] = rv->pos;
+        seg[1].v = _mm_add_ps(rv->pos.v, (rv->dirA * 20.0f).v);
+        const char *slotCar = (const char *)g_slotCars[rv->slot].car;
+        seg[1].v = _mm_add_ps(rv->pos.v, (rv->dirB * (*(const float *)(slotCar + 0x1164) * 0.1f)).v);
+        seg[0].y += 5.0f;
+        seg[1].y += 15.0f;
+        SQueryHit hit;
+        if (g_worldStreams[i].QueryB(section, seg, &hit)) {
+            unsigned short flags = hit.surface[2];
+            if (flags & 0x100)
+                continue;
+            if ((flags & 0xFF) == 0x21 || (flags & 0xFF) == 0x20)
+                continue;
+            if (g_worldTime > m_nextTime && m_lastTime == 0.0f) {
+                CVec4 p;
+                p = rv->pos;
+                p += rv->dirA * 10.0f;
+                PlaySound(p, 1.0f, ((const float *)((char *)&g_vehicleAudioMgr + 0x1F0))[i] + 1.0f);
+                m_nextTime = g_worldTime + 0.5f;
+                m_lastTime = g_worldTime;
+            }
+        } else {
+            if (m_lastTime != 0.0f && g_worldTime - m_lastTime > 0.5f) {
+                CVec4 p;
+                p = rv->pos;
+                p += rv->dirA * 10.0f;
+                PlaySound(p, 1.0f, *(const float *)((char *)&g_vehicleAudioMgr + 0x1F0) + 1.0f);
+            }
+            m_lastTime = 0.0f;
+        }
+    }
 }

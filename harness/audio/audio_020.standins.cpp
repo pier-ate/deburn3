@@ -184,7 +184,6 @@ CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
 }
 
 // 0x1544C0 / 0x154A70: this on the stack (ret 4). 0x152F30: this=EAX (0x154800 is the real src body).
-void CMusicPlayerImpl::Func_1544C0() { CONV_STACK_THIS(); g_mpSink = m_54c; g_mpFp(); }
 void CMusicPlayerImpl::Func_154A70() { CONV_STACK_THIS(); g_mpSink = m_548; g_mpFp(); g_mpSink = m_554; }
 
 // 0x18280: this=EDX (second argument of a pinned __fastcall sink), returns AL.
@@ -256,3 +255,6 @@ bool CAudioStream::LoadBank(const char *path)
     g_mpSink = k;
     return g_mpSink != 0;
 }
+
+// p290_aud: 0x1CED90 (this=EAX; caller-pop).
+bool CAudioStream::IsNotPlaying() { g_mpSink = m_state; g_mpFp(); return g_mpSink != 0; }
