@@ -4,6 +4,7 @@
 #include "frontend/felobby.h"
 #include "assets/idlist.h"
 #include "common/conv.h"
+#include "common/align.h"
 #include "core/vec4.h"
 static void (*volatile g_clobP)();
 static volatile int g_sinkP[16];
@@ -22,6 +23,7 @@ void __stdcall Func_BE250(C_vt_003AB4E0 *w)
 void __stdcall Func_BCBA0(C_vt_003AB4E0 *w)
 {
     CONV_STACK(w);
+    ALIGN_NEED();
     CVec4 v;
     g_sinkP[1] = (int)&v;
     g_sinkP[2] = (int)w;
@@ -60,4 +62,31 @@ int CIdList::CountOfClass(int cls)
     g_sinkP[10] = (int)this;
     g_sinkP[11] = ((int *)this)[1] + cls;
     return g_sinkP[12];
+}
+
+// 0xBCF50 (p203_fe): the widget on the stack (ret 4); an ebp frame with CVec2 locals (8-aligned).
+#include "common/align.h"
+void __stdcall Func_BCF50(C_vt_003AB4E0 *w)
+{
+    ALIGN_NEED();
+    CONV_STACK(w);
+    g_sinkP[3] = (int)w;
+    g_clobP();
+}
+
+// 0xBD180 (p203_fe): this=EBX (kept), a=EAX, three stack args (ret 0xC).
+void C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, int c)
+{
+    CONV_STACK(sel);
+    CONV_STACK(mode);
+    CONV_STACK(c);
+    g_sinkP[13] = a;
+    g_clobP();
+    int *p = g_arrP;
+    for (int n = g_nP; n; n--, p++) {
+        g_clobP();
+        *p = n;
+    }
+    g_sinkP[14] = (int)this;
+    g_sinkP[15] = ((int *)this)[1] + sel + mode + c;
 }

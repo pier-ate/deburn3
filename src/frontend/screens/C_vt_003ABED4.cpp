@@ -12,6 +12,8 @@
 #include "game/savegame.h"
 #include "audio/musicplayerdata.h"
 #include "core/conv.h"
+#include "frontend/widgetmgr.h"
+#include "core/textbank.h"
 
 // FUNCTION: 0x000848a0  (NONMATCHING: the inlined SetMode keeps a zero in EDI so m_9B8 = 0 is a register store and the cleanup code differs; same SetMode allocation failure as flow_013 / C_vt_003ABEFC; tried: store after SetMode, pointer to g_musicPlayer; p64: the header SetMode has five identical StopTrack copies whose `m_state = 0` stores count toward the zero register (5 + m_9B8 + the final one); open-coding with shared labels gives the game's immediates but a range check (test/jle/cmp 5/jg) instead of the table, two copies (cases 1,2,3,5 / 4) keep the table but still get EDI; the original must have five bodies with fewer zero uses)
 // Leaving the screen: stop the soundtrack preview and restore the normal music mode.
@@ -118,6 +120,56 @@ void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen)
     } else {
         screen->m_9BC = (int)preset;
     }
+}
+
+void __stdcall Func_84570(C_vt_003ABED4 *screen);      // 0x84570 (ret 4; not yet decompiled)
+
+// FUNCTION: 0x00084ba0 (NONMATCHING the body's instructions follow the original but ours gets an `and esp,-8` frame (sub esp,0x5c, screen in [ebp+8]) and a rotated loop entry (jmp to the loop test) where the game has a plain 0x58-byte frame and a top-tested do-while; the frame disappears without the do-while back edge; tried: do/while, for(;;)+break, named preset.count, stand-in CVec4 for 0x84570, ALIGN_UNTRUSTED_CALL in the driver)
+// Steps to the next soundtrack that has songs (wrapping to the built-in one), selects it, restarts
+// the preview and refreshes the soundtrack name in the caption widget.
+void __stdcall NextSoundtrack(C_vt_003ABED4 *screen)
+{
+    int index = screen->m_93C;
+    CMusicPreset preset;
+    do {
+        int count = *(int *)((char *)screen->m_9B8 + 0x558);
+        index++;
+        if (index >= count) {
+            preset = g_musicPreset;
+            index = 0;
+        } else if (index < 1) {
+            preset = g_musicPreset;
+        } else {
+            ((CSoundtrackInfo *)&preset)->Load(index - 1);
+        }
+    } while (*(int *)((char *)&preset + 4) == 0);
+    if (index != screen->m_93C) {
+        screen->m_93C = index;
+        *(int *)((char *)screen + 0x938) = 0;
+        SelectSoundtrack(index, screen);
+        RestartSongPreview(screen, *(int *)((char *)screen + 0x938));
+        g_widgetMgr.m_w0A98.Release();
+        CSoundtrackInfo *info = (CSoundtrackInfo *)screen->m_9BC;
+        int style;
+        if (info->m_54) {
+            g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x184]);
+            style = 0xF;
+        } else {
+            g_widgetMgr.m_w0A98.SetText(0xE, info->m_name);
+            style = 3;
+        }
+        CFeWidget *prompt = &g_widgetMgr.m_w0D80;
+        if (screen->m_9C0 == 1) {
+            if (prompt->m_active)
+                prompt->Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x2800010A, 0, style);
+        } else {
+            if (prompt->m_active)
+                prompt->Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x3000010A, 0, style);
+        }
+    }
+    Func_84570(screen);
 }
 
 // FUNCTION: 0x00084cf0 (NONMATCHING only the tail: the game keeps the screen in ECX and builds the 1/2 mode in EAX (xor eax,eax; setne al), ours swaps ECX/EAX; tried: local player, ternary, bool local, song local first)

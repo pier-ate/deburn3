@@ -6,6 +6,7 @@
 #include "frontend/fetally.h"
 #include "frontend/feicons.h"
 #include "core/conv.h"
+#include "audio/sfxplayer.h"
 
 // FUNCTION: 0x000b69a0
 // Frees the tally's sprites and zeroes the clock.
@@ -19,6 +20,42 @@ void C_vt_003AB488::ResetTally()
     }
     t->FreeSprites();
     t->FreeAll();
+}
+
+// FUNCTION: 0x000b6bb0 (NONMATCHING only the two AddTallyRow call sites: the game passes first in AL and this in ECX, ours this=EAX/first=ECX because the NONMATCHING callee 0xB6D00 has that convention; everything else in the body equals the original; tried: 1 run)
+// Adds a tally row for each non-zero mode (A to the first column, B to the second, both with the
+// points step of mode A), plays the row cue and then the cue for each mode (4..7).
+void FeTallyAwardRows(int modeA, int modeB, C_vt_003AB488 *w)
+{
+    if (modeA)
+        w->AddTallyRow(true, w->GetCount(modeA), FeTallyPoints(modeA));
+    if (modeB)
+        w->AddTallyRow(false, w->GetCount(modeB), FeTallyPoints(modeA));
+    g_sfx.Play(g_sfx.m_channelB, 0x59515E7D68200000ui64, 1.0f, 1.0f, false, 0.2f);
+    switch (modeA) {
+    case 4:
+        g_sfx.Play(g_sfx.m_channelA, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
+        break;
+    case 5:
+    case 6:
+        g_sfx.Play(g_sfx.m_channelA, 0x96695B9936200000ui64, 1.0f, 1.0f, false, 0.0f);
+        break;
+    case 7:
+        g_sfx.PlayHBreak();
+        break;
+    }
+    switch (modeB) {
+    case 4:
+        g_sfx.Play(g_sfx.m_channelA, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
+        break;
+    case 5:
+    case 6:
+        g_sfx.Play(g_sfx.m_channelA, 0x96695B9936200000ui64, 1.0f, 1.0f, false, 0.0f);
+        break;
+    case 7:
+        g_sfx.PlayHBreak();
+        break;
+    }
 }
 
 // FUNCTION: 0x000b6d00 (NONMATCHING the game has the bool in EAX and this in ECX; here this takes EAX and the bool ECX, the rest of the body follows that swap; tried: member, free __stdcall (w,first) and (first,w), unsigned char flag)

@@ -3,6 +3,7 @@
 #include "frontend/feicons.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "audio/sfxplayer.h"
 
 static void (*volatile g_clob)();
 static volatile int g_sk[16];
@@ -63,6 +64,24 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
         g_clob();
 }
 
+CSfxPlayer g_sfx;                       // 0x00411560
+void *volatile g_escapeSfx002[] = { &g_sfx };
+// 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
+void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+{
+    CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
+    g_sk[14] = channel;
+    g_clob();
+    g_sk[14] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
+}
+// 0x141810 CSfxPlayer::PlayHBreak: this=ESI.
+void CSfxPlayer::PlayHBreak()
+{
+    g_sk[15] = (int)this;
+    g_clob();
+    g_sk[15] = *(int *)this;
+}
+
 void DrawTallySprite(CFeSpriteDef *spr, void *ctx) { g_sk[11] = (int)spr; }
 
 static __declspec(noinline) void RebuildPairCaller(CFeTallyObj *t, int a, int b, int c)
@@ -88,6 +107,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003AB488 *w, int parent,
                                                    int mode, int idx)
 {
     CFeTallyObj *t = (CFeTallyObj *)&w->m_tally;
+    FeTallyAwardRows(mode, idx, w);     // 0xB5E0B
     w->ResetTally();
     g_sk[0] = w->GetCount(mode);
     g_sk[1] = FeTallyPoints(mode);

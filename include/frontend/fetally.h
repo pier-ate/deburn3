@@ -14,7 +14,9 @@ struct CFeSpriteDef;
 extern CVec4 g_feColourOne;             // 0x004064F0 (1, 1, 1, 1 in .data)
 
 void DrawTallySprite(CFeSpriteDef *spr, void *ctx);   // 0xB6F90 (draw callback; not decompiled)
-int FeTallyPoints(int mode);            // 0xB6E20 (mode=EAX)
+int FeTallyPoints(int mode);
+// 0xB6BB0 (p203_fe; modeA=EAX, modeB=EBX, w=EDI; caller-pop): adds a tally row per non-zero mode and plays the cues.
+void FeTallyAwardRows(int modeA, int modeB, C_vt_003AB488 *w);            // 0xB6E20 (mode=EAX)
 
 // 0xB6ED0 (this=EAX, size=ECX, pivot=EDX, anchor=ESI, invX/invY on the stack, ret 8): fills a
 // sprite record's rect and inverse size and gives it the draw callback 0xB6F90.

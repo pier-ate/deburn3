@@ -12,6 +12,8 @@ public:
     void Slot0(int arg);                // 0xBD9A0
     void Release();                     // 0xBDA90
     void Update(int dt);                // 0xBD850 (this=EAX, dt on the stack, ret 4)
+    // 0xBD5E0 (p203_fe; this=ESI=&g_feLobby, cls=EAX, six stack args, ret 0x18): selects a car/page, clamping to an available vehicle, then sets up the list via Func_BD180
+    void Func_BD5E0(int cls, int mode, int sel, int n, bool f264, bool f265, int extra);
     void Func_BD180(int a, int sel, int mode, int c);   // 0xBD180 (this=EBX, a=EAX, three stack args, ret 0xC)
 
     // W-r2_fe: pad replaced by named members (same layout). Names are placeholders.
@@ -49,6 +51,7 @@ public:
 
 #include "cg1/cgsid.h"
 void __stdcall Func_BE250(C_vt_003AB4E0 *w);        // 0xBE250 (ret 4; not yet decompiled)
+void __stdcall Func_BCF50(C_vt_003AB4E0 *w);        // 0xBCF50 (ret 4; p203_fe, not yet decompiled)
 void __stdcall Func_BCBA0(C_vt_003AB4E0 *w);        // 0xBCBA0 (ret 4; not yet decompiled)
 bool FeLobbyCursorHasVariants();                    // 0xBDF90 (p120_fe)
 int  FeVehicleIndexInClass(CgsID id, bool onlyEnabled);   // 0xBCA70 (cdecl; p124_fe): position among the class's (enabled) vehicles, -1 if absent

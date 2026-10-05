@@ -116,6 +116,57 @@ bool __stdcall FeVehicleAvailable(CgsID id)
     return false;
 }
 
+// FUNCTION: 0x000bd5e0 (NONMATCHING only the epilogue: orig pops EBP once at the end, ours pops it early before the not-found join; tried: i at function scope (EBP then shrink-wrapped away), i before the if)
+// Positions the list on a vehicle: normalises the class/slot for the paged mode, falls back to
+// the first available vehicle of the class, then stores the selection and rebuilds the list.
+void C_vt_003AB4E0::Func_BD5E0(int cls, int mode, int sel, int n, bool f264, bool f265, int extra)
+{
+    if (!f265) {
+        if (mode == 9 && (cls == 5 || cls == 6)) {
+            cls = 0;
+            n = 0;
+        } else if (n == 9) {
+            n = 0;
+        }
+    } else if (!f264 && mode == 9 && cls == 6) {
+        cls = 0;
+        n = 0;
+    }
+    int pos;
+    if (sel != -1) {
+        pos = 0;
+    } else {
+        if (!FeVehicleAvailable(g_vehicleList.GetNthOfClass(cls, n))) {
+            int i;
+            for (i = 0; i < g_vehicleList.CountOfClass(cls); i++) {
+                if (FeVehicleAvailable(g_vehicleList.GetNthOfClass(cls, i))) {
+                    n = i;
+                    break;
+                }
+            }
+            if (i == g_vehicleList.CountOfClass(cls)) {
+                if (mode == 9) {
+                    cls = 0;
+                    n = 0;
+                } else {
+                    n = 0;
+                }
+            }
+        }
+        pos = FeVehicleIndexInClass(g_vehicleList.GetNthOfClass(cls, n), true);
+    }
+    m_mode = mode;
+    Raw<int>(0x260) = sel;
+    Raw<bool>(0x264) = f264;
+    m_page = cls;
+    Raw<int>(0x254) = cls;
+    m_pos = pos;
+    m_prevPos = pos;
+    Raw<bool>(0x265) = f265;
+    Raw<int>(0x250) = extra;
+    Func_BD180(pos, 0, 4, 0);
+}
+
 // FUNCTION: 0x000bd730
 // Greys out the four arrow sprites (step back/forward, page back/forward) that cannot be used right
 // now: full colour when the move is possible, dimmed (alpha 0.3) otherwise. Only when the mode
@@ -146,6 +197,57 @@ void C_vt_003AB4E0::Func_BD730()
             else
                 Raw<CFeSprite *>(0x22C)->colour = off;
         }
+    }
+}
+
+// FUNCTION: 0x000bd850
+// Per-frame update of the slide animation (states 1-4; this = EAX, dt a float frame time passed
+// in the int slot). States 1/2 slide the page by the current step, states 3/4 finish a page move.
+void C_vt_003AB4E0::Update(int dt)
+{
+    float ft = *(float *)&dt;
+    switch (m_state) {
+    case 1:
+    case 2:
+        if (Raw<int>(0x230) == 0)
+            m_stateTime = ft * 5.0f + m_stateTime;
+        else
+            m_stateTime = ft * 10.0f + m_stateTime;
+        if (1.0f > m_stateTime) {
+            Func_BD9C0();
+            Func_BCBA0(this);
+        } else {
+            m_prevPos = m_pos;
+            m_stateTime = 0.0f;
+            m_state = 0;
+            Func_BD9C0();
+            Func_BCBA0(this);
+            Func_BD0D0();
+            Func_BD730();
+        }
+        break;
+    case 3:
+    case 4:
+        m_stateTime = ft * 5.0f + m_stateTime;
+        if (1.0f > m_stateTime) {
+            Func_BD9C0();
+            Func_BCBA0(this);
+        } else {
+            Raw<int>(0x254) = m_page;
+            m_pos = 0;
+            m_prevPos = 0;
+            m_stateTime = 0.0f;
+            m_state = 0;
+            Func_BD9C0();
+            Func_BE250(this);
+            for (int i = 0; i < 2; i++)
+                Raw<unsigned char>(0x14 + i * 12) = 0;
+            Func_BCBA0(this);
+            Func_BCF50(this);
+            Func_BD0D0();
+            Func_BD730();
+        }
+        break;
     }
 }
 

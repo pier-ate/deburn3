@@ -101,6 +101,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     CgsID id = ((CgsID)r << 32) | (unsigned)dt;
     if (FeVehicleAvailable(id)) r += 16;
     r += FeVehicleIndexInClass(id, dt != 0);
+    x->Func_BD5E0(dt, r, dt + 1, dt + 2, dt != 0, r != 0, dt * 3);   // 0x7192a: this=ESI
     x->BeginPageForward();              // 0x71E40: eax = 0x5560F0
     x->BeginPageBack();
     if (FeLobbyCursorHasVariants()) r += 32;
