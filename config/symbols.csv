@@ -3965,3 +3965,13 @@ address,name,kind,convention,confidence,source,notes
 0x001DD3A0,RwFrameDestroy,function,cdecl,medium,p180_rend,RenderWare (clobbers EBX/EDI per convprobe)
 0x001D94D0,RwCameraDestroy,function,cdecl,high,p180_rend,RenderWare
 0x0045BB20,g_blurTabA,data,int,low,p180_rend,two ints then float[8] x3 at +0x08/+0x28/+0x48 (0.1/0.35/0.7) then 0.225 and 0.925 at +0x68/+0x6C
+0x00162070,HermiteBasis,function,"g=EDX hidden ret=EAX k stack ret 4",medium,p182_cam,"4x4 product with the block at 0x414B00 (2.0); used by CKey::Hermite"
+0x001634A0,RoadWalk,function,"dist=XMM0 lane=EDI frac/road/idx stack",medium,p182_cam,"walks dist along a lane of the road graph"
+0x00414B00,g_hermiteK,data,float,medium,p182_cam,"2.0 passed to 0x162070"
+0x003F7134,g_camDropMax,data,float,medium,p182_cam,"25.0 cap on the drop below the key line (Refresh mode 1)"
+0x003F7138,g_camDropMaxTour,data,float,medium,p182_cam,"45.0 same cap when FindVehicleIndex(g_tourEvent)+1 == 100"
+0x0001C1D0,Profile_1C1D0,function,custom(EDX=record),medium,p183_prof,fresh profile record reset
+0x0001B820,Profile_1B820,function,stdcall+EDI=amount ESI=record,medium,p183_prof,credit race result to record counters
+0x00021EB0,C_vt_003AADF8::OnMessage,function,thiscall,medium,p183_prof,save-flow state walking profile slots
+0x0039E2A8,g_eventSelectable,data,,low,p183_prof,byte per event
+0x0044D164,g_trackOpenCount,data,,low,p183_prof,count of open tracks

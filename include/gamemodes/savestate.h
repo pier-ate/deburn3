@@ -34,4 +34,13 @@ public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x21D60
 };
 
+// Save-flow state that looks for the profile files one slot at a time (vtable 0x3AADF8; 0x21EB0; profiles.cpp).
+class C_vt_003AADF8 : public CState
+{
+public:
+    virtual void OnMessage(int msg, int context, int a, int b);   // 0x21EB0
+
+    int m_step;                         // +0x18 0 = failed, 1 = look for the slot's file, 2 = wait for the answer, 3 = next slot, 4 = done
+};
+
 #endif

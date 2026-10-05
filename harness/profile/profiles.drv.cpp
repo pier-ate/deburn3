@@ -11,7 +11,9 @@
 CRaceObj g_race;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
 volatile int g_sink;
 C_vt_003AADFC g_vt_3AADFC;         // keeps the vtable (slot 0 = 0x21D60) alive
-C_vt_003AAE18 g_vt_3AAE18;         // keeps the vtable (slot 0 = 0x21D50) alive
+C_vt_003AAE18 g_vt_3AAE18;
+C_vt_003AADF8 g_vt_3AADF8;         // keeps the vtable (slot 0 = 0x21EB0) alive
+CSaveJob g_saveJob;         // keeps the vtable (slot 0 = 0x21D50) alive
 
 // 0x18250 StopRumble: mov edi,eax; ...; call 0x21b40; pop edi; ret
 void StopRumbleLike(CInput *in)
@@ -51,6 +53,16 @@ void CSaveJob::Init()
 #include "../../src/cg1/fs/statemachine.cpp"
 CStateMachine g_saveFlow;
 void CStateMachine::Update() {}
+// 0x1B45E0 stand-in: this and name on the stack, ret 8.
+BOOL CSaveDevice::FindSave(const char *name)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(name);
+    const void *volatile esc = name;
+    (void)esc;
+    g_fpS();
+    return m_state != 0;
+}
 // 0x1B4CF0 stand-in: this=ECX, mode=EAX (switch on it first), outSize on the stack, ret 4.
 int CSaveDevice::Poll(int mode, DWORD *outSize)
 {
@@ -77,7 +89,7 @@ void *volatile g_flowEscape[] = { &g_saveFlow, &g_saveDevice };
 
 const unsigned short *g_wname;
 char *CopySlotName(const char **name);
-void *volatile g_profEscape[] = { &g_slotDefaultName, &g_slotData, &g_job };
+void *volatile g_profEscape[] = { &g_slotDefaultName, &g_slotData, &g_job, &g_saveJob };
 
 extern "C" __declspec(dllexport) void HarnessEntry(CInput *in, int x)
 {
@@ -88,4 +100,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CInput *in, int x)
     g_job.StartSlot(x, g_wname, 1);
     g_job.Setup();
     g_vt_3AADFC.C_vt_003AADFC::OnMessage(x, 0, 0, 0);
+    g_vt_3AADF8.C_vt_003AADF8::OnMessage(x, 0, 0, 0);
 }

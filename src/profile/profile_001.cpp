@@ -9,6 +9,8 @@
 #include "assets/vehicledb.h"
 #include "core/conv.h"
 #include "frontend/flowscreens.h"
+#include "game/racers.h"
+#include "cg1/cgsid.h"
 
 // Profile globals (inside the profile block 0x44CB20).
 extern int  g_profileCar;               // 0x0044D12C car index (-1 = none)
@@ -785,6 +787,35 @@ bool IsGoalDone(const SProfileRecord *record, int goal)
     return done;
 }
 
+// FUNCTION: 0x0001d2c0 IsGoalMet
+// Whether goal `goal` is reached: the larger of the record's counter and the live race counter (by the goal's type) against its target.
+bool IsGoalMet(const CGoalSet *set, int goal)
+{
+    bool met = false;
+    unsigned v = 0;
+    const unsigned *c = g_raceStats.counts;
+    switch (g_goalTypes[goal]) {
+    case 0:  v = c[5] > set->values[5] ? c[5] : set->values[5];  break;
+    case 1:  v = c[0] > set->values[0] ? c[0] : set->values[0];  break;
+    case 2:  v = c[3] > set->values[3] ? c[3] : set->values[3];  break;
+    case 3:  v = c[1] > set->values[1] ? c[1] : set->values[1];  break;
+    case 4:  v = c[2] > set->values[2] ? c[2] : set->values[2];  break;
+    case 5:  v = c[4] > set->values[4] ? c[4] : set->values[4];  break;
+    case 6:  v = c[9] > set->values[9] ? c[9] : set->values[9];  break;
+    case 7:  v = c[10] > set->values[10] ? c[10] : set->values[10]; break;
+    case 8:  v = c[11] > set->values[11] ? c[11] : set->values[11]; break;
+    case 9:  v = c[12] > set->values[12] ? c[12] : set->values[12]; break;
+    case 10: v = c[6] > set->values[6] ? c[6] : set->values[6];  break;
+    case 11: v = c[13] > set->values[13] ? c[13] : set->values[13]; break;
+    case 12: v = c[14] > set->values[14] ? c[14] : set->values[14]; break;
+    case 13: v = c[7] > set->values[7] ? c[7] : set->values[7];  break;
+    case 14: v = *(const unsigned *)((const char *)set + 0x200) + *(const unsigned *)((const char *)&g_raceState.racerPool[0] + 0x1138) + g_44D14C; break;
+    }
+    if ((int)v >= (int)g_goalTargets[goal])
+        met = true;
+    return met;
+}
+
 // Index of a track variant (the inlined copy of FindTrackIndex, 0x158640).
 static inline int FindVariantIdx(CgsID id)
 {
@@ -1024,4 +1055,166 @@ void Profile_1DE50(SProfileRecord *record)
         if (record->goalDone[i])
             g_numGoalsDoneB++;
     }
+}
+
+// ---- p183_prof ----
+extern const int g_vehicleCategory[0x43];       // 0x0039FEA8 (frontend/online/screens_C_vt_003ABECC.h)
+
+// FUNCTION: 0x0001b820
+// Credit `amount` to a record's per-category / per-track counters, raise its goal counters to the live race stats and (flag) add it
+// to the clamped total at +0x200 (amount=EDI, record=ESI).
+void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag)
+{
+    char *r = (char *)record;
+    int c = FindCarIndex(car);
+    if (c != -1)
+    {
+        int cat = g_vehicleCategory[c];
+        ((int *)(r + 0x154))[cat] += amount;
+    }
+    int t = FindTrackIndex(track);
+    if (t != -1)
+        *(int *)(r + 0x170 + t * 4) += amount;
+    const unsigned *stats = g_raceStats.counts;
+    unsigned *goal = (unsigned *)(r + 0x344);
+    if (stats[0] > goal[0])
+        goal[0] = stats[0];
+    if (stats[1] > goal[1])
+        goal[1] = stats[1];
+    if (stats[2] > goal[2])
+        goal[2] = stats[2];
+    if (stats[3] > goal[3])
+        goal[3] = stats[3];
+    if (stats[4] > goal[4])
+        goal[4] = stats[4];
+    if (stats[5] > goal[5])
+        goal[5] = stats[5];
+    if (stats[6] > goal[6])
+        goal[6] = stats[6];
+    if (stats[7] > goal[7])
+        goal[7] = stats[7];
+    if (stats[8] > goal[8])
+        goal[8] = stats[8];
+    if (stats[9] > goal[9])
+        goal[9] = stats[9];
+    if (stats[10] > goal[10])
+        goal[10] = stats[10];
+    if (stats[11] > goal[11])
+        goal[11] = stats[11];
+    if (stats[12] > goal[12])
+        goal[12] = stats[12];
+    if (stats[13] > goal[13])
+        goal[13] = stats[13];
+    if (stats[14] > goal[14])
+        goal[14] = stats[14];
+    if (flag) {
+        int *total = (int *)(r + 0x200);
+        *total += amount;
+        int v = *total;
+        v = Max(v, 0);
+        v = Min(v, 1999999999);
+        *total = v;
+    }
+}
+
+extern const char g_eventSelectable[kNumEvents];    // 0x0039E2A8
+extern int g_trackOpenCount;                        // 0x0044D164
+
+static inline int EventMemberCount(CgsID cup)
+{
+    if (cup < kNumEventGroups)
+        return g_eventGroupSizes[(int)cup];
+    return 1;
+}
+
+static inline CgsID EventMemberOf(CgsID cup, int j)
+{
+    if (cup < kNumEventGroups)
+        return g_eventGroups[(int)cup][j];
+    return cup;
+}
+
+// FUNCTION: 0x0001c9d0 Profile_1C9D0 (NONMATCHING register allocation: the game keeps the event index i in EDX (xor edx,edx separate from the zero stores in EAX), the cup in ESI:EBX copied at the inner-loop head and the track search in ECX; here i takes EAX, the cup high half spills to [esp+0x1c] and the search index takes ESI (frame 0x20 vs 0x18); logic is the same; tried: memset vs int loop vs bool loop for the 9 zero stores, inline helpers for member count/member, nested vs continue, explicit break search loop)
+// Open the tracks of every unlocked, played event of the record (cups expand to their member events), then count the open tracks.
+void __stdcall Profile_1C9D0(SProfileRecord *record)
+{
+    const SSelectView *r = (const SSelectView *)record;
+    memset(g_trackOpen, 0, 9 * 4);
+    for (int i = 0; i < kNumEvents; i++) {
+        if (!g_eventUnlocked[i] || !g_eventSelectable[i] || r->eventLevel[i] <= 0)
+            continue;
+        CgsID cup = g_events[i];
+        int count = EventMemberCount(cup);
+        for (int j = 0; j < count; j++) {
+            CgsID event = EventMemberOf(cup, j);
+            char name[16];
+            CgsIDToString(event, name);
+            // "0A0000USC3V1" -> "US_C3_V1"
+            name[0] = name[6];
+            name[1] = name[7];
+            name[2] = '_';
+            name[3] = name[8];
+            name[4] = name[9];
+            name[5] = '_';
+            name[6] = name[10];
+            name[7] = name[11];
+            name[8] = 0;
+            int track = FindVariantIdx(CgsIDFromString(name));
+            if (track != -1)
+                g_trackOpen[track] = true;
+        }
+    }
+    g_trackOpen[4] = true;
+    g_trackOpenCount = 0;
+    for (int i = 0; i < kNumTrackVariants; i++) {
+        if (g_trackOpen[i])
+            g_trackOpenCount++;
+    }
+}
+
+// FUNCTION: 0x0001c1d0
+// Start a fresh profile: restore the live block from copy A, mark every event and vehicle level unset and zero the record's
+// goals, owned cars, per-track counters and bests, then snapshot the block into copy B (record=EDX).
+void Profile_1C1D0(SProfileRecord *record)
+{
+    SSelectView *r = (SSelectView *)record;
+    char *p = (char *)record;
+    memcpy(g_carUnlocked, g_profileCopyA, 0x9E * 4);
+    for (int i = 0; i < 0x49; i++)
+        r->eventLevel[i] = (char)0xFF;
+    r->eventIndex = (char)0xFF;
+    for (int i = 0; i < 100; i++)
+        r->vehicleLevel[i] = (char)0xFF;
+    r->vehicleIndex = (char)0xFF;
+    for (int i = 0; i < 10; i++)
+        p[0x447 + i] = 0;
+    for (int i = 0; i < 20; i++)
+        record->goalDone[i] = false;
+    for (int i = 0; i < 67; i++)
+        record->carOwned[i] = false;
+    memset(g_savedGoalMet, 0, 20);
+    for (int i = 0; i < 36; i++) {
+        *(int *)(p + 0x170 + i * 4) = 0;
+        *(float *)(p + 0x20C + i * 4) = 0.0f;
+        *(float *)(p + 0x2A0 + i * 4) = 0.0f;
+    }
+    for (int i = 0; i < 7; i++)
+        *(int *)(p + 0x154 + i * 4) = 0;
+    *(int *)(p + 0x200) = 0;
+    *(int *)(p + 0x344) = 0;
+    *(int *)(p + 0x348) = 0;
+    *(int *)(p + 0x34C) = 0;
+    *(int *)(p + 0x350) = 0;
+    *(int *)(p + 0x354) = 0;
+    *(int *)(p + 0x358) = 0;
+    *(int *)(p + 0x35C) = 0;
+    *(int *)(p + 0x360) = 0;
+    *(int *)(p + 0x364) = 0;
+    *(int *)(p + 0x368) = 0;
+    *(int *)(p + 0x36C) = 0;
+    *(int *)(p + 0x370) = 0;
+    *(int *)(p + 0x374) = 0;
+    *(int *)(p + 0x378) = 0;
+    *(int *)(p + 0x37C) = 0;
+    memcpy(g_profileCopyB, g_carUnlocked, 0x58 * 4 + 2);
 }

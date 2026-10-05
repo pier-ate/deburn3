@@ -66,3 +66,15 @@ int CSaveDevice::Poll(int mode, DWORD *outSize)
     m_state = r;
     return r;
 }
+// Externals of C_vt_003AADF8::OnMessage (0x21EB0): the slot save job and CSaveDevice::FindSave (this and name on the stack, ret 8).
+CSaveJob g_saveJob;
+void *volatile g_pdepEscJob[] = { &g_saveJob };
+BOOL CSaveDevice::FindSave(const char *name)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(name);
+    const void *volatile esc = name;
+    (void)esc;
+    g_pdepFp();
+    return m_state != 0;
+}

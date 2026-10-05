@@ -26,6 +26,7 @@ int FindEvent(CgsID id) { g_fp(); return (int)id; }
 void *volatile g_pinFindEvent = (void *)(int (*)(CgsID))&FindEvent;
 int FindVehicleIndex(CgsID id) { g_fp(); return (int)id + 1; }
 PIN_FUNC(FindVehicleIndex);
+extern int g_trackOpenCount;
 extern int g_numGoalsDone;
 extern CRaceState g_raceState;
 int Func_1E050();
@@ -33,7 +34,7 @@ bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x);
 extern char g_unlocked[];
 extern int g_profilePctA, g_profilePctB, g_numGoalsDoneB, g_goalExtraCount, g_44D14C;
 extern bool g_goalExtraCopy[10];
-void *volatile harness_escape[] = { &g_vehicleDb, &g_fe_463C08, g_goalDoneCopy, &g_numGoalsDone, &g_raceState, g_unlocked, &g_44D14C, &g_profilePctA, &g_profilePctB, &g_numGoalsDoneB, &g_goalExtraCount, g_goalExtraCopy };
+void *volatile harness_escape[] = { &g_vehicleDb, &g_fe_463C08, g_goalDoneCopy, &g_numGoalsDone, &g_raceState, g_unlocked, &g_44D14C, &g_profilePctA, &g_profilePctB, &g_numGoalsDoneB, &g_goalExtraCount, g_goalExtraCopy, &g_trackOpenCount };
 void AddClamped(SProfileRecord *record, int amount);
 void UpdateCupFlags();
 bool AllGoalsDoneFor(int key);
@@ -51,6 +52,8 @@ bool __stdcall IsTrackOpen(CgsID id);
 CgsID ProfileCar();
 void UpdateUnlockedCars(const SProfileRecord *record);
 void UpdateGoals(const SProfileRecord *record);
+void Profile_1C1D0(SProfileRecord *record);
+void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag);
 
 int  g_profileCar, g_profileTrackA, g_profileTrackB;
 bool g_trackOpen[64];
@@ -78,6 +81,16 @@ int FindTrackIndex(CgsID id)
     return -1;
 }
 PIN_FUNC(FindTrackIndex);
+extern const int g_vehicleCategory[0x43] = { 1, 2, 3 };
+int FindCarIndex(CgsID id)
+{
+    for (int i = 0; i < NUM_CARS; i++) {
+        if (g_carIds[i] == id)
+            return i;
+    }
+    return -1;
+}
+PIN_FUNC(FindCarIndex);
 // 0x1CBC0 (car=EAX, record=ECX)
 bool IsCarEarned(const SProfileRecord *record, int car)
 {
@@ -97,8 +110,6 @@ PIN_FUNC(Profile_1C340);
 void __stdcall Profile_1D4C0(SProfileRecord *r) { g_s5 = (int)r; g_fp(); }
 PIN_FUNC(Profile_1D4C0);
 void Profile_1DBB0(SProfileRecord *r) { g_fp(); g_s4 = r->carA; g_s5 = r->carB; }
-void __stdcall Profile_1C9D0(SProfileRecord *r) { g_s6 = (int)r; g_fp(); }
-PIN_FUNC(Profile_1C9D0);
 
 extern "C" __declspec(naked) void _CIpow()
 {
@@ -117,11 +128,15 @@ extern "C" __declspec(naked) void _CIpow()
     __asm ret
 }
 bool g_profileCopyA[0x9E * 4], g_profileCopyB[0x58 * 4 + 2];
+bool g_savedGoalMet[kNumGoals];
 int  g_profileResets;
 CRaceStats g_raceStats;
 bool g_cupDone[5];
 extern const int g_goalCarTable[20] = { 3 };
 char g_eventUnlocked[kNumEvents];
+extern const char g_eventSelectable[kNumEvents] = { 1 };
+int g_trackOpenCount;
+extern const int g_eventGroupSizes[kNumEventGroups] = { 3, 2 };
 extern const CgsID g_events[kNumEvents] = { 5 };
 static const CgsID g_grp0[] = { 9 };
 extern const CgsID *const g_eventGroups[kNumEventGroups] = { g_grp0 };
@@ -209,5 +224,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     g_raceStats.Record((const CRaceEvent *)g_goalSetRec, g_s5 != 0);
     g_sink = Func_1E2B0(g_goalSetRec, g_s4, g_s5);
     g_sink = Func_1E050();
+    Profile_1C1D0(g_goalSetRec);
+    g_sink = IsGoalMet((const CGoalSet *)g_goalSetRec, g_s4);
+    Profile_1B820(g_s4, g_goalSetRec, g_out, g_out, g_s5 != 0);
 }
 

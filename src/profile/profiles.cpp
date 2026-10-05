@@ -148,3 +148,64 @@ void CSaveJob::StartSlot(int slot, const unsigned short *name, int resetProfile)
     m_current.index = slot;
     Start(name, resetProfile, slot);
 }
+
+// FUNCTION: 0x00021eb0 ?OnMessage@C_vt_003AADF8@@UAEXHHHH@Z
+// Save-flow state that walks the profile slots looking for each one's file: ENTER sets the job up over the current unit,
+// UPDATE advances m_step (the poll's out-size reuses the message argument).
+void C_vt_003AADF8::OnMessage(int msg, int context, int a, int b)
+{
+    switch (msg) {
+    case STATEMSG_ENTER:
+        if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
+            g_saveDevice.Poll(1, 0);
+        g_saveJob.m_5C = &g_saveJob.m_current;
+        g_saveJob.m_60 = &g_saveJob.m_blocks[0];
+        g_saveJob.m_64 = g_saveDevice.m_current->m_maxSize;
+        m_step = 1;
+        break;
+    case STATEMSG_UPDATE:
+        switch (m_step) {
+        case 3:
+            g_saveJob.m_60 = (SSaveBlock *)g_saveJob.m_60 + 1;
+            if ((SSaveBlock *)g_saveJob.m_60 < (SSaveBlock *)g_saveJob.m_5C) {
+                m_step = 1;
+        case 1:
+        notFoundYet:
+                g_saveDevice.m_current->m_error = 0;
+                ((SSaveBlock *)g_saveJob.m_60)->m_10 = 0;
+                if (!g_saveDevice.FindSave(CopySlotName((const char **)g_saveJob.m_60))) {
+        notFound:
+                    ((SSaveBlock *)g_saveJob.m_60)->m_10 = 1;
+                    g_saveDevice.m_current->m_error = 0;
+                    m_step = 3;
+                    return;
+                }
+                m_step = 2;
+                return;
+            }
+            m_step = 4;
+            g_saveFlow.Notify(5, 0);
+            return;
+        case 2: {
+            int result = g_saveDevice.Poll(0, (DWORD *)&msg);
+            switch (result) {
+            case SAVESTATE_ERROR:
+                if (g_saveDevice.m_error == SAVEERR_NOT_FOUND)
+                    goto notFound;
+                g_saveFlow.Notify(6, 0);
+                m_step = 0;
+                return;
+            case SAVESTATE_IDLE:
+                if (msg != (int)((SSaveBlock *)g_saveJob.m_60)->size)
+                    ((SSaveBlock *)g_saveJob.m_60)->m_10 = 2;
+                m_step = 3;
+                return;
+            case SAVESTATE_FOUND:
+                return;
+            }
+            break;
+        }
+        }
+        break;
+    }
+}
