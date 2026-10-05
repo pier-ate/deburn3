@@ -100,7 +100,9 @@ typedef void (CModelSlot1::*PFN_18D790)();
 PIN_METHOD(CModelSlot1, Func_18D790, PFN_18D790);
 volatile int g_sinkUpd;
 void CB3AIDriver::Update() { g_sinkUpd = (int)this; g_fp(); }
-void C_vt_003B1204::Func_1712E0() { g_sink = (int)this; g_fp(); }
+static CVec4 *volatile g_fwdEsc;
+static float g_fwdRet;
+float CAIPlanner::DistanceToCarSegFwd() { g_sink = (int)this; CVec4 v; g_fwdEsc = &v; g_fp(); return g_fwdRet; }
 bool CAIDriver::IsCarFlag1550() { g_sink = (int)this; return g_sink != 0; }
 static float g_t1204;
 void CVehicle::Func_1204C0(float t) { g_sink = (int)this; g_t1204 = t; }

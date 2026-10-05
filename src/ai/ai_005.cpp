@@ -6,6 +6,10 @@
 #include "ai/aituning.h"
 #include "game/racers.h"
 #include "gamemodes/gamemode.h"         // g_racerSlots
+#include "ai/aiavoidance.h"
+#include "ai/airoad.h"
+#include "core/maths.h"
+#include "core/conv.h"
 
 extern int  g_ai3F7290;                 // 0x003F7290 (starts at -1)
 extern int  g_ai3F72D8;                 // 0x003F72D8 (starts at -1)
@@ -47,6 +51,149 @@ bool CAIPlanner::InitSteering()
         return true;
     }
     return false;
+}
+
+// The planner fields UpdateSteering reads that ai/aiplanner.h does not name yet.
+struct CAIPlannerSteerView
+{
+    char           pad000[0x1D4];
+    CAISegHolder  *m_1d4;               // +0x1D4 the lane
+    short          m_1d8;               // +0x1D8
+    char           pad1DA[0x75E - 0x1DA];
+    unsigned char  m_75e;               // +0x75E
+};
+
+// FUNCTION: 0x0016aac0 (NONMATCHING structure follows the disassembly but the harness build differs from the first instruction: this stand-in CalcRiskOfPosition (0x16FB50) takes this/lane/seg on the stack instead of ESI/EBX/EDI (seg is a word param; the real convention is the unsolved 0x16FB50 problem), so this/locals/call set-up all shift (this lands in EBX, frame 0x34 vs 0x24); tried: CONV_STACK_THIS on UpdateSteering only, one 8-attempt-free pass; next: fix the CalcRiskOfPosition stand-in convention, then compare the arms)
+// Updates the target, the avoidance map and the heading, then decides between steering at the target and
+// cruising: the risk at the car's road position (or, for a racer with +0x1B61 set, along its path direction;
+// else at the planner's own point +0x200) is compared with the tuned thresholds, less what the planner already
+// accounts for (+0x740..+0x74C, or the map's per-channel risk).
+void CAIPlanner::UpdateSteering(bool keep)
+{
+    CONV_STACK_THIS();
+    UpdateTarget();
+    CB3AIAvoidanceMap *map = (CB3AIAvoidanceMap *)&m_lanes;
+    m_lanes.Update();
+    if (m_798)
+        m_780 = m_1d0;
+    else
+        m_780 = MinF(m_1d0, m_738);
+    UpdateAheadOfPlayer();
+    UpdateAttack();
+    bool corner;
+    if (m_1fc == 0 && (m_1f8 == 1 || m_1f8 == 2))
+        corner = true;
+    else
+        corner = false;
+    if (keep) {
+        TargetSteering();
+        return;
+    }
+    CAIPlannerSteerView *view = (CAIPlannerSteerView *)this;
+    CAIAvoidRacer *racer = (CAIAvoidRacer *)m_racer;
+    float a, b, c;
+    float x, y;
+    {
+        CVec4 here = racer->m_car->m_matrix->row[3];
+        map->CalcRiskOfPosition(racer->m_lane, racer->m_seg, &here, &a, &b, &c);
+    }
+    if (corner) {
+        if (c > g_aiTuning.m_currentCornerRiskThreshold) {
+            m_steering = false;
+            m_788 = false;
+            m_steerDir = m_cruiseDir;
+            m_steerDist = m_cruiseDist;
+            return;
+        }
+    } else if (c > g_aiTuning.m_currentRiskThreshold) {
+        m_steering = false;
+        m_788 = false;
+        m_steerDir = m_cruiseDir;
+        m_steerDist = m_cruiseDist;
+        return;
+    }
+    if (*((char *)racer + 0x1B61)) {
+        CVec4Raw dir = ((CAIPathState *)((char *)racer + 0x1A10))->GetDirection();
+        map->CalcRiskOfPosition(view->m_1d4, view->m_1d8, (const CVec4 *)&dir, &a, &b, &c);
+        x = a * 0.5f;
+        y = b * 0.5f;
+    } else {
+        map->CalcRiskOfPosition(view->m_1d4, m_node210, &m_200, &a, &b, &c);
+        y = b;
+        x = a;
+    }
+    if (m_side == 1) {
+        x -= m_740;
+        if (corner) {
+            if (x > g_aiTuning.m_cornerRiskThreshold) {
+                CruiseSteering();
+                return;
+            }
+            y -= m_748;
+            if (y > g_aiTuning.m_totalCornerRiskThreshold) {
+                CruiseSteering();
+                return;
+            }
+        } else {
+            if (x > g_aiTuning.m_riskThreshold) {
+                CruiseSteering();
+                return;
+            }
+            y -= m_748;
+            if (y > g_aiTuning.m_totalRiskThreshold) {
+                CruiseSteering();
+                return;
+            }
+        }
+    } else if (m_side == 2) {
+        x -= m_744;
+        if (corner) {
+            if (x > g_aiTuning.m_cornerRiskThreshold) {
+                CruiseSteering();
+                return;
+            }
+            y -= m_74c;
+            if (y > g_aiTuning.m_totalCornerRiskThreshold) {
+                CruiseSteering();
+                return;
+            }
+        } else {
+            if (x > g_aiTuning.m_riskThreshold) {
+                CruiseSteering();
+                return;
+            }
+            y -= m_74c;
+            if (y > g_aiTuning.m_totalRiskThreshold) {
+                CruiseSteering();
+                return;
+            }
+        }
+    } else {
+        map->GetChannelRisk(view->m_75e, &a, &b, &c);
+        x -= a;
+        if (corner) {
+            if (x > g_aiTuning.m_cornerRiskThreshold) {
+                CruiseSteering();
+                return;
+            }
+            y -= b;
+            if (y > g_aiTuning.m_totalCornerRiskThreshold) {
+                CruiseSteering();
+                return;
+            }
+        } else {
+            if (x > g_aiTuning.m_riskThreshold) {
+                CruiseSteering();
+                return;
+            }
+            y -= b;
+            if (y > g_aiTuning.m_totalRiskThreshold) {
+                CruiseSteering();
+                return;
+            }
+        }
+    }
+    TargetSteering();
 }
 
 // FUNCTION: 0x0016adf0

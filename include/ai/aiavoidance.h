@@ -74,6 +74,8 @@ extern float g_aiRiskScale;
 extern unsigned char g_aiNearCarIds[][25];      // 0x006499F8
 extern unsigned char g_aiNearCarCount[];        // 0x00649B36
 
+struct CRoadSeg;
+
 struct __declspec(align(16)) CB3AIAvoidanceMap
 {
     CVec4          m_00;                // +0x00
@@ -106,6 +108,7 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     void CheckNoGoZones();                              // 0x16F6C0 (this on the stack, ret 4)
     void CheckCrashingTraffic();                        // 0x16EC70 (this=EDI)
     void AddBox(const CMatrix *m, const CVec4 &v, bool a, int b, int kind, const CVec4 *box);   // 0x16E5E0 (this=ESI, ret 0x18)
+    void AddSpan(CRoadSeg *seg, unsigned short node, signed char risk, float cover, float c);   // 0x16F400 (this=EBX, seg=EAX, node=EDX, ret 0xC; p296)
     void __fastcall GetChannelRisk(int channel, float *a, float *b, float *c);    // 0x16FCD0 (this=ECX, channel=EDX, ret 0xC)
 };
 

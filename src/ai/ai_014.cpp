@@ -6,6 +6,8 @@
 #include "audio/sound3d.h"
 #include "vehicle/vehiclemodel.h"
 #include "core/maths.h"
+#include "ai/airoad.h"
+#include "world/worldenv.h"
 
 extern int g_ai3F72C4;                  // 0x003F72C4 (starts at -1)
 extern int g_ai3F72C8;                  // 0x003F72C8
@@ -175,6 +177,43 @@ void CB3AIAvoidanceMap::CalculateCarCoverage()
     m_442 = (unsigned char)r;
     unsigned char c = (unsigned char)s;
     m_440 = (unsigned char)((c + 1) * 2);
+}
+
+// FUNCTION: 0x0016f400
+// Marks the channels the car's path covers between two road points: the two edges of the strip from the road
+// point `node` to the next are interpolated by how far along the racer is (+0x18CC), each turned into a signed
+// channel by its distance across the map; every channel from one edge to the other whose stored risk is below
+// `cover` gets `cover` (risk byte, in 1/8 steps) and `risk`, and whose stored value (+0x240) is above `c` gets `c`.
+void CB3AIAvoidanceMap::AddSpan(CRoadSeg *seg, unsigned short node, signed char risk, float cover, float c)
+{
+    const CAILaneLink *pts = (const CAILaneLink *)seg->m_track->m_points;
+    unsigned a0 = pts[node].m_a, b0 = pts[node].m_b, a1 = pts[node + 1].m_a, b1 = pts[node + 1].m_b;
+    float t = MaxF(MinF(*(float *)((char *)m_racer + 0x18CC), 1.0f), 0.0f);
+    const CVec4 *T = (const CVec4 *)g_pickupState[4];
+    CVec4 q0 = Lerp(T[a0], T[a1], t);
+    float d0 = Vec4Sub(q0, m_10).Dot(m_30) - m_44c;
+    T = (const CVec4 *)g_pickupState[4];
+    CVec4 q1 = Lerp(T[b0], T[b1], t);
+    float d1 = Vec4Sub(q1, m_10).Dot(m_30) - m_44c;
+    int hi = (int)(g_aiRiskScale * d0) + 0x80;
+    int lo = (int)(d1 * g_aiRiskScale) + 0x80;
+    if (hi < 0 || lo >= 0x100)
+        return;
+    if (lo < 0)
+        lo = 0;
+    if (hi >= 0x100)
+        hi = 0xFF;
+    for (; lo <= hi; lo++) {
+        if (m_b[lo] * (8.0f / 255.0f) > cover) {
+            float bytes = cover * 255.0f;
+            m_b[lo] = (unsigned char)(bytes * 0.125f);
+            m_a[lo] = risk;
+        }
+        if (m_c[lo] * (500.0f / 32767.0f) > c) {
+            float scaled = ClampF(c, -500.0f, 500.0f) * 32767.0f;
+            m_c[lo] = (short)(scaled * 0.002f);
+        }
+    }
 }
 
 #pragma inline_depth(0)

@@ -250,6 +250,66 @@ done:
     v->m_2458 = (unsigned short)v->m_18d0;
 }
 
+// The driver fields 0x1712E0 touches (the road position, the lane fraction and the progress counters).
+struct CAIDriverFollowView
+{
+    char           pad00[0x44];
+    float          m_44;                // +0x44 height of the car
+    char           pad48[0x18C4 - 0x48];
+    CRoadSeg      *m_seg;               // +0x18C4
+    unsigned short m_node;              // +0x18C8
+    char           pad18CA[6];
+    unsigned short m_18d0;              // +0x18D0
+    char           pad18D2[0x1BD8 - 0x18D2];
+    short          m_1bd8;              // +0x1BD8 (-1 = none)
+    char           pad1BDA[6];
+    float          m_1be0;              // +0x1BE0
+    char           pad1BE4[0x2440 - 0x1BE4];
+    char          *m_car;               // +0x2440
+    char           pad2444[0x244C - 0x2444];
+    float          m_244c;              // +0x244C
+    char           pad2450[0x245A - 0x2450];
+    unsigned short m_245a;              // +0x245A
+    char           pad245C[4];
+    int            m_2460;              // +0x2460
+};
+
+// FUNCTION: 0x001712e0 (NONMATCHING the road node/segment arrive in ECX/AX (ours EAX/CX), the four point indices load in the order c,b,a,d with d zero-extended last, and the four height reads are loaded into XMM registers (t1 in XMM3) where ours folds them into subss/addss memory operands with lea'd bases; everything else matches; tried: named float locals, Lerp a+(b-a)*t form, pair pointers p0/p1, ac*t+bd*(1-t); permuter candidate)
+// Checks how far the car has sunk below the road point it is following (the height of the point at the planner's
+// distance and the lane fraction minus the car's height, relative to the car's own offset +0x870): above the
+// threshold the progress is remembered (+0x245A), far below it for long enough the driver is put back (0x1714F0).
+void C_vt_003B1204::Func_1712E0()
+{
+    CAIDriverFollowView *v = (CAIDriverFollowView *)this;
+    if (v->m_seg && v->m_node != 0xFFFF && v->m_1bd8 != -1) {
+        const CAILaneLink *pts = (const CAILaneLink *)v->m_seg->m_track->m_points;
+        unsigned short n = v->m_node;
+        unsigned a = pts[n].m_a, b = pts[n].m_b, c = pts[n + 1].m_a, d = pts[n + 1].m_b;
+        float t1 = ClampF(v->m_1be0, 0.0f, 1.0f);
+        float t2 = ClampF(m_planner.DistanceToCarSegFwd(), 0.0f, 1.0f);
+        const CVec4 *T = (const CVec4 *)g_pickupState[4];
+        float bd = (T[d].y - T[b].y) * t1 + T[b].y;
+        float ac = (T[c].y - T[a].y) * t1 + T[a].y;
+        float y = (ac - bd) * t2 + bd;
+        v->m_244c = v->m_44 - y;
+        float diff = v->m_244c - *(float *)(v->m_car + 0x870);
+        if (diff > -1.0f) {
+            v->m_245a = v->m_18d0;
+            v->m_2460 = 0;
+        } else if (-5.0f > diff) {
+            if (++v->m_2460 > 60) {
+                Func_1714F0(v->m_245a - 8, 0, (CRacer *)this);
+                v->m_2460 = 0;
+            }
+        } else
+            v->m_2460 = 0;
+        return;
+    }
+    v->m_244c = 0.0f;
+    v->m_245a = v->m_18d0;
+    v->m_2460 = 0;
+}
+
 // FUNCTION: 0x001714c0
 // Caller 0x1708E4 (Slot1) calls this before 0x1711B0.
 void C_vt_003B1204::Update1714C0()

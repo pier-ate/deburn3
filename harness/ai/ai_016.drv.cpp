@@ -465,3 +465,21 @@ extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry72(CRoadSeg *seg, unsigne
 {
     return KeyLookupSeg(0, seg, idx, ctx);
 }
+
+// 0x171b92: this=ESI (CB3AIDriver::Update calls CheckForDrift then CalculateDesiredSpeed).
+extern "C" __declspec(dllexport) void HarnessEntryDrift(CB3AIDriver *d)
+{
+    d->CheckForDrift();
+}
+
+// 0x17652c: four stack args, caller-pop.
+extern "C" __declspec(dllexport) void HarnessEntryClosest(CRoadSeg **a, unsigned short *b, unsigned char *c, const CVec4 *p)
+{
+    FindClosestDriveableAILaneSegment(a, b, c, p);
+}
+
+// 0x177ea3: four stack args (ret 0x10); bool in AL.
+extern "C" __declspec(dllexport) bool HarnessEntryLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short node, unsigned short count)
+{
+    return RoadLinkReaches(seg, target, node, count);
+}

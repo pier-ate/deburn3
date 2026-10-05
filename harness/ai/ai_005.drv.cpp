@@ -5,7 +5,10 @@
 #include "ai/aituning.h"
 #include "game/racers.h"
 #include "gamemodes/gamemode.h"
+#include "ai/aiavoidance.h"
+#include "ai/airoad.h"
 #include "common/conv.h"
+#include "common/pin.h"
 #include "score/lapdistance.standins.h"
 
 static void (*volatile g_fp)();
@@ -42,6 +45,45 @@ float CAIPlannerPath::Direction(CVec4 *out)
     return (float)g_s;
 }
 
+CAITuning g_aiTuning;                                   // 0x0047A140
+// 0x175B10: this on the stack, ret 4 (clobbers everything).
+void CAIPlanner::UpdateTarget() { CONV_STACK_THIS(); g_fp(); m_1f3 = 1; g_fp(); }
+// 0x16C450: this=EAX.
+void CAILanePicker::Update() { g_s = (int)this; g_fp(); }
+// 0x16FB50: this=ESI, lane=EBX, seg=EDI, pos/a/b/c on the stack, ret 0x10.
+int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg, const CVec4 *pos, float *a, float *b, float *c)
+{
+    CONV_STACK(pos); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
+    g_fp();
+    g_s = (int)this;
+    g_s = (int)lane;
+    g_s = seg;
+    *a = (float)(int)pos;
+    *b = (float)g_s;
+    g_fp();
+    *c = (float)((int)this + (int)lane + seg);
+    return g_s;
+}
+// 0x16FCD0: this=ECX, channel=EDX (kept), three stack args, ret 0xC.
+void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *b, float *c)
+{
+    CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
+    *a = (float)m_a[channel];
+    *b = (float)m_b[channel];
+    *c = (float)m_c[channel];
+}
+typedef void (__fastcall CB3AIAvoidanceMap::*PFN_GetChannelRisk)(int, float *, float *, float *);
+PIN_METHOD(CB3AIAvoidanceMap, GetChannelRisk, PFN_GetChannelRisk);
+// 0x178AA0: this=ECX, hidden result slot in EAX.
+CVec4Raw CAIPathState::GetDirection()
+{
+    CVec4Raw r;
+    g_s = (int)this;
+    g_fp();
+    r.x = (float)g_s; r.y = m_10.y; r.z = m_70.z; r.w = 0.0f;
+    return r;
+}
+
 struct CAIDriverX { char pad[0x1A00]; CAIPlanner planner; };
 
 extern "C" __declspec(dllexport) void HarnessEntry(CAIDriverX *d, int k)
@@ -53,4 +95,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CAIDriverX *d, int k)
     if (k == 2) d->planner.TargetSteering();
     if (k == 3) d->planner.UpdateAheadOfPlayer();
     if (k == 4) d->planner.UpdateAttack();
+    if (k == 5) d->planner.UpdateSteering(false);       // 0x171A26: push 0; push esi
 }

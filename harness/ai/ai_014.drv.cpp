@@ -23,19 +23,8 @@ CTrafficFrame   g_trafficFrames[64];    // 0x00642C10
 unsigned char   g_aiNearCarIds[6][25];  // 0x006499F8
 unsigned char   g_aiNearCarCount[8];    // 0x00649B36
 // g_aiRiskScale: defined in src/ai/ai_014.cpp (tools/datadefs.py)
+int g_pickupState[10];                  // 0x0073A164
 int g_ai3F72C4 = -1, g_ai3F72C8 = -1, g_ai3F72CC = -1, g_ai3F72D0 = -1, g_ai3F72D4 = -1;
-
-extern "C" __declspec(naked) void _ftol2()
-{
-    __asm
-    {
-        fistp   qword ptr [esp - 8]
-        mov     eax, [esp - 8]
-        mov     edx, [esp - 4]
-        xor     ecx, ecx
-        ret
-    }
-}
 
 // 0x16C4B0: this=ESI.
 void CB3AIAvoidance::GenerateTarget()
@@ -161,4 +150,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3AIAvoidance *av, C_vt_003B
         return;
     av->Update();                                   // 0x16AADD: eax = avoidance
     g_sink = av->CalcRiskOfPosition(lane, seg, pos, a, b, c);   // 0x16ABC4
+    av->AddSpan((CRoadSeg *)lane, seg, (signed char)k, *a, *b);    // 0x16F795 (this=EBX, seg=EAX, node=EDX)
 }

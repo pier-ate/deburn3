@@ -120,6 +120,7 @@ struct __declspec(align(16)) CAIPlanner
     bool Start175A10();                 // 0x175A10 (ai_016, not decompiled; this=ESI)
     bool InitSteering();                // 0x16AA50 (ai_005; this=EAX)
     void UpdateSteering(bool keep);     // 0x16AAC0 (ai_005; this on the stack, ret 8)
+    void UpdateTarget();                // 0x175B10 (ai_016, not decompiled; this on the stack, ret 4; p296)
     void CruiseSteering();              // 0x16ADF0 (ai_005; this=EAX)
     void TargetSteering();              // 0x16AE20 (ai_005; this=ESI)
     void UpdateAheadOfPlayer();         // 0x16AEA0 (ai_005; this=EDI)
