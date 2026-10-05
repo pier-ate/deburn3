@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p190_fe, p191_fe** (Sonnet), **esc25** (Opus: five callee bodies disabled with `#if 0` because the real body regresses a caller that matches only against a stand-in), and a full progress + ltcgfull run.
+- **Batches p194_fe, p195_fe, p196_veh** (Sonnet) and **esc26** (Opus: which XMM a float parameter arrives in, and XMM numbering; 8 targets).
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -168,6 +168,9 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batches p190–p193:** p190_fe 1/4 (0x6E220; the full run's 3 DRIFTs in C_vt_003AC0F8 were p190's new functions, not regressions), p191_fe 0/5, p192_fe 3/5 (0xBD730, 0x610D0, 0xB0D20), p193_veh 1/4 (0x116CB0). p192's new globals g_fe_56FFD8/CC broke C_vt_003AC03C's link (it compiles C_vt_003AB4E0.cpp in); defined in its driver, 3/4.
+- **esc25 (Opus, 116 calls): disabled callees, 0 new matches.** 0xEDAF0 is enabled with caller 0xEDA80 still matching (a copy local swapped the register params; with tied pointer params the last-declared gets the register: R3c). Hermite's convention is solved (a member of the previous key) but its body stays disabled, as do 0x12C3F0, 0x14FC80 and 0x14FE60.
+- **integrate.py:** the includer re-check runs 6 TUs in parallel, each with a private progress JSON (88 TUs in 5 minutes, was over 10 for 30). Process note: an escalation's whole-tree progress.py run raced integrate for build folders (3 false ERRORs); escalation prompts now say TU filters only.
 - **Full run, 2026-10-05 late evening: 2,198 / 4,358 (50.4%, past half), ltcgfull 1,739 / 3,053.** 0 ERRORs; 3 DRIFTs in C_vt_003AC0F8, which in-flight batch p190_fe was editing at the time.
 - **Batches p185–p189:** p185_world 0/5 (near-misses), p186_fe 3/5 (0x7EB60, 0x7EA20, 0x7F040; screens_019 13/13), p187_veh 1/3 (0x10DAC0), p188_aud 0/5, p189_phys 0/3. Fresh yields outside frontend are down to 0–1 per batch. Five callee bodies (0x14FC80, 0x14FE60, 0x163630, 0xEDAF0, 0x12C3F0) now sit in `#if 0` because the real body regresses a caller that matches only against a stand-in; that is a final-link problem, so esc25 takes them.
 - **Batches p181–p184:** p181_fe 1/3 (0x6A970), p182_cam 0/5, p183_prof 4/5 (0x1C1D0, 0x21EB0, 0x1D2C0, 0x1B820; profile_001 33/41), p184_r3b 1/8 (0xA3420; R3b fits the ai_016 shape, but most listed candidates elsewhere had other causes).
