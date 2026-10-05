@@ -115,6 +115,10 @@ PIN_FUNC(LobbyStateCallback);
 PIN_FUNC(DirtyMemFree);
 PIN_FUNC(DirtyMemAlloc);
 PIN_FUNC(LobbyPlayCallback);
+static volatile int g_traceSink;
+__declspec(noinline) void LobbyEventTrace(LobbyApiRefT *lobby, const SLobbyEvent *ev) { g_traceSink = (int)lobby; }   // 0x20CD0 (empty in the game)
+PIN_FUNC(LobbyEventTrace);
+PIN_FUNC(LobbyMsgCallback);
 PIN_FUNC(LobbyCountCallback);
 PIN_FUNC(LobbyRoomCallback);
 PIN_FUNC(LobbyJoinCallback);

@@ -384,6 +384,8 @@ int  LobbyTranslateError(int code);     // 0x1BCA20 (code=ECX): lobby error code
 void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBF20
 void LobbyOnlineInfoCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBD90 (p156_cg1: reply of the follow-up gget)
 void LobbyPlayCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1B9210
+void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user);      // 0x1B9230 (p238_cg1: queues 'T' number lists / hands text to the buddy callback)
+void LobbyEventTrace(LobbyApiRefT *lobby, const SLobbyEvent *ev);       // 0x020CD0 (the ICF-folded empty function, called with two arguments here)
 void LobbyRoomCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BA4B0 (r1_cg1: reply with 'ROOM')
 void LobbyJoinCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BAD10 (r1_cg1: reply with 'NAME')
 // 0x1B8EF0 (out=EBX, str=EAX; r1_cg1): "a,b,c,..." -> nine integers.

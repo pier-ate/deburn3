@@ -222,6 +222,7 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     case 22: g_sink = (int)FeTextCharPos(node, out, style); break;
     case 23: g_sink = (int)FeTextCharSize(node, out, style); break;
     case 10: g_sink = (int)MeasureFontAdvance(g_font, text); break;
+    case 41: DrawFeIconAnchored((const CFeImageBox *)data, (const CFeIconXform *)col, out, v2); break;
     case 28: DrawFeIcon(out, v2, g_sink, (int)col, (CFeIconRow *)data); ALIGN_TAKE(g_alignTaken = (void *)&DrawFeIcon); break;
     }
 }

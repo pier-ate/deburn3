@@ -862,17 +862,6 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 }
 
 // ---- 0x001C4320 icon draw --------------------------------------------------------------------------
-// The icon's transform block (the `b` argument of the draw callbacks; only the fields used here).
-struct CFeIconXform
-{
-    char  m_00[0x20];
-    CVec2 offset;                       // +0x20
-    CVec2 scale;                        // +0x28
-    CVec4 tint;                         // +0x30
-};
-
-struct SFeIconRect { CVec2 pos; CVec2 size; CVec4 colour; };    // the transformed rectangle handed to the sprite's draw callback
-
 // FUNCTION: 0x001c4320 (NONMATCHING frame (0xa8), locals and instruction sequence match; the CVec2 temporaries of the pos/size transform sit at different [esp+x] slots (game: product temps at +0x10, copies at +0x18; ours one slot lower) and the pos offset add takes its operands the other way round in the y component; tried: named off/scaled locals, copy-out first vs direct, operator forms vs per-component, local declaration orders, SFeIconRect vs CFeSprite out)
 // Draws one icon: the image sprite is placed at pos + size * pivot, then drawn transformed by
 // b (scaled, offset, tinted and clamped to white) through its own draw callback.
@@ -896,6 +885,37 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
     CVec2 scaled = out.pos * xf->scale;
     out.pos = scaled + xf->offset;
     out.size = out.size * xf->scale;
+    CVec4 tint = out.colour * xf->tint;
+    out.colour = Vec4Min(tint, white);
+    ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.m_20);
+}
+
+// FUNCTION: 0x001c4510 (NONMATCHING ~16 instrs: x product and size*pivot operand order (game size-first/pivot-first, ours the reverse), temp store/load order of the second pos component, spr.size/colour loads scheduled after the pos temp, offset+scaled add order; frame, regs (EAX/ECX + 2 stack) and sprite/xform layout match; tried: operand order of the two products, off local, store order of pos/size/colour, offset+scaled, scale*size)
+// Draws an image box placed at pos + size * pivot (minus box size * pivot), transformed by xf like
+// DrawFeIcon; the sprite fields are inlined here (icon = EAX, xf = ECX, pos and anchor on the stack).
+void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const CVec2 *pos, const CVec2 *size)
+{
+    CONV_STACK(pos);
+    CONV_STACK(size);
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    CFeSprite spr;
+    CVec2 at = *pos + *size * icon->pivot;
+    CVec2 off = icon->pivot * icon->size;
+    spr.pos = at - off;
+    spr.size = icon->size;
+    spr.colour = icon->colour;
+    spr.draw = Draw2DSprite;
+    SFeIconRect out;
+    out.pos = spr.pos;
+    out.size = spr.size;
+    out.colour = spr.colour;
+    CVec2 scaled = out.pos * xf->scale;
+    out.pos = xf->offset + scaled;
+    out.size = xf->scale * out.size;
     CVec4 tint = out.colour * xf->tint;
     out.colour = Vec4Min(tint, white);
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.m_20);

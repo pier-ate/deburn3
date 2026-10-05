@@ -50,6 +50,26 @@ struct CFeIconData
     CVec2     uv1;                      // +0x28
     CTexture *texture;                  // +0x30
 };
+// The icon's transform block (the `b` argument of the draw callbacks; only the fields used here).
+struct CFeIconXform
+{
+    char  m_00[0x20];
+    CVec2 offset;                       // +0x20
+    CVec2 scale;                        // +0x28
+    CVec4 tint;                         // +0x30
+};
+
+struct SFeIconRect { CVec2 pos; CVec2 size; CVec4 colour; };    // the transformed rectangle handed to the sprite's draw callback
+
+// Image box of the text-or-plain draw (0xCF510 passes its +0x50 view); only the fields used by 0x1C4510.
+struct CFeImageBox
+{
+    CVec4 colour;                       // +0x00
+    CVec2 pivot;                        // +0x10
+    CVec2 size;                         // +0x18
+};
+// 0x001C4510 (icon=EAX, xf=ECX, pos and anchor on the stack): see render2d_005.cpp.
+void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const CVec2 *pos, const CVec2 *size);
 // 0x001C4A00: cell text draw callback; out gets the size the icon sprite ended up with.
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data);
 

@@ -96,6 +96,58 @@ void LobbyPlayCallback(LobbyApiRefT *lobby, int event, void *user)
         LobbyApiSetPlayInfo(g_lobbyPlayInfo, ev->m_record);
 }
 
+// FUNCTION: 0x001b9230
+// Chat/presence message callback: 'N' and 'T' of the reply record; either queues a comma separated list of
+// numbers into g_lobbyMsgs (flag 0x8000000, at most 8 queued) or hands the text to the buddy callback.
+void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user)
+{
+    const SLobbyEvent *ev = (const SLobbyEvent *)event;
+    CLobbyClient *client = (CLobbyClient *)user;
+    LobbyEventTrace(lobby, ev);
+    char name[0x40];
+    char tmp[0x201];
+    char text[0x201];
+    TagFieldGetString(TagFieldFind(ev->m_record, "N"), name, 0x40, g_lobbyRequestData);
+    TagFieldGetString(TagFieldFind(ev->m_record, "T"), text, 0x201, g_lobbyRequestData);
+    unsigned int flags = ev->m_error;
+    if ((flags & 0x8000000) && !(flags & 0x200000) && g_lobbyMsgCount < 8) {
+        strcpy(tmp, text);
+        strtok(tmp, ",");
+        int n = atol(tmp);
+        const char *rest = text + strlen(tmp) + 1;
+        char *out = g_lobbyMsgs[g_lobbyMsgCount + 1];
+        for (int i = 0; i < n; i++) {
+            strcpy(tmp, rest);
+            strtok(tmp, ",");
+            *out++ = (char)atol(tmp);
+            rest += strlen(tmp) + 1;
+        }
+        g_lobbyMsgCount++;
+        return;
+    }
+    typedef void (*BuddyMsgT)(const char *name, const char *record, int arg);
+    if (flags & 0x20000000) {
+        LB_4CE(client) = true;
+        return;
+    }
+    if (flags & 0x40000000) {
+        if ((client->m_connected && (flags & 0x80)) || (!client->m_connected && !(flags & 0x80))) {
+            TagFieldGetString(TagFieldFind(ev->m_record, "T"), g_lobbyRecord, 0x400, g_lobbyRequestData);
+            BuddyMsgT cb = (BuddyMsgT)client->m_buddyCb[0];
+            if (cb)
+                cb(name, g_lobbyRecord, client->m_buddyCb[1]);
+        }
+        return;
+    }
+    if (flags & 0x8000000)
+        return;
+    if ((client->m_connected && (flags & 0x80)) || (!client->m_connected && !(flags & 0x80))) {
+        BuddyMsgT cb = (BuddyMsgT)client->m_buddyCb[0];
+        if (cb)
+            cb(name, g_lobbyRecord, client->m_buddyCb[1]);
+    }
+}
+
 // FUNCTION: 0x001b9740
 // Slot 5: closes the lobby connection and everything hanging off it.
 void CLobbyClient::Vfn05()

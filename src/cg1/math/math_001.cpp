@@ -356,6 +356,65 @@ CVec4 TriangleNormal(const CVec4 *a, const CVec4 *b, const CVec4 *c)
 }
 #pragma inline_depth()
 
+// FUNCTION: 0x001b1d40
+// Walks the index records of a float-vertex mesh; a record of three indices is one triangle, a fourth
+// index below 0xFF makes it a quad (second triangle p1 p2 p3). Calls cb for every triangle that touches the box.
+int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *user)
+{
+    int hit = 0;
+    const CAabb *bx = box;
+    const unsigned char *p = mesh->m_indices;
+    const float *verts = mesh->m_verts;
+    unsigned int stride = mesh->m_stride;
+    const unsigned char *end = p + mesh->m_count * stride;
+    for (; p < end; p += stride) {
+        SMeshHit h;
+        CVec4 a, b, c;
+        a.x = verts[p[2] * 3];
+        a.y = verts[p[2] * 3 + 1];
+        a.z = verts[p[2] * 3 + 2];
+        b.x = verts[p[1] * 3];
+        b.y = verts[p[1] * 3 + 1];
+        b.z = verts[p[1] * 3 + 2];
+        c.x = verts[p[0] * 3];
+        c.y = verts[p[0] * 3 + 1];
+        c.z = verts[p[0] * 3 + 2];
+        CVec4 normal;
+        if (TriangleBoxTest(&b, &a, bx, &c, &normal)) {
+            h.indices = p;
+            h.verts = verts;
+            h.triIndex = 0;
+            h.normal = normal;
+            if (!cb(&h, user))
+                return 0;
+            hit = 1;
+        }
+        if (p[3] < 0xFF) {
+            CVec4 d;
+            d.x = verts[p[3] * 3];
+            d.y = verts[p[3] * 3 + 1];
+            d.z = verts[p[3] * 3 + 2];
+            CVec4 b2, c2;
+            b2.x = verts[p[1] * 3];
+            b2.y = verts[p[1] * 3 + 1];
+            b2.z = verts[p[1] * 3 + 2];
+            c2.x = verts[p[2] * 3];
+            c2.y = verts[p[2] * 3 + 1];
+            c2.z = verts[p[2] * 3 + 2];
+            if (TriangleBoxTest(&b2, &d, bx, &c2, &normal)) {
+                h.indices = p;
+                h.verts = verts;
+                h.triIndex = 1;
+                h.normal = normal;
+                if (!cb(&h, user))
+                    return 0;
+                hit = 1;
+            }
+        }
+    }
+    return hit;
+}
+
 #if defined(_M_IX86)
 // FUNCTION: 0x001b23f0
 // Frustum (four plane rows at +0x20..+0x50, and a 4x4 at +0x00 used to re-derive the planes for a
@@ -539,6 +598,49 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
     return true;
 }
 #pragma inline_depth()
+
+// FUNCTION: 0x001b26f0 (NONMATCHING frame 0xf4 vs 0xe4: the Lerp temporary and the spill slots are laid out differently (game: point temp at [esp+0x20] below the hit struct, `hit` result shares [esp+0x10] with Lerp's end pointer, seg re-read from [ebp+8] at each use, ours spills seg and keeps the temp above the struct); the hit struct overlay (a/b/c/t/u/v inside the callback block), DequantVertex/IST calls and normal maths match in shape; tried: separate a/b/c locals, struct-overlaid vertices, point hoisted out of the loop, pointer-cast Lerp args, volatile seg)
+// Casts the segment against every triangle of a quantised mesh (a quad's second triangle is p2 p1 p3,
+// reusing the vertices of the first); calls cb for every hit with the hit point and the unit normal.
+int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit cb, void *user)
+{
+    const unsigned char *p = mesh->m_indices;
+    unsigned int stride = mesh->m_dimA;
+    const unsigned char *end = p + mesh->m_dimB * stride;
+    int hit = 0;
+    int second = 0;
+    CVec4 point;
+    SMeshHit h;
+    while (p < end) {
+        if (!second) {
+            h.a = DequantVertex(p[0], mesh);
+            h.b = DequantVertex(p[1], mesh);
+            h.c = DequantVertex(p[2], mesh);
+        } else {
+            h.a = h.c;
+            h.c = DequantVertex(p[3], mesh);
+        }
+        if (IntersectSegmentTriangle(&seg->from, &h.a, &h.b, &h.c, &h.t, &h.u, &h.v)) {
+            point = Lerp(seg->from, seg->to, h.t);
+            CVec4 normal = Vec4Cross(Vec4Sub(h.b, h.a), Vec4Sub(h.c, h.a));
+            normal.Normalise();
+            h.point = point;
+            h.normal = normal;
+            h.indices = p;
+            h.triIndex = 0;
+            if (!cb(&h, user))
+                return 0;
+            hit = 1;
+        }
+        if (p[3] < 0xFF && !second) {
+            second = 1;
+        } else {
+            p += stride;
+            second = 0;
+        }
+    }
+    return hit;
+}
 
 // Clips the polygon src (n corners) against the plane (xyz normal, w offset); keeps dot(p) <= w.
 // One polygon edge prev -> cur: the crossing point (if the edge crosses the plane), then cur if it is inside.

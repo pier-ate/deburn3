@@ -4319,3 +4319,7 @@ address,name,kind,convention,confidence,source,notes
 0x001481A0,CAmbientSlot::UpdateParamsC,func,member_esi_stack_ret4,medium,p237_aud,doppler pitch of voice at +0xC8
 0x00153E34,jt_Func_153BE0_bytes,data,-,medium,p237_aud,byte index table of the 0x153BE0 switch (jump table 0x153E14)
 0x00154A3C,jt_Func_154800,data,-,high,p237_aud,12-entry switch table of CMusicPlayerImpl::Func_154800
+0x001B1D40,WalkMeshBox,func,custom(mesh=EAX;box=ECX;cb,user stack),guess,p238_cg1,MATCH; float mesh triangles touching a box -> callback
+0x001B26F0,CastSegmentMesh,func,cdecl,guess,p238_cg1,NONMATCHING; segment vs quantised mesh -> callback
+0x001B9230,LobbyMsgCallback,func,cdecl,guess,p238_cg1,MATCH; lobby chat/presence callback
+0x001C4510,DrawFeIconAnchored,func,custom(box=EAX;xf=ECX;pos,size stack),guess,p238_cg1,NONMATCHING; image box drawn through its transform

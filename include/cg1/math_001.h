@@ -4,6 +4,7 @@
 
 #include "core/vec4.h"
 #include "cg1/frustum.h"
+#include "score/scoregate.h"          // CMoveSegment
 
 // A box given by three edge vectors and an origin (a parallelepiped).
 struct CBoxBasis
@@ -109,5 +110,48 @@ int ClipPolyToPlanes(CVec4 *dst, const CVec4 *src, int n, const CPlaneList *list
 // against the frustum at g_graphicsManager+0x680 (callers 0x314F0, 0x1A4710). Returns 0 when fully
 // outside, 1 when it crosses a plane, 2 when fully inside.
 int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum);
+
+// A triangle hit handed to the mesh walkers' callbacks (p238_cg1, placeholder names; 0x1B1D40, 0x1B26F0): the
+// point and normal of the hit, then the mesh arrays and the triangle's slot in them.
+struct SMeshHit
+{
+    CVec4                point;         // +0x00 (written by the segment cast only)
+    CVec4                normal;        // +0x10
+    CVec4                a;             // +0x20 the triangle (segment cast only)
+    CVec4                b;             // +0x30
+    CVec4                c;             // +0x40
+    float                t;             // +0x50 the segment's fraction and barycentrics (segment cast only)
+    float                u;             // +0x54
+    float                v;             // +0x58
+    char                 m_pad5C[4];
+    const unsigned char *indices;       // +0x60 the index record of the triangle
+    int                  triIndex;      // +0x64 0, or 1 for the second triangle of a quad (box walk)
+    const void          *verts;         // +0x68 the vertex array (box walk only)
+};
+typedef char CheckSize_SMeshHit[sizeof(SMeshHit) == 0x70 ? 1 : -1];
+typedef bool (*PFN_MeshHit)(const SMeshHit *hit, void *user);
+
+// A mesh of float vertices (0x1B1D40's `mesh`; placeholder names): index records of `stride` bytes
+// (three or four vertex indices), `count` records.
+struct SFloatMesh
+{
+    const unsigned char *m_indices;     // +0x00
+    const float         *m_verts;       // +0x04 three floats per vertex
+    char                 m_pad08[4];
+    unsigned char        m_stride;      // +0x0C
+    unsigned char        m_count;       // +0x0D
+};
+
+// 0x001B1050 (b=ECX, a=EDX, box=EDI, c and out on the stack, caller-pop; not decompiled): does the
+// triangle (a, b, c) touch the box; out receives its normal.
+bool TriangleBoxTest(const CVec4 *b, const CVec4 *a, const CAabb *box, const CVec4 *c, CVec4 *out);
+
+// 0x001B1D40 (mesh=EAX, box=ECX, cb and user on the stack, caller-pop): calls cb for every triangle of
+// the mesh that touches the box; stops (0) when cb returns false, else returns whether any was hit.
+int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *user);
+
+// 0x001B26F0 (all four on the stack, caller-pop): casts the segment against the quantised mesh,
+// calling cb for every triangle hit; stops (0) when cb returns false, else returns whether any was hit.
+int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit cb, void *user);
 
 #endif
