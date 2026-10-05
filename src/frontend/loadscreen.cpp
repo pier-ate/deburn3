@@ -27,6 +27,7 @@
 #include "cg1/packedtexture.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"                // g_fileDevice
+#include "game/locks.h"
 #include "cg1/spheretree.h"               // CPackedTable
 #include "app/feloadtask.h"               // FixupTextureTable
 #include "frontend/randomunlock.h"         // g_feRandom
@@ -913,6 +914,68 @@ struct SLoadScrnEntry
     int m_size;                         // +0x08 bytes to read
     int m_offset;                       // +0x0C file offset (before the 0x800 header)
 };
+
+// The status locks that hand out the slot textures' buffers (0x003F9D34..0x003F9DB4; the one at
+// 0x003F9DB4 is held while the LoadScrn.bin directory is copied out).
+extern CLock g_lsTexLocks[9];
+
+// FUNCTION: 0x00062bd0
+// Steps the load of the LoadScrn.bin directory and the slot buffers (this = EDI): grab the table
+// buffer, open the file, read its header, copy the directory into the slots block, then grab a
+// buffer for each slot texture. Returns true once everything is held.
+bool CCarSlots::Func_62BD0()
+{
+    SLoadScrnEntry *entries = (SLoadScrnEntry *)this;
+    if (m_file) {
+        switch (m_file->Poll()) {
+        case 0:
+        case 2:
+            return false;
+        }
+    }
+    if (!m_table) {
+        m_table = (CPackedTable *)g_lsTexLocks[8].TryAcquire(g_localOwnerId);
+        if (!m_table)
+            return false;
+    }
+    switch (*(int *)((char *)this + 0x6B4)) {
+    case 1:
+    case 2:
+        m_file = g_fileDevice->OpenFile("Data\LoadScrn.bin", 0x11);
+        if (m_file)
+            *(int *)((char *)this + 0x6B4) = 3;
+        return false;
+    case 3:
+        m_file->Read(m_table, 0x800);
+        *(int *)((char *)this + 0x6B4) = 4;
+        return false;
+    case 4: {
+        char *image = (char *)m_table;
+        m_numEntries = *image;
+        SLoadScrnEntry *src = (SLoadScrnEntry *)(image + 8);
+        for (int i = 0; i < m_numEntries; i++)
+            entries[i] = src[i];
+        m_file->Close();
+        m_file = 0;
+        g_lsTexLocks[8].busy = 2;
+        *(int *)((char *)this + 0x6B4) = 5;
+    }
+    // fall through
+    case 5:
+        for (int i = 0; i < 8; i++) {
+            if (!m_tex[i]) {
+                m_tex[i] = (CPackedTexture *)g_lsTexLocks[i].TryAcquire(g_localOwnerId);
+                if (!m_tex[i])
+                    break;
+            }
+        }
+        *(int *)((char *)this + 0x6B4) = 0x17;
+        return true;
+    case 0x17:
+        return true;
+    }
+    return false;
+}
 
 // FUNCTION: 0x00062ee0
 // Steps the background load of the next LoadScrn.bin image (this = EDI): open, seek to a random

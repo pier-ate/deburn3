@@ -107,6 +107,7 @@ public:
     signed char m_numEntries;                            // +0x708
     signed char m_cur;                                   // +0x709 the entry being loaded (-1 none)
     bool Set(int index, SCarId car, int colour);         // 0x62DE0 (all on the stack, ret 0x14)
+    bool Func_62BD0();                                   // 0x62BD0 (this=EDI; p235_fe, placeholder name; loadscreen.cpp)
     bool Func_62EE0();                                   // 0x62EE0 (this=EDI; p19_fe, placeholder name; loadscreen.cpp)
 };
 

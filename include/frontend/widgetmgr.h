@@ -195,9 +195,14 @@ public:
     // allocating it on first use; 0xC36F0 (this=EAX, arg on the stack, ret 4) not decompiled.
     void NextSprite();
     void Func_C36F0(int arg);
+    // p235_fe (added): 0xC3370 (this=ECX, flag=AL) resets and registers the widget's root node;
+    // 0xC3E90 (this=EBX, style=EAX, id on the stack, ret 4) not decompiled.
+    bool Func_C3370(bool flag);
+    struct CFeNode *Func_C3E90(int style, int id);
 private:
     char m_data[0xa8];
 };
+void __stdcall Func_C3D00(C_vt_003AB518 *w);            // 0xC3D00 (this on the stack, ret 4)
 
 class C_vt_003AB520 : public CFeWidget       // size <= 0x1c8
 {

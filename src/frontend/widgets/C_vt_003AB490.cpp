@@ -13,6 +13,7 @@
 #include "frontend/fetitle.h"
 #include "frontend/C_vt_003AB5D8.h"
 #include "core/conv.h"
+#include "frontend/screens_026.h"      // Func_C8A60
 #include <float.h>
 
 extern float g_fe_570710;               // 0x00570710
@@ -37,6 +38,9 @@ void __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style);
 // 0xC9370 (this=ESI, text on the stack, ret 4; an 8-aligned frame): lays the text out.
 void __stdcall FeTitleLayoutText(C_vt_003AB490 *w, const unsigned short *text);
 
+// 0xC8CD0 (style=EAX, this on the stack, ret 4; an 8-aligned frame): applies the title style.
+void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style);
+
 // FUNCTION: 0x000c7c60
 void CFeTitleSprite::SetupArrow(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                 const CVec4 *colour, struct CTexture *texture, float angle)
@@ -59,6 +63,46 @@ void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
     size = CVec2(g_fe_570730, g_fe_570704);
     colour = *(const CVec4 *)g_feCameraTarget;
     draw = FeTitleBackDraw;
+}
+
+// FUNCTION: 0x000c8a60 (NONMATCHING only two independent instructions swapped (movss xmm4,[eax] vs mov edx,[ebp-0xc] in the mid computation); tried: operator chains vs named CVec2 locals assigned (closest), limit first, scaled/ns copy-init, pos-first, re-read of w->m_0c for the pos store (needed to keep ESI = this))
+// Called when the title widget's state changes to 10-12 (while it sits in state 13): applies the
+// style for it and, if the backdrop sprite now runs past the arrow, shrinks it to fit the width.
+void Func_C8A60(int value, C_vt_003AB490 *w)
+{
+    if (!w->m_active || w->Raw<signed char>(0x26) != 13)
+        return;
+    int style;
+    switch (value) {
+    case 10:
+        style = 2;
+        break;
+    case 11:
+        style = 0;
+        break;
+    case 12:
+        style = 1;
+        break;
+    default:
+        return;
+    }
+    FeTitleApplyStyle(w, style);
+    w->Raw<signed char>(0x26) = (signed char)value;
+    CFeSpriteDef *s = w->m_0c;
+    if (!s)
+        return;
+    CVec2 size = s->size;
+    float limit = g_fe_57072C - (w->m_14->size.x + w->m_14->pos.x) - g_fe_570754;
+    if (size.x > limit) {
+        CVec2 half, mid, t, ns, half2;
+        half = CVec2(size.x, size.y * 0.5f);
+        mid = s->pos + half;
+        t = size * limit;
+        ns = t * (1.0f / size.x);
+        s->size = ns;
+        half2 = CVec2(ns.x, ns.y * 0.5f);
+        w->m_0c->pos = mid - half2;
+    }
 }
 
 // FUNCTION: 0x000c8bf0 (NONMATCHING the game's `dir > 3` exit is its own inline epilogue placed before the 0-2 block (jle over it, je to the store); here the early return jumps to a shared epilogue, so branch offsets differ; tried: else-if order, if (dir > 2) {if (dir != 3) return;} else {...})

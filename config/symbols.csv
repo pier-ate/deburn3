@@ -4297,3 +4297,12 @@ address,name,kind,convention,confidence,source,notes
 0x0045BC10,g_sunTexA,data,,guess,p240_world,copy of CEnvironment+0x98 (sun texture block)
 0x0045D118,g_sunTexC,data,,guess,p240_world,copy of CEnvironment+0xA0
 0x0045D11C,g_sunTexB,data,,guess,p240_world,copy of CEnvironment+0x9C
+0x003F9D34,g_lsTexLocks,data,,likely,p235_fe,array of 9 CLock (status locks for the LoadScrn slot buffers); [8] at 0x3F9DB4 guards the directory copy
+0x003EB150,g_c518Table,data,,likely,p235_fe,{u16 id, u16 style} entries indexed by C_vt_003AB518 +0x94
+0x00396384,g_c518Heights,data,,likely,p235_fe,float per kind (style & 0xFF) used by 0xC3D00
+0x00406EC0,g_fe_406EC0,data,,likely,p235_fe,float x origin of the C_vt_003AB518 root rect (y at 0x406EC4)
+0x00062BD0,Func_62BD0,func,custom,likely,p235_fe,CCarSlots LoadScrn.bin load state machine (this=EDI)
+0x000C3370,Func_C3370,func,custom,likely,p235_fe,C_vt_003AB518 reset/init (this=ECX flag=AL)
+0x000C3D00,Func_C3D00,func,stdcall,likely,p235_fe,C_vt_003AB518 target-value update
+0x000C3E90,Func_C3E90,func,custom,tentative,p235_fe,C_vt_003AB518 node builder (style=EAX id stack this=EBX ret 4) not decompiled
+0x000C8CD0,FeTitleApplyStyle,func,stdcall,tentative,p235_fe,C_vt_003AB490 style apply (style=EAX this stack ret 4) not decompiled

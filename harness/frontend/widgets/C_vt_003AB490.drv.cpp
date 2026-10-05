@@ -9,6 +9,7 @@
 #include "frontend/C_vt_003AB5D8.h"
 #include "cg1/fenode.h"
 #include "audio/sfxplayer.h"
+#include "frontend/screens_026.h"
 
 int g_feTextureId;
 void C_vt_003AB490::Slot0(int arg) { g_feClob(); }   // elsewhere in the TU
@@ -79,6 +80,16 @@ void __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style)
     g_feSink[2] = style + (int)w;
 }
 
+// 0xC8CD0 (style=EAX, w on the stack, ret 4; 8-aligned frame).
+void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style)
+{
+    CONV_STACK(w);
+    ALIGN_NEED();
+    g_feSink[3] = style;
+    g_feClob();
+    g_feSink[3] += (int)w;
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CFeWidget *w = &g_widget;
@@ -86,4 +97,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     ALIGN_PROVIDER();
     g_widget.SetText(g_feSink[4], (const unsigned short *)g_feSink[5]);
     g_widget.SetArrow(g_feSink[7], (short)g_feSink[8]);
+    Func_C8A60(g_feSink[9], &g_widget);
 }

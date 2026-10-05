@@ -2,9 +2,15 @@
 #define FE_W3B_SET
 #include "widget_standins.h"
 #include "cg1/fenode.h"
+#include "common/align.h"
 
 float g_fe_570418;
-void *volatile g_esc518[] = { &g_fe_570418, &g_feTextureId };
+float g_fe_570410, g_fe_570414, g_fe_406EC0, g_fe_406EC4;
+struct SC518Entry { unsigned short id, style; };
+SC518Entry g_c518Table[64];
+float g_c518Heights[16];
+void *volatile g_esc518[] = { &g_fe_570418, &g_feTextureId, g_c518Table, g_c518Heights, &g_fe_570410,
+                              &g_fe_570414, &g_fe_406EC0, &g_fe_406EC4 };
 
 // 0xC36F0: this=EAX, arg on the stack, ret 4.
 void C_vt_003AB518::Func_C36F0(int arg)
@@ -13,6 +19,19 @@ void C_vt_003AB518::Func_C36F0(int arg)
     g_feSink[6] = (int)this;
     g_feSink[5] = arg;
     g_feClob();
+}
+// 0xC3E90: this=EBX, style=EAX, id on the stack (ret 4); returns a node.
+CFeNode *g_c518NodeRet;
+CFeNode *C_vt_003AB518::Func_C3E90(int style, int id)
+{
+    CONV_STACK(id);
+    g_feSink[8] = style;
+    g_feSink[9] = id;
+    g_feClob();
+    g_feSink[10] = (int)this;
+    g_feClob();
+    g_feSink[11] = (int)this;
+    return g_c518NodeRet;
 }
 void CFeNode::FreeChildren() { g_feSink[7] = (int)this; g_feClob(); }    // 0x1C1740: this=ECX
 void FeCentreNodes(CFeNode *a, CFeNode *b);
@@ -25,6 +44,8 @@ C_vt_003AB518 g_w518;
 extern "C" __declspec(dllexport) int HarnessEntry(int arg, CFeNode *a, CFeNode *b)
 {
     CFeWidget *w = &g_w518;
+    g_w518.Func_C3370(arg != 0);
+    Func_C3D00(&g_w518);
     w->Slot0(arg);
     w->Release();
     g_w518.NextSprite();

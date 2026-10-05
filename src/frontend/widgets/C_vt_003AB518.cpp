@@ -16,7 +16,7 @@ struct C518Data
     CFeNode      *root;                 // +0x90
     int           m_94;
     unsigned int  counter;              // +0x98
-    int           m_9C;
+    float         m_9C;
     float         m_A0;                 // +0xA0
     float         value;                // +0xA4
     float         target;               // +0xA8
@@ -40,6 +40,77 @@ static __forceinline void FeListFree(CFeBlockList *list, CFeBlock *block)
 }
 
 extern float g_fe_570418;               // 0x00570418
+extern float g_fe_570410;               // 0x00570410
+extern float g_fe_570414;               // 0x00570414
+extern float g_fe_406EC0;               // 0x00406EC0
+extern float g_fe_406EC4;               // 0x00406EC4
+
+// 0x3EB150: {id, style} per entry; 0x396384 / 0x3963B4: per-kind height and bank, indexed by style & 0xFF.
+struct SC518Entry { unsigned short id, style; };
+extern SC518Entry g_c518Table[];        // 0x003EB150
+extern float g_c518Heights[];           // 0x00396384
+
+void FeCentreNodes(CFeNode *a, CFeNode *b);
+
+// 0x1C1530 CFeNode::AddChild inlined into the widget.
+static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+// FUNCTION: 0x000c3370 (NONMATCHING harness: the game keeps this=ECX, flag=AL in an entry-aligned EBP frame; ours re-homes this on the stack and realigns (`and esp`) because no driver caller reaches it aligned; body not compared; tried: ALIGN_PROVIDER in HarnessEntry, in a noinline helper)
+// Resets the widget (state 3 when `flag`), clears its sprite cache and builds the root node: the
+// viewport rectangle (0x406EC0 .. 0x570410), registered as the widget layer's root.
+bool C_vt_003AB518::Func_C3370(bool flag)
+{
+    C518Data &d = *(C518Data *)m_data;
+    m_active = true;
+    m_0B = false;
+    CFeNode *root = (CFeNode *)g_feTextureId;
+    d.m_A0 = -1.0f;
+    d.m_9C = 0.0f;
+    d.m_94 = 0;
+    d.counter = 0;
+    d.current = 0;
+    d.state = 0;
+    d.value = 70.0f;
+    d.target = 70.0f;
+    if (flag)
+        d.m_94 = 3;
+    for (int i = 0; i < 32; i++)
+        d.sprites[i] = 0;
+    d.root = FeAddChildInline(root);
+    d.root->pos = CVec2(0.0f, 0.0f);
+    d.root->size = CVec2(1.0f, 1.0f);
+    d.root->pos = CVec2(g_fe_406EC0, g_fe_406EC4);
+    d.root->size = CVec2(g_fe_570410 - g_fe_406EC0, g_fe_570414 - g_fe_406EC4);
+    g_feHeapLayers[m_layer].m_0C = (int)d.root;
+    return true;
+}
 
 // FUNCTION: 0x000c3550
 void C_vt_003AB518::Slot0(int arg)
@@ -96,6 +167,54 @@ void C_vt_003AB518::NextSprite()
     if (!d.sprites[slot])
         d.sprites[slot] = g_feTexDict.Alloc(m_layer, tex);
     d.current = d.sprites[slot];
+}
+
+// FUNCTION: 0x000c3d00 (NONMATCHING the game loads the table words with `xor esi,esi; mov si,[..]` and takes the callee 0xC3E90 with this=EBX; ours movzx and this in ESI (stand-in convention for 0xC3E90 not reproduced); tried: unsigned int/unsigned short style, two-use stand-in this)
+// Works out the animated value's target from the current entry of the text table: moves its nodes,
+// the pixel height it needs (per kind, plus extras for some styles) and the rate to get there.
+void __stdcall Func_C3D00(C_vt_003AB518 *w)
+{
+    C518Data &d = *(C518Data *)((char *)w + 0xC);
+    int i = d.m_94;
+    if (i == -1)
+        return;
+    unsigned short style = g_c518Table[i].style;
+    CFeNode *a = w->Func_C3E90(style, g_c518Table[i].id);
+    float h = g_c518Heights[style & 0xFF] * 0.9f;
+    i = d.m_94;
+    if (i != -1) {
+        if (style & 0x8000)
+            d.target = 90.0f;
+        else if (style & 0x1000)
+            d.target = 70.0f;
+        if (style & 0x400) {
+            unsigned int s2 = g_c518Table[i].style;
+            CFeNode *b = w->Func_C3E90(s2, g_c518Table[i].id);
+            FeCentreNodes(a, b);
+        }
+        i = d.m_94;
+        if (i != -1) {
+            unsigned int s3 = g_c518Table[i].style;
+            int kind = s3 & 0xFF;
+            if (kind == 2)
+                h += 60.0f;
+            else if (kind == 1)
+                h += 20.0f;
+            else if (kind == 3)
+                h += 120.0f;
+            else if (kind == 7)
+                h += 10.0f;
+            else if (kind == 5)
+                h += 16.0f;
+            if (s3 & 0x100)
+                h += 320.0f;
+        }
+    }
+    if (style & 0x200)
+        h += 320.0f;
+    if (style & 0x2000)
+        h = g_c518Heights[style & 0xFF] * 0.9f + h;
+    d.m_9C = h / d.value;
 }
 
 // FUNCTION: 0x000c40c0
