@@ -43,6 +43,11 @@ void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_breake
 static char g_slotObjStorage[0xD0];
 static CVehicleSoundSlot *volatile g_slotObj;
 
+// 0x149906: push ebp; lea edi,[esp+0x28]; lea ebx,[esp+0x34]; mov eax,esi (a frame with float locals, no vector locals).
+__declspec(noinline) void DopplerCaller(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundSlot *slot)
+{
+    EngineListenerResponse(gainOut, pitchOut, slot, src);
+}
 extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicleSoundBanks *banks, CAmbientLoop *loop, CAmbientSlot *slot, CgsID id, char *out)
 {
     int r = 0;
@@ -83,6 +88,11 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     AccumulateVoiceJitter((CRacer *)slot, (CVoiceJitter *)loop, &jitter);   // 0x1498D4 (racer=EDI, state=ECX, acc=EBX)
     r += (int)jitter;
     r += (int)((CSoundCurve *)slot)->Eval(*g_updVol, g_curveB);   // 0x148BEC (this=ESI, a=XMM0, b pushed)
+    {
+        float gainOut = 0.0f, pitchOut = 0.0f;
+        DopplerCaller((CEngineAudioSource *)slot, &gainOut, &pitchOut, (CVehicleSoundSlot *)audio);   // 0x149906
+        r += (int)(gainOut + pitchOut);
+    }
     slot->Retire();                     // 0x145F85 (this=EDI)
     slot->UpdateVoice((float)r);   // 0x14766a (this=EDX, one push)
     slot->UpdateParamsB(*g_updVol);     // 0x147011 (this=ESI, one push)

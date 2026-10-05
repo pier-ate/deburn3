@@ -21,6 +21,10 @@ const char *volatile g_bankOut;
 extern float g_boostLossVolume, g_boostGainVolume;
 CSfxPlayer g_sfx;
 float g_engineDuckTime, g_worldTime;
+int g_audio4D53AC;
+float g_audio4AE1FC, g_audio3EBFD0 = 1.0f;
+float g_audio5A8558, g_audio3EC22C = 2.0f;
+void *volatile harness_escape_take[] = {&g_audio5A8558, &g_audio3EC22C};
 void *volatile harness_escape_ad188[] = {&g_sfx, &g_engineDuckTime, &g_worldTime, &g_boostLossVolume, &g_boostGainVolume};
 
 SStreamGroupDef g_streamGroupDefs[22 * 15];
@@ -82,6 +86,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
         g_sink++;
     g_sink++;
     g_audioGamePtr->StartTakeLoop();    // 0x1685D6 (this=EDI)
+    g_audioGamePtr->UpdateTakeLoop();   // 0x13F12E: mov eax,[esp+0x18] after (this=EDI)
     g_audioGamePtr->Release();
 }
 const CgsID kCarPosCueB = 0xB7FC61C5E1FFF9C0ui64;

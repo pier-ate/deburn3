@@ -47,6 +47,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     ((CTrackCar *)car)->Func_14D0F0(&g_trackAudio, t);      // 0x185cc8: push t; push 0x40F270; mov esi,car
     ta->Func_151B70();                                      // 0x14cc5e (this=ESI)
     ta->Func_151D30();                                      // 0x14cc63 (this=ESI)
+    ((CAudioGame1150 *)ta)->Release();                      // 0x13F246: lea eax,[esi+0x1150]
     ta->Func_14CDF0();                                      // 0x13EC56: lea edi,[ebp+0x1150]
     ((CAudioGame1150 *)ta)->Init();                         // 0x13E99B: lea esi,[ebx+0x1150]
     ta->Func_1513E0(&ta->At<char>(0x4E2));                   // 0x14C40A: lea edi,[ebp+0x4e2]; mov eax,edi
@@ -56,6 +57,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     float startTime;
     ta->Func_1509F0(&pos3, ta->m_alarmSoundB, g_vol, (CSoundParams *)&ta->At<char>(0x7E8),
                     (CVoice **)&ta->At<char>(0x868), &startTime);       // 0x151A77
+    g_trackAudio.Func_151490(&pos3, type != 0, t);          // 0x125367: lea eax,[esp+0x18]; cl = flag; push g_trackAudio
     PlayAtCaller(car, t);
     ta->Update();                                           // 0x13F0CB: lea ebx,[edi+0x1150]
     ta->Func_150D40(&car->m_matrix->row[3]);                // 0x14D20B: lea eax,[esp+0x10]; ebx = this

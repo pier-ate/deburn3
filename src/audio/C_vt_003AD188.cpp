@@ -18,6 +18,7 @@
 #include "race/playerflow.h"
 #include "gamemodes/gamemode.h"
 #include "audio/musicplayerdata.h"
+#include "camera/emitterspec.h"
 #include "cg1/audioengine.h"
 
 // The game-mode rules object's type queries, slots 36 and 37 (+0x90/+0x94).
@@ -131,6 +132,70 @@ void CAudioGame::StartTakeLoop()
     params.m_priority = 1;
     m_3d34 = (int)g_soundMgr.m_player.PlayLooped(&params);
     *(float *)&m_3d30 = 3.0f;
+}
+
+static __declspec(noinline) void ConstructSoundParams(CSoundParams *p) { p->CSoundParams::CSoundParams(); }
+
+// Smoothstep (3 - 2v) v^2 of the take-loop fades.
+static __forceinline float TakeFadeOut(float x)
+{
+    if (2.75f > x)
+        return 0.0f;
+    if (x >= 3.0f)
+        return 1.0f;
+    float v = (x - 2.75f) * 4.0f;
+    return (3.0f - v * 2.0f) * v * v;
+}
+
+// FUNCTION: 0x0013f3f0 (NONMATCHING only the duck store: the game does `mulss xmm1,[-0.92]; addss xmm1,xmm2; store g_audio3EBFD0` before reloading the timer; ours folds r*-0.92+1 into `1 - r*0.92` (subss, store after the timer subtract); PlaceVoice is __stdcall now; tried: r*-0.92f+1, 1+r*-0.92f, -0.92f*r+1, separate duck local)
+// Per frame while the take-loop timer (+0x3D30, seconds left) runs: sets the take loop's volume from a
+// smoothstep of the timer, ducks the global volume (g_audio3EBFD0) with a second smoothstep, counts the
+// timer down and stops the handle once it is spent (this=EDI).
+void CAudioGame::UpdateTakeLoop()
+{
+    float *timer = (float *)&m_3d30;
+    if (*timer > 0.0f) {
+        if (m_3d34 && ((CSoundHandle *)m_3d34)->IsActive()) {
+            char storage[sizeof(CSoundParams)];
+            CSoundParams &params = *(CSoundParams *)storage;
+            ConstructSoundParams(&params);
+            if (*timer >= g_audio5A8558) {
+                params.m_volume = 1.0f - TakeFadeOut(*timer);
+            } else {
+                float t2 = *timer;
+                if (0.0f > t2) {
+                    params.m_volume = 0.0f;
+                } else if (t2 >= 0.25f) {
+                    params.m_volume = 1.0f;
+                } else {
+                    float v = t2 * 4.0f;
+                    params.m_volume = (3.0f - v * 2.0f) * v * v;
+                }
+            }
+            params.m_pan = 0.0f;
+            params.m_2c = 0.0f;
+            params.m_30 = 0.5f;
+            PlaceVoice((SVoice *)m_3d34, (const SEmitterPlace *)&params);
+        }
+        float v;
+        if (*timer >= g_audio5A8558)
+            v = 1.0f - (*timer - g_audio5A8558) / g_audio3EC22C;
+        else
+            v = *timer / g_audio5A8558;
+        float r;
+        if (0.0f > v)
+            r = 0.0f;
+        else if (v >= 1.0f)
+            r = 1.0f;
+        else
+            r = (3.0f - v * 2.0f) * v * v;
+        g_audio3EBFD0 = -0.92f * r + 1.0f;
+        *timer = *timer - (float)g_audio4D53AC * g_audio4AE1FC;
+    }
+    if (m_3d34 && ((CSoundHandle *)m_3d34)->IsActive() && *timer <= 0.0f) {
+        ((CSoundHandle *)m_3d34)->Stop();
+        m_3d34 = 0;
+    }
 }
 
 // FUNCTION: 0x0013f840 (NONMATCHING the game indexes g_streamGroupDefs[tracks[k]*15+g] per access (shl-by-2 index in ECX, no entry pointer) and keeps n in memory with best/worst/found, a countdown 15 beside g, src pointer spilled; ours takes an entry pointer, swaps AL/DL in the mask loop and uses a sub-based pointer walk; tried: pointer walks, indexed, do-while, countdown beside g, n/best/worst/found declared together, decl order of bit/n)

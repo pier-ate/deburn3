@@ -90,3 +90,21 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
 // 0x1CB1C0: this=ESI (CSoundHandle::Stop).
 #include "audio/musicplayerdata.h"
 void CSoundHandle::Stop() { g_agSink = ((int *)this)[5]; g_agFp(); g_agSink = ((int *)this)[8]; }
+
+// 0x1CB210: this=ECX, returns AL.
+#include "common/pin.h"
+bool CSoundHandle::IsActive() { bool r = ((char *)this)[0x2e] != 0; g_agFp(); return r; }
+typedef bool (CSoundHandle::*PFN_IsActive)();
+PIN_METHOD(CSoundHandle, IsActive, PFN_IsActive);
+
+// 0x1CA9A0 (voice, place on the stack, ret 8): the place block escapes (esc21) and is read.
+#include "camera/emitterspec.h"
+static const void *volatile g_escPlaceAg;
+void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
+{
+    CONV_STACK(voice);
+    CONV_STACK(place);
+    g_escPlaceAg = place;
+    g_agFp();
+    g_agSink = (int)voice + place->handle + (int)place->volL;
+}

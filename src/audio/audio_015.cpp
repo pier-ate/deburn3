@@ -530,6 +530,49 @@ void CTrackAudio::Func_14CDF0()
     ReleaseStream(At<CStreamVoice *>(0x888));
 }
 
+// Fades a loop layer's voice out and forgets it (flags |= 4, fade times 0.1).
+static inline void ReleaseFadeVoice(CVoice *&slot)
+{
+    CVoice *v = slot;
+    if (v) {
+        v->flags37 |= 4;
+        v->m_fadeA = v->m_fadeB = 0.1f;
+        slot = 0;
+    }
+}
+
+// FUNCTION: 0x0014cec0 (NONMATCHING only scheduling: the game hoists each next loop's voice load/compare above the previous loop's two m_sounds zero stores (zeros land between cmp and je); everything else matches; tried: zeros between the two releases, after both, chained, memset (rolls into a loop))
+// CAudioGame1150 is the track audio object g_trackAudio (this=EAX): fades the six layered loops out,
+// unloads the per-track bank, stops the car alarm voices and the crash streams.
+void CAudioGame1150::Release()
+{
+    CTrackAudio *t = (CTrackAudio *)this;
+    for (int i = 0; i < 6; i++) {
+        CLayeredLoop &l = t->m_loops[i];
+        ReleaseFadeVoice(l.m_voices[0]);
+        ReleaseFadeVoice(l.m_voices[1]);
+        l.m_sounds[1] = l.m_sounds[0] = 0;
+    }
+    if (t->m_bank) {
+        g_soundMgr.m_banks.Unload(t->m_bank);
+        t->m_bank = 0;
+    }
+    for (int i = 0; i < kMaxCarAlarms; i++) {
+        CSfxVoice *v = (CSfxVoice *)t->m_alarmVoices[i];
+        if (v) {
+            RwSoundStop(v->sound, 0);
+            RwSoundSetCallback(v->sound, 0);
+            v->flags &= 1;
+            v->active = false;
+            v->level = 0.0f;
+        }
+        t->m_alarmVoices[i] = 0;
+        t->m_alarmCars[i] = 0;
+    }
+    t->Func_14CDF0();
+    *(int *)this = 0x18;
+}
+
 // FUNCTION: 0x001513e0
 // The track's sound directory, "tracks", the first two characters of the track id's text, then
 // characters 3-4, "_v1", each part ended by a backslash (buf=EAX).
@@ -687,6 +730,59 @@ static inline float NormaliseFastInline(CVec4 &vec)
     float r;
     _mm_store_ss(&r, len);
     return r;
+}
+
+// FUNCTION: 0x00151490
+// Starts the car-alarm style one-shot: a volume interpolated between +0x89C and +0x8A0 by t, a randomised
+// pitch, at pos, when any local racer's flag is set (pos=EAX, flag=CL, this and t on the stack, ret 8).
+// With one local racer the voice is kept (+0x874, its id at +0x8AC); otherwise it is only started.
+void CTrackAudio::Func_151490(const CVec3f *pos, bool flag, float t)
+{
+    CONV_STACK_THIS();
+    if (!flag)
+        return;
+    static const CgsID kAlarmSoundId = 0x4ED677740EA40000ui64;
+    CSoundParams params;
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    CSound *sound = FindBankSound(&kAlarmSoundId, At<void *>(0x880), 1);
+    params.m_sound = sound;
+    float lo = At<float>(0x89C);
+    params.m_volume = (At<float>(0x8A0) - lo) * t + lo;
+    bool any = false;
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
+        any = any || racer->m_18FA;
+    }
+    if (!any)
+        return;
+    if (At<unsigned char>(0x8DF))
+        params.m_volume = params.m_volume * 0.5f;
+    // Jitter(0.1f) inlined (0x14A6B0).
+    m_randA = (m_randA << 16) + (m_randA >> 16);
+    m_randA += m_randB;
+    m_randB += m_randA;
+    float jitter = (float)(unsigned)m_randA * kRandScale * 0.1f * 2.0f + 1.0f - 0.1f;
+    params.m_frequency = (float)sound->m_data->m_sampleRate * (jitter * 1.5f);
+    if (g_raceState.numLocal == 1) {
+        if (At<CVoice *>(0x874))
+            return;
+        params.m_priority = 3;
+        CVoice *voice = g_soundMgr.m_player.Play(&params);
+        At<CVoice *>(0x874) = voice;
+        At<char>(0x8D6) = 1;
+        if (voice)
+            At<int>(0x8AC) = voice->m_id;
+    } else {
+        params.m_priority = 3;
+        CVoice *voice = g_soundMgr.m_player.Play(&params);
+        At<CVoice *>(0x874) = voice;
+        if (voice) {
+            voice->SetParams(&params);
+            At<CVoice *>(0x874) = 0;
+        }
+    }
 }
 
 // FUNCTION: 0x001518f0  (NONMATCHING: the two lea instructions that set up the ClampedDot arguments come out in the other order; tried: 12 shapes of locals, temporaries, ctor/copy forms)

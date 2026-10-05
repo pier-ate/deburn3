@@ -11,6 +11,8 @@
 #include "audio/sound3d.h"
 #include "camera/enginedsp.h"
 #include "audio/ambientaudio.h"
+#include "audio/trackaudio.h"             // ClampedDot
+#include "audio/listener.h"
 // enginesoundcfg.h's curve record shares its name with audio014.h's CSoundCurve: rename it here.
 #define CSoundCurve CSoundCurveCfg
 #include "audio/engineaudio.h"
@@ -819,6 +821,55 @@ void CVehicleSoundBank::Release()
         }
     }
     r->m_5f = false;
+}
+
+// FUNCTION: 0x00149db0 (NONMATCHING parameter homes: the game takes src in EAX (copied to ESI), the two out pointers in EBX/EDI and only slot on the stack (ret 4); ours puts src in EDI, gainOut on the stack (ret 8); the first |dist*cos| is x87 fabs() as in the game (fld/fmul/fabs/fstp), the later two are the Abs() helper (match); also the game interleaves the listener-vector copies and the vel*s / relative-length SSE with the x87 ops differently; tried: src first or last in the declaration, named slot/curve locals, no `s` copy local, Abs vs fabs)
+// Doppler/distance response of a vehicle sound slot (see audio014.h). The listener control at the
+// manager's first listener slot gives the listener's position (+0x30), velocity (+0x3C) and facing
+// (+0x54); the pitch side uses |relative velocity| x cos(angle), the gain side the slot's curve at +0x9C.
+void __stdcall EngineListenerResponse(float *gainOut, float *pitchOut, CVehicleSoundSlot *slot,
+                                      CEngineAudioSource *src)
+{
+    struct SrcView { char pad00[0x30]; CVec4 m_vel; CVec4 m_pos; char pad50[0x64 - 0x50]; float m_speed; };
+    struct ListenerView { char pad00[0x30]; CVec3f m_pos; CVec3f m_vel; char pad48[0x54 - 0x48]; CVec3f m_dir; };
+    struct SlotView { char pad00[0x9C]; CSoundCurve m_curve; };
+#define SRC ((const SrcView *)src)
+    C_vt_003AD188 *ctl = *(C_vt_003AD188 **)&g_soundMgr.m_banks.m_pad[0x3C];   // TODO(header): CListenerSet m_listeners[0] at g_soundMgr+0x520
+    if (!ctl->m_0c) {
+        *gainOut = 1.0f;
+        *pitchOut = 1.0f;
+        return;
+    }
+    const ListenerView *l = (const ListenerView *)ctl->m_listener;
+    CVec3f lp = l->m_pos;
+    CVec4 listenerPos;
+    listenerPos.x = lp.x;
+    listenerPos.y = lp.y;
+    listenerPos.z = lp.z;
+    CVec3f ld3 = l->m_dir;
+    CVec4 listenerDir;
+    listenerDir.x = ld3.x;
+    listenerDir.y = ld3.y;
+    listenerDir.z = ld3.z;
+    CVec3f lv = l->m_vel;
+    CVec4 listenerVel;
+    listenerVel.x = lv.x;
+    listenerVel.y = lv.y;
+    listenerVel.z = lv.z;
+    CVec4 d;
+    d.v = _mm_sub_ps(SRC->m_pos.v, listenerPos.v);
+    float dist = d.Length();
+    d.NormaliseFast();
+    float cosAngle = ClampedDot(listenerDir, d);
+    float along = (float)fabs(dist * cosAngle);
+    CVec4 rel;
+    rel.v = _mm_sub_ps((SRC->m_vel * SRC->m_speed).v, listenerVel.v);
+    float relSpeed = rel.Length();
+    CSoundCurve *curve = &((SlotView *)slot)->m_curve;
+    curve->m_08 = 1.0f;
+    *pitchOut = curve->EvalPitch(relSpeed * cosAngle, along);
+    *gainOut = curve->Eval(Abs(along), Abs(SRC->m_speed));
+#undef SRC
 }
 
 // FUNCTION: 0x00146dd0
