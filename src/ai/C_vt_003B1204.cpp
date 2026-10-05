@@ -9,10 +9,68 @@
 #include "game/eventrequest.h"
 #include "app/feloader.h"
 #include "ai/aigaps.h"
+#include "ai/airoad.h"
 #include "core/maths.h"
+#include "world/worldenv.h"
 
 // TODO(merge): CRaceState +0x16 (0x0073A19A) is inside pad15 in game/racers.h.
 static inline bool RaceState16() { return *((bool *)&g_raceState + 0x16); }
+
+// The road position of the AI driver (+0x18C4 segment, +0x18C8 node), as 0x1709F0 reads it.
+struct CAIDriverRoadView
+{
+    char           pad00[0x18C4];
+    CRoadSeg      *m_seg;               // +0x18C4
+    unsigned short m_node;              // +0x18C8
+};
+extern void __stdcall Func_18E3E0(C_vt_003B11A0 *self);     // 0x18E3E0 (ret 4; vehiclemodel.cpp)
+
+// FUNCTION: 0x001709f0 ?Func_1709F0@C_vt_003B1204@@SGXPAV1@_N@Z (NONMATCHING structure and ops match but the register allocation differs: the game keeps seg in EDI and node (zero-extended) in ESI through the walk with d turned into &d->m_node in EBP, ours keeps seg in ESI, node as BP/EAX words and nodes in EDI; tried: nodes local vs re-read, pnode/pseg pointers, unsigned node/next, v->m_seg inline; permuter candidate)
+// Puts the car back on the road after a restart: walks the road links (link 1 when `toPoint`, else link 0) to the
+// end of the road, then searches backwards from three nodes before it for the first free node (FindFreeRoadNode
+// stores it in the driver's +0x18C4/+0x18C8) and re-bases the model there (0x18E3E0).
+void __stdcall C_vt_003B1204::Func_1709F0(C_vt_003B1204 *d, bool toPoint)
+{
+    CAIDriverRoadView *v = (CAIDriverRoadView *)d;
+    CRoadSeg *seg = v->m_seg;
+    if (!seg)
+        return;
+    unsigned short *pnode = &v->m_node;
+    unsigned short node = *pnode;
+    unsigned char id = seg->m_track->m_nodes[node].m_seg[toPoint];
+    unsigned short next = seg->m_track->m_nodes[node].m_next[toPoint];
+    volatile bool found = false;
+    while (id != 0xFF) {
+        seg = &g_roadSegs[id];
+        node = next;
+        id = seg->m_track->m_nodes[node].m_seg[toPoint];
+        next = seg->m_track->m_nodes[node].m_next[toPoint];
+    }
+    int n = node - 3;
+    if (n < 0) {
+        if (seg->m_track->m_loops)
+            n += seg->m_track->m_count;
+        else
+            n = 0;
+    }
+    CRoadSeg **pseg = &v->m_seg;
+    if (!(FindFreeRoadNode((unsigned short)n, seg, (CRacer *)d, toPoint, pseg, pnode) || found)) {
+        int start = n;
+        do {
+            n--;
+            if (n < 0) {
+                if (seg->m_track->m_loops)
+                    n += seg->m_track->m_count;
+                else
+                    n = start;
+            }
+        } while (!FindFreeRoadNode((unsigned short)n, seg, (CRacer *)d, toPoint, pseg, pnode) && n != start);
+    }
+    if ((*pseg)->m_track->m_nodes[*pnode].m_flags & 0xC0)
+        Func_18E3E0((C_vt_003B11A0 *)d);
+    else
+        Func_18E3E0((C_vt_003B11A0 *)d);
+}
 
 // FUNCTION: 0x00170990
 void C_vt_003B1204::Slot2()
@@ -31,6 +89,72 @@ void C_vt_003B1204::Slot4()
     m_19c0.v = _mm_setzero_ps();
     m_19d0.v = _mm_setzero_ps();
     m_planner.Reset();
+}
+
+// The spline table g_pickupState[0] points at (as 0x1711B0 reads it): a length at +0x8, the entry count at +0x10
+// and 16-byte entries from +0x30 whose first word is the entry's position.
+struct CAISplineEntry { unsigned short m_pos; char pad02[14]; };
+struct CAISplineTable
+{
+    char            pad00[8];
+    int             m_08;
+    char            pad0c[4];
+    unsigned        m_count;            // +0x10
+    char            pad14[0x30 - 0x14];
+    CAISplineEntry  m_e[1];             // +0x30
+};
+// The driver fields 0x1711B0 touches.
+struct CAIDriverSplineView
+{
+    char            pad00[0x10DC];
+    float           m_10dc;             // +0x10DC
+    char            pad10E0[0x18D0 - 0x10E0];
+    int             m_18d0;             // +0x18D0
+    char            pad18D4[0x19E0 - 0x18D4];
+    float           m_19e0[8];          // +0x19E0
+    char            pad1A00[0x2454 - 0x1A00];
+    float           m_2454;             // +0x2454
+    unsigned short  m_2458;             // +0x2458
+    char            pad245A[2];
+    signed char     m_245c;             // +0x245C
+};
+
+static inline CAISplineTable *SplineTable() { return (CAISplineTable *)g_pickupState[0]; }
+
+// FUNCTION: 0x001711b0
+// Tracks which spline entry the car is at: if the car's position (+0x18D0) has not moved on from the remembered
+// entry (+0x245C) by more than one, keep it, else search for the last entry before the position; when the entry is
+// valid store the float change (+0x10DC - +0x2454) at +0x19E0[entry] and advance the entry round the table.
+void C_vt_003B1204::Func_1711B0()
+{
+    CAIDriverSplineView *v = (CAIDriverSplineView *)this;
+    if (!SplineTable() || !SplineTable()->m_count)
+        return;
+    int pos = v->m_2458;
+    int diff;
+    if (pos > v->m_18d0)
+        diff = AbsInt(pos - SplineTable()->m_08 - v->m_18d0);
+    else
+        diff = AbsInt(pos - v->m_18d0);
+    if (v->m_245c != -1 && diff <= 1) {
+        if (SplineTable()->m_e[v->m_245c].m_pos != v->m_18d0)
+            goto done;
+    } else {
+        for (unsigned i = 0; i < SplineTable()->m_count; i++) {
+            if (SplineTable()->m_e[i].m_pos < v->m_18d0)
+                v->m_245c = (signed char)i;
+        }
+        if (v->m_245c == -1)
+            goto done;
+    }
+    {
+        int slot = v->m_245c;
+        v->m_19e0[slot] = v->m_10dc - v->m_2454;
+        v->m_2454 = v->m_10dc;
+        v->m_245c = (signed char)((unsigned)(v->m_245c + 1) % SplineTable()->m_count);
+    }
+done:
+    v->m_2458 = (unsigned short)v->m_18d0;
 }
 
 // FUNCTION: 0x001714c0

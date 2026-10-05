@@ -1,5 +1,6 @@
 // Harness driver for src/ai/C_vt_003B1204.cpp.
 #include "ai/aidriver.h"
+#include "ai/airoad.h"
 #include "game/racers.h"
 #include "common/conv.h"
 #include "vehicle/vehiclemodel.h"
@@ -43,13 +44,22 @@ void SetMasterMatrix(const SMat4 *src, SMatHolder *h) { g_fsinkMM((int)src, (int
 // 0x18DD20: this=ECX, caller-pop.
 void C_vt_003B1204::Func_18DD20() { g_sink = m_2464; g_fp(); g_sink = m_2410; g_sink = m_2464; }
 
-// 0x1709F0: both on the stack, ret 8.
-void __stdcall C_vt_003B1204::Func_1709F0(C_vt_003B1204 *d, bool toPoint)
+// 0x18E2F0: node=ECX, seg=EDX, self/flag/outSeg/outNode on the stack, ret 0x10.
+static void *volatile g_ffEsc[2];
+bool __fastcall FindFreeRoadNode(unsigned short node, CRoadSeg *seg, CRacer *self, bool flag,
+                                 CRoadSeg **outSeg, unsigned short *outNode)
 {
-    CONV_STACK(d); CONV_STACK(toPoint);
+    CONV_STACK(self); CONV_STACK(flag); CONV_STACK(outSeg); CONV_STACK(outNode);
+    g_ffEsc[0] = outSeg; g_ffEsc[1] = outNode;
+    g_sink = node + (int)seg + (int)self + flag;
     g_fp();
-    g_sink = toPoint + d->m_1920;
+    return g_sink != 0;
 }
+// 0x18E3E0: self on the stack, ret 4.
+void __stdcall Func_18E3E0(C_vt_003B11A0 *self) { CONV_STACK(self); g_fp(); g_sink = (int)self; }
+CRoadSeg g_roadSegs[256];               // 0x0060EA2C
+void *volatile g_roadSegsEsc = g_roadSegs;
+int g_pickupState[10];
 
 // 0x179760 (ai_017), the real body (this=EAX); needs ResetLanes (ai_016 0x176090).
 void CAIPlanner::ResetLanes()
@@ -95,4 +105,10 @@ extern "C" __declspec(dllexport) bool HarnessEntry4(C_vt_003B1204 *d, CSnapSessi
 extern "C" __declspec(dllexport) float HarnessEntry5(CCarEntity *a, CCarEntity *b)
 {
     return CarGapOther(a, b);
+}
+
+// 0x1708e9 (Slot1): this=ECX.
+extern "C" __declspec(dllexport) void HarnessEntry6(C_vt_003B1204 *d)
+{
+    d->Func_1711B0();
 }

@@ -687,6 +687,43 @@ void CAIPlanner::ResetLanes()
     m_250.v = _mm_setzero_ps();
 }
 
+struct SLaneEdge { unsigned m_pt; int m_link; };
+static __forceinline SLaneEdge LaneEdge(CRoadSeg *s, unsigned short node, int side)
+{
+    SLaneEdge e;
+    if (side == 1) {
+        e.m_pt = ((const SRoadPtPair *)s->m_track->m_points)[node].m_a;
+        e.m_link = 0;
+    } else {
+        e.m_pt = ((const SRoadPtPair *)s->m_track->m_points)[node].m_b;
+        e.m_link = 1;
+    }
+    return e;
+}
+
+// FUNCTION: 0x00175390 ?AILanePoint@@YGXGPAUCAISegHolder@@HPAUCVec4@@@Z (NONMATCHING ops and branch layout are close but the game spills pt/link/node to [esp+0x14..0x1c] and keeps side in ESI at entry, loads m_points inside each arm and reads the next segment through g_roadSegs[id] in EDX, ours keeps them in registers; tried: s vs track pointer loop var, struct return helper (SLaneEdge) vs inline ifs, ClearAhead call vs expanded loop, clear flag; permuter candidate)
+// The road point at a node's left (side == 1) or right edge, after following the node's link
+// (side == 1: link 0, else link 1) through successive segments while the node reached is clear.
+// seg=EAX (node), lane=ECX (the segment), side and out on the stack.
+void __stdcall AILanePoint(unsigned short seg, CAISegHolder *lane, int side, CVec4 *out)
+{
+    CRoadSeg *s = (CRoadSeg *)lane;
+    unsigned short node = seg;
+    SLaneEdge e = LaneEdge(s, node, side);
+    for (;;) {
+        unsigned char id = s->m_track->m_nodes[node].m_seg[e.m_link];
+        unsigned short next = s->m_track->m_nodes[node].m_next[e.m_link];
+        if (id == 0xFF)
+            break;
+        if (!g_roadSegs[id].m_track->ClearAhead(next, 1))
+            break;
+        s = &g_roadSegs[id];
+        node = next;
+        e = LaneEdge(s, node, side);
+    }
+    *out = ((const CVec4 *)g_pickupState[4])[e.m_pt];
+}
+
 // 0x175390 seen from this TU with (lane, seg) declared in the order the call sets them up.
 void __stdcall AILanePointAt(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out);
 
@@ -996,6 +1033,41 @@ bool CAIPlanner::Start175A10()
 static __forceinline bool AIOwnerCarFlag(CAIOwner *o)
 {
     return o->m_car && o->m_car->m_1550;
+}
+
+// What 0x172E80 reads of the driver's racer: the car's mode word (+0x1524) behind the car pointer (+0x2440).
+struct CAISpeedCarView { char pad00[0x1524]; int m_mode; };
+struct CAISpeedRacerView { char pad00[0x2440]; CAISpeedCarView *m_car; };
+// The driver fields 0x172E80 reads: +0x213 flag, +0x7A0 racer, +0x9C0 steering angle, +0xA08 speed cap.
+struct CAISpeedDriverView
+{
+    char    pad000[0x213];
+    bool    m_213;
+    char    pad214[0x7A0 - 0x214];
+    CAISpeedRacerView *m_racer;
+    char    pad7A4[0x9C0 - 0x7A4];
+    float   m_9c0;
+    char    pad9C4[0xA08 - 0x9C4];
+    float   m_a08;
+};
+
+// FUNCTION: 0x00172e80
+// Speed the driver wants given the road's speed `speed` (called from CalculateDesiredSpeed 0x1724F0): slower the
+// harder it steers, never above the road speed or the cap at +0xA08. this=EAX, speed on the stack (ret 4).
+float CB3AIDriver::SpeedForSteering(float speed)
+{
+    const CAISpeedDriverView *d = (const CAISpeedDriverView *)this;
+    float k = MaxF(0.0f, 1.0f - Abs(d->m_9c0) / g_aiTuning.m_angleWantMinSpd);
+    int mode = d->m_racer->m_car->m_mode;
+    float want = (mode == 2 || mode == 1) ? speed : k * speed;
+    float v = g_aiTuning.m_minSpeedMps + want;
+    float r;
+    if (d->m_213) {
+        v *= 1.45f;
+        r = MinF(v, speed);
+    } else
+        r = MinF(v, speed);
+    return MinF(r, d->m_a08);
 }
 
 // FUNCTION: 0x00173690

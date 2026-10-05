@@ -4183,3 +4183,6 @@ address,name,kind,convention,confidence,source,notes
 0x001A3110,UpdateRacerSection,function,stdcall-ltcg(ecx=key),medium,p219_world,per racer section step or span step (caller 0x1A26EC)
 0x00494F00,g_trafficLaneMask,data,u8[0x3E80],medium,p219_world,0xFF = free; CTrafficWorld::m_laneMask points here
 0x001A1E10,CTrafficWorld::Release,function,stdcall-ltcg(stack this; and esp -16),low,p219_world,clears nodes, resets 254 drivers and cars, Unregister vehicle stats (not decompiled)
+0x00172E80,CB3AIDriver::SpeedForSteering,func,thiscall-eax,medium,p225_ai,speed on stack ret 4; called from CalculateDesiredSpeed 0x1724F0
+0x001711B0,C_vt_003B1204::Func_1711B0,func,thiscall,medium,p225_ai,spline entry tracking; this=ECX
+0x001709F0,C_vt_003B1204::Func_1709F0,func,stdcall,medium,p225_ai,restart on road; ret 8

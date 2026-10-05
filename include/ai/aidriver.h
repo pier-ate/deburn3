@@ -22,6 +22,7 @@ public:
     void Func_18DD20();                         // 0x18DD20 (vehiclemodel.cpp; this=ECX)
     static void __stdcall Func_1709F0(C_vt_003B1204 *d, bool toPoint);   // 0x1709F0 (ret 8, both on the stack)
     void Update1714C0();                        // 0x1714C0 (this=ECX)
+    void Func_1711B0();                         // 0x1711B0 (this=ECX; called from Slot1 0x170820 and CModelSlot1 0x18C66E)
 
     char    m_pad10[0x18FA - 0x10];                  // the vptr takes 0x10 (aligned members)
     bool    m_18fa;                             // +0x18FA

@@ -435,3 +435,15 @@ extern "C" __declspec(dllexport) float HarnessEntry44(CRoadSeg *seg, CVec4 *pos,
 {
     return seg->LateralOffset(pos, node);
 }
+
+// 0x16fbfc etc.: seg=EAX, lane=ECX, side and out on the stack (ret 8).
+extern "C" __declspec(dllexport) void HarnessEntry50(unsigned short seg, CAISegHolder *lane, CVec4 *out)
+{
+    AILanePoint(seg, lane, 1, out);
+}
+
+// 0x172556: d->m_9d0 = d->SpeedForSteering(d->m_780), this=EAX.
+extern "C" __declspec(dllexport) void HarnessEntry51(CB3AIDriver *d)
+{
+    *(float *)((char *)d + 0x9D0) = d->SpeedForSteering(*(float *)((char *)d + 0x780));
+}
