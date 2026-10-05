@@ -5,6 +5,7 @@
 #include "core/hconst/h7.h"
 #include "frontend/online/screens_C_vt_003ABF94.h"
 #include "net/netsession_min.h"
+#include "core/conv.h"
 
 // FUNCTION: 0x00092160 ?AddEntry@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
@@ -60,6 +61,87 @@ void COnlineScreen3ABF94::PollDialog4()
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
         g_widgetMgr.m_w0E70.Func_CCC90();
         EnterBrowse();
+    }
+}
+
+// FUNCTION: 0x000938c0 ?PollPageInput@COnlineScreen3ABF94@@ (NONMATCHING block layout only, same as COnlineScreen3ABE14::State1: the original lays out the Right (CE140) arm, then the pad-hit CE080 arm, then the shared Play tail, then the Up arm (jmp back to Play); we place the Play tail after the Up arm; tried: hit variable + goto, goto into an `if (0)` block after the Right arm)
+// The page list's navigation of the 0xF40 widget by the pads and the menu buttons; back closes the
+// busy dialog.
+void COnlineScreen3ABF94::PollPageInput()
+{
+    CONV_STACK_THIS();
+    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, 0);
+    bool hit = false;
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        if (p && p->menu.rep[0].pressed) {
+            hit = true;
+            break;
+        }
+    }
+    if (hit) {
+        w.Func_CE080();
+    playBack:
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        return;
+    }
+    if (g_race.input.MenuRight(0)) {
+        w.Func_CE140();
+        goto playBack;
+    }
+    if (g_race.input.MenuUp(0)) {
+        w.Func_CE200();
+        goto playBack;
+    }
+    if (g_race.input.MenuDown(0)) {
+        w.Func_CE250();
+        g_sfx.PlayKbMove();
+        return;
+    }
+    if (g_race.input.MenuAccept(0)) {
+        w.Func_CF2E0(w.m_page.type, w.m_page.index);
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (g_race.input.MenuPressed12(0)) {
+        w.Func_CDF80();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (g_race.input.MenuPressed13(0)) {
+        w.SelectPage2();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        bool pressed = false;
+        if (p)
+            pressed = p->menu.rep[14].pressed != 0;
+        if (pressed) {
+            w.SelectPage3();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+    }
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        bool pressed = false;
+        if (p)
+            pressed = p->menu.rep[15].pressed != 0;
+        if (pressed) {
+            g_sfx.PlayKbSelect();
+            w.SelectPage4();
+            return;
+        }
+    }
+    if (g_race.input.MenuBack(0)) {
+        CloseBusyDialog();
+        g_sfx.PlayKbDelete();
     }
 }
 
@@ -219,6 +301,54 @@ void COnlineScreen3ABF94::PollInvitePrompt1()
             g_widgetMgr.m_w0E70.Func_CCC90();
             g_sfx.Func_141440();
             EnterBrowse();
+        }
+    }
+}
+
+// FUNCTION: 0x000942b0 ?PollMarkPrompt@COnlineScreen3ABF94@@
+void COnlineScreen3ABF94::PollMarkPrompt()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (result == 4) {
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+        bool ready;
+        if (!entry)
+            ready = false;
+        else
+            ready = BuddyRosterFlag(entry) == 1;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        if (!ready) {
+            g_buddyClient.m_F0Done = (BuddyDoneT)LobbyPromptCb0;
+            g_buddyClient.m_F0User = this;
+            if (BuddyTranslateError(BuddyApiNamedRequest(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient)) == 0) {
+                entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+                if (entry)
+                    BuddyRosterSetMark(entry, 0);
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(0, g_textBank->strings[0x48], 0xF, false);
+                return;
+            }
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(2, g_textBank->strings[0x4A], 0, false);
+            return;
+        }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x4A], 0, false);
+    } else {
+        if (result == 5) {
+            g_sfx.Func_141480();
+            m_state = 3;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        } else if (result == 0) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            EnterBrowse();
+            g_sfx.Func_141440();
         }
     }
 }

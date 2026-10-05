@@ -42,8 +42,10 @@ void AlignedCaller(int n)
     g_screen.AddEntry(0x4e, 0xf, false);
     g_screen.EnterBrowse();
     g_screen.PollDialog4();
+    g_screen.PollPageInput();
     g_screen.PollDialog8();
     g_screen.PollUninvitePrompt();
+    g_screen.PollMarkPrompt();
     g_screen.PollDialog14();
     g_screen.CloseBusyDialog();
 }

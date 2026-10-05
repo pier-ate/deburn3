@@ -4778,3 +4778,7 @@ address,name,kind,convention,confidence,source,notes
 0x0006DE50,CLobbyFlowState::ShowLobbyCar,function,stdcall(this on stack; ret 4),low,p336_fron,picks lobby vehicle class and opens the car-show screen 0x559648 via 0x717B0
 0x0038DF64,g_fe_38DF64,data,,medium,p336_fron,int table: vehicle category -> id-list class (indexed by cls 0..7)
 0x00559660,g_screenMgr.m_s02B8.m_phase,data,,high,p336_fron,= CarShow().m_phase (0x559648+0x18)
+0x000615D0,Func_615D0,func,custom(esi=block),low,p334_fron,load screen layout for the lobby outcome (texts by g_73B8A8)
+0x000942B0,COnlineScreen3ABF94::PollMarkPrompt,func,stdcall(this on stack),medium,p334_fron,named-request confirm prompt poll
+0x000938C0,COnlineScreen3ABF94::PollPageInput,func,stdcall(this on stack),medium,p334_fron,page list pad/menu navigation
+0x0009C910,OnlineListGameCb,func,cdecl,medium,p334_fron,LobbyGameListCb: appends a lobby game to the friends screen table

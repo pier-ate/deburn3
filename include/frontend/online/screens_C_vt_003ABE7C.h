@@ -82,4 +82,29 @@ public:
     char              m_state;          // +0x1B15
 };
 
+// One game of the lobby list the callback 0x9C910 appends to the screen's first table (nine 0x48-byte
+// entries from +0x15E8, the count at +0x1B08; m_listB's sibling).
+struct SOnlineListEntry1
+{
+    CgsID id;                           // +0x00 the track's id
+    int   m_08;                         // +0x08
+    int   m_0C;                         // +0x0C
+    char name[0x20];                    // +0x10
+    int  m_30;                          // +0x30
+    int  m_34;                          // +0x34 (the largest value seen)
+    int  m_38;                          // +0x38
+    int  m_3C;                          // +0x3C
+    int  m_40;                          // +0x40
+    unsigned char m_44;                 // +0x44
+    unsigned char valid;                // +0x45
+    char m_46[2];
+};
+typedef char CheckSize_SOnlineListEntry1[sizeof(SOnlineListEntry1) == 0x48 ? 1 : -1];
+
+// 0x9C910: the game-list callback (LobbyGameListCb layout, cdecl, `user` = the screen): adds one lobby
+// game of the "fles" kind to the screen's table. Always returns true (keeps the walk going).
+bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int players, int d, int e,
+                      unsigned char kind, unsigned int g, int idHi, int i, int j, int flags,
+                      COnlineScreen3ABE7C *screen);
+
 #endif

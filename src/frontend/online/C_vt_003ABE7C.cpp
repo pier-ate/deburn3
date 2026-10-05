@@ -9,6 +9,8 @@
 #include "cg1/xnetlink.h"
 #include "frontend/loadscreen.h"          // FormatWithText (0x62B00)
 #include "core/textbank.h"
+#include "cg1/lobbyclient.h"
+#include "camera/tracktables.h"
 
 // FUNCTION: 0x0009c790 ?ShowLobbyError@COnlineScreen3ABE7C@@
 // Closes the list's widgets and shows the lobby error `code` as a prompt (-0x26: the "full" text).
@@ -41,6 +43,69 @@ void COnlineScreen3ABE7C::ShowLobbyError(int code)
         FeSetPrompt(2, g_textBank->strings[0xC9D], 0, false);
     else
         FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
+}
+
+// FUNCTION: 0x0009c910 (NONMATCHING only scheduling of the (i, j) pair stores and the players load: the game stores i then j through EAX one after the other and loads `players` (+0x34) before the pair, ours loads both into ECX/EDX first and takes a lea; tried: CgsID member, int pair, pair pointer local, index local, diff local vs value reused, info pointer local)
+// Lobby game-list callback (cdecl; `screen` = the user pointer): for a game of kind 4 (the low three
+// bits of `kind`) on a known track, appends an entry to the screen's first table. The entry is usable
+// (valid) unless its value is too far from the lobby's "fles" value for the difficulty class (g & 0xFF:
+// 1, 2, 3 = 1000, 2000, 5000).
+bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int players, int d, int e,
+                      unsigned char kind, unsigned int g, int idHi, int i, int j, int flags,
+                      COnlineScreen3ABE7C *screen)
+{
+    if ((kind & 7) == 4) {
+        if (kind & 0x10)
+            flags |= 0x10;
+        else
+            flags |= 0x20;
+        union { CgsID q; struct { int lo, hi; } d; } track;
+        track.d.lo = idLo;
+        track.d.hi = idHi;
+        if (FindTrackIndex(track.q) != -1) {
+            unsigned int cls = g & 0xFF;
+            int *info = (int *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 0x73656C66);
+            int fles = info[9];
+            if (fles > value)
+                value = fles - value;
+            else
+                value = value - fles;
+            SOnlineListEntry1 *list = (SOnlineListEntry1 *)((char *)screen + 0x15E8);
+            list[screen->m_count].valid = 1;
+            switch (cls) {
+            case 1:
+                if (value > 1000 || fles == 0)
+                    list[screen->m_count].valid = 0;
+                break;
+            case 2:
+                if (value > 2000 || fles == 0)
+                    list[screen->m_count].valid = 0;
+                break;
+            case 3:
+                if (value > 5000 || fles == 0)
+                    list[screen->m_count].valid = 0;
+                break;
+            default:
+                list[screen->m_count].valid = 1;
+                break;
+            }
+            list[screen->m_count].m_3C = id;
+            strncpy(list[screen->m_count].name, name, 0x20);
+            list[screen->m_count].id = track.q;
+            int n = screen->m_count + 0x4E;
+            *(int *)((char *)screen + n * 0x48) = i;
+            *(int *)((char *)screen + n * 0x48 + 4) = j;
+            if (players >= list[screen->m_count].m_34)
+                list[screen->m_count].m_34 = players;
+            list[screen->m_count].m_44 = (unsigned char)flags;
+            list[screen->m_count].m_38 = d;
+            list[screen->m_count].m_30 = c;
+            list[screen->m_count].m_40 = (g >> 8) & 0xFF;
+            screen->m_count++;
+            *((char *)screen + 0x1B14) = 1;
+        }
+    }
+    return true;
 }
 
 // FUNCTION: 0x0009cb10 ?IsEntryJoinable@COnlineScreen3ABE7C@@

@@ -67,8 +67,10 @@ void AlignedCaller2(int n)
     g_widgetMgr.m_w0F40.Func_CDDD0(true, n);
     g_screenFriends.HideDialog();
 }
+void *volatile g_pinListCb;
 extern "C" __declspec(dllexport) int HarnessEntry(int index)
 {
+    g_pinListCb = (void *)&OnlineListGameCb;
     int r = 0;
     g_screenFriends.SetRowIcon(index > 3, index);
     g_screenFriends.SetRowHeader(index, index + 1);

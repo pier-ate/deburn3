@@ -15,6 +15,9 @@ int BuddyRosterIsInvited(BuddyRosterT *e) { g_pbEsc = e; g_pbSink[3] = 7; g_pbCl
 int BuddyRosterFlag(BuddyRosterT *e) { g_pbEsc = e; g_pbSink[3] = 9; g_pbClob(); return g_pbSink[1]; }
 int BuddyApiUninvite(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_pbEsc = n; g_pbEsc = u; g_pbSink[0] = (int)r + 5 + (int)cb; g_pbClob(); return g_pbSink[0]; }
+int BuddyApiNamedRequest(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+{ g_pbEsc = n; g_pbEsc = u; g_pbSink[0] = (int)r + 11 + (int)cb; g_pbClob(); return g_pbSink[0]; }
+void BuddyRosterSetMark(BuddyRosterT *e, int mark) { g_pbEsc = e; g_pbSink[3] = mark; g_pbClob(); }
 int BuddyApiBlockEx(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
 { g_pbEsc = n; g_pbEsc = u; g_pbSink[0] = (int)r + m + (int)cb; g_pbClob(); return g_pbSink[0]; }
 }
@@ -24,6 +27,8 @@ PIN_FUNC(BuddyRosterIsInvited);
 PIN_FUNC(BuddyApiBlockEx);
 PIN_FUNC(BuddyRosterFlag);
 PIN_FUNC(BuddyApiUninvite);
+PIN_FUNC(BuddyApiNamedRequest);
+PIN_FUNC(BuddyRosterSetMark);
 int BuddyTranslateError(int code)
 {
     switch (code) {
@@ -42,3 +47,4 @@ void CSfxPlayer::Func_141480() { g_pbSink[2] = m_started; g_pbClob(); }
 void PromptCallbackB(char flag, void *user) { g_pbSink[1] = flag; g_pbEsc = user; g_pbClob(); }
 void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_pbClob(); g_pbSink[0] = error; }
 void BuddyF8Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_pbClob(); g_pbSink[1] = error + 3; }
+void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_pbClob(); g_pbSink[1] = error + 5; }

@@ -129,6 +129,7 @@ void Func_611F0(CLoadScreenBlock *block);                           // 0x611F0 (
 void Func_60EE0(CLoadScreenBlock *block);                           // 0x60EE0 (block=EAX)
 void *FindLoadScreenRacerInfo();
 void Func_61420(CLoadScreenBlock *block);                           // 0x61420 (block=EAX)
+void Func_615D0(CLoadScreenBlock *block);                           // 0x615D0 (block=ESI)
 void Func_617D0(CLoadScreenBlock *block);                           // 0x617D0 (block=ESI; p213_fe)
 void Func_610D0(CLoadScreenBlock *block);                           // 0x610D0 (block=ESI; p192_fe)
 void Func_60DC0(CLoadScreenBlock *block);                           // 0x60DC0 (block=ESI; p177_fe)

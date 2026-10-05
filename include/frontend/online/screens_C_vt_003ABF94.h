@@ -16,6 +16,7 @@ public:
     void EnterBrowse();                 // 0x95430 (this EAX): state 2, re-opens the list widgets
     void CloseBusyDialog();             // 0x92E70 (this ESI): states 7 and 9
     void PollDialog4();                 // 0x93890 (this on the stack, ret 4): state 4
+    void PollPageInput();               // 0x938C0 (this on the stack, ret 4): page list navigation
     void PollDialog8();                 // 0x93AF0 (this on the stack, ret 4): state 8
     void PollDialog14();                // 0x95EE0 (this on the stack, ret 4): state 0x14
     void PollBrowseInput();             // 0x931B0 (this EDI): the browse list's accept / back / up / down keys
@@ -23,6 +24,7 @@ public:
     void PollInvitePrompt0();           // 0x94860 (this EBX): BlockEx mode 0
     void PollInvitePrompt1();           // 0x94A30 (this EBX): BlockEx mode 1
     void PollUninvitePrompt();          // 0x944B0 (this on the stack, ret 4): Uninvite confirm prompt
+    void PollMarkPrompt();              // 0x942B0 (this on the stack, ret 4): named-request confirm prompt
     void PollInvitePrompt2();           // 0x94C00 (this EBX): BlockEx mode 3
     void Func_932B0();                  // 0x932B0 (this EAX): not decompiled yet (the accept action)
 

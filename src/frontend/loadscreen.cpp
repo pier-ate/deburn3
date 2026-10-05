@@ -236,6 +236,99 @@ void *FindLoadScreenRacerInfo()
     return found + 0x1984;
 }
 
+// FUNCTION: 0x000615d0 (NONMATCHING orig keeps ebp (pushed at entry) for the format string and edx for the lobby state; ours pushes ebx/edi first, fmt in ebx, state in edx, ebp only in the racer loop; tried: fmt local per arm / hoisted / direct m_04, two WStrFormat calls)
+// Sets up the result screen layout for the lobby outcome (block = ESI): the three texts and the mode
+// by the lobby state (g_73B8A8) and whether every racer has finished; the 0x359 caption is a format
+// string filled with a racer's info block.
+void Func_615D0(CLoadScreenBlock *block)
+{
+    block->m_1C = 0xE;
+    block->m_20 = 9;
+    bool flagA = false;
+    bool flagB = false;
+    int first, second, third;
+    if (g_73B8A8 == 2) {
+        second = 0x257;
+        block->m_C4 = 3;
+        third = 0xF90;
+        block->m_0C = 4;
+        first = second;
+    } else if (g_73B8A8 == 3) {
+        second = 0x345;
+        block->m_C4 = 3;
+        third = 0x318;
+        block->m_0C = 4;
+        first = second;
+    } else {
+        bool allDone = true;
+        for (int i = 0; i < g_raceState.numRacers; i++) {
+            char *r = (char *)g_raceState.racers[i];
+            if (*(char *)(r + 0x1170) == 0 && *(int *)(r + 0x16D8) == 0)
+                allDone = false;
+        }
+        bool done = *(bool *)((char *)&g_raceState.racerPool[0] + 0x1770);
+        if (g_73B8A8 == 1 && done) {
+            block->m_0C = 4;
+            first = 0x36F;
+            second = 0x359;
+            third = 0xF90;
+            flagB = true;
+        } else if (g_73B8A8 == 4 && !done && !allDone) {
+            block->m_0C = 4;
+            first = 0x36F;
+            second = 0x263;
+            third = 0xF90;
+            flagB = true;
+        } else {
+            switch (g_73B8A8) {
+            case 1:
+                flagA = false;
+                break;
+            case 4:
+                flagA = !done;
+                break;
+            case 5:
+                flagA = done;
+                break;
+            }
+            if (done == flagA) {
+                first = 0x357;
+                block->m_0C = 1;
+            } else {
+                first = 0x358;
+                block->m_0C = 4;
+            }
+            if (flagA) {
+                second = 0x35A;
+                third = 0x35C;
+            } else {
+                second = 0x359;
+                third = 0x35B;
+            }
+        }
+    }
+    if (first < 0xF90)
+        block->m_00 = g_textBank->strings[first];
+    if (second < 0xF90)
+        block->m_04 = g_textBank->strings[second];
+    if (third < 0xF90)
+        block->m_08 = g_textBank->strings[third];
+    if (second == 0x359) {
+        struct { UTF16 empty[0x1E]; const UTF16 *str; } t;
+        t.empty[0] = 0;
+        const UTF16 *fmt;
+        if (flagB) {
+            fmt = block->m_04;
+            t.str = (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984);
+        } else {
+            fmt = block->m_04;
+            t.str = (const UTF16 *)FindLoadScreenRacerInfo();
+        }
+        WStrFormat((UTF16 *)((char *)block + 0x84), fmt, t.str ? t.str : t.empty, 0, 0, 0);
+        block->m_04 = (const unsigned short *)((char *)block + 0x84);
+    }
+}
+
 // FUNCTION: 0x000617d0
 // Sets up the result screen layout for the other ranked outcome (block = ESI): the heading by the
 // lobby state (g_73B8A8), and in a ranked result (m_D0) the texts and mode by the player's rank;
