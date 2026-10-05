@@ -96,6 +96,14 @@ CVehicleAudio g_va;
 void *volatile harness_escape_vaobj = &g_va;
 
 bool g_surroundTuned;
+bool g_boostVolumesRegistered;
+float g_boostVolume, g_boostReadyVolume, g_boostInVolume, g_boostOutVolume, g_boostChainVolume, g_aiBoostInVolume, g_aiBoostLoopVolume;
+const char *g_boostCfgPath = "cfg";
+const char *g_boostGroupA = "ga";
+const char *g_boostGroupB = "gb";
+void *volatile harness_escape_boost[] = {&g_boostVolumesRegistered, &g_boostVolume, &g_boostReadyVolume, &g_boostInVolume, &g_boostOutVolume, &g_boostChainVolume, &g_aiBoostInVolume, &g_aiBoostLoopVolume};
+// 0x13B480: this=EAX (callee-saved registers preserved).
+void CEngineLayers::Clear() { g_coreSink = (int)this; g_coreFp(); }
 // g_vehicleTuned479EC0: defined in src/audio/vehicleaudio.cpp (tools/datadefs.py)
 int g_numVehicleCfgs;
 void *volatile harness_escape_vdb[] = {&g_surroundTuned, &g_vehicleTuned479EC0, (void *)&g_numVehicleCfgs, &g_valueDB};
@@ -132,6 +140,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicleAudio *va, const char
     va->Update((int)racer);
     va->Stop();
     va->InitCommon(*(CgsID *)name, 0);               // 0x135f55: this=ECX
+    va->ResetState();                               // 0x137f68 (this=ESI)
     va->m_layers.Stop();
     va->m_layers.Update(racer);                     // 0x1372fc: this=EBX, racer=EDI
     CVehicleAudio::UpdateVoiceC(racer, va);                        // 0x13743e: this=ECX, racer=EAX

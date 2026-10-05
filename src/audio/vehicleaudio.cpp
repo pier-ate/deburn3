@@ -637,6 +637,49 @@ bool CVehicleAudio::Init(CgsID id, int c)
     return ok;
 }
 
+// FUNCTION: 0x00136da0
+void CVehicleAudio::ResetState()
+{
+    m_slot = 0;
+    m_c5 = false;
+    m_layers.Clear();
+    if (g_boostVolumesRegistered) {
+        m_kind = 0;
+        m_registered = false;
+        m_cfg = 0;
+        *(int *)padB8 = 0;
+        *(int *)padB4 = 0;
+        m_soundB0 = 0;
+        m_soundAC = 0;
+        m_soundA8 = 0;
+        m_soundA4 = 0;
+        m_voiceA = 0;
+        m_voiceB = 0;
+        return;
+    }
+    m_kind = 0;
+    m_registered = false;
+    m_cfg = 0;
+    *(int *)padB8 = 0;
+    *(int *)padB4 = 0;
+    m_soundB0 = 0;
+    m_soundAC = 0;
+    m_soundA8 = 0;
+    m_soundA4 = 0;
+    m_voiceA = 0;
+    m_voiceB = 0;
+    g_valueDB->m_registry.RegisterFloat("Boost Volume", g_boostGroupA, &g_boostVolume, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Ready Volume", g_boostGroupB, &g_boostReadyVolume, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost In Volume", g_boostGroupB, &g_boostInVolume, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Out Volume", g_boostGroupB, &g_boostOutVolume, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Chain Volume", g_boostGroupB, &g_boostChainVolume, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Boost Loop Volume", g_boostGroupB, &g_vehicleTuned479EC0, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("AI Boost In Volume", g_boostGroupB, &g_aiBoostInVolume, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("AI Boost Out Volume", g_boostGroupB, &g_audio47A020, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("AI Boost Loop Volume", g_boostGroupB, &g_aiBoostLoopVolume, g_boostCfgPath, 0.0f, 0.0f, 0, 0);
+    g_boostVolumesRegistered = true;
+}
+
 // FUNCTION: 0x001371a0  (NONMATCHING: one instruction: the game forms the new block's address with `lea eax,[eax+0x479EC8]` where ours emits `add eax, imm` (1 byte shorter); the rest is identical; tried: pointer arithmetic forms, loop shapes)
 // Finds the tuning block of a car model that another car of the same kind already loaded, or takes
 // a free one and fills in its defaults (this=ECX, id on the stack).

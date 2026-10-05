@@ -74,6 +74,7 @@ extern CVehicleAudioCfg g_vehicleCfgs[6];       // 0x00479EC8
 struct CEngineLayers
 {
     void Stop();                        // 0x0013E4F0 (this on the stack, ret 4)
+    void Clear();                       // 0x0013B480 (this=EAX; not decompiled): resets the layers
     bool Load();                        // 0x0013DBC0 (this on the stack, ret 4)
     void Update(const CRacer *racer);   // 0x0013DCA0 (this=EBX, racer=EDI): positions the two wheel-pair groups and updates their voices
 
@@ -132,6 +133,7 @@ public:
     // Non-virtual code shared with CVehicleAudioAI (vehicleaudio.cpp).
     void UpdateCommon(CRacer *racer);               // 0x1372F0 (this=ECX, racer on the stack, ret 4)
     bool InitCommon(CgsID id, int c);               // 0x136F80 (this=ECX, ret 0xC)
+    void ResetState();                              // 0x136DA0 (this=ESI): clears the fields, registers the boost volumes once
     void FindConfig(CgsID id);                      // 0x1371A0 (this=ECX, ret 8): picks the tuning block
     void UpdateEngine(CRacer *racer);               // 0x136610 (racer=EAX, this on the stack, ret 4)
     void UpdateGearSound(CRacer *racer);            // 0x136C50 (this=EBX, racer on the stack, ret 4)
@@ -191,6 +193,18 @@ void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va);
 void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va);
 // 0x00137950 (this=ECX is the racer, va on the stack, ret 4).
 struct CRacerSound { void Func137950(CVehicleAudio *va); };
+// Boost volumes registered with the ValueDB by CVehicleAudio::ResetState (0x136DA0), p164_aud.
+extern bool  g_boostVolumesRegistered;  // 0x004A1DC5
+extern float g_boostVolume;             // 0x0047A024
+extern float g_boostReadyVolume;        // 0x0047A01C
+extern float g_boostInVolume;           // 0x0047A030
+extern float g_boostOutVolume;          // 0x00479EC4
+extern float g_boostChainVolume;        // 0x0047A028
+extern float g_aiBoostInVolume;         // 0x0047A02C
+extern float g_aiBoostLoopVolume;       // 0x0047A018
+extern const char *g_boostCfgPath;      // 0x003EC080 (ValueDB cfg argument)
+extern const char *g_boostGroupA;       // 0x003EC084 (ValueDB group of "Boost Volume")
+extern const char *g_boostGroupB;       // 0x003EC088 (ValueDB group of the other boost volumes)
 extern float g_audio47A020;             // 0x0047A020 (volume of the timed loop on a non-player racer; p155_aud)
 
 // AI-car engine sound (vtable 0x3AD15C, 6 slots, I16). Code: vehicleaudioai.cpp. It shares

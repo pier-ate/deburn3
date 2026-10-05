@@ -840,6 +840,84 @@ void CFeStreamBuffer::Release()
     v->m_flag = 0;
 }
 
+// The bank loader's owner (the sound-bank list's first dword): RenderWare-side loader state.
+struct SBankOwner
+{
+    void *list;                         // +0x00 the loaded RenderWare sound list
+    char  pad04[0x2C - 0x04];
+    int   status;                       // +0x2C 1 = failed, 2 = done
+};
+extern "C" void RwBankOpen(const char *name, void *handle, int size, int a, int b, int c, int flags, SBankOwner *owner);   // 0x001F6D40 (cdecl, outside LTCG)
+extern "C" int  RwBankPoll(SBankOwner *owner);                   // 0x001F70C0
+extern "C" void RwBankFinish(SBankOwner *owner);                 // 0x001F6890
+
+// The bank object (SBankNode::bank) as 0x1C9C80 / 0x1C9660 sees it.
+struct SBankRaw
+{
+    char          pad000[0x370];
+    char          name[0x28];           // +0x370 path, backslash separators
+    void         *list;                 // +0x398 (CSoundBank::m_list)
+    void         *handle;               // +0x39C (CSoundBank::m_39c) slot handle
+    int           size;                 // +0x3A0 the size argument
+    int           state;                // +0x3A4 (0x100 = just built / a load is pending)
+    unsigned char refs;                 // +0x3A8
+    char          pad3a9;
+    char          flag;                 // +0x3AA the load flags argument
+    bool          loaded;               // +0x3AB
+};
+
+// FUNCTION: 0x001c9660
+// Reads the bank file; ecx = slot from CBankSlots::Mark, ebx = owner, edi = name, esi = the bank.
+bool __stdcall BankRead(int slot, SBankOwner *owner, const char *name, SBankRaw *bank, int size)
+{
+    switch (bank->state) {
+    case 1:
+        bank->size = size;
+        bank->loaded = false;
+        if (!bank->handle)
+            bank->handle = (void *)slot;
+        // fall through
+    case 2:
+    {
+        RwBankOpen(name, bank->handle, bank->size, 0, 0, 0, 0x20000, owner);
+        const char *s = name;
+        char *d = bank->name;
+        while ((*d++ = *s++) != 0)
+            ;
+        if (owner->status == 2) {
+            bank->state = 2;
+            return false;
+        }
+        if (owner->status != 1) {
+            bank->state = 0x10;
+            return false;
+        }
+        break;
+    }
+    case 0x10:
+        switch (RwBankPoll(owner)) {
+        case 0x30:
+        case 0x50:
+        case 0x70:
+            break;
+        case 0x100:
+            bank->state = 0x100;
+            // fall through
+        default:
+            bank->list = owner->list;
+            ((CSoundBank *)bank)->Func_1C9840();
+            RwBankFinish(owner);
+            return true;
+        }
+        break;
+    case 0x100:
+        return true;
+    default:
+        return false;
+    }
+    return false;
+}
+
 // FUNCTION: 0x001c9840
 void CSoundBank::Func_1C9840()
 {
@@ -1091,6 +1169,124 @@ bool CVoice::IsPlaying()
     return false;
 }
 
+// RenderWare sound-object parameter calls (cdecl, outside LTCG; placeholder names).
+extern "C" void RwSoundSetParam(void *handle, int param, int flag, int value);   // 0x001FBB40
+extern "C" int  RwSoundGetParam(void *handle, int param, int flag, int arg);     // 0x001FBBB0
+
+// The pooled voice as 0x1CCED0 sees it.
+struct SPoolSoundRaw
+{
+    char          pad00[0x60];
+    void         *handle;               // +0x60
+    int           m_64;                 // +0x64
+    char          pad68[4];
+    int           value;                // +0x6C
+    char          pad70[0x85 - 0x70];
+    unsigned char volume;               // +0x85
+    char          pad86[0x8A - 0x86];
+    unsigned char flags;                // +0x8A bit 1: fading voice
+};
+struct SPoolVoiceRaw
+{
+    char           pad00[0x0C];
+    SPoolSoundRaw *sound;               // +0x0C
+    char           pad10[8];
+    int            value;               // +0x18
+    char           pad1c[0x34 - 0x1C];
+    unsigned char  state;               // +0x34 1 = fade out, 3 = fade in
+    unsigned char  step;                // +0x35 fade step
+    char           pad36;
+    unsigned char  flags;               // +0x37
+    char           pad38[0x3E - 0x38];
+    unsigned char  priority;            // +0x3E
+};
+
+// FUNCTION: 0x001cced0 (NONMATCHING block layout: frame/stack slots, jump targets and instruction set equal but the state-3 fade block schedules loads in a different order (step/volume/priority) and the shared RwSoundSetParam tail sits at a different offset; tried: spill volatile bool, step<5 first, nested clear blocks, !(fl&0x80), single fade bool)
+// Per-frame fade of a pooled voice (voice=ESI).
+void PoolVoiceUpdate(CPoolVoice *voice)
+{
+    SPoolVoiceRaw *v = (SPoolVoiceRaw *)voice;
+    volatile bool spill;
+    float f;
+    void *h;
+    switch (v->state) {
+    case 3:
+        if (!(v->flags & 8)) {
+            v->state = 0;
+            return;
+        }
+        if (v->step == 0) {
+            RwSoundStop((RwSound *)v->sound, 1);
+            v->sound->value = v->value;
+            h = v->sound->handle;
+            if (h)
+                RwSoundSetParam(h, 9, 1, v->value);
+        }
+        if (v->step < 5 && ((CVoice *)v)->IsPlaying()) {
+            SPoolSoundRaw *snd = v->sound;
+            f = ((float)snd->volume * (1.0f / 255.0f)) * ((float)v->step * 0.2f);
+            if (v->priority < g_audioLangC)
+                f = 0.0f;
+            snd->volume = (unsigned char)(unsigned)(f * 255.0f);
+            h = v->sound->handle;
+            break;
+        }
+        v->state = 0;
+        v->step = 0;
+        return;
+    case 1:
+        if (v->step < 5) {
+            unsigned char fl = v->flags;
+            if (fl & 0x40) {
+                if (!(fl & 0x80)) {
+                    v->flags = fl & ~8;
+                    v->state = 2;
+                    v->step = 0;
+                    return;
+                }
+            } else {
+                bool playing = (v->sound->flags >> 1) & 1;
+                spill = playing;
+                if (!playing) {
+                    v->flags = fl & ~8;
+                    v->state = 2;
+                    v->step = 0;
+                    return;
+                }
+            }
+            SPoolSoundRaw *snd = v->sound;
+            f = (1.0f - (float)v->step * 0.2f) * ((float)snd->volume * (1.0f / 255.0f));
+            if (v->priority < g_audioLangC)
+                f = 0.0f;
+            snd->volume = (unsigned char)(unsigned)(f * 255.0f);
+            h = v->sound->handle;
+            break;
+        }
+        {
+            SPoolSoundRaw *snd = v->sound;
+            int value;
+            if (snd->m_64) {
+                v->flags |= 8;
+                if (snd->handle && (snd->flags & 2))
+                    value = RwSoundGetParam(snd->handle, 9, 2, 0);
+                else
+                    value = snd->value;
+                v->sound->value = value;
+                v->value = value;
+                RwSoundStop((RwSound *)v->sound, 0);
+            }
+            v->state = 2;
+            v->step = 0;
+            return;
+        }
+    default:
+        return;
+    }
+    if (h)
+        RwSoundSetParam(h, 7, 1, *(int *)&f);
+    v->step++;
+}
+
 struct SBankNode { SBankNode *next; SBankNode *prev; CSoundBank bank; };
 struct SBankFree { char pad[0x10]; SBankNode *head; };
 struct SBankListRaw { char pad[0x30]; SBankFree *free; SBankNode *head; };
@@ -1128,22 +1324,7 @@ void CSoundBankList::Unload(void *bank)
     BankNodeMove((SBankListRaw *)this, (SBankNode *)((char *)bank - 8));
 }
 
-// The bank object (SBankNode::bank) as 0x1C9C80 sees it.
-struct SBankRaw
-{
-    char          pad000[0x370];
-    char          name[0x34];           // +0x370 path, backslash separators
-    int           state;                // +0x3A4 (0x100 = just built / a load is pending)
-    unsigned char refs;                 // +0x3A8
-    char          pad3a9;
-    char          flag;                 // +0x3AA the load flags argument
-    bool          loaded;               // +0x3AB
-};
 static inline SBankRaw *BankOfNode(SBankNode *node) { return node ? (SBankRaw *)&node->bank : 0; }
-
-// 0x1C9660 (not decompiled): ecx = slot from CBankSlots::Mark, ebx = the list's first dword, esi =
-// the bank, edi = the name, size on the stack, ret 4. Reads the bank file; returns success.
-bool __stdcall BankRead(int slot, void *owner, const char *name, SBankRaw *bank, int size);
 
 // FUNCTION: 0x001c9c80 ?Load@CSoundBankList@@QAEPAXPBDHH@Z (NONMATCHING block layout: the game puts the not-found allocation path last (found block, fail call, link tail before it) and tests/loads bank state via EDX with lea esi hoisted; instruction set otherwise equal; tried: strlen count loop, head local, state local, if(!bank) first, node link variants)
 void *CSoundBankList::Load(const char *name, int flags, int size)
@@ -1169,7 +1350,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
         if (bank->state == 0x100)
             bank->loaded = true;
         else
-            bank->loaded = BankRead(0, *(void **)this, name, bank, size);
+            bank->loaded = BankRead(0, *(SBankOwner **)this, name, bank, size);
         if (!bank->loaded)
             return 0;
         bank->flag = (char)flags;
@@ -1179,7 +1360,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
         SBankRaw *b = (SBankRaw *)&node->bank;
         unsigned st = b->state;
         if (st & 0x100) {
-            BankRead(0, *(void **)this, 0, b, 0);
+            BankRead(0, *(SBankOwner **)this, 0, b, 0);
             return 0;
         }
     }
@@ -1195,7 +1376,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
         head->prev = fresh;
     list->head = fresh;
     int slot = ((CBankSlots *)this)->Mark(size);
-    BankRead(slot, *(void **)this, name, (SBankRaw *)&fresh->bank, size);
+    BankRead(slot, *(SBankOwner **)this, name, (SBankRaw *)&fresh->bank, size);
     return 0;
 }
 

@@ -66,8 +66,7 @@ extern "C" void RwStreamRequest(int h, SRwStreamRequest *r) { g_cs3 = h; g_esc =
 extern "C" int Rw20C280(int v) { g_cs3 = v; g_fp(); return g_cs3; }
 extern "C" int Rw1FA7D0(int a, int b) { g_cs3 = a; g_cs3 = b; g_fp(); return g_cs3; }
 PIN_FUNC(RwStreamSetVoiceLevel); PIN_FUNC(RwStreamSetVolume); PIN_FUNC(RwStreamRequest); PIN_FUNC(Rw20C280); PIN_FUNC(Rw1FA7D0);
-// 0x1CCED0 / 0x1CB2D0: obj=ESI (used twice after the call, never written).
-void PoolVoiceUpdate(CPoolVoice *v) { g_cs1 = v->m_flags; g_fp(); g_cs1 = v->m_flags; g_cs1 = v->m_pad00[1]; }
+// 0x1CB2D0: obj=ESI (used twice after the call, never written).
 // 0x1CC130: p4=EAX, name=ESI, three stack args (cdecl).
 void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4)
 {
@@ -82,18 +81,10 @@ void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name,
 }
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...) { g_esc = buf; g_esc = (void *)fmt; g_fp(); buf[0] = 0; return g_sink; }
 PIN_FUNC(sprintf);
-extern "C" __declspec(naked) void _ftol2()
-{
-    __asm
-    {
-        fistp   qword ptr [esp - 8]
-        mov     eax, [esp - 8]
-        mov     edx, [esp - 4]
-        ret
-    }
-}
+// _ftol2: harness/cg1/audio/audioengine.ftol2.nogl.cpp (non-LTCG: clobbers ECX/EDX like the CRT's)
 unsigned char g_audioLangA = 6;
 unsigned char g_audioLangB = 7;
+unsigned char g_audioLangC = 10;
 
 CVoiceSlotPool g_pool;
 CSoundFormatHolder g_fmt;
@@ -151,21 +142,17 @@ extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
         ret
     }
 }
-// 0x1C9660: slot=ECX (shift count), owner=EBX, name=EDI, bank=ESI (last declared), size on the stack, ret 4.
-static volatile int g_bsA;
-bool __stdcall BankRead(int slot, void *owner, const char *name, SBankRaw *bank, int size)
+// 0x1C9660 BankRead is now in src; its out-of-LTCG callees (cdecl, outside LTCG):
+static int g_bkA;
+extern "C" void RwBankOpen(const char *name, void *handle, int size, int a, int b, int c, int flags, struct SBankOwner *owner)
 {
-    CONV_STACK(size);
-    g_bsA <<= slot;
+    g_esc = (void *)name; g_esc = handle; g_esc = owner;
+    g_bkA = size + a + b + c + flags;
     g_fp();
-    ((volatile char *)owner)[0] = 1;
-    ((volatile char *)name)[0] = 2;
-    ((volatile char *)bank)[0] = 3;
-    ((volatile char *)owner)[1] = 4;
-    ((volatile char *)name)[1] = 5;
-    ((volatile char *)bank)[1] = 6;
-    return g_bsA != 0;
 }
+extern "C" int RwBankPoll(struct SBankOwner *owner) { g_esc = owner; g_fp(); return g_bkA; }
+extern "C" void RwBankFinish(struct SBankOwner *owner) { g_esc = owner; g_fp(); }
+PIN_FUNC(RwBankOpen); PIN_FUNC(RwBankPoll); PIN_FUNC(RwBankFinish);
 // 0x1CE100: this=EBX.
 void CAudioStreamPool::Shutdown()
 {
@@ -391,3 +378,8 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
     g_esc = (void *)params;
     g_fp();
 }
+
+// p164_aud: 0x1CCED0's out-of-LTCG callees (cdecl).
+extern "C" void RwSoundSetParam(void *h, int p, int f, int v) { g_esc = h; g_cs1 = p + f + v; g_fp(); }
+extern "C" int RwSoundGetParam(void *h, int p, int f, int a) { g_esc = h; g_cs1 = p + f + a; g_fp(); return g_cs1; }
+PIN_FUNC(RwSoundSetParam); PIN_FUNC(RwSoundGetParam);

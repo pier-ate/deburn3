@@ -147,6 +147,7 @@ struct CSoundFormatHolder
 // 0x1CC260 (name=ESI, the rest on the stack): "<dir><lang-dir><ext>" into out.
 extern unsigned char g_audioLangA;                                // 0x003F7BD4
 extern unsigned char g_audioLangB;                                // 0x003F7BD5
+extern unsigned char g_audioLangC;                                // 0x003F7BD6
 void MakeSoundPath(const char *name, const char *dir, const char *ext, char *out, int p4);
 void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4);  // 0x001CC130 (p4=EAX, name=ESI)
 struct SPoolElem;                                                // a voice-pool element (opaque)

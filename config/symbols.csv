@@ -3854,3 +3854,19 @@ address,name,kind,convention,confidence,source,notes
 0x001068A0,Func_1068A0,function,esi,medium,p162_veh,resets one 0x4E0 rumble slot record (unit axes at +0x220)
 0x00109BB0,CVehicle::Func_109BB0,function,thiscall-eax,medium,p162_veh,box half-size inertia (1/(0.5*m*(b^2+c^2))) then Func_109190
 0x001206D0,ApplyForceCapped,function,edx-ecx-esi,medium,p162_veh,force version of 0x1205E0: adds to m_force (+0x110) unless state not 1/2 and spin sign differs from induced torque; else ApplyForce(0x106500)
+0x00136DA0,CVehicleAudio::ResetState,function,thiscall(esi),high,p164_aud,clears fields and registers the boost volumes in the ValueDB once
+0x0013B480,CEngineLayers::Clear,function,eax=this,low,p164_aud,called by ResetState; not decompiled
+0x001F6D40,RwBankOpen,function,cdecl,low,p164_aud,8 args (name handle size 0 0 0 0x20000 owner)
+0x001F70C0,RwBankPoll,function,cdecl,low,p164_aud,returns char-like status (0x30/0x50/0x70/0x100 handled)
+0x001F6890,RwBankFinish,function,cdecl,low,p164_aud,owner arg
+0x001FBB40,RwSoundSetParam,function,cdecl,low,p164_aud,(handle param flag value)
+0x001FBBB0,RwSoundGetParam,function,cdecl,low,p164_aud,(handle param flag arg) returns int
+0x003F7BD6,g_audioLangC,data,,low,p164_aud,byte compared with a voice priority (+0x3E)
+0x004A1DC5,g_boostVolumesRegistered,data,,medium,p164_aud,
+0x0047A024,g_boostVolume,data,,medium,p164_aud,ValueDB "Boost Volume"
+0x0047A01C,g_boostReadyVolume,data,,medium,p164_aud,ValueDB "Boost Ready Volume"
+0x0047A030,g_boostInVolume,data,,medium,p164_aud,ValueDB "Boost In Volume"
+0x00479EC4,g_boostOutVolume,data,,medium,p164_aud,ValueDB "Boost Out Volume"
+0x0047A028,g_boostChainVolume,data,,medium,p164_aud,ValueDB "Boost Chain Volume"
+0x0047A02C,g_aiBoostInVolume,data,,medium,p164_aud,ValueDB "AI Boost In Volume"
+0x0047A018,g_aiBoostLoopVolume,data,,medium,p164_aud,ValueDB "AI Boost Loop Volume"
