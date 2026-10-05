@@ -17,6 +17,7 @@ bool g_fe_57BD1C;
 #define ONL_REL_AB5D8
 #define ONL_POLL
 #define ONL_CDDD0
+#define ONL_A7D50
 #define ONL_CCC90
 #define ONL_PROMPTTEXTS
 #define ONL_FEFREE
@@ -115,6 +116,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     s->Slot0();
     menu->ResetMenu();
     menu->RestoreState();
+    menu->Func_A7D50();
     menu->UpdateMenu();
     // The lobby code takes the callbacks' addresses in aligned mode (R7c).
     ALIGN_TAKE((g_alignTaken = (void *)&OnlinePromptCallbackA, g_alignTaken = (void *)&OnlinePromptCallbackB));

@@ -1,8 +1,13 @@
 // Harness driver for src/frontend/screens/C_vt_003AC014.cpp.
 #define SS_GLOBALS
+#define SS_R7B
+#define SS_SETTEXT
+#define SS_ALLOC
 #include "screen_standins.h"
 #include "frontend/flow.h"
 #include "game/eventrequest.h"
+#include "frontend/C_vt_003AB5D8.h"
+#include "core/random.h"
 
 bool g_feFlag_55927C;
 int g_fe_463AF0;
@@ -20,8 +25,44 @@ bool CCarSlots::Func_62EE0()
     p[1] = (int)this;
     return g_ssSink[1] != 0;
 }
-// 0x77BC0: no arguments, calls out.
-void Func_77BC0() { ALIGN_NEED(); g_ssSink[2]++; g_ssClob(); }
+// ---- 0x77BC0 callees ----
+CRandom g_feRandom;
+float g_fe_56FD58;
+char g_feCameraTarget[16];
+CFeUVRect g_feIconUVs[16];
+void *volatile g_p19Escape2[] = { &g_feTextureId, &g_feFlag_55927D, &g_fe_56FD58, &g_feCameraTarget, &g_feIconUVs, &g_feRandom };
+// 0xBA990 Close: this=EAX.
+void C_vt_003AB4F0::Close() { g_ssSink[6] = m_layer; g_ssClob(); }
+// 0xB9D10 FadeTo and 0xBA1C0: this=ESI, t on the stack, ret 4.
+void C_vt_003AB4F0::FadeTo(float target)
+{
+    CONV_STACK(target);
+    ALIGN_NEED();
+    g_ssClob();
+    m_fade = target;
+    m_fadeTime = target;
+}
+void C_vt_003AB4F0::Func_BA1C0(float t)
+{
+    CONV_STACK(t);
+    ALIGN_NEED();
+    g_ssClob();
+    g_ssSink[7] = (int)this;
+    g_ssF[2] = t + (float)(int)this;
+}
+// 0xEDDC0: three stack arguments, ret 0xC.
+void __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
+{
+    CONV_STACK(w);
+    CONV_STACK(kind);
+    CONV_STACK(textId);
+    ALIGN_NEED();
+    g_ssSink[8] = (int)w + kind + textId;
+    g_ssClob();
+}
+// 0x1C1930 Draw2DSprite and 0x1C19A0 CFeSprite::SetImage (the real body).
+void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ssSink[9] = (int)spr; }
+#include "frontend/widgets/fe_setimage.h"
 // 0x2F650: t on the stack, ret 4.
 void __stdcall RenderLoadingFrame(float t) { ALIGN_NEED(); CONV_STACK(t); g_ssF[0] = t; g_ssClob(); }
 // 0xC2ED0: this on the stack, ret 4.

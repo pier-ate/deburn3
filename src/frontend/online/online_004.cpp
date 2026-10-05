@@ -11,6 +11,7 @@
 #include "frontend/feicons.h"            // CFeSpriteDef::SetupAnchoredRect
 #include "net/fesprites.h"               // CFeSpriteSetup::SetupPanelEx
 #include "frontend/C_vt_003AB5D8.h"
+#include "frontend/online/screens_C_vt_003ABE14.h"   // OnlineShowPrompt
 
 // FUNCTION: 0x000a7130 ?Slot0@COnlineScreen3ABDF4@@ (NONMATCHING the push ecx pad now matches; left: the game copies this to EAX at entry (its callees take this in EAX) and switches on ECX with movzx (m_state is probably unsigned char), ours keeps this in ECX and copies per arm; tried (esc21): (unsigned char) switch (fixes movzx only))
 // The per-frame update: dispatches on the menu state once the screen is fully faded in.
@@ -208,6 +209,48 @@ void COnlineScreen3ABDF4::UpdateMenu()
         g_feScreenTimer = g_fe_557838;
         g_feScreenPhase = 3;
         PlayFeStartSound();
+    }
+}
+
+// FUNCTION: 0x000a7d50 ?Func_A7D50@COnlineScreen3ABDF4@@
+// The text entry was confirmed. State 1: the typed line goes out as a lobby chat message (an empty
+// line restores the previous state). State 5: it is sent as a buddy message to the picked name and
+// the result prompt is shown; an empty line returns to the menu.
+void COnlineScreen3ABDF4::Func_A7D50()
+{
+    char chat[0x80];
+    char text[200];
+    if (m_state == STATE_1) {
+        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+        if (WStrLen(name) > 0) {
+            UnicodeToUtf8(name, chat, 0x80);
+            g_netSession.m_lobby.SendChat(chat);
+        } else {
+            RestoreState();
+        }
+    } else if (m_state == STATE_5) {
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+        if (WStrLen(name) > 0) {
+            UnicodeToUtf8(name, text, 200);
+            m_state = STATE_6;
+            g_buddyClient.m_110Done = OnlineShowPrompt;
+            g_buddyClient.m_110User = this;
+            int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, m_name, text,
+                                                             BuddyErrorCallback, &g_buddyClient));
+            if (error == 0) {
+                g_widgetMgr.m_w4BF0.Func_BC490(text);
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
+            } else {
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
+            }
+        } else {
+            ResetMenu();
+        }
     }
 }
 

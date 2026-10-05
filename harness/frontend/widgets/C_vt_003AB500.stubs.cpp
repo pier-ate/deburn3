@@ -105,14 +105,6 @@ void C_vt_003AB500::SetRowType(int index, int a, int b)
     s->pos.y = s->size.x;
 }
 
-// 0xE6D40 FeRowRefreshItem: index=EAX, w=ECX; calls out.
-void FeRowRefreshItem(int index, C_vt_003AB500 *w)
-{
-    g_stubSink[8] = index;
-    g_stubSink[9] = (int)w;
-    g_stubClob();
-}
-
 // 0x1C1930 Draw2DSprite and 0x1C19A0 CFeSprite::SetImage (the real body).
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_stubSink[7] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
@@ -133,17 +125,24 @@ void CSfxPlayer::Func_1421A0()
     }
 }
 
-// 0xE44D0: this=ECX, index=EAX, two stack arguments, ret 8; an 8-aligned frame.
-void C_vt_003AB500::Func_E44D0(int index, int a, int b)
+// 0x5DFD0 MeasurePromptText (E44D0's inlined SetPromptText): scale=EAX, view on the stack, caller-pop; an
+// EBP frame holding an 8-aligned local; returns a fade-table index.
+struct CPromptTextView;
+int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
 {
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(view);
     ALIGN_NEED();
-    g_stubSink[10] = index;
-    g_stubSink[11] = (int)this;
+    g_stubSink[13] = (int)scale;
     g_stubClob();
-    g_stubSink[12] = a + b;
+    g_stubSink[12] = (int)view;
+    return g_stubSink[14];
 }
+struct CHudSprite;
+void PromptDrawA(CHudSprite *spr, void *ctx) { g_stubSink[15] = (int)spr; }
+float g_hudPromptTable[16];
+struct CUiFadeEntry { float a, b; };
+CUiFadeEntry g_uiFadeTable[16];
+void *volatile g_escapeE44D0[] = { g_hudPromptTable, g_uiFadeTable, (void *)&PromptDrawA };
 
 // 0x5A920 FormatTitleText: dst=EAX, src=ECX, size and lastWord on the stack, caller-pop; a leaf.
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)

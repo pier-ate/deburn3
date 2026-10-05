@@ -1,5 +1,5 @@
 // Front-end screen C_vt_003AC014 (config/tu_split.csv tu 199, 0x778D0-0x77DC0, .CRT$XCU segment 191:
-// headers H1 H2 H3 H5 H4 H6). Not yet decompiled here: Activate (0x778D0), 0x77BC0.
+// headers H1 H2 H3 H5 H4 H6). Not yet decompiled here: Activate (0x778D0).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/screenmgr.h"
@@ -8,9 +8,16 @@
 #include "game/eventrequest.h"
 #include "game/raceobj.h"
 #include "core/conv.h"
+#include "frontend/randomunlock.h"      // g_feRandom
+#include "frontend/feheap.h"
+#include "frontend/fecommon.h"
+#include "frontend/C_vt_003AB5D8.h"
+#include "core/textbank.h"
+#include <string.h>
+#include <stdlib.h>
 
 void __stdcall RenderLoadingFrame(float t);         // 0x0002F650 (radialblur.cpp; ret 4)
-void Func_77BC0();                                  // 0x00077BC0 (this TU, not yet decompiled)
+void Func_77BC0();                                  // 0x00077BC0
 
 // FUNCTION: 0x00077b20
 // Per-frame update: applies waiting car slots, draws the loading frame, frees the entry widget.
@@ -34,4 +41,64 @@ void C_vt_003AC014::Slot0()
     }
     if (g_widgetMgr.m_w5E20.m_active)
         g_widgetMgr.m_w5E20.Reset();
+}
+
+// 0xEDDC0 (widgets_011 range, not decompiled): sets the car-select row widget's detail from (kind, textId).
+void __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId);
+
+// Text ids by the number after "CARS" / the other prefixes in the loaded car's name (.rdata 0x38FBFC, 0x38FC1C).
+static const int kTextIdsA[8] = { 0x44160000, 0x8CE, 0x8CF, 0x8CD, 0x8D0, 0x8D1, 0x8D3, 0x8D2 };
+static const int kTextIdsCars[13] = { 0x8D4, 0x94C, 0x958, 0x95B, 0x937, 0x93A, 0x946, 0x940, 0x92E,
+                                      0x931, 0x943, 0x925, 0x928 };
+
+// FUNCTION: 0x00077bc0 (NONMATCHING frame (and esp,-16, sub 0x24), zero kept in EBX, all calls/pushes/tables match; left: the game loads g_55927D/g_feTextureId (EDI) and g_feHeapLayers up front and homes textId in EDI / arg in ESI (ours swaps the two, texture id in a scratch reg, heap-layer loads scheduled later); tried: dead CVec4 local (gives the frame), kind=0 at top (gives EBX zero), texId local, escaping g_feTextureId/flag in the harness)
+// Starts the loading overlay: shows the fader with the loaded car's image and its hint text.
+void Func_77BC0()
+{
+    int kind = 0;
+    C_vt_003AB4F0 *w = &g_widgetMgr.m_w0000;
+    w->m_active = false;
+    w->Close();
+    int layer = w->m_layer;
+    w->m_64 = g_feFlag_55927D;
+    w->m_active = true;
+    w->m_0B = false;
+    w->m_style = 5;
+    w->m_fade = -1.0f;
+    w->m_fadeTime = -1.0f;
+    w->m_68 = false;
+    g_feHeapLayers[layer + 2].mode = 0x10;
+    g_feHeapLayers[layer + 1].mode = 8;
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(layer, g_feTextureId);
+    CVec4 tint;                         // dead: only gives the game's 16-aligned frame
+    tint = *(const CVec4 *)g_feCameraTarget;
+    CVec2 size(g_fe_56FD58, 384.0f);
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 pos(0.0f, 64.0f);
+    w->m_handle = (int)spr;
+    spr->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget, (CTexture *)g_carSlots.m_image,
+                  &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
+    w->FadeTo(-1.0f);
+    w->Func_BA1C0(-1.0f);
+    const char *name = (const char *)g_carSlots.m_image + 0x48;
+    int textId, arg;
+    if (strncmp(name, "GNRL", 4) == 0) {
+        if (g_feRandom.Int() & 1) {
+            textId = arg = 0x903;
+            kind = 1;
+        } else {
+            textId = arg = 0x8D5;
+        }
+    } else {
+        textId = 0x8CC;
+        if (strncmp(name, "CARS", 4) == 0) {
+            arg = kTextIdsCars[atol(name + 4)];
+            kind = 3;
+        } else {
+            arg = kTextIdsA[atol(name + 4)];
+            kind = 2;
+        }
+    }
+    g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[textId]);
+    Func_EDDC0(&g_widgetMgr.m_w4AA0, kind, arg);
 }

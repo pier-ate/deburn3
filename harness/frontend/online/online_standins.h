@@ -315,6 +315,37 @@ int CNetSession::ErrorTextId(int code)
 }
 #endif
 
+#ifdef ONL_A7D50
+// 0xA7D50 (online_004): lobby chat, the buddy send and its callbacks (stand-ins as in C_vt_003ABF34.drv.cpp).
+#include "cg1/buddyclient.h"
+static const void *volatile g_a7d50Esc;
+extern "C" int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequestCallbackT cb, void *u)
+{ g_a7d50Esc = n; g_a7d50Esc = t; g_a7d50Esc = u; g_onlSink[20] = (int)r + (int)cb; g_onlClob(); return g_onlSink[20]; }
+PIN_FUNC(BuddyApiSendText);
+void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
+void OnlineShowPrompt(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
+// 0xBC490 C_vt_003AB560::Func_BC490: this=ECX, out on the stack, ret 4.
+static char *volatile g_bc490Out;
+bool C_vt_003AB560::Func_BC490(char *out)
+{
+    CONV_STACK(out);
+    g_onlSink[25] = (int)this;
+    g_bc490Out = out;
+    out[0] = 0;
+    g_onlClob();
+    return true;
+}
+// 0x1BC820 CLobbyClient::SendChat: this=ECX, text on the stack, ret 4.
+static const char *volatile g_chatEsc;
+bool CLobbyClient::SendChat(const char *text)
+{
+    CONV_STACK(text);
+    ((COnlPinned *)this)->Touch();
+    g_chatEsc = text;
+    return true;
+}
+#endif
+
 #ifdef ONL_CDDD0
 // 0xCDDD0 C_vt_003AB5A8::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4; calls out.
 void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)

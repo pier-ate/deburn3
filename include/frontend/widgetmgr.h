@@ -121,6 +121,7 @@ public:
     void FadeTo(float target);                              // 0xB9D10 (this ESI)
     void Start(int mode);                                   // 0xB9C30 (this ESI)
     void Update();                                          // 0xBA100 (this ESI)
+    void Func_BA1C0(float t);                               // 0xBA1C0 (this ESI, t on the stack, ret 4; not decompiled)
 
     // Fields as used by the screens that drive it inline (placeholders); m_layer, m_active and
     // m_0B are CFeWidget's.

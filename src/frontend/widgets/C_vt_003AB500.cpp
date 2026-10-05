@@ -139,6 +139,94 @@ void __fastcall FeRowSetLabel(CFeSpriteDef *spr, C_vt_003AB500 *w, int index, in
     s->m_2C = 0.0f;
 }
 
+// The text part of a HUD sprite (CHudSprite +0x20, src/game/game_010.cpp's CPromptTextView: same layout).
+// MERGE ITEM (game_010 owner): move CPromptTextView, g_hudPromptTable and g_uiFadeTable into a header.
+struct CPromptTextView
+{
+    struct CFont  *font;                // +0x00
+    const wchar_t *text;                // +0x04
+    float          scale;               // +0x08 1 / the text's width factor
+    float          m_0c;                // +0x0C
+    unsigned char  m_10;                // +0x10
+    char           type;                // +0x11 selects the draw callback (0-3)
+    unsigned char  m_12;                // +0x12
+    unsigned char  m_13;                // +0x13
+    float          tableValue;          // +0x14 g_hudPromptTable[index]
+};
+struct CUiFadeEntry { float a, b; };
+extern float g_hudPromptTable[];        // 0x0054FE20 (placeholder)
+extern CUiFadeEntry g_uiFadeTable[];    // 0x0049FAC8 (placeholder; g_uiClock+0x30)
+int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);      // 0x5DFD0 (scale=EAX, view on the stack)
+extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
+struct CHudSprite;
+void PromptDrawA(CHudSprite *spr, void *ctx);                           // 0x5AC20
+
+// CHudSprite::SetPromptText (0x5AA60, src/game/game_010.cpp) as the game inlines it here: lays a
+// prompt string out in a font, `height` high, shrunk to maxWidth, placed at pos - pivot * size.
+static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView *view, CFont *font, const wchar_t *text, const CVec2 *pos,
+                                             const CVec2 *pivot, const CVec4 *colour, int a, int b, int c,
+                                             float height, int d, float maxWidth)
+{
+    view->font = font;
+    view->text = text;
+    view->m_10 = (unsigned char)a;
+    view->m_13 = (unsigned char)d;
+    view->scale = 1.0f;
+    view->m_0c = 0.0f;
+    view->type = (char)c;
+    view->m_12 = 0;
+    view->tableValue = g_hudPromptTable[b];
+    CVec2 size;
+    CVec2 unit(1.0f, 1.0f);
+    int n = MeasurePromptText(&unit, view);
+    float f;
+    if (n > 0) {
+        f = g_uiFadeTable[n].a - (0.5f - g_uiFadeTable[n].b) * 0.4f;
+        if (f <= 0.0f)
+            f = 1.0f;
+    } else
+        f = 1.0f;
+    size.x = f * height;
+    size.y = height;
+    if (maxWidth < size.x) {
+        float ratio = maxWidth / size.x;
+        view->tableValue *= ratio;
+        f = ratio * f;
+        size.x = maxWidth;
+    }
+    view->scale = 1.0f / f;
+    PFN_FeSpriteDraw fn = 0;
+    switch (c) {
+    case 0:
+    case 1: fn = (PFN_FeSpriteDraw)PromptDrawA; break;
+    }
+    CVec2 offset = *pivot * size;
+    spr->pos = *pos - offset;
+    spr->size = size;
+    spr->colour = *colour;
+    spr->draw = fn;
+}
+
+// FUNCTION: 0x000e44d0 ?Func_E44D0@C_vt_003AB500@@QAEXHHH@Z (NONMATCHING body, convention (this=ECX, index=EAX, ret 8), frame, every call and the inlined SetPromptText float code match; left: callee-saved homes and the head schedule: game has this copied to EDI, layer=ESI (reused as the view pointer), item=EDI, spr=EBX and the text pointer spilled to [esp+0x10]; ours item=ESI, layer=EDI, text=EBX, spr=EDI, view in a scratch reg; tried: heap/item/layer order (item first fixes this/index regs), view pointer passed separately, layer inlined at the Alloc call, Measure stand-in clobbering XMM (needed))
+// Gives item `index` a 30 high title text sprite (the text of id 0xBF4, formatted) right-aligned
+// 20 left of the item's sprite `b`, as slot `a`.
+void C_vt_003AB500::Func_E44D0(int index, int a, int b)
+{
+    CFeRowItem *item = &m_items[index];
+    int layer = m_layer + 2;
+    unsigned short *text = g_feTextHeap;
+    g_feTextHeap += 0x40;
+    FormatTitleText((wchar_t *)text, (const wchar_t *)g_textBank->strings[0xBF4], 0x40, false);
+    CFeSpriteDef *ref = item->m_10[b];
+    float x = ref->pos.x;
+    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, item->m_08);
+    item->m_10[a] = spr;
+    CVec2 pivot(1.0f, 0.5f);
+    CVec2 anchor(x - 20.0f, 0.0f);
+    FeInlinePromptText(spr, (CPromptTextView *)((char *)spr + 0x20), g_font, (const wchar_t *)text, &anchor, &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, 1,
+                       30.0f, 0, FLT_MAX);
+}
+
 // FUNCTION: 0x000e47b0 (NONMATCHING: uv stays a stack param (ret 8, game: uv=EAX copied to EDI, ret 4) and the frame is 0x18 not 0x1c; this=EDX/index=ECX do match; tried: layer-first, hoisted uv0/uv1 pointers, local copy of uv, param order (index, uv, slot))
 // Gives item `index` a 64x64 image sprite (uv rectangle `uv`) under its first sprite, as slot `slot`.
 void C_vt_003AB500::Func_E47B0(const CFeUVRect *uv, int index, int slot)
@@ -451,6 +539,73 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
     n->colour.w = 1.0f;
+}
+
+// CFeNode::AddChild (0x1C1530) inlined with its own store order (pos, parent, size, colour).
+static __forceinline CFeNode *FeAddChildInlineOwn(CFeNode *parent)
+{
+    CFeBlockList *kids = &parent->kids;
+    CFeBlock *block = kids->heap->freeList;
+    if (block) {
+        kids->heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = kids->used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        kids->used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+// Moves a sprite under the item's centre node: its position becomes relative to it.
+static __forceinline void FeRowReparent(CFeRowItem *item, CFeSpriteDef *s)
+{
+    CFeSpriteDef *n = item->m_0C;
+    if (s) {
+        s->pos = s->pos - n->pos;
+        *(CFeSpriteDef **)s->m_38 = n;
+    }
+}
+
+// FUNCTION: 0x000e6d40 ?FeRowRefreshItem@@YAXHPAVC_vt_003AB500@@@Z (NONMATCHING one store-order difference: the game stores the new node's parent ([eax+0x48]) first, then the zero pos stores and the 1.0 size/colour; ours stores pos zeros, loads 1.0, then parent; everything else (7 reparent blocks, frame, regs) matches; tried: FeAddChildInline, pos/parent/size order (AddChild's own), parent first, last block with the node loaded first (that one fixed the last block's registers))
+// Gives item `index` a centre node (at the middle of its first sprite) under its parent and makes
+// the item's seven sprites its children.
+void FeRowRefreshItem(int index, C_vt_003AB500 *w)
+{
+    CFeRowItem *item = &w->m_items[index];
+    CFeNode *parent = (CFeNode *)item->m_08;
+    CFeSpriteDef *ref = item->m_00;
+    CVec2 anchor(ref->size.x * 0.5f + ref->pos.x, 0.0f);
+    CFeNode *n = FeAddChildInlineOwn(parent);
+    item->m_0C = (CFeSpriteDef *)n;
+    n->pos = anchor;
+    FeRowReparent(item, item->m_04);
+    FeRowReparent(item, item->m_00);
+    FeRowReparent(item, item->m_10[0]);
+    FeRowReparent(item, item->m_10[1]);
+    FeRowReparent(item, item->m_10[2]);
+    FeRowReparent(item, item->m_10[3]);
+    CFeSpriteDef *last = item->m_0C;    // the last sprite: the game loads the centre node first
+    CFeSpriteDef *s4 = item->m_10[4];
+    if (s4) {
+        s4->pos = s4->pos - last->pos;
+        *(CFeSpriteDef **)s4->m_38 = last;
+    }
 }
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts

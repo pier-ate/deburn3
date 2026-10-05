@@ -4742,3 +4742,7 @@ address,name,kind,convention,confidence,source,notes
 0x0010FCE0,SegmentSegmentDistance,function,custom(ecx=R edx=S edi=outA esi=outB; stack P Q tA tB; caller-pop),medium,p325_vehi,2D closest points between two segments; returns distance or 1000
 0x00110AF0,Func_110AF0,function,stdcall(world,ctx) ret 8,medium,p325_vehi,per-frame world update: slot reset, sweep-and-prune pairs, object updates (see report decode)
 0x00111CD0,Func_111CD0,function,custom(eax=pair record; stack world) ret 4,low,p325_vehi,pair processor called from 0x110AF0; calls 0x10E690
+0x000BA1C0,C_vt_003AB4F0::Func_BA1C0,function,member(this=ESI;float on stack;ret 4),low,p324_fron,fade-rate setter called by 0x77BC0 with -1.0f
+0x000EDDC0,Func_EDDC0,function,stdcall(w;kind;textId; ret 0xC),low,p324_fron,sets C_vt_003AB548 (g_widgetMgr+0x4AA0) detail from (kind 0..3, text id); called by 0x77BC0
+0x0038FBFC,kTextIdsA,data,int[8],medium,p324_fron,text ids by number after non-CARS name in 0x77BC0 (entry 0 = 0x44160000)
+0x0038FC1C,kTextIdsCars,data,int[13],medium,p324_fron,text ids by number after "CARS" in 0x77BC0
