@@ -71,6 +71,8 @@ extern struct CTexture *g_feTexture464650;      // 0x00464650
 extern CFeTextScale g_feRowTextScale;   // 0x004083D0 (1.2, 1.2)
 extern CVec4 g_feColourSelected;        // 0x00557890 (g_feFade+0x10)
 extern CVec4 g_feCaptionColour;         // 0x00557A00 (g_feFade+0x180)
+extern CVec4 g_feRowColourDim;          // 0x004083E0 (0.8, 0.8, 0.8, 1)
+extern CVec4 g_feRowColourHot;          // 0x00408400 (1, 1, 0.3, 1)
 void DrawFeRowText(CFeSpriteDef *spr, void *ctx);   // 0xE3B70 (row text draw callback; not decompiled)
 
 // FUNCTION: 0x000e41a0
@@ -303,6 +305,20 @@ int FeTextIdForType(int type)
     return 0x9cc;
 }
 
+// FUNCTION: 0x000e4bd0 ?Func_E4BD0@C_vt_003AB500@@QAEXHHMMM@Z
+// Stacks the root sprites of the items [begin, end) at x `z`, `spacing` apart and centred on `x`.
+void C_vt_003AB500::Func_E4BD0(int end, int begin, float x, float spacing, float z)
+{
+    if (begin == end)
+        return;
+    float y = x - (float)(end - begin - 1) * spacing * 0.5f;
+    for (int i = begin; i < end; i++) {
+        CFeSpriteDef *root = (CFeSpriteDef *)m_items[i].m_08;
+        root->pos = CVec2(z, y);
+        y += spacing;
+    }
+}
+
 // FUNCTION: 0x000e51f0
 int FeTextIdForFlag(int flag)
 {
@@ -331,6 +347,36 @@ bool C_vt_003AB500::Func_E5390()
     Func_E5270();
     Func_E4BD0(m_138, 0, 294.0f, 60.0f, g_fe_57198C);
     return true;
+}
+
+// FUNCTION: 0x000e53e0 ?Func_E53E0@C_vt_003AB500@@QAEXHHH@Z (NONMATCHING body, loop and stores match; only the calls into FeRowSetLabel (0xE4340: the game passes spr in EBX, our NONMATCHING body takes it on the stack) and Func_E48E0 (icon: EAX in the game, stack here) differ, both callees are this TU's own NONMATCHING bodies; tried: break/goto/pos==count search loops)
+// Fills the row item `row` for the racer `racer` shown in the slot `slot`: place in the series, caption, name
+// and the three sprites; the local player's item is selected.
+void C_vt_003AB500::Func_E53E0(int row, int racer, int slot)
+{
+    SetRowType(row, 6, 3);
+    const char *series = (const char *)&g_race.series;
+    int count = g_raceState.numRacers;
+    int pos;
+    for (pos = 0; pos < count; pos++) {
+        if (series[0x44 + pos] == racer)
+            goto found;
+    }
+    pos = 0;
+found:
+    Raw<signed char>(0x1c0 + slot) = (signed char)pos;
+    Raw<int>(0x180 + slot * 4) = ((const int *)(series + 0x2c))[racer];
+    Raw<int>(0x1a0 + slot * 4) = ((const int *)(series + 0x14))[racer];
+    Func_E7A70(0.0f, slot);
+    FeRowSetCaption(this, row, 0, slot);
+    FeRowSetText(this, row, 1, (const unsigned short *)((char *)g_raceState.racers[racer] + 0x1984), 0.0f, 90.0f);
+    FeRowSetLabel(m_140[slot], this, row, 3, 1.0f, -30.0f);
+    FeRowSetLabel(m_140[slot], this, row, 4, 1.0f, 30.0f);
+    Func_E48E0(row, racer, 2, 410.0f);
+    if (racer == 0) {
+        Raw<signed char>(0x1fa) = (signed char)row;
+        FeRowRefreshItem((signed char)row, this);
+    }
 }
 
 // FUNCTION: 0x000e54f0
@@ -376,6 +422,23 @@ void C_vt_003AB500::Func_E81C0(int count)
         Raw<signed char>(0x1f8) = pos + 1;
     }
     Raw<signed char>(0x1f9) = -1;
+}
+
+// FUNCTION: 0x000e8a70 ?Func_E8A70@CFeRowItem@@QAEXMH@Z (NONMATCHING body, stores and frame match; left: (1) the first Lerp is the game's out-of-line 0x340E0 (a, b, t on the stack, out=EAX) but our COMDAT copy takes a in ECX (no harness way to give the header inline the shared convention; a second inline_depth(0) caller did not change it); (2) the inlined second Lerp spills only `a` (mov [esp+0x18],a; mov esi,[esp+0x18]; mov edi,b) where vec4.h's asm spills both; (3) y of the position temp sits at esp+0x20 (after push t) vs ours esp+0x1c; (4) `this` is EBX directly only when no aligned-frame caller reaches it (HarnessEntry without FE_ALIGNED_FRAME and SetItemsOfType out of the aligned callers); the shared driver keeps the aligned callers, so there it arrives on the stack; tried: separate x/y stores, CVec2 temp/named, ALIGN_UNTRUSTED_CALL)
+// Highlights one row item for `value` (0..1): grows the backdrop, moves the marker and blends the colours.
+void CFeRowItem::Func_E8A70(float value, int flag)
+{
+    if (m_0C) {
+        float s = value * 0.08f + 1.0f;
+        m_0C->size = CVec2(s, s);
+    }
+    if (m_04 && m_00) {
+        float d = value * 6.0f;
+        m_04->pos = CVec2(m_00->pos.x + d, m_00->pos.y + d);
+        m_00->colour = Lerp(g_feRowColourDim, g_feWhite, value);
+    }
+    if (flag >= 0)
+        m_10[flag]->colour = Lerp(g_feCaptionColour, g_feRowColourHot, value);
 }
 
 // FUNCTION: 0x000e8b70 ?SetItemsOfType@C_vt_003AB500@@QAEXHMH@Z (NONMATCHING body equivalent; the harness stand-in for 0xE8A70 can't be given this=EBX (it takes this on the stack) and the game's frame has a 4-byte pad (push ecx / pop ecx); tried: do-while, pointer walk, local copy of value, CONV_STACK, aligned CVec4/CVec2 stand-in frames)

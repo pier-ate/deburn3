@@ -183,3 +183,30 @@ void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen)
     }
     FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
 }
+
+// FUNCTION: 0x000931b0 ?PollBrowseInput@COnlineScreen3ABF94@@ (NONMATCHING body matches; the game takes `this` directly in EDI (only esi pushed), ours arrives in EAX and is copied (push edi; mov edi,eax). Same TU-wide `this` register problem as EnterBrowse; tried: ALIGN_UNTRUSTED_CALL, pointer-through-volatile caller, multi-call helper caller)
+void COnlineScreen3ABF94::PollBrowseInput()
+{
+    if (g_race.input.MenuAccept(0) && !m_entries[m_pos].enabled) {
+        g_sfx.Func_141440();
+        Func_932B0();
+        return;
+    }
+    if (g_race.input.MenuBack(0)) {
+        EnterBrowse();
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    if (g_race.input.MenuUp(0) && m_pos != 0) {
+        m_pos--;
+        return;
+    }
+    if (g_race.input.MenuDown(0) && (int)m_pos + 1 < (int)m_count)
+        m_pos++;
+}

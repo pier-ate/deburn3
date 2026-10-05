@@ -3918,3 +3918,9 @@ address,name,kind,convention,confidence,source,notes
 0x00494E70,g_hudTagHeight,data,,medium,p170_veh,float set by CHudCar::DrawTag
 0x00494E78,g_hudTagName,data,,medium,p170_veh,64 wchar tag name buffer
 0x0018F060,DrawTagSprite,func,custom(pos=EDX; 9 stack args ret 0x24),medium,p170_veh,draws a car tag (not decompiled; callee of DrawTag)
+0x000931B0,COnlineScreen3ABF94::PollBrowseInput,func,custom(this=EDI),medium,p173_fe,browse list accept/back/up/down; tail-jumps 0x932B0
+0x000932B0,COnlineScreen3ABF94::Func_932B0,func,custom(this=EAX),low,p173_fe,accept action of the browse list; not decompiled
+0x0008D490,C_vt_003ABF1C::ShowMenuTwo,func,custom(this=EDI; ret 4),medium,p173_fe,two-body variant of ShowMenu 0x8D590
+0x000E6D40,FeRowRefreshItem,func,custom(index=EAX; w=ECX),low,p173_fe,not decompiled
+0x004083E0,g_feRowColourDim,data,,medium,p173_fe,CVec4 0.8 0.8 0.8 1 (row item colour at rest)
+0x00408400,g_feRowColourHot,data,,medium,p173_fe,CVec4 1 1 0.3 1 (row item colour highlighted)

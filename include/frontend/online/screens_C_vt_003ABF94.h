@@ -18,6 +18,8 @@ public:
     void PollDialog4();                 // 0x93890 (this on the stack, ret 4): state 4
     void PollDialog8();                 // 0x93AF0 (this on the stack, ret 4): state 8
     void PollDialog14();                // 0x95EE0 (this on the stack, ret 4): state 0x14
+    void PollBrowseInput();             // 0x931B0 (this EDI): the browse list's accept / back / up / down keys
+    void Func_932B0();                  // 0x932B0 (this EAX): not decompiled yet (the accept action)
 
     struct SEntry
     {
@@ -28,7 +30,8 @@ public:
 
     char   m_pad04[0x5c - 0x04];
     CFeListPos m_view;                  // +0x5C first visible entry, entries (the scroll bar's list)
-    char   m_pad60[0x64 - 0x60];
+    unsigned short m_pos;               // +0x060 the selected entry (0x931B0)
+    unsigned short m_count;             // +0x062 entries in the list
     SEntry m_entries[17];               // +0x064 (8 bytes each)
     int    m_state;                     // +0x0EC
     int    m_pad0f0;

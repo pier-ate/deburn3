@@ -25,8 +25,14 @@ const CVec2 g_feListAnchor = CVec2(600.0f, 112.0f);
 void *volatile g_lstEscape[] = { &g_fe_555994, &g_fe_55599C, &g_fe_5559A4, &g_buddyClient };
 
 void COnlineScreen3ABF94::Slot0() {}
+static void (*volatile g_brClob)();
+// 0x141440 CSfxPlayer::Func_141440: this=EAX, calls out.
+void CSfxPlayer::Func_141440() { g_feSink[5] = m_enabled; g_brClob(); }
+// 0x932B0: this=EAX, calls out.
+void COnlineScreen3ABF94::Func_932B0() { g_feSink[6] = m_state; g_brClob(); }
 void COnlineScreen3ABF94::Slot1() {}
 COnlineScreen3ABF94 g_screen;
+COnlineScreen3ABF94 *volatile g_scrPtr = &g_screen;
 // The callbacks' addresses are taken by the lobby code (cdecl), which runs in aligned mode (R7c): take them in
 // an aligned-entry helper, not in a static initialiser.
 
@@ -51,8 +57,16 @@ void AlignedCaller2(int n)
     g_screen.CloseBusyDialog();
     g_screen.PollDialog4();
 }
+__declspec(noinline) void PlainCaller()
+{
+    COnlineScreen3ABF94 *s = g_scrPtr;
+    s->PollBrowseInput();
+    g_brClob();
+    s->AddEntry(1, 2, true);
+}
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
+    ALIGN_UNTRUSTED_CALL(PlainCaller());
     ONL_ALIGNED_FRAME();
     AlignedCaller(n);
     AlignedCaller2(n);

@@ -51,7 +51,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
     g_sk[5] = (int)this;
 }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
-void C_vt_003AB4C8::SetItem(int item, bool on, float scale)
+void C_vt_003AB4C8::SetItem(int item, int on, float scale)
 {
     CONV_STACK_THIS();
     CONV_STACK(item);
@@ -68,6 +68,7 @@ void C_vt_003ABF1C::Slot1() {}
 C_vt_003ABF1C g_screen;
 
 static __declspec(noinline) void CallerA(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenu(count); g_sk[12] = g_sk[13]; }
+static __declspec(noinline) void CallerD(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenuTwo(count); g_sk[12] = g_sk[13]; }
 static __declspec(noinline) void CallerB(CScreen *s) { ALIGNED_FRAME(); s->Slot0(); g_sk[14] = g_sk[15]; }
 static __declspec(noinline) void CallerC(CScreen *s) { ALIGNED_FRAME(); s->Slot0(); g_sk[13] = g_sk[14]; }
 
@@ -79,5 +80,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
     CallerC(s);
     s->Slot1();
     CallerA(count);
+    CallerD(count);
     g_screen.ShowMenu(count);
 }

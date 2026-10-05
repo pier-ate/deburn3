@@ -7,6 +7,8 @@
 #include "common/align.h"
 #include "common/xmmparam.h"
 
+static volatile int g_stubShift, g_stubShiftBy;
+static volatile float g_stubF[2];
 static void (*volatile g_stubClob)();
 static volatile int g_stubSink[16];
 static CVec4 *volatile g_stubAligned16;
@@ -70,40 +72,7 @@ void C_vt_003AB500::Func_E5270()
     g_stubClob();
 }
 
-// 0xE4BD0: end=EAX, begin=EDX, x=XMM0, spacing=XMM1, this and z on the stack, ret 8.
-static volatile int g_stubShift, g_stubShiftBy;
-static volatile float g_stubF[2];
-void C_vt_003AB500::Func_E4BD0(int end, int begin, float x, float spacing, float z)
-{
-    CONV_STACK_THIS();
-    CONV_STACK(z);
-    ALIGN_NEED();
-    g_stubShift <<= g_stubShiftBy;
-    g_stubF[0] = x;
-    g_stubF[1] = spacing;
-    float t = x - (float)(end - begin - 1) * spacing * 0.5f;
-    if (end != begin) {
-        g_stubSink[3] = (int)t;
-        g_stubClob();
-    }
-    g_stubSink[3] = (int)z;
-}
 
-// 0xE8A70: this=EBX, value and flag on the stack, ret 8; aligned (16) frame, uses ESI and EDI.
-void CFeRowItem::Func_E8A70(float value, int flag)
-{
-    CONV_STACK(value);
-    CONV_STACK(flag);
-    g_stubSink[4] = (int)this;
-    CVec4 v4; v4.x = 1.0f; v4.w = 2.0f;
-    g_stubAligned16 = &v4;
-    __asm { xor esi, esi }
-    __asm { xor edi, edi }
-    g_stubClob();
-    g_stubSink[5] = (int)value + flag;
-    g_stubClob();
-    g_stubSink[6] = (int)this;
-}
 
 static volatile float g_stubFa, g_stubFb;
 static void (__fastcall *volatile g_stubFast)(int, int);
@@ -125,17 +94,12 @@ void C_vt_003AB500::SetRowType(int index, int a, int b)
     s->pos.y = s->size.x;
 }
 
-// 0xE53E0: this=EAX, slot=ESI, row/racer on the stack, ret 8; calls out.
-void C_vt_003AB500::Func_E53E0(int row, int racer, int slot)
+// 0xE6D40 FeRowRefreshItem: index=EAX, w=ECX; calls out.
+void FeRowRefreshItem(int index, C_vt_003AB500 *w)
 {
-    CONV_STACK(row);
-    CONV_STACK(racer);
-    g_stubSink[8] = (int)this;
+    g_stubSink[8] = index;
+    g_stubSink[9] = (int)w;
     g_stubClob();
-    g_stubClob();
-    g_stubSink[9] = slot;
-    g_stubClob();
-    g_stubSink[7] = slot;
 }
 
 // 0x1C1930 Draw2DSprite and 0x1C19A0 CFeSprite::SetImage (the real body).

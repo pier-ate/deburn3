@@ -23,7 +23,7 @@ void C_vt_003ABF1C::Slot0()
     }
 }
 
-// FUNCTION: 0x0008d590 (NONMATCHING only the last call: the game pushes the dword at +0x6BC as SetItem's `on` (mov ecx,[edi+0x6bc]; push ecx), ours loads a byte (xor ecx,ecx; mov cl,[..]) because SetItem declares `bool on`; tried: *(bool*)&int local; everything else, including the frame (push ecx/pop ecx), matches)
+// FUNCTION: 0x0008d590 (matches with SetItem's int-`on` overload; the driver's stand-in was the bool one)
 // Sets the options menu up with this screen's items and switches the first item off.
 void C_vt_003ABF1C::ShowMenu(unsigned short count)
 {
@@ -45,6 +45,48 @@ void C_vt_003ABF1C::ShowMenu(unsigned short count)
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6bc);
-        g_widgetMgr.m_w0B9C.SetItem(0, *(bool *)&on, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
+    }
+}
+
+// FUNCTION: 0x0008d490 ?ShowMenuTwo@C_vt_003ABF1C@@ (NONMATCHING the game keeps `if (style2 > 1) m_0e = 0; else m_0e = 1` as a jle diamond with the cmp hoisted next to the load (title/style stores in different registers: ebx pushed after, esi title), ours if-converts to setle; tried: if/else, set-1-then-0, early diamond, cast, unsigned style)
+// The two-column variant of ShowMenu: a second body (+0x3C) with its own items (+0x190) and style (+0x1E0).
+void C_vt_003ABF1C::ShowMenuTwo(unsigned short count)
+{
+    CONV_STACK(count);
+    char *p = (char *)this;
+    SMenuHeader *header = (SMenuHeader *)(p + 0x24);
+    header->count = count;
+    header->columns = 2;
+    SMenuBody *body = (SMenuBody *)(p + 0x28);
+    body->title = g_textBank->strings[685];
+    body->style = (unsigned char)p[0xec];
+    body->kind = 4;
+    body->m_0e = 0;
+    body->m_10 = 0;
+    body->m_04 = 0;
+    body->items = p + 0xdc;
+    SMenuBody *body2 = (SMenuBody *)(p + 0x3c);
+    body2->title = g_textBank->strings[698];
+    int style2 = *(int *)(p + 0x1e0);
+    body2->m_04 = 0;
+    body2->m_10 = 0;
+    body2->kind = 4;
+    body2->style = (unsigned char)style2;
+    body2->items = p + 0x190;
+    if (style2 > 1)
+        body2->m_0e = 0;
+    else
+        body2->m_0e = 1;
+    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    if (type != 0 && type != 6) {
+        int on = *(int *)(p + 0x6b4);
+        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
+    }
+    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+    if (type != 0 && type != 6) {
+        int on = *(int *)(p + 0x6b8);
+        g_widgetMgr.m_w0B9C.SetItem(1, on, g_fe_572104[type]);
     }
 }

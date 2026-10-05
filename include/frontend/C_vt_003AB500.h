@@ -103,6 +103,8 @@ void FeRowSetNames(int a, C_vt_003AB500 *w, int index);   // 0xE79A0 (a=EAX, w=E
 
 bool Func_E6B70(C_vt_003AB500 *w);   // 0xE6B70 (w=EAX; also declared in screens_026.h)
 
+void FeRowRefreshItem(int index, C_vt_003AB500 *w);   // 0xE6D40 (index=EAX, w=ECX; caller-pop; not decompiled; p173_fe)
+
 void FeRowSwap(C_vt_003AB500 *w, int a, int b);   // 0xE8420 (w=EAX, a=EDX, b=EBX; caller-pop)
 
 void __stdcall FeAddPromptSprite(bool flag, int index, C_vt_003AB500 *w, int dst, int src);  // 0xE4410 (flag=AL, index=ECX, w=EBX, ret 8; p126_fe)
