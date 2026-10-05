@@ -4736,3 +4736,5 @@ address,name,kind,convention,confidence,source,notes
 0x005A9770,g_aiNoRaceSpeed,data,float,low,p320_ai,speed cap used by CalculateDesiredSpeed when racer state==0; 0.0 at boot
 0x00170B30,C_vt_003B1204::Func_170B30,func,thiscall,medium,p322_ai,slot 9 of driver/model vtables; re-aims model matrix along road and writes it to the car
 0x00169540,CAIBehaviour::Update,func,custom(eax=this),medium,p322_ai,per-frame attack/block state machine; caller 0x17607E
+0x00129640,Func_129640,function,stdcall-custom(m=EAX;angle=XMM0),medium,p323_phys,matrix rotated by angle about axis; ret 0xC; not decompiled
+0x0040AF80,g_partAngleAxis2,data,,low,p323_phys,second axis vector after g_partAngleAxis (0x40AF70)

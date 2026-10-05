@@ -131,6 +131,7 @@ CVec4 g_boxScaleB = CVec4(_mm_set_ps(0, 0.9f, 0.9f, 0.9f));
 CVec4 g_boxScaleB6 = CVec4(_mm_set_ps(0, 0, 0.7f, 0));
 CVec4 g_boxScaleOne = CVec4(_mm_set_ps(1, 1, 1, 1));
 CVec4 g_partAngleAxis = CVec4(_mm_set_ps(0, 0, 1, 0));    // 0x0040AF70
+CVec4 g_partAngleAxis2 = CVec4(_mm_set_ps(0, 1, 0, 0));   // 0x0040AF80
 float g_zOut, g_angOut;
 CDebugBox g_boxOut;
 static __declspec(noinline) void CallGetBox(CPhysicsDebug *d, int part)

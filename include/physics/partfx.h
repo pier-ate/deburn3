@@ -209,4 +209,9 @@ float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVe
 // onto the plane of triangle (v0,v1,v2) with normal n; true when within maxSq of the plane and inside.
 bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *n, CVec4 *out, const CVec4 *p, const CVec4 *v0, float maxSq);
 
+// ---- added by p323_phys ----
+// 0x129640 (m=EAX, angle=XMM0, return slot/axis/flag on the stack, ret 0xC; not yet decompiled): the matrix
+// m rotated by `angle` degrees about `axis`.
+CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, int flag);
+
 #endif

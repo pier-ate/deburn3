@@ -70,18 +70,6 @@ unsigned char CPartDyn::Func_12C3F0(const CVec4 *v)
     return (unsigned char)(int)f;
 }
 // ---- p47_hot ----
-// 0x129D00: this=EAX, type and duration on the stack (ret 8), intensity in XMM1.
-void CPartFx::Func_129D00(int type, float duration, float intensity)
-{
-    CONV_STACK(type);
-    CONV_STACK(duration);
-    g_p2a = (int)m_matrix;
-    g_p2f = intensity;
-    XmmBusy1();
-    g_p2f = intensity + duration;
-    g_p2b = type;
-    g_fp();
-}
 // 0x12A210: this=EAX, three stack dwords (ret 0xC).
 void CPartFx::Func_12A210(float intensity, float duration, int flag)
 {
@@ -118,21 +106,6 @@ float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
     return axis->x + g_p2f;
 }
 
-static void __fastcall FSinkTri(int a, int b) { g_p2a = a; g_p2b = b; }
-static void (__fastcall *volatile g_fsinkTri)(int, int) = FSinkTri;
-// 0x130700: n=EAX, v2=EDX, v1=ESI, out=EDI, p/v0/maxSq on the stack, caller-pop; returns bool; realigns the stack.
-bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *n, CVec4 *out, const CVec4 *p, const CVec4 *v0, float maxSq)
-{
-    CONV_STACK(p); CONV_STACK(v0); CONV_STACK(maxSq);
-    ALIGN_NEED();
-    g_p2f = n->x + v0->x;
-    g_fsinkTri(g_p2sh, (int)v2);
-    g_fp();
-    out->x = v1->x;
-    out->y = v1->y + g_p2f;
-    return v1->z > 0.0f;
-}
-
 // ---- p287_phys ----
 // 0xBFB50 LookBasis (dir=EAX, up=ECX, hidden return slot in EBX; an 8-aligned frame).
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
@@ -146,4 +119,30 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
     m.row[2] = dir;
     m.row[1] = dir;
     return m;
+}
+
+// ---- p323_phys ----
+// 0x14D8A0 (defined in src/audio/audio_015.cpp, not linked here): this=EAX, three stack dwords, ret 0xC.
+void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *x, bool zero)
+{
+    CONV_STACK(pos); CONV_STACK(x); CONV_STACK(zero);
+    g_cs2 = m_randB;
+    g_fp();
+    g_cs2 = (int)pos + (int)x + (int)zero;
+}
+// 0x129640: m=EAX, angle=XMM0 (forwarded to its own callee), slot/axis/flag on the stack, ret 0xC; realigns the stack.
+CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, int flag)
+{
+    CONV_STACK(axis);
+    CONV_STACK(flag);
+    ALIGN_NEED();
+    CMatrix r;
+    g_p2a = (int)m;
+    g_p2f = angle;
+    g_fp();
+    r.row[0] = *axis;
+    r.row[1] = *axis;
+    r.row[2] = *axis;
+    r.row[3] = *axis;
+    return r;
 }

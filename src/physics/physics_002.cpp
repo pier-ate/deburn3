@@ -350,6 +350,94 @@ void PosePart(CPartFx *fx, int part)
 extern CVec4 g_partAngleAxis;           // 0x0040AF70 (0, 1, 0, 0) (.data)
 static __forceinline float AbsInline(float x) { return Abs(x); }   // inline asm in the game even where Length is a call
 
+extern CVec4 g_partAngleAxis2;          // 0x0040AF80 (.data; second axis vector after g_partAngleAxis)
+
+#pragma inline_depth(0)                 // the game calls CMatrix::operator* (0x116e0) out of line here
+// FUNCTION: 0x00129d00 (NONMATCHING convention (this=EAX, type/duration on the stack, intensity XMM1, ret 8), flow, constants, calls (SignedAngleAbout, 0x129640 x2, operator* x2, MarkPart, 14D8A0, 14EB00) and the hand-asm clamp match; differs: the swing/amount spill slots are swapped ([esp+0xc]/[esp+0x10]), the clamp locals sit in a different slot order, and the game's pose pointer is reloaded after each 0x129640 call while we hoist it before the call (movaps copies then use EAX/ECX differently); tried: CMatrix assignment (calls operator= under inline_depth(0)), per-row copies from a local vs from the call result, local declaration orders, clamp local order)
+// Rocks the hinge part of the given type (0: bonnet, 1: boot) by `intensity`: accumulates the swing
+// into the pose, re-derives the part's two rotated matrices clamped to +-20 degrees, rebuilds the two
+// dependent pose matrices and plays the creak when `duration` is positive.
+void CPartFx::Func_129D00(int type, float duration, float intensity)
+{
+    CONV_STACK(type);
+    CONV_STACK(duration);
+    int i = -1;
+    float dir;
+    if (type == 0)
+        dir = -20.0f;
+    else if (type == 1)
+        dir = 20.0f;
+    else
+        return;
+    float amount = dir * intensity * 2.0f;
+    // FindPartId, expanded by hand (inline_depth(0))
+    for (int k = 0; k < m_model->count; k++) {
+        if (type == m_model->ids[k]) {
+            i = k;
+            break;
+        }
+    }
+    if (i == -1)
+        return;
+    float *swing = (float *)((char *)m_pose + 0xF90) + i;
+    *swing = intensity * 0.25f + *swing;
+    int off = i << 7;
+    float angle = SignedAngleAbout(&g_partAngleAxis, (const CVec4 *)((char *)m_pose + off + 0xC20), &g_partAngleAxis2);
+    if (angle > 180.0f)
+        angle -= 360.0f;
+    float lim;
+    {
+        float x, hi = 20.0f, lo = -20.0f;
+        x = amount - angle;
+#if defined(_M_IX86)
+        // HAND-ASM: ClampF (core/maths.h), expanded because inline_depth(0) keeps the helper out of line.
+        __asm movss xmm0, x
+        __asm maxss xmm0, lo
+        __asm minss xmm0, hi
+        __asm movss lim, xmm0
+#else
+        lim = x > lo ? x : lo;
+        lim = lim < hi ? lim : hi;
+#endif
+    }
+#define PF_ROWS(dst, src) { CVec4 *d_ = (CVec4 *)(dst); const CVec4 *s_ = (const CVec4 *)(src);     d_[0].v = s_[0].v; d_[1].v = s_[1].v; d_[2].v = s_[2].v; d_[3].v = s_[3].v; }
+    CVec4 keep0;
+    keep0.v = ((CVec4 *)((char *)m_pose + off + 0xC30))->v;
+    {
+        PF_ROWS((char *)m_pose + ((i + 0x18) << 7),
+                Func_129640((const CMatrix *)((char *)m_model + off + 0x270), -lim, &g_partAngleAxis2, 0).row);
+    }
+    ((CVec4 *)((char *)m_pose + off + 0xC30))->v = keep0.v;
+    CVec4 keep1;
+    keep1.v = ((CVec4 *)((char *)m_pose + off + 0xC70))->v;
+    {
+        PF_ROWS((char *)m_pose + off + 0xC40,
+                Func_129640((const CMatrix *)((char *)m_model + off + 0x2B0), lim, &g_partAngleAxis2, 0).row);
+    }
+    ((CVec4 *)((char *)m_pose + off + 0xC70))->v = keep1.v;
+    {
+        CMatrix r2 = *(const CMatrix *)((char *)m_model + off + 0x770) * *(const CMatrix *)((char *)m_pose + ((i + 0x18) << 7));
+        PF_ROWS((char *)m_pose + ((i + 0x12) << 7), &r2);
+    }
+    {
+        CMatrix r3 = *(const CMatrix *)((char *)m_model + off + 0x7B0) * *(const CMatrix *)((char *)m_pose + off + 0xC40);
+        PF_ROWS((char *)m_pose + off + 0x940, &r3);
+    }
+    MarkPart(type);
+    if (duration > 0.0f) {
+        const CVec4 *pos = &m_matrix->row[3];
+        if (g_ambientBank) {
+            if (duration > *(float *)((char *)&g_trackAudio + 0x5A0)) {
+                union { float f; void *p; } bits;
+                bits.f = duration;
+                g_trackAudio.Func_14D8A0(pos, bits.p, false);
+            }
+            g_trackAudio.Func_14EB00(pos, duration);
+        }
+    }
+}
+#pragma inline_depth()
+
 #pragma inline_depth(0)                 // the game calls CVec4::Length, TransformPoint out of line here
 // FUNCTION: 0x00129FF0 (NONMATCHING convention (this on the stack, ret 0x14), calls (SignedAngleAbout, two out-of-line TransformPoint, two Length) and the vector maths are the game's; register homes differ: the game holds this in EBX for the two search loops, keeps the type-4 index only in its stack slot [esp+0x18] and precomputes (b+6)<<6 / (b+0x34)<<6 into EDI/EBX before the first call, we keep the index in EDI and the offsets in ESI/EDI, so everything after the loops is shifted; also the game's scalar abs spills len to [esp+0x1c] and divides by it; tried: model local, named po/mo offsets, forceinline Abs)
 // For the pair of parts (type 4 and type 2): the angle of the model's anchor about the vertical (angleOut),
@@ -700,6 +788,83 @@ CMatrix __stdcall RotateAbout(const CMatrix *m, const CVec4 *origin, const CMatr
     c0[3].v = _mm_add_ps(c0[3].v, origin->v);
     return a;
 }
+
+#pragma inline_depth(0)                 // the game calls CVec4::Normalise and operator-= out of line here; the rest is expanded by hand
+// Hand-expanded vector helpers (inline_depth(0) keeps real helpers out of line).
+#define TRI_DOT(out, a, b) { __m128 sq_ = _mm_mul_ps((a), (b)); __m128 yz_ = _mm_shuffle_ps(sq_, sq_, 0x39);     __m128 ln_ = _mm_add_ss(sq_, yz_); __m128 zw_ = _mm_shuffle_ps(yz_, yz_, 0x39); ln_ = _mm_add_ss(ln_, zw_);     _mm_store_ss(&(out), ln_); }
+#define TRI_CROSS(res, a, b) { __m128 a1_ = _mm_shuffle_ps((a), (a), 0xC9); __m128 b1_ = _mm_shuffle_ps((b), (b), 0xD2);     __m128 a2_ = _mm_shuffle_ps(a1_, a1_, 0xC9); __m128 b2_ = _mm_shuffle_ps(b1_, b1_, 0xD2);     res = _mm_sub_ps(_mm_mul_ps(a1_, b1_), _mm_mul_ps(a2_, b2_)); }
+#define TRI_SCALE(res, a, s) { float t_ = (s); res = _mm_mul_ps((a), _mm_load1_ps(&t_)); }
+
+// FUNCTION: 0x00130700 TriProject (NONMATCHING convention (n=EAX, v2=EDX, v1=ESI, out=EDI, three stack args via CONV_STACK) and the whole maths match; only scheduling/regs: the game's two vertex returns share one `movaps [edi],xmm3` tail with the picked vertex kept in xmm3, we store a and b separately (xmm2 for b) and the first sum loads the 0.333 constant earlier; tried: shared pt variable with nested ifs / goto store (shifts every xmm number), c-sum in two statements, 0.0f >= d forms)
+// Projects p onto the plane of triangle (v0,v1,v2) with normal n (written to *out); false when p is
+// further than sqrt(maxSq) from the plane, otherwise moves *out onto the nearest point of the triangle.
+bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *n, CVec4 *out, const CVec4 *p, const CVec4 *v0, float maxSq)
+{
+    CONV_STACK(p);
+    CONV_STACK(v0);
+    CONV_STACK(maxSq);
+    __m128 c, t0, q, cr;
+    float dist, d1;
+    t0 = _mm_add_ps(v0->v, v1->v);
+    t0 = _mm_add_ps(t0, v2->v);
+    TRI_SCALE(c, t0, 0.33333334f);
+    TRI_DOT(dist, _mm_sub_ps(p->v, c), n->v);
+    if (dist * dist > maxSq)
+        return false;
+    TRI_SCALE(t0, n->v, dist);
+    q = _mm_sub_ps(p->v, t0);
+    out->v = q;
+    __m128 a0 = v0->v;
+    __m128 qc = _mm_sub_ps(q, c);
+    __m128 a, b;
+    TRI_CROSS(cr, _mm_sub_ps(a0, c), n->v);
+    TRI_DOT(d1, cr, qc);
+    if (d1 > 0.0f) {
+        TRI_CROSS(cr, _mm_sub_ps(v1->v, c), n->v);
+        TRI_DOT(d1, cr, qc);
+        if (0.0f >= d1) {
+            a = a0;
+            b = v1->v;
+        } else {
+            a = v1->v;
+            b = v2->v;
+        }
+    } else {
+        TRI_CROSS(cr, _mm_sub_ps(v2->v, c), n->v);
+        TRI_DOT(d1, cr, qc);
+        if (d1 > 0.0f) {
+            a = v2->v;
+            b = a0;
+        } else {
+            a = v1->v;
+            b = v2->v;
+        }
+    }
+    __m128 qa = _mm_sub_ps(q, a);
+    __m128 e = _mm_sub_ps(b, a);
+    TRI_DOT(d1, qa, e);
+    if (0.0f >= d1) {
+        out->v = a;
+        return true;
+    }
+    TRI_DOT(d1, _mm_sub_ps(q, b), e);
+    if (d1 >= 0.0f) {
+        out->v = b;
+        return true;
+    }
+    CVec4 m;
+    TRI_CROSS(cr, n->v, e);
+    m.v = cr;
+    m.Normalise();
+    TRI_DOT(d1, qa, m.v);
+    if (d1 > 0.0f) {
+        CVec4 s;
+        TRI_SCALE(s.v, m.v, d1);
+        *out -= s;
+    }
+    return true;
+}
+#pragma inline_depth()
 
 // FUNCTION: 0x001309f0 (NONMATCHING only the loop's next-normal pointer reload uses EDX where the game uses ECX (mov ecx,[esp+0x14] / add ecx,0x10); everything else matches with the 0x130700 stand-in in EAX/EDX/ESI/EDI; tried: increments in the for header, copy styles, stand-in clobber/register orders)
 float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVec4 *out)
