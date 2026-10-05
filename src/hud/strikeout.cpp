@@ -867,7 +867,7 @@ static __forceinline CFeNode *StrikeAddChild(CFeNode *parent)
 }
 
 // FUNCTION: 0x00056db0 ?Prepare@CBarWidget@@QAE_NHHHH@Z (NONMATCHING structure/stores match; ESI/EDI/EBX homes swapped: the game homes player=EBX (loaded first from [ebp+8]) and mask=EDI, ours player=EDI, mask=EBX, so ~137 lines differ by register; the 3rd-declared param always goes to the stack; tried: 4 declaration orders, p/m copy locals, racer local; the ps2 name is CB3HUDScore::Prepare(int player, EHUDAlign anchor, int flags, int mask))
-bool CBarWidget::Prepare(int flags, int anchor, int player, int mask)
+bool CBarWidget::Prepare(int anchor, int flags, int player, int mask)
 {
     CHudWidget::Init(2, player, 4, 2, anchor, flags);
     if (m_owner->layoutMode == 2)

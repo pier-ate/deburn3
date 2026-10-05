@@ -14,7 +14,7 @@ public:
 
     // 0x00056DB0 (strikeout.cpp; ps2 name CB3HUDScore::Prepare): the widget's set-up. this=ESI, flags=EAX,
     // anchor=ECX, mask=EDX, player on the stack (ret 4).
-    bool Prepare(int flags, int anchor, int player, int mask);
+    bool Prepare(int anchor, int flags, int player, int mask);
 
     int          m_20, m_24, m_28, m_2c;    // +0x20
     struct CFeNode *m_node;             // +0x30

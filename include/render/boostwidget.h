@@ -83,6 +83,8 @@ public:
     virtual void Update(float dt);                                  // 0x4D800
     virtual void SetFade(float t, bool fadeIn, int a, int b);       // 0x4D830
 
+    // 0x4BFC0 (this=EBX, flags=EAX, anchor=ECX, player/glow/b2/partner on the stack, ret 0x10)
+    void Init(int anchor, int flags, int player, bool glow, bool b2, CHudWidget *partner);
     void Animate(float dt);             // 0x4C390 (this=ESI, dt on the stack, ret 4)
     void UpdateGlow(float dt);          // 0x4D310 (this=EAX, dt on the stack, ret 4)
     bool UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float now, float dt);   // 0x4D130 (this=EDI, idx=EAX, src=EDX, now on the stack, dt=XMM3, ret 4)

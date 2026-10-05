@@ -4595,3 +4595,6 @@ address,name,kind,convention,confidence,source,notes
 0x001C7EC0,DrawFeColouredQuad,function,eax=corners;stack origin+count+colours;caller-pop,high,p292_cg1,coloured triangle-strip batch append (prim 5)
 0x003A7B60,g_ellipsisW,data,,high,p292_cg1,L"\u2026" (u2026 + NUL) used by 0x1C4030
 0x0016F400,CB3AIAvoidanceMap::AddSpan,func,custom(eax edx ebx stack3) ret 0xC,medium,p296_ai,"seg=EAX node=EDX this=EBX; marks channels between two edge points; called 6x from CheckNoGoZones 0x16F6C0"
+0x00051C70,CTimeWidget::Init,func,this=esi eax ecx edx 2 stack ret 8,guess,src/hud/hud_009.cpp,declared in hud/timewidget.h; not decompiled
+0x003FE250,g_hud3FE250,data,char,guess,src/hud/hud_009.cpp,set 0 in layout 9 (with dwords 0x3FE254/0x3FE258 = 1)
+0x003FDD98,g_timeWidget,data,CTimeWidget,guess,src/hud/hud_009.cpp,vtable 0x3AB398

@@ -18,6 +18,8 @@ class CTimeWidget : public CHudWidget
 {
 public:
     virtual void Update(float dt);                  // 0x00051FE0 (ret 4, dt unused)
+    // 0x00051C70 (this=ESI, regs EAX/ECX/EDX, two stack args, ret 8; not decompiled): called from CHud::PrepareNormalComponents
+    bool Init(int player, int anchor, bool a, int flags, bool b);
 
     char         m_pad20[0x34 - 0x20];
     CTimeRacer  *m_racer;               // +0x34
