@@ -1,0 +1,43 @@
+// p314_audi: stand-ins for the callees of CTrackAudio::Func_150E80 (0x150E80) that live in the audio engine core.
+#include "common/conv.h"
+#include "common/pin.h"
+#include "audio/trackaudio.h"
+#include "cg1/audioengine.h"
+#include "app/feloadtask.h"
+
+static void (*volatile g_p314Fp)();
+static volatile int g_p314Sink;
+
+// 0x1CB9E0: this=ECX, channel=EAX, level on the stack, ret 4 (the real leaf body).
+void CChannelLevels::SetLevel(int channel, float level)
+{
+    if (channel == -1) {
+        m_level[0] = level;
+        m_level[1] = level;
+        return;
+    }
+    m_level[channel] = level;
+}
+typedef void (CChannelLevels::*PFN_SetLevel)(int, float);
+PIN_METHOD(CChannelLevels, SetLevel, PFN_SetLevel);
+
+// 0x1CC110: this=ECX.
+int CVoiceList::CountKind1() { g_p314Sink = (int)this; g_p314Fp(); return g_p314Sink; }
+typedef int (CVoiceList::*PFN_CountKind1)();
+PIN_METHOD(CVoiceList, CountKind1, PFN_CountKind1);
+
+// 0x1CB6C0: this=EAX, path=ECX, c=EDI, a and b on the stack, ret 8.
+bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
+{
+    CONV_STACK(a); CONV_STACK(b);
+    g_p314Sink = (int)this;
+    g_p314Sink += (int)path + a + b;
+    int t = g_p314Sink;
+    g_p314Fp();
+    g_p314Sink = c;
+    g_p314Fp();
+    g_p314Sink = c;
+    g_p314Sink = t;
+    g_p314Fp();
+    return g_p314Sink != 0;
+}

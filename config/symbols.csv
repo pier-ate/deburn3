@@ -4700,3 +4700,7 @@ address,name,kind,convention,confidence,source,notes
 0x003FA4C4,g_lockA,data,,medium,p317_worl,CLock taken when g_localOwnerId==2
 0x003FA004,g_lockB,data,,medium,p317_worl,CLock taken otherwise
 0x003F7344,g_pickupNames,data,,high,p317_worl,9 pickup texture names pickup_boost..pickup_stealer
+0x00150E80,CTrackAudio::Func_150E80,func,this=stack active=stack ret8,nonmatching,src/audio/audio_015.cpp,fades and restarts the two crash streams (p314_audi)
+0x0013EA20,CAudioGame::Func_13EA20,func,this=stack ret4,nonmatching,src/audio/C_vt_003AD188.cpp,staged audio prepare state machine (m_04 1..11; CB3World::Prepare) (p314_audi)
+0x0039C770,kSqueakSoundA,data,,medium,p314_audi,CgsID constant for the squeak sound (case 7 of AssignAmbientSlot)
+0x0039C778,kSqueakSoundB,data,,medium,p314_audi,CgsID constant for the rails sound (case 7 of AssignAmbientSlot)

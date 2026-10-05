@@ -8,12 +8,15 @@
 #include "audio/sfxplayer.h"
 #include "core/conv.h"
 #include <string.h>
+#include <stdio.h>
 #include "cg1/cgsid.h"
 #include "debug/entitymgr.h"
 #include "game/racers.h"
 #include "game/raceobj.h"
 #include "core/matrix.h"
 #include "core/maths.h"
+#include "cg1/audioengine.h"
+#include "app/feloadtask.h"
 
 // FUNCTION: 0x0014a6a0
 // Virtual slot 4 of the sound manager (vtable 0x3AD174).
@@ -300,6 +303,7 @@ struct CTrackAudioWindows
 };
 extern float g_trackAudioConeCos;       // 0x003EC414 (data, placeholder name): the replay listener cone
 extern int g_numLocalRacers;            // 0x0073A1C0
+extern int g_clockState;                // 0x0060EA18 (+0x18 of the entity manager; 1 = running)
 
 // FUNCTION: 0x00150040 (NONMATCHING body, calls and the replay/cone tail follow 0x150480 but the convention differs: the game takes pos in EBX with only the char flag on the stack (ret 4), ours puts pos on the stack too (ret 8, push ebx; mov ebx,[esp+0x5c]); also the same XMM/volume scheduling gap as 0x150480 (1.0 hoisted into XMM4, volume kept in XMM3); tried: bool then char flag (the game passes CL via 0x14E780))
 // Starts the one-shot fade sound of the cue window at +0x640 (like 0x150480): once its start time has come
@@ -628,6 +632,103 @@ void CAudioGame1150::Release()
     }
     t->Func_14CDF0();
     *(int *)this = 0x18;
+}
+
+// FUNCTION: 0x00150e80 (NONMATCHING structure, calls, ret 8, block order and constants match; the game hoists EBX=0 after the numLocal test (cmp byte [..],bl, mov byte [..],bl, null tests as cmp r,bl; edi=6) where ours hoists EBX=1 at entry and uses imm/test forms; same zero-register cause as 0x14DB50; tried: char flags, bool flags)
+// Fades and (re)starts the two crash streams (this and `active` on the stack, ret 8): keeps the
+// replay/crash stream levels in step with the clock, restarts the stream file when it stops.
+void CTrackAudio::Func_150E80(bool active)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(active);
+    if (g_numLocalRacers > 1)
+        return;
+    if (At<bool>(0x8E2)) {
+        CStreamVoice *s = At<CStreamVoice *>(0x888);
+        if (s) {
+            if (s->state != 6) {
+                RwStreamCmd_1F9310(s->handle, 1);
+                RwStreamSetState(s->handle, 2);
+                s->state = 6;
+                s->Func_1CBA60();
+            }
+            s->m_195 = 0;
+            ((CChannelLevels *)At<CStreamVoice *>(0x888))->m_level[0] = At<float>(0x83C);
+            At<CStreamVoice *>(0x888)->m_18C = 2;
+            At<bool>(0x8E2) = 0;
+        }
+    } else if (At<CStreamVoice *>(0x888)) {
+        ((CChannelLevels *)At<CStreamVoice *>(0x888))->m_level[0] = At<float>(0x83C);
+    }
+    if (!At<CStreamVoice *>(0x884))
+        return;
+    if (active) {
+        if (!g_race.IsShowingReplay()) {
+            if (g_clockState != 1) {
+                ((CChannelLevels *)At<CStreamVoice *>(0x884))->m_level[0] = 0.0f;
+                ((CChannelLevels *)At<CStreamVoice *>(0x884))->m_level[1] = At<float>(0x834) * 0.7f;
+                At<bool>(0x8DF) = 1;
+            } else {
+                ((CChannelLevels *)At<CStreamVoice *>(0x884))->m_level[0] = At<float>(0x834) * 0.7f;
+                ((CChannelLevels *)At<CStreamVoice *>(0x884))->m_level[1] = 0.0f;
+                At<bool>(0x8DF) = 0;
+            }
+        } else {
+            if (At<float>(0x8A8) > 15.0f) {
+                At<float>(0x8A4) = 1.0f;
+            } else {
+                if (At<float>(0x8A4) > 0.0f)
+                    At<float>(0x8A4) -= 0.01f;
+                if (At<float>(0x8A4) <= 0.0f && At<bool>(0x8DC)) {
+                    CStreamVoice *s = At<CStreamVoice *>(0x884);
+                    At<float>(0x8A4) = 0.0f;
+                    s->Func_1CB900();
+                    At<bool>(0x8E0) = 0;
+                    At<bool>(0x8DC) = 0;
+                }
+            }
+            float vol = ClampF(At<float>(0x8A4), 0.0f, 1.0f);
+            ((CChannelLevels *)At<CStreamVoice *>(0x884))->m_level[0] = At<float>(0x838) * vol;
+            ((CChannelLevels *)At<CStreamVoice *>(0x884))->m_level[1] = 0.0f;
+        }
+    } else if (At<CStreamVoice *>(0x884)->state == 6) {
+        if (!At<bool>(0x8DE)) {
+            At<float>(0x8B0) = g_worldTime;
+            At<float>(0x8B4) = g_worldTime + 0.5f;
+            At<bool>(0x8C0) = g_clockState != 1;
+            At<bool>(0x8DE) = 1;
+        } else if (g_worldTime > At<float>(0x8B4)) {
+            At<CStreamVoice *>(0x884)->Func_1CB900();
+            At<bool>(0x8DE) = 0;
+            At<bool>(0x8DC) = 0;
+        } else {
+            ((CChannelLevels *)At<CStreamVoice *>(0x884))->SetLevel(
+                At<bool>(0x8C0), (At<float>(0x8B4) - g_worldTime) * 2.0f * (At<float>(0x834) * 0.7f));
+        }
+    }
+    CStreamVoice *s = At<CStreamVoice *>(0x884);
+    int state = s->state;
+    if (state == 1 || state == 4 || state == 0) {
+        if (!At<bool>(0x8DB) && (state == 1 || ((CVoiceList *)&g_soundMgr.m_voicePool)->CountKind1() == 0))
+            At<bool>(0x8DB) = ((CFeStreamVoice *)s)->Open(&At<char>(0x4B0), 0, 4, 0);
+    } else if (state == 6 && At<bool>(0x8DB)) {
+        char name[0x18];
+        unsigned char a = At<unsigned char>(0x891);
+        At<unsigned char>(0x891) = a + 1;
+        if (a % 5 == 0 && !g_raceState.pointToPoint && !*((bool *)&g_raceState.pointToPoint + 1)) {
+            unsigned char b = At<unsigned char>(0x892);
+            At<unsigned char>(0x892) = b + 1;
+            Func_1513E0(&At<char>(0x4B0));
+            sprintf(name, "crash%d.rws", b % 2 + 1);
+            strcat(&At<char>(0x4B0), name);
+            At<bool>(0x8DB) = 0;
+            return;
+        }
+        unsigned char c = At<unsigned char>(0x890);
+        At<unsigned char>(0x890) = c + 1;
+        sprintf(&At<char>(0x4B0), "tracks\crash%d.rws", c % 20 + 1);
+        At<bool>(0x8DB) = 0;
+    }
 }
 
 // FUNCTION: 0x001513e0

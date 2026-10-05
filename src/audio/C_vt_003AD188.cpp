@@ -20,6 +20,9 @@
 #include "audio/proximityaudio.h"
 #include "camera/enginedsp.h"
 #include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+#include "cg1/cgsid.h"
 #include "game/racers.h"
 #include "race/playerflow.h"
 #include "gamemodes/gamemode.h"
@@ -92,6 +95,7 @@ struct CAmbientSlots
 {
     void ReleaseAll();                  // 0x00146280 (this=EAX)
     bool IsAnyAudible();                // 0x00146480 (this=EAX)
+    bool Reset();                       // 0x00145F00 (this on the stack, ret 4)
 };
 
 // FUNCTION: 0x0013f1d0
@@ -441,6 +445,150 @@ void SelectStreamGroupLevels(SStreamGroupSet *set)
         out++;
         slot++;
     }
+}
+
+const char *GetGameBankName();
+extern int g_reverbRoomApplied;         // 0x003EC254 (last lRoom sent to the DSP; -10001 = none)
+
+// FUNCTION: 0x0013ea20 (NONMATCHING structure, stage order, jump table, calls and ret 4 match; differs: frame 0x84 vs the game 0x88 (the game keeps dir[8] "tracks\\" as two dword copies and a different string-buffer layout), the game hoists edi=11 for `m_04 = 11` and the state-9/10 stores, and ours reloads m_3d28/run slightly differently; tried: 2 shapes of the m_3d28/m_3d2c tests)
+// The staged audio prepare step (this on the stack, ret 4; called by CB3World::Prepare): switches the music
+// player to mode 5, then runs the load stages 1..11 in turn (a state machine in m_04), returning true when
+// the last stage is done and false whenever a stage is still busy or failed.
+bool CAudioGame::Func_13EA20()
+{
+    CONV_STACK_THIS();
+    bool run;
+    if (g_raceState.f0c | g_raceState.f10) {
+        *((unsigned char *)this + 0x3D3C) = 0;
+        g_sfxVolumeScale = 0.0f;
+        g_audio4A1EF0 = 0.0f;
+        g_soundMgr.SetSfxGains(g_soundMgr.m_sfxVolume * (1.0f / 255.0f) * g_sfxVolumeScale);
+        run = true;
+        if (m_music.m_mode == 4) {
+            bool playing = true;
+            bool restarted = false;
+            m_music.m_paused = 1;
+            m_music.m_fade = g_sfxScaleD;
+            g_musicFlag_40FBAE = true;
+            if (m_music.m_mode != 5) {
+                int old = m_music.m_mode;
+                m_music.m_mode = 5;
+                switch (old) {
+                case 4:
+                    if (m_music.m_state != 13)
+                        playing = false;
+                case 1:
+                case 2:
+                case 3:
+                case 5:
+                    if (m_music.m_state != 1) {
+                        if (playing)
+                            m_music.Func_155330();
+                        if (m_music.m_mode != 3 && playing) {
+                            if (m_music.IsIdle() || !m_music.IsReady()) {
+                                m_music.Restart();
+                                restarted = true;
+                            }
+                            if (m_music.m_d0)
+                                m_music.m_state = 11;
+                            else {
+                                m_music.Func_153230();
+                                m_music.m_state = 0;
+                            }
+                        }
+                    }
+                }
+            }
+            if (m_music.m_mode == 4) {
+                m_music.Func_1552E0();
+                if (!restarted && (!m_music.m_538 || m_music.m_566 || !m_music.IsReady()))
+                    m_music.Restart();
+                m_music.m_state = 0;
+            }
+        }
+    } else {
+        run = false;
+    }
+    m_duckTime = 0.0f;
+    *((unsigned char *)this + 0x3D3D) = 0;
+    g_reverbRoomApplied = -10001;
+    switch (m_04) {
+    case 23:
+    case 24:
+    case 1:
+        if (run && *(int *)((char *)&m_music + 0x5F0) != 23 && !m_music.Func_153BE0(5))
+            return false;
+        m_04 = 2;
+    case 2:
+        if (!((CMusicPlayerImpl *)&m_music)->Func_154460()) {
+            ((CMusicPlayerImpl *)&m_music)->Func_1543B0();
+            return false;
+        }
+        ((CTrackAudio *)&m_1150)->Func_14CDF0();
+        if (g_race.IsShowingReplay() && !g_752D80)
+            m_music.Func_155330();
+        m_04 = 3;
+    case 3:
+        if (run && !m_sfx.LoadBanks(true))
+            return false;
+        m_04 = 4;
+    case 4:
+        if (!m_3d28 && run) {
+            char dir[0x20] = "tracks\\";
+            char name[0x20];
+            char path[0x40];
+            CgsIDToString(*(const CgsID *)&g_raceState.f0c, name);
+            strncat(dir, name, 2);
+            strcat(dir, "\\");
+            strncat(dir, name + 3, 2);
+            strcat(dir, "_");
+            strncat(dir, "v1", 2);
+            strcat(dir, "\\");
+            sprintf(path, "%ssound.awd", dir);
+            m_3d28 = (int)g_soundMgr.m_banks.Load(path, 1, 0x1000);
+            if (!m_3d28)
+                return false;
+        }
+        if (run && !m_3d2c) {
+            m_3d2c = (int)g_soundMgr.m_banks.Load(GetGameBankName(), 1, 0x1000);
+            if (!m_3d2c)
+                return false;
+        }
+        m_04 = 5;
+    case 5:
+        if (run)
+            g_soundMgr.StopAll();
+        *(int *)((char *)this + 0x3D38) = 0;
+        ((CListenerSet *)((char *)&g_soundMgr.m_banks + 0x3C))->SetCount(m_08);
+        m_04 = 6;
+    case 6:
+        m_04 = 7;
+    case 7:
+        m_04 = 8;
+    case 8:
+        if (run) {
+            m_34c0 = 0.0f;
+            m_34c4 = 0.0f;
+        }
+        m_04 = 9;
+        return false;
+    case 9:
+        if (run && !m_1150.Func_14B600())
+            return false;
+        m_04 = 10;
+    case 10:
+        if (run && !((CAmbientSlots *)&m_1a90)->Reset())
+            return false;
+        m_04 = 11;
+    case 11:
+        m_3d30 = 0;
+        g_audio3EBFD0 = 1.0f;
+        if (run)
+            g_race.IsShowingReplay();
+        m_04 = 23;
+        return true;
+    }
+    return false;
 }
 
 // FUNCTION: 0x0013f9c0

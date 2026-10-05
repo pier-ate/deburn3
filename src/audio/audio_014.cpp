@@ -1331,6 +1331,147 @@ void CAmbientSlot::Release()
     m_16[0] = 0x3C;
 }
 
+extern int   g_ambSqueakGap;                                  // 0x003EC2A4
+extern float g_ambSqueakBaseVolume, g_ambRailsVolume;          // 0x003EC2A8 / 2B0
+// Sound-manager floats (g_soundMgr +0x48B0..+0x4958): the ambient slot types' volume/rate tuning.
+#define SM_AMB(off) (*(float *)((char *)&g_soundMgr + (off)))
+static const CgsID kSqueakSoundA = 0xBEADEA07CF400000ULL;   // 0x0039C770
+static const CgsID kSqueakSoundB = 0xB8C9123D315C0000ULL;   // 0x0039C778
+
+// FUNCTION: 0x00147800 AssignAmbientSlot (NONMATCHING body, float/x87 math, switch and jump table match; the game keeps the zero constant in EDI (byte zero stores are imm) and ours in EBX (bl byte stores, EDI as the flags temp), and ours has a 0x1c frame (game 0x18: an extra 8-byte CgsID temp); tried: char/bool byte fields, id as {lo,hi} dword pair, name[12]/[16], local order)
+// Hands a traffic car to a free ambient slot: driver=EAX, carId=ECX, racer=EDX, slot=ESI. Randomises the
+// slot's flags and rate and, by the car's type (+0x173 of the driver), picks its tuning and bank sounds.
+void AssignAmbientSlot(CTrafficDriver *driver, int carId, int racer, CAmbientSlot *slot)
+{
+    struct Raw
+    {
+        int m_00; char pad04[0xCC - 0x04]; CSound *soundCC; CSound *soundD0; char padD4[0xE8 - 0xD4];
+        float m_e8, m_ec, m_f0; char padF4[0x100 - 0xF4]; float m_100, m_104, m_108, m_10c;
+        int m_110; int m_114; char pad118[0x120 - 0x118]; int m_120; char m_124; char pad125[2];
+        bool m_127; unsigned char m_128, m_129; bool m_12a, m_12b; char m_12c;
+    };
+    Raw *r = (Raw *)slot;
+    struct { unsigned lo, hi; } idv;      // the game keeps the id as two dwords
+    const CgsID *const pid = (const CgsID *)&idv;
+    CgsID tmp;
+    char name[16];
+    r->m_110 = carId;
+    r->m_124 = 1;
+    r->m_00 = (int)driver;
+    r->m_120 = *((signed char *)driver + 0x173);
+    ((CAmbientVoice *)&slot->m_voice)->Reset(r->m_120, racer);
+    sprintf(name, "cartar0%i", rand() % 5 + 1);
+    r->m_12c = (char)racer;
+    r->m_114 = 0;
+    unsigned rate = g_random40FBB8.Int() % 10;
+    r->m_127 = false;
+    r->m_128 = (unsigned char)rate;
+    if ((g_random40FBB8.Int() & 1) == 0)
+        r->m_114 |= 0x20;
+    if (g_random40FBB8.Int() % 100 < 60)
+        r->m_114 |= 0x10;
+    r->m_114 |= 8;
+    r->m_12b = false;
+    r->m_12a = false;
+    r->m_ec = (float)(unsigned)g_random40FBB8.Int() * g_breakerRandScale;
+    r->m_ec = r->m_ec * SM_AMB(0x4950) * 2.0f + (1.0f - SM_AMB(0x4950));
+    r->m_f0 = (float)(unsigned)g_random40FBB8.Int() * g_breakerRandScale + 0.5f;
+    r->m_f0 = r->m_f0 * SM_AMB(0x4948);
+    switch (r->m_120) {
+    case 5:
+        r->m_100 = SM_AMB(0x48C0);
+        r->m_104 = SM_AMB(0x48B0);
+        r->m_10c = SM_AMB(0x48D4);
+        r->m_108 = SM_AMB(0x48D0);
+        tmp = CgsIDFromString("buseng01");
+        idv.lo = (unsigned)tmp;
+        idv.hi = (unsigned)(tmp >> 32);
+        r->soundD0 = g_soundMgr.m_banks.FindSound(pid, 0);
+        tmp = CgsIDFromString(name);
+        idv.lo = (unsigned)tmp;
+        idv.hi = (unsigned)(tmp >> 32);
+        r->soundCC = g_soundMgr.m_banks.FindSound(pid, 0);
+        r->m_e8 = SM_AMB(0x4958);
+        return;
+    case 2:
+    case 3:
+        r->m_100 = SM_AMB(0x48C8);
+        r->m_104 = SM_AMB(0x48B8);
+        r->soundD0 = 0;
+        tmp = CgsIDFromString(name);
+        idv.lo = (unsigned)tmp;
+        idv.hi = (unsigned)(tmp >> 32);
+        r->soundCC = g_soundMgr.m_banks.FindSound(pid, 0);
+        r->m_e8 = SM_AMB(0x48BC);
+        return;
+    case 4:
+        r->m_100 = SM_AMB(0x48C4);
+        r->m_104 = SM_AMB(0x48B4);
+        r->m_10c = SM_AMB(0x48DC);
+        r->m_108 = SM_AMB(0x48D8);
+        tmp = CgsIDFromString("trkeng01");
+        idv.lo = (unsigned)tmp;
+        idv.hi = (unsigned)(tmp >> 32);
+        r->soundD0 = g_soundMgr.m_banks.FindSound(pid, 0);
+        tmp = CgsIDFromString(name);
+        idv.lo = (unsigned)tmp;
+        idv.hi = (unsigned)(tmp >> 32);
+        r->soundCC = g_soundMgr.m_banks.FindSound(pid, 0);
+        r->m_e8 = SM_AMB(0x4958);
+        return;
+    case 1:
+        r->m_100 = SM_AMB(0x48CC);
+        r->m_104 = SM_AMB(0x48BC);
+        r->soundD0 = 0;
+        tmp = CgsIDFromString(name);
+        idv.lo = (unsigned)tmp;
+        idv.hi = (unsigned)(tmp >> 32);
+        r->soundCC = g_soundMgr.m_banks.FindSound(pid, 0);
+        r->m_e8 = SM_AMB(0x48BC);
+        return;
+    case 11:
+        r->m_114 &= ~8;
+        r->m_100 = SM_AMB(0x48C4);
+        r->m_104 = SM_AMB(0x48B4);
+        r->soundD0 = 0;
+        tmp = CgsIDFromString(name);
+        idv.lo = (unsigned)tmp;
+        idv.hi = (unsigned)(tmp >> 32);
+        r->soundCC = g_soundMgr.m_banks.FindSound(pid, 0);
+        r->m_e8 = 0.0f;
+        return;
+    case 7:
+        r->m_100 = 1.0f;
+        r->m_104 = g_ambSqueakBaseVolume;
+        r->m_10c = g_ambRailsVolume;
+        r->m_108 = 1.0f;
+        r->soundD0 = g_soundMgr.m_banks.FindSound(&kSqueakSoundA, 0);
+        r->soundCC = g_soundMgr.m_banks.FindSound(&kSqueakSoundB, 0);
+        r->m_128 = (unsigned char)(g_random40FBB8.Int() % g_ambSqueakGap);
+        r->m_114 &= ~7;
+        if (g_activeAmbientSlots % 3 == 0)
+            r->m_114 |= 7;
+        g_activeAmbientSlots++;
+        r->m_e8 = 0.0f;
+        return;
+    case 8:
+    case 9:
+        r->m_100 = SM_AMB(0x48CC);
+        r->m_104 = 0.0f;
+        r->soundD0 = 0;
+        tmp = CgsIDFromString(name);
+        idv.lo = (unsigned)tmp;
+        idv.hi = (unsigned)(tmp >> 32);
+        r->soundCC = g_soundMgr.m_banks.FindSound(pid, 0);
+        r->m_e8 = 0.0f;
+        return;
+    case 6:
+    case 10:
+        slot->Retire();
+        return;
+    }
+}
+
 // FUNCTION: 0x00147ea0
 void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
 {

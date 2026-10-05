@@ -26,6 +26,7 @@ struct CAudioGame1150
     void Init();                        // 0x0014B3D0 (this=ESI)
     void Release();                     // 0x0014CEC0 (this=EAX)
     void Func_14A710();                 // 0x0014A710 (this=EAX; called by Init, not decompiled)
+    bool Func_14B600();                 // 0x0014B600 (this on the stack, ret 4; p314_audi: called by CAudioGame::Func_13EA20)
     char m_pad[0x1A90 - 0x1150];
 };
 struct CAudioGame1A90
@@ -61,6 +62,7 @@ struct CAudioGame
     void Release();                     // 0x0013F1D0 (this=ESI)
     void StartTakeLoop();               // 0x0013F2C0 (this=EDI): starts the looped "take" cue, handle at +0x3D34
     void UpdateTakeLoop();              // 0x0013F3F0 (this=EDI): fades the take loop's volume and the music duck, stops it at 0
+    bool Func_13EA20();                 // 0x0013EA20 (this on the stack, ret 4): the staged audio prepare step (CB3World::Prepare)
 };
 
 // Reset to 0 by CAudioGame::Init when still -1 (0x003EC970, 0x003EC24C; not identified).

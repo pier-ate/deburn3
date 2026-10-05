@@ -116,6 +116,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_sfx.PlaySpeedUp();
     g_bankOut = GetGameBankName();
     g_audioGamePtr->Init();
+    g_resetOk = g_audioGamePtr->Func_13EA20();   // 0x1AA197: push 0x40E120
     ((CVehicleAudioMgr *)g_audioPtr)->Func_13EF40();     // 0x170e3: mov eax,0x40E120
     g_resetOk = g_listenerPtr->Reset(g_level);
     g_listenerPtr->Update();

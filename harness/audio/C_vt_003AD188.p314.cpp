@@ -1,0 +1,41 @@
+// p314_audi: stand-ins for the callees of CAudioGame::Func_13EA20 (0x13EA20).
+#include "common/conv.h"
+#include "common/pin.h"
+#include "audio/audiogame.h"
+#include "audio/musicplayer.h"
+#include "audio/musicplayerdata.h"
+#include "audio/trackaudio.h"
+#include "cg1/audioengine.h"
+#include "cg1/cgsid.h"
+
+static void (*volatile g_p3Fp)();
+static volatile int g_p3Sink;
+float g_sfxScaleD = 0.6f;
+bool g_musicFlag_40FBAE;
+void *volatile harness_escape_p314[] = {&g_sfxScaleD, &g_musicFlag_40FBAE};
+
+// CMusicPlayer: this=EAX unless noted.
+void CMusicPlayer::Func_155330() { g_p3Sink = m_state; g_p3Fp(); g_p3Sink = m_mode; }
+bool CMusicPlayer::IsIdle() { g_p3Sink = m_state; return g_p3Sink != 0; }
+bool CMusicPlayer::IsReady() { g_p3Sink = m_mode; g_p3Fp(); g_p3Sink = m_state; return g_p3Sink != 0; }
+void CMusicPlayer::Restart() { CONV_STACK_THIS(); g_p3Sink = m_state; g_p3Fp(); g_p3Sink = m_538; }
+void CMusicPlayer::Func_153230() { g_p3Sink = m_state + 1; g_p3Fp(); }
+void CMusicPlayer::Func_1552E0() { CONV_STACK_THIS(); g_p3Sink = m_mode; g_p3Fp(); g_p3Sink = m_566; }
+bool CMusicPlayer::Func_153BE0(int a) { CONV_STACK(a); g_p3Sink = (int)this + a; g_p3Fp(); return g_p3Sink != 0; }
+// 0x154460 / 0x1543B0: this=ESI (used twice after a call).
+bool CMusicPlayerImpl::Func_154460() { g_p3Sink = ((int *)this)[0]; g_p3Fp(); g_p3Sink = ((int *)this)[1]; return g_p3Sink != 0; }
+bool CMusicPlayerImpl::Func_1543B0() { g_p3Sink = ((int *)this)[2]; g_p3Fp(); g_p3Sink = ((int *)this)[3]; return g_p3Sink != 0; }
+// 0x14CDF0: this=EDI.
+void CTrackAudio::Func_14CDF0() { g_p3Sink = m_randA; g_p3Fp(); g_p3Sink = m_randB; }
+// 0x1CA1E0: this=EBX, count=EDI.
+bool CListenerSet::SetCount(unsigned count) { g_p3Sink = (int)this; g_p3Fp(); g_p3Sink = count + m_count; return g_p3Sink != 0; }
+// 0x14B600: this on the stack, ret 4.
+bool CAudioGame1150::Func_14B600() { CONV_STACK_THIS(); g_p3Sink = m_pad[0]; g_p3Fp(); return g_p3Sink != 0; }
+// 0x1AECC0: id on the stack, buf=EDI.
+void CgsIDToString(CgsID id, char *buf) { g_p3Sink = (int)id; buf[0] = 0; g_p3Fp(); g_p3Sink = (int)(id >> 32); }
+// CRT (cdecl, outside LTCG).
+static const void *volatile g_p3Esc;
+extern "C" char *__cdecl strncat(char *d, const char *s, size_t n) { g_p3Esc = d; g_p3Esc = s; g_p3Fp(); d[0] = (char)n; return d; }
+extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...) { g_p3Esc = buf; g_p3Esc = fmt; g_p3Fp(); buf[0] = 0; return 0; }
+PIN_FUNC(strncat);
+PIN_FUNC(sprintf);

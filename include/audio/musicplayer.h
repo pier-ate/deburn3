@@ -19,6 +19,7 @@ public:
     void Restart();                     // 0x155420 (this on the stack, ret 4)
     void Func_153230();                 // 0x153230 (this in EAX)
     void Func_1552E0();                 // 0x1552E0 (this on the stack, ret 4)
+    bool Func_153BE0(int a);            // 0x153BE0 (this=EAX, a on the stack, ret 4; p314_audi)
     void Func_1553D0();                 // 0x1553D0 (this in ECX; 0x155330's tail call)
     void Stop();                        // 0x153310 (this in EBX; CSoundMgr::StopAll)
     int  NextSong();                    // 0x153660 (this in EAX; returns the song index)

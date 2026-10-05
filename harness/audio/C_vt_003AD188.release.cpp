@@ -2,7 +2,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "audio/audiogame.h"
-struct CAmbientSlots { void ReleaseAll(); bool IsAnyAudible(); char m_00[4]; };
+struct CAmbientSlots { void ReleaseAll(); bool IsAnyAudible(); bool Reset(); char m_00[4]; };
 #include "audio/musicplayerdata.h"
 #include "audio/soundmgr.h"
 
@@ -86,3 +86,6 @@ bool CMusicPlayer::Func_153F80()
     g_rlSink = a;
     return true;
 }
+
+// 0x145F00 (p314_audi): this on the stack, ret 4.
+bool CAmbientSlots::Reset() { CONV_STACK_THIS(); g_rlSink = m_00[0]; g_rlFp(); return g_rlSink != 0; }
