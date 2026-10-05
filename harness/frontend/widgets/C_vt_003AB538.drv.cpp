@@ -10,6 +10,8 @@
 #include "render/eatrax.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/align.h"
+#include "game/raceobj.h"
 
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
@@ -106,6 +108,17 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_sink[6] += size;
 }
 
+CRaceObj g_race;
+void *volatile g_esc538b[] = { &g_race };
+// 0xD2020: this=ECX, pos=EAX; calls out and holds an aligned frame (realign16).
+void C_vt_003AB538::Func_D2020(int pos)
+{
+    ALIGN_NEED();
+    g_sink[13] = pos;
+    g_sink[14] <<= (int)this;
+    g_clob();
+}
+
 C_vt_003AB538 g_w538;
 
 int  NewestSaveSlot();
@@ -134,6 +147,7 @@ __declspec(noinline) int CallWidget(int index, float t)
     C_vt_003AB538 *w = &g_w538;
     w->Func_D0860(0x8bd, 1, 1, (bool)(int)w, (int)w);
     CallD1830(w, index);
+    g_sink[15] = w->Func_D1660(0, 1);
     w->Func_D1930(t);
     return NewestSaveSlot();
 }

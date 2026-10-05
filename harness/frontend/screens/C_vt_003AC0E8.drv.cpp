@@ -46,7 +46,7 @@ DWORD WINAPI XLaunchNewImageA(LPCSTR path, PLAUNCH_DATA data)
 }
 PIN_FUNC(XLaunchNewImageA);
 // 0xD1660 C_vt_003AB538::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
-int C_vt_003AB538::Func_D1660(int a, int b)
+int C_vt_003AB538::Func_D1660(int a, bool b)
 {
     CONV_STACK(a);
     CONV_STACK(b);

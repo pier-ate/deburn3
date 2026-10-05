@@ -44,6 +44,10 @@ public:
     void  Func_E1F10(int arg);          // 0xE1F10 (this EAX, arg on the stack, ret 4; not decompiled; p209_fe)
     void  Func_E0440(int arg);          // 0xE0440 (this ESI, arg on the stack, ret 4; not decompiled; p209_fe)
     void  Func_DD850(float dt);         // 0xDD850 (this ESI, dt on the stack, ret 4; p221_fe: moves the selection bar to the new entry, fades the flash colours)
+    void  Init();                       // 0xD7F00 (this EAX; p258_fe)
+    void  Func_E0080(float dt);
+    void  Func_E09F0();                 // 0xE09F0 (this on the stack, ret 4; not decompiled; p258_fe)
+    void  Func_DF960();                 // 0xDF960 (this EAX; not decompiled; p258_fe)         // 0xE0080 (this ESI, dt XMM0; p258_fe)
     void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4; p177_fe: fades each entry's bar, then PlaceBar)
 
     // Fields past the named ones, reached by offset until the layout is split further.
@@ -89,6 +93,15 @@ public:
     bool   m_8e5;
     bool   m_isVehicle;                 // +0x8E6
     char   m_8e7[0x9F0 - 0x8E7];
+};
+// A slide slot of the picker (this+0x40 and this+0x80, 0x10 bytes each): two sprite pointers, the
+// state word and the direction flag (p258_fe).
+struct CPickSlot
+{
+    struct CFeSpriteDef *spr0;          // +0x00
+    struct CFeSpriteDef *spr1;          // +0x04
+    int   m_08;                         // +0x08
+    bool  reverse;                      // +0x0C
 };
 // Sprite helpers of the same TU (0xD6600-0xE21D0). A flash sprite is the 0x40-byte sprite of
 // the picker's highlight; its +0x20.. fields drive the blink.

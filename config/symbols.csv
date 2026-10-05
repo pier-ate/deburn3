@@ -4419,3 +4419,13 @@ address,name,kind,convention,confidence,source,notes
 0x003EC324,g_slotStepPeriodMax,data,,medium,src/audio/audio_014.cpp,float 40 random wobble period upper bound
 0x0039CB90,kSoundId_14D8A0,data,,medium,src/audio/audio_015.cpp,CgsID 0x72231F97E86ADBC0 (HUD-hidden cue B, bank sound)
 0x0039CB78,kSoundId_14F3E0,data,,medium,src/audio/audio_015.cpp,CgsID 0x7DFA266669AA26C0 (cue sound of window +0x6D0)
+0x0007A4F0,NameEntryActivate,func,stdcall stack=screen ret=al,likely,p258_fe,"makes g_screenMgr+0x3194 (C_vt_003ABFDC) current: 2 name buffers, 3-body menu; caller 0x6C700; NONMATCHING (push placement)"
+0x000D7F00,C_vt_003AB4D0::Init,func,this=eax,likely,p258_fe,"picker widget Init: Register(0x15 layers), zero fields; NONMATCHING (xor edx position)"
+0x000E0080,C_vt_003AB4D0::Func_E0080,func,this=esi dt=xmm0,likely,p258_fe,"picker reveal timer (+0x708, clamp 0..1.2), slides slots at +0x40/+0x80 to the layout point; caller 0xE1F10"
+0x000D2020,C_vt_003AB538::Func_D2020,func,this=ecx pos=eax,low,p258_fe,"called from Func_D1660 mode 6 with the new cursor; not decompiled; realign16 frame"
+0x000E09F0,C_vt_003AB4D0::Func_E09F0,func,this on stack ret 4,low,p258_fe,"early reveal phase (timer < 0.4); not decompiled"
+0x000DF960,C_vt_003AB4D0::Func_DF960,func,this=eax,low,p258_fe,"creates the +0x40 slot's sprite when null; not decompiled; ebp8 frame"
+0x000D6670,FeSlotSlideTo,func,p=ecx slot=edi u=xmm0,low,p258_fe,"slides a slot to a CVec2 by u; realign16; not decompiled"
+0x000D6980,FeSlotSlideFrom,func,p=ecx slot=edi u=xmm0 stack=flag ret 4,low,p258_fe,"slides a slot away from a CVec2 by u; realign16; not decompiled"
+0x005715A8,g_fe_5715A8,data,float,likely,p258_fe,"TU-local 1.2 (XCU init 0x2AF710), picker reveal timer max"
+0x00571710,g_fe_571710,data,float,likely,p258_fe,"TU-local 1.25 (XCU init 0x2AF6F0), picker reveal scale"

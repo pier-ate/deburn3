@@ -14,6 +14,7 @@
 #include "game/savegame.h"
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
+#include "game/raceobj.h"                // g_race.input
 
 // Per-TU constants (their own .bss copies with dynamic initialisers; 0x571098, 0x571118).
 static float kBarEdge  = 640.0f;
@@ -131,4 +132,77 @@ void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const uns
     SWStrArg sa(*a);
     SWStrArg sb(*b);
     WStrFormat(dst, fmt, sa.Get(), sb.Get(), 0, 0);
+}
+
+// FUNCTION: 0x000d1660
+// The list widget's input step (this=EDI; player and accept on the stack, ret 8): up/down move the
+// cursor, back returns 12, accept/select returns the action code of the highlighted entry for the
+// widget's mode (0..11), 13 = nothing happened.
+int C_vt_003AB538::Func_D1660(int a, bool b)
+{
+    char player = (char)a;
+    if (!m_active || !Raw<char>(0x90))
+        return 13;
+    unsigned short &cur = Raw<unsigned short>(0xC);
+    if (g_race.input.MenuUp(player) && cur != 0) {
+        cur = cur - 1;
+    } else if (g_race.input.MenuDown(player) && cur + 1 < Raw<unsigned short>(0xE)) {
+        cur = cur + 1;
+    } else {
+        if (g_race.input.MenuBack(player))
+            return 12;
+        bool ok;
+        if (!b)
+            ok = g_race.input.MenuSelect(player);
+        else
+            ok = g_race.input.MenuAccept(player);
+        if (!ok)
+            return 13;
+        int idx = cur;
+        switch (Raw<signed char>(0x90)) {
+        case 1:
+            switch (idx) {
+            case 0: return 0;
+            case 1: return 1;
+            }
+            break;
+        case 2:
+            if (idx == 0)
+                return 2;
+            break;
+        case 3:
+            switch (idx) {
+            case 0: return 2;
+            case 1: return 3;
+            }
+            break;
+        case 4:
+            switch (idx) {
+            case 0: return 4;
+            case 1: return 5;
+            }
+            break;
+        case 5:
+            switch (idx) {
+            case 0: return 4;
+            case 1: return 6;
+            case 2: return 7;
+            case 3: return 8;
+            }
+            break;
+        case 6:
+            if (Raw<bool>(0x14 + idx * 8))
+                break;
+            switch (idx) {
+            case 0: return 9;
+            case 1: return 10;
+            case 2: return 11;
+            }
+            break;
+        }
+        return 13;
+    }
+    if (Raw<signed char>(0x90) == 6)
+        Func_D2020(cur);
+    return 13;
 }

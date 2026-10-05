@@ -254,7 +254,8 @@ public:
     // out a text message box.
     void Func_D0890(bool flag, int a, const unsigned short *text, int b, int c);
     // p128_fe (added; placeholder name): 0xD1660 (this=EDI, two stack arguments, ret 8): polls the message box; returns the choice.
-    int  Func_D1660(int a, int b);
+    int  Func_D1660(int a, bool b);
+    void Func_D2020(int pos);                               // 0xD2020 (this=ECX, pos=EAX; not decompiled; p258_fe)
     // p8_fe (added; MERGE ITEM, placeholder names):
     // 0xD0860 (this=EBX, textId=EDX, a/b/flag/c on the stack, ret 0x10): Func_D0890 with a text-bank string.
     void Func_D0860(int textId, int a, int b, bool flag, int c);

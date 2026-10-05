@@ -421,3 +421,105 @@ void C_vt_003AB4D0::Func_E1AF0(float t)
     Raw<CFeSpriteDef *>(0x34)->pos = CVec2(0.0f, r.y - 3.0f);
     Func_DA910(t);
 }
+
+// FUNCTION: 0x000d7f00 ?Init@C_vt_003AB4D0@@QAEXXZ (NONMATCHING only the `xor edx,edx` (the float-typed zero for the +0x18C/+0x1C0 groups) is hoisted above the first +0x188 store here, the game emits it right before the +0x18C group; tried: shared float local, int/pointer/float typed zero groups, unrolled float stores (use xmm0), loops, 0x1F0 group as pointers)
+void C_vt_003AB4D0::Init()
+{
+    Register(0x15);
+    Raw<void *>(0x188) = 0;
+    Raw<void *>(0x228) = 0;
+    Raw<void *>(0x214) = 0;
+    Raw<void *>(0x218) = 0;
+    Raw<void *>(0x17C) = 0;
+    Raw<void *>(0x180) = 0;
+    Raw<void *>(0x164) = 0;
+    Raw<void *>(0x168) = 0;
+    Raw<void *>(0x16C) = 0;
+    Raw<void *>(0x170) = 0;
+    Raw<void *>(0x174) = 0;
+    Raw<void *>(0x178) = 0;
+    Raw<void *>(0x30) = 0;
+    Raw<void *>(0x34) = 0;
+    Raw<void *>(0x38) = 0;
+    Raw<void *>(0x3C) = 0;
+    for (int i = 0x18C; i <= 0x1B8; i += 4)
+        Raw<float>(i) = 0.0f;
+    Raw<void *>(0x1BC) = 0;
+    Raw<void *>(0x24C) = 0;
+    Raw<void *>(0x230) = 0;
+    Raw<void *>(0x234) = 0;
+    Raw<void *>(0x238) = 0;
+    Raw<void *>(0x23C) = 0;
+    Raw<void *>(0x240) = 0;
+    Raw<void *>(0x244) = 0;
+    Raw<void *>(0x248) = 0;
+    Raw<void *>(0x40) = 0;
+    Raw<void *>(0x44) = 0;
+    Raw<void *>(0x48) = 0;
+    Raw<void *>(0x50) = 0;
+    Raw<void *>(0x54) = 0;
+    Raw<void *>(0x58) = 0;
+    Raw<void *>(0x60) = 0;
+    Raw<void *>(0x64) = 0;
+    Raw<void *>(0x68) = 0;
+    Raw<void *>(0x70) = 0;
+    Raw<void *>(0x74) = 0;
+    Raw<void *>(0x78) = 0;
+    int *e = &Raw<int>(0xA4);
+    for (int n = 12; n; n--, e += 4) {
+        e[0] = 0;
+        e[1] = 0;
+    }
+    for (int i = 0x1C0; i <= 0x1EC; i += 4)
+        Raw<float>(i) = 0.0f;
+    Raw<void *>(0x1F0) = 0;
+    Raw<void *>(0x1F4) = 0;
+    Raw<void *>(0x1F8) = 0;
+    Raw<void *>(0x1FC) = 0;
+    Raw<void *>(0x200) = 0;
+    m_regionId[0] = -1;
+    m_regionId[1] = -1;
+    m_regionId[2] = -1;
+    m_regionIsVehicle[0] = false;
+    m_regionIsVehicle[1] = false;
+    m_regionIsVehicle[2] = false;
+    Raw<int>(0x300) = -1;
+}
+
+static float kPickMax   = 1.2f;                     // 0x5715A8 (dynamic initialiser in the game)
+static float kPickScale = 1.25f;                    // 0x571710 (1 / (1.2 - 0.4))
+void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u);           // 0xD6670 (p ECX, slot EDI, u XMM0; same TU, not decompiled)
+void FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, int flag);   // 0xD6980 (p ECX, slot EDI, u XMM0, flag on the stack, ret 4; same TU, not decompiled)
+
+// FUNCTION: 0x000e0080 ?Func_E0080@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING the body shape follows (EBP frame, ClampF spill pattern, four out-of-line GetLayoutPoint calls with -inlT56) but LTCG keeps the declared convention here (this EAX copied to ESI, dt on the stack, ret 4) where the game has this=ESI direct, dt=XMM0, caller-pop, so every register/offset after the entry differs; tried: dt + timer, ternary clamp, CVec2 instead of CVec4 caller frame, slot declaration order; unsolved why the game is customised)
+// Advances the picker's reveal timer (+0x708, clamped to 0..1.2): below 0.4 it only runs the
+// early phase (E09F0); after that both slide slots follow the current layout point, the first
+// one towards it and the second one away from it, by u = (t - 0.4) * 1.25.
+void C_vt_003AB4D0::Func_E0080(float dt)
+{
+    float &timer = Raw<float>(0x708);
+    timer = dt + timer;
+    timer = ClampF(timer, 0.0f, kPickMax);
+    if (0.4f > timer) {
+        Func_E09F0();
+        return;
+    }
+    float u = (timer - 0.4f) * kPickScale;
+    CPickSlot *b = &Raw<CPickSlot>(0x80);
+    CPickSlot *a = &Raw<CPickSlot>(0x40);
+    if (!a->spr0)
+        Func_DF960();
+    if (!a->reverse) {
+        FeSlotSlideTo(&GetLayoutPoint(m_region, m_pos), a, u);
+        float w = a->spr0->size.x / Raw<CFeSpriteDef *>(0x228)->size.x;
+        CVec2 p = GetLayoutPoint(m_region, m_pos);
+        CVec2 v(p.x + w, p.y);
+        FeSlotSlideFrom(&v, b, u, 0);
+    } else {
+        FeSlotSlideFrom(&GetLayoutPoint(m_region, m_pos), b, u, 0);
+        float w = b->spr1->size.x / Raw<CFeSpriteDef *>(0x228)->size.x;
+        CVec2 p = GetLayoutPoint(m_region, m_pos);
+        CVec2 v(p.x - w, p.y);
+        FeSlotSlideTo(&v, a, u);
+    }
+}

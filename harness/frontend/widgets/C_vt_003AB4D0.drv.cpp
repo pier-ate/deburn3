@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB4D0.cpp.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #define FE_WIDGETMGR
 #include "widget_standins.h"
 #include "assets/events.h"
@@ -187,6 +188,32 @@ static __declspec(noinline) void CallBars(float t)
     g_picker.UpdateBars(t);
 }
 
+// 0xE09F0: this on the stack, ret 4. 0xDF960: this=EAX, holds an aligned frame.
+void C_vt_003AB4D0::Func_E09F0() { CONV_STACK_THIS(); g_sink[1] = (int)this; g_feClob(); g_sink[2] += (int)this; }
+void C_vt_003AB4D0::Func_DF960() { CVec4 al; al.x = 1.0f; g_psink[1] = &al; g_sink[3] = (int)this; g_feClob(); g_sink[4] += (int)this; }
+// 0xD6670 / 0xD6980: p=ECX, slot=EDI, u=XMM0 (the second also a flag on the stack, ret 4); both realign the stack.
+void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u)
+{
+    CVec4 al; al.x = u;
+    g_psink[1] = &al; g_psink[2] = (void *)p; g_psink[3] = slot;
+    g_feClob();
+    g_sink[5] += (int)u;
+}
+void FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, int flag)
+{
+    CONV_STACK(flag);
+    CVec4 al; al.x = u;
+    g_psink[1] = &al; g_psink[2] = (void *)p; g_psink[3] = slot;
+    g_feClob();
+    g_sink[5] += (int)u + flag;
+}
+static __declspec(noinline) void CallE0080(float t)
+{
+    CVec2 al(t, t);
+    g_psink[3] = &al;
+    g_picker.Func_E0080(t);
+}
+
 extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
 {
     int r = 0;
@@ -206,8 +233,14 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     g_picker.C_vt_003AB4D0::Slot0(i);
     CallDD850(t);
     p->Func_E1AF0(t);
+    p->Init();
+    CallE0080(t);
     return r;
 }
 
 CNetEventSink *g_netEventSink;
 void *volatile g_drvEscape4[] = { &g_netEventSink };
+
+int        g_feNextLayer;
+CFeWidget *g_feWidgets;
+void *volatile g_drvEscapeInit[] = { &g_feNextLayer, &g_feWidgets };
