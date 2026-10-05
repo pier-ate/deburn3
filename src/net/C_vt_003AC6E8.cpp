@@ -21,6 +21,7 @@
 #include "traffic/trafficcar.h"
 #include "world/trafficnet.h"
 #include "vehicle/entitytable.h"
+#include "vehicle/crashprops.h"
 #include "hud/racestate.h"
 
 // 0x005A3760: the lobby clock base (the front end's g_fe_5A375A+0x6 in onlinefe.h; a dword here).
@@ -133,10 +134,10 @@ void ClearPlayerFlag4B0(CNetPlayer *p)
     }
 }
 
-// FUNCTION: 0x001027c0
-void CNetPlayer::Func_1027C0()
+// Clears the two 6-byte input tables and ticks the countdown at +0x4DA0 (inlined into 0x100440).
+static __forceinline void ClearInputTables(CNetPlayer *player)
 {
-    unsigned char *b = (unsigned char *)this;
+    unsigned char *b = (unsigned char *)player;
     for (int i = 0; i < 6; i++) {
         b[0x4d8d + i] = 0;
         b[0x4d93 + i] = 0;
@@ -152,12 +153,18 @@ void CNetPlayer::Func_1027C0()
     (*cnt)--;
 }
 
+// FUNCTION: 0x001027c0
+void CNetPlayer::Func_1027C0()
+{
+    ClearInputTables(this);
+}
+
 // The player record seen through its virtual interface (vtable 0x003AC6E8; CNetPlayer in
 // net/netsession_min.h has the same layout but no virtuals, so it can be embedded in aggregates).
 class CNetPlayerVt
 {
 public:
-    virtual void Vfn00();
+    virtual bool Vfn00(const char *addr, int a28, int a4, int playerId, struct CNetRaceState *race);   // slot 0 (0x1006C0)
     virtual void Reset();                   // slot 1
     virtual char *Vfn02();                  // slot 2
     int  m_04;                              // +0x04
@@ -304,7 +311,10 @@ struct SRingEntry
 {
     char           data[0x26];
     unsigned short m_stamp;     // +0x26
-    char           rest[0x240 - 0x28];
+    char           pad28[3];
+    unsigned char  m_count;     // +0x2B cars in the message
+    unsigned char  m_flags;     // +0x2C bit 2 = carries pose records
+    char           rest[0x240 - 0x2d];
 };
 
 struct SEntryRing
@@ -1029,7 +1039,7 @@ struct SNetCarInput
     char          pad00[2];
     unsigned char m_flags;          // +0x02 (0x1A22; bit 3 = ...)
     unsigned char m_23;             // +0x03 (0x1A23)
-    char          pad04;
+    unsigned char m_24;             // +0x04 (0x1A24)
     unsigned char m_25, m_26;       // +0x05, +0x06 (0x1A25 / 0x1A26)
     char          pad07;
     int           m_28;             // +0x08 (0x1A28)
@@ -1057,6 +1067,7 @@ struct SNetRaceRec
     SNetCarInput  m_1a20;           // +0x1A20
     char          pad1a30[0x1a94 - 0x1a30];
     unsigned char m_1a94, m_1a95;   // +0x1A94 / +0x1A95
+    unsigned short m_1a96;          // +0x1A96 how far the received stamp is behind
 };
 
 // Decoded tail of a received car message (filled by 0x103FB0 through its fourth stack argument).
@@ -1067,9 +1078,9 @@ struct SPoseTail
     unsigned char m_08;             // flag bits (1, 2)
     char          pad09[0x10 - 0x09];
     int           m_10;
-    char          pad14[1];
+    unsigned char m_14;
     unsigned char m_15, m_16;
-    char          pad17[0x20 - 0x17];
+    char          pad17[0x30 - 0x17];
 };
 
 // 0x00103FB0 (this=EAX matrix, msg=EDI, five stack args, ret 0x14) and 0x00102810 (stdcall, ret 8): not decompiled.
@@ -1215,10 +1226,11 @@ void CNetPlayer::Func_101120(const SCarPoseMsg *msg)
     case 2:
         ((SNetRaceRec *)m_race)->m_16c4 = (float)tail.m_04 * (1.0f / 255.0f);
         ((SNetRaceRec *)m_race)->m_1172 = 0;
-        if (tail.m_08 & 1)
+        unsigned char bits = tail.m_08;
+        if (bits & 1)
             ((SNetRaceRec *)m_race)->m_1172 = 1;
         ((SNetRaceRec *)m_race)->m_1171 = 0;
-        if (tail.m_08 & 2)
+        if (bits & 2)
             ((SNetRaceRec *)m_race)->m_1171 = 1;
         break;
     }
@@ -1521,3 +1533,253 @@ CVec4 g_boundsMin0;                                      // 0x005a38e0
 CVec4 g_boundsMin1;                                      // 0x005a3910
 CVec4 g_boundsMax0;                                      // 0x005a3940
 // ==== end datadefs ====
+
+// A 0x14-byte message header seen field by field (the order of the stores in 0x100440).
+struct SSeqBlock
+{
+    unsigned char  a;       // +0x00
+    unsigned char  b;       // +0x01 0xFF = none
+    unsigned char  c;       // +0x02
+    char           d;       // +0x03 -1 = none
+    int            e;       // +0x04 -1 = none
+    int            f;       // +0x08 -1 = none
+    unsigned short g;       // +0x0C 0xFFFF = none
+    __forceinline void Reset()
+    {
+        e = -1;
+        f = -1;
+        d = -1;
+        a = 0;
+        b = 0xff;
+        g = 0xffff;
+        c = 0;
+    }
+};
+
+#define NET_FIELD(type, off) (*(type *)((char *)this + (off)))
+
+// FUNCTION: 0x00100440 ?Func_100440@CNetPlayer@@ (NONMATCHING all stores/offsets agree; original keeps -1 in EBX (byte d stored from BL, zero bytes as immediates), zero in EBP, loop count of the 24 SMatPair::Init calls in a stack slot (push ecx); mine puts zero in EBX and -1 in EBP, count in a register; tried: CNetMsgHeader::Reset vs field struct, -1 stored first, store orders dabcefg/efgdabc/abcdefg, ClearInputTables forceinline helper)
+// Clears the player record to its idle state (called for each lobby slot and from Vfn00).
+void CNetPlayer::Func_100440()
+{
+    NET_FIELD(int, 0x5dc) = -1;
+    m_gotHello = 0;
+    NET_FIELD(float, 0x5d8) = 0.0f;
+    NET_FIELD(int, 0x5e0) = 0;
+    NET_FIELD(int, 0x5e4) = 0;
+    memset((char *)this + 0x5e8, 0, 0x100);
+    NET_FIELD(unsigned short, 0x6ea) = (unsigned short)-1;
+    NET_FIELD(int, 0x6ec) = -1;
+    NET_FIELD(unsigned short, 0x6e8) = 0xffff;
+    NET_FIELD(SSeqBlock, 0x6f8).Reset();
+    ResetBoundsAndMsg(NET_MSG_AT(0x938));
+    NET_FIELD(SSeqBlock, 0xc08).Reset();
+    NET_FIELD(SSeqBlock, 0xc1c).Reset();
+    NET_FIELD(SSeqBlock, 0xc30).Reset();
+    NET_FIELD(SSeqBlock, 0xc44).Reset();
+    NET_FIELD(SSeqBlock, 0xc80).Reset();
+    NET_FIELD(SSeqBlock, 0x1640).Reset();
+    CNetMsgHeader *ring = NET_MSG_AT(0x176c);
+    for (int i = 0; i < 16; i++) {
+        ResetBoundsAndMsg(ring);
+        ring = (CNetMsgHeader *)((char *)ring + 0x240);
+    }
+    NET_FIELD(int, 0x3b6c) = 0;
+    SMatPair *pairs = (SMatPair *)((char *)this + 0x3b70);
+    for (int i = 0; i < 24; i++)
+        pairs[i].Init();
+    NET_FIELD(int, 0x4d70) = 0;
+    NET_FIELD(int, 0x4d74) = 0;
+    NET_FIELD(unsigned char, 0x4d78) = 0;
+    NET_FIELD(unsigned char, 0x4d79) = 0;
+    NET_FIELD(float, 0x4d7c) = 0.0f;
+    NET_FIELD(int, 0x4d80) = 0;
+    NET_FIELD(unsigned short, 0x4d84) = 0xffff;
+    m_dropped = true;
+    NET_FIELD(int, 0x4d88) = 0;
+    NET_FIELD(int, 0x4da0) = 0;
+    NET_FIELD(int, 0x4da4) = 0;
+    ClearInputTables(this);
+}
+
+#define NET_PLAYER_FIELD(p, type, off) (*(type *)((char *)(p) + (off)))
+#define NET_MSG_AT_P(p, off) ((CNetMsgHeader *)((char *)(p) + (off)))
+
+// Handler installed for message 6 (0xFD7D0, not decompiled).
+void HandleFD7D0(CNetMsgHeader *msg, int unused, CNetSession *session);
+void NullFunction();                            // 0x20CD0 (src/app/app_003.cpp)
+extern "C" int __cdecl sscanf(const char *s, const char *format, ...);     // 0x243B8E (libcmt)
+
+// FUNCTION: 0x001006c0 ?Vfn00@CNetPlayerVt@@
+// Virtual slot 0: sets the player up for a new connection (dotted address, ids, race state) and
+// registers it as a voice peer.
+bool CNetPlayerVt::Vfn00(const char *addr, int a28, int a4, int playerId, CNetRaceState *race)
+{
+    CNetPlayer *self = (CNetPlayer *)this;
+    self->RegisterMessages();
+    self->m_race = race;
+    NET_PLAYER_FIELD(self, int, 0x6f4) = 0;
+    self->m_4F0 = 0;
+    self->m_5D4 = 0;
+    // Three {ids[8] = -1, counts[8] = 5} tables at +0x500, +0x540 and +0x580.
+    int *t0 = (int *)((char *)self + 0x500);
+    int *t1 = (int *)((char *)self + 0x540);
+    int *t2 = (int *)((char *)self + 0x580);
+    for (int i = 0; i < 8; i++) {
+        t0[i] = -1;
+        t1[i] = -1;
+        t2[i] = -1;
+        t0[8 + i] = 5;
+        t1[8 + i] = 5;
+        t2[8 + i] = 5;
+    }
+    NET_PLAYER_FIELD(self, unsigned char, 0x4b8) = 0;
+    NET_PLAYER_FIELD(self, unsigned char, 0x4c8) = 0;
+    NET_PLAYER_FIELD(self, int, 0x4d8) = 0;
+    NET_PLAYER_FIELD(self, int, 0x4dc) = 0;
+    NET_PLAYER_FIELD(self, int, 0x4e0) = 0;
+    NET_PLAYER_FIELD(self, int, 0x4e4) = -1;
+    NET_PLAYER_FIELD(self, unsigned char, 0x4e8) = 0;
+    NET_PLAYER_FIELD(self, unsigned char, 0x4e9) = 0;
+    NET_PLAYER_FIELD(self, unsigned char, 0x4ea) = 0;
+    self->Func_100440();
+    g_netComms.m_voicePeers[g_netComms.m_numVoicePeers].playerId = playerId;
+    g_netComms.m_voicePeers[g_netComms.m_numVoicePeers].active = false;
+    g_netComms.m_voicePeers[g_netComms.m_numVoicePeers].addr[0] = 0;
+    g_netComms.m_numVoicePeers++;
+    for (int slot = 0; slot < self->m_numMsgSlots; slot++)
+        if (self->m_inSlots[slot].state == 6)
+            goto haveSlot;
+    NetPlayerAddSlot(self, 6, NET_MSG_AT_P(self, 0x5c0), 0, 0x10, (int)NullFunction, (int)HandleFD7D0, (int)&g_netSession);
+haveSlot:
+    strncpy(m_addr, addr, sizeof(m_addr));
+    int a, b, c, d;
+    sscanf(m_addr, "%d.%d.%d.%d", &a, &b, &c, &d);
+    m_24 = (((a << 8) + b << 8) + c << 8) + d;
+    m_id = playerId;
+    NET_PLAYER_FIELD(self, unsigned char, 0x4b0) = 0;
+    m_28 = a28;
+    m_04 = a4;
+    return true;
+}
+
+// FUNCTION: 0x001012b0 ?Func_1012B0@CNetPlayer@@ (NONMATCHING instruction-for-instruction the same shape (frame, jump table, branches); only the scratch registers of the m_race reloads rotate (original ecx/edx/eax/ecx..., mine edx/eax/ecx) and the g_session load is edx/ecx/eax vs eax/ecx/edx, giving a 1-byte shorter jump; tried: flag local, old loaded first/after first store, int vs ushort diff, cached race pointer, now loaded before the tail copies)
+// Applies a car message that carries a stamp (this=ESI, msg=EDI, `id` = the stamp of the previous
+// message, overwritten by the decoder with the new one): like Func_101120, plus the distance
+// between the two stamps (16-bit wrapped) for the race record.
+void CNetPlayer::Func_1012B0(CNetMsgHeader *m, unsigned id)
+{
+#define RACE ((SNetRaceRec *)m_race)
+    RACE->m_1a94 = 1;
+    unsigned short old = (unsigned short)id;
+    RACE->m_1a20.m_23 = 0;
+    RACE->m_1a95 = 1;
+    SPoseTail tail;
+    SNetRaceRec *r = RACE;
+    ((CPoseMatrixFull *)&r->m_19c0)->UnpackFull((const SCarPoseMsg *)m, &r->m_1a00, &r->m_1a10, &r->m_1a20, &tail, (int *)&id);
+    RACE->m_1a20.m_24 = tail.m_14;
+    RACE->m_1a20.m_25 = tail.m_15;
+    RACE->m_1a20.m_26 = tail.m_16;
+    RACE->m_1a20.m_28 = tail.m_10;
+    unsigned short now = (unsigned short)id;
+    if ((old < 0x5555 && now > 0xaaaa) || (!(now < 0x5555 && old > 0xaaaa) && old > now)) {
+        if (old < 0x5555 && now > 0xaaaa)
+            RACE->m_1a96 = old - now - 1;
+        else
+            RACE->m_1a96 = old - now;
+    } else {
+        unsigned short diff;
+        if (now < 0x5555 && old > 0xaaaa)
+            diff = now - old - 1;
+        else
+            diff = now - old;
+        if (diff > 4)
+            *(int *)((char *)&g_race + 0x2e1c8) = 1;
+        RACE->m_1a96 = 0;
+    }
+    RACE->m_11ee = 0;
+    if (RACE->m_1a20.m_flags & 8)
+        RACE->m_11ee = 1;
+    if (*(int *)((char *)this + 0x6f4))
+        DealWithShuntsAndSlams(this, &tail);
+    switch (((CTaskMode *)*(void **)((char *)g_session + 0x1b8))->ReplayType()) {
+    case 0:
+    case 3:
+    case 4:
+    case 5:
+        RACE->m_16c4 = (float)tail.m_04 * (1.0f / 255.0f);
+        break;
+    case 2:
+        RACE->m_16c4 = (float)tail.m_04 * (1.0f / 255.0f);
+        RACE->m_1172 = 0;
+        unsigned char bits = tail.m_08;
+        if (bits & 1)
+            RACE->m_1172 = 1;
+        RACE->m_1171 = 0;
+        if (bits & 2)
+            RACE->m_1171 = 1;
+        break;
+    }
+    NET_FIELD(int, 0x4d70) = 0;
+    NET_FIELD(int, 0x4d74) = 0;
+#undef RACE
+}
+
+extern char g_64ACE8[];                                 // 0x0064ACE8 (placeholder; passed to 0x10EC10)
+
+// Is traffic driver `id` live and a car (slot kind 4)? Returns its car object, else 0 (inlined twice in 0x101790).
+static __forceinline CCarObject *DriverCar(int id)
+{
+    if (g_trafficWorld.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
+        CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
+        if (slot && slot->type == 4)
+            return slot->obj;
+    }
+    return 0;
+}
+
+// FUNCTION: 0x00101790 ?Func_101790@CNetPlayer@@ (NONMATCHING only scratch registers differ: original loads this+0x6f4 into EAX and the byte into CL (mine ECX/AL), so the stamp goes through ECX not EDX and the pose count through EDX not EAX; everything else, incl. the EBX save and the 0x10EC10 call, agrees; tried: ready/active byte locals, peer pointer local, stamp local, towed==car operand order, unsigned char id)
+// Applies a decoded car-pose ring entry (e=EAX, this=ECX): runs the car update, queues the pose
+// records, then un-validates the poses of any two cars that tow each other and nudges the
+// scripted car (id at +0x4D9D).
+void CNetPlayer::Func_101790(SRingEntry *e)
+{
+    if (!((SNetRaceRec *)m_race)->m_1a20.m_24)
+        return;
+    if (!(e->m_flags & 4))
+        return;
+    unsigned char ready = *(*(unsigned char **)((char *)this + 0x6f4) + 0x210);
+    if (!ready)
+        return;
+    NET_FIELD(int, 0x5dc) = e->m_stamp;
+    Func_101120((const SCarPoseMsg *)e);
+    NET_FIELD(int, 0x4d70) = 0;
+    NET_FIELD(unsigned char, 0x4d78) = 0;
+    for (int i = 0; i < e->m_count; i++)
+        ApplyCarPose(i, this, e);
+    SMatPair *pairs = (SMatPair *)((char *)this + 0x3b70);
+    for (int i = 0; i < NET_FIELD(int, 0x4d70); i++) {
+        CSlotCar *towed = ((SCrashCar *)DriverCar(pairs[i].m_b0))->m_towed;
+        if (!towed)
+            continue;
+        int n = NET_FIELD(int, 0x4d70);
+        int j = 0;
+        for (; j < NET_FIELD(int, 0x4d70); j++)
+            if (towed == (CSlotCar *)((SCrashCar *)DriverCar(pairs[j].m_b0)))
+                break;
+        if (j < n) {
+            if (!pairs[i].m_b1 || !pairs[j].m_b1) {
+                pairs[i].m_b1 = 0;
+                pairs[j].m_b1 = 0;
+            }
+        }
+    }
+    unsigned char id = NET_FIELD(unsigned char, 0x4d9d);
+    if (id != 0xff) {
+        if (g_trafficWorld.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
+            CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
+            if (slot && slot->type == 4)
+                ((SCrashCar *)slot->obj)->Func_10EC10(0, (int)g_64ACE8, 0.0f, true);
+        }
+    }
+}

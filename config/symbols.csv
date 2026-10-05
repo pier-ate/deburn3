@@ -4268,3 +4268,6 @@ address,name,kind,convention,confidence,source,notes
 0x0054F45C,g_spriteTuneB,data,float,guess,p230_rend,tuning float read by DrawBoostSprite
 0x0054F3D8,g_spriteTuneC,data,float,guess,p230_rend,tuning float read by DrawBoostSprite
 0x004D9198,g_flareQuad,data,CFlareQuadVertex[4],likely,p230_rend,4 vertices stride 0x18 (x y z colour u v); g_flareCorners is its u,v view at +0x10
+0x001006C0,CNetPlayerVt::Vfn00,func,thiscall this=ecx 5 stack args ret 0x14 (virtual slot 0),medium,p231_net,connection setup: RegisterMessages; race ptr; message tables -1/5; Func_100440; voice peer add; msg slot 6; strncpy addr + sscanf a.b.c.d
+0x000FD7D0,HandleFD7D0,func,msg handler (msg unused session),low,p231_net,receive handler installed for message 6 by Vfn00 (not decompiled)
+0x004D5368,g_race+0x2E1C8,data,int,low,p231_net,set to 1 by 0x1012B0 when the stamp jumps more than 4 ahead

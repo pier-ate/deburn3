@@ -6,6 +6,7 @@
 #include "vehicle/netsnapshot.h"
 #include "net/netvoice.h"
 #include "net/voip_standins.h"
+#include "vehicle/crashprops.h"
 #include <string.h>
 #include "core/vec4.h"
 #include "core/matrix.h"
@@ -71,7 +72,7 @@ void __stdcall BuildQueueRec(int b, char *rec, int a, const SRec16 *d, const SRe
 class CNetPlayerVt
 {
 public:
-    virtual void Vfn00();
+    virtual bool Vfn00(const char *addr, int a28, int a4, int playerId, struct CNetRaceState *race);
     virtual void Reset();
     virtual char *Vfn02();
     int  m_04, m_id;
@@ -79,7 +80,6 @@ public:
     char m_addr[16];
     int  m_24, m_28;
 };
-void CNetPlayerVt::Vfn00() {}
 CNetPlayerVt g_vtKeep;      // keeps the vtable (and Reset) alive
 
 // 0xFF090.. new targets
@@ -124,19 +124,6 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
 PIN_FUNC(MatrixSlerp);
 void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
 
-// 0x1012B0 (not decompiled): this=ESI, m=EDI, id on the stack, ret 4.
-void CNetPlayer::Func_1012B0(CNetMsgHeader *m, unsigned id)
-{
-    CONV_STACK(id);
-    g_fp();
-    m->flags = 1;
-    ((char *)this)[1] = 3;
-    m->type = (char)id;
-    ((char *)this)[2] = 4;
-    ((char *)this)[3] = 5;
-    m->reliable = 2;
-}
-
 // 0x103660 callees (not decompiled)
 CVec4 g_netWorldMin, g_netWorldMax;  // g_netWorldMargin: defined in src/net/C_vt_003AC6E8.cpp (tools/datadefs.py)
 static volatile float g_fa, g_fb, g_fc;
@@ -166,12 +153,7 @@ unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window
 
 // 0x100950 (this=ESI), 0x101790 (e=EAX, p=ECX), 0x1019B0 (stdcall, p on the stack): not decompiled.
 // Func_100950 is now defined in src (p223_net).
-void CNetPlayer::Func_101790(SRingEntry *e)
-{
-    g_escape = e;
-    g_sink = 1 << (int)this;
-    g_fp();
-}
+// Func_101790 is now defined in src (p231_net).
 void __stdcall Func_1019B0(CNetPlayer *p)
 {
     CONV_STACK(p);
@@ -307,6 +289,10 @@ void HandleModeStamp(int, CNetMsgHeader *, CNetSession *) { g_hd[7]++; g_fp(); }
 void HandleModeValue(CNetMsgHeader *, int, CNetSession *) { g_hd[8]++; g_fp(); }
 void HandleJoinInfo(CNetMsgHeader *, int, CNetSession *) { g_hd[9]++; g_fp(); }
 void HandleFE100(CNetMsgHeader *, int, CNetSession *) { g_hd[10]++; g_fp(); }
+void HandleFD7D0(CNetMsgHeader *, int, CNetSession *) { g_hd[11]++; g_fp(); }
+void NullFunction() {}
+extern "C" int __cdecl sscanf(const char *s, const char *f, ...) { g_escape = s; g_escape = f; g_fp(); return g_sink; }
+PIN_FUNC(sscanf);
 
 CTrafficDriver g_trafficDrivers[8];
 CTrafficWorld g_trafficWorld;
@@ -323,6 +309,23 @@ void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerS
 }
 typedef void (CEntityTable::*PFN_114910)(CEntitySlot *, int, int, int, int, int);
 PIN_METHOD(CEntityTable, Func_114910, PFN_114910);
+char g_64ACE8[16];      // 0x0064ACE8
+// 0x10EC10 (src/vehicle/crashprops.cpp, matching): vel=EAX, this=EBX, three stack args, ret 0xc.
+static int g_cpA, g_cpB, g_cpN;
+static int g_cpArr[8];
+void SCrashCar::Func_10EC10(const CPartVec3 *vel, int unused, float limit, bool noNet)
+{
+    CONV_STACK(unused); CONV_STACK(limit); CONV_STACK(noNet);
+    g_cpA = (int)vel;
+    g_fp();
+    int *p = g_cpArr;
+    for (int n = g_cpN; n; n--, p++) {
+        g_fp();
+        *p = n;
+    }
+    g_cpB = m_2429;
+    g_cpA = (int)m_towed + m_2428 + (int)unused + noNet + (int)limit;
+}
 struct CMsgHolder { char pad[0xbc0]; CNetMsgHeader msg; };
 
 // esc10: the CVec4 temporaries live in their own helper so HarnessEntry stays unaligned (R7a/R7d).
@@ -346,6 +349,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     PostMsg0A(&h->msg);
     PostSnapshotMsg(m, &g_snapshot);
     p->Func_1027C0();
+    p->Func_101790((SRingEntry *)h);
+    p->Func_1012B0(m, s);
+    p->Func_100440();
+    g_sink += ((CNetPlayerVt *)p)->CNetPlayerVt::Vfn00((const char *)m, s, *(int *)(obj + 4), *(int *)(obj + 8), (CNetRaceState *)h);
     p->RegisterMessages();
     p->Func_100950();
     ApplyCarPose(s, p, (SRingEntry *)h);
