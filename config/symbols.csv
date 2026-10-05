@@ -4047,3 +4047,15 @@ address,name,kind,convention,confidence,source,notes
 0x005A3A20,g_5A3A20,data,,low,p196_veh,float 0.0 in .data (0 - x compared in 0x105150)
 0x00737680,g_crashCueCount,data,,low,p196_veh,count of 4-byte cue handles at 0x737690
 0x00737690,g_crashCues,data,,low,p196_veh,array of 4-byte cue handles (byte 3 = state)
+0x000F2010,InitFeGlyphUvs,function,cdecl,likely,p194_fe,button glyph pixel rects -> UVs (11 entries; 128x64 texture); caller 0x63050
+0x000F2220,DrawFeButtonSprite,function,cdecl,likely,p194_fe,sprite draw callback (spr, ctx{scale,glyph})
+0x00070ED0,CPopupView::Start,function,thiscall,likely,p194_fe,this on stack ret 4; prompt text for m_result
+0x000C7AF0,C_vt_003AB530::Release,function,thiscall,likely,p194_fe,vtable slot 1: frees globe mesh lock and sprite blocks
+0x00408BF8,g_feGlyphSizeA,data,,likely,p194_fe,CVec2[11] (= g_feButtonSizes[11])
+0x00408C50,g_feGlyphPosA,data,,likely,p194_fe,CVec2[11] glyph pixel positions
+0x00408CA8,g_feGlyphSizeB,data,,likely,p194_fe,CVec2[11]
+0x00408D00,g_feGlyphPosB,data,,likely,p194_fe,CVec2[11]
+0x00572218,g_feGlyphUvB,data,,likely,p194_fe,CFeUvRect[12] (11 used)
+0x005722D8,g_feGlyphUvA,data,,likely,p194_fe,CFeUvRect[12] (11 used)
+0x00464684,g_feButtonTexture,data,,likely,p194_fe,C2DTexture * (shown as g_carSlots+0x66C)
+0x0044CB18,g_saveSpaceFree,data,,likely,p194_fe,free save space when the popup was built (next to g_saveSpaceNeeded 0x44CB14)

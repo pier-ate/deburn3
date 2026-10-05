@@ -50,7 +50,6 @@ bool InitGlobeSprite(CFeSpriteDef *spr)
 }
 
 void C_vt_003AB530::Slot0(int arg) { g_sk[2] = arg; }
-void C_vt_003AB530::Release() { g_sk[3] = m_layer; }
 C_vt_003AB530 g_w530;
 typedef void (__fastcall C_vt_003AB530::*PFN_C7C20)(int);
 PIN_METHOD(C_vt_003AB530, Func_C7C20, PFN_C7C20);   // keeps this=ECX, target=EDX
@@ -64,5 +63,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int target)
     CallerA();                          // 0xA4A5C: mov esi,0x555C90
     CallerB();
     g_w530.Show();
+    g_w530.Release();
     g_w530.Func_C7C20(target);          // 0x74EE9: mov edx,[edi+8]; mov ecx,0x555C90
 }

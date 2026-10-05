@@ -46,7 +46,20 @@ CVec4      g_feFadeColour2;
 CVec4      g_feWhite;
 CVec2      g_feButtonSizes[16];
 CVec2      g_feLayoutPos[8];
-void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctx) { g_feSink[2] = (int)spr; }
+// p194: render_001.cpp now also holds DrawFeButtonSprite and the glyph UV set-up: stand-ins for what they use.
+CVec2      g_feGlyphSizeA[16], g_feGlyphPosA[16], g_feGlyphSizeB[16], g_feGlyphPosB[16];
+CFeUvRect  g_feGlyphUvA[16], g_feGlyphUvB[16];
+C2DTexture *g_feButtonTexture;
+C2DTexture *g_2dTexture;
+unsigned int g_2dBatchCount;
+C2DTexture *g_2dBoundTexture;
+void Flush2D() { g_feClob(); }
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }
+void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+{
+    g_feSink[2] = (int)corners + (int)colour + (int)origin + count + (int)uvs;
+    g_feClob();
+}
 void DrawFeTextCB(CFeSpriteDef *spr, void *ctx) { g_feSink[3] = (int)spr; }
 
 void C_vt_003AB5D0::Slot0(int arg) { g_feClob(); }

@@ -138,7 +138,24 @@ extern PFN_FeSpriteDraw const g_2dTextDraw[];   // 0x003A7ADC
 extern PFN_FeSpriteDraw const g_2dTextDrawB[];  // 0x003A7B80 (a second set: 0x1C51A0, 0x1C5230, 0x1C5330)
 
 extern CVec2 g_feButtonSizes[];         // 0x00408BA0 (per button glyph)
+// p194: button-glyph texture rectangles (0xF2010 turns the pixel tables into 0..1 UVs, 11 glyphs).
+struct CFeUvRect { float u0, v0, u1, v1; };
+extern CVec2 g_feGlyphSizeA[];          // 0x00408BF8 (= g_feButtonSizes[11])
+extern CVec2 g_feGlyphPosA[];           // 0x00408C50
+extern CVec2 g_feGlyphSizeB[];          // 0x00408CA8
+extern CVec2 g_feGlyphPosB[];           // 0x00408D00
+extern CFeUvRect g_feGlyphUvB[];        // 0x00572218
+extern CFeUvRect g_feGlyphUvA[];        // 0x005722D8
+void InitFeGlyphUvs();                  // 0x000F2010
 void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctx);  // 0xF2220
+// p194: the context the button-glyph draw callback (0xF2220) reads (placeholder layout).
+struct CFeButtonCtx
+{
+    CVec2 scale;                        // +0x00 per-axis scale of the glyph padding
+    int   glyph;                        // +0x08 index into the glyph tables
+};
+extern C2DTexture *g_feButtonTexture;   // 0x00464684 (placeholder name; shown as g_carSlots+0x66C)
+extern CVec4 g_feFadeColour2;           // 0x00557950 (g_feFade+0xD0)
 void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx);    // 0xF9410
 
 extern CVec4 g_feWhite;                 // 0x00557990

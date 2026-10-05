@@ -70,7 +70,7 @@ class C_vt_003AB4A8 : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 public:
-    void Func_ECA20(const void *a, const void *b, const void *c, const void *d);   // 0xECA20 (this and four pointers on the stack, ret 0x14) (W4C: added; placeholder name)
+    bool Func_ECA20(const void *a, const void *b, const void *c, const void *d);   // 0xECA20 (this and four pointers on the stack, ret 0x14) (W4C: added; placeholder name)
     // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18) (p10_fe: added, placeholder name)
     void Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f);
     void Func_ED6C0();                  // 0xED6C0 (this on the stack, ret 4) (W4C: added; placeholder name)
@@ -227,8 +227,9 @@ private:
 public:
     struct CFeSpriteDef *m_sprite;      // +0x20 (p12_fe: named; replaces part of m_data)
 private:
-    char m_pad24[0x54 - 0x24];
+    char m_pad24[0x30 - 0x24];
 public:
+    void *m_blk[9];                     // +0x30..+0x50 (p194: sprite blocks freed by Release 0xC7AF0)
     int   m_54;
     int   m_58;
     int   m_5c;

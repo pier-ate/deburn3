@@ -43,3 +43,53 @@ void __fastcall C_vt_003AB530::Func_C7C20(int target)
     else
         m_54 = 4 - (cur - target != 1);
 }
+
+// FUNCTION: 0x000c7af0
+// Release: frees the globe mesh lock and every sprite block the widget holds.
+void C_vt_003AB530::Release()
+{
+    CGlobeMesh *mesh = g_globeMesh;
+    m_active = false;
+    if (mesh) {
+        g_scratchLock.busy = 2;
+        g_globeMesh = 0;
+    }
+    g_feTexDict.Free(m_sprite, m_layer);
+    m_sprite = 0;
+    if (m_blk[0]) {
+        g_feTexDict.Free(m_blk[0], m_layer + 1);
+        m_blk[0] = 0;
+    }
+    if (m_blk[1]) {
+        g_feTexDict.Free(m_blk[1], m_layer + 2);
+        m_blk[1] = 0;
+    }
+    if (m_blk[2]) {
+        g_feTexDict.Free(m_blk[2], m_layer + 2);
+        m_blk[2] = 0;
+    }
+    if (m_blk[3]) {
+        g_feTexDict.Free(m_blk[3], m_layer + 2);
+        m_blk[3] = 0;
+    }
+    if (m_blk[4]) {
+        g_feTexDict.Free(m_blk[4], m_layer + 2);
+        m_blk[4] = 0;
+    }
+    if (m_blk[5]) {
+        g_feTexDict.Free(m_blk[5], m_layer + 2);
+        m_blk[5] = 0;
+    }
+    if (m_blk[6]) {
+        g_feTexDict.Free(m_blk[6], m_layer + 2);
+        m_blk[6] = 0;
+    }
+    if (m_blk[7]) {
+        g_feTexDict.Free(m_blk[7], m_layer + 2);
+        m_blk[7] = 0;
+    }
+    if (m_blk[8]) {
+        g_feTexDict.Free(m_blk[8], m_layer + 2);
+        m_blk[8] = 0;
+    }
+}
