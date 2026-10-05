@@ -74,6 +74,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     g_sink += (int)g_trafficWorld.SpawnOnLink(side, idx, side + 1, side + 2, idx + 3, side + 4, g_findLink, (float)idx, g_findDist, g_findPos,
                                               (unsigned char)side, (unsigned char)idx, (unsigned char)(side + 5));
     c->UpdateFrame();
+    c->UpdateSpeed(side, idx != 0, d != 0);   // 0x1A250E: this=EDI, three pushed
     c->Reset();
     g_sink += g_trafficWorld.RandomLane();
     g_sink += (int)g_trafficWorld.PopPending();

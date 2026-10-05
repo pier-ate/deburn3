@@ -18,16 +18,22 @@ class CTrafficJunction
 {
 public:
     CJunctionLaneSet *m_lanes;            // +0x00
-    char           m_pad04[0x10 - 0x04];
+    float          m_04;                // +0x04 time lane 2 started waiting
+    float          m_08;                // +0x08 time lane 3 started waiting
+    float          m_0C;                // +0x0C time of the last state change
     unsigned char  m_queued[4];         // +0x10 per lane: car held at the line, 0xFF = none
     unsigned char  m_state;             // +0x14
     unsigned char  m_15;                // +0x15 lane 2 candidate car
     unsigned char  m_16;                // +0x16 lane 3 candidate car
     unsigned char  m_17;                // +0x17
     unsigned char  m_18;                // +0x18
-    char           m_pad19[0x1C - 0x19];
+    unsigned char  m_19;                // +0x19 lane 2 waiting
+    unsigned char  m_1A;                // +0x1A lane 3 waiting
+    unsigned char  m_1B;                // +0x1B
     bool           m_1C;                // +0x1C
 
+    void Update(bool flag, float now);                  // 0x0019B890 (this=EDI, flag and now on the stack, ret 8)
+    void StepLane(int lane);                            // 0x0019BF30 (this and lane on the stack, ret 8; not decompiled)
     void UpdateLane(int lane, bool flag);               // 0x0019C3B0 (this on the stack, lane=EBX, flag=ECX, ret 4)
     unsigned char NextCar(int lane, bool flag);         // 0x0019C2D0 (this=EAX, ret 8)
     CTrafficCar *FirstCar(int lane);                    // 0x0019C250 (this=EAX, lane=ESI)

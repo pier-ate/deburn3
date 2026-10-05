@@ -1389,6 +1389,181 @@ bool CTrafficCar::SettleOnLane()
     return true;
 }
 
+// ---- p305_worl: per-car speed controller (0x19F560) ----
+#include "game/racers.h"
+#include "audio/sound3d.h"
+#include "race/flowrecord.h"
+#include "traffic/trafficcar.h"
+CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero);   // 0x111750 (gamemodes/modes007.h)
+
+namespace {
+struct SCarBodyView { char m_pad0[0xE88]; float halfLength; };                                  // body +0xE88
+struct SFlowCarView { char m_pad0[0x1390]; CVec4 pos; SCarBodyView *body; };                    // racer +0x1390 / +0x13A0
+struct SRacerView   { char m_pad0[0x40]; CVec4 pos; SCarBodyView *body; char m_pad54[0x18FA - 0x54]; unsigned char active; };
+}
+
+// FUNCTION: 0x0019f560 (NONMATCHING instruction stream, branches and constants follow the original, but registers differ: game keeps this=EDI, driver=EBX, loop car=ESI and the frame pointer in a stack slot reloaded at each use (mine this=EBX, frame=ESI, driver spilled), has a 0x58 frame (two CVec4 temporaries) vs mine 0x48, and inlines CVec4::Length only in the flow-car loop and the behind-car block (out of line 0x13C10 in the racer loop and the owner block) while inlining Dot(forward) in both loops; tried: plain, volatile frame pointer (stack layout closer, registers still differ), fixed racer view offset)
+void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
+{
+    if (mode == 0)
+        return;
+    CTrafficDriver *drv = &g_trafficDrivers[m_4A];
+    if ((drv->m_174 & 4) && drv->m_type != 8) {
+        m_18 = m_00 * 0.44704f - m_2C;
+        m_2C = m_18 + m_2C;
+        m_2C = MaxF(m_2C, 0.0f);
+        return;
+    }
+    CTrafficFrame *fr = &g_trafficFrames[m_49];
+    if (mode != 2 && mode != 6 && mode != 7) {
+        mode = 1;
+        stopDistance = -1.0f;
+    }
+    float reach, latLimit;
+    if (g_trafficNoBlink) {
+        reach = 30.0f;
+        latLimit = 4.0f;
+    } else {
+        reach = 35.0f;
+        latLimit = 10.0f;
+    }
+    if (!(drv->m_174 & 6)) {
+        for (int i = 0; i < numFlow; i++) {
+            SFlowCarView *c = (SFlowCarView *)g_flowCars[i];
+            CVec4 d;
+            d.v = _mm_sub_ps(c->pos.v, fr->m.row[3].v);
+            float dist = d.Length();
+            float along = d.Dot(fr->m.row[2]);
+            if (dist < reach && along > 0.0f) {
+                float gap = dist - (c->body->halfLength + m_08 + 2.0f);
+                gap = MaxF(gap, 0.0f);
+                if (m_2C > gap * 0.5f && (mode == 1 || stopDistance < 0.5f)) {
+                    if (!skipA && !skipB) {
+                        mode = 4;
+                        m_1C = TrafficCarJitter(this);
+                    }
+                    float lat = d.Dot(fr->m.row[0]);
+                    if (-latLimit < lat && lat < latLimit && Abs(d.y) < 2.0f && m_2C > 10.0f) {
+                        Func_111750((CRacer *)c, &g_carMgr, (CRacer *)drv, 1);
+                        break;
+                    }
+                }
+            }
+        }
+        if (!(drv->m_174 & 2)) {
+            int n = g_raceState.numRacers;
+            for (int i = 0; i < n; i++) {
+                SRacerView *r = (SRacerView *)g_raceState.racers[i];
+                if (r && r->active) {
+                    CVec4 d;
+                    d.v = _mm_sub_ps(r->pos.v, fr->m.row[3].v);
+                    float dist = d.Length();
+                    float along = d.Dot(fr->m.row[2]);
+                    if (dist < reach && along > 0.0f) {
+                        float gap = dist - (r->body->halfLength + m_08 + 2.0f);
+                        gap = MaxF(gap, 0.0f);
+                        if (m_2C > gap * 0.5f && (mode == 1 || stopDistance < 0.5f)) {
+                            if (!skipA && !skipB) {
+                                mode = 4;
+                                m_1C = TrafficCarJitter(this);
+                            }
+                            float lat = d.Dot(fr->m.row[0]);
+                            if (-latLimit < lat && lat < latLimit && Abs(d.y) < 2.0f && m_2C > 10.0f) {
+                                Func_111750((CRacer *)g_slotCars[i].car, &g_carMgr, (CRacer *)drv, 1);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (behind != TRAFFICCAR_NONE && !(drv->m_174 & 4)) {
+        CTrafficCar *b = &g_trafficCars[behind];
+        CVec4 d;
+        d.v = _mm_sub_ps(g_trafficFrames[b->m_49].m.row[3].v, fr->m.row[3].v);
+        float gap = b->m_0C - m_08 + d.Length() - 2.5f;
+        m_04 = gap;
+        gap = MaxF(gap, 0.0f);
+        m_04 = gap;
+        if (gap < m_14) {
+            float want = MaxF(MaxF(gap / m_14 * b->m_2C, gap * 0.8f), 0.0f);
+            if (m_2C > want && (stopDistance < 0.0f || m_04 < stopDistance)) {
+                stopDistance = m_04;
+                mode = 3;
+                m_18 = (want - m_2C) * 0.153846f;
+            }
+        }
+    }
+    if (m_owner != TRAFFICCAR_NONE && !(drv->m_174 & 4)) {
+        drv = &g_trafficDrivers[m_owner];
+        if (g_trafficFrozen) {
+            if (!drv->m_route || TrafficCarGap((const CTrafficCar *)drv->m_route, this) > 15.0f)
+                m_owner = TRAFFICCAR_NONE;
+        } else {
+            if (((unsigned char *)drv)[0x5E] != path) {
+                CVec4 d;
+                d.v = _mm_sub_ps(((CVec4 *)((char *)drv + 0x30))->v, fr->m.row[3].v);
+                float lat = d.Dot(fr->m.row[0]);
+                if (lat < -3.5f || lat > 3.5f)
+                    m_owner = TRAFFICCAR_NONE;
+            }
+            if (drv->m_17a & 1)
+                m_owner = 0;
+        }
+    }
+    if (m_owner != TRAFFICCAR_NONE && !(drv->m_174 & 4)) {
+        float gap;
+        if (g_trafficFrozen) {
+            gap = TrafficCarGap((const CTrafficCar *)drv->m_route, this);
+        } else {
+            CVec4 d;
+            d.v = _mm_sub_ps(((CVec4 *)((char *)drv + 0x30))->v, fr->m.row[3].v);
+            gap = d.Length() - 2.5f;
+        }
+        gap = MaxF(gap, 0.0f);
+        if (gap < m_14) {
+            float want = MaxF(MaxF(gap / m_14 * drv->m_speed, gap * 0.8f), 0.0f);
+            if (m_2C > want && (stopDistance < 0.0f || stopDistance > gap)) {
+                stopDistance = gap;
+                mode = 5;
+                m_18 = (want - m_2C) * 0.153846f;
+            }
+        }
+    }
+    switch (mode) {
+    case 2:
+        m_18 = stopDistance * 0.8f - m_2C;
+        m_18 = MinF(m_18, 0.0f);
+        break;
+    case 3:
+    case 5:
+        break;
+    case 4:
+        m_18 = m_1C;
+        break;
+    case 6:
+        m_18 = (m_00 * 0.44704f * 0.55f - m_2C) * 0.153846f;
+        break;
+    case 7: {
+        float f = m_00 * 0.44704f * 1.45f - m_2C;
+        if (!(m_flags & CARFLAG_PENDING_LINK))
+            m_18 = f * 0.153846f;
+        else
+            m_18 = f * 0.285714f;
+        break;
+    }
+    default:
+        m_18 = m_00 * 0.44704f - m_2C;
+        if (!g_trafficFrozen && m_47 != 0xFF && m_38 != 0)
+            m_18 = TrafficCarLaneOffset(this) + m_18;
+        m_18 = ClampF(m_18, -0.1f, 0.08f);
+        break;
+    }
+    m_2C = m_18 + m_2C;
+    m_2C = MaxF(m_2C, 0.0f);
+}
+
 // FUNCTION: 0x0019fec0
 float TrafficCarJitter(const CTrafficCar *car)
 {

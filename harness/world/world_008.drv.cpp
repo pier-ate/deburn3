@@ -12,6 +12,7 @@ CLaneEntry     g_laneEntries[8];        // 0x00625BAC
 
 static void (*volatile g_fp)();
 volatile int g_sink;
+volatile float g_sinkF;
 
 // 0x1A0B00 stand-in: path=EAX, offset=EDX, car=ESI (used twice after the call).
 void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car)
@@ -22,8 +23,18 @@ void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car)
     car->m_4C = 0;
 }
 
+// 0x19BF30 stand-in (this and lane on the stack, ret 8).
+void CTrafficJunction::StepLane(int lane)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(lane);
+    g_sink = lane + (int)m_queued[0];
+    g_fp();
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficJunction *j, int lane, bool flag, CTrafficCar **out)
 {
+    j->Update(flag, g_sinkF);
     // 0x19B8B8: xor esi,esi; mov eax,edi; call 0x19C250
     *out = j->FirstCar(0);
     // 0x19B8CF: push flag; push 0; mov eax,edi; call 0x19C2D0
