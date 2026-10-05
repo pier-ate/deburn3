@@ -8,6 +8,76 @@
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"
 #include "core/vec4.h"
+#include "core/textbank.h"
+#include "vehicle/netsnapshot.h"
+#include "game/eventrequest.h"
+#include "frontend/feicons.h"
+#include "frontend/feheap.h"
+#include "frontend/fesprite.h"
+#include "frontend/C_vt_003AB5D8.h"
+
+extern CVec4 g_feBackdropColour;        // 0x00557980
+extern float g_fe_571474;               // 0x00571474 (bar width)
+extern float g_fe_571450;               // 0x00571450 (bottom bar's rest position)
+extern float g_fe_571408;               // 0x00571408 (title anchor)
+extern float g_fe_571464;               // 0x00571464
+extern CTexture *g_feTexture46467C;     // 0x0046467C (g_carSlots+0x664)
+
+// FUNCTION: 0x000d5dd0 ?Func_D5DD0@C_vt_003AB598@@QAE_NXZ (NONMATCHING g_feTextureId is loaded into ESI before the two byte stores (original: after them, with layer in EDI), so the first instructions and the float store order differ; call arguments, frame (0x28) and convention (this=EBX, bool) match; tried: root local early/late, direct g_feTextureId uses (swaps ESI/EDI), layer+1 local first, scoped sprite locals)
+// Builds the letterbox bars (not in the 2-player crash set-up), the icon and its caption.
+bool C_vt_003AB598::Func_D5DD0()
+{
+    m_active = true;
+    m_0B = false;
+    int layer = m_layer;
+    int root = g_feTextureId;
+    int top = layer + 1;
+    if (!(g_session && (void *)g_session == &g_crashSetup2P)) {
+        m_barA = g_feTexDict.Alloc(layer, root);
+        m_barB = g_feTexDict.Alloc(layer, root);
+    }
+    m_iconA = g_feTexDict.Alloc(top, root);
+    m_iconB = g_feTexDict.Alloc(top, root);
+    {
+        CVec2 uv0(0.0f, 0.0f);
+        CVec2 pos(30.0f, 22.0f);
+        CVec2 uv1(1.0f, 1.0f);
+        CVec2 size(32.0f, 32.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        ((CFeSprite *)m_iconA)->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget,
+                                         g_feTexture46467C, &uv0, &uv1, 0);
+    }
+    {
+        CVec2 anchor(g_fe_571408, g_fe_571464);
+        CVec2 pivot(0.5f, 0.5f);
+        m_iconB->SetupFontText(g_font, &anchor, &pivot, (const CVec4 *)g_feCameraTarget,
+                               g_textBank->strings[0x1AE], (PFN_FeSpriteDraw)Draw2DTextB, 22.0f);
+    }
+    SlideBars(0.0f);
+    return true;
+}
+
+// FUNCTION: 0x000d5f30 ?SlideBars@C_vt_003AB598@@QAEXM@Z (NONMATCHING phase arrives in XMM4 like the game (Slot0 still MATCHes) but the hoisted constants swap registers (X=xmm5, 64.0=xmm3 in the game) and the game's frame is 0x20 with a distinct slot per CVec2 temporary (ours 0x10, slots reused); tried: temp*temp forms, hoisted w/h locals in both orders, shared named size/zero, component order)
+// Slides the two bars in from the top and bottom; phase 0 = fully in.
+void C_vt_003AB598::SlideBars(float phase)
+{
+    if (g_session && (void *)g_session == &g_crashSetup2P)
+        return;
+    float w = g_fe_571474;
+    const float h = 64.0f;
+    CFeSprite *top = (CFeSprite *)m_barA;
+    CVec2 up = CVec2(w, 1.0f - phase) * CVec2(0.0f, h);
+    top->pos = CVec2(0.0f, 0.0f) - up;
+    top->size = CVec2(w, h);
+    top->colour = g_feBackdropColour;
+    top->draw = Draw2DSprite;
+    CFeSprite *bottom = (CFeSprite *)m_barB;
+    CVec2 down = CVec2(w, phase) * CVec2(0.0f, h);
+    bottom->pos = CVec2(0.0f, g_fe_571450) - down;
+    bottom->size = CVec2(w, h);
+    bottom->colour = g_feBackdropColour;
+    bottom->draw = Draw2DSprite;
+}
 
 // FUNCTION: 0x000d6070
 void C_vt_003AB598::Slot0(int arg)

@@ -92,11 +92,12 @@ bool C_vt_003AB4A0::Refresh()
     return true;
 }
 // 0xC9F50: this=ECX.
-void C_vt_003AB4C0::Func_C9F50()
+bool C_vt_003AB4C0::Func_C9F50()
 {
     ALIGN_NEED();
     g_sink[10] <<= (int)this;
     g_clob();
+    return true;
 }
 // 0xBD180: this=EBX, a=EAX, three stack args (ret 0xC).
 void C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, int c)
@@ -194,7 +195,6 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 // 0x141400 (this=EAX).
 void CSfxPlayer::Func_141400() { m_enabled = false; g_clob(); }
 // 0xBDFF0 BeginStepForward: real body in src/frontend/widgets/C_vt_003AB4E0.cpp (included above).
-void C_vt_003AB4E0::Update(int) {}
 // 0xD65B0 (this=ECX).
 struct CPinnedEcx { void Touch(); };
 void CPinnedEcx::Touch() { g_sink[2] = (int)this; g_clob(); }
@@ -234,6 +234,7 @@ CFeWidget *g_feWidgets;
 signed char g_feLobbyCursor;
 CFeShowCar g_feShowCars[5];
 void __stdcall Func_BE250(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
+void __stdcall Func_BCF50(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w + 2; g_ac03cFp(); }
 void __stdcall Func_BCBA0(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w + 1; g_ac03cFp(); }
 // CFeLobby::SetVariant (0xBE1B0): the real body, from src/frontend/widgets/C_vt_003AB4E0.cpp.
 int GetVehicleClass(CgsID id) { g_ac03cSink = (int)id; g_ac03cFp(); return g_ac03cSink; }

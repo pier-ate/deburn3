@@ -44,11 +44,12 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 void *volatile g_onlEscapeAC[] = { &g_fe_554954 };
 
 // 0xECA20 C_vt_003AB4A8::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
-void C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
+bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
 {
     CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
     g_onlSink[0] = (int)a + (int)b + (int)c + (int)d;
     g_onlClob();
+    return true;
 }
 // 0xED6C0 C_vt_003AB4A8::Func_ED6C0: this on the stack (ret 4), calls out.
 void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_10; g_onlClob(); }

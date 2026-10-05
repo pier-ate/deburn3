@@ -57,6 +57,68 @@ void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, int b, float width)
     SetHelp(&g_fe_46889C, width, &g_fe_46889C.list, b);
 }
 
+// 0x1C1530 CFeNode::AddChild inlined into the widget (as in C_vt_003AB4A0.cpp).
+static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+static __forceinline void FeResetRect(CFeSpriteDef *n)
+{
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+}
+extern float g_fe_570848;               // 0x00570848
+extern float g_fe_570868;               // 0x00570868
+extern float g_fe_57087C;               // 0x0057087C
+
+// FUNCTION: 0x000c9f50 ?Func_C9F50@C_vt_003AB4C0@@QAE_NXZ (NONMATCHING prologue, frame (and esp,-8) and tail match; only the inlined AddChild's null-block arm is laid out differently (game: `jne body; xor eax,eax; jmp` first, ours `je skip`), shifting the rest; the same inline helper matches in C_vt_003AB4A0::Refresh; needs g_feTextureId escaped in the driver; tried: root load before/after the stores, CVec2 temporaries vs named locals, pivot*size)
+// Builds the help box's root node: a child of the front end's root, placed above the help text.
+bool C_vt_003AB4C0::Func_C9F50()
+{
+    m_active = true;
+    m_0B = false;
+    CFeNode *root = (CFeNode *)g_feTextureId;
+    m_sprites[0] = 0;
+    Raw<bool>(0x6E) = false;
+    m_root = (CFeSpriteDef *)FeAddChildInline(root);
+    FeResetRect(m_root);
+    float w = g_fe_57087C;
+    m_root->pos = CVec2(g_fe_570868 - w * 0.5f, g_fe_570848 - 14.0f);
+    m_root->size = CVec2(w, 28.0f);
+    g_feHeapLayers[m_layer].m_0C = (int)m_root;
+    return true;
+}
+
 // FUNCTION: 0x000cae20
 void C_vt_003AB4C0::UpdateBounds()
 {

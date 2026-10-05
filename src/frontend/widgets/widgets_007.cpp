@@ -13,6 +13,7 @@
 #include "net/fesprites.h"
 #include "audio/sfxplayer.h"
 #include "core/conv.h"
+#include "frontend/fetextpos.h"
 
 extern CVec4 g_feBackdropColour;        // 0x00557980
 
@@ -77,6 +78,47 @@ const unsigned short * __stdcall FeFitText(int row, unsigned short (*table)[9], 
         return slot;
     }
     return text;
+}
+
+// FUNCTION: 0x000eca20 ?Func_ECA20@C_vt_003AB4A8@@QAE_NPBX000@Z (NONMATCHING g_feTextureId loaded before the byte stores (as 0xED090) and the anchor pointer is reloaded from its stack slot instead of kept in EDI after SetupAnchoredRect; frame size, stack slots, call args and return match; tried: separate vs scoped locals, head.x before the CharPos call, back = *size, bool return)
+// Builds the text box: a text sprite plus two panels (a backdrop below the first character row
+// and a one-row strip), sized from the laid-out text.
+bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
+{
+    const CVec2 *anchor = (const CVec2 *)a;
+    const CVec2 *pivot = (const CVec2 *)b;
+    const CVec2 *size = (const CVec2 *)c;
+    m_active = true;
+    m_0B = false;
+    int root = g_feTextureId;
+    m_flags = 5;
+    Raw<int>(0x1C) = 0;
+    CFeSpriteDef *text = g_feTexDict.Alloc(m_layer + 1, root);
+    m_0c = text;
+    text->SetupAnchoredRect(size, pivot, d, anchor, &g_feBackdropColour);
+    {
+        CVec2 head;
+        head.x = anchor->x;
+        CVec2 pos;
+        FeTextCharPos(text, &pos, 1);
+        head.y = pos.y;
+        CVec2 back = *size;
+        back.y = back.y - (pos.y - anchor->y);
+        CVec2 zero(0.0f, 0.0f);
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(m_layer, root);
+        m_10 = (int)panel;
+        panel->SetupPanelEx(&head, &zero, &back, 0x1E, 0);
+    }
+    {
+        CVec2 row = *size;
+        CVec2 cs;
+        row.y = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, 0)->y;
+        CFeSpriteSetup *strip = (CFeSpriteSetup *)g_feTexDict.Alloc(m_layer, root);
+        Raw<CFeSpriteSetup *>(0x14) = strip;
+        CVec2 zero(0.0f, 0.0f);
+        strip->SetupPanelEx(anchor, &zero, &row, 0x1D, 0);
+    }
+    return true;
 }
 
 // FUNCTION: 0x000ed090 ?Func_ED090@C_vt_003AB4A8@@QAE_N_NPBUCVec2@@11PBX0@Z (NONMATCHING g_feTextureId is loaded before the two byte stores (original: after them), so `inc eax`/`push esi` swap; everything else matches; tried: root declared late/first/inlined, dead pad after m_active, if/else vs ternary backSize, CONV_STACK pins)

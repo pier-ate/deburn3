@@ -77,16 +77,17 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
 #endif
 
 #ifdef P23_C9F50
-void C_vt_003AB4C0::Func_C9F50()
+bool C_vt_003AB4C0::Func_C9F50()
 {
     SS_NEED();
     g_ssSink[10] <<= (int)this;
     g_ssClob();
+    return true;
 }
 #endif
 
 #ifdef P23_D5DD0
-void C_vt_003AB598::Func_D5DD0()
+bool C_vt_003AB598::Func_D5DD0()
 {
     SS_NEED();
     g_ssSink[18] = (int)this;
@@ -99,6 +100,7 @@ void C_vt_003AB598::Func_D5DD0()
     g_ssSink[22] = x + y + (int)this;
     g_ssSink[23] = (int)this + x;
     g_ssSink[24] = (int)this + y;
+    return true;
 }
 #endif
 

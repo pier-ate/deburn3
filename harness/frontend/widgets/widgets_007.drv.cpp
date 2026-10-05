@@ -22,7 +22,7 @@ void CFeTexDict::Free(void *mem, int layer)
     CONV_STACK_THIS();
     FreeInline(mem, layer);
 }
-void *volatile g_wEscape[] = { &g_font, &g_feTextLimit, &g_feTextLimitNarrow, &g_feBackdropColour };
+void *volatile g_wEscape[] = { &g_feTextureId, &g_font, &g_feTextLimit, &g_feTextLimitNarrow, &g_feBackdropColour };
 void C_vt_003AB520::Slot0(int arg) {}
 void C_vt_003AB520::Release() {}
 void C_vt_003AB4A8::Slot0(int arg) {}
@@ -81,6 +81,31 @@ CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_ssSink[11] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 
+// 0x1C3380: text and out on the stack, index=EDI, ret 8; returns out (8-aligned frame in the game).
+CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
+{
+    CONV_STACK(text);
+    CONV_STACK(out);
+    ALIGN_NEED();
+    g_ssSink[24] = index;
+    g_ssClob();
+    g_ssSink[25] = index;
+    out->x = (float)g_ssSink[26];
+    out->y = (float)g_ssSink[27];
+    return out;
+}
+// 0x1C34A0: out=EAX, index=EDX, text on the stack, ret 4; returns out.
+CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
+{
+    CONV_STACK(text);
+    ALIGN_NEED();
+    g_ssSink[28] <<= g_ssSink[29];      // busy ECX: index takes EDX
+    g_ssSink[30] = index;
+    out->x = (float)index;
+    out->y = (float)g_ssSink[31];
+    return out;
+}
+
 static unsigned short g_table[40][9];
 static const unsigned short g_text[] = { 'a', 'b', 0 };
 
@@ -102,6 +127,14 @@ __declspec(noinline) void BoxCaller2(int flag)
     g_widgetMgr.m_w49D0.Func_ED090(true, &anchor, &pivot, &size, &g_text, flag != 0);
 }
 
+// The original callers (0x9FC20, 0xABD70, 0xB08A0) pass four pointers on the stack.
+static CVec2 g_ecaA, g_ecaB, g_ecaC;
+__declspec(noinline) void EcaCaller()
+{
+    SS_ALIGNED_FRAME();
+    g_widgetMgr.m_w49D0.Func_ECA20(&g_ecaA, &g_ecaB, &g_ecaC, &g_table);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
 {
     g_widgetMgr.m_w5B58.SelectPrev();
@@ -111,4 +144,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
     g_widgetMgr.m_w49D0.Func_ED140();       // 0x7561b: mov ecx, g_widgetMgr+0x49d0
     BoxCaller1(flag);
     BoxCaller2(flag);
+    EcaCaller();
 }

@@ -19,7 +19,7 @@ CFeHelpText g_fe_46889C;
 float g_fe_570848, g_fe_570868, g_fe_57087C;
 CVec4 g_fe_5578B0;
 CFont *g_font;
-void *volatile g_escape4C0[] = { &g_fe_46889C, &g_fe_570848, &g_fe_570868, &g_fe_57087C, &g_fe_5578B0, &g_font };
+void *volatile g_escape4C0[] = { &g_feTextureId, &g_fe_46889C, &g_fe_570848, &g_fe_570868, &g_fe_57087C, &g_fe_5578B0, &g_font };
 void DrawHelpBox(CFeSpriteDef *spr, void *ctx) { g_feSink[3] = (int)spr; }
 
 // 0xCA090 SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
@@ -81,11 +81,17 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
 }
 __declspec(noinline) void MoneyCaller(int v, bool last) { g_w4C0.Func_CA700(v, last); }
 
+// 0xC9F50 has `and esp,-8` in the game (its callers don't align for it): reach it from a function that
+// only a data pointer references, so the address of the helper is taken in non-aligned code.
+static __declspec(noinline) void NoAlignCaller() { ALIGN_UNTRUSTED_CALL(g_w4C0.Func_C9F50()); }
+static void (*volatile g_noAlign)() = &NoAlignCaller;
+
 extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *text, bool a, bool b, float w)
 {
     ALIGN_PROVIDER();
     g_w4C0.SetHelpOne(text, b ? 1 : 0, w);
     g_w4C0.UpdateBounds();
+    g_noAlign();
     g_w4C0.SetText(text, a, b, w);
     MoneyCaller((int)w, a);
 }
