@@ -24,6 +24,8 @@
 #include "hud/racestate.h"
 #include "race/placement.h"
 #include "vehicle/carstate.h"
+#include "fx/fxtypes.h"
+#include "race/playerflow.h"
 
 // The tail of the network player record (CNetPlayer is 0x4DB0 bytes; netsession_min.h stops at +0x4D8C).
 struct SPlayerTail
@@ -551,6 +553,80 @@ struct IRacerSlot4
     virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3();
     virtual void Slot4();
 };
+
+// The racer record's virtual slot 3 (+0xC), as 0x11FC60 calls it.
+struct IRacerSlot3
+{
+    virtual void S0(); virtual void S1(); virtual void S2();
+    virtual void Slot3(int arg);
+};
+// The player flow's virtual slot 3, as 0x11FC60 calls it (arguments 0x15, 0).
+struct IFlowSlot3
+{
+    virtual void S0(); virtual void S1(); virtual void S2();
+    virtual void Slot3(int what, int arg);
+};
+extern int g_rumbleCrashCrashJoltType0Samll1Large;     // 0x003C845C (0 = small motor, 1 = large)
+
+// CInput::JoltSmall / JoltLarge (0x17F00 / 0x17F60, src/game/game_004.cpp) as the game expands them here:
+// they are header inlines in the original (their only out-of-line callers are 0x17EDE/0x17EEF).
+static __forceinline void JoltSmallInline(CInput *in, char player, float time)
+{
+    if (in->rumbleOff || g_752D33 || g_557A70)
+        return;
+    if (in->CanRumble(player, 1) && time > in->smallTime[player])
+        in->smallTime[player] = time;
+}
+static __forceinline void JoltLargeInline(CInput *in, char player, float amount, float time, float fade)
+{
+    if (in->rumbleOff || g_752D33 || g_557A70)
+        return;
+    if (in->CanRumble(player, 1) && amount > in->largeAmount[player]) {
+        float *level = &in->largeAmount[player];
+        *level = amount;
+        in->largeTime[player] = time;
+        in->largeFade[player] = fade;
+        if (*level > 0.999999f)
+            *level = 0.999999f;
+    }
+}
+
+// FUNCTION: 0x0011fc60 ?Func_11FC60@CVehicle@@ (NONMATCHING only the inlined large-motor jolt block: the game loads the 0.6 time constant (xmm1) before the amount store and the 0.2 fade after it, ours loads each right before its store; everything else (this=EBX, lea ecx, racer slot, small block) matches; tried: char/int player, pointer local before/inside the if, store order, helper params)
+void CVehicle::Func_11FC60(int a, int b)
+{
+    if (CarAt<char>(this, 0x210))
+        return;
+    CarAt<char>(this, 0x218) = (char)a;
+    if (g_race.IsShowingReplay()) {
+        BreakerAddCar(&g_breakerState, (char *)this);
+        char name[13];
+        CgsIDToTrimmedString(((SRacerId *)m_racer)->m_id, name);
+        if (!strncmp(name, "HEVY", 4))
+            CarAt<float>(this, 0x1F0) *= 3.0f;
+    }
+    if (CarAt<int>(m_racer, 0x1920) == 0) {
+        ((IFlowSlot3 *)&g_playerFlows[CarAt<int>(m_racer, 0x27D0)])->Slot3(0x15, 0);
+        g_netSession.Func_FE5C0();
+        CarAt<float>(this, 0x1530) = 0.0f;
+    }
+    ((C_vt_003B1188 *)this)->Arm((char)a, b);
+    CarAt<int>(this, 0x1524) = 0;
+    CarAt<char>(this, 0x1444) = 0;
+    CarAt<char>(this, 0x1446) = 0;
+    ((IRacerSlot3 *)m_racer)->Slot3(b);
+    Func_109BB0();
+    if (CarAt<int>(m_racer, 0x1920) == 0) {
+        int player = CarAt<int>(m_racer, 0x27D0);
+        switch (g_rumbleCrashCrashJoltType0Samll1Large) {
+        case 0:
+            JoltSmallInline(&g_race.input, player, 0.6f);
+            break;
+        case 1:
+            JoltLargeInline(&g_race.input, player, 0.8f, 0.6f, 0.2f);
+            break;
+        }
+    }
+}
 
 // FUNCTION: 0x0011fe90 (NONMATCHING the original computes `state != 3` as `cmp al,3; mov cl,1; jne; xor cl,cl` (cl kept for the test after the state==2 loads); ours emits setne cl, and otherwise identical; tried: if(state==3) flag=false forms (fold into je), ternary, ||-form with hoisted load, nested/duplicated call, go-flag)
 void CVehicle::Func_11FE90()

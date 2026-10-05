@@ -12,6 +12,43 @@
 
 extern char g_contactLock;              // 0x00478A30
 
+extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
+
+// FUNCTION: 0x00106d00 ?Func_106D00@CVtCar@@ (NONMATCHING body shape matches; the game calls CVec4::operator*=(float) 0x115C0 and operator*(float) 0x11610 out of line (program-wide inline budget) while we expand them; sub esp 0x44 vs 0x34 follows; tried: /d2:-inlT 12-65, inline_depth(0) (worse: Abs/Dot/+= out-lined too))
+void CVtCar::Func_106D00(float dt)
+{
+    if (Flag4D0()) {
+        Flag4D0() = false;
+        return;
+    }
+    if (m_section == -1)
+        return;
+    float speed = m_BC;
+    float drag = speed * speed * -1.0f;
+    m_F0 += m_C0 * drag;
+    if (m_2BA != 0) {
+        m_E0 *= 0.98f;
+    } else if (m_212) {
+        float side = Abs(m_matrix->row[0].Dot(m_170));
+        if (speed < 0.1f && side < 0.1f)
+            m_E0 = g_vecZero4A3830;
+        if (m_212 && side < 0.1f) {
+            Func_106630((CPlayerCar *)this);
+            const CVec4 &up = m_matrix->row[1];
+            CVec4 d = up * up.Dot(m_E0);
+            m_E0 -= d;
+        }
+    }
+    ((CVehicle *)this)->Func_109560(*(int *)&dt);
+    if (m_2BA == 1) {
+        CVec4 t = TransformDirection(*m_matrix, m_260);
+        m_matrix->row[3] -= t;
+        m_70 = *m_matrix;
+        NormaliseLook(&m_70);
+    }
+    m_2B4 += dt;
+}
+
 // FUNCTION: 0x00106ef0
 void CVtCar::ResetTarget()
 {

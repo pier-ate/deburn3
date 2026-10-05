@@ -30,11 +30,7 @@ void Func_118E60(void *partState, void *sub)
 }
 
 // 0x11FC60: this=ECX, two stack arguments, ret 8 (declared convention, pinned).
-void CVehicle::Func_11FC60(int a, int b)
-{
-    g_clob((int)this + a);
-    g_clob(b);
-}
+// (the body is real now: src/vehicle/playercarrumble.cpp)
 typedef void (CVehicle::*PFN_11FC60)(int, int);
 PIN_METHOD(CVehicle, Func_11FC60, PFN_11FC60);
 

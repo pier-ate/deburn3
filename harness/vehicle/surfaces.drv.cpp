@@ -264,3 +264,25 @@ extern "C" __declspec(dllexport) CSlotCar *HarnessEntry6(CRacer *racer, CRacer *
 {
     return Func_111750(racer, (CCarMgr *)&g_entityTable, other, 0);
 }
+
+// 0x111850: table=ESI (single caller 0x1AA907: lea esi,[ebp+0x3C910]; call).
+struct CRetireView;
+void RetireFinishedSlots(CRetireView *t);
+char *volatile g_retireBase;
+extern "C" __declspec(dllexport) void HarnessEntry12()
+{
+    RetireFinishedSlots((CRetireView *)(g_retireBase + 0x3c910));
+}
+
+// 0x10F8D0: a=ECX, b=EAX, six stack arguments (callers 0x112618, 0x113F78, 0x1211F4).
+struct CImpactBody;
+float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel, const CVec4 *n, float e, CVec4 *out);
+CImpactBody *volatile g_impA, *volatile g_impB;
+const CVec4 *volatile g_impP, *volatile g_impV, *volatile g_impN;
+CVec4 *volatile g_impOut;
+float g_impE;                               // 0x003EBE3C
+float g_impResult;
+extern "C" __declspec(dllexport) void HarnessEntry13()
+{
+    g_impResult = Func_10F8D0(g_impA, g_impB, g_impP, g_impP, g_impV, g_impN, g_impE, g_impOut);
+}

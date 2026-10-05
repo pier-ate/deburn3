@@ -78,3 +78,14 @@ void __stdcall Func_109270(CRumbleSlot *s)
     CONV_STACK(s);
     g_fp109270();
 }
+
+// 0x109560 (this=ECX, one stack argument, ret 4), aligned frame; same shape as harness/vehicle/playercarrumble.standins.cpp.
+static volatile int g_s9560;
+void CVehicle::Func_109560(int a)
+{
+    CONV_STACK(a);
+    ALIGN_NEED();
+    g_s9560 <<= (int)this;
+    g_s9560 += a;
+    g_clob(9);
+}

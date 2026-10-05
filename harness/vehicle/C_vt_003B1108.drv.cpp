@@ -16,6 +16,9 @@ CRaceSetup g_crashSetup2P;                  // 0x004D4798
 
 typedef void (CVtCar::*PFN_v)();
 typedef void (CVtCar::*PFN_ci)(char, int);
+typedef void (CVtCar::*PFN_f)(float);
+PIN_METHOD(CVtCar, Func_106D00, PFN_f);   // virtual slot 0
+CVec4 g_vecZero4A3830;                   // 0x004A3830
 PIN_METHOD(CVtCar, ResetTarget, PFN_v);
 PIN_METHOD(CVtCar, Arm, PFN_ci);
 PIN_METHOD(CVtCar, Reset, PFN_v);

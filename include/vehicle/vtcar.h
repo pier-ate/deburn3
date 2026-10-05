@@ -21,6 +21,8 @@ public:
     // The real object has a vptr at +0 (vtable 0x3B1108); the 16-aligned members would make the
     // compiler pad it to 16 and shift every offset, so the methods below are declared non-virtual
     // (the harness pins them to their declared thiscall).
+    void Func_106D00(float dt);                         // 0x106D00 (slot 0, this=ECX, ret 4)
+    bool &Flag4D0() { return *(bool *)((char *)this + 0x4D0); }   // +0x4D0 lies in the derived object
     void ResetTarget();                                 // 0x106EF0 (slot 1, this=ECX)
     void Arm(char value, int unused);                   // 0x109E10 (slot 2, ret 8)
     void Reset();                                       // 0x109E40 (slot 3 of C_vt_003B1120, this=ECX)
@@ -32,7 +34,13 @@ public:
     void         *m_vtable;                             // +0x00
     char          pad04[0x70 - 4];
     CMatrix       m_70;                                 // +0x70 copy of the world matrix
-    char          padB0[0x150 - 0xB0];
+    char          padB0[0xBC - 0xB0];
+    float         m_BC;                                 // +0xBC
+    CVec4         m_C0;                                 // +0xC0
+    char          padD0[0xE0 - 0xD0];
+    CVec4         m_E0;                                 // +0xE0
+    CVec4         m_F0;                                 // +0xF0
+    char          pad100[0x150 - 0x100];
     CVec4         m_150;                                // +0x150
     CVec4         m_160;                                // +0x160 (the 0x60 bytes from here are cleared)
     CVec4         m_170;                                // +0x170
@@ -50,12 +58,16 @@ public:
     bool          m_20E;                                // +0x20E
     char          pad20F;
     bool          m_armed;                              // +0x210
-    char          pad211[0x215 - 0x211];
+    char          pad211;
+    bool          m_212;                                // +0x212
+    char          pad213[0x215 - 0x213];
     char          m_control;                            // +0x215 1 = local human player
     char          m_section;                            // +0x216 section the car is in, -1 = none
     char          m_stream;                             // +0x217 index of the world streamer used
     char          m_armValue;                           // +0x218
-    char          pad219[0x2B0 - 0x219];
+    char          pad219[0x260 - 0x219];
+    CVec4         m_260;                                // +0x260
+    char          pad270[0x2B0 - 0x270];
     int           m_2B0;                                // +0x2B0
     float         m_2B4;                                // +0x2B4
     char          pad2B8[2];
@@ -63,6 +75,7 @@ public:
     char          m_2BB;                                // +0x2BB
     char          pad2BC[0x4D0 - 0x2BC];
 };
+typedef char CheckSize_CVtCar[sizeof(CVtCar) == 0x4D0 ? 1 : -1];
 
 // 0x0010A440 (m=EAX, car=EDX): sets the car's world matrix and its copy at +0x70.
 void SetCarMatrix(const CMatrix *m, CVtCar *car);

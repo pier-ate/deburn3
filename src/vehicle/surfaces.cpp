@@ -18,6 +18,51 @@
 #include "render/water.h"
 #include "vehicle/netsnapshot.h"
 
+// What 0x10F8D0 reads of a body: the world-space inverse inertia rows at +0x40, the mass at +0x1F0 and the
+// body matrix pointer at +0x204 (the same layout as CImpulseBody in C_vt_003B1108.cpp).
+struct CImpactBody
+{
+    char     pad00[0x40];
+    CMat3    m_invInertia;              // +0x40
+    char     pad70[0x1F0 - 0x70];
+    float    m_mass;                    // +0x1F0
+    char     pad1F4[0x204 - 0x1F4];
+    CMatrix *m_matrix;                  // +0x204
+};
+
+// (I^-1 (r x n)) x r for one body.
+static __forceinline CVec4 ImpactAngular(const CImpactBody *b, const CVec4 &r, const CVec4 &n)
+{
+    CVec4 rxn = Vec4Cross(r, n);
+    float x = rxn.x, y = rxn.y, z = rxn.z;
+    __m128 pz = _mm_mul_ps(b->m_invInertia.row[2].v, _mm_load1_ps(&z));
+    __m128 py = _mm_mul_ps(b->m_invInertia.row[1].v, _mm_load1_ps(&y));
+    __m128 px = _mm_mul_ps(b->m_invInertia.row[0].v, _mm_load1_ps(&x));
+    CVec4 w;
+    w.v = _mm_add_ps(_mm_add_ps(px, py), pz);
+    return Vec4Cross(w, r);
+}
+
+// FUNCTION: 0x0010f8d0 Func_10F8D0 (NONMATCHING convention (ECX/EAX + 6 stack, ret 0x18) and the two-body formula match 0x106720's shape; the schedule differs: the game keeps n in xmm1 throughout, loads every pointer through EDX (ours uses ESI, frame 0x2c vs 0x20) and shares one shuffled-n between both cross products; tried: n copy local, both crosses first, helper args inline)
+// Two-body version of 0x106720: the impulse along n between bodies a (ECX) and b (EAX) at the contact
+// points pa/pb for the closing velocity vel. Writes n * -|j| to out and returns j.
+float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel, const CVec4 *n, float e, CVec4 *out)
+{
+    CONV_STACK(n);
+    float vn = n->Dot(*vel);
+    CVec4 ra = Vec4Sub(*pa, a->m_matrix->row[3]);
+    CVec4 rb = Vec4Sub(*pb, b->m_matrix->row[3]);
+    CVec4 ca = ImpactAngular(a, ra, *n);
+    CVec4 cb = ImpactAngular(b, rb, *n);
+    CVec4 sum = Vec4Add(ca, cb);
+    float denom = 1.0f / b->m_mass + 1.0f / a->m_mass + sum.Dot(*n);
+    float num = (e + 1.0f) * vn;
+    float j = (0.0f - num) / denom;
+    float mag = -Abs(j);
+    out->v = _mm_mul_ps(n->v, _mm_load1_ps(&mag));
+    return j;
+}
+
 // FUNCTION: 0x0010fb20 ?IsCar@CEntitySlot@@QBE_NXZ
 HEADER_INLINE(bool CEntitySlot::IsCar() const)
 
@@ -220,6 +265,119 @@ struct CAxisTableView
     int            slotCount;           // +0x1CB70
     int            linkCount;           // +0x1CB74 entries per axis
 };
+
+// One slot of the entity table as 0x111850 copies it down: the two header bytes, the index byte at +2
+// (the effect pool slot of kinds 6 and 7), three pointers and two vectors.
+struct SRetSlot
+{
+    char    type;                       // +0x00
+    char    dirty;                      // +0x01 1 = retire this slot
+    unsigned char index;                // +0x02
+    char    pad03;
+    void   *model;                      // +0x04
+    void   *vec;                        // +0x08
+    void   *obj;                        // +0x0C
+    CVec4   lanes0;                     // +0x10
+    CVec4   lanes1;                     // +0x20
+};
+// The cue table 0x737680 as one object: the count, then the handles from +0x10 (surfaces.h declares them separately).
+struct SCueTable { int count; char pad04[12]; unsigned cues[16]; };
+struct SCuePoolEntry { char pad00[0x220]; unsigned *m_220; char pad224[0x780 - 0x224]; };
+// The table as 0x111850 sees it.
+struct CRetireView
+{
+    char           pad00[0x70];
+    SRetSlot       slots[0x4C8];                // +0x70
+    char           pad_links[0x1CB70 - 0xE5F0];
+    int            slotCount;                   // +0x1CB70
+    char           pad1CB74[0xC4380 - 0x1CB74];
+    SCuePoolEntry  cuePool[0x20];               // +0xC4380 (the effect objects)
+    char           padD3380[0xE6B80 - 0xD3380];
+    CCarObject    *objects[64];                 // +0xE6B80 tracked objects
+    char           padE6C80[0xE6C8C - 0xE6C80];
+    int            objectCount;                 // +0xE6C8C
+    char           padE6C90[0xE9C98 - 0xE6C90];
+    unsigned __int64 busyMask7;                 // +0xE9C98
+    unsigned __int64 busyMask6;                 // +0xE9CA0
+};
+typedef char CheckOff_CRetireView[offsetof(CRetireView, busyMask6) == 0xE9CA0 ? 1 : -1];
+
+// FUNCTION: 0x00111850 RetireFinishedSlots (NONMATCHING only the two spill slots are swapped: the game keeps i at [esp+0x10] and the strided slot pointer at [esp+0x14], ours the reverse; every instruction otherwise identical; tried: do-while, for, slot pointer declared outside/walking, pointer-walk loop)
+// Retires every slot flagged dirty: releases its object, removes it from the tracking lists, unlinks it
+// and moves the last slot down over it (table=ESI).
+void RetireFinishedSlots(CRetireView *t)
+{
+    for (int i = 0; i < t->slotCount;) {
+        SRetSlot *s = &t->slots[i];
+        if (s->dirty == 1) {
+            t->slotCount--;
+            if (s->type == 4) {
+                if (g_fe_5A3759)
+                    g_trafficDrivers[*((unsigned char *)s->obj + 0x2429)].m_16c = 0;
+                ((CCarObject *)s->obj)->Reset();
+                int n;
+                for (n = 0; n < t->objectCount; n++) {
+                    if (t->objects[n] == (CCarObject *)s->obj)
+                        break;
+                }
+                int last = t->objectCount - 1;
+                t->objectCount = last;
+                t->objects[n] = t->objects[last];
+            } else if (s->type == 6) {
+                CCrashObj *o = (CCrashObj *)s->obj;
+                SCueTable *ct = (SCueTable *)&g_crashCueCount;
+                unsigned *cue = o->m_220;
+                int c = 0;
+                if (ct->count > 0) {
+                    unsigned *p = ct->cues;
+                    do {
+                        if (cue == p)
+                            break;
+                        c++;
+                        p++;
+                    } while (c < ct->count);
+                }
+                ct->count--;
+                unsigned *dst = &ct->cues[c];
+                *dst = ct->cues[ct->count];
+                int k = 0;
+                SCuePoolEntry *e = t->cuePool;
+                do {
+                    if (e->m_220 == &ct->cues[ct->count]) {
+                        t->cuePool[k].m_220 = dst;
+                        break;
+                    }
+                    k++;
+                    e++;
+                } while (k < 0x20);
+                t->busyMask6 &= ~((unsigned __int64)1 << s->index);
+                o->Release();
+            } else if (s->type == 7) {
+                t->busyMask7 &= ~((unsigned __int64)1 << s->index);
+                ((CCrashObj *)s->obj)->Release();
+            }
+            UnlinkSlot((CEntityTable *)t, i);
+            if (i != t->slotCount) {
+                SRetSlot *last = &t->slots[t->slotCount];
+                s->type = last->type;
+                s->dirty = last->dirty;
+                s->index = last->index;
+                s->model = last->model;
+                s->vec = last->vec;
+                s->obj = last->obj;
+                s->lanes0 = last->lanes0;
+                s->lanes1 = last->lanes1;
+                if (s->type == 3) {
+                    ((CCrashCar *)s->obj)->m_slot = (CEntitySlot *)s;
+                } else if (g_fe_5A3759 && s->type == 4) {
+                    g_trafficDrivers[*((unsigned char *)s->obj + 0x2429)].m_16c = (int)s;
+                }
+            }
+        } else {
+            i++;
+        }
+    }
+}
 
 // FUNCTION: 0x00111ac0
 void LinkSlot(CEntityTable *table, int index)
