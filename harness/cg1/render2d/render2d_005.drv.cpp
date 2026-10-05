@@ -212,6 +212,7 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     case 26: ALIGN_TAKE(g_alignTaken = (void *)&HudDrawFontText); break;
     case 27: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextOutlineA); break;
     case 16: FontEqualiseDigits(g_font); break;
+    case 40: DrawFontString(g_font, (const wchar_t *)text, v2->x, v2->y, col->x, (const float *)col); break;
     case 18: node->SetupRect(v2, v2 + 1, v2 + 2, col); break;
     case 19: FeTextCellSize(out, 0, (CFeTextCell *)data); break;
     case 20: ALIGN_TAKE(g_alignTaken = (void *)&FeTextCellSize); break;

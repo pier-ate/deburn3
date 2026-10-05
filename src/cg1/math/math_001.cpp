@@ -203,6 +203,84 @@ int SphereTest(SSphereNode *node, const CVec4 *query, SSphereHit *out)
     return result;
 }
 
+// Sutherland-Hodgman step: clips the polygon src (n corners) against the slab lo <= p[axis] <= hi.
+// Side 0 = inside, 1 = below lo, 2 = above hi.
+static __forceinline int SlabSide(float v, float lo, float hi)
+{
+    if (lo > v)
+        return 1;
+    if (v > hi)
+        return 2;
+    return 0;
+}
+
+static __forceinline CVec4 SlabCross(const CVec4 &prev, const CVec4 &cur, float bound, float prevVal, float inv)
+{
+    float u = (bound - prevVal) * inv;
+    float a = 1.0f - u;
+    float b = u;
+    CVec4 pa = prev * a;
+    CVec4 cb = cur * b;
+    CVec4 r;
+    r.v = _mm_add_ps(cb.v, pa.v);
+    return r;
+}
+
+// FUNCTION: 0x001b09c0 (NONMATCHING only the prologue order (original loads n,axis,src into EDX/ECX/EBX first and keeps n in EDX) and the loop-top src/axis registers swapped (ECX/EBX); the body/schedule otherwise matches; tried: CONV_STACK on the ints, pointer-walking out, pv double-read prologue, branch prev index, operator* blend, SlabCross returning CVec4, count++ before store)
+int ClipPolyAxis(CVec4 *dst, const CVec4 *src, int n, int axis, float lo, float hi)
+{
+    CONV_STACK(dst);
+    CONV_STACK(src);
+    CONV_STACK(n);
+    CONV_STACK(axis);
+    const float *f = (const float *)src;
+    const float *pv = &f[(n - 1) * 4 + axis];
+    int prevSide;
+    if (lo > *pv)
+        prevSide = 1;
+    else if (*pv > hi)
+        prevSide = 2;
+    else
+        prevSide = 0;
+    int count = 0;
+    CVec4 *out = dst;
+    for (int i = 0; i < n; i++) {
+        const CVec4 *cur = &src[i];
+        float val = f[i * 4 + axis];
+        int side = SlabSide(val, lo, hi);
+        if (prevSide != side) {
+            int prev;
+            if (i != 0)
+                prev = i - 1;
+            else
+                prev = n - 1;
+            const CVec4 *pp = &src[prev];
+            float prevVal = f[prev * 4 + axis];
+            float inv = 1.0f / (val - prevVal);
+            if (prevSide == 1) {
+                count++;
+                *out++ = SlabCross(*pp, *cur, lo, prevVal, inv);
+            } else if (prevSide == 2) {
+                count++;
+                *out++ = SlabCross(*pp, *cur, hi, prevVal, inv);
+            }
+            if (side == 1) {
+                count++;
+                *out++ = SlabCross(*pp, *cur, lo, prevVal, inv);
+            } else if (side == 2) {
+                count++;
+                *out++ = SlabCross(*pp, *cur, hi, prevVal, inv);
+            }
+        }
+        if (side == 0) {
+            count++;
+            *out++ = *cur;
+        }
+        prevSide = side;
+    }
+    return count;
+}
+
 // FUNCTION: 0x001b0c00
 int ClipTriangleToBox(const CVec4 *tri, CVec4 *out, const CAabb *box)
 {
@@ -461,6 +539,51 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
     return true;
 }
 #pragma inline_depth()
+
+// Clips the polygon src (n corners) against the plane (xyz normal, w offset); keeps dot(p) <= w.
+// One polygon edge prev -> cur: the crossing point (if the edge crosses the plane), then cur if it is inside.
+static __forceinline void ClipEdge(CVec4 *&out, int &count, const CVec4 &prev, const CVec4 &cur, float dPrev, float dCur,
+                                   float w, int inPrev, int inCur)
+{
+    if (inPrev != inCur) {
+        float t = (w - dPrev) / (dCur - dPrev);
+        count++;
+        *out++ = Lerp(prev, cur, t);
+    }
+    if (inCur == 1) {
+        count++;
+        *out++ = cur;
+    }
+}
+
+// FUNCTION: 0x001b0c80 (NONMATCHING structure matches (peeled last edge, xmm6/xmm7 plane, Lerp asm) but the original writes the peeled edge through dst[count++] (reloads dst from the stack, index form) while the loop walks a dst pointer, and schedules `movaps [esp+0x40],xmm3` before `mov esi,ebx`; tried: plain loop with dst[count++], ClipEdge returning count, pl copy of plane, cur declared outside the loop, pointer walking loop, tail with dst[count++])
+int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst)
+{
+    float w = plane->w;
+    CVec4 pl;
+    pl = *plane;
+    CVec4 prev;
+    prev = src[n - 1];
+    float dLast = pl.Dot(prev);
+    int inLast = !(dLast > w);
+    float dPrev = dLast;
+    int inPrev = inLast;
+    int count = 0;
+    CVec4 *out = dst;
+    CVec4 cur;
+    for (int i = 0; i < n - 1; i++) {
+        cur = src[i];
+        float dCur = pl.Dot(cur);
+        int inCur = !(dCur > w);
+        ClipEdge(out, count, prev, cur, dPrev, dCur, w, inPrev, inCur);
+        prev = cur;
+        dPrev = dCur;
+        inPrev = inCur;
+    }
+    cur = src[n - 1];
+    ClipEdge(out, count, prev, cur, dPrev, dLast, w, inPrev, inLast);
+    return count;
+}
 
 #pragma inline_depth(0)                 // the game calls CVec4::Normalise (0x11640) out of line here
 // FUNCTION: 0x001b2a90

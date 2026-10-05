@@ -17,40 +17,9 @@ typedef void (CBoxCorners::*PFN_Build)(const CBoxBasis *);
 PIN_METHOD(CBoxCorners, Build, PFN_Build);
 static volatile float g_fsink, g_fsink2;
 
-// 0x1B09C0: lo=XMM6, hi=XMM7, the rest on the stack, caller-pop. The game's leaf body allocates
-// its temporaries first, leaving the bounds XMM6/XMM7; XmmBusy6() reproduces that (esc3).
 static volatile float g_fsink3, g_fsink4;
 static volatile int g_isink;
-int ClipPolyAxis(CVec4 *dst, const CVec4 *src, int n, int axis, float lo, float hi)
-{
-    CONV_STACK(dst);
-    CONV_STACK(src);
-    CONV_STACK(n);
-    CONV_STACK(axis);
-    g_fsink = lo;
-    g_fsink2 = hi;
-    XmmBusy6();
-    g_fsink3 = lo;
-    g_fsink4 = hi;
-    g_isink = (int)dst + (int)src + n + axis;
-    g_fp();
-    return g_isink;
-}
-
-// 0x1B0C80: plane=EAX, n=ECX, src and dst on the stack; the game's body holds an aligned frame.
 static const void *volatile g_esc;
-int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst)
-{
-    CONV_STACK(src);
-    CONV_STACK(dst);
-    ALIGN_NEED();
-    g_esc = plane;
-    g_isink <<= n;                      // n = ECX (shift count)
-    g_esc = src;
-    g_esc = dst;
-    g_fp();
-    return g_isink;
-}
 
 // 0x11AD90 / 0x1AD063: callers have aligned frames.
 extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corners, const CBoxBasis *box,

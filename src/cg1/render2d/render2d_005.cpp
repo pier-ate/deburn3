@@ -351,6 +351,37 @@ float HudFontTextWidth(const CFont *font, const unsigned short *text)
     return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
 }
 
+// FUNCTION: 0x001c1250 (NONMATCHING prologue (texSize copy, scale, first glyph offset) matches; frame is 0x64 vs 0x74 and the per-glyph CVec2 temporaries (offset/size/uv sums, copied through [ebp-0x18..-0x40] and read back) are folded into registers in ours; tried: scalar stores for corners/uvs, CVec2 operator expressions for corners, texSize copy local)
+// Draws a zero-terminated wide string at (x, y): one textured rectangle per glyph, the pen advancing by each
+// glyph's advance. The first glyph's offset is taken off the pen so it lands on x.
+void __stdcall DrawFontString(CFont *font, const wchar_t *text, float x, float y, float size, const float *colour)
+{
+    const CFontGlyph *g = font->Find(*text);
+    CVec2 texSize = font->texSize;
+    CVec2 scale = texSize * size;
+    float penX = x - g->offset.x * scale.x;
+    CVec2 origin(0.0f, 0.0f);
+    for (;;) {
+        if (g->uv.x >= 0.0f) {
+            CVec2 off = g->offset * scale;
+            CVec2 corners[2];
+            corners[0] = off + CVec2(penX, y);
+            corners[1] = g->uvSize * scale + corners[0];
+            CVec2 uvs[2];
+            uvs[0] = g->uv;
+            uvs[1].x = g->uv.x + g->uvSize.x;
+            uvs[1].y = g->uvSize.y + g->uv.y;
+            Set2DTexture(font->texture);
+            Draw2DRects(corners, (const C2DColour *)colour, &origin, 1, uvs);
+        }
+        text++;
+        if (!*text)
+            break;
+        penX = g->advance * scale.x + penX;
+        g = font->Find(*text);
+    }
+}
+
 // FUNCTION: 0x001c1480
 // Makes the digit glyphs '0'-'9' equally wide: the widest advance wins and the narrower digits are
 // shifted to centre in it.

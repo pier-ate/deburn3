@@ -22,14 +22,6 @@ extern "C" char *strncpy(char *d, const char *s, size_t n) { ESC(d); ESC(s); g_c
 PIN_FUNC(strncpy);
 void DispatchMsgSlot(CNetMsgHeader *msg, CNetPlayer *player);
 
-// 0x1B6E10 CNetPlayer::Func_1B6E10: this=ESI (kept).
-void CNetPlayer::Func_1B6E10()
-{
-    g_clob();
-    g_sink[1] = m_numMsgSlots;
-    g_sink[2] = id;
-}
-
 // 0x992EF / 0x9DB0B: `mov ecx, 0x572980; call; cmp eax,-1; jle`.
 extern "C" __declspec(dllexport) int HarnessFreeSlot()
 {

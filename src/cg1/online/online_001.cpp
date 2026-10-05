@@ -1,6 +1,7 @@
 // Online session helpers: player table and peer slot handling, config/tu_split.csv tu 532
 // (0x1B6640-0x1B8960). Only the small functions are decompiled so far.
 #include <string.h>
+#include <stdio.h>
 #include "net/netsession_min.h"
 #include "cg1/netpeers.h"
 #include "cg1/netclock.h"
@@ -874,6 +875,80 @@ void CNetPlayer::Func_1B7040(CNetMsgHeader *msg, int size)
                 (!(last < 0x5555 && msg->stamp > 0xaaaa) && msg->stamp > last) || isEcho)
                 memcpy(dst, msg, size);
             return;
+        }
+    }
+}
+
+// Stamps a message for sending: the flags byte is zeroed while the xor checksum of the whole message is
+// formed, then flag bits 0 and 1 are put back (inlined twice in Func_1B6E10).
+static __forceinline void SealMsg(CNetMsgHeader *m, int size)
+{
+    unsigned char keep0 = m->flags & 1;
+    unsigned char keep1 = m->flags & 2;
+    unsigned char sum = 0;
+    m->flags = 0;
+    for (int k = 0; k < size; k++)
+        sum ^= ((unsigned char *)m)[k];
+    m->flags = (unsigned char)((((sum & 0xfe) | keep0) & 0xfd) | keep1);
+}
+
+// The transport as Func_1B6E10 calls it: slot 1 takes the port as a full dword (the declared CNetTransport::SendTo
+// has a WORD port, which would be zero-extended at the call).
+struct CNetTransportRaw
+{
+    virtual void Slot0();
+    virtual void SendTo(const void *buf, int len, DWORD addr, DWORD port);
+};
+
+static __forceinline CNetSession *PlayerSession(CNetPlayer *p)
+{
+    return (CNetSession *)((int *)p)[3];
+}
+
+// FUNCTION: 0x001b6e10 (NONMATCHING structure, calls and SendTo dword port match; frame is 0x28 vs 0x2c and the message size/loop counters/seal-loop counter sit in other registers or stack slots (the original keeps size in [esp+0x20] and the seal loop counter in memory, rereads the flags byte twice for keep0/keep1, and runs a separate i + (0xA0+i*0x14) pair in the out loop); tried: cached session/transport locals, WORD vs DWORD port (CNetTransportRaw view), PlayerSession() reread per use)
+// Transmit pass of one player: sends every in-slot message that is waiting, then every out-queue entry
+// whose peer stamp is stale, through the player's transport.
+void CNetPlayer::Func_1B6E10()
+{
+    int localId = PlayerSession(this)->m_localPlayerId;
+    int hello = ((CNetSessionView *)PlayerSession(this))->m_8C;
+    int owner = id;
+    for (int i = 0; i < m_numMsgSlots; i++) {
+        CNetMsgHeader *m = m_inSlots[i].msg;
+        if ((m->flags & 1) && !(m->flags & 2)) {
+            m->seq = localId;
+            m_inSlots[i].msg->ack = owner;
+            m_inSlots[i].msg->dest = hello;
+            CNetMsgHeader *msg = m_inSlots[i].msg;
+            int size = m_inSlots[i].m_04;
+            if (msg->reliable & 1) {
+                PlayerSession(this)->Func_1B80C0(id, (const unsigned char *)msg, size);
+                m_inSlots[i].msg->flags &= 0xfe;
+                continue;
+            }
+            if (size > 16)
+                g_netTypeHook(msg->type);
+            msg->flags |= 2;
+            SealMsg(m_inSlots[i].msg, size);
+            (*(CNetTransportRaw **)((char *)this + 4))->SendTo(m_inSlots[i].msg, m_inSlots[i].m_04, ((DWORD *)this)[9], ((DWORD *)this)[10]);
+        }
+    }
+    for (int i = 0; i < 32; i++) {
+        if (NetPeerStampStale(i, PlayerSession(this), id)) {
+            CNetMsgHeader *msg = ((CNetSessionView *)PlayerSession(this))->m_out[i].msg;
+            int size = ((CNetSessionView *)PlayerSession(this))->m_out[i].m_04;
+            if (!(msg->flags & 2)) {
+                if (size > 16)
+                    g_netTypeHook(msg->type);
+                msg->flags |= 2;
+            }
+            ((CNetSessionView *)PlayerSession(this))->m_out[i].msg->flags |= 1;
+            SealMsg(((CNetSessionView *)PlayerSession(this))->m_out[i].msg, size);
+            (*(CNetTransportRaw **)((char *)this + 4))->SendTo(((CNetSessionView *)PlayerSession(this))->m_out[i].msg, ((CNetSessionView *)PlayerSession(this))->m_out[i].m_04, ((DWORD *)this)[9], ((DWORD *)this)[10]);
+            unsigned ip = ((unsigned *)this)[9];
+            char text[16];
+            _snprintf(text, 16, "%d.%d.%d.%d", (ip >> 24) & 0xff, (ip >> 16) & 0xff, (ip >> 8) & 0xff, ip & 0xff);
+            ((CNetSessionView *)PlayerSession(this))->m_out[i].m_08 = ((int *)this)[4];
         }
     }
 }
