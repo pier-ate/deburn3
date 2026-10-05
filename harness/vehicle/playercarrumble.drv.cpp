@@ -26,6 +26,7 @@ float g_hevyTuning[3] = { 0.0007f, 0.0006f, 0.0004f };      // 0x0041A4EC
 CTuningBank g_tuningBank;                   // 0x00478A50
 CWorldStream g_worldStreams[4];             // 0x007397C8
 float       g_frameTime;                    // 0x0060EA1C
+float       g_5A8070;                       // 0x005A8070
 char        g_contactLock;                  // 0x00478A30
 CVec4       g_va, g_vb;
 CVehicleTuning *g_tuning;
@@ -204,4 +205,10 @@ extern "C" __declspec(dllexport) void HarnessEntry43(CVehicle *car, const CConta
     CVec4 pad;
     g_pcSink = (int)&pad;
     AddContactTriangle(car, tri, surface, acc);
+}
+
+// 0x11F890 (this=EDI, a and b on the stack, ret 8): callers 0x106348 (0, 0), 0x18D928 (flag, 0), 0x11FF15 / 0x11130C.
+extern "C" __declspec(dllexport) bool HarnessEntry44(CVehicle *car, int a, int b)
+{
+    return car->Func_11F890(a, b);
 }

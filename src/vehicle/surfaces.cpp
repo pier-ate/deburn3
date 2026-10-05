@@ -18,6 +18,8 @@
 #include "render/water.h"
 #include "vehicle/netsnapshot.h"
 #include "vehicle/carentity.h"
+#include "vehicle/crashprops.h"
+#include "world/trafficlight.h"
 
 // What 0x10F8D0 reads of a body: the world-space inverse inertia rows at +0x40, the mass at +0x1F0 and the
 // body matrix pointer at +0x204 (the same layout as CImpulseBody in C_vt_003B1108.cpp).
@@ -889,6 +891,103 @@ struct CSlotCarFlags
     char        m_1353;                 // +0x1353
 };
 
+// HAND-ASM: componentwise min/max like collisionhull.h's Vec4Min/Vec4Max (that header redefines CCollisionPair
+// here): the operand addresses are spilled and reloaded into ESI/EDI, the result goes through a stack slot.
+static inline CVec4 SlotMin(const CVec4 &a, const CVec4 &b)
+{
+#if defined(_M_IX86)
+    const CVec4 *pb = &b;
+    const CVec4 *pa = &a;
+    CVec4 r;
+    __asm
+    {
+        mov     esi, pa
+        mov     edi, pb
+        movaps  xmm0, [esi]
+        minps   xmm0, [edi]
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    CVec4 r;
+    r.v = _mm_min_ps(a.v, b.v);
+    return r;
+#endif
+}
+
+static inline CVec4 SlotMax(const CVec4 &a, const CVec4 &b)
+{
+#if defined(_M_IX86)
+    const CVec4 *pb = &b;
+    const CVec4 *pa = &a;
+    CVec4 r;
+    __asm
+    {
+        mov     esi, pa
+        mov     edi, pb
+        movaps  xmm0, [esi]
+        maxps   xmm0, [edi]
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    CVec4 r;
+    r.v = _mm_max_ps(a.v, b.v);
+    return r;
+#endif
+}
+
+// What 0x114270 reads of a slot: the model matrix (+4) and the local bounding box (+8: min, max).
+struct CSlotBoundsView
+{
+    char           pad00[4];
+    const CMatrix *m_model;             // +0x04
+    const CVec4   *m_box;               // +0x08 [0] = min, [1] = max
+};
+
+// FUNCTION: 0x00114270 InitCrashSlot (NONMATCHING only the six product temporaries' stack slots (game xlo 0x40, xhi 0x50, ylo 0x70, yhi 0x30, zlo 0x60, zhi 0x20, ours xlo 0x60, xhi 0x30 ..) and the box lo/hi register roles (game xmm0=lo, xmm1=hi); the hand-asm min/max shape, the column build, sums and tail match; tried: lo/hi as copies or references, hi-first order, products as call-argument temporaries)
+// Fits the slot's x/z rectangle (+0x10/+0x20) around its local box transformed by its matrix, then moves
+// both corners to the matrix position (the standard "transform an AABB" sum of the per-axis min/max).
+void InitCrashSlot(CEntitySlot *slot)
+{
+    const CMatrix *m = ((CSlotBoundsView *)slot)->m_model;
+    const CVec4 *box = ((CSlotBoundsView *)slot)->m_box;
+    __m128 lo = box[0].v;
+    __m128 hi = box[1].v;
+    CVec4 cx, cy, cz;                   // the matrix columns
+    cx.x = m->row[0].x;
+    cx.y = m->row[1].x;
+    cx.z = m->row[2].x;
+    cy.x = m->row[0].y;
+    cy.y = m->row[1].y;
+    cy.z = m->row[2].y;
+    cz.x = m->row[0].z;
+    cz.y = m->row[1].z;
+    cz.z = m->row[2].z;
+    CVec4 xlo = _mm_mul_ps(cx.v, lo);
+    CVec4 xhi = _mm_mul_ps(cx.v, hi);
+    CVec4 ylo = _mm_mul_ps(cy.v, lo);
+    CVec4 yhi = _mm_mul_ps(cy.v, hi);
+    CVec4 zlo = _mm_mul_ps(cz.v, lo);
+    CVec4 zhi = _mm_mul_ps(cz.v, hi);
+    CVec4 minX = SlotMin(xhi, xlo);
+    CVec4 maxX = SlotMax(xhi, xlo);
+    CVec4 minY = SlotMin(yhi, ylo);
+    CVec4 maxY = SlotMax(yhi, ylo);
+    CVec4 minZ = SlotMin(zhi, zlo);
+    CVec4 maxZ = SlotMax(zhi, zlo);
+    slot->x0 = minX.z + minX.y + minX.x;
+    slot->x1 = maxX.z + maxX.y + maxX.x;
+    slot->f14 = minY.z + minY.y + minY.x;
+    slot->f24 = maxY.z + maxY.y + maxY.x;
+    slot->z0 = minZ.z + minZ.y + minZ.x;
+    slot->z1 = maxZ.z + maxZ.y + maxZ.x;
+    CVec4 *lowCorner = (CVec4 *)&slot->x0;
+    CVec4 *highCorner = (CVec4 *)&slot->x1;
+    lowCorner->v = _mm_add_ps(lowCorner->v, m->row[3].v);
+    highCorner->v = _mm_add_ps(highCorner->v, m->row[3].v);
+}
+
 // FUNCTION: 0x00114610
 // Whether two entity slots may interact: false for two crashed cars or two kind-5 slots, for two cars with
 // +0x20E set, when either plain car has bit 2 of +0x1353, for a 5/3 pair, or when a car has no section.
@@ -995,6 +1094,9 @@ struct CRaceHost
     virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
     virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32();
     virtual bool Active(int racerIndex);                // slot 33 (+0x84)
+    virtual void s34(); virtual void s35();
+    virtual int  Mode();                                // slot 36 (+0x90)
+    virtual int  Kind();                                // slot 37 (+0x94)
 };
 struct CSessionHostView { char pad000[0x1B8]; CRaceHost *m_host; };    // g_session+0x1B8
 
@@ -1008,6 +1110,159 @@ struct CSlotCarState
     char        pad219[0x1554 - 0x219];
     char        m_1554;                 // +0x1554
 };
+
+// ---- 0x114910: moves an entity slot onto a free crashed-car record ------------------------------------------
+// The table's car records: 0x40 of 0x2430 bytes from +0x33780 (+0x210 = in use), and the car list at +0xE6B80.
+struct CPoolCar
+{
+    char     pad000[0x210];
+    char     m_210;                     // +0x210 in use
+    char     pad211[0x2424 - 0x211];
+    CPoolCar *m_2424;                   // +0x2424 partner car (a pair of linked crash records)
+    char     m_2428;                    // +0x2428 1 = trailing partner
+    char     pad2429[0x2430 - 0x2429];
+};
+struct CCarPoolView
+{
+    char     pad000[0x33780];
+    CPoolCar m_pool[0x40];              // +0x33780
+    char     padC4380[0xE6B80 - 0xC4380];
+    CPoolCar *m_cars[0x43];             // +0xE6B80
+    int      m_numCars;                 // +0xE6C8C
+};
+// What the function reads and clears of the car being replaced.
+struct COldCarView
+{
+    char          pad000[0x10C];
+    void         *m_10C;                // +0x10C linked crash record (towed)
+    void         *m_110;                // +0x110 linked crash record (towing)
+    CTrafficCar  *m_114;                // +0x114 traffic route
+    int           m_118;                // +0x118
+    float         m_11C;                // +0x11C
+    char          pad120[0x174 - 0x120];
+    unsigned char m_174;                // +0x174
+    char          pad175[0x17A - 0x175];
+    unsigned char m_17A;                // +0x17A
+};
+// Replacement for CTrafficCar::Reset (0x1A0940) expanded here (the same stores as trafficmodels.cpp's ResetCarFields).
+static __forceinline void ResetRouteFields(CTrafficCar *c)
+{
+    c->m_47 = 0xFF;
+    c->path = 0xFF;
+    c->behind = 0xFF;
+    c->ahead = 0xFF;
+    c->m_4A = 0xFF;
+    c->m_owner = 0xFF;
+    c->m_42 = 0xFF;
+    c->m_43 = 0xFF;
+    c->m_0C = -5.0f;
+    c->m_flags &= 0xE2;
+    c->mode = 0;
+    c->m_38 = 0;
+    c->m_2C = 0.0f;
+    c->m_00 = 0.0f;
+    c->m_04 = 0.0f;
+    c->pathParam = 0.0f;
+    c->m_34 = 0.0f;
+    c->m_20 = 0.0f;
+    c->m_1C = 0.0f;
+    c->m_08 = 5.0f;
+    c->m_lateral = 0.0f;
+    c->stopDistance = -1.0f;
+    c->m_14 = 5.0f;
+    c->m_4D = 0;
+    c->m_18 = 0.0f;
+    c->m_24 = 0.0f;
+    c->m_4C = 0;
+    c->m_48 = 0;
+    c->m_3C = 0xFFFF;
+    c->m_3E = 0xFFFF;
+}
+// 0x120BA0 (car=EAX, old car and racer slot on the stack, ret 8; src/traffic/traffic_001.cpp): sets a crash record up from the car it replaces.
+void __stdcall InitCrashRecord(CPoolCar *car, void *old, int racerPoolSlot);
+
+// FUNCTION: 0x00114910 ?Func_114910@CEntityTable@@QAEXPAUCEntitySlot@@HHHHH@Z (NONMATCHING block layout, the 4x unrolled free-record scan and all callee calls match; differs: callee-saved homes (game this=EBP, other=EDI, old car=EBX, ours this=EDI, other=EBX, old=EBP), the game pushes `a` raw to BreakerAddTracked (ours setne from the bool conversion; the game's `a` is probably a bool param) and loads other->obj once less; tried: one build only (budget))
+void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)
+{
+    CCarPoolView *t = (CCarPoolView *)this;
+    COldCarView *old = (COldCarView *)other->obj;
+    other->type = 4;
+    int i = 0;
+    for (; i < 0x40; i++) {
+        if (!t->m_pool[i].m_210)
+            break;
+    }
+    t->m_cars[t->m_numCars] = &t->m_pool[i];
+    other->obj = (CCarObject *)t->m_cars[t->m_numCars];
+    InitCrashRecord(t->m_cars[t->m_numCars], old, racerPoolSlot);
+    Func_10E580(racerSlot, (ICrashSlotOwner *)t->m_cars[t->m_numCars], (CRecordTable *)g_64ACE8);
+    other->model = ((CSlotCarState *)t->m_cars[t->m_numCars])->m_matrix;
+    ((CSlotBoundsView *)other)->m_box = (CVec4 *)((char *)t->m_cars[t->m_numCars] + 0x1D0);
+    t->m_numCars++;
+    if (g_session) {
+        CRaceHost *host = ((CSessionHostView *)g_session)->m_host;
+        if (host && (host->Mode() == 6 || host->Kind() == 3 || host->Kind() == 4 || host->Kind() == 5))
+            BreakerAddTracked(&g_breakerState, (char *)other->obj, (char *)old, (bool)a);
+    }
+    if ((char)c && old->m_110) {
+        int j = 0;
+        for (; j < Count(); j++) {
+            if (slots[j].type == 3 && slots[j].obj == old->m_110)
+                break;
+        }
+        CEntitySlot *partner = &slots[j];
+        Func_114910(partner, racerPoolSlot, racerSlot, a, 0, 1);
+        CPoolCar *p = (CPoolCar *)partner->obj;
+        CPoolCar *mine = (CPoolCar *)other->obj;
+        p->m_2428 = 1;
+        p->m_2424 = mine;
+        mine->m_2428 = 0;
+        mine->m_2424 = p;
+    }
+    if ((char)b && old->m_10C) {
+        int j = 0;
+        for (; j < Count(); j++) {
+            if (slots[j].type == 3 && slots[j].obj == old->m_10C)
+                break;
+        }
+        CEntitySlot *partner = &slots[j];
+        Func_114910(partner, racerPoolSlot, racerSlot, a, 1, 0);
+        CPoolCar *p = (CPoolCar *)partner->obj;
+        CPoolCar *mine = (CPoolCar *)other->obj;
+        mine->m_2428 = 1;
+        mine->m_2424 = p;
+        p->m_2428 = 0;
+        p->m_2424 = mine;
+    }
+    old->m_174 |= 2;
+    if (g_trafficFrozen)
+        return;
+    old->m_17A |= 1;
+    CTrafficCar *route = old->m_114;
+    if (route) {
+        route->Unlink();
+        ((CTrafficRoute *)route)->Clear();
+        route = old->m_114;
+        ResetRouteFields(route);
+        route->behind = g_trafficWorld.m_routeCursor->m_49;
+        g_trafficWorld.m_routeCursor = route;
+        ClearSlotBit(g_trafficWorld.m_freeRoutes, route->m_49);
+        route->m_flags &= ~CARFLAG_FREE;
+        old->m_114 = 0;
+    }
+    if (old->m_118) {
+        old->m_118 = 0;
+        old->m_11C = -1.0f;
+    }
+    if (g_trafficFrozen) {
+        if (old->m_110)
+            ((CTrafficDriver *)old)->Remove();
+    } else if (old->m_110 && !(old->m_174 & 2)) {
+        ((CTrafficDriver *)old)->Remove();
+    }
+    g_trafficWorld.ReleaseCar((CTrafficDriver *)old, true);
+    old->m_174 = 0;
+}
 
 // FUNCTION: 0x00114d10 (NONMATCHING block layout and instructions identical except the game re-reads slot->type (mov al,[edi]) after the racer-index check with movsx eax, ours keeps the first load in AL (movsx ecx) and so the branches are 4 bytes shorter; tried: type local, IsCar() inline, != 1 else-order, switch (jump table, worse))
 // Releases every car of racer `index` from the session host, then (when the host is still active for it)

@@ -17,6 +17,8 @@
 #include "render/water.h"
 #include "vehicle/netsnapshot.h"
 #include "vehicle/carentity.h"
+#include "vehicle/crashprops.h"
+#include "world/trafficlight.h"
 
 bool g_collideTable[7][7];                  // 0x0039AE50 (.rdata in the game)
 int g_collideKind[7][7];                    // 0x0039AE88 (.rdata in the game)
@@ -30,7 +32,7 @@ static int Sink(int x) { return g_s += x; }
 static int (*volatile g_clob)(int) = Sink;
 
 // 0x114270: slot=EAX (kept).
-void InitCrashSlot(CEntitySlot *slot) { slot->dirty = 1; g_clob(1); }
+// (real now: src/vehicle/surfaces.cpp)
 // 0x40AE0 NormaliseLook and 0x11F890 (this=EDI, aligned frame, ret 8) stand-ins for 0x111230.
 static CMatrix *volatile g_nlSink;
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_nlSink = m; g_clob(3); }
@@ -249,17 +251,7 @@ CSlotPair g_slotPairs[8];                   // 0x0064AF64
 CFlowCar     *g_flowCars[8];                // 0x00731E90
 void *volatile harness_escape_pairs[] = { g_slotPairs, g_flowCars, &g_raceState };
 // 0x114910: this=ECX, six stack arguments, ret 0x18.
-void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)
-{
-    CONV_STACK(other);
-    CONV_STACK(racerPoolSlot);
-    CONV_STACK(racerSlot);
-    CONV_STACK(a);
-    CONV_STACK(b);
-    CONV_STACK(c);
-    g_s = (int)other + racerPoolSlot + racerSlot + a + b + c;
-    g_clob(0);
-}
+// (0x114910 is real now: src/vehicle/surfaces.cpp)
 typedef void (CEntityTable::*PFN_114910)(CEntitySlot *, int, int, int, int, int);
 PIN_METHOD(CEntityTable, Func_114910, PFN_114910);
 extern "C" __declspec(dllexport) CSlotCar *HarnessEntry6(CRacer *racer, CRacer *other)
@@ -365,4 +357,59 @@ CCarView *volatile g_cmfOut;
 extern "C" __declspec(dllexport) void HarnessEntry15(CCarView *car, int a, int b)
 {
     g_cmfOut = CarMgrFind((CCarMgr *)&g_mgrStore, car, a, b);
+}
+
+// 0x114270: slot=EAX (callers 0x110A46 ..., 0x111659).
+extern "C" __declspec(dllexport) void HarnessEntry16(CEntitySlot *s)
+{
+    InitCrashSlot(s);
+}
+
+// ---- callees of 0x114910 ----
+unsigned char g_trafficFrozen;              // 0x00649B97
+CTrafficWorld g_trafficWorld;               // 0x006137E0
+char g_64ACE8[0x100];                       // 0x0064ACE8
+void *volatile harness_escape_114910[] = { &g_trafficFrozen, &g_trafficWorld, g_64ACE8, &g_breakerState };
+struct CPoolCar;
+// 0x120BA0 (car=EAX, old and slot on the stack, ret 8).
+void __stdcall InitCrashRecord(CPoolCar *car, void *old, int racerPoolSlot)
+{
+    CONV_STACK(old);
+    CONV_STACK(racerPoolSlot);
+    g_s += (int)car;
+    g_clob(1);
+    g_s += (int)old + racerPoolSlot;
+}
+// 0x10E580 (index=EAX, owner=ECX, table=ESI; ESI used twice after an opaque call).
+void Func_10E580(int index, ICrashSlotOwner *owner, CRecordTable *table)
+{
+    g_s += index + (int)owner;
+    g_clob(1);
+    ((int *)table)[0] = 1;
+    g_clob(2);
+    ((int *)table)[1] = 2;
+}
+// 0x17DA40 (state=EAX, car=EDI, obj and hit on the stack, ret 8).
+void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, bool hit)
+{
+    CONV_STACK(obj);
+    CONV_STACK(hit);
+    g_s += (int)state;
+    g_clob(1);
+    car[0] = 1;
+    g_clob(2);
+    car[1] = (char)(int)obj + hit;
+}
+// 0x1A06F0 (this on the stack, ret 4), 0x1A0600 (this=EAX), 0x1A75A0 (this=ECX), 0x1A3970 (this=ESI, car=EAX, restart on the stack).
+void CTrafficCar::Unlink() { CONV_STACK_THIS(); g_clob(2); }
+bool CTrafficRoute::Clear() { g_s += (int)this; g_clob(3); return true; }
+void CTrafficDriver::Remove() { g_clob(4); g_s += (int)this; }
+void CTrafficWorld::ReleaseCar(CTrafficDriver *car, bool restart)
+{
+    CONV_STACK(restart);
+    g_s += (int)this;
+    g_clob(5);
+    g_s += (int)car + restart;
+    g_clob(6);
+    g_s += (int)this;
 }

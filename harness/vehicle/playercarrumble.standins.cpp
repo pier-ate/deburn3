@@ -215,6 +215,7 @@ void C_vt_003B1188::Reset()
 typedef void (C_vt_003B1188::*PFN_Reset1188)();
 PIN_METHOD(C_vt_003B1188, Reset, PFN_Reset1188);
 
+#if 0   // 0x11F890 is decompiled in src/vehicle/playercarrumble.cpp
 // 0x11F890: a, b on the stack, this=EDI, ret 8, aligned frame.
 bool CVehicle::Func_11F890(int a, int b)
 {
@@ -229,6 +230,8 @@ bool CVehicle::Func_11F890(int a, int b)
     g_s = t;
     return t != 0;
 }
+
+#endif
 
 // 0x121B50 CGearbox::Select (traffic_001.cpp; NONMATCHING there): this=ECX, x=XMM2, y on the stack, ret 4, returns EAX.
 static volatile float g_selA, g_selB;
@@ -379,4 +382,27 @@ int ClipTriangleToBox(const CVec4 *tri, CVec4 *out, const CAabb *box)
     out[2].v = tri[2].v;
     g_s += (int)box + (int)out;
     return g_s & 7;
+}
+
+// 0x19D360 CWorldStream::QueryB (this=ECX, slot=ESI, a and b on the stack, ret 8); writes the hit.
+static int g_qbS;
+bool CWorldStream::QueryB(int slot, const void *a, void *b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    g_qbS = (int)this;
+    g_clob(1);
+    ((int *)b)[0] = slot;
+    g_clob(2);
+    ((int *)b)[1] = slot + (int)a;
+    return slot != 0;
+}
+
+// 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls).
+void Orthonormalise(CMatrix *m)
+{
+    g_clob(1);
+    m->row[0].x = 1.0f;
+    g_clob(2);
+    m->row[1].y = 1.0f;
 }

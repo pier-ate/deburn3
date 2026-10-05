@@ -310,6 +310,125 @@ void CTuningBank::Release(CVehicleTuning *tuning)
     }
 }
 
+// Player car reset onto the road: clears the force/steering state, looks for the ground under the car
+// and, when found, stands the car on it (a = also set the velocity from the previous car b).
+void Orthonormalise(CMatrix *m);        // 0x000FF270 (src/net/C_vt_003AC6E8.cpp; this=ESI)
+extern float g_5A8070;                  // 0x005A8070 lower bound of the follow speed
+
+struct SGroundHit                       // QueryB result, 0x70 bytes (the rest is unnamed)
+{
+    CVec4 pos;
+    CVec4 normal;
+    char  rest[0x50];
+};
+
+struct CCarResetView
+{
+    char    pad000[0xC0];
+    CVec4   m_c0;                       // +0xC0 copy of the matrix row 2
+    CVec4   m_d0, m_e0, m_f0, m_100, m_110, m_120, m_130;
+    char    pad140[0x204 - 0x140];
+    CMatrix *m_matrix;                  // +0x204
+    char    pad208[0x215 - 0x208];
+    unsigned char m_215;                // +0x215
+    char    m_216;                      // +0x216
+    char    m_217;                      // +0x217
+    char    pad218[0x1390 - 0x218];
+    int     m_1390;                     // +0x1390
+    char    pad1394[0x141C - 0x1394];
+    float   m_141C, m_1420, m_1424, m_1428, m_142C;
+    int     m_1430;                     // +0x1430 = m_1390
+    float   m_1434, m_1438, m_143C;
+    int     m_1440;                     // +0x1440 = m_1390
+    char    m_1444, m_1445, m_1446;
+    char    pad1447[0x1524 - 0x1447];
+    int     m_1524;                     // +0x1524
+};
+
+// FUNCTION: 0x0011f890 ?Func_11F890@CVehicle@@QAE_NHH@Z (NONMATCHING frame size, convention and the callee set agree; the scheduling differs: the game stores the 0x141C..0x1524 fields in order, then the six zero vectors, the zero local and m_c0 before it computes &g_worldStreams[m_217], ours hoists that index above the stores and puts the 0x1430/0x1440 copies first; tried: chained vs separate stores, CVec4 operator= vs .v, early m local, one view struct for m_216/m_217, a copy local for 0x1390)
+bool CVehicle::Func_11F890(int a, int b)
+{
+    CCarResetView *c = (CCarResetView *)this;
+    CMatrix *m = c->m_matrix;
+    c->m_141C = 0.0f;
+    c->m_1420 = 0.0f;
+    c->m_1424 = 0.0f;
+    c->m_1428 = 0.0f;
+    c->m_142C = 0.0f;
+    c->m_1430 = c->m_1390;
+    c->m_1434 = 0.0f;
+    c->m_1438 = 0.0f;
+    c->m_143C = 0.0f;
+    c->m_1440 = c->m_1390;
+    c->m_1444 = 0;
+    c->m_1445 = 0;
+    c->m_1446 = 0;
+    c->m_1524 = 0;
+    c->m_d0.v = _mm_setzero_ps();
+    c->m_e0.v = _mm_setzero_ps();
+    c->m_f0.v = _mm_setzero_ps();
+    c->m_100.v = _mm_setzero_ps();
+    c->m_110.v = _mm_setzero_ps();
+    c->m_120.v = _mm_setzero_ps();
+    CVec4 zero;
+    zero.v = _mm_setzero_ps();
+    c->m_c0.v = m->row[2].v;
+    m = c->m_matrix;
+    c->m_216 = WorldSectionAt(&g_worldStreams[c->m_217], &m->row[3]);
+    if (c->m_216 != -1 || (c->m_215 != 2 && c->m_215 != 3)) {
+        CVec4 seg[2];
+        seg[0].v = m->row[3].v;
+        seg[0].y = m->row[3].y + 4.0f;
+        seg[1].v = m->row[3].v;
+        seg[1].y = m->row[3].y - 5.0f;
+        SGroundHit hit;                 // hit position, surface normal
+        if (g_worldStreams[c->m_217].QueryB(c->m_216, seg, &hit)) {
+            CMatrix *mat = c->m_matrix;
+            float h = m_wheels[0].m_00;
+            *mat = LookAt(hit.normal, mat->row[2]);
+            c->m_matrix->row[3] = Vec4Add(hit.pos, hit.normal * h);
+            Orthonormalise(c->m_matrix);
+            SetCarMatrix(c->m_matrix, (CVtCar *)this);
+            c->m_c0 = c->m_matrix->row[2];
+            if (a) {
+                float t = g_5A8070;
+                if (b)
+                    t = MaxF(((CVehicle *)b)->m_speed - 9.0f, t);
+                Func_1204C0(t);
+            } else {
+                CVec4 t0;
+                t0.v = zero.v;
+                SetVelocityRatios(t0);
+            }
+            Func_11BC60(0);
+            Func_1239C0();
+            for (int i = 0; i < m_numWheels; i++)
+                *(int *)&m_wheels[i] = *((int *)&m_wheels[i] + 1);
+            c->m_f0.v = zero.v;
+            c->m_100.v = zero.v;
+            c->m_110.v = zero.v;
+            c->m_120.v = zero.v;
+            c->m_130.v = zero.v;
+            Func_123FD0(g_frameTime);
+            return true;
+        }
+        CVec4 t0;
+        t0.v = zero.v;
+        SetVelocityRatios(t0);
+        Func_11BC60(0);
+        Func_1239C0();
+        for (int i = 0; i < m_numWheels; i++)
+            *(int *)&m_wheels[i] = *((int *)&m_wheels[i] + 1);
+        c->m_f0.v = zero.v;
+            c->m_100.v = zero.v;
+            c->m_110.v = zero.v;
+            c->m_120.v = zero.v;
+            c->m_130.v = zero.v;
+        Func_123FD0(g_frameTime);
+    }
+    return false;
+}
+
 // FUNCTION: 0x0011fc10
 void CVehicle::Refresh()
 {

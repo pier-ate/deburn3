@@ -4517,3 +4517,4 @@ address,name,kind,convention,confidence,source,notes
 0x00405938,s_joinBoxPivot,data,,likely,p276_fron,"CVec2(0.5,0.5)"
 0x00405940,s_joinPanelSize,data,,likely,p276_fron,"CVec2(64,112)"
 0x00405948,s_joinPanelAnchor,data,,likely,p276_fron,"CVec2(513,113)"
+0x00120BA0,InitCrashRecord,function,custom(eax=car) stdcall ret 8,low,p277_vehi,sets a crash record up from the replaced car (traffic_001.cpp, not decompiled)
