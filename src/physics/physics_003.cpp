@@ -1,6 +1,8 @@
 // Physics debug drawing (provisional; config/tu_split.csv tu 385, 0x1319C0-0x132950).
-// Not yet attempted: 0x131F60 (the suspension/wheel overlay, 0x9DF bytes).
 #include "physics/physicsdebug.h"
+#include "physics/partfx.h"
+#include "cg1/viewcamera.h"
+#include "app/racetask.h"
 
 // FUNCTION: 0x001319c0
 void CDebugArrow::Set(const CVec4 &colour, const CVec4 &tail, const CVec4 &tip, const CVec4 &head1, const CVec4 &head2)
@@ -90,4 +92,135 @@ void CPhysicsDebug::DrawRect(float x0, float y0, float z0, float x1, float y1, f
     SetDebugUntextured();
     DrawDebugTriStrip(m_matrix, v, 4);
     ResetAlphaBlend();
+}
+
+// Byte-offset views of the two objects 0x131F60 reads (m_owner = the vehicle physics block, m_model =
+// the part model block; both typed void* in CPhysicsDebug).
+static inline CVec4 &OwnerVec(void *base, int off) { return *(CVec4 *)((char *)base + off); }
+static inline float &OwnerFloat(void *base, int off) { return *(float *)((char *)base + off); }
+
+// Byte-offset views of the two blocks 0x131F60 reads: m_owner (the vehicle physics block, = this) and
+// m_model (the part model block). Both are void* in CPhysicsDebug.
+static inline CVec4 &VecAt(void *base, int off) { return *(CVec4 *)((char *)base + off); }
+static inline float &FloatAt(void *base, int off) { return *(float *)((char *)base + off); }
+static inline CMatrix &MatAt(void *base, int off) { return *(CMatrix *)((char *)base + off); }
+static inline CVec4 Splat(float f)
+{
+    float t = f;
+    CVec4 r;
+    r.v = _mm_load1_ps(&t);
+    return r;
+}
+
+// A small marker rect where the model's bound segment (ent[lo]..ent[hi]) meets the owner's line.
+static __forceinline void DrawSuspensionTick(CPhysicsDebug *dbg, int lo, int hi, const CVec4 *colour)
+{
+    void *m = dbg->m_model;
+    CVec4 L = VecAt(m, lo);
+    CVec4 d;
+    d.v = _mm_sub_ps(VecAt(m, hi).v, L.v);
+    d.x = 0.0f;
+    d.Normalise();
+    CVec4 pr;
+    pr.v = _mm_sub_ps(VecAt(m, 0x160).v, L.v);
+    float t = pr.Dot(d);
+    void *o = dbg->m_owner;
+    CVec4 pt;
+    pt.v = _mm_add_ps(L.v, (d * t).v);
+    float len = VecAt(o, 0x7c0).Length();
+    pt.x = (pt.x - VecAt(o, 0x7f0).x) * len + VecAt(o, 0x7f0).x;
+    CVec4 an = ((CPartFxEnd *)dbg)->PartAnchor(false, 0);
+    CVec4 half = an * 0.5f;
+    CVec4 r;
+    r.v = _mm_add_ps(_mm_sub_ps(pt.v, VecAt(o, 0x7f0).v), half.v);
+    dbg->DrawRect(r.x, r.y - 0.03f, r.z - 0.03f, r.x, r.y + 0.03f, r.z + 0.03f, colour);
+}
+
+// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING structure, stack params, PartAnchor call and loop shapes match; the game's inline budget calls CVec4::operator-(0x11570) in the loop-1 arrows and CVec4::Normalise(0x11640) in the two tick blocks out of line (CMatrix::operator* 0x116E0 matches) while inlining it in the loop-2 arrows, which flagless harnesses expand everywhere (the /d2 -inlT56 flag also breaks DrawRect/DrawBoxes' SetDebugUntextured inlining); tried: for-n loop vs forceinline helper (unrolled correctly with helper), HARNESS-LINK -inlT56/-inlT62, inline_depth(0) (everything out of line))
+void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
+{
+    dbg->m_owner = this;
+    if (this == 0)
+        return;
+    dbg->m_matrix = matrix;
+    if (matrix == 0)
+        return;
+    dbg->m_model = *(void **)((char *)matrix + 0x40);
+    if (dbg->m_model == 0)
+        return;
+    if (*(int *)((char *)dbg->m_model + 0xac0) == 0)
+        return;
+
+    CVec4 red, yellow, green, red2;
+    red.x = 1.0f;    red.y = 0.0f;    red.z = 0.0f;    red.w = 1.0f;
+    yellow.x = 1.0f; yellow.y = 1.0f; yellow.z = 0.0f; yellow.w = 1.0f;
+    green.x = 0.0f;  green.y = 1.0f;  green.z = 0.0f;  green.w = 0.5f;
+    red2.x = 1.0f;   red2.y = 0.0f;   red2.z = 0.0f;   red2.w = 1.0f;
+    CVec4 k02a = Splat(0.2f);
+    CVec4 k03a = Splat(0.3f);
+    CVec4 k02b = Splat(0.2f);
+    CVec4 k03b = Splat(0.3f);
+
+    CDebugArrow arrow;
+    int off = 0xa70;
+    for (int i = 0; off < 0xa90; i++, off += 4) {
+        float s = FloatAt(dbg->m_model, off);
+        CVec4 &p = VecAt(dbg->m_owner, 0x730 + i * 0x40);
+        CVec4 &q = VecAt(dbg->m_owner, 0x720 + i * 0x40);
+        CVec4 &r = VecAt(dbg->m_owner, 0x700 + i * 0x40);
+        CVec4 d = Vec4Add(p, q * s);
+        CVec4 h1;
+        h1.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(r.v, q.v), k02b.v), k03b.v));
+        CVec4 nr = -r;
+        CVec4 h2;
+        h2.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(nr.v, q.v), k02a.v), k03a.v));
+        arrow.Set(red, p, d, h1, h2);
+        BeginDebugDraw();
+        BindShadowTexture(0);
+        DrawDebugLines(dbg->m_matrix, arrow.v, 6);
+        ResetAlphaBlend();
+    }
+
+    {
+        void *o = dbg->m_owner;
+        void *m = dbg->m_model;
+        float s3 = FloatAt(m, 0xa7c);
+        CVec4 a = Vec4Add(VecAt(o, 0x7f0), VecAt(o, 0x7e0) * s3);
+        a.y += (FloatAt(m, 0x264) - FloatAt(m, 0x164)) * 0.4f;
+        CVec4 a2 = a;
+        float s0 = FloatAt(m, 0xa70);
+        CVec4 b = Vec4Add(VecAt(o, 0x730), VecAt(o, 0x720) * s0);
+        b.y += (FloatAt(m, 0x224) - FloatAt(m, 0xa4)) * 0.5f;
+        CVec4 b2 = b;
+        dbg->DrawRect(FloatAt(m, 0xe90), FloatAt(m, 0xe94), a.z, FloatAt(m, 0xe80), FloatAt(m, 0xe84), a.z, &green);
+        m = dbg->m_model;
+        dbg->DrawRect(FloatAt(m, 0xe90), FloatAt(m, 0xe94), b.z, FloatAt(m, 0xe80), FloatAt(m, 0xe84), b.z, &green);
+    }
+
+    DrawSuspensionTick(dbg, 0xe0, 0x1a0, &red2);
+    DrawSuspensionTick(dbg, 0x120, 0x1e0, &red2);
+
+    for (int i = 0; i < ((const signed char *)(*(void **)((char *)dbg->m_matrix + 0x40)))[0xc]; i++) {
+        for (int k = 0; k < 2; k++) {
+            int j = i * 2 + k;
+            CMatrix r = MatAt(dbg->m_owner, 0xc00 + j * 0x40) * MatAt(dbg->m_owner, 0x180 + i * 0x40);
+            CMatrix m;
+            m = r;
+            float s = FloatAt(dbg->m_owner, 0xf30 + j * 4);
+            CVec4 d = Vec4Add(r.row[3], r.row[2] * s);
+            CVec4 h1;
+            h1.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(r.row[0].v, r.row[2].v), k02b.v), k03b.v));
+            CVec4 nr = -m.row[0];
+            CVec4 h2;
+            h2.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(nr.v, m.row[2].v), k02a.v), k03a.v));
+            arrow.Set(yellow, m.row[3], d, h1, h2);
+            BeginDebugDraw();
+            SetDebugUntextured();
+            DrawDebugLines(dbg->m_matrix, arrow.v, 6);
+            ResetAlphaBlend();
+        }
+    }
+
+    CMatrix view = g_currentView->m_target->m_placement.ToMatrix();
+    dbg->DrawBoxes();
 }

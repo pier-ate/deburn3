@@ -2,6 +2,9 @@
 // own overlay, not decompiled yet) and app/boottask 0x134D0 (CDebugArrow::Set).
 #include "physics/physicsdebug.h"
 
+#include "app/racetask.h"
+CViewCamera *g_currentView;     // 0x004D6520
+void *volatile harness_escape[] = {&g_currentView};
 static void (*volatile g_fp)();
 CVec4 g_v[8];
 float g_f[8];
@@ -20,6 +23,17 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPhysicsDebug *dbg, CDebugArr
     CVec4 c2 = g_v[5];
     dbg->DrawRect(g_f[0], g_f[1], g_f[2], g_f[3], g_f[4], g_f[5], &c2);
     dbg->DrawRect(g_f[0], g_f[1], g_f[6], g_f[3], g_f[4], g_f[6], &c2);
-    // 0x13293A: push ebx (this); call 0x131A80.
-    dbg->DrawBoxes();
+}
+
+// 0x1335DF (app/boottask 0x134D0): ecx = the physics block, push the debug block (esi+0x300) and the object.
+static CVec4 *volatile g_alignSink;
+static __declspec(noinline) void CallOverlay(CPhysicsBody *body, CPhysicsDebug *dbg, const CMatrix *m)
+{
+    CVec4 loc = g_v[7];
+    g_alignSink = &loc;
+    body->DrawOverlay(dbg, m);
+}
+extern "C" __declspec(dllexport) void HarnessEntry2(CPhysicsBody *body, CPhysicsDebug *dbg, const CMatrix *m)
+{
+    CallOverlay(body, dbg, m);
 }

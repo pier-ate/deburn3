@@ -75,4 +75,13 @@ struct CPhysicsDebug
     void DrawRect(float x0, float y0, float z0, float x1, float y1, float z1, const CVec4 *colour);
 };
 
+
+// ---- added by p332_phys: 0x131F60 ----
+// The vehicle physics block that owns the overlay (this = ECX, dbg and the drawn object's matrix on the
+// stack, ret 8): draws wheel arrows, suspension rects and the part boxes. DrawBoxes included.
+struct CPhysicsBody
+{
+    void DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix);    // 0x00131F60
+};
+
 #endif
