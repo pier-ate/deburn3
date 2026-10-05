@@ -11,6 +11,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"
+#include "common/xmmparam.h"
 #include "game/raceobj.h"
 
 static void (*volatile g_clob)();
@@ -47,7 +48,65 @@ void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int
     g_sink[12] = p - q;
 }
 void C_vt_003AB538::Slot0(int arg) { g_sink[0] = arg; }
-void C_vt_003AB538::Release() { g_sink[3] = 1; }
+// 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
+void CFeTexDict::Free(void *mem, int layer)
+{
+    CONV_STACK_THIS();
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &(*(CFeHeapLayer **)((char *)this + 0x2C))[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    list->heap->freeList = block;
+}
+CFeTexDict g_feTexDict;
+CFeHeapLayer *g_feHeapLayers;
+bool  g_fe_55490A;
+float g_fe_407C58 = 513.0f;
+float g_fe_571074;
+int   g_fe_5710B0;
+float g_fe_5710B8;
+void *volatile g_esc538c[] = { &g_feHeapLayers, &g_fe_55490A, &g_fe_571074, &g_fe_5710B0, &g_fe_5710B8 };
+extern "C" char g_widgetMgrStorage[0x7640];
+char g_widgetMgrStorage[0x7640];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+struct CPinnedD { void Touch(); };
+void CPinnedD::Touch() { g_sink[12] = (int)this; g_clob(); }
+// 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX, calls out.
+void C_vt_003AB4A8::Func_ED140() { ((CPinnedD *)this)->Touch(); }
+// 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+                                const unsigned short *text, const void *params, int a, int b)
+{
+    g_fsink[0] = height;
+    XmmBusy6();
+    g_fsink[1] = height;
+    CONV_STACK(pos);
+    CONV_STACK(pivot);
+    CONV_STACK(fade);
+    CONV_STACK(text);
+    CONV_STACK(params);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    g_crtEsc[4] = (void *)pos;
+    g_crtEsc[5] = (void *)pivot;
+    char *p = (char *)this;
+    g_sink[10] = p[8];
+    g_clob();
+    g_sink[14] = p[10];
+    g_sink[11] = p[9];
+    g_crtEsc[0] = (void *)fade;
+    g_crtEsc[1] = (void *)text;
+    g_crtEsc[2] = (void *)params;
+    g_sink[9] = a + b;
+}
 
 // 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
 static __declspec(noinline) float MeasureFontText(const CFont *font, const unsigned short *text)
@@ -149,6 +208,9 @@ __declspec(noinline) int CallWidget(int index, float t)
     CallD1830(w, index);
     g_sink[15] = w->Func_D1660(0, 1);
     w->Func_D1930(t);
+    CVec2 r = w->Func_D1E10(g_textBank->strings[1], index);
+    g_fsink[0] = r.x + r.y;
+    w->Release();
     return NewestSaveSlot();
 }
 

@@ -4801,3 +4801,10 @@ address,name,kind,convention,confidence,source,notes
 0x00127CC0,PartBoxFromVerts,func,eax=box;edx=src,med,p342_phys,fits 12-point part box from 16 vertices (stride 0x20); returns box
 0x001298B0,CPartFx::Func_1298B0,func,this on stack;t=XMM3;ret 4,med,p342_phys,opens flap parts 0/1 by t and plays creak
 0x003A3648,g_fxSteamKinds,data,,med,p342_phys,steam/glass kind table stride 0x38 (stream index <<8 into fx+0x90, ranges)
+0x00407C58,g_fe_407C58,data,float,low,p343_fe,"513.0; read by C_vt_003AB538::Func_D1E10 (box x)"
+0x00571074,g_fe_571074,data,float,low,p343_fe,"= g_fe_407C58 - 32.0 (XCU init 0x2AC250); text box height"
+0x005710B0,g_fe_5710B0,data,int,low,p343_fe,"row count scaled *5 in Func_D1E10 mode 6"
+0x005710B8,g_fe_5710B8,data,float,low,p343_fe,"XCU init 0x2AC270 from 0x3980F8; box padding"
+0x000D1E10,C_vt_003AB538::Func_D1E10,function,thiscall,medium,p343_fe,"this=EDI text=ECX hidden CVec2 + n stack ret 8"
+0x000819A0,C_vt_003ABEB4::Slot0,function,thiscall,medium,p343_fe,"goal list input slot 0"
+0x000CD350,C_vt_003AB580::Setup,function,thiscall,medium,p343_fe,"this=ESI a=EAX b=ECX returns true"

@@ -1,5 +1,6 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB580.cpp.
 #include "frontend/widgets/w3b_feheap.h"     // FeFree inline, as the game inlines it here
+#include "frontend/fecommon.h"
 #include "frontend/C_vt_003AB580.h"
 
 void C_vt_003AB580::Slot0(int arg) {}
@@ -15,6 +16,8 @@ static __declspec(noinline) void LayoutCaller(C_vt_003AB580 *w)
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w)
 {
+    static const CVec2f a = { 1.0f, 2.0f }, b = { 3.0f, 4.0f };
     w->Release();
+    g_w580.Setup(&a, &b);
     LayoutCaller(&g_w580);
 }

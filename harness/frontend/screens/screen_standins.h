@@ -297,12 +297,13 @@ void C_vt_003AB558::RefreshItem(int index, bool selected, float width)
 
 #ifdef SS_CD350
 // 0xCD350 C_vt_003AB580::Setup: this=ESI (kept), a=EAX, b=ECX; calls out.
-void C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
+bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
 {
     g_ssSink[31] = (int)a->x + (int)b->x;
     g_ssClob();
     m_active = true;
     g_ssSink[31] = (int)a->y + (int)b->y + (int)m_sprites[0];
+    return true;
 }
 #endif
 

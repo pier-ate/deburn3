@@ -9,6 +9,8 @@ extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pull
 #include "frontend/fecommon.h"
 #include "cg1/wstring.h"
 #include "score/scoremessage.h"
+#include "frontend/fescreen.h"
+extern int g_feArrowsEnabled;           // 0x004A1D70 (widgets_009)
 
 // FUNCTION: 0x000817d0
 void FormatCountText(UTF16 *dst, int value)
@@ -65,6 +67,61 @@ bool C_vt_003ABEB4::Show()
     *(int *)&m_data[0x71C] = 0;
     Func_82010();
     return true;
+}
+
+// FUNCTION: 0x000819a0 ?Slot0@C_vt_003ABEB4@@
+// Per-frame input of the goal list: back leaves, up/down scroll the list (25 = last first row) and
+// the two arrows dim at either end. SetArrows' two end cases are inlined here.
+void C_vt_003ABEB4::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    if (g_race.input.MenuBack(0)) {
+        g_fe_557A68 = 3;
+        g_feScreenPhase = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        PlayFeStartSound();
+        return;
+    }
+    int *top = (int *)&m_data[0x71C];
+    if (g_race.input.MenuUp(0)) {
+        if (*top > 0) {
+            --*top;
+            RefreshGoalTexts(this);
+            g_sfx.Func_141400();
+        }
+    } else if (g_race.input.MenuDown(0)) {
+        if (*top < 25) {
+            ++*top;
+            RefreshGoalTexts(this);
+            g_sfx.Func_141400();
+        }
+    }
+    int pos = *top;
+    if (pos > 0) {
+        if (pos < 25) {
+            g_widgetMgr.m_w49D0.SetArrows(0);
+        } else {
+            CVec4 on;
+            on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
+            CVec4 dim;
+            dim.x = 1.0f; dim.y = 1.0f; dim.z = 1.0f; dim.w = 0.5f;
+            if (g_feArrowsEnabled) {
+                g_widgetMgr.m_w49D0.m_arrow0->colour = on;
+                g_widgetMgr.m_w49D0.m_arrow1->colour = dim;
+            }
+        }
+    } else if (pos < 25) {
+        CVec4 on;
+        on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
+        CVec4 dim;
+        dim.x = 1.0f; dim.y = 1.0f; dim.z = 1.0f; dim.w = 0.5f;
+        if (g_feArrowsEnabled) {
+            g_widgetMgr.m_w49D0.m_arrow0->colour = dim;
+            g_widgetMgr.m_w49D0.m_arrow1->colour = on;
+        }
+    }
 }
 
 // FUNCTION: 0x00082290

@@ -15,12 +15,19 @@
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
 #include "game/raceobj.h"                // g_race.input
+#include "core/conv.h"
 
 // Per-TU constants (their own .bss copies with dynamic initialisers; 0x571098, 0x571118).
 static float kBarEdge  = 640.0f;
 static float kBarSlide = 6.0f * 40.0f + 4.0f;
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
+
+extern bool  g_fe_55490A;               // 0x0055490A
+extern float g_fe_407C58;               // 0x00407C58 (513.0)
+extern float g_fe_571074;               // 0x00571074 (g_fe_407C58 - 32.0, XCU init 0x2AC250)
+extern int   g_fe_5710B0;               // 0x005710B0
+extern float g_fe_5710B8;               // 0x005710B8 (XCU init 0x2AC270)
 
 // A UTF-16 argument for WStrFormat: either a caller's string or a decimal number (0xD2B90, 0xD2A90).
 struct SWStrArg
@@ -89,6 +96,65 @@ void C_vt_003AB538::Func_D1930(float t)
         ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, (const CVec4 *)g_feCameraTarget, kBarEdge);
 }
 
+// FUNCTION: 0x000d1e10 (NONMATCHING convention, frame and every call match; only instruction order differs in the float tails: game loads 2.0 before the sprite pointer and keeps f in XMM1 across the shared rows tail of cases 6/default (cvtsi2ss after the mulss in case 6), ours loads ecx first and orders cvtsi2ss first; tried: operand swap in case 6, goto-shared tail (worse), sprite-first locals)
+CVec2 C_vt_003AB538::Func_D1E10(const unsigned short *text, int n)
+{
+    CONV_STACK(n);
+    CVec2 result;
+    result.x = g_fe_407C58;
+    float y;
+    switch (Raw<char>(0x90)) {
+    case 0: {
+        CVec4 colour;
+        colour.x = 0.0f; colour.y = 0.0f; colour.z = 0.0f; colour.w = 0.0f;
+        CVec2 pivot(0.5f, 0.5f);
+        CVec2 pos(0.0f, 0.0f);
+        CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x8C);
+        spr->SetupTextBox(g_fe_571074, &pos, &pivot, (const CFeFade *)&colour, text, &Raw<char>(0x70), 3, 0);
+        y = g_fe_5710B8 * 2.0f + Raw<CFeSpriteDef *>(0x8C)->size.y;
+        Raw<float>(0xF4) = y;
+        break;
+    }
+    case 5: {
+        y = g_fe_5710B8;
+        Raw<float>(0xF4) = y;
+        float k = (float)(n - 1);
+        y += 40.0f;
+        y += k * 30.0f;
+        y += k * 2.0f;
+        break;
+    }
+    case 6: {
+        float f = g_fe_5710B8 * 2.0f + (float)(g_fe_5710B0 * 5);
+        float k = (float)(n - 1);
+        y = g_fe_5710B8 + 40.0f;
+        y += k * 30.0f;
+        y += k * 2.0f;
+        y += f;
+        Raw<float>(0xF4) = f;
+        break;
+    }
+    default: {
+        CVec4 colour;
+        colour.x = 0.0f; colour.y = 0.0f; colour.z = 0.0f; colour.w = 0.0f;
+        CVec2 pivot(0.5f, 0.5f);
+        CVec2 pos(0.0f, 0.0f);
+        CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x8C);
+        spr->SetupTextBox(g_fe_571074, &pos, &pivot, (const CFeFade *)&colour, text, &Raw<char>(0x70), 3, 0);
+        float f = g_fe_5710B8 * 2.0f + Raw<CFeSpriteDef *>(0x8C)->size.y;
+        float k = (float)(n - 1);
+        y = g_fe_5710B8 + 40.0f;
+        y += k * 30.0f;
+        y += k * 2.0f;
+        y += f;
+        Raw<float>(0xF4) = f;
+        break;
+    }
+    }
+    result.y = y + 1.0f;
+    return result;
+}
+
 // FUNCTION: 0x000d29c0 ?NewestSaveSlot@@ (NONMATCHING the game spills the slot 1/2 empty flags and slot 2 timestamp to the stack and tests slot 0 first; ours reads all three first and orders blocks differently; tried: bool locals, arrays, struct array, Ghidra shape, three find-newest loops)
 // Which of the three save slots holds the newest profile (0 when none is in use): flags are
 // "slot empty", the timestamps break ties towards the lower slot.
@@ -132,6 +198,45 @@ void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const uns
     SWStrArg sa(*a);
     SWStrArg sb(*b);
     WStrFormat(dst, fmt, sa.Get(), sb.Get(), 0, 0);
+}
+
+// FUNCTION: 0x000d1440 ?Release@C_vt_003AB538@@UAEXXZ (NONMATCHING only the push edi placement: the game pushes edi at entry, ours shrink-wraps it into the first inlined free block; every instruction otherwise matches; tried: unrolled blocks with layer+1, loop (rolled, worse))
+// Slot 1: gives the box's sprites back to the layer heaps. The three pointer fields at +0x88/+0x8C/+0x4C
+// go through the out-of-line FeFree; the item sprites (+0x38..+0x48) are freed by its inlined copy.
+void C_vt_003AB538::Release()
+{
+    m_active = false;
+    g_feTexDict.Free(Raw<void *>(0x88), m_layer);
+    if (Raw<char>(0x90) != 5)
+        g_feTexDict.Free(Raw<void *>(0x8C), m_layer + 1);
+    if (Raw<void *>(0x4C)) {
+        g_feTexDict.Free(Raw<void *>(0x4C), m_layer + 1);
+        Raw<void *>(0x4C) = 0;
+    }
+    if (Raw<void *>(0x38)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x38), m_layer + 1);
+        Raw<void *>(0x38) = 0;
+    }
+    if (Raw<void *>(0x3C)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x3C), m_layer + 1);
+        Raw<void *>(0x3C) = 0;
+    }
+    if (Raw<void *>(0x40)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x40), m_layer + 1);
+        Raw<void *>(0x40) = 0;
+    }
+    if (Raw<void *>(0x44)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x44), m_layer + 1);
+        Raw<void *>(0x44) = 0;
+    }
+    if (Raw<void *>(0x48)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x48), m_layer + 1);
+        Raw<void *>(0x48) = 0;
+    }
+    if (g_fe_55490A)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    Raw<void *>(0x88) = 0;
+    Raw<void *>(0x8C) = 0;
 }
 
 // FUNCTION: 0x000d1660

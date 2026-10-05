@@ -6,6 +6,75 @@
 #include "core/hconst/h6.h"
 #include "frontend/C_vt_003AB580.h"
 #include "cg1/wstring.h"
+#include "frontend/fecommon.h"
+#include "hud/hudwidget.h"
+#include "core/textbank.h"
+#include <float.h>
+#include "core/conv.h"
+
+// The widget's layout block past the sprites (m_24): the column rectangle and the text buffers.
+struct CTallyTextView
+{
+    char            pad00[0x28];
+    union {
+        struct { float left, top; };    // +0x28 (copied as a pair)
+        CVec2f          origin;
+    };
+    union {
+        struct { float width, height; };    // +0x30
+        CVec2f          extent;
+    };
+    unsigned short *numbers[2];         // +0x38 one string buffer per column
+};
+
+extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
+
+// FUNCTION: 0x000cd350 ?Setup@C_vt_003AB580@@QAE_NPBUCVec2f@@0@Z (NONMATCHING the head through the Alloc loop matches; after it the game hoists 1.0 (XMM0), 0 (XMM2) and (R-L)*32 (XMM6) before the text-heap bumps and the frame is 0x18 (pos/pivot reuse dead slots) vs our 0x28 with other XMM numbers; tried: CVec2f struct copies for the rect, texScale before the heap, u/v scale temporaries, early barX/barY, pivot hoisted)
+// Lays the tally widget out in the rectangle (a = top-left, b = size): six sprites (title text,
+// two names, two numbers, a backing bar) and the two number buffers; LayoutTexts fills them.
+bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
+{
+    CTallyTextView *v = (CTallyTextView *)this;
+    m_active = true;
+    m_0B = false;
+    int tex = g_feTextureId;
+    int layer = m_layer;
+    v->origin = *a;
+    v->extent = *b;
+    float midY = v->height * 0.5f + v->top;
+    CFeSpriteDef **sprites = m_sprites;
+    CFeSpriteDef **slot = sprites;
+    for (int i = 0; i < 6; i++)
+        *slot++ = g_feTexDict.Alloc(layer, tex);
+    float texScale = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    unsigned short *text = g_feTextHeap;
+    g_feTextHeap += 16;
+    v->numbers[0] = text;
+    text = g_feTextHeap;
+    g_feTextHeap += 16;
+    v->numbers[1] = text;
+
+    CHudSprite *bar = (CHudSprite *)m_sprites[5];
+    bar->u = 0.0f;
+    bar->v = 0.0f;
+    float scaleV = texScale * 19.0f;
+    float scaleU = texScale * 38.0f;
+    bar->u = scaleU / v->width * v->height;
+    bar->v = scaleV / v->width * v->height;
+    bar->pos = CVec2(v->left, v->top + 1.0f) - CVec2(v->width, v->height) * CVec2(0.0f, 0.0f);
+    bar->size = *(const CVec2 *)&v->extent;
+    bar->colour = *(const CVec4 *)g_feCameraTarget;
+    bar->draw = HudDrawBar;
+
+    CVec2 pos(v->left + 24.0f, midY);
+    CVec2 pivot(0.0f, 0.5f);
+    ((CHudSprite *)sprites[0])->SetPromptText(g_font, (const wchar_t *)g_textBank->strings[0x9CD], &pos, &pivot,
+                                                (const CVec4 *)g_feCameraTarget, 1, 1, 0, v->height * 1.1f, 0,
+                                                FLT_MAX);
+    LayoutTexts();
+    return true;
+}
+
 
 // FUNCTION: 0x000cd560 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // NONMATCHING: the game hoists only layer*16 out of the loop and adds the block-list offset in the loop (`lea edx,[edi+ecx+4]`); here LTCG hoists layer*16+4 (the same difference as 0xEEFD0). The rest matches.
@@ -20,17 +89,6 @@ void C_vt_003AB580::Release()
     }
 }
 
-// The widget's layout block past the sprites (m_24): the column rectangle and the text buffers.
-struct CTallyTextView
-{
-    char            pad00[0x28];
-    float           left;               // +0x28
-    float           top;                // +0x2C
-    float           width;              // +0x30
-    float           height;             // +0x34
-    unsigned short *numbers[2];         // +0x38 one string buffer per column
-};
-
 extern UTF16  g_playerNames[][18];      // 0x004CFAD4 (g_race+0x28934), 0x24 bytes per player
 extern int    g_fe_4D4960[2];           // 0x004D4960 (g_crashSetup2P+0x1C8) the two numbers shown
 extern CVec4  g_feColourSelected;       // 0x00557890
@@ -42,6 +100,7 @@ static const float s_columns[2] = { 0.55f, 0.83f };     // 0x397278
 // Writes the number under each column's player name (the name above, the number below).
 void C_vt_003AB580::LayoutTexts()
 {
+    CONV_STACK_THIS();
     CTallyTextView *v = (CTallyTextView *)this;
     CVec2 pivotA(0.5f, 1.0f);
     CVec2 pivotB(0.5f, 0.5f);

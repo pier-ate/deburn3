@@ -4,6 +4,7 @@ extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pull
 #define SS_GLOBALS
 #define SS_FADE
 #define SS_OPEN
+#define SS_PLAY
 #define SS_D4700
 #include "screen_standins.h"
 #include "../flow/w4a_align.h"
@@ -100,6 +101,18 @@ bool C_vt_003AB4A0::Refresh()
     return true;
 }
 
+int g_feArrowsEnabled;              // 0x4A1D70
+// 0x17810 MenuBack / 0x17850 MenuUp / 0x17890 MenuDown: this=EDX (a pinned __fastcall sink).
+static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
+PIN_FUNC(MenuSink);
+bool CInput::MenuBack(char player) { g_ssSink[16] = player; MenuSink(6, (int)this); return g_ssSink[17] != 0; }
+bool CInput::MenuUp(char player) { g_ssSink[16] = player; MenuSink(2, (int)this); return g_ssSink[18] != 0; }
+bool CInput::MenuDown(char player) { g_ssSink[16] = player; MenuSink(3, (int)this); return g_ssSink[19] != 0; }
+// 0x141400 (this=EAX).
+void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+// 0xED8A0 SetArrows: this=ECX, which on the stack, ret 4.
+void C_vt_003AB4A8::SetArrows(int which) { CONV_STACK(which); ((CSsPinned *)this)->Touch(); g_ssSink[21] = which; }
+
 // 0x82010: this=ESI, caller-pop.
 void C_vt_003ABEB4::Func_82010()
 {
@@ -111,7 +124,6 @@ void C_vt_003ABEB4::Func_82010()
     g_ssSink[5] = (int)this;
 }
 
-void C_vt_003ABEB4::Slot0() {}
 void C_vt_003ABEB4::Slot1() {}
 void C_vt_003AC004::Slot0() {}
 void C_vt_003AC004::Slot1() {}
@@ -124,6 +136,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(UTF16 *buf, int value, float 
     FormatCountText(buf, value);
     FormatDistanceText(buf, metres);
     g_goalScreen.Show();
+    g_goalScreen.Slot0();
     RefreshGoalTexts(&g_goalScreen);
     return g_groupScreen.AllGoalsMet();
 }
