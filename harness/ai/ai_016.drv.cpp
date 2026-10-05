@@ -20,7 +20,8 @@ CAITuning g_aiTuning;
 CRaceState g_raceState;                 // 0x0073A184
 float g_worldTime;                      // 0x0060EA20
 CVec4 g_vecUp;                          // 0x0040A8C0
-void *volatile harness_escape[] = { g_roadSegs, &g_vecUp, &g_raceState, &g_worldTime };
+float g_aiNoRaceSpeed;                  // 0x005A9770
+void *volatile harness_escape[] = { g_roadSegs, &g_vecUp, &g_raceState, &g_worldTime, &g_aiNoRaceSpeed };
 static void (*volatile g_fp)();
 volatile int g_sink;
 int g_x, g_sh;
@@ -138,14 +139,14 @@ struct CSnapSession;
 CSnapSession *g_session;                 // 0x004D5370
 
 // 0x175a17 etc: p87_ai call sites.
-// 0x1785c0 callee: this=ECX, from=EDX, two stack args, ret 8.
+// 0x1785c0 callee: this=ECX, from=EDX, two stack args, ret 8 (stand-in while the real body in src is disabled).
 static void __fastcall FSinkLanes(int a, int b) { g_sink = a + b; }
 static void (__fastcall *volatile g_fsinkLanes)(int, int) = FSinkLanes;
-int CRoadSeg::LanesAreSideBySide(unsigned short from, int a, unsigned short to)
+int CRoadSeg::LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned short to)
 {
-    CONV_STACK(a); CONV_STACK(to);
+    CONV_STACK(pl); CONV_STACK(to);
     g_fsinkLanes((int)this, from);
-    g_sink = a;
+    g_sink = (int)pl;
     g_fp();
     return to;
 }
@@ -339,14 +340,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry31(CRoadTrack *t, unsigned sho
 
 // Key callees of 0x174960 (shapes copied from harness/camera/cameratuning.drv.cpp).
 // 0x175570: ECX unused, id in EDX, idx and ctx on the stack, ret 8 (a plain __fastcall: pinned).
-// 0x174050: node=ECX, seg=EDX, ctx on the stack (ret 4), flags in EAX.
-unsigned __fastcall KeyNodeFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx)
-{
-    CONV_STACK(ctx);
-    g_sink = node + (int)seg + (int)ctx;
-    g_fp();
-    return g_sink;
-}
+// 0x174050 KeyNodeFlags: real body in src (kept __fastcall by PIN_FUNC below).
 PIN_FUNC(KeyLookup);
 PIN_FUNC(KeyNodeFlags);
 float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
@@ -536,4 +530,31 @@ extern "C" __declspec(dllexport) float HarnessEntryCatchup(CB3AIDriver *d, float
 extern "C" __declspec(dllexport) float HarnessEntryDirection(CAIPlannerPath *p, CVec4 *out)
 {
     return p->Direction(out);
+}
+
+// 0x170e8a: this=EAX (the lane view), pos/node/thr pushed; the caller (0x170b30) has a realigned frame.
+extern "C" __declspec(dllexport) unsigned HarnessEntrySide(CAILaneView *v, CVec4 *pos, unsigned short node, float thr)
+{
+    return v->SideFlags(pos, node, thr);
+}
+
+extern "C" __declspec(dllexport) unsigned HarnessEntryKeyFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx)
+{
+    return KeyNodeFlags(node, seg, ctx);
+}
+
+// 0x172FA0 CalcSpeedMatchSpeed: this=ESI, speed on the stack (ret 4), result XMM0.
+float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
+{
+    CONV_STACK(speed);
+    g_fp();
+    m_9c8 = speed;
+    m_9cc = m_9d0;
+    return m_9d8;
+}
+
+// 0x171b92: CB3AIDriver::Update calls CalculateDesiredSpeed with this=EAX.
+extern "C" __declspec(dllexport) void HarnessEntryDesired(CB3AIDriver *d)
+{
+    d->CalculateDesiredSpeed();
 }

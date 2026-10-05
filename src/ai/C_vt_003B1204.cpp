@@ -18,6 +18,9 @@
 #include "core/maths.h"
 #include <string.h>
 #include "world/worldenv.h"
+#include "core/matrix.h"
+#include "vehicle/vtcar.h"
+#include "fx/fxtypes.h"
 
 // TODO(merge): CRaceState +0x16 (0x0073A19A) is inside pad15 in game/racers.h.
 static inline bool RaceState16() { return *((bool *)&g_raceState + 0x16); }
@@ -213,6 +216,169 @@ struct CAIDriverSplineView
 };
 
 static inline CAISplineTable *SplineTable() { return (CAISplineTable *)g_pickupState[0]; }
+
+// The driver fields Func_170B30 touches: the model matrix (rows right, up, at, position) at +0x10, the road
+// position, the wanted direction and its previous value, and the car (the tuning/physics object at +0x2440).
+struct CAIMoveCar
+{
+    char  pad00[0xBC];
+    float m_bc;                         // +0xBC
+    char  padC0[0x870 - 0xC0];
+    float m_870;                        // +0x870
+    char  pad874[0x13D4 - 0x874];
+    float m_13d4;                       // +0x13D4
+};
+struct CAIDriverMoveView
+{
+    char           pad00[0x10];
+    CMatrix        m_mat;               // +0x10
+    char           pad50[0x18C4 - 0x50];
+    CRoadSeg      *m_seg;               // +0x18C4
+    unsigned short m_node;              // +0x18C8
+    char           pad18CA[0x19C0 - 0x18CA];
+    CVec4          m_19c0;              // +0x19C0 direction
+    CVec4          m_19d0;              // +0x19D0 previous direction
+    char           pad19E0[0x21B0 - 0x19E0];
+    CVec4          m_21b0;              // +0x21B0 desired direction
+    char           pad21C0[0x23C4 - 0x21C0];
+    float          m_23c4;              // +0x23C4
+    char           pad23C8[0x2440 - 0x23C8];
+    CAIMoveCar    *m_car;               // +0x2440
+    float          m_2444;              // +0x2444
+    char           pad2448[0x244C - 0x2448];
+    float          m_244c;              // +0x244C
+};
+
+// The CVec4 helpers are spelled out (the game calls Normalise, Rotation and TransformPoint out of line here).
+#define V4_SUB(r, a, b)     (r).v = _mm_sub_ps((a).v, (b).v)
+#define V4_CROSS(r, a, b)   {         __m128 a1_ = _mm_shuffle_ps((a).v, (a).v, 0xC9);         __m128 b1_ = _mm_shuffle_ps((b).v, (b).v, 0xD2);         __m128 a2_ = _mm_shuffle_ps(a1_, a1_, 0xC9);         __m128 b2_ = _mm_shuffle_ps(b1_, b1_, 0xD2);         (r).v = _mm_sub_ps(_mm_mul_ps(a1_, b1_), _mm_mul_ps(a2_, b2_));     }
+#define V4_DOT(r, a, b)     {         __m128 sq_ = _mm_mul_ps((a).v, (b).v);         __m128 yzwx_ = _mm_shuffle_ps(sq_, sq_, 0x39);         __m128 sum_ = _mm_add_ss(sq_, yzwx_);         __m128 zwxy_ = _mm_shuffle_ps(yzwx_, yzwx_, 0x39);         sum_ = _mm_add_ss(sum_, zwxy_);         _mm_store_ss(&(r), sum_);     }
+#define V4_ADD_SCALED(dst, a, s)     {         float t_ = (s);         (dst).v = _mm_add_ps((dst).v, _mm_mul_ps((a).v, _mm_load1_ps(&t_)));     }
+
+void Orthonormalise(CMatrix *m);        // 0xFF270 (net/C_vt_003AC6E8.cpp; the matrix in ESI)
+
+#pragma inline_depth(0)
+// FUNCTION: 0x00170b30 (NONMATCHING structure/ops follow the disassembly, this=ECX/EBX and the matrix pointer in ESI-or-EDI, but CMatrix::Rotation (0x11900) is built here with axis=ECX and the return slot in EAX where the game has axis=EAX plus a stack slot (the known vec4.cpp blocker, see 0x18DA00), which shifts the frame (0xC4 vs 0xA4) and every later stack slot; also p0/p1 homes (game: p0 in EDI, p1 spilled, matrix pointer ESI; ours ESI/EDI swapped) and the TransformPoint arg copies; tried: table local vs reloaded g_pickupState[4] (reload is right), unsigned vs ushort p0/p1/node, matrix reference hoisted to the top, rot = Rotation vs const-ref row copy, extra variable-axis Rotation caller in the harness; permuter candidate)
+// Slot 9 of the driver/model vtables (called through the vtable only): re-aims the model matrix along the road
+// (the previous direction turned towards the wanted one by at most the tuning angle), re-bases the position on
+// the road lane edges and writes the matrix to the car.
+void C_vt_003B1204::Func_170B30()
+{
+    CAIDriverMoveView *v = (CAIDriverMoveView *)this;
+    CMatrix &m = v->m_mat;
+    CRoadSeg *seg = v->m_seg;
+    unsigned node = v->m_node;
+    const unsigned short *pts = (const unsigned short *)seg->m_track->m_points + node * 2;
+    unsigned p1 = pts[2];
+    unsigned p0 = pts[0];
+    v->m_19d0.v = v->m_19c0.v;
+    CVec4 dir;
+    if (!((v->m_19d0.x == 0.0f && v->m_19d0.y == 0.0f && v->m_19d0.z == 0.0f)
+          || !(AngleBetween(&v->m_21b0, &v->m_19d0) > g_aiTuning.m_maxDesDirAngleChangeOOR))) {
+        float side;
+        CVec4 c;
+        V4_CROSS(c, v->m_19d0, g_vecUp)
+        V4_DOT(side, c, v->m_21b0)
+        float ang = g_aiTuning.m_maxDesDirAngleChangeOOR;
+        CMatrix rot;
+        {
+            const CMatrix &t = CMatrix::Rotation(g_vecUp, side > 0.0f ? 0.0f - ang : ang);
+            rot.row[0].v = t.row[0].v;
+            rot.row[1].v = t.row[1].v;
+            rot.row[2].v = t.row[2].v;
+            rot.row[3].v = t.row[3].v;
+        }
+        dir.v = TransformPoint(rot, v->m_19d0).v;
+    } else {
+        dir.v = v->m_21b0.v;
+    }
+    v->m_19c0.v = dir.v;
+    CVec4 d;
+    V4_SUB(d, ((const CVec4 *)g_pickupState[4])[p1], ((const CVec4 *)g_pickupState[4])[p0]);
+    d.Normalise();
+    m.row[2].v = v->m_19c0.v;
+    m.row[2].y = m.row[2].y + d.y;
+    m.row[3].y = (m.row[3].y - v->m_244c) + v->m_car->m_870;
+    m.row[1].v = g_vecUp.v;
+    V4_CROSS(m.row[0], m.row[1], m.row[2])
+    m.row[0].Normalise();
+    V4_CROSS(m.row[1], m.row[2], m.row[0])
+    m.row[1].Normalise();
+    V4_ADD_SCALED(m.row[3], v->m_19c0, v->m_car->m_bc * g_frameTime)
+    {
+        CRoadTrack *track = seg->m_track;
+        unsigned short n = node;
+        unsigned short cnt = 1;
+        do {
+            cnt--;
+            if ((track->m_nodes[n].m_flags & 7) == 5) {
+                CRoadSeg *s = v->m_seg;
+                node = v->m_node;
+                seg = s->FollowLink((unsigned short *)&node, 0);
+                if (!seg) {
+                    node = v->m_node;
+                    seg = s->FollowLink((unsigned short *)&node, 1);
+                    if (!seg)
+                        seg = s;
+                }
+                break;
+            }
+            n++;
+            if (n >= track->m_count) {
+                if (!track->m_loops)
+                    break;
+                n = 0;
+            }
+        } while (cnt);
+    }
+    seg = KeyLookupSeg(0, seg, (unsigned short *)&node, (CKeyCtx *)&m.row[3]);
+    unsigned flags = ((CAILaneView *)seg)->SideFlags(&m.row[3], node, v->m_2444 * -0.5f);
+    CVec4 right;
+    if (flags & 1) {
+        CRoadTrack *t = seg->m_track;
+        const CRoadNode *nd = &t->m_nodes[node];
+        if (nd->m_seg[0] == 0xFF || !g_roadSegs[nd->m_seg[0]].m_track->ClearAhead(nd->m_next[0], 1)) {
+            AILaneRight0(node, (CAILaneView *)seg, &right);
+            right.Normalise();
+            float dot;
+            CVec4 diff;
+            V4_SUB(diff, m.row[3], ((const CVec4 *)g_pickupState[4])[((const unsigned short *)t->m_points)[node * 2]]);
+            V4_DOT(dot, right, diff)
+            float k = 0.0f - (v->m_2444 * 0.5f + dot);
+            V4_ADD_SCALED(m.row[3], right, k)
+            goto placed;
+        }
+    }
+    if (flags & 2) {
+        CRoadTrack *t = seg->m_track;
+        const CRoadNode *nd = &t->m_nodes[node];
+        if (nd->m_seg[1] == 0xFF || !g_roadSegs[nd->m_seg[1]].m_track->ClearAhead(nd->m_next[1], 1)) {
+            AILaneRight1(node, (CAILaneView *)seg, &right);
+            right.Normalise();
+            float dot;
+            CVec4 diff;
+            V4_SUB(diff, m.row[3], ((const CVec4 *)g_pickupState[4])[((const unsigned short *)t->m_points)[node * 2 + 1]]);
+            V4_DOT(dot, right, diff)
+            float k = 0.0f - (v->m_2444 * 0.5f + dot);
+            V4_ADD_SCALED(m.row[3], right, k)
+        }
+    }
+placed:
+    Orthonormalise(&m);
+    SetCarMatrix(&m, (CVtCar *)v->m_car);
+    CAIMoveCar *car = v->m_car;
+    float diff = car->m_bc - v->m_23c4;
+    float lim = g_aiTuning.m_outRangeSpeedDecreaseRate;
+    float k = car->m_13d4 * 0.0010309279f;
+    if (diff > lim) {
+        ((CVehicle *)car)->Func_1204C0(car->m_bc - lim);
+    } else if (diff < 0.0f - k) {
+        ((CVehicle *)car)->Func_1204C0(car->m_bc + k);
+    } else {
+        ((CVehicle *)car)->Func_1204C0(v->m_23c4);
+    }
+}
+#pragma inline_depth()
 
 // FUNCTION: 0x001711b0
 // Tracks which spline entry the car is at: if the car's position (+0x18D0) has not moved on from the remembered

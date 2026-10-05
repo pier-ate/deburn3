@@ -58,7 +58,7 @@ struct CRoadSeg
     unsigned  LaneState(CAIPlanner *pl, unsigned short node);    // 0x178520 (this=ECX, pl=EDX, node on the stack; ret 4)
     CRoadSeg *FollowLink(unsigned short *node, int link);        // 0x1750C0 (p106_ai; this=ECX, node and link on the stack; ret 8)
     float     LateralOffset(CVec4 *pos, unsigned short node);       // 0x174AF0 (this=EAX, pos and node on the stack; ret 8; result XMM0)
-    int       LanesAreSideBySide(unsigned short from, int a, unsigned short to);  // 0x178310 (not decompiled; this=ECX, from=EDX; ret 8)
+    int       LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned short to);  // 0x178310 (this=ECX, from=EDX; pl, to on the stack; ret 8)
 };
 extern CRoadSeg g_roadSegs[];           // 0x0060EA2C
 
@@ -114,6 +114,7 @@ struct CAILaneView
     int           m_00;
     CAILaneLinks *m_links;              // +0x04
     float SegLength(unsigned short i);  // 0x1748D0 (this=ECX, i=EAX): horizontal length of link i
+    unsigned SideFlags(CVec4 *pos, unsigned short node, float thr);   // 0x173E40 (this=EAX, three stack args; ret 0xC; aligned frame)
 };
 // 0x178AD0 (ai_016): node=EDI, out=ESI, three stack args (ret 0xC): a value forwarded to 0x178B80,
 // the lane view and the fraction t; the point t of the way along the link, stored in *out.
@@ -140,6 +141,8 @@ bool CAIPathReset(CAIPathState *p, int v);
 // 0x1756E0 (ai_016, p285_ai): seg=EDX, idx and ctx on the stack (ret 8), ECX unused; walks the road to the node nearest ctx.
 struct CKeyCtx;
 CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *seg, unsigned short *idx, CKeyCtx *ctx);
+// 0x174050 (ai_016): node=ECX, seg=EDX, ctx on the stack (ret 4); mask of the lane edges the position ctx is beyond.
+unsigned __fastcall KeyNodeFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx);
 
 
 // 0x173CB0 (ai_016, CB3AILane::FindClosestDriveableAILaneSegment): four stack args (cdecl). Finds the road

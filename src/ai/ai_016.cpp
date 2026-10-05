@@ -461,6 +461,7 @@ int CRoadSeg::LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned s
     }
     return r;
 }
+#endif
 
 // Dot(*a - b, n) over xyz into float `r`, spelled out because inline_depth(0) (below) stops CVec4::Dot /
 // Vec4Sub inlining (and __forceinline does not override it).
@@ -510,7 +511,6 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
     return flags;
 }
 #pragma inline_depth()
-#endif
 
 // FUNCTION: 0x001785c0
 // 4 = no route; otherwise whether the lanes from..to on a slot's track are side by side.
