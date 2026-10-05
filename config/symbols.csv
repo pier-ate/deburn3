@@ -4489,3 +4489,8 @@ address,name,kind,convention,confidence,source,notes
 0x005579A0,g_fePanelColourA,data,CVec4,low,p270_net,panel colour table
 0x005579B0,g_fePanelColourB,data,CVec4,low,p270_net,panel colour table
 0x00572748,g_fePanelUV,data,CVec2[2],low,p270_net,UVs of the panel body quad
+0x000526C0,CHud::Construct,function,custom(this=EDI),medium,p271_hud,attaches 27 static widgets to the HUD and builds the views and palette; called from CB3World::Construct
+0x0004DD00,HudLoadSignTextures,function,cdecl,medium,p271_hud,looks up boostfire*/hud sign textures by name in g_hudTextures
+0x000521F0,UpdateRaceTimeView,function,stdcall,low,p271_hud,time widget refresh: countdown cues + best time text/icon (called from ShowRaceTime 0x520D0 side)
+0x003EAF28,g_hudViewMem,data,,medium,p271_hud,two sprite-view memory block pointers (0x4621D0 0x460950)
+0x00388560,g_signNames,data,,medium,p271_hud,17 sign texture names (.rdata pointer table)

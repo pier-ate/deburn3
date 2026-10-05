@@ -6,6 +6,7 @@
 
 #include "core/conv.h"
 #include <string.h>
+#include <stdio.h>
 
 static float kSlideDistance = 80.0f;    // 0x0054F4E4 (seg 85's TU-local initialiser)
 
@@ -62,6 +63,60 @@ void HudResetSigns()
         g_signA[i] = 0;
     for (int i = 0; i < 17; i++)
         g_signB[i] = 0;
+}
+
+// The sign textures, one global per lookup (.data 0x00460770-0x00460940, also owned by this TU).
+extern CTexture *g_signFlare;                   // 0x00460844 "boostflare"
+extern CTexture *g_signHealth;                  // 0x00460840 "health_bar"
+extern CTexture *g_signCore;                    // 0x004607C4 "boostearnflame"
+extern CTexture *g_signHud;                     // 0x00460934 "hud"
+extern CTexture *g_signBits;                    // 0x00460938 "boostbits"
+extern CTexture *g_signElement;                 // 0x0046093C "hud_element01" (g_hudBarTexture)
+extern CTexture *g_signStars;                   // 0x00460940 "hud_boost_stars"
+extern const char *const g_signNames[17];       // 0x00388560 the 17 sign texture names (.rdata)
+
+// The dictionary lookup CTexDict::Find (0x2DDF0) expanded in place (the game inlines it at most sites).
+static __forceinline CTexture *FindInline(CTexDict *dict, const char *name)
+{
+    for (int i = 0; i < dict->count; i++) {
+        CTexture *t = dict->entries[i].tex;
+        if (_stricmp(t->name, name) == 0)
+            return t;
+    }
+    return 0;
+}
+
+// FUNCTION: 0x0004dd00 ?HudLoadSignTextures@@YA_NXZ (NONMATCHING the sprintf/Find loops and name table match; the game's inline lookups keep &dict->count in a register and spill &dict->entries to a stack slot (esi = index*16) where ours keeps the dictionary pointer in ESI, so buf sits 4 bytes lower and every inline loop differs; tried: buf size 16/20, FindInline as forceinline pointer-param helper)
+// Looks the HUD's sign and boost-effect textures up by name in the HUD texture dictionary (called
+// from 0x6362A, the HUD set-up).
+bool HudLoadSignTextures()
+{
+    char name[20];
+    int *tex = g_signTex;                       // 0x004607C8: 30 core frames, then the tail array
+    for (int i = 0; i < 30; i++) {
+        sprintf(name, "boostfirecore%02d", i + 1);
+        tex[i] = (int)g_hudTextures->Find(name);
+    }
+    int *edge = g_signMem;                      // 0x00460848 ...
+    for (int i = 0; i < 41; i++) {
+        sprintf(name, "boostfireedge%02d", i + 1);
+        edge[i] = (int)g_hudTextures->Find(name);
+    }
+    for (int i = 0; i < 20; i++) {
+        sprintf(name, "boostfireover%02d", i + 1);
+        g_signA[i] = (int)FindInline(g_hudTextures, name);
+    }
+    g_signBits = FindInline(g_hudTextures, "boostbits");
+    g_signCore = FindInline(g_hudTextures, "boostearnflame");
+    for (int i = 0; i < 17; i++)
+        g_signB[i] = (int)g_hudTextures->Find(g_signNames[i]);
+    g_signHud = FindInline(g_hudTextures, "hud");
+    g_signFlare = FindInline(g_hudTextures, "boostflare");
+    g_signHealth = FindInline(g_hudTextures, "health_bar");
+    g_boostTexture = FindInline(g_hudTextures, "Aftertouch");
+    g_signElement = FindInline(g_hudTextures, "hud_element01");
+    g_signStars = FindInline(g_hudTextures, "hud_boost_stars");
+    return true;
 }
 
 // FUNCTION: 0x0004e100  (NONMATCHING: scheduling of the Register/AnchorPos argument set-up (stand-in Register convention))

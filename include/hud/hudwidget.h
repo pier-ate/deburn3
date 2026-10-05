@@ -159,10 +159,21 @@ struct CHud
     void Update(float dt);      // 0x000535E0 (this=EBX, ret 4): updates each view (0x53970)
     void Render();              // 0x000536C0 (this=EBX)
     void Shutdown();            // 0x00053660 (this=EBX; hud_009)
+    void Construct();           // 0x000526C0 (this=EDI): attaches the static widgets, sets up the two views and the palette
     bool Setup();               // 0x00052AB0 (this=EBX): frees the views' widgets, lays the views out, creates the layout widgets
     void PrepareNormalComponents();     // 0x00052D50 (this=EDI)
     void SetViews(int count);   // 0x00053700 (this=EAX, count=ECX): lays out 1 or 2 player views
 };
+// A widget's first 16 bytes as the HUD manager's set-up touches them (CHudWidget: vptr, m_owner, m_root, m_next).
+// The widgets are the HUD's static instances (hud_001..hud_016); placeholder names by address.
+struct SHudWidgetHdr
+{
+    void        *vptr;
+    struct CHud *owner;
+    struct CHudSprite *root;
+    class CHudWidget *next;
+};
+
 extern CHud  g_hud;                     // 0x0054F900
 extern float g_hudSafeBottom;           // 0x0054FA94
 extern float g_hudSafeRight;            // 0x0054FA98

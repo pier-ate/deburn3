@@ -6,6 +6,11 @@
 #include "cg1/twod.h"
 #include "common/align.h"
 
+CTextBank *g_textBank;
+UTF16 g_minusSign;
+CFont *g_hudFont;
+CVec4 g_hudWhite, g_hudBarColour, g_hudColourLo;
+float g_hudGridRight, g_hudGridLeft;
 static void (*volatile g_hudFp)();
 volatile int g_hudSink;
 const void *volatile g_hudEsc[8];
@@ -48,18 +53,6 @@ void __stdcall StepBarWidget(CBarWidget *widget, float dt)
     g_hudEsc[0] = widget;
     g_hudSink = (int)dt;
     g_hudFp();
-}
-
-// 0x585B0: this=ESI, dt on the stack (ret 4); holds an aligned local.
-void CBarWidget::Refresh(float dt)
-{
-    CONV_STACK(dt);
-    CVec4 c;
-    c.x = 1.0f;
-    g_hudEsc[1] = &c;
-    g_hudFp();
-    g_hudSink = (int)m_flags + (int)dt;
-    g_hudSink = m_anchor;
 }
 
 CBarWidget g_barWidget;

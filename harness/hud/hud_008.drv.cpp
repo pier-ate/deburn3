@@ -2,6 +2,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "hud/timewidget.h"
+#include "cg1/twod.h"
 
 static void (*volatile g_fp)();
 static volatile int g_sink;
@@ -43,10 +44,59 @@ void __stdcall ShowRaceTime(CTimeWidget *w, float time)
 void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink = a + b; }
 void CHudWidget::Slot2(bool on, int state, int prevState) { g_sink = state; }
 
+// Stand-ins for globals owned by other TUs (the HUD's static widgets, the views' memory).
+SHudWidgetHdr g_hudWidget3FD4A0;
+SHudWidgetHdr g_hudWidget3FD4F8;
+SHudWidgetHdr g_hudWidget3FD550;
+SHudWidgetHdr g_hudWidget3FDC00;
+SHudWidgetHdr g_hudWidget3FDD48;
+SHudWidgetHdr g_hudWidget3FDD98;
+SHudWidgetHdr g_hudWidget3FDE70;
+SHudWidgetHdr g_hudWidget3FDF10;
+SHudWidgetHdr g_hudWidget3FDF70;
+SHudWidgetHdr g_hudWidget3FDFA8;
+SHudWidgetHdr g_hudWidget3FDFF0;
+SHudWidgetHdr g_hudWidget3FE268;
+SHudWidgetHdr g_hudWidget3FE410;
+SHudWidgetHdr g_hudWidget3FE460;
+SHudWidgetHdr g_hudWidget3FE4B8;
+SHudWidgetHdr g_hudWidget3FE5F0;
+SHudWidgetHdr g_hudWidget3FE648;
+SHudWidgetHdr g_hudWidget3FE6A0;
+SHudWidgetHdr g_hudWidget3FED50;
+SHudWidgetHdr g_hudWidget3FEE98;
+SHudWidgetHdr g_hudWidget3FEEE8;
+SHudWidgetHdr g_hudWidget3FEF88;
+SHudWidgetHdr g_hudWidget3FEFE8;
+SHudWidgetHdr g_hudWidget3FF190;
+SHudWidgetHdr g_hudWidget3FF2C8;
+SHudWidgetHdr g_hudWidget3FF338;
+SHudWidgetHdr g_hudWidget3FF304;
+void *g_hudViewMem[2];
+void *volatile g_hudEsc008[2] = { &g_hudWidget3FD4A0, g_hudViewMem };
+CHud g_hudObj;
+void HudResetSigns() { g_fp(); }                 // 0x4DA90 (src/hud/hudsigns.cpp): no arguments, caller-pop
+
+// 0x1C6660 InitSpriteView: totalSize=ECX, nodeCount=EDX, the rest on the stack (ret 0x10).
+void __fastcall InitSpriteView(int totalSize, int nodeCount, CSpriteView *view, int numPools, int layers, void *mem)
+{
+    CONV_STACK(view);
+    CONV_STACK(numPools);
+    CONV_STACK(layers);
+    CONV_STACK(mem);
+    g_esc008[3] = view;
+    g_sink = totalSize + nodeCount + numPools + layers + (int)mem;
+}
+PIN_FUNC(InitSpriteView);
+
+struct SRaceTimeView;
+void __stdcall UpdateRaceTimeView(SRaceTimeView *w);
 CTimeWidget g_timeWidget;
 
 extern "C" __declspec(dllexport) void HarnessEntry(float t, UTF16 *dst)
 {
     FormatRaceTime(t, dst);             // 0x520E8 from 0x520D0
-    g_timeWidget.Update(t);             // 0x51FE0 is only reached through the vtable
+    g_timeWidget.Update(t);
+    UpdateRaceTimeView((SRaceTimeView *)&g_timeWidget);      // 0x521F0 from 0x520D0
+    g_hudObj.Construct();               // 0x526C0 from 0x1AA0E0             // 0x51FE0 is only reached through the vtable
 }

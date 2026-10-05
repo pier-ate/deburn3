@@ -1,5 +1,6 @@
 // Harness driver for src/hud/hudsigns.cpp (sign textures, CHudWidget base methods).
 #include "hud/hudwidget.h"
+#include "common/pin.h"
 
 static CVec4 *volatile g_aligned4;
 
@@ -22,8 +23,24 @@ bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
-int g_signA[20], g_signTex[25], g_signTail[7], g_signMem[41], g_signB[17];
+int g_signA[20], g_signTex[32], g_signTail[7], g_signMem[41], g_signB[17];
+CTexture *g_signFlare, *g_signHealth, *g_signCore, *g_signHud, *g_signBits, *g_signElement, *g_signStars;
+extern const char *const g_signNames[17];
+const char *const g_signNames[17] = { "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12", "a13", "a14", "a15", "a16" };
+static void (*volatile g_fp4dd)();
+const void *volatile g_esc4dd[2];
+// 0x243215 sprintf (CRT; cdecl, outside LTCG).
+extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...)
+{
+    g_esc4dd[0] = buf;
+    g_esc4dd[1] = fmt;
+    g_fp4dd();
+    buf[0] = 0;
+    return 0;
+}
+PIN_FUNC(sprintf);
 extern void HudResetSigns();
+bool HudLoadSignTextures();
 // 0x4DA90 is called from 0x526C0, an `and esp,-16` frame.
 static __declspec(noinline) void CallResetSigns() { CVec4 al_v; al_v.x = 1.0f; al_v.y = 2.0f; al_v.z = 3.0f; al_v.w = 4.0f; g_aligned4 = &al_v; HudResetSigns(); }
 
@@ -64,6 +81,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     switch (i) {
     case 99: CallResetSigns(); break;   // 0x52A91
+    case 98: HudLoadSignTextures(); break;      // 0x6362A
     case 0: g_testWidgets[0].Init(0, 7, 1); break;
     case 1: g_testWidgets[1].Init(1, 5, 2); break;
     case 2: g_testWidgets[2].Fade(g_t, i == 2); break;

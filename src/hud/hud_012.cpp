@@ -5,6 +5,7 @@
 #include "score/scoremessage.h"
 #include "hud/barwidget.h"
 #include "core/conv.h"
+#include <float.h>
 
 // The TU's own animation constants (the 31 TU-local .CRT$XCU initialisers 0x267660+, after the H1-H5 blocks), as
 // non-const statics so the code loads them like the game. Names are the last digits of the .bss address 0x54fXXX.
@@ -39,6 +40,7 @@ static float kBar_c30 = kBar_c44 + kBar_c0c;
 static float kBar_c04 = kBar_c30 + 0.1f;
 static float kBar_c14 = kBar_c04;
 static float kBar_bb8 = kScreenRight - 30.0f;
+static float kBar_c58 = 36.0f;
 
 // A short string buffer: the inline text and an optional heap pointer that replaces it.
 struct SShortText
@@ -122,4 +124,68 @@ void PlaceBarGauge(CBarGauge *g, CBarWidget *w)
     size.x = 1.0f;
     size.y = 1.0f;
     g->sprite->size = size;
+}
+
+// FUNCTION: 0x000585b0 ?Refresh@CBarWidget@@QAEXM@Z (NONMATCHING structure/calls/constants match but the game frame is 0x2c (CVec4 at esp+0x20, a at esp+0xc, pivot/pos/size reused at 0x18-0x2c) vs ours 0x1c, and m_total is loaded into EDX before the subtract; tried: view per call vs hoisted, shared pivot/pos locals, total local)
+void CBarWidget::Refresh(float dt)
+{
+    m_10c = *(int *)((char *)m_progress + 0x4C) - m_total;
+    m_108 = m_108 + Max((m_10c - m_108) / 20, 1);
+    m_108 = Min(m_108, m_10c);
+    float p = m_pos - dt;
+    m_pos = p;
+    if (p < 0.0f) {
+        if (m_20) {
+            m_owner->players[m_player].view.FreeSprite(m_poolId + 1, (CHudSprite *)m_20);
+            m_owner->players[m_player].view.FreeSprite(m_poolId + 1, (CHudSprite *)m_24);
+            m_20 = 0;
+            m_24 = 0;
+            m_owner->players[m_player].view.FreeSprite(m_poolId + 1, (CHudSprite *)m_28);
+            m_28 = 0;
+        }
+        return;
+    }
+    float a;
+    if (kBar_c0c > p)
+        a = 1.0f - (kBar_c0c - p) * 10.0f;
+    else if (kBar_c30 > p)
+        a = 1.0f;
+    else
+        a = (kBar_c04 - p) * 10.0f;
+    if (!m_20) {
+        CHudView *view = &m_owner->players[m_player].view;
+        m_20 = (int)view->AllocSprite(m_poolId + 1, m_root);
+        m_24 = (int)view->AllocSprite(m_poolId + 1, m_root);
+        CVec2 pivot(1.0f, 0.5f);
+        CVec2 pos(7.0f, kBar_c38 - 22.0f);
+        ((CHudSprite *)m_20)->SetText(&pos, &g_hudWhite, &g_hudWhite, 27.0f, 1.0f, 9, FLT_MAX, &pivot,
+                                      g_textBank->strings[0x7DB]);
+        CHudSprite *bar = view->AllocSprite(m_poolId + 1, m_root);
+        float inv = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+        CVec2 size(190.0f, 27.0f);
+        m_28 = (int)bar;
+        bar->v = inv * 19.0f * 0.14210526f;
+        bar->u = inv * 38.0f * 0.14210526f;
+        CVec2 half(95.0f, 13.5f);
+        CVec2 org(0.0f, kBar_c58 - 22.0f);
+        bar->pos = org - half;
+        bar->size = size;
+        bar->colour = g_hudBarColour;
+        bar->draw = HudDrawBar;
+    }
+    CVec4 c = g_hudWhite;
+    c.w = a;
+    ((CHudSprite *)m_20)->colour = c;
+    wchar_t *text = (wchar_t *)m_padE8;
+    wchar_t *end = FormatInt(text, m_108);
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 pos(14.0f, kBar_c38 - 22.0f);
+    ((CHudSprite *)m_24)->SetText(&pos, &g_hudBarColour, &g_hudColourLo, 30.0f, 1.0f, 0x41, FLT_MAX,
+                                  &pivot, text);
+    CVec4 c2;
+    c2.x = 1.0f;
+    c2.y = 1.0f;
+    c2.z = 1.0f;
+    c2.w = a;
+    ((CHudSprite *)m_24)->colour = c2;
 }
