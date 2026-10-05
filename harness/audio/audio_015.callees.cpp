@@ -142,8 +142,6 @@ volatile int g_cs8, g_cs9, g_cs10, g_cs11, g_cs12, g_cs13;
 
 // 0x1520D0 (CTrackAudio::UpdateCarAlarms): this=ESI.
 void CTrackAudio::UpdateCarAlarms() { g_cs11 = m_numAlarms; g_fp(); g_cs11 = m_alarmTick; g_fp(); g_cs11 = m_randA + m_numAlarms; }
-// this on the stack, ret 4.
-void CTrackAudio::Func_150670() { CONV_STACK_THIS(); g_cs12 = m_randA; g_fp(); g_cs12 = m_randB; }
 // this and the flag on the stack, ret 8.
 void CTrackAudio::Func_150E80(bool active) { CONV_STACK_THIS(); CONV_STACK(active); g_cs13 = active; g_fp(); g_cs13 = m_randA; }
 // 0x152290: this=ECX, up=AL.

@@ -1664,3 +1664,169 @@ void CTrackAudio::Func_151990()
     if (!flagged)
         ReleaseVoice(At<CSfxVoice *>(0x868));
 }
+
+// FUNCTION: 0x0014c4e0
+// Picks the vehicle-audio set index (+0x8C1, this=EBX) from the race's track/mode id: each set has
+// a "_v1" and a "_v2" name (us_, eu_ and AS_ regions).
+void CTrackAudio::Func_14C4E0()
+{
+    CgsID id = *(CgsID *)&g_raceState.f0c;
+    if (id == CgsIDFromString("us_c1_v1") || id == CgsIDFromString("us_c1_v2")) {
+        At<unsigned char>(0x8C1) = 0;
+        return;
+    }
+    if (id == CgsIDFromString("us_c2_v1") || id == CgsIDFromString("us_c2_v2")) {
+        At<unsigned char>(0x8C1) = 1;
+        return;
+    }
+    if (id == CgsIDFromString("us_c3_v1") || id == CgsIDFromString("us_c3_v2")) {
+        At<unsigned char>(0x8C1) = 2;
+        return;
+    }
+    if (id == CgsIDFromString("us_m1_v1") || id == CgsIDFromString("us_m1_v2")) {
+        At<unsigned char>(0x8C1) = 10;
+        return;
+    }
+    if (id == CgsIDFromString("us_m2_v1") || id == CgsIDFromString("us_m2_v2")) {
+        At<unsigned char>(0x8C1) = 11;
+        return;
+    }
+    if (id == CgsIDFromString("us_p1_v1") || id == CgsIDFromString("us_p1_v2")) {
+        At<unsigned char>(0x8C1) = 12;
+        return;
+    }
+    if (id == CgsIDFromString("eu_c1_v1") || id == CgsIDFromString("eu_c1_v2")) {
+        At<unsigned char>(0x8C1) = 3;
+        return;
+    }
+    if (id == CgsIDFromString("eu_c2_v1") || id == CgsIDFromString("eu_c2_v2")) {
+        At<unsigned char>(0x8C1) = 4;
+        return;
+    }
+    if (id == CgsIDFromString("eu_c3_v1") || id == CgsIDFromString("eu_c3_v2")) {
+        At<unsigned char>(0x8C1) = 5;
+        return;
+    }
+    if (id == CgsIDFromString("eu_c4_v1") || id == CgsIDFromString("eu_c4_v2")) {
+        At<unsigned char>(0x8C1) = 6;
+        return;
+    }
+    if (id == CgsIDFromString("eu_m1_v1") || id == CgsIDFromString("eu_m1_v2")) {
+        At<unsigned char>(0x8C1) = 13;
+        return;
+    }
+    if (id == CgsIDFromString("eu_m2_v1") || id == CgsIDFromString("eu_m2_v2")) {
+        At<unsigned char>(0x8C1) = 14;
+        return;
+    }
+    if (id == CgsIDFromString("eu_p1_v1") || id == CgsIDFromString("eu_p1_v2")) {
+        At<unsigned char>(0x8C1) = 15;
+        return;
+    }
+    if (id == CgsIDFromString("AS_c1_v1") || id == CgsIDFromString("AS_c1_v2")) {
+        At<unsigned char>(0x8C1) = 7;
+        return;
+    }
+    if (id == CgsIDFromString("AS_c2_v1") || id == CgsIDFromString("AS_c2_v2")) {
+        At<unsigned char>(0x8C1) = 8;
+        return;
+    }
+    if (id == CgsIDFromString("AS_c3_v1") || id == CgsIDFromString("AS_c3_v2")) {
+        At<unsigned char>(0x8C1) = 9;
+        return;
+    }
+    if (id == CgsIDFromString("AS_m1_v1") || id == CgsIDFromString("AS_m1_v2")) {
+        At<unsigned char>(0x8C1) = 16;
+        return;
+    }
+}
+
+// FUNCTION: 0x00150670 (NONMATCHING the game builds the CSoundParams twice (Play path and SetParams path, ctor stores duplicated per path) in one shared 0x50 frame and strength-reduces the racer loop on racer+0x2440 (ebx-0xb46 flag, ebx-0x2400 pos); ours with two locals takes a 0x9c frame, with one local hoists the ctor above the branches (shorter) and bases on racer+0x40; tried: 2 locals, 1 local at loop top / before voice test, car pointer before flag test, Play/SetParams stand-ins non-escaping)
+// Rumble/scrape loop of the local racers' cars (this on the stack, ret 4): while a flagged racer's
+// car record shows no active emitter the loop voice (+0x864) is started, ramped up to its ceiling
+// (+0x7D8) and then follows the car; otherwise it ramps down and is stopped. Stops it when no local
+// racer is flagged.
+void CTrackAudio::Func_150670()
+{
+    CONV_STACK_THIS();
+    if (At<unsigned char>(0x8DF))
+        return;
+    int flagged = 0;
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
+        char *car = (char *)racer->m_info;
+        if (!racer->m_18FA)
+            continue;
+        flagged++;
+        bool quiet = true;
+        if (*(unsigned char *)(car + 0x212))
+            quiet = false;
+        if (*(unsigned char *)(car + 0x8D3))
+            quiet = false;
+        if (*(unsigned char *)(car + 0x993))
+            quiet = false;
+        if (*(unsigned char *)(car + 0xA53))
+            quiet = false;
+        if (*(unsigned char *)(car + 0xB13))
+            quiet = false;
+        CSoundParams params;
+        if (!At<CVoice *>(0x864)) {
+            if (quiet) {
+                At<float>(0x7CC) = 0.0f;
+                params.m_x = racer->m_pos.x;
+                params.m_y = racer->m_pos.y;
+                params.m_z = racer->m_pos.z;
+                params.m_sound = At<CSound *>(0x854);
+                params.m_volume = 0.0f;
+                params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
+                params.m_priority = 3;
+                params.m_looped = true;
+                CVoice *voice = g_soundMgr.m_player.Play(&params);
+                At<CVoice *>(0x864) = voice;
+                if (!voice)
+                    return;
+                At<bool>(0x8D9) = false;
+                At<int>(0x7D4) = voice->m_id;
+                At<signed char>(0x8D1) = (signed char)i;
+            }
+        } else if (At<signed char>(0x8D1) == i) {
+            if (quiet) {
+                float level;
+                if (!At<bool>(0x8D9))
+                    level = At<float>(0x7DC) + At<float>(0x7CC);
+                else
+                    level = At<float>(0x7E0) * At<float>(0x7CC);
+                At<float>(0x7CC) = level;
+                if (level > At<float>(0x7D8)) {
+                    At<bool>(0x8D9) = true;
+                    At<float>(0x7CC) = At<float>(0x7D8);
+                }
+            } else {
+                float level = At<float>(0x7CC) - At<float>(0x7E4);
+                At<float>(0x7CC) = level;
+                At<bool>(0x8D9) = false;
+                if (0.0f > level) {
+                    StopVoice864();
+                    continue;
+                }
+            }
+            params.m_x = racer->m_pos.x;
+            params.m_y = racer->m_pos.y;
+            params.m_z = racer->m_pos.z;
+            params.m_volume = At<float>(0x7CC);
+            At<CVoice *>(0x864)->SetParams(&params);
+        }
+    }
+    if (!flagged) {
+        // StopVoice864, expanded here in the game (the loop's stop calls it out of line).
+        CSfxVoice *voice = (CSfxVoice *)At<CVoice *>(0x864);
+        if (voice) {
+            RwSoundStop(voice->sound, 0);
+            RwSoundSetCallback(voice->sound, 0);
+            voice->active = false;
+            voice->level = 0.0f;
+            voice->flags &= 1;
+            At<CVoice *>(0x864) = 0;
+        }
+    }
+}

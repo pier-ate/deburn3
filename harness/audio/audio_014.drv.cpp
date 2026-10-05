@@ -51,6 +51,15 @@ void *volatile harness_escape_esm[] = {&g_esmCfgPath, &g_esmGroup, &g_esmId1, &g
 float g_slotStepScale = 2.0f, g_slotStepGain = 250.0f, g_slotStepLoFrac = 0.3f, g_slotStepHiFrac = 0.8f,
       g_slotStepBlend = 0.5f, g_slotStepPeriodMin = 10.0f, g_slotStepPeriodMax = 40.0f;
 void *volatile harness_escape_step[] = {&g_slotStepScale, &g_slotStepGain, &g_slotStepLoFrac, &g_slotStepHiFrac, &g_slotStepBlend, &g_slotStepPeriodMin, &g_slotStepPeriodMax};
+float g_ambMaxPitchGain, g_ambMinPitchGain, g_ambPitchGainStep, g_ambSqueakBaseVolume, g_ambSqueakVolumeRange,
+      g_ambRailsVolume, g_ambMaxDistance, g_ambMinDistance, g_ambSqueakBasePitch, g_ambSqueakPitchRange;
+int g_ambSqueakLength, g_ambSqueakGap, g_ambSqueakLengthVar, g_ambSqueakGapVar;
+const char *g_ambGroup = "Sound/L Train/", *g_ambCfgPath = "../export/ValueDB/Sound/LTrain.cfg";
+bool g_ambTuningRegistered;
+void *volatile harness_escape_amb[] = {&g_ambMaxPitchGain, &g_ambMinPitchGain, &g_ambPitchGainStep, &g_ambSqueakBaseVolume,
+    &g_ambSqueakVolumeRange, &g_ambRailsVolume, &g_ambMaxDistance, &g_ambMinDistance, &g_ambSqueakBasePitch,
+    &g_ambSqueakPitchRange, &g_ambSqueakLength, &g_ambSqueakGap, &g_ambSqueakLengthVar, &g_ambSqueakGapVar,
+    &g_ambGroup, &g_ambCfgPath, &g_ambTuningRegistered};
 static char g_slotObjStorage[0xD0];
 static CVehicleSoundSlot *volatile g_slotObj;
 
@@ -67,6 +76,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     if (audio->IsAnyAudible())          // 0x13F7B6
         r++;
     banks->Init();                      // 0x13E990 (this=EAX)
+    slot->InitTuning();                 // 0x143502: mov eax,ebp (the 16-slot loop)
     if (loop->Init())                   // 0x145F27 (this=EAX)
         r++;
     loop->m_00 = g_abPick();            // 0x14266E: this in EDI across the call

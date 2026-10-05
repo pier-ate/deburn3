@@ -34,14 +34,6 @@ void CVoice::Stop() { g_coreFp(); g_coreSink = m_id; g_coreFp(); g_coreSink = m_
 // CVehicleAudio::UpdateCommon (0x1372F0) is defined in src/audio/vehicleaudio.cpp; its callees are not.
 typedef void (CVehicleAudio::*PFN_VA_Update)(CRacer *);
 PIN_METHOD(CVehicleAudio, UpdateCommon, PFN_VA_Update);      // kept at the declared convention (address-taken in the game)
-// 0x137600: racer=EAX, va on the stack, ret 4.
-void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va)
-{
-    CONV_STACK(va);
-    g_coreSink = *(int *)racer;
-    g_coreFp();
-    g_coreSink = va->m_prevGear;
-}
 // 0x136610: racer=EAX, this on the stack, ret 4.
 void CVehicleAudio::UpdateEngine(CRacer *racer)
 {
@@ -89,11 +81,12 @@ void *volatile harness_escape_vaobj = &g_va;
 
 bool g_surroundTuned;
 bool g_boostVolumesRegistered;
+float g_engineDuckTime;
 float g_boostVolume, g_boostReadyVolume, g_boostInVolume, g_boostOutVolume, g_boostChainVolume, g_aiBoostInVolume, g_aiBoostLoopVolume;
 const char *g_boostCfgPath = "cfg";
 const char *g_boostGroupA = "ga";
 const char *g_boostGroupB = "gb";
-void *volatile harness_escape_boost[] = {&g_boostVolumesRegistered, &g_boostVolume, &g_boostReadyVolume, &g_boostInVolume, &g_boostOutVolume, &g_boostChainVolume, &g_aiBoostInVolume, &g_aiBoostLoopVolume};
+void *volatile harness_escape_boost[] = {&g_engineDuckTime, &g_boostVolumesRegistered, &g_boostVolume, &g_boostReadyVolume, &g_boostInVolume, &g_boostOutVolume, &g_boostChainVolume, &g_aiBoostInVolume, &g_aiBoostLoopVolume};
 // 0x13B480: this=EAX (callee-saved registers preserved).
 void CEngineLayers::Clear() { g_coreSink = (int)this; g_coreFp(); }
 // g_vehicleTuned479EC0: defined in src/audio/vehicleaudio.cpp (tools/datadefs.py)

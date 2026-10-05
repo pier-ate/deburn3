@@ -61,7 +61,9 @@ const CSoundParams *volatile g_coreEscape;
 static CVoice *PlayImpl(const CSoundParams *params, const CSoundPlayer *player)
 {
     g_coreFp();
+#ifndef SOUNDCORE_PLAY_NOESCAPE
     g_coreEscape = params;
+#endif
     g_coreSink = params->m_voice + player->m_pad[1];
     g_coreFp();
     g_coreSink = player->m_pad[4] + player->m_pad[5];
@@ -78,7 +80,9 @@ CVoice *CSoundPlayer::Play(const CSoundParams *params)
 CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
 {
     CONV_STACK(params);
+#ifndef SOUNDCORE_PLAY_NOESCAPE
     g_coreEscape = params;
+#endif
     g_coreSink = m_pad[0];
     g_coreFp();
     return (CVoice *)params->m_sound;
@@ -103,7 +107,9 @@ void CVoice::SetParams(const CSoundParams *params)
 {
     g_coreSink = m_id;
     g_coreFp();
+#ifndef SOUNDCORE_SET_NOESCAPE
     g_coreEscapeSet = params;
+#endif
     g_coreSink = m_id + params->m_voice;
     g_coreFp();
     g_coreSink = m_id + params->m_priority + flags37;

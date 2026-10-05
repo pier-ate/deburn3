@@ -1666,3 +1666,58 @@ void CWaveBank::Init()
     g_valueDB->m_registry.RegisterFloat("Offroad Lerp time", g_esmGroup, &g_slotStepBlend, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
     g_esmRegistered = true;
 }
+
+// Ambient (train/rails) squeak tuning registered by CAmbientSlot::InitTuning (.data at 0x003EC294..0x003EC2D0).
+extern float g_ambMaxPitchGain, g_ambMinPitchGain, g_ambPitchGainStep;      // 0x003EC294 / 298 / 29C
+extern int   g_ambSqueakLength, g_ambSqueakGap;                              // 0x003EC2A0 / 2A4
+extern float g_ambSqueakBaseVolume, g_ambSqueakVolumeRange, g_ambRailsVolume;    // 0x003EC2A8 / 2AC / 2B0
+extern float g_ambMaxDistance, g_ambMinDistance;                             // 0x003EC2B4 / 2B8
+extern int   g_ambSqueakLengthVar, g_ambSqueakGapVar;                        // 0x003EC2BC / 2C0
+extern float g_ambSqueakBasePitch, g_ambSqueakPitchRange;                    // 0x003EC2C4 / 2C8
+extern const char *g_ambGroup;          // 0x003EC2CC "Sound/L Train/"
+extern const char *g_ambCfgPath;        // 0x003EC2D0 "../export/ValueDB/Sound/LTrain.cfg"
+extern bool g_ambTuningRegistered;      // 0x004A1DCC
+
+// An int variable registered by hand (0x1AEDB0 plus the entry set-up), as in vehicleaudio.cpp.
+static __forceinline void RegisterIntValue14(int *var, const char *name, const char *group, const char *cfg)
+{
+    CValueRegistry *r = &g_valueDB->m_registry;
+    CValueEntry *e = r->Register(name, group, cfg, 0);
+    e->type = VALUE_INT;
+    e->var = var;
+    e->count = 0;
+    *(int *)&e->min = 0;
+    *(int *)&e->max = 0;
+    r->Apply(e);
+    if (r->IsFileEnabled(cfg) == true) {
+        r->Notify(e);
+    } else {
+        e->type = VALUE_FREE;
+        r->m_count--;
+    }
+}
+
+// FUNCTION: 0x00146a70
+// Registers the train/rails squeak tuning values with the ValueDB the first time a slot is set up
+// (this=EAX; the slot's byte at +0x124 is cleared first).
+void CAmbientSlot::InitTuning()
+{
+    *((char *)this + 0x124) = 0;
+    if (g_ambTuningRegistered)
+        return;
+    g_valueDB->m_registry.RegisterFloat("Max distance", g_ambGroup, &g_ambMaxDistance, g_ambCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min distance", g_ambGroup, &g_ambMinDistance, g_ambCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max pitch gain", g_ambGroup, &g_ambMaxPitchGain, g_ambCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min pitch gain", g_ambGroup, &g_ambMinPitchGain, g_ambCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Pitch gain step", g_ambGroup, &g_ambPitchGainStep, g_ambCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Squeak base pitch", g_ambGroup, &g_ambSqueakBasePitch, g_ambCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Squeak pitch range", g_ambGroup, &g_ambSqueakPitchRange, g_ambCfgPath, 0.0f, 0.0f, 0, 0);
+    RegisterIntValue14(&g_ambSqueakLength, "Length of squeak (frames)", g_ambGroup, g_ambCfgPath);
+    RegisterIntValue14(&g_ambSqueakGap, "Frames between squeaks", g_ambGroup, g_ambCfgPath);
+    RegisterIntValue14(&g_ambSqueakLengthVar, "Squeak duration variation (frames)", g_ambGroup, g_ambCfgPath);
+    RegisterIntValue14(&g_ambSqueakGapVar, "Time between squeaks variation (frames)", g_ambGroup, g_ambCfgPath);
+    g_valueDB->m_registry.RegisterFloat("Rails volume", g_ambGroup, &g_ambRailsVolume, g_ambCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Squeak base volume", g_ambGroup, &g_ambSqueakBaseVolume, g_ambCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Squeak volume range", g_ambGroup, &g_ambSqueakVolumeRange, g_ambCfgPath, 0.0f, 0.0f, 0, 0);
+    g_ambTuningRegistered = true;
+}

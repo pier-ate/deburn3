@@ -391,6 +391,92 @@ void __stdcall VehicleAudioFunc137460(CVehicleAudio *va, CRacer *racer)
     VehicleAudioFunc137600(racer, va);
 }
 
+// Engine-sound ducking: the vehicle sounds stay quiet until this world time (0x0040E12C).
+extern float g_engineDuckTime;
+
+// FUNCTION: 0x00137600
+// The tail of 0x137460 (racer=EAX, va on the stack, ret 4): turns the racer's boost fill into the
+// volumes of the "BoostSml" / sound AC / "BoostBig" one-shot layers and plays each twice
+// (kind 0), or plays the AI boost-in sound once (kind 2).
+void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va)
+{
+    const CRacerStart *r = (const CRacerStart *)racer;
+    CSoundParams params;
+    params.m_x = r->m_pos.x;
+    params.m_y = r->m_pos.y;
+    params.m_z = r->m_pos.z;
+    float level;
+    if (g_worldTime > va->m_timer)
+        level = r->m_boost / g_boostBarSizes[3];
+    else
+        level = 0.6f;
+    params.m_looped = false;
+    params.m_sound = va->m_soundAC;
+    if (r->m_kind == 0) {
+        if (level > va->m_gain)
+            level = va->m_gain;
+        g_engineDuckTime = g_worldTime + 0.1f;
+        params.m_priority = 1;
+        float sml, mid, big;
+        if (level < 0.25f) {
+            float t = level * 3.3333333333333335;
+            sml = t * 0.18f + 0.24f;
+            mid = 0.0f;
+            big = 0.0f;
+        } else if (level < 0.5f) {
+            float t = (level - 0.25f) * 4.0;
+            sml = t * 0.28f + 0.42f;
+            mid = t * 0.5f;
+            big = 0.0f;
+        } else if (level < 0.75f) {
+            float t = (level - 0.5f) * 4.0;
+            sml = 0.7f - t * 0.7f;
+            mid = 0.5f;
+            big = 0.0f;
+        } else {
+            float t = (level - 0.75f) * 4.0;
+            sml = 0.0f;
+            mid = t * -0.25f;
+            mid += 0.5f;
+            big = t * 0.6f;
+        }
+        if (sml != 0.0f) {
+            CgsID id = CgsIDFromString("BoostSml");
+            params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
+            if (params.m_sound) {
+                params.m_volume = sml;
+                g_soundMgr.m_player.PlayLooped(&params);
+                g_soundMgr.m_player.PlayLooped(&params);
+            }
+        }
+        if (mid != 0.0f) {
+            params.m_sound = va->m_soundAC;
+            if (params.m_sound) {
+                params.m_volume = mid;
+                g_soundMgr.m_player.PlayLooped(&params);
+                g_soundMgr.m_player.PlayLooped(&params);
+            }
+        }
+        if (big != 0.0f) {
+            CgsID id = CgsIDFromString("BoostBig");
+            params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
+            if (params.m_sound) {
+                params.m_volume = big;
+                g_soundMgr.m_player.PlayLooped(&params);
+                g_soundMgr.m_player.PlayLooped(&params);
+            }
+        }
+        va->m_gain = 0.0f;
+    } else if (r->m_kind == 2) {
+        if (va->m_c4) {
+            params.m_priority = 1;
+            params.m_volume = g_aiBoostInVolume;
+            g_soundMgr.m_player.Play(&params);
+            va->m_c4 = false;
+        }
+    }
+}
+
 // FUNCTION: 0x00137950
 // Releases the timed voice pair and restarts the single drift-like voice at the racer's boost level
 // (this=ECX is the racer, va on the stack, ret 4).

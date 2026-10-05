@@ -4608,3 +4608,23 @@ address,name,kind,convention,confidence,source,notes
 0x00117F90,CVehicle::Func_117F90,function,thiscall,medium,p301_vehi,player car input update; virtual slot 9 of C_vt_003B1160; tail-calls 0x11ECF0
 0x0010CD10,Func_10CD10,function,stdcall,medium,p301_vehi,crash-prop trigger per racer slot car; index=EAX table/unused/dt on stack ret 0xC; caller 0x10D1C0
 0x0012B390,Func_12B390,function,stdcall,low,p301_vehi,stdcall one arg (racer+0x390); called by 0x10CD10
+0x00146A70,CAmbientSlot::InitTuning,function,thiscall(this=EAX),medium,p302_audi,registers Sound/L Train squeak tuning values once
+0x0014C4E0,CTrackAudio::Func_14C4E0,function,thiscall(this=EBX),medium,p302_audi,sets vehicle set index +0x8C1 from race id (us_/eu_/AS_ names)
+0x00150670,CTrackAudio::Func_150670,function,thiscall(this stack; ret 4),medium,p302_audi,rumble/scrape loop voice of local racers
+0x003EC294,g_ambMaxPitchGain,data,float,medium,p302_audi,ValueDB "Max pitch gain"
+0x003EC298,g_ambMinPitchGain,data,float,medium,p302_audi,ValueDB "Min pitch gain"
+0x003EC29C,g_ambPitchGainStep,data,float,medium,p302_audi,ValueDB "Pitch gain step"
+0x003EC2A0,g_ambSqueakLength,data,int,medium,p302_audi,ValueDB "Length of squeak (frames)"
+0x003EC2A4,g_ambSqueakGap,data,int,medium,p302_audi,ValueDB "Frames between squeaks"
+0x003EC2A8,g_ambSqueakBaseVolume,data,float,medium,p302_audi,ValueDB "Squeak base volume"
+0x003EC2AC,g_ambSqueakVolumeRange,data,float,medium,p302_audi,ValueDB "Squeak volume range"
+0x003EC2B0,g_ambRailsVolume,data,float,medium,p302_audi,ValueDB "Rails volume"
+0x003EC2B4,g_ambMaxDistance,data,float,medium,p302_audi,ValueDB "Max distance"
+0x003EC2B8,g_ambMinDistance,data,float,medium,p302_audi,ValueDB "Min distance"
+0x003EC2BC,g_ambSqueakLengthVar,data,int,medium,p302_audi,ValueDB "Squeak duration variation (frames)"
+0x003EC2C0,g_ambSqueakGapVar,data,int,medium,p302_audi,ValueDB "Time between squeaks variation (frames)"
+0x003EC2C4,g_ambSqueakBasePitch,data,float,medium,p302_audi,ValueDB "Squeak base pitch"
+0x003EC2C8,g_ambSqueakPitchRange,data,float,medium,p302_audi,ValueDB "Squeak pitch range"
+0x003EC2CC,g_ambGroup,data,const char *,medium,p302_audi,"Sound/L Train/"
+0x003EC2D0,g_ambCfgPath,data,const char *,medium,p302_audi,"../export/ValueDB/Sound/LTrain.cfg"
+0x004A1DCC,g_ambTuningRegistered,data,bool,medium,p302_audi,set after InitTuning registered the values

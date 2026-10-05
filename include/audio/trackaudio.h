@@ -80,6 +80,7 @@ struct CTrackAudio
     void Update();                                              // 0x0014C880 (this=EBX): per-frame update
     void Func_151990();                                         // this=ESI
     void Func_150670();                                         // this on the stack, ret 4
+    void Func_14C4E0();                                         // this=EBX: sets the set index at +0x8C1 from the race id
     void Func_151B70();                                         // this=ESI
     void Func_151D30();                                         // this=ESI
     void Func_150B90();                                         // this on the stack, ret 4

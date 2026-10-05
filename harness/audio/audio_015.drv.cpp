@@ -62,6 +62,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     g_trackAudio.Func_14E960(g_cue);                        // 0x183e98: mov ecx,esi; mov eax,0x40F270
     FadeCaller(car, t, type != 0);
     ((CTrackCar *)car)->Func_14D0F0(&g_trackAudio, t);      // 0x185cc8: push t; push 0x40F270; mov esi,car
+    ta->Func_14C4E0();                                      // 0x14bf29: mov ebx,ebp
     ta->Func_151B70();                                      // 0x14cc5e (this=ESI)
     ta->Func_151D30();                                      // 0x14cc63 (this=ESI)
     ((CAudioGame1150 *)ta)->Release();                      // 0x13F246: lea eax,[esi+0x1150]
