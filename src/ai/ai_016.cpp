@@ -14,6 +14,10 @@
 #include "world/worldenv.h"
 #include "camera/cameratuning.h"
 #include "vehicle/netsnapshot.h"
+#include "game/raceobj.h"
+#include "core/vec2.h"
+#include "ai/aispline.h"
+#include <math.h>
 
 // FUNCTION: 0x00172780
 // qsort comparator: entries with the flag clear sort after those with it set, then by m_4, m_0.
@@ -142,6 +146,57 @@ static __forceinline CVec4 KeyMid(const CVec4 &a, const CVec4 &b, float s)
     CVec4 r;
     r.v = _mm_mul_ps(sum, _mm_load1_ps(&s));
     return r;
+}
+
+// 2D cross product on the road plane (x, z of the CVec4 points).
+static __forceinline float KeyCross(const CVec2 &a, const CVec2 &b)
+{
+    return a.y * b.x - b.y * a.x;
+}
+
+// FUNCTION: 0x00173790 ?Score@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z (NONMATCHING prologue (EBP frame, entry-aligned via a provider caller) and the quad math right: same ops and branches, but the game keeps the corner points in xmm0-7 with B/D spilled, builds each CVec2 difference in a stack temp copied through EDX/EAX, and does the cross products in SSE (movss/mulss from copy slots) where ours uses x87 fld/fmul/fsubp in the shared tail and different homes (game: arm 1 falls into the tail, arm 2 jumps back to it); tried: CVec2 ctor vs member-wise corner init, one shared tail vs a return in each arm, KeyCross(const CVec2&) vs by-value unaligned struct (worse), else-if chain; permuter candidate)
+// Where `ctx` lies across the quad of the key's two segments (corners A, B of the first segment, C, D of
+// the second), as a 0..1 parameter along A->B: the inverse bilinear solve for the quad A + s*u + t*v +
+// s*t*g (u = B-A, v = C-A, g = A-B-C+D). Segments with a repeated end point are triangles and give the
+// ratio of the cross products against the long edge instead.
+float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
+{
+    const CKeySegPoints *e = (const CKeySegPoints *)((CKeyHandleView *)this)->m_index->m_idx + idx;
+    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    unsigned short ia = e[0].m_a, ib = e[0].m_b, ic = e[1].m_a, id = e[1].m_b;
+    CVec2 A, B, C, D, pos;
+    A.x = pts[ia].x; A.y = pts[ia].z;
+    B.x = pts[ib].x; B.y = pts[ib].z;
+    C.x = pts[ic].x; C.y = pts[ic].z;
+    D.x = pts[id].x; D.y = pts[id].z;
+    pos.x = ((const CVec4 *)ctx)->x; pos.y = ((const CVec4 *)ctx)->z;
+    CVec2 p, w, v;
+    if (ic == id) {
+        p = pos - A;
+        w = B - A;
+        v = C - A;
+        return KeyCross(p, w) / KeyCross(v, w);
+    }
+    if (ia == ib) {
+        p = pos - C;
+        w = D - C;
+        v = A - C;
+        return KeyCross(p, w) / KeyCross(v, w);
+    }
+    {
+        CVec2 u = B - A;
+        v = C - A;
+        CVec2 g = A - B - C + D;
+        p = pos - A;
+        float a = KeyCross(g, v);
+        float b = KeyCross(p, g) + KeyCross(u, v);
+        float c = KeyCross(p, u);
+        float disc = b * b - c * a * 4.0f;
+        float root = sqrtf(disc);
+        if (Abs(a) < 0.01f)
+            return 0.0f - c / b;
+        return (root - b) / (a * 2.0f);
+    }
 }
 
 // FUNCTION: 0x00173ae0 ?ScoreAlt@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z (NONMATCHING same ops, constants and tail (one fabs, clamp via ClampF); the game loads both mid-point sums before broadcasting the 0.5 (store/broadcast after the adds, sum in XMM0/XMM1), ours schedules the 0.5 store+broadcast first and keeps the sums in XMM3; the 0.5 is hoisted into XMM2 like the game only with a float param helper; tried: inline literal, named float local, helper with float param (sum*s and raw mul), Abs() on top of IsNearZero (double fabs); permuter candidate)
@@ -1336,6 +1391,90 @@ struct CSnapSessionSlots
     virtual void Slot4(); virtual void Slot5(); virtual int Slot6();
 };
 
+// The 0x98-byte per-car record at g_pickupState[3] (+0x10/+0x50: two 16-entry blend weight tables).
+struct CAIProfileRec
+{
+    char          pad00[0x10];
+    float         m_wA[16];             // +0x10
+    float         m_wB[16];             // +0x50
+    unsigned char m_90, m_91, m_92, m_93, m_94;
+    signed char   m_95;
+    unsigned char m_96, m_97;
+};
+// The road speed entries from g_pickupState[0]+0x24 (16 bytes each).
+struct CAIProfileEntry { float m_speed, m_a, m_b, m_c; };
+// g_pickupState[0] header: +0x10 entry count, entries from +0x24.
+struct CAIProfileRoad { char pad00[0x10]; unsigned m_count; char pad14[0x24 - 0x14]; CAIProfileEntry m_entries[1]; };
+
+// FUNCTION: 0x00172870 ?GenerateProfile@CB3AIDriver@@QAEXXZ (NONMATCHING same ops/arms; racer lands in EAX / 0x2450 value in ECX (game: racer ECX, value EAX) and g_pickupState[0] in ECX, the 9e0 copy is scheduled earlier than the game's, and in the blend arm the game keeps the table index/pointer in ESI/ECX stepping by 0x10/0x20 with the second weight loaded before the first store, ours indexes via ECX+ESI differently and enters the loop with a jmp; tried: racer local vs m_racer at each use, T7/T8 macros vs float* locals (locals hoist lea of 7c0), wA local before the stores; permuter candidate)
+// Builds the driver's speed profile: the 8 x entry-count tables at +0x7C0 / +0x8C0 (index j * 8 + i) and
+// the handicap values at +0x9E0..+0x9F8 (this=EAX). Free-for-all uses fixed values, a car with a
+// record blends its two weight tables over the road entries, otherwise the road speed is scaled by the
+// top / minimum speed.
+void CB3AIDriver::GenerateProfile()
+{
+#define T7(j, i) (((float *)m_7c0)[(j) * 8 + (i)])
+#define T8(j, i) (((float *)m_8c0)[(j) * 8 + (i)])
+#define ROAD ((CAIProfileRoad *)g_pickupState[0])
+    if (*(int *)((char *)m_racer + 0x2450) == 1) {
+        m_9e8 = 1.0f;
+        m_9ec = 1.0f;
+        m_9f0 = 1.0f;
+        m_9f4 = 1.0f;
+        m_9e0 = 1.0f;
+        m_a12 = false;
+        m_9f8 = 2;
+        for (int i = 0; i < 8; i++)
+            for (unsigned j = 0; j < ROAD->m_count; j++) {
+                T7(j, i) = 0.0f;
+                T8(j, i) = 100000.0f;
+            }
+        return;
+    }
+    if (g_pickupState[0]) {
+        int slot = *(signed char *)((char *)m_racer + 0x19BC);
+        if (g_pickupState[3] == 0 || slot >= g_pickupState[7]) {
+            g_race.IsShowingReplay();
+            m_9f0 = 0.1f;
+            m_9e8 = 0.0f;
+            m_9ec = 0.0f;
+            m_9f4 = 1.0f;
+            m_9e0 = 0.0f;
+            m_9f8 = 1;
+            m_a12 = false;
+            for (int i = 0; i < 8; i++)
+                for (unsigned j = 0; j < ROAD->m_count; j++) {
+                    T7(j, i) = ROAD->m_entries[j].m_speed / g_aiTuning.m_topSpeedMps;
+                    T8(j, i) = ROAD->m_entries[j].m_speed / g_aiTuning.m_minSpeedMps;
+                }
+        } else {
+            const CAIProfileRec *rec = (const CAIProfileRec *)g_pickupState[3] + slot;
+            m_9e4 = rec->m_97 * 0.01f;
+            m_9e8 = rec->m_93 * 0.01f;
+            m_9ec = rec->m_90 * 0.01f;
+            m_9f0 = rec->m_92 * 0.01f;
+            m_9e0 = m_9ec;
+            m_9f4 = rec->m_91 * 0.01f;
+            m_9f8 = rec->m_95;
+            m_a12 = (rec->m_96 & 1) == 1;
+            int n = ((CSnapSessionSlots *)g_session)->Slot6();
+            if (n == 0)
+                n = 1;
+            unsigned total = ROAD->m_count * n;
+            for (int k = 0; k < n; k++)
+                for (unsigned j = 0; j < ROAD->m_count; j++) {
+                    unsigned w = ((ROAD->m_count * k + j) * 16) / total;
+                    float wA = rec->m_wA[w];
+                    T7(j, k) = (ROAD->m_entries[j].m_a - ROAD->m_entries[j].m_b) * rec->m_wB[w] + ROAD->m_entries[j].m_b;
+                    T8(j, k) = (ROAD->m_entries[j].m_a - ROAD->m_entries[j].m_b) * wA + ROAD->m_entries[j].m_b;
+                }
+        }
+    }
+#undef ROAD
+#undef T7
+#undef T8
+}
+
 // FUNCTION: 0x00172bc0 ?TargetSpeedA@CB3AIDriver@@QAEMXZ
 // Speed the driver wants from the pickup-state record for its lane (this=EBX, result XMM0); falls back to
 // the minimum speed when there is no road speed. Table of per-lap float offsets at +0x8C0 (8 per entry).
@@ -2276,3 +2415,164 @@ float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned s
     d.y = 0.0f;
     return d.Length();
 }
+
+// FUNCTION: 0x001792f0 ?AISplineEval@@YGXPAUCAISplineBlock@@PBHPAUCAILaneView@@PBMPAUCVec4@@444@Z (NONMATCHING every op, the weight/blend chains, the clamp, the p5/p6/p7 end copies and the ret 0x20 frame match; the differences come from the AILaneLerp 0x178AD0 callee convention (game: node=EDI, out=ESI, three stack args; ours: node pushed too, so the loop keeps nodes in EDI/pts in EBX where the game walks nodes in EBX, copies the control-point base to [esp+0xc] and reloads it for the blends); tried: nothing beyond the first natural write-up; permuter candidate once AILaneLerp is fixed)
+// Evaluates the cubic spline through six lane points: each point is AILaneLerp'ed along its lane, then the
+// racer's clamped parameter gives the basis weights; `pos` (p8) is the point between the middle control
+// points, p5/p6/p7 the tangents through the first, middle and last four. Near the end of an open track the
+// missing tangents are copied from the neighbouring one. All arguments are on the stack (ret 0x20).
+void __stdcall AISplineEval(CAISplineBlock *s, const int *nodes, CAILaneView *seg, const float *lanes,
+                            CVec4 *p5, CVec4 *p6, CVec4 *p7, CVec4 *p8)
+{
+    CVec4 *pts = s->m_second ? s->m_pts2 : s->m_pts;
+    for (int i = 0; i < 6; i++)
+        AILaneLerp((unsigned short)nodes[i], &pts[i], (int)s, seg, lanes[i]);
+    float t = ClampF(s->m_racer->m_t, 0.0f, 1.0f);
+    float t2 = t * t;
+    float t3 = t2 * t;
+    if (p8) {
+        CVec4 w = Vec4Add(Vec4Add(Vec4Add(g_splineBasis[0] * t3, g_splineBasis[1] * t2), g_splineBasis[2] * t),
+                          g_splineBasis[3] * 1.0f);
+        CVec4 r = Vec4Add(Vec4Add(Vec4Add(pts[1] * w.x, pts[2] * w.y), pts[3] * w.z), pts[4] * w.w);
+        p8->v = r.v;
+    }
+    CVec4 w = Vec4Add(Vec4Add(Vec4Add(g_splineBasis[4] * t3, g_splineBasis[5] * t2), g_splineBasis[6] * t),
+                      g_splineBasis[7] * 1.0f);
+    float wx = w.x, wy = w.y, wz = w.z;
+    if (p5) {
+        CVec4 r = Vec4Add(Vec4Add(Vec4Add(pts[0] * wx, pts[1] * wy), pts[2] * wz), pts[3] * w.w);
+        p5->v = r.v;
+    }
+    if (p6) {
+        CVec4 r = Vec4Add(Vec4Add(Vec4Add(pts[1] * wx, pts[2] * wy), pts[3] * wz), pts[4] * w.w);
+        p6->v = r.v;
+    }
+    if (p7) {
+        CVec4 r = Vec4Add(Vec4Add(Vec4Add(pts[2] * wx, pts[3] * wy), pts[4] * wz), pts[5] * w.w);
+        p7->v = r.v;
+    }
+    CRoadTrack *tr = ((CRoadSeg *)seg)->m_track;
+    if (!tr->m_loops) {
+        int count = tr->m_count;
+        int node = nodes[1];
+        if (node == count - 3) {
+            if (p7) {
+                if (p6) {
+                    p7->v = p6->v;
+                    return;
+                }
+                if (p5)
+                    p7->v = p5->v;
+            }
+        } else if (node == count - 2 || node == count - 1) {
+            if (p7 && p5)
+                p7->v = p5->v;
+            if (p6 && p5)
+                p6->v = p5->v;
+        }
+    }
+}
+
+// The planner fields 0x1778C0 reads: the lane's segment (+0x1D4), an offset distance (+0x298) and the owning
+// racer (+4, whose +0x2444 is a scale).
+struct CAINearEdgeOwner { char pad00[0x2444]; float m_2444; };
+struct CAINearEdgeView
+{
+    char              pad00[4];
+    CAINearEdgeOwner *m_owner;          // +0x04
+    char              pad08[0x1D4 - 0x08];
+    CRoadSeg         *m_seg;            // +0x1D4
+    char              pad1D8[0x298 - 0x1D8];
+    float             m_298;            // +0x298
+};
+
+// The inlined copy of RoadLaneCheck in the 0x1778C0 loop.
+static __forceinline int NearLaneCheck(unsigned char slot, CAIPlanner *a, unsigned short from, unsigned short to)
+{
+    int d = to - from;
+    if (d < 0)
+        d += g_roadSegs[slot].m_track->m_count;
+    if (slot == 0xFF)
+        goto none;
+    if (!g_roadSegs[slot].m_track->ClearAhead(from, (unsigned short)d))
+        goto none;
+    return g_roadSegs[slot].LanesAreSideBySide(from, a, to);
+none:
+    return 4;
+}
+
+#pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
+// FUNCTION: 0x001778c0 ?CalculateNearEdgePosition@CAIPlanner@@QAEXGHPAUCVec4@@PAEPAG@Z (NONMATCHING first draft, logic and call structure follow the original (RoadLaneCheck call, then a loop that steps one segment ahead and checks the one after with an inlined copy of RoadLaneCheck, point fix-up for flat links, Normalise out of line); register homes differ: the game keeps the node in EDI, the lane in ESI and the segment in EBX with the start point spilled to [esp+0x20], ours has node in EBX/segment in EDI; tried: lane = side != 1 vs default-1 with a per-arm xor; permuter candidate)
+// Walks the lane (link `side`) from `node` along the following segments while the lanes ahead stay clear and
+// side by side, stores the segment and node reached, and the point `m_298 / cornerRadius` (clamped) of the way
+// along the edge there, from the start point of the first link, to *out.
+void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 *out, unsigned char *outSeg, unsigned short *outNode)
+{
+    CONV_STACK_THIS();
+    CAINearEdgeView *v = (CAINearEdgeView *)this;
+    int lane = 1;
+    CRoadSeg *rseg = v->m_seg;
+    const SRoadPtPair *pp = (const SRoadPtPair *)rseg->m_track->m_points;
+    unsigned startPt;
+    if (side == 1) {
+        startPt = pp[node].m_a;
+        lane = 0;
+    } else {
+        startPt = pp[node].m_b;
+    }
+    unsigned char rid = rseg->m_id;
+    unsigned short rnode = node;
+    unsigned short first = rseg->m_track->m_nodes[node].m_next[lane];
+    int flags = RoadLaneCheck(rseg->m_track->m_nodes[node].m_seg[lane], (int)this, first, first + 8);
+    while (!(flags & 4)) {
+        unsigned char nid = rseg->m_track->m_nodes[rnode].m_seg[lane];
+        unsigned short nx = rseg->m_track->m_nodes[rnode].m_next[lane];
+        CRoadSeg *nseg = &g_roadSegs[nid];
+        unsigned short n2 = nseg->m_track->m_nodes[nx].m_next[lane];
+        flags = NearLaneCheck(nseg->m_track->m_nodes[nx].m_seg[lane], this, n2, n2 + 8);
+        if (flags & 4)
+            break;
+        rid = nid;
+        rnode = nx;
+        rseg = nseg;
+    }
+    *outSeg = rid;
+    *outNode = rnode;
+    unsigned short n = rnode;
+    const SRoadPtPair *ep = (const SRoadPtPair *)rseg->m_track->m_points;
+    short b = ep[n].m_b;
+    short a = ep[n].m_a;
+    if (b == a) {
+        if (n == 0)
+            n++;
+        else
+            n--;
+        ep = (const SRoadPtPair *)rseg->m_track->m_points;
+        b = ep[n].m_b;
+        a = ep[n].m_a;
+    }
+    float f = ClampF(v->m_298 / g_aiTuning.m_cornerRadiusGiveMaxOffsetPos, 0.0f, 1.0f);
+    const CVec4 *P = (const CVec4 *)g_pickupState[4];
+    CVec4 d;
+    if (side == 1)
+        d.v = _mm_sub_ps(P[b].v, P[a].v);
+    else
+        d.v = _mm_sub_ps(P[a].v, P[b].v);
+    __m128 sq = _mm_mul_ps(d.v, d.v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 sum = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    sum = _mm_add_ss(sum, zwxy);
+    float lenSq;
+    _mm_store_ss(&lenSq, sum);
+    CVec4 r;
+    if (lenSq < 2.3283064e-10f) {
+        r.v = _mm_setzero_ps();
+    } else {
+        d.Normalise();
+        float s = v->m_owner->m_2444 * f;
+        r.v = _mm_mul_ps(d.v, _mm_load1_ps(&s));
+    }
+    out->v = _mm_add_ps(r.v, P[startPt].v);
+}
+#pragma inline_depth()

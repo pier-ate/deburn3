@@ -10,6 +10,7 @@
 #include "ai/aiavoidance.h"
 #include "ai/aituning.h"
 #include "ai/b3aidriver.h"
+#include "ai/aispline.h"
 #include "common/align.h"
 #include "game/racers.h"
 #include "camera/cameratuning.h"
@@ -343,13 +344,6 @@ extern "C" __declspec(dllexport) bool HarnessEntry31(CRoadTrack *t, unsigned sho
 // 0x174050 KeyNodeFlags: real body in src (kept __fastcall by PIN_FUNC below).
 PIN_FUNC(KeyLookup);
 PIN_FUNC(KeyNodeFlags);
-float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
-{
-    CONV_STACK(ctx);
-    g_sink = idx + (int)this;
-    g_fp();
-    return 1.0f;
-}
 
 // 0x18d68f: idxp=EAX, ctx=ESI, push 0, out, flag, handle slot.
 extern "C" __declspec(dllexport) bool HarnessEntry32(unsigned short *idxp, CKeyCtx *ctx, CKeyHandle **hp, unsigned char *flag, float *out)
@@ -435,11 +429,6 @@ bool CAIPlanner::InitSteering()
     g_prepEsc = this;
     g_fp();
     return g_sink != 0;
-}
-void CB3AIDriver::GenerateProfile()
-{
-    g_prepEsc = this;
-    g_fp();
 }
 
 // 0x174cf0: four stack args, caller-pop; called from KeyAcquire and 0x19356B.
@@ -557,4 +546,34 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
 extern "C" __declspec(dllexport) void HarnessEntryDesired(CB3AIDriver *d)
 {
     d->CalculateDesiredSpeed();
+}
+
+// 0x173790 Score: this=ECX, idx=EAX, ctx pushed (ret 4). All its game callers are aligned (provider) frames.
+extern "C" __declspec(dllexport) float HarnessEntryScore(CKeyHandle *h, unsigned short idx, CKeyCtx *ctx)
+{
+    ALIGN_PROVIDER();
+    return h->Score(idx, ctx);
+}
+
+// 0x1792f0: eight stack args, ret 0x20 (callers 0x178ea4, 0x179185, 0x1792a4 in CalculateSplineVectors).
+// The basis matrices live in .data at 0x415BA0; set at run time so LTCG does not fold them.
+CVec4 g_splineBasis[8];
+static float g_splineInit[32] = { -1.0f / 6.0f, 0.5f, -0.5f, 1.0f / 6.0f, 0.5f, -1.0f, 0.5f, 0.0f,
+                                  -0.5f, 0.0f, 0.5f, 0.0f, 1.0f / 6.0f, 2.0f / 3.0f, 1.0f / 6.0f, 0.0f,
+                                  0.0f, 0.0f, 0.0f, 0.0f, -0.5f, 1.5f, -1.5f, 0.5f,
+                                  1.0f, -2.0f, 1.0f, 0.0f, -0.5f, 0.0f, 0.5f, 0.0f };
+void *volatile harness_escape_basis[] = { g_splineBasis, g_splineInit };
+extern "C" __declspec(dllexport) void HarnessEntrySpline(CAISplineBlock *s, const int *nodes, CAILaneView *seg,
+                                                         const float *lanes, CVec4 *p5, CVec4 *p6, CVec4 *p7, CVec4 *p8)
+{
+    for (int i = 0; i < 32; i++)
+        ((float *)g_splineBasis)[i] = g_splineInit[i];
+    AISplineEval(s, nodes, seg, lanes, p5, p6, p7, p8);
+}
+
+// 0x1778c0: node=EAX, this and four args on the stack (ret 0x14); callers in CalculateNextTargetPosition 0x176af0.
+extern "C" __declspec(dllexport) void HarnessEntryNear(CAIPlanner *p, unsigned short node, int side, CVec4 *out,
+                                                       unsigned char *outSeg, unsigned short *outNode)
+{
+    p->CalculateNearEdgePosition(node, side, out, outSeg, outNode);
 }
