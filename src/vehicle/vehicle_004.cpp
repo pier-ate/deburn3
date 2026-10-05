@@ -3,9 +3,46 @@
 #include "core/conv.h"
 #include "vehicle/collisionhull.h"
 
+void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count);   // 0x00038C00 (render_008)
 bool CollideHulls(CCollisionPair *pair);                                    // 0x0010AC20
 void BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);           // 0x0010B500
 extern CVec4 g_contactScratch;                                              // 0x005A62D0
+
+#if defined(_M_IX86)
+// HAND-ASM: Criterion's SSE point transform (render_008's TransformPointsSSE 0x38C00 body) written inline
+// in CollideHulls: it names locals, which is what puts the function's pointers in an EBP frame.
+#define TRANSFORM_POINTS_ASM(m_, dst_, src_, count_, lbl_) \
+    __asm { \
+        __asm mov     esi, m_ \
+        __asm movaps  xmm4, [esi] \
+        __asm movaps  xmm5, [esi + 0x10] \
+        __asm movaps  xmm6, [esi + 0x20] \
+        __asm movaps  xmm7, [esi + 0x30] \
+        __asm mov     esi, src_ \
+        __asm mov     edi, dst_ \
+        __asm mov     ecx, count_ \
+        __asm lbl_: \
+        __asm movss   xmm0, [esi] \
+        __asm shufps  xmm0, xmm0, 0 \
+        __asm mulps   xmm0, xmm4 \
+        __asm addps   xmm0, xmm7 \
+        __asm movss   xmm1, [esi + 4] \
+        __asm shufps  xmm1, xmm1, 0 \
+        __asm mulps   xmm1, xmm5 \
+        __asm addps   xmm0, xmm1 \
+        __asm movss   xmm1, [esi + 8] \
+        __asm shufps  xmm1, xmm1, 0 \
+        __asm mulps   xmm1, xmm6 \
+        __asm addps   xmm0, xmm1 \
+        __asm movaps  [edi], xmm0 \
+        __asm add     edi, 0x10 \
+        __asm add     esi, 0x10 \
+        __asm dec     ecx \
+        __asm jnz     lbl_ \
+    }
+#else
+#define TRANSFORM_POINTS_ASM(m_, dst_, src_, count_, lbl_) TransformPointsSSE(m_, dst_, src_, count_)
+#endif
 
 // FUNCTION: 0x0010b310
 void HullPointsCentre(const CVec4 *pts, int count, CVec4 *centre)
@@ -124,6 +161,119 @@ bool GenerateContacts(CCollisionPair *pair)
     return CollideHulls(pair);
 }
 
+// FUNCTION: 0x0010ac20 (NONMATCHING structure and ops agree (4 asm-named locals, out-of-line CMatrix*, TransformPoint, Normalise, ClipSegmentsToPlanes, 2x TransformPointsSSE, ClipRayToPlanes x2) but our frame is 0xfd8 vs 0xff8, the hull/matrix pointer locals are loaded in a different order and CMatrix products land directly in relA/relB where the game builds a temp at [ebp-0x130] and copies it with 4 movaps; tried: inline_depth(0) (calls CVec4 ctor/operator= out of line, wrong), copy-init vs assign for matrices, raw float buffers for the arrays, asm loops as __forceinline helper (not inlined) vs in-body asm)
+// Hull-vs-hull contact search: clips each hull's silhouette edges against the other's planes, then picks
+// the closest planes of both hulls and moves the matrices' translation rows apart by the penetration.
+// The two point-transform loops are Criterion's inline-asm TransformPointsSSE expanded in place.
+bool CollideHulls(CCollisionPair *pair)
+{
+    CHull *hullA = pair->hullA;
+    CHull *hullB = pair->hullB;
+    CVec4 *planesA = hullA->planes;
+    CVec4 *vertsA = hullA->verts;
+    CVec4 *planesB = hullB->planes;
+    CVec4 *vertsB = hullB->verts;
+    CMatrix *matA = &pair->matrixA;
+    CMatrix *matB = &pair->matrixB;
+    CMatrix *prevA = &pair->prevMatrixA;
+    CMatrix *prevB = &pair->prevMatrixB;
+
+    CMatrix relA = pair->matrixA * pair->prevMatrixB;
+    CMatrix relB = pair->matrixB * pair->prevMatrixA;
+    CVec4 c1;
+    CVec4 c2;
+    c1 = TransformPoint(*prevB, matA->row[3]);
+    c2 = TransformPoint(*prevA, prevB->row[3]);
+
+    // Raw aligned storage: CVec4's empty constructor would be called per element under inline_depth(0).
+    __declspec(align(16)) float xvABuf[22 * 4];
+    __declspec(align(16)) float xvBBuf[22 * 4];
+    __declspec(align(16)) float edgesBuf[120 * 4];
+    __declspec(align(16)) float clippedBuf[64 * 4];
+    CVec4 *xvA = (CVec4 *)xvABuf;
+    CVec4 *xvB = (CVec4 *)xvBBuf;
+    CVec4 *edges = (CVec4 *)edgesBuf;
+    CVec4 *clipped = (CVec4 *)clippedBuf;
+    {
+        const CMatrix *mA = &relA;
+        CVec4 *dstA = xvA;
+        int cntA = hullA->numVerts;
+        TRANSFORM_POINTS_ASM(mA, dstA, vertsA, cntA, nextA)
+    }
+    {
+        const CMatrix *mB = &relB;
+        CVec4 *dstB = xvB;
+        int cntB = hullB->numVerts;
+        TRANSFORM_POINTS_ASM(mB, dstB, vertsB, cntB, nextB)
+    }
+
+    CVec4 axis;
+    axis = c2;
+    axis.Normalise();
+    int count;
+    HullEdgesOnPositiveSide(&axis, &count, edges, hullA, xvA);
+    unsigned int n1 = ClipSegmentsToPlanes(edges, count, clipped, planesB, hullB->numPlanes);
+    axis = c1;
+    axis.Normalise();
+    HullEdgesOnPositiveSide(&axis, &count, edges, hullB, xvB);
+    unsigned int n2 = ClipSegmentsToPlanes(edges, count, clipped + n1, planesA, hullA->numPlanes);
+    unsigned int total = n1 + n2;
+    if (total <= 1)
+        return false;
+    if (n1)
+        TransformPointsSSE(matB, clipped, clipped, n1);
+    if (total - n1)
+        TransformPointsSSE(matA, clipped + n1, clipped + n1, total - n1);
+
+    CVec4 centre;
+    HullPointsCentre(clipped, total, &centre);
+    CVec4 r1;
+    CVec4 r2;
+    r1 = TransformPoint(*prevA, centre);
+    r2 = TransformPoint(*prevB, centre);
+
+    CVec4 tmpA;
+    tmpA = r1;
+    unsigned char planeA = FindClosestPlane(planesA, &tmpA, hullA->numPlanes);
+    tmpA = planesA[planeA];
+    CVec4 dirA;
+    dirA = TransformDirection(*matA, tmpA);
+    CVec4 tmpB;
+    tmpB = r2;
+    unsigned char planeB = FindClosestPlane(planesB, &tmpB, hullB->numPlanes);
+    tmpB = planesB[planeB];
+    dirA = Vec4Sub(dirA, TransformDirection(*matB, tmpB));
+    float lenSq = LengthSq(dirA);
+    if (lenSq < 2.3283064e-10f)
+        return false;
+    dirA.Normalise();
+    pair->contactPoint = centre;
+    pair->contactNormal = dirA;
+
+    int iA;
+    int iB;
+    ClipRayToPlanes(&iA, &c2, &r1, hullA->numPlanes, planesA);
+    ClipRayToPlanes(&iB, &c1, &r2, hullB->numPlanes, planesB);
+    float dotA = r1.Dot(planesA[iA]);
+    float dotB = r2.Dot(planesB[iB]);
+    float depthA = hullA->planes[iA].w - dotA;
+    float depthB = hullB->planes[iB].w - dotB;
+    if (0.0f > depthA)
+        depthA = 0.0f;
+    if (0.0f > depthB)
+        depthB = 0.0f;
+    CVec4 moveA;
+    CVec4 moveB;
+    moveA = planesA[iA] * (0.0f - depthA);
+    moveB = planesB[iB] * (0.0f - depthB);
+    moveA = TransformDirection(*matA, moveA);
+    CVec4 worldB;
+    worldB = TransformDirection(*matB, moveB);
+    matA->row[3] += moveA;
+    prevB->row[3] += worldB;
+    pair->f1E4 = 1;
+    return true;
+}
 // FUNCTION: 0x0010c220  (NONMATCHING: body matches; the game takes plane in ECX and count in EDX (EAX is taken by the result at entry) with the plane vector held in XMM3; ours homes plane in EAX then copies it; tried: CONV_STACK on dst/src, local plane copy)
 int ClipSegmentsByPlane(const CVec4 *plane, int count, CVec4 *dst, const CVec4 *src)
 {

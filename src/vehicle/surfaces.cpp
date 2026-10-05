@@ -6,6 +6,8 @@
 #include "vehicle/surfaces.h"
 #include "game/racers.h"
 #include "core/conv.h"
+#include "core/vec2.h"
+#include "core/maths.h"
 #include "traffic/carview.h"
 #include "fx/fxtypes.h"
 #include "world/trafficnet.h"
@@ -124,6 +126,72 @@ struct CVehicleBank
     char        padE9C94[4];
     int         m_E9C98[4];             // +0xE9C98
 };
+
+// FUNCTION: 0x0010fce0 (NONMATCHING same ops, frame (0x3c, EBP, no and esp with ALIGN_PROVIDER in the driver), clamps, compares and tail; the temp/local stack slots and XMM roles differ: the game puts d1.x in XMM2/d1.y in XMM1, d2 in XMM5/XMM3 and uses [ebp-0x38] as the CVec2 return temp with d1 at -0x30, ours puts d1 at -0x18 and loads x into XMM1; tried: dot operand order, compare direction (fixed), CVec2 operator forms; permuter candidate)
+// Closest points between segments P-Q and R-S in 2D (clamped projections of each end onto the other
+// segment). Returns the distance; outA/outB get the two points, tA/tB their parameters along each segment
+// (0 and 1 for end points). Parallel-looking pairs (|d1.d2| <= 1.5e-5) return 1000.
+// Registers: R in ECX, S in EDX, outB in ESI, outA in EDI; P, Q, tA, tB on the stack (caller-pop).
+float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *tB,
+                             const CVec2 *r, const CVec2 *s, CVec2 *outA, CVec2 *outB)
+{
+    CVec2 d1 = *q - *p;
+    CVec2 d2 = *s - *r;
+    if (1.52587890625e-05f >= Abs(d2.y * d1.y + d1.x * d2.x))
+        return 1000.0f;
+    float len1 = d1.y * d1.y + d1.x * d1.x;
+    CVec2 w = *r - *p;
+    float nR = w.y * d1.y + w.x * d1.x;
+    CVec2 w2 = *s - *p;
+    float inv1 = 1.0f / len1;
+    float sR = ClampF(inv1 * nR, 0.0f, 1.0f);
+    float sS = ClampF(inv1 * (w2.y * d1.y + w2.x * d1.x), 0.0f, 1.0f);
+    CVec2 a1 = d1 * sR + *p;
+    CVec2 a2 = d1 * sS + *p;
+    CVec2 e1 = *r - a1;
+    *outA = a1;
+    *outB = *r;
+    *tA = sR;
+    *tB = 0.0f;
+    float best = e1.y * e1.y + e1.x * e1.x;
+    CVec2 e2 = *s - a2;
+    float sq2 = e2.y * e2.y + e2.x * e2.x;
+    if (best > sq2) {
+        *outA = a2;
+        *outB = *s;
+        *tA = sS;
+        *tB = 1.0f;
+        best = sq2;
+    }
+    float len2 = d2.y * d2.y + d2.x * d2.x;
+    CVec2 w3 = *p - *r;
+    float nP = w3.y * d2.y + w3.x * d2.x;
+    CVec2 w4 = *q - *r;
+    float inv2 = 1.0f / len2;
+    float tP = ClampF(inv2 * nP, 0.0f, 1.0f);
+    float tQ = ClampF(inv2 * (w4.y * d2.y + w4.x * d2.x), 0.0f, 1.0f);
+    CVec2 b1 = *r + d2 * tP;
+    CVec2 b2 = *r + d2 * tQ;
+    CVec2 e3 = *p - b1;
+    float sq3 = e3.y * e3.y + e3.x * e3.x;
+    if (best > sq3) {
+        *outA = *p;
+        *outB = b1;
+        *tA = 0.0f;
+        *tB = tP;
+        best = sq3;
+    }
+    CVec2 e4 = *q - b2;
+    float sq4 = e4.y * e4.y + e4.x * e4.x;
+    if (best > sq4) {
+        *outA = *q;
+        *outB = b2;
+        *tA = 1.0f;
+        *tB = tQ;
+        best = sq4;
+    }
+    return Sqrt(best);
+}
 
 // FUNCTION: 0x00110280
 // Resets every car, rumble and tuning record of the bank (the argument is the bank, ret 4).

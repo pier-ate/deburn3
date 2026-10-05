@@ -1,19 +1,21 @@
 // Harness driver for src/vehicle/vehicle_004.cpp.
 #include "vehicle/collisionhull.h"
 #include "common/conv.h"
+#include "common/pin.h"
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 
 // g_contactScratch: defined in src/vehicle/vehicle_004.cpp (tools/datadefs.py)
 static void (*volatile g_fp)();
 static volatile int g_sink;
 
-// 0x10AC20: pair on the stack, caller-pop.
-bool CollideHulls(CCollisionPair *pair)
+// 0x38C00: matrix, dst, src and count on the stack, caller-pop (non-LTCG-looking, called out of line).
+static const void *volatile g_sinkP;
+void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
 {
-    CONV_STACK(pair);
-    g_sink = (int)pair;
+    g_sinkP = m; g_sinkP = dst; g_sinkP = src; g_sinkP = (const void *)count;
     g_fp();
-    return g_sink != 0;
 }
+PIN_FUNC(TransformPointsSSE);
 
 // 0x10B500: pair and scratch on the stack, caller-pop.
 void BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
@@ -23,8 +25,6 @@ void BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
     g_fp();
 }
 
-bool CollideHulls(CCollisionPair *pair);
-
 CVec4 g_clipBuf[2][0x78];               // 0x005A53C0
 void *volatile harness_escape_p170[] = { g_clipBuf };
 
@@ -32,6 +32,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const CVec4 *pts, int n, CVec
                                                    CHull *hull, int *cnt, CCollisionPair *pair,
                                                    CCollisionBody *a, CCollisionBody *b, bool flag)
 {
+    g_sink = GenerateContacts(pair);
     HullPointsCentre(pts, n, out);
     HullPointsBounds(pts, n, out, mn, mx);
     HullEdgesOnPositiveSide(mn, cnt, out, hull, pts);

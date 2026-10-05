@@ -4738,3 +4738,7 @@ address,name,kind,convention,confidence,source,notes
 0x00169540,CAIBehaviour::Update,func,custom(eax=this),medium,p322_ai,per-frame attack/block state machine; caller 0x17607E
 0x00129640,Func_129640,function,stdcall-custom(m=EAX;angle=XMM0),medium,p323_phys,matrix rotated by angle about axis; ret 0xC; not decompiled
 0x0040AF80,g_partAngleAxis2,data,,low,p323_phys,second axis vector after g_partAngleAxis (0x40AF70)
+0x0010AC20,CollideHulls,function,custom(stack pair; EBX frame),medium,p325_vehi,hull-vs-hull contact search; called by GenerateContacts 0x10ABC0; writes pair+0x1F0 normal/+0x200 point
+0x0010FCE0,SegmentSegmentDistance,function,custom(ecx=R edx=S edi=outA esi=outB; stack P Q tA tB; caller-pop),medium,p325_vehi,2D closest points between two segments; returns distance or 1000
+0x00110AF0,Func_110AF0,function,stdcall(world,ctx) ret 8,medium,p325_vehi,per-frame world update: slot reset, sweep-and-prune pairs, object updates (see report decode)
+0x00111CD0,Func_111CD0,function,custom(eax=pair record; stack world) ret 4,low,p325_vehi,pair processor called from 0x110AF0; calls 0x10E690

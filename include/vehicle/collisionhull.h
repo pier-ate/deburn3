@@ -57,7 +57,10 @@ struct CCollisionPair
     CMatrix        prevMatrixB;         // +0x160
     char           pad1A0[0x1E0 - 0x1A0];
     int            flag;                // +0x1E0
-    int            f1E4;                // +0x1E4
+    int            f1E4;                // +0x1E4 set to 1 once a contact was found
+    char           pad1E8[0x1F0 - 0x1E8];
+    CVec4          contactNormal;       // +0x1F0 (written by CollideHulls 0x10AC20)
+    CVec4          contactPoint;        // +0x200
 };
 
 // Clips a list of line segments (consecutive vertex pairs) against a plane, keeping the part with

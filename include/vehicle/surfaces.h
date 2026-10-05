@@ -16,6 +16,10 @@ struct CCrashCar
     CEntitySlot  *m_slot;               // +0x16C
 };
 
+// 0x0010FCE0: R in ECX, S in EDX, outA in EDI, outB in ESI, the rest on the stack (caller-pop).
+struct CVec2;
+float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *tB,
+                             const CVec2 *r, const CVec2 *s, CVec2 *outA, CVec2 *outB);
 void InitCrashSlot(CEntitySlot *slot);                  // 0x00114270 (slot=EAX)
 void LinkSlot(CEntityTable *table, int index);          // 0x00111AC0 (table=EAX, index=ECX)
 

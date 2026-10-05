@@ -246,6 +246,17 @@ extern "C" __declspec(dllexport) void HarnessEntry2(CTrafficDriver *drv)
     RestartDriver(&g_entityTable, drv);
 }
 
+// 0x10FCE0 caller 0x11319B (in the aligned 0x112E70): R=ECX, S=EDX, outA=EDI, outB=ESI, P/Q/tA/tB pushed.
+#include "core/vec2.h"
+CVec2 *volatile g_sdP, *volatile g_sdQ, *volatile g_sdR, *volatile g_sdS, *volatile g_sdA, *volatile g_sdB;
+float *volatile g_sdTa, *volatile g_sdTb;
+float g_sdOut;
+extern "C" __declspec(dllexport) void HarnessEntry41()
+{
+    ALIGN_PROVIDER();
+    g_sdOut = SegmentSegmentDistance(g_sdP, g_sdQ, g_sdTa, g_sdTb, g_sdR, g_sdS, g_sdA, g_sdB);
+}
+
 // 0x111750 callers (0x26ADB...): racer=EBX, mgr=ESI (g_carMgr), other and zero pushed.
 CSlotPair g_slotPairs[8];                   // 0x0064AF64
 CFlowCar     *g_flowCars[8];                // 0x00731E90
