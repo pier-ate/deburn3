@@ -4589,3 +4589,8 @@ address,name,kind,convention,confidence,source,notes
 0x00040F90,SetBlurPassStates,function,cdecl,high,p291_rend,render states + shaders of the FeView blur pass (called from 0x41500)
 0x00043570,ShadowDrawSegments,function,custom(ecx=seg1 eax=seg2 +4 stack),high,p291_rend,quad strip between two movement segments
 0x0054F058,g_shadowVerts,data,,medium,p291_rend,8 x 20-byte {x y z u v} blob-shadow vertices (g_shadowQuad is +0xC of it)
+0x001AF980,CCollMesh::Query,function,thiscall(this=EDI;ret 8),medium,p292_cg1,kd-tree segment cast; calls SlabClip x3 then CastSegmentMeshNearest/CastSegmentFloatMeshNearest per leaf
+0x001B1370,CastSegmentFloatMeshNearest,function,ecx=mesh;stack seg+out;caller-pop,medium,p292_cg1,SFloatMesh twin of 0x1B24A0
+0x001C4030,DrawFeCellTextFit,function,cdecl 5 stack args,medium,p292_cg1,fits a cell string to a width with an ellipsis then draws it transformed
+0x001C7EC0,DrawFeColouredQuad,function,eax=corners;stack origin+count+colours;caller-pop,high,p292_cg1,coloured triangle-strip batch append (prim 5)
+0x003A7B60,g_ellipsisW,data,,high,p292_cg1,L"\u2026" (u2026 + NUL) used by 0x1C4030

@@ -1042,3 +1042,57 @@ void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int
         count -= n;
     } while (count > 0);
 }
+
+// Pack2DColour as the loop of DrawFeColouredQuad has it inlined.
+static __forceinline unsigned Pack2DColourInline(const CVec4 *c)
+{
+    CVec4 s = *c * 255.0f;
+    return ((((FloatToInt(s.w) << 8) | FloatToInt(s.x)) << 8 | FloatToInt(s.y)) << 8) | FloatToInt(s.z);
+}
+
+// FUNCTION: 0x001c7ec0 (NONMATCHING prologue, join, flush and loop shape match (inline pack in the loop, out-of-line Pack2DColour in the join, 255 splat hoisted); differs only in: addss operand order of pos (game origin-first x/pts-first y in the loop, origin-first in the join), the 6-dword vertex copy scheduling (game load/store pairs), the join stores the colour before reloading the batch count, and the game keeps `mov [g_2dBatchCount],2; mov ecx,[g_2dBatchCount]` where ours forwards the constant; tried: local `used` throughout (spills across Pack2DColour), global-only batch count, mixed local+reload)
+// Appends a triangle strip of `count` points (corners[i] + origin) with one colour per point (colours[i]) to
+// the batch, joined to a strip already in it like Draw2DStrip (0x1C7C90). eax=corners; origin, count and
+// colours on the stack.
+void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours)
+{
+    if (g_2dModeB == 2)
+        return;
+    Set2DPrimitive(5);
+    unsigned used = g_2dBatchCount;
+    if (used > 0) {
+        if (used > 0xFB) {
+            Flush2D();
+            used = g_2dBatchCount;
+        } else {
+            g_2dVerts[used] = g_2dVerts[used - 1];
+            g_2dVerts[used + 1].pos = *corners + *origin;
+            g_2dVerts[used + 1].colour = Pack2DColour(colours);
+            g_2dBatchCount += 2;
+            used = g_2dBatchCount;
+        }
+    }
+    int n = MinU(count, 256 - used);
+    do {
+        if (used >= 256) {
+            Flush2D();
+            n = MinU(count, 254);
+            g_2dVerts[0] = g_2dVerts[254];
+            g_2dVerts[1] = g_2dVerts[255];
+            g_2dBatchCount = 2;
+            used = g_2dBatchCount;
+        }
+        C2DVertex *v = &g_2dVerts[used];
+        C2DVertex *end = v + n;
+        do {
+            v->pos = *origin + *corners;
+            v->colour = Pack2DColourInline(colours);
+            v++;
+            corners++;
+            colours++;
+        } while (v < end);
+        g_2dBatchCount += n;
+        used = g_2dBatchCount;
+        count -= n;
+    } while (count > 0);
+}

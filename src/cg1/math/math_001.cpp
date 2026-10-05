@@ -7,6 +7,139 @@
 #include "core/maths.h"
 #include "score/scoregate.h"          // CMoveSegment, SegmentHitsSphere
 #include "world/trafficaxle.h"        // IntersectSegmentTriangle
+#include "camera/cameratuning.h"      // RecipExtent
+
+// A kd-tree of triangle meshes (the world's collision geometry; p292_cg1, placeholder names). A child is
+// either an inner node (kind 0xFF; index = the 16-byte node holding its two children) or a leaf (index = the
+// mesh in m_leaves). A node's axis is stored in its first child.
+struct SKdChild
+{
+    float          split;               // +0x00
+    unsigned short index;               // +0x04
+    unsigned char  axis;                // +0x06 (of the node, in its first child)
+    unsigned char  kind;                // +0x07
+};
+struct SKdNode
+{
+    SKdChild child[2];
+};
+struct SKdEntry
+{
+    const SKdChild *child;
+    float           tA;
+    float           tB;
+};
+
+struct CCollMesh
+{
+    CAabb                m_box;         // +0x00 upper corner, +0x10 lower corner
+    const unsigned char *m_nodes;       // +0x20
+    const unsigned char *m_leaves;      // +0x24 16-byte meshes
+    unsigned char        m_rootKind;    // +0x28 the root's kind when it is a leaf
+    char                 m_pad29;
+    unsigned short       m_rootInner;   // +0x2A non-zero when the root is an inner node
+    int                  m_quant;       // +0x2C leaves are quantised (SQuantMesh), else SFloatMesh
+    int Query(const void *a, void *b);  // 0x001AF980 (this=EDI, ret 8)
+};
+typedef char CheckSize_CCollMesh[sizeof(CCollMesh) == 0x30 ? 1 : -1];
+
+// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING the kd walk (pop, node descent, split push, leaf dispatch, result |=) is in the game's shape, but the SlabClip callee here is the NONMATCHING 0x1B0330 (tMax/tMin arrive in EAX/ECX, game ECX/EDX), so the three clip call sites, the frame (0x348 vs 0x358) and every slot differ; the game also keeps `result` in ESI for the early returns and passes lo/hi through int moves; tried: nothing beyond the first build (callee convention blocks it; fix SlabClip first))
+// Casts the segment against the kd-tree, visiting the cells it crosses in order, and keeps the nearest hit
+// in out (out->t starts at 1). Returns whether any leaf mesh was hit.
+int CCollMesh::Query(const void *a, void *b)
+{
+    const CMoveSegment *seg = (const CMoveSegment *)a;
+    SMeshHit *out = (SMeshHit *)b;
+    out->t = 1.0f;
+    float tMax = 1.0f;
+    float tMin = 0.0f;
+    int result = 0;
+    if (!SlabClip(&tMax, &tMin, seg->to.x, seg->from.x, m_box.b.x, m_box.a.x))
+        return result;
+    if (!SlabClip(&tMax, &tMin, seg->to.y, seg->from.y, m_box.b.y, m_box.a.y))
+        return result;
+    if (!SlabClip(&tMax, &tMin, seg->to.z, seg->from.z, m_box.b.z, m_box.a.z))
+        return result;
+    SKdChild root;
+    root.index = 0;
+    if (m_rootInner == 0)
+        root.kind = m_rootKind;
+    else
+        root.kind = 0xFF;
+    CVec4 dir;
+    dir = Vec4Sub(seg->to, seg->from);
+    CVec4 from;
+    from = seg->from;
+    CVec4 invDir;
+    invDir = RecipExtent(&seg->from);
+    const float eps = 1e-05f;
+    SKdEntry stack[64];
+    SKdEntry *e = stack + 1;
+    stack[0].child = &root;
+    stack[0].tA = tMin - eps;
+    stack[0].tB = tMax + eps;
+    do {
+        e--;
+        if (e->child->kind == 0xFF) {
+            const unsigned char *nodes = m_nodes;
+            do {
+                const SKdNode *node = (const SKdNode *)(nodes + (e->child->index << 4));
+                int ax = node->child[0].axis;
+                float d = (&dir.x)[ax];
+                float tA = e->tA;
+                float tB = e->tB;
+                float pB = tB * d + (&from.x)[ax];
+                float pA = tA * d + (&from.x)[ax];
+                if (d > 0.0f) {
+                    if (node->child[1].split > pB) {
+                        e->child = &node->child[0];
+                    } else if (pA > node->child[0].split) {
+                        e->child = &node->child[1];
+                    } else {
+                        float inv = (&invDir.x)[ax];
+                        float prevA = e->tA;
+                        float prevB = e->tB;
+                        e++;
+                        e->child = &node->child[0];
+                        e->tA = prevA;
+                        e->tB = prevB;
+                        if (pB > node->child[0].split)
+                            e->tB = (node->child[0].split - pB) * inv + prevB + eps;
+                        e[-1].child = &node->child[1];
+                        if (node->child[1].split > pA)
+                            e[-1].tA = (node->child[1].split - pA) * inv - eps + e[-1].tA;
+                    }
+                } else {
+                    if (pB > node->child[0].split) {
+                        e->child = &node->child[1];
+                    } else if (node->child[1].split > pA) {
+                        e->child = &node->child[0];
+                    } else {
+                        float inv = (&invDir.x)[ax];
+                        float prevA = e->tA;
+                        float prevB = e->tB;
+                        e++;
+                        e->child = &node->child[1];
+                        e->tA = prevA;
+                        e->tB = prevB;
+                        if (node->child[1].split > pB)
+                            e->tB = (node->child[1].split - pB) * inv + prevB + eps;
+                        e[-1].child = &node->child[0];
+                        if (pA > node->child[0].split)
+                            e[-1].tA = (node->child[0].split - pA) * inv - eps + e[-1].tA;
+                    }
+                }
+            } while (e->child->kind == 0xFF);
+        }
+        int r;
+        if (m_quant)
+            r = CastSegmentMeshNearest((const SQuantMesh *)(m_leaves + (e->child->index << 4)), seg, out);
+        else
+            r = CastSegmentFloatMeshNearest((const SFloatMesh *)(m_leaves + (e->child->index << 4)), seg, out);
+        result |= r;
+    } while (e > stack);
+    return result;
+}
 
 // FUNCTION: 0x001b02b0
 // Turns the header's stored offsets into pointers.
@@ -355,6 +488,74 @@ CVec4 TriangleNormal(const CVec4 *a, const CVec4 *b, const CVec4 *c)
     return n;
 }
 #pragma inline_depth()
+
+// FUNCTION: 0x001b1050
+// Sphere (xyz centre, w radius = box->a) against the triangle (a, b, c): writes the triangle's normal to
+// out and returns whether the sphere touches it. (Ericson's TestSphereTriangle, with the nearest vertex
+// picked by comparing the squared distances and the three edge tests done on lane vectors.)
+bool TriangleBoxTest(const CVec4 *b, const CVec4 *a, const CAabb *box, const CVec4 *c, CVec4 *out)
+{
+    CONV_STACK(c);
+    CONV_STACK(out);
+    CVec4 p, q, r;
+    p.v = _mm_sub_ps(c->v, box->a.v);
+    q.v = _mm_sub_ps(b->v, box->a.v);
+    r.v = _mm_sub_ps(a->v, box->a.v);
+    CVec4 n;
+    n = TriangleNormal(c, b, a);
+    float rr = box->a.w * box->a.w;
+    out->v = n.v;
+    float d = p.Dot(n);
+    if (d * d > rr)
+        return false;
+    float aa = LengthSq(p);
+    if (aa <= rr)
+        return true;
+    float bb = LengthSq(q);
+    if (bb <= rr)
+        return true;
+    float cc = LengthSq(r);
+    if (cc <= rr)
+        return true;
+    float ab = p.Dot(q);
+    float bc = q.Dot(r);
+    float ac = r.Dot(p);
+    if (aa <= bb) {
+        if (cc <= aa) {
+            if (ac > cc && bc > cc)
+                return false;
+        } else {
+            if (ab > aa && ac > aa)
+                return false;
+        }
+    } else {
+        if (bb <= cc) {
+            if (ab > bb && bc > bb)
+                return false;
+        } else {
+            if (ac > cc && bc > cc)
+                return false;
+        }
+    }
+    CVec4 x, y, z, z2, z3;
+    x.x = aa; x.y = bb; x.z = cc;
+    y.x = bb; y.y = cc; y.z = aa;
+    z.x = ab; z.y = bc; z.z = ac;
+    z2.x = bc; z2.y = ac; z2.z = ab;
+    z3.x = ac; z3.y = ab; z3.z = bc;
+    CVec4 dd = Vec4Sub(x, z);
+    CVec4 ee = Vec4Sub(y, z);
+    CVec4 qq = Vec4Sub(x * y, z * z);
+    CVec4 tt = Vec4Add(z3 * ee, z2 * dd);
+    CVec4 lim = Vec4Add(dd * rr, ee * rr);
+    if (qq.x > lim.x && tt.x >= qq.x)
+        return false;
+    if (qq.y > lim.y && tt.y >= qq.y)
+        return false;
+    if (qq.z > lim.z && tt.z >= qq.z)
+        return false;
+    return true;
+}
 
 // FUNCTION: 0x001b1d40
 // Walks the index records of a float-vertex mesh; a record of three indices is one triangle, a fourth

@@ -19,26 +19,11 @@ static volatile float g_fsink, g_fsink2;
 
 static volatile float g_fsink3, g_fsink4;
 static volatile int g_isink;
+struct CCollMesh { int Query(const void *a, void *b); };   // 0x1AF980 (this=EDI)
 static const void *volatile g_esc;
 
 
-// 0x1B1050 TriangleBoxTest: b=ECX, a=EDX, box=EDI, c and out on the stack (caller-pop); writes the normal.
-static volatile int g_tbS[4];
-static __declspec(noinline) void __fastcall TbSink(int a, int b) { g_tbS[0] = a; g_tbS[1] = b; }
-void *volatile g_tbPin[] = { (void *)&TbSink };
-bool TriangleBoxTest(const CVec4 *b, const CVec4 *a, const CAabb *box, const CVec4 *c, CVec4 *out)
-{
-    CONV_STACK(c);
-    CONV_STACK(out);
-    TbSink((int)b, (int)a);
-    int k = g_tbS[1];
-    g_fp();
-    g_tbS[2] = (int)c + k;
-    out->v = box->a.v;
-    g_tbS[3] = (int)box->b.x + k;
-    g_tbS[1] = k;
-    return g_tbS[3] != 0;
-}
+// 0x1B1050 TriangleBoxTest is defined in src.
 static bool MeshCbA(const SMeshHit *h, void *user) { g_isink = (int)h + (int)user; return g_isink != 0; }
 static PFN_MeshHit volatile g_meshCb = MeshCbA;
 // 0x11AD90 / 0x1AD063: callers have aligned frames.
@@ -65,6 +50,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 15: g_sink = CastSegmentMesh((const CMoveSegment *)tri, (const SQuantMesh *)&tri[2], g_meshCb, out); break;
     case 16: g_sink = CastSegmentMeshNearest((const SQuantMesh *)&tri[2], (const CMoveSegment *)tri, (SMeshHit *)out); break;
     case 17: g_sink = SphereBoxClass((const CAabb *)&tri[0], &out[0]); break;
+    case 18: g_sink = ((CCollMesh *)hdr)->Query(tri, out); break;
     case 6: g_sink = SphereTouchesBox(aabb, &tri[0]); break;
     }
 }

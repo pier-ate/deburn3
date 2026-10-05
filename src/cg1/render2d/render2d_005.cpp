@@ -9,6 +9,7 @@
 #include "cg1/spheretree.h"     // CPool
 #include "frontend/fedraw.h"       // DrawFeIcon
 #include "vehicle/collisionhull.h"      // Vec4Min
+#include "cg1/wstring.h"
 struct CHudSprite;
 void HudDrawFontText(CHudSprite *spr, void *ctx);   // include/hud/awardswidget.h (clashes with CFont there)
 
@@ -474,7 +475,8 @@ void CFeSpriteDef::SetupRect(const CVec2 *anchor, const CVec2 *pivot, const CVec
 // What the 0x1C4950 callback receives: the cell's text-box parameters (placeholder layout).
 struct CFeTextCell
 {
-    char                  m_pad[0x18];
+    char                  m_pad[0x10];
+    CVec2                 pivot;        // +0x10
     float                 height;       // +0x18 (-1: use height2)
     float                 height2;      // +0x1C
     const unsigned short *text;         // +0x20
@@ -799,6 +801,58 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     this->size = CVec2(height, boxH);
     colour = *(const CVec4 *)fade;
     draw = g_2dTextDraw[b];
+}
+
+// FUNCTION: 0x001c4030 (NONMATCHING the game calls the out-of-line WStrCpy 0x1B2DF0 (eax=buf, ecx=cell->text) while ours inlines the copy; #pragma inline_depth(0) forces the call but then also turns every CVec2/CVec4 operator, Vec4Min and the sprite math into calls (forceinline helpers do not escape it), so the pragma is left off; the rest (fit loop, HudFontTextWidth/WStrCat calls, SetupTextBox args, xf transform and draw callback) is in the game's shape; tried: pragma around the whole function, __forceinline FitPlace/FitDraw helpers outside the pragma)
+// Draws a cell's text transformed by xf like DrawFeCellTextXformA, after fitting it to the width limit->x:
+// the cell's string is copied into buf and cut back (with an ellipsis) until it fits. buf may be null:
+// then the cell's own string is used unchanged. The origin is pos + limit * cell pivot.
+void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell)
+{
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    if (*cell->text == 0)
+        return;
+    const unsigned short *text;
+    const CFeTextBoxLayout *params = (const CFeTextBoxLayout *)cell->params;
+    if (buf) {
+        WStrCpy(buf, cell->text);
+        CFont *font = params->font;
+        text = buf;
+        if (HudFontTextWidth(font, buf) * params->size > limit->x) {
+            const unsigned short ellipsis[2] = { 0x2026, 0 };
+            float dots = HudFontTextWidth(font, ellipsis) * params->size;
+            int n = WStrLen(buf);
+            float w = HudFontTextWidth(font, buf) * params->size;
+            while (n > 0 && dots + w > limit->x) {
+                n--;
+                buf[n] = 0;
+                font = params->font;
+                w = HudFontTextWidth(font, buf) * params->size;
+            }
+            WStrCat(buf, ellipsis);
+        }
+    } else {
+        text = cell->text;
+    }
+    CVec2 off = *limit * cell->pivot;
+    CVec2 at = *pos + off;
+    float height = (cell->height == -1.0f) ? cell->height2 - pos->x : cell->height;
+    CFeSpriteDef spr;
+    spr.SetupTextBox(height, &at, &cell->pivot, (const CFeFade *)cell, text, cell->params, cell->a, cell->b);
+    SFeIconRect out;
+    out.pos = spr.pos;
+    out.size = spr.size;
+    out.colour = spr.colour;
+    CVec2 scaled = xf->scale * out.pos;
+    out.pos = xf->offset + scaled;
+    out.size = out.size * xf->scale;
+    CVec4 tint = out.colour * xf->tint;
+    out.colour = Vec4Min(tint, white);
+    ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
 }
 
 // FUNCTION: 0x001c5330 HudDrawFontText (NONMATCHING the offset temp sits at [esp+0x18] and the origin copy at [esp+0x10] (original: temp 0x10, origin 0x18, first product ctx.x*size.x then size.y*ctx.y, the origin copy sunk below the ctx->font load); the rest of the frame matches; tried: operator* operand order, named temp, assign vs copy-init, origin declared first/after shadow, explicit component products, forceinline helper; same slot swap as 0x1c5230)

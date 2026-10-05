@@ -174,20 +174,19 @@ static __declspec(noinline) void TexStripAligned(const CVec2 *pts, const CVec4 *
     ALIGN_PROVIDER();
     Draw2DTexturedStrip(pts, col, origin, count, uvs);
 }
+void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);
+static __declspec(noinline) void QuadAligned(const CVec2 *pts, const CVec4 *col, const CVec2 *origin, int count)
+{
+    ALIGN_PROVIDER();
+    DrawFeColouredQuad(pts, origin, count, col);
+}
 static __declspec(noinline) void StripAligned(const CVec2 *pts, const CVec4 *col, const CVec2 *origin, int count)
 {
     ALIGN_PROVIDER();
     Draw2DStrip(pts, col, origin, count);
 }
 
-// 0x1C7EC0: corners=EAX (4 corners), origin/count/colours on the stack (caller-pop); the callee holds an
-// 8-aligned frame.
-void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(colours);
-    ALIGN_NEED();
-    g_sink = (int)corners; g_hook(); g_sink = (int)origin; g_sink = (int)colours + count;
-}
+// 0x1C7EC0 DrawFeColouredQuad is defined in src (p292_cg1).
 void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx);
 // 0x1C6020 has no direct callers (stored as a draw callback): keep it alive.
 void *volatile g_pinTwoTone = (void *)&DrawFeTwoToneRect;
@@ -227,6 +226,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 22: g_sink = Step2DPool(count, rec); break;
     case 25: TexStripAligned(g_2dCorners, col, v2, count, g_2dUVs); break;
     case 24: StripAligned(g_2dCorners, col, v2, count); break;
+    case 26: QuadAligned(g_2dCorners, col, v2, count); break;
     case 23: FlatRectsAligned(g_2dCorners, col, v2, count); break;
     case 11: spr->SetupScaledRect(v2, v2 + 1, v2 + 2, (int)x, (int)y, count); break;
     }

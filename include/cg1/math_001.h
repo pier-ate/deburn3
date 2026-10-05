@@ -161,4 +161,8 @@ int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit
 // one was found.
 int CastSegmentMeshNearest(const SQuantMesh *mesh, const CMoveSegment *seg, SMeshHit *out);
 
+// 0x001B1370 (mesh=ECX, seg and out on the stack, caller-pop; p292_cg1, not decompiled): the SFloatMesh counterpart
+// of CastSegmentMeshNearest.
+int CastSegmentFloatMeshNearest(const SFloatMesh *mesh, const CMoveSegment *seg, SMeshHit *out);
+
 #endif
