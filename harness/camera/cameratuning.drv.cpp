@@ -11,6 +11,10 @@
 #include "game/raceobj.h"
 #include "ai/aiavoidance.h"
 #include "ai/airoad.h"
+#include "camera/C_vt_003A94FC.h"
+#include "cg1/hddfile.h"
+#include "core/loadqueue.h"
+#include "game/racers.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink, g_sink2, g_sink3;
@@ -33,8 +37,48 @@ void C_vt_003A975C::V01() { g_sink = m_slot; }
 void C_vt_003A975C::V03() { g_sink = m_carId; }
 void C_vt_003A975C::V04() { g_sink = 4; }
 C_vt_003A975C g_shot;
+void C_vt_003A94FC::V00() { g_sink = m_slot; }
+void C_vt_003A94FC::V01() { g_sink = m_stream; }
+void C_vt_003A94FC::V02(int a) { g_sink = a; }
+void C_vt_003A94FC::V03(int a) { g_sink = a + 1; }
+C_vt_003A94FC g_chase;
 
-void InitSlot(CReplaySlot *s) { g_sink = (int)s; g_fp(); }
+
+// 0x1AEDB0 Register: this=EDI, cfg=EBX, name/group/flags on the stack (ret 0xC).
+CValueEntry *CValueRegistry::Register(const char *name, const char *group, const char *cfg, int flags)
+{
+    CONV_STACK(name);
+    CONV_STACK(group);
+    CONV_STACK(flags);
+    g_fp();
+    int slot = m_cursor + g_sink2;
+    g_fp();
+    CValueEntry *e = &m_entries[slot];
+    e->name = name;
+    e->group = group;
+    e->cfg = cfg;
+    e->hash = (unsigned)cfg + m_capacity;
+    e->flags = (unsigned char)flags;
+    m_count++;
+    return e;
+}
+// 0x1AEE20 RegisterFloat: flags=EAX, group=ECX, name=EDX, the rest on the stack (ret 0x18).
+void CValueRegistry::RegisterFloat(const char *name, const char *group, float *var, const char *cfg,
+                                   float min, float max, unsigned char count, int flags)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(var);
+    CONV_STACK(cfg);
+    CONV_STACK(min);
+    CONV_STACK(max);
+    CONV_STACK(count);
+    g_sink = flags;
+    g_sink2 = (int)group;
+    g_sink3 = (int)name;
+    g_fp();
+    g_sink = (int)var + (int)cfg + count;
+    g_fsink = min + max;
+}
 CValueDB *g_valueDB;                    // 0x004A1E94
 // 0x1AEF80 CValueRegistry::Find: this in EDI (arrives directly), var on the stack, ret 4.
 CValueEntry *CValueRegistry::Find(void *var)
@@ -50,6 +94,36 @@ CValueEntry *CValueRegistry::Find(void *var)
         }
     }
     return 0;
+}
+
+// 0x161DE0 callees: the file device, the tour event, the race state's ids, FindVehicleIndex (cdecl),
+// CFileDevice::OpenFile (this=ESI, path/flags on the stack, ret 8).
+CgsID g_tourEvent;                      // 0x00463C30
+CRaceState g_raceState;                 // 0x0073A184
+CFileDevice *g_fileDevice;              // 0x004AED9C
+int FindVehicleIndex(CgsID id) { g_sink = (int)id; g_sink = (int)(id >> 32); g_fp(); return g_sink; }
+CFile *g_openResult;
+CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
+{
+    CONV_STACK(path);
+    CONV_STACK(flags);
+    g_fp();
+    m_status = (int)path + flags;
+    return g_openResult;
+}
+
+// 0xBFB50 LookBasis (dir=EAX, up=ECX, hidden return slot in EBX; an 8-aligned frame).
+CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
+{
+    CMatrix m;
+    ALIGN_NEED();
+    g_sink = (int)&dir;
+    g_sink2 = (int)&up;
+    g_fp();
+    m.row[0] = up;
+    m.row[2] = dir;
+    m.row[1] = dir;
+    return m;
 }
 
 // 0x162A90: p=EAX, pos=ECX, a and b on the stack, caller-pop.
@@ -146,19 +220,7 @@ CVec4 CKey::Hermite(const CKey *prev, const CVec4 *m1, const CVec4 *m0, float t)
     return r;
 }
 
-// 0x162070: g in EDX, hidden return slot in EAX, k on the stack (ret 4); an 8-aligned frame.
 float g_hermiteK = 2.0f;                // 0x00414B00
-CMatrix __stdcall HermiteBasis(const CMatrix *g, const float *k)
-{
-    CONV_STACK(k);
-    ALIGN_NEED();
-    g_fsink = *k;
-    g_fp();
-    CMatrix r;
-    r.row[0].v = g->row[0].v; r.row[1].v = g->row[1].v; r.row[2].v = g->row[2].v; r.row[3].v = g->row[3].v;
-    return r;
-}
-
 PIN_FUNC(ShotAllowed);
 PIN_FUNC(ShotAllowed2);
 
@@ -175,6 +237,8 @@ static __declspec(noinline) void CallVecs(CKey *keys, CKeyIndex *ki, float t, in
     g_fsink = e.x;
     CVec4 rc = RecipExtent(&keys->pos);
     g_fsink = rc.x;
+    mm = HermiteBasis(&mm, &g_hermiteK);      // 0x1636E7 (CKey::Hermite, disabled)
+    g_fsink = mm.row[0].x;
 }
 
 // esc10 (R7d): the game's three callers of KeyUpdate (0x159D60/0x159E80/0x15A790) all have `and esp,-16` frames
@@ -241,5 +305,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
     CallWalk(t, (float *)&g_sink2, (CRoadSeg **)&g_sink3, (unsigned short *)&g_sink);
     CallPosAt(po, t);                      // 0x159933
     CallBuild(po);                         // 0x159835
+    g_chase.Update((CCamOut *)sp, t);              // 0x15F270 (virtual)
+    g_sink = KfsLoadStep((CKfsLoad *)ko, kc, n);     // 0x167220
     BuildSlotPath(&((CReplayCam *)g_replayCameraBase)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
 }

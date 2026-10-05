@@ -4438,3 +4438,6 @@ address,name,kind,convention,confidence,source,notes
 0x00029140,C_vt_003AA240::ResetForRace,function,thiscall,medium,p260_game,slot 27; start-timer per track id (64-bit switch) then boost-bar top-up; tail-jmps CGameMode::ResetForRace 0x241E0
 0x00176150,CAIPlanner::UpdateBrakeDistance,function,custom(this=EDI),medium,p262_ai,sets +0x1D0 from +0x298 speed and span/lateral offset
 0x0016A4E0,AIBehaviour_AimAtTarget,function,custom(this=ESI),medium,p262_ai,aim vector m_10 beside target then CanOvertake into m_20
+0x00160840,InitSlot,function,custom(eax=slot),medium,p261_came,registers the replay camera slot's six ValueDB camera-offset values
+0x00161DE0,KfsLoadStep,function,stdcall+eax(mode),medium,p261_came,Data\Intro/After/Replay.kfs clip loader state machine (ld at 0x47A0D0)
+0x0015F270,C_vt_003A94FC::Update,function,thiscall,medium,p261_came,orbit camera around the followed car (vtable 0x3A94FC slot 4)

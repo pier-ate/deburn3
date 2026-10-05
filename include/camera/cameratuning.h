@@ -207,4 +207,17 @@ struct CChaseState
     void Setup(int slot, int mode);                         // 0x15EF20
 };
 
+// 0x161DE0 (p261_cam): the replay/tour clip loader at 0x47A0D0 (a small state machine, one step per call).
+class CFile;
+struct CKfsLoad
+{
+    char    pad00[0x3C];
+    CFile  *m_file;             // +0x3C the open .kfs file
+    int     m_state;            // +0x40 0 idle, 1 opened, 2 header read, 3 seeked, 4 clip read
+    int     m_size;             // +0x44 byte size of the clip's data
+};
+// mode (1 intro, 3 after, else replay) in EAX, loader and 0x800-byte directory/clip buffer on the stack (ret 8).
+// Returns 0 on failure, 1 while working, 2 when done.
+int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode);
+
 #endif

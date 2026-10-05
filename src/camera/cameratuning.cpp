@@ -4,6 +4,7 @@
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
 #include "camera/C_vt_003A93BC.h"
+#include "camera/C_vt_003A94FC.h"
 #include "core/maths.h"
 #include "core/conv.h"
 #include <string.h>
@@ -13,7 +14,13 @@
 #include "game/raceobj.h"
 #include "ai/aiavoidance.h"
 #include "ai/airoad.h"
+#include "cg1/hddfile.h"
+#include "core/loadqueue.h"
+#include "game/racers.h"
+#include <stdio.h>
 
+int FindVehicleIndex(CgsID id);         // 0x00157720 (include/assets/vehicledb.h)
+extern CgsID g_tourEvent;               // 0x00463C30 (include/frontend/online/screens_C_vt_003ABF34.h)
 extern int g_replayCameraBase;          // 0x0047A134
 extern int g_pickupState[10];           // 0x0073A164
 
@@ -91,6 +98,131 @@ void BuildSlotPath(CReplaySlot *s)
     dst--;
     strcat(path, name);
     strcat(path, ".cfg");
+}
+
+// Registers a vector variable (the inlined CValueRegistry::Register + entry set-up; type 5).
+static __forceinline CValueEntry *RegisterVector(const char *name, const char *group, float *var, const char *cfg)
+{
+    CValueRegistry *r = &g_valueDB->m_registry;
+    CValueEntry *e = r->Register(name, group, cfg, 0);
+    e->type = VALUE_VECTOR;
+    e->var = var;
+    r->Apply(e);
+    if (r->IsFileEnabled(cfg) == true) {
+        r->Notify(e);
+    } else {
+        e->type = VALUE_FREE;
+        r->m_count--;
+    }
+    return e;
+}
+
+// FUNCTION: 0x00160840 (NONMATCHING all calls/conventions/blocks match; in the Look Back block the game stores the three zeros at +0..+8 before pushing the group/name, ours after the pushes; tried: named pointers, stores in either order, hoisted pointer locals)
+// Sets the slot's default camera offsets and registers them with the ValueDB (cfg = the slot's path).
+void InitSlot(CReplaySlot *s)
+{
+    BuildSlotPath(s);
+    float *f = (float *)s;
+    const char *cfg = (const char *)s + 0xA8;
+    float *bumper = &f[12];
+    bumper[0] = 0.0f; bumper[1] = 0.0f; bumper[2] = 0.0f;
+    f[16] = 0.0f; f[17] = 0.0f; f[18] = 0.0f;
+    RegisterVector("Camera Offset", "Camera/Bumper/", bumper, cfg);
+    float *look = f;
+    look[0] = 0.0f; look[1] = 0.0f; look[2] = 0.0f;
+    f[4] = 0.0f; f[5] = 0.0f; f[6] = 0.0f;
+    RegisterVector("Camera Offset", "Camera/Look Back/", look, cfg);
+    float *camOff = &f[24];
+    camOff[0] = 0.0f; camOff[1] = 0.95f; camOff[2] = -6.8f;
+    float *focus = &f[28];
+    focus[0] = 0.0f; focus[1] = 0.35f; focus[2] = 2.0f;
+    float *spring = &f[32];
+    spring[0] = 0.06f; spring[1] = 0.1f; spring[2] = 5.0f;
+    float *down = &f[36];
+    *down = 1.8f;
+    RegisterVector("Camera Offset", "Camera/Follow/", camOff, cfg);
+    RegisterVector("Focus Offset", "Camera/Follow/", focus, cfg);
+    RegisterVector("Spring Coeff", "Camera/Follow/", spring, cfg);
+    g_valueDB->m_registry.RegisterFloat("Down Angle", "Camera/Follow/", down, cfg, 0.0f, 0.0f, 0, 0);
+}
+
+// FUNCTION: 0x00161de0 (NONMATCHING convention ret 8 / mode=EAX, buffer reloaded, state machine and calls match; the game has ld in EBX, mode in ESI, 0 in EDI, rec in EBP and a 0x50 frame (ours ld ESI, mode EDI, 0 EBX, frame 0x20); tried: decl order of mode, volatile buf, CONV_STACK, function-level path/name arrays)
+// One step of the clip loader: opens Data\{Intro,After,Replay}.kfs, reads its 0x800-byte directory into
+// buf, finds the record for the current event id, seeks to it and reads the clip.
+int __stdcall KfsLoadStep(CKfsLoad *ld, void *volatile buf, int mode)
+{
+    CONV_STACK(ld);
+    CONV_STACK(buf);
+    char path[16];
+    char name[16];
+    if (ld->m_file) {
+        switch (ld->m_file->Poll()) {
+        case 0:
+        case 2:
+            return 1;
+        case 3:
+            ld->m_state = 0;
+            return 0;
+        }
+    }
+    switch (ld->m_state) {
+    case 0: {
+        if (mode == 1)
+            memcpy(path, "Data\\Intro.kfs", 15);
+        else if (mode == 3)
+            memcpy(path, "Data\\After.kfs", 15);
+        else
+            memcpy(path, "Data\\Replay.kfs", 16);
+        ld->m_file = g_fileDevice->OpenFile(path, FILEOPEN_READ | FILEOPEN_ASYNC);
+        ld->m_state = 1;
+        return 1;
+    }
+    case 1:
+        if (!ld->m_file) {
+            ld->m_state = 0;
+            return 0;
+        }
+        ld->m_file->Read(buf, 0x800);
+        ld->m_state = 2;
+        return 1;
+    case 2: {
+        struct CKfsRec { CgsID id; int size; int offset; };
+        int count = *(int *)buf;
+        CKfsRec *rec = (CKfsRec *)((int *)buf + 2);
+        CgsID id;
+        if (mode == 3) {
+            sprintf(name, "%012d", FindVehicleIndex(g_tourEvent) + 1);
+            id = CgsIDFromString(name);
+        } else if (mode == 1) {
+            id = g_tourEvent;
+        } else {
+            id = *(CgsID *)&g_raceState.f0c;
+        }
+        for (int i = 0; i < count; i++) {
+            if (id == rec[i].id) {
+                ld->m_file->Seek(rec[i].offset, 1);
+                ld->m_size = rec[i].size;
+                ld->m_state = 3;
+                return 1;
+            }
+        }
+        memset(buf, 0, 0x800);
+        ld->m_file->Close();
+        ld->m_file = 0;
+        ld->m_state = 0;
+        return 0;
+    }
+    case 3:
+        ld->m_file->Read(buf, ld->m_size);
+        ld->m_state = 4;
+        return 1;
+    case 4:
+        ld->m_file->Close();
+        ld->m_file = 0;
+        ld->m_state = 0;
+        return 2;
+    }
+    return 1;
 }
 
 // FUNCTION: 0x00160ad0
@@ -347,6 +479,46 @@ CVec4 CKey::Tangent(int i)
     return Vec4Sub(q, k[1].tan) * 0.5f;
 }
 
+// FUNCTION: 0x0015f270 (NONMATCHING semantics reconstructed and the out-of-line calls (SubjectEye, TransformPoint, SnapToGroundShort, Normalise, LookBasis, GetQuat, Place) and inline sin/cos/min/splat-mul shapes agree; this=ECX direct in the game vs EBX copy, frame 0x114 vs 0xf4 (the game reuses one vector slot for eye/(sin,cos)/scaled and keeps the matrix copies as two stacked CMatrix; ours allocates separate slots); tried: inline_depth(0) with forceinline wrappers (wrappers are not expanded under depth 0), raw m_matRaw to avoid vptr padding, plain inline depth)
+// Orbits the followed car: the camera sits on a circle (angle m_50, radius m_64, height m_60) around the
+// car's eye point, snapped onto the ground, and looks at the car; the shot's pose goes to `out`.
+void C_vt_003A94FC::Update(CCamOut *out, float dt)
+{
+    m_50 += m_5c * dt * m_58;
+    CFollowCar *car = (CFollowCar *)g_slotCars[m_slot].car;
+    CFollowLive *live = car->m_live;
+    CVec4 eye;
+    SubjectEye((CShotSubject *)car, &eye);
+    float lim = 5.5f - m_60;
+    float h = MinF(live->m_pos.y - eye.y, lim);
+    Mat().row[3].v = live->m_pos.v;
+    Mat().row[3].y = eye.y + h;
+    float rad = m_50 * 0.017453292f;
+    eye.x = Sin(rad);
+    eye.y = Cos(rad);
+    eye = eye * m_64;
+    CVec4 p;
+    p.x = eye.x;
+    p.y = m_60;
+    p.z = eye.y;
+    CVec4 q = TransformPoint(Mat(), p);
+    q.y -= 1.0f;
+    q = SnapToGroundShort(&q, m_stream);
+    q.y += 1.0f;
+    CVec4 d = live->m_pos;
+    d.y = m_68 + d.y;
+    d = Vec4Sub(d, q);
+    d.Normalise();
+    CMatrix m;
+    m = LookBasis(d, g_camUp);
+    m.row[3] = q;
+    CMatrix r = m;
+    r.GetQuat(out->quat);
+    out->pos.v = r.row[3].v;
+    out->m_10 = 60.0f;
+    Place((CCamPath *)out, (int)out->m_40, Sqrt(LengthSq(p)) - car->m_radius, m_stream);
+}
+
 // FUNCTION: 0x0015f550
 float __stdcall FovFromDist(float d)
 {
@@ -427,6 +599,20 @@ void AddPoint(CCamPathObj *path, const CVec4 *p)
 }
 
 extern float g_hermiteK;                // 0x00414B00 (2.0)
+
+// FUNCTION: 0x00162070
+// A general 4x4 product k * g (k a row-major float[16], g a matrix); the Hermite basis is `k`, the
+// block at 0x414B00. The terms are summed (p0 + p1) + p2 + p3.
+CMatrix __stdcall HermiteBasis(const CMatrix *g, const float *k)
+{
+    CONV_STACK(k);
+    CMatrix r;
+    r.row[0] = Vec4Add(Vec4Add(Vec4Add(g->row[0] * k[0], g->row[1] * k[1]), g->row[2] * k[2]), g->row[3] * k[3]);
+    r.row[1] = Vec4Add(Vec4Add(Vec4Add(g->row[0] * k[4], g->row[1] * k[5]), g->row[2] * k[6]), g->row[3] * k[7]);
+    r.row[2] = Vec4Add(Vec4Add(Vec4Add(g->row[0] * k[8], g->row[1] * k[9]), g->row[2] * k[10]), g->row[3] * k[11]);
+    r.row[3] = Vec4Add(Vec4Add(Vec4Add(g->row[0] * k[12], g->row[1] * k[13]), g->row[2] * k[14]), g->row[3] * k[15]);
+    return r;
+}
 
 // esc25: the game convention (prev=ESI direct, next=ECX, m1=EAX, m0 loaded into EDX, ret slot=EDI) comes out exactly
 // when Hermite is a member of the *previous* key, declared `CVec4 CKey::Hermite(const CVec4 *m1, const CKey *next,
