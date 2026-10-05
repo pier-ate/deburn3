@@ -116,6 +116,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     DirMatrix();
     ModelBlur();
     CreateEffectTargets(&g_graphicsManager);   // 0x2EFBC
+    InitBlurEffects(&g_graphicsManager);       // 0x3CB60: gm pushed
     DrawBlurPartsSkinned(&g_view[0], 8, &g_graphicsManager, b, s, 1.0f, 0x3ff, g_sets[2], g_view);   // 0x3079E etc.
 }
 PIN_FUNC(RwCameraBeginUpdate);

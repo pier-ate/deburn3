@@ -6,6 +6,7 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include <xtl.h>
 #include <xgmath.h>
+#include <xgraphics.h>
 #include <xmmintrin.h>
 #include "core/conv.h"
 #include "core/matrix.h"
@@ -15,6 +16,12 @@
 #include "render/water.h"
 #include "rw/rwcore.h"
 #include "vehicle/netsnapshot.h"
+#include "track/texdict.h"
+#include "core/loadqueue.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+extern CTexDict *g_hudTextures;                                  // 0x004D1FE0
 
 // From include/frontend/feview.h, which can't be included next to <xtl.h> (cg1/twod.h clash).
 struct CFeViewRecord;
@@ -182,6 +189,105 @@ void __fastcall UpdateViewBlock(int unused, void *blockArg, CGraphicsManager *gm
     }
     BuildTexProjMatrix(&cam, gm, &b->texMatrix);
     ((CLightRig *)rt)->GetShaderLighting((CShaderLighting *)((char *)gm + 0x680));
+}
+
+// Points the cube-map probe at one of its six faces: renders into that face's surface, then builds
+// the face's camera matrix (right/up/look rows for +X,-X,+Y,-Y,+Z,-Z, translation = `pos`),
+// stores it at +0x80 and its inverse (NormaliseLook) at +0x40.
+// FUNCTION: 0x00040cf0 (NONMATCHING structure/ret 8 right, probe stays in ESI and face in EDI where the game has probe=EBX, face=ESI (+EDI for rep movsd), and our constants 0/1 are hoisted into xmm3/xmm4 where the game reloads xorps/movss per case path; tried: face/probe/pos param order, CONV_STACK on probe+pos, memcpy for the +0x40 copy, pos copied first via a CVec4 local, Axis3 by-value helper (worse: integer moves))
+void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
+{
+    CONV_STACK(probe);
+    CONV_STACK(pos);
+    D3DDevice_SetRenderTarget(probe->faces[face], probe->depth);
+    CMatrix m;
+    CVec4 v;
+    switch (face) {
+    case 0:
+        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[2] = v;
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
+        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[0] = v;
+        break;
+    case 1:
+        v.x = -1.0f; v.y = 0.0f; v.z = 0.0f; m.row[2] = v;
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
+        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[0] = v;
+        break;
+    case 2:
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[2] = v;
+        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[1] = v;
+        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
+        break;
+    case 3:
+        v.x = 0.0f; v.y = -1.0f; v.z = 0.0f; m.row[2] = v;
+        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[1] = v;
+        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
+        break;
+    case 4:
+        v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[2] = v;
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
+        v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
+        break;
+    case 5:
+        v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[2] = v;
+        v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
+        v.x = -1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
+        break;
+    }
+    CVec4 p;
+    p = *pos;
+    CMatrix *world = (CMatrix *)((char *)probe + 0x80);
+    world->row[0] = m.row[0];
+    world->row[1] = m.row[1];
+    world->row[2] = m.row[2];
+    m.row[3] = p;
+    world->row[3] = p;
+    NormaliseLook(&m);
+    CMatrix *view = (CMatrix *)((char *)probe + 0x40);
+    memcpy(view, &m, sizeof(CMatrix));
+    view->row[0].w = 0.0f;
+    view->row[1].w = 0.0f;
+    view->row[2].w = 0.0f;
+    view->row[3].w = 1.0f;
+}
+
+// FUNCTION: 0x00040820 (NONMATCHING the per-level swizzle copy (XGBytesPerPixelFromFormat, malloc, memcpy, XGSwizzleRect, free) is under #if 0 because the harness link crashes with it; not checkable in this TU's harness: it inlines d3d8ltcg.lib's CreateTexture2, GetLevelDesc and LockRect (D3D::PixelJar::EncodeFormat/FindSurfaceWithinTexture, XMemAlloc) like InitCubeProbe 0x40B90, which need the real lib that conflicts with this TU's d3d.standins.cpp set; written from the disassembly and Ghidra pseudo-C, untested against the bytes)
+// Loads the water's textures: the "WaterFresnel" texture from the HUD dictionary, then the 17 bump
+// maps Graphics/<n>.bum (128x128 V8U8, three mip levels). Each level is read from the file into the
+// locked texture memory, then swizzled through a temporary linear copy. `out` receives the 18 textures.
+bool __stdcall LoadWaterTextures(CTexture **out)
+{
+    *out = g_hudTextures->Find("WaterFresnel");
+    for (int n = 0; n < 17; n++) {
+        out++;
+        char path[64];
+        _snprintf(path, 64, "Graphics/%d.bum", n);
+        CFile *file = g_fileDevice->OpenFile(path, 1);
+        D3DTexture *tex = D3DDevice_CreateTexture2(128, 128, 1, 3, 0, D3DFMT_V8U8, D3DRTYPE_TEXTURE);
+        *out = (CTexture *)tex;
+        int width = 128, height = 128;
+        for (int level = 0; level < 3; level++) {
+            if (level != 0) {
+                width >>= 1;
+                height >>= 1;
+            }
+            D3DSURFACE_DESC desc;
+            D3DTexture_GetLevelDesc(tex, level, &desc);
+            D3DLOCKED_RECT locked;
+            D3DTexture_LockRect(tex, level, &locked, NULL, 0);
+            file->Read(locked.pBits, width * height * 2);
+#if 0   // HARNESS: with these calls the harness link crashes (LNK1000 on the CIL xgraphicsltcg objects); real code below
+            DWORD bpp = XGBytesPerPixelFromFormat(desc.Format);
+            DWORD bytes = desc.Width * desc.Height * bpp;
+            void *linear = malloc(bytes);
+            memcpy(linear, locked.pBits, bytes);
+            XGSwizzleRect(linear, 0, NULL, locked.pBits, width, height, NULL, bpp);
+            free(linear);
+#endif
+        }
+        file->Close();
+    }
+    return true;
 }
 
 // FUNCTION: 0x00040ae0

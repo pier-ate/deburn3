@@ -1,0 +1,42 @@
+// Stand-ins and globals for InitBlurEffects (0x2EF90, src/render/radialblur.cpp).
+#include <xtl.h>
+#include "core/conv.h"
+#include "common/pin.h"
+#include "track/texdict.h"
+
+static void (*volatile g_initFp)();
+static volatile int g_initSink;
+static const void *volatile g_initSinkP;
+
+struct CFont;
+struct SFontSlot { CFont *font; CTexDict *dict; int flags; };
+SFontSlot g_fontSlots[3];
+const char *g_globalFontName = "GlobalFont";
+const char *g_headFontName = "HeadFont";
+DWORD g_debugVertexShader;
+extern const DWORD g_blurVSDecl[4] = { 1, 2, 3, 4 };
+DWORD g_blurVSProgram[4];
+bool g_blurEffectsOn;
+struct SBlurTune { float f[8]; char pad20[5]; unsigned char b25; };
+SBlurTune g_blurTune;
+int g_modelBlurResetState[6];
+void *volatile g_pinInit[] = { &g_globalFontName, &g_headFontName, &g_debugVertexShader,
+                               g_blurVSProgram, (void *)&D3DDevice_CreateVertexShader, &g_blurEffectsOn, &g_blurTune, g_modelBlurResetState };
+
+void Init2DState() { g_initFp(); }      // 0x1C7150
+
+// The font table is read-only in the game, so it is not escaped; a dynamic initialiser stops LTCG folding it.
+static void *volatile g_fontSrc;
+static struct FontSlotsInit
+{
+    FontSlotsInit()
+    {
+        for (int i = 0; i < 3; i++) {
+            g_fontSlots[i].font = (CFont *)g_fontSrc;
+            g_fontSlots[i].dict = (CTexDict *)g_fontSrc;
+        }
+    }
+} g_fontSlotsInit;
+
+// 0x1C1480 FontEqualiseDigits: the real function (render2d_005).
+#include "../../src/cg1/render2d/render2d_005.cpp"

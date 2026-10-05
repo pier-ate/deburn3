@@ -146,6 +146,137 @@ void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
     HudEndBatch();
 }
 
+struct CFont;
+// The bitmap fonts' slots (0x003E7B98, stride 0xC): font, its texture dictionary and a flag word.
+struct SFontSlot
+{
+    CFont    *font;
+    CTexDict *dict;
+    int       flags;
+};
+extern SFontSlot g_fontSlots[3];                                                // 0x003E7B98
+extern const char *g_globalFontName;                                            // 0x003C84C8 "GlobalFont"
+extern const char *g_headFontName;                                              // 0x003C84CC "HeadFont"
+extern DWORD g_debugVertexShader;                                               // 0x00460764
+extern const DWORD g_blurVSDecl[];                                              // 0x00387CD4
+extern DWORD g_blurVSProgram[];                                                 // 0x003EAD60
+extern bool g_blurEffectsOn;                                                    // 0x004A1D28
+struct SBlurTune                                                                // 0x004D6FE0
+{
+    float f00, f04, f08, f0c, f10, f14, f18, f1c;
+    char pad20[5];
+    unsigned char b25;
+};
+extern SBlurTune g_blurTune;
+extern int g_modelBlurResetState[6];                                            // 0x004D6C90
+void Init2DState();                                                             // 0x1C7150
+void FontEqualiseDigits(CFont *font);                                           // 0x1C1480 (font in EDI)
+
+struct SVec2f { float x, y; };
+// The manager's blur-effect fields as 0x2EF90 sees them (placeholder names).
+struct SBlurEffectsView
+{
+    char     pad00[0x0C];
+    unsigned char b0c;                      // +0x0C
+    char     pad0d[2];
+    unsigned char b0f;                      // +0x0F
+    CFont   *fonts[3];                      // +0x10 the three bitmap fonts
+    SVec2f   v1c;                           // +0x1C
+    char     pad24[4];
+    SVec2f   v28;                           // +0x28
+    SVec2f   v30;                           // +0x30
+    int      i38[4];                        // +0x38
+    char     pad48[0x68 - 0x48];
+    float    t68[5];                        // +0x68 15 30 60 20 80
+};
+
+static __forceinline void SetBlurTimes(SBlurEffectsView *v)
+{
+    v->t68[0] = 15.0f;
+    v->t68[1] = 30.0f;
+    v->t68[2] = 60.0f;
+    v->t68[3] = 20.0f;
+    v->t68[4] = 80.0f;
+}
+
+// Loads one font of the font table: its texture comes from the slot's dictionary; a font file
+// that is still a file image gets its glyph table relocated (inlined) before the digits are equalised.
+static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char *name)
+{
+    CTexture *tex = dict->Find(name);
+    char *f = (char *)*slot;
+    *(CTexture **)(f + 4) = tex;
+    if (*(int *)(f + 0x18) == 0) {
+        *(int *)(f + 0x1C) += (int)f;
+        int *glyphs = (int *)(f + 0x20);
+        for (int i = 0x80; i != 0; i--, glyphs++)
+            *glyphs += (int)f;
+        *(int *)(f + 0x18) = 1;
+    }
+    FontEqualiseDigits(*slot);
+}
+
+// FUNCTION: 0x0002ef90 (NONMATCHING structure, frame, registers and the font blocks match; only scheduling differs: the game loads the font-table dict/font pointers (esi/edx/ecx) early between the first stores, ecx from [3E7B98] after the tune stores and eax=[3E7BA4] after the -1 stores, ours loads them right before the font stores; tried: CONV_STACK(gm), pad24, slot pointer reload per font, unescaped font table with dynamic init, hoisted locals for dict0/font0..2)
+// Sets up the manager's blur effects: the debug vertex shader, the effect render targets, the view
+// defaults, the global blur tuning values and the three bitmap fonts, then selects view 0.
+void __stdcall InitBlurEffects(CGraphicsManager *gm)
+{
+    CONV_STACK(gm);
+    SBlurEffectsView *v = (SBlurEffectsView *)gm;
+    char *self = (char *)gm;
+    Init2DState();
+    D3DDevice_CreateVertexShader(g_blurVSDecl, g_blurVSProgram, &g_debugVertexShader, 0);
+    g_blurEffectsOn = true;
+    CreateEffectTargets(gm);
+    v->i38[0] = 0;
+    v->i38[1] = 0;
+    v->i38[2] = 0;
+    v->i38[3] = 0;
+    v->v1c.x = 0.0f;
+    v->v1c.y = 0.0f;
+    v->v28 = v->v1c;
+    *(int *)(self + 0x3B0) = 0;
+    *(int *)(self + 0x3B4) = 0;
+    v->b0c = 0;
+    v->b0f = 0;
+    v->v30 = v->v28;
+    CTexDict *dict0 = g_fontSlots[0].dict;
+    CFont *font2 = g_fontSlots[2].font;
+    CFont *font0 = g_fontSlots[0].font;
+    CFont *font1 = g_fontSlots[1].font;
+    g_blurTune.f00 = 0.0399438f;
+    g_blurTune.f10 = 0.183571f;
+    g_blurTune.f04 = 0.960056f;
+    g_blurTune.f14 = 0.816429f;
+    g_blurTune.f18 = 1.0f;
+    g_blurTune.f1c = 1.0f;
+    g_blurTune.f08 = 1.0f;
+    g_blurTune.f0c = 1.0f;
+    g_blurTune.b25 = 0;
+    for (int i = 0; i < 6; i++)
+        g_modelBlurResetState[i] = -1;
+    SetBlurTimes(v);
+    *(float *)(self + 0x260) = 0.0f;
+    *(float *)(self + 0x264) = 0.0f;
+    *(float *)(self + 0x268) = 1.0f;
+    *(float *)(self + 0x300) = 0.0f;
+    *(float *)(self + 0x304) = 0.0f;
+    *(float *)(self + 0x308) = 1.0f;
+    v->fonts[0] = font0;
+    v->fonts[1] = font2;
+    v->fonts[2] = font1;
+    *(unsigned char *)(self + 0x49) = 0;
+    LoadBlurFont(&v->fonts[0], dict0, g_globalFontName);
+    LoadBlurFont(&v->fonts[1], g_fontSlots[2].dict, g_headFontName);
+    LoadBlurFont(&v->fonts[2], g_fontSlots[1].dict, "SmallFont");
+    SetBlurTimes(v);
+    gm->SetView(0);
+    *(float *)(self + 0x37C) = -1.0f;
+    *(float *)(self + 0xFC) = -1.0f;
+    *(float *)(self + 0x19C) = -1.0f;
+    *(int *)(self + 0x80) = 1;
+}
+
 // FUNCTION: 0x0002f260
 // One-time set-up of the manager's glass overlay (windscreen damage) state: looks up its four
 // textures, resets the two blur views and the slot table and turns every layer on. Called by

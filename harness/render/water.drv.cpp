@@ -87,9 +87,18 @@ static __declspec(noinline) void DrawPassesAligned()
     FeViewDrawPasses(g_feViewRecord);
 }
 
+// 0x3FBCE: the caller (RenderWater side) is an aligned context.
+CVec4 g_cubePos;
+static __declspec(noinline) void CubeFaceAligned(int i)
+{
+    ALIGN_PROVIDER();
+    SetCubeFaceView((SCubeProbe *)((char *)&g_graphicsManager + 0x9d0), &g_cubePos, i);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
 
+    CubeFaceAligned(i);
     SetPlainTexturedPassStates();           // 0x42A8E, 0x42ABF, 0x48085: plain calls
     RestoreBackBuffer(&g_graphicsManager);
     InitCubeProbe((SCubeProbe *)((char *)&g_graphicsManager + 0x9d0));

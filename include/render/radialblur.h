@@ -107,6 +107,8 @@ bool InitBlurView(SBlurView *view);                                             
 
 void __stdcall CreateEffectTargets(CGraphicsManager *gm);   // 0x2ECC0 (gm on the stack, ret 4)
 
+void __stdcall InitBlurEffects(CGraphicsManager *gm);    // 0x2EF90 (placeholder name; ret 4)
+
 bool __stdcall InitGlassOverlay(CGraphicsManager *gm);       // 0x2F260 (placeholder name; ret 4)
 
 extern int g_blurSlotValue[], g_blurSlotQueued[], g_blurSlotCount[], g_blurSlotList[];

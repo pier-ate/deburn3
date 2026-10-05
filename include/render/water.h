@@ -48,6 +48,14 @@ struct SCubeProbe
 };
 void __stdcall InitCubeProbe(SCubeProbe *probe);        // 0x40B90 (ret 4)
 
+// 0x40CF0 (face in EAX, probe and position pushed, ret 8).
+struct CVec4;
+void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face);
+
+// 0x40820 (stdcall, ret 4): loads the water textures into the 18-entry array.
+struct CTexture;
+bool __stdcall LoadWaterTextures(CTexture **out);
+
 // 0x41270 (p257): no arguments.
 void SetPlainTexturedPassStates();
 
