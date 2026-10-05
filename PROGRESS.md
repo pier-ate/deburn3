@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p181_fe, p182_cam, p183_prof** (Sonnet) and **p184_r3b** (Sonnet: R3b retries of 8 register-home near-misses in other TUs).
+- **Batches p185_world, p186_fe, p187_veh, p188_aud** (Sonnet); p189_phys cut, waiting for a slot.
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -168,6 +168,8 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batches p181–p184:** p181_fe 1/3 (0x6A970), p182_cam 0/5, p183_prof 4/5 (0x1C1D0, 0x21EB0, 0x1D2C0, 0x1B820; profile_001 33/41), p184_r3b 1/8 (0xA3420; R3b fits the ai_016 shape, but most listed candidates elsewhere had other causes).
+  - Caught at integration: p182's real Hermite body (0x163630) changed the convention of its matching caller 0x163C90 (DRIFT), so the body is `#if 0` with its stand-in restored (cameratuning 13/24). p183's profiles.cpp edit broke game_006 and profile_003 (2 unresolved externals); the agent added the stand-ins to profiles_deps.inc before finishing.
 - **esc24 (Opus, 90 calls): copy locals move register homes, +7** (0x1727C0, 0x174FE0, 0x174EE0, 0x174F70, 0x1750C0, 0x178D20, plus 0x175020); ai_016 25→32/47.
   - Rule R3b: an identical body with ESI/EDI swapped, or arguments in the wrong scratch register, came every time from a named local copying something the original read directly. Delete the copy, declare locals after the early returns, then fix homes by parameter order (R3).
   - Partial answer to lazy saves: entry pushes plus one `return 0` exit means a result variable and a single exit, not early returns.
