@@ -319,7 +319,7 @@ Side findings:
   give the same per-function results either way except these two) restores the pad. Give stand-ins of `and esp,-16`
   callees a 16-aligned local, not a CVec2.
 
-## Inlining budget: why the game calls some `inline` functions out of line (esc9)
+## Inlining budget: why the game calls some `inline` functions out of line (esc9; mechanism superseded by esc27 "Inliner thresholds scale with whole-program size")
 
 - **Mechanism.** VC7.1's LTCG inliner has a *global* budget. Call sites of `inline` functions are ranked
   (sites inside loops first, then by callee size) and expanded until the budget runs out. The game is a
@@ -835,3 +835,56 @@ so it inlines into the caller), not hand-written code. A hand-written `Transpose
 operations with the wrong register shape; calling `XGMatrixTranspose` with the real library linked
 (`// HARNESS-LINK: ... xgraphicsltcg.lib`, see esc15) matched 0x31920 SetBlurConstants exactly. Before hand-writing an
 SSE shuffle sequence, check whether it is an XGRAPHICS helper (tools/cilmatch.py names the out-of-line ones).
+
+## Inliner thresholds scale with whole-program size (esc27; replaces the esc9 "global budget")
+
+The LTCG inliner has no consumable program-wide budget. Each call site of an `inline` function is decided
+on its own, and the thresholds it is compared with depend on **the size of the whole /GL program**. A harness
+is a tiny program, so it gets the most generous thresholds; the game, and ltcgfull, get tighter ones.
+
+- **Decision (c2.dll 7.10.3077, `0x1078D1AA`).** `cost` = callee IL size minus savings, with `-inlfcsw` times a
+  per-site count among the savings. If `cost < -inlS + 5` the site is inlined; otherwise
+  `score = (cost*1e8/count + 6*cost) / 7` (`-inld` = 7), where `count` is the site's static execution
+  estimate. The site is inlined iff `score < -inlT`. So a site's chance depends on the callee's size, the branch
+  structure around the site (count), and the expansions already made in the same caller: a second Normalise in
+  another `if (x)` block is called out of line while the first is expanded (research/esc27/e5, e6: P_h, P_c, P_i).
+  Defaults (`0x107085E4`, /O2 /Ob1 path): `-inlS9 -inlT74 -inlfcsw30`, `-inld7 -inlld3`.
+- **Program-size ladder (`0x1070C9B9`).** Before inlining, c2 sums the IL size N of every function in the
+  program and adjusts the thresholds (the user's `/d2:-inlT` too, there is no "was it set" test):
+
+  | N (IL instructions) | -inlT | -inlfcsw |
+  |---|---|---|
+  | <= 50,000 | +15 | +10 |
+  | <= 100,000 | +10 | +5 |
+  | <= 500,000 | +5 | 0 |
+  | <= 1,500,000 | -3 | 0 |
+  | <= 2,500,000 | -5 | 0 |
+  | > 2,500,000 | -10 | 0 |
+
+  Evidence: research/esc27/e1 vs e7 (the same P_top plus ~2000 filler functions of 30 statements): the
+  Normalise flips between /d2:-inlT62 and 64 in the small program and between 81 and 83 in the large one,
+  an 18-19 step, which is +15 minus -3.
+- **The game is in the 500k-1.5M bracket (T 71, fcsw 30).** The harness equivalent is
+  `// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"` (game minus +15/+10). Bracket sweep (research/esc27/brackets.py,
+  harness diff scores via research/esc27/score.py):
+  0xF3000 matches at 56/54/49 and not at 64 (G2); 0x1632E0 and 0x35A80 get the game's out-of-line Normalise
+  at <= 56 and not at 64; 0x2C140's call count matches from 64 down; 0x106D00 diff score 81 -> 47 at 56 and 54
+  (-> 64 at 49); 0x135DC0 loses two TU matches at 49 (G5). That leaves 71 (<= 1.5M) or 69 (<= 2.5M); the
+  game's ~2.5 MB of LTCG x86 makes <= 1.5M IL the likely one, and 56 and 54 gave identical results everywhere tried.
+- **Link takes one `/d2:` only** (LNK1239 "/D2 specified multiple times"): put both switches in one quoted
+  argument, `/d2:"-inlT56 -inlfcsw20"`. `$HARNESS_LINKFLAGS` with a `/d2:` now replaces the driver's (tools/harness.py).
+- **The whole program reproduces it by itself.** In the current ltcgfull build (all of src/), 0x2C140, 0x35A80,
+  0xF3000, 0x135DC0, 0x14C880, 0x1632E0 and 0x19F030 have the original's direct-call count with no flag
+  (research/esc27/fullcalls.py: 3024 functions compared, 112 with a call-count difference). The final link
+  needs no `/d2:`. Do not add one to ltcgfull unless its N lands in another bracket than the game's.
+- **Why esc9's per-harness values varied (50-70) and some never worked.** The esc9 values set only -inlT and left
+  fcsw at the harness's 40 (game 30). Sites whose savings include the fcsw term (0x106D00's
+  operator*= with a constant, Dot, operator*) stay under the `S+5` fast path in a harness at any -inlT
+  (esc9 tried 12-65 on 0x106D00), and are out of line in the game only because the fcsw term is 10 smaller there.
+  The esc9 1500-function experiment pushed the harness past N = 50k (T +15 -> +10), which looked like a
+  consumed budget.
+- **Harnesses that link big LTCG libraries** (d3d8ltcg.lib: graphicsmgr, render_012) may sit in a higher
+  bracket than +15/+10; the equivalent there is 71 - adj(N), 30 - adj(N). Not measured (the probe idea in
+  research/esc27/harnessn.py does not work: the probe's own cost depends on its context).
+- **The rule is not "budget ran out late in the program".** The game's Normalise is called out of line at 167
+  sites and expanded at ~44, spread over every TU (research/esc27/scan_inline.py), with no link-order pattern.

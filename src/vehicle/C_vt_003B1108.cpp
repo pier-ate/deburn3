@@ -14,7 +14,7 @@ extern char g_contactLock;              // 0x00478A30
 
 extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
 
-// FUNCTION: 0x00106d00 ?Func_106D00@CVtCar@@ (NONMATCHING body shape matches; the game calls CVec4::operator*=(float) 0x115C0 and operator*(float) 0x11610 out of line (program-wide inline budget) while we expand them; sub esp 0x44 vs 0x34 follows; tried: /d2:-inlT 12-65, inline_depth(0) (worse: Abs/Dot/+= out-lined too))
+// FUNCTION: 0x00106d00 ?Func_106D00@CVtCar@@ (NONMATCHING: with the game's inliner thresholds in the driver (esc27: /d2:"-inlT56 -inlfcsw20") operator*=, Dot, operator*, operator= and -= are called out of line as in the game, and `CVec4 d; d = up * ...` gives the game's operator= call; left: Func_106630 gets the car in ECX (game EAX), which swaps EBX/EDI for the second block, and the TransformDirection temp is read from the named local, not through EAX (writing the call inside -= or binding a const ref out-lines the -=); tried: those two forms)
 void CVtCar::Func_106D00(float dt)
 {
     if (Flag4D0()) {
@@ -35,7 +35,8 @@ void CVtCar::Func_106D00(float dt)
         if (m_212 && side < 0.1f) {
             Func_106630((CPlayerCar *)this);
             const CVec4 &up = m_matrix->row[1];
-            CVec4 d = up * up.Dot(m_E0);
+            CVec4 d;
+            d = up * up.Dot(m_E0);
             m_E0 -= d;
         }
     }

@@ -106,14 +106,18 @@ def build_support(outdir):
 
 def link_flags(cases):
     """Extra linker flags from `// HARNESS-LINK: <flags>` lines in the case files, plus $HARNESS_LINKFLAGS.
-    Used for `/d2:-inlT<n>`, the LTCG inliner's budget (esc9, ltcg-matching.md "Inlining budget"): the game's
-    whole program exhausts the budget, so mid-size header inlines are called out of line at low-priority
-    (non-loop) sites; a small harness never runs out, so a driver lowers the budget to reproduce it."""
-    out = shlex.split(os.environ.get("HARNESS_LINKFLAGS", ""))
+    Used for `/d2:"-inlT56 -inlfcsw20"`, the game's LTCG inliner thresholds: c2 loosens -inlT/-inlfcsw for small
+    programs (+15/+10 below 50k IL instructions), so a harness passes the game's 71/30 minus that (esc27,
+    ltcg-matching.md "Inliner thresholds scale with whole-program size"). link.exe takes a single /d2:."""
+    out = []
     for c in cases:
         for m in re.finditer(r"//\s*HARNESS-LINK:[ \t]*([^\r\n]+)", open(c, encoding="utf-8", errors="replace").read()):
             out += shlex.split(m.group(1).strip())
-    return out
+    env = shlex.split(os.environ.get("HARNESS_LINKFLAGS", ""))
+    if any(f.lower().startswith("/d2:") for f in env):
+        # link.exe takes a single /d2: (LNK1239), so $HARNESS_LINKFLAGS's replaces the driver's (esc27).
+        out = [f for f in out if not f.lower().startswith("/d2:")]
+    return out + env
 
 
 def link_dll(objs, support_obj, flags, outdir, extra=()):
@@ -466,7 +470,11 @@ def main():
         only = {int(x, 16) for x in args.only}
         ok = compare(o, n, orig_img, new_img, args.show and (not only or va in only))
         matched += ok
-        print(f"  {va:#010x} {cand[0]}: {'MATCH' if ok else 'differs'}")
+        # $HARNESS_CALLCOUNT=1: append direct-call counts (orig/ours), a cheap view of out-of-line vs inlined
+        # helpers when comparing inliner settings (esc27, research/esc27/brackets.py).
+        cc = (f"  calls {sum(i.mnemonic == 'call' for i in o)}/{sum(i.mnemonic == 'call' for i in n)}"
+              if os.environ.get("HARNESS_CALLCOUNT") else "")
+        print(f"  {va:#010x} {cand[0]}: {'MATCH' if ok else 'differs'}{cc}")
     print(f"{matched}/{len(targets)} matched")
     sys.exit(0 if matched == len(targets) else 1)
 

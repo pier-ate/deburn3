@@ -97,7 +97,7 @@ bool CTrafficDriver::DodgeAhead(CTrafficRacer *racers, int i, float dist)
     return false;
 }
 
-// FUNCTION: 0x001a9600  (NONMATCHING: the game calls CVec4::Dot out of line (0x13C60) and keeps this in ESI; this build inlines Dot and puts this on the stack)
+// FUNCTION: 0x001a9600  (NONMATCHING: the game calls CVec4::Dot out of line (0x13C60) only for side2 and keeps this in ESI; with the game's inliner thresholds (esc27, driver /d2:"-inlT56 -inlfcsw20") the diff score drops 251 -> 213, but this build then also out-lines a second Dot (3 calls vs 2) as the whole-program ltcgfull link does too, and puts this on the stack)
 // A racer ahead: swerve if it is beside the lane.
 bool CTrafficDriver::DodgeBehind(CTrafficRacer *racers, int i, float dist)
 {

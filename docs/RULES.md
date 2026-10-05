@@ -135,7 +135,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - A helper the game always calls (no inlined copy anywhere) was a plain function: CQuatPos::ToMatrix 0x13E50 is now defined in src/app/app_001.cpp; harnesses link it via harness/<tu>.app001.cpp.
 - `CMatrix m; m = f();` reads the rows through the returned EAX; `CMatrix m = f();` reads the local (0x162A30).
 
-- Game calls an `inline` helper out of line where the harness expands it (or expands it only in a loop) = the whole program ran out of LTCG inlining budget: add `// HARNESS-LINK: /d2:-inlT<n>` to the driver, n from `python tools/inlsweep.py 0x<va>` (highest n that out-lines it without losing a TU match); src stays natural (esc9: 0xF3000, 0x2C140, 0x35A80).
+- Game calls an `inline` helper out of line where the harness expands it = c2 tightens its inline thresholds with whole-program size (no consumable budget): the game link is -inlT 71 / -inlfcsw 30, a small harness gets +15/+10, so put `// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"` in the driver (one /d2: per link, both switches quoted together); src stays natural, the final link needs no flag. Old esc9 `-inlT<n>`-only lines are approximations (esc27: 0x106D00 81->22, 0x1A9600 251->213; ltcg-matching "Inliner thresholds").
 - A helper expanded in one TU but called from others was a header `inline` (budget cut the other sites): harness gets an `inline` copy + address pin instead of including the plain definition (esc9: 0x158920 FindTrackIndex/GetTrackRegion).
 
 ## Loops, arithmetic, floats

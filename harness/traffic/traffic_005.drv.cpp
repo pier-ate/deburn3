@@ -1,4 +1,6 @@
 // Harness driver for src/traffic/traffic_005.cpp: call sites shaped like the originals.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
+// (esc27: the game link's inliner thresholds, T 71 / fcsw 30, minus the +15/+10 a small harness gets)
 #include "traffic/trafficcar.h"
 #include "common/conv.h"
 
