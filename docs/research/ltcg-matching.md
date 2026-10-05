@@ -785,6 +785,26 @@ Rule of thumb: before disabling a callee because its real body costs a caller, d
 game's (the register each parameter arrives in) and fix that with R3/R3b shapes (copy locals, declaration order,
 pinned parameters). The caller follows by itself.
 
+**esc28 follow-up (0x52AB0, 0x5EC40; build/reports/esc28.txt).** Two of the remaining disabled bodies are not
+convention problems of the callee at all: the real body perturbs a *sibling* that only matched in a narrow context.
+- **A W caller re-homes the grandchild stand-ins' register params (0x52AB0 -> 0x53300/0x53420).** With CHud::Setup
+  compiled, HudInitLayoutWidgetsA/B pass `player` to the CHudWidget3AB32C/CCrashBreakerWidget/CStrikeWidget::Init
+  stand-ins on the stack instead of EDX (game: EDX). Bisect: any CVec2 local in Setup triggers it, even when Setup is
+  never called (dead, discarded at link); Setup without CVec2 locals, or with them but without the LayoutA/B calls,
+  keeps both MATCH. So the alignment classification (R7b W/NEED) sees every /GL function before dead-code removal,
+  and a W caller changes how its NEED callees pad their own calls (here by moving a register parameter to the stack,
+  R7a), even for the realign16 stand-in whose own frame does not care. Calling Setup from an ALIGN_PROVIDER helper
+  (its frame is then the game's: EBP, sub 0x10, no `and esp`) does not fix it. Corollary for harness work: a dead
+  definition in the src TU is not neutral for stack alignment; only `#if 0` really removes it.
+- **A 64-bit select in a loop flips a callee-saved pair elsewhere (0x5EC40 -> 0x5F4A0).** PickEventCar is not called
+  by SetupMultiRace. The bisect trigger is the inline `CarIdAt(i)` (`i == -1 || i >= NUM_CARS ? g_carIds[0] :
+  g_carIds[i]`, a 64-bit phi) inside a loop: with it SetupMultiRace's `data->track = request->m_track` becomes
+  lo=EDI/hi=EBP with both loads hoisted (game: lo=EBP, stored, then hi=EDI). Plain `g_carIds[i]` loops (lo, hi or
+  both halves), one select outside a loop, and the identical select loop in a driver function (even over g_carIds)
+  leave it MATCH; moving PickEventCar to the end of the file, a struct copy of the halves, and dropping the driver's
+  extra direct Setup* calls do not fix it. 0x5F7B0 SetupTeamRace has the same lo/hi symptom with the stub, so this is
+  one unsolved tie in the Setup* family, not a PickEventCar convention problem.
+
 ## Float parameters in the wrong XMM: look at the body first (esc26)
 
 R8 (ltcg-conventions.md) says a float parameter's XMM register is the callee's own allocation:
