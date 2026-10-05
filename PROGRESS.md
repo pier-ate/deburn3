@@ -27,15 +27,15 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness (full run, 2026-10-05 evening) | 2,120 / 4,358 | 48.6% |
-| Bytes matching in the harness | 278,755 / 1,755,448 | 15.9% |
-| Functions attempted | 2,912 / 4,358 | 66.8% |
-| Attempted functions that match | 2,120 / 2,912 | 72.8% |
+| Functions matching in the harness (full run, 2026-10-05 late evening) | 2,198 / 4,358 | 50.4% |
+| Bytes matching in the harness | 298,544 / 1,755,448 | 17.0% |
+| Functions attempted | 3,052 / 4,358 | 70.0% |
+| Attempted functions that match | 2,198 / 3,052 | 72.0% |
 | Annotated as matching but failing the harness (DRIFT) | 0 (the last 3 cleared 2026-10-05) | |
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
-| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-05 evening) | 1,685 / 2,912 annotated | 57.9% |
+| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-05 late evening) | 1,739 / 3,053 annotated | 57.0% |
 | Symbols in `config/symbols.csv` | about 2,488 rows | |
 
 **Proof status:** the relink from extracted code is proven byte-identical, both from blobs and with every relocation recomputed by the linker (target SHA-1 `2b25b18c…`). Harness matches of decompiled source are evidence only: nothing in `src/` is proven until the final full-link SHA-1.
@@ -168,6 +168,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Full run, 2026-10-05 late evening: 2,198 / 4,358 (50.4%, past half), ltcgfull 1,739 / 3,053.** 0 ERRORs; 3 DRIFTs in C_vt_003AC0F8, which in-flight batch p190_fe was editing at the time.
 - **Batches p185–p189:** p185_world 0/5 (near-misses), p186_fe 3/5 (0x7EB60, 0x7EA20, 0x7F040; screens_019 13/13), p187_veh 1/3 (0x10DAC0), p188_aud 0/5, p189_phys 0/3. Fresh yields outside frontend are down to 0–1 per batch. Five callee bodies (0x14FC80, 0x14FE60, 0x163630, 0xEDAF0, 0x12C3F0) now sit in `#if 0` because the real body regresses a caller that matches only against a stand-in; that is a final-link problem, so esc25 takes them.
 - **Batches p181–p184:** p181_fe 1/3 (0x6A970), p182_cam 0/5, p183_prof 4/5 (0x1C1D0, 0x21EB0, 0x1D2C0, 0x1B820; profile_001 33/41), p184_r3b 1/8 (0xA3420; R3b fits the ai_016 shape, but most listed candidates elsewhere had other causes).
   - Caught at integration: p182's real Hermite body (0x163630) changed the convention of its matching caller 0x163C90 (DRIFT), so the body is `#if 0` with its stand-in restored (cameratuning 13/24). p183's profiles.cpp edit broke game_006 and profile_003 (2 unresolved externals); the agent added the stand-ins to profiles_deps.inc before finishing.
