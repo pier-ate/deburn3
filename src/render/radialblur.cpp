@@ -11,10 +11,11 @@
 #include "track/texdict.h"
 #include "rw/rwcore.h"
 #include "audio/soundmgr.h"          // g_audioTime
+#include <xgmath.h>
+#include <xmmintrin.h>
 
 extern void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, void *arg);        // 0x31AB0
 float g_blurConst;                                                              // 0x004A1CF4
-extern void SetBlurConstants(const CMatrix *view);                              // 0x31920 (view in EAX)
 extern CTexDict *g_hudTextures;                                                 // 0x004D1FE0
 extern char g_blurSlotTable[];
 void HudBeginBatch();                                                           // 0x1C72F0
@@ -423,4 +424,75 @@ void __stdcall SetBlurGeometry(SBlurGeometry *geo, const SBlurGeometrySrc *src, 
     D3DDevice_SetVertexShaderConstant4(0x60, &m);
     D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)((char *)geo + 0x48), 0x18);
     D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)((char *)geo + 0x54), 8);
+}
+
+// The lighting block 0x31690 fills: four of the graphics manager's words copied to +0x338 (the
+// game's g_modelBlurState, 0x004D6C90; the vehicle model TU sees its own view of it).
+struct SModelBlurLights
+{
+    char  pad0[0x338];
+    DWORD lights[4];                                    // +0x338
+};
+extern void *g_blurStageTex;                            // 0x004D6C00
+
+// FUNCTION: 0x00031690
+// Sets the render and texture-stage states of the model-blur pass, loads the manager's colour
+// block into pixel constant 0x6C and copies four of its words into `s` (this in EDI).
+void SetupModelBlur(SModelBlurLights *s)
+{
+    CVec4 colour = *(const CVec4 *)((char *)&g_graphicsManager + 0x660);
+    RwXbSetRenderState(0x3B, 0);
+    RwXbSetRenderState(0x3C, 0);
+    RwXbSetRenderState(0x40, 1);
+    g_rwXbStageTexture[1] = g_blurStageTex;
+    D3DDevice_SetVertexShaderConstant1(0x6C, &colour);
+    RwXbSetStageState(1, 0, 3);
+    RwXbSetStageState(1, 1, 3);
+    const DWORD *gm = (const DWORD *)&g_graphicsManager;
+    s->lights[0] = gm[0x44 / 4];
+    s->lights[1] = gm[0x38 / 4];
+    s->lights[2] = gm[0x3C / 4];
+    s->lights[3] = gm[0x40 / 4];
+}
+
+// Stores the transpose of a 4x4 matrix with SSE shuffles, as 64-bit halves (the destination isn't aligned).
+static __forceinline void TransposeStore(float *dstArg, const float *srcArg)
+{
+    float *volatile dst;
+    const float *volatile src;
+    dst = dstArg;
+    src = srcArg;
+    const __m128 *p = (const __m128 *)src;
+    __m64 *out = (__m64 *)dst;
+    __m128 r0 = p[0], r1 = p[1], r2 = p[2], r3 = p[3];
+    __m128 a = _mm_unpacklo_ps(r0, r1);
+    __m128 b = _mm_unpackhi_ps(r0, r1);
+    __m128 c = _mm_unpacklo_ps(r2, r3);
+    __m128 d = _mm_unpackhi_ps(r2, r3);
+    _mm_storel_pi(out + 0, a);
+    _mm_storel_pi(out + 1, c);
+    _mm_storeh_pi(out + 2, a);
+    _mm_storeh_pi(out + 3, c);
+    _mm_storel_pi(out + 4, b);
+    _mm_storel_pi(out + 5, d);
+    _mm_storeh_pi(out + 6, b);
+    _mm_storeh_pi(out + 7, d);
+}
+
+// FUNCTION: 0x00031920 (NONMATCHING the matrix build, the XGMatrixMultiply call and the call tails match; only the two transposes differ: the game fully separates the two transposes (second one's lea/spills after the first's stores), loads rows into xmm0,2,3,5 with copies xmm1=r0, xmm4=r2 and `mov eax,edx` before the first spill; mine interleaves the second's lea and allocates xmm0,3,1,4 (same unsolved TransposeStore as 0x40500); tried: volatile src/dst declaration order, direct _mm_ expressions instead of a,b,c,d locals)
+// Pushes the view's rotation/translation (w column forced to 0,0,0,1) and its product with the
+// manager's matrix at +0x580 to vertex constants 0x70 and 0x74, both transposed (view in EAX).
+void SetBlurConstants(const CMatrix *view)
+{
+    float m[16];
+    m[0] = view->row[0].x;  m[1] = view->row[0].y;  m[2] = view->row[0].z;  m[3] = 0.0f;
+    m[4] = view->row[1].x;  m[5] = view->row[1].y;  m[6] = view->row[1].z;  m[7] = 0.0f;
+    m[8] = view->row[2].x;  m[9] = view->row[2].y;  m[10] = view->row[2].z; m[11] = 0.0f;
+    m[12] = view->row[3].x; m[13] = view->row[3].y; m[14] = view->row[3].z; m[15] = 1.0f;
+    XGMATRIX product;
+    XGMatrixMultiply(&product, (XGMATRIX *)m, (XGMATRIX *)((char *)&g_graphicsManager + 0x580));
+    TransposeStore(m, m);
+    TransposeStore((float *)&product, (const float *)&product);
+    D3DDevice_SetVertexShaderConstant4(0x70, &product);
+    D3DDevice_SetVertexShaderConstant4(0x74, m);
 }

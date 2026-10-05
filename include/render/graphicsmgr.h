@@ -8,6 +8,7 @@
 // that touch the D3D fields include <xtl.h> themselves.
 typedef unsigned long DWORD;
 struct D3DSurface;
+struct D3DTexture;
 
 class CGraphicsManager
 {
@@ -30,9 +31,13 @@ public:
     char        _pad484[0x860 - 0x484];
     D3DSurface *m_savedRenderTarget;            // +0x860
     D3DSurface *m_savedDepthStencil;            // +0x864
-    char        _pad868[0x87C - 0x868];
-    D3DSurface *m_renderTargets[4];             // +0x87C (count unknown)
+    char        _pad868[0x86C - 0x868];
+    D3DTexture *m_blurTextures[4];              // +0x86C (0x3D890; sizes 256..32, R5G6B5)
+    D3DSurface *m_renderTargets[4];             // +0x87C level 0 of each blur texture
+    int         m_renderTargetCount;            // +0x88C
+    char        m_blurSurfaces[4][0x18];        // +0x890 four D3DSurface headers (0x3D890)
 };
+typedef char CheckSize_CGraphicsManager_870[sizeof(CGraphicsManager) == 0x8F0 ? 1 : -1];
 
 extern CGraphicsManager g_graphicsManager;      // 0x004D6170
 

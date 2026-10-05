@@ -214,3 +214,23 @@ void CGraphicsManager::RenderWater(int pass)
     *(int *)(self + 0x99C) = *(int *)(target + 0x7C);
     UpdateViewBlock(h, block, this);
 }
+
+// FUNCTION: 0x00040b90 (NONMATCHING not checkable in this TU's harness: the real d3d8ltcg.lib is needed for the inlined CreateTexture2/GetCubeMapSurface2/LockRect, and the TU's d3d.standins.cpp set conflicts with it; in a scratch harness with the real lib (+ pin on D3DDevice_CreateSurface2) the call structure matches and only register homes differ (probe in EDI/face counter EBX/slot pointer EBP vs the game's EBP/ESI/EBX) and one extra 4-byte frame slot with the locked.pBits store dropped; tried: or-0xF0000000 on pBits)
+// Creates the 128x128 cube-map probe: its projection, the cube texture, a depth surface and the
+// six face surfaces, each locked once and cleared (d3d8ltcg.lib's inlined CreateTexture2,
+// GetCubeMapSurface2 and LockRect).
+void __stdcall InitCubeProbe(SCubeProbe *probe)
+{
+    XGMatrixPerspectiveFovLH((XGMATRIX *)probe->proj, XG_PI / 2, 1.0f, 0.2f, 10000.0f);
+    probe->cube = (D3DCubeTexture *)D3DDevice_CreateTexture2(128, 128, 1, 1, 0, D3DFMT_A8R8G8B8,
+                                                             D3DRTYPE_CUBETEXTURE);
+    probe->depth = D3DDevice_CreateSurface2(128, 128, D3DUSAGE_DEPTHSTENCIL, D3DFMT_LIN_D24S8);
+    for (int i = 0; i < 6; i++) {
+        D3DSurface *face = D3DCubeTexture_GetCubeMapSurface2(probe->cube, (D3DCUBEMAP_FACES)i, 0);
+        probe->faces[i] = face;
+        D3DLOCKED_RECT locked;
+        D3DSurface_LockRect(face, &locked, NULL, 0);
+        locked.pBits = (void *)((DWORD)locked.pBits | 0xF0000000);     // the uncached alias
+        memset(locked.pBits, 0, 0x8000);
+    }
+}

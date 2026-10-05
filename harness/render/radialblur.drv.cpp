@@ -37,7 +37,9 @@ static SBlurGeometrySrc *g_geoSrc;
 extern "C" RwCamera *RwCameraBeginUpdate(RwCamera *camera) { g_sinkP = camera; g_fp(); return (RwCamera *)g_sinkP; }
 
 // 0x31920: view matrix in EAX, leaf-ish constant set-up.
-void SetBlurConstants(const CMatrix *view) { g_sinkP = view; g_fp(); }
+// SetBlurConstants (0x31920) is the real function now (p205).
+void *g_blurStageTex;
+
 // 0x31AB0: gm, part, arg pushed, ret 0xC.
 void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, void *arg)
 {
@@ -82,6 +84,9 @@ static __declspec(noinline) void DirsAligned(int a, int b)
 }
 static __declspec(noinline) void DirMatrix() { g_blurMat = BuildDirectionMatrix(&g_dirIn[0], g_blurArg0, g_blurArg1); }   // 0x3059E (aligned frame, own helper)
 static __declspec(noinline) void RelocateFile() { RelocateBlurFile(g_file); }
+char g_modelBlurBlob[0x400];
+void *volatile g_pinBlob = g_modelBlurBlob;
+static __declspec(noinline) void ModelBlur() { SetupModelBlur((SModelBlurLights *)g_modelBlurBlob); }   // 0x1A4F40 etc.: this in EDI
 extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
 {
     SBlurSet *s = g_sets[which];
@@ -104,5 +109,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     g_graphicsManager.SetView(a);           // 0x14C13 etc.: this=EDI, view pushed
     g_graphicsManager.Func_2EE70();         // 0x16D12: this=ESI
     DirMatrix();
+    ModelBlur();
 }
 PIN_FUNC(RwCameraBeginUpdate);

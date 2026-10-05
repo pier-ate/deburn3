@@ -105,4 +105,8 @@ bool __stdcall InitGlassOverlay(CGraphicsManager *gm);       // 0x2F260 (placeho
 
 extern int g_blurSlotValue[], g_blurSlotQueued[], g_blurSlotCount[], g_blurSlotList[];
 
+struct SModelBlurLights;
+void SetupModelBlur(SModelBlurLights *s);                   // 0x31690 (s in EDI; p205)
+void SetBlurConstants(const CMatrix *view);                 // 0x31920 (view in EAX; p205)
+
 #endif

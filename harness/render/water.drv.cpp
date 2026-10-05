@@ -97,6 +97,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
 
     RestoreBackBuffer(&g_graphicsManager);
+    InitCubeProbe((SCubeProbe *)((char *)&g_graphicsManager + 0x9d0));
     SetViewTransforms(&g_views[i]);
     SetViewTransforms(&g_views[1]);
     NormaliseLook(&g_mats[i]);

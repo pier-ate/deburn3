@@ -4117,3 +4117,24 @@ address,name,kind,convention,confidence,source,notes
 0x000FEA50,LobbyErrorTextIdLow,function,custom-eax,high,p210_net,error codes -1061..-1000 -> text id (helper of ErrorTextId)
 0x000FDE90,HandlePeerList,function,cdecl,medium,p210_net,net message handler: peer id list (NONMATCHING)
 0x000FDBA0,HandleJoinInfo,function,cdecl,low,p210_net,net message handler: new lobby slot + peer record (not decompiled)
+0x0003D890,CreateBlurTargets,function,stdcall,medium,p205_rend,graphicsmgr; creates 640x480 tiled + 3 linear surfaces and four R5G6B5 blur textures (256..32) with level-0 surfaces; ret 4 gm
+0x00040B90,InitCubeProbe,function,stdcall,medium,p205_rend,water; 128x128 cube texture + depth surface + six face surfaces cleared via 0xF0000000 alias; probe at gm+0x9D0; ret 4
+0x00031690,SetupModelBlur,function,custom(edi=this),medium,p205_rend,radialblur; render/stage states + colour constant 0x6C + copies gm+0x38..0x44 to +0x338 of g_modelBlurState
+0x00031920,SetBlurConstants,function,custom(eax=view),medium,p205_rend,radialblur; view*gm+0x580 transposed to vs constants 0x70/0x74
+0x003876C4,g_blurTextureSizes,data,,medium,p205_rend,{256,128,64,32} .rdata
+0x004D6C00,g_blurStageTex,data,,low,p205_rend,copied to g_rwXbStageTexture[1] by 0x31690
+0x001CF351,XGMatrixPerspectiveFovLH_reg,function,custom(ecx=out),medium,p205_rend,pOut in ECX, 4 floats pushed, ret 0x10
+0x001CF153,XGMatrixMultiply,function,stdcall,medium,p205_rend,pOut,a,b ret 0xC
+0x001A28B0,UpdateTrafficSections,func,__stdcall ret 0xC,nonmatching,world/trafficmodels,placeholder name; per frame: flush/step all nodes or refresh the sections around each local racer (caller CB3World::Prepare)
+0x001A3470,StepLaneSpan,func,eax=span ret 0x10,likely,world/trafficmodels,placeholder name; not decompiled; marks edge bits for a lane span (reads g_edgeBits 0x498D80)
+0x00754810,g_envEuDirZ,data,,likely,world/environment,function-local static float -35 inside EnvTintEU (guard bit 2 at 0x754818)
+0x00754814,g_envEuDirX,data,,likely,world/environment,function-local static float 33 inside EnvTintEU (guard bit 1 at 0x754818)
+0x00754818,g_envEuStaticFlags,data,,likely,world/environment,guard flags of the two EnvTintEU statics
+0x00024400,C_vt_003A9B18::V67,func,thiscall,medium,p207_gm,slot 67 of 0x3A9B18; calls 0x25500 then finishes the two local racers
+0x00025500,C_vt_003A99A8::V67,func,thiscall,medium,p207_gm,slot 67 of 0x3A99A8; AI driver release timers at this+0x50
+0x001714F0,Func_1714F0,func,custom(eax=value ecx=carfield esi=driver),low,p207_gm,AI driver: sets driver+0x18D0; not decompiled
+0x00463C60,g_463C60,data,,medium,p207_gm,unsigned char; compared with racer+0x1138 in 0x24400
+0x00754B84,g_25500_guard,data,,medium,p207_gm,guard dword of the function-local statics of 0x25500 (bits 1/2/4)
+0x00754B80,g_25500_s0,data,,medium,p207_gm,static float 13.4112 (guard bit 1) in 0x25500
+0x00754B7C,g_25500_s1,data,,medium,p207_gm,static float 44.704 (guard bit 2) in 0x25500
+0x00754B78,g_25500_s2,data,,medium,p207_gm,static float 13.4112 (guard bit 4) in 0x25500

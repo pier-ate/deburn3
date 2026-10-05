@@ -1,4 +1,6 @@
 // Harness driver for src/render/graphicsmgr.cpp.
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+// HARNESS-LINK: /d2:-inlT60
 // 0x3D890: CreateSurface with the surface in EDI, three pushes, caller pops.
 #include <xtl.h>
 #include "render/graphicsmgr.h"
@@ -6,11 +8,15 @@
 void CreateTiledSurface(DWORD tileIndex, D3DSurface *surface, UINT width, UINT height, D3DFORMAT format);
 void CreateSurface(D3DSurface *surface, UINT width, UINT height, D3DFORMAT format);
 
+void __stdcall CreateBlurTargets(CGraphicsManager *gm);
+
 CGraphicsManager g_graphicsManager;
+extern const int g_blurTextureSizes[4] = {256, 128, 64, 32};
 D3DSurface g_blurSurfaces[4];
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
+    CreateBlurTargets(&g_graphicsManager);
     CreateTiledSurface(2, &g_blurSurfaces[0], 640, 480, D3DFMT_LIN_A8R8G8B8);
     CreateSurface(&g_blurSurfaces[1], 320, 240, D3DFMT_LIN_R5G6B5);
     CreateSurface(&g_blurSurfaces[2], 160, 120, D3DFMT_LIN_R5G6B5);

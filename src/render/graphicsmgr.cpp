@@ -56,3 +56,26 @@ void CreateTiledSurface(DWORD tileIndex, D3DSurface *surface, UINT width, UINT h
     tile.ZOffset = 0;
     D3DDevice_SetTile(tileIndex, &tile);
 }
+
+// Side lengths of the square blur textures (0x003876C4, .rdata; defined in the data TU).
+extern const int g_blurTextureSizes[4];
+
+// FUNCTION: 0x0003d890 (NONMATCHING only register homes: the game keeps `this` in EBX and the size-table pointer in EBP, with the texture/surface store pointer based at this+0x86C in EBX; mine swaps EBX/EBP; tried: index loop, pointer-walk over slots, size pointer + index from difference, direct m_blurSurfaces expressions; needs HARNESS-LINK /d2:-inlT60)
+// Creates the manager's off-screen targets: the tiled 640x480 target and three reduced linear
+// ones, then four R5G6B5 textures (256, 128, 64, 32) with their level-0 surfaces as render
+// targets (d3d8ltcg.lib's CreateTexture2 / GetSurfaceLevel2 are inlined here).
+void __stdcall CreateBlurTargets(CGraphicsManager *gm)
+{
+    CreateTiledSurface(2, (D3DSurface *)gm->m_blurSurfaces[0], 640, 480, D3DFMT_LIN_A8R8G8B8);
+    CreateSurface((D3DSurface *)gm->m_blurSurfaces[1], 320, 240, D3DFMT_LIN_R5G6B5);
+    CreateSurface((D3DSurface *)gm->m_blurSurfaces[2], 160, 120, D3DFMT_LIN_R5G6B5);
+    CreateSurface((D3DSurface *)gm->m_blurSurfaces[3], 160, 120, D3DFMT_LIN_R5G6B5);
+
+    for (int i = 0; i < 4; i++) {
+        D3DTexture *tex = D3DDevice_CreateTexture2(g_blurTextureSizes[i], g_blurTextureSizes[i], 1, 1, 0,
+                                                   D3DFMT_R5G6B5, D3DRTYPE_TEXTURE);
+        gm->m_blurTextures[i] = tex;
+        gm->m_renderTargets[i] = D3DTexture_GetSurfaceLevel2(tex, 0);
+    }
+    gm->m_renderTargetCount = 4;
+}

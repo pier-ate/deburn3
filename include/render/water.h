@@ -30,4 +30,18 @@ void __stdcall RestoreBackBuffer(class CGraphicsManager *gm);   // 0x402C0 (ret 
 class CGraphicsManager;
 void __fastcall UpdateViewBlock(int unused, void *block, CGraphicsManager *gm);
 
+// The off-screen cube-map probe the manager owns at +0x9D0 (0x40B90 fills it; placeholder names):
+// a 90 degree projection, a 128x128 cube texture, a depth surface and the six face surfaces.
+struct D3DCubeTexture;
+struct D3DSurface;
+struct SCubeProbe
+{
+    float           proj[16];           // +0x00 XGMatrixPerspectiveFovLH(pi/2, 1, 0.2, 10000)
+    char            pad40[0xC0 - 0x40];
+    D3DCubeTexture *cube;               // +0xC0
+    D3DSurface     *depth;              // +0xC4
+    D3DSurface     *faces[6];           // +0xC8
+};
+void __stdcall InitCubeProbe(SCubeProbe *probe);        // 0x40B90 (ret 4)
+
 #endif
