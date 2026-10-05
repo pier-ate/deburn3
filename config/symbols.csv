@@ -4355,3 +4355,6 @@ address,name,kind,convention,confidence,source,notes
 0x004A1EB8,g_frameCountNext,data,int,guess,p245_game,g_frameCount+4; zeroed in CRaceObj::Init
 0x00499E48,g_499E48,data,int,guess,p245_game,zeroed in CRaceObj::Init
 0x0044CB20,g_saveSpaceFree,data,char[],guess,p245_game,g_profile points here after CRaceObj::Init
+0x001A10E0,CTrafficWorld::ResetAll,function,thiscall-esi,medium,p246_world,clears drivers/cars/nodes (ring buffers) and lane tables; called from CB3World::Construct 0x1A9CF9
+0x001A3AE0,StepSectionLoad,function,stdcall,medium,p246_world,staged (8 stages) per-section loader: lights/spans/node values/times/tables/lane infos/events; callers 0x1A1B43 0x1A22BC
+0x001A0B70,TrafficCarLaneOffset,function,custom-esi,medium,p246_world,steering offset toward closest slower car on lane/neighbour lanes; caller 0x19FE03

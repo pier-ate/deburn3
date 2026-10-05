@@ -20,39 +20,45 @@ void CTrafficCar::UpdateFrame()
     GetFrame(pathParam, &g_trafficFrames[m_49]);
 }
 
+// The body of CTrafficCar::Reset, also expanded inline by CTrafficWorld::ResetAll (0x1A10E0).
+static __forceinline void ResetCarFields(CTrafficCar *c)
+{
+    c->m_47 = 0xFF;
+    c->path = 0xFF;
+    c->behind = 0xFF;
+    c->ahead = 0xFF;
+    c->m_4A = 0xFF;
+    c->m_owner = 0xFF;
+    c->m_42 = 0xFF;
+    c->m_43 = 0xFF;
+    c->m_0C = -5.0f;
+    c->m_flags &= 0xE2;
+    c->mode = 0;
+    c->m_38 = 0;
+    c->m_2C = 0.0f;
+    c->m_00 = 0.0f;
+    c->m_04 = 0.0f;
+    c->pathParam = 0.0f;
+    c->m_34 = 0.0f;
+    c->m_20 = 0.0f;
+    c->m_1C = 0.0f;
+    c->m_08 = 5.0f;
+    c->m_lateral = 0.0f;
+    c->stopDistance = -1.0f;
+    c->m_14 = 5.0f;
+    c->m_4D = 0;
+    c->m_18 = 0.0f;
+    c->m_24 = 0.0f;
+    c->m_4C = 0;
+    c->m_48 = 0;
+    c->m_3C = 0xFFFF;
+    c->m_3E = 0xFFFF;
+}
+
 // FUNCTION: 0x001a0940 (NONMATCHING flags byte: original loads, ands and stores 0x4B separately in BL instead of one RMW; tried: bitfields, &= 0xE2, flags = flags & 0xE2)
 void CTrafficCar::Reset()
 {
-    m_47 = 0xFF;
-    path = 0xFF;
-    behind = 0xFF;
-    ahead = 0xFF;
-    m_4A = 0xFF;
-    m_owner = 0xFF;
-    m_42 = 0xFF;
-    m_43 = 0xFF;
-    m_0C = -5.0f;
-    m_flags &= 0xE2;
-    mode = 0;
-    m_38 = 0;
-    m_2C = 0.0f;
-    m_00 = 0.0f;
-    m_04 = 0.0f;
-    pathParam = 0.0f;
-    m_34 = 0.0f;
-    m_20 = 0.0f;
-    m_1C = 0.0f;
-    m_08 = 5.0f;
-    m_lateral = 0.0f;
-    stopDistance = -1.0f;
-    m_14 = 5.0f;
-    m_4D = 0;
-    m_18 = 0.0f;
-    m_24 = 0.0f;
-    m_4C = 0;
-    m_48 = 0;
-    m_3C = 0xFFFF;
-    m_3E = 0xFFFF;
+    ResetCarFields(this);
 }
 
 // FUNCTION: 0x001a0600 (NONMATCHING this arrives in ECX instead of EAX so every register differs; g_laneCars hoisted to EBP at entry in orig; tried: CTrafficRoute vs CTrafficCar field views, peeled last-slot loop, call result used/unused)
@@ -257,6 +263,182 @@ void CTrafficWorld::FreeRoute(CTrafficCar *route)
     m_routeCursor = route;
     ClearSlotBit(m_freeRoutes, route->m_49);
     route->m_flags &= ~CARFLAG_FREE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Staged loading of one road section (p246_world; 0x1A3AE0). The state machine runs one stage per call.
+
+// One 6-byte lane point of a section's list (read by 0x1A3470).
+struct CLaneSpan
+{
+    short a, b;                         // +0x00, +0x02
+    unsigned char path;                 // +0x04
+    unsigned char kind;                 // +0x05
+};
+// One 0x58-byte record of the level's section table (CTrafficDataEx +0x4C/+0x50): per stage, the arrays it hangs
+// onto the world's nodes, lights and lane table.
+struct CLoadSection
+{
+    CLaneSpan     *spans;               // +0x00 stage 1: lane spans stepped one per call
+    float         *nodeValues;          // +0x04 stage 2: 4 bytes each
+    unsigned char *valueNode;           // +0x08 stage 2
+    unsigned char *valueLink;           // +0x0C stage 2
+    char          *times;               // +0x10 stage 3: 0x1C bytes each
+    unsigned char *timesNode;           // +0x14
+    unsigned char *timesGroup;          // +0x18
+    CDistanceTable *tables;             // +0x1C stage 4
+    unsigned char *tableNode;           // +0x20
+    unsigned char *tableGroup;          // +0x24
+    char          *laneInfos;           // +0x28 stage 5: 0x48 bytes each
+    unsigned char *laneIndex;           // +0x2C
+    CLightTiming  *lightTimings;        // +0x30 stage 0: 0x10 bytes each
+    unsigned char *lightIndex;          // +0x34
+    char          *events;              // +0x38 stage 6: 0xC bytes each (+0xA node, +0xB link)
+    int            numEvents;           // +0x3C
+    int            numValues;           // +0x40
+    int            numTimes;            // +0x44
+    int            numTables;           // +0x48
+    float          carTime;             // +0x4C
+    unsigned short m_50;                // +0x50
+    unsigned char  m_52;                // +0x52
+    unsigned char  numSpans;            // +0x53
+    unsigned char  numLaneInfos;        // +0x54
+    unsigned char  numLights;           // +0x55
+    char           m_pad56[2];
+};
+struct CLoadSectionTable
+{
+    char          m_pad00[0x4C];
+    CLoadSection *sections;             // +0x4C
+    int           numSections;          // +0x50
+};
+// The world as the section loader reads it.
+struct CLoadWorld
+{
+    CLoadSectionTable *m_data;          // +0x000000
+    CRoadNode          m_nodes[1];      // +0x000004 (0x118 each)
+    char               m_pad11C[0x117CC - 0x11C];
+    CTrafficLight      m_lights[1];     // +0x0117CC
+    char               m_pad117E4[0x123CC - 0x117E4];
+    CLaneEntry         m_laneEntries[1];// +0x0123CC
+    char               m_pad123D4[0x363A0 - 0x123D4];
+    float              m_363A0;
+    unsigned short     m_363A4;         // +0x363A4
+    unsigned char      m_363A6;         // +0x363A6
+    char               m_pad363A7[0x363B1 - 0x363A7];
+    unsigned char      m_section;       // +0x363B1 section being loaded
+    unsigned char      m_stage;         // +0x363B2
+    unsigned char      m_sub;           // +0x363B3
+    char               m_pad363B4[3];
+    unsigned char      m_363B7;         // +0x363B7
+    unsigned char      m_363B8;         // +0x363B8
+    unsigned char      m_hasEdgeBits;   // +0x363B9
+    char               m_pad363BA[3];
+    unsigned char      m_363BD;         // +0x363BD
+};
+struct CTrafficWorldView;
+void __stdcall StepLaneSpan(const CLaneSpan *span, CTrafficWorldView *world, int a, int b, int racer);
+void AssignLinkCars(CRoadNode *node, int link);
+extern bool g_752D80;                   // 0x00752D80
+
+// FUNCTION: 0x001a3ae0 (NONMATCHING near-miss: stage/section bytes swap EDX/ECX (orig section=DL, stage=CL), StepLaneSpan arg lea is scheduled after push ebp, and stages 3/4/6 differ only through the NONMATCHING callees RefreshTimes/AssignLinkCars/FlushLink (this=EDI vs stack); tried: stage/section byte locals, section++ cached in a local (worse))
+void __stdcall StepSectionLoad(CLoadWorld *world, float t)
+{
+    unsigned char section = world->m_section;
+    CLoadSection *rec = &world->m_data->sections[section];
+    unsigned char stage = world->m_stage;
+    switch (stage) {
+    case 0:
+        if (world->m_section != 0 && world->m_hasEdgeBits) {
+            world->m_stage = 2;
+            return;
+        }
+        for (int i = 0; i < rec->numLights; i++) {
+            CTrafficLight *light = &world->m_lights[rec->lightIndex[i]];
+            light->m_timing = &rec->lightTimings[i];
+            light->m_phaseLength = *(float *)light->m_timing;
+            light->m_phaseStart = t;
+            light->m_phase = 2;
+        }
+        world->m_stage = (world->m_hasEdgeBits != 0) + 1;
+        return;
+    case 1:
+        if (world->m_section != 0) {
+            if (world->m_sub < rec->numSpans) {
+                StepLaneSpan(&rec->spans[world->m_sub], (CTrafficWorldView *)world, 0, 0, 0);
+                world->m_sub++;
+                return;
+            }
+            world->m_sub = 0;
+        }
+        world->m_stage = stage + 1;
+        // fall through
+    case 2:
+        for (int i = 0; i < rec->numValues; i++)
+            world->m_nodes[rec->valueNode[i]].m_00[rec->valueLink[i]] = (int)&rec->nodeValues[i];
+        world->m_stage++;
+        return;
+    case 3:
+        for (int i = 0; i < rec->numTimes; i++) {
+            CRoadNode *node = &world->m_nodes[rec->timesNode[i]];
+            node->m_times[rec->timesGroup[i]] = (float *)(rec->times + i * 0x1C);
+            if (world->m_section)
+                node->RefreshTimes(t, false);
+        }
+        world->m_stage++;
+        return;
+    case 4:
+        for (int i = 0; i < rec->numTables; i++) {
+            CRoadNode *node = &world->m_nodes[rec->tableNode[i]];
+            node->m_tables[rec->tableGroup[i]] = &rec->tables[i];
+            if (world->m_section)
+                AssignLinkCars(node, rec->tableGroup[i]);
+        }
+        world->m_stage++;
+        return;
+    case 5:
+        for (int i = 0; i < rec->numLaneInfos; i++)
+            world->m_laneEntries[rec->laneIndex[i]].m_00 = (int)(rec->laneInfos + i * 0x48);
+        world->m_stage++;
+        return;
+    case 6:
+        if (world->m_363B8) {
+            for (int i = 0; i < rec->numEvents; i++) {
+                char *ev = rec->events + i * 12;
+                CRoadNode *node = &world->m_nodes[(unsigned char)ev[0xA]];
+                node->m_30[(unsigned char)ev[0xB]] = (int)ev;
+                if (world->m_section > 0)
+                    FlushLink(node, (unsigned char)ev[0xB]);
+            }
+        }
+        world->m_stage++;
+        return;
+    case 7:
+        world->m_section++;
+        if (!world->m_363B7 && !world->m_363B8) {
+            unsigned n = world->m_section;
+            if ((int)n < world->m_data->numSections) {
+                world->m_363A4 = world->m_data->sections[n].m_50;
+                world->m_363A6 = world->m_data->sections[n].m_52;
+            } else {
+                world->m_363A4 = 0;
+                world->m_363A6 = 0;
+            }
+        } else {
+            unsigned n = world->m_section;
+            if ((int)n < world->m_data->numSections) {
+                if (world->m_363B8 && g_752D80)
+                    world->m_363A0 = 0.1f;
+                else
+                    *(int *)&world->m_363A0 = *(int *)&world->m_data->sections[n].carTime;
+            } else {
+                world->m_363A0 = -1.0f;
+            }
+        }
+        world->m_363BD = 0;
+        world->m_stage = 0;
+        return;
+    }
 }
 
 // FUNCTION: 0x001a41a0
@@ -509,6 +691,129 @@ void CRoadNode::UpdateLinks(bool all, int a, int b, float c, bool flag)
     }
 }
 
+// The node's four rings seen from the node base (the game indexes node + link * 20 and adds the field offsets).
+struct CLinkRingView
+{
+    char           m_pad00[0x44];
+    unsigned char *data;                // +0x44
+    int            count;               // +0x48
+    int            capacity;            // +0x4C
+    int            head;                // +0x50
+    int            tail;                // +0x54
+};
+
+// Per-link step of an unscripted node: queues the link's due slots, then pops one queued slot and spawns it.
+// FUNCTION: 0x001a5910 (NONMATCHING near-miss: frame 4 bytes smaller (orig spills one more local: nodeValue/mask slot), ring push loads tail,data / count,tail in a different order than ours; ring view struct + inline edge-bit test + inline NextTable are right and UpdateLinks 0x1A5880 MATCHES with it; tried: CONV_STACK on args (this goes to stack), NextTable call vs open-coded, ring field order variants)
+__declspec(noinline) void CRoadNode::StepLink(int link, int a, int b, float c)
+{
+    int key0, key1;
+    unsigned char weight;
+    int key2 = 0, key3 = 0;
+    unsigned char weight2 = 0;
+    unsigned char first, last;
+    if (m_links->m_pad0C & 2) {
+        first = 6;
+        last = 7;
+    } else {
+        first = 0;
+        last = 6;
+    }
+    for (unsigned char g = first; g < last; g++) {
+        if (m_times[link][g] > 0.0f) {
+            float *cell = (float *)&m_9c[link][g];
+            if (c > *cell) {
+                CLinkRingView *ring = (CLinkRingView *)((int *)this + link * 5);
+                if (ring->count < 2) {
+                    *(ring->data + ring->tail) = g;
+                    ring->count++;
+                    int tail = ring->tail + 1;
+                    ring->tail = tail;
+                    if (tail >= ring->capacity)
+                        ring->tail = 0;
+                    *cell = RandomTime(link, g, c);
+                }
+            }
+        }
+    }
+    int pos = (unsigned short)((unsigned short)m_links->point[link] + (unsigned short)b);
+    int index = m_links->path[link];
+    CTrafficPath *path = (index == 0xFF) ? 0 : &g_trafficPaths[index];
+    if (pos >= path->curve.m_table->count)
+        return;
+    if (!(pos == 0 && m_scripted)) {
+        unsigned short edge = (unsigned short)(path->laneBase + pos);
+        if (g_trafficWorld.m_hasEdgeBits) {
+            unsigned char bits = g_edgeBits[edge >> 2];
+            bool hit = (bits & (unsigned char)(1 << ((edge % 4) * 2 + (a == 0)))) != 0;
+            if (hit)
+                return;
+        }
+    }
+    CLinkRingView *ring = (CLinkRingView *)((int *)this + link * 5);
+    if (ring->count <= 0)
+        return;
+    int type = ring->data[ring->head];
+    ring->count--;
+    ring->head = (ring->head + 1 >= ring->capacity) ? 0 : ring->head + 1;
+    if (m_links->m_pad0C & 2) {
+        unsigned __int64 info = GetTypeInfo();
+        key0 = (int)info;
+        key1 = (int)(info >> 32);
+        unsigned char f = m_links->m_flags;
+        if (f & 1) {
+            type = 6;
+            weight = 0;
+        } else if (f & 2) {
+            type = 7;
+            weight = 0;
+        } else if (f & 4) {
+            type = 8;
+            weight = 0;
+        } else if (f & 8) {
+            type = 9;
+            weight = 0;
+        } else {
+            type = (f & 0x10) ? 0xA : 0;
+            weight = 0;
+        }
+    } else {
+        CSpawnEntry *e = PickSpawnEntry(type);
+        key0 = e->keyA;
+        key1 = e->keyB;
+        weight = ((CSpawnWeights *)e)->Pick();
+    }
+    int mask = 0;
+    if (type == 4) {
+        mask = 11;
+        CSpawnEntry *e = PickSpawnEntry(11);
+        key2 = e->keyA;
+        key3 = e->keyB;
+        weight2 = ((CSpawnWeights *)e)->Pick();
+    }
+    float nodeValue = *(float *)m_00[link];
+    index = m_links->path[link];
+    path = (index == 0xFF) ? 0 : &g_trafficPaths[index];
+    CTrafficDriver *d = g_trafficWorld.SpawnOnLink(type, key0, key1, mask, key2, key3, path, (float)pos, nodeValue,
+                                                   *(float *)&m_times[link][type], weight, weight2, 0);
+    if (d && !(d->m_174 & 4)) {
+        CTrafficCar *route = (CTrafficCar *)d->m_route;
+        unsigned char *out = &route->m_47;
+        CDistanceTable *t;
+        if (m_tables[link]->count <= 0) {
+            *out = 0xFF;
+            t = 0;
+        } else {
+            *out = m_cursor[link];
+            m_cursor[link]++;
+            m_cursor[link] = m_cursor[link] % m_tables[link]->count;
+            if (m_tables[link] == 0)
+                *out = 0xFF;
+            t = m_tables[link];
+        }
+        ((CTrafficCar *)d->m_route)->m_38 = (int)t;
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // p84_world
 
@@ -550,6 +855,115 @@ void CGlowModelRef::Streak(int i, const CVec4 *origin, const CVec4 *vel, const C
     diff.v = _mm_sub_ps(pos.v, racer->pos.v);
     t = diff.NormaliseLength() * 0.004f + 1.5f;
     FxGlowStreak(&diff, &up, &g_fxGlowOwner, (const RwV3d *)&pos, vel, t);
+}
+
+// The per-lane tables a car's m_38 points to (p246_world): limits indexed by the car's m_47.
+struct CLaneLimits
+{
+    float *limit;                       // +0x00 gap limit
+    float *behind;                      // +0x04 limit toward the car behind
+    float *ahead;                       // +0x08 limit toward the car ahead
+    float  tolerance;                   // +0x0C
+};
+
+static __forceinline float UnitSignOf(float x)
+{
+    union { float f; unsigned int u; } s;
+    s.f = x;
+    s.u = (s.u & 0xbf800000) | 0x3f800000;
+    return s.f;
+}
+
+// FUNCTION: 0x001a0b70 (NONMATCHING near-miss, structure/branches/callees/x87 helpers right: orig keeps the 0.0f constant in XMM6 (hoisted) and spills result at S+8 with the Abs temp at S+4, ours result at S+4/Abs temp S+8 and zero reloaded from XMM0/memory; tried: own = *limit local, count/result declaration order, result=0 in both else arms)
+// Steering offset toward the closest slower car on this car's lane (and, unless one was found on the lane itself,
+// on its two neighbouring lanes), averaged over the cars found and clamped to +-12% of the car's m_00.
+float TrafficCarLaneOffset(CTrafficCar *car)
+{
+    CTrafficPath *path = GetTrafficPath(car->path);
+    CLaneLimits *lim = (CLaneLimits *)car->m_38;
+    float *limit = &lim->limit[car->m_47];
+    if (0.0f > *limit)
+        return 0.0f;
+    int count = 0;
+    float result = 0.0f;
+    bool done = false;
+    CTraffic traffic;
+    CTrafficCar *n = traffic.NearestNeighbour(path, car);
+    if (n) {
+        float dist = path->curve.DistanceBetween(n->pathParam, car->pathParam);
+        float own = *limit;
+        if (own > Abs(dist)) {
+            float va = Abs(car->m_2C - car->m_00 * 0.44704f);
+            float vb = Abs(n->m_2C - n->m_00 * 0.44704f);
+            if (va > vb) {
+                count = 1;
+                float m;
+                CLaneLimits *nl = (CLaneLimits *)n->m_38;
+                if (nl && n->m_47 != 0xFF)
+                    m = (nl->limit[n->m_47] + own) * 0.5f;
+                else
+                    m = own;
+                float over = Abs(dist) - m;
+                if (Abs(over) > m * 0.12f) {
+                    result = UnitSignOf(dist) * over * 0.15f;
+                    done = true;
+                } else {
+                    result = 0.0f;
+                }
+            } else {
+                result = 0.0f;
+            }
+        }
+    }
+    if (car->m_flags & 1) {
+        int i = (int)car->pathParam;
+        const char *row = (const char *)path->curve.m_table->m_08 + i * 18;
+        car->m_42 = row[0xE];
+        car->m_43 = row[0xF];
+        car->m_3C = *(const unsigned short *)(row + 4);
+        car->m_3E = *(const unsigned short *)(row + 6);
+    }
+    if (!done) {
+        for (int k = 0; k < 2; k++) {
+            CLaneLimits *t = (CLaneLimits *)car->m_38;
+            unsigned char idx = car->m_47;
+            float lim2;
+            unsigned short other;
+            unsigned char lane;
+            if (k == 0) {
+                lim2 = t->behind[idx];
+                other = car->m_3C;
+                lane = car->m_42;
+            } else {
+                lim2 = t->ahead[idx];
+                other = car->m_3E;
+                lane = car->m_43;
+            }
+            CTrafficPath *p2 = GetTrafficPath(lane);
+            if (lim2 >= 0.0f && p2 && other != 0xFFFF) {
+                float param = car->pathParam - Floor(car->pathParam) + other;
+                CTrafficCar *n2 = p2->CarNear(param);
+                if (n2) {
+                    float d2 = path->curve.DistanceBetween(n2->pathParam, param);
+                    if (((CLaneLimits *)car->m_38)->tolerance > Abs(d2)) {
+                        count++;
+                        float m2;
+                        CLaneLimits *nl = (CLaneLimits *)n2->m_38;
+                        if (nl && n2->m_47 != 0xFF)
+                            m2 = ((k == 0 ? nl->ahead : nl->behind)[n2->m_47] + lim2) * 0.5f;
+                        else
+                            m2 = lim2;
+                        result = UnitSignOf(d2) * (Abs(d2) - m2) * 0.15f;
+                    }
+                }
+            }
+        }
+    }
+    if (count == 0)
+        return 0.0f;
+    float hi = car->m_00 * 0.12f;
+    float lo = 0.0f - hi;
+    return ClampF(result / count, lo, hi);
 }
 
 // FUNCTION: 0x001a0f50
@@ -684,6 +1098,49 @@ bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigne
     *p48 = 1;
     *p4c = 0;
     return true;
+}
+
+// FUNCTION: 0x001a10e0 (NONMATCHING structure right (memsets, 254-driver Reset call loop, 2x-unrolled inline car reset with hoisted constants, node ring init, key tables, weight table) but push order/frame (orig pushes ecx pad + 4 regs, node loop counter spilled to [esp+0xc]), the inline car-reset store order (orig: flags, mode, m_38, m_47, path, behind, ahead...) and the node ring store order differ; tried: ResetCarFields forceinline helper shared with Reset, 255 vs 254 node loop (255 right))
+// Clears the traffic world (called once from CB3World::Construct, 0x1A9CF9): drivers, lane records, road nodes with
+// their four 2-byte slot rings, the lane key tables and the lane-choice weights.
+void CTrafficWorld::ResetAll()
+{
+    memset(m_drivers, 0, sizeof(m_drivers));
+    for (int i = 0; i < 254; i++)
+        ((CTrafficDriver *)m_drivers[i])->Reset();
+    memset(m_cars, 0, sizeof(m_cars));
+    for (int i = 0; i < 254; i++)
+        ResetCarFields((CTrafficCar *)m_cars[i]);
+    CRoadNode *nodes = (CRoadNode *)((char *)this + 4);
+    memset(nodes, 0, 254 * sizeof(CRoadNode));
+    for (int n = 0; n < 255; n++) {
+        CRoadNode *node = &nodes[n];
+        memset(node->m_pad94, 0, 8);
+        for (int k = 0; k < 4; k++) {
+            node->m_ring[k].data = &node->m_pad94[2 * k];
+            node->m_ring[k].capacity = 2;
+        }
+    }
+    int (*keys)[2] = (int (*)[2])((char *)this + 0x34390);
+    int *values = (int *)((char *)this + 0x343F0);
+    for (int i = 0; i < 12; i++) {
+        keys[i][0] = 0;
+        keys[i][1] = 0;
+        values[i] = 0;
+    }
+    ((unsigned char *)this)[0x34450] = 0;
+    *(int *)((char *)this + 0x374F8) = 1;
+    *(int *)((char *)this + 0x374FC) = 1;
+    *(float *)((char *)this + 0x37468) = 0.225f;
+    *(float *)((char *)this + 0x3746C) = 0.925f;
+    *(int *)((char *)this + 0x37400) = 0;
+    *(int *)((char *)this + 0x37404) = 0;
+    float *weights = (float *)((char *)this + 0x37408);
+    for (int k = 0; k < 8; k++) {
+        weights[k] = 0.1f;
+        weights[8 + k] = 0.35f;
+        weights[16 + k] = 0.7f;
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -991,13 +1448,6 @@ struct CTrafficSections
     char              m_pad00[0xA4];
     CTrafficSection  *sections;         // +0xA4
     int               numSections;      // +0xA8 (read as a dword by the loop, as a byte by the neighbours)
-};
-// One 6-byte lane point of a section's list (read by 0x1A3470).
-struct CLaneSpan
-{
-    short a, b;                         // +0x00, +0x02
-    unsigned char path;                 // +0x04
-    unsigned char kind;                 // +0x05
 };
 
 // The world as 0x1A28B0 reads it: the node array at +0x04 (0x118 bytes each) and the per-racer section state.

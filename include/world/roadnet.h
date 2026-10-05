@@ -40,6 +40,16 @@ struct CLinkSchedule
     unsigned char  numAll;              // +0x09 events in total
 };
 
+// A byte ring buffer (p246_world, 0x1A5910): capacity bytes at data, count live, head = next to pop, tail = next to push.
+struct CLinkRing
+{
+    unsigned char *data;                // +0x00
+    int            count;               // +0x04
+    int            capacity;            // +0x08
+    int            head;                // +0x0C
+    int            tail;                // +0x10
+};
+
 struct CRoadNode                        // 0x118 bytes (the traffic node; was also world/trafficnode.h CTrafficNode)
 {
     int             m_00[4];            // +0x00
@@ -47,7 +57,8 @@ struct CRoadNode                        // 0x118 bytes (the traffic node; was al
     CDistanceTable *m_tables[4];        // +0x20 per lane group
     int             m_30[4];            // +0x30
     CNodeLinks     *m_links;            // +0x40
-    char            m_pad44[0x9C - 0x44];
+    CLinkRing       m_ring[4];          // +0x44 per link: due-slot ring (p246_world)
+    unsigned char   m_pad94[0x9C - 0x94];   // +0x94 the four 2-byte ring buffers
     int             m_9c[4][7];         // +0x9C
     unsigned char   m_cursor[4];        // +0x10C
     unsigned char   m_110[4];           // +0x110

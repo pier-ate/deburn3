@@ -135,4 +135,8 @@ float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other);
 // 0x0019FEC0 (this=EAX): m_1C when outside +-0.1, else a clamped random value.
 float TrafficCarJitter(const CTrafficCar *car);
 
+// ---- added by p246_world ----
+// 0x001A0B70 (car=ESI, caller-pop): the car's steering offset toward the closest slower car on its lane / neighbouring lanes.
+float TrafficCarLaneOffset(CTrafficCar *car);
+
 #endif

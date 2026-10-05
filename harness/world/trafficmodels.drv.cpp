@@ -7,10 +7,13 @@ CMatrix AxisAlignedRotation(const CVec4 &axis, float radians);
 void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix *out, const CVec4 *ref);
 
 void AssignLinkCars(CRoadNode *node, int link);
+struct CLoadWorld;
+void __stdcall StepSectionLoad(CLoadWorld *world, float t);   // 0x1A3AE0
 static void (*volatile g_fp)();
 static volatile float g_fsink;
 volatile int g_sink;
 unsigned char g_edgeBits[4000];
+bool g_752D80;
 unsigned char g_trafficLaneMask[0x3E80];
 CTrafficWorld g_trafficWorld;
 CTrafficCar g_trafficCars[8];
@@ -66,7 +69,9 @@ float g_findDist, g_findPos;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDriver *d, int side, unsigned short idx)
 {
+    g_trafficWorld.ResetAll();   // 0x1A9CF9: this=ESI
     g_trafficWorld.Init();       // 0x1A1A1A: mov eax,esi
+    StepSectionLoad((CLoadWorld *)&g_trafficWorld, 0.0f);   // 0x1A1B43: push 0; push esi
     c->UpdateFrame();
     c->Reset();
     g_sink += g_trafficWorld.RandomLane();
@@ -117,6 +122,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     ((CGlowModelRef *)c)->Streak(side, (const CVec4 *)d, (const CVec4 *)node, (const CTrafficRacer *)sw);
     g_fsink = TrafficCarGap((const CTrafficCar *)c, (const CTrafficCar *)d);
     g_fsink = TrafficCarJitter((const CTrafficCar *)c);
+    g_fsink = TrafficCarLaneOffset(c);   // 0x19FE03: mov esi,edi
     g_sink += g_trafficWorld.StepLaneChoice(side, idx);
     ((CTrafficRoute *)c)->Attach((CTrafficPath *)d, side != 0, idx);
     g_trafficWorld.SetLanesFromData();

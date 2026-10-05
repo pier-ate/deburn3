@@ -12,20 +12,8 @@ static volatile int g_cnt;
 static volatile int g_sh1, g_sh2, g_s3;
 CRoadNode g_roadNodes[64];
 
-// 0x1A5910: this=EAX, four stack arguments (ret 0x10).
-void CRoadNode::StepLink(int link, int a, int b, float c)
-{
-    CONV_STACK(link);
-    CONV_STACK(a);
-    CONV_STACK(b);
-    CONV_STACK(c);
-    g_s2 = (int)this;
-    g_fp2();
-    g_s2 = link + a + b + (int)c;
-}
-
 // 0x1A2B20: this and thirteen arguments, all on the stack (ret 0x38).
-void CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,
+CTrafficDriver *CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,
                                 float nodeValue, float timeValue, unsigned char a0, unsigned char a1, unsigned char a2)
 {
     CONV_STACK_THIS();
@@ -45,6 +33,7 @@ void CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mask, int e2, 
     g_s2 = (int)this;
     g_fp2();
     g_s2 = type + key0 + key1 + mask + e2 + e3 + (int)path + (int)pathParam + (int)nodeValue + (int)timeValue + a0 + a1 + a2;
+    return (CTrafficDriver *)g_s2;
 }
 
 // 0x19E160 (world_011, NONMATCHING there): this=EAX, distance=XMM0, result XMM0.
