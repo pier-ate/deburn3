@@ -51,7 +51,7 @@ def own_paths(b, changed, tus=None):
         rep = os.path.join(ROOT, "build", "reports", f"{b}.txt")
     if os.path.exists(rep):
         txt = open(rep, encoding="utf-8", errors="replace").read()
-        out |= {p for p in re.findall(r"((?:include|harness|src)/[\w./-]+\.(?:h|inc|cpp))", txt) if p in changed}
+        out |= {p for p in re.findall(r"(?<![\w/])((?:include|harness|src)/[\w./-]+\.(?:h|inc|cpp))", txt) if p in changed}
     return out
 
 

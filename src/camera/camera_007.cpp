@@ -6,7 +6,7 @@
 #include "vehicle/carentity.h"
 
 extern int IsVoiceActive(const SVoice *voice);                         // 0x20BD20
-extern void PlaceVoice(SVoice *voice, const SEmitterPlace *place);      // 0x1CA9A0
+// PlaceVoice 0x1CA9A0 (__stdcall, camera/emitterspec.h)
 
 // FUNCTION: 0x00159060 ?PlaceEmitter@CEngineEmitterPlayer@@ (NONMATCHING the dead pos/vel defaults and the store order now match (esc21: escaping PlaceVoice stand-in, CSoundParams constructor order); left: bal arrives in EAX and is copied to ESI (game: ESI direct), voice held in EBX instead of reloaded from [ebp+8], and the zero is not a shared EBX constant; tried: CONV_STACK, active-bool switch shapes, CVec4 copy, no CONV_STACK, aBigger != false, if-flag case 2)
 void CEngineEmitterPlayer::PlaceEmitter(SVoice *voice, float scaleL, float scaleR, const SBalance *bal)

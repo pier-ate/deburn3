@@ -33,6 +33,8 @@ struct CSoundCurve
     // 0x00143190 (this=ESI, a=XMM0, b on the stack, ret 4): blends three gains by a (a falloff raised to
     // the powers m_24 / m_28 by repeated squaring) and b (a ramp over m_10).
     float Eval(float a, float b);
+    // 0x001432A0 (this=EDX, a=XMM0, b on the stack, ret 4; not decompiled): the pitch-side response.
+    float EvalPitch(float a, float b);
 
     char  pad00[8];
     float m_08;                         // +0x08
@@ -149,6 +151,14 @@ struct CEngineAudioSource;
 struct CEngineAudioParams;
 // 0x00149270 (not decompiled; src=EAX, slot=EDI, params=EBX; p112_aud): one step of a vehicle sound slot's engine update.
 void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src);
+
+// 0x00149DB0 (src=EAX, gainOut=EBX, pitchOut=EDI, slot on the stack, ret 4; called from 0x149730): the
+// Doppler/distance response of a vehicle sound slot: the listener's position, facing and velocity against
+// the source's give a pitch factor (*pitchOut) and a gain factor (*gainOut) through the slot's curve at
+// +0x9C; both are 1 while the listener control is inactive.
+class CVehicleSoundSlot;
+void __stdcall EngineListenerResponse(float *gainOut, float *pitchOut, CVehicleSoundSlot *slot,
+                                      CEngineAudioSource *src);
 
 // The model-file suffixes (pointers in .data, 0x003EC2D4 ".l" and 0x003EC2D8 ".h").
 extern const char *g_modelSuffixLow;    // 0x003EC2D4

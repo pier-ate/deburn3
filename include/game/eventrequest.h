@@ -47,6 +47,8 @@ public:
 
     int  &NumPlayers() { return *(int *)(pad18 + (0x1C - 0x18)); }   // +0x1C (online)
     int  &NumEvents() { return *(int *)pad28; }                       // +0x28 (team crash)
+    int  &NumOpponents() { return *(int *)pad18; }                    // +0x18 (race modes: second-team cars)
+    int  &WorldEnvValue() { return *(int *)(pad148 + 4); }            // +0x14C (CWorldEnv::Configure's value)
 };
 
 // The data part of a race set-up (CRaceSetup+0x08, 0x1B0 bytes), cleared as a whole and filled

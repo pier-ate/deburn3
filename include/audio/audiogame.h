@@ -59,10 +59,13 @@ struct CAudioGame
     void Init();                        // 0x0013E980 (this=EBX)
     void Release();                     // 0x0013F1D0 (this=ESI)
     void StartTakeLoop();               // 0x0013F2C0 (this=EDI): starts the looped "take" cue, handle at +0x3D34
+    void UpdateTakeLoop();              // 0x0013F3F0 (this=EDI): fades the take loop's volume and the music duck, stops it at 0
 };
 
 // Reset to 0 by CAudioGame::Init when still -1 (0x003EC970, 0x003EC24C; not identified).
 extern int g_audio3EC970;
 extern int g_audio3EC24C;
+extern float g_audio5A8558;             // 0x005A8558 (.data float, 0.0; take-loop fade point; placeholder name)
+extern float g_audio3EC22C;             // 0x003EC22C (.data float, 2.0; take-loop fade length; placeholder name)
 
 #endif

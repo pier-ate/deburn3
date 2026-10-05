@@ -49,4 +49,7 @@ struct CEngineEmitterPlayer
     void PlaceEmitter(SVoice *voice, float scaleL, float scaleR, const SBalance *bal);
 };
 
+// 0x001CA9A0 (voice and place on the stack, ret 8).
+extern void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place);
+
 #endif

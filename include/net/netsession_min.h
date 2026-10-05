@@ -31,6 +31,15 @@ enum
     NET_PLAYER_MSG_SLOTS = 24,
 };
 
+// A peer id list: a peer, its clock time and up to eight ids (0x28 bytes). Sits in message payloads
+// at +0x10 and in CNetPlayer at +0xBE0 (HandlePeerList, 0xFDE90).
+struct SPeerList
+{
+    int   id;                   // +0x00
+    float time;                 // +0x04
+    int   ids[8];               // +0x08, -1 = free
+};
+
 // Network player record (0x4DB0 bytes; eight live in the session at +0x9A60). Provisional: the
 // out-table at +0x26C is only known to hold up to m_numMsgSlots entries.
 struct CNetPlayer
@@ -57,7 +66,15 @@ struct CNetPlayer
     unsigned char m_5D4;                        // +0x5D4
     char         pad5d5[0x6f0 - 0x5d5];
     struct CNetRaceState *m_race;               // +0x6F0
-    char         pad6f4[0xcd0 - 0x6f4];
+    char         pad6f4[0xbd0 - 0x6f4];
+    unsigned char m_bd0;                        // +0xBD0 flags: 1 = peer list valid, 2 = stale
+    char         padbd1;
+    unsigned char m_bd2, m_bd3;                 // +0xBD2 (0xFDE90: set to 1 and 0xB)
+    char         padbd4[0xbdc - 0xbd4];
+    unsigned short m_bdc;                       // +0xBDC network clock when the list arrived
+    char         padbde[0xbe0 - 0xbde];
+    SPeerList    m_peers;                       // +0xBE0
+    char         padc08[0xcd0 - 0xc08];
     CNetMsgHeader m_tickMsg;                    // +0xCD0 (type 0xF); payload int at +0xCE0
     int          m_tickValue;                   // +0xCE0
     char         padce4[0xd2c - 0xce4];
@@ -81,7 +98,11 @@ struct CNetPlayer
     void Func_100440();                         // 0x100440 (this=ESI): clears the record (n3_net: added)
     bool Func_101FA0(unsigned *out);            // 0x101FA0 (this=ESI, out on the stack, ret 4): next send stamp (p4_net: added)
     void Func_1020A0();                         // 0x1020A0 (this on the stack, ret 4; C_vt_003AC6E8)
-    void Func_100BB0(int id);                   // 0x100BB0 (id=EAX, this=ECX; p28_net)
+    void Func_101120(const struct SCarPoseMsg *msg);   // 0x101120 (this=ESI, msg=EDI; p197_net)
+    void Func_101C90();                         // 0x101C90 (this=EAX; p197_net)
+    void Func_101790(struct SRingEntry *e);     // 0x101790 (e=EAX, this=ECX; not decompiled)
+    void Func_100950();                         // 0x100950 (this=ESI; not decompiled)
+    void Func_100BB0(int id);                          // 0x100BB0 (id=EAX, this=ECX; p28_net)
     void Func_1012B0(struct CNetMsgHeader *m, unsigned id);   // 0x1012B0 (this=ESI, m=EDI, id on the stack, ret 4; not decompiled: harness stand-in)
     bool SendSnapshotStep(const struct CSnapshotBuffer *snap, const void *data);   // 0x1024C0 (snap=EAX, this=ESI, data on the stack, ret 4; p28_net)
 };
@@ -146,7 +167,9 @@ struct CNetSession
     int          m_30D80;                       // +0x30D80
     char         pad30d84;
     unsigned char m_30D85;                      // +0x30D85 number of samples in m_30D70
-    char         pad30d86[0x30da0 - 0x30d86];
+    char         pad30d86[0x30d98 - 0x30d86];
+    float        m_30D98;                       // +0x30D98 (0xFDE90: compared with the peer list's time)
+    char         pad30d9c[0x30da0 - 0x30d9c];
     int          m_rankOrder[NET_MAX_PLAYERS];  // +0x30DA0 player ids, sorted; -1 = empty
     char         pad30dc0[4];
     unsigned short m_30DC4;                     // +0x30DC4 stamp of the last tick message
@@ -160,6 +183,10 @@ struct CNetSession
     bool         m_30DDA;                       // +0x30DDA
     char         pad30ddb;
     int          m_numHello;                    // +0x30DDC players that sent their hello
+    char         pad30de0[4];
+    float        m_30DE4;                       // +0x30DE4 time of the last accepted peer list (0xFDE90)
+    int          m_30DE8;                       // +0x30DE8 id of that list's peer
+    bool         m_30DEC;                       // +0x30DEC a peer list was accepted
 
     void ResetMessages();
     void SortPlayerIds();
