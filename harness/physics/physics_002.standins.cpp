@@ -28,18 +28,6 @@ void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
     g_csf = pos->x + pos->y;
 }
 
-// 0x12A8B0: this=ESI, five stack dwords, ret 0x14.
-void CPartFx::Func_12A8B0(int a, int b, int c, int d, float e)
-{
-    CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d); CONV_STACK(e);
-    g_p2b = a + b;
-    g_fp();
-    g_p2f = e + (float)c + d;
-    m_matrix = 0;
-    g_fp();
-    m_pose = 0;
-}
-
 // ---- p35_phys ----
 CVec4 g_p35v;
 // 0x129770: this=ECX, no stack arguments, returns bool.

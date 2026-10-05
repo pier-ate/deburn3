@@ -85,7 +85,18 @@ void CScrapeMgr::Update()
     g_fp();
     g_s3 += m_8B14 + a + b;
 }
+// 0x18AF90 UpdateSparks: two stack dwords, ret 8; realigns the stack.
+struct SSparkParticle;
+void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
+{
+    CONV_STACK(sparks); CONV_STACK(dt);
+    ALIGN_NEED();
+    g_s1 = (int)sparks;
+    g_fp();
+    g_s2 = (int)dt;
+}
 float g_frameTime;                          // 0x0060EA1C
+float g_worldTime;                          // 0x0060EA20
 // 0x44E70: this=EBX.
 void CScrapeMgr::Render()
 {
@@ -343,6 +354,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     g_fx.ClearLists();          // 0x1ae4a4
     g_fx.ResetAnchor();         // 0x1ae474
     g_fx.Func_17F730(car);      // 0x18df94: push esi; mov eax,0x5a9a00
+    g_fx.Func_17F360();         // 0x1aa8d9: mov esi,0x5a9a00
     g_fx.EndUpdate();           // 0x1aa864: mov esi,0x5a9a00
     g_fx.Render(view);          // 0x1ae4c4: push ebx; mov esi,0x5a9a00
 }

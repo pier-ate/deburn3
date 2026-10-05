@@ -75,6 +75,7 @@ struct CCoronaFx
     void Func_17F730(SFxCar *car);      // this=EAX, ret 4
     void Func_1871E0(SFxCar *car);      // this=ECX, ret 4 (not yet decompiled)
     void EndUpdate();                   // 0x17F290 (this in ESI; p103_phys)
+    void Func_17F360();                 // 0x17F360 (this in ESI; p330_phys)
 };
 
 // ---- added by batch p35_phys: the car record as the hit-sound path sees it ----

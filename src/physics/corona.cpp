@@ -414,6 +414,59 @@ struct SFxFrameView
     unsigned m_frame;                   // +0x64584
 };
 
+// ---- added by p330_phys: 0x17F360 (per-frame update of the spark system and the 24 wobbling points) ----
+struct SSparkParticle;
+void __stdcall UpdateSparks(SSparkParticle *sparks, float dt);          // 0x18AF90 (world_002.cpp), ret 8
+struct SFxWobbleDef { char pad00[0x48]; float scale; };                 // +0x48
+struct SFxWobbleSlot                                                    // stride 0x100, first one at fx+0xC0
+{
+    char          pad00[0x0C];
+    SFxWobbleDef *def;                                                  // +0x0C
+    char          pad10[0x60];
+    CVec4         v;                                                    // +0x70
+    char          pad80[0x0C];
+    float         time;                                                 // +0x8C
+    char          pad90[0x100 - 0x90];
+};
+struct SFxWobbleView
+{
+    char     pad00[0x64570];
+    float    m_wobbleA, m_wobbleB, m_time, m_dt;                        // +0x64570..+0x6457C
+};
+
+static __forceinline void FxWobble(SFxWobbleView *w, SFxWobbleSlot *s, CVec4 &old)
+{
+    s->time = w->m_time;
+    old = s->v;
+    s->v.x = s->def->scale * w->m_wobbleA;
+    s->v.y = old.y;
+    s->v.z = w->m_wobbleB * s->def->scale;
+}
+
+// FUNCTION: 0x0017f360 (NONMATCHING convention, frame (0x10, one shared CVec4 temp), call and tail match; the loop differs: the game walks slot 0 of each block (eax=this+0x138, +0x100 steps, z-store before the y-store, wobbleB loaded first) while ours rebases the induction pointer mid-block, pads the loop head and orders the x/z loads differently; tried: nested for, do-while 3x8 forceinline helper, per-element local CVec4 (0x80 frame), shared CVec4 reference param, z computed first, int-copy of the vector)
+// CB3EffectsManager::Update: steps the sparks, latches the world time and stamps it on 3x8 slots whose
+// x/z get the wobble scaled by their def; then advances the additive generator.
+void CCoronaFx::Func_17F360()
+{
+    SFxWobbleView *w = (SFxWobbleView *)this;
+    UpdateSparks((SSparkParticle *)&g_fxFireSys, w->m_dt);
+    w->m_time = g_worldTime;
+    SFxWobbleSlot *s = (SFxWobbleSlot *)((char *)this + 0xC0);
+    CVec4 old;
+    int n = 3;
+    do {
+        FxWobble(w, &s[0], old); FxWobble(w, &s[1], old); FxWobble(w, &s[2], old); FxWobble(w, &s[3], old);
+        FxWobble(w, &s[4], old); FxWobble(w, &s[5], old); FxWobble(w, &s[6], old); FxWobble(w, &s[7], old);
+        s += 8;
+    } while (--n);
+    int a = *(int *)((char *)this + 0x64558);
+    int b = *(int *)((char *)this + 0x6455C);
+    a = (a << 16) + (a >> 16) + b;
+    *(int *)((char *)this + 0x64558) = a;
+    *(int *)((char *)this + 0x6455C) = a + b;
+    *(int *)((char *)this + 0x64550) = *(int *)((char *)this + 0x64558);
+}
+
 // FUNCTION: 0x0017f290
 // CB3EffectsManager::EndUpdate: latches the frame time (and its inverse), counts the frame, derives
 // two sinusoidal wobble values from the running time (27.07 and 21.05 degrees per second) and

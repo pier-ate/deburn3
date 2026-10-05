@@ -491,6 +491,106 @@ float CPartFx::Func_129FF0(float f, unsigned char flag, float *zOut, float *angl
 }
 #pragma inline_depth()
 
+#ifndef PF_ROWS
+#define PF_ROWS(dst, src) { CVec4 *d_ = (CVec4 *)(dst); const CVec4 *s_ = (const CVec4 *)(src);     d_[0].v = s_[0].v; d_[1].v = s_[1].v; d_[2].v = s_[2].v; d_[3].v = s_[3].v; }
+#endif
+#pragma inline_depth(0)                 // the game calls CVec4::Length and CMatrix::operator* out of line here
+// FUNCTION: 0x0012a8b0 (NONMATCHING convention (this=ESI, five stack dwords, ret 0x14), frame (0xe8), callees and flow are as the game; differs: the game keeps the part index in EBX and param a in EDI (ours swapped), stores the (0,1,0) axis after the pushes (ours before the model load), and the first PartMatrix result's row3 is copied with movaps; ours is close but the index/a registers and the early scheduling differ; tried: PartMatrix(a).row[3] temporaries with Vec4Sub, named CMatrix m1/m2 with .v subs, axis before/after the search loop, Vec4Add/Vec4Sub/operator*(float) for the blend (out-of-line calls under inline_depth(0)); the game's blend takes t's address (spill + lea + movss + shufps = operator*(float) expanded) and reloads p0 for the add)
+// Swings the hinge part with type id `id` between parts a and b: accumulates `dt` into its swing, moves the two
+// rotation angles (+-20 degrees, by +-dt*100 depending on whether part == a), rebuilds its rotated matrices,
+// blends the second one's position towards the first by the parts' distance ratio, recomputes the two dependent
+// pose matrices and marks the part.
+void CPartFx::Func_12A8B0(int id, int part, int a, int b, float dt)
+{
+    CONV_STACK(id); CONV_STACK(part); CONV_STACK(a); CONV_STACK(b); CONV_STACK(dt);
+    int i = -1;
+    // FindPartId, expanded by hand (inline_depth(0))
+    CVec4 axis;
+    axis.x = 0.0f;
+    axis.y = 1.0f;
+    axis.z = 0.0f;
+    for (int k = 0; k < m_model->count; k++) {
+        if (id == m_model->ids[k]) {
+            i = k;
+            break;
+        }
+    }
+    if (i < 0)
+        return;
+    if (*((unsigned char *)m_pose + 0x4B2 + i) == 3)
+        return;
+    float *swing = (float *)((char *)m_pose + 0xF90) + i;
+    *swing = dt * 0.25f + *swing;
+    CMatrix m1 = PartMatrix(a);
+    CVec4 d;
+    d.v = m1.row[3].v;
+    CMatrix m2 = PartMatrix(b);
+    d.v = _mm_sub_ps(m2.row[3].v, d.v);
+    CVec4 span = PartPos(a);
+    span.v = _mm_sub_ps(PartPos(b).v, span.v);
+    float t = d.Length() / span.Length();
+    {
+        float lo = 0.0f, hi = 1.0f, x = t;
+#if defined(_M_IX86)
+        // HAND-ASM: ClampF (core/maths.h), expanded because inline_depth(0) keeps the helper out of line.
+        __asm movss xmm0, x
+        __asm maxss xmm0, lo
+        __asm minss xmm0, hi
+        __asm movss t, xmm0
+#else
+        t = x > lo ? x : lo;
+        t = t < hi ? t : hi;
+#endif
+    }
+    int off = i << 7;
+    float *ang = (float *)((char *)m_pose + 0xF00 + i * 8);
+    int o = off;
+    for (int k = 0; k < 2; k++, o += 0x40, ang++) {
+        float v = *ang;
+        float step = g_frameTime * 100.0f;
+        if (part == a)
+            v = v - step;
+        else
+            v = step + v;
+        float lim;
+        {
+            float x = v, hi = 20.0f, lo = -20.0f;
+#if defined(_M_IX86)
+            // HAND-ASM: ClampF (core/maths.h), expanded because inline_depth(0) keeps the helper out of line.
+            __asm movss xmm0, x
+            __asm maxss xmm0, lo
+            __asm minss xmm0, hi
+            __asm movss lim, xmm0
+#else
+            lim = x > lo ? x : lo;
+            lim = lim < hi ? lim : hi;
+#endif
+        }
+        PF_ROWS((char *)m_pose + 0xC00 + o,
+                Func_129640((const CMatrix *)((char *)m_model + 0x270 + o), lim, &axis, 0).row);
+        *ang = lim;
+    }
+    {
+        CVec4 *p0 = (CVec4 *)((char *)m_pose + off + 0xC30);
+        CVec4 *p1 = (CVec4 *)((char *)m_pose + off + 0xC70);
+        p1->v = _mm_add_ps(p0->v, _mm_mul_ps(_mm_sub_ps(p1->v, p0->v), _mm_set1_ps(t)));
+    }
+    for (int k = 0; k < 2; k++, off += 0x40) {
+        CMatrix r = *(const CMatrix *)((char *)m_model + off + 0x770) * *(const CMatrix *)((char *)m_pose + off + 0xC00);
+        PF_ROWS((char *)m_pose + off + 0x900, &r);
+    }
+    int j = -1;
+    for (int k = 0; k < m_model->count; k++) {
+        if (id == m_model->ids[k]) {
+            j = k;
+            break;
+        }
+    }
+    if (j >= 0)
+        m_pose->flags[j] = 1;
+}
+#pragma inline_depth()
+
 // FUNCTION: 0x0012ac00
 void CPartFx::Func_12AC00(int part, float a, float t)
 {
