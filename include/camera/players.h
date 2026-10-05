@@ -13,7 +13,7 @@ public:
     virtual void V01();                 // +0x04 NullFunction
     virtual bool Begin(CCamOut *out);   // +0x08 0x15C070
     virtual void V03();                 // 0x249B0
-    virtual void V04(CCamOut *out);     // 0x15C130
+    virtual void V04(CCamOut *out, float dt);   // 0x15C130 (callee-pop 8)
 
     bool   m_04;                        // +0x04
     char   pad05[0x10 - 0x05];

@@ -361,6 +361,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
     g_chase.Update((CCamOut *)sp, t);              // 0x15F270 (virtual)
     g_sink = KfsLoadStep((CKfsLoad *)ko, kc, n);     // 0x167220
     UnregisterCamTuning((char *)ko);         // 0x1AAA69 (CB3World::Release)
+    InitCamTuning((char *)ko);               // 0x167291 (KfsLoadStep path)
     BuildSlotPath(&((CReplayCam *)g_replayCameraBase)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
 }
 

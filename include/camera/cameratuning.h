@@ -167,6 +167,7 @@ CReplaySlot *AcquireSlot(unsigned __int64 id);                                //
 void         ReleaseSlot(unsigned __int64 id);                                // 0x160710
 void         BuildSlotPath(CReplaySlot *s);            // 0x160790 (s=EAX)
 void         InitSlot(CReplaySlot *s);                 // 0x160840 (not decompiled)
+void         InitCamTuning(char *p);                   // 0x160B90 (p=EAX; the tuning block, caller 0x167220)
 void         UnregisterCamTuning(char *p);             // 0x161990 (p=EAX)
 void         ClearSlot(CReplaySlot *s);                             // 0x160AD0 (not decompiled)
 

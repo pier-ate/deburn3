@@ -3,6 +3,7 @@
 #include "game/raceobj.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
+#include "audio/soundmgr.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "core/conv.h"
 #include "common/align.h"
@@ -21,8 +22,16 @@ signed char g_onlineActivePlayer;
 void C_vt_003A9514::V00() {}
 void C_vt_003A9514::V01() {}
 void C_vt_003A9514::V03() {}
-static void *volatile g_vsink0;
-void C_vt_003A9514::V04(CCamOut *out) { CVec4 v = *(CVec4 *)out; g_vsink0 = &v; Setup(out); }
+COnlinePlayerInput g_onlinePlayers[2];
+float g_audioTime;
+// 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls).
+void Orthonormalise(CMatrix *m)
+{
+    g_fp();
+    m->row[0].x = 1.0f;
+    g_fp();
+    m->row[1].y = 1.0f;
+}
 // 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
 CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 {

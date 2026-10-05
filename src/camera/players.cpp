@@ -5,6 +5,7 @@
 #include "game/raceobj.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
+#include "audio/soundmgr.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "core/conv.h"
 #include "core/maths.h"
@@ -18,7 +19,7 @@
 // FUNCTION: 0x0015bd10 ?Setup@C_vt_003A9514@@ (NONMATCHING the game takes this in EDI (out on the stack, ret 4); here LTCG leaves both this and out on the stack (ret 8), and the body then differs in the CopyMatrix-style copies (rep movsd for `basis = *car`, hidden-slot copies) and the x87 tail; tried: inline_depth(255) region (inlines TransformPoint), forceinline Sqrt/ATan2 wrappers (still out of line), hand-spelled sqrtss/fpatan, CONV_STACK(out), a second visible caller V04 (plain and with an aligned CVec4 local), Begin without CONV_ALIGN_NEED)
 // The look-at pose from the followed car's matrix: distance, yaw and pitch (degrees) of the car's
 // position in the camera basis.
-void C_vt_003A9514::Setup(CCamOut *out)
+__declspec(noinline) void C_vt_003A9514::Setup(CCamOut *out)
 {
     CONV_STACK(out);
     const CMatrix *car = *(const CMatrix **)((char *)g_slotCars[m_68].car + 0x204);
@@ -109,3 +110,220 @@ bool C_vt_003A9514::Begin(CCamOut *out)
     }
     return true;
 }
+
+// The pad record behind g_onlinePlayers[i] (stride 0x188, +4 the pad state, +0x184 the time of the
+// last meaningful input); only what V04 reads is named.
+struct CCamPad
+{
+    char  pad00[8];
+    bool  m_active;                     // +0x08
+    char  pad09[0x17 - 9];
+    bool  m_17;                         // +0x17
+    bool  m_18;                         // +0x18
+    char  pad19[0x33 - 0x19];
+    bool  m_33;                         // +0x33
+    bool  m_34;                         // +0x34
+    char  pad35[0x7c - 0x35];
+    float m_7c;                         // +0x7C
+    float m_80;                         // +0x80
+    char  pad84[0xa0 - 0x84];
+    float m_a0;                         // +0xA0
+    float m_a4;                         // +0xA4
+    float m_a8;                         // +0xA8
+    float m_ac;                         // +0xAC
+    float m_b0;                         // +0xB0
+};
+struct CCamPlayerRec
+{
+    char     pad00[4];
+    CCamPad *m_pad;                     // +0x04
+    char     pad08[0x184 - 8];
+    float    m_lastInput;               // +0x184
+};
+typedef char CheckSize_CCamPlayerRec[sizeof(CCamPlayerRec) == 0x188 ? 1 : -1];
+
+// HAND-ASM: core/maths.h Abs expanded in place (a function holding the asm is not inlined, and
+// Abs itself stays out of line under inline_depth(0)): `tmp = fabs(v)`.
+#if defined(_M_IX86)
+#define ABS_INTO(tmp, v) do { (tmp) = (v); __asm fld tmp __asm fabs __asm fstp tmp } while (0)
+#else
+#define ABS_INTO(tmp, v) ((tmp) = Abs(v))
+#endif
+
+// Rotates m about `axis` with the translation held out (zeroed around the product).
+static __forceinline void Turn(CMatrix &m, const CVec4 &axis, float degrees)
+{
+    CVec4 saved;
+    saved.v = m.row[3].v;
+    m.row[3].v = _mm_setzero_ps();
+    CopyMatrix(m, m * CMatrix::Rotation(axis, degrees));
+    m.row[3].v = saved.v;
+}
+// Sign of x as +-1.0 (sign bit with the exponent of 1.0).
+static __forceinline float UnitSignF(float x)
+{
+    union { float f; unsigned int u; } s;
+    s.f = x;
+    s.u = (s.u & 0xbf800000) | 0x3f800000;
+    return s.f;
+}
+void Orthonormalise(CMatrix *m);        // 0xFF270 (net/C_vt_003AC6E8.cpp; the matrix in ESI)
+
+#pragma inline_depth(255)
+// FUNCTION: 0x0015c130 ?V04@C_vt_003A9514@@UAEXPAUCCamOut@@M@Z (NONMATCHING semantics follow the disassembly (sticks, 4 modes, Turn rotations) but our Retarget/Setup callees keep the stand-in conventions (slot pushed, Setup this/out on the stack), which hoists `out` into EBX at entry (frame 0x1a4 vs 0x194, game loads [ebp+8] lazily) and shifts the abs temp slot; the game's mode-2 toggle `if (m_74==2) m_74=1; else m_74=2` becomes setne/inc here; tried: inline_depth(0) with forceinline Abs (asm helpers are not expanded: macro ABS_INTO), inline_depth(255) around V04, switch(m_74) cases 3,2,1, noinline Setup, ToMatrix via operator= vs CopyMatrix)
+// Per-frame update of the player-controlled free camera: pad sticks move or turn the held pose
+// (modes 0-2 by relative moves, mode 3 orbits), the pose is written back to out.
+void C_vt_003A9514::V04(CCamOut *out, float dt)
+{
+    float absTmp;
+    float fwd = 0.0f, side = 0.0f, pitchIn = 0.0f, yawIn = 0.0f, zoomA = 0.0f, zoomB = 0.0f, rollIn = 0.0f;
+    if (m_6c != m_68)
+        Retarget(m_68, out, this);
+    CCamPlayerRec *rec = (CCamPlayerRec *)&g_onlinePlayers[(signed char)m_60];
+    float a8 = 0.0f;
+    if (rec->m_pad->m_active)
+        a8 = rec->m_pad->m_a8;
+    ABS_INTO(absTmp, a8);
+    if (absTmp > 0.15f)
+        rec->m_lastInput = g_audioTime;
+    float a4 = 0.0f;
+    if (rec->m_pad->m_active)
+        a4 = rec->m_pad->m_a4;
+    ABS_INTO(absTmp, a4);
+    if (absTmp > 0.15f)
+        rec->m_lastInput = g_audioTime;
+    float b0 = 0.0f;
+    if (rec->m_pad->m_active)
+        b0 = rec->m_pad->m_b0;
+    ABS_INTO(absTmp, b0);
+    if (absTmp > 0.15f)
+        rec->m_lastInput = g_audioTime;
+    float ac = 0.0f;
+    if (rec->m_pad->m_active)
+        ac = rec->m_pad->m_ac;
+    ABS_INTO(absTmp, ac);
+    if (absTmp > 0.15f)
+        rec->m_lastInput = g_audioTime;
+    float a0 = 0.0f;
+    if (rec->m_pad->m_active)
+        a0 = rec->m_pad->m_a0;
+    ABS_INTO(absTmp, a0);
+    if (absTmp > 0.15f)
+        rec->m_lastInput = g_audioTime;
+    if (a0 != 0.0f) {
+        zoomA = a8;
+        zoomB = b0;
+        rollIn = a4;
+    } else {
+        fwd = a8;
+        side = a4;
+        pitchIn = b0;
+        yawIn = ac;
+    }
+    float b7c = 0.0f;
+    if (rec->m_pad->m_active) {
+        b7c = rec->m_pad->m_7c;
+        if (!rec->m_pad->m_33 || rec->m_pad->m_17)
+            b7c = 0.0f;
+    }
+    ABS_INTO(absTmp, b7c);
+    if (absTmp > 0.15f)
+        rec->m_lastInput = g_audioTime;
+    if (b7c != 0.0f) {
+        if (m_74 == 3) {
+            m_74 = 0;
+        } else {
+            m_74 = 3;
+            Setup(out);
+        }
+    }
+    float b80 = 0.0f;
+    if (rec->m_pad->m_active) {
+        b80 = rec->m_pad->m_80;
+        if (!rec->m_pad->m_34 || rec->m_pad->m_18)
+            b80 = 0.0f;
+    }
+    ABS_INTO(absTmp, b80);
+    if (absTmp > 0.15f)
+        rec->m_lastInput = g_audioTime;
+    if (b80 != 0.0f) {
+        if (m_74 == 2)
+            m_74 = 1;
+        else
+            m_74 = 2;
+    }
+    const CMatrix *car = *(const CMatrix **)((char *)g_slotCars[m_68].car + 0x204);
+    CMatrix cur;
+    cur = ((CQuatPos *)&out->quat)->ToMatrix();
+    switch (m_74) {
+    case 3:
+        CopyMatrix(cur, *car);
+        break;
+    case 2:
+        cur.row[3].v = _mm_add_ps(_mm_sub_ps(cur.row[3].v, ((CMatrix *)m_10)->row[3].v), car->row[3].v);
+        break;
+    case 1: {
+        CMatrix look;
+        CopyMatrix(look, Mat());
+        NormaliseLook(&look);
+        CopyMatrix(cur, cur * look);
+        CopyMatrix(cur, cur * *car);
+        break;
+    }
+    }
+    CopyMatrix(*(CMatrix *)m_10, *car);
+    if (!m_88)
+        pitchIn = 0.0f - pitchIn;
+    if (m_74 == 3) {
+        CVec4 back;
+        if (!m_89) {
+            m_50 = m_50 - fwd * 0.3f;
+            m_54 = yawIn + m_54;
+            m_5c = m_5c + pitchIn;
+            back = cur.row[2] * (0.0f - m_50);
+            cur.row[3].v = back.v;
+            CopyMatrix(cur, cur * CMatrix::Rotation(car->row[1], m_54));
+            CopyMatrix(cur, cur * CMatrix::Rotation(cur.row[0], m_5c));
+        } else {
+            m_58 = m_58 + 3.0f;
+            back = cur.row[2] * (0.0f - m_50);
+            cur.row[3].v = back.v;
+            CopyMatrix(cur, cur * CMatrix::Rotation(car->row[1], m_54));
+            CopyMatrix(cur, cur * CMatrix::Rotation(cur.row[0], m_5c));
+            CopyMatrix(cur, cur * CMatrix::Rotation(g_camUp, m_58));
+        }
+        cur.row[3].v = _mm_add_ps(cur.row[3].v, car->row[3].v);
+    } else {
+        if (fwd != 0.0f)
+            cur.row[3].v = _mm_add_ps(cur.row[3].v, (cur.row[2] * (fwd * dt * 50.0f) * 0.3f).v);
+        float x = 0.0f - side;
+        if (x != 0.0f)
+            cur.row[3].v = _mm_add_ps(cur.row[3].v, (cur.row[0] * (x * dt * 50.0f) * 0.6f).v);
+        x = 0.0f - yawIn;
+        if (x != 0.0f) {
+            CVec4 axis;
+            axis.x = 0.0f; axis.y = 1.0f; axis.z = 0.0f;
+            Turn(cur, axis, UnitSignF(x) * x * x * dt * 90.0f);
+        }
+        if (pitchIn != 0.0f)
+            Turn(cur, cur.row[0], UnitSignF(pitchIn) * pitchIn * pitchIn * dt * 90.0f);
+        if (rollIn != 0.0f) {
+            CVec4 axis;
+            axis.x = 0.0f; axis.y = 0.0f; axis.z = 1.0f;
+            Turn(cur, axis, UnitSignF(rollIn) * rollIn * rollIn * dt * 90.0f);
+        } else if (zoomA != 0.0f) {
+            cur.row[3].v = _mm_add_ps(cur.row[3].v, (cur.row[1] * zoomA * dt * 20.0f).v);
+        }
+    }
+    if (zoomB != 0.0f) {
+        out->m_10 = out->m_10 - zoomB;
+        if (out->m_10 < 2.0f)
+            out->m_10 = 2.0f;
+        else if (out->m_10 > 120.0f)
+            out->m_10 = 120.0f;
+    }
+    Orthonormalise(&cur);
+    cur.GetQuat(out->quat);
+    out->pos.v = cur.row[3].v;
+}
+#pragma inline_depth(0)
