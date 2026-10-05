@@ -4000,3 +4000,7 @@ address,name,kind,convention,confidence,source,notes
 0x0014A710,CAudioGame1150::Func_14A710,function,thiscall(eax),low,p188_aud,called by Init 0x14B3D0 (not decompiled)
 0x00182920,FxSpawnImpact,function,custom(eax=flag),medium,p189_phys,effect spawner called by FxSub188600; flag in AL + 7 stack dwords ret 0x1C
 0x00186C20,FxTrailSparks,function,custom(eax=car edi=fx),medium,p189_phys,spark trail while car+0x2B4 timer in (0,1.5)
+0x0006E220,FlowState170_Mode2,func,result=eax state=ecx,likely,p190_fe,C_vt_003AC170 sub-state 2 handler; MATCH
+0x00079880,C_vt_003AC0F8::ShowMenuThreeCols,func,this=edi count stack ret 4,likely,p190_fe,NONMATCHING
+0x00079A00,C_vt_003AC0F8::ShowMenuTwoCols,func,this=edi count stack ret 4,likely,p190_fe,NONMATCHING
+0x00079BF0,PickRandomTrackA,func,none returns CgsID edx:eax,likely,p190_fe,picks random track from g_trackList; NONMATCHING slot swap

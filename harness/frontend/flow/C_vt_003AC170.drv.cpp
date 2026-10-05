@@ -102,6 +102,15 @@ void __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const ch
     g_sink[8] = (int)screen + (int)name + (int)tag + flag;
     g_clob();
 }
+// 0xB4770: screen on the stack, ret 4; calls out.
+bool __stdcall FeStatsScreenStart(void *screen)
+{
+    CONV_STACK(screen);
+    W4A_NEEDS_ALIGNED();
+    g_sink[10] = (int)screen;
+    g_clob();
+    return true;
+}
 void __stdcall OnlineListOpen(C_vt_003AC08C *screen, int a, int b)
 {
     CONV_STACK(screen);
@@ -113,6 +122,7 @@ void __stdcall OnlineListOpen(C_vt_003AC08C *screen, int a, int b)
 
 void FlowState170_Mode0(int result, C_vt_003AC170 *state);
 void __stdcall FlowState170_Mode1(int result, C_vt_003AC170 *state);
+void FlowState170_Mode2(int result, C_vt_003AC170 *state);
 void FlowState170_Mode3(int result, C_vt_003AC170 *state);
 void FlowState170_Mode4(int result);
 void FlowState170_Mode5(int result);
@@ -133,6 +143,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
     switch (sel) {
     case 0: FlowState170_Mode0(b, s); break;
     case 1: FlowState170_Mode1(b, s); break;
+    case 2: FlowState170_Mode2(b, s); break;
     case 3: FlowState170_Mode3(b, s); break;
     case 4: FlowState170_Mode4(b); break;
     case 5: FlowState170_Mode5(b); break;

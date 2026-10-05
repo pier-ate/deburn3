@@ -3,8 +3,71 @@
 #include "frontend/menuoption.h"
 #include "core/textbank.h"
 #include "frontend/screenmgr.h"
+#include "frontend/menudesc.h"
+#include "frontend/randomunlock.h"
+#include "assets/idlist.h"
+#include "assets/events.h"
+#include "cg1/cgsid.h"
 #define SS_GLOBALS
 #include "screen_standins.h"
+
+// Real callees: CgsIDToString 0x1AECC0 (valuedb_001), CIdList::IsEnabled/Find 0x1575A0/0x1575F0 (assets_007).
+#include "../../../src/cg1/valuedb/valuedb_001.cpp"
+#include "../../../src/assets/assets_007.cpp"
+CIdList g_trackList;                    // 0x004D3000
+CRandom g_feRandom;                     // 0x004D1FD8
+bool    g_trackOpen[36];                // 0x0044D0CC
+float   g_fe_572104[9];                 // 0x00572104
+const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
+// The real FindTrackIndex (0x158640, camera_001): cdecl with the id on the stack.
+int FindTrackIndex(CgsID id)
+{
+    for (int i = 0; i < kNumTrackVariants; i++) {
+        if (g_trackVariants[i] == id)
+            return i;
+    }
+    return -1;
+}
+void *volatile g_escape0F8[] = { &g_textBank, &g_trackList, &g_feRandom, g_trackOpen, g_fe_572104 };
+
+// 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
+bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+{
+    ALIGN_NEED();
+    CONV_STACK(text);
+    g_ssSink[3] = style;
+    g_ssSink[4] = (int)this;
+    g_ssClob();
+    g_ssSink[5] = (int)text;
+    return true;
+}
+// 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
+void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+{
+    ALIGN_NEED();
+    CONV_STACK(body);
+    g_ssSink[6] = (int)header;
+    g_ssSink[11] = header->columns;
+    g_ssF[0] = centreX;
+    XmmBusy1();
+    g_ssF[1] = centreX;
+    g_ssSink[7] = (int)body + (int)this;
+    g_ssClob();
+    g_ssSink[8] = (int)this;
+}
+// 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
+void C_vt_003AB4C8::SetItem(int item, int on, float scale)
+{
+    ALIGN_NEED();
+    CONV_STACK_THIS();
+    CONV_STACK(item);
+    CONV_STACK(on);
+    g_ssF[2] = scale;
+    XmmBusy5();
+    g_ssF[3] = scale;
+    g_ssSink[9] = item + on;
+    g_ssClob();
+}
 
 extern const int g_choices[12];
 const int g_choices[12] = { 0x3FF, 0x400 };
@@ -36,9 +99,14 @@ void C_vt_003AC0F8::Func_79590()
 }
 void C_vt_003AC0F8::Slot1() {}
 C_vt_003AC0F8 g_s0F8;
+CgsID PickRandomTrackA();
 
-extern "C" __declspec(dllexport) void HarnessEntry()
+CgsID g_pickOut;
+extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
 {
+    g_s0F8.ShowMenuThreeCols(count);
+    g_s0F8.ShowMenuTwoCols(count);
+    g_pickOut = PickRandomTrackA();
     g_s0F8.Slot0();
     g_items[0].InitChoice(0x3DB, g_choices, 12, 0, 0);
     g_items[1].InitRange(&g_range, 0x3DC, 0, 0);

@@ -21,9 +21,10 @@ struct SFlowState170 : CState
     char pad4B[0x7C - 0x4B];
     int  m_7C;                          // +0x7C
     bool m_80;                          // +0x80 the gamertag was copied
-    char pad81;
+    bool m_81;                          // +0x81
     bool m_82;                          // +0x82
-    char pad83[0x88 - 0x83];
+    char pad83;
+    int  m_84;                          // +0x84 index of the failure message
     int  m_88;                          // +0x88 sub-state 0..7
 };
 typedef char CheckLayout_SFlowState170[offsetof(SFlowState170, m_88) == 0x88 ? 1 : -1];
@@ -38,6 +39,8 @@ static inline SFlowState170 *View(C_vt_003AC170 *s)
 void __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag);
 // 0xA4900: list screen open (screen, a, b), all on the stack, ret 0xC.
 void __stdcall OnlineListOpen(C_vt_003AC08C *screen, int a, int b);
+// 0xB4770: stats screen start (screen on the stack, ret 4).
+bool __stdcall FeStatsScreenStart(void *screen);
 // 0xFE760: lobby event text id (kind in EAX).
 int LobbyEventTextId(int kind);
 
@@ -134,6 +137,48 @@ void __stdcall FlowState170_Mode1(int result, C_vt_003AC170 *state)
         break;
     case 3:
         g_menuFlow.SetState(kState_0C0, 0);
+        break;
+    }
+}
+
+// FUNCTION: 0x0006e220
+// Sub-state 2: result=EAX, state=ECX.
+void FlowState170_Mode2(int result, C_vt_003AC170 *state)
+{
+    SFlowState170 *s = View(state);
+    switch (result) {
+    case 0x17:
+        g_netSession.Func_FC9F0();
+        g_menuFlow.SetState(kState_0C0, 0);
+        break;
+
+    case 0x16:
+        s->m_88 = 3;
+        switch (s->m_84) {
+        case -12:
+        case -5:
+            g_screenMgr.m_s0F0C.Show(0x62, 0x7E, 2);
+            break;
+        case -6:
+            g_screenMgr.m_s0F0C.Show(0x62, 0x7F, 2);
+            break;
+        case 0:
+            break;
+        default:
+            g_screenMgr.m_s0F0C.Show(0x62, 0x80, 2);
+            break;
+        }
+        break;
+
+    case 0x13:
+        if (s->m_81) {
+            s->m_88 = 4;
+            FeStatsScreenStart(&g_screenMgr.m_sBCD0);
+        } else if (g_fe_57BD1C) {
+            g_menuFlow.SetState(kState_5B0, 1);
+        } else {
+            g_menuFlow.SetState(kState_5B0, 0);
+        }
         break;
     }
 }
