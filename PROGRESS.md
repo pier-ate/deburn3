@@ -27,7 +27,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness (full run, 2026-10-06 early) | 2,220 / 4,358 | 50.9% |
+| Functions matching in the harness (full run, 2026-10-05 night) | 2,220 / 4,358 | 50.9% |
 | Bytes matching in the harness | 309,145 / 1,755,448 | 17.6% |
 | Functions attempted | 3,153 / 4,358 | 72.4% |
 | Attempted functions that match | 2,220 / 3,153 | 70.4% |
@@ -174,7 +174,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batches p220–p233:** p220_fe 3/4, p221_fe 1/4, p222_fe 2/4, p223_net 1/4, p224_hud 1/4, p227_veh 0/4, p228_fe 0/4, p229_fe 2/4, p230_rend 2/4 (+0x31920 flipped), p231_net 1/4, p232_fe 1/4, p233_hud 0/4.
   - p230 found the game's matrix transposes are the inlined XGRAPHICS `XGMatrixTranspose` (ltcg-matching.md); p241 retries water.cpp with it.
   - p224's real CHud::Setup body regressed 3 hud_009 functions; it is `#if 0` (now 6 disabled callee bodies, for a later escalation). p228 and I fixed SetHelp stand-ins left bool against a void header (47 includers rebuilt clean); p229's new Func_BCF50 body broke C_vt_003AC03C (it compiles C_vt_003AB4E0.cpp in), fixed in its driver.
-- **Batches p203–p226 and full run (2026-10-06 early): 2,220 / 4,358 (50.9%), bytes 17.6%.** p203 1/4, p204 0/4, p205 1/4, p206 1/4, p207 0/2, p208 1/4, p209 2/4, p210 2/4, p211 1/4, p212 2/4, p213 2/4, p214 1/4, p215 2/4, p216 1/4, p217 0/4, p218 0/4, p219 1/4, p220 3/4, p225 2/4, p226 0/4. The full run overlapped in-flight agents: its 2 ERRORs and 4 DRIFTs were in TUs being edited (C_vt_003AB4C0 and C_vt_003ABECC recheck clean; render_007 is esc27's, hud_009 p224's, flagged to it).
+- **Batches p203–p226 and full run (2026-10-05 night): 2,220 / 4,358 (50.9%), bytes 17.6%.** p203 1/4, p204 0/4, p205 1/4, p206 1/4, p207 0/2, p208 1/4, p209 2/4, p210 2/4, p211 1/4, p212 2/4, p213 2/4, p214 1/4, p215 2/4, p216 1/4, p217 0/4, p218 0/4, p219 1/4, p220 3/4, p225 2/4, p226 0/4. The full run overlapped in-flight agents: its 2 ERRORs and 4 DRIFTs were in TUs being edited (C_vt_003AB4C0 and C_vt_003ABECC recheck clean; render_007 is esc27's, hud_009 p224's, flagged to it).
   - esc27 (Opus) launched on the inlining budget: which small helpers the game calls out of line, so the final link can drop the per-harness /d2:-inlT budgets.
 - **Batches p194–p210 (9 agents in parallel, functions up to 0x400):** p194_fe 1/5, p195_fe 4/5 (+0x7DEE0; screens_017 4/4), p196_veh 1/5, p197_net 2/4, p198_cg1 0/4, p199_game 1/4, p200_hud 2/4, p201_aud 1/4, p202_fe 0/4, p209_fe 2/4, p210_net 2/4.
   - esc27 (Opus, ~105 calls): the inlining "budget" is c2 scaling -inlT/-inlfcsw with whole-program IL size (found in c2.dll; no consumable budget). Game = T 71 / fcsw 30; a harness gets +15/+10, so drivers use `// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"`; the final link needs no flag (ltcgfull already reproduces the out-of-line calls). 0/7 matched; 0x106D00 81->22, 0x1A9600 251->213. Report build/reports/esc27.txt.
