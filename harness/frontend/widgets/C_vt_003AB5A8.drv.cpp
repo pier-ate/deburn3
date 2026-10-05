@@ -97,18 +97,37 @@ int g_feScreenPhase;
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_feSink[27] = a + b; }
 void *volatile g_escapeMore[] = { &g_feCurrentScreen, &g_feScreenPhase, &g_widgetMgrStorage, &g_screenMgrStorage };
 
-// 0xCDAD0 Func_CDAD0 (this=EBX, arg on the stack, ret 4; realigns the stack to 16).
-void C_vt_003AB5A8::Func_CDAD0(int arg)
+// 0xCE2B0: this=EDI (kept), caller-pop; realigns the stack to 16.
+void C_vt_003AB5A8::Func_CE2B0()
 {
-    CONV_STACK(arg);
     CVec4 v; v.x = 1.0f;
     static CVec4 *volatile keep; keep = &v;
-    __asm { xor esi, esi }
-    __asm { xor edi, edi }
+    int u = g_feSink[17];
     g_feClob();
-    g_feSink[20] = arg + m_layer;
+    g_feSink[20] = m_layer + u;
     g_feSink[21] = (int)this;
+    g_feSink[18] += u;
 }
+// 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
+void CFeSpriteDef::SetupAnchoredRect(const CVec2 *size, const CVec2 *pivot, const void *data, const CVec2 *anchor, const CVec4 *colour)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(data);
+    CONV_STACK(anchor);
+    CONV_STACK(colour);
+    g_feSink[3] = (int)size;
+    g_feSink[4] = (int)pivot;
+    CVec2 al(1.0f, 2.0f);
+    g_feSink[5] = (int)&al;
+    g_feSink[6] = (int)data;
+    g_feSink[7] = (int)anchor;
+    g_feSink[8] = (int)colour;
+    g_feSink[9] = (int)this;
+    g_feClob();
+}
+// 0xFAD30 CFeSpriteSetup::SetupPanelEx: the real body.
+#include "../../../src/net/net_004.cpp"
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_feSink[10] = (int)spr + (int)ctx; }
 // 0x1C4A60 (sprite=ESI, caller-pop; 8-aligned frame).
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
 {
@@ -138,6 +157,12 @@ extern "C" __declspec(dllexport) void HarnessEntry2(const SFeScaledText *t, cons
 {
     FeDrawScaledText(t, g_scaleArg, g_scaleArg + 1, st);    // 0xCF54E: from 0xCF510 (and esp,-16 frame)
 }
+// esc30: the provider frame lives in its own helper so the ALIGN_UNTRUSTED_CALL above is not an aligned edge (esc29).
+static __declspec(noinline) void ProviderCDDD0(int v)
+{
+    ALIGN_PROVIDER();
+    g_w5A8.Func_CDDD0(v != 0, v);
+}
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *text, int v)
 {
     w->Release();
@@ -158,6 +183,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     x->Func_CFDE0();
     ALIGN_UNTRUSTED_CALL(g_w5A8.Slot0(g_feSink[0]));
     g_feSink[0] = g_fePageIds[0].Is(v, v + 1);
-    ALIGN_PROVIDER();
-    x->Func_CDDD0(v != 0, v);
+    ProviderCDDD0(v);
 }

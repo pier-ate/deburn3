@@ -16,6 +16,7 @@
 #include "frontend/femisc.h"
 #include "game/raceobj.h"
 #include "camera/screenlayout.h"     // GetLayoutPoint
+#include "camera/tracktables.h"       // GetTrackPoint
 #include "audio/sfxplayer.h"
 #include <string.h>
 
@@ -521,5 +522,76 @@ void C_vt_003AB4D0::Func_E0080(float dt)
         CVec2 p = GetLayoutPoint(m_region, m_pos);
         CVec2 v(p.x - w, p.y);
         FeSlotSlideTo(&v, a, u);
+    }
+}
+
+extern float g_fePickStart;             // 0x00571724 (dynamic initialiser: 0.4)
+extern float g_feLayoutRefW;            // 0x005716DC (dynamic initialiser: 416.0)
+extern float g_fe571610;                // 0x00571610 (dynamic initialiser: 656.0)
+extern float g_fe571778;                // 0x00571778 (dynamic initialiser: 400.0)
+extern float g_fe4A1D64;                // 0x004A1D64 (placeholder: float next to the texture-heap block 0x4A1D58)
+
+// FUNCTION: 0x000e0250 ?Func_E0250@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING convention: the game has this on the stack and dt in XMM0 (ret 4, `addss xmm0,[ebx+0x708]`), LTCG here keeps this=EAX (copied to ESI) and dt on the stack, like 0xE0080; body shape (two slot arms, EventFirstId -> GetEventTrack -> GetTrackPoint, clamp, 1.25 scale) follows; tried: timer += dt, named sum local, no dt reassignment)
+// Advances the picker's reveal timer; before g_fePickStart only the early phase (E09F0) runs,
+// afterwards the two slide slots are moved to the current event's track point (the second one
+// beside the first slot's sprite), by u = clamp(t - start, 0, 0.8) * 1.25.
+void C_vt_003AB4D0::Func_E0250(float dt)
+{
+    float &timer = Raw<float>(0x708);
+    float start = g_fePickStart;
+    timer = dt + timer;
+    if (start > timer) {
+        Func_E09F0();
+        return;
+    }
+    CPickSlot *a = &Raw<CPickSlot>(0x40);
+    CPickSlot *b = &Raw<CPickSlot>(0x80);
+    dt = timer - start;
+    if (!a->spr0)
+        Func_E0740();
+    if (a->spr0) {
+        dt = dt;
+        float u = ClampF(dt, 0.0f, 0.8f);
+        u = u * kPickScale;
+        CVec2 p = *GetTrackPoint(GetEventTrack(EventFirstId(Raw<int>(0x300))));
+        FeSlotSlideTo(&p, a, u);
+    }
+    if (b->spr1) {
+        float u = ClampF(dt, 0.0f, 0.8f);
+        u = u * kPickScale;
+        CVec2 q = *GetTrackPoint(GetEventTrack(EventFirstId(Raw<int>(0x300))));
+        float w = a->spr0->size.x / Raw<CFeSpriteDef *>(0x228)->size.x;
+        CVec2 v(q.x + w, q.y);
+        FeSlotSlideFrom(&v, b, u, 1);
+    }
+}
+
+// FUNCTION: 0x000e0ca0 ?Func_E0CA0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING convention and calls match (this EAX->EDI, DC3E0 call, Play args); the game reloads m_region/m_pos after the m_18/m_1C stores and shares one load between the 2nd and 3rd box lookups, ours loads region once for all three (edx) and allocates XMM differently (scale in XMM2 in the game); tried: region/pos copy locals, scale stores through a pointer, scale helper + named box locals)
+// Scales the picker so that the current layout box is 416 units wide, puts the offset at the
+// box origin and resets the scroll / flash state (hand-over from the loader).
+void C_vt_003AB4D0::Func_E0CA0()
+{
+    float s = g_feLayoutRefW / (float)g_layoutBoxes[LayoutBase(m_region) + m_pos].w;
+    Raw<float>(0x18) = s;
+    Raw<float>(0x1C) = s;
+    int region = m_region;
+    int pos = m_pos;
+    Raw<char>(0x8E7) = 0;
+    Raw<float>(0x20) = 0.0f - GetLayoutBoxPos(region, pos).x * s;
+    Raw<float>(0x24) = 0.0f - GetLayoutBoxPos(region, pos).y * s;
+    Raw<char>(0x8E4) = 5;
+    Raw<float>(0x704) = 0.0f;
+    g_fe4A1D64 = 0.0f;
+    Raw<int>(0x9B4) = 0;
+    Raw<int>(0x9B8) = 0;
+    Func_DC3E0();
+    float *act = (float *)Active();
+    if (act) {
+        act[0] = (g_fe571778 - g_fe571610) * 0.0f + g_fe571610;
+        act[1] = 0.0f;
+    }
+    if (!g_sfx.m_countBusy) {
+        g_sfx.m_countBusy = 60;
+        g_sfx.Play(g_sfx.m_channelB, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
     }
 }

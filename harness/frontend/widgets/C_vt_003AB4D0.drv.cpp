@@ -214,6 +214,44 @@ static __declspec(noinline) void CallE0080(float t)
     g_picker.Func_E0080(t);
 }
 
+// Const tables of the game, as raw storage so LTCG does not fold the lookups (0xE0250, 0xE0CA0).
+extern "C" unsigned __int64 g_eventsStorage[8];
+extern "C" const unsigned __int64 *g_eventGroupsStorage[8];
+extern "C" short g_layoutBoxesStorage[96];
+unsigned __int64 g_eventsStorage[8] = { 1 };
+static const unsigned __int64 s_grp[2] = { 5, 6 };
+const unsigned __int64 *g_eventGroupsStorage[8] = { s_grp };
+short g_layoutBoxesStorage[96] = { 1, 2, 3 };
+#pragma comment(linker, "/alternatename:?g_events@@3QB_KB=_g_eventsStorage")
+#pragma comment(linker, "/alternatename:?g_eventGroups@@3QBQB_KB=_g_eventGroupsStorage")
+#pragma comment(linker, "/alternatename:?g_layoutBoxes@@3QBUCLayoutBox@@B=_g_layoutBoxesStorage")
+void *volatile g_drvEscapeTables[] = { g_eventsStorage, g_eventGroupsStorage, g_layoutBoxesStorage };
+// 0x1582D0 / 0x158790: cdecl, outside the picker's TU.
+static volatile CgsID g_trackSink;
+CgsID GetEventTrack(CgsID event) { g_trackSink = event; g_feClob(); return g_trackSink; }
+PIN_FUNC(GetEventTrack);
+static CVec2 g_trackPt;
+const CVec2 *GetTrackPoint(CgsID id) { g_trackSink = id; g_feClob(); return &g_trackPt; }
+PIN_FUNC(GetTrackPoint);
+// 0xE0740: this=EBX, holds an 8-aligned frame; 0xDC3E0: this=EDI, realigns the stack.
+float g_fePickStart = 0.4f, g_feLayoutRefW = 416.0f, g_fe571610 = 656.0f, g_fe571778 = 400.0f, g_fe4A1D64;
+void *volatile g_drvEscapeE0250[] = { &g_fePickStart, &g_feLayoutRefW, &g_fe571610, &g_fe571778, &g_fe4A1D64 };
+void C_vt_003AB4D0::Func_E0740() { CVec2 al(1.0f, 2.0f); g_psink[1] = &al; g_sink[3] = (int)this; g_feClob(); g_sink[4] += (int)this; }
+void C_vt_003AB4D0::Func_DC3E0() { CVec4 al; al.x = 1.0f; g_psink[1] = &al; int v = g_sink[5]; g_sink[3] = (int)this; g_feClob(); g_sink[4] += (int)this + v; g_sink[6] += v; g_sink[7] += v; }
+static __declspec(noinline) void CallE0250(float t)
+{
+    CVec2 al(t, t);
+    g_psink[3] = &al;
+    g_picker.Func_E0250(t);
+}
+static __declspec(noinline) void CallE0CA0()
+{
+    CVec4 al;
+    al.x = 1.0f;
+    g_psink[3] = &al;
+    g_picker.Func_E0CA0();
+}
+
 extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
 {
     int r = 0;
@@ -235,6 +273,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     p->Func_E1AF0(t);
     p->Init();
     CallE0080(t);
+    CallE0250(t);
+    CallE0CA0();
     return r;
 }
 

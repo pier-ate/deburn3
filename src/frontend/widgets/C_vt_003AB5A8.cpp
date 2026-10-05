@@ -13,6 +13,9 @@
 #include "cg1/fenode.h"
 #include "core/vec2.h"
 #include "vehicle/collisionhull.h"      // Vec4Min
+#include "net/fesprites.h"
+#include "frontend/fecommon.h"          // g_feTextureId
+#include "frontend/feheap.h"
 
 // 0x1C4A60 (sprite=ESI, caller-pop, an 8-aligned frame): render2d_005, not declared yet.
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);
@@ -442,4 +445,79 @@ void C_vt_003AB5A8::Func_CFF40()
         CVec2 none(-1.0f, -1.0f);
         Raw<CVec2>(0x6D8) = none;
     }
+}
+
+// TU-local float constants (dynamic initialisers in the game, 0x570DE4-0x570E6C, in this order).
+static float kPanelW     = 48.0f;               // 0x570E28
+static float kPanelH     = 200.0f;              // 0x570E6C
+static float kPanelHAlt  = 192.0f;              // 0x570DE4
+static float kPanelX     = 561.0f;              // 0x570DF8
+static float kPanelY     = 184.0f;              // 0x570E5C
+static float kBarX       = kPanelW + 4.0f;      // 0x570E08
+static float kBarY       = kPanelH + 7.0f;      // 0x570DFC
+static float kBarYAlt    = kPanelHAlt + 7.0f;   // 0x570E14
+static float kBarW       = 512.0f;              // 0x570DEC
+static float kBarH       = 150.0f;              // 0x570E58
+
+// FUNCTION: 0x000cdad0 ?Func_CDAD0@C_vt_003AB5A8@@QAE_ND@Z (NONMATCHING only scheduling/slots: frame 0x28, calls, conventions and all stores match; the game places the first block's CVec2 locals ascending (anchor, pivot, size at S+8/+0x10/+0x18) and the second block's as pivot, size, anchor, colour, ours reverses them; `push edi` goes after `inc eax` in the game; `lea edi,[+0x3080]` comes before the two ecx/eax loads of the 0x4B-byte fill; flag xor loads [+0x18] into DL first; tried: scoped blocks, member-wise stores, declaration orders, local array v[3] (worse), xor operand order)
+// Builds the music-player panel: a 48-wide side panel and a 512x150 bar (the variant for arg
+// is a little shorter / higher), resets the text editing state and the page selection.
+bool C_vt_003AB5A8::Func_CDAD0(char arg)
+{
+    float h = kPanelH;
+    m_active = true;
+    m_0B = false;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(m_layer, g_feTextureId);
+    m_48 = panel;
+    if (arg)
+        h = kPanelHAlt;
+    {
+        CVec2 anchor, pivot, size;
+        anchor.x = kPanelX;
+        anchor.y = kPanelY;
+        pivot.x = 0.0f;
+        pivot.y = 0.0f;
+        size.x = kPanelW;
+        size.y = h;
+        panel->SetupPanelEx(&anchor, &pivot, &size, 0x11F, 0);
+    }
+    CFeSpriteDef *bar = g_feTexDict.Alloc(m_layer + 1, g_feTextureId);
+    m_4C = bar;
+    {
+        float y = kBarY;
+        if (arg)
+            y = kBarYAlt;
+        CVec2 pivot, size, anchor;
+        CVec4 colour;
+        colour.x = 1.0f;
+        colour.y = 1.0f;
+        colour.z = 1.0f;
+        colour.w = 1.0f;
+        size.x = kBarW;
+        size.y = kBarH;
+        pivot.x = 0.0f;
+        pivot.y = 0.0f;
+        anchor.x = kBarX;
+        anchor.y = y;
+        bar->SetupAnchoredRect(&size, &pivot, &Raw<char>(0x28), &anchor, &colour);
+    }
+    UTF16 *text = Raw<UTF16 *>(0x30D4);
+    Raw<bool>(0x1E) = true;
+    Raw<float>(0x20) = 0.0f;
+    m_18 = false;
+    m_19 = false;
+    m_1A = false;
+    m_1B = false;
+    Raw<bool>(0x1C) = false;
+    Raw<bool>(0x1D) = false;
+    Raw<int>(0x320C) = 0x40;
+    m_3208 = 0x27E;
+    Raw<int>(0x0C) = 0;
+    memset(text, 0, 0x40);
+    Raw<UTF16 *>(0x30CC) = Raw<UTF16 *>(0x30D4);
+    Raw<UTF16 *>(0x30D0) = Raw<UTF16 *>(0x30D4);
+    memset(&Raw<char>(0x3080), 1, 0x4B);
+    Func_CE2B0();
+    Func_CED80B(m_19 ^ m_18, m_1A, m_1B);
+    return true;
 }
