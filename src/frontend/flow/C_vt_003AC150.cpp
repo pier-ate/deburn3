@@ -10,6 +10,7 @@
 #include "gamemodes/modec.h"
 #include "frontend/screens_026.h"
 #include "frontend/flow.h"
+#include "frontend/online/screens_C_vt_003ABF84.h"
 #include "frontend/menuflow.h"
 #include "app/feloader.h"
 
@@ -390,5 +391,85 @@ void CFlowState3AC150::OnMessage(int msg, int context, int a, int b)
         else if (m_mode == 1)
             Func_6A970();
         break;
+    }
+}
+
+// FUNCTION: 0x0006ae80 ?Func_6AE80@CFlowState3AC150@@ (NONMATCHING one instruction pair: the vcall slot 54 loads the vtable into EDX (mov edx,[ecx]; call [edx+0xd8]), ours into EAX (the dead loop counter register); everything else matches incl. inlined CRaceObj::Set2f0 and the hoisted g_session load; tried: mode local hoist, int i=0 shared zero, store order, dead i=0 after the call)
+// The step's button handler while in mode 0: pad codes 0..2 restart the step in its second form,
+// 3 advances the mode, 0x41 / 0x42 leave the step (back to the loading state).
+void CFlowState3AC150::Func_6AE80(int a)
+{
+    CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
+    switch (a) {
+    case 0:
+    case 1:
+    case 2: {
+        int i = 0;
+        m_20 = i;
+        m_24 = i;
+        for (; i < g_netSession.m_numSlots; i++)
+            g_netSession.m_slots[i].m_4D = 0;
+        mode->Slot54();
+        Enter1();
+        break;
+    }
+    case 3:
+        AdvanceMode();
+        break;
+    case 0x41:
+        g_fe_567822 = true;
+        if (g_race.mode == 5) {
+            g_race.thing = &g_feLoader;
+            g_race.state = 6;
+        }
+        g_menuFlow.SetState(kState_018, 0);
+        break;
+    case 0x42:
+        g_fe_567822 = false;
+        if (g_race.mode == 5) {
+            g_race.thing = &g_feLoader;
+            g_race.state = 6;
+        }
+        g_menuFlow.SetState(kState_018, 0);
+        break;
+    }
+}
+
+// FUNCTION: 0x0006a970 ?Func_6A970@CFlowState3AC150@@
+// The online step's first-form refresh (mode 1): shows the status mask the session's replay type
+// calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask screen, 5: the
+// status mask plus the finished flag) and hands over to 0x6A130 / 0x6A480.
+void CFlowState3AC150::Func_6A970()
+{
+    CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
+    switch (mode->ReplayType()) {
+    case 0:
+        ((COnlineScreen3ABF84 *)&g_screenMgr.m_s0C18)->SetMask(0x220000);
+        Func_6A480(&g_screenMgr.m_s0C18, Slot38AsBool(mode));
+        break;
+    case 2:
+        ((COnlineScreen3ABF84 *)&g_screenMgr.m_s0CA0)->SetMask(FlowLobbyMask());
+        Func_6A480(&g_screenMgr.m_s0CA0, (char *)mode == (char *)&g_race + 0x2df44);
+        break;
+    case 3:
+        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskB(mode));
+        Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
+        break;
+    case 4:
+        ScreenSetMask(&g_screenMgr.m_s0D28, StatusMaskA(mode));
+        Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
+        break;
+    case 5: {
+        bool done = mode->Slot52();
+        unsigned __int64 mask;
+        if (done)
+            mask = 0x8000800000ui64;
+        else
+            mask = 0x800000;
+        if (*((char *)g_race.current->mode + 0x72))
+            Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
+        ScreenSetMask(&g_screenMgr.m_s0D28, mask);
+        break;
+    }
     }
 }

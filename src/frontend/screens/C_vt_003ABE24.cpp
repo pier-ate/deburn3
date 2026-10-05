@@ -6,6 +6,7 @@
 #include "frontend/widgetmgr.h"
 #include "core/textbank.h"
 #include "core/conv.h"
+#include "frontend/fescreen.h"
 
 // FUNCTION: 0x0007b8d0
 // Rebuilds the prompt bar (prompt 7, style 5) with the two button names and shows the panel.
@@ -44,4 +45,34 @@ bool C_vt_003ABE24::Activate()
     ShowPromptBar();
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
+}
+
+// FUNCTION: 0x0007b7c0 ?Slot0@C_vt_003ABE24@@ (NONMATCHING: constant registers only; the game holds 0 in EBX and 4 in EDI across the whole body (cmp byte [m_started],bl; push ebx; sub eax,edi; mov [phase],edi), ours uses immediates and test al,al; branch layout and call set-ups match once the answer switch has case 4 / default / case 5 in that order; tried: if-chain with ||, switch with fall-through default, header inline helpers PlayFeStartSound/PlayFeBackSound; Poll stand-in may differ in its clobber set from the real 0xCD2A0 (real callee not linked))
+// The per-frame poll: while the prompt is up (phase 5), prompt answer 4 (accept) leaves the screen
+// with the start jingle, 5 or the back button leaves it with the back cue.
+void C_vt_003ABE24::Slot0()
+{
+    if (g_feScreenPhase == 5) {
+        switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
+        case 4:
+            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A68 = 0;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+            // fall through: the back button is polled too
+        default:
+            if (!g_race.input.MenuBack(0))
+                break;
+            // fall through
+        case 5:
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+            break;
+        }
+    }
 }

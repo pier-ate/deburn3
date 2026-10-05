@@ -4,6 +4,8 @@
 #define SS_SETTEXT
 #define SS_REFRESH
 #define SS_D4700
+#define SS_POLL
+#define SS_PLAY
 #include "screen_standins.h"
 
 CPromptButtons g_promptButtons[16];
@@ -41,11 +43,15 @@ void C_vt_003AB538::Slot0(int arg) {}
 void C_vt_003AB5D0::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
 void C_vt_003AB5D0::Slot0(int arg) {}
 
-void C_vt_003ABE24::Slot0() {}
+// 0x17810: this=EDX, player=AL, returns AL.
+static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
+PIN_FUNC(MenuSink);
+bool CInput::MenuBack(char player) { g_ssSink[16] = player; MenuSink(1, (int)this); return g_ssSink[17] != 0; }
 void C_vt_003ABE24::Slot1() {}
 C_vt_003ABE24 g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_screen.Activate();    // 0x67E9E: push 0x55A380
+    g_screen.C_vt_003ABE24::Slot0();
 }

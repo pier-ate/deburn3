@@ -16,6 +16,7 @@
 #include "frontend/screens_026.h"
 #include "frontend/menuflow.h"
 #include "app/feloader.h"
+#include "frontend/online/screens_C_vt_003ABF84.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -113,27 +114,14 @@ void CFlowState3AC150::Func_6A480(void *screen, bool flag)
     g_onlSink[19] = (int)screen + flag + m_mode;
 }
 // 0x6B130 Func_6B130: defined in src (the target).
-// 0x6A970: this=EBX (two longer-lived locals take ESI/EDI).
-void CFlowState3AC150::Func_6A970()
+// 0x8A060: this=ESI (used twice after an opaque call), mask on the stack, ret 8.
+void COnlineScreen3ABF84::SetMask(unsigned __int64 mask)
 {
-    int a = g_onlSink[1], b = g_onlSink[2];
-    g_onlClob();
-    m_20 = a;
-    g_onlSink[3] = b;
-    g_onlClob();
-    m_24 = a + b;
-    g_onlSink[4] = a;
-    g_onlSink[5] = b;
-    m_mode = 3;
-}
-// 0x6AE80: a=EAX, this=ECX.
-void CFlowState3AC150::Func_6AE80(int a)
-{
-    g_onlSink[23] = a;
-    g_onlSink[24] = 1 << (int)this;
+    CONV_STACK(mask);
     W4A_NEEDS_ALIGNED();
     g_onlClob();
-    g_onlSink[25] += 1;
+    ((int *)this)[14] = (int)mask;
+    ((int *)this)[15] = (int)(mask >> 32);
 }
 // 0x172F0: this=EAX, one stack arg (ret 4).
 void CRaceObj::Set2f0(CFeLoader *t)
