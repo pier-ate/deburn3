@@ -500,7 +500,7 @@ DWORD WINAPI DvdIoThread(LPVOID param)
     }
 }
 
-// FUNCTION: 0x001b3cd0  (NONMATCHING: this in ESI (game ECX); the game re-reads m_numFiles and walks the file pointer in EAX)
+// FUNCTION: 0x001b3cd0  (NONMATCHING: this in ESI (game ECX); the game re-reads m_numFiles and walks the file pointer in EAX; tried r3b: index for-loops (this=ECX but strength-reduced ptr+0x140), do-while ptr walk (hoists numFiles), for(file=&m_files[i]) (this=EDX, extra EBX), m_numFiles>i operand order)
 // The next file with a pending request, round robin from the last one served.
 CDvdFile *CDvdDevice::NextRequest()
 {

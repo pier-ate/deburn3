@@ -39,17 +39,15 @@ void COnlineScreen3ABF34::AddEntry(int text, int id, bool enabled)
     m_count++;
 }
 
-// FUNCTION: 0x000a3420 ?ScrollBack@COnlineScreen3ABF34@@ (NONMATCHING: register allocation only (game: this=ECX, difference in EAX, total in EDX; ours: this=EDX, difference in ECX); tried: top/shown locals, operand order, m_top-- forms, --m_top)
+// FUNCTION: 0x000a3420 ?ScrollBack@COnlineScreen3ABF34@@
 // Scrolls the list back up while fewer than a full page of rows would be shown.
 void COnlineScreen3ABF34::ScrollBack()
 {
     int total = g_netSession.m_numPlayers + g_fe_4A1D4C;
-    int top = m_top;
-    int shown = total - top;
-    while (top != 0 && shown < ONLINE_VISIBLE_ROWS) {
-        top = m_top - 1;
-        m_top = top;
-        shown = total - top;
+    int shown = total - m_top;
+    while (m_top != 0 && shown < ONLINE_VISIBLE_ROWS) {
+        m_top--;
+        shown = total - m_top;
     }
 }
 

@@ -48,7 +48,7 @@ struct CRacerAudioView
     CCarEntity *m_car;                  // +0x2440
 };
 
-// FUNCTION: 0x001357e0  (NONMATCHING: this/bank registers swapped (game this=ESI, bank=EDI; ours this=EDI) and the slot search forms the slot as `lea eax,[i*0xd0+0x40ED88]` (+0x12d/+0xd0) in the game; tried: bank local vs m_bank, nested if, pointer result local)
+// FUNCTION: 0x001357e0  (NONMATCHING: this/bank registers swapped (game this=ESI, bank=EDI; ours this=EDI) and the slot search forms the slot as `lea eax,[i*0xd0+0x40ED88]` (+0x12d/+0xd0) in the game; tried: bank local vs m_bank (r3b: both leave this in EDI, bank in ESI; game reloads m_bank into EDI then reuses EDI for c), nested if, pointer result local, slot via g_vehicleAudioMgr.m_slots[i] + break)
 // Loads the generic bank, looks up the two idle sounds and takes a free sound slot (this=ECX).
 bool CVehicleAudioAI::Init(CgsID id, int c)
 {

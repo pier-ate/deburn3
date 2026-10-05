@@ -173,7 +173,7 @@ CVec4Raw CAIPathState::GetDirection()
 
 struct CRoadDist { float m_d; float m_pad; };       // 8-byte entries at CRoadTrack+0x04
 
-// FUNCTION: 0x00175190 (NONMATCHING: original reloads g_roadSegs[id].m_track in the ClearAhead loop and peels differently, ours keeps the track in EBX and the whole prologue shape differs; tried: ClearAhead call, expanded ClearAhead, nodes cached vs reloaded, for(;;) vs while, CONV_STACK all params)
+// FUNCTION: 0x00175190 (NONMATCHING: original reloads g_roadSegs[id].m_track in the ClearAhead loop and peels differently, ours keeps the track in EBX and the whole prologue shape differs; tried: ClearAhead call, expanded ClearAhead, nodes cached vs reloaded, for(;;) vs while, CONV_STACK all params; r3b: no tn local (g_roadSegs[id].m_track-> at each use) and a CRoadSeg *s local: 66/67 diff lines vs 58 now)
 // Follows `link` from `node` of `seg` through successive segments while the node reached is
 // clear (CRoadTrack::ClearAhead(next, 1)); outSeg/outNode get the last clear segment and node
 // (0xFF / 0xFFFF when there is none).

@@ -161,7 +161,7 @@ CgsID GetEventMember(int event, int n)
     return (kNumEventGroups > entry) ? g_eventGroups[entry][n] : entry;
 }
 
-// FUNCTION: 0x00158080  (NONMATCHING: event arrives in EAX here, ECX in the original; the rest is the same code with EAX/ECX swapped. Parameter order and the GetEventMember shapes did not change it)
+// FUNCTION: 0x00158080  (NONMATCHING: event arrives in EAX here, ECX in the original; the rest is the same code with EAX/ECX swapped. Parameter order and the GetEventMember shapes did not change it; r3b tried: idx hoisted, single-expression return, swapped compare, inlined GetEventMember shape, GetEventMember call (not inlined); GetEventType/GetEventMember match with ECX but no source difference found that moves this one)
 bool IsEventOnCourse(int event, int region, int course)
 {
     CgsID id = CourseOfTrack(GetEventTrack(EventId(event)));

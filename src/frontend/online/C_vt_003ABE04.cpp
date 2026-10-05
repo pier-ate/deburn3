@@ -26,22 +26,23 @@ void COnlineScreen3ABE04::Slot0()
     }
 }
 
-// FUNCTION: 0x00097e30 ?PollDone@COnlineScreen3ABE04@@ (NONMATCHING: 9 lines, register allocation only: the game keeps this in ECX, m_mode in EDX and the constant 1 in EAX; tried: statement orders, locals for m_mode / m_started; p64: no mode local (loses the early pop esi))
+// FUNCTION: 0x00097e30 ?PollDone@COnlineScreen3ABE04@@ (NONMATCHING: load order now matches (mode, timer, started before the stores); register homes only: game this=ECX, mode=EDX, const 1=EAX; ours this/mode=EAX, 1=EDX; tried r3b: no locals (loses early pop), locals in 2 orders, branch swap)
 void COnlineScreen3ABE04::PollDone()
 {
     if (g_race.input.MenuAccept(0)) {
+        float timer = g_fe_557838;
+        bool started = g_sfx.m_started;
         int mode = m_mode;
-        bool started = g_sfx.m_started;     // the game loads these two before the stores
         g_feScreenPhase = 3;
         g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        if (mode == 1) {
-            g_fe_557A68 = 0x25;
-        } else {
+        g_feScreenTimer = timer;
+        if (mode != 1) {
             g_fe_557A6C = g_race.input.m_b38;
             g_fe_557A68 = 1;
+        } else {
+            g_fe_557A68 = 0x25;
         }
-        if (!started) {                     // PlayFeStartSound with the load hoisted
+        if (!started) {                     // PlayFeStartSound
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
                 g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);

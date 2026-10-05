@@ -10,7 +10,7 @@
 #include <string.h>
 
 
-// FUNCTION: 0x00011030 ??0CLoadQueue@@  (NONMATCHING: this in EAX not EDX)
+// FUNCTION: 0x00011030 ??0CLoadQueue@@  (NONMATCHING: this in EAX not EDX, zero in EDX not ECX; r3b: no locals exist to remove; the caller 0x15C42 is lea edx,[ebp+0x7c3c] with EAX/ECX presumably live, not tried in the driver)
 // Same code, but this arrives in EAX instead of EDX (registers shift accordingly). Pointer,
 // reference, unsigned-counter and NULL-literal loop forms all give the same allocation.
 CLoadQueue::CLoadQueue()
