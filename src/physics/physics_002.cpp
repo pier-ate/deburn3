@@ -14,6 +14,8 @@
 #include "vehicle/crashprops.h"
 #include "fx/fxtypes.h"
 #include "camera/C_vt_003A93BC.h"
+#include "physics/physicsdebug.h"
+#include "vehicle/collisionhull.h"
 
 // Index of the part with the given type id, or -1.
 static inline int FindPartId(const SPartModel *m, int id)
@@ -217,12 +219,189 @@ void CPartFx::NearestParts(CVec4 *volatile pos, char *nearA, char *nearB, float 
         *t = 0.0f;
 }
 
+// Per-part-type scale vectors of GetBox (.data 0x0040AEE0..0x0040AF90; placeholder names).
+extern CVec4 g_boxScaleDefault;     // 0x0040AEE0 (0.2, 2, 0.5)
+extern CVec4 g_boxScale6;           // 0x0040AEF0 (0, 0.5, 0)
+extern CVec4 g_boxScale45;          // 0x0040AF00 (0.75, 2, 0.6)
+extern CVec4 g_boxScale23;          // 0x0040AF10 (0.75, 1, 1)
+extern CVec4 g_boxScaleB;           // 0x0040AF20 (0.9, 0.9, 0.9)
+extern CVec4 g_boxScaleB6;          // 0x0040AF30 (0, 0.7, 0)
+extern CVec4 g_boxScaleOne;         // 0x0040AF90 (1, ...)
+
+// CPartFxEnd::PartAnchor(wide, true) open-coded (the game expands it inside GetBox).
+static __forceinline CVec4 ModelAnchor(SPartModelFx *m, bool wide)
+{
+    int idx, other;
+    if (wide) {
+        other = 7;
+        idx = 3;
+    } else {
+        other = 6;
+        idx = 0;
+    }
+    CVec4 v;
+    float s = m->scale[idx];
+    CVec4 t = m->ent[idx].a * s;
+    v = Vec4Add(m->ent[idx].b, t);
+    float d = m->ent[other].b.y - m->ent[idx].b.y;
+    if (wide)
+        d *= 0.4f;
+    else
+        d *= 0.5f;
+    v.y += d;
+    return v;
+}
+
+// FUNCTION: 0x00128D40 (NONMATCHING instruction stream, branch layout and min/max asm match; register homes differ: the game loads pos into xmm1 and the selected scale into xmm0 (we swap them), and copies the model pointer into EDX/EDI around the anchor sums (mov edx,eax; mov edi,eax) where we reuse EAX, which also permutes the tmp.x/y/z integer-move registers; tried: CVec4 vs __m128 scale, pos assign vs construct, open-coded vs helper PartAnchor, Vec4Add)
+// The box of a part as (min, max): centred on the part's anchor, with half sizes scaled per part and
+// model type (the front and rear parts take theirs from the model's end anchors).
+void CPhysicsDebug::GetBox(int part, CDebugBox *out)
+{
+    CVec4 pos;
+    pos = ((CPartFx *)this)->PartPos(part);
+    __m128 scale;
+    switch (m_type) {
+    case 0:
+    case 2:
+        if (part == 4 || part == 5)
+            scale = g_boxScale45.v;
+        else if (part == 2 || part == 3)
+            scale = g_boxScale23.v;
+        else if (part == 6)
+            scale = g_boxScale6.v;
+        else
+            scale = g_boxScaleDefault.v;
+        break;
+    case 1:
+        if (part == 6)
+            scale = g_boxScaleB6.v;
+        else
+            scale = g_boxScaleB.v;
+        break;
+    default:
+        scale = g_boxScaleOne.v;
+        break;
+    }
+    CVec4 ext;
+    ext.v = _mm_mul_ps(pos.v, scale);
+    CPartFxEnd *e = (CPartFxEnd *)this;
+    switch (part) {
+    case 0:
+    case 1:
+    {
+        CVec4 a = ModelAnchor(e->m_model, true);
+        ext.z = a.z;
+        break;
+    }
+    case 4:
+    case 5:
+    {
+        CVec4 a = ModelAnchor(e->m_model, false);
+        ext.z = a.z;
+        ext.y = (pos.z - a.z) * 0.5f + pos.y;
+        break;
+    }
+    }
+    pos.x = (pos.x - ext.x) * 1.4f + pos.x;
+    if (part != 6)
+        pos.y = (pos.y - ext.y) * 0.5f + pos.y;
+    out->min = pos;
+    out->max = ext;
+    // HAND-ASM: the game's min/max of the two corners: 0x128EDC `mov esi,[esp+0xc]; mov edi,[ebp+8]` (the
+    // spilled &max and the out parameter in its stack home); the sorted corners swap places.
+#if defined(_M_IX86)
+    const CVec4 *pa = &out->max;
+    CVec4 lo, hi;
+    __asm
+    {
+        mov     esi, pa
+        mov     edi, out
+        movaps  xmm0, [esi]
+        minps   xmm0, [edi]
+        movaps  lo, xmm0
+    }
+    pa = &out->max;
+    __asm
+    {
+        mov     esi, pa
+        mov     edi, out
+        movaps  xmm0, [esi]
+        maxps   xmm0, [edi]
+        movaps  hi, xmm0
+    }
+    out->max = lo;
+    out->min = hi;
+#else
+    CVec4 lo, hi;
+    lo.v = _mm_min_ps(out->max.v, out->min.v);
+    hi.v = _mm_max_ps(out->max.v, out->min.v);
+    out->max = lo;
+    out->min = hi;
+#endif
+}
+
 // FUNCTION: 0x00128fe0
 void PosePart(CPartFx *fx, int part)
 {
     CMatrix m = fx->m_model->mats[part] * fx->m_pose->mats[part + 0x1C];
     fx->m_pose->mats[part + 0x14] = m;
 }
+
+extern CVec4 g_partAngleAxis;           // 0x0040AF70 (0, 1, 0, 0) (.data)
+static __forceinline float AbsInline(float x) { return Abs(x); }   // inline asm in the game even where Length is a call
+
+#pragma inline_depth(0)                 // the game calls CVec4::Length, TransformPoint out of line here
+// FUNCTION: 0x00129FF0 (NONMATCHING convention (this on the stack, ret 0x14), calls (SignedAngleAbout, two out-of-line TransformPoint, two Length) and the vector maths are the game's; register homes differ: the game holds this in EBX for the two search loops, keeps the type-4 index only in its stack slot [esp+0x18] and precomputes (b+6)<<6 / (b+0x34)<<6 into EDI/EBX before the first call, we keep the index in EDI and the offsets in ESI/EDI, so everything after the loops is shifted; also the game's scalar abs spills len to [esp+0x1c] and divides by it; tried: model local, named po/mo offsets, forceinline Abs)
+// For the pair of parts (type 4 and type 2): the angle of the model's anchor about the vertical (angleOut),
+// the vertical gap between the two part midpoints, taken through their pose matrices relative to the
+// part's rest offset (zOut, with the head's scaled by 0.9 when flag), and the pair's length ratio.
+float CPartFx::Func_129FF0(float f, unsigned char flag, float *zOut, float *angleOut)
+{
+    CONV_STACK_THIS();
+    SPartModel *model = m_model;
+    int count = model->count;
+    int a = -1;
+    for (int i = 0; i < count; i++) {
+        if (model->ids[i] == 4) {
+            a = i;
+            break;
+        }
+    }
+    int b = -1;
+    for (int i = 0; i < count; i++) {
+        if (model->ids[i] == 2) {
+            b = i;
+            break;
+        }
+    }
+    if (a >= 0 && b >= 0 && ((unsigned char *)m_pose)[0x4B2 + a] != 3) {
+        int po = (b + 6) * 0x40;
+        int mo = (b + 0x34) * 0x40;
+        *angleOut = SignedAngleAbout((const CVec4 *)((char *)m_model + mo),
+                                     (const CVec4 *)((char *)m_pose + po), &g_partAngleAxis);
+        const CVec4 *pr = (const CVec4 *)((char *)m_pose + b * 0x80);
+        const CVec4 *mr = (const CVec4 *)((char *)m_model + b * 0x80);
+        float h1 = 0.5f;
+        CVec4 mid1;
+        mid1.v = _mm_mul_ps(_mm_add_ps(pr[0xC30 / 16].v, pr[0xC70 / 16].v), _mm_load1_ps(&h1));
+        float h2 = 0.5f;
+        CVec4 mid2;
+        mid2.v = _mm_mul_ps(_mm_add_ps(mr[0x2A0 / 16].v, mr[0x2E0 / 16].v), _mm_load1_ps(&h2));
+        CVec4 p1, p2;
+        p1.v = TransformPoint(*(const CMatrix *)((char *)m_pose + po), mid1).v;
+        p2.v = TransformPoint(*(const CMatrix *)((char *)m_model + mo), mid2).v;
+        p1.v = _mm_sub_ps(p1.v, ((const CVec4 *)((char *)m_pose + a * 0x40 + 0x1B0))->v);
+        p2.v = _mm_sub_ps(p2.v, ((const CVec4 *)((char *)m_pose + a * 0x40 + 0x1B0))->v);
+        if (flag)
+            p1.z *= 0.9f;
+        *zOut = p2.z - p1.z;
+        float len = p2.Length();
+        if (AbsInline(len) > 1.5258789e-05f)
+            return p1.Length() * (f / len);
+    }
+    return 0.0f;
+}
+#pragma inline_depth()
 
 // FUNCTION: 0x0012ac00
 void CPartFx::Func_12AC00(int part, float a, float t)
@@ -365,6 +544,98 @@ CVec4 *__stdcall AxisAngleBetween(const CVec4 *a, float *angle, CVec4 *out, cons
     }
     memcpy(out, &axis, sizeof(CVec4));
     return out;
+}
+#pragma inline_depth()
+
+#pragma inline_depth(0)                 // the game calls CVec4::Normalise / operator*= out of line here
+// FUNCTION: 0x00129040 (NONMATCHING only stack slots: the game keeps the m_50 copy at [esp+0x10] and the m_60 copy / PartMatrix row temp at [esp+0x20], we get them mirrored (m_50 at 0x20, m_60 and the temp at 0x10), plus one xmm0/xmm1 load order inside the part==3 arm that follows from it; everything else, incl. frame size and the out-of-line Normalise/operator*= calls, matches; tried: operator= (becomes a call under inline_depth(0), use .v), declaration order b-then-a, scoped a/b block, CVec4 ab[2] aggregate (frame grows))
+// Stores a part's pose matrix. The head and tail parts (2, 3) are not stored: their two translations are
+// re-centred on the pair's midpoint, the adjoining pose axes are rescaled by the pair's distance ratio
+// and the four dependent part poses rebuilt (0x128FE0).
+void CPartFx::SetPartMatrix(int part, const CMatrix *m)
+{
+    CONV_STACK_THIS();
+    switch (part) {
+    case 0:
+    case 1:
+    case 4:
+    case 5:
+        {
+            CMatrix *dst = &m_pose->mats[g_partSlotTable[part] + 0x1C];
+            dst->row[0].v = m->row[0].v;
+            dst->row[1].v = m->row[1].v;
+            dst->row[2].v = m->row[2].v;
+            dst->row[3].v = m->row[3].v;
+        }
+        return;
+    case 2:
+    case 3:
+    {
+        float d;
+        {
+            CVec4 a = m_50;
+            CVec4 b = m_60;
+            d = a.x - b.x;
+        }
+        float other, num;
+        if (part == 2) {
+            CVec4 p;
+            const CVec4 *pp = &PartMatrix(3).row[3];
+            p.v = pp->v;
+            other = p.x;
+            num = m->row[3].x - other;
+        } else {
+            CVec4 p;
+            const CVec4 *pp = &PartMatrix(2).row[3];
+            p.v = pp->v;
+            other = p.x;
+            num = other - m->row[3].x;
+        }
+        float mid = (other + m->row[3].x) * 0.5f;
+        float r = num / d;
+        m_pose->mats[31].row[3].x = mid;
+        m_pose->mats[28].row[3].x = mid;
+        m_pose->mats[35].row[3].x = mid;
+        m_pose->mats[34].row[3].x = mid;
+        {
+            SPartPose *p = m_pose;
+            CVec4 v;
+            v.v = p->mats[31].row[0].v;
+            v.Normalise();
+            v *= r;
+            p->mats[31].row[0].v = v.v;
+        }
+        {
+            SPartPose *p = m_pose;
+            CVec4 v;
+            v.v = p->mats[28].row[0].v;
+            v.Normalise();
+            v *= r;
+            p->mats[28].row[0].v = v.v;
+        }
+        {
+            SPartPose *p = m_pose;
+            CVec4 v;
+            v.v = p->mats[35].row[0].v;
+            v.Normalise();
+            v *= r;
+            p->mats[35].row[0].v = v.v;
+        }
+        {
+            SPartPose *p = m_pose;
+            CVec4 v;
+            v.v = p->mats[34].row[0].v;
+            v.Normalise();
+            v *= r;
+            p->mats[34].row[0].v = v.v;
+        }
+        PosePart(this, 3);
+        PosePart(this, 0);
+        PosePart(this, 7);
+        PosePart(this, 6);
+        break;
+    }
+    }
 }
 #pragma inline_depth()
 

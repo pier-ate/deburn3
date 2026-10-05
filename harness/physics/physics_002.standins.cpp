@@ -95,20 +95,6 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
     m_pose = 0;
 }
 
-// ---- p72_phys ----
-// 0x129040: part=EAX, m=ECX, this on the stack, ret 4; realigns the stack.
-void CPartFx::SetPartMatrix(int part, const CMatrix *m)
-{
-    CONV_STACK_THIS();
-    g_p2a = part;
-    g_p2b = 1 << (int)m;
-    CVec4 loc;
-    loc = m->row[3];
-    g_p35v = loc;
-    g_fp();
-    m_pose = (SPartPose *)g_p2b;
-}
-
 // ---- p74_phys ----
 #include "common/align.h"
 // 0x12E4D0: this=EAX, no stack arguments; realigns the stack.

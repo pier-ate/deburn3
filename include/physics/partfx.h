@@ -73,6 +73,9 @@ struct CPartFx
     // ---- added by p298_phys ----
     // 0x128A20 (this=EDI, ret 0x10): the two parts nearest pos and the position along their segment.
     void  NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t);
+    // ---- added by p311_phys ----
+    // 0x129FF0 (this on the stack, ret 0x14): pair-of-parts angle (angleOut), gap (zOut) and length ratio.
+    float Func_129FF0(float f, unsigned char flag, float *zOut, float *angleOut);
 };
 
 extern int g_partPairTable[];           // 0x003EBF8C (part -> paired part)

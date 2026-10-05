@@ -224,6 +224,54 @@ void SFxCrashCarEx::UpdateEffects(CCoronaFx *fx)
     }
 }
 
+// The racer as 0x180EE0 reads it: its matrix at +0x10 and the smoke-point block it points at.
+struct SFxSmokeBlock { char pad00[0x1684]; SFxGlowPoint *pts; char pad1688[0x16B4 - 0x1688]; unsigned char count; };
+struct SFxRacerSmoke
+{
+    char           pad00[0x10];
+    CMatrix        m;                                      // +0x10
+    SFxSmokeBlock *block;                                  // +0x50
+    char           pad54[0x64 - 0x54];
+    float          m_64;                                   // +0x64
+    char           pad68[0x10BC - 0x68];
+    int            m_10bc;                                 // +0x10BC
+};
+
+// FUNCTION: 0x00180EE0 (NONMATCHING convention (racer=EAX, ret 8), the FP arithmetic order, constants, two inlined TransformPoint/TransformDirection, FxSpawnSteam call set-up and loop match; differs: the game reuses EAX for the block pointer (mov eax,[eax+0x50] after the matrix copy, byte count in AL, fx in ECX) where we take the block into ESI/CL and fx into EAX, and its scalar spill slots are intensity=[esp+0x24], k=[esp+0x2c] (ours the other way round; declaration order and inlining k into the call do not change it); tried: early return vs wrapping if, do-while with byte count, dt/k/intensity declaration orders, k inlined in the call)
+// A steam puff at every point of the racer's smoke list while it is not yet worn out (m_64 < 9) and the
+// damage counter is below 9999; the puffs grow with the damage, the intensity peaks mid-way.
+void __stdcall FxSub180EE0(SFxCrashRacer *racer, CCoronaFx *fx, SFxPoints *pts)
+{
+    const SFxRacerSmoke *r = (const SFxRacerSmoke *)racer;
+    if (r->m_64 >= 9.0f || r->m_10bc >= 9999)
+        return;
+    CMatrix m;
+    m = r->m;
+    const SFxSmokeBlock *b = r->block;
+    const SFxGlowPoint *pt = b->pts;
+    unsigned char count = b->count;
+    float d = (float)r->m_10bc * 0.00010001f;
+    float dt = *(float *)((char *)fx + 0x6457C);
+    float scale = d * 1.1f + 0.15f;
+    float u = 1.0f - (1.0f - r->m_64 * 0.11111111f) * (1.0f - d);
+    float intensity = 1.0f - u * u;
+    float k = (d * 11.0f + 14.1f) * dt;
+    if (count) {
+        int n = count;
+        do {
+            CVec4 p;
+            p = pt->pos;
+            CVec4 pos = TransformPoint(m, p);
+            CVec4 q;
+            q = pt->dir;
+            CVec4 vel = TransformDirection(m, q) * scale;
+            FxSpawnSteam(10, fx, &pos, &vel, &vel, k, pts, intensity, (const float *)((const char *)&g_fx7547D8 + 1), 0, 0);
+            pt++;
+            n--;
+        } while (n);
+    }
+}
+
 // FUNCTION: 0x00181610 ?DoVehicleSteam@SFxCrashCarEx@@ (NONMATCHING convention (this=ECX, ret 0xC, FxSpawnSteam kind=EAX), frame, matrix movaps copy and the call set-up match; scheduling differs: the game reloads this->def into EDX before loading fx/damage and keeps the steam block in ESI (count tested in AL, loop mask in CL), we load fx into EDX and keep steam in EAX/EBX; also the pos result copy order; tried: CMatrix m = x (rep movsd), cached def pointer, p as copy-construct vs assignment, steam/mask loaded first, matrix first)
 // A steam puff at every point of the car's steam list whose damage bit is set.
 void SFxCrashCarEx::DoVehicleSteam(CCoronaFx *fx, float intensity, const SFxPoints *lighting)

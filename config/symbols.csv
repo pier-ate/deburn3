@@ -4673,3 +4673,13 @@ address,name,kind,convention,confidence,source,notes
 0x003F7218,g_camMountPull,data,float,medium,p309_came,"2.3 pull-back scale"
 0x003F721C,g_camMountSpeedMax,data,float,medium,p309_came,"50.0 mph threshold for PlaceAt"
 0x003A29EC,kCatchupRankSlack,data,none,medium,p310_ai,dword table {1 1 2 2 3 3 1} indexed by game mode; read by CalcCatchupSpeed
+0x0040AEE0,g_boxScaleDefault,data,,low,p311_phys,CVec4 (0.2 2 0.5 0) GetBox scale
+0x0040AEF0,g_boxScale6,data,,low,p311_phys,CVec4 (0 0.5 0 0) GetBox part 6
+0x0040AF00,g_boxScale45,data,,low,p311_phys,CVec4 (0.75 2 0.6 0)
+0x0040AF10,g_boxScale23,data,,low,p311_phys,CVec4 (0.75 1 1 0)
+0x0040AF20,g_boxScaleB,data,,low,p311_phys,CVec4 (0.9 0.9 0.9 0)
+0x0040AF30,g_boxScaleB6,data,,low,p311_phys,CVec4 (0 0.7 0 0)
+0x0040AF70,g_partAngleAxis,data,,low,p311_phys,CVec4 (0 1 0 0) axis for SignedAngleAbout in 0x129FF0
+0x0040AF90,g_boxScaleOne,data,,low,p311_phys,CVec4 (1 1 1 1)
+0x00129FF0,CPartFx::Func_129FF0,function,thiscall-stack-this,low,p311_phys,ret 0x14
+0x00128D40,CPhysicsDebug::GetBox,function,thiscall,medium,p311_phys,part=EAX this=ECX out stack ret 4

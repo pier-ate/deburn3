@@ -6,6 +6,7 @@
 #include "common/pin.h"
 #include "common/align.h"
 #include "gamemodes/carparts.h"
+#include "physics/physicsdebug.h"
 
 static void (*volatile g_fp2)();
 CTrackAudio g_trackAudio;                   // 0x0040F270
@@ -121,9 +122,27 @@ static __declspec(noinline) void CallEdgeAnchor(CPartFxEnd *fx, int edge, CVec4 
     *out = fx->EdgeAnchor(edge);
 }
 
+// 0x128d40 GetBox: scale vectors in .data
+CVec4 g_boxScaleDefault = CVec4(_mm_set_ps(0, 0.5f, 2.0f, 0.2f));
+CVec4 g_boxScale6 = CVec4(_mm_set_ps(0, 0, 0.5f, 0));
+CVec4 g_boxScale45 = CVec4(_mm_set_ps(0, 0.6f, 2.0f, 0.75f));
+CVec4 g_boxScale23 = CVec4(_mm_set_ps(0, 1.0f, 1.0f, 0.75f));
+CVec4 g_boxScaleB = CVec4(_mm_set_ps(0, 0.9f, 0.9f, 0.9f));
+CVec4 g_boxScaleB6 = CVec4(_mm_set_ps(0, 0, 0.7f, 0));
+CVec4 g_boxScaleOne = CVec4(_mm_set_ps(1, 1, 1, 1));
+CVec4 g_partAngleAxis = CVec4(_mm_set_ps(0, 0, 1, 0));    // 0x0040AF70
+float g_zOut, g_angOut;
+CDebugBox g_boxOut;
+static __declspec(noinline) void CallGetBox(CPhysicsDebug *d, int part)
+{
+    d->GetBox(part, &g_boxOut);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n, CPartDyn *dyn, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
 {
     CallAxisAngle();
+    CallGetBox((CPhysicsDebug *)fx, part);
+    g_sinkV.x = fx->Func_129FF0(a, (unsigned char)sel, &g_zOut, &g_angOut);   // 0x12a41a
     CallModelPart(fx);
     CallProbe((CPartProbe *)fx, id);
     CallExtents((CPartProbe *)fx);

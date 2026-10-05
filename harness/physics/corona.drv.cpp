@@ -144,15 +144,6 @@ static __declspec(noinline) void XmmBusy8()
 // 0x180650: src=EAX, out=ECX.
 float g_fxPtsOffA = 0.0f, g_fxPtsScaleB = 1.0f, g_fxPtsScaleC = 1.0f, g_fxPtsScaleD = 1.0f, g_fxPtsOffB = 0.1f, g_fxPtsScaleA = 1.0f;
 void *volatile harness_escape_pts[] = {&g_fxPtsOffA, &g_fxPtsScaleB, &g_fxPtsScaleC, &g_fxPtsScaleD, &g_fxPtsOffB, &g_fxPtsScaleA};
-// 0x180EE0: racer=EAX, two stack dwords, ret 8; realigns the stack.
-void __stdcall FxSub180EE0(SFxCrashRacer *racer, CCoronaFx *fx, SFxPoints *pts)
-{
-    CONV_STACK(fx); CONV_STACK(pts);
-    ALIGN_NEED();
-    g_s1 = (int)racer->m_16c4 + (int)fx;
-    g_fp();
-    g_s2 = (int)pts;
-}
 // 0x17FB10 / 0x17FFF0: two stack dwords, ret 8; realign the stack.
 void __stdcall FxSub17FB10(CCoronaFx *fx, SFxCrashCarEx *car)
 {
