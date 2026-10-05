@@ -4059,3 +4059,11 @@ address,name,kind,convention,confidence,source,notes
 0x005722D8,g_feGlyphUvA,data,,likely,p194_fe,CFeUvRect[12] (11 used)
 0x00464684,g_feButtonTexture,data,,likely,p194_fe,C2DTexture * (shown as g_carSlots+0x66C)
 0x0044CB18,g_saveSpaceFree,data,,likely,p194_fe,free save space when the popup was built (next to g_saveSpaceNeeded 0x44CB14)
+0x00101C90,CNetPlayer::Func_101C90,func,custom(this=EAX),medium,p197_net,per-tick receive step: ring feed + 180-tick silence watchdog on race record
+0x00101E10,Func_101E10,func,stdcall,high,p197_net,send-rate gate (bandwidth 10240 / players, 76 overhead) called from CNetPlayer::Func_1020A0
+0x00101120,CNetPlayer::Func_101120,func,custom(this=ESI;msg=EDI),medium,p197_net,applies decoded car message to race record; switch on session mode ReplayType (slot 37)
+0x005A3964,g_netAngleScale,data,float,medium,p197_net,radians per angle byte (set at run time)
+0x00100950,CNetPlayer::Func_100950,func,custom(this=ESI),low,p197_net,called first by 0x101C90; not decompiled
+0x00101790,CNetPlayer::Func_101790,func,custom(e=EAX;this=ECX),low,p197_net,applies a ring entry; calls 0x101120 with EDI=entry; not decompiled
+0x001019B0,Func_1019B0,func,stdcall,low,p197_net,called by 0x101C90 with the player; not decompiled
+0x00103FB0,CPoseMatrixFull::UnpackFull,func,custom(this=EAX;msg=EDI;5 stack),medium,p197_net,full car-message unpack: matrix, two CVec4, input block, tail, extra; ret 0x14

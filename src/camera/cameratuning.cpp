@@ -477,10 +477,11 @@ struct CRoadTrackView
     bool            m_loops;            // +0x0E
 };
 #define TRK(seg) ((CRoadTrackView *)(seg)->m_track)
-// FUNCTION: 0x001634a0 (NONMATCHING: same loop/blocks but dist arrives in XMM1 (game XMM0) so every float register is shifted, the game reloads road->m_track at each use (ours shares it) and keeps the road id in SI/DX 16-bit; tried: cached track pointer, per-use (*road)->m_track macro, seg local)
+// FUNCTION: 0x001634a0 (NONMATCHING: XMM registers and both loops match (the old XMM0/XMM1 shift was the missing dist < 0 loop); left: i lives in CX (game DX), the backward loop's m_dist load is not hoisted above the i == 0 test, and the forward node path reuses no track register (game reloads seg->m_track); tried: n pointer, 16-bit seg temp, per-use node expressions (kept), hoisted m_dist local in the backward loop)
 // Walks `dist` metres along a lane of the road graph from position *frac (0..1) of segment *idx of
-// *road: whole segments are consumed (stepping to the next node, wrapping a looped track or crossing
-// onto the neighbouring road through the node's link for `lane`), the remainder moves *frac on.
+// *road. Forwards (dist > 0) whole segments are consumed by stepping to the next node, wrapping a
+// looped track or crossing onto the neighbouring road through the node's link for `lane`; backwards
+// (dist < 0) the same in reverse. The remainder moves *frac on.
 void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int lane)
 {
     CONV_STACK(frac); CONV_STACK(road); CONV_STACK(idx);
@@ -499,14 +500,42 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
             } else if (TRK(seg)->m_loops) {
                 i = 0;
             } else {
-                CRoadNode *n = &TRK(seg)->m_nodes[i];
-                seg = &g_roadSegs[n->m_seg[lane]];
-                i = n->m_next[lane];
+                unsigned short s = TRK(seg)->m_nodes[i].m_seg[lane];
+                i = TRK(seg)->m_nodes[i].m_next[lane];
+                seg = &g_roadSegs[s];
             }
             *road = seg;
             dist -= rem;
             *idx = i;
             *frac = 0.0f;
+        } else {
+            *frac += dist / len;
+            return;
+        }
+    }
+    while (dist < 0.0f) {
+        CRoadSeg *seg = *road;
+        unsigned short i = *idx;
+        float len;
+        if (i == 0)
+            len = TRK(seg)->m_dist[0].m_cum;
+        else
+            len = TRK(seg)->m_dist[i].m_cum - TRK(seg)->m_dist[i - 1].m_cum;
+        float rem = *frac * len;
+        if (-dist > rem) {
+            if (i > 0) {
+                i--;
+            } else if (TRK(seg)->m_loops) {
+                i = TRK(seg)->m_count - 1;
+            } else {
+                unsigned short s = TRK(seg)->m_nodes[i].m_seg[lane];
+                i = TRK(seg)->m_nodes[i].m_next[lane];
+                seg = &g_roadSegs[s];
+            }
+            *road = seg;
+            dist += rem;
+            *idx = i;
+            *frac = 1.0f;
         } else {
             *frac += dist / len;
             return;

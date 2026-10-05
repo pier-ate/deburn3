@@ -784,3 +784,46 @@ callee's own source shape, as R1-R7 predict. Experiments: `build/agent_esc25/{w,
 Rule of thumb: before disabling a callee because its real body costs a caller, diff the callee's own entry against the
 game's (the register each parameter arrives in) and fix that with R3/R3b shapes (copy locals, declaration order,
 pinned parameters). The caller follows by itself.
+
+## Float parameters in the wrong XMM: look at the body first (esc26)
+
+R8 (ltcg-conventions.md) says a float parameter's XMM register is the callee's own allocation:
+XMMn means n other XMM values are live somewhere in its range. esc26 took four "param arrives in the
+wrong XMM" notes and in each case the fix (or the cause) was in the callee's body, not in the
+convention or the stand-ins:
+
+- **Missing code.** 0x1634A0 RoadWalk (camera/cameratuning.cpp): our dist came in XMM1 (game XMM0)
+  and every float register was shifted by one. The draft only had the `dist > 0` loop. The game also
+  has a second `while (dist < 0)` loop that walks backwards (`*frac * len`, `-dist > rem`,
+  `i--` / wrap to `count - 1` / link, `*frac = 1.0f`). With that loop added every XMM register
+  matches (the remaining diffs are integer registers). Before you treat an XMM shift as an allocation
+  problem, compare the function's size and its blocks against the disassembly.
+- **Multi-argument constructors load everything first.** 0xD7E00 FeSetPulseRect: with
+  `CVec2 sz(size->x * s, size->y * s)` both components are loaded before either is stored, so two
+  extra XMM values are live and t moved to XMM3. `CVec2 sz = *size * s;` (CVec2::operator*(float)
+  stores x before it loads y) gives the game's t = XMM1 and the game's x-then-y order. Storing
+  `c.w = t` and the colour after `p = *anchor - half` reproduced the store order too (diffs 57 to 25).
+  Only the colour-copy integer register (EDI vs ESI) remains.
+- **Store-to-load forwarding stretches a parameter's range.** 0x159E80 FlowShotSetup: ours forwards
+  `rig->m_b0 = fov` and `rig->m_b4 = a` into the later `Solve(..., rig->m_b0, rig->m_b4)`
+  arguments, so fov stays live until the call and takes XMM1. The game reloads both from the rig
+  (`movss xmm1,[edi+0xb0]`, `mov eax,[edi+0xb4]`), so fov dies at `fov + 180` and gets XMM0.
+  Whenever a construct broke the forwarding (CMatrix struct copy, CVec4::operator= on the rows; both
+  go out of line here), fov went to XMM0. We did not find the in-line construct that blocks it.
+  Things that changed nothing: float-array stores for m_b0/m_b4, and a 12-byte struct copy for
+  m_90.xyz.
+- 0xD7730 SetPhase is not a parameter problem (R8b): t lands in XMM2 because the 0.5 constant is
+  loaded at entry, where it interferes with the `(int)t` temporary. In the game it is loaded after
+  the zero compare and shares XMM2 with it. Six orders of first use of 2.0/1.0/0.5 in an earlier
+  function of the TU, double literals and `?:` forms changed nothing.
+
+Side rules:
+- `p.Dot(p)` (out-of-line CVec4::Dot, this=ECX, o=EAX) computes the address twice
+  (`lea eax / lea ecx`). Through one reference, `const CVec4 &q = p; q.Dot(q)`, it computes it
+  once (`lea eax / mov ecx,eax`), which is what 0x1B0500 does.
+- An XMM numbering swap between two values of equal standing is so far unsolved (0x1B0500
+  to/from, 0x169490 duration/now, 0xD3F30 x/0.5, and the constant-load order in 0xE4270). In every
+  case the game gives the lower register to the value defined first, and ours does the reverse.
+  Nothing changed the tie: declaration and load order, direct member use instead of locals, the
+  include order of the globals' declarations, address-taken stand-ins (worse), member assignment
+  instead of a constructor, or /G7, /Ox and /arch:SSE2. Leave these to the permuter.
