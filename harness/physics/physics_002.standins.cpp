@@ -6,6 +6,15 @@
 #include "audio/trackaudio.h"
 #include "../audio/audio_015.callees.cpp"      // Func_14D5F0, Func_14EB00 (matching conventions)
 
+// 0x14D5F0 (defined in src/audio/audio_015.cpp, not linked here): this=EAX, three stack dwords, ret 0xC.
+void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, bool zero)
+{
+    CONV_STACK(pos); CONV_STACK(t); CONV_STACK(zero);
+    g_cs1 = m_randA;
+    g_fp();
+    g_cs1 = (int)pos + (int)t + (int)zero;
+}
+
 volatile int g_p2a, g_p2b, g_p2sh;
 volatile float g_p2f;
 

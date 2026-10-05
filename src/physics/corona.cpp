@@ -183,7 +183,7 @@ void FxCrashUpdate(CCoronaFx *fx, SFxCrashCar *car)
         if (s.dmg->wheelState[wheel] != 3)
             FxWheelEffect(fx, car, wheel, 0, &s.pts, 1, -1);
     }
-    FxUpdatePoints(car, &s.pts, fx);
+    FxUpdatePoints(fx, &s.pts, car);
     FxSoundSub(&g_soundMgr.m_pad47A0[256], car);        // 0x40FBB0 = g_soundMgr + 0x48A0
 }
 
@@ -214,7 +214,7 @@ void SFxCrashCarEx::UpdateEffects(CCoronaFx *fx)
             FxWheelEffect(fx, (SFxCrashCar *)this, wheel, mp, &pts, wet, sel);
     }
     if (wet)
-        FxUpdatePoints((SFxCrashCar *)this, &pts, fx);
+        FxUpdatePoints(fx, &pts, (SFxCrashCar *)this);
     else
         FxSub180EE0(racer, fx, &pts);
     if (racer->m_16c4 < 0.1f) {
@@ -243,6 +243,81 @@ void SFxCrashCarEx::DoVehicleSteam(CCoronaFx *fx, float intensity, const SFxPoin
         }
         bit <<= 1;
         pt++;
+    }
+}
+
+// FUNCTION: 0x00181780 ?DoVehicleFire@SFxCrashCarEx@@ (NONMATCHING convention (this=ECX via PIN_METHOD, ret 8), frame, matrix copy and call set-up match; allocation differs: the game keeps the bit mask in BL (set before the count test, count tested as AL) and spills the point pointer/mask/count to [esp+0x1b..0x20] with damage in EDX, we keep the point pointer in EBX and spill the bit; tried: bit declared first, while(count), for with count--, do-while after early return, unsigned char vs int counter)
+// A flame at every point of the car's fire list (bits 4..) whose damage bit is set, until it has burnt out.
+void SFxCrashCarEx::DoVehicleFire(CCoronaFx *fx, float intensity)
+{
+    const SFxFireDmg *dmg = (const SFxFireDmg *)damage;
+    float heat = dmg->heat;
+    if (heat >= 1.8f)
+        return;
+    CMatrix m;
+    m = ((const SFxFireDef *)def)->m;
+    const SFxFirePts *f = ((const SFxFireDef *)def)->fire;
+    const SFxGlowPoint *pt = f->pts;
+    unsigned char count = f->count;
+    unsigned char mask = dmg->mask;
+    float y = m.row[3].y - heat;
+    unsigned char bit = 0x10;
+    for (int n = count; n; n--) {
+        if (mask & bit) {
+            CVec4 p;
+            p = pt->pos;
+            CVec4 pos = TransformPoint(m, p);
+            pos.y = y;
+            g_fxFireSys.Spawn(&pos, intensity, *(float *)((char *)fx + 0x6457C));
+        }
+        bit <<= 1;
+        pt++;
+    }
+}
+
+// FUNCTION: 0x00181900 FxUpdatePoints (NONMATCHING convention: the game has car=EAX (copied to ESI), pts=EDI direct, fx on the stack, ret 4; ours leaves pts on the stack too (ret 8) and takes car in EDI, so the rest differs by register; body, flow, constants and callee set-up are as the game; tried: declaration orders (car,pts,fx)/(fx,pts,car), one cast local vs two, CVec4 v assignment vs copy-construct, no early bits test)
+// The per-point effects of one crashing car: steam and fire by how burnt it is, then whatever the damage
+// flags still have pending (sub effect, sparks, glass).
+void __stdcall FxUpdatePoints(CCoronaFx *fx, SFxPoints *pts, SFxCrashCar *car)
+{
+    SFxUpdCar *c = (SFxUpdCar *)car;
+    SFxCrashCarEx *ex = (SFxCrashCarEx *)car;
+    unsigned char bits = c->damage->mask;
+    if (bits) {
+        if (bits & 0x0F) {
+            float t = 14.0f - c->def->m_54;
+            if (t > 0.01f) {
+                t = t * (1.0f / 14.0f);
+                float u = 1.0f - t;
+                ex->DoVehicleSteam(fx, 1.0f - u * u, pts);
+            }
+        }
+        if (bits & 0xF0) {
+            if (8.0f > c->def->m_54)
+                ex->DoVehicleFire(fx, 1.0f);
+        }
+    }
+    unsigned char flags = c->damage->flags;
+    if (flags) {
+        if (flags & 6)
+            ex->DoVehicleSub184BE0(fx, *pts);
+        if (flags & 8) {
+            SFxCarRows rows;
+            rows.a = c->m_1d0;
+            rows.b = c->m_1e0;
+            CVec4 v;
+            v = c->m_b0;
+            v.y = 0.0f;
+            rows.Func18A170(&g_fxFireSys, c->m_204, &v);
+            c->damage->flags &= 0xF7;
+        }
+        if (flags & 0x10)
+            FxCrashSparks((SFxFlashCar *)car, fx, (const CVec2 *)pts);
+        if (flags & 1) {
+            c->damage->flags &= 0xFE;
+            FxDoVehicleGlass(fx, ex, pts);
+            g_trackAudio.Func_14D580((CCarEntity *)car);
+        }
     }
 }
 

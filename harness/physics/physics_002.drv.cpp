@@ -49,6 +49,14 @@ static __declspec(noinline) void CallDyn(CPartDyn *p, float t, CVec4 *bounds, CV
     AddHit(p->m_150, p, &p->m_140, t);      // 0x12feba: edi = dir, esi = this
 }
 
+// 0x131964 / 0x13197f (in 0x1318f0, an aligned frame): the anchors m_50 / m_60 are the translations of the model's part matrices.
+CMatrix g_partMatA, g_partMatB;
+void *volatile harness_escape_pm[] = {&g_partMatA, &g_partMatB};
+static __declspec(noinline) void CallModelPart(CPartFx *fx)
+{
+    fx->m_50 = fx->ModelPartMatrix(&g_partMatA, 2)->row[3];
+    fx->m_60 = fx->ModelPartMatrix(&g_partMatB, 3)->row[3];
+}
 CMatrix g_p72m;
 static __declspec(noinline) void CallP72(CPartFx *fx, int part, CVec4 *dir, float t, CVec4 *bounds, CMatrix *ma, CMatrix *mb)
 {
@@ -102,6 +110,7 @@ static __declspec(noinline) void CallExtents(CPartProbe *pr)
 extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n, CPartDyn *dyn, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
 {
     CallAxisAngle();
+    CallModelPart(fx);
     CallProbe((CPartProbe *)fx, id);
     CallExtents((CPartProbe *)fx);
     CallHull((CPartHull *)fx, id, part, n, sel);

@@ -195,6 +195,19 @@ void __stdcall FxSpawnSteam(int kind, CCoronaFx *fx, const CVec4 *pos, const CVe
     g_fp();
     g_s2 = (int)(k + intensity);
 }
+typedef void (SFxCrashCarEx::*PFN_181780)(CCoronaFx *, float);
+PIN_METHOD(SFxCrashCarEx, DoVehicleFire, PFN_181780);   // 0x181780: this=ECX
+// 0x189D50: this=EAX (g_fxFireSys), three stack dwords, ret 0xC; realigns the stack.
+SFxFireSys g_fxFireSys;                     // 0x0060E200
+void *volatile harness_escape_fire[] = {&g_fxFireSys};
+void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
+{
+    CONV_STACK(pos); CONV_STACK(intensity); CONV_STACK(dt);
+    ALIGN_NEED();
+    g_s1 = (int)pos + (int)this;
+    g_fp();
+    g_s2 = (int)(intensity + dt);
+}
 // 0x1807C0: seven stack dwords, ret 0x1C.
 void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, const CMatrix *zero, SFxPoints *pts, bool one, signed char minusOne)
 {
@@ -203,16 +216,41 @@ void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, const C
     g_fp();
     g_s2 = pts->a;
 }
-// 0x181900: car=EAX, pts=EDI, fx on the stack, ret 4.
-void __stdcall FxUpdatePoints(SFxCrashCar *car, SFxPoints *pts, CCoronaFx *fx)
+// 0x184BE0: this=ECX, fx and the two point floats on the stack, ret 0xC; realigns the stack.
+void SFxCrashCarEx::DoVehicleSub184BE0(CCoronaFx *fx, SFxPoints pts)
 {
-    g_s1 = car->numWheels;
-    int *q = g_p72arr + g_s2;
+    CONV_STACK(fx); CONV_STACK(pts);
+    ALIGN_NEED();
+    g_s1 = (int)fx + (int)this;
     g_fp();
-    pts->a = g_s1;
-    pts->b = g_s2;
-    q[0] = 1; q[1] = 2; q[2] = 3;
-    g_s3 = (int)fx;
+    g_s2 = (int)(pts.a + pts.b);
+}
+// 0x18A170: this=ECX, three stack dwords, ret 0xC; realigns the stack.
+void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
+{
+    CONV_STACK(sys); CONV_STACK(vecs); CONV_STACK(v);
+    ALIGN_NEED();
+    g_s1 = (int)sys + (int)vecs + (int)v;
+    g_fp();
+    g_s2 = (int)(a.x + b.x);
+}
+// 0x181130: fx, car, pts on the stack, ret 0xC; realigns the stack.
+void __stdcall FxDoVehicleGlass(CCoronaFx *fx, SFxCrashCarEx *car, const SFxPoints *pts)
+{
+    CONV_STACK(fx); CONV_STACK(car); CONV_STACK(pts);
+    ALIGN_NEED();
+    g_s3 = (int)fx + (int)car;
+    g_fp();
+    g_s1 = (int)pts;
+}
+// 0x14D580: this=ECX, car=ESI.
+void CTrackAudio::Func_14D580(CCarEntity *car)
+{
+    g_s2 = m_randA;
+    g_fp();
+    g_s3 = (int)car;
+    g_fp();
+    g_s1 = (int)car + m_randB;
 }
 // 0x1462B0: snd=EBX, car=EDI.
 int *g_p72end;
@@ -317,6 +355,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     CallRand4(&g_rngA, (const SFxRandRange *)b, out);
     ((SFxCrashCarEx *)e)->UpdateEffects(&g_fx);
     ((SFxCrashCarEx *)e)->DoVehicleSteam(&g_fx, size, (const SFxPoints *)a);   // 0x181971: ecx = car
+    ((SFxCrashCarEx *)e)->DoVehicleFire(&g_fx, 1.0f);   // 0x18199a: push 1.0f; push fx; ecx = car
     FxCrashUpdate(&g_fx, (SFxCrashCar *)e);     // 0x1aa8b7: eax = g_fx, esi = car (no CVec4 in this frame)
     FxFadeByte(tbl, size, vel->x);              // 0x180970: p=ESI, target=XMM1
     hc->HitSound(tbl[0], arg);  // 0x183ada: esi = byte table lookup, edi = car

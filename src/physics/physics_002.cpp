@@ -40,6 +40,64 @@ bool CPartHull::Func_1280C0(int c, int d, int b, int a)
     return false;
 }
 
+#pragma inline_depth(0)                 // the game calls CVec4::Normalise (0x11640) out of line here; the rest is expanded by hand
+// FUNCTION: 0x00128680 (NONMATCHING body, case order, constants and the rep movsd copy match instruction for instruction; only the out pointer: the game receives it directly in EBX (caller-pop, frame 0x58), we take it from the stack ([ebp+8], ret 4, frame 0x54); tried: struct return (slot goes to the stack the same way), out/part declaration orders, caller helper with CMatrix locals vs global out matrices vs calls directly in HarnessEntry)
+// The rest-pose matrix of a part type from the model: types 2 and 3 are an identity basis at a model
+// point pushed along the (normalised) axis between two others by the projection of a third; the rest
+// are the model's slot matrices. (The game returns the matrix through a hidden slot in EBX; written as
+// an out pointer that is returned.)
+CMatrix *CPartFx::ModelPartMatrix(CMatrix *out, int part)
+{
+    CMatrix m;
+    switch (part) {
+    case 2:
+    {
+        CVec4 dir;
+        dir.v = _mm_sub_ps(m_model->slot[1].pos.v, m_model->slot[4].pos.v);
+        dir.Normalise();
+        __m128 sq = _mm_mul_ps(_mm_sub_ps(m_model->slot[3].pos.v, m_model->slot[4].pos.v), dir.v);
+        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+        __m128 len = _mm_add_ss(sq, yzwx);
+        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+        len = _mm_add_ss(len, zwxy);
+        float d;
+        _mm_store_ss(&d, len);
+        m.row[0].v = g_vecX.v;
+        m.row[1].v = g_vecY.v;
+        m.row[2].v = g_vecZ.v;
+        float t = d;
+        m.row[3].v = _mm_add_ps(m_model->slot[4].pos.v, _mm_mul_ps(dir.v, _mm_load1_ps(&t)));
+        memcpy(out, &m, sizeof(CMatrix));
+        return out;
+    }
+    case 3:
+    {
+        CVec4 dir;
+        dir.v = _mm_sub_ps(m_model->slot[2].pos.v, m_model->slot[5].pos.v);
+        dir.Normalise();
+        __m128 sq = _mm_mul_ps(_mm_sub_ps(m_model->slot[3].pos.v, m_model->slot[5].pos.v), dir.v);
+        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+        __m128 len = _mm_add_ss(sq, yzwx);
+        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+        len = _mm_add_ss(len, zwxy);
+        float d;
+        _mm_store_ss(&d, len);
+        m.row[0].v = g_vecX.v;
+        m.row[1].v = g_vecY.v;
+        m.row[2].v = g_vecZ.v;
+        float t = d;
+        m.row[3].v = _mm_add_ps(m_model->slot[5].pos.v, _mm_mul_ps(dir.v, _mm_load1_ps(&t)));
+        memcpy(out, &m, sizeof(CMatrix));
+        return out;
+    }
+    default:
+        // the slot matrices sit 0x70 + 0x40 * index into the model
+        memcpy(out, (const char *)m_model + 0x70 + g_partSlotTable[part] * 0x40, sizeof(CMatrix));
+        return out;
+    }
+}
+#pragma inline_depth()
+
 // FUNCTION: 0x00128830
 // Marks the part of the given type id as present.
 void CPartFx::MarkPart(int id)

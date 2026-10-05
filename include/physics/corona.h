@@ -126,7 +126,7 @@ extern float g_fxPtsScaleA;             // 0x0041A558
 // 0x1807C0 (all on the stack, ret 0x1C; not yet decompiled).
 void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, const CMatrix *mat, SFxPoints *pts, bool flag, signed char sel);
 // 0x181900 (car=EAX, pts=EDI, fx on the stack, ret 4; CB3EffectsManager::UpdateCrashingVehicleEffectsPoints; not yet decompiled).
-void __stdcall FxUpdatePoints(SFxCrashCar *car, SFxPoints *pts, CCoronaFx *fx);
+void __stdcall FxUpdatePoints(CCoronaFx *fx, SFxPoints *pts, SFxCrashCar *car);
 // 0x1462B0 (snd=EBX, car=EDI; audio_014, not yet decompiled).
 void FxSoundSub(char *snd, SFxCrashCar *car);
 // 0x180520 (fx=EAX, car=ESI): per-car crash effects update.
@@ -258,6 +258,8 @@ struct SFxCrashCarEx                                       // the car record as 
 
     void UpdateEffects(CCoronaFx *fx);                     // 0x1803C0 (this=ESI, ret 4)
     void DoVehicleSteam(CCoronaFx *fx, float intensity, const SFxPoints *lighting);   // 0x181610 (this=ECX, ret 0xC)
+    void DoVehicleFire(CCoronaFx *fx, float intensity);    // 0x181780 (this=ECX, ret 8)
+    void DoVehicleSub184BE0(CCoronaFx *fx, SFxPoints pts); // 0x184BE0 (this=ECX, ret 0xC)
 };
 typedef char CheckSize_SFxCrashRacerOff[((char *)&((SFxCrashRacer *)0)->m_19ab - (char *)0) == 0x19AB ? 1 : -1];
 typedef char CheckSize_SFxCrashCarEx[((char *)&((SFxCrashCarEx *)0)->slot - (char *)0) == 0x1580 ? 1 : -1];
@@ -277,3 +279,33 @@ extern float g_fx7547D8;                // 0x007547D8 (.data, passed by address)
 void __stdcall FxSpawnSteam(int kind, CCoronaFx *fx, const CVec4 *pos, const CVec4 *zeroA, const CVec4 *zeroB, float k,
                             const SFxPoints *lighting, float intensity, const float *tbl, int zero, int one);
 
+
+// ---- added by p275_phys: 0x181780 (vehicle fire, per-point effect) ----
+struct SFxFirePts { char pad00[0x1690]; SFxGlowPoint *pts; char pad1694[0x16B7 - 0x1694]; unsigned char count; };   // +0x1690 / +0x16B7
+struct SFxFireDef { CMatrix m; SFxFirePts *fire; char pad44[0x54 - 0x44]; float m_54; };   // the car def: matrix at +0, point block at +0x40, +0x54 age
+struct SFxFireDmg { char pad00[0x49C]; float heat; char pad4A0[0x1015 - 0x4A0]; unsigned char flags; unsigned char mask; };   // +0x49C burn amount, +0x1015 pending effects, +0x1016 point bits
+// 0x189D50 (this=EAX = g_fxFireSys, three stack dwords, ret 0xC; not yet decompiled): spawns one flame at pos.
+struct SFxFireSys { void Spawn(CVec4 *pos, float intensity, float dt); };
+extern SFxFireSys g_fxFireSys;          // 0x0060E200
+
+// ---- added by p275_phys: 0x181900 (per-car crash effect points) ----
+class CCarEntity;
+struct SFxUpdCar                                            // the car record as 0x181900 sees it
+{
+    char           pad00[0xB0];
+    CVec4          m_b0;                                    // +0xB0
+    char           padC0[0x1D0 - 0xC0];
+    CVec4          m_1d0;                                   // +0x1D0
+    CVec4          m_1e0;                                   // +0x1E0
+    char           pad1F0[0x204 - 0x1F0];
+    SFxCarVec30   *m_204;                                   // +0x204
+    char           pad208[0xCC0 - 0x208];
+    SFxFireDef    *def;                                     // +0xCC0
+    SFxFireDmg    *damage;                                  // +0xCC4
+};
+typedef char CheckSize_SFxUpdCarDmg[((char *)&((SFxUpdCar *)0)->damage - (char *)0) == 0xCC4 ? 1 : -1];
+// 0x18A170 (this=ECX = the two vectors at car+0x1D0, three stack dwords, ret 0xC; world_001, not yet decompiled).
+struct SFxCarRows { CVec4 a, b; void Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v); };
+// 0x184BE0 (this=ECX, fx and the two points floats by value on the stack, ret 0xC; not yet decompiled).
+// 0x181130 (fx, car, pts on the stack, ret 0xC; DoVehicleGlass; not yet decompiled).
+void __stdcall FxDoVehicleGlass(CCoronaFx *fx, SFxCrashCarEx *car, const SFxPoints *pts);

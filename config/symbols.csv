@@ -4502,3 +4502,8 @@ address,name,kind,convention,confidence,source,notes
 0x004A1DDC,g_blendWavesB,data,none,medium,p273_came,CBlendWave[3] stride 0x18; read by C_vt_003AA118::Update case 0
 0x001712E0,C_vt_003B1204::Func_1712E0,func,this=eax,low,p274_ai,called from Slot1 after planner update (not decompiled)
 0x00174050,KeyNodeFlags,func,fastcall ecx=node edx=seg stack ctx ret 4,low,p274_ai,flags 4/8/1/2 for KeyLookup (not decompiled; aligned frame)
+0x00128680,CPartFx::ModelPartMatrix,func,custom,likely,p275_phys,this=EAX part=ECX out=EBX returns out; types 2/3 built from model points
+0x00189D50,FxFireSys::Spawn,func,custom,low,p275_phys,this=EAX (g_fxFireSys 0x60E200); pos intensity dt on stack ret 0xC
+0x0060E200,g_fxFireSys,data,,low,p275_phys,fire spawner object (this of 0x189D50)
+0x00184BE0,CB3EffectsManager::DoVehicleSub184BE0,func,thiscall,low,p275_phys,this=ECX; fx + SFxPoints by value ret 0xC
+0x0018A170,SFxCarRows::Func18A170,func,thiscall,low,p275_phys,this=ECX (car+0x1D0 rows); sys vecs v on stack ret 0xC
