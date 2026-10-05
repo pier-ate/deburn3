@@ -4198,3 +4198,7 @@ address,name,kind,convention,confidence,source,notes
 0x003F74A0,g_oncomingAwards,data,int[4],likely,p226_score,100/250/500/1000 by level
 0x003F74B0,g_driftAwards,data,int[4],likely,p226_score,100/250/500/1000 by level
 0x0019A7C0,CScoreShadowCaster::DrawShadow,function,custom(this=eax) ret 0xc,medium,p226_score,NONMATCHING
+0x0009AC40,PickRandomTrackB,func,none returns CgsID edx:eax,likely,p220_fe,random track from g_trackList open in profile; MATCH
+0x000EED30,?Slot0@C_vt_003AB510@@UAEXH@Z,func,thiscall ret 4,likely,p220_fe,camera-target colour fade by g_feScreenPhase; MATCH
+0x000C9B00,FeHelpLayoutLine,func,cdecl 5 stack args caller-pop returns rect count,guess,p220_fe,lays out one help text line (not decompiled)
+0x00407300,s_helpScale,data,CVec2 (0,1/28),likely,p220_fe,DrawHelpBox scale

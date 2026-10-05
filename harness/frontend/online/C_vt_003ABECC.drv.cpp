@@ -2,6 +2,19 @@
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
+#include "frontend/randomunlock.h"
+#include "assets/idlist.h"
+#include "assets/events.h"
+#include "cg1/cgsid.h"
+#include "../../../src/cg1/valuedb/valuedb_001.cpp"
+#include "../../../src/assets/assets_007.cpp"
+CIdList g_trackList;                    // 0x004D3000
+CRandom g_feRandom;                     // 0x004D1FD8
+bool    g_trackOpen[36];                // 0x0044D0CC
+const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
+void *volatile g_escapeECC[] = { &g_trackList, &g_feRandom, g_trackOpen };
+CgsID PickRandomTrackB();
+CgsID g_pickOutB;
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 1 };
 bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
 const int g_categoryTextIds[10] = { 0x3bf, 0x3be, 1, 2 };
@@ -34,4 +47,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_screenECC.BuildOptionList();
     CScreen *s = &g_screenECC;
     s->Slot0();
+    g_pickOutB = PickRandomTrackB();
 }

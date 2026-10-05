@@ -20,7 +20,36 @@ float g_fe_570848, g_fe_570868, g_fe_57087C;
 CVec4 g_fe_5578B0;
 CFont *g_font;
 void *volatile g_escape4C0[] = { &g_feTextureId, &g_fe_46889C, &g_fe_570848, &g_fe_570868, &g_fe_57087C, &g_fe_5578B0, &g_font };
-void DrawHelpBox(CFeSpriteDef *spr, void *ctx) { g_feSink[3] = (int)spr; }
+// 0xC9B00 line layout: five stack arguments, EBP frame with an 8-aligned local, returns the rect count.
+int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeSpriteDef *spr, CFeHelpCtx *ctx)
+{
+    ALIGN_NEED();
+    CONV_STACK(scale); CONV_STACK(pos); CONV_STACK(text); CONV_STACK(spr); CONV_STACK(ctx);
+    pos->x += scale->x + *(float *)text + spr->pos.x + ctx->width;
+    g_feSink[3] = (int)spr;
+    g_feClob();
+    return g_feSink[4];
+}
+C2DTexture *g_2dTexture;
+unsigned int g_2dBatchCount;
+C2DTexture *g_2dBoundTexture;
+CVec2 g_2dCorners[508], g_2dUVs[508];
+void Flush2D() { g_feClob(); }
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }
+void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: __stdcall
+// 0x1C7710: corners=EAX, colour=ECX, origin/count/uvs on the stack.
+static void *volatile g_esc2;
+void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
+    ALIGN_NEED();
+    g_esc2 = (void *)corners;
+    g_esc2 = (void *)colour;
+    g_feClob();
+    g_esc2 = (void *)origin;
+    g_esc2 = (void *)uvs;
+    g_esc2 = (void *)count;
+}
 
 // 0xCA090 SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
 static volatile int g_sk[16];
@@ -86,6 +115,9 @@ __declspec(noinline) void MoneyCaller(int v, bool last) { g_w4C0.Func_CA700(v, l
 static __declspec(noinline) void NoAlignCaller() { ALIGN_UNTRUSTED_CALL(g_w4C0.Func_C9F50()); }
 static void (*volatile g_noAlign)() = &NoAlignCaller;
 
+static CFeSpriteDef g_helpSpr;
+static __declspec(noinline) void CallDrawHelp() { DrawHelpBox(&g_helpSpr, &g_fe_46889C); }
+
 extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *text, bool a, bool b, float w)
 {
     ALIGN_PROVIDER();
@@ -93,6 +125,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *text, b
     g_w4C0.UpdateBounds();
     g_noAlign();
     g_w4C0.SetText(text, a, b, w);
+    CallDrawHelp();
     MoneyCaller((int)w, a);
 }
 

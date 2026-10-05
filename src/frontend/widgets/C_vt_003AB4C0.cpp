@@ -17,6 +17,7 @@
 #include "audio/sfxplayer.h"
 #include "audio/soundmgr.h"
 #include "debug/entitymgr.h"
+#include "cg1/twod.h"
 
 // FUNCTION: 0x000cad90
 // Slot 1: free the sprites and the root node.
@@ -78,6 +79,35 @@ static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+// The same helper as SetHelp inlines it: the parent is stored between the position and the size.
+static __forceinline CFeNode *FeAddChildInlineB(CFeNode *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->parent = parent;
     n->size.x = 1.0f;
     n->size.y = 1.0f;
     n->colour.x = 1.0f;
@@ -150,6 +180,14 @@ extern float g_fe_570868;               // 0x00570868
 extern float g_fe_57087C;               // 0x0057087C
 extern CVec4 g_fe_5578B0;               // 0x005578B0 (g_feColourHighlight+0x10)
 void DrawHelpBox(CFeSpriteDef *spr, void *ctx);     // 0x000C9990
+// hud/hudwidget.h declares a different `struct CFont`, so the bitmap font's texture (render/eatrax.h
+// CFont +0x04) is read through this view.
+struct CFontView
+{
+    int         m_00;
+    C2DTexture *texture;                // +0x04
+};
+static CVec2 s_helpScale(0.0f, 1.0f / 28.0f);   // 0x407300
 
 // FUNCTION: 0x000c9870 (NONMATCHING only the pos temporaries order: the game stores 14.0 (r.y) first and loads 0x570868 after it, we do r.x first; tried: CVec2 center-half, anchor-pivot*size, named off, manual off.y first)
 void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
@@ -192,6 +230,62 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
         CFeSpriteDef *spr = g_feTexDict.Alloc(m_layer, tex);
         m_sprites[0] = spr;
         ((CFeHelpBox *)spr)->Setup(Raw<CFeHelpText *>(0x10)->text, a, b, Raw<float>(0x50));
+    }
+}
+
+// FUNCTION: 0x000ca090 (NONMATCHING; body kept under #if 0 because with a real body the harness re-homes `help` to the stack (R7d) and SetHelpOne 0xC9F10 regresses; also the inlined AddChild: the game stores the colour through n (after `add eax,8`) rather than block-relative, and loads 0x570868 earlier; tried: parent store between pos and size, n->colour = CVec4 temp, CVec4 *c = &n->colour, colour through a CFeSpriteDef cast)
+// Lays out a help box: a root node placed above the help text, and the text box sprite on it.
+#if 0
+// NOTE: the game returns true (mov al,1) and `b` is a bool (raw dword push to Setup): declare `bool SetHelp(.., bool b)` and SetHelpOne(.., bool b) when this is enabled; 5 harness stand-ins must change with it.
+bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+{
+    m_active = true;
+    m_0B = false;
+    int tex = g_feTextureId;
+    Raw<float>(0x50) = width;
+    m_sprites[0] = g_feTexDict.Alloc(m_layer, tex);
+    m_root = (CFeSpriteDef *)FeAddChildInlineB((CFeNode *)tex);
+    FeResetRect(m_root);
+    float w = g_fe_57087C;
+    m_root->pos = CVec2(g_fe_570868 - w * 0.5f, g_fe_570848 - 14.0f);
+    m_root->size = CVec2(w, 28.0f);
+    g_feHeapLayers[m_layer].m_0C = (int)m_root;
+    Raw<CFeListPos *>(0xc) = list;
+    Raw<const CFeHelpText *>(0x10) = help;
+    Raw<signed char>(0x6d) = -1;
+    Raw<bool>(0x6e) = false;
+    ((CFeHelpBox *)m_sprites[0])->Setup(help->text, true, b, Raw<float>(0x50));
+    return true;
+}
+#endif
+
+// FUNCTION: 0x000c9990
+// Draw callback of the help box sprite: scrolls the text (ctx: text, offset, width) across the box
+// in lines laid out by 0xC9B00, binds the font's texture and draws the glyph rectangles of each.
+void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
+{
+    CFeHelpCtx *ctx = (CFeHelpCtx *)ctxp;
+    float boxW = g_fe_57087C;
+    CVec2 scale = spr->size * s_helpScale;
+    CVec2 box = spr->pos + spr->size;
+    const unsigned short *text = ctx->text;
+    float off = ctx->offset * 100.0f - boxW;
+    if (off > boxW) {
+        float period = ctx->width;
+        off -= (float)(int)(off / period) * period;
+    }
+    CVec2 pos(spr->pos.x - scale.x * off, spr->pos.y);
+    for (;;) {
+        int n = FeHelpLayoutLine(&scale, &pos, &text, spr, ctx);
+        if (pos.x > spr->pos.x) {
+            if (n > 0) {
+                Set2DTexture(((CFontView *)g_font)->texture);
+                CVec2 origin(0.0f, 0.0f);
+                Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &origin, n, g_2dUVs);
+            }
+            if (pos.x > box.x)
+                break;
+        }
     }
 }
 

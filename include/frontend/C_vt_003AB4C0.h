@@ -35,4 +35,18 @@ public:
     char          m_28[0x78 - 0x28];
 };
 
+
+// p220_fe: the help box sprite's draw callback (0x000C9990) and what it uses.
+// The draw context of the help box sprite (+0x20 of the sprite: text, offset, width).
+struct CFeHelpCtx
+{
+    const unsigned short *text;
+    float                 offset;
+    float                 width;
+};
+// 0x000C9B00 (not decompiled): lays out one line of the help text from `text` at `pos`, advancing
+// both, and fills g_2dCorners/g_2dUVs; returns the rectangle count. Five stack arguments, caller-pop.
+int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeSpriteDef *spr, CFeHelpCtx *ctx);
+void DrawHelpBox(CFeSpriteDef *spr, void *ctx);     // 0x000C9990
+
 #endif

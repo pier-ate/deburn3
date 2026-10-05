@@ -2,6 +2,9 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"
+#include "frontend/randomunlock.h"
+#include "assets/idlist.h"
+#include "assets/events.h"
 
 // FUNCTION: 0x00099510 ?BuildOptionList@COnlineScreen3ABECC@@
 // Builds the list of selectable categories: two fixed entries, then every vehicle category (2-8)
@@ -57,4 +60,65 @@ void COnlineScreen3ABECC::Slot0()
             break;
         }
     }
+}
+
+extern bool g_trackOpen[];              // 0x0044D0CC per track variant
+
+// FUNCTION: 0x0009ac40
+// Picks a random track id among the listed tracks that are in the list and open in the profile
+// (the same selection as PickRandomTrackA 0x79BF0, without the enabled/name filters).
+// Callers 0x6D801, 0x8CB6F, 0x8D1CE, 0x99714, 0x9985B, 0x99947 ... Returns the id in EDX:EAX.
+CgsID PickRandomTrackB()
+{
+    CgsID id;
+    int count = 0;
+    int i;
+    for (i = 0; i < g_trackList.count; i++) {
+        id = g_trackList.ids[i];
+        int f = -1;
+        for (int j = 0; j < g_trackList.count; j++) {
+            if (g_trackList.ids[j] == id) {
+                f = j;
+                break;
+            }
+        }
+        if (f < 0)
+            continue;
+        int t = -1;
+        for (int j = 0; j < kNumTrackVariants; j++) {
+            if (g_trackVariants[j] == id) {
+                t = j;
+                break;
+            }
+        }
+        if (t == -1 || g_trackOpen[t])
+            count++;
+    }
+    int pick = g_feRandom.Int() % count;
+    int n = 0;
+    for (i = 0; i < g_trackList.count; i++) {
+        id = g_trackList.ids[i];
+        int f = -1;
+        for (int j = 0; j < g_trackList.count; j++) {
+            if (g_trackList.ids[j] == id) {
+                f = j;
+                break;
+            }
+        }
+        if (f < 0)
+            continue;
+        int t = -1;
+        for (int j = 0; j < kNumTrackVariants; j++) {
+            if (g_trackVariants[j] == id) {
+                t = j;
+                break;
+            }
+        }
+        if (t == -1 || g_trackOpen[t]) {
+            if (pick == n)
+                break;
+            n++;
+        }
+    }
+    return id;
 }
