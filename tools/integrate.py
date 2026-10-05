@@ -96,8 +96,16 @@ for l in subprocess.run(["git", "diff", "--numstat", "HEAD", "--", "src", "harne
 # Changed headers that lost or changed lines (not pure additions) can break other TUs: p31_rend overwrote an
 # existing header and p33_fe changed a signature that three stand-ins defined, and neither showed in the
 # batch's own TUs. Re-run every other TU that includes such a header (directly, or via its harness files).
+# Only this batch's own changes count (tools/stagebatch.py's ownership: its TUs, their harness files, the paths its
+# report names). With 8+ agents in flight, every other agent's uncommitted header edit used to be re-checked too, which
+# made each integration take 10+ minutes and re-test TUs this batch never touched.
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import stagebatch as _sb
+_owned = _sb.own_paths(name, _sb.changed_paths()) if os.path.exists(bj) else None
 num = subprocess.run(["git", "diff", "--numstat", "HEAD", "--", "include", "harness", "src"], cwd=ROOT,
                      capture_output=True, text=True).stdout
+if _owned is not None:
+    num = "\n".join(l for l in num.splitlines() if l.split("\t")[2] in _owned)
 # headers that lost or changed lines, plus any changed src/*.cpp: some harness files compile another TU's real
 # source in as a callee (physics_003.render.cpp includes src/render/shadow.cpp), and new callees there break them
 risky = [l.split("\t")[2] for l in num.splitlines()
@@ -121,8 +129,10 @@ if risky:
     # prototype or stand-in with the old signature (p67_rend made InitPoolView2D return int; render2d_006 kept a
     # void prototype and stand-in and stopped linking), so every file that mentions the name is re-checked too
     sig = set()
-    d = subprocess.run(["git", "diff", "-U0", "HEAD", "--", "src", "include"], cwd=ROOT, capture_output=True,
-                       text=True).stdout
+    d = subprocess.run(["git", "diff", "-U0", "HEAD", "--"] + (sorted(p for p in _owned if p.startswith(("src/", "include/")))
+                       if _owned is not None else ["src", "include"]), cwd=ROOT, capture_output=True, text=True).stdout
+    if _owned is not None and not any(p.startswith(("src/", "include/")) for p in _owned):
+        d = ""
     kw = {"if", "while", "for", "switch", "return", "sizeof", "else", "case", "new", "delete", "void", "int",
           "bool", "char", "float", "unsigned", "const", "static", "inline", "extern"}
     touched = {m.group(1) for m in re.finditer(r"^\+(?!\+)\s*(?:[\w:<>]+[\s*&]+)+(\w+)\s*\(", d, re.M)} - kw

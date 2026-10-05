@@ -16,6 +16,9 @@ for f in os.listdir('build'):
     # (cut in the last 12 hours: a few old batches never got a report file)
     if b and b!=name and not os.path.exists(f'docs/research/batches/{b}.md')             and time.time()-os.path.getmtime('build/'+f) < 12*3600:
         busy|={r['tu'] for r in json.load(open('build/'+f))}
+# any TU with uncommitted edits is busy too: a finished batch's report is filed (so the rule above releases its TUs)
+# before its files are committed, and p209_fe was cut onto esc26's uncommitted C_vt_003AB4D0.cpp in that window
+busy|={l[3:].strip().replace('\\','/') for l in subprocess.run(['git','status','--porcelain','--','src'],capture_output=True,text=True).stdout.splitlines()}
 # skip addresses tools/falsestarts.py suspects (inside another function; agents waste tries on them)
 r_fs=subprocess.run([sys.executable,'tools/falsestarts.py'],capture_output=True,text=True).stdout
 suspect={'0x%08X'%int(l.split()[0],16) for l in r_fs.splitlines() if l.startswith('0x')}
