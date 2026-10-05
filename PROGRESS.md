@@ -27,23 +27,22 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness (full run, 2026-10-05 afternoon) | 2,107 / 4,358 | 48.4% |
-| Bytes matching in the harness | 274,986 / 1,755,448 | 15.7% |
-| Functions attempted | 2,885 / 4,358 | 66.2% |
-| Attempted functions that match | 2,107 / 2,885 | 73.0% |
+| Functions matching in the harness (full run, 2026-10-05 evening) | 2,120 / 4,358 | 48.6% |
+| Bytes matching in the harness | 278,755 / 1,755,448 | 15.9% |
+| Functions attempted | 2,912 / 4,358 | 66.8% |
+| Attempted functions that match | 2,120 / 2,912 | 72.8% |
 | Annotated as matching but failing the harness (DRIFT) | 0 (the last 3 cleared 2026-10-05) | |
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
 | Unattempted functions | 2,175: 633 small (<0x100), 1,154 mid (0x100–0x3FF), 388 large (≥0x400) | |
-| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-05 afternoon) | 1,678 / 2,885 annotated | 58.2% |
+| Whole-program LTCG link (`tools/ltcgfull.py`, 2026-10-05 evening) | 1,685 / 2,912 annotated | 57.9% |
 | Symbols in `config/symbols.csv` | about 2,488 rows | |
 
 **Proof status:** the relink from extracted code is proven byte-identical, both from blobs and with every relocation recomputed by the linker (target SHA-1 `2b25b18c…`). Harness matches of decompiled source are evidence only: nothing in `src/` is proven until the final full-link SHA-1.
 
 ## Active work
 
-- **esc20 (Opus): complete the vtables in source.** It gives the base slots (CGameMode V22–V65 and others) their real signatures and turns the 45 folded tiny bodies into real virtual overrides.
-- **Batches p153_sm and p154_aud** (Sonnet), kept out of esc20's TUs.
+- **Batches p157–p159** (Sonnet).
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -169,6 +168,12 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **esc20 (Opus, 129 calls): CGameMode's 32 placeholder slots have real signatures.** 41 tiny and 21 larger slot bodies are now real virtual overrides, plus 3 new matches (0x15610, 0x156F0, 0x15730); gameobj is 43/48.
+  - Rule: a bool returning an `||`/`&&` expression compiles to `mov eax,1`/`xor eax,eax`, so slot 65 is bool.
+  - No vtable is complete yet; the best are 64/65 and 64/67, and the gaps (ICF-folded bodies, about 10 undecompiled bodies) are in the report.
+- **Batches p153–p156:** p153_sm 1/6, p154_aud 4/6, p155_aud 2/6, p156_cg1 3/6 (C_vt_003AC6F8 77/87).
+  - p156 renamed CLobbyClient::Vfn15 to ListGamesRange, and the old name broke 45 net/online functions through harness/net/lobby_vstubs.h. esc20's full run caught it, I told p156, and it fixed the stand-ins; the includer re-check is clean.
+- **Full run, 2026-10-05 evening: 2,120 / 4,358 (48.6%), ltcgfull 1,685 / 2,912.** 0 DRIFTs, 0 ERRORs.
 - **Consolidation pass 4 (Opus, ~95 calls): the final-link blockers in the backlog are cleared.**
   - The three stub-struct headers are deleted (vtstubs_p138.h, c_vt_003aae18.h, c_vt_003b11ec.h). Their 45 functions now sit on their owner classes, found with the new tools/vtref.py: CGameMode, CModeCOnline, CModeCStates, CModeSlots, the C_vt_003A9xxx modes, CPlayerFlow::Init, CNetRaceTask::GetLapCount, C_vt_003AAE18 (a CState) and C_vt_003B11EC.
   - CVehicleSoundSlot is now one class (vehicleaudiomgr.h).
