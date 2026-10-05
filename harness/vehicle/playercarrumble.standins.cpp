@@ -13,6 +13,8 @@
 #include "vehicle/entitytable.h"
 #include "traffic/c_vt_003b1188.h"
 #include "traffic/carview.h"
+#include "vehicle/playercar.h"
+#include "cg1/math_001.h"
 
 static int g_s;
 static int Sink(int x) { return g_s += x; }
@@ -332,15 +334,7 @@ void Func_18DA00(void *racer)
     g_clob(2);
     g_s += (int)racer;
 }
-// 0x11FFA0: this=ESI, aligned frame.
-void CVehicle::Func_11FFA0()
-{
-    ALIGN_NEED();
-    g_clob(1);
-    g_s += (int)this;
-    g_clob(2);
-    g_s += (int)this;
-}
+// 0x11FFA0 is real now (src/vehicle/playercarrumble.cpp, p236_veh).
 // 0x122830: this=ESI, two stack arguments, ret 8, aligned frame.
 void CVehicle::Func_122830(const void *a, const void *b)
 {
@@ -360,4 +354,28 @@ bool CGearbox::Init(CCarView *owner)
     g_clob(0);
     g_s += (int)owner;
     return true;
+}
+
+// 0x1066A0 CPlayerCar::VelocityAt: this=ECX, slot=EAX, p on the stack, ret 4 (as the surfaces stand-in).
+static CVec4 g_velAtSrc;
+CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
+{
+    CONV_STACK(p);
+    CVec4 out;
+    out.v = _mm_add_ps(_mm_mul_ps(p->v, g_velAtSrc.v), *(const __m128 *)((const char *)this + 0xB0));
+    return out;
+}
+
+// 0x1B0C00 ClipTriangleToBox: tri=EAX, out=EDI, box=ESI (callee-saved, used after opaque calls), aligned frame.
+int ClipTriangleToBox(const CVec4 *tri, CVec4 *out, const CAabb *box)
+{
+    ALIGN_NEED();
+    out[0].v = tri[0].v;
+    g_clob(1);
+    out[1].v = tri[1].v;
+    g_s += (int)box;
+    g_clob(2);
+    out[2].v = tri[2].v;
+    g_s += (int)box + (int)out;
+    return g_s & 7;
 }

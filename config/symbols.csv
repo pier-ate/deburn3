@@ -4323,3 +4323,6 @@ address,name,kind,convention,confidence,source,notes
 0x001B26F0,CastSegmentMesh,func,cdecl,guess,p238_cg1,NONMATCHING; segment vs quantised mesh -> callback
 0x001B9230,LobbyMsgCallback,func,cdecl,guess,p238_cg1,MATCH; lobby chat/presence callback
 0x001C4510,DrawFeIconAnchored,func,custom(box=EAX;xf=ECX;pos,size stack),guess,p238_cg1,NONMATCHING; image box drawn through its transform
+0x00117240,PackQuat,function,cdecl,medium,p236_veh,inverse of UnpackQuat 0x117520; packs |w|*1023 + signs + two grid angles into 32 bits
+0x0011AC30,AddContactTriangle,function,custom(eax=car; stack tri/surface/acc; ret 0xC),medium,p236_veh,adds a world-mesh triangle to the car's contact sums
+0x001069C0,BindMgrObj,function,custom(eax=part ecx=car esi=obj; stack kind; ret 4),low,p236_veh,binds a CarMgr object to a car (called by CarMgrFind 0x111340)

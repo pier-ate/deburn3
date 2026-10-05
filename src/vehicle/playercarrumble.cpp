@@ -6,6 +6,8 @@
 #include "core/hconst/h4.h"
 #include "net/netsession_min.h"
 #include "vehicle/vehiclesim.h"
+#include "cg1/math_001.h"
+#include "vehicle/collisionhull.h"
 #include "vehicle/vtcar.h"
 #include "core/maths.h"
 #include "gamemodes/modes007.h"
@@ -39,6 +41,69 @@ struct SPlayerTail
     char pad4D9A[0x4DA0 - 0x4D9A];
     int  m_4DA0;                // +0x4DA0
 };
+
+// Componentwise |a| (the AbsVec helper of 0xFF090, expanded here).
+// HAND-ASM: Criterion's inline asm; see AbsVec in net/C_vt_003AC6E8.cpp for the evidence.
+static __forceinline CVec4 AbsOfQ(const CVec4 &a)
+{
+#if defined(_M_IX86)
+    int mask = 0x7fffffff;
+    CVec4 r;
+    __asm {
+        mov     esi, a
+        movss   xmm0, mask
+        shufps  xmm0, xmm0, 0
+        andps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    CVec4 r;
+    r.v = _mm_andnot_ps(_mm_set1_ps(-0.0f), a.v);
+    return r;
+#endif
+}
+
+// FUNCTION: 0x00117240 PackQuat (NONMATCHING prologue, abs/sign/length block and the clamp/atan chain match; differs: the -1.0 clamp bound is loaded before the 1/len multiply in the game (xmm3, ours later in xmm2, so the clamp temps swap xmm3/xmm4/xmm2) and the final x87 chain is `fld az; fmul 2/pi; fimul 2k` where ours is `fild 2k; fld az; fmul 2/pi; fmulp`; tried: len>=/len< branch order (len< matches the layout), float cast vs int operand for 2k, named ring int, named t)
+// Packs a unit quaternion into 32 bits (UnpackQuat is the inverse): bits 0..9 |w| * 1023, bits 10..13 the signs of
+// x, y, z, w, and above bit 14 two angles of the direction (x, y, z)/|xyz| on a square-root grid
+// (k = the polar angle in 0..511, then a position within the 2k+1 steps of that ring).
+unsigned PackQuat(const CQuat *q)
+{
+    CVec4 v = AbsOfQ(*q);
+    unsigned mag = (unsigned)(v.w * 1023.0f);
+    if (mag > 0x3FF)
+        mag = 0x3FF;
+    if (q->x < 0.0f)
+        mag |= 0x400;
+    if (q->y < 0.0f)
+        mag |= 0x800;
+    if (q->z < 0.0f)
+        mag |= 0x1000;
+    if (q->w < 0.0f)
+        mag |= 0x2000;
+    CVec4 u;
+    u.x = v.x;
+    u.y = v.y;
+    u.z = v.z;
+    float len = u.Length();
+    float polar, azimuth;
+    if (len < 0.001f) {
+        polar = 1.5707964f;
+        azimuth = 0.0f;
+    } else {
+        u = u * (1.0f / len);
+        u.x = ClampF(u.x, -1.0f, 1.0f);
+        u.y = ClampF(u.y, -1.0f, 1.0f);
+        u.z = ClampF(u.z, -1.0f, 1.0f);
+        polar = 1.5707964f - ATan2(u.y, Sqrt(1.0f - u.y * u.y));
+        azimuth = ATan2(u.x, Sqrt(1.0f - u.x * u.x));
+    }
+    int k = (int)(polar * 0.63661975f * 511.0f);
+    float t = azimuth * 0.63661975f;
+    int j = (int)(t * (k * 2));
+    return (unsigned)(j + k * k) << 14 | mag;
+}
 
 // FUNCTION: 0x00117520 UnpackQuat (NONMATCHING ~12 SSE ops: x*sin/y*cos multiply order and temp regs for x*x/y*y (orig xmm7 temps, y copy after comiss), ww squared as mulss xmm3,xmm3; tried: named q.xyzw fields, ka split, k2 hoist, ww forms, x/y source order)
 // Unit quaternion from a 32-bit packed rotation (the packed word arrives in EDI, the return slot in
@@ -270,6 +335,89 @@ bool PointsClose(const CVec4 *a, const CVec4 *b)
     if (Abs(d.y) < 0.5f && d.x * d.x + d.z * d.z < 0.2f)
         return true;
     return false;
+}
+
+// A contact triangle: three corners and its plane (the normal's y is at +0x34).
+struct CContactTri
+{
+    CVec4 v[3];                         // +0x00
+    CVec4 n;                            // +0x30
+};
+// What the contact collector fills: the matrix mapping the triangle into the car's frame, running sums of the
+// contact centroids (flat ground at +0x40/+0x60, walls at +0x50) with the min/max of the wall normals, a clip box at
+// +0xB0, and the counts and the lowest non-zero surface id.
+struct CContactAccum
+{
+    CMatrix        m;                   // +0x00
+    CVec4          sumFlat;             // +0x40
+    CVec4          sumWall;             // +0x50
+    CVec4          nWall;               // +0x60
+    CVec4          nLo;                 // +0x70
+    CVec4          nHi;                 // +0x80
+    char           pad90[0xB0 - 0x90];
+    CAabb          box;                 // +0xB0 (0x20 bytes)
+    int            countFlat;           // +0xD0
+    int            countWall;           // +0xD4
+    char           padD8[4];
+    unsigned short surface;             // +0xDC
+};
+
+// FUNCTION: 0x0011ac30 (NONMATCHING prologue and the replay check match; the game addresses locals from an EBP frame (push ebx; mov ebx,esp; push ecx; and esp,-16; push ebp; mov ebp,esp; sub esp,0x158) where ours uses ESP, the transform loop in the game walks esi/edi pointers (destination pointer spilled to [ebp-4]) with rows in xmm4-7 and ours schedules the three loads differently; the clip/sum/min-max tail was not compared; tried: x/y/z float locals, pointer walk with hoisted row registers)
+// Adds one world-mesh triangle to the car's contact sums: skipped in the replay when the surface or any wheel is
+// surface 0x26, when its corners are all close together, or when the clip against the box leaves less than a triangle.
+void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigned short surface, CContactAccum *acc)
+{
+    if (g_race.IsShowingReplay()) {
+        if ((char)surface == 0x26)
+            return;
+        for (int i = 0; i < car->m_numWheels; i++) {
+            if (((char *)car)[0x8D0 + i * 0xC0] == 0x26)
+                return;
+        }
+    }
+    CVec4 p[3];
+    __m128 r0 = acc->m.row[0].v, r1 = acc->m.row[1].v, r2 = acc->m.row[2].v, r3 = acc->m.row[3].v;
+    const CVec4 *src = tri->v;
+    CVec4 *dst = p;
+    for (int i = 0; i < 3; i++, src++, dst++) {
+        dst->v = _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_load1_ps(&src->x), r0), r3),
+                                       _mm_mul_ps(_mm_load1_ps(&src->y), r1)),
+                            _mm_mul_ps(_mm_load1_ps(&src->z), r2));
+    }
+    if (Abs(tri->n.y) < 0.2f) {
+        CVec4 d = Vec4Sub(p[0], p[1]);
+        if (Abs(d.y) < 0.5f && d.x * d.x + d.z * d.z < 0.2f)
+            return;
+        if (PointsClose(&p[2], &p[0]))
+            return;
+        if (PointsClose(&p[2], &p[1]))
+            return;
+    }
+    CVec4 clipped[16];
+    int n = ClipTriangleToBox(p, clipped, &acc->box);
+    if (n < 3)
+        return;
+    bool flat = tri->n.y > 0.7f;
+    __m128 sum = clipped[0].v;
+    for (int i = 1; i < n; i++)
+        sum = _mm_add_ps(sum, clipped[i].v);
+    CVec4 total;
+    total.v = sum;
+    CVec4 c = total * (1.0f / (float)n);
+    if (flat) {
+        if (c.y > 0.35f)
+            return;
+        acc->nWall.v = _mm_add_ps(acc->nWall.v, tri->n.v);
+        acc->sumWall.v = _mm_add_ps(acc->sumWall.v, c.v);
+        acc->countWall++;
+    } else {
+        acc->nLo = Vec4Min(acc->nLo, tri->n);
+        acc->nHi = Vec4Max(acc->nHi, tri->n);
+        acc->sumFlat.v = _mm_add_ps(acc->sumFlat.v, c.v);
+        acc->countFlat++;
+    }
+    if ((acc->surface & 0xFF) == 0 || (surface & 0xFF) < (acc->surface & 0xFF))
+        acc->surface = surface;
 }
 
 // Header/stand-in: 0x13C60 CVec4::Dot is called out of line here.
@@ -659,6 +807,135 @@ void CVehicle::Func_11FE90()
     CarAt<char>(this, 0x1350) = 0;
     CarAt<char>(this, 0x1351) = 0;
 }
+
+// One wheel record (0xC0 bytes at CVehicle+0x870) as 0x11FFA0 reads it: the surface state, the surface type and
+// the in-contact flag; the contact point sits 0x40 bytes before the record.
+struct SWheelView
+{
+    float         m_00;                 // +0x00
+    char          pad04[8];
+    float         m_0C;                 // +0x0C
+    char          pad10[0x28 - 0x10];
+    int           m_28;                 // +0x28 surface state (0 none, 1 spinning, 2 slipping, 3 skidding, 4 rolling, 6 special)
+    char          pad2C[0x60 - 0x2C];
+    char          m_60;                 // +0x60 surface type (Func_1202A0)
+    char          pad61[2];
+    char          m_63;                 // +0x63 in contact
+    char          pad64[0xC0 - 0x64];
+};
+
+// CarAt without the call: inline_depth(0) would out-line the template.
+#define FAT(T, base, off) (*(T *)((char *)(base) + (off)))
+// FUNCTION: 0x0011ffa0 ?Func_11FFA0@CVehicle@@ (NONMATCHING block layout, branch conditions, Length/Abs sequences, Normalise/Dot out-of-line calls and VelocityAt result read through EAX all match; differs: the saved speed lives in xmm3 here (xmm0 in the game, reloaded from [esp+0x1c] at the 29.0 test, no reload at the loop bottom) so the slow test/constants shift registers, and the drag type argument is movzx here vs the game xor ecx/mov cl/and ecx,0xff; tried: speed local vs m_speed in the slow test, & 0xFF / unsigned char type, branch order, goto-shared A block, reading mode afresh)
+// Classifies each wheel's surface state from its slip (|wheel speed ratio| against the ground speed), the player's
+// gear/handbrake state and the speed, then adds the drag of the surface type.
+// HAND-ASM: core/maths.h Abs and CVec4::Length expanded (inline_depth(0) keeps the out-of-line Normalise (0x11640)
+// and Dot (0x13C60) but also stops the header inlines).
+#pragma inline_depth(0)
+void CVehicle::Func_11FFA0()
+{
+    float speed = m_speed;
+    int i = 0;
+    if (FAT(int, m_racer, 0x179C) != 0) {
+        int slow = 0;
+        if (speed < FAT(float, this, 0x13AC) * 0.44694445f || FAT(int, this, 0x14C8) == -1)
+            slow = 1;
+        for (i = 0; i < m_numWheels; i++) {
+            SWheelView *w = (SWheelView *)&m_wheels[i];
+            w->m_28 = 0;
+            if (!w->m_63)
+                continue;
+            CVec4 vel;
+            vel.v = ((CPlayerCar *)this)->VelocityAt((const CVec4 *)((char *)w - 0x40)).v;
+            float len;
+            {
+                __m128 sq = _mm_mul_ps(vel.v, vel.v);
+                __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+                __m128 l = _mm_add_ss(sq, yzwx);
+                __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+                CVec4 t;
+                t.v = _mm_add_ss(l, zwxy);
+                t.v = _mm_sqrt_ss(t.v);
+                _mm_store_ss(&len, t.v);
+            }
+            if (slow) {
+                float slip = w->m_00 * w->m_0C;
+#if defined(_M_IX86)
+                __asm {
+                    fld     slip
+                    fabs
+                    fstp    slip
+                }
+#else
+                slip = fabsf(slip);
+#endif
+                if (slip - len > 2.0f)
+                    w->m_28 = 2;
+            } else if (FAT(char, m_racer, 0x19AB)) {
+                w->m_28 = 6;
+            } else {
+                if (FAT(int, this, 0x1524) == 2)
+                    goto surfaceA;
+                if (FAT(int, this, 0x1524) == 1) {
+                surfaceA:
+                    w->m_28 = 4;
+                    if (FAT(float, this, 0x1420) > 0.8f) {
+                        w->m_28 = 3;
+                    } else if (i < 2) {
+                        if ((FAT(int, this, 0x1524) == 1 && FAT(float, this, 0x1424) < 0.0f) ||
+                            (FAT(int, this, 0x1524) == 2 && FAT(float, this, 0x1424) > 0.0f))
+                            w->m_28 = 3;
+                    } else if (FAT(float, this, 0x141C) > 0.8f) {
+                        w->m_28 = 3;
+                    }
+                } else {
+                    if (m_speed * 2.2369363f < FAT(float, this, 0x13D4) - 2.0f) {
+                        float slip = w->m_00 * w->m_0C;
+#if defined(_M_IX86)
+                        __asm {
+                            fld     slip
+                            fabs
+                            fstp    slip
+                        }
+#else
+                        slip = fabsf(slip);
+#endif
+                        if (slip - len > 2.0f) {
+                            w->m_28 = 3;
+                            goto drag;
+                        }
+                    }
+                    if (speed > 29.0f && i < 2) {
+                        vel.Normalise();
+                        if (FAT(CVec4, this, 0x1500).Dot(vel) < 0.99f)
+                            w->m_28 = 4;
+                    }
+                }
+            }
+        drag:
+            Func_1202A0(w->m_60 & 0xFF);
+        }
+    } else {
+        FAT(char, this, 0x1529) = 0;
+        for (i = 0; i < m_numWheels; i++) {
+            float slip = m_wheels[i].m_0C * m_wheels[i].m_00;
+#if defined(_M_IX86)
+            __asm {
+                fld     slip
+                fabs
+                fstp    slip
+            }
+#else
+            slip = fabsf(slip);
+#endif
+            if (slip > 2.0f) {
+                ((SWheelView *)&m_wheels[i])->m_28 = 1;
+                FAT(char, this, 0x1529) = 1;
+            }
+        }
+    }
+}
+#pragma inline_depth()
 
 // FUNCTION: 0x001202a0
 void CVehicle::Func_1202A0(int type)

@@ -179,3 +179,29 @@ extern "C" __declspec(dllexport) void HarnessEntry12(CPlayerCar *car, int a, int
 {
     car->Func_11C490(a, b);
 }
+
+// ---- p236_veh: 0x117240 PackQuat (caller 0x11865E in 0x118410: lea edx,[esp+0x20]; push edx) ----
+CQuat g_packIn;
+unsigned g_packOut;
+extern "C" __declspec(dllexport) void HarnessEntry40()
+{
+    CQuat q = g_packIn;
+    g_packOut = PackQuat(&q);
+}
+
+// 0x11C249 / 0x11C709 (in 0x11BE50 / 0x11C490): mov esi,ebx; call 0x11FFA0.
+extern "C" __declspec(dllexport) void HarnessEntry41(CVehicle *car)
+{
+    car->Func_11FFA0();
+}
+
+// ---- p236_veh: 0x11AC30 (caller 0x11AEF0, aligned frame: car=EAX, tri/surface/acc pushed, ret 0xC) ----
+struct CContactTri;
+struct CContactAccum;
+void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigned short surface, CContactAccum *acc);
+extern "C" __declspec(dllexport) void HarnessEntry43(CVehicle *car, const CContactTri *tri, unsigned short surface, CContactAccum *acc)
+{
+    CVec4 pad;
+    g_pcSink = (int)&pad;
+    AddContactTriangle(car, tri, surface, acc);
+}

@@ -8,6 +8,8 @@
 // 0x117520 (vehicle/playercarrumble): unit quaternion from a 32-bit packed rotation (return slot
 // in EAX, packed in EDI).
 CQuat UnpackQuat(unsigned packed);
+// 0x117240 (vehicle/playercarrumble; cdecl, quaternion pointer on the stack, aligned frame): the inverse of UnpackQuat.
+unsigned PackQuat(const CQuat *q);
 
 struct CPlacement
 {

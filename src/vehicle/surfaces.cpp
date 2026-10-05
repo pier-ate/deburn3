@@ -443,6 +443,111 @@ void UnlinkSlot(CEntityTable *table, int index)
 }
 #endif
 
+// The objects the entity table owns (64 of 0x4E0 bytes from +0xD3380): the car they are bound to (+0x2B0), a score (+0x2B4),
+// the part (+0x2B8) and kind (+0x2BA) of that car they follow.
+struct CMgrObj
+{
+    virtual void v0();
+    virtual void v1();
+    virtual void Release(int racerIndex, int zero);     // slot 2 (+8)
+    char          pad04[0x1D0 - 0x04];
+    char          m_1D0;                // +0x1D0 (its address goes into the slot's +8)
+    char          pad1D1[0x204 - 0x1D1];
+    const CMatrix *m_204;               // +0x204 the model the slot copies
+    char          pad208[0x210 - 0x208];
+    char          m_210;                // +0x210 nonzero = tells the object to release
+    char          pad211[0x218 - 0x211];
+    signed char   m_218;                // +0x218
+    char          pad219[0x2B0 - 0x219];
+    CCarObject   *m_target;             // +0x2B0
+    float         m_score;              // +0x2B4
+    short         m_part;               // +0x2B8
+    char          m_kind;               // +0x2BA
+    char          pad2BB[0x4E0 - 0x2BB];
+};
+// 0x001069C0 (part=EAX, car=ECX, obj=ESI, kind on the stack, ret 4): not decompiled; binds the object to a car.
+void __stdcall BindMgrObj(int part, CCarObject *car, char kind, CMgrObj *obj);
+struct CMgrView
+{
+    char             pad00[0x70];
+    SRetSlot         slots[0x990];      // +0x70
+    int              slotCount;         // +0x1CB70
+    char             pad1CB74[0xD3380 - 0x1CB74];
+    CMgrObj          objs[64];          // +0xD3380
+    char             padE6B80[0xE9C98 - 0xE6B80];
+    unsigned __int64 used;              // +0xE9C98 bit per object in use
+};
+typedef char CheckSize_CMgrObj[sizeof(CMgrObj) == 0x4E0 ? 1 : -1];
+typedef char CheckOff_CMgrView[offsetof(CMgrView, used) == 0xE9C98 && offsetof(CMgrView, objs) == 0xD3380 ? 1 : -1];
+
+// FUNCTION: 0x00111340 CarMgrFind (NONMATCHING only register allocation: the game keeps the mask halves in ESI/EDI (lo first), mgr in EBP and pushes all four callee-saved at entry; ours holds hi in EBP, mgr in EDX/stack and pushes EDI lazily (idx init from the mgr stack slot, unrolled loops, switch, slot update and call shapes all match); tried: 64-bit mask local copy (spills), lo/hi 32-bit split with a rebuilt 64-bit mask)
+// Binds a free object of the table to 'car' (the first clear bit of the in-use mask), or when all 64 are taken
+// takes over the one with the highest score; returns the object (0 if none), with its entity slot (kind 7) set up.
+CCarView *__stdcall CarMgrFind(CCarMgr *mgr, CCarView *car, int part, int kind)
+{
+    CMgrView *m = (CMgrView *)mgr;
+    CMgrObj *c = (CMgrObj *)car;
+    CMgrObj *obj;
+    if (m->used == ~0ULL) {
+        float best = -1.0f;
+        int idx;
+        for (int i = 0; i < 64; i++) {
+            if (best < m->objs[i].m_score) {
+                best = m->objs[i].m_score;
+                idx = i;
+            }
+        }
+        obj = &m->objs[idx];
+        switch (obj->m_kind) {
+        case 0:
+            ((char *)obj->m_target->partState)[obj->m_part + 0x4AC] = 4;
+            break;
+        case 1:
+            obj->m_target->partState->state[obj->m_part] = 4;
+            break;
+        }
+        BindMgrObj(part, (CCarObject *)car, (char)kind, obj);
+        if (c->m_210)
+            obj->Release(c->m_218, 0);
+        for (int i = 0; i < m->slotCount; i++) {
+            SRetSlot *s = &m->slots[i];
+            if (s->type == 7 && s->index == idx) {
+                s->model = (void *)obj->m_204;
+                s->vec = &obj->m_1D0;
+                s->dirty = 0;
+                InitCrashSlot((CEntitySlot *)s);
+                return (CCarView *)obj;
+            }
+        }
+    } else {
+        unsigned __int64 bit = 1;
+        int i;
+        for (i = 0; i < 64; i++) {
+            if ((m->used & bit) == 0)
+                break;
+            bit <<= 1;
+        }
+        if (i == 64)
+            return 0;
+        m->used |= bit;
+        obj = &m->objs[i];
+        BindMgrObj(part, (CCarObject *)car, (char)kind, obj);
+        if (c->m_210)
+            obj->Release(c->m_218, 0);
+        SRetSlot *s = &m->slots[m->slotCount];
+        s->type = 7;
+        s->obj = obj;
+        s->model = (void *)obj->m_204;
+        s->vec = &obj->m_1D0;
+        s->dirty = 0;
+        s->index = (unsigned char)i;
+        InitCrashSlot((CEntitySlot *)s);
+        LinkSlot((CEntityTable *)m, m->slotCount);
+        m->slotCount++;
+    }
+    return (CCarView *)obj;
+}
+
 // FUNCTION: 0x00111620 ?AddCrashedCar@CEntityTable@@QAEXPAUCCrashCar@@@Z
 void CEntityTable::AddCrashedCar(CCrashCar *car)
 {
