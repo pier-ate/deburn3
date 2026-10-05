@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p174_fe, p175_veh, p176_audio and p177_fe** (Sonnet).
+- **Batches p178_fe, p179_veh, p180_rend** (Sonnet) and **esc24** (Opus: ESI/EDI register homes in ai_016, 7 functions).
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -168,6 +168,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batches p174–p177:** p174_fe 2/4 (0x6D360, 0x7CB90; SOnlineBar in screens_C_vt_003ABF34.h renamed SOnlineBarF34), p175_veh 2/5 (0x110280, 0x108080), p176_audio 0/3 (0x14FC80/0x14FE60 written but `#if 0`: defining them changes the matching caller 0x14FC30's convention), p177_fe 4/5 (0x62DE0, 0xDD630, 0xDD740, 0x60DC0; loadscreen 27/31). Includer re-checks clean.
 - **Batches p170–p173 (rerun after the weekly limit cut them off; the partial edits were reverted and kept in a scratch patch):** p170_veh 0/5 (four near-misses; `depth[]` is 39 floats, not 43, which fixes the 0x10BCC0/0x10BE70 frame sizes), p171_layout 2/6 (esc23 layout retries: 0x7AB90, 0x14FC30), p172_fe 3/5 (0x61930, 0x61BF0, 0x9D490), p173_fe 1/5 plus 0x8D590 ShowMenu flipped. Includer re-checks clean.
 - **esc20 (Opus, 129 calls): CGameMode's 32 placeholder slots have real signatures.** 41 tiny and 21 larger slot bodies are now real virtual overrides, plus 3 new matches (0x15610, 0x156F0, 0x15730); gameobj is 43/48.
   - Rule: a bool returning an `||`/`&&` expression compiles to `mov eax,1`/`xor eax,eax`, so slot 65 is bool.
