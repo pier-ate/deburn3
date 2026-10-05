@@ -141,4 +141,13 @@ bool CAIPathReset(CAIPathState *p, int v);
 struct CKeyCtx;
 CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *seg, unsigned short *idx, CKeyCtx *ctx);
 
+
+// 0x173CB0 (ai_016, CB3AILane::FindClosestDriveableAILaneSegment): four stack args (cdecl). Finds the road
+// segment/node whose lane centre is nearest `pos`: *outSeg = segment (0 = none), *outNode, *outFlag = 0.
+void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNode, unsigned char *outFlag, const CVec4 *pos);
+
+// 0x178630 (ai_016): four stack args (ret 0x10); true when each of `count` nodes from `node` of `seg` reaches `target`
+// by walking link 0, else link 1, along clear lanes.
+bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short node, unsigned short count);
+
 #endif

@@ -41,6 +41,7 @@ struct CB3AIDriver
     float SpeedForSteering(float speed);    // 0x172E80 (this=EAX, speed on the stack, ret 4; result XMM0)
     float TargetSpeedA();               // 0x172BC0 (this=EBX, not decompiled; result XMM0)
     float TargetSpeedB();               // 0x172D20 (this=EBX, not decompiled; result XMM0)
+    void CheckForDrift();               // 0x171BE0 (this=ESI; sets m_a13/m_a14/m_a15 from the steering angle and the racer's heading)
 };
 
 #endif
