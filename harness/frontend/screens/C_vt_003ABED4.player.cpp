@@ -70,3 +70,29 @@ void CSoundtrackInfo::Load(int index)
 
 // 0x155BB0: this=EAX.
 void CMusicStream::Resume() { g_plSink = m_state; g_plFp(); }
+
+// 0x1539B0: this=EAX, song=ESI (callee-saved: used twice after an opaque call, load/store only).
+void CMusicPlayerImpl::Func_1539B0(int song)
+{
+    g_plSink = m_4bc;
+    g_plFp();
+    g_plSink = song;
+    g_plFp();
+    g_plA = song;
+}
+
+// 0x1D032C (xapilib, stdcall, outside LTCG).
+static const void *volatile g_plEsc;
+extern "C" int __stdcall XGetSoundtrackSongInfo(unsigned long a, unsigned b, unsigned long *c, unsigned long *d,
+                                                 unsigned short *e, unsigned f)
+{
+    g_plEsc = c;
+    g_plEsc = d;
+    g_plEsc = e;
+    g_plSink = a + b + f;
+    *c = 0;
+    *d = 0;
+    g_plFp();
+    return 1;
+}
+PIN_FUNC(XGetSoundtrackSongInfo);

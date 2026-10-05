@@ -10,6 +10,8 @@
 #include "frontend/screenmgr.h"
 #include "frontend/fedraw.h"
 #include "cg1/wstring.h"
+#include "cg1/fenode.h"
+#include "core/vec2.h"
 
 // 0x1C4A60 (sprite=ESI, caller-pop, an 8-aligned frame): render2d_005, not declared yet.
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);
@@ -323,4 +325,59 @@ void C_vt_003AB5A8::Func_D0120(int value)
 {
     m_3208 = value;
     Func_CED80B(m_19 ^ m_18, m_1A, m_1B);
+}
+
+// The font the widget's text is measured with (g_graphicsManager+0x18) and the right edge the
+// text must stay inside (.data float at 0x570E18). Placeholder names.
+extern CFont *g_fontSmall;              // 0x004D6188
+extern float g_feTextLimit;             // 0x00570E18
+
+// FUNCTION: 0x000cfcc0
+// Takes one character off the shown text (scrolling the window start back by up to ten when the
+// cursor sat at the end), then shortens the end of the window until the line fits the limit.
+// this=EBX.
+void C_vt_003AB5A8::Func_CFCC0()
+{
+    UTF16 buf[64];
+    int n = Raw<int>(0x0C);
+    if (n == 0)
+        return;
+    UTF16 *start = Raw<UTF16 *>(0x30D4);
+    n--;
+    UTF16 *cursor = Raw<UTF16 *>(0x30CC);
+    Raw<int>(0x0C) = n;
+    if (start + n + 1 == cursor) {
+        if (n > 10)
+            Raw<UTF16 *>(0x30CC) = start + n - 10;
+        else
+            Raw<UTF16 *>(0x30CC) = start;
+    }
+    if (*Raw<UTF16 *>(0x30CC) == 0)
+        return;
+    WStrNCpy(buf, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
+    float limit = g_feTextLimit - 5.0f;
+    float width = HudFontTextWidth(g_fontSmall, buf) * 29.0f;
+    while (width > limit) {
+        Raw<UTF16 *>(0x30D0)--;
+        if (Raw<UTF16 *>(0x30D0) == Raw<UTF16 *>(0x30CC))
+            break;
+        CopyText(buf, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
+        width = HudFontTextWidth(g_fontSmall, buf) * 29.0f;
+    }
+}
+
+// FUNCTION: 0x000cff40 ?Func_CFF40@C_vt_003AB5A8@@QAEXXZ
+// Redraws the text: copies the part of the string that is shown into a buffer and sets the
+// sprite offset (width of the shown text, -2); (-1, -1) while the widget is not active (this=ESI).
+void C_vt_003AB5A8::Func_CFF40()
+{
+    UTF16 buf[64];
+    CopyText(buf, Raw<UTF16 *>(0x30D8), Raw<int>(0x0C) - (int)(Raw<UTF16 *>(0x30CC) - Raw<UTF16 *>(0x30D4)) + 1);
+    float width = buf[0] != 0 ? HudFontTextWidth(g_fontSmall, buf) * 29.0f : 0.0f;
+    CVec2 pos(width, -2.0f);
+    Raw<CVec2>(0x6D8) = pos;
+    if (!Raw<bool>(0x1E)) {
+        CVec2 none(-1.0f, -1.0f);
+        Raw<CVec2>(0x6D8) = none;
+    }
 }

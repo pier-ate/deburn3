@@ -11,6 +11,7 @@ int SongFlagsToChoice(unsigned flags);
 void ApplySongOptions();
 void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song);
 void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen);
+void __stdcall ApplySoundtrackFlags(C_vt_003ABED4 *screen);
 volatile int g_drvSink;
 
 void C_vt_003ABED4::Slot0() { g_ssClob(); }
@@ -23,6 +24,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_drvSink = SongFlagsToChoice(g_drvSink);
     g_drvSink = g_screen.SetSongChoice(g_drvSink, 1);
     ApplySongOptions();
+    ApplySoundtrackFlags(&g_screen);
     RestartSongPreview(&g_screen, g_screen.m_93C);
     SelectSoundtrack(((CMusicPreset *)g_screen.m_9BC)->m_50, &g_screen);
 }

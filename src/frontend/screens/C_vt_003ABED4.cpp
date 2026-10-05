@@ -119,3 +119,27 @@ void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen)
         screen->m_9BC = (int)preset;
     }
 }
+
+// FUNCTION: 0x00084cf0 (NONMATCHING only the tail: the game keeps the screen in ECX and builds the 1/2 mode in EAX (xor eax,eax; setne al), ours swaps ECX/EAX; tried: local player, ternary, bool local, song local first)
+// Fills the song flag bytes of g_options from the chosen soundtrack (the game's table copy, or the
+// custom soundtrack's per-song info from the dashboard), then restarts the player in the mode the
+// saved option selects. Screen on the stack (ret 4).
+void __stdcall ApplySoundtrackFlags(C_vt_003ABED4 *screen)
+{
+    CMusicPreset preset = g_musicPreset;
+    unsigned char *saved = (unsigned char *)&g_options;
+    CMusicEntry e;
+    for (unsigned i = 0; i < preset.count; i++) {
+        if (*(unsigned char *)&preset.m_54) {
+            e = preset.entries[i];
+        } else {
+            XGetSoundtrackSongInfo(preset.m_00, i, (PDWORD)&e.m_00, (PDWORD)&e.m_04, 0, 0);
+            e.titleId = 0xF90;
+            e.artistId = 0xF90;
+            e.albumId = 0xF90;
+        }
+        saved[i] = (unsigned char)e.flags;
+    }
+    ((CMusicPlayerImpl *)screen->m_9B8)->m_548 = (saved[0x3A] != 0) + 1;
+    ((CMusicPlayerImpl *)screen->m_9B8)->Func_1539B0(*(int *)((char *)screen + 0x938));
+}

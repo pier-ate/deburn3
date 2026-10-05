@@ -58,13 +58,22 @@ void C_vt_003AB5A8::Func_CFDE0()
     g_feSink[3] = (int)this;
     g_feSink[4] = ((int *)this)[1];
 }
-// 0xCFF40: this=ESI; calls out.
-void C_vt_003AB5A8::Func_CFF40()
+// 0x4D6188 / 0x570E18 (globals of other TUs); 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
+#include "cg1/fenode.h"
+#include "render/eatrax.h"
+CFont *g_fontSmall;
+float g_feTextLimit;
+void *volatile g_escapeFont[] = { &g_fontSmall, &g_feTextLimit };
+// A leaf that keeps XMM2 (the real shape, as in widgets_007.drv.cpp).
+__declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {
-    g_feClob();
-    g_feSink[5] = (int)this;
-    g_feClob();
-    g_feSink[6] = ((int *)this)[2];
+    const CFontGlyph *g = font->Find(*text);
+    float w = -g->offset.x;
+    while (*++text) {
+        w = g->advance + w;
+        g = font->Find(*text);
+    }
+    return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
 }
 
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack, caller-pop.
@@ -147,7 +156,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     x->SetTextUtf8(text, v != 0);
     x->Func_CE080();
     x->Func_CE140();
-    x->Slot0(v);
+    x->Func_CFCC0();
+    ALIGN_UNTRUSTED_CALL(g_w5A8.Slot0(g_feSink[0]));
     g_feSink[0] = g_fePageIds[0].Is(v, v + 1);
     ALIGN_PROVIDER();
     x->Func_CDDD0(v != 0, v);

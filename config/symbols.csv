@@ -3899,3 +3899,10 @@ address,name,kind,convention,confidence,source,notes
 0x001072A0,CVtCar::Func_1072A0,function,thiscall,medium,p168_veh,virtual slot 4 of C_vt_003B1108: offset move + CollectSurfaces
 0x001073E0,Func_1073E0,function,stdcall(car) ret 4,low,p168_veh,not decompiled; called from 0x1072A0
 0x00109EA0,CVtCar::Func_109EA0,function,thiscall,low,p168_veh,not decompiled; called from 0x1072A0
+0x0006EAC0,FlowState164_6EAC0,func,"result=eax state=ecx (caller-pop)",matched,p169_fe,"C_vt_003AC164 result handler: friends/report sub-screen modes 0,3,4"
+0x0006E950,FlowState164_6E950,func,"result=eax state=ecx (caller-pop)",matched,p169_fe,"C_vt_003AC164 result handler: list screen, switch on 0x55DF54"
+0x00084CF0,ApplySoundtrackFlags,func,stdcall(screen),likely,p169_fe,"fills g_options song flag bytes from the preset/XGetSoundtrackSongInfo; NONMATCHING tail"
+0x000CFCC0,C_vt_003AB5A8::Func_CFCC0,func,this=ebx,matched,p169_fe,"backspace: drops one char, scrolls window, shrinks end until width fits"
+0x000ADD60,COnlineScreen3AC0F0::Func_ADD60,func,this=eax,unknown,p169_fe,"tail-jumped from 0x6EB35 (result 0x1b); sub esp 0xcc, state 3 check at +0xD4D"
+0x004D6188,g_fontSmall,data,,likely,p169_fe,"CFont* (g_graphicsManager+0x18) used by widget text measurement"
+0x00570E18,g_feTextLimit,data,,likely,p169_fe,"float .data: right edge of the text field (minus 5.0f)"
