@@ -38,6 +38,9 @@ public:
     CgsID SelectedId();                 // 0xE27E0 (this EAX)
     bool  IsSelectedLocked();           // 0xE2840 (this ECX)
     void  PlaceBar(float t);            // 0xDD630 (this EDX, t XMM3; p177_fe: positions the selection bar, blend t)
+    void  Func_DE220(float t);          // 0xDE220 (this ESI, t XMM0; not decompiled; p209_fe)
+    void  Func_E1F10(int arg);          // 0xE1F10 (this EAX, arg on the stack, ret 4; not decompiled; p209_fe)
+    void  Func_E0440(int arg);          // 0xE0440 (this ESI, arg on the stack, ret 4; not decompiled; p209_fe)
     void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4; p177_fe: fades each entry's bar, then PlaceBar)
 
     // Fields past the named ones, reached by offset until the layout is split further.

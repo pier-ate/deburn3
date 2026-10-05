@@ -12,6 +12,9 @@
 #include "core/conv.h"
 #include "net/fesprites.h"
 #include "net/netsession_min.h"
+#include "app/feloader.h"
+#include "frontend/femisc.h"
+#include "game/raceobj.h"
 #include <string.h>
 
 extern CVec4 g_feColourFade;            // 0x00408100 (1, 1, 1, 0.35)
@@ -100,17 +103,20 @@ void CFeFlashSprite::SetPhase(float unused, float t)
         p.m_28 = f * 2.0f;
 }
 
-// FUNCTION: 0x000d7e00 ?FeSetPulseRect@@YAXPAUCFeFlashSprite@@PBUCVec2@@1M@Z  (NONMATCHING: t arrives in XMM1 in the game, XMM3 here, and the game keeps size (ECX) alive using ESI/EDI temporaries for the colour copy; tried: parameter orders, anchor loaded first)
+// FUNCTION: 0x000d7e00 ?FeSetPulseRect@@YAXPAUCFeFlashSprite@@PBUCVec2@@1M@Z  (NONMATCHING: XMM registers match (t in XMM1) since the size is scaled with CVec2::operator*(float), which stores x before loading y (the two-argument constructor loaded both first and pushed t to XMM3); left: the colour copy goes through EDI (game ESI) and the first size load is scheduled above the pushes; tried: colour copy hoisted to a local before s, c.w set at the top, store orders)
+// A pulsing rectangle: scaled by 0.2 + 0.8 * t about its centre at `anchor`, coloured like the
+// camera target with alpha t.
 void FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size, float t)
 {
     float s = t * 0.8f + 0.2f;
-    CVec2 sz(size->x * s, size->y * s);
+    CVec2 sz = *size * s;
     CVec4 c = *(CVec4 *)g_feCameraTarget;
-    c.w = t;
     CVec2 half = sz * 0.5f;
-    spr->pos = *anchor - half;
-    spr->size = sz;
+    CVec2 p = *anchor - half;
+    c.w = t;
     spr->colour = c;
+    spr->pos = p;
+    spr->size = sz;
 }
 
 // FUNCTION: 0x000db480
@@ -253,6 +259,51 @@ static float kBarFadeInv  = 1.0f / kBarFadeLen;     // 0x5716B4
 static float kBarFadeMul  = kBarBase - kBarPad;     // 0x571604
 
 void __stdcall Func_D6D20(void *entry, float alpha, int flag);   // 0xD6D20 (same TU, not decompiled)
+
+// The loader's state words (g_fe_4D4244 = +0x23C and the flags at +0x240 / +0x232, all inside g_feLoader).
+template <class T> static inline T &FeLoaderRaw(int offset) { return *(T *)((char *)&g_feLoader + offset); }
+extern void *g_fe4A1D58;                // 0x004A1D58 (placeholder name: a block of the texture heap, layer + 8)
+
+// FUNCTION: 0x000d9730 ?Slot0@C_vt_003AB4D0@@ (NONMATCHING only the loader wait loop and what follows: the game keeps a non-rotated loop (`mov [+0x240],0x1a; cmp [+0x23C],0x17; je out; call StreamReady; jmp top`), ours peels the first test (load hoisted above the 0x1A store, bottom test); frame, switch table, callee set-ups, CVec4 copy all match; tried: while, for(;;)+break, volatile load, goto loop)
+// Per-frame update (virtual slot 0; the argument is the frame time, a float in an int slot). Idle
+// until m_8e4; then by screen phase: 5 -> E1F10, 3/4 -> E0440 and, once, the movie stop and the
+// wait for the loader, then (also phase 2) the fade colour's alpha at the entry's sprite is reset.
+void C_vt_003AB4D0::Slot0(int arg)
+{
+    if (!m_8e4) {
+        Func_DE220(*(float *)&arg);
+        return;
+    }
+    switch (g_feScreenPhase) {
+    case 5:
+        Func_E1F10(arg);
+        return;
+    case 3:
+    case 4:
+        Func_E0440(arg);
+        if (FeLoaderRaw<int>(0x240) != 0x1A) {
+            if (g_fe4A1D58) {
+                g_feTexDict.Free(g_fe4A1D58, m_layer + 8);
+                g_fe4A1D58 = 0;
+            }
+            g_feLoader.Func_154A0();
+            g_feLoader.StopMovie();
+            FeLoaderRaw<int>(0x240) = 0x1A;
+            while (FeLoaderRaw<int>(0x23C) != 0x17)
+                g_feLoader.StreamReady();
+        }
+        FeLoaderRaw<bool>(0x232) = false;
+        // fall through
+    case 2:
+        {
+            CVec4 *colour = (CVec4 *)(*(char **)((char *)this + 0x228) + 0x10);
+            CVec4 c = *colour;
+            c.w = g_fe_557A60;
+            *colour = c;
+        }
+        break;
+    }
+}
 
 // FUNCTION: 0x000dd630
 // Positions the highlight bar of the selected entry, `t` blending it in from the side.

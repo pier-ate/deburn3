@@ -15,6 +15,10 @@
 #include "net/netsession_min.h"
 #include "vehicle/netsnapshot.h"
 #include "score/scoremessage.h"
+#include "frontend/loadscreen.h"
+#include "frontend/C_vt_003AB4C0.h"
+#define FE_STANDIN_MENUACCEPT
+#include "../fe_standins.h"
 
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
@@ -170,7 +174,55 @@ void C_vt_003ABEA4::Slot2(int) {}
 void C_vt_003ABEA4::Slot3(int) {}
 C_vt_003ABEA4 g_screenA4;
 
+// --- 0x87DE0 (C_vt_003ABE3C::Slot0) ---
+CFeHelpText g_fe_46889C;
+CFrontEndRequest g_frontEndRequest;
+void *volatile g_026Escape2[] = { &g_fe_46889C, &g_frontEndRequest, &g_race, &g_onlinePlayers, &g_onlineActivePlayer };
+// 0xCA090 SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+{
+    ALIGN_NEED();
+    CONV_STACK(list);
+    CONV_STACK(b);
+    g_ssF[11] = width;
+    g_ssSink[2] = (int)this + m_layer;
+    int x = g_ssSink[12] + 1;
+    int y = g_ssSink[12] + 2;
+    g_ssClob();
+    g_ssSink[13] = x + (int)list + b;
+    g_ssSink[14] = y + (int)help->text;
+    g_ssClob();
+    g_ssSink[15] = x + y + (int)help;
+}
+// 0xCAD90 (virtual slot 1, called directly): this=ECX.
+void C_vt_003AB4C0::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB4C0::Slot0(int arg) { g_ssSink[4] = arg; }
+// 0xC8BF0 SetArrow: this=EBX, dir/value on the stack, ret 8.
+void C_vt_003AB490::SetArrow(int dir, short value)
+{
+    ALIGN_NEED();
+    CONV_STACK(dir);
+    CONV_STACK(value);
+    g_ssClob();
+    g_ssSink[26] = (int)this;
+    g_ssClob2();
+    g_ssSink[27] = (int)this + dir + value;
+}
+void C_vt_003ABE3C::Slot1() {}
+C_vt_003ABE3C g_e3cDummy;     // keeps the vtable (and Slot0) alive
+// 0x87F40: this=EDI, player on the stack, ret 4.
+void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
+{
+    CONV_STACK(player);
+    volatile int *p = &g_ssSink[g_ssSink[22]];
+    g_ssClob();
+    p[0] = (int)this;
+    g_ssClob2();
+    p[1] += (int)this + (int)player;
+}
+
 PIN_FUNC(CompareSortRecords);
+PIN_FUNC(Func_88230);
 
 // The callers of the mask update (0x87600 and the online flow) hold 8-aligned locals.
 void AlignedCaller1(unsigned __int64 mask)
@@ -199,6 +251,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     v->Func_87D30();
     Func_88720();
     Func_88170(v);
+    Func_88230(v);
+    g_screenMgr.m_s0D28.C_vt_003ABE3C::Slot0();
     v->Func_887C0();
     v->PromptCountdown();
     CScreenItemI14 *s = &g_screenA4;

@@ -18,6 +18,8 @@
 #include "net/netsession_min.h"
 #include "vehicle/netsnapshot.h"
 #include "score/scoremessage.h"
+#include "frontend/loadscreen.h"
+#include "frontend/C_vt_003AB4C0.h"
 
 // 0x8A730 (this=EAX, player=EDI): the online screens' shared per-frame update (C_vt_003AC084.cpp).
 void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);
@@ -276,6 +278,94 @@ void Func_88720()
     g_feScreenTimer = g_fe_557838;
     g_feScreenPhase = 3;
     PlayFeStartSound();
+}
+
+// The pick-list help text of the screen (0x46889C, one entry).
+extern CFeHelpText g_fe_46889C;         // 0x0046889C
+
+// FUNCTION: 0x00087de0 (NONMATCHING the `and esp,-8` frame, call set-ups and branch layout match; the game holds the zero constant in ECX only up to the SetHelp call and tests later bytes with `mov al,[m]; test al,al` / immediate 0, ours keeps zero in EBX for the whole body (cmp [m],bl; mov [edi+4d],bl; sub eax,ebx); tried: if/else vs `ready || m_48`, bool local init-false, stand-ins with ALIGN_NEED on SetHelp/SetArrow/Release)
+// Per frame while the screen runs (phase 5): shows or hides the help text when the status flag
+// changes, then (nobody on the pick list) resets the arrow and updates the active online player.
+void C_vt_003ABE3C::Slot0()
+{
+    CONV_ALIGN_NEED();
+    CMaskScreenView *view = (CMaskScreenView *)this;
+    bool ready;
+    if (g_widgetMgr.m_w6620.m_active && !RawAt<bool>(&g_widgetMgr.m_w6620, 0x204)) {
+        ready = true;
+        RawAt<bool>(&g_widgetMgr.m_w0D80, 0xAC) = true;
+    } else {
+        ready = false;
+        RawAt<bool>(&g_widgetMgr.m_w0D80, 0xAC) = view->m_48;
+    }
+    if (g_feScreenPhase != 5)
+        return;
+    if (view->m_48 != g_feFlag_55927D) {
+        view->m_48 = g_feFlag_55927D;
+        if (view->m_48) {
+            RawAt<short>(&g_widgetMgr.m_w0A98, 0x24) = 0xC1;
+            g_fe_46889C.text = g_textBank->strings[0xC1];
+            g_fe_46889C.list.pos = 0;
+            g_fe_46889C.list.count = 1;
+            g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+        } else {
+            RawAt<int>(&g_widgetMgr.m_w0A98, 0x20) = view->m_28;
+            g_widgetMgr.m_w0D08.Release();
+        }
+        RawAt<bool>(&g_widgetMgr.m_w0AC4, 0xD0) = view->m_48;
+    }
+    if (view->m_48)
+        return;
+    if (ready) {
+        if (g_race.input.MenuAccept(0))
+            RawAt<float>(&g_widgetMgr.m_w6620, 0x13C) = 600.0f;
+        return;
+    }
+    if (view->m_4d) {
+        int dir;
+        switch (g_frontEndRequest.m_1c) {
+        case 0:
+            dir = 0;
+            break;
+        case 1:
+            dir = 1;
+            break;
+        case 2:
+            dir = 2;
+            break;
+        default:
+            dir = g_fe_463D57;
+            break;
+        }
+        g_widgetMgr.m_w0A98.SetArrow(dir, (short)RawAt<int>(&g_frontEndRequest, 0x18));
+        view->m_4d = false;
+    }
+    view->Func_87F40(&g_onlinePlayers[g_onlineActivePlayer]);
+}
+
+// FUNCTION: 0x00088230
+// The mask screen's prompt poll (stdcall, the view argument is unused): leaves (Func_88720) when
+// the session flag is set or everyone finished; answer 5 goes to phase 4 (back sound), answer 4
+// to phase 3 (start sound).
+void __stdcall Func_88230(CMaskScreenView *view)
+{
+    if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
+        Func_88720();
+    if (NetAllPlayersFinished())
+        Func_88720();
+    if (g_widgetMgr.m_w0E70.Poll(0, true) == 5) {
+        g_fe_557A68 = 0x45;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        PlayFeBackSound();
+    } else if (g_widgetMgr.m_w0E70.Poll(0, true) == 4) {
+        g_fe_557A68 = 0x44;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
+    }
 }
 
 // FUNCTION: 0x00088380 (NONMATCHING only scheduling of the tail-call block: orig has `mov eax,0x550da0` before `pop edi`, ours after; tried: branch order, prompt pointer local)

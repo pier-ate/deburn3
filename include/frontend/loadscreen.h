@@ -121,6 +121,7 @@ typedef char CheckOff_LS_DD[offsetof(CLoadScreenBlock, m_DD) == 0xDD ? 1 : -1];
 typedef char CheckOff_LS_6C[offsetof(CLoadScreenBlock, m_6C) == 0x6C ? 1 : -1];
 void Func_60EE0(CLoadScreenBlock *block);                           // 0x60EE0 (block=EAX)
 void *FindLoadScreenRacerInfo();
+void Func_61420(CLoadScreenBlock *block);                           // 0x61420 (block=EAX)
 void Func_610D0(CLoadScreenBlock *block);                           // 0x610D0 (block=ESI; p192_fe)
 void Func_60DC0(CLoadScreenBlock *block);                           // 0x60DC0 (block=ESI; p177_fe)
 void Func_61CF0(bool flag, CLoadScreenBlock *block);               // 0x61CF0 (flag=AL, block=ECX; p177_fe)

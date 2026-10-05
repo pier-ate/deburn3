@@ -149,5 +149,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     g_carSlots.Set(a, g_carId, b);
     Func_60DC0(&g_lsBlock);
     Func_610D0(&g_lsBlock);
+    Func_61420(&g_lsBlock);
     Func_61CF0(a != 0, &g_lsBlock);
 }

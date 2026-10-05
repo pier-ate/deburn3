@@ -291,6 +291,72 @@ void Func_610D0(CLoadScreenBlock *block)
         block->m_08 = g_textBank->strings[caption];
 }
 
+// FUNCTION: 0x00061420
+// Sets up the result screen layout for the lobby/online outcome (block = EAX): heading, caption
+// and mode by the lobby state (g_73B8A8 2/3) or the place in g_block73B8A0.
+void Func_61420(CLoadScreenBlock *block)
+{
+    block->m_1C = 0xD;
+    block->m_20 = 9;
+    block->m_14 = 0x9B0;
+    int first;
+    int heading;
+    int caption;
+    if (g_73B8A8 == 2) {
+        heading = 0x257;
+        block->m_C4 = 3;
+        caption = 0x318;
+        block->m_0C = 4;
+        first = heading;
+    } else if (g_73B8A8 == 3) {
+        heading = 0x345;
+        block->m_C4 = 3;
+        caption = 0x318;
+        block->m_0C = 4;
+        first = heading;
+    } else {
+        short place = *(short *)&g_block73B8A0;
+        switch (place) {
+        case 1:
+            heading = 0x321;
+            caption = 0x315;
+            block->m_0C = 1;
+            block->m_C4 = 0;
+            break;
+        case 2:
+            heading = 0x322;
+            caption = 0x316;
+            block->m_0C = 2;
+            block->m_C4 = 1;
+            break;
+        case 3:
+            heading = 0x323;
+            caption = 0x317;
+            block->m_0C = 3;
+            block->m_C4 = 2;
+            break;
+        default:
+            heading = 0x324;
+            caption = 0x318;
+            block->m_0C = 4;
+            break;
+        }
+        if (!block->m_D0) {
+            block->m_C4 = 3;
+            caption = *(short *)&g_block73B8A0 + 0x318;
+        }
+        first = *(short *)&g_block73B8A0 + 0x30C;
+        if (first >= 0xF90)
+            goto skipFirst;
+    }
+    block->m_00 = g_textBank->strings[first];
+skipFirst:
+    if (heading < 0xF90)
+        block->m_04 = g_textBank->strings[heading];
+    if (caption < 0xF90)
+        block->m_08 = g_textBank->strings[caption];
+}
+
 // FUNCTION: 0x00060ee0
 // Fixed layout values, and (when flagged) the mode pair chosen by the mode at g_raceState+0x1794.
 void Func_60EE0(CLoadScreenBlock *block)

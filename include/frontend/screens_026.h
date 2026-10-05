@@ -13,7 +13,9 @@ struct CMaskScreenView
     void          *m_vptr;              // +0x00
     char           m_pad04[2];
     unsigned short m_06;                // +0x06 (button count? > 1 adds the second button)
-    char           m_pad08[0x30 - 0x08];
+    char           m_pad08[0x28 - 0x08];
+    int            m_28;                // +0x28 (copied to the arrow widget when the help hides)
+    char           m_pad2c[0x30 - 0x2c];
     union {
         unsigned __int64 m_mask;        // +0x30 (the 64-bit status mask ScreenSetMask stores)
         struct { unsigned int m_maskLo, m_maskHi; };
@@ -43,8 +45,13 @@ struct CMaskScreenView
     bool PromptSelect();                // 0x87CB0
     void PromptCountdown();             // 0x88380 (this=EAX): counts the prompt down; ends it when everyone finished
     void Func_887C0();                  // 0x887C0 (this=ESI): the countdown (115 s) ends the screen
+    void Func_87F40(struct COnlinePlayerInput *player);   // 0x87F40 (this=EDI, player on the stack, ret 4; not decompiled)
     bool Func_87D30();                  // 0x87D30 (this=EAX; p49_hot: not decompiled)
 };
+
+#include <stddef.h>
+typedef char CheckOff_Mask_28[offsetof(CMaskScreenView, m_28) == 0x28 ? 1 : -1];
+typedef char CheckOff_Mask_30[offsetof(CMaskScreenView, m_mask) == 0x30 ? 1 : -1];
 
 inline CMaskScreenView *View(C_vt_003ABE3C *s) { return reinterpret_cast<CMaskScreenView *>(s); }
 
@@ -84,6 +91,9 @@ int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b);
 
 // 0x88170 (this on the stack, ret 4): the prompt poll of the mask screen.
 void __stdcall Func_88170(CMaskScreenView *view);
+
+// 0x88230 (this on the stack, ret 4; the argument is unused).
+void __stdcall Func_88230(CMaskScreenView *view);
 
 // 0x88720: leaves the screen (phase 3), sound once.
 void Func_88720();

@@ -7,6 +7,10 @@
 #include "frontend/C_vt_003AB5D8.h"
 #include "net/fesprites.h"
 #include "net/netsession_min.h"
+#include "app/feloader.h"
+#include "frontend/femisc.h"
+#include "game/raceobj.h"
+#include "common/align.h"
 
 SProfileRecord *g_profile;
 char       g_feCameraTarget[16];
@@ -57,7 +61,64 @@ void C_vt_003AB4D0::Rebuild()
 void FeDrawFlash(CFeFlashSprite *spr, void *ctx) { g_sink[0] = (int)spr; }   // 0xD77A0
 void *volatile g_drvEscape2[] = { (void *)FeDrawFlash };
 
-void C_vt_003AB4D0::Slot0(int arg) { g_feClob(); }   // elsewhere in the TU
+// --- 0xD9730 Slot0 (in src): its callees and globals ---
+static void *volatile g_psink0[4];
+void C_vt_003AB4D0::Func_DE220(float t)     // this=ESI, t=XMM0, realigns the stack
+{
+    CVec4 al; al.x = t;
+    g_psink0[0] = &al;
+    g_feClob();
+    g_sink[3] = (int)this;
+    g_feClob();
+    g_sink[2] += (int)this;
+}
+void C_vt_003AB4D0::Func_E1F10(int arg)     // this=EAX, arg on the stack, ret 4, 8-aligned frame
+{
+    CONV_STACK(arg);
+    ALIGN_NEED();
+    g_sink[4] = (int)this;
+    g_feClob();
+    g_sink[5] = arg;
+}
+void C_vt_003AB4D0::Func_E0440(int arg)     // this=ESI, arg on the stack, ret 4, realigns the stack
+{
+    CONV_STACK(arg);
+    CVec4 al; al.x = (float)arg;
+    g_psink0[1] = &al;
+    g_sink[2] = (int)this;
+    g_feClob();
+    g_sink[0] = arg + (int)this;
+    g_feClob();
+    g_sink[1] += (int)this;
+}
+CFeLoader g_feLoader;
+float g_fe_557A60;
+int g_feScreenPhase;
+CFeTexDict g_feTexDict;
+void *g_fe4A1D58;
+void *volatile g_drvEscape5[] = { &g_feLoader, &g_fe_557A60, &g_feScreenPhase, &g_feTexDict, &g_fe4A1D58 };
+// 0x154A0: this=EDI (kept), calls out.
+void CFeLoader::Func_154A0()
+{
+    char *p = (char *)g_sink[6];
+    g_feClob();
+    p[0x60] = pad[0x230];
+    g_feClob();
+    p[0x61] = pad[0x231];
+}
+// 0x152E0: this on the stack, ret 4.
+void CFeLoader::StopMovie() { CONV_STACK_THIS(); g_feClob(); g_sink[7] = 1; }
+// 0x151D0: this=ESI (used twice after the call), returns AL.
+bool CFeLoader::StreamReady()
+{
+    g_feClob();
+    g_sink[0] = (int)this;
+    g_feClob();
+    g_sink[1] += (int)this;
+    return g_sink[2] != 0;
+}
+// 0x1C68C0: mem=EAX, layer=ECX, this on the stack, ret 4.
+void CFeTexDict::Free(void *mem, int layer) { CONV_STACK_THIS(); FreeInline(mem, layer); }
 void C_vt_003AB4D0::Release() { g_feClob(); }
 C_vt_003AB4D0 g_picker;
 
@@ -111,6 +172,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     r += (int)FeBlend(t, i);
     g_picker.PlaceBar(t);
     g_picker.UpdateBars(t);
+    g_picker.C_vt_003AB4D0::Slot0(i);
     return r;
 }
 

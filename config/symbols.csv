@@ -4104,3 +4104,16 @@ address,name,kind,convention,confidence,source,notes
 0x00571464,g_fe_571464,data,float,tentative,p202_fe,y anchor of the caption text in Func_D5DD0
 0x0046467C,g_feTexture46467C,data,CTexture*,tentative,p202_fe,icon texture of C_vt_003AB598 (= g_carSlots+0x664)
 0x000ECA20,C_vt_003AB4A8::Func_ECA20,function,stdcall-member(this stack; ret 0x14),likely,p202_fe,builds text box with two panels; returns bool
+0x00061420,Func_61420,func,custom(block=EAX),medium,p209_fe,result-screen layout setup for lobby/place (CLoadScreenBlock)
+0x00088230,Func_88230,func,stdcall,medium,p209_fe,mask screen prompt poll (unused view arg; ret 4)
+0x00087DE0,C_vt_003ABE3C::Slot0,func,thiscall,medium,p209_fe,mask screen per-frame update (virtual slot 0)
+0x000D9730,C_vt_003AB4D0::Slot0,func,thiscall,medium,p209_fe,event/vehicle picker per-frame update (virtual slot 0; arg is a float)
+0x00087F40,CMaskScreenView::Func_87F40,func,custom(this=EDI; stack player; ret 4),low,p209_fe,called by 0x87DE0; not decompiled
+0x000DE220,C_vt_003AB4D0::Func_DE220,func,custom(this=ESI; t=XMM0),low,p209_fe,called by Slot0 when m_8e4==0; realigns stack
+0x000E1F10,C_vt_003AB4D0::Func_E1F10,func,custom(this=EAX; stack arg; ret 4),low,p209_fe,Slot0 phase 5 handler
+0x000E0440,C_vt_003AB4D0::Func_E0440,func,custom(this=ESI; stack arg; ret 4),low,p209_fe,Slot0 phase 3/4 handler; realigns stack
+0x004A1D58,g_fe4A1D58,data,void*,low,p209_fe,texture-heap block freed by C_vt_003AB4D0::Slot0 (layer+8)
+0x000FE7D0,CNetSession::ErrorTextId,function,thiscall-stack-this-eax-code,high,p210_net,lobby error code -> text id; ret 4
+0x000FEA50,LobbyErrorTextIdLow,function,custom-eax,high,p210_net,error codes -1061..-1000 -> text id (helper of ErrorTextId)
+0x000FDE90,HandlePeerList,function,cdecl,medium,p210_net,net message handler: peer id list (NONMATCHING)
+0x000FDBA0,HandleJoinInfo,function,cdecl,low,p210_net,net message handler: new lobby slot + peer record (not decompiled)
