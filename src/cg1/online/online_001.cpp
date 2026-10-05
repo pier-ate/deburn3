@@ -338,7 +338,9 @@ struct CNetSessionView
     CNetTransport *m_transport;         // +0x7C
     char           pad80[0x84 - 0x80];
     int            m_msgSize;           // +0x84 size of one buffered message
-    char           pad88[0x94 - 0x88];
+    char           pad88[0x8c - 0x88];
+    unsigned char  m_8C;                // +0x8C
+    char           pad8d[0x94 - 0x8d];
     void         (*m_ackHook)(int seq, int type, int stamp);   // +0x94
     char          *m_msgPool;           // +0x98
     char           pad9c[0xa0 - 0x9c];
@@ -693,6 +695,33 @@ void SPeerSlot::Reset(int newId)
         *(int *)(p + k + 4) = neg;
         *(int *)(p + k + 8) = neg;
         *(unsigned short *)(p + k + 0xc) = 0xffff;
+    }
+}
+
+// FUNCTION: 0x001b7ab0 (NONMATCHING structure, unrolling x5 and registers match; the game tests the flag bytes with `test byte [m],dl` (dl=1) and clears with a memory `and byte [m],0xfe`, ours loads the byte into DL first (`mov dl,[m]; test dl,1; and dl,0xfe; mov [m],dl`); tried: volatile pointer (stops unrolling), `flags & 0xFE`, one 20-entry loop, bitfield view, volatile/char test cast)
+void CNetSession::Func_1B7AB0(int id)
+{
+    CNetSessionView *s = (CNetSessionView *)this;
+    unsigned char b = (unsigned char)id;
+    s->m_8C = b;
+    if (b == 0xff)
+        s->m_8C = 0;
+    m_transport->Vfn13();
+    for (int i = 0; i < 10; i++) {
+        CNetMsgHeader *m = &s->m_msgs[i];
+        if (m->flags & 1)
+            m->flags &= ~1;
+        if (m->flags & 2)
+            m->Reset();
+        m->dest = 0;
+    }
+    for (int i = 10; i < 20; i++) {
+        CNetMsgHeader *m = &s->m_msgs[i];
+        if (m->flags & 1)
+            m->flags &= ~1;
+        if (m->flags & 2)
+            m->Reset();
+        m->dest = 0;
     }
 }
 

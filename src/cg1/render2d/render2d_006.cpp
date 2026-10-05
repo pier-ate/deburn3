@@ -552,6 +552,89 @@ void Set2DPrimitive(int prim)
     }
 }
 
+extern int g_rsQueuedTab[];             // 0x0075DB80 + id * 4
+extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
+
+// FUNCTION: 0x001c6f30
+// Ends a 2D batch: queues the default render states back (ids 0x3E, 0x3F, 0x4A, 0x43, blur slots 0, 1, 3, 4, 5,
+// ids 0x93, 0x8F, 0x42) and clears the scissors.
+void HudEndBatch()
+{
+    if (!g_rsQueuedTab[0x3e]) {
+        g_rsList[g_rsCount] = 0x3e;
+        g_rsQueuedTab[0x3e] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x3e] = 0x302;
+    if (!g_rsQueuedTab[0x3f]) {
+        g_rsList[g_rsCount] = 0x3f;
+        g_rsQueuedTab[0x3f] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x3f] = 0x303;
+    if (!g_rsQueuedTab[0x4a]) {
+        g_rsList[g_rsCount] = 0x4a;
+        g_rsQueuedTab[0x4a] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x4a] = 0x8006;
+    if (!g_rsQueuedTab[0x43]) {
+        g_rsList[g_rsCount] = 0x43;
+        g_rsQueuedTab[0x43] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x43] = 0x10101;
+    if (!g_blurSlotQueued[0]) {
+        g_blurSlotQueued[0] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = 0;
+        g_blurSlotCount[0]++;
+    }
+    g_blurSlotValue[0] = 1;
+    if (!g_blurSlotQueued[4]) {
+        g_blurSlotQueued[4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = 1;
+        g_blurSlotCount[0]++;
+    }
+    g_blurSlotValue[4] = 1;
+    if (!g_blurSlotQueued[12]) {
+        g_blurSlotQueued[12] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = 3;
+        g_blurSlotCount[0]++;
+    }
+    g_blurSlotValue[12] = 2;
+    if (!g_blurSlotQueued[16]) {
+        g_blurSlotQueued[16] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = 4;
+        g_blurSlotCount[0]++;
+    }
+    g_blurSlotValue[16] = 2;
+    if (!g_blurSlotQueued[20]) {
+        g_blurSlotQueued[20] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = 5;
+        g_blurSlotCount[0]++;
+    }
+    g_blurSlotValue[20] = 2;
+    if (!g_rsQueuedTab[0x93]) {
+        g_rsList[g_rsCount] = 0x93;
+        g_rsQueuedTab[0x93] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x93] = 0x901;
+    if (!g_rsQueuedTab[0x8f]) {
+        g_rsList[g_rsCount] = 0x8f;
+        g_rsQueuedTab[0x8f] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x8f] = 0x1;
+    if (!g_rsQueuedTab[0x42]) {
+        g_rsList[g_rsCount] = 0x42;
+        g_rsQueuedTab[0x42] = 1;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x42] = 0x1d01;
+    D3DDevice_SetScissors(0, FALSE, NULL);
+}
+
 // 0x004A1B5C.. : the 2D library's current-state mirrors, reset by HudBeginBatch (placeholder names).
 extern int            g_2dMode;                 // 0x004A1B5C
 extern int            g_2dModeB;                // 0x004A1B60
@@ -856,5 +939,54 @@ void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origi
             v += 4;
             n--;
         } while (n > 0);
+    } while (count > 0);
+}
+
+// FUNCTION: 0x001c7c90 (NONMATCHING only the addss operand order: the game adds origin first for x (and in the join) `movss xmm0,[esi]; addss xmm0,[edi]` and pts first for the loop's y, ours loads pts first everywhere, plus the last join copy loads [edx+0x14] one slot earlier; structure, frame 0x24, the carry-over copy and loop padding match; tried: *pts + *origin, named CVec2 temps, per-component x/y statements (frame shrinks to 0x20), n computed before the carry-over copy (fixed that part))
+// Appends a triangle strip of `count` points (pts[i] + origin, one packed colour). A strip already in the
+// batch is joined by a degenerate pair (the last vertex is repeated, then the first new one is written
+// twice); the batch is flushed when its 256-vertex buffer fills and the last two vertices are carried over.
+// eax=pts, ecx=colour (to Pack2DColour), origin and count on the stack.
+void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count)
+{
+    CONV_STACK(origin);
+    CONV_STACK(count);
+    if (g_2dModeB == 2)
+        return;
+    unsigned argb = Pack2DColour(colour);
+    Set2DPrimitive(4);
+    unsigned used = g_2dBatchCount;
+    if (used > 0) {
+        if (used > 0xFB) {
+            Flush2D();
+            used = g_2dBatchCount;
+        } else {
+            g_2dVerts[used] = g_2dVerts[used - 1];
+            g_2dVerts[used + 1].pos = *origin + *pts;
+            g_2dVerts[used + 1].colour = argb;
+            used += 2;
+            g_2dBatchCount = used;
+        }
+    }
+    int n = MinU(count, 256 - used);
+    do {
+        if (used >= 256) {
+            Flush2D();
+            n = MinU(count, 254);
+            g_2dVerts[0] = g_2dVerts[254];
+            g_2dVerts[1] = g_2dVerts[255];
+            used = 2;
+        }
+        C2DVertex *v = &g_2dVerts[used];
+        C2DVertex *end = v + n;
+        do {
+            v->pos = *origin + *pts;
+            v->colour = argb;
+            v++;
+            pts++;
+        } while (v < end);
+        used += n;
+        g_2dBatchCount = used;
+        count -= n;
     } while (count > 0);
 }

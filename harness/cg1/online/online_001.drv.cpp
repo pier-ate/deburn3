@@ -283,3 +283,10 @@ extern "C" __declspec(dllexport) void HarnessRecvPump(CNetSession *s)
 {
     s->Func_1B7EF0();
 }
+
+// ---- p208_cg1 additions ----
+// 0x6D164 / 0x9D504: `push [value]; mov ecx, 0x572980; call`.
+extern "C" __declspec(dllexport) void HarnessSetClockStart(int id)
+{
+    g_netSession.Func_1B7AB0(id);
+}

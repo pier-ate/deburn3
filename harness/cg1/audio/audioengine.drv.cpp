@@ -232,7 +232,6 @@ void CAudioStream::SetPaused(bool pause)
     m_flags &= ~1;
 }
 // 0x1CC700: this=EAX, d on the stack (ret 4). 0x1CDBC0: this=EAX, d=XMM0.
-void CVoice::Func_1CC700(float d) { CONV_STACK(d); g_cs10 = (int)d; g_fp(); g_cs10 = pad00[0]; }
 void CSoundPlayer::Func_1CDBC0(float d) { g_cs10 = m_pad[0]; g_fp(); g_cs10 = (int)d; }
 typedef void (CSoundMgr::*PFN_CSoundMgr_ResumeVoices)();
 PIN_METHOD(CSoundMgr, ResumeVoices, PFN_CSoundMgr_ResumeVoices);
@@ -380,6 +379,6 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
 }
 
 // p164_aud: 0x1CCED0's out-of-LTCG callees (cdecl).
-extern "C" void RwSoundSetParam(void *h, int p, int f, int v) { g_esc = h; g_cs1 = p + f + v; g_fp(); }
+extern "C" void RwSoundSetParam(void *h, int p, int f, float v) { g_esc = h; g_cs1 = p + f + (int)v; g_fp(); }
 extern "C" int RwSoundGetParam(void *h, int p, int f, int a) { g_esc = h; g_cs1 = p + f + a; g_fp(); return g_cs1; }
 PIN_FUNC(RwSoundSetParam); PIN_FUNC(RwSoundGetParam);

@@ -1170,7 +1170,7 @@ bool CVoice::IsPlaying()
 }
 
 // RenderWare sound-object parameter calls (cdecl, outside LTCG; placeholder names).
-extern "C" void RwSoundSetParam(void *handle, int param, int flag, int value);   // 0x001FBB40
+extern "C" void RwSoundSetParam(void *handle, int param, int flag, float value);   // 0x001FBB40
 extern "C" int  RwSoundGetParam(void *handle, int param, int flag, int arg);     // 0x001FBBB0
 
 // The pooled voice as 0x1CCED0 sees it.
@@ -1181,7 +1181,9 @@ struct SPoolSoundRaw
     int           m_64;                 // +0x64
     char          pad68[4];
     int           value;                // +0x6C
-    char          pad70[0x85 - 0x70];
+    char          pad70[8];
+    float         m_78;                 // +0x78
+    char          pad7C[0x85 - 0x7C];
     unsigned char volume;               // +0x85
     char          pad86[0x8A - 0x86];
     unsigned char flags;                // +0x8A bit 1: fading voice
@@ -1220,7 +1222,7 @@ void PoolVoiceUpdate(CPoolVoice *voice)
             v->sound->value = v->value;
             h = v->sound->handle;
             if (h)
-                RwSoundSetParam(h, 9, 1, v->value);
+                RwSoundSetParam(h, 9, 1, *(float *)&v->value);
         }
         if (v->step < 5 && ((CVoice *)v)->IsPlaying()) {
             SPoolSoundRaw *snd = v->sound;
@@ -1283,8 +1285,99 @@ void PoolVoiceUpdate(CPoolVoice *voice)
         return;
     }
     if (h)
-        RwSoundSetParam(h, 7, 1, *(int *)&f);
+        RwSoundSetParam(h, 7, 1, f);
     v->step++;
+}
+
+// A voice as 0x1CC700 sees it (CVoice placeholder fields).
+struct SVoiceUpd
+{
+    char           pad00[0x0C];
+    SPoolSoundRaw *sound;               // +0x0C
+    char           pad10[0x1C - 0x10];
+    float          m_1C;                // +0x1C
+    float          m_20;                // +0x20
+    float          m_24;                // +0x24 release time left
+    float          m_28;                // +0x28 release time
+    char           pad2C[4];
+    float          m_30;                // +0x30 fade-out time left
+    unsigned char  state;               // +0x34
+    char           pad35;
+    unsigned char  group;               // +0x36 stream group
+    unsigned char  flags;               // +0x37
+    char           pad38[0x3F - 0x38];
+    unsigned char  b3f;                 // +0x3F
+};
+
+// FUNCTION: 0x001cc700 (NONMATCHING frame, control flow and the x87 tail match; the SSE scheduling at the top differs: the game loads volume then master into XMM0 (m_20 in XMM1, `mulss xmm1,xmm0`), ours loads master into XMM1 early and uses memory operands, and `f * g_audio4A1EF0` is loaded into XMM1 then moved; tried: pointer to the group entry, master declared first/late, named product local, swapped multiply operands)
+void CVoice::Func_1CC700(float d)
+{
+    SVoiceUpd *v = (SVoiceUpd *)this;
+    v->flags &= 0xDF;
+    if (v->state == 0) {
+        float volume = g_streamGroupLevels[v->group].volume;
+        float master;
+        float f;
+        void *h;
+        master = g_streamGroupLevels[v->group].master;
+        if (v->flags & 0x10) {
+            v->sound->m_78 = v->m_20 * master;
+            h = v->sound->handle;
+            if (h) {
+                f = v->m_20 * master;
+                RwSoundSetParam(h, 6, 1, f);
+            }
+        } else {
+            float base = g_streamBaseVolume;
+            v->sound->m_78 = v->m_20 * base * master;
+            h = v->sound->handle;
+            if (h) {
+                f = v->m_20 * base * master;
+                RwSoundSetParam(h, 6, 1, f);
+            }
+        }
+        f = v->m_1C;
+        if (!v->b3f)
+            f *= g_audio4A1EF0;
+        f *= volume;
+        if (f < 0.0f)
+            f = 0.0f;
+        else if (f > 1.0f)
+            f = 1.0f;
+        v->sound->volume = (unsigned char)(unsigned)(f * 255.0f);
+        h = v->sound->handle;
+        if (h)
+            RwSoundSetParam(h, 7, 1, f);
+        if (v->flags & 2) {
+            v->m_30 -= d;
+            if (v->m_30 < 0.0f) {
+                RwSoundStop((RwSound *)v->sound, 1);
+                v->flags &= 0xFC;
+            }
+        } else if (v->flags & 4) {
+            if (v->m_24 > 0.0f) {
+                SPoolSoundRaw *snd = v->sound;
+                if (snd->flags & 2) {
+                    f = (v->m_24 / v->m_28) * ((float)snd->volume * (1.0f / 255.0f));
+                    snd->volume = (unsigned char)(unsigned)(f * 255.0f);
+                    h = v->sound->handle;
+                    if (h)
+                        RwSoundSetParam(h, 7, 1, f);
+                    v->m_24 -= d;
+                } else {
+                    v->flags &= 0xFB;
+                }
+            } else {
+                Stop();
+                v->flags &= 0xFB;
+            }
+        }
+    }
+    if (!IsPlaying()) {
+        if (v->flags & 0x80)
+            v->flags &= 0x7F;
+    }
+    PoolVoiceUpdate((CPoolVoice *)this);
 }
 
 struct SBankNode { SBankNode *next; SBankNode *prev; CSoundBank bank; };

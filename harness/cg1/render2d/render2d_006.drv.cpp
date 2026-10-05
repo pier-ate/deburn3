@@ -95,7 +95,6 @@ void Present2D() { g_hook(); }       // 0x1C6B30, not decompiled yet
 int g_2dModeB;                           // 0x4A1B60
 bool g_2dState8F;                        // 0x4A1B98 (render2d_007.cpp)
 D3DVIEWPORT8 g_2dViewport;               // 0x4A1B7C
-void HudEndBatch() { g_sink++; }
 // 0x1C17A0: this=EDI
 void CFeNodeOwner::SaveRect()
 {
@@ -169,6 +168,13 @@ static __declspec(noinline) void GradientAligned(const CVec4 *c0, CFeSpriteDef *
     SetupGradientRect(c0, spr, v2, v2 + 1, v2 + 2, c1, style);
 }
 
+void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count);
+static __declspec(noinline) void StripAligned(const CVec2 *pts, const CVec4 *col, const CVec2 *origin, int count)
+{
+    ALIGN_PROVIDER();
+    Draw2DStrip(pts, col, origin, count);
+}
+
 // 0x1C7EC0: corners=EAX (4 corners), origin/count/colours on the stack (caller-pop); the callee holds an
 // 8-aligned frame.
 void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours)
@@ -214,6 +220,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 13: Set2DPrimitive(count); break;
     case 21: Set2DScissor(v2 + 1, v2); break;
     case 22: g_sink = Step2DPool(count, rec); break;
+    case 24: StripAligned(g_2dCorners, col, v2, count); break;
     case 23: FlatRectsAligned(g_2dCorners, col, v2, count); break;
     case 11: spr->SetupScaledRect(v2, v2 + 1, v2 + 2, (int)x, (int)y, count); break;
     }
