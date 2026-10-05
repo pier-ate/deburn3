@@ -131,3 +131,21 @@ extern "C" __declspec(dllexport) void HarnessEntry5(CRecordTable *tbl)
 {
     Func_10CD10(g_idx10CD10, tbl, 0, g_dt10CD10);
 }
+
+// ---- p313_vehi: 0x10D490 (caller 0x10D1C0: eax=car, edi=mark, push dt, push rng) and 0x10E690 (caller 0x111CD0: esi=g_64ACE8) ----
+float g_flowTune[4] = { 40.0f, 1.0f, 0.5f, 10.0f };     // 0x0041A4B0
+CgsID g_trafficCarIds[64];                              // 0x00647B70
+void *volatile harness_escape_p313[] = { g_flowTune, g_trafficCarIds };
+static CFlowCarView *volatile g_flowCar;
+static CFlowMark *volatile g_flowMark;
+static CRandom *volatile g_flowRng;
+static volatile float g_flowDt;
+extern "C" __declspec(dllexport) void HarnessEntry6()
+{
+    Func_10D490(g_flowCar, g_flowMark, g_flowRng, g_flowDt);
+}
+static SCrashHit *volatile g_crashHit;
+extern "C" __declspec(dllexport) void HarnessEntry7()
+{
+    // Func_10E690((CRandom *)g_netSessionStorage, g_crashHit);   // body disabled in src (p313)
+}

@@ -1,5 +1,6 @@
 // Stand-ins for C_vt_003B1108 callees that live in other TUs.
 #include "common/pin.h"
+#include "common/align.h"
 #include "core/conv.h"
 #include "vehicle/vtcar.h"
 #include "vehicle/vehiclesim.h"
@@ -36,16 +37,6 @@ bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_escape = m; g_clob(3); }
 PIN_FUNC(NormaliseLook);
 
-// 0x1073E0: car on the stack, ret 4, aligned frame.
-#include "common/align.h"
-static volatile int g_s73e0;
-void __stdcall Func_1073E0(CVtCar *car)
-{
-    CONV_STACK(car);
-    ALIGN_NEED();
-    g_s73e0 = (int)car;
-    g_clob(5);
-}
 // 0x109EA0: this=ECX, aligned frame.
 void CVtCar::Func_109EA0()
 {
@@ -91,4 +82,20 @@ void CVehicle::SetVelocity(const CVec4 &v)
     m_speed = x;
     g_clob(2);
     m_220 = (int)this;
+}
+
+// 0x1B1050 TriangleBoxTest (b=ECX, a=EDX, box=EDI, c and out on the stack, caller-pop).
+#include "cg1/math_001.h"
+bool TriangleBoxTest(const CVec4 *b, const CVec4 *a, const CAabb *box, const CVec4 *c, CVec4 *out)
+{
+    CONV_STACK(c);
+    CONV_STACK(out);
+    g_s = (int)b;
+    g_s ^= (int)a;
+    g_clob((int)c);
+    out->x = box->a.x;
+    out->y = box->a.y;
+    out->z = box->a.z;
+    out->w = box->b.x;
+    return box->b.y > 0.0f;
 }

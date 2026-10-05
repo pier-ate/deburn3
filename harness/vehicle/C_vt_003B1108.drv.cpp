@@ -43,7 +43,7 @@ struct CImpulseBody;
 struct COrientedBox;
 CVec4 Func_108080(const COrientedBox *box, const CVec4 *p);
 COrientedBox *volatile g_obox;
-void __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
+float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
 extern "C" __declspec(dllexport) void HarnessEntry(CVtCar *car, const CMatrix *m, int n, CPlayerCar *pc, const CVec4 *p)
 {
     // 0x107357: edi = car
@@ -59,7 +59,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVtCar *car, const CMatrix *m
     g_velOut = pc->VelocityAt(p);
     Func_10A960(pc);
     g_velOut = Func_108080(g_obox, g_pt);   // 0x108BFD (box=ECX, p on the stack)
-    Func_106720((CImpulseBody *)pc, g_axis, g_pt, g_dir, g_f1, g_pt);   // 0x10771C / 0x10A010
+    g_f1 = Func_106720((CImpulseBody *)pc, g_axis, g_pt, g_dir, g_f1, g_pt);   // 0x10771C / 0x10A010
     g_sepSink += Func_107FD0(g_axis, g_boxA, g_boxB, g_overlapOut);   // 0x10869C
     g_sepSink += Func_108EF0(g_m1, g_pt, g_dir, g_boxA, g_m2, 1, g_boxB, g_m1);   // 0x113A5D
     Mat3Transpose(g_mat3);                 // 0x10920B

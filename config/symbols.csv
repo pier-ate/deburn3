@@ -4692,3 +4692,6 @@ address,name,kind,convention,confidence,source,notes
 0x00463CE9,g_fe_463CE9,data,,likely,src/frontend/flow/flow_003.cpp,"bool flag (g_frontEndRequest+0x71)"
 0x00464015,g_fe_464015,data,,likely,src/frontend/flow/flow_003.cpp,"bool 'award entered' flag"
 0x004A1D44,g_fe_4A1D44,data,,likely,src/frontend/flow/flow_003.cpp,"bool flag next to g_hudMaxPools"
+0x0010D490,Func_10D490,function,stdcall(eax=car;edi=mark),low,p313_vehi,flow-car steering/horn trigger; rng+dt on stack ret 8
+0x0010E690,Func_10E690,function,stdcall(esi=rng),low,p313_vehi,crash hit -> part break roll; hit on stack ret 4
+0x0041A4B0,g_flowTune,data,-,medium,p313_vehi,float[4] 40/1/0.5/10 flow-car tuning

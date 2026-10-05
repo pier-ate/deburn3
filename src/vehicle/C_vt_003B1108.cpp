@@ -14,6 +14,8 @@
 #include "assets/hull.h"
 #include "core/random.h"
 #include "gamemodes/modes007.h"
+#include "cg1/math_001.h"
+#include "vehicle/carentity.h"
 
 extern char g_contactLock;              // 0x00478A30
 
@@ -164,7 +166,7 @@ struct CImpulseBody
 // FUNCTION: 0x00106720 (NONMATCHING body shape matches through the inertia product; remaining: 1.0 constant/e preloaded in other XMM regs, the abs temp uses its own slot instead of the dot's slot 0xC, early A/B/matrix loads ordered differently; tried: locals x,y,z vs operator*, load1 splat, 0-num negate, Abs vs hand asm, direct out store)
 // Collision impulse along n at `point` for a closing velocity `vel`: out = n * |-(e + 1) (n.vel) /
 // (1/m + n.((I^-1 (r x n)) x r))|, r = point - position (car=EAX, n=ECX, the rest on the stack, ret 0x10).
-void __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
+float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
 {
     float vn = n->Dot(*vel);
     CVec4 r = Vec4Sub(*point, car->m_matrix->row[3]);
@@ -177,8 +179,10 @@ void __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point
     w.v = _mm_add_ps(_mm_add_ps(px, py), pz);
     float denom = 1.0f / car->m_mass + Vec4Cross(w, r).Dot(*n);
     float num = (e + 1.0f) * vn;
-    float j = Abs((0.0f - num) / denom);
-    out->v = _mm_mul_ps(n->v, _mm_load1_ps(&j));
+    float j = (0.0f - num) / denom;
+    float aj = Abs(j);
+    out->v = _mm_mul_ps(n->v, _mm_load1_ps(&aj));
+    return j;
 }
 
 // FUNCTION: 0x0010a8e0
@@ -801,6 +805,121 @@ struct CBoxView
     CVec4 m_centre;                     // +0x50
     CVec4 m_half;                       // +0x60
 };
+
+// What 0x1073E0 touches of the car: the velocity and spin, the force/torque accumulators, the contact
+// result (+0x160 point, +0x170 normal), the contact list and the tuning floats.
+struct CVtCarBody
+{
+    char           pad00[0xB0];
+    CVec4          m_vel;               // +0xB0 (w = speed at +0xBC)
+    CVec4          m_up;                // +0xC0
+    CVec4          m_spin;              // +0xD0
+    CVec4          m_E0;                // +0xE0
+    CVec4          m_force;             // +0xF0
+    CVec4          m_torque;            // +0x100
+    char           pad110[0x130 - 0x110];
+    CVec4          m_push;              // +0x130
+    char           pad140[0x160 - 0x140];
+    CVec4          m_point;             // +0x160
+    CVec4          m_normal;            // +0x170
+    char           pad180[0x190 - 0x180];
+    short          m_surface;           // +0x190
+    char           pad192[2];
+    float          m_194;               // +0x194
+    int            m_198;               // +0x198
+    char           pad19C[0x1CC - 0x19C];
+    float          m_radius;            // +0x1CC
+    char           pad1D0[0x1F0 - 0x1D0];
+    float          m_mass;              // +0x1F0
+    char           pad1F4[4];
+    float          m_restitution;       // +0x1F8
+    char           pad1FC[4];
+    CContactList  *m_contacts;          // +0x200
+    CMatrix       *m_matrix;            // +0x204
+    char           pad208[0x20E - 0x208];
+    bool           m_20E;               // +0x20E
+    char           pad20F[0x212 - 0x20F];
+    bool           m_hit;               // +0x212
+    bool           m_213;               // +0x213
+};
+
+// FUNCTION: 0x001073e0 (NONMATCHING body shape and callees right (stack car, same call set-up and constants) but the allocation differs: the game keeps the car in EBX and the contact list in ESI with the entry zero in XMM0/EDX, ours hoists the float zero into XMM7 for the whole function and homes the car in EDI/list on the stack; tried: separate zero stores, list reload placement, loop condition through car->m_contacts, per-use list->tris[i] expressions vs a triangle pointer, CONV_STACK)
+// Sphere-vs-contact-triangle response: accumulates the touching triangles, then pushes the car out
+// and applies the impulse along the averaged normal.
+void __stdcall Func_1073E0(CVtCar *carIn)
+{
+    CONV_STACK(carIn);
+    CVtCarBody *car = (CVtCarBody *)carIn;
+    CContactList *list = car->m_contacts;
+    car->m_hit = false;
+    car->m_198 = 0;
+    car->m_194 = 0.0f;
+    car->m_213 = false;
+    CVec4 sumN;
+    sumN.x = 0.0f;
+    sumN.y = 0.0f;
+    sumN.z = 0.0f;
+    CVec4 sumP;
+    sumP.x = 0.0f;
+    sumP.y = 0.0f;
+    sumP.z = 0.0f;
+    int hits = 0;
+    if (list->count == 0)
+        return;
+    CVec4 pos;
+    pos.x = car->m_matrix->row[3].x;
+    pos.y = car->m_matrix->row[3].y;
+    pos.z = car->m_matrix->row[3].z;
+    pos.w = car->m_radius;
+    for (int i = 0; i < car->m_contacts->count; i++) {
+        if (car->m_up.Dot(list->tris[i].row[3]) < 0.1f) {
+            CVec4 n;
+            if (TriangleBoxTest(&list->tris[i].row[1], &list->tris[i].row[2], (const CAabb *)&pos, &list->tris[i].row[0], &n)) {
+                sumN += n;
+                sumP += Vec4Add(n * (0.0f - pos.w), pos);
+                car->m_hit = true;
+                float depth = MaxF(0.0f, pos.w - Vec4Sub(pos, list->tris[i].row[0]).Dot(n));
+                car->m_push += n * depth;
+                list = car->m_contacts;
+                hits++;
+                car->m_surface = list->ids[i];
+            }
+        }
+    }
+    if (!car->m_hit)
+        return;
+    float inv = 1.0f / (float)hits;
+    car->m_198 = 1;
+    car->m_point = sumP * inv;
+    if (sumN.Dot(sumN) < 2.3283064e-10f)
+        sumN = -car->m_up;
+    else
+        sumN.Normalise();
+    car->m_normal = sumN;
+    CVec4 v = ((CPlayerCar *)car)->VelocityAt(&car->m_point);
+    CVec4 imp;
+    float j = Func_106720((CImpulseBody *)car, &car->m_normal, &car->m_point, &v, car->m_restitution, &imp);
+    if (j > 0.0f) {
+        ((CCarEntity *)car)->ApplyForce(imp, car->m_point);
+        car->m_194 = j;
+        car->m_213 = true;
+    } else {
+        car->m_194 = 0.0f;
+    }
+    float along = v.Dot(car->m_normal);
+    CVec4 slide = Vec4Sub(v, car->m_normal * along) * car->m_mass * -0.5f;
+    if (slide.Dot(slide) > 1.0f) {
+        car->m_force += slide;
+        CVec4 tq;
+        ((CCarEntity *)car)->TorqueAt(tq, car->m_point, slide);
+        car->m_torque += tq;
+    } else {
+        car->m_vel = car->m_vel * 0.95f;
+    }
+    car->m_E0 = car->m_E0 * 0.99f;
+    if (car->m_spin.Dot(car->m_spin) < 1.0f && car->m_vel.w < 1.0f)
+        car->m_20E = true;
+}
 
 // FUNCTION: 0x00107e90
 void Func_107E90(const CMatrix *box, const CVec4 *axis, float *lo, float *hi)

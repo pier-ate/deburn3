@@ -96,6 +96,110 @@ struct CSessionMode
     virtual bool IsReplayLike();        // slot 40 (+0xA0)
 };
 
+// FUNCTION: 0x0010d490 (NONMATCHING first draft: structure/callees/constants written from the disassembly; differs: car arrives in ECX (game EAX; CONV_STACK(rng) applied), x87 CRandom::Float scheduling and CVec4 order/Dot placement differ; tried: CONV_STACK(rng), /d2 inliner thresholds (made it worse for the TU, removed))
+void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, float dt)
+{
+    CONV_STACK(rng);
+    if (car->m_2428)
+        return;
+    CMatrix *m = car->m_matrix;
+    CFlowCarView *target = (CFlowCarView *)mark->i4;
+    if (target && car->m_follow == 1) {
+        CVec4 d = Vec4Sub(Vec4Add(target->m_matrix->row[3], target->m_vel * 1.0f), m->row[3]);
+        float dist = m->row[2].Dot(d);
+        float angle = SignedAngleAbout(&d, &m->row[2], &m->row[1]);
+        if (angle > 180.0f)
+            angle -= 360.0f;
+        float a = (rng->Float() - 0.5f) * 10.0f + angle;
+        float steer = car->m_steer;
+        float nv;
+        if (dist < 15.0f) {
+            if (a > 0.0f && steer < g_flowTune[3])
+                nv = steer + g_flowTune[1];
+            else if (a < 0.0f && 0.0f - g_flowTune[3] < steer)
+                nv = steer - g_flowTune[1];
+            else
+                nv = steer * 0.95f;
+        } else {
+            if (Abs(a) > 10.0f && a > 0.0f && 0.0f - g_flowTune[3] < steer)
+                nv = steer - g_flowTune[2];
+            else if (Abs(a) > 10.0f && a < 0.0f && steer < g_flowTune[3])
+                nv = steer + g_flowTune[2];
+            else
+                nv = steer * 0.95f;
+        }
+        car->m_steer = nv;
+        float k = (g_flowTune[3] - Abs(nv)) / g_flowTune[3] * 0.5f + 0.5f;
+        if (car->m_vel.w < g_flowTune[0]) {
+            float lim = g_flowTune[0] - car->m_vel.w;
+            float add = k * 0.5f;
+            if (lim < add)
+                add = lim;
+            CVec4 v = car->m_up;
+            v = v * (add + car->m_vel.w);
+            ((CVehicle *)car)->SetVelocity(v);
+        }
+        if (mark->b9)
+            return;
+        if (car->m_towed) {
+            if (dist >= 15.0f)
+                return;
+            car->m_follow = 0;
+            mark->i4 = 0;
+            float r1 = rng->Float();
+            float r2 = rng->Float();
+            float f = r2 * 0.4f;
+            if (r1 - 0.5f < 0.0f)
+                f = f * -1.0f;
+            ((CSlotCar *)car->m_towed)->Func_125100(0x40, f, ((CFlowCarView *)car->m_towed)->m_matrix);
+            mark->b9 = true;
+            mark->b8 = true;
+            return;
+        }
+        if (Abs(a) <= 75.0f && dist >= 15.0f)
+            return;
+        car->m_follow = 0;
+        mark->i4 = 0;
+        float f = rng->Float() * 0.25f;
+        if (car->m_steer > 0.0f)
+            f = f * -1.0f;
+        ((CSlotCar *)car)->Func_125100(0x40, f, car->m_matrix);
+        mark->b9 = true;
+        return;
+    }
+    float timer;
+    bool allOn = true;
+    if (car->m_numWheels > 0) {
+        for (int i = car->m_numWheels, w = 0; i != 0; i--, w++)
+            if (car->m_wheels[w].m_flag == 0)
+                allOn = false;
+    }
+    if (!allOn)
+        timer = 0.0f;
+    else
+        timer = mark->f0 + dt;
+    mark->f0 = timer;
+    if (!mark->b8 && timer > 0.5f) {
+        CVec4 v = car->m_vel;
+        float s = Abs(m->row[0].Dot(v));
+        if (s > 5.0f) {
+            float angle = SignedAngleAbout(&v, &m->row[2], &m->row[1]);
+            if (angle > 180.0f)
+                angle -= 360.0f;
+            float amp = ClampF(s * 0.05f, 0.4f, 1.0f);
+            if (angle > 60.0f && angle < 120.0f) {
+                ((CSlotCar *)car)->Func_125100(4, amp, &m->row[1]);
+                mark->b8 = true;
+                return;
+            }
+            if (angle < -60.0f && angle > -120.0f) {
+                ((CSlotCar *)car)->Func_125100(8, amp, &m->row[1]);
+                mark->b8 = true;
+            }
+        }
+    }
+}
+
 // FUNCTION: 0x0010d9e0
 void __stdcall Func_10D9E0(const CVec4 *box, int *edge, int *quadrant, const CVec4 *pt)
 {
@@ -283,6 +387,121 @@ void Func_10ED30(CRecordTable *table, CVehicle *car)
 }
 
 // ---- 0x10EC10: point the part target at the car, then start the crash-sound/rumble slots ----
+// The car as 0x10E690 sees it (placeholder view; offsets from the disassembly).
+struct SCrashPartView { char pad000[0x370]; float m_370; char pad374[0x1015 - 0x374]; unsigned char m_flags; unsigned char m_dirty; };
+struct SCrashCarView
+{
+    char            pad000[0x70];
+    CMatrix         m_70;               // +0x70
+    CVec4           m_vel;              // +0xB0 (speed in w)
+    char            padC0[0x1D0 - 0xC0];
+    CVec4           m_hi;               // +0x1D0
+    CVec4           m_lo;               // +0x1E0
+    char            pad1F0[0x204 - 0x1F0];
+    CMatrix        *m_matrix;           // +0x204
+    char            pad208[0xCC4 - 0x208];
+    SCrashPartView *m_part;             // +0xCC4
+    char            padCC8[0x2420 - 0xCC8];
+    int             m_slot;             // +0x2420
+    char            pad2424[0x242A - 0x2424];
+    unsigned char   m_idx;              // +0x242A
+    char            pad242B[0x3A74 - 0x242B];
+    float           m_boostTime;        // +0x3A74
+};
+extern CgsID g_trafficCarIds[];                                 // 0x00647B70 (one per traffic index)
+
+static __forceinline bool CrashRand(CRandom *rng, float below)
+{
+    rng->Int();
+    return (float)(unsigned)rng->a * g_breakerRandScale < below;
+}
+
+// Disabled at integration (p313): compiling it regresses the 0x10EC10 MATCH in this harness (see note below).
+#if 0
+// DISABLED-FUNCTION: 0x0010e690 (NONMATCHING first draft from the disassembly + pseudo-C, ~1 compare run: structure and callees written, x87/SSE scheduling, the four inlined RNG steps and the car/hit register homes not compared; the in-TU caller makes the harness build 0x10EC10's `this` (EBX) arrive on the stack, which regresses the 0x10EC10 MATCH in this harness only (R7d; a noinline helper around the call did not restore it); tried: noinline call helper)
+void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
+{
+    char sa = hit->m_a->m_state;
+    bool aStatic = sa == 2 || sa == 0 || sa == 1;
+    char sb = hit->m_b->m_state;
+    bool bStatic = sb == 2 || sb == 0 || sb == 1;
+    SCrashCarView *carA = hit->m_a->m_car;
+    SCrashCarView *carB = hit->m_b->m_car;
+    SCrashCarView *dyn, *oth;
+    float local58, fval;
+    if (hit->m_energy > 5000.0f) {
+        float e = (hit->m_energy - 5000.0f) * 4e-05f;
+        if (aStatic || ((1 << carA->m_slot) & 2)) {
+            float c = carA->m_part->m_370;
+            if (CrashRand(rng, c - 0.5f) && CrashRand(rng, e))
+                carA->m_part->m_dirty |= 0xF0;
+        }
+        if (bStatic || ((1 << carB->m_slot) & 2)) {
+            float c = carB->m_part->m_370;
+            if (CrashRand(rng, c - 0.5f) && CrashRand(rng, e))
+                carB->m_part->m_dirty |= 0xF0;
+        }
+    }
+    if (aStatic) {
+        dyn = carB;
+        oth = carA;
+        if (bStatic)
+            return;
+    } else {
+        dyn = carA;
+        oth = carB;
+        if (!bStatic) {
+            unsigned ma = 1u << carA->m_slot;
+            if ((ma & 0x930) == 0 || ((1 << carB->m_slot) & 2) == 0) {
+                if (((1 << carB->m_slot) & 0x930) == 0)
+                    return;
+                oth = carA;
+                if ((ma & 2) == 0)
+                    return;
+            }
+            local58 = (hit->m_energy - 20000.0f) * 2.5e-05f;
+            fval = (oth->m_part->m_370 - 0.5f) * 2.0f;
+            goto tail;
+        }
+    }
+    if (((1 << dyn->m_slot) & 0x930) == 0)
+        return;
+    if (g_trafficCarIds[dyn->m_idx] == 0x77042838671E0800ULL && oth->m_vel.w > 31.2861f && hit->m_energy > 2400.0f) {
+        float f = (hit->m_energy - 2400.0f) * 5.6818182e-05f;
+        float spd = oth->m_vel.w;
+        CVec4 v;
+        v.v = _mm_div_ps(oth->m_vel.v, _mm_set1_ps(spd));
+        float c = Abs(dyn->m_matrix->row[2].Dot(v));
+        CVec4 hi = dyn->m_hi;
+        CVec4 lo = dyn->m_lo;
+        CVec4 rel = Vec4Sub(TransformPoint(dyn->m_70, oth->m_matrix->row[3]), Vec4Add(hi, lo) * 0.5f);
+        float fa = Abs(rel.z);
+        float f1 = f < 1.0f ? f : 1.0f;
+        float f2 = f < 1.0f ? f : 1.0f;
+        float score = ((1.0f - (1.0f / ((hi.z - lo.z) * 0.475f)) * fa) + (1.0f - c * 2.0f) + f2 + f1) * 0.25f;
+        if (g_race.IsShowingReplay())
+            score *= 8.0f;
+        if (rng->Float() < score) {
+            ((SCrashCar *)dyn)->Func_10EC10((const CPartVec3 *)&rel.z, (int)rng, rel.x, false);
+            if (!g_race.IsShowingReplay())
+                return;
+            if (g_fe_5A3759)
+                return;
+            oth->m_boostTime = g_worldTime;
+            return;
+        }
+    }
+    local58 = (hit->m_energy - 10000.0f) * 2e-05f;
+    fval = (oth->m_part->m_370 - 0.4f) * 1.6666666f;
+tail:
+    if ((oth->m_part->m_flags & 0x10) == 0) {
+        rng->Int();
+        if ((float)(unsigned)rng->a * g_breakerRandScale <= local58 * 0.5f + fval * 0.5f)
+            SetPartTarget(&hit->m_pos, (CVehicle *)oth);
+    }
+}
+#endif
+
 // FUNCTION: 0x0010ec10
 void SCrashCar::Func_10EC10(const CPartVec3 *vel, int unused, float limit, bool noNet)
 {

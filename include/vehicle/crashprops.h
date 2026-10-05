@@ -3,6 +3,7 @@
 #ifndef VEHICLE_CRASHPROPS_H
 #define VEHICLE_CRASHPROPS_H
 
+#include <stddef.h>
 #include "core/matrix.h"
 #include "core/random.h"
 
@@ -127,5 +128,49 @@ struct CCarView;
 struct CMatrix;
 // 0x0010DAC0 (flags=ECX, pts=EDX, three stack arguments, ret 0xC): applies the mode's float to the car view, or (mode 6) transforms a point.
 bool __stdcall Func_10DAC0(int flags, const CVec4 *pts, SCrashModeObj *obj, CCarView *car, CMatrix *m);
+
+// ---- p313_vehi: 0x10D490 / 0x10E690 views (src/vehicle/crashprops.cpp) ----
+// A flow car as 0x10D490 sees it: velocity at +0xB0 (speed in w), steering at +0x1164, the follow flag at +0x116B,
+// the towed car at +0x2424 (flag +0x2428).
+struct CFlowWheel { char pad00[0x63]; char m_flag; char pad64[0xC0 - 0x64]; };    // +0x63 flag, 0xC0 apart
+struct CFlowCarView
+{
+    char          pad00[0xB0];
+    CVec4         m_vel;                // +0xB0 (w = speed at +0xBC)
+    CVec4         m_up;                 // +0xC0
+    char          padD0[0x204 - 0xD0];
+    CMatrix      *m_matrix;             // +0x204
+    char          pad208[0x870 - 0x208];
+    CFlowWheel    m_wheels[4];          // +0x870
+    char          padB70[0x1164 - 0xB70];
+    float         m_steer;              // +0x1164
+    char          pad1168;
+    signed char   m_numWheels;          // +0x1169
+    char          pad116A;
+    char          m_follow;             // +0x116B
+    char          pad116C[0x2424 - 0x116C];
+    struct CSlotCar *m_towed;           // +0x2424
+    char          m_2428;               // +0x2428
+};
+typedef char CheckSize_CFlowCarViewSteer[offsetof(CFlowCarView, m_steer) == 0x1164 ? 1 : -1];
+typedef char CheckSize_CFlowCarViewTowed[offsetof(CFlowCarView, m_towed) == 0x2424 ? 1 : -1];
+extern float g_flowTune[4];             // 0x0041A4B0: 40, 1, 0.5, 10 (speed cap, steer steps, steer limit)
+// 0x0010D490 (car=EAX, mark=EDI, rng and dt on the stack, ret 8; caller 0x10D1C0 loops over the flow cars):
+// steers a flow car toward its target car, or starts a wave/horn event when it is close.
+void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, float dt);
+
+// The impact record 0x10E690 reads: a position, the energy at +0x20 and the two parts that touched.
+struct SCrashPartRef { char m_state; char pad01[0xB]; struct SCrashCarView *m_car; };   // +0x0C the car
+struct SCrashHit
+{
+    CPartVec3      m_pos;               // +0x00
+    char           pad0C[0x20 - 0x0C];
+    float          m_energy;            // +0x20
+    SCrashPartRef *m_a;                 // +0x24
+    SCrashPartRef *m_b;                 // +0x28
+};
+// 0x0010E690 (rng=ESI, hit on the stack, ret 4; caller 0x111CD0 passes g_64ACE8): may flag the touching cars' parts
+// to break, start a breaking part, or hand the hit to SCrashCar::Func_10EC10.
+void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit);
 
 #endif
