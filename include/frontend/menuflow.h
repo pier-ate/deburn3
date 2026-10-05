@@ -47,6 +47,7 @@ class C_vt_003AC1F0 : public CState       // +0xe0, size <= 0x20
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
+    void ResetPick();                   // 0x69FF0 (this EAX): clears the tour pick, refills the four-item screen
     void Finish();                      // 0x6A100 (this EAX): sets the done flag, opens the next screen
 private:
     char m_data[0x8];

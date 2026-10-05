@@ -13,11 +13,9 @@
 #include "audio/soundmgr.h"          // g_audioTime
 
 extern void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, void *arg);        // 0x31AB0
-extern CMatrix *BuildBlurMatrix(CMatrix *out, const void *src);                 // 0x313E0 (out in EAX, src in ECX; returns out)
 float g_blurConst;                                                              // 0x004A1CF4
 extern void SetBlurConstants(const CMatrix *view);                              // 0x31920 (view in EAX)
 extern CTexDict *g_hudTextures;                                                 // 0x004D1FE0
-extern void ResetBlurSlotTable(void *table);                                    // 0x30150 (table in EAX)
 extern char g_blurSlotTable[];
 void HudBeginBatch();                                                           // 0x1C72F0
 void HudEndBatch();                                                             // 0x1C6F30
@@ -57,6 +55,31 @@ bool InitBlurView(SBlurView *view)
     view->f94 = 0.0f;
     view->f98 = 1.0f;
     return true;
+}
+
+static __forceinline void FreeViewSlot(char *v)
+{
+    RwRasterDestroy(*(RwRaster **)(v + 0x08));
+    RwRasterDestroy(*(RwRaster **)(v + 0x0C));
+    RwFrameDestroy(*(RwFrame **)(v + 0x04));
+    _rwObjectHasFrameSetFrame(*(void **)(v + 0x00), NULL);
+    RwCameraDestroy(*(RwCamera **)(v + 0x00));
+    *(int *)(v + 0x08) = 0;
+    *(int *)(v + 0x0C) = 0;
+    *(int *)(v + 0x00) = 0;
+    *(int *)(v + 0x04) = 0;
+    *(int *)(v + 0x10) = 0;
+}
+
+// FUNCTION: 0x0002ee70
+// Frees the render targets, frames and cameras of the manager's three views (slots at +0xE8,
+// +0x188 and +0x368; each holds camera, frame and two rasters) and clears the pointers.
+void CGraphicsManager::Func_2EE70()
+{
+    char *self = (char *)this;
+    FreeViewSlot(self + 0xE8);
+    FreeViewSlot(self + 0x188);
+    FreeViewSlot(self + 0x368);
 }
 
 // FUNCTION: 0x0002ffe0
@@ -152,6 +175,54 @@ begin:
     RwCameraBeginUpdate(*(RwCamera **)(*(char **)(self + 0x3B0) + 0x58));
 }
 
+// Fields of one of the manager's three view slots (0xA0 bytes each, starting at +0x90). Names are placeholders.
+struct SGmView
+{
+    char       pad00[0xF0];
+    RwRaster  *raster0;                 // +0xF0 (view slot 0 relative to the manager)
+    RwRaster  *raster1;                 // +0xF4
+    char       padF8[0x100 - 0xF8];
+    float      aspect;                  // +0x100
+    float      ratio;                   // +0x104
+    int        width;                   // +0x108
+    int        height;                  // +0x10C
+    int        depth;                   // +0x110
+};
+// View slot n is this + 0x90 + n*0xA0; the fields above are named for slot 0 and reached through
+// `this + n*0xA0`.
+
+// FUNCTION: 0x0002f380 (NONMATCHING scheduling/regalloc only: the game computes this+view*0xA0 into ESI before the first push and loads the raster fields early, stores w,h,depth then the flag in EAX; mine loads fields late, flag in ECX, flag store after depth; tried: raw offsets, SGmView struct at this+0x90 and at this, locals for second raster, flag/store order variants)
+// Sets up view `view`'s sub-rasters (the full back buffer, plus the second one if present) and
+// records its size, aspect ratios and depth value; remembers whether it is a split (non-zero) view.
+void CGraphicsManager::SetView(int view)
+{
+    char *self = (char *)this;
+    RwRect rect;
+    rect.x = 0;
+    rect.y = 0;
+    rect.w = *(int *)(self + 0x00);
+    rect.h = *(int *)(self + 0x04);
+    float aspect, ratio;
+    if (self[0x0D]) {
+        ratio = 16.0f / 9.0f;
+        aspect = 1.2f;
+    } else {
+        ratio = 4.0f / 3.0f;
+        aspect = 1.0f;
+    }
+    SGmView *v = (SGmView *)(self + view * 0xA0);
+    RwRasterSubRaster(v->raster0, *(RwRaster **)(self + 0x370), &rect);
+    RwRaster *second = *(RwRaster **)(self + 0x374);
+    if (second)
+        RwRasterSubRaster(v->raster1, second, &rect);
+    v->width = rect.w;
+    v->height = rect.h;
+    v->depth = *(int *)(self + 0x390);
+    *(int *)(self + 0x50) = (view != 0);
+    v->ratio = ratio;
+    v->aspect = aspect;
+}
+
 // FUNCTION: 0x00030120
 // Turns the file offsets of a freshly loaded set into pointers.
 void SBlurSet::Relocate()
@@ -216,8 +287,82 @@ void SetPartMode(SBlurSet *s, int mode)
     }
 }
 
+// 0x45BB20..0x45BB8C: constant block written by ResetBlurSlotTable. Placeholder names.
+extern int   g_blurTabA, g_blurTabB;                    // 0x45BB20, 0x45BB24
+extern float g_blurLevelLo[8], g_blurLevelMid[8], g_blurLevelHi[8];   // 0x45BB28, 0x45BB48, 0x45BB68
+extern float g_blurTabC, g_blurTabD;                    // 0x45BB88, 0x45BB8C
+
+// FUNCTION: 0x00030150
+// Replaces the -1 ("unset") entries of the six-int slot table with 0, clears its flag byte and
+// restores the default level tables.
+bool ResetBlurSlotTable(void *table)
+{
+    int *t = (int *)table;
+    for (int i = 0; i < 6; i++)
+        if (t[i] == -1)
+            t[i] = 0;
+    g_blurTabC = 0.225f;
+    g_blurTabD = 0.925f;
+    g_blurTabA = 0;
+    g_blurTabB = 0;
+    for (int i = 0; i < 8; i++) {
+        g_blurLevelLo[i] = 0.1f;
+        g_blurLevelMid[i] = 0.35f;
+        g_blurLevelHi[i] = 0.7f;
+    }
+    *((char *)table + 0x18) = 0;
+    return true;
+}
+
+// FUNCTION: 0x000302a0 (NONMATCHING scheduling only: the game loads the constant 1.0 first and computes 1-b before the negation (hoisted constant), then 1-d.y before 1-d.z; mine loads 1.0 at its use; tried: float t = 1-b first, e before d, row store orders)
+// Builds a 3x3 rotation-like matrix (row 3 zero, the w column left unset) from the direction `n`:
+// diagonal 1 - (1 - n) * (1 - b), off-diagonals n * a with alternating signs.
+CMatrix BuildDirectionMatrix(const CVec4 *n, float a, float b)
+{
+    float t = 1.0f - b;
+    CVec4 d = (-*n + 1.0f) * t;
+    CVec4 e = *n * a;
+    CMatrix m;
+    m.row[0].x = 1.0f - d.x;
+    m.row[0].y = e.z;
+    m.row[0].z = -e.y;
+    m.row[1].x = -e.z;
+    m.row[1].y = 1.0f - d.y;
+    m.row[1].z = e.x;
+    m.row[2].x = e.y;
+    m.row[2].y = -e.x;
+    m.row[2].z = 1.0f - d.z;
+    m.row[3].v = _mm_setzero_ps();
+    return m;
+}
+
 // FUNCTION: 0x00031330
 HEADER_INLINE(CVec4 TransformDirection(const CMatrix &m, const CVec4 &p))
+
+// FUNCTION: 0x000313e0 (NONMATCHING frame and rep movsd copy match, only the instruction schedule differs: the game hoists the L8/L7/L3 loads and the c1/c2 constants (xmm3/xmm4) to the top and computes the L7/L3/L1 products late; tried: CMatrix with operator= (movaps copy), plain float[16] struct, dead CVec4 for the aligned frame, store orders)
+// Builds the symmetric 4x4 matrix of an order-2 spherical-harmonic irradiance fit (Ramamoorthi and
+// Hanrahan's constants) from nine coefficients; returns `out`.
+CMatrix *BuildBlurMatrix(CMatrix *out, const void *src)
+{
+    const float *L = (const float *)src;
+    const float c1 = 0.429043f, c2 = 0.511664f, c3 = 0.743125f, c4 = 0.886227f, c5 = 0.247708f;
+    struct SMat16 { float f[16]; } m;           // plain floats: copied out with rep movsd
+    CVec4 unused;                               // dead aligned local: the original frame is `and esp,-16`
+    unused.v = _mm_setzero_ps();
+    m.f[0] = L[8] * c1;
+    m.f[1] = m.f[4] = L[4] * c1;
+    m.f[5] = L[8] * -c1;
+    m.f[6] = m.f[9] = L[5] * c1;
+    m.f[10] = L[6] * c3;
+    m.f[11] = m.f[14] = L[2] * c2;
+    m.f[2] = m.f[8] = L[7] * c1;
+    float c = L[0] * c4 - L[6] * c5;
+    m.f[3] = m.f[12] = L[3] * c2;
+    m.f[7] = m.f[13] = L[1] * c2;
+    m.f[15] = c;
+    *(SMat16 *)out = m;
+    return out;
+}
 
 // FUNCTION: 0x000313a0
 // Queues `id` once on the list of slot `slot` and records its value.

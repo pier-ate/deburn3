@@ -733,6 +733,10 @@ void C_vt_003B11A0::Slot7()
 #include "app/racetask.h"
 #include "gamemodes/carparts.h"
 #include "ai/airoad.h"
+#include "physics/corona.h"
+#include "cg1/viewcamera.h"
+#include "render/graphicsmgr.h"
+#include "core/matrix.h"
 
 // What 0x18C2C0 resets of the model object: the input record at +0x19C0 (CPlayerInput's layout).
 struct CModelInputView
@@ -873,4 +877,133 @@ bool __fastcall FindFreeRoadNode(unsigned short node, CRoadSeg *seg, CRacer *sel
         nextNode = nodes[n].m_next[dir];
     }
     return found;
+}
+
+// How far the race position of `racer` is along the track: the split position, plus whole laps for a circuit
+// (the inlined CRaceProgress::LapDistance, 0x194380).
+static __forceinline float RacerDistance(CRacer *racer)
+{
+    CRaceProgress *p = &racer->progress;
+    if (g_raceState.numSplits == 0)
+        return 0.0f;
+    CSplit *sp = g_raceState.splits;
+    float start = 0.0f;
+    if (p->split)
+        start = sp[p->split - 1].distance;
+    float seg = sp[p->split].distance - start;
+    if (g_raceState.pointToPoint)
+        return p->splitFrac * seg + start;
+    return RaceLength(*(int *)((char *)p + 0x350) + 1) + (p->splitFrac * seg + start);
+}
+
+// FUNCTION: 0x0018e0e0 (NONMATCHING same instructions and control flow, different XMM allocation: the game keeps the inlined progress of `me` in XMM3 with seg in XMM1 and the join value in XMM0, ours puts the join value in XMM1/seg in XMM0; also the gap-pointer init/numRacers load order at entry; tried: index vs pointer walk, if/return vs single-result local, pos temp)
+// Rubber-band gap of a racer: the distance to every other racer is stored at +0x18A4[i]; the biggest 0.005-scaled
+// lead of an AI-controlled racer (or of a racer in last place) goes to +0x11E8, capped at 8.
+void __stdcall UpdateRacerGaps(CRacer *me)
+{
+    float *gaps = (float *)((char *)me + 0x18A4);
+    float best = 0.0f;
+    int last = g_raceState.numRacers - 1;
+    for (int i = 0; i < g_raceState.numRacers; i++, gaps++) {
+        if (i == me->progress.slot)
+            continue;
+        CRacer *other = g_raceState.racers[i];
+        float mine = RacerDistance(me);
+        float theirs = RacerDistance(other);
+        float gap = theirs - mine;
+        *gaps = gap;
+        if (other->progress.kind == 2 && gap > 0.0f) {
+            float v = gap * 0.005f;
+            if (v > best)
+                best = v;
+        }
+        if (other->progress.rank == last && other->progress.kind == 1) {
+            float v = gap * 0.005f;
+            if (v > best)
+                best = v;
+        }
+    }
+    if (best > 8.0f)
+        *(float *)((char *)me + 0x11E8) = 8.0f;
+    else
+        *(float *)((char *)me + 0x11E8) = best;
+}
+
+// What 0x18DE00 reads and rewrites of the model object.
+struct CModelDrawView
+{
+    char    pad00[0x10];
+    CMatrix m_10;                       // +0x10 placement (row 3 = position at +0x40)
+    char    pad50[0x54 - 0x50];
+    float   m_54, m_58, m_5c, m_60;     // +0x54 (reset to 0, 1, 0, 1)
+    char    pad64[0x90 - 0x64];
+    char    m_90[1];                    // +0x90 (a block handed to the draw routine)
+    char    pad91[0x18F8 - 0x91];
+    bool    m_18f8;                     // +0x18F8 drawn at all
+    char    pad18F9[1];
+    bool    m_18fa;                     // +0x18FA no corona/effects pass
+    char    pad18FB[0x18FE - 0x18FB];
+    bool    m_18fe;                     // +0x18FE keep the blur flag set across the draw
+    char    pad18FF[0x1930 - 0x18FF];
+    CMatrix m_1930;                     // +0x1930 replay placement
+    char    pad1970[0x19AB - 0x1970];
+    bool    m_19ab;                     // +0x19AB draw at the replay placement
+};
+// The draw block at 0x4D6C90; its byte at +0x18 (0x4D6CA8) is the blur flag.
+struct CModelBlurState
+{
+    char pad00[0x18];
+    bool m_blur;                        // +0x18
+};
+extern CModelBlurState g_modelBlurState;        // 0x004D6C90
+extern CCoronaFx g_fx;                          // 0x005A9A00
+// 0x303D0 (radialblur.cpp, not decompiled): lod=EAX, three stack args, ret 0xC.
+void __stdcall DrawModelAtLod(int lod, CModelBlurState *state, CMatrix *placement, void *block);
+
+// FUNCTION: 0x0018de00
+// Draws the model at the level of detail its distance to the view allows (this=ESI).
+void DrawModel(CModelDrawView *m)
+{
+    if (!m->m_18f8)
+        return;
+    if (!*(bool *)((char *)&g_graphicsManager + 0x5E))
+        return;
+    CViewCamera *view = g_currentView;
+    CVec4 d;
+    d.v = _mm_sub_ps(m->m_10.row[3].v, view->m_target->m_placement.pos.v);
+    float distSq = LengthSq(d);
+    float t0 = *(float *)((char *)&g_graphicsManager + 0x70) * *(float *)((char *)view + 0x90);
+    int lod;
+    if (distSq > t0 * t0) {
+        lod = 0;
+    } else {
+        float t1 = *(float *)((char *)&g_graphicsManager + 0x6C) * *(float *)((char *)view + 0x90);
+        if (distSq > t1 * t1) {
+            lod = 1;
+        } else {
+            float t2 = *(float *)((char *)&g_graphicsManager + 0x68) * *(float *)((char *)view + 0x90);
+            lod = distSq > t2 * t2 ? 2 : 3;
+        }
+    }
+    m->m_5c = 0.0f;
+    m->m_60 = 1.0f;
+    m->m_54 = 0.0f;
+    m->m_58 = 1.0f;
+    CMatrix saved;
+    if (m->m_19ab) {
+        saved = m->m_10;
+        m->m_10 = m->m_1930;
+    }
+    bool prevBlur;
+    if (m->m_18fe) {
+        prevBlur = g_modelBlurState.m_blur;
+        g_modelBlurState.m_blur = true;
+    }
+    DrawModelAtLod(lod, &g_modelBlurState, &m->m_10, m->m_90);
+    if (m->m_18fe)
+        g_modelBlurState.m_blur = prevBlur;
+    if (!m->m_18fa)
+        g_fx.Func_17F730((SFxCar *)m);
+    if (m->m_19ab)
+        m->m_10 = saved;
 }

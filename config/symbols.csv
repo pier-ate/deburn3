@@ -3944,3 +3944,24 @@ address,name,kind,convention,confidence,source,notes
 0x00061CF0,Func_61CF0,function,custom(al=flag ecx=block),medium,p177_fe,load screen totals update (NONMATCHING)
 0x00060DC0,Func_60DC0,function,custom(esi=block),high,p177_fe,lap counter result layout
 0x000D6D20,Func_D6D20,function,stdcall(3 args ret 0xC),medium,p177_fe,per-entry bar alpha (not decompiled)
+0x0018DE00,DrawModel,function,custom(this=ESI),medium,p179_veh,draws the model at an LOD chosen from view distance; calls 0x303D0 and CCoronaFx::Func_17F730
+0x0018E0E0,UpdateRacerGaps,function,__stdcall,medium,p179_veh,per-racer gap to the others stored at +0x18A4 and rubber-band max at +0x11E8
+0x0018FFB0,CCarControls::Receive,function,custom(this=EAX; ret 8),medium,p179_veh,reads one control packet from g_snapshot stream (rewrites it re-packed unless replay flag +0x84)
+0x004D6C90,g_modelBlurState,data,,low,p179_veh,block passed to 0x303D0; byte at +0x18 (0x4D6CA8) is a blur flag set around the draw
+0x00463B08,g_fe_463B08,data,int,low,p178_fe,tour pick: set to 0/saved value/5 by 0x69E40 and 0x69FF0
+0x00463B14,g_fe_463B14,data,int,low,p178_fe,set to 1 with 463B18 when sub mode 3 chosen (0x69E40)
+0x00463B18,g_fe_463B18,data,int,low,p178_fe,set to 1 with 463B14 when sub mode 3 chosen (0x69E40)
+0x00463B20,g_fe_463B20,data,int,low,p178_fe,cleared by 0x69E40/0x69FF0
+0x00463B2C,g_fe_463B2C,data,int,low,p178_fe,set to 9 by 0x69E40
+0x00463C3C,g_fe_463C3C,data,int,low,p178_fe,g_tourEvent+0xC cleared by 0x69E40/0x69FF0
+0x0055BD84,g_fe_55BD84,data,int[4],low,p178_fe,cleared by 0x69FF0; [3]=5
+0x0055B6D8,g_fe_55B6D8,data,unsigned[5],low,p178_fe,saved tour pick copied to g_tourTrack/g_tourEvent/463B08 by 0x69E40
+0x00069FF0,C_vt_003AC1F0::ResetPick,func,custom(this=EAX),high,p178_fe,clears tour pick and refills screen 0x5595A4
+0x0002F380,CGraphicsManager::SetView,function,this-edi-ret4,medium,p180_rend,sub-rasters + view size/aspect for slot view*0xA0
+0x00030150,ResetBlurSlotTable,function,eax-table,medium,p180_rend,-1 -> 0 over six ints and default level tables at 0x45BB20
+0x000302A0,BuildDirectionMatrix,function,eax-result-3-stack,medium,p180_rend,3x3 matrix from CVec4 n and two floats (called by 0x303D0)
+0x001DE810,RwRasterSubRaster,function,cdecl,high,p180_rend,RenderWare
+0x001DE710,RwRasterDestroy,function,cdecl,high,p180_rend,RenderWare
+0x001DD3A0,RwFrameDestroy,function,cdecl,medium,p180_rend,RenderWare (clobbers EBX/EDI per convprobe)
+0x001D94D0,RwCameraDestroy,function,cdecl,high,p180_rend,RenderWare
+0x0045BB20,g_blurTabA,data,int,low,p180_rend,two ints then float[8] x3 at +0x08/+0x28/+0x48 (0.1/0.35/0.7) then 0.225 and 0.925 at +0x68/+0x6C

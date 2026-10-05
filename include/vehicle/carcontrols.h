@@ -3,6 +3,7 @@
 #define VEHICLE_CARCONTROLS_H
 
 // Packed form: 3 bytes for the basic controls, 8 with the extra ones.
+struct CSnapshotBuffer;
 struct CControlPacket
 {
     signed char   steer;                // [0] steer * 127
@@ -26,6 +27,7 @@ struct CCarControls                     // 0x20 bytes
     void Pack(CControlPacket *out, char extra);     // 0x0018FE20 (this=EDI, out=ESI, ret 4)
     void PackFull(CControlPacket *out, char extra); // 0x0018FE80 (this=EDI, out=ESI, ret 4)
     unsigned char Unpack(const CControlPacket *in); // 0x0018FEF0 (this=ECX, in=EAX)
+    bool Receive(CSnapshotBuffer *snap, bool full); // 0x0018FFB0 (this=EAX, ret 8): read one packet from the snapshot stream
 
     unsigned char UnpackBasic(const CControlPacket *in)
     {

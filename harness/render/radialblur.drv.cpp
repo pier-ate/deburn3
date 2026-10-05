@@ -23,25 +23,13 @@ void *volatile g_pinBlur[] = { &g_graphicsManager, g_blurSlotValue, g_blurSlotQu
 static void (*volatile g_fp)();
 const void *volatile g_sinkP;
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&D3DDevice_SetStreamSource };
-// 0x313E0: matrix builder (src in ECX, result slot returned in EAX), keeps EAX/EDX.
-static int g_shiftSink;
-CMatrix *BuildBlurMatrix(CMatrix *out, const void *src)
-{
-    g_shiftSink <<= (int)src;
-    g_sinkP = out;
-    g_fp();
-    return out;
-}
 // 0x2F260 callees: CTexDict::Find is the real one (radialblur.texdict.cpp).
 
 char g_blurSlotTable[0x80];
-void ResetBlurSlotTable(void *table)                        // 0x30150 (table in EAX; leaf)
-{
-    int *t = (int *)table;
-    g_sinkP = t;
-    if (t[0] == -1) t[0] = 0;
-    if (t[1] == -1) t[1] = 0;
-}
+int g_blurTabA, g_blurTabB;
+float g_blurLevelLo[8], g_blurLevelMid[8], g_blurLevelHi[8];
+float g_blurTabC, g_blurTabD;
+void *volatile g_pinTab[] = { &g_blurTabA, &g_blurTabB, g_blurLevelLo, g_blurLevelMid, g_blurLevelHi, &g_blurTabC, &g_blurTabD };
 static float g_blurArg0, g_blurArg1;
 static SBlurGeometry *g_geo;
 static SBlurGeometrySrc *g_geoSrc;
@@ -57,6 +45,7 @@ void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, void *arg)
     g_sinkP = gm; g_sinkP = part; g_sinkP = arg; g_fp();
 }
 
+CMatrix g_blurMat;
 CVec4 g_dirOut[2];
 CVec4 g_dirIn[2];
 CMatrix g_view[2];
@@ -91,6 +80,7 @@ static __declspec(noinline) void DirsAligned(int a, int b)
     g_dirOut[0] = TransformDirection(g_view[a], g_dirIn[b]);
     g_dirOut[1] = TransformDirection(g_view[1], g_dirIn[0]);
 }
+static __declspec(noinline) void DirMatrix() { g_blurMat = BuildDirectionMatrix(&g_dirIn[0], g_blurArg0, g_blurArg1); }   // 0x3059E (aligned frame, own helper)
 static __declspec(noinline) void RelocateFile() { RelocateBlurFile(g_file); }
 extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
 {
@@ -111,5 +101,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     WaterAligned2(b);
     DrawBlurParts(&g_view[0], s, &g_graphicsManager, a, 1.0f, 0x3ff, g_sets[2]);
     DirsAligned(a, b);
+    g_graphicsManager.SetView(a);           // 0x14C13 etc.: this=EDI, view pushed
+    g_graphicsManager.Func_2EE70();         // 0x16D12: this=ESI
+    DirMatrix();
 }
 PIN_FUNC(RwCameraBeginUpdate);

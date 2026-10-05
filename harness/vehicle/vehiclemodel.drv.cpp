@@ -266,3 +266,18 @@ extern "C" __declspec(dllexport) void HarnessEntrySpread(CModelSpeedView *m)
 {
     UpdateSpeedSpread(m);
 }
+
+// 0x18D980: push ebx; call
+void __stdcall UpdateRacerGaps(CRacer *me);
+extern "C" __declspec(dllexport) void HarnessEntryGaps(CRacer *me)
+{
+    UpdateRacerGaps(me);
+}
+
+// 0x1AB17A / 0x1AE928: mov esi,eax; call (this=ESI)
+struct CModelDrawView;
+void DrawModel(CModelDrawView *m);
+extern "C" __declspec(dllexport) void HarnessEntryDraw(CModelDrawView *m)
+{
+    DrawModel(m);
+}

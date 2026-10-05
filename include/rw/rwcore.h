@@ -52,6 +52,15 @@ RwCamera *RwCameraBeginUpdate(RwCamera *camera);                            // 0
 RwCamera *RwCameraEndUpdate(RwCamera *camera);                              // 0x001D9280
 }
 
+// Raster/frame/camera teardown and sub-rasters (radialblur 0x2EE70 / 0x2F380).
+struct RwRect { RwInt32 x, y, w, h; };
+extern "C" {
+RwRaster *RwRasterSubRaster(RwRaster *subRaster, RwRaster *raster, RwRect *rect);   // 0x001DE810
+RwInt32   RwRasterDestroy(RwRaster *raster);                                // 0x001DE710
+RwInt32   RwFrameDestroy(RwFrame *frame);                                   // 0x001DD3A0 (return unused)
+RwInt32   RwCameraDestroy(RwCamera *camera);                                // 0x001D94D0
+}
+
 #define RwCameraSetFrame(camera, frame) ((RwCamera *)_rwObjectHasFrameSetFrame((camera), (frame)))
 
 // Camera view window and frame matrices (from the view camera, cg1/viewcamera.h).

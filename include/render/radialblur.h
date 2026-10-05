@@ -74,6 +74,10 @@ void __stdcall SetBlurGeometry(SBlurGeometry *geo, const SBlurGeometrySrc *src, 
 
 #include "track/texdict.h"
 
+bool ResetBlurSlotTable(void *table);                       // 0x30150 (table in EAX)
+CMatrix *BuildBlurMatrix(CMatrix *out, const void *src);    // 0x313E0 (out in EAX, src in ECX; returns out)
+CMatrix BuildDirectionMatrix(const CVec4 *n, float a, float b);   // 0x302A0 (result slot in EAX, three stack args)
+
 // A blur view as InitBlurView fills it (0xA0 bytes at graphics manager +0x1D0 and +0x270). Names are placeholders.
 struct SBlurView
 {

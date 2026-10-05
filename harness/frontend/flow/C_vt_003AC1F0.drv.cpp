@@ -2,6 +2,10 @@
 #include "frontend/flow.h"
 #include "vehicle/netsnapshot.h"
 #include "common/conv.h"
+#include "common/align.h"
+#include "frontend/vehiclepick.h"
+#include "assets/events.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -43,10 +47,60 @@ void C_vt_003ABF1C::Start(int mode)
     g_sink[3] = (int)this;
 }
 
-void C_vt_003AC1F0::OnMessage(int msg, int a, int b, int c) { g_clob(); }   // elsewhere in the TU
+// Tour-pick globals (owners elsewhere).
+CgsID g_tourEvent, g_tourTrack;
+int g_fe_463B08, g_fe_463B14, g_fe_463B18, g_fe_463B20, g_fe_463B2C, g_fe_463C3C;
+int g_fe_55BD84[4];
+unsigned g_fe_55B6D8[5];
+void *volatile g_escTour[] = { &g_tourEvent, &g_tourTrack, &g_fe_463B08, &g_fe_463B14, &g_fe_463B18, &g_fe_463B20,
+                               &g_fe_463B2C, &g_fe_463C3C, g_fe_55BD84, g_fe_55B6D8, &g_gameSubMode };
+
+// 0x79FF0 (this=EDX): the real body.
+void CMenuScreen::Reset()
+{
+    m_cursor = 0;
+    m_count = 0;
+    m_titleId = 0x128;
+    for (int i = 0; i < 10; i++) {
+        m_textIds[i] = 0x128;
+        m_alwaysEnabled[i] = true;
+        m_multiOnly[i] = false;
+    }
+    m_singlePad = false;
+}
+
+// 0x765E0 (this=EAX, scratch), plain ret; calls out.
+static volatile int g_sinkAct[4];
+bool C_vt_003ABE1C::Activate()
+{
+    ALIGN_NEED();
+    g_sinkAct[0] = m_count + m_cursor + m_titleId;
+    g_clob();
+    g_clob();
+    return true;
+}
+
+// 0x74640 (picker=EAX, CgsID in EDX:EAX) and 0x1582D0 (CgsID on the stack, cdecl).
+static volatile CgsID g_sinkId;
+CgsID GetPickedVehicle(const SVehiclePick *picker)
+{
+    ALIGN_NEED();
+    g_sinkId = picker->m_index;
+    g_clob();
+    return g_sinkId;
+}
+CgsID GetEventTrack(CgsID event)
+{
+    ALIGN_NEED();
+    g_sinkId = event;
+    g_clob();
+    return g_sinkId;
+}
+
 C_vt_003AC1F0 g_state;
 
-extern "C" __declspec(dllexport) void HarnessEntry()
+extern "C" __declspec(dllexport) void HarnessEntry(int msg, int a, int b, int c)
 {
-    g_state.Finish();
+    CState *s = &g_state;
+    s->OnMessage(msg, a, b, c);
 }

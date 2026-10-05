@@ -39,7 +39,8 @@ struct CSnapshotBuffer
     unsigned    highWater;              // +0x6C
     int         f70, f74;
     void       *data;                   // +0x78
-    int         f7c, f80;               // +0x7C
+    int         f7c, f80;               // +0x7C (f7c: packets read, f80: packets written)
+    bool        f84;                    // +0x84 set: replay mode, read packets aren't re-written
 
     bool FillHeader();                  // 0x190110, this in EAX
     bool Prepare();                     // 0x190220, this in ESI (flags_memcpy case)

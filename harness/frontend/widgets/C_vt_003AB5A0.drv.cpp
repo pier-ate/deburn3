@@ -65,6 +65,7 @@ void *volatile g_escPhase[] = { &g_feScreenPhase, &g_feTextureId };
 #include "../../common/xmmparam.h"
 float g_promptBoxTextH;
 static volatile float g_tbF, g_tbF2;
+static const void *volatile g_tbArgs[8];
 static void (*volatile g_tbLib)(int);
 void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
                                 const unsigned short *text, const void *params, int a, int b)
@@ -84,7 +85,9 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_feSink[10] = p[8];
     g_tbLib(8);
     g_feSink[14] = p[10];
-    g_feSink[11] = p[9] + (int)pos + (int)pivot + (int)fade + (int)text + (int)params + a + b;
+    g_feSink[11] = p[9];
+    g_tbArgs[0] = pos; g_tbArgs[1] = pivot; g_tbArgs[2] = fade; g_tbArgs[3] = text;
+    g_tbArgs[4] = params; g_tbArgs[5] = (const void *)a; g_tbArgs[6] = (const void *)b;
 }
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_feSink[12] = (int)spr; }
@@ -166,11 +169,18 @@ __declspec(noinline) void RowCallerB(int i, float x)
     g_w5A0.MoveBar(x);
 }
 
+__declspec(noinline) void PromptCaller(const unsigned short *t)
+{
+    FE_ALIGNED_FRAME();
+    g_w5A0.Func_CD190(t);
+}
+
 extern "C" __declspec(dllexport) int HarnessEntry(int i, float x, char player, bool accept)
 {
     RowCallerA(i, x);
     RowCallerB(i, x);
     ALIGN_UNTRUSTED_CALL(g_w5A0.SetPromptTexts(g_pi, g_pText, g_pB1, g_pB2, g_pi, g_pflag));
     ALIGN_UNTRUSTED_CALL(g_w5A0.Func_CCC90());
+    PromptCaller(g_pText);
     return g_w5A0.Poll(player, accept);
 }
