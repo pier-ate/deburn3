@@ -19,8 +19,10 @@ char g_specialStorage[0x1C0];
 // 0xD5F30: this=ECX, phase=XMM4; holds an 8-aligned frame (realign16).
 static void (*volatile g_slideClob)();
 static volatile float g_slideSink[2];
+static volatile int g_slideThis;
 void C_vt_003AB598::SlideBars(float phase)
 {
+    g_slideThis = g_slideThis << (int)this;     // this=ECX (shift count)
     ALIGN_NEED();
     g_slideSink[0] = phase;
     XmmBusy4();

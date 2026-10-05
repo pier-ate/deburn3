@@ -644,3 +644,63 @@ labels and arms written in the source**, before dead code is removed; the jump t
 - **Open: 0xB4930.** With both inner status tests as switches (the game's dec chains) the block layout matches
   but VC7.1 picks EBX for zero (each dec-chain test seems to count as a use of 0 on top of the 9 zero stores/pushes;
   if-chains or one copy of the failure block stay below the threshold). Not solved (variants in build/agent_esc22).
+
+## Block layout (esc23)
+
+Experiments: research/phase4/layout/l01-l06 (`python research/phase4/conventions/run.py
+research/phase4/layout/l05_compound.cpp -s "?R3@" --dis`). VC7.1 /O2 lays blocks out in source (IL) order with the
+then-arm falling through after its test, with three exceptions that decide most "the game puts block X elsewhere" diffs:
+
+- **`||` conditions put the then-arm last.** `if (A || B) S1; else S2;` (and `if (A || B) return K; rest`) lays out
+  S2 / rest first and S1 after it; the tests jump forward to S1 (l05 C4, R3, G3; l01 L1). A single condition or
+  `&&` keeps S1 right after the last test, the jcc inverted to skip it (l05 C1, C2, C5, R1, R2). The one exception
+  is `if (A || B) S1;` with no else and no exit in S1 (l05 C3: falls through). To put a block straight after
+  its tests, split the `||` into separate `if`s; to put it last, use `||` or make it the else-arm.
+- **Identical exit blocks are merged at the last copy, and goto targets follow the last test that reaches them.**
+  `if (A) return 4; if (B) return 4; return G;` and `if (A) goto f; if (B) goto f; ... f: return 4;` put the
+  `return 4` block right after the B test (`jne` to the rest), with A's jcc jumping forward into it (l02 L4/L5,
+  l05 G4). But two separate `return 4;` statements are separate blocks *until after* the push placement, so
+  when a callee-saved push happens between them the first copy gets its own shrink-wrapped epilogue; one
+  `goto` label keeps one block (0x1785C0 RoadLaneCheck: `goto none` MATCH, two returns 37 lines, `||` 15).
+  0x1CE920 CAudioStream::Close: `if (decoder) goto closing; if (file && busy) goto closing; release...;
+  closing:` puts the closing block first like the game (MATCH; the `||` form 9 lines).
+- **An inlined bool helper with several returns is jump-threaded into the caller's `if`.** Each `return x`
+  becomes a branch straight to the caller's then/else target: the first return's path falls into the caller's
+  then-body, later returns are laid out after it and jump *back* into it. Signature: an if/else whose else-arm
+  sits after the code that follows the join and jumps back into it (`je <earlier block>`), with the failure
+  path last. 0x28310 / 0x288A0 / 0x2A440 share `IsSessionHost()` (`if (g_5A375A) return
+  LobbyIface().IsGameOwner(); if (host == local) return true; return false;`): 0x28310 and 0x288A0 MATCH; with
+  the open-coded if/else (or a ternary, `||` of `&&`s, goto into the tail) the layout never matched. The helper's
+  `return host == local;` form materialises the bool (`sete`); the if/return form threads. Writing the caller's
+  tail in both arms also gives the right layout (cross-jumped), but other registers (0x288A0: `mov esi,[esi+60h]`
+  instead of EAX).
+- **Then-arm first, also for gotos.** 0xD6070 (C_vt_003AB598 Slot0): the game tests `phase<2`, `phase<=4`, `phase!=5`
+  and only then the slide call; `if (phase > 4) { if (phase != 5) goto zero; goto keep; } SlideBars();` lays the
+  phase-5 tests as the then-arm and the slide call after (MATCH; `if (phase <= 4) Slide(); else if (phase == 5)
+  goto keep;` puts the slide first). (Also needed: the SlideBars stand-in must read `this` in ECX.)
+- **`if (b) return true; return false;` vs `return b != 0;`.** 0x2BEE0: ending with `if (g_752D33) return true;
+  return false;` gives `mov al,[g]; test al,al; setne al` and leaves the other `return true` copies merged at the
+  first single-condition one (`V62() >= laps`), which is what the game has; `return g_752D33 != 0;` gives
+  `xor eax,eax; test cl,cl; setne al` and moves the merged block (MATCH; 7-14 lines for the other forms).
+- **Calls in a duplicated tail.** `V62() >= g_race.current->GetLapCount()` (both calls in one expression) vs
+  `int laps = ...; if (V62() >= laps)` changed the register of the following `m_state` load from ESI to EAX in
+  0x28310 (MATCH): a named local live across the second call changes which dying register the allocator reuses.
+- Not solved here: 0x9F7D0 (the shared Play tail is placed at the first copy; else-if with duplicated calls 18 lines,
+  `if (m_10 || m_1C) { if (m_10) .. else .. }` worse), 0x1C6850, 0x1C9C80, 0x6E370, 0x8B370, 0xAC760, 0x14FC30,
+  0x1B4CF0 (not attempted for lack of budget; check them against the rules above first).
+
+## Lazy saves (esc23, open)
+
+How VC7.1 places a callee-saved `push`/`pop` (research/phase4/layout/l04_shrink.cpp, l06_pop.cpp):
+
+- In every toy case VC7.1 /O2 /GL shrink-wraps: the push goes at the start of the first basic block that uses the
+  register (after early-exit tests, after earlier calls in other blocks; l04 S1-S7), and the pop goes right after the
+  last use, before a later `jne` (l06 P1-P5, also with /O1 or /Os). Registers are handled one by one: in the game's
+  0xAB750, ESI/EDI are pushed at entry and EBP only after the switch, popped right after `cmp esi,ebp`.
+- The game sometimes does *not* shrink-wrap where the toy (and our harness) does: 0x7DEE0 pushes EBX in the entry
+  block (before the first `jne`) for an EBX-param call deep in the body; 0xB15A0 keeps `pop edi` at every exit after an
+  EDI-param Poll call; 0xAB750 is the reverse (the game shrink-wraps EBP, our harness pushes it at entry with ESI/EDI).
+  Not explained by: if/else order, early return vs nested if, local results, /Os, a loop before the use, SSE stores,
+  64-bit pushes. Untested candidates: a register-held variable that was later deleted (dead after optimisation but
+  allocated first), EH/unwind state, or the callee's convention as seen whole-program (an EBX/EDI param callee
+  whose standalone build differs). Treat these as permuter / later-research items.

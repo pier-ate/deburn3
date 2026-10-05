@@ -9,19 +9,20 @@
 #include "frontend/screenmgr.h"
 #include "core/vec4.h"
 
-// FUNCTION: 0x000d6070 (NONMATCHING block layout: orig branches `jle slide; cmp 5; jne zero; jmp end; slide: call; zero:` (slide block after the tests, falls into the w=0 store); ours puts slide first and re-tests phase==5; tried: nested if, goto keep, Ghidra form, merged conditions, w=0 in each arm)
-// Slot 0: slide the bars while the screen phase is 2..4, and tint both icons with the camera
-// target colour (fully transparent unless the phase is 5).
+// FUNCTION: 0x000d6070
 void C_vt_003AB598::Slot0(int arg)
 {
     CVec4 colour = *(const CVec4 *)g_feCameraTarget;
     int phase = g_feScreenPhase;
     if (phase >= 2) {
-        if (phase <= 4)
-            SlideBars(g_fe_557A60);
-        else if (phase == 5)
+        if (phase > 4) {                // then-arm first: the slide call lands after these tests
+            if (phase != 5)
+                goto zero;
             goto keep;
+        }
+        SlideBars(g_fe_557A60);
     }
+zero:
     colour.w = 0.0f;
 keep:
     m_iconA->colour = colour;

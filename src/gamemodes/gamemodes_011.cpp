@@ -199,18 +199,22 @@ void C_vt_003A9EA0::V51()
     ResetState();
 }
 
-// FUNCTION: 0x000288a0 (NONMATCHING block layout; same as 0x28310)
+// Host test shared by the group C session modes (also gamemodes_009 0x28310, gamemodes_013 0x2A440):
+// inlined, its returns are jump-threaded into the caller's test (esc23 'Block layout').
+static __forceinline bool IsSessionHost()
+{
+    if (g_5A375A)
+        return LobbyIface().IsGameOwner();
+    if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId)
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x000288a0
 bool C_vt_003A9EA0::V52()
 {
     if (LobbyIface().IsConnected() || g_5A3759) {
-        if (!g_5A375A) {
-            if (g_netSession.m_hostPlayerId != g_netSession.m_localPlayerId)
-                return false;
-        } else {
-            if (!LobbyIface().IsGameOwner())
-                return false;
-        }
-        if (m_state >= 10 && m_state <= 12)
+        if (IsSessionHost() && m_state >= 10 && m_state <= 12)
             return true;
     }
     return false;

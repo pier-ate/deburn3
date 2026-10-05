@@ -342,7 +342,7 @@ bool CAudioStream::Play(const char *path, int song, int offset)
     return false;
 }
 
-// FUNCTION: 0x001ce920  (NONMATCHING: block order of the closing/released tails)
+// FUNCTION: 0x001ce920
 bool CAudioStream::Close()
 {
     if (m_state != STREAM_STOPPED)
@@ -350,11 +350,14 @@ bool CAudioStream::Close()
     m_format = NULL;
     m_entry = NULL;
     m_rate = 0;
-    if (m_state != STREAM_DECODER && (m_file == NULL || m_file->Poll() != FILESTATE_BUSY)) {
-        Release();
-        m_state = STREAM_CLOSED;
-        return true;
-    }
+    if (m_state == STREAM_DECODER)
+        goto closing;
+    if (m_file != NULL && m_file->Poll() == FILESTATE_BUSY)
+        goto closing;
+    Release();
+    m_state = STREAM_CLOSED;
+    return true;
+closing:
     m_state = STREAM_CLOSING;
     return true;
 }

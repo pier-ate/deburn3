@@ -19,6 +19,7 @@ public:
     void PollPrompt4();                 // 0xABB20 (this on the stack, ret 4)
     void PollTab2();                    // 0xAC720 (this on the stack, ret 4)
     void ResumeFromState3();            // 0xADEE0 (this EAX)
+    void Func_ADD60();                  // 0xADD60 (this EAX) not decompiled yet (state 3 resume with a prompt)
     void BuildMenu();                   // 0xABE10 (this EAX) not decompiled yet
     // State handlers reached from Slot0 (not decompiled yet; placeholder names).
     void Func_AC170();                  // 0xAC170 (this EAX), state 0

@@ -270,23 +270,29 @@ void C_vt_003A9280::V51()
     ResetState();
 }
 
-// FUNCTION: 0x00028310 (NONMATCHING block layout: the game keeps the lobby-owner path inline and the host-id compare out of line; tried: nested, bool ok, conditional)
+// Host test shared by the group C session modes (also gamemodes_011 0x288A0): inlined, its two
+// returns are jump-threaded into the caller's test (esc23 'Block layout').
+static __forceinline bool IsSessionHost()
+{
+    if (g_5A375A)
+        return LobbyIface().IsGameOwner();
+    if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId)
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x00028310
 // True when this player may end the session: connected (or in a game), the host or the game's
 // owner, and either the lap target is reached or the mode is in its finish states (12, 13, 15).
 bool C_vt_003A9280::V52()
 {
     if (LobbyIface().IsConnected() || g_5A3759) {
-        if (g_5A375A) {
-            if (!LobbyIface().IsGameOwner())
-                return false;
-        } else if (g_netSession.m_hostPlayerId != g_netSession.m_localPlayerId) {
-            return false;
+        if (IsSessionHost()) {
+            if (V62() >= g_race.current->GetLapCount())
+                return true;
+            if (m_state >= 12 && (m_state <= 13 || m_state == 15))
+                return true;
         }
-        int laps = g_race.current->GetLapCount();
-        if (V62() >= laps)
-            return true;
-        if (m_state >= 12 && (m_state <= 13 || m_state == 15))
-            return true;
     }
     return false;
 }

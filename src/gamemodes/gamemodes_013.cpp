@@ -1142,7 +1142,7 @@ void C_vt_003A98A0::V51()
     ResetState();
 }
 
-// FUNCTION: 0x0002bee0 C_vt_003A98A0::V52 (NONMATCHING block layout: the game puts the `return true` for V62() >= laps right after the compare and shares it with the state test; tried: ||-chain, nested ifs, separate returns, char cast of g_752D33)
+// FUNCTION: 0x0002bee0 ?V52@C_vt_003A98A0@@
 // Slot 52: the online game is up (connected, or a local session) and either the host or the game
 // owner, and the lap count has been reached or the mode is past state 13.
 bool C_vt_003A98A0::V52()
@@ -1159,7 +1159,9 @@ bool C_vt_003A98A0::V52()
             return true;
         if (m_state >= 12 && m_state <= 13)
             return true;
-        return g_752D33 != 0;
+        if (g_752D33)
+            return true;
+        return false;
     }
     return false;
 }
@@ -1392,7 +1394,18 @@ int __stdcall Func_2B3B0(int key, int id)
     return 7;
 }
 
-// FUNCTION: 0x0002a440 ?Func_2A440@@YG_NPAVCModeCOnline@@@Z (NONMATCHING branch layout of the answer-vs-sync decision: orig shares one Reply block and one Update block (owner test falls straight into Reply, the host test jumps back to it) with the clock wrap emitted after the test; ours duplicates/reorders them; tail from Func_FCE80(1) on is identical; tried: answer bool, ?: condition, &&/|| condition, nested if with duplicated blocks, goto-shared blocks)
+// Host test shared by the group C session modes (also gamemodes_009 0x28310, gamemodes_011 0x288A0):
+// inlined, its returns are jump-threaded into the caller's test (esc23 'Block layout').
+static __forceinline bool IsSessionHost()
+{
+    if (g_5A375A)
+        return LobbyIface().IsGameOwner();
+    if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId)
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x0002a440 ?Func_2A440@@YG_NPAVCModeCOnline@@@Z (NONMATCHING layout now matches via IsSessionHost (esc23); left: the game widens the clock (movzx ecx,ax; push ecx) before the Reply push, i.e. Reply's stamp parameter is probably int/unsigned in the game (it stores the low word): change CNetMsgPairTable::Reply in netclock.h + C_vt_003AC6F8 + the 013 driver copy; same push in 0x2A180)
 // Per-frame online upkeep of a group C mode. Until the mode has flagged itself (m_51) the host side
 // answers the clients' clock requests and a client syncs its clock to the host; then, when the clock
 // is stable and nothing has been heard for a second, the host is pinged once. Returns whether
@@ -1400,30 +1413,11 @@ int __stdcall Func_2B3B0(int key, int id)
 bool __stdcall Func_2A440(CModeCOnline *mode)
 {
     if (!mode->m_51) {
-        if (LobbyIface().IsConnected() || g_5A3759) {
-            if (g_5A375A) {
-                if (LobbyIface().IsGameOwner()) {
+        if ((LobbyIface().IsConnected() || g_5A3759) && IsSessionHost()) {
             unsigned short clock = (unsigned short)g_netClock;
             if (clock == 0xFFFF)
                 clock = 0;
             ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_5A3718, clock);
-                } else {
-            unsigned short clock = (unsigned short)g_netClock;
-            if (clock == 0xFFFF)
-                clock = 0;
-            ((CNetClockSync *)((char *)&g_netSession + 0x30D10))->Update(&g_5A3718, clock);
-                }
-            } else if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId) {
-            unsigned short clock = (unsigned short)g_netClock;
-            if (clock == 0xFFFF)
-                clock = 0;
-            ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_5A3718, clock);
-            } else {
-            unsigned short clock = (unsigned short)g_netClock;
-            if (clock == 0xFFFF)
-                clock = 0;
-            ((CNetClockSync *)((char *)&g_netSession + 0x30D10))->Update(&g_5A3718, clock);
-            }
         } else {
             unsigned short clock = (unsigned short)g_netClock;
             if (clock == 0xFFFF)

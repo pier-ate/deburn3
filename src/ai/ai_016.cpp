@@ -358,7 +358,7 @@ bool __stdcall AILaneRight1(unsigned short i, CAILaneView *v, CVec4 *out)
     return true;
 }
 
-// FUNCTION: 0x001785c0 (NONMATCHING: same ops and registers but the return-4 block sits right after the ClearAhead test in the original (jne to the Lanes call) and after the call in ours; tried: early return for 0xFF + seg pointer, || chain, && form, ternary-free if nest)
+// FUNCTION: 0x001785c0
 // 4 = no route; otherwise whether the lanes from..to on a slot's track are side by side.
 int __stdcall RoadLaneCheck(unsigned char slot, int a, unsigned short from, unsigned short to)
 {
@@ -366,9 +366,15 @@ int __stdcall RoadLaneCheck(unsigned char slot, int a, unsigned short from, unsi
     int d = to - from;
     if (d < 0)
         d += g_roadSegs[slot].m_track->m_count;
-    if (slot == 0xFF || !g_roadSegs[slot].m_track->ClearAhead(from, (unsigned short)d))
-        return 4;
+    // Both failures jump to one shared return block (esc23 'Block layout': goto keeps it a single
+    // block placed after the last test; two `return 4;` get shrink-wrapped apart, `||` puts it last).
+    if (slot == 0xFF)
+        goto none;
+    if (!g_roadSegs[slot].m_track->ClearAhead(from, (unsigned short)d))
+        goto none;
     return g_roadSegs[slot].LanesAreSideBySide(from, a, to);
+none:
+    return 4;
 }
 
 // FUNCTION: 0x00174f70 (NONMATCHING: seg/node arrive in ESI/EDI directly and delta in DL in the original, ours gets EAX/EDX/CL and pushes esi/edi; tried: member this=ECX, free function (delta,node,seg), track pointer local, early-return StepLink form)

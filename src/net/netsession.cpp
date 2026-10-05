@@ -57,23 +57,21 @@ void CNetSession::Func_FCBF0()
     }
 }
 
-// FUNCTION: 0x000fcc90 (NONMATCHING block layout: original returns true from an early block and computes the result as sbb/inc on AL (1 - (limit < elapsed)); tried: early return forms, bool/char result forms; the `test dl,dl` on the unused byte param is not reproduced)
+// FUNCTION: 0x000fcc90 (NONMATCHING block layout now matches (two single-condition `return true` statements: esc23 'Block layout'); left: the game computes each result in AL (`sbb al,al; inc al`, ours `sbb eax,eax; inc eax`) and has a dead `test dl,dl` on b before the limit load; tried: !(limit < e), ?: false:true, if/return, char cast, b in the result)
 bool CNetSession::Func_FCC90(bool b)
 {
     unsigned short now = (unsigned short)g_netClock;
     if (now == 0xFFFF)
         now = 0;
     unsigned short stamp = m_30DC6;
-    if ((stamp >= 0x5555 || now <= 0xAAAA) && ((now < 0x5555 && stamp > 0xAAAA) || stamp <= now)) {
-        unsigned short limit = (-(g_pal50Hz != 0) & -12) + 0x48;
-        unsigned short elapsed;
-        if (now < 0x5555 && stamp > 0xAAAA)
-            elapsed = now - stamp - 1;
-        else
-            elapsed = now - stamp;
-        return 1 - (limit < elapsed);
-    }
-    return true;
+    if (stamp < 0x5555 && now > 0xAAAA)
+        return true;
+    if (!(now < 0x5555 && stamp > 0xAAAA) && stamp > now)
+        return true;
+    unsigned short limit = g_pal50Hz ? 60 : 72;
+    if (now < 0x5555 && stamp > 0xAAAA)
+        return (unsigned short)(now - stamp - 1) <= limit;
+    return (unsigned short)(now - stamp) <= limit;
 }
 
 // FUNCTION: 0x000fd400 (NONMATCHING block layout/regs: original has four straight-line return blocks and keeps -(other-now-1) as sub/dec/neg; mine adds bool temps in EBX/DL; tried: signed negations, nowWrapped/otherWrapped bools, combined conditions)
