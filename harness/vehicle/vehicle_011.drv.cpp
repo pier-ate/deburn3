@@ -7,10 +7,12 @@
 #include <stdlib.h>
 #include "game/raceobj.h"
 #include "vehicle/raceresults.h"
+#include "vehicle/netsnapshot.h"
 
 CRaceObj   g_race;
 CRaceState g_raceState;
-void *volatile harness_escape[] = { &g_race, &g_raceState };
+CSnapSession *g_session;
+void *volatile harness_escape[] = { &g_race, &g_raceState, &g_session };
 
 // 0x194200: b=ECX, a=EDX, leaf.
 bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a)
@@ -38,4 +40,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CRacer **list, int n)
     if (g_world.results.Init())         // 0x1AA279: lea esi,[ebp+0x126B50]
         g_sink++;
     qsort(list, n, 4, CompareRacers);
+    UpdateRaceResults(&g_world.results);    // 0x1AA834: lea ecx,[ebp+0x126B50]; push ecx
 }

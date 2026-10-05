@@ -18,7 +18,9 @@
 
 extern const int g_carTextIds[];        // 0x0039FFB8 (.rdata: text id per car)
 extern float g_fe_570014;               // 0x00570014 (text height)
-extern float g_fe_57005C;               // 0x0057005C (text x)
+extern float g_fe_57005C;
+extern float g_fe_56FFD8;               // 0x0056FFD8 (runtime-initialised: row step, mode 0)
+extern float g_fe_56FFCC;               // 0x0056FFCC (runtime-initialised: slide distance, other modes)               // 0x0057005C (text x)
 
 // FUNCTION: 0x000bca70
 // Position of a vehicle among the vehicles of its class (counting only the enabled ones when
@@ -114,6 +116,39 @@ bool __stdcall FeVehicleAvailable(CgsID id)
     return false;
 }
 
+// FUNCTION: 0x000bd730
+// Greys out the four arrow sprites (step back/forward, page back/forward) that cannot be used right
+// now: full colour when the move is possible, dimmed (alpha 0.3) otherwise. Only when the mode
+// at +0x230 is not 1 and +0x260 is -1 (the sprites are fetched from the widget).
+void C_vt_003AB4E0::Func_BD730()
+{
+    CVec4 on, off;
+    on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
+    off.x = 1.0f; off.y = 1.0f; off.z = 1.0f; off.w = 0.3f;
+    if (Raw<int>(0x230) != 1) {
+        if (Raw<int>(0x260) == -1) {
+            if (m_state == 0 && m_pos > 0)
+                Raw<CFeSprite *>(0x220)->colour = on;
+            else
+                Raw<CFeSprite *>(0x220)->colour = off;
+            if (m_state == 0 && m_pos < m_count - 1)
+                Raw<CFeSprite *>(0x224)->colour = on;
+            else
+                Raw<CFeSprite *>(0x224)->colour = off;
+        }
+        if (m_mode == 9) {
+            if (m_state == 0 && m_page > 0)
+                Raw<CFeSprite *>(0x228)->colour = on;
+            else
+                Raw<CFeSprite *>(0x228)->colour = off;
+            if (CanPageForward())
+                Raw<CFeSprite *>(0x22C)->colour = on;
+            else
+                Raw<CFeSprite *>(0x22C)->colour = off;
+        }
+    }
+}
+
 // FUNCTION: 0x000bd9a0
 // NONMATCHING: harness artefact only. The code is identical (`mov eax,ecx; cmp; jne; jmp Update; ret 4`), but tools/harness.py reads the tail jump as an internal branch when the stand-in lies after the target in our image, because the `jne` over it extends the function (wave3-frontend-2.md, friction).
 // Slot 0: update only while the screen is idle (tail call).
@@ -139,6 +174,47 @@ void C_vt_003AB4E0::Func_BD9C0()
         }
         p++;
     }
+}
+
+// FUNCTION: 0x000bdd90 (NONMATCHING convention now right (out=EAX returned, w=ECX, index=EDX) but index lands in EDI and pos in ESI (orig the reverse), and xmm4/xmm5 (x / 2.0) swapped; tried: member this, free fn, CVec2 return, row copy, x if/else, inline pos)
+// Position of list row `index` in the sliding list: rows are spaced by a mode-dependent step
+// below a base y, and while the cursor is moving (states 1-4) the whole list eases (a double
+// smoothstep of the state time) one step or slides sideways.
+CVec2 *Func_BDD90(CVec2 *out, C_vt_003AB4E0 *w, int index)
+{
+    int mode = w->Raw<int>(0x230);
+    float baseY = 232.0f;
+    float step, slide;
+    if (mode == 0) {
+        step = 90.0f;
+        slide = g_fe_56FFD8;
+    } else {
+        step = 105.0f;
+        slide = g_fe_56FFCC;
+    }
+    if (mode == 1 && w->m_234 == 2)
+        baseY = 231.902f;
+    float x = 100.0f;
+    if (mode != 0)
+        x = 144.0f;
+    int state = w->m_state;
+    int pos = (state == 3 || state == 4) ? w->m_prevPos : w->m_pos;
+    float t = w->m_stateTime;
+    float y = (float)(index - pos) * step + baseY;
+    float s = (3.0f - t * 2.0f) * w->m_stateTime * w->m_stateTime;
+    float e = (3.0f - s * 2.0f) * s * s;
+    if (state == 1) {
+        y = y - step + e * step;
+    } else if (state == 2) {
+        y = y + step - e * step;
+    } else if (state == 4) {
+        x = e * slide + x;
+    } else if (state == 3) {
+        x = x - e * slide;
+    }
+    out->x = x;
+    out->y = y;
+    return out;
 }
 
 // FUNCTION: 0x000bded0

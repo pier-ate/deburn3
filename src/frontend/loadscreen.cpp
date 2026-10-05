@@ -19,12 +19,14 @@
 #include "net/netsession_min.h"
 #include "vehicle/netsnapshot.h"
 #include "camera/cartables.h"
+#include "camera/tracktables.h"           // FindTrackIndex
 #include "gamemodes/gamemode.h"
 #include "app/racetask.h"
 #include "cg1/cgsid.h"
 #include "fx/fxtypes.h"
 #include "cg1/packedtexture.h"
 #include <string.h>
+#include <float.h>
 
 // FUNCTION: 0x00061e00 (NONMATCHING instruction scheduling only: orig stores m_dirty between the arg pushes and loads g_profile after it; tried: local profile before/after the store, direct g_profile reads, stdcall + CONV_STACK)
 // Applies a pending profile change (this = the request block in EBX).
@@ -226,6 +228,67 @@ void *FindLoadScreenRacerInfo()
         }
     }
     return found + 0x1984;
+}
+
+// FUNCTION: 0x000610d0
+// Sets up the result screen layout for the race outcome (block = ESI): in a ranked/online result
+// (m_D0) the heading and caption texts and the mode by the player's rank; otherwise by whether the
+// race time beats the track's best.
+void Func_610D0(CLoadScreenBlock *block)
+{
+    block->m_1C = 0xD;
+    block->m_20 = 1;
+    block->m_72 = 0;
+    block->m_73 = 0;
+    int heading;
+    int caption;
+    if (block->m_D0) {
+        block->m_14 = 0x9B2;
+        switch (*(int *)((char *)&g_raceState.racerPool[0] + 0x1740)) {
+        default:
+            heading = 0x343;
+            caption = 0x318;
+            block->m_0C = 4;
+            break;
+        case 2:
+            heading = 0x340;
+            caption = 0x315;
+            block->m_0C = 1;
+            block->m_C4 = 0;
+            break;
+        case 1:
+            heading = 0x341;
+            caption = 0x316;
+            block->m_0C = 2;
+            block->m_C4 = 1;
+            break;
+        case 0:
+            heading = 0x342;
+            caption = 0x317;
+            block->m_0C = 3;
+            block->m_C4 = 2;
+            break;
+        }
+    } else {
+        float best = FLT_MAX;
+        block->m_14 = 0x9B1;
+        CgsID track = *(CgsID *)&g_raceState.f0c;
+        char *record = (char *)&g_progress + FindTrackIndex(track) * 0x230;
+        if (record)
+            best = *(float *)(record + 0x88);
+        if (best > *(float *)((char *)&g_raceState.racerPool[0] + 0x170C)) {
+            heading = 0x346;
+            caption = 0x348;
+            block->m_0C = 1;
+        } else {
+            heading = 0x347;
+            caption = 0x349;
+            block->m_0C = 4;
+        }
+    }
+    block->m_04 = g_textBank->strings[heading];
+    if (caption < 0xF90)
+        block->m_08 = g_textBank->strings[caption];
 }
 
 // FUNCTION: 0x00060ee0

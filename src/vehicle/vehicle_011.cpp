@@ -6,6 +6,9 @@
 #include "game/raceobj.h"
 #include "gamemodes/gamemode.h"
 #include "vehicle/raceresults.h"
+#include "vehicle/netsnapshot.h"
+#include <string.h>
+#include <stdlib.h>
 
 // FUNCTION: 0x0018e820
 bool CRaceResults::Init()
@@ -25,4 +28,99 @@ int CompareRacers(const void *a, const void *b)
     const CRacer *rb = *(CRacer *const *)b;
     const CRacer *ra = *(CRacer *const *)a;
     return RaceProgressAhead(&rb->progress, &ra->progress) ? -1 : 1;
+}
+
+// Raw views of the racer fields used by the placement update (placeholder names).
+struct SRacerRankView
+{
+    char  pad00[0x10D0];
+    short rank;                         // +0x10D0
+    char  pad10D2[2];
+    int   rank2;                        // +0x10D4
+    char  pad10D8[0x1138 - 0x10D8];
+    int   keyA;                         // +0x1138 (larger is ahead)
+    char  pad113C[0x116C - 0x113C];
+    int   keyB;                         // +0x116C (smaller is ahead)
+    char  pad1170[0x1198 - 0x1170];
+    struct SRacerRankView *link;        // +0x1198
+    char  pad119C[0x1920 - 0x119C];
+    int   kind;                         // +0x1920
+    char  pad1924[0x19A8 - 0x1924];
+    unsigned char flagA;                // +0x19A8
+    char  pad19A9[0x19BC - 0x19A9];
+    char  slot;                         // +0x19BC
+};
+
+struct SRaceNetView { char pad[0x1B8]; CGameMode *peer; };     // g_session+0x1B8
+
+
+// FUNCTION: 0x0018e890 UpdateRaceResults (NONMATCHING register allocation only: a in EDX not ECX, link regs EDI/EBX swapped, last slot compare jg/jmp vs jle/jmp layout; tried: link locals, ge/gt forms, local copy in final loop)
+// Called every frame with the results block; recomputes the ordering every 30th call.
+void __stdcall UpdateRaceResults(CRaceResults *r)
+{
+    if (r->count == 0)
+    {
+        union { SRacerRankView *p[kMaxRacers]; int rank[kMaxRacers]; } buf;
+        int n = g_raceState.numRacers;
+        if (n > 0)
+            memcpy(buf.p, g_raceState.racers, n * sizeof(CRacer *));
+        qsort(buf.p, n, sizeof(CRacer *), CompareRacers);
+        for (int i = 0; i < n; i++)
+            buf.p[i]->rank = (short)(i + 1);
+        SRaceNetView *s = (SRaceNetView *)g_session;
+        CGameMode *gm = s ? s->peer : 0;
+        if (s && gm && gm->Slot44())
+        {
+            for (int i = 0; i < n; i++)
+            {
+                SRacerRankView *a = (SRacerRankView *)g_raceState.racers[i];
+                int rk = 1;
+                for (int j = 0; j < n; j++)
+                {
+                    SRacerRankView *b = (SRacerRankView *)g_raceState.racers[j];
+                    if (b == a)
+                        continue;
+                    SRacerRankView *bl = b->link;
+                    SRacerRankView *al = a->link;
+                    if (bl->flagA == al->flagA)
+                    {
+                        if (b->keyA > a->keyA)
+                            rk++;
+                        else if (b->keyA >= a->keyA)
+                        {
+                            if (b->keyB < a->keyB)
+                                rk++;
+                            else if (b->keyB <= a->keyB)
+                            {
+                                if (bl->slot <= al->slot)
+                                    ;
+                                else
+                                    rk++;
+                            }
+                        }
+                    }
+                    else if (bl->flagA)
+                        rk++;
+                }
+                buf.rank[i] = rk;
+            }
+            for (int i = 0; i < n; i++)
+            {
+                SRacerRankView *c = (SRacerRankView *)g_raceState.racers[i];
+                c->rank2 = buf.rank[i];
+            }
+        }
+        int best = g_raceState.numRacers;
+        for (int i = 0; i < g_raceState.numRacers; i++)
+        {
+            SRacerRankView *c = (SRacerRankView *)g_raceState.racers[i];
+            if (c->kind == 0 && c->rank < best)
+            {
+                r->localSlot = i;
+                best = c->rank;
+            }
+        }
+    }
+    if (++r->count >= 30)
+        r->count = 0;
 }

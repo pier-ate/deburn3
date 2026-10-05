@@ -4,6 +4,11 @@
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
 #include "frontend/online/screens_C_vt_003ABE54.h"
+#include "frontend/widgetmgr.h"
+#include "audio/sfxplayer.h"
+#include "game/raceobj.h"
+
+extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
 // FUNCTION: 0x00098b70 ?ClearResult@COnlineScreen3ABE54@@
 void COnlineScreen3ABE54::ClearResult()
@@ -42,4 +47,49 @@ void COnlineScreen3ABE54::Slot0()
             break;
         }
     }
+}
+
+// FUNCTION: 0x000988d0 ?Func_988D0@COnlineScreen3ABE54@@ (NONMATCHING extra lea ecx,[edx+ecx*4] for the item pointer, `push ecx` instead of `sub esp,8`, mov eax,ebx before the tail jmp placed after pops; registers and branch layout otherwise match; tried: if/switch on m_40, case-3 statement orders, float scale local, direct Items()[m_40] expressions, tail-callee this=EAX stand-in)
+// Left/right on the keyboard's list pages (state 3: page 2 list, 4: page 3 list): moves the cursor
+// with wrap-around, plays the vertical-move cue and refreshes the item.
+void COnlineScreen3ABE54::Func_988D0()
+{
+    int *cursor;
+    int lo, hi;
+    switch (m_40) {
+    case 2:
+        cursor = &m_e4;
+        lo = 0;
+        hi = 4;
+        break;
+    case 3:
+        cursor = &m_e8;
+        lo = m_94;
+        hi = m_96 + 1;
+        break;
+    default:
+        return;
+    }
+    int old = *cursor;
+    if (g_race.input.MenuLeft(0)) {
+        if (!g_sfx.m_verticalStarted) {
+            g_sfx.m_verticalStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+        }
+        if (--*cursor < lo)
+            *cursor = hi - 1;
+    } else if (g_race.input.MenuRight(0)) {
+        g_sfx.Func_141400();
+        if (++*cursor >= hi)
+            *cursor = lo;
+    }
+    if (*cursor != old) {
+        CItem4C8 *item = &g_widgetMgr.m_w0B9C.Items()[m_40];
+        if (item->type != 0 && item->type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(m_40, *cursor, g_fe_572104[item->type]);
+    }
+    Func_98BC0();
 }

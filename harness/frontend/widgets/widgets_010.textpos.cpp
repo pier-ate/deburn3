@@ -32,24 +32,50 @@ CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
     return out;
 }
 
-// 0xEDAF0 C_vt_003AB550::Func_EDAF0: this on the stack, mode=AL, text=ECX, a8=XMM6 (XmmBusy6),
-// five more on the stack, ret 0x18.
 #include "frontend/widgetmgr.h"
-bool C_vt_003AB550::Func_EDAF0(bool mode, int text, const CVec2 *textPos, const CVec2 *textPivot,
-                               float height, float a8, int a9, int a10)
+#include "hud/hudwidget.h"
+#include "common/align.h"
+static volatile float g_tbF, g_tbF2, g_pF;
+// esc25: stand-ins for the callees of the real 0xEDAF0 body.
+// 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI (direct), height=XMM6, 7 on the stack, ret 0x1C.
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+                                const unsigned short *text, const void *params, int a, int b)
 {
-    g_tpF = a8;
-    XmmBusy6();                         // a8 = XMM6 (passed through to 0x1C2790; esc3)
-    g_tpF2 = a8;
-    CONV_STACK_THIS();
-    CONV_STACK(textPos);
-    CONV_STACK(textPivot);
-    CONV_STACK(height);
-    CONV_STACK(a9);
-    CONV_STACK(a10);
-    g_tpSink[0] = mode;
-    g_tpSink[1] = text;
+    g_tbF = height;
+    XmmBusy6();
+    g_tbF2 = height;
+    CONV_STACK(pos); CONV_STACK(pivot); CONV_STACK(fade); CONV_STACK(text); CONV_STACK(params);
+    CONV_STACK(a); CONV_STACK(b);
+    ALIGN_NEED();
     g_tpClob();
-    g_tpSink[2] = (int)textPos + (int)textPivot + a9 + a10 + (int)height;
-    return g_tpSink[3] != 0;
+    g_tpSink[5] = *(char *)this;
+    g_tpSink[6] = ((char *)this)[9];
+}
+// 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24; body from
+// harness/hud/hud_prompt_standins.h).
+void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
+                               const CVec4 *colour, int a, int b, int c, float height, int d,
+                               float maxWidth)
+{
+    CONV_STACK(pos);
+    CONV_STACK(pivot);
+    CONV_STACK(colour);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    CONV_STACK(c);
+    CONV_STACK(height);
+    CONV_STACK(d);
+    CONV_STACK(maxWidth);
+    g_tpSink[7] = (int)font->baseline;
+    g_tpSink[7] += *text;
+    g_tpClob();
+    g_pF = font->baseline;
+    g_pF = font->baseline + 1.0f;
+    g_pF = font->baseline + 2.0f;
+    g_pF = font->baseline + 3.0f;
+    g_pF = font->baseline + 4.0f;
+    this->colour.x = 1.0f;
+    this->pos.x = 2.0f;
+    for (int i = 0; i < g_tpSink[7]; i++)
+        g_tpClob();
 }

@@ -48,6 +48,7 @@ struct CFeTallyObj                      // 0x6C bytes
     void ShowLeft(int parent, bool second, const wchar_t *text);       // 0xB8550
     void ShowRight(int parent, bool second, const wchar_t *text);       // 0xB85F0
     void Rebuild(int parent, int inv);                          // 0xB8690 (this=EAX, ret 8)
+    void RebuildPair(int invLeft, int parent, int invRight);    // 0xB8730 (this=ECX, invLeft=EAX, parent and invRight on the stack, ret 8)
     void FreeAll();                                             // 0xB8410 (this=ECX)
 };
 

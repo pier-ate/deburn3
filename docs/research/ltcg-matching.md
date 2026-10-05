@@ -749,3 +749,38 @@ entry for the node array, and declaring `r = 0` first moves `this` to the stack)
 parameter, a global or a member chain and write the expression at each use; (2) declare locals at first use, after the
 early returns; (3) then permute register-parameter order (R3 reverse order for callee-saved homes); (4) only then
 look at loop and use counts.
+
+## Disabled callees: the convention comes from the callee's own body (esc25)
+
+Four callee bodies had been kept out of the build (`#if 0`) because compiling them changed the convention LTCG gave
+them and cost a caller that only matched against a stand-in. In every case examined the real cause was in the
+callee's own source shape, as R1-R7 predict. Experiments: `build/agent_esc25/{w,p,c}/` (variant runner
+`build/agent_esc25/gvar.py`).
+
+- **A named copy of a global decides scratch registers (0xEDAF0 -> 0xEDA80).** `int root = g_feTextureId;` at the
+  top of `C_vt_003AB550::Func_EDAF0` (used by the Alloc call in each of three arms) gave text=EAX, mode=CL; reading
+  `g_feTextureId` directly in each `Alloc(m_layer + 1, g_feTextureId)` gave the game's mode=AL, text=ECX, and
+  0xEDA80 matches with the real body linked. This is R3b ("copy local the original did not have") for a *global*
+  copy. The same symptom (byte flag in CL, root in EAX; game AL/ECX) is in 0xEDC70, but there removing the local alone does not fix it (esc25 retry).
+- **Which pointer becomes the register parameter: the last-declared of the tied ones (0xEDAF0).** Three pointers
+  (text, textPos, textPivot) each used once per arm after the Alloc call, only one register home available (EDI via a
+  scratch copy): the build gave it to the last-declared one. Declaring text after textPos/textPivot
+  (`Func_EDAF0(bool mode, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text, ...)`) gave the
+  game's stack order (textPos, textPivot, height, a9, a10). Same direction as R3's reverse-order callee-saved homes.
+- **When three scratch candidates compete and one must leave, the first-declared one leaves to ESI (0x163630).** With
+  m0 pinned on the stack and its load temporary taking a scratch register, `CKey::Hermite(prev, m1, m0, t)` put
+  `this` (first declared) in ESI. Free-function toys: `(prev, m1, cur)` -> prev=ESI, m1=EDX, cur=ECX;
+  `(m1, cur, prev)` -> m1=ESI, cur=EDX, prev=ECX; `(cur, prev, m1)` -> cur=ESI, prev=EDX, m1=ECX (first declared ->
+  ESI, last declared -> ECX, middle -> EDX). The game's prev=ESI, next=ECX, m1=EAX therefore means `this` is the
+  *previous* key: `CVec4 CKey::Hermite(const CVec4 *m1, const CKey *next, const CVec4 *m0, float t)`, called
+  `k->Hermite(&m1, &keys[i + 1], &m0, t)` (R9 also says m1 is declared first: its `lea eax` is set up last).
+  Without `CONV_STACK(m0)` and with m0 first used after m1, the entry is the game's exactly (m0 loaded into EDX).
+  Not finished (row store order, HermiteBasis's return slot, PosAt's local slots), so 0x163630 stays disabled.
+- **A pointer local over an indexed array is a copy local too (0x12C3F0).** `const SPartBox *box = base + i;` in the
+  loop made `this` a stack parameter re-homed in EBX; indexing the array at each use put `this` in a register (ECX).
+  The game also returns the dword `best` (`mov eax,[esp+0x10]`), i.e. an `int` result; the remaining difference is
+  that our -1 return value takes EAX (game: this=EAX, -1 in EDX). Still disabled.
+
+Rule of thumb: before disabling a callee because its real body costs a caller, diff the callee's own entry against the
+game's (the register each parameter arrives in) and fix that with R3/R3b shapes (copy locals, declaration order,
+pinned parameters). The caller follows by itself.

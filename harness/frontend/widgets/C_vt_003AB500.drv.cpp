@@ -23,10 +23,12 @@ CFeTexDict g_feTexDict;
 float g_fe_557A60;
 char  g_feCameraTarget[16];
 CTextBank *g_textBank;
+int g_fe_463C98;
 bool g_fe_5A3759, g_fe_463D4D, g_fe_463D4F;
 unsigned short g_fe_74C144[4];
 CFrontEndRequest g_frontEndRequest;
 CFeTextScale g_feRowTextScale = { 1.2f, 1.2f };
+CVec2 g_feRowEndPad(40.0f, 8.0f);
 CVec4 g_feColourSelected, g_feCaptionColour;
 CVec4 g_feWhite, g_feRowColourDim, g_feRowColourHot;
 void DrawFeRowText(CFeSpriteDef *spr, void *ctx) { g_feSink[9] = (int)spr; }
@@ -41,7 +43,7 @@ CSfxPlayer g_sfx;
 CTexture *g_feTexture464634, *g_feTexture464650;
 CFeUVRect g_feIconUVs[16];
 CRaceState g_raceState;
-void *volatile g_escape500[] = { &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_feRowTextScale, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
+void *volatile g_escape500[] = { &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_feRowTextScale, &g_feRowEndPad, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
 
 static void CallerA(int type, float f, int flag)
 {
@@ -97,6 +99,21 @@ static __declspec(noinline) void ProviderE54F0()
     ALIGN_PROVIDER();
     g_w500.Func_E54F0();
 }
+static __declspec(noinline) void ProviderE4CF0(int begin, float f, float z)
+{
+    ALIGN_PROVIDER();
+    g_w500.Func_E4CF0(begin, g_w500.m_138, f, 24.0f, z);
+}
+static __declspec(noinline) void ProviderE5270()
+{
+    ALIGN_PROVIDER();
+    g_w500.Func_E5270();
+}
+static __declspec(noinline) void ProviderE6200()
+{
+    ALIGN_PROVIDER();
+    g_w500.Func_E6200();
+}
 static int g_rowIdx;
 static float g_rowVal;
 static int g_rowFlag;
@@ -132,4 +149,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     ProviderE4410(flag != 0, type);
     ProviderE47B0(type, flag);
     ProviderE46D0(type, flag, f);
+    ProviderE4CF0(type, f, f * 3.0f);
+    ProviderE5270();
+    ProviderE6200();
 }

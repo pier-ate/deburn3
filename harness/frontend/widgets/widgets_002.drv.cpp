@@ -65,6 +65,12 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
 
 void DrawTallySprite(CFeSpriteDef *spr, void *ctx) { g_sk[11] = (int)spr; }
 
+static __declspec(noinline) void RebuildPairCaller(CFeTallyObj *t, int a, int b, int c)
+{
+    ALIGNED_FRAME();
+    t->RebuildPair(a, b, c);
+}
+
 static __declspec(noinline) void InitCaller(CFeTallyObj *t)
 {
     ALIGNED_FRAME();
@@ -95,5 +101,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003AB488 *w, int parent,
     w->AddTallyRow(mode != 0, idx, parent);
     w->AddTallyRow(false, idx, mode);
     t->Rebuild(parent, idx);
+    RebuildPairCaller(t, idx, parent, mode);
     t->FreeSprites();
 }

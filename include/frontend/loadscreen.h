@@ -13,7 +13,9 @@
 struct CFrontEndRequest
 {
     void Func_61E40();                  // 0x61E40 (this ESI; p36_fe: caches session-dependent flags in the block)
-    char pad000[0x138];
+    char pad000[0x1c];
+    unsigned m_1c;                      // +0x1C bit flags of the rows the front end shows (0xE5270 walks bits 1..0x20)
+    char pad020[0x138 - 0x20];
     int  m_list0[5];                    // +0x138 thresholds (count at +0x35D)
     int  m_list1[21];                   // +0x14C ids, the next entry follows (count at +0x35E)
     int  m_list2[11];                   // +0x1A0 (count at +0x360)
@@ -87,7 +89,9 @@ struct CLoadScreenBlock
     char pad6D[3];
     unsigned char m_70;                 // +0x70
     unsigned char m_71;                 // +0x71
-    char pad72[0xC4 - 0x72];
+    unsigned char m_72;                 // +0x72 (p192_fe)
+    unsigned char m_73;                 // +0x73
+    char pad74[0xC4 - 0x74];
     int  m_C4;                          // +0xC4
     char padC8[0xD0 - 0xC8];
     bool m_D0;                          // +0xD0
@@ -117,6 +121,7 @@ typedef char CheckOff_LS_DD[offsetof(CLoadScreenBlock, m_DD) == 0xDD ? 1 : -1];
 typedef char CheckOff_LS_6C[offsetof(CLoadScreenBlock, m_6C) == 0x6C ? 1 : -1];
 void Func_60EE0(CLoadScreenBlock *block);                           // 0x60EE0 (block=EAX)
 void *FindLoadScreenRacerInfo();
+void Func_610D0(CLoadScreenBlock *block);                           // 0x610D0 (block=ESI; p192_fe)
 void Func_60DC0(CLoadScreenBlock *block);                           // 0x60DC0 (block=ESI; p177_fe)
 void Func_61CF0(bool flag, CLoadScreenBlock *block);               // 0x61CF0 (flag=AL, block=ECX; p177_fe)
 void Func_61930(CLoadScreenBlock *block);                           // 0x61930 (block=EAX; p172_fe)

@@ -50,16 +50,6 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
     return (char)g_clob((int)stream + (int)pos);
 }
 
-// 0x11BC60 (a=EAX, this=ESI).
-void CVehicle::Func_11BC60(int a)
-{
-    g_s = a;
-    g_clob(1);
-    g_s += (int)this;
-    g_clob(2);
-    g_s += (int)this;
-}
-
 // 0x1239C0 (this on the stack, ret 4).
 void CVehicle::Func_1239C0()
 {
@@ -262,4 +252,14 @@ void CVehicle::Func_109560(int a)
     g_s9560 <<= (int)this;
     g_s9560 += a;
     g_clob(9);
+}
+
+// 0x1AFF70 (mesh, pos, fn, ctx on the stack, ret 0x10).
+void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx)
+{
+    CONV_STACK(mesh);
+    CONV_STACK(pos);
+    CONV_STACK(fn);
+    CONV_STACK(ctx);
+    g_clob(mesh + (int)pos + (int)fn + (int)ctx);
 }

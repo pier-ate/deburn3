@@ -13,6 +13,7 @@
 #include "score/scoreshadow.h"
 #include "debug/entitymgr.h"
 #include <string.h>
+#include <stddef.h>
 #include "game/raceobj.h"
 #include "audio/sfxplayer.h"
 #include "vehicle/netsnapshot.h"
@@ -21,6 +22,7 @@
 #include "vehicle/entitytable.h"
 #include "traffic/c_vt_003b1188.h"
 #include "hud/racestate.h"
+#include "race/placement.h"
 
 // The tail of the network player record (CNetPlayer is 0x4DB0 bytes; netsession_min.h stops at +0x4D8C).
 struct SPlayerTail
@@ -30,6 +32,47 @@ struct SPlayerTail
     char pad4D9A[0x4DA0 - 0x4D9A];
     int  m_4DA0;                // +0x4DA0
 };
+
+// FUNCTION: 0x00117520 UnpackQuat (NONMATCHING ~12 SSE ops: x*sin/y*cos multiply order and temp regs for x*x/y*y (orig xmm7 temps, y copy after comiss), ww squared as mulss xmm3,xmm3; tried: named q.xyzw fields, ka split, k2 hoist, ww forms, x/y source order)
+// Unit quaternion from a 32-bit packed rotation (the packed word arrives in EDI, the return slot in
+// EAX): the top 18 bits hold two angles (a square-root grid), the low 10 bits |w|, bits 10..13 the
+// signs of x, y, z, w.
+CQuat UnpackQuat(unsigned packed)
+{
+    unsigned n = packed >> 14;
+    int k = (int)Sqrt((float)(int)n);
+    float b;
+    int k2 = k * 2;
+    float ka = (float)k * 0.0019569471f;
+    float a = ka * 1.5707964f;
+    if (k2 > 0)
+        b = (float)(int)(n - k * k) / (float)k2 * 1.5707964f;
+    else
+        b = 0.0f;
+    float ca = Cos(a);
+    float sb = Sin(b);
+    CQuat q;
+    float w = (float)(int)(packed & 0x3FF) * 0.0009775171f;
+    q.w = w;
+    float ww = w;
+    ww *= ww;
+    float r = Sqrt(1.0f - ww);
+    if (r > 0.001f) {
+        q.x = r * sb;
+        q.y = r * ca;
+        float zz = 1.0f - q.x * q.x - q.y * q.y - ww;
+        q.z = zz > 0.0f ? Sqrt(zz) : 0.0f;
+        if (packed & 0x400)  q.x = 0.0f - q.x;
+        if (packed & 0x800)  q.y = 0.0f - q.y;
+        if (packed & 0x1000) q.z = 0.0f - q.z;
+        if (packed & 0x2000) q.w = 0.0f - q.w;
+    } else {
+        q.x = 0.0f;
+        q.y = 0.0f;
+        q.z = 0.0f;
+    }
+    return q;
+}
 
 // FUNCTION: 0x001176f0
 void ResetPeerStates(CNetSession *session)
@@ -187,6 +230,72 @@ bool PlayerContactCallback(CMeshItem *item, CVtCar *car)
     return true;
 }
 #pragma inline_depth()
+
+// The parts of the player car that 0x11BC60 touches beyond vehiclesim.h's CVehicle view (placeholder names).
+struct SPlayerCarView
+{
+    char          pad000[0xBC];
+    float         m_speed;                  // +0xBC
+    char          pad0C0[0x1D0 - 0xC0];
+    CVec4         m_vel;                    // +0x1D0
+    char          pad1E0[0x200 - 0x1E0];
+    CContactList *m_contacts;               // +0x200
+    CMatrix      *m_matrix;                 // +0x204
+    char          pad208[0x216 - 0x208];
+    char          m_section;                // +0x216
+    char          m_stream;                 // +0x217
+    char          pad218[0x11D0 - 0x218];
+    CMatrix       m_hull[6];                // +0x11D0 the six hull corner poses
+    char          pad1350;
+    char          m_1351;                   // +0x1351 set while the hull poses are to be added
+    char          pad1352[0x13F4 - 0x1352];
+    struct CRacer *m_racer;                 // +0x13F4
+};
+typedef char CheckOffset_SPlayerCarView_racer[offsetof(struct SPlayerCarView, m_racer) == 0x13F4 ? 1 : -1];
+
+void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx);      // 0x001AFF70 (ret 0x10)
+extern char g_contactLock;              // 0x00478A30
+
+// FUNCTION: 0x0011bc60 CVehicle::Func_11BC60 (NONMATCHING zero constant hoisted into EBX (xor ebx,ebx; cmp edx,ebx) and the aligned-frame sub esp,0x2c vs 0x28, so the rest shifts; tried: unrolled for, do-while loop)
+// Collects the contact triangles around the player car: queries the world mesh of the streamed
+// block under it (radius = speed this frame plus `a` frames' worth), then adds the six hull poses.
+void CVehicle::Func_11BC60(int a)
+{
+    SPlayerCarView *v = (SPlayerCarView *)this;
+    float step;
+    if (v->m_racer->progress.kind == 0)
+        step = v->m_speed * g_frameTime;
+    else if (a > 0)
+        step = (float)a * v->m_speed * g_frameTime;
+    else
+        step = 0.0f;
+    CVec4 q;
+    q.x = v->m_matrix->row[3].x;
+    q.y = v->m_matrix->row[3].y;
+    q.z = v->m_matrix->row[3].z;
+    v->m_contacts->count = 0;
+    CWorldStream *ws = &g_worldStreams[v->m_stream];
+    q.w = v->m_vel.Length() + step;
+    g_contactLock = 0;
+    v->m_section = WorldSectionAt(ws, &v->m_matrix->row[3]);
+    SStreamBlock *blk = ws->ReadyB(v->m_section);
+    if (blk)
+        WalkMesh(blk->m_A0, &q, (void *)PlayerContactCallback, this);
+    if (v->m_1351) {
+        if (v->m_contacts->count < 0x5A) {
+            int i = 0;
+            do {
+                v->m_contacts->tris[v->m_contacts->count] = v->m_hull[i];
+                v->m_contacts->ids[v->m_contacts->count] = 0;
+                *(char *)&v->m_contacts->ids[v->m_contacts->count] = i < 2 ? 0x26 : 0x1A;
+                v->m_contacts->count++;
+                i++;
+            } while (i < 6);
+        } else {
+            v->m_1351 = 0;
+        }
+    }
+}
 
 // FUNCTION: 0x00117730
 void CVehicle::ResetNetState()

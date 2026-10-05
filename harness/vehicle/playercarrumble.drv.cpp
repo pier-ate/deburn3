@@ -22,6 +22,7 @@ float g_hevyTuning[3] = { 0.0007f, 0.0006f, 0.0004f };      // 0x0041A4EC
 CTuningBank g_tuningBank;                   // 0x00478A50
 CWorldStream g_worldStreams[4];             // 0x007397C8
 float       g_frameTime;                    // 0x0060EA1C
+char        g_contactLock;                  // 0x00478A30
 CVec4       g_va, g_vb;
 CVehicleTuning *g_tuning;
 int         g_netStampLead8 = -1;           // 0x003EBDC0
@@ -124,4 +125,17 @@ void ApplyForceCapped(CCarForceView *car, const CVec4 &force, const CVec4 &point
 extern "C" __declspec(dllexport) void HarnessEntry7(CCarForceView *car)
 {
     ApplyForceCapped(car, g_impA, g_impB);
+}
+
+#include "race/placement.h"
+// 0x118A24 / 0x166EFB: mov edi,[packed]; lea eax,[slot]; call 0x117520 (two callers: stays out of line).
+unsigned g_packedA, g_packedB;
+CQuat g_quatOutA, g_quatOutB;
+extern "C" __declspec(dllexport) void HarnessEntry8()
+{
+    g_quatOutA = UnpackQuat(g_packedA);
+}
+extern "C" __declspec(dllexport) void HarnessEntry9()
+{
+    g_quatOutB = UnpackQuat(g_packedB);
 }

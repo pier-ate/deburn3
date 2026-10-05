@@ -44,10 +44,10 @@ int FindCarIndex(CgsID id)
 }
 extern const int g_carTextIds[2];
 const int g_carTextIds[2] = { 0x611, 0x612 };
-float g_fe_570014, g_fe_57005C;
+float g_fe_570014, g_fe_57005C, g_fe_56FFD8, g_fe_56FFCC;
 CVec4 g_feTextColour, g_feTextColour2;
 CTextBank *g_textBank;
-void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C };
+void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C, &g_fe_56FFD8, &g_fe_56FFCC };
 void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
                         float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
                         const unsigned short *text)
@@ -72,6 +72,7 @@ int g_feScreenPhase;
 void C_vt_003AB4E0::Release() { g_feSink[6] = m_layer; }
 C_vt_003AB4E0 g_w4E0;
 
+CVec2 g_bddOut;
 __declspec(noinline) void BD0D0Caller(C_vt_003AB4E0 *x)
 {
     ALIGN_PROVIDER();
@@ -90,6 +91,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     x->BeginStepForward();
     g_feLobby.SetVariant((char)dt);
     x->Init();
+    x->Func_BD730();
+    Func_BDD90(&g_bddOut, x, dt);
+    r += (int)g_bddOut.x;
     BD0D0Caller(x);
     x->Func_BD9C0();
     x->BeginStepBack();

@@ -4004,3 +4004,28 @@ address,name,kind,convention,confidence,source,notes
 0x00079880,C_vt_003AC0F8::ShowMenuThreeCols,func,this=edi count stack ret 4,likely,p190_fe,NONMATCHING
 0x00079A00,C_vt_003AC0F8::ShowMenuTwoCols,func,this=edi count stack ret 4,likely,p190_fe,NONMATCHING
 0x00079BF0,PickRandomTrackA,func,none returns CgsID edx:eax,likely,p190_fe,picks random track from g_trackList; NONMATCHING slot swap
+0x000988D0,COnlineScreen3ABE54::Func_988D0,function,member-this-ebx,low,p191_fe,left/right cursor step on the keyboard list pages; tail-jumps to 0x98BC0
+0x00098BC0,COnlineScreen3ABE54::Func_98BC0,function,member-this-eax,low,p191_fe,not decompiled; tail of 0x988D0
+0x000E4CF0,C_vt_003AB500::Func_E4CF0,function,member-eax-edi-stack,low,p191_fe,E4BD0 then moves the end sprites out by the pad at 0x4083D8
+0x000E4E10,FeFindRowSource,function,stdcall,low,p191_fe,(flag mode bool*) returns sprite string or null; not decompiled
+0x000E5B90,FeFindRowSprite,function,stdcall-eax,low,p191_fe,(index=EAX w bit mode) not decompiled
+0x000E6200,C_vt_003AB500::Func_E6200,function,member-this-eax,low,p191_fe,row pass for the 0x463C98 bit flags
+0x000B8730,CFeTallyObj::RebuildPair,function,member-ecx-eax-stack,low,p191_fe,rebuilds m_extra[0] and [1] when their inverse word is set
+0x004083D8,g_feRowEndPad,data,CVec2,low,p191_fe,pad of the row end sprites (second pair after g_feRowTextScale 0x4083D0)
+0x00463C94,g_frontEndRequest.m_1c,data,unsigned,low,p191_fe,bit flags walked by 0xE5270
+0x000BD730,C_vt_003AB4E0::Func_BD730,function,thiscall-edx,medium,p192_fe,dims the unusable arrow sprites (step back/forward, page back/forward)
+0x000BDD90,Func_BDD90,function,custom(out=eax ret out;w=ecx;idx=edx),medium,p192_fe,list row position with double smoothstep slide
+0x000610D0,Func_610D0,function,custom(esi=block),medium,p192_fe,result screen text/mode layout by rank or best time
+0x000B23F0,FormatRankField,function,stdcall(rank=eax),medium,p192_fe,leaderboard field text by column
+0x003EB0A8,g_rankBoardIds,data,,medium,p192_fe,int table: rank column per phase (0 1 2 3 4 7 6 8 9)
+0x0056FFD8,g_fe_56FFD8,data,,low,p192_fe,float set at init: list slide distance (mode 0)
+0x0056FFCC,g_fe_56FFCC,data,,low,p192_fe,float set at init: list slide distance (other modes)
+0x00243A41,atol,function,cdecl,high,p192_fe,CRT atol (non-LTCG)
+0x00116CB0,DrawStreamDebug,function,custom(eax=CDebugDisplay*),likely,decomp,debug pass: walks the streamed mesh under racer 0 with callbacks 0x116A10/0x116520 then draws queued verts
+0x0018E890,UpdateRaceResults,function,stdcall,likely,decomp,every 30th call recomputes racer ranks (+0x10D0/+0x10D4) and localSlot; ret 4
+0x001AFF70,WalkMesh,function,stdcall,likely,decomp,(mesh pos fn ctx) ret 0x10; walks a streamed block mesh calling fn
+0x00116A10,StreamDebugCallbackTris,function,cdecl,guess,disasm,WalkMesh callback of DrawStreamDebug (uses CRandom 0x478A38)
+0x00116520,StreamDebugCallbackLines,function,cdecl,guess,disasm,WalkMesh callback of DrawStreamDebug (ctx = CDebugDisplay+0x14)
+0x004A1DA4,g_debugVertCount,data,int,guess,disasm,vertices queued by the debug WalkMesh callbacks
+0x004A1DA8,g_debugVertCountB,data,int,guess,disasm,zeroed with the seed in DrawStreamDebug
+0x005A7770,g_debugVerts,data,char[],guess,disasm,0x20-byte debug vertices drawn via 0x1D7D50

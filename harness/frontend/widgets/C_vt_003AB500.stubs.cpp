@@ -65,11 +65,29 @@ void C_vt_003AB500::Func_E68F0(int n, float b, float a)
     m_130 = n;
 }
 
-// 0xE5270: this=EAX; calls out.
-void C_vt_003AB500::Func_E5270()
+// 0xE5B90: index=EAX, this/bit/mode on the stack, ret 0xC; calls out.
+CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned bit, int mode)
 {
-    g_stubSink[2] = (int)this;
+    CONV_STACK(w);
+    CONV_STACK(bit);
+    CONV_STACK(mode);
+    FE_ALIGNED_FRAME();
+    g_stubSink[3] = index * 2 + 0xec;
     g_stubClob();
+    g_stubSink[4] = (int)w + bit + mode;
+    return (CFeSpriteDef *)g_stubSink[5];
+}
+
+// 0xE4E10 FeFindRowSource: three stack args, ret 0xC (stdcall), returns EAX; calls out.
+CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
+{
+    CONV_STACK(flag);
+    CONV_STACK(mode);
+    CONV_STACK(found);
+    FE_ALIGNED_FRAME();
+    *found = mode != 0;
+    g_stubClob();
+    return (CFeSpriteDef *)(flag + mode);
 }
 
 

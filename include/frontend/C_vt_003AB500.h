@@ -74,7 +74,9 @@ public:
     void Func_E7640(int mode);                  // 0xE7640 (this=ESI, mode=ECX; p129_hot)
     void Func_E68F0(int n, float b, float a);   // 0xE68F0 (this=ESI, n=EDI, floats on the stack, ret 8; not decompiled)
     void Func_E4A30();                          // 0xE4A30 (this=ESI)
+    void Func_E6200();                          // 0xE6200 (this=EAX)
     void Func_E5270();                          // 0xE5270 (this=EAX)
+    void Func_E4CF0(int begin, int end, float x, float spacing, float z);  // 0xE4CF0 (end=EAX, begin=EDI, this and z on the stack, ret 8; Func_E4BD0, then shifts the end sprites out by half a text scale)
     void Func_E4BD0(int end, int begin, float x, float spacing, float z);  // 0xE4BD0 (end=EAX, begin=EDX, this and z on the stack, ret 8)
     void Func_E66B0();                          // 0xE66B0 (this=ESI; p159_fe: adds the tally rows with a non-zero count)
     void Func_E6320(int index, int textA, int textB, int count);  // 0xE6320 (this=EAX, index=EDX, three on the stack, ret 0xC; not decompiled; p159_fe)
@@ -110,6 +112,12 @@ void FeRowSwap(C_vt_003AB500 *w, int a, int b);   // 0xE8420 (w=EAX, a=EDX, b=EB
 void __stdcall FeAddPromptSprite(bool flag, int index, C_vt_003AB500 *w, int dst, int src);  // 0xE4410 (flag=AL, index=ECX, w=EBX, ret 8; p126_fe)
 int FeTextIdForType(int type);          // 0xE4BA0 (type=EAX)
 int FeTextIdForBit(unsigned bit);            // 0xE6160 (bit=EAX)
+// 0xE4E10 (three stack args, ret 0xC; not decompiled): looks up the sprite string of row flag `flag`
+// (mode 0 or 1) and reports in *found whether it is enabled; null when the flag has none.
+CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found);
+// 0xE5B90 (index=EAX, w/bit/mode on the stack, ret 0xC; not decompiled): the sprite string of row bit
+// `bit` (mode 0 or 1), null when it has none.
+CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned bit, int mode);
 int FeTextIdForFlag(int flag);          // 0xE51F0 (flag=EAX)
 
 extern float g_fe_57198C;                 // 0x0057198C

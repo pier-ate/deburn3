@@ -4,6 +4,13 @@
 #include "assets/skeldebug.h"
 #include "common/conv.h"
 #include "debugdraw_standins.h"
+#include "game/racers.h"
+#include "vehicle/vehiclesim.h"
+#include "world/worldstream.h"
+#include "physics/physicsdebug.h"
+#include "render/graphicsmgr.h"
+#include "core/random.h"
+#include "common/pin.h"
 
 // g_debugDisplay5A7F9C: defined in src/vehicle/vehicle_006.cpp (tools/datadefs.py)
 struct CContact { CEntitySlot *a, *b; char pad08[0x30 - 8]; };
@@ -36,12 +43,57 @@ void __stdcall DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVe
     g_ddFp();
 }
 
+// ---- DrawStreamDebug (0x116CB0) stand-ins ----
+CRaceState g_raceState;
+CWorldStream g_worldStreams[8];
+CGraphicsManager g_graphicsManager;
+CRandom g_random478A38;
+int g_debugVertCount, g_debugVertCountB;
+char g_debugVerts[0x400];
+void *volatile g_streamDbgEscape[] = { &g_raceState, g_worldStreams, &g_graphicsManager, &g_random478A38,
+                                       &g_debugVertCount, &g_debugVertCountB, g_debugVerts };
+static volatile int g_wsSink;
+static void (*volatile g_wsFp)();
+int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)       // 0x1AD4A0 (ret 8)
+{
+    CONV_STACK(stream); CONV_STACK(pos);
+    g_wsSink = (int)stream + (int)pos;
+    g_wsFp();
+    return g_wsSink;
+}
+void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx)           // 0x1AFF70 (ret 0x10)
+{
+    CONV_STACK(mesh); CONV_STACK(pos); CONV_STACK(fn); CONV_STACK(ctx);
+    g_wsSink = mesh + (int)pos + (int)fn + (int)ctx;
+    g_wsFp();
+}
+void StreamDebugCallbackTris(void)  { g_wsSink = 1; g_wsFp(); }
+void StreamDebugCallbackLines(void) { g_wsSink = 2; g_wsFp(); }
+static void __fastcall ConstSink(int a, const void *b) { g_wsSink = a + (int)b; }
+PIN_FUNC(ConstSink);
+void SetVSConstant4(int reg, const void *data)                              // 0x34F8F0 (reg=ECX, data=EDX)
+{
+    ConstSink(reg, data);
+    g_wsFp();
+}
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)         // 0x1D7D50 (cdecl, outside LTCG)
+{
+    g_wsSink = mode + b + a + size;
+    g_wsFp();
+}
+PIN_FUNC(RwXbDrawWithState);
+void BeginDebugDraw()            { g_wsSink = 11; g_wsFp(); }
+void BindShadowTexture(void *t)  { g_wsSink = (int)t; g_wsFp(); }
+void ResetAlphaBlend()           { g_wsSink = 12; g_wsFp(); }
+void DrawStreamDebug(CDebugDisplay *d);
+
 extern "C" __declspec(dllexport) void HarnessEntry(char *base, CCarObject *car, CDebugDisplay *dbg)
 {
     // 0x13EB3: lea eax,[esi+0x710]; call 0x116080
     ResetDebugDisplay((CDebugDisplay *)(base + 0x710));
     UpdateDebugMaxima();
     DrawEntityBoxes();
+    DrawStreamDebug((CDebugDisplay *)(base + 0x710));   // 0x13FDC: mov eax,esi
     // 0x13FC2: push esi; call 0x116270 (esi = app + 0x710)
     ((CDebugDisplay *)(base + 0x710))->DrawSkeletons();
     // 0x1061BA: movsx eax, byte [ecx+0x19BC]; push 0x64B310; call 0x115FC0

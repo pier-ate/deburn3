@@ -21,5 +21,6 @@ struct CRaceResults                     // world+0x126B50
 };
 
 int CompareRacers(const void *a, const void *b);    // 0x0018E860 (qsort callback)
+void __stdcall UpdateRaceResults(CRaceResults *r);   // 0x0018E890 (per-frame; ret 4)
 
 #endif

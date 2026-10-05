@@ -7,6 +7,61 @@
 #include "net/netsession_min.h"
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
+#include "assets/vehicledb.h"          // FindVehicleIndex
+#include "camera/tracktables.h"         // FindTrackIndex
+#include "frontend/fetext.h"            // FormatMoney, FormatTime
+#include "cg1/wstring.h"
+#include "cg1/unicode.h"
+#include "frontend/fecommon.h"          // FormatDistanceText
+#include <stdlib.h>
+#include "core/conv.h"
+#include <string.h>
+
+extern int g_rankBoardIds[];            // 0x003EB0A8 (.data: leaderboard column per phase 0..8)
+
+// FUNCTION: 0x000b23f0 (NONMATCHING prologue, strcmp, atol call and all callee conventions match; the game moves the atol result into EDX right away (value lives in EDX through the switch; ecx/eax set up per case), ours keeps it in EAX and shuffles per case; tried: query not cached, magnitude/pointer locals in the int case, stand-in conventions (FormatMoney value=EDX))
+// Formats column `column` of leaderboard entry `rank` into dst: the field text is a plain number
+// that is shown as a count, money, a distance, or a time in milliseconds by column ("-" stays text).
+void __stdcall FormatRankField(int rank, unsigned short *dst, int column)
+{
+    CONV_STACK(dst);
+    CONV_STACK(column);
+    char field[0x20];
+    if (rank >= 0 && rank < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
+        RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 2, rank, field, 0x20);
+    if (strcmp(field, "-") == 0) {
+        Utf8ToUnicode(field, dst, 0x20);
+        return;
+    }
+    int value = atol(field);
+    switch (column) {
+    case 0:
+    case 2:
+    case 5:
+        {
+            unsigned magnitude = value;
+            UTF16 *p = dst;
+            if (value < 0) {
+                magnitude = -value;
+                *p++ = g_minusSign;
+            }
+            IntToWStr(p, magnitude, 1, g_thousandSep);
+        }
+        break;
+    case 3:
+    case 4:
+        FormatDistanceText(dst, (float)value);
+        break;
+    case 6:
+        FormatTime(dst, (float)value * 0.001f);
+        break;
+    case 1:
+    case 7:
+    case 8:
+        FormatMoney(dst, value);
+        break;
+    }
+}
 
 // FUNCTION: 0x000b2350 ?ShowResultPrompt@COnlineScreen3ABF9C@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void COnlineScreen3ABF9C::ShowResultPrompt(int second)
@@ -23,6 +78,39 @@ void COnlineScreen3ABF9C::ShowResultPrompt(int second)
     else
         text = g_textBank->strings[0x4DA];
     FeSetPrompt(2, text, 0, false);
+}
+
+// FUNCTION: 0x000b0d20 ?Func_B0D20@COnlineScreen3ABF9C@@
+// Phase 1 (waiting for the lobby): when the request has finished, asks for the player's own
+// rank on the board of the current phase (phases 5/6 key it by track, 7/8 by vehicle) and moves
+// on; a failed request shows the result prompt.
+void COnlineScreen3ABF9C::Func_B0D20()
+{
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    int index = 0;
+    switch (lobby->GetRequestStatus()) {
+    case 2: {
+        char board = *((char *)this + 0xF04);
+        if (board == 5 || board == 6)
+            index = FindTrackIndex(*(CgsID *)((char *)this + 0xEE8));
+        else if (board == 7 || board == 8)
+            index = FindVehicleIndex(*(CgsID *)((char *)this + 0xEE8));
+        if (g_netSession.m_lobby.RequestRankSelf(0, g_rankBoardIds[board], index) != 1)
+            m_phase = 2;
+        else
+            ShowResultPrompt(0);
+        break;
+    }
+    case 1:
+        m_phase = 5;
+        g_netSession.m_lobby.m_failed = false;
+        g_netSession.m_lobby.m_busy = false;
+        g_netSession.m_lobby.m_aborted = true;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x4D9], 0, false);
+        break;
+    }
 }
 
 // FUNCTION: 0x000b1080 ?Func_B1080@COnlineScreen3ABF9C@@QAEXXZ (NONMATCHING body/blocks match; the game keeps `pop esi` at every exit (one `pop esi; jmp 0xb08a0` after the accept test, `pop esi; ret` after each move, shared one after the Play call), ours hoists a single pop right after the first test, as in PollBack 0xB15A0; tried: local CInput pointer, return Func_B08A0(), inline selected/count casts, goto-free if/else)

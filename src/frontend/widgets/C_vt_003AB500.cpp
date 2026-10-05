@@ -69,6 +69,7 @@ extern struct CTexture *g_feTexture464634;      // 0x00464634
 extern struct CTexture *g_feTexture464650;      // 0x00464650
 
 extern CFeTextScale g_feRowTextScale;   // 0x004083D0 (1.2, 1.2)
+extern CVec2 g_feRowEndPad;      // 0x004083D8 (40, ?) how far the end sprites of a row stick out
 extern CVec4 g_feColourSelected;        // 0x00557890 (g_feFade+0x10)
 extern CVec4 g_feCaptionColour;         // 0x00557A00 (g_feFade+0x180)
 extern CVec4 g_feRowColourDim;          // 0x004083E0 (0.8, 0.8, 0.8, 1)
@@ -268,6 +269,42 @@ int FeTextIdForBit(unsigned bit)
     }
 }
 
+extern bool g_fe_463D4D;                // 0x00463D4D
+extern bool g_fe_463D4F;                // 0x00463D4F
+extern int  g_fe_463C98;                // 0x00463C98 bit flags of the rows to add (0xE6200 walks bits 1..0x200)
+
+// FUNCTION: 0x000e6200 ?Func_E6200@C_vt_003AB500@@QAEXXZ (NONMATCHING body/flow written from the disassembly; callees differ: 0xE79A0 index must be EBX (ours pushed, NONMATCHING FeRowSetNames), 0xE4340 spr=EBX (NONMATCHING FeRowSetLabel), and the 0xE5B90 stand-in takes index in ECX not EAX (tried __stdcall free fn, return from a global, index*2+0xec first use); 4 attempts)
+// The row-adding pass for the second front-end request word: a names row first when the session
+// has two players, then a row per set bit (type, text, sprite label, or the two-sprite variant).
+void C_vt_003AB500::Func_E6200()
+{
+    if (g_fe_463D4D || g_fe_463D4F) {
+        FeRowSetNames(4, this, m_138);
+        m_138++;
+    }
+    for (unsigned bit = 1; bit < 0x400; bit <<= 1) {
+        if (!(g_fe_463C98 & bit))
+            continue;
+        CFeSpriteDef *spr = FeFindRowSprite(m_138, this, bit, 0);
+        if (!spr)
+            continue;
+        int textId = FeTextIdForBit(bit);
+        if (g_fe_463D4D) {
+            CFeSpriteDef *spr2 = FeFindRowSprite(m_138, this, bit, 1);
+            if (spr2) {
+                Func_E5B10(4, m_138, textId, spr2, spr);
+                m_138++;
+                continue;
+            }
+        }
+        int index = m_138;
+        SetRowType(index, 1, g_fe_463D4F ? 4 : 1);
+        FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, 30.0f);
+        FeRowSetLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
+        m_138++;
+    }
+}
+
 // FUNCTION: 0x000e7db0
 // Colours (camera target colour, alpha `alpha`) and scales the two end sprites of every type-0 item.
 void C_vt_003AB500::Func_E7DB0(float alpha, float scale)
@@ -316,6 +353,74 @@ void C_vt_003AB500::Func_E4BD0(int end, int begin, float x, float spacing, float
         CFeSpriteDef *root = (CFeSpriteDef *)m_items[i].m_08;
         root->pos = CVec2(z, y);
         y += spacing;
+    }
+}
+
+// FUNCTION: 0x000e4cf0 ?Func_E4CF0@C_vt_003AB500@@QAEXHHMMM@Z (NONMATCHING 5 lines: E4BD0 call sets mov eax,end before mov edx,begin (ours edx first), and the last sprite's y add/store schedule; tried: statement orders, pointers-first, CVec2 default-ctor then assign (best), operator*/ctor forms, d2 temps)
+// Func_E4BD0, then moves the first item's sprites out by the end padding and the last item's out the
+// other way (halved for a row of two).
+void C_vt_003AB500::Func_E4CF0(int begin, int end, float x, float spacing, float z)
+{
+    if (begin == end)
+        return;
+    Func_E4BD0(end, begin, x, spacing, z);
+    int n = end - begin;
+    if (n == 1)
+        return;
+    CFeRowItem *first = &m_items[begin];
+    CFeRowItem *last = &m_items[end - 1];
+    CVec2 pad;
+    pad = g_feRowEndPad;
+    if (n == 2) {
+        pad.x *= 0.5f;
+        pad.y *= 0.5f;
+    }
+    first->m_00->pos = first->m_00->pos - pad;
+    first->m_10[0]->pos = first->m_10[0]->pos - pad;
+    last->m_00->pos = last->m_00->pos + pad;
+    last->m_10[0]->pos = last->m_10[0]->pos + pad;
+}
+
+extern bool g_fe_463D4D;                // 0x00463D4D
+
+// FUNCTION: 0x000e5270 ?Func_E5270@C_vt_003AB500@@QAEXXZ (NONMATCHING EBP frame (0x14 locals) and the dword bool pushes to 0xE4990 now match via an 8-aligned {b,a} pair local, but the game keeps flag in EBX with spr/textId spilled because its callees 0xE4340 (spr=EBX) and 0xE4410 (this=EBX, flag=AL) take EBX, which our NONMATCHING FeRowSetLabel/FeAddPromptSprite do not; tried: plain bools, CONV_ALIGN_NEED, aligned pair struct)
+// Adds a row for every flag bit (1..0x20) set in the front end request: type, text, sprite label and
+// prompt sprite(s).
+void C_vt_003AB500::Func_E5270()
+{
+    for (unsigned flag = 1; flag < 0x40; flag <<= 1) {
+        if (!(g_frontEndRequest.m_1c & flag))
+            continue;
+        __declspec(align(8)) struct { bool b; char padB[3]; bool a; char padA[3]; } fp;
+        bool &a = fp.a;
+        bool &b = fp.b;
+        a = false;
+        b = false;
+        CFeSpriteDef *spr = FeFindRowSource(flag, 0, &a);
+        if (!spr)
+            continue;
+        int textId = FeTextIdForFlag(flag);
+        if (g_fe_463D4D) {
+            CFeSpriteDef *spr2 = FeFindRowSource(flag, 1, &b);
+            if (spr2) {
+                Func_E4990(4, m_138, textId, spr2, spr, b, a);
+                m_138++;
+                continue;
+            }
+        }
+        int type;
+        if (flag & 0x10)
+            type = 1;
+        else if (flag & 0x20)
+            type = 2;
+        else
+            type = 3;
+        int index = m_138;
+        SetRowType(index, 0, type);
+        FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, 30.0f);
+        FeRowSetLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
+        FeAddPromptSprite(a, index, this, 2, 1);
+        m_138++;
     }
 }
 

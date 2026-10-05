@@ -20,6 +20,7 @@
 #include "common/align.h"
 #include "fx/fxtypes.h"
 #include "vehicle/netsnapshot.h"
+#include "camera/tracktables.h"
 
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 SProfileRecord  *g_profile;             // 0x0044CFBC
@@ -34,6 +35,7 @@ int  g_delta;                           // 0x0073B938
 SCarSlotTextures g_slots;               // 0x00464018
 
 CRaceState g_raceState;                 // 0x0073A184
+SGameProgress g_progress;               // 0x0044D680
 CLoadScreenBlock g_lsBlock;
 CFeFade g_feFade;
 float g_fe_557838;                      // 0x00557838
@@ -93,12 +95,25 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_ldSink = (void *)((int)id + (int)volume + (int)pitch + loop + *(int *)&fade);
 }
 
-void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_race, &g_block73B8A0, &g_73B8A8, &g_onlinePlayers, &g_fe_557838, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_lsBlock, &g_special, &g_carSlots, &g_feObject, &g_fe_557870, &g_fe_5592C8, &g_modeA, &g_fe_5A3759, &g_feTextures, &g_hudTextures, &g_breakerState };
+void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_race, &g_block73B8A0, &g_73B8A8, &g_onlinePlayers, &g_fe_557838, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_progress, &g_lsBlock, &g_special, &g_carSlots, &g_feObject, &g_fe_557870, &g_fe_5592C8, &g_modeA, &g_fe_5A3759, &g_feTextures, &g_hudTextures, &g_breakerState };
 PIN_FUNC(LoadHudSlotTextures);
 extern const UTF16 *g_text;
 const UTF16 *g_text;
 UTF16 g_buf[64];
 int  g_out[8];
+
+// 0x158640 (cdecl, camera_001.cpp)
+// (loop like the original: clobbers EAX/ECX/EDX but no XMM)
+CgsID g_ldTrackIds[8];
+int FindTrackIndex(CgsID id)
+{
+    for (int i = 0; i < 8; i++) {
+        if (g_ldTrackIds[i] == id)
+            return i;
+    }
+    return -1;
+}
+PIN_FUNC(FindTrackIndex);
 
 static __declspec(noinline) void Call63590() { ALIGN_PROVIDER(); g_ldSink = (void *)g_feObject.Func_63590(); }
 extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
@@ -133,5 +148,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     g_out[0] += FindCarOfClass(&g_frontEndRequest, g_hudPlainMode, a, b);
     g_carSlots.Set(a, g_carId, b);
     Func_60DC0(&g_lsBlock);
+    Func_610D0(&g_lsBlock);
     Func_61CF0(a != 0, &g_lsBlock);
 }

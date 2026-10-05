@@ -428,6 +428,13 @@ void AddPoint(CCamPathObj *path, const CVec4 *p)
 
 extern float g_hermiteK;                // 0x00414B00 (2.0)
 
+// esc25: the game convention (prev=ESI direct, next=ECX, m1=EAX, m0 loaded into EDX, ret slot=EDI) comes out exactly
+// when Hermite is a member of the *previous* key, declared `CVec4 CKey::Hermite(const CVec4 *m1, const CKey *next,
+// const CVec4 *m0, float t)` (R9: the call site sets up m0, next, m1 in that order; called `k->Hermite(&m1, &keys[i + 1],
+// &m0, t)`), with no CONV_STACK on m0 and m0 first used after m1 (rows filled 0, 1, 3, 2). As a member of *this* key the
+// first-declared candidate (this) is the one pushed out of EAX/ECX/EDX and lands in ESI. Still open: the row 2/3 store
+// order, HermiteBasis (0x162070) then takes the return slot on the stack (ours) instead of EAX, and PosAt 0x163C90 swaps
+// its m0/m1 stack slots (tried: local declaration orders, m1 computed first). Experiments: build/agent_esc25/c/.
 // Disabled: defining Hermite for real changes the convention LTCG gives it and regresses its matching caller
 // 0x163C90, which matches against the harness stand-in (integration of p182_cam).
 #if 0

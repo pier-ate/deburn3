@@ -28,4 +28,7 @@ public:
 };
 typedef char CheckSize_COnlineScreen3ABF9C[sizeof(COnlineScreen3ABF9C) == 0xf30 ? 1 : -1];
 
+// 0xB23F0 (rank=EAX, dst and column on the stack, ret 8): text of one leaderboard field.
+void __stdcall FormatRankField(int rank, unsigned short *dst, int column);
+
 #endif

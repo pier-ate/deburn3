@@ -8,6 +8,7 @@ CTextBank *g_textBank;
 #define ONL_LOBBY
 #define ONL_CCC90
 #define ONL_POLL
+#define ONL_ALIGNED_CALLEE
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 
@@ -29,4 +30,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     CScreen *vs = &g_screen;
     vs->Slot0();
     g_screen.PollBack();
+    g_screen.Func_B0D20();
+    static UTF16 s_rankText[64];
+    FormatRankField(g_screen.m_phase, s_rankText, g_screen.m_pad04[0]);
 }

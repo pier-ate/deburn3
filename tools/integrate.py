@@ -171,9 +171,18 @@ if risky:
             tus -= _busy
     print(f"headers with deleted/changed lines: {', '.join(risky)}; re-checking {len(tus)} other TU(s) that include them")
     bad = 0
-    for t in sorted(tus):
-        out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "progress.py"), t[:-4]], cwd=ROOT,
-                             capture_output=True, text=True).stdout
+    # each TU builds in its own build/harness/<tu> folder, so the re-checks run in parallel (serially they took
+    # over 10 minutes once a batch touched widely included headers, p188/p191)
+    from concurrent.futures import ThreadPoolExecutor
+    def _run(t):
+        # a private --json: filtered runs merge into build/progress.json, and parallel merges would lose updates
+        j = os.path.join(ROOT, "build", "recheck", t[:-4].replace("/", "__") + ".json")
+        os.makedirs(os.path.dirname(j), exist_ok=True)
+        return subprocess.run([sys.executable, os.path.join(ROOT, "tools", "progress.py"), "--json", j, t[:-4]],
+                              cwd=ROOT, capture_output=True, text=True).stdout
+    with ThreadPoolExecutor(max_workers=int(os.environ.get("JOBS", "6"))) as ex:
+        outs = list(ex.map(_run, sorted(tus)))
+    for out in outs:
         for l in out.splitlines():
             if "ERROR" in l or l.startswith("DRIFT"):
                 print("  " + l[:220])

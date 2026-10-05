@@ -14,6 +14,8 @@
 #include "frontend/C_vt_003AB4E8.h"
 #include "../../../src/frontend/widgets/C_vt_003AB4E0.cpp"
 
+float g_fe_56FFD8, g_fe_56FFCC;         // runtime-initialised slide distances read by C_vt_003AB4E0 (p192_fe)
+
 extern "C" char g_screenMgrStorage[0xDD70];
 char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
