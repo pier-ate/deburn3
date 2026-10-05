@@ -1,3 +1,4 @@
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // Harness driver for src/ai/ai_016.cpp: call sites shaped like the originals, stand-ins for the
 // callees that are not decompiled.
 #include "ai/airoad.h"
@@ -132,6 +133,8 @@ extern "C" __declspec(dllexport) float HarnessEntry11(CAIPlanner *p)
 // _ftol2: harness/ai/ai_016.ftol2.nogl.cpp
 
 int g_pickupState[10];                  // 0x0073A164
+struct CSnapSession;
+CSnapSession *g_session;                 // 0x004D5370
 
 // 0x175a17 etc: p87_ai call sites.
 // 0x1785c0 callee: this=ECX, from=EDX, two stack args, ret 8.
@@ -396,25 +399,6 @@ extern "C" __declspec(dllexport) void HarnessEntry40(CAIPlanner *p)
     if (p->Start175A10())
         g_sink = 29;
 }
-// 0x172BC0 / 0x172D20: this=EBX, result XMM0.
-static int g_tsArr[4];
-static int g_tsN = 4;
-float CB3AIDriver::TargetSpeedA()
-{
-    g_fp();
-    int *p = g_tsArr;
-    for (int n = g_tsN; n; n--, p++) { g_fp(); *p = n; }
-    g_sink = (int)m_racer;
-    return m_a2c;
-}
-float CB3AIDriver::TargetSpeedB()
-{
-    g_fp();
-    int *q = g_tsArr;
-    for (int n = g_tsN; n; n--, q++) { g_fp(); *q = n + 1; }
-    g_sink = (int)m_racer + 1;
-    return (float)m_a17;
-}
 // 0x171a1e: push esi.
 extern "C" __declspec(dllexport) void HarnessEntry41(CB3AIDriver *d)
 {
@@ -446,4 +430,10 @@ extern "C" __declspec(dllexport) void HarnessEntry50(unsigned short seg, CAISegH
 extern "C" __declspec(dllexport) void HarnessEntry51(CB3AIDriver *d)
 {
     *(float *)((char *)d + 0x9D0) = d->SpeedForSteering(*(float *)((char *)d + 0x780));
+}
+
+// 0x176069 (CB3AITarget::Update 0x175B10): this=EDI.
+extern "C" __declspec(dllexport) void HarnessEntry62(CAIPlanner *p)
+{
+    p->UpdateBrakeDistance();
 }

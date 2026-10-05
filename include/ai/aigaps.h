@@ -57,5 +57,6 @@ bool __fastcall AIBehaviour_CanOvertake(int unused, CAIBehaviour *b);      // 0x
 bool AIBehaviour_SimilarProgress(CAIBehaviour *b);  // 0x16A3E0
 bool AIBehaviour_Check169D70(CAIBehaviour *b);      // 0x169D70
 bool AIBehaviour_Check16A620(CAIBehaviour *b);      // 0x16A620
+bool AIBehaviour_AimAtTarget(CAIBehaviour *b);      // 0x16A4E0 (this=ESI)
 
 #endif

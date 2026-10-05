@@ -4436,3 +4436,5 @@ address,name,kind,convention,confidence,source,notes
 0x003F7204,g_camFollowGain,data,float,medium,p259_cam,"1.0; scale of the distance term in CFlowTimer::TrackPose"
 0x003F7208,g_camFollowDamp,data,float,medium,p259_cam,"15.0; velocity damping in CFlowTimer::TrackPose"
 0x00029140,C_vt_003AA240::ResetForRace,function,thiscall,medium,p260_game,slot 27; start-timer per track id (64-bit switch) then boost-bar top-up; tail-jmps CGameMode::ResetForRace 0x241E0
+0x00176150,CAIPlanner::UpdateBrakeDistance,function,custom(this=EDI),medium,p262_ai,sets +0x1D0 from +0x298 speed and span/lateral offset
+0x0016A4E0,AIBehaviour_AimAtTarget,function,custom(this=ESI),medium,p262_ai,aim vector m_10 beside target then CanOvertake into m_20

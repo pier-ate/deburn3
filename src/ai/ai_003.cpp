@@ -117,6 +117,43 @@ bool AIBehaviour_SimilarProgress(CAIBehaviour *b)
     return OnEnd(o);
 }
 
+static __forceinline float UnitSign(float x)
+{
+    union { float f; unsigned int u; } s;
+    s.f = x;
+    s.u = (s.u & 0xbf800000) | 0x3f800000;
+    return s.f;
+}
+
+// FUNCTION: 0x0016a4e0 (NONMATCHING the game spills the target position tp to [esp+0x20] (loaded before the owner's, sign in XMM4) while ours keeps it in XMM4 across the calls, and its (0-gap)/den*15+15 uses the pooled 15 in XMM1 with the sign/lap values in other registers; registers (target=EBX, owner=EDI), LapDistance ECX/XMM0 and the call sequence match; tried: t/o declaration order x2, tp as CVec4 vs __m128 vs reloaded, split float statements, LapDistance stand-in recipe)
+// When the target is at a similar progress: points the behaviour's aim vector (+0x10) at a spot beside the
+// target, from the target's position plus its +0x30 vector scaled by how far ahead it is, then a step of
+// its +0x10 vector to the side the owner lies on. Sets the overtake flag (+0x20). this=ESI, result AL.
+bool AIBehaviour_AimAtTarget(CAIBehaviour *b)
+{
+    if (!AIBehaviour_SimilarProgress(b))
+        return false;
+    CAIRacerView *t = (CAIRacerView *)b->m_target;
+    CAIRacerView *o = (CAIRacerView *)b->m_owner;
+    CVec4 tp;
+    tp.v = ((CVec4 *)((char *)t + 0x40))->v;
+    CVec4 d;
+    d.v = _mm_sub_ps(((CVec4 *)((char *)o + 0x40))->v, tp.v);
+    d.NormaliseLength();
+    float side = UnitSign(d.Dot(*(CVec4 *)((char *)o + 0x10)));
+    float ahead = ((CRacer *)t)->progress.LapDistance();
+    float gap = 0.0f - (ahead - ((CRacer *)o)->progress.LapDistance());
+    float u = gap / (o->m_2448 + g_aiTuning.m_maxDistanceAheadBlockingMeters);
+    float scale = 15.0f;
+    u = u * scale;
+    u = u + scale;
+    b->m_10.v = _mm_add_ps(tp.v, _mm_mul_ps(((CVec4 *)((char *)t + 0x30))->v, _mm_load1_ps(&u)));
+    float s = 0.0f - side;
+    b->m_10.v = _mm_add_ps(b->m_10.v, _mm_mul_ps(((CVec4 *)((char *)((CAIRacerView *)b->m_target) + 0x10))->v, _mm_load1_ps(&s)));
+    b->m_20 = AIBehaviour_CanOvertake(0, b);
+    return true;
+}
+
 // FUNCTION: 0x0016a7d0 ?UpdateGaps@CAIBehaviour@@
 void CAIBehaviour::UpdateGaps()
 {

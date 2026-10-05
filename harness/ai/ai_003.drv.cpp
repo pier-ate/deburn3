@@ -5,13 +5,21 @@
 #include "debug/entitymgr.h"
 #include "common/conv.h"
 #include "common/pin.h"
-#include "score/lapdistance.standins.h"
 
 CRaceState g_raceState;                 // 0x0073A184
 
 float          g_worldTime;             // 0x0060EA20
 CAITuning      g_aiTuning;              // 0x0047A140
 CRacerSlotRec  g_slotCars[6];           // 0x0064B380
+
+// 0x194380 LapDistance stand-in: this=ECX preserved, result XMM0 (busy ECX at entry pins this=ECX).
+volatile float g_lapScale;
+volatile int g_lapSink;
+float CRaceProgress::LapDistance()
+{
+    g_lapSink <<= (int)this;
+    return g_lapScale;
+}
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -59,3 +67,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CAIBehaviour *b, int op)
         b->UpdateGaps();
 }
 PIN_FUNC(AIBehaviour_CanOvertake);
+
+// 0x169b04: call; test al,al; je (this=ESI).
+extern "C" __declspec(dllexport) void HarnessEntry2(CAIBehaviour *b)
+{
+    if (AIBehaviour_AimAtTarget(b))
+        g_sink = 2;
+}

@@ -12,6 +12,7 @@
 #include "core/maths.h"
 #include "world/worldenv.h"
 #include "camera/cameratuning.h"
+#include "vehicle/netsnapshot.h"
 
 // FUNCTION: 0x00172780
 // qsort comparator: entries with the flag clear sort after those with it set, then by m_4, m_0.
@@ -1051,6 +1052,74 @@ struct CAISpeedDriverView
     float   m_a08;
 };
 
+// The pickup-state record the target-speed functions read through g_pickupState[0] (0x73A164): +0x10 count,
+// 16-byte entries from +0x24 whose first float is the road speed (0 = none).
+struct CAITargetSpeedEntry { float m_speed; float m_pad[3]; };
+struct CAISpeedLapRacer { char pad00[0x10E4]; int m_lap; };
+// The driver fields 0x172BC0 / 0x172D20 read.
+struct CAITargetSpeedDriver
+{
+    char    pad000[0x7A0];
+    CAISpeedLapRacer *m_racer;
+    char    pad7A4[0xA04 - 0x7A4];
+    float   m_a04;
+    char    padA08[0xA10 - 0xA08];
+    signed char m_a10;
+};
+// g_session's vtable: slot 6 (+0x18) is read by 0x172BC0 / 0x172D20.
+struct CSnapSessionSlots
+{
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
+    virtual void Slot4(); virtual void Slot5(); virtual int Slot6();
+};
+
+// FUNCTION: 0x00172bc0 ?TargetSpeedA@CB3AIDriver@@QAEMXZ
+// Speed the driver wants from the pickup-state record for its lane (this=EBX, result XMM0); falls back to
+// the minimum speed when there is no road speed. Table of per-lap float offsets at +0x8C0 (8 per entry).
+float CB3AIDriver::TargetSpeedA()
+{
+    const CAITargetSpeedDriver *d = (const CAITargetSpeedDriver *)this;
+    char *rec = (char *)g_pickupState[0];
+    if (rec && d->m_a10 >= 0 && *(int *)(rec + 0x10)) {
+        int idx = Min(d->m_a10, *(int *)(rec + 0x10) - 1);
+        const CAITargetSpeedEntry *e = (const CAITargetSpeedEntry *)((char *)g_pickupState[0] + 0x24) + idx;
+        if (e->m_speed == 0.0f)
+            return g_aiTuning.m_minSpeedMps;
+        int lap = ((CSnapSessionSlots *)g_session)->Slot6();
+        if (lap)
+            lap = Clamp(d->m_racer->m_lap, 0, 7);
+        float adj = ClampF(d->m_a04, -4.0f, 4.0f);
+        float k = *(const float *)((const char *)this + (lap + idx * 8 + 0x230) * 4) + adj;
+        if (k < 0.01f)
+            k = 0.01f;
+        return ClampF(e->m_speed / k, g_aiTuning.m_minSpeedMps, g_aiTuning.m_topSpeedMps);
+    }
+    return g_aiTuning.m_minSpeedMps;
+}
+
+// FUNCTION: 0x00172d20 ?TargetSpeedB@CB3AIDriver@@QAEMXZ
+// Same as TargetSpeedA with the per-lap table at +0x7C0 and the top speed as the fallback.
+float CB3AIDriver::TargetSpeedB()
+{
+    const CAITargetSpeedDriver *d = (const CAITargetSpeedDriver *)this;
+    char *rec = (char *)g_pickupState[0];
+    if (rec && d->m_a10 >= 0 && *(int *)(rec + 0x10)) {
+        int idx = Min(d->m_a10, *(int *)(rec + 0x10) - 1);
+        const CAITargetSpeedEntry *e = (const CAITargetSpeedEntry *)((char *)g_pickupState[0] + 0x24) + idx;
+        if (e->m_speed == 0.0f)
+            return g_aiTuning.m_topSpeedMps;
+        int lap = ((CSnapSessionSlots *)g_session)->Slot6();
+        if (lap)
+            lap = Clamp(d->m_racer->m_lap, 0, 7);
+        float adj = ClampF(d->m_a04, -4.0f, 4.0f);
+        float k = *(const float *)((const char *)this + (lap + idx * 8 + 0x1F0) * 4) + adj;
+        if (k < 0.01f)
+            k = 0.01f;
+        return ClampF(e->m_speed / k, g_aiTuning.m_minSpeedMps, g_aiTuning.m_topSpeedMps);
+    }
+    return g_aiTuning.m_topSpeedMps;
+}
+
 // FUNCTION: 0x00172e80
 // Speed the driver wants given the road's speed `speed` (called from CalculateDesiredSpeed 0x1724F0): slower the
 // harder it steers, never above the road speed or the cap at +0xA08. this=EAX, speed on the stack (ret 4).
@@ -1165,6 +1234,31 @@ float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b)
 }
 
 #pragma inline_depth(0)             // the game tail-jumps to CVec4::Normalise (0x11640) out of line here
+// FUNCTION: 0x00176150 ?UpdateBrakeDistance@CAIPlanner@@QAEXXZ (NONMATCHING MinF at the end is called out of line here (cdecl, args pushed) where the game expands the asm block inline with stack slots, and this lands in EBX/seg in EDI where the game has this=EDI/seg=EBX; body ops otherwise the same; tried: forceinline MinF wrapper, cur/lim locals, lim hoisted to the top, seg local at the top, CVec4Raw pos (loses the aligned frame, MinF still out of line), inlT 56/90)
+// Sets the distance the planner brakes for (+0x1D0) from the speed at +0x298 (scaled 1.02 when the flag at
+// +0x213 is set), plus the tuning factor times how far the car is across the node's span when no lane
+// change is pending; otherwise the driver's own value (+0x2408). Never more than the driver's value. this=EDI.
+void CAIPlanner::UpdateBrakeDistance()
+{
+    char *self = (char *)this;
+    if (m_1fc == 0 && *(float *)(self + 0x298) > 0.0f) {
+        float f = *(float *)(self + 0x298);
+        if (*(bool *)(self + 0x213))
+            f = f * 1.02f;
+        if (m_1f8 == 0) {
+            CRoadSeg *seg = *(CRoadSeg **)(self + 0x1D4);
+            float span = seg->Span((unsigned short)m_214, (unsigned short)m_node);
+            char *car = *(char **)((char *)m_driver + 0x2440);
+            CVec4 pos = *(CVec4 *)(*(char **)(car + 0x204) + 0x30);
+            float lat = seg->LateralOffset(&pos, (unsigned short)m_node);
+            m_1d0 = g_aiTuning.m_distToBrakeSpeedFactor * (span - lat) + f;
+        } else
+            m_1d0 = f;
+    } else
+        m_1d0 = *(float *)((char *)m_driver + 0x2408);
+    m_1d0 = MinF(m_1d0, *(float *)((char *)m_driver + 0x2408));
+}
+
 // FUNCTION: 0x001769e0 (NONMATCHING only the first switch's schedule differs: original loads/stores the CVec4 m_200 before the m_node210 word load (movaps, movaps, mov cx), ours hoists the word load; the lane-choice arm after it matches; tried: node/vec store order, CVec4 assignment (worse: temp copy), unsigned short vs unsigned node)
 // Latches the lane chosen by the lane picker (m_1f8 = which of the three candidates; m_1fc = 0: take the
 // stored candidate position, otherwise aim at the point ahead on that candidate's node).
