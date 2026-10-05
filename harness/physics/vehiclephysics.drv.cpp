@@ -2,6 +2,7 @@
 #include "physics/vehicletuning.h"
 #include "core/valuedb.h"
 #include "common/conv.h"
+#include "vehicle/vehiclesim.h"
 
 CValueDB     *g_valueDB;                // 0x004A1E94
 CVehicleTuning g_vehicleTuning[6];
@@ -23,9 +24,16 @@ CValueEntry *CValueRegistry::Find(void *var)
     return 0;
 }
 
+// Call site 0x1A17C4: this=EAX, id (hi, lo) pushed.
+CVehicleStats g_stats[4];
+CgsID g_idArg;
+
 // 0x11a8d6: mov eax,[edi+esi*4+0xae0]; call
 CVehicleTuning *g_cars[4];
+CVehicle *g_carObj[4];
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     g_cars[i]->Unregister();
+    g_stats[i].Register(g_idArg);
+    CopyTuning(g_carObj[i], g_cars[i]);
 }

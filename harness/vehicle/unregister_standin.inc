@@ -1,7 +1,9 @@
 // Shared by vehicle_001.standins.cpp and playercarrumble.standins.cpp: the real
 // CVehicleTuning::Unregister (0x133EC0, this=EAX) plus the ValueDB stand-ins it needs.
 // The real Unregister (src/physics/vehiclephysics.cpp) and the ValueDB stand-ins from its driver.
+#define CopyTuning CopyTuning_realBody   // the including harness keeps its own CopyTuning stand-in
 #include "../../src/physics/vehiclephysics.cpp"
+#undef CopyTuning
 #include "core/valuedb.h"
 #include "common/conv.h"
 
@@ -21,3 +23,12 @@ CValueEntry *CValueRegistry::Find(void *var)
     }
     return 0;
 }
+
+// Callees of CVehicleStats::Register (same file): never run, only need to link.
+void CgsIDToString(CgsID id, char *buf) { buf[0] = (char)id; }
+void CValueRegistry::RegisterFloat(const char *name, const char *group, float *var, const char *cfg,
+                                   float min, float max, unsigned char count, int flags)
+{
+    *var = min + max + count + flags + (int)name + (int)group + (int)cfg;
+}
+extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...) { buf[0] = fmt[0]; return 0; }
