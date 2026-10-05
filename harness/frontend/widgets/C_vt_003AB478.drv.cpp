@@ -19,10 +19,25 @@ void C_vt_003AB478::Layout()
     }
 }
 void C_vt_003AB478::Release() { g_feSink[7] = m_layer; }
+// 0xB8BC0 stand-in: this=EAX, realigns (16-class local), leaf.
+void C_vt_003AB478::Func_B8BC0()
+{
+    CVec4 v;
+    g_feSink[3] = (int)this;
+    g_feClob();
+    *(CVec4 *volatile *)&g_feSink[2] = &v;
+}
+float g_fe_56FCA4;
+#include "render/trails.h"
+CTrailDef g_trailDefs[7];
+void *volatile g_trailEsc[] = { g_trailDefs, &g_fe_56FCA4 };
 C_vt_003AB478 g_w478;
+
+static __declspec(noinline) void CallSetup() { g_w478.Setup(g_feSink[0], g_feSink[1]); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
 {
     w->Slot0(dt);
     g_w478.Init();
+    CallSetup();
 }

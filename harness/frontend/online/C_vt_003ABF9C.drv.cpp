@@ -10,9 +10,46 @@ CTextBank *g_textBank;
 #define ONL_POLL
 #define ONL_ALIGNED_CALLEE
 #define ONL_ESCAPE_SCREEN_GLOBALS
+#define ONL_REL_AB558
+#define ONL_REL_AB5D8
+#define ONL_FEFREE
 #include "online_standins.h"
 
 void COnlineScreen3ABF9C::Slot1() {}
+
+// Globals of Func_B08A0 (0xB08A0).
+static volatile float g_onlF;
+static __declspec(noinline) void OnlIntBusy() { g_onlSink[7]++; }
+bool g_fe_55490A, g_fe_55494A;
+short g_fe_554948;
+void *g_fe_554954;
+float g_fe_56F484, g_fe_56F42C, g_fe_56F41C, g_fe_56F404, g_fe_56F474;
+CVec2 g_fe_405D40, g_fe_405D48;
+void *volatile g_escapeB08A0[] = { &g_fe_55490A, &g_fe_55494A, &g_fe_554948, &g_fe_554954, &g_fe_56F484,
+                                   &g_fe_56F42C, &g_fe_56F41C, &g_fe_56F404, &g_fe_56F474 };
+// 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX; calls out.
+void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
+// 0xECA20 C_vt_003AB4A8::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
+bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
+{
+    CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
+    ONL_ALIGNED_FRAME();
+    g_onlSink[0] = (int)a + (int)b + (int)c + (int)d;
+    g_onlClob();
+    return true;
+}
+// 0xE2880 C_vt_003AB5D8::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8.
+bool C_vt_003AB5D8::Init(const CFeListPos *list, const CVec2 *pivot, const CVec2 *anchor, float height)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(anchor);
+    g_onlF = height;
+    g_onlSink[4] = list->pos << (int)pivot;
+    OnlIntBusy();
+    g_onlSink[6] = (int)(height + anchor->x);
+    g_onlClob();
+    return true;
+}
 COnlineScreen3ABF9C g_screen;
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)

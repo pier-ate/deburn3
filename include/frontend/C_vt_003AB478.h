@@ -12,6 +12,8 @@ public:
     void Release();                     // 0xB8A10
     void Layout();                      // 0xB9180 (this=EDI)
     void Init();                        // 0xB95B0 (this=EAX; p120_fe)
+    bool Setup(int mode, int arg);      // 0xB8850 (this=EAX, mode=ECX, arg=EDX)
+    void Func_B8BC0();                  // 0xB8BC0 (this=EAX; not decompiled)
 
     char  m_0C[0x70 - 0x0C];
     float m_time;                       // +0x70

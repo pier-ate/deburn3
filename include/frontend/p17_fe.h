@@ -61,6 +61,7 @@ struct CSeriesNextView { void Slot5(); };
 void FlowStepA(CFlowSel1C4 *self, int code);
 void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code);
 void FlowStepC(CFlowSel1D4 *self);
+void FlowStepD(CFlowSel1D4 *self);      // 0x6C720 (self=EAX)
 
 // 0x7B6C0 (awarddebug.cpp): a counter the debug menu steps by a signed amount, this=EDI, one stack argument.
 struct CAwardCounter

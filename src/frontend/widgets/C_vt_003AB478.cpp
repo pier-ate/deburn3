@@ -4,6 +4,7 @@
 #include "core/hconst/h6.h"
 #include "frontend/C_vt_003AB478.h"
 #include "frontend/femisc.h"
+#include "render/trails.h"
 
 // FUNCTION: 0x000b89e0
 // Slot 0: advance the timer and re-lay out in mode 7, or while 0x4D4244 is 0x17.
@@ -39,3 +40,55 @@ void C_vt_003AB478::Init()
     Raw<int>(0x34) = 0;
     Raw<int>(0x48) = 0;
 }
+
+extern float g_fe_56FCA4;               // 0x56FCA4
+
+// FUNCTION: 0x000b8850 (NONMATCHING: the driver is not an aligned provider so the `push ecx` pad is missing; mode-7 arm stores 0x58 before 0x6c; the `mov ecx,[eax+0x7c]` of the mode 3/11/10/9 test is issued after the 1.0f load and before the 0x74 store in the original; store order 48,5c,4c,60,50,64,54,68,58,6c matches the other arm; tried: plain m_mode (forwarded, cmp ecx), char stores, volatile mode reads, 4 store orders)
+// Resets the widget for `mode` and loads that mode's colour/size tuning (the trail definitions
+// at g_trailDefs[6] and constants), then lays it out.
+bool C_vt_003AB478::Setup(int mode, int arg)
+{
+    Raw<volatile int>(0x7C) = mode;
+    Raw<char>(0x0A) = 1;
+    Raw<char>(0x0B) = 0;
+    m_time = 0.0f;
+    Raw<int>(0x78) = arg;
+    Raw<int>(0x20) = 0;
+    Raw<char>(0x24) = 0;
+    const float *d = (const float *)&g_trailDefs[6];
+    if (Raw<volatile int>(0x7C) == 7) {
+        Raw<float>(0x48) = d[5];
+        Raw<float>(0x5C) = 2.5f;
+        Raw<float>(0x4C) = d[6];
+        Raw<float>(0x60) = 2.0f;
+        Raw<float>(0x50) = d[7];
+        Raw<float>(0x64) = 2.0f;
+        Raw<float>(0x54) = d[8];
+        Raw<float>(0x68) = -1.0f;
+        Raw<float>(0x58) = d[9];
+        Raw<float>(0x6C) = -1.0f;
+        Raw<float>(0x74) = g_fe_56FCA4;
+        Func_B8BC0();
+        return true;
+    }
+    Raw<float>(0x48) = d[0];
+    Raw<float>(0x5C) = 2.5f;
+    Raw<float>(0x4C) = d[1];
+    Raw<float>(0x60) = 2.0f;
+    Raw<float>(0x50) = d[2];
+    Raw<float>(0x64) = 2.0f;
+    Raw<float>(0x54) = d[3];
+    Raw<float>(0x68) = -1.0f;
+    Raw<float>(0x58) = d[4];
+    Raw<float>(0x6C) = -1.0f;
+    Raw<float>(0x74) = 1.0f;
+    int m = Raw<volatile int>(0x7C);
+    if (m == 3 || m == 11 || m == 10 || m == 9) {
+        Raw<float>(0x48) += 4.0f;
+        Raw<float>(0x4C) += 4.0f;
+        Raw<float>(0x50) += 4.0f;
+    }
+    Func_B8BC0();
+    return true;
+}
+

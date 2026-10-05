@@ -10,6 +10,16 @@
 #include "app/feloader.h"
 #include "gamemodes/task.h"
 #include "vehicle/netsnapshot.h"
+#include "audio/musicplayer.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+
+// Placeholder front-end globals (.data; owners elsewhere).
+extern int g_fe_463B08;                 // 0x00463B08
+extern int g_fe_463B20;                 // 0x00463B20
+extern int g_fe_463C3C;                 // 0x00463C3C (g_tourEvent + 0xC)
+extern int g_fe_55C44C[4];              // 0x0055C44C
+extern int g_fe_559F70[5];              // 0x00559F70
+extern bool g_fe_559F88;                // 0x00559F88
 
 // FUNCTION: 0x0006b7a0
 // Shows the message screen for `code`; the text id follows the code and two flags.
@@ -114,6 +124,94 @@ void C_vt_003AC1C8::OnMessage(int msg, int a, int b, int c)
     }
 }
 
+// FUNCTION: 0x0006c280
+// State at g_menuFlow+0x568. Entering it remembers the state it came from, stops the music (SetMode(0),
+// inlined) and shows message 0xF90; a result of 0 or 2 goes on to state 0x528.
+void C_vt_003AC1A4::OnMessage(int msg, int a, int b, int c)
+{
+    switch (msg) {
+    case FLOW_MSG_2:
+        return;
+    case FLOW_MSG_RESULT:
+        switch (b) {
+        case 0:
+        case 2:
+            g_menuFlow.SetState(kState_528, 0);
+            break;
+        }
+        return;
+    case FLOW_MSG_ENTER:
+        *(CgsID *)m_data = ((CState *)b)->m_id;
+        g_musicPlayer.SetMode(0);
+        g_screenMgr.m_s37F8.Show(0xF90, 0, true, 1000.0f);
+        return;
+    }
+}
+
+// FUNCTION: 0x0006c720
+// Clears the tour pick and refills the five-item screen C_vt_003ABE2C (g_screenMgr+0x30D0) for the
+// current front-end mode, then opens it (self=EAX; the call to Activate is a tail jump).
+void FlowStepD(CFlowSel1D4 *self)
+{
+    self->m_18 = 1;
+    g_fe_463B20 = 0;
+    g_tourTrack = 0;
+    g_tourEvent = 0;
+    g_fe_463B08 = 4;
+    g_fe_463C3C = 0;
+    g_fe_55C44C[0] = 0;
+    g_fe_55C44C[1] = 0;
+    g_fe_55C44C[2] = 0;
+    g_fe_55C44C[3] = 4;
+    C_vt_003ABE2C *s = &g_screenMgr.m_s30D0;
+    s->Reset();
+    g_fe_559F70[0] = 0;
+    g_fe_559F70[1] = 0;
+    g_fe_559F70[2] = 2;
+    g_fe_559F70[3] = 1;
+    g_fe_559F70[4] = 0;
+    g_fe_559F88 = true;
+    s->m_count = 5;
+    s->m_titleId = 0x149;
+    s->m_textIds[0] = 0x14A;
+    s->m_alwaysEnabled[0] = false;
+    s->m_multiOnly[0] = true;
+    s->m_textIds[1] = 0x14B;
+    s->m_alwaysEnabled[1] = false;
+    s->m_multiOnly[1] = true;
+    s->m_textIds[2] = 0x14D;
+    s->m_alwaysEnabled[2] = false;
+    s->m_multiOnly[2] = true;
+    s->m_textIds[3] = 0x14E;
+    s->m_alwaysEnabled[3] = false;
+    s->m_multiOnly[3] = true;
+    s->m_textIds[4] = 0x14F;
+    s->m_alwaysEnabled[4] = false;
+    s->m_multiOnly[4] = false;
+    switch (g_fe_463AFC) {
+    case 1:
+        s->m_cursor = 1;
+        s->Activate();
+        break;
+    case 2:
+        s->m_cursor = 2;
+        s->Activate();
+        break;
+    case 3:
+        s->m_cursor = 3;
+        s->Activate();
+        break;
+    case 4:
+        s->m_cursor = 4;
+        s->Activate();
+        break;
+    default:
+        s->m_cursor = 0;
+        s->Activate();
+        break;
+    }
+}
+
 // FUNCTION: 0x0006c8b0
 void FlowStepC(CFlowSel1D4 *self)
 {
@@ -130,3 +228,4 @@ void FlowStepC(CFlowSel1D4 *self)
     self->m_18 = 2;
     Screen2A08().Func_78DD0(g_fe_463AFC);
 }
+

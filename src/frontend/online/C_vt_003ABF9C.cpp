@@ -17,6 +17,9 @@
 #include "core/conv.h"
 #include <string.h>
 
+extern float g_fe_56F484, g_fe_56F42C, g_fe_56F41C, g_fe_56F404, g_fe_56F474;   // 0x0056F484 ... text box / scroll list tuning
+extern void *g_fe_554954;               // 0x00554954 a heap block of the widget at 0x554940
+extern CVec2 g_fe_405D40, g_fe_405D48;  // 0x00405D40 / 0x00405D48 scroll list anchor / pivot
 extern int g_rankBoardIds[];            // 0x003EB0A8 (.data: leaderboard column per phase 0..8)
 
 // FUNCTION: 0x000b23f0 (NONMATCHING prologue, strcmp, atol call and all callee conventions match; the game moves the atol result into EDX right away (value lives in EDX through the switch; ecx/eax set up per case), ours keeps it in EAX and shuffles per case; tried: query not cached, magnitude/pointer locals in the int case, stand-in conventions (FormatMoney value=EDX))
@@ -80,6 +83,55 @@ void COnlineScreen3ABF9C::ShowResultPrompt(int second)
     FeSetPrompt(2, text, 0, false);
 }
 
+// FUNCTION: 0x000b08a0 ?Func_B08A0@COnlineScreen3ABF9C@@
+// (the volatile read of +0xF00 reproduces the original's full dword load narrowed only at the store)
+// Phase 0 -> 1: closes whatever widgets are open, lays out the text box and the scroll list, and
+// shows the first prompt (this=EAX).
+void COnlineScreen3ABF9C::Func_B08A0()
+{
+    if (g_fe_55490A)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    if (g_widgetMgr.m_w6078.m_active)
+        g_widgetMgr.m_w6078.Release();
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    if (g_fe_55494A) {
+        g_fe_55494A = false;
+        if (g_fe_554954) {
+            g_feTexDict.Free(g_fe_554954, g_fe_554948);
+            g_fe_554954 = 0;
+        }
+    }
+    if (g_widgetMgr.m_w0AC4.m_active)
+        g_widgetMgr.m_w0AC4.Release();
+
+    CVec2 boxAlign(g_fe_56F484, g_fe_56F42C);
+    CVec2 boxPos(0.0f, 0.0f);
+    CVec2 boxSize(g_fe_56F41C, g_fe_56F404);
+    g_widgetMgr.m_w49D0.Func_ECA20(&boxSize, &boxPos, &boxAlign, (char *)this + 0xC88);
+
+    float height = g_fe_56F474;
+    CFeListPos *view = (CFeListPos *)((char *)this + 0xEDC);
+    view->pos = 0;
+    view->count = 5;
+    CFeListPos *list = (CFeListPos *)((char *)this + 0xEE0);
+    int total = *(volatile int *)((char *)this + 0xF00);
+    list->count = total;
+    list->pos = 0;
+    g_widgetMgr.m_w6078.Init(list, &g_fe_405D48, &g_fe_405D40, height);
+    m_phase = 1;
+
+    const unsigned short *const *strings = g_textBank->strings;
+    const unsigned short *text = strings[0x4D8];
+    const unsigned short *button1 = 0;
+    const unsigned short *button2 = 0;
+    if (g_promptButtons[0].first <= 9)
+        button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+    if (g_promptButtons[0].second <= 9)
+        button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+    g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+}
+
 // FUNCTION: 0x000b0d20 ?Func_B0D20@COnlineScreen3ABF9C@@
 // Phase 1 (waiting for the lobby): when the request has finished, asks for the player's own
 // rank on the board of the current phase (phases 5/6 key it by track, 7/8 by vehicle) and moves
@@ -113,7 +165,7 @@ void COnlineScreen3ABF9C::Func_B0D20()
     }
 }
 
-// FUNCTION: 0x000b1080 ?Func_B1080@COnlineScreen3ABF9C@@QAEXXZ (NONMATCHING body/blocks match; the game keeps `pop esi` at every exit (one `pop esi; jmp 0xb08a0` after the accept test, `pop esi; ret` after each move, shared one after the Play call), ours hoists a single pop right after the first test, as in PollBack 0xB15A0; tried: local CInput pointer, return Func_B08A0(), inline selected/count casts, goto-free if/else)
+// FUNCTION: 0x000b1080 ?Func_B1080@COnlineScreen3ABF9C@@QAEXXZ
 // Phase 0: accept advances, back / the 0x10 button leaves with a sound, up/down move the selection
 // (+0xF06 of the +0xF08 entries).
 void COnlineScreen3ABF9C::Func_B1080()

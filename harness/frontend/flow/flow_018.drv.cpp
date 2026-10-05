@@ -7,6 +7,8 @@
 #include "vehicle/netsnapshot.h"
 #include "common/conv.h"
 #include "w4a_align.h"
+#include "audio/musicplayer.h"
+#include "frontend/menuflow.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -33,6 +35,28 @@ bool g_fe_463D49, g_fe_463D4A, g_fe_463D4E, g_fe_463D4F;
 unsigned short *g_fe_467730[2];
 void *volatile g_escape[] = { &g_race, &g_feFade, &g_raceMusicId, &g_fe_463AFC };
 
+// 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC); same shape as
+// flow_013's: the original has a 16-byte-aligned EBP frame.
+static void (*volatile g_clobShow)();
+void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
+{
+    CONV_STACK(style);
+    CONV_STACK(arg);
+    CONV_STACK(value);
+    __declspec(align(16)) float r[4];
+    g_sink[13] = (int)this;
+    const float *pv = &value;
+    r[0] = *pv;
+    r[1] = (float)style;
+    r[2] = arg ? 1.0f : 0.0f;
+    r[3] = 0.0f;
+    m_data[1] = (char)textId;
+    m_data[5] = (char)(textId >> 8);
+    m_data[6] = (char)(textId >> 16);
+    g_clobShow();
+    g_clobShow();
+    g_sink[12] = (int)r[0];
+}
 // 0x63670: this=EAX, calls out.
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
 // 0x2D510: this=ECX.
@@ -143,6 +167,39 @@ bool CMaskScreenView::Func_87BA0(bool a, const unsigned short *list)
 
 C_vt_003AC1D8 g_state228;
 C_vt_003AC1C8 g_state528;
+C_vt_003AC1A4 g_state568;
+
+// Tour-pick globals and the five-item screen's neighbours (owners elsewhere).
+CgsID g_tourEvent, g_tourTrack;
+int g_fe_463B08, g_fe_463B20, g_fe_463C3C;
+int g_fe_55C44C[4];
+int g_fe_559F70[5];
+bool g_fe_559F88;
+void *volatile g_escTour[] = { &g_tourEvent, &g_tourTrack, &g_fe_463B08, &g_fe_463B20, &g_fe_463C3C, g_fe_55C44C,
+                               g_fe_559F70, &g_fe_559F88 };
+
+// 0x79FF0 (this=EDX): the real body.
+void CMenuScreen::Reset()
+{
+    m_cursor = 0;
+    m_count = 0;
+    m_titleId = 0x128;
+    for (int i = 0; i < 10; i++) {
+        m_textIds[i] = 0x128;
+        m_alwaysEnabled[i] = true;
+        m_multiOnly[i] = false;
+    }
+    m_singlePad = false;
+}
+
+// 0x7A030 (this=EAX), plain ret; calls out.
+bool C_vt_003ABE2C::Activate()
+{
+    g_sink[0] = m_count + m_cursor + m_titleId;
+    g_clob();
+    g_clob();
+    return true;
+}
 CFlowSel1C4 g_sel1;
 CFlowSel1D4 g_sel2;
 
@@ -153,7 +210,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int code, boo
     s->OnMessage(msg, 0, b, 0);
     s = &g_state528;
     s->OnMessage(msg, 0, b, 0);
+    s = &g_state568;
+    s->OnMessage(msg, 0, b, 0);
     FlowStepA(&g_sel1, code);
     FlowStepB(&g_sel1, a, (signed char)code);
     FlowStepC(&g_sel2);
+    FlowStepD(&g_sel2);
 }

@@ -4306,3 +4306,12 @@ address,name,kind,convention,confidence,source,notes
 0x000C3D00,Func_C3D00,func,stdcall,likely,p235_fe,C_vt_003AB518 target-value update
 0x000C3E90,Func_C3E90,func,custom,tentative,p235_fe,C_vt_003AB518 node builder (style=EAX id stack this=EBX ret 4) not decompiled
 0x000C8CD0,FeTitleApplyStyle,func,stdcall,tentative,p235_fe,C_vt_003AB490 style apply (style=EAX this stack ret 4) not decompiled
+0x0006C280,C_vt_003AC1A4::OnMessage,function,thiscall,medium,p234_fe,flow state 0x568: remembers previous state id +0x18; SetMode(0); Show(0xF90)
+0x0006C720,FlowStepD,function,custom(eax=self),medium,p234_fe,fills the 5-item menu screen g_screenMgr+0x30D0 and Activates it (tail jmp 0x7A030)
+0x000B8850,C_vt_003AB478::Setup,function,custom(eax=this ecx=mode edx=arg),low,p234_fe,widget set-up per mode; trail def colours g_trailDefs+0x2E8
+0x0055C44C,g_fe_55C44C,data,,medium,p234_fe,int[4] {0,0,0,4} inside g_screenMgr (before m_s30D0) reset by 0x6C720
+0x00559F70,g_fe_559F70,data,,low,p234_fe,int[5] {0,0,2,1,0} + byte 0x559F88=1 set by 0x6C720 (inside g_screenMgr m_s0B40 area)
+0x00405D40,g_fe_405D40,data,,low,p234_fe,CVec2 scroll list anchor (0x44160000 ...) passed to C_vt_003AB5D8::Init by 0xB08A0
+0x00405D48,g_fe_405D48,data,,low,p234_fe,CVec2 scroll list pivot (0.5 ...) passed to C_vt_003AB5D8::Init by 0xB08A0
+0x0056F474,g_fe_56F474,data,,low,p234_fe,float scroll list height passed to Init by 0xB08A0
+0x00419188,g_trailDefs+0x2E8,data,,low,p234_fe,ctxpack names it g_trailDefs[7]+0x10 but 0x418EA0+6*0x7C = 0x419188 so it is g_trailDefs[6] (the last of 7): colours read by 0xB8850 are floats [0..9] from there
