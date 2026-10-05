@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p194_fe, p195_fe, p196_veh** (Sonnet) and **esc26** (Opus: which XMM a float parameter arrives in, and XMM numbering; 8 targets).
+- **About 9 concurrent Sonnet batches** (raised from 4 on 2026-10-05 at the user's request): p203, p204, p208, p211–p215 running; p205–p207 integrating.
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -168,6 +168,10 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batches p194–p210 (9 agents in parallel, functions up to 0x400):** p194_fe 1/5, p195_fe 4/5 (+0x7DEE0; screens_017 4/4), p196_veh 1/5, p197_net 2/4, p198_cg1 0/4, p199_game 1/4, p200_hud 2/4, p201_aud 1/4, p202_fe 0/4, p209_fe 2/4, p210_net 2/4.
+  - esc26 (Opus, 97 calls): XMM register choice, 0/8 matched. Rule R8c: a float parameter's register follows the callee's first use; `CVec2(x*s, y*s)` loads both before storing. Three body-numbering swaps resisted every source form and go to the permuter.
+  - Tools for 8+ agents: tools/stagebatch.py stages one batch's own files (TUs, their harness files, report-named headers) and warns on overlaps. integrate re-checks only the batch's own changes, not every in-flight agent's. mkbatch treats any TU with uncommitted edits as busy (p209 was cut onto esc26's uncommitted C_vt_003AB4D0.cpp).
+  - Slip: making stagebatch importable turned its `` into a literal backspace, so p197/p199/p200/p201's commits missed their report-named headers (follow-up c49115b) and their includer re-checks never ran. The next full run covers them.
 - **Batches p190–p193:** p190_fe 1/4 (0x6E220; the full run's 3 DRIFTs in C_vt_003AC0F8 were p190's new functions, not regressions), p191_fe 0/5, p192_fe 3/5 (0xBD730, 0x610D0, 0xB0D20), p193_veh 1/4 (0x116CB0). p192's new globals g_fe_56FFD8/CC broke C_vt_003AC03C's link (it compiles C_vt_003AB4E0.cpp in); defined in its driver, 3/4.
 - **esc25 (Opus, 116 calls): disabled callees, 0 new matches.** 0xEDAF0 is enabled with caller 0xEDA80 still matching (a copy local swapped the register params; with tied pointer params the last-declared gets the register: R3c). Hermite's convention is solved (a member of the previous key) but its body stays disabled, as do 0x12C3F0, 0x14FC80 and 0x14FE60.
 - **integrate.py:** the includer re-check runs 6 TUs in parallel, each with a private progress JSON (88 TUs in 5 minutes, was over 10 for 30). Process note: an escalation's whole-tree progress.py run raced integrate for build folders (3 false ERRORs); escalation prompts now say TU filters only.
