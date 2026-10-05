@@ -4037,3 +4037,13 @@ address,name,kind,convention,confidence,source,notes
 0x002129F0,BuddyApiNamedRequest,func,"cdecl (ref,name,cb,user)",guess,p195_fe,buddy request by name; -2 when blocked
 0x002120C0,BuddyApiSendText,func,"cdecl (ref,name,text,cb,user)",guess,p195_fe,sends text to a buddy
 0x00211500,BuddyRosterSetMark,func,"cdecl (entry,mark)",guess,p195_fe,roster entry mark setter
+0x00104A90,CPlayerCar::Func_104A90,function,thiscall this=ecx stack[arg] ret 4 (virtual slot 0),low,p196_veh,per-frame slot-car update; NONMATCHING near-miss
+0x00105150,CPlayerCar::Func_105150,function,this=ecx,low,p196_veh,steering/pedal follow of target speed; NONMATCHING XMM numbering
+0x00105BD0,CPlayerCar::Func_105BD0,function,this=esi aligned frame,low,p196_veh,not decompiled
+0x00119A10,CCarStateBlock::operator=,function,this=eax o=ecx,matched,p196_veh,member-wise copy of the 0x190-byte block at car+0x300
+0x0011A020,CCrashObj::Init,function,this=eax model=edi vec=ebx cue stack ret 4,low,p196_veh,not decompiled; aligned frame
+0x0011BE50,CPlayerCar::Func_11BE50,function,this=ecx arg stack ret 4,low,p196_veh,not decompiled
+0x005A39D8,g_5A39D8,data,,low,p196_veh,float 0.0 in .data passed to Func_1204C0
+0x005A3A20,g_5A3A20,data,,low,p196_veh,float 0.0 in .data (0 - x compared in 0x105150)
+0x00737680,g_crashCueCount,data,,low,p196_veh,count of 4-byte cue handles at 0x737690
+0x00737690,g_crashCues,data,,low,p196_veh,array of 4-byte cue handles (byte 3 = state)

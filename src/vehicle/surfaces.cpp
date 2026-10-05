@@ -536,6 +536,72 @@ bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b)
     return true;
 }
 
+// FUNCTION: 0x00114730 (NONMATCHING convention: the game has world=EAX, slot=ESI, ours puts world in EDX and slot on the stack; the 64-bit mask loop and the rest of the body are shaped alike (0x1DD vs 0x1D5 bytes); tried: 64-bit mask vs two 32-bit halves, rolled do-while for the pick loop (the for loop unrolls), stand-in for 0x11A020 with EDI/EBX args (EBX re-homed on the stack by the aligned stand-in))
+// Gives the slot a crash-effect object: the first free one of the 16 (marked in the 64-bit mask), else the
+// oldest stealable one, whose slot is freed (kind 8) and whose cue handle is reused.
+bool Func_114730(void *world, CEntitySlot *slot)
+{
+    CCrashSlot6 *s = (CCrashSlot6 *)slot;
+    unsigned *handle = (unsigned *)s->obj;
+    unsigned __int64 *mask = (unsigned __int64 *)((char *)world + 0xE9CA0);
+    CCrashObj *objs = (CCrashObj *)((char *)world + 0xC4380);
+    unsigned __int64 bit = 1;
+    int i = 0;
+    do {
+        if ((*mask & bit) == 0)
+            break;
+        bit <<= 1;
+        i++;
+    } while (i < 16);
+    if (i != 16) {
+        s->index = (char)i;
+        s->type = 6;
+        *mask |= bit;
+        g_crashCues[g_crashCueCount] = *handle;
+        unsigned *cue = &g_crashCues[g_crashCueCount];
+        g_crashCueCount++;
+        ((char *)handle)[3] = 2;
+        ((char *)cue)[3] = 1;
+        objs[i].Init(s->model, s->vec, cue);
+        s->obj = &objs[i];
+        return true;
+    }
+    float best = 999999.0f;
+    int pick = 0;
+    s->type = 6;
+    int k = 0;
+    do {
+        if (objs[k].m_220 && !objs[k].m_210 && objs[k].m_224 < best) {
+            best = objs[k].m_224;
+            pick = k;
+        }
+        k++;
+    } while (k < 16);
+    CEntityTable *tab = (CEntityTable *)world;
+    for (k = 0; k < tab->Count(); k++) {
+        if (tab->slots[k].type == 6 && tab->slots[k].obj == (CCarObject *)&objs[pick]) {
+            tab->slots[k].dirty = 1;
+            tab->slots[k].type = 8;
+            tab->slots[k].obj = 0;
+            break;
+        }
+    }
+    int c = 0;
+    for (; c < g_crashCueCount; c++) {
+        if (objs[pick].m_220 == &g_crashCues[c])
+            break;
+    }
+    CCrashObj *o = &objs[pick];
+    o->Release();
+    g_crashCues[c] = *handle;
+    ((char *)handle)[3] = 2;
+    ((char *)&g_crashCues[c])[3] = 1;
+    o->Init(s->model, s->vec, &g_crashCues[c]);
+    s->obj = o;
+    s->index = (char)pick;
+    return true;
+}
+
 // The session's race host as 0x114D10 calls it: three virtual slots (the others are unnamed).
 struct CRaceHost
 {

@@ -23,6 +23,7 @@
 #include "traffic/c_vt_003b1188.h"
 #include "hud/racestate.h"
 #include "race/placement.h"
+#include "vehicle/carstate.h"
 
 // The tail of the network player record (CNetPlayer is 0x4DB0 bytes; netsession_min.h stops at +0x4D8C).
 struct SPlayerTail
@@ -116,6 +117,63 @@ struct CDragView
     char    pad208[0x216 - 0x208];
     char    m_216;                      // +0x216 section, -1 = none
 };
+
+// FUNCTION: 0x00119a10 ??4CCarStateBlock@@QAEAAU0@ABU0@@Z
+CCarStateBlock &CCarStateBlock::operator=(const CCarStateBlock &o)
+{
+    i00 = o.i00;
+    i04 = o.i04;
+    i08 = o.i08;
+    i0C = o.i0C;
+    i10 = o.i10;
+    i14 = o.i14;
+    i18 = o.i18;
+    i1C = o.i1C;
+    i20 = o.i20;
+    i24 = o.i24;
+    i28 = o.i28;
+    i2C = o.i2C;
+    i30 = o.i30;
+    i34 = o.i34;
+    i38 = o.i38;
+    i3C = o.i3C;
+    i40 = o.i40;
+    c44 = o.c44;
+    c45 = o.c45;
+    c46 = o.c46;
+    c47 = o.c47;
+    v50 = o.v50;
+    v60 = o.v60;
+    i70 = o.i70;
+    v80 = o.v80;
+    v90 = o.v90;
+    cA0 = o.cA0;
+    vB0 = o.vB0;
+    vC0 = o.vC0;
+    cD0 = o.cD0;
+    vE0 = o.vE0;
+    vF0 = o.vF0;
+    c100 = o.c100;
+    v110 = o.v110;
+    v120 = o.v120;
+    c130 = o.c130;
+    v140 = o.v140;
+    v150 = o.v150;
+    i160 = o.i160;
+    i164 = o.i164;
+    i168 = o.i168;
+    i16C = o.i16C;
+    i170 = o.i170;
+    i174 = o.i174;
+    i178 = o.i178;
+    i17C = o.i17C;
+    i180 = o.i180;
+    c184 = o.c184;
+    c185 = o.c185;
+    i188 = o.i188;
+    i18C = o.i18C;
+    return *this;
+}
 
 // FUNCTION: 0x0011a330
 void CVehicle::Func_11A330(int a)

@@ -12,6 +12,8 @@
 #include "game/raceobj.h"
 #include "game/racers.h"
 #include "ai/aidriver.h"
+#include "audio/sound3d.h"
+#include "ai/aituning.h"
 
 // What 0x104CA0 reads of the car beyond CCarFields: a timestamp at +0x1570 (-1 = unset).
 struct CCarTimer
@@ -216,6 +218,136 @@ struct CDriverView
     float m_23D0;                       // +0x23D0
 };
 struct CCarExtra { char pad[0x1438]; float m_1438; };   // +0x1438
+
+// What 0x104A90 reads of the car and of the driver object at +0x1568.
+struct CCarBlendView
+{
+    char  pad0000[0x210];
+    char  m_210;                        // +0x210
+    char  pad211[0x148C - 0x211];
+    float m_148C;                       // +0x148C
+    float m_1490;                       // +0x1490
+    char  pad1494[0x149C - 0x1494];
+    float m_149C;                       // +0x149C
+};
+struct CDriverBlendView
+{
+    char  pad0000[0x2188];
+    char  m_2188;                       // +0x2188
+    char  pad2189[0x2190 - 0x2189];
+    int   m_2190;                       // +0x2190 (5 = re-aim along the car)
+    char  pad2194[0x23DC - 0x2194];
+    float m_23DC;                       // +0x23DC
+};
+struct CRacerSlotView { char pad0000[0x19BC]; signed char m_19BC; };   // +0x19BC local slot
+extern float g_5A39D8;                  // 0x005A39D8 (.data, 0.0)
+
+#pragma inline_depth(0)                 // the game calls IsNearZero (0x19FB0, 0x3B060) and the CVec4 operators (0x115C0, 0x116A0, 0x11640) out of line here
+// FUNCTION: 0x00104a90 (NONMATCHING structure/calls match; the game loads g_worldTime into XMM1 right after the 0x1204C0 call (before the +0x148C load) where ours loads it after the first addss, and our 0x104840 call loads an unused ECX argument the game doesn't pass; tried: single expression, blend local, now local, 0 vs uninitialised dummy argument)
+// Virtual slot 0 of the shared car interface (this=ECX, one stack argument): per-frame update of the slot-bound car:
+// follow-racer state, the reset flags, then either the idle blend or the velocity nudge along the car.
+void CPlayerCar::Func_104A90(int arg)
+{
+    CCarSlotState *s = (CCarSlotState *)this;
+    CCarBlendView *b = (CCarBlendView *)this;
+    Func_105BD0();
+    Func_106370();
+    if (!s->m_1550) {
+        m_flags1353 |= 0x1b;
+        int unused;
+        Func_104840(unused, this);
+    }
+    if (((CRacerLink *)m_racer)->m_134C == 0) {
+        ((CPlayerCar *)g_slotCars[((CRacerSlotView *)m_racer)->m_19BC].car)->Func_1204C0(g_5A39D8);
+        float now = g_worldTime;
+        float blend = (b->m_148C * 1.25f + b->m_1490) * 0.35f;
+        b->m_149C = blend * (now * 0.16666667f + 0.75f);
+        m_1400 = 1.0f;
+        m_1414 = 1.0f;
+    } else if (s->m_1550) {
+        if (!b->m_210) {
+            CDriverBlendView *d = (CDriverBlendView *)s->m_racer;
+            if (d->m_2190 == 5) {
+                Func_105AA0();
+            } else if (d->m_2188 && !IsNearZero(d->m_23DC)) {
+                CVec4 v;
+                v.v = ((CVec4 *)&m_B0)->v;
+                CVec4 dir;
+                dir.v = v.v;
+                if (IsNearZero(dir))
+                    dir = m_matrix->row[2];
+                else
+                    dir.Normalise();
+                dir *= ((CDriverBlendView *)s->m_racer)->m_23DC * g_frameTime;
+                v.v = _mm_add_ps(v.v, dir.v);
+                SetVelocityRatios(v);
+            }
+        }
+    }
+    if (s->m_1550)
+        Func_11BE50(arg);
+    s->m_1551 = s->m_1550;
+}
+#pragma inline_depth()
+
+// What 0x105150 reads of the driver object at +0x1568: the steering angle and the speed difference to the target.
+struct CDriverSteerView
+{
+    char  pad0000[0x23C0];
+    float m_23C0;                       // +0x23C0 steering angle (degrees)
+    float m_23C4;                       // +0x23C4 target speed minus own speed (m/s)
+};
+extern float g_5A3A20;                  // 0x005A3A20 (.data, 0.0)
+
+// FUNCTION: 0x00105150 (NONMATCHING only XMM numbering: the game keeps the clamp's -1.0 constant in XMM3 and the zero in XMM2 (also the time), ours has -1.0 in XMM2 and zero/time in XMM3, so every later movss/comiss differs by register; branches, constants and stores identical; tried: g_worldTime hoisted into a local at the top (worse), ramp/timer locals; permuter candidate)
+// Steering and throttle/brake for a car that follows its racer's target speed (this=ECX): the steering is the
+// driver's angle scaled by the AI's max lock, the pedals follow the speed difference with a ramp timer at +0x1574.
+void CPlayerCar::Func_105150()
+{
+    CCarSlotState *s = (CCarSlotState *)this;
+    CDriverSteerView *d = (CDriverSteerView *)s->m_racer;
+    float steer = ClampF(d->m_23C0 * g_aiTuning.m_maxLock180XDegrees * -0.0055555557f, -1.0f, 1.0f);
+    int st = m_1524;
+    m_1408 = steer;
+    if (st != 2 && st != 1)
+        m_1524 = 4;
+    float diff = ((CDriverSteerView *)s->m_racer)->m_23C4 - m_BC;
+    if (diff > 1.0f) {
+        m_1414 = 1.0f;
+        m_1400 = 1.0f;
+        m_1404 = 0.0f;
+    } else if (0.0f - g_5A3A20 > diff) {
+        Func_104CA0(1.0f);
+        if (8.9408f > ((CDriverSteerView *)s->m_racer)->m_23C4)
+            s->m_1552 = true;
+        return;
+    } else {
+        if (((CRacerLink *)m_racer)->m_134C != 0) {
+            m_1400 = 0.0f;
+            m_1414 = 0.0f;
+        }
+        m_1404 = 0.0f;
+    }
+    float ramp = 1.0f;
+    if (s->m_1574 > g_worldTime)
+        ramp = 1.0f - (s->m_1574 - g_worldTime) * 0.5f;
+    if (m_1400 != s->m_156C) {
+        float timer = -1.0f;
+        if (!(m_1400 == 1.0f && 13.4112f > m_BC))
+            timer = ramp * 2.0f + g_worldTime;
+        ramp = 1.0f - ramp;
+        s->m_1574 = timer;
+    }
+    s->m_156C = m_1400;
+    if (m_1400 == 1.0f) {
+        m_1400 = ramp;
+        m_1414 = ramp;
+    } else {
+        float v = 1.0f - ramp;
+        m_1400 = v;
+        m_1414 = v;
+    }
+}
 
 // FUNCTION: 0x00104d30
 void CPlayerCar::Func_104D30()

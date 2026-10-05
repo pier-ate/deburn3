@@ -6,6 +6,7 @@
 #include "vehicle/playercar.h"
 #include "debug/entitymgr.h"
 #include "vehicle/slottables.h"
+#include "audio/sound3d.h"
 #include "../net/voip_standins.h"
 
 struct CSlotEase;
@@ -29,11 +30,15 @@ PIN_METHOD(CVehicle, ReleaseTuning, PFN_ReleaseTuning);
 // 0x104D30 is virtual (slot 9): keeps its declared thiscall.
 typedef void (CPlayerCar::*PFN_104D30)();
 PIN_METHOD(CPlayerCar, Func_104D30, PFN_104D30);
+// 0x104A90 is virtual (slot 0): keeps its declared thiscall.
+typedef void (CPlayerCar::*PFN_104A90)(int);
+PIN_METHOD(CPlayerCar, Func_104A90, PFN_104A90);
 // 0x1049A0 is virtual (slot 6): keeps its declared thiscall.
 typedef void (CVehicle::*PFN_1049A0)(void *);
 PIN_METHOD(CVehicle, Func_1049A0, PFN_1049A0);
 CSlotTables g_slotTables;               // 0x00478934
-void *volatile harness_escape[] = { &g_slotTables, &g_frameTime };
+CRacerSlotRec g_slotCars[16];           // 0x0064B380
+void *volatile harness_escape[] = { &g_slotTables, &g_frameTime, g_slotCars };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayerCar *car, float v, void *user)
 {
@@ -49,5 +54,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayer
     car->Func_105AA0();
     car->Func_106370();
     car->Func_106150();
+    car->Func_104A90((int)user);
     Func_104890((CSlotEase *)&g_slotTables.rec[(int)v]);
 }

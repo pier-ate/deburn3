@@ -43,13 +43,6 @@ bool CRaceObj::IsShowingReplay()
     g_clob(0);
     return g_s != 0;
 }
-// 0x105150: this=ECX (kept).
-static volatile int g_s5150;
-void CPlayerCar::Func_105150()
-{
-    g_s5150 <<= (int)this;
-    g_clob(5);
-}
 // 0x105340: this=EDI (callee-saved, used after an opaque call).
 static volatile int g_k1, g_k2, g_k3;
 void CPlayerCar::Func_105340()
@@ -116,4 +109,28 @@ void CPlayerCar::Func_1204C0(float t)
     ALIGN_NEED();
     g_s = (int)this;
     g_t1204 = t;
+}
+
+// ---- p196_veh: callees of 0x104A90 ----
+float g_5A39D8;                         // 0x005A39D8 (.data, 0.0)
+float g_5A3A20;                         // 0x005A3A20 (.data, 0.0)
+#include "ai/aituning.h"
+CAITuning g_aiTuning;                   // 0x0047A140
+
+static CVec4 *volatile g_clobv4;
+// 0x105BD0: this=ESI (callee-saved, used after an opaque call), aligned frame.
+void CPlayerCar::Func_105BD0()
+{
+    CVec4 loc = *(const CVec4 *)this;
+    g_clobv4 = &loc;
+    g_clob(1);
+    g_s += *(int *)this;
+    g_s += ((int *)this)[1];
+}
+// 0x11BE50: this=ECX, one stack argument, ret 4.
+void CPlayerCar::Func_11BE50(int arg)
+{
+    CONV_STACK(arg);
+    g_s <<= (int)this;
+    g_clob(arg);
 }

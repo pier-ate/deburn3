@@ -165,6 +165,9 @@ public:
 
     CVec4 VelocityAt(const CVec4 *p) const;     // 0x1066A0 (this=ECX, return slot=EAX, p on the stack, ret 4): m_B0 + m_D0 x (p - position)
 
+    void Func_104A90(int arg);          // 0x104A90 (this=ECX, arg on the stack, ret 4; virtual slot 0 of the shared car interface)
+    void Func_105BD0();                 // 0x105BD0 (this=ESI; not decompiled; holds an aligned frame)
+    void Func_11BE50(int arg);          // 0x11BE50 (this=ECX, arg on the stack, ret 4; not decompiled)
     void Func_104CA0(float v);          // 0x104CA0 (this=ECX, v on the stack, ret 4)
     void Func_104D30();                 // 0x104D30 (this=ECX; virtual slot 9 of the shared car interface): per-frame throttle/brake update, then Func_11ECF0
     void Func_105150();                 // 0x105150 (this=ECX; not decompiled)

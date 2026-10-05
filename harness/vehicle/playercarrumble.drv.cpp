@@ -139,3 +139,10 @@ extern "C" __declspec(dllexport) void HarnessEntry9()
 {
     g_quatOutB = UnpackQuat(g_packedB);
 }
+
+// 0x118E60 copies the block at +0x300: lea ecx,[edi+0x300]; lea eax,[esi+0x300]; call 0x119A10.
+#include "vehicle/carstate.h"
+extern "C" __declspec(dllexport) void HarnessEntry10(CVehicle *dst, CVehicle *src)
+{
+    *(CCarStateBlock *)((char *)dst + 0x300) = *(CCarStateBlock *)((char *)src + 0x300);
+}

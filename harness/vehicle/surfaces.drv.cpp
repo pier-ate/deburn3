@@ -73,15 +73,27 @@ void ScoreTakedownEvent(CRaceProgress *p)
     g_s += *(char *)p;
     g_t2 = ((char *)p)[1];
 }
-// 0x114730: world=EAX, slot=ESI.
-bool Func_114730(void *world, CEntitySlot *slot)
+// 0x11A020 (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4; aligned frame): not decompiled.
+int g_crashCueCount;                        // 0x00737680
+unsigned g_crashCues[16];                   // 0x00737690
+static CVec4 *volatile g_v4Sink;
+void CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
 {
-    g_s = (int)world;
+    CONV_STACK(cue);
+    CVec4 loc = *(const CVec4 *)model;
+    g_v4Sink = &loc;
+    g_s = (int)this;
     g_clob(0);
-    g_s += *(char *)slot;
-    g_t3 = ((char *)slot)[1];
-    return g_s != 0;
+    g_t3 = ((int *)model)[0];
+    g_t4 = ((int *)model)[1];
+    g_t5 = ((int *)vec)[0];
+    g_s += ((int *)vec)[1];
+    g_s += (int)cue;
+    g_t2 = ((int *)this)[1];
+    g_t4 = ((int *)this)[2];
 }
+void CCrashObj::v0() {}
+void CCrashObj::Release() { g_clob(9); }
 // 0x113960: aligned frame, stack arguments, ret 8.
 void __stdcall Func_113960(void *world, CCollisionPair *pair)
 {

@@ -86,4 +86,40 @@ void ReleasePools(CPoolTableView *table);
 // 0x00114610 (a=EDI, b=ESI): whether two entity slots may interact.
 bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b);
 
+
+// The crash-effect pool: 16 objects of 0x780 bytes at +0xC4380 of the world, a 64-bit in-use mask at +0xE9CA0,
+// and a table of 4-byte cue handles (count at 0x737680, entries from 0x737690; byte 3 of a handle is its state).
+struct CCrashObj
+{
+    virtual void v0();
+    virtual void Release();             // slot 1 (+4)
+    char          pad04[0x210 - 0x04];
+    char          m_210;                // +0x210 nonzero = not stealable
+    char          pad211[0x220 - 0x211];
+    unsigned     *m_220;                // +0x220 the cue handle it owns
+    float         m_224;                // +0x224 age (smaller = steal first)
+    char          pad228[0x780 - 0x228];
+    // 0x0011A020 (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4): not decompiled.
+    void Init(const CMatrix *model, const float *vec, unsigned *cue);
+};
+extern int g_crashCueCount;             // 0x00737680
+extern unsigned g_crashCues[];          // 0x00737690
+
+// The slot as 0x114730 fills it in: the kind (6), the pool index, the model/vector of the effect and its object.
+struct CCrashSlot6
+{
+    char           type;                // +0x00
+    char           pad01;
+    char           index;               // +0x02
+    char           pad03;
+    const CMatrix *model;               // +0x04
+    const float   *vec;                 // +0x08
+    void          *obj;                 // +0x0C
+};
+struct CCrashWorld
+{
+    char        pad000[0x70];
+    CEntitySlot slots[1];               // +0x70
+};
+
 #endif
