@@ -49,7 +49,6 @@ void *volatile g_escape500[] = { &g_feTextureId, &g_fe_57198C, &g_fe_5719D4, &g_
 static void CallerA(int type, float f, int flag)
 {
     FE_ALIGNED_FRAME();
-    g_w500.SetItemsOfType(type, f, flag);
     g_w500.CentreItemY(type, f);
     g_w500.Func_E6C40(type, flag, (CFeSpriteDef *)g_feWidgets, flag + 1);
     g_w500.Func_E5B10(type, flag, 7, (CFeSpriteDef *)g_feWidgets, (CFeSpriteDef *)g_feTexDict.m_layers);
@@ -58,7 +57,6 @@ static void CallerB(int type, float f, int flag)
 {
     FE_ALIGNED_FRAME();
     g_w500.CentreItemY(flag, f);
-    g_w500.SetItemsOfType(flag, f, type);
 }
 static __declspec(noinline) void ProviderE47B0(int index, int slot)
 {
@@ -79,11 +77,6 @@ static __declspec(noinline) void ProviderE6CB0(int a, int b, float f)
 {
     g_w500.Func_E6CB0(a, a, b, 0xb, b + 0x9e0);
 }
-static __declspec(noinline) void ProviderE4410(bool flag, int index)
-{
-    FeAddPromptSprite(flag, index, &g_w500, 2, 1);
-    FeAddPromptSprite(flag, index, &g_w500, 3, 2);
-}
 static __declspec(noinline) void ProviderRow(int index, int slot, float f)
 {
     ALIGN_PROVIDER();
@@ -93,7 +86,21 @@ static __declspec(noinline) void ProviderRow(int index, int slot, float f)
 }
 static __declspec(noinline) void CallerSwap(int a, int b)
 {
-    FeRowSwap(&g_w500, a, b);
+    g_w500.SwapRows(a, b);
+}
+// The game's 0xE8BC0 (realign16) is SetItemsOfType's only caller and aligns for it (AE, `push ecx` pad); it then
+// passes the item to 0xE8A70 in EBX. Any not-AE caller (the old CallerA/CallerB/HarnessEntry calls, or a direct
+// ALIGN_UNTRUSTED_CALL of 0xE8A70) put E8A70's `this` on the stack (esc30).
+static __declspec(noinline) void ProviderE8B70(int type, float f, int flag)
+{
+    ALIGN_PROVIDER();
+    g_w500.SetItemsOfType(type, f, flag);
+    g_w500.SetItemsOfType(flag, f, type);
+}
+static __declspec(noinline) void ProviderE6B70()
+{
+    ALIGN_PROVIDER();
+    Func_E6B70(&g_w500);
 }
 static __declspec(noinline) void ProviderE54F0()
 {
@@ -135,13 +142,10 @@ static __declspec(noinline) void CallE7C40(float f)
     g_w500.Func_E7C40(pos, &a, &b);
     g_feSink[6] = (int)(pos[0] + a + b);
 }
-static int g_rowIdx;
-static float g_rowVal;
-static int g_rowFlag;
-extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
+// esc30: the aligned frame lives in its own helper (esc29): an aligned HarnessEntry made every helper it calls
+// (and the ALIGN_UNTRUSTED_CALL helper, R7c) AE, and AE callers re-home their callees' EBX params on the stack.
+static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
 {
-    g_rowIdx = type; g_rowVal = f; g_rowFlag = flag;
-    ALIGN_UNTRUSTED_CALL(g_w500.m_items[g_rowIdx].Func_E8A70(g_rowVal, g_rowFlag));
     FE_ALIGNED_FRAME();
     CallerA(type, f, flag);
     CallerB(type, f, flag);
@@ -156,7 +160,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     g_w500.Func_E81C0(flag);
     g_w500.Func_E6C40(type, flag, (CFeSpriteDef *)g_feWidgets, f > 1.0f ? 3 : 4);
     g_w500.Func_E5B10(type, flag, 7, (CFeSpriteDef *)g_feWidgets, (CFeSpriteDef *)g_feTexDict.m_layers);
-    g_w500.SetItemsOfType(type, f, flag);
     g_w500.SetCameraTarget();
     g_w500.Func_E7DB0(f, f * 2.0f);
     ProviderE6CB0(type, flag, f);
@@ -164,10 +167,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     g_w520.Init();
     g_w500.Init();
     ProviderE54F0();
-    ProviderRow(type, flag, f);
-    CallerSwap(type, flag);
-    Func_E6B70(&g_w500);
-    ProviderE4410(flag != 0, type);
     ProviderE47B0(type, flag);
     ProviderE46D0(type, flag, f);
     ProviderE4CF0(type, f, f * 3.0f);
@@ -176,4 +175,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     ProviderE6780();
     ProviderE59A0();
     CallE7C40(f);
+}
+extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
+{
+    AlignedHelper(type, f, flag);
+    ProviderE8B70(type, f, flag);
+    ProviderRow(type, flag, f);
+    CallerSwap(type, flag);
+    ProviderE6B70();
 }

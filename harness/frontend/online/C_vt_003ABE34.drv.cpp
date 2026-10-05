@@ -124,18 +124,23 @@ int AlignedCaller2(unsigned kind)
     OnlineShowBackPrompt();
     return kind + 1;
 }
-extern "C" __declspec(dllexport) int HarnessEntry(unsigned kind)
+// esc30: the aligned frame lives in its own helper (esc29). PollUserState is reached only from Slot0 (0xB32CC,
+// `mov ebx,this`), a realigning virtual: an aligned HarnessEntry calling it made it re-home `this`.
+static __declspec(noinline) int AlignedHelper(unsigned kind)
 {
     ONL_ALIGNED_FRAME();
     g_screen.Activate();           // 0x6E361 (FlowState170_Mode3), 0x6E62E
     g_screen.Func_B44D0();
-    g_screen.PollUserState();      // 0xB32CC (ebx=this)
     g_screen.PollExitPrompt();
-    CScreen *vs = &g_screen;
-    vs->Slot0();
     g_screen.Func_B3340();
     g_screen.Func_B4350();
     return AlignedCaller(kind) + AlignedCaller2(kind);
+}
+extern "C" __declspec(dllexport) int HarnessEntry(unsigned kind)
+{
+    CScreen *vs = &g_screen;
+    vs->Slot0();
+    return AlignedHelper(kind);
 }
 
 // ---- 0xB3340's callees ----

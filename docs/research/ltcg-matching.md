@@ -936,3 +936,26 @@ stack (`push ebx; mov ebx,[esp+0xc]`, ret 4) and copied EAX into EDI, whatever t
   height=XMM0 needs the float stored before the call (a use after the call put it on the stack). Alloc 0x1C6850: the
   real body (the shift/add leaf put `this` on the stack).
 Result: 8 -> 17/20 in this TU (PollDialog4/8/14 and LobbyPromptCb7 matched once EnterBrowse took EAX again).
+
+**How widely it applied (esc30 sweep, build/reports/esc30.txt).** Only one more TU gained from the driver restructuring
+itself; the other aligned-HarnessEntry + ALIGN_UNTRUSTED_CALL drivers had no EBX/EDI-homing NONMATCHING to fix.
+- C_vt_003AB500 (20 -> 22/45): with the aligned frame moved out of HarnessEntry, FeRowSwap 0xE8420 took `b` in EBX
+  directly (no `push ebx; mov ebx,[ebp+8]`); the rest was its body (below). SetItemsOfType 0xE8B70 needed the converse:
+  its only game caller 0xE8BC0 aligns for it (AE, `push ecx` pad) and it passes the item to 0xE8A70 in EBX. Two causes:
+  (a) not-AE callers (aligned-frame CallerA/CallerB/HarnessEntry, a direct ALIGN_UNTRUSTED_CALL of 0xE8A70) put
+  0xE8A70's `this` on the stack; call SetItemsOfType only from an ALIGN_PROVIDER helper; (b) 0xE8A70's CVec2
+  temporaries are stored straight into members (`m_0C->size = CVec2(s, s)`) and did **not** make it W, so its caller
+  did not pad; CONV_ALIGN_NEED() in 0xE8A70 fixed both (alignscan lists 0xE8A70 as an 8-aligned-frame callee).
+- C_vt_003ABF04, C_vt_003AB5A8, C_vt_003ABE6C (provider HarnessEntry + untrusted call), C_vt_003ABE34
+  (ONL_ALIGNED_FRAME + direct PollUserState call): restructured the same way, no count change (their NONMATCHINGs are
+  register allocation or frame shapes, not homing). C_vt_003AB5A0's HarnessEntry was already unaligned.
+- **A realign16 frame from `CVec4::operator=`.** `dst->colour = g_vec;` returns a CVec4 temporary (operator= returns by
+  value) that counts as a 16-class local: FeRowSetNames 0xE79A0 got `and esp,-16` though it has no locals. `dst.v = src.v`
+  removed the frame (the game's 0xE79A0 is entry-aligned with a pad).
+- **The EBX home can be forced by another caller.** 0xE79A0 (index=EBX in the game) still takes index on the stack;
+  commenting out the call in our NONMATCHING 0xE6200 gave EBX directly. One mis-shaped caller re-homes a register
+  parameter for every caller; fix the callers first (same family: 0xE4340 spr=EBX, 0xE4410 this=EBX via 0xE4990).
+- **SIB base/index order.** The game's `byte ptr [edx + eax + 0x1c0]` (index a in EDX as base, w in EAX) in FeRowSwap
+  needed integer address arithmetic `(signed char *)(a + (int)this + 0x1c0)` in a member; as a free function with the
+  same form, and every pointer form (`(char *)this + 0x1c0 + a`, `types[a]`, `bytes[a + 0x1c0]`), gave `[eax + edx]`.
+  The function became C_vt_003AB500::SwapRows (was FeRowSwap; only the harness called it).

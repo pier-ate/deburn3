@@ -170,7 +170,8 @@ __declspec(noinline) void CallBoardOpen(C_vt_003ABF04 *s, int n)
 {
     Func_8B210(n, s);
 }
-extern "C" __declspec(dllexport) void HarnessEntry(COnlineScreen3ABF84 *s, int n, float v, UTF16 *dst, const SOnlineBoardRow *row)
+// esc30: the aligned frame lives in its own helper so the ALIGN_UNTRUSTED_CALL below really is untrusted (esc29).
+__declspec(noinline) void AlignedHelper(COnlineScreen3ABF84 *s, int n, float v, UTF16 *dst, const SOnlineBoardRow *row)
 {
     SS_ALIGNED_FRAME();
     AlignedCallerA(&g_screen, n);
@@ -186,9 +187,13 @@ extern "C" __declspec(dllexport) void HarnessEntry(COnlineScreen3ABF84 *s, int n
     s->Func_8B0B0();
     InitBoardLayout();
     UpdateOnlineScreen(s, &g_onlinePlayers[g_onlineActivePlayer]);
-    ALIGN_UNTRUSTED_CALL(Func_8B210(g_ssSink[3], &g_screen));
     s->ResetDetail((const COnlinePlayerInput *)row);
     FormatTextNumber(dst, n, v);
     if (!AllPlayersReady())
         g_ssSink[10] = 1;
+}
+extern "C" __declspec(dllexport) void HarnessEntry(COnlineScreen3ABF84 *s, int n, float v, UTF16 *dst, const SOnlineBoardRow *row)
+{
+    AlignedHelper(s, n, v, dst, row);
+    ALIGN_UNTRUSTED_CALL(Func_8B210(g_ssSink[3], &g_screen));
 }

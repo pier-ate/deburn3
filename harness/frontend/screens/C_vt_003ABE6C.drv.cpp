@@ -92,12 +92,17 @@ void C_vt_003AB4B0::Func_C4170()
     g_ssSink[4] = (int)m_spriteA + (int)this;
 }
 
+// esc30: the provider frame lives in its own helper so the ALIGN_UNTRUSTED_CALL below is not an aligned edge (esc29).
+static __declspec(noinline) void ProviderActivate()
+{
+    ALIGN_PROVIDER();
+    g_screenMgr.m_s0D10.Activate();         // 0x6731E / 0x6AB1F (mov esi,0x55A0A0)
+}
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_session = (CSnapSession *)g_sessionStorage;
     *(CModeIface **)(g_sessionStorage + 0x1B8) = &g_modeObj;
-    ALIGN_PROVIDER();
-    g_screenMgr.m_s0D10.Activate();         // 0x6731E / 0x6AB1F (mov esi,0x55A0A0)
+    ProviderActivate();
     ALIGN_UNTRUSTED_CALL(((CScreen *)&g_screen)->Slot0());
 }
 

@@ -117,7 +117,7 @@ void __fastcall FeRowSetCaption(C_vt_003AB500 *w, int index, int slot, int textI
     spr->textScale = ts;
 }
 
-// FUNCTION: 0x000e4340 ?FeRowSetLabel@@YIXPAVC_vt_003AB500@@HPAUCFeSpriteDef@@HMM@Z (NONMATCHING w=EDX/index=ECX/scale=XMM2 match but the string `spr` stays a stack param here (ret 0xc, frame 0x18) while the game has it in EBX (ret 8, frame 0x10); tried: member vs free __fastcall, spr first/third in the declaration)
+// FUNCTION: 0x000e4340 ?FeRowSetLabel@@YIXPAUCFeSpriteDef@@PAVC_vt_003AB500@@HHMM@Z (NONMATCHING w=EDX/index=ECX/scale=XMM2 match but the string `spr` stays a stack param here (ret 0xc, frame 0x18) while the game has it in EBX (ret 8, frame 0x10); tried: member vs free __fastcall, spr first/third in the declaration)
 // Gives item `index` a 36 high text sprite (`spr` is really the string; slot `slot`) right of its first sprite.
 void __fastcall FeRowSetLabel(CFeSpriteDef *spr, C_vt_003AB500 *w, int index, int slot, float scale, float offset)
 {
@@ -814,10 +814,11 @@ void C_vt_003AB500::Func_E8260(int index, bool up)
     }
 }
 
-// FUNCTION: 0x000e8a70 ?Func_E8A70@CFeRowItem@@QAEXMH@Z (NONMATCHING body, stores and frame match; left: (1) the first Lerp is the game's out-of-line 0x340E0 (a, b, t on the stack, out=EAX) but our COMDAT copy takes a in ECX (no harness way to give the header inline the shared convention; a second inline_depth(0) caller did not change it); (2) the inlined second Lerp spills only `a` (mov [esp+0x18],a; mov esi,[esp+0x18]; mov edi,b) where vec4.h's asm spills both; (3) y of the position temp sits at esp+0x20 (after push t) vs ours esp+0x1c; (4) `this` is EBX directly only when no aligned-frame caller reaches it (HarnessEntry without FE_ALIGNED_FRAME and SetItemsOfType out of the aligned callers); the shared driver keeps the aligned callers, so there it arrives on the stack; tried: separate x/y stores, CVec2 temp/named, ALIGN_UNTRUSTED_CALL)
+// FUNCTION: 0x000e8a70 ?Func_E8A70@CFeRowItem@@QAEXMH@Z (NONMATCHING body, stores and frame match; left: (1) the first Lerp is the game's out-of-line 0x340E0 (a, b, t on the stack, out=EAX) but our COMDAT copy takes a in ECX (no harness way to give the header inline the shared convention; a second inline_depth(0) caller did not change it); (2) the inlined second Lerp spills only `a` (mov [esp+0x18],a; mov esi,[esp+0x18]; mov edi,b) where vec4.h's asm spills both; (3) y of the position temp sits at esp+0x20 (after push t) vs ours esp+0x1c; (4) `this` is now EBX directly (esc30: SetItemsOfType reached only from a provider, as from the game's 0xE8BC0; CONV_ALIGN_NEED makes this function W: its CVec2 temporaries stored straight into members did not count, so SetItemsOfType did not pad for it); tried: separate x/y stores, CVec2 temp/named, ALIGN_UNTRUSTED_CALL)
 // Highlights one row item for `value` (0..1): grows the backdrop, moves the marker and blends the colours.
 void CFeRowItem::Func_E8A70(float value, int flag)
 {
+    CONV_ALIGN_NEED();
     if (m_0C) {
         float s = value * 0.08f + 1.0f;
         m_0C->size = CVec2(s, s);
@@ -831,7 +832,8 @@ void CFeRowItem::Func_E8A70(float value, int flag)
         m_10[flag]->colour = Lerp(g_feCaptionColour, g_feRowColourHot, value);
 }
 
-// FUNCTION: 0x000e8b70 ?SetItemsOfType@C_vt_003AB500@@QAEXHMH@Z (NONMATCHING body equivalent; the harness stand-in for 0xE8A70 can't be given this=EBX (it takes this on the stack) and the game's frame has a 4-byte pad (push ecx / pop ecx); tried: do-while, pointer walk, local copy of value, CONV_STACK, aligned CVec4/CVec2 stand-in frames)
+// FUNCTION: 0x000e8b70 ?SetItemsOfType@C_vt_003AB500@@QAEXHMH@Z
+// esc30: matches with the item in EBX once 0xE8A70 is W (CONV_ALIGN_NEED there) and its only driver caller is a provider (the game's 0xE8BC0).
 // Applies a value to every item of a type.
 void C_vt_003AB500::SetItemsOfType(int type, float value, int flag)
 {
@@ -972,13 +974,13 @@ extern bool g_fe_463D4D;                // 0x00463D4D
 extern bool g_fe_463D4F;                // 0x00463D4F
 extern unsigned short g_fe_74C144[];    // 0x0074C144 (a racer-name-sized string slot after the race state)
 
-// FUNCTION: 0x000e79a0 ?FeRowSetNames@@YAXHPAVC_vt_003AB500@@H@Z (NONMATCHING body shape right; the game is entry-aligned (push esi/edi/eax pad, index in EBX direct, plain ret) but here it gets an `and esp,-16` frame with index on the stack; tried: member (this=ECX) vs free (a,w,index), call from ALIGN_PROVIDER helper / plain helper / via 0xE6B70)
+// FUNCTION: 0x000e79a0 ?FeRowSetNames@@YAXHPAVC_vt_003AB500@@H@Z (NONMATCHING body shape right; the game is entry-aligned (push esi/edi/eax pad, index in EBX direct, plain ret) but here index stays on the stack (`push ecx` pad, `push ebx; mov ebx,[esp+0xc]`). esc30: the `and esp,-16` frame came from CVec4::operator= (returns a CVec4 temporary); a `.v` copy removed it. With 0xE6200's call commented out, index arrives in EBX (only a pad differs), so the stack home is forced by our NONMATCHING 0xE6200 call site; tried: member (this=ECX) vs free (a,w,index), call from ALIGN_PROVIDER helper / plain helper / via 0xE6B70)
 // Sets item `index` up as a two-line entry: line 0 (slot 0, only when there are two) and line 1
 // (slot 1) take the racers' names, or the front-end's two strings.
 void FeRowSetNames(int a, C_vt_003AB500 *w, int index)
 {
     w->SetRowType(index, 2, a);
-    w->m_items[index].m_00->colour = g_fe_4A3490;
+    w->m_items[index].m_00->colour.v = g_fe_4A3490.v;   // __m128 copy: CVec4::operator= returns a CVec4 temporary, which realigned the frame (esc30)
     const unsigned short *first = 0;
     const unsigned short *second;
     if (g_fe_5A3759) {
@@ -1028,26 +1030,28 @@ bool Func_E6B70(C_vt_003AB500 *w)
     return true;
 }
 
-// FUNCTION: 0x000e8420 ?FeRowSwap@@YAXPAVC_vt_003AB500@@HH@Z (NONMATCHING body shape right (rep movsd swaps, same blocks); the game has b in EBX direct and the two item pointers at [ebp-8]/[ebp-4], here b is re-homed (push ebx; mov ebx,[ebp+8]) and the pointers are swapped/one lands on [ebp+8]; tried: int temp for the type byte, a==*sel compare order, plain vs ALIGN_PROVIDER driver helper)
+// FUNCTION: 0x000e8420 ?SwapRows@C_vt_003AB500@@QAEXHH@Z
 // Swaps rows `a` and `b`: their type bytes, the 8 bytes their target positions (m_08) point at, the whole
-// items, and the selection byte (+0x1FA) when it names one of them.
-void FeRowSwap(C_vt_003AB500 *w, int a, int b)
+// items, and the selection byte (+0x1FA) when it names one of them. esc30: the game's type-byte operands are
+// [a + this + 0x1c0] (index register as SIB base); only integer address arithmetic `a + (int)this` in a member
+// gives that order (a free FeRowSwap(w, a, b) with the same form, and `(char *)this + 0x1c0 + a`, give [this + a]).
+// m_08 is re-read for the second store (the first store may alias it).
+void C_vt_003AB500::SwapRows(int a, int b)
 {
-    CFeRowItem *pa = &w->m_items[a];
-    CFeRowItem *pb = &w->m_items[b];
-    signed char *types = (signed char *)w + 0x1c0;
-    int t = types[a];
-    types[a] = types[b];
-    types[b] = (signed char)t;
-    CVec2 *va = (CVec2 *)pa->m_08;
-    CVec2 *vb = (CVec2 *)pb->m_08;
-    CVec2 tv = *va;
-    *va = *vb;
-    *vb = tv;
+    CFeRowItem *pa = &m_items[a];
+    CFeRowItem *pb = &m_items[b];
+    signed char *ta = (signed char *)(a + (int)this + 0x1c0);
+    signed char *tb = (signed char *)(b + (int)this + 0x1c0);
+    int t = *ta;
+    *ta = *tb;
+    *tb = (signed char)t;
+    CVec2 tv = *(CVec2 *)pa->m_08;
+    *(CVec2 *)pa->m_08 = *(CVec2 *)pb->m_08;
+    *(CVec2 *)pb->m_08 = tv;
     CFeRowItem tmp = *pa;
     *pa = *pb;
     *pb = tmp;
-    signed char *sel = (signed char *)w + 0x1fa;
+    signed char *sel = (signed char *)this + 0x1fa;
     if (a == *sel)
         *sel = (signed char)b;
     else if (b == *sel)
