@@ -42,15 +42,6 @@ void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va)
     g_coreFp();
     g_coreSink = va->m_prevGear;
 }
-// 0x137AF0: racer=ECX (shift count), va=ESI (used twice after a call).
-void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va)
-{
-    g_coreSink = 1 << (int)racer;
-    g_coreFp();
-    g_coreSink = va->m_prevGear;
-    g_coreFp();
-    g_coreSink = va->m_bc;
-}
 // 0x136610: racer=EAX, this on the stack, ret 4.
 void CVehicleAudio::UpdateEngine(CRacer *racer)
 {

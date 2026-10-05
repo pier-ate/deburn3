@@ -41,6 +41,9 @@ float g_frameTime, g_breakerRandScale, g_voiceJitterAmp, g_voiceJitterPeriod, g_
 CRandom g_rand4A1BE0;
 CRandom g_random40FBB8;
 void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_breakerRandScale, &g_voiceJitterAmp, &g_voiceJitterPeriod, &g_voiceJitterBase, &g_rand4A1BE0, &g_random40FBB8, &g_slotCars, &g_trafficRacerDist};
+float g_slotStepScale = 2.0f, g_slotStepGain = 250.0f, g_slotStepLoFrac = 0.3f, g_slotStepHiFrac = 0.8f,
+      g_slotStepBlend = 0.5f, g_slotStepPeriodMin = 10.0f, g_slotStepPeriodMax = 40.0f;
+void *volatile harness_escape_step[] = {&g_slotStepScale, &g_slotStepGain, &g_slotStepLoFrac, &g_slotStepHiFrac, &g_slotStepBlend, &g_slotStepPeriodMin, &g_slotStepPeriodMax};
 static char g_slotObjStorage[0xD0];
 static CVehicleSoundSlot *volatile g_slotObj;
 

@@ -224,16 +224,6 @@ void LimitParamChange(const CEngineAudioParams *prev, CEngineAudioParams *cur, c
     cur->gear = prev->gear + limits->max;
     g_abFp();
 }
-// 0x149270: src=EAX, slot=EDI, params=EBX (it uses ESI itself).
-void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src)
-{
-    int keep = g_abA;
-    g_abSink = src->m_player + keep;
-    g_abFp();
-    g_abSink = slot->m_carCounter + (int)params->rpm + keep;
-    g_abFp();
-    g_abSink = slot->m_racerFlag + (int)params->gear + keep;
-}
 // 0x158E30: this dropped, three stack arguments, ret 0xC.
 void CEngineSoundEval::EvaluateCurves(const CEngineSoundCfg *cfg, const float *inputs, float (*out)[CURVE_OUTPUTS])
 {

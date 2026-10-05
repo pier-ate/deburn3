@@ -711,6 +711,89 @@ void AccumulateVoiceJitter(CRacer *racer, CVoiceJitter *state, float *acc)
     state->m_racerFlag = r->m_flag;
 }
 
+// Tuning constants of VehicleSlotEngineStep (.data at 0x003EC308..0x003EC324).
+extern float g_slotStepScale;           // 0x003EC308 2.0
+extern float g_slotStepGain;            // 0x003EC310 250
+extern float g_slotStepLoFrac;          // 0x003EC314 0.3
+extern float g_slotStepHiFrac;          // 0x003EC318 0.8
+extern float g_slotStepBlend;           // 0x003EC31C 0.5
+extern float g_slotStepPeriodMin;       // 0x003EC320 10
+extern float g_slotStepPeriodMax;       // 0x003EC324 40
+
+// The jitter record's tail and the car fields read by VehicleSlotEngineStep (TODO(merge): CVoiceJitter, CCarEntity).
+struct CVoiceJitterTail
+{
+    char  pad00[0x4C];
+    float m_level;                      // +0x4C (clamped to 2.0, grows while two or more wheels count)
+    float m_period;                     // +0x50 current sine period
+    float m_prevPeriod;                 // +0x54 the previous one (blended out)
+    float m_blend;                      // +0x58 time left blending
+};
+struct CCarWheelRec { unsigned char m_type; char pad01[0xBF]; };
+struct CCarStepView
+{
+    char         pad000[0xBC];
+    float        m_speed;               // +0xBC
+    char         pad0C0[0x8D0 - 0xC0];
+    CCarWheelRec m_wheels[1];           // +0x8D0 (0xC0 each)
+    char         pad990[0x1169 - 0x990];
+    signed char  m_numWheels;           // +0x1169
+    char         pad116A[0x13D4 - 0x116A];
+    float        m_limit;               // +0x13D4
+};
+
+// FUNCTION: 0x00149270 (NONMATCHING body, switch table, constants and x87/SSE schedule match; ours takes params on the stack (loaded into EBP) and counts wheels in EBX where the game gets params=EBX direct and the counter in EBP, and loads the record type as movzx where the game has xor ecx,ecx; mov cl,[edx]; and ecx,0xff; tried: declaration order (src,slot,params), type & 0xFF through a char, unsigned counter, pointer-walk loop)
+// One step of the engine sound's wobble for a vehicle sound slot: counts the wheel records that take part,
+// grows or resets the slot's level, and adds the sine wobble to the engine rpm (src=EAX, slot=EDI, params=EBX).
+void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src)
+{
+    CVoiceJitterTail *st = (CVoiceJitterTail *)slot;
+    CCarStepView *car = (CCarStepView *)g_slotCars[src->m_player].car;
+    float frame = (float)(unsigned)g_frameCount;
+    int count = 0;
+    for (int i = 0; i < car->m_numWheels; i++) {
+        switch (car->m_wheels[i].m_type) {
+        case 1: case 2: case 3: case 6: case 7: case 8: case 9: case 10: case 11: case 12:
+        case 13: case 17: case 19: case 20:
+            break;
+        default:
+            count++;
+            break;
+        }
+    }
+    if (count >= 2) {
+        st->m_blend = st->m_blend - g_frameTime;
+        st->m_level = st->m_level + g_frameTime;
+    } else {
+        st->m_blend = g_slotStepBlend;
+        st->m_level = 0.0f;
+    }
+    float lo = car->m_limit * g_slotStepLoFrac;
+    float hi = car->m_limit * g_slotStepHiFrac;
+    float mph = car->m_speed * 2.2369363f;
+    float c = ClampF(mph, lo, hi);
+    float range = hi - lo;
+    float t = 0.0f;
+    if (!IsNearZero(range))
+        t = c / range;
+    float level = MinF(g_slotStepScale, st->m_level);
+    st->m_level = level;
+    float w = level / g_slotStepScale * t;
+    float sinPrev = Sin(frame / st->m_prevPeriod);
+    float sinCur = Sin(frame / st->m_period);
+    float wob;
+    if (st->m_blend > 0.0f) {
+        wob = (1.0f - st->m_blend / g_slotStepBlend) * (sinCur - sinPrev) + sinPrev;
+    } else {
+        st->m_prevPeriod = st->m_period;
+        st->m_blend = g_slotStepBlend;
+        float rnd = (float)(unsigned)g_rand4A1BE0.Int() * g_breakerRandScale;
+        st->m_period = rnd * (g_slotStepPeriodMax - g_slotStepPeriodMin) + g_slotStepPeriodMin;
+        wob = sinCur;
+    }
+    params->rpm = g_slotStepGain * w * wob + params->rpm;
+}
+
 // FUNCTION: 0x00149fe0 (NONMATCHING the voice-record alloc: the game reloads g_numFreeVoices for the returned pointer and ors the flag through `add eax, base; or [eax+0x37]`; ours CSEs the second index and folds the base; tried: local rec pointer, CSfxVoice flags, char* +0x37, direct array form as vehicleaudio.cpp, CVoice flags37; rest of the function matches in shape)
 bool CVehicleSoundSlot::Play(char kind, CgsID id, int c)
 {

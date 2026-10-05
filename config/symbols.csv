@@ -4410,3 +4410,12 @@ address,name,kind,convention,confidence,source,notes
 0x00108240,Func_108240,func,custom(ecx=box;edx=out6;stack res,in;cdecl),medium,p255_veh,box-vs-point push-out; fills 3 (lo;hi) pairs and returns the pushed centre
 0x00109270,Func_109270,func,stdcall(ret 4),medium,p255_veh,resets the physical body part of a rumble/crash slot; returns true
 0x0010F370,CPlayerCar::Func_10F370,func,thiscall(ret 4),medium,p255_veh,slot 0 of C_vt_003B1138: per-frame input/replay step
+0x003EC308,g_slotStepScale,data,,medium,src/audio/audio_014.cpp,float 2.0 VehicleSlotEngineStep level cap and divisor
+0x003EC310,g_slotStepGain,data,,medium,src/audio/audio_014.cpp,float 250 VehicleSlotEngineStep rpm wobble gain
+0x003EC314,g_slotStepLoFrac,data,,medium,src/audio/audio_014.cpp,float 0.3 fraction of car limit (clamp low)
+0x003EC318,g_slotStepHiFrac,data,,medium,src/audio/audio_014.cpp,float 0.8 fraction of car limit (clamp high)
+0x003EC31C,g_slotStepBlend,data,,medium,src/audio/audio_014.cpp,float 0.5 blend time of the wobble period
+0x003EC320,g_slotStepPeriodMin,data,,medium,src/audio/audio_014.cpp,float 10 random wobble period lower bound
+0x003EC324,g_slotStepPeriodMax,data,,medium,src/audio/audio_014.cpp,float 40 random wobble period upper bound
+0x0039CB90,kSoundId_14D8A0,data,,medium,src/audio/audio_015.cpp,CgsID 0x72231F97E86ADBC0 (HUD-hidden cue B, bank sound)
+0x0039CB78,kSoundId_14F3E0,data,,medium,src/audio/audio_015.cpp,CgsID 0x7DFA266669AA26C0 (cue sound of window +0x6D0)

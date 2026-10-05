@@ -17,13 +17,7 @@ void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, int zero)
     g_cs1 = (int)pos + (int)t + zero;
 }
 // 0x14DB50 is defined in src/audio/audio_015.cpp.
-void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *x, int zero)
-{
-    CONV_STACK(pos); CONV_STACK(x); CONV_STACK(zero);
-    g_cs3 = m_randB;
-    g_fp();
-    g_cs3 = (int)pos + (int)x + zero;
-}
+// 0x14D8A0 is defined in src/audio/audio_015.cpp.
 volatile float g_csf;
 static const CVec4 *volatile g_csp;
 static void __fastcall EdxSink(int a, const CVec4 *p) { g_cs7 = a; g_csp = p; g_fp(); }
@@ -180,14 +174,7 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
     g_fp();
     g_csf = t;
 }
-// 0x14F3E0: pos=EAX, this=ECX, t=XMM0.
-volatile int g_cs15;
-void CTrackAudio::Func_14F3E0(const CVec4 *pos, float t)
-{
-    g_csp = pos;
-    g_csf = t;
-    g_cs15 = m_randB;
-}
+// 0x14F3E0 is defined in src/audio/audio_015.cpp.
 
 // p157_aud: callees of CTrackCar::Func_14D0F0.
 // 0x14F130: this=EAX, three stack dwords, ret 0xC.

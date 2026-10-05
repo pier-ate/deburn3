@@ -99,7 +99,7 @@ struct CTrackAudio
     // Callees of those (other TUs' code in the game; harness stand-ins in audio_015.callees.cpp).
     void Func_14D5F0(const CVec4 *pos, float t, int zero);      // this=EAX, ret 0xC
     void Func_14DB50(const CVec4 *pos, void *x, bool flag);      // this=EAX, ret 0xC
-    void Func_14D8A0(const CVec4 *pos, void *x, int zero);      // this=EAX, ret 0xC
+    void Func_14D8A0(const CVec4 *pos, void *x, bool zero);      // this=EAX, ret 0xC
     void Func_14EB00(const CVec4 *pos, float t);                // this=EAX, pos=EDX, t=XMM0
     // 0x0014E960 (this=EAX, cue=ECX): starts the sound for a cue from its two emitter types.
     void Func_14E960(const CTrackCue *cue);

@@ -237,6 +237,70 @@ struct CRacerUC
     int   m_kind;                       // +0x1920
 };
 
+// The racer fields read by 0x137AF0 (TODO(merge): game/racers.h's CRacer).
+struct CRacerBoostVol
+{
+    char  pad00[0x40];
+    CVec3f m_pos;                       // +0x40
+    char  pad4C[0x11D4 - 0x4C];
+    float m_boost;                      // +0x11D4
+    char  pad11D8[0x19BC - 0x11D8];
+    char  m_slot;                       // +0x19BC
+};
+
+// FUNCTION: 0x00137af0
+// Moves the timed voice pair with the car and sets their volumes from the boost level
+// (racer=ECX, va=ESI; the stack frame is realigned for the 16-byte velocity copy).
+void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va)
+{
+    const CRacerBoostVol *r = (const CRacerBoostVol *)racer;
+    if (!va->m_voiceA)
+        return;
+    if (va->m_fade < 1.0f)
+        va->m_fade += 0.05f;
+    CSound3DParams params;
+    CVec4 vel;
+    vel = g_slotCars[r->m_slot].car->velocity;
+    params.vel.x = vel.x;
+    params.vel.y = vel.y;
+    params.vel.z = vel.z;
+    params.pos.x = r->m_pos.x;
+    params.pos.y = r->m_pos.y;
+    params.pos.z = r->m_pos.z;
+    float boost = r->m_boost / g_boostBarSizes[3];
+    params.range = ((1.0f - boost) * 0.4f + 0.7f) * (float)va->m_soundA4->m_data->m_sampleRate;
+    float v = 0.0f;
+    if (!(boost < 0.125f)) {
+        if (boost < 0.5f) {
+            float t = (boost - 0.125f) * 2.666f;
+            v = t * 0.75f;
+        } else if (boost < 0.75f) {
+            float t = (boost - 0.25f) * 2.0f;
+            v = t * 0.75f;
+        } else {
+            float t = (boost - 0.75f) * 4.0f;
+            v = t * 0.25f + 0.75f;
+        }
+    }
+    params.volume = v * va->m_fade;
+    ((CSound3D *)va->m_voiceA)->SetParams(&params);
+    if (boost < 0.375f) {
+        float t = boost * 2.666f;
+        v = t * 0.85f;
+        if (v < 0.3f)
+            v = 0.3f;
+    } else if (boost < 0.75f) {
+        float t = (boost - 0.375f) * 2.666f;
+        t = t * 0.85f;
+        v = 0.85f - t;
+    } else {
+        float t = (boost - 0.75f) * 4.0f;
+        v = t * 0.85f;
+    }
+    params.volume = v * va->m_fade;
+    ((CSound3D *)va->m_voiceB)->SetParams(&params);
+}
+
 // FUNCTION: 0x001372f0 (NONMATCHING the body, order and convention (this=ECX, racer on the stack, ret 4 via PIN_METHOD) match; only the 0x137D90 call differs: the game passes racer=EAX, va=ECX, ours (that function's convention is itself NONMATCHING) passes va=EAX, racer=EBX; tried: none beyond 0x137D90 variants)
 // Per-frame update shared by the player and AI engine sounds (this=ECX, racer on the stack): fades the
 // gain in, runs the timed voice pair at +0x74/+0x78 and the layer and loop voices.
