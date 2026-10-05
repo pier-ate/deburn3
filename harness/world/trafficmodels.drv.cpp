@@ -55,6 +55,13 @@ static __declspec(noinline) void AxisHelper(CTrafficCar *c, CTrafficDriver *d, i
     *(CMatrix *)c = AxisAlignedRotation(*(const CVec4 *)d, (float)idx);
 }
 
+struct CTrafficWorldView;
+void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b);
+int g_numLocalRacers;
+char g_racers[0x27E0 * 4];
+CTrafficPath *g_findLink;
+float g_findDist, g_findPos;
+
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDriver *d, int side, unsigned short idx)
 {
     c->UpdateFrame();
@@ -71,6 +78,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     // 0x1A1728: push esi; call 0x1A4260
     g_sink += g_trafficWorld.UpdateModelLoad();
     ((CTrafficRoute *)c)->Clear();
+    {
+        // 0x1A8EB8 (TryLink): this=EAX, the out values live in the driver (g_findLink...).
+        CTrafficRoute *rt = (CTrafficRoute *)c;
+        g_sink += rt->FindLink(&g_findLink, &g_findDist, &g_findPos, rt->m_4c, (rt->m_flags & ROUTEFLAG_PENDING) != 0);
+    }
+    UpdateTrafficSections((CTrafficWorldView *)&g_trafficWorld, side, idx);
     g_trafficWorld.FreeRoute(c);
     g_trafficWorld.ReleaseCar(d, side != 0);
     g_trafficWorld.SetLaneByKey(side, idx, side + 1);

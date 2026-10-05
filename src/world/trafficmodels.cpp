@@ -763,6 +763,274 @@ CSpawnEntry *PickSpawnEntry(int kind)
     return 0;
 }
 
+// One point of a traffic path's lane table (0x12 bytes, CDistanceTable::m_08): per side (0..3) the
+// offset into the next path and which path it leads to.
+struct CLanePoint
+{
+    unsigned short offset[4];           // +0x00
+    char           m_pad08[4];
+    unsigned char  link[4];             // +0x0C index into g_trafficPaths, 0xFF = none
+    char           m_pad10[2];
+};
+typedef char CheckSize_CLanePoint[sizeof(CLanePoint) == 0x12 ? 1 : -1];
+
+// FUNCTION: 0x001a0750 (NONMATCHING instruction stream equivalent, same shape (walking pointer p, separate points[idx] check), but register homes/spills differ: orig count=EBX, points=EBP, p=ESI, side=EDI, isLast kept in AL, frame is push ecx; mine spills count/isLast/cur (sub esp,8) and keeps side in EBP; tried: ptr-walk vs indexed, HasLaneLink helper (setne materialised), inline check, cur as ushort)
+// Finds the first point (searching down from the car's position) of the lane table where this lane joins
+// another path; *link receives that path, *dist and *pos the offset into it and the point's position.
+bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsigned char lane, bool keep)
+{
+    CTrafficPath *path = GetTrafficPath(m_path);
+    unsigned cur = (unsigned)m_30;
+    int end = keep ? cur + 1 : (m_48 > 1 ? cur + 1 : cur + 3);
+    CDistanceTable *table = path->curve.m_table;
+    int count = table->count;
+    unsigned short last = (unsigned short)end;
+    if (last >= count)
+        last = (unsigned short)(count - 1);
+    int side;
+    if (lane)
+        side = keep ? 0 : 2;
+    else
+        side = keep ? 1 : 3;
+    CLanePoint *points = (CLanePoint *)table->m_08;
+    CLanePoint *p = &points[last];
+    for (int i = last; i >= (unsigned short)cur; i--, p--) {
+        bool isLast = i >= count - 1;
+        int idx = (unsigned short)i;
+        if (idx >= count || idx < 0 || points[idx].link[side] == 0xFF)
+            continue;
+        unsigned char l = p->link[side];
+        unsigned short w = p->offset[side];
+        if (keep) {
+            if (l == 0xFF)
+                continue;
+            *link = &g_trafficPaths[l];
+            if (w == 0) {
+                *dist = 0.0f;
+                *pos = (float)i + 1.0f;
+            } else {
+                *dist = (float)w - 1.0f;
+                *pos = (float)i;
+            }
+            return true;
+        }
+        if (l == 0xFF)
+            continue;
+        *link = &g_trafficPaths[l];
+        if (!isLast) {
+            *pos = (float)i;
+            *dist = (float)w;
+            return true;
+        }
+        unsigned short back = (unsigned short)(i - cur - 1);
+        if (back > 4)
+            back = 4;
+        *pos = (float)(i - back);
+        if (w > back)
+            *dist = (float)(w - back);
+        else
+            *dist = 0.0f;
+        return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x001a03f0 (NONMATCHING body shape right (Min out of line, ClampF inlined into the dead arg slots, same branches) but register homes differ: orig laneCars=EBX, path=EBP, idx=EDI; mine idx=EBX, laneCars=EBP, path=EDI plus a 0xFF constant in DL and a spill of laneCars; tried: inline_depth(0)+forceinline ClampF, hand-asm clamp, idx-before-laneCars, no CONV_STACK(path), path copy local, selfIdx local, ahead locals)
+// Puts the car on the lane of `path` at path parameter `param` (lateral offset `offset`) and links it into
+// the lane's car list, ordered by path parameter.
+bool CTrafficRoute::Place(int mode, CTrafficPath *path, float param, float offset)
+{
+    CONV_STACK(path);
+    unsigned char *laneCars = g_laneCars;
+    CTrafficCar *self = (CTrafficCar *)this;
+    int idx = (int)param;
+    self->mode = (unsigned char)Min(mode, 2);
+    self->pathParam = param;
+    self->m_34 = ClampF(offset, 0.2f, 0.8f);
+    self->path = path->m_47;
+    self->m_flags |= 0x10;
+    CDistanceEntry *entries = path->curve.m_table->entries;
+    CDistanceEntry *entry = &entries[idx];
+    if (idx > 0)
+        self->m_20 = entry->distance - entry[-1].distance;
+    else
+        self->m_20 = entry->distance;
+    self->m_2C = self->m_00 * 0.44704f;
+    unsigned char c = laneCars[path->laneBase + idx];
+    if (c != 0xFF) {
+        CTrafficCar *other = &g_trafficCars[c];
+        if (other->pathParam >= self->pathParam) {
+            unsigned char next = other->ahead;
+            self->ahead = next;
+            if (next != 0xFF)
+                g_trafficCars[next].behind = self->m_49;
+            self->behind = other->m_49;
+            other->ahead = self->m_49;
+            for (int j = idx; j >= 0; j--) {
+                unsigned char *slot = &laneCars[path->laneBase + j];
+                if (*slot != other->m_49)
+                    break;
+                *slot = self->m_49;
+            }
+            return true;
+        }
+        while (self->pathParam > other->pathParam) {
+            if (other->behind == 0xFF)
+                goto noCar;
+            other = &g_trafficCars[other->behind];
+        }
+        unsigned char next = other->ahead;
+        if (next != 0xFF) {
+            self->ahead = next;
+            g_trafficCars[next].behind = self->m_49;
+        } else {
+            self->ahead = 0xFF;
+        }
+        self->behind = other->m_49;
+        other->ahead = self->m_49;
+        return true;
+    }
+noCar:
+    if (path->firstCar != 0xFF) {
+        self->ahead = path->firstCar;
+        g_trafficCars[path->firstCar].behind = self->m_49;
+    }
+    path->firstCar = self->m_49;
+    for (int j = idx; j >= 0; j--) {
+        unsigned char *slot = &laneCars[path->laneBase + j];
+        if (*slot != 0xFF)
+            break;
+        *slot = self->m_49;
+    }
+    return true;
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// Per-frame update of the traffic world's road sections (called from CB3World::Prepare, 0x1AA5C1).
+
+// What the world's m_data (+0x00) points to for the section table (the level's traffic description).
+struct CTrafficSection                  // 0x18 bytes
+{
+    int            m_00;
+    int            lo;                  // +0x04 first value (a racer's section key) in the section
+    int            hi;                  // +0x08 last value in the section
+    char           m_pad0C[4];
+    unsigned char *nodes;               // +0x10 indices into the world's nodes
+    unsigned char  numLinks;            // +0x14
+    unsigned char  numNodes;            // +0x15
+    char           m_pad16[2];
+};
+struct CTrafficSections
+{
+    char              m_pad00[0xA4];
+    CTrafficSection  *sections;         // +0xA4
+    int               numSections;      // +0xA8 (read as a dword by the loop, as a byte by the neighbours)
+};
+// One 6-byte lane point of a section's list (read by 0x1A3470).
+struct CLaneSpan
+{
+    short a, b;                         // +0x00, +0x02
+    unsigned char path;                 // +0x04
+    unsigned char kind;                 // +0x05
+};
+
+// The world as 0x1A28B0 reads it: the node array at +0x04 (0x118 bytes each) and the per-racer section state.
+struct CTrafficWorldView
+{
+    CTrafficSections *m_data;           // +0x00
+    CRoadNode         m_nodes[1];       // +0x04
+    char              m_pad11C[0x363A7 - 0x11C];
+    unsigned char     m_section[2];     // +0x363A7 per local racer: the section it is in
+    unsigned char     m_spansLeft[2];   // +0x363A9 per local racer: spans still to step
+    char              m_pad363AB[2];
+    unsigned char     m_numNodes;       // +0x363AD
+    char              m_pad363AE[0x363B7 - 0x363AE];
+    unsigned char     m_stepMode;       // +0x363B7
+    unsigned char     m_flushMode;      // +0x363B8
+    char              m_pad363B9[0x363BB - 0x363B9];
+    unsigned char     m_active;         // +0x363BB
+};
+
+// 0x1A3470 (not decompiled): span in EAX, then four stack arguments (ret 0x10).
+void __stdcall StepLaneSpan(const CLaneSpan *span, CTrafficWorldView *world, int a, int b, int racer);
+
+// A local racer's object: slot 6 gives the key matched against the sections' [lo, hi].
+struct CRacerSlot6
+{
+    virtual void V0();
+    virtual void V1();
+    virtual void V2();
+    virtual void V3();
+    virtual void V4();
+    virtual void V5();
+    virtual int GetSectionKey();
+};
+extern int g_numLocalRacers;            // 0x0073A1C0
+extern char g_racers[];                 // 0x0073A1D0 (0x27E0 bytes each)
+
+// FUNCTION: 0x001a28b0 (NONMATCHING structure right (the three branches, section search, RefreshTimes/StepLinks/FlushLink loops, 3-section StepLaneSpan loop) but frame is 0x10 vs 0x14 and register homes differ: orig keeps the racer pointer in a stack slot and the section list/iterator in [esp+0x18..0x20], mine spills the iterator to [esp+0x14] and re-loads EDI; callees RefreshTimes (0x1A5790, wrong convention: orig this=EDI, ret 8) and StepLaneSpan stand-in add noise; tried: sec local vs list[0] iterator, int vs byte section count)
+void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
+{
+    if (!world->m_active)
+        return;
+    if (world->m_flushMode) {
+        for (int i = 0; i < world->m_numNodes; i++) {
+            CRoadNode *node = &world->m_nodes[i];
+            for (int link = 0; link < node->m_links->numLinks; link++)
+                FlushLink(node, link);
+        }
+        return;
+    }
+    if (world->m_stepMode) {
+        for (int i = 0; i < world->m_numNodes; i++)
+            world->m_nodes[i].StepLinks(a, b);
+        return;
+    }
+    char *racer = g_racers;
+    for (int r = 0; r < g_numLocalRacers; r++, racer += 0x27E0) {
+        int key = ((CRacerSlot6 *)racer)->GetSectionKey();
+        CTrafficSection *list[3];
+        int count = world->m_data->numSections;
+        int k = 0;
+        if (count > 0) {
+            list[0] = world->m_data->sections;
+            for (; k < count; k++, list[0]++) {
+                if (key > list[0]->hi || key < list[0]->lo)
+                    continue;
+                world->m_section[r] = (unsigned char)k;
+                break;
+            }
+        }
+        CTrafficSection *sec = list[0];
+        for (unsigned char n = 0; n < sec->numNodes; n++)
+            world->m_nodes[sec->nodes[n]].RefreshTimes(0.0f, false);
+        unsigned char cur = world->m_section[r];
+        unsigned char prev, prev2;
+        if (cur == 0) {
+            prev = (unsigned char)world->m_data->numSections - 1;
+            prev2 = (unsigned char)world->m_data->numSections - 2;
+        } else if (cur == 1) {
+            prev = cur - 1;
+            prev2 = (unsigned char)world->m_data->numSections - 1;
+        } else {
+            prev = cur - 1;
+            prev2 = cur - 2;
+        }
+        list[1] = &world->m_data->sections[prev];
+        list[2] = &world->m_data->sections[prev2];
+        for (int m = 0; m < 3; m++) {
+            CTrafficSection *s = list[m];
+            world->m_spansLeft[r] = s->numLinks;
+            if (s->numLinks > 0) {
+                do {
+                    StepLaneSpan(&((CLaneSpan *)s->m_00)[world->m_spansLeft[r] - 1], world, a, b, r);
+                } while (--world->m_spansLeft[r] > 0);
+            }
+        }
+    }
+}
+
 // The lane record as 0x1A09F0 reads it (CTrafficRoute's declared view stops at +0x4C).
 struct CRouteView
 {

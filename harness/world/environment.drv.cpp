@@ -97,15 +97,6 @@ void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry)
     entry->m_30 = 1.0f;
     entry->m_color.x = 2.0f;
 }
-// 0x189A90: pos=EAX, entry=ESI.
-void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
-{
-    g_sink = (int)pos;
-    g_fp();
-    entry->m_30 = 1.0f;
-    entry->m_color.x = 2.0f;
-}
-
 // 0x2FFE0 (this=EAX, ret 8): an 8-aligned frame in the original.
 void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
 {

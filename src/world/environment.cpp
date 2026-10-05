@@ -166,6 +166,53 @@ void EnvTintUS(const CVec4 *pos, CEnvEntry *entry)
     BlendEnvSun(g_envSunKeys[from], g_envSunKeys[to], t, entry);
 }
 
+static inline float EnvIdentity(float v) { return v; }
+
+// FUNCTION: 0x00189a90
+void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
+{
+    float x = pos->x;
+    float z = pos->z;
+    int to, from;
+    float t;
+    if (x < -3000.0f) {
+        from = 3;
+        to = 2;
+        if (x < -3750.0f)
+            t = (z - 574.0f) * 0.00641026f;
+        else
+            t = (z - 442.0f) * 0.00925926f;
+    } else if (x < -1750.0f) {
+        from = 2;
+        to = 1;
+        if (z > 600.0f) {
+            if (x < -1890.0f)
+                t = 0.0f;
+            else
+                t = (z - 1105.0f) * -0.00735294f;
+        } else {
+            t = (x - -2121.0f) * 0.00290698f;
+        }
+    } else {
+        from = 1;
+        to = 0;
+        if (z > 100.0f) {
+            if (x < 1450.0f) {
+                t = 0.0f;
+            } else if (x > 1600.0f) {
+                t = 1.0f;
+            } else {
+                static float dx = EnvIdentity(33.0f);
+                static float dz = EnvIdentity(-35.0f);
+                t = ((z - 796.0f) * dz + (x - 1500.0f) * dx) / (dz * dz + dx * dx);
+            }
+        } else {
+            t = (x - 1100.0f) * 0.001f;
+        }
+    }
+    BlendEnvSun(g_envSunKeys[3 + from], g_envSunKeys[3 + to], t, entry);
+}
+
 // FUNCTION: 0x00189940
 void UpdateRacerTint(int racer, CEnvironment *env)
 {

@@ -37,7 +37,7 @@ struct CTrafficRoute
     // 0x1A0750 (not decompiled): this in EAX, five stack arguments, ret 0x14.
     bool FindLink(CTrafficPath **link, float *dist, float *pos, unsigned char lane, bool keep);
     // 0x1A03F0 (not decompiled): this=ESI, mode=EAX, three stack arguments (ret 0xC).
-    void Place(int mode, CTrafficPath *path, float param, float offset);
+    bool Place(int mode, CTrafficPath *path, float param, float offset);
     // 0x1A09F0 (not decompiled): this=EBX, three stack arguments (ret 0xC).
     void Attach(CTrafficPath *path, bool scripted, int flags);
     // 0x19FFA0 (not decompiled): the lane frame at path parameter t (this in ECX, ret 8).
