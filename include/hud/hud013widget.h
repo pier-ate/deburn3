@@ -10,6 +10,17 @@ class CHudWidget3AB3C8 : public CHudWidget
 public:
     virtual void Update(float dt);
     void Init();                        // 0x00058AD0 (this=ESI)
+
+    CHudSprite *m_sprites[12];          // 0x020 sprites of the first pool (the last one is the title text)
+    int         m_50[5];                // 0x050 zeroed by Init
+    CHudSprite *m_bars[127];            // 0x064 one bar per unfinished racer (+ the title bar)
+    bool        m_ready;                // 0x260
+    char        pad261[3];
+    int         m_anchor0;              // 0x264 (static data, 0x3FDFF0 + 0x264)
+    int         m_flags0;               // 0x268
+    int         m_poolNext;             // 0x26C m_poolId + 1
+    int         m_poolBase;             // 0x270 m_poolId
 };
+typedef char CheckSize_CHudWidget3AB3C8[sizeof(CHudWidget3AB3C8) == 0x274 ? 1 : -1];
 
 #endif

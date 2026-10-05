@@ -15,6 +15,8 @@
 #include "track/texdict.h"
 #include "audio/sfxplayer.h"
 #include "core/textbank.h"
+#include "hud/timerwidget.h"
+#include "hud/awardswidget.h"
 
 // TU-local constants (the 9 TU-local .CRT$XCU initialisers 0x267540+, after the H1-H5 blocks); the names carry the
 // last digits of the .bss address 0x54fbXX.
@@ -443,6 +445,124 @@ void CStrikePip::Setup(const CVec2 *origin, int n, int a, bool b)
     size = box;
     colour = white;
     draw = fn;
+}
+
+// One award icon's definition (0x3895E8, 17 entries of 0x10 bytes, indexed by the animation mode).
+struct StrikeAwardDef
+{
+    int          a;                     // +0x00 passed to the title text
+    int          stages;                // +0x04 0 = no stages, 1 = spin in, 2 = slide in
+    int          type;                  // +0x08 0x11 = no pip; 2 = bursts out
+    unsigned char flags;                // +0x0C (+0x0D..0x0F pad) bit0 top-left anchored, bit1/2 offset style, bit3 long
+};
+extern StrikeAwardDef g_strikeAwardDefs[17];   // 0x003895E8
+extern int            g_strikePipLayers[];     // 0x004608F0 (indexed by type)
+
+// FUNCTION: 0x00055c90 ?StrikeIconStart@@YGXHPAUCStrikeIcon@@PBUCVec2@@PAUCHudSprite@@PBGHH_N44@Z (NONMATCHING instruction sequence, registers and constants match; only the stack-slot assignment differs: the game keeps pivot/org at [esp+0x38] (shared with the first CVec2 temp) and the spilled entry at 0x2c, ours puts pivot at 0x28, spill 0x24 and the temps at 0x10/0x38 swapped; also h*sy is multiplied before w*sx is copied in ours; tried: separate pivot+org locals, one shared CVec2 p, p declared before/after maxWidth)
+void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CHudSprite *root,
+                               const unsigned short *text, int slot, int extra, bool flagB, bool zero, bool flagA)
+{
+    CVec4 colour;
+    colour.x = 1.0f;
+    colour.y = 1.0f;
+    colour.z = 1.0f;
+    colour.w = 1.0f;
+    icon->Free();
+    wchar_t *title = (wchar_t *)&icon->pad03C;
+    FormatTitleText(title, (const wchar_t *)text, 0x80, true);
+    const StrikeAwardDef *def = &g_strikeAwardDefs[mode];
+    int pipLayer = (def->type == 0x11) ? 0 : g_strikePipLayers[def->type];
+    float maxWidth;
+    CVec2 p;
+    if (flagA) {
+        p.x = 0.0f;
+        p.y = 0.0f;
+        maxWidth = 272.0f;
+    } else if ((def->flags & 1) && !flagB) {
+        p.x = 0.0f;
+        p.y = 0.0f;
+        maxWidth = 272.0f;
+    } else {
+        p.x = 0.5f;
+        p.y = 0.0f;
+        maxWidth = (g_hud.layoutMode == 2 && g_hudWideBar) ? 256.0f : 512.0f;
+    }
+    CVec2 scale;
+    float off;
+    switch (def->flags & 6) {
+    case 0:
+        scale.x = -0.5f;
+        scale.y = 0.0f;
+        off = -18.0f;
+        break;
+    case 2:
+        scale.x = 0.5f;
+        scale.y = 0.0f;
+        off = 18.0f;
+        break;
+    case 4:
+        scale.x = -0.6f;
+        scale.y = 0.25f;
+        off = 0.0f;
+        break;
+    case 6:
+        scale.x = -0.5f;
+        scale.y = 0.0f;
+        off = 18.0f;
+        break;
+    }
+    CHudSprite *spr = (CHudSprite *)icon->dict->Alloc(icon->layerA, (int)root);
+    icon->tex0 = spr;
+    spr->SetPromptText(g_font, title, pos, &p, &colour, def->a, 2, def->stages, 44.0f, 0, maxWidth);
+    CHudSprite *t0 = (CHudSprite *)icon->tex0;
+    icon->width = t0->size.x;
+    icon->height = t0->size.y;
+    CVec2 half = *(CVec2 *)&icon->width * 0.5f;
+    icon->base = t0->pos + half;
+    if (pipLayer) {
+        p = *(CVec2 *)&icon->width * scale + icon->base;
+        p.x = p.x + off;
+        CStrikePip *pip = (CStrikePip *)icon->dict->Alloc(icon->layerB, (int)root);
+        icon->tex2 = pip;
+        pip->Setup(&p, extra, pipLayer, zero);
+        CHudSprite *t2 = (CHudSprite *)icon->tex2;
+        icon->extent = t2->size;
+        CVec2 h2 = icon->extent * 0.5f;
+        icon->center = t2->pos + h2;
+    }
+    switch (def->stages) {
+    case 0:
+        icon->stage[0] = 0;
+        icon->stage[1] = 0;
+        icon->stage[2] = 0;
+        icon->state = 3;
+        break;
+    case 1:
+        icon->stage[0] = StrikeIconSpinIn;
+        icon->stage[1] = StrikeIconRunning;
+        if (def->type == 2)
+            icon->stage[2] = StrikeIconBurstOut;
+        else
+            icon->stage[2] = StrikeIconHold;
+        if (def->flags & 8)
+            icon->duration = kStrike_90 + 2.0f;
+        else
+            icon->duration = kStrike_90 + 0.125f;
+        icon->state = 0;
+        break;
+    case 2:
+        icon->stage[0] = StrikeIconSlideIn;
+        icon->stage[1] = StrikeIconRunning;
+        icon->stage[2] = StrikeIconFadeOut;
+        if (def->flags & 8)
+            icon->duration = kStrike_50 + 2.25f;
+        else
+            icon->duration = kStrike_50 + 1.0f;
+        icon->state = 0;
+        break;
+    }
+    icon->time = 0.0f;
+    icon->score = slot;
 }
 
 // FUNCTION: 0x00056200 ?CreateScoreObject@CStrikeIcon@@QAEXH@Z (NONMATCHING digit loop, this-on-stack and call set-up match; the game loads tex0 early but derefs ->parent late (after the anchor copy), we hoist the whole parent load; the XMM4 zero register is reproduced since esc11 (the SetupFontText stand-in now clobbers XMM0-3 like 0x1C1B20, R8); tried: parent as int/sprite local, before/after the anchor)

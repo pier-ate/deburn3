@@ -133,7 +133,7 @@ bool StrikeIconFadeOut(CStrikeIcon *icon);              // 0x00056CF0 (stage cal
 // 0x00055C90 (mode=EAX, nine stack arguments, ret 0x24; not decompiled): starts the award icon `icon` of animation
 // `mode` (0..16) at the normalised position *pos in `root`, with the award's text, bar slot and the two flags.
 void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CHudSprite *root,
-                               const unsigned short *text, int slot, int extra, bool flagB, int zero, bool flagA);
+                               const unsigned short *text, int slot, int extra, bool flagB, bool zero, bool flagA);
 
 class CStrikeWidget : public CHudWidget
 {

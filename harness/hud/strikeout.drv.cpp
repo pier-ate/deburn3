@@ -60,17 +60,43 @@ void __fastcall SetBarSlot(int idx, int value, CBarWidget *w)
     g_sink = (int)w;
     g_fp();
 }
-// 0x55C90 (mode=EAX, nine stack arguments, ret 0x24; an `and esp,-16` frame).
-void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CHudSprite *root,
-                               const unsigned short *text, int slot, int extra, bool flagB, int zero, bool flagA)
+// 0x55C90 StrikeIconStart's tables (0x3895E8 / 0x4608F0) and callees.
+struct StrikeAwardDef { int a; int stages; int type; unsigned char flags; };
+StrikeAwardDef g_strikeAwardDefs[17] = { { 1, 1, 0, 0 }, { 4, 2, 1, 2 } };
+int g_strikePipLayers[32];
+CHud g_hud;
+bool g_hudWideBar;
+void *volatile harness_escape_strike5[] = { g_strikeAwardDefs, g_strikePipLayers, &g_hud, &g_hudWideBar };
+// 0x5A920 FormatTitleText (dst=EAX, src=ECX, size and lastWord on the stack, caller-pop).
+void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {
-    CONV_STACK(icon); CONV_STACK(pos); CONV_STACK(root); CONV_STACK(text); CONV_STACK(slot);
-    CONV_STACK(extra); CONV_STACK(flagB); CONV_STACK(zero); CONV_STACK(flagA);
-    ALIGN_NEED();
-    g_sink = mode;
-    g_sink = (int)icon + (int)pos + (int)root + (int)text + slot + extra + flagB + zero + flagA;
+    CONV_STACK(size); CONV_STACK(lastWord);
+    g_sink = (int)dst;
+    g_sink += *src;
     g_fp();
 }
+// 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
+static volatile float g_promptSinkF;
+void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
+                               const CVec4 *colour, int a, int b, int c, float height, int d,
+                               float maxWidth)
+{
+    CONV_STACK(pos); CONV_STACK(pivot); CONV_STACK(colour); CONV_STACK(a); CONV_STACK(b);
+    CONV_STACK(c); CONV_STACK(height); CONV_STACK(d); CONV_STACK(maxWidth);
+    g_sink = *(int *)font;
+    g_sink += *text;
+    g_fp();
+    g_promptSinkF = *(float *)font;
+    g_promptSinkF = *(float *)font + 1.0f;
+    g_promptSinkF = *(float *)font + 2.0f;
+    g_promptSinkF = *(float *)font + 3.0f;
+    g_promptSinkF = *(float *)font + 4.0f;
+    this->colour.x = 1.0f;
+    this->pos.x = 2.0f;
+    for (int i = 0; i < g_sink; i++)
+        g_fp();
+}
+
 // 0x1407B0 CSfxPlayer::PlayAward (this=EAX, three stack arguments, ret 0xC).
 CSfxPlayer g_sfx;
 CTextBank *g_textBank;

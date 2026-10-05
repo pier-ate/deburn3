@@ -4539,3 +4539,9 @@ address,name,kind,convention,confidence,source,notes
 0x004D6FE0,g_blurTune,data,,guess,p279_rend,8 floats + byte at +0x25 (0x4D7005)
 0x00417390,g_splineBasis,data,,medium,p281_worl,8x4 floats: cubic spline weight rows used by SplineBasis (0x19EBA0)
 0x0019EBA0,SplineBasis,function,custom(ecx=p2 edx=p1 esi=p0 edi=tan; stack p3 pos),high,p281_worl,harness MATCH
+0x003895E8,g_strikeAwardDefs,data,,medium,p283_hud,17 x 16-byte award icon defs {a;stages;type;flags}
+0x004608F0,g_strikePipLayers,data,,medium,p283_hud,int table indexed by StrikeAwardDef.type (zero in file; filled at runtime)
+0x0054FC8C,kHud013_8c,data,,high,p283_hud,168.0f TU-local static of hud_013 (init 0x267EA0)
+0x0054FC90,kHud013_90,data,,high,p283_hud,27.0f TU-local static of hud_013 (init 0x267EC0); row pitch of the bars
+0x0054FB50,kStrike_50,data,,high,p283_hud,0.75f TU-local static (strikeout)
+0x0054FB90,kStrike_90,data,,high,p283_hud,1.5f TU-local static (strikeout)

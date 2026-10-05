@@ -2,6 +2,8 @@
 #include "hud/racestate.h"
 #include "hud/hud013widget.h"
 #include "common/conv.h"
+#include "core/textbank.h"
+#include "frontend/feheap.h"
 
 CPlayerCar g_cars[2];
 CPlayerCar *volatile g_carPtr = &g_cars[0];
@@ -15,6 +17,78 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     // 0x16CE12: the car pointer in EAX, the result in XMM0.
     g_out = g_carPtr->GetSpeed() * 4.0f;
+    g_w13.Init();                       // 0x52CE7 HudInitModeWidgets: this=ESI
+}
+
+// ---- stand-ins for Init (0x58AD0) ----
+CRaceState g_raceState;
+float g_hudGridRight, g_hudGridLeft;
+CVec4 g_hudBarColour, g_hudColourHi, g_hudWhite, g_hudColourMid;
+CTextBank *g_textBank;
+void *volatile harness_escape13[] = { &g_raceState, &g_hudGridRight, &g_hudGridLeft, &g_hudBarColour, &g_hudColourHi,
+                                      &g_hudWhite, &g_hudColourMid, &g_textBank };
+static volatile int g_initI;
+static volatile float g_initF;
+static CVec2 *volatile g_initAl;
+static __declspec(noinline) void RegSink(int player, CHud *owner, int nPools)
+{
+    g_initI = player;
+    g_initI += (int)owner + nPools;
+    g_fp();
+}
+// 0x4E100 CHudWidget::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
+bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+{
+    CONV_STACK_THIS(); CONV_STACK(nSprites); CONV_STACK(nTexts); CONV_STACK(anchor); CONV_STACK(flags);
+    g_initI <<= nPools;
+    m_flags = flags;
+    m_anchor = anchor;
+    m_nPools = nPools;
+    m_player = player;
+    RegSink(player, m_owner, nPools);
+    g_initF = 1.0f;
+    CVec2 al(1.0f, 2.0f);
+    g_initAl = &al;
+    return true;
+}
+// 0x1C6850 CFeTexDict::Alloc (the real body; inlined by the game here).
+inline CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+{
+    CONV_STACK(parent);
+    CFeHeap *heap = m_layers[layer].blocks.heap;
+    CFeBlockList *list = &m_layers[layer].blocks;
+    CFeBlock *block = heap->freeList;
+    if (block) {
+        heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        if (list->used) {
+            block->next = list->used;
+            list->used->prev = block;
+        } else {
+            block->next = 0;
+        }
+        list->used = block;
+    }
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)((char *)spr + 0x38) = parent;
+    return spr;
+}
+CFeSpriteDef *(CFeTexDict::*volatile harness_pin_alloc)(int, int) = &CFeTexDict::Alloc;
+void HudDrawBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
+// 0xF68E0 SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX.
+void CHudSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
+                         float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
+                         const wchar_t *text)
+{
+    CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(colour); CONV_STACK(colour2); CONV_STACK(height);
+    CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
+    g_initI = (int)text;
+    g_initI += (int)pivot;
+    g_fp();
+    this->pos = *pos;
+    this->colour = *colour;
+    this->colour.w = colour2->w + height + scale + maxWidth + flags;
 }
 
 // Base-class virtuals the vtable references (0x4E1B0 / 0x4E2F0).
