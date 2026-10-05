@@ -8,7 +8,7 @@
 extern int IsVoiceActive(const SVoice *voice);                         // 0x20BD20
 extern void PlaceVoice(SVoice *voice, const SEmitterPlace *place);      // 0x1CA9A0
 
-// FUNCTION: 0x00159060 ?PlaceEmitter@CEngineEmitterPlayer@@ (NONMATCHING voice homed in EBX not stack, dead default stores of pos/vel/fields are removed, ebx zero const not shared; tried: CONV_STACK, active-bool switch shapes, CVec4 copy)
+// FUNCTION: 0x00159060 ?PlaceEmitter@CEngineEmitterPlayer@@ (NONMATCHING the dead pos/vel defaults and the store order now match (esc21: escaping PlaceVoice stand-in, CSoundParams constructor order); left: bal arrives in EAX and is copied to ESI (game: ESI direct), voice held in EBX instead of reloaded from [ebp+8], and the zero is not a shared EBX constant; tried: CONV_STACK, active-bool switch shapes, CVec4 copy, no CONV_STACK, aBigger != false, if-flag case 2)
 void CEngineEmitterPlayer::PlaceEmitter(SVoice *voice, float scaleL, float scaleR, const SBalance *bal)
 {
     CONV_STACK(voice);
@@ -27,16 +27,22 @@ void CEngineEmitterPlayer::PlaceEmitter(SVoice *voice, float scaleL, float scale
         return;
 
     SEmitterPlace p;
-    p.pos[0] = p.pos[1] = p.pos[2] = FLT_MIN;
-    p.vel[0] = p.vel[1] = p.vel[2] = 0.0f;
+    p.pos[2] = p.pos[1] = p.pos[0] = FLT_MIN;
+    p.vel[0] = 0.0f;
+    p.vel[1] = 0.0f;
+    p.vel[2] = 0.0f;
     p.zero18 = 0;
-    p.volL = p.f20 = p.volR = -1.0f;
+    p.volL = -1.0f;
+    p.f20 = -1.0f;
+    p.volR = -1.0f;
     p.minDist = FLT_MIN;
     p.f34 = 0.0f;
     p.refDist = 50.0f;
     p.maxDist = 15.0f;
     p.handle = -1;
-    p.b44 = p.b45 = p.b46 = 0;
+    p.b44 = 0;
+    p.b45 = 0;
+    p.b46 = 0;
 
     const CVec4 &carVel = *(const CVec4 *)((char *)g_playerSlots[m_slot].car + 0xB0);
     CVec4 v(carVel.v);

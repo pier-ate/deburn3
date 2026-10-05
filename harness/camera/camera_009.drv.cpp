@@ -13,9 +13,11 @@ bool CVoice::IsPlaying()
     g_fp();
     return g_voiceSink != 0;
 }
+const void *volatile g_escParams;
 void CVoice::SetParams(const CSoundParams *soundParams)
 {
     const CSound3DParams *params = (const CSound3DParams *)soundParams;
+    g_escParams = params;   // the real 0x1CC3E0 keeps the block's address: callers keep dead stores (esc21)
     g_voiceSink = *(int *)this;
     for (int i = 0; i < g_voiceSink; i++) {
         g_fp();

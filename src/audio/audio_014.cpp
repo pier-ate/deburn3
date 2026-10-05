@@ -835,7 +835,7 @@ void CAmbientSlot::Release()
     m_16[0] = 0x3C;
 }
 
-// FUNCTION: 0x00147ea0 (NONMATCHING ours keeps the dead m_voice = -1 default store that the game drops; tried: early sound load, voice offset before the maxDistance branch, unsigned modulo)
+// FUNCTION: 0x00147ea0
 void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
 {
     struct Raw { char pad00[0xC0]; CVoice *voiceA; CVoice *voiceB; char pad_c8[4]; CSound *soundA; CSound *soundB; char pad_d4[0x110 - 0xD4]; int m_110; char pad114[4]; int idA; int idB; };
@@ -844,8 +844,8 @@ void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
     CSound *sound = r->soundA;
     CSoundParams params;
     params.m_sound = sound;
-    params.m_priority = 8;
     params.m_looped = true;
+    params.m_priority = 8;
     if (g_752D80)
         params.m_maxDistance = 500.0f;
     params.m_voice = r->m_110 * 100 % 0xFD2;
@@ -855,7 +855,7 @@ void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
         r->idA = v->m_id;
 }
 
-// FUNCTION: 0x00147f90 (NONMATCHING ours keeps the dead m_voice = -1 default store that the game drops; same shape as 0x147EA0)
+// FUNCTION: 0x00147f90
 void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
 {
     struct Raw { char pad00[0xC0]; CVoice *voiceA; CVoice *voiceB; char pad_c8[4]; CSound *soundA; CSound *soundB; char pad_d4[0x110 - 0xD4]; int m_110; char pad114[4]; int idA; int idB; };

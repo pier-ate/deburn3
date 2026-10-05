@@ -80,6 +80,10 @@ struct CVehicle
     void Func_109190(float a, float b, float c);
     // 0x0011C720 (this=EAX): copies the speed, gear, rpm and drive flags into the definition and part state.
     void Func_11C720();
+    // 0x001204C0 (this=EAX, t=XMM0; holds an aligned frame): velocity along the matrix's up row, wheel ratios, gearbox select.
+    void Func_1204C0(float t);
+    // 0x00109BB0 (this=EAX; holds an aligned frame): the tensor from the box half-sizes (+0x1D0/+0x1E0, mass +0x1F0), via Func_109190.
+    void Func_109BB0();
 
     // Callees not decompiled (stand-ins in the harness).
     void Func_1202A0(int type);             // 0x001202A0 (this=EAX, type=ECX): adds speed-scaled drag (by surface type 12..20) to the impulse sum

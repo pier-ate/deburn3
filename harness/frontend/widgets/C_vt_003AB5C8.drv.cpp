@@ -6,6 +6,7 @@
 #include "frontend/fecommon.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/align.h"
 CFeHeapLayer *g_feHeapLayers;
 int           g_feNextLayer;
 CFeWidget    *g_feWidgets;
@@ -71,6 +72,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
 void C_vt_003AB5C8::Layout()
 {
     CONV_STACK_THIS();
+    ALIGN_NEED();                       // 0xD3060 has an 8-aligned frame: SetValue pads for it (push ecx)
     g_sk[2] = m_current;
     g_clob();
 }
@@ -78,9 +80,18 @@ void C_vt_003AB5C8::Layout()
 void C_vt_003AB5C8::Slot0(int arg) {}
 C_vt_003AB5C8 g_w5C8;
 
+// The only caller of SetValue (0x804D0) realigns (`and esp,-8`), so SetValue has an aligned entry (R7b).
+static int g_setValueArg;
+static __declspec(noinline) void CallSetValueAligned()
+{
+    ALIGN_PROVIDER();
+    g_w5C8.SetValue(g_setValueArg);     // 0x805E8: push 1; mov eax,0x556478
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int v)
 {
     g_w5C8.BuildPanel();                // 0xD3840 (this=ESI)
     w->Release();
-    g_w5C8.SetValue(v);                 // 0x805E8: push 1; mov eax,0x556478
+    g_setValueArg = v;
+    CallSetValueAligned();
 }

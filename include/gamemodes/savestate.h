@@ -27,4 +27,11 @@ public:
     int m_step;                         // +0x18 0 = waiting for the device, 1 = working, 2 = failed, 3 = done
 };
 
+// Save-flow state that polls the device once per update (vtable 0x3AADFC; 0x21D60; profiles.cpp).
+class C_vt_003AADFC : public CState
+{
+public:
+    virtual void OnMessage(int msg, int context, int a, int b);   // 0x21D60
+};
+
 #endif

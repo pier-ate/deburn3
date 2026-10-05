@@ -85,7 +85,7 @@ void C_vt_003AB5C8::Release()
     FreeSprites();
 }
 
-// FUNCTION: 0x000d3ad0 (NONMATCHING the game reserves a 4-byte slot (`push ecx`) before saving EBX; tried: a dead address-taken local)
+// FUNCTION: 0x000d3ad0
 void C_vt_003AB5C8::SetValue(int v)
 {
     FreeSprites();

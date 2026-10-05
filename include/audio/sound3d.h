@@ -27,18 +27,26 @@ struct CSound3DParams
     int   priority;                     // +0x40 -1 = default
     bool  b44, b45, b46;                // +0x44
 
+    // Same block and constructor as CSoundParams (audio/soundparams.h); the statement order is the
+    // game's store order (0x159060, 0x159330).
     CSound3DParams()
     {
-        pos.x = pos.y = pos.z = FLT_MIN;
-        f28 = FLT_MIN;
+        pos.z = pos.y = pos.x = FLT_MIN;
+        vel.x = 0.0f;
+        vel.y = 0.0f;
+        vel.z = 0.0f;
         flags = 0;
-        b44 = b45 = b46 = false;
+        volume = -1.0f;
+        pitch = -1.0f;
+        range = -1.0f;
+        f28 = FLT_MIN;
+        f34 = 0.0f;
         maxDistance = 50.0f;
         minDistance = 15.0f;
-        vel.x = vel.y = vel.z = 0.0f;
-        volume = range = pitch = -1.0f;
-        f34 = 0.0f;
         priority = -1;
+        b44 = false;
+        b45 = false;
+        b46 = false;
     }
 };
 

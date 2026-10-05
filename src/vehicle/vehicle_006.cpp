@@ -139,15 +139,16 @@ void CDebugDisplay::DrawSkeletons()
     }
 }
 
-// FUNCTION: 0x00116310  (NONMATCHING: the game stores 0.0 to colour.a before r/b/a=1.0 (dead store VC drops here); loop/lines otherwise identical; tried: store orders)
+// FUNCTION: 0x00116310
 // Debug pass: outlines each entity's bounding rectangle (white, or magenta when it appears in the
 // contact list).
 void DrawEntityBoxes()
 {
-    __declspec(align(16)) CColourF colour;
+    __declspec(align(16)) CColourF colour;  // escapes (&colour): every store is kept, even g = 0 before the loop (esc21)
     CLine3D line;
     CVec4 c[4];
     colour.r = 1.0f;
+    colour.g = 0.0f;
     colour.b = 1.0f;
     colour.a = 1.0f;
     c[0].y = g_debugPlaneY;

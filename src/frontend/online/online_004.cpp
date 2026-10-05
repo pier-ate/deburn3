@@ -8,7 +8,7 @@
 #include "audio/sfxplayer.h"
 #include "cg1/unicode.h"
 
-// FUNCTION: 0x000a7130 ?Slot0@COnlineScreen3ABDF4@@ (NONMATCHING the game keeps a dead push ecx slot (aligned-stack mode: callbacks have no direct callers to put in the aligned-frame harness, Slot0 still tail-jumps); tried: aligned frames in HarnessEntry/helpers/callees)
+// FUNCTION: 0x000a7130 ?Slot0@COnlineScreen3ABDF4@@ (NONMATCHING the push ecx pad now matches; left: the game copies this to EAX at entry (its callees take this in EAX) and switches on ECX with movzx (m_state is probably unsigned char), ours keeps this in ECX and copies per arm; tried (esc21): (unsigned char) switch (fixes movzx only))
 // The per-frame update: dispatches on the menu state once the screen is fully faded in.
 void COnlineScreen3ABDF4::Slot0()
 {

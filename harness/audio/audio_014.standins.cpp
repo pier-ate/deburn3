@@ -41,7 +41,7 @@ const CSoundParams *volatile g_abEscapeParams;
 static CVoice *PlayImpl(const CSoundParams *params, const CSoundPlayer *player)
 {
     g_abFp();
-    g_abEscapeParams = params;
+    // no escape: the real Play copies the block, so callers drop overwritten defaults (0x147EA0, esc21)
     g_abSink = params->m_voice + player->m_pad[1];
     g_abFp();
     g_abSink = player->m_pad[4] + player->m_pad[5];

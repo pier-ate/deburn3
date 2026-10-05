@@ -184,6 +184,8 @@ struct CGearbox
     }
     // 0x00121B50 (this=ECX, one stack argument, ret 4; XMM2 = a float).
     void Select(float a, float b, float x, float y);
+    // Same function as Select (0x00121B50): it returns the gear index it stopped at (EAX). x = XMM2, y on the stack.
+    int SelectGear(float a, float b, float x, volatile float y);
 };
 
 #endif

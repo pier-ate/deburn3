@@ -79,6 +79,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - Globals whose address the game takes (anything inside g_race/g_netSession/g_widgetMgr, anything reached by `&`) must be address-taken in the driver: `void *volatile harness_escape[] = {&g_x, ...};`. Otherwise LTCG hoists loads above `this->` stores, sinks stores, folds never-written globals.
 - The reverse also happens (g_aiTuning must NOT be escaped): escape only what the original evidently reloads.
 - A loop bound reloaded after each store = the stored array is a member of the bound's aggregate (0x25850: AI drivers inside g_raceState); model the member, don't use `volatile`.
+- Dead stores (esc21): a local block keeps overwritten default stores only if a callee lets its address escape (stores it / hands it to non-LTCG code) AND a load through a memory-loaded pointer sits between the stores; so a block-consuming stand-in must escape exactly when the real callee does (SetParams 0x1CC3E0, PlaceVoice 0x1CA9A0 escape: 0x159330 MATCH; Play 0x1CD8D0 doesn't: 0x147EA0/0x147F90 MATCH) and must read the block (else every store is deleted). Kept defaults show the ctor's statement order (`a = b = c = k` stores c first). ltcg-matching.md "Dead stores".
 - Escaping a global also stops LTCG sinking its load past a call; tables of constants owned by another TU need a dynamic initialiser in the harness or they fold.
 
 ## Alignment frames

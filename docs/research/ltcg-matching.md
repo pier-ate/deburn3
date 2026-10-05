@@ -526,6 +526,51 @@ signatures in `include/gamemodes/gamemode.h`, and every tiny slot body is a real
   (C_vt_003AC148) were vtable views for slots declared void; with real signatures the callers use
   the slot directly (`V66()`, `mode->V58()`, `->V36()`); harness counts unchanged (0x277E0 still matches).
 
+## Dead stores: when VC7.1 keeps a store it could kill (esc21)
+
+VC7.1 deletes a store that is overwritten before anything can read it, also across blocks (an `if` between the
+two stores does not save it: research/phase4/deadstore/d11_audio.cpp S_after). Whether "anything can read it"
+is decided by alias analysis, and under LTCG that depends on the **callees** that receive the block.
+Experiments: `research/phase4/deadstore/d01..d13` (`sh research/phase4/deadstore/count.sh <file> -s <sym>`
+prints how many stack slots each function stores twice).
+
+- **A local block keeps its overwritten stores only when both hold** (d13): (1) its address escapes: some
+  callee stores the pointer or passes it on to code LTCG can't see (a non-LTCG library); and (2) between the
+  default store and the overwrite there is a load through a pointer **that was itself loaded from memory**
+  (`g_slotCars[i].car->velocity`, `racer->pos` where `racer` was loaded, a parameter homed on the stack by
+  `CONV_STACK`). Loads through a register parameter or a direct global don't count (d13 EP, EGD: dropped;
+  EG, EGL: kept). It is flow-insensitive: a pointer loaded before the constructor still keeps the stores (EGL).
+- **Memory reached through a pointer** (heap objects, `this->`): a store is kept when a load through any other
+  pointer that may alias it comes between it and the overwrite (d09 K_load, K_lchar). Stores in between,
+  through any pointer type (int, char, the same struct), don't keep it (K_other, K_int, K_char).
+- **Things that do not keep a dead store** (all measured): in-class, out-of-class, `__forceinline`, base-class
+  and cross-module `inline` constructors, a constructor calling an inline `Reset()` (d01, d03); constant-trip
+  loops in the constructor (d05); a union member (d12); `__asm` blocks between the stores, even ones naming a
+  local (d06, d07, d08); escape alone, with only register-parameter or global loads (d02).
+- **A callee that never reads the block lets LTCG delete every store into it** (d01 first run: `Use(p)` that only
+  copied the pointer got an empty `sub esp; lea; call`). Stand-ins that receive a block must read it.
+
+Matching consequences:
+- The stand-in of a block-consuming callee must reproduce the real callee's escape. 0x1CC3E0 CVoice::SetParams
+  passes the block on (`push edi; call 0x1FBAE0` at 0x1CC68B) and 0x1CA9A0 PlaceVoice likewise: their callers
+  0x159330 and 0x159060 keep every CSoundParams default before the velocity/position loads. With a reading
+  and escaping stand-in (`g_esc = params;`) 0x159330 MATCH. 0x1CD8D0 CSoundPlayer::Play only reads the block:
+  its stand-in in harness/audio/audio_014.standins.cpp escaped it, so 0x147EA0/0x147F90 kept the
+  `m_voice = -1` the game drops (the `r->m_110` load goes through the stack-homed `slot`); without the escape
+  both MATCH. Read the real callee for `push <block>` / `lea reg,[block]` into a call or a store of the pointer.
+- Kept dead stores show the constructor's statement order directly (nothing reorders them across the loads):
+  CSound3DParams now uses the CSoundParams order (pos, vel, sound/flags, volume, m_20, frequency, pan, m_34,
+  max, min, voice, bytes), and a chain `a = b = c = k` stores c, b, a (`pos.z = pos.y = pos.x` gives x first).
+- Before blaming the optimiser for an extra store, check it is not a missing statement: 0x116310's "dead"
+  `colour.g = 0.0f` before the loop was a source statement (MATCH once written).
+- Not dead stores: a `push ecx` pad before saving registers is the aligned-entry pad (R7b): 0xD3AD0 MATCH once
+  the driver calls it from an `ALIGN_PROVIDER()` helper and its callee stand-in has `ALIGN_NEED()`. A constant
+  stored to a stack slot then overwritten in a loop (0x1B8390, `or ebx,-1; mov [esp+4],ebx`) is a spilled
+  variable's live range, not a kept dead store (unsolved).
+- Unsolved: 0x1B8270/0x1B8300 keep `slot->flags = 3` (heap memory) with no load between it and `flags = 0`
+  in the final code; reading the flags back through a parity helper (`pkt[0] & 1`, `pkt[0] & 2`, folded to
+  `| 3`), in-body or as an inline helper, did not keep it.
+
 ## Flags (current best guess)
 
 **Settled:** `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`, with no `/GS`, `/EH`, `/Op` or `/J` (21 flag sets
