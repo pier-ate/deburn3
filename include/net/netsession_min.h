@@ -77,7 +77,11 @@ struct CNetPlayer
     char         padc08[0xcd0 - 0xc08];
     CNetMsgHeader m_tickMsg;                    // +0xCD0 (type 0xF); payload int at +0xCE0
     int          m_tickValue;                   // +0xCE0
-    char         padce4[0xd2c - 0xce4];
+    CNetMsgHeader m_voteMsg;                    // +0xCE4 (p270_net: added; placeholder name) payload: a player id at +0xCF4
+    int          m_voteId;                      // +0xCF4
+    CNetMsgHeader m_orderMsg;                   // +0xCF8 (type 0x10) payload: the id list below at +0xD08
+    int          m_orderFirst;                  // +0xD08
+    int          m_orderIds[8];                 // +0xD0C
     CNetMsgHeader m_gridMsg;                    // +0xD2C; payload: 9 ints at +0xD3C
     int          m_gridFirst;                   // +0xD3C
     int          m_grid[8];                     // +0xD40
@@ -226,7 +230,8 @@ struct CNetSession
     int  FindFreeSlot();                        // 0x1B7E40 (this=ECX): first empty m_players slot, -1 if none
     bool IsOnlineFlag5() const { return pad5[0] != 0; }   // byte +0x05 (placeholder)
     void Func_1B7AB0(int id);                   // 0x1B7AB0 (this=ECX, id on the stack, ret 4) (W4C: added)
-    void Func_FCE80(int flag);                  // 0x0FCE80 (this and flag on the stack, ret 8) (W4S: added)
+    void Func_FCE80(bool b);                    // 0x0FCE80 (this and flag on the stack, ret 8) (W4S: added; p270_net: int -> bool)
+    void Func_FCD60(int id);                    // 0x0FCD60 (this=ESI, id=EAX; p270_net: added, not decompiled)
     int  GetHostId();                           // 0x029B20 (this=EAX): the host's player id (gamemodes_013) (W4S: added)
     void Func_FCB90();                          // 0x0FCB90 (this=EAX; p43_hot): per-state session upkeep before leaving the race
     void Func_FE410();                          // 0x0FE410 (this=EAX): clears the clock/lobby state (p4_net: added)

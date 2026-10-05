@@ -28,7 +28,7 @@ void *volatile g_v02esc[] = { &g_musicPlayer, &g_hudHidden, &g_73B8A8, &g_752D33
 #endif
 
 #ifndef HAVE_V02_FCE80
-void CNetSession::Func_FCE80(int flag)
+void CNetSession::Func_FCE80(bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(flag);

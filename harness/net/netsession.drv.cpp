@@ -55,6 +55,18 @@ extern "C" long (__stdcall *volatile g_keWaitImp)(void *, int, int, unsigned cha
 void *volatile g_netEsc[] = { (void *)&g_keWaitImp };
 void CXNetLink::Disconnect() { g_fp(); }
 
+// 0xFCD60: id=EAX, this=ESI.
+static void *volatile g_escD;
+void CNetSession::Func_FCD60(int id)
+{
+    g_escD = (void *)id;
+    g_fp();
+    m_hostPlayerId = id;
+    g_sink = (int)this;
+    g_fp();
+    g_sink += (int)this;
+}
+
 extern "C" __declspec(dllexport) bool HarnessEntry(int *a, int *b, int n, CNetSession *sess)
 {
     bool r = false;
@@ -69,6 +81,8 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int *a, int *b, int n, CNetSe
     if (g_netSession.Func_FCC90(a != 0))
         g_sink++;
     g_netSession.Func_FD400();
+    g_netSession.Func_FCE80(a != 0);
+    g_netSession.Func_FCE80(n != 0);
     g_netSession.ParseLobbyAddress();
     if (NotifyLobbyEvent(n, sess))
         g_sink++;

@@ -154,6 +154,240 @@ bool CNetSession::IsLastRanked()
     return false;
 }
 
+// Eight player ids copied as one block (rep movsd).
+struct SNetIdBlock
+{
+    int ids[NET_MAX_PLAYERS];
+};
+
+// 0x1B7E70 expanded in place (the game inlines it here; the out-of-line copy is in online_001).
+static __forceinline CNetPlayer *FindPlayerInline(CNetSession *s, int id)
+{
+    if (id == s->m_localPlayerId)
+        return 0;
+    for (int i = 0; i < s->m_numPlayers; i++)
+        if (s->m_players[i] && s->m_players[i]->id == id)
+            return s->m_players[i];
+    return 0;
+}
+
+// FUNCTION: 0x000fce80 (NONMATCHING logic follows the original block for block, but register allocation differs everywhere: the game keeps `this` in EBX at entry (pushes ebx, loads it from the stack, then reloads this from [esp+0x78] inside the loops and holds refId in EDI) while ours keeps this in EDI; stack slot order A/B/refId also differs; tried: locals hoisted/declared in slot order, candA/candB assigned late, hostPlayer else-branch, function-wide loop counter, lid copy of m_localPlayerId)
+// Collects the rank votes and order messages the players sent: works out which of the two newest
+// ranks wins, forwards the id list to every player that is not in it, and falls back to the next
+// player in rank order when nobody reported.
+void CNetSession::Func_FCE80(bool b)
+{
+    SNetIdBlock grid;
+    SNetIdBlock copy;
+    int first;
+    CNetPlayer *hostPlayer;
+    int refId;
+    int candA;
+    int candB;
+    bool notified = false;
+    if (m_30DC8) {
+        unsigned short t = (unsigned short)g_netClock;
+        if (t == 0xFFFF)
+            t = 0;
+        m_30DC8 = false;
+        t = t + (g_pal50Hz ? -100 : 0) + 600;
+        m_30DC6 = t;
+        if (t == 0xFFFF)
+            m_30DC6 = 0;
+    }
+    int hostId;
+    if (m_isHost)
+        hostId = m_hostPlayerId;
+    else
+        hostId = m_lobby.GetHostPlayerId();
+    refId = m_localPlayerId;
+    if (hostId != refId) {
+        hostPlayer = FindPlayerInline(this, hostId);
+        if (hostPlayer)
+            refId = hostPlayer->id;
+    } else {
+        hostPlayer = 0;
+    }
+    candA = -1;
+    candB = -1;
+    if (m_numPlayers > 0) {
+        for (int i = 0; i < m_numPlayers; i++) {
+            CNetPlayer *p = m_players[i];
+            if (!p)
+                continue;
+            int newA = candA;
+            if (p->m_voteMsg.flags & NETMSG_PENDING) {
+                first = p->m_voteId;
+                p->m_voteMsg.flags &= ~NETMSG_PENDING;
+                unsigned short clock = (unsigned short)g_netClock;
+                if (clock == 0xFFFF)
+                    clock = 0;
+                m_30DC6 = clock;
+                int j = 0;
+                bool seen = false;
+                do {
+                    if (m_rankOrder[j] == first) {
+                        seen = true;
+                        break;
+                    }
+                    if (m_rankOrder[j] == refId)
+                        break;
+                    j++;
+                } while (j < NET_MAX_PLAYERS);
+                if (!seen) {
+                    newA = first;
+                    if (candA != -1) {
+                        j = 0;
+                        do {
+                            newA = candA;
+                            if (m_rankOrder[j] == first)
+                                break;
+                            newA = first;
+                            if (m_rankOrder[j] == candA)
+                                break;
+                            j++;
+                        } while (j < NET_MAX_PLAYERS);
+                    }
+                }
+            }
+            candA = newA;
+            if (p->TakeGrid(&first, grid.ids) && first != refId) {
+                if (candB != -1) {
+                    int j = 0;
+                    do {
+                        if (m_rankOrder[j] == first)
+                            goto nextPlayer;
+                        if (m_rankOrder[j] == candB)
+                            break;
+                        j++;
+                    } while (j < NET_MAX_PLAYERS);
+                }
+                candB = first;
+                copy = grid;
+                for (int j = 0; j < NET_MAX_PLAYERS; j++) {
+                    if (copy.ids[j] == -1) {
+                        copy.ids[j] = p->id;
+                        break;
+                    }
+                }
+            }
+        nextPlayer:;
+        }
+        if (candB != -1) {
+            for (int i = 0; i < m_numPlayers; i++) {
+                CNetPlayer *p = m_players[i];
+                if (!p)
+                    continue;
+                int j = 0;
+                do {
+                    if (grid.ids[j] == p->id)
+                        break;
+                    j++;
+                } while (j < NET_MAX_PLAYERS);
+                if (j == NET_MAX_PLAYERS && !(p->m_orderMsg.flags & NETMSG_PENDING)) {
+                    p->m_orderFirst = candB;
+                    p->m_orderIds[0] = copy.ids[0];
+                    p->m_orderIds[1] = copy.ids[1];
+                    p->m_orderIds[2] = copy.ids[2];
+                    p->m_orderIds[3] = copy.ids[3];
+                    p->m_orderIds[4] = copy.ids[4];
+                    p->m_orderIds[5] = copy.ids[5];
+                    p->m_orderIds[6] = copy.ids[6];
+                    p->m_orderIds[7] = copy.ids[7];
+                    unsigned short clock = (unsigned short)g_netClock;
+                    if (clock == 0xFFFF)
+                        clock = 0;
+                    if (p->m_orderMsg.flags & NETMSG_STALE)
+                        p->m_orderMsg.flags &= ~NETMSG_STALE;
+                    p->m_orderMsg.stamp = clock;
+                    p->m_orderMsg.flags |= NETMSG_PENDING;
+                    p->m_orderMsg.type = 0x10;
+                }
+            }
+        }
+        int sel;
+        if (candA == -1) {
+            sel = candB;
+            if (candB == -1)
+                goto done;
+        } else {
+            sel = candA;
+            if (candB != -1) {
+                int j = 0;
+                do {
+                    sel = candB;
+                    if (m_rankOrder[j] == candA)
+                        break;
+                    sel = candA;
+                    if (m_rankOrder[j] == candB)
+                        break;
+                    j++;
+                } while (j < NET_MAX_PLAYERS);
+            }
+        }
+        {
+            int j = 0;
+            do {
+                if (m_rankOrder[j] == sel)
+                    goto done;
+                if (m_rankOrder[j] == refId)
+                    break;
+                j++;
+            } while (j < NET_MAX_PLAYERS);
+        }
+        notified = true;
+        Func_FCD60(sel);
+    }
+done:
+    if (!hostPlayer) {
+        Func_FCBF0();
+    } else if (!notified && !Func_FCC90(b)) {
+        int target = m_localPlayerId;
+        if (!IsLastRanked()) {
+            int j = 0;
+            do {
+                if (m_rankOrder[j] == refId)
+                    break;
+                j++;
+            } while (j < NET_MAX_PLAYERS);
+            j++;
+            while (j < NET_MAX_PLAYERS) {
+                int id = m_rankOrder[j];
+                if (id == target)
+                    break;
+                if (FindPlayerInline(this, id))
+                    break;
+                j++;
+            }
+            target = m_rankOrder[j];
+        }
+        for (int i = 0; i < m_numPlayers; i++) {
+            CNetPlayer *p = g_netSession.m_players[i];
+            if (p && !(p->m_orderMsg.flags & NETMSG_PENDING)) {
+                unsigned short clock = (unsigned short)g_netClock;
+                p->m_orderFirst = target;
+                p->m_orderIds[0] = -1;
+                p->m_orderIds[1] = -1;
+                p->m_orderIds[2] = -1;
+                p->m_orderIds[3] = -1;
+                p->m_orderIds[4] = -1;
+                p->m_orderIds[5] = -1;
+                p->m_orderIds[6] = -1;
+                p->m_orderIds[7] = -1;
+                if (clock == 0xFFFF)
+                    clock = 0;
+                if (p->m_orderMsg.flags & NETMSG_STALE)
+                    p->m_orderMsg.flags &= ~NETMSG_STALE;
+                p->m_orderMsg.flags |= NETMSG_PENDING;
+                p->m_orderMsg.type = 0x10;
+                p->m_orderMsg.stamp = clock;
+            }
+        }
+        Func_FCD60(target);
+    }
+}
+
+
 // FUNCTION: 0x000fd660
 bool CNetSession::IsGameOwner()
 {

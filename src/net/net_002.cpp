@@ -4,6 +4,7 @@
 #include <string.h>
 #include "net/fesprites.h"
 #include "frontend/feview.h"
+#include "frontend/C_vt_003AB5D8.h"
 
 // FUNCTION: 0x000fa780 ?SetupPanel@CFeSpriteSetup@@
 void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size)
@@ -39,3 +40,56 @@ void FeEndView(int unused, const CFeBounds *bounds)
     g_graphicsManager.RenderWater(0);
     Present2D();
 }
+
+// Colour tables the panel multiplies the sprite colour by (placeholder names).
+extern CVec4 g_feListColour;            // 0x00557980
+extern CVec4 g_fePanelColourA;          // 0x005579A0
+extern CVec4 g_fePanelColourB;          // 0x005579B0
+extern CVec2 g_fePanelUV[2];            // 0x00572748
+// 0x1C7EC0: four corners (EAX), an origin, the count and one colour per corner on the stack.
+void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);
+
+// FUNCTION: 0x000fa840 ?DrawFePanel@@ (NONMATCHING structure, colour/corner globals and calls agree; stack slots of the CVec2 temporaries (a/v0/v1, corner temps) are allocated differently, ~158 lines differ; tried: named vs direct corner stores, a scoped/unscoped/inlined, v0/v1 order, origin first)
+// Draw callback of the panel sprite: a textured body, a coloured gradient strip and a textured end cap.
+void DrawFePanel(CFeSpriteDef *spr, void *ctx)
+{
+    const CVec2 *scale = (const CVec2 *)ctx;
+    CVec4 c0 = g_feListColour * spr->colour;
+    CVec4 c1 = g_fePanelColourA * spr->colour;
+    CVec4 c2 = g_fePanelColourB * spr->colour;
+    CVec2 v0, v1;
+    {
+    CVec2 a = spr->size * *scale;
+    v0 = a * CVec2(0.0f, 1.0f);
+    v1 = a * 32.0f;
+    }
+    g_2dCorners[18] = spr->pos + v0;
+    g_2dCorners[19] = spr->pos + spr->size;
+    CVec2 origin(0.0f, 0.0f);
+    Set2DTexture(g_feIconTextures[0x93]);
+    Draw2DRects(&g_2dCorners[18], (const C2DColour *)&c0, &origin, 1, g_fePanelUV);
+
+    CVec2 *q = &g_2dCorners[12];
+    q[0] = spr->pos - v0;
+    q[1] = spr->pos + v0;
+    q[4] = CVec2(g_2dCorners[19].x - v1.x, q[0].y);
+    q[2] = q[0] + (q[4] - q[0]) * 0.5f;
+    q[3] = q[1] + (q[4] - q[1]) * 0.5f;
+    q[5] = CVec2(q[4].x, q[1].y);
+    CVec4 *cols = (CVec4 *)&g_2dCorners[0];
+    cols[0] = c2;
+    cols[1] = c2;
+    cols[4] = c2;
+    cols[5] = c2;
+    cols[2] = c1;
+    cols[3] = c1;
+    DrawFeColouredQuad(q, &origin, 6, cols);
+
+    q[0] = CVec2(q[5].x, q[0].y);
+    q[1] = CVec2(q[0].x + v1.x, q[1].y);
+    q[0].y = q[1].y - v1.y;
+    q[1].y = q[0].y + v1.y;
+    Draw2DRects(q, (const C2DColour *)&c2, &origin, 1, &g_feIconUVs[0].uv0);
+}
+
+

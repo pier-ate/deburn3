@@ -4482,3 +4482,10 @@ address,name,kind,convention,confidence,source,notes
 0x001C2D90,Draw2DTextBoxShadowA,function,stack2,low,p268_cg1,SetupTextBox draw callback with drop shadow (set A)
 0x001C3020,Draw2DTextBoxOutlineA,function,stack2,low,p268_cg1,SetupTextBox draw callback with four-way outline (set A)
 0x001B1F90,SphereBoxClass,function,eax=sphere ecx=box,low,p268_cg1,sphere vs box: 0 apart 1 touching 2 inside (caller 0x17C2F9)
+0x001C7960,Draw2DColouredVerts,function,custom,low,p269_net,pts=EAX 4 stack args caller-pop; placeholder name
+0x00572868,g_feBarUV_8,data,,low,p269_net,runtime-filled arrow UV table 0x57284C..0x572878
+0x000FA840,DrawFePanel,function,cdecl,medium,p270_net,sprite draw callback (textured body + gradient strip + end cap)
+0x000FCD60,CNetSession::Func_FCD60,function,custom(this=ESI;id=EAX),low,p270_net,sets host id and notifies the active screen; not decompiled
+0x005579A0,g_fePanelColourA,data,CVec4,low,p270_net,panel colour table
+0x005579B0,g_fePanelColourB,data,CVec4,low,p270_net,panel colour table
+0x00572748,g_fePanelUV,data,CVec2[2],low,p270_net,UVs of the panel body quad

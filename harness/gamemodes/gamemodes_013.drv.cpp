@@ -198,7 +198,7 @@ void CNetSession::ResetSlots()          // this=EDI (the loop takes ESI); also k
     g_sink13 = (int)FindSlot(3);
 }
 void CStateMachine::Notify(int a, int b) { g_sink13 = a + b; }
-void CNetSession::Func_FCE80(int flag)
+void CNetSession::Func_FCE80(bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(flag);

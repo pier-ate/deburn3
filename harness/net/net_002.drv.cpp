@@ -3,11 +3,12 @@
 #include "frontend/feview.h"
 #include "core/conv.h"
 #include "common/pin.h"
+#include "common/align.h"
+#include "frontend/C_vt_003AB5D8.h"
 
 CVec4 g_feWhite;
 float g_barHeight;
 static volatile int g_sink;
-void DrawFePanel(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + (int)ctx; }
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr - (int)ctx; }
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr ^ (int)ctx; }
 
@@ -62,4 +63,33 @@ PIN_FUNC(D3DDevice_SetPalette);
 extern "C" __declspec(dllexport) void HarnessEndView(int a, const CFeBounds *b)
 {
     FeEndView(a, b);
+}
+
+// Panel draw callback dependencies.
+static void *volatile g_esc2;
+CVec4 g_feListColour, g_fePanelColourA, g_fePanelColourB;
+CVec2 g_fePanelUV[2];
+CFeUVRect g_feIconUVs[16];
+C2DTexture *g_feIconTextures[256];
+CVec2 g_2dCorners[508], g_2dUVs[508];
+void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
+    ALIGN_NEED();
+    g_esc2 = (void *)corners;
+    g_esc2 = (void *)colour;
+    g_clob();
+    g_esc2 = (void *)origin;
+    g_esc2 = (void *)uvs;
+    g_esc2 = (void *)count;
+}
+void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(colours);
+    ALIGN_NEED();
+    g_sink2 = (int)corners; g_clob(); g_sink2 = (int)origin; g_sink2 = (int)colours + count;
+}
+extern "C" __declspec(dllexport) void HarnessPanel(CFeSpriteDef *spr, void *ctx)
+{
+    DrawFePanel(spr, ctx);
 }
