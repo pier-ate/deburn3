@@ -56,6 +56,11 @@ void LobbyTrackerReset(void *tracker) { ESC(tracker); g_lib(82); }
 void LobbyTrackerSetKind(void *tracker, const char *kind) { ESC(tracker); ESC(kind); g_lib(83); }
 void *LobbyListCreate(LobbyApiRefT *lobby, int kind, int a, int b) { ESC(lobby); g_lib(kind + a + b); return (void *)g_escape; }
 void LobbyListFlush(void *list) { ESC(list); g_lib(84); }
+LobbyApiRefT *LobbyApiCreate(char *tags, int a, int b) { ESC(tags); g_lib(a + b + 90); return (LobbyApiRefT *)g_escape; }
+void *LobbyApiSetHandler(LobbyApiRefT *lobby, int kind, LobbyCallbackT cb, void *user) { ESC(lobby); ESC(user); g_lib(kind + (int)cb); return (void *)g_escape; }
+void LobbyListSetSort(void *list, int a, int b, int (*cmp)(void *, void *, const char *, const char *)) { ESC(list); g_lib(a + b + (int)cmp); }
+void LobbyListSetMode(void *list, int mode) { ESC(list); g_lib(mode + 91); }
+const char *LobbyGetMachineId() { g_lib(92); return (const char *)g_escape; }
 int  LobbyPollOp(void *op, int which) { ESC(op); g_lib(which + 73); return (int)g_escape; }
 }
 const char *SocketInAddrGetText(unsigned a) { g_lib(6); return (const char *)a + g_libSink; }
@@ -88,6 +93,11 @@ PIN_FUNC(LobbyTrackerReset);
 PIN_FUNC(LobbyTrackerSetKind);
 PIN_FUNC(LobbyListCreate);
 PIN_FUNC(LobbyListFlush);
+PIN_FUNC(LobbyApiCreate);
+PIN_FUNC(LobbyApiSetHandler);
+PIN_FUNC(LobbyListSetSort);
+PIN_FUNC(LobbyListSetMode);
+PIN_FUNC(LobbyGetMachineId);
 PIN_FUNC(LobbyLoginCallback);
 PIN_FUNC(LobbyOptsCallback);
 PIN_FUNC(TagFieldSetNumber);
@@ -135,6 +145,8 @@ typedef void (CLobbyClient::*PFN_RequestNews)(int, CLobbyClient::NewsHookT, int)
 typedef bool (CLobbyClient::*PFN_SendChat)(const char *);
 typedef void (CLobbyClient::*PFN_GameInfo)(struct SLobbyGameInfo *);
 PIN_METHOD(CLobbyClient, Func_1BAF70, PFN_Void0);
+typedef bool (CLobbyClient::*PFN_Open)(int, void (*)(void *), void *, void (*)(void *), void *, int);
+PIN_METHOD(CLobbyClient, Func_1B9480, PFN_Open);
 PIN_METHOD(CLobbyClient, ListBuddies, PFN_ListBuddies);
 PIN_METHOD(CLobbyClient, RequestNews, PFN_RequestNews);
 PIN_METHOD(CLobbyClient, SendChat, PFN_SendChat);
@@ -163,6 +175,8 @@ typedef int (CLobbyClient::*PFN_ListGames)(void *, void *);
 PIN_METHOD(CLobbyClient, Login, PFN_Login);
 PIN_METHOD(CLobbyClient, StartListGames, PFN_StartList);
 PIN_METHOD(CLobbyClient, ListGames, PFN_ListGames);
+extern const char *const g_lobbyLanguages[];
+const char *const g_lobbyLanguages[] = { "en", "fr", "de", "es", "it", "ja" };
 extern const char g_lobbyRequestData[]; const char g_lobbyRequestData[] = "";
 
 void *(*g_onlineAlloc)(int size, int flags);
@@ -244,6 +258,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
 {
     int r = 0;
     c->Reset(0);
+    if (c->Func_1B9480(a, (void (*)(void *))text, buf, (void (*)(void *))size, text, b)) r++;
     r += c->GetGameCount(a);
     r += c->Logout();
     r += c->AbortRequest();

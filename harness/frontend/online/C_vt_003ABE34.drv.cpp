@@ -22,7 +22,7 @@ int g_language;
 void *volatile g_b34Esc[] = { &g_netSession, &g_feFade };
 // 0xB3340 is decompiled now (src).
 // 0x1B9480 CLobbyClient::Func_1B9480: this=ECX, six stack arguments, ret 0x18; calls out.
-void CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *),
+bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *),
                                void *userB, int language)
 {
     CONV_STACK(port); CONV_STACK(cbA); CONV_STACK(userA); CONV_STACK(cbB); CONV_STACK(userB); CONV_STACK(language);
@@ -30,6 +30,7 @@ void CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void 
     g_onlSink[1] = port + language;
     g_onlEsc3[0] = (void *)cbA; g_onlEsc3[1] = userA; g_onlEsc3[2] = (void *)cbB; g_onlEsc3[3] = userB;
     g_onlClob();
+    return g_onlSink[1] != 0;
 }
 // 0xFC5D0 CNetSession::Func_FC5D0: this=EAX, a on the stack, ret 4; returns AL.
 bool CNetSession::Func_FC5D0(int a)

@@ -148,6 +148,79 @@ void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user)
     }
 }
 
+extern const char *const g_lobbyLanguages[];    // 0x3A78A4, indexed by the language setting
+
+// FUNCTION: 0x001b9480 ?Func_1B9480@CLobbyClient@@QAE_NHP6AXPAX@Z010H@Z (NONMATCHING only the first SetHandler call: orig pushes `0,lobby` before the m_lobby/g_lobbyMsgCount stores, ours after them; tried: lobby local, store orders, m_lobby assigned in the arg)
+// Opens the lobby connection: builds the tagged startup record, creates the library handle, registers
+// the push/message/disconnect/play handlers and the five lists, and resets every piece of session state.
+bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *), void *userB,
+                               int language)
+{
+    char tags[0x100];
+    m_language = g_lobbyLanguages[language];
+    tags[0] = 0;
+    TagFieldSetString(tags, 0x100, "VERS", "FLM/A1");
+    TagFieldSetString(tags, 0x100, "SKU", "FLAME");
+    TagFieldSetString(tags, 0x100, "SLUS", "SLUS-FLAME");
+    TagFieldSetString(tags, 0x100, "LANG", m_language);
+    TagFieldSetString(tags, 0x100, "FROM", g_lobbyRequestData);
+    TagFieldSetString(tags, 0x100, "MID", LobbyGetMachineId());
+    LobbyApiRefT *lobby = m_lobby = LobbyApiCreate(tags, 0, 0);
+    g_lobbyMsgCount = 0;
+    m_busy = false;
+    m_aborted = false;
+    m_490[0] = (int)LobbyApiSetHandler(lobby, 0, LobbyPushCallback, this);
+    m_490[1] = (int)LobbyApiSetHandler(m_lobby, 1, LobbyMsgCallback, this);
+    m_490[2] = (int)LobbyApiSetHandler(m_lobby, 3, LobbyDiscCallback, this);
+    m_490[3] = (int)LobbyApiSetHandler(m_lobby, 4, LobbyPlayCallback, this);
+    m_3e4 = LobbyListCreate(m_lobby, 0, 0, 0);
+    m_request = LobbyListCreate(m_lobby, 5, 0, 0);
+    m_3ec = LobbyListCreate(m_lobby, 4, 0, 0);
+    m_3f0 = LobbyListCreate(m_lobby, 1, 0, 0);
+    LobbyListSetSort(m_3f0, 0, 0, LobbyCompareEntries);
+    LobbyListSetMode(m_3f0, 1);
+    m_4b0 = LobbyTrackerCreate(m_lobby, 10);
+    m_3d4[0] = (int)cbA;
+    m_3d4[1] = (int)userA;
+    m_3d4[2] = (int)cbB;
+    m_3d4[3] = (int)userB;
+    m_4b4 = false;
+    m_rankQuery = 0;
+    m_userId = -1;
+    m_connected = false;
+    m_loggedIn = false;
+    m_21 = false;
+    m_25 = false;
+    m_28 = 0;
+    m_34 = 0;
+    m_resultReady = false;
+    m_game = 0;
+    m_error = 0;
+    m_gameList[0] = 0;
+    m_46c = 0;
+    m_47c = -1;
+    m_478 = -1;
+    m_480 = 0;
+    m_484 = 0;
+    for (int i = 0; i < 5; i++)
+        m_rooms[i][0] = 0;
+    m_buddyCb[0] = 0;
+    m_buddyCb[1] = 0;
+    m_4a4 = 0;
+    m_4a8 = 0;
+    for (int i = 0; i < 8; i++)
+        m_slot[i][0] = 0;
+    m_3c = -1;
+    m_21 = false;
+    m_164 = -1;
+    m_1c = 0;
+    m_4cf = true;
+    m_pad23 = 0;
+    m_4ce = false;
+    g_lobbyRecord = (char *)g_onlineAlloc(0x400, 0);
+    return true;
+}
+
 // FUNCTION: 0x001b9740
 // Slot 5: closes the lobby connection and everything hanging off it.
 void CLobbyClient::Vfn05()

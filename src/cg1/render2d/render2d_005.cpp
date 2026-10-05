@@ -757,7 +757,7 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
 // ---- 0x001C2790 text box set-up ---------------------------------------------------------------
 // 0x001C1060 (not decompiled; cursor=ECX, text=EDX, font=EDI, scale=XMM3, then next and flag on the
 // stack, ret 8): finds where the line that starts at `text` ends.
-void __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
+float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
                           const unsigned short **next, bool flag);
 
 struct CFeTextBoxLayout                 // the 0x571DA0 block's tail (CFeTextBoxParams)
@@ -871,6 +871,59 @@ extern const float g_2dTextAlign[];     // 0x003A7B08 {0, 0, 1, 0.5}: per-alignm
 // factor and flags on the stack, caller-pop): builds the rectangles of one line, returns their count.
 int FeTextBoxRectsA(const CVec2 *scale2, CFont *font, float size, float scale, CFeSpriteDef *spr,
                     const unsigned short **cursor, float align, int flags);
+
+// FUNCTION: 0x001c28e0 (NONMATCHING size/scale arrive in XMM2/XMM3 instead of XMM0/XMM3, base.x is spilled across FeWrapLine (original keeps it in XMM4, spr->pos.x in XMM5 loaded before the call), glyph store ordering differs; flags slot reused as the line cursor via a cast of &flags (original does the same: the cursor lives at [ebp+0x14]); tried: operator* vs explicit ctor for scale2*size, bool local for the wrap flag, sc computed before/after the call, p as a local vs the flags slot)
+// Builds the rectangles of one wrapped line of a text box (cursor advances to the next line); returns the rect count, -1 if none were visible.
+int FeTextBoxRectsA(const CVec2 *scale2, CFont *font, float size, float scale, CFeSpriteDef *spr,
+                    const unsigned short **cursor, float align, int flags)
+{
+    CVec2 base(scale2->x * size, scale2->y * size);
+    // The original keeps the line cursor in the (by then dead) flags slot: flags is address-taken.
+    const unsigned short *&p = *(const unsigned short **)&flags;
+    const unsigned short *next;
+    CVec2 sc = base * font->texSize;
+    int n = 0;
+    float lineW = FeWrapLine(&p, *cursor, font, scale, &next, (flags & 0x64) == 0x64);
+    *cursor = next;
+    if (*p == 0)
+        return 0;
+    float x = (spr->size.x - base.x * lineW) * align + spr->pos.x;
+    float y = spr->pos.y;
+    unsigned short c = *p;
+    const CFontGlyph *g = font->Find(c);
+    x -= g->offset.x * sc.x;
+    CVec2 *corner = g_2dCorners;
+    CVec2 *uv = g_2dUVs;
+    for (;;) {
+        if (c == 0x0A || c == 0x0D) {
+            if (++p == next)
+                break;
+            c = *p;
+            g = font->Find(c);
+            continue;
+        }
+        if (g->uv.x >= 0.0f) {
+            CVec2 off = g->offset * sc;
+            CVec2 tl = off + CVec2(x, y);
+            corner[0] = tl;
+            uv[0] = g->uv;
+            CVec2 ext = g->uvSize * sc;
+            corner[1] = ext + tl;
+            uv[1] = g->uv + g->uvSize;
+            corner += 2;
+            uv += 2;
+            n++;
+        }
+        if (++p == next)
+            break;
+        c = *p;
+        x = g->advance * sc.x + x;
+        g = font->Find(c);
+    }
+    if (n == 0)
+        n = -1;
+    return n;
+}
 
 // FUNCTION: 0x001c2bc0 (NONMATCHING frame (and esp,-8, sub 0x3c), callee conventions (EAX/ECX/XMM0/XMM3 + 4 stack) and xmm6 for lineH match; the original builds scale2 through a temporary at [esp+0x30] copied to [esp+0x38] (y first) and stores slots in another order; tried: operator* vs explicit ctor vs copy-init, origin at function scope vs loop, tex hoisted, XmmBusy5/6 stand-in)
 // Draw callback of SetupTextBox (set A): draws the wrapped lines one after the other, only those

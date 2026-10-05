@@ -4523,3 +4523,9 @@ address,name,kind,convention,confidence,source,notes
 0x003EC260,g_hudGroupGeneral,data,,medium,p278_audi,const char * "Sound/Hud/General"
 0x0020BC60,Rw20BC60,function,cdecl,medium,p278_audi,RW DSP voice set (handle float) called by SDspFilterSlot::Create with 50.0
 0x0020BC40,Rw20BC40,function,cdecl,medium,p278_audi,RW DSP voice set (handle float) called by SDspFilterSlot::Create with 10.0
+0x003A78A4,g_lobbyLanguages,data,,medium,p280_cg1,table of language-code strings indexed by language
+0x00216E10,LobbyApiCreate,function,cdecl,medium,p280_cg1,takes tag record + 2 ints; returns lobby handle
+0x00216290,LobbyApiSetHandler,function,cdecl,medium,p280_cg1,(lobby, kind, cb, user) returns handler handle
+0x0021C270,LobbyListSetSort,function,cdecl,medium,p280_cg1,(list, a, b, cmp)
+0x0021C2F0,LobbyListSetMode,function,cdecl,medium,p280_cg1,(list, mode)
+0x002157E0,LobbyGetMachineId,function,cdecl,medium,p280_cg1,returns machine id string ('MID' tag)

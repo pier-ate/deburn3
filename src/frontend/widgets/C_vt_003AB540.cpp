@@ -12,7 +12,7 @@
 struct CFont;
 extern CFont *g_fontSmall;              // 0x004D6188
 // 0x001C1060 (render2d_005; cursor=ECX, text=EDX, font=EDI, scale=XMM3, next and flag on the stack, ret 8)
-void __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
+float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
                           const unsigned short **next, bool flag);
 
 // FUNCTION: 0x000c1e60

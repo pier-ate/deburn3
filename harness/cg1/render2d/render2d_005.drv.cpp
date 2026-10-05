@@ -57,25 +57,6 @@ void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, 
 }
 // 0x1C28E0: scale2=EAX, font=ECX, size=XMM0, scale=XMM3, four on the stack (caller-pop); 8-aligned frame.
 const float g_2dTextAlign[4] = { 0.0f, 0.0f, 1.0f, 0.5f };
-static float g_tbF, g_tbF2;
-static volatile int g_tbSink[8];
-static __declspec(noinline) void __fastcall TbSink(int a, int b) { g_tbSink[0] = a; g_tbSink[1] = b; }
-void *volatile g_tbSinkPin[] = { (void *)&TbSink };
-int FeTextBoxRectsA(const CVec2 *scale2, CFont *font, float size, float scale, CFeSpriteDef *spr,
-                    const unsigned short **cursor, float align, int flags)
-{
-    CONV_STACK(spr); CONV_STACK(cursor); CONV_STACK(align); CONV_STACK(flags);
-    ALIGN_NEED();
-    TbSink((int)scale2, (int)font);
-    g_tbF = size;
-    XmmBusy3();
-    g_tbF2 = scale;
-    g_tbSink[2] = (int)spr;
-    g_tbSink[3] = (int)align;
-    XmmBusy6();
-    *cursor = (const unsigned short *)g_tbSink[5];
-    return g_tbSink[6] + flags;
-}
 // 0x1C1CB0 (spr=EAX, ctx on the stack) and 0x1C4FA0 (both on the stack): the rect builders.
 int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {
@@ -122,7 +103,7 @@ static volatile int g_wrapSink[8];
 static void (*volatile g_fpWrap)();
 static __declspec(noinline) void __fastcall WrapSink(int a, int b) { g_wrapSink[0] = a; g_wrapSink[1] = b; }
 void *volatile g_wrapSinkPin[] = { (void *)&WrapSink };
-void __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
+float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
                           const unsigned short **next, bool flag)
 {
     CONV_STACK(next);
@@ -139,6 +120,7 @@ void __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *t
     g_wrapSink[6] = t + 1;
     XmmBusy6();
     *next = (const unsigned short *)g_wrapSink[5];
+    return g_tcF2;
 }
 
 // 0x1C35B0 draw callback (address taken) and 0x1C4A60 (sprite=ESI, caller-pop; 8-aligned frame).

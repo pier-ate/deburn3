@@ -275,7 +275,7 @@ public:
     int  SubmitRanking(char *record, const char *results, int size);   // 0x1BD420 (this=EBX, record=EDI)
     // 0x1B9480 (this=ECX, six stack arguments, ret 0x18) (W4C: added; placeholder name): opens the
     // lobby connection with the session's two completion callbacks.
-    void Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *), void *userB,
+    bool Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *), void *userB,
                      int language);
     int  LeaveGame();                                                   // 0x1BD550
     int  MoveToLobby();                                                 // 0x1BD5F0
@@ -319,26 +319,31 @@ public:
     bool        m_failed;               // +0x16
     char        m_pad17;
     int         m_resultCount;          // +0x18
-    char        m_pad1c[0x20 - 0x1c];
+    int         m_1c;                   // +0x1C
     bool        m_connected;            // +0x20
-    char        m_pad21;
+    bool        m_21;                   // +0x21
     bool        m_loggedIn;             // +0x22
     char        m_pad23;
     bool        m_resultReady;          // +0x24
-    char        m_pad25[0x30 - 0x25];
+    bool        m_25;                   // +0x25
+    char        m_pad26[0x28 - 0x26];
+    int         m_28;                   // +0x28
+    char        m_pad2c[0x30 - 0x2c];
     int         m_userId;               // +0x30
-    char        m_pad34[0x38 - 0x34];
+    int         m_34;                   // +0x34
     SLobbyGame *m_game;                 // +0x38
-    char        m_pad3c[0x160 - 0x3c];
+    int         m_3c;                   // +0x3C
+    char        m_slot[8][0x24];        // +0x40: 8 entries of 0x24 (first byte cleared by 0x1B9480)
     char       *m_room;                 // +0x160
-    char        m_pad164[0x168 - 0x164];
+    int         m_164;                  // +0x164
     bool        m_168;                  // +0x168
     char        m_pad169[0x274 - 0x169];
     char        m_rooms[5][0x10];       // +0x274
     char        m_gameList[0x348 - 0x2c4];  // +0x2C4
     char        m_gameName[0x3a8 - 0x348];  // +0x348
     char        m_userName[0x20];       // +0x3A8
-    char        m_pad3c8[0x3e4 - 0x3c8];
+    char        m_pad3c8[0x3d4 - 0x3c8];
+    int         m_3d4[4];               // +0x3D4 (the open call's port and callbacks)
     void       *m_3e4;                  // +0x3E4
     void       *m_request;              // +0x3E8 pending request handle (0x1BB020)
     void       *m_3ec;                  // +0x3EC
@@ -348,19 +353,30 @@ public:
     int         m_presenceCb[2];        // +0x40C
     char        m_pad414[0x438 - 0x414];
     int         m_onlineArgs[2];        // +0x438
-    char        m_pad440[0x47c - 0x440];
+    char        m_pad440[0x46c - 0x440];
+    int         m_46c;                  // +0x46C
+    char        m_pad470[0x478 - 0x470];
+    int         m_478;                  // +0x478
     int         m_47c;                  // +0x47C
-    char        m_pad480[0x488 - 0x480];
+    int         m_480;                  // +0x480
+    int         m_484;                  // +0x484
     int         m_buddyCb[2];           // +0x488
     int         m_490[4];               // +0x490 (-1 = none)
     RankQueryT *m_rankQuery;            // +0x4A0
-    char        m_pad4a4[0x4b8 - 0x4a4];
+    int         m_4a4;                  // +0x4A4
+    int         m_4a8;                  // +0x4A8
+    char        m_pad4ac[0x4b0 - 0x4ac];
+    void       *m_4b0;                  // +0x4B0
+    bool        m_4b4;                  // +0x4B4
+    char        m_pad4b5[0x4b8 - 0x4b5];
     const char *m_language;             // +0x4B8 "en"
     ProtoHttpRefT *m_webHttp;           // +0x4BC
     int         m_webReceived;          // +0x4C0
     int         m_webSize;              // +0x4C4
     char       *m_webText;              // +0x4C8
     short       m_webPollsLeft;         // +0x4CC
+    bool        m_4ce;                  // +0x4CE
+    bool        m_4cf;                  // +0x4CF
 };
 typedef char CheckSize_CLobbyClient[sizeof(CLobbyClient) == 0x4D0 ? 1 : -1];   // the buddy client follows
 
@@ -460,6 +476,11 @@ void LobbyTrackerReset(void *tracker);                          // 0x21BC20
 void LobbyTrackerSetKind(void *tracker, const char *kind);      // 0x21BC50
 void *LobbyListCreate(LobbyApiRefT *lobby, int kind, int a, int b);   // 0x216330
 void LobbyListFlush(void *list);                                // 0x21C070
+LobbyApiRefT *LobbyApiCreate(char *tags, int a, int b);                  // 0x216E10 (tagged startup record; returns the lobby)
+void *LobbyApiSetHandler(LobbyApiRefT *lobby, int kind, LobbyCallbackT cb, void *user);   // 0x216290
+void LobbyListSetSort(void *list, int a, int b, int (*cmp)(void *, void *, const char *, const char *));   // 0x21C270
+void LobbyListSetMode(void *list, int mode);                    // 0x21C2F0
+const char *LobbyGetMachineId();                                // 0x2157E0
 }
 
 #endif
