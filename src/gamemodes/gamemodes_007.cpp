@@ -745,7 +745,7 @@ struct CRacerVtView
     virtual void Slot8(bool restart);
 };
 
-// FUNCTION: 0x00025ab0 ?ResetForRace@C_vt_003A99A8@@UAEXXZ (NONMATCHING control flow and loads match; ours hoists the constant 0 into EBX across the loops (extra push/pop ebx, cmp [mem],ebx) where the game uses immediates; tried: loaded old-flag locals, !x vs ==0, bool 19a8, Slot8(0), rate pointer, forceinline SetRacerActive helper)
+// FUNCTION: 0x00025ab0 ?ResetForRace@C_vt_003A99A8@@UAEXXZ
 // Slot 27 (shared with 0x3A9B18): every racer is activated, its handicap and lap-tuning pointers
 // are reset, and the per-player flag/state arrays at +0x68/+0x6C are cleared.
 void C_vt_003A99A8::ResetForRace()
@@ -753,28 +753,25 @@ void C_vt_003A99A8::ResetForRace()
     CGameMode::ResetForRace();
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CRacer *r = g_raceState.racers[i];
-        int oldActive = RawField<int>(r, 0x16C8);
-        bool wasZero = oldActive == 0;
-        RawField<int>(r, 0x16C8) = 1;
+        bool wasZero = (RawField < int > (r, 0x16C8)) == 0;
+        RawField < int > (r, 0x16C8) = 1;
         if (wasZero != false) {
             if (wasZero)
                 g_raceState.numHumanRacers++;
             else
                 g_raceState.numHumanRacers--;
         }
-        int kind = r->progress.kind;
-        if (kind == 0)
-            RawField<float>(r, 0x16C4) = 1.0f - (float)g_463B28 * 0.01f;
+        if (r->progress.kind == 0)
+            RawField < float > (r, 0x16C4) = 1.0f - (float) g_463B28 * 0.01f;
         else
-            RawField<float>(r, 0x16C4) = 1.0f;
-        if (kind == 1) {
-            if (RawField<char>(r, 0x19A8)) {
-                RawField<char>(r, 0x19A8) = 0;
+            RawField < float > (r, 0x16C4) = 1.0f;
+        if (r->progress.kind == 1) {
+            if (RawField < char > (r, 0x19A8)) {
+                RawField < char > (r, 0x19A8) = 0;
                 ((CRacerVtView *)r)->Slot8(false);
             }
-            int oldActive2 = RawField<int>(r, 0x16C8);
-            bool wasZero2 = oldActive2 == 0;
-            RawField<int>(r, 0x16C8) = 0;
+            bool wasZero2 = (RawField < int > (r, 0x16C8)) == 0;
+            RawField < int > (r, 0x16C8) = 0;
             if (wasZero2 != true) {
                 if (wasZero2)
                     g_raceState.numHumanRacers++;
@@ -782,25 +779,26 @@ void C_vt_003A99A8::ResetForRace()
                     g_raceState.numHumanRacers--;
             }
         }
-        RawField<float>(this, 0x50 + i * 4) = 0.0f;
+        RawField < float > (this, 0x50 + i * 4) = 0.0f;
     }
     int *tuning = 0;
     if (g_raceState.numLocal == 1) {
-        g_3C84B4[0] = (int)RawField<float>(g_735524, 0x3A8);
-        g_3C84B4[1] = (int)RawField<float>(g_735524, 0x3A4);
-        g_3C84B4[2] = (int)RawField<float>(g_735524, 0x3A0);
+        g_3C84B4[0] = (int) RawField < float > (g_735524, 0x3A8);
+        g_3C84B4[1] = (int) RawField < float > (g_735524, 0x3A4);
+        g_3C84B4[2] = (int) RawField < float > (g_735524, 0x3A0);
         tuning = g_3C84B4;
     }
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *r = &g_raceState.racerPool[i];
-        RawField<int>(r, 0x1340) = 0x87;
-        RawField<char>(this, 0x68 + i) = 0;
-        CSnapSession *session = g_session;
-        if (session && *(void **)((char *)session + 0x1BC) == (void *)&g_race.series) {
-            RawField<int *>(r, 0x1150) = tuning;
-            RawField<float>(r, 0x13A0) = 180.0f;
+        RawField < int > (r, 0x1340) = 0x87;
+        RawField < char > (this, 0x68 + i) = 0;
+        if (g_session) {
+            if (*(void * *)((char *)g_session + 0x1BC) == (void *)& g_race.series) {
+                RawField < int * > (r, 0x1150) = tuning;
+                RawField < float > (r, 0x13A0) = 180.0f;
+            }
         }
-        RawField<int>(this, 0x6C + i * 4) = 4;
+        RawField < int > (this, 0x6C + i * 4) = 4;
     }
 }
 
@@ -889,25 +887,28 @@ static __forceinline void StepBoostLevel(CBoostBar &bar)
     }
 }
 
-// FUNCTION: 0x000273f0 ?V23@CModeSlots@@UAEXPAUCRacer@@0@Z (NONMATCHING orig tests level<3 twice (cmp/jge x2) and schedules the inlined CBoostBar::Add as xmm0=earn+fill, xmm1=earn+earned (stores earned first); ours folds the double test and loads earned/fill separately; tried: static forceinline step helper, && double test, else-if double test, fill/earned order x2, local fill)
+// FUNCTION: 0x000273f0 ?V23@CModeSlots@@UAEXPAUCRacer@@0@Z
 // Slot 23 of 0x3A9770 / 0x3A9D50 / 0x3A9FB8: the 0x3A9048 race-event handling, then the boost bar
 // steps up one level (capped at 3) and earns boost for the event.
 void CModeSlots::V23(CRacer *a, CRacer *b)
 {
     ((C_vt_003A9048 *)this)->OnRaceEvent(a, b);
-    CBoostBar &bar = b->progress.boostBar;
-    if (bar.m_30 < 3)
-        StepBoostLevel(bar);
+    if (b->progress.boostBar.m_30 < 3)
+        StepBoostLevel(b->progress.boostBar);
     float earn = g_boostEarnBase;
-    if (!g_race.IsShowingReplay()) {
-        earn = (bar.m_bonus + bar.m_multiplier) * earn;
-        CGameMode *mode;
+    if (g_race.IsShowingReplay()) {
+        return;
+    }
+    CGameMode *mode;
+    earn = (b->progress.boostBar.m_multiplier + b->progress.boostBar.m_bonus) * earn;
+    if (g_race.current) {
         if (g_race.current && (mode = g_race.current->mode) != 0)
-            earn = mode->GetBoostEarnScale() * earn;
-        bar.m_fill += earn;
-        bar.m_earned += earn;
-        if (bar.m_fill > bar.m_size)
-            bar.m_fill = bar.m_size;
+            earn = earn * ((*mode).GetBoostEarnScale());
+    }
+    b->progress.boostBar.m_earned += earn;
+    b->progress.boostBar.m_fill += earn;
+    if (b->progress.boostBar.m_size < b->progress.boostBar.m_fill) {
+        b->progress.boostBar.m_fill = b->progress.boostBar.m_size;
     }
 }
 

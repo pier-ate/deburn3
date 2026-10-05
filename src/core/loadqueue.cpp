@@ -89,54 +89,42 @@ void CLoadQueue::Update()
     }
 }
 
-// FUNCTION: 0x00011240  (NONMATCHING: register choice in the compaction loop and the field stores)
+// FUNCTION: 0x00011240
 // Convention, frame and control flow match (all five arguments on the stack, ret 0x14). Left:
 // the original re-reads m_head in the inner compaction loop (it uses ECX as the index temp where
 // this build uses ESI), and loads each stored value into ECX before the index (this build: EAX).
 int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
 {
-    // The original keeps `this` in memory (all five arguments on the stack, ret 0x14). Dead asm
-    // naming `this` (CONV_STACK_THIS, core/conv.h) reproduces that without emitting code
-    // (docs/research/ltcg-conventions.md R2).
     CONV_STACK_THIS();
-
-    // Find a free slot at the tail.
     if (m_req[m_tail].id != 0) {
         do {
             if (++m_tail == NUM_REQUESTS)
                 m_tail = 0;
         } while (m_req[m_tail].id != 0 && m_tail != m_head);
     }
-
-    // Full: squeeze the cancelled (free) slots out of the ring behind the head.
     if (m_req[m_tail].id != 0) {
         int src = m_head + 1;
         if (src == NUM_REQUESTS)
             src = 0;
         int dst = src;
-        if (src != m_head) {
-            do {
-                if (m_req[src].id == 0) {
-                    do {
-                        if (src == m_head)
-                            break;
-                        if (++src == NUM_REQUESTS)
-                            src = 0;
-                    } while (m_req[src].id == 0);
-                }
-                if (dst != src)
-                    m_req[dst] = m_req[src];
+        while (src != m_head) {
+            for (; m_req[src].id == 0;) {
+                if (src == m_head)
+                    break;
                 if (++src == NUM_REQUESTS)
                     src = 0;
-                if (++dst == NUM_REQUESTS)
-                    dst = 0;
-            } while (src != m_head);
+            }
+            if (dst != src)
+                m_req[dst] = m_req[src];
+            if (++src == NUM_REQUESTS)
+                src = 0;
+            if (++dst == NUM_REQUESTS)
+                dst = 0;
         }
         if (dst == m_head)
             return 0;
         m_tail = dst;
     }
-
     strcpy(m_req[m_tail].name, name);
     m_req[m_tail].done = done;
     m_req[m_tail].buffer = buffer;

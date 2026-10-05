@@ -17,29 +17,27 @@ int CHddFile::Poll()
     return m_state;
 }
 
-// FUNCTION: 0x001b3ef0  (NONMATCHING: `lea ecx,[eax+ecx+1]` operand order after the drive-prefix scan)
+// FUNCTION: 0x001b3ef0
 int CHddFile::Open(int owner, const char *path, unsigned int flags)
 {
     char fullPath[MAX_PATH];
-
+    const char *path_0 = path;
     if (flags & FILEOPEN_READ) {
-        path = SkipDrive(path);
-        MakePath(fullPath, "d:\\", MAX_PATH, path, '\\');
-        m_handle = CreateFile(fullPath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
-                              FILE_ATTRIBUTE_READONLY | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+        path_0 = SkipDrive(path);
+        MakePath(fullPath, "d:\\", MAX_PATH, path_0, '\\');
+        m_handle = CreateFile(fullPath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_READONLY | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
     } else {
-        path = SkipDrive(path);
-        MakePath(fullPath, "t:\\", MAX_PATH, path, '\\');
-        m_handle = CreateFile(fullPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                              NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+        path_0 = SkipDrive(path_0);
+        MakePath(fullPath, "t:\\", MAX_PATH, path_0, '\\');
+        m_handle = CreateFile(fullPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
     }
-    if (m_handle == INVALID_HANDLE_VALUE)
+    if (INVALID_HANDLE_VALUE == m_handle) {
         return 2;
-
+    }
     m_owner = owner;
     m_state = FILESTATE_OPEN;
-    m_pos   = 0;
-    m_size  = GetFileSize(m_handle, NULL);
+    m_pos = 0;
+    m_size = GetFileSize(m_handle, NULL);
     return 0;
 }
 

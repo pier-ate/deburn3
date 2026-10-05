@@ -29,7 +29,7 @@ static inline float ClampValue(float v, float lo, float hi)
     return v;
 }
 
-// FUNCTION: 0x00158f40 (NONMATCHING: points/last-index registers swapped, ESI/EDX)
+// FUNCTION: 0x00158f40
 // The game keeps the points in ESI and n-1 in EDX; every variant tried (declaration order, a
 // `last` local, while/goto searches, a member function, a point reference) gets EDX/ESI. The
 // clamp, the 4x-unrolled search (VC 7.1 unrolls it by itself) and the interpolation otherwise agree.
@@ -38,25 +38,22 @@ static inline float ClampValue(float v, float lo, float hi)
 static void EvaluateCurve(const CSoundCurve *curve, const float *inputs, float *out)
 {
     float v = inputs[curve->input];
-    int n = curve->numPoints;
-    const CCurvePoint *p = curve->points;
-    float x = ClampValue(v, p[0].x, p[n - 1].x);
-
     int i;
-    for (i = 0; i < n - 1; i++) {
-        if (x >= p[i].x && x < p[i + 1].x)
-            break;
+    float x = ClampValue(v, curve->points[0].x, curve->points[curve->numPoints - 1].x);
+    for (i = 0; i < curve->numPoints - 1; i++) {
+        if (x >= curve->points[i].x)
+            if (x < curve->points[i + 1].x) {
+                break;
+            }
     }
-
+    float dx = curve->points[i + 1].x - curve->points[i].x;
     float y;
-    float dx = p[i + 1].x - p[i].x;
-    if (dx == 0.0f) {
-        y = p[i].y;
+    if (dx != 0.0f) {
+        float y0 = curve->points[i].y;
+        y = (x - curve->points[i].x) / dx * (curve->points[i + 1].y - y0) + y0;
     } else {
-        float y0 = p[i].y;
-        y = (x - p[i].x) / dx * (p[i + 1].y - y0) + y0;
+        y = curve->points[i].y;
     }
-
     if (curve->output == 0)
         out[curve->output] *= y;
     else

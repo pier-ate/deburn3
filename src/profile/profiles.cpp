@@ -101,24 +101,25 @@ char *CopySlotName(const char **name)
 // The job's tail after the blocks (+0x6C on), which the class does not name yet.
 struct SSaveJobTail { char pad00[0x6C]; int clusters; int freeClusters; int clusterSize; };
 
-// FUNCTION: 0x00021c20 (NONMATCHING only instruction scheduling of the block stores: the game stores index/size imms earlier than the lea-computed data pointers (11 lines differ, same instructions); tried: loop, unrolled field orders, base local before/after first store; candidate for the permuter)
+// FUNCTION: 0x00021c20
 // Lay out the three profile slots in the save file, size the file in whole disk clusters.
 void CSaveJob::Setup()
 {
-    m_blocks[0].m_00 = (int)g_slotNames[0];
+    SSaveBlock *c0 = m_blocks;
+    m_blocks[0].m_00 = (int) g_slotNames[0];
     char *base = g_slotData;
     m_blocks[0].index = 0;
     m_blocks[0].data = base + 0x1C;
     m_blocks[0].size = 0xEA00;
-    m_blocks[1].m_00 = (int)g_slotNames[1];
+    m_blocks[1].m_00 = (int) g_slotNames[1];
     m_blocks[1].size = 0xEA00;
     m_blocks[1].index = 1;
     m_blocks[1].data = base + 0xEA00 + 0x1C;
-    m_blocks[2].m_00 = (int)g_slotNames[2];
+    m_blocks[2].m_00 = (int) g_slotNames[2];
     m_blocks[2].size = 0xEA00;
-    m_blocks[2].index = 2;
-    m_blocks[2].data = base + 2 * 0xEA00 + 0x1C;
-    m_current.m_00 = (int)g_slotNames[0];
+    c0[2].index = 2;
+    c0[2].data = base + 2 * 0xEA00 + 0x1C;
+    m_current.m_00 = (int) g_slotNames[0];
     m_current.data = base + 0x1C;
     m_current.size = 0xEA00;
     m_current.index = 0;

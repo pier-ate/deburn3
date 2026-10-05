@@ -594,20 +594,30 @@ struct CFeTextLayout
     CFeTextMetric *colv;                // +0x14
 };
 
-// FUNCTION: 0x001c3380 (NONMATCHING 16 instrs: tail loop sums b+acc+a (ours b+a+acc) and the tail of the function loads/stores in a different order; tried: y+a+b, y+b+a, two += statements either order, parenthesised forms; the matched sibling 0x1C34A0 needed two += statements)
+// FUNCTION: 0x001c3380
 // The top-left of character `index` inside a laid-out text sprite. (Xbox LTCG: index=EDI.)
 CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
 {
-    CFeTextLayout *lay = *(CFeTextLayout **)&text->textScale;
-    if (!lay || index < 0 || index > lay->lines) {
+    CFeSpriteDef *text_0 = text;
+    CFeTextLayout *lay = *(CFeTextLayout * *)& text_0->textScale;
+    if (!lay) {
+        out->x = 0.0f;
+        out->y = 0.0f;
+        return out;
+    } else if (!lay || index < 0 || index > lay->lines) {
         out->x = 0.0f;
         out->y = 0.0f;
         return out;
     }
-    CVec2 r = text->pos;
+    CVec2 r = text_0->pos;
     float y = r.y;
-    for (int i = 0; i < index; i++)
-        y = y + ((CFeTextLayout *)*(CFeTextLayout **)&text->textScale)->rows[i].a + ((CFeTextLayout *)*(CFeTextLayout **)&text->textScale)->rows[i].b;
+    {
+        int i = 0;
+        while (i < index) {
+            y = ((CFeTextLayout *)* (CFeTextLayout * *)& text_0->textScale)->rows[i].b + y + ((CFeTextLayout *)* (CFeTextLayout * *)& text_0->textScale)->rows[i].a;
+            i++;
+        }
+    }
     r.x = lay->colv[0].a + r.x;
     r.y = lay->rows[index].a + y;
     *out = r;

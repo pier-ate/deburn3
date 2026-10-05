@@ -300,15 +300,16 @@ void CPartFx::MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *
     SetPartMatrix(part, &m);
 }
 
-// FUNCTION: 0x001295b0 RotateAbout (NONMATCHING only scheduling: row3 of *m and origin are loaded earlier (xmm1/xmm0 roles swapped) than in the game; frame 0x84, convention and operator* call match; tried: per-row .v copies, CMatrix copy, separate r local, a = a * b in place, inline_depth(0))
+// FUNCTION: 0x001295b0 RotateAbout
 // b applied to m about origin: the translation row is taken relative to origin first, then put back.
 CMatrix __stdcall RotateAbout(const CMatrix *m, const CVec4 *origin, const CMatrix *b)
 {
     CMatrix a;
     a = *m;
-    a.row[3].v = _mm_sub_ps(a.row[3].v, origin->v);
+    CVec4 *c0 = a.row;
+    c0[3].v = _mm_sub_ps(c0[3].v, origin->v);
     a = a * *b;
-    a.row[3].v = _mm_add_ps(a.row[3].v, origin->v);
+    c0[3].v = _mm_add_ps(c0[3].v, origin->v);
     return a;
 }
 

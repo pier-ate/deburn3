@@ -113,7 +113,7 @@ void CTournament::Slot4()
 {
 }
 
-// FUNCTION: 0x0002d8f0  (NONMATCHING: the sort loop keeps the race count in EDI and needs one stack slot (push ecx); this build spills the count too (sub esp,8). Scoring part matches)
+// FUNCTION: 0x0002d8f0
 // Scores the race (both players' results in split screen), then re-sorts the running order.
 void CTournament::Slot7()
 {
@@ -128,14 +128,13 @@ void CTournament::Slot7()
     unsigned char races = m_numRaces;
     if (split)
         races >>= 1;
-    int n = races;
-    if (m_race + 1 >= n) {
+    if (m_race + 1 >= races) {
         bool sorted;
         do {
             sorted = true;
-            for (int i = 1; i < n; i++) {
+            for (int i = 1; races > i; i++) {
+                long b = m_order[i];
                 char a = m_order[i - 1];
-                char b = m_order[i];
                 if (m_total[a] < m_total[b]) {
                     m_order[i] = a;
                     m_order[i - 1] = b;

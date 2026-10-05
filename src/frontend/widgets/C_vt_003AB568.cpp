@@ -99,27 +99,35 @@ CgsID C_vt_003AB568::Refresh()
     return id;
 }
 
-// FUNCTION: 0x000cb1f0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x000cb1f0
 // Mode 0: the tracks of the region, named by variant; modes 1 and 2: the vehicles of the
 // region.
 int C_vt_003AB568::BuildList()
 {
     int n = 0;
-    if (m_mode == 0) {
-        for (int i = 0; i < g_trackList.count; i++) {
-            CgsID id = g_trackList.ids[i];
-            if (g_trackList.GetRegion(id) == m_region) {
-                m_tracks[n] = id;
-                m_trackText[n] = GetTrackVariantNameId(FindTrackIndex(id));
-                n++;
+    if (m_mode != 0) {
+        if (m_mode > 0) {
+            if (m_mode > 0 && m_mode <= 2) {
+                for (int i = 0; i < kNumVehicleIds; i++) {
+                    if (IsInRegion(i, m_region)) {
+                        m_vehicles[n] = g_vehicleIds[i];
+                        m_vehicleText[n] = VehicleNameText(i);
+                        n++;
+                    }
+                }
             }
         }
-    } else if (m_mode > 0 && m_mode <= 2) {
-        for (int i = 0; i < kNumVehicleIds; i++) {
-            if (IsInRegion(i, m_region)) {
-                m_vehicles[n] = g_vehicleIds[i];
-                m_vehicleText[n] = VehicleNameText(i);
-                n++;
+    } else {
+        {
+            int i = 0;
+            while (i < g_trackList.count) {
+                CgsID id = g_trackList.ids[i];
+                if (g_trackList.GetRegion(id) == m_region) {
+                    m_tracks[n] = id;
+                    m_trackText[n] = GetTrackVariantNameId(FindTrackIndex(id));
+                    n++;
+                }
+                i++;
             }
         }
     }

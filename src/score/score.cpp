@@ -742,33 +742,40 @@ bool Func_197EA0(CRacer *a, CRacer *b)
     return true;
 }
 
-// FUNCTION: 0x001986a0 ?Func_1986A0@CRaceProgress@@QAEXH@Z (NONMATCHING only the replay-medal block's registers: orig src=ECX v=EAX gold=ECX, ours src=EAX v=ECX gold=EAX (compares swapped); tried: local declaration orders of src/v/thresholds, no locals)
+// FUNCTION: 0x001986a0 ?Func_1986A0@CRaceProgress@@QAEXH@Z
 // Ends the racer's race for `reason` (1 = finished, 2/3 = out). this=ESI, reason on the stack.
 void CRaceProgress::Func_1986A0(int reason)
 {
-    RawAt<int>(this, 8) = reason;
+    RawAt < int > (this, 8) = reason;
     state = 3;
     if (g_race.IsShowingReplay() && !g_64B30C)
-        ProgressReplayHook(this);
-    if (!finished && reason == 1 && RawAt<int>(RacerOf(this), 0x1920) == 0)
-        RawAt<bool>(this, 0xA2) = true;
-    if (g_race.IsShowingReplay() && !g_64B30C) {
-        CLapSource *src = g_735524;
-        int v = RawAt<int>(this, 0x98);
-        int bronze = (int)RawAt<float>(src, 0x3A8);
-        int silver = (int)RawAt<float>(src, 0x3A4);
-        int gold = (int)RawAt<float>(src, 0x3A0);
-        if (v >= gold)
-            RawAt<int>(this, 0x78) = 2;
-        else if (v >= silver)
-            RawAt<int>(this, 0x78) = 1;
-        else
-            RawAt<int>(this, 0x78) = (v >= bronze) ? 0 : 4;
+        if (!g_64B30C) {
+            ProgressReplayHook(this);
+        }
+    if (!finished) {
+        if (reason == 1) {
+            if (RawAt < int > (RacerOf(this), 0x1920) == 0) {
+                RawAt < bool > (this, 0xA2) = true;
+            }
+        }
+    }
+    if (g_race.IsShowingReplay()) {
+        if (!g_64B30C) {
+            int v = (int) RawAt < int > (this, 0x98);
+            int bronze = (int) RawAt < float > (g_735524, 0x3A8);
+            int silver = (int) RawAt < float > (g_735524, 0x3A4);
+            if (v >= ((int) RawAt < float > (g_735524, 0x3A0))) {
+                RawAt < int > (this, 0x78) = 2;
+            } else if (v >= silver)
+                RawAt < int > (this, 0x78) = 1;
+            else
+                RawAt < int > (this, 0x78) = (v >= bronze) ? 0 : 4;
+        }
     }
     if (reason == 2 || reason == 3) {
         time = FLT_MAX;
-        if (RawAt<int>(this, 0x18) == 0)
-            RawAt<float>(this, 0x3C) = FLT_MAX;
+        if (RawAt < int > (this, 0x18) == 0)
+            RawAt < float > (this, 0x3C) = FLT_MAX;
         if (!finished)
             retired = true;
     }
@@ -836,40 +843,41 @@ CScoreCombo *ScoreComboReset(CScoreCombo *combo)
 }
 
 #pragma inline_depth(0)
-// FUNCTION: 0x00197ad0 (NONMATCHING 2nd g_shuntPoints reload lands in EBX (push ebx) not ESI, rest identical; tried: single/dual pts locals, direct global reads, pointer-form adds)
+// FUNCTION: 0x00197ad0
 // Awards a shunt: boost, points (when the mode scores) and the pending "shunt" award. progress=EDI.
 void ScoreShuntAward(CRaceProgress *p)
 {
-    if (p->state == 3)
-        return;
-    p->boostBar.Add(g_shuntBoost);
-    int pts = g_shuntPoints;
-    if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1) {
-        int n = (int)(float)pts;
-        int *pa = (int *)((char *)p + 0x4C);
-        *pa += n;
-        int *pb = (int *)((char *)p + 0xB8);
-        *pb += n;
+    if (p->state != 3) {
+        p->boostBar.Add(g_shuntBoost);
+        int pts = g_shuntPoints;
+        if ((*(ISessionScoring * *)((char *)g_session + 0x1B8))->CountsScore() & 1) {
+            int n = (int)(float) pts;
+            int *pb = (int *)(0xB8 + (char *)p);
+            int *pa = (int *)((char *)p + 0x4C);
+            *pa += n;
+            *pb += n;
+        }
+        pts = g_shuntPoints;
+        if (!g_race.IsShowingReplay()) {
+            if ((*(int *)(0x254 + (char *)p)) > 0x79) {
+                if (1 & (*(ISessionScoring * *)((char *)g_session + 0x1B8))->CountsScore()) {
+                    (*(int *)((char *)p + 0x258)) = Max(pts, (*(int *)((char *)p + 0x258)));
+                    return;
+                } else {
+                    return;
+                }
+            }
+            (*(bool *)((char *)p + 0x135)) = false;
+            if (*((const char *)(*(CRacer * *)((char *)p + 0x26C)) + 0x18FA))
+                return;
+            if (!((*(ISessionScoring * *)((char *)g_session + 0x1B8))->CountsScore() & 1))
+                pts = 0;
+            (*(int *)((char *)p + 0x254)) = 0x79;
+            (*(int *)((char *)p + 0x258)) = Max(pts, (*(int *)((char *)p + 0x258)));
+            (*(int *)((char *)p + 0x25C)) = *(int *)((char *)(*(CRacer * *)((char *)p + 0x26C)) + 0x10DC);
+            (*(bool *)((char *)p + 0x134)) = true;
+        }
     }
-    pts = g_shuntPoints;
-    if (g_race.IsShowingReplay())
-        return;
-    if ((*(int *)((char *)p + 0x254)) > 0x79) {
-        if (!((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1))
-            return;
-        (*(int *)((char *)p + 0x258)) = Max(pts, (*(int *)((char *)p + 0x258)));
-        return;
-    }
-    CRacer *racer = (*(CRacer * *)((char *)p + 0x26C));
-    (*(bool *)((char *)p + 0x135)) = false;
-    if ((*((const char *)racer + 0x18FA) != 0))
-        return;
-    if (!((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1))
-        pts = 0;
-    (*(int *)((char *)p + 0x254)) = 0x79;
-    (*(int *)((char *)p + 0x258)) = Max(pts, (*(int *)((char *)p + 0x258)));
-    (*(int *)((char *)p + 0x25C)) = (*(int *)((char *)racer + 0x10DC));
-    (*(bool *)((char *)p + 0x134)) = true;
 }
 #pragma inline_depth()
 

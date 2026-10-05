@@ -151,15 +151,25 @@ void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 
     kind = 0;
 }
 
-// FUNCTION: 0x000b8410 (NONMATCHING only the block-header pointer step differs: `add eax,-8` here vs the game's `sub eax,8` (twice); tried: m_extra[i] direct, local spr copy, manual unroll and noinline (both change ResetTally), same FreeInline as the matching FreeSprites)
+// FUNCTION: 0x000b8410
 // Returns the two extra sprites to the heap.
 void CFeTallyObj::FreeAll()
 {
-    for (int i = 0; i < 2; i++) {
-        CFeSpriteDef *spr = m_extra[i];
-        if (spr) {
-            m_dict->FreeInline(spr, m_layerB);
-            m_extra[i] = 0;
+    {
+        {
+            {
+                {
+                    long i = 0;
+                    while (i < 2) {
+                        if (m_extra[i]) {
+                            CFeSpriteDef **tmp0 = m_extra;
+                            m_dict->FreeInline(tmp0[i], m_layerB);
+                            m_extra[i] = 0;
+                        }
+                        i++;
+                    }
+                }
+            }
         }
     }
 }

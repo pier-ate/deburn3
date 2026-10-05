@@ -111,37 +111,35 @@ void BuildPromptLabelFlag(C_vt_003AB5D0 *w, bool flag)
 }
 
 // Hint rows: a text sprite at +0x1C + slot*4 and its button glyph at +0x48 + slot*4. Opened by Func_D4700.
-// FUNCTION: 0x000d3f30 ?AddHint@C_vt_003AB5D0@@QAEXHHM@Z (NONMATCHING xmm5/xmm6 swapped only: the game holds the screen-phase x in xmm5 and the 0.5 constant in xmm6, we get them the other way round (same instructions otherwise); tried: x via ternary, += form, 571394+x vs x+571394 order, pre-offset temp, x computed first, pivot declared first, half-first)
+// FUNCTION: 0x000d3f30 ?AddHint@C_vt_003AB5D0@@QAEXHHM@Z
 void C_vt_003AB5D0::AddHint(int textId, int slot, float scale)
 {
     int layer = m_layer;
     int texId = g_feTextureId;
     if (scale < 0.0f)
         scale = g_hintScale[slot];
+    float pivotX = 0.0f;
     float y = (g_fe_571368 - g_fe_571348) * scale + g_fe_571348;
     float x = g_fe_57131c;
     if (g_feScreenPhase == 5)
         x = g_fe_57131c + g_fe_571394;
-    float half = g_feButtonSizes[slot].x * 0.5f + 5.0f;
-    float pivotX = 0.0f;
     float textX;
+    float half = 0.5f * g_feButtonSizes[slot].x + 5.0f;
     if (scale > 0.5f) {
         pivotX = 1.0f;
         textX = y - half;
     } else
         textX = half + y;
-    if (!Raw<CFeSpritePtr>(0x1C + slot * 4))
-        Raw<CFeSpritePtr>(0x1C + slot * 4) = g_feTexDict.Alloc(layer, texId);
-    const unsigned short *text = g_textBank->strings[textId];
+    if (!Raw < CFeSpritePtr > (0x1C + slot * 4))
+        Raw < CFeSpritePtr > (0x1C + slot * 4) = g_feTexDict.Alloc(layer, texId);
     CVec2 pivot(pivotX, 0.5f);
     CVec2 textPos(textX, x);
-    Raw<CFeSpritePtr>(0x1C + slot * 4)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, text,
-                                                      DrawFeTextCB, 24.0f);
-    if (!Raw<CFeSpritePtr>(0x48 + slot * 4))
-        Raw<CFeSpritePtr>(0x48 + slot * 4) = g_feTexDict.Alloc(layer, texId);
+    Raw < CFeSpritePtr > (0x1C + slot * 4)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, g_textBank->strings[textId], DrawFeTextCB, 24.0f);
+    if (!Raw < CFeSpritePtr > (0x48 + slot * 4))
+        Raw < CFeSpritePtr > (0x48 + slot * 4) = g_feTexDict.Alloc(layer, texId);
     CVec2 btnPivot(0.5f, 0.5f);
     CVec2 anchor(y, x);
-    Raw<CFeSpritePtr>(0x48 + slot * 4)->SetupButton(&anchor, &btnPivot, slot);
+    Raw < CFeSpritePtr > (0x48 + slot * 4)->SetupButton(&anchor, &btnPivot, slot);
 }
 
 // FUNCTION: 0x000d4180 ?Func_D4180@C_vt_003AB5D0@@QAEX_N@Z (NONMATCHING only the button pivot slot: the game stores the {0.5,0.5} pivot in the stack slot the text-arm locals used ([ebp-0x1c]) before the branch, we give it its own slot ([ebp-0xc]); tried: arms with full calls and one shared button tail)

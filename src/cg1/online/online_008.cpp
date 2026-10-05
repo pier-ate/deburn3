@@ -319,29 +319,30 @@ void BuddyRespondCallback(BuddyApiRefT *ref, int event, int error, void *user)
     }
 }
 
-// FUNCTION: 0x001be780  (NONMATCHING: the game spills aOffline/bOffline into the dead `ref`/`a` argument slots)
+// FUNCTION: 0x001be780
 // Roster order: online buddies first, then pending, blocked, those with a state, the rest, and
 // invited/in-game ones last; ties by name.
 int BuddyCompareEntries(BuddyApiRefT *ref, void *user, const char *a, const char *b)
 {
-    BuddyRosterT *ea = BuddyApiFind(ref, a);
+    const char *a_0 = a;
+    BuddyRosterT *ea;
+    BuddyApiRefT *ref_0 = ref;
+    ea = BuddyApiFind(ref_0, a_0);
     BuddyRosterT *eb = BuddyApiFind(ref, b);
     if (ea == NULL)
         return -1;
     if (eb == NULL)
         return 1;
-
-    bool aOnline  = BuddyRosterFlag(ea) == 1;
+    bool aOnline = BuddyRosterFlag(ea) == 1;
     bool aOffline = BuddyRosterState(ea) == 0;
     bool aInvited = BuddyRosterIsInvited(ea) == 1;
     bool aBlocked = BuddyRosterIsBlocked(ea) == 1;
-    bool aInGame  = BuddyRosterIsInGame(ea) == 1;
-    bool bOnline  = BuddyRosterFlag(eb) == 1;
+    bool aInGame = BuddyRosterIsInGame(ea) == 1;
+    bool bOnline = BuddyRosterFlag(eb) == 1;
     bool bOffline = BuddyRosterState(eb) == 0;
     bool bInvited = BuddyRosterIsInvited(eb) == 1;
     bool bBlocked = BuddyRosterIsBlocked(eb) == 1;
-    bool bInGame  = BuddyRosterIsInGame(eb) == 1;
-
+    bool bInGame = BuddyRosterIsInGame(eb) == 1;
     int rankA;
     if (aOnline)
         rankA = 1;
@@ -351,7 +352,6 @@ int BuddyCompareEntries(BuddyApiRefT *ref, void *user, const char *a, const char
         rankA = 2;
     else
         rankA = aOffline ? 3 : 4;
-
     int rankB;
     if (bOnline)
         rankB = 1;
@@ -361,7 +361,6 @@ int BuddyCompareEntries(BuddyApiRefT *ref, void *user, const char *a, const char
         rankB = 2;
     else
         rankB = bOffline ? 3 : 4;
-
     if (rankA == rankB) {
         if (!aOnline) {
             if (!aOffline) {

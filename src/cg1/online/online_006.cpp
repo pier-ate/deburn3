@@ -27,7 +27,7 @@ void CLobbyClient::ReportPlayer(int feedback, const char *volatile persona)
     LobbyApiSend(m_lobby, LOBBYCMD_REPORT, g_lobbyRecord, 0, 0);
 }
 
-// FUNCTION: 0x001bd6f0  (NONMATCHING: register allocation only (which scratch register takes each field load); layout and order match)
+// FUNCTION: 0x001bd6f0
 // Polls the web text transfer. Returns the text length when complete, 0 while in progress, and a
 // negative value on error, on timeout, or when the server sent an HTML page instead of text.
 int CLobbyClient::ReceiveWebText()
@@ -40,16 +40,18 @@ int CLobbyClient::ReceiveWebText()
         if (m_webSize <= 0)
             return 0;
     }
-    if (m_webText == 0)
-        m_webText = (char *)g_onlineAlloc(m_webSize + 1, 0);
+    if (m_webText == 0) {
+        int tmp0 = m_webSize;
+        m_webText = (char *)g_onlineAlloc(tmp0 + 1, 0);
+    }
     int received = ProtoHttpRecv(m_webHttp, m_webText + m_webReceived, 1, m_webSize - m_webReceived);
     if (received < 0)
         return received;
     m_webReceived += received;
     if (m_webReceived + 1 < m_webSize)
         return 0;
-    const char *doctype = "<!DOCTYPE";
     const char *html = "<html>";
+    const char *doctype = "<!DOCTYPE";
     if (_strnicmp(m_webText, doctype, strlen(doctype)) == 0)
         return -1;
     if (_strnicmp(m_webText, html, strlen(html)) == 0)

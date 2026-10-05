@@ -77,7 +77,7 @@ bool CB3AIAvoidanceMap::Prepare(CAIAvoidRacer *racer)
     return true;
 }
 
-// FUNCTION: 0x0016d2f0 (NONMATCHING the game keeps the back-pointer racer in ECX and leaves a dead `add eax,0x10d0` (&racer->progress) before the first compare; this build loads it into EAX; the rest matches incl. calls and the stack flag; tried: m_1198 field vs a progress-view pointer)
+// FUNCTION: 0x0016d2f0
 // Callers 0x16C487 and 0x16C498.
 void CB3AIAvoidanceMap::Update(bool crashing)
 {
@@ -85,15 +85,18 @@ void CB3AIAvoidanceMap::Update(bool crashing)
     ClearTables(this);
     CalculateCarPositionInMap();
     CAIAvoidProgress *progress = (CAIAvoidProgress *)((char *)m_racer + 0x10D0);
-    CAIRacerBack *rb = progress->m_racer;
-    if (!(rb->m_1598 < 0.0f) && !(rb->m_time > rb->m_1598 + 2.0f))
-        blind = true;
-    if (!(m_racer->m_1654 + g_aiTuning.m_longRubbedAICarGoesBlind > m_racer->m_time) && !blind) {
-        CheckNoGoZones();
-        CheckTraffic();
-        if (crashing) {
-            AddTrafficCars();
-            CheckCrashingTraffic();
+    if (!(progress->m_racer->m_1598 < 0.0f)) {
+        if (!(progress->m_racer->m_time > progress->m_racer->m_1598 + 2.0f))
+            blind = true;
+    }
+    if (!(m_racer->m_1654 + g_aiTuning.m_longRubbedAICarGoesBlind > m_racer->m_time)) {
+        if (!blind) {
+            CheckNoGoZones();
+            CheckTraffic();
+            if (crashing) {
+                AddTrafficCars();
+                CheckCrashingTraffic();
+            }
         }
     }
     CalculateCarCoverage();

@@ -273,23 +273,22 @@ void C_vt_003AB4E8::Slot0(int arg)
         Func_C1350(arg);
 }
 
-// FUNCTION: 0x000c1530 (NONMATCHING the game loads the component's vptr (`mov eax,[edi+0x20]`) before the `xor ebx,ebx` and the two stores; one scheduling difference (4 lines); tried: pointer local, stores before/after)
+// FUNCTION: 0x000c1530
 void C_vt_003AB4E8::Release()
 {
     if (m_slotA != -1) {
         UnregisterValues(m_slotA);
-        ((CFeShowCarIface *)&g_feShowCars[m_slotA])->Release();
+        ((CFeShowCarIface *)& g_feShowCars[m_slotA])->Release();
         m_slotA = -1;
     }
     if (m_slotB != -1) {
         UnregisterValues(m_slotB);
-        ((CFeShowCarIface *)&g_feShowCars[m_slotB])->Release();
+        ((CFeShowCarIface *)& g_feShowCars[m_slotB])->Release();
         m_slotB = -1;
     }
-    C_vt_003A9AEC *comp = &m_component;
     m_a4 = 0;
     m_active = false;
-    comp->Slot3();
+    (&m_component)->Slot3();
     if (m_fade) {
         g_feTexDict.Free(m_fade, m_layer);
         m_fade = 0;

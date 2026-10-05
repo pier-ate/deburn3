@@ -24,17 +24,23 @@ void HullPointsCentre(const CVec4 *pts, int count, CVec4 *centre)
     *centre = sum * 0.5f;
 }
 
-// FUNCTION: 0x0010b400  (NONMATCHING: orig initialises lo/hi with movaps xmm1,xmm0 (copy) and keeps lo at [esp+0x20]; ours stores xmm0 twice with lo at [esp+0x30]; tried: decl orders, ctor/.v/= init, hi=lo copy)
+// FUNCTION: 0x0010b400
 void HullPointsBounds(const CVec4 *pts, int count, CVec4 *centre, CVec4 *mn, CVec4 *mx)
 {
-    CONV_STACK(centre); CONV_STACK(mn); CONV_STACK(mx);
+    CONV_STACK(centre);
+    CVec4 *tmp11 = mn;
+    CONV_STACK(tmp11);
+    CVec4 *tmp0 = mx;
+    CONV_STACK(tmp0);
     CVec4 lo;
     CVec4 hi;
     lo.v = pts[0].v;
     hi.v = lo.v;
-    for (int i = 1; i < count; i++) {
-        lo = Vec4Min(lo, pts[i]);
-        hi = Vec4Max(hi, pts[i]);
+    {
+        for (int i = 1; i < count; i++) {
+            lo = Vec4Min(lo, pts[i]);
+            hi = Vec4Max(hi, pts[i]);
+        }
     }
     mn->v = lo.v;
     mx->v = hi.v;
