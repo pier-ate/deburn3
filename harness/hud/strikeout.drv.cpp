@@ -246,8 +246,26 @@ void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *ori
     g_fp();
     g_sink = (int)origin + count + (int)uvs;
 }
-// 0x55400: the score text's draw callback (cdecl).
-void StrikeScoreDraw(CHudSprite *spr, void *ctx) { g_sink = (int)spr * 3 + (int)ctx; }
+// 0x1C4FA0 FeTextRectsB (both on the stack; an 8-aligned frame): the rect count, corners/UVs in the 2D arrays.
+#include "frontend/fesprite.h"
+CVec2 g_2dCorners[508], g_2dUVs[508];
+void *volatile harness_escape_2d[] = { g_2dCorners, g_2dUVs };
+int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
+{
+    CONV_STACK(spr); CONV_STACK(ctx);
+    ALIGN_NEED();
+    g_sink = (int)spr + (int)ctx;
+    g_fp();
+    return g_sink;
+}
+PIN_FUNC(FeTextRectsB);
+// 0x1C82E0 Set2DMode (mode=ESI).
+void Set2DMode(int mode)
+{
+    g_sink = mode;
+    g_fp();
+    g_sink += mode;
+}
 
 // 0x55150 / 0x54D90: the marker's draw callbacks (cdecl).
 
@@ -336,6 +354,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
     g_sink = (int)&StrikeIconHold;      // 0x56570: address-taken (stage callback)
     g_sink = (int)&StrikeIconBurstOut;  // 0x568A0: address-taken (stage callback)
     g_sink = (int)&StrikeIconFadeOut;   // 0x56CF0: address-taken (stage callback)
+    g_sink = (int)&StrikeScoreDraw;     // 0x55400: address-taken (draw callback)
 }
 
 // 0x2DDF0 CTexDict::Find: the real (matching) body; the HUD texture dictionary.

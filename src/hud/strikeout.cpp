@@ -7,6 +7,7 @@
 #include "game/racers.h"
 #include "core/conv.h"
 #include "frontend/feicons.h"
+#include "frontend/fesprite.h"
 #include "cg1/twod.h"
 #include "core/maths.h"
 #include "hud/barwidget.h"
@@ -457,6 +458,55 @@ struct StrikeAwardDef
 };
 extern StrikeAwardDef g_strikeAwardDefs[17];   // 0x003895E8
 extern int            g_strikePipLayers[];     // 0x004608F0 (indexed by type)
+
+// The score text's draw context (the sprite's +0x20 block; +0x2C/+0x30 are CStrikeText's timer and scale).
+struct CStrikeFontView { int m_00; C2DTexture *texture; };   // the front of a CFont (render/eatrax.h)
+struct CStrikeTextCtx
+{
+    CStrikeFontView *font;              // +0x00
+    const unsigned short *text;         // +0x04
+    float  invWidth;                    // +0x08
+    float  timer;                       // +0x0C
+    float  scale;                       // +0x10
+};
+
+// FUNCTION: 0x00055400 (NONMATCHING semantics follow the Ghidra pseudo-C (5 draws, scale about centre, additive pass) and the frame/prologue/ctx-spr homes are close, but the game frame is 0x74 (ours 0x54-0x44): its CVec2 operator temporaries for the offset/negation chain and the corner loop occupy more slots, ESI/EDI are swapped (game ESI=ctx, EDI=spr) and the first offset is (inv*K)*size.x where ours reassociates to (inv*size.x)*K; tried: CVec4 col zero via _mm_setzero_ps vs scalars, operator- negation vs float locals, index vs pointer loop, stepwise d=*p-c, ctx-first declaration)
+// Draw callback of the score text (cdecl): the digits are drawn four times offset to the corners (black, the
+// outline), once in the sprite colour, then scaled about their centre and drawn again in additive mode.
+void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
+{
+    CFeSpriteDef *spr = (CFeSpriteDef *)vspr;
+    CStrikeTextCtx *ctx = (CStrikeTextCtx *)vctx;
+    int n = FeTextRectsB(spr, (CFeTextCtx *)ctx);
+    if (!n)
+        return;
+    CVec4 col(_mm_setzero_ps());
+    col.w = spr->colour.w;
+    Set2DTexture(ctx->font->texture);
+    CVec2 off(ctx->invWidth * kStrike_64 * spr->size.x, spr->size.y * kStrike_64);
+    Draw2DRects(g_2dCorners, (const C2DColour *)&col, &off, n, g_2dUVs);
+    float nx = 0.0f - off.x;
+    float ny = 0.0f - off.y;
+    CVec2 t(nx, ny);
+    Draw2DRects(g_2dCorners, (const C2DColour *)&col, &t, n, g_2dUVs);
+    off.x = nx;
+    Draw2DRects(g_2dCorners, (const C2DColour *)&col, &off, n, g_2dUVs);
+    t = CVec2(0.0f - off.x, ny);
+    Draw2DRects(g_2dCorners, (const C2DColour *)&col, &t, n, g_2dUVs);
+    off = CVec2(0.0f, 0.0f);
+    Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &off, n, g_2dUVs);
+    CVec2 centre = spr->pos + spr->size * 0.5f;
+    CVec2 *p = g_2dCorners;
+    for (int i = 0; i < n; i++, p++)
+        *p = (*p - centre) * ctx->scale + centre;
+    col.x = 1.0f;
+    col.y = 1.0f;
+    col.z = 1.0f;
+    col.w = ctx->timer * col.w;
+    Set2DMode(1);
+    Draw2DRects(g_2dCorners, (const C2DColour *)&col, &off, n, g_2dUVs);
+    Set2DMode(0);
+}
 
 // FUNCTION: 0x00055c90 ?StrikeIconStart@@YGXHPAUCStrikeIcon@@PBUCVec2@@PAUCHudSprite@@PBGHH_N44@Z (NONMATCHING instruction sequence, registers and constants match; only the stack-slot assignment differs: the game keeps pivot/org at [esp+0x38] (shared with the first CVec2 temp) and the spilled entry at 0x2c, ours puts pivot at 0x28, spill 0x24 and the temps at 0x10/0x38 swapped; also h*sy is multiplied before w*sx is copied in ours; tried: separate pivot+org locals, one shared CVec2 p, p declared before/after maxWidth)
 void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CHudSprite *root,

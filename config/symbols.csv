@@ -4633,3 +4633,12 @@ address,name,kind,convention,confidence,source,notes
 0x004182A0,g_streakDefs,data,-,medium,p303_rend,CStreakDef[24] stride 0x80 (precedes g_trailDefs 0x418EA0)
 0x00031AB0,DrawPart,function,stdcall(ret 0xC),medium,p303_rend,draws one blur part: stage/RS setup by pass mask then LightDraw(6,f10,off_c)
 0x0002F650,DrawLoadingScreen,function,stdcall(ret 4),low,p303_rend,float progress; statics guarded by bits in 0x754C30; Clear, RenderWater(0), HUD text "LOADING" and bars
+0x005579D0,g_fePanelColourWide,data,CVec4,low,p306_net,colour table used when ctx->wide set in DrawFePanelEx
+0x005727F8,g_fePanelUvA,data,CVec2[2],low,p306_net,panel UV pair A
+0x005727E0,g_fePanelUvB,data,CVec2[2],low,p306_net,panel UV pair B
+0x00572838,g_fePanelUvC,data,CVec2[2],low,p306_net,panel UV pair C
+0x00572814,g_fePanelShade,data,float,low,p306_net,half-extent factor
+0x00572808,g_fePanelWideScale,data,float,low,p306_net,scale in wide mode
+0x00409800,g_fePanelEdge32,data,CVec2,low,p306_net,edge scale 32,32
+0x00409808,g_fePanelEdge16,data,CVec2,low,p306_net,edge scale 16,16
+0x0054FB64,kStrike_64,data,none,medium,p307_hud,static float 0.0625f TU constant used as the score text outline offset factor (strikeout.cpp)
