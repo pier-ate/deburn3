@@ -4435,3 +4435,4 @@ address,name,kind,convention,confidence,source,notes
 0x003F713C,g_camDampTime,data,float,medium,p259_cam,"1.0; CamReseed damping time (spring rate = 2/x)"
 0x003F7204,g_camFollowGain,data,float,medium,p259_cam,"1.0; scale of the distance term in CFlowTimer::TrackPose"
 0x003F7208,g_camFollowDamp,data,float,medium,p259_cam,"15.0; velocity damping in CFlowTimer::TrackPose"
+0x00029140,C_vt_003AA240::ResetForRace,function,thiscall,medium,p260_game,slot 27; start-timer per track id (64-bit switch) then boost-bar top-up; tail-jmps CGameMode::ResetForRace 0x241E0

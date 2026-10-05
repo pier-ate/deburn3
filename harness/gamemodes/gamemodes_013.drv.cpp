@@ -84,6 +84,7 @@ bool  g_race_4D0767, g_race_4D13B7, g_40FC80;
 
 // Stand-ins
 CPlayerKey g_localPlayerKey;
+bool g_fe_463C65;
 float g_minBoostTime = 1.0f;
 float g_boostEarnBase = 720.0f;
 float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };
@@ -561,6 +562,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b,
     // r4_gm
     g_modeAA240.C_vt_003AA240::V29(racer);
     g_modeAA240.C_vt_003AA240::V23(racer, (CRacer *)car);
+    g_modeAA240.C_vt_003AA240::ResetForRace();
     r += on->Func_2A060(true, true);
     r += on->Func_2A060(false, true);
     on->Func_2AC30();

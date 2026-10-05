@@ -229,6 +229,108 @@ void C_vt_003AA240::V20(CCarEntity *car)
     Func_197840(&car->m_racer->progress);
 }
 
+// The session object's slot 6 (+0x18): the number the start timers are scaled by.
+struct CSessionSlot6View
+{
+    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
+    virtual void S04(); virtual void S05();
+    virtual int  Slot06();
+};
+
+// FUNCTION: 0x00029140 ?ResetForRace@C_vt_003AA240@@UAEXXZ (NONMATCHING 64-bit switch tree and frame match; differs in the g_fe_463C65 load hoisted above the finished/numLaps stores, and the inlined CBoostBar::Add tail (game copies amount to xmm1 and adds fill first, ours loads earned/fill into separate regs); tried: signed/unsigned switch, ranked local, mode local, fill-first, temp fill, forceinline Add helper)
+// Slot 27: picks the start-timer length from the track id (a 64-bit CgsID switch), applies it to every
+// network player's racer, keeps the boost bars topped up in ranked games, then the base reset.
+void C_vt_003AA240::ResetForRace()
+{
+    float startTime;
+    switch (*(CgsID *)&g_raceState.f0c) {
+    case 0x67E5FE5A1F445000i64:
+    case 0x67E5FE5A1F1D4000i64:
+        startTime = 180.0f;
+        break;
+    case 0x67E5FE8044BD4000i64:
+    case 0x67E5FE8044E45000i64:
+        startTime = 300.0f;
+        break;
+    case 0x505305F59F1D4000i64:
+    case 0x505305F59F445000i64:
+    case 0x5053061BC4BD4000i64:
+    case 0x5053061BC4E45000i64:
+    case 0x50530641EA5D4000i64:
+    case 0x50530641EA845000i64:
+    case 0x67E5FEA66A5D4000i64:
+    case 0x67E5FEA66A845000i64:
+    case 0x67E5FECC8FFD4000i64:
+    case 0x67E5FECC90245000i64:
+    case 0xC4BD587D9F1D4000i64:
+    case 0xC4BD587D9F445000i64:
+    case 0xC4BD58A3C4BD4000i64:
+    case 0xC4BD58A3C4E45000i64:
+    case 0xC4BD58C9EA5D4000i64:
+    case 0xC4BD58C9EA845000i64:
+        startTime = 240.0f;
+        break;
+    case 0x67E63A1B0EBD4000i64:
+    case 0x67E63A1B0EE45000i64:
+    case 0x5053419069445000i64:
+    case 0x50534190691D4000i64:
+    case 0xC4BD941869445000i64:
+    case 0xC4BD9418691D4000i64:
+    case 0x67E639F4E91D4000i64:
+    case 0x67E639F4E9445000i64:
+    case 0x67E64BFCB1E45000i64:
+    case 0x67E64BFCB1BD4000i64:
+    case 0x67E64BD68C445000i64:
+    case 0x67E64BD68C1D4000i64:
+        startTime = 420.0f;
+        break;
+    case 0xC4BDA5FA0C1D4000i64:
+    case 0xC4BDA5FA0C445000i64:
+    case 0xC4BDA62031BD4000i64:
+    case 0xC4BDA62031E45000i64:
+        startTime = 360.0f;
+        break;
+    }
+    startTime *= (float)((CSessionSlot6View *)g_session)->Slot06();
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        CNetPlayer *player = g_netSession.m_players[i];
+        CRacer *racer;
+        CPlayerKey *key;
+        if (player == 0) {
+            racer = &g_raceState.racerPool[0];
+            key = &g_localPlayerKey;
+        } else {
+            racer = (CRacer *)player->m_race;
+            key = (CPlayerKey *)player->Name4B8();
+        }
+        if (key->m_32) {
+            racer->progress.finished = true;
+            racer->progress.numLaps = g_raceState.pointToPoint ? 1 : -1;
+            CBoostBar &bar = racer->progress.boostBar;
+            bar.m_full = g_fe_463C65;
+            if (g_fe_463C65) {
+                // CBoostBar::Add (0x17A530) expanded, adding the bar's whole size.
+                // CBoostBar::Add (0x17A530) expanded, adding the bar's whole size.
+                float size = bar.m_size;
+                if (!g_race.IsShowingReplay()) {
+                    float amount = (bar.m_bonus + bar.m_multiplier) * size;
+                    CGameMode *mode;
+                    if (g_race.current && (mode = g_race.current->mode) != 0)
+                        amount = mode->GetBoostEarnScale() * amount;
+                    bar.m_earned += amount;
+                    bar.m_fill += amount;
+                    if (bar.m_fill > bar.m_size)
+                        bar.m_fill = bar.m_size;
+                }
+            }
+        } else {
+            racer->progress.finished = false;
+            racer->progress.startTimer = startTime;
+        }
+    }
+    CGameMode::ResetForRace();
+}
+
 // The racer's total at +0x117C (0x296C0; +0x111C is RacerTotalA).
 inline int &RacerTotalC(CRacer *racer) { return *(int *)((char *)racer + 0x117C); }
 
