@@ -66,6 +66,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     g_trafficWorld.QueuePending(d);
     g_trafficWorld.QueueRemoved(d);
     c->Unlink();
+    // 0x1A255D: mov ecx,ebp; call 0x19F3B0
+    g_sink += c->SettleOnLane();
+    // 0x1A1728: push esi; call 0x1A4260
+    g_sink += g_trafficWorld.UpdateModelLoad();
     ((CTrafficRoute *)c)->Clear();
     g_trafficWorld.FreeRoute(c);
     g_trafficWorld.ReleaseCar(d, side != 0);
@@ -84,6 +88,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     g_sink += (int)node->NextTable(side, (unsigned char)idx, side != 0, &cur);
     g_sink += cur;
     node->StepLinks(side, idx);
+    {
+        // 0x1A0A75 (Attach): this=EDI, four stack arguments
+        unsigned char dirOut;
+        g_sink += node->PickOffset(&dirOut, side, idx, (float *)g_laneValues);
+    }
     node->UpdateLinks(side != 0, idx, side, (float)idx, idx != 0);
     UpdateLaneLink((CPathLanes *)node, side, c);
     AddDriverToBatch(d, side, (CDriverBatch *)c);

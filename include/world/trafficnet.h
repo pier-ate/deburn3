@@ -69,6 +69,7 @@ public:
     void SetLaneByKey(int keyA, int keyB, int slot);    // 0x1A2860 (this on the stack, ret 0x10)
     bool StepLaneChoice(int value, int idx);            // 0x1A33B0 (this=ESI, ret 8; p84_world)
     void SetLanesFromData();                            // 0x1A2770 (this=ESI; p136_world)
+    bool UpdateModelLoad();                             // 0x1A4260 (this on the stack, ret 4): steps the .btv traffic model loads, true when done
     // 0x1A2B20 (not decompiled; this on the stack, ret 0x38).
     void SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, struct CTrafficPath *path, float pathParam,
                      float nodeValue, float timeValue, unsigned char a0, unsigned char a1, unsigned char a2);

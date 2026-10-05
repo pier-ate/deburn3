@@ -115,26 +115,6 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
 }
 
 // p136_world
-// 0x1A6680: this=EDI, four stack arguments (ret 0x10), result in AL.
-unsigned char CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
-{
-    CONV_STACK(dir);
-    CONV_STACK(v);
-    CONV_STACK(point);
-    CONV_STACK(pos);
-    int acc = g_s3;
-    g_fp2();
-    g_s2 = acc;
-    g_fp2();
-    g_s3 = acc + acc;
-    g_sh1 = acc ^ acc;
-    g_sh2 = acc + 3;
-    g_cnt = acc * 5;
-    *dir = (unsigned char)(acc + v + point);
-    *pos = (float)acc;
-    return (unsigned char)(m_00[0] + m_00[1]);
-}
-
 // 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
 float CRandom::Float()
 {

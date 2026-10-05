@@ -3975,3 +3975,10 @@ address,name,kind,convention,confidence,source,notes
 0x00021EB0,C_vt_003AADF8::OnMessage,function,thiscall,medium,p183_prof,save-flow state walking profile slots
 0x0039E2A8,g_eventSelectable,data,,low,p183_prof,byte per event
 0x0044D164,g_trackOpenCount,data,,low,p183_prof,count of open tracks
+0x0019C4A0,JunctionAllClear,func,"lane=EAX j=ECX",likely,p185_world,"CTrafficJunction all lanes clear test; lane -1 = every lane; NONMATCHING"
+0x0019F3B0,CTrafficCar::SettleOnLane,func,"this=ECX recursive",likely,p185_world,"claims g_laneCars slots; evicts or yields to occupant; NONMATCHING near-miss"
+0x001A4260,CTrafficWorld::UpdateModelLoad,func,"this on stack ret 4",likely,p185_world,"state machine loading <vehicle>.btv via g_loadQueue; true when done; NONMATCHING 6 lines"
+0x000310F0,FixupLoadedModel,func,"buffer=ESI",guess,p185_world,"called on a loaded .btv buffer by UpdateModelLoad (src/render/radialblur.cpp range)"
+0x003F7644,g_btvLoadMark,data,,guess,p185_world,"int init -1; set to 0 at first UpdateModelLoad step"
+0x003FA4EC,g_btvSizeA,data,,guess,p185_world,"load buffer size used when g_localOwnerId==2"
+0x003FA02C,g_btvSizeB,data,,guess,p185_world,"load buffer size otherwise"

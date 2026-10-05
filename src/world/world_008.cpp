@@ -137,3 +137,54 @@ release:
         m_queued[lane] = TRAFFICCAR_NONE;
     }
 }
+
+// Full view of the lane set (CJunctionLaneSet only declares the first four lanes' arrays).
+struct CJunctionLaneSetFull
+{
+    int path[6];                        // +0x00 per lane: index into g_trafficPaths
+    int minParam[4];                    // +0x18
+    int maxParam[4];                    // +0x28
+    int limit[6];                       // +0x38 per lane: cars past this parameter block the lane
+    int m_50;
+    int count;                          // +0x54 number of lanes
+};
+
+static __forceinline bool LaneIsClear(CTrafficJunction *j, int lane)
+{
+    const CJunctionLaneSetFull *l = (const CJunctionLaneSetFull *)j->m_lanes;
+    unsigned char c = g_laneCars[g_trafficPaths[l->path[lane]].laneBase + l->minParam[lane]];
+    if (c != TRAFFICCAR_NONE)
+        return (int)g_trafficCars[c].pathParam > l->maxParam[lane];
+    return true;
+}
+
+// FUNCTION: 0x0019c4a0 (NONMATCHING same shape but lane/junction arrive in ECX/EDX (orig lane=EAX, this=ECX copied to ESI, m_1C spilled to the stack, g_laneCars in EBP); tried: member vs free fn, helper reading m_lanes each time vs cached, self copy, n/path-first loop forms)
+bool JunctionAllClear(int lane, CTrafficJunction *j)
+{
+    if (lane == 0) {
+        if (!LaneIsClear(j, 0))
+            return false;
+        if (j->m_1C && !LaneIsClear(j, 1))
+            return false;
+    } else if (lane == 2) {
+        if (!LaneIsClear(j, 2))
+            return false;
+    } else if (lane == 3) {
+        if (!LaneIsClear(j, 3))
+            return false;
+    }
+    bool open = j->m_1C;
+    const CJunctionLaneSetFull *l = (const CJunctionLaneSetFull *)j->m_lanes;
+    int n = l->count;
+    if (!open)
+        n++;
+    for (int i = 0; i < n; i++) {
+        if (i == 1 && !open)
+            continue;
+        int base = (i > 3) ? 0 : l->maxParam[i] + 1;
+        unsigned char c = g_laneCars[g_trafficPaths[l->path[i]].laneBase + base];
+        if (c != TRAFFICCAR_NONE && (int)g_trafficCars[c].pathParam <= l->limit[i])
+            return false;
+    }
+    return true;
+}

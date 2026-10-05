@@ -531,6 +531,62 @@ bool CTrafficWorld::StepLaneChoice(int value, int idx)
     return false;
 }
 
+// FUNCTION: 0x0019f3b0 (NONMATCHING near-miss: Clear call is this=ECX in our src vs EAX in orig (unmatched callee); g_laneCars index added as (laneBase+i)+lane where orig does (lane+laneBase)+i; i computed after the path lookup (orig before, with the lane spill first); push order of Place args; tried: lane local vs global, dec-before-store, do-while ancestor walk, row local, (lane+laneBase)[i])
+bool CTrafficCar::SettleOnLane()
+{
+    CTrafficPath *p = GetTrafficPath(path);
+    unsigned char *lane = g_laneCars;
+    int i = (int)pathParam;
+    int count = p->curve.m_table->count;
+    if (i >= count)
+        i = count - 1;
+    unsigned char c = (lane + p->laneBase)[i];
+    if (c == m_49)
+        return true;
+    if (c == TRAFFICCAR_NONE) {
+        for (; i >= 0; i--) {
+            unsigned char *slot = &(lane + p->laneBase)[i];
+            if (*slot != TRAFFICCAR_NONE)
+                break;
+            *slot = m_49;
+        }
+        return true;
+    }
+    CTrafficCar *occ = &g_trafficCars[c];
+    bool found = false;
+    unsigned char k = m_49;
+    if (k != TRAFFICCAR_NONE) {
+        do {
+            CTrafficCar *x = &g_trafficCars[k];
+            if (k == c)
+                found = true;
+            k = x->behind;
+        } while (k != TRAFFICCAR_NONE);
+    }
+    if (found) {
+        if (pathParam > occ->pathParam) {
+            float speed = occ->m_2C;
+            ((CTrafficRoute *)occ)->Clear();
+            SettleOnLane();
+            ((CTrafficRoute *)occ)->Place(occ->mode, GetTrafficPath(occ->path), occ->pathParam, occ->m_34);
+            occ->m_2C = speed;
+            return true;
+        }
+        for (; i >= 0; i--) {
+            unsigned char *slot = &(lane + p->laneBase)[i];
+            if (*slot != occ->m_49)
+                break;
+            *slot = m_49;
+        }
+    } else if (occ->pathParam > pathParam) {
+        float speed = m_2C;
+        ((CTrafficRoute *)this)->Clear();
+        ((CTrafficRoute *)this)->Place(mode, p, pathParam, m_34);
+        m_2C = speed;
+    }
+    return true;
+}
+
 // FUNCTION: 0x0019fec0
 float TrafficCarJitter(const CTrafficCar *car)
 {
@@ -912,3 +968,121 @@ void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix
     out->row[0].Normalise();
 }
 #pragma inline_depth()
+
+// ---------------------------------------------------------------------------------------------
+// p185_world: traffic model loading
+
+#include <string.h>
+#include "assets/idlist.h"
+#include "frontend/screenload.h"
+#include "app/racetask.h"
+
+extern int g_btvLoadMark;               // 0x003F7644 (-1 until the first load step)
+extern int g_btvSizeA;                  // 0x003FA4EC buffer size used when g_localOwnerId == 2
+extern int g_btvSizeB;                  // 0x003FA02C otherwise
+void FixupLoadedModel(void *buffer);    // 0x000310F0 (buffer=ESI)
+
+// The load state kept in the tail of g_trafficWorld (the world object is 0x37xxx bytes).
+struct CTrafficLoadView
+{
+    char          m_pad0000[0x34390];
+    CgsID         vehicleIds[12];       // +0x34390 vehicles whose .btv model is loaded, one after the other
+    void         *buffers[24];          // +0x343F0 destination per vehicle
+    signed char   count;                // +0x34450
+    char          m_pad34451[0x374F0 - 0x34451];
+    bool          done;                 // +0x374F0 set by the load queue when the file is in
+    signed char   cur;                  // +0x374F1 vehicle being loaded
+    char          m_pad374F2[2];
+    int           handle;               // +0x374F4 queue handle of the pending load
+    int           m_374F8;
+    int           state;                // +0x374FC 1/0x18 = restart, 2 = start next, 3 = wait, 0x17 = finished
+};
+
+// FUNCTION: 0x001a4260 (NONMATCHING 6 lines: the game stores done=false (lea eax,[+0x374f0]; mov [eax],bl) before the g_localOwnerId cmp/cmov that picks the size; ours schedules the cmp/cmov first; everything else identical; tried: size inline in the Load arg, if/else size, flag-pointer local, buf local, done store after strcat)
+bool CTrafficWorld::UpdateModelLoad()
+{
+    CONV_STACK_THIS();
+    CTrafficLoadView *w = (CTrafficLoadView *)this;
+    if (g_btvLoadMark == -1)
+        g_btvLoadMark = 0;
+    switch (w->state) {
+    case 1:
+    case 0x18:
+        w->cur = 0;
+        w->done = false;
+        w->handle = 0;
+        w->state = 2;
+    case 2:
+        if (w->cur >= w->count) {
+            w->state = 0x17;
+            return true;
+        } else {
+            int index = g_vehicleList.IndexOf(w->vehicleIds[w->cur]);
+            char path[0x28];
+            g_vehicleList.GetVehiclePath(path, *(CgsID *)g_laneKeys[index]);
+            strcat(path, ".btv");
+            w->done = false;
+            int size = (g_localOwnerId == 2) ? g_btvSizeA : g_btvSizeB;
+            w->handle = g_loadQueue.Load(path, &w->done, w->buffers[w->cur], size);
+            w->state = 3;
+            return false;
+        }
+    case 3:
+        if (w->done) {
+            if (w->handle)
+                FixupLoadedModel(w->buffers[w->cur]);
+            w->handle = 0;
+            w->cur++;
+            if (w->cur == w->count) {
+                w->state = 0x17;
+                return true;
+            }
+            w->state = 2;
+        }
+        return false;
+    }
+    return true;
+}
+
+// FUNCTION: 0x001a6680 (NONMATCHING this arrives in EAX (copied to EDI) instead of EDI direct, so +0x26 bytes; the game lays the spread loop out after the `*pos = t` fall-through (jb to the loop) where ours puts `*pos = t` last, and keeps r/t/a/b in other stack slots; the x87 compares and loop body are otherwise the same; tried: rnd*r > t operand order, k != count return, OR-chain / spread flag / goto layouts)
+// Picks how many points away from `point` a car moves: with the chance given by the node's times it
+// stays on the current point's time, otherwise it spreads the remainder over the neighbouring
+// points (below and above) and picks one, giving back its direction in *dir and the time left in *pos.
+unsigned char CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
+{
+    float r = *pos;
+    float t = m_times[point][v];
+    int k = 0;
+    if (m_links->numLinks != 1 && !m_scripted && t < *pos && g_trafficRandom.Float() * r > t) {
+        r -= t;
+        for (k = 1; k < m_links->numLinks; k++) {
+            float a = (point - k >= 0) ? m_times[point - k][v] : 0.0f;
+            float b = (point + k < m_links->numLinks) ? m_times[point + k][v] : 0.0f;
+            float s = b + a;
+            if (s > 0.0f) {
+                if (g_trafficRandom.Float() * r <= s) {
+                    if (a <= 0.0f) {
+                        *dir = 0;
+                        *pos = b;
+                    } else if (b <= 0.0f) {
+                        *dir = 1;
+                        *pos = a;
+                    } else if (g_trafficRandom.Float() * s > a) {
+                        *dir = 0;
+                        *pos = b;
+                    } else {
+                        *dir = 1;
+                        *pos = a;
+                    }
+                    break;
+                }
+                r -= s;
+            }
+        }
+    } else {
+        *pos = t;
+    }
+    if (k != m_links->numLinks)
+        return (unsigned char)k;
+    return 0;
+}
