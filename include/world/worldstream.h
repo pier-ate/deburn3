@@ -126,6 +126,10 @@ public:
     bool WalkB(int slot, void *fn, void *a, void *b);       // 0x19D3B0 (this=ECX, slot=ESI, ret 0xC)
     typedef void (*BlockFn)(SStreamBlock *block, int slot, void *context);
     void ForEachB(BlockFn fn, void *context);               // 0x19D710 (this=EDI, ret 8)
+    // 0x19D400 (this=ECX, slot=EAX, pos/out/depth on the stack, ret 0xC): drops a ray of length
+    // `depth` straight down from `pos` through lighting block `slot` of this stream's owner and
+    // writes the lighting interpolated at the hit.
+    void SampleLight(int slot, const CVec4 *pos, SLight *out, float depth);
 
     // A ready B block, or 0 (inlined everywhere).
     SStreamBlock *ReadyB(int slot)

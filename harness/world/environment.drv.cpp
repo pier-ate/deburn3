@@ -10,6 +10,10 @@
 #include "render/graphicsmgr.h"
 #include "common/align.h"
 #include "audio/soundmgr.h"
+#include "game/statustable.h"
+#include "frontend/screenload.h"
+#include "track/texdict.h"
+#include "render/flare.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink, g_sink2, g_sink3;
@@ -118,9 +122,89 @@ static void CallNormalise() { g_normVec.Normalise(); }
 
 void __stdcall EnvDirToAngle(const float *dir, float *angle, float *radial);
 static float g_dirIn[3], g_angOut, g_radOut;
+// LoadStep (0x1888F0) callees.
+CTexDict *g_hudTextures;
+int g_sunTexA, g_sunTexC, g_sunTexB;
+__declspec(align(16)) char g_statusTableStorage[0x990];
+#pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UCStatusTable@@A=?g_statusTableStorage@@3PADA")
+extern "C" char g_loadQueueStorage[0x800];
+char g_loadQueueStorage[0x800];
+#pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
+void *volatile harness_escape2[] = { g_statusTableStorage, g_loadQueueStorage, &g_hudTextures, &g_sunTexA, &g_sunTexB, &g_sunTexC, &g_trackList };
+
+// 0x1575F0: this=ECX, id on the stack, ret 8.
+int CIdList::Find(CgsID id)
+{
+    CONV_STACK(id);
+    g_sink = count;
+    g_fp();
+    return (int)id + g_sink;
+}
+typedef int (CIdList::*PFN_Find)(CgsID);
+PIN_METHOD(CIdList, Find, PFN_Find);
+// 0x1574F0: out=EAX, id on the stack, ret 8 (this dropped).
+void CIdList::GetTrackPath(char *out, CgsID id)
+{
+    CONV_STACK(id);
+    out[0] = 0;
+    g_sink = (int)out;
+    g_sink2 = (int)id;
+    g_fp();
+}
+// 0x23870 / 0x23B00: this=ECX, args on the stack (ret 8 / ret 4).
+int CStatusTable::TryLock(int type, int index)
+{
+    CONV_STACK(type);
+    CONV_STACK(index);
+    g_sink = (int)this;
+    g_fp();
+    return type + index;
+}
+int CStatusTable::GetValue(int type)
+{
+    CONV_STACK(type);
+    g_sink = (int)this;
+    g_fp();
+    return type;
+}
+// 0x11240 CLoadQueue::Load: everything on the stack, ret 0x14.
+int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(name);
+    CONV_STACK(done);
+    CONV_STACK(buffer);
+    CONV_STACK(size);
+    g_sink = (int)name;
+    g_sink2 = (int)done;
+    g_fp();
+    return (int)buffer + size + (int)this;
+}
+// 0x2DDF0: this=ESI, name on the stack (ret 4).
+CTexture *CTexDict::Find(const char *name)
+{
+    CONV_STACK(name);
+    g_fp();
+    g_sink = count;
+    g_fp();
+    g_sink2 = (int)entries + (int)name;
+    return (CTexture *)g_sink;
+}
+// 0x32D80: tex=EAX, arg=ECX, tex2 on the stack (caller-pop).
+bool SetFlareTextures(CTexture *tex, int arg, void *tex2)
+{
+    CONV_STACK(tex2);
+    g_sink = (int)tex;
+    g_sink2 = arg;
+    g_sink3 = (int)tex2;
+    g_fp();
+    return true;
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CEnvHeader *src, float dt)
 {
     g_screenFade.Update();                  // 0x17FAF4: mov eax,ebx
+    g_sink = g_environment.LoadStep();      // 0x149D8: mov ebx, 0x60e040
     g_environment.ResetLighting();          // 0x14DED: mov edi, 0x60e040
     g_environment.Update(dt);               // 0x1AA7B7: push dt; mov ebx, 0x60e040
     g_environment.DrawEffect();             // 0x1AE46A

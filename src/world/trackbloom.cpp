@@ -5,6 +5,12 @@
 #include "core/valuedb.h"
 #include "app/racetask.h"
 #include "world/trackbloom.h"
+#include "world/staticworld.h"
+#include "assets/idlist.h"
+#include "game/locks.h"
+#include "game/racers.h"
+#include "cg1/cgsid.h"
+#include <string.h>
 
 // FUNCTION: 0x0019b110
 void __stdcall ResetTrackBloom(CTrackBloom *bloom)
@@ -24,4 +30,84 @@ void __stdcall ResetTrackBloom(CTrackBloom *bloom)
     UnregisterValue(&bloom->m_value0);
     UnregisterValue(&bloom->m_value1);
     bloom->m_state = 0x18;
+}
+
+// Config path prefix (char *, 0x003F762C) and the config path buffer (0x004A1E30), placeholder names.
+extern const char *g_cfgPathPrefix;
+extern char g_cfgPath[100];
+
+// The three per-owner lock/buffer slots (g_3FA5F4, g_3FA154, g_3F9E34 are their first words).
+static inline CLock *BloomLock()
+{
+    return g_localOwnerId == 0 ? (CLock *)&g_3FA5F4 : g_localOwnerId == 2 ? (CLock *)&g_3FA154 : (CLock *)&g_3F9E34;
+}
+
+// FUNCTION: 0x0019ae10 (NONMATCHING the game pushes ESI lazily (only around the inlined strcat, frame 0x114) while mine pushes ESI at entry (0x110); owner chain for TryAcquire is cmp/jne/mov/jmp per arm in the game but cmov-like speculation in mine; tried: if/else chain, ternary, CgsID cast vs shifts, m_00 == true, value stores before first register call)
+// Per-frame state machine of the track bloom: registers the settings, claims the owner's buffer,
+// streams "<track>static.dat" and relocates it. Returns true when the state is settled.
+bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
+{
+    char trimmed[16];
+    char path[256];
+    switch (bloom->m_state) {
+    case 1:
+    case 0x18:
+        if (bloom->m_loadId > 0 || bloom->m_00 == true)
+            return true;
+        CgsIDToTrimmedString(*(CgsID *)&g_raceState.f0c, trimmed);
+        strcpy(g_cfgPath, g_cfgPathPrefix);
+        strcat(g_cfgPath, trimmed);
+        strcat(g_cfgPath, ".cfg");
+        bloom->m_value0 = 0.75f;
+        bloom->m_value1 = 1.0f;
+        g_valueDB->m_registry.RegisterFloat("Threshold", "Bloom Parameters", &bloom->m_value0, g_cfgPath, 0.0f, 1.0f, 0, 2);
+        g_valueDB->m_registry.RegisterFloat("Intensity", "Bloom Parameters", &bloom->m_value1, g_cfgPath, 0.0f, 1.0f, 0, 2);
+        bloom->pad01[0] = 0;
+        bloom->m_00 = false;
+        bloom->m_state = 2;
+        // fall through
+    case 2: {
+        bloom->m_04 = BloomLock()->TryAcquire(g_localOwnerId);
+        if (!bloom->m_04)
+            return false;
+        if ((g_raceState.f10 | g_raceState.f0c) == 0)
+            g_trackList.GetTrackPath(path, 0xC4BD5916359D4000ui64);
+        else
+            g_trackList.GetTrackPath(path, g_trackList.ids[g_trackList.Find(*(CgsID *)&g_raceState.f0c)]);
+        strcat(path, "static.dat");
+        int size;
+        if (g_localOwnerId == 0)
+            size = ((CLock *)&g_3FA5F4)->pad;
+        else if (g_localOwnerId == 2)
+            size = ((CLock *)&g_3FA154)->pad;
+        else
+            size = ((CLock *)&g_3F9E34)->pad;
+        bloom->m_loadId = g_loadQueue.Load(path, &bloom->m_00, (void *)bloom->m_04, size);
+        bloom->m_state = 3;
+        return false;
+    }
+    case 3:
+        if (bloom->m_00) {
+            bloom->m_state = 0x16;
+            return false;
+        }
+        return false;
+    case 0x16:
+        bloom->m_loadId = 0;
+        if (!bloom->pad01[0]) {
+            ((CStaticWorld *)bloom->m_04)->Relocate();
+            bloom->pad01[0] = 1;
+        }
+        bloom->m_state = 0x17;
+        return true;
+    case 0x17: {
+        for (int i = 0; i < ((CStaticWorld *)bloom->m_04)->pad0E; i++) {
+            char *inst = (char *)((CStaticWorld *)bloom->m_04)->instances + ((short *)((CStaticWorld *)bloom->m_04)->data10)[i] * 0x28;
+            inst[0x10] = 0;
+            *(float *)(inst + 0x1C) = 0.0f;
+        }
+        return true;
+    }
+    }
+    return false;
 }

@@ -4289,3 +4289,11 @@ address,name,kind,convention,confidence,source,notes
 0x0005F0A0,SetupSingleRace,func,stdcall request=ebx stage=stack ret 4,guess,src/game/eventrecords.cpp,single event set-up
 0x004D4BD8,g_mode4D4BD8,data,CGameMode,guess,src/audio/audio_004.cpp,rules object of the single-race set-up case 1
 0x00244BB1,_strnicmp,func,cdecl,guess,libcmt,called by 0x5EC40 (crtstr.h labels it strncmp)
+0x0019AE10,UpdateTrackBloom,func,__stdcall,guess,p240_world,per-frame state machine of the track bloom (states 1/2/3/0x16/0x17/0x18)
+0x0019D400,CWorldStream::SampleLight,func,thiscall(ecx) slot=eax,guess,p240_world,lighting sampled by a ray down through a B block
+0x001888F0,CEnvironment::LoadStep,func,this=ebx,guess,p240_world,streams and installs enviro.dat (state machine at +0x140)
+0x003F762C,g_cfgPathPrefix,data,,guess,p240_world,char * prefix of the bloom config path
+0x004A1E30,g_cfgPath,data,,guess,p240_world,config path buffer (100 bytes) for the bloom values
+0x0045BC10,g_sunTexA,data,,guess,p240_world,copy of CEnvironment+0x98 (sun texture block)
+0x0045D118,g_sunTexC,data,,guess,p240_world,copy of CEnvironment+0xA0
+0x0045D11C,g_sunTexB,data,,guess,p240_world,copy of CEnvironment+0x9C

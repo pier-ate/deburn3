@@ -21,6 +21,7 @@ int           g_streamOwner;
 int           *volatile g_streamOwnerAddr = &g_streamOwner;
 SStreamIndex **volatile g_streamIndexAddr = &g_streamIndex;
 CWorldStream  g_streams[4];
+#pragma comment(linker, "/ALTERNATENAME:?g_worldStreams@@3PAVCWorldStream@@A=?g_streams@@3PAVCWorldStream@@A")
 // g_statusTable: plain storage under the CStatusTable symbol (no vtable needed).
 __declspec(align(16)) char g_statusTableStorage[0x990];
 #pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UCStatusTable@@A=?g_statusTableStorage@@3PADA")
@@ -124,6 +125,7 @@ void BlockCallback(SStreamBlock *block, int slot, void *context)
     g_sink = (int)block + slot + (int)context;
 }
 
+float g_depth;
 extern "C" __declspec(dllexport) void HarnessEntry(int i, int slot, char *p)
 {
     UnpackLight(&g_packed, &g_light);
@@ -137,6 +139,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, int slot, char *p)
     if (g_streams[i].WalkB(slot, (void *)BlockCallback, p, p + 8))
         g_sink = 3;
     g_streams[i].ForEachB(BlockCallback, p);
+    g_streams[i].SampleLight(slot, (const CVec4 *)p, &g_light, g_depth);
     if (g_streams[i].QueueNext())
         g_sink = 4;
     // 0x1AD4E6: the B block's bounds (block+0x70) in EAX, the position in ECX

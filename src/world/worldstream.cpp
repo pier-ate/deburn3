@@ -558,6 +558,58 @@ bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
     return true;
 }
 
+extern CWorldStream g_worldStreams[];       // 0x007397C8 (stride 0x1CC)
+
+// Result of CCollMesh::Query used by SampleLight: barycentric weights, the hit triangle's light
+// indices and whether the triangle is flipped (placeholder layout).
+struct SLightHit
+{
+    char                  pad00[0x54];
+    float                 u;            // +0x54
+    float                 v;            // +0x58
+    char                  pad5C[4];
+    const unsigned short *tri;          // +0x60 light indices at +6 +8 +0xA +0xC
+    int                   flip;         // +0x64
+    char                  pad68[0x68];
+};
+
+// FUNCTION: 0x0019d400 ?SampleLight@CWorldStream@@ (NONMATCHING structure, prologue, calls and ReadyB inline match; only the SSE schedule of the 9-element blend differs (game loads A,B,C into xmm3,xmm1,xmm2 and subtracts C-A first); tried: single expression, dc/db temps, base/s/t temps)
+void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float depth)
+{
+    if (slot < 0)
+        return;
+    SStreamBlock *block = ReadyB(slot);
+    CVec4 down;
+    down.x = 0.0f;
+    down.y = 0.0f - depth;
+    down.z = 0.0f;
+    CVec4 ray[2];
+    ray[0] = *pos;
+    ray[1].v = _mm_add_ps(ray[0].v, down.v);
+    SLightHit hit;
+    if (!g_worldStreams[m_owner].QueryB(slot, ray, &hit))
+        return;
+    const SPackedLight *table = (const SPackedLight *)block->m_A4;
+    const unsigned short *tri = hit.tri;
+    SLight a, b, c;
+    if (hit.flip == 0) {
+        UnpackLight(&table[tri[3]], &a);
+        UnpackLight(&table[tri[4]], &b);
+        UnpackLight(&table[tri[5]], &c);
+    } else {
+        UnpackLight(&table[tri[5]], &a);
+        UnpackLight(&table[tri[4]], &b);
+        UnpackLight(&table[tri[6]], &c);
+    }
+    for (int i = 0; i < 9; i++) {
+        float base = a.c[i];
+        float s = (b.c[i] - base) * hit.u;
+        float t = (c.c[i] - base) * hit.v;
+        a.c[i] = t + (base + s);
+    }
+    *out = a;
+}
+
 // FUNCTION: 0x0019d710 ?ForEachB@CWorldStream@@
 // Call fn on the nine lighting slots around the current one.
 void CWorldStream::ForEachB(BlockFn fn, void *context)

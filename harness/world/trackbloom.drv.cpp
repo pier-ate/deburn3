@@ -4,19 +4,29 @@
 #include "core/valuedb.h"
 #include "app/racetask.h"
 #include "world/trackbloom.h"
+#include "world/staticworld.h"
+#include "assets/idlist.h"
+#include "game/locks.h"
+#include "game/racers.h"
+#include "cg1/cgsid.h"
 #include "common/conv.h"
 #include "common/pin.h"
 
 CValueDB *g_valueDB;                    // 0x004A1E94
 int       g_localOwnerId;               // 0x003FA644
 int       g_3FA5F4, g_3FA154, g_3F9E34;
+CRaceState g_raceState;
+CIdList    g_trackList;
+const char *g_cfgPathPrefix;
+char       g_cfgPath[100];
 static void (*volatile g_fp)();
 static volatile int g_sink[4];
+static volatile float g_gf;
 // g_loadQueue is a member of g_race (address escapes).
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
-void *volatile g_bloomEsc[] = { g_loadQueueStorage, &g_localOwnerId, &g_3FA5F4, &g_3FA154, &g_3F9E34 };
+void *volatile g_bloomEsc[] = { &g_raceState, &g_trackList, g_cfgPath, g_loadQueueStorage, &g_localOwnerId, &g_3FA5F4, &g_3FA154, &g_3F9E34 };
 
 // 0x113F0 CLoadQueue::Cancel: this=ESI, id=EDI (both kept), calls out.
 bool CLoadQueue::Cancel(int id)
@@ -44,7 +54,59 @@ CValueEntry *CValueRegistry::Find(void *var)
     return 0;
 }
 
+// 0x1AEE20 CValueRegistry::RegisterFloat: flags=EAX, group=ECX, name=EDX, the rest on the stack (ret 0x18).
+void CValueRegistry::RegisterFloat(const char *name, const char *group, float *var, const char *cfg,
+                                   float min, float max, unsigned char count, int flags)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(var);
+    CONV_STACK(cfg);
+    CONV_STACK(min);
+    CONV_STACK(max);
+    CONV_STACK(count);
+    g_sink[0] = flags;
+    g_sink[1] = (int)group;
+    g_sink[2] = (int)name;
+    g_fp();
+    g_sink[3] = (int)var + (int)cfg + count;
+    g_gf = min + max;
+}
+
+// 0x18BB0 CLock::TryAcquire (matched body).
+int CLock::TryAcquire(int id)
+{
+    if (owner >= 0 && owner != id)
+        return 0;
+    if (busy != 0)
+        return 0;
+    busy = -1;
+    return value;
+}
+
+// 0x11240 CLoadQueue::Load: everything on the stack, ret 0x14.
+int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(name);
+    CONV_STACK(done);
+    CONV_STACK(buffer);
+    CONV_STACK(size);
+    g_sink[0] = (int)name;
+    g_sink[1] = (int)done;
+    g_fp();
+    return (int)buffer + size + (int)this;
+}
+
+// 0x19B4E0 CStaticWorld::Relocate: this=EDI.
+void CStaticWorld::Relocate()
+{
+    g_fp();
+    g_sink[0] = (int)instances;
+    g_sink[1] = numInstances;
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CTrackBloom *b)
 {
     ResetTrackBloom(b);
+    g_sink[2] = UpdateTrackBloom(b);
 }

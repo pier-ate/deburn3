@@ -21,4 +21,7 @@ extern int g_3FA5F4, g_3FA154, g_3F9E34;
 // lighting of the local owner as changed and drops the two registered values.
 void __stdcall ResetTrackBloom(CTrackBloom *bloom);
 
+// 0x19AE10 (bloom on the stack, ret 4): the bloom's per-frame state machine.
+bool __stdcall UpdateTrackBloom(CTrackBloom *bloom);
+
 #endif

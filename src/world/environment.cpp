@@ -12,6 +12,12 @@
 #include "race/playerflow.h"
 #include "render/graphicsmgr.h"
 #include "audio/soundmgr.h"
+#include "game/statustable.h"
+#include "frontend/screenload.h"
+#include "track/texdict.h"
+#include "render/flare.h"
+#include "cg1/cgsid.h"
+#include <string.h>
 
 // The block at m_98 is a packed texture: CPackedTexture::Fixup (0x001C8E20, this=ECX) relocates it.
 #include "cg1/packedtexture.h"
@@ -74,6 +80,86 @@ extern const float g_envSunKeys[9][3] = {
     { -130.0f, 20.0f, 1.05f },
     { 8.9f, 20.0f, 0.8f },
 };
+
+extern CStatusTable g_statusTable;      // 0x003F9CC0 (really the derived C_vt_003AAE48)
+extern CTexDict    *g_hudTextures;      // 0x004D1FE0
+extern int g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (placeholder names)
+
+// Streams "<track>enviro.dat" through the status table's type-4 buffer and installs it (state
+// machine at +0x140; the file is relocated in place: FixupPointers runs on the loaded block).
+// Returns true when the state is settled.
+#pragma inline_depth(0)
+// FUNCTION: 0x001888f0 (NONMATCHING state machine, calls, strings and table layout match; differs in ESI/EDI homes in state 3 (game: EDI=0 constant, ESI=&this[0x80]; mine swapped) and in stack-slot layout (game overlays the operator- temp with path[], mine puts path 0x10 higher); tried: path size 0x100/0xF0, named dir local, GetTrackPath in each arm, f10|f0c order)
+bool CEnvironment::LoadStep()
+{
+    char path[0xF0];
+    switch ((*(int *)((char *)this + 0x140))) {
+    case 1:
+    case 0x18:
+        if ((*(unsigned *)((char *)this + 0x144)) > 0 || m_14C == true)
+            return true;
+        m_14C = false;
+        (*(int *)((char *)this + 0x140)) = 2;
+        return false;
+    case 2: {
+        int buffer = g_statusTable.TryLock(4, 0);
+        (*(int *)((char *)this + 0x148)) = buffer;
+        if (!buffer)
+            return false;
+        if ((g_raceState.f10 | g_raceState.f0c) == 0)
+            g_trackList.GetTrackPath(path, 0xC4BD5916359D4000ui64);
+        else
+            g_trackList.GetTrackPath(path, g_trackList.ids[g_trackList.Find(*(CgsID *)&g_raceState.f0c)]);
+        strcat(path, "enviro.dat");
+        (*(int *)((char *)this + 0x144)) = g_loadQueue.Load(path, &m_14C, (void *)(*(int *)((char *)this + 0x148)), g_statusTable.GetValue(4));
+        (*(int *)((char *)this + 0x140)) = 3;
+    }
+    // fall through
+    case 3: {
+        if (!m_14C)
+            return false;
+        (*(int *)((char *)this + 0x144)) = 0;
+        ((CEnvironment *)(*(int *)((char *)this + 0x148)))->FixupPointers();
+        *(CEnvHeader *)this = *(CEnvHeader *)(*(int *)((char *)this + 0x148));
+        (*(int *)((char *)this + 0x148)) = 0;
+        CVec4 *dir = (CVec4 *)((char *)this + 0x80);
+        *dir = -*dir;
+        (*(float *)((char *)this + 0x90)) = (float)*(int *)&g_graphicsManager * (*(float *)((char *)this + 0x90));
+        (*(int *)((char *)this + 0x140)) = 0x16;
+    }
+    // fall through
+    case 0x16:
+        g_sunTexA = m_98;
+        g_sunTexC = m_A0;
+        g_sunTexB = m_9C;
+        {
+            CgsID track = *(CgsID *)&g_raceState.f0c;
+            if (track == 0xC4BDA62031BD4000ui64 || track == 0xC4BDA62031E45000ui64 ||
+                track == 0x67E63A1B0EBD4000ui64 || track == 0x67E63A1B0EE45000ui64 || m_A4 == 0) {
+                m_13C = false;
+            } else {
+                SetFlareTextures(g_hudTextures->Find("sunblob"), m_A4, (void *)m_9C);
+                m_13C = true;
+            }
+        }
+        (*(float *)((char *)this + 0x134)) = 0.0f;
+        (*(float *)((char *)this + 0x138)) = 0.00208333f;
+        m_98 = 0;
+        m_9C = 0;
+        m_A0 = 0;
+        m_A4 = 0;
+        for (int i = 0; i < 2; i++) {
+            *(CVec4 *)((char *)&m_entries[i] + 0x00) = *(CVec4 *)((char *)this + 0x80);
+            *(CVec4 *)((char *)&m_entries[i] + 0x10) = *(CVec4 *)this;
+            for (int k = 0; k < 8; k++)
+                *(int *)((char *)&m_entries[i] + 0x20 + k * 4) = (*(int *)((char *)this + 0x10 + k * 4));
+        }
+        (*(int *)((char *)this + 0x140)) = 0x17;
+        return true;
+    }
+    return true;
+}
+#pragma inline_depth()
 
 // 0x00 .. 0xB0 of the loaded file image.
 // FUNCTION: 0x00188c00 ??4CEnvHeader@@QAEAAU0@ABU0@@Z

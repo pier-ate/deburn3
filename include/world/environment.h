@@ -43,6 +43,8 @@ public:
     void SpawnFlareB();                 // 0x00188F80 (this=EAX)
     void DrawEffect();                  // 0x00188E10 (this=EAX)
     void DrawEffectsAndFlare();         // 0x00189040 (this=ESI; placeholder name)
+    // 0x001888F0 (this=EBX): per-frame state machine that streams and installs "enviro.dat".
+    bool LoadStep();
 };
 // A full-screen timed fade (0x00188750 Update; placeholder name; caller 0x17F7E0 passes a screen
 // effect object). mode 1 = white pulse, mode 2 = fast-in cubic-out blue-white flash.
