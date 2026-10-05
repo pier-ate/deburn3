@@ -63,7 +63,7 @@ struct CRoadSeg
 extern CRoadSeg g_roadSegs[];           // 0x0060EA2C
 
 // 0x174FE0 (ai_016): link=EAX, seg=ECX, node=EDI; returns the segment reached (0 = none).
-CRoadSeg *RoadNextOnLink(int link, CRoadSeg *seg, unsigned short *node);
+CRoadSeg *RoadNextOnLink(unsigned short *node, CRoadSeg *seg, int link);
 
 // 0x174BE0 (ai_016): seg, a, b all on the stack (ret 0xC); result XMM0.
 float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b);

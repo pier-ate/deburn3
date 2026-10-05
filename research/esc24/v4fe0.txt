@@ -1,0 +1,43 @@
+=== nd
+CRoadSeg *RoadNextOnLink(unsigned short *node, CRoadSeg *seg, int link)
+{
+    CRoadNode *nd = &seg->m_track->m_nodes[*node];
+    unsigned char id = nd->m_seg[link];
+    if (id == 0xFF)
+        return 0;
+    *node = nd->m_next[link];
+    return &g_roadSegs[id];
+}
+
+=== nodesfirst
+CRoadSeg *RoadNextOnLink(unsigned short *node, CRoadSeg *seg, int link)
+{
+    CRoadNode *nodes = seg->m_track->m_nodes;
+    unsigned char id = nodes[*node].m_seg[link];
+    if (id == 0xFF)
+        return 0;
+    *node = nodes[*node].m_next[link];
+    return &g_roadSegs[id];
+}
+
+=== direct
+CRoadSeg *RoadNextOnLink(unsigned short *node, CRoadSeg *seg, int link)
+{
+    unsigned char id = seg->m_track->m_nodes[*node].m_seg[link];
+    if (id == 0xFF)
+        return 0;
+    *node = seg->m_track->m_nodes[*node].m_next[link];
+    return &g_roadSegs[id];
+}
+
+=== trk
+CRoadSeg *RoadNextOnLink(unsigned short *node, CRoadSeg *seg, int link)
+{
+    CRoadTrack *t = seg->m_track;
+    unsigned n = *node;
+    unsigned char id = t->m_nodes[n].m_seg[link];
+    if (id == 0xFF)
+        return 0;
+    *node = t->m_nodes[n].m_next[link];
+    return &g_roadSegs[id];
+}

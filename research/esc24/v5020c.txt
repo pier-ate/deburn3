@@ -1,0 +1,64 @@
+=== g
+CRoadSeg *CRoadSeg::StepLink(int link, unsigned short *node)
+{
+    unsigned char id = m_track->m_nodes[*node].m_seg[link];
+    if (id == 0xFF)
+        goto fail;
+    {
+    unsigned next = m_track->m_nodes[*node].m_next[link];
+    CRoadSeg *s = &g_roadSegs[id];
+    if (!s)
+        goto fail;
+    CRoadTrack *t = s->m_track;                 // ClearAhead(next, 1) expanded here
+    unsigned short k = next;
+    unsigned short left = 1;
+    while (left != 0) {
+        left--;
+        if ((t->m_nodes[k].m_flags & 7) == 5)
+            goto fail;
+        k++;
+        if (k >= t->m_count) {
+            if (!t->m_loops)
+                break;
+            k = 0;
+        }
+    }
+    *node = next;
+    return s;
+    }
+fail:
+    return 0;
+}
+
+=== h
+CRoadSeg *CRoadSeg::StepLink(int link, unsigned short *node)
+{
+    CRoadSeg *s = 0;
+    unsigned short next;
+    unsigned char id = m_track->m_nodes[*node].m_seg[link];
+    if (id != 0xFF) {
+        next = m_track->m_nodes[*node].m_next[link];
+        s = &g_roadSegs[id];
+    }
+    if (s) {
+        CRoadTrack *t = s->m_track;                 // ClearAhead(next, 1) expanded here
+        unsigned short k = next;
+        unsigned short left = 1;
+        bool ok = true;
+        while (left != 0) {
+            left--;
+            if ((t->m_nodes[k].m_flags & 7) == 5) { ok = false; break; }
+            k++;
+            if (k >= t->m_count) {
+                if (!t->m_loops)
+                    break;
+                k = 0;
+            }
+        }
+        if (ok) {
+            *node = next;
+            return s;
+        }
+    }
+    return 0;
+}

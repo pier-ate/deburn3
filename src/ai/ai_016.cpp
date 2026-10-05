@@ -106,15 +106,15 @@ bool CRoadSeg::IsBefore(unsigned short a, unsigned short b)
     return false;
 }
 
-// FUNCTION: 0x00174fe0 (NONMATCHING: body identical, link/node take ESI/EDI swapped; tried: member this=ECX, free function with every parameter order, node/n locals)
-CRoadSeg *RoadNextOnLink(int link, CRoadSeg *seg, unsigned short *node)
+// FUNCTION: 0x00174fe0
+// Neighbour segment across `link` from *node (0 if none); advances *node onto it.
+// Parameter order (node, seg, link) and the re-read seg->m_track chain give link=EAX->ESI, seg=ECX, node=EDI.
+CRoadSeg *RoadNextOnLink(unsigned short *node, CRoadSeg *seg, int link)
 {
-    CRoadNode *nodes = seg->m_track->m_nodes;
-    unsigned n = *node;
-    unsigned char id = nodes[n].m_seg[link];
+    unsigned char id = seg->m_track->m_nodes[*node].m_seg[link];
     if (id == 0xFF)
         return 0;
-    *node = nodes[n].m_next[link];
+    *node = seg->m_track->m_nodes[*node].m_next[link];
     return &g_roadSegs[id];
 }
 
@@ -377,25 +377,29 @@ none:
     return 4;
 }
 
-// FUNCTION: 0x00174f70 (NONMATCHING: seg/node arrive in ESI/EDI directly and delta in DL in the original, ours gets EAX/EDX/CL and pushes esi/edi; tried: member this=ECX, free function (delta,node,seg), track pointer local, early-return StepLink form)
+// FUNCTION: 0x00174f70
 // Moves *node by delta along this segment (wrapping on a loop); off the end it steps to a
 // neighbouring segment (link 0, then 1) and returns it.
+// esc24: `n` declared after the early returns stays in CX until the &n store; the wrap re-reads
+// seg->m_track (the `mov ecx,edx` copy); the nested `if (!r) return 0;` keeps the second test.
 CRoadSeg *RoadAdvanceNode(signed char delta, unsigned short *node, CRoadSeg *seg)
 {
-    unsigned short n = *node;
-    int v = n + delta;
+    int v = *node + delta;
     if (v >= 0 && v < seg->m_track->m_count) {
         *node = (unsigned short)v;
         return seg;
     }
     if (seg->m_track->m_loops) {
-        int c = seg->m_track->m_count;
-        *node = (unsigned short)((v + c) % c);
+        *node = (unsigned short)((v + seg->m_track->m_count) % seg->m_track->m_count);
         return seg;
     }
+    unsigned short n = *node;
     CRoadSeg *r = seg->StepLink(0, &n);
-    if (!r)
+    if (!r) {
         r = seg->StepLink(1, &n);
+        if (!r)
+            return 0;
+    }
     return r;
 }
 
@@ -518,9 +522,10 @@ void CAIPlanner::SetAheadPoint(unsigned short node, CVec4 *out)
     PointAlong(node, d, out);
 }
 
-// FUNCTION: 0x00174ee0 ?AdvanceNode@CRoadSeg@@QAEPAU1@PAGC@Z (NONMATCHING: ours takes this in EDI/node in ESI and calls our own RoadNextOnLink (link=ECX, seg=EAX, node=ESI) while the original uses this=ECX, node=EAX and RoadNextOnLink's real convention (link=EAX, seg=ECX, node=EDI); follows from the unsolved 0x174FE0 convention; tried: CONV_STACK(delta), link-0 step expanded by hand)
+// FUNCTION: 0x00174ee0 ?AdvanceNode@CRoadSeg@@QAEPAU1@PAGC@Z
 // Moves *node by delta along this segment (wrapping on a loop); off the end of a non-looped
 // track it steps onto the first reachable neighbour (link 0, then 1). Returns the segment.
+// Same shape as RoadAdvanceNode 0x174F70 (esc24), with the link-0 step expanded.
 CRoadSeg *CRoadSeg::AdvanceNode(unsigned short *node, signed char delta)
 {
     CONV_STACK(delta);
@@ -530,20 +535,23 @@ CRoadSeg *CRoadSeg::AdvanceNode(unsigned short *node, signed char delta)
         return this;
     }
     if (m_track->m_loops) {
-        int c = m_track->m_count;
-        *node = (unsigned short)((v + c) % c);
+        *node = (unsigned short)((v + m_track->m_count) % m_track->m_count);
         return this;
     }
     unsigned short n = *node;
-    CRoadNode *nd = &m_track->m_nodes[n];       // RoadNextOnLink(0, ...) expanded here
-    unsigned char id = nd->m_seg[0];
-    CRoadSeg *r = 0;
-    if (id != 0xFF) {
-        n = nd->m_next[0];
+    CRoadSeg *r;
+    unsigned char id = m_track->m_nodes[n].m_seg[0];   // RoadNextOnLink(&n, this, 0) expanded
+    if (id == 0xFF)
+        r = 0;
+    else {
+        n = m_track->m_nodes[n].m_next[0];
         r = &g_roadSegs[id];
     }
-    if (!r)
-        r = RoadNextOnLink(1, this, &n);
+    if (!r) {
+        r = RoadNextOnLink(&n, this, 1);
+        if (!r)
+            return 0;
+    }
     return r;
 }
 
@@ -570,55 +578,60 @@ void CB3AIDriver::UpdateBoostGrant()
     m_a18 = false;
 }
 
-// FUNCTION: 0x00175020 ?StepLink@CRoadSeg@@QAEPAU1@HPAG@Z (NONMATCHING: body identical (ClearAhead expanded), but this/link arrive in EAX/ECX instead of ECX/EAX and the saved-register pushes differ; tried: out-of-line ClearAhead call, hand-expanded loop; a free (link, seg, node) form was not tried; permuter candidate)
+// FUNCTION: 0x00175020 ?StepLink@CRoadSeg@@QAEPAU1@HPAG@Z
 // Steps along link 0/1 to the neighbouring segment if its first node ahead is not blocked.
+// esc24: re-reading m_track->m_nodes (no `nodes` local) gives this=ECX/link=EAX; the
+// RoadNextOnLink-shaped null result and one shared `return 0` give the entry pushes; the
+// ClearAhead(next, 1) expansion declares its count before its cursor (ESI=count, EDX=cursor).
 CRoadSeg *CRoadSeg::StepLink(int link, unsigned short *node)
 {
-    CRoadNode *nodes = m_track->m_nodes;
-    unsigned n = *node;
-    unsigned char id = nodes[n].m_seg[link];
-    if (id == 0xFF)
-        return 0;
-    unsigned short next = nodes[n].m_next[link];
-    CRoadSeg *s = &g_roadSegs[id];
-    if (!s)
-        return 0;
-    CRoadTrack *t = s->m_track;                 // ClearAhead(next, 1) expanded here
-    unsigned short k = next;
-    short left = 1;
-    do {
-        left--;
-        if ((t->m_nodes[k].m_flags & 7) == 5)
-            return 0;
-        k++;
-        if (k >= t->m_count) {
-            if (!t->m_loops)
-                break;
-            k = 0;
+    CRoadSeg *s = 0;
+    unsigned short next;
+    unsigned char id = m_track->m_nodes[*node].m_seg[link];
+    if (id != 0xFF) {
+        next = m_track->m_nodes[*node].m_next[link];
+        s = &g_roadSegs[id];
+    }
+    if (s) {
+        CRoadTrack *t = s->m_track;                 // ClearAhead(next, 1) expanded here
+        unsigned short left = 1;
+        unsigned short k = next;
+        bool ok = true;
+        while (left != 0) {
+            left--;
+            if ((t->m_nodes[k].m_flags & 7) == 5) { ok = false; break; }
+            k++;
+            if (k >= t->m_count) {
+                if (!t->m_loops)
+                    break;
+                k = 0;
+            }
         }
-    } while (left);
-    *node = next;
-    return s;
+        if (ok) {
+            *node = next;
+            return s;
+        }
+    }
+    return 0;
 }
-
-// FUNCTION: 0x00178520 ?LaneState@CRoadSeg@@QAEIPAUCAIPlanner@@G@Z (NONMATCHING: same ops, but the original keeps the node array in ESI (push esi at entry, node index in ECX) while ours uses ECX for the array and EAX for the index with push esi only on the second block; tried: nodes local, r first, r after nodes, kind unsigned vs unsigned char; permuter candidate)
+// FUNCTION: 0x00178520 ?LaneState@CRoadSeg@@QAEIPAUCAIPlanner@@G@Z (NONMATCHING: the original pushes ESI at entry and walks the track/node array in ESI (node index in ECX, `mov cl,[esi+ecx*2+3]`), ours folds the node address into ECX with no entry push; the rest (EBX/EDI byte tests, return arms) matches since the CRoadNode *nd form (esc24: 56 -> 21 lines); tried: nodes local, r first (moves `this` to the stack), r before nd (same), kind unsigned/unsigned char/int, kind re-read at each compare, track local, no p alias; permuter candidate)
 // Lane state of node `node` on this segment for the planner: 4 = blocked, 1 = lane free, 4/1
 // from the planner's side flags otherwise.
 unsigned CRoadSeg::LaneState(CAIPlanner *pl, unsigned short node)
 {
     CONV_STACK(node);
     const char *p = (const char *)pl;
-    unsigned char kind = m_track->m_nodes[node].m_flags & 7;
+    CRoadNode *nd = &m_track->m_nodes[node];
     unsigned r = 0;
-    if (kind == 5)
+    if ((nd->m_flags & 7) == 5)
         return 4;
     if (*(int *)((char *)pl->m_driver + 0x1920) == 0) {
-        if (kind == 4)
+        if ((nd->m_flags & 7) == 4)
             return 1;
     } else {
-        if (!p[0x1F1] && kind == 4)
+        if (!p[0x1F1] && (nd->m_flags & 7) == 4)
             r = p[0x291] ? 1 : 4;
-        if (!p[0x1F0] && (kind == 1 || kind == 3) && *(int *)(p + 0x1FC)) {
+        if (!p[0x1F0] && ((nd->m_flags & 7) == 1 || (nd->m_flags & 7) == 3) && *(int *)(p + 0x1FC)) {
             if (p[0x292])
                 return r | 1;
             return r | 4;
@@ -627,13 +640,13 @@ unsigned CRoadSeg::LaneState(CAIPlanner *pl, unsigned short node)
     return r;
 }
 
-// FUNCTION: 0x001727c0 ?CalcDifficultyIndex@CB3AIDriver@@QAEHXZ (NONMATCHING: ESI/EDI swapped, original keeps numRacers in EDI and the pickup-array pointer in ESI, ours the reverse; everything else identical; tried: pointer-walk local, base/cnt locals declared first; permuter candidate)
+// FUNCTION: 0x001727c0 ?CalcDifficultyIndex@CB3AIDriver@@QAEHXZ
 // Ranks the racers (human-controlled first, then by m_4) and returns this car's place.
+// numRacers is re-read, not cached in a local: the CSE temporary gets EDI, a declared local got ESI.
 int CB3AIDriver::CalcDifficultyIndex()
 {
     CAISortEntry entries[6];
-    int n = g_raceState.numRacers;
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; i < g_raceState.numRacers; i++) {
         unsigned v = 0;
         if (i < g_pickupState[7])
             v = ((unsigned char *)g_pickupState[3])[0x97 + i * 0x98];
@@ -641,7 +654,7 @@ int CB3AIDriver::CalcDifficultyIndex()
         entries[i].m_0 = i;
         entries[i].m_8 = *(int *)((char *)g_raceState.racers[i] + 0x1920) == 1;
     }
-    qsort(entries, n, sizeof(CAISortEntry), (int (*)(const void *, const void *))CompareSortEntries);
+    qsort(entries, g_raceState.numRacers, sizeof(CAISortEntry), (int (*)(const void *, const void *))CompareSortEntries);
     int idx;
     for (idx = 0; idx < g_raceState.numRacers; idx++) {
         if (entries[idx].m_0 == *((signed char *)m_racer + 0x19BC))
@@ -815,82 +828,75 @@ float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
     return r;
 }
 
-// FUNCTION: 0x001750c0 (NONMATCHING same ops and branches (ClearAhead(next,1) expanded); the original loads link into ESI at entry and reloads it from the stack after the loop (counter takes ESI, track EDI, nodes EBP, next EBX), ours keeps link in ESI across the loop and the counter in EDI; tried: out-of-line ClearAhead call, expanded loop, volatile link; permuter candidate)
+// FUNCTION: 0x001750c0 ?FollowLink@CRoadSeg@@QAEPAU1@PAGH@Z
 // Follows `link` from *node, hopping segment to segment while the node reached is blocked
 // (kind 5); returns the segment where it settled (0 if the link runs out) and updates *node.
+// esc24: same building blocks as StepLink 0x175020 (re-read m_track chain, count before cursor,
+// one shared `return 0`).
 CRoadSeg *CRoadSeg::FollowLink(unsigned short *node, int link)
 {
-    unsigned n = *node;
-    CRoadNode *nodes = m_track->m_nodes;
-    unsigned char id = nodes[n].m_seg[link];
-    if (id == 0xFF)
-        return 0;
-    unsigned short next = nodes[n].m_next[link];
-    CRoadSeg *seg = &g_roadSegs[id];
-    for (;;) {
-        if (seg == 0)
-            return 0;
-        CRoadTrack *tr = seg->m_track;
-        CRoadNode *tn = tr->m_nodes;
-        // CRoadTrack::ClearAhead(next, 1), expanded here
-        unsigned short from = next;
-        unsigned short count = 1;
-        bool blocked = false;
-        do {
-            count--;
-            if ((tn[from].m_flags & 7) == 5) {
-                blocked = true;
-                break;
-            }
-            from++;
-            if (from >= tr->m_count) {
-                if (!tr->m_loops)
-                    break;
-                from = 0;
-            }
-        } while (count != 0);
-        if (!blocked)
-            break;
-        tn = tr->m_nodes;
-        id = tn[next].m_seg[link];
-        if (id == 0xFF)
-            return 0;
-        next = tn[next].m_next[link];
+    CRoadSeg *seg = 0;
+    unsigned short next;
+    unsigned char id = m_track->m_nodes[*node].m_seg[link];
+    if (id != 0xFF) {
+        next = m_track->m_nodes[*node].m_next[link];
         seg = &g_roadSegs[id];
     }
-    *node = next;
-    return seg;
+    while (seg) {
+        CRoadTrack *t = seg->m_track;           // ClearAhead(next, 1) expanded here
+        unsigned short left = 1;
+        unsigned short k = next;
+        bool ok = true;
+        while (left != 0) {
+            left--;
+            if ((t->m_nodes[k].m_flags & 7) == 5) { ok = false; break; }
+            k++;
+            if (k >= t->m_count) {
+                if (!t->m_loops)
+                    break;
+                k = 0;
+            }
+        }
+        if (ok) {
+            *node = next;
+            return seg;
+        }
+        id = seg->m_track->m_nodes[next].m_seg[link];
+        if (id == 0xFF)
+            break;
+        next = seg->m_track->m_nodes[next].m_next[link];
+        seg = &g_roadSegs[id];
+    }
+    return 0;
 }
-#pragma inline_depth()
 
-#pragma inline_depth(0)             // the game calls Clamp (0x13B80) out of line here
-// FUNCTION: 0x00178d20 (NONMATCHING block layout now matches (loop path first); the original takes track=EAX, node=DX, out=ESI with EDI as scratch, ours gets track=EDX, node=EDI; tried: int/unsigned p, hoisted loops flag, p==0 compare, member this=EAX; permuter candidate)
-// The six spline control indices around `node` (p-1, p, p+1 .. p+4), wrapped on a looped track
-// or with p clamped to the track otherwise; false when the track has fewer than six nodes.
+// FUNCTION: 0x00178d20 ?GetSplineIndices@CRoadTrack@@QAE_NGPAH@Z
+// The six spline control indices around `node` (node-1, node, node+1 .. node+4), wrapped on a
+// looped track or with the index clamped to the track otherwise; false when the track has fewer
+// than six nodes. esc24: the looped arm uses the parameter itself; an `int p = node` copy moved
+// node to EDI and this to EDX (original this=EAX, node=DX).
 bool CRoadTrack::GetSplineIndices(unsigned short node, int *out)
 {
-    const CRoadTrack *t = this;
-    int count = t->m_count;
+    int count = m_count;
     if (count < 6)
         return false;
-    int p = node;
-    if (t->m_loops) {
-        out[0] = p - 1;
-        out[2] = p + 1;
-        out[3] = p + 2;
-        out[4] = p + 3;
-        out[5] = p + 4;
-        out[1] = p;
-        if (p == count - 4) {
+    if (m_loops) {
+        out[0] = node - 1;
+        out[2] = node + 1;
+        out[3] = node + 2;
+        out[4] = node + 3;
+        out[5] = node + 4;
+        out[1] = node;
+        if (node == count - 4) {
             out[5] = 0;
-        } else if (p == count - 3) {
+        } else if (node == count - 3) {
             out[4] = 0;
             out[5] = 1;
-        } else if (p == count - 2) {
+        } else if (node == count - 2) {
             out[3] = 0;
             out[4] = 1;
             out[5] = 2;
-        } else if (p == count - 1) {
+        } else if (node == count - 1) {
             out[2] = 0;
             out[3] = 1;
             out[4] = 2;
@@ -899,7 +905,7 @@ bool CRoadTrack::GetSplineIndices(unsigned short node, int *out)
             out[0] = count - 1;
         }
     } else {
-        p = (unsigned short)Clamp(p, 1, count - 5);
+        int p = (unsigned short)Clamp(node, 1, count - 5);
         out[0] = p - 1;
         out[2] = p + 1;
         out[1] = p;

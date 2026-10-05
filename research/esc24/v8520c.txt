@@ -1,0 +1,70 @@
+=== rep
+unsigned CRoadSeg::LaneState(CAIPlanner *pl, unsigned short node)
+{
+    CONV_STACK(node);
+    const char *p = (const char *)pl;
+    unsigned r = 0;
+    if ((m_track->m_nodes[node].m_flags & 7) == 5)
+        return 4;
+    if (*(int *)((char *)pl->m_driver + 0x1920) == 0) {
+        if ((m_track->m_nodes[node].m_flags & 7) == 4)
+            return 1;
+    } else {
+        if (!p[0x1F1] && (m_track->m_nodes[node].m_flags & 7) == 4)
+            r = p[0x291] ? 1 : 4;
+        if (!p[0x1F0] && ((m_track->m_nodes[node].m_flags & 7) == 1 || (m_track->m_nodes[node].m_flags & 7) == 3) && *(int *)(p + 0x1FC)) {
+            if (p[0x292])
+                return r | 1;
+            return r | 4;
+        }
+    }
+    return r;
+}
+
+=== nodeptr
+unsigned CRoadSeg::LaneState(CAIPlanner *pl, unsigned short node)
+{
+    CONV_STACK(node);
+    const char *p = (const char *)pl;
+    CRoadNode *nd = &m_track->m_nodes[node];
+    unsigned r = 0;
+    if ((nd->m_flags & 7) == 5)
+        return 4;
+    if (*(int *)((char *)pl->m_driver + 0x1920) == 0) {
+        if ((nd->m_flags & 7) == 4)
+            return 1;
+    } else {
+        if (!p[0x1F1] && (nd->m_flags & 7) == 4)
+            r = p[0x291] ? 1 : 4;
+        if (!p[0x1F0] && ((nd->m_flags & 7) == 1 || (nd->m_flags & 7) == 3) && *(int *)(p + 0x1FC)) {
+            if (p[0x292])
+                return r | 1;
+            return r | 4;
+        }
+    }
+    return r;
+}
+
+=== kindint
+unsigned CRoadSeg::LaneState(CAIPlanner *pl, unsigned short node)
+{
+    CONV_STACK(node);
+    const char *p = (const char *)pl;
+    int kind = m_track->m_nodes[node].m_flags & 7;
+    unsigned r = 0;
+    if (kind == 5)
+        return 4;
+    if (*(int *)((char *)pl->m_driver + 0x1920) == 0) {
+        if (kind == 4)
+            return 1;
+    } else {
+        if (!p[0x1F1] && kind == 4)
+            r = p[0x291] ? 1 : 4;
+        if (!p[0x1F0] && (kind == 1 || kind == 3) && *(int *)(p + 0x1FC)) {
+            if (p[0x292])
+                return r | 1;
+            return r | 4;
+        }
+    }
+    return r;
+}

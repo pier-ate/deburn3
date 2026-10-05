@@ -704,3 +704,48 @@ How VC7.1 places a callee-saved `push`/`pop` (research/phase4/layout/l04_shrink.
   64-bit pushes. Untested candidates: a register-held variable that was later deleted (dead after optimisation but
   allocated first), EH/unwind state, or the callee's convention as seen whole-program (an EBX/EDI param callee
   whose standalone build differs). Treat these as permuter / later-research items.
+
+## Copy locals move register homes (esc24)
+
+Seven ai_016 notes said "body ops identical, ESI/EDI swapped" or "params arrive in EAX/ECX instead of ECX/EAX".
+The cause in every solved case was a **named local that copies something the original re-read or used
+directly**. VC7.1 allocates registers per variable (a named local, a parameter, or a CSE/strength-reduction
+temporary), and a named copy is a different variable with its own priority, so it can take ESI where the
+original's CSE temporary took EDI, or keep a scratch parameter from arriving where the original's did.
+Evidence (harness variants, research/esc24/*.txt; all MATCH after the change):
+
+| va | copy local in our source | original form | effect of the copy |
+|---|---|---|---|
+| 0x1727C0 CalcDifficultyIndex | `int n = g_raceState.numRacers;` | `i < g_raceState.numRacers`, `qsort(.., g_raceState.numRacers, ..)` | n took ESI and the strength-reduced pickup pointer EDI; the CSE temp takes EDI |
+| 0x174FE0 RoadNextOnLink | `CRoadNode *nodes = seg->m_track->m_nodes; unsigned n = *node;` | `seg->m_track->m_nodes[*node].m_seg[link]` written out at both uses | seg arrived in EAX and link in ECX; the original has link=EAX (copied to ESI), seg=ECX |
+| 0x175020 CRoadSeg::StepLink | `nodes` local as above | `m_track->m_nodes[*node]...` | this=EAX/link=ECX; the original has this=ECX/link=EAX |
+| 0x178D20 GetSplineIndices | `int p = node;` used in the looped arm | the looped arm uses `node` itself (only the clamped arm has an int) | this=EDX, node=EDI; the original has this=EAX, node=DX, temporaries in EDI |
+| 0x174F70 / 0x174EE0 | `unsigned short n = *node;` at the top | `n = *node` declared after the early returns | n took SI and was stored to its slot early; the original keeps it in CX/DX until the `&n` store |
+
+So the scratch-register *arrival* order (R3) is decided by the body, not only by the declaration: for 0x174FE0 the
+orders (node, seg, link) and (node, link, seg) both give link=EAX/seg=ECX once the copy is gone. The
+callee-saved part of R3 holds: a perm of all six parameter orders with the fixed body
+(research/esc24/perm4fe0.py) matches exactly when `link` is declared after `node` (last-declared callee-saved
+param gets ESI); the old worker had tried every order but always with the `nodes` local, and the
+local-free body alone is not enough either. Both had to change.
+
+Related shapes found on the way (same TU, all MATCH):
+- **Entry pushes vs shrink-wrapping (partly answers "Lazy saves")**: StepLink 0x175020 and FollowLink 0x1750C0
+  push EBX/EBP/ESI at entry and leave through one `return 0` block. Writing early `return 0;`s (id == 0xFF, !s,
+  blocked) shrink-wraps the pushes behind the first test (55 differing lines). Writing the RoadNextOnLink step as a
+  null-result variable (`CRoadSeg *s = 0; if (id != 0xFF) { next = ..; s = &g_roadSegs[id]; } if (s) { ... }
+  return 0;`) and the blocked test as a `bool ok` flag puts the pushes at entry with one shared failure exit.
+- An expanded `ClearAhead(next, 1)` declares the count before the cursor (`unsigned short left = 1; unsigned
+  short k = next;`): count=ESI, cursor=EDX. The reverse order swaps the `mov esi,1`/`mov edx,eax` pair (0x175020).
+- A dead `test eax,eax; jne <next insn>` after the last call = `if (!r) { r = f(1); if (!r) return 0; } return r;`
+  (0x174F70, 0x174EE0); `if (!r) r = f(1); return r;`, `r ? r : 0` and `if (r) return r; ... return 0;` drop it.
+- A reg-reg copy `mov ecx,edx` of a just-loaded pointer before a second use = the source re-reads the member chain
+  (`(v + seg->m_track->m_count) % seg->m_track->m_count`) instead of an `int c` local (0x174F70).
+
+Not solved by the rule: LaneState 0x178520 (`CRoadNode *nd` form got 56 -> 21 lines; the original still pushes ESI at
+entry for the node array, and declaring `r = 0` first moves `this` to the stack), RoadStepFind 0x175190.
+
+**Checklist for an ESI/EDI (or scratch-arrival) swap with identical ops:** (1) delete every local that only copies a
+parameter, a global or a member chain and write the expression at each use; (2) declare locals at first use, after the
+early returns; (3) then permute register-parameter order (R3 reverse order for callee-saved homes); (4) only then
+look at loop and use counts.

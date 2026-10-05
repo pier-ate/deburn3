@@ -67,7 +67,7 @@ extern "C" __declspec(dllexport) void HarnessEntry2(CRoadSeg *seg, unsigned shor
 extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry3(CRoadSeg *seg, unsigned short n)
 {
     unsigned short node = n;
-    CRoadSeg *r = RoadNextOnLink(1, seg, &node);
+    CRoadSeg *r = RoadNextOnLink(&node, seg, 1);
     g_sink = node;
     return r;
 }

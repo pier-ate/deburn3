@@ -1,0 +1,125 @@
+=== t1
+CRoadSeg *RoadAdvanceNode(signed char delta, unsigned short *node, CRoadSeg *seg)
+{
+    int v = *node + delta;
+    if (v >= 0 && v < seg->m_track->m_count) {
+        *node = (unsigned short)v;
+        return seg;
+    }
+    if (seg->m_track->m_loops) {
+        *node = (unsigned short)((v + seg->m_track->m_count) % seg->m_track->m_count);
+        return seg;
+    }
+    unsigned short n = *node;
+    CRoadSeg *r = seg->StepLink(0, &n);
+    if (r == 0) {
+        r = seg->StepLink(1, &n);
+        if (r == 0)
+            r = 0;
+    }
+    return r;
+}
+
+=== t2
+CRoadSeg *RoadAdvanceNode(signed char delta, unsigned short *node, CRoadSeg *seg)
+{
+    int v = *node + delta;
+    if (v >= 0 && v < seg->m_track->m_count) {
+        *node = (unsigned short)v;
+        return seg;
+    }
+    if (seg->m_track->m_loops) {
+        *node = (unsigned short)((v + seg->m_track->m_count) % seg->m_track->m_count);
+        return seg;
+    }
+    unsigned short n = *node;
+    CRoadSeg *r = seg->StepLink(0, &n);
+    if (!r)
+        r = seg->StepLink(1, &n);
+    return r ? r : 0;
+}
+
+=== t3
+CRoadSeg *RoadAdvanceNode(signed char delta, unsigned short *node, CRoadSeg *seg)
+{
+    int v = *node + delta;
+    if (v >= 0 && v < seg->m_track->m_count) {
+        *node = (unsigned short)v;
+        return seg;
+    }
+    if (seg->m_track->m_loops) {
+        *node = (unsigned short)((v + seg->m_track->m_count) % seg->m_track->m_count);
+        return seg;
+    }
+    unsigned short n = *node;
+    CRoadSeg *r = seg->StepLink(0, &n);
+    if (r)
+        return r;
+    r = seg->StepLink(1, &n);
+    if (r)
+        return r;
+    return 0;
+}
+
+=== t4
+CRoadSeg *RoadAdvanceNode(signed char delta, unsigned short *node, CRoadSeg *seg)
+{
+    int v = *node + delta;
+    if (v >= 0 && v < seg->m_track->m_count) {
+        *node = (unsigned short)v;
+        return seg;
+    }
+    if (seg->m_track->m_loops) {
+        *node = (unsigned short)((v + seg->m_track->m_count) % seg->m_track->m_count);
+        return seg;
+    }
+    unsigned short n = *node;
+    CRoadSeg *r = seg->StepLink(0, &n);
+    if (!r) {
+        r = seg->StepLink(1, &n);
+        if (!r)
+            return 0;
+    }
+    return r;
+}
+
+=== t5
+CRoadSeg *RoadAdvanceNode(signed char delta, unsigned short *node, CRoadSeg *seg)
+{
+    int v = *node + delta;
+    if (v >= 0 && v < seg->m_track->m_count) {
+        *node = (unsigned short)v;
+        return seg;
+    }
+    if (seg->m_track->m_loops) {
+        *node = (unsigned short)((v + seg->m_track->m_count) % seg->m_track->m_count);
+        return seg;
+    }
+    unsigned short n = *node;
+    CRoadSeg *r = 0;
+    for (int link = 0; link < 2 && !r; link++)
+        r = seg->StepLink(link, &n);
+    return r;
+}
+
+=== t6
+CRoadSeg *RoadAdvanceNode(signed char delta, unsigned short *node, CRoadSeg *seg)
+{
+    int v = *node + delta;
+    if (v >= 0 && v < seg->m_track->m_count) {
+        *node = (unsigned short)v;
+        return seg;
+    }
+    if (seg->m_track->m_loops) {
+        *node = (unsigned short)((v + seg->m_track->m_count) % seg->m_track->m_count);
+        return seg;
+    }
+    unsigned short n = *node;
+    CRoadSeg *r;
+    if ((r = seg->StepLink(0, &n)) != 0)
+        return r;
+    if ((r = seg->StepLink(1, &n)) != 0)
+        return r;
+    return r;
+}
+
