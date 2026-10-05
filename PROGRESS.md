@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p166_cg1 and p167_world** (Sonnet, ≤0x300).
+- **Batches p169_fe and p170_veh** (Sonnet).
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -173,6 +173,11 @@ These were carried over from the wave and consolidation notes. They haven't been
   - No vtable is complete yet; the best are 64/65 and 64/67, and the gaps (ICF-folded bodies, about 10 undecompiled bodies) are in the report.
 - **Batches p153–p156:** p153_sm 1/6, p154_aud 4/6, p155_aud 2/6, p156_cg1 3/6 (C_vt_003AC6F8 77/87).
   - p156 renamed CLobbyClient::Vfn15 to ListGamesRange, and the old name broke 45 net/online functions through harness/net/lobby_vstubs.h. esc20's full run caught it, I told p156, and it fixed the stand-ins; the includer re-check is clean.
+- **esc23 (Opus): block layout, 6 of 11 attempted** (0x1785C0, 0x28310, 0x288A0, 0x2BEE0, 0x1CE920, 0xD6070).
+  - Rules: blocks follow source order, except that an `if (A || B)` then-arm goes last. Identical exit blocks merge at the last copy, and goto targets go after the last test that reaches them. An else-arm that jumps back past the join means an inlined bool helper with several returns (IsSessionHost).
+  - The B group (lazy saves) is unexplained: every small test placed pushes tightly.
+  - Write-up: ltcg-matching.md "Block layout" and "Lazy saves"; experiments l01–l06.
+- **Batches p166–p168:** p166_cg1 0/5 (lobby slot 11 is CreateIdentGame, stand-ins consistent), p167_world 1/5, p168_veh 4/5 plus 0x107FD0 flipped (C_vt_003B1108 10/18).
 - **esc22 (Opus, 84 calls): switch lowering, 4 of 6** (0x6EE00, 0x68C50, 0x1B4A0, 0xE6160).
   - Rule: 1–3 labels give a dec/sub chain and 4+ a jump table; a cmp chain means the source was an if-chain. Break-only arms are dropped, but any statement keeps its label. A byte-index table is used iff 3R > 4t+12.
   - Write-up: ltcg-matching.md "Switch lowering"; experiments s01–s08.
