@@ -42,7 +42,8 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p157–p159** (Sonnet).
+- **esc21 (Opus): the dead-store cluster.** Nine or more near-misses where the game keeps a store our build kills (inlined constructors' default stores, a field written twice), plus one case the other way round.
+- **Batches p160_prof and p161_ai** (Sonnet).
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -173,6 +174,8 @@ These were carried over from the wave and consolidation notes. They haven't been
   - No vtable is complete yet; the best are 64/65 and 64/67, and the gaps (ICF-folded bodies, about 10 undecompiled bodies) are in the report.
 - **Batches p153–p156:** p153_sm 1/6, p154_aud 4/6, p155_aud 2/6, p156_cg1 3/6 (C_vt_003AC6F8 77/87).
   - p156 renamed CLobbyClient::Vfn15 to ListGamesRange, and the old name broke 45 net/online functions through harness/net/lobby_vstubs.h. esc20's full run caught it, I told p156, and it fixed the stand-ins; the includer re-check is clean.
+- **Batches p157–p159:** p157_aud 1/6 (CAmbientSlot::Reset now returns bool), p158_cg1 1/6 (CreateGame is virtual slot 43; includers clean), p159_fe 2/6. Fresh yields are down to 1–2 per batch.
+- **integrate.py** now skips re-checking TUs that in-flight batches hold. Building them raced the agent for the same build/harness folder and caused false "Cannot open compiler generated file" alarms.
 - **Full run, 2026-10-05 evening: 2,120 / 4,358 (48.6%), ltcgfull 1,685 / 2,912.** 0 DRIFTs, 0 ERRORs.
 - **Consolidation pass 4 (Opus, ~95 calls): the final-link blockers in the backlog are cleared.**
   - The three stub-struct headers are deleted (vtstubs_p138.h, c_vt_003aae18.h, c_vt_003b11ec.h). Their 45 functions now sit on their owner classes, found with the new tools/vtref.py: CGameMode, CModeCOnline, CModeCStates, CModeSlots, the C_vt_003A9xxx modes, CPlayerFlow::Init, CNetRaceTask::GetLapCount, C_vt_003AAE18 (a CState) and C_vt_003B11EC.
