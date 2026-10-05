@@ -547,3 +547,82 @@ full:
     ApplyImpulse(impulse, point);
 }
 #pragma inline_depth()
+
+// ---- 0x1204C0: set the velocity along the up row, refresh the wheel ratios and the gear ----
+#include "traffic/carview.h"
+// What it touches of the car beyond CVehicle (CPlayerCar offsets).
+struct CCarDriveView
+{
+    char     pad000[0x9F0];
+    float    m_9F0;                     // +0x9F0 (the gearbox's y argument)
+    char     pad9F4[0x148C - 0x9F4];
+    float    m_148C;                    // +0x148C
+    float    m_1490;                    // +0x1490
+    char     pad1494[0x149C - 0x1494];
+    float    m_149C;                    // +0x149C
+    float    m_14A0;                    // +0x14A0
+    int      m_14A4;                    // +0x14A4
+    char     pad14A8[0x14C8 - 0x14A8];
+    int      m_gear;                    // +0x14C8
+    char     pad14CC[0x14D0 - 0x14CC];
+    float    m_14D0;                    // +0x14D0
+    float    m_14D4;                    // +0x14D4
+};
+
+// FUNCTION: 0x001204c0
+void CVehicle::Func_1204C0(float t)
+{
+    CCarDriveView *c = (CCarDriveView *)this;
+    if (IsNearZero(t))
+        t = 0.0f;
+    CVec4 v = m_matrix->row[2] * t;
+    SetVelocity(v);
+    float speed = m_speed;
+    for (int i = 0; i < m_numWheels; i++)
+        m_wheels[i].m_0C = speed / m_wheels[i].m_00;
+    c->m_149C = (c->m_1490 + c->m_148C) * 0.5f;
+    c->m_gear = ((CGearbox *)((char *)this + 0x1448))->SelectGear(c->m_149C, 0.0f, m_speed, c->m_9F0);
+    c->m_14D0 = -1.0f;
+    c->m_14D4 = 1.0f;
+    c->m_14A0 = -1.0f;
+    c->m_14A4 = 0;
+}
+
+// ---- 0x1206D0: force with the angular part dropped while the spin and the induced torque agree ----
+// The force twin of 0x1205E0 (car=EDX, force=ECX, point=ESI): the torque is taken about the matrix position.
+struct CCarForceView
+{
+    char     pad000[0xD0];
+    CVec4    m_d0;                      // +0xD0 spin
+    char     padE0[0x110 - 0xE0];
+    CVec4    m_force;                   // +0x110
+    char     pad120[0x204 - 0x120];
+    CMatrix *m_matrix;                  // +0x204
+    char     pad208[0x1524 - 0x208];
+    int      m_1524;                    // +0x1524 state (1 and 2 take the plain path)
+};
+
+// FUNCTION: 0x001206d0 (NONMATCHING prologue, convention and the cross product match; same unsolved layout as 0x1205E0/0x12F8E0: the game falls through the sign test into the plain m_force add and puts the ApplyForce call last, and all abs/sign temporaries share slot +0xC with t.y preloaded into xmm1; ours uses slot +8 for some and the add last; tried: goto form, single union incl. abs, local copies of d.y/t.y in a scoped union, pointer-pun unsigned locals, union reused for abs)
+void ApplyForceCapped(CCarForceView *car, const CVec4 &force, const CVec4 &point)
+{
+    CVec4 d = car->m_d0;
+    CVec4 pos = car->m_matrix->row[3];
+    int state = car->m_1524;
+    CVec4 t = Vec4Cross(Vec4Sub(point, pos), force);
+    if (state != 2 && state != 1) {
+        if (!(Abs(d.y) > 3.0f))
+            goto full;
+        union { float f; unsigned int u; } s;
+        s.f = d.y;
+        s.u = (s.u & 0xbf800000) | 0x3f800000;
+        float sa = s.f;
+        s.f = t.y;
+        s.u = (s.u & 0xbf800000) | 0x3f800000;
+        if (!(sa == s.f))
+            goto full;
+    }
+    car->m_force = Vec4Add(car->m_force, force);
+    return;
+full:
+    ((CCarEntity *)car)->ApplyForce(force, point);
+}

@@ -12,6 +12,7 @@
 #include "common/align.h"
 #include "vehicle/entitytable.h"
 #include "traffic/c_vt_003b1188.h"
+#include "traffic/carview.h"
 
 static int g_s;
 static int Sink(int x) { return g_s += x; }
@@ -238,4 +239,16 @@ bool CVehicle::Func_11F890(int a, int b)
     g_s = a + b + t;
     g_s = t;
     return t != 0;
+}
+
+// 0x121B50 CGearbox::Select (traffic_001.cpp; NONMATCHING there): this=ECX, x=XMM2, y on the stack, ret 4, returns EAX.
+static volatile float g_selA, g_selB;
+int CGearbox::SelectGear(float a, float b, float x, volatile float y)
+{
+    g_selA = x;
+    XmmBusy2();
+    g_selB = x;
+    g_s += (int)this + (int)y;
+    g_clob(0);
+    return g_s;
 }

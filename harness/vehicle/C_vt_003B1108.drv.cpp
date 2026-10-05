@@ -49,3 +49,27 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVtCar *car, const CMatrix *m
     Mat3Transpose(g_mat3);                 // 0x10920B
     ((CVehicle *)pc)->Func_109190(g_f1, g_f2, g_f3);   // 0x109CC8 / 0x1203BA
 }
+
+// 0x1068A0: this=ESI (callers 0x110390 / 0x110780: lea esi,[ebp+0xd3380]; loop over 0x40 slots of 0x4E0).
+struct CRumbleSlotB;
+void Func_1068A0(CRumbleSlotB *s);
+struct CRumbleHead { int m_0; char *m_4; char *m_8; };
+CRumbleHead g_rumbleHead;               // 0x005A3AA0
+char g_rumblePoolA[0x1800];             // 0x005A3AB0
+char g_rumblePoolB[0x10];               // 0x005A52B0
+const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
+const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
+const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
+CVec4 g_vecOrigin;                      // 0x004A1F70
+void *volatile harness_escape_rumble[] = { &g_rumbleHead, g_rumblePoolA, g_rumblePoolB };
+extern "C" __declspec(dllexport) void HarnessEntry2(char *base)
+{
+    for (int i = 0; i < 0x40; i++)
+        Func_1068A0((CRumbleSlotB *)(base + 0xd3380 + i * 0x4e0));
+}
+
+// 0x109BB0: this=EAX (callers 0x106CEA, 0x11A199, ...).
+extern "C" __declspec(dllexport) void HarnessEntry3(CVehicle *car)
+{
+    car->Func_109BB0();
+}

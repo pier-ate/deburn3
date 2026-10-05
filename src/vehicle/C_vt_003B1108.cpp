@@ -227,3 +227,107 @@ void CVehicle::Func_109190(float a, float b, float c)
     v->m_world = Mat3Mul(v->m_local, rt);
     v->m_world = Mat3Mul(r, v->m_world);
 }
+
+// ---- 0x1068A0: resets one 0x4E0-byte slot record (the 0x40-entry array walked by 0x110280) ----
+// Sibling of ResetRumbleSlot (0x119F40, playercarrumble.cpp) with the +0x220 block set to the unit axes.
+struct CRumbleSlot;
+void __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270 (not decompiled)
+struct CRumbleHead { int m_0; char *m_4; char *m_8; };
+extern CRumbleHead g_rumbleHead;        // 0x005A3AA0
+extern char g_rumblePoolA[];            // 0x005A3AB0
+extern char g_rumblePoolB[];            // 0x005A52B0
+struct CZero8 { int v[8]; void Clear() { v[0] = 0; v[1] = 0; v[2] = 0; v[3] = 0; v[4] = 0; v[5] = 0; v[6] = 0; v[7] = 0; } };
+struct CRumbleTable
+{
+    char *m_0;                          // +0x00 (+0x1C)
+    char *m_4;                          // +0x04 (+0x40)
+    char *m_8;                          // +0x08 (+0x100)
+    char *m_c;                          // +0x0C (+0x180)
+    char *m_10;                         // +0x10 (+0x1A4)
+    char  m_data[0x210 - 20];
+};
+struct CRumbleSlotB
+{
+    char         pad000[0x200];
+    void        *m_200;                 // +0x200
+    void        *m_204;                 // +0x204
+    char         pad208[0x215 - 0x208];
+    char         m_215;                 // +0x215
+    char         pad216[0x220 - 0x216];
+    CVec4        m_220;                 // +0x220
+    CVec4        m_230;                 // +0x230
+    CVec4        m_240;                 // +0x240
+    CVec4        m_250;                 // +0x250
+    CVec4        m_260;                 // +0x260
+    CZero8       m_270;                 // +0x270
+    CZero8       m_290;                 // +0x290
+    int          m_2b0;                 // +0x2B0
+    float        m_2b4;                 // +0x2B4
+    unsigned short m_2b8;               // +0x2B8
+    char         m_2ba;                 // +0x2BA
+    char         m_2bb;                 // +0x2BB
+    char         pad2bc[4];
+    CRumbleTable m_2c0;                 // +0x2C0
+};
+typedef char CheckSize_RumbleSlotB[sizeof(CRumbleSlotB) == 0x4D0 ? 1 : -1];
+
+
+// FUNCTION: 0x001068a0 (NONMATCHING only the two 8-dword zero blocks (+0x270, +0x290): the game stores them through lea ecx / lea eax pointers with a fresh xor eax / xor edx zero each (before the xorps +0x260 store), ours stores through ESI with the shared zero EBX and does the 0x2C0 lea earlier; same sibling issue as 0x119F40; tried: Clear() member, forceinline helpers with/without a zero local, pointer locals, for loops, constructor assignment (worse: rep movsd))
+void Func_1068A0(CRumbleSlotB *s)
+{
+    s->m_215 = 0;
+    s->m_204 = 0;
+    s->m_200 = &g_rumbleHead;
+    g_rumbleHead.m_0 = 0;
+    g_rumbleHead.m_4 = g_rumblePoolA;
+    g_rumbleHead.m_8 = g_rumblePoolB;
+    Func_109270((CRumbleSlot *)s);
+    s->m_215 = 7;
+    s->m_220 = g_vecX;
+    s->m_230 = g_vecY;
+    s->m_240 = g_vecZ;
+    s->m_250 = g_vecOrigin;
+    s->m_2b0 = 0;
+    s->m_2b8 = 0;
+    s->m_2bb = 0;
+    s->m_2ba = 3;
+    s->m_260 = CVec4(_mm_setzero_ps());
+    s->m_2b4 = 0.0f;
+    s->m_270.Clear();
+    s->m_290.Clear();
+    CRumbleTable *b = &s->m_2c0;
+    memset(b, 0, sizeof(CRumbleTable));
+    b->m_4 = (char *)b + 0x40;
+    b->m_0 = (char *)b + 0x1C;
+    b->m_8 = (char *)b + 0x100;
+    b->m_c = (char *)b + 0x180;
+    b->m_10 = (char *)b + 0x1A4;
+}
+
+// ---- 0x109BB0: the box inertia: half-sizes from the +0x1D0 / -(+0x1E0) extents, mass +0x1F0 ----
+struct CVehicleBox
+{
+    char  pad000[0x1D0];
+    float m_1d0, m_1d4, m_1d8;          // +0x1D0 upper extents
+    char  pad1dc[4];
+    float m_1e0, m_1e4, m_1e8;          // +0x1E0 lower extents (negated)
+    char  pad1ec[4];
+    float m_1f0;                        // +0x1F0 mass
+};
+
+// FUNCTION: 0x00109bb0 (NONMATCHING frame, maxss spills and the divides match; the three half-size spill slots are +0x1C/+0x14/+0x18 (x/y/z) here vs +0x1C/+0x18/+0x14 in the game, with y*y/z*z and the 0.5/1.0 constant loads scheduled in another order; a dead CVec4 local reproduces the `and esp,-16`; tried: yy/zz/xx order, one-expression call, mass local (worse), c-first order)
+void CVehicle::Func_109BB0()
+{
+    CVehicleBox *v = (CVehicleBox *)this;
+    CVec4 dead(_mm_setzero_ps());
+    float hx = MaxF(v->m_1d0, 0.0f - v->m_1e0);
+    float hy = MaxF(v->m_1d4, 0.0f - v->m_1e4);
+    float hz = MaxF(v->m_1d8, 0.0f - v->m_1e8);
+    float zz = hz * hz;
+    float yy = hy * hy;
+    float xx = hx * hx;
+    float a = 1.0f / ((yy + zz) * v->m_1f0 * 0.5f);
+    float b = 1.0f / ((xx + zz) * v->m_1f0 * 0.5f);
+    float c = 1.0f / ((xx + yy) * v->m_1f0 * 0.5f);
+    Func_109190(a, b, c);
+}

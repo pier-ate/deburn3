@@ -3849,3 +3849,8 @@ address,name,kind,convention,confidence,source,notes
 0x00026D30,C_vt_003A9D50::Func_26D30,function,thiscall,low,p163_gm,shared slot 2 body of 0x3A9048/0x3A9770/0x3A9FB8; not decompiled
 0x003F7530,g_3F7530,data,,medium,p163_gm,int[] award scores 100/250/500/1000/1250/1500/1750/2000 indexed by combo step (0x25CC0)
 0x005A3768,g_5A3768,data,,low,p163_gm,int; player id last handled by the lobby start step (0x2A180)
+0x001204C0,CVehicle::Func_1204C0,function,thiscall-eax-xmm0,medium,p162_veh,sets velocity along matrix up row (row 2) scaled by t (zeroed when |t|<2^-16); refreshes wheel ratios; gearbox Select
+0x0010EC10,SCrashCar::Func_10EC10,function,stdcall-ebx-eax,medium,p162_veh,vel=EAX car=EBX; SetPartTarget at car matrix pos then replay-gated crash slot sounds (CSlotCar::Func_125100) + ReleaseTowed
+0x001068A0,Func_1068A0,function,esi,medium,p162_veh,resets one 0x4E0 rumble slot record (unit axes at +0x220)
+0x00109BB0,CVehicle::Func_109BB0,function,thiscall-eax,medium,p162_veh,box half-size inertia (1/(0.5*m*(b^2+c^2))) then Func_109190
+0x001206D0,ApplyForceCapped,function,edx-ecx-esi,medium,p162_veh,force version of 0x1205E0: adds to m_force (+0x110) unless state not 1/2 and spin sign differs from induced torque; else ApplyForce(0x106500)

@@ -14,6 +14,10 @@
 #include "debug/entitymgr.h"
 #include "race/flowrecord.h"
 #include "fx/fxtypes.h"
+// traffic/carview.h declares g_carMgr as a CCarMgr; this file sees it as a CEntityTable (below).
+#define g_carMgr g_carMgr_carview
+#include "traffic/carview.h"
+#undef g_carMgr
 
 void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 extern CEntityTable g_carMgr;                                   // 0x0064B310
@@ -179,5 +183,38 @@ void Func_10ED30(CRecordTable *table, CVehicle *car)
         float r = (float)(unsigned)table->m_rng.a * g_breakerRandScale;
         if ((v - 8000.0f) * (1.0f / 17000.0f) > r)
             SetPartTarget((const CPartVec3 *)&pos, car);
+    }
+}
+
+// ---- 0x10EC10: point the part target at the car, then start the crash-sound/rumble slots ----
+// FUNCTION: 0x0010ec10
+void SCrashCar::Func_10EC10(const CPartVec3 *vel, int unused, float limit, bool noNet)
+{
+    CONV_STACK(unused);
+    SetPartTarget((const CPartVec3 *)&m_matrix->row[3], (CVehicle *)this);
+    if (g_race.IsShowingReplay()) {
+        CVec4 buf;
+        CarMgrCall((CCarMgr *)&g_carMgr, (CCarView *)this, 1, 0);
+        if (!noNet)
+            g_netSession.Func_10C5B0(m_2429);
+        if (g_fe_5A3759) {
+            buf = g_40ADF0;
+            ((CSlotCar *)this)->Func_125100(0x10, 0.5f, &buf);
+        } else if (limit > ((const float *)vel)[2] * 0.3f) {
+            buf = g_40ADF0;
+            ((CSlotCar *)this)->Func_125100(1, 0.5f, &buf);
+            if (m_2428) {
+                buf = g_40ADF0;
+                m_towed->Func_125100(2, 0.5f, &buf);
+            }
+        } else if (limit > ((const float *)vel)[2] * -0.3f) {
+            buf = g_40ADF0;
+            ((CSlotCar *)this)->Func_125100(0x10, 0.5f, &buf);
+        } else {
+            buf = g_40ADF0;
+            ((CSlotCar *)this)->Func_125100(2, 0.5f, &buf);
+        }
+        if (m_2428)
+            ((CCarView *)this)->ReleaseTowed();
     }
 }

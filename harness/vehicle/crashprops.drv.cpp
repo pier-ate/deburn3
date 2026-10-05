@@ -81,3 +81,13 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords 
     SetPartTarget(g_target, g_vehicle);
     Func_10ED30((CRecordTable *)&g_netSessionStorage[0], g_vehicle);
 }
+
+// 0x10EC10: vel=EAX, car=EBX; callers 0x10EB18 / 0x101790.
+bool g_fe_5A3759;                       // 0x005A3759
+CVec4 g_40ADF0;                         // 0x0040ADF0
+CPartVec3 *volatile g_velArg;
+float g_limitArg;
+extern "C" __declspec(dllexport) void HarnessEntry2(SCrashCar *car, int u, bool noNet)
+{
+    car->Func_10EC10(g_velArg, u, g_limitArg, noNet);
+}

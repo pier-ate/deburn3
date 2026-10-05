@@ -1,0 +1,47 @@
+// Stand-ins for crashprops callees in other TUs (0x10EC10): CarMgrCall, CSlotCar::Func_125100, CCarView::ReleaseTowed,
+// CRaceObj::IsShowingReplay. Recipes: docs/RULES.md.
+#include "common/pin.h"
+#include "core/conv.h"
+#include "common/align.h"
+#include "traffic/carview.h"
+#include "audio/sound3d.h"
+#include "game/raceobj.h"
+
+static int g_s, g_s2;
+static int Sink(int x) { return g_s += x; }
+static int (*volatile g_clob)(int) = Sink;
+
+// 0x115130: stdcall, four stack arguments.
+void __stdcall CarMgrCall(CCarMgr *mgr, CCarView *car, int a, int b)
+{
+    CONV_STACK(mgr); CONV_STACK(car); CONV_STACK(a); CONV_STACK(b);
+    ALIGN_NEED();
+    g_clob(1);
+}
+
+// 0x125100: this=ESI, three stack arguments, ret 0xC.
+void CSlotCar::Func_125100(int a, float b, void *c)
+{
+    CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
+    ALIGN_NEED();
+    g_clob(1);
+    g_s = (int)this;
+    g_clob(2);
+    g_s2 = (int)this;
+}
+
+// 0x121400: this=EAX, caller-pop; holds an aligned frame.
+void CCarView::ReleaseTowed()
+{
+    ALIGN_NEED();
+    g_s = (int)this;
+    g_clob(1);
+}
+
+// 0x17310: this=EAX, returns AL.
+bool CRaceObj::IsShowingReplay()
+{
+    g_s += (int)this;
+    g_clob(0);
+    return g_s != 0;
+}

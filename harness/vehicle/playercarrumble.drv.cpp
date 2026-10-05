@@ -108,3 +108,18 @@ extern "C" __declspec(dllexport) void HarnessEntry5(CVehicle *car, int type)
 {
     car->Func_1202A0(type);
 }
+
+// 0x1204C0: this=EAX, t=XMM0 (callers 0x25656, 0x104AF4, ...).
+float g_t1204C0;
+extern "C" __declspec(dllexport) void HarnessEntry6(CVehicle *car)
+{
+    car->Func_1204C0(g_t1204C0);
+}
+
+// 0x1206D0: car=EDX, force=ECX, point=ESI (caller 0x11B904).
+struct CCarForceView;
+void ApplyForceCapped(CCarForceView *car, const CVec4 &force, const CVec4 &point);
+extern "C" __declspec(dllexport) void HarnessEntry7(CCarForceView *car)
+{
+    ApplyForceCapped(car, g_impA, g_impB);
+}
