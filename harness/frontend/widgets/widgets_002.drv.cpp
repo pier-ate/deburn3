@@ -109,6 +109,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003AB488 *w, int parent,
     CFeTallyObj *t = (CFeTallyObj *)&w->m_tally;
     FeTallyAwardRows(mode, idx, w);     // 0xB5E0B
     w->ResetTally();
+    w->FreeRows();
     g_sk[0] = w->GetCount(mode);
     g_sk[1] = FeTallyPoints(mode);
     g_sk[2] = w->AddPoints(idx, mode);

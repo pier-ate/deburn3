@@ -15,6 +15,8 @@ public:
     // 0xCD350 (this=ESI, a=EAX, b=ECX): lays the six sprites out (a and b are CVec2 pairs).
     void Setup(const CVec2f *a, const CVec2f *b);
 
+    // 0xCD5E0 (this on the stack, ret 4; p243_fe, placeholder name): fills the two columns of tally text (player name above, number below).
+    void LayoutTexts();
     CFeSpriteDef *m_sprites[6];         // +0x0C
     char          m_24[0x40 - 0x24];
 };

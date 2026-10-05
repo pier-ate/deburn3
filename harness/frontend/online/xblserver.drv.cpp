@@ -1,9 +1,12 @@
 // Harness driver for src/frontend/online/xblserver.cpp.
 #include "frontend/online/screens_xblserver.h"
 #define FE_STANDIN_PLAY
+#define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 CTextBank *g_textBank;
+#define ONL_WIDGETS
+#define ONL_ALIGNED_CALLEE
 #define ONL_LOBBY
 #define ONL_WIDGETMGR
 #define ONL_SETTEXT_CAD00
@@ -72,8 +75,16 @@ void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_o
 void *volatile g_xblPinCb[] = { (void *)NetSessionLobbyCallbackA, (void *)NetSessionLobbyCallbackB };
 COnlineScreen3ABE44 g_screen6840;
 
+#include "common/align.h"
+static __declspec(noinline) void ActivateCaller()
+{
+    ALIGN_PROVIDER();
+    g_screen6840.Activate2();
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen6840;
     s->Slot0();
+    ActivateCaller();
 }

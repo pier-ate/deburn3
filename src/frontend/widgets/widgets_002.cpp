@@ -22,6 +22,45 @@ void C_vt_003AB488::ResetTally()
     t->FreeAll();
 }
 
+// The heap's block release (0x1C68C0's body), written with the header step as `mem - 8`.
+static __forceinline void FreeBlockAt(CFeHeapLayer *layers, void *mem, int layer)
+{
+    CFeBlock *block = (CFeBlock *)((char *)mem - 8);
+    CFeBlockList *list = &layers[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
+{
+    FreeBlockAt(g_feHeapLayers, slot, layer);
+    slot = 0;
+}
+
+// FUNCTION: 0x000b69e0
+// Returns the two rows of five sprites to the heap.
+void C_vt_003AB488::FreeRows()
+{
+    int layer = m_layer;
+    for (int row = 0; row < 2; row++) {
+        if (m_rows[row][0]) FreeRowSprite(m_rows[row][0], layer);
+        if (m_rows[row][1]) FreeRowSprite(m_rows[row][1], layer);
+        if (m_rows[row][2]) FreeRowSprite(m_rows[row][2], layer);
+        if (m_rows[row][3]) FreeRowSprite(m_rows[row][3], layer);
+        if (m_rows[row][4]) FreeRowSprite(m_rows[row][4], layer);
+    }
+}
+
 // FUNCTION: 0x000b6bb0 (NONMATCHING only the two AddTallyRow call sites: the game passes first in AL and this in ECX, ours this=EAX/first=ECX because the NONMATCHING callee 0xB6D00 has that convention; everything else in the body equals the original; tried: 1 run)
 // Adds a tally row for each non-zero mode (A to the first column, B to the second, both with the
 // points step of mode A), plays the row cue and then the cue for each mode (4..7).

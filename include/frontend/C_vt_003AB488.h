@@ -19,6 +19,7 @@ public:
     void Slot0(int arg);                // 0xB5A40 (the arg is a float frame time)
     void Release();
     void ResetTally();                  // 0xB69A0 (this=EAX; p13_fe)
+    void FreeRows();                    // 0xB69E0 (this=EAX; p243_fe)
     int  GetCount(int mode);            // 0xB6DC0 (mode=EAX, this=ECX)
     int  AddPoints(int idx, int mode);  // 0xB6E70 (idx=EAX, this=ECX, mode=EDX)
     void AddTallyRow(bool first, int count, int points);   // 0xB6D00 (first=AL, this=ECX, ret 8; p125_fe)

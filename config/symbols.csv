@@ -4332,3 +4332,12 @@ address,name,kind,convention,confidence,source,notes
 0x0054F428,g_boostMsgRise,data,float,low,p241_rend,slide speed of the other boost messages
 0x0054F49C,g_boostMsgDrop,data,float,low,p241_rend,y offset of a new boost message
 0x003F73D0,g_boostMsgRange,data,float,low,p241_rend,5.0 divisor in boost message 2 slide
+0x000B69E0,C_vt_003AB488::FreeRows,func,this=eax,likely,p243_fe,"frees the two rows of five sprites (FreeInline x10, layer from this+8)"
+0x00096120,COnlineScreen3ABE44::Activate2,func,this=ebx,guess,p243_fe,"makes the screen current; title text, panel and text box; calls StartConnect"
+0x000CD5E0,C_vt_003AB580::LayoutTexts,func,this on stack ret 4,guess,p243_fe,"two columns of tally text: IntToWStr + SetupFontText for name and number"
+0x00404EA0,g_fe_404EA0,data,,guess,p243_fe,"CVec2 (0,168) text box position of the XBL server screen"
+0x00404EA8,g_fe_404EA8,data,,guess,p243_fe,"CVec2 (0.5,0.5) pivot"
+0x00404EB0,g_fe_404EB0,data,,guess,p243_fe,"CVec2 (64,112) panel anchor"
+0x00404EB8,g_fe_404EB8,data,,guess,p243_fe,"CVec2 (513,113) panel size"
+0x0056E574,g_fe_56E574,data,,guess,p243_fe,"float text box height read by Activate2"
+0x004D4960,g_fe_4D4960,data,,guess,p243_fe,"int[2] shown by 0xCD5E0 (g_crashSetup2P+0x1C8)"
