@@ -14,6 +14,7 @@
 #include "core/maths.h"
 #include "debug/entitymgr.h"
 #include "ai/airoad.h"
+#include "render/water.h"
 
 // 0x17E490 (EAX = return slot, EDX = placement): the third column of the placement's rotation,
 // from the quaternion scaled by sqrt(2).
@@ -598,5 +599,56 @@ void FxTrailSparks(SFxTrailCar *car, CCoronaFx *fx)
         SpawnSparksAlongLine(8, fx, &newPos, &oldPos, &vel, length, k * 0.25f + 0.75f, (const CVec2 *)&uv,
                              k * 0.5f, &car->flag, 0, 1);
     }
+}
+#pragma inline_depth()
+
+// Glow streak velocity/colour vectors for 0x187C70 (.data 0x4161A0-0x4161FF; 16 bytes each).
+struct __declspec(align(16)) SFxGlowVel { float x, y, z, w; };
+static SFxGlowVel s_glowVelA = { 1.5f, 1.5f, 1.5f, 0.0f };      // 0x4161A0
+static SFxGlowVel s_glowVelB = { 1.0f, 1.0f, 1.0f, 0.0f };      // 0x4161B0
+static SFxGlowVel s_glowVelC = { 1.4f, 0.0f, 0.0f, 0.0f };      // 0x4161C0
+static SFxGlowVel s_glowVelD = { 1.1f, 0.0f, 0.0f, 0.0f };      // 0x4161D0
+static SFxGlowVel s_glowVelE = { 1.0f, 0.9f, 0.0f, 0.0f };      // 0x4161E0
+static SFxGlowVel s_glowVelF = { 0.9f, 0.9f, 0.9f, 0.0f };      // 0x4161F0
+
+// FUNCTION: 0x00187c70 FxSub187C70 (NONMATCHING the size (xmm4) and 0.5 (xmm5) stay in registers across the streak calls in the game, ours reloads size from the stack: our real FxGlowStreaks/FxGlowStreak bodies clobber more XMM than the game's (xmm0-2); calls, flags tests, convention fx=EDI p=ESI b=EBX otherwise as the game; tried: flags local, CMatrix copy by rows, .v assign of TransformPoint, CGlowPool::Add stand-in XmmBusy3, unpinned FxGlowStreaks)
+// Glow streaks around the car (p = its matrix + glow-point definition): the streak size grows with
+// the distance from the effects anchor (the anchor is taken to the car's local space), and each
+// flag bit at +0x58 selects a slot, velocity and size scale. b picks the two-sided variant for slots 5 and 6.
+#pragma inline_depth(0)             // the game calls TransformPoint (0x13CA0) out of line
+void FxSub187C70(CCoronaFx *fx, void *p, unsigned char b)
+{
+    SFxMatCar *car = (SFxMatCar *)p;
+    CMatrix m;
+    for (int i = 0; i < 4; i++)
+        m.row[i].v = car->m.row[i].v;
+    NormaliseLook(&m);
+    CVec4 a;
+    a.v = TransformPoint(m, fx->m_anchor).v;
+    float len = a.NormaliseLength();
+    float size = len * 0.02f + 1.0f;
+    SFxGlowOwner *owner = (SFxGlowOwner *)fx;
+    if (((unsigned char *)p)[0x58] & 2)
+        FxGlowStreaks(0, 0, owner, car, (const CVec4 *)&s_glowVelA, &a, size * 1.25f);
+    else if (((unsigned char *)p)[0x58] & 4)
+        FxGlowStreaks(0, 0, owner, car, (const CVec4 *)&s_glowVelB, &a, size);
+    if (((unsigned char *)p)[0x58] & 0x10)
+        FxGlowStreaks(0, 2, owner, car, (const CVec4 *)&s_glowVelC, &a, size * 0.75f);
+    else if (((unsigned char *)p)[0x58] & 8)
+        FxGlowStreaks(0, 1, owner, car, (const CVec4 *)&s_glowVelD, &a, size * 0.5f);
+    if (((unsigned char *)p)[0x58] & 0x20) {
+        if (b)
+            FxGlowStreaksSided(0, 5, owner, car, (const CVec4 *)&s_glowVelE, (const CVec4 *)&s_glowVelD, &a, size * 0.5f);
+        else
+            FxGlowStreaks(0, 5, owner, car, (const CVec4 *)&s_glowVelE, &a, size * 0.5f);
+    }
+    if (((unsigned char *)p)[0x58] & 0x40) {
+        if (b)
+            FxGlowStreaksSided(0, 6, owner, car, (const CVec4 *)&s_glowVelE, (const CVec4 *)&s_glowVelD, &a, size * 0.5f);
+        else
+            FxGlowStreaks(0, 6, owner, car, (const CVec4 *)&s_glowVelE, &a, size * 0.5f);
+    }
+    if ((signed char)((unsigned char *)p)[0x58] < 0)
+        FxGlowStreaks(0, 4, owner, car, (const CVec4 *)&s_glowVelF, &a, size * 0.5f);
 }
 #pragma inline_depth()

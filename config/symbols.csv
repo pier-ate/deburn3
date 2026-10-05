@@ -4558,3 +4558,13 @@ address,name,kind,convention,confidence,source,notes
 0x0016A0A0,AIBehaviour_StartPass,function,custom(esi=this),medium,p286_ai,placeholder name; starts a pass/aims beside target; ret AL
 0x0016A620,AIBehaviour_Check16A620,function,custom(esi=this),medium,p286_ai,placeholder name; sticky-speed candidate check; ret AL
 0x001756E0,KeyLookupSeg,function,fastcall(seg=EDX; ret 8),medium,p285_ai,KeyLookup 0x175570 sibling with forward step inlined
+0x00127180,CCarView::SpawnDebrisBurst,function,custom(this=EAX),medium,p287_phys,five Func_1270D0 calls (debris from five car faces)
+0x00187C70,FxSub187C70,function,custom(fx=EDI;p=ESI;b=EBX),medium,p287_phys,glow streaks around a car; slots 0-6 by flag bits at +0x58
+0x0012D460,CPartFxEnd::EdgeAnchor,function,custom(this=ESI;edge=EAX),medium,p287_phys,nearest point on chain edge + anchor/2; returns CVec4 via stack slot
+0x001293D0,Func_1293D0,function,custom(part=EDX;fx,v stack),medium,p287_phys,re-aims pose matrix mats[0x1C+part] at v keeping row lengths
+0x004161A0,g_glowVelA,data,,medium,p287_phys,CVec4 1.5 1.5 1.5 0 (FxSub187C70 streak velocity)
+0x004161B0,g_glowVelB,data,,medium,p287_phys,CVec4 1 1 1 0
+0x004161C0,g_glowVelC,data,,medium,p287_phys,CVec4 1.4 0 0 0
+0x004161D0,g_glowVelD,data,,medium,p287_phys,CVec4 1.1 0 0 0
+0x004161E0,g_glowVelE,data,,medium,p287_phys,CVec4 1.0 0.9 0 0
+0x004161F0,g_glowVelF,data,,medium,p287_phys,CVec4 0.9 0.9 0.9 0

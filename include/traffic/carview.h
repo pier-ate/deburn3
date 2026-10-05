@@ -84,6 +84,8 @@ struct CCarView
     void Func_120800(int arg);
     // 0x001270D0 (physics_001.cpp; this=ESI, a=EAX, two stack arguments, ret 8).
     void Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist);
+    // 0x00127180 (physics_001.cpp; this=EAX; spawns five debris pieces).
+    void Func_127180();
     // 0x00121400 (this=EAX).
     void ReleaseTowed();
     // 0x00125380 (this=EAX, flags=ECX, two stack arguments, ret 8).

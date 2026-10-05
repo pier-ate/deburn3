@@ -159,6 +159,8 @@ struct CPartFxEnd
     SPartModelFx *m_model;              // +0x18
     // 0x128C30 (this=EDX, fromModel=EAX, wide on the stack, return slot on the stack, ret 8).
     CVec4 PartAnchor(bool wide, unsigned char fromModel);
+    // 0x12D460 (physics_002.cpp; edge=EAX, this=ESI, return slot on the stack, ret 4).
+    CVec4 EdgeAnchor(int edge);
 };
 
 // ---- added by p215_phys ----

@@ -44,17 +44,6 @@ void SFxHitCar::Func_187E40(int arg, const void *tbl)
 typedef void (CCoronaFx::*PFN_1871E0)(SFxCar *);
 PFN_1871E0 volatile harness_pin_1871E0 = &CCoronaFx::Func_1871E0;
 
-// 0x187C70: this=EDI, p=ESI, b=EBX.
-void FxSub187C70(CCoronaFx *fx, void *p, unsigned char b)
-{
-    g_fp();
-    ((volatile unsigned char *)p)[0] = b;
-    ((volatile unsigned char *)p)[1] = b;
-    fx->m_poolArg = 1;
-    g_fp();
-    ((volatile unsigned char *)p)[2] = b;
-    fx->m_poolArg = 2;
-}
 // 0x1871E0: this=ECX, car on the stack, ret 4.
 void CCoronaFx::Func_1871E0(SFxCar *car)
 {
@@ -116,7 +105,7 @@ void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float range, float size,
 {
     CONV_STACK(dir); CONV_STACK(range); CONV_STACK(size); CONV_STACK(m14);
     g_sink2((int)this, (int)&pos);
-    g_fp();
+    XmmBusy3();                         // p287: the real body only touches XMM0-2
     g_p72v = dir;
     g_s2 += (int)(range + size + m14);
 }
@@ -280,8 +269,8 @@ CVec4 g_placeOut;
 CVec4 g_vecUp;                          // 0x0040A8C0 (owned by the ai TU)
 void *volatile harness_escape10[] = {&g_vecUp};
 CRandom g_rngA;
-PIN_FUNC(FxGlowStreaks);
-PIN_FUNC(FxGlowStreaksSided);
+// PIN_FUNC(FxGlowStreaks);  // p287: 0x187C70 calls the real body
+// PIN_FUNC(FxGlowStreaksSided);
 // 0x187d23: push ecx(size); lea edx(a); push edx; push 0x4161b0(vel); push esi(car); xor edx,edx; push edi(owner)
 static __declspec(noinline) void CallStreaks(SFxGlowOwner *o, SFxMatCar *car, const CVec4 *vel, const CVec4 *a, float size)
 {

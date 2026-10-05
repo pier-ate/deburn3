@@ -46,3 +46,33 @@ void CCarView::Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist)
     if (owner != 0)
         SpawnDebrisPiece(m_damage, 0xC, (char *)m_damage + 0x300, this, m_def, owner, 2, 1, &pos, &d, dist, 1);
 }
+
+// Aligned 3-vector local: the original frame is realigned (and esp,-16).
+struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) : CVec3(a, b, c) {} };
+
+// FUNCTION: 0x00127180
+// Spawns five debris pieces from points on the car's faces, each travelling along a face normal.
+void CCarView::Func_127180()
+{
+    float d = 1000000.0f;
+    {
+        CVec3A dir(0.0f, -1.0f, 0.0f); CVec3A a(0.5f, 1.0f, 0.5f);
+        Func_1270D0(a, &dir, d);
+    }
+    {
+        CVec3A dir(0.0f, 0.0f, -1.0f); CVec3A a(0.8f, 0.8f, 1.0f);
+        Func_1270D0(a, &dir, d);
+    }
+    {
+        CVec3A dir(0.0f, 0.0f, 1.0f); CVec3A a(0.2f, 0.2f, -1.0f);
+        Func_1270D0(a, &dir, d);
+    }
+    {
+        CVec3A dir(-1.0f, 0.0f, 0.0f); CVec3A a(1.0f, 0.2f, 0.9f);
+        Func_1270D0(a, &dir, d);
+    }
+    {
+        CVec3A dir(1.0f, 0.0f, 0.0f); CVec3A a(-1.0f, 0.2f, 0.1f);
+        Func_1270D0(a, &dir, d);
+    }
+}

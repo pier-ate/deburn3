@@ -13,6 +13,7 @@
 #include "core/random.h"
 #include "vehicle/crashprops.h"
 #include "fx/fxtypes.h"
+#include "camera/C_vt_003A93BC.h"
 
 // Index of the part with the given type id, or -1.
 static inline int FindPartId(const SPartModel *m, int id)
@@ -690,4 +691,80 @@ void PartProbeExtents(float *out, CPartProbe *probe, const SPartMesh *mesh)
     out[3] = h.y - g.y;
     for (int i = 0; i < 4; i++)
         out[i] = MaxF(out[0], 0.05f);
+}
+
+// FUNCTION: 0x0012d460 (NONMATCHING only this/index homes swapped: the game has this=ESI and the pre-shifted edge index in EDI, ours this=EDI and index in ESI, plus the wide flag is loaded one instruction earlier; all instructions, XMM roles and the PartAnchor(wide, false) call match; tried: wide as bool/uchar, a/b declaration order and unsigned)
+// The point of the part chain's edge (a, b) nearest to the model's reference point (ent[3]),
+// with x blended by the pose's length scale, then moved by the end anchor: (p - pose origin) + anchor / 2.
+CVec4 CPartFxEnd::EdgeAnchor(int edge)
+{
+    int a, b;
+    bool wide;
+    switch (edge) {
+    case 0:
+        a = 4;
+        b = 1;
+        wide = true;
+        break;
+    case 4:
+        a = 1;
+        b = 4;
+        wide = false;
+        break;
+    case 1:
+        a = 5;
+        b = 2;
+        wide = true;
+        break;
+    case 5:
+        a = 2;
+        b = 5;
+        wide = false;
+        break;
+    }
+    CVec4 d;
+    d.v = _mm_sub_ps(m_model->ent[b].b.v, m_model->ent[a].b.v);
+    d.x = 0.0f;
+    d.Normalise();
+    CVec4 diff;
+    diff.v = _mm_sub_ps(m_model->ent[3].b.v, m_model->ent[a].b.v);
+    float t = diff.Dot(d);
+    CVec4 s = d * t;
+    d.v = _mm_add_ps(m_model->ent[a].b.v, s.v);
+    SPartPoseFx *pose = m_pose;
+    float len = pose->mats[0x1F].row[0].Length();
+    d.x = (d.x - pose->mats[0x1F].row[3].x) * len + pose->mats[0x1F].row[3].x;
+    CVec4 anchor = PartAnchor(wide, false);
+    CVec4 r;
+    CVec4 half = anchor * 0.5f;
+    r.v = _mm_add_ps(_mm_sub_ps(d.v, pose->mats[0x1F].row[3].v), half.v);
+    return r;
+}
+
+// FUNCTION: 0x001293d0 ?Func_1293D0@@YIXHHPAUCPartFx@@PBUCVec4@@@Z (NONMATCHING all instructions and callees right (pinned __fastcall dummy ECX, part=EDX, fx/v on the stack) but the frame is 0xd4 vs 0xe4 and registers differ: the game returns LookBasis into its own 0x40 slot, sets row 3 in it, rep-movsd copies it to a temporary (esp+0x70) and then stores the rows into the pose; ours keeps the return slot and temporary overlapped; part<<6 / (part+0x1C)<<6 are kept in stack slots in the game (pose in ECX); tried: CMatrix assign through pose, pre-shifted offsets, explicit CMatrix tmp copy)
+// Re-aims part `part`'s pose matrix (mats[0x1C + part]) so its row 2 points from the part's origin
+// (row 3) at v, keeping the up row (row 1) and the original row lengths.
+void __fastcall Func_1293D0(int, int part, CPartFx *fx, const CVec4 *v)
+{
+    CONV_STACK(fx); CONV_STACK(v);
+    char *pose = (char *)fx->m_pose;
+    int o1 = part << 6;                 // mats[part] byte offset; the pose block starts at mats[0x1C] (+0x700)
+    CVec4 up;
+    up.v = ((CVec4 *)(pose + o1 + 0x710))->v;
+    CVec4 origin;
+    origin.v = ((CVec4 *)(pose + o1 + 0x730))->v;
+    CVec4 dir;
+    dir.v = _mm_sub_ps(v->v, origin.v);
+    int o0 = (part + 0x1C) << 6;
+    float len0 = ((CVec4 *)(pose + o0))->Length();
+    float len2 = ((CVec4 *)(pose + o1 + 0x720))->Length();
+    float len1 = up.NormaliseLength();
+    dir.Normalise();
+    CMatrix m = LookBasis(dir, up);
+    m.row[3].v = origin.v;
+    CMatrix tmp = m;
+    *(CMatrix *)(pose + o0) = tmp;
+    *(CVec4 *)((char *)fx->m_pose + o0) *= len0;
+    *(CVec4 *)((char *)fx->m_pose + o1 + 0x710) *= len1;
+    *(CVec4 *)((char *)fx->m_pose + o1 + 0x720) *= len2;
 }

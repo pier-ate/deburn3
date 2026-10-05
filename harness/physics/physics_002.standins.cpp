@@ -111,15 +111,6 @@ void CPartFx::SetPartMatrix(int part, const CMatrix *m)
 
 // ---- p74_phys ----
 #include "common/align.h"
-// 0x1293D0: part=EDX (ECX unused), fx and v on the stack, ret 8; realigns the stack.
-void __fastcall Func_1293D0(int, int part, CPartFx *fx, const CVec4 *v)
-{
-    CONV_STACK(fx); CONV_STACK(v);
-    ALIGN_NEED();
-    g_p2a = part;
-    g_fp();
-    g_p2b = (int)fx + (int)v->x;
-}
 // 0x12E4D0: this=EAX, no stack arguments; realigns the stack.
 void CPartDyn::Func_12E4D0()
 {
@@ -154,4 +145,19 @@ bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *n, CVec4 *out, co
     out->x = v1->x;
     out->y = v1->y + g_p2f;
     return v1->z > 0.0f;
+}
+
+// ---- p287_phys ----
+// 0xBFB50 LookBasis (dir=EAX, up=ECX, hidden return slot in EBX; an 8-aligned frame).
+CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
+{
+    CMatrix m;
+    ALIGN_NEED();
+    g_p2a = (int)&dir;
+    g_p2b = (int)&up;
+    g_fp();
+    m.row[0] = up;
+    m.row[2] = dir;
+    m.row[1] = dir;
+    return m;
 }

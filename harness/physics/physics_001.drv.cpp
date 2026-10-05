@@ -39,4 +39,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCarEntity *car, const CVec3 
     if (id != 0)
         g_sink = id;
 }
+
+
+// 0x115265 / 0x11566b: this=EAX
+extern "C" __declspec(dllexport) void HarnessEntry2(CCarView *car)
+{
+    car->Func_127180();
+}
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"

@@ -107,6 +107,12 @@ static __declspec(noinline) void CallExtents(CPartProbe *pr)
     PartProbeExtents(g_probeOut, pr, &g_meshA);  // 0x131954: edi = probe, ebx = &out, esi = mesh
 }
 
+// 0x12d88a / 0x12d8a3 (in 0x12d640, an aligned frame): edge=EAX (movsx byte), esi = this, result slot on the stack.
+static __declspec(noinline) void CallEdgeAnchor(CPartFxEnd *fx, int edge, CVec4 *out)
+{
+    *out = fx->EdgeAnchor(edge);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n, CPartDyn *dyn, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
 {
     CallAxisAngle();
@@ -123,6 +129,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
     g_sinkP = (int)fx;
     CallPartPos(fx, part, out);
     CallAnchor((CPartFxEnd *)fx, n != 0, out);
+    CallEdgeAnchor((CPartFxEnd *)fx, sel, out);
     PosePart(fx, part);                     // 0x12926d: mov esi,3; call (edi = this)
     PosePart(fx, 0);
     g_sinkI += part;
