@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p181_fe, p182_cam, p183_prof** (Sonnet) and **esc24** (Opus: ESI/EDI register homes in ai_016, 7 functions).
+- **Batches p181_fe, p182_cam, p183_prof** (Sonnet) and **p184_r3b** (Sonnet: R3b retries of 8 register-home near-misses in other TUs).
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -168,6 +168,10 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **esc24 (Opus, 90 calls): copy locals move register homes, +7** (0x1727C0, 0x174FE0, 0x174EE0, 0x174F70, 0x1750C0, 0x178D20, plus 0x175020); ai_016 25→32/47.
+  - Rule R3b: an identical body with ESI/EDI swapped, or arguments in the wrong scratch register, came every time from a named local copying something the original read directly. Delete the copy, declare locals after the early returns, then fix homes by parameter order (R3).
+  - Partial answer to lazy saves: entry pushes plus one `return 0` exit means a result variable and a single exit, not early returns.
+  - Write-up: ltcg-matching.md "Copy locals move register homes (esc24)"; experiments research/esc24/.
 - **Batches p178–p180:** p178_fe 2/3 (0x69E40, 0x69FF0), p179_veh 1/3 (0x18DE00; false start at 0x18E230), p180_rend 2/5 (0x2EE70, 0x30150; radialblur 11/17). Includer re-checks clean.
 - **Batches p174–p177:** p174_fe 2/4 (0x6D360, 0x7CB90; SOnlineBar in screens_C_vt_003ABF34.h renamed SOnlineBarF34), p175_veh 2/5 (0x110280, 0x108080), p176_audio 0/3 (0x14FC80/0x14FE60 written but `#if 0`: defining them changes the matching caller 0x14FC30's convention), p177_fe 4/5 (0x62DE0, 0xDD630, 0xDD740, 0x60DC0; loadscreen 27/31). Includer re-checks clean.
 - **Batches p170–p173 (rerun after the weekly limit cut them off; the partial edits were reverted and kept in a scratch patch):** p170_veh 0/5 (four near-misses; `depth[]` is 39 floats, not 43, which fixes the 0x10BCC0/0x10BE70 frame sizes), p171_layout 2/6 (esc23 layout retries: 0x7AB90, 0x14FC30), p172_fe 3/5 (0x61930, 0x61BF0, 0x9D490), p173_fe 1/5 plus 0x8D590 ShowMenu flipped. Includer re-checks clean.
