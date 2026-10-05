@@ -234,7 +234,15 @@ CFeWidget *g_feWidgets;
 signed char g_feLobbyCursor;
 CFeShowCar g_feShowCars[5];
 void __stdcall Func_BE250(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
-void __stdcall Func_BCF50(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w + 2; g_ac03cFp(); }
+// Func_BCF50: now defined in the included C_vt_003AB4E0.cpp (p229_fe); its externals (never called by this TU):
+float g_fe_56FFC4, g_fe_57004C;
+CVec2 g_fe_406938, g_fe_406940, g_fe_406948, g_fe_406950, g_fe_406958;
+char g_feCameraTarget[16];
+CTexDict *g_feTextures;
+#include "track/texdict.h"
+CTexture *CTexDict::Find(const char *name) { g_ac03cSink = (int)name; g_ac03cFp(); return (CTexture *)g_ac03cSink; }
+void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ac03cSink = (int)spr; g_ac03cFp(); }
+#include "frontend/widgets/fe_setimage.h"
 void __stdcall Func_BCBA0(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w + 1; g_ac03cFp(); }
 // CFeLobby::SetVariant (0xBE1B0): the real body, from src/frontend/widgets/C_vt_003AB4E0.cpp.
 int GetVehicleClass(CgsID id) { g_ac03cSink = (int)id; g_ac03cFp(); return g_ac03cSink; }
