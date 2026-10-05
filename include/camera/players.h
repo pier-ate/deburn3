@@ -19,7 +19,10 @@ public:
     char   pad05[0x10 - 0x05];
     char   m_10[0x40];                  // +0x10 the slot car's matrix at Begin (a CMatrix member would
                                         //       align the class to 16 and move the fields)
-    char   pad50[0x60 - 0x50];
+    float  m_50;                        // +0x50 distance to the followed car (Setup)
+    float  m_54;                        // +0x54 yaw to it, degrees
+    float  m_58;                        // +0x58
+    float  m_5c;                        // +0x5C pitch to it, degrees
     int    m_60;                        // +0x60
     int    m_player;                    // +0x64 local player index
     int    m_68;                        // +0x68 racer slot being followed

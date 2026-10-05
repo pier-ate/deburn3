@@ -210,6 +210,15 @@ static __declspec(noinline) void CallPosAt(CCamPathObj *po, float t)
     CVec4 pa = po->PosAt(t);
     g_fsink = pa.x;
 }
+// 0x159835 (slot 2 of C_vt_003A93BC) has an aligned frame with a live CVec4 local.
+static __declspec(noinline) void CallBuild(CCamPathObj *po)
+{
+    CVec4 keep;
+    keep.x = keep.y = keep.z = keep.w = 0.0f;
+    g_keyUpdateSink = &keep;
+    ALIGN_PROVIDER();
+    po->BuildTangents();
+}
 // 0x15EF20's callers hold no vector locals (R7d): keep the call out of HarnessEntry, which does.
 static __declspec(noinline) void CallChase(CChaseState *cs, int slot, int mode) { cs->Setup(slot, mode); }
 extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams *sp, unsigned __int64 id,
@@ -231,5 +240,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
     AddPoint(po, &keys->pos);                 // 0x1597f3
     CallWalk(t, (float *)&g_sink2, (CRoadSeg **)&g_sink3, (unsigned short *)&g_sink);
     CallPosAt(po, t);                      // 0x159933
+    CallBuild(po);                         // 0x159835
     BuildSlotPath(&((CReplayCam *)g_replayCameraBase)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
 }

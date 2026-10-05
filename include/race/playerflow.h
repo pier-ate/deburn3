@@ -65,11 +65,19 @@ struct CFlowTimer
     float f16C;                         // +0x16C
     int   i170;                         // +0x170 (CPlayerFlow+0xA90)
     int   i174;                         // +0x174 (CPlayerFlow+0xA94)
-    char  pad178[0x184 - 0x178];
+    int   i178;                         // +0x178
+    int   i17c;                         // +0x17C
+    int   i180;                         // +0x180
     int   mode;                         // +0x184
+    bool  b188;                         // +0x188
+    bool  b189;                         // +0x189
 
     float Elapsed();                    // 0x0015D6C0
     float Progress();                   // 0x0015D730 (this=ECX): Elapsed() / f168
+    // Slot 2 of vtable 0x3AA0C4 (reached only through the vtable, so a plain thiscall member: this=ECX,
+    // out on the stack, ret 4). Copies the camera pose into the timer's four pose records (+0x10, +0x60,
+    // +0xB0, +0x100) and hands them to the flow's camera states.
+    bool Apply(const struct CCamOut *out);                  // 0x0015D170
     // 0x0015D090: this, 0xC and a flag on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
     void Start(int mode, int i170, float f168, int i174, int i180);
 };
@@ -88,6 +96,7 @@ public:
     virtual void v1();
     virtual void Enter(void *context);  // +0x08
     virtual void Leave(int arg);        // +0x0C
+    bool m_04;                          // +0x04 set once the state has been handed a pose
 };
 
 // MERGE ITEM (include/game/raceobj.h): CRaceObj member array at +0x28980.

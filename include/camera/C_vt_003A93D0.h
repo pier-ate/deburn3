@@ -17,11 +17,16 @@ struct __declspec(align(16)) CCamOut
 {
     char        pad00[0x10];
     float       m_10;           // +0x10
-    char        pad14[0x20 - 0x14];
+    float       m_14;           // +0x14
+    char        pad18[0x20 - 0x18];
     CVec4       quat;           // +0x20
     CVec4       pos;            // +0x30
     CCamTarget *m_40;           // +0x40
+    int         m_44;           // +0x44
+    int         m_48;           // +0x48
+    bool        m_4c;           // +0x4C
 };
+typedef char CheckSize_CCamOut[sizeof(CCamOut) == 0x50 ? 1 : -1];
 
 struct __declspec(align(16)) CCamRig
 {

@@ -2,6 +2,7 @@
 // 0x15CDF0-0x15DA10, vtable 0x3AA0C4).
 #include "race/playerflow.h"
 #include "core/conv.h"
+#include "camera/C_vt_003A93D0.h"       // CCamOut
 
 // The timer's owner is its CPlayerFlow (SFlowView names the fields used here).
 static inline CPlayerFlow *OwnerOf(CFlowTimer *t) { return (CPlayerFlow *)t->owner; }
@@ -64,4 +65,41 @@ float CFlowTimer::Progress()
     case 2:  t = f16C; break;
     }
     return (t - f164) / f168;
+}
+
+// The timer's pose record at +off: the fields of a CCamOut from +0x10 up (its first 0x10 bytes are not copied).
+static inline void CopyPose(CFlowTimer *t, int off, const CCamOut *src)
+{
+    CCamOut *d = (CCamOut *)((char *)t + off);
+    d->m_10 = src->m_10;
+    d->m_14 = src->m_14;
+    d->quat = src->quat;
+    d->pos = src->pos;
+    d->m_40 = src->m_40;
+    d->m_44 = src->m_44;
+    d->m_48 = src->m_48;
+    d->m_4c = src->m_4c;
+}
+
+// FUNCTION: 0x0015d170 ?Apply@CFlowTimer@@
+bool CFlowTimer::Apply(const CCamOut *out)
+{
+    CopyPose(this, 0x10, out);
+    CopyPose(this, 0x60, out);
+    OwnerOf(this)->m_states[i174]->Enter((char *)this + 0x60);
+    OwnerOf(this)->m_states[i170]->m_04 = true;
+    OwnerOf(this)->m_states[i174]->m_04 = true;
+    if (i180 == 2) {
+        if (!b188) {
+            CopyPose(this, 0xB0, out);
+            OwnerOf(this)->m_states[i178]->Enter((char *)this + 0xB0);
+            OwnerOf(this)->m_states[i178]->m_04 = true;
+        }
+        if (!b189) {
+            CopyPose(this, 0x100, out);
+            OwnerOf(this)->m_states[i17c]->Enter((char *)this + 0x100);
+            OwnerOf(this)->m_states[i17c]->m_04 = true;
+        }
+    }
+    return true;
 }

@@ -543,6 +543,65 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
     }
 }
 
+static void SmoothTangents(CCamPathObj *path);
+
+// FUNCTION: 0x00163870 ?BuildTangents@CCamPathObj@@ (NONMATCHING the prologue, the interior-key loop and the three SmoothTangents calls match; the two end-key tangents differ the way CKey::Tangent 0x163D60 does: the game loads the position/tangent vectors up front into XMM0/XMM2/XMM5, keeps the 3.0 and 0.5 splat constants in XMM3/XMM4 across both end keys and spills 3.0 before the dt load, ours loads dt first; tried: Vec4Sub/DivSplat chain, __m128 by-value forceinline helper OneSided)
+// Fills the path's key tangents: interior keys from the unit directions to their neighbours, the end
+// keys from their one segment, then three smoothing passes.
+void CCamPathObj::BuildTangents()
+{
+    CKey *k = (CKey *)this;
+    for (int i = 1; i < m_964 - 1; i++) {
+        CVec4 a = Vec4Sub(k[i + 1].pos, k[i].pos);
+        CVec4 b = Vec4Sub(k[i - 1].pos, k[i].pos);
+        a.Normalise();
+        b.Normalise();
+        k[i].tan = Vec4Sub(a, b);
+        k[i].tan.Normalise();
+    }
+    CVec4 d = Vec4Sub(k[1].pos, k[0].pos);
+    d = d * 3.0f;
+    CVec4 q = DivSplat(d, k[0].dt);
+    k[0].tan = Vec4Sub(q, k[1].tan) * 0.5f;
+    CKey *last = &k[m_964 - 1];
+    CVec4 e = Vec4Sub(last[0].pos, last[-1].pos);
+    e = e * 3.0f;
+    CVec4 r = DivSplat(e, last[-1].dt);
+    last->tan = Vec4Sub(r, last[-1].tan) * 0.5f;
+    SmoothTangents(this);
+    SmoothTangents(this);
+    SmoothTangents(this);
+}
+
+// FUNCTION: 0x00163a90 ?SmoothTangents@@ (NONMATCHING convention (this=ESI), frame and loop structure match; the game loads the neighbour vectors (XMM0/XMM7) up front and keeps four hoisted splats in XMM4..XMM6 plus a spilled 0.5 splat, ours loads vectors lazily and hoists the splats in another order (+0x10 frame); tried: Vec4Sub/DivSplat chains only)
+// One smoothing pass: each interior tangent becomes the dt-weighted mean of the two one-sided Hermite
+// estimates; the new tangent of key i-1 is stored one step late.
+static void SmoothTangents(CCamPathObj *path)
+{
+    CKey *k = (CKey *)path;
+    CVec4 prev = k->Tangent(0);
+    for (int i = 1; i < path->m_964 - 1; i++) {
+        CVec4 fa = Vec4Sub(k[i + 1].pos, k[i].pos);
+        fa = fa * 3.0f;
+        CVec4 qa = DivSplat(fa, k[i].dt);
+        CVec4 a = Vec4Sub(qa, k[i + 1].tan) * 0.5f * k[i - 1].dt;
+        CVec4 fb = Vec4Sub(k[i].pos, k[i - 1].pos);
+        fb = fb * 3.0f;
+        CVec4 qb = DivSplat(fb, k[i - 1].dt);
+        CVec4 b = Vec4Sub(qb, k[i - 1].tan) * 0.5f * k[i].dt;
+        float sum = k[i].dt + k[i - 1].dt;
+        k[i - 1].tan = prev;
+        CVec4 ab = Vec4Add(b, a);
+        prev = DivSplat(ab, sum);
+    }
+    CKey *last = &k[path->m_964 - 1];
+    CVec4 e = Vec4Sub(last[0].pos, last[-1].pos);
+    e = e * 3.0f;
+    CVec4 r = DivSplat(e, last[-1].dt);
+    last->tan = Vec4Sub(r, last[-1].tan) * 0.5f;
+    last[-1].tan = prev;
+}
+
 // FUNCTION: 0x00163c90
 // The point at fraction t of the path length: find the segment holding it and evaluate the cubic
 // between the two keys, with both tangents scaled by the segment time.

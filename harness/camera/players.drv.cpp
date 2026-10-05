@@ -6,8 +6,11 @@
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "core/conv.h"
 #include "common/align.h"
+#include "camera/C_vt_003A93BC.h"
+#include "render/water.h"
 
 static void (*volatile g_fp)();
+static void *volatile g_escape;
 volatile int g_sink;
 
 CRaceObj g_race;
@@ -18,19 +21,22 @@ signed char g_onlineActivePlayer;
 void C_vt_003A9514::V00() {}
 void C_vt_003A9514::V01() {}
 void C_vt_003A9514::V03() {}
-void C_vt_003A9514::V04(CCamOut *) {}
-// 0x15BD10: this=EDI, out on the stack, ret 4.
-void C_vt_003A9514::Setup(CCamOut *out)
+static void *volatile g_vsink0;
+void C_vt_003A9514::V04(CCamOut *out) { CVec4 v = *(CVec4 *)out; g_vsink0 = &v; Setup(out); }
+// 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
+CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 {
-    CONV_STACK(out);
+    CMatrix m;
     ALIGN_NEED();
-    int t = g_sink;                 // a local with more uses takes ESI, so this goes to EDI
+    m.row[3].x = from->row[3].x;
+    m.row[0].x = to->x;
+    g_escape = (void *)up;
     g_fp();
-    g_sink = m_70 + t + (int)out;
-    g_fp();
-    g_sink = m_74 + t * 2;
-    m_60 = t * 3;
+    return m;
 }
+// 0x40AE0 (ret 4).
+void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_escape = m; g_fp(); }
+CVec4 g_camUp;
 
 CMatrix g_m[4];
 CVec4   g_v[4];
