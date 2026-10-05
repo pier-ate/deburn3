@@ -26,14 +26,7 @@ float CarGapOther(const CCarEntity *a, const CCarEntity *b)
     return g_fsink;
 }
 
-// 0x169D70 and 0x16A620: this in ESI, result AL.
-bool AIBehaviour_Check169D70(CAIBehaviour *b)
-{
-    g_fp();
-    g_sink = (int)b->m_target;
-    g_sink = b->m_state;
-    return g_sink != 0;
-}
+// 0x16A620: this in ESI, result AL (0x169D70 is the real function in src/ai/ai_003.cpp).
 bool AIBehaviour_Check16A620(CAIBehaviour *b)
 {
     g_fp();

@@ -3837,3 +3837,11 @@ address,name,kind,convention,confidence,source,notes
 0x0044D14C,g_44D14C,data,,guess,p160_prof,sum of +0x154..+0x16C minus +0x200 (0x1DE50)
 0x0044D23C,g_goalExtraCount,data,,guess,p160_prof,count of set flags at record+0x447..+0x450 (0x1D090)
 0x0044D118,g_goalExtraCopy,data,,guess,p160_prof,bool[10] copy of record+0x447 (0x1D090)
+0x00175A10,CAIPlanner::Start175A10,function,member-esi,medium,p161_ai,resets path/behaviour/lane state; always true
+0x00173690,CB3AIDriver::UpdateTargetSpeed,function,stdcall-stackthis,medium,p161_ai,sets driver+0xA08 target speed
+0x00172BC0,CB3AIDriver::TargetSpeedA,function,ebx-this,low,p161_ai,returns float; not decompiled
+0x00172D20,CB3AIDriver::TargetSpeedB,function,ebx-this,low,p161_ai,returns float; not decompiled
+0x00174BE0,RoadSpanBetween,function,stdcall,medium,p161_ai,track distance from node b to node a (fractional); NONMATCHING
+0x001769E0,CAIPlanner::ApplyLaneChoice,function,member-eax,medium,p161_ai,latches chosen lane candidate; NONMATCHING
+0x00169D70,AIBehaviour_Check169D70,function,esi,medium,p161_ai,speed/gap/angle check used by UpdateGaps (m_40); NONMATCHING
+0x00174AF0,CRoadSeg::LateralOffset,function,member-eax-stack2,medium,p161_ai,(pos-point)dot right vector capped to link length; NONMATCHING

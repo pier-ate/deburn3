@@ -20,6 +20,9 @@ struct CB3AIDriver
 
     int  CalcDifficultyIndex();         // 0x1727C0 (this on the stack, ret 4)
     void UpdateBoostGrant();            // 0x171D90 (this=EDI; called from Update 0x171A10)
+    void UpdateTargetSpeed();           // 0x173690 (this on the stack, ret 4; called from Update 0x171A10)
+    float TargetSpeedA();               // 0x172BC0 (this=EBX, not decompiled; result XMM0)
+    float TargetSpeedB();               // 0x172D20 (this=EBX, not decompiled; result XMM0)
 };
 
 #endif

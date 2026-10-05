@@ -2,6 +2,7 @@
 // callees that are not decompiled.
 #include "ai/airoad.h"
 #include "ai/aiplanner.h"
+#include "ai/aibehaviour.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"
@@ -128,17 +129,7 @@ extern "C" __declspec(dllexport) float HarnessEntry11(CAIPlanner *p)
 }
 
 
-extern "C" __declspec(naked) void _ftol2()
-{
-    __asm
-    {
-        fistp   qword ptr [esp - 8]
-        mov     eax, [esp - 8]
-        mov     edx, [esp - 4]
-        xor     ecx, ecx
-        ret
-    }
-}
+// _ftol2: harness/ai/ai_016.ftol2.nogl.cpp
 
 int g_pickupState[10];                  // 0x0073A164
 
@@ -388,4 +379,59 @@ float CKeyHandle::ScoreAlt(unsigned short idx, CKeyCtx *ctx)
 extern "C" __declspec(dllexport) bool HarnessEntry32(unsigned short *idxp, CKeyCtx *ctx, CKeyHandle **hp, unsigned char *flag, float *out)
 {
     return KeyAcquire(hp, flag, out, false, idxp, ctx);
+}
+
+// p161_ai call sites.
+// 0x169490: this=ECX, owner=EAX.
+bool CAIBehaviour::Start(CAIOwner *owner)
+{
+    g_sink = (int)owner;
+    g_sink = 1 << (int)this;
+    g_fp();
+    return g_sink != 0;
+}
+// 0x16aa97: this=ESI.
+extern "C" __declspec(dllexport) void HarnessEntry40(CAIPlanner *p)
+{
+    if (p->Start175A10())
+        g_sink = 29;
+}
+// 0x172BC0 / 0x172D20: this=EBX, result XMM0.
+static int g_tsArr[4];
+static int g_tsN = 4;
+float CB3AIDriver::TargetSpeedA()
+{
+    g_fp();
+    int *p = g_tsArr;
+    for (int n = g_tsN; n; n--, p++) { g_fp(); *p = n; }
+    g_sink = (int)m_racer;
+    return m_a2c;
+}
+float CB3AIDriver::TargetSpeedB()
+{
+    g_fp();
+    int *q = g_tsArr;
+    for (int n = g_tsN; n; n--, q++) { g_fp(); *q = n + 1; }
+    g_sink = (int)m_racer + 1;
+    return (float)m_a17;
+}
+// 0x171a1e: push esi.
+extern "C" __declspec(dllexport) void HarnessEntry41(CB3AIDriver *d)
+{
+    d->UpdateTargetSpeed();
+}
+// 0x1790c8 etc: seg, a, b pushed.
+extern "C" __declspec(dllexport) float HarnessEntry42(CRoadSeg *seg, float a, float b)
+{
+    return RoadSpanBetween(seg, a, b);
+}
+// 0x176e2c: this=EAX.
+extern "C" __declspec(dllexport) void HarnessEntry43(CAIPlanner *p)
+{
+    p->ApplyLaneChoice();
+}
+// 0x176204: this=EAX, push pos, push node.
+extern "C" __declspec(dllexport) float HarnessEntry44(CRoadSeg *seg, CVec4 *pos, unsigned short node)
+{
+    return seg->LateralOffset(pos, node);
 }

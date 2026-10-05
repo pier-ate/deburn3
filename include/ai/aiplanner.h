@@ -130,6 +130,7 @@ struct __declspec(align(16)) CAIPlanner
     float DistanceToCarSegFwd();        // 0x178250 (ai_016; this=EAX)
     void PointAlong(unsigned short node, float dist, CVec4 *out);   // 0x1781C0 (ai_016; this=EDI, node=ESI, ret 8)
     void SetAheadPoint(unsigned short node, CVec4 *out);            // 0x178100 (ai_016; this=EAX, node=ESI, ret 4)
+    void ApplyLaneChoice();             // 0x1769E0 (ai_016; this=EAX)
     bool StepLanes();                   // 0x1771D0 (ai_016; this=EAX) forwards the lane state to 0x1772A0 (ret 0x34)
 };
 // 0x1772A0 (ai_016, not decompiled): the lane stepper; self first, then 12 more stack args (ret 0x34).

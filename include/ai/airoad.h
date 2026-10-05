@@ -57,12 +57,16 @@ struct CRoadSeg
     CRoadSeg *AdvanceNode(unsigned short *node, signed char delta);   // 0x174EE0 (this=ECX, node=EAX, delta on the stack; ret 4)
     unsigned  LaneState(CAIPlanner *pl, unsigned short node);    // 0x178520 (this=ECX, pl=EDX, node on the stack; ret 4)
     CRoadSeg *FollowLink(unsigned short *node, int link);        // 0x1750C0 (p106_ai; this=ECX, node and link on the stack; ret 8)
+    float     LateralOffset(CVec4 *pos, unsigned short node);       // 0x174AF0 (this=EAX, pos and node on the stack; ret 8; result XMM0)
     int       LanesAreSideBySide(unsigned short from, int a, unsigned short to);  // 0x178310 (not decompiled; this=ECX, from=EDX; ret 8)
 };
 extern CRoadSeg g_roadSegs[];           // 0x0060EA2C
 
 // 0x174FE0 (ai_016): link=EAX, seg=ECX, node=EDI; returns the segment reached (0 = none).
 CRoadSeg *RoadNextOnLink(int link, CRoadSeg *seg, unsigned short *node);
+
+// 0x174BE0 (ai_016): seg, a, b all on the stack (ret 0xC); result XMM0.
+float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b);
 
 // 0x173C40 (ai_016): slot in AL, count in EDX, start on the stack (cdecl).
 bool RoadRangeClear(unsigned char slot, unsigned short count, int start);

@@ -2,6 +2,7 @@
 // functions are decompiled so far. Names are placeholders.
 #include "ai/airoad.h"
 #include "ai/aiplanner.h"
+#include "ai/aibehaviour.h"
 #include "ai/aiavoidance.h"
 #include "ai/aituning.h"
 #include "ai/b3aidriver.h"
@@ -938,3 +939,234 @@ bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsi
     }
     return false;
 }
+
+// FUNCTION: 0x00175a10
+// Starts the planner: resets the path follower and the behaviour timer, clears every lane/steering
+// slot and sets the "no node yet" markers. Always returns true.
+bool CAIPlanner::Start175A10()
+{
+    CAIPathReset((CAIPathState *)&m_path, (int)m_driver);
+    ((CAIBehaviour *)&m_170)->Start((CAIOwner *)m_driver);
+    char *b = (char *)this;
+    m_200.v = _mm_setzero_ps();
+    m_1d0 = 0.0f;
+    ((CVec4 *)(b + 0x280))->v = _mm_setzero_ps();
+    b[0x212] = 0;
+    b[0x213] = 0;
+    *(int *)(b + 0x1D4) = 0;
+    m_296 = true;
+    *(float *)(b + 0x1DC) = 0.0f;
+    *(float *)(b + 0x1E0) = 0.0f;
+    *(unsigned short *)&m_node = 0xFFFF;
+    *(unsigned char *)(b + 0x290) = 0xFF;
+    ResetLanes();
+    b[0x1F1] = 0;
+    b[0x294] = 0;
+    b[0x295] = 0;
+    m_2a4 = 0;
+    m_2a6 = 0;
+    m_1f3 = 0;
+    *(float *)(b + 0x298) = 0.0f;
+    *(float *)(b + 0x29C) = 0.0f;
+    *(float *)(b + 0x2A0) = 0.0f;
+    *(float *)(b + 0x1E4) = 0.0f;
+    *(float *)(b + 0x1E8) = 0.0f;
+    *(float *)(b + 0x1EC) = 0.0f;
+    b[0x1F0] = 1;
+    b[0x1F2] = 1;
+    b[0x291] = 1;
+    b[0x292] = 1;
+    b[0x293] = 1;
+    m_250.v = _mm_setzero_ps();
+    return true;
+}
+
+static __forceinline bool AIOwnerCarFlag(CAIOwner *o)
+{
+    return o->m_car && o->m_car->m_1550;
+}
+
+// FUNCTION: 0x00173690
+// Chooses the speed the driver aims for (+0xA08). Fields without a name yet are read through offsets:
+// car+0x1554 slot of the human the car follows, car+0x1558 state, driver+0xA31 "rubber band" flag.
+void CB3AIDriver::UpdateTargetSpeed()
+{
+    CONV_STACK_THIS();
+    char *self = (char *)this;
+    float a = TargetSpeedA();
+    float b = TargetSpeedB();
+    CAIOwner *o = AIOwner(m_racer);
+    if (AIOwnerCarFlag(o)) {
+        if (self[0xA31]) {
+            CRacer *target;
+            if (g_raceState.numLocal == 0)
+                target = 0;
+            else
+                target = &g_raceState.racerPool[*((signed char *)((CAIDriver *)m_racer)->m_car + 0x1554)];
+            float lim = AIOwner(target)->m_car->m_speed - 4.4704f;
+            *(float *)(self + 0xA08) = MaxF(lim, a);
+        } else {
+            *(float *)(self + 0xA08) = g_aiTuning.m_topSpeedMps;
+        }
+    } else {
+        float r = b;
+        if (*(int *)((char *)AIOwner(m_racer)->m_car + 0x1558) == 2)
+            r = a;
+        *(float *)(self + 0xA08) = r;
+    }
+}
+
+// The two inlined copies of CRoadSeg::DistanceAtNode in RoadSpanBetween.
+static __forceinline float RoadDistanceAt(CRoadTrack *tr, float t)
+{
+    int count = tr->m_count;
+    const CRoadDist *d = (const CRoadDist *)tr->m_04;
+    unsigned short k = (unsigned short)(unsigned)t;
+    if (k > count)
+        k = (unsigned short)count;
+    int i = k;
+    int im1 = i - 1;
+    float lo = (im1 >= 0) ? d[im1].m_d : 0.0f;
+    float r = lo;
+    if (i < count)
+        r = lo + (d[i].m_d - lo) * (t - (float)i);
+    return r;
+}
+
+// FUNCTION: 0x00174be0 (NONMATCHING second inlined DistanceAtNode keeps lo in XMM1/d[i] in XMM0 (original lo XMM0, d[i] XMM1, result copied by movaps) and the arm layout differs by a jmp; first block, registers, spills and ftol2 clobber match; tried: return vs r variable, explicit blocks, volatile track reloads, raw reads)
+// Track distance travelled from node b to node a (fractional nodes); a looped track adds a full lap
+// when b is past a.
+float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b)
+{
+    CONV_STACK(seg);
+    CRoadTrack *t1 = *(CRoadTrack *volatile *)&seg->m_track;
+    float count = (float)t1->m_count;
+    float da;
+    {
+        int n = t1->m_count;
+        const CRoadDist *d = (const CRoadDist *)t1->m_04;
+        unsigned short k = (unsigned short)(unsigned)a;
+        if (k > n)
+            k = (unsigned short)n;
+        int i = k;
+        int im1 = i - 1;
+        if (im1 >= 0)
+            da = d[im1].m_d;
+        else
+            da = 0.0f;
+        float lo = da;
+        if (i < n)
+            da = lo + (d[i].m_d - lo) * (a - (float)i);
+    }
+    float db;
+    {
+        CRoadTrack *t2 = *(CRoadTrack *volatile *)&seg->m_track;
+        int n = t2->m_count;
+        const CRoadDist *d = (const CRoadDist *)t2->m_04;
+        unsigned short k = (unsigned short)(unsigned)b;
+        if (k > n)
+            k = (unsigned short)n;
+        int i = k;
+        int im1 = i - 1;
+        float lo = (im1 >= 0) ? d[im1].m_d : 0.0f;
+        if (i < n)
+            db = lo + (d[i].m_d - lo) * (b - (float)i);
+        else
+            db = lo;
+    }
+    float r = da - db;
+    if ((*(CRoadTrack *volatile *)&seg->m_track)->m_loops && b > a)
+        r += seg->DistanceAtNode(count);
+    return r;
+}
+
+#pragma inline_depth(0)             // the game tail-jumps to CVec4::Normalise (0x11640) out of line here
+// FUNCTION: 0x001769e0 (NONMATCHING only the first switch's schedule differs: original loads/stores the CVec4 m_200 before the m_node210 word load (movaps, movaps, mov cx), ours hoists the word load; the lane-choice arm after it matches; tried: node/vec store order, CVec4 assignment (worse: temp copy), unsigned short vs unsigned node)
+// Latches the lane chosen by the lane picker (m_1f8 = which of the three candidates; m_1fc = 0: take the
+// stored candidate position, otherwise aim at the point ahead on that candidate's node).
+void CAIPlanner::ApplyLaneChoice()
+{
+    if (m_1fc == 0) {
+        switch (m_1f8) {
+        case 2:
+            m_200.v = m_240.v;
+            m_node210 = m_node218;
+            if (m_260[2] != -1) {
+                g_roadSegs[(unsigned char)m_260[2]].Point(m_264[2], &m_250);
+                m_250.Normalise();
+            } else {
+                m_250.v = _mm_setzero_ps();
+            }
+            break;
+        case 1:
+            m_200.v = m_230.v;
+            m_node210 = m_216;
+            break;
+        case 0:
+            m_200.v = m_220.v;
+            m_node210 = m_214;
+            break;
+        }
+    } else {
+        switch (m_1f8) {
+        case 2: {
+            unsigned short n = m_node218;
+            m_node210 = n;
+            SetAheadPoint(n, &m_200);
+            break;
+        }
+        case 1: {
+            unsigned short n = m_216;
+            m_node210 = n;
+            SetAheadPoint(n, &m_200);
+            break;
+        }
+        case 0: {
+            unsigned short n = m_214;
+            m_node210 = n;
+            SetAheadPoint(n, &m_200);
+            break;
+        }
+        }
+    }
+}
+#pragma inline_depth()
+
+#pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
+// FUNCTION: 0x00174af0 (NONMATCHING body ops/scratch layout and ret 8 match; blocked by the callee AILaneRight2 0x1744F0 (own NONMATCHING: ours v=ECX,out on the stack, original v=ESI,out=EDI), so this lands in EDI instead of EAX->ESI and the call set-up differs; tried: CONV_STACK(pos,node), spelled-out MinF with param copies)
+// How far along link `node` the position `pos` is, measured on the link's flat right vector from the link's
+// start point, capped to the link's own length. Caller 0x176204 (0x176150).
+float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
+{
+    CONV_STACK(pos); CONV_STACK(node);
+    CRoadTrack *t = m_track;
+    const CRoadDist *dist = (const CRoadDist *)t->m_04;
+    float len = dist[node].m_d;
+    if (node > 0)
+        len = len - dist[node - 1].m_d;
+    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    CVec4 diff;
+    diff.v = _mm_sub_ps(pos->v, pts[((const SRoadPtPair *)t->m_points)[node].m_a].v);
+    CVec4 right;
+    if (!AILaneRight2(node, (CAILaneView *)this, &right))
+        Point(node, &right);
+    right.Normalise();
+    __m128 sq = _mm_mul_ps(diff.v, right.v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 sum3 = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    sum3 = _mm_add_ss(sum3, zwxy);
+    float d;
+    _mm_store_ss(&d, sum3);
+#if defined(_M_IX86)
+    // HAND-ASM: Criterion's inline MinF (core/maths.h), spelled out because inline_depth(0) is in force.
+    float a = len, b = d, r;
+    __asm movss xmm0, b
+    __asm minss xmm0, a
+    __asm movss r, xmm0
+    return r;
+#else
+    return d < len ? d : len;
+#endif
+}
+#pragma inline_depth()
