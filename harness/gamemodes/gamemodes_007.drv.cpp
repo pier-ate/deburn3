@@ -405,6 +405,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
     b->ResetForRace();
     b->C_vt_003A9170::V20(car);
     g_sink += c->V01();
+    c->C_vt_003A9B18::V67();
     g_sink += d->V33(g_sink);
     d->ResetForRace();
     g_sink += c->Slot13();
@@ -427,6 +428,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
     f->C_vt_003A99A8::V23(racer, racer);
     g_sink += f->OnV25(g_sink, racer, racer, racer);
     f->C_vt_003A99A8::V29(racer);
+    f->C_vt_003A99A8::V67();
     g_sink += f->C_vt_003A99A8::V33(g_sink);
     a->OnQuit();
     b->OnQuit();
@@ -438,6 +440,35 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
     C_vt_003A99A8 *volatile fv = &g_m6;
     fv->V19(car);
 }
+
+// ---- p207_gm: callees of 0x24400 / 0x25500 ----
+unsigned char g_463C60;
+CRacerSlot g_racerSlots[8];
+// 0x241A0 (real body shape): racer=EDX, tail call of slot 3.
+void RefillBoost(CRacer *racer)
+{
+    CRacerSlotObject *object = g_racerSlots[racer->progress.slot].m_object;
+    racer->progress.boost = 1.0f;
+    object->OnBoostRefilled();
+}
+// 0x1714F0: value=EAX, carField=ECX, driver=ESI (used after calls).
+void Func_1714F0(int value, void *carField, CRacer *driver)
+{
+    g_sink = value;
+    g_sink2 = (int)carField;
+    g_fp();
+    g_sink3 = (int)driver;
+    g_fp();
+    g_sink3 += (int)driver;
+}
+// 0x1204C0: this=EAX, t=XMM0.
+static float g_t1204;
+void CVehicle::Func_1204C0(float t)
+{
+    g_sink = (int)this;
+    g_t1204 = t;
+}
+void *volatile harness_escape4[] = { g_racerSlots, &g_463C60 };
 
 // p79: 0x27500 is slot 25 of three other mode vtables as well, so it keeps its declared convention.
 typedef bool (C_vt_003A99A8::*PFN_Func_27500)(int, CRacer *, CRacer *, CRacer *);

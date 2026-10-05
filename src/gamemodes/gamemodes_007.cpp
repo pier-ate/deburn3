@@ -1211,3 +1211,152 @@ void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
     }
 }
 #pragma inline_depth()
+
+// Function-local statics with a dynamic-looking initialiser: the game guards them with bits of one
+// per-function flag dword (0x754B84), so the initialiser must not fold to a plain constant.
+static inline float StaticIdentity(float v) { return v; }
+
+// FUNCTION: 0x00025500 ?V67@C_vt_003A99A8@@UAEXXZ (NONMATCHING control flow, constant-1-in-EBX and guard-bit statics match; the game strength-reduces the driver walk on driver+0x2440 (edi, [edi]=car) where ours picks +0x16C8, the else-if re-tests car for null (we drop it), worldTime is loaded into xmm1 before the numLocal==1 branch, and the 0x16C8 test goes through a loaded register; tried: car local at top (hoists the load), c-pointer walk on the car field (CSE to the driver base), p ternary order, wasZero != false form, CarIdle forceinline helper (sete junk, loses EBX=1), ternary/if for i/2)
+// Slot 67: each remote (AI) racer that is not out is released into the race on a timer against
+// the local racer it is chasing (the per-slot timers are at this+0x50). A racer far ahead of or
+// behind the player, or one that has not started yet, gets its position moved by 30, its boost
+// refilled and its car kicked (0x1204C0), then the timer restarts at +4 s.
+void C_vt_003A99A8::V67()
+{
+    for (int i = 0; i < g_raceState.numRemote; i++) {
+        CRacer *d = (CRacer *)&g_raceState.aiDrivers[i];
+        if (!RawField<char>(d, 0x18FA)) {
+            CRacer *p = g_raceState.numLocal == 0
+                ? 0 : &g_raceState.racerPool[RawField<signed char>(RawField<void *>(d, 0x2440), 0x1554)];
+            if (!g_raceState.pointToPoint || RawField<int>(p, 0x18D0) < g_raceState.numSplits - 0x1E) {
+                if (RawField<char>(d, 0x19A8)) {
+                    if (RawField<float>(this, 0x50 + RawField<signed char>(d, 0x19BC) * 4) < g_worldTime) {
+                        float gap = RawField<float>(d, 0x18A4 + RawField<signed char>(p, 0x19BC) * 4);
+                        void *car = RawField<void *>(d, 0x2440);
+                        if ((!car || !RawField<char>(car, 0x1550)) && RawField<int>(car, 0x1558) == 3
+                            && gap > 140.0f) {
+                            if (!g_raceState.pointToPoint
+                                || RawField<int>(p, 0x18D0) + 0x1E < g_raceState.numSplits - 0x19) {
+                                Func_1714F0(RawField<int>(p, 0x18D0) + 0x1E,
+                                            RawField<void *>(RawField<void *>(p, 0x2440), 0x204), d);
+                                RefillBoost(d);
+                                static float s0 = StaticIdentity(13.4112f);
+                                ((CVehicle *)RawField<void *>(d, 0x2440))->Func_1204C0(s0);
+                                RawField<float>(this, 0x50 + RawField<signed char>(d, 0x19BC) * 4) = g_worldTime + 4.0f;
+                            }
+                        } else if ((!car || !RawField<char>(car, 0x1550)) && RawField<int>(car, 0x1558) == 2
+                                   && gap < -160.0f) {
+                            if (!g_raceState.pointToPoint || RawField<int>(p, 0x18D0) - 0x1E > 0) {
+                                Func_1714F0(RawField<int>(p, 0x18D0) - 0x1E,
+                                            RawField<void *>(RawField<void *>(p, 0x2440), 0x204), d);
+                                RefillBoost(d);
+                                static float s1 = StaticIdentity(44.704f);
+                                ((CVehicle *)RawField<void *>(d, 0x2440))->Func_1204C0(s1);
+                                RawField<float>(this, 0x50 + RawField<signed char>(d, 0x19BC) * 4) = g_worldTime + 4.0f;
+                            }
+                        }
+                    }
+                } else {
+                    bool ready = g_worldTime > (float)(g_raceState.numLocal != 1 ? i / 2 : i) * 5.0f;
+                    if (RawField<int>(d, 0x16C8) == 0 && ready) {
+                        Func_1714F0(RawField<int>(p, 0x18D0) + 0x1E,
+                                    RawField<void *>(RawField<void *>(p, 0x2440), 0x204), d);
+                        int old = RawField<int>(d, 0x16C8);
+                        bool wasZero = old == 0;
+                        RawField<int>(d, 0x16C8) = 1;
+                        if (wasZero != false) {
+                            if (wasZero)
+                                g_raceState.numHumanRacers++;
+                            else
+                                g_raceState.numHumanRacers--;
+                        }
+                        RawField<float>(d, 0x16C4) = 1.0f;
+                        ((CRacerSlotObject *)g_slotCars[RawField<signed char>(d, 0x19BC)].car)->OnBoostRefilled();
+                        if (RawField<char>(d, 0x19A8) != 1) {
+                            RawField<char>(d, 0x19A8) = 1;
+                            ((CRacerVtView *)d)->Slot8(true);
+                        }
+                        static float s2 = StaticIdentity(13.4112f);
+                        ((CVehicle *)RawField<void *>(d, 0x2440))->Func_1204C0(s2);
+                        RawField<float>(this, 0x50 + RawField<signed char>(d, 0x19BC) * 4) = g_worldTime + 4.0f;
+                    }
+                }
+            }
+        }
+    }
+}
+
+extern unsigned char g_463C60;          // 0x00463C60
+
+// The racer `r` is done for the local player: tell the mode, remember its position/car, mark its
+// progress as finished (state 3) and, outside replays, copy the progress block to +0x16D0.
+static __forceinline void FinishLocalRacer(CRacer *r, int kind)
+{
+    ((CGameMode *)*(void **)((char *)g_session + 0x1B8))->V31(r, kind);
+    RawField<int>(r, 0x18F0) = RawField<int>(r, 0x18D0);
+    RawField<int>(r, 0x18F4) = RawField<signed char>(g_slotCars[r->progress.slot].car, 0x216);
+    CRaceProgress *p = &r->progress;
+    RawField<int>(p, 8) = kind;
+    RawField<int>(p, 0x27C) = 3;
+    if (g_race.IsShowingReplay() && !g_64B30C)
+        ProgressReplayHook(p);
+    if (g_race.IsShowingReplay()) {
+        if (g_64B30C)
+            return;
+        int v = RawField<int>(p, 0x98);
+        int t0 = (int)RawField<float>(g_735524, 0x3A8);
+        int t1 = (int)RawField<float>(g_735524, 0x3A4);
+        int t2 = (int)RawField<float>(g_735524, 0x3A0);
+        if (v >= t2)
+            RawField<int>(p, 0x78) = 2;
+        else if (v >= t1)
+            RawField<int>(p, 0x78) = 1;
+        else
+            RawField<int>(p, 0x78) = v >= t0 ? 0 : 4;
+    }
+    if (!g_64B30C)
+        memcpy(&RawField<char>(r, 0x16D0), p, 200);
+}
+
+// FUNCTION: 0x00024400 ?V67@C_vt_003A9B18@@UAEXXZ (NONMATCHING prologue, frame (0x18) and everything from the loop at 0x244a0 on follow the original, but the unrolled flag set-up allocates lim=ECX/temps=AL/anyAbsent=DL where the game has lim=EAX, the field in ECX, temps and anyAbsent in CL, and cmp [mem],reg for racer 1; tried: first draft (frame 0x14), locals initialised before the V67 call (frame now right), lim local with <= and >= forms, level local)
+// Slot 67: run the 0x3A99A8 slot 67 on this object, then finish the local racers of a split-screen
+// race: when a local racer is out, the other one that has reached the finish count (or the last
+// one standing) is finished too.
+void C_vt_003A9B18::V67()
+{
+    bool anyReached = false;
+    bool anyAbsent = false;
+    int missing = 0;
+    ((C_vt_003A99A8 *)this)->C_vt_003A99A8::V67();
+    CRacer *racers[2];
+    bool reached[2];
+    bool absent[2];
+    unsigned int lim = g_463C60;
+    for (int i = 0; i < 2; i++) {
+        racers[i] = &g_raceState.racerPool[i];
+        int level = RawField<int>(racers[i], 0x1138);
+        reached[i] = level >= (int)lim;
+        if (reached[i])
+            anyReached = true;
+        absent[i] = RawField<int>(racers[i], 0x16C8) == 0;
+        if (absent[i]) {
+            anyAbsent = true;
+            missing++;
+        }
+    }
+    if (anyAbsent) {
+        for (int i = 0; i < 2; i++) {
+            if (!absent[i] && RawField<int>(racers[i], 0x10D8) == 0 && missing == g_raceState.numLocal - 1)
+                FinishLocalRacer(racers[i], 5);
+        }
+    } else if (anyReached) {
+        for (int i = 0; i < 2; i++) {
+            if (RawField<int>(racers[i], 0x10D8) == 0) {
+                if (reached[i])
+                    FinishLocalRacer(racers[i], 5);
+                else
+                    FinishLocalRacer(racers[i], 4);
+            }
+        }
+    }
+}

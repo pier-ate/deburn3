@@ -132,6 +132,7 @@ public:
     virtual int  Slot13();                              // 0x25930
     bool Func_26CC0();                                  // 0x26CC0 (this=ECX)
     virtual int  V10();                                 // 0x00015660: 8 (gameobj)
+    virtual void V67();                                 // 0x24400 (slot 67; calls the 0x3A99A8 slot 67, 0x25500, on the same object)
 
     bool  m_4c;                                         // +0x4C
     bool  m_4d;                                         // +0x4D
@@ -161,6 +162,9 @@ public:
     virtual bool V33(int id);                           // 0x25F40 (slot 33, ret 4)
     void Func_25CC0(CRacer *racer, CRacer *other);      // 0x25CC0 (this=ECX, racer=EAX, other on the stack, ret 4; not decompiled)
     bool Func_27500(int kind, CRacer *a, CRacer *b, CRacer *c); // 0x27500 (this=ECX, ret 0x10; not decompiled)
+    // 0x25500 (slot 67): every remote (AI) racer that is not out gets released/refilled on a timer
+    // against the local racer it is racing; the per-slot timers live at this+0x50.
+    virtual void V67();
 
     bool  m_4c;                                         // +0x4C
     bool  m_4d;                                         // +0x4D
@@ -179,5 +183,8 @@ public:
     void Func_24F10(CRacer *racer);                     // 0x24F10 (this=EAX, ret 4; not decompiled)
 };
 
+// 0x001714F0 (value=EAX, carField=ECX, driver=ESI: an AI driver, a racer-shaped object; not decompiled).
+// Sets the driver's +0x18D0 to `value`. Lives in src/ai/C_vt_003B1204.cpp.
+void Func_1714F0(int value, void *carField, CRacer *driver);
 
 #endif
