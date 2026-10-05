@@ -72,7 +72,6 @@ void COnlineScreen3AC0F0::BuildMenu() { ALIGN_NEED(); g_onlSink[2] = m_state; g_
 void COnlineScreen3AC0F0::Func_AC170() { ALIGN_NEED(); g_onlSink[3] = (int)this; g_onlClob(); }
 void COnlineScreen3AC0F0::Func_AC440() { ALIGN_NEED(); g_onlSink[4] = (int)this; g_onlClob(); }
 void COnlineScreen3AC0F0::Func_ABB90() { ALIGN_NEED(); g_onlSink[5] = (int)this; g_onlClob(); g_onlSink[6] = (int)this; }
-void COnlineScreen3AC0F0::Func_AC9A0() { ALIGN_NEED(); g_onlSink[7] = (int)this; g_onlClob(); }
 extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
 #pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
@@ -81,6 +80,9 @@ void *volatile g_budEscape[] = { g_buddyClientStorage };
 static const void *volatile g_budEsc;
 extern "C" {
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_budEsc = n; g_onlSink[19] = (int)r; g_onlClob(); return (BuddyRosterT *)g_budEsc; }
+int BuddyApiNamedRequest(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+{ g_budEsc = n; g_budEsc = u; g_onlSink[21] = (int)r + (int)cb; g_onlClob(); return g_onlSink[21]; }
+void BuddyRosterSetMark(BuddyRosterT *e, int m) { g_budEsc = e; g_onlSink[22] = m; g_onlClob(); }
 int BuddyRosterIsBlocked(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19]; }
 int BuddyApiBlockEx(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = u; g_onlSink[19] = (int)r + m + (int)cb; g_onlClob(); return g_onlSink[19]; }
@@ -89,6 +91,11 @@ int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequest
 { g_budEsc = n; g_budEsc = t; g_budEsc = u; g_onlSink[20] = (int)r + (int)cb; g_onlClob(); return g_onlSink[20]; }
 PIN_FUNC(BuddyApiSendText);
 PIN_FUNC(BuddyApiFind);
+PIN_FUNC(BuddyApiNamedRequest);
+PIN_FUNC(BuddyRosterSetMark);
+bool g_fe_5A3759, g_fe_5A375A;
+void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[25] = error; }
+void LobbyPromptCb0(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
 PIN_FUNC(BuddyRosterIsBlocked);
 PIN_FUNC(BuddyApiBlockEx);
 // online_008 0x1BE3A0: error code (EAX) -> game error; a leaf that only touches EAX.

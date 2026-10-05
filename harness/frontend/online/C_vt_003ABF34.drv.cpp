@@ -131,6 +131,63 @@ void CLobbyClient::Func_1BC900(const void *record, int mode)
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_onlSink[26] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 
+// ---- 0xA1250 / 0xA2DC0: the buddy library (EA, non-LTCG cdecl; pointer arguments escape) ----
+extern "C" char g_buddyClientStorage[0x124];
+char g_buddyClientStorage[0x124];
+#pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
+void *volatile g_a1250Escape[] = { g_buddyClientStorage };
+static const void *volatile g_budEsc;
+extern "C" {
+int BuddyApiNamedRequest(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+{ g_budEsc = n; g_budEsc = u; g_onlSink[19] = (int)r + (int)cb; g_onlClob(); return g_onlSink[19]; }
+void BuddyRosterSetMark(BuddyRosterT *e, int m) { g_budEsc = e; g_onlSink[21] = m; g_onlClob(); }
+BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_budEsc = n; g_onlSink[22] = (int)r; g_onlClob(); return (BuddyRosterT *)g_budEsc; }
+}
+PIN_FUNC(BuddyApiNamedRequest);
+PIN_FUNC(BuddyRosterSetMark);
+PIN_FUNC(BuddyApiFind);
+int BuddyTranslateError(int code)
+{
+    switch (code) {
+    case 0:   return 0;
+    case -1:  return 1;
+    case -2:  return 2;
+    case -3:  return 3;
+    case -4:  return 4;
+    case -5:  return 5;
+    case -10: return 6;
+    case -11: return 7;
+    default:  return 0x12;
+    }
+}
+int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequestCallbackT cb, void *u)
+{ g_budEsc = n; g_budEsc = t; g_budEsc = u; g_onlSink[20] = (int)r + (int)cb; g_onlClob(); return g_onlSink[20]; }
+PIN_FUNC(BuddyApiSendText);
+void BuddyErrorCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
+void OnlineShowPrompt(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
+// 0xBC490 C_vt_003AB560::Func_BC490: this=ECX, out on the stack, ret 4.
+static char *volatile g_bc490Out;
+bool C_vt_003AB560::Func_BC490(char *out)
+{
+    CONV_STACK(out);
+    g_onlSink[25] = (int)this;
+    g_bc490Out = out;
+    out[0] = 0;
+    g_onlClob();
+    return true;
+}
+// 0x1BC820 CLobbyClient::SendChat: this=ECX, text on the stack, ret 4.
+static const char *volatile g_chatEsc;
+bool CLobbyClient::SendChat(const char *text)
+{
+    CONV_STACK(text);
+    ((COnlPinned *)this)->Touch();
+    g_chatEsc = text;
+    return true;
+}
+void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[25] = error; }
+void LobbyPromptCb0(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
+
 // The row helpers are `inline` in the game (ClearRow inlines them): keep every call below out of line.
 #pragma inline_depth(0)
 // The game's callers (the state dispatch in Slot0 0x9EE60, ...) build 8-aligned frames; two such
@@ -146,6 +203,8 @@ void AlignedCaller1(int n)
     g_screenLobby.Func_A1450();
     g_screenLobby.Func_A1560();
     g_screenLobby.Func_A1870();
+    g_screenLobby.Func_A1250();
+    g_screenLobby.Func_A2DC0();
 }
 void AlignedCaller2(int n)
 {
@@ -195,6 +254,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.SetRowBars(a, b);
     g_screenLobby.Func_A16E0();
     g_screenLobby.ClearRow(a);
+    g_screenLobby.Func_A1250();
+    g_screenLobby.Func_A2DC0();
     g_screenLobby.Func_9FA60();
     g_screenLobby.Func_9F7D0();
     g_screenLobby.Func_9ED10(c);

@@ -4683,3 +4683,12 @@ address,name,kind,convention,confidence,source,notes
 0x0040AF90,g_boxScaleOne,data,,low,p311_phys,CVec4 (1 1 1 1)
 0x00129FF0,CPartFx::Func_129FF0,function,thiscall-stack-this,low,p311_phys,ret 0x14
 0x00128D40,CPhysicsDebug::GetBox,function,thiscall,medium,p311_phys,part=EAX this=ECX out stack ret 4
+0x000649E0,C_vt_003AC15C::OnMessage,func,"thiscall virtual ret 0x10",likely,src/frontend/flow/flow_003.cpp,"race-award flow state +0x260; NONMATCHING layout only"
+0x00064BD0,FlowStepA,func,"stdcall(state) ret 4",stub,src/frontend/flow/flow_003.cpp,"switch on state+0x1C (20 cases), realign16; placeholder name"
+0x000655A0,FlowStepB,func,"stdcall(state) ret 4",stub,src/frontend/flow/flow_003.cpp,"switch on state+0x20 (12 cases), realign16; placeholder name"
+0x00065BF0,FlowStepC,func,"stdcall(state) ret 4",stub,src/frontend/flow/flow_003.cpp,"switch on state+0x24 (9 cases), realign16; placeholder name"
+0x000A2DC0,COnlineScreen3ABF34::Func_A2DC0,func,"this=EAX",matched,src/frontend/online/C_vt_003ABF34.cpp,"text entry confirmed: lobby chat (state 2) / buddy message (state 5)"
+0x00463CE8,g_fe_463CE8,data,,likely,src/frontend/flow/flow_003.cpp,"bool flag (g_frontEndRequest+0x70)"
+0x00463CE9,g_fe_463CE9,data,,likely,src/frontend/flow/flow_003.cpp,"bool flag (g_frontEndRequest+0x71)"
+0x00464015,g_fe_464015,data,,likely,src/frontend/flow/flow_003.cpp,"bool 'award entered' flag"
+0x004A1D44,g_fe_4A1D44,data,,likely,src/frontend/flow/flow_003.cpp,"bool flag next to g_hudMaxPools"

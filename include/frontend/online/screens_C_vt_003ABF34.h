@@ -152,6 +152,8 @@ public:
     void Func_9FA60();                  // 0x9FA60 (this on the stack, ret 4): per-frame voice chat upkeep
     void Func_9ED10(int code);          // 0x9ED10 (this=ECX, code=EAX): closes the open widgets and shows lobby error `code` (state 0x10)
     bool Func_A3C40(CgsID id, bool flag);   // 0xA3C40 (this=EAX, id and flag on the stack, ret 0xC): whether the vehicle `id` fits the game's class limits
+    void Func_A1250();                  // 0xA1250 (this=EAX): state 5 prompt poll (ban/block the buddy at +0x50)
+    void Func_A2DC0();                  // 0xA2DC0 (this=EAX): the text entry was confirmed (state 2: chat line, state 5: message)
     void Func_A16E0();                  // 0xA16E0 (this on the stack, ret 4): refreshes every row's signal bars
     // Per-row helpers (r1-frontend): `row` is a list row; rows outside the visible window are ignored.
     void SetRowLabel(int row, const char *name, bool flagA, bool flagB);   // 0xA2640 (row EAX, name EDX, this EDI, flagB BL, flagA on the stack, ret 4)

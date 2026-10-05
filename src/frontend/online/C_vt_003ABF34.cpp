@@ -7,6 +7,13 @@
 #include "core/conv.h"
 #include "game/raceobj.h"
 #include "game/input.h"
+#include "audio/sfxplayer.h"
+#include "core/textbank.h"
+#include "cg1/buddyclient.h"
+#include "frontend/online/onlinefe.h"
+#include "frontend/online/screens_C_vt_003ABF94.h"     // LobbyPromptCb0
+#include "frontend/online/screens_C_vt_003ABE14.h"     // OnlineShowPrompt
+#include "cg1/wstring.h"
 
 // FUNCTION: 0x000a1ab0 ?Slot1@COnlineScreen3ABF34@@
 // Slot 1: forgets the lobby client's buddy callback.
@@ -777,6 +784,104 @@ void COnlineScreen3ABF34::Func_9F7D0()
             g_sfx.PlayKbSelect();
             g_widgetMgr.m_w0F40.SelectPage4();
             return;
+        }
+    }
+}
+
+// FUNCTION: 0x000a1250 ?Func_A1250@COnlineScreen3ABF34@@
+// State 5 (a request prompt is up): accepting it sends the request for the name at +0x50 (the
+// result prompt is shown by the buddy callback); back returns to the rows, any answer 0 reshows
+// them. The start-cue helper of CSfxPlayer is expanded in the accept arm.
+void COnlineScreen3ABF34::Func_A1250()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, !OnlineIsController());
+    if (result == 4) {
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        g_buddyClient.m_F0Done = (BuddyDoneT)LobbyPromptCb0;
+        g_buddyClient.m_F0User = this;
+        int error = BuddyTranslateError(
+            BuddyApiNamedRequest(g_buddyClient.m_ref, &At<char>(0x50), BuddyF0Callback, &g_buddyClient));
+        if (error == 0) {
+            BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, &At<char>(0x50));
+            if (entry)
+                BuddyRosterSetMark(entry, error);
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            const unsigned short *const *strings = g_textBank->strings;
+            const unsigned short *text = strings[0x48];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[0].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+            if (g_promptButtons[0].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+        } else {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            const unsigned short *const *strings = g_textBank->strings;
+            const unsigned short *text = strings[0x4A];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[2].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+        }
+    } else if (result == 0) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_sfx.Func_141440();
+        ShowRows();
+    } else if (result == 5) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        m_state = 3;
+        g_sfx.Func_141480();
+    }
+}
+
+// FUNCTION: 0x000a2dc0 ?Func_A2DC0@COnlineScreen3ABF34@@
+// The text entry was confirmed. State 2: the typed line goes out as a lobby chat message (an empty
+// line just closes the pop-up). State 5: the line is sent as a buddy message to the name at +0x50
+// (state 6) and the result prompt is shown; an empty line returns to the rows.
+void COnlineScreen3ABF34::Func_A2DC0()
+{
+    char chat[0x80];
+    char text[200];
+    if (m_state == 2) {
+        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+        if (WStrLen(name) > 0) {
+            UnicodeToUtf8(name, chat, 0x80);
+            g_netSession.m_lobby.SendChat(chat);
+        } else {
+            ClosePopup();
+        }
+    } else if (m_state == 5) {
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+        if (WStrLen(name) > 0) {
+            UnicodeToUtf8(name, text, 200);
+            m_state = 6;
+            g_buddyClient.m_110Done = OnlineShowPrompt;
+            g_buddyClient.m_110User = this;
+            int error = BuddyTranslateError(BuddyApiSendText(g_buddyClient.m_ref, &At<char>(0x50), text,
+                                                             BuddyErrorCallback, &g_buddyClient));
+            if (error == 0) {
+                g_widgetMgr.m_w4BF0.Func_BC490(text);
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
+            } else {
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
+            }
+        } else {
+            ShowRows();
         }
     }
 }

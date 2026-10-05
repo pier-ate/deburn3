@@ -15,6 +15,8 @@
 #include "cg1/buddyclient.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/screens_C_vt_003ABE14.h"     // OnlineShowPrompt
+#include "frontend/online/screens_C_vt_003ABF34.h"     // OnlineIsController
+#include "frontend/online/screens_C_vt_003ABF94.h"     // LobbyPromptCb0
 
 // The fields OnlineFriendsActivate fills (COnlineScreen3AC0F0 keeps them as padding).
 struct CFriendsScreenView
@@ -295,5 +297,59 @@ void COnlineScreen3AC0F0::Func_AC760()
             return;
         m_state = STATE_MENU;
         BuildMenu();
+    }
+}
+
+// FUNCTION: 0x000ac9a0 ?Func_AC9A0@COnlineScreen3AC0F0@@
+// State 5 (a request prompt is up): accepting it sends the request for the persona (the result
+// prompt is shown by the buddy callback), back/other keys return to the menu. The start-cue helper
+// of CSfxPlayer is expanded in the accept arm.
+void COnlineScreen3AC0F0::Func_AC9A0()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, !OnlineIsController());
+    if (result == 4) {
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        g_buddyClient.m_F0Done = (BuddyDoneT)LobbyPromptCb0;
+        g_buddyClient.m_F0User = this;
+        int error = BuddyTranslateError(
+            BuddyApiNamedRequest(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient));
+        if (error == 0) {
+            BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+            if (entry)
+                BuddyRosterSetMark(entry, error);
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            const unsigned short *const *strings = g_textBank->strings;
+            const unsigned short *text = strings[0x48];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[0].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+            if (g_promptButtons[0].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+        } else {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            const unsigned short *const *strings = g_textBank->strings;
+            const unsigned short *text = strings[0x4A];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[2].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+        }
+    } else if (result == 0) {
+        g_sfx.Func_141440();
+        BuildMenu();
+    } else if (result == 5) {
+        BuildMenu();
+        g_sfx.Func_141480();
     }
 }
