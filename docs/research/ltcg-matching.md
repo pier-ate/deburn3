@@ -987,3 +987,5 @@ ours keeps it in a scratch register across a leaf callee = that callee was a hea
 **Open (not investigated).** Of 82 game call sites of CMatrix::operator* (0x116E0, standard thiscall,
 `ret 8`), 55 copy the product from the caller's own temp (`movaps xmm0, [esp+N]`) and 10 from `[eax]`;
 our harnesses read `[eax]` (0x18DA00, 0x15A030). Whatever selects the temp read is a caller-side rule.
+
+**Blanket sweep (2026-10-06, tools/t56sweep.py):** adding `/d2:"-inlT56 -inlfcsw20"` to every driver that lacked it gained nothing: of 454 TUs, 437 were unchanged, 15 would have lost matches, 2 failed to build with it, 0 gained. The game thresholds help only where a specific out-of-line callee decides a convention (as with Rotation here); add the line per driver when a diff shows an inlined callee the game calls, not across the board.
