@@ -134,11 +134,17 @@ struct __declspec(align(16)) CAIPlanner
     void ApplyLaneChoice();             // 0x1769E0 (ai_016; this=EAX)
     void UpdateBrakeDistance();         // 0x176150 (ai_016; this=EDI; called from CB3AITarget::Update 0x175B10)
     void CalculateNearEdgePosition(unsigned short node, int side, CVec4 *out, unsigned char *outSeg, unsigned short *outNode);   // 0x1778C0 (CB3AITarget; node=EAX, this on the stack; ret 0x14)
+    void CalculateNextTargetPosition(); // 0x176AF0 (this on the stack, ret 4; not in the vtable)
+    void CalculateEdgePosition(unsigned short node216, unsigned short node214, int side, CVec4 *out,
+                               unsigned char *outSeg, unsigned short *outNode);   // 0x177B90 (this on the stack, ret 0x1C)
     bool StepLanes();                   // 0x1771D0 (ai_016; this=EAX) forwards the lane state to 0x1772A0 (ret 0x34)
 };
 // 0x1772A0 (ai_016, not decompiled): the lane stepper; self first, then 12 more stack args (ret 0x34).
-bool __stdcall AILaneStep(CAIPlanner *self, int seg, unsigned short node, short *a, short *b, short *c,
-                          int *d, int *e, int *f, int *g, int *h, char *i, char *j);
+struct CRoadSeg;
+bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
+                          float *d, float *e, float *f, int *g, int *h, char *i, char *j);
+// 0x175A00: acosf wrapper (fld [esp+4]; call 0x2574B0), cdecl, result in ST0.
+float AIAcosf(float x);
 
 typedef char CheckSize_CAIPlanner[sizeof(CAIPlanner) == 0x7A0 ? 1 : -1];
 

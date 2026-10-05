@@ -286,19 +286,6 @@ extern "C" __declspec(dllexport) float HarnessEntry27(CAISegHolder *lane, unsign
     return AILaneOffset(lane, seg, pos);
 }
 
-// 0x1772A0: self + 12 stack args, ret 0x34, no register inputs; the pointers escape.
-static void *volatile g_lsEsc[12];
-bool __stdcall AILaneStep(CAIPlanner *self, int seg, unsigned short node, short *a, short *b, short *c,
-                          int *d, int *e, int *f, int *g, int *h, char *i, char *j)
-{
-    CONV_STACK(self); CONV_STACK(seg); CONV_STACK(node); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
-    CONV_STACK(d); CONV_STACK(e); CONV_STACK(f); CONV_STACK(g); CONV_STACK(h); CONV_STACK(i); CONV_STACK(j);
-    g_lsEsc[0] = a; g_lsEsc[1] = b; g_lsEsc[2] = c; g_lsEsc[3] = d; g_lsEsc[4] = e; g_lsEsc[5] = f;
-    g_lsEsc[6] = g; g_lsEsc[7] = h; g_lsEsc[8] = i; g_lsEsc[9] = j; g_lsEsc[10] = self;
-    g_sink = seg + node;
-    g_fp();
-    return g_sink != 0;
-}
 // 0x176b14: this=EAX, result tested in AL.
 extern "C" __declspec(dllexport) int HarnessEntry28(CAIPlanner *p)
 {
@@ -587,4 +574,23 @@ extern "C" __declspec(dllexport) void HarnessEntrySplineVec(CAISplineBlock *s)
 extern "C" __declspec(dllexport) float HarnessEntryMatch(CB3AIDriver *d, float speed)
 {
     return d->CalcSpeedMatchSpeed(speed);
+}
+
+// 0x177B90: this and six args on the stack (ret 0x1C), no register inputs.
+void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short node214, int side, CVec4 *out,
+                                       unsigned char *outSeg, unsigned short *outNode)
+{
+    CONV_STACK_THIS(); CONV_STACK(node216); CONV_STACK(node214); CONV_STACK(side); CONV_STACK(out);
+    CONV_STACK(outSeg); CONV_STACK(outNode);
+    g_sink = node216 + node214 + side;
+    *outSeg = 1;
+    *outNode = 2;
+    g_fp();
+    out->x = 1.0f;
+}
+
+// 0x176009 (CB3AITarget::Update): push this; call 0x176AF0 (ret 4).
+extern "C" __declspec(dllexport) void HarnessEntryNextTarget(CAIPlanner *p)
+{
+    p->CalculateNextTargetPosition();
 }

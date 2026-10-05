@@ -968,6 +968,186 @@ float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4
 }
 #pragma inline_depth()
 
+// A node of a road track (10 bytes): the links to the next segments live at +4/+5 (segment) and +6/+8 (node).
+struct SRoadNodeLinks
+{
+    unsigned short m_0;
+    unsigned short m_2;
+    unsigned char  m_seg;               // +0x04
+    unsigned char  m_seg2;              // +0x05
+    unsigned short m_node;              // +0x06
+    unsigned short m_node2;             // +0x08
+};
+
+// The lane's three edge points (current, middle, far) on the side the lane step picked (1 = left, 2 = right).
+static __forceinline void LaneEdgeSetup(CAIPlanner *p)
+{
+    char *base = (char *)p;
+    int side;
+    if (p->m_1f4 == 2) {
+        p->CalculateNearEdgePosition(p->m_214, 2, &p->m_220, (unsigned char *)&p->m_260[0], (unsigned short *)&p->m_264[0]);
+        p->CalculateNearEdgePosition(p->m_node218, 2, &p->m_240, (unsigned char *)&p->m_260[2], (unsigned short *)&p->m_264[2]);
+        p->CalculateEdgePosition(p->m_216, p->m_214, 1, &p->m_230, (unsigned char *)&p->m_260[1], (unsigned short *)&p->m_264[1]);
+        *(int *)(base + 0x270) = 1;
+        side = 2;
+    } else {
+        p->CalculateNearEdgePosition(p->m_214, 1, &p->m_220, (unsigned char *)&p->m_260[0], (unsigned short *)&p->m_264[0]);
+        p->CalculateNearEdgePosition(p->m_node218, 1, &p->m_240, (unsigned char *)&p->m_260[2], (unsigned short *)&p->m_264[2]);
+        p->CalculateEdgePosition(p->m_216, p->m_214, 2, &p->m_230, (unsigned char *)&p->m_260[1], (unsigned short *)&p->m_264[1]);
+        *(int *)(base + 0x270) = 2;
+        side = 1;
+    }
+    p->m_26c[0] = side;
+    *(int *)(base + 0x274) = side;
+}
+
+// FUNCTION: 0x00176af0 (NONMATCHING first draft: structure follows the original (two link-walking loops, edge set-up for both sides, then the lane step and the order checks); not diffed in detail; AILaneStep's 16-bit out values are modelled as separate variables where the original reads them as dwords; tried: nothing beyond the first compile)
+// Moves the planner's target on to the next lane step and chooses between the node slots.
+void CAIPlanner::CalculateNextTargetPosition()
+{
+    CONV_STACK_THIS();
+    char *base = (char *)this;
+    CRoadSeg *&seg = *(CRoadSeg **)(base + 0x1D4);
+    int &state = *(int *)(base + 0x1F8);
+    unsigned short &chosen = *(unsigned short *)(base + 0x210);
+    unsigned char &chosenFlag = *(unsigned char *)(base + 0x212);
+
+    if (m_1fc == 0 || m_1fc == 1) {
+        if (state == 1)
+            goto apply_only;
+        if (state != 2)
+            return;
+        {
+            CRoadTrack *t = seg->m_track;
+            int n = (unsigned short)m_node218 + 12;
+            if (t->m_loops)
+                n = (n + t->m_count) % t->m_count;
+            else
+                n = Clamp(n, 0, t->m_count - 1);
+            unsigned short ahead = (unsigned short)n;
+            unsigned short a, b, c;
+            float d, e, f;
+            int g, h;
+            char i, j;
+            if (AILaneStep(this, seg, g_pickupState[6] > 0 ? (unsigned short)m_216 : (unsigned short)m_2a6,
+                           (short *)&a, (short *)&b, (short *)&c, &d, &e, &f, &g, &h, &i, &j)
+                && g != 0 && seg->IsBefore(ahead, b)) {
+                unsigned short here = (unsigned short)m_node;
+                m_1fc = 0;
+                if (seg->IsBefore(a, here)) {
+                    state = 0;
+                    chosen = a;
+                    chosenFlag = 0;
+                } else if (seg->IsBefore(b, here)) {
+                    state = 1;
+                    chosen = b;
+                } else {
+                    state = 2;
+                    chosen = c;
+                }
+                m_1f4 = g;
+                m_node218 = c;
+                m_216 = b;
+                m_1f3 = j;
+                *(char *)(base + 0x213) = i;
+                m_1fc = h;
+                m_214 = a;
+                *(float *)(base + 0x298) = d;
+                *(float *)(base + 0x29C) = e;
+                *(float *)(base + 0x2A0) = f;
+                m_260[0] = m_260[1] = m_260[2] = -1;
+                m_264[0] = m_264[1] = m_264[2] = -1;
+                LaneEdgeSetup(this);
+                ApplyLaneChoice();
+                UpdateRoadDistance();
+                return;
+            }
+        }
+        ApplyLaneChoice();
+        goto distance;
+    }
+
+    if (!StepLanes()) {
+        CRoadSeg *startSeg = seg;
+        unsigned short startNode = (unsigned short)m_node;
+        for (;;) {
+            const SRoadNodeLinks *nl = (const SRoadNodeLinks *)seg->m_track->m_nodes + (unsigned short)m_node;
+            unsigned char next = nl->m_seg;
+            unsigned short nextNode = nl->m_node;
+            if (RoadLaneCheck(next, (int)this, nextNode, nextNode + 8) & 4)
+                break;
+            seg = &g_roadSegs[next];
+            m_node = nextNode;
+            *(unsigned char *)(base + 0x290) = 0;
+            ResetLanes();
+            if (StepLanes())
+                goto stepped;
+        }
+        seg = startSeg;
+        m_node = startNode;
+        for (;;) {
+            const SRoadNodeLinks *nl = (const SRoadNodeLinks *)seg->m_track->m_nodes + (unsigned short)m_node;
+            unsigned char next = nl->m_seg2;
+            unsigned short nextNode = nl->m_node2;
+            if (RoadLaneCheck(next, (int)this, nextNode, nextNode + 8) & 4)
+                break;
+            seg = &g_roadSegs[next];
+            m_node = nextNode;
+            *(unsigned char *)(base + 0x290) = 0;
+            ResetLanes();
+            if (StepLanes())
+                goto stepped;
+        }
+        // no lane step found: start from the node itself, half way along its track
+        m_1f4 = 0;
+        m_214 = m_node;
+        m_node218 = seg->m_track->m_count - 1;
+        m_216 = (short)(((unsigned short)m_node218 + (unsigned short)m_214) / 2);
+        *(float *)(base + 0x298) = 5000.0f;
+        *(float *)(base + 0x29C) = 5000.0f;
+        *(float *)(base + 0x2A0) = 0.1f;
+        m_1f4 = 0;
+        m_1fc = 1;
+        *(char *)(base + 0x213) = 0;
+    }
+stepped:
+    m_260[0] = m_260[1] = m_260[2] = -1;
+    m_264[0] = m_264[1] = m_264[2] = -1;
+    if (m_1f4 != 0)
+        LaneEdgeSetup(this);
+    {
+        CRoadTrack *t = seg->m_track;
+        unsigned short node = (unsigned short)m_node;
+        int diff = node - (unsigned short)m_216;
+        int half = t->m_count >> 1;
+        bool check;
+        if (t->m_loops)
+            check = diff < 0 ? diff >= -half : diff >= half;
+        else
+            check = diff < 0;
+        if (!check)
+            goto apply_node218;
+        if (seg->IsBefore(node, (unsigned short)m_214)) {
+            chosen = m_216;
+            state = 1;
+        } else {
+            state = 0;
+            chosen = m_214;
+            chosenFlag = 0;
+        }
+        ApplyLaneChoice();
+        UpdateRoadDistance();
+        return;
+    }
+apply_node218:
+    chosen = m_node218;
+    state = 2;
+apply_only:
+    ApplyLaneChoice();
+distance:
+    *(float *)(base + 0x1DC) = seg->Distance(chosen, &m_200, 0.0f);
+}
+
 // FUNCTION: 0x001771d0
 // Steps the planner's lane state: from its lane-following node (+0x210) or, when that is unset,
 // from the planner's node (+0x1D8). The two calls differ only in that argument.
@@ -975,13 +1155,146 @@ bool CAIPlanner::StepLanes()
 {
     char *base = (char *)this;
     if ((unsigned short)m_node210 == 0xFFFF) {
-        return AILaneStep(this, *(int *)(base + 0x1D4), (unsigned short)m_node, &m_214, &m_216, &m_node218,
-                          (int *)(base + 0x298), (int *)(base + 0x29C), (int *)(base + 0x2A0),
+        return AILaneStep(this, *(CRoadSeg **)(base + 0x1D4), (unsigned short)m_node, &m_214, &m_216, &m_node218,
+                          (float *)(base + 0x298), (float *)(base + 0x29C), (float *)(base + 0x2A0),
                           &m_1f4, &m_1fc, base + 0x213, &m_1f3);
     }
-    return AILaneStep(this, *(int *)(base + 0x1D4), (unsigned short)m_node210, &m_214, &m_216, &m_node218,
-                      (int *)(base + 0x298), (int *)(base + 0x29C), (int *)(base + 0x2A0),
+    return AILaneStep(this, *(CRoadSeg **)(base + 0x1D4), (unsigned short)m_node210, &m_214, &m_216, &m_node218,
+                      (float *)(base + 0x298), (float *)(base + 0x29C), (float *)(base + 0x2A0),
                       &m_1f4, &m_1fc, base + 0x213, &m_1f3);
+}
+
+// An entry of the lane-step table (g_pickupState[2], 12 bytes, sorted by m_seg; count g_pickupState[6]).
+struct SLaneStepEntry
+{
+    unsigned short m_a;                 // +0x00
+    unsigned short m_node;              // +0x02
+    unsigned short m_c;                 // +0x04
+    unsigned short m_d;                 // +0x06 (a float for the caller)
+    unsigned char  m_seg;               // +0x08
+    unsigned char  m_09;
+    unsigned char  m_flags;             // +0x0A bit 2: j; low two bits: the state
+    unsigned char  m_0b;
+};
+#define LANE_TABLE ((SLaneStepEntry *)g_pickupState[2])
+
+// Node `x` moved within the track: wrapped on a loop, else clamped to the range.
+static __forceinline unsigned short LaneWrapNode(const CRoadTrack *t, int x)
+{
+    if (t->m_loops)
+        return (unsigned short)((x + t->m_count) % t->m_count);
+    return (unsigned short)Clamp(x, 0, t->m_count - 1);
+}
+
+// The tail of the lane step: the angle (degrees) between the directions at the two nodes.
+#define LANE_STEP_ANGLE(self, seg)     do {         CVec4 p0, p1;         (seg)->Point((self)->m_214, &p0);         (seg)->Point((self)->m_node218, &p1);         p0.Normalise();         p1.Normalise();         *(float *)((char *)(self) + 0x2A0) = AIAcosf(p0.Dot(p1)) * 57.29578f;     } while (0)
+
+// FUNCTION: 0x001772a0 (NONMATCHING loops, Clamp/idiv wrap and the Point/Normalise/Dot tail match; the corner-distance block differs: original keeps (ushort)ftol in ECX via `xor ecx,ecx; mov cx,ax` in each arm with the base in EAX, a=EBX, seg=EDI, self=ESI and *a/*c loaded into DX/AX before the test, ours has self in EDI, total in ESI/EDI and extends after the join; tried: ushort extra, base+extra order, loading *a/*c into locals first, split mulss; permuter candidate)
+// Looks the segment up in the lane table, from the planner's node onward: the first entry ahead
+// gives the lane state; the nodes are then moved by the corner distance (more when drifting).
+bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
+                          float *d, float *e, float *f, int *g, int *h, char *i, char *j)
+{
+    CONV_STACK(self); CONV_STACK(seg); CONV_STACK(node); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
+    CONV_STACK(d); CONV_STACK(e); CONV_STACK(f); CONV_STACK(g); CONV_STACK(h); CONV_STACK(i); CONV_STACK(j);
+    int best = 10000;
+    for (int k = 0; k < g_pickupState[6]; k++) {
+        int ent = LANE_TABLE[k].m_seg;
+        int id = *(int *)seg;
+        if (id == ent) {
+            int dist = LANE_TABLE[k].m_node - node;
+            if (dist < 0)
+                dist = seg->m_track->m_loops ? dist + seg->m_track->m_count : 10000;
+            if (dist < best && dist > 0) {
+                best = dist;
+                *a = LANE_TABLE[k].m_a;
+                *b = LANE_TABLE[k].m_node;
+                *c = LANE_TABLE[k].m_c;
+                *d = (float)LANE_TABLE[k].m_d;
+                *j = (LANE_TABLE[k].m_flags & 4) == 4;
+                *e = 0.0f;
+                *f = 0.0f;
+                unsigned char st = LANE_TABLE[k].m_flags & 3;
+                if (st == 0) {
+                    *g = 0;
+                    *h = 1;
+                    *i = 0;
+                } else if (st == 1) {
+                    *g = 2;
+                    *h = 0;
+                } else {
+                    *g = 4;
+                    *h = 0;
+                }
+            }
+        } else if (id < ent) {
+            break;
+        }
+    }
+    if (best < 10000) {
+        float v = self->m_driver->m_car->m_speed * 2.23694f;
+        v = v * 0.00666667f;
+        float t = MinF(v, 1.0f);
+        int base;
+        unsigned short extra;
+        if (*(float *)((char *)self + 0x1EC) > *d) {
+            *i = 1;
+            extra = (unsigned short)(g_aiTuning.m_cornerExtraSegmentsDrifting * t);
+            base = g_aiTuning.m_cornerStartSegmentsDrifting;
+        } else {
+            *i = 0;
+            extra = (unsigned short)(g_aiTuning.m_cornerExtraSegments * t);
+            base = g_aiTuning.m_cornerStartSegments;
+        }
+        int total = base + extra;
+        short back = (short)-total;
+        unsigned short na = *a;
+        if (back)
+            *a = LaneWrapNode(seg->m_track, na + back);
+        short fwd = (short)total;
+        unsigned short nc = *c;
+        if (fwd)
+            *c = LaneWrapNode(seg->m_track, nc + fwd);
+        LANE_STEP_ANGLE(self, seg);
+        return true;
+    }
+    for (int k = 0; k < g_pickupState[6]; k++) {
+        int id = *(int *)seg;
+        if (id == LANE_TABLE[k].m_seg) {
+            int dist = LANE_TABLE[k].m_node - node;
+            if (dist < 0) {
+                if (!seg->m_track->m_loops)
+                    continue;
+                dist += seg->m_track->m_count;
+            }
+            if (dist >= 10000 || dist <= 0)
+                continue;
+            *a = LANE_TABLE[k].m_a;
+            *b = LANE_TABLE[k].m_node;
+            *c = LANE_TABLE[k].m_c;
+            *d = (float)LANE_TABLE[k].m_d;
+            *j = (LANE_TABLE[k].m_flags & 4) == 4;
+            *e = 0.0f;
+            *f = 0.0f;
+            unsigned char st = LANE_TABLE[k].m_flags & 3;
+            if (st == 0) {
+                *g = 0;
+                *h = 1;
+            } else if (st == 1) {
+                *g = 2;
+                *h = 0;
+            } else {
+                *g = 4;
+                *h = 0;
+            }
+            *i = 0;
+            LANE_STEP_ANGLE(self, seg);
+            return true;
+        } else if (id < LANE_TABLE[k].m_seg) {
+            break;
+        }
+    }
+    return false;
 }
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) and SegLength out of line here
