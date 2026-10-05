@@ -8,6 +8,7 @@
 #include "core/maths.h"
 #include "ai/airoad.h"
 #include "world/worldenv.h"
+#include "race/flowrecord.h"
 
 extern int g_ai3F72C4;                  // 0x003F72C4 (starts at -1)
 extern int g_ai3F72C8;                  // 0x003F72C8
@@ -301,3 +302,219 @@ void ResetAIDriver(C_vt_003B1204 *self)
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 float g_aiRiskScale;                                     // 0x005a96ec
 // ==== end datadefs ====
+
+// FUNCTION: 0x0016fcd0 (NONMATCHING only the stack slots of the two inline MaxF operand spills differ ([esp+0x1c]/[0x24] swapped in the first loop, 0x24/0x1c in the second); every other instruction matches; tried: width!=0 arm first, MaxF through a named copy, direct *a stores)
+// Risk summary of one channel: *a = average risk over the car's width (the m_440 channels from `channel`
+// outwards; a blocked (7) channel counts as 0), *b = the sum of the risk of free channels beyond the car's
+// edge, *c = the largest per-channel risk inside the width.
+void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *b, float *c)
+{
+    const float k = 8.0f / 255.0f;
+    *a = 0.0f;
+    *b = 0.0f;
+    *c = 0.0f;
+    if (m_444 == 0.0f)
+        return;
+    unsigned char width = m_440;
+    float v;
+    if (channel < 0x80) {
+        if (width != 0) {
+            for (int i = 0; i < m_440; i++) {
+                v = 8.0f - m_b[channel + i] * k;
+                if (m_a[channel + i] == 7)
+                    v = 0.0f;
+                *a = *a + v;
+                float cur = *c;
+                *c = MaxF(cur, v);
+            }
+            *a = *a / (float)m_440;
+        } else {
+            *a = 8.0f - m_b[channel] * k;
+        }
+        int j = m_442;
+        for (; j >= channel; j--) {
+            float f = m_b[j] * k;
+            if (f < 2.0f && m_a[j + channel] != 7)
+                *b = (8.0f - f) + *b;
+        }
+    } else {
+        if (width != 0) {
+            for (int i = 0; i < m_440; i++) {
+                v = 8.0f - m_b[channel - i] * k;
+                if (m_a[channel - i] == 7)
+                    v = 0.0f;
+                *a = *a + v;
+                float cur = *c;
+                *c = MaxF(cur, v);
+            }
+            *a = *a / (float)m_440;
+        } else {
+            *a = 8.0f - m_b[channel] * k;
+        }
+        int j = m_441;
+        for (; j <= channel; j++) {
+            float f = m_b[j] * k;
+            if (f < 2.0f && m_a[j + channel] != 7)
+                *b = (8.0f - f) + *b;
+        }
+    }
+}
+
+// FUNCTION: 0x0016f000 (NONMATCHING the game keeps best score and pick in stack slots with xmm0/xmm3-xmm7 holding constants (2.0 reloaded per use), pushes ebx/ebp/esi/edi at entry and loads the map into EDI; this build keeps best in a register and shrink-wraps; tried: volatile best, clamp forms (>0xFF vs >=0x100), separate w = sum*0.2f; w *= k)
+// Picks the channel the AI should aim at: every channel between the two risk-scale edges of the map
+// (0 and m_444, shifted by m_44c) is scored by how free its neighbourhood is (five samples of the free
+// space byte), weighted by a triangle over the map and a triangle over the span; the best score wins.
+int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map)
+{
+    int lo = (int)((0.0f - map->m_44c) * g_aiRiskScale) + 0x80;
+    if (lo < 0)
+        lo = 0;
+    else if (lo >= 0x100)
+        lo = 0xFF;
+    int hi = (int)((map->m_444 - map->m_44c) * g_aiRiskScale) + 0x80;
+    if (hi < 0)
+        hi = 0;
+    else if (hi >= 0x100)
+        hi = 0xFF;
+    float best = -0.1f;
+    int pick = 0x80;
+    for (int i = lo + 3; i < hi - 3; i++) {
+        float a = (float)i * (1.0f / 128.0f);
+        float b = (float)((i - lo) * 2) / (float)(hi - lo);
+        if (a > 1.0f)
+            a = 2.0f - a;
+        if (b > 1.0f)
+            b = 2.0f - b;
+        int sum = map->m_b[i - 3] + map->m_b[i - 1] + map->m_b[i] + map->m_b[i + 1] + map->m_b[i + 3];
+        float w = (float)sum * 0.2f;
+        w *= 8.0f / 255.0f;
+        float score = b * a * w;
+        if (score >= best) {
+            best = score;
+            pick = i;
+        }
+    }
+    return pick;
+}
+
+// FUNCTION: 0x0016ec70 (NONMATCHING the game keeps len/cover in stack slots ([esp+0x10]/[esp+0x14]) and holds the car matrix rows in xmm5/xmm6, storing rows 0-1 of both matrices only after the pushes, with row 2 stored early; this build keeps len/cover in XMM registers and orders the matrix copies/spills differently (frame size 0xF8 and the 0x28-byte callee-pop call match); tried: member-wise row copies, CMatrix copy-construct, rcar local first, copy2)
+// For every flow car that would cross the racer's path soon: the car's velocity relative to the racer gives
+// the time until they meet (`cover`, 0 when already within 12 m), and the box swept by the car's matrix over
+// the next stretch (from `cover` to `cover` + the end-vehicle time) is added to the map.
+void CB3AIAvoidanceMap::CheckCrashingTraffic()
+{
+    for (int i = 0; i < g_numFlowCars; i++) {
+        CAIFlowCar *car = (CAIFlowCar *)g_flowCars[i];
+        CVec4 rel = Vec4Sub(((CAIFlowCar *)m_racer->m_car)->m_vel, car->m_matrix->row[2] * car->m_vel.w);
+        float len;
+        if (kVec4ZeroLenSq > LengthSq(rel)) {
+            len = 0.01f;
+            rel = m_racer->m_matrix.row[2];
+        } else {
+            len = rel.NormaliseLength();
+            if (len < 0.01f)
+                len = 0.01f;
+        }
+        CVec4 d = Vec4Sub(car->m_matrix->row[3], m_20);
+        if (Abs(d.y) > g_aiTuning.m_vertDistDiscardTrafficRacecars)
+            continue;
+        CAIAvoidRacer *r = m_racer;
+        CVec4 dir = r->m_1af0;
+        float side = dir.Dot(d);
+        float lim = 0.0f - r->m_2448;
+        if (lim > side)
+            continue;
+        float dist = d.NormaliseLength();
+        float cover;
+        if (dist < 12.0f) {
+            cover = 0.0f;
+        } else {
+            float dp = d.Dot(rel);
+            if (dp < 0.01f)
+                continue;
+            cover = dist / (dp * len);
+            if (cover < 0.0f)
+                continue;
+            cover = cover - g_aiTuning.m_dtBetweenEndVehicle * 0.5f;
+            if (cover < 0.0f)
+                cover = 0.0f;
+            else if (cover > 8.0f)
+                continue;
+        }
+        CMatrix *cm = car->m_matrix;
+        CMatrix m1;
+        m1.row[0] = cm->row[0];
+        m1.row[1] = cm->row[1];
+        m1.row[2] = cm->row[2];
+        m1.row[3] = cm->row[3];
+        CVec4 q = ((CAIFlowCar *)r->m_car)->m_matrix->row[3];
+        CVec4 v0 = car->m_vel * cover;
+        float e = g_aiTuning.m_dtBetweenEndVehicle + cover;
+        CMatrix m2;
+        m2.row[0] = cm->row[0];
+        m2.row[1] = cm->row[1];
+        m2.row[2] = cm->row[2];
+        m1.row[3] = Vec4Add(cm->row[3], v0);
+        m2.row[3] = Vec4Add(m1.row[3], car->m_vel * e);
+        float s2 = dir.Dot(Vec4Sub(m1.row[3], q));
+        AIAddSweptBox(this, 3, s2, dist, cover, &m1.row[3], &m2.row[3], &m1.row[2], &m2.row[2],
+                      &g_trafficDrivers[car->m_slot].m_body->boxMin);
+    }
+}
+
+// FUNCTION: 0x00170260 (NONMATCHING the original reloads lane->m_track->m_nodes inside the arm (`mov ecx,esi; mov edx,[ecx+4]; mov ecx,[edx+8]; add eax,ecx`) and keeps node*10 in EAX, loads the node with `xor eax,eax; mov ax,[..]`, and uses separate StepSeg tails; this build CSEs the node pointer and uses movzx (0x345 bytes vs 0x382); tried: shared vs separate node variables, nd pointer vs repeated m_track->m_nodes[n] expressions; StepSeg stand-in needs the real body + an ALIGN_NEED RoadStepFind stand-in to keep this=ESI/node=EDI)
+// Places the racer in the map: m_00/m_10 are the two edges of the road at the racer's position (the road
+// points of its node and the next, interpolated by how far along it is), m_30 the flat direction from
+// edge 1 to edge 0 (the map's width axis, from the racer's velocity if the edges coincide), m_444 the road
+// width, m_20 the car's position, and m_44c / m_448 its signed offsets from the two edges.
+void CB3AIAvoidanceMap::CalculateCarPositionInMap()
+{
+    CRoadSeg *lane = (CRoadSeg *)m_racer->m_lane;
+    unsigned short n = m_racer->m_seg;
+    unsigned short a, i;
+    CRoadSeg *s;
+    const CRoadNode *nd;
+    if (lane->m_track->m_nodes[n].m_seg[0] == 0xFF &&
+        (nd = &lane->m_track->m_nodes[n], a = nd->m_next[1], nd->m_seg[1] != 0xFF)) {
+        s = g_roadSegs[nd->m_seg[1]].StepSeg(&a, 0);
+        i = a;
+    } else {
+        s = lane->StepSeg(&n, 0);
+        i = n;
+    }
+    const CAILaneLink *pts = (const CAILaneLink *)s->m_track->m_points;
+    unsigned short a0 = pts[i].m_a, a1 = pts[i + 1].m_a;
+
+    lane = (CRoadSeg *)m_racer->m_lane;
+    n = m_racer->m_seg;
+    unsigned short b;
+    if (lane->m_track->m_nodes[n].m_seg[1] == 0xFF &&
+        (nd = &lane->m_track->m_nodes[n], b = nd->m_next[0], nd->m_seg[0] != 0xFF)) {
+        s = g_roadSegs[nd->m_seg[0]].StepSeg(&b, 1);
+        i = b;
+    } else {
+        s = lane->StepSeg(&n, 1);
+        i = n;
+    }
+    pts = (const CAILaneLink *)s->m_track->m_points;
+    unsigned short b0 = pts[i].m_b, b1 = pts[i + 1].m_b;
+
+    float t = *(float *)((char *)m_racer + 0x18CC);
+    if (a0 == b0)
+        t = 1.0f;
+    else if (a1 == b1)
+        t = 0.0f;
+    const CVec4 *T = (const CVec4 *)g_pickupState[4];
+    m_00 = Lerp(T[a0], T[a1], t);
+    T = (const CVec4 *)g_pickupState[4];
+    m_10 = Lerp(T[b0], T[b1], t);
+    m_30 = Vec4Sub(m_00, m_10);
+    m_30.y = 0.0f;
+    if (kVec4ZeroLenSq > LengthSq(m_30))
+        m_30 = -Vec4Cross(g_vecUp, *(CVec4 *)((char *)m_racer + 0x18E0));
+    m_444 = m_30.NormaliseLength();
+    CVec4 q = ((CAIFlowCar *)m_racer->m_car)->m_matrix->row[3];
+    m_20 = q;
+    m_44c = Vec4Sub(m_20, m_10).Dot(m_30);
+    m_448 = 0.0f - Vec4Sub(m_20, m_00).Dot(m_30);
+}

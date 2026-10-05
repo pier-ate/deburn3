@@ -4730,3 +4730,5 @@ address,name,kind,convention,confidence,source,notes
 0x00160B90,InitCamTuning,function,custom(this=EAX),medium,p319_came,sets camera-effect spring defaults and registers them with the ValueDB (cfg path +0x240); caller 0x167291
 0x0015C130,C_vt_003A9514::V04,function,thiscall ret 8,medium,p319_came,free-camera update (pad sticks; modes 0-3 orbit/follow)
 0x0015F5E0,C_vt_003A9AB8::V02,function,thiscall ret 4,low,p319_came,slot 2 of the road-following camera (not decompiled)
+0x0016D420,AIAddSweptBox,function,stdcall,medium,p321_ai,"ten stack args (map,kind,side,dist,cover,p0,p1,at0,at1,box) ret 0x28; callers 0x16E7F7 0x16EA2E 0x16EFD7"
+0x0016F000,AIFindBestChannel,function,stdcall,medium,p321_ai,"map on stack ret 4; best channel by triangle-weighted free-space score; caller GenerateTarget 0x16CDAF"

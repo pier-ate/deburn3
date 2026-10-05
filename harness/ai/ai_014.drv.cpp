@@ -6,6 +6,9 @@
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "vehicle/vehiclemodel.h"
+#include "race/flowrecord.h"
+#include "ai/airoad.h"
+#include "common/align.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"
@@ -24,6 +27,11 @@ unsigned char   g_aiNearCarIds[6][25];  // 0x006499F8
 unsigned char   g_aiNearCarCount[8];    // 0x00649B36
 // g_aiRiskScale: defined in src/ai/ai_014.cpp (tools/datadefs.py)
 int g_pickupState[10];                  // 0x0073A164
+CFlowCar       *g_flowCars[64];         // 0x00731E90
+int             g_numFlowCars;          // 0x00731F9C
+CRoadSeg        g_roadSegs[256];        // 0x0060EA2C
+CVec4           g_vecUp;                // 0x0040A8C0
+void *volatile harness_escape[] = { g_roadSegs, &g_vecUp };
 int g_ai3F72C4 = -1, g_ai3F72C8 = -1, g_ai3F72CC = -1, g_ai3F72D0 = -1, g_ai3F72D4 = -1;
 
 // 0x16C4B0: this=ESI.
@@ -36,17 +44,26 @@ void CB3AIAvoidance::GenerateTarget()
     m_480 = 3.0f;
 }
 
-// 0x170260: this=EBX (two longer-lived locals take ESI/EDI).
-void CB3AIAvoidanceMap::CalculateCarPositionInMap()
+// 0x175190: five stack args, ret 0x14; holds an aligned object in the original (ALIGN_NEED), so StepSeg is
+// in alignment mode and keeps this=ESI, node=EDI.
+void __stdcall RoadStepFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode)
 {
-    int a = g_x, b = g_sh;
+    CONV_STACK(seg); CONV_STACK(node); CONV_STACK(link); CONV_STACK(outSeg); CONV_STACK(outNode);
+    ALIGN_NEED();
     g_fp();
-    m_444 = (float)a;
-    g_s = b;
-    g_fp();
-    m_448 = (float)(a + b);
-    g_s = a;
-    g_s = b;
+    *outSeg = (unsigned char)(link + node);
+    *outNode = (unsigned short)(int)seg;
+}
+// 0x175250: this=ESI, node=EDI, link on the stack (ret 4); the real body (src/ai/ai_016.cpp).
+CRoadSeg *CRoadSeg::StepSeg(unsigned short *node, int link)
+{
+    unsigned char id = m_id;
+    unsigned short n = *node;
+    RoadStepFind(this, n, link, &id, &n);
+    if (id == 0xFF)
+        return this;
+    *node = n;
+    return &g_roadSegs[id];
 }
 
 // 0x16F6C0: this on the stack, ret 4.
@@ -57,16 +74,16 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
     m_450 = 1.0f;
 }
 
-// 0x16EC70: this=EDI (a local with more uses takes ESI).
-void CB3AIAvoidanceMap::CheckCrashingTraffic()
+// 0x16D420: stdcall (ret 0x28), ten stack arguments (map, kind, side, dist, cover, p0, p1, at0, at1, box); preserves
+// the callee-saved registers.
+void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float dist, float cover,
+                   CVec4 *p0, CVec4 *p1, CVec4 *at0, CVec4 *at1, const CVec4 *box)
 {
-    int x = g_s;
+    CONV_STACK(map); CONV_STACK(kind); CONV_STACK(side); CONV_STACK(dist); CONV_STACK(cover);
+    CONV_STACK(p0); CONV_STACK(p1); CONV_STACK(at0); CONV_STACK(at1); CONV_STACK(box);
     g_fp();
-    m_00.x = (float)x;
-    g_fp();
-    m_10.x = (float)x * 2.0f + (float)(int)this->m_racer;
-    g_s = x;
-    g_s = x + 1;
+    g_s = (int)map + kind + (int)(side + dist + cover);
+    g_s = (int)(p0->x + p1->x + at0->x + at1->x + box->x);
 }
 
 // 0x16E5E0: this=ESI, six stack args, ret 0x18.
@@ -79,14 +96,7 @@ void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool a, int b, 
     m_30.x = (float)(a + b + kind);
 }
 
-// 0x16FCD0: this=ECX, channel=EDX (kept), three stack args, ret 0xC.
-void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *b, float *c)
-{
-    CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
-    *a = (float)m_a[channel];
-    *b = (float)m_b[channel];
-    *c = (float)m_c[channel];
-}
+// 0x16FCD0 GetChannelRisk: real body in src/ai/ai_014.cpp.
 typedef void (__fastcall CB3AIAvoidanceMap::*PFN_GetChannelRisk)(int, float *, float *, float *);
 PIN_METHOD(CB3AIAvoidanceMap, GetChannelRisk, PFN_GetChannelRisk);
 
@@ -144,6 +154,12 @@ void C_vt_003B1204::Slot8(bool) {}
 extern "C" __declspec(dllexport) void HarnessEntry(CB3AIAvoidance *av, C_vt_003B1204 *drv, CAISegHolder *lane,
                                                     unsigned short seg, const CVec4 *pos, float *a, float *b, float *c, int k)
 {
+    if (k == 3)
+        av->CalculateCarPositionInMap();            // 0x16D37F: ebx = map
+    if (k == 2)
+        av->CheckCrashingTraffic();                 // 0x16D407: edi = map
+    if (k == 1)
+        g_sink = AIFindBestChannel(av);              // 0x16CDAF: push esi
     if (k == 0)
         ResetAIDriver(drv);                         // 0x1A9EC0 (esi = driver)
     if (!av->Prepare())                             // 0x16AAA8: ecx = avoidance

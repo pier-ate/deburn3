@@ -397,6 +397,121 @@ bool __stdcall AILaneRight1(unsigned short i, CAILaneView *v, CVec4 *out)
     return true;
 }
 
+#ifdef B3_LANESIDEBYSIDE
+// Lane flags contributed by one node of a track for a planner (the body of LaneState, accumulating).
+static __forceinline void LaneNodeFlags(unsigned &r, const CRoadNode *nd, const char *p)
+{
+    if (*(int *)(*(char **)(p + 4) + 0x1920) == 0) {
+        if ((nd->m_flags & 7) == 4)
+            r |= 1;
+    } else {
+        if (!p[0x1F1] && (nd->m_flags & 7) == 4)
+        {
+            if (p[0x291])
+                r |= 1;
+            else
+                r |= 4;
+        }
+        if (!p[0x1F0] && ((nd->m_flags & 7) == 1 || (nd->m_flags & 7) == 3) && *(int *)(p + 0x1FC))
+        {
+            if (p[0x292])
+                r |= 1;
+            else
+                r |= 4;
+        }
+    }
+}
+
+// FUNCTION: 0x00178310 (NONMATCHING (disabled: defining it replaces the harness stand-in and regresses the matched caller 0x1785C0, whose call set-up needs this=ECX/from=EDX; compile with B3_LANESIDEBYSIDE to enable) ops and structure of the three node loops match but the convention differs: the game takes this=ECX, from=EDX (r in EAX, nodes in EDI) where ours takes this=EAX, from=ECX and spills r to the stack; tried: no pins, CONV_STACK(pl,to), copy locals t/nodes/p, first-node local, LaneState-style order (nd, r, p, t), no locals at all (this goes to the stack), unsigned return; permuter candidate)
+// Lane flags over the nodes from..to of this segment's track (wrapping on a loop; clamped to the
+// last node with bit 2 set on an open track): 4 = a blocked node at the start, else the OR of
+// each node's LaneNodeFlags.
+int CRoadSeg::LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned short to)
+{
+    CONV_STACK(pl); CONV_STACK(to);
+    CRoadNode *first = &m_track->m_nodes[from];
+    unsigned r = 0;
+    if ((first->m_flags & 7) == 5)
+        return 4;
+    const char *p = (const char *)pl;
+    CRoadTrack *t = m_track;
+    CRoadNode *nodes = t->m_nodes;
+    unsigned short count = t->m_count;
+    if (to >= count) {
+        if (t->m_loops) {
+            to = to - count;
+        } else {
+            to = count - 1;
+            r = 2;
+        }
+    }
+    if (from > to) {
+        if (from < count) {
+            const CRoadNode *nd = first;
+            for (unsigned short n = count - from; n; n--, nd++)
+                LaneNodeFlags(r, nd, p);
+        }
+        const CRoadNode *nd = nodes;
+        for (unsigned short n = to + 1; n; n--, nd++)
+            LaneNodeFlags(r, nd, p);
+    } else {
+        const CRoadNode *nd = first;
+        for (unsigned short n = to - from + 1; n; n--, nd++)
+            LaneNodeFlags(r, nd, p);
+    }
+    return r;
+}
+
+// Dot(*a - b, n) over xyz into float `r`, spelled out because inline_depth(0) (below) stops CVec4::Dot /
+// Vec4Sub inlining (and __forceinline does not override it).
+#define SIDE_DOT(r, a, b, n)     {         __m128 sq_ = _mm_mul_ps(_mm_sub_ps((a)->v, (b).v), (n).v);         __m128 yzwx_ = _mm_shuffle_ps(sq_, sq_, 0x39);         __m128 sum_ = _mm_add_ss(sq_, yzwx_);         __m128 zwxy_ = _mm_shuffle_ps(yzwx_, yzwx_, 0x39);         sum_ = _mm_add_ss(sum_, zwxy_);         _mm_store_ss(&(r), sum_);     }
+
+#pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
+// FUNCTION: 0x00173e40 (NONMATCHING the four Normalise/Dot sections match op for op, but the callees AILaneRight2/3 (0x1744F0/0x174580, own NONMATCHING: v=ECX,out on the stack here, game v=ESI,out=EDI) change the call set-up and homes: the game keeps this in EAX copied to ESI, node in EBX, pos reloaded into EDI, ours has this=EDI, node=ESI; tried: SideFlags with Vec4Sub/Dot calls (inline_depth(0) leaves them out of line), spelled-out dot macro, CONV_STACK(node))
+// Which of the four lane edges around link `node` of the view the position `pos` is on the outer side of
+// (further than `thr` along the edge's normalised right vector): 4 = next link's start edge, 1 / 2 = this link's
+// start / end edges, 8 = the end edge's mirror. Caller 0x170b30.
+unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
+{
+    CONV_STACK(node);
+    const CAILaneLink *l = m_links->m_links + node;
+    unsigned short b0 = l[0].m_b;
+    unsigned short a1 = l[1].m_a;
+    unsigned flags = 0;
+    CVec4 right;
+    if (AILaneRight2((unsigned short)(node + 1), this, &right)) {
+        right.Normalise();
+        float d;
+        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[a1], right)
+        if (d > thr)
+            flags = 4;
+    }
+    if (AILaneRight0(node, this, &right)) {
+        right.Normalise();
+        float d;
+        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[a1], right)
+        if (d > thr)
+            flags |= 1;
+    }
+    if (AILaneRight1(node, this, &right)) {
+        right.Normalise();
+        float d;
+        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[b0], right)
+        if (d > thr)
+            flags |= 2;
+    }
+    if (AILaneRight3(node, this, &right)) {
+        right.Normalise();
+        float d;
+        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[b0], right)
+        if (d > thr)
+            flags |= 8;
+    }
+    return flags;
+}
+#pragma inline_depth()
+#endif
+
 // FUNCTION: 0x001785c0
 // 4 = no route; otherwise whether the lanes from..to on a slot's track are side by side.
 int __stdcall RoadLaneCheck(unsigned char slot, int a, unsigned short from, unsigned short to)
@@ -411,7 +526,7 @@ int __stdcall RoadLaneCheck(unsigned char slot, int a, unsigned short from, unsi
         goto none;
     if (!g_roadSegs[slot].m_track->ClearAhead(from, (unsigned short)d))
         goto none;
-    return g_roadSegs[slot].LanesAreSideBySide(from, a, to);
+    return g_roadSegs[slot].LanesAreSideBySide(from, (CAIPlanner *)a, to);
 none:
     return 4;
 }
@@ -1028,10 +1143,48 @@ bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsi
     return false;
 }
 
-// 0x174050 (not decompiled): classifies the key node `node` of `seg` against the position `ctx`: node=ECX, seg=EDX,
-// ctx on the stack (ret 4); returns zero when the position is not found, else a mask: 4 = continue forwards along the
-// node list, 8 = backwards, 1 / 2 = leave the segment through link 0 / 1.
-unsigned __fastcall KeyNodeFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx);
+// FUNCTION: 0x00174050 (NONMATCHING all four sections and the Vec4Sub/Cross/neg/Dot expansions match op for op; allocation differs: the game keeps ctx in EBX (loaded before the pushes), flags in EAX and the node pair through one pointer in ECX (`lea ecx,[edx+ecx*4]`, [ecx],[ecx+4],[ecx+2],[ecx+6]) with g_pickupState[4] in ESI, ours keeps flags in EBX, reloads ctx into EAX and indexes [edx+eax*4+k]; tried: pts local vs reload per use, SRoadPtPair vs ushort walk, pos local vs direct, CONV_STACK(ctx) vs none; permuter candidate)
+// Classifies the key node `node` of `seg` against the position `ctx` (a CVec4): returns a mask: 4 = continue
+// forwards along the node list, 8 = backwards, 1 / 2 = leave the segment through link 0 / 1. Each bit is the
+// side of a lane edge (the edge's flat right vector against the offset from its start point) the position is on.
+unsigned __fastcall KeyNodeFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx)
+{
+    // The point table holds one index pair per node: this node's (p0, p1) and the next node's (p2, p3).
+    const unsigned short *w = (const unsigned short *)seg->m_track->m_points + node * 2;
+    unsigned short p0 = w[0], p2 = w[2], p1 = w[1], p3 = w[3];
+#define POS (*(const CVec4 *)ctx)
+#define PT(i) (((const CVec4 *)g_pickupState[4])[i])
+    unsigned flags = 0;
+    if (p2 != p3) {
+        CVec4 d = Vec4Sub(PT(p3), PT(p2));
+        CVec4 r = Vec4Cross(d, g_vecUp);
+        CVec4 n = -r;
+        if (Vec4Sub(POS, PT(p2)).Dot(n) > 0.0f)
+            flags = 4;
+    }
+    {
+        CVec4 d = Vec4Sub(PT(p2), PT(p0));
+        CVec4 r = Vec4Cross(d, g_vecUp);
+        CVec4 n = -r;
+        if (Vec4Sub(POS, PT(p0)).Dot(n) > 0.0f)
+            flags |= 1;
+    }
+    {
+        CVec4 d = Vec4Sub(PT(p3), PT(p1));
+        CVec4 r = Vec4Cross(d, g_vecUp);
+        if (Vec4Sub(POS, PT(p1)).Dot(r) > 0.0f)
+            flags |= 2;
+    }
+    if (p1 != p0) {
+        CVec4 d = Vec4Sub(PT(p1), PT(p0));
+        CVec4 r = Vec4Cross(d, g_vecUp);
+        if (Vec4Sub(POS, PT(p0)).Dot(r) > 0.0f)
+            flags |= 8;
+    }
+    return flags;
+}
+#undef PT
+#undef POS
 
 // FUNCTION: 0x00175570 ?KeyLookup@@YIPAUCKeyHandle@@GIPAGPAUCKeyCtx@@@Z (NONMATCHING ops, branches and arm order match; register homes differ: the game keeps node in EBP (xor ebp,ebp; mov bp,[idx]) and reloads ctx from its stack slot for every KeyNodeFlags call, with EDI a free temp for the next node, ours keeps ctx in EBP and the node in EDI and splits the loop-entry loads; tried: next-node ushort locals per arm, CONV_STACK(idx/ctx), volatile ctx (count then moves to EBP); permuter candidate)
 // Walks the road from `seg` (passed as `id`) and node *idx towards the node that `ctx` is nearest (at most 0x80
@@ -1823,6 +1976,85 @@ void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int u
         if (k & 4)
             return;
         nd = &g_roadSegs[id].m_track->m_nodes[n];
+    }
+}
+
+// What 0x1724F0 reads of the driver's racer and its car.
+struct CAIDesiredCar
+{
+    char        pad0000[0x1550];
+    bool        m_1550;                 // +0x1550
+    char        pad1551[3];
+    signed char m_slot;                 // +0x1554 index into the racer pool
+    char        pad1555[3];
+    int         m_1558;                 // +0x1558 (3 = special mode)
+};
+struct CAIDesiredRacer
+{
+    char            pad0000[0x10DC];
+    float           m_time;             // +0x10DC race time
+    char            pad10E0[0x134C - 0x10E0];
+    int             m_state;            // +0x134C 0 = not racing
+    char            pad1350[0x18FA - 0x1350];
+    bool            m_18fa;             // +0x18FA
+    char            pad18FB[0x1920 - 0x18FB];
+    int             m_kind;             // +0x1920
+    char            pad1924[0x2440 - 0x1924];
+    CAIDesiredCar  *m_car;              // +0x2440
+    char            pad2444[0x2450 - 0x2444];
+    int             m_2450;             // +0x2450
+};
+extern float g_aiNoRaceSpeed;           // 0x005A9770 (.data, 0.0 at boot; set elsewhere)
+
+// FUNCTION: 0x001724f0
+// Picks the speed the driver aims for this frame (m_9c4): the road speed limited by the steering angle
+// (SpeedForSteering), then by the lane's target speed (TargetSpeedA, when the car is in the special mode and
+// its slot's racer flag is set), or while racing as a catch-up / speed-match value, floored at the tuned minimum;
+// finally eased down when the steering rate (m_9d4) is high. this=EAX.
+void CB3AIDriver::CalculateDesiredSpeed()
+{
+    bool useTarget = false;
+    CAIDesiredRacer *racer = (CAIDesiredRacer *)m_racer;
+    if (!AIOwnerCarFlag(AIOwner(m_racer))) {
+        if (racer->m_car->m_1558 == 3) {
+            const CAIDesiredRacer *slot;
+            if (g_raceState.numLocal == 0)
+                slot = 0;
+            else
+                slot = (const CAIDesiredRacer *)&g_raceState.racerPool[racer->m_car->m_slot];
+            if (slot->m_18fa)
+                useTarget = true;
+        }
+    }
+    float road = SpeedForSteering(*(float *)((char *)this + 0x780));
+    float speed = road;
+    m_9d0 = road;
+    m_9c4 = road;
+    racer = (CAIDesiredRacer *)m_racer;
+    if (racer->m_state == 0) {
+        float cap = g_aiNoRaceSpeed;
+        m_9c4 = cap;
+        m_9c4 = MinF(cap, speed);
+    } else if (racer->m_kind == 1 && !useTarget) {
+        speed = CalcSpeedMatchSpeed(speed);
+        m_9c4 = speed;
+        racer = (CAIDesiredRacer *)m_racer;
+        if (!m_a31 && racer->m_time > m_a0c)
+            m_9c4 = CalcCatchupSpeed(speed);
+        else
+            m_9dc = 0.0f;
+        racer = (CAIDesiredRacer *)m_racer;
+        if (racer->m_2450 != 1)
+            m_9c4 = MaxF(m_9c4, g_aiTuning.m_minSpeedMps);
+        else
+            m_9c4 = MaxF(m_9c4, 0.0f);
+        useTarget = false;
+    }
+    if (useTarget)
+        m_9c4 = MinF(m_9c4, TargetSpeedA());
+    if (Abs(m_9d4) > 1.0f) {
+        float k = ClampF(Abs(m_9d4) * 0.125f, 0.0f, 1.0f);
+        m_9c4 = (1.0f - k) * m_9c4;
     }
 }
 

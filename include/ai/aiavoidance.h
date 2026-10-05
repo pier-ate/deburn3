@@ -76,6 +76,24 @@ extern unsigned char g_aiNearCarCount[];        // 0x00649B36
 
 struct CRoadSeg;
 
+// A flow (traffic) car as CB3AIAvoidanceMap::CheckCrashingTraffic reads it (p321_ai): velocity at +0xB0
+// (w = speed), world matrix pointer at +0x204, traffic driver slot at +0x242B. Also read through the racer's car (+0x2440).
+struct __declspec(align(16)) CAIFlowCar
+{
+    char     pad00[0xB0];
+    CVec4    m_vel;                     // +0xB0 (w = speed at +0xBC)
+    char     padC0[0x204 - 0xC0];
+    CMatrix *m_matrix;                  // +0x204
+    char     pad208[0x242B - 0x208];
+    signed char m_slot;                 // +0x242B
+};
+
+struct CB3AIAvoidanceMap;
+// 0x16D420 (ai_014, not decompiled; ten stack arguments, ret 0x28): adds the swept box of a crashing car:
+// two world rows (p0/p1 are the translation rows of the matrix at the start and end of the sweep).
+void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float dist, float cover,
+                   CVec4 *p0, CVec4 *p1, CVec4 *at0, CVec4 *at1, const CVec4 *box);
+
 struct __declspec(align(16)) CB3AIAvoidanceMap
 {
     CVec4          m_00;                // +0x00
@@ -111,6 +129,9 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     void AddSpan(CRoadSeg *seg, unsigned short node, signed char risk, float cover, float c);   // 0x16F400 (this=EBX, seg=EAX, node=EDX, ret 0xC; p296)
     void __fastcall GetChannelRisk(int channel, float *a, float *b, float *c);    // 0x16FCD0 (this=ECX, channel=EDX, ret 0xC)
 };
+
+// 0x16F000 (ai_014): map on the stack, ret 4; the channel to aim at.
+int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map);
 
 struct __declspec(align(16)) CB3AIAvoidance : CB3AIAvoidanceMap
 {
