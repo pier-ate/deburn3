@@ -42,8 +42,8 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **About 9 concurrent agents:** esc28 (Opus, four disabled callee bodies) and Sonnet batches p250–p257.
-- **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
+- **Permuter batch 11** (`--all-nonmatching --max-size 0x300 --time-per 150`, 24 workers, log build/permuter/batch11.log): 989 NONMATCHING functions, about 41 h of CPU. Apply its matches with `--apply-matches --skip <busy TUs>` at integration points.
+- **No batch agents running** (paused for a context compaction). Resume at **4 concurrent agents** (the user's call after the 9-agent stretch), landing them with `python tools/cycle.py --cut N`.
 
 ## Next
 
@@ -168,6 +168,10 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batches p250–p259, permuter apply, cycle.py:** p250_net 0/4, p251_fe 1/4, p252_hud 0/4, p253_fe 1/4, p254_fe 2/4, p255_veh 0/4, p256_aud 1/4, p257_rend 3/4, p258_fe 1/4, p259_cam 0/4.
+  - esc28 (Opus): 0 bodies enabled; rule R3d (stack-alignment classification sees uncalled /GL functions, so a disabled callee can cost a sibling it never calls).
+  - Permuter batch 10 finished (95/749 matched overall); `--apply-matches` added 19 more exact matches, regression-checked, busy TUs skipped. Batch 11 started on all 989 NONMATCHING functions ≤0x300.
+  - Token use: the user flagged the burn; the main cost was the coordinator's own long-context round trips (4-5 calls per batch), not the agents. tools/cycle.py now lands every finished batch and cuts replacements in one call. Agent count back to 4.
 - **esc27 (Opus, 111 calls): inliner thresholds scale with whole-program size.** c2 loosens -inlT/-inlfcsw for small programs (+15/+10); the game's link runs at T71/fcsw30, so a harness reproduces it with `/d2:"-inlT56 -inlfcsw20"` and the final link needs no flag (ltcgfull already makes the game's out-of-line calls for 6 of 7 targets). 0 new matches; 0x106D00 diff 81→22. p242_inl moved 11 drivers to the new line with no match lost (audio_015 keeps T70). The 2.2 MB of generated filler sources in research/esc27 are untracked.
 - **Batches p234–p249:** p234_fe 3/4 (+0xB1080; flow_018 7/7), p235_fe 1/4, p236_veh 0/4, p237_aud 1/4, p238_cg1 2/4, p239_game 0/4, p240_world 0/4, p241_rend 0/4 (+0x40500 ReflectView via XGMatrixTranspose), p243_fe 1/4, p244_fe 1/4, p245_game 0/3, p246_world 0/4, p247_aud 0/4, p248_fe 1/4, p249_cg1 1/4.
   - p239's real PickEventCar regressed SetupMultiRace 0x5F4A0; the agent had re-annotated the caller NONMATCHING, which I reversed (body `#if 0`, stub restored, MATCH again). Rule kept: never trade an existing match for a new NONMATCHING body. esc28 now works the disabled bodies (Hermite, 0x12C3F0, CHud::Setup, PickEventCar).
