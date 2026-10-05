@@ -400,3 +400,38 @@ bool CPartDyn::Func_12F8E0(int type)
     }
     return false;
 }
+
+// FUNCTION: 0x00128c30 (NONMATCHING convention matches (this=EDX, fromModel=EAX as unsigned char, wide on the stack, ret 8, w=z copy quirk reproduced); the game keeps model in EDI/other in ESI and reloads this->m_model after the branches (this stays in EDX), we put other in EDI and reuse model in EDX; tried: bool/int/uchar params, order swap, local model vs m_model-> everywhere, if/else vs ternary constants)
+// The anchor point of one end of the part chain (index 0 or 3, paired with part 6 or 7): the
+// pose or model row blended by the model's scale, with y moved by a fraction of the pair's y gap.
+CVec4 CPartFxEnd::PartAnchor(bool wide, unsigned char fromModel)
+{
+    int idx, other;
+    if (wide) {
+        other = 7;
+        idx = 3;
+    } else {
+        other = 6;
+        idx = 0;
+    }
+    CVec4 v;
+    if (fromModel) {
+        SPartModelFx *m = m_model;
+        float s = m->scale[idx];
+        CVec4 t = m->ent[idx].a * s;
+        v.v = _mm_add_ps(m->ent[idx].b.v, t.v);
+    } else {
+        float s = m_model->scale[idx];
+        CMatrix *mat = &m_pose->mats[0x1C + idx];
+        CVec4 t = mat->row[0] * s;
+        v.v = _mm_add_ps(mat->row[1].v, t.v);
+    }
+    SPartModelFx *m = m_model;
+    float d = m->ent[other].b.y - m->ent[idx].b.y;
+    if (wide)
+        d *= 0.4f;
+    else
+        d *= 0.5f;
+    v.y += d;
+    return v;
+}

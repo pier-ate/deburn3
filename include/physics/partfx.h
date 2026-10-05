@@ -141,4 +141,23 @@ CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds);
 // 0x1295B0 (m=EAX, origin=ECX, slot and b on the stack, ret 8): (m with its translation moved by -origin) * b, translation + origin.
 CMatrix __stdcall RotateAbout(const CMatrix *m, const CVec4 *origin, const CMatrix *b);
 
+// ---- added by p165_phys: 0x128C30 ----
+struct SPartFxEnt { CVec4 a; CVec4 b; char pad20[0x20]; };           // 0x40 bytes
+struct SPartModelFx
+{
+    char       pad00[0x90];
+    SPartFxEnt ent[8];                  // +0x90
+    char       pad290[0xA70 - 0x290];
+    float      scale[8];                // +0xA70
+};
+struct SPartPoseFx { CMatrix mats[0x24]; };
+struct CPartFxEnd
+{
+    char          pad00[0x14];
+    SPartPoseFx  *m_pose;               // +0x14
+    SPartModelFx *m_model;              // +0x18
+    // 0x128C30 (this=EDX, fromModel=EAX, wide on the stack, return slot on the stack, ret 8).
+    CVec4 PartAnchor(bool wide, unsigned char fromModel);
+};
+
 #endif

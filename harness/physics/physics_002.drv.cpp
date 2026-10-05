@@ -27,6 +27,10 @@ static __declspec(noinline) void CallPartPos(CPartFx *fx, int part, CVec4 *out)
     *out = fx->PartPos(part);               // 0x128d5a: push edi(this); mov edx,esi; lea eax,[..]
 }
 
+static __declspec(noinline) void CallAnchor(CPartFxEnd *fx, bool wide, CVec4 *out)
+{
+    *out = fx->PartAnchor(wide, false);
+}
 CVec4 g_dA, g_dB, g_dC, g_dOut;
 float g_dF1, g_dF2;
 static __declspec(noinline) void CallDyn(CPartDyn *p, float t, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc, int sel)
@@ -72,6 +76,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
     g_sinkI += id;
     g_sinkP = (int)fx;
     CallPartPos(fx, part, out);
+    CallAnchor((CPartFxEnd *)fx, n != 0, out);
     PosePart(fx, part);                     // 0x12926d: mov esi,3; call (edi = this)
     PosePart(fx, 0);
     g_sinkI += part;

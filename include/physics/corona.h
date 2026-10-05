@@ -155,4 +155,50 @@ struct SFxMatCar { CMatrix m; SFxGlowDef *def; };
 // 0x1879E0 (index=EDX with ECX unused, five stack dwords, ret 0x14): FxGlowStreak for every point of one slot.
 void __fastcall FxGlowStreaks(int unused, int index, SFxGlowOwner *owner, SFxMatCar *car, const CVec4 *vel, const CVec4 *a, float size);
 
+
+// ---- added by p165_phys: 0x184AD0 (car impact effect) ----
+struct SFxImpRacer { char pad00[0x1920]; int m_1920; };
+struct SFxImpDef { char pad00[0x34]; float m_34; };
+struct SFxImpDmg { char pad00[0x49C]; float m_49c; };
+struct SFxImpCar                         // CPlayerCar seen by 0x184AD0
+{
+    char         pad000[0x210];
+    bool         m_210;                 // +0x210
+    char         pad211[0xCC0 - 0x211];
+    SFxImpDef   *def;                   // +0xCC0
+    SFxImpDmg   *dmg;                   // +0xCC4
+    char         padCC8[0x13F4 - 0xCC8];
+    SFxImpRacer *racer;                 // +0x13F4
+};
+// 0x188600 (tbl=EAX, vel2=ECX, arg=ESI, five stack dwords, ret 0x14; not yet decompiled).
+void __stdcall FxSub188600(const CVec4 *p, const CVec4 *vel1, float h, float f, bool flag, const char *tbl, CVec4 *vel2, void *arg);
+// 0x184AD0 (car=EAX, kind=EDI, arg/car2/pos on the stack, ret 0xC).
+void __stdcall FxImpact(int kind, SFxImpCar *car, void *arg, const CPlayerCar *car2, const CVec4 *pos);
+
+
+// ---- added by p165_phys: 0x186D50 (crash flash sparks) ----
+#include "core/vec2.h"
+struct SFxFlashDef { char pad00[0x30]; CVec4 pos; };        // +0x30
+struct SFxFlashDmg { char pad00[0x100C]; float m_100c; };   // +0x100C
+struct SFxFlashCar                                          // CPlayerCar seen by 0x186D50
+{
+    char         pad00[0xB0];
+    CVec4        vel;                                       // +0xB0 (w = +0xBC speed)
+    char         padC0[0xCC0 - 0xC0];
+    SFxFlashDef *def;                                       // +0xCC0
+    SFxFlashDmg *dmg;                                       // +0xCC4
+};
+extern int  g_fxSparkKinds[3];          // 0x0041A514
+extern char g_fxSparkFlags[3];          // 0x007547CC
+// 0x181A80 SpawnSparksAlongLine is declared in src/world/world_002.cpp (kind=EAX, eleven stack dwords, ret 0x2C).
+void __stdcall SpawnSparksAlongLine(int kind, CCoronaFx *fx, const CVec4 *newPos, const CVec4 *oldPos,
+                                    const CVec4 *vel, float length, float fade, const CVec2 *uv,
+                                    float width, char *flag, int a, int b);
+// 0x186D50 (car=EAX, fx and uv on the stack, ret 8): sparks along the car's last-frame path while the crash is under 5 s old.
+void __stdcall FxCrashSparks(SFxFlashCar *car, CCoronaFx *fx, const CVec2 *uv);
+
+
+// 0x187AC0 (index=EDX with ECX unused, six stack dwords, ret 0x18): FxGlowStreak for every point of one slot, velBack for points with z < 0.
+void __fastcall FxGlowStreaksSided(int unused, int index, SFxGlowOwner *owner, SFxMatCar *car, const CVec4 *velFront, const CVec4 *velBack, const CVec4 *a, float size);
+
 #endif

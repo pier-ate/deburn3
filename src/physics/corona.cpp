@@ -270,3 +270,122 @@ void __fastcall FxGlowStreaks(int, int index, SFxGlowOwner *owner, SFxMatCar *ca
         FxGlowStreak(a, &dir, owner, (const RwV3d *)&world, vel, size);
     }
 }
+
+// FUNCTION: 0x0017e6e0
+// A random 4-vector in a box: four generator steps (w first) scaled to [0,1), then range->base +
+// range->scale * v.
+CVec4 CRandom::Vec4InRange(const SFxRandRange *volatile range)
+{
+    CVec4 v;
+    unsigned r1 = Int();
+    unsigned r2 = Int();
+    unsigned r3 = Int();
+    unsigned r4 = Int();
+    v.x = (float)r4;
+    v.y = (float)r3;
+    v.z = (float)r2;
+    v.w = (float)r1;
+    CVec4 s;
+    s = v * kRandScale;
+    const SFxRandRange *rr = range;
+    CVec4 r;
+    r.v = _mm_add_ps(rr->base.v, _mm_mul_ps(rr->scale.v, s.v));
+    return r;
+}
+
+// FUNCTION: 0x00184ad0 (NONMATCHING convention (car=EAX, kind=EDI, three stack args, ret 0xC) and flow match; the game returns both VelocityAt results through one temp slot that is also vel2 (frame 0x48, vel1 at 0x30, vel2/temp at 0x40) where we keep three separate slots (frame 0x58); also mov eax,table before lea ecx,vel2 swapped; tried: vel1/vel2 declaration order, direct-init of vel2 (drops the copy), assignment forms, CVec4 p copy forms)
+// Impact effect for kinds 3, 5, 6, 8: the contact velocities of both cars at pos and the height of
+// pos above the car's reference point go to the effect spawner (0x188600).
+void __stdcall FxImpact(int kind, SFxImpCar *car, void *arg, const CPlayerCar *car2, const CVec4 *pos)
+{
+    CONV_STACK(arg);
+    CONV_STACK(car2);
+    CONV_STACK(pos);
+    bool noRacer = car->racer->m_1920 == 0;
+    bool flag;
+    if (car->m_210 || kind == 8)
+        flag = true;
+    else
+        flag = false;
+    CVec4 p;
+    p = *pos;
+    CVec4 vel1;
+    vel1 = ((const CPlayerCar *)car)->VelocityAt(&p);
+    CVec4 vel2;
+    vel2 = car2->VelocityAt(&p);
+    float h = p.y - car->def->m_34 + car->dmg->m_49c;
+    switch (kind) {
+    case 3:
+    case 5:
+    case 6:
+    case 8: {
+        float f;
+        if (noRacer)
+            f = 1.5f;
+        else
+            f = 1.0f;
+        FxSub188600(&p, &vel1, h, f, flag, &g_fxTable60DFD0, &vel2, arg);
+        break;
+    }
+    }
+}
+
+// FUNCTION: 0x00186d50 (NONMATCHING only the order of the two movaps loads: the game loads car->vel (xmm1) before def->pos (xmm0), we load pos first; everything else (convention, frame, constants, loop, call) matches; tried: pos/vel statement order, scaled temp, constant folding split, dt re-read)
+// While a crash is under 5 s old, leaves a spark trail along the car's path over the last frame
+// for each of three spark kinds; the trail fades out between 2.5 s and 5 s.
+void __stdcall FxCrashSparks(SFxFlashCar *car, CCoronaFx *fx, const CVec2 *uv)
+{
+    CONV_STACK(fx);
+    CONV_STACK(uv);
+    float t = *(float *)((char *)fx + 0x64578) - car->dmg->m_100c;
+    if (t >= 5.0f)
+        return;
+    float fade;
+    if (2.5f > t)
+        fade = 1.0f;
+    else
+    {
+        float k = (t - 2.5f) * 0.4f;
+        k = k * 0.9f;
+        fade = 1.0f - k;
+    }
+    float dt = *(float *)((char *)fx + 0x6457C);
+    CVec4 oldPos;
+    oldPos = car->def->pos;
+    CVec4 vel;
+    vel = car->vel;
+    CVec4 scaled = vel * dt;
+    CVec4 newPos = Vec4Sub(oldPos, scaled);
+    float length = car->vel.w * *(float *)((char *)fx + 0x6457C);
+    for (int i = 0; i < 3; i++)
+        SpawnSparksAlongLine(g_fxSparkKinds[i], fx, &newPos, &oldPos, &vel, length, fade, uv, fade,
+                             &g_fxSparkFlags[i], 1, 1);
+}
+
+// FUNCTION: 0x00187ac0 (NONMATCHING body, calls and convention match instruction for instruction except the loop: the game hoists xorps xmm3 (the 0.0 of the z test) out of the loop with a jmp over the loop-head padding, we keep xorps xmm0 inside; tried: p.z < 0 / 0 > p.z / !(p.z >= 0), do-while)
+// Like FxGlowStreaks, but each point picks its velocity by the side of the car it is on: points
+// with z < 0 use velBack, the others velFront.
+void __fastcall FxGlowStreaksSided(int, int index, SFxGlowOwner *owner, SFxMatCar *car, const CVec4 *velFront, const CVec4 *velBack, const CVec4 *a, float size)
+{
+    SFxGlowDef *def = car->def;
+    int count = def->counts[index];
+    SFxGlowPoint *pt = def->lists[index];
+    if (count <= 0)
+        return;
+    for (; count > 0; count--, pt++) {
+        CVec4 local;
+        local = pt->pos;
+        CVec4 world = TransformPoint(car->m, local);
+        CVec4 p;
+        p = pt->pos;
+        if (p.z < 0.0f) {
+            CVec4 dir;
+            dir = pt->dir;
+            FxGlowStreak(a, &dir, owner, (const RwV3d *)&world, velBack, size);
+        } else {
+            CVec4 dir;
+            dir = pt->dir;
+            FxGlowStreak(a, &dir, owner, (const RwV3d *)&world, velFront, size);
+        }
+    }
+}

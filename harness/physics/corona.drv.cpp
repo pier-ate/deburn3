@@ -196,11 +196,55 @@ void *volatile harness_escape9[] = {g_playerFlowsStorage};
 CVec4 g_placeOut;
 CRandom g_rngA;
 PIN_FUNC(FxGlowStreaks);
+PIN_FUNC(FxGlowStreaksSided);
 // 0x187d23: push ecx(size); lea edx(a); push edx; push 0x4161b0(vel); push esi(car); xor edx,edx; push edi(owner)
 static __declspec(noinline) void CallStreaks(SFxGlowOwner *o, SFxMatCar *car, const CVec4 *vel, const CVec4 *a, float size)
 {
     FxGlowStreaks(0, 0, o, car, vel, a, size);
     FxGlowStreaks(0, 1, o, car, vel, a, size);
+    FxGlowStreaksSided(0, 5, o, car, vel, a, a, size);     // 0x187dad: edx = 5
+}
+// 0x188600: tbl=EAX, vel2=ECX, arg=ESI, five stack dwords, ret 0x14; realigns the stack.
+void __stdcall FxSub188600(const CVec4 *p, const CVec4 *vel1, float h, float f, bool flag, const char *tbl, CVec4 *vel2, void *arg)
+{
+    CONV_STACK(p); CONV_STACK(vel1); CONV_STACK(h); CONV_STACK(f); CONV_STACK(flag);
+    CVec4 l;
+    g_s2 = (int)tbl << (int)vel2;
+    l.x = h;
+    g_s1 = (int)&l;
+    g_fp();
+    g_p72v = *vel1;
+    *(volatile int *)arg = g_s1 + (int)p;
+    ((int *)arg)[1] = (int)(f * h) + flag;
+    g_s3 = (int)l.x;
+}
+static __declspec(noinline) void CallImpact(SFxImpCar *car, int kind, void *arg, const CPlayerCar *car2, const CVec4 *pos)
+{
+    FxImpact(kind, car, arg, car2, pos);        // 0x183cea
+}
+int g_fxSparkKinds[3] = { 0x14, 0x15, 0x16 };     // 0x0041A514
+char g_fxSparkFlags[3];                           // 0x007547CC
+// 0x181A80: kind=EAX, eleven stack dwords, ret 0x2C; realigns the stack.
+void __stdcall SpawnSparksAlongLine(int kind, CCoronaFx *fx, const CVec4 *newPos, const CVec4 *oldPos,
+                                    const CVec4 *vel, float length, float fade, const CVec2 *uv,
+                                    float width, char *flag, int a, int b)
+{
+    CONV_STACK(fx); CONV_STACK(newPos); CONV_STACK(oldPos); CONV_STACK(vel); CONV_STACK(length);
+    CONV_STACK(fade); CONV_STACK(uv); CONV_STACK(width); CONV_STACK(flag); CONV_STACK(a); CONV_STACK(b);
+    CVec4 l;
+    l.x = length;
+    g_s1 = kind + (int)&l;
+    g_fp();
+    g_s2 = (int)fx + (int)newPos + (int)oldPos + (int)vel + (int)uv + (int)flag + a + b;
+    g_s3 = (int)(length + fade + width + l.x);
+}
+static __declspec(noinline) void CallCrashSparks(SFxFlashCar *car, CCoronaFx *fx, const CVec2 *uv)
+{
+    FxCrashSparks(car, fx, uv);                 // 0x181a37: push edi; push ebx; mov eax,esi
+}
+static __declspec(noinline) void CallRand4(CRandom *rng, const SFxRandRange *rr, CVec4 *out)
+{
+    *out = rng->Vec4InRange(rr);
 }
 static __declspec(noinline) void CallRand(CRandom *rng, const SFxRandRange *rr, CVec4 *out)
 {
@@ -220,6 +264,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     CallP72(a, b, o, pos, vel, size, e, out);
     CallStreaks(o, (SFxMatCar *)hc, a, b, size);
     CallRand(&g_rngA, (const SFxRandRange *)b, out);
+    CallImpact((SFxImpCar *)hc, arg, (void *)b, (const CPlayerCar *)a, vel);
+    CallCrashSparks((SFxFlashCar *)hc, &g_fx, (const CVec2 *)b);
+    CallRand4(&g_rngA, (const SFxRandRange *)b, out);
     FxCrashUpdate(&g_fx, (SFxCrashCar *)e);     // 0x1aa8b7: eax = g_fx, esi = car (no CVec4 in this frame)
     FxFadeByte(tbl, size, vel->x);              // 0x180970: p=ESI, target=XMM1
     hc->HitSound(tbl[0], arg);  // 0x183ada: esi = byte table lookup, edi = car

@@ -27,6 +27,9 @@ struct CRandom
     // 0x0017E600 (physics/corona.cpp, p103_phys): range->base + range->scale * (three steps scaled to [0,1)).
     CVec4 PointInRange(const SFxRandRange *volatile range);
 
+    // 0x0017E6E0 (physics/corona.cpp, p165_phys): as PointInRange with four steps (w from the first), ret 4.
+    CVec4 Vec4InRange(const SFxRandRange *volatile range);
+
     unsigned Int()
     {
         a = (a << 16) + (a >> 16);
