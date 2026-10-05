@@ -1326,7 +1326,7 @@ void CSoundBankList::Unload(void *bank)
 
 static inline SBankRaw *BankOfNode(SBankNode *node) { return node ? (SBankRaw *)&node->bank : 0; }
 
-// FUNCTION: 0x001c9c80 ?Load@CSoundBankList@@QAEPAXPBDHH@Z (NONMATCHING block layout: the game puts the not-found allocation path last (found block, fail call, link tail before it) and tests/loads bank state via EDX with lea esi hoisted; instruction set otherwise equal; tried: strlen count loop, head local, state local, if(!bank) first, node link variants)
+// FUNCTION: 0x001c9c80 ?Load@CSoundBankList@@QAEPAXPBDHH@Z (NONMATCHING 2 lines: in the not-loaded-bank block the game emits xor ecx,ecx before xor edi,edi (we swap them); layout now equal; tried: !(state&0x100) polarity + empty-head else-arm for the list link (these fixed the layout), none/noname locals, goto form, not-found-first)
 void *CSoundBankList::Load(const char *name, int flags, int size)
 {
     SBankListRaw *list = (SBankListRaw *)this;
@@ -1359,7 +1359,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
     for (SBankNode *node = list->head; node; node = node->next) {
         SBankRaw *b = (SBankRaw *)&node->bank;
         unsigned st = b->state;
-        if (st & 0x100) {
+        if (!(st & 0x100)) {
             BankRead(0, *(SBankOwner **)this, 0, b, 0);
             return 0;
         }
@@ -1371,9 +1371,12 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
     if (fresh->next)
         fresh->next->prev = 0;
     SBankNode *head = list->head;
-    fresh->next = head;
-    if (head)
+    if (!head) {
+        fresh->next = 0;
+    } else {
+        fresh->next = head;
         head->prev = fresh;
+    }
     list->head = fresh;
     int slot = ((CBankSlots *)this)->Mark(size);
     BankRead(slot, *(SBankOwner **)this, name, (SBankRaw *)&fresh->bank, size);

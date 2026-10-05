@@ -314,7 +314,7 @@ BOOL CSaveDevice::Write(void *buffer, DWORD size, DWORD offset)
     return TRUE;
 }
 
-// FUNCTION: 0x001b4cf0  (NONMATCHING: case bodies are laid out in a different order (the old harness stopped at the first ret, so this was a false match))
+// FUNCTION: 0x001b4cf0 (NONMATCHING 6 lines: case layout now equal (default,4,7/8,5,1,11,0 in source, each case returns); left: `wait` lives in EDX (CONV_STACK in WaitIO) where the game keeps it in ECX and the state load uses EDX; tried: if/else and pre-test forms of the mode switch, case orders)
 // Advances the current unit's state machine. mode 0 blocks on pending I/O, mode 1 polls.
 int CSaveDevice::Poll(int mode, DWORD *outSize)
 {
@@ -334,48 +334,47 @@ int CSaveDevice::Poll(int mode, DWORD *outSize)
     }
 
     switch (m_current->m_state) {
-    case SAVESTATE_IDLE:
-        m_current->m_state = SAVESTATE_FREESPACE;
-        if (!QueryFreeSpace()) {
-            m_current->m_error = SAVEERR_FAILED;
-            m_state = SAVEERR_FAILED;
-            return SAVEERR_FAILED;
-        }
-        break;
-
-    case SAVESTATE_FREESPACE: {
-        int cluster = XGetDiskClusterSize("u:\\");
-        m_current->m_state = SAVESTATE_IDLE;
-        int bytes;
-        if (m_freeBytes.HighPart == 0 && m_freeBytes.LowPart <= 0x7FFFFFFF) {
-            m_current->m_maxSize = m_freeBytes.LowPart;
-            bytes = m_current->m_maxSize;
-        } else {
-            m_current->m_maxSize = 0x7FFFFFFF;
-            bytes = 0x7FFFFFFF;
-        }
-        m_freeClusters = bytes / cluster;
-        break;
-    }
+    default:
+        m_current->m_error = SAVEERR_FAILED;
+        m_state = SAVEERR_FAILED;
+        return SAVEERR_FAILED;
 
     case SAVESTATE_OPEN:
         if (GetLastError() == ERROR_IO_INCOMPLETE)
             m_current->m_state = SAVESTATE_OPEN;
         else
             m_current->m_state = SAVESTATE_IDLE;
-        break;
+        m_state = m_current->m_state;
+        return m_state;
+
+    case SAVESTATE_READING:
+    case SAVESTATE_WRITING:
+        m_state = WaitIO(wait);
+        return m_state;
 
     case SAVESTATE_CLOSED:
         if (GetLastError() == ERROR_IO_INCOMPLETE)
             m_current->m_state = SAVESTATE_CLOSED;
         else
             m_current->m_state = SAVESTATE_IDLE;
-        break;
-
-    case SAVESTATE_READING:
-    case SAVESTATE_WRITING:
-        m_state = WaitIO(wait);
+        m_state = m_current->m_state;
         return m_state;
+
+    case SAVESTATE_FREESPACE: {
+        int cluster = XGetDiskClusterSize("u:\\");
+        m_current->m_state = SAVESTATE_IDLE;
+        int bytes;
+        if (m_freeBytes.HighPart > 0 || m_freeBytes.LowPart > 0x7FFFFFFF) {
+            m_current->m_maxSize = 0x7FFFFFFF;
+            bytes = 0x7FFFFFFF;
+        } else {
+            m_current->m_maxSize = m_freeBytes.LowPart;
+            bytes = m_current->m_maxSize;
+        }
+        m_freeClusters = bytes / cluster;
+        m_state = m_current->m_state;
+        return m_state;
+    }
 
     case SAVESTATE_FOUND:
         m_current->m_state = SAVESTATE_IDLE;
@@ -384,21 +383,25 @@ int CSaveDevice::Poll(int mode, DWORD *outSize)
             return SAVEERR_FAILED;
         }
         *outSize = m_current->m_size;
-        break;
+        m_state = m_current->m_state;
+        return m_state;
 
-    default:
-        m_current->m_error = SAVEERR_FAILED;
-        m_state = SAVEERR_FAILED;
-        return SAVEERR_FAILED;
+    case SAVESTATE_IDLE:
+        m_current->m_state = SAVESTATE_FREESPACE;
+        if (!QueryFreeSpace()) {
+            m_current->m_error = SAVEERR_FAILED;
+            m_state = SAVEERR_FAILED;
+            return SAVEERR_FAILED;
+        }
+        m_state = m_current->m_state;
+        return m_state;
     }
-
-    m_state = m_current->m_state;
-    return m_state;
 }
 
 // FUNCTION: 0x001b4f00  (NONMATCHING: the game takes `wait` on the stack (ret 4) while Poll holds it in ECX; CONV_STACK(wait) gets the entry right but then Poll moves it to EDX)
 int CSaveDevice::WaitIO(BOOL wait)
 {
+    CONV_STACK(wait);
     if (m_current->m_state == SAVESTATE_WRITING || m_current->m_state == SAVESTATE_READING) {
         DWORD done = 0;
         if (!GetOverlappedResult(m_current->m_file, &m_current->m_overlapped, &done, wait)) {

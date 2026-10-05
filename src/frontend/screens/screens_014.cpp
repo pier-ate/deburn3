@@ -14,14 +14,13 @@ extern const unsigned short *g_fe_553F44;       // 0x00553F44 the text being typ
 
 enum { NAME_CAPACITY = 9 };
 
-// FUNCTION: 0x0007ab90  (NONMATCHING: layout identical up to the cdecl WStrNCpy calls; the game pops the call's 4 bytes once after the join (add esp,4 after the arms), we pop in each arm; tried: item assigned before/after the call, shared body with one branch)
+// FUNCTION: 0x0007ab90
 // Copies the typed text (when there is any) into the field being edited and hides the keyboard.
 void C_vt_003ABFDC::StoreName()
 {
     if (m_keyboard != 1)
         return;
 
-    int item;
     switch (m_field) {
     case 0: {
         int length = 0;
@@ -30,8 +29,10 @@ void C_vt_003ABFDC::StoreName()
         if (length <= 0)
             return;
         WStrNCpy(m_name0, g_fe_553F44, NAME_CAPACITY);
-        item = 0;
-        break;
+        g_widgetMgr.m_w0B9C.SetItemOn(0, false);
+        m_keyboard = 0;
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        return;
     }
     case 1: {
         int length = 0;
@@ -40,15 +41,14 @@ void C_vt_003ABFDC::StoreName()
         if (length <= 0)
             return;
         WStrNCpy(m_name1, g_fe_553F44, NAME_CAPACITY);
-        item = 1;
-        break;
+        g_widgetMgr.m_w0B9C.SetItemOn(1, false);
+        m_keyboard = 0;
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        return;
     }
     default:
         return;
     }
-    g_widgetMgr.m_w0B9C.SetItemOn(item, false);
-    m_keyboard = 0;
-    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
 }
 
 // FUNCTION: 0x0007ac20

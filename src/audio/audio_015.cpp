@@ -309,18 +309,26 @@ void CTrackAudio::Func_14EAC0(const CVec4 *pos, float t)
     }
 }
 
-// FUNCTION: 0x0014fc30  (NONMATCHING: block layout, as 0x14E780; tried: switch with duplicated cases, if-chains in 6 shapes, gotos)
+// FUNCTION: 0x0014fc30
+// Dispatches on the crash kind: 0/1/4/5 take one handler, 2/3/6 the other. The jump-into-block
+// shape reproduces the game's compare chain (each handler placed after the last test reaching it).
 void CTrackAudio::Func_14FC30(int type, const CVec4 *pos, float t)
 {
     CONV_STACK(pos);
-    if (type == 0 || type == 1)
+    if (type == 0) goto handlerA;
+    if (type == 1) goto handlerA;
+    if (type == 2) goto handlerB;
+    if (type == 3) goto handlerB;
+    if (type == 4) goto handlerA;
+    if (type == 5) {
+    handlerA:
         Func_14FC80(pos, t);
-    else if (type == 2 || type == 3)
+        return;
+    }
+    if (type == 6) {
+    handlerB:
         Func_14FE60(pos, t);
-    else if (type == 4 || type == 5)
-        Func_14FC80(pos, t);
-    else if (type == 6)
-        Func_14FE60(pos, t);
+    }
 }
 
 // Stops a crash stream: marks it stopping, releases it to the voice pool and forgets it.

@@ -311,7 +311,7 @@ bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
     return true;
 }
 
-// FUNCTION: 0x0008b370 (NONMATCHING branch layout: orig pushes ESI before the a[1] split and shares the return blocks (jne to the common test, bl holds b[3]/b[2]); ours threads the jumps and pops without ESI; tried: nested if/else vs two ifs, typed struct, ge/le operand order)
+// FUNCTION: 0x0008b370 (NONMATCHING branch layout: orig pushes ESI before the a[1] split and shares the return blocks (jne to the common test, bl holds b[3]/b[2]); ours threads the jumps and pops without ESI; tried: nested if/else vs two ifs (also for the a[3]/a[2] flag pairs), typed struct, ge/le operand order, goto neg/pos labels at the end in two orders; the a[1]==0 paths do not share the ESI-saving exit blocks the game shares, and the last score compare becomes setle/dec instead of jl/jg)
 // qsort callback of the board: empty rows last, then the flagged rows (descending +0x10, descending
 // score, ascending +0x14), the second-flag rows by float key, the rest by score.
 int __cdecl CompareBoardRows(const void *pa, const void *pb)
