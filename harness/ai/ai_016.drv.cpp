@@ -312,7 +312,8 @@ extern "C" __declspec(dllexport) int HarnessEntry28(CAIPlanner *p)
     return g_sink;
 }
 
-// 0x178B80: node=EAX, view=ECX, at=EDX, two stack args, ret 8; aligned frame.
+// 0x178B80: now the real body in src/ai/ai_016.cpp (p295_ai); the old stand-in is kept for reference.
+#if 0
 void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int unk, CVec4 *out)
 {
     CONV_STACK(unk); CONV_STACK(out);
@@ -322,6 +323,7 @@ void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int u
     g_fp();
     out->x = (float)unk;
 }
+#endif
 // 0x179340: node=EDI, out=ESI, push unk, view, t.
 extern "C" __declspec(dllexport) void HarnessEntry29(unsigned short node, CVec4 *out, int unk, CAILaneView *v, float t)
 {
@@ -482,4 +484,10 @@ extern "C" __declspec(dllexport) void HarnessEntryClosest(CRoadSeg **a, unsigned
 extern "C" __declspec(dllexport) bool HarnessEntryLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short node, unsigned short count)
 {
     return RoadLinkReaches(seg, target, node, count);
+}
+
+// 0x178b71 is AILaneLerp's tail call; a direct call for the target: node=EAX, view=ECX, at=EDX, unk and out pushed.
+extern "C" __declspec(dllexport) void HarnessEntryAfter(unsigned short node, CAILaneView *v, CVec4 *at, int unk, CVec4 *out)
+{
+    AILaneAfter(node, v, at, unk, out);
 }

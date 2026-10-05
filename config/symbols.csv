@@ -4598,3 +4598,4 @@ address,name,kind,convention,confidence,source,notes
 0x00051C70,CTimeWidget::Init,func,this=esi eax ecx edx 2 stack ret 8,guess,src/hud/hud_009.cpp,declared in hud/timewidget.h; not decompiled
 0x003FE250,g_hud3FE250,data,char,guess,src/hud/hud_009.cpp,set 0 in layout 9 (with dwords 0x3FE254/0x3FE258 = 1)
 0x003FDD98,g_timeWidget,data,CTimeWidget,guess,src/hud/hud_009.cpp,vtable 0x3AB398
+0x00178630,RoadLinkReaches,function,stdcall(4 stack args; ret 0x10),medium,p295_ai,each of count nodes reaches target via link 0 else link 1

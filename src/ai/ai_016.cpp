@@ -1612,3 +1612,216 @@ CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *seg, unsigned short *id
     *idx = (unsigned short)node;
     return seg;
 }
+static __forceinline __m128 AIDriftCross(__m128 a, __m128 b)
+{
+    __m128 a1 = _mm_shuffle_ps(a, a, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(b, b, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    return _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+}
+
+// What 0x171BE0 reads of the driver (+0x1F4 mode, +0x200 target point, +0x788 flag, +0x7A0 racer, +0x9C0
+// steering angle) and of its car (+0x30 heading, +0x40 position, +0x2440 -> car data with the speed at +0xBC).
+struct CAIDriftCarData { char pad00[0xBC]; float m_speed; };
+struct CAIDriftRacer
+{
+    char            pad00[0x30];
+    CVec4           m_30;
+    CVec4           m_40;
+    char            pad50[0x2440 - 0x50];
+    CAIDriftCarData *m_2440;
+};
+struct CAIDriftDriver
+{
+    char            pad000[0x1F4];
+    int             m_1f4;
+    char            pad1F8[0x200 - 0x1F8];
+    CVec4           m_200;
+    char            pad210[0x788 - 0x210];
+    bool            m_788;
+    char            pad789[0x7A0 - 0x789];
+    CAIDriftRacer  *m_racer;
+    char            pad7A4[0x9C0 - 0x7A4];
+    float           m_9c0;
+    char            pad9C4[0xA13 - 0x9C4];
+    bool            m_a13, m_a14, m_a15;
+};
+
+// FUNCTION: 0x00171be0 ?CheckForDrift@CB3AIDriver@@QAEXXZ (NONMATCHING all ops, slots and arms match; the game places the `a15 = 1` block before the `a15 = 0` block (ja yes after the first tail test, jbe none after the second, dot>0 jumps to the later none block), ours emits none first with the jcc senses reversed; tried: if(A||B){set;return;} none:, !(A||B) goto none, separate ifs with a yes label, diff/side locals per arm vs outer (outer diff + per-arm side fixes the stack slots); permuter candidate)
+// Decides whether the AI should start a drift: mode 4 with the steering angle negative or mode 2 with it
+// positive, and the target point on the matching side of the car's heading.
+void CB3AIDriver::CheckForDrift()
+{
+    CAIDriftDriver *d = (CAIDriftDriver *)this;
+    d->m_a13 = false;
+    d->m_a14 = false;
+    if (!d->m_788)
+        return;
+    float t;
+    CVec4 diff;
+    if (d->m_1f4 == 4 && 0.0f > d->m_9c0) {
+        CAIDriftRacer *car = d->m_racer;
+        d->m_a13 = true;
+        d->m_a14 = false;
+        CVec4 side;
+        diff.v = _mm_sub_ps(d->m_200.v, car->m_40.v);
+        side.v = AIDriftCross(diff.v, g_vecUp.v);
+        if (car->m_30.Dot(side) > 0.0f)
+            goto none;
+        t = diff.Length() / car->m_2440->m_speed;
+    } else if (d->m_1f4 == 2 && d->m_9c0 > 0.0f) {
+        CAIDriftRacer *car = d->m_racer;
+        d->m_a13 = false;
+        d->m_a14 = true;
+        CVec4 side;
+        diff.v = _mm_sub_ps(d->m_200.v, car->m_40.v);
+        side.v = AIDriftCross(g_vecUp.v, diff.v);
+        if (car->m_30.Dot(side) > 0.0f)
+            goto none;
+        t = diff.Length() / car->m_2440->m_speed;
+    } else {
+        return;
+    }
+    if (g_aiTuning.m_timeUntilHitApexDriftingSeconds > t || -g_aiTuning.m_angleDriftStarted > d->m_9c0) {
+        d->m_a15 = true;
+        return;
+    }
+none:
+    d->m_a15 = false;
+}
+
+// FUNCTION: 0x00173cb0
+// Walks every segment (g_pickupState[5] of them) that does not start on a kind-5 node, and every node of
+// its track: the centre of the four points of the lane edge starting there, scaled by 0.25, is compared
+// with `pos` by squared distance. The best segment/node are written to the outputs (*outFlag = 0 with them).
+void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNode, unsigned char *outFlag, const CVec4 *pos)
+{
+    *outSeg = 0;
+    *outNode = 0xFFFF;
+    const float *c = (const float *)pos;
+    if (g_pickupState[5] != 0 && (c[0] != 0.0f || c[1] != 0.0f || c[2] != 0.0f)) {
+        float best = 3.402823466e+38f;
+        for (int s = 0; s < g_pickupState[5]; s++) {
+            CRoadSeg *seg = &g_roadSegs[s];
+            if ((seg->m_track->m_nodes[0].m_flags & 7) == 5)
+                continue;
+            for (int i = 0; i < seg->m_track->m_count; i++) {
+                const CKeySegPoints *e = (const CKeySegPoints *)seg->m_track->m_points + i;
+                const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+                float q = 0.25f;
+                CVec4 sum = Vec4Add(Vec4Add(Vec4Add(pts[e[0].m_a], pts[e[0].m_b]), pts[e[1].m_a]), pts[e[1].m_b]);
+                CVec4 d;
+                d.v = _mm_sub_ps(_mm_mul_ps(sum.v, _mm_load1_ps(&q)), pos->v);
+                float dist = d.Dot(d);
+                if (best > dist) {
+                    *outSeg = seg;
+                    *outNode = (unsigned short)i;
+                    *outFlag = 0;
+                    best = dist;
+                }
+            }
+        }
+    }
+}
+
+// CRoadTrack::ClearAhead (0x173C60) as the game expands it inside RoadLinkReaches.
+static __forceinline bool LaneClearAhead(CRoadTrack *t, unsigned short from, unsigned short count)
+{
+    while (count != 0) {
+        count--;
+        if ((t->m_nodes[from].m_flags & 7) == 5)
+            return false;
+        from++;
+        if (from >= t->m_count) {
+            if (!t->m_loops)
+                return true;
+            from = 0;
+        }
+    }
+    return true;
+}
+
+// FUNCTION: 0x00178630 (NONMATCHING right ops and result but different structure: the game is one loop over the nodes with the link-0 walk and the link-1 walk sharing the node-pointer state (ecx=nodes+node*10, al=[+4]/[+5], bx=[+6]/[+8]), ClearAhead(.,1) expanded in both walks (counter in DX), blocked link-0 falls into the link-1 start, blocked link-1 returns 0, success steps the node (wrap on loops) and decrements count; ours has the same logic as two nested walks with stack args pinned; tried: ClearAhead call vs forceinline copy, CONV_STACK on all four args)
+// For each of `count` nodes starting at `node` (wrapping on a looped track), the lane has to reach `target`:
+// walk from the node along link 0 (stopping when the next node is of kind 5), else along link 1.
+bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short node, unsigned short count)
+{
+    CONV_STACK(seg); CONV_STACK(target); CONV_STACK(node); CONV_STACK(count);
+    while (count != 0) {
+        CRoadNode *nd = &seg->m_track->m_nodes[node];
+        unsigned char id = nd->m_seg[0];
+        unsigned short n = nd->m_next[0];
+        bool found = false;
+        while (id != 0xFF) {
+            CRoadSeg *s = &g_roadSegs[id];
+            if (!LaneClearAhead(s->m_track, n, 1))
+                break;
+            if (s == target) {
+                found = true;
+                break;
+            }
+            nd = &s->m_track->m_nodes[n];
+            id = nd->m_seg[0];
+            n = nd->m_next[0];
+        }
+        if (!found) {
+            nd = &seg->m_track->m_nodes[node];
+            id = nd->m_seg[1];
+            n = nd->m_next[1];
+            for (;;) {
+                if (id == 0xFF)
+                    return false;
+                CRoadSeg *s = &g_roadSegs[id];
+                if (!LaneClearAhead(s->m_track, n, 1))
+                    return false;
+                if (s == target)
+                    break;
+                nd = &s->m_track->m_nodes[n];
+                id = nd->m_seg[1];
+                n = nd->m_next[1];
+            }
+        }
+        node++;
+        if (node >= seg->m_track->m_count) {
+            if (!seg->m_track->m_loops)
+                return false;
+            node -= seg->m_track->m_count;
+        }
+        count--;
+    }
+    return true;
+}
+
+// FUNCTION: 0x00178b80 (NONMATCHING first draft, one compare only: the game has an `and esp,-16` frame (movaps at the pass-through arm), calls CRoadTrack::ClearAhead 0x173C60 out of line for the first step (edi=track, edx=1) but expands it in the loop, and keeps node=EDI, view=EBX, at=ESI; ours is frameless with ClearAhead expanded everywhere; tried: nothing beyond the draft; the 0x178AD0 caller now sees this real body instead of the old stand-in)
+// Walks the lane from `node` of the view (a road segment) along the side (link 0 or 1) that KeyNodeFlags(at)
+// selects, one node at a time while the next node is clear and its lane state (0x178520) has bit 4 clear; with
+// neither side selected the position is passed through unchanged (*out = *at).
+void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int unk, CVec4 *out)
+{
+    CONV_STACK(unk); CONV_STACK(out);
+    CRoadSeg *seg = (CRoadSeg *)v;
+    unsigned f = KeyNodeFlags(node, seg, (CKeyCtx *)at);
+    int side;
+    if (f & 1) {
+        side = 0;
+    } else if (f & 2) {
+        side = 1;
+    } else {
+        out->v = at->v;
+        return;
+    }
+    CRoadNode *nd = &seg->m_track->m_nodes[node];
+    for (;;) {
+        unsigned char id = nd->m_seg[side];
+        unsigned short n = nd->m_next[side];
+        unsigned k;
+        if (id == 0xFF || !LaneClearAhead(g_roadSegs[id].m_track, n, 1))
+            k = 4;
+        else
+            k = g_roadSegs[id].LaneState((CAIPlanner *)(*(char **)((char *)unk + 0x154) + 0x1A00), n);
+        if (k & 4)
+            return;
+        nd = &g_roadSegs[id].m_track->m_nodes[n];
+    }
+}
