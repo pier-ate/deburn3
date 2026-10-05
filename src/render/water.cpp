@@ -9,6 +9,7 @@
 #include <xmmintrin.h>
 #include "core/conv.h"
 #include "core/matrix.h"
+#include "cg1/lightconsts.h"
 #include "game/eventrequest.h"
 #include "render/graphicsmgr.h"
 #include "render/water.h"
@@ -32,6 +33,28 @@ struct SViewBlock
     SViewRec rec;
     CVec4    v0, v1, v2, v3, v4;
     int      last;
+};
+
+// The view-constant block of the manager at +0x500 as 0x40660 fills it (placeholder names).
+struct SViewConstBlock
+{
+    float          view[16];            // +0x00 device view matrix
+    float          proj[16];            // +0x40 device projection matrix
+    float          viewProj[16];        // +0x80 view * proj
+    float          viewProjT[16];       // +0xC0 its transpose (the vertex-shader constants)
+    D3DVIEWPORT8   viewport;            // +0x100 device viewport
+    char           pad118[8];
+    CMatrix        texMatrix;           // +0x120 texture-projection matrix (BuildTexProjMatrix)
+    int            pos[3];              // +0x160 the render target camera's position (raw dwords)
+    int            pad16C;
+    int            field170;            // +0x170 render target field +0x84
+};
+
+// The render target description 0x40660 reads (also a CLightRig: GetShaderLighting runs on it).
+struct SRtDesc
+{
+    char  pad0[0x50];
+    float cam[4][4];                    // +0x50 camera matrix: right, up, at, position
 };
 
 // FUNCTION: 0x0003fe10 CopyViewBlock
@@ -63,6 +86,40 @@ void __stdcall RestoreBackBuffer(CGraphicsManager *gm)
     D3DResource_Release(backBuffer);
 }
 
+// FUNCTION: 0x00040310 ?BuildTexProjMatrix@@YGXPBUCMatrix@@PAVCGraphicsManager@@PAU1@@Z (NONMATCHING op-for-op the same maths, 93 diff lines of scheduling: the game loads rows 0/2 into xmm3/xmm5 and does both -0.5/size divides up front and stores tx right after its dot, ours interleaves; tried: copy locals for rows 0/2 before/after sx,sy, swapped Vec4Add operands, divides inline in the expression, sy hoisted)
+// Builds the 3x4 texture-projection matrix of the water view from a camera matrix: the x and y
+// columns are the camera's right/up axes scaled by -0.5/size plus half the look axis, the z
+// column the look axis, and the translation row is dotted against them (centred on 0.5). The
+// source is a matrix laid out as four rows; the output is assembled in a local and block-copied.
+void __stdcall BuildTexProjMatrix(const CMatrix *cam, CGraphicsManager *gm, CMatrix *out)
+{
+    CONV_STACK(gm);
+    const float *size = (const float *)((const char *)gm + 0x9A0);
+    CVec4 right, at;
+    right = cam->row[0];
+    at = cam->row[2];
+    float sx = -0.5f / size[0];
+    float sy = -0.5f / size[1];
+    CMatrix m;
+    CVec4 c = Vec4Add(right * sx, at * 0.5f);
+    m.row[0].x = c.x;
+    m.row[1].x = c.y;
+    m.row[2].x = c.z;
+    float tx = 0.5f - (cam->row[3].Dot(c) + 0.5f);
+    c = Vec4Add(cam->row[1] * sy, at * 0.5f);
+    m.row[0].y = c.x;
+    m.row[1].y = c.y;
+    m.row[2].y = c.z;
+    float ty = 0.5f - (cam->row[3].Dot(c) + 0.5f);
+    m.row[0].z = cam->row[2].x;
+    m.row[1].z = cam->row[2].y;
+    m.row[2].z = cam->row[2].z;
+    m.row[3].x = tx;
+    m.row[3].y = ty;
+    m.row[3].z = 0.0f - cam->row[3].Dot(cam->row[2]);
+    *out = m;
+}
+
 // FUNCTION: 0x000405f0 (NONMATCHING only with the real CopyViewBlock 0x3FE10 in the same program: LTCG learns that it never writes EAX and keeps this caller's pointer in EAX across the call, where the game keeps it in EBP as if the callee were opaque. Matched against an opaque stand-in (p69_rend). Same open question as the container constructors in ltcg-conventions.md "Open questions"; the whole-program link decides) 
 // Copies the saved camera block over the live one and pushes its view and projection transforms
 // and shader constants to the device.
@@ -77,31 +134,7 @@ void __stdcall SetViewTransforms(SWaterView *view)
     view->dirty = 0x900;
 }
 
-// Stores the transpose of a 4x4 matrix with SSE shuffles, as 64-bit halves (the destination isn't aligned).
-static __forceinline void TransposeStore(float *dstArg, const float *srcArg)
-{
-    const float *volatile src;
-    float *volatile dst;
-    src = srcArg;
-    dst = dstArg;
-    const __m128 *s = (const __m128 *)src;
-    __m64 *out = (__m64 *)dst;
-    __m128 r0 = s[0], r1 = s[1], r2 = s[2], r3 = s[3];
-    __m128 a = _mm_unpacklo_ps(r0, r1);
-    __m128 b = _mm_unpackhi_ps(r0, r1);
-    __m128 c = _mm_unpacklo_ps(r2, r3);
-    __m128 d = _mm_unpackhi_ps(r2, r3);
-    _mm_storel_pi(out + 0, a);
-    _mm_storel_pi(out + 1, c);
-    _mm_storeh_pi(out + 2, a);
-    _mm_storeh_pi(out + 3, c);
-    _mm_storel_pi(out + 4, b);
-    _mm_storel_pi(out + 5, d);
-    _mm_storeh_pi(out + 6, b);
-    _mm_storeh_pi(out + 7, d);
-}
-
-// FUNCTION: 0x00040500 ?ReflectView@CGraphicsManager@@QAEXM@Z (NONMATCHING only the transpose differs: game spills src/dst pointers to [esp+0xc]/[esp+8] then loads rows into xmm0,2,3,5 before the unpacks, ours has them swapped and different xmm allocation; tried: plain pointers, volatile ptr locals, row locals, decl/assign order)
+// FUNCTION: 0x00040500 ?ReflectView@CGraphicsManager@@QAEXM@Z
 // Mirrors the view about the horizontal plane y = height (XGMatrixReflect, plane (0,1,0,-height))
 // and pushes the new view-projection, transposed, as the vertex-shader constants.
 void CGraphicsManager::ReflectView(float height)
@@ -113,11 +146,41 @@ void CGraphicsManager::ReflectView(float height)
     XGMATRIX reflect;
     XGMatrixReflect(&reflect, &plane);
     XGMatrixMultiply((XGMATRIX *)m, &reflect, (XGMATRIX *)m);
-    XGMATRIX *vp = (XGMATRIX *)((char *)view + 0x580);
-    XGMatrixMultiply(vp, (XGMATRIX *)m, (XGMATRIX *)view->proj);
-    TransposeStore(view->vsConst, (const float *)vp);
+    XGMatrixMultiply((XGMATRIX *)((char *)view + 0x580), (XGMATRIX *)m, (XGMATRIX *)view->proj);
+    XGMatrixTranspose((XGMATRIX *)view->vsConst, (XGMATRIX *)((char *)view + 0x580));       // xgraphicsltcg.lib, inlined by LTCG
     SetVSConstant4(0x70, view->vsConst);
     view->dirty = 0x901;
+}
+
+// FUNCTION: 0x00040660 ?UpdateViewBlock@@YIXHPAXPAVCGraphicsManager@@@Z (NONMATCHING 6 lines of scheduling at the entry: the game stores pos[1] before computing pos[2] and issues push esi/g_pD3DDevice load later; everything else incl. the call to 0x40310 and the rep movsd/transposes matches; tried: cached vs reloaded desc pointer (reloading fixed the register homes), pointer to cam rows, param order of 0x40310, p0..p2 temporaries, field170 first, dev local)
+// Refreshes the view block of the manager from the active render target: its clip values, the
+// device's view/projection matrices and viewport, their product (and its transpose, the shader
+// constants), the texture-projection matrix of the camera, and the shader lighting of the rig.
+void __fastcall UpdateViewBlock(int unused, void *blockArg, CGraphicsManager *gm)
+{
+    CONV_STACK(gm);
+    SViewConstBlock *b = (SViewConstBlock *)blockArg;
+    char *target = *(char **)((char *)gm + 0x3B0);
+    char *rt = *(char **)(target + 0x58);
+    const int *camPos = (const int *)(*(SRtDesc **)(rt + 4))->cam[3];
+    b->pos[0] = camPos[0];
+    b->pos[1] = camPos[1];
+    b->pos[2] = camPos[2];
+    b->field170 = *(int *)(rt + 0x84);
+    D3DDevice_GetTransform(D3DTS_VIEW, (D3DMATRIX *)b->view);
+    D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)b->proj);
+    D3DDevice_GetViewport(&b->viewport);
+    XGMatrixMultiply((XGMATRIX *)b->viewProj, (XGMATRIX *)b->view, (XGMATRIX *)b->proj);
+    XGMatrixTranspose((XGMATRIX *)b->viewProjT, (XGMATRIX *)b->viewProj);   // xgraphicsltcg.lib, inlined by LTCG
+    CMatrix cam;
+    const float (*src)[4] = (*(SRtDesc **)(rt + 4))->cam;
+    for (int i = 0; i < 4; i++) {
+        cam.row[i].x = src[i][0];
+        cam.row[i].y = src[i][1];
+        cam.row[i].z = src[i][2];
+    }
+    BuildTexProjMatrix(&cam, gm, &b->texMatrix);
+    ((CLightRig *)rt)->GetShaderLighting((CShaderLighting *)((char *)gm + 0x680));
 }
 
 // FUNCTION: 0x00040ae0

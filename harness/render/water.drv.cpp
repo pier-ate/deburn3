@@ -14,6 +14,9 @@
 #include "render/water.h"
 #include "vehicle/netsnapshot.h"
 
+// 0x1C8F70 (real callee, this=EAX, out=ECX)
+#include "../../src/cg1/movie/movie_005.cpp"
+
 CGraphicsManager g_graphicsManager;
 CSnapSession    *g_session;
 CRaceSetup       g_crashSetup2P;
@@ -73,15 +76,6 @@ void CGraphicsManager::BeginView(int view)
     g_beginSink <<= view;
     g_fp();
 }
-// 0x40660: block=EDX, gm pushed (ret 4), ECX unused.
-void __fastcall UpdateViewBlock(int unused, void *block, CGraphicsManager *gm)
-{
-    CONV_STACK(gm);
-    g_sinkP = gm;
-    g_sinkP = block;
-    g_fp();
-}
-PIN_FUNC(UpdateViewBlock);
 
 SWaterView g_views[2];
 CMatrix g_mats[4];

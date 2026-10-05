@@ -90,6 +90,78 @@ void CHudView::MoveSprite(CHudSprite *spr, int fromPool, int toPool)
     }
 }
 
+// Globals 0x4D130 reads (placeholder names; .data floats of the tuning block at 0x54F3xx).
+extern float g_boostMsgX;               // 0x0054F3D0 glow x
+extern float g_boostMsgSlide;           // 0x0054F400 slide speed of the third message
+extern float g_boostMsgRise;            // 0x0054F428 slide speed of the others
+extern float g_boostMsgDrop;            // 0x0054F49C y offset of a new message
+extern float g_boostMsgRange;           // 0x003F73D0 (5.0)
+
+// FUNCTION: 0x0004d130 ?UpdateBoostMessage@CBoostBarWidget@@QAE_NHPBUSBoostMsgSrc@@MM@Z (NONMATCHING the game has an EBP frame (frame pad for InitGlow's realign) with idx in EAX, had in BL and the glow args in EAX/EDX/ECX+ESI; with named CVec2 at/pivot locals the frame and body match closely (idx EAX, had BL, all branches) but InitGlow loses its third scratch register (R11) and no longer matches; with float[2] arrays (used) InitGlow keeps its convention but our frame is ESP-based with idx in EBP; tried: copy-local forms of had/idx, declaration orders, StartMsgGlow inline helper, float arrays)
+// Advances one pop-up message: `level` is the highest level of its source record still showing
+// (levels never go down), its glow decays towards 1 and it slides/fades with the source; the glow
+// sprite is allocated and linked into the live list the first time. Returns true when the sprite
+// was just created. this in EDI, idx in EAX, src in EDX, `now` on the stack, dt in XMM3.
+bool CBoostBarWidget::UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float now, float dt)
+{
+    bool active = false;
+    bool created = false;
+    signed char level = -1;
+    SBoostMsg *m = &m_msgs[idx];
+    CBoostSprite *old = m->spr;
+    bool had = old != 0;
+    if (src->kind) {
+        if (src->t0 >= now) {
+            level = src->levelA;
+            active = true;
+            if (m->level > level)
+                m->level = -1;
+            goto update;
+        }
+    } else if (src->t1 >= now) {
+        level = src->levelB;
+    }
+    if (!had)
+        return false;
+update:
+    if (level > -1 && level > m->level) {
+        m->level = level;
+        m->m_1C = 2.0f;
+        m->m_20 = 0.0f;
+    }
+    m->m_1C = m->m_1C - dt * 5.0f;
+    if (m->m_1C < 1.0f)
+        m->m_1C = 1.0f;
+    if (level == src->count - 1) {
+        m->m_24 = 0.0f;
+    } else if (active) {
+        if (idx == 2) {
+            m->m_20 = (1.0f - (m_ref->v - src->y) / g_boostMsgRange) * g_boostMsgSlide * dt + m->m_20;
+            m->m_24 = 1.0f;
+        } else {
+            m->m_20 = g_boostMsgRise * dt + m->m_20;
+            m->m_24 = 1.0f;
+        }
+    } else {
+        m->m_24 = m->m_24 - dt * 5.0f;
+    }
+    if (!m->spr) {
+        CHudView *view = &m_owner->players[m_player].view;
+        m->spr = (CBoostSprite *)view->AllocSprite(m_poolId, m_root);
+        m->y = m_baseY - g_boostMsgDrop;
+        m->next = m_msgList;
+        m_msgList = m;
+        float at[2] = { g_boostMsgX, m->y };
+        float pivot[2] = { 0.0f, 0.0f };
+        m->spr->InitGlow(*(const CVec2 *)at, *(const CVec2 *)pivot, (CBoostFlames *)m);
+        created = true;
+    }
+    if (active)
+        m->m_08 = 0.85f;
+    m->m_0C = m->m_08;
+    return created;
+}
+
 // FUNCTION: 0x0004d800  (NONMATCHING: the game has an `and esp,-8` frame here with no visible local)
 void CBoostBarWidget::Update(float dt)
 {

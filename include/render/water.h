@@ -30,6 +30,10 @@ void __stdcall RestoreBackBuffer(class CGraphicsManager *gm);   // 0x402C0 (ret 
 class CGraphicsManager;
 void __fastcall UpdateViewBlock(int unused, void *block, CGraphicsManager *gm);
 
+// 0x40310 (same TU): builds the texture-projection matrix `out` from the camera matrix `cam` (EAX,
+// ECX) and the manager (pushed, ret 4; it reads the target size floats at +0x9A0/+0x9A4).
+void __stdcall BuildTexProjMatrix(const struct CMatrix *cam, class CGraphicsManager *gm, struct CMatrix *out);
+
 // The off-screen cube-map probe the manager owns at +0x9D0 (0x40B90 fills it; placeholder names):
 // a 90 degree projection, a 128x128 cube texture, a depth surface and the six face surfaces.
 struct D3DCubeTexture;

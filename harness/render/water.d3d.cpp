@@ -57,3 +57,16 @@ void WINAPI D3DDevice_SetViewport(CONST D3DVIEWPORT8 *pViewport)
     g_projHook();
 }
 PIN_FUNC(D3DDevice_SetViewport);
+
+// 0x40660 inlines D3DDevice_GetTransform (matrix copied out of the device state) and
+// D3DDevice_GetViewport (six dwords at device+0xEE0).
+__forceinline void WINAPI D3DDevice_GetTransform(D3DTRANSFORMSTATETYPE state, D3DMATRIX *m)
+{
+    memcpy(m, (BYTE *)DEV + 0xC60 + state * sizeof(D3DMATRIX), sizeof(D3DMATRIX));
+}
+void *volatile g_pinGetTransform = (void *)&D3DDevice_GetTransform;
+__forceinline void WINAPI D3DDevice_GetViewport(D3DVIEWPORT8 *vp)
+{
+    memcpy(vp, (BYTE *)DEV + 0xEE0, sizeof(D3DVIEWPORT8));
+}
+void *volatile g_pinGetViewport = (void *)&D3DDevice_GetViewport;

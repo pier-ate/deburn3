@@ -45,6 +45,38 @@ void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha);  
 extern CVec2 g_boostFlameSize;          // 0x003FCAA0 (360, 28)
 extern CVec2 g_boostGlowSize;           // 0x003FCBE0 (210, 26)
 
+// One of the widget's pop-up messages (0x28 bytes, 7 at CBoostBarWidget+0x570; 0x4D130). Names are
+// placeholders. The glow sprite's draw context is the message itself.
+struct SBoostMsg
+{
+    CBoostSprite *spr;                  // +0x00 glow sprite (0 = free)
+    int           _pad04;
+    float         m_08;                 // +0x08 glow strength (0.85 while the message is current)
+    float         m_0C;                 // +0x0C copy of +0x08 for the draw
+    float         y;                    // +0x10 screen y
+    SBoostMsg    *next;                 // +0x14 list of the live messages (widget +0x688)
+    signed char   level;                // +0x18 highest level reached (-1 = none)
+    char          _pad19[3];
+    float         m_1C;                 // +0x1C decaying 2 -> 1
+    float         m_20;                 // +0x20 slide
+    float         m_24;                 // +0x24 fade
+};
+typedef char CheckSize_SBoostMsg[sizeof(SBoostMsg) == 0x28 ? 1 : -1];
+
+// What 0x4D130 reads of the source record of one message (placeholder names).
+struct SBoostMsgSrc
+{
+    float       t0;                     // +0x00 latest time for the kind-set test
+    float       y;                      // +0x04
+    float       t1;                     // +0x08 latest time for the kind-clear test
+    int         _pad0C;
+    bool        kind;                   // +0x10
+    signed char levelA;                 // +0x11
+    signed char levelB;                 // +0x12
+    signed char count;                  // +0x13
+};
+struct SBoostRef { char _pad[0xC]; float v; };      // the record at widget +0x68C (v at +0x0C)
+
 class CBoostBarWidget : public CHudWidget
 {
 public:
@@ -53,6 +85,7 @@ public:
 
     void Animate(float dt);             // 0x4C390 (this=ESI, dt on the stack, ret 4)
     void UpdateGlow(float dt);          // 0x4D310 (this=EAX, dt on the stack, ret 4)
+    bool UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float now, float dt);   // 0x4D130 (this=EDI, idx=EAX, src=EDX, now on the stack, dt=XMM3, ret 4)
     void AttachToPartner();             // 0x4D8B0 (this=ESI)
     void AttachToSelf();                // 0x4D940 (this=ESI)
 
@@ -61,7 +94,11 @@ public:
     CHudSprite  *m_flame;               // +0x560 moved between this widget's and the partner's pools
     char         _pad564[0x56A - 0x564];
     bool         m_glow;                // +0x56A
-    char         _pad56B[0x690 - 0x56B];
+    char         _pad56B[0x56C - 0x56B];
+    float        m_baseY;               // +0x56C
+    SBoostMsg    m_msgs[7];             // +0x570 pop-up messages
+    SBoostMsg   *m_msgList;             // +0x688 live messages
+    const SBoostRef *m_ref;             // +0x68C
     CHudWidget  *m_partner;             // +0x690
     float        m_slideTime;           // +0x694 (<0: no slide)
     int          m_flamePool;           // +0x698 pool the flame sprite is in
@@ -69,6 +106,7 @@ public:
     CVec2        m_slidePos;            // +0x6A0
     bool         m_full;                // +0x6A8 faded fully in
 };
+typedef char CheckOffset_CBoostBarWidget2[offsetof(CBoostBarWidget, m_partner) == 0x690 ? 1 : -1];
 typedef char CheckOffset_CBoostBarWidget[offsetof(CBoostBarWidget, m_full) == 0x6A8 ? 1 : -1];
 
 #endif

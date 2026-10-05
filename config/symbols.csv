@@ -4326,3 +4326,9 @@ address,name,kind,convention,confidence,source,notes
 0x00117240,PackQuat,function,cdecl,medium,p236_veh,inverse of UnpackQuat 0x117520; packs |w|*1023 + signs + two grid angles into 32 bits
 0x0011AC30,AddContactTriangle,function,custom(eax=car; stack tri/surface/acc; ret 0xC),medium,p236_veh,adds a world-mesh triangle to the car's contact sums
 0x001069C0,BindMgrObj,function,custom(eax=part ecx=car esi=obj; stack kind; ret 4),low,p236_veh,binds a CarMgr object to a car (called by CarMgrFind 0x111340)
+0x00040310,BuildTexProjMatrix,function,__stdcall(cam=EAX;out=ECX;gm=stack) ret 4,medium,p241_rend,texture projection matrix of the water view from camera matrix and target size (+0x9A0/+0x9A4 floats)
+0x0054F3D0,g_boostMsgX,data,float,low,p241_rend,glow x of a new boost message
+0x0054F400,g_boostMsgSlide,data,float,low,p241_rend,slide speed of boost message 2
+0x0054F428,g_boostMsgRise,data,float,low,p241_rend,slide speed of the other boost messages
+0x0054F49C,g_boostMsgDrop,data,float,low,p241_rend,y offset of a new boost message
+0x003F73D0,g_boostMsgRange,data,float,low,p241_rend,5.0 divisor in boost message 2 slide

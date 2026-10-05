@@ -259,6 +259,77 @@ void CGraphicsManager::SetView(int view)
     v->aspect = aspect;
 }
 
+// FUNCTION: 0x0002f480 ?SetSplitViews@CGraphicsManager@@QAEXXZ (NONMATCHING frame/scheduling only, ~80 diff lines: logic, constants, call order and slot offsets match; the game keeps ratio/aspect at [esp+4]/[esp+8] and rects at [esp+0xc]/[esp+0x1c], zeroes first.x/y before the branch with no push edi, and stores the aspect before the depth in view 0; ours pushes edi earlier and orders the locals differently; tried: rect declaration order, float locals first, RwRect[2] array (best), x/y store order)
+// Sets up the two split-screen views (slots 0 and 1): the screen is halved (top/bottom when the
+// split flag at +0x0F is clear, left/right otherwise), both views take the same sub-rasters of the
+// back buffer and the aspect/ratio pair of the half-screen shape (4:3 or 16:9 source).
+void CGraphicsManager::SetSplitViews()
+{
+    char *self = (char *)this;
+    RwRect rects[2];
+    RwRect &first = rects[0];
+    RwRect &second = rects[1];
+    first.x = 0;
+    first.y = 0;
+    float ratio, aspect;
+    if (!self[0x0F]) {
+        int w = *(int *)(self + 0x00);
+        int h = *(int *)(self + 0x04);
+        int half = h / 2;
+        first.w = w;
+        first.h = half;
+        second.x = 0;
+        second.y = half;
+        second.w = w;
+        second.h = h - half;
+        if (self[0x0D]) {
+            ratio = 3.5555556f;
+            aspect = 1.62f;
+        } else {
+            ratio = 2.6666667f;
+            aspect = 1.35f;
+        }
+    } else {
+        int w = *(int *)(self + 0x00);
+        int h = *(int *)(self + 0x04);
+        int half = w / 2;
+        first.w = half;
+        first.h = h;
+        second.x = half;
+        second.y = 0;
+        second.w = w - half;
+        second.h = h;
+        if (self[0x0D]) {
+            ratio = 0.8888889f;
+            aspect = 0.75f;
+        } else {
+            ratio = 0.6666667f;
+            aspect = 0.55f;
+        }
+    }
+    SGmView *v1 = (SGmView *)self;
+    RwRasterSubRaster(v1->raster0, *(RwRaster **)(self + 0x370), &first);
+    RwRaster *back = *(RwRaster **)(self + 0x374);
+    if (back)
+        RwRasterSubRaster(v1->raster1, back, &first);
+    v1->width = first.w;
+    v1->height = first.h;
+    v1->depth = *(int *)(self + 0x390);
+    v1->ratio = ratio;
+    v1->aspect = aspect;
+    SGmView *v2 = (SGmView *)(self + 0xA0);
+    RwRasterSubRaster(v2->raster0, *(RwRaster **)(self + 0x370), &second);
+    back = *(RwRaster **)(self + 0x374);
+    if (back)
+        RwRasterSubRaster(v2->raster1, back, &second);
+    v2->width = second.w;
+    v2->height = second.h;
+    v2->depth = *(int *)(self + 0x390);
+    v2->ratio = ratio;
+    v2->aspect = aspect;
+    *(int *)(self + 0x50) = 2;
+}
+
 // FUNCTION: 0x00030120
 // Turns the file offsets of a freshly loaded set into pointers.
 void SBlurSet::Relocate()

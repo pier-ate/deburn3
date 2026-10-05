@@ -108,6 +108,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     DirsAligned(a, b);
     g_graphicsManager.SetView(a);           // 0x14C13 etc.: this=EDI, view pushed
     g_graphicsManager.Func_2EE70();         // 0x16D12: this=ESI
+    g_graphicsManager.SetSplitViews();      // 0x20A69 etc.: this=ESI
     DirMatrix();
     ModelBlur();
     CreateEffectTargets(&g_graphicsManager);   // 0x2EFBC

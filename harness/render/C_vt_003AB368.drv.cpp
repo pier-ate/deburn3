@@ -37,6 +37,19 @@ CHudSprite *g_boostDrawSpr;
 unsigned char g_boostShade;
 float g_boostAlpha;
 
+// 0x4D130 reads these tuning floats.
+float g_boostMsgX, g_boostMsgSlide, g_boostMsgRise, g_boostMsgDrop, g_boostMsgRange = 5.0f;
+void *volatile g_boostMsgEsc[] = { &g_boostMsgX, &g_boostMsgSlide, &g_boostMsgRise, &g_boostMsgDrop, &g_boostMsgRange };
+SBoostMsgSrc g_msgSrc;
+// 0x4D310 (UpdateGlow) is the game's caller of 0x4D130: it needs a provider frame (calls with this=EDI).
+// 0x4D130 call sites: `this` in EDI, idx in EAX, src in EDX, `now` pushed, dt in XMM3.
+static __declspec(noinline) void MsgHelper()
+{
+    ALIGN_PROVIDER();
+    g_esc = (void *)(int)g_boostWidgets[0].UpdateBoostMessage(0, &g_msgSrc, 100.0f, g_dt);
+    g_esc = (void *)(int)g_boostWidgets[0].UpdateBoostMessage(2, &g_msgSrc + 1, 100.0f, g_dt);
+}
+
 // 0x4C390: this in ESI (used twice after a call, never written), dt on the stack, ret 4.
 void CBoostBarWidget::Animate(float dt)
 {
@@ -102,13 +115,14 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     // 0x4C0A9 / 0x4D2E2
     CBoostBarWidget *bw = g_widget;
     ((CBoostSprite *)g_spr[0])->InitFlame(g_at, g_piv, g_tint, &bw->m_flames);
-    ((CBoostSprite *)g_spr[1])->InitGlow(g_at, g_piv, &bw->m_flames);
+    // InitGlow (0x4B1C0): its only caller is 0x4D2E2, inside UpdateBoostMessage (src).
     g_boostWidgets[1].m_flames.Reset();
     SinCosHelper();
     // 0x266790 builds the button UV rectangle (0x4D990)
     UVHelper();
     RandomHelper((int)g_dt);
     CHudWidget *w = g_widget;
+    MsgHelper();
     w->Update(g_dt);
     w->SetFade(g_dt, g_fadeIn, g_a, g_b);
     DrawBoostSprite(g_boostDrawSpr, g_boostShade, g_boostAlpha);
