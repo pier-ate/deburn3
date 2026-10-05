@@ -42,8 +42,8 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **esc21 (Opus): the dead-store cluster.** Nine or more near-misses where the game keeps a store our build kills (inlined constructors' default stores, a field written twice), plus one case the other way round.
-- **Batches p160_prof and p161_ai** (Sonnet).
+- **esc22 (Opus): switch lowering**, i.e. jump table vs compare chain, the table base, and case/shared-tail layout. About 6 near-misses.
+- **Batches p162_veh and p164_aud** (Sonnet, ≤0x300).
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -174,6 +174,10 @@ These were carried over from the wave and consolidation notes. They haven't been
   - No vtable is complete yet; the best are 64/65 and 64/67, and the gaps (ICF-folded bodies, about 10 undecompiled bodies) are in the report.
 - **Batches p153–p156:** p153_sm 1/6, p154_aud 4/6, p155_aud 2/6, p156_cg1 3/6 (C_vt_003AC6F8 77/87).
   - p156 renamed CLobbyClient::Vfn15 to ListGamesRange, and the old name broke 45 net/online functions through harness/net/lobby_vstubs.h. esc20's full run caught it, I told p156, and it fixed the stand-ins; the includer re-check is clean.
+- **esc21 (Opus, 110 calls): dead stores, 5 of 9 matched** (0x116310, 0x159330, 0x147EA0, 0x147F90, 0xD3AD0).
+  - Rule: overwritten default stores in a local struct survive only if a callee escapes the struct's address and a load through a memory-loaded pointer sits between the two stores. Stand-ins must therefore read and escape structs the way the real callees do.
+  - Write-up: ltcg-matching.md "Dead stores"; experiments d01–d13.
+- **Batches p160–p163:** p160_prof 2/6, p161_ai 2/6 (ai_016 24/47), p163_gm 1/3 (gamemodes_007 58/67). The score pool ≤0x200 is used up.
 - **Batches p157–p159:** p157_aud 1/6 (CAmbientSlot::Reset now returns bool), p158_cg1 1/6 (CreateGame is virtual slot 43; includers clean), p159_fe 2/6. Fresh yields are down to 1–2 per batch.
 - **integrate.py** now skips re-checking TUs that in-flight batches hold. Building them raced the agent for the same build/harness folder and caused false "Cannot open compiler generated file" alarms.
 - **Full run, 2026-10-05 evening: 2,120 / 4,358 (48.6%), ltcgfull 1,685 / 2,912.** 0 DRIFTs, 0 ERRORs.
