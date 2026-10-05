@@ -8,6 +8,7 @@
 #include "vehicle/vehiclemodel.h"
 #include "race/flowrecord.h"
 #include "ai/airoad.h"
+#include "hud/racestate.h"
 #include "common/align.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -34,15 +35,8 @@ CVec4           g_vecUp;                // 0x0040A8C0
 void *volatile harness_escape[] = { g_roadSegs, &g_vecUp };
 int g_ai3F72C4 = -1, g_ai3F72C8 = -1, g_ai3F72CC = -1, g_ai3F72D0 = -1, g_ai3F72D4 = -1;
 
-// 0x16C4B0: this=ESI.
-void CB3AIAvoidance::GenerateTarget()
-{
-    m_460.x = 1.0f;
-    g_fp();
-    m_470.x = 2.0f;
-    g_fp();
-    m_480 = 3.0f;
-}
+// 0x59840 (hud_013, matching): leaf, this=EAX, result XMM0.
+float CPlayerCar::GetSpeed() const { return speed; }
 
 // 0x175190: five stack args, ret 0x14; holds an aligned object in the original (ALIGN_NEED), so StepSeg is
 // in alignment mode and keeps this=ESI, node=EDI.
@@ -64,14 +58,6 @@ CRoadSeg *CRoadSeg::StepSeg(unsigned short *node, int link)
         return this;
     *node = n;
     return &g_roadSegs[id];
-}
-
-// 0x16F6C0: this on the stack, ret 4.
-void CB3AIAvoidanceMap::CheckNoGoZones()
-{
-    CONV_STACK_THIS();
-    g_fp();
-    m_450 = 1.0f;
 }
 
 // 0x16D420: stdcall (ret 0x28), ten stack arguments (map, kind, side, dist, cover, p0, p1, at0, at1, box); preserves

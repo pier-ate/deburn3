@@ -121,6 +121,10 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     int  CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg, const CVec4 *pos,
                             float *a, float *b, float *c);  // 0x16FB50 (this=ESI, lane=EBX, seg=EDI, ret 0x10)
 
+    // Out-of-line copies at 0x16C370 / 0x16C390 (this=EAX, index=ECX; p331_ai): free space (0..8) and cover value of a channel.
+    float GetFreeSpace(int i) const { return m_b[i] * (8.0f / 255.0f); }
+    float GetCoverValue(int i) const { return m_c[i] * (500.0f / 32767.0f); }
+
     // Not decompiled.
     void CalculateCarPositionInMap();                   // 0x170260 (this=EBX)
     void CheckNoGoZones();                              // 0x16F6C0 (this on the stack, ret 4)

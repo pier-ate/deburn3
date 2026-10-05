@@ -6,6 +6,8 @@
 #include "audio/sound3d.h"
 #include "vehicle/vehiclemodel.h"
 #include "core/maths.h"
+#include "core/conv.h"
+#include "hud/racestate.h"
 #include "ai/airoad.h"
 #include "world/worldenv.h"
 #include "race/flowrecord.h"
@@ -49,6 +51,256 @@ void CB3AIAvoidance::Update()
         GenerateTarget();
     }
 }
+
+// FUNCTION: 0x0016c4b0 (NONMATCHING structure follows the original (87% of mnemonics align) but the frame is 0x58 vs 0x68, the zero/constant XMM homes differ (game: xmm5=0, xmm3/xmm4 = 8/255 and 500/32767 scales hoisted; ours xmm4=0), and the compiler lays out the four scan loops differently (game puts the i--/k++ exits after the loop body, ours inline; goto forms give identical output); tried: owner/p4a0 locals vs reloads, bool common flag vs goto-into-arm, ge flag vs f>=prev, goto exit tails; permuter candidate)
+// Picks the point the AI aims at from the map: finds how clear the channels around the racer are
+// (m_b = free space, m_c = cover value), then either heads for the best channel (clear road) or steers
+// to the wider side of the gap it is in (m_4ac 1 = left, 2 = right, 0x10 = none); m_460 is the target,
+// m_470 the direction to it, m_484 the time to reach it and m_488 the speed to ask for.
+void CB3AIAvoidance::GenerateTarget()
+{
+#define P4A0 (*(char **)((char *)this + 0x4A0))
+    int mode = 0;
+    if (*(int *)((char *)m_owner + 0x1BFC) == 0) {
+        int k = *(int *)((char *)m_owner + 0x1BF8);
+        if (k == 1 || k == 2)
+            mode = *(int *)((char *)m_owner + 0x1BF4);
+    }
+    int lo = m_442;
+    m_494 = 0.0f;
+    m_490 = 0.0f;
+    m_4ac = 0x10;
+    float minFree = GetFreeSpace(lo);
+    float minC = GetCoverValue(lo);
+    for (int i = lo + 1; i <= m_441; i++) {
+        minFree = MinF(minFree, GetFreeSpace(i));
+        minC = MinF(minC, GetCoverValue(i));
+    }
+    int L, R;
+    if (4.0f > minFree) {
+        float thr = minFree - 0.2f;
+        float t1 = thr;
+        if (t1 < 0.0f)
+            t1 = 0.0f;
+        int i = lo;
+        float prev = minFree;
+        if (i <= 0xFF) {
+            int hi8 = m_441;
+            int d = i - m_440;
+            do {
+                float f = GetFreeSpace(i);
+                if (d > hi8) {
+                    if (t1 > f)
+                        goto dec1;
+                common1:
+                    if (f >= prev)
+                        t1 = f - 0.2f;
+                    prev = f;
+                } else {
+                    if (!(t1 > f))
+                        goto common1;
+                    if (f < minFree)
+                        break;
+                }
+                i++;
+                d++;
+            } while (i <= 0xFF);
+            goto end1;
+        dec1:
+            i--;
+        end1:;
+        }
+        int j = i;
+        if (lo < i) {
+            do {
+                if (t1 > GetFreeSpace(j))
+                    goto inc3;
+                j--;
+            } while (j > m_442);
+            goto end3;
+        inc3:
+            j++;
+        end3:;
+        }
+        L = Clamp((i + j) / 2, 1, 0xFF);
+        float t2 = thr;
+        if (t2 < 0.0f)
+            t2 = 0.0f;
+        float prev2 = minFree;
+        int k = m_441;
+        if (k >= 0) {
+            int d2 = m_440 + k;
+            do {
+                if (d2 < m_442) {
+                    if (t2 > GetFreeSpace(k))
+                        goto inc2;
+                common2:
+                    if (GetFreeSpace(k) >= prev2)
+                        t2 = GetFreeSpace(k) - 0.2f;
+                    prev2 = GetFreeSpace(k);
+                } else {
+                    if (!(t2 > GetFreeSpace(k)))
+                        goto common2;
+                    if (GetFreeSpace(k) < minFree)
+                        break;
+                }
+                k--;
+                d2--;
+            } while (k >= 0);
+            goto end2;
+        inc2:
+            k++;
+        end2:;
+        }
+        int m = k;
+        if (k < m_441) {
+            do {
+                if (t2 > GetFreeSpace(m))
+                    goto dec4;
+                m++;
+            } while (m < m_441);
+            goto end4;
+        dec4:
+            m--;
+        end4:;
+        }
+        R = Clamp((m + k) / 2, 0, 0xFE);
+        m_490 = 0.0f;
+        for (int q = 0; q < m_440; q++)
+            m_490 += 8.0f - GetFreeSpace(L - q);
+        float n = (float)m_440;
+        float inv = 1.0f / n;
+        m_490 = inv * m_490;
+        m_498 = 0.0f;
+        for (int j2 = m_442; j2 <= L; j2++) {
+            if (GetFreeSpace(j2) < 2.0f)
+                m_498 += 8.0f - GetFreeSpace(j2);
+        }
+        m_494 = 0.0f;
+        for (int q = 0; q < m_440; q++)
+            m_494 += 8.0f - GetFreeSpace(R + q);
+        m_494 = m_494 * inv;
+        m_49c = 0.0f;
+        for (int j2 = m_441; j2 >= R; j2--) {
+            if (GetFreeSpace(j2) < 2.0f)
+                m_49c += 8.0f - GetFreeSpace(j2);
+        }
+        float acc = 0.0f;
+        for (int q = 0; q < m_440; q++) {
+            int idx = m_442 + q;
+            if (m_a[idx] > 1 && m_a[idx] < 5)
+                acc += 8.0f - GetFreeSpace(idx);
+        }
+        float ratio = acc / (n * 8.0f);
+        if ((m_494 != 8.0f && (mode == 4 || m_490 == 8.0f)) || m_441 == L ||
+            ((m_490 == 8.0f || (mode != 2 && m_494 != 8.0f)) && m_442 != R &&
+             m_494 + m_49c <= m_498 + m_490)) {
+            m_460 = *(CVec4 *)((char *)m_owner + 0x1AE0) * ((float)(R - m_442) * 0.2f);
+            m_4ac = 2;
+        } else {
+            m_460 = *(CVec4 *)((char *)m_owner + 0x1AE0) * ((float)(L - m_441) * 0.2f);
+            m_4ac = 1;
+        }
+        float ms = MaxF(5.0f, (minC / g_aiTuning.m_avoidSteeringFactor) * 2.0f);
+        CVec4 pos = m_owner->m_car->m_matrix->row[3];
+        m_460 += Vec4Add(*(CVec4 *)((char *)m_owner + 0x1AD0) * ms, pos);
+        float mc = 500.0f;
+        int q4 = (m_441 - m_442) / 4;
+        int a = m_442 + q4, b = m_441 - q4;
+        if (a < b) {
+            for (; a < b; a++) {
+                if (50.0f > m_48c || m_a[a] != 6)
+                    mc = MinF(mc, GetCoverValue(a));
+            }
+            if (mc < 10.0f) {
+                m_488 = g_aiTuning.m_speedCarLt10mAway;
+                goto done;
+            }
+            if (mc < 20.0f) {
+                m_488 = g_aiTuning.m_speedCarLt20mAway;
+                goto done;
+            }
+            if (mc < 30.0f) {
+                m_488 = g_aiTuning.m_speedCarLt30mAway;
+                goto done;
+            }
+        }
+        if (ratio > 0.9f) {
+            if (ratio > 0.95f)
+                m_488 = g_aiTuning.m_speedRiskGt095;
+            else
+                m_488 = g_aiTuning.m_speedRiskGt09;
+        } else {
+            m_488 = *(float *)(P4A0 + 0x1D0);
+        }
+    } else {
+        int best = AIFindBestChannel(this);
+        m_460 = *(CVec4 *)((char *)m_owner + 0x1AE0) * ((float)(best - 0x80) * 0.2f);
+        float speed;
+        if (*(int *)(P4A0 + 0x1FC) == 0 && *(int *)(P4A0 + 0x1F8) != 0)
+            speed = ((CPlayerCar *)m_owner->m_car)->GetSpeed();
+        else
+            speed = ((CPlayerCar *)m_owner->m_car)->GetSpeed() * 4.0f;
+        CVec4 tmp = *(CVec4 *)((char *)m_owner + 0x1AD0) * speed;
+        CVec4 pos = m_owner->m_car->m_matrix->row[3];
+        m_460 = Vec4Add(pos, Vec4Add(tmp, m_460));
+        for (int i = m_442; i >= m_442 - 4; i--) {
+            if (i >= 0 && GetFreeSpace(i) < 1.0f) {
+                m_494 = 1.0f;
+                if (best < m_442) {
+                    CVec4 p = m_owner->m_car->m_matrix->row[3];
+                    float sp = ((CPlayerCar *)m_owner->m_car)->GetSpeed() * 10.0f;
+                    m_460 = Vec4Add(p, *(CVec4 *)((char *)m_owner + 0x1AD0) * sp);
+                }
+            }
+        }
+        for (int i = m_441; i >= m_441 + 4; i++) {
+            if (i < 0x100 && GetFreeSpace(i) < 1.0f) {
+                m_490 = 1.0f;
+                if (best > m_441) {
+                    CVec4 p = m_owner->m_car->m_matrix->row[3];
+                    float sp = ((CPlayerCar *)m_owner->m_car)->GetSpeed() * 10.0f;
+                    m_460 = Vec4Add(p, *(CVec4 *)((char *)m_owner + 0x1AD0) * sp);
+                }
+            }
+        }
+        L = best;
+        R = best;
+        float mc = 500.0f;
+        int q4 = (m_441 - m_442) / 4;
+        int a = m_442 + q4, b = m_441 - q4;
+        if (a < b) {
+            for (; a < b; a++) {
+                if (50.0f > m_48c || m_a[a] != 6)
+                    mc = MinF(mc, GetCoverValue(a));
+            }
+            if (mc < 10.0f)
+                m_488 = g_aiTuning.m_speedCarLt10mAway;
+            else if (mc < 20.0f)
+                m_488 = g_aiTuning.m_speedCarLt20mAway;
+            else if (mc < 30.0f)
+                m_488 = g_aiTuning.m_speedCarLt30mAway;
+            else
+                m_488 = *(float *)(P4A0 + 0x1D0);
+        } else {
+            m_488 = *(float *)(P4A0 + 0x1D0);
+        }
+    }
+done:
+    CCarEntity *car = m_owner->m_car;
+    CVec4 pos = car->m_matrix->row[3];
+    m_470 = Vec4Sub(m_460, pos);
+    if (IsNearZero(m_470))
+        m_470 = car->m_matrix->row[2];
+    if (((CPlayerCar *)car)->GetSpeed() > 1.0f)
+        m_484 = m_470.Length() / ((CPlayerCar *)car)->GetSpeed();
+    else
+        m_484 = m_470.Length();
+    m_470.Normalise();
+    *(unsigned char *)&m_4ae = (unsigned char)L;
+    *(unsigned char *)&m_4ad = (unsigned char)R;
+}
+#undef P4A0
 
 // Clears the three per-channel tables (shared by Prepare and Update).
 static __forceinline void ClearTables(CB3AIAvoidanceMap *map)
@@ -213,6 +465,132 @@ void CB3AIAvoidanceMap::AddSpan(CRoadSeg *seg, unsigned short node, signed char 
         if (m_c[lo] * (500.0f / 32767.0f) > c) {
             float scaled = ClampF(c, -500.0f, 500.0f) * 32767.0f;
             m_c[lo] = (short)(scaled * 0.002f);
+        }
+    }
+}
+
+// CRoadTrack::ClearAhead (0x173C60) expanded in place (the game inlines it here).
+static __forceinline bool ClearAheadInline(CRoadTrack *t, unsigned short from, unsigned short count)
+{
+    while (count != 0) {
+        count--;
+        if ((t->m_nodes[from].m_flags & 7) == 5)
+            return false;
+        from++;
+        if (from >= t->m_count) {
+            if (!t->m_loops)
+                return true;
+            from = 0;
+        }
+    }
+    return true;
+}
+
+// FUNCTION: 0x0016f6c0 (NONMATCHING structure/ops match but registers differ: the game holds m_racer in EAX and the track in ECX (ours the reverse) and loads m_nodes after the node*10 index; tried: no/with a CRoadTrack local, load order of next/seg in the chains, inlined ClearAhead count=1; permuter candidate)
+// Marks the road's no-go zones in the map: for each of the next ten road points (the first with the hard
+// offsets, the rest with the soft ones plus a growing future extra) the junction nodes (kind 5) and the
+// lanes joining them are added as spans, then (for a car that is not flagged) the kind-4 nodes ahead.
+void CB3AIAvoidanceMap::CheckNoGoZones()
+{
+    CONV_STACK_THIS();
+    for (int i = 0; i < 10; i++) {
+        float dist, time;
+        if (i == 0) {
+            dist = g_aiTuning.m_hardNoGoOffsetDistance;
+            time = g_aiTuning.m_hardNoGoOffsetTime;
+        } else {
+            dist = (float)i * g_aiTuning.m_extraSoftNoGoOffsetDistFuture + g_aiTuning.m_avoidSoftNoGoOffsetDistance;
+            time = (float)i * g_aiTuning.m_extraSoftNoGoOffsetTimeFuture + g_aiTuning.m_avoidSoftNoGoOffsetTime;
+        }
+        CRoadSeg *seg = (CRoadSeg *)m_racer->m_lane;
+        CRoadTrack *t = seg->m_track;
+        unsigned short node = m_racer->m_seg + i;
+        if (node >= t->m_count) {
+            if (!t->m_loops)
+                break;
+            node -= t->m_count;
+        }
+        const CRoadNode *nd = &seg->m_track->m_nodes[node];
+        if ((nd->m_flags & 7) == 5)
+            AddSpan(seg, node, (nd->m_seg[0] == 0xFF || nd->m_seg[1] == 0xFF) ? 1 : 2, time, dist);
+        nd = &seg->m_track->m_nodes[node];
+        unsigned short nx = nd->m_next[0];
+        unsigned char id = nd->m_seg[0];
+        while (id != 0xFF) {
+            CRoadSeg *s = &g_roadSegs[id];
+            const CRoadNode *n2 = &s->m_track->m_nodes[nx];
+            if ((n2->m_flags & 7) == 5) {
+                if (n2->m_seg[0] != 0xFF && n2->m_seg[1] != 0xFF)
+                    AddSpan(s, nx, 2, time, dist);
+                else if (i == 0)
+                    AddSpan(s, nx, 1, time, dist);
+            }
+            n2 = &s->m_track->m_nodes[nx];
+            nx = n2->m_next[0];
+            id = n2->m_seg[0];
+        }
+        seg = (CRoadSeg *)m_racer->m_lane;
+        node = m_racer->m_seg + i;
+        if (node >= seg->m_track->m_count && seg->m_track->m_loops)
+            node -= seg->m_track->m_count;
+        nd = &seg->m_track->m_nodes[node];
+        id = nd->m_seg[1];
+        nx = nd->m_next[1];
+        while (id != 0xFF) {
+            CRoadSeg *s = &g_roadSegs[id];
+            const CRoadNode *n2 = &s->m_track->m_nodes[nx];
+            if ((n2->m_flags & 7) == 5) {
+                if (n2->m_seg[0] != 0xFF && n2->m_seg[1] != 0xFF)
+                    AddSpan(s, nx, 2, time, dist);
+                else if (i == 0)
+                    AddSpan(s, nx, 1, time, dist);
+            }
+            n2 = &s->m_track->m_nodes[nx];
+            nx = n2->m_next[1];
+            id = n2->m_seg[1];
+        }
+    }
+    if (*((unsigned char *)m_racer + 0x1B90))
+        return;
+    for (int j = 0; j < 1; j++) {
+        CRoadSeg *seg = (CRoadSeg *)m_racer->m_lane;
+        unsigned short node = m_racer->m_seg + j;
+        float dist = (float)j * g_aiTuning.m_extraSoftNoGoOffsetDistFuture + g_aiTuning.m_avoidSoftNoGoOffsetDistance;
+        float time = (float)j * g_aiTuning.m_extraSoftNoGoOffsetTimeFuture + g_aiTuning.m_avoidSoftNoGoOffsetTime;
+        if (node >= seg->m_track->m_count) {
+            if (!seg->m_track->m_loops)
+                return;
+            node -= seg->m_track->m_count;
+        }
+        const CRoadNode *nd = &seg->m_track->m_nodes[node];
+        if ((nd->m_flags & 7) == 4)
+            AddSpan(seg, node, 7, time, dist);
+        nd = &seg->m_track->m_nodes[node];
+        unsigned short nx = nd->m_next[0];
+        unsigned char id = nd->m_seg[0];
+        while (id != 0xFF) {
+            CRoadSeg *s = &g_roadSegs[id];
+            if (!ClearAheadInline(s->m_track, nx, 1))
+                break;
+            if ((s->m_track->m_nodes[nx].m_flags & 7) == 4)
+                AddSpan(s, nx, 7, time, dist);
+            nd = &s->m_track->m_nodes[nx];
+            nx = nd->m_next[0];
+            id = nd->m_seg[0];
+        }
+        seg = (CRoadSeg *)m_racer->m_lane;
+        nd = &seg->m_track->m_nodes[m_racer->m_seg];
+        id = nd->m_seg[1];
+        nx = nd->m_next[1];
+        while (id != 0xFF) {
+            CRoadSeg *s = &g_roadSegs[id];
+            if (!ClearAheadInline(s->m_track, nx, 1))
+                break;
+            if ((s->m_track->m_nodes[nx].m_flags & 7) == 4)
+                AddSpan(s, nx, 7, time, dist);
+            nd = &s->m_track->m_nodes[nx];
+            nx = nd->m_next[1];
+            id = nd->m_seg[1];
         }
     }
 }
