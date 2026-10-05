@@ -16,6 +16,19 @@ struct __declspec(align(16)) CScoreShadowView
 // 0x0019A3E0 (view=EAX, racerIndex=ECX; caller 0x1AE9FE passes view=0x60E680).
 void SetupScoreShadow(CScoreShadowView *view, int racerIndex);
 
+// The caster of the score shadow (the object at view+0x10 of the list at 0x19A580); placeholder name.
+struct CScoreShadowCaster
+{
+    char  pad00[0x20];
+    CVec4 up;                           // +0x20
+    CVec4 pos;                          // +0x30
+    char *car;                          // +0x40 the car record (+0x18 time, +0xBF8, +0xE80/+0xE90 points)
+    char  pad44[0x60 - 0x44];
+    float strength;                     // +0x60
+    // 0x0019A7C0 (this=EAX, three stack arguments, ret 0xC; 0x19A580 passes a copy of a CVec4, a float and 0.06).
+    void DrawShadow(const CVec4 *fwd, float height, float fade);
+};
+
 // shadow.cpp (not yet decompiled): 0x00043350 state set-up, 0x00043570 draws the segment pair.
 void ShadowBeginState();
 void ShadowDrawSegments(const CMoveSegment *seg2, const CMoveSegment *seg1, const CMatrix *m, float a, float b, float c);   // 0x00043570 (seg2=EAX, seg1=ECX)

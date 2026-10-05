@@ -4186,3 +4186,15 @@ address,name,kind,convention,confidence,source,notes
 0x00172E80,CB3AIDriver::SpeedForSteering,func,thiscall-eax,medium,p225_ai,speed on stack ret 4; called from CalculateDesiredSpeed 0x1724F0
 0x001711B0,C_vt_003B1204::Func_1711B0,func,thiscall,medium,p225_ai,spline entry tracking; this=ECX
 0x001709F0,C_vt_003B1204::Func_1709F0,func,stdcall,medium,p225_ai,restart on road; ret 8
+0x003F73A8,g_oncomingMinSpeed,data,float,likely,p226_score,30.0 mph threshold for oncoming
+0x003F73AC,g_oncomingMinTime,data,float,likely,p226_score,10.0 min accumulated time
+0x003F73B0,g_oncomingBoostRate,data,float,likely,p226_score,0.3
+0x003F73B4,g_driftMinSpeed,data,float,likely,p226_score,30.0
+0x003F73B8,g_driftMinTime,data,float,likely,p226_score,10.0
+0x003F73BC,g_driftBoostRate,data,float,likely,p226_score,1.0
+0x003F742C,g_tradeBoost,data,float,likely,p226_score,3.0 trading paint boost
+0x003F7438,g_tradePoints,data,int,likely,p226_score,25
+0x003F7444,g_tradePointsBonus,data,int,likely,p226_score,15
+0x003F74A0,g_oncomingAwards,data,int[4],likely,p226_score,100/250/500/1000 by level
+0x003F74B0,g_driftAwards,data,int[4],likely,p226_score,100/250/500/1000 by level
+0x0019A7C0,CScoreShadowCaster::DrawShadow,function,custom(this=eax) ret 0xc,medium,p226_score,NONMATCHING

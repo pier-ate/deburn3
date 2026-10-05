@@ -39,8 +39,19 @@ CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
     return r;
 }
 
+// 0x19a6d2: this=EAX (caster), a CVec4 copy, the height and 0.06f on the stack.
+CScoreShadowCaster g_caster;
+CVec4 g_fwdVec;
+static __declspec(noinline) void DrawCaller(float h)
+{
+    CVec4 v = g_fwdVec;
+    g_caster.DrawShadow(&v, h, 0.06f);
+}
+void *volatile harness_escape_p226c[] = { &g_caster, &g_fwdVec };
+
 // 0x1ae9fe: mov ecx,edi; mov eax,0x60e680; call
 extern "C" __declspec(dllexport) void HarnessEntry(int idx)
 {
     SetupScoreShadow(&g_scoreView, idx);
+    DrawCaller((float)idx);
 }

@@ -46,13 +46,6 @@ void SlamImpl(CSlotCar *other, int arg, bool flag, CSlotCar *mine)
     g_fp();
     g_sinkS = (int)other + arg + flag;
 }
-// 0x1987A0: four stack arguments, caller-pop.
-void TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag)
-{
-    CONV_STACK(a); CONV_STACK(b); CONV_STACK(arg); CONV_STACK(flag);
-    g_fp();
-    g_sinkS = (int)a + (int)b + arg + flag + 1;
-}
 // 0x194600: score object on the stack, ret 4.
 void __stdcall ScoreLapEvent(CRaceProgress *s)
 {
@@ -149,9 +142,26 @@ void *volatile harness_escape_p113[] = { &g_comboBoostRate, &g_shuntBoost, &g_sh
 #include "score/scoreprogress.h"
 void __stdcall CalculateScoreForTakedowns(CRaceProgress *p);
 void Func_197260(CRaceProgress *p);
-int Func_197F90(CCarEntity *b, CCarEntity *a);
+int Func_197F90(CCarEntity *b, CCarEntity *a, int arg);
 bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d);
 bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag);
+
+// ---- p226_score ----
+float g_tradeBoost = 3.0f;              // 0x3F742C
+int g_tradePoints = 25;                 // 0x3F7438
+int g_tradePointsBonus = 15;            // 0x3F7444
+void *volatile harness_escape_p226b[] = { &g_tradeBoost, &g_tradePoints, &g_tradePointsBonus };
+void CalculateScoreForOncoming(CRaceProgress *p, float dt);
+void CalculateScoreForDrift(CRaceProgress *p, float dt);
+float g_oncomingMinSpeed = 30.0f;       // 0x3F73A8
+float g_oncomingMinTime = 10.0f;
+float g_oncomingBoostRate = 0.3f;
+float g_driftMinSpeed = 30.0f;          // 0x3F73B4
+float g_driftMinTime = 10.0f;
+float g_driftBoostRate = 1.0f;
+int g_oncomingAwards[4] = { 100, 250, 500, 1000 };   // 0x3F74A0
+int g_driftAwards[4] = { 100, 250, 500, 1000 };      // 0x3F74B0
+void *volatile harness_escape_p226[] = { &g_oncomingMinSpeed, &g_oncomingMinTime, &g_oncomingBoostRate, &g_driftMinSpeed, &g_driftMinTime, &g_driftBoostRate, g_oncomingAwards, g_driftAwards };
 
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
@@ -207,7 +217,9 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 74) ScoreCrashEscapeAward((CScoreCombo *)((char *)a + 0x124), slot);
     if (k == 80) CalculateScoreForTakedowns(&a->progress);
     if (k == 81) Func_197260(&a->progress);
-    if (k == 82) r += Func_197F90((CCarEntity *)b, (CCarEntity *)a);
+    if (k == 90) CalculateScoreForOncoming(&a->progress, r);
+    if (k == 91) CalculateScoreForDrift(&a->progress, r);
+    if (k == 82) r += Func_197F90((CCarEntity *)b, (CCarEntity *)a, slot);
     if (k == 83 && Func_197BE0((CCarEntity *)a, slot != 0, (CCarEntity *)b, slot)) r += 10;
     if (k == 84 && Func_197D20((CCarEntity *)a, (CCarEntity *)b, slot, k != 0)) r += 11;
     if (k == 85) { if (((CRacerEndBlock *)((char *)&g_raceState.racerPool[0] + 0x16D0))->Func_198250(true, &g_raceState.racerPool[0])) r += 12; }

@@ -4,6 +4,7 @@
 #include "game/racers.h"
 #include "render/graphicsmgr.h"
 #include "world/environment.h"
+#include "core/maths.h"
 
 template <class T> static inline T &RawAt(void *base, int off) { return *(T *)((char *)base + off); }
 
@@ -43,4 +44,38 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
     b.to.z = RawAt<float>(car, RawAt<signed char>(car, 0xD) * 0x40 + 0xB38);
     ShadowDrawSegments(&b, &a, &m, 1.0f, 1.0f, 0.0f);
     SetAlphaBlendStages();
+}
+
+// FUNCTION: 0x0019a7c0 ?DrawShadow@CScoreShadowCaster@@QAEXPBUCVec4@@MM@Z (NONMATCHING frame 0xdc vs 0xbc: orig shares the LookAt result slot (esp+0x40) with the two segments and holds the 1.0 constant in XMM2 / the car pointer in EAX early; ours keeps the LookAt result in its own slot (esp+0xa0), loads 1.0 into XMM1, and copies the x/k arguments into temps before the pushes; operations and order otherwise as the original; tried: separate matrix m + rows copy, m2 = LookAt() directly, x as a single in-place variable, MinF chain)
+// Draws the shadow of the car under the caster: a look-along matrix at the caster's position
+// (lowered by `height`), the car's two tracked points faded by how long ago the car was seen.
+void CScoreShadowCaster::DrawShadow(const CVec4 *fwd, float height, float fade)
+{
+    float k = MinF(1.0f, strength * 2.0f * (10.0f / 3.0f));
+    float age = height - RawAt<float>(car, 0x18);
+    float x = MinF(1.0f, age * 0.8f);
+    x = 1.0f - x;
+    if (x > 0.0f) {
+        CMatrix m2;
+        m2 = LookAt(*fwd, up);
+        m2.row[3] = pos;
+        m2.row[3].y -= height;
+
+        CMoveSegment a;
+        a.from = RawAt<CVec4>(car, 0xE80);
+        a.to = RawAt<CVec4>(car, 0xE90);
+        a.from.y = 0.0f;
+        a.to.y = 0.0f;
+        CMoveSegment b;
+        b.to = a.to;
+        b.from = a.from;
+        b.to.z = RawAt<float>(car, RawAt<signed char>(car, 0xD) * 0x40 + 0xB38);
+        b.from.w = RawAt<float>(car, 0xBF8);
+        x = x * 0.4f + 1.0f;
+        a.to = a.to * x;
+        a.from = a.from * x;
+        b.to = b.to * x;
+        b.from = b.from * x;
+        ShadowDrawSegments(&b, &a, &m2, x, k, fade);
+    }
 }

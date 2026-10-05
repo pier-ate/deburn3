@@ -11,6 +11,7 @@
 #include "gamemodes/racestats.h"
 #include "core/conv.h"
 #include "score/combo.h"
+#include "ai/aibehaviour.h"
 
 extern CScoreCombo *ScoreComboReset(CScoreCombo *combo);   // 0x1991F0 (this=EAX, returns it)
 extern int g_tailgatePoints[];                              // 0x3F74C0
@@ -572,6 +573,12 @@ public:
     virtual void V17(); virtual void V18(); virtual void V19(); virtual void V20();
     virtual void V21(); virtual void V22();
     virtual void Hit(CRacer *victim, CRacer *attacker);     // slot 23 (0x5C)
+    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
+    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
+    virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
+    virtual void V36(); virtual void V37(); virtual void V38(); virtual void V39();
+    virtual void V40(); virtual void V41(); virtual void V42();
+    virtual float ScoreScale();                             // slot 43 (0xAC)
 };
 static inline ISessionScoring *SessionScoring() { return RawAt<ISessionScoring *>(g_session, 0x1B8); }
 
@@ -1266,7 +1273,7 @@ static __forceinline CVec4 *CarMatrix(CCarEntity *car) { return RawAt<CVec4 *>(c
 // How two cars meet, from their orientation matrices: 1 = head-on and close (plays the cue),
 // 2/3 = side on, running opposite/parallel, 0 = neither. a=EAX, b=ECX (declared (b, a): the build gives
 // the first declared scratch parameter ECX).
-int Func_197F90(CCarEntity *b, CCarEntity *a)
+int Func_197F90(CCarEntity *b, CCarEntity *a, int arg)
 {
     float ang = AngleBetween(&CarMatrix(b)[2], &CarMatrix(a)[2]);
     if (45.0f > ang) {
@@ -1324,4 +1331,196 @@ bool CRacerEndBlock::Func_198250(bool force, CRacer *racer)
         }
     }
     return false;
+}
+
+extern float g_oncomingMinSpeed;               // 0x003F73A8 (30.0)
+extern float g_oncomingMinTime;                // 0x003F73AC (10.0)
+extern float g_oncomingBoostRate;              // 0x003F73B0 (0.3)
+extern float g_driftMinSpeed;                  // 0x003F73B4 (30.0)
+extern float g_driftMinTime;                   // 0x003F73B8 (10.0)
+extern float g_driftBoostRate;                 // 0x003F73BC (1.0)
+extern int   g_oncomingAwards[];               // 0x003F74A0 (indexed by level; 100...)
+extern int   g_driftAwards[];                  // 0x003F74B0
+
+// RawAt is an out-of-line call under inline_depth(0): use a macro here.
+#define RAWF(T, base, off) (*(T *)((char *)(base) + (off)))
+#pragma inline_depth(0)
+
+// FUNCTION: 0x00196be0 ?CalculateScoreForOncoming@@YAXPAUCRaceProgress@@M@Z (NONMATCHING only the pending-message tail schedule: orig stores [258],[25c],[134] then loads movsx [level] and stores [260]; ours hoists the movsx above the [258] store; rest identical; tried: store order swaps, racer local vs reloads, pointer-cast load)
+// Per-frame Oncoming tracking: while the car qualifies the tracker accumulates and feeds the boost
+// bar; when it ends the pending award is paid out (points when the mode scores, and a message).
+// progress=EDI, dt=XMM1.
+void CalculateScoreForOncoming(CRaceProgress *p, float dt)
+{
+    CRacer *car = RAWF(CRacer *, p, 0xC8);
+    RAWF(bool, p, 0x384) = (RAWF(bool, car, 0x18fc) && RAWF(float, car, 0x64) * 2.23694f >= g_oncomingMinSpeed) ? true : false;
+    if (RAWF(bool, p, 0x384)) {
+        float *tr = &RAWF(float, p, 0x374);
+        CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)tr, *tr + dt);
+        if (t->value > g_oncomingMinTime) {
+            if (RAWF(bool, p, 0x3c9))
+                p->boostBar.Add(g_oncomingBoostRate * dt);
+            else
+                p->boostBar.Add(t->value * g_oncomingBoostRate);
+            RAWF(bool, p, 0x3c9) = true;
+        }
+        return;
+    }
+    if (RAWF(bool, p, 0x3c9)) {
+        if (RAWF(signed char, p, 0x385) >= 0) {
+            int pts = g_oncomingAwards[RAWF(signed char, p, 0x385)];
+            if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1) {
+                int n = (int)(float)pts;
+                int *pa = (int *)((char *)p + 0x4C);
+                *pa += n;
+                int *pb = (int *)((char *)p + 0xB8);
+                *pb += n;
+            }
+            pts = g_oncomingAwards[RAWF(signed char, p, 0x385)];
+            if (!g_race.IsShowingReplay()) {
+                if (RAWF(int, p, 0x254) > 0x73) {
+                    if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1)
+                        RAWF(int, p, 0x258) = Max(pts, RAWF(int, p, 0x258));
+                } else {
+                    RAWF(bool, p, 0x135) = false;
+                    if (!RAWF(bool, RAWF(CRacer *, p, 0x26C), 0x18FA)) {
+                        if (!((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1))
+                            pts = 0;
+                        RAWF(int, p, 0x254) = 0x73;
+                        RAWF(int, p, 0x258) = Max(pts, RAWF(int, p, 0x258));
+                        RAWF(int, p, 0x25C) = RAWF(int, RAWF(CRacer *, p, 0x26C), 0x10DC);
+                        RAWF(bool, p, 0x134) = true;
+                        RAWF(int, p, 0x260) = (int)*(signed char *)((char *)p + 0x385);
+                    }
+                }
+            }
+        }
+        RAWF(float, p, 0x58) += RAWF(float, p, 0x374);
+        if (RAWF(float, p, 0x374) > RAWF(float, p, 0x5c))
+            RAWF(float, p, 0x5c) = RAWF(float, p, 0x374);
+    }
+    RAWF(float, p, 0x374 + 8) = RAWF(float, p, 0x374);
+    RAWF(char, p, 0x385 + 1) = RAWF(char, p, 0x385);
+    RAWF(int, p, 0x374 + 4) = RAWF(int, RAWF(void *, p, 0x38c), 0xC);
+    RAWF(float, p, 0x374) = 0.0f;
+    RAWF(bool, p, 0x384) = false;
+    RAWF(signed char, p, 0x385) = -1;
+    RAWF(bool, p, 0x3c9) = false;
+}
+
+// FUNCTION: 0x00196e10 ?CalculateScoreForDrift@@YAXPAUCRaceProgress@@M@Z (NONMATCHING only the pending-message tail schedule: orig stores [258],[25c],[134] then loads movsx [level] and stores [260]; ours hoists the movsx above the [258] store; rest identical; tried: store order swaps, racer local vs reloads, pointer-cast load)
+// Per-frame Drift tracking: while the car qualifies the tracker accumulates and feeds the boost
+// bar; when it ends the pending award is paid out (points when the mode scores, and a message).
+// progress=EDI, dt=XMM1.
+void CalculateScoreForDrift(CRaceProgress *p, float dt)
+{
+    CRacer *car = RAWF(CRacer *, p, 0xC8);
+    RAWF(bool, p, 0x3a0) = (RAWF(bool, car, 0x10c2) && RAWF(float, car, 0x64) * 2.23694f >= g_driftMinSpeed) ? true : false;
+    if (RAWF(bool, p, 0x3a0)) {
+        float *tr = &RAWF(float, p, 0x390);
+        CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)tr, *tr + dt);
+        if (t->value > g_driftMinTime) {
+            if (RAWF(bool, p, 0x3ca))
+                p->boostBar.Add(g_driftBoostRate * dt);
+            else
+                p->boostBar.Add(t->value * g_driftBoostRate);
+            RAWF(bool, p, 0x3ca) = true;
+        }
+        return;
+    }
+    if (RAWF(bool, p, 0x3ca)) {
+        if (RAWF(signed char, p, 0x3a1) >= 0) {
+            int pts = g_driftAwards[RAWF(signed char, p, 0x3a1)];
+            if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1) {
+                int n = (int)(float)pts;
+                int *pa = (int *)((char *)p + 0x4C);
+                *pa += n;
+                int *pb = (int *)((char *)p + 0xB8);
+                *pb += n;
+            }
+            pts = g_driftAwards[RAWF(signed char, p, 0x3a1)];
+            if (!g_race.IsShowingReplay()) {
+                if (RAWF(int, p, 0x254) > 0x71) {
+                    if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1)
+                        RAWF(int, p, 0x258) = Max(pts, RAWF(int, p, 0x258));
+                } else {
+                    RAWF(bool, p, 0x135) = false;
+                    if (!RAWF(bool, RAWF(CRacer *, p, 0x26C), 0x18FA)) {
+                        if (!((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1))
+                            pts = 0;
+                        RAWF(int, p, 0x254) = 0x71;
+                        RAWF(int, p, 0x258) = Max(pts, RAWF(int, p, 0x258));
+                        RAWF(int, p, 0x25C) = RAWF(int, RAWF(CRacer *, p, 0x26C), 0x10DC);
+                        RAWF(bool, p, 0x134) = true;
+                        RAWF(int, p, 0x260) = (int)*(signed char *)((char *)p + 0x3a1);
+                    }
+                }
+            }
+        }
+        RAWF(float, p, 0x60) += RAWF(float, p, 0x390);
+        if (RAWF(float, p, 0x390) > RAWF(float, p, 0x64))
+            RAWF(float, p, 0x64) = RAWF(float, p, 0x390);
+    }
+    RAWF(float, p, 0x390 + 8) = RAWF(float, p, 0x390);
+    RAWF(char, p, 0x3a1 + 1) = RAWF(char, p, 0x3a1);
+    RAWF(int, p, 0x390 + 4) = RAWF(int, RAWF(void *, p, 0x3a8), 0xC);
+    RAWF(float, p, 0x390) = 0.0f;
+    RAWF(bool, p, 0x3a0) = false;
+    RAWF(signed char, p, 0x3a1) = -1;
+    RAWF(bool, p, 0x3ca) = false;
+}
+#pragma inline_depth()
+#undef RAWF
+
+extern float g_tradeBoost;                     // 0x003F742C (3.0)
+extern int   g_tradePoints;                    // 0x003F7438 (25)
+extern int   g_tradePointsBonus;               // 0x003F7444 (15)
+
+// FUNCTION: 0x001987a0 (NONMATCHING orig pushes the 3rd arg to Func_197F90 (push eax / add esp,4; callee never reads it, ours LTCG-drops it) and keeps kind/points/boost in two stack slots (sub esp,8) with ecx=a, eax=arg; ours has a different register/spill layout throughout; same operations and order; tried: (b,a)->(a,b) call order, kind/points locals, 3rd unused param on Func_197F90)
+// Pays out a paint trade between the cars a and b (placeholder names; the progress objects are
+// those of the racers each car belongs to): combo award for `a`'s racer, scaled boost and score
+// on the first racer, a flash when a human trades with an AI.
+bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag)
+{
+    CRaceProgress *pa = &RawAt<CRacer *>(a, 0x13F4)->progress;
+    CRaceProgress *pb = &RawAt<CRacer *>(b, 0x13F4)->progress;
+    bool head = Func_197F90((CCarEntity *)a, (CCarEntity *)b, arg) == 1;
+    int points = g_tradePoints;
+    int kind = 4;
+    if (!head)
+        kind = 3;
+    if (RawAt<bool>(RawAt<CRacer *>(pa, 0x26C), 0x11EE))
+        points += g_tradePointsBonus;
+    ScoreComboStep((CScoreCombo *)((char *)pa + 0x124), kind, RawAt<CRacer *>(b, 0x13F4), points, 0);
+    float boost = g_tradeBoost;
+    if (!g_race.IsShowingReplay()) {
+        float v = (RawAt<float>(pa, 0x118) + RawAt<float>(pa, 0x114)) * boost;
+        if (g_session && RawAt<ISessionScoring *>(g_session, 0x1B8))
+            v *= RawAt<ISessionScoring *>(g_session, 0x1B8)->ScoreScale();
+        RawAt<float>(pa, 0x108) += v;
+        RawAt<float>(pa, 0x104) += v;
+        if (RawAt<float>(pa, 0x104) > RawAt<float>(pa, 0x100))
+            RawAt<float>(pa, 0x104) = RawAt<float>(pa, 0x100);
+    }
+    if (!head)
+        pb->boostBar.Add(g_tradeBoost);
+    RawAt<float>(pa, 0x5C0) = RawAt<float>(pa, 0xC);
+    RawAt<float>(pb, 0x5C0) = RawAt<float>(pb, 0xC);
+    RawAt<CRacer *>(pb, 0x5EC) = RawAt<CRacer *>(a, 0x13F4);
+    RawAt<float>(pb, 0x5F0) = RawAt<float>(pb, 0xC);
+    RawAt<CRacer *>(pa, 0x5EC) = RawAt<CRacer *>(b, 0x13F4);
+    RawAt<float>(pa, 0x5F0) = RawAt<float>(pa, 0xC);
+    if (!head) {
+        CRacer *ra = RawAt<CRacer *>(a, 0x13F4);
+        if (ra->progress.kind == 0) {
+            CRacer *rb = RawAt<CRacer *>(b, 0x13F4);
+            if (rb->progress.kind == 1)
+                ((CAIBehaviour *)((char *)rb + 0x1B70))->StartFlash(1);
+        } else if (ra->progress.kind == 1) {
+            CRacer *rb = RawAt<CRacer *>(b, 0x13F4);
+            if (rb->progress.kind == 0)
+                ((CAIBehaviour *)((char *)ra + 0x1B70))->StartFlash(1);
+        }
+    }
+    return true;
 }
