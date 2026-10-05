@@ -29,6 +29,8 @@
 #include "audio/musicplayer.h"
 #include "audio/musicplayerdata.h"
 #include "input/options.h"
+#include "fx/fxtypes.h"
+#include "core/conv.h"
 #include <string.h>
 
 // FUNCTION: 0x000243d0
@@ -1049,6 +1051,207 @@ void CModeSlots::V04() { m_04 = false; m_40 = 0; m_05 = false; }
 
 // FUNCTION: 0x00026890 ?V04@C_vt_003A9170@@UAEXXZ
 void C_vt_003A9170::V04() { m_51 = false; m_40 = 0; m_05 = false; }
+
+// FUNCTION: 0x00026050 ?V02@C_vt_003A9170@@UAEXXZ (NONMATCHING structure and callees agree, prologue matches with CONV_ALIGN_NEED; registers differ: game this=EBP, const 6=EDI, esi free for IsReady, immediates for 1; ours this=ESI (spilled around IsReady), 6=EBP, a register for 1; also case 2/3 block layout; tried: plain build, CONV_ALIGN_NEED)
+// Slot 2 of the single-race modes. State 1: with the intro flag (m_50) the music switches to mode 6
+// and, once the front end has released the flows, the race starts (state 2); without it the front
+// end screen is left when the music state is 13. State 2: music mode 6, then the view flag.
+// State 3: arms the racers' timers (3 s) and ends the race once every local racer has finished
+// (hud hidden; laps; or the delay), going to state 4 or 5. State 5: back to the front end.
+// Every state ends with the per-racer score update.
+struct CCoronaFx;
+extern CCoronaFx g_fx;                  // 0x005A9A00 (its head is a timer: value, limit, state)
+struct SModeTimer { float value; float limit; int state; };
+extern char g_55A120[];                 // 0x0055A120 (placeholder; passed to 0x72A30)
+int  NoFlowActive();                    // 0x00167DF0
+void FeExitScreen();                    // 0x00073C60
+void NotifyLeader();                    // 0x00167EC0
+void ReturnToFrontEnd();                // 0x00023BD0
+void __stdcall Func_72A30(void *screen);    // 0x00072A30 (one stack argument, ret 4; realigns the stack)
+
+// SetMode(6) with the scaled fade (the music player's inline SetMode; the old modes all take StopTrack).
+static __forceinline void SetMusicMode6()
+{
+    CMusicPlayer &mp = g_musicPlayer;
+    int old = mp.m_mode;
+    bool restarted = false;
+    g_sfxMixFlagsB &= ~4;
+    mp.m_fade = g_sfxScaleD;
+    g_musicFlag_40FBAE = true;
+    if (old == 6)
+        return;
+    mp.m_mode = 6;
+    switch (old) {
+    case 1: mp.StopTrack(restarted); break;
+    case 2: mp.StopTrack(restarted); break;
+    case 3: mp.StopTrack(restarted); break;
+    case 4: mp.StopTrack(restarted); break;
+    case 5: mp.StopTrack(restarted); break;
+    }
+    if (mp.m_mode == 4) {
+        mp.Func_1552E0();
+        if (!restarted && (!mp.m_538 || mp.m_566 || !mp.IsReady()))
+            mp.Restart();
+        mp.m_state = 0;
+    }
+}
+
+void C_vt_003A9170::V02()
+{
+    CONV_ALIGN_NEED();
+    static_cast<CModeSlots *>(static_cast<CGameMode *>(this))->Func_27700();
+    int numRacers = g_raceState.numRacers;
+    switch (m_40) {
+    case 1:
+        if (m_50) {
+            SetMusicMode6();
+            if (g_4D538C) {
+                CStateMachine *flow0 = &g_playerFlows[0];
+                flow0->Notify(0xf, 0);
+                CStateMachine *flow1 = &g_playerFlows[1];
+                flow1->Notify(0xf, 0);
+                g_menuFlow.SetState(0x94413E497BA7576Bui64, 0);
+                m_40 = 2;
+                m_50 = false;
+                g_40FC80 = true;
+                if (g_race.Is390())
+                    g_graphicsManager.SetSplitViews();
+                g_752D30 = true;
+                if (g_entityClockFlag) {
+                    g_raceClock.Update();
+                    g_entityClockFlag = false;
+                }
+            }
+        } else {
+            g_musicPlayer.SetModeOol(4);
+            if (!m_53) {
+                g_menuFlow.SetState(0x94413E532FEFE99Eui64, 0);
+                m_53 = true;
+                m_54 = false;
+            }
+            if (NoFlowActive()) {
+                if (g_musicPlayer.m_state == 13) {
+                    if (!m_54) {
+                        FeExitScreen();
+                        m_54 = true;
+                    }
+                }
+            }
+        }
+        break;
+    case 2:
+        SetMusicMode6();
+        if (!RawField<bool>(&g_graphicsManager, 0x63))
+            RawField<bool>(&g_graphicsManager, 0x63) = true;
+        break;
+    case 3:
+        SetMusicMode6();
+        for (int i = 0; i < numRacers; i++) {
+            CRacer *r = g_raceState.racers[i];
+            if (RawField<float>(r, 0x1350) < 0.0f)
+                RawField<float>(r, 0x1350) = 3.0f;
+        }
+        if (m_52) {
+            float t = g_worldTime - m_44;
+            if (t > 0.35f) {
+                g_60EA24 = 1;
+                g_audio3EBFD0 = 1.0f;
+                m_44 = -1.0f;
+                m_52 = false;
+            } else if (t > 0.0f) {
+                g_60EA24 = 6;
+                g_audio3EBFD0 = 0.75f;
+            }
+        }
+        {
+            bool allDone = true;
+            for (int i = 0; i < g_raceState.numLocal; i++) {
+                CRacer *r = &g_raceState.racerPool[i];
+                CStateMachine *flow = &g_playerFlows[i];
+                if (!RawField<bool>(r, 0x18FA) && RawField<int>(r, 0x134C) == 3) {
+                    flow->Notify(0x12, 0);
+                    RawField<char>(r, 0x27D9) = 1;
+                }
+                if (RawField<int>(r, 0x134C) != 3)
+                    allDone = false;
+            }
+            bool finish = allDone;
+            if (allDone && !g_752D33) {
+                SModeTimer *t = reinterpret_cast<SModeTimer *>(&g_fx);
+                if (t->state == 0) {
+                    t->value = 0.0f;
+                    t->state = 1;
+                    t->limit = 0.5f;
+                    finish = false;
+                } else if (t->state == 1 && !(t->value > t->limit * 0.5f)) {
+                    finish = false;
+                }
+            }
+            if (finish) {
+                if (m_52) {
+                    g_60EA24 = 1;
+                    g_audio3EBFD0 = 1.0f;
+                    m_44 = -1.0f;
+                    m_52 = false;
+                }
+                bool hidden = false;
+                if (!g_752D33 && g_raceState.numLocal > 0) {
+                    for (int i = 0; i < g_raceState.numLocal; i++) {
+                        if ((&g_hudHidden)[i * 0x27E0])
+                            hidden = true;
+                    }
+                }
+                if (hidden) {
+                    if (RawField<int>(&g_raceState.racerPool[0], 0x1758) < RawField<int>(g_735524, 0x3AC) - 2) {
+                        m_51 = true;
+                        if (!g_752D33) {
+                            g_race.current->owner->Slot7();
+                            Func_61FC0(g_463C78);
+                            g_menuFlow.SetState(0x94413EA3518C496Cui64, 0);
+                        }
+                    } else {
+                        g_hud.m_174 = 0;
+                        g_hud.Setup();
+                        Func_72A30(g_55A120);
+                        m_40 = 4;
+                        NotifyLeader();
+                        BreakerRefresh(&g_breakerState);
+                        g_60EA24 = 1;
+                        g_audio3EBFD0 = 1.0f;
+                        m_44 = -1.0f;
+                        m_52 = false;
+                        RawField<bool>(&g_race, 0x2E21D) = true;
+                        if (!g_752D33) {
+                            g_752D80 = true;
+                            g_752D81 = true;
+                        }
+                    }
+                } else {
+                    m_48 = g_worldTime;
+                    m_40 = 5;
+                }
+            } else if (g_race.feLocalPlayer == -1 && !g_752D33) {
+                for (char p = 0; p < 2; p++) {
+                    if ((&g_raceViewReset)[p * 0x24]) {
+                        if (g_race.input.ButtonAPressed(p, true))
+                            RawField<int>(&g_race, 0x2E1E0) = p;
+                    }
+                }
+            }
+        }
+        break;
+    case 5:
+        if (g_worldTime - m_48 > 3.0f) {
+            m_51 = true;
+            if (!g_752D33)
+                ReturnToFrontEnd();
+            m_40 = 6;
+        }
+        break;
+    }
+    for (int i = 0; i < numRacers; i++)
+        ScoreUpdate(&g_raceState.racers[i]->progress);
+}
 
 // FUNCTION: 0x00025050 ?V02@C_vt_003A99A8@@UAEXXZ (NONMATCHING control flow, jump table and all calls match; differs only in prologue scheduling (orig keeps the g_sfxMixFlagsB byte in DL and reuses BL=1 for the g_musicFlag_40FBAE store, ours uses BL for the byte and an immediate), ours reloads ESI=this right after each IsReady call where the original does it once at the join, and the two loops initialise EDI/ESI in swapped order; tried: rest/stop declaration order x2, clear order, flags hoisted before the declarations)
 // Slot 2 (the mode's per-frame state machine; shared with 0x3A9B18). State 2 (starting): switches the

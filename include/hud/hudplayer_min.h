@@ -12,8 +12,11 @@ struct CHudPlayer
 struct CHud
 {
     CHudPlayer players[3];
-    char       pad150[0x178 - 0x150];
+    char       pad150[0x174 - 0x150];
+    int        m_174;                   // 0x174 the game mode's HUD layout (hudwidget.h)
+    bool Setup();                       // 0x00052AB0 (this=EBX; hudwidget.h)
 };
+typedef char CheckSize_CHudMin[sizeof(CHud) == 0x178 ? 1 : -1];
 extern CHud g_hud;                      // 0x0054F900
 #endif
 #endif

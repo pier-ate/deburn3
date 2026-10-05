@@ -13,6 +13,7 @@
 // XAPI (not LTCG).
 extern "C" void __stdcall XPhysicalFree(void *address);
 
+
 // class C_vt_003AAE28: gamemodes/saveflow.h
 #include "gamemodes/saveflow.h"
 
@@ -21,6 +22,7 @@ static const CgsID kSaveFlowIdle = 0x93CB4D00AA95607Fui64;
 // The derived status table (0x3F9CC0).
 struct C_vt_003AAE48 : CStatusTable
 {
+    virtual void V00();                         // slot 0, 0x22F60: allocates the buffers, lays out the table
     virtual void V01();                         // slot 1, 0x237D0: frees the buffers
     virtual void Update();                      // slot 2, 0x23800
     virtual int  TryLock(int type, int index);  // slot 3, 0x23870
@@ -71,6 +73,309 @@ void C_vt_003AAE28::Init(int context, const CStateEntry *table, CStateClock *clo
                 next->m_enterTime = m_clock->m_time;
         }
         OnEnter(prev, 0);
+    }
+}
+
+// FUNCTION: 0x00022f60 (NONMATCHING all stores and spills correct but our scheduler sinks the lea+ptr stores and bunches the constant stores (game keeps per-entry order, 2 spill slots vs our 5); tried: raw per-field order from the asm, int vs pointer base locals, loops for the 5 runs)
+// Slot 0: allocates the three physical buffers and lays the lock table out over them. Entries
+// are {busy, owner, size, ptr} (the CLock view, starting at +4): owner -1 = anyone, 1 and 2 = the
+// two modes.
+void C_vt_003AAE48::V00()
+{
+    CLock *L = reinterpret_cast<CLock *>(reinterpret_cast<char *>(this) + 4);
+    mode = -1;
+    m_988 = 0;
+    m_buffers[0] = XPhysicalAlloc(0x3c3e00, MAXULONG_PTR, 0, 4);
+    m_buffers[1] = XPhysicalAlloc(0x1a37000, MAXULONG_PTR, 0, 4);
+    void *b2 = XPhysicalAlloc(0x20c00, MAXULONG_PTR, 0, 0x404);
+    unsigned char *b0 = static_cast<unsigned char *>(m_buffers[0]);
+    unsigned char *b1 = static_cast<unsigned char *>(m_buffers[1]);
+    m_buffers[2] = b2;
+    L[0].busy = 0;
+    L[0].value = (int)b0;
+    L[0].owner = -1;
+    L[0].pad = 0x180000;
+    L[1].busy = 0;
+    L[1].owner = -1;
+    L[1].pad = 0x41800;
+    L[1].value = (int)(b0 + 0x180000);
+    L[2].busy = 0;
+    L[2].owner = -1;
+    L[2].pad = 0x1000;
+    L[2].value = (int)(b0 + 0x1c1800);
+    L[3].busy = 0;
+    L[3].owner = -1;
+    L[3].pad = 0x5000;
+    L[3].value = (int)(b0 + 0x1c2800);
+    L[4].busy = 0;
+    L[4].owner = -1;
+    L[4].pad = 0x9800;
+    L[4].value = (int)(b0 + 0x1c7800);
+    m_lock1E.busy = 0;
+    m_lock1E.owner = -1;
+    m_lock1E.pad = 0x801c0;
+    m_lock1E.value = (int)(b0 + 0x1d1000);
+    m_lock1F.busy = 0;
+    m_lock1F.owner = -1;
+    m_lock1F.pad = 0x20000;
+    m_lock1F.value = (int)(b0 + 0x251200);
+    m_lock20.busy = 0;
+    m_lock20.owner = -1;
+    m_lock20.pad = 0x102000;
+    m_lock20.value = (int)(b0 + 0x271200);
+    L[5].busy = 0;
+    L[5].owner = -1;
+    L[5].pad = 0x8000;
+    L[5].value = (int)(b0 + 0x373200);
+    L[6].busy = 0;
+    L[6].value = (int)(b0 + 0x37b600);
+    L[6].owner = -1;
+    L[6].pad = 0x4000;
+    m_lock1D.busy = 0;
+    m_lock1D.value = (int)b2;
+    m_lock1D.owner = -1;
+    m_lock1D.pad = 0x20c00;
+    L[15].owner = -1;
+    L[15].busy = 0;
+    L[15].pad = 0x20800;
+    L[15].value = (int)(b0 + 0x3a3600);
+    L[7].owner = -1;
+    L[7].busy = 0;
+    L[8].owner = -1;
+    L[8].busy = 0;
+    L[9].owner = -1;
+    L[9].busy = 0;
+    L[10].owner = -1;
+    L[10].busy = 0;
+    L[11].owner = -1;
+    L[11].busy = 0;
+    L[12].owner = -1;
+    L[12].busy = 0;
+    L[13].owner = -1;
+    L[13].busy = 0;
+    L[14].owner = -1;
+    L[7].value = (int)(b0 + 0x37f600);
+    L[14].busy = 0;
+    L[8].value = (int)(b0 + 0x383e00);
+    L[9].value = (int)(b0 + 0x388600);
+    L[10].value = (int)(b0 + 0x38ce00);
+    L[7].pad = 18432;
+    L[8].pad = 18432;
+    L[9].pad = 18432;
+    L[10].pad = 18432;
+    L[11].pad = 18432;
+    L[12].pad = 18432;
+    L[13].pad = 18432;
+    L[14].pad = 18432;
+    L[11].value = (int)(b0 + 0x391600);
+    L[12].value = (int)(b0 + 0x395e00);
+    L[13].value = (int)(b0 + 0x39a600);
+    L[14].value = (int)(b0 + 0x39ee00);
+    L[142].value = (int)b1;
+    L[142].busy = 0;
+    L[142].owner = 0;
+    L[143].busy = 0;
+    L[143].owner = 0;
+    L[142].pad = 645120;
+    L[143].pad = 645120;
+    L[143].value = (int)(b1 + 0x9d800);
+    L[144].busy = 0;
+    L[144].owner = 0;
+    L[144].pad = 0x20000;
+    L[144].value = (int)(b1 + 0x13b000);
+    L[146].busy = 0;
+    L[146].owner = 0;
+    L[146].value = (int)(b1 + 0x15b000);
+    L[146].pad = 524288;
+    L[147].busy = 0;
+    L[147].value = (int)(b1 + 0x1db000);
+    L[147].owner = 0;
+    L[147].pad = 0x100000;
+    L[148].value = (int)(b1 + 0x2db000);
+    L[148].busy = 0;
+    L[148].owner = 0;
+    L[148].pad = 0xa00000;
+    L[150].busy = 0;
+    L[150].value = (int)(b1 + 0xcdb400);
+    L[150].owner = 0;
+    L[150].pad = 0x500000;
+    L[151].busy = 0;
+    L[151].owner = 0;
+    L[151].pad = 0x64000;
+    L[151].value = (int)(b1 + 0x11db400);
+    L[149].busy = 0;
+    L[149].owner = 0;
+    L[149].pad = 0x400;
+    L[149].value = (int)(b1 + 0xcdb000);
+    L[16].value = (int)b1;
+    L[16].busy = 0;
+    L[16].pad = 645120;
+    L[17].busy = 0;
+    L[17].pad = 645120;
+    L[18].busy = 0;
+    L[18].pad = 645120;
+    L[19].busy = 0;
+    L[19].pad = 645120;
+    L[20].busy = 0;
+    L[20].pad = 645120;
+    L[21].busy = 0;
+    L[21].pad = 645120;
+    L[16].owner = 1;
+    L[17].owner = 1;
+    L[18].owner = 1;
+    L[19].owner = 1;
+    L[20].owner = 1;
+    L[21].owner = 1;
+    L[17].value = (int)(b1 + 0x9d800);
+    L[18].value = (int)(b1 + 0x13b000);
+    L[19].value = (int)(b1 + 0x1d8800);
+    L[20].value = (int)(b1 + 0x276000);
+    L[21].value = (int)(b1 + 0x313800);
+    m_lock4[0].pad = 524288;
+    m_lock4[0].busy = 0;
+    m_lock4[0].owner = 1;
+    m_lock4[0].value = (int)(b1 + 0x3b1000);
+    L[23].busy = 0;
+    L[23].owner = 1;
+    L[23].pad = 0xd00000;
+    L[23].value = (int)(b1 + 0x431000);
+    L[24].value = (int)(b1 + 0x1131000);
+    L[25].value = (int)(b1 + 0x1159000);
+    L[26].value = (int)(b1 + 0x1181000);
+    L[24].busy = 0;
+    L[27].value = (int)(b1 + 0x11a9000);
+    L[24].owner = 1;
+    L[24].pad = 163840;
+    L[25].busy = 0;
+    L[25].owner = 1;
+    L[25].pad = 163840;
+    L[26].busy = 0;
+    L[28].value = (int)(b1 + 0x11d1000);
+    L[26].owner = 1;
+    L[26].pad = 163840;
+    L[27].busy = 0;
+    L[27].owner = 1;
+    L[27].pad = 163840;
+    L[28].busy = 0;
+    L[28].owner = 1;
+    L[28].pad = 163840;
+    L[29].busy = 0;
+    L[29].value = (int)(b1 + 0x11f9000);
+    L[29].pad = 163840;
+    L[30].value = (int)(b1 + 0x1221000);
+    L[30].pad = 163840;
+    L[31].value = (int)(b1 + 0x1249000);
+    L[31].pad = 163840;
+    L[29].owner = 1;
+    L[32].pad = 163840;
+    L[30].busy = 0;
+    L[30].owner = 1;
+    L[33].pad = 163840;
+    L[32].value = (int)(b1 + 0x1271000);
+    L[31].busy = 0;
+    L[31].owner = 1;
+    L[32].busy = 0;
+    L[32].owner = 1;
+    L[33].busy = 0;
+    L[33].value = (int)(b1 + 0x1299000);
+    L[33].owner = 1;
+    {
+        int p = (int)b1 + 0x12c1000;
+        for (int i = 34; i < 52; i++) {
+            L[i].value = p;
+            p += 0x18000;
+            L[i].busy = 0;
+            L[i].owner = 1;
+            L[i].pad = 0x18000;
+        }
+    }
+    L[52].value = (int)(b1 + 0x1471000);
+    L[52].busy = 0;
+    L[52].owner = 1;
+    L[52].pad = 0x176000;
+    L[53].value = (int)(b1 + 0x15e7000);
+    L[53].busy = 0;
+    L[53].owner = 1;
+    L[53].pad = 0x18000;
+    {
+        int p = (int)b1 + 0x15ff000;
+        for (int i = 54; i < 66; i++) {
+            L[i].value = p;
+            p += 0x5a000;
+            L[i].busy = 0;
+            L[i].owner = 1;
+            L[i].pad = 0x5a000;
+        }
+    }
+    L[66].value = (int)b1;
+    L[66].pad = 645120;
+    L[66].busy = 0;
+    L[67].value = (int)(b1 + 0x9d800);
+    L[67].pad = 645120;
+    L[67].busy = 0;
+    L[66].owner = 2;
+    L[67].owner = 2;
+    L[68].value = (int)(b1 + 0x13b000);
+    L[68].pad = 645120;
+    L[68].busy = 0;
+    L[68].owner = 2;
+    L[69].pad = 645120;
+    L[69].busy = 0;
+    L[69].value = (int)(b1 + 0x1d8800);
+    L[69].owner = 2;
+    L[70].pad = 645120;
+    L[70].busy = 0;
+    L[70].owner = 2;
+    L[70].value = (int)(b1 + 0x276000);
+    L[71].pad = 645120;
+    L[71].busy = 0;
+    L[71].owner = 2;
+    L[71].value = (int)(b1 + 0x313800);
+    m_lock4[1].value = (int)(b1 + 0x3b1000);
+    m_lock4[1].busy = 0;
+    m_lock4[1].owner = 2;
+    m_lock4[1].pad = 0x80000;
+    L[73].value = (int)(b1 + 0x431000);
+    L[73].busy = 0;
+    L[73].owner = 2;
+    L[73].pad = 0xa00000;
+    {
+        int p = (int)b1 + 0xe31000;
+        for (int i = 74; i < 93; i++) {
+            L[i].value = p;
+            p += 0x28000;
+            L[i].busy = 0;
+            L[i].owner = 2;
+            L[i].pad = 0x28000;
+        }
+    }
+    {
+        int p = (int)b1 + 0x1129000;
+        for (int i = 93; i < 128; i++) {
+            L[i].value = p;
+            p += 0x18000;
+            L[i].busy = 0;
+            L[i].owner = 2;
+            L[i].pad = 0x18000;
+        }
+    }
+    L[128].value = (int)(b1 + 0x1471000);
+    L[128].busy = 0;
+    L[128].owner = 2;
+    L[128].pad = 0x176000;
+    L[129].value = (int)(b1 + 0x15e7000);
+    L[129].busy = 0;
+    L[129].owner = 2;
+    L[129].pad = 0x18000;
+    {
+        int p = (int)b1 + 0x15ff000;
+        for (int i = 130; i < 142; i++) {
+            L[i].value = p;
+            p += 0x5a000;
+            L[i].busy = 0;
+            L[i].owner = 2;
+            L[i].pad = 0x5a000;
+        }
     }
 }
 

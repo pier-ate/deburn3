@@ -381,6 +381,7 @@ extern "C" __declspec(dllexport) void KeepSlots(CGameMode *m, C_vt_003A9048 *c48
     g_slotSink += (int)c48->C_vt_003A9048::GetBoostEarnScale();
     c170->C_vt_003A9170::V00();
     c170->C_vt_003A9170::V04();
+    c170->C_vt_003A9170::V02();
     g_slotSink += c170->C_vt_003A9170::V08();
     g_slotSink += c170->C_vt_003A9170::V25(g_slotSink, car, car, g_slotSink);
     g_slotSink += c170->C_vt_003A9170::Slot63();

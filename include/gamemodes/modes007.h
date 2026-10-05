@@ -115,13 +115,18 @@ public:
     virtual bool V41();                                 // 0x00015610: m_40 is 1 or 4 (gameobj)
     virtual int  V10();                                 // 0x000269C0: 10 (also 0x3A9650)
 
+    virtual void V02();                                 // 0x00026050 (slot 2; shared with 0x3A93E8/0x3A9650/0x3A9C40)
+
     char  m_pad20[0x40 - 0x20];
     int   m_40;                                         // +0x40
     float m_44;                                         // +0x44
-    char  m_pad48[0x50 - 0x48];
+    float m_48;                                         // +0x48
+    char  m_pad4c[0x50 - 0x4c];
     bool  m_50;                                         // +0x50
     bool  m_51;                                         // +0x51
     bool  m_52;                                         // +0x52
+    bool  m_53;                                         // +0x53
+    bool  m_54;                                         // +0x54
 };
 
 class C_vt_003A9B18 : public CModeSlots

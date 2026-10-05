@@ -41,6 +41,7 @@ public:
 };
 struct C_vt_003AAE48 : CStatusTable
 {
+    virtual void V00();
     virtual void V01();
     virtual void Update();
     virtual int  TryLock(int type, int index);
@@ -68,6 +69,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CStatusTable *t, int type, int
         g_saveFlowObj.Init(0, 0, 0);
         return 0;
     }
+    g_status.C_vt_003AAE48::V00();
     t->Update();
     t->SetDone(type, index);
     return t->TryLock(type, index) + t->GetValue(type) + g_status.GetOwnerValue(type, index);

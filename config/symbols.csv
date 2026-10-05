@@ -4723,3 +4723,7 @@ address,name,kind,convention,confidence,source,notes
 0x0020C290,RwSoundSetPan,function,cdecl,low,p316_cg1,(handle; float pan) leaf keeps EDX
 0x0020BDC0,RwSoundSetLooped,function,cdecl,low,p316_cg1,(handle; int looped) leaf keeps EDX
 0x004A1EE8,g_channelSerial,data,int,low,p316_cg1,start counter stored in CPlayerChannel+4 by StartChannel
+0x00022F60,C_vt_003AAE48::V00,func,thiscall,medium,p318_game,"slot 0 of the derived status table: 3 XPhysicalAlloc + lock-entry layout; NONMATCHING (store scheduling)"
+0x00026050,C_vt_003A9170::V02,func,thiscall,medium,p318_game,"slot 2 of 0x3A9170/0x3A93E8/0x3A9650/0x3A9C40: single-race mode state machine (states 1,2,3,5); NONMATCHING (registers)"
+0x00072A30,Func_72A30,func,stdcall,low,p318_game,"one stack arg (screen object 0x55A120), ret 4, realigns stack; called from 0x26050"
+0x0055A120,g_55A120,data,,low,p318_game,"object passed to 0x72A30 by the single-race mode state 3"
