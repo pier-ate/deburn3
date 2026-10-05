@@ -213,6 +213,55 @@ void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
     BlendEnvSun(g_envSunKeys[3 + from], g_envSunKeys[3 + to], t, entry);
 }
 
+// 0x00189660 (eax = direction, ecx = angle out, stack: radial out): maps a unit direction to a
+// radial value from y and a "diamond" angle (0..1 round the compass) from x,z.
+// The 2-argument helper is inline-asm atan2 (core/maths.h ATan2: fpatan through stack slots).
+// FUNCTION: 0x00189660
+void __stdcall EnvDirToAngle(const float *dir, float *angle, float *radial)
+{
+    float y = dir[1];
+    float r;
+    if (y >= 0.0f) {
+        float s = Sqrt(1.0f - dir[1]);
+        r = 1.0f - s;
+    } else {
+        float s = Sqrt(dir[1] + 1.0f);
+        r = s - 1.0f;
+    }
+    float a;
+    if (dir[2] >= 0.0f) {
+        if (dir[0] >= 0.0f) {
+            if (dir[0] > dir[2])
+                a = ATan2(dir[2], dir[0]) * 0.159155f;
+            else
+                a = 0.25f - ATan2(dir[0], dir[2]) * 0.159155f;
+        } else {
+            if (dir[2] > 0.0f - dir[0])
+                a = ATan2(0.0f - dir[0], dir[2]) * 0.159155f + 0.25f;
+            else
+                {
+                float yy = dir[2];
+                a = 0.5f - ATan2(yy, 0.0f - dir[0]) * 0.159155f;
+            }
+        }
+    } else if (0.0f > dir[0]) {
+        if (dir[2] > dir[0])
+            a = ATan2(0.0f - dir[2], 0.0f - dir[0]) * 0.159155f + 0.5f;
+        else
+            a = 0.75f - ATan2(0.0f - dir[0], 0.0f - dir[2]) * 0.159155f;
+    } else {
+        if (0.0f - dir[2] > dir[0])
+        {
+            float xx = dir[0];
+            a = ATan2(xx, 0.0f - dir[2]) * 0.159155f + 0.75f;
+        }
+        else
+            a = 1.0f - ATan2(0.0f - dir[2], dir[0]) * 0.159155f;
+    }
+    *radial = r;
+    *angle = a;
+}
+
 // FUNCTION: 0x00189940
 void UpdateRacerTint(int racer, CEnvironment *env)
 {

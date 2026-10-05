@@ -4178,3 +4178,8 @@ address,name,kind,convention,confidence,source,notes
 0x00130700,TriProject,function,custom (n=EAX; v2=EDX; v1=ESI; out=EDI; p v0 maxSq stack; caller-pop; bool),low,p215_phys,projects p onto triangle plane within maxSq and inside; not decompiled
 0x0018D790,CModelSlot1::Func_18D790,function,thiscall,medium,p217_veh,per-frame road-key tracking of the frontend model (slot 1 of vtable 0x3B11C8)
 0x005A7F90,g_debugColour,data,,low,p217_veh,random per-surface debug colour xyz (w=0x5A7F9C)
+0x00189660,EnvDirToAngle,function,stdcall-ltcg(eax=dir;ecx=angle),medium,p219_world,direction to radial value + diamond angle 0..1 (callers 0x3346E 0x33480 0x33492 0x334A4 0x189386)
+0x001A3EA0,CTrafficWorld::Init,function,thiscall-ltcg(eax),medium,p219_world,resets queues/bitmaps/lane mask/edge bits (caller 0x1A1A1A)
+0x001A3110,UpdateRacerSection,function,stdcall-ltcg(ecx=key),medium,p219_world,per racer section step or span step (caller 0x1A26EC)
+0x00494F00,g_trafficLaneMask,data,u8[0x3E80],medium,p219_world,0xFF = free; CTrafficWorld::m_laneMask points here
+0x001A1E10,CTrafficWorld::Release,function,stdcall-ltcg(stack this; and esp -16),low,p219_world,clears nodes, resets 254 drivers and cars, Unregister vehicle stats (not decompiled)

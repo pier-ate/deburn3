@@ -4,6 +4,7 @@
 #ifndef WORLD_TRAFFICNET_H
 #define WORLD_TRAFFICNET_H
 
+#include <stddef.h>
 #include "core/random.h"
 #include "traffic/trafficcar.h"
 #include "world/trafficlight.h"
@@ -21,6 +22,7 @@ inline void SetSlotBit(unsigned *bits, unsigned char n)
     bits[word] |= 1 << (n % 32);
 }
 
+extern unsigned char g_trafficLaneMask[0x3E80];          // 0x00494F00 (0xFF = free; CTrafficWorld::m_laneMask)
 extern unsigned char g_edgeBits[];                      // 0x00498D80 (2 bits per lane edge point)
 
 // What CTrafficWorld::m_data points to (the level's traffic description).
@@ -36,13 +38,26 @@ public:
     CTrafficData   *m_data;                 // +0x00
     char            m_pad0004[0x117CC - 4];
     CTrafficLight   m_lights[1];            // +0x117CC (0x18 bytes each; indexed up to m_numLights)
-    char            m_pad117E4[0x362E0 - 0x117E4];
+    char            m_pad117E4[0x127D0 - 0x117E4];
+    unsigned char   m_drivers[254][0x180];  // +0x127D0 CTrafficDriver records (g_trafficDrivers; typed through the casts in Init)
+    unsigned char   m_cars[254][0x50];      // +0x2A4D0 CTrafficCar records (g_trafficCars)
+    char            m_pad2F430[0x34454 - 0x2F430];
+    float           m_racerDist[6][254];    // +0x34454 distance from each racer to each traffic car (g_trafficRacerDist)
+    unsigned char   m_racerFlag[6][254];    // +0x35C24
+    unsigned char   m_36218[6][0x19];       // +0x36218
+    unsigned char   m_362AE[6][8];          // +0x362AE
+    char            m_pad362DE[0x362E0 - 0x362DE];
     unsigned        m_freeDrivers[8];       // +0x362E0 bitmap by CTrafficDriver::m_index: set = idle
     unsigned        m_freeRoutes[8];        // +0x36300 bitmap by CTrafficRoute::m_49: set = free
-    char            m_pad36320[0x36348 - 0x36320];
+    unsigned        m_36320[8];             // +0x36320
+    unsigned        m_36340;                // +0x36340
+    char            m_pad36344[0x36348 - 0x36344];
     int             m_seedA;                // +0x36348 (g_trafficRandom, 0x00649B28)
     int             m_seedB;                // +0x3634C
-    char            m_pad36350[0x36364 - 0x36350];
+    unsigned char   m_36350[6];             // +0x36350
+    unsigned char   m_36356[6];             // +0x36356
+    unsigned char   m_3635C[6];             // +0x3635C
+    char            m_pad36362[0x36364 - 0x36362];
     CTrafficDriver *m_pendingHead;          // +0x36364 queue of drivers waiting to be placed
     CTrafficDriver *m_pendingTail;          // +0x36368
     CTrafficCar    *m_routeCursor;          // +0x3636C head of the free route list (linked through CTrafficCar::behind)
@@ -51,13 +66,28 @@ public:
     unsigned char   m_removedRing[0x20];    // +0x36378
     char            m_pad36398;
     unsigned char   m_removedRingPos;       // +0x36399
-    char            m_pad3639A[0x363AC - 0x3639A];
+    char            m_pad3639A[0x3639C - 0x3639A];
+    unsigned char  *m_laneMask;             // +0x3639C 0x3E80 bytes (g_laneMask, 0xFF = free)
+    float           m_363A0;                // +0x363A0
+    unsigned short  m_363A4;                // +0x363A4
+    unsigned char   m_363A6;                // +0x363A6
+    unsigned char   m_363A7[2];             // +0x363A7
+    unsigned char   m_363A9[2];             // +0x363A9
+    unsigned char   m_363AB;                // +0x363AB
     unsigned char   m_numPending;           // +0x363AC
-    char            m_pad363AD[0x363B4 - 0x363AD];
+    unsigned char   m_numNodes;             // +0x363AD live entries of the node table at +4
+    unsigned char   m_363AE;                // +0x363AE
+    unsigned char   m_numLights;            // +0x363AF
+    unsigned char   m_363B0;                // +0x363B0
+    unsigned char   m_363B1;                // +0x363B1
+    char            m_pad363B2[0x363B4 - 0x363B2];
     unsigned char   m_laneChoice[3];        // +0x363B4
     char            m_pad363B7[2];
     unsigned char   m_hasEdgeBits;          // +0x363B9
+    char            m_pad363BA[0x363BC - 0x363BA];
+    unsigned char   m_363BC;                // +0x363BC
 
+    void Init();                                        // 0x1A3EA0 (this=EAX)
     bool TestEdgeBit(int side, unsigned short index);   // 0x1A4150 (this=EAX, ret 8)
     void QueuePending(CTrafficDriver *d);               // 0x1A41A0 (this=EAX, d=ECX)
     void QueueRemoved(CTrafficDriver *d);               // 0x1A41F0 (this=EAX, d=ECX)
@@ -74,6 +104,9 @@ public:
     void SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, struct CTrafficPath *path, float pathParam,
                      float nodeValue, float timeValue, unsigned char a0, unsigned char a1, unsigned char a2);
 };
+typedef char CheckSize_TrafficWorldSeed[offsetof(CTrafficWorld, m_seedA) == 0x36348 ? 1 : -1];
+typedef char CheckSize_TrafficWorldDist[offsetof(CTrafficWorld, m_racerDist) == 0x34454 ? 1 : -1];
+typedef char CheckSize_TrafficWorldEnd[offsetof(CTrafficWorld, m_363BC) == 0x363BC ? 1 : -1];
 extern CTrafficWorld g_trafficWorld;                    // 0x006137E0 (same object as g_trafficNet)
 
 // 0x00111680 (not decompiled): eax = 0x0064B310, ebx = the car.

@@ -9,6 +9,7 @@
 #include "core/conv.h"
 #include "world/trafficnode.h"
 #include "world/roadnet.h"
+#include <string.h>
 
 // ---------------------------------------------------------------------------------------------
 // CTrafficCar (lane record)
@@ -113,6 +114,70 @@ void CTrafficCar::Unlink()
 
 // ---------------------------------------------------------------------------------------------
 // CTrafficWorld
+
+// FUNCTION: 0x001a3ea0 (NONMATCHING near-miss, every loop/store sequence identical: ours pushes ebx/ebp/esi at entry where the game pushes only esi first and ebx/ebp lazily, and zeroes m_removedRing through an LEA ESI base where the game stores [eax+off] directly; tried: memset vs dword loop for the ring (loop gives ECX zero, the game uses an EDX zero), laneMask loop as i<N vs the n/i double IV (double IV matches the game))
+void CTrafficWorld::Init()
+{
+    m_seedB = 0x02B9D6F8;
+    m_seedA = (int)0xFD462907;
+    m_363A0 = 0.0f;
+    m_363A4 = 0;
+    m_363A6 = 0;
+    for (int i = 0; i < 2; i++) {
+        m_363A9[i] = 0;
+        m_363A7[i] = 0;
+    }
+    m_pendingHead = (CTrafficDriver *)m_drivers[0];
+    m_363AB = 0;
+    m_numPending = 0;
+    m_numNodes = 0;
+    m_363AE = 0;
+    m_numLights = 0;
+    m_363B0 = 0;
+    m_363B1 = 0;
+    m_363BC = 1;
+    for (int i = 0; i < 254; i++) {
+        CTrafficDriver *d = (CTrafficDriver *)m_drivers[i];
+        if (i < 253) {
+            d->m_108 = (int)(d + 1);
+        } else {
+            d->m_108 = 0;
+            m_pendingTail = d;
+        }
+    }
+    m_removedHead = 0;
+    m_removedTail = 0;
+    memset(m_removedRing, 0, sizeof(m_removedRing));
+    m_routeCursor = (CTrafficCar *)m_cars[0];
+    m_pad36398 = 0;
+    m_removedRingPos = 0;
+    for (int i = 0; i < 254; i++) {
+        if (i < 253)
+            ((CTrafficCar *)m_cars[i])->behind = (unsigned char)(i + 1);
+    }
+    for (int i = 0; i < 8; i++)
+        m_freeDrivers[i] = 0;
+    for (int i = 0; i < 8; i++)
+        m_freeRoutes[i] = 0;
+    for (int i = 0; i < 8; i++)
+        m_36320[i] = 0;
+    for (int r = 0; r < 6; r++) {
+        m_36350[r] = 0;
+        m_36356[r] = 0;
+        m_3635C[r] = 0;
+        for (int i = 0; i < 254; i++) {
+            m_racerDist[r][i] = 0.0f;
+            m_racerFlag[r][i] = 0;
+        }
+        memset(m_36218[r], 0, sizeof(m_36218[r]));
+        memset(m_362AE[r], 0, sizeof(m_362AE[r]));
+    }
+    m_laneMask = g_trafficLaneMask;
+    m_36340 = 0;
+    for (int n = 0x3E80, i = 0; n; n--, i++)
+        m_laneMask[i] = 0xFF;
+    memset(g_edgeBits, 0, 4000);
+}
 
 // FUNCTION: 0x001a30b0
 unsigned char CTrafficWorld::RandomLane()
@@ -1030,6 +1095,81 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
         }
     }
 }
+
+// The inlined copy of TestEdgeBit (0x1A4150) in UpdateRacerSection.
+static __forceinline bool EdgeBitSet(const CTrafficWorld *tw, int side, unsigned short index)
+{
+    if (tw->m_hasEdgeBits == 0)
+        return false;
+    unsigned char bits = g_edgeBits[index >> 2];
+    int bit = (index % 4) * 2 + (side == 0);
+    return (bits & (unsigned char)(1 << bit)) != 0;
+}
+
+// FUNCTION: 0x001a3110 (NONMATCHING structure/branches/callees equivalent (StepLaneChoice, node loops, UpdateLinks, span loop, inlined edge-bit test), but homes differ: the game keeps world in EBP and the section in EDI, ours world=EDI and section=EBP; frame is push ecx + 4-byte local in the game vs sub esp,0xc; RefreshTimes (0x1A5790) is a NONMATCHING callee with the wrong convention (game: this=EDI); tried: key as ushort vs int (int right), CONV_STACK(world), ternary vs if/else for the span position (if/else right), hand-inlined EdgeBitSet vs call, sec declared early)
+// 0x1A1... caller: CB3TrafficSystem::Update (0x1A26EC), per local racer idx: key = the racer's section key (ECX), t on the stack.
+// Steps the racer's section when StepLaneChoice says it moved, otherwise works through the current section's lane spans.
+void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, int idx)
+{
+    CONV_STACK(world);
+    CTrafficWorld *tw = (CTrafficWorld *)world;
+    unsigned char prev = world->m_section[idx];
+    CTrafficSection *sec;
+    if (tw->StepLaneChoice(key, idx)) {
+        CTrafficSections *data = world->m_data;
+        if (prev != data->numSections - 1 && prev != 0)
+            tw->m_363BC = prev < world->m_section[idx];
+        else if (world->m_section[idx] == 0 || world->m_section[idx] == 1)
+            tw->m_363BC = 1;
+        else
+            tw->m_363BC = 0;
+        sec = &data->sections[world->m_section[idx]];
+        world->m_spansLeft[idx] = sec->numLinks;
+        for (unsigned char n = 0; n < sec->numNodes; n++) {
+            CRoadNode *node = &world->m_nodes[sec->nodes[n]];
+            if (!(node->m_links->m_pad0C & 2))
+                node->RefreshTimes(t, true);
+        }
+        return;
+    }
+    sec = &world->m_data->sections[world->m_section[idx]];
+    unsigned char *left = &world->m_spansLeft[idx];
+    if (*left > 0) {
+        StepLaneSpan(&((const CLaneSpan *)sec->m_00)[*left - 1], world, 0, 0, idx);
+        --*left;
+        return;
+    }
+    for (unsigned char n = 0; n < sec->numNodes; n++) {
+        CRoadNode *node = &world->m_nodes[sec->nodes[n]];
+        node->UpdateLinks(world->m_flushMode != 0, *(int *)&t, (*(unsigned short **)sec->m_pad0C)[n], t, world->m_stepMode != 0);
+    }
+    // Traffic cars that would be left ahead of the racer's span: remove them (unless scripted).
+    for (int i = 0; i < sec->numLinks; i++) {
+        const CLaneSpan *span = &((const CLaneSpan *)sec->m_00)[i];
+        if (span->b < span->a)
+            continue;
+        CTrafficPath *path = &g_trafficPaths[span->path];
+        int p;
+        if (span->kind)
+            p = span->a;
+        else
+            p = span->b;
+        unsigned short laneBase = path->laneBase;
+        unsigned char slot = tw->m_laneMask[laneBase + p];
+        if (slot == 0xFF)
+            continue;
+        CTrafficCar *car = (CTrafficCar *)tw->m_cars[slot];
+        unsigned short point = (unsigned short)((unsigned)car->pathParam + laneBase);
+        if (EdgeBitSet(tw, idx, point))
+            continue;
+        if ((int)car->pathParam >= p + 4)
+            continue;
+        CTrafficDriver *drv = (CTrafficDriver *)tw->m_drivers[car->m_4A];
+        if (!(drv->m_174 & 4))
+            drv->Remove();
+    }
+}
+
 
 // The lane record as 0x1A09F0 reads it (CTrafficRoute's declared view stops at +0x4C).
 struct CRouteView

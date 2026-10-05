@@ -10,7 +10,8 @@ void AssignLinkCars(CRoadNode *node, int link);
 static void (*volatile g_fp)();
 static volatile float g_fsink;
 volatile int g_sink;
-unsigned char g_edgeBits[0x100];
+unsigned char g_edgeBits[4000];
+unsigned char g_trafficLaneMask[0x3E80];
 CTrafficWorld g_trafficWorld;
 CTrafficCar g_trafficCars[8];
 CTrafficFrame g_trafficFrames[8];
@@ -57,6 +58,7 @@ static __declspec(noinline) void AxisHelper(CTrafficCar *c, CTrafficDriver *d, i
 
 struct CTrafficWorldView;
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b);
+void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, int idx);
 int g_numLocalRacers;
 char g_racers[0x27E0 * 4];
 CTrafficPath *g_findLink;
@@ -64,6 +66,7 @@ float g_findDist, g_findPos;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDriver *d, int side, unsigned short idx)
 {
+    g_trafficWorld.Init();       // 0x1A1A1A: mov eax,esi
     c->UpdateFrame();
     c->Reset();
     g_sink += g_trafficWorld.RandomLane();
@@ -84,6 +87,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
         g_sink += rt->FindLink(&g_findLink, &g_findDist, &g_findPos, rt->m_4c, (rt->m_flags & ROUTEFLAG_PENDING) != 0);
     }
     UpdateTrafficSections((CTrafficWorldView *)&g_trafficWorld, side, idx);
+    UpdateRacerSection(idx, (CTrafficWorldView *)&g_trafficWorld, (float)side, side);   // 0x1A26EC
     g_trafficWorld.FreeRoute(c);
     g_trafficWorld.ReleaseCar(d, side != 0);
     g_trafficWorld.SetLaneByKey(side, idx, side + 1);
