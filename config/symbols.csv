@@ -4259,3 +4259,12 @@ address,name,kind,convention,confidence,source,notes
 0x003EBF60,g_3EBF60,data,,low,p227_veh,int init -1; cleared to 0 by 0x11A8F0
 0x004A1D9C,g_netClockTick,data,,low,p227_veh,int; passed to 0x10A490
 0x00056570,StrikeIconHold,func,cdecl,medium,p233_hud,"stage callback of CStrikeIcon (squash stage); NONMATCHING"
+0x00049E40,DrawBoostSprite,function,custom,likely,p230_rend,HUD sprite quad draw: spr=ESI shade=AL alpha on stack; NONMATCHING frame layout
+0x0002ECC0,CreateEffectTargets,function,stdcall,likely,p230_rend,creates render targets at gm+0x310/+0x90/+0x130 and sets 15deg view window near 0.5 far 10000
+0x00031E70,DrawBlurPartsSkinned,function,stdcall,likely,p230_rend,DrawBlurParts with matrix palette; view=EAX count=ECX 7 stack params; MATCH
+0x004607C4,g_boostSpriteTex,data,,guess,p230_rend,texture used by DrawBoostSprite
+0x003FCAE0,g_boostSpriteTint,data,CVec4,guess,p230_rend,multiplied with sprite colour in DrawBoostSprite
+0x0054F444,g_spriteTuneA,data,float,guess,p230_rend,tuning float read by DrawBoostSprite
+0x0054F45C,g_spriteTuneB,data,float,guess,p230_rend,tuning float read by DrawBoostSprite
+0x0054F3D8,g_spriteTuneC,data,float,guess,p230_rend,tuning float read by DrawBoostSprite
+0x004D9198,g_flareQuad,data,CFlareQuadVertex[4],likely,p230_rend,4 vertices stride 0x18 (x y z colour u v); g_flareCorners is its u,v view at +0x10

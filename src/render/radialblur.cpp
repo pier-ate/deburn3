@@ -10,6 +10,7 @@
 #include "render/radialblur.h"
 #include "track/texdict.h"
 #include "rw/rwcore.h"
+#include "cg1/rendertarget.h"
 #include "audio/soundmgr.h"          // g_audioTime
 #include <xgmath.h>
 #include <xmmintrin.h>
@@ -70,6 +71,40 @@ static __forceinline void FreeViewSlot(char *v)
     *(int *)(v + 0x00) = 0;
     *(int *)(v + 0x04) = 0;
     *(int *)(v + 0x10) = 0;
+}
+
+// FUNCTION: 0x0002ecc0 (NONMATCHING only scheduling: the game computes `lea eax,[ebp+0x48]` after the tan multiply and stores x through EAX, and stores the 30.0 at +0x6C before loading the camera for SetNearClip; mine stores x directly then leas, and loads the camera first; tried: RwV2d window/recip struct, separate pointers, pointer declared before/after x, y stored through a raw offset)
+// Creates the manager's render targets (the full-size one at +0x310; the views at +0x90 and +0x130 are created
+// empty) and gives them a 15 degree view window with near 0.5 / far 10000. gm is the manager (+0x00 width, +0x04
+// height, +0x08 depth).
+void __stdcall CreateEffectTargets(CGraphicsManager *gm)
+{
+    char *self = (char *)gm;
+    CRenderTarget *main = (CRenderTarget *)(self + 0x310);
+    main->Create(*(int *)(self + 0x00), *(int *)(self + 0x04), *(int *)(self + 0x08));
+    main->m_90 = 1.0f;
+    CRenderTarget *a = (CRenderTarget *)(self + 0x90);
+    a->Create(0, 0, 0);
+    a->m_90 = 1.0f;
+    CRenderTarget *b = (CRenderTarget *)(self + 0x130);
+    b->Create(0, 0, 0);
+    b->m_90 = 1.0f;
+    RwV2d *recip = (RwV2d *)((char *)main + 0x50);           // CRenderTarget +0x48 view window, +0x50 its reciprocal
+    float x = main->m_viewScale * Tan(0.261799f);
+    RwV2d *window = (RwV2d *)((char *)main + 0x48);
+    window->x = x;
+    float y = x / main->m_aspect;
+    *(float *)((char *)main + 0x4C) = y;
+    recip->x = 1.0f / x;
+    recip->y = 1.0f / y;
+    RwCameraSetViewWindow(main->m_camera, window);
+    *(float *)&main->m_6C = 30.0f;
+    main->SetNearClip(0.5f);
+    main->SetFarClip(10000.0f);
+    a->SetNearClip(0.5f);
+    a->SetFarClip(10000.0f);
+    b->SetNearClip(0.5f);
+    b->SetFarClip(10000.0f);
 }
 
 // FUNCTION: 0x0002ee70
@@ -455,31 +490,8 @@ void SetupModelBlur(SModelBlurLights *s)
     s->lights[3] = gm[0x40 / 4];
 }
 
-// Stores the transpose of a 4x4 matrix with SSE shuffles, as 64-bit halves (the destination isn't aligned).
-static __forceinline void TransposeStore(float *dstArg, const float *srcArg)
-{
-    float *volatile dst;
-    const float *volatile src;
-    dst = dstArg;
-    src = srcArg;
-    const __m128 *p = (const __m128 *)src;
-    __m64 *out = (__m64 *)dst;
-    __m128 r0 = p[0], r1 = p[1], r2 = p[2], r3 = p[3];
-    __m128 a = _mm_unpacklo_ps(r0, r1);
-    __m128 b = _mm_unpackhi_ps(r0, r1);
-    __m128 c = _mm_unpacklo_ps(r2, r3);
-    __m128 d = _mm_unpackhi_ps(r2, r3);
-    _mm_storel_pi(out + 0, a);
-    _mm_storel_pi(out + 1, c);
-    _mm_storeh_pi(out + 2, a);
-    _mm_storeh_pi(out + 3, c);
-    _mm_storel_pi(out + 4, b);
-    _mm_storel_pi(out + 5, d);
-    _mm_storeh_pi(out + 6, b);
-    _mm_storeh_pi(out + 7, d);
-}
-
-// FUNCTION: 0x00031920 (NONMATCHING the matrix build, the XGMatrixMultiply call and the call tails match; only the two transposes differ: the game fully separates the two transposes (second one's lea/spills after the first's stores), loads rows into xmm0,2,3,5 with copies xmm1=r0, xmm4=r2 and `mov eax,edx` before the first spill; mine interleaves the second's lea and allocates xmm0,3,1,4 (same unsolved TransposeStore as 0x40500); tried: volatile src/dst declaration order, direct _mm_ expressions instead of a,b,c,d locals)
+// FUNCTION: 0x00031920
+// (the two transposes are XGMatrixTranspose inlined from xgraphicsltcg.lib: p230 found the exact register shape this way)
 // Pushes the view's rotation/translation (w column forced to 0,0,0,1) and its product with the
 // manager's matrix at +0x580 to vertex constants 0x70 and 0x74, both transposed (view in EAX).
 void SetBlurConstants(const CMatrix *view)
@@ -491,8 +503,43 @@ void SetBlurConstants(const CMatrix *view)
     m[12] = view->row[3].x; m[13] = view->row[3].y; m[14] = view->row[3].z; m[15] = 1.0f;
     XGMATRIX product;
     XGMatrixMultiply(&product, (XGMATRIX *)m, (XGMATRIX *)((char *)&g_graphicsManager + 0x580));
-    TransposeStore(m, m);
-    TransposeStore((float *)&product, (const float *)&product);
+    XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);
+    XGMatrixTranspose(&product, &product);
     D3DDevice_SetVertexShaderConstant4(0x70, &product);
     D3DDevice_SetVertexShaderConstant4(0x74, m);
+}
+
+// FUNCTION: 0x00031e70
+// Draws the parts of a set that intersect `mask` with a palette of `count` matrices: each matrix is transposed and its
+// first three rows go to vertex constants 0xA7.. (D3DDevice_SetVertexShaderConstant inlined from d3d8ltcg), then
+// constants 0xA4..0xA6 get an identity 3x4. view in EAX, count in ECX; the rest on the stack (ret 0x1C).
+void __stdcall DrawBlurPartsSkinned(const CMatrix *view, int count, CGraphicsManager *gm, int unused1, SBlurSet *set,
+                                    float unused2, unsigned short mask, void *arg, const CMatrix *matrices)
+{
+    CONV_STACK(unused1);
+    CONV_STACK(unused2);
+    CONV_STACK(set);
+    SetBlurConstants(view);
+    RwXbSetVertexShader(*(unsigned long *)((char *)&g_graphicsManager + 0x3D4));
+    CVec4 palette[8 * 3];
+    CVec4 t[4];
+    for (int i = 0; i < count; i++) {
+        XGMatrixTranspose((XGMATRIX *)t, (const XGMATRIX *)&matrices[i]);       // xgraphicsltcg.lib, inlined by LTCG
+        palette[i * 3 + 0].v = t[0].v;
+        palette[i * 3 + 1].v = t[1].v;
+        palette[i * 3 + 2].v = t[2].v;
+    }
+    D3DDevice_SetVertexShaderConstant(0x47, palette, count * 3);
+    CVec4 ident[3];
+    ident[0].v = _mm_setzero_ps();
+    ident[1].v = _mm_setzero_ps();
+    ident[2].v = _mm_setzero_ps();
+    ident[0].x = 1.0f;
+    ident[1].y = 1.0f;
+    ident[2].z = 1.0f;
+    D3DDevice_SetVertexShaderConstant(0x44, ident, 3);
+    for (int i = 0; i < set->count; i++) {
+        if ((set->parts[i].mask & mask) != 0)
+            DrawPart(gm, &set->parts[i], arg);
+    }
 }

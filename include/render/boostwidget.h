@@ -40,6 +40,7 @@ struct CBoostSprite : CHudSprite
 };
 void DrawBoostFlames(CHudSprite *spr, void *ctx);   // 0x4AE40
 void DrawBoostGlow(CHudSprite *spr, void *ctx);     // 0x4B4D0
+void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha);   // 0x49E40 (spr=ESI, shade=AL, alpha on the stack)
 
 extern CVec2 g_boostFlameSize;          // 0x003FCAA0 (360, 28)
 extern CVec2 g_boostGlowSize;           // 0x003FCBE0 (210, 26)

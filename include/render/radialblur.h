@@ -66,6 +66,10 @@ void BlurSlotSet(int slot, int id, int value);              // 0x313A0 (slot ECX
 void __stdcall DrawBlurParts(const CMatrix *view, SBlurSet *set, CGraphicsManager *gm, int unused1,
                              float unused2, unsigned short mask, void *arg);   // 0x31E10 (view EAX, set ESI)
 
+// 0x31E70 (view EAX, count ECX, the rest on the stack, ret 0x1C): DrawBlurParts with a matrix palette.
+void __stdcall DrawBlurPartsSkinned(const CMatrix *view, int count, CGraphicsManager *gm, int unused1, SBlurSet *set,
+                                    float unused2, unsigned short mask, void *arg, const CMatrix *matrices);
+
 // 0x315C0 (geo EAX, src ECX, constant XMM0, scale on the stack, ret 4): blur geometry set-up. The
 // two structs are opaque here (vertex buffers at geo+0x48 and +0x54, matrix source at src+0x5C).
 struct SBlurGeometry;
@@ -100,6 +104,8 @@ struct SBlurView
     float          f98;                                 // +0x98 1.0
 };
 bool InitBlurView(SBlurView *view);                                             // 0x2EBE0 (view in EDI)
+
+void __stdcall CreateEffectTargets(CGraphicsManager *gm);   // 0x2ECC0 (gm on the stack, ret 4)
 
 bool __stdcall InitGlassOverlay(CGraphicsManager *gm);       // 0x2F260 (placeholder name; ret 4)
 

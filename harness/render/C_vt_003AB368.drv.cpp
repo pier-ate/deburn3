@@ -3,6 +3,7 @@
 #include "core/random.h"
 #include "render/boostwidget.h"
 #include "core/conv.h"
+#include "common/align.h"
 
 CBoostBarWidget g_boostWidgets[2];      // 0x003FD550, 0x003FE6A0
 CBoostBarWidget *g_widget = &g_boostWidgets[0];
@@ -12,6 +13,29 @@ bool g_fadeIn;
 int g_a, g_b;
 
 static void (*volatile g_hook)(int);
+
+// 0x49E40 callees (2D library): Flush2D, SetPalette (non-LTCG, callee-pop), Draw2DRects (corners=EAX, colour=ECX).
+CVec4 g_boostSpriteTint;
+C2DTexture *g_boostSpriteTex;
+float g_spriteTuneA, g_spriteTuneB, g_spriteTuneC;
+C2DTexture *g_2dTexture, *g_2dBoundTexture;
+unsigned int g_2dBatchCount;
+void *volatile g_boostSpriteEsc[] = { &g_boostSpriteTint, &g_boostSpriteTex, &g_spriteTuneA, &g_spriteTuneB, &g_spriteTuneC,
+                                      &g_2dTexture, &g_2dBoundTexture, &g_2dBatchCount, (void *)&D3DDevice_SetPalette };
+void Flush2D() { g_hook(0); g_2dBatchCount = 0; }
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *pal) { g_esc = pal; g_hook(stage); }
+void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
+    ALIGN_NEED();
+    g_esc = (void *)corners;
+    g_esc = (void *)colour;
+    g_hook(0);
+    g_esc = (void *)((int)origin + count + (int)uvs);
+}
+CHudSprite *g_boostDrawSpr;
+unsigned char g_boostShade;
+float g_boostAlpha;
 
 // 0x4C390: this in ESI (used twice after a call, never written), dt on the stack, ret 4.
 void CBoostBarWidget::Animate(float dt)
@@ -87,4 +111,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     CHudWidget *w = g_widget;
     w->Update(g_dt);
     w->SetFade(g_dt, g_fadeIn, g_a, g_b);
+    DrawBoostSprite(g_boostDrawSpr, g_boostShade, g_boostAlpha);
 }

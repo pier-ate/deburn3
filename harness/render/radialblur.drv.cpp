@@ -22,7 +22,7 @@ void *volatile g_pinBlur[] = { &g_graphicsManager, g_blurSlotValue, g_blurSlotQu
 
 static void (*volatile g_fp)();
 const void *volatile g_sinkP;
-void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&D3DDevice_SetStreamSource };
+void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&D3DDevice_SetStreamSource, (void *)&D3DDevice_SetVertexShaderConstant1, (void *)&D3DDevice_SetVertexShaderConstantNotInlineFast };
 // 0x2F260 callees: CTexDict::Find is the real one (radialblur.texdict.cpp).
 
 char g_blurSlotTable[0x80];
@@ -110,5 +110,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     g_graphicsManager.Func_2EE70();         // 0x16D12: this=ESI
     DirMatrix();
     ModelBlur();
+    CreateEffectTargets(&g_graphicsManager);   // 0x2EFBC
+    DrawBlurPartsSkinned(&g_view[0], 8, &g_graphicsManager, b, s, 1.0f, 0x3ff, g_sets[2], g_view);   // 0x3079E etc.
 }
 PIN_FUNC(RwCameraBeginUpdate);
