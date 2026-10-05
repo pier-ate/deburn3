@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Batches p185_world, p186_fe, p187_veh, p188_aud** (Sonnet); p189_phys cut, waiting for a slot.
+- **Batches p190_fe, p191_fe** (Sonnet), **esc25** (Opus: five callee bodies disabled with `#if 0` because the real body regresses a caller that matches only against a stand-in), and a full progress + ltcgfull run.
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -168,6 +168,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **Batches p185–p189:** p185_world 0/5 (near-misses), p186_fe 3/5 (0x7EB60, 0x7EA20, 0x7F040; screens_019 13/13), p187_veh 1/3 (0x10DAC0), p188_aud 0/5, p189_phys 0/3. Fresh yields outside frontend are down to 0–1 per batch. Four callee bodies (0x14FC80, 0x14FE60, 0x163630, 0xEDAF0, 0x12C3F0) now sit in `#if 0` because the real body regresses a caller that matches only against a stand-in; that is a final-link problem, so esc25 takes them.
 - **Batches p181–p184:** p181_fe 1/3 (0x6A970), p182_cam 0/5, p183_prof 4/5 (0x1C1D0, 0x21EB0, 0x1D2C0, 0x1B820; profile_001 33/41), p184_r3b 1/8 (0xA3420; R3b fits the ai_016 shape, but most listed candidates elsewhere had other causes).
   - Caught at integration: p182's real Hermite body (0x163630) changed the convention of its matching caller 0x163C90 (DRIFT), so the body is `#if 0` with its stand-in restored (cameratuning 13/24). p183's profiles.cpp edit broke game_006 and profile_003 (2 unresolved externals); the agent added the stand-ins to profiles_deps.inc before finishing.
 - **esc24 (Opus, 90 calls): copy locals move register homes, +7** (0x1727C0, 0x174FE0, 0x174EE0, 0x174F70, 0x1750C0, 0x178D20, plus 0x175020); ai_016 25→32/47.
