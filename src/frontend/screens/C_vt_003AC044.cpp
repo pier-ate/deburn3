@@ -7,6 +7,10 @@
 #include "core/textbank.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/C_vt_003AB4E0.h"      // FeLobbyPageTextId (0xBCEF0)
+#include "frontend/felobby.h"
+#include "frontend/screenmgr.h"
+#include "frontend/C_vt_003AB4C0.h"
+#include "camera/cartables.h"
 
 // A UTF-16 argument for WStrFormat: a short inline buffer and an optional string that replaces it.
 struct SWStrArg
@@ -85,4 +89,74 @@ void FormatOneString(const UTF16 *const *arg, const UTF16 *fmt, UTF16 *dst)
     a.buf[0] = 0;
     a.text = *arg;
     WStrFormat(dst, fmt, a.text ? a.text : a.buf, 0, 0, 0);
+}
+
+// FUNCTION: 0x000720b0 (NONMATCHING structure written from the disassembly but not matching: ours receives this on the stack and caches m_state/m_pos in EBX/EBP across the Release/SetHelpOne calls where the game reloads them (this stays in EDI); tried: g_feLobby vs g_widgetMgr.m_w61C0 views, escaping g_widgetMgr/g_feLobby in the driver, call through a pointer variable)
+// Refreshes the prompt-button overlay (g_widgetMgr+0xD80) for the lobby list cursor: the arrow, page and
+// accept bits of its flag mask and the help text under the cursor; nothing while the lobby is busy.
+void C_vt_003AC044::Func_720B0()
+{
+    if (g_widgetMgr.m_w61C0.m_state != 0) {
+        m_35 = true;
+        return;
+    }
+    if (m_35) {
+        if (m_id == 0) {
+            g_widgetMgr.m_w0D08.Release();
+            int sel = g_widgetMgr.m_w61C0.m_pos;
+            if (!g_widgetMgr.m_w61C0.EntryFlag(sel)) {
+                int car = FindCarIndex(((CFeLobby *)&g_widgetMgr.m_w61C0)->SlotCar(sel));
+                int textId = car > -1 ? g_carNameIds[car] : 0x4EA;
+                g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[textId], 0, 80.0f);
+            } else {
+                g_widgetMgr.m_w0D08.Func_C9F50();
+            }
+        }
+        m_35 = false;
+    }
+    C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+    unsigned __int64 mask = w.Raw<unsigned __int64>(0x10);
+    int old = w.Raw<int>(0x18);
+    int flags = 0;
+    if (g_widgetMgr.m_w61C0.m_state == 0) {
+        if (g_widgetMgr.m_w61C0.m_pos < g_widgetMgr.m_w61C0.m_count - 1)
+            flags = 2;
+        if (g_widgetMgr.m_w61C0.m_pos > 0)
+            flags |= 1;
+    }
+    if (g_widgetMgr.m_w61C0.CanPageForward())
+        flags |= 8;
+    if (g_widgetMgr.m_w61C0.m_mode == 9 && g_widgetMgr.m_w61C0.m_state == 0 && g_widgetMgr.m_w61C0.m_page > 0)
+        flags |= 4;
+    unsigned __int64 next = mask;
+    if (FeLobbyCursorHasVariants())
+        next |= 0x4000000;
+    else
+        next &= ~0x4000000ui64;
+    if (m_id == 0) {
+        int sel = g_widgetMgr.m_w61C0.m_pos;
+        unsigned char flag;
+        if (g_widgetMgr.m_w61C0.m_234 == 4 && (g_widgetMgr.m_w61C0.m_state == 3 || g_widgetMgr.m_w61C0.m_state == 4))
+            flag = g_widgetMgr.m_w61C0.m_entriesB[sel].flag;
+        else
+            flag = g_widgetMgr.m_w61C0.m_entriesA[sel].flag;
+        if (!flag) {
+            next &= ~0x14ui64;
+            goto flagsDone;
+        }
+    }
+    if (m_id != 0)
+        next |= 0x10;
+    else
+        next |= 4;
+flagsDone:
+    if (flags != 0)
+        next |= 0x100;
+    else
+        next &= ~0x100ui64;
+    if (next == mask && old == flags)
+        return;
+    if (w.m_active)
+        w.Release();
+    w.Func_D4700((int)next, (int)(next >> 32), flags);
 }

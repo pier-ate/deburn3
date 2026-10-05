@@ -1,12 +1,64 @@
 // Harness driver for src/frontend/screens/C_vt_003AC0D8.cpp.
 #define SS_GLOBALS
+#define SS_R7B
+#define SS_SETTEXT
+#define SS_CA090
 #include "screen_standins.h"
+#include "frontend/C_vt_003AB4D0.h"
+#include "assets/events.h"
+#include "camera/tracktables.h"
+#include "core/textbank.h"
+
+CFeHelpText g_fe_46889C;
+void *volatile g_74750Escape[] = { &g_fe_46889C };
+
+// 0xE2840 IsSelectedLocked (this=ECX).
+bool C_vt_003AB4D0::IsSelectedLocked()
+{
+    g_ssSink[0] = (int)this;
+    g_ssClob();
+    return g_ssSink[1] != 0;
+}
+// 0x157C20 EventText (cup=EAX).
+int EventText(int cup)
+{
+    g_ssSink[2] = cup;
+    g_ssClob();
+    return g_ssSink[3];
+}
+// 0x1585F0 GetEventTextId (type=EAX, title=CL).
+int GetEventTextId(int type, bool title)
+{
+    g_ssSink[4] = type;
+    g_ssSink[5] = title;
+    g_ssClob();
+    return g_ssSink[6];
+}
+// 0xCAD00: this=EDI, text/a/b on the stack, width in XMM0 (ret 0xC).
+void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float width)
+{
+    ALIGN_NEED();
+    CONV_STACK(text);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    g_ssF[1] = width;
+    g_ssClob();
+    g_ssSink[7] = (int)text + a + b;
+    g_ssSink[8] = ((volatile int *)this)[1];
+    g_ssSink[9] = ((volatile int *)this)[2];
+}
 
 void C_vt_003AC0D8::Slot0() { g_ssClob(); }
 C_vt_003AC0D8 g_screen;
-extern "C" __declspec(dllexport) void HarnessEntry()
+static __declspec(noinline) void CallAligned(bool state, bool title)
+{
+    ALIGN_PROVIDER();
+    g_screen.Func_74750(state, title);
+}
+extern "C" __declspec(dllexport) void HarnessEntry(bool state, bool title)
 {
     CScreen *s = &g_screen;
     s->Slot0();
     s->Slot1();
+    CallAligned(state, title);
 }

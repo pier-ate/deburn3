@@ -460,9 +460,17 @@ public:
     void Slot0();
     void Slot1();
     void Start(bool flag, int a, int b, int c);   // 0x73CE0 (this ECX, flag AL, ret 0xC)
-private:
-    char m_data[0x4c8];
+    int        m_04;                    // +0x04 the picked entry
+    char       m_08[2];
+    CFeListPos m_list;                  // +0x0A cursor and count
+    char       m_0E[6];
+    struct Item                         // 8 bytes (p300_fron)
+    {
+        bool locked;                    // +0x0 can't be picked
+        char pad1[7];
+    } m_items[0x97];                    // +0x14
 };
+typedef char CheckSize_C_vt_003ABEBC[sizeof(C_vt_003ABEBC) == 0x4cc ? 1 : -1];
 
 // size <= 0x58
 class C_vt_003ABEC4 : public CScreen
@@ -965,9 +973,14 @@ class C_vt_003AC044 : public CScreen
 public:
     void Slot0();
     void Slot1();
-private:
-    char m_data[0x34];
+    void Func_720B0();                  // 0x720B0 (this=EAX): refreshes the lobby prompt overlay's flags
+    char  m_04[0x10 - 0x04];
+    unsigned __int64 m_id;                        // +0x10 (0 = none)
+    char  m_18[0x35 - 0x18];
+    bool  m_35;                         // +0x35 the help text is stale
+    char  m_36[2];
 };
+typedef char CheckSize_C_vt_003AC044[sizeof(C_vt_003AC044) == 0x38 ? 1 : -1];
 
 // size <= 0x3c
 class C_vt_003AC04C : public CScreen
@@ -1167,10 +1180,17 @@ class C_vt_003AC0D8 : public CScreen
 public:
     void Slot0();                       // 0x74C60 (2412 bytes)
     void Slot1();                       // 0x755D0
-    char m_04[0xC];                     // +0x04
+    void Func_74750(bool state, bool title);   // 0x74750 (this=EAX, state=CL, title on the stack, ret 4)
+    bool Func_74940(int a, int mode, int b);   // 0x74940 (this and 3 arguments on the stack, ret 0x10)
+    int  m_04;                          // +0x04 the page (0-4)
+    int  m_08;                          // +0x08
+    char m_0C[4];                       // +0x0C
     bool m_10;                          // +0x10 (cleared by Slot1)
-    char m_11[0x2c - 0xD];              // +0x11
+    char m_11;                          // +0x11
+    bool m_12;                          // +0x12
+    char m_13[0x30 - 0x13];             // +0x13
 };
+typedef char CheckSize_C_vt_003AC0D8[sizeof(C_vt_003AC0D8) == 0x30 ? 1 : -1];
 
 // size <= 0xbc
 class C_vt_003AC0E0 : public CScreen

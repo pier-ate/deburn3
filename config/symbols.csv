@@ -4601,3 +4601,7 @@ address,name,kind,convention,confidence,source,notes
 0x00178630,RoadLinkReaches,function,stdcall(4 stack args; ret 0x10),medium,p295_ai,each of count nodes reaches target via link 0 else link 1
 0x00128A20,CPartFx::NearestParts,function,member this=EDI ret 0x10,medium,p298_phys,two parts nearest pos and projection t
 0x0012C670,CPartDyn::Func_12C670,function,member this=EAX ret 4,medium,p298_phys,per-slot pose wear bump from impact strength a
+0x000720B0,C_vt_003AC044::Func_720B0,func,this=eax,likely,p300_fron,lobby prompt overlay flag refresh
+0x00074750,C_vt_003AC0D8::Func_74750,func,this=eax state=cl title stack ret 4,likely,p300_fron,page header/help text
+0x00074940,C_vt_003AC0D8::Func_74940,func,this+3 stack ret 0x10 returns true,likely,p300_fron,screen activation (opens page mode 0/1/4/other)
+0x00074450,C_vt_003ABEBC::Slot0,func,this=ecx virtual slot 0,likely,p300_fron,car-select screen update

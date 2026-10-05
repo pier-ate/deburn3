@@ -5,9 +5,11 @@
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "core/conv.h"
+#define SS_GLOBALS
+#define SS_PLAY
+#include "screen_standins.h"
 
 UTF16        *g_feTextHeap;
-CTextBank    *g_textBank;
 UTF16         g_minusSign = '-';
 UTF16        *g_texts[2];
 
@@ -46,8 +48,51 @@ CgsID PickRandomUnlocked()
 SVehiclePick g_picker;                  // 0x0055C694
 CgsID g_out[2];
 
+// 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL; 0x17810 MenuBack / 0x17850 MenuUp / 0x17890 MenuDown: this=EDX.
+bool CInput::MenuAccept(char player)
+{
+    g_ssSink[10] = player;
+    g_ssClob();
+    m_b38 = (char)g_ssSink[11];
+    g_ssSink[13] = (int)this + (int)pads[1].index;
+    return g_ssSink[12] != 0;
+}
+static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
+PIN_FUNC(MenuSink);
+bool CInput::MenuBack(char player) { g_ssSink[16] = player; MenuSink(6, (int)this); return g_ssSink[17] != 0; }
+bool CInput::MenuUp(char player) { g_ssSink[16] = player; MenuSink(2, (int)this); return g_ssSink[18] != 0; }
+bool CInput::MenuDown(char player) { g_ssSink[16] = player; MenuSink(3, (int)this); return g_ssSink[19] != 0; }
+
+// 0xCBDC0 CFeListPos::Next (this=EAX, leaf): the real body.
+bool CFeListPos::Next()
+{
+    if (pos + 1 >= count)
+        return false;
+    pos++;
+    return true;
+}
+
+// 0xD5DA0 (this=ESI, three stack args, ret 0xC).
+void C_vt_003AB5D0::Func_D5DA0(int a, int b, int c)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    CONV_STACK(c);
+    g_ssSink[0] = a + b + c;
+    g_ssClob();
+    g_ssSink[1] = ((volatile int *)this)[1];
+    g_ssSink[2] = ((volatile int *)this)[2];
+}
+// 0x141400 (this=EAX).
+void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+
+C_vt_003ABEBC g_screen;
+void C_vt_003ABEBC::Slot1() { g_ssClob(); }
+
 extern "C" __declspec(dllexport) void HarnessEntry(int which)
 {
+    CScreen *scr = &g_screen;
+    scr->Slot0();
     // 0x69EBE / 0x6B423 / 0x6C4C3: the screen at 0x55C694 in EAX.
     g_out[which] = GetPickedVehicle(&g_picker);
     g_texts[which] = FormatVehicleSlotText(which - 1);      // 0x73D82 (index=EDX)

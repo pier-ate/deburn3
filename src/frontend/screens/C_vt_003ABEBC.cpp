@@ -6,6 +6,8 @@
 #include "frontend/randomunlock.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
+#include "frontend/fescreen.h"
+#include "frontend/widgetmgr.h"
 
 extern UTF16 *g_feTextHeap;             // 0x00559278 bump allocator for screen texts (frontend/online/screens_C_vt_003ABF04.h)
 
@@ -60,4 +62,54 @@ UTF16 *FormatVehicleSlotText(int index)
         *p = *n;
     }
     return buf;
+}
+
+// FUNCTION: 0x00074450 (NONMATCHING all but the two Func_D5DA0 tails match: game loads lo (+0x10) into EDX then hi (+0x14) into EAX, we load hi into EDX and lo into EAX (same push order); tried: arg-expression loads, lo/hi locals per arm and hoisted, hi-then-lo order, u64 flags)
+// Car-select screen update (virtual slot 0): while idle, Accept picks the entry (when it isn't locked),
+// Back leaves, Up/Down move the cursor; the prompt overlay then shows the entry's lock state.
+void C_vt_003ABEBC::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    if (g_race.input.MenuAccept(0)) {
+        int pos = m_list.pos;
+        if (!m_items[pos].locked) {
+            m_04 = pos;
+            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A68 = 0;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+            return;
+        }
+    }
+    if (g_race.input.MenuBack(0)) {
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        PlayFeBackSound();
+        return;
+    }
+    if (g_race.input.MenuUp(0) && m_list.pos != 0) {
+        m_list.pos--;
+    } else {
+        if (!g_race.input.MenuDown(0))
+            return;
+        if (!m_list.Next())
+            return;
+    }
+    C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+    if (m_items[m_list.pos].locked) {
+        unsigned a = w.Raw<unsigned>(0x10) & ~0x10u;
+        int b = w.Raw<int>(0x14);
+        w.Func_D5DA0(a, b, 3);
+        g_sfx.Func_141400();
+    } else {
+        unsigned a = w.Raw<unsigned>(0x10) | 0x10u;
+        int b = w.Raw<int>(0x14);
+        w.Func_D5DA0(a, b, 3);
+        g_sfx.Func_141400();
+    }
 }
