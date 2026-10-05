@@ -1,4 +1,5 @@
 // Harness driver for src/vehicle/vehiclemodel.cpp. Call sites shaped like the originals.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include <string.h>
 #include "common/pin.h"
 #include "common/align.h"

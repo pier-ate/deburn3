@@ -17,26 +17,9 @@
 extern float g_worldTime;               // 0x0060EA20 (debug/entitymgr.h)
 
 // FUNCTION: 0x00038c60
-// The box's eight corners: the bottom face min, +z, +x+z, +x, then the top face (+y).
-void CLightVolume::SetBox(const CLightBox &box)
-{
-    CVec4 size = Vec4Sub(box.max, box.min);
-    __m128 zero = _mm_setzero_ps();
-    corners[0] = box.min;
-    CVec4 dx(zero);
-    CVec4 dz(zero);
-    CVec4 dy(zero);
-    dx.x = size.x;
-    dy.y = size.y;
-    dz.z = size.z;
-    corners[1] = Vec4Add(box.min, dz);
-    corners[3] = Vec4Add(box.min, dx);
-    corners[2] = Vec4Add(corners[1], dx);
-    corners[4] = Vec4Add(corners[0], dy);
-    corners[5] = Vec4Add(corners[1], dy);
-    corners[6] = Vec4Add(corners[2], dy);
-    corners[7] = Vec4Add(corners[3], dy);
-}
+// A header inline (include/render/lightvolume.h): the game's Setup (0x3A740) keeps `rotate` in BL
+// across the call, which needs the callee to be an out-of-line COMDAT copy (esc31).
+HEADER_INLINE(void CLightVolume::SetBox(const CLightBox &box))
 
 extern D3DResource *g_4A1D10;           // 0x004A1D10 (a D3D resource released by 0x39140)
 
@@ -96,10 +79,11 @@ void SetBlurPassStates()
     RwXbSetStageState(0, 4, 2);
 }
 
-// FUNCTION: 0x0003a740  (NONMATCHING: CMatrix::Rotation (0x11900: axis=EAX, ret slot pushed) has another convention here (header inline outlined with slot in EAX, axis in ECX), and `rotate` lands in DL not BL; real d3d8ltcg now linked and SetStreamSource matches (address-taken in driver); tried: inline_depth(0), row-wise matrix copy)
-// In the game the Rotation copy (0x11900) takes the return slot on the stack and the axis in EAX;
-// the harness builds it with the slot in EAX and the axis in ECX. `rotate` arrives in BL in the
-// game (the caller copies it there) but in DL here, since SetBox leaves EDX alone.
+// FUNCTION: 0x0003a740
+// esc31: Rotation (0x11900) takes the axis in EAX and the return slot on the stack only when it calls
+// Normalise out of line, i.e. with the game's inliner thresholds (driver HARNESS-LINK /d2:"-inlT56
+// -inlfcsw20"); `rotate` arrives in BL because SetBox is an out-of-line copy of a header inline
+// (a COMDAT callee clobbers all scratch registers as far as its callers know).
 // Sets the volume up for one draw: geometry, range test, an optional spin about z driven by the
 // world clock (`spin` turns per second), the type's state, and the vertex stream.
 void CLightVolume::Setup(void *vb, int mode, const CLightBox &box, int *type, float nearDist,

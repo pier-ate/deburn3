@@ -59,6 +59,9 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - A stand-in for an `and esp,-16` callee gets a CVec4 (16-class) local, not a CVec2: a CVec2 makes it W and can turn a caller's pad into `and esp,-8` (esc8: 0xA9420).
 - A param forwarded into a callee register from two call sites arrives in ECX/EAX and is copied; two identical call tails in the game are one call the compiler tail-duplicated (0x162EF0: helper returning CVec4, then one call).
 
+- R3e (esc31) Hidden return slot pushed while a later param takes EAX (CMatrix::Rotation 0x11900) = the callee calls something before using the slot: in a harness its inline callee (Normalise) got expanded; use the game thresholds `// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"` in every caller driver (0x3A740, 0x18DA00, 0x170B30).
+- R6b (esc31) A param in EBX/ESI/EDI across a leaf callee that never touches EDX (ours keeps it in DL/EDX) = that callee is an out-of-line copy of a header inline: a COMDAT callee clobbers all scratch regs, integer too (SetBox 0x38C60 -> Setup 0x3A740 MATCH).
+
 ## Stand-in recipes
 1. Declaration: callee-pop = member (or `__stdcall`); caller-pop = free/static; no ret = `__declspec(noreturn)` + `for (;;) g_fp();`.
 2. Pin every stack param (`CONV_STACK`) and stack `this` (`CONV_STACK_THIS`), all of them, or another build moves them back. For thiscall with stack args pin only the args, not `this`.

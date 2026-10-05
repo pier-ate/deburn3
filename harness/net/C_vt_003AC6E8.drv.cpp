@@ -1,4 +1,5 @@
 // Harness driver for src/net/C_vt_003AC6E8.cpp.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"

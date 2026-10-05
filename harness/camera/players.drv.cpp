@@ -1,4 +1,5 @@
 // Harness driver for src/camera/players.cpp.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "camera/players.h"
 #include "game/raceobj.h"
 #include "game/racers.h"

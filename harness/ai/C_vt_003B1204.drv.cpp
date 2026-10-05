@@ -1,4 +1,5 @@
 // Harness driver for src/ai/C_vt_003B1204.cpp.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "ai/aidriver.h"
 #include "ai/airoad.h"
 #include "game/racers.h"

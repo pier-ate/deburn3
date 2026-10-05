@@ -58,10 +58,13 @@ HEADER_INLINE(CMatrix CMatrix::operator*(const CMatrix &b) const)
 // FUNCTION: 0x000117e0 ??XCMatrix@@
 HEADER_INLINE(CMatrix CMatrix::operator*=(const CMatrix &b))
 
-// FUNCTION: 0x00011900 ?Rotation@CMatrix@@  (NONMATCHING: calls Normalise, ret slot on stack)
-// The original calls the out-of-line Normalise (0x11640) instead of inlining it,
-// and takes the return slot on the stack (caller-pop) instead of in a register; the body is
-// otherwise the same shape.
+// FUNCTION: 0x00011900 ?Rotation@CMatrix@@  (NONMATCHING: local slot layout and the diag splat order)
+// esc31: with the game inliner thresholds (driver HARNESS-LINK /d2:"-inlT56 -inlfcsw20") Normalise (0x11640)
+// is called out of line and the convention matches (axis=EAX, degrees=XMM0, return slot pushed and
+// loaded into EBX, caller-pop). Without them the harness inlines Normalise and the function takes the
+// slot in EAX and the axis in ECX, which also moves every caller's frame. Left: n sits at +0x20 (game
+// +0x40) and the game splats t before the 1.0f of `(-(n*n) + 1.0f) * t`; tried: diag = -(n*n);
+// diag = diag + 1.0f; diag *= t (identical code).
 HEADER_INLINE(CMatrix CMatrix::Rotation(const CVec4 &axis, float degrees))
 
 // FUNCTION: 0x00011af0 ??4CMatrix@@

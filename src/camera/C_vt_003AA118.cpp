@@ -51,7 +51,7 @@ bool C_vt_003AA118::Begin(float t)
     return true;
 }
 
-// FUNCTION: 0x0015b750 ?Update@C_vt_003AA118@@ (NONMATCHING frame size, prologue, this=EBX, switch and wave calls agree; the six wave locals get different stack slots (game 0x14..0x28 in first-use order, with rx written back over a14 and ry at 0x2c; ours 0x18..0x2c) and Rotation's stand-in uses ECX=axis/EAX=ret slot, not the game's EAX=axis/stack ret slot (the header inline Rotation inlines Normalise); tried: nested if/else clock (matches), local declaration orders x2, in-place a14 *= s, LeaveSubState stand-in use counts (fixed ESI/EDI))
+// FUNCTION: 0x0015b750 ?Update@C_vt_003AA118@@ (NONMATCHING frame size, prologue, this=EBX, switch and wave calls agree; the six wave locals get different stack slots (game 0x14..0x28 in first-use order, with rx written back over a14 and ry at 0x2c; ours 0x18..0x2c) Rotation's convention (axis=EAX, pushed slot) matches (esc31: the game inliner thresholds keep Normalise out of line); tried: nested if/else clock (matches), local declaration orders x2, in-place a14 *= s, LeaveSubState stand-in use counts (fixed ESI/EDI))
 // Advances the blend clock (frame time, or the audio clock in mode 1 of m_1C), leaves the flow's
 // sub-state 15 once the blend is over, otherwise sums the wave values of the current mode into three
 // turn angles and a shift, scales them by m_to, builds the turn matrix about its own axes and applies it

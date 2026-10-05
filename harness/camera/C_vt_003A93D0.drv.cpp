@@ -1,4 +1,5 @@
 // Harness driver for src/camera/C_vt_003A93D0.cpp.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "camera/C_vt_003A93D0.h"
 #include "core/conv.h"
 #include "common/xmmparam.h"

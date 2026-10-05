@@ -1,4 +1,5 @@
 // Harness driver for src/render/render_009.cpp (run with d3d.standins.cpp).
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include <xtl.h>
 #include "render/lightvolume.h"
 #include "common/pin.h"

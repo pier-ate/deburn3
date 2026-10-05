@@ -1,4 +1,5 @@
 // Harness driver for src/core/vec4.cpp: the out-of-line copies of the maths header inlines.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 //
 // The game calls these copies from big functions that ran out of inlining budget. Here
 // `#pragma inline_depth(0)` stops inlining in the driver instead, so every call below goes to

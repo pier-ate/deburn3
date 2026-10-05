@@ -959,3 +959,31 @@ itself; the other aligned-HarnessEntry + ALIGN_UNTRUSTED_CALL drivers had no EBX
   needed integer address arithmetic `(signed char *)(a + (int)this + 0x1c0)` in a member; as a free function with the
   same form, and every pointer form (`(char *)this + 0x1c0 + a`, `types[a]`, `bytes[a + 0x1c0]`), gave `[eax + edx]`.
   The function became C_vt_003AB500::SwapRows (was FeRowSwap; only the harness called it).
+
+## esc31: hidden return slot on the stack = the callee calls something; COMDAT callees clobber integer registers too
+
+**CMatrix::Rotation (0x11900).** The game's copy takes `axis` in EAX, `degrees` in XMM0 and the hidden
+return slot *pushed* (`push edx; mov eax, axis; call 0x11900`, caller-pop; the body loads it with
+`mov ebx, [ebp+8]`). Every harness built it with the slot in EAX and the axis in ECX, which also moved the
+callers' frames (0x18DA00, 0x170B30, 0x3A740). Cause: the harness's generous inliner thresholds expand
+Normalise (0x11640) inside Rotation, so Rotation has no call and its slot becomes an ordinary first scratch
+parameter (EAX, axis next in ECX). In the game Normalise is called out of line; the slot is then used
+only after a call (the final `rep movsd` + `mov eax, ebx`), so it wants a callee-saved home, and in an
+`and esp` frame that parameter stays on the stack (R2/R7d), which frees EAX for the axis.
+`#pragma inline_depth(0)` in a stand-in file does not reliably do it; the driver line
+`// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"` (the esc27 game thresholds) does, in every caller harness
+tried (vehiclemodel 0x18DA00, C_vt_003B1204 0x170B30, render_009 0x3A740, core/vec4 0x11900 itself; no
+match lost in 8 TUs). General form: a struct-returning callee whose slot arrives on the stack while a
+later parameter takes EAX has an out-of-line call in its body; check the callee's inlining first.
+
+**COMDAT callees clobber every scratch register (integer too).** CLightVolume::Setup (0x3A740) gets
+`rotate` in BL (the caller does `mov bl, dl`) and keeps it across `call 0x38C60` SetBox, a leaf that never
+touches EDX. Ours kept it in DL, since the compiler knew SetBox's real clobbers. Moving SetBox into
+include/render/lightvolume.h as an `inline` member (src keeps `HEADER_INLINE`) makes the call target an
+out-of-line COMDAT copy, which callers treat as clobbering EAX/ECX/EDX: rotate goes to BL and 0x3A740
+MATCHes (SetBox still MATCHes). Same rule as R8's XMM case. A parameter in a callee-saved register where
+ours keeps it in a scratch register across a leaf callee = that callee was a header inline in the game.
+
+**Open (not investigated).** Of 82 game call sites of CMatrix::operator* (0x116E0, standard thiscall,
+`ret 8`), 55 copy the product from the caller's own temp (`movaps xmm0, [esp+N]`) and 10 from `[eax]`;
+our harnesses read `[eax]` (0x18DA00, 0x15A030). Whatever selects the temp read is a caller-side rule.

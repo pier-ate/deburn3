@@ -1,4 +1,5 @@
 // Harness driver for src/camera/C_vt_003AA118.cpp.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "camera/flowblend.h"
 #include "race/playerflow.h"
 #include "audio/soundmgr.h"
