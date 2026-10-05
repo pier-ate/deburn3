@@ -1086,12 +1086,107 @@ struct SPoseTail
 // 0x00103FB0 (this=EAX matrix, msg=EDI, five stack args, ret 0x14) and 0x00102810 (stdcall, ret 8): not decompiled.
 struct CPoseMatrixFull : CMatrix
 {
-    void UnpackFull(const struct SCarPoseMsg *msg, CVec4 *a, CVec4 *b, SNetCarInput *in, SPoseTail *tail, int *extra);
+    bool UnpackFull(const struct SCarPoseMsg *msg, CVec4 *a, CVec4 *b, SNetCarInput *in, SPoseTail *tail, int *extra);
 };
 void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail);
 
-// 0x00100950 (this=ESI), 0x00101790 (member: e=EAX, this=ECX), 0x001019B0 (player on the stack, ret 4): not decompiled.
-void __stdcall Func_1019B0(CNetPlayer *p);
+void Orthonormalise(CMatrix *m);        // 0xFF270 (below)
+
+// The traffic car object a pose-ring entry drives (only the fields 0x1019B0 touches).
+struct SPoseCar
+{
+    char          pad000[0x70];
+    SMat4         m_cur;            // +0x70 current matrix
+    char          pad_b0[0xd0 - 0xb0];
+    CVec4         m_vel;            // +0xD0
+    char          pad_e0[0x204 - 0xe0];
+    SMat4        *m_master;         // +0x204
+    char          pad208[0x2424 - 0x208];
+    SPoseCar     *m_towed;          // +0x2424
+    char          m_2428;
+    unsigned char m_2429;           // +0x2429 index of the owner in the pose ring
+};
+
+// SetMasterMatrix (0xFFBF0) expanded for a pose car.
+static __forceinline void PoseSetMaster(const SMat4 *src, SPoseCar *car)
+{
+    *car->m_master = *src;
+    car->m_cur = *car->m_master;
+    NormaliseLook((CMatrix *)&car->m_cur);
+}
+
+// A pose-ring slot of the traffic world: the car it drives, when it is a live scripted car.
+static __forceinline SPoseCar *PoseRingCar(const SMatPair *e)
+{
+    int id = e->m_b0;
+    if (!(g_trafficWorld.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
+        return 0;
+    CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
+    if (!slot || slot->type != 4)
+        return 0;
+    return (SPoseCar *)slot->obj;
+}
+
+// FUNCTION: 0x001019b0 (NONMATCHING logic, calls and the SetMasterMatrix expansions agree; differs: the original walks the ring with a pointer based at ring+0x20 (m_b0 at +0x90, a-rows at -0x20..+0x10) in loop 1 and at &m_b0 (+0xb0) in loop 2, recomputing b+0x3c20 for the search loop, while mine bases at ring+0 and spills the ring pointer (frame 0xa4 vs 0x94); loop-2 temp matrix handling differs too; tried: ring local vs inline b+0x3b70 indexing, CVec4 copy-init vs assignment for pos, CMatrix t = vs t =, SetMasterMatrix forceinline helper)
+// Applies the stored pose-ring entries of a player (player on the stack, ret 4): when the flag at
+// +0x4D78 is set, hands each entry's velocity to its car and, unless the entry carries the "snap"
+// byte, makes its matrix the car's master and current matrix; then while the catch-up count at
+// +0x4D74 is positive, blends every flagged entry's step transform into its car's master matrix
+// (orthonormalised, translation moved by the entry's step) and drops the count by one.
+void __stdcall Func_1019B0(CNetPlayer *p)
+{
+    char *b = (char *)p;
+    if (b[0x4d78]) {
+        b[0x4d78] = 0;
+        for (int i = 0; i < *(int *)(b + 0x4d70); i++) {
+            SMatPair *e = (SMatPair *)(b + 0x3b70) + i;
+            SPoseCar *car = PoseRingCar(e);
+            if (car) {
+                if (car->m_towed) {
+                    int j = 0;
+                    if (*(int *)(b + 0x4d70) > 0) {
+                        SMatPair *q = (SMatPair *)(b + 0x3b70);
+                        do {
+                            if (q->m_b0 == car->m_towed->m_2429)
+                                break;
+                            j++;
+                            q++;
+                        } while (j < *(int *)(b + 0x4d70));
+                    }
+                    if (j >= *(int *)(b + 0x4d70))
+                        continue;
+                }
+                ((CVehicle *)car)->SetVelocity(e->z[0]);
+                car->m_vel = e->z[1];
+                if (!e->m_b1) {
+                    PoseSetMaster(&e->a, car);
+                }
+            }
+        }
+    }
+    if (*(int *)(b + 0x4d74) > 0) {
+        for (int i = 0; i < *(int *)(b + 0x4d70); i++) {
+            SMatPair *e = (SMatPair *)(b + 0x3b70) + i;
+            if (!e->m_b1)
+                continue;
+            SPoseCar *car = PoseRingCar(e);
+            if (car) {
+                CMatrix m;
+                CVec4 pos;
+                pos = car->m_master->r[3];
+                CMatrix t;
+                t = *(CMatrix *)car->m_master * *(CMatrix *)&e->b;
+                m.row[0] = t.row[0];
+                m.row[1] = t.row[1];
+                m.row[2] = t.row[2];
+                m.row[3].v = _mm_add_ps(pos.v, e->z[2].v);
+                Orthonormalise(&m);
+                PoseSetMaster((const SMat4 *)&m, car);
+            }
+        }
+        *(int *)(b + 0x4d74) -= 1;
+    }
+}
 
 // FUNCTION: 0x00101c90 ?Func_101C90@CNetPlayer@@ (NONMATCHING only two things differ: an extra `movzx eax,ax` before Func_100BB0(now) (original passes the raw AX result, as if the param were a ushort; declaring it ushort flips 100BB0's id/this to ECX/EAX) and `old` is loaded into ECX (original: EAX, then `mov cx,ax`) for IsStampNewer; tried: int/ushort now, ushort Func_100BB0 param, ++field vs local counter, cached vs reloaded m_race)
 // Per-tick receive step (this=EAX): stamps the player, then (when the lobby clock runs and the
@@ -1273,8 +1368,75 @@ void BuildRotationBytes(unsigned char a, unsigned char b, unsigned char c, CMatr
     out->row[2].y = cosb * sinc * sA - t;
     out->row[2].z = cosb * cosc;
 }
-// 0x000FF270 (not decompiled): orthonormalises the rotation rows of the matrix in ESI.
-void Orthonormalise(CMatrix *m);
+// a x b written out in place (statement macro: the game inlines the cross product in the degenerate
+// cases only, while the main case calls CVec4::Dot / Vec4Cross / operator= out of line, so the
+// function is built under inline_depth(0) and the inlined products are spelled out).
+#define ORTHO_CROSS_TO(dst, a, b)                                                  {                                                                                  __m128 a1_ = _mm_shuffle_ps((a)->v, (a)->v, 0xC9);                             __m128 b1_ = _mm_shuffle_ps((b)->v, (b)->v, 0xD2);                             __m128 a2_ = _mm_shuffle_ps(a1_, a1_, 0xC9);                                   __m128 b2_ = _mm_shuffle_ps(b1_, b1_, 0xD2);                                   (dst)->v = _mm_sub_ps(_mm_mul_ps(a1_, b1_), _mm_mul_ps(a2_, b2_));         }
+
+#pragma inline_depth(0)
+// FUNCTION: 0x000ff270 (NONMATCHING structure/inlining agree (degenerate cases inline cross, main case calls Dot/Vec4Cross/operator=/Normalise out of line; whole fn under inline_depth(0) with spelled-out cross products); differs: the original keeps l0/l1 in the d.x/d.y stack slots [esp+0x10]/[esp+0x14] (stored after each NormaliseLength call, reloaded for the compares) while mine promotes them to xmm4/xmm5 (volatile locals give the same store/reload at other slots), and the A/B/C block order of the final 3-way pick; tried: nested ifs, 4-way if/else, A-C-B returns, goto-merged B, early returns, helper function for the main case, volatile l0/l1)
+// Orthonormalises the rotation rows of the matrix in ESI. The rows are normalised first; a row of
+// zero length is rebuilt as a cross product of the other two; otherwise the two rows least
+// aligned (smallest |dot|) with the third are rebuilt from the cross products.
+void Orthonormalise(CMatrix *m)
+{
+    CVec4 *r0 = &m->row[0];
+    CVec4 *r1 = &m->row[1];
+    CVec4 *r2 = &m->row[2];
+    CVec4 d;
+    volatile float l0 = r0->NormaliseLength();
+    volatile float l1 = r1->NormaliseLength();
+    float l2 = r2->NormaliseLength();
+    if (l0 > 0.0f) {
+        if (l1 > 0.0f) {
+            if (l2 > 0.0f) {
+                d.x = r1->Dot(*r2);
+                d.y = r2->Dot(*r0);
+                d.z = r0->Dot(*r1);
+                d.v = AbsVec(d).v;
+                if (d.y > d.x) {
+                    if (d.z > d.x) {
+                        *r0 = Vec4Cross(*r1, *r2);
+                        r0->Normalise();
+                        *r2 = Vec4Cross(*r0, *r1);
+                        r2->Normalise();
+                        return;
+                    }
+                skip:
+                    *r2 = Vec4Cross(*r0, *r1);
+                    r2->Normalise();
+                    *r1 = Vec4Cross(*r2, *r0);
+                    r1->Normalise();
+                    return;
+                }
+                if (d.z > d.y) {
+                    *r1 = Vec4Cross(*r2, *r0);
+                    r1->Normalise();
+                    *r0 = Vec4Cross(*r1, *r2);
+                    r0->Normalise();
+                    return;
+                }
+                goto skip;
+            } else {
+                ORTHO_CROSS_TO(r2, r0, r1);
+                r2->Normalise();
+                ORTHO_CROSS_TO(r1, r2, r0);
+                r1->Normalise();
+            }
+        } else {
+            ORTHO_CROSS_TO(r1, r2, r0);
+            r1->Normalise();
+            ORTHO_CROSS_TO(r0, r1, r2);
+            r0->Normalise();
+        }
+    } else {
+        ORTHO_CROSS_TO(r0, r1, r2);
+        r0->Normalise();
+        ORTHO_CROSS_TO(r2, r0, r1);
+        r2->Normalise();
+    }
+}
+#pragma inline_depth()
 
 // World bounds used to unpack positions (0x00752D60 / 0x00752D70) and the margin added (0x0040A200).
 extern CVec4 g_netWorldMin, g_netWorldMax, g_netWorldMargin;
@@ -1291,8 +1453,8 @@ struct SCarPoseMsg
 // Sign-magnitude 8.8 fixed point (bit 15 = sign).
 static __forceinline float UnpackFixed88(unsigned short w)
 {
-    int lo = w & 0xff;
     int hi = (w >> 8) & 0x7f;
+    int lo = w & 0xff;
     float frac = (float)lo * 0.00390625f;
     float v = (float)hi + frac;
     if (w & 0x8000)
@@ -1330,6 +1492,110 @@ bool CPoseMatrix::Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg 
     out2[2] = UnpackFixed88(msg->v[5]);
     *tag = msg->tag;
     return true;
+}
+
+// The full 0x30-byte car message UnpackFull decodes (the first byte's bit 0 = carries a pose).
+struct SCarFullMsg
+{
+    unsigned char  flags;           // +0x00
+    char           pad01[0x0f];
+    unsigned char  rotA, rotB, rotC;// +0x10 angle bytes
+    unsigned char  m_13;            // +0x13
+    unsigned short pos[3];          // +0x14 position as fractions of the (padded) world bounds
+    unsigned short v[6];            // +0x1A two sign-magnitude 8.8 vectors
+    unsigned short m_26;            // +0x26
+    unsigned char  in[3];           // +0x28 input bytes
+    char           pad2b;
+    unsigned char  f2c;             // +0x2C flag bits
+    unsigned char  f2d;             // +0x2D flag bits / fields
+    unsigned char  m_2e, m_2f;      // +0x2E, +0x2F
+};
+
+struct SByte3 { unsigned char b[3]; };
+
+// The decoded tail as UnpackFull fills it (SPoseTail above names only what the callers read).
+struct SPoseTailFull
+{
+    int           m_00;
+    int           m_04;             // +0x04
+    int           m_08;             // +0x08
+    unsigned char m_0c;             // +0x0C
+    char          pad0d[3];
+    int           m_10;             // +0x10
+    unsigned char m_14, m_15, m_16, m_17, m_18, m_19, m_1a;     // +0x14
+    char          pad1b[0x24 - 0x1b];
+    unsigned char m_24;             // +0x24
+    char          pad25[3];
+    int           m_28;             // +0x28
+    int           m_2c;             // +0x2C
+};
+
+// FUNCTION: 0x00103fb0 (NONMATCHING same fixed-point decode problem as Unpack 0x103660 (original lo=EDX/hi=ECX, mine reversed; hi-first statement order did not change it) and the position maths schedules the loads of g_netWorld* and the 1/65536 pool constant differently; frame and the rest agree; tried: early-return vs wrapped body, hi/lo statement order) ?UnpackFull@CPoseMatrixFull@@QAE_NPBUSCarPoseMsg@@PAUCVec4@@1PAUSNetCarInput@@PAUSPoseTail@@PAH@Z
+// Unpacks a full car message when its bit 0 is set: rotation and position into this matrix
+// (orthonormalised), the two velocity vectors into a / b, the input bytes into `in`, the flag bits
+// into `tail` (the message's top flag bit is consumed) and the stamp word into *extra.
+bool CPoseMatrixFull::UnpackFull(const SCarPoseMsg *msgArg, CVec4 *a, CVec4 *b, SNetCarInput *in, SPoseTail *tailArg, int *extra)
+{
+    SCarFullMsg *msg = (SCarFullMsg *)msgArg;
+    SPoseTailFull *tail = (SPoseTailFull *)tailArg;
+    if (msg->flags & 1) {
+        CMatrix *m = this;
+        BuildRotationBytes(msg->rotA, msg->rotB, msg->rotC, m);
+        CVec4 lo, hi;
+        lo.v = _mm_sub_ps(g_netWorldMin.v, g_netWorldMargin.v);
+        hi.v = _mm_add_ps(g_netWorldMax.v, g_netWorldMargin.v);
+        CVec4 f;
+        f.x = (float)msg->pos[0] * 1.5258789e-05f;
+        f.y = (float)msg->pos[1] * 1.5258789e-05f;
+        f.z = (float)msg->pos[2] * 1.5258789e-05f;
+        m->row[3].v = _mm_add_ps(_mm_mul_ps(f.v, _mm_sub_ps(hi.v, lo.v)), lo.v);
+        Orthonormalise(m);
+        a->x = UnpackFixed88(msg->v[0]);
+        a->y = UnpackFixed88(msg->v[1]);
+        a->z = UnpackFixed88(msg->v[2]);
+        b->x = UnpackFixed88(msg->v[3]);
+        b->y = UnpackFixed88(msg->v[4]);
+        b->z = UnpackFixed88(msg->v[5]);
+        *(SByte3 *)in = *(const SByte3 *)msg->in;
+        tail->m_04 = msg->m_13;
+        tail->m_08 = msg->m_2e;
+        tail->m_0c = msg->m_2f;
+        tail->m_14 = 0;
+        tail->m_15 = 0;
+        tail->m_16 = 0;
+        tail->m_17 = 0;
+        tail->m_18 = 0;
+        tail->m_19 = 0;
+        tail->m_1a = 0;
+        if (msg->f2c & 4)
+            tail->m_14 = 1;
+        if (msg->f2c & 8)
+            tail->m_15 = 1;
+        if (msg->f2c & 0x10)
+            tail->m_16 = 1;
+        if (msg->f2c & 1)
+            tail->m_10 = 2;
+        else
+            tail->m_10 = (msg->f2c >> 1) & 1;
+        if (msg->f2c & 0x20)
+            tail->m_17 = 1;
+        if (msg->f2c & 0x40)
+            tail->m_18 = 1;
+        if (msg->f2c & 0x80)
+            tail->m_1a = 1;
+        if (msg->f2d & 0x80) {
+            tail->m_19 = 1;
+            msg->f2d &= 0x7f;
+        }
+        tail->m_24 = 0;
+        if (msg->f2d & 0x40)
+            tail->m_24 = 1;
+        tail->m_2c = (msg->f2d >> 3) & 7;
+        tail->m_28 = msg->f2d & 7;
+        *(unsigned short *)extra = msg->m_26;
+        return true;
+    }
+    return false;
 }
 
 // Receive handlers installed by RegisterMessages (src/net/net_013.cpp, net_014.cpp).

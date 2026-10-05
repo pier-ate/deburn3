@@ -154,12 +154,6 @@ unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window
 // 0x100950 (this=ESI), 0x101790 (e=EAX, p=ECX), 0x1019B0 (stdcall, p on the stack): not decompiled.
 // Func_100950 is now defined in src (p223_net).
 // Func_101790 is now defined in src (p231_net).
-void __stdcall Func_1019B0(CNetPlayer *p)
-{
-    CONV_STACK(p);
-    g_escape = p;
-    g_fp();
-}
 
 // 0x486E0 SinCosVec2: hidden result slot in EAX, two float args on the stack, cdecl (not LTCG-visible here).
 CVec4 SinCosVec2(float a, float b)
@@ -171,13 +165,6 @@ CVec4 SinCosVec2(float a, float b)
     r.w = Cos(b);
     return r;
 }
-void Orthonormalise(CMatrix *m)
-{
-    g_fp();
-    m->row[0].x = 1.0f;
-    m->row[1].y = 1.0f;
-    m->row[2].z = 1.0f;
-}
 struct SCarPoseMsg { unsigned char a, b, c; char tag; unsigned short pos[3]; unsigned short v[6]; };
 struct CPoseMatrix : CMatrix { bool Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg *msg); };
 // 0x101120 callees: 0x103FB0 (this=EAX matrix, msg=EDI, 5 stack args, ret 0x14), 0x102810 (stdcall), g_session.
@@ -185,32 +172,11 @@ struct SNetCarInput { char pad00[2]; unsigned char m_flags; unsigned char m_23; 
 struct SPoseTail { int m_00; int m_04; unsigned char m_08; char pad09[0x10 - 0x09]; int m_10; char pad14[1]; unsigned char m_15, m_16; char pad17[0x20 - 0x17]; };
 struct CPoseMatrixFull : CMatrix
 {
-    void UnpackFull(const struct SCarPoseMsg *msg, CVec4 *a, CVec4 *b, SNetCarInput *in, SPoseTail *tail, int *extra);
+    bool UnpackFull(const struct SCarPoseMsg *msg, CVec4 *a, CVec4 *b, SNetCarInput *in, SPoseTail *tail, int *extra);
 };
 char g_sessionStorage197[0x1c8];
 CSnapSession *g_session = (CSnapSession *)g_sessionStorage197;
 void *volatile g_escSession[] = { &g_session };
-void CPoseMatrixFull::UnpackFull(const SCarPoseMsg *msg, CVec4 *a, CVec4 *b, SNetCarInput *in, SPoseTail *tail, int *extra)
-{
-    CONV_STACK(a); CONV_STACK(b); CONV_STACK(in); CONV_STACK(tail); CONV_STACK(extra);
-    ALIGN_NEED();
-    g_escape = this;
-    int acc = 0;
-    g_fp();
-    acc += msg->a;
-    acc += msg->b;
-    acc += msg->c;
-    acc += msg->tag;
-    g_sink = acc;
-    tail->m_04 = acc;
-    tail->m_08 = msg->tag;
-    tail->m_10 = acc;
-    tail->m_15 = (unsigned char)acc;
-    tail->m_16 = (unsigned char)acc;
-    in->m_flags = (unsigned char)acc;
-    *extra = acc;
-    g_escape = a; g_escape = b;
-}
 void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
 {
     CONV_STACK(p); CONV_STACK(tail);
