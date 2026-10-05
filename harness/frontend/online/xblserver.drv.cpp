@@ -10,12 +10,16 @@ CTextBank *g_textBank;
 #define ONL_LOBBY
 #define ONL_WIDGETMGR
 #define ONL_SETTEXT_CAD00
+#define ONL_BUDDY
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
+#include "common/align.h"
+static volatile float g_onlF[16];
+static volatile int g_xblA, g_xblB, g_xblC;
+static void *volatile g_xblEsc4[4];
 
 void COnlineScreen3ABE44::Slot1() {}
 // 0x96520 PollAuth stand-in: this=EBX (declared first plus two locals used 3+ times after calls).
-static volatile int g_xblA, g_xblB;
 void COnlineScreen3ABE44::PollAuth()
 {
     int a = g_xblA, b = g_xblB;
@@ -26,18 +30,72 @@ void COnlineScreen3ABE44::PollAuth()
     g_onlClob();
     g_onlSink[4] = ((int *)this)[2] + a + b;
 }
-// 0x962C0 StartConnect: this on the stack (ret 4); calls out.
-bool COnlineScreen3ABE44::StartConnect()
+// 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
+void CFeTexDict::Free(void *mem, int layer)
 {
     CONV_STACK_THIS();
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &(*(CFeHeapLayer **)((char *)this + 0x2C))[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    list->heap->freeList = block;
+}
+// 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+{
+    ALIGN_NEED();
+    CONV_STACK(list);
+    CONV_STACK(b);
+    int p = g_xblA;
+    g_onlF[11] = width;
+    g_onlSink[2] = (int)this + m_layer;
     g_onlClob();
-    g_onlSink[0] = m_phase;
+    g_xblEsc4[3] = (void *)help;
+    g_onlSink[13] = (int)list + b + p;
+    g_onlSink[3] = m_layer + p;
+    g_onlClob();
+    g_xblEsc4[3] = (void *)help->text;
+    g_onlSink[14] = p + m_layer;
+    g_onlClob();
+    g_onlSink[15] = p + m_layer + (int)this;
+}
+CFeHelpText g_fe_46889C;
+void *volatile g_xblEscape2[] = { &g_fe_46889C };
+// 0x1BA970 CLobbyClient::OpenSession: this=ECX, two stack arguments, ret 8; calls out.
+int CLobbyClient::OpenSession(const char *name, int port)
+{
+    CONV_STACK(name);
+    CONV_STACK(port);
+    g_onlEsc3[5] = (void *)name;
+    g_onlSink[5] = port + m_error;
+    g_onlClob();
+    return g_onlSink[5];
+}
+// 0x1BDA80 CBuddyClient::Create: this=ESI, four stack arguments, ret 0x10; calls out.
+bool CBuddyClient::Create(const char *user, const char *password, const char *locale, char language)
+{
+    CONV_STACK(user);
+    CONV_STACK(password);
+    CONV_STACK(locale);
+    CONV_STACK(language);
+    g_xblEsc4[0] = (void *)user; g_xblEsc4[1] = (void *)password; g_xblEsc4[2] = (void *)locale;
+    g_onlSink[6] = language;
+    g_onlClob();
+    g_onlSink[7] = ((int *)this)[0];
+    g_onlClob();
+    g_onlSink[8] = ((int *)this)[1];
     return true;
 }
 int g_fe_57BC38, g_fe_57BC3C;
 bool g_fe_5A3749;
 int g_netClock;
-int g_language;
 volatile float g_timeNow;
 extern "C" char g_xnetLinkStorage[0x100];
 char g_xnetLinkStorage[0x100];
@@ -81,6 +139,7 @@ static __declspec(noinline) void ActivateCaller()
 {
     ALIGN_PROVIDER();
     g_screen6840.Activate2();
+    g_screen6840.Activate();
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry()

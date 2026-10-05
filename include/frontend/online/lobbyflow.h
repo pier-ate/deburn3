@@ -17,6 +17,7 @@ struct CLobbyFlowState
     char m_done;                        // +0x18 set once the result was applied
     void ApplyResult(int result);       // 0x6DD70 (this EDX, result EAX)
     void JoinResult(int result);        // 0x6E060 (result EAX, this on the stack, ret 4)
+    void ShowLobbyCar();                // 0x6DE50 (this on the stack, ret 4): shows the lobby car pick for the game's class
     void ApplyHostResult(int result);   // 0x6D9C0 (this ESI, result EAX; p174_fe: added, placeholder name)
 };
 

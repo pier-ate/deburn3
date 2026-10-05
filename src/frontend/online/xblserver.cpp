@@ -12,6 +12,10 @@
 #include "core/textbank.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "frontend/feicons.h"
+#include "frontend/online/onlinefe.h"
+#include "cg1/unicode.h"
+#include "cg1/buddyclient.h"
+#include "frontend/C_vt_003AB4C0.h"
 
 // The layout of the connect screen's panel and text box (.data constants at 0x404EA0).
 extern float g_fe_56E574;               // 0x0056E574 text box height
@@ -20,6 +24,58 @@ static CVec2 s_boxPos    = CVec2(0.0f, 168.0f);         // 0x404EA0
 static CVec2 s_boxPivot  = CVec2(0.5f, 0.5f);           // 0x404EA8
 static CVec2 s_panelPos  = CVec2(64.0f, 112.0f);        // 0x404EB0
 static CVec2 s_panelSize = CVec2(513.0f, 113.0f);       // 0x404EB8
+
+extern CFeHelpText g_fe_46889C;         // 0x0046889C
+
+// FUNCTION: 0x00095F10 ?Activate@COnlineScreen3ABE44@@ (NONMATCHING the game receives this in EAX and copies it to EBX (EBX is rewritten for the help pointer: `mov ebx,[ebx+8]` ... SetHelp(this=EAX, help=EBX)), ours keeps this in EBX: the SetHelp stand-in does not take help in EBX (EDI/stack, see 0xB3020 note); also the g_feTextBoxParams store interleave, as in Activate2; tried: tex local before the stores, SetHelp stand-in with 0..3 locals)
+// Makes this the current screen, shows the title, and the text box on a panel (the screen without a connect).
+bool COnlineScreen3ABE44::Activate()
+{
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    unsigned short *heap = g_feTextHeap;
+    g_feTextHeap += 0x32;
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    *(unsigned short **)((char *)this + 8) = heap;
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x65]);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0A7C.Refresh();
+    m_state = 0;
+    m_phase = 1;
+    *(const unsigned short **)((char *)this + 8) = g_textBank->strings[0x69];
+    const unsigned short *text = g_textBank->strings[0x69];
+    int tex = g_feTextureId;
+    CVec2 offset(0.0f, 0.0f);
+    g_feTextBoxParams.offset = offset;
+    g_feTextBoxParams.size = 32.0f;
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_0B = false;
+    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, tex);
+    g_fe_554990 = box;
+    box->SetupTextBox(g_fe_56E574, &s_boxPos, &s_boxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
+    g_fe_554994 = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, tex);
+    g_fe_554994 = panel;
+    panel->SetupPanelEx(&s_panelPos, &g_fe_4A2F00, &s_panelSize, 0x1b, 0);
+    if (g_widgetMgr.m_w0D08.m_active) {
+        g_widgetMgr.m_w0D08.SetText(*(const unsigned short **)((char *)this + 8), 0, 0, 80.0f);
+    } else {
+        g_fe_46889C.text = *(const unsigned short **)((char *)this + 8);
+        g_fe_46889C.list.pos = 0;
+        g_fe_46889C.list.count = 1;
+        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
+    }
+    return true;
+}
 
 // FUNCTION: 0x00096120 ?Activate2@COnlineScreen3ABE44@@ (NONMATCHING convention, frame and call sequence agree (this=EBX, EBP frame, no `and esp`); differs in the g_feTextBoxParams store interleave and g_feTextureId: the game loads it once (ECX, copied to EDI for the second Alloc) with the params stores scheduled around the Alloc set-up, ours reloads it after SetupTextBox and orders the stores differently; tried: SetCurrentScreen inline vs open-coded, texture/text locals in both orders, no locals, local declared just before Alloc, g_feTextureId unescaped)
 // Makes this the current screen, shows the title and its text box on a panel and starts connecting.
@@ -58,6 +114,55 @@ bool COnlineScreen3ABE44::Activate2()
     panel->SetupPanelEx(&s_panelPos, &g_fe_4A2F00, &s_panelSize, 0x1b, 0);
     m_state = 1;
     StartConnect();
+    return true;
+}
+
+// FUNCTION: 0x000962C0 ?StartConnect@COnlineScreen3ABE44@@ (NONMATCHING ours hoists a zero register (xor ebx,ebx at entry) where the game uses xor esi,esi / xor edi,edi locally and holds the texture id in EBX; Create pushes language as an int in the game (ours xor ecx,ecx; mov cl,al); tried: tex local before the stores, harness stand-ins for OpenSession/Create/Free/SetHelp)
+// Rebuilds the text box and panel, opens the lobby session and creates the buddy client for the login.
+bool COnlineScreen3ABE44::StartConnect()
+{
+    if (g_fe_55496A) {
+        g_fe_55496A = false;
+        g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
+        if (g_fe_554994) {
+            g_feTexDict.Free(g_fe_554994, g_fe_554968);
+            g_fe_554994 = 0;
+        }
+        g_fe_554990 = 0;
+    }
+    const unsigned short *text = g_textBank->strings[0x69];
+    int tex = g_feTextureId;
+    CVec2 offset(0.0f, 0.0f);
+    g_feTextBoxParams.offset = offset;
+    g_feTextBoxParams.size = 32.0f;
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_0B = false;
+    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, tex);
+    g_fe_554990 = box;
+    box->SetupTextBox(g_fe_56E574, &s_boxPos, &s_boxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
+    g_fe_554994 = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, tex);
+    g_fe_554994 = panel;
+    panel->SetupPanelEx(&s_panelPos, &g_fe_4A2F00, &s_panelSize, 0x1b, 0);
+    g_netSession.m_lobby.OpenSession("xblburnout05.ea.com", 0x5532);
+    char user[100];
+    char password[100];
+    UnicodeToUtf8(g_textBank->strings[0x16], user, 100);
+    UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
+    g_buddyClient.Create(user, password, g_onlineLocales[g_language], (char)g_language);
+    *(const unsigned short **)((char *)this + 8) = g_textBank->strings[0x69];
+    if (g_widgetMgr.m_w0D08.m_active) {
+        g_widgetMgr.m_w0D08.SetText(*(const unsigned short **)((char *)this + 8), 0, 0, 80.0f);
+    } else {
+        g_fe_46889C.text = *(const unsigned short **)((char *)this + 8);
+        g_fe_46889C.list.pos = 0;
+        g_fe_46889C.list.count = 1;
+        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
+    }
     return true;
 }
 

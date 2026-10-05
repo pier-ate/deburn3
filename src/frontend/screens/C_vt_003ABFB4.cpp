@@ -64,3 +64,60 @@ void C_vt_003ABFB4::Slot0()
         break;
     }
 }
+
+// FUNCTION: 0x00080BD0 ?Show@CExtrasCredits@@ (NONMATCHING not built or compared: no harness stand-ins yet for its 14 callees (FadeTo 0xB9D10, Func_BA1C0, Func_D4700, Refresh 0xD3AF0, SetText 0xC9240, Func_BD5E0 0xBD5E0, the undeclared 0xBFCB0 (ebx=&m_w60C0, al/cl bools), Func_C9F50, SlotCar, SlotIndex, CVec4::operator= 0x116A0); body kept under #if 0 so the TU keeps compiling; the game returns true (mov al,1) where flowscreens.h declares void, and the harness stand-in in harness/frontend/flow/C_vt_003AC138.drv.cpp:23 would change with it)
+// The credits screen of the extras menu (g_screenMgr+0x1078, 0x55A408): becomes the current screen, shows
+// the title and lobby widgets and fills in the selected lobby slot's car.
+#if 0
+bool CExtrasCredits::Show()
+{
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feScreenTimer = 0.0f;
+    g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
+    g_feFlag_55927F = false;
+    g_feScreenPhase = 2;
+    g_widgetMgr.m_w0000.m_active = true;
+    g_widgetMgr.m_w0000.m_0B = false;
+    g_widgetMgr.m_w0000.m_style = 0xB;
+    g_widgetMgr.m_w0000.m_fade = -1.0f;
+    g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
+    g_widgetMgr.m_w0000.m_68 = false;
+    int layer = g_widgetMgr.m_w0000.m_layer;
+    g_feHeapLayers[layer + 2].m_kind = 0x10;        // placeholder field names
+    g_feHeapLayers[layer + 1].m_kind = 8;
+    g_widgetMgr.m_w0000.m_handle = 0;
+    ((CVec4 &)g_widgetMgr.m_w0000.m_10) = (CVec4 &)g_feCameraTarget;   // 0x54FF40 = g_feCameraTarget (CVec4::operator=)
+    g_widgetMgr.m_w0000.FadeTo(-1.0f);
+    g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
+    g_widgetMgr.m_w0D80.Func_D4700(0x101, 0, 0xF);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1B3]);
+    g_widgetMgr.m_w61C0.Func_BD5E0(0, 9, -1, 0, true, true, 0);
+    g_widgetMgr.m_w60C0.Func_BFCB0(false, true);     // 0xBFCB0 (ebx=this, al, cl): name unknown
+    g_widgetMgr.m_w0D08.Func_C9F50();
+    ((char *)this)[0x10] = 1;
+    if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))
+        ((int *)this)[1] = *(int *)((char *)&g_widgetMgr.m_w61C0 + 0x24C - 0x4 + 0x4);   // 0x55633C
+    else
+        ((int *)this)[1] = g_widgetMgr.m_w61C0.m_count;                                   // 0x556338
+    int sel = g_feLobby.m_selected;
+    CgsID car = g_feLobby.SlotCar(sel);
+    if (car) {
+        g_widgetMgr.m_w60C0.m_a0 = (char)g_feLobby.SlotIndex(sel);
+        g_widgetMgr.m_w60C0.m_vehicle = car;
+        g_widgetMgr.m_w60C0.m_e8 = 0;
+    } else {
+        g_widgetMgr.m_w60C0.m_vehicle = 0;
+        g_widgetMgr.m_w60C0.m_a0 = 0;
+        g_widgetMgr.m_w60C0.m_e8 = 0;
+    }
+    g_widgetMgr.m_w60C0.m_ec = 0.0f;
+    ((int *)this)[2] = 0;
+    ((int *)this)[3] = 0;
+    return true;
+}
+#endif

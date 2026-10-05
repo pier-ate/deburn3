@@ -4,6 +4,10 @@
 #include "core/hconst/h7.h"
 #include "frontend/online/lobbyflow.h"
 #include "core/conv.h"
+#include "frontend/flowscreens.h"
+#include "frontend/online/screens_C_vt_003ABECC.h"
+#include "assets/idlist.h"
+#include "camera/cartables.h"
 
 static inline COnlineScreen3ABF34 *LobbyScreen() { return (COnlineScreen3ABF34 *)&g_screenMgr.m_s3810; }
 
@@ -143,6 +147,83 @@ void LobbyFlowStartGame(int result)
         g_fe_463B74 = 0;
         g_menuFlow.SetState(kState_928, 0);
     }
+}
+
+extern const int g_fe_38DF64[];         // 0x0038DF64 vehicle class -> list class
+extern int g_fe_463B20;                 // 0x00463B20
+extern int g_fe_463B2C[];               // 0x00463B2C (indexed by g_fe_463B20)
+extern bool g_fe_5A3759;                // 0x005A3759
+extern bool g_fe_57C3CA;                // 0x0057C3CA
+
+// FUNCTION: 0x0006de50 ?ShowLobbyCar@CLobbyFlowState@@ (NONMATCHING logic and block order follow the game (3 attempts); differs in the register plan: the game holds a zero constant in EBX from 0x6DF37 (cmp byte [..],bl; push ebx x3; mov [0x559660],ebx) and info.m_mode in EDI (reloaded after FindPlayer), ours keeps zero as immediates and mode in EBP/EDI differently, so every later block shifts; bool isTeam is spilled to the dead arg slot in the game; tried: mode local vs info.m_mode, ternary vs if/else sel, goto vs flag form for the none/owner path, if/else bools)
+// Picks the vehicle class the lobby game uses (the host's, or ours) and opens the car-show screen on it.
+void CLobbyFlowState::ShowLobbyCar()
+{
+    SLobbyGameInfo info;
+    int cls = 7;
+    g_netSession.m_lobby.GetGameInfo(&info);
+    int mode = info.m_mode;
+    int sel;
+    if (mode == 1 && g_fe_57C3CA)
+        sel = ((unsigned char *)&info)[0x19];
+    else
+        sel = ((unsigned char *)&info)[0x1D];
+    if (sel == 0) {
+        cls = 7;
+    } else if (sel == 1) {
+        if (!g_netSession.IsGameOwner()) {
+            CLobbyClient *lobby = &g_netSession.m_lobby;
+            int id = g_fe_5A3759 ? g_netSession.m_hostPlayerId : lobby->GetHostPlayerId();
+            CgsID car;
+            if (id < 0) {
+                car = *(CgsID *)((char *)lobby + 0x6BC);
+            } else {
+                CNetPlayer *player = g_netSession.FindPlayer(g_netSession.GetHostId());
+                car = *(CgsID *)((char *)player + 0x4D8);
+            }
+            if (car)
+                cls = g_vehicleCategory[FindCarIndex(car)];
+        } else if (g_netSession.IsGameOwner()) {
+            m_done = 0;
+            cls = 7;
+        }
+    } else {
+        cls = sel - 2;
+    }
+    m_done = 0;
+    g_fe_463B2C[g_fe_463B20] = g_fe_38DF64[cls];
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    CgsID owner;
+    bool isTeam;
+    bool one;
+    if (lobby->IsConnected() || g_fe_5A3759) {
+        if (!g_fe_5A375A) {
+            if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId)
+                goto none;
+        } else if (lobby->IsGameOwner()) {
+            goto none;
+        }
+    }
+    if (cls != 7) {
+        for (int i = 0; i < ONL_NUM_VEHICLE_CLASSES; i++)
+            if (g_vehicleCategory[i] == cls && g_vehicleUnlocked[i])
+                goto none;
+        owner = g_vehicleList.GetNthOfClass(g_fe_38DF64[cls], 0);
+        goto show;
+    }
+none:
+    owner = 0;
+show:
+    if (mode == 2 || mode == 3 || mode == 4)
+        isTeam = true;
+    else
+        isTeam = false;
+    CarShow().m_phase = 0;
+    if (g_fe_463B70 | g_fe_463B74)
+        one = true;
+    else
+        one = false;
+    ::OpenCarShow(&CarShow(), g_fe_38DF64[cls], owner, isTeam, 1, one, 0, 0);
 }
 
 // FUNCTION: 0x0006e060
