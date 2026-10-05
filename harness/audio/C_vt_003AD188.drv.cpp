@@ -72,6 +72,15 @@ signed char g_audioVolumeA;
 CAudioGame *volatile g_audioPtr;
 void *volatile harness_escape_mask[] = {&g_session, &g_tracker, &g_feLoader, &g_raceState, &g_localSlotA, &g_localCountA, g_feShowCars, &g_clockState, &g_752D30, &g_752D31, &g_audioVolumeA};
 
+// 0x54a9c: the caller (0x54700) is a realigning provider; PlayAward gets an aligned entry (R7d: its params stay on the stack).
+CVec4 *volatile g_awardPos;
+static __declspec(noinline) void PlayAwardAligned()
+{
+    CVec4 pos;
+    g_awardPos = &pos;
+    g_sfx.PlayAward(g_level, g_medal, g_level);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pitch, int channel)
 {
     SelectStreamGroupLevels(g_streamSet);    // 0x13F82E (set=EAX)
@@ -114,6 +123,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_sfx.PlayHBreak();
     g_sfx.PlayCBreak();
     g_sfx.PlaySpeedUp();
+    // PlayAwardAligned();   // 0x1407B0 compiled out (see src)
     g_bankOut = GetGameBankName();
     g_audioGamePtr->Init();
     g_resetOk = g_audioGamePtr->Func_13EA20();   // 0x1AA197: push 0x40E120

@@ -1548,6 +1548,298 @@ void CTrackAudio::Func_14F3E0(const CVec4 *pos, float t)
         voice->SetMixLevels(0.63f, 0.63f, 0.31f, 0.5f, 0.42f, 0.42f, 1);
 }
 
+// FUNCTION: 0x0014f690 (NONMATCHING structure, constants, ret 8 and the x87 rand/jitter chain are in the same shape; differs: our Func_150D40 (itself NONMATCHING, this=EBX/pos=EAX in the game) takes this on the stack (push ebp) which shifts the frame, the game reloads params.m_sound from its stack slot after FindBankSound, reloads [voice+0xC] before each of the two byte stores (ours CSEs it) and keeps a zero register; tried: first attempt only)
+// Starts the one-shot cue of the window m_700..m_704 (state byte +0x8C7 = 20), fading volume and pitch along
+// the window; louder when +0x8DF is set; in a replay it plays only where a local racer's listener faces pos
+// (farther, quieter). The first voice also keeps two jittered copies (+0x8C2 once-flag, pitch scales +0x7B8 and
+// +0x7C0) with the position and +0x10 offset randomised (this and t on the stack, pos=EAX, ret 8).
+void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
+{
+    if (At<float>(0x700) > t)
+        return;
+    if (At<unsigned char>(0x8C7))
+        return;
+    if (At<bool>(0x8DB) && !At<bool>(0x8E0))
+        Func_150D40(pos);
+    float frac = (t - At<float>(0x700)) / (At<float>(0x704) - At<float>(0x700));
+    At<unsigned char>(0x8C7) = 20;
+    frac = ClampF(frac, 0.0f, 1.0f);
+    float volume = (At<float>(0x70C) - At<float>(0x708)) * frac + At<float>(0x708);
+    float freqScale = (At<float>(0x714) - At<float>(0x710)) * frac + At<float>(0x710);
+    CSoundParams params;
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    params.m_20 = 1.0f;
+    if (At<bool>(0x8DF))
+        volume = volume * 2.0f;
+    params.m_volume = volume;
+    static const CgsID kSoundId = 0x7DFA266635D86140ui64;
+    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    float jit = Jitter(0.1f) * freqScale;
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
+    params.m_priority = 3;
+    if (g_race.IsShowingReplay()) {
+        bool inCone = false;
+        for (int i = 0; i < g_numLocalRacers; i++)
+            inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
+        if (!inCone)
+            return;
+        params.m_maxDistance = 150.0f;
+        params.m_volume = params.m_volume * 0.85f;
+    } else {
+        params.m_maxDistance = 50.0f;
+    }
+    CVoice *voice = g_soundMgr.m_player.Play(&params);
+    if (voice) {
+        voice->SetMixLevels(0.63f, 0.63f, 0.31f, 0.5f, 0.42f, 0.42f, 1);
+        *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x87) = 0xFF;
+        *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x84) = 0xFF;
+    }
+    if (At<unsigned char>(0x8C2))
+        return;
+    At<unsigned char>(0x8C2) = 0xFF;
+    float vol = params.m_volume;
+    {
+        m_randA = (m_randA << 16) + (m_randA >> 16);
+        m_randA += m_randB;
+        m_randB += m_randA;
+        params.m_x += (float)(unsigned)m_randA * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
+        m_randA = (m_randA << 16) + (m_randA >> 16);
+        m_randA += m_randB;
+        m_randB += m_randA;
+        params.m_vy += (float)(unsigned)m_randA * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
+        params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+        params.m_20 = Jitter(0.2f) * vol;
+        params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(0.2f) * At<float>(0x7B8);
+        voice = g_soundMgr.m_player.Play(&params);
+        if (voice) {
+            voice->SetMixLevels(0.63f, 0.63f, 0.31f, 0.5f, 0.42f, 0.42f, 1);
+            *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x87) = 0xFF;
+            *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x84) = 0xFF;
+        }
+    }
+    {
+        m_randA = (m_randA << 16) + (m_randA >> 16);
+        m_randA += m_randB;
+        m_randB += m_randA;
+        params.m_x += (float)(unsigned)m_randA * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
+        m_randA = (m_randA << 16) + (m_randA >> 16);
+        m_randA += m_randB;
+        m_randB += m_randA;
+        params.m_vy += (float)(unsigned)m_randA * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
+        params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+        params.m_20 = Jitter(0.2f) * vol;
+        params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(0.2f) * At<float>(0x7C0);
+        voice = g_soundMgr.m_player.Play(&params);
+        if (voice) {
+            voice->SetMixLevels(0.63f, 0.63f, 0.31f, 0.5f, 0.42f, 0.42f, 1);
+            *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x87) = 0xFF;
+            *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x84) = 0xFF;
+        }
+    }
+}
+
+static const CgsID kRockIdA[17] = {
+    0x557852A3504B0A00ui64, 0x557852A3504B0A00ui64,
+    0x557852A3504B0A00ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x557852A3504B0A00ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x557852A3504B0A00ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64,
+};   // 0x0039CD20
+static const CgsID kRockIdB[17] = {
+    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
+    0x0000000000000000ui64, 0x941C524F385610A6ui64,
+    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
+    0x0000000000000000ui64, 0xA04E303B8D1D0A00ui64,
+    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
+    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
+    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
+    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
+    0xA04E303B8D1D0A00ui64,
+};   // 0x0039CC98
+static const CgsID kRockIdC[17] = {
+    0x537E906654C18AA6ui64, 0x5941A311061CF700ui64,
+    0x0000000000000000ui64, 0x5941A311061CF700ui64,
+    0x5941A311061CF700ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x5941A311061CF700ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x5941A311061CF700ui64, 0x5941A311061CF700ui64,
+    0x5941A311061CF700ui64, 0xCFC16BCBACFD55A6ui64,
+    0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
+    0x5941A311061CF700ui64,
+};   // 0x0039CF40
+static const CgsID kRockIdD[17] = {
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x5B568999817AD900ui64,
+    0x5B568999817AD900ui64, 0x5B568999817AD900ui64,
+    0x0000000000000000ui64, 0x5B568999817AD900ui64,
+    0x941C524F385610A6ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0xA04E303B8D1D0A00ui64,
+    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
+    0x5B568999817AD900ui64,
+};   // 0x0039CFC8
+static const CgsID kRockIdE[17] = {
+    0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
+    0x0000000000000000ui64, 0xCFC16BCBACFD55A6ui64,
+    0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
+    0xCFC16BCBACFD55A6ui64, 0x941C524F385610A6ui64,
+    0xCFC16BCBACFD55A6ui64, 0x9643AE7D4DB8A626ui64,
+    0x5B568999817AD900ui64, 0x5B568999817AD900ui64,
+    0x5B568999817AD900ui64, 0xCFC16BCBACFD55A6ui64,
+    0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
+    0xCFC16BCBACFD55A6ui64,
+};   // 0x0039CC10
+static const CgsID kRockIdF[17] = {
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x767167278D650A00ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x767167278D650A00ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64,
+};   // 0x0039CE30
+static const CgsID kRockIdG[17] = {
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64,
+};   // 0x0039CEB8
+static const CgsID kRockIdH[17] = {
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0xCFC16CD7C5E60A00ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0xCFC16CD7C5E60A00ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64,
+};   // 0x0039CDA8
+
+// FUNCTION: 0x0014ddf0 (NONMATCHING the 64-bit id switch tree, the eight table cases (tables 0x39CC10..0x39D050 as kRockId*), params ctor/pos copy, Jitter, cone loop and Play match in shape; differs: car arrives in EBP in the game (EDI ours), FindSound (stand-in, id=EBX in the game) is called with id on the stack in ours, the ctor stores are ordered differently (game: stores FLT_MIN/zero early with xmm1/xmm2/xmm3, bl-zero byte stores) and the comiss operand order; tried: first attempt only)
+// Starts the rock-slide / crash scrape cue of the car's body-part sound record: its 64-bit sound-class id
+// picks the id table (indexed by the state byte +0x8C1) and the fade window (+0x730..+0x7AC) that gives the
+// volume (this=EAX, car on the stack, t=XMM0, ret 4). Plays at the car, jittered pitch; in a replay only where a
+// local racer's listener faces the car, farther and quieter.
+void CTrackAudio::Func_14DDF0(CCarEntity *car, float t)
+{
+    char *rec = *(char **)(*(char **)(*(char **)(*(char **)((char *)car + 0x2B0) + 0xCC4) + 0x1024) + 8)
+              + *(short *)((char *)car + 0x2B8) * 0x50;
+    unsigned __int64 key = *(unsigned __int64 *)rec;
+    if (3.0f > t)
+        return;
+    if (At<unsigned char>(0x8CA))
+        return;
+    CSoundParams params;
+    CgsID id;
+    float volume = -1.0f;
+    At<unsigned char>(0x8CA) = 4;
+    CVec4 *pos = &car->m_matrix->row[3];
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    switch (key) {
+    case 0x55784E69E8000000ui64:
+        id = kRockIdA[(signed char)At<char>(0x8C1)];
+        {
+            float frac = (t - At<float>(0x754)) / (At<float>(0x750) - At<float>(0x754));
+            frac = ClampF(frac, 0.0f, 1.0f);
+            volume = (At<float>(0x758) - At<float>(0x75C)) * frac + At<float>(0x75C);
+        }
+        break;
+    case 0x537E8FD3B1000000ui64:
+        id = kRockIdB[(signed char)At<char>(0x8C1)];
+        {
+            float frac = (t - At<float>(0x734)) / (At<float>(0x730) - At<float>(0x734));
+            frac = ClampF(frac, 0.0f, 1.0f);
+            volume = (At<float>(0x738) - At<float>(0x73C)) * frac + At<float>(0x73C);
+        }
+        break;
+    case 0x5970064FC9FA8000ui64:
+        id = kRockIdC[(signed char)At<char>(0x8C1)];
+        {
+            float frac = (t - At<float>(0x784)) / (At<float>(0x780) - At<float>(0x784));
+            frac = ClampF(frac, 0.0f, 1.0f);
+            volume = (At<float>(0x788) - At<float>(0x78C)) * frac + At<float>(0x78C);
+        }
+        break;
+    case 0x5B568999817A5C00ui64:
+        id = kRockIdD[(signed char)At<char>(0x8C1)];
+        {
+            float frac = (t - At<float>(0x794)) / (At<float>(0x790) - At<float>(0x794));
+            frac = ClampF(frac, 0.0f, 1.0f);
+            volume = (At<float>(0x798) - At<float>(0x79C)) * frac + At<float>(0x79C);
+        }
+        break;
+    case 0x5BBA30EB90C68000ui64:
+        id = kRockIdE[(signed char)At<char>(0x8C1)];
+        {
+            float frac = (t - At<float>(0x744)) / (At<float>(0x740) - At<float>(0x744));
+            frac = ClampF(frac, 0.0f, 1.0f);
+            volume = (At<float>(0x748) - At<float>(0x74C)) * frac + At<float>(0x74C);
+        }
+        break;
+    case 0x8FB24F74B8000000ui64:
+        id = kRockIdH[(signed char)At<char>(0x8C1)];
+        if (At<float>(0x7A4) >= t)
+            return;
+        {
+            float frac = (t - At<float>(0x7A4)) / (At<float>(0x7A0) - At<float>(0x7A4));
+            frac = ClampF(frac, 0.0f, 1.0f);
+            volume = (At<float>(0x7A8) - At<float>(0x7AC)) * frac + At<float>(0x7AC);
+        }
+        break;
+    case 0x76716724D9535000ui64:
+        id = kRockIdG[(signed char)At<char>(0x8C1)];
+        {
+            float frac = (t - At<float>(0x774)) / (At<float>(0x770) - At<float>(0x774));
+            frac = ClampF(frac, 0.0f, 1.0f);
+            volume = (At<float>(0x778) - At<float>(0x77C)) * frac + At<float>(0x77C);
+        }
+        break;
+    case 0x76716724D92C4000ui64:
+        id = kRockIdF[(signed char)At<char>(0x8C1)];
+        {
+            float frac = (t - At<float>(0x764)) / (At<float>(0x760) - At<float>(0x764));
+            frac = ClampF(frac, 0.0f, 1.0f);
+            volume = (At<float>(0x768) - At<float>(0x76C)) * frac + At<float>(0x76C);
+        }
+        break;
+    }
+    params.m_volume = volume;
+    params.m_20 = 1.0f;
+    params.m_sound = g_soundMgr.m_banks.FindSound(&id, 1);
+    if (!params.m_sound)
+        return;
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(0.1f);
+    params.m_priority = 3;
+    if (g_race.IsShowingReplay()) {
+        bool inCone = false;
+        for (int i = 0; i < g_numLocalRacers; i++)
+            inCone = inCone || Func_1518F0(i, &car->m_matrix->row[3], g_trackAudioConeCos);
+        if (!inCone)
+            return;
+        params.m_maxDistance = 150.0f;
+        params.m_volume = params.m_volume * 0.85f;
+    } else {
+        params.m_maxDistance = 50.0f;
+    }
+    g_soundMgr.m_player.Play(&params);
+}
+
 // FUNCTION: 0x0014eea0 (NONMATCHING only the reload: the game keeps params.m_sound in its stack slot and reloads it after the Jitter call, ours also copies it into EBP and reads the sample rate through that (same open problem as 0x14ECB0/0x14FC80); everything else, incl. the ctor stores, clamp, random step, cone loop and shared Play call, matches; tried: one expression, Jitter*pitch in a local)
 // Starts the one-shot cue at `pos` (this=ECX, pos=EAX, t=XMM0) once its window (m_6A0..m_6A4) has opened and
 // the retrigger counter m_8C8 is clear; picks the next retrigger delay (20..39) from the generator.

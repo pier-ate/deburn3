@@ -154,16 +154,7 @@ void CLayeredLoop::Update(bool up)
 }
 
 // 0x14E510 is defined in src/audio/audio_015.cpp.
-// 0x14F690: pos=EAX, this and t on the stack, ret 8.
-volatile int g_cs14;
-void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
-{
-    CONV_STACK_THIS(); CONV_STACK(t);
-    g_csp = pos;
-    g_cs14 = m_randA;
-    g_fp();
-    g_csf = t;
-}
+// 0x14F690 is defined in src/audio/audio_015.cpp.
 // 0x14F3E0 is defined in src/audio/audio_015.cpp.
 
 // p157_aud: callees of CTrackCar::Func_14D0F0.

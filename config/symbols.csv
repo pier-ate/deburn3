@@ -4746,3 +4746,11 @@ address,name,kind,convention,confidence,source,notes
 0x000EDDC0,Func_EDDC0,function,stdcall(w;kind;textId; ret 0xC),low,p324_fron,sets C_vt_003AB548 (g_widgetMgr+0x4AA0) detail from (kind 0..3, text id); called by 0x77BC0
 0x0038FBFC,kTextIdsA,data,int[8],medium,p324_fron,text ids by number after non-CARS name in 0x77BC0 (entry 0 = 0x44160000)
 0x0038FC1C,kTextIdsCars,data,int[13],medium,p324_fron,text ids by number after "CARS" in 0x77BC0
+0x0039CC10,kRockIdE,data,,medium,p326_audi,CgsID[17] table indexed by signed byte this+0x8C1 (Func_14DDF0 id 5BBA30EB90C68000)
+0x0039CC98,kRockIdB,data,,medium,p326_audi,CgsID[17] table (Func_14DDF0 id 537E8FD3B1000000)
+0x0039CD20,kRockIdA,data,,medium,p326_audi,CgsID[17] table (Func_14DDF0 id 55784E69E8000000)
+0x0039CDA8,kRockIdH,data,,medium,p326_audi,CgsID[17] table (Func_14DDF0 id 8FB24F74B8000000)
+0x0039CE30,kRockIdF,data,,medium,p326_audi,CgsID[17] table (Func_14DDF0 id 76716724D92C4000)
+0x0039CEB8,kRockIdG,data,,medium,p326_audi,CgsID[17] table all zero (Func_14DDF0 id 76716724D9535000)
+0x0039CF40,kRockIdC,data,,medium,p326_audi,CgsID[17] table (Func_14DDF0 id 5970064FC9FA8000)
+0x0039CFC8,kRockIdD,data,,medium,p326_audi,CgsID[17] table (Func_14DDF0 id 5B568999817A5C00)

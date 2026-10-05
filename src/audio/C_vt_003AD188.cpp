@@ -857,6 +857,143 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     return true;
 }
 
+extern char g_mode_4D4C28[];            // 0x004D4C28 a game-mode rules object (CLink::mode)
+
+#if 0   // p326: compiled out; with this body in the TU the matched CSfxPlayer::Play (0x141010) regresses to "differs" (see build/reports/p326_audi.txt)
+// FUNCTION: 0x001407b0 (NONMATCHING prologue, first switch dword table and all case bodies match; differs in the kind-4 takedown-level tail: the game has the PlayTakedownHit call (0x140d30) right after the d<5 test with `jg 97c; 97a: mov eax,edi` as a shared tail for d<=0/no-session and a branch where we emit cmovle, then the d>=5 PlayTakedown block, then the DING block; ours puts hit(level) last; tried: ternary/if/else-if/break variants of the d block, noop/separate case arms for the dword table)
+// The award/cue sound for a result kind (and, for kind 4, the takedown level from the award id).
+// Kinds 9, 14 and 10-12 play one cue; kind 4 plays the takedown sting; then the award id picks the
+// bonus cue chain (CASH/DING pairs by medal, speed-up, count cues). `this` in EAX, ret 0xC.
+void CSfxPlayer::PlayAward(int kind, int award, int extra)
+{
+    switch (kind) {
+    case 9:
+        Play(m_channelA, 0x5370D087C0000000ui64, 1.0f, 1.0f, false, 0.0f);
+        return;
+    case 14:
+        Play(m_channelA, 0xBEBB1CDB8DB40000ui64, 0.9f, 1.0f, false, 0.75f);
+        return;
+    case 4:
+        if (award >= 0xAA && award <= 0xAE) {
+            PlayTakedown(award - 0xAA);
+            return;
+        }
+        if (award >= 0xAF && award <= 0xC2) {
+            Play(m_channelA, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
+            Play(m_channelA, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
+            Play(m_channelA, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
+            g_engineDuckTime = g_worldTime + 0.5f;
+            return;
+        }
+        {
+            int level = 0;
+            if (award == 0x93)
+                level = 0;
+            else if (award == 0xA3 || award == 0x9F)
+                level = 1;
+            else if (award == 0xA4 || award == 0xA0)
+                level = 2;
+            else if (award == 0xA5 || award == 0xA1)
+                level = 3;
+            else if (award == 0xA6 || award == 0xA2)
+                level = 4;
+            if (g_session && g_race.Is370() && *(char **)((char *)g_session + 0x1B8) == g_mode_4D4C28) {
+                int *other = *(int **)((char *)&g_raceState.racerPool[0] + 0x1150);
+                int d = *(int *)((char *)&g_raceState.racerPool[0] + 0x1138) - other[2];
+                if (d > 0) {
+                    if (d < 5) {
+                        PlayTakedownHit(d > level ? d : level);
+                        return;
+                    }
+                    if (d > 4) {
+                        int l = d - 5;
+                        PlayTakedown(l > 4 ? 4 : l);
+                        return;
+                    }
+                    break;
+                }
+            }
+            PlayTakedownHit(level);
+            return;
+        }
+    case 10:
+        Play(m_channelA, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);   // DING
+        break;
+    case 11:
+        Play(m_channelA, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);
+        break;
+    case 12:
+        Play(m_channelA, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);
+        break;
+    case 5:
+        break;
+    case 6:
+        break;
+    case 7:
+        break;
+    case 8:
+        break;
+    case 13:
+        break;
+    }
+    switch (award) {
+    case 0x38: case 0x3B: case 0x3E: case 0x41: case 0x46: case 0x4E: case 0x56: case 0x5E: case 0x77: case 0x7C:
+        Play(m_channelA, 0xB9A33E7654300000ui64, 0.75f, 1.0f, true, 0.0f);
+        Play(m_channelA, 0x6048D35D03000000ui64, 0.6f, 1.1224600076675415f, true, 0.25f);
+        break;
+    case 0x39: case 0x3C: case 0x3F: case 0x47: case 0x4F: case 0x57: case 0x5F: case 0x78: case 0x7D:
+        Play(m_channelA, 0xB9A33E7654300000ui64, 0.75f, 1.0f, true, 0.0f);
+        Play(m_channelA, 0x6048D35D03000000ui64, 0.7f, 1.189210057258606f, true, 0.25f);
+        break;
+    case 0x48: case 0x50: case 0x58: case 0x60: case 0x7E:
+        Play(m_channelA, 0xB9A33E7654300000ui64, 0.75f, 1.0f, true, 0.0f);
+        Play(m_channelA, 0x6048D35D03000000ui64, 0.8f, 1.2599200010299683f, true, 0.25f);
+        break;
+    case 0x83:
+        PlaySpeedUp();
+        return;
+    case 0x88:
+        Play(m_channelA, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
+        Play(m_channelA, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
+        g_engineDuckTime = g_worldTime + 0.5f;
+        return;
+    case 0xC5:
+        g_engineDuckTime = g_worldTime + 0.25f;
+        Play(m_channelA, 0x940D6B9284900000ui64, 1.0f, 0.9438700079917908f, false, 0.0f);
+        Play(m_channelA, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
+        return;
+    case 0xC6:
+        g_engineDuckTime = g_worldTime + 0.25f;
+        Play(m_channelA, 0x940D6B9284900000ui64, 1.0f, 1.0f, false, 0.0f);
+        Play(m_channelA, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
+        return;
+    case 0xC7:
+        g_engineDuckTime = g_worldTime + 0.25f;
+        Play(m_channelA, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);
+        Play(m_channelA, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
+        return;
+    case 0x71: case 0x72: case 0x73: case 0x74: case 0x75:
+        Play(m_channelA, 0xB9A33E7654300000ui64, 0.3f, 1.0f, true, 0.0f);
+        Play(m_channelA, 0xB9267F8F66000000ui64, 0.4f, 1.0f, true, 0.25f);
+        if (extra >= 2)
+            Play(m_channelA, 0xB9267F8F66000000ui64, 0.5f, 1.0f, true, 0.5f);
+        if (extra == 3) {
+            Play(m_channelA, 0xB9267F8F66000000ui64, 1.0f, 1.0f, true, 0.75f);
+            return;
+        }
+        break;
+    default:
+        if (kind != 1 && kind != 2 && kind != 5 && kind != 6 && kind != 7 && kind != 8)
+            break;
+    case 0x37: case 0x3A: case 0x3D: case 0x40: case 0x45: case 0x4D: case 0x55: case 0x5D: case 0x76: case 0x7A: case 0x7B:
+        Play(m_channelA, 0xB9A33E7654300000ui64, 0.75f, 1.0f, true, 0.0f);
+        Play(m_channelA, 0x6048D35D03000000ui64, 0.5f, 1.0f, true, 0.25f);
+        break;
+    }
+}
+
+#endif
+
 // FUNCTION: 0x00140d30
 // The takedown hit, pitched up a semitone per level like PlayTakedown; the second hit is quieter.
 // A level above 4 leaves the pitch unset (the original reads an uninitialised stack slot).

@@ -119,6 +119,7 @@ struct CTrackAudio
     // p157_aud (not decompiled: stand-ins in harness/audio/audio_015.callees.cpp).
     void Func_14F130(const CVec4 *pos, float t, bool zero);      // 0x14F130 this=EAX, three stack args, ret 0xC
     void Func_14EEA0(const CVec4 *pos, float t);                // 0x14EEA0 this=ECX, pos=EAX, t=XMM0
+    void Func_14DDF0(CCarEntity *car, float t);                  // 0x14DDF0 this=EAX, car on the stack, t=XMM0, ret 4 (p326)
     void Func_14D2C0(CCarEntity *car);                          // 0x14D2C0 this=ECX, car=EAX (p266): one-shot crash cue at the car
 };
 
