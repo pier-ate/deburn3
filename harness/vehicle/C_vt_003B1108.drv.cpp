@@ -137,3 +137,23 @@ extern "C" __declspec(dllexport) void HarnessEntry6()
 {
     g_f1 = Func_10A490(g_hitB, g_hitA, g_pt, g_dir, g_axis, g_hitStamp, g_pt);
 }
+
+// ---- p337: 0x109560 CVehicle::Func_109560(float dt) (this=ECX, dt on the stack, ret 4) ----
+CVec4 g_gravity4;                          // 0x0040A8A0 (0, -20, 0, 0)
+static volatile int g_orthoSink;
+extern int (*volatile g_clob)(int);
+// 0xFF270 (m=ESI, used twice after an opaque call).
+void Orthonormalise(CMatrix *m)
+{
+    g_clob(11);
+    g_orthoSink += (int)m;
+    ((int *)m)[0] = 1;
+    g_clob(12);
+    ((int *)m)[1] = 2;
+}
+CVehicle *volatile g_car109560;
+volatile float g_dt109560;
+extern "C" __declspec(dllexport) void HarnessEntry40()
+{
+    g_car109560->Func_109560(g_dt109560);
+}

@@ -22,6 +22,7 @@
 #include "vehicle/carentity.h"
 #include "vehicle/crashprops.h"
 #include "world/trafficlight.h"
+#include "gamemodes/modec.h"
 
 // What 0x10F8D0 reads of a body: the world-space inverse inertia rows at +0x40, the mass at +0x1F0 and the
 // body matrix pointer at +0x204 (the same layout as CImpulseBody in C_vt_003B1108.cpp).
@@ -258,6 +259,281 @@ typedef char CheckG[offsetof(CVehicleBank, m_groupA) == 0x26120 ? 1 : -1];
 typedef char CheckH[offsetof(CVehicleBank, m_groupB) == 0x2CCA0 ? 1 : -1];
 typedef char CheckE[offsetof(CVehicleBank, m_E9C90) == 0xE9C90 ? 1 : -1];
 typedef char CheckI[offsetof(CVehicleBank, m_E6C80) == 0xE6C80 ? 1 : -1];
+
+// What 0x110420 reaches through the snapshot session and the crash-cue lists (placeholder views).
+struct CSessionPeerView { char pad00[4]; };
+struct CPeerView
+{
+    virtual int v0();
+    virtual int v1();
+    virtual int v2();
+    virtual int v3();
+    virtual int v4();
+    virtual int v5();
+    virtual int v6();
+    virtual int v7();
+    virtual int v8();
+    virtual int v9();
+    virtual int v10();
+    virtual int v11();
+    virtual int v12();
+    virtual int v13();
+    virtual int v14();
+    virtual int v15();
+    virtual int v16();
+    virtual int v17();
+    virtual int v18();
+    virtual int v19();
+    virtual int v20();
+    virtual int v21();
+    virtual int v22();
+    virtual int v23();
+    virtual int v24();
+    virtual int v25();
+    virtual int v26();
+    virtual int v27();
+    virtual int v28();
+    virtual int v29();
+    virtual int v30();
+    virtual int v31();
+    virtual int v32();
+    virtual int v33();
+    virtual int v34();
+    virtual int v35();
+    virtual int Mode();
+    virtual int SubMode();
+    virtual int v38();
+    virtual int v39();
+    virtual int v40();
+    virtual int v41();
+    virtual int v42();
+    virtual int v43();
+    virtual bool Active();
+};
+struct CSessionView { char pad000[0x1B8]; CPeerView *m_peer; };   // +0x1B8: object with vtable slots 36 (Mode), 37 (SubMode), 44 (Active)
+struct SCueRec { unsigned short m_id; unsigned char m_vec; unsigned char pad03; };    // 4 bytes
+extern int *g_netPlayers[];                     // 0x00572988 (g_netSession.m_players)
+extern unsigned char g_cueRows;                 // 0x00737686
+extern unsigned char **g_cueCounts;             // 0x00737688
+extern SCueRec ***g_cueRecs;                    // 0x0073768C
+extern char *g_cueMatrices;                     // 0x00737678 (0x40 bytes per matrix)
+struct CStreamIndexView { char pad00[0x3C]; char *m_vectors; };    // +0x3C (0x70 bytes per vector)
+struct CSlot5 { char type, dirty, index, pad03; const void *model, *vec; void *obj; char pad10[0x20]; };
+#define NetStamp(i) ((&g_netStampLead8)[i])     // the stamp words from 0x003EBDC0
+void Func_122710(CVehicle *car);                // 0x00122710 (car=ESI; src/traffic/C_vt_003B1188.cpp)
+extern CRaceState g_raceState;
+
+static __forceinline void Clear6(int *p)
+{
+    p[0] = 0; p[1] = 0; p[2] = 0; p[3] = 0; p[4] = 0; p[5] = 0;
+}
+
+// FUNCTION: 0x00110420 ResetEntityTable (NONMATCHING register allocation of the prologue: the game holds -1 in EAX and 0 in EDX across the 28 net-stamp tests and the 0..5 zero loops use ESI/EDI copies of the pointer (inlined 6-dword clear), ours holds -1 in ESI and 0 in EAX and keeps the loop pointer in ECX; convention (EBX table, and esp,-16 via a dead CVec4) and body shape are otherwise alike; tried: stack-param/ALIGN_PROVIDER, dead CVec4 local, Clear6 forceinline, do-while loops)
+// Resets the whole entity table of the world (the argument is the table, in EBX): clears the net stamps,
+// the car records and the slot pools, binds every racer's slot and adds the crash-cue slots of the
+// sections around the local player.
+void ResetEntityTable(CVehicleBank *bank)
+{
+    char *b = (char *)bank;
+    CVec4 align;                        // dead: the game realigns this frame (and esp,-16)
+    (void)align;
+    // Net stamps that are still -1 become 0.
+    if (NetStamp(3) == -1)
+        NetStamp(3) = 0;
+    if (NetStamp(5) == -1)
+        NetStamp(5) = 0;
+    if (NetStamp(4) == -1)
+        NetStamp(4) = 0;
+    if (NetStamp(6) == -1)
+        NetStamp(6) = 0;
+    if (NetStamp(7) == -1)
+        NetStamp(7) = 0;
+    if (NetStamp(30) == -1)
+        NetStamp(30) = 0;
+    if (NetStamp(18) == -1)
+        NetStamp(18) = 0;
+    if (NetStamp(20) == -1)
+        NetStamp(20) = 0;
+    if (NetStamp(8) == -1)
+        NetStamp(8) = 0;
+    if (NetStamp(19) == -1)
+        NetStamp(19) = 0;
+    if (NetStamp(21) == -1)
+        NetStamp(21) = 0;
+    if (NetStamp(9) == -1)
+        NetStamp(9) = 0;
+    if (NetStamp(13) == -1)
+        NetStamp(13) = 0;
+    if (NetStamp(14) == -1)
+        NetStamp(14) = 0;
+    if (NetStamp(15) == -1)
+        NetStamp(15) = 0;
+    if (NetStamp(17) == -1)
+        NetStamp(17) = 0;
+    if (NetStamp(16) == -1)
+        NetStamp(16) = 0;
+    if (NetStamp(10) == -1)
+        NetStamp(10) = 0;
+    if (NetStamp(11) == -1)
+        NetStamp(11) = 0;
+    if (NetStamp(12) == -1)
+        NetStamp(12) = 0;
+    if (NetStamp(25) == -1)
+        NetStamp(25) = 0;
+    if (NetStamp(22) == -1)
+        NetStamp(22) = 0;
+    if (NetStamp(23) == -1)
+        NetStamp(23) = 0;
+    if (NetStamp(24) == -1)
+        NetStamp(24) = 0;
+    if (NetStamp(26) == -1)
+        NetStamp(26) = 0;
+    if (NetStamp(29) == -1)
+        NetStamp(29) = 0;
+    if (NetStamp(27) == -1)
+        NetStamp(27) = 0;
+    if (NetStamp(28) == -1)
+        NetStamp(28) = 0;
+    {
+        int *p = (int *)(b + 0x1D848);
+        int n = 2;
+        do {
+            Clear6(p);
+            p = (int *)((char *)p + 0x4AD0);
+        } while (--n);
+    }
+    {
+        int *p = (int *)(b + 0x26DE8);
+        int n = 5;
+        do {
+            Clear6(p);
+            p = (int *)((char *)p + 0x1580);
+        } while (--n);
+    }
+    {
+        int *p = (int *)(b + 0x2D968);
+        int n = 5;
+        do {
+            Clear6(p);
+            p = (int *)((char *)p + 0x1560);
+        } while (--n);
+    }
+    {
+        int *p = (int *)(b + 0x34448);
+        int n = 64;
+        do {
+            Clear6(p);
+            p = (int *)((char *)p + 0x2430);
+        } while (--n);
+    }
+    *(int *)(b + 0xE9CA8) = -1;
+    *(int *)(b + 0x1CB70) = 0;
+    *(int *)(b + 0x1CB74) = 0;
+    *(int *)(b + 0xE9C90) = 0;
+    *(int *)(b + 0xE6C80) = 0;
+    *(int *)(b + 0xE6C84) = 0;
+    *(int *)(b + 0xE6C88) = 0;
+    *(int *)(b + 0xE6C8C) = 0;
+    memset(b + 0x70, 0, 0x3960 * 4);
+    memset(b + 0xE5F0, 0, 0x3960 * 4);
+    memset(b + 0xE6C90, 0, 0xC00 * 4);
+    for (int i = 0; i < 0x40; i++) {
+        char *e = b + 0x33780 + i * 0x2430;
+        Func_122710((CVehicle *)e);
+        memset(e + 0x1360, 0, 0x80);
+        memset(e + 0x13E0, 0, 0x1040);
+        *(int *)(e + 0x2420) = 0;
+        *(int *)(e + 0x2424) = 0;
+        e[0x2428] = 0;
+        e[0x2429] = 0;
+        e[0x242B] = 0;
+        e[0x242C] = 1;
+    }
+    memset(b + 0xE6B80, 0, 0x40 * 4);
+    *(int *)(b + 0xE9C98) = 0;
+    *(int *)(b + 0xE9C9C) = 0;
+    *(int *)(b + 0xE9CA0) = 0;
+    *(int *)(b + 0xE9CA4) = 0;
+    for (int i = 0; i < 0x20; i++)
+        ResetRumbleSlot((CRumbleSlot *)(b + 0xC4380 + i * 0x780));
+    for (int i = 0; i < 0x40; i++)
+        Func_1068A0((CRumbleSlotB *)(b + 0xD3380 + i * 0x4E0));
+    for (int i = 0; i < 6; i++) {
+        b[0x60 + i] = 0;
+        *(int *)(b + i * 0x10) = 0;
+        *(short *)(b + i * 0x10 + 4) = 0;
+    }
+    CEntityTable *table = (CEntityTable *)bank;
+    int numLocal = g_raceState.numLocal;
+    *(int *)(b + 0xE6C80) = numLocal;
+    char *car = b + 0x1CB80;
+    for (int i = 0; i < numLocal; i++) {
+        table->InitRacerSlot(&g_raceState.racerPool[i], i);
+        *(char **)((char *)&g_raceState.racerPool[i] + 0x2440) = car;
+        (*(int *)(b + 0x1CB70))++;
+        car += 0x4AD0;
+        numLocal = *(int *)(b + 0xE6C80);
+    }
+    int numRemote = g_raceState.numRemote;
+    *(int *)(b + 0xE6C84) = numRemote;
+    car = b + 0x26120;
+    for (int i = 0; i < numRemote; i++) {
+        table->InitRacerSlot((CRacer *)&g_raceState.aiDrivers[i], i);
+        *(char **)((char *)&g_raceState.aiDrivers[i] + 0x2440) = car;
+        (*(int *)(b + 0x1CB70))++;
+        car += 0x1580;
+        numRemote = *(int *)(b + 0xE6C84);
+    }
+    int numNet = *(int *)((char *)&g_raceState + 0x44);
+    *(int *)(b + 0xE6C88) = numNet;
+    car = b + 0x2CCA0;
+    for (int i = 0; i < numNet; i++) {
+        char *netCar = (char *)&g_raceState.aiDrivers[5] + i * 0x1AB0;
+        table->InitRacerSlot((CRacer *)netCar, i);
+        g_netPlayers[(signed char)netCar[0x19BC]][0x6F4 / 4] = (int)car;
+        (*(int *)(b + 0x1CB70))++;
+        car += 0x1560;
+        numNet = *(int *)(b + 0xE6C88);
+    }
+    if (!((CSessionView *)g_session)->m_peer->Active()) {
+        CPeerView *peer = g_session ? ((CSessionView *)g_session)->m_peer : 0;
+        int start, n;
+        if (peer && (peer->Mode() == 6 || peer->SubMode() == 3 || peer->SubMode() == 4
+                     || peer->SubMode() == 5)) {
+            CLocalSlot *local = g_localCountA <= 0 ? 0 : &g_localSlotA;
+            int id = ((char *)local)[0x216];
+            CWorldStream *stream = &g_worldStreams[0];
+            SStreamBlock *blk = id >= 0 ? stream->ReadyB(id) : 0;
+            n = 19;
+            if (blk && blk->section > 0)
+                start = blk->section - 1;
+            else
+                start = g_streamIndex->m_numSections - 1;
+        } else {
+            n = g_streamIndex->m_numSections;
+            start = 0;
+        }
+        for (; n > 0; n--) {
+            for (int i = 0; i < g_cueRows; i++) {
+                for (int j = 0; j < g_cueCounts[start][i]; j++) {
+                    SCueRec *rec = &g_cueRecs[start][i][j];
+                    CSlot5 *slot = (CSlot5 *)&table->slots[*(int *)(b + 0x1CB70)];
+                    slot->obj = rec;
+                    slot->type = 5;
+                    slot->model = g_cueMatrices + (rec->m_id << 6);
+                    slot->dirty = 0;
+                    slot->vec = ((CStreamIndexView *)g_streamIndex)->m_vectors + rec->m_vec * 0x70;
+                    slot->index = 0;
+                    InitCrashSlot((CEntitySlot *)slot);
+                    (*(int *)(b + 0x1CB70))++;
+                }
+            }
+            start = (start + 1) % g_streamIndex->m_numSections;
+        }
+    }
+    for (int i = 0; i < *(int *)(b + 0x1CB70); i++)
+        LinkSlot(table, i);
+}
 
 // FUNCTION: 0x00110ad0
 int __cdecl CompareFloatsDescending(const float *a, const float *b)

@@ -936,6 +936,146 @@ void Func_107E90(const CMatrix *box, const CVec4 *axis, float *lo, float *hi)
     *hi = c + r;
 }
 
+// What 0x109560 reads and writes of the vehicle's rigid body (the CVtCar/CCarEntity layout, one struct).
+struct CRigidBody
+{
+    char     pad00[0x10];
+    CMat3    m_local;           // +0x10 body-space inverse inertia
+    CMat3    m_invInertia;      // +0x40 world-space inverse inertia (R * local * R^T)
+    CMatrix  m_70;              // +0x70 copy of the world matrix
+    CVec4    m_vel;             // +0xB0 (w lane = speed)
+    CVec4    m_up;              // +0xC0
+    CVec4    m_w;               // +0xD0 angular velocity
+    CVec4    m_L;               // +0xE0 angular momentum
+    CVec4    m_impulse;         // +0xF0
+    CVec4    m_angImpulse;      // +0x100
+    CVec4    m_force;           // +0x110
+    CVec4    m_torque;          // +0x120
+    CVec4    m_shift;           // +0x130
+    char     pad140[0x194 - 0x140];
+    float    m_194;             // +0x194
+    int      m_198;             // +0x198
+    char     pad19C[0x1F0 - 0x19C];
+    float    m_mass;            // +0x1F0
+    float    m_arm;             // +0x1F4 offset of the force point along the up row
+    char     pad1F8[0x204 - 0x1F8];
+    CMatrix *m_matrix;          // +0x204
+    char     pad208[0x20E - 0x208];
+    char     m_20E;             // +0x20E
+    char     pad20F;
+    char     m_210;             // +0x210
+    char     m_211;             // +0x211
+    char     m_212;             // +0x212
+    char     m_213;             // +0x213
+    char     pad214;
+    char     m_215;             // +0x215
+};
+extern CVec4 g_gravity4;                // 0x0040A8A0 (0, -20, 0, 0) in .data
+void Orthonormalise(CMatrix *m);        // 0x000FF270 (m=ESI; src/net/C_vt_003AC6E8.cpp)
+
+// FUNCTION: 0x00109560 ?Func_109560@CVehicle@@QAEXM@Z (NONMATCHING body shape and call set-up agree through the whole step but the allocation differs: the game keeps this in EBX (ours EDI), stores the dt splat to [esp+0x80..] and pushes &force before building the force point, frame 0xE4 vs 0xD8 (the game keeps the g copy at [esp+0x30], s at [esp+0x20], the torque out at [esp+0x70], and the rotation temporaries at different slots); tried: CONV_STACK(dt), dt/s/g locals order)
+// One integration step of the rigid body: gravity and the accumulated impulses become force and torque,
+// the velocity (clamped to 120 m/s) and the angular velocity move the position and rotate the matrix rows,
+// the world inverse inertia R*I*R^T is rebuilt, and the matrix copy and the velocity are re-published.
+void CVehicle::Func_109560(float dt)
+{
+    CONV_STACK(dt);
+    CRigidBody *b = (CRigidBody *)this;
+    CVec4 g = g_gravity4;
+    CVec4 dtv;
+    dtv.x = dt;
+    dtv.y = dt;
+    dtv.z = dt;
+    if (b->m_211)
+        b->m_20E = 0;
+    CVec4 s;
+    s.x = 1.0f;
+    s.y = b->m_mass;
+    s.z = 1.0f;
+    g.v = _mm_mul_ps(g.v, s.v);
+    if (!b->m_210 && b->m_215 != 6) {
+        b->m_impulse.v = _mm_add_ps(b->m_impulse.v, g.v);
+    } else {
+        CVec4 point;
+        point.v = _mm_add_ps(b->m_matrix->row[3].v, (b->m_matrix->row[1] * b->m_arm).v);
+        ((CCarEntity *)b)->ApplyImpulse(g, point);
+    }
+    if (b->m_20E) {
+        b->m_w.v = _mm_setzero_ps();
+        b->m_L.v = _mm_setzero_ps();
+        b->m_vel.x = 0.0f;
+        b->m_vel.y = 0.0f;
+        b->m_vel.z = 0.0f;
+        b->m_vel.w = 0.0f;
+        b->m_up.v = b->m_matrix->row[2].v;
+        b->m_impulse.v = _mm_setzero_ps();
+        b->m_angImpulse.v = _mm_setzero_ps();
+        b->m_force.v = _mm_setzero_ps();
+        b->m_torque.v = _mm_setzero_ps();
+        b->m_shift.v = _mm_setzero_ps();
+        b->m_194 = 0.0f;
+        b->m_198 = 0;
+        b->m_212 = 0;
+        b->m_213 = 0;
+    }
+    b->m_force.v = _mm_add_ps(b->m_force.v, _mm_mul_ps(b->m_impulse.v, dtv.v));
+    CVec4 zero(_mm_setzero_ps());
+    b->m_torque.v = _mm_add_ps(b->m_torque.v, _mm_mul_ps(b->m_angImpulse.v, dtv.v));
+    b->m_impulse.v = zero.v;
+    float mass = b->m_mass;
+    CVec4 sum;
+    sum.v = _mm_add_ps(b->m_vel.v, _mm_div_ps(b->m_force.v, _mm_load1_ps(&mass)));
+    b->m_angImpulse.v = zero.v;
+    b->m_vel.x = sum.x;
+    b->m_vel.y = sum.y;
+    b->m_vel.z = sum.z;
+    CVec4 v;
+    v.v = b->m_vel.v;
+    b->m_force.v = zero.v;
+    if (v.y > 120.0f) {
+        b->m_vel.x = v.x;
+        b->m_vel.y = 120.0f;
+        b->m_vel.z = v.z;
+    }
+    b->m_L.v = _mm_add_ps(b->m_L.v, b->m_torque.v);
+    b->m_torque.v = zero.v;
+    float wx = b->m_L.x, wy = b->m_L.y, wz = b->m_L.z;
+    CVec4 pz = b->m_invInertia.row[2] * wz;
+    CVec4 py = b->m_invInertia.row[1] * wy;
+    CVec4 px = b->m_invInertia.row[0] * wx;
+    b->m_w.v = _mm_add_ps(_mm_add_ps(px.v, py.v), pz.v);
+    float len2 = b->m_w.Dot(b->m_w);
+    if (len2 > 10000.0f) {
+        b->m_w.Normalise();
+        float k = (1.0f / sqrtf(len2)) * 100.0f;
+        b->m_w *= k;
+        b->m_L *= 0.95f;
+    }
+    b->m_matrix->row[3].v = _mm_add_ps(b->m_matrix->row[3].v, _mm_mul_ps(b->m_vel.v, dtv.v));
+    CMatrix *m = b->m_matrix;
+    CVec4 w;
+    w.v = _mm_mul_ps(b->m_w.v, dtv.v);
+    m->row[2].v = _mm_sub_ps(m->row[2].v, Vec4Cross(m->row[2], w).v);
+    m->row[1].v = _mm_sub_ps(m->row[1].v, Vec4Cross(m->row[1], w).v);
+    m->row[0].v = _mm_sub_ps(m->row[0].v, Vec4Cross(m->row[0], w).v);
+    Orthonormalise(m);
+    m->row[3].v = _mm_add_ps(m->row[3].v, b->m_shift.v);
+    b->m_shift.v = zero.v;
+    CMat3 r;
+    r = *(const CMat3 *)m;
+    CMat3 rt;
+    rt.row[0].x = r.row[0].x; rt.row[0].y = r.row[1].x; rt.row[0].z = r.row[2].x;
+    rt.row[1].x = r.row[0].y; rt.row[1].y = r.row[1].y; rt.row[1].z = r.row[2].y;
+    rt.row[2].x = r.row[0].z; rt.row[2].y = r.row[1].z; rt.row[2].z = r.row[2].z;
+    b->m_invInertia = Mat3Mul(b->m_local, rt);
+    b->m_invInertia = Mat3Mul(r, b->m_invInertia);
+    b->m_70 = *b->m_matrix;
+    NormaliseLook(&b->m_70);
+    CVec4 vel;
+    vel.v = b->m_vel.v;
+    SetVelocity(vel);
+}
+
 // FUNCTION: 0x00109bb0 (NONMATCHING frame, maxss spills and the divides match; the three half-size spill slots are +0x1C/+0x14/+0x18 (x/y/z) here vs +0x1C/+0x18/+0x14 in the game, with y*y/z*z and the 0.5/1.0 constant loads scheduled in another order; a dead CVec4 local reproduces the `and esp,-16`; tried: yy/zz/xx order, one-expression call, mass local (worse), c-first order)
 void CVehicle::Func_109BB0()
 {

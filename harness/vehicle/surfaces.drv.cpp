@@ -424,3 +424,30 @@ void CTrafficWorld::ReleaseCar(CTrafficDriver *car, bool restart)
     g_clob(6);
     g_s += (int)this;
 }
+
+// ---- p337: 0x110420 ResetEntityTable (table=EBX, caller 0x1AA54E: lea ebx,[ebp+0x3C910]) ----
+// 0x122710 (car=ESI, caller-pop).
+void Func_122710(CVehicle *car)
+{
+    g_clob(9);
+    g_t2 += (int)car;
+    g_clob(10);
+    g_t3 += (int)car;
+}
+unsigned char g_cueRows;
+unsigned char **g_cueCounts;
+struct SCueRec;
+SCueRec ***g_cueRecs;
+char *g_cueMatrices;
+CLocalSlot g_localSlotA;
+int g_localCountA;
+CWorldStream g_worldStreams[2];
+SStreamIndex *g_streamIndex;
+int *g_netPlayers[8];
+void *volatile harness_escape_110420[] = { &g_raceState, &g_localSlotA, g_worldStreams, g_netPlayers, &g_cueRows, &g_cueCounts, &g_cueRecs, &g_cueMatrices };
+struct CVehicleBank;
+void ResetEntityTable(CVehicleBank *bank);
+extern "C" __declspec(dllexport) void HarnessEntry20(CVehicleBank *bank)
+{
+    ResetEntityTable(bank);
+}

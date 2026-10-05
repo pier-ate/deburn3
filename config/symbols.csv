@@ -4784,3 +4784,6 @@ address,name,kind,convention,confidence,source,notes
 0x0009C910,OnlineListGameCb,func,cdecl,medium,p334_fron,LobbyGameListCb: appends a lobby game to the friends screen table
 0x000707E0,Screen_EnterState707E0,function,custom(esi=state),medium,p335_fron,load-confirm screen sub-state switch 0..8
 0x000804D0,C_vt_003ABF44::Slot0,function,thiscall,high,p335_fron,input handler of the 4-entry settings menu
+0x00110420,ResetEntityTable,func,custom(ebx=table),low,p337_vehi,resets the 0x1CB70-count entity table: net stamps, car records, slot pools, racer slots, crash-cue slots; caller CB3World::Prepare 0x1AA54E
+0x0040A8A0,g_gravity4,data,CVec4,medium,p337_vehi,(0,-20,0,0) gravity vector copied by 0x109560
+0x00122710,Func_122710,func,custom(esi=car),low,p337_vehi,clears the 0x220.. blocks of an extra car record (called x0x40 by 0x110420)
