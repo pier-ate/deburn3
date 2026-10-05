@@ -1,6 +1,7 @@
 // Starting an event from the front end's request: one race set-up per game mode
 // (config/tu_split.csv tu 114, 0x5E8C0-0x5FFD0, .CRT$XCU segment 108). Placeholder names.
 #include <string.h>
+#include <stdio.h>
 #include "game/eventrequest.h"
 #include "core/conv.h"
 #include "cg1/statemachine.h"
@@ -14,6 +15,8 @@
 #include "camera/cartables.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #include "world/worldenv.h"
+#include "core/random.h"
+#include "frontend/randomunlock.h"      // g_feRandom
 
 struct CFrontEndRequest;
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
@@ -45,6 +48,7 @@ extern CGameMode g_multiRules0;         // 0x004D4B40
 extern CGameMode g_multiRules1;         // 0x004D4B8C
 extern CGameMode g_multiRules2;         // 0x004D4C28
 extern CGameMode g_multiRules3;         // 0x004D4C9C
+extern CGameMode g_mode4D4BD8;          // 0x004D4BD8 the single race's second rules object
 extern CGameMode g_teamRules0;          // 0x004D4E54
 extern CGameMode g_teamRules1;          // 0x004D4EA0
 extern CGameMode g_teamRules2;          // 0x004D4CF4
@@ -72,7 +76,7 @@ struct CLapEvents
 };
 
 // g_trackList.Find (0x1575F0), inlined here: the index of a track id, or -1.
-static inline int FindTrackIndexInList(CgsID id)
+static __forceinline int FindTrackIndexInList(CgsID id)
 {
     for (int i = 0; i < g_trackList.count; i++) {
         if (g_trackList.ids[i] == id)
@@ -195,6 +199,266 @@ SEventEntry *FindEvent(const SEventKey *key)
             return e;
     }
     return 0;
+}
+
+// The request's per-stage table (+0x118: pointers to a stage record; +0x12C is the tail of the
+// same table, indexed by series stage). TODO(header): CEventRequest pad.
+struct SStageRec
+{
+    CgsID id;                           // +0x00 the stage's event id (an SEventKey with track)
+    CgsID track;                        // +0x08
+    char  pad10[0x14 - 0x10];
+    int   kind;                         // +0x14
+    char  pad18[0x30 - 0x18];
+    int   f30;                          // +0x30
+};
+
+// One record of an event's car list (stride 0x98): a car id and, if set, the class prefix.
+struct SCarPick
+{
+    CgsID car;                          // +0x00
+    CgsID prefix;                       // +0x08
+    char  pad10[0x94 - 0x10];
+    signed char colour;                 // +0x94 (-1: pick one)
+    char  pad95[0x98 - 0x95];
+};
+
+static inline const SStageRec **StageTable(CEventRequest *request)
+{
+    return (const SStageRec **)((char *)request + 0x118);
+}
+
+// The scan of g_vehicleList (CIdList::Contains) and of g_carIds (FindCarIndex), written out by the game.
+static inline bool InVehicleList(CgsID id)
+{
+    for (int i = 0; i < g_vehicleList.count; i++) {
+        if (g_vehicleList.ids[i] == id)
+            return true;
+    }
+    return false;
+}
+
+static inline int CarIndexOf(CgsID id)
+{
+    for (int i = 0; i < NUM_CARS; i++) {
+        if (g_carIds[i] == id)
+            return i;
+    }
+    return -1;
+}
+
+static inline SCarId AsCarId(CgsID id)
+{
+    SCarId car = { (unsigned)id, (unsigned)(id >> 32) };
+    return car;
+}
+
+static inline CgsID CarIdAt(int index)
+{
+    if (index == -1 || index >= NUM_CARS)
+        return g_carIds[0];
+    return g_carIds[index];
+}
+
+// Disabled at p239's integration: defining PickEventCar for real changes the load order of data->track in the
+// matching caller 0x5F4A0 SetupMultiRace (a stub keeps it MATCH). Re-enable once the callee matches.
+#if 0
+// DISABLED-FUNCTION: 0x0005ec40 (NONMATCHING frame is 0x2F0 here, 0x300 in the game (the game keeps name/prefix/joined apart, loop index in EBP, candidate hi in EBX); register homes differ throughout; tried: joined[16]/[32], local declaration orders, car/cls locals, out-of-line Contains)
+// A random car for slot `slot`: the event's own car (a car and a class prefix make one id), else a
+// random unlocked car of the stage's class that fewer than three slots use, then any car of the
+// class, then any unlocked car, then any car outside categories 5 and 6.
+SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot)
+{
+    CgsID base = StageTable(request)[stage]->id;
+    CgsID result;
+    char joined[32];
+    char name[16];
+    char prefix[16];
+    CgsID list[20];
+    CgsID list2[NUM_CARS];
+    int n;
+    int i;
+
+    if (picks != 0) {
+        CgsID car = picks[slot].car;
+        CgsID cls = picks[slot].prefix;
+        if (car != 0) {
+            base = car;
+            if (cls != 0) {
+                CgsIDToString(car, joined);
+                CgsIDToString(cls, joined + 4);
+                result = CgsIDFromString(joined);
+                goto picked;
+            }
+        }
+    }
+    CgsIDToString(base, prefix);
+    n = 0;
+    for (i = 0; i < NUM_CARS; i++) {
+        CgsID id = CarIdAt(i);
+        if (!g_vehicleList.Contains(id))
+            continue;
+        int c = CarIndexOf(id);
+        if (c != -1 && !g_vehicleUnlocked[c])
+            continue;
+        CgsIDToString(id, name);
+        if (_strnicmp(name, prefix, 4) != 0)
+            continue;
+        int uses = 3;
+        if (slot > 0) {
+            for (int k = 0; k < slot; k++) {
+                if (request->m_cars[k].lo == (unsigned)id && request->m_cars[k].hi == (unsigned)(id >> 32))
+                    uses--;
+            }
+            if (uses <= 0)
+                continue;
+        }
+        list[n++] = id;
+        if (n >= 20)
+            break;
+    }
+    if (n == 0) {
+        for (i = 0; i < NUM_CARS; i++) {
+            CgsID id = CarIdAt(i);
+            CgsIDToString(id, name);
+            if (_strnicmp(name, prefix, 4) != 0)
+                continue;
+            int uses = 3;
+            if (slot > 0) {
+                for (int k = 0; k < slot; k++) {
+                    if (request->m_cars[k].lo == (unsigned)id && request->m_cars[k].hi == (unsigned)(id >> 32))
+                        uses--;
+                }
+                if (uses <= 0)
+                    continue;
+            }
+            list[n++] = id;
+            if (n >= 20)
+                break;
+        }
+    }
+    result = list[g_feRandom.Int() % n];
+picked:
+    if (result != 0)
+        return AsCarId(result);
+
+    n = 0;
+    for (i = 0; i < NUM_CARS; i++) {
+        if (g_vehicleCategory[i] == 5 || g_vehicleCategory[i] == 6)
+            continue;
+        CgsID id = CarIdAt(i);
+        if (!InVehicleList(id))
+            continue;
+        int c = CarIndexOf(id);
+        if (c != -1 && !g_vehicleUnlocked[c])
+            continue;
+        list2[n++] = CarIdAt(i);
+    }
+    if (n > 0) {
+        result = list2[g_feRandom.Int() % n];
+        if (result != 0)
+            return AsCarId(result);
+    }
+    n = 0;
+    for (i = 0; i < NUM_CARS; i++) {
+        if (g_vehicleCategory[i] == 5 || g_vehicleCategory[i] == 6)
+            continue;
+        list2[n++] = CarIdAt(i);
+    }
+    if (n <= 0)
+        return AsCarId(result);
+    return AsCarId(list2[g_feRandom.Int() % n]);
+}
+#endif
+SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot);
+
+// FUNCTION: 0x0005f0a0 (NONMATCHING structure and instruction shapes agree; only the register homes of stage/picks/loop index differ (game EDI/ESI/EBP with picks and the index spilled around the colour loop, here rotated); tried: slot local vs recomputed m_used+i, PickEventCar as SCarId __stdcall)
+// The single-event set-up (mode 0) for stage `stage` of the request: the event's own cars first
+// (a car without its own car takes the first record's), random colours for the opponents.
+CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
+{
+    CONV_STACK(stage);
+    SRaceSetupData *data = g_crashSetup1P.Data();
+    memset(data, 0, sizeof(*data));
+    g_crashSetup1P.m_owner = &g_race.series;
+    g_race.series.stage = stage;
+    SCarPick *picks = (SCarPick *)FindEvent((const SEventKey *)StageTable(request)[5 + stage]);
+    data->flag = true;
+    switch (StageTable(request)[5 + stage]->kind) {
+    case 0:
+        g_crashSetup1P.m_mode = &g_multiRules0;
+        data->numB = (StageTable(request)[0]->f30 != 8) ? 5 : 1;
+        break;
+    case 1:
+        g_crashSetup1P.m_mode = &g_mode4D4BD8;
+        data->numB = 5;
+        break;
+    case 3:
+        g_crashSetup1P.m_mode = &g_multiRules2;
+        data->numB = 3;
+        break;
+    case 4:
+        g_crashSetup1P.m_mode = &g_multiRules1;
+        data->numB = 0;
+        break;
+    case 6:
+        g_crashSetup1P.m_mode = &g_multiRules3;
+        data->numB = 0;
+        break;
+    }
+    for (int i = 0; i < data->numB; i++) {
+        if (picks[i + 1].car == 0)
+            picks[i + 1].car = picks[0].car;
+    }
+    request->m_used = 1;
+    data->numA = 1;
+    request->m_track = StageTable(request)[5 + stage]->id;
+    data->track = StageTable(request)[5 + stage]->id;
+    if (StageTable(request)[5 + stage]->kind == 6)
+        data->cars[0] = PickEventCar(picks, 0, request, 0);
+    else
+        data->cars[0] = request->m_cars[0];
+    data->colours[0] = request->m_colours[0];
+    if (stage == 0) {
+        for (int i = 0; i < data->numB; i++) {
+            request->m_cars[request->m_used + i] = PickEventCar(picks, 0, request, request->m_used + i);
+            request->m_colours[request->m_used + i] = picks[request->m_used + i].colour;
+            if (request->m_colours[request->m_used + i] < 0) {
+                int colour = g_feRandom.Int() % 3;
+                int best = colour;
+                int bestUses = 8;
+                int k = 3;
+                int slot = request->m_used + i;
+                do {
+                    int uses = 0;
+                    for (int j = 0; j < slot; j++) {
+                        if (request->m_cars[j].lo == request->m_cars[slot].lo
+                            && request->m_cars[j].hi == request->m_cars[slot].hi
+                            && request->m_colours[j] == colour)
+                            uses++;
+                    }
+                    if (uses < bestUses) {
+                        bestUses = uses;
+                        best = colour;
+                    }
+                    colour++;
+                    if (colour >= 3)
+                        colour = 0;
+                    k--;
+                } while (k != 0);
+                request->m_colours[slot] = best;
+            }
+        }
+    }
+    for (int i = 0; i < data->numB; i++) {
+        data->cars[2 + i] = request->m_cars[request->m_used + i];
+        data->colours[2 + i] = request->m_colours[request->m_used + i];
+    }
+    g_trackList.GetTrackPath(data->trackPath,
+        g_trackList.ids[FindTrackIndexInList(StageTable(request)[5 + stage]->id)]);
+    sprintf(data->trackPath + strlen(data->trackPath), "%s", g_gameDataFile);
+    data->event = StageTable(request)[5 + stage]->track;
+    return &g_crashSetup1P;
 }
 
 // FUNCTION: 0x0005f4a0

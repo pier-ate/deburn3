@@ -7,6 +7,7 @@
 #include "assets/idlist.h"
 #include "assets/events.h"
 #include <string.h>
+#include "core/random.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -45,19 +46,6 @@ void ResetFrontEndRequest(CFrontEndRequest *request)
     request->m_data[0] = 0;
 }
 
-// The handlers: 0x5F0A0 (request=EBX, player on the stack, ret 4) and four with request=EAX.
-volatile int g_s1, g_s2;
-CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int player)
-{
-    CONV_STACK(player);
-    int a = g_s1;
-    int b = g_s2;
-    g_fp();
-    g_setups[0].m_id = request->m_mode + a;
-    g_setups[0].m_08 = request->m_numCars + player + b;
-    g_setups[0].m_0C = a + b;
-    return &g_setups[0];
-}
 CRaceObj g_race;
 
 // ---- SetupMultiRace (0x5F4A0) / SetupTeamRace (0x5F7B0).
@@ -92,6 +80,7 @@ void CWorldEnv::Configure(int kind, int value, bool flag)   // 0x18BED0 (this=EA
 }
 #define RULES_STORAGE(name)     __declspec(align(16)) char name##Storage[0x80];     __pragma(comment(linker, "/ALTERNATENAME:?" #name "@@3VCGameMode@@A=?" #name "Storage@@3PADA"))
 RULES_STORAGE(g_multiRules0)
+RULES_STORAGE(g_mode4D4BD8)
 RULES_STORAGE(g_multiRules1)
 RULES_STORAGE(g_multiRules2)
 RULES_STORAGE(g_multiRules3)
@@ -150,8 +139,33 @@ void CIdList::GetTrackPath(char *out, CgsID id)
 SEventKey g_key;
 SEventEntry *volatile g_found;
 
+// ---- PickEventCar (0x5EC40): picks=EAX, stage=ECX, request and slot on the stack, ret 8.
+struct SCarPick;
+SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot);
+bool CIdList::Contains(CgsID id)       // 0x1571C0 (this=EAX, ret 8): the real body
+{
+    for (int i = 0; i < count; i++) {
+        if (ids[i] == id)
+            return true;
+    }
+    return false;
+}
+CIdList g_vehicleList;                  // 0x004D2000
+bool    g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];     // 0x0044CFC8
+CRandom g_feRandom;                     // 0x004D1FD8
+extern "C" int __cdecl _strnicmp(const char *a, const char *b, size_t n)    // 0x244BB1
+{
+    g_fp();
+    return a[n] - *b;
+}
+PIN_FUNC(_strnicmp);
+const SCarPick *volatile g_picks;
+volatile int g_stage, g_slot;
+void *volatile g_pickAddrs[] = { &g_feRandom, &g_vehicleList, g_vehicleUnlocked };
+
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
+    g_sink = (int)PickEventCar(g_picks, 0, &g_eventRequest, g_slot).lo;    // 0x5F1EE: push 0; push ebx; xor ecx,ecx; mov eax,esi
     g_eventRequest.Start();                 // 0x2816b: mov eax,0x463af0
     g_sink = SetupMultiRace(&g_eventRequest)->m_id;
     g_sink = SetupTeamRace(&g_eventRequest)->m_id;
@@ -161,3 +175,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
         g_sink = 1;
     g_found = FindEvent(&g_key);            // 0x66de1 (key=ESI)
 }
+
+// PickEventCar 0x5EC40: body disabled in src (see the note there); a stub keeps SetupMultiRace's shape.
+SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot)
+{ SCarId r; *(volatile int *)&r = (int)picks + stage + (int)request + slot; return r; }
