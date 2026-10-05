@@ -42,7 +42,7 @@ void CTrackAudio::Func_14EB00(const CVec4 *pos, float t)
     EdxSink(m_randB, pos);
     g_fp();
 }
-// this=EAX, pos=EBX, t=XMM0.
+// this=EAX, pos=EBX, t=XMM0 (stand-ins while src/audio/audio_015.cpp keeps 0x14FC80/0x14FE60 under #if 0).
 void CTrackAudio::Func_14FC80(const CVec4 *pos, float t)
 {
     g_csf = t * 2.0f;
@@ -177,8 +177,6 @@ int g_clockState;
 void *volatile harness_escape_clock[] = {&g_clockState};
 volatile int g_cs8, g_cs9, g_cs10, g_cs11, g_cs12, g_cs13;
 
-// this=ESI (used twice after a call, never written).
-void CTrackAudio::Func_151990() { g_cs8 = m_randA; g_fp(); g_cs8 = m_randB; g_fp(); g_cs8 = At<int>(0x84C) + m_randA; }
 // 0x1520D0 (CTrackAudio::UpdateCarAlarms): this=ESI.
 void CTrackAudio::UpdateCarAlarms() { g_cs11 = m_numAlarms; g_fp(); g_cs11 = m_alarmTick; g_fp(); g_cs11 = m_randA + m_numAlarms; }
 // this on the stack, ret 4.

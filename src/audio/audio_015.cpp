@@ -806,3 +806,138 @@ void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
     params.m_maxDistance = 35.0f;
     g_soundMgr.m_player.Play(&params);
 }
+
+// NONMATCHING 0x14FC80 / 0x14FE60 (kept out of the build with #if 0: defining them makes LTCG pick pos=stack/ECX
+// for them, which regresses the matching caller 0x14FC30 against its stand-ins in harness/audio/audio_015.callees.cpp).
+// Differences: the game stores the x87 pitch to a stack slot before the out-of-line CSoundParams ctor and reloads
+// params.m_sound from its slot after the Jitter call (ours forwards it in EDI, which pushes pos off EBX);
+// the game's replay/cone block is one if/else with the m_priority store + Play call shared. Tried: helper ctor,
+// direct inline ctor, natural local with /d2:-inlT50 and 30, shared-tail restructure, ClampF.
+#if 0
+
+// DISABLED-FUNCTION: 0x0014fc80
+// Like Func_14ECB0 for the cue whose time window is at +0x610: fades its volume and pitch across the window
+// and starts the one-shot sound (this=EAX, pos=EBX, t=XMM0).
+void CTrackAudio::Func_14FC80(const CVec4 *pos, float t)
+{
+    if (At<bool>(0x8DF) || At<float>(0x610) > t || At<bool>(0x8C3))
+        return;
+    float frac = (t - At<float>(0x610)) / (At<float>(0x614) - At<float>(0x610));
+    At<unsigned char>(0x8C3) = 4;
+    frac = ClampF(frac, 0.0f, 1.0f);
+    float pitch = (At<float>(0x624) - At<float>(0x620)) * frac + At<float>(0x620);
+    char storage[sizeof(CSoundParams)];
+    CSoundParams &params = *(CSoundParams *)storage;
+    ConstructSoundParams(&params);
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    params.m_volume = (At<float>(0x61C) - At<float>(0x618)) * frac + At<float>(0x618);
+    params.m_20 = 1.0f;
+    static const CgsID kSoundId = 0x5950A10FD86F3640ui64;
+    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_frequency = Jitter(0.1f) * pitch * (float)params.m_sound->m_data->m_sampleRate;
+    bool inCone = false;
+    if (g_race.IsShowingReplay()) {
+        for (int i = 0; i < g_numLocalRacers; i++) {
+            inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
+        }
+    }
+    if (inCone) {
+        params.m_maxDistance = 120.0f;
+        params.m_volume = params.m_volume * 0.85f;
+    } else {
+        params.m_maxDistance = 40.0f;
+    }
+    params.m_priority = 3;
+    g_soundMgr.m_player.Play(&params);
+}
+
+// DISABLED-FUNCTION: 0x0014fe60
+// Like Func_14ECB0 for the cue whose time window is at +0x628: fades its volume and pitch across the window
+// and starts the one-shot sound (this=EAX, pos=EBX, t=XMM0).
+void CTrackAudio::Func_14FE60(const CVec4 *pos, float t)
+{
+    if (At<bool>(0x8DF) || At<float>(0x628) > t || At<bool>(0x8C4))
+        return;
+    float frac = (t - At<float>(0x628)) / (At<float>(0x62C) - At<float>(0x628));
+    At<unsigned char>(0x8C4) = 7;
+    frac = ClampF(frac, 0.0f, 1.0f);
+    float pitch = (At<float>(0x63C) - At<float>(0x638)) * frac + At<float>(0x638);
+    char storage[sizeof(CSoundParams)];
+    CSoundParams &params = *(CSoundParams *)storage;
+    ConstructSoundParams(&params);
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    params.m_volume = (At<float>(0x634) - At<float>(0x630)) * frac + At<float>(0x630);
+    params.m_20 = 1.0f;
+    static const CgsID kSoundId = 0x5950A10FD8964640ui64;
+    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_frequency = Jitter(0.1f) * pitch * (float)params.m_sound->m_data->m_sampleRate;
+    bool inCone = false;
+    if (g_race.IsShowingReplay()) {
+        for (int i = 0; i < g_numLocalRacers; i++) {
+            inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
+        }
+    }
+    if (inCone) {
+        params.m_maxDistance = 120.0f;
+        params.m_volume = params.m_volume * 0.85f;
+    } else {
+        params.m_maxDistance = 40.0f;
+    }
+    params.m_priority = 3;
+    g_soundMgr.m_player.Play(&params);
+}
+#endif
+
+extern unsigned g_audio3EC404;          // 0x003EC404 (12: one in this many alarm picks starts the loop)
+extern float g_audio3EC408;             // 0x003EC408 (volume of the alarm loop)
+
+// FUNCTION: 0x00151990 (NONMATCHING only scheduling of the velocity copy: the game loads g_audio3EC408 and pushes it between the velocity stores (EAX/push interleaved) while ours loads it after all three stores; racer addressing, convention, calls match (reading pos through a `const CVec3f *pp = &racer->m_pos` pointer makes the induction pointer racer+0x48 like the game: try it on 0x151B70/0x151D30); tried: z-first, active-first, CVec3f copy, pointer-walk racer, pp pointer)
+// Keeps the car-alarm loop voice (+0x868): when a local racer's car is flagged it picks (additive
+// generator, one in g_audio3EC404) whether to start it, then moves and fades it with the car's
+// velocity; stops it when no local racer is flagged (this=ESI).
+void CTrackAudio::Func_151990()
+{
+    if (At<bool>(0x8DA))
+        return;
+    int flagged = 0;
+    for (int i = 0; i < g_raceState.numLocal; i++) {
+        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
+        const CVec3f *pp = &racer->m_pos;
+        CVec3f pos;
+        pos.x = pp->x;
+        pos.y = pp->y;
+        pos.z = pp->z;
+        bool on = racer->m_18FA;
+        if (on)
+            flagged++;
+        if (!At<CVoice *>(0x868)) {
+            if (on) {
+                m_randA = (m_randA << 16) + (m_randA >> 16);
+                m_randA += m_randB;
+                m_randB += m_randA;
+                if ((unsigned)m_randA % g_audio3EC404 == 0) {
+                    float startTime;
+                    Func_1509F0(&pos, m_alarmSoundB, g_audio3EC408, (CSoundParams *)&At<char>(0x7E8),
+                                (CVoice **)&At<char>(0x868), &startTime);
+                    At<signed char>(0x8D3) = (signed char)i;
+                    At<bool>(0x8D6) = true;
+                } else {
+                    At<bool>(0x8DA) = true;
+                }
+            }
+        } else if (on && At<signed char>(0x8D3) == i) {
+            CVec4 vel;
+            vel = racer->m_info->m_vel;
+            At<float>(0x7F4) = vel.x;
+            At<float>(0x7F8) = vel.y;
+            At<float>(0x7FC) = vel.z;
+            ((CSoundParams *)&At<char>(0x7E8))->UpdateFade(&pos, (CVoice **)&At<char>(0x868), g_worldTime, 1.0f, g_audio3EC408);
+        }
+    }
+    if (!flagged)
+        ReleaseVoice(At<CSfxVoice *>(0x868));
+}
