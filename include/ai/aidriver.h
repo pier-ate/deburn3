@@ -9,7 +9,7 @@
 class C_vt_003B1204
 {
 public:
-    virtual void Slot0();                       // 0x1706A0
+    virtual bool Slot0();                       // 0x1706A0 (result in AL: false when the model failed to load)
     virtual void Slot1();                       // 0x170820
     virtual void Slot2();                       // 0x170990 (reset car state)
     virtual void Slot3(int a);                  // 0x18E010 (ret 4)

@@ -137,4 +137,8 @@ bool CAIPathReset(CAIPathState *p, int v);
 
 // 0x178D20 (ai_016, p106_ai): track=EAX, node=DX, out=ESI (six ints); false when the track has < 6 nodes.
 
+// 0x1756E0 (ai_016, p285_ai): seg=EDX, idx and ctx on the stack (ret 8), ECX unused; walks the road to the node nearest ctx.
+struct CKeyCtx;
+CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *seg, unsigned short *idx, CKeyCtx *ctx);
+
 #endif

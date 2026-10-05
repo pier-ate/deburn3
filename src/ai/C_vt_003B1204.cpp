@@ -16,6 +16,7 @@
 #include "ai/b3aidriver.h"
 #include "debug/entitymgr.h"
 #include "core/maths.h"
+#include <string.h>
 #include "world/worldenv.h"
 
 // TODO(merge): CRaceState +0x16 (0x0073A19A) is inside pad15 in game/racers.h.
@@ -412,4 +413,100 @@ float CarGapOther(const CCarEntity *a, const CCarEntity *b)
     } else
         u = a->m_world.row[0];
     return Abs(diff.Dot(u));
+}
+
+// What Slot0 (0x1706A0) reads off the session: the object at +0x1B8 whose vtable slot 14 returns a car.
+// Never instantiated, so no vtable is emitted.
+struct CSessionSlotObj
+{
+    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
+    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
+    virtual void S10(); virtual void S11(); virtual void S12(); virtual void S13();
+    virtual CRacer *Slot14();
+};
+struct CSnapSessionView
+{
+    char             pad00[0x1B8];
+    CSessionSlotObj *m_obj;             // +0x1B8
+};
+
+// The driver fields Slot0 (0x1706A0) sets up.
+struct CAIDriverStartView
+{
+    char           pad00[0x50];
+    char          *m_car;               // +0x50 (floats at +0xE80..+0xE98)
+    char           pad54[0x19E0 - 0x54];
+    int            m_19e0[8];           // +0x19E0
+    char           pad1A00[0x1BE4 - 0x1A00];
+    float          m_1be4;              // +0x1BE4
+    float          m_1be8;              // +0x1BE8
+    float          m_1bec;              // +0x1BEC
+    unsigned char  m_1bf0;              // +0x1BF0
+    char           pad1BF1;
+    unsigned char  m_1bf2;              // +0x1BF2
+    char           pad1BF3[0x213C - 0x1BF3];
+    float          m_213c;              // +0x213C
+    char           pad2140[0x2444 - 0x2140];
+    float          m_2444;              // +0x2444
+    float          m_2448;              // +0x2448
+    float          m_244c;              // +0x244C
+    CRacer        *m_2450;              // +0x2450
+    float          m_2454;              // +0x2454
+    unsigned short m_2458;              // +0x2458
+    unsigned short m_245a;              // +0x245A
+    signed char    m_245c;              // +0x245C
+    bool           m_245d;              // +0x245D
+    bool           m_245e;              // +0x245E
+    char           pad245F;
+    int            m_2460;              // +0x2460
+    int            m_2464;              // +0x2464
+};
+
+// FUNCTION: 0x001706a0 ?Slot0@C_vt_003B1204@@UAE_NXZ (NONMATCHING the eight 0x19E0 dword stores: the game stores through [edi+disp] with a separate xor ecx,ecx zero; ours (memset) goes through lea edx,[edi+0x19e0] with the ecx zero reproduced, and the session load then lands in EAX/ECX instead of EDX/ECX; a loop or eight statements share EBX instead; tried: loop, 8 statements, memset, if/else session arm, goto done shared exit, switch fallthrough; permuter candidate)
+// Loads the model, then (once a race is set up) resets the driver's steering state and the
+// lane/boost tuning. Returns false if the model failed or the planner could not start.
+bool C_vt_003B1204::Slot0()
+{
+    if (!((C_vt_003B11C8 *)this)->Func_18D0E0())
+        return false;
+    if ((g_raceState.f0c | g_raceState.f10) == 0)
+        goto done;
+    CAIDriverStartView *v = (CAIDriverStartView *)this;
+    switch (m_2464) {
+    case 1:
+    case 0x18:
+        m_2464 = 0x17;
+    case 0x17:
+        break;
+    default:
+        goto done;
+    }
+    m_19c0.v = _mm_setzero_ps();
+    m_19d0.v = _mm_setzero_ps();
+    v->m_245e = false;
+    v->m_245d = false;
+    v->m_2448 = *(float *)(v->m_car + 0xE88) - *(float *)(v->m_car + 0xE98);
+    v->m_2444 = *(float *)(v->m_car + 0xE80) - *(float *)(v->m_car + 0xE90);
+    v->m_244c = 0.0f;
+    v->m_245c = -1;
+    v->m_2460 = 0;
+    v->m_2454 = 0.0f;
+    v->m_2458 = 0xFFFF;
+    v->m_245a = 0xFFFF;
+    memset(v->m_19e0, 0, sizeof(v->m_19e0));
+    CSessionSlotObj *obj = ((CSnapSessionView *)g_session)->m_obj;
+    if (obj)
+        v->m_2450 = obj->Slot14();
+    else
+        v->m_2450 = 0;
+    if (!((CB3AIDriver *)&m_planner)->Prepare())
+        return false;
+    v->m_213c = 20.0f;
+    v->m_1be4 = 50.0f;
+    v->m_1be8 = 0.0f;
+    v->m_1bf2 = 1;
+    v->m_1bf0 = 0;
+    v->m_1bec = 170.0f;
+done:
+    return true;
 }

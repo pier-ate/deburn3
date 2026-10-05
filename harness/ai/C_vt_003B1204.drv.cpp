@@ -30,12 +30,11 @@ char g_feLoaderStorage[0x100];
 extern "C" char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
 char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
 #pragma comment(linker, "/alternatename:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=_g_vehicleAudioMgrStorage")
-void *volatile harness_escape7[] = { g_trackerStorage, g_feLoaderStorage, g_vehicleAudioMgrStorage };
+void *volatile harness_escape7[] = { g_trackerStorage, g_feLoaderStorage, g_vehicleAudioMgrStorage, &g_session };
 static void (*volatile g_fp)();
 volatile int g_sink;
 
 // Virtual slots (placeholders; the vtable must stay alive).
-void C_vt_003B1204::Slot0() { g_fp(); }
 void C_vt_003B1204::Slot3(int a) { g_fp(); g_sink = a; }
 CVec4 C_vt_003B1204::Slot5() { g_fp(); g_sink = 5; return m_19c0; }
 int C_vt_003B1204::Slot6() { g_fp(); g_sink = 2; return g_sink; }
@@ -145,3 +144,12 @@ extern "C" __declspec(dllexport) void HarnessEntry7(CRacer *d, int v, void *f)
 
 // 0x18c54a: virtual call of slot 1 (this=ECX).
 extern "C" __declspec(dllexport) void HarnessEntry8(C_vt_003B1204 *d) { d->Slot1(); }
+
+// Slot0 (0x1706A0) callees: 0x18D0E0 (this=ECX, bool in AL) and 0x1718A0 (this=ESI, bool in AL).
+bool C_vt_003B11C8::Func_18D0E0() { g_sink = (int)this; g_fp(); return g_sink != 0; }
+typedef bool (C_vt_003B11C8::*PFN_18D0E0)();
+PIN_METHOD(C_vt_003B11C8, Func_18D0E0, PFN_18D0E0);
+static void *volatile g_prepEsc;
+// this=ESI: kept live over the opaque call.
+bool CB3AIDriver::Prepare() { g_fp(); g_prepEsc = this; g_sink = (int)this; return g_sink != 0; }
+extern "C" __declspec(dllexport) bool HarnessEntry40(C_vt_003B1204 *d) { return d->Slot0(); }

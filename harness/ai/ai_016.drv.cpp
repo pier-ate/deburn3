@@ -344,16 +344,6 @@ extern "C" __declspec(dllexport) bool HarnessEntry31(CRoadTrack *t, unsigned sho
 }
 
 // Key callees of 0x174960 (shapes copied from harness/camera/cameratuning.drv.cpp).
-// 0x174CF0: four stack args, caller-pop, nothing in registers.
-static void *volatile g_keyEsc[4];
-void KeyFind(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx *ctx)
-{
-    CONV_STACK(out); CONV_STACK(idx); CONV_STACK(flag); CONV_STACK(ctx);
-    g_keyEsc[0] = out; g_keyEsc[1] = idx; g_keyEsc[2] = flag; g_keyEsc[3] = ctx;
-    *out = (CKeyHandle *)ctx;
-    *idx = 3;
-    g_fp();
-}
 // 0x175570: ECX unused, id in EDX, idx and ctx on the stack, ret 8 (a plain __fastcall: pinned).
 // 0x174050: node=ECX, seg=EDX, ctx on the stack (ret 4), flags in EAX.
 unsigned __fastcall KeyNodeFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx)
@@ -364,6 +354,7 @@ unsigned __fastcall KeyNodeFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ct
     return g_sink;
 }
 PIN_FUNC(KeyLookup);
+PIN_FUNC(KeyNodeFlags);
 float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
 {
     CONV_STACK(ctx);
@@ -442,4 +433,35 @@ extern "C" __declspec(dllexport) float HarnessEntryScoreAlt(CKeyHandle *h, unsig
 extern "C" __declspec(dllexport) CKeyHandle *HarnessEntryKeyLookup(unsigned short hint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
 {
     return KeyLookup(hint, id, idx, ctx);
+}
+
+// 0x1718a0 (p285_ai): this=ESI (the planner block), called from Slot0 0x1706A0.
+extern "C" __declspec(dllexport) bool HarnessEntry70(CB3AIDriver *d)
+{
+    return d->Prepare();
+}
+// 0x16AA50: this=EAX, bool result. 0x172870: this=EAX, nothing else.
+static void *volatile g_prepEsc;
+bool CAIPlanner::InitSteering()
+{
+    g_prepEsc = this;
+    g_fp();
+    return g_sink != 0;
+}
+void CB3AIDriver::GenerateProfile()
+{
+    g_prepEsc = this;
+    g_fp();
+}
+
+// 0x174cf0: four stack args, caller-pop; called from KeyAcquire and 0x19356B.
+extern "C" __declspec(dllexport) void HarnessEntry71(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx *ctx)
+{
+    KeyFind(out, idx, flag, ctx);
+}
+
+// 0x170e5e: seg=EDX, idx and ctx pushed (ret 8); ECX unused.
+extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry72(CRoadSeg *seg, unsigned short *idx, CKeyCtx *ctx)
+{
+    return KeyLookupSeg(0, seg, idx, ctx);
 }

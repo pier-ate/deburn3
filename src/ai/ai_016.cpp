@@ -6,6 +6,7 @@
 #include "ai/aiavoidance.h"
 #include "ai/aituning.h"
 #include "ai/b3aidriver.h"
+#include <string.h>
 #include "game/racers.h"
 #include <stdlib.h>
 #include "core/conv.h"
@@ -1457,3 +1458,157 @@ float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
 #endif
 }
 #pragma inline_depth()
+
+// FUNCTION: 0x001718a0 ?Prepare@CB3AIDriver@@QAE_NXZ (NONMATCHING only the order of 9c4/a17/a12.. stores around the movaps differs: the game hoists the scalar zero into XMM0 first yet keeps the source order 9c8, a17, vec, a12, a18, a19, 9c4; with 9c4 first the register homes match but a17 moves after it; in natural order the 1.0 gets XMM0; tried: vec store first, CVec4() ctor, memset for the vector, 9c4 hoisted; permuter candidate)
+// Resets the driver's steering state (this = the planner block at driver+0x1A00), then builds
+// the profile and difficulty index. Returns false if the planner has no steering to start.
+bool CB3AIDriver::Prepare()
+{
+    m_9c4 = 0.0f;
+    m_9c8 = 1.0f;
+    m_a17 = false;
+    m_7b0.v = _mm_setzero_ps();
+    m_a12 = false;
+    m_a18 = false;
+    m_a19 = false;
+    m_9c0 = 0.0f;
+    m_9cc = 0.0f;
+    m_9d0 = 0.0f;
+    m_9d4 = 0.0f;
+    m_a13 = false;
+    m_a14 = false;
+    m_a15 = false;
+    m_a16 = false;
+    m_9e0 = 0.0f;
+    m_9e4 = 0.0f;
+    m_9e8 = 0.0f;
+    m_9ec = 0.0f;
+    m_9f0 = 0.0f;
+    m_9f4 = 0.0f;
+    m_difficulty = 0;
+    m_9f8 = 0;
+    m_a08 = 0.0f;
+    m_a10 = 0xFF;
+    m_a04 = 0.0f;
+    m_9fc = -1.0f;
+    m_a00 = -1.0f;
+    m_a31 = false;
+    memset(m_7c0, 0, sizeof(m_7c0));
+    memset(m_8c0, 0, sizeof(m_8c0));
+    m_a1c = 0;
+    m_a20 = 0.0f;
+    m_a24 = 0.0f;
+    m_a28 = 0.0f;
+    m_a2c = -1.0f;
+    m_a30 = false;
+    m_9d8 = 0.0f;
+    m_9dc = 0.0f;
+    m_a0c = -1.0f;
+    if (!((CAIPlanner *)this)->InitSteering())
+        return false;
+    GenerateProfile();
+    m_difficulty = (unsigned char)CalcDifficultyIndex();
+    return true;
+}
+
+// FUNCTION: 0x00174cf0
+// Finds the road segment and key-quad nearest to the position ctx (its first three floats must not be all
+// zero): the quad's four road points are averaged and compared by squared distance. *out gets the segment,
+// *idx the quad's index in its track, *flag 0; *out is null / *idx 0xFFFF when nothing is found.
+void KeyFind(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx *ctx)
+{
+    *out = 0;
+    *idx = 0xFFFF;
+    const float *c = (const float *)ctx;
+    if (g_pickupState[5] != 0 && (c[0] != 0.0f || c[1] != 0.0f || c[2] != 0.0f)) {
+        float best = 3.402823466e+38f;
+        for (int s = 0; s < g_pickupState[5]; s++) {
+            CRoadSeg *seg = &g_roadSegs[s];
+            for (int i = 0; i < seg->m_track->m_count; i++) {
+                const CKeySegPoints *e = (const CKeySegPoints *)seg->m_track->m_points + i;
+                const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+                float quarter = 0.25f;
+                CVec4 sum = Vec4Add(Vec4Add(Vec4Add(pts[e[0].m_a], pts[e[0].m_b]), pts[e[1].m_a]), pts[e[1].m_b]);
+                CVec4 d;
+                d.v = _mm_sub_ps(_mm_mul_ps(sum.v, _mm_load1_ps(&quarter)), ((const CVec4 *)ctx)->v);
+                float d2 = d.Dot(d);
+                if (d2 < best) {
+                    best = d2;
+                    *out = (CKeyHandle *)seg;
+                    *idx = (unsigned short)i;
+                    *flag = 0;
+                }
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x001756e0 ?KeyLookupSeg@@YIPAUCRoadSeg@@HPAU1@PAGPAUCKeyCtx@@@Z (NONMATCHING branch/call structure and ops match except two things: the game does not know seg != 0 after the in-line forward step (one shared `test eax,eax` before `from = 4`, the first StepLink success jumps past it) where ours drops the test and duplicates `mov ebx,4`, and the register homes of the 0x175570 sibling (node in EBP via xor ebp,ebp/mov bp,[idx], ctx re-read from its slot, edi = next) differ in the prologue; tried: forceinline AdvanceNode(+1) helper (test appears but node moves to memory, worse), node/cur/next variable layouts, PIN_FUNC(KeyNodeFlags); permuter candidate)
+// Same walk as KeyLookup (0x175570) but with the forward step (AdvanceNode, +1) expanded in line and
+// the other steps (RoadAdvanceNode -1, StepLink 0/1) called: starts at node *idx of `seg` (EDX), follows
+// the key flags towards the node nearest ctx (at most 0x80 steps, never reversing), writes the node to *idx
+// and returns the segment reached.
+CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *seg, unsigned short *idx, CKeyCtx *ctx)
+{
+    unsigned node = *idx;
+    int from = 16;
+    int count = 0;
+    unsigned next = node;
+    unsigned flags = KeyNodeFlags((unsigned short)node, seg, ctx);
+    while (flags) {
+        if (++count == 0x80)
+            break;
+        CRoadSeg *r;
+        if (flags & 4) {
+            if (from == 8)
+                break;
+            int v = (unsigned short)next + 1;
+            if (v >= 0 && v < seg->m_track->m_count) {
+                next = v;
+                r = seg;
+            } else if (seg->m_track->m_loops) {
+                int n = seg->m_track->m_count;
+                next = (v + n) % n;
+                r = seg;
+            } else {
+                unsigned short n = (unsigned short)next;
+                r = seg->StepLink(0, &n);
+                if (!r) {
+                    r = seg->StepLink(1, &n);
+                    if (!r)
+                        break;
+                }
+            }
+            if (!r)
+                break;
+            from = 4;
+        } else if (flags & 8) {
+            if (from == 4)
+                break;
+            r = RoadAdvanceNode(-1, (unsigned short *)&next, seg);
+            if (!r)
+                break;
+            from = 8;
+        } else if (flags & 1) {
+            if (from == 2)
+                break;
+            r = seg->StepLink(0, (unsigned short *)&next);
+            if (!r)
+                break;
+            from = 1;
+        } else if (flags & 2) {
+            if (from == 1)
+                break;
+            r = seg->StepLink(1, (unsigned short *)&next);
+            if (!r)
+                break;
+            from = 2;
+        } else
+            r = seg;
+        node = next;
+        seg = r;
+        flags = KeyNodeFlags((unsigned short)node, seg, ctx);
+    }
+    *idx = (unsigned short)node;
+    return seg;
+}

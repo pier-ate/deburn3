@@ -67,7 +67,7 @@ public:
     virtual bool Slot7();                       // 0x18C3D0 (this=ECX): claims an AI engine voice and starts it
     virtual void Slot8(bool restart);           // 0x18E6B0 (ret 4)
 
-    void Func_18D0E0();                         // 0x18D0E0 (this=ECX; the .bgv loader, not decompiled)
+    bool Func_18D0E0();                         // 0x18D0E0 (this=ECX; the .bgv loader, not decompiled)
 
     char    m_pad04[0x179C - 4];
     int     m_179c;                             // +0x179C

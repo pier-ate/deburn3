@@ -4557,3 +4557,4 @@ address,name,kind,convention,confidence,source,notes
 0x00169E80,AIBehaviour_Steer,function,custom(esi=this),medium,p286_ai,placeholder name; attack steering decision; void
 0x0016A0A0,AIBehaviour_StartPass,function,custom(esi=this),medium,p286_ai,placeholder name; starts a pass/aims beside target; ret AL
 0x0016A620,AIBehaviour_Check16A620,function,custom(esi=this),medium,p286_ai,placeholder name; sticky-speed candidate check; ret AL
+0x001756E0,KeyLookupSeg,function,fastcall(seg=EDX; ret 8),medium,p285_ai,KeyLookup 0x175570 sibling with forward step inlined
