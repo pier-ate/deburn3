@@ -43,6 +43,7 @@ void AlignedCaller(int n)
     g_screen.EnterBrowse();
     g_screen.PollDialog4();
     g_screen.PollDialog8();
+    g_screen.PollUninvitePrompt();
     g_screen.PollDialog14();
     g_screen.CloseBusyDialog();
 }
@@ -71,6 +72,7 @@ __declspec(noinline) void PromptCaller()
     s->PollBlockPrompt();
     s->PollInvitePrompt0();
     s->PollInvitePrompt1();
+    s->PollInvitePrompt2();
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {

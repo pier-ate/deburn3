@@ -1,0 +1,75 @@
+// Stand-ins for src/frontend/online/C_vt_003ABE74.cpp's 0xAA2F0 (ShowJoinProgress): the text box and panel
+// callees (copied from C_vt_003ABE54.help.cpp, which serves 0x98BC0).
+#include "frontend/online/screens_C_vt_003ABE74.h"
+#include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "frontend/online/onlinefe.h"
+#include "frontend/feheap.h"
+#include "frontend/feicons.h"
+#include "net/fesprites.h"
+#include "common/conv.h"
+#include "common/pin.h"
+#include "common/xmmparam.h"
+#include "common/align.h"
+
+static void (*volatile g_jnLib)(int);
+static volatile int g_jnSink[16];
+static volatile float g_jnF, g_jnF2;
+static void *volatile g_jnEsc[4];
+
+// 0x1C6850 CFeTexDict::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
+CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+{
+    CONV_STACK(parent);
+    CFeHeap *heap = m_layers[layer].blocks.heap;
+    CFeBlockList *list = &m_layers[layer].blocks;
+    CFeBlock *block = heap->freeList;
+    if (block) {
+        heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        if (list->used) {
+            block->next = list->used;
+            list->used->prev = block;
+        } else {
+            block->next = 0;
+        }
+        list->used = block;
+    }
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
+}
+
+// 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+                                const unsigned short *text, const void *params, int a, int b)
+{
+    g_jnF = height;
+    XmmBusy6();
+    g_jnF2 = height;
+    CONV_STACK(pos);
+    CONV_STACK(pivot);
+    CONV_STACK(fade);
+    CONV_STACK(text);
+    CONV_STACK(params);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    g_jnEsc[3] = (void *)pos;
+    g_jnEsc[2] = (void *)pivot;
+    char *p = (char *)this;
+    g_jnSink[10] = p[8];
+    g_jnLib(8);
+    g_jnSink[14] = p[10];
+    g_jnSink[11] = p[9] + (int)pos + (int)pivot + (int)fade + (int)text + (int)params + a + b;
+}
+
+CVec2 g_fe_4A3050;
+float g_fe_56F024;
+CFont *g_font;
+CFeTextBoxParams g_feTextBoxParams;
+int g_feTextureId;
+void *volatile g_jnEscape[] = { &g_fe_4A3050, &g_fe_56F024, &g_font, &g_feTextBoxParams, &g_feTextureId };
+CVec4 g_feWhite;
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_jnSink[12] = (int)spr; }
+#include "../../../src/net/net_004.cpp"

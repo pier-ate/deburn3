@@ -13,6 +13,9 @@ extern const int g_onlineRowTexts[]; const int g_onlineRowTexts[8] = { 1, 2, 3, 
 #define ONL_CCC90
 #define ONL_ALIGNED_CALLEE
 #define ONL_ESCAPE_SCREEN_GLOBALS
+#define ONL_WSTRFORMAT
+#define ONL_SETTEXT_CAD00
+#define ONL_REL_AB5D8
 #include "online_standins.h"
 bool g_fe_55490A, g_fe_55494A;
 short g_fe_554948;
@@ -20,6 +23,8 @@ void *g_fe_554954;
 void *volatile g_escape4900[] = { &g_fe_55490A, &g_fe_55494A, &g_fe_554948, &g_fe_554954 };
 // 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX; calls out.
 void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
+// 0xEDD80 C_vt_003AB550::Release (called directly): this=ECX, calls out.
+void C_vt_003AB550::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[26] = 3; }
 void FeDrawCell() { g_onlSink[1] = 11; }
 void FeDrawCellText() { g_onlSink[2] = 22; }
 
@@ -111,8 +116,15 @@ void AlignedCaller2(int n)
     FeSetPrompt(6, g_textBank->strings[2], 4, true);
     g_screenBrowser.ShowLobbyError(n);
 }
+static COnlineScreen3ABE74 *volatile g_joinScr = &g_screenBrowser;
+__declspec(noinline) void PlainJoinCaller(int row)
+{
+    if (g_joinScr->ShowJoinProgress(row))
+        g_onlSink[9] = 1;
+}
 extern "C" __declspec(dllexport) void HarnessEntry(int row, int a, int b)
 {
+    PlainJoinCaller(row);
     ONL_ALIGNED_FRAME();
     AlignedCaller1();
     AlignedCaller2(row);
@@ -125,6 +137,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int a, int b)
     g_crtEsc[2] = (void *)CompareGameEntries;
     if (g_screenBrowser.SelectRow(row))
         g_onlSink[7] = 1;
+    if (g_screenBrowser.ShowJoinProgress(row))
+        g_onlSink[8] = 1;
 }
 extern "C" __declspec(dllexport) void HarnessEntry2(int row, int a, int b)
 {

@@ -61,6 +61,8 @@ public:
     bool IsBelowLimit(int row);         // 0xA9560 (this ECX, row EAX): the row's session has room left
     void SetRowLabel(int row, int textIndex);   // 0xAB240 (this ECX, row EAX, textIndex EDX)
     void SetRowCount(int cur, int max, int row);    // 0xAB2A0 (this EDI, cur EAX, max ECX, row EDX)
+    bool ShowJoinProgress(int row);     // 0xAA2F0 (this ECX, row EAX forwarded to SelectRow): state 7, the "joining" text box
+    unsigned short *&JoinText() { return *(unsigned short **)((char *)this + 0x1574); }     // +0x1574 the status text buffer
 
     // The table's cells and labels, indexed row * 5 + column.
     SOnlineCell  &Cell(int i)  { return ((SOnlineCell *)((char *)this + 0x164C))[i]; }

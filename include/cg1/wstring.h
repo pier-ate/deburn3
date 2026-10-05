@@ -33,6 +33,7 @@ inline int WStrLen(const UTF16 *s)
 extern UTF16 g_thousandSep;             // 0x003F7B00
 extern UTF16 g_decimalPoint;            // 0x003F7B04
 extern UTF16 g_minusSign;               // 0x003F7B0C
+extern UTF16 g_plusSign;                // 0x003F7B08
 
 int    WStrCmp(const UTF16 *a, const UTF16 *b);                       // 0x1B3150 (a=EAX, b=EDX)
 UTF16 *WStrNCpy(UTF16 *dst, const UTF16 *src, int size);              // 0x1B2E20

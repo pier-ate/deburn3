@@ -213,6 +213,92 @@ void COnlineScreen3ABF94::PollInvitePrompt1()
     }
 }
 
+// FUNCTION: 0x000944b0 ?PollUninvitePrompt@COnlineScreen3ABF94@@ (NONMATCHING only the `mov ecx,&g_widgetMgr.m_w0E70` before the BuddyTranslateError test: the game hoists it above the `jne` (success and fail both start with it; the ready==false path gets its own `mov ecx; jmp`), ours keeps it at the head of each block; EnterBrowse this reg is the TU-wide issue; tried: ready as if/else, ternary, &&, `if (!entry) ready=false`, error-int + `error==0 && ready` form, nested if)
+void COnlineScreen3ABF94::PollUninvitePrompt()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (result == 4) {
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+        bool ready;
+        if (!entry)
+            ready = false;
+        else
+            ready = BuddyRosterFlag(entry) == 1;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        if (ready) {
+            g_buddyClient.m_F8Done = (BuddyDoneT)LobbyPromptCb1;
+            g_buddyClient.m_FC = (int)this;
+            if (BuddyTranslateError(BuddyApiUninvite(g_buddyClient.m_ref, m_name, BuddyF8Callback, &g_buddyClient)) == 0) {
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(0, g_textBank->strings[0xc2c], 0xF, false);
+                return;
+            }
+        }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0xc2e], 0, false);
+    } else {
+        if (result == 5) {
+            g_sfx.Func_141480();
+            m_state = 3;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        } else if (result == 0) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            EnterBrowse();
+            g_sfx.Func_141440();
+        }
+    }
+}
+
+// FUNCTION: 0x00094c00 ?PollInvitePrompt2@COnlineScreen3ABF94@@ (NONMATCHING only the `this` convention: the game takes this directly in EBX (no ebx push/pop, no ret N, called from the realigning Slot0 0x923F0); ours re-homes it on the stack; same TU-wide problem as PollBlockPrompt 0x94690, copied from its body)
+void COnlineScreen3ABF94::PollInvitePrompt2()
+{
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (result == 4) {
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+        int error = 1;
+        bool ready = false;
+        if (entry) {
+            ready = BuddyRosterIsInvited(entry) == 1;
+            if (ready) {
+                g_buddyClient.m_blockDone = (BuddyDoneT)LobbyPromptCb5;
+                g_buddyClient.m_blockUser = this;
+                error = BuddyTranslateError(
+                    BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 3, BuddyBlockCallback, &g_buddyClient));
+            }
+        }
+        if (error == 0 && ready) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(0, g_textBank->strings[0x40], 0xF, false);
+            return;
+        }
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x42], 0, false);
+    } else {
+        if (result == 5) {
+            g_sfx.Func_141480();
+            m_state = 3;
+        } else if (result == 0) {
+            g_sfx.Func_141440();
+            EnterBrowse();
+        } else
+            return;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    }
+}
+
 // The result prompts of lobby requests: leave the previous dialog and ask `ok ? yes : no`.
 // Each branch makes its own FeSetPrompt call; the compiler tail-merges the two inlined copies, which gives the
 // game's register choice in the shared tail (esc8; one call after the if/else does not match).

@@ -18,6 +18,7 @@ static CVec4 *volatile g_stubAligned16;
 int           g_language;
 UTF16         g_thousandSep = ',';
 UTF16         g_minusSign = '-';
+UTF16         g_plusSign = '+';
 #include "../../../src/frontend/flow/flow_001.cpp"
 #include "../flow/flow_001.string.cpp"
 #undef IntToWStr
@@ -123,15 +124,13 @@ void CSfxPlayer::PlayIntro()
     g_stubClob();
 }
 
-// 0xE7A70: this=EAX, t=XMM0, index on the stack, ret 4; calls out.
-void C_vt_003AB500::Func_E7A70(float t, int index)
+// 0x1421A0 CSfxPlayer::Func_1421A0: this=ESI; plays a cue once (the real body is in src/audio/audio_010.cpp).
+void CSfxPlayer::Func_1421A0()
 {
-    CONV_STACK(index);
-    ALIGN_NEED();
-    g_stubF[0] = t;
-    g_stubSink[8] = (int)this;
-    g_stubClob();
-    g_stubSink[9] = index;
+    if (!m_busy) {
+        g_stubClob();
+        m_busy = 2;
+    }
 }
 
 // 0xE44D0: this=ECX, index=EAX, two stack arguments, ret 8; an 8-aligned frame.

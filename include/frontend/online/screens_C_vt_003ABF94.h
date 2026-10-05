@@ -22,6 +22,8 @@ public:
     void PollBlockPrompt();             // 0x94690 (this EBX): state with a block-confirm prompt (BlockEx mode 2)
     void PollInvitePrompt0();           // 0x94860 (this EBX): BlockEx mode 0
     void PollInvitePrompt1();           // 0x94A30 (this EBX): BlockEx mode 1
+    void PollUninvitePrompt();          // 0x944B0 (this on the stack, ret 4): Uninvite confirm prompt
+    void PollInvitePrompt2();           // 0x94C00 (this EBX): BlockEx mode 3
     void Func_932B0();                  // 0x932B0 (this EAX): not decompiled yet (the accept action)
 
     struct SEntry

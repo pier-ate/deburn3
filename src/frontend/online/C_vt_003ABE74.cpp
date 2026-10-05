@@ -8,6 +8,14 @@
 #include "core/hconst/h7.h"
 #include "frontend/online/screens_C_vt_003ABE74.h"
 #include "cg1/wstring.h"
+#include "core/textbank.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/feheap.h"
+#include "frontend/feicons.h"
+#include "frontend/screenmgr.h"
+#include "frontend/online/onlinefe.h"
+#include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "net/fesprites.h"
 
 extern const int g_onlineRowTexts[];            // 0x00394158 text ids of the table's captions
 
@@ -182,4 +190,60 @@ void COnlineScreen3ABE74::SetRowHeader(int row, int kind)
         Cell(row * 5 + 7).drawText = 0;
         break;
     }
+}
+
+extern CVec2 g_fe_4A3050;               // 0x004A3050 (0, 0)
+extern float g_fe_56F024;               // 0x0056F024 the text box height
+
+static CVec2 s_joinBoxPos    = CVec2(0.0f, 168.0f);        // 0x405930
+static CVec2 s_joinBoxPivot  = CVec2(0.5f, 0.5f);          // 0x405938
+static CVec2 s_joinPanelSize = CVec2(64.0f, 112.0f);       // 0x405940
+static CVec2 s_joinPanelAnchor = CVec2(513.0f, 113.0f);    // 0x405948
+
+// FUNCTION: 0x000aa2f0 ?ShowJoinProgress@COnlineScreen3ABE74@@ (NONMATCHING convention: the game has this=ECX copied to ESI and row=EAX forwarded to SelectRow, an EBP frame with ebx = constant 0 and edi = texture id; ours keeps `this` on the stack ([ebp+8], ret) and homes it in EBX, so every register choice downstream differs; the body/call order and the callee set-up were written from the disassembly and look the same (SelectRow, ED140, Free, AB550/AB5D8 Release, Utf8ToUnicode, WStrFormat, SetText, Alloc, SetupTextBox, SetupPanelEx). Also: the game keeps a dead `spare[0]=0` store at [ebp-0x88] and a spill of &name at [ebp-0x4c] that ours drops. tried: member vs free(row, screen), plain noinline caller + aligned caller)
+// Selects the row's session, closes the front end's text widgets and shows the "joining <name>" text box
+// with its panel (state 7).
+bool COnlineScreen3ABE74::ShowJoinProgress(int row)
+{
+    if (!SelectRow(row))
+        return false;
+    m_state = 7;
+    if (g_fe_55490A)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    if (g_fe_55494A) {
+        g_fe_55494A = false;
+        if (g_fe_554954) {
+            g_feTexDict.Free(g_fe_554954, g_fe_554948);
+            g_fe_554954 = 0;
+        }
+    }
+    if (g_fe_55496A)
+        g_widgetMgr.m_w4A30.Release();
+    if (g_widgetMgr.m_w6078.m_active)
+        g_widgetMgr.m_w6078.Release();
+    UTF16 name[0x20];
+    UTF16 spare[0x20];
+    Utf8ToUnicode(m_name, name, 0x20);
+    spare[0] = 0;
+    WStrFormat(JoinText(), g_textBank->strings[0x72], name, 0, 0, 0);
+    g_widgetMgr.m_w0D08.SetText(JoinText(), false, false, 80.0f);
+    unsigned short *text = JoinText();
+    int texture = g_feTextureId;
+    CVec2 offset(0.0f, 0.0f);
+    g_feTextBoxParams.offset = offset;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.size = 32.0f;
+    g_feTextBoxParams.font = g_font;
+    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_0B = false;
+    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
+    box->SetupTextBox(g_fe_56F024, &s_joinBoxPos, &s_joinBoxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
+    g_fe_554990 = box;
+    g_fe_554994 = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
+    g_fe_554994 = panel;
+    panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
+    return true;
 }

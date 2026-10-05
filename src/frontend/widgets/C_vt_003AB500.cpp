@@ -314,6 +314,61 @@ extern float g_fe_571A08;               // 0x00571A08
 extern float g_fe_571A0C;               // 0x00571A0C
 extern float g_fe_571AA4;               // 0x00571AA4
 
+extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
+
+// FUNCTION: 0x000e7a70 ?Func_E7A70@C_vt_003AB500@@QAEXMH@Z (NONMATCHING logic and frame shape right; the game keeps the clamp's x/diff in their own stack slots ([esp+0x1c] = the step is written in both arms, frame 0x14 vs our 0x10) and the top value in EBP while ours uses ESI/EBP differently; tried: if/else with Clamp(), default+if with `>`, Min(Max()) nested, value reuse of the top int)
+// Row count-up: the displayed amount of item `index` is (m_1a0 - m_180) scaled by (1 - t) (all of it when t
+// is ~0); formats the gained part as "+n" into the item's second buffer (mode 1) and the remaining value
+// (money for modes 2 and 6) into the first, plays the tick cue while 0 < t < 1 and more than 1 was gained.
+void C_vt_003AB500::Func_E7A70(float t, int index)
+{
+    int value = Raw<int>(0x1a0 + index * 4);
+    int diff = value - Raw<int>(0x180 + index * 4);
+    int gained;
+    if (Abs(t) <= 1.0f / 65536.0f)
+        gained = diff;
+    else {
+        gained = (int)((1.0f - t) * (float)diff);
+        gained = Clamp(gained, 0, diff);
+    }
+    value -= gained;
+    if (!m_140[index]) {
+        UTF16 *heap = g_feTextHeap;
+        g_feTextHeap += 0x20;
+        m_140[index] = (CFeSpriteDef *)heap;
+    }
+    UTF16 *text = (UTF16 *)m_140[index];
+    if (t > 0.0f && 1.0f > t && gained > 1)
+        g_sfx.Func_1421A0();
+    if (m_134 == 1) {
+        if (gained <= 0) {
+            m_140[index + 8] = 0;
+        } else {
+            if (!m_140[index + 8]) {
+                UTF16 *heap = g_feTextHeap;
+                g_feTextHeap += 0x20;
+                m_140[index + 8] = (CFeSpriteDef *)heap;
+            }
+            UTF16 *plus = (UTF16 *)m_140[index + 8];
+            *plus++ = g_plusSign;
+            IntToWStr(plus, gained, 1, g_thousandSep);
+        }
+    }
+    switch (m_134) {
+    case 2:
+    case 6:
+        FormatMoney(text, value);
+        break;
+    default:
+        if (value < 0) {
+            *text++ = g_minusSign;
+            value = -value;
+        }
+        IntToWStr(text, value, 1, g_thousandSep);
+        break;
+    }
+}
+
 // FUNCTION: 0x000e7c40
 // Row slide-in: derives the two fade values of the row from how far `*pos` is behind the row's target
 // (m_13c), plays the first-arrival cue once, and advances `*pos`.
