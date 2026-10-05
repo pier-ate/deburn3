@@ -4225,3 +4225,13 @@ address,name,kind,convention,confidence,source,notes
 0x000568A0,StrikeIconBurstOut,func,cdecl,likely,src/hud/strikeout.cpp,stage callback
 0x0004DA90,HudResetSigns,func,cdecl,likely,src/hud/hudsigns.cpp,called from 0x526C0
 0x0054F510,s_signStyle,data,,likely,src/hud/hudsigns.cpp,3 x 0x20 entries
+0x00071F30,FeSetScreenHeader,function,fastcall(mode=ECX; CgsID id on stack; ret 8),medium,p228_fe,sets the header text of g_widgetMgr+0xA98 by g_gameMode / lobby page; called by C_vt_003AC044::Show 0x717B0
+0x000B3340,COnlineScreen3ABE34::Func_B3340,function,thiscall(this on stack; ret 4),medium,p228_fe,build the signed-in user menu then show it
+0x000B4100,OnlineReadPadChar,function,custom(no args; returns EAX),low,p228_fe,polls the pads for a typed character (0 = none); not decompiled
+0x000B3840,OnlineEnterWait,function,custom(no args; void),low,p228_fe,tail-called after the passcode is sent; not decompiled
+0x004053B0,g_feJoinTextPos,data,CVec2 {0,168},low,p228_fe,EDA80 arg
+0x004053B8,g_feJoinTextPivot,data,CVec2 {0.5,0.5},low,p228_fe,EDA80 arg
+0x004053C0,g_feJoinAnchor,data,CVec2 {64,112},low,p228_fe,EDA80 arg
+0x004A2FB0,g_feJoinPivot,data,CVec2,low,p228_fe,EDA80 arg (zero)
+0x0056EA84,g_feJoinUnused,data,float,low,p228_fe,EDA80 unused float arg
+0x00463C63,g_fe_463C63,data,byte,low,p228_fe,flag read by 0x71F30

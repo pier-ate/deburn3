@@ -155,7 +155,6 @@ bool C_vt_003AB4F0::Open(int mode)
     CONV_STACK(mode);
     g_ssClob();
     m_style = (char)mode;
-    return true;
 }
 #endif
 

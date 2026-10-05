@@ -3,6 +3,8 @@
 #include "../fe_standins.h"
 #include "online_globals.h"
 #include "cg1/netconn.h"
+#include "cg1/xnetlink.h"
+#include "frontend/online/screens_xblserver.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 CTextBank *g_textBank;
 #define ONL_ALIGNED_CALLEE
@@ -11,13 +13,14 @@ CTextBank *g_textBank;
 #define ONL_PROMPTTEXTS
 #define ONL_LOBBY
 #define ONL_POLL
+#define ONL_SETUP_E2D80
+#define ONL_SETTEXT_CAD00
 #include "online_standins.h"
 
 #include <xtl.h>
 int g_language;
 void *volatile g_b34Esc[] = { &g_netSession, &g_feFade };
-// 0xB3340: this on the stack, ret 4; calls out (aligned frame).
-void COnlineScreen3ABE34::Func_B3340() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[1] = m_390; g_onlClob(); }
+// 0xB3340 is decompiled now (src).
 // 0x1B9480 CLobbyClient::Func_1B9480: this=ECX, six stack arguments, ret 0x18; calls out.
 void CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *),
                                void *userB, int language)
@@ -80,13 +83,28 @@ static int g_onlineMsgInit = InitMessages();
 // 0xB34F0: this on the stack, ret 4. 0xB3C40: this=ESI. 0xB4350: this=EDI.
 void COnlineScreen3ABE34::Func_B34F0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[10] = m_390; g_onlClob(); }
 void COnlineScreen3ABE34::Func_B3C40() { g_onlClob(); g_onlSink[11] = m_390; g_onlSink[12] = m_110; }
-void COnlineScreen3ABE34::Func_B4350()
+// 0xB4350 is decompiled now (src); its callees:
+// 0xB4100 polls the pads (returns the character in EAX); 0xB3840 is tail-called.
+int OnlineReadPadChar() { g_onlClob(); return g_onlSink[13]; }
+void OnlineEnterWait() { g_onlClob(); g_onlSink[14] = 1; }
+extern "C" char g_xnetLinkStorage[0x100];
+char g_xnetLinkStorage[0x100];
+#pragma comment(linker, "/alternatename:?g_xnetLink@@3VCXNetLink@@A=_g_xnetLinkStorage")
+void *volatile g_b34XEsc[] = { &g_xnetLink };
+// 0x1B6750 CXNetLink::Func_1B6750: this and passcode on the stack, ret 8.
+bool CXNetLink::Func_1B6750(const char *passcode)
 {
-    volatile int *p = &g_onlSink[g_onlSink[13]];
+    CONV_STACK_THIS();
+    CONV_STACK(passcode);
     g_onlClob();
-    p[0] = (int)this + m_110;
-    p[1] = m_390;
+    g_onlSink[15] = (int)passcode + (int)this;
+    return true;
 }
+// 0xD5AD0 C_vt_003AB5D0::Release (slot 1): this=ECX (kept).
+// (the real body keeps ECX across the call, the game then pushes ECX: a stand-in that calls out cannot; harness limit)
+void C_vt_003AB5D0::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[17] = 1; }
+typedef void (C_vt_003AB5D0::*PFN_B34Rel)();
+PFN_B34Rel volatile g_b34PinRel = &C_vt_003AB5D0::Release;
 void COnlineScreen3ABE34::Slot1() {}
 COnlineScreen3ABE34 g_screen;
 
@@ -114,5 +132,40 @@ extern "C" __declspec(dllexport) int HarnessEntry(unsigned kind)
     g_screen.PollExitPrompt();
     CScreen *vs = &g_screen;
     vs->Slot0();
+    g_screen.Func_B3340();
+    g_screen.Func_B4350();
     return AlignedCaller(kind) + AlignedCaller2(kind);
+}
+
+// ---- 0xB3340's callees ----
+static void *volatile g_b34Esc2[4];
+void C_vt_003AB588::Func_E3980() { ((COnlPinned *)this)->Touch(); g_onlSink[18] = 1; }
+void C_vt_003AB4C8::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[19] = 1; }
+// 0x1B64E0 CXNetLink::UpdateUsers: this=EDI (kept), list on the stack, ret 4.
+bool CXNetLink::UpdateUsers(SXlUserList *list)
+{
+    CONV_STACK(list);
+    char *p = (char *)this;
+    g_b34Esc2[0] = list;
+    g_onlClob();
+    for (int i = 0; i < 4; i++) {
+        g_onlClob();
+        g_onlSink[20] += p[i];
+    }
+    g_onlSink[21] = p[5];
+    return true;
+}
+// 0x210C80 XlUserSetState: cdecl, non-LTCG.
+void XlUserSetState(XlUserRefT *r, int state) { g_b34Esc2[1] = r; g_onlSink[22] = state; g_onlClob(); }
+PIN_FUNC(XlUserSetState);
+// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
+static void __fastcall B34Utf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }
+PIN_FUNC(B34Utf8Sink);
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+{
+    CONV_STACK(size);
+    g_b34Esc2[2] = dst;
+    B34Utf8Sink(1, src);
+    g_onlClob();
+    g_onlSink[24] += size;
 }

@@ -23,7 +23,6 @@ bool C_vt_003AB4F0::Open(int mode)
     CONV_STACK(mode);
     g_ssClob();
     m_style = (char)mode;
-    return true;
 }
 // 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
 void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)

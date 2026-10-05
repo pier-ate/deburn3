@@ -14,6 +14,12 @@
 #include "cg1/netconn.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"     // g_onlinePlayers
 #include "frontend/fecommon.h"
+#include "game/raceobj.h"                // g_race.input
+#include "cg1/xnetlink.h"
+#include "frontend/felist.h"           // CFeListPos
+#include "frontend/screenmgr.h"         // CMenuItem
+#include "cg1/unicode.h"
+#include "frontend/online/screens_xblserver.h"    // g_xnetLink
 #include <string.h>
 #include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
 
@@ -61,6 +67,65 @@ int OnlineMessageGroup(unsigned kind)
         return 9;
     default:
         return 2;
+    }
+}
+
+// 0xB4100: polls the pads for a typed character (0 when none); 0xB3840: continues once the passcode is sent.
+int  OnlineReadPadChar();
+void OnlineEnterWait();
+
+// FUNCTION: 0x000b4350 ?Func_B4350@COnlineScreen3ABE34@@ (NONMATCHING only the two `push ecx` (this of 0xD5AD0 kept in ECX across Release) vs our stand-in re-materialising the address: the real 0xD5AD0 does not write ECX, a calling stand-in must; tried: leaf stand-in with pinned thiscall (ignored by LTCG), Touch stand-in)
+// Passcode entry (state 3): appends the typed pad character (shown as `*`), accepts the four-character
+// code with A (sends it, state 2), and removes the last character / leaves with B.
+void COnlineScreen3ABE34::Func_B4350()
+{
+    int c = OnlineReadPadChar();
+    int &count = *(int *)((char *)this + 0x38C);
+    if (count < 4 && c != 0) {
+        ((char *)this + 0x384)[count] = (char)c;
+        count++;
+        if (g_widgetMgr.m_w7634.m_1C < 4) {
+            g_widgetMgr.m_w7634.m_text.c[g_widgetMgr.m_w7634.m_1C] = '*';
+            g_widgetMgr.m_w7634.m_1C++;
+        }
+        if (count != 4)
+            goto back;
+        g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x4001, 0, 0);
+    }
+    if (count == 4 && g_race.input.MenuAccept(0)) {
+        g_xnetLink.Func_1B6750((char *)this + 0x384);
+        m_110 = 2;
+        OnlineEnterWait();
+        return;
+    }
+back:
+    if (g_race.input.MenuBack(0)) {
+        if (count > 0) {
+            if (count == 4) {
+                g_widgetMgr.m_w0D80.Release();
+                g_widgetMgr.m_w0D80.Func_D4700(1, 0, 0);
+            }
+            count--;
+            ((char *)this + 0x384)[count] = 0;
+            if (g_widgetMgr.m_w7634.m_1C > 0) {
+                g_widgetMgr.m_w7634.m_1C--;
+                g_widgetMgr.m_w7634.m_text.c[g_widgetMgr.m_w7634.m_1C] = ' ';
+                return;
+            }
+        } else {
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            if (!g_sfx.m_backStarted) {
+                g_sfx.m_backStarted = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            }
+        }
     }
 }
 
@@ -116,6 +181,51 @@ void COnlineScreen3ABE34::PollExitPrompt()
     } else if (r == 5) {
         FeStartScreenBack(&g_feFade, m_37c, false);
     }
+}
+
+// FUNCTION: 0x000b3340 ?Func_B3340@COnlineScreen3ABE34@@ (NONMATCHING structure/callees/order right; register homes differ: the game keeps this=ESI (reloaded once from the stack), users count via EBX, EBP=1 hoisted at entry and shared by m_110 and list->count, and walks texts/items by pointer (esi/edi) in the user loop with the item[0]/[1] stores after the branch; ours this=EBX/users=EBP and index loops; tried: one build only, structure from the disassembly)
+// Starts the sign-in list: closes the open widgets, makes sure the Live user is in state 2 (not 3),
+// fetches the signed-in users into +0x6C and builds the menu (two fixed entries then one per user,
+// texts at +0x2D0, items at +0x17C, the list position at +0x2CC) before showing it.
+void COnlineScreen3ABE34::Func_B3340()
+{
+    if (g_widgetMgr.m_w0A98.m_active)
+        g_widgetMgr.m_w0A98.Release();
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x76]);
+    m_110 = 1;
+    if (g_widgetMgr.m_w0C8C.m_active)
+        g_widgetMgr.m_w0C8C.Func_E3980();
+    if (g_widgetMgr.m_w0B9C.m_active)
+        g_widgetMgr.m_w0B9C.Release();
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    XlUserRefT *ref = (XlUserRefT *)RawAt<void *>(&g_netSession, 0x9344);
+    if (XlUserGetState(ref) != 3)
+        XlUserSetState(ref, 2);
+    SXlUserList *users = (SXlUserList *)((char *)this + 0x6C);
+    unsigned short **texts = (unsigned short **)((char *)this + 0x2D0);
+    CMenuItem *items = (CMenuItem *)((char *)this + 0x17C);
+    CFeListPos *list = (CFeListPos *)((char *)this + 0x2CC);
+    users->m_count = 0;
+    g_xnetLink.UpdateUsers(users);
+    if (users->m_count > 0) {
+        list->pos = 2;
+        list->count = (unsigned short)(users->m_count + 2);
+        for (int i = 0; i < users->m_count; i++) {
+            Utf8ToUnicode(users->m_names[i], texts[i], 0x32);
+            items[2 + i].text = texts[i];
+            items[2 + i].enabled = false;
+        }
+    } else {
+        list->pos = 0;
+        list->count = 1;
+    }
+    items[0].text = g_textBank->strings[0x57];
+    items[0].enabled = false;
+    items[1].text = g_textBank->strings[0x8D];
+    items[1].enabled = false;
+    g_widgetMgr.m_w0C8C.Setup(list, items);
+    g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x76], false, false, 80.0f);
 }
 
 // Per message group: the text id and the prompt kind (0x003EB0D0, 8 bytes each).

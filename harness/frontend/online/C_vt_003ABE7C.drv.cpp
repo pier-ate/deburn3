@@ -13,6 +13,7 @@ CVec4 g_feColourHighlight;
 #define ONL_CCC90
 #define ONL_LOBBY
 #define ONL_ALIGNED_CALLEE
+#define ONL_SETTEXT_CAD00
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 
@@ -77,6 +78,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
     AlignedCaller2(index);
     g_screenFriends.ShowLobbyError(index);
     r += g_screenFriends.JoinEntry(index);
+    g_screenFriends.Func_9E880();
     return r;
 }
 
@@ -116,4 +118,48 @@ void CNetSession::Func_FDAC0()
         g_onlSink[8] += p[i];
     }
     g_onlSink[9] = p[5];
+}
+
+// ---- 0x9E880's callees ----
+const unsigned short *g_fe_553F44;
+CVec2 g_feJoinTextPos, g_feJoinTextPivot, g_feJoinAnchor, g_feJoinSize, g_feJoinPivot;
+float g_feJoinUnused;
+void *volatile g_escapeJoinVecs[] = { &g_fe_553F44, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor,
+                                      &g_feJoinSize, &g_feJoinPivot, &g_feJoinUnused };
+// 0x1B2B90 UnicodeToUtf8: src=EAX, dst=ECX, size on the stack.
+void UnicodeToUtf8(const UTF16 *src, char *dst, int size)
+{
+    CONV_STACK(size);
+    g_crtEsc[6] = (void *)src;
+    g_crtEsc[5] = dst;
+    g_onlClob();
+    g_onlSink[20] += size;
+}
+// 0x62B00 FormatWithText: text=EAX, fmt=ECX, dst on the stack (cdecl).
+void FormatWithText(const UTF16 *const *text, const UTF16 *fmt, UTF16 *dst)
+{
+    CONV_STACK(dst);
+    g_crtEsc[7] = (void *)text;
+    g_onlSink[21] = (int)fmt;
+    g_onlClob();
+    g_onlSink[21] += (int)dst;
+}
+void C_vt_003AB590::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[10] = 3; }
+void C_vt_003AB550::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 4; }
+// 0xEDA80 C_vt_003AB550::Func_EDA80: this=EDI, flags=EAX, the rest on the stack (ret 0x2C).
+bool C_vt_003AB550::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *textPivot,
+                               const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
+                               float height, bool mode, float unused, int a9, int a10)
+{
+    CONV_STACK(textPos); CONV_STACK(textPivot); CONV_STACK(anchor); CONV_STACK(pivot); CONV_STACK(size);
+    CONV_STACK(text); CONV_STACK(height); CONV_STACK(mode); CONV_STACK(unused); CONV_STACK(a9); CONV_STACK(a10);
+    char *p = (char *)this;
+    g_onlSink[22] = flags;
+    g_onlClob();
+    for (int i = 0; i < 4; i++) {
+        g_onlClob();
+        g_onlSink[23] += p[i];
+    }
+    g_onlSink[22] = (int)textPos + (int)textPivot + (int)anchor + (int)pivot + (int)size + text + mode + a9 + a10 + (int)height + (int)unused;
+    return p[5] != 0;
 }

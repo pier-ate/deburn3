@@ -7,6 +7,8 @@
 #include "cg1/wstring.h"
 #include "frontend/online/onlinefe.h"
 #include "cg1/xnetlink.h"
+#include "frontend/loadscreen.h"          // FormatWithText (0x62B00)
+#include "core/textbank.h"
 
 // FUNCTION: 0x0009c790 ?ShowLobbyError@COnlineScreen3ABE7C@@
 // Closes the list's widgets and shows the lobby error `code` as a prompt (-0x26: the "full" text).
@@ -151,6 +153,56 @@ void COnlineScreen3ABE7C::SetRowCount(int cur, int row, int max)
         Label(row * 5 + 9).colour = g_feFade.colour;
     else
         Label(row * 5 + 9).colour = g_feColourHighlight;
+}
+
+extern const unsigned short *g_fe_553F44;       // 0x00553F44 the text being typed (UTF-16)
+extern CVec2 g_feJoinTextPos;                   // 0x004053B0 {0, 168}
+extern CVec2 g_feJoinTextPivot;                 // 0x004053B8 {0.5, 0.5}
+extern CVec2 g_feJoinAnchor;                    // 0x004053C0 {64, 112}
+extern CVec2 g_feJoinSize;                      // 0x004053C8
+extern CVec2 g_feJoinPivot;                     // 0x004A2FB0
+extern float g_feJoinUnused;                    // 0x0056EA84
+
+// FUNCTION: 0x0009e880 ?Func_9E880@COnlineScreen3ABE7C@@ (NONMATCHING only the FormatWithText arg load order: the game loads the text bank/fmt chain, stores text[0], then loads this+0x1274 and pushes it after the add esp; ours loads this+0x1274 first; tried: fmt local, dst local, array assigned vs initialised, inline fmt)
+// Confirms the typed password (state 5): joins the entry, then swaps the dialog for the "joining"
+// message (the typed name formatted into the text, plus a panel behind it).
+void COnlineScreen3ABE7C::Func_9E880()
+{
+    if (m_state == 5) {
+        int length = 0;
+        while (g_fe_553F44[length] != 0)
+            length++;
+        if (length > 0) {
+            UnicodeToUtf8(g_fe_553F44, (char *)this + 0x15A4, 0x20);
+            if (JoinEntry(*(unsigned short *)((char *)this + 0x1AF8))) {
+                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+                m_state = 1;
+                if (g_fe_55490A)
+                    g_widgetMgr.m_w49D0.Func_ED140();
+                if (g_fe_55494A)
+                    g_widgetMgr.m_w4A10.Release();
+                if (g_fe_55496A)
+                    g_widgetMgr.m_w4A30.Release();
+                if (g_widgetMgr.m_w6078.m_active)
+                    g_widgetMgr.m_w6078.Release();
+                UTF16 name[0x20];
+                Utf8ToUnicode((char *)this + 0x10, name, 0x20);
+                const UTF16 *text[1] = { name };
+                const UTF16 *fmt = g_textBank->strings[0x72];
+                UTF16 *dst;
+                dst = *(UTF16 **)((char *)this + 0x1274);
+                FormatWithText(text, fmt, dst);
+                g_widgetMgr.m_w0D08.SetText(*(UTF16 **)((char *)this + 0x1274), false, false, 80.0f);
+                g_widgetMgr.m_w4A30.Func_EDA80(3, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor,
+                                               &g_feJoinPivot, &g_feJoinSize,
+                                               *(int *)((char *)this + 0x1274), 32.0f, true,
+                                               g_feJoinUnused, 0x67, 0);
+                return;
+            }
+            if (m_state == 5)
+                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        }
+    }
 }
 
 // FUNCTION: 0x0009ea00 ?HideDialog@COnlineScreen3ABE7C@@
