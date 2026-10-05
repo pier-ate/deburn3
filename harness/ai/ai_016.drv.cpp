@@ -11,6 +11,7 @@
 #include "ai/aituning.h"
 #include "ai/b3aidriver.h"
 #include "ai/aispline.h"
+#include "audio/sound3d.h"
 #include "common/align.h"
 #include "game/racers.h"
 #include "camera/cameratuning.h"
@@ -510,6 +511,14 @@ float CRaceProgress::LapDistance()
         return splitFrac * seg + start;
     return RaceLength(*(int *)((char *)this + 0x350) + 1) + (splitFrac * seg + start);
 }
+// 0x194430 LapFraction: the real body (src/score/score.cpp), so callers see its clobbers.
+float CRaceProgress::LapFraction()
+{
+    if (lapStart != -1.0f && numLaps > 0)
+        return LapProgress() / RaceLength(numLaps);
+    return 0.0f;
+}
+CRacerSlotRec g_slotCars[16];           // 0x0064B380
 // 0x1726ee (CalculateDesiredSpeed): push speed; push this.
 extern "C" __declspec(dllexport) float HarnessEntryCatchup(CB3AIDriver *d, float speed)
 {
@@ -530,16 +539,6 @@ extern "C" __declspec(dllexport) unsigned HarnessEntrySide(CAILaneView *v, CVec4
 extern "C" __declspec(dllexport) unsigned HarnessEntryKeyFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx)
 {
     return KeyNodeFlags(node, seg, ctx);
-}
-
-// 0x172FA0 CalcSpeedMatchSpeed: this=ESI, speed on the stack (ret 4), result XMM0.
-float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
-{
-    CONV_STACK(speed);
-    g_fp();
-    m_9c8 = speed;
-    m_9cc = m_9d0;
-    return m_9d8;
 }
 
 // 0x171b92: CB3AIDriver::Update calls CalculateDesiredSpeed with this=EAX.
@@ -576,4 +575,16 @@ extern "C" __declspec(dllexport) void HarnessEntryNear(CAIPlanner *p, unsigned s
                                                        unsigned char *outSeg, unsigned short *outNode)
 {
     p->CalculateNearEdgePosition(node, side, out, outSeg, outNode);
+}
+
+// 0x176071 (CB3AITarget::Update): this = planner+0x10 in EBX.
+extern "C" __declspec(dllexport) void HarnessEntrySplineVec(CAISplineBlock *s)
+{
+    s->CalculateSplineVectors();
+}
+
+// 0x1726b4 (CalculateDesiredSpeed): push speed; call with this=ESI.
+extern "C" __declspec(dllexport) float HarnessEntryMatch(CB3AIDriver *d, float speed)
+{
+    return d->CalcSpeedMatchSpeed(speed);
 }

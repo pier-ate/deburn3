@@ -17,6 +17,8 @@
 #include "game/raceobj.h"
 #include "core/vec2.h"
 #include "ai/aispline.h"
+#include "ai/aicar.h"
+#include "audio/sound3d.h"
 #include <math.h>
 
 // FUNCTION: 0x00172780
@@ -2576,3 +2578,270 @@ void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 
     out->v = _mm_add_ps(r.v, P[startPt].v);
 }
 #pragma inline_depth()
+
+// What CalculateSplineVectors reads of the car at spline-block+0x154 (the same object CAISplineRacer views).
+struct CSplineVecRacer
+{
+    char           pad00[0x1BD4];
+    CRoadSeg      *m_seg;               // +0x1BD4
+    unsigned short m_node;              // +0x1BD8
+    char           pad1BDA[2];
+    float          m_lane;              // +0x1BDC lane offset the six points are placed at
+    char           pad1BE0[0x1BF3 - 0x1BE0];
+    bool           m_1bf3;              // +0x1BF3
+    char           pad1BF4[0x1BF8 - 0x1BF4];
+    int            m_mode;              // +0x1BF8 1 / 2 = a diversion is active
+    int            m_1bfc;              // +0x1BFC
+    char           pad1C00[0x1C14 - 0x1C00];
+    unsigned short m_n0, m_n1, m_n2;    // +0x1C14, +0x1C16, +0x1C18
+    char           pad1C1A[0x1C20 - 0x1C1A];
+    CVec4          m_pos1;              // +0x1C20
+    CVec4          m_pos2;              // +0x1C30
+};
+
+// Normalise expanded in place (the game's first four copies in CalculateSplineVectors are inline; the fifth is the
+// out-of-line CVec4::Normalise 0x11640).
+static __forceinline void NormaliseInline(CVec4 *p)
+{
+    __m128 v = p->v;
+    __m128 sq = _mm_mul_ps(v, v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    len = _mm_sqrt_ss(len);
+    __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), len);
+    p->v = _mm_mul_ps(v, _mm_shuffle_ps(inv, inv, 0));
+}
+
+// FUNCTION: 0x00178e10 ?CalculateSplineVectors@CAISplineBlock@@QAEXXZ (NONMATCHING all ops, branches, calls and the two arm bodies match; register homes differ: the game keeps c0=ESI/e0=EDI (ours swapped), racer in ECX at entry (ours EAX), and the 1.0 constant address in ECX/EDX; tried: out-of-line Normalise (game expands 4 inline, so NormaliseInline), operator= vs .v vs _mm_store_ps for the cross stores (only the store form reproduces the reload), decl order of e0/c0, car local vs m_racer, local n for node/float; permuter candidate)
+// Builds the six control points through the car's current segment/node (the six nodes from GetSplineIndices)
+// and derives the edge directions m_e0/m_c0 (tangents at the ends of the middle span, normalised), their right
+// vectors m_f0/m_d0 (up x dir) and the extra position m_100. While a diversion is active (car mode 1 or 2) it
+// builds a second spline whose lane offsets blend from the distance to the car's diversion point to the
+// car's lane offset; the second set (m_130/m_140) is flagged in m_151, otherwise m_120/m_110 copy m_100/m_c0.
+void CAISplineBlock::CalculateSplineVectors()
+{
+    int idx[6];
+    float lanes[6];
+    if (!((CSplineVecRacer *)m_racer)->m_seg->m_track->GetSplineIndices(((CSplineVecRacer *)m_racer)->m_node, idx))
+        return;
+    CVec4 *c0 = (CVec4 *)((char *)this + 0xC0);
+    CVec4 *e0 = (CVec4 *)((char *)this + 0xE0);
+    CVec4 *f0 = (CVec4 *)((char *)this + 0xF0);
+    CVec4 *d0 = (CVec4 *)((char *)this + 0xD0);
+    CVec4 *p100 = (CVec4 *)((char *)this + 0x100);
+    CVec4 *p110 = (CVec4 *)((char *)this + 0x110);
+    CVec4 *p120 = (CVec4 *)((char *)this + 0x120);
+    CVec4 *p130 = (CVec4 *)((char *)this + 0x130);
+    CVec4 *p140 = (CVec4 *)((char *)this + 0x140);
+    float lane = ((CSplineVecRacer *)m_racer)->m_lane;
+    m_second = false;
+    lanes[0] = lane; lanes[1] = lane; lanes[2] = lane; lanes[3] = lane; lanes[4] = lane; lanes[5] = lane;
+    AISplineEval(this, idx, (CAILaneView *)((CSplineVecRacer *)m_racer)->m_seg, lanes, e0, 0, c0, p100);
+    NormaliseInline(e0);
+    NormaliseInline(c0);
+    _mm_store_ps((float *)f0, Vec4Cross(g_vecUp, *e0).v);
+    NormaliseInline(f0);
+    _mm_store_ps((float *)d0, Vec4Cross(g_vecUp, *c0).v);
+    NormaliseInline(d0);
+    CSplineVecRacer *car = (CSplineVecRacer *)m_racer;
+    if (car->m_1bfc == 0 && car->m_1bf3) {
+        if (car->m_mode == 1) {
+            CRoadSeg *seg = car->m_seg;
+            unsigned short n = car->m_n0;
+            float b = (float)n;
+            float span = RoadSpanBetween(seg, (float)car->m_n1, b);
+            float d = seg->Distance(n, &car->m_pos1, 0.0f);
+            float inv = 1.0f / span;
+            for (int i = 0; i < 6; i++) {
+                float x = RoadSpanBetween(seg, (float)idx[i], b) * inv;
+                lanes[i] = (1.0f - x) * d + ((CSplineVecRacer *)m_racer)->m_lane * x;
+            }
+            m_second = true;
+            AISplineEval(this, idx, (CAILaneView *)((CSplineVecRacer *)m_racer)->m_seg, lanes, 0, 0, p130, p140);
+            p130->Normalise();
+            m_diverted = true;
+        } else if (car->m_mode == 2) {
+            CRoadSeg *seg = car->m_seg;
+            unsigned short n = car->m_n1;
+            float b = (float)n;
+            float span = RoadSpanBetween(seg, (float)car->m_n2, b);
+            float d = seg->Distance(n, &car->m_pos2, 0.0f);
+            float inv = 1.0f / span;
+            for (int i = 0; i < 6; i++) {
+                float x = RoadSpanBetween(seg, (float)idx[i], b) * inv;
+                lanes[i] = (1.0f - x) * d + ((CSplineVecRacer *)m_racer)->m_lane * x;
+            }
+            m_second = true;
+            AISplineEval(this, idx, (CAILaneView *)((CSplineVecRacer *)m_racer)->m_seg, lanes, 0, 0, p130, p140);
+            p130->Normalise();
+            m_diverted = true;
+        } else {
+            m_diverted = false;
+        }
+    } else {
+        m_diverted = false;
+    }
+    if (!m_diverted) {
+        p120->v = p100->v;
+        p110->v = c0->v;
+    }
+}
+
+// What CalcSpeedMatchSpeed reads of the two cars (the driver's own at +0x7A0 and the one it is matching at +0x794).
+struct CSpeedMatchRacer
+{
+    char                pad0000[0x10DC];
+    float               m_10dc;         // +0x10DC race time (CRaceProgress::time of the progress block at +0x10D0)
+    char                pad10E0[0x11C0 - 0x10E0];
+    float               m_11c0;         // +0x11C0
+    char                pad11C4[0x11D0 - 0x11C4];
+    float               m_11d0;         // +0x11D0
+    float               m_11d4;         // +0x11D4
+    char                pad11D8[0x11EE - 0x11D8];
+    bool                m_11ee;         // +0x11EE
+    char                pad11EF[0x1394 - 0x11EF];
+    int                 m_1394;         // +0x1394
+    char                pad1398[0x16BC - 0x1398];
+    struct CSpeedMatchRacer *m_16bc;    // +0x16BC (its +0x1920 = kind)
+    float               m_16c0;         // +0x16C0
+    char                pad16C4[0x1920 - 0x16C4];
+    int                 m_kind;         // +0x1920
+    char                pad1924[0x19BC - 0x1924];
+    signed char         m_slot;         // +0x19BC
+    char                pad19BD[0x2440 - 0x19BD];
+    struct CSpeedMatchCar *m_car;       // +0x2440
+    char                pad2444[0x2450 - 0x2444];
+    int                 m_2450;         // +0x2450
+    CRaceProgress      *Progress() { return (CRaceProgress *)((char *)this + 0x10D0); }
+};
+struct CSpeedMatchCar
+{
+    char  pad00[0x1570];
+    float m_1570;                       // +0x1570
+};
+struct CSpeedMatchDriver
+{
+    char               pad000[0x790];
+    int                m_mode;          // +0x790 how the driver treats the car it matches (0 = none, 1..5)
+    CSpeedMatchRacer  *m_target;        // +0x794 the car it is matching
+    char               pad798[8];
+    CSpeedMatchRacer  *m_racer;         // +0x7A0
+};
+
+// FUNCTION: 0x00172fa0 ?CalcSpeedMatchSpeed@CB3AIDriver@@QAEMM@Z (NONMATCHING all ops/branches match (284 vs 284 insns, only the dead fabs, constants and register homes differ); the game keeps a zero constant in XMM5 (xorps at entry) and EBP (live into mode 4 until the target is loaded there), me=EBX, &me.progress=EDI, target=EBP, ours uses EBX for zero, EDI for me and a register for &target.progress, loads 0.0/0.01 etc. from memory; the game also has a dead `add eax,0x119c` before the Abs; the m_a30 = ahead && gap>10 tail is sete/xor in ours vs the game's shared al=1 / xor eax,eax with the hoisted EAX=1; tried: cached racer locals vs reloads, progress pointer local, dead Abs, real LapFraction body in the harness; permuter candidate)
+// The speed the driver aims for while matching another car's pace (this=ESI, road speed on the stack, ret 4):
+// the target car's speed adjusted by their gap, the lap distances and the tuned thresholds. Sets the boost
+// request (m_a17), the "ahead" memory (m_a30) and the remembered target (m_a1c). Modes 1/2/3 simply follow the
+// target's speed or the road speed, mode 4 is the full catch-up logic, mode 5 clamps to +-1 of the own speed.
+float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
+{
+    CSpeedMatchDriver *d = (CSpeedMatchDriver *)this;
+    if (d->m_mode == 0) {
+        m_a1c = 0;
+        return speed;
+    }
+    float speedA = g_slotCars[d->m_racer->m_slot].car->velocity.w;
+    float speedB = g_slotCars[d->m_target->m_slot].car->velocity.w;
+    float gap = CarGapAhead((const CCarEntity *)d->m_racer, (const CCarEntity *)d->m_target);
+    bool ahead = gap > 0.0f;
+    float adj = ClampF(gap * 0.01f, -1.0f, 1.0f);
+    float matched = MaxF(g_aiTuning.m_minSpeedMps, adj * speedB + speedB);
+    if (d->m_mode == 5) {
+        float r = ClampF(matched, speedA - 1.0f, speedA + 1.0f);
+        m_9d8 = r;
+        m_a1c = 0;
+        CSpeedMatchRacer *t = d->m_target;
+        bool boost = false;
+        if (t->m_11ee) {
+            if (t->m_10dc - t->m_11c0 > 1.5f)
+                boost = true;
+        }
+        m_a17 = boost;
+        m_a18 = boost;
+        return r;
+    }
+    if (d->m_mode == 4) {
+        float steerDiff = Abs(d->m_racer->m_11d0 - d->m_racer->m_11d4);   // dead in the game too (its asm stays)
+        CSpeedMatchRacer *me = d->m_racer;
+        float result = speed;
+        bool flag = true;
+        CRaceProgress *mp = me->Progress();
+        float limit = me->m_16c0;
+        if (limit != -1.0f) {
+            if (!(mp->time > limit + 1.0f)) {
+                CSpeedMatchRacer *other = *(CSpeedMatchRacer **)((char *)mp + 0x5EC);   // progress+0x5EC = racer+0x16BC
+                if (other && other->m_kind == 0)
+                    flag = false;
+            }
+        }
+        CSpeedMatchRacer *t = d->m_target;
+        if (t->Progress()->LapFraction() == 0.0f) {
+            if (me->m_1394 > 0 && g_pickupState[0])
+                flag = false;
+        }
+        if (me->m_2450 != 1) {
+            float myDist = mp->LapDistance();
+            float tDist = t->Progress()->LapDistance();
+            float dd = tDist - myDist;
+            if ((int)t == m_a1c) {
+                float pred = speedB + 5.0f + tDist - (myDist + speedA);
+                bool done = false;
+                if (flag && dd > 0.0f) {
+                    result = g_aiTuning.m_topSpeedMps;
+                    m_a17 = true;
+                    done = true;
+                }
+                if (!done) {
+                    if (dd < 10.0f && pred > 10.0f) {
+                        if (speedA - speedB > 13.4112f)
+                            m_a17 = true;
+                    }
+                    float want = MaxF(speedB, pred + speedA);
+                    result = want;
+                    if (Abs(dd) > g_aiTuning.m_closeTargetCarProperSpeedMatching) {
+                        if (dd > 0.0f)
+                            result = want * 2.0f;
+                        else
+                            result = MaxF(want * g_aiTuning.m_slowerThanPlayerDriveWhileSpeed, speed - 20.0f);
+                    }
+                }
+            } else {
+                m_a30 = ahead;
+            }
+            m_a1c = (int)d->m_target;
+            m_a20 = speedA;
+            m_a24 = speedB;
+        } else {
+            result = matched;
+            if ((int)t == m_a1c) {
+                if (m_a30 && flag) {
+                    if (gap > m_9e0 * g_aiTuning.m_extraDistanceFrontBoostRelativeAggression
+                                  + g_aiTuning.m_farFrontBoostSpeedMatchingPlayer) {
+                        result = g_aiTuning.m_topSpeedMps;
+                        m_a17 = true;
+                    }
+                }
+            } else {
+                m_a30 = ahead && gap > 10.0f;
+                m_a1c = (int)t;
+            }
+        }
+        if (m_a17) {
+            if (m_a2c == -1.0f) {
+                if (g_worldTime > m_a28) {
+                    m_a2c = g_worldTime + 2.0f;
+                    m_a28 = m_a2c + 2.0f;
+                }
+            }
+        }
+        if (m_a19 && !m_a17)
+            d->m_racer->m_car->m_1570 = g_worldTime + 1.0f;
+        return result;
+    }
+    m_a1c = 0;
+    if (d->m_mode == 3 || (ahead ? d->m_mode == 1 : d->m_mode == 2))
+        return g_slotCars[d->m_target->m_slot].car->velocity.w;
+    return speed;
+}
