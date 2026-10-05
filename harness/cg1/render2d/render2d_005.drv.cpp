@@ -119,15 +119,6 @@ float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *
     return g_tcF2;
 }
 
-// 0x1C35B0 draw callback (address taken) and 0x1C4A60 (sprite=ESI, caller-pop; 8-aligned frame).
-void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
-{
-    ALIGN_NEED();
-    g_fp();
-    spr->m_28 = 0;
-    g_fp();
-    spr->m_2C = 0;
-}
 typedef void (CFeNode::*PFN_ApplyClip)(const CVec2 *);
 PIN_METHOD(CFeNode, ApplyClip, PFN_ApplyClip);
 

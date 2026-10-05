@@ -307,8 +307,14 @@ extern "C" void AudioAttachEffects(void *effects, SListenerObj *l);      // 0x00
 // Init block handed to CSoundPlayer::Init (0x1CD200): config +0x20 {effects, listener set}.
 struct SPlayerInit
 {
-    void *m_effects;
-    void *m_listeners;
+    void *m_effects;                    // +0x00
+    void *m_listeners;                  // +0x04
+    const unsigned char *m_obj;         // +0x08 sound object of the one-shot channels (0x1CD200 hands it to CPlayerChannel::Init)
+    int   m_mode;                       // +0x0C
+    int   m_mix10, m_mix14, m_mix18, m_mix1c, m_mix20, m_mix24;   // +0x10 .. +0x24 mix-bin selectors
+    bool  m_surround;                   // +0x28
 };
+extern "C" void Rw1FBE70(void *effects, void *handles, int count);   // 0x001FBE70 (cdecl, outside LTCG; placeholder name)
+
 
 #endif

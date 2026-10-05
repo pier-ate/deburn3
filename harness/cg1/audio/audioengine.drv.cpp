@@ -60,8 +60,8 @@ PIN_FUNC(FindListener);
 // p96_aud: out-of-LTCG stream calls (0x1CBA60 / 0x1CBBC0 now live in src).
 float g_streamBaseVolume = 1.0f;
 float g_audio4A1EF0 = 0.5f;
-SStreamGroupVolume g_streamGroupVolumes[4];
-SStreamGroupLevel g_streamGroupLevels[4];
+SStreamGroupVolume g_streamGroupVolumes[16];
+SStreamGroupLevel g_streamGroupLevels[16];
 extern "C" void RwStreamSetVoiceLevel(int h, SRwVoiceLevel *q) { g_cs3 = h; g_esc = q; g_fp(); }
 extern "C" void RwStreamSetVolume(int h, float v) { g_cs3 = h; g_cs3 = (int)v; g_fp(); }
 extern "C" void RwStreamRequest(int h, SRwStreamRequest *r) { g_cs3 = h; g_esc = r; g_esc = r->query; g_fp(); }
@@ -234,7 +234,6 @@ void CAudioStream::SetPaused(bool pause)
     m_flags &= ~1;
 }
 // 0x1CC700: this=EAX, d on the stack (ret 4). 0x1CDBC0: this=EAX, d=XMM0.
-void CSoundPlayer::Func_1CDBC0(float d) { g_cs10 = m_pad[0]; g_fp(); g_cs10 = (int)d; }
 typedef void (CSoundMgr::*PFN_CSoundMgr_ResumeVoices)();
 PIN_METHOD(CSoundMgr, ResumeVoices, PFN_CSoundMgr_ResumeVoices);
 PIN_METHOD(CSoundMgr, PauseVoices, PFN_CSoundMgr_ResumeVoices);
@@ -333,6 +332,9 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 51: return ((CFeStreamVoice *)&g_voice2)->Open((const char *)out, a, b, (int)f);   // 0x1505a (this=EAX, path=ECX, c=EDI, a, b pushed)
     case 52: g_voice2.Func_1CB7E0(); return 0;
     case 53: g_chan.Update(); return 0;
+    case 80: ((CSoundPlayer *)out)->Init((SPlayerInit *)(out + 0x2900)); return 0;   // 0x1CA3C9 (this pushed, init=EAX)
+    case 81: ((CSoundPlayer *)out)->Func_1CDBC0(f); return 0;   // 0x1CD72E (this=EAX, d=XMM0)
+    case 82: { CSoundParams sp; StartVoice((CVoice *)out, &sp); return 0; }   // 0x1CD9DE
     case 54: InitPoolVoice(&g_poolv, (const SVoiceInitCfg *)out); return 0;   // 0x1CD476 (voice=EAX, cfg=EDI)
     case 61: g_voice.SetParams((const CSoundParams *)out); return 0;   // 0x1CC3E0 (this=EAX, params=EDI)
     case 18: { char buf[256]; MakeSoundPath("g_crsh04", "sound\\", ".awd", buf, 2); return buf[0]; }
@@ -340,15 +342,6 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     return 0;
 }
 
-// 0x1CC910: voice and params on the stack, ret 8.
-void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
-{
-    CONV_STACK(voice);
-    CONV_STACK(params);
-    g_esc = voice;
-    g_esc = (void *)params;
-    g_fp();
-}
 
 // p154_aud: LoadChannelLayer's callees (0x1CA820 itself is in the source under test).
 const unsigned char kRwGuid36EA4C[16] = {0x46, 0x37, 0xdc, 0x61, 0x48, 0x5c, 0x00, 0x4d};
@@ -364,7 +357,8 @@ int g_audio3F7B84 = -1, g_audio3F7B88 = -1, g_audio3F7B8C = -1;
 extern "C" SListenerObj *AudioCreateListenerObj(int a, int b, int c) { g_sink = a + b + c; g_fp(); return (SListenerObj *)g_esc; }
 extern "C" void AudioAttachEffects(void *effects, SListenerObj *l) { g_esc = effects; g_esc = l; g_fp(); }
 PIN_FUNC(AudioCreateListenerObj); PIN_FUNC(AudioAttachEffects);
-void CSoundPlayer::Init(SPlayerInit *init) { CONV_STACK_THIS(); g_esc = init; g_esc = this; g_fp(); }
+extern "C" void Rw1FBE70(void *effects, void *handles, int count) { g_esc = effects; g_esc = handles; g_cs1 = count; g_fp(); }
+PIN_FUNC(Rw1FBE70);
 void CSoundBankList::Init(int a, void *effects, const void *table)
 {
     g_sink = a; g_esc = effects; g_esc = (void *)table; g_fp();

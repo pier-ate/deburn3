@@ -4808,3 +4808,4 @@ address,name,kind,convention,confidence,source,notes
 0x000D1E10,C_vt_003AB538::Func_D1E10,function,thiscall,medium,p343_fe,"this=EDI text=ECX hidden CVec2 + n stack ret 8"
 0x000819A0,C_vt_003ABEB4::Slot0,function,thiscall,medium,p343_fe,"goal list input slot 0"
 0x000CD350,C_vt_003AB580::Setup,function,thiscall,medium,p343_fe,"this=ESI a=EAX b=ECX returns true"
+0x001FBE70,Rw1FBE70,function,cdecl,low,p340_cg1,RW audio call (effects handles count) after the 24 handle creation

@@ -2456,3 +2456,282 @@ void CSoundMgr::InitEngine(const SSoundConfig *config)
     if (g_audio3F7B88 == -1) g_audio3F7B88 = 0;
     if (g_audio3F7B8C == -1) g_audio3F7B8C = 0;
 }
+
+
+// ---- p340_cg1: StartVoice 0x1CC910, CSoundPlayer::Init 0x1CD200, Func_1CDBC0 0x1CDBC0 ----
+
+// Mix-bin selector remap of the player init block (inlined six times by 0x1CD200).
+static __forceinline int RemapMixBin(int v)
+{
+    int r;
+    switch (v) {
+    case 0: case 1:
+        r = v + 1;
+        break;
+    case 2: case 3:
+        r = v + 3;
+        break;
+    case 4: case 5:
+        r = v - 1;
+        break;
+    case 10:
+        r = 7;
+        break;
+    case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 20:
+    case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29: case 30:
+        r = v - 3;
+        break;
+    default:
+        r = 0;
+        break;
+    }
+    return r;
+}
+
+// The sound object of a voice as 0x1CC910 sees it (SSetSoundRaw with the +0x8A flags).
+struct SStartSoundRaw
+{
+    char          pad00[0x30];
+    CVec3f        pos;                  // +0x30
+    CVec3f        vel;                  // +0x3C
+    char          pad48[0x60 - 0x48];
+    void         *handle;               // +0x60
+    char          pad64[8];
+    unsigned int  value;                // +0x6C start offset
+    char          pad70[8];
+    float         freq;                 // +0x78
+    float         minDist;              // +0x7C
+    float         maxDist;              // +0x80
+    char          pad84;
+    unsigned char volume;               // +0x85
+    char          pad86[4];
+    unsigned char flags8a;              // +0x8A bit 2: looped
+};
+
+// The voice as 0x1CC910 sees it (SSetVoiceRaw with the cue, serial and fade time).
+struct SStartVoiceRaw
+{
+    char            pad00[0x0C];
+    SStartSoundRaw *sound;              // +0x0C
+    CSound         *cue;                // +0x10
+    int             serial;             // +0x14
+    char            pad18[4];
+    float           volume;             // +0x1C
+    float           frequency;          // +0x20
+    char            pad24[8];
+    float           m_2c;               // +0x2C
+    float           fade;               // +0x30 fade-out time
+    unsigned char   state;              // +0x34
+    char            pad35;
+    unsigned char   group;              // +0x36
+    unsigned char   flags;              // +0x37
+    char            pad38[6];
+    unsigned char   priority;           // +0x3E
+    unsigned char   noScale;            // +0x3F
+};
+
+// FUNCTION: 0x001cc910 (NONMATCHING only the entry: the game schedules the serial copy (mov ecx,eax) before the priority load and loads the sound pointer before building `looped` in ECX; zero/one constants sit in XMM1/XMM2 (ours XMM2/XMM1); everything from the frequency compare on is the same instructions; tried: serial local, serial then group, separated increment, snd local, late group loads, bool local)
+// Starts the voice `voice` for the cue of `params`: pitch, volume, ranges, velocity, position and
+// start offset go to the voice and its RenderWare sound object; then the channel mix is reset.
+void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
+{
+    SStartVoiceRaw *v = (SStartVoiceRaw *)voice;
+    v->flags &= 0xEB;
+    v->flags |= 0x80;
+    v->serial = g_channelSerial++;
+    v->group = params->m_priority;
+    v->cue = params->m_sound;
+    RwSoundSetCallback((RwSound *)v->sound, (void *)params->m_sound->m_data);
+    float groupVol = g_streamGroupLevels[v->group].volume;
+    float level = g_streamGroupLevels[v->group].master;
+    int looped = params->m_looped != 0;
+    if (looped)
+        v->sound->flags8a |= 4;
+    else
+        v->sound->flags8a &= 0xFB;
+    if (v->sound->handle)
+        RwSoundSetParam(v->sound->handle, 10, 1, *(float *)&looped);
+    if (looped)
+        v->flags |= 0x40;
+    else
+        v->flags &= 0xBF;
+    if (params->m_frequency >= 0.0f)
+        v->frequency = params->m_frequency;
+    else
+        v->frequency = (float)v->cue->m_data->m_sampleRate;
+    level = g_streamBaseVolume * level * v->frequency;
+    if (level <= 1000.0f)
+        level = 1000.0f;
+    v->sound->freq = level;
+    if (v->sound->handle)
+        RwSoundSetParam(v->sound->handle, 6, 1, level);
+    if (params->m_volume >= 0.0f) {
+        float vol = params->m_volume;
+        v->volume = vol;
+        if (vol < 0.0f)
+            vol = 0.0f;
+        else if (vol > 1.0f)
+            vol = 1.0f;
+        v->volume = vol;
+    } else {
+        v->volume = 0.0f;
+    }
+    float out;
+    if (v->noScale)
+        out = groupVol * v->volume;
+    else
+        out = g_audio4A1EF0 * groupVol * v->volume;
+    if (out < 0.0f)
+        out = 0.0f;
+    else if (out > 1.0f)
+        out = 1.0f;
+    v->sound->volume = (unsigned char)(unsigned)(out * 255.0f);
+    if (v->sound->handle)
+        RwSoundSetParam(v->sound->handle, 7, 1, out);
+    if (params->m_minDistance == FLT_MIN) {
+        v->sound->minDist = 10.0f;
+        if (v->sound->handle)
+            RwSoundSetParam(v->sound->handle, 4, 1, 10.0f);
+    } else {
+        v->sound->minDist = params->m_minDistance;
+        if (v->sound->handle)
+            RwSoundSetParam(v->sound->handle, 4, 1, params->m_minDistance);
+    }
+    if (params->m_maxDistance == FLT_MIN) {
+        v->sound->maxDist = 50.0f;
+        if (v->sound->handle)
+            RwSoundSetParam(v->sound->handle, 5, 1, 50.0f);
+        v->m_2c = 50.0f;
+    } else {
+        v->sound->maxDist = params->m_maxDistance;
+        if (v->sound->handle)
+            RwSoundSetParam(v->sound->handle, 5, 1, params->m_maxDistance);
+        v->m_2c = params->m_maxDistance;
+    }
+    if (params->m_vx == FLT_MIN && params->m_vy == FLT_MIN && params->m_vz == FLT_MIN) {
+        CVec3f zero = {0.0f, 0.0f, 0.0f};
+        v->sound->vel = zero;
+        if (v->sound->handle)
+            RwSoundSetVec(v->sound->handle, 1, 1, &zero.x);
+    } else {
+        v->sound->vel = *(const CVec3f *)&params->m_vx;
+        if (v->sound->handle)
+            RwSoundSetVec(v->sound->handle, 1, 1, &params->m_vx);
+    }
+    v->sound->pos = params->m_pos;
+    if (v->sound->handle)
+        RwSoundSetVec(v->sound->handle, 0, 1, &params->m_x);
+    unsigned int start = params->m_voice;
+    if (start != 0xFFFFFFFF) {
+        CSoundFormat fmt = *(CSoundFormat *)(((CSoundFormatHolder *)params->m_sound)->m_src + 0x10);
+        unsigned int length = (unsigned int)((float)fmt.m_size * (8.0f / fmt.m_bits));
+        if (start < length) {
+            v->sound->value = start;
+            if (v->sound->handle)
+                RwSoundSetParam(v->sound->handle, 9, 1, *(const float *)&params->m_voice);
+        }
+    }
+    if (params->m_34 > 0.0f) {
+        v->fade = params->m_34;
+        v->flags |= 3;
+    } else {
+        v->fade = 0.0f;
+        v->flags &= 0xFD;
+    }
+    v->state = 0;
+    if (!(v->flags & 2))
+        RwSoundStop((RwSound *)v->sound, 1);
+    voice->SetMixLevels(1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0);
+    v->priority = 0;
+}
+
+// FUNCTION: 0x001cd200 (NONMATCHING first half through Rw1FBE70 matches with the dead CVec4 (and esp,-16 frame); the six inlined RemapMixBin switches differ: the game hoists constant 7 into ECX and takes the default 0 from the spent loop counter [esp+0x14] with one shared store per switch, ours uses mov eax,7 / xor eax,eax; the game also keeps the dead early store cfg.m_0c = effects (frame 0x74, ours 0x64); tried: return-style switch, result-variable switch, none=0 local, cfg store orders, cfg.m_00 init)
+// Brings the player up: the 16 one-shot channels, 24 effect handles, the 140 pool voices.
+void CSoundPlayer::Init(SPlayerInit *init)
+{
+    CONV_STACK_THIS();
+    CVec4 aligned;                      // dead: the original frame is `and esp,-16`
+    char *self = (char *)this;
+    *(void **)(self + 0x288c) = init->m_effects;
+    *(void **)(self + 0x2880) = init->m_listeners;
+    CPlayerChannel *channel = (CPlayerChannel *)(self + 0x2304);
+    for (int i = 0; i < 16; i++, channel++)
+        channel->Init((int)init->m_effects, init->m_obj, init->m_mode);
+    int *handle = (int *)(self + 0x2810);
+    for (int i = 0; i < 24; i++, handle++) {
+        struct SDspDesc { unsigned flags; int pad04, pad08; int *items; } desc;
+        struct SMixItem { int a, b; } items[7];
+        Rw1F8580(Rw1F8B10(0, kRwGuid36EA4C, 0), &desc.flags);
+        if (init->m_surround) {
+            items[0].b = init->m_mix10;
+            items[1].b = init->m_mix14;
+            items[2].b = init->m_mix20;
+            items[3].b = init->m_mix24;
+            items[0].a = 7;
+            items[4].b = init->m_mix18;
+            items[5].b = init->m_mix1c;
+            items[6].b = 0xb;
+            desc.items = (int *)items;
+        }
+        desc.flags |= 0x1000000;
+        *handle = Rw20B450((int)init->m_effects, &desc, 2, 0, 0);
+    }
+    Rw1FBE70(init->m_effects, self + 0x2810, 24);
+    SVoiceInitCfg cfg;
+    cfg.m_0c = (int)init->m_effects;
+    cfg.m_1c = init->m_surround;
+    cfg.m_04 = RemapMixBin(init->m_mix10);
+    cfg.m_08 = RemapMixBin(init->m_mix14);
+    cfg.m_14 = RemapMixBin(init->m_mix20);
+    cfg.m_18 = RemapMixBin(init->m_mix24);
+    cfg.m_0c = RemapMixBin(init->m_mix18);
+    cfg.m_10 = RemapMixBin(init->m_mix1c);
+    CPoolVoice *voice = (CPoolVoice *)(self + 4);
+    for (int i = 0; i < 140; i++, voice++)
+        InitPoolVoice(voice, &cfg);
+    for (int i = 0; i < 16; i++) {
+        g_streamGroupLevels[i].master = 1.0f;
+        g_streamGroupLevels[i].volume = 1.0f;
+    }
+    Update(1.0f, 1.0f, 0.0f, 0.0f);
+}
+
+// A fade of one stream group's level towards a target pair (0x1CDBC0).
+struct SGroupFade
+{
+    float        from[2];               // +0x00
+    const float *target;                // +0x08
+    float        duration;              // +0x0C
+    float        time;                  // +0x10
+};
+
+static __forceinline void StepGroupFade(SGroupFade *fade, SStreamGroupLevel *out, float d)
+{
+    if (fade->time >= 0.0f && fade->duration > 0.0f) {
+        float k = 1.0f - fade->time / fade->duration;
+        out->master = (fade->target[0] - fade->from[0]) * k + fade->from[0];
+        out->volume = (fade->target[1] - fade->from[1]) * k + fade->from[1];
+        fade->time -= d;
+    } else if (fade->target) {
+        out->master = fade->target[0];
+        out->volume = fade->target[1];
+    }
+}
+
+// FUNCTION: 0x001cdbc0 (NONMATCHING structure matches (two passes of eight unrolled fades, same loads and compares) but the game addresses all fields from one pointer to the time field (eax=this+0x2654, offsets -0x10..+0x8c) and keeps XMM5/EDX loads of the target shared; ours uses two induction pointers and reloads from[] from memory; tried: rolled 16 loop, nested 2x8 loops, index form, manual x8 unroll, Lerp helper with local target, forceinline step)
+// Advances the 16 stream-group level fades by d seconds.
+void CSoundPlayer::Func_1CDBC0(float d)
+{
+    SGroupFade *fade = (SGroupFade *)(m_pad + 0x2644);
+    SStreamGroupLevel *out = g_streamGroupLevels;
+    for (int n = 0; n < 2; n++, fade += 8, out += 8) {
+        StepGroupFade(fade + 0, out + 0, d);
+        StepGroupFade(fade + 1, out + 1, d);
+        StepGroupFade(fade + 2, out + 2, d);
+        StepGroupFade(fade + 3, out + 3, d);
+        StepGroupFade(fade + 4, out + 4, d);
+        StepGroupFade(fade + 5, out + 5, d);
+        StepGroupFade(fade + 6, out + 6, d);
+        StepGroupFade(fade + 7, out + 7, d);
+    }
+}
