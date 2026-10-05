@@ -1,6 +1,6 @@
 // Harness driver for src/render/render_012.cpp (run with d3d.standins.cpp and rw.standins.cpp).
 // The pool set-up loop at 0x17E970: pool in EDI, shape index in EAX.
-// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED /d2:-inlT60
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED /d2:"-inlT56 -inlfcsw20"
 #include "render/shapeparticles.h"
 
 extern const CShapeDef g_shapeDefs[4] = { { 9, 16, 0, 0 }, { 6, 6, 0, 0 }, { 14, 36, 0, 0 }, { 6, 6, 0, 0 } };

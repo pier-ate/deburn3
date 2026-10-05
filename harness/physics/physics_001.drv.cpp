@@ -39,4 +39,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCarEntity *car, const CVec3 
     if (id != 0)
         g_sink = id;
 }
-// HARNESS-LINK: /d2:-inlT65
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"

@@ -1,5 +1,5 @@
 // Harness driver for src/camera/cameratuning.cpp.
-// HARNESS-LINK: /d2:-inlT50
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
 #include "common/pin.h"

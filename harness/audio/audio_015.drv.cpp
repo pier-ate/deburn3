@@ -71,7 +71,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
 
 // Inlining budget (esc9, ltcg-matching.md "Inlining budget"): the game calls CQuat::ToMatrix 0x13D10 out of line in CTrackAudio::Update 0x14C880;
 // the full program exhausts the LTCG inliner budget, this small harness does not.
-// HARNESS-LINK: /d2:-inlT70
+// HARNESS-LINK: /d2:"-inlT70 -inlfcsw20"
 unsigned g_audio3EC404 = 12;
 float g_audio3EC408;
 void *volatile harness_escape_ta2[] = {&g_audio3EC404, &g_audio3EC408};

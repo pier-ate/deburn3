@@ -118,4 +118,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
         }
     }
 }
-// HARNESS-LINK: /d2:-inlT60
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"

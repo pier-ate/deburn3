@@ -1,5 +1,5 @@
 // Harness driver for src/frontend/widgets/carstats.cpp.
-// HARNESS-LINK: /d2:-inlT40
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #define FE_FEFREE
 #include "frontend/widgetmgr.h"
 #include "frontend/feicons.h"
