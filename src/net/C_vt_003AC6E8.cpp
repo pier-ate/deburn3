@@ -16,6 +16,12 @@
 #include "game/raceobj.h"
 #include "race/flowrecord.h"
 #include "app/racetask.h"
+#include "cg1/netclock.h"
+#include "cg1/peerjoin.h"
+#include "traffic/trafficcar.h"
+#include "world/trafficnet.h"
+#include "vehicle/entitytable.h"
+#include "hud/racestate.h"
 
 // 0x005A3760: the lobby clock base (the front end's g_fe_5A375A+0x6 in onlinefe.h; a dword here).
 extern int g_netClockBase;
@@ -1312,6 +1318,198 @@ bool CPoseMatrix::Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg 
     out2[2] = UnpackFixed88(msg->v[5]);
     *tag = msg->tag;
     return true;
+}
+
+// Receive handlers installed by RegisterMessages (src/net/net_013.cpp, net_014.cpp).
+struct CNetMsgBlocks;
+struct CNetMsgData;
+struct CNetMsgPeers;
+void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session);
+void HandleBlocks(CNetMsgBlocks *msg, int unused, CNetSession *session);
+void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
+void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session);
+void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session);
+void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session);
+void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
+void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session);
+void HandleJoinInfo(CNetMsgHeader *msg, int unused, CNetSession *session);     // 0xFDBA0 (not decompiled)
+void HandleFE100(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (not decompiled)
+
+#define NET_MSG_AT(off) ((CNetMsgHeader *)((char *)this + (off)))
+
+// FUNCTION: 0x00100cd0 ?RegisterMessages@CNetPlayer@@
+// Installs the player's in/out message slot pairs (id, size, handlers) in the original's order.
+void CNetPlayer::RegisterMessages()
+{
+    void *joinPeer = *(void **)((char *)this + 0x1654);
+    if (joinPeer) {
+        NetPlayerAddSlot(this, 3, NET_MSG_AT(0x1740), 0, 0x20, (int)JoinPacketCallback, 0, (int)joinPeer);
+        NetPlayerAddSlot(this, 2, NET_MSG_AT(0x1660), NET_MSG_AT(0x16d0), 0x70, 0, 0, 0);
+    }
+    NetPlayerAddSlot(this, 8, NET_MSG_AT(0x6f8), NET_MSG_AT(0x938), 0x240, 0, 0, 0);
+    NetPlayerAddSlot(this, 0xb, NET_MSG_AT(0xbd0), 0, 0x38, (int)HandlePeerList, 0, (int)&g_netSession);
+    NetPlayerAddSlot(this, 0xa, NET_MSG_AT(0xbc0), 0, 0x10, (int)HandleHello, 0, (int)&g_netSession);
+    NetPlayerAddSlot(this, 0xc, NET_MSG_AT(0xb78), 0, 0x48, (int)HandleJoinInfo, 0, (int)&g_netSession);
+    NetPlayerAddSlot(this, 0xd, NET_MSG_AT(0xc08), NET_MSG_AT(0xc1c), 0x14, 0, 0, 0);
+    NetPlayerAddSlot(this, 0xe, NET_MSG_AT(0xc30), NET_MSG_AT(0xc44), 0x14, 0, 0, 0);
+    NetPlayerAddSlot(this, 9, NET_MSG_AT(0xc80), 0, 0x50, (int)HandleBlocks, 0, (int)&g_netSession);
+    NetPlayerAddSlot(this, 0x11, NET_MSG_AT(0xc58), NET_MSG_AT(0xc6c), 0x14, 0, 0, 0);
+    NetPlayerAddSlot(this, 0xf, NET_MSG_AT(0xcd0), NET_MSG_AT(0xce4), 0x14, 0, 0, 0);
+    NetPlayerAddSlot(this, 0x10, NET_MSG_AT(0xcf8), NET_MSG_AT(0xd2c), 0x34, 0, 0, 0);
+    NetPlayerAddSlot(this, 0x12, NET_MSG_AT(0xd60), 0, 0x70, (int)HandleFE100, (int)HandleMark, (int)&g_netSession);
+    NetPlayerAddSlot(this, 0x13, NET_MSG_AT(0xe40), 0, 0x400, (int)HandleSnapBlock, (int)HandleStamp, (int)&g_netSession);
+    NetPlayerAddSlot(this, 0x14, NET_MSG_AT(0x1640), 0, 0x14, (int)HandleModeValue, (int)HandleModeStamp, (int)&g_netSession);
+}
+
+// Posts a message stamped with the (wrapped) network clock.
+static __forceinline int PostStamped(CNetMsgHeader *m, char type)
+{
+    int now = g_netClock;
+    unsigned short stamp = (unsigned short)now;
+    if (stamp == 0xffff)
+        stamp = 0;
+    if (m->flags & NETMSG_STALE)
+        m->flags &= ~NETMSG_STALE;
+    m->type = type;
+    m->stamp = stamp;
+    m->flags |= NETMSG_PENDING;
+    return now;
+}
+
+// FUNCTION: 0x00100950 ?Func_100950@CNetPlayer@@ (NONMATCHING body/flow agree, g_audioTime needs escaping in the driver; remaining: type/stamp store order in the post block (orig type then stamp then flags with flags in AL, stamp in ECX), the clock reload goes through ECX then `mov edx,ecx` where the original loads straight into EDX on both paths; tried: single clock variable, separate now variable, forceinline PostStamped helper (clock param / internal read / returning now), join-load vs per-arm load, flag store order)
+// Periodic keep-alive step (this=ESI): while the player record is live (byte +0x4B0), posts the
+// type 0xD message on this player's slot of the clock cycle, then forwards the two pending
+// type 0xD/0xE messages' times (+0x4D7C/+0x4D84) and posts type 0xE; the last one also times the
+// round trip (+0x5D8, ms).
+void CNetPlayer::Func_100950()
+{
+    char *b = (char *)this;
+    if (!b[0x4b0])
+        return;
+    int period = 10;
+    if (m_5D4 && !b[0x5d5] && *(int *)(b + 0x6f4) && g_netClockBase != -1)
+        period = 0x3c;
+    int clock = g_netClock;
+    if ((unsigned short)clock == 0xffff)
+        clock = 0;
+    CNetSession *owner = *(CNetSession **)(b + 0xc);
+    int slot = g_netSession.FindPlayerSlot(id);
+    CNetMsgHeader *post = NET_MSG_AT(0xc08);
+    int now;
+    if ((unsigned short)clock % (owner->m_numPlayers * period) == slot * period && !(post->flags & NETMSG_PENDING)) {
+        *(float *)((char *)post + 0x10) = g_audioTime;
+        now = PostStamped(post, 0xd);
+    } else {
+        now = g_netClock;
+    }
+    CNetMsgHeader *reply = NET_MSG_AT(0xc1c);
+    if (reply->flags & NETMSG_PENDING) {
+        float sent = *(float *)((char *)reply + 0x10);
+        reply->flags &= ~NETMSG_PENDING;
+        unsigned short stamp = (unsigned short)now;
+        if (stamp == 0xffff)
+            stamp = 0;
+        *(unsigned short *)(b + 0x4d84) = stamp;
+        *(float *)(b + 0x4d7c) = g_audioTime;
+        CNetMsgHeader *echo = NET_MSG_AT(0xc30);
+        if (!(echo->flags & NETMSG_PENDING)) {
+            *(float *)((char *)echo + 0x10) = sent;
+            PostStamped(echo, 0xe);
+        }
+    }
+    CNetMsgHeader *echoReply = NET_MSG_AT(0xc44);
+    if (echoReply->flags & NETMSG_PENDING) {
+        float sent = *(float *)((char *)echoReply + 0x10);
+        echoReply->flags &= ~NETMSG_PENDING;
+        unsigned short stamp = (unsigned short)now;
+        if (stamp == 0xffff)
+            stamp = 0;
+        *(unsigned short *)(b + 0x4d84) = stamp;
+        *(float *)(b + 0x4d7c) = g_audioTime;
+        *(float *)(b + 0x5d8) = (g_audioTime - sent) * 1000.0f;
+    }
+}
+
+// FUNCTION: 0x000ff650 ?MatrixAxisAngle@@YAXPAUCVec4@@PAM0PAUCMatrix@@@Z (NONMATCHING only the first 14 instructions are scheduled differently: original finishes the three-term trace sum and loads 1.0 before storing v.x, mine stores v.x after two adds; everything after (length, axis, atan2, Vec4Sub block, translation) matches; tried: trace first/after, x as a local, separate sum local, d0/d1/d2 temps for the Vec4Sub block (that one fixed the tail))
+// Axis, angle (degrees) and translation of a matrix (axis = EAX, angle on the stack, pos = EDI,
+// m = ESI): the axis is the antisymmetric part of the rotation, the angle atan2(|axis|, trace-1);
+// a near-zero angle with a negative trace falls back to MatrixToQuatAxis. The translation is
+// re-expressed in the basis (I - m) with its origin row, normalised like NormaliseLook.
+void MatrixAxisAngle(CVec4 *axis, float *angle, CVec4 *pos, CMatrix *m)
+{
+    CVec4 v;
+    float trace = m->row[2].z + m->row[1].y + m->row[0].x - 1.0f;
+    v.x = m->row[1].z - m->row[2].y;
+    v.y = m->row[2].x - m->row[0].z;
+    v.z = m->row[0].y - m->row[1].x;
+    float len = v.Length();
+    if (len > 0.0f)
+        *axis = v * (1.0f / len);
+    else
+        axis->v = _mm_setzero_ps();
+    *angle = ATan2(len, trace) * RAD_TO_DEG;
+    if (len <= 0.01f && trace <= 0.0f)
+        MatrixToQuatAxis(axis, (const float *)m);
+    CMatrix t;
+    CVec4 d0 = Vec4Sub(g_vecX, m->row[0]);
+    CVec4 d1 = Vec4Sub(g_vecY, m->row[1]);
+    CVec4 d2 = Vec4Sub(g_vecZ, m->row[2]);
+    t.row[0] = d0;
+    t.row[1] = d1;
+    t.row[2] = d2;
+    t.row[3] = g_vecOrigin;
+    NormaliseLook(&t);
+    *pos = t.row[3];
+    *pos += t.row[0] * m->row[3].x;
+    *pos += t.row[1] * m->row[3].y;
+    *pos += t.row[2] * m->row[3].z;
+}
+
+// FUNCTION: 0x001014f0 ?ApplyCarPose@@YGXHPAUCNetPlayer@@PAUSRingEntry@@@Z (NONMATCHING ret 8 / n=EAX / stack p,e now right (CONV_STACK); body logic agrees but the in-TU CPoseMatrix::Unpack (0x103660, itself NONMATCHING: ret 0xc, out1 on stack) gives a different call set-up so ebx/esi homes and the scratch frame (0xd4 vs 0xc4) differ; tried: plain stdcall, CONV_STACK p,e, unsigned id>>5, if/else duplicated bit test)
+// Applies pose n of a received snapshot entry (poses are 0x16 bytes each from +0x30): unpacks it
+// into a scratch matrix pair, finds the traffic car it names (assigning it to this player's racer
+// slot when it is not a trailer), checks the car belongs to this player and stores the pair in the
+// player's pose ring (+0x3B70, index +0x4D70) with the step transform towards it.
+void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
+{
+    CONV_STACK(p);
+    CONV_STACK(e);
+    SMatPair pair;
+    char *b = (char *)p;
+    b[0x4d78] = 1;
+    ((CPoseMatrix *)&pair.a)->Unpack((char *)&pair.m_b0, (float *)&pair.z[1], (float *)&pair.z[0],
+                                     (const SCarPoseMsg *)((char *)e + 0x30 + n * 0x16));
+    int id = pair.m_b0;
+    CTrafficDriver *d = &g_trafficDrivers[id];
+    CEntitySlot *slot;
+    if (d->m_174 & 2) {
+        if (!(g_trafficWorld.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
+            return;
+        slot = (CEntitySlot *)d->m_16c;
+        if (!slot)
+            return;
+    } else {
+        if (!(g_trafficWorld.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
+            return;
+        slot = (CEntitySlot *)d->m_16c;
+        if (!slot)
+            return;
+        char *race = *(char **)(*(char **)(b + 0x6f4) + 0x13f4);
+        int racerSlot = *(signed char *)(race + 0x19bc);
+        int pool = g_netSession.FindPlayerSlot(p->id);
+        ((CEntityTable *)&g_carMgr)->Func_114910(slot, pool, racerSlot, 1, 1, 1);
+    }
+    char *car = (char *)slot->obj;
+    if (*(signed char *)(car + 0x242b) != g_netSession.FindPlayerSlot(p->id))
+        return;
+    SMatPair *ring = (SMatPair *)(b + 0x3b70) + *(int *)(b + 0x4d70);
+    *ring = pair;
+    *(int *)(b + 0x4d70) += 1;
+    Func_FFDD0(*(short *)(b + 0x6ea), (CMatrix *)&ring->b, (CMatrix *)&ring->a, &ring->z[2], *(CMatrix **)(car + 0x204));
+    ring->m_b1 = 1;
+    if (!(Abs(ring->z[2].x) <= 5.0f && Abs(ring->z[2].y) <= 5.0f && Abs(ring->z[2].z) <= 5.0f))
+        ring->m_b1 = 0;
+    *(int *)(b + 0x4d74) = *(short *)(b + 0x6ea);
 }
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====

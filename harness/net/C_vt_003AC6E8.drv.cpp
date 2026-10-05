@@ -12,6 +12,12 @@
 #include "audio/trackaudio.h"
 #include "vehicle/vehiclesim.h"
 #include "game/racers.h"
+#include "cg1/netclock.h"
+#include "cg1/peerjoin.h"
+#include "traffic/trafficcar.h"
+#include "world/trafficnet.h"
+#include "vehicle/entitytable.h"
+#include "hud/racestate.h"
 
 struct SRec16 { int a, b, c, d; };
 struct SObjD0 { char pad[0xd0]; SRec16 rec; SRec16 GetRec() const; };
@@ -100,6 +106,7 @@ const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
 float ClampedDot(const CVec4 &a, const CVec4 &b);
 float AngleBetween(const CVec4 *a, const CVec4 *b);
+void MatrixAxisAngle(CVec4 *axis, float *angle, CVec4 *pos, CMatrix *m);
 
 // 0xFF830 (not decompiled): stand-in, hidden result slot + three args + angle pointer on the stack, cdecl.
 CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut)
@@ -158,12 +165,7 @@ unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window
 }
 
 // 0x100950 (this=ESI), 0x101790 (e=EAX, p=ECX), 0x1019B0 (stdcall, p on the stack): not decompiled.
-void CNetPlayer::Func_100950()
-{
-    g_fp();
-    g_sink += *(int *)((char *)this + 0x6f0);
-    *(int *)((char *)this + 0x6f4) = g_sink;
-}
+// Func_100950 is now defined in src (p223_net).
 void CNetPlayer::Func_101790(SRingEntry *e)
 {
     g_escape = e;
@@ -244,6 +246,7 @@ struct SSampleRing { char pad[0x5e0]; int m_avg; int m_idx; int m_ring[64]; void
 int g_sampleRingSize = 30;
 int g_netStampLead = 4;
 float g_audioTime;
+void *volatile harness_escape_audio[] = {&g_audioTime};
 void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned char *b, int idx);
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 void MatrixToQuatAxis(CVec4 *out, const float *m);
@@ -268,6 +271,58 @@ int CNetSession::FindPlayerSlot(int id)
     return -1;
 }
 
+
+// 0x1B7160 NetPlayerAddSlot (online_001, matching): the real body (player=EAX, in=ECX, out=EDX, ret 0x14).
+void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
+                                int size, int a, int b, int c)
+{
+    CONV_STACK(id); CONV_STACK(size); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
+    SNetMsgSlot *inSlot = &player->m_inSlots[player->m_numMsgSlots];
+    inSlot->state = id;
+    inSlot->msg = in;
+    inSlot->m_04 = size;
+    SNetMsgSlot *outSlot = &player->m_outSlots[player->m_numMsgSlots];
+    outSlot->m_04 = size;
+    outSlot->state = id;
+    outSlot->msg = out;
+    player->m_outSlots[player->m_numMsgSlots].pad[0] = a;
+    player->m_outSlots[player->m_numMsgSlots].pad[1] = b;
+    player->m_outSlots[player->m_numMsgSlots].pad[2] = c;
+    in->Reset();
+    if (out)
+        out->Reset();
+    player->m_numMsgSlots++;
+}
+// Handler addresses installed by RegisterMessages (only their addresses matter).
+struct CNetMsgBlocks; struct CNetMsgData; struct CNetMsgPeers;
+static int g_hd[12];
+void JoinPacketCallback(SJoinPacket *, int, CPeerJoin *) { g_hd[0]++; g_fp(); }
+void HandleHello(CNetMsgHeader *, int, CNetSession *) { g_hd[1]++; g_fp(); }
+void HandleBlocks(CNetMsgBlocks *, int, CNetSession *) { g_hd[2]++; g_fp(); }
+void HandleStamp(int, CNetMsgHeader *, CNetSession *) { g_hd[3]++; g_fp(); }
+void HandleSnapBlock(CNetMsgData *, int, CNetSession *) { g_hd[4]++; g_fp(); }
+void HandleMark(int, CNetMsgHeader *, CNetSession *) { g_hd[5]++; g_fp(); }
+void HandlePeerList(CNetMsgPeers *, int, CNetSession *) { g_hd[6]++; g_fp(); }
+void HandleModeStamp(int, CNetMsgHeader *, CNetSession *) { g_hd[7]++; g_fp(); }
+void HandleModeValue(CNetMsgHeader *, int, CNetSession *) { g_hd[8]++; g_fp(); }
+void HandleJoinInfo(CNetMsgHeader *, int, CNetSession *) { g_hd[9]++; g_fp(); }
+void HandleFE100(CNetMsgHeader *, int, CNetSession *) { g_hd[10]++; g_fp(); }
+
+CTrafficDriver g_trafficDrivers[8];
+CTrafficWorld g_trafficWorld;
+CCarMgr g_carMgr;
+void *volatile harness_escape_pose[] = {&g_trafficDrivers, &g_trafficWorld, &g_carMgr};
+void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e);
+// 0x114910 (online/vehicle surfaces; this=ECX, six stack args, ret 0x18): stand-in.
+void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)
+{
+    CONV_STACK(other); CONV_STACK(racerPoolSlot); CONV_STACK(racerSlot); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
+    g_escape = other;
+    g_sink = racerPoolSlot + racerSlot + a + b + c;
+    g_fp();
+}
+typedef void (CEntityTable::*PFN_114910)(CEntitySlot *, int, int, int, int, int);
+PIN_METHOD(CEntityTable, Func_114910, PFN_114910);
 struct CMsgHolder { char pad[0xbc0]; CNetMsgHeader msg; };
 
 // esc10: the CVec4 temporaries live in their own helper so HarnessEntry stays unaligned (R7a/R7d).
@@ -291,6 +346,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     PostMsg0A(&h->msg);
     PostSnapshotMsg(m, &g_snapshot);
     p->Func_1027C0();
+    p->RegisterMessages();
+    p->Func_100950();
+    ApplyCarPose(s, p, (SRingEntry *)h);
+    MatrixAxisAngle((CVec4 *)h, (float *)(obj + 0x80), (CVec4 *)(obj + 0x40), (CMatrix *)obj);
     g_sink += ((CPoseMatrix *)obj)->Unpack((char *)p, (float *)(obj + 0x100), (float *)h, (SCarPoseMsg *)m);
     p->Func_100BB0(s);
     p->Func_101C90();

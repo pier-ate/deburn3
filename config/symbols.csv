@@ -4215,3 +4215,6 @@ address,name,kind,convention,confidence,source,notes
 0x00557980,g_feListColour,data,,low,p221_fe,CVec4 colour passed to SetupAnchoredRect in 0xA8330
 0x0056EEF0,g_feScrollAnchor,data,,low,p221_fe,CVec2 anchor of the scroll widget Init
 0x0056EF10,g_feScrollHeight,data,,low,p221_fe,float height of the scroll widget Init
+0x00100CD0,CNetPlayer::RegisterMessages,function,custom(this=EAX),medium,p223_net,installs message slots
+0x000FF650,MatrixAxisAngle,function,custom(axis=EAX pos=EDI m=ESI angle stack),medium,p223_net,matrix to axis/angle/translation
+0x001014F0,ApplyCarPose,function,stdcall custom(n=EAX),medium,p223_net,apply snapshot car pose to pose ring
