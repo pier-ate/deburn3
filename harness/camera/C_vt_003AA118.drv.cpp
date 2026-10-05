@@ -1,5 +1,7 @@
 // Harness driver for src/camera/C_vt_003AA118.cpp.
 #include "camera/flowblend.h"
+#include "race/playerflow.h"
+#include "audio/soundmgr.h"
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -9,8 +11,7 @@ void CFlowBlend::Reset() {}
 void CFlowBlend::V01() {}
 bool CFlowBlend::Begin(float t) { return t > 0; }
 void CFlowBlend::V03(float t) { g_sink = (int)t; }
-void CFlowBlend::Update(float t, int a) { g_sink = (int)t + a; }
-void C_vt_003AA118::Update(float t, int a) { g_sink = (int)t - a; g_fp(); }
+void CFlowBlend::Update(CFlowPoseObj *obj, float dt) { g_sink = (int)dt + (int)obj; }
 void CFlowSink::V00() {}
 void CFlowSink::V01() {}
 void CFlowSink::Notify(void *what) { g_sink = (int)what; g_fp(); }
@@ -37,7 +38,28 @@ extern "C" __declspec(naked) void _CIpow()
     __asm ret
 }
 CBlendWave g_waves[3];
+CBlendWave g_blendWaves[8];
+CBlendWave g_blendWavesB[3];
+int g_audio4D53AC;
+float g_audio4AE1FC;
+const CVec4 g_vecX, g_vecY, g_vecZ;
+CVec4 g_vecOrigin;
+// 0x167C90: this=ESI, index=EDI (callee-saved, arriving directly), caller-pop.
+volatile int g_sinkB, g_sinkC;
+void CPlayerFlow::LeaveSubState(int index)
+{
+    g_sinkB = *(volatile int *)this;
+    g_sinkC = index;
+    g_fp();
+    g_sink = *(volatile int *)this;
+    g_sinkB = index;
+    g_fp();
+    g_sinkC = *(volatile int *)this + index;
+    g_sink = *(volatile int *)this;
+}
 volatile float g_waveOut;
+
+CFlowPoseObj *volatile g_obj;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i, CFlowBlend *b, float t)
 {
@@ -45,6 +67,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, CFlowBlend *b, float t
     g_blends[i].Start(1, 1);
     // 0x15B7F7: push [ebx+0xC]; mov esi, 0x3F7140; call; the results are summed.
     g_waveOut = BlendWaveValue(&g_waves[0], b->m_0C) + BlendWaveValue(&g_waves[1], b->m_0C) * 2.0f;
+    b->Update(g_obj, t);
     b->Reset();
     if (b->Begin(t))
         g_sink = 1;

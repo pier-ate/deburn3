@@ -1,8 +1,10 @@
 // A player-flow blend object (config/tu_split.csv tu 443, 0x15B670-0x15BD10, vtable 0x3AA118).
-// Not decompiled: Update (0x15B750). Placeholder names.
+// Placeholder names.
 #include <math.h>
 #include "camera/flowblend.h"
 #include "core/maths.h"
+#include "audio/soundmgr.h"
+#include "race/playerflow.h"
 
 // FUNCTION: 0x0015b670 ?Reset@C_vt_003AA118@@
 void C_vt_003AA118::Reset()
@@ -47,6 +49,79 @@ bool C_vt_003AA118::Begin(float t)
         break;
     }
     return true;
+}
+
+// FUNCTION: 0x0015b750 ?Update@C_vt_003AA118@@ (NONMATCHING frame size, prologue, this=EBX, switch and wave calls agree; the six wave locals get different stack slots (game 0x14..0x28 in first-use order, with rx written back over a14 and ry at 0x2c; ours 0x18..0x2c) and Rotation's stand-in uses ECX=axis/EAX=ret slot, not the game's EAX=axis/stack ret slot (the header inline Rotation inlines Normalise); tried: nested if/else clock (matches), local declaration orders x2, in-place a14 *= s, LeaveSubState stand-in use counts (fixed ESI/EDI))
+// Advances the blend clock (frame time, or the audio clock in mode 1 of m_1C), leaves the flow's
+// sub-state 15 once the blend is over, otherwise sums the wave values of the current mode into three
+// turn angles and a shift, scales them by m_to, builds the turn matrix about its own axes and applies it
+// to the object's pose.
+void C_vt_003AA118::Update(CFlowPoseObj *obj, float dt)
+{
+    float a14 = 0.0f;
+    float a18 = 0.0f;
+    float a1c = 0.0f;
+    float a20 = 0.0f;
+    float a24 = 0.0f;
+    float a28 = 0.0f;
+    if (m_1C == 0) {
+        m_0C = dt + m_0C;
+    } else if (m_1C == 1) {
+        dt = (float)g_audio4D53AC * g_audio4AE1FC;
+        m_0C = dt + m_0C;
+    }
+    if (m_mode != 2 && m_0C >= m_from) {
+        ((CPlayerFlow *)m_owner)->LeaveSubState(0xF);
+        return;
+    }
+    switch (m_mode) {
+    case 0:
+        a14 = BlendWaveValue(&g_blendWaves[0], m_0C);
+        a28 = BlendWaveValue(&g_blendWaves[1], m_0C);
+        a20 = BlendWaveValue(&g_blendWavesB[0], m_0C);
+        a24 = BlendWaveValue(&g_blendWavesB[1], m_0C);
+        a1c = BlendWaveValue(&g_blendWavesB[2], m_0C);
+        break;
+    case 1:
+        a1c = BlendWaveValue(&g_blendWaves[2], m_0C);
+        break;
+    case 2:
+        a14 = BlendWaveValue(&g_blendWaves[3], m_0C);
+        a20 = BlendWaveValue(&g_blendWaves[4], m_0C);
+        a18 = BlendWaveValue(&g_blendWaves[5], m_0C);
+        break;
+    case 3:
+        a28 = BlendWaveValue(&g_blendWaves[7], m_0C);
+        a18 = BlendWaveValue(&g_blendWaves[6], m_0C);
+        break;
+    }
+    a20 *= m_to;
+    a24 *= m_to;
+    a18 *= m_to;
+    a1c *= m_to;
+    float rz = m_to * a28;
+    float ry = m_to * 0.0f;
+    float rx = m_to * a14;
+    a14 = rx;
+    CMatrix m;
+    m.row[0] = g_vecX;
+    m.row[1] = g_vecY;
+    m.row[2] = g_vecZ;
+    m.row[3] = g_vecOrigin;
+    if (rz != 0.0f)
+        m = m * CMatrix::Rotation(m.row[2], rz);
+    if (ry != 0.0f)
+        m = m * CMatrix::Rotation(m.row[1], ry);
+    if (rx != 0.0f)
+        m = m * CMatrix::Rotation(m.row[0], rx);
+    m.row[3].x = a20;
+    m.row[3].y = a24;
+    m.row[3].z = a18;
+    CMatrix q;
+    q = obj->m_pose.ToMatrix();
+    q = m * q;
+    obj->m_10 += a1c;
+    obj->m_pose.FromMatrix(q);
 }
 
 // FUNCTION: 0x0015bc50
