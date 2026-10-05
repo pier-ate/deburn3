@@ -97,7 +97,7 @@ struct CTrackAudio
     // Raw field access (TODO(merge): real members; the pad ranges above hide them).
     template <class T> T &At(int offset) { return *(T *)((char *)this + offset); }
     // Callees of those (other TUs' code in the game; harness stand-ins in audio_015.callees.cpp).
-    void Func_14D5F0(const CVec4 *pos, float t, int zero);      // this=EAX, ret 0xC
+    void Func_14D5F0(const CVec4 *pos, float t, bool zero);      // this=EAX, ret 0xC
     void Func_14DB50(const CVec4 *pos, void *x, bool flag);      // this=EAX, ret 0xC
     void Func_14D8A0(const CVec4 *pos, void *x, bool zero);      // this=EAX, ret 0xC
     void Func_14EB00(const CVec4 *pos, float t);                // this=EAX, pos=EDX, t=XMM0
@@ -116,8 +116,9 @@ struct CTrackAudio
     void Func_150040(const CVec4 *pos, float t, char flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
     void Func_150260(const CVec4 *pos, float t, char flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
     // p157_aud (not decompiled: stand-ins in harness/audio/audio_015.callees.cpp).
-    void Func_14F130(const CVec4 *pos, float t, int zero);      // 0x14F130 this=EAX, three stack args, ret 0xC
+    void Func_14F130(const CVec4 *pos, float t, bool zero);      // 0x14F130 this=EAX, three stack args, ret 0xC
     void Func_14EEA0(const CVec4 *pos, float t);                // 0x14EEA0 this=ECX, pos=EAX, t=XMM0
+    void Func_14D2C0(CCarEntity *car);                          // 0x14D2C0 this=ECX, car=EAX (p266): one-shot crash cue at the car
 };
 
 extern CTrackAudio g_trackAudio;            // 0x0040F270

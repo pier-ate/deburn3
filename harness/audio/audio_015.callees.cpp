@@ -8,14 +8,7 @@
 static void (*volatile g_fp)();
 volatile int g_cs1, g_cs2, g_cs3, g_cs4, g_cs5, g_cs6, g_cs7;
 
-// this=EAX, three stack dwords, ret 0xC.
-void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, int zero)
-{
-    CONV_STACK(pos); CONV_STACK(t); CONV_STACK(zero);
-    g_cs1 = m_randA;
-    g_fp();
-    g_cs1 = (int)pos + (int)t + zero;
-}
+// 0x14D5F0 is defined in src/audio/audio_015.cpp (physics_002's stand-in: harness/physics/physics_002.standins.cpp).
 // 0x14DB50 is defined in src/audio/audio_015.cpp.
 // 0x14D8A0 is defined in src/audio/audio_015.cpp.
 volatile float g_csf;
@@ -177,15 +170,8 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
 // 0x14F3E0 is defined in src/audio/audio_015.cpp.
 
 // p157_aud: callees of CTrackCar::Func_14D0F0.
-// 0x14F130: this=EAX, three stack dwords, ret 0xC.
+// 0x14F130 is defined in src/audio/audio_015.cpp.
 volatile int g_cs16, g_cs17;
-void CTrackAudio::Func_14F130(const CVec4 *pos, float t, int zero)
-{
-    CONV_STACK(pos); CONV_STACK(t); CONV_STACK(zero);
-    g_cs16 = m_randB;
-    g_fp();
-    g_cs16 = (int)pos + (int)t + zero;
-}
 // 0x14EEA0 is defined in src/audio/audio_015.cpp.
 
 // 0x14A710: this=EAX (called by CAudioGame1150::Init 0x14B3D0, not decompiled); the global at 0x3EC42C is owned by the driver.
@@ -203,3 +189,7 @@ void CVoice::SetMixLevels(float a, float b, float c, float d, float e, float f, 
     g_fp();
     g_cs18 = m_id + flags37;
 }
+
+// p266: 0x1CCDA0 CVoice::Stop (this=ESI, used twice after a call).
+volatile int g_cs19;
+void CVoice::Stop() { g_fp(); g_cs19 = m_id; g_fp(); g_cs19 = m_id + flags37; }

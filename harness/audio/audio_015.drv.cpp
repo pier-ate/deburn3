@@ -54,6 +54,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     g_sinkF = ta->Jitter(0.1f);                 // 0x14D498: push 0x3dcccccd; mov eax,esi; fstp
     ta->StopVoice864();                         // 0x1509E3: mov edi,ebp
     mgr->DisableEffects();                      // virtual slot 4 (0x16D57)
+    g_trackAudio.Func_14D2C0(car);              // 0x186887: mov eax,edi; mov ecx,0x40F270
     g_trackAudio.Func_14D580(car);              // 0x181A66: mov ecx,0x40F270 (esi = car)
     g_trackAudio.Func_14EAC0(&car->m_matrix->row[3], t);   // 0x12A893: edi = pos, esi = 0x40F270
     g_trackAudio.Func_14E780(type != 0, type, &car->m_matrix->row[3], t);  // 0x183B42: push 0x40F270; cl = flag

@@ -29,6 +29,7 @@
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 #include <stdio.h>
 #include "cg1/cgsid.h"
+#include "core/valuedb.h"
 
 // FUNCTION: 0x00143190
 float CSoundCurve::Eval(float a, float b)
@@ -1356,4 +1357,53 @@ void CAmbientSlot::Retire()
     m_14 = 0;
     r->m_44 = 0;
     m_16[0] = 0x3C;
+}
+
+// Sound/Esm value-DB registration state (.data). The two ids are lazily reset from -1.
+extern const char *g_esmCfgPath;        // 0x003EC2DC "../export/ValueDB/Sound/Esm.cfg"
+extern const char *g_esmGroup;          // 0x003EC2E0 "Sound/Esm"
+extern int g_esmId1;                    // 0x003EC2E4
+extern int g_esmId2;                    // 0x003EC2E8
+extern bool g_esmRegistered;            // 0x004A1DCD
+extern float g_esmAirSatTime;           // 0x003EC2FC
+extern float g_esmAirSatScalar;         // 0x003EC300
+extern float g_esmLandModTime;          // 0x003EC304
+extern float g_esmOffroadPeriod;        // 0x003EC30C
+extern float g_slotStepScale, g_slotStepGain, g_slotStepLoFrac, g_slotStepHiFrac, g_slotStepBlend,
+             g_slotStepPeriodMin, g_slotStepPeriodMax;
+
+// FUNCTION: 0x00148c10 ?Init@CWaveBank@@QAEXXZ (NONMATCHING only the entry: the game loads g_esmId1 into ECX right after the xorps (before push ebx) and keeps -1 in EAX (`or eax,-1`) for both id compares; ours compares against immediates; the 13 RegisterFloat calls and stores match; tried: id1 local at top, both ids as locals, unsigned compares, compares before the stores)
+void CWaveBank::Init()
+{
+    m_5d = 0;
+    m_34 = 0;
+    m_30 = 0;
+    m_38 = 0;
+    m_5e = false;
+    m_5f[0] = 0;
+    m_5f[1] = 0;
+    m_3c = 0;
+    for (int i = 0; i < 7; i++)
+        m_08[i] = 0.0f;
+    if (g_esmId1 == -1)
+        g_esmId1 = 0;
+    if (g_esmId2 == -1)
+        g_esmId2 = 0;
+    if (g_esmRegistered)
+        return;
+    g_valueDB->m_registry.RegisterFloat("Rpm Modulation Max Amplitude", g_esmGroup, &g_voiceJitterAmp, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Oscillator period", g_esmGroup, &g_voiceJitterPeriod, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Total Modulation Time (seconds)", g_esmGroup, &g_voiceJitterBase, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Time Till Full Air Saturation", g_esmGroup, &g_esmAirSatTime, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Full Air Saturation Scalar", g_esmGroup, &g_esmAirSatScalar, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Time to modulate on landing", g_esmGroup, &g_esmLandModTime, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Time Till Full Offroad Saturation", g_esmGroup, &g_slotStepScale, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Offroad Oscillator period", g_esmGroup, &g_esmOffroadPeriod, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Offroad Max Amplitude", g_esmGroup, &g_slotStepGain, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Offroad Modulation Start Speed (percent of top)", g_esmGroup, &g_slotStepLoFrac, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Offroad Modulation End Speed (percent of top)", g_esmGroup, &g_slotStepHiFrac, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Offroad Modulation Period Min", g_esmGroup, &g_slotStepPeriodMin, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Offroad Modulation Period Max", g_esmGroup, &g_slotStepPeriodMax, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Offroad Lerp time", g_esmGroup, &g_slotStepBlend, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_esmRegistered = true;
 }

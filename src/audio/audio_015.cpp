@@ -1245,6 +1245,158 @@ void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *x, bool zero)
     g_soundMgr.m_player.Play(&params);
 }
 
+// FUNCTION: 0x0014d5f0 ?Func_14D5F0@CTrackAudio@@QAEXPBUCVec4@@M_N@Z (NONMATCHING same cause as its twins 0x14D8A0/0x14DB50: the game hoists EBX=0 at entry (cmp al,bl, byte ctor stores from BL, 0x60 frame) and ours uses EDI=0 with imm/test forms (0x54 frame); the game also copies pos through a CVec3f temp in integer registers; tried: zero as int and bool, pos through a CVec3f local before/after the params ctor)
+// The third HUD-hidden cue (window m_598..m_5A4, state byte +0x8CB, sound 0x72231F8BBB3BDC00); this=EAX, pos/t/zero
+// on the stack, ret 0xC. Unlike its twins 0x14D8A0/0x14DB50 it has no re-trigger flag: `zero` picks the priority.
+void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, bool zero)
+{
+    if (At<bool>(0x8DF))
+        return;
+    bool hidden = false;
+    const bool *hud = &g_hudHidden;
+    for (int n = g_numLocalRacers; n > 0; n--, hud += 0x27E0)
+        hidden = hidden || *hud;
+    if (!hidden)
+        return;
+    if (At<unsigned char>(0x8CB))
+        return;
+    CSoundParams params;
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    At<unsigned char>(0x8CB) = 30;
+    params.m_20 = 1.0f;
+    float frac = (t - At<float>(0x598)) / (At<float>(0x5A4) - At<float>(0x598));
+    frac = ClampF(frac, 0.0f, 1.0f);
+    float volume = (At<float>(0x5BC) - At<float>(0x5B0)) * frac + At<float>(0x5B0);
+    float freqScale = (At<float>(0x5D4) - At<float>(0x5C8)) * frac + At<float>(0x5C8);
+    if (g_race.IsShowingReplay()) {
+        bool inCone = false;
+        for (int i = 0; i < g_numLocalRacers; i++)
+            inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
+        if (!inCone)
+            return;
+        params.m_maxDistance = 45.0f;
+        volume = volume * 0.85f;
+    } else {
+        params.m_maxDistance = 15.0f;
+    }
+    params.m_volume = volume;
+    static const CgsID kSoundId = 0x72231F8BBB3BDC00ui64;
+    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
+    params.m_priority = zero ? 1 : 3;
+    g_soundMgr.m_player.Play(&params);
+}
+
+// FUNCTION: 0x0014d2c0 (NONMATCHING the game calls the CSoundParams ctor out of line (call 0x1CD180 with eax=&params, then stores x/y/z) where ours inlines it, which reshuffles the float schedule and the sound-id selection; the frame (and esp,-16), the two generator steps, FindBankSound/Jitter/Play calls and constants line up; tried: the driver's -inlT70 and -inlT56 (the latter regresses other targets); no src-side way to force an out-of-line header inline)
+// Plays one of two crash-cue variants (picked by the additive generator) at the car once its window
+// m_6B8..m_6BC has opened (this=ECX, car=EAX; car+0x194 is the cue time). The state byte +0x8C9 holds a
+// random 20..39 retrigger delay; the voice's two bytes at +0x84/+0x87 are set to 0xFF.
+void CTrackAudio::Func_14D2C0(CCarEntity *car)
+{
+    if (At<bool>(0x8DF))
+        return;
+    if (At<unsigned char>(0x8C9))
+        return;
+    float t = *(float *)((char *)car + 0x194);
+    if (At<float>(0x6B8) > t)
+        return;
+    CVec4 pos = car->m_matrix->row[3];
+    m_randA = (m_randA << 16) + (m_randA >> 16);
+    m_randA += m_randB;
+    m_randB += m_randA;
+    unsigned pick = (unsigned)m_randA % 20;
+    float frac = (t - At<float>(0x6B8)) / (At<float>(0x6BC) - At<float>(0x6B8));
+    At<unsigned char>(0x8C9) = (unsigned char)(pick + 20);
+    frac = ClampF(frac, 0.0f, 1.0f);
+    float freqScale = (At<float>(0x6CC) - At<float>(0x6C8)) * frac + At<float>(0x6C8);
+    CSoundParams params;
+    params.m_x = pos.x;
+    params.m_y = pos.y;
+    params.m_z = pos.z;
+    params.m_volume = (At<float>(0x6C4) - At<float>(0x6C0)) * frac + At<float>(0x6C0);
+    m_randA = (m_randA << 16) + (m_randA >> 16);
+    m_randA += m_randB;
+    m_randB += m_randA;
+    static const CgsID kSoundIdA = 0x7DFA26669FBC1200ui64;
+    static const CgsID kSoundIdB = 0x7DFA266669AA26C0ui64;
+    params.m_20 = 1.0f;
+    params.m_sound = FindBankSound((unsigned)m_randA % 10 < 5 ? &kSoundIdA : &kSoundIdB, At<void *>(0x880), 1);
+    float jit = Jitter(0.1f) * freqScale;
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
+    params.m_priority = 3;
+    if (g_race.IsShowingReplay()) {
+        bool inCone = false;
+        for (int i = 0; i < g_numLocalRacers; i++)
+            inCone = inCone || Func_1518F0(i, &pos, g_trackAudioConeCos);
+        if (!inCone)
+            return;
+        params.m_maxDistance = 120.0f;
+        params.m_volume = params.m_volume * 0.85f;
+    } else {
+        params.m_maxDistance = 40.0f;
+    }
+    CVoice *voice = g_soundMgr.m_player.Play(&params);
+    if (voice) {
+        struct CVoiceHw { char pad00[0x84]; unsigned char m_84; char pad85[2]; unsigned char m_87; };
+        unsigned char full = 0xFF;
+        (*(CVoiceHw **)((char *)voice + 0xC))->m_87 = full;
+        (*(CVoiceHw **)((char *)voice + 0xC))->m_84 = full;
+    }
+}
+
+// FUNCTION: 0x0014f130 ?Func_14F130@CTrackAudio@@QAEXPBUCVec4@@M_N@Z (NONMATCHING same EBX=0-at-entry cause as 0x14D5F0 (cmp al,bl forms, byte ctor stores from BL, FindBankSound result reloaded from its stack slot after Jitter); ours uses imm/test forms with a 0x4c-sized frame difference; body, calls and constants line up; tried: zero as int and bool)
+// Starts the one-shot cue of the window m_6E8..m_6EC (state byte +0x8C8 = 20) and drops the voice at +0x87C when
+// +0x8E4 is set; louder when +0x8DF is set, farther and louder-in-range in a replay. `zero` picks the priority
+// (this=EAX, pos/t/zero on the stack, ret 0xC).
+void CTrackAudio::Func_14F130(const CVec4 *pos, float t, bool zero)
+{
+    if (At<float>(0x6E8) > t)
+        return;
+    if (At<unsigned char>(0x8C8))
+        return;
+    if (At<bool>(0x8E4)) {
+        CVoice *old = At<CVoice *>(0x87C);
+        if (old) {
+            old->Stop();
+            At<CVoice *>(0x87C) = 0;
+        }
+    }
+    float frac = (t - At<float>(0x6E8)) / (At<float>(0x6EC) - At<float>(0x6E8));
+    At<unsigned char>(0x8C8) = 20;
+    frac = ClampF(frac, 0.0f, 1.0f);
+    float volume = (At<float>(0x6F4) - At<float>(0x6F0)) * frac + At<float>(0x6F0);
+    float freqScale = (At<float>(0x6FC) - At<float>(0x6F8)) * frac + At<float>(0x6F8);
+    CSoundParams params;
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    params.m_20 = 1.0f;
+    if (At<bool>(0x8DF))
+        volume = volume * 2.0f;
+    params.m_volume = volume;
+    static const CgsID kSoundId = 0x7DFA266635D86140ui64;
+    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    float jit = Jitter(0.1f) * freqScale;
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
+    params.m_priority = zero ? 1 : 2;
+    if (g_race.IsShowingReplay()) {
+        bool inCone = false;
+        for (int i = 0; i < g_numLocalRacers; i++)
+            inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
+        if (!inCone)
+            return;
+        params.m_maxDistance = 150.0f;
+        params.m_volume = params.m_volume * 0.85f;
+    } else {
+        params.m_maxDistance = 50.0f;
+    }
+    CVoice *voice = g_soundMgr.m_player.Play(&params);
+    if (voice)
+        voice->SetMixLevels(0.63f, 0.63f, 0.31f, 0.5f, 0.42f, 0.42f, 1);
+}
+
 // FUNCTION: 0x0014f3e0 (NONMATCHING one cause: the game reloads params.m_sound from its stack slot after the Jitter call (mov eax,[esp+0x38]) where ours keeps the FindBankSound result in EBP, which also turns the cone-cos push into edx; everything else (rand step, clamp, lerps, params, x87 frequency product, replay tail, SetMixLevels call) matches; tried: Jitter result as a named local (fixes the fmul st(1) shape), jit before the product, rate/scale locals; same as 0x14EEA0)
 // Starts the one-shot cue sound of the window m_6D0..m_6D4 once its time has come (state byte +0x8C7 = 20 +
 // a random 0..19), fading volume and pitch along the window; louder when +0x8DF is set; in a replay it plays

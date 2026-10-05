@@ -15,12 +15,18 @@ struct CWaveBank
 {
     void Init();                        // 0x00148C10 (this=EAX)
 
-    char m_00[0x5E];
+    char  m_00[8];
+    float m_08[7];                      // +0x08..0x20 zeroed by Init
+    char  m_24[0x30 - 0x24];
+    int   m_30, m_34, m_38, m_3c;       // zeroed by Init
+    char  m_40[0x5D - 0x40];
+    char  m_5d;                         // +0x5D (zeroed by Init)
     bool m_5e;                          // +0x5E
     char m_5f[0x98 - 0x5F];
     int  m_98;                          // +0x98
     char m_9c[0xC8 - 0x9C];
 };
+typedef char CheckSize_CWaveBank[sizeof(CWaveBank) == 0xC8 ? 1 : -1];
 
 // The five slots at CVehicleSoundBanks +0xD0 (stride 0xD0) are audio/vehicleaudiomgr.h's
 // CVehicleSoundSlot (vtable 0x3AD190; g_vehicleAudioMgr.m_slots): CWaveBank overlays their first

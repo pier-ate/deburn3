@@ -6,6 +6,7 @@
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
 #include "cg1/audioengine.h"
+#include "core/valuedb.h"
 // enginesoundcfg.h's curve record shares its name with audio014.h's CSoundCurve: rename it here.
 #define CSoundCurve CSoundCurveCfg
 #include "audio/engineaudio.h"
@@ -97,10 +98,19 @@ void CSoundBankList::Unload(void *bank)
     g_abSink = m_pad[2] + a + b;
 }
 
-// 0x148C10: this=EAX, preserves EBX/ESI/EDI.
-void CWaveBank::Init()
+// 0x1AEE20 CValueRegistry::RegisterFloat: flags=EAX, group=ECX, name=EDX, the rest on the stack (ret 0x18).
+void CValueRegistry::RegisterFloat(const char *name, const char *group, float *var, const char *cfg,
+                                   float min, float max, unsigned char count, int flags)
 {
-    g_abSink = m_5e;
+    CONV_STACK_THIS();
+    CONV_STACK(var);
+    CONV_STACK(cfg);
+    CONV_STACK(min);
+    CONV_STACK(max);
+    CONV_STACK(count);
+    g_abSink = flags;
+    g_abEscape = (void *)group;
+    g_abEscape = (void *)name;
     g_abFp();
 }
 

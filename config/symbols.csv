@@ -4459,3 +4459,13 @@ address,name,kind,convention,confidence,source,notes
 0x00094690,COnlineScreen3ABF94::PollBlockPrompt,function,thiscall-custom(this=EBX),medium,p264_fron,block-confirm prompt poll
 0x00094860,COnlineScreen3ABF94::PollInvitePrompt0,function,thiscall-custom(this=EBX),medium,p264_fron,invite prompt poll mode 0
 0x00094A30,COnlineScreen3ABF94::PollInvitePrompt1,function,thiscall-custom(this=EBX),medium,p264_fron,invite prompt poll mode 1
+0x003EC2DC,g_esmCfgPath,data,,medium,p266_audi,"../export/ValueDB/Sound/Esm.cfg" pointer used by CWaveBank::Init registration
+0x003EC2E0,g_esmGroup,data,,medium,p266_audi,"Sound/Esm" pointer
+0x003EC2E4,g_esmId1,data,,low,p266_audi,int reset from -1 to 0 by CWaveBank::Init
+0x003EC2E8,g_esmId2,data,,low,p266_audi,int reset from -1 to 0 by CWaveBank::Init
+0x004A1DCD,g_esmRegistered,data,,medium,p266_audi,bool: Esm ValueDB floats registered
+0x003EC2FC,g_esmAirSatTime,data,,medium,p266_audi,float Time Till Full Air Saturation
+0x003EC300,g_esmAirSatScalar,data,,medium,p266_audi,float Full Air Saturation Scalar
+0x003EC304,g_esmLandModTime,data,,medium,p266_audi,float Time to modulate on landing
+0x003EC30C,g_esmOffroadPeriod,data,,medium,p266_audi,float Offroad Oscillator period
+0x0014D2C0,CTrackAudio::Func_14D2C0,function,thiscall(ecx;eax=car),medium,p266_audi,crash cue at car (this=ECX car=EAX)
