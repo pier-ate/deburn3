@@ -1,6 +1,8 @@
 // Harness driver for src/hud/hudsigns.cpp (sign textures, CHudWidget base methods).
 #include "hud/hudwidget.h"
 
+static CVec4 *volatile g_aligned4;
+
 // Stand-ins for globals owned by other TUs.
 CRaceObj       g_race;
 CTextBank     *g_textBank;
@@ -19,6 +21,11 @@ float          g_padTime, g_worldTime;
 bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
+
+int g_signA[20], g_signTex[25], g_signTail[7], g_signMem[41], g_signB[17];
+extern void HudResetSigns();
+// 0x4DA90 is called from 0x526C0, an `and esp,-16` frame.
+static __declspec(noinline) void CallResetSigns() { CVec4 al_v; al_v.x = 1.0f; al_v.y = 2.0f; al_v.z = 3.0f; al_v.w = 4.0f; g_aligned4 = &al_v; HudResetSigns(); }
 
 // A widget like the game's (the base methods are reached from 19 Init call sites, the vtable and
 // three SetVisible / SetPoolLayers callers).
@@ -56,6 +63,7 @@ float g_t, g_dt;
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     switch (i) {
+    case 99: CallResetSigns(); break;   // 0x52A91
     case 0: g_testWidgets[0].Init(0, 7, 1); break;
     case 1: g_testWidgets[1].Init(1, 5, 2); break;
     case 2: g_testWidgets[2].Fade(g_t, i == 2); break;

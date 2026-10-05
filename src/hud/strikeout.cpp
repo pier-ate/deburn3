@@ -255,6 +255,125 @@ void CStrikeIcon::CreateScoreObject(int score)
     t->scale = 1.0f;
 }
 
+CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/C_vt_003AB368.cpp)
+
+// FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCStrikeIcon@@@Z (NONMATCHING all instructions match except the EAX/ECX/EDX rotation of the CVec2 temporaries (game: half copy via ECX/EDX, pos via EAX/ECX, tex0 store via EAX; ours one step rotated) and the order of the 0.5f / t reloads after SinCosVec2; tried: float locals vs CVec2 half local vs one-expression, CVec4 d vs in-place sc, ge/lt return form; untried: a top-of-function `CVec2 half;` assigned later, which fixed the temp-copy slots in 0x568A0)
+// First stage of the icon: the back plate drops in while the icon spirals in (sin/cos of two
+// angles), and the score text fades in from half a second on. Runs until 1.5 s.
+bool StrikeIconSpinIn(CStrikeIcon *icon)
+{
+    float t = icon->time;
+    CStrikeSprite *front = (CStrikeSprite *)icon->tex0;
+    float rise = 0.0f;
+    if (t < 0.25f)
+        rise = kStrike_74 * 4.0f * (0.25f - t);
+    front->alpha = rise;
+    float fade = 1.0f;
+    if (t < 0.2f)
+        fade = t * 5.0f;
+    CVec4 c;
+    front = (CStrikeSprite *)icon->tex0;
+    c = front->colour;
+    c.w = fade;
+    front->colour = c;
+    CStrikeSprite *back = (CStrikeSprite *)icon->tex2;
+    if (back) {
+        float scale = 1.0f;
+        if (t < 1.5f)
+            scale = t * 0.6666667f;
+        back->m_24 = scale;
+    }
+    CVec2 pos = icon->base - *(CVec2 *)&icon->width * 0.5f;       // width, height
+    if (t < 0.7f) {
+        CVec4 sc;
+        sc = SinCosVec2(t * 53.4071f, t * 59.6903f);
+        float k = (0.7f - t) * 14.285714f;
+        sc = sc * k;
+        pos.x += sc.x;
+        pos.y += sc.z;
+    }
+    ((CStrikeSprite *)icon->tex0)->pos = pos;
+    if (icon->score && t > 0.5f) {
+        if (!icon->tex1)
+            icon->CreateScoreObject(icon->score);
+        float f = 1.0f;
+        if (t < 0.75f)
+            f = (t - 0.5f) * 4.0f;
+        CStrikeSprite *text = (CStrikeSprite *)icon->tex1;
+        c = text->colour;
+        c.w = f;
+        text->colour = c;
+    }
+    if (icon->time >= kStrike_90)
+        return false;
+    return true;
+}
+
+// FUNCTION: 0x000568a0
+// Burst-out stage: from half a second after the icon's duration the plate and back plate grow a
+// quarter while fading out; the score text pops and is freed at half a second.
+bool StrikeIconBurstOut(CStrikeIcon *icon)
+{
+    CVec4 c;
+    CVec2 size;
+    float d = icon->time - icon->duration;
+    if (d > kStrike_80) {
+        float u = (d - kStrike_80) * 4.0f;
+        float u2 = u * u;
+        float scale = u2 * 0.25f + 1.0f;
+        float fade = 1.0f - u2;
+        size = *(CVec2 *)&icon->width * scale;
+        CVec2 half = size * 0.5f;
+        CVec2 pos = icon->base - half;
+        ((CStrikeSprite *)icon->tex0)->pos = pos;
+        ((CStrikeSprite *)icon->tex0)->size = size;
+        CStrikeSprite *front = (CStrikeSprite *)icon->tex0;
+        c = front->colour;
+        c.w = fade;
+        front->colour = c;
+        if (icon->tex2) {
+            size = icon->extent * scale;
+            CVec2 half2 = size * 0.5f;
+            CVec2 pos2 = icon->center - half2;
+            ((CStrikeSprite *)icon->tex2)->pos = pos2;
+            ((CStrikeSprite *)icon->tex2)->size = size;
+            CStrikeSprite *back = (CStrikeSprite *)icon->tex2;
+            c = back->colour;
+            c.w = fade;
+            back->colour = c;
+        }
+    }
+    if (icon->tex1) {
+        float a, b;
+        if (d > 0.25f) {
+            a = 0.0f;
+            b = 1.0f;
+        } else {
+            float q = d * 4.0f;
+            a = 1.0f - q;
+            b = q * 2.0f + 1.0f;
+        }
+        CStrikeText *text = (CStrikeText *)icon->tex1;
+        text->scale = b;
+        text->timer = a;
+        if (d > kStrike_4c) {
+            float end = kStrike_4c + 0.25f;
+            if (end > d) {
+                CStrikeSprite *spr = (CStrikeSprite *)icon->tex1;
+                c = spr->colour;
+                c.w = (end - d) * 4.0f;
+                spr->colour = c;
+            } else {
+                icon->dict->Free(icon->tex1, icon->layerA);
+                icon->tex1 = 0;
+            }
+        }
+    }
+    if (d >= kStrike_84)
+        return false;
+    return true;
+}
+
 // FUNCTION: 0x00056b30
 bool StrikeIconSlideIn(CStrikeIcon *icon)
 {

@@ -4221,3 +4221,7 @@ address,name,kind,convention,confidence,source,notes
 0x000C21F0,C_vt_003AB540::Func_C21F0,function,thiscall-stack-this-eax-rows,medium,p222_fe,wraps text rows wider than box (rows=EAX; this on stack; ret 4)
 0x00060F60,Func_60F60,function,custom-eax,high,p222_fe,load screen block result layout (versus/online); block=EAX
 0x000611F0,Func_611F0,function,custom-eax,high,p222_fe,load screen block layout for series screen; block=EAX
+0x00052AB0,CHud::Setup,func,thiscall(ebx),likely,src/hud/hud_009.cpp,
+0x000568A0,StrikeIconBurstOut,func,cdecl,likely,src/hud/strikeout.cpp,stage callback
+0x0004DA90,HudResetSigns,func,cdecl,likely,src/hud/hudsigns.cpp,called from 0x526C0
+0x0054F510,s_signStyle,data,,likely,src/hud/hudsigns.cpp,3 x 0x20 entries

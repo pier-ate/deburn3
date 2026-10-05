@@ -223,3 +223,10 @@ bool CCountdownWidget::Init(int player, int anchor, int flags, bool allRacers)
     return true;
 }
 void CCountdownWidget::Update(float dt) { g_sink[6] = (int)dt + 12; }
+
+// 0x52D50 CHud::PrepareNormalComponents: this=EDI, caller-pops.
+void CHud::PrepareNormalComponents()
+{
+    g_sink[7] = (int)this;
+    g_clobber();
+}

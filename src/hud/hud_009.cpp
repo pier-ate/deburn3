@@ -32,6 +32,10 @@ extern char             g_strikeArgs[2][0x20];  // 0x003FDC00, 0x003FED50 (widge
 extern float            g_hudViewWidth;         // 0x0054FA88
 extern float            g_hudViewHeight;        // 0x0054F8F0
 
+extern void HudInitLayoutWidgetsA(CHud *hud);
+extern void HudInitLayoutWidgetsB(CHud *hud);
+extern void HudInitMessageWidgets(CHud *hud);
+
 // FUNCTION: 0x00052ce0
 void __stdcall HudInitModeWidgets(CHud *hud)
 {
@@ -362,3 +366,85 @@ CVec4 g_hudColourLo;                                     // 0x0054fa50
 CVec4 g_hudBarColour;                                    // 0x0054fa00
 CVec4 g_hudColourHi;                                     // 0x0054fa20
 // ==== end datadefs ====
+
+#if 0   // CHud::Setup 0x52AB0 (NONMATCHING): disabled because, as the caller of HudInitLayoutWidgetsA/B and ResetView, it moves the alignment/convention context of the existing harness stand-ins and regresses 0x53300, 0x53420, 0x538B0 (needs ALIGN_NEED work in hud_009.standins.cpp)
+// Detaches every widget of the player's list (clears the links) and empties the list.
+static __forceinline void HudDropWidgets(CHudPlayer *p)
+{
+    CHudWidget *w = p->widgets;
+    if (w) {
+        CHudWidget *next;
+        do {
+            next = w->m_next;
+            w->m_next = 0;
+            w = next;
+        } while (next);
+    }
+    p->widgets = 0;
+}
+
+// FUNCTION: 0x00052ab0 ?Setup@CHud@@QAE_NXZ (NONMATCHING all code and stack layout match; only register homes differ: the original keeps the loop counter in EDI and the zero constant in ESI across the whole function (xor esi,esi after each branch, final loop guard cmp [this+0x170],esi), mine swaps EDI/ESI in the first loops and tests eax; tried: pointer/index loops, forceinline list-clear helper, shared/separate counters, 4 vs 2 CVec2 locals then scoped blocks)
+// Builds the HUD for the current layout: drops the widgets of the first two views when re-entered
+// (m_178 == 0x17), resets the views, splits the screen for two players (side by side with the wide
+// bar, otherwise top / bottom), then creates the layout widgets and fades every view in.
+bool CHud::Setup()
+{
+    int i;
+    if (m_178 == 0x17) {
+        for (i = 0; i < 2; i++)
+            HudDropWidgets(&players[i]);
+    }
+    CHudPlayer *q = players;
+    for (i = 0; i < layoutMode; i++, q++)
+        q->ResetView();
+    if (layoutMode == 2) {
+        if (g_hudWideBar) {
+            static float halfWidth = g_hudViewWidth * 0.5f;
+            {
+                CVec2 size(halfWidth, g_hudViewHeight);
+                CVec2 pos(0.0f, 0.0f);
+                players[0].SetRoot(&pos, &size);
+            }
+            {
+                CVec2 pos;
+                CVec2 size(halfWidth, g_hudViewHeight);
+                pos.x = halfWidth;
+                pos.y = 0.0f;
+                players[1].SetRoot(&pos, &size);
+            }
+        } else {
+            static float halfHeight = g_hudViewHeight * 0.5f;
+            {
+                CVec2 size(g_hudViewWidth, halfHeight);
+                CVec2 pos(0.0f, 0.0f);
+                players[0].SetRoot(&pos, &size);
+            }
+            {
+                CVec2 pos;
+                CVec2 size(g_hudViewWidth, halfHeight);
+                pos.x = 0.0f;
+                pos.y = halfHeight;
+                players[1].SetRoot(&pos, &size);
+            }
+        }
+    } else {
+        players[0].FreeSprites();
+        players[1].FreeSprites();
+    }
+    *((char *)this + 0xE0) = 0;
+    PrepareNormalComponents();
+    HudInitLayoutWidgetsA(this);
+    HudInitLayoutWidgetsB(this);
+    HudInitMessageWidgets(this);
+    for (i = 0; i < layoutMode; i++) {
+        CHudPlayer *p = &players[i];
+        p->state = 0;
+        p->prevState = 5;
+        p->SetWidgetsFade(1.0f);
+        p->prevState = 0;
+        p->state = 0;
+    }
+    m_178 = 0x17;
+    return true;
+}
+#endif

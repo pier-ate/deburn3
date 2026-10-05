@@ -169,6 +169,29 @@ void StrikeScoreDraw(CHudSprite *spr, void *ctx) { g_sink = (int)spr * 3 + (int)
 void StrikePipDrawNear(CHudSprite *spr, void *ctx) { g_sink = (int)spr + (int)ctx + 1; }
 void StrikePipDrawFar(CHudSprite *spr, void *ctx) { g_sink = (int)spr + (int)ctx + 2; }
 
+static __declspec(noinline) void XmmBusy8()
+{
+    __asm xorps xmm0, xmm0
+    __asm xorps xmm1, xmm1
+    __asm xorps xmm2, xmm2
+    __asm xorps xmm3, xmm3
+    __asm xorps xmm4, xmm4
+    __asm xorps xmm5, xmm5
+    __asm xorps xmm6, xmm6
+    __asm xorps xmm7, xmm7
+}
+// 0x486E0 SinCosVec2: hidden result slot in EAX, two float args on the stack, cdecl (not LTCG-visible here).
+CVec4 SinCosVec2(float a, float b)
+{
+    CVec4 r;
+    r.x = Sin(a);
+    r.y = Cos(a);
+    r.z = Sin(b);
+    r.w = Cos(b);
+    XmmBusy8();     // the caller (0x56300) reloads its XMM5 after the call
+    return r;
+}
+
 CStrikePip g_pip;
 
 CStrikeWidget g_strike;
@@ -207,5 +230,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
     g_sink = (int)&StrikeIconRunning;   // 0x56550: address-taken (stage callback)
     g_strike.m_icon.stage[0] = StrikeIconRunning;
     ALIGN_TAKE(g_alignTaken = (void *)&StrikeIconSlideIn);   // 0x56B30: address-taken (stage callback)
+    g_sink = (int)&StrikeIconSpinIn;    // 0x56300: address-taken (stage callback)
+    g_sink = (int)&StrikeIconBurstOut;  // 0x568A0: address-taken (stage callback)
     g_sink = (int)&StrikeIconFadeOut;   // 0x56CF0: address-taken (stage callback)
 }
