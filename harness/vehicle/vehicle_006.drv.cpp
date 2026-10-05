@@ -50,8 +50,10 @@ CGraphicsManager g_graphicsManager;
 CRandom g_random478A38;
 int g_debugVertCount, g_debugVertCountB;
 char g_debugVerts[0x400];
+float g_debugColour[4];                 // 0x5A7F90
+float g_breakerRandScale = 1.0f;        // 0x54F46C
 void *volatile g_streamDbgEscape[] = { &g_raceState, g_worldStreams, &g_graphicsManager, &g_random478A38,
-                                       &g_debugVertCount, &g_debugVertCountB, g_debugVerts };
+                                       &g_debugVertCount, &g_debugVertCountB, g_debugVerts, g_debugColour };
 static volatile int g_wsSink;
 static void (*volatile g_wsFp)();
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)       // 0x1AD4A0 (ret 8)
@@ -67,7 +69,6 @@ void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx)           // 0
     g_wsSink = mesh + (int)pos + (int)fn + (int)ctx;
     g_wsFp();
 }
-void StreamDebugCallbackTris(void)  { g_wsSink = 1; g_wsFp(); }
 void StreamDebugCallbackLines(void) { g_wsSink = 2; g_wsFp(); }
 static void __fastcall ConstSink(int a, const void *b) { g_wsSink = a + (int)b; }
 PIN_FUNC(ConstSink);

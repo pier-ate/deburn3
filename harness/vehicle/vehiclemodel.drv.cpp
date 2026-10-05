@@ -200,6 +200,7 @@ struct CPlayerCarRumble { void Func_11F890(int a, int b); };
 void CPlayerCarRumble::Func_11F890(int a, int b)
 {
     CONV_STACK(a); CONV_STACK(b);
+    ALIGN_NEED();
     int t = g_sink;
     g_fp();
     ((int *)this)[0] = t;
@@ -208,8 +209,7 @@ void CPlayerCarRumble::Func_11F890(int a, int b)
     g_sink = t;
 }
 struct CModelSlot1 { void Func_18D790(); void Func_1711B0(); };
-// 0x18D790 / 0x1711B0 (this=ECX)
-void CModelSlot1::Func_18D790() { g_sink = g_sink << (int)this; g_fp(); }
+// 0x1711B0 (this=ECX)
 void CModelSlot1::Func_1711B0() { g_sink = g_sink >> (int)this; g_fp(); }
 // C_vt_003B11C8's other slots (the vtable must stay alive).
 void C_vt_003B11C8::Slot3(int a) { CONV_STACK(a); g_fp(); g_sink = a + 3; }
@@ -227,6 +227,7 @@ static int g_ints[4];
 // esc10: the CVec4 results are taken in their own helper so HarnessEntry stays unaligned; an aligned HarnessEntry
 // re-homes IsRacerIdFree's EBX id on the stack (R7a/R7d).
 // Retire (0x18E050) is the reverse case: the game re-homes its EBX reason on the stack, so it is called from here.
+void __stdcall Func_18E3E0(C_vt_003B11A0 *self);   // 0x18E3E0 (ret 4)
 static __declspec(noinline) void Slot5Calls(C_vt_003B11A0 *a, C_vt_003B1204 *b, CRacer *r, int id)
 {
     g_out = a->Slot5();
@@ -253,6 +254,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003B11A0 *a, C_vt_003B12
     c->C_vt_003B11C8::Slot8(flag);
     a->Slot1();
     c->Slot0();
+    c->Slot1();
+    Func_18E3E0(a);
     CRoadSeg *os;
     unsigned short on;
     g_sink = FindFreeRoadNode((unsigned short)id, g_roadSegs, r, flag, &os, &on);
@@ -281,3 +284,7 @@ extern "C" __declspec(dllexport) void HarnessEntryDraw(CModelDrawView *m)
 {
     DrawModel(m);
 }
+
+// 0x18D790 keeps this=ECX in the game (its other caller, 0x170820 in the AI driver, is outside this TU).
+typedef void (CModelSlot1::*PFN_18D790)();
+PIN_METHOD(CModelSlot1, Func_18D790, PFN_18D790);

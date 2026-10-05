@@ -19,6 +19,15 @@
 #include "world/worldstream.h"
 #include "game/eventrequest.h"
 #include "app/feloader.h"
+#include "camera/cameratuning.h"
+#include "vehicle/crashprops.h"
+#include "vehicle/vtcar.h"
+#include "render/water.h"
+#include "core/matrix.h"
+#include "gamemodes/modes007.h"
+#include "game/raceobj.h"
+#include "world/worldenv.h"
+#include <stddef.h>
 
 extern const int g_vehicleCategory[0x43];                   // 0x0039FEA8 (frontend/online/screens_C_vt_003ABECC.h)
 
@@ -526,7 +535,56 @@ struct CModelStateView
     float         m_27d4;               // +0x27D4
     bool          m_27d8;               // +0x27D8
 };
-struct CModelSlot1 { void Func_18D790(); void Func_1711B0(); };
+// The model object as 0x18D790 sees it (vtable 0x3B11C8 family): the road-key tracking fields and the slots it calls.
+class CModelSlot1
+{
+public:
+    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(int a);
+    virtual void Slot4();
+    virtual void S5(); virtual void S6(); virtual void S7();
+    virtual void Slot8(bool restart);
+    void Func_18D790();
+    void Func_1711B0();
+
+    char            pad10[0x30 - 0x10];
+    CVec4           m_30;               // +0x30
+    CVec4           m_40;               // +0x40 (the position the key is acquired for)
+    char            pad50[0x10D8 - 0x50];
+    int             m_10d8;             // +0x10D8
+    char            pad10DC[0x1798 - 0x10DC];
+    int            *m_1798;             // +0x1798
+    char            pad179C[0x18C4 - 0x179C];
+    CKeyHandle     *m_key;              // +0x18C4
+    unsigned short  m_node;             // +0x18C8
+    unsigned char   m_keyFlag;          // +0x18CA
+    char            pad18CB;
+    float           m_keyOut;           // +0x18CC
+    int             m_18d0;             // +0x18D0
+    char            pad18D4[0x18E0 - 0x18D4];
+    CVec4           m_18e0;             // +0x18E0
+    char            pad18F0[0x18F8 - 0x18F0];
+    bool            m_18f8;             // +0x18F8
+    char            pad18F9;
+    bool            m_18fa;             // +0x18FA
+    bool            m_18fb;             // +0x18FB
+    bool            m_18fc;             // +0x18FC
+    char            pad18FD[2];
+    bool            m_18ff;             // +0x18FF
+    char            pad1900[4];
+    int             m_1904;             // +0x1904
+    char            pad1908[0x1920 - 0x1908];
+    int             m_1920;             // +0x1920
+    char            pad1924[0x19A8 - 0x1924];
+    bool            m_19a8;             // +0x19A8
+    char            pad19A9[2];
+    bool            m_19ab;             // +0x19AB
+    char            pad19AC[0x19BC - 0x19AC];
+    signed char     m_slot;             // +0x19BC
+    bool            m_19bd;             // +0x19BD
+    char            pad19BE[0x27D0 - 0x19BE];
+    int             m_27d0;             // +0x27D0
+};
+typedef char CheckSize_CModelSlot1[offsetof(CModelSlot1, m_27d0) == 0x27D0 && offsetof(CModelSlot1, m_1920) == 0x1920 && offsetof(CModelSlot1, m_slot) == 0x19BC ? 1 : -1];
 extern void Func_17AF50(char *fx);                          // 0x17AF50 (fx=EDI; fx_001.cpp)
 extern void __stdcall Func_18C940(C_vt_003B11A0 *self, bool pointToPoint);   // 0x18C940 (ret 8)
 #if 0   // disabled: a real Func_18C940 calling FindFreeRoadNode re-homes IsRacerIdFree's EBX id on the stack (0x18E2A0 stops matching); the harness keeps the stand-in
@@ -1006,4 +1064,137 @@ void DrawModel(CModelDrawView *m)
         g_fx.Func_17F730((SFxCar *)m);
     if (m->m_19ab)
         m->m_10 = saved;
+}
+
+// 0x18D790 (this=ECX; vehiclemodel.cpp's slot 1 of the frontend model): keeps the model's road key up to date and
+// refreshes the per-frame state (progress, gaps, rumble, speed spread).
+extern void __stdcall UpdateRacerGaps(CRacer *me);          // 0x18E0E0
+struct CModelSpeedView;
+void UpdateSpeedSpread(CModelSpeedView *m);                 // 0x18E710
+
+#pragma inline_depth(0)
+// FUNCTION: 0x0018d790 (NONMATCHING layout and prologue now match (and esp,-16, this=EBX, ctx=ESI, early-out block last); the original spills the `m_19bd != 0` argument of Func_11F890 through a stack byte at [esp+0x1c] and reloads it as a dword (ours keeps it in EBX), keeps the flag byte at [esp+0x13] (ours 0x12) and loads m_18c4/m_1920 before m_18ca; tried: CONV_ALIGN_NEED vs a dead CVec4 local, operator= (calls out of line under inline_depth(0)), unsigned short vs unsigned idx, local declaration orders, flat vs nested early-out)
+void CModelSlot1::Func_18D790()
+{
+    if (*m_1798 == 0)
+        return;
+    if (!m_19a8) {
+        CPlayerCar *car = (CPlayerCar *)g_slotCars[m_slot].car;
+        car->m_flags1353 |= 0x18;
+        Func_104840(0, car);
+    }
+    if (g_pickupState[5] > 0) {
+        CKeyHandle *key = m_key;
+        unsigned idx = m_node;
+        unsigned char flag = m_keyFlag;
+        float out = m_keyOut;
+        if (!KeyAcquire(&key, &flag, &out, m_1920 != 0, (unsigned short *)&idx, (CKeyCtx *)&m_40))
+            m_1904++;
+        if (key) {
+            m_keyFlag = flag;
+            m_key = key;
+            m_node = (unsigned short)idx;
+            m_keyOut = out;
+            CRoadSeg *seg = (CRoadSeg *)key;
+            m_18fc = (seg->m_track->m_nodes[(unsigned short)idx].m_flags & 7) == 1 || (seg->m_track->m_nodes[(unsigned short)idx].m_flags & 7) == 3;
+            m_18d0 = *(const short *)&seg->m_track->m_nodes[(unsigned short)idx];
+            seg->Point((unsigned short)idx, &m_18e0);
+            m_18e0.Normalise();
+        } else {
+            CPlayerCar *car = (CPlayerCar *)g_slotCars[m_slot].car;
+            if (m_1920 != 2) {
+                if (m_18fa) {
+                    ClearRecordSpeed(*((signed char *)car + 0x218), (CCrashRecords *)g_64ACE8);
+                } else {
+                    bool b = m_19bd != 0;
+                    Slot4();
+                    ((CPlayerCarRumble *)car)->Func_11F890(b, 0);
+                }
+                CVec4 keep;
+                keep.v = m_30.v;
+                m_18e0.v = keep.v;
+                m_18fb = true;
+            }
+        }
+        if (m_10d8 != 0 && g_raceState.pointToPoint && m_18d0 >= g_raceState.numSplits - 16 && m_19a8) {
+            m_19a8 = false;
+            Slot8(false);
+        }
+        UpdateRacerGaps((CRacer *)this);
+        m_18ff = false;
+        if (m_18fa && m_1920 == 0)
+            g_race.input.SetLargeHold((char)m_27d0, 0.0f, 0xFFFF);
+        if (!m_19a8)
+            m_18f8 = false;
+        UpdateSpeedSpread((CModelSpeedView *)this);
+        m_18fb = false;
+        m_19ab = false;
+    } else {
+        m_18fc = false;
+        m_18d0 = -1;
+    }
+}
+#pragma inline_depth()
+
+// 0x18E3E0 (self on the stack, ret 4): places the car on the road point between the model's road node and the next one,
+// facing along the road, and normalises its matrix. Callers 0x170B0B, 0x170B1D (AI driver) and 0x18CA47, 0x18CA59 (0x18C940).
+struct CModelTrackView
+{
+    char            pad0000[0x18C4];
+    CRoadSeg       *m_seg;              // +0x18C4
+    unsigned short  m_node;             // +0x18C8
+    char            pad18CA[0x18CC - 0x18CA];
+    float           m_progress;         // +0x18CC
+    char            pad18D0[0x18E0 - 0x18D0];
+    CVec4           m_18e0;             // +0x18E0 (road direction)
+    char            pad18F0[0x19BC - 0x18F0];
+    signed char     m_slot;             // +0x19BC
+};
+struct SRoadPtPair2 { unsigned short m_a, m_b; };
+CMatrix LookBasis(const CVec4 &dir, const CVec4 &up);     // 0xBFB50 (camera/C_vt_003A93BC.h)
+
+// FUNCTION: 0x0018e3e0 (NONMATCHING structure right (and esp,-16, type factor by flags>>6, two Lerps of four road points, Point+Normalise, LookBasis, matrix stores, NormaliseLook) but untuned: frame 0xE8 vs 0x104, the game loads the four points in a different order into other slots ([esp+0x50/0x60/0x70/0x80]) and keeps self in EBX loaded first; tried: CVec4 copy-construct vs .v assignment)
+void __stdcall Func_18E3E0(C_vt_003B11A0 *self)
+{
+    CModelTrackView *m = (CModelTrackView *)self;
+    const CVec4 *T = (const CVec4 *)g_pickupState[4];
+    const SRoadPtPair2 *pts = (const SRoadPtPair2 *)m->m_seg->m_track->m_points;
+    float t;
+    switch (m->m_seg->m_track->m_nodes[m->m_node].m_flags >> 6) {
+    case 1:
+        t = 0.2f;
+        break;
+    case 2:
+        t = 0.8f;
+        break;
+    default:
+        t = 0.5f;
+        break;
+    }
+    CVec4 p0;
+    p0.v = T[pts[m->m_node].m_a].v;
+    CVec4 p1;
+    p1.v = T[pts[m->m_node].m_b].v;
+    CVec4 p2;
+    p2.v = T[pts[m->m_node + 1].m_a].v;
+    CVec4 p3;
+    p3.v = T[pts[m->m_node + 1].m_b].v;
+    float progress = m->m_progress;
+    CVec4 a = Lerp(p2, p3, t);
+    CVec4 b = Lerp(p0, p1, t);
+    CVec4 dir;
+    m->m_seg->Point(m->m_node, &dir);
+    dir.Normalise();
+    m->m_18e0 = dir;
+    CVec4 up;
+    up.x = 0.0f;
+    up.y = 1.0f;
+    up.z = 0.0f;
+    CMatrix mat = LookBasis(dir, up);
+    CVec4 pos = Lerp(a, b, progress);
+    mat.row[3] = pos;
+    CVtCar *car = (CVtCar *)g_slotCars[m->m_slot].car;
+    *((CPlayerCar *)car)->m_matrix = mat;
+    car->m_70 = mat;
+    NormaliseLook(&car->m_70);
 }

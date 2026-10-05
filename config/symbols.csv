@@ -4176,3 +4176,5 @@ address,name,kind,convention,confidence,source,notes
 0x001309F0,MeshClosest,function,custom (mesh=EAX; 3 stack; caller-pop),medium,p215_phys,distance from p to nearest triangle whose plane projection lands inside it (FLT_MAX none); *out=projected point
 0x00130B40,CPartProbe::Func_130B40,function,member this=EDX 5 stack ret 0x14,medium,p215_phys,nearest vertex of verts to a point on probe segment among edge records with type id; falls back to MeshClosest
 0x00130700,TriProject,function,custom (n=EAX; v2=EDX; v1=ESI; out=EDI; p v0 maxSq stack; caller-pop; bool),low,p215_phys,projects p onto triangle plane within maxSq and inside; not decompiled
+0x0018D790,CModelSlot1::Func_18D790,function,thiscall,medium,p217_veh,per-frame road-key tracking of the frontend model (slot 1 of vtable 0x3B11C8)
+0x005A7F90,g_debugColour,data,,low,p217_veh,random per-surface debug colour xyz (w=0x5A7F9C)
