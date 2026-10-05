@@ -11,3 +11,6 @@ __pycache__/
 
 # scratch variants written next to sources by tools/variants.py
 src/**/_variant_*.cpp
+
+# esc27 generated inliner-threshold fillers (regenerate with research/esc27 scripts)
+research/esc27/*/filler.cpp
