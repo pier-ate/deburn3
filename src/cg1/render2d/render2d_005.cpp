@@ -653,7 +653,7 @@ struct CFeStyledCell
 {
     char                  m_pad[0x20];
     CVec4                 colour;       // +0x20
-    char                  m_30[8];
+    CVec2                 pivot;        // +0x30 (0x1C3DB0)
     CVec2                 scale;        // +0x38
     float                 height;       // +0x40
     CFont                *font;         // +0x44
@@ -711,6 +711,47 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
         break;
     }
     *out = spr.size;
+}
+
+// FUNCTION: 0x001c3db0 (NONMATCHING structure, stack args, callee conventions and op order match; the pivot pointer is lea ebx in the game (ours ecx, so the CVec2 temp copies schedule through eax/ecx differently) and the game frame is 0x10 larger (an extra 16-byte object below the temporaries); tried: offset/pivot operand order, pivot as CVec2 member vs cast, named off temp, white after the early return)
+// Draws a styled cell's string (set A) at pos + offset * cell pivot, transformed by xf like DrawFeIcon:
+// the sprite is set up in place (as FeDrawCellTextA does), then scaled, offset and tinted (clamped to
+// white) and drawn through its own callback. The third argument is unused.
+void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell)
+{
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    if (*cell->text == 0)
+        return;
+    const CVec2 *pivot = &cell->pivot;
+    CVec2 off = *offset * cell->pivot;
+    CVec2 at = *pos + off;
+    CFeSpriteDef spr;
+    switch (cell->style) {
+    case 0:
+        spr.SetupFontText(cell->font, &at, pivot, &cell->colour, cell->text, (PFN_FeSpriteDraw)Draw2DTextA, cell->height);
+        break;
+    case 1:
+    case 2:
+        spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, cell->text, &cell->scale, &at, pivot, &cell->colour, cell->font);
+        break;
+    case 3:
+        spr.SetupCaptionText(0.0f, 0.0f, cell->height, cell->text, &cell->colour, &at, pivot, cell->font, (int)cell);
+        break;
+    }
+    SFeIconRect out;
+    out.pos = spr.pos;
+    out.size = spr.size;
+    out.colour = spr.colour;
+    CVec2 scaled = xf->scale * out.pos;
+    out.pos = xf->offset + scaled;
+    out.size = out.size * xf->scale;
+    CVec4 tint = out.colour * xf->tint;
+    out.colour = Vec4Min(tint, white);
+    ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
 }
 
 // ---- 0x001C2790 text box set-up ---------------------------------------------------------------
@@ -868,6 +909,96 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
             break;
         y += lineH;
         line++;
+    }
+}
+
+// FUNCTION: 0x001c2d90 (NONMATCHING prologue schedule and register homes differ: the game keeps the zero in XMM7 and (scale+size)*scale2.y in XMM6 across the line loop and re-reads ctx->params; ours spills them; frame 0x64 and the call/Set2DTexture/draw shapes match; tried: scalar scale2/off, operator* forms, A-order locals (as 0x1c2bc0), ctx->params re-read instead of a local)
+// Draw callback of SetupTextBox (set A) with a drop shadow: each wrapped line is drawn twice, first in
+// black (own alpha) at the box offset, then in the sprite colour; lines outside firstLine..lastLine are skipped.
+void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
+{
+    const unsigned short *text = ctx->text;
+    float size = ctx->params->size;
+    CFont *font = ctx->params->font;
+    C2DTexture *tex = font->texture;
+    CVec2 scale2 = spr->size * ctx->invSize;
+    CVec2 off = scale2 * ctx->params->offset;
+    CVec2 origin;
+    float align = g_2dTextAlign[ctx->flags & 3];
+    int first = ctx->params->firstLine;
+    float lineH = (ctx->params->scale + ctx->params->size) * scale2.y;
+    CVec4 shadow;
+    shadow.x = 0.0f;
+    shadow.y = 0.0f;
+    shadow.z = 0.0f;
+    shadow.w = spr->colour.w;
+    float y = 0.0f;
+    int line = 0;
+    int last;
+    if (ctx->params->lastLine == -1)
+        last = -1;
+    else
+        last = ctx->params->lastLine + first;
+    Set2DTexture(tex);
+    while (*text != 0) {
+        int n = FeTextBoxRectsA(&scale2, font, size, ctx->scale, spr, &text, align, ctx->flags);
+        if (n == 0)
+            break;
+        if (first == -1 || (line >= first && line <= last)) {
+            if (n != -1) {
+                origin = CVec2(off.x, off.y + y);
+                Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &origin, n, g_2dUVs);
+                origin = CVec2(0.0f, y);
+                Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &origin, n, g_2dUVs);
+            }
+        }
+        y += lineH;
+        line++;
+    }
+}
+
+// FUNCTION: 0x001c3020 (NONMATCHING frame 0x74 matches and the callee/loop/draw shapes match; the game keeps the zero in XMM7 and lineH in XMM6 (ours the reverse) and its scale2/off temporaries sit 8 bytes higher (temp 0x38, copy 0x40); tried: block-scope vs function-scope origin locals, scalar scale2/off, operator* forms, lineH/align/off declaration orders)
+// The same with a four-way outline: black copies at (+x,+y), (-x,-y), (-x,+y), (+x,-y) of the scaled box
+// offset, then the sprite colour; every wrapped line is drawn.
+void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
+{
+    const unsigned short *text = ctx->text;
+    const CFeTextBoxLayout *p = ctx->params;
+    float size = p->size;
+    CFont *font = p->font;
+    C2DTexture *tex = font->texture;
+    CVec2 scale2 = spr->size * ctx->invSize;
+    float lineH = (p->scale + p->size) * scale2.y;
+    float align = g_2dTextAlign[ctx->flags & 3];
+    CVec2 off = scale2 * p->offset;
+    CVec2 base;
+    CVec2 o1;
+    CVec2 o2;
+    CVec4 shadow;
+    shadow.x = 0.0f;
+    shadow.y = 0.0f;
+    shadow.z = 0.0f;
+    shadow.w = spr->colour.w;
+    float y = 0.0f;
+    Set2DTexture(tex);
+    while (*text != 0) {
+        int n = FeTextBoxRectsA(&scale2, font, size, ctx->scale, spr, &text, align, ctx->flags);
+        if (n == 0)
+            break;
+        if (n != -1) {
+            base = CVec2(0.0f, y);
+            float yp = off.y + y;
+            float ym = y - off.y;
+            for (int k = 2; k != 0; k--) {
+                o1 = CVec2(off.x, yp);
+                Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &o1, n, g_2dUVs);
+                o2 = CVec2(-off.x, ym);
+                Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &o2, n, g_2dUVs);
+                off.x = -off.x;
+            }
+            Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &base, n, g_2dUVs);
+        }
+        y += lineH;
     }
 }
 

@@ -415,6 +415,43 @@ int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *
     return hit;
 }
 
+// FUNCTION: 0x001b1f90 (NONMATCHING registers (sphere=EAX, box=ECX; declared (box, sphere)) and instruction mix match, but the game keeps d1/d2 in registers and its three vector locals at P+0x40 zero, +0x50 d2, +0x60 d1 (ours d2 sits at +0x20 and zero at +0x50, so the helpers' pointer set-up and the squares read memory); tried: Vec4Sub vs _mm_sub_ps, local declaration orders, sphere/box declaration order)
+// Sphere (xyz centre, w radius) against a box: 0 when they don't touch, 2 when the sphere lies fully inside,
+// 1 otherwise. (sphere=EAX, box=ECX; the only caller is CEnvSlot::Update 0x17C170.) The box distance is
+// the squared per-axis overshoot, built with the 0/1 step trick (|x| * FLT_MAX clamped to 1) of the inline asm helpers.
+int SphereBoxClass(const CAabb *box, const CVec4 *sphere)
+{
+    CVec4 one;
+    one.x = 1.0f;
+    one.y = 1.0f;
+    one.z = 1.0f;
+    CVec4 zero;
+    CVec4 d2;
+    CVec4 d1;
+    d1.v = _mm_sub_ps(sphere->v, box->a.v);
+    d2.v = _mm_sub_ps(sphere->v, box->b.v);
+    zero.v = _mm_setzero_ps();
+    CVec4 lo = Vec4Min(d2, zero);
+    CVec4 below = AbsVec4(lo);
+    CVec4 above = Vec4Max(d1, zero);
+    const float big = 3.4028235e38f;
+    CVec4 belowStep = Vec4Min(below * big, one);
+    CVec4 aboveStep = Vec4Min(above * big, one);
+    CVec4 sum = Vec4Add(Vec4Add(zero, d2 * d2 * belowStep), d1 * d1 * aboveStep);
+    float distSq = sum.z + sum.y + sum.x;
+    float r = sphere->w;
+    if (r * r > distSq) {
+        CVec4 e = d1 + r;
+        CVec4 f;
+        float t = r;
+        f.v = _mm_sub_ps(d2.v, _mm_load1_ps(&t));
+        if (e.x < 0.0f && e.y < 0.0f && e.z < 0.0f && f.x > 0.0f && f.y > 0.0f && f.z > 0.0f)
+            return 2;
+        return 1;
+    }
+    return 0;
+}
+
 #if defined(_M_IX86)
 // FUNCTION: 0x001b23f0
 // Frustum (four plane rows at +0x20..+0x50, and a 4x4 at +0x00 used to re-derive the planes for a

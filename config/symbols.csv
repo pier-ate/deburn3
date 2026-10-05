@@ -4478,3 +4478,7 @@ address,name,kind,convention,confidence,source,notes
 0x004A1CFC,g_effectDrawArg,data,,guess,p267_rend,third arg to LightDraw(5,0x540,x)
 0x003F7368,g_kShakeDur,data,float 1.25,low,p265_veh,.data tuning float of Func_18DA00
 0x003F737C,g_kShakeDurB,data,float 0.75,low,p265_veh,.data tuning float of Func_18DA00
+0x001C3DB0,DrawFeCellTextXformA,function,stdcall-stack5,low,p268_cg1,styled cell text drawn at pos+offset*pivot then transformed by CFeIconXform (callback; 5 stack args third unused)
+0x001C2D90,Draw2DTextBoxShadowA,function,stack2,low,p268_cg1,SetupTextBox draw callback with drop shadow (set A)
+0x001C3020,Draw2DTextBoxOutlineA,function,stack2,low,p268_cg1,SetupTextBox draw callback with four-way outline (set A)
+0x001B1F90,SphereBoxClass,function,eax=sphere ecx=box,low,p268_cg1,sphere vs box: 0 apart 1 touching 2 inside (caller 0x17C2F9)

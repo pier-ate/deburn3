@@ -90,6 +90,7 @@ void *volatile g_esc;
 struct CFeStyledCell;
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);
+void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3DB0
 int InitPoolView2D(int size, int layers, CSpriteView *view);   // 0x1C17F0 (src: render2d_005.cpp)
 
 // 0x1BEF30 CPool::Init: align=EAX, size=EBX, this=ESI, count/init/memory on the stack (ret 0xC).
@@ -187,7 +188,9 @@ void HudDrawFontText(CHudSprite *spr, void *ctx);
 struct CFeTextBoxCtx;
 void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);
 // Draw callbacks sit in a data table in the game (no aligned entry, R7c).
-void *volatile g_textBoxPin[] = { (void *)&Draw2DTextBoxA };
+void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);     // 0x1C2D90
+void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);    // 0x1C3020
+void *volatile g_textBoxPin[] = { (void *)&Draw2DTextBoxA, (void *)&Draw2DTextBoxShadowA, (void *)&Draw2DTextBoxOutlineA };
 
 static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVec2 *out, CFeIconData *data,
                                               const unsigned short *text, CVec2 *v2, CVec4 *col, CFeNode *parent, int style, CFeSprite *spr)
@@ -223,6 +226,7 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     case 23: g_sink = (int)FeTextCharSize(node, out, style); break;
     case 10: g_sink = (int)MeasureFontAdvance(g_font, text); break;
     case 41: DrawFeIconAnchored((const CFeImageBox *)data, (const CFeIconXform *)col, out, v2); break;
+    case 42: DrawFeCellTextXformA(out, v2, g_sink, (const CFeIconXform *)col, (CFeStyledCell *)data); ALIGN_TAKE(g_alignTaken = (void *)&DrawFeCellTextXformA); break;
     case 28: DrawFeIcon(out, v2, g_sink, (int)col, (CFeIconRow *)data); ALIGN_TAKE(g_alignTaken = (void *)&DrawFeIcon); break;
     }
 }
