@@ -28,6 +28,8 @@
 #include "game/raceobj.h"
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 #include <stdio.h>
+#include <stdlib.h>
+#include "camera/emitterspec.h"
 #include "cg1/cgsid.h"
 #include "core/valuedb.h"
 
@@ -392,6 +394,94 @@ bool CAmbientSlots::IsAnyAudible()
         }
     }
     return false;
+}
+
+// The racer-pool player car pointer (0x0073C610) and the CRT rand it feeds the front-end rev display with.
+struct CCarEntity;
+extern CCarEntity *g_playerCar;
+
+// FUNCTION: 0x00149730 (NONMATCHING frame 0x3FC vs 0x400: our build gives the NONMATCHING callee VehicleSlotEngineStep (0x149270) its params on the stack (push + add esp,4) where the game keeps params=EBX, which also moves the later temporaries; the flow, FE rev block, group switch and copy-out follow the game; tried: one natural shape only (batch budget; the permuter can take it))
+// Per-frame engine sound of the wave-dictionary bank (the player's own car): the slot version
+// (0x14A0D0) plus the front-end rev display (the car's revs follow a randomised ramp) and the
+// listener Doppler response, driving each curve group by its kind (0 emitter, 1 DSP filter, 2 3D voice).
+// a = the engine audio source (the racer), b = layer volume scale (float), c = f18 (float), d = emitter scale (float).
+void CVehicleSoundBank::Set(int a, int b, int c, int d)
+{
+    struct Raw
+    {
+        char                pad00[0x08];
+        CEngineAudioParams  prev;               // +0x08
+        char                pad24[0x34 - 0x24];
+        CEngineSoundCfg    *cfg;                // +0x34
+        char                pad38[0x48 - 0x38];
+        float               m_48;               // +0x48 front-end rev display clock
+        char                pad4C[0x5F - 0x4C];
+        bool                started;            // +0x5F
+        bool                m_60;               // +0x60
+        char                pad61[0x68 - 0x61];
+        CSound3D           *voiceA[4];          // +0x68
+        CSound3D           *voiceB;             // +0x98
+    };
+    Raw *r = (Raw *)this;
+    CEngineAudioSource *src = (CEngineAudioSource *)a;
+    if (!*((char *)src + 0x19A8)) {
+        if (r->started)
+            Release();
+        return;
+    }
+    if (!r->started)
+        Stop();
+    if (r->m_60)
+        return;
+    CEngineAudioParams params;
+    src->GetEngineParams(&params, *(float *)&c);
+    if (g_race.feLocalPlayer != -1) {
+        r->m_48 += 0.016f;
+        float speed = *(float *)((char *)g_playerCar + 0x1488);
+        float steer = *(float *)((char *)g_playerCar + 0x146C);
+        float rise = (float)(speed * 10.0);
+        float fall = (float)(speed * 1.53846 + 0.1);
+        float t = r->m_48;
+        if ((double)t > rand() % 1000 * 0.0025f + 0.75)
+            r->m_48 = rand() % 1000 * 0.00025f;
+        float y;
+        if (0.25f > r->m_48) {
+            params.rpm = 1000.0f;
+            y = 0.25f;
+        } else if (0.35f > r->m_48) {
+            params.rpm = (r->m_48 - 0.25f) * rise + steer;
+            y = 1.0f;
+        } else {
+            params.rpm = (float)(speed - (r->m_48 - 0.35) * fall);
+            y = 0.0f;
+        }
+        params.throttle[0] = y;
+    }
+    LimitParamChange(&r->prev, &params, r->cfg->limits);
+    AccumulateVoiceJitter((CRacer *)src, (CVoiceJitter *)this, &params.rpm);
+    VehicleSlotEngineStep(&params, (CVoiceJitter *)this, src);
+    float out[12][CURVE_OUTPUTS];
+    ((CEngineSoundEval *)0)->EvaluateCurves(r->cfg, &params.rpm, out);
+    float gain, pitch;
+    int dspCount = 0;
+    EngineListenerResponse(&gain, &pitch, (CVehicleSoundSlot *)this, src);
+    float *g = &out[0][0];
+    for (unsigned i = 0; i < r->cfg->numGroups; i++) {
+        switch (((unsigned char *)r->cfg->groups)[i * 0x10 + 0xD] & 0xF) {
+        case 0:
+            ((CEngineEmitterPlayer *)src)->PlaceEmitter((SVoice *)r->voiceA[i], gain * *(float *)&b * *(float *)&d, pitch, (const SBalance *)g);
+            break;
+        case 1:
+            UpdateEngineDsp(dspCount, (const SDspSettings *)g);
+            dspCount++;
+            break;
+        case 2:
+            ((CEngineVoice *)src)->Update3D(g, r->voiceB, *(float *)&b);
+            break;
+        }
+        g += CURVE_OUTPUTS;
+    }
+    r->prev = params;
 }
 
 // FUNCTION: 0x0014a0d0 (NONMATCHING the registers of the prologue/body match (this=EBP, src=ESI); the game calls GetEngineParams with src set before out (lea edx last) and keeps the second-set walker in EDI with the first-set voice reloaded into EBX and the gain pointer/counter on the stack, ours homes the walker in EBX and the voice in EDI (depends on which callee-saved regs the Update3D stand-in preserves); tried: out[11] vs out[12] (frame 0x3E8 needs 12), unsigned counter, LimitParamChange stand-in clobbering ECX, VehicleSlotEngineStep arg order (params, slot, src), Update3D stand-ins with a third callee-saved local)

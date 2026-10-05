@@ -4518,3 +4518,8 @@ address,name,kind,convention,confidence,source,notes
 0x00405940,s_joinPanelSize,data,,likely,p276_fron,"CVec2(64,112)"
 0x00405948,s_joinPanelAnchor,data,,likely,p276_fron,"CVec2(513,113)"
 0x00120BA0,InitCrashRecord,function,custom(eax=car) stdcall ret 8,low,p277_vehi,sets a crash record up from the replaced car (traffic_001.cpp, not decompiled)
+0x003EC258,g_hudCfg,data,,medium,p278_audi,const char * "../export/ValueDB/Sound/HUD.cfg"
+0x003EC25C,g_hudGroupAggr,data,,medium,p278_audi,const char * "Sound/Hud/Aggressive Driving"
+0x003EC260,g_hudGroupGeneral,data,,medium,p278_audi,const char * "Sound/Hud/General"
+0x0020BC60,Rw20BC60,function,cdecl,medium,p278_audi,RW DSP voice set (handle float) called by SDspFilterSlot::Create with 50.0
+0x0020BC40,Rw20BC40,function,cdecl,medium,p278_audi,RW DSP voice set (handle float) called by SDspFilterSlot::Create with 10.0

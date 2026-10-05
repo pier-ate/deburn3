@@ -43,13 +43,6 @@ void CAudioGame1A90::Init()
     g_agFp();
 }
 
-// 0x13FE10: this=EAX (in this TU, not decompiled yet).
-void CSfxPlayer::Init()
-{
-    g_agSink = m_tickCount;
-    g_agFp();
-}
-
 // 0x153B00: this=ESI.
 void CMusicPlayer::Init()
 {

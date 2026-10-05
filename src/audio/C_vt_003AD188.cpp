@@ -8,6 +8,7 @@
 #include "audio/sound3d.h"
 #include "audio/ambientaudio.h"
 #include "core/conv.h"
+#include "core/valuedb.h"
 #include "audio/soundmgr.h"
 #include "debug/entitymgr.h"            // g_worldTime
 #include "vehicle/carentity.h"
@@ -56,6 +57,9 @@ const char *g_bankSingle   = "sound\\single.awd";     // 0x003EC230
 const char *g_bankRoadRage = "sound\\roadrage.awd";   // 0x003EC234
 const char *g_bankCrash    = "sound\\crash.awd";      // 0x003EC238
 const char *g_bankElim     = "sound\\elim.awd";       // 0x003EC23C
+const char *g_hudCfg           = "../export/ValueDB/Sound/HUD.cfg";   // 0x003EC258
+const char *g_hudGroupAggr     = "Sound/Hud/Aggressive Driving";      // 0x003EC25C
+const char *g_hudGroupGeneral  = "Sound/Hud/General";                 // 0x003EC260
 const char *g_bankFrontEnd = "sound\\fe.awd";         // 0x003EC264
 float g_boostLossVolume = 0.8f;                       // 0x003EC268
 float g_boostGainVolume = 1.0f;                       // 0x003EC26C
@@ -502,6 +506,154 @@ bool C_vt_003AD188::Reset(int player)
     CurrentListener()->m_flags70 |= 0x20;
     m_18 = 0.0f;
     return true;
+}
+
+// The network session's polymorphic part (+0x1B8 of g_session), slot 44 (+0xB0).
+// TODO(header): CSnapSession is only a stub.
+class CSessionSlots
+{
+public:
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
+    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
+    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
+    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
+    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23();
+    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
+    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
+    virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
+    virtual void V36(); virtual void V37(); virtual void V38(); virtual void V39();
+    virtual void V40(); virtual void V41(); virtual void V42(); virtual void V43();
+    virtual bool IsSet();               // slot 44 (+0xB0)
+};
+
+// Camera-flow state ids that drive the listener from the flow's pose.
+static const CgsID kFlowIdA = 0xBA38E6DCF8C737FFui64;
+static const CgsID kFlowIdB = 0xBA38E82B9CC11F7Fui64;
+static const CgsID kFlowIdC = 0xBA38E7C8878337FFui64;
+static const CgsID kFlowIdD = 0xBA38E5FB73BF9888ui64;
+static const CgsID kFlowIdE = 0xBA38E5FB73BFF1FFui64;
+static const CgsID kFlowIdNone = 0x6D6123044330FCCFui64;
+
+// TODO(header): CPlayerFlow's pose, inside m_context (+0x250): the orientation quaternion and the
+// position of the flow camera.
+#define FLOW_QUAT(f) (*(CQuat *)((char *)(f) + 0x270))
+#define FLOW_POS(f)  (*(CVec4 *)((char *)(f) + 0x280))
+
+// FUNCTION: 0x0013fb30 (NONMATCHING only register choices: the game keeps `flow` in EDX and reloads m_flow into EAX after the m_0c store, pushes the operator-=/+= operands through EDX/ECX where we use ECX/EAX, g_session via ECX; needs HARNESS-LINK /d2:"-inlT56 -inlfcsw20" in the driver so the CVec4 operators stay out of line; tried: inline_depth(0) (inlines CMatrix= and *float out of line, worse), forceinline matrix copy, statement order of m_0c/pos, typed session local)
+// Places the 3D-audio listener: from the camera flow's pose while it plays a fixed camera, else
+// behind the player's car.
+void C_vt_003AD188::Update()
+{
+    CPlayerFlow *flow = m_flow;
+    if (!flow || !g_4D538C || !*(const unsigned __int64 *)&g_raceState.f0c)
+        return;
+    CState *state = flow->m_current;
+    CgsID id;
+    bool pose = false;
+    if (!state) {
+        id = kFlowIdNone;
+    } else {
+        id = state->m_id;
+        if (id == kFlowIdA || id == kFlowIdB || id == kFlowIdC)
+            pose = true;
+        else if (id == kFlowIdD) {
+            if (g_race.IsShowingReplay())
+                pose = true;
+        } else if (id == kFlowIdE)
+            pose = true;
+    }
+    CVec4 pos;
+    CMatrix local;
+    CMatrix *m;
+    float time;
+    if (pose || g_752D80) {
+        local = FLOW_QUAT(flow).ToMatrix();
+        m = &local;
+        pos.v = _mm_sub_ps(FLOW_POS(flow).v, local.row[2].v);
+        m_0c = true;
+        time = m_flow->m_c28;
+        if (id == kFlowIdC && ((CSessionSlots *)*(void **)((char *)g_session + 0x1B8))->IsSet()) {
+            pos.y = m_18 + pos.y;
+            if (500.0f > pos.y)
+                m_18 = m_18 + 1.0f;
+        }
+    } else {
+        CCarEntity *car = (CCarEntity *)g_slotCars[m_slot].car;   // TODO(header): CSlotCar vs CCarEntity
+        pos = car->GetPosition();
+        CVec4 fwd;
+        if (*((char *)car + 0x210)) {
+            local = FLOW_QUAT(flow).ToMatrix();
+            m = &local;
+            pos -= local.row[2];
+            fwd = local.row[1] * 0.5f;
+        } else {
+            m = car->m_matrix;
+            pos -= m->row[2];
+            fwd = m->row[1] * 0.5f;
+        }
+        pos += fwd;
+        m_0c = false;
+        time = g_audioTime;
+    }
+    CListenerRef *ref = (CListenerRef *)this;
+    ref->SetUp((const CVec3f *)&m->row[2]);
+    ref->SetFront((const CVec3f *)&m->row[1]);
+    ref->Update((const CVec3f *)&pos, time);
+}
+
+// TODO(header): the gains are CSfxPlayer's padding at +0x20..+0x5C.
+#define SFX_F(off) ((float *)((char *)this + (off)))
+// FUNCTION: 0x0013fe10 (NONMATCHING field stores/pointer set-up: the game computes each gain address into EDX, spills it to a stack array ([esp+0..0x1c]) and stores through it, ours stores direct and keeps the addresses in ESI/EDI/EBP; calls, constants and g_valueDB reloads match; tried: plain SFX_F stores, named float* locals, float *vol[8] array, g_valueDB->m_registry per call vs reference)
+// Sets the message cue gains and registers them in the value database (Sound/HUD.cfg).
+void CSfxPlayer::Init()
+{
+    float *vol[8];
+    vol[0] = SFX_F(0x28);
+    vol[1] = SFX_F(0x2C);
+    vol[2] = SFX_F(0x30);
+    vol[3] = SFX_F(0x34);
+    vol[4] = SFX_F(0x38);
+    vol[5] = SFX_F(0x3C);
+    vol[6] = SFX_F(0x40);
+    vol[7] = SFX_F(0x44);
+    *vol[0] = 0.8f;
+    *vol[1] = 0.8f;
+    *vol[2] = 0.8f;
+    *vol[3] = 0.8f;
+    *vol[4] = 1.0f;
+    *vol[5] = 1.0f;
+    *vol[6] = 1.0f;
+    m_channelA = 0;
+    m_channelB = 0;
+    *(int *)((char *)this + 0x50) = 0;
+    *(int *)((char *)this + 0x54) = 0;
+    *(int *)((char *)this + 0x14) = 0;
+    *SFX_F(0x1C) = 1.0f;
+    m_voice = 0;
+    m_testVoiceA = 0;
+    m_testVoiceB = 0;
+    ((char *)this)[1] = 0;
+    m_busy = 0;
+    *SFX_F(0x20) = 0.2f;
+    *vol[7] = 0.8f;
+    *SFX_F(0x58) = 0.8f;
+    *SFX_F(0x5C) = 0.8f;
+    *SFX_F(0x24) = 0.8f;
+    g_valueDB->m_registry.RegisterFloat("Popup Message Volume", g_hudGroupGeneral, SFX_F(0x20), g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Position Message Volume", g_hudGroupGeneral, SFX_F(0x24), g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Lap Message Volume", g_hudGroupGeneral, vol[0], g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Touch Message Volume", g_hudGroupGeneral, vol[1], g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Slam Message Volume", g_hudGroupGeneral, vol[2], g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Slammed Message Volume", g_hudGroupGeneral, vol[3], g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Taken down Message Volume", g_hudGroupGeneral, vol[4], g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Taken out Message Volume", g_hudGroupGeneral, vol[5], g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Crash Escape Message Volume", g_hudGroupGeneral, vol[6], g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Crash Bonus Message Volume", g_hudGroupGeneral, vol[7], g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Lost Boost Segment Gain", g_hudGroupGeneral, &g_boostLossVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Gained Boost Segment Gain", g_hudGroupGeneral, &g_boostGainVolume, g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("3d Shunt Vol", g_hudGroupAggr, SFX_F(0x58), g_hudCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("3d Slam Vol", g_hudGroupAggr, SFX_F(0x5C), g_hudCfg, 0.0f, 0.0f, 0, 0);
 }
 
 // FUNCTION: 0x00140110

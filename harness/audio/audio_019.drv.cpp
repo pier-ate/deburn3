@@ -28,6 +28,19 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
 extern "C" void RwDspSetPosition(int handle, const CVec3f *pos) { g_si = handle; g_si = (int)pos->x; g_fp(); }
 extern "C" void RwDspSetValue(int handle, int value) { g_si = handle + value; g_fp(); }
 PIN_FUNC(RwDspSetPosition); PIN_FUNC(RwDspSetValue);
+// p278: the RenderWare-side calls of SDspFilterSlot::Create (0x152800), cdecl outside LTCG.
+#include "cg1/audioengine.h"
+extern "C" void RwDspSetValueF(int handle, float value) { g_si = handle; g_si = (int)value; g_fp(); }
+extern "C" void Rw20BC60(int handle, float value) { g_si = handle; g_si = (int)value; g_fp(); }
+extern "C" void Rw20BC40(int handle, float value) { g_si = handle; g_si = (int)value; g_fp(); }
+extern "C" int Rw20B450(int p, void *block, int a, int b, int c) { g_si = p + a + b + c; g_si = *(int *)block; g_fp(); return g_si; }
+extern "C" int Rw1F6370(int a, int b) { g_si = a + b; g_fp(); return g_si; }
+extern "C" int Rw1F63B0(int obj, int a, int b) { g_si = obj + a + b; g_fp(); return g_si; }
+extern "C" int Rw1F5AA0(int obj) { g_si = obj; g_fp(); return g_si; }
+extern "C" void Rw20C2D0(void *obj, int arg) { g_si = (int)obj + arg; g_fp(); }
+extern "C" void RwVoiceSetChannelLevel(void *voice, int channel, float level) { g_si = (int)voice + channel; g_si = (int)level; g_fp(); }
+PIN_FUNC(RwDspSetValueF); PIN_FUNC(Rw20BC60); PIN_FUNC(Rw20BC40); PIN_FUNC(Rw20B450); PIN_FUNC(Rw1F6370);
+PIN_FUNC(Rw1F63B0); PIN_FUNC(Rw1F5AA0); PIN_FUNC(Rw20C2D0); PIN_FUNC(RwVoiceSetChannelLevel);
 CRacerSlotRec g_slotCars[4];
 
 struct CDspPair { char pad[0xB8]; CDspFilter a; char pad2[0x12C - 0xB8 - sizeof(CDspFilter)]; CDspFilter b; };

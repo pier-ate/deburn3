@@ -1,3 +1,4 @@
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // Harness driver for src/audio/C_vt_003AD188.cpp (CSfxPlayer::Play and the cue tail).
 #include "audio/ambientaudio.h"
 #include "soundcore.standins.h"
@@ -117,6 +118,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_audioGamePtr->Init();
     ((CVehicleAudioMgr *)g_audioPtr)->Func_13EF40();     // 0x170e3: mov eax,0x40E120
     g_resetOk = g_listenerPtr->Reset(g_level);
+    g_listenerPtr->Update();
     if (g_sfx.LoadBanks(false))
         g_sink++;
     if (g_sfx.LoadBanks(g_ding))

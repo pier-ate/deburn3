@@ -24,7 +24,6 @@ void *volatile harness_escape_ab[] = {&g_vehicleList, &g_modelSuffixLow, &g_mode
 // Virtual slots of CVehicleSoundSlot other than Release (0x14A3E0 is in the source under test).
 static void (*volatile g_slotFp)();
 static volatile int g_slotSink;
-void CVehicleSoundBank::Set(int a, int b, int c, int d) { g_slotSink = a + b + c + d + 1; g_slotFp(); }
 extern const CgsID kFallbackSound;
 const CgsID kFallbackSound = 0xBF2D5701878A8000ui64;
 bool g_752D80;

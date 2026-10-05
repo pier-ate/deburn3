@@ -54,11 +54,4 @@ bool CRaceObj::IsShowingReplay()
     return false;
 }
 
-// Slot 0 (0x13FB30, not decompiled yet).
-void C_vt_003AD188::Update()
-{
-    g_lsSink = m_slot;
-    g_lsFp();
-}
-
 C_vt_003AD188 g_listenerCtl[2];         // 0x00411E80, 0x00411E9C
