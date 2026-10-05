@@ -908,3 +908,31 @@ is a tiny program, so it gets the most generous thresholds; the game, and ltcgfu
   research/esc27/harnessn.py does not work: the probe's own cost depends on its context).
 - **The rule is not "budget ran out late in the program".** The game's Normalise is called out of line at 167
   sites and expanded at ~44, spread over every TU (research/esc27/scan_inline.py), with no link-order pattern.
+
+## esc29: EBX/EDI `this` direct needs a non-AE caller; ALIGN_UNTRUSTED_CALL fails under an aligned HarnessEntry
+
+C_vt_003ABF94 (src/frontend/online/C_vt_003ABF94.cpp, build/reports/esc29.txt). The game's Slot0 0x923F0, a realigning
+virtual (`and esp,-8`, not AE), tail-calls PollBlockPrompt 0x94690 / PollInvitePrompt0-2 0x94860/0x94A30/0x94C00
+with `mov ebx,ebp` (this=EBX direct) and PollBrowseInput 0x931B0 with `mov edi,ebp`. Ours re-homed `this` from the
+stack (`push ebx; mov ebx,[esp+0xc]`, ret 4) and copied EAX into EDI, whatever the body.
+- **Cause: the driver caller was AE.** HarnessEntry held `ONL_ALIGNED_FRAME()` (a CVec2), and called the prompt helper
+  through `ALIGN_UNTRUSTED_CALL`. That macro takes the helper's address *inside the aligned HarnessEntry*, which by R7c
+  is an aligned call edge: the helper became AE (`push ecx` pad, no `and esp`) and an AE caller re-homes its callees'
+  EBX parameters (R7d). Bisect: the same body called once from a plain HarnessEntry gave EBX direct; as soon as any
+  aligned function (even an uncalled one left in the driver: R3d) reached the target, it was re-homed again.
+- **Fix (driver only):** HarnessEntry has no aligned object; the aligned frame and its callers move into a noinline
+  `AlignedHelper` (plus `ALIGN_PROVIDER()` so its callees stay AE); the target is called from a plain noinline helper
+  (ALIGN_PROVIDER, then a `switch (s->m_state)` of tail calls, like the game's Slot0). PollBlockPrompt and all three
+  PollInvitePrompt took EBX directly; PollBrowseInput took EDI directly.
+- **Tail-merge stub shape (same TU):** `test eax,eax; mov ecx,W; jne Fail` with the other failure paths entering via a
+  `mov ecx,W; jmp Fail` stub = the failing `W.Func(); FeSetPrompt(fail)` written **in the inner arm too** (its own copy
+  plus `return`), not one shared tail after `if (error == 0 && ready)`. The compiler cross-jumps the copies and hoists
+  the common `mov ecx` above the branch (0x94690, 0x944B0 MATCH; 0x944B0's earlier tries of ternaries/&&/nested ifs
+  all kept one copy).
+- **Devirtualised `call [edx+4]` on a global widget** (`mov edx,[obj]; mov ecx,obj; call [edx+4]`): call through a
+  base pointer (`CFeWidget *prompt = &g_widgetMgr.m_w0D80; prompt->Release();`); calling on the object is a direct call.
+- Stand-ins fixed along the way (C_vt_003ABF94.widgets.cpp): Func_BAB00 this=ECX/arg=EAX needs both used before the
+  call (`g_sink = arg << (int)this; g_sink2 = m_layer; g_fp();`); a use after the call moved `this` to ESI. Init 0xE2880
+  height=XMM0 needs the float stored before the call (a use after the call put it on the stack). Alloc 0x1C6850: the
+  real body (the shift/add leaf put `this` on the stack).
+Result: 8 -> 17/20 in this TU (PollDialog4/8/14 and LobbyPromptCb7 matched once EnterBrowse took EAX again).

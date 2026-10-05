@@ -95,6 +95,8 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - A named CVec2 local (`CVec2 p(x,y); s->pos = p;`) vs a temporary (`s->pos = CVec2(x,y)`) decides whether a leaf gets `and esp`. A dead CVec4 local reproduces `and esp,-16`.
 - An aligned frame anywhere up the call chain (CVec4 temp in HarnessEntry!) puts callees in alignment mode; one with wrong push parity re-homes a direct EBX param on the stack (`push ebx; mov ebx,[esp+8]`, 0x14ECB0). Wrap CVec4-returning calls in a noinline driver helper unless the original chain is aligned (R7a).
 - A noinline helper under an aligned HarnessEntry is still aligned: put the aligned local and its calls in their own helper, keep HarnessEntry unaligned (WStrFormat EBX arg4, 0xD2A90).
+- (esc29) ALIGN_UNTRUSTED_CALL inside an aligned HarnessEntry is an aligned edge (R7c): the helper becomes AE and re-homes EBX/EDI `this` of the targets it calls. For a game target reached from a realigning virtual (this=EBX/EDI direct): no aligned object in HarnessEntry, aligned frame in a noinline AlignedHelper (+ALIGN_PROVIDER), target from a plain helper (0x94690, 0x94860, 0x94A30, 0x94C00, 0x931B0).
+- (esc29) `test; mov ecx,W; jne Fail` + `mov ecx,W; jmp Fail` stubs = the failing call+prompt written again in the inner arm with its own `return` (0x94690, 0x944B0). `mov edx,[obj]; mov ecx,obj; call [edx+4]` = call through a base pointer (`CFeWidget *p = &obj; p->Release();`).
 
 ## Declaration order
 - Parameter declaration order shows in the caller's argument set-up order even when registers don't change (RegisterFloat; swap two pointer params when their registers come out swapped).

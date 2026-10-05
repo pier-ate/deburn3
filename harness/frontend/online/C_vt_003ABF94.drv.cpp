@@ -65,22 +65,34 @@ __declspec(noinline) void PlainCaller()
     g_brClob();
     s->AddEntry(1, 2, true);
 }
+// The game reaches the prompt states from Slot0 0x923F0's switch (`mov ebx,ebp; call` in tail position), a realigning
+// virtual (not AE). A caller with an aligned entry (AE) re-homes their EBX `this` on the stack (`push ebx;
+// mov ebx,[esp+0xc]`, ret 4; R7d), so this helper and HarnessEntry stay free of aligned locals (esc29).
 __declspec(noinline) void PromptCaller()
 {
     ALIGN_PROVIDER();
     COnlineScreen3ABF94 *s = g_scrPtr;
-    s->PollBlockPrompt();
-    s->PollInvitePrompt0();
-    s->PollInvitePrompt1();
-    s->PollInvitePrompt2();
+    switch (s->m_state) {
+    case 0xe: s->PollBlockPrompt(); break;
+    case 0xf: s->PollInvitePrompt0(); break;
+    case 0x10: s->PollInvitePrompt1(); break;
+    case 0x11: s->PollInvitePrompt2(); break;
+    }
+}
+// The aligned frame lives in its own helper: an aligned HarnessEntry made every helper it calls, even through
+// ALIGN_UNTRUSTED_CALL's function pointer (R7c: the address is taken in aligned code), an AE caller.
+__declspec(noinline) void AlignedHelper(int n)
+{
+    ONL_ALIGNED_FRAME();
+    ALIGN_PROVIDER();
+    AlignedCaller(n);
+    AlignedCaller2(n);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     ALIGN_UNTRUSTED_CALL(PlainCaller());
-    ALIGN_UNTRUSTED_CALL(PromptCaller());
-    ONL_ALIGNED_FRAME();
-    AlignedCaller(n);
-    AlignedCaller2(n);
+    PromptCaller();
+    AlignedHelper(n);
     ALIGN_TAKE((g_alignTaken = (void *)&LobbyPromptCb0, g_alignTaken = (void *)&LobbyPromptCb1,
                 g_alignTaken = (void *)&LobbyPromptCb3, g_alignTaken = (void *)&LobbyPromptCb4,
                 g_alignTaken = (void *)&LobbyPromptCb5, g_alignTaken = (void *)&LobbyPromptCb6,

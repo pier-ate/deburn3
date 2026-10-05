@@ -19,7 +19,7 @@ void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
 // The list's scroll bar height (a dynamically initialised value, 0x56E4C0).
 static float s_scrollHeight = (float)kScreenWidth * 0.0f;
 
-// FUNCTION: 0x00095430 ?EnterBrowse@COnlineScreen3ABF94@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x00095430 ?EnterBrowse@COnlineScreen3ABF94@@ (NONMATCHING: this now arrives in EAX like the game (esc29: stand-in conventions fixed); left: the game is entry-aligned (`push ecx` pad, then push esi/edi at entry), ours has no pad, so the push order and the Alloc argument registers differ. No driver caller gives it an aligned entry yet (alignscan: its callers 0x923F0/0x92B30/0x931B0 align at the call))
 void COnlineScreen3ABF94::EnterBrowse()
 {
     m_state = 2;
@@ -36,12 +36,13 @@ void COnlineScreen3ABF94::EnterBrowse()
     int style = 6;
     if (g_buddyClient.m_state != BUDDYSTATE_6)
         style = 5;
+    CFeWidget *prompt = &g_widgetMgr.m_w0D80;  // released through the vtable (`call [edx+4]`)
     if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
+        prompt->Release();
     g_widgetMgr.m_w0D80.Func_D4700(0x105, style, 3);
 }
 
-// FUNCTION: 0x00092e70 ?CloseBusyDialog@COnlineScreen3ABF94@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x00092e70 ?CloseBusyDialog@COnlineScreen3ABF94@@ (NONMATCHING: only the argument set-up order of the Func_CDDD0 call (game `mov ecx; xor al,al; push 0`, ours `push 0; xor al,al; mov ecx`): the ONL_CDDD0 stand-in in online_standins.h, shared)
 void COnlineScreen3ABF94::CloseBusyDialog()
 {
     switch (m_state) {
@@ -53,7 +54,7 @@ void COnlineScreen3ABF94::CloseBusyDialog()
     }
 }
 
-// FUNCTION: 0x00093890 ?PollDialog4@COnlineScreen3ABF94@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x00093890 ?PollDialog4@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::PollDialog4()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
@@ -62,7 +63,7 @@ void COnlineScreen3ABF94::PollDialog4()
     }
 }
 
-// FUNCTION: 0x00093af0 ?PollDialog8@COnlineScreen3ABF94@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x00093af0 ?PollDialog8@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::PollDialog8()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
@@ -72,7 +73,7 @@ void COnlineScreen3ABF94::PollDialog8()
     }
 }
 
-// FUNCTION: 0x00095ee0 ?PollDialog14@COnlineScreen3ABF94@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x00095ee0 ?PollDialog14@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::PollDialog14()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {
@@ -81,7 +82,7 @@ void COnlineScreen3ABF94::PollDialog14()
     }
 }
 
-// FUNCTION: 0x00094690 ?PollBlockPrompt@COnlineScreen3ABF94@@ (NONMATCHING only the `this` convention: the game takes this directly in EBX with no ebx push/pop, no ret N, called from the realigning Slot0 0x923F0; ours re-homes it on the stack (`push ebx; mov ebx,[esp+0xc]`, ret 4); the body is otherwise the same shape; tried: PromptCaller from HarnessEntry / via ALIGN_UNTRUSTED_CALL / with ALIGN_PROVIDER, this-copy local, name local first, m_state store before the sfx call. Same TU-wide this-register problem as PollBrowseInput 0x931B0)
+// FUNCTION: 0x00094690 ?PollBlockPrompt@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::PollBlockPrompt()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
@@ -103,12 +104,15 @@ void COnlineScreen3ABF94::PollBlockPrompt()
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
                     BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
+                if (error == 0 && ready) {
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    FeSetPrompt(0, g_textBank->strings[0x44], 0xF, false);
+                    return;
+                }
+                g_widgetMgr.m_w0E70.Func_CCC90();   // own copy: the game hoists its `mov ecx` above the error test
+                FeSetPrompt(2, g_textBank->strings[0x46], 0, false);
+                return;
             }
-        }
-        if (error == 0 && ready) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
-            FeSetPrompt(0, g_textBank->strings[0x44], 0xF, false);
-            return;
         }
         g_widgetMgr.m_w0E70.Func_CCC90();
         FeSetPrompt(2, g_textBank->strings[0x46], 0, false);
@@ -125,7 +129,7 @@ void COnlineScreen3ABF94::PollBlockPrompt()
     }
 }
 
-// FUNCTION: 0x00094860 ?PollInvitePrompt0@COnlineScreen3ABF94@@ (NONMATCHING only the `this` convention: the game takes this directly in EBX with no ebx push/pop, no ret N, called from the realigning Slot0 0x923F0; ours re-homes it on the stack (`push ebx; mov ebx,[esp+0xc]`, ret 4); the body is otherwise the same shape; tried: PromptCaller from HarnessEntry / via ALIGN_UNTRUSTED_CALL / with ALIGN_PROVIDER, this-copy local, name local first, m_state store before the sfx call. Same TU-wide this-register problem as PollBrowseInput 0x931B0)
+// FUNCTION: 0x00094860 ?PollInvitePrompt0@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::PollInvitePrompt0()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
@@ -147,12 +151,15 @@ void COnlineScreen3ABF94::PollInvitePrompt0()
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
                     BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 0, BuddyBlockCallback, &g_buddyClient));
+                if (error == 0 && ready) {
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    FeSetPrompt(0, g_textBank->strings[0x38], 0xF, false);
+                    return;
+                }
+                g_widgetMgr.m_w0E70.Func_CCC90();   // own copy: the game hoists its `mov ecx` above the error test
+                FeSetPrompt(2, g_textBank->strings[0x3a], 0, false);
+                return;
             }
-        }
-        if (error == 0 && ready) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
-            FeSetPrompt(0, g_textBank->strings[0x38], 0xF, false);
-            return;
         }
         g_widgetMgr.m_w0E70.Func_CCC90();
         FeSetPrompt(2, g_textBank->strings[0x3a], 0, false);
@@ -160,16 +167,16 @@ void COnlineScreen3ABF94::PollInvitePrompt0()
         if (result == 5) {
             g_sfx.Func_141480();
             m_state = 3;
+            g_widgetMgr.m_w0E70.Func_CCC90();
         } else if (result == 0) {
-            g_sfx.Func_141440();
+            g_widgetMgr.m_w0E70.Func_CCC90();
             EnterBrowse();
-        } else
-            return;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+            g_sfx.Func_141440();
+        }
     }
 }
 
-// FUNCTION: 0x00094a30 ?PollInvitePrompt1@COnlineScreen3ABF94@@ (NONMATCHING only the `this` convention: the game takes this directly in EBX with no ebx push/pop, no ret N, called from the realigning Slot0 0x923F0; ours re-homes it on the stack (`push ebx; mov ebx,[esp+0xc]`, ret 4); the body is otherwise the same shape; tried: PromptCaller from HarnessEntry / via ALIGN_UNTRUSTED_CALL / with ALIGN_PROVIDER, this-copy local, name local first, m_state store before the sfx call. Same TU-wide this-register problem as PollBrowseInput 0x931B0)
+// FUNCTION: 0x00094a30 ?PollInvitePrompt1@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::PollInvitePrompt1()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
@@ -191,12 +198,15 @@ void COnlineScreen3ABF94::PollInvitePrompt1()
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
                     BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 1, BuddyBlockCallback, &g_buddyClient));
+                if (error == 0 && ready) {
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    FeSetPrompt(0, g_textBank->strings[0x3c], 0xF, false);
+                    return;
+                }
+                g_widgetMgr.m_w0E70.Func_CCC90();   // own copy: the game hoists its `mov ecx` above the error test
+                FeSetPrompt(2, g_textBank->strings[0x3e], 0, false);
+                return;
             }
-        }
-        if (error == 0 && ready) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
-            FeSetPrompt(0, g_textBank->strings[0x3c], 0xF, false);
-            return;
         }
         g_widgetMgr.m_w0E70.Func_CCC90();
         FeSetPrompt(2, g_textBank->strings[0x3e], 0, false);
@@ -204,16 +214,16 @@ void COnlineScreen3ABF94::PollInvitePrompt1()
         if (result == 5) {
             g_sfx.Func_141480();
             m_state = 3;
+            g_widgetMgr.m_w0E70.Func_CCC90();
         } else if (result == 0) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
             g_sfx.Func_141440();
             EnterBrowse();
-        } else
-            return;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        }
     }
 }
 
-// FUNCTION: 0x000944b0 ?PollUninvitePrompt@COnlineScreen3ABF94@@ (NONMATCHING only the `mov ecx,&g_widgetMgr.m_w0E70` before the BuddyTranslateError test: the game hoists it above the `jne` (success and fail both start with it; the ready==false path gets its own `mov ecx; jmp`), ours keeps it at the head of each block; EnterBrowse this reg is the TU-wide issue; tried: ready as if/else, ternary, &&, `if (!entry) ready=false`, error-int + `error==0 && ready` form, nested if)
+// FUNCTION: 0x000944b0 ?PollUninvitePrompt@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::PollUninvitePrompt()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
@@ -239,6 +249,9 @@ void COnlineScreen3ABF94::PollUninvitePrompt()
                 FeSetPrompt(0, g_textBank->strings[0xc2c], 0xF, false);
                 return;
             }
+            g_widgetMgr.m_w0E70.Func_CCC90();   // own copy: the game hoists its `mov ecx` above the error test
+            FeSetPrompt(2, g_textBank->strings[0xc2e], 0, false);
+            return;
         }
         g_widgetMgr.m_w0E70.Func_CCC90();
         FeSetPrompt(2, g_textBank->strings[0xc2e], 0, false);
@@ -255,7 +268,7 @@ void COnlineScreen3ABF94::PollUninvitePrompt()
     }
 }
 
-// FUNCTION: 0x00094c00 ?PollInvitePrompt2@COnlineScreen3ABF94@@ (NONMATCHING only the `this` convention: the game takes this directly in EBX (no ebx push/pop, no ret N, called from the realigning Slot0 0x923F0); ours re-homes it on the stack; same TU-wide problem as PollBlockPrompt 0x94690, copied from its body)
+// FUNCTION: 0x00094c00 ?PollInvitePrompt2@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::PollInvitePrompt2()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
@@ -277,12 +290,15 @@ void COnlineScreen3ABF94::PollInvitePrompt2()
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
                     BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 3, BuddyBlockCallback, &g_buddyClient));
+                if (error == 0 && ready) {
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    FeSetPrompt(0, g_textBank->strings[0x40], 0xF, false);
+                    return;
+                }
+                g_widgetMgr.m_w0E70.Func_CCC90();   // own copy: the game hoists its `mov ecx` above the error test
+                FeSetPrompt(2, g_textBank->strings[0x42], 0, false);
+                return;
             }
-        }
-        if (error == 0 && ready) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
-            FeSetPrompt(0, g_textBank->strings[0x40], 0xF, false);
-            return;
         }
         g_widgetMgr.m_w0E70.Func_CCC90();
         FeSetPrompt(2, g_textBank->strings[0x42], 0, false);
@@ -290,12 +306,12 @@ void COnlineScreen3ABF94::PollInvitePrompt2()
         if (result == 5) {
             g_sfx.Func_141480();
             m_state = 3;
+            g_widgetMgr.m_w0E70.Func_CCC90();
         } else if (result == 0) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
             g_sfx.Func_141440();
             EnterBrowse();
-        } else
-            return;
-        g_widgetMgr.m_w0E70.Func_CCC90();
+        }
     }
 }
 
@@ -390,7 +406,7 @@ void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen)
     }
 }
 
-// FUNCTION: 0x00094f90 ?LobbyPromptCb7@@YAX_NPAVCOnlineScreen3ABF94@@@Z (NONMATCHING: only the `this` register of EnterBrowse (0x95430): the game passes the screen in EAX, ours in EDI. That is the TU-wide EnterBrowse convention problem (0x95430 itself differs the same way); pad and FeSetPrompt tail match (esc8))
+// FUNCTION: 0x00094f90 ?LobbyPromptCb7@@YAX_NPAVCOnlineScreen3ABF94@@@Z
 void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen)
 {
     if (g_widgetMgr.m_w0E70.m_active)
@@ -402,7 +418,7 @@ void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen)
     FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
 }
 
-// FUNCTION: 0x000931b0 ?PollBrowseInput@COnlineScreen3ABF94@@ (NONMATCHING body matches; the game takes `this` directly in EDI (only esi pushed), ours arrives in EAX and is copied (push edi; mov edi,eax). Same TU-wide `this` register problem as EnterBrowse; tried: ALIGN_UNTRUSTED_CALL, pointer-through-volatile caller, multi-call helper caller)
+// FUNCTION: 0x000931b0 ?PollBrowseInput@COnlineScreen3ABF94@@ (NONMATCHING: `this` now arrives directly in EDI like the game (esc29: driver). Left: the game keeps ESI (MenuAccept\'s this) saved to every exit, ours shrink-wraps it (`pop esi` right after the MenuAccept test); ltcg-matching.md "does *not* shrink-wrap", unsolved; tried a named `CInput *in` local)
 void COnlineScreen3ABF94::PollBrowseInput()
 {
     if (g_race.input.MenuAccept(0) && !m_entries[m_pos].enabled) {
