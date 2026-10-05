@@ -162,9 +162,7 @@ void CLayeredLoop::Update(bool up)
 volatile int g_cs16, g_cs17;
 // 0x14EEA0 is defined in src/audio/audio_015.cpp.
 
-// 0x14A710: this=EAX (called by CAudioGame1150::Init 0x14B3D0, not decompiled); the global at 0x3EC42C is owned by the driver.
-#include "audio/audiogame.h"
-void CAudioGame1150::Func_14A710() { g_cs7 = m_pad[0x514 - 0x1150 + 0x1150 - 0]; g_fp(); g_cs7 = m_pad[8]; }
+// 0x14A710 is defined in src/audio/audio_015.cpp.
 
 // p247: 0x1CD0D0 CVoice::SetMixLevels (this=ESI, seven stack arguments, ret 0x1C); not in the soundcore stand-ins.
 #include "audio/soundparams.h"

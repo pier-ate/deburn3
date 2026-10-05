@@ -1306,6 +1306,218 @@ bool CAmbientSlot::Reset()
 }
 #undef SLOT
 
+extern float g_ambMinDistance, g_ambMaxDistance;                 // 0x003EC2B8 / 2B4
+extern float g_ambMaxPitchGain, g_ambMinPitchGain, g_ambPitchGainStep;   // 0x003EC294 / 298 / 29C
+extern int   g_ambSqueakLength, g_ambSqueakGap, g_ambSqueakLengthVar, g_ambSqueakGapVar;   // 0x003EC2A0 / 2A4 / 2BC / 2C0
+extern float g_ambSqueakBasePitch, g_ambSqueakPitchRange, g_ambSqueakBaseVolume, g_ambSqueakVolumeRange, g_ambRailsVolume;   // 0x003EC2C4 / 2C8 / 2A8 / 2AC / 2B0
+extern const unsigned char g_ambHornTable[];                     // 0x0039C780 (16 entries per type)
+#include "game/gameobj.h"
+#define SndI(off) (*(int *)&g_soundMgr.m_pad47A0[off])
+#define SndF(off) (*(float *)&g_soundMgr.m_pad47A0[off])
+
+// Header Dot written out (the function below is compiled with Length/IsNearZero out of line).
+#define DOT4(res, a, b) do { __m128 sq_ = _mm_mul_ps((a).v, (b).v); __m128 yzwx_ = _mm_shuffle_ps(sq_, sq_, 0x39);     __m128 len_ = _mm_add_ss(sq_, yzwx_); __m128 zwxy_ = _mm_shuffle_ps(yzwx_, yzwx_, 0x39); len_ = _mm_add_ss(len_, zwxy_);     _mm_store_ss(&(res), len_); } while (0)
+
+#pragma inline_depth(0)
+// FUNCTION: 0x00146fa0 (NONMATCHING control flow, calls, conventions and the vector locals match in shape (Dot inlined, Length/IsNearZero out of line, slots 0x30..0x70) but the clamp temporaries and the car-velocity copy are scheduled differently (the game stores hi/lo/x to stack slots in that order and re-copies [car+0xB0]; ours keeps x in XMM1 and hoists the copy), plus the dead `bool` byte at [esp+0x17] is missing; tried: switch vs if-chain, named locals p/c30/rel order, reusing p and along as scratch, ClampF via __forceinline wrapper (stays out of line under inline_depth(0)) and spelled-out HAND-ASM, hi/lo/x declaration order)
+// Per-frame update of an ambient traffic-sound slot (this=EDI, level on the stack): derives the
+// closing Doppler values, starts the horn when a car is about to pass, keeps the squeak/rails voices
+// of a train slot going and finally hands the car state to UpdateVoice.
+void CAmbientSlot::UpdateSlot(float level)
+{
+    struct Owner { char pad00[0x90]; CVec4 m_90; CVec4 m_a0; };
+    struct Mat { char pad00[0x20]; CVec4 c20; CVec4 c30; };
+    struct Car { char pad00[0xB0]; CVec4 velocity; char pad_c0[0x204 - 0xC0]; Mat *mat; };
+    struct Raw
+    {
+        Owner *owner;                   // +0x00
+        char pad04[0xB0 - 4];
+        CVec4 pos;                      // +0xB0
+        CVoice *voiceA;                 // +0xC0
+        CVoice *voiceB;                 // +0xC4
+        CVoice *voiceC;                 // +0xC8
+        CSound *soundCC;                // +0xCC
+        CSound *soundD0;                // +0xD0
+        char padd4[4];
+        float m_d8;                     // +0xD8
+        char paddc[4];
+        float m_e0;                     // +0xE0
+        float m_e4;                     // +0xE4
+        char pade8[0x100 - 0xE8];
+        float m_100;                    // +0x100
+        float m_104;                    // +0x104
+        float m_108;                    // +0x108
+        char pad10c[0x114 - 0x10C];
+        unsigned m_114;                 // +0x114
+        int m_118;                      // +0x118
+        int m_11c;                      // +0x11C
+        int kind;                       // +0x120
+        char active;                    // +0x124
+        char m_125;
+        char m_126;                     // +0x126
+        signed char m_127;              // +0x127
+        signed char m_128;              // +0x128
+        char m_129;                     // +0x129
+        char m_12a;                     // +0x12A
+        char m_12b;                     // +0x12B
+        signed char slot;               // +0x12C
+    };
+    Raw *r = (Raw *)this;
+    if (!r->owner || !r->active)
+        return;
+    r->pos.v = r->owner->m_a0.v;
+    UpdateDoppler(&r->m_e0, &r->m_e4, level);
+    if (r->kind == 5 || r->kind == 4) {
+        if (!r->voiceB)
+            AmbientSlotStartB(this);
+        else
+            UpdateParamsB(r->m_e4);
+    }
+    Car *car = (Car *)g_slotCars[r->slot].car;
+    CVec4 vel, ownerDir, rel, c30, p;
+    vel.v = car->velocity.v;
+    ownerDir.v = r->owner->m_90.v;
+    if (1.0f > vel.Length())
+        vel.v = car->mat->c20.v;
+    else
+        vel.NormaliseFast();
+    c30.v = car->mat->c30.v;
+    p.v = r->pos.v;
+    rel.v = _mm_sub_ps(p.v, c30.v);
+    if (!IsNearZero(rel))
+        rel.NormaliseFast();
+    if (!IsNearZero(ownerDir))
+        ownerDir.NormaliseFast();
+    float along, toward;
+    DOT4(along, ownerDir, vel);
+    DOT4(toward, rel, ownerDir);
+    p.v = _mm_sub_ps(c30.v, p.v);
+    float dist = p.Length();
+    if (!(along > 0.0f)) {
+        if (!r->voiceC) {
+            if (toward < -0.55) {
+                if (15.0f > dist && toward < -0.998 && !(r->m_114 & 8)) {
+                    if (r->kind == 5 || r->kind == 2 || r->kind == 3 || r->kind == 4 || r->kind == 1)
+                        r->m_114 |= 8;
+                }
+                if (50.0f > dist) {
+                    AmbientSlotStartHorn(this);
+                    r->m_126 = 1;
+                    r->m_12a = 0;
+                    r->m_12b = (char)((unsigned)((CRandomGen *)&g_random40FBB8)->Next() % (unsigned)(SndI(0x1CC) - SndI(0x1C4)) + SndI(0x1C4));
+                }
+            }
+        } else {
+            p.v = car->velocity.v;
+            if (p.Length() > 15.0f) {
+                float k;
+                {
+                    float chi = 1.0f;
+                    float clo = 0.0f;
+                    float cx = (100.0f - dist) * 0.01f;
+#if defined(_M_IX86)
+                    // HAND-ASM: Criterion's ClampF (maxss then minss through stack slots), spelled out because this body is compiled under inline_depth(0).
+                    __asm movss xmm0, cx
+                    __asm maxss xmm0, clo
+                    __asm minss xmm0, chi
+                    __asm movss k, xmm0
+#else
+                    k = cx > clo ? cx : clo;
+                    k = k < chi ? k : chi;
+#endif
+                }
+                float w = k * k;
+                if (level > 0.5f)
+                    w = w * w;
+                along = k * SndF(0x1BC);
+                if (w > along)
+                    along = w;
+            }
+            unsigned flags = r->m_114;
+            if (!(flags & 0x10) && dist > 5.0f) {
+                if (r->m_12b != 0) {
+                    r->m_12b--;
+                    if (r->m_d8 > 0.0f) {
+                        r->m_d8 -= 0.25f;
+                        if (0.0f > r->m_d8)
+                            r->m_d8 = 0.0f;
+                    }
+                    along = r->m_d8;
+                    if (r->m_12b <= 0) {
+                        if (flags & 0x20) {
+                            r->m_12a = g_ambHornTable[r->m_128 * 16 + r->m_127];
+                            r->m_127 = (signed char)((signed char)(r->m_127 + 1) % 16);
+                        } else
+                            r->m_12a = (char)((unsigned)((CRandomGen *)&g_random40FBB8)->Next() % (unsigned)(SndI(0x1C8) - SndI(0x1C0)) + SndI(0x1C0));
+                    }
+                } else {
+                    r->m_12a--;
+                    if (r->m_126) {
+                        float lim = along * 1.25f;
+                        if (lim >= r->m_d8) {
+                            r->m_d8 += 0.25f;
+                            if (r->m_d8 > lim) {
+                                r->m_126 = 0;
+                                r->m_d8 = lim;
+                            }
+                        }
+                    } else if (r->m_d8 >= along) {
+                        r->m_d8 -= 0.05f;
+                        if (along > r->m_d8)
+                            r->m_d8 = along;
+                    }
+                    along = r->m_d8;
+                    if (r->m_12a <= 0) {
+                        if (flags & 0x20) {
+                            r->m_12b = g_ambHornTable[r->m_128 * 16 + r->m_127];
+                            r->m_127 = (signed char)((signed char)(r->m_127 + 1) % 16);
+                        } else
+                            r->m_12b = (char)((unsigned)((CRandomGen *)&g_random40FBB8)->Next() % (unsigned)(SndI(0x1CC) - SndI(0x1C4)) + SndI(0x1C4));
+                    }
+                }
+            }
+            UpdateParamsC((level * 0.75f + 0.25) * along);
+        }
+    }
+    if (r->kind == 7) {
+        if (!r->voiceB) {
+            AmbientPlayAt(r->soundD0, this, g_ambRailsVolume, g_ambMaxDistance, g_ambMinDistance, r->m_108, &r->voiceB);
+            r->m_11c = r->voiceB->m_id;
+        } else
+            Func_1486D0(r->soundD0, g_ambRailsVolume, r->m_108, r->voiceB);
+        if (!r->voiceA) {
+            if (!r->m_129 && (r->m_114 & 4)) {
+                r->m_100 = g_random40FBB8.Float() * g_ambSqueakPitchRange + g_ambSqueakBasePitch;
+                float vol = g_random40FBB8.Float() * g_ambSqueakVolumeRange + g_ambSqueakBaseVolume;
+                r->m_104 = vol;
+                AmbientPlayAt(r->soundCC, this, vol, g_ambMaxDistance, g_ambMinDistance, r->m_100, &r->voiceA);
+                r->m_118 = r->voiceA->m_id;
+                r->m_129 = (char)((unsigned)((CRandomGen *)&g_random40FBB8)->Next() % (unsigned)g_ambSqueakLengthVar + g_ambSqueakLength);
+            }
+        } else if (!r->m_129) {
+            r->voiceA->Stop();
+            r->voiceA = 0;
+            r->m_129 = (char)((unsigned)((CRandomGen *)&g_random40FBB8)->Next() % (unsigned)g_ambSqueakGapVar + g_ambSqueakGap);
+        } else
+            Func_1486D0(r->soundCC, r->m_104, r->m_100, r->voiceA);
+        r->m_129--;
+        if (r->m_114 & 1) {
+            r->m_108 += g_ambPitchGainStep;
+            if (r->m_108 >= g_ambMaxPitchGain)
+                r->m_114 &= ~1u;
+        } else {
+            r->m_108 -= g_ambPitchGainStep;
+            if (g_ambMinPitchGain >= r->m_108)
+                r->m_114 |= 1;
+        }
+    } else if (!r->voiceA)
+        AmbientSlotStartA(this);
+    else
+        UpdateParams(r->m_e0, r->m_e4);
+    UpdateVoice(level);
+}
+#pragma inline_depth()
+
 // FUNCTION: 0x00147700 (NONMATCHING the game stores +0x110/+0x00/+0x124 before loading the voice at +0x10; ours hoists that load first; tried: declared members instead of Raw, local voice pointer, char flag store)
 void CAmbientSlot::Release()
 {

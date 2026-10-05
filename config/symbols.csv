@@ -4787,3 +4787,8 @@ address,name,kind,convention,confidence,source,notes
 0x00110420,ResetEntityTable,func,custom(ebx=table),low,p337_vehi,resets the 0x1CB70-count entity table: net stamps, car records, slot pools, racer slots, crash-cue slots; caller CB3World::Prepare 0x1AA54E
 0x0040A8A0,g_gravity4,data,CVec4,medium,p337_vehi,(0,-20,0,0) gravity vector copied by 0x109560
 0x00122710,Func_122710,func,custom(esi=car),low,p337_vehi,clears the 0x220.. blocks of an extra car record (called x0x40 by 0x110420)
+0x001486D0,CAmbientSlot::Func_1486D0,function,this=ecx sound=esi stack3 ret 0xC,low,p338_audi,re-applies volume/rate to squeak/rails voice
+0x003EC32C,g_cfg3EC32C,data,ptr,medium,p338_audi,"cfg path for the track audio value group (0x3AF158 string)"
+0x003EC418,g_audio3EC418,data,float,low,p338_audi,copy of 0x3EC41C stored in Func_14A710
+0x0039C780,g_ambHornTable,data,u8[16*n],medium,p338_audi,per-type horn/squeak pattern table
+0x003EC3A4,g_trkGroup3EC3A4,data,ptr,low,p338_audi,value group name pointers 0x3EC3A4..0x3EC3C0 step 4 (and 0x3EC3C8 in 0x14B600)

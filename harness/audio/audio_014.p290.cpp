@@ -15,16 +15,6 @@ unsigned char g_aiNearCarIds[6][25];
 unsigned char g_aiNearCarCount[8];
 void *volatile harness_escape_p290[] = {&g_raceState, g_trafficDrivers, g_aiNearCarIds, g_aiNearCarCount};
 
-// 0x146FA0: this=EDI (used twice after a call), level on the stack, ret 4.
-void CAmbientSlot::UpdateSlot(float level)
-{
-    CONV_STACK(level);
-    g_p290Fp();
-    g_p290Sink = m_00;
-    g_p290Fp();
-    g_p290Sink = m_14 + (int)level;
-}
-
 // 0x142690: this=EAX.
 void CAmbientLoop::Update()
 {

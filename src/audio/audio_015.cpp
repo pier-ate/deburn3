@@ -404,6 +404,214 @@ void CTrackAudio::Func_150260(const CVec4 *pos, float t, char flag)
 template <class T> static inline T &Fld(CAudioGame1150 *p, int off) { return *(T *)((char *)p + off); }
 extern int g_audio3EC42C;               // 0x003EC42C (data, placeholder name): reset to 0 when still -1
 
+#include "core/valuedb.h"
+extern const char *g_trkGroup3EC3A4;   // 0x3EC3A4 (.data pointer to the value group name)
+extern const char *g_trkGroup3EC3A8;   // 0x3EC3A8 (.data pointer to the value group name)
+extern const char *g_trkGroup3EC3AC;   // 0x3EC3AC (.data pointer to the value group name)
+extern const char *g_trkGroup3EC3B0;   // 0x3EC3B0 (.data pointer to the value group name)
+extern const char *g_trkGroup3EC3B4;   // 0x3EC3B4 (.data pointer to the value group name)
+extern const char *g_trkGroup3EC3B8;   // 0x3EC3B8 (.data pointer to the value group name)
+extern const char *g_trkGroup3EC3BC;   // 0x3EC3BC (.data pointer to the value group name)
+extern const char *g_trkGroup3EC3C0;   // 0x3EC3C0 (.data pointer to the value group name)
+extern const char *g_cfg3EC32C;         // 0x003EC32C (.data pointer to the Sound/Tracks cfg path format)
+extern float g_audio3EC418;             // 0x003EC418 (.data float, placeholder name)
+extern float g_audio3EC41C;             // 0x003EC41C (.data float 2.0, placeholder name)
+
+// FUNCTION: 0x0014a710 (NONMATCHING all stores, the 8 RegisterFloat calls and their arguments are in the original order, but the game hoists eight pooled constants (0.4 0.6 0.8 100 0.015 1.3 0.02 0.5) into XMM4/5/1/7/0/6/2/3 up front and reuses registers, ours reloads XMM0 per store and numbers the registers differently; tried: straight store list, eight named const-float locals (identical output))
+// Loads the track-audio block's tuning defaults (cue distances, volumes, pitch windows) and registers
+// the Max/Min Impulse and Volume values of eight cue groups with the value database (this=EAX).
+void CAudioGame1150::Func_14A710()
+{
+    Fld<float>(this, 0x5AC) = 0.4f;
+    Fld<float>(this, 0x5E4) = 0.4f;
+    Fld<float>(this, 0x5A8) = 0.6f;
+    Fld<float>(this, 0x610) = 99.0f;
+    Fld<float>(this, 0x614) = 1e+02f;
+    Fld<float>(this, 0x600) = 0.6f;
+    Fld<float>(this, 0x628) = 99.0f;
+    Fld<float>(this, 0x6AC) = 0.6f;
+    Fld<float>(this, 0x5A4) = 0.015f;
+    Fld<float>(this, 0x618) = 0.12f;
+    Fld<float>(this, 0x61C) = 0.12f;
+    Fld<float>(this, 0x62C) = 1e+02f;
+    Fld<float>(this, 0x6E8) = 2.0f;
+    Fld<float>(this, 0x598) = 0.01f;
+    Fld<float>(this, 0x5D8) = 1.3f;
+    Fld<float>(this, 0x5F8) = 0.05f;
+    Fld<float>(this, 0x6A0) = 6.0f;
+    Fld<float>(this, 0x6EC) = 1e+01f;
+    Fld<float>(this, 0x59C) = 0.04f;
+    Fld<float>(this, 0x5A0) = 0.02f;
+    Fld<float>(this, 0x5E0) = 0.035f;
+    Fld<float>(this, 0x5FC) = 0.3f;
+    Fld<float>(this, 0x6A4) = 22.0f;
+    Fld<float>(this, 0x6F8) = 0.9f;
+    Fld<float>(this, 0x5BC) = 0.8f;
+    Fld<float>(this, 0x5B0) = 0.5f;
+    Fld<float>(this, 0x5C0) = 1.0f;
+    Fld<float>(this, 0x5B4) = 0.8f;
+    Fld<float>(this, 0x5C4) = 1.0f;
+    Fld<float>(this, 0x5B8) = 0.8f;
+    Fld<float>(this, 0x5D4) = 1.2f;
+    Fld<float>(this, 0x5C8) = 0.8f;
+    Fld<float>(this, 0x5CC) = 0.8f;
+    Fld<float>(this, 0x5DC) = 1.2f;
+    Fld<float>(this, 0x5D0) = 0.8f;
+    Fld<float>(this, 0x5F0) = 0.7f;
+    Fld<float>(this, 0x5F4) = 1.2f;
+    Fld<float>(this, 0x5E8) = 0.8f;
+    Fld<float>(this, 0x5EC) = 1.0f;
+    Fld<float>(this, 0x620) = 0.8f;
+    Fld<float>(this, 0x624) = 1.2f;
+    Fld<float>(this, 0x608) = 0.8f;
+    Fld<float>(this, 0x60C) = 1.2f;
+    Fld<float>(this, 0x604) = 1.0f;
+    Fld<float>(this, 0x638) = 0.8f;
+    Fld<float>(this, 0x63C) = 1.2f;
+    Fld<float>(this, 0x630) = 0.5f;
+    Fld<float>(this, 0x634) = 0.5f;
+    Fld<float>(this, 0x6B0) = 0.8f;
+    Fld<float>(this, 0x6B4) = 1.1f;
+    Fld<float>(this, 0x6A8) = 0.2f;
+    Fld<float>(this, 0x6FC) = 1.3f;
+    Fld<float>(this, 0x6D0) = 7e+02f;
+    Fld<float>(this, 0x6D4) = 4e+03f;
+    Fld<float>(this, 0x6D8) = 0.25f;
+    Fld<float>(this, 0x700) = 1e+02f;
+    Fld<float>(this, 0x704) = 5e+03f;
+    Fld<float>(this, 0x714) = 1.05f;
+    Fld<float>(this, 0x708) = 0.3f;
+    Fld<float>(this, 0x7B8) = 0.67f;
+    Fld<float>(this, 0x7C0) = 0.55f;
+    Fld<float>(this, 0x640) = 8e+02f;
+    Fld<float>(this, 0x644) = 1.5e+03f;
+    Fld<float>(this, 0x6E4) = 1.1f;
+    Fld<float>(this, 0x654) = 1.1f;
+    Fld<float>(this, 0x648) = 0.2f;
+    Fld<float>(this, 0x674) = 1.1f;
+    Fld<float>(this, 0x660) = 8e+02f;
+    Fld<float>(this, 0x668) = 0.2f;
+    Fld<float>(this, 0x65C) = 0.5f;
+    Fld<float>(this, 0x664) = 5e+03f;
+    Fld<float>(this, 0x67C) = 0.5f;
+    Fld<float>(this, 0x684) = 2.5e+03f;
+    Fld<float>(this, 0x6F0) = 0.8f;
+    Fld<float>(this, 0x6F4) = 1.0f;
+    Fld<float>(this, 0x6E0) = 0.7f;
+    Fld<float>(this, 0x6DC) = 0.8f;
+    Fld<float>(this, 0x710) = 0.75f;
+    Fld<float>(this, 0x70C) = 1.0f;
+    Fld<float>(this, 0x650) = 0.8f;
+    Fld<float>(this, 0x64C) = 1.0f;
+    Fld<float>(this, 0x658) = 0.7f;
+    Fld<float>(this, 0x670) = 0.8f;
+    Fld<float>(this, 0x66C) = 1.0f;
+    Fld<float>(this, 0x678) = 0.7f;
+    Fld<float>(this, 0x680) = 1e+03f;
+    Fld<float>(this, 0x688) = 0.7f;
+    Fld<float>(this, 0x68C) = 1.0f;
+    Fld<float>(this, 0x690) = 0.8f;
+    Fld<float>(this, 0x694) = 1.2f;
+    Fld<float>(this, 0x698) = 1.0f;
+    Fld<float>(this, 0x69C) = 1.0f;
+    Fld<float>(this, 0x1B0) = 5e+02f;
+    Fld<float>(this, 0x1B4) = 1e+03f;
+    Fld<float>(this, 0x1B8) = 0.0f;
+    Fld<float>(this, 0x1BC) = 0.75f;
+    Fld<unsigned>(this, 0x1a8) = 0x65F9FEE6u;
+    Fld<unsigned>(this, 0x1ac) = 0xBEADD709u;
+    Fld<float>(this, 0x1C8) = 5e+02f;
+    Fld<float>(this, 0x1CC) = 1e+03f;
+    Fld<float>(this, 0x1D0) = 0.0f;
+    Fld<float>(this, 0x1D4) = 1.0f;
+    Fld<unsigned>(this, 0x1c0) = 0xACFD55A6u;
+    Fld<unsigned>(this, 0x1c4) = 0xCFC16BCBu;
+    Fld<float>(this, 0x1E0) = 5e+02f;
+    Fld<float>(this, 0x1E4) = 1e+03f;
+    Fld<float>(this, 0x1E8) = 0.0f;
+    Fld<float>(this, 0x1EC) = 0.0f;
+    Fld<unsigned>(this, 0x1d8) = 0x385610A6u;
+    Fld<unsigned>(this, 0x1dc) = 0x941C524Fu;
+    Fld<float>(this, 0x1F8) = 5e+02f;
+    Fld<float>(this, 0x1FC) = 1e+03f;
+    Fld<float>(this, 0x200) = 0.0f;
+    Fld<float>(this, 0x204) = 1.0f;
+    Fld<unsigned>(this, 0x1f0) = 0x54C18AA6u;
+    Fld<unsigned>(this, 0x1f4) = 0x537E9066u;
+    Fld<float>(this, 0x210) = 5e+02f;
+    Fld<float>(this, 0x214) = 1e+03f;
+    Fld<float>(this, 0x218) = 0.0f;
+    Fld<float>(this, 0x21C) = 1.0f;
+    Fld<unsigned>(this, 0x208) = 0x4DB8A626u;
+    Fld<unsigned>(this, 0x20c) = 0x9643AE7Du;
+    Fld<float>(this, 0x228) = 5e+02f;
+    Fld<float>(this, 0x22C) = 1e+03f;
+    Fld<float>(this, 0x230) = 0.0f;
+    Fld<float>(this, 0x234) = 1.0f;
+    Fld<unsigned>(this, 0x220) = 0xB177D0A6u;
+    Fld<unsigned>(this, 0x224) = 0xB7923A54u;
+    Fld<float>(this, 0x240) = 5e+02f;
+    Fld<float>(this, 0x244) = 1e+03f;
+    Fld<float>(this, 0x248) = 0.0f;
+    Fld<float>(this, 0x24C) = 0.75f;
+    Fld<unsigned>(this, 0x238) = 0xEDE1FA6u;
+    Fld<unsigned>(this, 0x23c) = 0x595059AFu;
+    Fld<float>(this, 0x7D8) = 0.38f;
+    Fld<float>(this, 0x7DC) = 0.0035f;
+    Fld<float>(this, 0x7E0) = 0.7f;
+    Fld<float>(this, 0x7E4) = 0.04f;
+    Fld<float>(this, 0x718) = 15.0f;
+    Fld<float>(this, 0x71C) = 8e+01f;
+    Fld<float>(this, 0x720) = 0.5f;
+    Fld<float>(this, 0x724) = 0.75f;
+    Fld<float>(this, 0x728) = 0.9f;
+    Fld<float>(this, 0x72C) = 1.1f;
+    Fld<float>(this, 0x6B8) = 5e+03f;
+    Fld<float>(this, 0x6BC) = 1e+04f;
+    Fld<float>(this, 0x6C8) = 0.7f;
+    Fld<float>(this, 0x6CC) = 1.2f;
+    Fld<float>(this, 0x6C0) = 0.8f;
+    Fld<float>(this, 0x6C4) = 1.0f;
+    Fld<float>(this, 0x7B0) = 0.25f;
+    Fld<bool>(this, 0x8e1) = false;
+    Fld<float>(this, 0x89C) = 1.0f;
+    Fld<float>(this, 0x8A0) = 1.0f;
+    Fld<float>(this, 0x594) = 5e+02f;
+    g_audio3EC418 = g_audio3EC41C;
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3A4, &Fld<float>(this, 0x730), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3A4, &Fld<float>(this, 0x734), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3A4, &Fld<float>(this, 0x738), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3A4, &Fld<float>(this, 0x73c), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3A8, &Fld<float>(this, 0x740), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3A8, &Fld<float>(this, 0x744), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3A8, &Fld<float>(this, 0x748), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3A8, &Fld<float>(this, 0x74c), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3AC, &Fld<float>(this, 0x750), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3AC, &Fld<float>(this, 0x754), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3AC, &Fld<float>(this, 0x758), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3AC, &Fld<float>(this, 0x75c), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3B0, &Fld<float>(this, 0x760), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3B0, &Fld<float>(this, 0x764), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3B0, &Fld<float>(this, 0x768), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3B0, &Fld<float>(this, 0x76c), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3B4, &Fld<float>(this, 0x770), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3B4, &Fld<float>(this, 0x774), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3B4, &Fld<float>(this, 0x778), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3B4, &Fld<float>(this, 0x77c), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3B8, &Fld<float>(this, 0x780), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3B8, &Fld<float>(this, 0x784), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3B8, &Fld<float>(this, 0x788), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3B8, &Fld<float>(this, 0x78c), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3BC, &Fld<float>(this, 0x790), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3BC, &Fld<float>(this, 0x794), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3BC, &Fld<float>(this, 0x798), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3BC, &Fld<float>(this, 0x79c), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3C0, &Fld<float>(this, 0x7a0), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3C0, &Fld<float>(this, 0x7a4), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3C0, &Fld<float>(this, 0x7a8), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3C0, &Fld<float>(this, 0x7ac), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+}
+
 // FUNCTION: 0x0014b3d0 (NONMATCHING the stores and the call match in order; ours takes this in EAX and copies it to ESI (the game gets ESI directly from the caller), keeps the 0x514/0x518 zero in EBX where the game uses a separate xor eax,eax, and spreads the float constants over XMM0/XMM2 where the game rotates XMM0/XMM2/XMM3; tried: one shape, no variants (batch budget))
 // Sets the track audio block to its start-up state: clears the voices and flags, loads the default
 // distances/volumes of the cue windows and the replay listener gain (this=ESI).

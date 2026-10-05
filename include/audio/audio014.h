@@ -95,6 +95,8 @@ struct CAmbientSlot
     void UpdateParamsB(float level);    // 0x00148820 (this=ESI, ret 4): re-applies position, volume and pitch to the voice at +0xC4 from the owner's speed
     void UpdateDoppler(float *pitchOut, float *gainOut, float curveGain);   // 0x001489B0 (this=EAX, ret 0xC): pitch/gain of the slot's engine curve from the closing speed
     void UpdateParamsC(float level);    // 0x001481A0 (this=ESI, ret 4): Doppler-shifted pitch and volume of the voice at +0xC8
+    // 0x001486D0 (this=ECX, sound=ESI, the rest on the stack, ret 0xC; not decompiled): re-applies volume/rate to a playing squeak/rails voice
+    void Func_1486D0(CSound *sound, float volume, float rate, CVoice *voice);
     void UpdateParams(float rateMul, float volMul);   // 0x00148400 (this=EAX, ret 8): re-applies position, volume and pitch to the voice at +0xC0
 
     int           m_00;                 // +0x00

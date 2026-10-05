@@ -6,6 +6,7 @@
 #include "audio/trackaudio.h"
 #include "debug/entitymgr.h"
 #include "audio/audiogame.h"
+#include "core/valuedb.h"
 #include <string.h>
 
 CTrackAudio g_trackAudio;
@@ -16,6 +17,18 @@ int g_ambientFlag4A1DD0;
 void *volatile harness_escape_ta[] = {&g_trackAudio, &g_audio3EC410, &g_audio3EC40C, &g_ambientFlag4A1DD0, &g_breakerRandScale};
 
 int g_audio3EC42C = -1;
+CValueDB *g_valueDB;
+const char *g_cfg3EC32C = "../export/ValueDB/Sound/Tracks/%s.cfg";
+float g_audio3EC418, g_audio3EC41C = 2.0f;
+const char *g_trkGroup3EC3A4 = "grpA4";
+const char *g_trkGroup3EC3A8 = "grpA8";
+const char *g_trkGroup3EC3AC = "grpAC";
+const char *g_trkGroup3EC3B0 = "grpB0";
+const char *g_trkGroup3EC3B4 = "grpB4";
+const char *g_trkGroup3EC3B8 = "grpB8";
+const char *g_trkGroup3EC3BC = "grpBC";
+const char *g_trkGroup3EC3C0 = "grpC0";
+void *volatile harness_escape_vdb[] = {&g_audio3EC418, &g_audio3EC41C};
 float g_trackAudioConeCos;
 int g_numLocalRacers;
 bool g_hudHidden;
