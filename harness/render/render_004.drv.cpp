@@ -21,6 +21,13 @@ void BeginEffectPass();
 void EndEffectPass();
 void PushEffectTarget();
 void (*g_drawHook)(int);
+struct SDomeVert { float x, y, z; unsigned diffuse; float u, v, u2, v2; };
+struct SDomeRing { SDomeVert v[8]; };
+SDomeRing g_domeRings[33];
+float g_domeLoA, g_domeLoB, g_domeHiA, g_domeHiB, g_domeStepT = 0.1f, g_domeStepA = 0.2f;
+int g_effectDrawArg2;
+void BuildEffectDome(int pass);
+void *volatile g_domeEscape[] = { g_domeRings, &g_domeLoA, &g_domeLoB, &g_domeHiA, &g_domeHiB, &g_domeStepT, &g_domeStepA, &g_effectDrawArg2 };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int pass)
 {
@@ -31,4 +38,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int pass)
     g_drawHook(pass + 1);
     EndEffectPass();
     DrawEffectStrip(pass);      // 0x3FD12: mode in EBX
+    BuildEffectDome(pass);      // 0x1A9FEF, 0x1A9FF5: push 1 / push ebx
 }

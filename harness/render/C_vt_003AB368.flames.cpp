@@ -1,0 +1,181 @@
+// Stand-ins for the callees of DrawBoostFlames (0x4AE40): its sub-draws 0x48C00..0x4A740, the 2D state
+// setters, IsShowingReplay and the data it reads.
+#include "render/boostwidget.h"
+#include "game/raceobj.h"
+#include "cg1/twod.h"
+#include "core/conv.h"
+#include "common/align.h"
+#include "common/xmmparam.h"
+
+static void (*volatile g_fl_fp)();
+static void *volatile g_fl_esc;
+static int g_fl_sink;
+static float g_fl_fa, g_fl_fb;
+
+CRaceObj g_race;
+void *volatile harness_escape_flames[] = {&g_race};
+int (*volatile g_flReplaySlot)(void *mode);
+bool CRaceObj::IsShowingReplay()
+{
+    CLink *cur = current;
+    if (!cur)
+        return false;
+    CGameMode *m = cur->mode;
+    if (!m)
+        return false;
+    if (g_flReplaySlot(m) == 6)
+        return true;
+    if (g_flReplaySlot(m) == 3)
+        return true;
+    if (g_flReplaySlot(m) == 4)
+        return true;
+    if (g_flReplaySlot(m) == 5)
+        return true;
+    return false;
+}
+
+C2DTexture *g_boostFlameTex;
+float g_boostFlameParamsA[16], g_boostFlameParamsB[16];
+void *volatile g_flameEsc[] = { &g_boostFlameTex, g_boostFlameParamsA, g_boostFlameParamsB };
+
+// 0x1C8470 Set2DStateA (index=ESI)
+void Set2DStateA(int index) { g_fl_sink = index; g_fl_fp(); g_fl_sink += index; }
+// 0x1C82E0 Set2DMode (mode=ESI)
+void Set2DMode(int mode) { g_fl_sink = mode; g_fl_fp(); g_fl_sink += mode; }
+
+// 0x48C00: spr, level, small on the stack, x in XMM2.
+void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
+{
+    CONV_STACK(spr); CONV_STACK(level); CONV_STACK(small);
+    ALIGN_NEED();
+    g_fl_esc = spr; g_fl_sink = (int)level + small;
+    g_fl_fa = x;
+    XmmBusy2();
+    g_fl_fb = x;
+    g_fl_fp();
+}
+// 0x4A740: all on the stack
+void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlameParticle *p, int count, float level, bool small)
+{
+    CONV_STACK(params); CONV_STACK(spr); CONV_STACK(p); CONV_STACK(count); CONV_STACK(level); CONV_STACK(small);
+    ALIGN_NEED();
+    g_fl_esc = (void *)params; g_fl_esc = spr; g_fl_esc = (void *)p;
+    g_fl_sink = count + (int)level + small;
+    g_fl_fp();
+}
+// 0x488A0: frame=ECX, spr=ESI, x=XMM2, glow on the stack
+void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x)
+{
+    CONV_STACK(glow);
+    ALIGN_NEED();
+    g_fl_sink <<= frame;
+    g_fl_fa = x;
+    XmmBusy2();
+    g_fl_fb = x;
+    g_fl_fp();
+    g_fl_esc = spr;
+    g_fl_sink += (int)glow + frame;
+    g_fl_esc = spr;
+}
+// 0x496E0: spr, y, v on the stack
+void BoostFlameSide0(CHudSprite *spr, float y, float v)
+{
+    CONV_STACK(spr); CONV_STACK(y); CONV_STACK(v);
+    ALIGN_NEED();
+    g_fl_esc = spr; g_fl_sink = (int)y + (int)v;
+    g_fl_fp();
+}
+// 0x49AD0: y, v on the stack, spr in EDI
+void BoostFlameSide1(float y, float v, CHudSprite *spr)
+{
+    CONV_STACK(y); CONV_STACK(v);
+    ALIGN_NEED();
+    g_fl_fp();
+    spr->u = y + v;
+    spr->v = v;
+}
+// 0x49FD0: spr, v4, v0 on the stack, y in XMM5
+void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y)
+{
+    CONV_STACK(spr); CONV_STACK(v4); CONV_STACK(v0);
+    ALIGN_NEED();
+    g_fl_esc = spr; g_fl_sink = (int)v4 + (int)v0;
+    g_fl_fa = y;
+    XmmBusy5();
+    g_fl_fb = y;
+    g_fl_fp();
+}
+// 0x4A470: spr, y, v on the stack
+void BoostFlameSide3(CHudSprite *spr, float y, float v)
+{
+    CONV_STACK(spr); CONV_STACK(y); CONV_STACK(v);
+    ALIGN_NEED();
+    g_fl_esc = spr; g_fl_sink = (int)y + (int)v;
+    g_fl_fp();
+}
+
+// ---- CBoostBarWidget::Init (0x4BFC0) callees
+#include "core/textbank.h"
+static int volatile g_bwSink;
+
+// 0x53DE0 CHudWidget::Register: this=ECX, owner=EDX, player=EAX, 3 ints on the stack (ret 0xC)
+void CHudWidget::Register(int player, CHud *owner, int nPools, int nSprites, int nTexts)
+{
+    CONV_STACK(nPools); CONV_STACK(nSprites); CONV_STACK(nTexts);
+    g_bwSink = player;
+    g_fl_esc = owner;
+    g_bwSink <<= (int)this;
+    g_fl_fp();
+    g_bwSink += nPools + nSprites + nTexts;
+}
+// 0x4E100 CHudWidget::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
+bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(nSprites);
+    CONV_STACK(nTexts);
+    CONV_STACK(anchor);
+    CONV_STACK(flags);
+    g_bwSink <<= nPools;
+    m_flags = flags;
+    m_anchor = anchor;
+    m_nPools = nPools;
+    m_player = player;
+    Register(player, m_owner, nPools, nSprites, nTexts + 1);
+    ALIGN_NEED();
+    return true;
+}
+// 0x4E360 (this=EAX)
+void CHudWidget::SetPoolLayers() { g_bwSink = m_poolId; g_fl_fp(); }
+
+// 0x1C15A0 as the HUD's CSpriteLayer::CreateNode: this=EDX, pos=EDI, scale=ESI, colour on the stack (ret 4).
+struct CPoolNode { CPoolNode *next; CPoolNode *prev; CHudSprite spr; };
+struct CPoolHeader { char pad[0x10]; CPoolNode *freeList; };
+CHudSprite *CSpriteLayer::CreateNode(const CVec2 &pos, const CVec2 &scale, const CVec4 &colour)
+{
+    CPoolHeader *p = pool;
+    CPoolNode *n = p->freeList;
+    if (n) {
+        p->freeList = n->next;
+        if (n->next)
+            n->next->prev = 0;
+        CPoolNode *u = used;
+        if (u) {
+            n->next = u;
+            u->prev = n;
+        } else {
+            n->next = u;
+        }
+        used = n;
+    }
+    CHudSprite *s = (CHudSprite *)((char *)n + 8);
+    *(CSpriteLayer **)((char *)s + 0x48) = this;
+    s->pos = pos;
+    s->size = scale;
+    s->colour = colour;
+    ALIGN_NEED();
+    return s;
+}
+CTextBank *g_textBank;
+CRaceState g_raceState;
+void *volatile g_bwEsc[] = { &g_textBank, &g_raceState };

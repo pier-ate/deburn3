@@ -7,6 +7,10 @@
 #include "render/boostwidget.h"
 #include "core/random.h"
 #include "core/conv.h"
+#include "game/raceobj.h"
+#include "cg1/twod.h"
+#include "core/textbank.h"
+#include "game/racers.h"
 
 // FUNCTION: 0x00048680
 // sin and cos of an angle in x and y (z and w are left unset). Called from 0x4CCCC and the HUD
@@ -238,6 +242,191 @@ void CBoostFlames::Reset()
     m_level = 0.0f;
     m_528 = 0;
     m_52c = 0;
+}
+
+// The flame strip's draw callback (spr->draw, ctx = &spr->u = the CBoostFlames pointer). Its sub-draws
+// (0x48C00 .. 0x4A740) are not decompiled yet; placeholder names.
+extern C2DTexture *g_boostFlameTex;     // 0x00460938
+extern float g_boostFlameParamsA[];     // 0x003FCB10
+extern float g_boostFlameParamsB[];     // 0x003FCB60
+void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x);                 // 0x48C00 (x=XMM2)
+void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlameParticle *p, int count, float level, bool small);   // 0x4A740
+void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x);              // 0x488A0 (frame=ECX, spr=ESI, x=XMM2)
+void BoostFlameSide0(CHudSprite *spr, float y, float v);                                // 0x496E0
+void BoostFlameSide1(float y, float v, CHudSprite *spr);                                // 0x49AD0 (spr=EDI)
+void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y);                     // 0x49FD0 (y=XMM5)
+void BoostFlameSide3(CHudSprite *spr, float y, float v);                                // 0x4A470
+
+// FUNCTION: 0x0004ae40 (NONMATCHING the game builds corners/uvs with two `vector constructor iterator` calls (0x11000, CVec2 ctor 0x1A9C40, unreproducible: pilot-core.md) so the diff is positional after them; prologue/replay test/Set2DTexture/mode dispatch match; ours keeps frame and spr in registers (EDI/ESI) where the game keeps frame at [ebp-4] and spr in EDI; tried: switch for mode, `t < 0.3f` branch form, x/y/frame decl order, stand-in XMM2/XMM5/ECX homes)
+void DrawBoostFlames(CHudSprite *spr, void *ctx)
+{
+    CBoostFlames *f = *(CBoostFlames **)ctx;
+    float glow = 0.0f;
+    float unit = 0.25f;
+    const unsigned char *flags = (const unsigned char *)f->m_518;    // m_518 is a byte[4] (+0x518 frame, +0x519 shade, +0x51A mode, +0x51B half-size)
+    bool small = f->m_518[3];
+    if (g_race.IsShowingReplay() && f->m_500[2] == 0.0f)
+        return;
+    float x = f->m_500[1];
+    float y = f->m_500[2];
+    unsigned frame = flags[0];
+    if (small) {
+        x = x * 0.5f;
+        y = y * 0.5f;
+        unit = 0.125f;
+    }
+    Set2DTexture(g_boostFlameTex);
+    Set2DStateA(1);
+    switch (flags[2]) {
+    case 2: {
+        CVec2 corners[2];
+        CVec2 uvs[2];
+        float t = f->m_500[5];
+        if (t < 0.3f) {
+            x = x - unit;
+            corners[0].x = ((0.3f - t) * 4.444444f + x) * spr->size.x;
+            uvs[1].x = unit * 6.0f;
+            corners[1].x = spr->size.x * unit + corners[0].x;
+            corners[1].y = spr->size.y;
+            frame--;
+            uvs[0].y = 0.130859f;
+            corners[0].y = 0.0f;
+            uvs[0].x = 0.0f;
+            uvs[1].y = 0.244141f;
+            Draw2DRects(corners, (const C2DColour *)&spr->colour, (const CVec2 *)spr, 1, uvs);
+        } else if (t < 0.63f) {
+            glow = (0.63f - t) * 3.030303f;
+        }
+        break;
+    }
+    case 1: {
+        float level = f->m_500[5];
+        if (level < 2.2f) {
+            if (0.0f < level) {
+                BoostFlameEdge(spr, level, small, x);
+                BoostFlameDrawA(g_boostFlameParamsB, spr, f->back, 20, f->m_500[5], small);
+            } else {
+                x = x + unit;
+                frame++;
+                if (((int)(level * -16.0f) & 1) != 0)
+                    frame = 0;
+            }
+        }
+        break;
+    }
+    }
+    BoostFlameFrame(glow, frame, spr, x);
+    Set2DStateA(0);
+    Set2DMode(1);
+    BoostFlameDrawA(g_boostFlameParamsA, spr, f->front, 20, f->m_500[0], small);
+    if (0.0f < f->m_500[3])
+        DrawBoostSprite(spr, flags[1], f->m_500[3]);
+    if (0.0f < y) {
+        if (y < unit)
+            y = y * 0.875f + unit * 0.125f;
+        BoostFlameSide0(spr, y, f->m_500[0]);
+        BoostFlameSide1(y, f->m_500[0], spr);
+        BoostFlameSide2(spr, f->m_500[4], f->m_500[0], y);
+        BoostFlameSide3(spr, y, f->m_500[0]);
+    }
+    Set2DMode(0);
+}
+
+// One pop-up message slot at construction: its text string, no glow sprite, not linked, no level yet.
+static __forceinline void InitBoostMsg(SBoostMsg *m, int textIndex)
+{
+    int text = (int)g_textBank->strings[textIndex];
+    m->level = -1;
+    m->spr = 0;
+    m->next = 0;
+    m->_pad04 = text;
+    m->m_1C = 1.0f;
+    m->m_20 = 0.0f;
+    m->m_24 = 0.0f;
+}
+
+// Messages 0 and 1 are scheduled differently by the game (text first / level after the links).
+static __forceinline void InitBoostMsg0(SBoostMsg *m, int textIndex)
+{
+    int text = (int)g_textBank->strings[textIndex];
+    m->_pad04 = text;
+    m->spr = 0;
+    m->next = 0;
+    m->m_1C = 1.0f;
+    m->m_20 = 0.0f;
+    m->m_24 = 0.0f;
+    m->level = -1;
+}
+static __forceinline void InitBoostMsg1(SBoostMsg *m, int textIndex)
+{
+    int text = (int)g_textBank->strings[textIndex];
+    m->spr = 0;
+    m->_pad04 = text;
+    m->next = 0;
+    m->level = -1;
+    m->m_1C = 1.0f;
+    m->m_20 = 0.0f;
+    m->m_24 = 0.0f;
+}
+
+// FUNCTION: 0x0004bfc0 ?Init@CBoostBarWidget@@QAE_NHHH_N0PAVCHudWidget@@@Z (NONMATCHING only the m_slidePos copy: the game stores x through [ebx+0x6A0] then y through an EDI = &m_slidePos set up after the movsx/imul of the pool index, ours loads EDI first and stores both through it; tried: CVec2 assignment, x/y scalar copies; msgs 2-6, call set-up, all other stores match)
+// Sets up the widget's pools, the flame strip sprite, the seven pop-up message slots and the slide root.
+// this=EBX, flags=EAX, anchor=ECX, player/glow/b2/partner on the stack (ret 0x10); returns true.
+bool CBoostBarWidget::Init(int anchor, int flags, int player, bool glow, bool b2, CHudWidget *partner)
+{
+    CHudWidget::Init(2, player, 9, 1, anchor, flags);
+    if (m_owner->layoutMode == 2) {
+        CVec2 scale(0.75f, 0.75f);
+        m_root->size = scale;
+    }
+    SetPoolLayers();
+    CHudView *view = &m_owner->players[m_player].view;
+    m_glow = glow;
+    m_ref = (const SBoostRef *)&g_raceState.racerPool[player].progress;
+    m_flamePool = m_poolId + 1;
+    m_flame = view->AllocSprite(m_flamePool, m_root);
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    CVec2 pivot(0.0f, 1.0f);
+    CVec2 pos(0.0f, 0.0f);
+    ((CBoostSprite *)m_flame)->InitFlame(pos, pivot, white, &m_flames);
+    m_flames.Reset();
+    m_flames.m_500[1] = ((float)*(int *)((char *)m_ref + 0xFC) + 1.0f) * 0.25f;
+    m_flames.m_518[3] = b2;
+    m_rng.b = 0x02B9D6F8;
+    m_rng.a = 0xFD462907;
+    m_flamePos = m_flame->pos;
+    m_564 = false;
+    m_565 = false;
+    m_566 = false;
+    m_567 = false;
+    m_568 = false;
+    m_569 = false;
+    m_56B = false;
+    m_baseY = m_flame->size.y * 0.5f + m_flame->pos.y;
+    InitBoostMsg0(&m_msgs[0], 0x83C);
+    InitBoostMsg1(&m_msgs[1], 0x83D);
+    InitBoostMsg(&m_msgs[2], 0x83E);
+    InitBoostMsg(&m_msgs[3], 0x83B);
+    InitBoostMsg(&m_msgs[4], 0x83F);
+    InitBoostMsg(&m_msgs[5], 0x840);
+    InitBoostMsg(&m_msgs[6], 0x841);
+    m_msgList = 0;
+    m_partner = partner;
+    m_slidePos.x = m_root->pos.x;
+    m_slidePos.y = m_root->pos.y;
+    CVec4 white2;
+    white2.x = 1.0f;
+    white2.y = 1.0f;
+    white2.z = 1.0f;
+    white2.w = 1.0f;
+    m_partnerRoot = (CHudSprite *)m_owner->players[m_player].view.layer->CreateNode(m_slidePos, m_root->size, white2);
+    m_slideTime = -1.0f;
+    m_full = true;
+    return true;
 }
 
 // FUNCTION: 0x0004b1c0

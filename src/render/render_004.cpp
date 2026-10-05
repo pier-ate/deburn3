@@ -13,6 +13,8 @@
 #include "core/vec4.h"
 #include "render/graphicsmgr.h"
 #include <xgmath.h>
+#include <string.h>
+#include "core/maths.h"
 
 extern D3DSurface *g_effectTarget;              // 0x004A1D04
 extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
@@ -21,6 +23,116 @@ extern D3DVertexBuffer *g_effectVB;             // 0x004A1CF8 (quad vertex buffe
 extern int          g_effectDrawArg;            // 0x004A1CFC (third argument of the strip draw; placeholder name)
 extern int          g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (render/world environment.cpp)
 extern "C" void LightDraw(int a, int b, int c);   // 0x001D7D10 (RW draw, cdecl; debug/entitymgr.cpp)
+
+
+// One vertex of the effect dome (0x20 bytes; the second texture coordinate set is only filled for pass 1).
+struct SDomeVert
+{
+    float    x, y, z;
+    unsigned diffuse;
+    float    u, v, u2, v2;
+};
+struct SDomeRing { SDomeVert v[8]; };
+extern SDomeRing g_domeRings[33];               // 0x004D7060 (the last vertex is not uploaded)
+extern float g_domeLoA, g_domeLoB;              // 0x004D9164 / 0x004D9168 (v range, pass 0)
+extern float g_domeHiA, g_domeHiB;              // 0x004D7058 / 0x004D9154 (v range, pass 1)
+extern float g_domeStepT, g_domeStepA;          // 0x004D9174 / 0x004D916C (angle steps)
+extern int   g_effectDrawArg2;                  // 0x004A1D00 (second index buffer pointer)
+
+// FUNCTION: 0x00032020 (NONMATCHING the inlined vertex-buffer lock + push-buffer reserve and the index/vertex copies match; the game strides six separate vertex pointers (+0x20/+0xE0) through the ring loop and has a 0xABC frame (ours indexes g_domeRings from one counter, 0xAA8 frame); tried: only the single natural form, no variants)
+// Builds the 33 x 8 vertex dome for the effect (pass 0 and 1 differ in the mirror sign k, the v range and
+// the index/vertex offsets), uploads the vertices into the locked vertex buffer and the 1344 indices
+// into the index memory.
+void BuildEffectDome(int pass)
+{
+    float k, vLo, vHi;
+    int vbOffset;
+    short base;
+    unsigned short *indexDest;
+    if (pass == 0) {
+        k = -1.0f;
+        vbOffset = 0x20E0;
+        base = 0x107;
+        indexDest = (unsigned short *)g_effectDrawArg2;
+        vHi = g_domeLoB;
+        vLo = g_domeLoA;
+    } else {
+        k = 1.0f;
+        vbOffset = 0;
+        base = 0;
+        indexDest = (unsigned short *)g_effectDrawArg;
+        vHi = g_domeHiB;
+        vLo = g_domeHiA;
+    }
+    float angle = 0.0f;
+    for (int ring = 0; ring < 33; ring++) {
+        SDomeRing *r = &g_domeRings[ring];
+        float t = 0.0f;
+        float c = Cos(angle);
+        r->v[0].y = k * -0.25f;
+        r->v[0].v = (1.0f / k) * k * -0.25f * (vHi - vLo) + vLo;
+        float u = angle * 0.15915494f;
+        r->v[0].diffuse = 0xFF00;
+        r->v[0].u = u;
+        r->v[0].x = c;
+        float sn = Sin(angle);
+        r->v[0].z = sn;
+        for (int j = 1; j < 8; j++) {
+            float a = t * 0.63661975f;
+            float yy = (a * 2.0f - a * a) * k;
+            float rr = 1.0f - a * a;
+            r->v[j].y = yy;
+            yy = yy * (1.0f / k);
+            r->v[j].z = sn * rr;
+            r->v[j].x = c * rr;
+            r->v[j].diffuse = 0xFF00;
+            r->v[j].u = u;
+            r->v[j].v = yy * (vHi - vLo) + vLo;
+            if (pass == 1) {
+                r->v[j].u2 = u * 2.0f;
+                r->v[j].v2 = 1.0f - yy * 1.1764705f;
+            }
+            t = g_domeStepT + t;
+        }
+        angle = g_domeStepA + angle;
+    }
+
+    BYTE *data;
+    D3DVertexBuffer_Lock(g_effectVB, vbOffset, 0, &data, 0);
+    memcpy(data, g_domeRings, 0x20E0);
+
+    short idx[1344];
+    int n = 0;
+    for (int ring = 0; ring < 16; ring++) {
+        short a = base + ring * 8;
+        short b = base + 8 + ring * 8;
+        for (int j = 0; j < 7; j++) {
+            idx[n] = a + j;
+            short b0 = b + j;
+            idx[n + 1] = b0;
+            short a1 = a + 1 + j;
+            idx[n + 2] = a1;
+            idx[n + 3] = b0;
+            idx[n + 4] = a1;
+            idx[n + 5] = b + 1 + j;
+            n += 6;
+        }
+        a = base + 0x80 + ring * 8;
+        b = base + 0x88 + ring * 8;
+        for (int j = 0; j < 7; j++) {
+            idx[n] = a + j;
+            short b0 = b + j;
+            idx[n + 1] = b0;
+            short a1 = a + 1 + j;
+            idx[n + 2] = a1;
+            idx[n + 3] = b0;
+            idx[n + 4] = a1;
+            idx[n + 5] = b + 1 + j;
+            n += 6;
+        }
+    }
+    memcpy(indexDest, idx, 0x540);
+}
 
 // FUNCTION: 0x000323d0
 // No blending, alpha test or z-writes; z-test on; no culling.

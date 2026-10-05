@@ -77,7 +77,6 @@ CVec4 g_sc[2];
 float g_ang[2];
 
 CVec2 g_boostGlowSize;  // g_boostFlameSize: defined in src/render/C_vt_003AB368.cpp (tools/datadefs.py)
-void DrawBoostFlames(CHudSprite *spr, void *ctx) { g_hook((int)spr + (int)ctx); }
 void DrawBoostGlow(CHudSprite *spr, void *ctx) { g_hook((int)spr - (int)ctx); }
 CHudSprite *g_spr[2];
 CVec2 g_piv, g_at;
@@ -110,6 +109,12 @@ static __declspec(noinline) void UVHelper()
     g_esc = &r;
 }
 
+// 0x52DE1: this=EBX (g_boostBarWidgets), flags=EAX=1, anchor=ECX=3, then 0, glow, b2, partner on the stack.
+static __declspec(noinline) void InitHelper()
+{
+    g_widget->Init(3, 1, g_a, g_fadeIn, g_b != 0, g_widget);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     // 0x4C0A9 / 0x4D2E2
@@ -126,4 +131,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     w->Update(g_dt);
     w->SetFade(g_dt, g_fadeIn, g_a, g_b);
     DrawBoostSprite(g_boostDrawSpr, g_boostShade, g_boostAlpha);
+    InitHelper();
 }

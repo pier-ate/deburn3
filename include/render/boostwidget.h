@@ -5,6 +5,7 @@
 #define RENDER_BOOSTWIDGET_H
 
 #include "hud/hudwidget.h"
+#include "core/random.h"
 
 // One flame particle (0x20 bytes); time -9999 = unused.
 struct CBoostFlameParticle
@@ -84,7 +85,7 @@ public:
     virtual void SetFade(float t, bool fadeIn, int a, int b);       // 0x4D830
 
     // 0x4BFC0 (this=EBX, flags=EAX, anchor=ECX, player/glow/b2/partner on the stack, ret 0x10)
-    void Init(int anchor, int flags, int player, bool glow, bool b2, CHudWidget *partner);
+    bool Init(int anchor, int flags, int player, bool glow, bool b2, CHudWidget *partner);
     void Animate(float dt);             // 0x4C390 (this=ESI, dt on the stack, ret 4)
     void UpdateGlow(float dt);          // 0x4D310 (this=EAX, dt on the stack, ret 4)
     bool UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float now, float dt);   // 0x4D130 (this=EDI, idx=EAX, src=EDX, now on the stack, dt=XMM3, ret 4)
@@ -92,11 +93,12 @@ public:
     void AttachToSelf();                // 0x4D940 (this=ESI)
 
     CBoostFlames m_flames;              // +0x020
-    char         _pad550[0x560 - 0x550];
+    CRandom      m_rng;                 // +0x550 (seeded 0xFD462907, 0x02B9D6F8 by Init)
+    CVec2        m_flamePos;            // +0x558 copy of the flame sprite's position
     CHudSprite  *m_flame;               // +0x560 moved between this widget's and the partner's pools
-    char         _pad564[0x56A - 0x564];
+    bool         m_564, m_565, m_566, m_567, m_568, m_569;   // +0x564 cleared by Init
     bool         m_glow;                // +0x56A
-    char         _pad56B[0x56C - 0x56B];
+    bool         m_56B;                 // +0x56B cleared by Init
     float        m_baseY;               // +0x56C
     SBoostMsg    m_msgs[7];             // +0x570 pop-up messages
     SBoostMsg   *m_msgList;             // +0x688 live messages
@@ -108,6 +110,7 @@ public:
     CVec2        m_slidePos;            // +0x6A0
     bool         m_full;                // +0x6A8 faded fully in
 };
+typedef char CheckOffset_CBoostBarWidget3[offsetof(CBoostBarWidget, m_flame) == 0x560 && offsetof(CBoostBarWidget, m_baseY) == 0x56C ? 1 : -1];
 typedef char CheckOffset_CBoostBarWidget2[offsetof(CBoostBarWidget, m_partner) == 0x690 ? 1 : -1];
 typedef char CheckOffset_CBoostBarWidget[offsetof(CBoostBarWidget, m_full) == 0x6A8 ? 1 : -1];
 
