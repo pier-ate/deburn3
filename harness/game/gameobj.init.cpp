@@ -1,0 +1,131 @@
+// p245: stand-ins for the callees of CRaceObj::Init (0x15A60) and the globals it touches.
+#include "game/raceobj.h"
+#include "game/statustable.h"
+#include "game/savegame.h"
+#include "core/valuedb.h"
+#include "render/eatrax.h"
+#include "cg1/twod.h"
+#include "cg1/statemachine.h"
+#include "input/options.h"
+#include "race/playerflow.h"
+#include "render/graphicsmgr.h"
+#include "app/appstate.h"
+#include "app/racetask.h"
+#include "net/netsession_min.h"
+#include "frontend/screenmgr.h"
+#include "frontend/loadscreen.h"
+#include "game/eventrequest.h"
+#include "core/loadqueue.h"
+#include "common/conv.h"
+#include "common/align.h"
+#include "common/pin.h"
+
+static void (*volatile g_fp)();
+static volatile int g_sinkI;
+static void *volatile g_escI;
+
+struct SThreadHandle { void *handle; unsigned id; };
+SThreadHandle g_threads[4];
+__declspec(align(16)) char g_statusTableStorage[0x9F8];
+#pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UCStatusTable@@A=?g_statusTableStorage@@3PADA")
+int  g_idBlock[32];
+int  g_frameCountNext;
+bool g_flag3F7B14;
+int  g_frameInterval;
+int  g_499E48;
+int  g_profileResets;
+char g_saveSpaceFree[0x400];
+char g_eaTraxMem[0x400];
+extern const CStateEntry g_menuStateTable[];
+const CStateEntry g_menuStateTable[1] = {};
+CStateClock g_stateClock;
+float g_frameStep;
+CCarSlots g_carSlots;
+CEATrax g_eaTrax;
+CFeFade g_feFade;
+CSaveJob g_saveJob;
+SProfileRecord *g_profile;
+CValueDB *g_valueDB;
+void *volatile g_initEscape[] = { g_threads, g_idBlock, &g_frameCountNext, &g_flag3F7B14, &g_frameInterval, &g_499E48, &g_profileResets, g_saveSpaceFree, g_eaTraxMem, &g_carSlots, &g_eaTrax, &g_feFade, &g_saveJob, &g_profile, &g_valueDB, &g_frameStep };
+
+// 0x13B20: block=EAX (real body).
+void FillInvalidIds(int *p)
+{
+    p[0] = -1;
+    p[1] = -1;
+    p[3] = -1;
+    p[4] = -1;
+    p[5] = -1;
+    p[6] = -1;
+    p[7] = -1;
+    p[8] = -1;
+    p[9] = -1;
+    p[10] = -1;
+    p[11] = -1;
+    p[12] = -1;
+    p[13] = -1;
+    p[14] = -1;
+    p[15] = -1;
+    p[16] = -1;
+    p[17] = -1;
+    p[18] = -1;
+    p[19] = -1;
+    p[20] = -1;
+    p[21] = -1;
+    p[22] = -1;
+    p[23] = -1;
+    p[24] = -1;
+    p[25] = -1;
+    p[26] = -1;
+    p[27] = -1;
+    p[28] = -1;
+    p[29] = -1;
+    p[30] = -1;
+}
+
+// 0x62B40: req=EAX.
+void ResetMenuSelection(CFrontEndRequest *req) { g_escI = req; g_fp(); }
+
+// 0x22F60 (slot 0 of the status table): this=ECX.
+void CStatusTable::V00() { g_fp(); g_sinkI = *(int *)this; }
+
+// 0x20760: this=ESI.
+void CGameOptions::Reset() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 3; }
+
+// 0x11030: this=EDX (see report: the stand-in cannot pin EDX).
+CLoadQueue::CLoadQueue() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 4; }
+
+// 0x3C8A0: this=EAX, clobbers everything.
+void CGraphicsManager::Construct() { g_sinkI = *(int *)this; g_fp(); }
+
+// 0x13EB0: this=ESI.
+void CAppState::Init() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 5; }
+
+// 0xFC420: this=EAX.
+void CNetSession::Func_FC420() { g_sinkI = *(int *)this; g_fp(); }
+
+// 0x1A9C50: this on the stack, ret 4.
+void CEntityMgr::Func_1A9C50() { CONV_STACK_THIS(); g_fp(); g_sinkI = 6; }
+
+// 0x63050: this=ESI.
+void CFeFade::Func_63050() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 7; }
+
+// 0x1C6660: totalSize=ECX, nodeCount=EDX, four on the stack, ret 0x10.
+void __fastcall InitSpriteView(int totalSize, int nodeCount, CSpriteView *view, int numPools, int layers, void *mem)
+{
+    CONV_STACK(view); CONV_STACK(numPools); CONV_STACK(layers); CONV_STACK(mem);
+    g_sinkI = totalSize;
+    g_sinkI = nodeCount;
+    g_fp();
+    g_escI = view;
+    g_escI = mem;
+    g_sinkI = numPools + layers;
+}
+
+PIN_FUNC(InitSpriteView);
+
+// 0x21C20: this=EAX.
+void CSaveJob::Setup() { g_sinkI = *(int *)this; g_fp(); }
+
+// 0x1673E0: index=EAX, this=ECX.
+void CPlayerFlow::Setup(int index) { g_sinkI = index; g_escI = this; g_fp(); }

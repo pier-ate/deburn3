@@ -1,0 +1,45 @@
+// p245: callee and global stand-ins for C_vt_003A99A8::V02 (0x25050). The music player methods come from
+// the front end's stand-ins (shaped like the originals).
+#include "../frontend/flow/flow_013.music.cpp"
+#include "core/conv.h"
+#include "common/align.h"
+#include "game/input.h"
+#include "gamemodes/modec.h"
+#include "game/gameobj.h"
+#include "input/options.h"
+#include "app/racetask.h"
+
+static void (*volatile g_fpV)();
+static volatile int g_sinkV;
+
+unsigned char g_sfxMixFlagsB;
+float g_sfxScaleD;
+bool g_entityClockFlag;
+bool g_raceViewReset;
+void *volatile g_v02Esc[] = { &g_sfxMixFlagsB, &g_sfxScaleD, &g_entityClockFlag, &g_raceViewReset, &g_musicPlayer };
+
+// 0x154110: mode=EAX, this=ECX.
+void CMusicPlayer::SetModeOol(int mode)
+{
+    g_sinkV = mode;
+    g_sinkV <<= (int)this;
+    g_fpV();
+}
+// 0x23DE0: no arguments.
+void UpdateCarParts() { ALIGN_NEED(); g_fpV(); g_sinkV = 3; }
+// 0x1935F0: progress=EAX (an aligned frame in the original).
+void ScoreUpdate(CRaceProgress *progress)
+{
+    ALIGN_NEED();
+    g_sinkV = (int)progress;
+    g_fpV();
+}
+// 0x179D0: player=AL, edge=BL, this=ESI.
+bool CInput::ButtonAPressed(char player, bool edge)
+{
+    g_sinkV = player;
+    g_fpV();
+    g_sinkV = (int)edge + *(int *)this;
+    m_b38 = (char)edge;
+    return g_sinkV != 0;
+}

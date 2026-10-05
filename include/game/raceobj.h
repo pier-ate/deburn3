@@ -95,6 +95,7 @@ struct CRaceObj
     bool Is390();
 
     // R1 game batch (src/game/gameobj.cpp). Names are placeholders.
+    void Init();                        // 0x00015A60 (this on the stack, ret 4; p245)
     bool StartTask();                   // 0x00016E00 (this=EDI): sound service, current->Start(), frame step
     void UpdateCurrent();               // 0x00017060 (this on the stack, ret 4): net session + current->Update()
     void RenderCurrent();               // 0x000171A0 (this on the stack, ret 4): screen offset, current->Render()

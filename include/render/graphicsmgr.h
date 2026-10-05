@@ -13,6 +13,7 @@ struct D3DTexture;
 class CGraphicsManager
 {
 public:
+    void Construct();                           // 0x3C8A0 (this in EAX; p245)
     void PushRenderTarget(int target);          // 0x3C810 (this in EDI, ret 4)
     void DrawScreenQuad(const struct CVec4 *colour, int mode);   // 0x2FFE0 (radialblur; this in EAX, ret 8)
     void SetView(int view);                     // 0x2F380 (radialblur; this in EDI, ret 4)

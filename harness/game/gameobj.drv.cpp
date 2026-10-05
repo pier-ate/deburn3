@@ -217,6 +217,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CRaceObj *self, CRandomGen *rn
     self->UpdateFrameFlags();           // 0x16A76: mov esi,ebp; call
     self->FrameService();               // 0x16C12: mov edi,ebp; call
     g_taskLink->StartRace();            // 0x128c6: mov ecx,esi; call
+    g_race.Init();                      // 0x156442: push 0x4a71a0; call 0x15a60 (ret 4)
     ConstructRaceObj(self);             // 0x257586: mov esi,0x4a71a0; call
     return r;
 }

@@ -1226,7 +1226,7 @@ private:
 // g_feScreenPhase, +0x1F0 = g_feCurrentScreen, +0x1F8 = g_feStrings; 0x63670 resets it.
 // MERGE ITEM: one CFrontEnd class for 0x557880..0x559080.
 #include "core/vec4.h"
-struct CFeFade { CVec4 colour; void Reset(); };       // 0x557880, Reset = 0x63670 (this EAX)
+struct CFeFade { CVec4 colour; void Reset(); void Func_63050(); /* 0x63050 this=ESI, p245 */ };       // 0x557880, Reset = 0x63670 (this EAX)
 extern CFeFade g_feFade;                // 0x00557880 (+0x00: the normal item colour)
 extern CVec4   g_feColourHighlight;     // 0x005578A0 (g_feFade+0x20)
 extern void   *g_feCurrentScreen;       // 0x00557A70

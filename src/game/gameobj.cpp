@@ -27,6 +27,14 @@
 #include "camera/cartables.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #include "world/worldenv.h"
+#include "game/statustable.h"
+#include "game/savegame.h"
+#include "core/valuedb.h"
+#include "render/eatrax.h"
+#include "cg1/twod.h"
+#include "cg1/frametimer.h"
+#include "frontend/loadscreen.h"
+#include "frontend/screenmgr.h"
 
 CRaceObj g_race;                        // 0x004A71A0, constructed by this TU's .CRT$XCU segment 0
 
@@ -238,6 +246,173 @@ CRaceObj *ConstructRaceObj(CRaceObj *self)
     VT(0x2E070, 3A962C);
     VT(0x2E0D0, 3AA0F8);
     return self;
+}
+
+// Globals of the race-object constructor's callees whose owners are not decompiled yet (placeholder names).
+struct SThreadHandle { void *handle; unsigned id; };
+extern SThreadHandle g_threads[4];      // 0x0049FA54 (duplicated pseudo-handle + id of the main thread)
+extern CStatusTable g_statusTable;      // 0x003F9CC0 (really C_vt_003AAE48)
+extern int          g_idBlock[32];      // 0x00420BE0 (FillInvalidIds block)
+extern int          g_frameCountNext;   // 0x004A1EB8 (g_frameCount + 4)
+extern bool         g_flag3F7B14;       // 0x003F7B14
+extern int          g_frameInterval;    // 0x0049C11C 20 (50 Hz) or 16 frames per second step
+extern int          g_499E48;           // 0x00499E48
+extern int          g_profileResets;    // 0x0044CFC0 (g_goalSet+4)
+extern char         g_saveSpaceFree[];  // 0x0044CB20
+extern char         g_eaTraxMem[];      // 0x0045B9E0
+extern const CStateEntry g_menuStateTable[];    // 0x0038A8F0
+extern CStateClock  g_stateClock;       // 0x004AE1E0
+void FillInvalidIds(int *p);            // 0x13B20 (src/app/app_001.cpp)
+// Placement construction without the null check (the game constructs the queue in place).
+inline void *operator new(size_t, void *p, int) throw() { return p; }
+inline void operator delete(void *, void *, int) throw() {}
+struct CSlotZero { virtual void Reset(); };     // the embedded objects' slot 0
+#define RESET_AT(off)   reinterpret_cast<CSlotZero *>(p + (off))->Reset()
+
+// FUNCTION: 0x00015a60 (NONMATCHING only instruction scheduling/stand-in homes: orig hoists `mov eax,0x420be0` above the 0x7040 stores, places `push ebx` and the g_frameCount store after `lea esi`, pops edi/esi mid-way through the final stores, stores the 0x2AE38 id hi-then-lo after `push esi`; the CLoadQueue ctor stand-in cannot pin this=EDX; tried: separate dword stores vs __int64/CgsID store, placement new needs __assume(p != 0) to drop its null check))
+// Initialises the game object: clears its flags, remembers the main thread, constructs the singletons
+// (status table, options, load queue, graphics manager, app state, net session, entity manager, menu
+// flow, save job, value database) and resets the embedded mode objects and both player flows.
+void CRaceObj::Init()
+{
+    char *p = reinterpret_cast<char *>(this);
+    RaceField<bool>(this, 0x2E209) = false;
+    RaceField<bool>(this, 0x2E208) = false;
+    flag = true;
+    pad21d = 0;
+    b2E21E = false;
+    RaceField<bool>(this, 0x2E188) = true;
+    RaceField<bool>(this, 0x2AE44) = false;
+    RaceField<int>(this, 0x2AE40) = 0;
+    RaceField<bool>(this, 0x2AE4C) = false;
+    RaceField<bool>(this, 0x2AE4D) = false;
+    RaceField<int>(this, 0x2AE64) = 0;
+    RaceField<bool>(this, 0x2CE60) = false;
+    RaceField<int>(this, 0x2BE64) = 0;
+    RaceField<bool>(this, 0x2CE61) = false;
+    RaceField<bool>(this, 0x2E20A) = false;
+    RaceField<CgsID>(this, 0x2AE38) = 0x02B9D6F8FD462907ui64;
+    RaceField<int>(this, 0x2E1F8) = 1;
+    g_threads[0].handle = 0;
+    g_threads[1].handle = 0;
+    g_threads[2].handle = 0;
+    g_threads[3].handle = 0;
+    g_threads[0].id = GetCurrentThreadId();
+    DuplicateHandle(0, (void *)-2, 0, &g_threads[0].handle, 0, 0, 0);
+    g_statusTable.V00();
+    reinterpret_cast<CGameOptions *>(p + 0x7000)->Reset();
+    g_frameCountNext = 0;
+    g_flag3F7B14 = true;
+    g_frameCount = 0;
+    if (g_pal50Hz) {
+        g_frameInterval = 20;
+        g_frameStep = 0.02f;
+        reinterpret_cast<CFrameTimer *>(p + 0x2E198)->Init(20.0f, 0.0f);
+    } else {
+        g_frameInterval = 16;
+        g_frameStep = 0.0166667f;
+        reinterpret_cast<CFrameTimer *>(p + 0x2E198)->Init(1000.0f / 60.0f, 0.0f);
+    }
+    RaceField<int>(this, 0x7054) = g_frameCount;
+    RaceField<int>(this, 0x7040) = 0;
+    RaceField<int>(this, 0x7044) = 0;
+    RaceField<int>(this, 0x7048) = 0;
+    RaceField<int>(this, 0x704C) = 0;
+    RaceField<int>(this, 0x7050) = 0;
+    RaceField<int>(this, 0x7058) = 1;
+    RaceField<int>(this, 0x7064) = 1;
+    RaceField<bool>(this, 0x7068) = false;
+    RaceField<float>(this, 0x705C) = 0.0f;
+    RaceField<float>(this, 0x7060) = 0.0f;
+    FillInvalidIds(g_idBlock);
+    g_idBlock[0] = 0;
+    g_idBlock[4] = 0;
+    g_idBlock[1] = 0;
+    g_idBlock[9] = 0;
+    g_idBlock[2] = 0;
+    g_idBlock[3] = 0;
+    g_idBlock[5] = 0;
+    g_idBlock[6] = 0;
+    g_idBlock[7] = 0;
+    g_idBlock[8] = 0;
+    g_idBlock[10] = 0;
+    ResetMenuSelection(reinterpret_cast<CFrontEndRequest *>(&g_carSlots));
+    RaceField<int>(this, 0x2E18C) = 0;
+    RaceField<int>(this, 0x2E190) = 0;
+    char *queue = p + 0x7C3C;
+    __assume(queue != 0);
+    new (queue, 0) CLoadQueue();
+    g_graphicsManager.Construct();
+    g_app.Init();
+    g_netSession.Func_FC420();
+    g_entityMgr.Func_1A9C50();
+    g_feFade.Func_63050();
+    InitSpriteView(0xF0, 1, &g_eaTrax, 1, 0, g_eaTraxMem);
+    g_eaTrax.m_title = 0;
+    g_eaTrax.m_artist = 0;
+    g_eaTrax.m_album = 0;
+    *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_menuFlow) + 0x968) = 0;
+    g_menuFlow.CStateMachine::Init((int)this, g_menuStateTable, &g_stateClock);
+    g_profileResets = 0;
+    g_profile = reinterpret_cast<SProfileRecord *>(g_saveSpaceFree);
+    g_saveJob.Setup();
+    {
+        CValueDB *db = reinterpret_cast<CValueDB *>(p + 0x83E0);
+        db->m_registry.m_capacity = 1736;
+        db->m_registry.m_cursor = 0;
+        db->m_registry.m_entries = db->m_registry.m_entryArray;
+        memset(db->m_registry.m_entryArray, 0, sizeof(db->m_registry.m_entryArray));
+        reinterpret_cast<char *>(db)[0xC2C] = 0;
+        *reinterpret_cast<int *>(reinterpret_cast<char *>(db) + 0xC24) = 0;
+        *reinterpret_cast<int *>(reinterpret_cast<char *>(db) + 0xC28) = 0;
+        g_valueDB = db;
+    }
+    g_499E48 = 0;
+    RaceField<bool>(this, 0x2E1D8) = false;
+    current = 0;
+    thing = 0;
+    RaceField<int>(this, 0x2AE40) = 0;
+    RESET_AT(0x2CE68);
+    RESET_AT(0x2D0F0);
+    RESET_AT(0x2D430);
+    RESET_AT(0x2D5F8);
+    RESET_AT(0x2D7C8);
+    RESET_AT(0x2D9A0);
+    RESET_AT(0x2D9EC);
+    RESET_AT(0x2DA38);
+    RESET_AT(0x2DA88);
+    RESET_AT(0x2DAFC);
+    RESET_AT(0x2DB54);
+    RESET_AT(0x2DC04);
+    RESET_AT(0x2DBAC);
+    RESET_AT(0x2DC5C);
+    RESET_AT(0x2DCB4);
+    RESET_AT(0x2DD00);
+    RESET_AT(0x2DD74);
+    RESET_AT(0x2DDD8);
+    RESET_AT(0x2DE5C);
+    RESET_AT(0x2DED0);
+    RESET_AT(0x2DF44);
+    RESET_AT(0x2E068);
+    RESET_AT(0x2E070);
+    RESET_AT(0x2E0D0);
+    RaceField<bool>(this, 0x28950) = false;
+    RaceField<int>(this, 0x28948) = 0;
+    RaceField<bool>(this, 0x28974) = false;
+    RaceField<int>(this, 0x2896C) = 1;
+    reinterpret_cast<CPlayerFlow *>(p + 0x28980)->Setup(0);
+    reinterpret_cast<CPlayerFlow *>(p + 0x295D0)->Setup(1);
+    RaceField<int>(this, 0x2E1E8) = 1;
+    RaceField<int>(this, 0x2E1F8) = 1;
+    RaceField<bool>(this, 0x2E1EC) = false;
+    RaceField<bool>(this, 0x2CE62) = false;
+    RaceField<int>(this, 0x2E1FC) = 0;
+    RaceField<int>(this, 0x2E200) = 0;
+    mode = 0;
+    state = 0;
+    RaceField<int>(this, 0x2E1E0) = -1;
+    fe2E1E4 = -1;
+    feLocalPlayer = -1;
 }
 
 // FUNCTION: 0x00016d00 (NONMATCHING only the order differs: orig loads flow0's vptr (mov eax,[edi+0x28980]) before the byte store [edi+0x2e1d8]; ours stores first; tried: char/bool store, per-call casts vs cached pointer)

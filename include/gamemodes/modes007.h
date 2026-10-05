@@ -159,6 +159,7 @@ public:
     // 0x00025040 slot 1: sets 0x3A9B18's +0x4C/+0x4D flags, then tail-calls its 0x26CC0 (the two
     // classes share slots by ICF; probably one derives from the other).
     virtual bool V01();
+    virtual void V02();                                 // 0x25050 (slot 2; shared with 0x3A9B18)
     virtual bool V33(int id);                           // 0x25F40 (slot 33, ret 4)
     void Func_25CC0(CRacer *racer, CRacer *other);      // 0x25CC0 (this=ECX, racer=EAX, other on the stack, ret 4; not decompiled)
     bool Func_27500(int kind, CRacer *a, CRacer *b, CRacer *c); // 0x27500 (this=ECX, ret 0x10; not decompiled)

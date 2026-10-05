@@ -25,6 +25,10 @@
 #include "score/combo.h"
 #include "score/scoreprogress.h"
 #include "vehicle/vehiclemodel.h"
+#include "game/gameobj.h"
+#include "audio/musicplayer.h"
+#include "audio/musicplayerdata.h"
+#include "input/options.h"
 #include <string.h>
 
 // FUNCTION: 0x000243d0
@@ -1044,6 +1048,146 @@ void CModeSlots::V04() { m_04 = false; m_40 = 0; m_05 = false; }
 
 // FUNCTION: 0x00026890 ?V04@C_vt_003A9170@@UAEXXZ
 void C_vt_003A9170::V04() { m_51 = false; m_40 = 0; m_05 = false; }
+
+// FUNCTION: 0x00025050 ?V02@C_vt_003A99A8@@UAEXXZ (NONMATCHING control flow, jump table and all calls match; differs only in prologue scheduling (orig keeps the g_sfxMixFlagsB byte in DL and reuses BL=1 for the g_musicFlag_40FBAE store, ours uses BL for the byte and an immediate), ours reloads ESI=this right after each IsReady call where the original does it once at the join, and the two loops initialise EDI/ESI in swapped order; tried: rest/stop declaration order x2, clear order, flags hoisted before the declarations)
+// Slot 2 (the mode's per-frame state machine; shared with 0x3A9B18). State 2 (starting): switches the
+// music to mode 5, then arms the racers' timers and, once every local racer has finished (state 3),
+// ends the race (or lets a pad press pick the local player); state 1 (finished): back to the front
+// end after a delay. Both end by running the per-racer score update and releasing the show cars.
+static __forceinline void ArmRacerTimers()
+{
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        CRacer *r = g_raceState.racers[i];
+        if (RawField<float>(r, 0x1350) < 0.0f)
+            RawField<float>(r, 0x1350) = 4.5f;
+    }
+}
+
+void C_vt_003A99A8::V02()
+{
+    Func_27700();
+    switch (m_40) {
+    case 2: {
+        bool rest = true;
+        bool stop = true;
+        g_sfxMixFlagsB |= 4;
+        g_musicPlayer.m_fade = g_sfxScaleD;
+        bool restarted = false;
+        g_musicFlag_40FBAE = true;
+        int old = g_musicPlayer.m_mode;
+        if (old != 5) {
+            g_musicPlayer.m_mode = 5;
+            int state = g_musicPlayer.m_state;
+            switch (old) {
+            case 4:
+                if (state != 13) {
+                    rest = false;
+                    stop = false;
+                }
+                // fall through
+            case 1:
+            case 2:
+            case 3:
+            case 5:
+                if (state != 1) {
+                    if (stop) {
+                        g_musicPlayer.Func_155330();
+                        if (g_musicPlayer.m_mode == 3)
+                            goto stopped;
+                    }
+                    if (rest) {
+                        if (g_musicPlayer.IsIdle() || !g_musicPlayer.IsReady()) {
+                            g_musicPlayer.Restart();
+                            restarted = true;
+                        }
+                        if (g_musicPlayer.m_d0)
+                            g_musicPlayer.m_state = 11;
+                        else {
+                            g_musicPlayer.Func_153230();
+                            g_musicPlayer.m_state = 0;
+                        }
+                    }
+                stopped:
+                    if (g_musicPlayer.m_mode == 4) {
+                        g_musicPlayer.Func_1552E0();
+                        if (!restarted && (!g_musicPlayer.m_538 || g_musicPlayer.m_566 || !g_musicPlayer.IsReady()))
+                            g_musicPlayer.Restart();
+                        g_musicPlayer.m_state = 0;
+                    }
+                }
+                break;
+            }
+        }
+        m_48 = -1.0f;
+        if (!CanRestart())
+            ArmRacerTimers();
+        bool allOut = true;
+        for (int i = 0; i < g_raceState.numLocal; i++) {
+            CRacer *r = &g_raceState.racerPool[i];
+            if (RawField<int>(r, 0x134C) == 3) {
+                CStateMachine *flow = &g_playerFlows[i];
+                flow->Notify(0x12, 0);
+                RawField<char>(r, 0x27D9) = 1;
+            } else {
+                allOut = false;
+            }
+        }
+        if (allOut) {
+            m_40 = 3;
+            if (!g_752D33) {
+                g_race.current->owner->Slot7();
+                Func_61FC0(g_463C78);
+                ChangeState(&g_menuFlow, 0x94413EA3518C496Cui64, 0);
+            }
+        } else {
+            UpdateCarParts();
+            V67();
+            if (g_race.feLocalPlayer == -1 && !g_752D33) {
+                for (char p = 0; p < 2; p++) {
+                    if ((&g_raceViewReset)[p * 0x24]) {
+                        if (g_race.input.ButtonAPressed(p, true))
+                            RawField<int>(&g_race, 0x2E1E0) = p;
+                    }
+                }
+            }
+        }
+        break;
+    }
+    case 1:
+        g_musicPlayer.SetModeOol(4);
+        {
+            bool armed = m_05;
+            m_48 = -1.0f;
+            if (armed) {
+                g_menuFlow.SetState(0x94413E497BA7576Bui64, 0);
+                g_752D30 = true;
+                if (g_entityClockFlag) {
+                    g_raceClock.Update();
+                    g_entityClockFlag = false;
+                }
+                m_05 = false;
+                if (CanRestart()) {
+                    OnQuit();
+                    ArmRacerTimers();
+                }
+            } else if (CanRestart()) {
+                if (g_worldTime > RawField<float>(&g_raceState.racerPool[0], 0x1350))
+                    m_40 = 2;
+            }
+        }
+        break;
+    }
+    for (int i = 0; i < g_raceState.numRacers; i++)
+        ScoreUpdate(&g_raceState.racers[i]->progress);
+    for (int i = 0; i < g_raceState.numRemote; i++) {
+        CAIDriverSlot *d = &g_raceState.aiDrivers[i];
+        if (g_raceState.pointToPoint && RawField<int>(d, 0x18D0) >= g_raceState.numSplits - 20 &&
+            RawField<char>(d, 0x19A8)) {
+            RawField<char>(d, 0x19A8) = 0;
+            ((CRacerVtView *)d)->Slot8(false);
+        }
+    }
+}
 
 // FUNCTION: 0x00025040 ?V01@C_vt_003A99A8@@UAE_NXZ
 bool C_vt_003A99A8::V01()

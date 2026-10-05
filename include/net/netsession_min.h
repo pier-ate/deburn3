@@ -202,6 +202,7 @@ struct CNetSession
     bool IsLastRanked();                        // 0x0FCD00 (this=ESI)
     void Func_FCB30();                          // 0x0FCB30 (this on the stack, ret 4; p79)
     void Func_FC990();                          // 0x0FC990 (this=ESI)
+    void Func_FC420();                          // 0x0FC420 (this=EAX; p245: CRaceObj::Init)
     void Func_FC710();                          // 0x0FC710 (this=ESI; R1: called by CRaceObj::UpdateCurrent)
     void Func_FE4D0(bool full);                 // 0x0FE4D0 (this=EAX, bool on the stack, ret 4): drops every player (n2_net: added)
     void Func_FE5C0();                          // 0x0FE5C0 (this=ECX): marks every player's byte +0x4D79 = 3 (n2_net: added)
