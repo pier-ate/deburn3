@@ -39,6 +39,8 @@ public:
     bool  IsSelectedLocked();           // 0xE2840 (this ECX)
     void  PlaceBar(float t);            // 0xDD630 (this EDX, t XMM3; p177_fe: positions the selection bar, blend t)
     void  Func_DE220(float t);          // 0xDE220 (this ESI, t XMM0; not decompiled; p209_fe)
+    void  Func_E1AF0(float t);          // 0xE1AF0 (this EAX, t on the stack, ret 4; p244_fe: moves the two edge sprites to the blended layout point)
+    void  Func_DA910(float t);          // 0xDA910 (this ESI, t on the stack, ret 4; p244_fe: not decompiled)
     void  Func_E1F10(int arg);          // 0xE1F10 (this EAX, arg on the stack, ret 4; not decompiled; p209_fe)
     void  Func_E0440(int arg);          // 0xE0440 (this ESI, arg on the stack, ret 4; not decompiled; p209_fe)
     void  Func_DD850(float dt);         // 0xDD850 (this ESI, dt on the stack, ret 4; p221_fe: moves the selection bar to the new entry, fades the flash colours)

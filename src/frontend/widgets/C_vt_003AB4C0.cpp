@@ -116,6 +116,37 @@ static __forceinline CFeNode *FeAddChildInlineB(CFeNode *parent)
     n->colour.w = 1.0f;
     return n;
 }
+// The same helper as the game inlines it into 0xCA200: pos, parent and size are stored relative to the
+// block (the game adds the 8-byte header only before the colour).
+static __forceinline CFeNode *FeAddChildInlineC(CFeNode *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    float *raw = (float *)block;
+    raw[2] = 0.0f;
+    raw[3] = 0.0f;
+    *(CFeNode **)((char *)block + 0x50) = parent;
+    raw[4] = 1.0f;
+    raw[5] = 1.0f;
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
 static __forceinline void FeResetRect(CFeSpriteDef *n)
 {
     n->pos.x = 0.0f;
@@ -258,6 +289,34 @@ bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     return true;
 }
 #endif
+
+// FUNCTION: 0x000ca200 ?Func_CA200@C_vt_003AB4C0@@QAE_NPBG@Z (NONMATCHING ebp frame, convention and the SetPromptText call match; left: the inlined AddChild null arm (game `jne body; xor eax,eax; jmp tail`, same as Func_C9F50/SetHelp) and its colour stores through n after `add eax,8`, plus which of 570868/570848/0.5/28.0 stay in XMM registers; tried: AddChildInlineB, block-relative raw stores + n colour (FeAddChildInlineC), px/py locals, px only)
+// Builds the one-line prompt box: a root node placed above the prompt (a child of the front end's
+// root) and the text sprite laid out by CHudSprite::SetPromptText on it (this=ESI, text on the
+// stack, ret 4). Like SetHelp (0xCA090) without the help list.
+bool C_vt_003AB4C0::Func_CA200(const unsigned short *text)
+{
+    m_active = true;
+    m_0B = false;
+    int tex = g_feTextureId;
+    m_sprites[0] = g_feTexDict.Alloc(m_layer, tex);
+    m_root = (CFeSpriteDef *)FeAddChildInlineB((CFeNode *)tex);
+    FeResetRect(m_root);
+    float px = g_fe_570868;
+    float w = g_fe_57087C;
+    m_root->pos = CVec2(px - w * 0.5f, g_fe_570848 - 14.0f);
+    m_root->size = CVec2(w, 28.0f);
+    g_feHeapLayers[m_layer].m_0C = (int)m_root;
+    Raw<int>(0xc) = 0;
+    Raw<int>(0x10) = 0;
+    Raw<signed char>(0x6d) = -1;
+    Raw<signed char>(0x6e) = 3;
+    CVec2 pos(px, g_fe_570848);
+    CVec2 pivot(0.5f, 0.5f);
+    ((CHudSprite *)m_sprites[0])->SetPromptText(g_font, (const wchar_t *)text, &pos, &pivot,
+                                                (const CVec4 *)g_feCameraTarget, 1, 1, 0, 28.0f, 0, FLT_MAX);
+    return true;
+}
 
 // FUNCTION: 0x000c9990
 // Draw callback of the help box sprite: scrolls the text (ctx: text, offset, width) across the box

@@ -4341,3 +4341,10 @@ address,name,kind,convention,confidence,source,notes
 0x00404EB8,g_fe_404EB8,data,,guess,p243_fe,"CVec2 (513,113) panel size"
 0x0056E574,g_fe_56E574,data,,guess,p243_fe,"float text box height read by Activate2"
 0x004D4960,g_fe_4D4960,data,,guess,p243_fe,"int[2] shown by 0xCD5E0 (g_crashSetup2P+0x1C8)"
+0x000A8F80,COnlineScreen3ABDF4::Func_A8F80,function,thiscall-eax,high,p244_fe,state 7 add-buddy prompt result
+0x000A8BA0,Func_A8BA0,function,cdecl,high,p244_fe,help box layout after RestoreState (NONMATCHING)
+0x000CA200,C_vt_003AB4C0::Func_CA200,function,thiscall-esi-ret4,high,p244_fe,one-line prompt box (NONMATCHING)
+0x000E1AF0,C_vt_003AB4D0::Func_E1AF0,function,thiscall-eax-ret4,high,p244_fe,blend corner sprites to layout point (NONMATCHING)
+0x00406C80,g_fe_406C80,data,,medium,p244_fe,CVec2 help box pos (304,128)
+0x00406C88,g_fe_406C88,data,,medium,p244_fe,CVec2 help box size (305,241)
+0x004A3270,g_fe_4A3270,data,,medium,p244_fe,CVec2 help box pivot (runtime-initialised)

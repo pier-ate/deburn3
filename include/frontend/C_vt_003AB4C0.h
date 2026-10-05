@@ -28,6 +28,8 @@ public:
     void SetHelpOne(const unsigned short *text, int b, float width);
     // 0xCAE20 (p33_fe): this=EAX; takes the edges of the four sprites as the hit rectangle.
     void UpdateBounds();
+    // 0xCA200 (p244_fe; this=ESI, text on the stack, ret 4): the one-line prompt box.
+    bool Func_CA200(const unsigned short *text);
 
     char          m_0C[0x14 - 0x0C];
     CFeSpriteDef *m_sprites[4];         // +0x14 on layer m_layer (freed 0, 1, 3, 2)

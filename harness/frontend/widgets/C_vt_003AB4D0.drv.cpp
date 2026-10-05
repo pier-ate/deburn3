@@ -12,6 +12,7 @@
 #include "game/raceobj.h"
 #include "common/align.h"
 #include "audio/sfxplayer.h"
+#include "camera/screenlayout.h"
 
 SProfileRecord *g_profile;
 char       g_feCameraTarget[16];
@@ -122,6 +123,20 @@ bool CFeLoader::StreamReady()
 void CFeTexDict::Free(void *mem, int layer) { CONV_STACK_THIS(); FreeInline(mem, layer); }
 void C_vt_003AB4D0::Release() { g_feClob(); }
 C_vt_003AB4D0 g_picker;
+// The layout table is const data in the game; raw storage keeps LTCG from folding the index (R: 0xE1AF0).
+extern "C" short g_layoutPointsStorage[64];
+short g_layoutPointsStorage[64] = { 1, 2 };
+#pragma comment(linker, "/alternatename:?g_layoutPoints@@3QBUCLayoutPoint@@B=_g_layoutPointsStorage")
+void *volatile g_drvEscapeLayout[] = { g_layoutPointsStorage };
+// 0xDA910: this=ESI, t on the stack, ret 4; calls out.
+void C_vt_003AB4D0::Func_DA910(float t)
+{
+    CONV_STACK(t);
+    g_sink[1] = (int)this;
+    g_feClob();
+    g_sink[2] += (int)this;
+    g_psink0[2] = (void *)(int)t;
+}
 
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
 static void *volatile g_psink[4];
@@ -190,6 +205,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     g_picker.UpdateBars(t);
     g_picker.C_vt_003AB4D0::Slot0(i);
     CallDD850(t);
+    p->Func_E1AF0(t);
     return r;
 }
 

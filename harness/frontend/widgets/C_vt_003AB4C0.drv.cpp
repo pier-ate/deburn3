@@ -123,6 +123,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *text, b
     ALIGN_PROVIDER();
     g_w4C0.SetHelpOne(text, b ? 1 : 0, w);
     g_w4C0.UpdateBounds();
+    g_w4C0.Func_CA200(text);
     g_noAlign();
     g_w4C0.SetText(text, a, b, w);
     CallDrawHelp();

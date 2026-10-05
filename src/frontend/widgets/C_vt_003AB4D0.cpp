@@ -15,6 +15,7 @@
 #include "app/feloader.h"
 #include "frontend/femisc.h"
 #include "game/raceobj.h"
+#include "camera/screenlayout.h"     // GetLayoutPoint
 #include "audio/sfxplayer.h"
 #include <string.h>
 
@@ -403,4 +404,20 @@ void C_vt_003AB4D0::Func_DD850(float dt)
         if (spr)
             spr->m_2C = a;
     }
+}
+
+// FUNCTION: 0x000e1af0 ?Func_E1AF0@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING two causes: the table index is `shl eax,2; [eax+table]` in the game, ours [eax*4+table] (the same unsolved GetLayoutPoint index addressing as camera_003 0x1587E0); and the game merges the two inlined lookups into one tail that reloads the point into XMM0/XMM1 (jmp 0xe1bbd) while ours keeps two full tails; everything else (switch, operator chain, stores, DA910 call) is the same shape; tried: if/else assign, ternary (worse))
+// Blends the box corner at +0x28 towards the layout point of the current entry by t and puts the
+// two edge sprites (+0x30, +0x34) on the blended x / y, then updates the rest (DA910).
+void C_vt_003AB4D0::Func_E1AF0(float t)
+{
+    CVec2 p;
+    if (m_isVehicle)
+        p = GetLayoutPoint(m_region, m_pos);
+    else
+        p = GetLayoutPoint(m_region, m_pos);
+    CVec2 r = Raw<CVec2>(0x28) + (p - Raw<CVec2>(0x28)) * t;
+    Raw<CFeSpriteDef *>(0x30)->pos = CVec2(r.x - 6.0f, 0.0f);
+    Raw<CFeSpriteDef *>(0x34)->pos = CVec2(0.0f, r.y - 3.0f);
+    Func_DA910(t);
 }

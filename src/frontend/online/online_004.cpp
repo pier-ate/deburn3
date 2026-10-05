@@ -247,6 +247,37 @@ done:
     Func_A80F0();
 }
 
+// Layout of the prompt help box (placeholder names; .data 0x406C80, 0x406C88, 0x4A3270).
+extern CVec2 g_fe_406C80;
+extern CVec2 g_fe_406C88;
+extern CVec2 g_fe_4A3270;
+
+// FUNCTION: 0x000a8ba0 (NONMATCHING frame 0x18, the global copies, SetupAnchoredRect, the operator* / operator- chain and the C21F0/SetupPanelEx calls match; left: root->pos store schedule (game loads m_root early, stores x as an integer from the temp, then y+2 through a stack copy; ours stores x through xmm0 and loads m_root late) so the register choice differs from there to the end; tried: named prod local, operator+ with CVec2(0,2), pos=off then pos.y fix, x/y separate stores, scoped anchor (fixed frame size))
+// Sets up the help text box after a pop-up state (called from RestoreState): hides the prompt
+// widget, copies the layout into the text widget g_widgetMgr+0x4160 and builds its frame sprites.
+void Func_A8BA0()
+{
+    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    C_vt_003AB540 &w = g_widgetMgr.m_w4160;
+    w.Raw<CVec2>(0x848) = g_fe_4A3270;
+    w.Raw<CVec2>(0x850) = g_fe_406C88;
+    w.Raw<CVec2>(0x858) = g_fe_406C88;
+    w.Raw<CVec2>(0x10) = g_fe_406C88;
+    w.Raw<CVec2>(0x840) = g_fe_406C80;
+    w.Raw<float>(0xA8) = 9.0f;
+    {
+        CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
+        w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x858), &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x10), &anchor,
+                                   &g_feListColour);
+    }
+    CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x848) * w.Raw<CVec2>(0x850);
+    w.m_root->pos = CVec2(off.x, off.y + 2.0f);
+    w.m_root->size = CVec2(w.Raw<float>(0x850), w.Raw<float>(0x854));
+    ((CFeSpriteSetup *)w.m_864)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848),
+                                              &w.Raw<CVec2>(0x850), 0x1E, 0);
+    w.Func_C21F0(9);
+}
+
 // FUNCTION: 0x000a8d70 ?CloseEntryWidgets@@YAXXZ
 void CloseEntryWidgets()
 {
@@ -337,4 +368,54 @@ void OnlinePromptCallbackB(char flag, void *user)
         FeSetPrompt(2, g_textBank->strings[0x4a], 0, false);
     }
     g_widgetMgr.m_w0D80.Func_D4700(4, 0, 3);
+}
+
+// FUNCTION: 0x000a8f80 ?Func_A8F80@COnlineScreen3ABDF4@@QAEXXZ
+// State 7: the "add buddy" prompt was answered. Accept (4) sends the request for the picked name
+// and shows the matching result prompt; 5 goes back to state 3; 0 (cancel) leaves for the main menu.
+void COnlineScreen3ABDF4::Func_A8F80()
+{
+    int answer = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (answer == 4) {
+        g_buddyClient.m_F0Done = (BuddyDoneT)OnlinePromptCallbackB;
+        g_buddyClient.m_F0User = this;
+        int error = BuddyTranslateError(
+            BuddyApiNamedRequest(g_buddyClient.m_ref, m_name, BuddyF0Callback, &g_buddyClient));
+        if (error == 0) {
+            BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+            if (entry)
+                BuddyRosterSetMark(entry, error);
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            const unsigned short *const *strings = g_textBank->strings;
+            const unsigned short *text = strings[0x48];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[0].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+            if (g_promptButtons[0].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+            g_widgetMgr.m_w0D80.Release();
+        } else {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            const unsigned short *const *strings = g_textBank->strings;
+            const unsigned short *text = strings[0x4A];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[2].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+            g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(4, 0, 3);
+        }
+    } else if (answer == 5) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        m_state = STATE_3;
+    } else if (answer == 0) {
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        CloseMenuWidget();
+        ResetMenu();
+    }
 }

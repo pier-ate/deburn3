@@ -16,6 +16,7 @@ bool g_fe_57BD1C;
 #define ONL_REL_AB4A8
 #define ONL_REL_AB5D8
 #define ONL_POLL
+#define ONL_CDDD0
 #define ONL_CCC90
 #define ONL_PROMPTTEXTS
 #define ONL_FEFREE
@@ -45,7 +46,6 @@ void COnlineScreen3ABDF4::Func_A84A0()
 }
 // 0xA71E0, 0xA7A00, 0xA8F80: this=EAX, calls out.
 void COnlineScreen3ABDF4::Func_A7A00() { ONL_ALIGNED_FRAME(); g_onlSink[5] = m_state; g_onlClob(); }
-void COnlineScreen3ABDF4::Func_A8F80() { ONL_ALIGNED_FRAME(); g_onlSink[6] = m_state; g_onlClob(); }
 // 0xA7410, 0xA9120: this on the stack (ret 4).
 void COnlineScreen3ABDF4::Func_A7410() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[7] = m_state; g_onlClob(); }
 void COnlineScreen3ABDF4::Func_A9120() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[8] = m_state; g_onlClob(); }
@@ -73,8 +73,6 @@ void CSfxPlayer::Func_141440()
             Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
     }
 }
-// 0xA8BA0: no arguments.
-void Func_A8BA0() { g_onlClob(); }
 
 // Callbacks are passed to the lobby API by address.
 typedef bool (*PFN_NameCb)(const char *, int, int, int, int, int, int, int, COnlineScreen3ABDF4 *);
