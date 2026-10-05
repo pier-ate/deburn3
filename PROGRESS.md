@@ -42,7 +42,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **About 9 concurrent agents:** esc27 (Opus, inlining budget) and Sonnet batches p234–p241.
+- **About 9 concurrent agents:** esc28 (Opus, four disabled callee bodies) and Sonnet batches p250–p257.
 - **Permuter batch 10** (`--time-per 150`, log build/permuter/batch10.log).
 
 ## Next
@@ -168,12 +168,16 @@ These were carried over from the wave and consolidation notes. They haven't been
 - **Batch p67_rend (Sonnet, 49 calls): 4 of 6.** 0x1C18A0 SetupRect, 0x1C0F50, 0x1C07F0 and 0x1C1480 matched (render2d_005 19/24).
   - It made InitPoolView2D return int, but render2d_006 still had a void prototype and stand-in and stopped linking (LNK1120). Fixed; 006 is back at 7/13.
   - In response, integrate now warns when return types disagree across a function's declarations, and re-checks every TU that mentions it. That case had slipped past the header check because the prototype lives in a .cpp.
+- **esc27 (Opus, 111 calls): inliner thresholds scale with whole-program size.** c2 loosens -inlT/-inlfcsw for small programs (+15/+10); the game's link runs at T71/fcsw30, so a harness reproduces it with `/d2:"-inlT56 -inlfcsw20"` and the final link needs no flag (ltcgfull already makes the game's out-of-line calls for 6 of 7 targets). 0 new matches; 0x106D00 diff 81→22. p242_inl moved 11 drivers to the new line with no match lost (audio_015 keeps T70). The 2.2 MB of generated filler sources in research/esc27 are untracked.
+- **Batches p234–p249:** p234_fe 3/4 (+0xB1080; flow_018 7/7), p235_fe 1/4, p236_veh 0/4, p237_aud 1/4, p238_cg1 2/4, p239_game 0/4, p240_world 0/4, p241_rend 0/4 (+0x40500 ReflectView via XGMatrixTranspose), p243_fe 1/4, p244_fe 1/4, p245_game 0/3, p246_world 0/4, p247_aud 0/4, p248_fe 1/4, p249_cg1 1/4.
+  - p239's real PickEventCar regressed SetupMultiRace 0x5F4A0; the agent had re-annotated the caller NONMATCHING, which I reversed (body `#if 0`, stub restored, MATCH again). Rule kept: never trade an existing match for a new NONMATCHING body. esc28 now works the disabled bodies (Hermite, 0x12C3F0, CHud::Setup, PickEventCar).
 - **Batches p220–p233:** p220_fe 3/4, p221_fe 1/4, p222_fe 2/4, p223_net 1/4, p224_hud 1/4, p227_veh 0/4, p228_fe 0/4, p229_fe 2/4, p230_rend 2/4 (+0x31920 flipped), p231_net 1/4, p232_fe 1/4, p233_hud 0/4.
   - p230 found the game's matrix transposes are the inlined XGRAPHICS `XGMatrixTranspose` (ltcg-matching.md); p241 retries water.cpp with it.
   - p224's real CHud::Setup body regressed 3 hud_009 functions; it is `#if 0` (now 6 disabled callee bodies, for a later escalation). p228 and I fixed SetHelp stand-ins left bool against a void header (47 includers rebuilt clean); p229's new Func_BCF50 body broke C_vt_003AC03C (it compiles C_vt_003AB4E0.cpp in), fixed in its driver.
 - **Batches p203–p226 and full run (2026-10-06 early): 2,220 / 4,358 (50.9%), bytes 17.6%.** p203 1/4, p204 0/4, p205 1/4, p206 1/4, p207 0/2, p208 1/4, p209 2/4, p210 2/4, p211 1/4, p212 2/4, p213 2/4, p214 1/4, p215 2/4, p216 1/4, p217 0/4, p218 0/4, p219 1/4, p220 3/4, p225 2/4, p226 0/4. The full run overlapped in-flight agents: its 2 ERRORs and 4 DRIFTs were in TUs being edited (C_vt_003AB4C0 and C_vt_003ABECC recheck clean; render_007 is esc27's, hud_009 p224's, flagged to it).
   - esc27 (Opus) launched on the inlining budget: which small helpers the game calls out of line, so the final link can drop the per-harness /d2:-inlT budgets.
 - **Batches p194–p210 (9 agents in parallel, functions up to 0x400):** p194_fe 1/5, p195_fe 4/5 (+0x7DEE0; screens_017 4/4), p196_veh 1/5, p197_net 2/4, p198_cg1 0/4, p199_game 1/4, p200_hud 2/4, p201_aud 1/4, p202_fe 0/4, p209_fe 2/4, p210_net 2/4.
+  - esc27 (Opus, ~105 calls): the inlining "budget" is c2 scaling -inlT/-inlfcsw with whole-program IL size (found in c2.dll; no consumable budget). Game = T 71 / fcsw 30; a harness gets +15/+10, so drivers use `// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"`; the final link needs no flag (ltcgfull already reproduces the out-of-line calls). 0/7 matched; 0x106D00 81->22, 0x1A9600 251->213. Report build/reports/esc27.txt.
   - esc26 (Opus, 97 calls): XMM register choice, 0/8 matched. Rule R8c: a float parameter's register follows the callee's first use; `CVec2(x*s, y*s)` loads both before storing. Three body-numbering swaps resisted every source form and go to the permuter.
   - Tools for 8+ agents: tools/stagebatch.py stages one batch's own files (TUs, their harness files, report-named headers) and warns on overlaps. integrate re-checks only the batch's own changes, not every in-flight agent's. mkbatch treats any TU with uncommitted edits as busy (p209 was cut onto esc26's uncommitted C_vt_003AB4D0.cpp).
   - Slip: making stagebatch importable turned its `` into a literal backspace, so p197/p199/p200/p201's commits missed their report-named headers (follow-up c49115b) and their includer re-checks never ran. The next full run covers them.
