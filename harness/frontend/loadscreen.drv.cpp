@@ -132,6 +132,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     g_feFade.Reset();
     g_ldSink = FindLoadScreenRacerInfo();
     Func_60EE0(&g_lsBlock);
+    Func_60F60(&g_lsBlock);
+    Func_611F0(&g_lsBlock);
     Func_61370(&g_lsBlock);
     ResetFrontEndRequest(&g_frontEndRequest);
     Func_61BF0(&g_frontEndRequest);

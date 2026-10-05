@@ -19,7 +19,9 @@ char  g_feCameraTarget[16];
 float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }
 #include "../../../src/net/net_005.cpp"
-void *volatile g_escape588[] = { &g_feWidgets, &g_feNextLayer };
+CFeTexDict g_feTexDict;
+CFeHeapLayer *g_feHeapLayers;
+void *volatile g_escape588[] = { &g_feWidgets, &g_feNextLayer, &g_feHeapLayers };
 
 static CVec2 *volatile g_alignedPtr588;
 __declspec(noinline) void CallMoveBar(float t)
@@ -32,4 +34,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_w588.Init();
     CallMoveBar(1.0f);
+    g_w588.Func_E3980();
 }

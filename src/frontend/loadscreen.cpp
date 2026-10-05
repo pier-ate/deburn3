@@ -1072,3 +1072,131 @@ void Func_60DC0(CLoadScreenBlock *block)
     if (block->m_D2 || !block->m_DA)
         block->m_24 = 0;
 }
+
+// FUNCTION: 0x00060f60
+// Result layout of the versus/online block: how the local score compares with the other side picks the
+// flags (m_E1/m_E2, added to g_race's win counters) and, offline with one side done, the state byte.
+void Func_60F60(CLoadScreenBlock *block)
+{
+    char *pool1 = 0;
+    block->m_20 = 0x70;
+    if (block->m_D6) {
+        int id = -1;
+        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+            if (g_netSession.m_players[i])
+                id = *(int *)((char *)g_netSession.m_players[i] + 8);
+        }
+        int slot = 0;
+        for (; slot < g_netSession.m_numSlots; slot++) {
+            if (id == g_netSession.m_slots[slot].id)
+                break;
+        }
+        if (block->m_D9)
+            block->m_20 = 0x170;
+    } else {
+        pool1 = (char *)&g_raceState.racerPool[1] + 0x16D0;
+        if (!block->m_D9) {
+            int mine = g_73B938;
+            int other = *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
+            if (mine > other) {
+                block->m_E1 = 1;
+                block->m_E2 = 0;
+            } else if (mine < other) {
+                block->m_E1 = 0;
+                block->m_E2 = 1;
+            } else {
+                block->m_E1 = 1;
+                block->m_E2 = 1;
+            }
+            *(int *)((char *)&g_race + 0x2D7C0) += block->m_E1;
+            *(int *)((char *)&g_race + 0x2D7C4) += block->m_E2;
+        }
+        if (block->m_D9)
+            block->m_1C = 0x20;
+    }
+    block->m_D4 = true;
+    if (block->m_D9) {
+        block->m_14 = 0x9B7;
+        return;
+    }
+    block->m_14 = 0x9B6;
+    if (block->m_D6) {
+        if (!block->m_D2) {
+            block->m_DF = 0xD;
+            Func_61F20((char *)block);
+        }
+    } else {
+        int other = *(int *)(pool1 + 0x98);
+        if (g_73B938 > other)
+            block->m_DF = 0xB;
+        else
+            block->m_DF = (g_73B938 < other) ? 12 : 10;
+    }
+    int flags = block->m_20;
+    block->m_20 = flags | 0x80;
+}
+
+// FUNCTION: 0x000611f0
+// Result layout of the series screen: the stage reached against the series length picks the title,
+// caption and button texts (all ids below 0xF90 are looked up in the text bank).
+void Func_611F0(CLoadScreenBlock *block)
+{
+    block->m_DA = true;
+    block->m_DB = *(signed char *)&g_race.series.stage + 1;
+    int total = *(int *)(*(char **)((char *)&g_race.series + 8) + 0x38);
+    block->m_DC = total;
+    block->m_D2 = block->m_DB < block->m_DC;
+    block->m_1C = 0xD;
+    int heading;
+    if (*(short *)&g_block73B8A0 == 6) {
+        heading = 0x324;
+        block->m_0C = 4;
+    } else {
+        heading = 0x34A;
+        block->m_0C = 1;
+    }
+    int place = *(short *)&g_block73B8A0;
+    int first = g_73B8A8;
+    int caption = place + 0x34E;
+    if (first == 2)
+        first = 0x257;
+    else
+        first = place + 0x30C;
+    if (block->m_D2) {
+        block->m_24 = 0xF;
+        block->m_14 = 0x9BB;
+    } else {
+        int n = g_raceState.numRacers;
+        int i = 0;
+        block->m_14 = 0x9B8;
+        block->m_10 = 0x371;
+        block->m_24 = 1;
+        block->m_20 = 9;
+        for (; i < n; i++) {
+            if (!*((unsigned char *)&g_race.series + 0x44 + i))
+                break;
+        }
+        switch (i) {
+        case 0:
+            block->m_C8 = 0;
+            break;
+        case 1:
+            block->m_C8 = 1;
+            break;
+        case 2:
+            block->m_C8 = 2;
+            break;
+        default:
+            block->m_C8 = 3;
+            break;
+        }
+        block->m_18 = i + 0x30D;
+        block->m_DF = 3;
+    }
+    if (first < 0xF90)
+        block->m_00 = g_textBank->strings[first];
+    if (heading < 0xF90)
+        block->m_04 = g_textBank->strings[heading];
+    if (caption < 0xF90)
+        block->m_08 = g_textBank->strings[caption];
+}

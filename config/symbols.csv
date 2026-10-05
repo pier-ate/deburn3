@@ -4218,3 +4218,6 @@ address,name,kind,convention,confidence,source,notes
 0x00100CD0,CNetPlayer::RegisterMessages,function,custom(this=EAX),medium,p223_net,installs message slots
 0x000FF650,MatrixAxisAngle,function,custom(axis=EAX pos=EDI m=ESI angle stack),medium,p223_net,matrix to axis/angle/translation
 0x001014F0,ApplyCarPose,function,stdcall custom(n=EAX),medium,p223_net,apply snapshot car pose to pose ring
+0x000C21F0,C_vt_003AB540::Func_C21F0,function,thiscall-stack-this-eax-rows,medium,p222_fe,wraps text rows wider than box (rows=EAX; this on stack; ret 4)
+0x00060F60,Func_60F60,function,custom-eax,high,p222_fe,load screen block result layout (versus/online); block=EAX
+0x000611F0,Func_611F0,function,custom-eax,high,p222_fe,load screen block layout for series screen; block=EAX

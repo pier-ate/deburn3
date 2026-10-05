@@ -13,6 +13,8 @@ public:
     void Release();                     // 0xC1E60
     void Func_C1ED0(const unsigned short *text, const char *tag);   // 0xC1ED0 (this and tag on the stack, text=EDX, ret 8) (W4C: added; placeholder name)
 
+    void Func_C21F0(int rows);          // 0xC21F0 (rows=EAX, this on the stack, ret 4): wraps the text rows wider than the box
+
     char          m_0C[0x860 - 0x0C];
     CFeSpriteDef *m_860;                // +0x860 on layer m_layer + 1
     CFeSpriteDef *m_864;                // +0x864 on layer m_layer
