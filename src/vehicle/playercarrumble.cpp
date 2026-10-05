@@ -57,6 +57,43 @@ void CVehicle::Func_118E30(int a, int b)
     Func_11FC60(a, b);
 }
 
+// What 0x11A330 reads of the car: speed, the velocity direction (+0xC0), the spin (+0xD0) and the
+// impulse accumulators.
+struct CDragView
+{
+    char    pad000[0xBC];
+    float   m_BC;                       // +0xBC speed
+    CVec4   m_C0;                       // +0xC0 velocity direction
+    CVec4   m_D0;                       // +0xD0 spin
+    char    padE0[0xF0 - 0xE0];
+    CVec4   m_impulse;                  // +0xF0
+    CVec4   m_angImpulse;               // +0x100
+    char    pad110[0x204 - 0x110];
+    CMatrix *m_matrix;                  // +0x204
+    char    pad208[0x216 - 0x208];
+    char    m_216;                      // +0x216 section, -1 = none
+};
+
+// FUNCTION: 0x0011a330
+void CVehicle::Func_11A330(int a)
+{
+    CDragView *c = (CDragView *)this;
+    if (c->m_216 == -1)
+        return;
+    CMatrix *m = c->m_matrix;
+    CMatrix saved;
+    saved = *m;
+    float drag = c->m_BC * c->m_BC * -1.0f;
+    c->m_impulse += c->m_C0 * drag;
+    float spin = c->m_D0.Length() * -2.0f;
+    c->m_angImpulse += c->m_D0 * spin;
+    Func_109560(a);
+    m->row[0].w = saved.row[0].w;
+    m->row[1].w = saved.row[1].w;
+    m->row[2].w = saved.row[2].w;
+    m->row[3].w = saved.row[3].w;
+}
+
 // FUNCTION: 0x0011a470
 void CVehicle::ClearTarget()
 {

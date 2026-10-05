@@ -26,6 +26,8 @@ public:
     void Reset();                                       // 0x109E40 (slot 3 of C_vt_003B1120, this=ECX)
 
     void CollectSurfaces();                             // 0x109D20 (this=EDI)
+    void Func_1072A0();                                 // 0x1072A0 (slot 4, this=ECX; C_vt_003B1108.cpp): per-frame update
+    void Func_109EA0();                                 // 0x109EA0 (this=ECX; not decompiled)
 
     void         *m_vtable;                             // +0x00
     char          pad04[0x70 - 4];
@@ -68,5 +70,8 @@ void SetCarMatrix(const CMatrix *m, CVtCar *car);
 bool CollectSurfaceCallback(CMeshItem *item, CVtCar *car);
 // 0x0010A8E0 (item=ECX, car=ESI): adds the triangle to the car's contact list.
 bool AddContactTri(CMeshItem *item, CVtCar *car);
+
+// 0x001073E0 (car on the stack, ret 4; not decompiled).
+void __stdcall Func_1073E0(CVtCar *car);
 
 #endif

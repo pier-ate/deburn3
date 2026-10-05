@@ -3892,3 +3892,10 @@ address,name,kind,convention,confidence,source,notes
 0x004A1EC4,g_netRxPackets,data,int,likely,p166_cg1,datagrams taken off the transport by the receive pump
 0x004A1EC8,g_netRxEchoes,data,int,likely,p166_cg1,datagrams from a known player address echoed
 0x003A7B08,g_2dTextAlign,data,float[4],likely,p166_cg1,{0 0 1 0.5} per-alignment line offset factor (text box draw)
+0x00105AA0,CPlayerCar::Func_105AA0,function,thiscall(this=ESI),medium,p168_veh,re-aims velocity along the car then re-selects the gear (calls 0x125D70 limit 30.0)
+0x00106370,CPlayerCar::Func_106370,function,thiscall(this=ESI),medium,p168_veh,follow-racer state and ahead/behind blend (0x1558 = 1/2/3; 0x155C blend)
+0x0011A330,CVehicle::Func_11A330,function,thiscall ret 4,medium,p168_veh,virtual slot 0 of C_vt_003B1120: drag impulses then 0x109560 then restore matrix w lanes
+0x00109560,CVehicle::Func_109560,function,thiscall ret 4,low,p168_veh,callee of 0x11A330 / 0x106D00; not decompiled
+0x001072A0,CVtCar::Func_1072A0,function,thiscall,medium,p168_veh,virtual slot 4 of C_vt_003B1108: offset move + CollectSurfaces
+0x001073E0,Func_1073E0,function,stdcall(car) ret 4,low,p168_veh,not decompiled; called from 0x1072A0
+0x00109EA0,CVtCar::Func_109EA0,function,thiscall,low,p168_veh,not decompiled; called from 0x1072A0

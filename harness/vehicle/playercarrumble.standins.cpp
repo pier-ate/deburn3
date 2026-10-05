@@ -252,3 +252,14 @@ int CGearbox::SelectGear(float a, float b, float x, volatile float y)
     g_clob(0);
     return g_s;
 }
+
+// ---- p168_veh: 0x109560 (this=ECX, one stack argument, ret 4; C_vt_003B1108.cpp, not decompiled), aligned frame ----
+static volatile int g_s9560;
+void CVehicle::Func_109560(int a)
+{
+    CONV_STACK(a);
+    ALIGN_NEED();
+    g_s9560 <<= (int)this;
+    g_s9560 += a;
+    g_clob(9);
+}

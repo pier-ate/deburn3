@@ -36,16 +36,22 @@ bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_escape = m; g_clob(3); }
 PIN_FUNC(NormaliseLook);
 
-// 0x107E90 (box=EAX, axis=ECX, two out-pointers on the stack, caller-pop): leaf.
-static float g_pj;
-void Func_107E90(const CMatrix *box, const CVec4 *axis, float *lo, float *hi)
+// 0x1073E0: car on the stack, ret 4, aligned frame.
+#include "common/align.h"
+static volatile int g_s73e0;
+void __stdcall Func_1073E0(CVtCar *car)
 {
-    CONV_STACK(lo);
-    CONV_STACK(hi);
-    float ax = axis->x;
-    g_pj = ax;
-    *lo = box->row[2].x * ax;
-    *hi = box->row[2].y;
+    CONV_STACK(car);
+    ALIGN_NEED();
+    g_s73e0 = (int)car;
+    g_clob(5);
+}
+// 0x109EA0: this=ECX, aligned frame.
+void CVtCar::Func_109EA0()
+{
+    ALIGN_NEED();
+    g_s <<= (int)this;
+    g_clob(6);
 }
 
 // 0x1084E0 (matrix=EAX, c=ECX, b=EDX, three stack arguments, caller-pop): not decompiled.

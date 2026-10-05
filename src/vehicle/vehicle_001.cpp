@@ -268,3 +268,107 @@ void CPlayerCar::Func_106290()
         s->m_1550 = true;
     }
 }
+
+// ---- p168_veh: 0x105AA0 and 0x106370 ----
+#include "core/maths.h"
+#include "traffic/carview.h"
+#include "vehicle/raceresults.h"
+
+// What 0x105AA0 reads of the car beyond CCarFields.
+struct CCarAimView
+{
+    char     pad0000[0x9F0];
+    float    m_9F0;                     // +0x9F0 (the gearbox's y argument)
+    char     pad9F4[0x1448 - 0x9F4];
+    CGearbox m_gearbox;                 // +0x1448
+};
+// What it writes: the same block 0x1204C0 resets.
+struct CCarAimState
+{
+    char     pad0000[0x148C];
+    float    m_148C;                    // +0x148C
+    float    m_1490;                    // +0x1490
+    char     pad1494[0x149C - 0x1494];
+    float    m_149C;                    // +0x149C
+    float    m_14A0;                    // +0x14A0
+    int      m_14A4;                    // +0x14A4
+    char     pad14A8[0x14C8 - 0x14A8];
+    int      m_gear;                    // +0x14C8
+    char     pad14CC[0x14D0 - 0x14CC];
+    float    m_14D0;                    // +0x14D0
+    float    m_14D4;                    // +0x14D4
+};
+struct CCarDriverSpeed { char pad0000[0x23D8]; float m_23D8; };   // the object at +0x1568
+
+// FUNCTION: 0x00105aa0
+void CPlayerCar::Func_105AA0()
+{
+    CCarAimState *a = (CCarAimState *)this;
+    CCarAimView *g = (CCarAimView *)this;
+    if (!Func_125D70((CCarView *)this, true, 30.0f))
+        return;
+    float speed = ((CCarDriverSpeed *)((CCarSlotState *)this)->m_racer)->m_23D8;
+    CVec4 dir;
+    dir = *(CVec4 *)&m_B0;
+    if (LengthSq(dir) < kVec4ZeroLenSq)
+        dir = m_matrix->row[2];
+    else
+        dir.Normalise();
+    dir *= speed;
+    ((CVehicle *)this)->SetVelocityRatios(dir);
+    a->m_149C = (a->m_1490 + a->m_148C) * 0.5f;
+    a->m_gear = g->m_gearbox.SelectGear(a->m_149C, 0.0f, m_BC, g->m_9F0);
+    a->m_14D0 = -1.0f;
+    a->m_14D4 = 1.0f;
+    a->m_14A0 = -1.0f;
+    a->m_14A4 = 0;
+}
+
+// What 0x106370 reads of the racer record the car follows.
+struct CFollowRacerView
+{
+    char         pad0000[0x1920];
+    int          m_1920;                // +0x1920
+    char         pad1924[0x19BC - 0x1924];
+    signed char  m_19BC;                // +0x19BC local slot
+    char         pad19BD[0x27D0 - 0x19BD];
+    signed char  m_27D0;                // +0x27D0
+};
+struct CFollowState
+{
+    char         pad0000[0x153E];
+    bool         m_153E;                // +0x153E
+    char         pad153F[0x1554 - 0x153F];
+    signed char  m_1554;                // +0x1554 slot of the racer being followed
+    char         pad1555[3];
+    int          m_1558;                // +0x1558 2 = ahead of it, 3 = behind (1 = no racer)
+    float        m_155C;                // +0x155C
+    float        m_1560[2];             // +0x1560
+    CRacer      *m_1568;                // +0x1568
+};
+
+// FUNCTION: 0x00106370 (NONMATCHING only register roles: the game keeps the racer record in ECX and the zero constant in EAX, ours swaps them (racer EAX, zero ECX) and IsAhead's two args follow; tried: null-default local, slot local, hoisted +27D0 read, store order, int zero for the flag, progress local; permuter candidate)
+void CPlayerCar::Func_106370()
+{
+    CFollowState *f = (CFollowState *)this;
+    CFollowRacerView *r = (CFollowRacerView *)m_racer;
+    if (r->m_1920 == 0) {
+        f->m_1558 = 1;
+        f->m_155C = 0.0f;
+        f->m_1554 = r->m_27D0;
+        f->m_153E = false;
+        return;
+    }
+    if (g_raceState.numLocal == 1)
+        f->m_1554 = 0;
+    else
+        f->m_1554 = r->m_19BC % 2;
+    CRacer *other = g_raceState.numLocal ? &g_raceState.racerPool[f->m_1554] : 0;
+    if (RaceProgressAhead(&other->progress, &f->m_1568->progress))
+        f->m_1558 = 2;
+    else
+        f->m_1558 = 3;
+    f->m_155C = (f->m_1560[f->m_1554] - 1600.0f) * 5.5555556e-5f;
+    f->m_155C = ClampF(f->m_155C, 0.0f, 1.0f);
+    f->m_153E = f->m_1558 == 3;
+}

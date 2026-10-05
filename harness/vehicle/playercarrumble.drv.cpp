@@ -43,6 +43,8 @@ typedef void (CVehicle::*PFN_vii)(int, int);
 PIN_METHOD(CVehicle, MarkRacerFlag, PFN_v);
 PIN_METHOD(CVehicle, Func_118E30, PFN_vii);
 PIN_METHOD(CVehicle, ClearTarget, PFN_v);
+typedef void (CVehicle::*PFN_vi)(int);
+PIN_METHOD(CVehicle, Func_11A330, PFN_vi);      // virtual slot 0 of C_vt_003B1120
 PIN_FUNC(AcquireTuning);
 PIN_METHOD(CVehicle, Func_119C00, PFN_v);
 typedef bool (CVehicle::*PFN_irs)(void *);

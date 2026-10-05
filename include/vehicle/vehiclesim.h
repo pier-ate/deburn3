@@ -61,6 +61,10 @@ struct CVehicle
     void ClearTarget();
     // 0x00104C70 (this=ECX; virtual).
     void ReleaseTuning();
+    // 0x0011A330 (this=ECX, one stack argument, ret 4; virtual slot 0 of C_vt_003B1120; playercarrumble.cpp): applies the drag impulses, runs 0x109560, restores the matrix w lanes.
+    void Func_11A330(int a);
+    // 0x00109560 (this=ECX, one stack argument, ret 4; C_vt_003B1108.cpp, not decompiled).
+    void Func_109560(int a);
     // 0x00120470 (this=ECX, velocity vector in EAX): sets the velocity, then each wheel's ratio.
     void SetVelocityRatios(const CVec4 &v);
     // 0x0011FC10 (this=EAX).

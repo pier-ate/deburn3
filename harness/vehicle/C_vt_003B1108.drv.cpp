@@ -1,4 +1,6 @@
 // Harness driver for src/vehicle/C_vt_003B1108.cpp. Call sites shaped like the originals.
+// HARNESS-LINK: /d2:-inlT65
+// (the game calls TransformDirection 0x31330 out of line from 0x1072A0: esc9 budget cut-off)
 #include "common/pin.h"
 #include "vehicle/vtcar.h"
 #include "vehicle/vehiclesim.h"
@@ -17,6 +19,7 @@ typedef void (CVtCar::*PFN_ci)(char, int);
 PIN_METHOD(CVtCar, ResetTarget, PFN_v);
 PIN_METHOD(CVtCar, Arm, PFN_ci);
 PIN_METHOD(CVtCar, Reset, PFN_v);
+PIN_METHOD(CVtCar, Func_1072A0, PFN_v);   // virtual slot 4: keeps its declared thiscall
 
 bool (*volatile g_cb)(CMeshItem *, CVtCar *) = CollectSurfaceCallback;
 CVec4 g_velOut;
@@ -42,6 +45,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVtCar *car, const CMatrix *m
     car->Arm((char)n, 0);
     car->Reset();
     Func_106630(pc);
+    Func_107E90(g_boxA, g_axis, g_overlapOut, g_overlapOut + 1);   // 0x107FDx: lo/hi on the stack
     g_velOut = pc->VelocityAt(p);
     Func_10A960(pc);
     g_sepSink += Func_107FD0(g_axis, g_boxA, g_boxB, g_overlapOut);   // 0x10869C

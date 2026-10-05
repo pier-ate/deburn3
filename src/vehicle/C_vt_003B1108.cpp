@@ -144,7 +144,7 @@ void Func_10A960(CPlayerCar *car)
     car->ZeroForces();
 }
 
-// FUNCTION: 0x00107fd0 (NONMATCHING frame: the game shares the four projection slots with the MinF/MaxF asm spill slots (frame 0x10, a0/b1/b0/a1 at +0/+4/+8/+C); ours allocates fresh slots for the asm temps (frame 0x20); conventions match; tried: local decl orders, stand-in operand order)
+// FUNCTION: 0x00107fd0
 bool Func_107FD0(const CVec4 *axis, const CMatrix *a, const CMatrix *b, float *overlap)
 {
     float a0, b1, b0, a1;
@@ -314,6 +314,84 @@ struct CVehicleBox
     char  pad1ec[4];
     float m_1f0;                        // +0x1F0 mass
 };
+
+// ---- p168_veh: 0x1072A0 (virtual slot 4: per-frame update) and 0x107E90 (box projection) ----
+// The offset at +0x260 turned by the car's matrix is added to its position; the copy at +0x70 follows.
+static __forceinline void MoveByOffset(CVtCar *car)
+{
+    car->m_matrix->row[3] += TransformDirection(*car->m_matrix, *(const CVec4 *)((char *)car + 0x260));
+    car->m_70 = *car->m_matrix;
+    NormaliseLook(&car->m_70);
+}
+
+// FUNCTION: 0x001072a0
+void CVtCar::Func_1072A0()
+{
+    if (m_20E) {
+        if (m_2BA == 1)
+            MoveByOffset(this);
+        return;
+    }
+    m_contacts = (CContactList *)&g_rumbleHead;
+    g_rumbleHead.m_0 = 0;
+    g_rumbleHead.m_4 = g_rumblePoolA;
+    g_rumbleHead.m_8 = g_rumblePoolB;
+    if (m_2BA == 0) {
+        CollectSurfaces();
+        Func_1073E0(this);
+        return;
+    }
+    if (m_2BA == 1)
+        MoveByOffset(this);
+    CollectSurfaces();
+    Func_109EA0();
+}
+
+// Componentwise |a| (the AbsVec helper of 0xFF090, expanded here).
+// HAND-ASM: Criterion's inline asm; see AbsVec in net/C_vt_003AC6E8.cpp for the evidence.
+static __forceinline CVec4 AbsOf(const CVec4 &a)
+{
+#if defined(_M_IX86)
+    int mask = 0x7fffffff;
+    CVec4 r;
+    __asm {
+        mov     esi, a
+        movss   xmm0, mask
+        shufps  xmm0, xmm0, 0
+        andps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    CVec4 r;
+    r.v = _mm_andnot_ps(_mm_set1_ps(-0.0f), a.v);
+    return r;
+#endif
+}
+
+// A box as 0x107E90 reads it: three axes, the centre and the half extents.
+struct CBoxView
+{
+    char  pad00[0x20];
+    CVec4 m_axis[3];                    // +0x20
+    CVec4 m_centre;                     // +0x50
+    CVec4 m_half;                       // +0x60
+};
+
+// FUNCTION: 0x00107e90
+void Func_107E90(const CMatrix *box, const CVec4 *axis, float *lo, float *hi)
+{
+    const CBoxView *b = (const CBoxView *)box;
+    CVec4 proj;
+    proj.x = axis->Dot(b->m_axis[0]);
+    proj.y = axis->Dot(b->m_axis[1]);
+    proj.z = axis->Dot(b->m_axis[2]);
+    proj = AbsOf(proj) * b->m_half;
+    float r = proj.z + proj.y + proj.x;
+    float c = b->m_centre.Dot(*axis);
+    *lo = c - r;
+    *hi = c + r;
+}
 
 // FUNCTION: 0x00109bb0 (NONMATCHING frame, maxss spills and the divides match; the three half-size spill slots are +0x1C/+0x14/+0x18 (x/y/z) here vs +0x1C/+0x18/+0x14 in the game, with y*y/z*z and the 0.5/1.0 constant loads scheduled in another order; a dead CVec4 local reproduces the `and esp,-16`; tried: yy/zz/xx order, one-expression call, mass local (worse), c-first order)
 void CVehicle::Func_109BB0()

@@ -173,6 +173,8 @@ public:
     bool Func_11F890(int a, int b);     // 0x11F890 (this=EDI, two stack arguments, ret 8; src/vehicle/playercarrumble.cpp, holds an aligned frame)
     void Func_1204C0(float t);          // 0x1204C0 (this=EAX, t=XMM0; playercarrumble.cpp, holds an aligned frame)
     void Func_106290();                 // 0x106290 (this=EAX): racer-driver reset, then the matrix/force clear
+    void Func_105AA0();                 // 0x105AA0 (this=ESI; vehicle_001.cpp): re-aims the velocity along the car, re-selects the gear
+    void Func_106370();                 // 0x106370 (this=ESI; vehicle_001.cpp): follow-racer state and ahead/behind blend
     void FUN_10EE20();                  // 0x10EE20 (this=ESI)
     void FUN_10EEF0(const CMatrix *m);  // 0x10EEF0 (m=EAX, this=ESI)
     void FUN_10EF80();                  // 0x10EF80
