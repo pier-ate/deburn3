@@ -41,18 +41,49 @@ void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *
     g_sink[12] = (int)(x + y + itemH + gap + width) + (int)list + (int)items + b1C;
 }
 
-// 0xF1160: this and index on the stack, selected=CL, width=XMM5, ret 8. The game's body keeps the
-// width live across calls that clobber XMM0-XMM4; XmmBusy5() reproduces that (common/xmmparam.h, esc3).
-void C_vt_003AB558::RefreshItem(int index, bool selected, float width)
+// 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
+__declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {
-    CONV_STACK_THIS();
-    CONV_STACK(index);
-    g_fsink[10] = width;
-    g_sink[13] = 1 << selected;
-    XmmBusy5();
-    g_fsink[11] = width;
-    g_clob();
-    g_sink[14] = index + (int)this;
+    const CFontGlyph *g = font->Find(*text);
+    float w = -g->offset.x;
+    while (*++text) {
+        w = g->advance + w;
+        g = font->Find(*text);
+    }
+    return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
+}
+CFont *g_font;
+CFeFade g_feFade;
+CTextBank *g_textBank;
+void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { g_sink[9] = (int)spr; }
+void *volatile g_esc558b[] = { &g_font, &g_feFade, &g_textBank };
+// 0x1C1B20 SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
+void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot,
+                                 const CVec4 *colour, const unsigned short *text,
+                                 PFN_FeSpriteDraw draw, float height)
+{
+    float w = HudFontTextWidth(font, text);
+    *(CFont **)&invSize.x = font;
+    *(const unsigned short **)&invSize.y = text;
+    *(float *)&m_28 = 1.0f / w;
+    float sw = w * height;
+    CVec2 sz(sw, height);
+    CVec2 off(pivot->x * sw, pivot->y * height);
+    pos = CVec2(anchor->x - off.x, anchor->y - off.y);
+    size = sz;
+    this->colour = *colour;
+    this->draw = draw;
+    __asm xorps xmm3, xmm3
+}
+// 0x5A920 FormatTitleText: dst=EAX, src=ECX, size and lastWord on the stack, caller-pop; a leaf that
+// walks dst (so EAX is clobbered like the real body does).
+void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
+{
+    CONV_STACK(size);
+    CONV_STACK(lastWord);
+    dst[0] = src[0];
+    dst[size - 1] = lastWord;
+    g_sink[15] = src[2] + dst[1];       // the real body leaves EAX/EDX clobbered
 }
 
 // 0xFB810: this on the stack, width=XMM1, pivot=ECX, anchor=EDX, ret 0x10.
@@ -95,5 +126,6 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMenuItem *items, CFeListPos *
     m->Release();
     BarCallerA(t);
     BarCallerB(t);
+    m->RefreshItem(idx, b, w);
     return 0;
 }

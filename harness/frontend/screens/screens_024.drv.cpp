@@ -8,6 +8,8 @@
 #define SS_D4700
 #include "screen_standins.h"
 #include "cg1/wstring.h"
+#include "frontend/menudesc.h"
+#include "frontend/C_vt_003AB4C8.h"
 
 UTF16 g_minusSign;
 CTextBank *volatile *const g_ssTextEscape = (CTextBank *volatile *)&g_textBank;
@@ -41,14 +43,7 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     return dst;
 }
 
-// 0x85880 (this=EAX, a on the stack, ret 4), 0x85AC0 (this=EDI), 0x85DB0 (this=ESI).
-void C_vt_003AC0E0::Func_85880(int a)
-{
-    CONV_STACK(a);
-    g_ssSink[21] = (int)this;
-    g_ssClob();
-    g_ssSink[22] = a;
-}
+// 0x85880 is real now (src). 0x85AC0 (this=EDI) stays a stand-in.
 void C_vt_003AC0E0::Func_85AC0()
 {
     volatile int *p = &g_ssSink[g_ssSink[23]];
@@ -57,13 +52,52 @@ void C_vt_003AC0E0::Func_85AC0()
     g_ssClob();
     p[1] = (int)this;
 }
-void C_vt_003AC0E0::Func_85DB0()
+
+int g_fe_391C8C[16] = { 0, 1, 0x2b8, 0x2b7, 0, 1, 0x1a0, 0x1a1, 0x1a0, 0x1a1 };
+float g_fe_572104[9];
+void *volatile g_escape024[] = { g_fe_391C8C, g_fe_572104 };
+// 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
+void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
+    CONV_STACK(body);
+    g_ssSink[6] = (int)header;
+    g_ssSink[11] = header->columns;
+    g_ssF[0] = centreX;
+    XmmBusy1();
+    g_ssF[1] = centreX;
+    g_ssSink[7] = (int)body + (int)this;
     g_ssClob();
-    g_ssSink[24] = (int)this;
-    g_ssClob();
-    g_ssSink[25] = (int)this;
+    g_ssSink[8] = (int)this;
 }
+// 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
+void C_vt_003AB4C8::SetItem(int item, int on, float scale)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(item);
+    CONV_STACK(on);
+    g_ssF[2] = scale;
+    XmmBusy5();
+    g_ssF[3] = scale;
+    g_ssSink[9] = item + on;
+    g_ssClob();
+}
+// 0xF0D30: this=ESI, on=AL, item=EDI (both kept across calls).
+void C_vt_003AB4C8::SetItemEnabled(bool on, int item)
+{
+    char *p = (char *)this;
+    g_ssSink[10] = on;
+    g_ssClob();
+    g_ssSink[12] = p[1] + p[2];
+    g_ssClob();
+    g_ssSink[13] = p[3] + item;
+    g_ssClob();
+    g_ssSink[14] = p[4] + item;
+}
+// 0xF0910 Release (slot 1, called directly): this=ECX.
+void C_vt_003AB4C8::Release() { ((CSsPinned *)this)->Touch(); }
+volatile float g_timeNow;
+bool CPad::IsComboHeld() { return g_ssSink[20] != 0; }
+#include "../../../src/game/game_002.cpp"
 void C_vt_003AC0E0::Slot1() { g_ssClob(); }
 void C_vt_003ABFE4::Slot1() { g_ssClob2(); }
 
@@ -80,6 +114,10 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int n)
     }
     if (n == 1)
         return g_s0E0.Activate();
+    if (n == 3) {
+        g_s0E0.Func_85DB0();
+        return false;
+    }
     t->Slot0();
     return false;
 }

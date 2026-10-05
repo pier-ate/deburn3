@@ -7,6 +7,8 @@
 #include "frontend/felist.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
+#include "frontend/menudesc.h"
+#include "frontend/C_vt_003AB4C8.h"
 
 enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };
 
@@ -109,5 +111,173 @@ void C_vt_003AC0E0::Slot0()
     case 1:
         Func_85DB0();
         break;
+    }
+}
+
+extern int   g_fe_391C8C[];             // 0x00391C8C per-cursor mode table (+8/+0x18/+0x20: the row item records)
+extern float g_fe_572104[];             // 0x00572104 the scale per item type
+
+// This screen's members: the five-row option menu description and its three value choices.
+struct CScreen0E0View
+{
+    void           *vptr;               // +0x00
+    char            m_04[0xC];
+    SMenuHeader     m_header;           // +0x10 count = the selected row, columns = 5
+    SMenuBody       m_body[5];          // +0x14 stride 0x14
+    unsigned short  m_range[4];         // +0x78 {lo, hi, lo2, hi2}
+    UTF16           m_text[9];          // +0x80
+    UTF16          *m_ptrs[3];          // +0x94
+    int             m_cursor[5];        // +0xA0 current value of rows 0, 3, 1, 2, 4 (see below)
+    int             m_state;            // +0xB4
+    bool            m_multi;            // +0xB8
+};
+typedef char CheckSize_CScreen0E0View[sizeof(CScreen0E0View) == 0xBC ? 1 : -1];
+
+static __forceinline void SetRowItem(CScreen0E0View *v, int row, int on)
+{
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[row].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(row, on, g_fe_572104[type]);
+}
+
+// FUNCTION: 0x00085880 ?Func_85880@C_vt_003AC0E0@@QAEXG@Z (NONMATCHING the game takes this in EAX (copied to EDI, header ptr in EBP, ret 4); here this is a stack param too (ret 8) with EBP=this/EDI=header; the rest of the body matches; tried: int vs unsigned short a, count store first/last, title store first, header pointer local, int copy of a)
+// Lays out the five rows of the screen, hands them to the options widget and sets each row's value.
+void C_vt_003AC0E0::Func_85880(unsigned short a)
+{
+    CScreen0E0View *v = (CScreen0E0View *)this;
+    SMenuBody *body = &v->m_body[0];
+    body->title = g_textBank->strings[0x2B6];
+    v->m_header.count = a;
+    v->m_header.columns = 5;
+    body->items = &g_fe_391C8C[2];
+    body->style = 2;
+    body->kind = 4;
+    body->m_0e = 0;
+    body->m_10 = 0;
+    body->m_04 = 0;
+
+    body = &v->m_body[2];
+    body->title = g_textBank->strings[0x2BD];
+    body->items = &v->m_range[2];
+    body->style = (unsigned char)(v->m_range[3] - v->m_range[2]);
+    body->kind = 5;
+    body->m_0e = 0;
+    body->m_10 = 0;
+    body->m_04 = 0;
+
+    body = &v->m_body[3];
+    body->title = g_textBank->strings[0x9A7];
+    body->items = &g_fe_391C8C[6];
+    body->style = 2;
+    body->kind = 4;
+    body->m_0e = 0;
+    body->m_10 = 0;
+    body->m_04 = 0;
+
+    body = &v->m_body[4];
+    body->title = g_textBank->strings[0xB25];
+    body->items = &g_fe_391C8C[8];
+    body->style = 2;
+    body->kind = 4;
+    body->m_0e = 0;
+    body->m_10 = 0;
+    body->m_04 = 0;
+
+    body = &v->m_body[1];
+    if (g_fe_391C8C[v->m_cursor[0]] == 1) {
+        body->title = g_textBank->strings[0x2AF];
+        body->items = v->m_ptrs;
+        body->style = 3;
+        body->kind = 3;
+    } else {
+        body->title = g_textBank->strings[0x2AF];
+        body->items = &v->m_range[0];
+        body->style = (unsigned char)(v->m_range[1] - v->m_range[0]);
+        body->kind = 5;
+    }
+    body->m_0e = 0;
+    body->m_10 = 0;
+    body->m_04 = 0;
+
+    g_widgetMgr.m_w0B9C.Func_EF170(&v->m_header, 240.0f, &v->m_body[0]);
+    SetRowItem(v, 0, v->m_cursor[0]);
+    SetRowItem(v, 1, v->m_cursor[2]);
+    SetRowItem(v, 2, v->m_cursor[3]);
+    SetRowItem(v, 3, v->m_cursor[1]);
+    SetRowItem(v, 4, v->m_cursor[4]);
+    g_widgetMgr.m_w0B9C.SetItemEnabled(v->m_multi, 0);
+}
+
+// FUNCTION: 0x00085db0 ?Func_85DB0@C_vt_003AC0E0@@QAEXXZ (NONMATCHING the game pushes EDI at entry and has a 0x20 frame (lo at +0x10, state copy at +0x14, pads at +0x18); ours pushes EDI only around GetPads with a 0x14 frame; instruction stream otherwise equal; tried: state kept in a local, uninitialised default vars)
+// Left/right on the selected row changes its value (wrapping); on the first row it rebuilds the layout.
+void C_vt_003AC0E0::Func_85DB0()
+{
+    CScreen0E0View *v = (CScreen0E0View *)this;
+    int *cursor;
+    int lo;
+    int hi;
+
+    int state = v->m_header.count;
+    switch (state) {
+    case 0:
+        if (!v->m_multi)
+            return;
+        cursor = &v->m_cursor[0];
+        lo = 0;
+        hi = 2;
+        break;
+    case 1:
+        cursor = &v->m_cursor[2];
+        if (g_fe_391C8C[v->m_cursor[0]] == 1) {
+            lo = 0;
+            hi = 3;
+        } else {
+            lo = v->m_range[0];
+            hi = v->m_range[1] + 1;
+        }
+        break;
+    case 2:
+        cursor = &v->m_cursor[3];
+        lo = v->m_range[2];
+        hi = v->m_range[3] + 1;
+        break;
+    case 3:
+        cursor = &v->m_cursor[1];
+        lo = 0;
+        hi = 2;
+        break;
+    case 4:
+        cursor = &v->m_cursor[4];
+        lo = 0;
+        hi = 2;
+        break;
+    }
+
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, 0);
+    bool left = false;
+    for (char i = 0; i < kNumPads; i++) {
+        if (pads[i] && pads[i]->menu.rep[kMenuLeft].pressed) {
+            left = true;
+            break;
+        }
+    }
+    if (left) {
+        if (--*cursor < lo)
+            *cursor = hi - 1;
+    } else if (g_race.input.MenuRight(0)) {
+        if (++*cursor >= hi)
+            *cursor = lo;
+    }
+
+    SetRowItem(v, v->m_header.count, *cursor);
+    if (state == 0) {
+        if (g_fe_391C8C[v->m_cursor[0]] == 1)
+            v->m_cursor[2] = 0;
+        else
+            v->m_cursor[2] = v->m_range[0];
+        if (g_widgetMgr.m_w0B9C.m_active)
+            g_widgetMgr.m_w0B9C.Release();
+        Func_85880(v->m_header.count);
     }
 }

@@ -4,6 +4,11 @@
 #include "frontend/fecommon.h"
 #include "net/fesprites.h"
 #include "common/align.h"
+#include "frontend/screenmgr.h"
+#include "frontend/felist.h"
+#include "frontend/feicons.h"
+#include "cg1/fenode.h"
+#include "render/eatrax.h"
 
 extern "C" int __cdecl _purecall() { return 0; }
 void C_vt_003AB588::Slot0(int arg) {}
@@ -20,8 +25,48 @@ float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }
 #include "../../../src/net/net_005.cpp"
 CFeTexDict g_feTexDict;
+float g_fe_5718C4;
+CVec4 g_feColourSelected;
+CVec4 g_feColourHighlight;
+CVec4 g_fe_408310;
+CVec4 g_fe_408320;
+CFeFade g_feFade;
+CFont *g_font;
+static void (*volatile g_clob588)();
+static volatile int g_sink588[4];
+void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { g_sink588[0] = (int)spr; }
+// 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
+__declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
+{
+    const CFontGlyph *g = font->Find(*text);
+    float w = -g->offset.x;
+    while (*++text) {
+        w = g->advance + w;
+        g = font->Find(*text);
+    }
+    return (g->offset.x + g->uvSize.x + w) * font->texSize.x;
+}
+// 0x1C1B20 SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
+void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot,
+                                 const CVec4 *colour, const unsigned short *text,
+                                 PFN_FeSpriteDraw draw, float height)
+{
+    float w = HudFontTextWidth(font, text);
+    *(CFont **)&invSize.x = font;
+    *(const unsigned short **)&invSize.y = text;
+    *(float *)&m_28 = 1.0f / w;
+    float sw = w * height;
+    CVec2 sz(sw, height);
+    CVec2 off(pivot->x * sw, pivot->y * height);
+    pos = CVec2(anchor->x - off.x, anchor->y - off.y);
+    size = sz;
+    this->colour = *colour;
+    this->draw = draw;
+    __asm xorps xmm3, xmm3
+}
+
 CFeHeapLayer *g_feHeapLayers;
-void *volatile g_escape588[] = { &g_feWidgets, &g_feNextLayer, &g_feHeapLayers };
+void *volatile g_escape588[] = { &g_feWidgets, &g_feNextLayer, &g_feHeapLayers, &g_feFade, &g_feColourSelected, &g_feColourHighlight, &g_fe_408310, &g_fe_408320, &g_font, &g_fe_5718C4 };
 
 static CVec2 *volatile g_alignedPtr588;
 __declspec(noinline) void CallMoveBar(float t)
@@ -30,9 +75,16 @@ __declspec(noinline) void CallMoveBar(float t)
     g_alignedPtr588 = &al;
     g_w588.MoveBar(t);
 }
+__declspec(noinline) void CallRow(int row)
+{
+    CVec2 al(1.0f, 2.0f);
+    g_alignedPtr588 = &al;
+    g_w588.Func_E3140(row);
+}
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_w588.Init();
     CallMoveBar(1.0f);
     g_w588.Func_E3980();
+    CallRow(g_sink588[1]);
 }
