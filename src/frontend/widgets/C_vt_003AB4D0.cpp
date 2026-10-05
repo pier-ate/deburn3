@@ -10,6 +10,9 @@
 #include "game/savegame.h"
 #include "core/maths.h"
 #include "core/conv.h"
+#include "net/fesprites.h"
+#include "net/netsession_min.h"
+#include <string.h>
 
 extern CVec4 g_feColourFade;            // 0x00408100 (1, 1, 1, 0.35)
 extern CVec4 g_feColourOn;              // 0x004081A0 (1, 1, 1, 1)
@@ -233,4 +236,70 @@ bool C_vt_003AB4D0::MoveNext()
         return false;
     m_sel++;
     return true;
+}
+
+// File-local layout constants (dynamic initialisers in the game: .bss copies 0x5715E0.. set up
+// by the .CRT$XCU functions 0x2AEC60..0x2AEF60; names are placeholders).
+static float kBarBase     = 240.0f;                 // 0x5716E0
+static float kBarSpacing  = 33.5f;                  // 0x5715E0
+static float kBarFarX     = 352.0f;                 // 0x5717A4
+static float kBarNearX    = -64.0f;                 // 0x57166C
+static float kBarSlide    = (kBarFarX - kBarNearX) * 2.0f;   // 0x5715E8
+static float kBarPad      = 21.0f;                  // 0x571714
+static float kBarWidthA   = 8.67f;                  // 0x571650
+static float kBarEnd      = kBarBase + 16.0f;       // 0x571704
+static float kBarFadeLen  = 0.1f;                   // 0x571658
+static float kBarFadeInv  = 1.0f / kBarFadeLen;     // 0x5716B4
+static float kBarFadeMul  = kBarBase - kBarPad;     // 0x571604
+
+void __stdcall Func_D6D20(void *entry, float alpha, int flag);   // 0xD6D20 (same TU, not decompiled)
+
+// FUNCTION: 0x000dd630
+// Positions the highlight bar of the selected entry, `t` blending it in from the side.
+void C_vt_003AB4D0::PlaceBar(float t)
+{
+    float **rect = (float **)EntryRaw(m_sel);
+    float row = (float)m_sel * kBarSpacing + 144.0f;
+    float x;
+    if (*rect == 0) {
+        x = 640.0f;
+    } else {
+        // the game reads two words of the object at 0x567174 here and drops them
+        volatile int *v = (volatile int *)g_netEventSink;
+        if (v) {
+            int a = v[2];
+            int b = v[3];
+            (void)a; (void)b;
+        }
+        x = (*rect)[2] + (*rect)[0];
+    }
+    x = x - kBarPad;
+    x = x + kBarWidthA * 2.0f;
+    float s = x;
+    float xt = (x - kBarSlide) * t + kBarSlide;
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 anchor((kBarFarX - kBarNearX) * t + kBarNearX, row);
+    Bar()->SetupBar(&anchor, &pivot, 64.0f, xt, (const CVec4 *)g_feCameraTarget,
+                    (kBarEnd - s) + xt + 64.0f);
+}
+
+// FUNCTION: 0x000dd740
+// Fades each entry's bar by how far t has run through its slice of [0, 0.9], then places the bar.
+void C_vt_003AB4D0::UpdateBars(float t)
+{
+    CVec2 dead(0.0f, 0.0f); (void)dead;
+    if (Active() == 0)
+        return;
+    float step = 0.9f / (float)Count();
+    Field700() = 0;
+    memset((char *)this + 0x544, 0, 0x38);
+    for (int i = 0; i < Count(); i++) {
+        float lo = (float)i * step;
+        float hi = kBarFadeLen + lo;
+        float c = ClampF(t, lo, hi);
+        float f = (c - lo) * kBarFadeInv;
+        Func_D6D20(EntryRaw(i), (1.0f - f) * kBarFadeMul, 0);
+    }
+    Field700() = 0;
+    PlaceBar(t);
 }

@@ -535,6 +535,8 @@ public:
     void Slot0();
     void Slot1();
     void Activate();                    // 0x7BE00 (this on the stack, ret 4)
+    void Func_7CB90(int sel);           // 0x7CB90 (this on the stack, sel ESI, ret 4; p174_fe: added, placeholder name): rebuilds the icon for entry `sel`
+    void Func_7C210(int sel);           // 0x7C210 (this ECX, sel EAX; p174_fe: added, placeholder name; not decompiled)
 
     int  m_selection;                   // +0x04
 private:

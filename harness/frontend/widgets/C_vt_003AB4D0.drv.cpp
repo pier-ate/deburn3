@@ -5,6 +5,8 @@
 #include "assets/vehicledb.h"
 #include "game/savegame.h"
 #include "frontend/C_vt_003AB5D8.h"
+#include "net/fesprites.h"
+#include "net/netsession_min.h"
 
 SProfileRecord *g_profile;
 char       g_feCameraTarget[16];
@@ -58,12 +60,40 @@ void *volatile g_drvEscape2[] = { (void *)FeDrawFlash };
 void C_vt_003AB4D0::Slot0(int arg) { g_feClob(); }   // elsewhere in the TU
 void C_vt_003AB4D0::Release() { g_feClob(); }
 C_vt_003AB4D0 g_picker;
+
+// 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
+static void *volatile g_psink[4];
+static volatile float g_fsink[4];
+float g_barHeight;
+void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }
+#include "../../../src/net/net_005.cpp"
+// 0xD6D20: three stack args (ret 0xC), realigns the stack.
+void __stdcall Func_D6D20(void *entry, float alpha, int flag)
+{
+    CONV_STACK(entry); CONV_STACK(alpha); CONV_STACK(flag);
+    CVec4 al; al.x = 1.0f;
+    g_psink[1] = &al;
+    g_psink[2] = entry;
+    g_fsink[0] = alpha;
+    g_feClob();
+    g_sink[2] = flag;
+}
 CFeFlashSprite g_flashA, g_flashB;
 CFeSpritePair  g_pair;
 CVec2 g_v[4];
 CVec4 g_c;
 float g_f;
 void *volatile g_drvEscape3[] = { &g_f };
+
+// The game's callers hold 16-aligned frames (0xDC3E0, 0xDD850, 0xE12D0).
+static __declspec(noinline) void CallBars(float t)
+{
+    CVec4 al;
+    al.x = t;
+    g_psink[3] = &al;
+    g_picker.PlaceBar(t);
+    g_picker.UpdateBars(t);
+}
 
 extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
 {
@@ -79,5 +109,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     g_flashA.SetPhase(0.0f, t - g_f);
     FeSetPulseRect(&g_flashA, &g_v[1], &g_v[0], t - g_f);
     r += (int)FeBlend(t, i);
+    g_picker.PlaceBar(t);
+    g_picker.UpdateBars(t);
     return r;
 }
+
+CNetEventSink *g_netEventSink;
+void *volatile g_drvEscape4[] = { &g_netEventSink };

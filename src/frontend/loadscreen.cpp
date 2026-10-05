@@ -21,6 +21,9 @@
 #include "camera/cartables.h"
 #include "gamemodes/gamemode.h"
 #include "app/racetask.h"
+#include "cg1/cgsid.h"
+#include "fx/fxtypes.h"
+#include "cg1/packedtexture.h"
 #include <string.h>
 
 // FUNCTION: 0x00061e00 (NONMATCHING instruction scheduling only: orig stores m_dirty between the arg pushes and loads g_profile after it; tried: local profile before/after the store, direct g_profile reads, stdcall + CONV_STACK)
@@ -690,4 +693,118 @@ void Func_61BF0(CFrontEndRequest *request)
         c[0x35C + i] = 1;
         w[0x368 / 4 + i] = 1;
     }
+}
+
+// FUNCTION: 0x00062de0
+// Loads the car's texture into slot `index` (a packed copy) unless it already holds it.
+bool CCarSlots::Set(int index, SCarId car, int colour)
+{
+    char name[16];
+    CgsIDToString(*(CgsID *)&car, name);
+    char *p = name + 11;
+    while (*p == ' ' && p >= name)
+        *p-- = 0;
+    if (!m_tex[index] || strcmp((const char *)m_tex[index] + 0x48, name) != 0)
+    {
+        CPackedTexture *src = (CPackedTexture *)g_feTextures->Find(name);
+        CPackedTexture *dst = m_tex[index];
+        int size = src->GetDataSize();
+        src->Unfixup();
+        memcpy(dst, src, size);
+        src->Fixup();
+        dst->Fixup();
+        m_colour[index] = colour % src->m_numSurfaces;
+    }
+    return true;
+}
+
+// FUNCTION: 0x00061cf0 (NONMATCHING orig zeroes with xor edx x4 then xor eax x3 and copies 4+3 dwords interleaved; ours: one xor + 7 stores, copy loads slightly reordered; tried: 7 explicit stores (hoists zero to entry), chained assign, float zeros, memset 16+12, struct copies 4+3 (esi pushed first))
+// Refreshes the result block's running totals: from the race state when `fromRace`, else
+// shifts the previous totals and adds the new increments (this = the block, ECX).
+void Func_61CF0(bool fromRace, CLoadScreenBlock *block)
+{
+    char *rs = (char *)&g_raceState;
+    if (fromRace) {
+        unsigned char flags = *(unsigned char *)(rs + 0x17B0);
+        int kind;
+        if (flags & 1)
+            kind = 4;
+        else if (g_breakerState.m_4fa)
+            kind = 9;
+        else if (flags & 4)
+            kind = 6;
+        else
+            kind = ((flags & 2) != 2) ? 9 : 5;
+        block->m_68 = kind;
+        block->m_60 = *(int *)(rs + 0x17A0);
+        block->m_64 = *(int *)(rs + 0x17AC);
+        block->m_71 = block->m_D6;
+    } else {
+        if (block->m_DB == 1) {
+            memset(block->m_28, 0, sizeof block->m_28);
+        } else if (block->m_6C == block->m_DB) {
+            for (int i = 0; i < 7; i++)
+                block->m_28[i] = block->m_44[i];
+        }
+        const int *add = (const int *)(rs + 0x17C8);
+        for (char i = 0; i < 4; i++) {
+            int old = block->m_28[i];
+            block->m_44[i] = old;
+            block->m_28[i] = old + add[i];
+        }
+        for (char i = 4; i < 7; i++) {
+            int old = block->m_28[i];
+            block->m_44[i] = old;
+            block->m_28[i] = old + add[i];
+        }
+        block->m_6C = block->m_DB;
+        block->m_70 = block->m_D6;
+    }
+}
+
+// The session object's slot 6 (see CTask in gamemodes/task.h): the lap/round count.
+struct CSessionIface
+{
+    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
+    virtual void S5();
+    virtual int  S6();
+};
+
+// FUNCTION: 0x00060dc0
+// Sets up the lap-counter result screen layout (block = ESI).
+void Func_60DC0(CLoadScreenBlock *block)
+{
+    block->m_D4 = true;
+    if (block->m_D6) {
+        CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
+        block->m_DB = (signed char)mode->V62();
+        CSessionIface *session = (CSessionIface *)g_session;
+        signed char total = (signed char)session->S6();
+        block->m_DC = total;
+        block->m_DA = true;
+        block->m_D2 = block->m_DB < total;
+    } else {
+        if (g_race.lapCounter.IsOnLastLap()) {
+            block->m_DA = true;
+            block->m_D2 = g_race.lapCounter.lap[0] + 1 < g_race.lapCounter.numLaps[0];
+        } else {
+            block->m_D2 = true;
+        }
+        block->m_DB = g_race.lapCounter.lap[0] + 1;
+        block->m_DC = g_race.lapCounter.numLaps[0];
+        block->m_DD = g_race.lapCounter.lap[1];
+    }
+    block->m_14 = 0x9B9;
+    block->m_20 = 0x70;
+    block->m_10 = 0x371 + (block->m_D2 ? 0x649 : 0);
+    if (block->m_D9) {
+        unsigned char dd = block->m_DD;
+        dd <<= 1;
+        block->m_20 = 0x170;
+        block->m_DD = dd;
+    } else {
+        block->m_20 = 0xF0;
+    }
+    if (block->m_D2 || !block->m_DA)
+        block->m_24 = 0;
 }

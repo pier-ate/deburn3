@@ -3924,3 +3924,23 @@ address,name,kind,convention,confidence,source,notes
 0x000E6D40,FeRowRefreshItem,func,custom(index=EAX; w=ECX),low,p173_fe,not decompiled
 0x004083E0,g_feRowColourDim,data,,medium,p173_fe,CVec4 0.8 0.8 0.8 1 (row item colour at rest)
 0x00408400,g_feRowColourHot,data,,medium,p173_fe,CVec4 1 1 0.3 1 (row item colour highlighted)
+0x003EC404,g_audio3EC404,data,,low,p176_audio,unsigned 12: modulus of the alarm picker in 0x151990
+0x003EC408,g_audio3EC408,data,,low,p176_audio,float 0.96 volume of the car-alarm loop in 0x151990
+0x00151990,CTrackAudio::Func_151990,function,thiscall,medium,p176_audio,this=ESI aligned frame; car alarm loop update
+0x0014FC80,CTrackAudio::Func_14FC80,function,custom,medium,p176_audio,this=EAX pos=EBX t=XMM0 cue fade one-shot (flag 0x8C3)
+0x0014FE60,CTrackAudio::Func_14FE60,function,custom,medium,p176_audio,this=EAX pos=EBX t=XMM0 cue fade one-shot (flag 0x8C4)
+0x0006D9C0,CLobbyFlowState::ApplyHostResult,function,custom(this=esi;result=eax),medium,p174_fe,0..2 copies staged settings (g_screenMgr+0x2B8) into the lobby params; 3 reads game params; opens lobby screen
+0x0007CB90,C_vt_003ABEE4::Func_7CB90,function,custom(this=stack;sel=esi;ret 4),medium,p174_fe,rebuilds the icon row (ids 0x84-0x88) for entry sel; 0/1/7 call 0x7C210
+0x0009C360,COnlineScreen3ABE7C::Func_9C360,function,stdcall(this+4 stack ints;ret 0x14),low,p174_fe,called from 0x6D451 with (0,0,0,-1); holds an 8-aligned object
+0x0009E880,COnlineScreen3ABE7C::Func_9E880,function,custom(this=esi),low,p174_fe,called from 0x6D40C
+0x00463BB0,g_tourRaceArgs,data,int[],medium,p174_fe,0x463B70/74 are the preceding pair (g_fe_463B70/74)
+0x00114D10,Func_114D10,function,stdcall,likely,p175_veh,(CEntityTable*mgr,int racerIndex) release/reset cars of a racer via session host vcalls 19/20/33
+0x00106720,Func_106720,function,stdcall,likely,p175_veh,collision impulse along n: car=EAX n=ECX; point vel e out on stack ret 0x10
+0x00110280,Func_110280,function,stdcall,likely,p175_veh,resets the vehicle bank (primary cars, groups A/B, extras, rumble slots, tuning defaults) ret 4
+0x00108080,Func_108080,function,,likely,p175_veh,oriented box far-corner vertex: box=ECX p on stack return slot EAX
+0x00479530,g_cullTotals,data,,likely,p175_veh,int[2][6] zeroed with the tuning defaults at 0x110403 (also named in src/debug/entitymgr.cpp)
+0x000DD630,C_vt_003AB4D0::PlaceBar,function,custom(edx=this xmm3=t),high,p177_fe,positions selection bar via SetupBar
+0x000DD740,C_vt_003AB4D0::UpdateBars,function,custom(ebx=this stack t ret 4),high,p177_fe,fades entry bars then PlaceBar
+0x00061CF0,Func_61CF0,function,custom(al=flag ecx=block),medium,p177_fe,load screen totals update (NONMATCHING)
+0x00060DC0,Func_60DC0,function,custom(esi=block),high,p177_fe,lap counter result layout
+0x000D6D20,Func_D6D20,function,stdcall(3 args ret 0xC),medium,p177_fe,per-entry bar alpha (not decompiled)

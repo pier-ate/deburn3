@@ -37,12 +37,18 @@ public:
     CgsID CurrentTrack();               // 0xE2780 (this EAX)
     CgsID SelectedId();                 // 0xE27E0 (this EAX)
     bool  IsSelectedLocked();           // 0xE2840 (this ECX)
+    void  PlaceBar(float t);            // 0xDD630 (this EDX, t XMM3; p177_fe: positions the selection bar, blend t)
+    void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4; p177_fe: fades each entry's bar, then PlaceBar)
 
     // Fields past the named ones, reached by offset until the layout is split further.
     struct CFeSprite *&ArrowUp()    { return *(struct CFeSprite **)((char *)this + 0x220); }
     struct CFeSprite *&ArrowDown()  { return *(struct CFeSprite **)((char *)this + 0x224); }
     unsigned short &Count()         { return *(unsigned short *)((char *)this + 0x252); }
     int  &Status(int i)             { return ((int *)((char *)this + 0x2A4))[i]; }
+    struct CFeSpriteSetup *&Bar()   { return *(struct CFeSpriteSetup **)((char *)this + 0x248); }   // p177_fe
+    int  &Active()                  { return *(int *)((char *)this + 0x24C); }
+    int  &Field700()                { return *(int *)((char *)this + 0x700); }
+    char *EntryRaw(int i)           { return (char *)this + 0xA4 + i * 0x10; }   // 0x10-byte entries, first dword = a pointer to the entry's rect
     int  &Scroll()                  { return *(int *)((char *)this + 0x9B8); }
     int  &ScrollMax()               { return *(int *)((char *)this + 0x9BC); }
     int  &ScrollFocus()             { return *(int *)((char *)this + 0x9B4); }

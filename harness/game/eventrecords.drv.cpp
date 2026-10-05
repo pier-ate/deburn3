@@ -27,7 +27,7 @@ struct CFrontEndRequest { int m_data[0x34]; };
 CFrontEndRequest g_frontEndRequest;
 
 // 0x62DE0: this and everything on the stack, ret 0x14.
-void CCarSlots::Set(int index, SCarId car, int colour)
+bool CCarSlots::Set(int index, SCarId car, int colour)
 {
     CONV_STACK_THIS();
     CONV_STACK(index);
@@ -35,6 +35,7 @@ void CCarSlots::Set(int index, SCarId car, int colour)
     CONV_STACK(colour);
     g_fp();
     g_sink = index + car.lo + colour;
+    return true;
 }
 
 // 0x61B20 (request=EAX, a leaf).

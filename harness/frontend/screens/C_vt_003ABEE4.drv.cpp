@@ -1,12 +1,16 @@
 // Harness driver for src/frontend/screens/C_vt_003ABEE4.cpp.
+#define SS_GLOBALS
+#define SS_PLAY
+#include "screen_standins.h"
 #include "frontend/C_vt_003ABEE4.h"
+#include "frontend/felist.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
 #include "core/textbank.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "cg1/unicode.h"
 #include <stdio.h>
 
-CTextBank *g_textBank;
 static void (*volatile g_clob7BDD0)();
 static volatile int g_sink7BDD0[4];
 // 0x243215 sprintf (CRT; cdecl, outside LTCG).
@@ -32,8 +36,63 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_sink7BDD0[0] = size;
 }
 
+// 0xCBDC0 CFeListPos::Next (this=EAX, leaf): the real body.
+bool CFeListPos::Next()
+{
+    if (pos + 1 >= count)
+        return false;
+    pos++;
+    return true;
+}
+// p174_fe: the screen's Slot0 (0x7C060) and its icon refresh (0x7CB90).
+COnlinePlayerInput g_onlinePlayers[4];
+signed char g_onlineActivePlayer;
+float g_fe_403680[8], g_fe_403660[8], g_fe_403668[8], g_fe_403670[8], g_fe_4A2C60[8], g_fe_403690[8];
+void *volatile g_ee4Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_widgetMgr, &g_feScreenPhase,
+                                 &g_feFlag_55927F, &g_feScreenTimer, g_fe_403680, g_fe_403660, g_fe_403668,
+                                 g_fe_403670, g_fe_4A2C60, g_fe_403690 };
+// 0xCB560 (virtual slot 1, called directly) and 0xED140: this=ECX.
+void C_vt_003AB5B0::Release() { ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB5B0::Slot0(int arg) { g_ssSink[1] = arg; }
+void C_vt_003AB4A8::Func_ED140() { ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
+// 0xCB470: this and seven stack args, count=EAX, colours=EDX (ret 0x1C).
+static void __fastcall SsSinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
+PIN_FUNC(SsSinkFast);
+bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const float *a, const float *b,
+                          const float *c, const float *d, const float *e)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(ids);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    CONV_STACK(c);
+    CONV_STACK(d);
+    CONV_STACK(e);
+    g_ssSink[7] = count;
+    SsSinkFast(0, (int)colours);
+    g_ssSink[9] = (int)ids + (int)a + (int)b + (int)c + (int)d + (int)e + (int)this;
+    return true;
+}
+// 0x7C210: this=ECX, sel=EAX; holds a 16-aligned object (and esp,-16).
+void C_vt_003ABEE4::Func_7C210(int sel)
+{
+    CVec4 v; v.x = 1.0f; v.y = 2.0f;
+    g_ssSink[10] = sel << (int)this;
+    g_ssPtr = (float *)&v;
+    g_ssSink[11] = (int)this;
+}
+void C_vt_003ABEE4::Slot1() {}
+C_vt_003ABEE4 g_ee4Screen;
+__declspec(noinline) static void CallActivate(C_vt_003ABEE4 *s)
+{
+    s->Func_7CB90(s->m_selection);    // 0x7C045 in Activate: esi=[this+4], push this
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned short *buf, int value, int id)
 {
+    CScreen *scr = &g_ee4Screen;
+    scr->Slot0();
+    CallActivate(&g_ee4Screen);
     FormatBankText(buf, value, id);
     FormatTextArgs((const int *)g_sink7BDD0[0], buf, (const unsigned short *)g_sink7BDD0[1], (const int *)g_sink7BDD0[2]);
 }

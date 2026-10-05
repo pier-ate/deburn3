@@ -96,7 +96,10 @@ public:
 class CCarSlots
 {
 public:
-    void Set(int index, SCarId car, int colour);         // 0x62DE0 (all on the stack, ret 0x14)
+    char pad000[0x6BC];
+    struct CPackedTexture *m_tex[8];                     // +0x6BC packed copy of each slot's car texture (p177_fe)
+    int   m_colour[8];                                   // +0x6DC colour index, wrapped to the texture's surface count
+    bool Set(int index, SCarId car, int colour);         // 0x62DE0 (all on the stack, ret 0x14)
     bool Func_62EE0();                                   // 0x62EE0 (this=EDI; p19_fe, placeholder name; loadscreen.cpp)
 };
 

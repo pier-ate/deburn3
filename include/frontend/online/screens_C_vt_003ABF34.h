@@ -181,7 +181,7 @@ typedef char CheckSize_COnlineScreen3ABF34[sizeof(COnlineScreen3ABF34) == 0x13B0
 
 
 // A row's bar record (0x50 bytes each, six from +0xF20): the colour and the level 0..3 (-1: none).
-struct SOnlineBar
+struct SOnlineBarF34
 {
     CVec4 colour;                       // +0x00
     char  m_pad10[0x48 - 0x10];

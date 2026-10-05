@@ -106,6 +106,38 @@ CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
     return out;
 }
 
+// What 0x106720 touches of the body: the world-space inverse inertia rows at +0x40, the mass at
+// +0x1F0 and the body matrix pointer at +0x204.
+struct CImpulseBody
+{
+    char     pad00[0x40];
+    CMat3    m_invInertia;              // +0x40
+    char     pad70[0x1F0 - 0x70];
+    float    m_mass;                    // +0x1F0
+    char     pad1F4[0x204 - 0x1F4];
+    CMatrix *m_matrix;                  // +0x204
+};
+
+// FUNCTION: 0x00106720 (NONMATCHING body shape matches through the inertia product; remaining: 1.0 constant/e preloaded in other XMM regs, the abs temp uses its own slot instead of the dot's slot 0xC, early A/B/matrix loads ordered differently; tried: locals x,y,z vs operator*, load1 splat, 0-num negate, Abs vs hand asm, direct out store)
+// Collision impulse along n at `point` for a closing velocity `vel`: out = n * |-(e + 1) (n.vel) /
+// (1/m + n.((I^-1 (r x n)) x r))|, r = point - position (car=EAX, n=ECX, the rest on the stack, ret 0x10).
+void __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
+{
+    float vn = n->Dot(*vel);
+    CVec4 r = Vec4Sub(*point, car->m_matrix->row[3]);
+    CVec4 rxn = Vec4Cross(r, *n);
+    float x = rxn.x, y = rxn.y, z = rxn.z;
+    __m128 pz = _mm_mul_ps(car->m_invInertia.row[2].v, _mm_load1_ps(&z));
+    __m128 py = _mm_mul_ps(car->m_invInertia.row[1].v, _mm_load1_ps(&y));
+    __m128 px = _mm_mul_ps(car->m_invInertia.row[0].v, _mm_load1_ps(&x));
+    CVec4 w;
+    w.v = _mm_add_ps(_mm_add_ps(px, py), pz);
+    float denom = 1.0f / car->m_mass + Vec4Cross(w, r).Dot(*n);
+    float num = (e + 1.0f) * vn;
+    float j = Abs((0.0f - num) / denom);
+    out->v = _mm_mul_ps(n->v, _mm_load1_ps(&j));
+}
+
 // FUNCTION: 0x0010a8e0
 bool AddContactTri(CMeshItem *item, CVtCar *car)
 {
@@ -170,6 +202,44 @@ void Mat3Transpose(CMat3 *m)
     m->row[2].y = r1.z;
 }
 
+// An oriented box as 0x108080 reads it: the three local axes at +0x20, the centre at +0x50 and
+// the half extents at +0x60.
+struct COrientedBox
+{
+    char  pad00[0x20];
+    CVec4 m_axis[3];                    // +0x20
+    CVec4 m_centre;                     // +0x50
+    float m_extent[3];                  // +0x60
+};
+
+// FUNCTION: 0x00108080
+// The box corner on the far side of p: the centre moved by each half extent against the sign of p's
+// component along that axis (box=ECX, return slot=EAX, p on the stack).
+CVec4 Func_108080(const COrientedBox *box, const CVec4 *p)
+{
+    CVec4 a0, a1, a2, r;
+    a0.v = box->m_axis[0].v;
+    a1.v = box->m_axis[1].v;
+    a2.v = box->m_axis[2].v;
+    r.v = box->m_centre.v;
+    float d0 = p->Dot(a0);
+    float d1 = p->Dot(a1);
+    float d2 = p->Dot(a2);
+    if (d0 < -0.001f)
+        r.v = _mm_add_ps(r.v, (a0 * box->m_extent[0]).v);
+    else if (d0 > 0.001f)
+        r.v = _mm_sub_ps(r.v, (a0 * box->m_extent[0]).v);
+    if (d1 < -0.001f)
+        r.v = _mm_add_ps(r.v, (a1 * box->m_extent[1]).v);
+    else if (d1 > 0.001f)
+        r.v = _mm_sub_ps(r.v, (a1 * box->m_extent[1]).v);
+    if (d2 < -0.001f)
+        r.v = _mm_add_ps(r.v, (a2 * box->m_extent[2]).v);
+    else if (d2 > 0.001f)
+        r.v = _mm_sub_ps(r.v, (a2 * box->m_extent[2]).v);
+    return r;
+}
+
 // Both transforms and the matrix product are called out of line here (the header copies are COMDAT).
 #pragma inline_depth(0)
 // The returned temporary is read through the address the callee returns in EAX.
@@ -194,6 +264,31 @@ bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const C
     return hit;
 }
 #pragma inline_depth()
+
+// FUNCTION: 0x00109040 Mat3Mul (NONMATCHING instruction stream near-identical but b is loaded into EAX (game ECX) with an extra push edi, and the float temp sits at esp+0xc / result at 0x10 vs 8 / 0xc in the game; tried: loop, unrolled _mm_load1, shared float t, operator* in one expression, named CVec4 products (best))
+CMat3 __stdcall Mat3Mul(const CMat3 &a, const CMat3 &b)
+{
+    CMat3 r;
+    {
+        CVec4 pz = a.row[2] * b.row[0].z;
+        CVec4 py = a.row[1] * b.row[0].y;
+        CVec4 px = a.row[0] * b.row[0].x;
+        r.row[0].v = _mm_add_ps(_mm_add_ps(px.v, py.v), pz.v);
+    }
+    {
+        CVec4 pz = a.row[2] * b.row[1].z;
+        CVec4 py = a.row[1] * b.row[1].y;
+        CVec4 px = a.row[0] * b.row[1].x;
+        r.row[1].v = _mm_add_ps(_mm_add_ps(px.v, py.v), pz.v);
+    }
+    {
+        CVec4 pz = a.row[2] * b.row[2].z;
+        CVec4 py = a.row[1] * b.row[2].y;
+        CVec4 px = a.row[0] * b.row[2].x;
+        r.row[2].v = _mm_add_ps(_mm_add_ps(px.v, py.v), pz.v);
+    }
+    return r;
+}
 
 // What 0x109190 touches of the vehicle: the diagonal tensor at +0x10, the world-space product at +0x40
 // and the body matrix pointer at +0x204 (same shape as CInertiaView in traffic/C_vt_003B1188.cpp).

@@ -10,4 +10,7 @@ void FormatTextArgs(const int *args, unsigned short *out, const unsigned short *
 // the bank; `rest` of FormatTextArgs points at the second variadic argument.
 void FormatBankText(unsigned short *out, ...);
 
+// p174_fe: the icon-row tables the widget at 0x556E00 (C_vt_003AB5B0::Setup) reads from 0x7CB90: per icon 8 bytes.
+extern float g_fe_403680[], g_fe_403660[], g_fe_403668[], g_fe_403670[], g_fe_4A2C60[], g_fe_403690[];
+
 #endif

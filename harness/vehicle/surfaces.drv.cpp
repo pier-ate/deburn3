@@ -15,11 +15,13 @@
 #include "vehicle/vtcar.h"
 #include "vehicle/playercar.h"
 #include "render/water.h"
+#include "vehicle/netsnapshot.h"
 
 bool g_collideTable[7][7];                  // 0x0039AE50 (.rdata in the game)
 int g_collideKind[7][7];                    // 0x0039AE88 (.rdata in the game)
 CEntityTable g_entityTable;                      // 0x0064B310
 CRaceState g_raceState;                     // 0x0073A184
+CSnapSession *g_session;                    // 0x004D5370
 CDebugShape *volatile g_shapeOut;
 volatile int g_sink;
 static int g_s;
@@ -129,6 +131,56 @@ void CCarView::Func_125AC0()
     }
 }
 
+// 0x10A440 (m=EAX, car=EDX): same stand-in as vehicle_001.standins.cpp.
+static CMatrix g_matCopy;
+static void __fastcall FSinkMat(int a, int b) { g_s += a ^ b; }
+static void (__fastcall *volatile g_fsinkMat)(int, int) = FSinkMat;
+void SetCarMatrix(const CMatrix *m, CVtCar *car)
+{
+    g_matCopy = *m;
+    g_fsinkMat(0, (int)car);
+    *car->m_matrix = g_matCopy;
+    car->m_70 = g_matCopy;
+    g_clob((int)car);
+}
+// ---- 0x110280 callees (stand-ins) ----
+CVehicleTuning g_vehicleTuning[6];          // 0x00478A50
+int g_cullTotals[2][6];                     // 0x00479530
+int g_netStampLead8 = -1;                   // 0x003EBDC0
+bool g_netClockFlag;                        // 0x004A1D8C
+// 0x117730 (this=EAX), 0x122500 (car=ESI), 0x119F40 (slot=ESI), 0x1068A0 (slot=ESI).
+void CVehicle::ResetNetState() { m_224 = -1.0f; g_clob(5); }
+void Func_122500(CVehicle *car)
+{
+    g_clob(1);
+    g_s += (int)car;
+    g_clob(2);
+    g_s += (int)car;
+}
+struct CRumbleSlot;
+struct CRumbleSlotB;
+void ResetRumbleSlot(CRumbleSlot *s)
+{
+    g_clob(7);
+    g_t2 += (int)s;
+    g_clob(8);
+    g_t3 += (int)s;
+}
+void Func_1068A0(CRumbleSlotB *s)
+{
+    g_clob(3);
+    g_t4 += (int)s;
+    g_clob(4);
+    g_t5 += (int)s;
+}
+void CVehicleTuning::SetDefaults() { m_gearReverse = 0.0f; m_gearNeutral = 0.0f; }
+struct CVehicleBank;
+void __stdcall Func_110280(CVehicleBank *bank);
+extern "C" __declspec(dllexport) void HarnessEntry10(CVehicleBank *bank)
+{
+    Func_110280(bank);                      // 0x1A9DCC: lea eax,[ebx+0x3C910]; push eax
+}
+void __stdcall Func_114D10(CEntityTable *mgr, int index);
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) void HarnessEntry(CEntitySlot *s, CEntitySlot *t, CCrashCar *car, CCarView *cv, CCarDamageView *dmg, char *player, bool hit)
 {
@@ -147,6 +199,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CEntitySlot *s, CEntitySlot *
 }
 
 // 0x1A39B0: mgr=EAX, car=EBX (kept direct: no aligned locals here).
+extern "C" __declspec(dllexport) void HarnessEntry9(CEntityTable *mgr, int index)
+{
+    Func_114D10(mgr, index);                // 0x106189 / 0x10D40E: mgr=g_carMgr, racer index
+}
 extern "C" __declspec(dllexport) void HarnessEntry7(CRacer *racer, int index)
 {
     g_entityTable.InitRacerSlot(racer, index);

@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/loadscreen.cpp.
+// HARNESS-LINK: d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include "frontend/loadscreen.h"
 #include "frontend/fesprite.h"
 #include "hud/hudwidget.h"
@@ -17,6 +18,8 @@
 #include "app/racetask.h"
 #include "game/eventrequest.h"
 #include "common/align.h"
+#include "fx/fxtypes.h"
+#include "vehicle/netsnapshot.h"
 
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 SProfileRecord  *g_profile;             // 0x0044CFBC
@@ -69,6 +72,8 @@ char g_feObjStorage[0x2100];
 float g_fe_557870;                      // 0x00557870
 float g_fe_5592C8;                      // 0x005592C8
 CCarSlots g_carSlots;
+SCarId g_carId;
+CBreakerState g_breakerState;           // 0x00739C60
 void Func_4DD00() { g_ldClob(); }
 void CHudView::Reset() { g_ldSink = this; g_ldClob(); }
 // 0x62470 (ret 4).
@@ -88,7 +93,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_ldSink = (void *)((int)id + (int)volume + (int)pitch + loop + *(int *)&fade);
 }
 
-void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_race, &g_block73B8A0, &g_73B8A8, &g_onlinePlayers, &g_fe_557838, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_lsBlock, &g_special, &g_carSlots, &g_feObject, &g_fe_557870, &g_fe_5592C8, &g_modeA, &g_fe_5A3759, &g_feTextures, &g_hudTextures };
+void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_race, &g_block73B8A0, &g_73B8A8, &g_onlinePlayers, &g_fe_557838, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_lsBlock, &g_special, &g_carSlots, &g_feObject, &g_fe_557870, &g_fe_5592C8, &g_modeA, &g_fe_5A3759, &g_feTextures, &g_hudTextures, &g_breakerState };
 PIN_FUNC(LoadHudSlotTextures);
 extern const UTF16 *g_text;
 const UTF16 *g_text;
@@ -126,4 +131,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     g_frontEndRequest.Func_61E40();
     Call63590();
     g_out[0] += FindCarOfClass(&g_frontEndRequest, g_hudPlainMode, a, b);
+    g_carSlots.Set(a, g_carId, b);
+    Func_60DC0(&g_lsBlock);
+    Func_61CF0(a != 0, &g_lsBlock);
 }

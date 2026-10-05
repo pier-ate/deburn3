@@ -1,4 +1,6 @@
 // Entity-table queries and crashed-car slots (config/tu_split.csv tu 375, 0x10F8D0-0x115FC0).
+#include <string.h>
+#include <stddef.h>
 #include "core/defs.h"
 #include "vehicle/entitytable.h"
 #include "vehicle/surfaces.h"
@@ -14,6 +16,7 @@
 #include "vehicle/vtcar.h"
 #include "vehicle/playercar.h"
 #include "render/water.h"
+#include "vehicle/netsnapshot.h"
 
 // FUNCTION: 0x0010fb20 ?IsCar@CEntitySlot@@QBE_NXZ
 HEADER_INLINE(bool CEntitySlot::IsCar() const)
@@ -39,6 +42,106 @@ inline bool CEntitySlot::CanCollide(const CEntitySlot *other) const
 {
     return g_collideTable[Category()][other->Category()];
 }
+
+// ---- 0x110280: the vehicle bank (all per-race car and rumble records) reset ----
+struct CRumbleSlot;
+struct CRumbleSlotB;
+void ResetRumbleSlot(CRumbleSlot *s);           // 0x00119F40 (this=ESI; src/vehicle/playercarrumble.cpp)
+void Func_1068A0(CRumbleSlotB *s);              // 0x001068A0 (this=ESI; src/vehicle/C_vt_003B1108.cpp)
+extern int g_cullTotals[2][6];                  // 0x00479530 / 0x00479548 (interleaved zeroing)
+
+// A car record as the group loops touch it: the kind byte at +0x215, the wheel count and its copy at
+// +0x1169/+0x116A and the tuning pointer at +0x13F8. The two groups differ only in the record size.
+#define BANK_CAR_FIELDS(size)                                               char pad000[0x215];                                                     char m_215;                         /* +0x215 */                        char pad216[0x1169 - 0x216];                                            char m_1169;                        /* +0x1169 */                       char m_116A;                        /* +0x116A */                       char pad116B[0x13F8 - 0x116B];                                          int  m_13F8;                        /* +0x13F8 */                       char pad13FC[(size) - 0x13FC];
+struct CBankCarA { BANK_CAR_FIELDS(0x1580) };
+struct CBankCarB { BANK_CAR_FIELDS(0x1560) };
+struct CBankExtra { char pad000[0x215]; char m_215; char pad216[0x2430 - 0x216]; };     // +0x215 = 4
+
+struct CVehicleBank
+{
+    char        pad0000[0x1CB70];
+    int         m_1CB70;                // +0x1CB70
+    int         m_1CB74;                // +0x1CB74
+    char        pad1CB78[0x1CB80 - 0x1CB78];
+    char        m_primary[2][0x4AD0];   // +0x1CB80 CVehicle records
+    CBankCarA   m_groupA[5];            // +0x26120
+    CBankCarB   m_groupB[5];            // +0x2CCA0
+    CBankExtra  m_extra[0x40];          // +0x33780
+    char        m_rumble[0x20][0x780];  // +0xC4380 (ResetRumbleSlot)
+    char        m_rumbleB[0x40][0x4E0]; // +0xD3380 (Func_1068A0)
+    int         m_zero[0x40];           // +0xE6B80
+    int         m_E6C80[4];             // +0xE6C80
+    char        padE6C90[0xE9C90 - 0xE6C90];
+    int         m_E9C90;                // +0xE9C90
+    char        padE9C94[4];
+    int         m_E9C98[4];             // +0xE9C98
+};
+
+// FUNCTION: 0x00110280
+// Resets every car, rumble and tuning record of the bank (the argument is the bank, ret 4).
+void __stdcall Func_110280(CVehicleBank *bank)
+{
+    for (int i = 0; i < 2; i++)
+        ((CVehicle *)bank->m_primary[i])->ResetNetState();
+    for (int i = 0; i < 5; i++) {
+        CBankCarA *car = &bank->m_groupA[i];
+        Func_122500((CVehicle *)car);
+        car->m_1169 = 4;
+        car->m_116A = 4;
+        car->m_13F8 = 0;
+        car->m_215 = 2;
+        if (g_netStampLead8 == -1)
+            g_netStampLead8 = 0;
+        if (!g_netClockFlag)
+            g_netClockFlag = true;
+    }
+    for (int i = 0; i < 5; i++) {
+        CBankCarB *car = &bank->m_groupB[i];
+        Func_122500((CVehicle *)car);
+        car->m_1169 = 4;
+        car->m_116A = 4;
+        car->m_13F8 = 0;
+        car->m_215 = 3;
+    }
+    for (int i = 0; i < 0x40; i++) {
+        CVehicle *v = (CVehicle *)&bank->m_extra[i];
+        Func_122500(v);
+        ((char *)v)[0x215] = 4;
+    }
+    for (int i = 0; i < 0x20; i++)
+        ResetRumbleSlot((CRumbleSlot *)bank->m_rumble[i]);
+    for (int i = 0; i < 0x40; i++)
+        Func_1068A0((CRumbleSlotB *)bank->m_rumbleB[i]);
+    for (int i = 0; i < 0x40; i++)
+        bank->m_zero[i] = 0;
+    bank->m_1CB70 = 0;
+    bank->m_1CB74 = 0;
+    bank->m_E9C90 = 0;
+    bank->m_E6C80[0] = 0;
+    bank->m_E6C80[1] = 0;
+    bank->m_E6C80[2] = 0;
+    bank->m_E6C80[3] = 0;
+    bank->m_E9C98[0] = 0;
+    bank->m_E9C98[1] = 0;
+    bank->m_E9C98[2] = 0;
+    bank->m_E9C98[3] = 0;
+    int *cull = &g_cullTotals[1][0];
+    CVehicleTuning *tuning = g_vehicleTuning;
+    for (int n = 6; n; n--) {
+        tuning->SetDefaults();
+        cull[-6] = 0;
+        cull[0] = 0;
+        tuning++;
+        cull++;
+    }
+}
+typedef char CheckA[sizeof(CBankCarA) == 0x1580 ? 1 : -1];
+typedef char CheckB[sizeof(CBankCarB) == 0x1560 ? 1 : -1];
+typedef char CheckX[sizeof(CBankExtra) == 0x2430 ? 1 : -1];
+typedef char CheckG[offsetof(CVehicleBank, m_groupA) == 0x26120 ? 1 : -1];
+typedef char CheckH[offsetof(CVehicleBank, m_groupB) == 0x2CCA0 ? 1 : -1];
+typedef char CheckE[offsetof(CVehicleBank, m_E9C90) == 0xE9C90 ? 1 : -1];
+typedef char CheckI[offsetof(CVehicleBank, m_E6C80) == 0xE6C80 ? 1 : -1];
 
 // FUNCTION: 0x00110ad0
 int __cdecl CompareFloatsDescending(const float *a, const float *b)
@@ -431,6 +534,76 @@ bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b)
     if (b->IsCar() && ((CSlotCarFlags *)b->obj)->m_216 == -1)
         return false;
     return true;
+}
+
+// The session's race host as 0x114D10 calls it: three virtual slots (the others are unnamed).
+struct CRaceHost
+{
+    virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
+    virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
+    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void Detach(CCarObject *car);               // slot 19 (+0x4C)
+    virtual void Attach(CCarObject *car);               // slot 20 (+0x50)
+    virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32();
+    virtual bool Active(int racerIndex);                // slot 33 (+0x84)
+};
+struct CSessionHostView { char pad000[0x1B8]; CRaceHost *m_host; };    // g_session+0x1B8
+
+// The car object's matrix pointer (+0x204), racer index (+0x218) and the reset flag at +0x1554.
+struct CSlotCarState
+{
+    char        pad000[0x204];
+    CMatrix    *m_matrix;               // +0x204
+    char        pad208[0x218 - 0x208];
+    signed char m_racerIndex;           // +0x218
+    char        pad219[0x1554 - 0x219];
+    char        m_1554;                 // +0x1554
+};
+
+// FUNCTION: 0x00114d10 (NONMATCHING block layout and instructions identical except the game re-reads slot->type (mov al,[edi]) after the racer-index check with movsx eax, ours keeps the first load in AL (movsx ecx) and so the branches are 4 bytes shorter; tried: type local, IsCar() inline, != 1 else-order, switch (jump table, worse))
+// Releases every car of racer `index` from the session host, then (when the host is still active for it)
+// resets that racer's cars in the entity table: the crash kinds are reset and flagged dirty, a plain car
+// is moved far off the track, anything else is just reset; finally the host re-attaches the released cars.
+void __stdcall Func_114D10(CEntityTable *mgr, int index)
+{
+    CRaceHost *host = ((CSessionHostView *)g_session)->m_host;
+    bool released[kMaxRacers];
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        CCarObject *car = mgr->slots[i].obj;
+        released[i] = false;
+        if (((CSlotCarState *)car)->m_racerIndex == index) {
+            host->Detach(car);
+            released[i] = true;
+        }
+    }
+    if (host->Active(index)) {
+        for (int j = 0; j < mgr->Count(); j++) {
+            CEntitySlot *slot = &mgr->slots[j];
+            if (slot->IsCar()) {
+                CCarObject *car = slot->obj;
+                if (((CSlotCarState *)car)->m_racerIndex == index) {
+                    if (slot->type == 4 || slot->type == 6 || slot->type == 7) {
+                        car->Reset();
+                        slot->dirty = 1;
+                    } else if (slot->type != 1) {
+                        car->Reset();
+                    } else {
+                        ((CSlotCarState *)car)->m_matrix->row[3].y = -100000.0f;
+                        SetCarMatrix(((CSlotCarState *)car)->m_matrix, (CVtCar *)car);
+                        ((CSlotCarState *)car)->m_1554 = 1;
+                    }
+                }
+            }
+        }
+    }
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        if (released[i])
+            host->Attach(mgr->slots[i].obj);
+    }
 }
 
 // FUNCTION: 0x00114e60

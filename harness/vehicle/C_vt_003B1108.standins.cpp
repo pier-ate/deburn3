@@ -70,23 +70,6 @@ bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *
     return g_s != 0;
 }
 
-// 0x109040: a=EDX, b on the stack, return slot in EAX, ret 4 (a leaf: a 3x3 product).
-#include "traffic/carview.h"
-static volatile int g_s3m, g_shm;
-CMat3 __stdcall Mat3Mul(const CMat3 &a, const CMat3 &b)
-{
-    CONV_STACK(b);
-    g_s3m <<= g_shm;                    // busy ECX at entry so a lands in EDX
-    CMat3 r;
-    for (int i = 0; i < 3; i++) {
-        float x = b.row[i].x, y = b.row[i].y, z = b.row[i].z;
-        r.row[i].v = _mm_add_ps(_mm_add_ps(_mm_mul_ps(a.row[0].v, _mm_load1_ps(&x)),
-                                           _mm_mul_ps(a.row[1].v, _mm_load1_ps(&y))),
-                                _mm_mul_ps(a.row[2].v, _mm_load1_ps(&z)));
-    }
-    return r;
-}
-
 // 0x109270: this on the stack, ret 4 (__stdcall free function; not decompiled).
 struct CRumbleSlot;
 static void (*volatile g_fp109270)();
