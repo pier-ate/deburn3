@@ -6,6 +6,11 @@
 #include "frontend/screenmgr.h"
 #include "core/textbank.h"
 #include "cg1/unicode.h"
+#include "game/savegame.h"
+#include "gamemodes/racestats.h"
+#include <string.h>
+#include <stdio.h>
+#include "cg1/wstring.h"
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 extern float g_fe_56B3D8;               // 0x0056B3D8 (placeholder: the menu width)
@@ -38,6 +43,124 @@ bool C_vt_003ABFBC::Activate()
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }
+
+extern const int g_modeTextIds3[];      // 0x0039FB60 text id per mode
+extern const int g_goalTextIds[];       // 0x0039EA18 text id per goal
+extern unsigned g_dnasError;            // 0x004A1D88 (next to g_netClock)
+
+// FUNCTION: 0x0007b320 ?BuildItems@C_vt_003ABFBC@@QAEXXZ (NONMATCHING everything up to the nine item copies matches (this arrives in ESI); the game does load text i, store its two bytes, store the dword, per item in order, ours batches the loads of the next items above the byte stores and the byte stores at the end; tried: text/enabled/highlight statement orders, a rolled loop (unroll fails, this goes to EAX), per-item local pointers; permuter candidate)
+// Fills the debug menu's text lines (two profile counters, the mode and goal descriptions with
+// their locked/unlocked tag, the DNAS error) and copies the nine texts into the menu items.
+void C_vt_003ABFBC::BuildItems()
+{
+    char buf[0x40];
+    SProfileRecord *profile = g_profile;
+    unsigned bonus = *(unsigned *)((char *)profile + 0x40);
+    unsigned cash = *(unsigned *)((char *)profile + 0x44);
+    _snprintf(buf, 0x40, "BPs : %u", bonus);
+    Utf8ToUnicode(buf, m_texts[4], 0x40);
+    _snprintf(buf, 0x40, "C$s: %u", cash);
+    Utf8ToUnicode(buf, m_texts[5], 0x40);
+    _snprintf(buf, 0x36, "[%s] ", g_savedGoalMet[m_08] ? "UL" : "L");
+    Utf8ToUnicode(buf, m_texts[6], 0xA);
+    WStrNCat(m_texts[6], g_textBank->strings[g_modeTextIds3[m_08]], 0x36);
+    _snprintf(buf, 0x36, "[%s] ", profile->goalDone[m_0C] ? "UL" : "L");
+    Utf8ToUnicode(buf, m_texts[7], 0xA);
+    WStrNCat(m_texts[7], g_textBank->strings[g_goalTextIds[m_0C]], 0x36);
+    _snprintf(buf, 0x40, "DNAS err : %u", g_dnasError);
+    Utf8ToUnicode(buf, m_texts[8], 0x40);
+    {
+        unsigned short *t0 = m_texts[0];
+        m_menu[0].enabled = false;
+        m_menu[0].highlight = false;
+        m_menu[0].text = t0;
+    }
+    {
+        unsigned short *t1 = m_texts[1];
+        m_menu[1].enabled = false;
+        m_menu[1].highlight = false;
+        m_menu[1].text = t1;
+    }
+    {
+        unsigned short *t2 = m_texts[2];
+        m_menu[2].enabled = false;
+        m_menu[2].highlight = false;
+        m_menu[2].text = t2;
+    }
+    {
+        unsigned short *t3 = m_texts[3];
+        m_menu[3].enabled = false;
+        m_menu[3].highlight = false;
+        m_menu[3].text = t3;
+    }
+    {
+        unsigned short *t4 = m_texts[4];
+        m_menu[4].enabled = false;
+        m_menu[4].highlight = false;
+        m_menu[4].text = t4;
+    }
+    {
+        unsigned short *t5 = m_texts[5];
+        m_menu[5].enabled = false;
+        m_menu[5].highlight = false;
+        m_menu[5].text = t5;
+    }
+    {
+        unsigned short *t6 = m_texts[6];
+        m_menu[6].enabled = false;
+        m_menu[6].highlight = false;
+        m_menu[6].text = t6;
+    }
+    {
+        unsigned short *t7 = m_texts[7];
+        m_menu[7].enabled = false;
+        m_menu[7].highlight = false;
+        m_menu[7].text = t7;
+    }
+    {
+        unsigned short *t8 = m_texts[8];
+        m_menu[8].enabled = false;
+        m_menu[8].highlight = false;
+        m_menu[8].text = t8;
+    }
+}
+
+extern const int g_goalTypes[20];       // 0x0039FBB0 profile counter picked by each goal
+extern const int g_goalTargets[20];     // 0x0039FC00
+extern bool g_carUnlocked[0x58 * 4 + 2];    // 0x0044CFC8 start of the profile blocks
+extern bool g_profileCopyB[0x58 * 4 + 2];   // 0x0044D4B8 their copy
+
+// FUNCTION: 0x0007b4d0 ?RaiseGoalCounter@@YAXH@Z
+// Debug unlock of one goal: raises the profile counter the goal tests to at least its target
+// (unless the saved goal flag is already set), re-applies the profile and refreshes the copy.
+#pragma inline_depth(0)             // the game calls Max (0x11510) out of line here
+void RaiseGoalCounter(int goal)
+{
+    SProfileRecord *rec = g_profile;
+    if (g_savedGoalMet[goal])
+        return;
+    int target = g_goalTargets[goal];
+    switch (g_goalTypes[goal]) {
+    case 0:  rec->goalCounts[5]  = Max(rec->goalCounts[5], target);  break;
+    case 1:  rec->goalCounts[0]  = Max(rec->goalCounts[0], target);  break;
+    case 3:  rec->goalCounts[1]  = Max(rec->goalCounts[1], target);  break;
+    case 2:  rec->goalCounts[3]  = Max(rec->goalCounts[3], target);  break;
+    case 5:  rec->goalCounts[4]  = Max(rec->goalCounts[4], target);  break;
+    case 4:  rec->goalCounts[2]  = Max(rec->goalCounts[2], target);  break;
+    case 6:  rec->goalCounts[9]  = Max(rec->goalCounts[9], target);  break;
+    case 7:  rec->goalCounts[10] = Max(rec->goalCounts[10], target); break;
+    case 8:  rec->goalCounts[11] = Max(rec->goalCounts[11], target); break;
+    case 9:  rec->goalCounts[12] = Max(rec->goalCounts[12], target); break;
+    case 10: rec->goalCounts[6]  = Max(rec->goalCounts[6], target);  break;
+    case 11: rec->goalCounts[13] = Max(rec->goalCounts[13], target); break;
+    case 12: rec->goalCounts[14] = Max(rec->goalCounts[14], target); break;
+    case 13: rec->goalCounts[7]  = Max(rec->goalCounts[7], target);  break;
+    case 14: *(int *)((char *)rec + 0x154) = Max(*(int *)((char *)rec + 0x154), target); break;
+    }
+    ApplyProfile(rec);
+    memcpy(g_profileCopyB, g_carUnlocked, 0x58 * 4 + 2);
+}
+#pragma inline_depth()
 
 // FUNCTION: 0x0007b6c0 ?Adjust@CAwardCounter@@QAEXH@Z
 // Adds `delta` to the counter, scaled by tens while the counter has more digits than the step,

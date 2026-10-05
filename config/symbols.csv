@@ -4370,3 +4370,11 @@ address,name,kind,convention,confidence,source,notes
 0x000BC4F0,C_vt_003AB508::Func_BC4F0,function,member,guess,p248_fe,this=EDI ret 0xC; three g_menuFlow string pointers
 0x001B24A0,CastSegmentMeshNearest,func,custom(eax=mesh;stack seg,out),medium,p249_cg1,nearest triangle hit of a quantised mesh (SMeshHit out)
 0x001C7710,Draw2DTexturedStrip,func,custom(eax=pts;ecx=colour;stack origin,count,uvs),medium,p249_cg1,textured line/strip primitive 2 (twin of Draw2DStrip 0x1C7C90)
+0x0007B320,C_vt_003ABFBC::BuildItems,function,thiscall(esi),medium,p251_fe,debug unlock menu text lines (profile BP/C$ counters; mode + goal tags; DNAS err); NONMATCHING item copy order
+0x0007B4D0,RaiseGoalCounter,function,custom(ecx=goal),high,p251_fe,debug: raise profile counter of goal to its target via Max then ApplyProfile + copy 0x162 bytes g_carUnlocked->g_profileCopyB
+0x000732E0,C_vt_003AC0A4::Func_732E0,function,thiscall(esi),medium,p251_fe,queues crash-breaker award rows (kind 3 headers then kind 4/5 rows; player0 in arg[], player1 in value[])
+0x0039FBB0,g_goalTypes,data,,high,p251_fe,int[20] profile counter type per goal
+0x0039FC00,g_goalTargets,data,,high,p251_fe,int[20] target per goal
+0x0039EA18,g_goalTextIds,data,,medium,p251_fe,text id per goal (starts 0x698)
+0x004A1D88,g_dnasError,data,,low,p251_fe,u32 shown by BuildItems as DNAS err (g_netClock+4)
+0x0056F424,g_fe_56F424,data,float,low,p251_fe,menu width passed to Setup by 0xB06F0

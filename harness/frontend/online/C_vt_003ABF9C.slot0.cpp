@@ -17,4 +17,3 @@ void COnlineScreen3ABF9C::Func_B0E50() { ALIGN_NEED(); g_sfSink[4] = (int)this; 
 // 0xB1190: this=EAX.
 void COnlineScreen3ABF9C::Func_B1190() { ALIGN_NEED(); g_sfSink[6] = (int)this; g_sfClob(); g_sfSink[7] = 2; }
 // 0xB06F0: this=EAX.
-void COnlineScreen3ABF9C::Func_B06F0() { g_sfSink[8] = (int)this; g_sfClob(); g_sfSink[9] = 3; }

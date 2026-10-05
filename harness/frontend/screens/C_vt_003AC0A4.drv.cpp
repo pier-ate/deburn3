@@ -4,6 +4,7 @@
 #include "audio/soundmgr.h"
 #include "game/racers.h"
 #include "gamemodes/modec.h"
+#include "fx/fxtypes.h"
 #include "common/conv.h"
 #include "common/align.h"
 
@@ -16,10 +17,11 @@ static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
 CRaceState g_raceState;
+CBreakerState g_breakerState;
 float g_audioTime;
 float g_audio4AE1FC;
 int g_73B938;
-void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_audio4AE1FC, &g_73B938, &g_widgetMgrStorage };
+void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_audio4AE1FC, &g_73B938, &g_widgetMgrStorage, &g_breakerState };
 
 // 0xB69A0: this=EAX.
 void C_vt_003AB488::ResetTally()
@@ -70,6 +72,8 @@ extern "C" __declspec(dllexport) bool HarnessEntry(C_vt_003AC0A4 *s, bool flag, 
         r = s->Func_72FE0();            // 0x72DFE: mov esi,...
     else if (sel == 1)
         s->Func_73950();                // 0x73290
+    else if (sel == 2)
+        s->Func_732E0();                // 0x73060 calls it with this in ESI
     else
         s->Func_739F0(flag);            // 0x7321D
     return r;

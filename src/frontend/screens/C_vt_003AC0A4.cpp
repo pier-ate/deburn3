@@ -9,6 +9,7 @@
 #include "audio/soundmgr.h"
 #include "game/racers.h"
 #include "gamemodes/modec.h"
+#include "fx/fxtypes.h"
 
 // Where the private m_data of C_vt_003AC0A4 keeps its fields.
 // MERGE ITEM: replace C_vt_003AC0A4::m_data[0x178] with these members.
@@ -71,6 +72,68 @@ bool C_vt_003AC0A4::Func_72FE0()
         return false;
     }
     return true;
+}
+
+// FUNCTION: 0x000732e0 ?Func_732E0@C_vt_003AC0A4@@QAEXXZ (NONMATCHING only the first dozen instructions differ: the game reads count into CL and splitScreen into BL (zeroing EAX for setne) and keeps `column = 0` for after the players guard; ours takes the count in AL and uses ECX for setne, and the later row-queue loops then match; tried: column declared outside/inside the for, pointer vs index racer walk, per-arm stores vs a value local, pointer-walk award/arg arrays)
+// Queues the crash-breaker award rows: one header row per award of the player with the most awards
+// (kind 3), then as many rows (kind 4, or 5 in split screen), whose arguments are each player's
+// award kinds (player 0 in the arg column, player 1 in the value column).
+void C_vt_003AC0A4::Func_732E0()
+{
+    CRowQueue *q = Q(this);
+    unsigned char first = q->count;
+    int players = (q->splitScreen != 0) + 1;
+    unsigned char most = 0;
+    for (int i = 0; i < players; i++) {
+        unsigned char n = g_breakerState.m_numAwards[g_raceState.racerPool[i].progress.slot];
+        if (n > most)
+            most = n;
+    }
+    unsigned char second = first + most;
+    for (int n = most; n > 0; n--) {
+        Kind(this)[q->count] = 3;
+        q->count++;
+    }
+    for (int n = most; n > 0; n--) {
+        if (q->splitScreen)
+            Kind(this)[q->count] = 5;
+        else
+            Kind(this)[q->count] = 4;
+        q->count++;
+    }
+    CRacer *racer = g_raceState.racerPool;
+    for (int i = 0, column = 0; i < players; i++) {
+        int slot = racer->progress.slot;
+        bool shown = false;
+        for (int k = 0; k < most; k++) {
+            switch (g_breakerState.m_awards[slot][k]) {
+            case 1:
+                if (!shown && g_breakerState.m_numAwards[slot + 4]) {
+                    Arg(this)[column + first + k] = 4;
+                    Arg(this)[column + second + k] = 4;
+                    shown = true;
+                } else {
+                    Arg(this)[column + first + k] = 1;
+                    Arg(this)[column + second + k] = 1;
+                }
+                break;
+            case 2:
+                Arg(this)[column + first + k] = 2;
+                Arg(this)[column + second + k] = 2;
+                break;
+            case 3:
+                Arg(this)[column + first + k] = 3;
+                Arg(this)[column + second + k] = 3;
+                break;
+            default:
+                Arg(this)[column + first + k] = 0;
+                Arg(this)[column + second + k] = 0;
+                break;
+            }
+        }
+        racer++;
+        column += 29;
+    }
 }
 
 // FUNCTION: 0x00073950

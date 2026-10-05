@@ -17,6 +17,7 @@
 #include "core/conv.h"
 #include <string.h>
 
+extern float g_fe_56F424;               // 0x0056F424 menu width
 extern float g_fe_56F484, g_fe_56F42C, g_fe_56F41C, g_fe_56F404, g_fe_56F474;   // 0x0056F484 ... text box / scroll list tuning
 extern void *g_fe_554954;               // 0x00554954 a heap block of the widget at 0x554940
 extern CVec2 g_fe_405D40, g_fe_405D48;  // 0x00405D40 / 0x00405D48 scroll list anchor / pivot
@@ -81,6 +82,67 @@ void COnlineScreen3ABF9C::ShowResultPrompt(int second)
     else
         text = g_textBank->strings[0x4DA];
     FeSetPrompt(2, text, 0, false);
+}
+
+// FUNCTION: 0x000b06f0 ?Func_B06F0@COnlineScreen3ABF9C@@ (NONMATCHING slot-clearing loop: the game keeps row in ECX with eax scratch and addresses the tables as lea eax,[col+row*4]; add eax,row / lea edi,[row*15+0x35a]; ours keeps row in EAX and uses imul row*0x3c, which rotates the later text-bank register chain; everything after the loop is otherwise identical; tried: for/do-while, unsigned counters, pointer-walk, int-index forms)
+// Opening step of the screen (this=EAX): closes whatever widgets are open, clears the per-phase
+// text slots, builds the three-entry menu (the third only with buddies) and lays it out.
+void COnlineScreen3ABF9C::Func_B06F0()
+{
+    if (g_fe_55490A)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    if (g_widgetMgr.m_w6078.m_active)
+        g_widgetMgr.m_w6078.Release();
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    if (g_fe_55494A) {
+        g_fe_55494A = false;
+        if (g_fe_554954) {
+            g_feTexDict.Free(g_fe_554954, g_fe_554948);
+            g_fe_554954 = 0;
+        }
+    }
+    if (g_widgetMgr.m_w0AC4.m_active)
+        g_widgetMgr.m_w0AC4.Release();
+
+    char *self = (char *)this;
+    *(int *)(self + 0xF00) = 1;
+    int row = 0;
+    do {
+        int col = 0;
+        do {
+            if (row != 0 || col != 2)
+                *((unsigned short **)self)[0x2C4 + row * 5 + col] = 0;
+            if (col == 4) {
+                ((int *)self)[0x35A + row * 15] = 0;
+                ((int *)self)[0x35B + row * 15] = 0;
+            }
+            col++;
+        } while (col < 5);
+        row++;
+    } while (row < 7);
+#define B06F0_ITEM(i) ((CMenuItem *)(self + 0xF0C))[i]
+    B06F0_ITEM(0).text = g_textBank->strings[0x9D0];
+    B06F0_ITEM(0).enabled = false;
+    B06F0_ITEM(0).highlight = false;
+    B06F0_ITEM(1).text = g_textBank->strings[0x9D1];
+    B06F0_ITEM(1).enabled = false;
+    B06F0_ITEM(1).highlight = false;
+    CFeListPos *list;
+    if (g_buddyClient.m_connected && BuddyApiRosterCount(g_buddyClient.m_ref) > 0) {
+        B06F0_ITEM(2).text = g_textBank->strings[0x99];
+        B06F0_ITEM(2).enabled = false;
+        B06F0_ITEM(2).highlight = false;
+        list = (CFeListPos *)(self + 0xF06);
+        list->count = 3;
+    } else {
+        list = (CFeListPos *)(self + 0xF06);
+        list->count = 2;
+    }
+    list->pos = 0;
+    m_phase = 0;
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, (CMenuItem *)(self + 0xF0C), false, g_fe_56F424, false);
+#undef B06F0_ITEM
 }
 
 // FUNCTION: 0x000b08a0 ?Func_B08A0@COnlineScreen3ABF9C@@

@@ -26,3 +26,7 @@ C_vt_003ABFBC g_unlockMenu;
 void C_vt_003ABFBC::Slot0() {}
 void C_vt_003ABFBC::Slot1() {}
 extern "C" __declspec(dllexport) void HarnessActivate() { g_unlockMenu.Activate(); }
+
+// 0x7B4D0 RaiseGoalCounter: called from 0x7B0B2 with the goal index in ECX (m_08 of the screen).
+void RaiseGoalCounter(int goal);
+extern "C" __declspec(dllexport) void HarnessRaise() { RaiseGoalCounter(g_unlockMenu.m_08); }

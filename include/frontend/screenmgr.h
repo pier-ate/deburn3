@@ -1089,6 +1089,7 @@ public:
     virtual void Slot2();
     bool Func_72FE0();                  // 0x72FE0 (this=ESI): steps the tally rows; true when finished
     void Func_73950();                  // 0x73950 (this=EAX): queues the result row for the race state
+    void Func_732E0();                  // 0x732E0 (this=ESI): queues the crash-breaker award rows
     void Func_739F0(bool flag);         // 0x739F0 (this=EAX, flag=DL): queues the result rows
 private:
     char m_data[0x178];
@@ -1178,7 +1179,7 @@ public:
     void Slot0();
     void Slot1();
     bool Activate();                    // 0x85700 (this in EBX)
-    void Func_85880(int a);             // 0x85880 (this EAX, a on the stack, ret 4; not decompiled)
+    void Func_85880(unsigned short a);           // 0x85880 (this EAX, a on the stack, ret 4; not decompiled)
     void Func_85AC0();                  // 0x85AC0 (this EDI; not decompiled)
     void Func_85DB0();                  // 0x85DB0 (this ESI; not decompiled)
 private:

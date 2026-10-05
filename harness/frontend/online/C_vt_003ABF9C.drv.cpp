@@ -13,9 +13,14 @@ CTextBank *g_textBank;
 #define ONL_REL_AB558
 #define ONL_REL_AB5D8
 #define ONL_FEFREE
+#define ONL_SETUP_F0EA0
 #include "online_standins.h"
 
 void COnlineScreen3ABF9C::Slot1() {}
+// The buddy client object (0x57C1CC): raw storage, as in the other online drivers.
+extern "C" char g_buddyClientStorage[0x124];
+char g_buddyClientStorage[0x124];
+#pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
 
 // Globals of Func_B08A0 (0xB08A0).
 static volatile float g_onlF;
@@ -50,6 +55,8 @@ bool C_vt_003AB5D8::Init(const CFeListPos *list, const CVec2 *pivot, const CVec2
     g_onlClob();
     return true;
 }
+float g_fe_56F424;
+void *volatile g_escapeB06F0[] = { &g_buddyClient };
 COnlineScreen3ABF9C g_screen;
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
@@ -68,6 +75,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     vs->Slot0();
     g_screen.PollBack();
     g_screen.Func_B0D20();
+    g_screen.Func_B06F0();
     static UTF16 s_rankText[64];
     FormatRankField(g_screen.m_phase, s_rankText, g_screen.m_pad04[0]);
 }

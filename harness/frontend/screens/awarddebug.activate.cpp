@@ -107,11 +107,3 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_adClob2();
     g_adU8Sink += size;
 }
-// 0x7B320: this=ESI (kept), calls out; changes EBP in the original.
-void C_vt_003ABFBC::BuildItems()
-{
-    ALIGN_NEED();
-    g_adClob();
-    g_adSink[10] = m_04;
-    g_adSink[11] = m_texts[0] ? 1 : 0;
-}
