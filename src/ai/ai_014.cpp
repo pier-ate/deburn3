@@ -357,6 +357,355 @@ void CB3AIAvoidanceMap::Update(bool crashing)
     CalculateCarCoverage();
 }
 
+// CRoadTrack::ClearAhead (0x173C60) expanded in place (the game inlines it here).
+static __forceinline bool ClearAheadInline(CRoadTrack *t, unsigned short from, unsigned short count)
+{
+    while (count != 0) {
+        count--;
+        if ((t->m_nodes[from].m_flags & 7) == 5)
+            return false;
+        from++;
+        if (from >= t->m_count) {
+            if (!t->m_loops)
+                return true;
+            from = 0;
+        }
+    }
+    return true;
+}
+
+// An entry of a track's cumulative length table (m_04): the distance reached at each node.
+struct SSweepDist { float m_d, m_e; };
+// An entry of a track's point list: two indices into the road point table.
+struct SSweepPtPair { unsigned short m_a, m_b; };
+
+// The fill shared by both arms of AIAddSweptBox: lowers the free-space and cover values of channels lo..hi.
+static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int kind, float cover, float dist)
+{
+    dist = dist * 1.5f;
+    for (int i = lo; i <= hi; i++) {
+        if (cover < map->m_b[i] * (8.0f / 255.0f)) {
+            map->m_b[i] = (unsigned char)(cover * 255.0f * 0.125f);
+            map->m_a[i] = (signed char)kind;
+        }
+        if (dist < map->m_c[i] * (500.0f / 32767.0f)) {
+            float scaled = ClampF(dist, -500.0f, 500.0f) * 32767.0f;
+            map->m_c[i] = (short)(scaled * 0.002f);
+        }
+    }
+}
+
+// FUNCTION: 0x0016d420 (NONMATCHING semantics follow the original (1066 vs 1074 instructions) but the frame is 0x94 vs 0x64 (extra CVec4 spill slots) and the walk loop keeps node/seg in registers where the game keeps them in stack slots (esp+0xC/0x10) with dir in ESI; tried: __m128 dirA instead of a CVec4 copy, .v assignments instead of CVec4 operator=, _mm_sub_ps for the differences, volatile node (worse); not tried: node as unsigned int with 16-bit casts, per-site Normalise inlining (game calls 0x11640 out of line in the Common path and the s>half arm only); permuter candidate)
+// Adds the box swept by a car (the two world rows p0/p1, at0/at1 the matching directions, `box` its two corner
+// rows) to the map's channels: finds the road node holding p0 (walking the lanes from the racer node), turns
+// p0/p1 into offsets along the road, and lowers the free-space (m_b, with its kind in m_a) and cover (m_c)
+// of every channel between them. `side` > 0 starts that many metres behind the racer node.
+void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float dist, float cover,
+                             CVec4 *p0, CVec4 *p1, CVec4 *at0, CVec4 *at1, const CVec4 *box)
+{
+    CKeyCtx *ctx = (CKeyCtx *)p0;
+    CRoadSeg *seg = (CRoadSeg *)map->m_racer->m_lane;
+    int dir = 0x10;
+    int iter = 0;
+    unsigned short node;
+    unsigned short rn;
+    CVec4 pt, b, c, d, cr;
+    float t0, t1, acc, s, lenL, lenR, A, B, E0, E1, bDot1, xd, zd;
+
+    if (side > 0.0f)
+        node = (unsigned short)(map->m_racer->m_seg - (short)(int)(side * (-1.0f / 6.0f)));
+    else
+        node = map->m_racer->m_seg;
+    {
+        CRoadTrack *t = seg->m_track;
+        if (node >= t->m_count) {
+            if (!t->m_loops)
+                node = t->m_count - 1;
+            else
+                node -= t->m_count;
+        }
+    }
+    for (;;) {
+        unsigned f = KeyNodeFlags(node, seg, ctx);
+        if (f == 0 || ++iter == 0x80)
+            break;
+        if (f & 4) {
+            if (dir == 8)
+                break;
+            CRoadTrack *t = seg->m_track;
+            node++;
+            if (node >= t->m_count) {
+                if (!t->m_loops) {
+                    node = t->m_count - 1;
+                    break;
+                }
+                node -= t->m_count;
+            }
+            dir = 4;
+        } else if (f & 8) {
+            if (dir == 4)
+                break;
+            if (node == 0) {
+                if (!seg->m_track->m_loops)
+                    break;
+                node = seg->m_track->m_count - 1;
+            } else {
+                node--;
+            }
+            dir = 8;
+        } else if (f & 1) {
+            if (dir == 2)
+                break;
+            unsigned char id = seg->m_track->m_nodes[node].m_seg[0];
+            unsigned short n = seg->m_track->m_nodes[node].m_next[0];
+            if (id == 0xFF || !g_roadSegs[id].m_track->ClearAhead(n, 1))
+                break;
+            dir = 1;
+            node = n;
+            seg = &g_roadSegs[id];
+        } else if (f & 2) {
+            if (dir == 1)
+                break;
+            unsigned char id = seg->m_track->m_nodes[node].m_seg[1];
+            unsigned short n = seg->m_track->m_nodes[node].m_next[1];
+            if (id == 0xFF || !g_roadSegs[id].m_track->ClearAhead(n, 1))
+                break;
+            dir = 2;
+            node = n;
+            seg = &g_roadSegs[id];
+        }
+    }
+
+    if (KeyNodeFlags(node, seg, ctx) == 0) {
+        CAIAvoidRacer *r = map->m_racer;
+        CRoadSeg *rl = (CRoadSeg *)r->m_lane;
+        rn = r->m_seg;
+        if (rl == seg)
+            goto Common;
+        {
+            const CRoadNode *nd = &rl->m_track->m_nodes[rn];
+            unsigned char id = nd->m_seg[0];
+            unsigned short n = nd->m_next[0];
+            while (id != 0xFF) {
+                rn = n;
+                CRoadSeg *s2 = &g_roadSegs[id];
+                if (!ClearAheadInline(s2->m_track, n, 1))
+                    break;
+                if (s2 == seg)
+                    goto Common;
+                nd = &s2->m_track->m_nodes[n];
+                n = nd->m_next[0];
+                id = nd->m_seg[0];
+            }
+        }
+        {
+            CRoadSeg *rl2 = (CRoadSeg *)map->m_racer->m_lane;
+            const CRoadNode *nd = &rl2->m_track->m_nodes[map->m_racer->m_seg];
+            unsigned char id = nd->m_seg[1];
+            unsigned short n = nd->m_next[1];
+            while (id != 0xFF) {
+                rn = n;
+                CRoadSeg *s2 = &g_roadSegs[id];
+                if (!ClearAheadInline(s2->m_track, n, 1))
+                    break;
+                if (s2 == seg)
+                    goto Common;
+                nd = &s2->m_track->m_nodes[n];
+                n = nd->m_next[1];
+                id = nd->m_seg[1];
+            }
+        }
+    }
+
+    // The racer's lane does not reach the node: step along the road by `side` metres.
+    if (!seg->m_track->ClearAhead(node, 1)) {
+        int n = 0;
+        do {
+            if (side < 0.0f)
+                break;
+            CRoadTrack *t = seg->m_track;
+            const SSweepDist *tab = (const SSweepDist *)t->m_04;
+            float len = node == 0 ? tab[node].m_d : tab[node].m_d - tab[node - 1].m_d;
+            side = side - len;
+            node++;
+            if (node >= t->m_count) {
+                if (t->m_loops) {
+                    node -= t->m_count;
+                } else {
+                    node = t->m_count - 1;
+                    unsigned char id = seg->m_track->m_nodes[node].m_seg[0];
+                    unsigned short nx = seg->m_track->m_nodes[node].m_next[0];
+                    if (id == 0xFF || !g_roadSegs[id].m_track->ClearAhead(nx, 1)) {
+                        id = seg->m_track->m_nodes[node].m_seg[1];
+                        nx = seg->m_track->m_nodes[node].m_next[1];
+                        if (id == 0xFF || !g_roadSegs[id].m_track->ClearAhead(nx, 1))
+                            goto Stepped;
+                    }
+                    node = nx;
+                    seg = &g_roadSegs[id];
+                }
+            }
+        Stepped:
+            n++;
+        } while (n < 0x10);
+    }
+    AILanePoint(node, (CAISegHolder *)seg, 2, &pt);
+    seg->Point(node, &cr);
+    cr.v = Vec4Cross(g_vecUp, cr).v;
+    cr.y = 0.0f;
+    cr.Normalise();
+    __m128 dirA = cr.v;
+    d.v = _mm_sub_ps((*p0).v, pt.v);
+    d.y = 0.0f;
+    s = d.Dot(*(const CVec4 *)&dirA);
+    if (s <= map->m_444 * 0.5f) {
+        lenL = AILaneLength(node, (CAISegHolder *)seg, node);
+        if (IsNearZero(lenL)) {
+            t0 = 0.0f;
+        } else {
+            lenR = AILaneLength(map->m_racer->m_seg, map->m_racer->m_lane, map->m_racer->m_seg);
+            t0 = lenR * (s / lenL);
+        }
+        A = t0 - map->m_44c;
+    } else {
+        AILanePoint(node, (CAISegHolder *)seg, 1, &b);
+        seg->Point(node, &c);
+        c.v = Vec4Cross(c, g_vecUp).v;
+        c.y = 0.0f;
+        c.Normalise();
+        d.v = _mm_sub_ps((*p0).v, b.v);
+        d.y = 0.0f;
+        float s2 = d.Dot(c);
+        float len2 = c.Length();
+        (void)len2;
+        lenL = AILaneLength(node, (CAISegHolder *)seg, node);
+        if (IsNearZero(lenL)) {
+            t0 = 0.0f;
+        } else {
+            lenR = AILaneLength(map->m_racer->m_seg, map->m_racer->m_lane, map->m_racer->m_seg);
+            t0 = lenR * (s2 / lenL);
+        }
+        A = map->m_448 - t0;
+    }
+    seg->Point(node, &b);
+    seg->Point(node, &c);
+    c.v = Vec4Cross(c, g_vecUp).v;
+    b.y = 0.0f;
+    b.Normalise();
+    c.y = 0.0f;
+    c.Normalise();
+    E0 = (box[0].z - box[1].z) * Abs(c.Dot(*at0)) * 0.3f + (box[0].x - box[1].x) * Abs(b.Dot(*at0)) * 0.5f;
+    d.v = _mm_sub_ps((*p1).v, pt.v);
+    d.y = 0.0f;
+    s = d.Dot(*(const CVec4 *)&dirA);
+    lenL = AILaneLength(node, (CAISegHolder *)seg, node);
+    if (IsNearZero(lenL)) {
+        t1 = 0.0f;
+    } else {
+        lenR = AILaneLength(map->m_racer->m_seg, map->m_racer->m_lane, map->m_racer->m_seg);
+        t1 = lenR * (s / lenL);
+    }
+    B = t1 - map->m_44c;
+    bDot1 = b.Dot(*at1);
+    zd = (box[0].z - box[1].z) * Abs(c.Dot(*at1)) * 0.3f;
+    xd = box[0].x - box[1].x;
+    E1 = zd + xd * Abs(bDot1) * 0.5f;
+    goto Fill;
+
+Common:
+    {
+        const SSweepPtPair *lk = (const SSweepPtPair *)seg->m_track->m_points;
+        pt.v = ((const CVec4 *)g_pickupState[4])[lk[node].m_b].v;
+    }
+    seg->Func1746F0(node, &cr);
+    cr.y = 0.0f;
+    cr.Normalise();
+    d.v = _mm_sub_ps((*p0).v, pt.v);
+    d.y = 0.0f;
+    s = d.Dot(cr);
+    lenL = ((CAILaneView *)seg)->SegLength(node);
+    lenR = ((CAILaneView *)seg)->SegLength(rn);
+    if (!IsNearZero(lenL) && !IsNearZero(lenR))
+        t0 = (s / lenL) * lenR;
+    else
+        t0 = 0.0f;
+    acc = 0.0f;
+    {
+        const CRoadNode *nd = &seg->m_track->m_nodes[rn];
+        unsigned char id = nd->m_seg[1];
+        unsigned short n = nd->m_next[1];
+        while (id != 0xFF) {
+            CRoadSeg *s2 = &g_roadSegs[id];
+            if (!ClearAheadInline(s2->m_track, n, 1))
+                break;
+            acc = ((CAILaneView *)s2)->SegLength(n) + acc;
+            nd = &s2->m_track->m_nodes[n];
+            n = nd->m_next[1];
+            id = nd->m_seg[1];
+        }
+    }
+    {
+        float c0 = map->m_44c;
+        seg->Point(node, &b);
+        AILaneRight((CAISegHolder *)seg, node, &c);
+        b.y = 0.0f;
+        c.y = 0.0f;
+        b.Normalise();
+        c.Normalise();
+        E0 = (box[0].z - box[1].z) * Abs(c.Dot(*at0)) * 0.3f + (box[0].x - box[1].x) * Abs(b.Dot(*at0)) * 0.5f;
+        d.v = _mm_sub_ps((*p1).v, pt.v);
+        d.y = 0.0f;
+        s = d.Dot(cr);
+        lenL = ((CAILaneView *)seg)->SegLength(node);
+        lenR = ((CAILaneView *)seg)->SegLength(rn);
+        if (IsNearZero(lenL) || IsNearZero(lenR))
+            t1 = 0.0f;
+        else
+            t1 = (s / lenL) * lenR;
+        B = (acc + t1) - map->m_44c;
+        bDot1 = b.Dot(*at1);
+        zd = (box[0].z - box[1].z) * Abs(c.Dot(*at1)) * 0.3f;
+        xd = box[0].x - box[1].x;
+        A = (acc + t0) - c0;
+        E1 = zd + xd * Abs(bDot1) * 0.5f;
+    }
+
+Fill:
+    cover = (8.0f - cover) * map->m_450 + cover;
+    dist = (500.0f - dist) * map->m_450 + dist;
+    if (A <= B) {
+        int hi = (int)((E1 + B) * g_aiRiskScale);
+        if (hi + 0x80 >= 0) {
+            int lo = (int)((A - E0) * g_aiRiskScale);
+            if (lo + 0x80 < 0x100) {
+                lo += 0x7F;
+                hi += 0x81;
+                if (lo < 0)
+                    lo = 0;
+                if (hi > 0xFF)
+                    hi = 0xFF;
+                if (lo <= hi)
+                    SweepFill(map, lo, hi, kind, cover, dist);
+            }
+        }
+    } else {
+        int hi = (int)((E0 + A) * g_aiRiskScale);
+        if (hi + 0x80 >= 0) {
+            int lo = (int)((B - E1) * g_aiRiskScale);
+            if (lo + 0x80 < 0x100) {
+                lo += 0x7F;
+                hi += 0x81;
+                if (lo < 0)
+                    lo = 0;
+                if (hi > 0xFF)
+                    hi = 0xFF;
+                if (lo <= hi)
+                    SweepFill(map, lo, hi, kind, cover, dist);
+            }
+        }
+    }
+}
+
 // FUNCTION: 0x0016ea40
 // Adds the racers close enough to matter as boxes (kind 5 for a human-controlled one, else 6).
 void CB3AIAvoidanceMap::CheckTraffic()
@@ -467,23 +816,6 @@ void CB3AIAvoidanceMap::AddSpan(CRoadSeg *seg, unsigned short node, signed char 
             m_c[lo] = (short)(scaled * 0.002f);
         }
     }
-}
-
-// CRoadTrack::ClearAhead (0x173C60) expanded in place (the game inlines it here).
-static __forceinline bool ClearAheadInline(CRoadTrack *t, unsigned short from, unsigned short count)
-{
-    while (count != 0) {
-        count--;
-        if ((t->m_nodes[from].m_flags & 7) == 5)
-            return false;
-        from++;
-        if (from >= t->m_count) {
-            if (!t->m_loops)
-                return true;
-            from = 0;
-        }
-    }
-    return true;
 }
 
 // FUNCTION: 0x0016f6c0 (NONMATCHING structure/ops match but registers differ: the game holds m_racer in EAX and the track in ECX (ours the reverse) and loads m_nodes after the node*10 index; tried: no/with a CRoadTrack local, load order of next/seg in the chains, inlined ClearAhead count=1; permuter candidate)

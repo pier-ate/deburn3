@@ -60,18 +60,6 @@ CRoadSeg *CRoadSeg::StepSeg(unsigned short *node, int link)
     return &g_roadSegs[id];
 }
 
-// 0x16D420: stdcall (ret 0x28), ten stack arguments (map, kind, side, dist, cover, p0, p1, at0, at1, box); preserves
-// the callee-saved registers.
-void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float dist, float cover,
-                   CVec4 *p0, CVec4 *p1, CVec4 *at0, CVec4 *at1, const CVec4 *box)
-{
-    CONV_STACK(map); CONV_STACK(kind); CONV_STACK(side); CONV_STACK(dist); CONV_STACK(cover);
-    CONV_STACK(p0); CONV_STACK(p1); CONV_STACK(at0); CONV_STACK(at1); CONV_STACK(box);
-    g_fp();
-    g_s = (int)map + kind + (int)(side + dist + cover);
-    g_s = (int)(p0->x + p1->x + at0->x + at1->x + box->x);
-}
-
 // 0x16E5E0: this=ESI, six stack args, ret 0x18.
 void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool a, int b, int kind, const CVec4 *box)
 {

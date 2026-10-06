@@ -1,0 +1,69 @@
+// Callees of AIAddSweptBox (0x16D420): KeyNodeFlags / Point stand-ins, real bodies of the small matched road helpers
+// (copied from ai_016.cpp, which can't be included: it redefines the driver's stand-ins).
+#include "ai/airoad.h"
+#include "common/conv.h"
+#include "common/align.h"
+#include "common/pin.h"
+
+extern int g_pickupState[10];
+extern CRoadSeg g_roadSegs[];
+extern CVec4 g_vecUp;
+static void (*volatile g_fpSweep)();
+static volatile int g_sinkSweep;
+CVec4 *volatile g_vsinkSweep;
+
+bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
+{
+    while (count != 0) {
+        count--;
+        if ((m_nodes[from].m_flags & 7) == 5)
+            return false;
+        from++;
+        if (from >= m_count) {
+            if (!m_loops)
+                return true;
+            from = 0;
+        }
+    }
+    return true;
+}
+
+// 0x174050: node=ECX, seg=EDX, ctx on the stack (ret 4); aligned frame in the original.
+unsigned __fastcall KeyNodeFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx)
+{
+    CONV_STACK(ctx);
+    ALIGN_NEED();
+    g_sinkSweep = node + (int)seg + (int)ctx;
+    g_fpSweep();
+    return g_sinkSweep;
+}
+
+// 0x174740: node in EAX, this and out on the stack, ret 8; aligned frame.
+void CRoadSeg::Point(unsigned short node, CVec4 *out)
+{
+    CONV_STACK_THIS(); CONV_STACK(out);
+    ALIGN_NEED();
+    g_sinkSweep = node;
+    CVec4 keep;
+    g_vsinkSweep = &keep;
+    g_fpSweep();
+    out->x = 1.0f;
+    out->v = _mm_setzero_ps();
+}
+
+void CRoadSeg::Func1746F0(unsigned short node, CVec4 *out)
+{
+    CONV_STACK(node);
+    CVec4 v;
+    Point(node, &v);
+    *out = Vec4Cross(g_vecUp, v);
+}
+
+float CAILaneView::SegLength(unsigned short i)
+{
+    const CAILaneLink *l = m_links->m_links + i;
+    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    CVec4 d = Vec4Sub(pts[l->m_a], pts[l->m_b]);
+    d.y = 0.0f;
+    return d.Length();
+}
