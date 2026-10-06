@@ -81,8 +81,17 @@ __declspec(noinline) void CallRow(int row)
     g_alignedPtr588 = &al;
     g_w588.Func_E3140(row);
 }
+CFeListPos *volatile g_setupList;
+CMenuItem *volatile g_setupItems;
+__declspec(noinline) void CallSetup()
+{
+    CVec2 al(1.0f, 2.0f);               // the callers (0xA4900 ...) are aligned at the call
+    g_alignedPtr588 = &al;
+    g_w588.Setup(g_setupList, g_setupItems);
+}
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
+    CallSetup();
     g_w588.Init();
     CallMoveBar(1.0f);
     g_w588.Func_E3980();

@@ -12,7 +12,13 @@
 #include "frontend/felist.h"
 #include "frontend/feicons.h"
 #include "cg1/fenode.h"
+#include "frontend/C_vt_003AB5D8.h"       // CFeSprite::SetImage, g_feIconUVs, g_feArrowTexture
 
+extern float g_fe_571890;               // 0x00571890
+extern float g_fe_5718E0;               // 0x005718E0
+extern float g_fe_57191C;               // 0x0057191C
+extern float g_fe_571970;               // 0x00571970
+extern float g_fe_57190C;               // 0x0057190C
 extern float g_fe_571950;               // 0x00571950
 extern float g_fe_5718C8;               // 0x005718C8
 extern float g_fe_5718AC;               // 0x005718AC the row pitch
@@ -40,6 +46,55 @@ void C_vt_003AB588::Init()
             row++;
         } while (i < Raw<char>(0x58));          // m_count
     }
+}
+
+// FUNCTION: 0x000e2d80 ?Setup@C_vt_003AB588@@QAEXPAUCFeListPos@@PAUCMenuItem@@@Z (NONMATCHING first transcription, 393 diff lines: ours takes items on the stack (game list=ECX, items=EDX, tex kept in EBX across the Alloc calls), frame 0x48 vs 0x28 (the game inlines CFeSprite::SetImage and MoveBar(0) with the colour CVec4 spilled; ours calls out-of-line SetImage in the harness); tried: one transcription only, 4 harness fixes)
+// Opens the vertical menu: one label sprite per row (7), the up/down arrows at the ends and the
+// highlight bar under the selected row.
+void C_vt_003AB588::Setup(CFeListPos *list, CMenuItem *items)
+{
+    int layer = m_layer;
+    float width = g_fe_571890 - 30.0f - 64.0f;
+    m_active = true;
+    m_0B = false;
+    int tex = g_feTextureId;
+    Raw<float>(0x50) = width;
+    Raw<float>(0x48) = g_fe_5718E0;
+    Raw<float>(0x44) = g_fe_57191C;
+    Raw<float>(0x4C) = 0.0f;
+    Raw<char>(0x58) = 7;
+    Raw<CFeListPos *>(0xC) = list;
+    Raw<CMenuItem *>(0x10) = items;
+    Raw<bool>(0x5A) = false;
+    Raw<char>(0x59) = 3;
+    Raw<int>(0x3C) = -1;
+    Raw<float>(0x40) = g_fe_571970 - g_fe_5718AC * 3.0f;
+    Raw<float>(0x54) = -1.0f;
+    for (int i = 0; i < Raw<char>(0x58); i++) {
+        Raw<CFeSpriteDef *>(0x14 + i * 4) = g_feTexDict.Alloc(layer + 1, tex);
+        Func_E3140(i);
+    }
+    Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(layer, tex);
+    Raw<CFeSpriteDef *>(0x34) = g_feTexDict.Alloc(layer, tex);
+    float pitch = g_fe_5718AC;
+    CVec4 colour;
+    colour = g_feFade.colour;
+    if (Raw<CFeListPos *>(0xC)->pos == 0)
+        colour = g_feColourHighlight;
+    CVec2 size(17.0f, 9.0f);
+    CVec2 pivot(0.5f, 0.5f);
+    CVec2 at(Raw<float>(0x48), (float)(Raw<char>(0x58) - 1) * pitch * Raw<float>(0x4C) + Raw<float>(0x40) - g_fe_57190C);
+    ((CFeSprite *)Raw<CFeSpriteDef *>(0x30))->SetImage(&at, &pivot, &size, &colour, g_feArrowTexture,
+                                                      &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
+    CVec4 colour2;
+    colour2 = g_feFade.colour;
+    if (Raw<CFeListPos *>(0xC)->pos == Raw<CFeListPos *>(0xC)->count - 1)
+        colour2 = g_feColourHighlight;
+    CVec2 at2(Raw<float>(0x48), (float)(Raw<char>(0x58) - 1) * pitch * Raw<float>(0x4C) + Raw<float>(0x40) + g_fe_57190C);
+    ((CFeSprite *)Raw<CFeSpriteDef *>(0x34))->SetImage(&at2, &pivot, &size, &colour2, g_feArrowTexture,
+                                                      &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
+    Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(layer, tex);
+    MoveBar(0.0f);
 }
 
 // FUNCTION: 0x000e3140 ?Func_E3140@C_vt_003AB588@@QAEXH@Z (NONMATCHING the game re-reads the flag (+0x5A) and the list pointer (+0xC) from memory after the colour switch and spills delta/abs(delta) to the stack (frame 0x24, text in EBX); ours caches both in registers, spills text and has a 0x34 frame; reading both through volatile gets the 0x24 frame and EBX=text but delta is still register-resident; tried: dist = flag ? delta != 0 : abs(delta) switch, volatile flag/list reads, index computed after the switch)

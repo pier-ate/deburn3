@@ -1,0 +1,36 @@
+// Stand-ins for src/frontend/widgets/C_vt_003AB588.cpp's Setup (0xE2D80): Alloc, SetImage and the globals it reads.
+#include "frontend/widgetmgr.h"
+#include "frontend/feheap.h"
+#include "frontend/fecommon.h"
+#include "frontend/C_vt_003AB5D8.h"
+#include "common/conv.h"
+float g_fe_571890, g_fe_5718E0, g_fe_57191C, g_fe_571970, g_fe_57190C;
+int g_feTextureId;
+CTexture *g_feArrowTexture;
+CFeUVRect g_feIconUVs[16];
+void *volatile g_setupEsc[] = { &g_fe_571890, &g_fe_5718E0, &g_fe_57191C, &g_fe_571970, &g_fe_57190C, &g_feTextureId };
+void Draw2DSprite(CFeSprite *spr, void *ctx) { g_fe_571890 = (float)(int)spr; }
+#include "frontend/widgets/fe_setimage.h"
+// 0x1C6850 CFeTexDict::Alloc: the real body, a leaf.
+CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+{
+    CONV_STACK(parent);
+    CFeHeap *heap = m_layers[layer].blocks.heap;
+    CFeBlockList *list = &m_layers[layer].blocks;
+    CFeBlock *block = heap->freeList;
+    if (block) {
+        heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        if (list->used) {
+            block->next = list->used;
+            list->used->prev = block;
+        } else {
+            block->next = 0;
+        }
+        list->used = block;
+    }
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
+}

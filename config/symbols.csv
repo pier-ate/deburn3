@@ -184,7 +184,7 @@ address,name,kind,convention,confidence,source,notes
 0x001595A0,LimitParamChange,func,cur=ecx prev=edx limits=eax,matched,src/camera/camera_011.cpp,
 0x001596B0,CRelocGroup::Relocate,func,this=ebx base=edi,matched,src/camera/camera_011.cpp,
 0x00159710,CRelocSet::Relocate,func,this=esi base=eax,matched,src/camera/camera_011.cpp,block at g_race+0x2E204
-0x001587E0,GetLayoutPoint,func,layout=ecx ret=eax idx=stack,guess,src/camera/camera_003.cpp,NONMATCHING; header inline copy
+0x001587E0,GetLayoutPointAt,func,layout=ecx ret=eax idx=stack,likely,src/camera/camera_003.cpp,NONMATCHING; plain twin of the header inline GetLayoutPoint (R6e; 0xE0080 keeps xmm1/xmm7 across it; esc41)
 0x00158840,GetLayoutBoxPos,func,layout=ecx ret=eax idx=stack,matched,src/camera/camera_003.cpp,header inline copy
 0x001588A0,GetLayoutBoxEnd,func,layout=ecx idx=edx ret=eax,guess,src/camera/camera_003.cpp,NONMATCHING
 0x00158DE0,CTrackData::Relocate,func,this=ecx,matched,src/camera/camera_006.cpp,
@@ -2657,7 +2657,7 @@ address,name,kind,convention,confidence,source,notes
 0x00076110,C_vt_003ABE6C::Func_76110,func,thiscall-eax,medium,p32_fe,arms leave timer + opens widgets
 0x00076270,C_vt_003ABE6C::Slot0,func,thiscall,medium,p32_fe,virtual slot 0
 0x000852B0,C_vt_003AC0C8::Slot0,func,thiscall,medium,p32_fe,virtual slot 0
-0x000C8F10,Func_C8F10,func,stdcall,low,p32_fe,(C_vt_003AB490*,style) ret 8
+0x000C8F10,FeTitleSetStyle,func,stdcall,medium,src/frontend/widgets/C_vt_003AB490.cpp,(C_vt_003AB490*,style) ret 8; returns true; declared in frontend/widgetmgr.h (esc41)
 0x000C4170,C_vt_003AB4B0::Func_C4170,func,thiscall-esi,low,p32_fe,set-up this=ESI
 0x000C9F10,C_vt_003AB4C0::SetHelpOne,func,text=eax b=cl width=xmm0 this+stack ret 4,likely,p33_fe,sets g_fe_46889C one-entry help then SetHelp
 0x000CAE20,C_vt_003AB4C0::UpdateBounds,func,this=eax,likely,p33_fe,hit rect from the 4 sprites
@@ -5107,3 +5107,6 @@ address,name,kind,convention,confidence,source,notes
 0x00557868,g_fe_557868,data,,guess,p401_fron,fade-in ramp scale (0x636D0)
 0x00559F8C,g_fe_559F8C,data,,guess,p401_fron,compared with g_feObject+0x1F0 screen pointer (0x636D0)
 0x000C4690,C_vt_003AB480::BuildRow,func,member,guess,p401_fron,this=EAX; 4 stack args; ret 0x10
+0x00194400,CRaceProgress::GetLapProgress,func,this=ecx ret=xmm0,matched,src/score/score.cpp,plain copy of the header inline LapProgress (R6e esc40); 0x164200 keeps xmm5 across it
+0x000A4900,COnlineScreen3AC08C::Activate,function,stack-this-stack2-ret0xC,medium,p402_fron,makes the screen current; room id -1 lists buddies else prompt/SelectRoom
+0x000A4BC0,OnlineListEntryCb,function,cdecl,medium,p402_fron,CLobbyClient::ListBuddies callback; appends an entry to COnlineScreen3AC08C

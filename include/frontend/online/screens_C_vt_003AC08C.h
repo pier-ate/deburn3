@@ -19,7 +19,7 @@ class COnlineScreen3AC08C : public CScreen
 public:
     void Slot0();                       // 0xA4CB0
     void Slot1();                       // 0x20CD0 (the shared empty function)
-    bool Activate(int a, int b, bool c);    // 0xA4900
+    bool Activate(int a, bool c);       // 0xA4900 (this, a and c on the stack, ret 0xC)
     void RefreshCounts();               // 0xA5250 (this ESI)
 
     int               m_04;             // +0x04
@@ -34,5 +34,8 @@ public:
     int               m_timer;          // +0x1788
     char              m_state;          // +0x178C
 };
+
+// 0xA4BC0: the ListBuddies callback (cdecl; ctx = the screen).
+bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *ctx);
 
 #endif
