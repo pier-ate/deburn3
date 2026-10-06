@@ -2292,3 +2292,138 @@ void __fastcall Func_1293D0(int, int part, CPartFx *fx, const CVec4 *v)
     *(CVec4 *)((char *)fx->m_pose + o1 + 0x710) *= len1;
     *(CVec4 *)((char *)fx->m_pose + o1 + 0x720) *= len2;
 }
+
+// ---- p405_phys: 0x12FEE0, 0x1318F0 ----
+// x87 step of the effects' random generator (the state is the first two dwords of the object).
+static __forceinline float PartFxRand(SCarPartFx *fx)
+{
+    fx->rngSeed = fx->rngSeed * 0x10000 + (fx->rngSeed >> 16) + fx->rngStep;
+    float r = (float)(unsigned)fx->rngSeed;
+    fx->rngStep += fx->rngSeed;
+    return r * g_breakerRandScale;
+}
+static __forceinline void PartSetIdentity(CMatrix *m)
+{
+    m->row[0].v = g_vecX.v;
+    m->row[1].v = g_vecY.v;
+    m->row[2].v = g_vecZ.v;
+    m->row[3].v = g_vecOrigin.v;
+}
+
+// FUNCTION: 0x0012fee0 (NONMATCHING all stores, loops and constants agree in order; register homes differ: the game keeps damage in EBX and def in ESI (reloaded after the first loop) with zero in ECX/EDI per region, ours homes def in EDI and damage in EDX/ESI and one zero in EBX; the inner pair loop is rolled only with a char counter; tried: CONV_STACK pins, char j, separate-statement constants, local declaration order, k-loop form)
+// Resets the part-effects object and the damage state it belongs to: random per-part wobble factors,
+// identity pose matrices, the model's rest matrices copied into the damage block, all timers and flags cleared.
+void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
+{
+    CONV_STACK(def_); CONV_STACK(damage_);
+    SCarPartFx *fx = (SCarPartFx *)this;
+    SCarDamage *damage = (SCarDamage *)damage_;
+    SCarDefinition *def = (SCarDefinition *)def_;
+    fx->m_045 = 0;
+    fx->m_046 = 0;
+    fx->m_024 = 1.0f;
+    fx->m_18c = 0;
+    for (int i = 0; i < def->model->numParts; i++) {
+        float u0 = (PartFxRand(fx) + 1.0f) * 0.5f;
+        damage->partFA8[i] = u0 * 0.1f;
+        float u1 = (PartFxRand(fx) + 1.0f) * 0.5f;
+        damage->partFC0[i] = u1 * 0.17f;
+        damage->partFD8[i] = (PartFxRand(fx) * 0.3f + 0.7f) * 0.2f;
+    }
+    for (int i = 0; i < 8; i++) {
+        PartSetIdentity(&damage->partResult[i]);
+        if (def->model)
+            damage->partInput[i] = def->model->inputs()[i];
+    }
+    for (int i = 0; i < def->model->numParts; i++) {
+        if (def->model)
+            damage->partBase[i] = def->model->partBase[i];
+        for (char j = 0; j < 2; j++) {
+            int k = i * 2 + j;
+            *(float *)&damage->pairFlag[k] = 0.0f;
+            PartSetIdentity(&damage->partPairA[k]);
+            if (def->model) {
+                damage->partPairB[k] = def->model->pairRest[k];
+                ((int *)((char *)damage + 0x4A0))[k] = ((int *)def->model)[k];   // overlaps wheelState; cleared below
+            }
+        }
+    }
+    for (int i = 0; i < 6; i++)
+        if (def->model)
+            damage->body[i] = def->model->bodyRest[i];
+    damage->m_101b = 0;
+    for (int i = 0; i < def->model->numParts; i++)
+        damage->partFlags[i] = 0;
+    damage->level = 0;
+    *(float *)&damage->m_1010 = 0.0f;
+    damage->pending = 0;
+    damage->pointMask = 0;
+    for (int i = 0; i < 6; i++) {
+        damage->wheelState[i] = 0;
+        *(float *)&damage->wheelTimer2[i] = 0.0f;
+        *(float *)&damage->wheelTimer[i] = 0.0f;
+    }
+    for (int i = 0; i < def->model->numParts; i++) {
+        damage->partState[i] = 0;
+        damage->partF90[i] = 0.0f;
+    }
+    fx->m_01c = 0;
+    fx->m_008[0] = 0;
+    fx->m_008[1] = 0;
+    fx->def = 0;
+    fx->damage = 0;
+    fx->model = 0;
+    fx->m_038 = 0;
+    fx->m_044 = 0;
+    fx->m_070 = 0.0f;
+    fx->m_03c = 8;
+    fx->m_040 = 4;
+    fx->m_045 = 0;
+    for (int i = 0; i < 7; i++)
+        fx->m_160[i] = 0.0f;
+    fx->pairA = 4;
+    fx->pairB = 4;
+    fx->m_180 = 0.0f;
+    fx->m_140.v = _mm_setzero_ps();
+    ((CVec4 *)fx->m_150)->v = _mm_setzero_ps();
+    for (int i = 0; i < 4; i++) {
+        SCarPartHit *h = &fx->hits[i];
+        h->dirTime.x = 0.0f;
+        h->dirTime.y = 0.0f;
+        h->dirTime.z = 0.0f;
+        h->dirTime.w = 0.0f;
+        h->pos.x = 0.0f;
+        h->pos.y = 0.0f;
+        h->pos.z = 0.0f;
+    }
+}
+
+// FUNCTION: 0x001318f0 (NONMATCHING not enabled: with this caller compiled, PartProbeExtents (0x131780, MATCH on its own) gets `out` on the stack instead of EBX and the 0x128680 callee takes its `out` on the stack (known NONMATCHING); the body itself agrees up to those two call set-ups and the zero-register choice (game uses eax=0, ours ebx=0); tried: CONV_STACK pins, volatile def_, static vs local CMatrix slots, aligned CallBind driver helper, dropping the driver's CallExtents; enable with -DPARTFX_BIND_1318F0)
+#ifdef PARTFX_BIND_1318F0
+// Binds the effects object to a car definition: fits the part box extents from the model's mesh, takes the
+// two anchor rows from part matrices 2 and 3, then resets everything (0x12FEE0).
+bool SCarPartFx::Func_1318F0(SCarDefinition *volatile def_, SCarDamage *damage_)
+{
+    CMatrix m2, m3;
+    CONV_STACK(def_); CONV_STACK(damage_);
+    damage = 0;
+    m_044 = 0;
+    model = 0;
+    hits[0].dirTime.w = 0.0f;
+    hits[1].dirTime.w = 0.0f;
+    hits[2].dirTime.w = 0.0f;
+    hits[3].dirTime.w = 0.0f;
+    rngStep = 0x2b9d6f8;
+    rngSeed = 0xfd462907;
+    def = def_;
+    model = def_->model;
+    PartProbeExtents(m_028, (CPartProbe *)this, (const SPartMesh *)((char *)def_->model + 0x1060));
+    m_050 = ((CPartFx *)this)->ModelPartMatrix(&m2, 2)->row[3];
+    m_060 = ((CPartFx *)this)->ModelPartMatrix(&m3, 3)->row[3];
+    def = 0;
+    model = 0;
+    m_047 = 0;
+    ((CPartEffects *)this)->Func_12FEE0((CCarDef *)def_, (CCarDamage *)damage_);
+    return true;
+}
+#endif

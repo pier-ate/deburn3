@@ -171,6 +171,23 @@ static __declspec(noinline) void CallBox()
     g_sinkP = (int)r;
 }
 
+CVec4 g_vecOrigin;                          // 0x004A1F70
+// 0x125c4a (0x125bf0, plain frame): this = damage + 0x300, push car+0xCC0 (def), push car+0xCC4 (damage)
+static __declspec(noinline) void CallReset(SCarPartFx *fx, SCarDefinition *def, SCarDamage *dmg)
+{
+    ((CPartEffects *)fx)->Func_12FEE0((CCarDef *)def, (CCarDamage *)dmg);
+}
+// 0x122923 (0x122830, aligned frame)
+#ifdef PARTFX_BIND_1318F0
+static __declspec(noinline) void CallBind(SCarPartFx *fx, SCarDefinition *def, SCarDamage *dmg)
+{
+    CVec4 loc;
+    loc = g_sinkV;
+    ALIGN_PROVIDER();
+    g_sinkI += fx->Func_1318F0(def, dmg);
+    g_sinkV = loc;
+}
+#endif
 static __declspec(noinline) void CallPlay(CPartEffects *e, CCarEntity *car, int a, int b, float t)
 {
     e->PlayEffect(car, a, b, 1.0f, t);      // 0x23db4: this=EBX, car=EAX, push 0.5f; push 1.0f
@@ -182,6 +199,10 @@ static __declspec(noinline) void CallIK(CPartFx *fx, float a, float t, int sel)
 extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n, CPartDyn *dyn, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
 {
     CallPlay((CPartEffects *)fx, (CCarEntity *)dyn, id, part, t);
+    CallReset((SCarPartFx *)fx, (SCarDefinition *)pa, (SCarDamage *)pb);
+#ifdef PARTFX_BIND_1318F0
+    CallBind((SCarPartFx *)fx, (SCarDefinition *)pa, (SCarDamage *)pb);
+#endif
     CallIK(fx, a, t, sel);
     CallAxisAngle();
     CallBox();
