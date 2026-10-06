@@ -5103,3 +5103,7 @@ address,name,kind,convention,confidence,source,notes
 0x003EC21C,g_slipLimitHi,data,,medium,p398_audi,20.0
 0x003EC220,g_slipLimitLo,data,,medium,p398_audi,20.0
 0x00411E48,g_soundMgr_engineBank,data,,low,p398_audi,CSoundMgr::m_engineBank (g_soundMgr+0x6B38)
+0x00557854,g_fe_557854,data,,guess,p401_fron,fade-out ramp scale (0x636D0)
+0x00557868,g_fe_557868,data,,guess,p401_fron,fade-in ramp scale (0x636D0)
+0x00559F8C,g_fe_559F8C,data,,guess,p401_fron,compared with g_feObject+0x1F0 screen pointer (0x636D0)
+0x000C4690,C_vt_003AB480::BuildRow,func,member,guess,p401_fron,this=EAX; 4 stack args; ret 0x10

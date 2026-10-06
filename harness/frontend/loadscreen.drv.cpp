@@ -152,6 +152,7 @@ int FindTrackIndex(CgsID id)
 PIN_FUNC(FindTrackIndex);
 
 static __declspec(noinline) void Call63590() { ALIGN_PROVIDER(); g_ldSink = (void *)g_feObject.Func_63590(); }
+static __declspec(noinline) void Call636D0() { g_feObject.Func_636D0(); }
 extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
 {
     g_out[0] = NextList0(&g_frontEndRequest, g_hudPlainMode, g_frontEndRequest.m_list0[0]);
@@ -184,6 +185,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     Func_61F20((char *)&g_frontEndRequest);
     g_frontEndRequest.Func_61E40();
     Call63590();
+    Call636D0();
     g_out[0] += FindCarOfClass(&g_frontEndRequest, g_hudPlainMode, a, b);
     g_carSlots.Set(a, g_carId, b);
     g_out[1] += g_carSlots.Func_62EE0();

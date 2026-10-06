@@ -32,7 +32,7 @@ extern bool g_752D30;                   // 0x00752D30
 extern bool g_752D31;                   // 0x00752D31
 extern bool g_752D80;                   // 0x00752D80
 extern bool g_5A3759;                   // 0x005A3759
-extern bool g_5A375A;                   // 0x005A375A
+// 0x005A375A is g_fe_5A375A (net/sessionhost.h, frontend/online/onlinefe.h); esc41 merged the two names.
 extern int  g_race2E1F0;                // 0x004D5390 (app/racetask.h)
 
 

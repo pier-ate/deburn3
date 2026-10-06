@@ -670,6 +670,154 @@ void Func_60EE0(CLoadScreenBlock *block)
     }
 }
 
+#include "app/appstate.h"
+#include "frontend/menuflow.h"
+extern int g_screenWidth;               // 0x004D652C (render/eatrax.h clashes with hud/hudwidget.h here)
+extern int g_screenHeight;              // 0x004D6530
+extern int g_safeAreaLeft;              // 0x004D6B24
+extern int g_safeAreaRight;             // 0x004D6B20
+extern int g_safeAreaTop;               // 0x004D6B28
+extern int g_fe_4D4244;                 // 0x004D4244 (include/frontend/femisc.h)
+extern int g_fe_4D537C;                 // 0x004D537C (g_race+0x2E1DC)
+extern char g_fe_559F8C[];              // 0x00559F8C
+extern CInput g_input;                  // 0x004AE20C
+extern float g_fe_557870;               // 0x00557870
+extern float g_fe_5592C8;               // 0x005592C8
+extern float g_fe_557854;               // 0x00557854 (fade-out ramp scale; placeholder name)
+extern float g_fe_557868;               // 0x00557868 (fade-in ramp scale; placeholder name)
+extern bool  g_fe_5A3759;
+struct CFeScreenView { virtual void Tick(); };                          // the current screen (g_feObject+0x1F0), slot 0
+struct CNetEventSinkView { virtual void Notify(int kind, int arg, int a, int b); };   // g_netEventSink, slot 0
+
+// FUNCTION: 0x000636d0 ?Func_636D0@CFeObject@@QAEXXZ (NONMATCHING structure and prologue (EBP frame, CVec2 scale) agree; differs in the fade switch codegen: game keeps dt in XMM0 and the 0.4/hold-time constants in XMM1/XMM2 with `addss xmm0,[timer]`, ours loads timer first; `xor cl,cl` (done flag) hoisted to entry in ours vs after the g_app test in the game; case 2 compare shape; tried: raw CFeFade::Reset call, CVec2 scale local)
+// Per-frame front-end update (this=ESI=g_feFade): scales the root node to the safe area, advances the
+// fade state machine (+0x1E4: 0 fade-in, 1 fade-out, 2 hold, 3/4 fade to the caller's result, 5/6 idle), then
+// ticks the screen and the registered widgets.
+void CFeObject::Func_636D0()
+{
+    char *c = (char *)this;
+    float dt = g_audio4AE1FC;
+    float sx = (float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight) * g_fe_557870;
+    sx = sx * 2.44140625e-6f;
+    float sy = (float)(g_screenHeight - g_safeAreaTop * 2) * g_fe_5592C8;
+    sy = sy * 4.3402778e-6f;
+    float *root = *(float **)(c + 0x1B4);
+    CVec2 scale(sx, sy);
+    *(CVec2 *)(root + 2) = scale;
+    float &timer = *(float *)(c + 0x1DC);
+    float &alpha = *(float *)(c + 0x1E0);
+    int &state = *(int *)(c + 0x1E4);
+    bool done = false;
+    if (g_app.paused) {
+        switch (state) {
+        case 0:
+            if (timer >= 0.4f) {
+                state = 2;
+                timer = 0.0f;
+                alpha = 0.0f;
+            } else {
+                float t = dt + timer;
+                timer = t;
+                if (t >= 0.4f)
+                    alpha = 1.0f;
+                else
+                    alpha = t * g_fe_557854;
+            }
+            break;
+        case 2:
+            if (timer >= g_fe_557838) {
+                state = 5;
+            } else {
+                float t = dt + timer;
+                timer = t;
+                if (t >= g_fe_557838)
+                    alpha = 1.0f;
+                else
+                    alpha = t * g_fe_557868;
+            }
+            break;
+        case 3:
+        case 4:
+            if (timer <= 0.0f) {
+                if (c[0x19FF]) {
+                    timer = 0.4f;
+                    alpha = 1.0f;
+                    state = 1;
+                    c[0x19FF] = 0;
+                } else {
+                    timer = 0.0f;
+                    done = true;
+                }
+            } else {
+                float t = timer - dt;
+                timer = t;
+                if (t > 0.0f)
+                    alpha = t * g_fe_557868;
+                else
+                    alpha = 0.0f;
+            }
+            break;
+        case 1:
+            if (timer <= 0.0f) {
+                timer = 0.0f;
+                done = true;
+            } else {
+                float t = timer - dt;
+                timer = t;
+                if (t > 0.0f)
+                    alpha = t * g_fe_557854;
+                else
+                    alpha = 0.0f;
+            }
+            break;
+        }
+        if (!c[0x19FD]) {
+            int mode = g_fe_4D4244;
+            if ((mode == 0x17 || mode == 0x18 || mode == 1) && done) {
+                ((CFeFade *)this)->Reset();
+                int a = *(int *)(c + 0x1E8);
+                int b = a < 3 ? *(int *)(c + 0x1EC) : 0;
+                if (g_netEventSink)
+                    ((CNetEventSinkView *)g_netEventSink)->Notify(5, g_netEventArg, a, b);
+            }
+        }
+        CFeScreenView *screen = *(CFeScreenView **)(c + 0x1F0);
+        if (screen) {
+            screen->Tick();
+            for (CFeWidget *w = *(CFeWidget **)(c + 0x1D8); w; w = w->m_next) {
+                if (w->m_active)
+                    w->Slot0(*(int *)&dt);
+            }
+        } else if (g_widgetMgr.m_w5E20.m_active) {
+            g_widgetMgr.m_w5E20.Slot0(*(int *)&dt);
+        }
+        if (!g_input.ActivePadsConnected() && *(void **)(c + 0x1F0) != (void *)g_fe_559F8C && g_race.state != 4) {
+            if (g_fe_5A3759) {
+                if (!g_widgetMgr.m_w5E20.m_active) {
+                    g_widgetMgr.m_w5E20.m_active = true;
+                    g_widgetMgr.m_w5E20.m_0B = false;
+                }
+            } else {
+                if (!g_widgetMgr.m_w5E20.m_active) {
+                    g_widgetMgr.m_w5E20.m_active = true;
+                    g_widgetMgr.m_w5E20.m_0B = false;
+                }
+                if (g_fe_4D537C == -1 && *(void **)(c + 0x1F0) == 0) {
+                    int id = *(int *)((char *)&g_onlinePlayers[g_onlineActivePlayer] + 4);
+                    g_race.feLocalPlayer = *(int *)(id + 0x11C) != -1;
+                }
+            }
+        }
+    }
+    if (c[0x19FD]) {
+        if (*(void **)(c + 0x1F0) == 0) {
+            CgsID menu = 0x94413FA737AAA797ui64;
+            ((CStateMachine *)&g_menuFlow)->SetState(menu, 0);
+        }
+        c[0x19FD] = 0;
+    }
+}
+
 // FUNCTION: 0x00063a80
 // Starts the forward fade (phase 3) with `result`; plays the start cue once (this = g_feFade).
 void FeStartScreenForward(CFeFade *fade, int result, bool flag)
