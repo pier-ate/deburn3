@@ -8,7 +8,8 @@
 | [../PROGRESS.md](../PROGRESS.md) | Current status and dated session log |
 | [research/ltcg-matching.md](research/ltcg-matching.md) | How to match MSVC 7.1 `/GL` + `/LTCG` code; harness usage; rules learned, with evidence |
 | [research/ltcgfull-gap.md](research/ltcgfull-gap.md) | Why harness matches are lost in the whole-program link (`tools/ltcgfull.py`): causes with counts, tooling fixes, merge items, hot callees (esc12) |
-| [research/mvp-link.md](research/mvp-link.md) | First XBE built from `src/` (`tools/mvplink.py`): extracted RenderWare/EA/data blobs, aliases into original data, trap stubs, zero data, known runtime blockers |
+| [research/mvp-link.md](research/mvp-link.md) | First XBE built from `src/` (`tools/mvplink.py`): extracted RenderWare/EA/data blobs, aliases into original data, trap stubs, zero data, known runtime blockers; first xemu boot result |
+| [research/emulator.md](research/emulator.md) | Running builds in Cxbx-Reloaded and xemu; `tools/xisopatch.py` + `tools/xemurun.py` (GDB-stub boot loop: traps, faults, backtraces, screenshots) |
 | [research/data-definitions.md](research/data-definitions.md) | Typed data definitions for the whole-program link: `tools/datadefs.py` ownership by address, data stand-ins and the escape policy in ltcgfull (esc14) |
 | [research/ltcg-data-layout.md](research/ltcg-data-layout.md) | Where LTCG puts data: `.rdata`/`.data`/`.bss` order, string and float literal pools, vtables, jump tables, `.CRT$XCU` initialisers; experiments in `research/phase1/dataorder2/` and checks against the XBE |
 | [research/xbox-platform.md](research/xbox-platform.md) | XDVDFS, the XBE format and signing, XDK 5849 toolchain facts, library QFE records |

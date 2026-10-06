@@ -48,6 +48,8 @@ with `--relink`, about 2.5 min with the compile.
    (`__tls_used`) and the `.XBLD$V` library records come from the libraries.
    - Pass 1 adds `/FORCE:UNRESOLVED`, only to collect the unresolved list and a map. The map gives
      decompiled VA → decorated symbol, through `harness.find_targets` + `ltcgfull._pick`.
+   - Pass 1 also uses `/OPT:NOREF`. With `/OPT:REF`, LTCG drops the decompiled functions that nothing in src
+     calls, and they can't become alias targets.
    - Every unresolved symbol is then closed, in this order:
      1. **Alias** (`/ALTERNATENAME:<sym>=<target>`):
         - `blob-func`: a game declaration's address lies in an extracted region; the alias goes to
@@ -64,8 +66,9 @@ with `--relink`, about 2.5 min with the compile.
           ("one function, two names").
         - `lib-data`: `g_pD3DDevice` → `_D3D__pDevice`.
 
-        Addresses come from `config/symbols.csv`, from `// 0x...` comments on declarations (free functions in
-        `include/` and `src/`; data through `datadefs.data_address_map`), and from the `C_vt_<va>` names of
+        Addresses come from `config/symbols.csv`, from `// 0x...` comments on declarations (free functions and
+        class members in `include/` and `src/`; data through `datadefs.data_address_map`, plus `extern`
+        declarations inside a `LIB_DATA` range), and from the `C_vt_<va>` names of
         vtables.
      2. Otherwise a **trap stub** (functions), which goes to `traps.csv`.
      3. Otherwise **zero-filled storage** (data), which goes to `data_zero.csv`. Each symbol gets 16 KB, because
@@ -112,8 +115,49 @@ blob (`code`, `rdata`, `data`).
    original-layout addresses.
 6. Library data copies inside the `.data` blob (D3D/DSOUND/XNET tables) are stale duplicates. They are harmless
    unless something outside the libraries reads them; `D3D__*` state is already redirected.
-7. **No valid signature.** Run it on a debug kernel/devkit or an emulator that doesn't check signatures
-   (`default.xbe` is debug-keyed, `default.retail.xbe` retail-keyed). Boot hasn't been tried.
+7. **No valid signature.** This is not a blocker in xemu: the Complex 4627 BIOS doesn't check signatures, and
+   `default.retail.xbe` loads (see below). `default.xbe` is debug-keyed, so a retail kernel would decode it to a
+   wrong entry point.
+
+## Boot in xemu (mvp_boot, 2026-10-06)
+
+The command is `python tools/xemurun.py build/mvp/default.retail.xbe --timeout 100 --skip-traps`. It patches
+the XISO with `tools/xisopatch.py`, runs xemu under its GDB stub and kills xemu afterwards
+(docs/research/emulator.md).
+
+- **The XBE loads.** The kernel accepts it, maps it and reaches `mainCRTStartup` about 1.5 s after power-on.
+- The CRT runs the src static initialisers, and **`_main` is reached**.
+- The first trap is in an initialiser: `??0CUVRect@@QAE@ABUCVec2@@00@Z`, from `_$E13` in vehicle_011. The
+  constructor is declared in `include/hud/hudwidget.h` but has no body and no address. MakeUVRect `0x4D990`
+  takes its arguments in a different order, so it is not an alias.
+- In `main`, `CRaceObj::Init` (0x15A60, decompiled) runs. It hits the traps `CStatusTable::V00` (no VA),
+  `CGraphicsManager::Construct` 0x3C8A0, `CNetSession::Func_FC420` 0xFC420, `CEntityMgr::Func_1A9C50` 0x1A9C50
+  and `CFeFade::Func_63050` (no VA). With `--skip-traps` they are skipped.
+- **The first crash** is a #PF writing to `0x140`, in `InitPoolView2D` (0x1C17F0). The backtrace is
+  `InitSpriteView` (0x1C6660) ← `CRaceObj::Init` ← `main`. Cause: a semantic bug in the decompiled
+  `InitSpriteView` (`src/cg1/render2d/render2d_006.cpp`). It passes `rest + nodeBytes` as the root address.
+  The original passes `poolEnd + nodeBytes`: at 0x1C66B0 the `[esp+0x20]` read follows the callee-pops call
+  to `CPool::Init` 0x1BEF30, so it addresses the slot that 0x1C6692 filled with `poolEnd` (`[esp+0x28]` before
+  the call), not the `rest` spill. This is a decompiled-code fix; it was not made here.
+
+Tooling fixes made during the boot work (all in `tools/mvplink.py`):
+- **Pass 1 links with `/OPT:NOREF`.** LTCG had dropped decompiled functions that nothing in src references
+  directly, for example vtable slots that only the `.rdata` blob reaches, and two-name declarations. They were
+  missing from the pass-1 map, so `src_va` did not know them, and every reference to them became a trap.
+  - With NOREF: traps 1,229 → 708 (blob-referenced 621 → 163), `src` aliases 213 → 672, `src-other-name`
+    16 → 70.
+  - The final pass still uses `/OPT:REF`.
+- **Class-member address comments are read.** `decl_function_addresses` reads lines such as
+  `    void Init();   // 0x00015A60` inside `struct X { ... }` as `X::Init`; there are 2,061 of them. On their own
+  they turned 9 traps into `src-other-name` aliases, for example `CGameObjStartup::Init` → `CRaceObj::Init`.
+  The rest give their traps a VA.
+- **`LIB_DATA` gains the D3D push-buffer globals.** `main` writes 0x360A00 = 0x200000 and 0x3609FC = 0x80000.
+  This is `Direct3D_SetPushBufferSize(PushBufferSize, KickOffSize)` inlined, and the targets are
+  `D3D::CDevice::m_PushBufferSize` / `m_PushSegmentSize` (`?m_PushBufferSize@CDevice@D3D@@2KA`,
+  `?m_PushSegmentSize@CDevice@D3D@@2KA`).
+  - These were zero-filled game storage before, so D3D would have ignored main's sizes.
+  - mvplink now maps `extern` declarations with an address comment inside a `LIB_DATA` range
+    (`g_heapSize360A00`, `g_heapSize3609FC` in `src/assets/assets_001.cpp`).
 
 ## Iterating
 

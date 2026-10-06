@@ -18,7 +18,49 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
 - Logging: `CxbxDebugMode`/`KrnlDebugMode = 0x2` with a log path in `settings.ini` did not produce a file; still to
   sort out (the GUI's Settings menu may use different values).
 
-## xemu (not set up)
+## xemu (works; the boot-and-debug loop for our builds)
 
-Downloaded to `C:\Tools\xemu` (v0.8.136). It needs an MCPX boot ROM, a flash BIOS and an HDD image dumped from the
-user's own console; never download those.
+- Installed outside the repo at `C:\Tools\xemu` (v0.8.136). The portable config `C:\Tools\xemu\xemu.toml` points
+  at the MCPX boot ROM, the flash BIOS (Complex 4627), `hdd_work.qcow2`, and `dvd_path = C:/Tools/b3.xiso`.
+  - Never copy those files into the repo, and never download them.
+- `C:\Tools\b3.xiso` is the game partition sliced from the user's ISO (XDVDFS; "MICROSOFT*XBOX*MEDIA" at
+  0x10000). It is never modified.
+- **The Complex 4627 BIOS does not check the XBE's RSA signature.** Our `build/mvp/default.retail.xbe` (retail XOR
+  keys, invalid signature) loads and reaches its entry point about 1.5 s after start.
+  - The debug-keyed `default.xbe` would decode to a wrong entry point under a retail kernel. Use the retail copy.
+- xemu passes QEMU options through: `-config_path <toml> -gdb tcp::1234 -S` starts it paused, with the GDB stub
+  open. `xemu.exe --help` prints only the version and paths.
+- Facts about the GDB stub (QEMU i386):
+  - `Z0` breakpoints are TCG breakpoints, so they can be set before the XBE is loaded.
+  - Continuing from a breakpoint re-hits it. Lift it, single-step (`s`), re-insert it, then `c`.
+  - A guest `int3` does **not** stop the stub; it goes to the guest IDT. To catch traps, break on the trap
+    function's entry.
+  - `qRcmd` runs QEMU monitor commands. `info registers` gives `IDT=` (base/limit) and `CR2=`.
+  - The kernel is at `0x80010000`. Its PE export table gives KeBugCheck (95), KeBugCheckEx (96) and
+    HalReturnToFirmware (49).
+- **Tools:**
+  - `python tools/xisopatch.py <xbe>` builds the patched image.
+    - The first run copies b3.xiso to `C:\Tools\b3_mvp.xiso` (about 11 s).
+    - Every run truncates the copy back to the original size, appends the XBE (sector aligned), and rewrites
+      the root dirent of `default.xbe` (start sector and size).
+    - It verifies the result by reading the file back through the directory tree.
+  - `python tools/xemurun.py build/mvp/default.retail.xbe --timeout 120 [--skip-traps]` runs the build:
+    - It patches the image, then starts xemu under the stub with a temporary `xemu_run.toml`.
+    - Breakpoints go on the XBE entry point, `_MvpTrap` and `_main`. Once the entry point is reached, it adds
+      KeBugCheck(Ex), HalReturnToFirmware, and the IDT handlers of #DE, #UD, #GP and #PF.
+    - It prints one line per stop, naming the symbol from `build/mvp/default.map`. The map's section:offset is
+      converted through the PE and XBE section tables by section name. For `_f_/_d_<va>+off` it also gives the
+      original VA.
+    - Faults also get a stack-scan backtrace. Each stop saves a PrintWindow screenshot of the xemu window only,
+      under `build/xemurun/`.
+    - `--skip-traps` returns from a trap to its caller and keeps going.
+      - The stack pop comes from the convention in the decorated name: thiscall and stdcall pop their arguments,
+        and a ctor returns `this`.
+      - This is reliable, because calls to the non-/GL stubs always use the standard conventions.
+      - Each skip is logged, so a single run lists the traps hit, in order.
+    - Given an `.xiso` it runs the image as is, with no map. The original game plays its intro video under the
+      stub.
+    - **It always kills the xemu process it started**: on success, trap, crash, timeout, Ctrl-C or error
+      (`finally` and `atexit`, `taskkill /T /F`).
+      - A pid file catches leftovers from an aborted run on the next start.
+      - Any other running xemu is closed first: two instances would share the GDB port and the HDD image.

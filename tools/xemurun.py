@@ -1,0 +1,589 @@
+"""Boot an XBE (or an XISO) in xemu under its GDB stub and report traps, crashes and where the CPU is.
+
+usage: python tools/xemurun.py build/mvp/default.retail.xbe [--timeout 120] [--stops 5] [--map build/mvp/default.map]
+       python tools/xemurun.py C:/Tools/b3.xiso --timeout 60          # an image as is (e.g. the original game)
+
+An .xbe argument is first put into C:/Tools/b3_mvp.xiso by tools/xisopatch.py. xemu (C:/Tools/xemu) starts paused
+with its GDB stub (`-gdb tcp::PORT -S`) and a copy of xemu.toml whose dvd_path points at the image. A minimal GDB
+remote-serial-protocol client (no gdb needed) sets breakpoints and continues:
+  - the XBE entry point (from the map) -> once the title is loaded: the kernel's KeBugCheck/KeBugCheckEx (from the
+    kernel export table in guest memory) and the IDT handlers of #DE #UD #GP #PF (IDT base from the QEMU monitor,
+    through qRcmd);
+  - _MvpTrap (tools/mvplink.py trap stubs): the trap id/name come from the stub's return address and its pushed
+    string pointer ([esp] = stub+10, [esp+4] = name).
+On every stop it prints one line (kind, EIP, symbol, a few registers/stack dwords) and saves a screenshot of the
+xemu window (only that window) to build/xemurun/. Every --sample seconds without a stop it interrupts the guest and
+records EIP (a hang or a crash screen shows up as EIP stuck in one place). It stops after --stops reported stops
+or --timeout seconds, and always kills the xemu process tree it started (also on Ctrl-C/errors; a pid file
+catches leftovers from an aborted run).
+
+Address mapping: build XBE VA <- linker map (section:offset, mapped through the PE and XBE section tables by
+name). Symbols _f_<va>/_d_<va> are the extracted original code/data, so "_f_001d7036+0x10" is original VA
+0x1D7046. Trap stubs are mvp_stubs.obj; traps.csv gives id -> symbol -> original VA.
+"""
+import argparse
+import atexit
+import bisect
+import csv
+import ctypes
+import ctypes.wintypes as wt
+import os
+import re
+import socket
+import struct
+import subprocess
+import sys
+import time
+import zlib
+
+sys.path.insert(0, os.path.dirname(__file__))
+from xbe import Xbe  # noqa: E402
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+XEMU_DIR = "C:/Tools/xemu"
+XEMU = os.path.join(XEMU_DIR, "xemu.exe")
+PIDFILE = os.path.join(ROOT, "build", "xemurun", "xemu.pid")
+OUTDIR = os.path.join(ROOT, "build", "xemurun")
+KERNEL_BASE = 0x80010000
+KERNEL_EXPORTS = {95: "KeBugCheck", 96: "KeBugCheckEx", 49: "HalReturnToFirmware"}
+VECTORS = {0x00: "#DE", 0x06: "#UD", 0x0D: "#GP", 0x0E: "#PF"}
+ERRCODE = {0x0D, 0x0E}
+
+
+# ---------------------------------------------------------------- process control (always kill what we started)
+def kill_tree(pid):
+    subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+
+
+def kill_leftover():
+    if os.path.exists(PIDFILE):
+        try:
+            kill_tree(int(open(PIDFILE).read().strip()))
+        except ValueError:
+            pass
+        os.remove(PIDFILE)
+
+
+def kill_all_xemu():
+    subprocess.run(["taskkill", "/IM", "xemu.exe", "/T", "/F"], capture_output=True)
+
+
+# ---------------------------------------------------------------- map / symbols
+class Symbols:
+    def __init__(self, mapf, exe, xbe):
+        secs = pe_sections(exe)
+        xs = {s["name"]: s["va"] for s in Xbe(xbe).sections}
+        self.sec_va = {i + 1: xs[n] for i, n in enumerate(secs) if n in xs}
+        self.addrs, self.names = [], []
+        self.by_name = {}
+        rx = re.compile(r"^\s*([0-9a-f]{4}):([0-9a-f]{8})\s+(\S+)\s+[0-9a-f]{8}\s+(?:f\s+)?(.*)$")
+        for line in open(mapf, encoding="latin1"):
+            m = rx.match(line)
+            if not m:
+                continue
+            sec, off = int(m.group(1), 16), int(m.group(2), 16)
+            if sec not in self.sec_va:
+                continue
+            va = self.sec_va[sec] + off
+            self.addrs.append(va)
+            self.names.append((m.group(3), m.group(4).strip()))
+            self.by_name.setdefault(m.group(3), va)
+        order = sorted(range(len(self.addrs)), key=self.addrs.__getitem__)
+        self.addrs = [self.addrs[i] for i in order]
+        self.names = [self.names[i] for i in order]
+
+    def lookup(self, va):
+        i = bisect.bisect_right(self.addrs, va) - 1
+        if i < 0 or va - self.addrs[i] > 0x10000:
+            return f"{va:#x}"
+        name, obj = self.names[i]
+        off = va - self.addrs[i]
+        m = re.match(r"_[fd]_([0-9a-f]{8})$", name)
+        s = f"{name}+{off:#x}"
+        if m:
+            s += f" (orig {int(m.group(1), 16) + off:#x})"
+        return f"{s} [{obj}]"
+
+
+def pe_sections(exe):
+    d = open(exe, "rb").read(0x1000)
+    pe = struct.unpack_from("<I", d, 0x3C)[0]
+    n, so = struct.unpack_from("<H", d, pe + 6)[0], struct.unpack_from("<H", d, pe + 20)[0]
+    o = pe + 24 + so
+    return [d[o + 40 * i:o + 40 * i + 8].rstrip(b"\0").decode() for i in range(n)]
+
+
+def load_traps(path):
+    if not os.path.exists(path):
+        return {}
+    return {r["symbol"]: r for r in csv.DictReader(open(path, encoding="utf-8"))}
+
+
+# ---------------------------------------------------------------- trap skipping (convention from the decorated name)
+PRIM = {c: 4 for c in "CDEFGHIJKM"} | {"N": 8, "O": 8}
+PRIM_EXT = {"J": 8, "K": 8, "N": 4, "W": 4}
+
+
+def _type(s, i, prev):
+    """Parse one MSVC type code at s[i]; return (stack size or None if unknown, next index)."""
+    c = s[i]
+    if c.isdigit():
+        k = int(c)
+        return (prev[k] if k < len(prev) else None), i + 1
+    if c in PRIM:
+        return PRIM[c], i + 1
+    if c == "X":
+        return 0, i + 1
+    if c == "_":
+        return PRIM_EXT.get(s[i + 1]), i + 2
+    if c in "PQRSAB":
+        j = i + 1
+        if s[j] == "E":
+            j += 1
+        if s[j] == "6":                       # function pointer: skip to the end of its signature
+            k = s.find("Z", j)
+            return (4, k + 1) if k > 0 else (None, len(s))
+        _, j = _type(s, j + 1, prev)       # cv letter, then the pointee
+        return 4, j
+    if c in "VUTW":
+        k = s.find("@@", i)
+        if k < 0:
+            return None, len(s)
+        return (4 if c == "W" else None), k + 2
+    if c == "?":                               # cv-qualified by-value type
+        return _type(s, i + 2, prev)
+    return None, len(s)
+
+
+def trap_return(name):
+    """(bytes the callee pops, 'this'-returning ctor?) for a decorated name, or (None, _) if unknown.
+    Calls to the (non-/GL) trap stubs use the standard conventions, so the decoration is reliable."""
+    try:
+        if not name.startswith("?"):
+            return 0, False                    # C name: cdecl
+        k = name.find("@@")
+        rest = name[k + 2:]
+        ctor = name.startswith("??0")
+        if rest[0] == "Y":
+            conv, i = rest[1], 2
+        elif rest[0] in "QIAEUM":            # member: access letter, (cv for non-static), convention
+            i = 1 if rest[0] in "MU" or rest[0] not in "QIAE" else 2
+            if rest[0] in "QIAE":
+                i = 2
+            conv, i = rest[i], i + 1
+        elif rest[0] in "SKC":               # static member
+            conv, i = rest[1], 2
+        else:
+            return None, ctor
+        if rest[i] == "@":                  # ctor/dtor: no return type
+            i += 1
+        else:
+            if rest[i] == "?":
+                i += 2
+            _, i = _type(rest, i, [])       # return type
+        prev, total = [], 0
+        while i < len(rest) and rest[i] not in "@Z":
+            j = i
+            sz, i = _type(rest, i, prev)
+            if sz is None or i <= j:
+                return None, ctor
+            if len(prev) < 10 and i - j > 1:
+                prev.append(sz)
+            total += sz
+        return (0 if conv == "A" else total), ctor
+    except (IndexError, ValueError):
+        return None, False
+
+
+# ---------------------------------------------------------------- GDB remote serial protocol
+class Gdb:
+    def __init__(self, port, timeout=60):
+        t0 = time.time()
+        while True:
+            try:
+                self.s = socket.create_connection(("127.0.0.1", port), timeout=2)
+                break
+            except OSError:
+                if time.time() - t0 > timeout:
+                    raise SystemExit(f"no GDB stub on port {port}")
+                time.sleep(0.5)
+        self.s.settimeout(None)
+        self.buf = b""
+
+    def _recv(self, n=4096):
+        d = self.s.recv(n)
+        if not d:
+            raise ConnectionError("gdb stub closed")
+        self.buf += d
+
+    def read_packet(self, timeout=None):
+        self.s.settimeout(timeout)
+        try:
+            while True:
+                i = self.buf.find(b"$")
+                if i >= 0:
+                    j = self.buf.find(b"#", i)
+                    if j >= 0 and len(self.buf) >= j + 3:
+                        pkt = self.buf[i + 1:j]
+                        self.buf = self.buf[j + 3:]
+                        self.s.sendall(b"+")
+                        return unescape(pkt).decode("latin1")
+                self._recv()
+        finally:
+            self.s.settimeout(None)
+
+    def send(self, data):
+        pkt = data.encode("latin1")
+        self.s.sendall(b"$" + pkt + b"#%02x" % (sum(pkt) & 0xFF))
+
+    def cmd(self, data, timeout=10):
+        self.send(data)
+        return self.read_packet(timeout)
+
+    def regs(self):
+        r = bytes.fromhex(self.cmd("g"))
+        v = struct.unpack_from("<16I", r)
+        return dict(zip("eax ecx edx ebx esp ebp esi edi eip eflags cs ss ds es fs gs".split(), v))
+
+    def mem(self, va, n):
+        out = b""
+        while n > 0:
+            k = min(n, 0x400)
+            r = self.cmd(f"m{va:x},{k:x}")
+            if not r or r.startswith("E"):
+                return out or None
+            out += bytes.fromhex(r)
+            va += k
+            n -= k
+        return out
+
+    def dword(self, va):
+        b = self.mem(va, 4)
+        return struct.unpack("<I", b)[0] if b and len(b) == 4 else None
+
+    def cstr(self, va, n=200):
+        b = self.mem(va, n)
+        return b.split(b"\0")[0].decode("latin1") if b else None
+
+    def bp(self, va, on=True):
+        return self.cmd(f"{'Z' if on else 'z'}0,{va:x},1")
+
+    def monitor(self, text):
+        self.send("qRcmd," + text.encode().hex())
+        out = ""
+        while True:
+            p = self.read_packet(10)
+            if p.startswith("O") and p != "OK":
+                out += bytes.fromhex(p[1:]).decode("latin1", "replace")
+            else:
+                return out, p
+
+    def resume(self, eip, bps):
+        """Continue; a breakpoint at EIP is lifted for one single step first (the stub would re-hit it)."""
+        if eip in bps:
+            self.bp(eip, False)
+            self.send("s")
+            self.read_packet(30)
+            self.bp(eip, True)
+        self.send("c")
+
+    def interrupt(self):
+        self.s.sendall(b"\x03")
+
+
+def unescape(p):
+    out, i = bytearray(), 0
+    while i < len(p):
+        c = p[i]
+        if c == 0x7D:
+            out.append(p[i + 1] ^ 0x20)
+            i += 2
+        elif c == 0x2A and out:              # run-length encoding
+            out += out[-1:] * (p[i + 1] - 29)
+            i += 2
+        else:
+            out.append(c)
+            i += 1
+    return bytes(out)
+
+
+# ---------------------------------------------------------------- screenshot of the xemu window only
+def screenshot(pid, path):
+    u, g = ctypes.windll.user32, ctypes.windll.gdi32
+    try:
+        u.SetProcessDPIAware()
+    except Exception:
+        pass
+    found = []
+    pids = {pid}
+
+    @ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+    def cb(hwnd, _):
+        p = wt.DWORD()
+        u.GetWindowThreadProcessId(hwnd, ctypes.byref(p))
+        if p.value in pids and u.IsWindowVisible(hwnd) and u.GetWindowTextLengthW(hwnd) > 0:
+            found.append(hwnd)
+        return True
+    u.EnumWindows(cb, 0)
+    if not found:
+        return None
+    r = wt.RECT()
+    u.GetWindowRect(found[0], ctypes.byref(r))
+    w, h = r.right - r.left, r.bottom - r.top
+    if w <= 0 or h <= 0:
+        return None
+    sdc = u.GetDC(0)
+    mdc = g.CreateCompatibleDC(sdc)
+    bmp = g.CreateCompatibleBitmap(sdc, w, h)
+    g.SelectObject(mdc, bmp)
+    # PrintWindow renders the window itself (correct even when other windows overlap it); BitBlt from the screen
+    # is the fallback
+    if not u.PrintWindow(found[0], mdc, 2):
+        g.BitBlt(mdc, 0, 0, w, h, sdc, r.left, r.top, 0x00CC0020)
+    bi = struct.pack("<IiiHHIIiiII", 40, w, -h, 1, 32, 0, 0, 0, 0, 0, 0)
+    buf = ctypes.create_string_buffer(w * h * 4)
+    g.GetDIBits(mdc, bmp, 0, h, buf, bi, 0)
+    g.DeleteObject(bmp)
+    g.DeleteDC(mdc)
+    u.ReleaseDC(0, sdc)
+    raw = buf.raw
+    rows = b"".join(b"\0" + bytes(px for i in range(0, w * 4, 4) for px in (raw[y * w * 4 + i + 2], raw[y * w * 4 + i + 1], raw[y * w * 4 + i]))
+                    for y in range(h))
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + \
+        chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b"")
+    open(path, "wb").write(png)
+    return path
+
+
+def chunk(t, d):
+    return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+
+
+def child_pids(pid):
+    r = subprocess.run(["wmic", "process", "where", f"ParentProcessId={pid}", "get", "ProcessId"],
+                       capture_output=True, text=True)
+    return {int(x) for x in r.stdout.split() if x.isdigit()}
+
+
+# ---------------------------------------------------------------- kernel / IDT discovery
+def kernel_exports(gdb):
+    hdr = gdb.mem(KERNEL_BASE, 0x400)
+    if not hdr or hdr[:2] != b"MZ":
+        return {}
+    pe = struct.unpack_from("<I", hdr, 0x3C)[0]
+    exp_rva = struct.unpack_from("<I", hdr, pe + 0x78)[0]
+    ed = gdb.mem(KERNEL_BASE + exp_rva, 40)
+    base, nfun, _, funcs = struct.unpack_from("<IIII", ed, 16)
+    tab = gdb.mem(KERNEL_BASE + funcs, nfun * 4)
+    out = {}
+    for ordn, name in KERNEL_EXPORTS.items():
+        i = ordn - base
+        if tab and 0 <= i < nfun:
+            out[KERNEL_BASE + struct.unpack_from("<I", tab, i * 4)[0]] = name
+    return out
+
+
+def idt_handlers(gdb):
+    text, _ = gdb.monitor("info registers")
+    m = re.search(r"IDT=\s*([0-9a-fA-F]+)\s+([0-9a-fA-F]+)", text)
+    if not m:
+        return {}, text
+    base = int(m.group(1), 16)
+    out = {}
+    for v, name in VECTORS.items():
+        e = gdb.mem(base + v * 8, 8)
+        if e:
+            lo, _, _, hi = struct.unpack("<HHHH", e)
+            out[(hi << 16) | lo] = (v, name)
+    return out, text
+
+
+# ---------------------------------------------------------------- main loop
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("image", help=".xbe (patched into --xiso) or .xiso")
+    ap.add_argument("--timeout", type=float, default=120)
+    ap.add_argument("--stops", type=int, default=5, help="stop after this many reported stops")
+    ap.add_argument("--map", default=os.path.join(ROOT, "build", "mvp", "default.map"))
+    ap.add_argument("--exe", default=os.path.join(ROOT, "build", "mvp", "default.exe"))
+    ap.add_argument("--traps", default=os.path.join(ROOT, "build", "mvp", "traps.csv"))
+    ap.add_argument("--xiso", default="C:/Tools/b3_mvp.xiso")
+    ap.add_argument("--port", type=int, default=1234)
+    ap.add_argument("--sample", type=float, default=10, help="interrupt and record EIP every N s without a stop")
+    ap.add_argument("--no-pf", action="store_true", help="don't break on page faults")
+    ap.add_argument("--continue-faults", action="store_true", help="report faults but keep running")
+    ap.add_argument("--skip-traps", action="store_true",
+                    help="at a trap, return 0 to the caller (cdecl-style: only safe for no-argument callers)")
+    ap.add_argument("--max-skips", type=int, default=500)
+    a = ap.parse_args()
+
+    os.makedirs(OUTDIR, exist_ok=True)
+    image, xbe = a.image, None
+    if image.lower().endswith(".xbe"):
+        xbe = image
+        import xisopatch
+        image = xisopatch.patch(xbe, "C:/Tools/b3.xiso", a.xiso)
+    syms = Symbols(a.map, a.exe, xbe) if xbe else None
+    traps = load_traps(a.traps) if xbe else {}
+
+    toml = open(os.path.join(XEMU_DIR, "xemu.toml"), encoding="utf-8").read()
+    toml = re.sub(r"(?m)^dvd_path\s*=.*$", f"dvd_path = '{os.path.abspath(image)}'".replace("\\", "/"), toml)
+    cfg = os.path.join(XEMU_DIR, "xemu_run.toml")
+    open(cfg, "w", encoding="utf-8").write(toml)
+
+    kill_leftover()
+    kill_all_xemu()        # a second instance would fight over the GDB port and the HDD image
+    proc = subprocess.Popen([XEMU, "-config_path", cfg, "-gdb", f"tcp::{a.port}", "-S"], cwd=XEMU_DIR,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    open(PIDFILE, "w").write(str(proc.pid))
+
+    def cleanup():
+        kill_tree(proc.pid)
+        if os.path.exists(PIDFILE):
+            os.remove(PIDFILE)
+    atexit.register(cleanup)
+    stem = time.strftime("%H%M%S")
+    log = open(os.path.join(OUTDIR, f"run_{stem}.log"), "w", encoding="utf-8")
+
+    shots = [0]
+
+    def report(line, shot=True):
+        shots[0] += 1
+        p = screenshot(proc.pid, os.path.join(OUTDIR, f"{stem}_{shots[0]:02d}.png")) if shot else None
+        line = f"[{time.time() - t0:6.1f}s] {line}" + (f"  shot={os.path.relpath(p, ROOT)}" if p else "")
+        print(line, flush=True)
+        log.write(line + "\n")
+        log.flush()
+
+    text = next(((sx["va"], sx["va"] + sx["vsize"]) for sx in Xbe(xbe).sections if sx["name"] == ".text"),
+                (0, 0)) if xbe else (0, 0)
+
+    def backtrace(esp, n=96, keep=8):
+        """Stack scan: dwords that point into .text (likely return addresses), innermost first."""
+        b = g.mem(esp, n * 4) or b""
+        out = []
+        for i in range(len(b) // 4):
+            v = struct.unpack_from("<I", b, 4 * i)[0]
+            if text[0] <= v < text[1]:
+                out.append(f"{v:#x} {where(v)}")
+                if len(out) >= keep:
+                    break
+        return out
+
+    def where(va):
+        return syms.lookup(va) if syms else f"{va:#x}"
+
+    nstops = skipped = 0
+    t0 = time.time()
+    try:
+        g = Gdb(a.port)
+        g.cmd("?")
+        bps = {}
+        entry = trap_fn = None
+        if syms:
+            x = Xbe(xbe)
+            entry = x.entry
+            if entry != syms.by_name.get("_mainCRTStartup"):
+                print(f"warning: XBE entry {entry:#x} != map _mainCRTStartup", flush=True)
+            trap_fn = syms.by_name.get("_MvpTrap")
+            stub_base = min((syms.by_name[n] for n in traps if n in syms.by_name), default=None)
+            for va, what in ((entry, "entry"), (trap_fn, "trap"), (syms.by_name.get("_main"), "main")):
+                if va:
+                    g.bp(va)
+                    bps[va] = what
+        report(f"xemu pid {proc.pid} started; breakpoints: " +
+               ", ".join(f"{w}@{v:#x}" for v, w in bps.items()), shot=False)
+        last_sample = time.time()
+        g.send("c")
+        last_eip = None
+        while time.time() - t0 < a.timeout and nstops < a.stops:
+            try:
+                pkt = g.read_packet(timeout=min(a.sample, max(0.5, a.timeout - (time.time() - t0))))
+            except socket.timeout:
+                if proc.poll() is not None:
+                    report(f"xemu exited rc={proc.returncode}", shot=False)
+                    break
+                g.interrupt()
+                g.read_packet(10)
+                r = g.regs()
+                stuck = " (same as last sample)" if r["eip"] == last_eip else ""
+                last_eip = r["eip"]
+                report(f"sample eip={r['eip']:#x} {where(r['eip'])} esp={r['esp']:#x}{stuck}")
+                g.resume(r["eip"], bps)
+                continue
+            r = g.regs()
+            eip = r["eip"]
+            what = bps.get(eip)
+            if what == "entry":
+                ke = kernel_exports(g)
+                for va, n in ke.items():
+                    g.bp(va)
+                    bps[va] = "kernel:" + n
+                idt, txt = idt_handlers(g)
+                for va, (v, n) in idt.items():
+                    if v == 0x0E and a.no_pf:
+                        continue
+                    g.bp(va)
+                    bps[va] = "fault:" + n
+                report(f"entry reached eip={eip:#x}; kernel bps {sorted(ke.values())}; "
+                       f"fault bps {sorted(n for v, n in idt.values())}" +
+                       ("" if idt else f"; no IDT from monitor: {txt[:80]!r}"))
+                g.resume(eip, bps)
+                continue
+            if what == "main":
+                report(f"_main reached eip={eip:#x}")
+                g.resume(eip, bps)
+                continue
+            nstops += 1
+            stack = [g.dword(r["esp"] + 4 * i) for i in range(6)]
+            sstr = " ".join(f"{v:08x}" if v is not None else "????????" for v in stack)
+            if what == "trap":
+                ret, namep = stack[0], stack[1]
+                name = g.cstr(namep) if namep else None
+                tid = (ret - 10 - stub_base) // 16 if ret and stub_base else None
+                row = traps.get(name or "", {})
+                report(f"TRAP id={tid} {name} va={row.get('va') or '?'} from={row.get('referenced_from', '?')} "
+                       f"caller={stack[2]:#x} {where(stack[2])}")
+                pop, ctor = trap_return(name or "")
+                if a.skip_traps and stack[2] and pop is not None and skipped < a.max_skips:
+                    skipped += 1
+                    nstops -= 1
+                    g.cmd("P8=" + struct.pack("<I", stack[2]).hex())
+                    g.cmd("P4=" + struct.pack("<I", r["esp"] + 12 + pop).hex())
+                    g.cmd("P0=" + struct.pack("<I", r["ecx"] if ctor else 0).hex())
+                    log.write(f"  skipped (popped {pop}, eax={'this' if ctor else 0})" + chr(10))
+                    g.send("c")
+                    continue
+                break
+            if what and what.startswith("fault:"):
+                v = next(k for k, (n2) in VECTORS.items() if "fault:" + n2 == what)
+                o = 1 if v in ERRCODE else 0
+                feip = stack[o]
+                cr2 = ""
+                if v == 0x0E:
+                    txt, _ = g.monitor("info registers")
+                    m = re.search(r"CR2=([0-9a-fA-F]+)", txt)
+                    cr2 = f" cr2={m.group(1)}" if m else ""
+                report(f"FAULT {what[6:]} err={stack[0] if o else 0:#x} at eip={feip:#x} {where(feip)}{cr2} "
+                       f"stack={sstr}")
+                for line in backtrace(r["esp"] + 4 * (o + 3)):
+                    report("    bt " + line, shot=False)
+                if a.continue_faults:
+                    g.resume(eip, bps)
+                    continue
+                break
+            if what and what.startswith("kernel:"):
+                report(f"{what[7:]} code={stack[1]:#x} args={sstr} caller={stack[0]:#x} {where(stack[0])}")
+                break
+            report(f"STOP {pkt} eip={eip:#x} {where(eip)} eax={r['eax']:#x} ecx={r['ecx']:#x} "
+                   f"esp={r['esp']:#x} stack={sstr}")
+            break
+        else:
+            report(f"end: timeout/stops reached ({nstops} stops)")
+    finally:
+        cleanup()
+        log.close()
+
+
+if __name__ == "__main__":
+    main()

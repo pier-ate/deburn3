@@ -14,7 +14,8 @@ Pipeline (docs/research/mvp-link.md):
     own src initialisers run through the real CRT); low-confidence data relocations stay as raw bytes.
  3. Link src + blobs + the XDK libraries the original lists (xapilib, libcmt, libcpmt, d3d8ltcg,
     xgraphicsltcg, dsound, xmv, xonlines, xvoice, xboxkrnl) as an Xbox executable, entry mainCRTStartup.
-    Pass 1 runs with /FORCE:UNRESOLVED only to learn the unresolved symbols and the src symbol map; then every
+    Pass 1 runs with /FORCE:UNRESOLVED and /OPT:NOREF (so LTCG keeps decompiled functions nothing calls yet) only to
+    learn the unresolved symbols and the src symbol map; then every
     unresolved symbol is closed, in this order:
       - alias (/ALTERNATENAME) to a real definition: blob symbol _f_/_d_<va> when the name's address is known
         (config/symbols.csv, declaration comments, C_vt_<va> class names), an XDK library symbol at that
@@ -63,7 +64,10 @@ LIB_EQUIV = {"d3d8.lib": "d3d8ltcg.lib", "xgraphics.lib": "xgraphicsltcg.lib", "
 # D3DDevice_SetTextureStageStateNotInline 0x355610 (TextureState [ecx*4+0x35D498], DirtyFlags read-or-write
 # [0x35FB50]), D3DDevice_BeginPush 0x351C20 (pDevice [0x35FB48]), docs/research/xbox-platform.md (RenderState).
 LIB_DATA = [(0x35FB48, 4, "_D3D__pDevice"), (0x35FB50, 4, "_D3D__DirtyFlags"),
-            (0x35FB58, 166 * 4, "_D3D__RenderState"), (0x35D498, 4 * 32 * 4, "_D3D__TextureState")]
+            (0x35FB58, 166 * 4, "_D3D__RenderState"), (0x35D498, 4 * 32 * 4, "_D3D__TextureState"),
+            # Direct3D_SetPushBufferSize(0x200000, 0x80000) inlined into main 0x156400 (mov [0x360A00],0x200000;
+            # mov [0x3609FC],0x80000): D3D::CDevice::m_PushBufferSize / m_PushSegmentSize (the KickOffSize argument)
+            (0x360A00, 4, "?m_PushBufferSize@CDevice@D3D@@2KA"), (0x3609FC, 4, "?m_PushSegmentSize@CDevice@D3D@@2KA")]
 # CRT entry points libmatch couldn't name (alternate entries and asm), identified by disassembly (mvp1 report)
 MANUAL_LIB_NAMES = {0x24419D: "_malloc", 0x243A41: "_atoi", 0x245642: "_feof", 0x244E9C: "__CIpow",
                     0x243AD0: "_strchr", 0x245C30: "_strcat"}
@@ -246,6 +250,15 @@ def load_name_maps():
         (datas if r["kind"] == "data" else funcs).setdefault(r["name"], va)
     for name, va in decl_function_addresses().items():
         funcs.setdefault(name, va)
+    # globals src declares at a library-data address (datadefs only maps .rdata/.data/.bss), e.g.
+    # `extern int g_heapSize360A00; // 0x00360A00` in src/assets/assets_001.cpp -> LIB_DATA
+    rx = re.compile(r"^(?:extern\s+)[^;{}()]*?([A-Za-z_][A-Za-z0-9_]*)\s*(?:\[[^]]*\])?\s*;\s*//\s*(?:0x)?0*([0-9A-Fa-f]{6})\b")
+    for f in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True) + \
+            glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True):
+        for line in open(f, encoding="utf-8", errors="replace"):
+            m = rx.match(line)
+            if m and any(v <= int(m.group(2), 16) < v + sz for v, sz, _ in LIB_DATA):
+                datas.setdefault(m.group(1), int(m.group(2), 16))
     import datadefs
     try:
         datas.update(datadefs.data_address_map())
@@ -273,11 +286,34 @@ def decl_function_addresses():
     Names declared at several addresses are dropped."""
     seen = {}
     pat = re.compile(r"^[A-Za-z_][^;/{}=]*?\b([A-Za-z_][A-Za-z0-9_]*)\s*\([^;{}]*\)\s*;\s*//\s*(?:FUNCTION:?\s*)?(?:0x)?0*([0-9A-Fa-f]{5,6})\b")
+    # class members: `    void Init();   // 0x00015A60 (...)` inside `struct CGameObjStartup {` -> CGameObjStartup::Init
+    mpat = re.compile(r"^\s+(?:virtual\s+|static\s+|inline\s+)*[A-Za-z_][^;/{}=]*?\b(~?[A-Za-z_][A-Za-z0-9_]*)\s*\([^;{}]*\)"
+                      r"\s*(?:const\s*)?(?:=\s*0\s*)?;\s*//\s*(?:FUNCTION:?\s*)?(?:0x)?0*([0-9A-Fa-f]{5,6})\b")
+    opener = re.compile(r"^(?:struct|class)\s+(?:__declspec\([^)]*\)\s*)?([A-Za-z_][A-Za-z0-9_]*)\b[^;]*$")
     for f in glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True) +             glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):
+        depth, cls, pending = 0, None, None
         for line in open(f, encoding="utf-8", errors="replace"):
-            m = pat.match(line)        # top-level only (class members are indented)
-            if m:
-                seen.setdefault(m.group(1), set()).add(int(m.group(2), 16))
+            code = line.split("//")[0]
+            if depth == 0:
+                m = pat.match(line)    # top-level free function
+                if m:
+                    seen.setdefault(m.group(1), set()).add(int(m.group(2), 16))
+                mo = opener.match(code)
+                if mo:
+                    pending = mo.group(1)
+            elif depth == 1 and cls:
+                m = mpat.match(line)
+                if m:
+                    seen.setdefault(f"{cls}::{m.group(1)}", set()).add(int(m.group(2), 16))
+            for ch in code:
+                if ch == "{":
+                    depth += 1
+                    if depth == 1:
+                        cls, pending = pending, None
+                elif ch == "}":
+                    depth = max(0, depth - 1)
+                    if depth == 0:
+                        cls = None
     return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1 and 0x11000 <= next(iter(v)) < 0x2CC200}
 
 
@@ -390,7 +426,11 @@ def link(objs, aliases, force, tag):
     args = ["/nologo", "/MACHINE:I386", "/SUBSYSTEM:XBOX", "/NODEFAULTLIB", "/ENTRY:mainCRTStartup", "/LTCG",
             "/OPT:REF", "/FIXED:NO", f"/MAP:{mapf}", f"/OUT:{exe}", f"@{rsp}"]
     if force:
+        # diagnostic pass: /OPT:NOREF keeps the decompiled functions nothing references yet in the map, so that
+        # src_va knows them (a declaration under another name, e.g. CGameObjStartup::Init -> CRaceObj::Init
+        # 0x15A60, can then be aliased to them instead of becoming a trap)
         args.insert(-3, "/FORCE:UNRESOLVED")
+        args[args.index("/OPT:REF")] = "/OPT:NOREF"
     r = xdk.run("link", args, capture_output=True, text=True)
     log = r.stdout + r.stderr
     open(os.path.join(OUT, f"link_{tag}.log"), "w").write(log)
