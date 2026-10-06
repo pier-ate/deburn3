@@ -81,23 +81,6 @@ void CSfxPlayer::PlayMedal(int medal, bool ding)
     g_feSink[12] = m_enabled;
 }
 
-static CFeTitleSprite *volatile g_titleSpr;
-// 0xC8F10 (both on the stack, ret 8; 8-aligned frame): it also sets the backdrop and arrow quads up.
-void __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style)
-{
-    CONV_STACK(w);
-    CONV_STACK(style);
-    // Globals, not CVec2 locals: a vector local in this stand-in would limit SetupFull to two scratch-register
-    // parameters (ltcg-conventions.md R11; the game passes this, pivot and anchor in EAX, ECX, EDX).
-    static CVec2 anchor(1.0f, 2.0f);
-    static CVec2 pivot(0.0f, 0.0f);
-    static CVec2 size(3.0f, 4.0f);
-    g_feClob();
-    g_titleSpr->SetupFull(&anchor, &pivot);
-    g_titleSpr->SetupArrow(&anchor, &pivot, &size, (const CVec4 *)g_feCameraTarget, g_feTexture46468C[style],
-                           0.0f);
-    g_feSink[2] = style + (int)w;
-}
 
 
 // FeTitleApplyStyle (0xC8CD0) callees and globals.
@@ -106,6 +89,7 @@ void __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style)
 #include "game/racers.h"
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord);   // 0x5A920
 void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style);                     // 0xC8CD0
+bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style);                       // 0xC8F10
 CTextBank *g_textBank;
 extern "C" char g_netSessionStorage[0x31000];   // no vtable of CLobbyClient wanted
 char g_netSessionStorage[0x31000];
@@ -124,4 +108,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_widget.SetArrow(g_feSink[7], (short)g_feSink[8]);
     Func_C8A60(g_feSink[9], &g_widget);
     FeTitleApplyStyle(&g_widget, g_feSink[10]);
+    FeTitleSetStyle(&g_widget, g_feSink[11]);
 }

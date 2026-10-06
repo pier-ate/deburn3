@@ -1,0 +1,60 @@
+// Stand-ins for 0xA76D0 / 0xA7A00 (online_004): the lobby list library, the lobby enumeration
+// callbacks, the buddy Block call and a few widget calls.
+#include "frontend/online/screens_online_004.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/widgetmgr.h"
+#include "cg1/lobbyclient.h"
+#include "cg1/buddyclient.h"
+#include "common/pin.h"
+#include "core/conv.h"
+static void (*volatile g_l76Clob)();
+static volatile int g_l76Sink[16];
+static const void *volatile g_l76Esc;
+CVec4 g_feColourSelected;
+void *volatile g_l76Escape[] = { &g_feColourSelected };
+extern "C" {
+int  LobbyListUpdate(void *list) { g_l76Esc = list; g_l76Clob(); return g_l76Sink[0]; }
+int  LobbyListCount(void *list) { g_l76Esc = list; g_l76Clob(); return g_l76Sink[1]; }
+}
+PIN_FUNC(LobbyListUpdate);
+PIN_FUNC(LobbyListCount);
+// 0x1BB5B0 (this=ECX, ret 0x10) and 0x1BB4B0 (slot 17, ret 0xC): enumerate through the callback.
+int CLobbyClient::ListPlayers(int first, int last, LobbyPlayerListCb cb, void *ctx)
+{
+    g_l76Sink[10] = (int)this;
+    CONV_STACK(first); CONV_STACK(last); CONV_STACK(cb); CONV_STACK(ctx);
+    g_l76Esc = (void *)cb; g_l76Esc = ctx;
+    g_l76Sink[2] = first + last + (int)this;
+    g_l76Clob();
+    return g_l76Sink[3];
+}
+typedef int (CLobbyClient::*PFN_L76ListPlayers)(int, int, LobbyPlayerListCb, void *);
+PIN_METHOD(CLobbyClient, ListPlayers, PFN_L76ListPlayers);
+int CLobbyClient::Vfn17(int index, PlayerListCb cb, void *ctx)
+{
+    g_l76Sink[11] = (int)this;
+    CONV_STACK(index); CONV_STACK(cb); CONV_STACK(ctx);
+    g_l76Esc = (void *)cb; g_l76Esc = ctx;
+    g_l76Sink[4] = index + (int)this;
+    g_l76Clob();
+    return g_l76Sink[5];
+}
+// 0x1BE5E0 CBuddyClient::Block: the real body over a stubbed library call.
+extern "C" int BuddyApiBlock(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+{ g_l76Esc = n; g_l76Esc = u; g_l76Sink[6] = (int)r + (int)cb; g_l76Clob(); return g_l76Sink[6]; }
+PIN_FUNC(BuddyApiBlock);
+void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_l76Clob(); g_l76Sink[7] = error; }
+int CBuddyClient::Block(const char *name, BuddyDoneT done, void *user)
+{
+    m_blockDone = done;
+    m_blockUser = user;
+    return BuddyTranslateError(BuddyApiBlock(m_ref, name, BuddyBlockCallback, this));
+}
+// 0xD0120 C_vt_003AB5A8::Func_D0120: this=ECX, value=EAX, tail-called; calls out.
+void C_vt_003AB5A8::Func_D0120(int value) { g_l76Sink[8] = value; g_l76Sink[9] = (int)this; g_l76Clob(); }
+// 0xD5AD0 C_vt_003AB5D0::Release: this=ECX and kept; the real body is a loop that clobbers EAX/EDX.
+void C_vt_003AB5D0::Release()
+{
+    g_l76Sink[12] = 1 << (int)this;
+    g_l76Sink[13] = g_l76Sink[14] / g_l76Sink[15];
+}

@@ -377,6 +377,205 @@ void COnlineScreen3ABDF4::Func_A7410()
     }
 }
 
+// FUNCTION: 0x000a76d0 ?Func_A76D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING register roles in the row-count/cursor-clamp block: game has shown=EAX and pos=CX (mov cx,[ebx+0x28]; lea ecx,[eax-1]) and reloads m_gameList.pos for Style(); ours has shown=ECX, pos=AX; everything else (ListPlayers/Vfn17 conventions, flag loads before the style store, pad loops) matches; tried: pos local after/before shown, direct m_gameList.pos accesses, flags loads before the Style store)
+// State 2 (the game list): refreshes the nine rows from the lobby list, then handles the pads: up/down
+// move the cursor (scrolling at the ends), accept asks for the picked name, back returns to the menu.
+void COnlineScreen3ABDF4::Func_A76D0()
+{
+    CPad *pads[kNumPads];
+    LobbyListUpdate(g_netSession.m_lobby.m_3f0);
+    int total = LobbyListCount(g_netSession.m_lobby.m_3f0);
+    if (m_scroll >= total)
+        m_scroll = total - 1;
+    m_468 = 0;
+    m_464 = -1;
+    g_netSession.m_lobby.ListPlayers(m_scroll, m_scroll + 8, (LobbyPlayerListCb)OnlineMenuRowCallback, this);
+    for (int i = m_468; i < 9; i++)
+        *m_rows[i] = 0;
+    int shown = total - m_scroll;
+    if (shown >= 9)
+        shown = 9;
+    unsigned short pos = m_gameList.pos;
+    m_gameList.count = (unsigned short)shown;
+    if (pos >= shown)
+        pos = (unsigned short)(shown - 1);
+    m_gameList.pos = pos;
+    m_24 = (unsigned short)(pos + m_scroll);
+    m_26 = (short)total;
+    int flagsA = g_widgetMgr.m_w0D80.Raw<int>(0x10) | 4;
+    int flagsB = g_widgetMgr.m_w0D80.Raw<int>(0x14);
+    Style(m_gameList.pos) = g_feFade.colour;
+    if (g_widgetMgr.m_w0D80.m_active) {
+        CFeWidget *w = &g_widgetMgr.m_w0D80;
+        w->Release();
+    }
+    g_widgetMgr.m_w0D80.Func_D4700(flagsA, flagsB, 3);
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        if (p && p->menu.rep[kMenuUp].pressed) {
+            if (m_gameList.pos) {
+                m_gameList.pos--;
+                return;
+            }
+            if (m_scroll > 0) {
+                m_scroll--;
+                return;
+            }
+            goto done;
+        }
+    }
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        if (p && p->menu.rep[kMenuDown].pressed) {
+            if (m_gameList.pos + 1 < m_gameList.count) {
+                m_gameList.pos++;
+                return;
+            }
+            if (m_gameList.pos < total - m_scroll - 1) {
+                m_scroll++;
+                return;
+            }
+            goto done;
+        }
+    }
+    if (g_race.input.MenuAccept(0)) {
+        m_name[0] = 0;
+        g_netSession.m_lobby.Vfn17(m_gameList.pos + m_scroll, (PlayerListCb)OnlineMenuNameCallback, this);
+        if (m_name[0]) {
+            CloseEntryWidgets();
+            Func_A84A0();
+        }
+    } else if (g_race.input.MenuBack(0)) {
+        CloseEntryWidgets();
+        ResetMenu();
+    } else if (g_race.input.MenuPressed10(0)) {
+        bool started = g_sfx.m_started;
+        float timer = g_fe_557838;
+        g_fe_557A68 = 0x24;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = timer;
+        g_feScreenPhase = 3;
+        if (!started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+done:
+    Style(m_gameList.pos) = g_feColourSelected;
+}
+
+// FUNCTION: 0x000a7a00 ?Func_A7A00@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING the game pushes ebx/ebp/esi/edi at entry and keeps zero in EBX and the constant 3 in EBP (flagsB loaded into EBP first, then mov ebp,3 reused for the three D4700 style args and the phase store); ours uses immediates, flagsB in EBX and no constant registers; switch table/case structure, callee conventions and the sound block follow the disassembly; tried: Release stand-in clobbering EAX/EDX (made it keep flags in callee-saved regs), named kPromptStyle constant)
+// State 0 (the main menu): shows the hints of the picked item, and on accept runs it (join a game,
+// the chat page, the add-buddy page, ...); back leaves, up/down move the cursor.
+void COnlineScreen3ABDF4::Func_A7A00()
+{
+    const int kPromptStyle = 3;
+    int flagsA = g_widgetMgr.m_w0D80.Raw<int>(0x10);
+    int flagsB = g_widgetMgr.m_w0D80.Raw<int>(0x14);
+    if (m_items[m_list.pos].enabled)
+        flagsA &= ~4;
+    else
+        flagsA |= 4;
+    g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(flagsA, flagsB, kPromptStyle);
+    if (g_race.input.MenuAccept(0) && !m_items[m_list.pos].enabled) {
+        switch (m_list.pos) {
+        case 0:
+            if (m_464 == m_gameList.pos) {
+                g_fe_557A68 = 0x2C;
+                goto sound;
+            } else {
+                m_state = STATE_4;
+                int busy = g_buddyClient.Block(m_name, (BuddyDoneT)OnlinePromptCallbackA, this);
+                const unsigned short *const *strings = g_textBank->strings;
+                const unsigned short *button1 = 0;
+                const unsigned short *button2 = 0;
+                if (!busy) {
+                    const unsigned short *text = strings[0x51];
+                    if (g_promptButtons[0].first <= 9)
+                        button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+                    if (g_promptButtons[0].second <= 9)
+                        button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+                    g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+                    g_widgetMgr.m_w0D80.Release();
+                } else {
+                    const unsigned short *text = strings[0x53];
+                    if (g_promptButtons[4].first <= 9)
+                        button1 = strings[g_buttonTextIds[g_promptButtons[4].first]];
+                    if (g_promptButtons[4].second <= 9)
+                        button2 = strings[g_buttonTextIds[g_promptButtons[4].second]];
+                    g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+                    g_widgetMgr.m_w0D80.Release();
+                    g_widgetMgr.m_w0D80.Func_D4700(4, 0, kPromptStyle);
+                }
+                return;
+            }
+        case 1:
+            m_state = STATE_5;
+            g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
+            g_widgetMgr.m_w0F40.Func_D0120(0x27E);
+            g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 0xF);
+            return;
+        case 2:
+            g_fe_557A68 = 0x2C;
+            goto sound;
+        case 3: {
+            m_state = STATE_7;
+            const unsigned short *const *strings = g_textBank->strings;
+            const unsigned short *text = strings[0x47];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[14].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[14].first]];
+            if (g_promptButtons[14].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[14].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, false);
+            g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x104, 0, 0xC);
+            return;
+        }
+        case 4:
+            g_fe_557A68 = 0x2A;
+            goto sound;
+        }
+        return;
+    } else if (g_race.input.MenuBack(0)) {
+        if (g_widgetMgr.m_w0AC4.m_active)
+            g_widgetMgr.m_w0AC4.Release();
+        Func_A8330();
+        return;
+    } else if (g_race.input.MenuUp(0) && m_list.pos) {
+        m_list.pos--;
+        return;
+    } else if (g_race.input.MenuDown(0) && m_list.pos + 1 < m_list.count) {
+        m_list.pos++;
+        return;
+    } else if (g_race.input.MenuPressed10(0)) {
+        g_fe_557A68 = 0x24;
+        goto sound;
+    }
+    return;
+sound:
+    {
+        float timer = g_fe_557838;
+        bool started = g_sfx.m_started;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = timer;
+        g_feScreenPhase = 3;
+        if (!started) {
+            g_sfx.m_started = true;
+            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, g_sfx.m_enabled, 0.0f);
+        }
+    }
+}
+
 // FUNCTION: 0x000a7d50 ?Func_A7D50@COnlineScreen3ABDF4@@
 // The text entry was confirmed. State 1: the typed line goes out as a lobby chat message (an empty
 // line restores the previous state). State 5: it is sent as a buddy message to the picked name and

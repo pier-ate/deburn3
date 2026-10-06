@@ -46,8 +46,22 @@ float g_fe_570760;
 float g_fe_5707C0;
 
 // 0xC8F10 (this and style on the stack, ret 8; an 8-aligned frame): sets the style up and
-// activates the widget. Not decompiled yet.
-void __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style);
+// activates the widget.
+bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style);
+extern float g_fe_5707B0;               // 0x005707B0
+extern float g_fe_5707EC;               // 0x005707EC
+extern float g_fe_570748;               // 0x00570748
+extern float g_fe_570798;               // 0x00570798
+extern float g_fe_5707A8;               // 0x005707A8
+extern float g_fe_5707BC;               // 0x005707BC
+extern float g_fe_5707FC;               // 0x005707FC
+extern signed char g_feTitleIconIdx[];  // 0x003EBC52 (icon index per title type)
+extern CTextBank *g_textBank2;          // 0x004D5330 (the text bank after g_textBank)
+// 0xC8710: the text id of the current event's caption (10 = none); no arguments.
+int FeTitleEventTextId();
+struct CTextSprite;
+void __stdcall SetupTextSprite(CTextSprite *spr, const CVec2 *pos, const CVec2 *pivot, float h,
+                               const wchar_t *text, float maxWidth);   // 0xF8590 (frontend/textsprite.h)
 // 0xC9370 (this=ESI, text on the stack, ret 4; an 8-aligned frame): lays the text out.
 void __stdcall FeTitleLayoutText(C_vt_003AB490 *w, const unsigned short *text);
 
@@ -301,6 +315,93 @@ void C_vt_003AB490::Release()
     if (m_14) {
         g_feTexDict.Free(m_14, m_layer + 2);
         m_14 = 0;
+    }
+}
+
+// FUNCTION: 0x000c8f10 ?FeTitleSetStyle@@YG_NPAVC_vt_003AB490@@H@Z (NONMATCHING XMM numbering and store schedule: game keeps zero in XMM4 and extra in XMM5 (ours XMM3/XMM4, SetupFull here is itself NONMATCHING and clobbers fewer XMMs), pushes esi/edi after the field stores, stores the pivot (0,0) pair at [ebp-8] before the (0,y) pair; the case bodies follow the disassembly and the byte-index table/dword table are reproduced; tried: FeTitleEventTextId stand-in as a clobber (spilled extra) vs a leaf, anchor/pivot declaration order)
+// Activates the title widget in state `type` and builds the sprites for it: the backdrop always,
+// then (types 0-2) an arrow with its sound, (4) the banner icon, (6-9) an icon from the icon table,
+// (10-12) the caption of a style, (14) the caption text of the current event.
+bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int type)
+{
+    CONV_STACK(w);
+    CONV_STACK(type);
+    w->m_active = true;
+    w->m_0B = false;
+    int texture = g_feTextureId;
+    w->Raw<unsigned char>(0x26) = (unsigned char)type;
+    int layer = w->m_layer;
+    w->Raw<short>(0x24) = 0xF90;
+    w->Raw<int>(0x20) = 0;
+    w->Raw<float>(0x1C) = -1.0f;
+    w->Raw<char>(0x27) = 0;
+    w->Raw<char>(0x28) = 0;
+    w->m_0c = 0;
+    w->m_10 = g_feTexDict.Alloc(layer, texture);
+    float extra = 0.0f;
+    if (g_feScreenPhase != 0)
+        extra = g_fe_5707B0;
+    CVec2 anchor(0.0f, g_fe_5707EC + extra);
+    CVec2 pivot(0.0f, 0.0f);
+    ((CFeTitleSprite *)w->m_10)->SetupFull(&anchor, &pivot);
+    switch (type) {
+    case 0:
+    case 1:
+    case 2: {
+        w->m_14 = g_feTexDict.Alloc(w->m_layer + 2, g_feTextureId);
+        CVec2 size(100.0f, 100.0f);
+        CVec2 pv(0.0f, 0.0f);
+        CVec2 at(g_fe_570750, g_fe_5707C0);
+        ((CFeTitleSprite *)w->m_14)->SetupArrow(&at, &pv, &size, (const CVec4 *)g_feCameraTarget,
+                                                g_feTexture46468C[w->Raw<signed char>(0x26)], 0.0f);
+        w->Raw<char>(0x27) = 1;
+        g_sfx.PlayMedal(w->Raw<signed char>(0x26), false);
+        return true;
+    }
+    case 4: {
+        w->m_14 = g_feTexDict.Alloc(w->m_layer + 2, g_feTextureId);
+        CVec2 size(320.0f, 80.0f);
+        CVec2 at(g_fe_570748, g_fe_570798 + extra);
+        CVec2 pv(0.0f, 0.0f);
+        ((CFeSprite *)w->m_14)->SetImage(&at, &pv, &size, (const CVec4 *)g_feCameraTarget, (&g_feArrowTexture)[2],
+                                         &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
+        return true;
+    }
+    case 6:
+    case 7:
+    case 8:
+    case 9: {
+        int icon = g_feTitleIconIdx[type];
+        w->m_14 = g_feTexDict.Alloc(w->m_layer + 2, g_feTextureId);
+        CVec2 size(100.0f, 100.0f);
+        CVec2 at(g_fe_5707BC, g_fe_5707FC);
+        CVec2 pv(0.0f, 0.0f);
+        ((CFeSprite *)w->m_14)->SetImage(&at, &pv, &size, (const CVec4 *)g_feCameraTarget,
+                                         (&g_feArrowTexture)[icon], &g_feIconUVs[0].uv0,
+                                         &g_feIconUVs[0].uv1, 0);
+        return true;
+    }
+    case 10:
+        FeTitleApplyStyle(w, 2);
+        return true;
+    case 11:
+        FeTitleApplyStyle(w, 0);
+        return true;
+    case 12:
+        FeTitleApplyStyle(w, 1);
+        return true;
+    case 14: {
+        int id = FeTitleEventTextId();
+        if (id != 10) {
+            w->m_14 = g_feTexDict.Alloc(w->m_layer + 2, g_feTextureId);
+            CVec2 pv(0.0f, 0.0f);
+            CVec2 at(30.0f, g_fe_5707A8 + extra);
+            SetupTextSprite((CTextSprite *)w->m_14, &at, &pv, 60.0f, g_textBank2->strings[id], 384.0f);
+        }
+        return true;
+    }
+    default:
+        return true;
     }
 }
 

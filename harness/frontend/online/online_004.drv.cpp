@@ -13,7 +13,6 @@ bool g_fe_57BD1C;
 #define ONL_WIDGETS
 #define ONL_SETUP_F0EA0
 #define ONL_REL_AB558
-#define ONL_REL_AB5D0
 #define ONL_REL_AB4A8
 #define ONL_REL_AB5D8
 #define ONL_POLL
@@ -43,7 +42,7 @@ void COnlineScreen3ABDF4::Func_A86D0() { CVec4 v; g_a86d0Ptr = &v; g_onlSink[14]
 // 0xC1970: this=EAX, mode on the stack, ret 4 (tail jump).
 void C_vt_003AB540::Func_C1970(int mode) { CONV_STACK(mode); ONL_ALIGNED_FRAME(); g_onlSink[15] = m_layer + mode; g_onlClob(); }
 // 0xCD7F0: this=ECX (kept), calls out.
-void C_vt_003AB5A8::Func_CD7F0() { ONL_ALIGNED_FRAME(); ((COnlPinned *)this)->Touch(); g_onlSink[16] = 1; }
+bool C_vt_003AB5A8::Func_CD7F0() { ONL_ALIGNED_FRAME(); ((COnlPinned *)this)->Touch(); g_onlSink[16] = 1; return true; }
 // 0x9F790: the lobby's buddy callback (its address is stored).
 bool OnPlayerName(const char *volatile tag, const char *name) { g_onlSink[23] = (int)tag + (int)name; g_onlClob(); return true; }
 // The 0xF40 widget's page selectors (this=EAX, call out), CF2E0 (type and index on the stack, ret 8)
@@ -73,21 +72,8 @@ void *g_fe_554954;
 void *volatile g_onlEscape4[] = { &g_fe_554954 };
 
 // Callees in this TU that are not decompiled yet.
-// 0xA71E0, 0xA7A00, 0xA8F80: this=EAX, calls out.
-void COnlineScreen3ABDF4::Func_A7A00() { ONL_ALIGNED_FRAME(); g_onlSink[5] = m_state; g_onlClob(); }
+// 0xA71E0, 0xA8F80: this=EAX, calls out (0xA7A00 and 0xA76D0 are real now).
 // 0xA7410: this on the stack (ret 4).
-// 0xA76D0: this=EBX (kept), calls out.
-void COnlineScreen3ABDF4::Func_A76D0()
-{
-    ONL_ALIGNED_FRAME();
-    char *p = (char *)this;
-    int a = g_onlSink[9], b = g_onlSink[10];
-    g_onlClob();
-    g_onlSink[11] = p[1] + a + b;
-    Func_A84A0();
-    g_onlClob();
-    g_onlSink[12] = p[2] + a + b;
-}
 // 0x1BD5F0 CLobbyClient::MoveToLobby: this=ESI (kept), calls out.
 int CLobbyClient::MoveToLobby() { g_onlClob(); g_onlSink[13] = m_error; return m_busy; }
 // 0x141440 CSfxPlayer::Func_141440 (this=EAX): the real body.
