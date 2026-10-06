@@ -148,6 +148,11 @@ struct SFloatMesh
 // triangle (a, b, c) touch the box; out receives its normal.
 bool TriangleBoxTest(const CVec4 *b, const CVec4 *a, const CAabb *box, const CVec4 *c, CVec4 *out);
 
+// 0x001B1780 (mesh=EAX, seg, cb and user on the stack, caller-pop; aligned frame; p351): casts the segment against a
+// float-vertex mesh, calling cb for every triangle hit (a quad's second triangle is p2 p1 p3); stops (0) when cb
+// returns false, else returns whether any was hit.
+int CastSegmentFloatMesh(const SFloatMesh *mesh, const CMoveSegment *seg, PFN_MeshHit cb, void *user);
+
 // 0x001B1D40 (mesh=EAX, box=ECX, cb and user on the stack, caller-pop): calls cb for every triangle of
 // the mesh that touches the box; stops (0) when cb returns false, else returns whether any was hit.
 int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *user);

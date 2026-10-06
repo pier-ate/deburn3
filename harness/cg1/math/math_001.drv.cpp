@@ -53,6 +53,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 17: g_sink = SphereBoxClass((const CAabb *)&tri[0], &out[0]); break;
     case 18: g_sink = ((CCollMesh *)hdr)->Query(tri, out); break;
     case 19: WalkMesh((int)hdr, (void *)&tri[0], (void *)g_meshCb, out); break;
+    case 20: g_sink = CastSegmentFloatMesh((const SFloatMesh *)tri, (const CMoveSegment *)&tri[2], g_meshCb, out); break;
     case 6: g_sink = SphereTouchesBox(aabb, &tri[0]); break;
     }
 }

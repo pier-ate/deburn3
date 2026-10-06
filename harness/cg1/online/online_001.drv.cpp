@@ -282,3 +282,9 @@ extern "C" __declspec(dllexport) void HarnessSetClockStart(int id)
 {
     g_netSession.Func_1B7AB0(id);
 }
+
+// 0xFC4A4: `push 0x400; push 0x8000; push 0x468928; mov eax,8; lea ecx,[edi+0x307e0]; call` (p351)
+extern "C" __declspec(dllexport) void HarnessSessionReset(CNetSession *s)
+{
+    s->Func_1B7460((const int *)((char *)s + 0x307e0), 0x468928, 0x8000, 0x400, 8);
+}

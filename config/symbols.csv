@@ -4832,3 +4832,5 @@ address,name,kind,convention,confidence,source,notes
 0x000AB520,C_vt_003AC0B8::Slot0,func,thiscall,low,p347_fron,per-frame input of the game-filter screen (NONMATCHING)
 0x001BCA20,LobbyTranslateError,function,custom(code=ECX),high,p352_cg1,fourcc lobby error -> client status
 0x001BF760,Reset2DRenderState,function,custom,high,p352_cg1,2D lib default RwXb render/stage states then flush
+0x001B7460,CNetSession::Func_1B7460,function,custom(this=EDI;count=EAX;ids=ECX;stack base/total/stride;ret 0xC),medium,p351_cg1,session reset for count players + 32 entries + 20 msg headers + link Init
+0x001B1780,CastSegmentFloatMesh,function,custom(mesh=EAX;stack seg/cb/user),medium,p351_cg1,float-mesh segment cast with per-hit callback (caller CShotTree_Cast 0x1AFC90)

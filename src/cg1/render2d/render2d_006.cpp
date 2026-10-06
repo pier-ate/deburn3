@@ -5,6 +5,7 @@
 #include "core/conv.h"
 #include <string.h>
 #include "core/ftoi.h"
+#include "core/maths.h"          // MinF
 #include "core/vec4.h"
 #include "vehicle/collisionhull.h"      // Vec4Min
 #include "render/eatrax.h"              // CSpriteView
@@ -61,6 +62,110 @@ void CFeCamera::SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 
     out->size = *size;
     out->colour = *colour;
     out->draw = DrawFeCameraSprite;
+}
+
+// What SetupScaled / Setup stored in the sprite at +0x20 (the draw callback's context): the inverse size, the
+// pivot ratio of a flat backdrop, the camera whose viewport is drawn, and whether the backdrop is wanted.
+struct CFeCameraCtx
+{
+    CVec2      invSize;                 // +0x00 (sprite +0x20)
+    CVec2      pivot;                   // +0x08 (sprite +0x28)
+    CFeCamera *camera;                  // +0x10 (sprite +0x30)
+    bool       backdrop;                // +0x14 (sprite +0x34)
+};
+
+// The 2D library's helpers as the camera sprite draw expands them (forward copies of the declarations below).
+extern unsigned char g_d3dDirtyFlags;           // 0x0035D6A8
+extern unsigned      g_d3dVSConstShadow[8];     // 0x003609D8
+extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
+extern int           g_2dPrimTable[][3];        // 0x003A7C28
+extern int           g_2dPrim;                  // 0x004A1AD0
+extern struct C2DVertex g_2dVerts[];            // 0x00752F78
+extern int           g_rsCount;                 // 0x0075DB60
+extern int           g_rsList[];                // 0x0075DE20
+extern int           g_rsQueuedTab[];           // 0x0075DB80 + id * 4
+extern int           g_rsValueTab[];            // 0x0075D4A0 + id * 4
+void __fastcall D3D_SetVSConstNotInlineFast(int reg, const void *data, int count);   // 0x0034F9A0
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
+
+static __forceinline void Flush2DInline()
+{
+    if (!(g_d3dDirtyFlags & 0x10))
+        memcpy(g_d3dVSConstShadow, g_2dVSConst, sizeof(g_2dVSConst));
+    D3D_SetVSConstNotInlineFast(0xBE, g_2dVSConst, 8);
+    RwXbDrawWithState(g_2dPrimTable[g_2dPrim][0], g_2dBatchCount, (int)g_2dVerts, 0x18);
+    g_2dBatchCount = 0;
+}
+
+// Set2DTexelBias (0x1C8650) and Set2DState8F (0x1C8690, render2d_007.cpp) expanded in place.
+static __forceinline void SetTexelBiasInline(float x, float y)
+{
+    if (g_2dBatchCount > 0)
+        Flush2D();
+    g_2dTexelBias.x = x;
+    g_2dTexelBias.y = y;
+}
+
+static __forceinline void SetState8FInline(bool enable)
+{
+    if (g_2dState8F != enable) {
+        if (g_2dBatchCount > 0)
+            Flush2D();
+        if (!g_rsQueuedTab[0x8F]) {
+            g_rsList[g_rsCount] = 0x8F;
+            g_rsQueuedTab[0x8F] = 1;
+            g_rsCount++;
+        }
+        g_rsValueTab[0x8F] = enable;
+        g_2dState8F = enable;
+    }
+}
+
+// FUNCTION: 0x001c59a0 (NONMATCHING `and esp,-16` frame now reproduced (CVec4 rect for the flat backdrop), frame 0x64 vs 0x74; register homes differ: game ctx=EDI, spr=ESI, colour=EBX and the viewport spilled to [esp+0x34], ours ctx=ESI, spr=EBX, viewport=EDI; the inline Flush2D/state-0x8F expansions and the MinF/CVec2 temporaries are the same shape; tried: CVec2[2] vs CVec4 rect, named locals; not iterated further)
+// Draws the front-end camera's viewport as a textured rectangle over the sprite's area (optionally on a flat
+// backdrop first), then restores the 2D library's texel bias and render state 0x8F.
+void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
+{
+    CFeCameraCtx *ctx = (CFeCameraCtx *)vctx;
+    CFeCamera *cam = ctx->camera;
+    const SFeViewport *vp = cam->m_fixed ? 0 : &cam->m_views[cam->m_cur];
+    if (!vp) {
+        g_2dBoundTexture = 0;
+        return;
+    }
+    CVec2 vsize((float)vp->width, (float)vp->height);
+    CVec2 uvs[2];
+    uvs[0] = CVec2(0.0f, 0.0f);
+    SetTexelBiasInline(0.1f, 0.1f);
+    SetState8FInline(true);
+    if (ctx->backdrop) {
+        CVec4 rect;                     // two corners (x0, y0, x1, y1)
+        float px = ctx->pivot.x * spr->size.x;
+        float py = spr->size.y * ctx->pivot.y;
+        rect.x = spr->pos.x - px;
+        rect.y = spr->pos.y - py;
+        rect.z = spr->size.x + spr->pos.x + px;
+        rect.w = spr->size.y + spr->pos.y + py;
+        CVec2 origin(0.0f, 0.0f);
+        Draw2DFlatRects((const CVec2 *)&rect, &spr->colour, &origin, 1);
+    }
+    CVec2 ratio(spr->size.x / ctx->invSize.x, spr->size.y / ctx->invSize.y);
+    CVec2 mn(MinF(ctx->invSize.x, 1.0f), MinF(ctx->invSize.y, 1.0f));
+    CVec2 corners[2];
+    corners[0] = spr->pos + ratio * uvs[0];
+    corners[1] = ratio * mn + corners[0];
+    uvs[1] = mn * vsize;
+    CVec2 origin(0.0f, 0.0f);
+    if (g_2dBatchCount > 0)
+        Flush2DInline();
+    HudEndBatch();
+    g_2dBoundTexture = (C2DTexture *)vp;
+    Present2D();
+    Draw2DRects(corners, (const C2DColour *)&spr->colour, &origin, 1, uvs);
+    if (g_2dBatchCount > 0)
+        Flush2D();
+    SetTexelBiasInline(0.1f, 0.1f);
+    SetState8FInline(false);
 }
 
 // FUNCTION: 0x001c5f40

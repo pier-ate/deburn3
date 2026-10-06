@@ -741,6 +741,56 @@ int CastSegmentFloatMeshNearest(const SFloatMesh *mesh, const CMoveSegment *seg,
     return 1;
 }
 
+// FUNCTION: 0x001b1780 (NONMATCHING structure/instruction stream equal; frame 0x194 vs 0x184 and the CVec4 stack slot layout differ (game: tri0/q1/q2/na.. at 0x60-0x110, SMeshHit at 0x120), ESI/EDI swapped (game: seg=EDI, verts=ESI); same unsolved slot-layout problem as 0x1b1370; tried: shared vs 12 separate CVec4 locals (scoped / declared at top in slot order), named vs temporary point, local declaration order)
+// Casts the segment against a float-vertex mesh, calling cb for every triangle hit (CShotTree_Cast's leaf walk).
+int CastSegmentFloatMesh(const SFloatMesh *mesh, const CMoveSegment *seg, PFN_MeshHit cb, void *user)
+{
+    int hit = 0;
+    int stride = mesh->m_stride;
+    const unsigned char *p = mesh->m_indices;
+    const float *verts = mesh->m_verts;
+    const unsigned char *end = p + mesh->m_count * stride;
+    SMeshHit h;
+    CVec4 tri0, q1, q2, na, na2, nc, nb2, tri2, nc2, q0, tri1, nb;
+    for (; p < end; p += stride) {
+        SetVec3(&tri2, verts + p[2] * 3);
+        SetVec3(&tri1, verts + p[1] * 3);
+        SetVec3(&tri0, verts + p[0] * 3);
+        if (IntersectSegmentTriangle(&seg->from, &tri0, &tri1, &tri2, &h.t, &h.u, &h.v)) {
+            float lerpT = h.t;
+            h.point = Lerp(seg->from, seg->to, lerpT);
+            SetVec3(&nc, verts + p[2] * 3);
+            SetVec3(&nb, verts + p[1] * 3);
+            SetVec3(&na, verts + p[0] * 3);
+            h.normal = TriangleNormal(&na, &nb, &nc);
+            h.indices = p;
+            h.triIndex = 0;
+            if (!cb(&h, user))
+                return 0;
+            hit = 1;
+        }
+        if (p[3] < 0xFF) {
+            SetVec3(&q0, verts + p[3] * 3);
+            SetVec3(&q1, verts + p[1] * 3);
+            SetVec3(&q2, verts + p[2] * 3);
+            if (IntersectSegmentTriangle(&seg->from, &q2, &q1, &q0, &h.t, &h.u, &h.v)) {
+                float lerpT = h.t;
+                h.point = Lerp(seg->from, seg->to, lerpT);
+                SetVec3(&nc2, verts + p[3] * 3);
+                SetVec3(&nb2, verts + p[1] * 3);
+                SetVec3(&na2, verts + p[2] * 3);
+                h.normal = TriangleNormal(&na2, &nb2, &nc2);
+                h.indices = p;
+                h.triIndex = 1;
+                if (!cb(&h, user))
+                    return 0;
+                hit = 1;
+            }
+        }
+    }
+    return hit;
+}
+
 // FUNCTION: 0x001b1d40
 // Walks the index records of a float-vertex mesh; a record of three indices is one triangle, a fourth
 // index below 0xFF makes it a quad (second triangle p1 p2 p3). Calls cb for every triangle that touches the box.

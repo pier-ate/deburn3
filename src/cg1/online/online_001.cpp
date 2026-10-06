@@ -214,6 +214,105 @@ void SetPeerValue(SPeerTable *table, int id, int value)
     table->Find(id)->m_18 = value;      // a missing peer is dereferenced as is
 }
 
+// Session record layout used by the reset below (a view over CNetSession, offsets from 0x1B7460).
+struct SSessionEntry                    // 0x14 bytes, 32 at +0xA0
+{
+    int  a, b, c;
+    int  offset;                        // index * stride + base
+    char flag;
+    char pad[3];
+};
+struct SSessionRaw
+{
+    int            m_state0;            // +0x00
+    bool           m_active;            // +0x04
+    char           pad5[3];
+    int            m_players[8];        // +0x08
+    int            m_numPlayers;        // +0x28
+    int            m_ids[8];            // +0x2C
+    int            m_numIds;            // +0x4C
+    int            m_50[8];             // +0x50
+    int            m_70;                // +0x70
+    int            m_count;             // +0x74
+    int            pad78;
+    int            m_7C;                // +0x7C
+    int            pad80;
+    int            m_stride;            // +0x84
+    char           pad88[0x94 - 0x88];
+    int            m_94;                // +0x94
+    int            m_base;              // +0x98
+    int            m_total;             // +0x9C
+    SSessionEntry  m_entries[32];       // +0xA0
+    int            m_320;               // +0x320
+    int            m_324[30];           // +0x324
+    int            m_39C;               // +0x39C
+    CNetMsgHeader  m_msgs[20];          // +0x3A0
+};
+typedef char CheckSize_SSessionRaw[sizeof(SSessionRaw) == 0x4E0 ? 1 : -1];
+
+// FUNCTION: 0x001b7460 (NONMATCHING register allocation + store scheduling only: game keeps j=ESI, -1=ECX, loads base into EBX/EBP per entry and stores 0x74/0x4c before 0x98/0x9c; ours j=ECX, -1=EBX and stores 0x98/0x9c first; count declared last gives the right prologue (ESI=count, EBX=ids); tried: param order, store order x3, offset-first entry store, 3-way msg/-1 loops)
+void CNetSession::Func_1B7460(const int *ids, int base, int total, int stride, int count)
+{
+    CONV_STACK(base);
+    CONV_STACK(total);
+    CONV_STACK(stride);
+    SSessionRaw *s = (SSessionRaw *)this;
+    int i = 0;
+    for (; i < count; i++) {
+        s->m_ids[i] = ids[i];
+        s->m_players[i] = 0;
+        s->m_50[i] = 0;
+    }
+    for (; i < 8; i++) {
+        s->m_ids[i] = 0;
+        s->m_players[i] = 0;
+        s->m_50[i] = 0;
+    }
+    s->m_stride = stride;
+    s->m_numIds = count;
+    s->m_count = count;
+    s->m_base = base;
+    s->m_total = total;
+    s->m_numPlayers = 0;
+    s->m_70 = 0;
+    s->m_7C = 0;
+    s->m_94 = 0;
+    s->m_320 = 0;
+    for (int j = 0; j < 32; j++) {
+        SSessionEntry *e = &s->m_entries[j];
+        e->a = -1;
+        e->b = 0;
+        e->c = -1;
+        e->offset = j * s->m_stride + s->m_base;
+        e->flag = 1;
+    }
+    s->m_msgs[0].Reset();
+    s->m_msgs[1].Reset();
+    s->m_msgs[2].Reset();
+    s->m_msgs[3].Reset();
+    s->m_msgs[4].Reset();
+    s->m_msgs[5].Reset();
+    s->m_msgs[6].Reset();
+    s->m_msgs[7].Reset();
+    s->m_msgs[8].Reset();
+    s->m_msgs[9].Reset();
+    s->m_msgs[10].Reset();
+    s->m_msgs[11].Reset();
+    s->m_msgs[12].Reset();
+    s->m_msgs[13].Reset();
+    s->m_msgs[14].Reset();
+    s->m_msgs[15].Reset();
+    s->m_msgs[16].Reset();
+    s->m_msgs[17].Reset();
+    s->m_msgs[18].Reset();
+    s->m_msgs[19].Reset();
+    for (int k = 0; k < 30; k++)
+        s->m_324[k] = -1;
+    s->m_39C = 0;
+    ((SPeerLink *)((char *)this + 0x4e0))->Init();
+    s->m_state0 = 1;
+}
+
 // FUNCTION: 0x001b79c0
 void CNetSession::Func_1B79C0()
 {

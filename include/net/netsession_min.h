@@ -227,6 +227,7 @@ struct CNetSession
     void Func_1B7CC0();                         // 0x1B7CC0 (this=ESI): walks m_players
     void Func_FC9F0();                          // 0x0FC9F0 (this=EDI): frees +0x91B8/+0x30E1C, walks m_players
     void Func_FDAC0();                          // 0x0FDAC0 (this=EDI; p172_fe): clears the players' flags, resets the 8 message slots (netsession.cpp)
+    void Func_1B7460(const int *ids, int base, int total, int stride, int count);   // 0x1B7460 (this=EDI, count=EAX, ids=ECX, 3 stack args, ret 0xC; p351): resets the session for `count` players and the 32 entries, then 0x4E0 link Init
     void Func_1B79C0();                         // 0x1B79C0 (this=EAX; online_001, p83): clears the player tables, state 0x19
     int  FindFreeSlot();                        // 0x1B7E40 (this=ECX): first empty m_players slot, -1 if none
     bool IsOnlineFlag5() const { return pad5[0] != 0; }   // byte +0x05 (placeholder)

@@ -159,7 +159,6 @@ void CPool::RebuildFreeList()
 }
 void Flush2D();
 PIN_FUNC(InitSpriteView);
-void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + (int)ctx; g_hook(); }
 CFeCamera g_feCamera;
 int g_2dState;
 int g_2dMode, g_2dModeTab0[8], g_2dModeTab1[8], g_2dModeTab2[8], g_2dModeTab3[8];
