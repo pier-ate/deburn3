@@ -1,0 +1,60 @@
+// p361_vehi stand-ins for 0x118410 (UpdatePlayerControls): callees living in other TUs.
+#include "common/pin.h"
+#include "core/conv.h"
+#include "common/align.h"
+#include "vehicle/carcontrols.h"
+#include "vehicle/netsnapshot.h"
+#include "fx/fxtypes.h"
+#include "game/racers.h"
+#include "game/input.h"
+
+#include "../../src/app/app_004.cpp"        // CPad::Axis0 (matching)
+#include "../../src/net/net_018.cpp"        // ACosDeg (matching)
+#include "../../src/app/app_001.cpp"        // CQuatPos::ToMatrix (matching)
+#include "vehicle_013.memstream.cpp"        // CMemStream::Read/Write
+
+// Copies of the matching bodies of CCarControls::PackFull / Unpack (vehicle_013.cpp; Receive is stood in elsewhere).
+#include "core/hconst/h1.h"
+#include "core/hconst/h2.h"
+#include "core/hconst/h3.h"
+// FUNCTION: 0x0018fe80
+void CCarControls::PackFull(CControlPacket *out, char extra)
+{
+    out->steer = (signed char)(steer * 127.0f);
+    out->analog = (unsigned char)(shift * 7.0f) << 5;
+    out->analog -= (unsigned char)(pedal * -31.0f);
+    out->buttons = extra << 5;
+    out->buttons += buttons & 0x1F;
+    out->value = value;
+    out->aux = (signed char)(aux * 127.0f);
+}
+
+// FUNCTION: 0x0018fef0
+unsigned char CCarControls::Unpack(const CControlPacket *in)
+{
+    unsigned tmp0 = UnpackBasic(in);
+    value = in->value;
+    tmp0;
+    aux = in->aux * (1.0f / 127.0f);
+    unsigned tmp1 = UnpackBasic(in);
+    return tmp1;
+}
+
+
+static void (*volatile g_fp361)();
+static volatile int g_s361, g_s361b;
+
+bool g_hudShowIcon;                         // 0x004AE1DC
+bool g_fe_5A3759;                           // 0x005A3759
+CRaceState g_raceState;                     // 0x0073A1D0-ish (the state block)
+void *volatile harness_escape_p361[] = { &g_hudShowIcon, &g_fe_5A3759, &g_raceState };
+
+// 0x17DCF0: this=ECX, slot=EAX, kind on the stack, ret 4.
+void CBreakerState::AddAward(int slot, int kind)
+{
+    CONV_STACK(kind);
+    g_s361 = slot;
+    g_s361b = (int)this;
+    g_fp361();
+    g_s361 = kind;
+}

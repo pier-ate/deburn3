@@ -4903,3 +4903,6 @@ address,name,kind,convention,confidence,source,notes
 0x0041A4A4,g_flareGhosts,data,,low,p362_rend,bool: draw ghost sprites
 0x00386A70,g_flareGhostTab,data,,medium,p362_rend,12 x {pos,size,r,g,b,uvSet}
 0x003FB9E0,g_flareGhostUV,data,,medium,p362_rend,8 x 0x20 uv sets
+0x0040A740,g_hullBoundsInitMax,data,,medium,p361_vehi,CVec4 -1000 x4: max accumulator init of BuildContactManifold 0x10B500
+0x0040A750,g_hullBoundsInitMin,data,,medium,p361_vehi,CVec4 1000 x4: min accumulator init of BuildContactManifold 0x10B500
+0x00118410,UpdatePlayerControls,function,stdcall,medium,p361_vehi,per-frame pad/replay control update of a player car; car on the stack ret 4

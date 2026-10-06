@@ -2,6 +2,8 @@
 #include "vehicle/collisionhull.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/align.h"
+#include "cg1/math_001.h"
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 
 // g_contactScratch: defined in src/vehicle/vehicle_004.cpp (tools/datadefs.py)
@@ -17,14 +19,28 @@ void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int coun
 }
 PIN_FUNC(TransformPointsSSE);
 
-// 0x10B500: pair and scratch on the stack, caller-pop.
-void BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
+
+// 0xFF160 AngleBetween (a=EAX, b=ECX, result XMM0) and 0x1B2A90 ClipPolyToPlanes (dst=EAX, src=EDX, three stack arguments, aligned frame): callees of 0x10B500.
+static volatile float g_fretAB;
+float AngleBetween(const CVec4 *a, const CVec4 *b)
 {
-    CONV_STACK(pair); CONV_STACK(scratch);
-    g_sink = (int)pair + (int)scratch;
+    g_sink = (int)a;
+    g_sink <<= (int)b;
     g_fp();
+    return g_fretAB;
+}
+int ClipPolyToPlanes(CVec4 *dst, const CVec4 *src, int n, const CPlaneList *list, CVec4 *outSum)
+{
+    CONV_STACK(n); CONV_STACK(list); CONV_STACK(outSum);
+    ALIGN_NEED();
+    g_sinkP = dst; g_sinkP = src; g_sinkP = list; g_sinkP = outSum;
+    dst[0] = src[0];
+    g_fp();
+    return g_sink;
 }
 
+CVec4 g_hullBoundsInitMax = CVec4(_mm_set1_ps(-1000.0f));    // 0x0040A740
+CVec4 g_hullBoundsInitMin = CVec4(_mm_set1_ps(1000.0f));     // 0x0040A750
 CVec4 g_clipBuf[2][0x78];               // 0x005A53C0
 void *volatile harness_escape_p170[] = { g_clipBuf };
 

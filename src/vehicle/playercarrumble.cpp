@@ -21,6 +21,7 @@
 #include "vehicle/netsnapshot.h"
 #include "cg1/cgsid.h"
 #include "core/conv.h"
+#include "cg1/memstream.h"
 #include "core/random.h"
 // surfaces.h (CCrashObj) defines its own CCollisionPair, which clashes with collisionhull.h's: rename it here.
 #define CCollisionPair CCollisionPairSurf
@@ -166,6 +167,288 @@ void ResetPeerStates(CNetSession *session)
         if (p) {
             p->m_4DA0 = 5;
             p->m_4D99 = true;
+        }
+    }
+}
+
+// The racer a player car points at (+0x1580): the pad list and the "controls locked" flag.
+struct CCtlRacerView
+{
+    char    pad0000[0x2470];
+    CPad  **m_pads;                     // +0x2470
+    char    pad2474[0x27D0 - 0x2474];
+    int     m_27D0;                     // +0x27D0 player index
+    char    pad27D4[0x27D8 - 0x27D4];
+    char    m_27D8;                     // +0x27D8
+};
+
+// The vehicle-manager object g_session points at (+0x1B8), reached through two of its virtual slots.
+class CCtlSessionMgr
+{
+public:
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04();
+    virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09();
+    virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14();
+    virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24();
+    virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29();
+    virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34();
+    virtual void V35(); virtual void V36();
+    virtual int  V37();                 // +0x94
+    virtual void V38(); virtual void V39(); virtual void V40(); virtual void V41(); virtual void V42();
+    virtual void V43(); virtual void V44(); virtual void V45(); virtual void V46(); virtual void V47();
+    virtual bool V48();                 // +0xC0
+};
+struct CCtlSessionView { char pad[0x1B8]; CCtlSessionMgr *m_mgr; };
+
+// A player car as the control update reads it (placeholder view; the full class is vehicle/playercar.h's).
+class CCtlCarView
+{
+public:
+    virtual void V0(); virtual void V1(); virtual void V2(); virtual void V3(); virtual void V4();
+    virtual void V5(); virtual void V6(); virtual void V7();
+    virtual void V8(int arg);           // +0x20
+    char            pad04[0xB0 - 0x04];
+    struct { float x, y, z, w; } m_B0;  // +0xB0 (w = speed; plain floats: an aligned CVec4 here moves the whole view by 0x10)
+    char            padC0[0x204 - 0xC0];
+    CMatrix        *m_matrix;           // +0x204
+    char            pad208[0x13FC - 0x208];
+    CCarControls    m_controls;         // +0x13FC
+    char            pad141C[0x1530 - 0x141C];
+    float           m_boost;            // +0x1530
+    char            pad1534[0x1540 - 0x1534];
+    char            m_1540;             // +0x1540
+    char            pad1541[0x1580 - 0x1541];
+    CCtlRacerView *m_racer;          // +0x1580
+    char            pad1584[0x3A74 - 0x1584];
+    float           m_lastBoost;        // +0x3A74
+    float           m_3A78;             // +0x3A78
+    char            pad3A7C[0x4AC3 - 0x3A7C];
+    char            m_4AC3;             // +0x4AC3
+    char            pad4AC4;
+    char            m_4AC5;             // +0x4AC5
+    char            m_4AC6;             // +0x4AC6
+    char            m_4AC7;             // +0x4AC7
+};
+
+extern bool g_fe_5A3759;                // 0x005A3759 (app/racetask.h)
+extern bool g_hudShowIcon;              // 0x004AE1DC (hud/hudwidget.h)
+
+// FUNCTION: 0x00118410 (NONMATCHING instruction mix agrees up to the pad/button reads, but the game keeps car in ESI and the pad in EBX (ours the reverse; the game loads the car argument late, after IsShowingReplay and the session test) and its frame is 0x124 vs ours 0xd8 (more live locals: the quaternion/matrix temporaries are separate slots); the AddAward slot argument (EAX, hidden in the pseudo-C) is a guess (racer+0x27D0); tried: plain-float m_B0 (an aligned CVec4 in the view shifted every field by 0x10), pad/car local order)
+// The per-frame control update of a player car: pad -> CCarControls (or the replayed/recorded packet), the boost
+// and music hooks, then the steer-assist rotation of the velocity. car on the stack, ret 4.
+void __stdcall UpdatePlayerControls(CCtlCarView *car)
+{
+    CVec4 up;
+    up.x = 0.0f;
+    up.y = 1.0f;
+    up.z = 0.0f;
+    bool replay = g_race.IsShowingReplay();
+    bool twoPlayerCrash = false;
+    bool showIcon;
+    if (g_session && (void *)g_session == (void *)&g_crashSetup2P)
+        twoPlayerCrash = true;
+    if (!replay) {
+        showIcon = false;
+    } else {
+        if (car->m_boost < 2.0f && ((car->m_controls.buttons & 4) || g_hudShowIcon))
+            showIcon = true;
+        else
+            showIcon = false;
+        if (car->m_lastBoost >= 0.0f) {
+            if (g_worldTime - car->m_lastBoost < 0.9f) {
+                showIcon = true;
+            } else {
+                car->m_lastBoost = -1.0f;
+                showIcon = false;
+            }
+        }
+    }
+    CCtlRacerView *racer = car->m_racer;
+    CPad *pad = *racer->m_pads;
+    if (racer->m_27D8)
+        return;
+    float accel = pad->Value(23);
+    if (accel > 1.0f)
+        accel = 1.0f;
+    car->m_controls.pedal = accel;
+    float brake = pad->Value(22);
+    if (brake > 1.0f)
+        brake = 1.0f;
+    car->m_controls.shift = brake;
+    car->m_controls.steer = pad->SteerX();
+    car->m_controls.aux = pad->Axis0();
+    car->m_controls.buttons = 0;
+    if (!g_752D33) {
+        CMatrix m = ((CQuatPos *)((char *)&g_playerFlows[racer->m_27D0] + 0x270))->ToMatrix();
+        CMatrix m2;
+        m2.row[0].v = m.row[0].v;
+        m2.row[1].v = m.row[1].v;
+        m2.row[2].v = m.row[2].v;
+        m2.row[3].v = m.row[3].v;
+        CQuat q;
+        m2.GetQuat(q);
+        car->m_controls.value = PackQuat(&q);
+    }
+    float b17 = pad->Value(17);
+    if (b17 > 1.0f)
+        b17 = 1.0f;
+    if (b17 > 0.1f)
+        car->m_controls.buttons |= 1;
+    float b18 = pad->Value(18);
+    if (b18 > 1.0f)
+        b18 = 1.0f;
+    if (b18 > 0.1f)
+        car->m_controls.buttons |= 2;
+    float b16 = pad->Value(16);
+    if (b16 > 1.0f)
+        b16 = 1.0f;
+    if (b16 != 0.0f)
+        car->m_controls.buttons |= 4;
+    CMemStream *s = (CMemStream *)&g_snapshot.f60;
+    if ((unsigned)(s->m_size + (s->m_base - s->m_cur)) > 7) {
+        CControlPacket pkt;
+        s->Read(&pkt, 8);
+        if (!g_snapshot.f84) {
+            s->m_cur -= 8;
+            if (s->m_cur > s->m_high)
+                s->m_high = s->m_cur;
+            car->m_controls.PackFull(&pkt, 0);
+            s->Write(&pkt, 8);
+            g_snapshot.f80++;
+        }
+        memset(&car->m_controls, 0, 0x1C);
+        car->m_controls.Unpack(&pkt);
+        g_snapshot.f7c++;
+    }
+    bool music = false;
+    if (!g_fe_5A3759) {
+        music = true;
+    } else if (((CCtlSessionView *)g_session)->m_mgr->V37() == 3) {
+        music = true;
+    }
+    bool hold = false;
+    if (music && g_raceState.numLocal == 1) {
+        if (!replay) {
+            if (!(car->m_controls.buttons & 4)) {
+                hold = false;
+                goto clearMark;
+            }
+            hold = true;
+            g_60EA24 = 5;
+        } else {
+            hold = showIcon;
+            if (!showIcon) {
+clearMark:
+                if (car->m_4AC7) {
+                    g_60EA24 = 1;
+                    g_audio3EBFD0 = 1.0f;
+                    car->m_4AC7 = 0;
+                }
+                goto afterMark;
+            }
+            if (car->m_lastBoost >= 0.0f)
+                g_60EA24 = 4;
+            else
+                g_60EA24 = 3;
+        }
+        g_audio3EBFD0 = 0.75f;
+        car->m_4AC7 = 1;
+    }
+afterMark:
+    if (car->m_4AC6 && replay && (car->m_controls.buttons & 1)) {
+        car->V8(0);
+        car->m_lastBoost = g_worldTime;
+        g_breakerState.AddAward(racer->m_27D0, 1);
+        car->m_4AC6 = 0;
+    }
+    if (!twoPlayerCrash) {
+        CCtlSessionMgr *mgr = g_session ? ((CCtlSessionView *)g_session)->m_mgr : 0;
+        if (!(mgr && mgr->V48())) {
+            if (!car->m_4AC3)
+                return;
+            goto haveHold;
+        }
+    }
+    hold = car->m_4AC3;
+haveHold:
+    if (hold && ((car->m_boost <= 5.0f && car->m_boost != 5.0f) || showIcon) && 1.0f < car->m_B0.w &&
+        0.5f < Abs(car->m_controls.aux) + Abs(car->m_controls.steer)) {
+        CQuat uq = UnpackQuat(car->m_controls.value);
+        CMatrix um = uq.ToMatrix();
+        CVec4 fwd;
+        CVec4 want;
+        fwd.x = um.row[0].x;
+        fwd.y = 0.0f;
+        fwd.z = um.row[0].z;
+        fwd.w = um.row[0].w;
+        want.x = um.row[2].x;
+        want.y = um.row[2].y;
+        want.z = um.row[2].z;
+        want.w = um.row[2].w;
+        fwd.Normalise();
+        want.y = 0.0f;
+        want.Normalise();
+        float st = 0.0f - car->m_controls.steer;
+        float ax = car->m_controls.aux;
+        want.x = fwd.x * st + want.x * ax;
+        want.y = fwd.y * st + want.y * ax;
+        want.z = fwd.z * st + want.z * ax;
+        want.w = fwd.w * st + want.w * ax;
+        want.Normalise();
+        if (car->m_lastBoost > 0.0f && showIcon) {
+            float k = twoPlayerCrash ? 0.25f : 0.15f;
+            CVec4 t;
+            t.x = car->m_B0.x + want.x * k;
+            t.y = car->m_B0.y + want.y * k;
+            t.z = car->m_B0.z + want.z * k;
+            t.w = car->m_B0.w + want.w * k;
+            car->m_B0.x = t.x;
+            car->m_B0.y = t.y;
+            car->m_B0.z = t.z;
+        }
+        CVec4 side = Vec4Cross(fwd, want);
+        float cosA = fwd.Dot(want);
+        float turn = side.Dot(up);
+        float ang = ACosDeg(cosA);
+        if (0.0f < turn)
+            ang = ang * -1.0f;
+        float lim = ang;
+        if (Abs(ang) > 8.0f) {
+            float cap = twoPlayerCrash ? 0.75f : 0.4f;
+            cap = cap / (car->m_boost + 1.0f);
+            float neg = 0.0f - cap;
+            if (ang <= neg)
+                lim = neg;
+            if (cap <= lim)
+                lim = cap;
+            CMatrix rot = CMatrix::Rotation(up, lim);
+            CVec4 vel;
+            vel.x = car->m_B0.x;
+            vel.y = car->m_B0.y;
+            vel.z = car->m_B0.z;
+            vel.w = car->m_B0.w;
+            CVec4 turned = TransformDirection(rot, vel);
+            car->m_B0.x = turned.x;
+            car->m_B0.y = turned.y;
+            car->m_B0.z = turned.z;
+            car->m_4AC5 = 1;
+        }
+        if (car->m_1540) {
+            float d = lim * -0.5f;
+            if (d <= -1.2f)
+                d = -1.2f;
+            if (1.2f <= d)
+                d = 1.2f;
+            d = car->m_3A78 + d;
+            if (Abs(d) <= 17.0f) {
+                CMatrix rot = CMatrix::Rotation(up, d);
+                CVec4 pos;
+                pos = car->m_matrix->row[3];
+                *car->m_matrix *= rot;
+                car->m_matrix->row[3] = pos;
+                car->m_3A78 = d;
+            }
         }
     }
 }

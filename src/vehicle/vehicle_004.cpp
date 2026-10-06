@@ -2,10 +2,13 @@
 #include "core/defs.h"
 #include "core/conv.h"
 #include "vehicle/collisionhull.h"
+#include "cg1/math_001.h"
+#include "core/maths.h"
 
 void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count);   // 0x00038C00 (render_008)
 bool CollideHulls(CCollisionPair *pair);                                    // 0x0010AC20
-void BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);           // 0x0010B500
+bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);           // 0x0010B500
+float AngleBetween(const CVec4 *a, const CVec4 *b);                        // 0x000FF160 (fx/fxtypes.h)
 extern CVec4 g_contactScratch;                                              // 0x005A62D0
 
 #if defined(_M_IX86)
@@ -310,6 +313,162 @@ int ClipSegmentsByPlane(const CVec4 *plane, int count, CVec4 *dst, const CVec4 *
         src += 2;
     }
     return n;
+}
+
+// The contact-generation state at g_contactScratch (0x005A62D0): the pair under test and its first hull (placeholder names).
+struct CManifoldWork
+{
+    char            pad0000[0x1360];
+    int             m_1360;             // +0x1360
+    int             m_1364;             // +0x1364
+    CCollisionPair *m_1368;             // +0x1368
+    char            pad136C[4];
+    CCollisionPair *m_pair;             // +0x1370
+    char            pad1374[4];
+    CHull          *m_hull;             // +0x1378
+    char            pad137C[4];
+    int             m_1380;             // +0x1380
+    int             m_1384;             // +0x1384
+};
+
+// Hull B as the manifold builder walks it: 'count' faces of 0x40 bytes (three corners and the face plane), and the
+// per-face info words at +8 (the same hull layout CHull describes for the vertex/plane view).
+struct CFaceSet
+{
+    int              count;             // +0x00
+    CVec4          (*faces)[4];         // +0x04
+    unsigned short  *info;              // +0x08
+};
+
+// The fields of the pair 0x10B500 writes besides the ones CCollisionPair names.
+struct CManifoldOut
+{
+    char    pad000[0xB0];
+    CVec4   point;                      // +0xB0
+    CVec4   normalLocal;                // +0xC0
+    CVec4   push;                       // +0xD0
+    unsigned short faceInfo;            // +0xE0
+};
+
+extern CVec4 g_hullBoundsInitMax;                                       // 0x0040A740 (-1000 x4)
+extern CVec4 g_hullBoundsInitMin;                                       // 0x0040A750 (1000 x4)
+
+// FUNCTION: 0x0010b500 (NONMATCHING frame 0x3f8 vs 0x3e8 and ~570 differing lines: the game keeps hullA/hullB/planes/xf-row pointers in different locals and slots, copies the 4-row matrix through rows at [ebp-0x150], and the min/max accumulators are initialised from 0x40A750/0x40A740 into [ebp-0x60/-0x50]; the semantics (face loop, clip, bounds, sums, push vector) are decoded from the pseudo-C but the tail (angle > 60 block, fixedAxis branch) is approximate; tried: set1 constants vs data globals, rep-movsd vs row copies of the matrix, clipped[0x40] vs [0x22] (frame), planes hoisted)
+// Builds the contact manifold of a pair: walks the faces of hull B, clips each against hull A's planes and sums the
+// clipped centres, face normals and penetration depths into the contact point, normal and push vector.
+// pair and scratch on the stack, caller-pop; the frame is realigned by hand (ebx holds the entry esp).
+bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
+{
+    CManifoldWork *w = (CManifoldWork *)scratch;
+    CVec4 boundsMin;
+    CVec4 boundsMax;
+    boundsMin = g_hullBoundsInitMin;
+    boundsMax = g_hullBoundsInitMax;
+    CHull *hullA = pair->hullA;
+    CVec4 *planesA = hullA->planes;
+    w->m_1384 = -1;
+    w->m_pair = pair;
+    w->m_1360 = 0;
+    w->m_1364 = 0;
+    w->m_1380 = 0;
+    w->m_hull = hullA;
+    w->m_1368 = pair;
+    CManifoldOut *out = (CManifoldOut *)pair;
+    out->push.v = _mm_setzero_ps();
+    CFaceSet *hullB = (CFaceSet *)w->m_1368->hullB;
+    CMatrix xf;
+    xf.row[0].v = w->m_pair->prevMatrixA.row[0].v;
+    xf.row[1].v = w->m_pair->prevMatrixA.row[1].v;
+    xf.row[2].v = w->m_pair->prevMatrixA.row[2].v;
+    xf.row[3].v = w->m_pair->prevMatrixA.row[3].v;
+    CVec4 sumPoint;
+    CVec4 sumNormal;
+    CVec4 sumPush;
+    sumPoint.v = _mm_setzero_ps();
+    sumNormal.v = _mm_setzero_ps();
+    sumPush.v = _mm_setzero_ps();
+    int used = 0;
+    if (hullB->count > 0) {
+        CVec4 corners[3];
+        CVec4 clipped[0x22];
+        int face = 0;
+        do {
+            CPlaneList list;
+            list.count = hullA->numPlanes;
+            list.planes = planesA;
+            CVec4 (*f)[4] = &hullB->faces[face];
+            const CMatrix *xfp = &xf;
+            CVec4 *dstp = corners;
+            const CVec4 *srcp = &(*f)[0];
+            int cnt3 = 3;
+            TRANSFORM_POINTS_ASM(xfp, dstp, srcp, cnt3, mfLoop);
+            int n = ClipPolyToPlanes(clipped, corners, 3, &list, 0);
+            if (n != 0) {
+                CVec4 normal = TransformDirection(xf, (*f)[3]);
+                CVec4 centre, mn, mx;
+                HullPointsBounds(clipped, n, &centre, &mn, &mx);
+                sumPoint = Vec4Add(sumPoint, centre);
+                sumNormal = Vec4Add(sumNormal, normal);
+                CVec4 away = -normal;
+                int plane;
+                float depth = ClipRayToHull(&plane, &away, w->m_hull, &centre);
+                used++;
+                CVec4 scaled = (*f)[3] * depth;
+                sumPush = Vec4Add(sumPush, scaled);
+                out->faceInfo = hullB->info[face];
+                boundsMin = Vec4Min(boundsMin, mn);
+                boundsMax = Vec4Max(boundsMax, mx);
+            }
+            face++;
+        } while (face < hullB->count);
+        if (used != 0) {
+            float inv = 1.0f / (float)(unsigned int)used;
+            sumPoint *= inv;
+            sumNormal *= inv;
+            CVec4 dir;
+            float lenSq = sumNormal.x * sumNormal.x + sumNormal.y * sumNormal.y + sumNormal.z * sumNormal.z;
+            if (lenSq >= 0.0225f) {
+                pair->fixedAxis = false;
+                sumNormal.Normalise();
+                dir = TransformDirection(w->m_pair->matrixA, sumNormal);
+                out->normalLocal = dir;
+            } else {
+                CVec4 axis = pair->axis;
+                pair->fixedAxis = true;
+                out->normalLocal = axis;
+                sumNormal = axis;
+                dir = TransformDirection(xf, sumNormal);
+                int plane;
+                float depth = ClipRayToHull(&plane, &dir, w->m_hull, &sumNormal);
+                sumPush = sumNormal * (axis.x * depth * inv);
+            }
+            float push = Sqrt(sumPush.x * sumPush.x + sumPush.y * sumPush.y + sumPush.z * sumPush.z);
+            if (push > 0.2f && LengthSq(sumNormal) >= 2.3283064e-10f) {
+                CVec4 d2 = TransformDirection(w->m_pair->matrixA, sumNormal);
+                float angle = AngleBetween(&d2, &sumPush);
+                if (angle > 60.0f) {
+                    float len = sumPush.Length();
+                    CVec4 a = d2;
+                    a.Normalise();
+                    CVec4 b = sumPush;
+                    b.Normalise();
+                    sumPush = Vec4Add(sumPush, a);
+                    if (!IsNearZero(sumPush)) {
+                        sumPush.Normalise();
+                        sumPush *= len;
+                    }
+                }
+            }
+            const CMatrix &m = w->m_pair->matrixA;
+            out->point = TransformPoint(m, sumPoint);
+            out->push = sumPush * inv;
+            pair->matrixB.row[0] = boundsMin;
+            pair->matrixB.row[1] = boundsMax;
+            return true;
+        }
+    }
+    pair->fixedAxis = false;
+    return false;
 }
 
 // FUNCTION: 0x0010bcc0  (NONMATCHING: same instruction mix, frame now equal (depth[39]), but SSE register assignment/scheduling differs (xmm0/xmm1 roles in the dot products); tried: temps vs inline Vec4 expressions, Lerp helper)
