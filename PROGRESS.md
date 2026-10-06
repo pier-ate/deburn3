@@ -13,7 +13,7 @@ The file has five parts:
 
 The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `docs/README.md`).
 
-## Current status (2026-10-05, afternoon; merged per-TU count 2026-10-06: ≈2,374 / 4,358 = 54.5%)
+## Current status (full run 2026-10-06 evening)
 
 | Phase | State |
 |---|---|
@@ -27,10 +27,10 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 | Measure | Done / Total | % |
 |---|---|---|
-| Functions matching in the harness (full run, 2026-10-05 night) | 2,220 / 4,358 | 50.9% |
-| Bytes matching in the harness | 309,145 / 1,755,448 | 17.6% |
-| Functions attempted | 3,153 / 4,358 | 72.4% |
-| Attempted functions that match | 2,220 / 3,153 | 70.4% |
+| Functions matching in the harness (full run, 2026-10-06 evening) | 2,416 / 4,358 | 55.4% |
+| Bytes matching in the harness | 391,827 / 1,755,448 | 22.3% |
+| Functions attempted | 3,774 / 4,358 | 86.6% |
+| Attempted functions that match | 2,416 / 3,774 | 64.0% |
 | Annotated as matching but failing the harness (DRIFT) | 0 (the last 3 cleared 2026-10-05) | |
 | TUs failing to build (ERROR) | 0 | |
 | NONMATCHING notes (`tools/nmclusters.py`) | 458 | |
