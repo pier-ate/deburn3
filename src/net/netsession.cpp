@@ -506,3 +506,155 @@ void CNetSession::Func_FC9F0()
     *(char *)(base + 0x30E03) = 0;
     m_phase = 1;
 }
+
+#ifdef B3_MVP
+#include "cg1/xnetlink.h"
+#include "cg1/netconn.h"
+#include "net/netmsg.h"
+
+#include "cg1/netclock.h"
+
+extern char g_netBufA468928[0x8000];                // 0x00468928 (the 8 player records' buffer; 0x1B7460)
+extern char g_netBufB470928[0x8000];                // 0x00470928 (the Xbox Live link's buffer)
+extern void (*g_netTypeHook)(int);                  // 0x004A1EC0
+bool IsReliableMsgType(int type);                   // 0x000FED70
+bool LeaveOnlineSession(int unused, CNetSession *session);  // 0x000FE5F0
+
+// FUNCTION: 0x000fc420 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// Builds the session: the Xbox Live link at +0x92A8, the 8 player records (+0x9A60, 0x4DB0 each) and
+// their ring at +0x307E0, the lobby client, the two clock/rank slots, the message-pair table, and
+// phase 1. Called once from CRaceObj::Init.
+void CNetSession::Func_FC420()
+{
+    char *self = (char *)this;
+    self[0x30DCB] = 0;
+    CXNetLink *link = (CXNetLink *)(self + 0x92A8);
+    link->Reset();
+    *(void **)(self + 0x92A8 + 4) = g_netBufB470928;
+    *(int *)(self + 0x92A8 + 8) = 0x8000;
+    *(int *)(self + 0x92A8 + 0xC) = 0x400;
+    CNetPlayer **ring = (CNetPlayer **)(self + 0x307E0);
+    char *rec = self + 0x9A60;
+    for (int i = 0; i < 8; i++) {
+        ((CNetPlayer *)rec)->Func_FFF00((int)this, (int)(self + 0xFAC));
+        ring[i] = (CNetPlayer *)rec;
+        rec += 0x4DB0;
+    }
+    Func_1B7460((const int *)ring, (int)g_netBufA468928, 0x8000, 0x400, 8);
+    m_lobby.Reset(8);
+    *(CNetSession **)(self + 0x30D50) = this;
+    for (int k = 0; k < 2; k++) {
+        char *b = self + 0x30D10 + k * 0x20;
+        b[0] = 0;
+        b[1] = (char)0xFF;
+        b[2] = 0;
+        b[3] = (char)0xFF;
+        *(int *)(b + 4) = -1;
+        *(int *)(b + 8) = -1;
+        *(unsigned short *)(b + 0xC) = 0xFFFF;
+        *(float *)(b + 0x10) = 0.0f;
+        *(float *)(b + 0x14) = 0.0f;
+    }
+    ((CNetMsgPairTable *)(self + 0x30D90))->Init((SNetMsgPair *)(self + 0x30A90), this, 8);
+    self[0x30DC9] = 0;
+    self[0x30DCA] = 0;
+    m_phase = 1;
+    m_lobby.SetPresenceCallback((int)LeaveOnlineSession, (int)this);
+    self[0x30DCC] = 0;
+    *(int *)(self + 0x30E08) = 0;
+    self[0x30E02] = 0;
+    self[0x30E03] = 0;
+    *(int *)(self + 0x30E1C) = 0;
+    self[0x9A55] = 0;
+    *(int *)(self + 0x30E18) = 0x3C;
+    *(int *)(self + 0x30E20) = -1;
+    g_netTypeHook = (void (*)(int))IsReliableMsgType;
+}
+
+// FUNCTION: 0x000fc5d0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// Steps the session start-up: phase 1 connects the Xbox Live link (session+0x92A8) when `online`,
+// else drops to phase 3; phase 2 waits for the link; phase 3 records reason 9 and moves to 4; any
+// other phase resets the clock/lobby state and the players and enters phase 0x17 (in a game).
+// Returns true when the caller can move on.
+bool CNetSession::Func_FC5D0(int online)
+{
+    char *self = (char *)this;
+    CXNetLink *link = (CXNetLink *)(self + 0x92A8);
+    switch (m_phase) {
+    case 1:
+        if (!(char)online) {
+            m_phase = 3;
+            return false;
+        }
+        self[0x30DC9] = 1;
+        {
+            int st = link->Connect();
+            if (st == 1)
+                return false;
+            if (st != 2) {
+                self[0x30DC9] = 0;
+                m_phase = 1;
+                return true;
+            }
+            self[0x92E8] = 1;
+            m_phase = st;
+        }
+        // fall through
+    case 2: {
+        unsigned short clock = (unsigned short)g_netClock;
+        if (clock == 0xFFFF)
+            clock = 0;
+        NetConnIdle();
+        *(int *)(self + 0x92B8) = clock;
+        int st = *(int *)(self + 0x92BC);
+        if (st == 1)
+            return false;
+        self[0x30DC9] = 0;
+        if (st == 3) {
+            m_phase = st;
+            return true;
+        }
+    }
+        // fall through
+    case 3:
+        *(int *)(self + 0x30E08) = 9;
+        m_phase = 4;
+        // fall through
+    default:
+        m_30D98 = 0.0f;
+        Func_FE410();
+        self[0x9A56] = 0;
+        self[0x9970 + 0xA0] = 0;
+        for (int i = 0; i < 10; i++)
+            self[0x9970 + i * 0x10] = 0;
+        Func_FDAC0();
+        m_30DD8 = false;
+        m_numSlots = 0;
+        *(int *)(self + 0x30DC0) = -1;
+        m_phase = 0x17;
+        return true;
+    }
+}
+#endif
+
+#ifdef B3_MVP
+// The session constructor 0x0FC3D0 (this=EBX), from the original's static initialiser 0x2B7CD0: the vtables
+// of the Xbox Live link (+0x92A8), the lobby client (+0x937C) and the 8 player records (+0x9A60, 0x4DB0
+// each). The records' 24 entries at +0x3B70 (0xC0 each) have a constructor 0x1A9C40 that only returns
+// `this`, so the vector-constructor call is left out. MVP only (the original vtable VAs are not the
+// vtables in the MVP image: vtbl_<hex> resolves to the blob copy).
+extern "C" const void *const vtbl_3AC7CC[];
+extern "C" const void *const vtbl_3AC6F8[];
+extern "C" const void *const vtbl_3AC6E8[];
+static struct SNetSessionInit
+{
+    SNetSessionInit()
+    {
+        char *self = (char *)&g_netSession;
+        *(const void *const **)(self + 0x92A8) = vtbl_3AC7CC;
+        *(const void *const **)(self + 0x937C) = vtbl_3AC6F8;
+        for (int i = 0; i < 8; i++)
+            *(const void *const **)(self + 0x9A60 + i * 0x4DB0) = vtbl_3AC6E8;
+    }
+} s_netSessionInit;
+#endif

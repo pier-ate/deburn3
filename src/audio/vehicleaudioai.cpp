@@ -53,7 +53,7 @@ struct CRacerAudioView
 bool CVehicleAudioAI::Init(CgsID id, int c)
 {
     if (!m_bank)
-        m_bank = g_soundMgr.m_banks.Load("sound\generic.awd", 0, 0x2000);
+        m_bank = g_soundMgr.m_banks.Load("sound\\generic.awd", 0, 0x2000);
     void *bank = m_bank;
     if (bank) {
         CgsID idle = CgsIDFromString("crashescap");

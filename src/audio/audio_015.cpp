@@ -938,7 +938,7 @@ void CTrackAudio::Func_150E80(bool active)
         }
         unsigned char c = At<unsigned char>(0x890);
         At<unsigned char>(0x890) = c + 1;
-        sprintf(&At<char>(0x4B0), "tracks\crash%d.rws", c % 20 + 1);
+        sprintf(&At<char>(0x4B0), "tracks\\crash%d.rws", c % 20 + 1);
         At<bool>(0x8DB) = 0;
     }
 }

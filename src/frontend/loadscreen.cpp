@@ -1290,7 +1290,7 @@ bool CCarSlots::Func_62BD0()
     switch (*(int *)((char *)this + 0x6B4)) {
     case 1:
     case 2:
-        m_file = g_fileDevice->OpenFile("Data\LoadScrn.bin", 0x11);
+        m_file = g_fileDevice->OpenFile("Data\\LoadScrn.bin", 0x11);
         if (m_file)
             *(int *)((char *)this + 0x6B4) = 3;
         return false;
@@ -1341,7 +1341,7 @@ bool CCarSlots::Func_62EE0()
     }
     switch (*(int *)((char *)this + 0x6B8)) {
     case 0:
-        m_file = g_fileDevice->OpenFile("Data\LoadScrn.bin", 0x11);
+        m_file = g_fileDevice->OpenFile("Data\\LoadScrn.bin", 0x11);
         if (m_file)
             *(int *)((char *)this + 0x6B8) = 1;
         return false;
@@ -1617,3 +1617,50 @@ void Func_611F0(CLoadScreenBlock *block)
     if (caption < 0xF90)
         block->m_08 = g_textBank->strings[caption];
 }
+
+#ifdef B3_MVP
+#include "cg1/twod.h"
+#include "frontend/feicons.h"
+#include "frontend/widgetmgr.h"
+
+extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
+extern CVec4 g_feColourScale3FFE70;            // 0x003FFE70 (1/255, 1/255, 1/255, 1)
+extern int g_fe559668;                         // 0x00559668
+extern int g_fe55966C;                         // 0x0055966C
+void Func_60570(CWidgetMgr *mgr);              // 0x00060570 (this=EDI; resets the widget manager's lists)
+
+// FUNCTION: 0x00063050 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// Front-end start-up (this = g_feFade 0x557880, ESI): the sprite view at +0x1A0, the 26 front-end
+// colours (0..255 RGB, scaled to 0..1 by 0x3FFE70), the glyph UVs and the widget manager.
+void CFeFade::Func_63050()
+{
+    char *c = (char *)this;
+    InitSpriteView(0x3000, 0x64, (CSpriteView *)(c + 0x1A0), 0x77, 0xF, g_feViewMem464730);
+    static const float kColours[26][4] = {
+        {175, 210, 255, 1}, {212, 231, 255, 1}, {175, 210, 255, 0.4f}, {88, 147, 180, 1},
+        {193, 239, 255, 1}, {36, 62, 78, 1}, {254, 254, 248, 1}, {106, 79, 7, 1},
+        {248, 245, 251, 1}, {129, 138, 152, 1}, {209, 202, 157, 1}, {160, 101, 10, 1},
+        {12, 15, 26, 1}, {90, 153, 192, 1}, {45, 77.5f, 96, 1}, {128, 128, 128, 0.2f},
+        {0, 0, 0, 1}, {255, 255, 255, 1}, {90, 153, 192, 1}, {34, 42, 53, 1},
+        {17, 36, 64, 1}, {54, 89, 145, 1}, {255, 180, 73, 1}, {255, 106, 32, 1},
+        {255, 210, 0, 1}, {255, 0, 0, 1},
+    };
+    *(float *)(c + 0x1DC) = 0.0f;
+    *(int *)(c + 0x1E4) = 6;
+    *(int *)(c + 0x1F0) = 0;
+    *(int *)(c + 0x1D8) = 0;
+    c[0x19FF] = 0;
+    float *out = (float *)c;
+    const float *scale = (const float *)&g_feColourScale3FFE70;
+    for (int i = 0; i < 26; i++)
+        for (int k = 0; k < 4; k++)
+            out[i * 4 + k] = kColours[i][k] * scale[k];
+    InitFeGlyphUvs();
+    Func_60570(&g_widgetMgr);
+    c[0x19FD] = 0;
+    c[0x19FE] = 0;
+    g_fe559668 = 0;
+    g_fe55966C = 0;
+    *(int *)(c + 0x1F4) = 1;
+}
+#endif

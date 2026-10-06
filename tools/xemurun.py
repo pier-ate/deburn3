@@ -201,7 +201,7 @@ def trap_return(name):
             if rest[i] == "?":
                 i += 2
             _, i = _type(rest, i, [])       # return type
-        prev, total = [], 0
+        prev, total, inreg = [], 0, 0
         while i < len(rest) and rest[i] not in "@Z":
             j = i
             sz, i = _type(rest, i, prev)
@@ -209,6 +209,9 @@ def trap_return(name):
                 return None, ctor
             if len(prev) < 10 and i - j > 1:
                 prev.append(sz)
+            if conv == "I" and inreg < 2 and sz <= 4:
+                inreg += 1                     # fastcall: the first two dword-or-smaller arguments ride in ECX/EDX
+                continue
             total += sz
         return (0 if conv == "A" else total), ctor
     except (IndexError, ValueError):
@@ -438,9 +441,15 @@ def main():
     ap.add_argument("--trap-shots", action="store_true", help="screenshot at every trap too (default: faults/end only)")
     ap.add_argument("--break", dest="brk", action="append", default=[],
                     help="log registers at this address (0xVA or map symbol) and continue (repeatable)")
+    ap.add_argument("--watch", action="append", default=[],
+                    help="write watchpoint on a dword (0xVA), set at the entry point; logs eip/regs and continues")
+    ap.add_argument("--trap-ret", action="append", default=[],
+                    help="with --skip-traps: <name-substring>=<value> returns this EAX from matching skipped traps "
+                         "(e.g. a polled step function that must report done to get past it)")
     ap.add_argument("--dump", action="append", default=[],
                     help="at a fault, dump memory: <0xVA|map-symbol>[:dwords] (repeatable)")
     a = ap.parse_args()
+    trap_rets = [(t.split("=", 1)[0], int(t.split("=", 1)[1], 0)) for t in a.trap_ret]
 
     os.makedirs(OUTDIR, exist_ok=True)
     image, xbe = a.image, None
@@ -522,6 +531,9 @@ def main():
             if va:
                 g.bp(va)
                 bps[va] = "user:" + spec
+        if not syms:                            # plain .xiso: no entry stop, so set the watchpoints now
+            for w in a.watch:
+                report(f"watch {w}: {g.cmd(f'Z2,{int(w, 16):x},4')!r}", shot=False)
         report(f"xemu pid {proc.pid} started; breakpoints: " +
                ", ".join(f"{w}@{v:#x}" for v, w in bps.items()), shot=False)
         last_sample = time.time()
@@ -545,6 +557,12 @@ def main():
             r = g.regs()
             eip = r["eip"]
             what = bps.get(eip)
+            if a.watch and "watch" in str(pkt):
+                report(f"WATCH {str(pkt)[:40]} eip={eip:#x} {where(eip)} " +
+                       " ".join(f"{k}={r[k]:#x}" for k in ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp")),
+                       shot=False)
+                g.send("c")
+                continue
             if what == "entry":
                 ke = kernel_exports(g)
                 for va, n in ke.items():
@@ -556,6 +574,8 @@ def main():
                         continue
                     g.bp(va)
                     bps[va] = "fault:" + n
+                for w in a.watch:                   # write watchpoints (QEMU gdbstub Z2)
+                    report(f"watch {w}: {g.cmd(f'Z2,{int(w, 16):x},4')!r}", shot=False)
                 report(f"entry reached eip={eip:#x}; kernel bps {sorted(ke.values())}; "
                        f"fault bps {sorted(n for v, n in idt.values())}" +
                        ("" if idt else f"; no IDT from monitor: {txt[:80]!r}"))
@@ -607,8 +627,10 @@ def main():
                     nstops -= 1
                     g.cmd("P8=" + struct.pack("<I", stack[2]).hex())
                     g.cmd("P4=" + struct.pack("<I", r["esp"] + 12 + pop).hex())
-                    g.cmd("P0=" + struct.pack("<I", r["ecx"] if ctor else 0).hex())
-                    log.write(f"  skipped (popped {pop}, eax={'this' if ctor else 0})" + chr(10))
+                    rv = next((v for k, v in trap_rets if k in (name or "")), None)
+                    eax = r["ecx"] if ctor else (rv if rv is not None else 0)
+                    g.cmd("P0=" + struct.pack("<I", eax & 0xFFFFFFFF).hex())
+                    log.write(f"  skipped (popped {pop}, eax={'this' if ctor else hex(eax)})" + chr(10))
                     g.send("c")
                     continue
                 break

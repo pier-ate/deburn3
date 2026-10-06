@@ -128,6 +128,33 @@ class Blobs:
         self.externals = {}     # symbol -> target va (referenced by blobs, defined elsewhere)
         self.stats = dict(dropped_init=0, kept_low=0, baked_header=0)
 
+    def bitop_imm_sites(self):
+        """Code relocation sites that are the imm32 of test/and/or/xor in the extracted code: flag masks that
+        happen to fall inside the image (RW audio 0x20DBDD `test eax, 0x200000`, which relocs.py rates high
+        confidence because 0x200000 is a function start). A pointer is never a bit mask, so they keep their raw
+        bytes. Instruction boundaries come from a linear sweep from the containing function start."""
+        import bisect
+        import capstone
+        md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        md.detail = True
+        funcs = sorted(self.funcs)
+        out = set()
+        for site, typ, tgt, kind, conf in self.relocs:
+            r = self.region_of(site)
+            if r is None or r["sec"] != ".text":
+                continue
+            i = bisect.bisect_right(funcs, site) - 1
+            f = funcs[i] if i >= 0 else site
+            if not 0 <= site - f <= 0x4000:
+                continue
+            for ins in md.disasm(self.x.read_va(f, site - f + 16), f):
+                if ins.address <= site < ins.address + ins.size:
+                    if (ins.mnemonic in ("test", "and", "or", "xor") and site == ins.address + ins.size - 4
+                            and ins.operands[-1].type == capstone.x86.X86_OP_IMM):
+                        out.add(site)
+                    break
+        return out
+
     def region_of(self, va, end_ok=False):
         for r in self.regions:
             if r["start"] <= va < r["end"] or (end_ok and va == r["end"]):
@@ -157,9 +184,13 @@ class Blobs:
         rels = {id(r): [] for r in self.regions}
         self.externals, self.ext_from = {}, {}
         self.stats = dict(dropped_init=0, kept_low=0, baked_header=0, kept_lib_section=0, lib_data=0)
+        bitops = self.bitop_imm_sites()
         for site, typ, tgt, kind, conf in self.relocs:
             rs = self.region_of(site)
             if rs is None:
+                continue
+            if site in bitops:
+                self.stats["kept_bitop_imm"] = self.stats.get("kept_bitop_imm", 0) + 1
                 continue
             libd = next(((v, n) for v, sz, n in LIB_DATA if v <= tgt < v + sz), None)
             if libd:
@@ -336,7 +367,29 @@ def decl_function_addresses():
                     depth = max(0, depth - 1)
                     if depth == 0:
                         cls = None
-    return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1 and 0x11000 <= next(iter(v)) < 0x2CC200}
+    # library code too (D3D_SetVSConstNotInlineFast 0x34F9A0): resolve() aliases those through libhits when the
+    # declared convention agrees with the library symbol's
+    return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1 and 0x11000 <= next(iter(v)) < GAME_DATA[0]}
+
+
+def decorated_conv(name):
+    """Calling convention of a decorated symbol: 'c' cdecl, 's' stdcall, 'f' fastcall, 't' thiscall, None unknown.
+    C names: `@x@N` fastcall, `_x@N` stdcall, `_x` cdecl."""
+    if name.startswith("@"):
+        return "f"
+    if not name.startswith("?"):
+        return "s" if re.search(r"@\d+$", name) else "c"
+    k = name.find("@@")
+    rest = name[k + 2:] if k >= 0 else ""
+    if not rest:
+        return None
+    if rest[0] in "YZ" or rest[0] in "CDKLST":
+        c = rest[1:2]
+    elif rest[0] in "ABEFIJMNQRUV":
+        c = rest[2:3]
+    else:
+        return None
+    return {"A": "c", "G": "s", "I": "f", "E": "t"}.get(c)
 
 
 def libhits():
@@ -608,6 +661,8 @@ def resolve(s, blobs, fnames, dnames, hits, src_va, zero_data, bad):
             if blobs.region_of(va):
                 return blobs.sym(va) if blobs.sym(va).startswith("_f_") else f"_f_{va:08x}", va, "blob-func"
             if va in hits:
+                if decorated_conv(s) != decorated_conv(hits[va]):
+                    return None, va, "trap"          # e.g. a cdecl declaration of a fastcall D3D routine
                 return hits[va], va, "libhits"
             if va in src_va and src_va[va] != s:
                 return src_va[va], va, "src-other-name"

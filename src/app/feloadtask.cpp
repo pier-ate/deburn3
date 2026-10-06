@@ -304,3 +304,165 @@ bool CFeLoader::StreamReady()
     d->m_state = 0x17;
     return true;
 }
+
+#ifdef B3_MVP
+#include "game/statustable.h"
+#include "game/locks.h"
+#include "audio/soundmgr.h"
+#include "audio/sfxplayer.h"
+#include "core/loadqueue.h"
+#include "world/environment.h"
+#include "world/trackbloom.h"
+#include "net/netsession_min.h"
+#include "render/graphicsmgr.h"
+
+extern CStatusTable g_statusTable;          // 0x003F9CC0
+extern CLoadQueue g_loadQueue;              // 0x004AEDDC (g_race+0x7C3C)
+extern CLock g_lockFeTex3FA604;             // 0x003FA604 (Data/Frontend.txd buffer; +8 its size)
+extern CLock g_lockFeA3FA624;               // 0x003FA624 (+0x25C)
+extern CLock g_lockStage3FA634;             // 0x003FA634 (Data/stagehed.bin buffer; +8 its size)
+extern unsigned short g_raceW4AED89;        // 0x004AED89 (g_race+0x7BE9, two bytes set to 1)
+extern bool g_feFlag_55927C;                // 0x0055927C
+extern bool g_raceViewReset;                // 0x004CFAF0
+extern bool g_raceViewFlag;                 // 0x004CFB14
+extern bool g_musicFlag_40FBAE;             // 0x0040FBAE
+extern float g_sfxScaleC;                   // 0x003EC930
+extern bool g_sfxAltMixer;                  // 0x00411B20
+extern int g_language;                      // 0x0045B9BC
+extern int g_race2E1F0;                     // 0x004D5390
+extern bool g_race2E1ED;                    // 0x004D538D
+extern int g_rsCount;                       // 0x0075DB60
+extern int g_rsList[];                      // 0x0075DE20
+extern int g_rsQueuedTab[];                 // 0x0075DB80 + id * 4
+extern int g_rsValueTab[];                  // 0x0075D4A0 + id * 4
+extern CTrackBloom g_trackBloom7397B0;      // 0x007397B0
+bool Func_FD710(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
+bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720
+bool Func_153BE0(CMusicPlayer *mp, int a);  // 0x00153BE0 (this=EAX, a on the stack): steps the music start
+
+// FUNCTION: 0x00014860 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// Front-end loader start (virtual slot 1): status table mode 0, stop the sounds, then the steps
+// (+0x238) 1..0xC: the buffers for Data/Frontend.txd and Data/stagehed.bin, the environment,
+// the bloom, the music player and the SFX banks; then the online lobby hookup, the menu flow's first
+// state, the race task start and the view. Returns true when the front end can run.
+bool CFeLoader::Start()
+{
+    char *c = (char *)this;
+    char *mp = (char *)&g_musicPlayer;
+    if (g_feFlag_55927C)
+        return false;
+    int &state = *(int *)(c + 0x238);
+    switch (state) {
+    case 1:
+        if (!g_statusTable.SetMode(0))
+            return false;
+        g_raceViewReset = false;
+        g_raceViewFlag = false;
+        g_raceW4AED89 = 0x101;
+        g_soundMgr.StopAll();
+        memset(c + 8, 0, 0x6C * 4);
+        state = 2;
+    case 2:
+        *(int *)(c + 0x25C) = g_lockFeA3FA624.TryAcquire(g_localOwnerId);
+        if (!*(int *)(c + 0x25C))
+            return false;
+        state = 3;
+    case 3: {
+        int buf = g_lockFeTex3FA604.TryAcquire(g_localOwnerId);
+        *(int *)(c + 0x1C8) = buf;
+        if (!buf)
+            return false;
+        g_loadQueue.Load("Data/Frontend.txd", (bool *)(c + 0x261), (void *)buf, g_lockFeTex3FA604.pad);
+        state = 4;
+    }
+    case 4:
+        if (!c[0x261])
+            return false;
+        FixupTextureTable(*(CPackedTable **)(c + 0x1C8));
+        LoadFeSlotTextures((SCarSlotTextures *)&g_carSlots);
+        state = 5;
+    case 5: {
+        int buf = g_lockStage3FA634.TryAcquire(g_localOwnerId);
+        *(int *)(c + 0x1CC) = buf;
+        if (!buf)
+            return false;
+        c[0x262] = 0;
+        g_loadQueue.Load("Data/stagehed.bin", (bool *)(c + 0x262), (void *)buf, g_lockStage3FA634.pad);
+        state = 6;
+    }
+    case 6:
+        if (!c[0x262])
+            return false;
+        state = 7;
+    case 7:
+        if (!g_environment.LoadStep())
+            return false;
+        state = 8;
+    case 8:
+        if (!UpdateTrackBloom(&g_trackBloom7397B0))
+            return false;
+        state = 9;
+    case 9: {
+        CMusicPlayer *music = &g_musicPlayer;
+        mp[0x564] &= ~4;
+        int mstate = *(int *)(mp + 0x5F8);
+        *(float *)(mp + 4) = g_sfxScaleC;
+        bool restarted = false;
+        g_musicFlag_40FBAE = false;
+        if (mstate != 1) {
+            *(int *)(mp + 0x5F8) = 1;
+            if (mstate >= 2 && mstate <= 5 && *(int *)(mp + 0x5F4) != 1) {
+                music->Func_155330();
+                if (*(int *)(mp + 0x5F8) != 3) {
+                    if (music->IsIdle() || !music->IsReady()) {
+                        music->Restart();
+                        restarted = true;
+                    }
+                    if (mp[0xD0]) {
+                        *(int *)(mp + 0x5F4) = 0xB;
+                    } else {
+                        music->Func_153230();
+                        *(int *)(mp + 0x5F4) = 0;
+                    }
+                }
+                if (*(int *)(mp + 0x5F8) == 4) {
+                    music->Func_1552E0();
+                    if (!restarted && (!g_sfxAltMixer || mp[0x566] || !music->IsReady()))
+                        music->Restart();
+                    *(int *)(mp + 0x5F4) = 0;
+                }
+            }
+        }
+        state = 0xA;
+    }
+    case 0xA:
+        if (!Func_153BE0(&g_musicPlayer, 1))
+            return false;
+        state = 0xB;
+    case 0xB:
+        if (!g_sfx.LoadBanks(false))
+            return false;
+        state = 0xC;
+    default:
+        break;
+    }
+    if (((char *)&g_netSession)[0x92E8])
+        g_netSession.m_lobby.Func_1B9480(0x4D2, (void (*)(void *))Func_FD710, &g_netSession,
+                                         (void (*)(void *))NotifyLobbyEvent, &g_netSession, g_language);
+    if (*(int *)&g_netSession == 0x17)
+        g_netSession.Func_1B7CC0();
+    ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)(c + 0x248), 0);
+    ((CTaskLink *)this)->StartRace();
+    g_race2E1F0 = 1;
+    g_race2E1ED = false;
+    if (!g_rsQueuedTab[0x7F]) {
+        g_rsQueuedTab[0x7F] = 1;
+        g_rsList[g_rsCount] = 0x7F;
+        g_rsCount++;
+    }
+    g_rsValueTab[0x7F] = 0x80000001;
+    state = 0x17;
+    g_graphicsManager.SetView(0);
+    return true;
+}
+#endif

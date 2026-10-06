@@ -127,7 +127,7 @@ bool CAmbientLoop::Init()
             return false;
     }
     if (!r->m_bankGeneric)
-        r->m_bankGeneric = g_soundMgr.m_banks.Load("sound\generic.awd", 1, 0x2000);
+        r->m_bankGeneric = g_soundMgr.m_banks.Load("sound\\generic.awd", 1, 0x2000);
     void *generic = r->m_bankGeneric;
     if (!generic)
         return false;
