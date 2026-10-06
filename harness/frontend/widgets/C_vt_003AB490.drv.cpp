@@ -12,7 +12,70 @@
 #include "frontend/screens_026.h"
 
 int g_feTextureId;
-void C_vt_003AB490::Slot0(int arg) { g_feClob(); }   // elsewhere in the TU
+int g_gameMode, g_gameSubMode;
+void *g_feCurrentScreen;
+char g_feScr_559680[4];
+char g_feScr_55A2A4[4];
+char g_feScr_55A388[4];
+char g_feScr_55C624[4];
+char g_feScr_55A394[4];
+char g_feScr_55A3C0[4];
+char g_feScr_55A3F8[4];
+char g_feScr_55A408[4];
+char g_feScr_55A420[4];
+char g_feScr_55A430[4];
+char g_feScr_55AB60[4];
+char g_feScr_55AB68[4];
+char g_feScr_55AB74[4];
+char g_feScr_55AB9C[4];
+char g_feScr_55ABA0[4];
+char g_feScr_55ABC4[4];
+char g_feScr_55ABEC[4];
+char g_feScr_55AC44[4];
+char g_feScr_55AC80[4];
+char g_feScr_55B650[4];
+char g_feScr_55B6B0[4];
+char g_feScr_55B6B4[4];
+char g_feScr_55CBA0[4];
+char g_feScr_55DF50[4];
+char g_feScr_55DF8C[4];
+char g_feScr_55E07C[4];
+char g_feScr_55E0B0[4];
+char g_feScr_55FBD0[4];
+char g_feScr_55FBDC[4];
+char g_feScr_55FF70[4];
+char g_feScr_55FFCC[4];
+char g_feScr_55FFEC[4];
+char g_feScr_56014C[4];
+char g_feScr_560184[4];
+char g_feScr_5601B0[4];
+char g_feScr_5601D0[4];
+char g_feScr_561100[4];
+char g_feScr_562890[4];
+char g_feScr_5628A8[4];
+char g_feScr_5628E0[4];
+char g_feScr_564230[4];
+char g_feScr_564284[4];
+char g_feScr_564438[4];
+char g_feScr_564490[4];
+char g_feScr_564900[4];
+char g_feScr_565008[4];
+char g_feScr_56500C[4];
+char g_feScr_565010[4];
+char g_feScr_565060[4];
+char g_feScr_565130[4];
+char g_feScr_565D50[4];
+char g_feScr_5663B0[4];
+char g_feScr_55B6D0[4];
+char g_feScr_559648[4];
+char g_feScr_55C694[4];
+char g_feScr_55A070[4];
+char g_feScr_55BD98[4];
+char g_feScr_55C460[4];
+char g_feScr_55C524[4];
+char g_feScr_559ED0[4];
+char g_feScr_5595A4[4];
+void *volatile g_escScr[] = {g_feScr_559680,g_feScr_55A2A4,g_feScr_55A388,g_feScr_55C624,g_feScr_55A394,g_feScr_55A3C0,g_feScr_55A3F8,g_feScr_55A408,g_feScr_55A420,g_feScr_55A430,g_feScr_55AB60,g_feScr_55AB68,g_feScr_55AB74,g_feScr_55AB9C,g_feScr_55ABA0,g_feScr_55ABC4,g_feScr_55ABEC,g_feScr_55AC44,g_feScr_55AC80,g_feScr_55B650,g_feScr_55B6B0,g_feScr_55B6B4,g_feScr_55CBA0,g_feScr_55DF50,g_feScr_55DF8C,g_feScr_55E07C,g_feScr_55E0B0,g_feScr_55FBD0,g_feScr_55FBDC,g_feScr_55FF70,g_feScr_55FFCC,g_feScr_55FFEC,g_feScr_56014C,g_feScr_560184,g_feScr_5601B0,g_feScr_5601D0,g_feScr_561100,g_feScr_562890,g_feScr_5628A8,g_feScr_5628E0,g_feScr_564230,g_feScr_564284,g_feScr_564438,g_feScr_564490,g_feScr_564900,g_feScr_565008,g_feScr_56500C,g_feScr_565010,g_feScr_565060,g_feScr_565130,g_feScr_565D50,g_feScr_5663B0,g_feScr_55B6D0,g_feScr_5595A4,g_feScr_559648,g_feScr_55C694,g_feScr_55A070,g_feScr_55BD98,g_feScr_55C460,g_feScr_55C524,g_feScr_559ED0,g_feScr_5595A4};
 C_vt_003AB490 g_widget;
 
 
@@ -103,6 +166,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CFeWidget *w = &g_widget;
     w->Release();
+    w->Slot0(g_feSink[12]);
     ALIGN_PROVIDER();
     g_widget.SetText(g_feSink[4], (const unsigned short *)g_feSink[5]);
     g_widget.SetArrow(g_feSink[7], (short)g_feSink[8]);

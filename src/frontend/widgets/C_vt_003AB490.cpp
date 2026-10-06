@@ -25,6 +25,8 @@
 #include "core/textbank.h"
 #include "render/matrix2d.h"
 #include "core/maths.h"
+#include "vehicle/netsnapshot.h"      // g_gameMode
+#include "app/racetask.h"            // g_feCurrentScreen
 #include <float.h>
 
 extern UTF16 *g_feTextHeap;             // 0x00559278 (frontend/online/screens_C_vt_003ABF04.h)
@@ -119,6 +121,164 @@ void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
     size = CVec2(g_fe_570730, g_fe_570704);
     colour = *(const CVec4 *)g_feCameraTarget;
     draw = FeTitleBackDraw;
+}
+
+extern char g_feScr_559680[];
+extern char g_feScr_55A2A4[];
+extern char g_feScr_55A388[];
+extern char g_feScr_55C624[];
+extern char g_feScr_55A394[];
+extern char g_feScr_55A3C0[];
+extern char g_feScr_55A3F8[];
+extern char g_feScr_55A408[];
+extern char g_feScr_55A420[];
+extern char g_feScr_55A430[];
+extern char g_feScr_55AB60[];
+extern char g_feScr_55AB68[];
+extern char g_feScr_55AB74[];
+extern char g_feScr_55AB9C[];
+extern char g_feScr_55ABA0[];
+extern char g_feScr_55ABC4[];
+extern char g_feScr_55ABEC[];
+extern char g_feScr_55AC44[];
+extern char g_feScr_55AC80[];
+extern char g_feScr_55B650[];
+extern char g_feScr_55B6B0[];
+extern char g_feScr_55B6B4[];
+extern char g_feScr_55CBA0[];
+extern char g_feScr_55DF50[];
+extern char g_feScr_55DF8C[];
+extern char g_feScr_55E07C[];
+extern char g_feScr_55E0B0[];
+extern char g_feScr_55FBD0[];
+extern char g_feScr_55FBDC[];
+extern char g_feScr_55FF70[];
+extern char g_feScr_55FFCC[];
+extern char g_feScr_55FFEC[];
+extern char g_feScr_56014C[];
+extern char g_feScr_560184[];
+extern char g_feScr_5601B0[];
+extern char g_feScr_5601D0[];
+extern char g_feScr_561100[];
+extern char g_feScr_562890[];
+extern char g_feScr_5628A8[];
+extern char g_feScr_5628E0[];
+extern char g_feScr_564230[];
+extern char g_feScr_564284[];
+extern char g_feScr_564438[];
+extern char g_feScr_564490[];
+extern char g_feScr_564900[];
+extern char g_feScr_565008[];
+extern char g_feScr_56500C[];
+extern char g_feScr_565010[];
+extern char g_feScr_565060[];
+extern char g_feScr_565130[];
+extern char g_feScr_565D50[];
+extern char g_feScr_5663B0[];
+extern char g_feScr_55B6D0[];
+extern char g_feScr_5595A4[];
+extern char g_feScr_559648[];
+extern char g_feScr_55C694[];
+extern char g_feScr_55A070[];
+extern char g_feScr_55BD98[];
+extern char g_feScr_55C460[];
+extern char g_feScr_55C524[];
+extern char g_feScr_559ED0[];
+extern char g_feScr_5595A4[];
+// Text id of the current screen's caption (10 = none), picked by which front-end screen is active.
+// The screens are the global screen objects (addresses only).
+// FUNCTION: 0x000c8710
+int FeTitleEventTextId()
+{
+    void *s = g_feCurrentScreen;
+    int id = 10;
+    if (
+        s == g_feScr_559680 ||
+        s == g_feScr_55A2A4 ||
+        s == g_feScr_55A388 ||
+        s == g_feScr_55C624 ||
+        s == g_feScr_55A394 ||
+        s == g_feScr_55A3C0 ||
+        s == g_feScr_55A3F8 ||
+        s == g_feScr_55A408 ||
+        s == g_feScr_55A420 ||
+        s == g_feScr_55A430 ||
+        s == g_feScr_55AB60 ||
+        s == g_feScr_55AB68 ||
+        s == g_feScr_55AB74 ||
+        s == g_feScr_55AB9C ||
+        s == g_feScr_55ABA0 ||
+        s == g_feScr_55ABC4 ||
+        s == g_feScr_55ABEC ||
+        s == g_feScr_55AC44 ||
+        s == g_feScr_55AC80 ||
+        s == g_feScr_55B650 ||
+        s == g_feScr_55B6B0 ||
+        s == g_feScr_55B6B4)
+        id = 3;
+    else if (
+        s == g_feScr_55CBA0 ||
+        s == g_feScr_55DF50 ||
+        s == g_feScr_55DF8C ||
+        s == g_feScr_55E07C ||
+        s == g_feScr_55E0B0 ||
+        s == g_feScr_55FBD0 ||
+        s == g_feScr_55FBDC ||
+        s == g_feScr_55FF70 ||
+        s == g_feScr_55FFCC ||
+        s == g_feScr_55FFEC ||
+        s == g_feScr_56014C ||
+        s == g_feScr_560184 ||
+        s == g_feScr_5601B0 ||
+        s == g_feScr_5601D0 ||
+        s == g_feScr_561100 ||
+        s == g_feScr_562890 ||
+        s == g_feScr_5628A8 ||
+        s == g_feScr_5628E0 ||
+        s == g_feScr_564230 ||
+        s == g_feScr_564284 ||
+        s == g_feScr_564438 ||
+        s == g_feScr_564490 ||
+        s == g_feScr_564900 ||
+        s == g_feScr_565008 ||
+        s == g_feScr_56500C ||
+        s == g_feScr_565010 ||
+        s == g_feScr_565060 ||
+        s == g_feScr_565130 ||
+        s == g_feScr_565D50 ||
+        s == g_feScr_5663B0)
+        id = 0;
+    else if (
+        s == g_feScr_55B6D0 ||
+        s == g_feScr_5595A4 ||
+        s == g_feScr_559648 ||
+        s == g_feScr_55C694) {
+        switch (g_gameMode) {
+        case 0: id = 2; break;
+        case 1:
+            if (s == g_feScr_5595A4)
+                id = 8;
+            else
+                switch (g_gameSubMode) {
+                case 0: id = 5; break;
+                case 1: id = 9; break;
+                case 2: id = 6; break;
+                case 3: id = 1; break;
+                }
+            break;
+        case 2: id = 4; break;
+        case 3: id = 0; break;
+        case 4: id = 8; break;
+        }
+    } else if (s == g_feScr_55A070)
+        id = 2;
+    else if (
+        s == g_feScr_55BD98 ||
+        s == g_feScr_55C460 ||
+        s == g_feScr_55C524 ||
+        s == g_feScr_559ED0)
+        id = 4;
+    return id;
 }
 
 // FUNCTION: 0x000c8a60
@@ -296,6 +456,110 @@ void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style)
     w->m_14 = spr;
     ((CHudSprite *)spr)->SetPromptText(g_font, heapText, &pos, &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, 0,
                                         44.0f, 0, FLT_MAX);
+}
+
+extern float g_fe_57070C;               // 0x0057070C
+extern float g_fe_570808;               // 0x00570808
+extern float g_fe_5707F0;               // 0x005707F0
+extern float g_fe_5707CC;               // 0x005707CC
+extern float g_fe_5707A4;               // 0x005707A4
+
+// Per-frame update of the title widget: slides the title text / arrow sprite in and out by the screen
+// phase and fades the caption text over (dt = the frame time, passed as the 4-byte argument).
+// FUNCTION: 0x000c9460 ?Slot0@C_vt_003AB490@@UAEXH@Z (NONMATCHING block layout and logic match the game (cases 2-5 first, slide-out block last, shared colour store), but XMM numbering differs: game keeps k=XMM2, zero=XMM3, 0.4=XMM4, -1=XMM5 and re-reads g_fe_57070C from memory, ours hoists g_fe_57070C into XMM2 (k lands in XMM3, zero XMM4, -1 XMM6); tried: goto-structured switch with 0/1 first and last (last gives the game layout), literal 0.0f vs a zero local, k/slide declaration order, operand order of the g_fe_57070C product)
+void C_vt_003AB490::Slot0(int arg)
+{
+    float dt = *(float *)&arg;
+    float k = 1.0f;
+    float slide = -1.0f;
+    switch (g_feScreenPhase) {
+    case 2:
+        k = g_fe_557A60;
+        if (Raw<signed char>(0x26) < 3)
+            slide = k;
+        goto apply;
+    case 3:
+    case 4:
+        k = g_fe_557A60;
+        if (Raw<signed char>(0x26) < 3) {
+            CVec4 c = m_14->colour;
+            c.w = k;
+            m_14->colour = c;
+        }
+        goto place;
+    case 5:
+        if (Raw<char>(0x27)) {
+            CVec2 size(100.0f, 100.0f);
+            CVec2 at(g_fe_5707A4, g_fe_5707C0);
+            CVec2 pv(0.0f, 0.0f);
+            ((CFeSprite *)m_14)->SetImage(&at, &pv, &size, (const CVec4 *)g_feCameraTarget,
+                                          g_feTexture46468C[Raw<signed char>(0x26)], &g_feIconUVs[0].uv0,
+                                          &g_feIconUVs[0].uv1, 0);
+            Raw<char>(0x27) = 0;
+        }
+        if (!m_18)
+            return;
+        if (Raw<float>(0x1c) < 0.0f) {
+            if (Raw<short>(0x24) < 0xF90 || Raw<int>(0x20) != 0)
+                Raw<float>(0x1c) = 0.4f;
+        }
+        if (Raw<float>(0x1c) < 0.0f)
+            goto place;
+        if (Raw<short>(0x24) >= 0xF90 && Raw<int>(0x20) == 0) {
+            float t = Raw<float>(0x1c) + dt;
+            Raw<float>(0x1c) = t;
+            if (Raw<char>(0x28))
+                slide = g_fe_57070C * t;
+            if (t > 0.4f) {
+                Raw<float>(0x1c) = -1.0f;
+                Raw<char>(0x28) = 0;
+                goto apply;
+            }
+        } else {
+            float t = Raw<float>(0x1c) - dt;
+            Raw<float>(0x1c) = t;
+            if (t < 0.0f) {
+                short id = Raw<short>(0x24);
+                FeTitleLayoutText(this, id < 0xF90 ? (const unsigned short *)g_textBank->strings[id]
+                                                   : (const unsigned short *)Raw<int>(0x20));
+                Raw<short>(0x24) = 0xF90;
+                Raw<int>(0x20) = 0;
+                Raw<float>(0x1c) = 0.0f;
+            }
+        }
+        k = Raw<float>(0x1c) * g_fe_57070C;
+        goto apply;
+    case 0:
+    case 1:
+        goto slideOut;
+    default:
+        return;
+    }
+apply:
+    if (slide >= 0.0f) {
+        float f = g_fe_570808 * slide;
+        *(float *)((char *)m_14 + 0x24) = (g_fe_570808 - f) * g_fe_5707F0;
+        *(CVec2 *)m_14 = CVec2(g_fe_5707CC + f, g_fe_5707C0);
+        CVec4 c = m_14->colour;
+        c.w = slide;
+        m_14->colour = c;
+    }
+place:
+    if (m_18) {
+        float x;
+        if (m_14 && !Raw<char>(0x28))
+            x = g_fe_570710 - (g_fe_570710 - (m_14->size.x + m_14->pos.x)) * k;
+        else
+            x = g_fe_570710 - g_fe_570760 * k;
+        *(CVec2 *)m_18 = CVec2(x, 0.0f);
+    }
+    return;
+slideOut: {
+        float f = g_fe_557A60 * g_fe_5707B0;
+        *(CVec2 *)m_10 = CVec2(0.0f, g_fe_5707EC + f);
+        if (Raw<signed char>(0x26) == 4)
+            *(CVec2 *)m_14 = CVec2(30.0f, g_fe_570798 + f);
+    }
 }
 
 // FUNCTION: 0x000c97f0

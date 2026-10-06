@@ -3,6 +3,7 @@
 #define SS_R7B
 #define SS_FADE
 #define SS_OPEN
+#define SS_PLAY
 #define SS_SETTEXT
 #define SS_REFRESH
 #define SS_D4700
@@ -15,6 +16,9 @@
 #include "game/eventrequest.h"
 #include "vehicle/netsnapshot.h"
 #include "app/racetask.h"
+#include "frontend/flow.h"
+#include "net/netsession_min.h"
+#include "game/input.h"
 
 SGameOptions g_options;
 signed char g_audioVolumeA, g_audioVolumeB;
@@ -32,7 +36,25 @@ bool CRaceObj::IsShowingReplay() { g_ssClob(); return g_ssSink[0] != 0; }
 void CSfxPlayer::StartSpeakerTest() { CONV_STACK_THIS(); g_ssClob(); }
 void CSfxPlayer::StartEffectsTest() { CONV_STACK_THIS(); g_ssClob2(); }
 
-void C_vt_003ABFD4::Slot0() { g_ssClob(); }
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+CNetEventSink *g_netEventSink;
+int   g_netEventArg;
+void *volatile g_FD4Escape2[] = { &g_netEventSink, &g_fe_557838, &g_fe_557A68, &g_fe_557A6C };
+// 0x20D40 CPad::Button12: the real body (this=ECX, edge on the stack; keeps ECX).
+volatile float g_timeNow;
+#include "../../../src/app/app_003.cpp"
+// 0x141400 (this=EAX).
+void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+// 0x1B4230 CStateMachine::Notify: standard (virtual) convention.
+void CStateMachine::Notify(int a, int b) { if (m_current) m_current->OnMessage(5, m_context, a, b); }
+void CStateMachine::Init(int, const CStateEntry *, CStateClock *) {}
+void CStateMachine::Shutdown() {}
+void CStateMachine::Update() {}
+void CStateMachine::OnLeave(CState *, int) {}
+void CStateMachine::OnEnter(CState *, int) {}
+void CNetEventSink::OnEvent(int kind, int arg, int code, int value) { g_ssSink[11] = kind + arg + code + value; }
 C_vt_003ABFD4 g_screen;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
