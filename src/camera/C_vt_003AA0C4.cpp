@@ -127,15 +127,20 @@ void CFlowTimer::Start(int mode, int i170, float f168, int i174, int i180)
     o->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
-// FUNCTION: 0x0015d340 ?Update@CFlowTimer@@ (NONMATCHING structure, calls and all arms agree; the game calls CVec4::Length (0x13C10), unary operator- (0x11570) and Lerp (0x340E0) out of line where ours expands them, keeps the constant 2 (i180 / mode compares) in EDI and addresses rec60/rec10 by lea at use, ours hoists them into ESI/EDI; frame 0x44 vs 0x34; tried: -inlT20/-inlfcsw10 link thresholds (broke the matched Apply), pinned Update (this=ECX, stack args))
+// The game calls CVec4::Length (0x13C10) out of line here: a plain second definition (esc39 R6e).
+float Vec4LengthPlain(const CVec4 &v);
+CVec4 Vec4NegPlain(const CVec4 &v);                                  // 0x11570 (ret slot EAX, arg on the stack)
+CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t);       // 0x340E0 (ret slot EAX, caller-pop)
+
+// FUNCTION: 0x0015d340 ?Update@CFlowTimer@@ (NONMATCHING structure, calls and all arms agree; pilotA: Length/neg/Lerp now out of line via Vec4*Plain stand-ins (driver stand-ins call g_fp to clobber all) and rec10/rec60 macros (R3b) fixed the prologue, remaining: frame 0x44 vs 0x34 and spill order of the acc expression; keeps the constant 2 (i180 / mode compares) in EDI and addresses rec60/rec10 by lea at use, ours hoists them into ESI/EDI; frame 0x44 vs 0x34; tried: -inlT20/-inlfcsw10 link thresholds (broke the matched Apply), pinned Update (this=ECX, stack args))
 // Mode 2 counts its own clock (f16C); progress p runs from f164 over f168. The state at i174 is asked for the
 // end pose (+0x60) every frame. Once p reaches 1 the end pose is taken over (mode-2 shots keep damping the
 // position towards it) and the states are released; before that p is eased by i180 and the pose is blended from
 // the start record (+0x10) towards the end record (+0x60).
 void CFlowTimer::Update(CCamOut *out, float dt)
 {
-    CCamOut *rec10 = (CCamOut *)((char *)this + 0x10);
-    CCamOut *rec60 = (CCamOut *)((char *)this + 0x60);
+#define rec10 ((CCamOut *)((char *)this + 0x10))   // R3b: no named copy (the game addresses them at use)
+#define rec60 ((CCamOut *)((char *)this + 0x60))
     if (mode == 2)
         f16C += dt;
     float t;
@@ -155,10 +160,9 @@ void CFlowTimer::Update(CCamOut *out, float dt)
             CVec4 d;
             d = rec60->pos;
             d -= out->pos;
-            float len = d.Length();
             CVec4 *vel = (CVec4 *)((char *)this + 0x150);
-            acc += d * g_camFollowGain * len;
-            acc += -*vel * g_camFollowDamp;
+            acc += d * g_camFollowGain * Vec4LengthPlain(d);
+            acc += Vec4NegPlain(*vel) * g_camFollowDamp;
             acc *= dt;
             *vel += acc;
             out->pos += *vel * dt;
@@ -192,10 +196,12 @@ void CFlowTimer::Update(CCamOut *out, float dt)
     if (i180 == 2)
         TrackPose(&out->pos, dt);
     else
-        out->pos = Lerp(rec10->pos, rec60->pos, s);
+        out->pos = Vec4LerpPlain(rec10->pos, rec60->pos, s);
     out->quat = QuatSlerp(&rec10->quat, &rec60->quat, s);
     out->m_10 = (rec60->m_10 - rec10->m_10) * s + rec10->m_10;
 }
+#undef rec10
+#undef rec60
 
 // FUNCTION: 0x0015d6c0 ?Elapsed@CFlowTimer@@
 float CFlowTimer::Elapsed()

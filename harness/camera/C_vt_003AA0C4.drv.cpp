@@ -54,3 +54,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFlowTimer *t, int active, fl
     TrackCaller(t, len);
     SlerpCaller(len);
 }
+
+// 0x13C10 as a plain function (src/app/app_001.cpp holds the header-inline twin)
+float Vec4LengthPlain(const CVec4 &v) { float r = v.Length(); g_fp(); return r; }
+CVec4 Vec4NegPlain(const CVec4 &v) { CVec4 r = -v; g_fp(); return r; }
+CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t) { CVec4 r = Lerp(a, b, t); g_fp(); return r; }
