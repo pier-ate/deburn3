@@ -989,3 +989,60 @@ ours keeps it in a scratch register across a leaf callee = that callee was a hea
 our harnesses read `[eax]` (0x18DA00, 0x15A030). Whatever selects the temp read is a caller-side rule.
 
 **Blanket sweep (2026-10-06, tools/t56sweep.py):** adding `/d2:"-inlT56 -inlfcsw20"` to every driver that lacked it gained nothing: of 454 TUs, 437 were unchanged, 15 would have lost matches, 2 failed to build with it, 0 gained. The game thresholds help only where a specific out-of-line callee decides a convention (as with Rotation here); add the line per driver when a diff shows an inlined callee the game calls, not across the board.
+
+## esc32: a missing zero register is often a register stolen by a wrongly cached global
+
+**Symptom** (about 49 NONMATCHING functions listed in build/esc/zero.txt): the game sets a callee-saved
+register to zero at entry (`xor ebx,ebx`) and then uses it for every zero: `cmp al,bl` on bool loads,
+`mov byte [x],bl` stores, `push ebx`, `cmp reg,ebx`. Ours puts the zero in EDI, which has no byte form,
+so byte compares become `test al,al` and byte stores become immediates. Or ours keeps the constants as
+immediates.
+
+**Cause, in the audio_015 cluster** (0x14D5F0, 0x14D8A0, 0x14DB50, 0x1516C0, 0x14F130): EBX was
+taken by something the game does *not* keep across calls. That was `g_numLocalRacers`, the bound of
+the `for (i < g_numLocalRacers) inCone |= Func_1518F0(i, pos, g_trackAudioConeCos)` loop. The game
+reloads it after every call (`mov ecx,[0x73A1C0]; inc edi; cmp edi,ecx`). Ours cached it in EBX,
+because LTCG could see that the callee chain (Func_1518F0 -> ClampedDot) writes no memory: the
+harness stand-in for ClampedDot 0xFF0E0 was written in plain C. The game's 0xFF0E0 expands the
+hand-asm `ClampF` (maxss/minss through stack slots, 0xFF12B). A function that contains `__asm` is
+opaque to LTCG's mod/ref analysis, so its callers reload globals after the call. Writing the stand-in
+as `return ClampF(d, -1.0f, 1.0f);` (the same body as the real src/net/C_vt_003AC6E8.cpp version)
+gave the zero back to EBX, along with all the `cmp al,bl` forms.
+
+**The other half of the evidence:** in the same loop the game keeps `g_trackAudioConeCos` (0x3EC414)
+in EBP across the calls (`push ebp; mov ebp,[0x3EC414]` before the loop). The game never writes
+0x3EC414: Ghidra shows only reads, and the value is initialised .data. So LTCG knows that no call,
+not even an asm one, changes it. The driver had listed it in `harness_escape_cone[]`. A global whose
+address escapes through a `void *volatile` array counts as writable by any opaque call, so ours
+reloaded it every iteration. Giving it its initial value and taking it out of the escape array fixed
+this.
+
+After those two harness fixes only small source-shape fixes were left:
+- 0x14D5F0 and 0x14D8A0 copy pos through a `CVec3f p` temp (`params.m_pos = p`, which shows as
+  integer-register copies).
+- `params.m_20 = 1.0f` is set after the replay branch.
+- The HUD-hidden loop is an index loop, `hidden = hidden || (&g_hudHidden)[i * 0x27E0]`. It gives
+  `mov edx,count; cmp edx,ebx; jle; mov ecx,ptr`. The pointer-walk form puts count and pointer in
+  ECX/EDX swapped.
+- 0x14DB50 has no temp: its state byte is stored before the pos copy.
+- 0x1516C0 declares `hidden` first (BL) and sets it with `if (hidden || hud) hidden = true;`. This
+  form makes `test bl,bl; jne set` jump straight to the `mov bl,1`. The `!hidden && hud` form jumps
+  past it.
+
+**Rule:** before you shape the source for a missing zero register, find out what holds EBX in our
+build. If it is a global or a param that the game reloads after a call, the problem is the harness:
+- a callee that is too transparent. A stand-in in plain C for an original that contains hand asm,
+  or any stand-in with no stores, lets LTCG cache across it;
+- an over-escaped read-only global.
+
+Make the stand-in as opaque as the original. Expand the same asm helper, or give it a store to an
+escaped global. Keep the escape arrays to globals the game actually writes.
+
+**Not explained by this rule:**
+- 0x150E80: the entry compare `g_numLocalRacers > 1` pins its constant at entry. With `>= 2` the
+  constant 2 takes EBX. The game keeps it as an immediate and gives EBX to 0 after the early return.
+  The cause is the constant-choice heuristic, not a stolen register.
+- 0x14F130: the game reloads `params.m_sound` from its slot after `Jitter` (0x14A6B0, a plain-C
+  member that writes `this->m_randA/m_randB`), but ours keeps it in ESI.
+- The frontend candidates in zero.txt mostly come down to conventions or `this` homing (CONV_STACK,
+  alignment), not to this rule.

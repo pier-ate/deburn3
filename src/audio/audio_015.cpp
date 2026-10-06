@@ -843,7 +843,7 @@ void CAudioGame1150::Release()
     *(int *)this = 0x18;
 }
 
-// FUNCTION: 0x00150e80 (NONMATCHING structure, calls, ret 8, block order and constants match; the game hoists EBX=0 after the numLocal test (cmp byte [..],bl, mov byte [..],bl, null tests as cmp r,bl; edi=6) where ours hoists EBX=1 at entry and uses imm/test forms; same zero-register cause as 0x14DB50; tried: char flags, bool flags)
+// FUNCTION: 0x00150e80 (NONMATCHING structure, calls, ret 8, block order and constants match; the game hoists EBX=0 after the numLocal test (cmp byte [..],bl, mov byte [..],bl, null tests as cmp r,bl; edi=6) where ours hoists EBX=1 at entry and uses imm/test forms; same zero-register cause as 0x14DB50; tried: char flags, bool flags; esc32: the entry compare `g_numLocalRacers > 1` pins its constant in EBX at entry (`>= 2` pins 2 instead), while the game keeps it as an immediate and gives EBX to 0)
 // Fades and (re)starts the two crash streams (this and `active` on the stack, ret 8): keeps the
 // replay/crash stream levels in step with the clock, restarts the stream file when it stops.
 void CTrackAudio::Func_150E80(bool active)
@@ -1155,13 +1155,15 @@ void CTrackAudio::Func_151490(const CVec3f *pos, bool flag, float t)
 extern bool g_hudHidden;                // 0x0073BACA (the first racer's byte; stride 0x27E0)
 extern float g_engineDuckTime;          // 0x0040E12C (g_soundMgr+0x2E1C: the count cue may retrigger after this time)
 
-// FUNCTION: 0x001516c0 (NONMATCHING the calls, constants and params match; the game reloads the local-racer count after every Func_1518F0 call and reuses that ECX as the HUD-loop counter, with the hidden flag (BL) cleared before loop one and the CSoundParams stores before both loops; ours caches the count (callee is known leaf-pure) and orders the stores/loops differently; tried: g_numLocalRacers vs g_raceState.numLocal, hidden declared at the top (spills it), if/assign form of the flag loop)
+// FUNCTION: 0x001516c0
+// esc32: `hidden` is declared first and set with `if (hidden || hud) hidden = true;`; m_20 is set with the pos, the volume/distances are stored before m_sound.
 // Replay count cue: when a local racer's listener faces pos, plays the positional cue (the louder
 // variant while a local racer's HUD is hidden) on both the player and, without surround, a second
 // voice, then feeds pos to the two track-audio cue starters (this and pos on the stack, ret 8).
 void CTrackAudio::Func_1516C0(const CVec4 *pos)
 {
     CONV_STACK_THIS();
+    bool hidden = false;
     bool inCone = false;
     for (int i = 0; i < g_raceState.numLocal; i++)
         inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
@@ -1171,9 +1173,10 @@ void CTrackAudio::Func_1516C0(const CVec4 *pos)
     params.m_x = pos->x;
     params.m_y = pos->y;
     params.m_z = pos->z;
-    bool hidden = false;
+    params.m_20 = 1.0f;
     for (int i = 0; i < g_raceState.numLocal; i++)
-        hidden = hidden || *((bool *)&g_hudHidden + i * 0x27E0);
+        if (hidden || *((bool *)&g_hudHidden + i * 0x27E0))
+            hidden = true;
     CSound *sound;
     float volume;
     if (hidden) {
@@ -1186,11 +1189,11 @@ void CTrackAudio::Func_1516C0(const CVec4 *pos)
         sound = FindBankSound(&kQuietSoundId, At<void *>(0x880), 1);
         volume = 0.5f;
     }
-    params.m_sound = sound;
     params.m_volume = volume;
-    params.m_frequency = (float)sound->m_data->m_sampleRate;
     params.m_maxDistance = 450.0f;
+    params.m_sound = sound;
     params.m_minDistance = 100.0f;
+    params.m_frequency = (float)sound->m_data->m_sampleRate;
     params.m_priority = 2;
     CVoice *voice = g_soundMgr.m_player.Play(&params);
     if (voice) {
@@ -1465,7 +1468,8 @@ static __declspec(noinline) void ConstructSoundParams(CSoundParams *p) { p->CSou
 
 extern bool g_hudHidden;                // 0x0073BACA (the first racer's byte; stride 0x27E0)
 
-// FUNCTION: 0x0014db50 (NONMATCHING the zero register: the game hoists EBX=0 at entry (cmp al,bl; cmp byte [..],bl; byte ctor stores from BL) and ours uses EDI=0 created after the first tests with imm/test forms for the byte compares; the hidden-HUD loop (dec edx, ecx pointer), params, replay/cone tail and calls match in shape; tried: params at top, index loop (ours picked an up-counter), pointer loop)
+// FUNCTION: 0x0014db50
+// esc32: index HUD loop; the state byte is stored before the pos copy (no CVec3f temp here).
 // Starts the one-shot HUD-hidden cue sound at `pos` (this=EAX, pos/x/flag on the stack, ret 0xC): needs a local
 // racer with the HUD hidden; `x` carries the time as a float's bits. Fades volume and pitch along the window
 // m_59C..m_5A8; in a replay it is louder and reaches farther when a local racer's listener faces pos.
@@ -1475,19 +1479,17 @@ void CTrackAudio::Func_14DB50(const CVec4 *pos, void *x, bool flag)
     if (At<bool>(0x8DF))
         return;
     bool hidden = false;
-    const bool *hud = &g_hudHidden;
-    for (int n = g_numLocalRacers; n > 0; n--, hud += 0x27E0)
-        hidden = hidden || *hud;
+    for (int i = 0; i < g_numLocalRacers; i++)
+        hidden = hidden || (&g_hudHidden)[i * 0x27E0];
     if (!hidden)
         return;
     if (At<unsigned char>(0x8CD) && !flag)
         return;
     CSoundParams params;
+    At<unsigned char>(0x8CD) = 30;
     params.m_x = pos->x;
     params.m_y = pos->y;
     params.m_z = pos->z;
-    At<unsigned char>(0x8CD) = 30;
-    params.m_20 = 1.0f;
     float frac = (t - At<float>(0x59C)) / (At<float>(0x5A8) - At<float>(0x59C));
     frac = ClampF(frac, 0.0f, 1.0f);
     float freqScale = (At<float>(0x5D8) - At<float>(0x5CC)) * frac + At<float>(0x5CC);
@@ -1504,6 +1506,7 @@ void CTrackAudio::Func_14DB50(const CVec4 *pos, void *x, bool flag)
         params.m_maxDistance = 15.0f;
     }
     params.m_volume = volume;
+    params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x72231F9BBA8081C0ui64;
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
@@ -1511,7 +1514,8 @@ void CTrackAudio::Func_14DB50(const CVec4 *pos, void *x, bool flag)
     g_soundMgr.m_player.Play(&params);
 }
 
-// FUNCTION: 0x0014d8a0 (NONMATCHING same as its twin 0x14DB50: the game hoists EBX=0 at entry (cmp al,bl on every zero compare, byte ctor stores from BL) and has a 0x5c frame, ours uses EDI=0 created after the first test with test/imm forms and a 0x50 frame; calls, constants and stores otherwise line up; tried: zero param as bool (byte compare), explicit != 0 compares, int hidden flag, hud loop forms as 0x14DB50)
+// FUNCTION: 0x0014d8a0
+// esc32: same fixes as 0x14D5F0 (CVec3f pos temp, m_20 after the replay branch, index HUD loop).
 // The twin of 0x14DB50 for the other HUD-hidden cue: window m_5A0..m_5AC, state byte +0x8CC, sound
 // 0x72231F97E86ADBC0 (this=EAX, pos/x/zero on the stack, ret 0xC); `x` carries the time as a float's bits.
 void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *x, bool zero)
@@ -1520,19 +1524,19 @@ void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *x, bool zero)
     if (At<bool>(0x8DF))
         return;
     bool hidden = false;
-    const bool *hud = &g_hudHidden;
-    for (int n = g_numLocalRacers; n > 0; n--, hud += 0x27E0)
-        hidden = hidden || *hud;
+    for (int i = 0; i < g_numLocalRacers; i++)
+        hidden = hidden || (&g_hudHidden)[i * 0x27E0];
     if (!hidden)
         return;
     if (At<unsigned char>(0x8CC) && !zero)
         return;
     CSoundParams params;
-    params.m_x = pos->x;
-    params.m_y = pos->y;
-    params.m_z = pos->z;
     At<unsigned char>(0x8CC) = 30;
-    params.m_20 = 1.0f;
+    CVec3f p;
+    p.x = pos->x;
+    p.y = pos->y;
+    p.z = pos->z;
+    params.m_pos = p;
     float frac = (t - At<float>(0x5A0)) / (At<float>(0x5AC) - At<float>(0x5A0));
     frac = ClampF(frac, 0.0f, 1.0f);
     float volume = (At<float>(0x5C4) - At<float>(0x5B8)) * frac + At<float>(0x5B8);
@@ -1549,6 +1553,7 @@ void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *x, bool zero)
         params.m_maxDistance = 15.0f;
     }
     params.m_volume = volume;
+    params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x72231F97E86ADBC0ui64;
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
@@ -1556,7 +1561,8 @@ void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *x, bool zero)
     g_soundMgr.m_player.Play(&params);
 }
 
-// FUNCTION: 0x0014d5f0 ?Func_14D5F0@CTrackAudio@@QAEXPBUCVec4@@M_N@Z (NONMATCHING same cause as its twins 0x14D8A0/0x14DB50: the game hoists EBX=0 at entry (cmp al,bl, byte ctor stores from BL, 0x60 frame) and ours uses EDI=0 with imm/test forms (0x54 frame); the game also copies pos through a CVec3f temp in integer registers; tried: zero as int and bool, pos through a CVec3f local before/after the params ctor)
+// FUNCTION: 0x0014d5f0 ?Func_14D5F0@CTrackAudio@@QAEXPBUCVec4@@M_N@Z
+// esc32: the EBX zero came back once the harness ClampedDot (0xFF0E0) used the hand-asm ClampF and 0x3EC414 stopped being escaped; pos goes through a CVec3f temp, m_20 is set after the replay branch, and the HUD loop is an index loop.
 // The third HUD-hidden cue (window m_598..m_5A4, state byte +0x8CB, sound 0x72231F8BBB3BDC00); this=EAX, pos/t/zero
 // on the stack, ret 0xC. Unlike its twins 0x14D8A0/0x14DB50 it has no re-trigger flag: `zero` picks the priority.
 void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, bool zero)
@@ -1564,19 +1570,19 @@ void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, bool zero)
     if (At<bool>(0x8DF))
         return;
     bool hidden = false;
-    const bool *hud = &g_hudHidden;
-    for (int n = g_numLocalRacers; n > 0; n--, hud += 0x27E0)
-        hidden = hidden || *hud;
+    for (int i = 0; i < g_numLocalRacers; i++)
+        hidden = hidden || (&g_hudHidden)[i * 0x27E0];
     if (!hidden)
         return;
     if (At<unsigned char>(0x8CB))
         return;
     CSoundParams params;
-    params.m_x = pos->x;
-    params.m_y = pos->y;
-    params.m_z = pos->z;
     At<unsigned char>(0x8CB) = 30;
-    params.m_20 = 1.0f;
+    CVec3f p;
+    p.x = pos->x;
+    p.y = pos->y;
+    p.z = pos->z;
+    params.m_pos = p;
     float frac = (t - At<float>(0x598)) / (At<float>(0x5A4) - At<float>(0x598));
     frac = ClampF(frac, 0.0f, 1.0f);
     float volume = (At<float>(0x5BC) - At<float>(0x5B0)) * frac + At<float>(0x5B0);
@@ -1593,6 +1599,7 @@ void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, bool zero)
         params.m_maxDistance = 15.0f;
     }
     params.m_volume = volume;
+    params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x72231F8BBB3BDC00ui64;
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
@@ -1657,7 +1664,7 @@ void CTrackAudio::Func_14D2C0(CCarEntity *car)
     }
 }
 
-// FUNCTION: 0x0014f130 ?Func_14F130@CTrackAudio@@QAEXPBUCVec4@@M_N@Z (NONMATCHING same EBX=0-at-entry cause as 0x14D5F0 (cmp al,bl forms, byte ctor stores from BL, FindBankSound result reloaded from its stack slot after Jitter); ours uses imm/test forms with a 0x4c-sized frame difference; body, calls and constants line up; tried: zero as int and bool)
+// FUNCTION: 0x0014f130 ?Func_14F130@CTrackAudio@@QAEXPBUCVec4@@M_N@Z (NONMATCHING same EBX=0-at-entry cause as 0x14D5F0 (cmp al,bl forms, byte ctor stores from BL, FindBankSound result reloaded from its stack slot after Jitter); ours uses imm/test forms with a 0x4c-sized frame difference; body, calls and constants line up; tried: zero as int and bool; esc32: with the ClampedDot/0x3EC414 harness fixes everything matches except that the game reloads params.m_sound from its slot after Jitter, where ours keeps it in ESI, so the priority is computed in CL; tried: Jitter*freqScale in parentheses, reassigning freqScale, staging through m_frequency)
 // Starts the one-shot cue of the window m_6E8..m_6EC (state byte +0x8C8 = 20) and drops the voice at +0x87C when
 // +0x8E4 is set; louder when +0x8DF is set, farther and louder-in-range in a replay. `zero` picks the priority
 // (this=EAX, pos/t/zero on the stack, ret 0xC).

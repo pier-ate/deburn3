@@ -4,6 +4,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "audio/trackaudio.h"
+#include "core/maths.h"
 
 static void (*volatile g_fp)();
 volatile int g_cs1, g_cs2, g_cs3, g_cs4, g_cs5, g_cs6, g_cs7;
@@ -103,12 +104,9 @@ __declspec(noinline) float ClampedDot(const CVec4 &a, const CVec4 &b)
     len = _mm_add_ss(len, zwxy);
     float d;
     _mm_store_ss(&d, len);
-    float lo = -1.0f, hi = 1.0f;
-    if (d < lo)
-        d = lo;
-    if (d > hi)
-        d = hi;
-    return d;
+    // The game's body expands the hand-asm ClampF (maxss/minss through stack slots, 0xFF12B); the asm also
+    // makes this callee opaque to LTCG mod/ref, so callers reload globals after the call (esc32).
+    return ClampF(d, -1.0f, 1.0f);
 }
 
 // 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL), as in harness/audio/audio_016.drv.cpp.

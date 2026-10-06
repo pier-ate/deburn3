@@ -29,11 +29,13 @@ const char *g_trkGroup3EC3B8 = "grpB8";
 const char *g_trkGroup3EC3BC = "grpBC";
 const char *g_trkGroup3EC3C0 = "grpC0";
 void *volatile harness_escape_vdb[] = {&g_audio3EC418, &g_audio3EC41C};
-float g_trackAudioConeCos;
+// 0x3EC414 is only ever read in the game (initialised data): not escaped, so LTCG knows no call writes it and
+// callers keep it in a register across calls (EBP in 0x14D5F0/0x14D8A0) (esc32).
+float g_trackAudioConeCos = 0.17364818f;
 int g_numLocalRacers;
 bool g_hudHidden;
 float g_engineDuckTime;
-void *volatile harness_escape_cone[] = {&g_trackAudioConeCos, &g_numLocalRacers, &g_hudHidden, &g_engineDuckTime};
+void *volatile harness_escape_cone[] = {&g_numLocalRacers, &g_hudHidden, &g_engineDuckTime};
 // 0x12ACA8: push ebx; mov ebx,[esi+0x10]; add ebx,0x30; mov eax,0x40F270. A helper with no aligned locals,
 // so pos keeps EBX (R7d).
 __declspec(noinline) void PlayAtCaller(CCarEntity *car, float t)

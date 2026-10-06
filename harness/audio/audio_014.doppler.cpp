@@ -4,6 +4,7 @@
 #include "common/conv.h"
 #include "audio/audio014.h"
 #include "audio/trackaudio.h"
+#include "core/maths.h"
 
 static void (*volatile g_dpFp)();
 volatile float g_dpSink;
@@ -17,12 +18,7 @@ __declspec(noinline) float ClampedDot(const CVec4 &a, const CVec4 &b)
     len = _mm_add_ss(len, zwxy);
     float d;
     _mm_store_ss(&d, len);
-    float lo = -1.0f, hi = 1.0f;
-    if (d < lo)
-        d = lo;
-    if (d > hi)
-        d = hi;
-    return d;
+    return ClampF(d, -1.0f, 1.0f);      // the game's 0xFF0E0 expands the hand-asm ClampF (esc32)
 }
 
 // CSoundCurve::EvalPitch (0x1432A0) is the real src/audio/audio_014.cpp function; its tables:
