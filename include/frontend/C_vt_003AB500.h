@@ -79,7 +79,7 @@ public:
     void Func_E6200();                          // 0xE6200 (this=EAX)
     void Func_E5270();                          // 0xE5270 (this=EAX)
     void Func_E4CF0(int begin, int end, float x, float spacing, float z);  // 0xE4CF0 (end=EAX, begin=EDI, this and z on the stack, ret 8; Func_E4BD0, then shifts the end sprites out by half a text scale)
-    void Func_E4BD0(int end, int begin, float x, float spacing, float z);  // 0xE4BD0 (end=EAX, begin=EDX, this and z on the stack, ret 8)
+    void Func_E4BD0(int begin, int end, float x, float spacing, float z);  // 0xE4BD0 (end=EAX, begin=EDX, this and z on the stack, ret 8)
     void SwapRows(int a, int b);               // 0xE8420 (this=EAX, a=EDX, b=EBX; caller-pop)
     void Func_E66B0();                          // 0xE66B0 (this=ESI; p159_fe: adds the tally rows with a non-zero count)
     void Func_E6320(int index, int textA, int textB, int count);  // 0xE6320 (this=EAX, index=EDX, three on the stack, ret 0xC; not decompiled; p159_fe)

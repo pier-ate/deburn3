@@ -141,14 +141,15 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
 }
 
 // 0xE2880 C_vt_003AB5D8::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8.
-bool C_vt_003AB5D8::Init(const CFeListPos *list, const CVec2 *pivot, const CVec2 *anchor, float height)
+bool C_vt_003AB5D8::Init(const CVec2 *pivot, const CFeListPos *list, const CVec2 *anchor, float height)
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);
     g_tcF = height + 1.0f;              // esc45: height used only before the call (XMM0)
-    g_tcEsc[5] = (void *)pivot;
     g_tcEsc[4] = (void *)list;
-    g_tcSink[10] = (int)list ^ (int)pivot;
+    g_tcEsc[5] = (void *)pivot;
+    g_tcSink[10] = list->count;
+    g_tcSink[11] = (int)pivot->x;
     g_tcLib(6);
     g_tcSink[9] = (int)anchor->x;
     return true;

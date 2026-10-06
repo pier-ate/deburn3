@@ -811,7 +811,7 @@ int FeTextIdForType(int type)
 
 // FUNCTION: 0x000e4bd0 ?Func_E4BD0@C_vt_003AB500@@QAEXHHMMM@Z
 // Stacks the root sprites of the items [begin, end) at x `z`, `spacing` apart and centred on `x`.
-void C_vt_003AB500::Func_E4BD0(int end, int begin, float x, float spacing, float z)
+void C_vt_003AB500::Func_E4BD0(int begin, int end, float x, float spacing, float z)
 {
     if (begin == end)
         return;
@@ -823,14 +823,14 @@ void C_vt_003AB500::Func_E4BD0(int end, int begin, float x, float spacing, float
     }
 }
 
-// FUNCTION: 0x000e4cf0 ?Func_E4CF0@C_vt_003AB500@@QAEXHHMMM@Z (NONMATCHING 5 lines: E4BD0 call sets mov eax,end before mov edx,begin (ours edx first), and the last sprite's y add/store schedule; tried: statement orders, pointers-first, CVec2 default-ctor then assign (best), operator*/ctor forms, d2 temps)
+// FUNCTION: 0x000e4cf0 ?Func_E4CF0@C_vt_003AB500@@QAEXHHMMM@Z (NONMATCHING esc49: the E4BD0 call set-up now matches (Func_E4BD0 declared (begin, end, ...): end=EAX is set up first, as at all 12 game call sites); left: the last sprite's y add/store schedule (score 10 -> 8); tried: statement orders, pointers-first, CVec2 default-ctor then assign (best), operator*/ctor forms, d2 temps)
 // Func_E4BD0, then moves the first item's sprites out by the end padding and the last item's out the
 // other way (halved for a row of two).
 void C_vt_003AB500::Func_E4CF0(int begin, int end, float x, float spacing, float z)
 {
     if (begin == end)
         return;
-    Func_E4BD0(end, begin, x, spacing, z);
+    Func_E4BD0(begin, end, x, spacing, z);
     int n = end - begin;
     if (n == 1)
         return;
@@ -917,7 +917,7 @@ bool C_vt_003AB500::Func_E5390()
     Func_E4A30();
     m_134 = 0;
     Func_E5270();
-    Func_E4BD0(m_138, 0, 294.0f, 60.0f, g_fe_57198C);
+    Func_E4BD0(0, m_138, 294.0f, 60.0f, g_fe_57198C);
     return true;
 }
 
@@ -963,7 +963,7 @@ bool C_vt_003AB500::Func_E54F0()
         Func_E53E0(m_138, *((signed char *)&g_race + 0x2e0ba + i), i);
         m_138++;
     }
-    Func_E4BD0(m_138, 0, 240.0f, 44.0f, 0.0f);
+    Func_E4BD0(0, m_138, 240.0f, 44.0f, 0.0f);
     return true;
 }
 
@@ -1137,7 +1137,7 @@ bool Func_E59A0(C_vt_003AB500 *w)
             g_playerOrder[Func_2B3B0(key, id)] = (unsigned char)i;
         }
     }
-    w->Func_E4BD0(w->m_138, 0, 232.0f, 38.0f, 0.0f);
+    w->Func_E4BD0(0, w->m_138, 232.0f, 38.0f, 0.0f);
     return true;
 }
 
@@ -1334,16 +1334,16 @@ bool C_vt_003AB500::Func_E78B0(int mode)
     Raw<int>(0x200) = mode;
     m_134 = (mode == 2) + 5;
     Func_E6F60(mode);
-    Func_E4BD0(m_138, n, 200.0f, 40.0f, g_fe_57198C);
+    Func_E4BD0(n, m_138, 200.0f, 40.0f, g_fe_57198C);
     n = m_138;
     Func_E7640(mode);
-    Func_E4BD0(m_138, n, 350.0f, 40.0f, g_fe_5719D4);
+    Func_E4BD0(n, m_138, 350.0f, 40.0f, g_fe_5719D4);
     n = m_138;
     SetRowType(n, 5, 2);
     m_items[n].m_00->colour = g_fe_4A3490;
     Func_E4840(n);
     m_138++;
-    Func_E4BD0(m_138, n, 340.0f, 0.0f, g_fe_57198C);
+    Func_E4BD0(n, m_138, 340.0f, 0.0f, g_fe_57198C);
     return true;
 }
 
@@ -1625,7 +1625,7 @@ bool Func_E6B70(C_vt_003AB500 *w)
     float b = s1->size.x * 0.5f + s1->pos.x - (ref->size.x + ref->pos.x);
     w->Func_E68F0(w->m_138, b, a);
     int end = ++w->m_138;
-    w->Func_E4BD0(end, 0, 180.0f, 34.0f, g_fe_57198C);
+    w->Func_E4BD0(0, end, 180.0f, 34.0f, g_fe_57198C);
     return true;
 }
 
@@ -1849,10 +1849,10 @@ bool Func_E6780(C_vt_003AB500 *w)
     bool tail;
     if (g_fe_463D4D) {
         w->Func_E6200();
-        w->Func_E4BD0(w->m_138, begin, 150.0f, 34.0f, z);
+        w->Func_E4BD0(begin, w->m_138, 150.0f, 34.0f, z);
         begin = w->m_138;
         w->Func_E5270();
-        w->Func_E4BD0(w->m_138, begin, 330.0f, 50.0f, z);
+        w->Func_E4BD0(begin, w->m_138, 330.0f, 50.0f, z);
         tail = g_fe_463D50;
     } else {
         w->Func_E66B0();
@@ -1861,11 +1861,11 @@ bool Func_E6780(C_vt_003AB500 *w)
         if (g_frontEndRequest.m_1c & 0x10)
             w->Func_E5270();
         w->Func_E6200();
-        w->Func_E4BD0(w->m_138, begin, 340.0f, 44.0f, z);
+        w->Func_E4BD0(begin, w->m_138, 340.0f, 44.0f, z);
         tail = g_fe_463D4F;
     }
     if (tail && w->m_138 > 1) {
-        w->Func_E4BD0(w->m_138 - 1, 0, 150.0f, 34.0f, z);
+        w->Func_E4BD0(0, w->m_138 - 1, 150.0f, 34.0f, z);
         int n = w->m_138;
         CFeSpriteDef *prev = (CFeSpriteDef *)w->m_items[n - 2].m_08;
         CFeSpriteDef *last = (CFeSpriteDef *)w->m_items[n - 1].m_08;

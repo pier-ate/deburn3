@@ -266,7 +266,7 @@ void COnlineScreen3ABF9C::Func_B08A0()
     int total = *(volatile int *)((char *)this + 0xF00);
     list->count = total;
     list->pos = 0;
-    g_widgetMgr.m_w6078.Init(list, &g_fe_405D48, &g_fe_405D40, height);
+    g_widgetMgr.m_w6078.Init(&g_fe_405D48, list, &g_fe_405D40, height);
     m_phase = 1;
 
     const unsigned short *const *strings = g_textBank->strings;

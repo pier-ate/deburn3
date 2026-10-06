@@ -63,7 +63,7 @@ void __stdcall C_vt_003B1204::Func_1709F0(C_vt_003B1204 *d, bool toPoint)
 static CMatrix g_matCopy;
 static void __fastcall FSinkMat(int a, int b) { g_s += a ^ b; }
 static void (__fastcall *volatile g_fsinkMat)(int, int) = FSinkMat;
-void SetCarMatrix(const CMatrix *m, CVtCar *car)
+void SetCarMatrix(CVtCar *car, const CMatrix *m)
 {
     g_matCopy = *m;                     // m (EAX) is read before the call, so it stays scratch
     g_fsinkMat(0, (int)car);            // car -> EDX

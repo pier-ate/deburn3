@@ -18,7 +18,7 @@ float g_breakerRandScale;               // 0x0054F46C
 void *volatile harness_escape_crashobj[] = { g_64ACE8, &g_worldTime, &g_breakerRandScale };
 
 // 0x10A440 (m=EAX, car=EDX; src/vehicle/C_vt_003B1108.cpp).
-void SetCarMatrix(const CMatrix *m, CVtCar *car)
+void SetCarMatrix(CVtCar *car, const CMatrix *m)
 {
     g_ci = (int)m;
     g_cifsink(0, (int)car);

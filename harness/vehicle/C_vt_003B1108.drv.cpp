@@ -49,7 +49,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVtCar *car, const CMatrix *m
     // 0x107357: edi = car
     car->CollectSurfaces();
     // 0x106319: eax = [edi+0x204]; mov edx,edi; call
-    SetCarMatrix(m, car);
+    SetCarMatrix(car, m);
     // virtual slots
     car->ResetTarget();
     car->Arm((char)n, 0);

@@ -349,7 +349,7 @@ void __stdcall EnvDirToAngle(const float *dir, float *angle, float *radial)
 }
 
 // FUNCTION: 0x00189940
-void UpdateRacerTint(int racer, CEnvironment *env)
+void UpdateRacerTint(CEnvironment *env, int racer)
 {
     CEnvEntry *entry = (CEnvEntry *)((char *)env + 0xB0 + racer * 0x40);
     CVec4 pos;
@@ -370,7 +370,7 @@ void UpdateRacerTint(int racer, CEnvironment *env)
     }
 }
 
-// FUNCTION: 0x00188d70 (NONMATCHING only the call set-up order: the game emits mov eax,esi before mov edx,ebx for UpdateRacerTint(i, env), mine the reverse; tried: local env copy, pointer-walk loop)
+// FUNCTION: 0x00188d70 (esc49: UpdateRacerTint 0x189940 declared (env, racer) so racer=EAX is set up before env=EDX, as at the game's only call 0x188DE3)
 void CEnvironment::Update(float dt)
 {
     float t = EnvField<float>(this, 0x138) * dt + EnvField<float>(this, 0x134) + 1.0f;
@@ -378,7 +378,7 @@ void CEnvironment::Update(float dt)
     bool tint = g_raceState.pad15[0] || g_raceState.pointToPoint;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         if (tint)
-            UpdateRacerTint(i, this);
+            UpdateRacerTint(this, i);
         *(int *)((char *)&g_graphicsManager + 0x260 + i * 0xA0) = EnvField<int>(this, 0xD0 + i * 0x40);
     }
 }

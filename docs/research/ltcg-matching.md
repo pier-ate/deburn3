@@ -1638,6 +1638,27 @@ build/reports/esc45.txt. Per-TU JSON before/after in build/agent_esc45/; no MATC
   esc32/esc35 standinaudit on online_004, C_vt_003ABE34, C_vt_003ABE54, C_vt_003AC0C0, C_vt_003ABF34 found no
   stand-in to fix for these candidates.
 
+
+- **esc49 follow-up (R9b).** The declaration swap is right only when *every* game call site of the callee
+  uses the same set-up order; check with `xbedis.py --callers`. Confirmed: C_vt_003AB5D8::Init 0xE2880
+  (6/6 sites eax first) -> 0xA59A0 MATCH; UpdateRacerTint 0x189940 (1/1) declared `(env, racer)` -> 0x188D70
+  MATCH; SetMasterMatrix 0xFFBF0 (3/3 ecx first) declared `(h, src)` -> 0x10EEF0 MATCH; SetCarMatrix 0x10A440
+  (5/5 eax first) declared `(car, m)` -> 0x11A020 59 -> 57; Func_E4BD0 (12/12) declared `(begin, end, ...)` ->
+  0xE4CF0 call set-up right (10 -> 8). No other function in those TUs moved (score-all before/after). Not a
+  declaration cause: CMatrix::GetQuat 0x11B10 (game sites mix `lea eax; mov ecx` and `lea ecx; mov eax`,
+  e.g. 0x15B282, a matched function) and Func_CDDD0 (most sites `push; xor al; mov ecx` like ours, 0x92E70 is
+  the exception); pinned `__fastcall` FindListener (positions fixed).
+- **The registers can follow the declaration too (R3).** After declaring Init `(pivot, list, ...)` the
+  0xA59A0 harness stand-in took pivot=EAX, list=ECX (registers swapped with the order). Making the stand-in
+  dereference `list` (`g_sink = list->count`) put list back in EAX with the new set-up order: MATCH. The real
+  Init body 0xE2880 in its own harness still differs (list=ECX, pivot on the stack; game list=EAX, pivot=ECX,
+  anchor stack); `__asm mov edx,this` instead of CONV_STACK_THIS and a second driver call site changed nothing.
+- **Aggregate globals (0x6B380).** The game reloads `g_fe_463B14` after every store into `g_fe_463B2C[i]` and
+  `g_fe_463B18` after every `g_tourTracks[i]` store: they are one object. `include/frontend/toursetup.h`
+  STourSetup (0x463B10..0x463C30; it must start at 0x463B10 or earlier because the 8-byte CgsID tracks at
+  0x463BE0 need an 8-aligned offset) took 0x6B380 from 106 to 26 (loops now identical, rep stosd gone); flow_018,
+  flow_019, C_vt_003AC1F0 converted with no change in their counts.
+
 ## esc50: constant zero in a callee-saved register (`xor ebx,ebx` + `push ebx`/`mov [x],bl`) (2026-10)
 
 The frontend/online group (0xA6EE0, 0xA71E0, 0xA7A00, 0xA3D80, 0xB3020, ...) shows the game holding 0 in

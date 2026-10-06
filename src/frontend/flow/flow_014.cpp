@@ -18,10 +18,7 @@
 #include "frontend/menuflow.h"
 extern bool  g_fe_463C64;               // 0x00463C64
 
-extern CgsID g_tourTracks[];            // 0x00463BE0 the vehicle picked for each round
-extern int   g_fe_463B14;               // 0x00463B14
-extern int   g_fe_463B18;               // 0x00463B18 the number of rounds
-extern int   g_fe_463B2C[];             // 0x00463B2C
+#include "frontend/toursetup.h"
 extern bool  g_fe_463C63;               // 0x00463C63
 
 // The tour setup screen C_vt_003AC0E0 (g_screenMgr+0xB40, 0x559ED0): the first fields (placeholder view).
@@ -38,11 +35,11 @@ struct CTourSetupView
 // Shows the car-select screen for round `index`.
 static __forceinline void ShowTourRound(int index)
 {
-    const unsigned *id = (const unsigned *)&g_tourTracks[index];
+    const unsigned *id = (const unsigned *)&g_tourSetup.tracks[index];
     g_screenMgr.m_s3304.Start(false, index, id[0], id[1]);
 }
 
-// FUNCTION: 0x0006b380 ?OnMessage@C_vt_003AC16C@@UAEXHHHH@Z (NONMATCHING this=ESI/zero=EBX and the code shape match through case 3; left: GetPickedVehicle stand-in takes the picker in ECX not EAX, the bookkeeping block loads m_08/m_0c/m_0d in a different order (game loads all three first, m_08 into EDI), and the fill loop becomes rep stosd (the game reloads g_fe_463B14 each iteration: those globals are one aggregate there); tried: named copies of the three fields, extern-array alias in the harness, real/noinline GetPickedVehicle body)
+// FUNCTION: 0x0006b380 ?OnMessage@C_vt_003AC16C@@UAEXHHHH@Z (NONMATCHING esc49: score 106 -> 26 with the tour globals as one STourSetup aggregate (the fill and pick loops now reload cars/rounds after each array store like the game, no rep stosd); left: the bookkeeping block keeps setup->m_04 in EAX from the start (the game loads m_08/m_0c/m_0d into EDI/EDX/ECX, stores 0x463C63, then compares m_04 in memory): one-instruction shift; tried (variants.py, all identical): no locals, bool local for m_04 or for mode==0, cars/rounds first, unsigned char locals)
 // The tour vehicle-pick state: the setup page's accept moves on to picking one vehicle per round (message 5:
 // accept / back), message 3 steps back a round.
 void C_vt_003AC16C::OnMessage(int msg, int a, int b, int c)
@@ -63,9 +60,9 @@ void C_vt_003AC16C::OnMessage(int msg, int a, int b, int c)
         case 0:
         case 1: {
             if (m_picking) {
-                g_tourTracks[m_index] = GetPickedVehicle((SVehiclePick *)&g_screenMgr.m_s3304);
+                g_tourSetup.tracks[m_index] = GetPickedVehicle((SVehiclePick *)&g_screenMgr.m_s3304);
                 m_index++;
-                if (m_index < g_fe_463B18) {
+                if (m_index < g_tourSetup.rounds) {
                     ShowTourRound(m_index);
                     return;
                 }
@@ -77,18 +74,18 @@ void C_vt_003AC16C::OnMessage(int msg, int a, int b, int c)
             int rounds = setup->m_0d;
             g_fe_463C63 = mode == 0;
             g_fe_463C64 = setup->m_04 != 0;
-            g_fe_463B14 = cars;
-            g_fe_463B18 = rounds;
-            for (int i = 0; i < g_fe_463B14; i++)
-                g_fe_463B2C[i] = 9;
+            g_tourSetup.cars = cars;
+            g_tourSetup.rounds = rounds;
+            for (int i = 0; i < g_tourSetup.cars; i++)
+                g_tourSetup.cls[i] = 9;
             if (setup->m_random) {
-                for (int i = 0; i < g_fe_463B18; i++)
-                    g_tourTracks[i] = PickRandomUnlocked();
+                for (int i = 0; i < g_tourSetup.rounds; i++)
+                    g_tourSetup.tracks[i] = PickRandomUnlocked();
                 g_menuFlow.SetState(kState_120, 0);
                 return;
             }
-            for (int i = 0; i < g_fe_463B18; i++)
-                g_tourTracks[m_index] = 0;
+            for (int i = 0; i < g_tourSetup.rounds; i++)
+                g_tourSetup.tracks[m_index] = 0;
             g_screenMgr.m_s3304.Start(false, 0, 0, 0);
             m_picking = true;
             m_index = 0;

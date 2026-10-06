@@ -61,7 +61,7 @@ void __stdcall NormaliseLook(CMatrix *m)
 }
 PIN_FUNC(NormaliseLook);
 
-void SetMasterMatrix(const SMat4 *src, SMatHolder *h)
+void SetMasterMatrix(SMatHolder *h, const SMat4 *src)
 {
     *h->m_master = *src;
     h->m_cur = *h->m_master;

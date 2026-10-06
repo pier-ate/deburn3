@@ -109,7 +109,7 @@ CNetPlayerVt g_vtKeep;      // keeps the vtable (and Reset) alive
 CVec4 AbsVec(const CVec4 &a);
 struct SMat4 { CVec4 r[4]; };
 struct SMatHolder { char pad[0x70]; SMat4 m_cur; char pad_b0[0x204 - 0xb0]; SMat4 *m_master; };
-void SetMasterMatrix(const SMat4 *src, SMatHolder *h);
+void SetMasterMatrix(SMatHolder *h, const SMat4 *src);
 struct SMatPair { SMat4 a; SMat4 b; CVec4 z[3]; unsigned char m_b0; unsigned char m_b1; void Init(); SMatPair &operator=(const SMatPair &o); };
 struct SRingEntry { char data[0x26]; unsigned short m_stamp; char rest[0x240 - 0x28]; };
 struct SEntryRing { char pad[0x5dc]; int m_5dc; char pad5e0[0x176c - 0x5e0]; SRingEntry m_e[16]; int m_count; void Push(const SRingEntry *e); SRingEntry *FindAndPrune(unsigned short stamp); };
@@ -346,7 +346,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     PushRec(&r1, &r2, (CNetRecQueue *)obj, ((unsigned char *)obj)[0x2429], *(int *)(obj + 0x204));
     PushRec(&r1, &r2, (CNetRecQueue *)obj, 0, *(int *)(obj + 0x208));
     AlignedCalls(obj, p);
-    SetMasterMatrix((SMat4 *)obj, (SMatHolder *)p);
+    SetMasterMatrix((SMatHolder *)p, (SMat4 *)obj);
     ((SMatPair *)obj)->Init();
     SEntryRing *ring = (SEntryRing *)obj;
     ring->Push((SRingEntry *)p);

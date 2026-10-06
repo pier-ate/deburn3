@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/flow/flow_018.cpp.
+#include "frontend/toursetup.h"
 #include "frontend/p17_fe.h"
 #include "audio/soundmgr.h"
 #include "app/racetask.h"
@@ -178,10 +179,11 @@ C_vt_003AC1A4 g_state568;
 C_vt_003AC1D4 g_state100;
 CNetComms g_netComms;
 signed char g_onlineActivePlayer;
-int g_fe_463B14, g_fe_463B18, g_fe_463B2C[2], g_fe_55C468;
+STourSetup g_tourSetup;
+int g_fe_55C468;
 unsigned g_fe_55BDA0[5];
 bool g_fe_463C64;
-void *volatile g_escTour2[] = { &g_fe_463B14, &g_fe_463B18, g_fe_463B2C, &g_fe_55C468, g_fe_55BDA0, &g_fe_463C64,
+void *volatile g_escTour2[] = { &g_tourSetup, &g_fe_55C468, g_fe_55BDA0, &g_fe_463C64,
                                 &g_onlineActivePlayer, &g_netComms };
 static volatile CgsID g_sinkId;
 CgsID GetPickedVehicle(const SVehiclePick *picker) { g_sinkId = picker->m_index; g_clob(); return g_sinkId; }
@@ -201,11 +203,11 @@ void CInput::ReleasePlayer(char player)
 
 // Tour-pick globals and the five-item screen's neighbours (owners elsewhere).
 CgsID g_tourEvent, g_tourTrack;
-int g_fe_463B08, g_fe_463B20, g_fe_463C3C;
+int g_fe_463B08, g_fe_463C3C;
 int g_fe_55C44C[4];
 int g_fe_559F70[5];
 bool g_fe_559F88;
-void *volatile g_escTour[] = { &g_tourEvent, &g_tourTrack, &g_fe_463B08, &g_fe_463B20, &g_fe_463C3C, g_fe_55C44C,
+void *volatile g_escTour[] = { &g_tourEvent, &g_tourTrack, &g_fe_463B08, &g_fe_463C3C, g_fe_55C44C,
                                g_fe_559F70, &g_fe_559F88 };
 
 // 0x79FF0 (this=EDX): the real body.

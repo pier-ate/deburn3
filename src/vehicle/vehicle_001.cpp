@@ -776,7 +776,7 @@ void CPlayerCar::Func_106290()
         t = d->m_23D0;
     else
         t = m_BC;
-    SetCarMatrix(m_matrix, (CVtCar *)this);
+    SetCarMatrix((CVtCar *)this, m_matrix);
     ZeroForces();
     if (Func_11F890(0, 0)) {
         Func_1204C0(t);

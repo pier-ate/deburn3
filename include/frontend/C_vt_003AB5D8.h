@@ -62,7 +62,7 @@ public:
     void Release();                     // 0xE2CE0
 
     // 0xE2880: this on the stack, list=EAX, pivot=ECX, anchor on the stack, height=XMM0, ret 8.
-    bool Init(const CFeListPos *list, const CVec2 *pivot, const CVec2 *anchor, float height);
+    bool Init(const CVec2 *pivot, const CFeListPos *list, const CVec2 *anchor, float height);
     void SetupArrow(int which);         // 0xE2A60 (this ECX, which ESI): 0 = up, 1 = down
 
     // +0x20 top-left and +0x28 size, as CVec2 views of the float fields below.

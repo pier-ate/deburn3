@@ -212,7 +212,7 @@ void Func_106630(CPlayerCar *car);                                    // 0x10663
 void __fastcall Func_104840(int unused, CPlayerCar *car);              // 0x104840 (car=EDX)
 struct SMat4 { CVec4 r[4]; };                   // as in src/net/C_vt_003AC6E8.cpp
 struct SMatHolder;
-void SetMasterMatrix(const SMat4 *src, SMatHolder *h);   // 0xFFBF0 (src=ECX, h=EDX); the car is a matrix holder
+void SetMasterMatrix(SMatHolder *h, const SMat4 *src);   // 0xFFBF0 (src=ECX, h=EDX); the car is a matrix holder
 void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);   // 0xFFDD0 (src=EDI, dst=ESI, rest on the stack)
 
 #endif

@@ -1,6 +1,7 @@
 // Menu-flow helpers of the states C_vt_003AC1C4 (+0x240) / C_vt_003AC1D4 (+0x100) and the OnMessage
 // of C_vt_003AC1D8 (+0x228) / C_vt_003AC1C8 (+0x528) (config/tu_split.csv, 0x6B7A0-0x6C920).
 // 0x6B920 (C_vt_003AC1C4::OnMessage) and 0x6C410 (C_vt_003AC1D4::OnMessage) are not decompiled yet.
+#include "frontend/toursetup.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -20,14 +21,10 @@
 
 // Placeholder front-end globals (.data; owners elsewhere).
 extern int g_fe_463B08;                 // 0x00463B08
-extern int g_fe_463B20;                 // 0x00463B20
 extern int g_fe_463C3C;                 // 0x00463C3C (g_tourEvent + 0xC)
 extern int g_fe_55C44C[4];              // 0x0055C44C
 extern int g_fe_559F70[5];              // 0x00559F70
 extern bool g_fe_559F88;                // 0x00559F88
-extern int g_fe_463B14;                 // 0x00463B14
-extern int g_fe_463B18;                 // 0x00463B18
-extern int g_fe_463B2C[];               // 0x00463B2C (two ints)
 extern int g_fe_55C468;                 // 0x0055C468
 extern unsigned g_fe_55BDA0[5];         // 0x0055BDA0 saved tour pick: track lo/hi, event lo/hi, +0x10
 bool __stdcall NameEntryActivate(void *screen);   // 0x6C700 (screens_013.cpp)
@@ -331,9 +328,9 @@ void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)
                     g_fe_463B08 = g_fe_55BDA0[4];
                     g_fe_463C3C = 0;
                 }
-                g_fe_463B20 = 0;
-                g_fe_463B2C[0] = 9;
-                g_fe_463B2C[1] = 9;
+                g_tourSetup.index = 0;
+                g_tourSetup.cls[0] = 9;
+                g_tourSetup.cls[1] = 9;
                 g_menuFlow.SetState(kState_120, 0);
                 break;
             case 1:
@@ -346,14 +343,14 @@ void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)
                     break;
                 case 2:
                     g_fe_463AFC = 2;
-                    g_fe_463B14 = 2;
-                    g_fe_463B18 = 1;
+                    g_tourSetup.cars = 2;
+                    g_tourSetup.rounds = 1;
                     g_fe_463C64 = true;
                     break;
                 case 3:
                     g_fe_463AFC = 3;
-                    g_fe_463B14 = 2;
-                    g_fe_463B18 = 1;
+                    g_tourSetup.cars = 2;
+                    g_tourSetup.rounds = 1;
                     g_fe_463C64 = true;
                     break;
                 case 4:
@@ -402,7 +399,7 @@ void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)
 void FlowStepD(CFlowSel1D4 *self)
 {
     self->m_18 = 1;
-    g_fe_463B20 = 0;
+    g_tourSetup.index = 0;
     g_tourTrack = 0;
     g_tourEvent = 0;
     g_fe_463B08 = 4;

@@ -125,7 +125,7 @@ void CVtCar::Reset()
 }
 
 // FUNCTION: 0x0010a440
-void SetCarMatrix(const CMatrix *m, CVtCar *car)
+void SetCarMatrix(CVtCar *car, const CMatrix *m)
 {
     *car->m_matrix = *m;
     car->m_70 = *m;

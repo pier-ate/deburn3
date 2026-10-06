@@ -1,4 +1,5 @@
 // Menu-flow helpers (config/tu_split.csv, 0x6D100-0x6E0C0: headers H1 H2 H3 H5 H4 H6 H7).
+#include "frontend/toursetup.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "net/sessionhost.h"         // IsSessionHost (esc41)
 #include "core/hconst/h6.h"
@@ -342,8 +343,6 @@ void LobbyFlowStartGame(int result)
 }
 
 extern const int g_fe_38DF64[];         // 0x0038DF64 vehicle class -> list class
-extern int g_fe_463B20;                 // 0x00463B20
-extern int g_fe_463B2C[];               // 0x00463B2C (indexed by g_fe_463B20)
 extern bool g_fe_5A3759;                // 0x005A3759
 extern bool g_fe_57C3CA;                // 0x0057C3CA
 
@@ -383,7 +382,7 @@ void CLobbyFlowState::ShowLobbyCar()
         cls = sel - 2;
     }
     m_done = 0;
-    g_fe_463B2C[g_fe_463B20] = g_fe_38DF64[cls];
+    g_tourSetup.cls[g_tourSetup.index] = g_fe_38DF64[cls];
     CLobbyClient *lobby = &g_netSession.m_lobby;
     CgsID owner;
     bool isTeam;

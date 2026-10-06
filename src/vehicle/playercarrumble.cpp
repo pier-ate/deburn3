@@ -675,7 +675,7 @@ bool CVehicle::Func_11F890(int a, int b)
             *mat = LookAt(hit.normal, mat->row[2]);
             c->m_matrix->row[3] = Vec4Add(hit.pos, hit.normal * h);
             Orthonormalise(c->m_matrix);
-            SetCarMatrix(c->m_matrix, (CVtCar *)this);
+            SetCarMatrix((CVtCar *)this, c->m_matrix);
             c->m_c0 = c->m_matrix->row[2];
             if (a) {
                 float t = g_5A8070;
@@ -1496,7 +1496,7 @@ struct CCrashObjView
     CRumbleBufB  m_570;                 // +0x570
 };
 
-// FUNCTION: 0x0011a020 ?Init@CCrashObj@@QAE_NPBUCMatrix@@PBMPAI@Z (NONMATCHING body, conventions (this=EAX, model=EDI, vec=EBX) and the call set-up match; left: the SetCarMatrix args are set up edx before eax, the real MakeBox callee in the harness takes this on the stack, the game keeps the dead [a]=-1 store of the buffer head and loads lea ecx/edx for the buffer in the other order; tried: CMatrix copy-construct (rep movsd, wrong convention) vs row assignment (fixed it))
+// FUNCTION: 0x0011a020 ?Init@CCrashObj@@QAE_NPBUCMatrix@@PBMPAI@Z (NONMATCHING body, conventions (this=EAX, model=EDI, vec=EBX) and the call set-up match; esc49: the SetCarMatrix args now set up eax before edx (declared (car, m), as at all five game call sites); left: the real MakeBox callee in the harness takes this on the stack, the game keeps the dead [a]=-1 store of the buffer head and loads lea ecx/edx for the buffer in the other order; tried: CMatrix copy-construct (rep movsd, wrong convention) vs row assignment (fixed it))
 bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
 {
     CCrashObjView *o = (CCrashObjView *)this;
@@ -1508,7 +1508,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
     m.row[3] = model->row[3];
     o->m_220 = cue;
     o->m_204 = (CMatrix *)model;
-    SetCarMatrix(model, (CVtCar *)this);
+    SetCarMatrix((CVtCar *)this, model);
     ((CMatrix *)model)->row[0].w = m.row[0].w;
     ((CMatrix *)model)->row[1].w = m.row[1].w;
     ((CMatrix *)model)->row[2].w = m.row[2].w;

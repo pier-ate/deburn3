@@ -51,7 +51,7 @@ void CPlayerCar::FUN_10EE20()
         m_149C *= 0.25f;
 }
 
-// FUNCTION: 0x0010eef0 (NONMATCHING SetMasterMatrix args set up edx before ecx; tried: CMatrix/SMat4 copy by assign and rows, pinned fastcall stand-in, real signature)
+// FUNCTION: 0x0010eef0 (esc49: SetMasterMatrix 0xFFBF0 declared (h, src) so src=ECX is set up before h=EDX, as at all three game call sites)
 void CPlayerCar::FUN_10EEF0(const CMatrix *mat)
 {
     CMatrix m;
@@ -59,7 +59,7 @@ void CPlayerCar::FUN_10EEF0(const CMatrix *mat)
     m.row[1] = mat->row[1];
     m.row[2] = mat->row[2];
     m.row[3] = mat->row[3];
-    SetMasterMatrix((const SMat4 *)&m, (SMatHolder *)this);
+    SetMasterMatrix((SMatHolder *)this, (const SMat4 *)&m);
     for (int i = 0; i < m_numWheels; i++)
         m_wheels[i].m_10 = m_wheels[i].m_14;
     ZeroForces();

@@ -1639,7 +1639,7 @@ void __stdcall Func_114D10(CEntityTable *mgr, int index)
                         car->Reset();
                     } else {
                         ((CSlotCarState *)car)->m_matrix->row[3].y = -100000.0f;
-                        SetCarMatrix(((CSlotCarState *)car)->m_matrix, (CVtCar *)car);
+                        SetCarMatrix((CVtCar *)car, ((CSlotCarState *)car)->m_matrix);
                         ((CSlotCarState *)car)->m_1554 = 1;
                     }
                 }

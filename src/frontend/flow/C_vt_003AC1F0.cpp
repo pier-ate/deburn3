@@ -1,4 +1,5 @@
 // Menu-flow state C_vt_003AC1F0 (g_menuFlow+0xE0) (config/tu_split.csv tu 156, 0x69E40-0x6A130).
+#include "frontend/toursetup.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -11,10 +12,6 @@
 
 // Placeholder tour-pick globals (.data; owners elsewhere).
 extern int g_fe_463B08;                 // 0x00463B08
-extern int g_fe_463B14;                 // 0x00463B14
-extern int g_fe_463B18;                 // 0x00463B18
-extern int g_fe_463B20;                 // 0x00463B20
-extern int g_fe_463B2C;                 // 0x00463B2C
 extern int g_fe_463C3C;                 // 0x00463C3C (g_tourEvent + 0xC)
 extern int g_fe_55BD84[4];              // 0x0055BD84
 extern unsigned g_fe_55B6D8[5];         // 0x0055B6D8 saved tour pick: track lo/hi, event lo/hi, +0x10
@@ -54,8 +51,8 @@ void C_vt_003AC1F0::OnMessage(int msg, int a, int b, int c)
                     g_fe_463B08 = g_fe_55B6D8[4];
                 }
                 g_fe_463C3C = 0;
-                g_fe_463B20 = 0;
-                g_fe_463B2C = 9;
+                g_tourSetup.index = 0;
+                g_tourSetup.cls[0] = 9;
                 g_menuFlow.SetState(kState_120, 0);
             } else {
                 switch (g_screenMgr.m_s0214.m_cursor) {
@@ -67,8 +64,8 @@ void C_vt_003AC1F0::OnMessage(int msg, int a, int b, int c)
                     break;
                 case 3:
                     g_gameSubMode = 3;
-                    g_fe_463B14 = 1;
-                    g_fe_463B18 = 1;
+                    g_tourSetup.cars = 1;
+                    g_tourSetup.rounds = 1;
                     break;
                 default:
                     g_gameSubMode = 0;
@@ -89,7 +86,7 @@ void C_vt_003AC1F0::OnMessage(int msg, int a, int b, int c)
 void C_vt_003AC1F0::ResetPick()
 {
     m_data[0] = 0;
-    g_fe_463B20 = 0;
+    g_tourSetup.index = 0;
     g_tourTrack = 0;
     g_tourEvent = 0;
     g_fe_463B08 = 5;

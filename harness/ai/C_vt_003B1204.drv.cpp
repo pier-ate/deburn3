@@ -45,7 +45,7 @@ void C_vt_003B11C8::Slot8(bool restart) { CONV_STACK(restart); g_fp(); g_sink = 
 // 0xFFBF0: src=ECX, h=EDX.
 static void __fastcall FSinkMM(int a, int b) { g_sink = a; g_sink = b; }
 static void (__fastcall *volatile g_fsinkMM)(int, int) = FSinkMM;
-void SetMasterMatrix(const SMat4 *src, SMatHolder *h) { g_fsinkMM((int)src, (int)h); g_fp(); }
+void SetMasterMatrix(SMatHolder *h, const SMat4 *src) { g_fsinkMM((int)src, (int)h); g_fp(); }
 
 // 0x18DD20: this=ECX, caller-pop.
 void C_vt_003B1204::Func_18DD20() { g_sink = m_2464; g_fp(); g_sink = m_2410; g_sink = m_2464; }
@@ -178,7 +178,7 @@ void Orthonormalise(CMatrix *m)
 static CMatrix g_matCopy170;
 static void __fastcall FSinkMat170(int a, int b) { g_sink += a ^ b; }
 static void (__fastcall *volatile g_fsinkMat170)(int, int) = FSinkMat170;
-void SetCarMatrix(const CMatrix *m, CVtCar *car)
+void SetCarMatrix(CVtCar *car, const CMatrix *m)
 {
     g_matCopy170 = *m;
     g_fsinkMat170(0, (int)car);

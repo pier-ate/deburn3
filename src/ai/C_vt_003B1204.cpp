@@ -365,7 +365,7 @@ void C_vt_003B1204::Func_170B30()
     }
 placed:
     Orthonormalise(&m);
-    SetCarMatrix(&m, (CVtCar *)v->m_car);
+    SetCarMatrix((CVtCar *)v->m_car, &m);
     CAIMoveCar *car = v->m_car;
     float diff = car->m_bc - v->m_23c4;
     float lim = g_aiTuning.m_outRangeSpeedDecreaseRate;
@@ -514,7 +514,7 @@ void Func_1714F0(int value, void *carField, CRacer *driver)
 {
     CAIDriverPlaceView *d = (CAIDriverPlaceView *)driver;
     if (carField)
-        SetMasterMatrix((const SMat4 *)carField, (SMatHolder *)d->m_car);
+        SetMasterMatrix((SMatHolder *)d->m_car, (const SMat4 *)carField);
     d->m_18d0 = value;
     if (value >= g_raceState.numSplits) {
         if (g_raceState.pointToPoint)
@@ -579,7 +579,7 @@ void C_vt_003B1204::Slot8(bool restart)
     }
     SMat4 *m = (SMat4 *)((char *)this + 0x10);
     m->r[3].y = -100000.0f;
-    SetMasterMatrix(m, *(SMatHolder **)((char *)this + 0x2440));
+    SetMasterMatrix(*(SMatHolder **)((char *)this + 0x2440), m);
 }
 
 // The in-use flag at +0xC5 of an AI engine voice (as in vehiclemodel.cpp).

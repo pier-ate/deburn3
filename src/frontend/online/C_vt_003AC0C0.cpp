@@ -144,7 +144,7 @@ void COnlineScreen3AC0C0::HandleLobbyStatus()
     }
 }
 
-// FUNCTION: 0x000a59a0 ?ShowTermsText@COnlineScreen3AC0C0@@ (NONMATCHING esc45: only the Init (0xE2880) call set-up order is left: the game moves list into EAX before pivot into ECX, ours ECX first (same as 0xA6030); fixed: rows computed before the list stores through one `list` pointer (this then EAX->ESI), Setup/Init stand-in conventions, no direct PollDownload call from the aligned HarnessEntry)
+// FUNCTION: 0x000a59a0 ?ShowTermsText@COnlineScreen3AC0C0@@ (esc49: Init 0xE2880 declared (pivot, list, ...) so list is set up first, like the game; the Init stand-in dereferences list, which keeps it in EAX. esc45: rows computed before the list stores through one `list` pointer, no direct PollDownload call from the aligned HarnessEntry)
 // The text arrived: close the entry widget, lay the text out in the text box and add the scroll bar.
 void COnlineScreen3AC0C0::ShowTermsText()
 {
@@ -164,7 +164,7 @@ void COnlineScreen3AC0C0::ShowTermsText()
     if (g_widgetMgr.m_w0D80.m_active)
         prompt->Release();
     g_widgetMgr.m_w0D80.Func_D4700(9, 0, 3);
-    g_widgetMgr.m_w6078.Init(list, &s_scrollPivot, &g_fe_56ECD8, g_fe_56ED58);
+    g_widgetMgr.m_w6078.Init(&s_scrollPivot, list, &g_fe_56ECD8, g_fe_56ED58);
     g_widgetMgr.m_w4A70.PlaceCursor();
     g_widgetMgr.m_w0D08.Release();
 }

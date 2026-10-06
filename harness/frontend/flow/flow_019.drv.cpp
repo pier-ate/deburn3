@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/flow/flow_019.cpp.
+#include "frontend/toursetup.h"
 #include "frontend/online/lobbyflow.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -94,8 +95,7 @@ void COnlineScreen3ABF34::Slot1() {}
 // Stand-ins for 0x6DE50 ShowLobbyCar's callees.
 static void *volatile g_scEsc[4];
 bool g_fe_57C3CA, g_fe_5A3759, g_fe_5A375A;
-int g_fe_463B20;
-int g_fe_463B2C[16];
+STourSetup g_tourSetup;
 extern const int g_fe_38DF64[8]; const int g_fe_38DF64[8] = { 0 };
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 0 };
 bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
@@ -229,7 +229,7 @@ void __stdcall OnlineListOpenOn(void *list, void *settings)
     g_clob();
 }
 
-void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_fe_463B70, &g_fe_463B74, g_tourRaceArgs, g_fe_463B2C, &g_fe_57C3CA, &g_fe_5A3759, &g_fe_5A375A, g_fe_564900, &g_fe_463B00, &g_tourTrack, &g_tourEvent, &g_fe_463B0C, &g_fe_463C67, &g_fe_463AF0 };
+void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_fe_463B70, &g_fe_463B74, g_tourRaceArgs, &g_tourSetup, &g_fe_57C3CA, &g_fe_5A3759, &g_fe_5A375A, g_fe_564900, &g_fe_463B00, &g_tourTrack, &g_tourEvent, &g_fe_463B0C, &g_fe_463C67, &g_fe_463AF0 };
 
 CLobbyFlowState g_state;
 C_vt_003AC144 g_state144;

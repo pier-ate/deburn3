@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/flow/C_vt_003AC1F0.cpp.
+#include "frontend/toursetup.h"
 #include "frontend/flow.h"
 #include "vehicle/netsnapshot.h"
 #include "common/conv.h"
@@ -49,11 +50,12 @@ void C_vt_003ABF1C::Start(int mode)
 
 // Tour-pick globals (owners elsewhere).
 CgsID g_tourEvent, g_tourTrack;
-int g_fe_463B08, g_fe_463B14, g_fe_463B18, g_fe_463B20, g_fe_463B2C, g_fe_463C3C;
+int g_fe_463B08, g_fe_463C3C;
+STourSetup g_tourSetup;
 int g_fe_55BD84[4];
 unsigned g_fe_55B6D8[5];
-void *volatile g_escTour[] = { &g_tourEvent, &g_tourTrack, &g_fe_463B08, &g_fe_463B14, &g_fe_463B18, &g_fe_463B20,
-                               &g_fe_463B2C, &g_fe_463C3C, g_fe_55BD84, g_fe_55B6D8, &g_gameSubMode };
+void *volatile g_escTour[] = { &g_tourEvent, &g_tourTrack, &g_fe_463B08, &g_tourSetup,
+                               &g_fe_463C3C, g_fe_55BD84, g_fe_55B6D8, &g_gameSubMode };
 
 // 0x79FF0 (this=EDX): the real body.
 void CMenuScreen::Reset()

@@ -43,7 +43,7 @@ void EnvTintEU(const CVec4 *pos, CEnvEntry *entry);
 // 0x001899D0: the US-region version (pos=EAX, entry=ESI).
 void EnvTintUS(const CVec4 *pos, CEnvEntry *entry);
 // 0x00189940 (racer=EAX, env=EDX): picks the tint by the track's region.
-void UpdateRacerTint(int racer, CEnvironment *env);
+void UpdateRacerTint(CEnvironment *env, int racer);
 
 // 0x00032DC0 SpawnFlare (render_006) and its two flush variants (no arguments).
 void FlushFlareA();                                             // 0x00033130

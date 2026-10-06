@@ -1,5 +1,6 @@
 // Harness driver for src/frontend/flow/flow_014.cpp.
 #include "frontend/flow.h"
+#include "frontend/toursetup.h"
 #include "frontend/screenmgr.h"
 #include "frontend/loadscreen.h"
 #include "game/raceobj.h"
@@ -100,15 +101,9 @@ void *volatile g_keep = &g_taskKeep;
 
 
 // Tour pick (0x6B380) stand-ins and globals.
-CgsID g_tourTracks[8];
+STourSetup g_tourSetup;
 bool g_fe_463C63, g_fe_463C64;
-int g_fe_463B14, g_fe_463B18;
-// An extern array the compiler never sees defined, so a store through it may alias the other tour globals (the
-// game keeps reloading g_fe_463B14 inside the fill loop).
-extern "C" int g_tourFillStorage[16];
-int g_tourFillStorage[16];
-#pragma comment(linker, "/alternatename:?g_fe_463B2C@@3PAHA=_g_tourFillStorage")
-void *volatile g_escTour[] = { g_tourTracks, &g_fe_463C63, &g_fe_463C64, &g_fe_463B14, &g_fe_463B18 };
+void *volatile g_escTour[] = { &g_tourSetup, &g_fe_463C63, &g_fe_463C64 };
 // 0x73CE0: this=ECX (copied to EDI), flag=AL, three stack args (ret 0xC).
 void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
 {

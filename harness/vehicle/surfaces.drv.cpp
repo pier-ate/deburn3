@@ -151,7 +151,7 @@ void CCarView::Func_125AC0()
 static CMatrix g_matCopy;
 static void __fastcall FSinkMat(int a, int b) { g_s += a ^ b; }
 static void (__fastcall *volatile g_fsinkMat)(int, int) = FSinkMat;
-void SetCarMatrix(const CMatrix *m, CVtCar *car)
+void SetCarMatrix(CVtCar *car, const CMatrix *m)
 {
     g_matCopy = *m;
     g_fsinkMat(0, (int)car);

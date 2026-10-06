@@ -78,7 +78,7 @@ public:
 typedef char CheckSize_CVtCar[sizeof(CVtCar) == 0x4D0 ? 1 : -1];
 
 // 0x0010A440 (m=EAX, car=EDX): sets the car's world matrix and its copy at +0x70.
-void SetCarMatrix(const CMatrix *m, CVtCar *car);
+void SetCarMatrix(CVtCar *car, const CMatrix *m);
 // 0x00109CE0 (item and car on the stack, caller-pop): world-mesh callback.
 bool CollectSurfaceCallback(CMeshItem *item, CVtCar *car);
 // 0x0010A8E0 (item=ECX, car=ESI): adds the triangle to the car's contact list.
