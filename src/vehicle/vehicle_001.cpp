@@ -14,6 +14,8 @@
 #include "ai/aidriver.h"
 #include "audio/sound3d.h"
 #include "ai/aituning.h"
+#include "score/boostbar.h"
+#include "audio/trackaudio.h"
 #include "vehicle/vehiclemodel.h"
 #include "core/random.h"
 #include "core/conv.h"
@@ -351,6 +353,293 @@ void CPlayerCar::Func_105150()
         m_1400 = v;
         m_1414 = v;
     }
+}
+
+// The racer record (CRacer) as 0x105340 reads it: the car's own racer (+0x1568), the racer it follows
+// (+0x13F4) and that racer's leader (+0x1198).
+struct CAiRacer
+{
+    char      pad0000[0x10DC];
+    float     m_10DC;                   // +0x10DC race time (CRaceProgress::time)
+    char      pad10E0[0x1198 - 0x10E0];
+    CAiRacer *m_1198;                   // +0x1198
+    char      pad119C[0x11EE - 0x119C];
+    bool      m_11EE;                   // +0x11EE (boost bar flame active)
+    bool      m_11EF;                   // +0x11EF
+    char      pad11F0;
+    bool      m_11F1;                   // +0x11F1
+    char      pad11F2[0x134C - 0x11F2];
+    int       m_134C;                   // +0x134C (CRaceProgress::state)
+    char      pad1350[0x1598 - 0x1350];
+    float     m_1598;                   // +0x1598
+    char      pad159C[0x16BC - 0x159C];
+    CAiRacer *m_16BC;                   // +0x16BC
+    float     m_16C0;                   // +0x16C0
+    char      pad16C4[0x190C - 0x16C4];
+    float     m_190C;                   // +0x190C
+    char      pad1910[0x1920 - 0x1910];
+    int       m_1920;                   // +0x1920 (CRaceProgress::kind)
+    char      pad1924[0x2188 - 0x1924];
+    bool      m_2188;                   // +0x2188
+    bool      m_2189;                   // +0x2189
+    char      pad218A[0x2190 - 0x218A];
+    int       m_2190;                   // +0x2190
+    char      pad2194[0x23C0 - 0x2194];
+    float     m_23C0;                   // +0x23C0 steering angle (degrees)
+    float     m_23C4;                   // +0x23C4 target speed minus own speed (m/s)
+    char      pad23C8[0x23F8 - 0x23C8];
+    int       m_23F8;                   // +0x23F8 (0, 1, 2)
+    char      pad23FC[0x2413 - 0x23FC];
+    bool      m_2413;                   // +0x2413
+    bool      m_2414;                   // +0x2414
+    bool      m_2415;                   // +0x2415
+    char      pad2416[0x2419 - 0x2416];
+    bool      m_2419;                   // +0x2419
+};
+// The racer's CRaceProgress (racer+0x10D0) as 0x105340 reads it in the non-mode-2 arm.
+struct CAiProgress
+{
+    char      pad00[0x0C];
+    float     m_time;                   // +0x0C
+    char      pad10[0x5EC - 0x10];
+    CAiRacer *m_5EC;                    // +0x5EC
+    float     m_5F0;                    // +0x5F0
+};
+// The car as 0x105340 reads it (beyond CCarFields).
+struct CAiCar
+{
+    char      pad0000[0xBC];
+    float     m_BC;                     // +0xBC
+    char      padC0[0x13E4 - 0xC0];
+    float     m_13E4;                   // +0x13E4
+    char      pad13E8[0x13F4 - 0x13E8];
+    CAiRacer *m_13F4;                   // +0x13F4
+    char      pad13F8[0x13FC - 0x13F8];
+    unsigned char m_13FC;               // +0x13FC
+    char      pad13FD[3];
+    float     m_1400;                   // +0x1400
+    float     m_1404;                   // +0x1404
+    float     m_1408;                   // +0x1408
+    char      pad140C[0x1414 - 0x140C];
+    float     m_1414;                   // +0x1414
+    char      pad1418[0x1470 - 0x1418];
+    float     m_1470;                   // +0x1470
+    char      pad1474[0x149C - 0x1474];
+    float     m_149C;                   // +0x149C
+    float     m_14A0;                   // +0x14A0
+    int       m_14A4;                   // +0x14A4
+    char      pad14A8[0x14C8 - 0x14A8];
+    int       m_14C8;                   // +0x14C8 gear
+    char      pad14CC[0x1524 - 0x14CC];
+    int       m_1524;                   // +0x1524
+    char      pad1528[0x1534 - 0x1528];
+    float     m_1534;                   // +0x1534
+    char      pad1538[0x1552 - 0x1538];
+    bool      m_1552;                   // +0x1552
+    char      pad1553[0x1568 - 0x1553];
+    CAiRacer *m_1568;                   // +0x1568
+    float     m_156C;                   // +0x156C
+    char      pad1570[0x1574 - 0x1570];
+    float     m_1574;                   // +0x1574
+    float     m_1578;                   // +0x1578
+    float     m_157C;                   // +0x157C
+};
+extern float g_41A4AC;                  // 0x0041A4AC (.data, 0.5)
+extern float g_5A39EC;                  // 0x005A39EC (.data, 0.0)
+extern float g_5A3A10;                  // 0x005A3A10 (.data, 0.0)
+
+static __forceinline void Countdown105340(CPlayerCar *self, CAiCar *c)
+{
+        c->m_157C -= g_frameTime;
+        if (c->m_157C <= 0.0f) {
+            c->m_157C = 0.0f;
+            if (0.1f > c->m_BC) {
+                c->m_157C = -1.0f;
+                c->m_14C8 = 1;
+                c->m_14A4 = 1;
+                c->m_14A0 = 0.35f;
+                c->m_1414 = 0.0f;
+                c->m_1400 = 0.0f;
+                c->m_1404 = 0.0f;
+                return;
+            }
+            self->Func_104CA0(1.0f);
+            c->m_1552 = true;
+            return;
+        }
+        c->m_1414 = 0.0f;
+        c->m_1400 = 0.0f;
+        c->m_1404 = 1.0f;
+        float d = ClampedDot(*(CVec4 *)((char *)c->m_13F4 + 0x18E0), *(CVec4 *)self->m_matrix);
+        if (-0.1f > d)
+            c->m_1408 = -1.0f;
+        else
+            c->m_1408 = d > 0.1f ? 1.0f : 0.0f;
+        return;
+}
+
+// FUNCTION: 0x00105340 (NONMATCHING structure, branch order, constants, callees and register set (ebx/esi/edi) agree; the game loads the hoisted zero/1.0 constants (xmm3/xmm2) after the countdown block at the start of the main body and uses local xorps/movss in the countdown, ours hoists them to the function entry, so every later XMM number and the layout differ; tried: `!= -1` vs `<= 0` countdown shape, switch for the mode, progress-view arm, countdown in a forceinline helper, leaf TimeSinceMarkA stand-in)
+// Steering and throttle/brake for the AI-driven car (this=EDI; called from Func_104D30 when the racer's mode is 1): a
+// reverse/recover countdown (+0x157C), a standstill detector (+0x1578), the steering from the driver's angle
+// (drift lock when drifting) and the pedals from the speed difference to the target, with the ramp timer at +0x1574.
+void CPlayerCar::Func_105340()
+{
+    CAiCar *c = (CAiCar *)this;
+    CAiRacer *drv = c->m_1568;
+    bool drifting = drv->m_2190 != 0 && drv->m_2189;
+    bool revving = c->m_1470 <= c->m_149C * 9.549296f;
+    if (c->m_157C != -1.0f) {
+        Countdown105340(this, c);
+        return;
+    }
+    if (drv->m_190C >= 0.5f || !(drv->m_23C4 > 0.0f) || !(c->m_BC * 2.2369363f < 5.0f)) {
+        c->m_1578 = -1.0f;
+    } else if (c->m_1578 == -1.0f) {
+        c->m_1578 = 1.0f;
+    } else {
+        c->m_1578 -= g_frameTime;
+        if (c->m_1578 <= 0.0f) {
+            c->m_157C = 2.0f;
+            c->m_1578 = -1.0f;
+            c->m_14C8 = -1;
+            c->m_14A4 = 1;
+            c->m_14A0 = 0.35f;
+            c->m_1414 = 0.0f;
+            c->m_1400 = 0.0f;
+            c->m_1404 = 0.0f;
+            c->m_1408 = 0.0f;
+            return;
+        }
+    }
+    float lock;
+    if (drv->m_2188 && (drv->m_2413 || drv->m_2414))
+        lock = drv->m_23C0 * g_aiTuning.m_driftMaxLock180XDegrees;
+    else
+        lock = drv->m_23C0 * g_aiTuning.m_maxLock180XDegrees;
+    float steer = ClampF(lock * -0.0055555557f, -1.0f, 1.0f);
+    drv = c->m_1568;
+    CAiRacer *r = c->m_13F4;
+    if (drv->m_23F8 == 2) {
+        CAiRacer *o = r->m_1198;
+        if (o->m_1598 >= 0.0f && o->m_10DC <= o->m_1598 + c->m_13E4 && r->m_16C0 != -1.0f &&
+            r->m_10DC <= r->m_16C0 + c->m_13E4 && r->m_16BC && r->m_16BC->m_1920 == 0)
+            c->m_1534 = 0.1f;
+    } else {
+        CAiRacer *o = r->m_1198;
+        CAiProgress *p = (CAiProgress *)((char *)r + 0x10D0);
+        if (o->m_1598 >= 0.0f && o->m_10DC <= o->m_1598 + c->m_13E4 && p->m_5F0 != -1.0f &&
+            p->m_time <= p->m_5F0 + c->m_13E4 && p->m_5EC && p->m_5EC->m_1920 == 0) {
+            c->m_1534 = 0.05f;
+            switch (drv->m_23F8) {
+            case 0:
+                if (((CRaceProgress *)p)->TimeSinceMarkA(c->m_13E4 * g_41A4AC)) {
+                    steer = c->m_1408;
+                } else {
+                    union { float f; unsigned u; } sign;
+                    sign.f = steer;
+                    sign.u = (sign.u & 0xBF800000u) | 0x3F800000u;
+                    steer = 0.0f - sign.f;
+                }
+                break;
+            case 1:
+                steer = c->m_1408;
+                break;
+            }
+        }
+    }
+    c->m_1408 = steer;
+    if (drv->m_2188) {
+        if (drv->m_2413) {
+            if (drv->m_2415) {
+                c->m_1524 = 2;
+                c->m_1408 = 1.0f;
+            }
+        } else if (drv->m_2414 && drv->m_2415) {
+            c->m_1524 = 1;
+            c->m_1408 = -1.0f;
+        }
+        float diff = drv->m_23C4 - c->m_BC;
+        if (diff > 1.0f)
+            goto L596a;
+        if (0.0f - g_5A3A10 > diff)
+            goto reverse;
+        c->m_1404 = 0.0f;
+        if (revving)
+            goto L5972;
+        c->m_1414 = 0.0f;
+        c->m_1400 = 0.0f;
+        goto ramp;
+    } else {
+        int st = c->m_1524;
+        if (st != 2 && st != 1)
+            c->m_1524 = 4;
+        float diff = drv->m_23C4 - c->m_BC;
+        if (diff > 1.0f) {
+            c->m_1414 = 1.0f;
+            if (r->m_134C == 0)
+                goto ramp;
+            c->m_1404 = 0.0f;
+            goto L597a;
+        }
+        if (!drifting && 0.0f - g_5A39EC > diff)
+            goto reverse;
+        if (revving)
+            goto L596a;
+        c->m_1414 = 0.0f;
+        c->m_1400 = 0.0f;
+        c->m_1404 = 0.0f;
+        goto ramp;
+    }
+reverse:
+    Func_104CA0(1.0f);
+    drv = c->m_1568;
+    if (8.9408f > drv->m_23C4)
+        c->m_1552 = true;
+tail:
+    if (drv->m_11EE && !drv->m_11F1)
+        drv->m_11EF = true;
+done:
+    drv = c->m_1568;
+    if (drv->m_11EE) {
+        c->m_13FC = 4;
+        c->m_1404 = 0.0f;
+        return;
+    }
+    c->m_13FC = 0;
+    return;
+L596a:
+    c->m_1404 = 0.0f;
+L5972:
+    c->m_1414 = 1.0f;
+L597a:
+    c->m_1400 = 1.0f;
+ramp:
+    {
+        float ramp = 1.0f;
+        if (c->m_1574 > g_worldTime)
+            ramp = 1.0f - (c->m_1574 - g_worldTime) * 0.5f;
+        if (c->m_1400 != c->m_156C) {
+            if (c->m_1400 == 1.0f && 13.4112f > c->m_BC)
+                c->m_1574 = -1.0f;
+            else
+                c->m_1574 = ramp * 2.0f + g_worldTime;
+            ramp = 1.0f - ramp;
+        }
+        c->m_156C = c->m_1400;
+        if (c->m_1400 == 1.0f) {
+            c->m_1400 = ramp;
+            c->m_1414 = ramp;
+        } else {
+            c->m_1400 = 1.0f - ramp;
+            c->m_1414 = 1.0f - ramp;
+        }
+    }
+    if (drv->m_2419 && c->m_14C8 > 0) {
+        if (!drv->m_11EE)
+            ((CBoostBar *)((char *)drv + 0x119C))->TryStart((CCarEntity *)this);
+        goto done;
+    }
+    goto tail;
 }
 
 // FUNCTION: 0x00104d30

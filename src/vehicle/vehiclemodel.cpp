@@ -986,6 +986,290 @@ void C_vt_003B11C8::Slot0()
     Func_18D0E0();
 }
 
+// ---- p349_vehi: 0x18D0E0, the .bgv model loader state machine ----
+#include "assets/idlist.h"
+#include "vehicle/vehiclemodelset.h"
+#include "game/locks.h"
+// The session's mode object (g_session+0x1B8): only slot 60 (+0xF0) is called here, with the model slot.
+class CSessionSlotMap
+{
+public:
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19(); virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35(); virtual void V36(); virtual void V37(); virtual void V38(); virtual void V39(); virtual void V40(); virtual void V41(); virtual void V42(); virtual void V43(); virtual void V44(); virtual void V45(); virtual void V46(); virtual void V47(); virtual void V48(); virtual void V49(); virtual void V50(); virtual void V51(); virtual void V52(); virtual void V53(); virtual void V54(); virtual void V55(); virtual void V56(); virtual void V57(); virtual void V58(); virtual void V59();
+    virtual int MapSlot(int slot);          // slot 60 (+0xF0)
+};
+// g_session itself: slot 6 (+0x18) returns a value the loader stores at +0x1394.
+class CSessionHandle
+{
+public:
+    virtual void V0(); virtual void V1(); virtual void V2(); virtual void V3(); virtual void V4(); virtual void V5();
+    virtual int  Slot6();
+};
+// The loaded .bgv model data at +0x50 (the value CLock::TryAcquire returns).
+struct CBgvData
+{
+    char          pad00[0x0C];
+    signed char   m_0c;                     // +0x0C number of matrices copied to +0x210
+    signed char   m_0d;                     // +0x0D number copied to +0x90 (and of scaled values at +0x1C)
+    char          pad0e[0x18 - 0x0E];
+    float         m_18;                     // +0x18 scale
+    float         m_1c[1];                  // +0x1C values
+    char          pad20[0x60 - 0x20];
+    CBgvData     *m_60;                     // +0x60
+    char          pad64[0x69 - 0x64];
+    signed char   m_69;                     // +0x69
+    char          pad6a[0xB80 - 0x6A];
+    CMatrix       m_b80[6];                 // +0xB80
+    CMatrix       m_d00[6];                 // +0xD00
+};
+// A key handle's table: handle+4 -> +8 -> 10-byte records whose first short 0x18D0E0 reads.
+struct CKeyRecs { char pad00[8]; unsigned char *m_8; };
+struct CKeyHandleView { char pad00[4]; CKeyRecs *m_4; };
+struct CKeyPosHolder { char pad00[0x30]; };
+// What 0x18D0E0 touches of the model object. The offsets are the game's; the object is a C_vt_003B11C8.
+struct CBgvModelView
+{
+    void             *vptr;                 // +0x00
+    char              pad04[0x0C];
+    CMatrix           m_10;                 // +0x10 the model matrix
+    CBgvData         *m_50;                 // +0x50
+    float             m_54, m_58, m_5c, m_60, m_64;
+    bool              m_68;                 // +0x68
+    signed char       m_69;                 // +0x69
+    unsigned char     m_6a;                 // +0x6A
+    bool              m_6b;                 // +0x6B
+    char              pad6c[0x90 - 0x6C];
+    CMatrix           m_90[6];              // +0x90
+    CMatrix           m_210[6];             // +0x210
+    char              m_390[0x520 - 0x390]; // +0x390 the part-effects object (0x1318F0)
+    float             m_520, m_524, m_528;  // +0x520
+    int               m_52c;                // +0x52C
+    char              pad530[0x560 - 0x530];
+    float             m_560[6];             // +0x560
+    float             m_578[6];             // +0x578
+    char              pad590[0xFF0 - 0x590];
+    float             m_ff0, m_ff4, m_ff8, m_ffc, m_1000, m_1004;     // +0xFF0
+    char              pad1008[0x1360 - 0x1008];
+    void             *m_1360, *m_1364;      // +0x1360
+    char              pad1368[0x1394 - 0x1368];
+    int               m_1394;               // +0x1394
+    char              pad1398[0x13B0 - 0x1398];
+    int               m_13b0;               // +0x13B0
+    void             *m_13b4;               // +0x13B4
+    char              pad13b8[0x1798 - 0x13B8];
+    CKeyPosHolder   **m_1798;               // +0x1798
+    int               m_179c;               // +0x179C
+    char              pad17a0[0x18A0 - 0x17A0];
+    int               m_18a0;               // +0x18A0
+    float             m_18a4, m_18a8, m_18ac, m_18b0, m_18b4, m_18b8, m_18bc, m_18c0;   // +0x18A4
+    CKeyHandle       *m_18c4;               // +0x18C4
+    unsigned short    m_18c8;               // +0x18C8
+    unsigned char     m_18ca;               // +0x18CA
+    char              pad18cb;
+    float             m_18cc;               // +0x18CC
+    int               m_18d0;               // +0x18D0
+    char              pad18d4[0x18F0 - 0x18D4];
+    int               m_18f0, m_18f4;       // +0x18F0
+    bool              m_18f8, m_18f9, m_18fa, m_18fb, m_18fc, m_18fd, m_18fe, m_18ff, m_1900, m_1901;   // +0x18F8
+    char              pad1902[2];
+    int               m_1904, m_1908;       // +0x1904
+    float             m_190c, m_1910, m_1914, m_1918, m_191c;   // +0x190C
+    char              pad1920[0x1930 - 0x1920];
+    CVec4             m_1930[4];            // +0x1930
+    int               m_1970, m_1974, m_1978;   // +0x1970
+    char              pad197c[0x19A4 - 0x197C];
+    int               m_19a4;               // +0x19A4 the load request id
+    bool              m_19a8;               // +0x19A8
+    bool              m_19a9;               // +0x19A9
+    bool              m_19aa;               // +0x19AA set when the load completes
+    bool              m_19ab;               // +0x19AB
+    float             m_19ac;               // +0x19AC
+    float             m_19b0, m_19b4, m_19b8;   // +0x19B0
+    signed char       m_19bc;               // +0x19BC
+    bool              m_19bd, m_19be;       // +0x19BD
+};
+typedef char CheckSize_CBgvModelView[offsetof(CBgvModelView, m_19bc) == 0x19BC ? 1 : -1];
+typedef char CheckSize_CBgvModelView2[offsetof(CBgvModelView, m_1978) == 0x1978 ? 1 : -1];
+
+// The score objects 0x18D0E0 prepares (src/score/score.cpp; MERGE ITEM: declare in a score header).
+struct CB3Score { void Prepare(int slot); };            // 0x192EA0 (slot=EAX, this=EDI)
+struct CB3FinishedScore { bool Prepare(short id); };    // 0x192D70 (this=EAX, id on the stack, ret 4)
+void __stdcall Func_1318F0Part(void *fx, const CMatrix *m, const CMatrix *parts);   // 0x1318F0 (fx=EAX, ret 8; src/physics/physics_002.cpp)
+extern bool g_raceOver;
+struct CSlotState16 { int m_state; char pad[12]; };
+extern CSlotState16 g_slotStateA[];     // 0x003FA5A4 (local owner 0)
+extern CSlotState16 g_slotStateB[];     // 0x003FA0E4 (local owner 2)
+extern CSlotState16 g_slotStateC[];     // 0x003F9DC4 (any other owner)
+extern int g_localOwnerId;
+bool FixupLoadedModel(void *buffer);    // 0x000310F0 (buffer=ESI)
+
+// A matrix copy as four movaps pairs (the game copies the rows inline; CMatrix::operator= would be a call under inline_depth(0)).
+static __forceinline void CopyMatrixRows(CMatrix *dst, const CMatrix *src)
+{
+    dst->row[0].v = src->row[0].v;
+    dst->row[1].v = src->row[1].v;
+    dst->row[2].v = src->row[2].v;
+    dst->row[3].v = src->row[3].v;
+}
+#pragma inline_depth(0)                 // the game calls GetAltValue (0x18C260) out of line
+// FUNCTION: 0x0018d0e0 (NONMATCHING prologue, switch table, case 1/2/3 bodies agree up to the CLock::TryAcquire call set-up (the stand-in in vehiclemodel.p289.cpp puts the lock in ESI where the game passes it in ECX/EDX) and the 0x1318F0 / 0x192EA0 callee conventions are unverified guesses; the rest (case 23 matrix copies, flags, key lookup, score prepare) is written but its diff is dominated by the first shift; tried: pragma inline_depth(0) with CMatrix operator= (out-of-line copies, wrong), .v row copies, dead CVec4 frame local for and esp,-16, g_session escaped, owner read once)
+bool C_vt_003B11C8::Func_18D0E0()
+{
+    CBgvModelView *v = (CBgvModelView *)this;
+    CVec4 frame16_;                     // dead 16-aligned local: the game's frame is realigned (and esp,-16), the temporary itself is optimised away
+    (void)frame16_;
+    switch (v->m_1978) {
+    case 1:
+    case 24: {
+        v->m_19a9 = false;
+        int idx;
+        if (g_session && *(CSessionSlotMap **)((char *)g_session + 0x1B8))
+            idx = (*(CSessionSlotMap **)((char *)g_session + 0x1B8))->MapSlot(v->m_19bc);
+        else
+            idx = v->m_19bc;
+        v->m_1798 = (CKeyPosHolder **)((char *)&g_vehicleModelSet + 0x370 + idx * 4);
+        if (g_vehicleModelSet.m_loaded && g_vehicleModelSet.m_altData->m_numBrakeLights > 0 && v->m_18a0 >= 0) {
+            int off = v->m_18a0 << 4;
+            v->m_1360 = (char *)&g_vehicleModelSet.m_brakeLights + off;
+            v->m_1364 = (char *)&g_vehicleModelSet.m_rearLights + off;
+            v->m_13b0 = g_vehicleModelSet.GetAltValue();
+            v->m_13b4 = &g_vehicleModelSet.m_indicators;
+        }
+        v->m_1394 = ((CSessionHandle *)g_session)->Slot6();
+        v->m_1978 = 2;
+    }
+    // fall through
+    case 2: {
+        int owner = g_localOwnerId;
+        CLock *lock;
+        if (owner == 0)
+            lock = (CLock *)&g_slotStateA[v->m_19bc];
+        else if (owner == 2)
+            lock = (CLock *)&g_slotStateB[v->m_19bc];
+        else
+            lock = (CLock *)&g_slotStateC[v->m_19bc];
+        v->m_50 = (CBgvData *)lock->TryAcquire(owner);
+        if (!v->m_50)
+            return false;
+        char path[0x28];
+        g_vehicleList.GetVehiclePath(path, g_vehicleList.ids[g_vehicleList.IndexOf(*(CgsID *)&v->m_1970)]);
+        strcat(path, ".bgv");
+        int size;
+        if (g_localOwnerId == 0)
+            size = ((CLock *)&g_slotStateA[0])->pad;
+        else if (g_localOwnerId == 2)
+            size = ((CLock *)&g_slotStateB[0])->pad;
+        else
+            size = ((CLock *)&g_slotStateC[0])->pad;
+        v->m_19a4 = g_loadQueue.Load(path, &v->m_19aa, v->m_50, size);
+        v->m_1978 = 3;
+    }
+    // fall through
+    case 3:
+        if (!v->m_19aa)
+            return false;
+        if (v->m_19a4)
+            FixupLoadedModel(v->m_50);
+        v->m_19a4 = 0;
+        v->m_1978 = 23;
+    // fall through
+    case 23: {
+        v->m_10.row[0].v = g_vecX.v;
+        v->m_10.row[1].v = g_vecY.v;
+        v->m_10.row[2].v = g_vecZ.v;
+        v->m_10.row[3].v = g_vecOrigin.v;
+        for (int i = 0; i < v->m_50->m_0d; i++)
+            CopyMatrixRows(&v->m_90[i], &v->m_50->m_b80[i]);
+        for (int i = 0; i < v->m_50->m_0c; i++)
+            CopyMatrixRows(&v->m_210[i], &v->m_50->m_d00[i]);
+        v->m_ff0 = 0.0f; v->m_ff4 = 0.0f; v->m_ff8 = 0.0f; v->m_ffc = 0.0f; v->m_1000 = 0.0f; v->m_1004 = 0.0f;
+        if (v->m_69 >= v->m_50->m_60->m_69)
+            v->m_69 = v->m_69 % v->m_50->m_60->m_69;
+        Func_1318F0Part(v->m_390, &v->m_10, v->m_90);
+        for (int i = 0; i < v->m_50->m_0d; i++) {
+            v->m_560[i] = v->m_50->m_1c[i] * v->m_50->m_18;
+            v->m_578[i] = 0.0f;
+        }
+        v->m_18fa = false;
+        v->m_18a4 = 0.0f; v->m_18a8 = 0.0f; v->m_18ac = 0.0f; v->m_18b0 = 0.0f; v->m_18b4 = 0.0f; v->m_18b8 = 0.0f;
+        int idLo = v->m_1970;
+        int idHi = v->m_1974;
+        v->m_64 = 0.0f;
+        v->m_68 = false;
+        v->m_6a = 0xFF;
+        v->m_6b = false;
+        v->m_1900 = false;
+        if (idLo == (int)0x81EB4000 && idHi == (int)0x961647D1)
+            v->m_1900 = true;
+        if (idLo == (int)0x82AE9000 && idHi == (int)0x961647D1)
+            v->m_1900 = true;
+        v->m_1901 = false;
+        if (idLo == (int)0x95EE2E00 && idHi == 0x5B55839B)
+            v->m_1901 = true;
+        if (idLo == (int)0x81EE2E00 && idHi == (int)0x961647D1)
+            v->m_1901 = true;
+        if (idLo == (int)0xE2EE2E00 && idHi == 0x5C3791C1)
+            v->m_1901 = true;
+        if (idLo == 0x21EE2E00 && idHi == (int)0xB8A15FE9)
+            v->m_1901 = true;
+        if (idLo == 0x4FEE2E00 && idHi == (int)0xB959BADE)
+            v->m_1901 = true;
+        v->m_18bc = 0.0f;
+        v->m_18fd = false;
+        v->m_18c0 = 0.0f;
+        v->m_179c = 0;
+        v->m_18fc = false;
+        v->m_19a8 = true;
+        v->m_18c4 = 0;
+        v->m_18c8 = 0xFF;
+        v->m_18ca = 0xFF;
+        v->m_18cc = 0.0f;
+        v->m_18d0 = -1;
+        v->m_19ab = false;
+        v->m_1930[0].v = g_vecX.v;
+        v->m_1930[1].v = g_vecY.v;
+        v->m_1930[2].v = g_vecZ.v;
+        v->m_1930[3].v = g_vecOrigin.v;
+        v->m_58 = 1.0f;
+        v->m_60 = 1.0f;
+        v->m_54 = 0.0f;
+        v->m_5c = 0.0f;
+        v->m_524 = 1.0f;
+        v->m_520 = 0.0f;
+        v->m_528 = 0.0f;
+        v->m_52c = *(int *)&v->m_50->m_18;
+        v->m_19ac = -1.0f;
+        v->m_19b4 = 0.0f;
+        v->m_19b0 = 0.0f;
+        v->m_18f9 = true;
+        v->m_18f8 = true;
+        v->m_19b8 = 1.2f;
+        v->m_18ff = false;
+        CKeyPosHolder *holder = *v->m_1798;
+        if (holder && g_pickupState[5] > 0) {
+            KeyAcquire(&v->m_18c4, &v->m_18ca, &v->m_18cc, false, &v->m_18c8, (CKeyCtx *)((char *)holder + 0x30));
+            v->m_18d0 = *(short *)(((CKeyHandleView *)v->m_18c4)->m_4->m_8 + v->m_18c8 * 10);
+        }
+        v->m_1904 = 0;
+        v->m_1908 = 0;
+        v->m_190c = 0.0f; v->m_1910 = 0.0f; v->m_1914 = 0.0f; v->m_1918 = 0.0f; v->m_191c = 0.0f;
+        if (g_raceState.f0c | g_raceState.f10) {
+            ((CB3Score *)((char *)v + 0x10D0))->Prepare(v->m_19bc);
+            if (!g_raceOver)
+                ((CB3FinishedScore *)((char *)v + 0x16D0))->Prepare(v->m_19bc);
+        }
+        v->m_18fb = true;
+        v->m_18fe = false;
+        v->m_19bd = true;
+        v->m_19be = true;
+        v->m_18f0 = -1;
+        v->m_18f4 = -1;
+        break;
+    }
+    }
+    return Slot7();
+}
+#pragma inline_depth()
+
 // What 0x18DD20 clears on the model object.
 struct CModelResetView
 {
@@ -1006,10 +1290,7 @@ struct CModelResetView
     char              pad19AB[0x19BC - 0x19AB];
     signed char       m_slot;                       // +0x19BC
 };
-struct CSlotState16 { int m_state; char pad[12]; };
-extern CSlotState16 g_slotStateA[];     // 0x003FA5A4 (local owner 0)
-extern CSlotState16 g_slotStateB[];     // 0x003FA0E4 (local owner 2)
-extern CSlotState16 g_slotStateC[];     // 0x003F9DC4 (any other owner)
+// CSlotState16 and g_slotStateA/B/C are declared above (p349_vehi, before 0x18D0E0).
 
 // What 0x18DA00 reads and writes of the model object (and of the object at +0x1198, which has the same layout).
 struct CModelShakeSrc { char pad00[0x50]; float pad50; };

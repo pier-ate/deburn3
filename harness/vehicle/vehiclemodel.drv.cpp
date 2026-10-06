@@ -100,8 +100,7 @@ void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
     g_sink = (int)this;
     g_fp();
 }
-// 0x18D0E0: this=ECX (tail-called by 0x18C2C0).
-bool C_vt_003B11C8::Func_18D0E0() { g_sink = (int)this; g_fp(); return g_sink != 0; }
+// 0x18D0E0 is defined by src/vehicle/vehiclemodel.cpp (p349_vehi); pinned for its caller 0x18C2C0 / 0x1706A0.
 typedef bool (C_vt_003B11C8::*PFN_18D0E0)();
 PIN_METHOD(C_vt_003B11C8, Func_18D0E0, PFN_18D0E0);
 // 0x1709F0 (both on the stack, ret 8): the AI driver's own copy of the road-position reset.

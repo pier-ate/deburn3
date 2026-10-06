@@ -22,6 +22,8 @@
 #include "gamemodes/gamemode.h"
 #include "game/racers.h"
 #undef g_carMgr
+#include <stdio.h>
+#include "core/valuedb.h"
 
 void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 extern CEntityTable g_carMgr;                                   // 0x0064B310
@@ -95,6 +97,82 @@ struct CSessionMode
     virtual void S36(); virtual void S37(); virtual void S38(); virtual void S39();
     virtual bool IsReplayLike();        // slot 40 (+0xA0)
 };
+
+// An inlined CValueRegistry::RegisterFloat (Register + the entry set-up): the game expands both here,
+// down to FindFreeSlot's ring search and the unused "GtCommVa%04d" tag.
+static __forceinline void RegisterFloatInl(const char *name, const char *group, float *var, const char *cfg,
+                                           float min, float max, int flags)
+{
+    CValueRegistry *r = &g_valueDB->m_registry;
+    unsigned hash = ValueDBMakeKey(name, group, cfg);
+    int slot = r->m_cursor;
+    while (r->m_entries[slot].type != VALUE_FREE) {
+        if (++slot >= r->m_capacity)
+            slot = 0;
+    }
+    r->m_cursor = slot;
+    char tag[16];
+    sprintf(tag, "GtCommVa%04d", slot);
+    CValueEntry *e = &r->m_entries[slot];
+    e->name  = name;
+    e->group = group;
+    e->cfg   = cfg;
+    e->hash  = hash;
+    e->flags = (unsigned char)flags;
+    r->m_count++;
+    e->var   = var;
+    e->type  = VALUE_FLOAT;
+    e->count = 0;
+    e->min   = min;
+    e->max   = max;
+    if (max != 0.0f || min != 0.0f)
+        e->flags |= VALUEFLAG_RANGE;
+    r->Apply(e);
+    if (r->IsFileEnabled(cfg) == true) {
+        r->Notify(e);
+    } else {
+        e->type = VALUE_FREE;
+        r->m_count--;
+    }
+}
+
+// FUNCTION: 0x0010c5f0 (NONMATCHING everything matches except the two zeroing loops' induction anchors: the game's pointers sit 4 bytes into each element (lea eax,[ecx+0x114] / [ecx+0x27c], first store [eax-4]) and ours at the element base; tried: for/index, unsigned index, pointer for, do-while, swapping the first two stores)
+bool __stdcall Func_10C5F0(SCrashTableInit *table)
+{
+    table->m_0d = false;
+    CCrashSlotRec *s = &table->slots[0];
+    int n = 6;
+    do {
+        s->i00 = 0; s->i04 = 0; s->i08 = 0; s->i0c = 0; s->i10 = 0; s->i14 = 0;
+        s->b18 = false; s->b19 = false; s->b1a = false;
+        s->i1c = 0;
+        s->f20 = 0.0f; s->f24 = 0.0f; s->f28 = 0.0f; s->f2c = 0.0f;
+        s->i30 = 0; s->i34 = 0;
+        s->f38 = 0.0f;
+        s++;
+    } while (--n);
+    CFlowMark *m = &table->marks[0];
+    for (int i = 0; i < 64; i++, m++) {
+        m->f0 = 0.0f; m->i4 = 0;
+        m->b8 = false; m->b9 = false; m->bA = false;
+    }
+    if (!table->m_registered) {
+        RegisterFloatInl("Air Ram Front Corner", "CAD Properties", &table->m_ramFrontCorner, g_cadCfgPath, 0.0f, 1.0f, 2);
+        RegisterFloatInl("Air Ram Back Corner", "CAD Properties", &table->m_ramBackCorner, g_cadCfgPath, 0.0f, 1.0f, 2);
+        RegisterFloatInl("Air Ram Side", "CAD Properties", &table->m_ramSide, g_cadCfgPath, 0.0f, 1.0f, 2);
+        RegisterFloatInl("Air Ram Front", "CAD Properties", &table->m_ramFront, g_cadCfgPath, 0.0f, 1.0f, 2);
+        RegisterFloatInl("Air Ram Back", "CAD Properties", &table->m_ramBack, g_cadCfgPath, 0.0f, 1.0f, 2);
+        RegisterFloatInl("Air Ram World", "CAD Properties", &table->m_ramWorld, g_cadCfgPath, 0.0f, 1.0f, 2);
+        RegisterFloatInl("Air Ram Low Speed Multiplier", "CAD Properties", &table->m_ramLowSpeed, g_cadCfgPath, 0.0f, 2.0f, 2);
+        table->m_registered = true;
+    }
+    if (table->m_598 == 0)
+        table->m_598 = 1;
+    table->m_0e = false;
+    table->m_seedB = 0x2B9D6F8;
+    table->m_seedA = (int)0xFD462907;
+    return true;
+}
 
 // FUNCTION: 0x0010d490 (NONMATCHING first draft: structure/callees/constants written from the disassembly; differs: car arrives in ECX (game EAX; CONV_STACK(rng) applied), x87 CRandom::Float scheduling and CVec4 order/Dot placement differ; tried: CONV_STACK(rng), /d2 inliner thresholds (made it worse for the TU, removed))
 void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, float dt)

@@ -173,4 +173,45 @@ struct SCrashHit
 // to break, start a breaking part, or hand the hit to SCrashCar::Func_10EC10.
 void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit);
 
+// ---- p349_vehi: 0x10C5F0 view of the crash-record table (CB3World+0x3C2E8) ----
+// One 0x3C-byte record (the table's +0x110 array; +0x20 is the float ClearRecordSpeed/0x10DD20 call f[0]).
+struct CCrashSlotRec
+{
+    int   i00, i04, i08, i0c, i10, i14;
+    bool  b18, b19, b1a;
+    int   i1c;
+    float f20, f24, f28, f2c;
+    int   i30, i34;
+    float f38;
+};
+// The whole table as the 0x10C5F0 initialiser sees it: the generator seed, 6 records, 64 flow marks, then
+// the registered "CAD Properties" air-ram floats.
+struct SCrashTableInit
+{
+    int           m_seedA;              // +0x00
+    int           m_seedB;              // +0x04
+    char          pad08[5];
+    bool          m_0d;                 // +0x0D
+    bool          m_0e;                 // +0x0E
+    char          pad0F[0x110 - 0x0F];
+    CCrashSlotRec slots[6];             // +0x110
+    CFlowMark     marks[64];            // +0x278
+    bool          m_registered;         // +0x578
+    char          pad579[3];
+    float         m_ramFrontCorner;     // +0x57C
+    float         m_ramBackCorner;      // +0x580
+    float         m_ramSide;            // +0x584
+    float         m_ramFront;           // +0x588
+    float         m_ramBack;            // +0x58C
+    float         m_ramWorld;           // +0x590
+    float         m_ramLowSpeed;        // +0x594
+    int           m_598;                // +0x598
+};
+typedef char CheckSize_SCrashTableInit598[offsetof(SCrashTableInit, m_598) == 0x598 ? 1 : -1];
+typedef char CheckSize_SCrashTableInitMarks[offsetof(SCrashTableInit, marks) == 0x278 ? 1 : -1];
+// 0x0010C5F0 (table on the stack, ret 4; caller 0x1AA33C CB3World::Prepare): clears the records and flow marks,
+// registers the air-ram tuning floats with the ValueDB and seeds the generator. Always true.
+bool __stdcall Func_10C5F0(SCrashTableInit *table);
+extern const char *g_cadCfgPath;        // 0x003EBDC8 ("../Export/ValueDB/Physics/cad.cfg")
+
 #endif

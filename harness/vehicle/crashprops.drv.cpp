@@ -149,3 +149,25 @@ extern "C" __declspec(dllexport) void HarnessEntry7()
 {
     // Func_10E690((CRandom *)g_netSessionStorage, g_crashHit);   // body disabled in src (p313)
 }
+
+// ---- p349_vehi: 0x10C5F0 (caller 0x1AA33C: push &world->m_3c2e8, test al) ----
+#include "core/valuedb.h"
+CValueDB *g_valueDB;                    // 0x004A1E94
+const char *g_cadCfgPath = "../Export/ValueDB/Physics/cad.cfg";     // 0x003EBDC8
+// 0x1AEEB0 ValueDBMakeKey: name=EAX, group and cfg on the stack, caller pops.
+unsigned ValueDBMakeKey(const char *name, const char *group, const char *cfg)
+{
+    CONV_STACK(group);
+    CONV_STACK(cfg);
+    g_sink = (int)name;
+    g_fp();
+    g_sink = (int)group + (int)cfg;
+    return g_sink;
+}
+void *volatile harness_escape_p349[] = { &g_valueDB, &g_cadCfgPath };
+static SCrashTableInit *volatile g_crashTable;
+extern "C" __declspec(dllexport) void HarnessEntry8()
+{
+    if (Func_10C5F0(g_crashTable))
+        g_sink = 1;
+}

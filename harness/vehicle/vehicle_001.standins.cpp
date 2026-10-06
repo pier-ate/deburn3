@@ -44,18 +44,7 @@ bool CRaceObj::IsShowingReplay()
     g_clob(0);
     return g_s != 0;
 }
-// 0x105340: this=EDI (callee-saved, used after an opaque call).
-static volatile int g_k1, g_k2, g_k3;
-void CPlayerCar::Func_105340()
-{
-    int keep = g_s;                     // more post-call uses than `this`: it takes ESI, `this` EDI
-    g_clob(0);
-    g_s += *(int *)this;
-    g_k1 = keep;
-    g_k2 = keep + 1;
-    g_k3 = keep + 2;
-    g_s += ((int *)this)[1];
-}
+// 0x105340 is defined by src/vehicle/vehicle_001.cpp (p349_vehi).
 // 0x11ECF0: this=ECX.
 void CPlayerCar::Func_11ECF0()
 {
