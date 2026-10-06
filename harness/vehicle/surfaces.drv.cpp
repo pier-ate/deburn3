@@ -99,7 +99,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
 void CCrashObj::v0() {}
 void CCrashObj::Release() { g_clob(9); }
 // 0x113960: aligned frame, stack arguments, ret 8.
-void __stdcall Func_113960(void *world, CCollisionPair *pair)
+void __stdcall Func_113960(void *world, CSlotContact *pair)
 {
     ALIGN_NEED();
     g_s = (int)world + (int)pair;
@@ -229,7 +229,7 @@ extern "C" __declspec(dllexport) void HarnessEntry8(CEntityTable *p, CEntityTabl
     if (CanSlotsInteract(&q->slots[0], &p->slots[0]))
         g_sink = 5;
 }
-extern "C" __declspec(dllexport) void HarnessEntry3(void *world, CCollisionPair *pair)
+extern "C" __declspec(dllexport) void HarnessEntry3(void *world, CSlotContact *pair)
 {
     HandleCrashedPair(world, pair);
 }
@@ -342,9 +342,9 @@ CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
     out.v = _mm_add_ps(_mm_mul_ps(p->v, g_p227Vel.v), *(const __m128 *)((const char *)this + 0xB0));
     return out;
 }
-void __stdcall HandleCarContact(void *world, CCollisionPair *pair);
+void __stdcall HandleCarContact(void *world, CSlotContact *pair);
 PIN_FUNC(HandleCarContact);
-extern "C" __declspec(dllexport) void HarnessEntry14(void *world, CCollisionPair *pair)
+extern "C" __declspec(dllexport) void HarnessEntry14(void *world, CSlotContact *pair)
 {
     HandleCarContact(world, pair);
 }

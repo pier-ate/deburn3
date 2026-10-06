@@ -62,6 +62,7 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 6. **Community skills:** the permuter is done; ctxpack and falsestarts/alignscan remain.
 
 ## Open backlog
+- Convert the ~30 physics/vehicle view structs to the esc42 canonical layouts (merge map in docs/research/physics-structs.md). Unresolved: model +0x250..+0x570.
 
 These were carried over from the wave and consolidation notes. They haven't been re-verified since; check each one before doing the work, because a later batch may already have done it.
 
@@ -144,6 +145,9 @@ These were carried over from the wave and consolidation notes. They haven't been
 | 10-05 early | | 1,841 / 2,451 | 42.2% | 13.5% | esc17, p59–p84 fresh mid-size rotation, permuter |
 | 10-05 morning | | 2,006 / 2,728 | 46.0% | 15.1% | overnight p85–p128 (subsystem rotation, then small frontend batches) |
 | 10-05 afternoon | | 2,107 / 2,885 | 48.4% | 15.7% | p129–p152, tiny stubs 57/57, esc18–19, consolidation 4 |
+
+### 2026-10-06: esc42, canonical car physics records
+- **esc42 (Opus) laid out the car physics records once, in `include/physics/cardamage.h`, without decompiling anything.** The new structs are SCarBody, SCarDefinition, SCarPartModel, SCarDamage, SCarPartFx (0x190 bytes, embedded at damage+0x300) and SCarWheel (car+0x820). partfx.h and corona.h include the header. Callee conventions are in `include/physics/carphyscallees.h`. surfaces.h's `CCollisionPair` (actually a slot contact record) is renamed `CSlotContact`, so it no longer clashes with collisionhull.h, and the playercarrumble `#define` workaround is removed. No match was lost in the 9 TUs that include the edited headers (per-TU JSON compared before and after). Doc: docs/research/physics-structs.md. Report: build/reports/esc42.txt.
 
 ### 2026-10-04 (evening, after the reboot)
 

@@ -1105,7 +1105,7 @@ struct CHitCar
     signed char   m_218;                // +0x218
 };
 
-// The block 0x10ABC0 consumes (collisionhull.h's CCollisionPair, which clashes with surfaces.h's name for the slot
+// The block 0x10ABC0 consumes (collisionhull.h's CCollisionPair, formerly clashed with surfaces.h's name for the slot
 // pair): both bodies' hull, matrices and the previous-frame matrices; the contact point and normal come back at +0x200/+0x1F0.
 struct CHullPairBlock
 {
@@ -1126,7 +1126,7 @@ struct CHullPairBlock
     CVec4         point;                // +0x200
 };
 
-// The slot pair (surfaces.h CCollisionPair) seen as the contact result: point, normal, penetration, hit flag.
+// The slot pair (surfaces.h CSlotContact) seen as the contact result: point, normal, penetration, hit flag.
 struct CHitResult
 {
     CVec4         point;                // +0x00
@@ -1146,7 +1146,7 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
 extern int g_netClockTick;              // 0x004A1D9C
 
 // FUNCTION: 0x001135e0 HandleCarContact (NONMATCHING pushes of EDI/ESI are placed at entry here vs after the first matrix copies in the game (lazy saves), the game reads the VelocityAt result straight through EAX (movaps xmm1,[eax]) before the scale load while ours reloads it from the slot, and the game moves slotB->obj into EDI (mov edi,ecx) before the 0x10A490 call; the frame size, block layout, matrix copies, hull switch, contact call and force branch match; tried: scope-shared v/force slots, one shared force/velocity local, intrinsic vs Vec4Sub drift, assign-form VelocityAt)
-void __stdcall HandleCarContact(void *world, CCollisionPair *pair)
+void __stdcall HandleCarContact(void *world, CSlotContact *pair)
 {
     CHitCar *carA = (CHitCar *)pair->a->obj;
     CEntitySlot *slotB = pair->b;
@@ -1202,7 +1202,7 @@ void __stdcall HandleCarContact(void *world, CCollisionPair *pair)
 // operator* is called out of line in the game.
 #pragma inline_depth(0)
 // FUNCTION: 0x00113890 (NONMATCHING the game loads the two hull pointers (+8) after objA+0x70 is formed and keeps objA in a stack slot, we load them first; tried: hull locals before/after, pair slot locals, direct call args, CMatrix copy via assignment (calls operator=) vs __m128 row copies)
-void __stdcall HandleCrashedPair(void *world, CCollisionPair *pair)
+void __stdcall HandleCrashedPair(void *world, CSlotContact *pair)
 {
     CCarObject *objA = pair->a->obj;
     int hullA = *(int *)((char *)pair->a + 8);
@@ -1235,7 +1235,7 @@ struct CSlotCarFlags
     char        m_1353;                 // +0x1353
 };
 
-// HAND-ASM: componentwise min/max like collisionhull.h's Vec4Min/Vec4Max (that header redefines CCollisionPair
+// HAND-ASM: componentwise min/max like collisionhull.h's Vec4Min/Vec4Max (that header used to clash with surfaces.h on CCollisionPair
 // here): the operand addresses are spilled and reloaded into ESI/EDI, the result goes through a stack slot.
 static inline CVec4 SlotMin(const CVec4 &a, const CVec4 &b)
 {

@@ -47,19 +47,36 @@ extern CFlowCar *g_flowCars[];          // 0x00731E90 (seen through CPairFlowCar
 
 void UnlinkSlot(CEntityTable *table, int index);        // 0x00111BD0 (table=EDX, index=EDI)
 
-// A colliding pair as the contact handlers see it (0x00113890 and friends).
-struct CCollisionPair
+// A contact between two entity slots, as the contact handlers see it (0x001135E0, 0x00113890, 0x00113960,
+// 0x00112E70): the contact result first, then the two slots. Formerly named CCollisionPair here, which clashed
+// with vehicle/collisionhull.h's CCollisionPair (the 0x210-byte hull-pair work block filled by SetupPair
+// 0x10A9D0, a different object); esc42 renamed this one. Evidence: 0x1135E0 reads point/normal/depth/hit
+// through the same pointer (src/vehicle/surfaces.cpp CHitResult), a/b by every handler.
+struct CSlotContact
 {
-    char          pad00[0x24];
+    CVec4         point;                // +0x00 contact point
+    CVec4         normal;               // +0x10 contact normal
+    float         depth;                // +0x20 penetration
     CEntitySlot  *a;                    // +0x24
     CEntitySlot  *b;                    // +0x28
+    bool          hit;                  // +0x2C
+    char          pad2D[3];
 };
+typedef char CheckSize_CSlotContactB[((char *)&((CSlotContact *)0)->b - (char *)0) == 0x28 ? 1 : -1];
+typedef char CheckSize_CSlotContactHit[((char *)&((CSlotContact *)0)->hit - (char *)0) == 0x2C ? 1 : -1];
 // 0x00113890 (stack arguments, ret 8): box-box test of the pair, then takedown scoring and the crash response.
-void __stdcall HandleCrashedPair(void *world, CCollisionPair *pair);
+void __stdcall HandleCrashedPair(void *world, CSlotContact *pair);
 // 0x00114730 (world=EAX, slot=ESI): not decompiled.
 bool Func_114730(void *world, CEntitySlot *slot);
 // 0x00113960 (ret 8): not decompiled; holds an aligned frame.
-void __stdcall Func_113960(void *world, CCollisionPair *pair);
+void __stdcall Func_113960(void *world, CSlotContact *pair);
+// 0x00112E70 (ret 8; not decompiled): the car-vs-wall sibling of HandleCarContact 0x1135E0.
+void __stdcall Func_112E70(void *world, CSlotContact *pair);
+// 0x00114F30 (this=EAX, two stack pointers, ret 8; surfaces.cpp, not decompiled): called by 0x113960 with
+// two stack CVec4 outputs.
+// 0x0010C550 / 0x0010C570 / 0x0010C590 (crashprops.cpp, x=EAX, caller-pop, 0x17 bytes each; not decompiled):
+//   0x10C550 returns *(char *)x is 0, 1 or 2; 0x10C570 returns x[+0x19] && x[+0x18] (bytes);
+//   0x10C590 returns x[+0xC] && x[+0x14] (dwords). Callers: 0x111CD0, 0x113960, 0x10DD20.
 struct CRaceProgress;
 // 0x00197A20 (progress=EDI): src/score/score.cpp.
 void ScoreTakedownEvent(CRaceProgress *p);

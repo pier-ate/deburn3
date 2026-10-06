@@ -23,10 +23,7 @@
 #include "core/conv.h"
 #include "cg1/memstream.h"
 #include "core/random.h"
-// surfaces.h (CCrashObj) defines its own CCollisionPair, which clashes with collisionhull.h's: rename it here.
-#define CCollisionPair CCollisionPairSurf
 #include "vehicle/surfaces.h"
-#undef CCollisionPair
 #include "vehicle/entitytable.h"
 #include "traffic/c_vt_003b1188.h"
 #define CPlayerCar CPlayerCarRaceView     // hud/racestate.h declares its own CPlayerCar (clashes with vehicle/playercar.h)

@@ -9,6 +9,9 @@
 #include "render/shapeparticles.h"
 #include "render/skids.h"
 #include "render/sparks.h"
+// esc42: the SFx*Car / SFx*Def / SFx*Dmg views below are SCarBody (car), SCarDefinition (car+0xCC0),
+// SCarPartModel (def+0x40) and SCarDamage (car+0xCC4); SFxWheelRec is SCarWheel (car+0x820).
+#include "physics/cardamage.h"
 
 // One particle (0x30 bytes); m_0c is the live-time/size field cleared when the list is reset.
 struct SFxParticle

@@ -11,6 +11,7 @@
 | [research/data-definitions.md](research/data-definitions.md) | Typed data definitions for the whole-program link: `tools/datadefs.py` ownership by address, data stand-ins and the escape policy in ltcgfull (esc14) |
 | [research/ltcg-data-layout.md](research/ltcg-data-layout.md) | Where LTCG puts data: `.rdata`/`.data`/`.bss` order, string and float literal pools, vtables, jump tables, `.CRT$XCU` initialisers; experiments in `research/phase1/dataorder2/` and checks against the XBE |
 | [research/xbox-platform.md](research/xbox-platform.md) | XDVDFS, the XBE format and signing, XDK 5849 toolchain facts, library QFE records |
+| [research/physics-structs.md](research/physics-structs.md) | Canonical layouts of the car physics records (car body, definition, part model, damage state, part-effects object, wheel) with offsets and evidence VAs; view-struct merge map (esc42) |
 | [research/game-architecture.md](research/game-architecture.md) | Burnout 3's code layout, global objects, startup, save format, maths library |
 | [research/phase1-xbe-container.md](research/phase1-xbe-container.md) | Where each XBE header field comes from and how to reproduce it |
 | [research/phase3-relink.md](research/phase3-relink.md) | How the PE→XBE pipeline works and how the byte-identical blob relink is built and verified |

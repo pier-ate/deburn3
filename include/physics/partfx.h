@@ -7,6 +7,9 @@
 
 #include "core/matrix.h"
 #include "audio/trackaudio.h"
+// esc42: canonical layouts of the objects every view below covers: the object is SCarPartFx (damage+0x300),
+// m_pose/m_box is SCarDamage, m_model/m_state is SCarPartModel, m_owner/m_matrix is SCarDefinition.
+#include "physics/cardamage.h"
 
 enum { PARTFX_NUM_PARTS = 7 };
 
