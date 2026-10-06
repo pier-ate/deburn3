@@ -5122,3 +5122,4 @@ address,name,kind,convention,confidence,source,notes
 0x0041A52C,g_fxGlassAcc,data,float,medium,p407_phys,fractional glass-spark carry (.data)
 0x0041A520,g_fxScrapeSparkScale,data,float,medium,p407_phys,scrape spark offset scale 0.15 (.data)
 0x0060DFE0,g_fxGlassKinds,data,SFxGlassKind[],medium,p407_phys,12-byte records {pool index; spread; rise} indexed by glass spray kind (0x60DFD0 + 0x10)
+0x0010D1C0,Func_10D1C0,function,stdcall(ret 8; table,dt on stack),medium,p409_vehi,per-frame crash-prop timers of racer slot records and flow-car marks (caller 0x110ECB with g_64ACE8); NONMATCHING

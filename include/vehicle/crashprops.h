@@ -214,4 +214,7 @@ typedef char CheckSize_SCrashTableInitMarks[offsetof(SCrashTableInit, marks) == 
 bool __stdcall Func_10C5F0(SCrashTableInit *table);
 extern const char *g_cadCfgPath;        // 0x003EBDC8 ("../Export/ValueDB/Physics/cad.cfg")
 
+// 0x0010D1C0 (two stack arguments, ret 8; caller 0x110ECB with the table at 0x64ACE8): per-frame crash-prop timers.
+void __stdcall Func_10D1C0(CRecordTable *table, float dt);
+
 #endif

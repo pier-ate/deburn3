@@ -184,3 +184,10 @@ extern "C" __declspec(dllexport) void HarnessEntry9()
     if (CrashPairPtrsSet((const int *)g_crashBytes))
         g_sink = 3;
 }
+
+// ---- p409_vehi: 0x10D1C0 (caller 0x110ECB: push dt, push g_64ACE8) ----
+static volatile float g_dt10D1C0;
+extern "C" __declspec(dllexport) void HarnessEntry10(CRecordTable *tbl)
+{
+    Func_10D1C0(tbl, g_dt10D1C0);
+}

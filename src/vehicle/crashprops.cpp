@@ -25,6 +25,7 @@
 #include <stdio.h>
 #include "core/valuedb.h"
 #include "physics/carphyscallees.h"
+#include "physics/partfx.h"
 
 void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 extern CEntityTable g_carMgr;                                   // 0x0064B310
@@ -722,3 +723,71 @@ void __stdcall Func_10CD10(int index, CRecordTable *table, int unused, float dt)
         }
     }
 }
+
+// ---- p409_vehi: 0x10D1C0 ----
+CFlowEntry *FlowFastestEntry(CFlowRecord *rec);     // 0x00164830 (src/race/race_001.cpp; rec=EDX)
+extern int g_numLocalRacers;                        // 0x0073A1C0
+
+#pragma inline_depth(0)
+// FUNCTION: 0x0010d1c0 (NONMATCHING structure, callees, constants and block layout match; differs: the final-compare skip-flag store is hoisted above the last vcall (game: after the cmp), the racer pointer and the angVel copy use EDX/EAX where the game uses EAX/EDX, loop pointer EDX vs EDI; tried: inline_depth(0) for Length, skip helper/nested/goto forms, per-arm temp vs named CVec4 copy, ordered compares)
+// Per-frame update of the crash-prop timers of every racer's slot record, then of every flow car's mark.
+// table = the record table at 0x64ACE8 (g_64ACE8, caller 0x110ECB); ret 8.
+void __stdcall Func_10D1C0(CRecordTable *table, float dt)
+{
+    int numRacers = g_raceState.numRacers;
+    for (int i = 0; i < g_numLocalRacers; i++) {
+        if (FlowFastestEntry(&g_flowRecords[i]))
+            table->rec[g_raceState.racerPool[i].progress.slot].f[2] = 0.75f;
+    }
+    bool skip;
+    if (!g_session) {
+        skip = false;
+    } else {
+        CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
+        if (!mode) {
+            skip = false;
+        } else {
+            if (mode->V36() != 6 && mode->V37() != 3 && mode->V37() != 4) {
+                skip = false;
+                if (mode->V37() != 5)
+                    goto modeDone;
+            }
+            skip = true;
+        }
+    }
+modeDone:
+    for (int i = 0; i < numRacers; i++) {
+        CCrashRecord *r = &table->rec[i];
+        if (r->f[0] > 0.0f) {
+            SCarBody *car = (SCarBody *)g_slotCars[i].car;
+            CRacer *racer = g_raceState.racers[i];
+            ((CPartDyn *)((char *)car->damage + 0x300))->Func_12F820();
+            float t;
+            t = r->f[0] - dt;
+            r->f[0] = t;
+            if (r->f[2] > 0.0f)
+                r->f[2] = r->f[2] - dt;
+            if (!skip && 0.5f >= t && !*((char *)table + 0xD)) {
+                if (!(2.0f > r->f[1]) || (!(r->f[2] > 0.0f) && !(car->vel.w > 5.0f) && !(CVec4(car->angVel).Length() > 1.0f))) {
+                    if (racer->progress.kind == 0) {
+                        *((char *)table + 0xD) = 1;
+                        *((char *)&g_trackAudio + 0x8DD) = 1;
+                    }
+                } else {
+                    r->f[1] = r->f[1] + 1.0f;
+                    r->f[0] = t + 1.0f;
+                }
+            }
+            if (0.0f >= r->f[0]) {
+                int slot = car->slotNumber;
+                table->rec[slot].f[0] = -1.0f;
+                Func_114D10(&g_carMgr, slot);
+            } else {
+                Func_10CD10(i, table, (int)car, dt);
+            }
+        }
+    }
+    for (int i = 0; i < g_numFlowCars; i++)
+        Func_10D490((CFlowCarView *)g_flowCars[i], &table->marks[i], (CRandom *)table, dt);
+}
+#pragma inline_depth()
