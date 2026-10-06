@@ -66,7 +66,7 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
 }
 
 CFeHeapLayer *g_feHeapLayers;
-void *volatile g_escape588[] = { &g_feWidgets, &g_feNextLayer, &g_feHeapLayers, &g_feFade, &g_feColourSelected, &g_feColourHighlight, &g_fe_408310, &g_fe_408320, &g_font, &g_fe_5718C4 };
+void *volatile g_escape588[] = { &g_feWidgets, &g_feNextLayer, &g_feHeapLayers, &g_feFade, &g_feColourSelected, &g_feColourHighlight, &g_font, &g_fe_5718C4 };
 
 static CVec2 *volatile g_alignedPtr588;
 __declspec(noinline) void CallMoveBar(float t)

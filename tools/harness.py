@@ -411,7 +411,8 @@ def main():
                          "may be repeated. Agents kept writing wrapper scripts to do this filtering")
     ap.add_argument("--score", metavar="VA",
                     help="print only one number for the target at VA: a weighted instruction edit distance to the "
-                         "original, 0 meaning MATCH (see score()); exit 0 on a match, 1 otherwise")
+                         "original, 0 meaning MATCH (see score()); exit 0 on a match, 1 otherwise. --score all prints 'va score' "
+                         "for every target from one build")
     args = ap.parse_args()
 
     targets = find_targets(args.cases)
@@ -426,6 +427,22 @@ def main():
     orig_img = (orig.base, orig.base + orig.hdr["size_image"])
     new_img = (base, base + 0x1000000)
 
+    if args.score == "all":
+        # esc35: one build, one "va score" line per target (0 = MATCH); for before/after comparisons of a
+        # harness-wide change (tools/standinaudit.py fixes) where MATCH counts alone hide progress
+        for v, name in targets:
+            want = int(v, 16)
+            cand = [s for s in syms if name in s]
+            if len(cand) > 1 and name in syms:
+                cand = [name]
+            if len(cand) != 1:
+                print(f"{want:#010x} ?")
+                continue
+            sva = syms[cand[0]]
+            o = func_insns(orig.read_va(want, 4096), want, next((f for f in orig_starts if f > want), None))
+            n = func_insns(text[sva - tva:], sva, next((v2 for v2 in new_starts if v2 > sva), None))
+            print(f"{want:#010x} {score(o, n, orig_img, new_img)}")
+        sys.exit(0)
     if args.score:
         want = int(args.score, 16)
         name = next((n for v, n in targets if int(v, 16) == want), None)

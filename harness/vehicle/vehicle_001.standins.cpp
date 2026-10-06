@@ -47,7 +47,7 @@ bool CRaceObj::IsShowingReplay()
 // 0x105340 is defined by src/vehicle/vehicle_001.cpp (p349_vehi).
 // 0x11ECF0: this=ECX.
 void CPlayerCar::Func_11ECF0()
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     g_s <<= (int)this;
     g_clob(1);
 }
@@ -73,7 +73,7 @@ void SetCarMatrix(const CMatrix *m, CVtCar *car)
 }
 // 0x11F890: a, b on the stack, this=EDI, ret 8, aligned frame.
 bool CPlayerCar::Func_11F890(int a, int b)
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(a);
     CONV_STACK(b);
     ALIGN_NEED();

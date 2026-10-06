@@ -92,7 +92,7 @@ bool COnlineScreen3ABE34::Activate()
 }
 
 // 0xA52F0 / 0xA4900: everything on the stack.
-void __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag)
+bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag)
 {
     CONV_STACK(screen);
     CONV_STACK(name);
@@ -101,6 +101,7 @@ void __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const ch
     W4A_NEEDS_ALIGNED();
     g_sink[8] = (int)screen + (int)name + (int)tag + flag;
     g_clob();
+    return true;
 }
 // 0xB4770: screen on the stack, ret 4; calls out.
 bool __stdcall FeStatsScreenStart(void *screen)

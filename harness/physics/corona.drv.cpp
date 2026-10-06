@@ -161,7 +161,8 @@ static __declspec(noinline) void XmmBusy8()
 }
 // 0x180650: src=EAX, out=ECX.
 float g_fxPtsOffA = 0.0f, g_fxPtsScaleB = 1.0f, g_fxPtsScaleC = 1.0f, g_fxPtsScaleD = 1.0f, g_fxPtsOffB = 0.1f, g_fxPtsScaleA = 1.0f;
-void *volatile harness_escape_pts[] = {&g_fxPtsOffA, &g_fxPtsScaleB, &g_fxPtsScaleC, &g_fxPtsScaleD, &g_fxPtsOffB, &g_fxPtsScaleA};
+// esc35: 0x41A548-0x41A558 are only ever read in the game (initialised .data, tools/standinaudit.py): not escaped.
+void *volatile harness_escape_pts[] = {&g_fxPtsOffA};
 // FxSub17FB10 (0x17FB10) and FxSub17FFF0 (0x17FFF0) are the real bodies in src/physics/corona.cpp; their callees are in corona.fx17ff.cpp / here.
 // FxSub17FFF0 (0x17FFF0) is the real body in src/physics/corona.cpp (p333_phys); its callees are in corona.fx17ff.cpp.
 // 0x1820D0: kind=EAX, ten stack dwords, ret 0x28; realigns the stack.

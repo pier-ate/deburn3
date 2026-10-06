@@ -47,7 +47,7 @@ int CLobbyClient::RequestRankSelf(int board, int column, int sort)
 static volatile int g_rkSink2[16];
 UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
-void *volatile g_rkEsc[] = { &g_minusSign, &g_thousandSep };
+void *volatile g_rkEsc[] = { &g_thousandSep };
 
 // Non-LTCG RankQuery library: cdecl, pointers escape, buffers written.
 int RankQueryCount(RankQueryT *q) { g_rkSink2[0] = (int)q; g_rkClob(); return g_rkSink2[1]; }

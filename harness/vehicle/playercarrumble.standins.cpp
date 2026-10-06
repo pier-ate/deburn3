@@ -114,6 +114,7 @@ void RegisterTuning(CVehicleTuning *record, CVehicle *car)
 // 0x134710 (car=EAX, record=ECX): leaf, keeps EAX.
 void CopyTuning(CVehicle *car, CVehicleTuning *record)
 {
+    ASM_OPAQUE();   // the game body expands Cos (fcos asm)
     char *r = (char *)car->m_racer;
     *(int *)(r + 0x1F0) = *(int *)((char *)record + 0xB8);
     *(int *)(r + 0xCAC) = *(int *)((char *)record + 0xC8);
@@ -218,7 +219,7 @@ PIN_METHOD(C_vt_003B1188, Reset, PFN_Reset1188);
 #if 0   // 0x11F890 is decompiled in src/vehicle/playercarrumble.cpp
 // 0x11F890: a, b on the stack, this=EDI, ret 8, aligned frame.
 bool CVehicle::Func_11F890(int a, int b)
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(a);
     CONV_STACK(b);
     ALIGN_NEED();
@@ -278,7 +279,7 @@ void CVtCar::CollectSurfaces()
 }
 // 0x109EA0: this=ECX, aligned frame.
 void CVtCar::Func_109EA0()
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     ALIGN_NEED();
     g_s <<= (int)this;
     g_clob(6);
@@ -304,14 +305,14 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
 PIN_FUNC(Func_11D460);
 // 0x11AEF0: this=ECX, returns EAX.
 int CVehicle::Func_11AEF0()
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     g_s <<= (int)this;
     g_clob(7);
     return g_s;
 }
 // 0x126D40: this=ESI, part on the stack, ret 4, aligned frame.
 void CVehicle::Func_126D40(int part)
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(part);
     ALIGN_NEED();
     g_clob(1);
@@ -331,7 +332,7 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
 PIN_FUNC(Func_126520);
 // 0x18DA00: racer=ESI, aligned frame.
 void Func_18DA00(void *racer)
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     ALIGN_NEED();
     g_clob(1);
     g_s += (int)racer;

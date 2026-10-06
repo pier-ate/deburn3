@@ -9,7 +9,7 @@ float g_fe_570410, g_fe_570414, g_fe_406EC0, g_fe_406EC4;
 struct SC518Entry { unsigned short id, style; };
 SC518Entry g_c518Table[64];
 float g_c518Heights[16];
-void *volatile g_esc518[] = { &g_fe_570418, &g_feTextureId, g_c518Table, g_c518Heights, &g_fe_570410,
+void *volatile g_esc518[] = { &g_fe_570418, &g_feTextureId, g_c518Table, &g_fe_570410,
                               &g_fe_570414, &g_fe_406EC0, &g_fe_406EC4 };
 
 // 0xC36F0: this=EAX, arg on the stack, ret 4.

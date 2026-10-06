@@ -1,3 +1,4 @@
+#include "common/pin.h"
 // Stand-ins for LoadWaterTextures (0x40820): the CRT, file device, texture dictionary and the
 // d3d8ltcg.lib texture accessors it inlines. NOT a convention-faithful set (the function is not
 // checkable in this TU's harness); they exist so the TU links.
@@ -14,7 +15,7 @@ CTexDict *g_hudTextures;
 CFileDevice *g_fileDevice;
 void *volatile g_pinLoad[] = { &g_hudTextures, &g_fileDevice };
 
-CTexture *CTexDict::Find(const char *name) { g_loadSink = name; g_loadFp(); return (CTexture *)g_loadSink; }
+CTexture *CTexDict::Find(const char *name) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_loadSink = name; g_loadFp(); return (CTexture *)g_loadSink; }
 CFile *CFileDevice::OpenFile(const char *path, unsigned int flags) { g_loadSink = path; g_loadFp(); return (CFile *)g_loadSink; }
 extern "C" void WINAPI D3DTexture_LockRect(D3DTexture *t, UINT level, D3DLOCKED_RECT *lr, CONST RECT *r, DWORD flags)
 {

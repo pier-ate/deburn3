@@ -36,7 +36,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
     g_onlSink[5] = (int)this;
 }
 // 0xCD7F0: this=ECX, kept; calls out.
-void C_vt_003AB5A8::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; }
+bool C_vt_003AB5A8::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; return true; }
 bool __stdcall NameEntryActivate(void *screen);
 COption g_items[8];
 extern bool g_flag;

@@ -229,7 +229,7 @@ static int g_ints[4];
 // Retire (0x18E050) is the reverse case: the game re-homes its EBX reason on the stack, so it is called from here.
 void __stdcall Func_18E3E0(C_vt_003B11A0 *self);   // 0x18E3E0 (ret 4)
 static __declspec(noinline) void Slot5Calls(C_vt_003B11A0 *a, C_vt_003B1204 *b, CRacer *r, int id)
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     g_out = a->Slot5();
     g_sink = a->Slot6();
     g_out = b->Slot5();

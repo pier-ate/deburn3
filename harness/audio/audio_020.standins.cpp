@@ -17,8 +17,8 @@ CRandom g_rand4A1BE0;
 const char *g_bankDjWww, *g_bankDjGen, *g_bankDjRace;
 const char *g_bankDir, *g_bankExt, *g_bankRegion[3], *g_bankLanguage[9];
 int g_language;
-void *volatile harness_escape_mp[] = {&g_audioStreamPool, &g_rand4A1BE0, &g_bankDir, &g_bankExt,
-    &g_bankRegion, &g_bankLanguage, &g_language, &g_bankDjWww, &g_bankDjGen, &g_bankDjRace};
+void *volatile harness_escape_mp[] = {&g_audioStreamPool, &g_rand4A1BE0, &g_bankExt,
+    &g_bankRegion, &g_language};
 
 // 0x1CB210: this=ECX, returns AL (a jump-table leaf).
 bool CSoundHandle::IsActive() { bool r = ((char *)this)[0x2e] != 0; g_mpFp(); return r; }
@@ -48,7 +48,7 @@ void CMusicStream::Resume() { g_mpSink = m_state; g_mpFp(); }
 void CMusicPlayer::Func_153230() { g_mpSink = m_state; g_mpFp(); }
 const char *g_awdDir, *g_awdName;
 const CgsID kMusicCueSoundId = 0x36000000;
-void *volatile harness_escape_awd[] = {&g_awdDir, &g_awdName};
+void *volatile harness_escape_awd[] = { 0 };
 
 // 0x1C9C80: this, name, flags and size on the stack, ret 0x10.
 void *CSoundBankList::Load(const char *name, int flags, int size)
@@ -154,7 +154,7 @@ void CMusicStream::OpenSong(int song) { g_mpSink = song; g_mpFp(); g_mpSink = m_
 const char *g_eaTraxMatch;
 const char *g_eaTraxDir, *g_eaTraxSuffix, *g_eaTraxLow, *g_eaTraxHigh, *g_eaTraxExt;
 signed char g_audioVolumeA;
-void *volatile harness_escape_ea[] = {&g_eaTraxDir, &g_eaTraxSuffix, &g_eaTraxLow, &g_eaTraxHigh, &g_eaTraxExt, &g_eaTraxMatch, &g_audioVolumeA};
+void *volatile harness_escape_ea[] = {&g_audioVolumeA};
 
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_mpSink = *src + a; }

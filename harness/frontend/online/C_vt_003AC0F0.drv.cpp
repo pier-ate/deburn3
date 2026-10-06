@@ -28,7 +28,7 @@ void *volatile g_onlEscapeFr[] = { &g_feTextHeap, &g_fe_57C390 };
 // 0xACB90: this=ESI (kept), calls out; realigns the stack to 16.
 void COnlineScreen3AC0F0::Func_ACB90() { ALIGN_NEED(); g_onlSink[9] = m_state; g_onlClob(); g_onlSink[10] = m_state + 1; }
 // 0xCD7F0: this=ECX, kept; calls out.
-void C_vt_003AB5A8::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; }
+bool C_vt_003AB5A8::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; return true; }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[12] += *src + a; }
 PIN_FUNC(Utf8Sink);

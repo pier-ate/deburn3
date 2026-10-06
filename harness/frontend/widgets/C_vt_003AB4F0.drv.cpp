@@ -50,7 +50,7 @@ CVec4 g_fe_406670, g_fe_406680;
 float g_fe_56FD48, g_fe_56FDE4, g_fe_56FDE8, g_fe_56FD58;
 CTexture *g_feTexture464658;
 char g_feCameraTarget[16];
-void *volatile g_escape4F0[] = { &g_fe_56FD1C, &g_fe_56FD78, &g_fe_56FDD8, &g_fe_56FDEC, &g_fe_56FDFC, &g_feTexture464660, &g_fe_557970, &g_feTextureId, &g_fe_406670, &g_fe_406680, &g_fe_56FD48, &g_fe_56FDE4, &g_fe_56FDE8, &g_fe_56FD58, &g_feTexture464658, &g_feCameraTarget };
+void *volatile g_escape4F0[] = { &g_fe_56FD1C, &g_fe_56FD78, &g_fe_56FDD8, &g_fe_56FDEC, &g_fe_56FDFC, &g_feTexture464660, &g_fe_557970, &g_feTextureId, &g_fe_406680, &g_fe_56FD48, &g_fe_56FDE4, &g_fe_56FDE8, &g_fe_56FD58, &g_feTexture464658, &g_feCameraTarget };
 
 // 0x1C1930 Draw2DSprite and 0x1C19A0 CFeSprite::SetImage (the real body).
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }

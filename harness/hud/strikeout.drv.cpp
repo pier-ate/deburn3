@@ -114,7 +114,7 @@ void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink = a + b; }
 void CHudWidget::Slot2(bool on, int state, int prevState) { g_sink = state; }
 
 // 0x5C380: the award sprite's draw callback (cdecl).
-void StrikeSpriteDraw(CHudSprite *spr, void *ctx) { g_sink = (int)spr + (int)ctx; }
+void StrikeSpriteDraw(CHudSprite *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_sink = (int)spr + (int)ctx; }
 
 // 0x4E100 CHudWidget::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14);
 // holds an aligned local (the original's frame is realign16: it pads its callers).
@@ -302,7 +302,7 @@ void CLink::V04() {}
 void CLink::V05() {}
 int  CLink::GetLapCount() { return 0; }
 
-void CBarWidget::Update(float dt) { g_sink = (int)dt; }     // keeps the vtable linkable (0x58380)
+void CBarWidget::Update(float dt) { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */ g_sink = (int)dt; }     // keeps the vtable linkable (0x58380)
 CBarWidget g_bar;
 static __declspec(noinline) void CallPrepare(int flags, int anchor, int player, int mask)
 {

@@ -33,7 +33,7 @@ extern const int g_songChoiceTextIds[4];
 const int g_songChoiceTextIds[4] = { 0x1c1, 0x1c2, 0x1c3, 0x1c4 };
 UTF16 g_lineBreak[2] = { 10, 0 };
 bool g_sfxAltMixer;
-void *volatile g_actEsc[] = { (void *)g_soundtrackModeTextIds, (void *)g_songChoiceTextIds, g_lineBreak, &g_sfxAltMixer };
+void *volatile g_actEsc[] = { g_lineBreak, &g_sfxAltMixer };
 
 // 0xB9D10 FadeTo: this=ESI, t on the stack, ret 4; an aligned (and esp,-16) frame.
 void C_vt_003AB4F0::FadeTo(float target)

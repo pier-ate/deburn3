@@ -10,7 +10,7 @@
 
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
-void *volatile g_p19Escape[] = { g_promptButtons, g_buttonTextIds };
+void *volatile g_p19Escape[] = { g_promptButtons};
 
 // Every callee of the original is an aligned (NEED) callee.
 void CFeFade::Reset() { ALIGN_NEED(); char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }

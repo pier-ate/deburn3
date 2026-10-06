@@ -1047,6 +1047,46 @@ escaped global. Keep the escape arrays to globals the game actually writes.
 - The frontend candidates in zero.txt mostly come down to conventions or `this` homing (CONV_STACK,
   alignment), not to this rule.
 
+### esc35: tools/standinaudit.py, an audit for both error classes
+
+`python tools/standinaudit.py [--asm|--esc] [--tu src/x/y.cpp] [--all]` (docstring has the details; the
+XBE side is cached in build/standinaudit_cache.json and takes ~4 s to build):
+- **(1) ASM rows**: harness stand-ins (tied to a VA by a `0x...` comment on or above the definition, or
+  by a unique name) whose original contains asm, but whose body is plain C. "Contains asm" means a src/
+  FUNCTION body with `__asm` or a call to an inline asm helper (ClampF, Cos, Abs, FloatToInt, ...; the
+  dead `if (0) { __asm }` of CONV_STACK_THIS/ASM does not count), or a byte signature in the original:
+  x87 transcendental ops (fsin/fcos/fpatan), MMX registers, `fld m; fabs; fstp m`, or
+  `movss xmm0,[stack]; maxss/minss xmm0,[m]` (the ClampF shape). ASM = a plain leaf (strong);
+  ASM? = plain but calls other harness code; CALLS-ASM = the original calls an asm function directly.
+  Stand-ins that call through `g_fp()`, use CONV_STACK_THIS/ASM or call .nogl code are already opaque.
+- **(2) NEVER-WRITTEN rows**: escape-array globals (`void *volatile x[] = {&g, ...}`) whose VA (from a
+  `// 0x...` declaration comment, symbols.csv or a hex name suffix) no instruction in the XBE stores to:
+  every DIR32 reloc into the global's range is decoded with capstone (store / read / address taken).
+  Only initialised .data/.rdata counts. A .bss global with no direct store must be written through a
+  pointer to an enclosing object (g_worldTime 0x60EA20 and g_numLocalRacers 0x73A1C0 sit inside
+  g_entityMgr 0x60EA00, whose address is taken 39 times), so those stay escaped (`--all` shows them
+  as BSS-NO-STORE).
+
+**Making a stand-in opaque:** `ASM_OPAQUE()` in harness/common/pin.h is `__asm { nop }`. Tested on the
+esc32 ClampedDot stand-in (audio_015, 0x1516C0/0x14DB50/0x14D8A0/0x14D5F0): a plain clamp gives
+distances 113/90/82/89, `__asm nop` or any other real asm instruction gives 0/0/0/0, and an **empty
+`__asm { }` gives 113/90/82/89**: it is not opaque. Use the braced form, because a bare `__asm nop` eats
+the rest of the line, including a closing `}`.
+
+**What it found (esc35):**
+- Escapes matter. In audio_015, removing the four NEVER-WRITTEN globals g_audio3EC408/40C/410/41C from the
+  driver's escape arrays turns 0x151990 into a MATCH (17 -> 0) and improves 0x151B70 (52 -> 23),
+  0x151D30 (43 -> 26) and 0x14A710 (228 -> 210), with no other change. That was a scratch-copy test,
+  because audio_015 is esc32's TU.
+- Removing NEVER-WRITTEN escapes changed no score in corona, physics_002, playercarrumble,
+  C_vt_003AB500, C_vt_003AB4D0 or crashprops. The globals are read outside call loops there.
+- Opacity is not always a win. Making a flagged stand-in opaque can make a caller worse:
+  - C_vt_003AB4D0::Func_E12D0 (game body has fsin at 0xE168D) costs 0xE1F10 142 -> 156;
+  - CVehicle::Func_109BB0 costs 0x11FC60 and 0x11A020 one point each.
+  Both were left transparent with a comment. A byte signature only shows that asm is present *somewhere*
+  in the original's callee. The caller's source may still be shaped to the transparent stand-in.
+  Apply opacity one stand-in at a time, and keep it only where no score gets worse.
+
 ## esc33: block placement of returns and shared tails
 
 Candidates: build/esc/tail.txt (layout-only NONMATCHING). Toys: build/agent_esc33/toy/t1-t6.cpp

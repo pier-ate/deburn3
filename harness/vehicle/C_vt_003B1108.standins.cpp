@@ -34,19 +34,19 @@ bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
 
 
 // 0x40AE0 (ret 4).
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_escape = m; g_clob(3); }
+void __stdcall NormaliseLook(CMatrix *m) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(m); g_escape = m; g_clob(3); }
 PIN_FUNC(NormaliseLook);
 
 // 0x109EA0: this=ECX, aligned frame.
 void CVtCar::Func_109EA0()
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     ALIGN_NEED();
     g_s <<= (int)this;
     g_clob(6);
 }
 
 // 0x1084E0 (matrix=EAX, c=ECX, b=EDX, three stack arguments, caller-pop): not decompiled.
-static void __fastcall FSink84E0(int x, int y) { g_s += x ^ y; }
+static void __fastcall FSink84E0(int x, int y) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_s += x ^ y; }
 static void (__fastcall *volatile g_fsink84E0)(int, int) = FSink84E0;
 bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *pt, CVec4 *dir)
 {

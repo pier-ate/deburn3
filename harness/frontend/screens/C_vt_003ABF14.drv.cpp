@@ -23,7 +23,7 @@ extern CXNetLink g_xnetLink;
 float g_audioTime;
 int g_buttonTextIds[10];
 CPromptButtons g_promptButtons[16];
-void *volatile g_f14Esc[] = { g_buttonTextIds, g_promptButtons, &g_audioTime, &g_xnetLink };
+void *volatile g_f14Esc[] = { g_promptButtons, &g_audioTime, &g_xnetLink };
 
 // 0x181C0 CInput::IdleTime: this=EDX, player=AL, float in XMM0.
 static void __fastcall IdleSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }

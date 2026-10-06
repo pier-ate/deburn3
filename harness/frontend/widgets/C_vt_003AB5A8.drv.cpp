@@ -1,3 +1,4 @@
+#include "common/pin.h"
 // Harness driver for src/frontend/widgets/C_vt_003AB5A8.cpp.
 #include "frontend/C_vt_003AB5A8.h"
 #define FE_W3B_SET
@@ -97,7 +98,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 void *g_feCurrentScreen;
 int g_feScreenPhase;
 #include "frontend/fedraw.h"
-void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_feSink[27] = a + b; }
+void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_feSink[27] = a + b; }
 void *volatile g_escapeMore[] = { &g_feCurrentScreen, &g_feScreenPhase, &g_widgetMgrStorage, &g_screenMgrStorage };
 
 // 0xCE2B0: this=EDI (kept), caller-pop; realigns the stack to 16.
@@ -133,7 +134,7 @@ void CFeSpriteDef::SetupAnchoredRect(const CVec2 *size, const CVec2 *pivot, cons
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_feSink[10] = (int)spr + (int)ctx; }
 // 0x1C4A60 (sprite=ESI, caller-pop; 8-aligned frame).
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     ALIGN_NEED();
     g_feClob();
     spr->m_28 = 0;
@@ -158,7 +159,7 @@ void C_vt_003AB5D0::Slot0(int arg) { g_feSink[26] = arg; }
 CVec2 *volatile g_scaleArg;
 // 0x1C4510 DrawFeIconAnchored: icon=EAX, xf=ECX, pos and size on the stack, caller-pop; realigns to 16.
 void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const CVec2 *pos, const CVec2 *size)
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(pos);
     CONV_STACK(size);
     CVec4 v; v.x = 1.0f;
@@ -169,7 +170,7 @@ void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const C
 }
 // 0x1C7C90 Draw2DStrip: pts=EAX, colour=ECX, origin and count on the stack, caller-pop; 8-aligned frame.
 void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count)
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(origin);
     CONV_STACK(count);
     ALIGN_NEED();

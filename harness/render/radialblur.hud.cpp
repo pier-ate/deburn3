@@ -1,3 +1,4 @@
+#include "common/pin.h"
 // Stand-ins for the 2D library callees of src/render/radialblur.cpp (0x2FFE0).
 #include "core/vec2.h"
 #include "core/vec4.h"
@@ -19,7 +20,7 @@ void Set2DMode(int mode)                            // 0x1C82E0 (mode=ESI)
 }
 // 0x1C75C0: rects=EAX, colour=ECX, origin and count on the stack; an 8-aligned frame.
 void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count)
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(origin);
     CONV_STACK(count);
     ALIGN_NEED();

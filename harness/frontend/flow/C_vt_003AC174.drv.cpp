@@ -52,7 +52,7 @@ void C_vt_003AC0D0::Func_82FC0(bool x)
     g_sink[1] = x;
 }
 // 0x828F0: this=EBX, flag on the stack (ret 4).
-void C_vt_003ABFD4::Func_828F0(bool x)
+bool C_vt_003ABFD4::Func_828F0(bool x)
 {
     CONV_STACK(x);
     int *p = (int *)this;
@@ -64,6 +64,7 @@ void C_vt_003ABFD4::Func_828F0(bool x)
         g_sink[3] = p[i] + n + x;
     }
     p[3] = 0;
+    return true;
 }
 // 0x84E20: this=EAX.
 bool C_vt_003AC04C::Func_84E20()

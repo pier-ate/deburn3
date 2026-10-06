@@ -133,7 +133,7 @@ void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origi
     g_fp();
 }
 // 0x1C23E0 / 0x1C5500: draw callbacks (address taken).
-void DrawFeCaptionTextB(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + 2; }
+void DrawFeCaptionTextB(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_sink = (int)spr + 2; }
 
 PIN_FUNC(FeDrawIconTextAt);
 CFeNodeOwner g_owner;

@@ -35,7 +35,7 @@ static int (*volatile g_clob)(int) = Sink;
 // (real now: src/vehicle/surfaces.cpp)
 // 0x40AE0 NormaliseLook and 0x11F890 (this=EDI, aligned frame, ret 8) stand-ins for 0x111230.
 static CMatrix *volatile g_nlSink;
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_nlSink = m; g_clob(3); }
+void __stdcall NormaliseLook(CMatrix *m) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(m); g_nlSink = m; g_clob(3); }
 PIN_FUNC(NormaliseLook);
 bool CPlayerCar::Func_11F890(int a, int b)
 {
@@ -55,7 +55,7 @@ CTrafficDriver g_trafficDrivers[4];
 bool g_fe_5A3759;
 static volatile int g_t2, g_t3, g_t4, g_t5;
 // 0x1084E0 (a=EAX, c=ECX, b=EDX, three stack args): not decompiled.
-static void __fastcall FSink84E0(int x, int y) { g_s += x ^ y; }
+static void __fastcall FSink84E0(int x, int y) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_s += x ^ y; }
 static void (__fastcall *volatile g_fsink84E0)(int, int) = FSink84E0;
 bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *pt, CVec4 *dir)
 {
@@ -308,7 +308,7 @@ bool GenerateContactsFor(CHullPairBlock *block)
 }
 // 0x10A490: carB=EDI, carA=ESI (both used after opaque calls), five stack arguments, ret 0x14, aligned frame.
 float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force)
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(point);
     CONV_STACK(vel);
     CONV_STACK(normal);

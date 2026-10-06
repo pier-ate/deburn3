@@ -121,7 +121,7 @@ int g_rwXbRenderStateNumDirty;
 }
 CViewSlot g_viewSlots[2];               // 0x4CFAD0
 void *volatile g_escape[] = { &g_screenOffset, &g_screenAccumX, &g_screenAccumY, &g_screenLast, &g_taskFlag649B9B, &g_netClock, &g_frameCount, &g_language,
-    &g_thousandSep, &g_decimalPoint, &g_feFlag_55927D, &g_pal50Hz, &g_paused, &g_entityClockFlag, &g_audioLockState, &g_audioBufA, &g_audioBufB, &g_audioBufC, &g_musicBufferClaimed, &g_frameTime, &g_app };
+    &g_thousandSep, &g_decimalPoint, &g_feFlag_55927D, &g_pal50Hz, &g_paused, &g_entityClockFlag, &g_audioLockState, &g_audioBufA, &g_musicBufferClaimed, &g_frameTime, &g_app };
 
 // RenderCurrent keeps an 8-aligned CVec2 (EBP frame, no `and esp`) only when LTCG sees callers that
 // keep the stack aligned (docs/research/wave3-frontend-2.md rule 4): two callers with named CVec2s.

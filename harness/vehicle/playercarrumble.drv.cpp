@@ -35,7 +35,7 @@ bool        g_netClockFlag;                 // 0x004A1D8C
 int g_60EA24;                               // 0x0060EA24
 float g_audio3EBFD0 = 1.0f;                 // 0x003EBFD0
 CCarMgr g_carMgr;                           // 0x0064B310
-void *volatile harness_escape_pcr[] = { &g_carMgr, &g_race, &g_session, &g_sfx, g_hevyTuning, &g_netStampLead8, &g_netClockFlag, &g_60EA24, &g_audio3EBFD0 };
+void *volatile harness_escape_pcr[] = { &g_carMgr, &g_race, &g_session, &g_sfx, &g_netStampLead8, &g_netClockFlag, &g_60EA24, &g_audio3EBFD0 };
 bool (*volatile g_contactCb)(CMeshItem *, CVtCar *) = PlayerContactCallback;     // virtual/callback (0x11BBE0)
 char g_racers[0x27E0 * 2];                  // 0x0073A1D0
 int g_pcSink;
@@ -161,7 +161,7 @@ const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                          // 0x004A1F70
-void *volatile harness_escape_p227[] = { &g_rumbleAnchorPad, &g_3EBF60, g_vehicleTuning, &g_crashSetup2P };
+void *volatile harness_escape_p227[] = { &g_3EBF60, g_vehicleTuning, &g_crashSetup2P };
 
 // 0x11A490: virtual slot 4 of C_vt_003B1120 (no direct callers): pinned.
 PIN_METHOD(CVehicle, Func_11A490, PFN_v);

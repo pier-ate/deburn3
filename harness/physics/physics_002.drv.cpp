@@ -19,7 +19,7 @@ float g_partWearHi, g_partWearLo;           // 0x005A8284, 0x005A82A4
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
-void *volatile harness_escape[] = {&g_trackAudio, (void *)&g_vecX, (void *)&g_vecY, (void *)&g_vecZ};
+void *volatile harness_escape[] = {&g_trackAudio};   // esc35: g_vecX/Y/Z (0x3F8110..) are never written in the game: not escaped
 volatile int g_sinkI;
 CVec4 g_sinkV;
 volatile int g_sinkP;

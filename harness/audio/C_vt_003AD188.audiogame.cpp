@@ -94,7 +94,7 @@ PIN_METHOD(CSoundHandle, IsActive, PFN_IsActive);
 #include "camera/emitterspec.h"
 static const void *volatile g_escPlaceAg;
 void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(voice);
     CONV_STACK(place);
     g_escPlaceAg = place;

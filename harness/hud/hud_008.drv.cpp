@@ -73,7 +73,7 @@ SHudWidgetHdr g_hudWidget3FF2C8;
 SHudWidgetHdr g_hudWidget3FF338;
 SHudWidgetHdr g_hudWidget3FF304;
 void *g_hudViewMem[2];
-void *volatile g_hudEsc008[2] = { &g_hudWidget3FD4A0, g_hudViewMem };
+void *volatile g_hudEsc008[2] = { &g_hudWidget3FD4A0};
 CHud g_hudObj;
 void HudResetSigns() { g_fp(); }                 // 0x4DA90 (src/hud/hudsigns.cpp): no arguments, caller-pop
 

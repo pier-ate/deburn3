@@ -36,8 +36,8 @@ bool C_vt_003AD188::Reset(int player) { return player != 0; }
 void CAudioListener::Slot0() { g_smSink = 1; }
 void CAudioListener::Init(int i) { g_smSink = i; }
 void *volatile harness_escape_sm[] = {&g_audioLockA, &g_audioLockB, &g_localOwnerId, &g_options,
-    &g_fileDevice, &g_musicPreset, &g_sfxVolumeStep, &g_sfxScaleA, &g_sfxScaleB, g_soundEngineTable,
-    g_soundEngineTable2, &g_listenerCtl, &g_sfxBankPath};
+    &g_fileDevice, &g_musicPreset, &g_sfxScaleA, &g_sfxScaleB, g_soundEngineTable,
+    g_soundEngineTable2, &g_listenerCtl};
 
 // 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
 int CLock::TryAcquire(int id)

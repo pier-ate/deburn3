@@ -14,7 +14,7 @@ char g_netSessionStorage[0x30E00];
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
 COnlinePlayerInput g_onlinePlayers[8];
-void *volatile g_78160Escape[] = { g_netSessionStorage, g_promptButtons, g_buttonTextIds, g_onlinePlayers, &g_textBank };
+void *volatile g_78160Escape[] = { g_netSessionStorage, g_promptButtons, g_onlinePlayers, &g_textBank };
 
 // 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL; 0x17850/0x17890 MenuUp/MenuDown: this=EDX.
 bool CInput::MenuAccept(char player)

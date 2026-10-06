@@ -128,7 +128,7 @@ void ResetModelState(C_vt_003B1204 *self)
 
 // Stand-in so the polymorphic class's vtable stays alive.
 bool C_vt_003B1204::Slot0() { return false; }
-void C_vt_003B1204::Slot1() {}
+void C_vt_003B1204::Slot1() { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */}
 void C_vt_003B1204::Slot2() {}
 void C_vt_003B1204::Slot3(int) {}
 void C_vt_003B1204::Slot4() {}

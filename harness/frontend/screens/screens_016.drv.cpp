@@ -94,7 +94,7 @@ void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
     g_ssSink[17] = flag;
 }
 // 0xCD7F0: this=ECX, kept; calls out.
-void C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[18] = 1; }
+bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[18] = 1; return true; }
 void C_vt_003AB5A8::Slot0(int arg) {}
 void C_vt_003AB5A8::Release() {}
 void C_vt_003ABEF4::Slot0() { g_ssClob(); }

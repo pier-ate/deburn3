@@ -87,4 +87,4 @@ void BlurSlotSet(int slot, int id, int value)
     g_blurSlotValue[slot + id * 4] = value;
 }
 void D3D_DestroyResource(void *res) { g_fp(); }
-void *volatile harness_escape_c[] = { &g_flareFade, &g_flareAlpha, &g_flareNoZ, &g_flareGhosts, g_flareSunVerts, &g_rwXbStageTexture1, &g_pD3DDevice };
+void *volatile harness_escape_c[] = { &g_flareFade, &g_flareAlpha, &g_flareNoZ, g_flareSunVerts, &g_rwXbStageTexture1, &g_pD3DDevice };

@@ -17,7 +17,7 @@ int g_comboValues[8] = { 5, 10, 15, 20, 25, 30, 35, 40 };   // 0x3F74D8
 float g_parallelAngle = 25.0f;          // 0x41A798
 char g_64ACE8[8];
 CSfxPlayer g_sfx;
-void *volatile harness_escape_p131[] = { &g_takedownWindow, g_comboValues, &g_parallelAngle, g_64ACE8 };
+void *volatile harness_escape_p131[] = { &g_takedownWindow, g_comboValues, g_64ACE8 };
 
 // 0x19A050: five stack arguments, ret 0x14.
 void __stdcall ScoreComboStep(CScoreCombo *combo, int a, CRacer *victim, int value, int event)

@@ -491,7 +491,7 @@ void *volatile harness_escape3[] = { &g_hud, &g_audioTime };
 
 // Overrides of 0x3A9EA0 / 0x3A98A0 that belong to other TUs.
 bool C_vt_003A9EA0::V01() { return true; }
-void C_vt_003A9EA0::V02() { g_sink13 = 2; }
+void C_vt_003A9EA0::V02() { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_sink13 = 2; }
 void C_vt_003A9EA0::OnQuit() { g_sink13 = 7; }
 bool C_vt_003A9EA0::V33(int) { return false; }
 void C_vt_003A9EA0::V49(int, int) { g_sink13 = 49; }

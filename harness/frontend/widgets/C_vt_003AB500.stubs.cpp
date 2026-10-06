@@ -1,3 +1,4 @@
+#include "common/pin.h"
 // Stand-ins for the callees of src/frontend/widgets/C_vt_003AB500.cpp.
 #define FE_ALLOC
 #define FE_FONTTEXT
@@ -77,7 +78,7 @@ static volatile float g_stubFa, g_stubFb;
 static void (__fastcall *volatile g_stubFast)(int, int);
 
 // 0x1C1930 Draw2DSprite and 0x1C19A0 CFeSprite::SetImage (the real body).
-void Draw2DSprite(CFeSprite *spr, void *ctx) { g_stubSink[7] = (int)spr; }
+void Draw2DSprite(CFeSprite *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */ g_stubSink[7] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 
 // 0x142200 CSfxPlayer::PlayIntro: this on the stack, ret 4; calls out.
@@ -187,7 +188,7 @@ void CSfxPlayer::Func_141400()
 
 // 0xE84E0: this=EDI (ecx used inside), arg on the stack, ret 4; changes EDI.
 void C_vt_003AB500::Func_E84E0(int arg)
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(arg);
     ALIGN_NEED();
     int k = g_stubSink[11];
@@ -202,7 +203,7 @@ void C_vt_003AB500::Func_E84E0(int arg)
 
 // 0xE8BC0: this=EAX, arg on the stack, ret 4; realigns to 16.
 void C_vt_003AB500::Func_E8BC0(int arg)
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(arg);
     ALIGN_NEED();
     CVec4 v4; v4.x = 1.0f; v4.w = 2.0f;

@@ -16,8 +16,8 @@ BYTE *g_musicBuffer;
 float g_musicVolumeScale;
 CFileDevice *g_fileDevice;
 CMusicPlayer g_musicPlayer;
-void *volatile harness_escape[] = {&g_musicBufferClaimed, &g_musicBufferOwner, &g_musicBufferSize,
-    &g_localOwnerId, &g_musicBuffer, &g_musicRandom, &g_musicVolumeScale, &g_fileDevice, &g_musicPlayer};
+void *volatile harness_escape[] = {&g_musicBufferClaimed, 
+    &g_localOwnerId, &g_musicRandom, &g_musicVolumeScale, &g_fileDevice, &g_musicPlayer};
 
 // XDK (dsound.lib / xapilib.lib): standard conventions, outside LTCG. Pointer arguments escape and
 // out-buffers are written.

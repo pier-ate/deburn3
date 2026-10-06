@@ -78,6 +78,6 @@ void Flush2D()
     g_g010Fp();
     g_2dBatchCount = 0;
 }
-void *volatile harness_escape_g010b[] = { g_2dCorners, g_2dUVs, g_strikeColours, g_strikeSlide };
+void *volatile harness_escape_g010b[] = { g_2dCorners, g_2dUVs, g_strikeSlide};
 void StrikeSpriteDraw(CHudSprite *spr, void *ctx);
 void *volatile g_keepStrike = (void *)&StrikeSpriteDraw;

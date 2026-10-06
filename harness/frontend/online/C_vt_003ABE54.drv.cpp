@@ -34,7 +34,7 @@ CRaceObj *volatile g_raceEsc = &g_race;
 float g_fe_572104[16];
 int g_buttonTextIds[10];
 CPromptButtons g_promptButtons[8];
-void *volatile g_promptEsc[] = { g_buttonTextIds, g_promptButtons };
+void *volatile g_promptEsc[] = { g_promptButtons };
 void *volatile g_fe572104Esc = g_fe_572104;
 void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.

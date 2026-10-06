@@ -152,7 +152,7 @@ void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
     g_ssSink[29] = flag;
 }
 // 0xCD7F0: this=ECX, kept; calls out.
-void C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[30] = 1; }
+bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[30] = 1; return true; }
 SProfileRecord *g_profile;
 SGameOptions g_options;
 CSaveJob g_saveJob;
