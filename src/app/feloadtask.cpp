@@ -465,4 +465,32 @@ bool CFeLoader::Start()
     g_graphicsManager.SetView(0);
     return true;
 }
+
+#include "audio/trackaudio.h"
+#include "cg1/audiostream.h"
+
+// FUNCTION: 0x000152e0 (NONMATCHING MVP draft from the disassembly; this on the stack, ret 4; not tried for a match)
+// Stops the movie's soundtrack: the stream (+0x254) is closed and handed back to the engine's stream pool, the
+// music player goes back to mode 1 (SetMode inlined, 0x1530B-0x15418); the voice (+0x258) is faded out (state 5,
+// RenderWare stream state 1) unless already stopping, then released to the voice pool.
+void CFeLoader::StopMovie()
+{
+    SFeLoaderData *d = (SFeLoaderData *)this;
+    if (d->m_stream) {
+        d->m_stream->Close();
+        g_soundMgr.m_streams.Free(d->m_stream);
+        d->m_stream = NULL;
+        g_musicPlayer.SetMode(1);
+    }
+    if (CStreamVoice *v = d->m_voice) {
+        if (v->state != 5 && v->state != 4) {
+            v->state = 5;
+            RwStreamSetState(v->handle, 1);
+        }
+        v->m_196 = 0;
+        d->m_voice->Func_1CB900();
+        g_soundMgr.m_voicePool.Release(d->m_voice);
+        d->m_voice = NULL;
+    }
+}
 #endif

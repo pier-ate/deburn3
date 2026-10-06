@@ -658,3 +658,18 @@ static struct SNetSessionInit
     }
 } s_netSessionInit;
 #endif
+
+#ifdef B3_MVP
+// The in-game (online) part of 0xFC710 from 0xFC71F on: the voice/peer pumps, the clock sync of +0x30DD4 and the
+// session ticks. Not decompiled; declared without a body so the MVP link stubs it as a trap.
+void NetSession_FC710_InGame(CNetSession *session);
+
+// FUNCTION: 0x000fc710 (NONMATCHING MVP draft: only the phase test is written, the rest is the trap above; this=ESI)
+// Per-frame session service; everything happens only while a game is running (phase 0x17).
+void CNetSession::Func_FC710()
+{
+    if (m_phase != 0x17)
+        return;
+    NetSession_FC710_InGame(this);
+}
+#endif  // B3_MVP

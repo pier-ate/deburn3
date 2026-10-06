@@ -205,3 +205,28 @@ Facts learned:
   - For `_f_<va>` traps the pop size comes from the original's first `ret N`.
 - **Placeholder names resolve to their address:** `Func_<hex>`, `g_<x><HEX6>` and `vtbl_<hex>`. Declarations
   inside `extern "C" {` blocks are read as well.
+
+## Round 5 (mvp_loop5, 2026-10-07): first visible pixels
+
+- **Src-defined globals with dynamic initialisers.** datadefs emits plain `.bss` definitions (`float g_fe_56FD58;`)
+  for globals whose original value came from a dropped `.CRT$XCU` body (0x2A2340: `movss xmm0,[0x3B1F00]`
+  (640.0); `movss [0x56FD58],xmm0`). `xcu_overlay` only patches the `.data` blob copies, so these stayed 0.
+  - Symptom: the full-screen movie quad had width 0 (all x = 0 in the DrawVerticesUP vertices), so the screen was black.
+  - Fix: `xcu_src_init_obj()` generates `mvp_xcusrc.obj`, an initialiser in `.CRT$XCY` (after the src XCU
+    entries, before `___xc_z`) that stores the xcu_snapshot values into the src-defined storage (53 globals,
+    90 dwords). Address-like values are skipped.
+  - Two traps, both hit:
+    - Bound each store by **our** symbol's size (the gap to the next public symbol in our map). The
+      original's gap to the next known global covers undeclared neighbours. Without the bound, the stores
+      spilled into other src globals and broke CStateMachine::Init.
+    - The `.CRT$XCY` section must carry the CRT's `.CRT$XC*` flags (`Coff.DATA`). With `RDATA` the linker
+      put it outside `___xc_a..___xc_z`, so it never ran.
+  - The faithful src fix is to write the initialisers (`float g_fe_56FD58 = <640 constant>;`) in the owning TUs.
+    That is a merge item for datadefs.
+- **g_menuFlow is a hull** (0x567170). g_netEventSink (0x567174) is its `m_current`, and g_netEventArg
+  (0x567178) is its `m_context`.
+  - With a src-defined g_menuFlow, every `g_netEventSink->OnEvent(...)` read a never-set blob copy. So the
+    front end never received the per-frame message 4 (gameobj.cpp), and never received the screen-result
+    message 5 (CFeObject::Func_636D0 0x63929).
+  - Under B3_MVP, menuflow.cpp now only declares g_menuFlow and constructs it in place. It also guards
+    g_netEventArg, g_fe_567820 and g_fe_567822.

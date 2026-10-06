@@ -525,6 +525,73 @@ def support_obj():
     return obj
 
 
+def xcu_src_init_obj(blobs, syms, objof, datas, src_obj_names):
+    """MVP: a generated static initialiser (.CRT$XCY, after the src initialisers) that stores the values the dropped
+    .CRT$XCU bodies left in globals that src *defines* (datadefs .bss definitions such as `float g_fe_56FD58;`, whose
+    original value 640.0 came from XCU 0x2A2340). xcu_overlay only covers the .data blob copies. Values come from
+    xcu_snapshot.bin; address-like values (possible pointers into the original image or heap) are skipped."""
+    snap_p = os.path.join(OUT, "xcu_snapshot.bin")
+    if not os.path.exists(snap_p):
+        return None, {}
+    snap = open(snap_p, "rb").read()
+    da = next(s for s in blobs.x.sections if s["name"] == ".data")
+    sites = blobs.xcu_store_sites()
+    bounds = sorted(set(datas.values()))
+    ours = sorted(set(syms.values()))
+    import bisect
+    code, rels, stats = bytearray(), [], dict(globals=0, dwords=0, bytes=0, skipped_ptr=0)
+    seen = set()
+    for sym, _ in sorted(syms.items()):
+        if objof.get(sym) not in src_obj_names or classify(sym) not in ("data", "cdata"):
+            continue
+        name = ident(sym)
+        va = datas.get(name) if name else None
+        if va is None or va in seen:
+            continue
+        seen.add(va)
+        i = bisect.bisect_right(bounds, va)
+        end = min(bounds[i] if i < len(bounds) else va + 0x1000, va + 0x1000)
+        # our object's size: up to the next public symbol of our map (the original's gap to the next known
+        # global is often bigger: undeclared neighbours that XCU also stores to, e.g. g_fe_56FD58 +4/+8)
+        j = bisect.bisect_right(ours, syms[sym])
+        end = min(end, va + (ours[j] - syms[sym] if j < len(ours) else 4))
+        hit = sorted(v for v in range(va, end) if v in sites and 0 <= v - da["va"] < len(snap))
+        if not hit:
+            continue
+        stats["globals"] += 1
+        done = set()
+        for v in hit:
+            if v in done:
+                continue
+            if all(v + k in sites for k in range(4)) and v % 4 == 0:
+                val = struct.unpack_from("<I", snap, v - da["va"])[0]
+                done.update(range(v, v + 4))
+                if 0x10000 <= val < 0x04000000 or (val >> 28) in (0x8, 0xD):
+                    stats["skipped_ptr"] += 1
+                    continue
+                rels.append((len(code) + 2, sym))
+                code += b"\xC7\x05" + struct.pack("<II", v - va, val)
+                stats["dwords"] += 1
+            else:
+                done.add(v)
+                rels.append((len(code) + 2, sym))
+                code += b"\xC6\x05" + struct.pack("<I", v - va) + snap[v - da["va"]:v - da["va"] + 1]
+                stats["bytes"] += 1
+    if not code:
+        return None, stats
+    code += b"\xC3"
+    c = Coff()
+    ti = c.section(".text", bytes(code), Coff.CODE)
+    for off, sym in rels:
+        c.reloc(ti, off, sym, Coff.DIR32)
+    c.symbol("_MvpXcuSrcInit", ti, 0)
+    xi = c.section(".CRT$XCY", b"\0\0\0\0", Coff.DATA)    # the CRT's .CRT$XC* flags (RDATA lands outside ___xc_a..___xc_z)
+    c.reloc(xi, 0, "_MvpXcuSrcInit", Coff.DIR32)
+    p = os.path.join(OUT, "mvp_xcusrc.obj")
+    c.write(p)
+    return p, stats
+
+
 def stubs_obj(traps, zeros):
     """Trap stubs (code) and zero-filled data definitions in one generated COFF."""
     c = Coff()
@@ -636,6 +703,13 @@ def main():
             if len(cand) == 1:
                 src_va.setdefault(int(va_s, 16), cand[0])
 
+    xcu_obj, xcu_stats = xcu_src_init_obj(blobs, syms, objof, dnames,
+                                          {os.path.basename(o) for o in src_objs})
+    print(f"xcu src-global initialiser: {xcu_stats}")
+    if xcu_obj:
+        sup = [sup, xcu_obj]
+    else:
+        sup = [sup]
     aliases, traps, zeros, why = {}, {}, {}, {}
     bad_alias = set()
     for p in range(2, a.passes + 2):
@@ -662,7 +736,7 @@ def main():
         blob_objs = blobs.build(extra | {int(t[3:], 16) for t in aliases.values() if t.startswith(("_f_", "_d_"))})
         stub = stubs_obj(sorted(traps), [(n, zero_size(n)) for n in sorted(zeros)])
         final = not unres or p == a.passes + 1
-        rc, log, unres, dups, ok = link(src_objs + blob_objs + [sup, stub], aliases, False, f"pass{p}")
+        rc, log, unres, dups, ok = link(src_objs + blob_objs + sup + [stub], aliases, False, f"pass{p}")
         print(f"pass {p}: rc={rc} unresolved={len(unres)} duplicates={len(dups)} aliases={len(aliases)} "
               f"traps={len(traps)} zero-data={len(zeros)} image={'yes' if ok else 'no'}")
         if ok and rc == 0 and not unres:

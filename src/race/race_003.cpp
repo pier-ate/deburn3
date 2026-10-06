@@ -327,3 +327,58 @@ void C_vt_003AA0D8::OnMessage(int msg, int context, int a, int b)
         return;
     }
 }
+
+#ifdef B3_MVP
+#include "game/raceobj.h"       // g_paused (0x4A4B90)
+#include "game/input.h"         // g_timeStep (0x4AE1FC)
+
+extern int   g_audio4D53AC;     // 0x004D53AC (frame count of the last step)
+extern char *g_flow47A134;      // 0x0047A134 (record table: per key +0x990 time, +0x9A4 flags, stride 0x20)
+extern bool  g_flow47A105;      // 0x0047A105
+
+// Views of the virtual calls Tick makes (the shared headers don't declare these slots yet).
+struct CFlowStateTickView { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+                            virtual void Tick(void *context, float dt); };          // slot 4 (+0x10)
+struct CFlowContextView   { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+                            virtual void Tick(float dt); };                         // slot 4 (+0x10)
+struct CFlowMessageView   { virtual void OnMessage(int msg, int context, int a, int b); };   // slot 0
+
+// FUNCTION: 0x00167940 (NONMATCHING MVP draft from the disassembly; this=ESI, dt on the stack, ret 4; not tried for a match)
+// Per-frame update while the sub-states are live: ticks every sub-state whose bit is set in m_flags (states 0 and
+// 0xE get the global frame time), sends message 4 to the current state, ticks the context object, steps the
+// record table cursor (+0xC38) and advances the two clocks unless paused.
+void CPlayerFlow::Tick(float dt)
+{
+    char *p = (char *)this;
+    if (!m_c44)
+        return;
+    for (int i = 0; i < kPlayerFlowNumStates; i++) {
+        if (m_flags & ((unsigned __int64)1 << i)) {
+            float t = (i == 0xE || i == 0) ? g_timeStep : dt;
+            ((CFlowStateTickView *)m_states[i])->Tick(m_context, t);
+        }
+    }
+    if (m_current)
+        ((CFlowMessageView *)m_current)->OnMessage(4, CStateMachine::m_context, 0, 0);
+    if (p[0xC45])
+        *(float *)(p + 0x260) = 90.0f;
+    ((CFlowContextView *)m_context)->Tick(dt);
+    if (m_index == 0) {
+        int &key = *(int *)(p + 0xC38);
+        char *rec = g_flow47A134 + key * 0x20;
+        unsigned flags = *(unsigned *)(rec + 0x9A4);
+        if ((flags & 0x80000000) && m_c28 >= *(float *)(rec + 0x990)) {
+            unsigned mode = flags >> 10 & 3;
+            if (mode == 1)
+                g_flow47A105 = true;
+            else if (mode == 2)
+                g_flow47A105 = false;
+            key++;
+        }
+    }
+    if (g_paused) {
+        *(float *)(p + 0xC2C) += (float)g_audio4D53AC * g_timeStep;
+        m_c28 += dt;
+    }
+}
+#endif

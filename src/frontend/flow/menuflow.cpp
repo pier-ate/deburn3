@@ -2,7 +2,21 @@
 // Owns g_menuFlow, the state machine that drives the front-end menus.
 #include "frontend/menuflow.h"
 
+#ifndef B3_MVP
 CMenuFlow g_menuFlow;                   // 0x00567170, constructed by this TU's .CRT$XCU segment 115
+#else
+// MVP boot build (tools/mvplink.py): g_menuFlow stays in the original .data blob. It is a hull: g_netEventSink
+// (0x567174 = m_current), g_netEventArg (0x567178 = m_context), g_fe_567820 and g_fe_567822 are declared globals
+// inside it. With a src-defined g_menuFlow, SetState updated m_current in src storage while every
+// `g_netEventSink->OnEvent(...)` read the never-set blob copy (null), so the per-frame message 4 (gameobj.cpp) and
+// the screen result message 5 (CFeObject::Func_636D0) were never delivered (mvp_loop round 5).
+// The constructor (our compiled one, as for the src-defined object) runs on the blob storage instead.
+#include <new>
+static struct SMenuFlowMvpInit
+{
+    SMenuFlowMvpInit() { new (&g_menuFlow) CMenuFlow; }
+} s_menuFlowMvpInit;
+#endif
 
 // 0x0038A8F0: state ids (64-bit hashes, names unknown) and where each state lives. One id
 // (0x94414018F847A2EA, the state at +0x610) appears twice.
@@ -94,9 +108,15 @@ const CStateEntry *CMenuFlow::GetStates()
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 extern bool g_fe_567822;
+#ifndef B3_MVP  // inside the g_menuFlow hull: the blob copies under B3_MVP
 bool g_fe_567822;                                        // 0x00567822
+#endif
 extern bool g_fe_567820;
+#ifndef B3_MVP
 bool g_fe_567820;                                        // 0x00567820
+#endif
 extern int g_netEventArg;
+#ifndef B3_MVP
 int g_netEventArg;                                       // 0x00567178
+#endif
 // ==== end datadefs ====

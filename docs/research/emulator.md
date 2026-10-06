@@ -64,3 +64,8 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
       (`finally` and `atexit`, `taskkill /T /F`).
       - A pid file catches leftovers from an aborted run on the next start.
       - Any other running xemu is closed first: two instances would share the GDB port and the HDD image.
+- xemurun additions (round 5):
+  - `--shots START:EVERY` screenshots the window on a timer without interrupting the guest. `--sample` rarely
+    fires while trap skips keep the stub busy.
+  - Each `--break` line now carries its hit number (`#N`), and the end of the run prints the hit count of every
+    break.

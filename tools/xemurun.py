@@ -432,6 +432,8 @@ def main():
     ap.add_argument("--traps", default=os.path.join(ROOT, "build", "mvp", "traps.csv"))
     ap.add_argument("--xiso", default="C:/Tools/b3_mvp.xiso")
     ap.add_argument("--port", type=int, default=1234)
+    ap.add_argument("--shots", default=None, help="START:EVERY - screenshot the window every EVERY s from START s "
+                    "(no guest interrupt; works while traps/breaks keep the stub busy)")
     ap.add_argument("--sample", type=float, default=10, help="interrupt and record EIP every N s without a stop")
     ap.add_argument("--no-pf", action="store_true", help="don't break on page faults")
     ap.add_argument("--continue-faults", action="store_true", help="report faults but keep running")
@@ -543,7 +545,11 @@ def main():
         last_sample = time.time()
         g.send("c")
         last_eip = None
+        shot_next = float(a.shots.split(":")[0]) if a.shots else None
         while time.time() - t0 < a.timeout and nstops < a.stops:
+            if shot_next is not None and time.time() - t0 >= shot_next:
+                shot_next += float(a.shots.split(":")[1])
+                report("shot", shot=True)
             try:
                 pkt = g.read_packet(timeout=min(a.sample, max(0.5, a.timeout - (time.time() - t0))))
             except socket.timeout:
@@ -618,7 +624,7 @@ def main():
                     except Exception as e:  # noqa: BLE001 - diagnostics only
                         report(f"    dump {spec}: {e}", shot=False)
                 top = [g.dword(r["esp"] + 4 * i) for i in range(6)]
-                report(f"BREAK {what[5:]} eip={eip:#x} {where(eip)} " +
+                report(f"BREAK {what[5:]} #{bhits[eip]} eip={eip:#x} {where(eip)} " +
                        " ".join(f"{k}={r[k]:#x}" for k in ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp")) +
                        " top=" + " ".join(f"{v:08x}" if v is not None else "????????" for v in top), shot=False)
                 g.resume(eip, bps)
@@ -696,6 +702,8 @@ def main():
             break
         else:
             report(f"end: timeout/stops reached ({nstops} stops)")
+            for bva, bn in sorted(bhits.items()):
+                report(f"    break hits {bva:#x} {where(bva)}: {bn}", shot=False)
     finally:
         cleanup()
         log.close()
