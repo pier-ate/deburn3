@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/screens/C_vt_003ABF04.cpp.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #define SS_GLOBALS
 #define SS_ALIGNED_CALLEE
 #define SS_FADE
@@ -192,6 +193,14 @@ __declspec(noinline) void AlignedHelper(COnlineScreen3ABF84 *s, int n, float v, 
     if (!AllPlayersReady())
         g_ssSink[10] = 1;
 }
+// 0x8A340: no direct callers (called through a pointer): address taken, args from globals.
+struct SPromptOwner;
+struct SPromptText;
+void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *buf,
+                    const SPromptOwner *owner, const SPromptText *item);
+void (*volatile g_keepDrawPrompt)(const CVec2 *, const CVec2 *, unsigned short *, const SPromptOwner *,
+                                  const SPromptText *) = DrawPromptText;
+
 extern "C" __declspec(dllexport) void HarnessEntry(COnlineScreen3ABF84 *s, int n, float v, UTF16 *dst, const SOnlineBoardRow *row)
 {
     AlignedHelper(s, n, v, dst, row);

@@ -441,3 +441,47 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
     Func_D4C80();
     Slot0(0);
 }
+
+// FUNCTION: 0x000d5ad0 ?Release@C_vt_003AB5D0@@UAEXXZ (NONMATCHING register allocation: the game keeps the layer in EDI with one shared layer<<4 temp (EDX) for both frees of an iteration and the 64-bit counter high half at [esp+0x18]; ours keeps the layer in ESI, shifts it in place and saves this at [esp+0x14]; tried: one natural form only)
+// // Frees every sprite block the widget holds: two arrays of 11, two of 5 and three singles, all in
+// the widget's own layer (the loop counters are 64-bit in the game).
+void C_vt_003AB5D0::Release()
+{
+    int layer = m_layer;
+    m_active = false;
+    CFeSpritePtr *a = &Raw<CFeSpritePtr>(0x1C);     // [11] at +0x1C, [11] at +0x48
+    CFeSpritePtr *b = &Raw<CFeSpritePtr>(0x74);     // [5] at +0x74, [5] at +0x88
+    for (unsigned __int64 i = 0; i < 11; i++) {
+        if (a[i]) {
+            g_feTexDict.FreeInline(a[i], layer);
+            a[i] = 0;
+        }
+        if (a[i + 11]) {
+            g_feTexDict.FreeInline(a[i + 11], layer);
+            a[i + 11] = 0;
+        }
+    }
+    for (unsigned __int64 i = 0; i < 5; i++) {
+        if (b[i]) {
+            g_feTexDict.FreeInline(b[i], layer);
+            b[i] = 0;
+        }
+        if (b[i + 5]) {
+            g_feTexDict.FreeInline(b[i + 5], layer);
+            b[i + 5] = 0;
+        }
+    }
+    CFeSpritePtr *c = &Raw<CFeSpritePtr>(0x9C);     // three singles
+    if (c[0]) {
+        g_feTexDict.FreeInline(c[0], layer);
+        c[0] = 0;
+    }
+    if (c[1]) {
+        g_feTexDict.FreeInline(c[1], layer);
+        c[1] = 0;
+    }
+    if (c[2]) {
+        g_feTexDict.FreeInline(c[2], layer);
+        c[2] = 0;
+    }
+}

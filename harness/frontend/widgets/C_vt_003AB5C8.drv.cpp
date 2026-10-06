@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB5C8.cpp.
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include "frontend/feheap.h"
 #include "frontend/C_vt_003AB5C8.h"
 #include "frontend/C_vt_003AB5D8.h"
@@ -7,6 +8,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"
+#include "cg1/wstring.h"
 CFeHeapLayer *g_feHeapLayers;
 int           g_feNextLayer;
 CFeWidget    *g_feWidgets;
@@ -78,6 +80,36 @@ void C_vt_003AB5C8::Layout()
 }
 
 void C_vt_003AB5C8::Slot0(int arg) {}
+
+// Settings tables and meter positions (zero in the image, filled at run time).
+struct CSettingCell { int a, b, c, d, e; };
+CSettingCell g_settingsCol0[3];
+CSettingCell g_settingsCol12[3][2];
+float g_meterPosY[3];
+float g_meterPosX[3];
+unsigned short *g_feTextHeap;
+unsigned short g_minusSign = '-';
+void *volatile harness_escape_tables[] = { g_settingsCol0, g_settingsCol12, &g_feTextHeap, &g_feTextureId };
+
+// 0x1B2EF0 IntToWStr stand-in: dst=EAX, value=ECX, minDigits/separator on the stack, cdecl; a leaf.
+UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+{
+    CONV_STACK(minDigits);
+    CONV_STACK(separator);
+    UTF16 digits[16];
+    int length = 0;
+    do {
+        unsigned rest = value / 10;
+        digits[length++] = (UTF16)(value - rest * 10 + '0');
+        value = rest;
+    } while (value != 0 && length < 12);
+    for (int i = length; i < minDigits; i++)
+        *dst++ = '0';
+    while (length > 0)
+        *dst++ = digits[--length] + separator;
+    *dst = 0;
+    return dst;
+}
 C_vt_003AB5C8 g_w5C8;
 
 // The only caller of SetValue (0x804D0) realigns (`and esp,-8`), so SetValue has an aligned entry (R7b).
@@ -88,10 +120,18 @@ static __declspec(noinline) void CallSetValueAligned()
     g_w5C8.SetValue(g_setValueArg);     // 0x805E8: push 1; mov eax,0x556478
 }
 
+// 0xD3079: Layout (aligned, ebp frame) calls LayoutMeters.
+static __declspec(noinline) void CallLayoutMeters()
+{
+    g_w5C8.LayoutMeters();
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int v)
 {
+    g_w5C8.Open(v);                     // 0x803FB: v=EAX, this pushed
     g_w5C8.BuildPanel();                // 0xD3840 (this=ESI)
     w->Release();
     g_setValueArg = v;
     CallSetValueAligned();
+    CallLayoutMeters();
 }

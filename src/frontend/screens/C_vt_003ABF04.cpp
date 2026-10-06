@@ -12,6 +12,9 @@
 #include "frontend/C_vt_003AC150.h"
 #include "frontend/feicons.h"
 #include "frontend/fecommon.h"
+#include "hud/hudwidget.h"
+#include "cg1/wstring.h"
+#include "cg1/fenode.h"
 
 static inline int RowKey(const SOnlineBoardRow &row) { return *(const int *)&row.m_pad30[4]; }
 
@@ -520,3 +523,64 @@ void C_vt_003ABF04::Slot2(int arg)
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 char g_fe_56D810[16];                                    // 0x0056d810
 // ==== end datadefs ====
+
+// A text item of an on-screen prompt (the 0x38-byte block 0x8A610 and 0x8A340 read); placeholder name.
+struct SPromptText
+{
+    CVec4                 colour;       // 0x00
+    CVec2                 pivot;        // 0x10
+    float                 pad18[2];
+    float                 height;       // 0x20 (also the width scale)
+    CFont                *font;         // 0x24
+    const unsigned short *text;         // 0x28
+    int                   b;            // 0x2C
+    int                   a;            // 0x30
+};
+
+// The owner the text is placed in: origin and scale, and a colour factor.
+struct SPromptOwner
+{
+    char  pad00[0x20];
+    CVec2 origin;                       // 0x20
+    CVec2 scale;                        // 0x28
+    CVec4 colour;                       // 0x30
+};
+
+// FUNCTION: 0x0008a340 ?DrawPromptText@@YAXPBUCVec2@@0PAGPBUSPromptOwner@@PBUSPromptText@@@Z (NONMATCHING structure, calls and the out-of-line WStrCpy/WStrCat agree; the game builds the owner-space sprite through stack round trips (integer moves of each float) and calls a pointer-form min helper (esi/edi to minps), and keeps the 1.0 vector as four scalar stores; ours schedules the maths in registers; tried: _mm_set_ps1 vs scalar limit, inline_depth(0) (inlined nothing else), HARNESS-LINK -inlT56)
+// // Draws a prompt text: when `buf` is given the text is copied there and cut (and "& " appended)
+// until it fits `maxSize->x`; then it is laid out by SetPromptText and drawn through the
+// resulting sprite's own draw callback in the owner's space.
+void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *buf,
+                    const SPromptOwner *owner, const SPromptText *item)
+{
+    CVec4 limit;
+    limit.x = limit.y = limit.z = limit.w = 1.0f;
+    if (*item->text == 0)
+        return;
+    const unsigned short *text = item->text;
+    if (buf) {
+        WStrCpy(buf, item->text);
+        float w = HudFontTextWidth(item->font, buf) * item->height;
+        if (w > maxSize->x) {
+            float ell = HudFontTextWidth(item->font, L"& ") * item->height;
+            int len = WStrLen(buf);
+            w = HudFontTextWidth(item->font, buf) * item->height;
+            while (len > 0 && ell + w > maxSize->x) {
+                buf[--len] = 0;
+                w = HudFontTextWidth(item->font, buf) * item->height;
+            }
+            WStrCat(buf, L"& ");
+        }
+        text = buf;
+    }
+    CVec2 pos(anchor->x + maxSize->x * item->pivot.x, anchor->y + item->pivot.y * maxSize->y);
+    CHudSprite spr;
+    spr.SetPromptText(item->font, text, &pos, &item->pivot, &item->colour, item->a, item->b, 0,
+                      item->height, 0, 3.4028235e38f);
+    CHudSprite out;
+    out.pos = CVec2(owner->origin.x + owner->scale.x * spr.pos.x,
+                    owner->origin.y + owner->scale.y * spr.pos.y);
+    out.size = CVec2(owner->scale.x * spr.size.x, owner->scale.y * spr.size.y);
+    out.colour = CVec4(_mm_min_ps((spr.colour * owner->colour).v, limit.v));
+    spr.draw(&out, &spr.u);
+}

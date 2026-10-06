@@ -17,6 +17,7 @@ public:
     void BuildPanel();                  // 0xD2C40 (this=ESI)
     void FreeSprites();                 // 0xD3860 (this=EBX)
     void Layout();                      // 0xD3060 (this on the stack, ret 4)
+    void LayoutMeters();                // 0xD2D50 (this on the stack, ret 4)
 
     CFeSprite *m_panel;              // +0x0C (layer)
     CFeSprite *m_a[3];               // +0x10 (layer + 1)

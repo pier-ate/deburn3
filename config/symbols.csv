@@ -4975,3 +4975,9 @@ address,name,kind,convention,confidence,source,notes
 0x007547D0,g_fxEmitFracA,data,,medium,p379_phys,fractional flame-emit count carried between frames (0x184BE0)
 0x007547D4,g_fxEmitFracB,data,,medium,p379_phys,second fractional emit accumulator (weight 0.0 in 0x184BE0)
 0x0018AB50,SFxFireSys::Func18AB50,function,this=EAX stack(p;up;vel) ret 0xC,medium,p379_phys,places the flame object at the damage point (called from 0x184BE0)
+0x000D2D50,C_vt_003AB5C8::LayoutMeters,function,thiscall-stack,medium,p377_fron,builds three meter sprites from the settings cell for the current index
+0x0008A340,DrawPromptText,function,cdecl,medium,p377_fron,text prompt draw: clip text to width, SetPromptText into local sprite then spr.draw
+0x0044D170,g_settingsCol0,data,,medium,p377_fron,3 cells x 5 ints stride 0x14 (column 0 of the 3x3 settings grid)
+0x0044D1C8,g_settingsCol12,data,,medium,p377_fron,[3][2] cells x 5 ints (columns 1 and 2; row stride 0x28)
+0x005711FC,g_meterPosY,data,,low,p377_fron,float[3] meter anchor y (runtime-filled)
+0x00571208,g_meterPosX,data,,low,p377_fron,float[3] meter anchor x (runtime-filled)
