@@ -24,6 +24,7 @@
 #undef g_carMgr
 #include <stdio.h>
 #include "core/valuedb.h"
+#include "physics/carphyscallees.h"
 
 void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 extern CEntityTable g_carMgr;                                   // 0x0064B310
@@ -67,6 +68,24 @@ float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
 CVec4 CCrashProp::GetVec() const
 {
     return m_c0;
+}
+
+// FUNCTION: 0x0010c550
+bool CrashKindIsLow(const unsigned char *kind)
+{
+    return *kind == 2 || *kind == 0 || *kind == 1;
+}
+
+// FUNCTION: 0x0010c570
+bool CrashPairBytesSet(const unsigned char *x)
+{
+    return x[0x19] != 0 && x[0x18] != 0;
+}
+
+// FUNCTION: 0x0010c590
+bool CrashPairPtrsSet(const int *x)
+{
+    return x[3] != 0 && x[5] != 0;
 }
 
 // FUNCTION: 0x0010c5b0

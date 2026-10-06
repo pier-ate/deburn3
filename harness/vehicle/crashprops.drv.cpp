@@ -171,3 +171,16 @@ extern "C" __declspec(dllexport) void HarnessEntry8()
     if (Func_10C5F0(g_crashTable))
         g_sink = 1;
 }
+
+// ---- p404_phys: 0x10C550/0x10C570/0x10C590 (callers test al) ----
+#include "physics/carphyscallees.h"
+static unsigned char *volatile g_crashBytes;
+extern "C" __declspec(dllexport) void HarnessEntry9()
+{
+    if (CrashKindIsLow(g_crashBytes))
+        g_sink = 1;
+    if (CrashPairBytesSet(g_crashBytes))
+        g_sink = 2;
+    if (CrashPairPtrsSet((const int *)g_crashBytes))
+        g_sink = 3;
+}
