@@ -154,7 +154,7 @@ int C_vt_003AB4D0::IndexOfId(int id)
     return -1;
 }
 
-// FUNCTION: 0x000d8400
+// FUNCTION: 0x000d8400 ?RefreshStatus@C_vt_003AB4D0@@QAEXXZ (NONMATCHING regressed by p374: matched while no src function called it; since Func_E0E80 (0xE0E80, which calls it as the game does) was added the allocation differs (game: this=EBP, g_profile=EBX, full spilled; ours this=EBX, profile in EDX spilled); tried: HarnessEntry call direct / CVec4 helper / ALIGN_PROVIDER helper / ALIGN_UNTRUSTED_CALL, dropping the harness call)
 void C_vt_003AB4D0::RefreshStatus()
 {
     CONV_STACK_THIS();
@@ -570,6 +570,68 @@ void C_vt_003AB4D0::Func_E0250(float dt)
     }
 }
 
+// FeFree (see FreeBlock below) expanded for the sprite-block slots of Func_E09F0.
+static __forceinline void FreeSlotBlock(void *mem, int layer)
+{
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+// FUNCTION: 0x000e09f0
+// Hands the picker's slot sprite blocks (+0x40..+0x7C and +0x80..+0x88) back to their heap layers.
+void C_vt_003AB4D0::Func_E09F0()
+{
+    int layer = m_layer;
+    int l10 = layer + 10;
+    int l11 = layer + 11;
+    int l12 = layer + 12;
+    int l13 = layer + 13;
+    char *slot = (char *)this + 0x48;
+    for (int n = 4; n; n--, slot += 0x10) {
+        void **p = (void **)slot;
+        if (p[-2]) {
+            FreeSlotBlock(p[-2], l10);
+            p[-2] = 0;
+        }
+        if (p[-1]) {
+            FreeSlotBlock(p[-1], l13);
+            p[-1] = 0;
+        }
+        if (p[0]) {
+            FreeSlotBlock(p[0], l13);
+            p[0] = 0;
+        }
+    }
+    if (Raw<void *>(0x88)) {
+        FreeSlotBlock(Raw<void *>(0x88), l13);
+        Raw<void *>(0x88) = 0;
+    }
+    if (Raw<void *>(0x8C)) {
+        FreeSlotBlock(Raw<void *>(0x8C), l13);
+        Raw<void *>(0x8C) = 0;
+    }
+    if (Raw<void *>(0x84)) {
+        FreeSlotBlock(Raw<void *>(0x84), l11);
+        Raw<void *>(0x84) = 0;
+    }
+    if (Raw<void *>(0x80)) {
+        FreeSlotBlock(Raw<void *>(0x80), l12);
+        Raw<void *>(0x80) = 0;
+    }
+}
+
 // FUNCTION: 0x000e0ca0 ?Func_E0CA0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING convention and calls match (this EAX->EDI, DC3E0 call, Play args); the game reloads m_region/m_pos after the m_18/m_1C stores and shares one load between the 2nd and 3rd box lookups, ours loads region once for all three (edx) and allocates XMM differently (scale in XMM2 in the game); tried: region/pos copy locals, scale stores through a pointer, scale helper + named box locals)
 // Scales the picker so that the current layout box is 416 units wide, puts the offset at the
 // box origin and resets the scroll / flash state (hand-over from the loader).
@@ -597,6 +659,60 @@ void C_vt_003AB4D0::Func_E0CA0()
     if (!g_sfx.m_countBusy) {
         g_sfx.m_countBusy = 60;
         g_sfx.Play(g_sfx.m_channelB, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
+    }
+}
+
+extern void *g_fe4A1D50;                // 0x004A1D50 (placeholder name: a block of the texture heap, layer + 8)
+extern bool  g_fe4A1D54;                // 0x004A1D54 (placeholder name: flag next to the texture-heap blocks)
+extern float g_fe571668;                // 0x00571668 (dynamic initialiser: 0.0)
+
+// FUNCTION: 0x000e0e80
+// Parks the picker in its idle state (m_8e4 = 6): frees the slot blocks (E09F0), resets the status
+// and the active marker, plays the cue and hands every heap block of the picker back.
+void C_vt_003AB4D0::Func_E0E80()
+{
+    CONV_STACK_THIS();
+    CONV_ALIGN_NEED();
+    int layer = m_layer + 8;
+    Func_DA0B0();
+    Func_E09F0();
+    RefreshStatus();
+    CVec2 *act = (CVec2 *)Active();
+    float zero = g_fe571668;
+    Raw<char>(0x8E7) = 0;
+    Raw<char>(0x8E4) = 6;
+    Raw<float>(0x704) = zero;
+    if (act)
+        *act = CVec2((g_fe571778 - g_fe571610) + g_fe571610, 0.0f);
+    g_sfx.Play(g_sfx.m_channelB, 0xE137FC2324D40000ui64, 0.24f, 1.0f, false, 0.0f);
+    g_fe4A1D54 = false;
+    if (g_fe4A1D50) {
+        g_feTexDict.Free(g_fe4A1D50, layer);
+        g_fe4A1D50 = 0;
+    }
+    if (g_fe4A1D58) {
+        g_feTexDict.Free(g_fe4A1D58, layer);
+        g_fe4A1D58 = 0;
+    }
+    if (Raw<void *>(0x1F0)) {
+        FreeSlotBlock(Raw<void *>(0x1F0), layer);
+        Raw<void *>(0x1F0) = 0;
+    }
+    if (Raw<void *>(0x1F4)) {
+        FreeSlotBlock(Raw<void *>(0x1F4), layer);
+        Raw<void *>(0x1F4) = 0;
+    }
+    if (Raw<void *>(0x1F8)) {
+        FreeSlotBlock(Raw<void *>(0x1F8), layer);
+        Raw<void *>(0x1F8) = 0;
+    }
+    if (Raw<void *>(0x1FC)) {
+        FreeSlotBlock(Raw<void *>(0x1FC), layer);
+        Raw<void *>(0x1FC) = 0;
+    }
+    if (Raw<void *>(0x200)) {
+        FreeSlotBlock(Raw<void *>(0x200), layer);
+        Raw<void *>(0x200) = 0;
     }
 }
 

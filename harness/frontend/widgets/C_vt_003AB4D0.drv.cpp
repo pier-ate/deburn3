@@ -126,7 +126,7 @@ bool CFeLoader::StreamReady()
     return g_sink[2] != 0;
 }
 // 0x1C68C0: mem=EAX, layer=ECX, this on the stack, ret 4.
-void CFeTexDict::Free(void *mem, int layer) { CONV_STACK_THIS(); FreeInline(mem, layer); }
+void CFeTexDict::Free(void *mem, int layer) { CONV_STACK_THIS(); g_sink[6] = (int)mem; g_sink[7] = layer; FreeInline(mem, layer); }
 void C_vt_003AB4D0::Release() { g_feClob(); }
 C_vt_003AB4D0 g_picker;
 // The layout table is const data in the game; raw storage keeps LTCG from folding the index (R: 0xE1AF0).
@@ -222,8 +222,17 @@ static __declspec(noinline) void CallBars(float t)
     g_picker.UpdateBars(t);
 }
 
-// 0xE09F0: this on the stack, ret 4. 0xDF960: this=EAX, holds an aligned frame.
-void C_vt_003AB4D0::Func_E09F0() { CONV_STACK_THIS(); g_sink[1] = (int)this; g_feClob(); g_sink[2] += (int)this; }
+// 0xE09F0 is the real function now (src). 0xDF960: this=EAX, holds an aligned frame.
+void C_vt_003AB4D0::Func_DA0B0() { CONV_STACK_THIS(); CVec4 al; al.x = 1.0f; g_psink[2] = &al; g_sink[3] = (int)this; g_feClob(); g_sink[4] += (int)this; }
+void *g_fe4A1D50;
+bool g_fe4A1D54;
+float g_fe571668;
+void *volatile g_drvEscapeE0E80[] = { &g_fe4A1D50, &g_fe4A1D54, &g_fe571668 };
+static __declspec(noinline) void CallE0E80()
+{
+    ALIGN_PROVIDER();
+    g_picker.Func_E0E80();
+}
 void C_vt_003AB4D0::Func_DF960() { CVec4 al; al.x = 1.0f; g_psink[1] = &al; g_sink[3] = (int)this; g_feClob(); g_sink[4] += (int)this; }
 // 0xD6670 / 0xD6980: p=ECX, slot=EDI, u=XMM0 (the second also a flag on the stack, ret 4); both realign the stack.
 void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u)
@@ -292,6 +301,7 @@ static __declspec(noinline) void CallE0CA0()
     g_picker.Func_E0CA0();
 }
 
+
 extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
 {
     int r = 0;
@@ -317,6 +327,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     CallE0080(t);
     CallE0250(t);
     CallE0CA0();
+    CallE0E80();
     CallDF6E0();
     return r;
 }

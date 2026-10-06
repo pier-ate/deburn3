@@ -9,6 +9,10 @@
 #include "net/fesprites.h"
 #include "render/eatrax.h"
 #include "common/pin.h"
+#include "../../../src/cg1/valuedb/valuedb_001.cpp"      // 0x1AECC0 CgsIDToString (buf=EDI)
+#include "track/texdict.h"
+#include "frontend/fedraw.h"
+#include "frontend/fesprite.h"
 
 CFont *g_font;
 CVec4 g_feBackdropColour;
@@ -141,6 +145,29 @@ __declspec(noinline) void EcaCaller()
     g_widgetMgr.m_w49D0.Func_ECA20(&g_ecaA, &g_ecaB, &g_ecaC, &g_table);
 }
 
+void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ssSink[26] = (int)spr; }
+#include "frontend/widgets/fe_setimage.h"
+CTexDict *g_feTextures;
+// 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
+CTexture *CTexDict::Find(const char *name)
+{
+    CONV_STACK(name);
+    g_ssSink[12] = (int)name;
+    g_ssClob();
+    g_ssSink[13] = count;
+    return entries[g_ssSink[13]].tex;
+}
+void *volatile g_iconBoxEscape[] = { &g_feTextures };
+// DrawFeIconBox (0xED280) is a draw callback: five stack arguments, reached through a pointer.
+static void (*volatile g_iconBoxFn)(const CVec2 *, const CVec2 *, int, int, CFeIconBox *) = DrawFeIconBox;
+static CVec2 g_iconPos, g_iconSize;
+static CFeIconBox *g_iconBox;
+static char g_iconXf[0x40];
+static __declspec(noinline) void CallIconBox()
+{
+    g_iconBoxFn(&g_iconPos, &g_iconSize, 0, (int)g_iconXf, g_iconBox);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
 {
     g_widgetMgr.m_w5B58.SelectPrev();
@@ -151,4 +178,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
     BoxCaller1(flag);
     BoxCaller2(flag);
     EcaCaller();
+    CallIconBox();
 }

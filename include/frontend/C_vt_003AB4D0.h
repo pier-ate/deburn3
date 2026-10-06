@@ -46,6 +46,8 @@ public:
     void  Func_DD850(float dt);         // 0xDD850 (this ESI, dt on the stack, ret 4; p221_fe: moves the selection bar to the new entry, fades the flash colours)
     void  Init();                       // 0xD7F00 (this EAX; p258_fe)
     void  Func_E0080(float dt);
+    void  Func_E0E80();                 // 0xE0E80 (this on the stack, ret 4; p374_fron: idle state, frees every heap block)
+    void  Func_DA0B0();                 // 0xDA0B0 (this on the stack, ret 4; not decompiled; p374_fron)
     void  Func_E09F0();                 // 0xE09F0 (this on the stack, ret 4; not decompiled; p258_fe)
     void  Func_DF960();                 // 0xDF960 (this EAX; not decompiled; p258_fe)         // 0xE0080 (this ESI, dt XMM0; p258_fe)
     void  Func_E0250(float dt);         // 0xE0250 (this on the stack, dt XMM0, ret 4; p288_fron: reveal timer update, slides the two slots to the event's track point)

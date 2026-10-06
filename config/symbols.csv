@@ -4966,3 +4966,8 @@ address,name,kind,convention,confidence,source,notes
 0x005A9A00,g_fx.timer,data,,medium,p372_fron,head of g_fx used as a timer {value,limit,state} by 0x72CC0
 0x005707B0,g_fe_5707B0,data,,low,p372_fron,float added to g_fe_5707EC when screen phase != 0 (0x8D790)
 0x005707EC,g_fe_5707EC,data,,low,p372_fron,float base of the title sprite pivot y (0x8D790)
+0x000E0E80,C_vt_003AB4D0::Func_E0E80,function,thiscall-stack,medium,p374_fron,idle state: frees every heap block of the picker
+0x000DA0B0,C_vt_003AB4D0::Func_DA0B0,function,thiscall-stack,low,p374_fron,not decompiled; realign16 callee of E0E80
+0x004A1D50,g_fe4A1D50,data,,low,p374_fron,texture-heap block (layer+8) freed by Func_E0E80
+0x004A1D54,g_fe4A1D54,data,,low,p374_fron,bool flag cleared by Func_E0E80
+0x00571668,g_fe571668,data,,low,p374_fron,dynamic float 0.0 stored to +0x704
