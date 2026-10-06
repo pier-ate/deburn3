@@ -44,7 +44,7 @@ struct CScreenView0D10
 inline CScreenView0D10 &Screen0D10() { return *(CScreenView0D10 *)&g_screenMgr.m_s0D10; }
 
 // 0x8D790 (screen on the stack, ret 4).
-void __stdcall Func_8D790(C_vt_003ABF14 *screen);
+bool __stdcall Func_8D790(C_vt_003ABF14 *screen);
 
 // 0x70BF0 returns true (al = 1); flowscreens.h declares it void. The derived view adds +0x0C.
 struct CPopupViewEx : CPopupView

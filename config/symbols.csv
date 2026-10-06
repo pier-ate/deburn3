@@ -4960,3 +4960,9 @@ address,name,kind,convention,confidence,source,notes
 0x000B1660,COnlineScreen3ABF9C::Func_B1660,func,this=eax,likely,p371_fron,not decompiled
 0x003EB098,g_fe_3EB098,data,int,likely,p371_fron,help text id of the open settings page
 0x003EB120,g_tallyTextureNames,data,const char*[8],likely,p371_fron,HUD_crash_* texture names
+0x00072CC0,C_vt_003AC0A4::Slot0,function,thiscall,high,p372_fron,results screen per-frame update (harness MATCH)
+0x0008D790,Func_8D790,function,stdcall,medium,p372_fron,starts the splash screen; returns true (ret 4); NONMATCHING
+0x000E99A0,C_vt_003AB500::Release,function,thiscall,medium,p372_fron,widget slot 1; frees the row item sprites and root; NONMATCHING
+0x005A9A00,g_fx.timer,data,,medium,p372_fron,head of g_fx used as a timer {value,limit,state} by 0x72CC0
+0x005707B0,g_fe_5707B0,data,,low,p372_fron,float added to g_fe_5707EC when screen phase != 0 (0x8D790)
+0x005707EC,g_fe_5707EC,data,,low,p372_fron,float base of the title sprite pivot y (0x8D790)

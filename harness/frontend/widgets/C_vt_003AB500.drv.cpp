@@ -7,7 +7,6 @@
 #include "frontend/loadscreen.h"
 #include "common/align.h"
 
-void C_vt_003AB500::Release() {}
 C_vt_003AB500 g_w500;
 void C_vt_003AB520::Slot0(int arg) { g_feSink[7] = arg; }
 void C_vt_003AB520::Release() {}
@@ -33,6 +32,7 @@ CVec2 g_feRowEndPad(40.0f, 8.0f);
 CVec4 g_feColourSelected, g_feCaptionColour;
 CVec4 g_feWhite, g_feRowColourDim, g_feRowColourHot, g_feRowColourDim2;
 int g_44D14C;
+int g_fe_4D4960[2];
 SProfileRecord *g_profile;
 float g_hudGridRight, g_hudGridLeft, g_fe_571A14, g_fe_5719C8;
 struct CHudSprite;
@@ -49,7 +49,7 @@ CSfxPlayer g_sfx;
 CTexture *g_feTexture464634, *g_feTexture464650;
 CFeUVRect g_feIconUVs[16];
 CRaceState g_raceState;
-void *volatile g_escape500[] = { &g_feTextureId, &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_feRowTextScale, &g_feRowEndPad, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_44D14C, &g_profile, &g_hudGridRight, &g_hudGridLeft, &g_fe_571A14, &g_fe_5719C8, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
+void *volatile g_escape500[] = { &g_feTextureId, &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_feRowTextScale, &g_feRowEndPad, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_44D14C, g_fe_4D4960, &g_profile, &g_hudGridRight, &g_hudGridLeft, &g_fe_571A14, &g_fe_5719C8, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
 
 static void CallerA(int type, float f, int flag)
 {
@@ -122,6 +122,10 @@ static __declspec(noinline) void ProviderE5270()
     ALIGN_PROVIDER();
     g_w500.Func_E5270();
 }
+static __declspec(noinline) void CallRelease()
+{
+    g_w500.C_vt_003AB500::Release();
+}
 static __declspec(noinline) void ProviderE6200()
 {
     ALIGN_PROVIDER();
@@ -188,4 +192,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     ProviderRow(type, flag, f);
     CallerSwap(type, flag);
     ProviderE6B70();
+    CallRelease();
 }

@@ -13,6 +13,11 @@
 #include "game/raceobj.h"
 #include "gamemodes/gamemode.h"
 #include "vehicle/netsnapshot.h"
+#include "frontend/fescreen.h"
+#include "core/conv.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"      // g_onlinePlayers
+#include "app/racetask.h"
+#include "race/playerflow.h"
 
 // Where the private m_data of C_vt_003AC0A4 keeps its fields.
 // MERGE ITEM: replace C_vt_003AC0A4::m_data[0x178] with these members.
@@ -25,7 +30,8 @@ struct CRowQueue
     char pad170[4];
     unsigned char count;                // +0x174 rows queued
     unsigned char next;                 // +0x175 next row to start
-    char pad176[2];
+    unsigned char phase;                // +0x176 0 = waiting, 1 = playing the rows out, 2 = done
+    bool started;                       // +0x177
     bool splitScreen;                   // +0x178
 };
 
@@ -36,6 +42,97 @@ static inline CRowQueue *Q(void *s) { return (CRowQueue *)s; }
 
 // 0xB5D80 (not decompiled): starts a tally row; type=EAX, arg=ECX, tally=EDX, extra on the stack (ret 4).
 void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *tally, int extra);
+
+bool FlowsPaused();                     // 0x167DC0
+struct CCoronaFx;
+extern CCoronaFx g_fx;                  // 0x005A9A00 (its head is a timer: value, limit, state)
+struct SModeTimer { float value; float limit; int state; };
+
+// FUNCTION: 0x00072cc0 ?Slot0@C_vt_003AC0A4@@UAEXXZ
+// Per-frame update of the results screen: a pad press skips ahead to the last rows; while waiting it
+// starts the row play-out, then steps the tally rows until they are done.
+void C_vt_003AC0A4::Slot0()
+{
+    CONV_ALIGN_NEED();
+    CRowQueue *q = Q(this);
+    COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
+    if (q->phase == 1 && *(short *)((char *)player + 0x40) != 0 && q->next < q->count - 2) {
+        q->next = q->count - 2;
+        g_widgetMgr.m_w6468.ResetTally();
+        g_widgetMgr.m_w6468.FreeRows();
+        int first = g_73B938;
+        q->pos[0] = 0;
+        g_widgetMgr.m_w0D08.Func_CA700(first, false);
+        if (q->splitScreen) {
+            int second = *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
+            q->pos[1] = 0;
+            g_widgetMgr.m_w0D08.Func_CA700(second, true);
+        }
+    }
+    switch (q->phase) {
+    case 0: {
+        if (*(short *)((char *)player + 0x40) != 0)
+            q->started = true;
+        if (!q->started && !FlowsPaused()) {
+            Slot2();
+            return;
+        }
+        SModeTimer *t = (SModeTimer *)&g_fx;
+        if (t->state == 0) {
+            t->value = 0.0f;
+            t->state = 1;
+            t->limit = 0.5f;
+            return;
+        }
+        if (t->state == 1 && !(t->value > t->limit * 0.5f))
+            return;
+        if (g_fe_5A3759) {
+            q->phase = 2;
+            return;
+        }
+        q->phase = 1;
+        q->started = false;
+        int a, b;
+        if (*((char *)&g_breakerState + 0x4fb)) {
+            a = 1;
+            b = 0;
+        } else {
+            a = 0;
+            b = 1;
+        }
+        int first = *(int *)((char *)&g_raceState.racerPool[a] + 0x1754);
+        q->pos[0] = 0;
+        g_widgetMgr.m_w0D08.Func_CA700(first, false);
+        if (q->splitScreen) {
+            int second = *(int *)((char *)&g_raceState.racerPool[b] + 0x1754);
+            q->pos[1] = 0;
+            g_widgetMgr.m_w0D08.Func_CA700(second, true);
+        }
+        g_widgetMgr.m_w6468.Open();
+        Func_73060();
+        CStateMachine *flow0 = &g_playerFlows[0];
+        flow0->Notify(0x19, 0);
+        CStateMachine *flow1 = &g_playerFlows[1];
+        flow1->Notify(0x19, 0);
+        break;
+    }
+    case 1:
+        if (Func_72FE0())
+            q->phase = 2;
+        break;
+    case 2:
+        if (!q->started) {
+            g_fe_557A68 = 0x40;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+            g_widgetMgr.m_w6468.ResetTally();
+            q->started = true;
+        }
+        break;
+    }
+}
 
 // FUNCTION: 0x00072f50
 void C_vt_003AC0A4::Slot2()

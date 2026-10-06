@@ -94,11 +94,12 @@ void CScreenView2A08::Func_78DD0(int value)
     g_sink[15] = (int)this + b;
 }
 // 0x8D790: screen on the stack, ret 4.
-void __stdcall Func_8D790(C_vt_003ABF14 *screen)
+bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
 {
     CONV_STACK(screen);
     g_clob();
     g_sink[11] = (int)screen;
+    return true;
 }
 // 0x89DC0: flag=AL, screen on the stack, ret 4.
 bool C_vt_003ABE0C::Func_89DC0(bool flag)

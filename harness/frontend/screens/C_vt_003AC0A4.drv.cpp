@@ -11,6 +11,10 @@
 #include "gamemodes/moderules.standins.h"
 #include "common/conv.h"
 #include "common/align.h"
+#include "audio/sfxplayer.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "app/racetask.h"
+#include "race/playerflow.h"
 
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
@@ -33,6 +37,13 @@ void C_vt_003AB488::ResetTally()
     g_sink[0] = (int)this;
     g_clob();
 }
+// 0xB69E0: this=EAX, calls out.
+static volatile int g_sinkFree;
+void C_vt_003AB488::FreeRows()
+{
+    g_sinkFree = (int)this;
+    g_clob();
+}
 // 0xB5AE0 (slot 1, called directly): this=ECX.
 void C_vt_003AB488::Release() { ALIGN_NEED(); g_sink[1] = (int)this; g_clob(); }
 void C_vt_003AB488::Slot0(int arg) { g_sink[2] = arg; }
@@ -53,6 +64,7 @@ void C_vt_003AB4C0::Func_CA700(int pos, bool last)
     CONV_STACK_THIS();
     CONV_STACK(pos);
     CONV_STACK(last);
+    ALIGN_NEED();
     g_sink[7] = pos;
     g_clob();
     g_sink[8] = last;
@@ -72,17 +84,64 @@ void C_vt_003AC0A4::Func_73490(bool flag)
     g_sink[12] = p[9];
 }
 // 0x73AE0-style session object: [g_session+0x1B8] slot 40 is called, +0x1BC compared with g_race.series.
+// Globals read by 0x72CC0.
+extern "C" char g_playerFlowsStorage[0xC50 * 2];
+char g_playerFlowsStorage[0xC50 * 2];
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+COnlinePlayerInput g_onlinePlayers[4];
+signed char g_onlineActivePlayer;
+struct CCoronaFx { char pad[0x20]; };
+CCoronaFx g_fx;
+bool g_fe_5A3759;
+CSfxPlayer g_sfx;
+int g_feScreenPhase, g_fe_557A68, g_fe_557A6C;
+float g_feScreenTimer, g_fe_557838;
+bool g_feFlag_55927F;
+static void (*volatile g_clobS)();
+// 0x167DC0: a leaf returning a flag.
+bool FlowsPaused() { return g_sink[13] != 0; }
+// 0xB5770 (this=EDI): realigns, calls out.
+bool C_vt_003AB488::Open()
+{
+    ALIGN_NEED();
+    int n = g_sink[12];                 // as CInput::ReleasePlayers: this reaches EDI
+    g_clobS();
+    g_sink[14] = ((int *)this)[2] + n;
+    g_clobS();
+    g_sink[15] = ((int *)this)[3] + n;
+    return true;
+}
+// 0x141010 Play: channel=EAX, the rest on the stack, ret 0x18.
+void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+{
+    CONV_STACK(id);
+    CONV_STACK(volume);
+    CONV_STACK(pitch);
+    CONV_STACK(loop);
+    CONV_STACK(fade);
+    g_sink[0] = channel;
+    g_clobS();
+    g_sink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
+}
+void *volatile g_escape72[] = { &g_fx, &g_sfx, &g_fe_5A3759, g_onlinePlayers, &g_onlineActivePlayer, &g_feScreenPhase, &g_fe_557A68, &g_feScreenTimer, &g_fe_557838, &g_feFlag_55927F, g_playerFlowsStorage };
 CSnapSession *g_session;
 CRaceObj g_race;
-void C_vt_003AC0A4::Slot0() {}
+// 0x72CC0 is the target (src/frontend/screens/C_vt_003AC0A4.cpp).
 void C_vt_003AC0A4::Slot1() {}
 C_vt_003AC0A4 g_screen;
 C_vt_003AB488 g_dummyTally;             // keeps the vtables (and so the declared convention of Release) alive
 C_vt_003AB4C0 g_dummyHelp;
 
+static __declspec(noinline) void CallSlot0(C_vt_003AC0A4 *s)
+{
+    s->C_vt_003AC0A4::Slot0();          // 0x72CC0: no direct callers (virtual)
+}
+
 extern "C" __declspec(dllexport) bool HarnessEntry(C_vt_003AC0A4 *s, bool flag, int sel)
 {
     bool r = false;
+    if (sel == 9)
+        CallSlot0(s);
     ALIGN_PROVIDER();                   // the callers (0x72CC0, 0x73060) have `and esp,-8` frames
 
     s->Slot2();

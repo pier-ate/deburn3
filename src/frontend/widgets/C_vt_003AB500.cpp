@@ -1327,6 +1327,74 @@ void C_vt_003AB500::Slot0(int arg)
     }
 }
 
+// Frees a root sprite node: its children, then the node itself from its parent's list.
+static __forceinline void FeRowFreeRoot(void *p)
+{
+    CFeNode *node = (CFeNode *)p;
+    node->FreeChildren();
+    CFeBlockList *list = &node->parent->kids;
+    CFeBlock *block = (CFeBlock *)node - 1;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+// FUNCTION: 0x000e99a0 ?Release@C_vt_003AB500@@UAEXXZ (NONMATCHING body/frame/spill slots match; differs only in the first sprite free: game computes (layer+1)<<4 then +4 (lea ecx,[edi+1]; shl) where ours folds +0x14 into the displacement, and the order of the two loop-init spills/reloads (i, p); tried: pointer-walk p[-3..5] (the inner pointer walk with do/while gave 350 -> 98 differing lines), short layer, layer1 local, (short)(m_layer+1), per-item struct fields, decl order of i/p)
+// Widget slot 1: hands every item's sprite blocks (and the root node) back to their heaps.
+void C_vt_003AB500::Release()
+{
+    int layer = m_layer;
+    m_active = false;
+    if (Raw<char>(0x204) == 0 && Raw<char>(0x1fb) != 0) {
+        Func_E8260(Raw<signed char>(0x1f9), false);
+        Raw<char>(0x1fb) = 0;
+    }
+    int i = 0;
+    void **p = (void **)((char *)this + 0x18);
+    for (; i < 8; i++, p += 9) {
+        int type = m_1c8[i];
+        if (p[-3]) {
+            g_feTexDict.FreeInline(p[-3], layer + 1);
+            p[-3] = 0;
+        }
+        if (p[-2]) {
+            g_feTexDict.FreeInline(p[-2], layer);
+            p[-2] = 0;
+        }
+        if (p[0]) {
+            FeRowFreeRoot(p[0]);
+            p[0] = 0;
+        }
+        if (p[-1]) {
+            FeRowFreeRoot(p[-1]);
+            p[-1] = 0;
+        }
+        void **q = p;
+        int j = 0;
+        do {
+            q++;
+            if (*q) {
+                int l = (type == 0 && (j == 2 || j == 4)) ? layer + 3 : layer + 2;
+                g_feTexDict.FreeInline(*q, l);
+                *q = 0;
+            }
+            j++;
+        } while (j < 5);
+    }
+    FeRowFreeRoot(m_12c);
+    m_12c = 0;
+    m_130 = 0;
+}
+
 // FUNCTION: 0x000e9d20
 void C_vt_003AB520::Init()
 {
@@ -1469,6 +1537,64 @@ void C_vt_003AB500::Func_E46D0(int index, float v, int a, int b)
     CVec2 pos(x + 30.0f, 0.0f);
     spr->SetPromptText(g_font, (const wchar_t *)buf, &pos, &pivot, (const CVec4 *)g_feCameraTarget,
                        1, 1, 0, 36.0f, 0, FLT_MAX);
+}
+
+extern int g_fe_4D4960[2];              // 0x004D4960 (the two numbers shown by the crash-breaker screen)
+
+// FUNCTION: 0x000e68f0 ?Func_E68F0@C_vt_003AB500@@QAEXHMM@Z (NONMATCHING structure/stores/branches right (SetRowType(n,4,4) inlined + two signed-figure labels); the float constants are scheduled differently (game hoists 30.0/0.5/1.0 into XMM4/XMM1/XMM3 early, same unsolved SetRowType 0xE3F20 issue); IntToWStr stand-in dst goes to the stack here (aligned caller) not EAX, and FeRowSetLabel 0xE4340 (NONMATCHING callee) takes its string on the stack; tried: one attempt only, SetRowType body open-coded)
+// Adds the two-figure row at `n`: SetRowType(n, 4, 4) inlined (a centre node and a bar of the kind-4
+// width), then the two signed figures g_fe_4D4960[1] and [0] as labels at offsets `b` and `a`.
+void C_vt_003AB500::Func_E68F0(int n, float b, float a)
+{
+    int layer = m_layer + 1;
+    CFeRowItem *item = &m_items[n];
+    float scale = 1.0f;
+    float centre = g_fe_571A14;
+    CFeNode *node = FeAddChildRow((CFeNode *)m_12c);
+    item->m_08 = (int)node;
+    FeResetRectRow((CFeSpriteDef *)item->m_08);
+    m_1c8[n] = 4;
+    m_1c8[8 + n] = 4;
+    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, item->m_08);
+    item->m_00 = spr;
+    float width = g_fe_5719C8;
+    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float inv = 1.0f / width;
+    spr->invSize.y = k * 19.0f * inv * 30.0f;
+    spr->invSize.x = k * 38.0f * inv * 30.0f;
+    CVec2 pivot(scale, 0.5f);
+    CVec2 anchor(centre, 0.0f);
+    CVec2 sz(width, 30.0f);
+    CVec2 off(pivot.x * sz.x, pivot.y * sz.y);
+    spr->pos = CVec2(anchor.x - off.x, anchor.y - off.y);
+    spr->size = sz;
+    spr->colour = *(const CVec4 *)g_feCameraTarget;
+    spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
+    Func_E46D0(n, 0.0f, 0, 0x9cd);
+    {
+        UTF16 *text = g_feTextHeap;
+        g_feTextHeap += 0x10;
+        UTF16 *dst = text;
+        int v = g_fe_4D4960[1];
+        if (v < 0) {
+            *dst++ = g_minusSign;
+            v = -v;
+        }
+        IntToWStr(dst, v, 1, 0);
+        FeRowSetLabel((CFeSpriteDef *)text, this, n, 1, 0.5f, b);
+    }
+    {
+        UTF16 *text = g_feTextHeap;
+        g_feTextHeap += 0x10;
+        UTF16 *dst = text;
+        int v = g_fe_4D4960[0];
+        if (v < 0) {
+            *dst++ = g_minusSign;
+            v = -v;
+        }
+        IntToWStr(dst, v, 1, 0);
+        FeRowSetLabel((CFeSpriteDef *)text, this, n, 2, 0.5f, a);
+    }
 }
 
 // FUNCTION: 0x000e66b0 ?Func_E66B0@C_vt_003AB500@@QAEXXZ (NONMATCHING only the load/add schedule of the third count sum (game loads the three ints before the movsx bytes and ends with `sub eax,[0x463fe0]`); convention, pad and the two other rows match; tried: one expression, stepwise += / -=)

@@ -6,9 +6,15 @@
 #define SS_GLOBALS
 #define SS_PLAY
 #define SS_PROMPTTEXTS
+#define SS_R7B
+#define SS_FADE
+#define SS_OPEN
+#define SS_REFRESH
+#define SS_ALLOC
 #include "screen_standins.h"
 
 int XNetLinkTakePending(CXNetLink *link);
+bool __stdcall Func_8D790(C_vt_003ABF14 *screen);
 extern "C" char g_xnetLinkStorage[sizeof(CXNetLink)];
 char g_xnetLinkStorage[sizeof(CXNetLink)];
 #pragma comment(linker, "/alternatename:?g_xnetLink@@3VCXNetLink@@A=_g_xnetLinkStorage")
@@ -42,6 +48,25 @@ bool CInput::ButtonAPressed(char player, bool edge)
     return g_ssSink[15] != 0;
 }
 
+#include "audio/musicplayer.h"
+#include "frontend/fetitle.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "../flow/flow_013.music.cpp"       // the music-player stand-ins (IsIdle, IsReady, Restart, ...)
+COnlinePlayerInput g_onlinePlayers[4];
+
+float g_fe_5707B0, g_fe_5707EC;
+void *volatile g_f14Esc2[] = { g_onlinePlayers, &g_fe_5707B0, &g_fe_5707EC };
+// 0xC9F50: this=ECX, realigns.
+bool C_vt_003AB4C0::Func_C9F50() { SS_NEED(); g_ssSink[10] <<= (int)this; g_ssClob(); return true; }
+// 0xEE710: this=EBX, realigns.
+void C_vt_003AB510::Func_EE710() { SS_NEED(); int n = g_ssSink[12]; g_ssClob(); g_ssSink[13] = ((int *)this)[2] + n; g_ssClob(); g_ssSink[14] = ((int *)this)[3] + n; }
+// 0xC7F10: this=EAX, pivot=ECX, anchor=EDX (caller-pop), realigns.
+void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
+{
+    SS_NEED();
+    g_ssSink[15] = (int)anchor->x + (int)pivot->y + (int)this;
+    g_ssClob();
+}
 C_vt_003ABF14 g_screen;
 void C_vt_003ABF14::Slot1() { g_ssClob(); }
 
@@ -49,5 +74,6 @@ extern "C" __declspec(dllexport) int HarnessEntry()
 {
     CScreen *scr = &g_screen;
     scr->Slot0();
+    Func_8D790(&g_screen);
     return XNetLinkTakePending(&g_xnetLink);
 }

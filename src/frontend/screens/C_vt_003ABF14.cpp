@@ -10,6 +10,9 @@
 #include "audio/soundmgr.h"
 #include "game/raceobj.h"
 #include "core/textbank.h"
+#include "frontend/fetitle.h"
+#include "audio/musicplayer.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"      // g_onlinePlayers
 
 // FUNCTION: 0x0008d760
 // Reads and clears the link's pending flag at +0xC6; true when both +0xC5 and the pending flag
@@ -21,6 +24,57 @@ int XNetLinkTakePending(CXNetLink *link)
     if (link->m_liveC5 && pending)
         return 1;
     return 0;
+}
+
+extern float g_fe_5707B0;               // 0x005707B0
+extern float g_fe_5707EC;               // 0x005707EC
+
+// FUNCTION: 0x0008d790 ?Func_8D790@@YG_NPAVC_vt_003ABF14@@@Z (NONMATCHING logic complete and compiling in the harness, but the optimizer folds away the four-pointer player array (ours stamps the four +0x184 floats with constant addresses) while the game keeps a runtime fill loop (ecx=esp+0x18; [ecx]=eax; eax+=0x188) and a second null-checking loop, so the whole prologue/frame (sub esp,0x1c vs 0x14) and the schedule of the widget stores differ; one attempt only; tried: plain pointer array + null test)
+// Starts the splash screen: makes it the current screen (phase 0), stamps the online players with the
+// clock, sets up the title backdrop sprite, opens the front-end widgets and drops the music to mode 0.
+bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
+{
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = screen;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 0;
+    COnlinePlayerInput *players[4];
+    for (int i = 0; i < 4; i++)
+        players[i] = &g_onlinePlayers[i];
+    for (int i = 0; i < 4; i++) {
+        if (players[i])
+            *(float *)((char *)players[i] + 0x184) = g_audioTime;
+    }
+    C_vt_003AB490 &w = g_widgetMgr.m_w0A98;
+    int layer = w.m_layer;
+    w.m_active = true;
+    w.m_0B = false;
+    w.Raw<char>(0x26) = 5;
+    w.Raw<short>(0x24) = 0xF90;
+    w.Raw<int>(0x20) = 0;
+    w.Raw<float>(0x1C) = -1.0f;
+    w.Raw<char>(0x27) = 0;
+    w.Raw<char>(0x28) = 0;
+    w.m_0c = 0;
+    w.m_10 = g_feTexDict.Alloc(layer, g_feTextureId);
+    float extra = 0.0f;
+    if (g_feScreenPhase != 0)
+        extra = g_fe_5707B0;
+    CVec2 anchor(0.0f, 0.0f);
+    CVec2 pivot(0.0f, g_fe_5707EC + extra);
+    ((CFeTitleSprite *)w.m_10)->SetupFull(&anchor, &pivot);
+    g_widgetMgr.m_w4AD0.Func_EE710();
+    g_widgetMgr.m_w0000.Open(1);
+    g_widgetMgr.m_w0D08.Func_C9F50();
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_musicPlayer.SetMode(0);
+    *(int *)((char *)screen + 0x14) = 0;
+    *(float *)((char *)screen + 0x18) = g_audioTime;
+    return true;
 }
 
 // FUNCTION: 0x0008da30 ?Slot0@C_vt_003ABF14@@ (NONMATCHING state-0 arm: game sets `or al,0xff` before `mov ebx,1`, we load ebx first; everything else matches; tried: case order swap, (bool)/(char) cast on XNetLinkTakePending)

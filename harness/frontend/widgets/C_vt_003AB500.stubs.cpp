@@ -45,18 +45,6 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 }
 
 
-// 0xE68F0: this=ESI, n=EDI, two floats on the stack, ret 8; calls out.
-void C_vt_003AB500::Func_E68F0(int n, float b, float a)
-{
-    CONV_STACK(b);
-    CONV_STACK(a);
-    g_stubClob();
-    m_134 = n;
-    m_138 = n + 1;
-    g_stubClob();
-    m_13c = m_138;
-    m_130 = n;
-}
 
 // 0xE5B90: index=EAX, this/bit/mode on the stack, ret 0xC; calls out.
 CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned bit, int mode)
@@ -232,3 +220,9 @@ void C_vt_003AB500::Func_E6F60(int mode)
     g_stubClob();
 }
 
+
+// 0x1C1740 CFeNode::FreeChildren (this=ECX, caller-pop; calls out): called out of line from Release (0xE99A0).
+#include "cg1/fenode.h"
+void CFeNode::FreeChildren() { g_stubSink[7] = (int)this; g_stubClob(); }
+typedef void (CFeNode::*PFN_FreeKids500)();
+PIN_METHOD(CFeNode, FreeChildren, PFN_FreeKids500);
