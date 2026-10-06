@@ -328,4 +328,10 @@ extern SFxSteamKind g_fxSteamKinds[];   // 0x003A3648
 void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CCoronaFx *fx, const CVec4 *pos, const CVec4 *axis, const CVec4 *vel,
                             float k, const SFxPoints *lighting, float intensity, bool zero, bool one);
 
+// ---- added by p345_phys ----
+// 0x17EE00 (fx on the stack, ret 4; CB3EffectsManager::Init): resets every pool, list and texture.
+bool __stdcall FxInit17EE00(CCoronaFx *fx);
+// 0x182CB0 (dir=EAX, fx/pos/vel/rate/h/big on the stack, ret 0x18; caller 0x1885CB): trail points and sparks along a segment.
+void __stdcall FxBurst182CB0(const CVec4 *dir, CCoronaFx *fx, const CVec4 *pos, const CVec4 *vel, float rate, float h, bool big);
+
 #endif

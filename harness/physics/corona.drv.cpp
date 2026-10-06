@@ -1,5 +1,9 @@
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // Harness driver for src/physics/corona.cpp: call sites shaped like the originals.
+#include "render/sparkpool.h"
+#include "world/environment.h"
+#include "render/trails.h"
+#include "track/texdict.h"
 #include "physics/corona.h"
 #include "cg1/viewcamera.h"
 #include "app/racetask.h"
@@ -156,14 +160,7 @@ static __declspec(noinline) void XmmBusy8()
 // 0x180650: src=EAX, out=ECX.
 float g_fxPtsOffA = 0.0f, g_fxPtsScaleB = 1.0f, g_fxPtsScaleC = 1.0f, g_fxPtsScaleD = 1.0f, g_fxPtsOffB = 0.1f, g_fxPtsScaleA = 1.0f;
 void *volatile harness_escape_pts[] = {&g_fxPtsOffA, &g_fxPtsScaleB, &g_fxPtsScaleC, &g_fxPtsScaleD, &g_fxPtsOffB, &g_fxPtsScaleA};
-// 0x17FB10 / 0x17FFF0: two stack dwords, ret 8; realign the stack.
-void __stdcall FxSub17FB10(CCoronaFx *fx, SFxCrashCarEx *car)
-{
-    CONV_STACK(fx); CONV_STACK(car);
-    ALIGN_NEED();
-    g_s1 = (int)fx + (int)car;
-    g_fp();
-}
+// FxSub17FB10 (0x17FB10) and FxSub17FFF0 (0x17FFF0) are the real bodies in src/physics/corona.cpp; their callees are in corona.fx17ff.cpp / here.
 // FxSub17FFF0 (0x17FFF0) is the real body in src/physics/corona.cpp (p333_phys); its callees are in corona.fx17ff.cpp.
 // 0x1820D0: kind=EAX, ten stack dwords, ret 0x28; realigns the stack.
 CVec4 g_vecZero4A3830;                      // 0x004A3830
@@ -325,8 +322,12 @@ static __declspec(noinline) void CallGlass(const CVec4 *pos, const CVec4 *axis, 
     FxSpawnGlass(12, 0, &g_fx, pos, axis, vel, k, pts, intensity, false, true);   // 0x1813c3: eax = 0, ecx = 0xc
 }
 
+static void CallInit17EE00();
+static void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate, float h, bool big);
 extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
 {
+    CallInit17EE00();
+    CallBurst(a, b, vel, size, size, arg != 0);
     CallPlacePos((SFxPlaceCar *)hc, a);
     CallP72(a, b, o, pos, vel, size, e, out);
     CallStreaks(o, (SFxMatCar *)hc, a, b, size);
@@ -349,4 +350,73 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     g_fx.Func_17F360();         // 0x1aa8d9: mov esi,0x5a9a00
     g_fx.EndUpdate();           // 0x1aa864: mov esi,0x5a9a00
     g_fx.Render(view);          // 0x1ae4c4: push ebx; mov esi,0x5a9a00
+}
+
+// ---- p345_phys: 0x17EE00 ----
+int g_fxMemOff[10];                         // 0x003F731C
+float g_fxStamps[2][18][20];                // 0x005492F0
+CRandom g_fxRng;                            // 0x0060E2F0
+CEnvironment g_environment;                 // 0x0060E040
+CTexDict *g_hudTextures;                    // 0x004D1FE0
+// 0x2DDF0 CTexDict::Find: this=ESI, name on the stack, ret 4.
+CTexture *volatile g_findRet;
+CTexture *CTexDict::Find(const char *name)
+{
+    CONV_STACK(name);
+    g_s1 = (int)name;
+    g_fp();
+    g_s2 = count + (int)entries;
+    return g_findRet;
+}
+// 0x363C0 CTrailPool::Clear: this on the stack, ret 4 (leaf).
+void CTrailPool::Clear()
+{
+    CONV_STACK_THIS();
+    for (int r = 0; r < 4; r++) {
+        for (int g = 0; g < ring[r].count / 4; g++) {
+            ring[r].groups[g].time[0] = -9999.0f;
+            ring[r].groups[g].time[1] = -9999.0f;
+            ring[r].groups[g].time[2] = -9999.0f;
+            ring[r].groups[g].time[3] = -9999.0f;
+        }
+        ring[r].next = 0;
+    }
+    current = 0;
+}
+// 0x3B0E0 CSkidMgr::Init (this=EDX) / 0x44CF0 CScrapeMgr::Init (this=EDX): leaves.
+bool CSkidMgr::Init()
+{
+    free.count = 0;
+    for (int i = 0; i < SKID_MAX_SKIDS; i++) skids[i].typeIndex = -1;
+    buffer = 0;
+    if (m_21638 == -1) m_21638 = 0;
+    return true;
+}
+bool CScrapeMgr::Init()
+{
+    free.count = 0;
+    for (int i = 0; i < SCRAPE_MAX_TRAILS; i++) trails[i].typeIndex = -1;
+    if (m_8B14 == -1) m_8B14 = 0;
+    return true;
+}
+static __declspec(noinline) void CallInit17EE00() { FxInit17EE00(&g_fx); }   // 0x1aa5cb: push 0x5a9a00
+
+// ---- p345_phys: 0x182CB0 ----
+float g_fxSparkAcc;                         // 0x0041A530
+volatile float g_sparkF;
+// 0x43FC0 CSparkPool::Add: pos=EAX, vel=EDI, height=XMM5, this and time on the stack, ret 8.
+void CSparkPool::Add(const RwV3d &pos, const RwV3d &vel, float height, float time)
+{
+    CONV_STACK_THIS(); CONV_STACK(time);
+    g_s1 = (int)&pos;
+    g_sparkF = height;
+    XmmBusy5();
+    g_sparkF = height;
+    g_fp();
+    g_s2 = (int)&vel + (int)vel.x;
+    g_s3 = (int)vel.y + (int)&vel;
+}
+static __declspec(noinline) void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate, float h, bool big)
+{
+    FxBurst182CB0(d, &g_fx, p, v, rate, h, big);   // 0x1885cb: eax = dir, six stack dwords
 }

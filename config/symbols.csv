@@ -4809,3 +4809,9 @@ address,name,kind,convention,confidence,source,notes
 0x000819A0,C_vt_003ABEB4::Slot0,function,thiscall,medium,p343_fe,"goal list input slot 0"
 0x000CD350,C_vt_003AB580::Setup,function,thiscall,medium,p343_fe,"this=ESI a=EAX b=ECX returns true"
 0x001FBE70,Rw1FBE70,function,cdecl,low,p340_cg1,RW audio call (effects handles count) after the 24 handle creation
+0x0017EE00,FxInit17EE00,function,stdcall,likely,p345_phys,CCoronaFx init: lists/pools/layers/sparks/trails reset and textures bound; fx on the stack ret 4
+0x00182CB0,FxBurst182CB0,function,custom (dir=EAX; fx/pos/vel/rate/h/big on stack ret 0x18),likely,p345_phys,trail points and sparks along a segment
+0x003F731C,g_fxMemOff,data,int[10] (-1 until first use),likely,p345_phys,0x3F731C..0x3F7340
+0x005492F0,g_fxStamps,data,float[2][18][20] (one float per 0x50),likely,p345_phys,set to g_worldTime by FxInit17EE00 to 0x549E30
+0x0060E2F0,g_fxRng,data,CRandom,likely,p345_phys,seeded 0xFD462907/0x02B9D6F8 by FxInit17EE00
+0x0041A530,g_fxSparkAcc,data,float,likely,p345_phys,fractional spark count carried between FxBurst182CB0 calls
