@@ -9,8 +9,12 @@
 #include "frontend/C_vt_003AB4E0.h"      // FeLobbyPageTextId (0xBCEF0)
 #include "frontend/felobby.h"
 #include "frontend/screenmgr.h"
+#include "frontend/fecommon.h"
 #include "frontend/C_vt_003AB4C0.h"
 #include "camera/cartables.h"
+#include "game/raceobj.h"
+#include "core/conv.h"
+#include "audio/sfxplayer.h"
 
 // A UTF-16 argument for WStrFormat: a short inline buffer and an optional string that replaces it.
 struct SWStrArg
@@ -89,6 +93,121 @@ void FormatOneString(const UTF16 *const *arg, const UTF16 *fmt, UTF16 *dst)
     a.buf[0] = 0;
     a.text = *arg;
     WStrFormat(dst, fmt, a.text ? a.text : a.buf, 0, 0, 0);
+}
+
+// Layout of the lobby screen (C_vt_003AC044) as 0x71AF0 uses it.
+struct SLobbyScreenView
+{
+    char             m_00[8];
+    unsigned __int64 slotCar;           // +0x08 the car at the cursor
+    unsigned __int64 id;                // +0x10
+    int              player;            // +0x18 (0 or -1: any pad; the low byte is the pad index)
+    char             m_1c[4];
+    int              page;              // +0x20
+    int              vehicleIndex;      // +0x24
+    int              slotIndex;         // +0x28
+    char             m_2c[4];
+    int              count;             // +0x30
+    bool             canBack;           // +0x34
+};
+
+// FUNCTION: 0x00071af0 ?Slot0@C_vt_003AC044@@UAEXXZ (NONMATCHING frame (and esp,-8 via CONV_ALIGN_NEED + ALIGN_NEED stand-ins) and block structure follow the original; differs: the game keeps the pad index (0 / -1) in EBX across the calls where ours uses DL, and push ecx pad placement; tried: CONV_ALIGN_NEED, ALIGN_NEED in callee stand-ins, ActivePadsConnected this=EDX)
+// The lobby screen's per-frame step: back leaves (remembering the page and vehicle), accept picks the
+// car under the cursor, the d-pad moves the cursor, steps or pages the list.
+void C_vt_003AC044::Slot0()
+{
+    CONV_ALIGN_NEED();
+    SLobbyScreenView *s = (SLobbyScreenView *)this;
+    char player = 0;
+    if (g_feScreenPhase != 5)
+        return;
+    if (!g_race.input.ActivePadsConnected())
+        return;
+    if (s->player != 0)
+        player = -1;
+    if (s->canBack && g_race.input.MenuBack(player)) {
+        if (g_widgetMgr.m_w61C0.EntryFlag(g_feLobby.m_selected)) {
+            s->page = g_widgetMgr.m_w61C0.m_page;
+            s->vehicleIndex = FeVehicleIndexInClass(g_feLobby.SlotCar(g_feLobby.m_selected), false);
+        }
+        g_feScreenTimer = g_fe_557838;
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenPhase = 4;
+        if (!g_sfx.m_backStarted) {
+            bool enabled = g_sfx.m_enabled;
+            g_sfx.m_backStarted = true;
+            if (enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    if (s->count > 0) {
+        Func_720B0();
+        if (g_race.input.MenuAccept((char)s->player)) {
+            s->slotCar = g_feLobby.SlotCar(g_feLobby.m_selected);
+            s->slotIndex = g_feLobby.SlotIndex(g_feLobby.m_selected);
+            if (s->slotCar != 0) {
+                int sel = g_feLobby.m_selected;
+                if (s->id != 0 || g_widgetMgr.m_w61C0.EntryFlag(sel)) {
+                    if (g_widgetMgr.m_w61C0.EntryFlag(sel)) {
+                        s->page = g_widgetMgr.m_w61C0.m_page;
+                        s->vehicleIndex = FeVehicleIndexInClass(g_feLobby.SlotCar(g_feLobby.m_selected), false);
+                    }
+                    g_fe_557A6C = g_race.input.m_b38;
+                    g_feScreenTimer = g_fe_557838;
+                    g_fe_557A68 = 0;
+                    g_feFlag_55927F = false;
+                    g_feScreenPhase = 3;
+                    if (!g_sfx.m_started) {
+                        bool enabled = g_sfx.m_enabled;
+                        g_sfx.m_started = true;
+                        if (enabled)
+                            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                        else
+                            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                    }
+                    return;
+                }
+            }
+        }
+    }
+    int moved = -1;
+    if (g_race.input.MenuUp((char)s->player) && g_widgetMgr.m_w61C0.CanStepBack()) {
+        g_widgetMgr.m_w61C0.BeginStepBack();
+        moved = g_feLobby.m_selected;
+        g_sfx.Func_141400();
+    }
+    if (g_race.input.MenuDown((char)s->player) && g_widgetMgr.m_w61C0.CanStepForward()) {
+        g_widgetMgr.m_w61C0.BeginStepForward();
+        moved = g_feLobby.m_selected;
+        g_sfx.Func_141400();
+    }
+    if (g_race.input.MenuLeft((char)s->player) && g_widgetMgr.m_w61C0.CanPageBack()) {
+        g_widgetMgr.m_w61C0.BeginPageBack();
+        moved = g_feLobby.m_selected;
+        g_sfx.Func_141400();
+    }
+    if (g_race.input.MenuRight((char)s->player) && g_widgetMgr.m_w61C0.CanPageForward()) {
+        g_widgetMgr.m_w61C0.BeginPageForward();
+        moved = g_feLobby.m_selected;
+        g_sfx.Func_141400();
+    }
+    if (g_race.input.MenuPressed19((char)s->player) && FeLobbyCursorHasVariants()) {
+        int sel = g_feLobby.m_selected;
+        g_feLobby.NextVariant();
+        g_widgetMgr.m_w60C0.SetSlotFlag(g_feLobby.SlotIndex(sel));
+        g_sfx.Func_142450();
+    }
+    if (moved >= 0) {
+        unsigned __int64 car = g_feLobby.SlotCar(moved);
+        if (car != 0 && g_widgetMgr.m_w61C0.EntryFlag(moved))
+            g_widgetMgr.m_w60C0.SetSelection(car, g_feLobby.SlotIndex(moved));
+        else
+            g_widgetMgr.m_w60C0.SetSelection(0, 0);
+    }
 }
 
 // FUNCTION: 0x000720b0 (NONMATCHING structure written from the disassembly but not matching: ours receives this on the stack and caches m_state/m_pos in EBX/EBP across the Release/SetHelpOne calls where the game reloads them (this stays in EDI); tried: g_feLobby vs g_widgetMgr.m_w61C0 views, escaping g_widgetMgr/g_feLobby in the driver, call through a pointer variable)

@@ -5137,3 +5137,11 @@ address,name,kind,convention,confidence,source,notes
 0x004054E0,s_popupSize,data,,likely,p410_fron,CVec2 (48,192) pop-up panel size
 0x004054E8,s_popupAnchor,data,,likely,p410_fron,CVec2 (544,176) pop-up panel anchor
 0x004A2FD8,g_fe_4A2FD8,data,,likely,p410_fron,CVec2 (0,0) pivot
+0x0008DCA0,EaFormShow,func,stdcall,medium,p412_fron,second terms/account form screen entry (screen on stack + flag; ret 8); called from 0x6CC60
+0x0008F080,EaDobShow,func,stdcall,medium,p412_fron,date-of-birth screen entry (screen on stack; ret 4); called from 0x6CC60
+0x00392C60,s_countryIds,data,none,medium,p412_fron,11 text ids of the country list (rdata)
+0x00392C8C,s_countryCodes,data,none,medium,p412_fron,11 x 3 char country codes us uk nl fr de it ja ko pt es sv
+0x00392CB0,s_languageIds,data,none,medium,p412_fron,10 text ids of the language list
+0x00392CD8,s_languageCodes,data,none,medium,p412_fron,10 x 3 char language codes nl en fr de it ja ko pt es sv
+0x00392D28,s_monthIds,data,none,medium,p412_fron,12 month text ids 0x3FF-0x40A
+0x00392D58,s_dayIds,data,none,medium,p412_fron,2 text ids 0x3DF 0x3E0 (date order list)

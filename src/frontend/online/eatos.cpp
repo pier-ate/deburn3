@@ -9,6 +9,8 @@
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "frontend/C_vt_003AB4C8.h"
+#include "frontend/menudesc.h"
+#include "frontend/menuflow.h"
 
 // FUNCTION: 0x0008dc60 ?Init@SEaEntry@@
 void SEaEntry::Init(int textId, char flag, int v)
@@ -20,6 +22,132 @@ void SEaEntry::Init(int textId, char flag, int v)
     kind = 6;
     value = v;
     m_04 = 0;
+}
+
+extern float g_fe_572104[];                     // 0x00572104 the scale per item type
+extern unsigned short *g_feTextHeap;            // 0x00559278
+
+// Layout of the second terms screen (COnlineScreen3AC02C) as 0x8DCA0 fills it.
+struct SEaFormView
+{
+    char           m_00[4];
+    char           confirm[0x20];       // +0x04
+    SMenuBody      body[7];             // +0x24 the menu bodies handed to C_vt_003AB4C8::Func_EF170
+    unsigned short *text[4];            // +0xB0 name, password, confirmation, e-mail (UTF-16)
+    unsigned short count;               // +0xC0 (header)
+    unsigned short columns;             // +0xC2
+    SEaAccount     *account;            // +0xC4
+    char           state;               // +0xC8
+    bool           flag;                // +0xC9
+};
+
+static __forceinline void FillBody(SMenuBody *b, const unsigned short *title, void *items, unsigned char style, unsigned char kind, unsigned char m0e)
+{
+    b->title = title;
+    b->items = items;
+    b->style = style;
+    b->kind = kind;
+    b->m_0e = m0e;
+    b->m_10 = 0;
+    b->m_04 = 0;
+}
+
+// FUNCTION: 0x0008dca0 (NONMATCHING everything up to the flag select matches; there the game loads the byte `mov dl,[+0xC9]` before `add esp,4` and compares `cmp dl,bl` after loading g_textBank->strings, ours folds it into `cmp byte [+0xC9],bl` and loads strings first; tried: ternary (sbb form), if/else, local copy of the flag, FillBody forceinline helper (fixed the title/items order), header pointer (fixed header store order))
+// Makes the second terms (account form) screen current: text buffers for the name, the masked password
+// and confirmation and the e-mail, then the form's menu.
+bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
+{
+    SEaFormView *s = (SEaFormView *)screen;
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = s;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    s->flag = flag;
+    {
+        unsigned short *t = g_feTextHeap;
+        g_feTextHeap += 0x20;
+        s->text[0] = t;
+        *t = 0;
+    }
+    {
+        unsigned short *t = g_feTextHeap;
+        g_feTextHeap += 0x20;
+        s->text[1] = t;
+        *t = 0;
+    }
+    {
+        unsigned short *t = g_feTextHeap;
+        g_feTextHeap += 0x20;
+        s->text[2] = t;
+        *t = 0;
+    }
+    {
+        unsigned short *t = g_feTextHeap;
+        g_feTextHeap += 0x40;
+        s->text[3] = t;
+        *t = 0;
+    }
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x101, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    s->account = (SEaAccount *)((char *)&g_menuFlow + 0x848);
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x3CD]);
+    s->confirm[0] = 0;
+    Utf8ToUnicode(s->account->name, s->text[0], 0x20);
+    unsigned i;
+    for (i = 0; i < strlen(s->account->password); i++)
+        s->text[1][i] = '*';
+    s->text[1][i] = 0;
+    for (i = 0; i < strlen(s->confirm); i++)
+        s->text[2][i] = '*';
+    s->text[2][i] = 0;
+    Utf8ToUnicode(s->account->email, s->text[3], 0x40);
+    SMenuHeader *header = (SMenuHeader *)&s->count;
+    header->count = 0;
+    header->columns = 7;
+    FillBody(&s->body[0], g_textBank->strings[0x3CE], s->text[0], 1, 2, 0);
+    FillBody(&s->body[1], g_textBank->strings[0x3CF], s->text[1], 1, 2, 0);
+    FillBody(&s->body[2], g_textBank->strings[0x3D0], s->text[2], 1, 2, 0);
+    FillBody(&s->body[3], g_textBank->strings[0x3D1], s->text[3], 1, 2, 0);
+    FillBody(&s->body[4], g_textBank->strings[0x3D2], 0, 0, 6, 0);
+    FillBody(&s->body[5], g_textBank->strings[0x3D3], 0, 0, 6, 0);
+    const unsigned short *const *strings = g_textBank->strings;
+    char alt = s->flag;
+    if (alt)
+        s->body[6].title = strings[0x3F9];
+    else
+        s->body[6].title = strings[0x11E];
+    s->body[6].items = 0;
+    s->body[6].style = 0;
+    s->body[6].kind = 0;
+    s->body[6].m_0e = 1;
+    s->body[6].m_10 = 0;
+    s->body[6].m_04 = 0;
+    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, &s->body[0]);
+    {
+        int on = 0;
+        if (g_widgetMgr.m_w0B9C.Items()[4].type == 6) {
+            if (((char *)s->account)[0xD2] == 0)
+                on = 1;
+            g_widgetMgr.m_w0B9C.SetItem(4, on, g_fe_572104[6]);
+        }
+    }
+    {
+        int on = 0;
+        if (g_widgetMgr.m_w0B9C.Items()[5].type == 6) {
+            if (((char *)s->account)[0xD3] == 0)
+                on = 1;
+            g_widgetMgr.m_w0B9C.SetItem(5, on, g_fe_572104[6]);
+        }
+    }
+    ((COnlineScreen3AC02C *)s)->CheckForm();
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    s->state = 0;
+    return true;
 }
 
 // FUNCTION: 0x00090a80 ?Slot1@COnlineScreen3ABF3C@@
@@ -141,13 +269,13 @@ bool COnlineScreen3AC02C::IsFormValid()
     return false;
 }
 
-// FUNCTION: 0x0008ef10 ?CheckForm@COnlineScreen3AC02C@@ (NONMATCHING: the game's copy keeps the stack aligned (push ecx / esi / edi) and calls 0x8EF30 with this in EBX; the harness gives it the push ecx pad only in aligned-stack mode, where IsFormValid then takes this on the stack and stops matching; tried: aligned callers, with and without a direct unaligned caller)
+// FUNCTION: 0x0008ef10 ?CheckForm@COnlineScreen3AC02C@@
 void COnlineScreen3AC02C::CheckForm()
 {
     g_widgetMgr.m_w0B9C.SetItemEnabled(IsFormValid(), 6);
 }
 
-// FUNCTION: 0x0008eec0 ?FinishForm@COnlineScreen3AC02C@@ (NONMATCHING: as CheckForm: the game's copy pushes ebx/esi/edi before the state test; the harness only shrink-wraps them)
+// FUNCTION: 0x0008eec0 ?FinishForm@COnlineScreen3AC02C@@
 void COnlineScreen3AC02C::FinishForm()
 {
     if (m_state == 1) {
@@ -156,6 +284,155 @@ void COnlineScreen3AC02C::FinishForm()
         g_fe_550E8C = false;
         g_widgetMgr.m_w0B9C.SetItemEnabled(IsFormValid(), 6);
     }
+}
+
+// Text ids and option codes of the date-of-birth screen's lists (.rdata 0x392C60-0x392D5C).
+static const int s_monthIds[12] = { 0x3ff, 0x400, 0x401, 0x402, 0x403, 0x404, 0x405, 0x406, 0x407, 0x408, 0x409, 0x40a };
+static const int s_dayIds[2] = { 0x3df, 0x3e0 };
+static const int s_countryIds[11] = { 0x3e2, 0x3e3, 0x3e4, 0x3e5, 0x3e6, 0x3e7, 0x3e8, 0x3e9, 0x3ea, 0x3eb, 0x3ec };
+static const char s_countryCodes[11][3] = { "us", "uk", "nl", "fr", "de", "it", "ja", "ko", "pt", "es", "sv" };
+static const int s_languageIds[10] = { 0x3ee, 0x3ef, 0x3f0, 0x3f1, 0x3f2, 0x3f3, 0x3f4, 0x3f5, 0x3f6, 0x3f7 };
+static const char s_languageCodes[10][3] = { "nl", "en", "fr", "de", "it", "ja", "ko", "pt", "es", "sv" };
+
+// Layout of the date-of-birth screen (COnlineScreen3ABF3C) as 0x8F080 fills it.
+struct SEaDobView
+{
+    char           m_00[4];
+    SMenuBody      body[9];             // +0x04 the menu bodies handed to C_vt_003AB4C8::Func_EF170
+    unsigned short count;               // +0xB8 (header)
+    unsigned short columns;             // +0xBA
+    SEaDate       *date;                // +0xBC
+    unsigned short minDay;              // +0xC0
+    unsigned short maxDay;              // +0xC2
+    unsigned short minYear;             // +0xC4
+    unsigned short maxYear;             // +0xC6
+    char           m_c8[4];
+    int            m_cc;                // +0xCC
+    unsigned short *typed;              // +0xD0
+    int            m_d4;                // +0xD4
+    char           m_d8[4];
+    char           state;               // +0xDC
+    char           m_dd[7];
+    char           country;             // +0xE4
+    char           language;            // +0xE5
+    char           m_e6;                // +0xE6
+};
+
+void StartEaTosDownload();
+
+// FUNCTION: 0x0008f080 (NONMATCHING 15 of 307 lines differ, all in one stretch after body 0: the game schedules lea eax,[+0xB8] / lea ecx,[+4] / lea edi,[+0xC4] after the day/year stores and title loads, ours hoists them before the +0xC2 store and computes the day style (mov dl,[esi+2]; sub dl,[esi]) earlier; tried: range pointers, FillBody helper for bodies 1-2 (worse), header pointer local vs cast)
+// Makes the date-of-birth screen current and fills its menu: month, day, year, country, language
+// (preselected from the codes in the account record) and the two flags.
+bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen)
+{
+    SEaDobView *s = (SEaDobView *)screen;
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = s;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    s->m_d4 = 0;
+    s->m_cc = 0;
+    {
+        unsigned short *t = g_feTextHeap;
+        g_feTextHeap += 0x40;
+        s->typed = t;
+        *t = 0;
+    }
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x3DA]);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x101, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    s->date = (SEaDate *)((char *)&g_menuFlow + 0x848);
+    s->date->email[0] = 0;
+    s->count = 0;
+    s->columns = 9;
+    FillBody(&s->body[0], g_textBank->strings[0x3DB], (void *)s_monthIds, 0xc, 4, 0);
+    s->minDay = 1;
+    s->maxDay = (unsigned short)g_eaMonthDays[s->date->month];
+    s->minYear = 1900;
+    s->maxYear = 2004;
+    unsigned short *dayRange = &s->minDay;
+    s->body[1].title = g_textBank->strings[0x3DC];
+    s->body[1].items = dayRange;
+    s->body[1].style = (unsigned char)(dayRange[1] - dayRange[0]);
+    s->body[1].kind = 5;
+    s->body[1].m_0e = 0;
+    s->body[1].m_10 = 0;
+    s->body[1].m_04 = 0;
+    unsigned short *yearRange = &s->minYear;
+    s->body[2].title = g_textBank->strings[0x3DD];
+    s->body[2].items = yearRange;
+    s->body[2].style = (unsigned char)(yearRange[1] - yearRange[0]);
+    s->body[2].kind = 5;
+    s->body[2].m_0e = 0;
+    s->body[2].m_10 = 0;
+    s->body[2].m_04 = 0;
+    FillBody(&s->body[3], g_textBank->strings[0x3DE], (void *)s_dayIds, 2, 4, 0);
+    FillBody(&s->body[4], g_textBank->strings[0x3E1], (void *)s_countryIds, 0xb, 4, 0);
+    FillBody(&s->body[5], g_textBank->strings[0x3ED], (void *)s_languageIds, 0xa, 4, 0);
+    FillBody(&s->body[6], g_textBank->strings[0x3C9], 0, 0, 0, 0);
+    FillBody(&s->body[7], g_textBank->strings[0x3F8], 0, 0, 6, 0);
+    FillBody(&s->body[8], g_textBank->strings[0x3F9], 0, 0, 0, ((char *)s->date)[0xD5] == 0);
+    g_widgetMgr.m_w0B9C.Func_EF170((SMenuHeader *)&s->count, 240.0f, &s->body[0]);
+    {
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(0, (int)s->date->month - 1, g_fe_572104[type]);
+    }
+    {
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(1, (int)s->date->day, g_fe_572104[type]);
+    }
+    {
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[2].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(2, s->date->year, g_fe_572104[type]);
+    }
+    {
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(3, (int)(((char *)s->date)[0xD4] == 0), g_fe_572104[type]);
+    }
+    for (int i = 0; i < 11; i++) {
+        if (_stricmp((char *)s->date + 0xCC, s_countryCodes[i]) == 0) {
+            s->country = (char)i;
+            break;
+        }
+    }
+    for (int i = 0; i < 10; i++) {
+        if (_stricmp((char *)s->date + 0xCF, s_languageCodes[i]) == 0) {
+            s->language = (char)i;
+            break;
+        }
+    }
+    {
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[4].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(4, s->country, g_fe_572104[type]);
+    }
+    {
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[5].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(5, s->language, g_fe_572104[type]);
+    }
+    {
+        int on = 0;
+        if (g_widgetMgr.m_w0B9C.Items()[7].type == 6) {
+            if (((char *)s->date)[0xD5] == 0)
+                on = 1;
+            g_widgetMgr.m_w0B9C.SetItem(7, on, g_fe_572104[6]);
+        }
+    }
+    s->state = 0;
+    s->m_e6 = 0;
+    StartEaTosDownload();
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    return true;
 }
 
 // FUNCTION: 0x00090bc0
@@ -178,6 +455,7 @@ void StartEaTosDownload()
 
 extern const unsigned short *g_fe_553F44;       // 0x00553F44 the text being typed (UTF-16)
 extern float g_fe_572104[];                     // 0x00572104 the scale per item type
+extern unsigned short *g_feTextHeap;            // 0x00559278
 
 // FUNCTION: 0x00090c50 ?Func_90C50@COnlineScreen3ABF3C@@ (NONMATCHING block layout now equal; differs only in register allocation: shared prompt tail has text in EBX/button idx in EDI (game: EDI/EBX), strchr args in EAX (game EDX); tried: CheckEmail call vs expanded, text local shared vs duplicated, goto layouts)
 // The e-mail was typed: copies it into the date record and checks it. Too short, no '.' or '@', or ending

@@ -1,7 +1,9 @@
 // Harness driver for src/frontend/screens/C_vt_003AC044.cpp.
+#define SS_R7B
 #define SS_GLOBALS
 #define SS_SETTEXT
 #define SS_D4700
+#define SS_PLAY
 #include "screen_standins.h"
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #include "frontend/C_vt_003AB4E0.h"
@@ -10,6 +12,8 @@
 #include "frontend/felobby.h"
 #include "frontend/C_vt_003AB4C0.h"
 #include "camera/cartables.h"
+#include "frontend/C_vt_003AB4E8.h"
+#include "audio/sfxplayer.h"
 
 void FormatOneString(const UTF16 *const *arg, const UTF16 *fmt, UTF16 *dst);
 void __fastcall FeSetScreenHeader(int mode, CgsID id);
@@ -63,10 +67,56 @@ void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, int b, float width)
     g_ssClob();
 }
 
-C_vt_003AC044 *volatile g_pScreen;
+// Slot0 (0x71AF0) callees.
+static void __fastcall S0MenuSink(int a, int b) { g_ssSink[12] = a + b; g_ssClob(); }
+PIN_FUNC(S0MenuSink);
+// 0x17750 ActivePadsConnected: this=EDX, a leaf.
+bool CInput::ActivePadsConnected() { S0MenuSink(6, (int)this); return g_ssSink[14] != 0; }
+// 0x17790 MenuAccept: this=ESI (kept), player=AL.
+bool CInput::MenuAccept(char player)
+{
+    if (player < 0)
+        g_ssSink[2] = 1;
+    g_ssClob();
+    m_b38 = padOfPlayer[0];
+    return pads[1].index != 0;
+}
+// 0x17810.. this=EDX, player=AL.
+bool CInput::MenuBack(char player) { g_ssSink[16] = player; S0MenuSink(1, (int)this); return g_ssSink[17] != 0; }
+bool CInput::MenuUp(char player) { g_ssSink[16] = player; S0MenuSink(2, (int)this); return g_ssSink[18] != 0; }
+bool CInput::MenuDown(char player) { g_ssSink[16] = player; S0MenuSink(3, (int)this); return g_ssSink[19] != 0; }
+bool CInput::MenuLeft(char player) { g_ssSink[16] = player; S0MenuSink(0, (int)this); return g_ssSink[21] != 0; }
+bool CInput::MenuRight(char player) { g_ssSink[16] = player; S0MenuSink(4, (int)this); return g_ssSink[22] != 0; }
+bool CInput::MenuPressed19(char player) { g_ssSink[16] = player; S0MenuSink(5, (int)this); return g_ssSink[20] != 0; }
+// 0xBDED0.. (this=EAX): leaves.
+bool C_vt_003AB4E0::CanStepBack() { ALIGN_NEED(); g_ssSink[22] = (int)this; g_ssClob(); return g_ssSink[23] != 0; }
+bool C_vt_003AB4E0::CanStepForward() { ALIGN_NEED(); g_ssSink[24] = (int)this; g_ssClob(); return g_ssSink[25] != 0; }
+bool C_vt_003AB4E0::CanPageBack() { ALIGN_NEED(); g_ssSink[26] = (int)this; g_ssClob(); return g_ssSink[27] != 0; }
+void C_vt_003AB4E0::BeginStepBack() { ALIGN_NEED(); g_ssSink[1] = (int)this; g_ssClob(); }
+void C_vt_003AB4E0::BeginStepForward() { ALIGN_NEED(); g_ssSink[3] = (int)this; g_ssClob(); }
+void C_vt_003AB4E0::BeginPageBack() { ALIGN_NEED(); g_ssSink[6] = (int)this; g_ssClob(); }
+void C_vt_003AB4E0::BeginPageForward() { ALIGN_NEED(); g_ssSink[7] = (int)this; g_ssClob(); }
+// 0xBEB10 SlotIndex: this=ECX, slot=EAX.
+int CFeLobby::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[8] = slot; g_ssSink[9] <<= (int)this; g_ssClob(); return g_ssSink[28]; }
+// 0xBE140 NextVariant: this=ECX.
+void CFeLobby::NextVariant() { ALIGN_NEED(); g_ssSink[29] <<= (int)this; g_ssClob(); }
+// 0xBCA70 FeVehicleIndexInClass: cdecl, three stack dwords.
+int FeVehicleIndexInClass(CgsID id, bool onlyEnabled) { g_ssSink[30] = (int)id + onlyEnabled; g_ssClob(); return g_ssSink[31]; }
+// 0xC0060 SetSlotFlag: this=EAX, v on the stack, ret 4.
+void C_vt_003AB4E8::SetSlotFlag(int v) { CONV_STACK(v); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = v; }
+// 0xC0020 SetSelection: this=EAX, three stack args, ret 0xC.
+void C_vt_003AB4E8::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c); ALIGN_NEED(); g_ssSink[15] = (int)this; g_ssClob(); g_ssSink[0] = (int)id + c; }
+// 0x141400 (this=EAX), 0x142450 (this=ESI).
+void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::Func_142450() { char *p = (char *)this; g_ssClob(); g_ssSink[4] = p[1]; g_ssClob(); g_ssSink[5] = p[2]; }
+
+void C_vt_003AC044::Slot1() {}                 // 0x20CD0 (the shared empty function)
+C_vt_003AC044 g_slot0Screen;            // keeps the vtable (and Slot0) alive
+C_vt_003AC044 *volatile g_pScreen = &g_slot0Screen;
 extern "C" __declspec(dllexport) void HarnessEntry(const UTF16 *const *arg, const UTF16 *fmt, UTF16 *dst, int mode, CgsID id)
 {
     FormatOneString(arg, fmt, dst);
     FeSetScreenHeader(mode, id);
     g_pScreen->Func_720B0();
+    g_pScreen->Slot0();
 }
