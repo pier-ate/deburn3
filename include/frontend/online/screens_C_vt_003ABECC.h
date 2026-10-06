@@ -41,6 +41,9 @@ public:
     void Func_9A0D0();                  // 0x9A0D0 (this EAX)
     void Func_9A3A0();                  // 0x9A3A0 (this EAX)
     void Func_9A8D0();                  // 0x9A8D0 (this EAX)
+    void Func_9AFE0();                  // 0x9AFE0 (this on the stack, ret 4; not decompiled)
+    void Func_9B530();                  // 0x9B530 (this on the stack, ret 4; not decompiled)
+    void Func_9BBA0();                  // 0x9BBA0 (this EAX)
 
     CFeListPos m_list;                  // +0x04
     char m_pad08[0x14 - 0x08];

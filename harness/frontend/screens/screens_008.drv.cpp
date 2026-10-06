@@ -14,7 +14,66 @@ extern "C" void __cdecl qsort(void *base, unsigned n, unsigned size, int (__cdec
     g_ssSink[30] = (int)base + n + size;
     g_ssSink[31] = cmp(base, (char *)base + size);
 }
+PIN_FUNC(qsort);
 
+#include "frontend/fetextrecord.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+// Slot2 (0x755E0) callees and data.
+SOnlineBoardRow g_onlineBoard[8];
+bool g_fe_55490A;
+char g_fe_56D810[16];
+CVec4 g_feColourSelected, g_feCaptionColour;
+struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
+SCellCb g_fe_46779C[8][5];
+UTF16 g_fe_467B86[8][5][35];
+CFeTextRecord g_fe_56C850[9][5];
+CFeTextRecord g_fe_56D850;
+UTF16 g_thousandSep;
+void *volatile g_p394e[] = { g_fe_56D810, g_onlineBoard, &g_fe_55490A, &g_fe_56D850, g_fe_56C850, g_fe_467B86, g_fe_46779C };
+void DrawFeCellFitB() { g_ssSink[1] = 1; }
+void FeDrawCellText() { g_ssSink[2] = 2; }
+void DrawFeCellFitA() { g_ssSink[3] = 3; }
+void FeDrawCellTextA() { g_ssSink[4] = 4; }
+// 0x8A2B0 (this unused, arg on the stack, ret 4).
+void COnlineScreen3ABF84::ApplyDecrease(int arg) { CONV_STACK(arg); g_ssSink[5] = arg; g_ssClob(); }
+// 0x759F0 (screen on the stack, ret 4).
+void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen) { g_ssSink[6] = (int)screen; g_ssClob(); }
+void C_vt_003AB4A8::Func_ED140() { ((CSsPinned *)this)->Touch(); g_ssSink[7] = 1; }
+void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); g_ssSink[8] = (int)this; g_ssClob(); }
+// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
+static void __fastcall P394Utf8Sink(int a, const char *src) { g_ssSink[9] += *src + a; }
+PIN_FUNC(P394Utf8Sink);
+static void *volatile g_p394Esc2[4];
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+{
+    CONV_STACK(size);
+    g_p394Esc2[0] = dst;
+    P394Utf8Sink(1, src);
+    g_ssClob();
+    g_ssSink[9] += size;
+}
+// 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
+UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+{
+    CONV_STACK(minDigits);
+    CONV_STACK(separator);
+    g_ssSink[10] = (int)dst;
+    g_ssSink[11] = value;
+    g_ssClob();
+    g_ssSink[12] = minDigits + separator;
+    return (UTF16 *)g_ssSink[10];
+}
+// 0x243816 _snprintf (non-LTCG CRT): opaque, pointers escape, out-buffer written.
+extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...)
+{
+    g_p394Esc2[1] = buf;
+    g_p394Esc2[2] = (void *)fmt;
+    buf[0] = fmt[0];
+    buf[n - 1] = 0;
+    g_ssClob();
+    return 0;
+}
 int CompareResultEntries(const void *pa, const void *pb);
 char g_results[8][0x38];
 #include "frontend/fetextrecord.h"
@@ -32,6 +91,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     // 0x755E0: qsort(g_results, 8, 0x38, CompareResultEntries)
     qsort(g_results, 8, 0x38, CompareResultEntries);
+    g_screenMgr.m_s0C58.Slot2(n);
     CopyTextRecords();
     // Callers like 0x6D537: prompt=EAX, messageId=EBX, title and this pushed.
     if (n == 1)

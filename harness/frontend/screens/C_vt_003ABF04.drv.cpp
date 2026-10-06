@@ -9,6 +9,7 @@
 #define SS_SETTEXT
 #define SS_REFRESH
 #define SS_SETPROMPT
+#define SS_PROMPTTEXTS
 #include "screen_standins.h"
 #include "p23_standins.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
@@ -19,6 +20,11 @@ extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 
+CPromptButtons g_promptButtons[16];
+int            g_buttonTextIds[10];
+void *volatile g_p394Escape[] = { g_promptButtons };
+// 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
+bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[24] = m_numPlayers; g_ssSink[25] = m_localPlayerId; return m_active; }
 CSnapSession *g_session;
 SOnlineBoardRow g_onlineBoard[8];
 COnlinePlayerInput g_onlinePlayers[4];
@@ -144,7 +150,6 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
 }
 
 // 0x8AC70: this=EAX, player on the stack, ret 4; calls out.
-void COnlineScreen3ABF84::Func_8AC70(const COnlinePlayerInput *player) { CONV_STACK(player); g_ssSink[26] = (int)this; g_ssPtr = (float *)player; g_ssClob(); }
 void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);
 
 void C_vt_003ABF04::Slot0() {}

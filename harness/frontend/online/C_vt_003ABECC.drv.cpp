@@ -39,17 +39,174 @@ bool CInput::MenuLeft(char player) { g_feSink[9] = player; MenuSink(0, (int)this
 bool CInput::MenuRight(char player) { g_feSink[9] = player; MenuSink(1, (int)this); return g_feSink[14] != 0; }
 // 0x99B90, 0x99E20, 0x9A0D0, 0x9A3A0, 0x9A8D0: this=EAX, call out.
 #include "core/vec4.h"
+#include "common/conv.h"
+#include "common/pin.h"
+#include "common/xmmparam.h"
+#include "common/align.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/C_vt_003AB4C8.h"
+#include "frontend/feicons.h"
+#include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "audio/sfxplayer.h"
+#include "core/textbank.h"
+#include "frontend/menudesc.h"
 static CVec2 *volatile g_eccAl;
 #define ECC_FRAME() CVec2 ecc_v(1.0f, 2.0f); g_eccAl = &ecc_v
 static void (*volatile g_eccClob)();
 static volatile int g_eccSink[8];
 static volatile int g_eccSh;
+static volatile float g_eccF[4];
 // 0x1582D0 GetEventTrack: cdecl, id on the stack, returns EDX:EAX.
 static volatile CgsID g_eccTrack;
 CgsID GetEventTrack(CgsID id) { g_eccTrack = id; g_eccClob(); return g_eccTrack; }
 void COnlineScreen3ABECC::Func_9A3A0() { ECC_FRAME(); g_eccSink[5] = m_mode; g_eccClob(); g_eccSink[6] = 3; }
-void COnlineScreen3ABECC::Func_9A8D0() { ECC_FRAME(); g_eccSink[7] = m_mode; g_eccClob(); g_eccSink[0] = 4; }
 void COnlineScreen3ABECC::Slot1() {}
+
+// Callees of 0x9A8D0 / 0x9BBA0.
+void COnlineScreen3ABECC::Func_9AFE0() { CONV_STACK_THIS(); ECC_FRAME(); g_eccSink[1] = m_mode; g_eccClob(); g_eccSink[2] = 1; }
+void COnlineScreen3ABECC::Func_9B530() { CONV_STACK_THIS(); ECC_FRAME(); g_eccSink[3] = m_mode; g_eccClob(); g_eccSink[4] = 2; }
+extern "C" char g_widgetMgrStorage[0x7640];
+char g_widgetMgrStorage[0x7640];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+CTextBank *g_textBank;
+int g_feTextureId;
+CFeTexDict g_feTexDict;
+CFeHeapLayer *g_feHeapLayers;
+short g_fe_554968;
+bool g_fe_55496A;
+void *g_fe_554990, *g_fe_554994;
+CVec2 g_fe_4A3000;
+CFont *g_font;
+CFeTextBoxParams g_feTextBoxParams;
+float g_fe_572104[16];
+extern const int g_fe_393758[4];
+const int g_fe_393758[4] = { 0x2c5, 1, 2, 3 };
+char g_unlocked[100];
+const CgsID g_vehicleIds[kNumVehicleIds] = { 1, 2, 3 };
+void *volatile g_eccEsc2[] = { &g_fe_554968, &g_fe_55496A, &g_fe_554990, &g_fe_554994, &g_fe_4A3000, &g_font, &g_feTexDict,
+                               &g_feTextBoxParams, &g_feTextureId, &g_sfx, &g_textBank };
+CgsID PickRandomUnlocked() { CgsID id = g_eccSh; return id; }
+struct CEccPinned { void Touch(); };
+void CEccPinned::Touch() { g_eccSink[7] = (int)this; g_eccClob(); }
+typedef void (CEccPinned::*PFN_EccTouch)();
+PFN_EccTouch volatile g_eccPinTouch = &CEccPinned::Touch;
+// 0x141440 CSfxPlayer::Func_141440: this=EAX, calls out.
+void CSfxPlayer::Func_141440() { g_eccSink[5] = m_enabled; g_eccClob(); }
+// 0xEDD80 / 0xF0910 / 0xD5AD0 Release (called directly or through the vtable): this=ECX.
+void C_vt_003AB550::Release() { ((CEccPinned *)this)->Touch(); g_eccSink[6] = 3; }
+void C_vt_003AB4C8::Release() { ((CEccPinned *)this)->Touch(); }
+void C_vt_003AB5D0::Release() { g_eccClob(); m_active = false; }
+// 0xF0CB0 SetItemOn: this=EDX, item=ECX, on on the stack, ret 4.
+static void __fastcall EccSinkFast2(int a, int b) { g_eccSink[0] = a + b; g_eccClob(); }
+PIN_FUNC(EccSinkFast2);
+void C_vt_003AB4C8::SetItemOn(int item, bool on)
+{
+    CONV_STACK(on);
+    EccSinkFast2(item, (int)this);
+    g_eccSink[1] = on;
+}
+// 0xD4700: this, a, b on the stack, c=EDX, ret 0xC.
+static void __fastcall EccSinkFast(int a, int b) { g_eccSink[2] = a + b; g_eccClob(); }
+PIN_FUNC(EccSinkFast);
+void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(b);
+    EccSinkFast(0, c);
+    g_eccSink[3] = a + b + (int)this;
+}
+// 0xD5DA0 (this=ESI, three stack args, ret 0xC).
+void C_vt_003AB5D0::Func_D5DA0(int a, int b, int c)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    CONV_STACK(c);
+    g_eccSink[4] = a + b + c;
+    g_eccClob();
+    g_eccSink[5] = ((volatile int *)this)[1];
+    g_eccSink[6] = ((volatile int *)this)[2];
+}
+// 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
+void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+{
+    CONV_STACK(body);
+    ECC_FRAME();
+    g_eccSink[3] = (int)header;
+    g_eccSink[4] = header->columns;
+    g_eccF[0] = centreX;
+    XmmBusy1();
+    g_eccF[1] = centreX;
+    g_eccSink[5] = (int)body + (int)this;
+    g_eccClob();
+    g_eccSink[6] = (int)this;
+}
+// 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
+void C_vt_003AB4C8::SetItem(int item, int on, float scale)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(item);
+    CONV_STACK(on);
+    ECC_FRAME();
+    g_eccF[2] = scale;
+    XmmBusy5();
+    g_eccF[3] = scale;
+    g_eccSink[6] = item + on;
+    g_eccClob();
+}
+CVec4 g_feWhite;
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_eccSink[0] = (int)spr; }
+#include "../../../src/net/net_004.cpp"
+// 0x1C6850 CFeTexDict::Alloc: the real body (leaf, clobbers EDX/ECX only).
+CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+{
+    CONV_STACK(parent);
+    CFeHeap *heap = m_layers[layer].blocks.heap;
+    CFeBlockList *list = &m_layers[layer].blocks;
+    CFeBlock *block = heap->freeList;
+    if (block) {
+        heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        if (list->used) {
+            block->next = list->used;
+            list->used->prev = block;
+        } else {
+            block->next = 0;
+        }
+        list->used = block;
+    }
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
+}
+// 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
+static volatile float g_eccFa, g_eccFb;
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+                                const unsigned short *text, const void *params, int a, int b)
+{
+    g_eccFa = height;
+    XmmBusy6();
+    g_eccFb = height;
+    CONV_STACK(pos);
+    CONV_STACK(pivot);
+    CONV_STACK(fade);
+    CONV_STACK(text);
+    CONV_STACK(params);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    char *p = (char *)this;
+    g_eccClob();
+    g_eccSink[0] = p[8];
+    g_eccSink[1] = (int)pos;
+    g_eccSink[2] = (int)pivot;
+    g_eccSink[3] = (int)fade;
+    g_eccSink[4] = (int)text;
+    g_eccSink[5] = (int)params;
+    g_eccSink[6] = a;
+    g_eccSink[7] = b;
+}
 COnlineScreen3ABECC g_screenECC;
 
 void AlignedCaller(int n)
@@ -57,6 +214,7 @@ void AlignedCaller(int n)
     ECC_FRAME();
     g_screenECC.Func_99B90();
     g_screenECC.m_mode = n;
+    g_screenECC.Func_9BBA0();
 }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

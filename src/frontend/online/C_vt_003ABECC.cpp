@@ -6,6 +6,15 @@
 #include "assets/idlist.h"
 #include "assets/events.h"
 #include "cg1/cgsid.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/menudesc.h"
+#include "core/textbank.h"
+#include "core/conv.h"
+#include "audio/sfxplayer.h"
+#include "game/raceobj.h"
+#include "assets/vehicledb.h"
+#include "net/fesprites.h"
+#include "frontend/online/screens_C_vt_003AC0C0.h"
 
 // FUNCTION: 0x00099510 ?BuildOptionList@COnlineScreen3ABECC@@
 // Builds the list of selectable categories: two fixed entries, then every vehicle category (2-8)
@@ -319,4 +328,248 @@ void COnlineScreen3ABECC::Func_9A0D0()
         return;
     if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
         Func_9A3A0();
+}
+
+extern const int g_fe_393758[];         // 0x00393758 (.rdata: text ids of the page-0 options)
+extern float g_fe_572104[];             // 0x00572104 the scale per item type
+
+// Whether item `mode` of a menu body is flagged disabled (inlined at each use).
+static CVec2 s_textPos    = CVec2(320.0f, 352.0f);      // 0x4052F0 description text box
+static CVec2 s_textPivot  = CVec2(0.5f, 0.5f);          // 0x4052F8
+static CVec2 s_panelSize  = CVec2(64.0f, 304.0f);       // 0x405300
+static CVec2 s_panelAnchor = CVec2(512.0f, 96.0f);      // 0x405308
+
+static __forceinline char BodyDisabled(const SMenuBody *b, int mode)
+{
+    if (b->m_10 && mode >= 0 && mode <= b->style)
+        return ((const char *)b->m_10)[mode];
+    return 0;
+}
+
+// FUNCTION: 0x0009a8d0 ?Func_9A8D0@COnlineScreen3ABECC@@ (NONMATCHING structure and branch layout match; SetItemOn passes the dword as is in the game (our bool param adds cmp/setne; needs an int overload of SetItemOn 0xF0CB0), the case-2 loads/store order of lo/hi/sel, the g_feTextBoxParams store order and texture/text register homes (same unsolved region as 0xA59A0/0xA5EE0) differ; tried: --*sel form, early hi++, branch swap of the disabled arm, param store reorder)
+// Left/right on one option column (the page picked by m_list.pos): steps the value with wrap-around,
+// redraws the item and (on the first column) re-rolls the dependent pair, then shows the matching
+// description text box and the select/disabled hint.
+void COnlineScreen3ABECC::Func_9A8D0()
+{
+    int *sel;
+    int hi;
+    int lo;
+    switch (m_list.pos) {
+    case 0:
+        sel = &m_mode;
+        hi = 5;
+        lo = 0;
+        break;
+    case 1:
+        hi = *(int *)((char *)this + 0x6e0);
+        sel = &m_6ec;
+        lo = 0;
+        break;
+    case 2:
+        lo = *(unsigned short *)((char *)this + 0x94);
+        hi = *(unsigned short *)((char *)this + 0x96);
+        sel = &m_6f0;
+        hi++;
+        break;
+    case 3:
+        hi = m_count;
+        sel = &m_6f4;
+        lo = 0;
+        break;
+    default:
+        return;
+    }
+    int old = *sel;
+    if (g_race.input.MenuLeft(0)) {
+        if (--*sel < lo)
+            *sel = hi - 1;
+    } else if (g_race.input.MenuRight(0)) {
+        if (++*sel >= hi)
+            *sel = lo;
+    }
+    if (*sel == old)
+        return;
+    if (m_list.pos != 0) {
+        m_f4 = 0;
+        g_sfx.Func_141440();
+        g_widgetMgr.m_w0B9C.SetItemOn(m_list.pos, *sel);
+    }
+    if (m_list.pos == 0) {
+        unsigned char page = *((unsigned char *)this + 0x700);
+        m_f4 = 0;
+        if (page == 0 || page == 1) {
+            m_6e8 = 0;
+            m_6ec = 0;
+            CgsID pick = PickRandomTrackB();
+            m_pairs[0].a = (int)pick;
+            m_pairs[0].b = (int)(pick >> 32);
+            *(int *)((char *)this + 0x210) = 1;
+        }
+        g_sfx.Func_141440();
+        g_widgetMgr.m_w0B9C.SetItemOn(m_list.pos, *sel);
+        if (g_fe_55496A)
+            g_widgetMgr.m_w4A30.Release();
+        switch (*sel) {
+        case 0:
+            Func_9AFE0();
+            break;
+        case 1:
+            Func_9B530();
+            break;
+        case 2:
+        case 3:
+        case 4:
+            Func_9BBA0();
+            break;
+        }
+    } else if (m_list.pos == 1 && *sel == 0) {
+        CgsID pick = PickRandomUnlocked();
+        ((COptionPair *)((char *)this + 0x218))->a = (int)pick;
+        ((COptionPair *)((char *)this + 0x218))->b = (int)(pick >> 32);
+    }
+    if (m_list.pos != 0)
+        return;
+    if (g_fe_55496A)
+        g_widgetMgr.m_w4A30.Release();
+    C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+    if (BodyDisabled((const SMenuBody *)((char *)this + 8), *sel)) {
+        unsigned a = w.Raw<unsigned>(0x10) & ~0x10u;
+        int b = w.Raw<int>(0x14);
+        w.Func_D5DA0(a, b, 3);
+        int textId = (*sel == 0 || *sel == 1) ? 0x2d0 : 0x2cf;
+        const unsigned short *text = g_textBank->strings[textId];
+        CVec2 offset(0.0f, 0.0f);
+        int texture = g_feTextureId;
+        float height = s_panelAnchor.x - 16.0f;
+        g_feTextBoxParams.offset = offset;
+        g_feTextBoxParams.a = -1;
+        g_feTextBoxParams.b = -1;
+        g_feTextBoxParams.scale = 1.0f;
+        g_feTextBoxParams.size = 26.0f;
+        g_feTextBoxParams.font = g_font;
+        g_fe_55496A = true;
+        g_widgetMgr.m_w4A30.m_0B = false;
+        CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
+        g_fe_554990 = box;
+        box->SetupTextBox(height, &s_textPos, &s_textPivot, &g_feFade, text, &g_feTextBoxParams, 3, 0);
+        g_fe_554994 = 0;
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
+        g_fe_554994 = panel;
+        panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3000, &s_panelSize, 0x11b, 0);
+        return;
+    }
+    unsigned a = w.Raw<unsigned>(0x10) | 0x10u;
+    int b = w.Raw<int>(0x14);
+    w.Func_D5DA0(a, b, 3);
+}
+
+// FUNCTION: 0x0009bba0 ?Func_9BBA0@COnlineScreen3ABECC@@ (NONMATCHING block structure matches; game keeps 0 in EBX (cmp [mem],bl) and re-reads the body style byte from [ebp+0xc] where ours forwards the constant 5 and uses ESI/DL, header pointer in ESI vs direct [edi+4] stores, IsLocked loop temps (bl/test) differ; tried: do-while loop (rolled like the game), IsLocked helper, char-valued BodyDisabled, mode2 store-0-then-1)
+// Rebuilds the four-column option menu of the vehicle page (modes 2-4): the unlocked-vehicle table, the
+// header and the four bodies, then redraws the item values and sets the hint for the current mode.
+void COnlineScreen3ABECC::Func_9BBA0()
+{
+    char *p = (char *)this;
+    bool mode2 = false;
+    if (m_mode == 2)
+        mode2 = true;
+    *(int *)(p + 0x548) = 0x2cb;
+    CgsID first = PickRandomUnlocked();
+    ((COptionPair *)(p + 0x218))->a = (int)first;
+    ((COptionPair *)(p + 0x218))->b = (int)(first >> 32);
+    *(int *)(p + 0x6e0) = 1;
+    int i = 0;
+    do {
+        if (IsLocked(i))
+            continue;
+        int n = *(int *)(p + 0x6e0);
+        CgsID id = g_vehicleIds[i];
+        ((COptionPair *)(p + 0x218))[n].a = (int)id;
+        ((COptionPair *)(p + 0x218))[n].b = (int)(id >> 32);
+        *(int *)(p + 0x548 + *(int *)(p + 0x6e0) * 4) = i >= 0 ? 0x5ad + i : 0x47b;
+        (*(int *)(p + 0x6e0))++;
+    } while (++i < 100);
+    SMenuHeader *header = (SMenuHeader *)(p + 4);
+    unsigned short n = header->count;
+    header->columns = 4;
+    if (n < 4)
+        header->count = n;
+    else
+        header->count = 3;
+    SMenuBody *body = (SMenuBody *)(p + 8);
+    body->title = g_textBank->strings[0x2b9];
+    body->items = (void *)g_fe_393758;
+    body->style = 5;
+    body->kind = 4;
+    body->m_0e = 0;
+    body->m_10 = (int)(p + 0x98);
+    body->m_04 = 0;
+    SMenuBody *body2 = (SMenuBody *)(p + 0x1c);
+    body2->m_0e = BodyDisabled(body, m_mode);
+    body2->title = g_textBank->strings[0x2bb];
+    body2->items = p + 0x548;
+    body2->style = (unsigned char)*(int *)(p + 0x6e0);
+    body2->kind = 4;
+    body2->m_10 = 0;
+    body2->m_04 = 0;
+    SMenuBody *body3 = (SMenuBody *)(p + 0x30);
+    if (mode2) {
+        body3->title = g_textBank->strings[0x2bd];
+        body3->items = (void *)g_textBank->strings[0x3a7];
+        body3->style = 1;
+        body3->kind = 1;
+        body3->m_0e = 1;
+    } else {
+        body3->title = g_textBank->strings[0x2bd];
+        body3->items = p + 0x94;
+        body3->style = (unsigned char)(p[0x96] - p[0x94]);
+        body3->kind = 5;
+        body3->m_0e = BodyDisabled(body, m_mode);
+    }
+    body3->m_10 = 0;
+    body3->m_04 = 0;
+    BuildOptionList();
+    SMenuBody *body4 = (SMenuBody *)(p + 0x44);
+    body4->title = g_textBank->strings[0x2be];
+    body4->items = p + 0xa0;
+    body4->style = (unsigned char)m_count;
+    body4->kind = 4;
+    body4->m_0e = BodyDisabled(body, m_mode);
+    body4->m_10 = 0;
+    body4->m_04 = 0;
+    if (g_widgetMgr.m_w0B9C.m_active)
+        g_widgetMgr.m_w0B9C.Release();
+    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(0, m_mode, g_fe_572104[type]);
+    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(1, m_6ec, g_fe_572104[type]);
+    if (!mode2) {
+        type = g_widgetMgr.m_w0B9C.Items()[2].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(2, m_6f0, g_fe_572104[type]);
+    }
+    type = g_widgetMgr.m_w0B9C.Items()[3].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(3, m_6f4, g_fe_572104[type]);
+    C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+    if (BodyDisabled(body, m_mode)) {
+        unsigned a = w.Raw<unsigned>(0x10);
+        int b = w.Raw<int>(0x14);
+        if (w.m_active) {
+            CFeWidget *base = &w;
+            base->Release();
+        }
+        w.Func_D4700(a & ~0x10u, b, 3);
+    } else {
+        unsigned a = w.Raw<unsigned>(0x10);
+        int b = w.Raw<int>(0x14);
+        if (w.m_active) {
+            CFeWidget *base = &w;
+            base->Release();
+        }
+        w.Func_D4700(a | 0x10u, b, 3);
+    }
 }

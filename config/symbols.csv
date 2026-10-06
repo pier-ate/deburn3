@@ -5048,3 +5048,12 @@ address,name,kind,convention,confidence,source,notes
 0x0056F140,g_fe_56F140,data,float,low,p393_fron,BuildMenu menu y
 0x0056F154,g_fe_56F154,data,float,low,p393_fron,BuildMenu menu width
 0x0056F1AC,g_fe_56F1AC,data,float,low,p393_fron,BuildMenu menu x
+0x00099BA0,Func_9BBA0,function,eax-this,medium,p394_fron,COnlineScreen3ABECC::Func_9BBA0 rebuilds the four-column vehicle option menu (modes 2-4)
+0x0009A8D0,Func_9A8D0,function,eax-this,medium,p394_fron,COnlineScreen3ABECC left/right value picker (columns by m_list.pos)
+0x0009AFE0,Func_9AFE0,function,stdcall-this,low,p394_fron,COnlineScreen3ABECC page-0 option 0 handler (undecompiled)
+0x0009B530,Func_9B530,function,stdcall-this,low,p394_fron,COnlineScreen3ABECC page-0 option 1 handler (undecompiled)
+0x00393758,g_fe_393758,data,,medium,p394_fron,.rdata int table (first 0x2c5) used as body items by 0x9BBA0
+0x0046779C,g_fe_46779C,data,,low,p394_fron,results board cell callback table 8 rows x 5 cells x 12 bytes
+0x00467B86,g_fe_467B86,data,,low,p394_fron,results board cell text buffers 8x5x35 wchar
+0x0056C850,g_fe_56C850,data,,low,p394_fron,CFeTextRecord[9][5] results board records
+0x0056D850,g_fe_56D850,data,,medium,p394_fron,CFeTextRecord template (m_text at 0x56D898 gets the dst buffer)

@@ -589,3 +589,81 @@ void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *b
     out.colour = CVec4(_mm_min_ps((spr.colour * owner->colour).v, limit.v));
     spr.draw(&out, &spr.u);
 }
+
+// The two button names of a prompt (indexes above 9 mean "none") and the prompt box itself.
+static __forceinline void ShowButtonPrompt(int prompt, const UTF16 *text, int buttons, int style)
+{
+    const UTF16 *button1 = 0;
+    const UTF16 *button2 = 0;
+    if (g_promptButtons[buttons].first <= 9)
+        button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[buttons].first]];
+    if (g_promptButtons[buttons].second <= 9)
+        button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[buttons].second]];
+    g_widgetMgr.m_w0E70.SetPromptTexts(prompt, text, button1, button2, style, true);
+}
+
+// FUNCTION: 0x0008ac70 ?Func_8AC70@COnlineScreen3ABF84@@
+// The board's per-frame input in state 0: back (bit 0x20000 asks first, bit 0x800000 asks to start)
+// and confirm (bit 0x200000 asks the session owner to start, else the second prompt) with the
+// widget mask at +0x38 deciding which prompt box opens.
+void COnlineScreen3ABF84::Func_8AC70(const COnlinePlayerInput *player)
+{
+    unsigned __int64 mask = RawAt<unsigned __int64>(this, 0x38);
+    bool askStart = false;
+    bool askConfirm = false;
+    bool askBack = false;
+    if ((mask & 0x20000ui64) == 0x20000ui64)
+        askBack = true;
+    if ((mask & 0x800000ui64) == 0x800000ui64)
+        askStart = true;
+    if ((mask & 0x200000ui64) == 0x200000ui64)
+        askConfirm = true;
+    if (RawAt<bool>(this, 0x20) && RawAt<short>((void *)player, 0x58) != 0) {
+        if (askBack) {
+            RawAt<int>(this, 0x24) = 1;
+            g_widgetMgr.m_w49D0.Func_ED140();
+            g_widgetMgr.m_w0D80.Release();
+            ShowButtonPrompt(7, g_textBank->strings[0x123], 7, 5);
+        } else if (askStart) {
+            if (AllPlayersReady()) {
+                BoardShow2();
+            } else {
+                RawAt<int>(this, 0x24) = 2;
+                g_widgetMgr.m_w49D0.Func_ED140();
+                g_widgetMgr.m_w0D80.Release();
+                ShowButtonPrompt(7, g_textBank->strings[0x124], 7, 5);
+            }
+        } else {
+            OnlineScreenBack(3);
+        }
+    }
+    if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
+        BoardShow2();
+    if (RawAt<bool>(this, 0x21) && RawAt<short>((void *)player, 0x40) != 0) {
+        if (askConfirm) {
+            if (g_netSession.IsGameOwner()) {
+                if (AllPlayersReady()) {
+                    BoardShow2();
+                    return;
+                }
+                RawAt<int>(this, 0x24) = 2;
+                g_widgetMgr.m_w49D0.Func_ED140();
+                g_widgetMgr.m_w0D80.Release();
+                ShowButtonPrompt(7, g_textBank->strings[0x124], 7, 5);
+                return;
+            }
+            RawAt<int>(this, 0x24) = 4;
+            g_widgetMgr.m_w49D0.Func_ED140();
+            g_widgetMgr.m_w0D80.Release();
+            ShowButtonPrompt(3, g_textBank->strings[0x546], 3, 1);
+            return;
+        }
+        int pad = g_race.input.m_b38;
+        g_fe_557A68 = 1;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        g_fe_557A6C = pad;
+        PlayFeStartSound();
+    }
+}
