@@ -5017,3 +5017,14 @@ address,name,kind,convention,confidence,source,notes
 0x004D5330,g_textBank2,data,,medium,p387_fron,text bank after g_textBank (CRaceObj+0x2E190)
 0x000A76D0,COnlineScreen3ABDF4::Func_A76D0,function,custom EBX this,medium,p387_fron,game list refresh+pad handling
 0x000A7A00,COnlineScreen3ABDF4::Func_A7A00,function,custom EAX this,medium,p387_fron,main menu accept/back/up/down
+0x0044D104,g_44D104,data,,low,p388_fron,bool[20] read by RefreshMenuLists 0x62470
+0x0044D5F4,g_44D5F4,data,,low,p388_fron,bool[20] copy table
+0x0044D0F0,g_44D0F0,data,,low,p388_fron,bool[10]
+0x0044D5E0,g_44D5E0,data,,low,p388_fron,bool[10] copy
+0x0044D0FA,g_44D0FA,data,,low,p388_fron,bool[10]
+0x0044D5EA,g_44D5EA,data,,low,p388_fron,bool[10] copy
+0x0044D608,g_44D608,data,,low,p388_fron,bool[10] copy of g_goalExtraCopy
+0x0044D612,g_44D612,data,,low,p388_fron,bool[5] copy
+0x0044D127,g_44D127,data,,low,p388_fron,bool[3]
+0x0044D617,g_44D617,data,,low,p388_fron,bool[3] copy
+0x0039213C,g_cpuNames,data,,low,p388_fron,"CPU 1".. stride 10

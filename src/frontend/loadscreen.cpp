@@ -30,6 +30,8 @@
 #include "game/locks.h"
 #include "cg1/spheretree.h"               // CPackedTable
 #include "app/feloadtask.h"               // FixupTextureTable
+#include "frontend/online/screens_C_vt_003ABECC.h"   // g_vehicleUnlocked
+#include "gamemodes/racestats.h"          // g_savedGoalMet
 #include "frontend/randomunlock.h"         // g_feRandom
 #include <string.h>
 #include <float.h>
@@ -71,6 +73,112 @@ void __stdcall LoadHudSlotTextures(SCarSlotTextures *slots)
 {
     for (int i = 0; i < kNumHudSlotTextures; i++)
         slots->m_hud[i] = g_hudTextures->Find(g_hudSlotTexNames[i]);
+}
+
+// Flag tables the menu lists are built from (0x44D00B.. = the saved profile, 0x44D4FB.. = its copy).
+extern bool g_goalDoneCopy[20];         // 0x0044D4FB
+extern bool g_44D104[20], g_44D5F4[20];
+extern bool g_44D0F0[10], g_44D5E0[10];
+extern bool g_44D0FA[10], g_44D5EA[10];
+extern bool g_goalExtraCopy[10];        // 0x0044D118
+extern bool g_44D608[10];
+extern bool g_44D122[5], g_44D612[5];
+extern bool g_44D127[3], g_44D617[3];
+extern bool g_profileCopyB[0x43];       // 0x0044D4B8 the copy of the unlocked tables
+extern int g_tourRaceArgs[];            // 0x00463BB0 (src/track/C_vt_003AA0F8.cpp)
+int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);    // 0x1BDB0 (profile_001.cpp)
+bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region);   // 0x1E3D0 (profile_001.cpp)
+bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region);   // 0x1E4C0 (profile_001.cpp)
+
+// The first index after `cur` set in the first table but not in the second (-1 = none).
+static __forceinline int NextUnset(const bool *a, const bool *b, int n, int cur)
+{
+    int i = cur + 1;
+    for (; i < n; i++) {
+        if (a[i] && !b[i])
+            return i;
+    }
+    return -1;
+}
+
+static __forceinline bool IsPlain(const SProfileRecord *p)
+{
+    if (p->m_49A)
+        return false;
+    return true;
+}
+
+// FUNCTION: 0x00062470
+// Rebuilds the menu lists of the request block, then picks the list the menu starts on.
+void __stdcall RefreshMenuLists(CFrontEndRequest *req)
+{
+    SProfileRecord *profile = g_profile;
+    for (int step = 0; step < 12; step++) {
+        int v = -1;
+        req->m_count[step] = 0;
+        do {
+            switch (step) {
+            case 0:
+                v = NextUnset(g_savedGoalMet, g_goalDoneCopy, 20, v);
+                req->m_listA[req->m_count[0]++] = v;
+                break;
+            case 1:
+                v = NextOpenCup(v, 0, (int)profile);
+                req->m_list0[req->m_count[1]++] = v;
+                break;
+            case 2:
+                v = NextUnset(g_44D104, g_44D5F4, 20, v);
+                req->m_list1[req->m_count[2]++] = v;
+                break;
+            case 3:
+                v = NextUnset(g_44D0F0, g_44D5E0, 10, v);
+                req->m_list2[req->m_count[3]++] = v;
+                break;
+            case 4:
+                v = NextUnset(g_44D0FA, g_44D5EA, 10, v);
+                req->m_list3[req->m_count[4]++] = v;
+                break;
+            case 7:
+                v = NextUnset(g_vehicleUnlocked, g_profileCopyB, 0x43, v);
+                req->m_list7[req->m_count[7]++] = v;
+                break;
+            case 6:
+                v = NextUnset(g_44D122, g_44D612, 5, v);
+                req->m_list5[req->m_count[6]++] = v;
+                break;
+            case 5:
+                v = NextUnset(g_goalExtraCopy, g_44D608, 10, v);
+                req->m_list4[req->m_count[5]++] = v;
+                break;
+            case 8:
+                v = NextUnset(g_44D127, g_44D617, 3, v);
+                req->m_list6[req->m_count[8]++] = v;
+                break;
+            case 9:
+            case 10:
+            case 11:
+                v = -1;
+                break;
+            }
+        } while (v != -1);
+    }
+    req->m_398 = -1;
+    int first = g_tourRaceArgs[8];
+    for (int region = 0; region < 3; region++) {
+        if (region != first && Func_1E3D0(IsPlain(profile), profile, region)) {
+            if (first != 0 && Func_1E4C0(IsPlain(profile), profile, 0)) {
+                req->m_398 = 0;
+                return;
+            }
+            if (first != 1 && Func_1E4C0(IsPlain(profile), profile, 1)) {
+                req->m_398 = 1;
+                return;
+            }
+            if (first != 2 && Func_1E4C0(IsPlain(profile), profile, 2))
+                req->m_398 = 2;
+            return;
+        }
+    }
 }
 
 // FUNCTION: 0x00062830

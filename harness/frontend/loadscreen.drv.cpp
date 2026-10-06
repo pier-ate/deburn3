@@ -21,6 +21,8 @@
 #include "fx/fxtypes.h"
 #include "vehicle/netsnapshot.h"
 #include "camera/tracktables.h"
+#include "gamemodes/racestats.h"
+#include "frontend/online/screens_C_vt_003ABECC.h"
 
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 SProfileRecord  *g_profile;             // 0x0044CFBC
@@ -78,12 +80,46 @@ SCarId g_carId;
 CBreakerState g_breakerState;           // 0x00739C60
 void Func_4DD00() { g_ldClob(); }
 void CHudView::Reset() { g_ldSink = this; g_ldClob(); }
-// 0x62470 (ret 4).
-void __stdcall RefreshMenuLists(CFrontEndRequest *req)
+// Flag tables RefreshMenuLists reads (0x44D00B.. saved profile, 0x44D4B8.. its copy).
+bool g_goalDoneCopy[20], g_44D104[20], g_44D5F4[20], g_44D0F0[10], g_44D5E0[10], g_44D0FA[10], g_44D5EA[10];
+bool g_goalExtraCopy[10], g_44D608[10], g_44D122[5], g_44D612[5], g_44D127[3], g_44D617[3], g_profileCopyB[0x43];
+bool g_savedGoalMet[kNumGoals], g_vehicleUnlocked[0x43];
+int g_tourRaceArgs[16];
+void *volatile g_ldEscFlags[] = { g_goalDoneCopy, g_44D104, g_44D5F4, g_44D0F0, g_44D5E0, g_44D0FA, g_44D5EA, g_goalExtraCopy, g_44D608, g_44D122, g_44D612, g_44D127, g_44D617, g_profileCopyB, g_savedGoalMet, g_vehicleUnlocked, g_tourRaceArgs };
+// 0x1BDB0 NextOpenCup (cup=ECX, unused EDX, profile on the stack, ret 4).
+int g_ldShift;
+int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack)
 {
-    CONV_STACK(req);
-    g_ldSink = req;
+    CONV_STACK(unusedStack);
+    g_ldShift = 1 << cup;
     g_ldClob();
+    return g_ldShift;
+}
+// 0x1E3D0 / 0x1E4C0 (flag=EAX, record=EBX, region on the stack, ret 4).
+int g_ldA, g_ldB, g_ldC, g_ldD;
+bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region)
+{
+    CONV_STACK(region);
+    g_ldSink = (void *)(flag + 0);
+    int x = g_ldA, y = g_ldB;
+    g_ldClob();
+    ((int *)record)[0] = region + x + y;
+    g_ldClob();
+    g_ldA = x + 1; g_ldB = y + 2; g_ldSink = (void *)(x * y);
+    g_ldA = x - 1; g_ldB = y - 2;
+    return ((int *)record)[1] != 0;
+}
+bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region)
+{
+    CONV_STACK(region);
+    g_ldSink = (void *)(flag + 4);
+    int x = g_ldC, y = g_ldD;
+    g_ldClob();
+    ((int *)record)[4] = region + x + y;
+    g_ldClob();
+    g_ldC = x + 1; g_ldD = y + 2; g_ldSink = (void *)(x * y);
+    g_ldC = x - 1; g_ldD = y - 2;
+    return ((int *)record)[5] != 0;
 }
 
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
@@ -126,6 +162,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     g_out[5] = NextList5(&g_frontEndRequest, g_hudPlainMode, g_frontEndRequest.m_list5[0]);
     g_out[6] = NextList6(&g_frontEndRequest, g_hudPlainMode, g_frontEndRequest.m_list6[0]);
     ApplyPendingProfile(&g_frontEndRequest, g_delta, a, b);
+    RefreshMenuLists(&g_frontEndRequest);
     FormatWithText(&g_text, g_text, g_buf);
     LoadFeSlotTextures(&g_slots);
     LoadHudSlotTextures(&g_slots);

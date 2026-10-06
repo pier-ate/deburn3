@@ -15,25 +15,32 @@ struct CFrontEndRequest
     void Func_61E40();                  // 0x61E40 (this ESI; p36_fe: caches session-dependent flags in the block)
     char pad000[0x1c];
     unsigned m_1c;                      // +0x1C bit flags of the rows the front end shows (0xE5270 walks bits 1..0x20)
-    char pad020[0x138 - 0x20];
+    char pad020[0xE4 - 0x20];
+    int  m_listA[21];                   // +0xE4 (count at +0x35C)
     int  m_list0[5];                    // +0x138 thresholds (count at +0x35D)
     int  m_list1[21];                   // +0x14C ids, the next entry follows (count at +0x35E)
     int  m_list2[11];                   // +0x1A0 (count at +0x360)
     int  m_list3[11];                   // +0x1CC (count at +0x360)
-    char pad1F8[0x308 - 0x1F8];
+    int  m_list7[0x44];                 // +0x1F8 (count at +0x363)
     int  m_list4[11];                   // +0x308 (count at +0x361)
     int  m_list5[6];                    // +0x334 (count at +0x362)
     int  m_list6[4];                    // +0x34C (count at +0x364)
-    char pad35C;
-    signed char m_n0;                   // +0x35D
-    signed char m_n1;                   // +0x35E
-    char pad35F;
-    signed char m_n2;                   // +0x360
-    signed char m_n3;                   // +0x361
-    signed char m_n4;                   // +0x362
-    char pad363;
-    signed char m_n5;                   // +0x364
-    char pad365[0x39C - 0x365];
+    union {
+        signed char m_count[12];        // +0x35C one entry count per list (index = list step)
+        struct {
+            char pad35C;
+            signed char m_n0;           // +0x35D
+            signed char m_n1;           // +0x35E
+            char pad35F;
+            signed char m_n2;           // +0x360
+            signed char m_n3;           // +0x361
+            signed char m_n4;           // +0x362
+            char pad363;
+            signed char m_n5;           // +0x364
+        };
+    };
+    char pad368[0x398 - 0x368];
+    int  m_398;                         // +0x398 the list the menu starts on (-1 = none)
     bool m_dirty;                       // +0x39C
 };
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
