@@ -151,11 +151,17 @@ void *volatile harness_escape_box[] = {&g_partVerts};
 static __declspec(noinline) void CallBox()
 {
     SPartBoxPts *r = PartBoxFromVerts(&g_partBoxOut, &g_partVerts);     // 0x131764: eax = out, edx = 0x478a48
+    BuildHull128180((CPartHull *)&g_partVerts, (const CVec4 *)r);       // 0x131770: edx = the box, eax = 0x478a48
     g_sinkP = (int)r;
 }
 
+static __declspec(noinline) void CallPlay(CPartEffects *e, CCarEntity *car, int a, int b, float t)
+{
+    e->PlayEffect(car, a, b, 1.0f, t);      // 0x23db4: this=EBX, car=EAX, push 0.5f; push 1.0f
+}
 extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n, CPartDyn *dyn, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
 {
+    CallPlay((CPartEffects *)fx, (CCarEntity *)dyn, id, part, t);
     CallAxisAngle();
     CallBox();
     fx->Func_1298B0(t * 1.5f);                // 0x12addd: push ebx; xmm3 = t * k

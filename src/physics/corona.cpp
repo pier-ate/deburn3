@@ -456,6 +456,95 @@ void __stdcall FxSub180EE0(SFxCrashRacer *racer, CCoronaFx *fx, SFxPoints *pts)
     }
 }
 
+// The car as 0x181130 reads it: the light direction at +0xB0, the def (matrix at +0, point block at +0x40)
+// and the damage record.
+struct SFxGlassBlock
+{
+    char           pad00[0x1678];
+    SFxGlowPoint  *lists[2];                               // +0x1678 / +0x167C
+    char           pad1680[0x1688 - 0x1680];
+    SFxGlowPoint  *glass;                                  // +0x1688
+    char           pad168C[0x16B1 - 0x168C];
+    unsigned char  count0, count1;                         // +0x16B1 / +0x16B2
+    char           pad16B3[0x16B5 - 0x16B3];
+    unsigned char  glassCount;                             // +0x16B5
+};
+struct SFxGlassDef { CMatrix m; SFxGlassBlock *block; char pad44[4]; };
+struct SFxGlassCar
+{
+    char          pad00[0xB0];
+    CVec4         m_b0;                                    // +0xB0
+    char          padC0[0xCC0 - 0xC0];
+    SFxGlassDef  *def;                                     // +0xCC0
+    SFxFireDmg   *damage;                                  // +0xCC4
+};
+
+// FUNCTION: 0x00181130 ?FxDoVehicleGlass@@YGXPAUCCoronaFx@@PAUSFxCrashCarEx@@PBUSFxPoints@@@Z (NONMATCHING convention (3 stack args, ret 0xC), flow, constants, min via MinF, TransformPoint/Direction and both call set-ups match in shape; differs: frame 0x124 vs 0x114 and local layout (game: hoisted light*1.75 temporaries at the top above light, matrix, lighting pair; ours leaves a 0x20 hole between them), car loaded into ECX/def into EAX where the game has car=EAX/def=ECX, 1.75 in XMM3 vs XMM1; tried: MinF, named scaled locals (frame 0x104 but scaled at the bottom), temporaries via const CVec4& params, car->m_b0*1.75 instead of the light copy)
+// Glass shards (and a second spray of fragments) from the car's glass points, then shards from the
+// two per-side point lists.
+void __stdcall FxDoVehicleGlass(CCoronaFx *fx, SFxCrashCarEx *carp, const SFxPoints *pts)
+{
+    SFxGlassCar *car = (SFxGlassCar *)carp;
+    SFxPoints none;
+    none.a = 0.0f;
+    none.b = 1.0f;
+    CMatrix m;
+    m = car->def->m;
+    CVec4 light;
+    light = car->m_b0;
+    unsigned char count = car->def->block->glassCount;
+    if (count) {
+        float inv = 1.0f / (float)count;
+        float size = MinF(inv * 180.0f, 50.0f);
+        float mist = MinF(inv * 125.0f, 40.0f);
+        const SFxGlowPoint *pt = car->def->block->glass;
+        do {
+            CVec4 p;
+            p = pt->pos;
+            CVec4 pos = TransformPoint(m, p);
+            CVec4 q;
+            q = pt->dir;
+            CVec4 axis = TransformDirection(m, q);
+            float heat = car->damage->heat;
+            float base = ((float *)car->def)[0x34 / 4];
+            FxSpawnGlass(12, 0, fx, &pos, &axis, &light, size, &none, 1.0f, 1, 1);
+            FxGlassSpray183140(2, &axis, fx, &pos, light * 1.75f, 0, light * 1.75f, mist, (pos.y + heat) - base);
+            pt++;
+            count--;
+        } while (count);
+    }
+    SFxGlassBlock *blk = car->def->block;
+    unsigned char c1 = blk->count1;
+    unsigned char c0 = blk->count0;
+    unsigned char total = c1 + c0;
+    if (total) {
+        float size = MinF(1.0f / (float)total * 100.0f, 25.0f);
+        const SFxGlowPoint *pt = car->def->block->lists[0];
+        bool second = false;
+        for (;;) {
+            if (c0) {
+                unsigned n = c0;
+                do {
+                    CVec4 p;
+                    p = pt->pos;
+                    CVec4 pos = TransformPoint(m, p);
+                    CVec4 q;
+                    q = pt->dir;
+                    CVec4 axis = TransformDirection(m, q);
+                    FxSpawnGlass(13, 0, fx, &pos, &axis, &light, size, pts, 1.0f, 1, 1);
+                    pt++;
+                    n--;
+                } while (n);
+            }
+            if (second)
+                break;
+            pt = car->def->block->lists[1];
+            second = true;
+            c0 = c1;
+        }
+    }
+}
+
 // FUNCTION: 0x00181610 ?DoVehicleSteam@SFxCrashCarEx@@ (NONMATCHING convention (this=ECX, ret 0xC, FxSpawnSteam kind=EAX), frame, matrix movaps copy and the call set-up match; scheduling differs: the game reloads this->def into EDX before loading fx/damage and keeps the steam block in ESI (count tested in AL, loop mask in CL), we load fx into EDX and keep steam in EAX/EBX; also the pos result copy order; tried: CMatrix m = x (rep movsd), cached def pointer, p as copy-construct vs assignment, steam/mask loaded first, matrix first)
 // A steam puff at every point of the car's steam list whose damage bit is set.
 void SFxCrashCarEx::DoVehicleSteam(CCoronaFx *fx, float intensity, const SFxPoints *lighting)
@@ -1345,5 +1434,72 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CCoronaFx *fx, const CVec4 *pos, 
         if (!big)
             break;
         big = false;
+    }
+}
+
+// ---- added by p353_phys ----
+// FUNCTION: 0x001834e0 ?FxBurst1834E0@@YGXPAUCCoronaFx@@PBUCVec4@@11MMPBUSFxPoints@@_N1@Z (NONMATCHING convention (end=EAX, ret 0x20, FxSpawnSteam/FxGlassSpray call set-ups, rng step and loop flow match in shape); differs: our end/pos land in ESI/EDI the other way round from the game (pos=ESI, end=EDI, fx=EBX), the game keeps rng=ESI while ours takes EDI, ours hoists the 4/6/7-lane range constants into XMM4/XMM6/XMM7 and the dir*1.2 / start copies into XMM3/XMM5 where the game keeps them on the stack ([esp+0x80], [esp+0x70], [esp+0x140]) with a bigger frame (0x144 vs 0x114); tried: end as first param (lands on the stack), end last, end second, signed vs unsigned idx)
+// A burst along the segment start..end: four steam puffs, a glass-style spray, then `count` shape
+// particles whose positions are spread along the segment and pushed out of the plane of `dir`.
+void __stdcall FxBurst1834E0(CCoronaFx *fx, const CVec4 *pos, const CVec4 *start, const CVec4 *dir, float count,
+                             float h, const SFxPoints *pts, bool flag, const CVec4 *end)
+{
+    CONV_STACK(fx); CONV_STACK(pos); CONV_STACK(start); CONV_STACK(dir); CONV_STACK(count); CONV_STACK(h); CONV_STACK(pts); CONV_STACK(flag);
+    SFxTrailFx *tf = (SFxTrailFx *)fx;
+    FxSpawnSteam(14, fx, pos, start, end, count * 4.0f, pts, 1.0f, 0, false, flag);
+    FxSpawnSteam(15, fx, pos, start, end, count * 4.0f, pts, 1.0f, 0, false, flag);
+    FxSpawnSteam(16, fx, pos, start, end, count * 6.0f, pts, 1.0f, 0, false, flag);
+    FxSpawnSteam(17, fx, pos, start, end, count * 6.0f, pts, 1.0f, 0, false, flag);
+    FxGlassSpray183140(1, start, fx, pos, *end, 0, *dir, count * 16.0f, h);
+    tf->rng.Int();
+    unsigned a0 = (unsigned)tf->rng.a;
+    unsigned idx = a0 - a0 / 4 * 4;
+    CVec4 dir12 = *dir * 1.2f;
+    CVec4 s;
+    s = *start;
+    CVec4 diff;
+    diff.v = _mm_sub_ps(end->v, start->v);
+    CVec4 lo, hi;
+    SFxRandRange rE, rA, rC;
+    lo.x = -4.0f; lo.y = 2.0f; lo.z = -4.0f;
+    hi.x = 4.0f; hi.y = 2.9f; hi.z = 4.0f;
+    rE.base = lo;
+    rE.scale.v = _mm_sub_ps(hi.v, lo.v);
+    lo.x = 0.001f; lo.y = 0.001f; lo.z = 0.001f;
+    hi.x = 1.0f; hi.y = 1.0f; hi.z = 1.0f;
+    rA.base = lo;
+    rA.scale.v = _mm_sub_ps(hi.v, lo.v);
+    lo.x = 5.0f; lo.y = 0.905006f; lo.z = pts->a; lo.w = 1.0f;
+    hi.x = 0.8f; hi.y = 0.66874f; hi.z = 0.0f; hi.w = 0.75f;
+    rC.base = hi;
+    rC.scale.v = _mm_sub_ps(lo.v, hi.v);
+    CVec4 col;
+    col.x = 0.8f; col.y = 0.66874f; col.z = 0.0f; col.w = 0.75f;
+    int n = (int)count;
+    if (n > 0) {
+        do {
+            CVec4 r = tf->rng.Vec4InRange(&rC);
+            CVec4 p = tf->rng.PointInRange(&rE);
+            unsigned u1 = tf->rng.Int();
+            unsigned u2 = tf->rng.Int();
+            float t = (float)u2 * g_breakerRandScale;
+            float sc = (float)u1 * g_breakerRandScale * 0.4f + 0.5f;
+            CVec4 q;
+            q.v = _mm_add_ps(s.v, (diff * t).v);
+            p.v = _mm_add_ps(p.v, (q * sc).v);
+            float dot = dir12.x * p.x + dir12.y * p.y + dir12.z * p.z;
+            if (dot < 0.0f)
+                p.v = _mm_sub_ps(p.v, (dir12 * dot).v);
+            CVec4 v = tf->rng.PointInRange(&rA);
+            v.Normalise();
+            col.x = r.z;
+            col.y = r.z;
+            col.z = r.w * r.z;
+            fx->pools[idx].AddParticle(*(const RwV3d *)pos, *(const RwV3d *)&p, *(const RwV3d *)&v, h, col, r.x, tf->m_time);
+            idx++;
+            if (idx == 4)
+                idx = 0;
+            n--;
+        } while (n);
     }
 }

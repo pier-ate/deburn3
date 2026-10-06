@@ -88,6 +88,109 @@ bool CPartHull::Func_1280C0(int c, int d, int b, int a)
     return false;
 }
 
+// The block CPartHull::m_arr points at, as 0x128180 fills it: twelve points, twenty triangles (byte
+// indices), their planes and a list of edge index pairs.
+struct SHullBlock
+{
+    unsigned char *idx;                     // +0x00: triangle corner indices (3 per triangle)
+    CVec4         *planes;                  // +0x04: normal xyz, plane distance in w
+    CVec4         *pts;                     // +0x08
+    unsigned char *edges;                   // +0x0C: index pairs, low index first
+    char           pad10[4];                // +0x10
+    int            m_14;                    // +0x14
+    char           count;                   // +0x18: points in use
+    char           numTris;                 // +0x19
+    char           m_1a;                    // +0x1A
+};
+#define HULL_BLK ((SHullBlock *)hull->m_arr)
+// The game's triangle writes come in two shapes: indexed stores and then an (unused) advance of the
+// pointer by `base`, or the advance first and stores at 0..2.
+#define HULL_TRI(base, a, b, c) { t = HULL_BLK->idx; t[base] = a; t[(base) + 1] = b; t[(base) + 2] = c; t += base; }
+#define HULL_TRI_ADV(base, a, b, c) { t = HULL_BLK->idx; t += base; t[0] = a; t[1] = b; t[2] = c; }
+
+// FUNCTION: 0x00128180 ?BuildHull128180@@YAXPAUCPartHull@@PBUCVec4@@@Z (NONMATCHING convention (hull=EAX, src=EDX, caller-pop), the 12-point copy loop (2 x 6 movaps) and the Func_1280C0 call set-up match up to the first triangle group; differs: the game keeps a real `add eax,base` of the triangle pointer (dead after the stores in most groups, live in the 0x1e/0x21 style groups) which our compiler deletes, and the byte constant register is 0xa in the game (bl, first loaded after the first add) but 2 in ours, so every later store differs; edge/plane loop untested past that point; tried: stores through one pointer per group, trailing/leading pointer advance, shared tails after the convex tests)
+// Builds the twelve-point hull from the source points: copies them, writes the twenty triangle
+// corner triples (two pairs depend on which diagonal of a quad is convex, tested with
+// CPartHull::Func_1280C0), then the plane of each triangle and its edge list.
+void BuildHull128180(CPartHull *hull, const CVec4 *src)
+{
+    for (int i = 0; i < 12; i++)
+        HULL_BLK->pts[i] = src[i];
+    HULL_BLK->count = 12;
+    HULL_BLK->numTris = (char)(HULL_BLK->count - 2) * 2;
+    HULL_BLK->m_1a = (char)(HULL_BLK->count - 2) * 3;
+    HULL_BLK->m_14 = 0;
+    unsigned char *t;
+    HULL_TRI(0, 0, 1, 2);
+    { t = HULL_BLK->idx; t[3] = 8; t[5] = 9; t += 3; t[1] = 10; }
+    HULL_TRI(6, 0, 2, 4);
+    HULL_TRI(9, 1, 5, 3);
+    HULL_TRI(12, 0, 4, 8);
+    HULL_TRI(15, 2, 10, 6);
+    HULL_TRI(18, 1, 3, 2);
+    HULL_TRI(21, 4, 2, 6);
+    HULL_TRI_ADV(24, 3, 5, 7);
+    HULL_TRI_ADV(27, 9, 10, 11);
+    if (hull->Func_1280C0(6, 10, 8, 4)) {
+        HULL_TRI_ADV(30, 4, 6, 8);
+        t = HULL_BLK->idx; t += 33; t[1] = 6;
+    } else {
+        HULL_TRI_ADV(30, 4, 6, 10);
+        t = HULL_BLK->idx; t += 33; t[1] = 4;
+    }
+    t[0] = 8;
+    t[2] = 10;
+    if (hull->Func_1280C0(7, 5, 9, 11)) {
+        HULL_TRI_ADV(36, 5, 9, 7);
+        t = HULL_BLK->idx; t += 39; t[1] = 9;
+    } else {
+        HULL_TRI_ADV(36, 5, 9, 11);
+        t = HULL_BLK->idx; t += 39; t[1] = 5;
+    }
+    t[0] = 7;
+    t[2] = 11;
+    HULL_TRI(42, 0, 8, 1);
+    HULL_TRI(45, 1, 8, 9);
+    HULL_TRI(48, 1, 9, 5);
+    HULL_TRI(51, 2, 3, 10);
+    HULL_TRI_ADV(54, 3, 11, 10);
+    HULL_TRI_ADV(57, 3, 7, 11);
+    int e = 0;
+    for (int i = 0; i < HULL_BLK->numTris; i++) {
+        const unsigned char *t = HULL_BLK->idx + i * 3;
+        int a = t[0];
+        int b = t[1];
+        int c = t[2];
+        CVec4 v0 = Vec4Sub(HULL_BLK->pts[b], HULL_BLK->pts[a]);
+        CVec4 v1 = Vec4Sub(HULL_BLK->pts[c], HULL_BLK->pts[a]);
+        CVec4 n = Vec4Cross(v1, v0);
+        if (n.Dot(n) >= 2.3283064e-10f)
+            n.Normalise();
+        CVec4 *pl = HULL_BLK->planes;
+        pl[i].x = n.x;
+        pl[i].y = n.y;
+        pl[i].z = n.z;
+        HULL_BLK->planes[i].w = n.Dot(HULL_BLK->pts[a]);
+        t = HULL_BLK->idx + i * 3;
+        unsigned char ea = t[0], eb = t[1], ec = t[2];
+        if (ea < eb) {
+            HULL_BLK->edges[e] = ea;
+            HULL_BLK->edges[e + 1] = eb;
+            e += 2;
+        }
+        if (eb < ec) {
+            HULL_BLK->edges[e] = eb;
+            HULL_BLK->edges[e + 1] = ec;
+            e += 2;
+        }
+        if (ec < ea) {
+            HULL_BLK->edges[e] = ec;
+            HULL_BLK->edges[e + 1] = ea;
+            e += 2;
+        }
+    }
+}
+
 #pragma inline_depth(0)                 // the game calls CVec4::Normalise (0x11640) out of line here; the rest is expanded by hand
 // FUNCTION: 0x00128680 (NONMATCHING body, case order, constants and the rep movsd copy match instruction for instruction; only the out pointer: the game receives it directly in EBX (caller-pop, frame 0x58), we take it from the stack ([ebp+8], ret 4, frame 0x54); tried: struct return (slot goes to the stack the same way), out/part declaration orders, caller helper with CMatrix locals vs global out matrices vs calls directly in HarnessEntry)
 // The rest-pose matrix of a part type from the model: types 2 and 3 are an identity basis at a model
@@ -1285,6 +1388,124 @@ void __stdcall AddHit(const float *dir, CPartDyn *obj, const CVec4 *pos, float t
     obj->m_hits[idx].dirTime.w = t;
     obj->m_hits[idx].kind = 3;
 }
+
+// The effects object as 0x12AD60 sees it (the same object as CPartFx / CPartDyn): the bound car, the
+// part box scale selector at +0x38 and the push direction and time it feeds MovePartClamped.
+struct SPartPlay
+{
+    char   pad00[0x08];
+    int    m_08, m_0c;                  // +0x08 / +0x0C: the two words passed in
+    char   pad10[0x38 - 0x10];
+    int    m_38;                        // +0x38: box scale selector (0: 0.75 box, 1: 0.9 box, 2: 0.75 box, else unit)
+    char   pad3C[0x47 - 0x3C];
+    char   m_47;                        // +0x47
+    char   pad48[0x140 - 0x48];
+    CVec4  m_140;                       // +0x140
+    CVec4  m_150;                       // +0x150 (xyz = push direction (0, 0, 1))
+    char   pad160[0x17C - 0x160];
+    float  m_17c;                       // +0x17C
+};
+struct SPlaySlot { CVec4 pos; char pad10[0x30]; };      // 0x40 bytes, from layout +0xA0
+struct SPlayLayout
+{
+    char      pad00[0x90];
+    CVec4     m_90;                     // +0x90
+    SPlaySlot slots[6];                 // +0xA0
+    CVec4     m_220;                    // +0x220 (y = +0x224)
+    char      pad230[0xA70 - 0x230];
+    float     m_a70;                    // +0xA70
+};
+extern CVec4 g_boxScale45;
+extern CVec4 g_boxScaleB;
+extern CVec4 g_boxScaleOne;
+
+// The box one pushed part of 0x12AD60 is limited to: the part's slot position stretched along x and
+// pulled in along y, between the min and the max of two corners.
+static __forceinline void PlayPart(SPartPlay *self, SPlayLayout *L, int slotIdx, int part)
+{
+    CVec4 pp = ((SPlaySlot *)((char *)L + 0xA0))[slotIdx].pos;
+    CVec4 sc;
+    switch (self->m_38) {
+    case 0:
+    case 2:
+        sc = g_boxScale45;
+        break;
+    case 1:
+        sc = g_boxScaleB;
+        break;
+    default:
+        sc = g_boxScaleOne;
+        break;
+    }
+    CVec4 q;
+    q.v = _mm_mul_ps(pp.v, sc.v);
+    float f = L->m_a70;
+    CVec4 v;
+    v.v = _mm_add_ps(L->slots[0].pos.v, (L->m_90 * f).v);
+    v.y = v.y + (L->m_220.y - L->slots[0].pos.y) * 0.5f;
+    float bx = (pp.x - q.x) * 1.4f + pp.x;
+    float qy = (pp.z - v.z) * 0.5f + pp.y;
+    float by = (pp.y - qy) * 0.5f + pp.y;
+    q.y = qy;
+    q.z = v.z;
+    CVec4 b;
+    b = pp;
+    b.x = bx;
+    b.y = by;
+    CVec4 bounds[2];
+    bounds[1].v = _mm_min_ps(q.v, b.v);
+    bounds[0].v = _mm_max_ps(q.v, b.v);
+    ((CPartFx *)self)->MovePartClamped(part, &self->m_150, self->m_17c * 0.012f, bounds);
+}
+
+#pragma inline_depth(0)                 // the game calls CVec4::operator= (0x116A0) out of line here
+// FUNCTION: 0x0012ad60 ?PlayEffect@CPartEffects@@QAEXPAUCCarEntity@@HHMM@Z (NONMATCHING convention (car=EAX, four stack dwords, ret 0x10) and the body through the m_140 / m_150 setup, slot copies and the 0.06 / 0.012 constants are as the game in shape; differs: the game keeps this in EBX directly (ours arrives in ECX and is copied to EDI), keeps bounds/A/B/v in separate slots (frame 0x88 vs ours 0x28) and the CPartFx::MovePartClamped / PosePart call-site register set-up is unchecked past that; tried: CarDamage()/CarDef() written out (the inline_depth(0) pragma stops them inlining), CVec4 sum via intrinsics, forceinline PlayPart helper)
+// Plays the part-closing effect for the car: binds to its parts, opens the flaps by the intensity
+// and pushes the two end parts of the layout inwards between their box corners.
+void CPartEffects::PlayEffect(CCarEntity *car, int a, int b, float intensity, float duration)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    CONV_STACK(intensity);
+    CONV_STACK(duration);
+    m_car = car;
+    if (!car)
+        return;
+    CCarDamage *damage = *(CCarDamage **)((char *)car + 0xCC4);   // CarDamage() written out: inline_depth(0) is in force
+    m_b = damage;
+    if (!damage)
+        return;
+    CCarDef *def = *(CCarDef **)((char *)car + 0xCC0);
+    m_a = def;
+    if (!def)
+        return;
+    m_c = def->m_layout;
+    if (!m_c)
+        return;
+    if (intensity <= 0.0f)
+        return;
+    SPartPlay *self = (SPartPlay *)this;
+    self->m_08 = a;
+    self->m_0c = b;
+    self->m_47 = 1;
+    ((unsigned char *)damage)[0x101B] = 1;
+    ((CPartFx *)this)->Func_1298B0(intensity * 0.06f);
+    self->m_17c = intensity;
+    SPlayLayout *L = (SPlayLayout *)m_c;
+    CVec4 s5 = ((SPlaySlot *)((char *)L + 0xA0))[g_partSlotTable[5]].pos;
+    CVec4 s4 = ((SPlaySlot *)((char *)L + 0xA0))[g_partSlotTable[4]].pos;
+    CVec4 sum;
+    sum.v = _mm_add_ps(s4.v, s5.v);
+    self->m_140 = sum * 0.5f;
+    self->m_150.x = 0.0f;
+    self->m_150.y = 0.0f;
+    self->m_150.z = 1.0f;
+    PlayPart(self, (SPlayLayout *)m_c, g_partSlotTable[4], 4);
+    PlayPart(self, (SPlayLayout *)m_c, g_partSlotTable[5], 5);
+    PosePart((CPartFx *)this, 1);
+    PosePart((CPartFx *)this, 2);
+}
+#pragma inline_depth()
 
 // FUNCTION: 0x0012b280 (NONMATCHING this arrives in ECX and is copied to ESI (push esi/pop esi) instead of arriving directly in ESI; body, switch and calls match; tried: this-cast local vs inline casts, layout via m_c reload, 0.0f<x vs early return, CONV_STACK(part))
 // Flashes a part of the car: binds the effects to the car's parts, marks the part and fires

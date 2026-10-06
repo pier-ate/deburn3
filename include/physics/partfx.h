@@ -227,4 +227,8 @@ struct SPartBoxPts { CVec4 c[12]; };                           // twelve points:
 // 0x127CC0 (box=EAX, src=EDX, caller-pop; returns box): fits the part box from sixteen vertices.
 SPartBoxPts *PartBoxFromVerts(SPartBoxPts *box, const SPartVertRef *src);
 
+// ---- added by p353_phys ----
+// 0x128180 (hull=EAX, src=EDX, caller-pop): fills the twelve-point hull block at hull->m_arr.
+void BuildHull128180(CPartHull *hull, const CVec4 *src);
+
 #endif

@@ -4846,3 +4846,7 @@ address,name,kind,convention,confidence,source,notes
 0x0041A4AC,g_41A4AC,data,,low,p349_vehi,float 0.5 neighbour of g_flowTune 0x41A4B0
 0x005A39EC,g_5A39EC,data,,low,p349_vehi,float 0.0 (g_5A39D8+0x14) used by 0x105340
 0x005A3A10,g_5A3A10,data,,low,p349_vehi,float 0.0 (g_5A39D8+0x38) used by 0x105340
+0x00183140,FxGlassSpray183140,function,custom(ecx=kind;eax=tbl;stack 7;ret 0x1c),low,p353_phys,second glass spray called from DoVehicleGlass and 0x1834E0 (not yet decompiled)
+0x001834e0,FxBurst1834E0,function,custom(eax=end;stack 8;ret 0x20),medium,p353_phys,steam+glass+shape-particle burst along a segment
+0x00128180,BuildHull128180,function,custom(eax=hull;edx=src),medium,p353_phys,12-point icosahedron-style hull: 20 triangles, planes, edges
+0x0012ad60,CPartEffects::PlayEffect,function,custom(this=ebx;eax=car;ret 0x10),medium,p353_phys,closes the two end flaps with a clamped push

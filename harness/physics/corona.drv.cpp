@@ -22,7 +22,7 @@ CCoronaFx g_fx;                             // 0x005A9A00
 CGraphicsManager g_graphicsManager;         // 0x004D6170
 bool g_hudHidden;                           // 0x0073BACA
 void *volatile harness_escape[] = {&g_fx, &g_currentView, &g_graphicsManager, &g_hudHidden};
-volatile int g_s1, g_s2, g_s3;
+volatile int g_s1, g_s2, g_s3, g_s4;
 CTrackAudio g_trackAudio;                   // 0x0040F270
 // g_fxTable60DFD0: defined in src/physics/corona.cpp (tools/datadefs.py)
 void *volatile harness_escape2[] = {&g_trackAudio};
@@ -208,14 +208,16 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     g_fp();
     g_s2 = (int)(a.x + b.x);
 }
-// 0x181130: fx, car, pts on the stack, ret 0xC; realigns the stack.
-void __stdcall FxDoVehicleGlass(CCoronaFx *fx, SFxCrashCarEx *car, const SFxPoints *pts)
+// 0x183140: kind=ECX, tbl=EAX, seven more stack dwords, ret 0x1C; realigns the stack.
+void __stdcall FxGlassSpray183140(int kind, const CVec4 *tbl, CCoronaFx *fx, const CVec4 *pos, const CVec4 &axis, int zero, const CVec4 &vel,
+                             float size, float h)
 {
-    CONV_STACK(fx); CONV_STACK(car); CONV_STACK(pts);
+    CONV_STACK(fx); CONV_STACK(pos); CONV_STACK_ASM(axis); CONV_STACK(zero); CONV_STACK_ASM(vel); CONV_STACK(size); CONV_STACK(h);
     ALIGN_NEED();
-    g_s3 = (int)fx + (int)car;
+    g_s3 = (int)tbl + kind;
     g_fp();
-    g_s1 = (int)pts;
+    g_s1 = (int)fx + (int)pos + (int)&axis + zero + (int)&vel;
+    g_s2 = (int)(size + h);
 }
 // 0x14D580: this=ECX, car=ESI.
 void CTrackAudio::Func_14D580(CCarEntity *car)
@@ -323,6 +325,10 @@ static __declspec(noinline) void CallGlass(const CVec4 *pos, const CVec4 *axis, 
 }
 
 static void CallInit17EE00();
+static __declspec(noinline) void CallBurst1834E0(const CVec4 *end, const CVec4 *pos, const CVec4 *start, float count, const SFxPoints *pts, bool flag)
+{
+    FxBurst1834E0(&g_fx, pos, start, &g_vecUp, count, count, pts, flag, end);   // 0x1840f6: push g_vecUp ... eax = end
+}
 static void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate, float h, bool big);
 extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
 {
@@ -337,6 +343,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     CallTrail((SFxTrailCar *)hc, &g_fx);
     CallRand4(&g_rngA, (const SFxRandRange *)b, out);
     CallGlass(a, b, vel, size, (const SFxPoints *)o, size);
+    CallBurst1834E0(a, b, vel, size, (const SFxPoints *)o, arg != 0);   // 0x1840f6
+    FxDoVehicleGlass(&g_fx, (SFxCrashCarEx *)e, (const SFxPoints *)o);   // 0x181a5c: push pts; push car; push fx
     ((SFxCrashCarEx *)e)->UpdateEffects(&g_fx);
     ((SFxCrashCarEx *)e)->DoVehicleSteam(&g_fx, size, (const SFxPoints *)a);   // 0x181971: ecx = car
     ((SFxCrashCarEx *)e)->DoVehicleFire(&g_fx, 1.0f);   // 0x18199a: push 1.0f; push fx; ecx = car
@@ -419,4 +427,19 @@ void CSparkPool::Add(const RwV3d &pos, const RwV3d &vel, float height, float tim
 static __declspec(noinline) void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate, float h, bool big)
 {
     FxBurst182CB0(d, &g_fx, p, v, rate, h, big);   // 0x1885cb: eax = dir, six stack dwords
+}
+
+// ---- p353_phys: 0x1834E0 ----
+// 0x3C0D0 CShapeParticlePool::AddParticle: this=ECX, pos=EAX, vel=EDX, spin=EDI, height=XMM5, colour/size/time on the stack, ret 0xC.
+void CShapeParticlePool::AddParticle(const RwV3d &pos, const RwV3d &vel, const RwV3d &spin, float height, const CVec4 &colour, float size, float time)
+{
+    CONV_STACK_ASM(colour); CONV_STACK(size); CONV_STACK(time);
+    g_s1 = (int)this + (int)&pos;
+    g_s4 = (int)&vel;
+    g_sparkF = height;
+    XmmBusy5();
+    g_sparkF = height;
+    g_fp();
+    g_s2 = (int)&spin + (int)spin.x;
+    g_s3 = (int)spin.y + (int)&spin;
 }

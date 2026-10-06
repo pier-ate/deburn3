@@ -328,6 +328,15 @@ extern SFxSteamKind g_fxSteamKinds[];   // 0x003A3648
 void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CCoronaFx *fx, const CVec4 *pos, const CVec4 *axis, const CVec4 *vel,
                             float k, const SFxPoints *lighting, float intensity, bool zero, bool one);
 
+// ---- added by p353_phys ----
+// 0x183140 (kind=ECX, tbl=EAX, six more stack dwords, ret 0x1C; not yet decompiled): second glass spray.
+void __stdcall FxGlassSpray183140(int kind, const CVec4 *tbl, CCoronaFx *fx, const CVec4 *pos, const CVec4 &axis, int zero, const CVec4 &vel,
+                             float size, float h);
+
+// 0x1834E0 (end=EAX, fx/pos/start/dir/count/h/pts/flag on the stack, ret 0x20; callers 0x1840F6 0x184710 0x185CB4).
+void __stdcall FxBurst1834E0(CCoronaFx *fx, const CVec4 *pos, const CVec4 *start, const CVec4 *dir, float count,
+                             float h, const SFxPoints *pts, bool flag, const CVec4 *end);
+
 // ---- added by p345_phys ----
 // 0x17EE00 (fx on the stack, ret 4; CB3EffectsManager::Init): resets every pool, list and texture.
 bool __stdcall FxInit17EE00(CCoronaFx *fx);
