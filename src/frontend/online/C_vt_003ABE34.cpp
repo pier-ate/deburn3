@@ -74,6 +74,85 @@ int OnlineMessageGroup(unsigned kind)
 int  OnlineReadPadChar();
 void OnlineEnterWait();
 
+// FUNCTION: 0x000b3c40 ?Func_B3C40@COnlineScreen3ABE34@@
+// The message prompt's result (this=ESI), by the message group at +0x114: confirming or backing out
+// leaves with the stored result and the exit action for the group, retrying (4/1/5) selects the
+// Live user again, and the back result of the other groups plays the back sound.
+void COnlineScreen3ABE34::Func_B3C40()
+{
+    int r = g_widgetMgr.m_w0E70.Poll(0, true);
+    switch (m_114) {
+    case 0:
+    case 3:
+    case 5:
+        if (r == 0 || r == 4 || r == 13) {
+            OnlineShowBackPrompt();
+            m_37c = 3;
+            m_380 = 3;
+            m_110 = 6;
+        } else if (r == 1 || r == 5 || r == 14) {
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            if (!g_sfx.m_backStarted) {
+                g_sfx.m_backStarted = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            }
+        }
+        return;
+    case 4:
+        if (r == 0 || r == 4) {
+            OnlineShowBackPrompt();
+            m_37c = 1;
+            m_380 = 3;
+            m_110 = 6;
+        } else if (r == 1 || r == 5) {
+            g_xnetLink.Func_1B6640((const char *)this + 4);
+            m_110 = 2;
+            OnlineEnterWait();
+        }
+        return;
+    case 6:
+        if (r == 0)
+            Func_B3E70();
+        return;
+    case 2:
+    case 7:
+    case 8:
+    case 9:
+        if (r == 0 || r == 4)
+            goto backSound;
+        return;
+    case 1:
+        if (r == 0 || r == 4) {
+            OnlineShowBackPrompt();
+            m_37c = 3;
+            m_380 = 2;
+            m_110 = 6;
+            return;
+        }
+        if (r != 1 && r != 5)
+            return;
+    backSound:
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+}
+
 // FUNCTION: 0x000b4350 ?Func_B4350@COnlineScreen3ABE34@@ (NONMATCHING only the two `push ecx` (this of 0xD5AD0 kept in ECX across Release) vs our stand-in re-materialising the address: the real 0xD5AD0 does not write ECX, a calling stand-in must; tried: leaf stand-in with pinned thiscall (ignored by LTCG), Touch stand-in)
 // Passcode entry (state 3): appends the typed pad character (shown as `*`), accepts the four-character
 // code with A (sends it, state 2), and removes the last character / leaves with B.

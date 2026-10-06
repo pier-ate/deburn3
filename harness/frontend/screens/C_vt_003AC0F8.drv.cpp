@@ -9,6 +9,7 @@
 #include "assets/events.h"
 #include "cg1/cgsid.h"
 #define SS_GLOBALS
+#define SS_PLAY
 #include "screen_standins.h"
 
 // Real callees: CgsIDToString 0x1AECC0 (valuedb_001), CIdList::IsEnabled/Find 0x1575A0/0x1575F0 (assets_007).
@@ -74,19 +75,34 @@ const int g_choices[12] = { 0x3FF, 0x400 };
 COptionRange g_range;
 COption g_items[8];
 
-// 0x79360: this=EDI (used twice after an opaque call, load/store only).
-void C_vt_003AC0F8::Func_79360()
+// Stand-ins for the callees of 0x79360 (p355_fron). 0x17790 CInput::MenuAccept: this=ESI (kept),
+// player=AL; 0x17810.. MenuBack/Up/Down/Left/Right: this=EDX through a pinned __fastcall sink.
+#include "frontend/online/screens_C_vt_003ABF34.h"
+COnlinePlayerInput g_onlinePlayers[8];  // 0x004AE724
+void *volatile g_escape79360[] = { g_onlinePlayers };
+static volatile int g_inSink[16];
+bool CInput::MenuAccept(char player)
 {
-    ALIGN_NEED();
-    AlignNeedLeaf0();
-    AlignNeedLeaf1();
-    int *p = (int *)g_ssPtr;
+    g_inSink[0] = player;
     g_ssClob();
-    g_ssSink[0] = *(volatile int *)this;
-    g_ssSink[1] = *((volatile int *)this + 1);
-    g_ssSink[3] = *p;
-    g_ssSink[4] = p[1];
+    m_b38 = (char)g_inSink[1];
+    g_inSink[2] = (int)this + (int)pads[1].index;
+    return g_inSink[3] != 0;
 }
+static void __fastcall MenuSink(int a, int b) { g_inSink[4] = a + b; g_ssClob(); }
+PIN_FUNC(MenuSink);
+bool CInput::MenuBack(char player) { g_inSink[5] = player; MenuSink(6, (int)this); return g_inSink[6] != 0; }
+bool CInput::MenuUp(char player) { g_inSink[5] = player; MenuSink(2, (int)this); return g_inSink[7] != 0; }
+bool CInput::MenuDown(char player) { g_inSink[5] = player; MenuSink(3, (int)this); return g_inSink[8] != 0; }
+bool CInput::MenuLeft(char player) { g_inSink[5] = player; MenuSink(0, (int)this); return g_inSink[9] != 0; }
+bool CInput::MenuRight(char player) { g_inSink[5] = player; MenuSink(1, (int)this); return g_inSink[10] != 0; }
+// 0x141400 (this=EAX).
+void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+// 0x1582D0 (CgsID on the stack, cdecl): outside this TU.
+static volatile CgsID g_evTrackSink;
+CgsID GetEventTrack(CgsID event) { g_evTrackSink = event; g_ssClob(); return g_evTrackSink; }
+PIN_FUNC(GetEventTrack);
+
 // 0x79590: this on the stack, ret 4.
 void C_vt_003AC0F8::Func_79590()
 {
@@ -100,6 +116,7 @@ void C_vt_003AC0F8::Func_79590()
 void C_vt_003AC0F8::Slot1() {}
 C_vt_003AC0F8 g_s0F8;
 CgsID PickRandomTrackA();
+CgsID __stdcall PickRandomTrackAInRegion(int region);
 
 CgsID g_pickOut;
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
@@ -107,6 +124,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
     g_s0F8.ShowMenuThreeCols(count);
     g_s0F8.ShowMenuTwoCols(count);
     g_pickOut = PickRandomTrackA();
+    g_pickOut = PickRandomTrackAInRegion(g_s0F8.Mode());
     g_s0F8.Slot0();
     g_items[0].InitChoice(0x3DB, g_choices, 12, 0, 0);
     g_items[1].InitRange(&g_range, 0x3DC, 0, 0);

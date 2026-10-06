@@ -12,6 +12,10 @@
 #include "assets/idlist.h"
 #include "assets/events.h"
 #include "cg1/cgsid.h"
+#include "audio/sfxplayer.h"
+#include "game/raceobj.h"
+#include "frontend/fecommon.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"   // g_onlinePlayers
 
 // FUNCTION: 0x00078d50
 void COption::InitChoice(int textId, const void *choices, char count, char b, int c)
@@ -52,6 +56,70 @@ void C_vt_003AC0F8::Slot0()
             break;
         }
     }
+}
+
+// FUNCTION: 0x00079360 ?Func_79360@C_vt_003AC0F8@@
+// Mode 0 of the screen (this=EDI): accept picks the highlighted entry (an event list for modes 2
+// and 3, a plain list otherwise) and leaves with a sound, back leaves with the back sound, up/down
+// move the selection (+0x24 of the +0x26 entries) and left/right call the other handler.
+void C_vt_003AC0F8::Func_79360()
+{
+    char *p = (char *)this;
+    if (g_race.input.MenuAccept(0)) {
+        int mode = *(int *)(p + 0x20);
+        if (mode >= 2 && mode <= 3) {
+            CgsID *event = (CgsID *)(p + 0x10);
+            *event = *(CgsID *)(p + 0x1E8 + *(int *)(p + 0x6BC) * 8);
+            *(CgsID *)(p + 0x08) = GetEventTrack(*event);
+            *(int *)(p + 0x18) = 0;
+        } else {
+            int sel = *(int *)(p + 0x6B8);
+            *(CgsID *)(p + 0x08) = *(CgsID *)(p + 0xF0 + sel * 8);
+            *(CgsID *)(p + 0x10) = 0;
+            *(int *)(p + 0x18) = *(int *)(p + 0x6C0);
+        }
+        g_fe_557A6C = g_onlinePlayers[4].m_pad00[0];
+        g_fe_557A68 = 0;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    if (g_race.input.MenuBack(0)) {
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    unsigned short *selected = (unsigned short *)(p + 0x24);
+    unsigned short *count = (unsigned short *)(p + 0x26);
+    if (g_race.input.MenuUp(0) && *selected != 0) {
+        (*selected)--;
+        g_sfx.Func_141400();
+        return;
+    }
+    if (g_race.input.MenuDown(0) && (int)*selected + 1 < (int)*count) {
+        (*selected)++;
+        g_sfx.Func_141400();
+        return;
+    }
+    if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
+        Func_79590();
 }
 
 // FUNCTION: 0x00079ff0
@@ -225,6 +293,79 @@ CgsID PickRandomTrackA()
             if (pick == n)
                 break;
             n++;
+        }
+    }
+    return id;
+}
+
+// Region of a track id from the first character of its name: 'U' 0, 'E' 1, 'A' 2, anything else 3.
+static __forceinline int TrackRegionOf(CgsID id)
+{
+    char name[16];
+    CgsIDToString(id, name);
+    switch (name[0]) {
+    case 'A': return 2;
+    case 'E': return 1;
+    default:  return name[0] == 'U' ? 0 : 3;
+    }
+}
+
+// FUNCTION: 0x00079db0 (NONMATCHING only the stack slots of count/n and i are swapped ([esp+0x10]/[esp+0x14]), same as PickRandomTrackA 0x79BF0; separate name buffers per loop match; tried: int i declared first/with init, n declared at top, loop-local i, split declarations)
+// Same as PickRandomTrackA but only counts/picks tracks of the given region.
+// Callers 0x790E4, 0x79732. Returns the id in EDX:EAX (this-less, ret 4).
+CgsID __stdcall PickRandomTrackAInRegion(int region)
+{
+    CgsID id;
+    int count = 0;
+    int i;
+    char nameA[16];
+    char nameB[16];
+    for (i = 0; i < g_trackList.count; i++) {
+        id = g_trackList.ids[i];
+        if (TrackRegionOf(id) == region) {
+            CgsIDToString(id, nameA);
+            if (nameA[3] == 'M')
+                continue;
+            if (g_trackList.IsEnabled(id))
+                continue;
+            if (g_trackList.Find(id) < 0)
+                continue;
+            int t = FindTrackIndex(id);
+            if (t == -1 || g_trackOpen[t])
+                count++;
+        }
+    }
+    int pick = g_feRandom.Int() % count;
+    int n = 0;
+    for (i = 0; i < g_trackList.count; i++) {
+        id = g_trackList.ids[i];
+        if (TrackRegionOf(id) == region) {
+            CgsIDToString(id, nameB);
+            if (nameB[3] == 'M')
+                continue;
+            if (g_trackList.IsEnabled(id))
+                continue;
+            int f = -1;
+            for (int j = 0; j < g_trackList.count; j++) {
+                if (g_trackList.ids[j] == id) {
+                    f = j;
+                    break;
+                }
+            }
+            if (f < 0)
+                continue;
+            int t = -1;
+            for (int j = 0; j < kNumTrackVariants; j++) {
+                if (g_trackVariants[j] == id) {
+                    t = j;
+                    break;
+                }
+            }
+            if (t == -1 || g_trackOpen[t]) {
+                if (pick == n)
+                    break;
+                n++;
+            }
         }
     }
     return id;

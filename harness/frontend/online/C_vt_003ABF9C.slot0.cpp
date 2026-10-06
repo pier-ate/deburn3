@@ -12,8 +12,6 @@ static CVec2 *volatile g_sfAligned;
 
 // 0xB0AC0: this on the stack, ret 4.
 void COnlineScreen3ABF9C::Func_B0AC0() { CONV_STACK_THIS(); ALIGN_NEED(); g_sfSink[3] = (int)this; g_sfClob(); }
-// 0xB0E50: this=EAX.
-void COnlineScreen3ABF9C::Func_B0E50() { ALIGN_NEED(); g_sfSink[4] = (int)this; g_sfClob(); g_sfSink[5] = 1; }
 // 0xB1190: this=EAX.
 void COnlineScreen3ABF9C::Func_B1190() { ALIGN_NEED(); g_sfSink[6] = (int)this; g_sfClob(); g_sfSink[7] = 2; }
 // 0xB06F0: this=EAX.

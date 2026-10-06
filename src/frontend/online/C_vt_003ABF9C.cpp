@@ -15,6 +15,7 @@
 #include "frontend/fecommon.h"          // FormatDistanceText
 #include <stdlib.h>
 #include "core/conv.h"
+#include "core/maths.h"                 // Max
 #include <string.h>
 
 extern float g_fe_56F424;               // 0x0056F424 menu width
@@ -224,6 +225,69 @@ void COnlineScreen3ABF9C::Func_B0D20()
             g_widgetMgr.m_w0E70.Func_CCC90();
         FeSetPrompt(2, g_textBank->strings[0x4D9], 0, false);
         break;
+    }
+}
+
+// FUNCTION: 0x000b0e50 ?Func_B0E50@COnlineScreen3ABF9C@@ (NONMATCHING only the final list stores: the game loads w[ef8] first, adds w[ef0] and stores ee0 then ee2 (ax); ours loads ef0 first (add dx,[ef8]) and stores ee2 before ee0; tried: pos/count store order swapped, short/unsigned short/int forms, rows local, reload of *total)
+// Phase 3 (waiting for the rank list): a failed request shows the result prompt; a finished one
+// centres the view on the player's own rank (when on the first page), loads the rows and opens the
+// list.
+void COnlineScreen3ABF9C::Func_B0E50()
+{
+    char *self = (char *)this;
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    switch (lobby->GetRequestStatus()) {
+    case 2: {
+        CFeListPos *view = (CFeListPos *)(self + 0xEDC);
+        CFeListPos *list = (CFeListPos *)(self + 0xEE0);
+        int *first = (int *)(self + 0xEF0);
+        int own = g_netSession.m_lobby.FindOwnRankEntry();
+        if (*(unsigned short *)(self + 0xF06) == 0 && own != -1 &&
+            RankQueryCount(g_netSession.m_lobby.m_rankQuery) > 5) {
+            *first = own - 2;
+            if (*first + 5 > RankQueryCount(g_netSession.m_lobby.m_rankQuery) &&
+                RankQueryCount(g_netSession.m_lobby.m_rankQuery) > 5)
+                *first = RankQueryCount(g_netSession.m_lobby.m_rankQuery) - 5;
+            if (*first < 0)
+                *first = 0;
+            view->pos = own - *first - 2;
+            view->count = 5;
+        } else {
+            *first = 0;
+        }
+        if (Func_B1EA0(this, *first)) {
+            m_phase = 4;
+            int *start = (int *)(self + 0xEF8);
+            *start = RankQueryFunc_21AD80(g_netSession.m_lobby.m_rankQuery, 0, -0x5B);
+            *(int *)(self + 0xEFC) = *start;
+            int *total = (int *)(self + 0xF00);
+            int rows = Max(*total, RankQueryCount(g_netSession.m_lobby.m_rankQuery) + *start);
+            *total = rows;
+            list->pos = *start + *first;
+            list->count = rows;
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+        }
+        break;
+    }
+    case 1: {
+        m_phase = 5;
+        g_netSession.m_lobby.m_failed = false;
+        g_netSession.m_lobby.m_busy = false;
+        g_netSession.m_lobby.m_aborted = true;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        const unsigned short *const *strings = g_textBank->strings;
+        const unsigned short *text = strings[0x4D9];
+        const unsigned short *button1 = 0;
+        const unsigned short *button2 = 0;
+        if (g_promptButtons[0].first <= 9)
+            button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+        if (g_promptButtons[0].second <= 9)
+            button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+        g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+        break;
+    }
     }
 }
 

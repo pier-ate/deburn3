@@ -81,9 +81,8 @@ SOnlineMessage g_onlineMessages[16];
 COnlinePlayerInput g_onlinePlayers[8];
 static int InitMessages() { for (int i = 0; i < 16; i++) { g_onlineMessages[i].textId = 3 + i; g_onlineMessages[i].prompt = (i * 5) & 9; } return 0; }
 static int g_onlineMsgInit = InitMessages();
-// 0xB34F0: this on the stack, ret 4. 0xB3C40: this=ESI. 0xB4350: this=EDI.
+// 0xB34F0: this on the stack, ret 4. 0xB4350: this=EDI (0xB3C40 is decompiled in src).
 void COnlineScreen3ABE34::Func_B34F0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[10] = m_390; g_onlClob(); }
-void COnlineScreen3ABE34::Func_B3C40() { g_onlClob(); g_onlSink[11] = m_390; g_onlSink[12] = m_110; }
 // 0xB4350 is decompiled now (src); its callees:
 // 0xB4100 polls the pads (returns the character in EAX); 0xB3840 is tail-called.
 int OnlineReadPadChar() { g_onlClob(); return g_onlSink[13]; }
@@ -100,6 +99,15 @@ bool CXNetLink::Func_1B6750(const char *passcode)
     g_onlClob();
     g_onlSink[15] = (int)passcode + (int)this;
     return true;
+}
+// 0x1B6640 CXNetLink::Func_1B6640: this and gamertag on the stack, ret 8.
+int CXNetLink::Func_1B6640(const char *gamertag)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(gamertag);
+    g_onlClob();
+    g_onlSink[16] = (int)gamertag + (int)this;
+    return g_onlSink[16];
 }
 // 0xD5AD0 C_vt_003AB5D0::Release (slot 1): this=ECX (kept).
 // (the real body keeps ECX across the call, the game then pushes ECX: a stand-in that calls out cannot; harness limit)

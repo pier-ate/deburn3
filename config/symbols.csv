@@ -4852,3 +4852,6 @@ address,name,kind,convention,confidence,source,notes
 0x0012ad60,CPartEffects::PlayEffect,function,custom(this=ebx;eax=car;ret 0x10),medium,p353_phys,closes the two end flaps with a clamped push
 0x00088490,CMaskScreenView::Func_88490,function,thiscall-esi-ret4,medium,p354_fron,results prompt of the mask screen; mask bits 0x20000/0x800000/0x200000
 0x0008DA30,C_vt_003ABF14::Slot0,function,thiscall,medium,p354_fron,idle splash screen phase-5 update (virtual slot 0)
+0x00079DB0,PickRandomTrackAInRegion,function,stdcall,medium,p355_fron,PickRandomTrackA with a region filter; CgsID in EDX:EAX; callers 0x790E4 0x79732
+0x0021AD80,RankQueryFunc_21AD80,function,cdecl,low,p355_fron,rank query helper called (q; 0; -0x5B) from Func_B0E50; stores to m_start fields
+0x000B1EA0,Func_B1EA0,function,stdcall,low,p355_fron,ABF9C rank list fill (screen; first row); and esp,-16 frame; returns bool

@@ -23,6 +23,7 @@ void RankQueryDestroy(RankQueryT *query);                                     //
 int  RankQueryCount(RankQueryT *query);                                       // 0x21AC60
 int  RankQueryGetFlags(RankQueryT *query, int entry, unsigned *flags);        // 0x21ABF0
 int  RankQueryGetField(RankQueryT *query, int column, int entry, char *buf, int size); // 0x21ACA0
+int  RankQueryFunc_21AD80(RankQueryT *query, int a, int b);                       // 0x21AD80 (p355: added, placeholder name; cdecl, called (q, 0, -0x5b))
 
 // Tagged "KEY=value" text records.
 int  TagFieldSetNumber(char *buf, int size, const char *tag, int value);      // 0x213630
