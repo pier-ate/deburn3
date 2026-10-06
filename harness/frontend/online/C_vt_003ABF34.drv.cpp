@@ -15,6 +15,8 @@ bool g_fe_5A3759, g_fe_5A375A;
 #define ONL_FEFREE
 #define ONL_SETUP_F0EA0
 #define ONL_ESCAPE_SCREEN_GLOBALS
+#define ONL_SETTEXT_CAD00
+#define ONL_WSTRFORMAT
 #include "online_standins.h"
 #include "core/vec4.h"
 static CVec2 *volatile g_onlAlignedPtr;
@@ -266,6 +268,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.UpdateNATData();
     g_screenLobby.Func_9F7D0();
     g_screenLobby.Func_9ED10(c);
+    g_screenLobby.BuildGameOptionsText();
     if (!g_screenLobby.Func_A3C40((CgsID)b * c, g_fe_57C3CA))     // callers test AL
         g_onlSink[13] = 1;
     g_screenLobby.SetRowLabel(g_screenLobby.At<int>(0x1388), (const char *)b, c != 0, ((const char *)b)[0x32] != 0);

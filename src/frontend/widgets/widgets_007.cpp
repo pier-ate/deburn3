@@ -13,6 +13,7 @@
 #include "net/fesprites.h"
 #include "audio/sfxplayer.h"
 #include "core/conv.h"
+#include "frontend/loadscreen.h"       // g_frontEndRequest, FindGoalSlot
 #include "frontend/fetextpos.h"
 #include "frontend/fedraw.h"
 #include "frontend/fesprite.h"
@@ -186,6 +187,115 @@ void C_vt_003AB520::Select(int index)
     Raw<CFeSpriteDef *>(0x68 + index * 4)->colour = g_feColourSelected;
     FeListScroll(Raw<int>(0x64));
     FeListUpdate(this, index);
+}
+
+extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
+extern bool  g_fe_4A1D44;               // 0x004A1D44 (next to g_hudMaxPools)
+extern float g_fe_571AFC;               // 0x00571AFC (anchor x of the row labels)
+extern const int g_fe_39FB50[];         // 0x0039FB50 (.rdata: text ids of the four rows)
+
+// FUNCTION: 0x000e9da0 ?Setup@C_vt_003AB520@@QAEXHHHHHH@Z (NONMATCHING first compile only: frame 0x64 vs 0x54, this in EDI/constant 1 in EBX where the game has this in EBX and loads the four camera-target dwords after the two byte stores; tried: nothing beyond the Ghidra-shaped first draft; return value not verified (game may return 1 in AL))
+// Builds the selectable list for `mode`: the root node, the bar and label sprites per row (0 and 3/4:
+// four rows, 1/2: one row; mode 4 also a second root with the goal slot) and the row labels.
+void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int f)
+{
+    CONV_STACK_THIS();
+    m_active = true;
+    m_0B = false;
+    CVec4 colour = *(const CVec4 *)g_feCameraTarget;
+    Raw<float>(0x100) = -1.0f;
+    CFeNode *parent = (CFeNode *)g_feTextureId;
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *used = parent->kids.used;
+        if (!used)
+            block->next = 0;
+        else {
+            block->next = used;
+            used->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CFeNode *root = (CFeNode *)(block + 1);
+    root->parent = parent;
+    root->pos = CVec2(0.0f, 0.0f);
+    root->size = CVec2(1.0f, 1.0f);
+    root->colour.x = 1.0f;
+    root->colour.y = 1.0f;
+    root->colour.z = 1.0f;
+    root->colour.w = 1.0f;
+    Raw<CFeNode *>(0xD0) = root;
+    root->colour = colour;
+    CFeNode *second = root;
+    if (useHeap) {
+        Raw<unsigned short *>(0xCC) = g_feTextHeap;
+        g_feTextHeap += 0x60;
+    }
+    Raw<int>(0x10) = a;
+    Raw<int>(0x108) = f;
+    Raw<int>(0xC8) = mode;
+    Raw<int>(0x14) = b;
+    Raw<int>(0x104) = mode;
+    Raw<int>(0x58) = 0;
+    Raw<bool>(0x10C) = true;
+    if (selected < 0)
+        Raw<int>(0x64) = 0;
+    else
+        Raw<int>(0x64) = selected;
+    const unsigned short *labels[9];
+    float pitch = g_fe_571AEC;
+    switch (mode) {
+    case 0:
+        Raw<int>(0x60) = 4;
+        for (int i = 0; i < Raw<int>(0x60); i++) {
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc(m_layer, (int)Raw<CFeNode *>(0xD0));
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc(m_layer, (int)Raw<CFeNode *>(0xD0));
+        }
+        labels[0] = g_textBank->strings[0xA4C / 4];
+        labels[1] = g_textBank->strings[0xA48 / 4];
+        labels[2] = g_textBank->strings[0xA58 / 4];
+        labels[3] = g_textBank->strings[0xA5C / 4];
+        break;
+    case 1:
+    case 2:
+        Raw<int>(0x60) = 1;
+        for (int i = 0; i < Raw<int>(0x60); i++) {
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc(m_layer, (int)Raw<CFeNode *>(0xD0));
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc(m_layer, (int)Raw<CFeNode *>(0xD0));
+        }
+        labels[0] = g_textBank->strings[0x27AC / 4];
+        break;
+    case 4:
+        second = root->AddChild();
+        Raw<CFeNode *>(0xD4) = second;
+        Raw<float>(0x100) = 0.0f;
+        Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<int>(0x64) * 5 - 1, g_fe_4A1D44, Raw<int>(0x64));
+        // fall through
+    case 3:
+        Raw<int>(0x60) = 4;
+        for (int i = 0; i < Raw<int>(0x60); i++) {
+            CFeNode *owner = Raw<int>(0x64) == i ? second : Raw<CFeNode *>(0xD0);
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc(m_layer, (int)owner);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc(m_layer, (int)owner);
+            labels[i] = g_textBank->strings[g_fe_39FB50[i]];
+        }
+        Raw<CFeNode *>(0xD0)->pos = CVec2(0.0f, pitch * 0.5f);
+        break;
+    }
+    Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(m_layer, (int)second);
+    for (int i = 0; i < Raw<int>(0x60); i++) {
+        CFeSpriteDef *spr = (&Raw<CFeSpriteDef *>(0x68))[i];
+        CVec2 pivot(0.5f, 0.5f);
+        CVec2 anchor(g_fe_571AFC, (float)i * pitch + 136.0f);
+        spr->SetupFontText(g_font, &anchor, &pivot, i != Raw<int>(0x64) ? &g_fe_5578B0 : &g_feColourSelected,
+                           labels[i], g_2dTextDraw[1], 25.0f);
+        CVec2 inv(2.0f / spr->size.x, 2.0f / spr->size.y);
+        *(CVec2 *)&spr->textScale = inv;
+    }
+    Select(Raw<int>(0x64));
 }
 
 // FUNCTION: 0x000ec920 ?FeFitText@@YGPBGHPAY08GHPBG@Z (NONMATCHING the trim loop's sum is `addss xmm0,xmm2` (destroys w) where the original copies `movaps xmm1,xmm2; addss xmm1,xmm0`; everything else matches; tried: w + dots, for/break, sum local, do-while, limit < sum, w declared first, WStrLen)

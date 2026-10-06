@@ -16,16 +16,20 @@
 #include "cg1/wstring.h"
 #include "game/raceobj.h"                // g_race.input
 #include "core/conv.h"
+#include "gamemodes/savestate.h"      // g_saveDevice
+#include "score/scoremessage.h"          // FormatInt
 
 // Per-TU constants (their own .bss copies with dynamic initialisers; 0x571098, 0x571118).
 static float kBarEdge  = 640.0f;
 static float kBarSlide = 6.0f * 40.0f + 4.0f;
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
+int  NewestSaveSlot();                  // 0x000D29C0
 
 extern bool  g_fe_55490A;               // 0x0055490A
 extern float g_fe_407C58;               // 0x00407C58 (513.0)
 extern float g_fe_571074;               // 0x00571074 (g_fe_407C58 - 32.0, XCU init 0x2AC250)
+extern int   g_saveSpaceNeeded;         // 0x0044CB14 (profile block)
 extern int   g_fe_5710B0;               // 0x005710B0
 extern float g_fe_5710B8;               // 0x005710B8 (XCU init 0x2AC270)
 
@@ -50,6 +54,7 @@ struct SMenuItem
 {
     const unsigned short *text;
     bool                  highlighted;
+    bool                  m_05;
 };
 
 // FUNCTION: 0x000d0860 ?Func_D0860@C_vt_003AB538@@ (NONMATCHING the game takes only the text id in EDX with all four other arguments on the stack (and a dead push ecx); we put two of them in EAX/ECX; tried: text id first/second/third/fourth/last, CONV_STACK on a/b/c, two leading dummy params, aligned frame in the driver)
@@ -94,6 +99,148 @@ void C_vt_003AB538::Func_D1930(float t)
     CVec2 anchor(0.0f, y);
     ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot,
         ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, (const CVec4 *)g_feCameraTarget, kBarEdge);
+}
+
+// FUNCTION: 0x000d19f0 ?Func_D19F0@C_vt_003AB538@@QAEGI@Z (NONMATCHING structure and per-case stores match the game but register homes differ: the game keeps constants 0/1 in EBX/EDI and `this` in ESI (clobbered as the item pointer in the slot loops, reloaded from the stack slot after), ours keeps this in EBP, 1 in ESI, no zero register and spills the slot index; tried: int vs ushort count/cur, sel<=1 compare, CONV_STACK_THIS, goto-shared FormatInt tails)
+// Fills the item table (+0x10, 8 bytes per item) for the box's mode (+0x90): the button labels,
+// or, for the save-slot lists (mode 6), one entry per slot. Returns the item count (0 when the
+// widget has no mode); the initial selection `sel` is clamped to the item count and stored at +0x0C.
+unsigned short C_vt_003AB538::Func_D19F0(unsigned sel)
+{
+    CONV_STACK_THIS();
+    int count = 1;
+    int cur = 0;
+    switch (Raw<char>(0x90)) {
+    case 1:
+        count = 2;
+        cur = 1;
+        if (sel <= 1)
+            cur = sel;
+        Raw<SMenuItem>(0x10).text = g_textBank->strings[0x680 / 4];
+        Raw<SMenuItem>(0x10).highlighted = false;
+        Raw<SMenuItem>(0x10).m_05 = false;
+        Raw<SMenuItem>(0x18).text = g_textBank->strings[0x684 / 4];
+        Raw<SMenuItem>(0x18).highlighted = false;
+        Raw<SMenuItem>(0x18).m_05 = false;
+        break;
+    case 2:
+        Raw<SMenuItem>(0x10).text = g_textBank->strings[0x6a0 / 4];
+        Raw<SMenuItem>(0x10).highlighted = false;
+        Raw<SMenuItem>(0x10).m_05 = false;
+        break;
+    case 3:
+        count = 2;
+        cur = 1;
+        if (sel <= 1)
+            cur = sel;
+        Raw<SMenuItem>(0x10).text = g_textBank->strings[0x6a0 / 4];
+        Raw<SMenuItem>(0x10).highlighted = false;
+        Raw<SMenuItem>(0x10).m_05 = false;
+        Raw<SMenuItem>(0x18).text = g_textBank->strings[0x6b4 / 4];
+        Raw<SMenuItem>(0x18).highlighted = false;
+        Raw<SMenuItem>(0x18).m_05 = false;
+        break;
+    case 4:
+        count = 2;
+        cur = 1;
+        if (sel <= 1)
+            cur = sel;
+        if (g_feCurrentScreen == &g_screenMgr.m_s3184) {
+            int saves = g_saveDevice.CountSaves(0);
+            Raw<SMenuItem>(0x10).text = g_textBank->strings[0x648 / 4];
+            Raw<SMenuItem>(0x10).highlighted = (saves == 0);
+            Raw<SMenuItem>(0x10).m_05 = false;
+            if (saves == 0)
+                cur = 1;
+        } else {
+            Raw<SMenuItem>(0x10).text = g_textBank->strings[0x648 / 4];
+            Raw<SMenuItem>(0x10).highlighted = false;
+            Raw<SMenuItem>(0x10).m_05 = false;
+        }
+        Raw<SMenuItem>(0x18).text = g_textBank->strings[0x65c / 4];
+        Raw<SMenuItem>(0x18).highlighted = false;
+        Raw<SMenuItem>(0x18).m_05 = false;
+        break;
+    case 5:
+        count = 4;
+        cur = 3;
+        if (sel <= 3)
+            cur = sel;
+        Raw<SMenuItem>(0x10).text = g_textBank->strings[0x648 / 4];
+        Raw<SMenuItem>(0x10).highlighted = false;
+        Raw<SMenuItem>(0x10).m_05 = false;
+        Raw<SMenuItem>(0x18).text = g_textBank->strings[0x64c / 4];
+        Raw<SMenuItem>(0x18).highlighted = false;
+        Raw<SMenuItem>(0x18).m_05 = false;
+        Raw<SMenuItem>(0x20).text = ((const bool *)&g_options)[0x3F] ? g_textBank->strings[0x654 / 4]
+                                                     : g_textBank->strings[0x658 / 4];
+        Raw<SMenuItem>(0x20).highlighted = false;
+        Raw<SMenuItem>(0x20).m_05 = false;
+        Raw<SMenuItem>(0x28).text = g_textBank->strings[0x65c / 4];
+        Raw<SMenuItem>(0x28).highlighted = false;
+        Raw<SMenuItem>(0x28).m_05 = false;
+        break;
+    case 6: {
+        count = 3;
+        cur = NewestSaveSlot();
+        Raw<int>(0x68) = cur;
+        const SProfileRecord *profiles[kNumSaveSlots];
+        if (g_feCurrentScreen == &g_screenMgr.m_s17D8) {
+            for (int i = 0; i < kNumSaveSlots; i++) {
+                SSaveSlot &slot = g_saveGame.m_slots[i];
+                UTF16 *label = (UTF16 *)&Raw<char>(0x92 + i * 0x20);
+                bool ok;
+                profiles[i] = &slot.profile;
+                if (slot.profile.empty) {
+                    ok = true;
+                    goto format1;
+                }
+                if (g_saveGame.Validate(i) == 2) {
+                    WStrCopy(label, g_textBank->strings[0x22bc / 4]);
+                    ok = true;
+                } else {
+                    ok = slot.profile.empty != 0;
+                format1:
+                    int n = i + 1;
+                    FormatInt(&n, label, g_textBank->strings[0x2690 / 4]);
+                }
+                Raw<SMenuItem>(0x10 + i * 8).text = label;
+                Raw<SMenuItem>(0x10 + i * 8).highlighted = ok;
+                Raw<SMenuItem>(0x10 + i * 8).m_05 = false;
+            }
+        } else if (g_feCurrentScreen == &g_screenMgr.m_s17E4 || g_feCurrentScreen == &g_screenMgr.m_s1810) {
+            for (int i = 0; i < kNumSaveSlots; i++) {
+                SSaveSlot &slot = g_saveGame.m_slots[i];
+                UTF16 *label = (UTF16 *)&Raw<char>(0x92 + i * 0x20);
+                bool ok = false;
+                profiles[i] = &slot.profile;
+                if (!slot.profile.empty) {
+                    if (g_saveGame.Validate(i) == 2) {
+                        WStrCopy(label, g_textBank->strings[0x22bc / 4]);
+                        ok = true;
+                    } else {
+                        ok = slot.profile.empty != 0;
+                        goto format2;
+                    }
+                } else if (g_saveDevice.m_freeClusters < g_saveSpaceNeeded) {
+                    WStrCopy(label, g_textBank->strings[0x22bc / 4]);
+                    ok = true;
+                } else {
+                format2:
+                    int n = i + 1;
+                    FormatInt(&n, label, g_textBank->strings[0x2690 / 4]);
+                }
+                Raw<SMenuItem>(0x10 + i * 8).text = label;
+                Raw<SMenuItem>(0x10 + i * 8).highlighted = ok;
+                Raw<SMenuItem>(0x10 + i * 8).m_05 = false;
+            }
+        }
+        break;
+    }
+    }
+    Raw<unsigned short>(0x0E) = (unsigned short)count;
+    Raw<unsigned short>(0x0C) = (unsigned short)cur;
+    return (unsigned short)(count & -(Raw<char>(0x90) != 0));
 }
 
 // FUNCTION: 0x000d1e10 (NONMATCHING convention, frame and every call match; only instruction order differs in the float tails: game loads 2.0 before the sprite pointer and keeps f in XMM1 across the shared rows tail of cases 6/default (cvtsi2ss after the mulss in case 6), ours loads ecx first and orders cvtsi2ss first; tried: operand swap in case 6, goto-shared tail (worse), sprite-first locals)

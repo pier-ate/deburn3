@@ -137,6 +137,7 @@ public:
     void SetRowStyle(int row, unsigned char flags);   // 0xA28F0 (row EAX, this ECX, flags EBX)
     void SetRowIcon(int row, CgsID id, int param);  // 0xA2A20 (row EAX, this EDX, id and param on the stack, ret 0xC)
     void ShowDetail();                  // 0xA3000 (this EAX)
+    void BuildGameOptionsText();        // 0xA3D80 (this on the stack, ret 4): the joined game's one-line options text at +0x1384
     int  VehicleClass(CgsID id);        // 0xA3B30 (ret 8; this is unused): the class index of a vehicle id, else the id's low word
     void ScrollBack();                  // 0xA3420 (this ECX)
     void ShowRows();                    // 0x9FC20 (this ESI): resets the widgets and the row layout, state 1

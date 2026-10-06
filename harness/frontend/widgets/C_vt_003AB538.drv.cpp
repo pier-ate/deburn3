@@ -13,6 +13,8 @@
 #include "common/align.h"
 #include "common/xmmparam.h"
 #include "game/raceobj.h"
+#include "gamemodes/savestate.h"
+#include "score/scoremessage.h"
 
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
@@ -178,6 +180,38 @@ void C_vt_003AB538::Func_D2020(int pos)
     g_clob();
 }
 
+
+// Stand-ins for 0xD19F0: the save device / save game / FormatInt callees and their globals.
+CSaveDevice g_saveDevice;
+SGameOptions g_options;
+void *g_feCurrentScreen;
+int g_saveSpaceNeeded;          // 0x44CB14
+extern "C" char g_screenMgrStorage[0xDD70];
+char g_screenMgrStorage[0xDD70];
+#pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+void *volatile g_esc538d[] = { &g_saveDevice, &g_options, &g_feCurrentScreen, &g_saveSpaceNeeded };
+// 0x1B4520: this in ECX, root in EAX.
+int CSaveDevice::CountSaves(const char *root)
+{
+    g_sink[3] = (int)root << (int)this;
+    g_clob();
+    return g_sink[3];
+}
+// 0x18510 CSaveGame::Validate: this=ECX, slot=EAX, returns int.
+int CSaveGame::Validate(int slot)
+{
+    g_sink[5] = slot << (int)this;
+    g_clob();
+    return g_sink[5];
+}
+// 0x589E0 FormatInt: value=EAX, dst/fmt on the stack, caller-pop; calls out.
+void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
+{
+    g_sink[6] = *value;
+    g_clob();
+    g_sink[7] = (int)dst + (int)fmt;
+}
+
 C_vt_003AB538 g_w538;
 
 int  NewestSaveSlot();
@@ -208,6 +242,7 @@ __declspec(noinline) int CallWidget(int index, float t)
     CallD1830(w, index);
     g_sink[15] = w->Func_D1660(0, 1);
     w->Func_D1930(t);
+    g_sink[14] = w->Func_D19F0(index);
     CVec2 r = w->Func_D1E10(g_textBank->strings[1], index);
     g_fsink[0] = r.x + r.y;
     w->Release();

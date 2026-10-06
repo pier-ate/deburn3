@@ -688,6 +688,110 @@ bool COnlineScreen3ABF34::Func_A3C40(CgsID id, bool flag)
     return false;
 }
 
+// .rdata text-id tables of the lobby game-options text (0xA3D80).
+extern const int g_fe_modeTextIds[];        // 0x00393A8C (mode 0..4)
+extern const int g_fe_limitTextIds[];       // 0x00393AA0 (vehicle limit: 0 any, 1 host's class (class + 2), n class n - 2)
+extern const int g_optionTextIds[];         // 0x0039ED70 (.rdata: 36 text ids)
+
+// GetHostId (0x29B20) as the game inlines it here.
+static __forceinline int InlineHostId()
+{
+    if (g_fe_5A3759)
+        return g_netSession.m_hostPlayerId;
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    return lobby->GetHostPlayerId();
+}
+
+static __forceinline CgsID InfoId(unsigned lo, unsigned hi)
+{
+    union { CgsID id; unsigned part[2]; } u;
+    u.part[0] = lo;
+    u.part[1] = hi;
+    return u.id;
+}
+
+// FUNCTION: 0x000a3d80 ?BuildGameOptionsText@COnlineScreen3ABF34@@ (NONMATCHING control flow, calls and stack args follow the game; register homes differ: the game keeps constant 0 in EBP (zero compares, zero stores) and this in EBX, ours keeps 1 in EBX and this in ESI, batches the cdecl stack pops (add esp,8) where the game pops after every WStrNCat, and the empty string for WStrFormat is a separate local where the game reuses the info record start; tried: lazy CgsID construction, ternary on string pointers, early vs late info reads)
+// Builds the one-line description of the joined game in the text buffer at +0x1384 (mode, track
+// or vehicle, laps, vehicle limit) and shows it in the info widget.
+void COnlineScreen3ABF34::BuildGameOptionsText()
+{
+    CONV_STACK_THIS();
+    UTF16 space[2] = { 0x20, 0 };
+    SLobbyGameInfo info;
+    g_netSession.m_lobby.GetGameInfo(&info);
+    int mode = info.m_mode;
+    *At<UTF16 *>(0x1384) = 0;
+    UTF16 *p;
+    if (mode == 1) {
+        p = WStrNCat(At<UTF16 *>(0x1384), g_fe_57C3CA ? g_textBank->strings[0xEC4 / 4] : g_textBank->strings[0xEC0 / 4], 0x100);
+        WStrNCat(p, g_textBank->strings[0xE9C / 4], 0x100);
+    }
+    p = WStrNCat(At<UTF16 *>(0x1384), g_textBank->strings[g_fe_modeTextIds[mode]], 0x100);
+    p = WStrNCat(p, g_textBank->strings[0xE9C / 4], 0x100);
+    const UTF16 *name;
+    if (mode == 0 || mode == 1) {
+        int index = FindTrackIndex(InfoId(info.m_trackLo, info.m_trackHi));
+        name = g_textBank->strings[index > -1 ? g_optionTextIds[index] : 0x4E9];
+    } else {
+        int index = FindVehicleIndex(InfoId(info.m_eventLo, info.m_eventHi));
+        if (index >= 0)
+            name = g_textBank->strings[index + 0x5AD];
+        else
+            name = g_textBank->strings[0x47B];
+    }
+    p = WStrNCat(p, name, 0x100);
+    p = WStrNCat(p, g_textBank->strings[0xE9C / 4], 0x100);
+    bool trackEnabled = g_trackList.IsEnabled(InfoId(info.m_trackLo, info.m_trackHi));
+    if (trackEnabled && (mode == 0 || mode == 1)) {
+    } else if (mode != 2) {
+        int laps = info.m_1f;
+        if (laps < 0) {
+            *p++ = g_minusSign;
+            laps = -laps;
+        }
+        p = IntToWStr(p, laps, 1, 0);
+        p = WStrNCat(p, space, 0x100);
+        const UTF16 *unit;
+        if (mode == 0 || mode == 1)
+            unit = info.m_1f == 1 ? g_textBank->strings[0xEA4 / 4] : g_textBank->strings[0xEA8 / 4];
+        else
+            unit = info.m_1f == 1 ? g_textBank->strings[0xEAC / 4] : g_textBank->strings[0xEB0 / 4];
+        p = WStrNCat(p, unit, 0x100);
+        p = WStrNCat(p, g_textBank->strings[0xE9C / 4], 0x100);
+    }
+    unsigned limit;
+    if (mode == 1 && g_fe_57C3CA)
+        limit = (unsigned char)info.m_18[1];
+    else
+        limit = (unsigned char)info.m_1b[2];
+    if (limit == 1) {
+        CgsID vehicle;
+        if (g_netSession.IsGameOwner()) {
+            vehicle = *(CgsID *)((char *)&g_netSession + 0x9A38);
+        } else if (InlineHostId() < 0) {
+            vehicle = *(CgsID *)((char *)&g_netSession + 0x9A38);
+        } else {
+            CNetPlayer *host = g_netSession.FindPlayer(InlineHostId());
+            vehicle = OnlinePlayerVehicle(host);
+        }
+        int vclass = vehicle == 0 ? 0 : VehicleClass(vehicle);
+        const UTF16 *text = g_textBank->strings[g_fe_limitTextIds[vclass + 2]];
+        UTF16 none[1] = { 0 };
+        UTF16 buf[0x80];
+        WStrFormat(buf, g_textBank->strings[0xEBC / 4], text ? text : none, 0, 0, 0);
+        WStrNCat(p, buf, 0x100);
+    } else if (limit == 0) {
+        WStrNCat(p, g_textBank->strings[g_fe_limitTextIds[limit]], 0x100);
+    } else {
+        const UTF16 *text = g_textBank->strings[g_fe_limitTextIds[limit]];
+        UTF16 none[1] = { 0 };
+        UTF16 buf[0x80];
+        WStrFormat(buf, g_textBank->strings[0xEBC / 4], text ? text : none, 0, 0, 0);
+        WStrNCat(p, buf, 0x100);
+    }
+    g_widgetMgr.m_w0D08.SetText(At<UTF16 *>(0x1384), false, false, 80.0f);
+}
+
 // FUNCTION: 0x0009ed10 ?Func_9ED10@COnlineScreen3ABF34@@
 // Shows the lobby error `code` (state 0x10): closes the screen's open widgets and the entry
 // blocks, then raises the prompt (like password.cpp's ShowLobbyError).
