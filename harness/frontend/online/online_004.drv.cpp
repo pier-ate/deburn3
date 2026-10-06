@@ -2,6 +2,7 @@
 #include "frontend/online/screens_online_004.h"
 #include "cg1/unicode.h"
 #define FE_STANDIN_PLAY
+#define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 CTextBank *g_textBank;
@@ -23,11 +24,48 @@ bool g_fe_57BD1C;
 #define ONL_FEFREE
 #define ONL_LOBBY
 #define ONL_BUDDY
+#define ONL_WSTRFORMAT
 #define ONL_LEAVEGAME
 #define ONL_MOVETOLOBBY
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 #include "common/align.h"
+
+// ---- 0xA6EE0 / 0xA9120 callees ----
+#include "frontend/online/screens_C_vt_003ABF04.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/C_vt_003AB540.h"
+unsigned short *g_feTextHeap;
+void *volatile g_onlEscape5[] = { &g_feTextHeap };
+// 0xA86D0: this=EAX, an aligned-frame function that calls out.
+static CVec4 *volatile g_a86d0Ptr;
+void COnlineScreen3ABDF4::Func_A86D0() { CVec4 v; g_a86d0Ptr = &v; g_onlSink[14] = m_state; g_onlClob(); }
+// 0xC1970: this=EAX, mode on the stack, ret 4 (tail jump).
+void C_vt_003AB540::Func_C1970(int mode) { CONV_STACK(mode); ONL_ALIGNED_FRAME(); g_onlSink[15] = m_layer + mode; g_onlClob(); }
+// 0xCD7F0: this=ECX (kept), calls out.
+void C_vt_003AB5A8::Func_CD7F0() { ONL_ALIGNED_FRAME(); ((COnlPinned *)this)->Touch(); g_onlSink[16] = 1; }
+// 0x9F790: the lobby's buddy callback (its address is stored).
+bool OnPlayerName(const char *volatile tag, const char *name) { g_onlSink[23] = (int)tag + (int)name; g_onlClob(); return true; }
+// The 0xF40 widget's page selectors (this=EAX, call out), CF2E0 (type and index on the stack, ret 8)
+// and the sound cues (this=EAX).
+void C_vt_003AB5A8::SelectPage2() { g_onlSink[24] = (int)this; g_onlClob(); }
+void C_vt_003AB5A8::SelectPage3() { g_onlSink[25] = (int)this; g_onlClob(); }
+void C_vt_003AB5A8::SelectPage4() { g_onlSink[28] = (int)this; g_onlClob(); }
+void C_vt_003AB5A8::Func_CDF80() { g_onlSink[29] = (int)this; g_onlClob(); }
+void C_vt_003AB5A8::Func_CE080() { g_onlSink[0] = (int)this; g_onlClob(); }
+void C_vt_003AB5A8::Func_CE140() { g_onlSink[1] = (int)this; g_onlClob(); }
+void C_vt_003AB5A8::Func_CE200() { g_onlSink[2] = (int)this; g_onlClob(); }
+void C_vt_003AB5A8::Func_CE250() { g_onlSink[3] = (int)this; g_onlClob(); }
+void C_vt_003AB5A8::Func_CF2E0(int type, int index)
+{
+    CONV_STACK(type);
+    CONV_STACK(index);
+    g_onlSink[4] = (int)this;
+    g_onlClob();
+    g_onlSink[5] = type + index;
+}
+void CSfxPlayer::PlayKbMove() { g_onlSink[6] = (int)this; g_onlClob(); }
+void CSfxPlayer::PlayKbSelect() { g_onlSink[7] = (int)this; g_onlClob(); }
 
 void COnlineScreen3ABDF4::Slot1() {}    // 0x20CD0, the shared empty function
 COnlineScreen3ABDF4 g_screenBDF4;
@@ -37,9 +75,8 @@ void *volatile g_onlEscape4[] = { &g_fe_554954 };
 // Callees in this TU that are not decompiled yet.
 // 0xA71E0, 0xA7A00, 0xA8F80: this=EAX, calls out.
 void COnlineScreen3ABDF4::Func_A7A00() { ONL_ALIGNED_FRAME(); g_onlSink[5] = m_state; g_onlClob(); }
-// 0xA7410, 0xA9120: this on the stack (ret 4).
+// 0xA7410: this on the stack (ret 4).
 void COnlineScreen3ABDF4::Func_A7410() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[7] = m_state; g_onlClob(); }
-void COnlineScreen3ABDF4::Func_A9120() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[8] = m_state; g_onlClob(); }
 // 0xA76D0: this=EBX (kept), calls out.
 void COnlineScreen3ABDF4::Func_A76D0()
 {
@@ -110,6 +147,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     menu->Func_A7D50();
     menu->UpdateMenu();
     menu->Func_A84A0();
+    menu->Open();               // 0x6EF64 / 0x6F0D8
+    menu->Func_A9120();         // 0xA718D (Slot0 state 5)
     // The lobby code takes the callbacks' addresses in aligned mode (R7c).
     ALIGN_TAKE((g_alignTaken = (void *)&OnlinePromptCallbackA, g_alignTaken = (void *)&OnlinePromptCallbackB));
 }

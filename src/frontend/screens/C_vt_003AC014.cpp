@@ -13,11 +13,87 @@
 #include "frontend/fecommon.h"
 #include "frontend/C_vt_003AB5D8.h"
 #include "core/textbank.h"
+#include "app/racetask.h"
 #include <string.h>
 #include <stdlib.h>
 
 void __stdcall RenderLoadingFrame(float t);         // 0x0002F650 (radialblur.cpp; ret 4)
 void Func_77BC0();                                  // 0x00077BC0
+
+extern CVec4  g_feListColour;                       // 0x00557980 (placeholder name)
+extern float  g_fe_56FDE8;                          // 0x0056FDE8 (the screen height static, placeholder name)
+
+// FUNCTION: 0x000778d0 ?Activate@C_vt_003AC014@@QAE_NXZ (NONMATCHING the game keeps zero in EBX (xor ebx,ebx at entry, bl stores, push ebx) and loads g_feTextureId (ESI) / g_feHeapLayers (EDI) up front; ours puts `true` in EBX and loads them later; frame is and esp,-16 but sub 0x18 vs 0x24; same cause as Func_77BC0; tried: return in case 0, texId/layers locals, zero local, dead CVec4)
+// Becomes the current screen and sets up the loading overlay for the front-end's load mode
+// (g_fe_463AF0): 0 only picks the race music, 1/3 show the fader with a backdrop, 2 also arms the
+// car-slot wait.
+bool C_vt_003AC014::Activate()
+{
+    CONV_STACK_THIS();
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    CVec4 dead;                         // only gives the 16-aligned frame
+    C_vt_003AB4F0 *w = &g_widgetMgr.m_w0000;
+    switch (g_fe_463AF0) {
+    case 0:
+        g_raceMusicId = 0x94413FA75E03E9D1ui64;
+        break;
+    case 1:
+    case 3: {
+        int layer = w->m_layer;
+        int texId = g_feTextureId;
+        CFeHeapLayer *layers = g_feHeapLayers;
+        g_feFlag_55927D = true;
+        w->m_active = true;
+        w->m_0B = false;
+        w->m_style = 6;
+        w->m_64 = true;
+        w->m_fade = -1.0f;
+        w->m_fadeTime = -1.0f;
+        w->m_68 = false;
+        layers[layer + 2].mode = 0x10;
+        layers[layer + 1].mode = 8;
+        CFeSpriteDef *spr = g_feTexDict.Alloc(layer, texId);
+        CVec2 size(g_fe_56FD58, g_fe_56FDE8);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(0.0f, 0.0f);
+        w->m_handle = (int)spr;
+        spr->SetupRect(&anchor, &pivot, &size, &g_feListColour);
+        g_widgetMgr.m_w0F08.Func_CB5F0(0);
+        break;
+    }
+    case 2: {
+        int layer = w->m_layer;
+        int texId = g_feTextureId;
+        CFeHeapLayer *layers = g_feHeapLayers;
+        w->m_64 = g_feFlag_55927D;
+        g_feFlag_55927C = true;
+        w->m_active = true;
+        w->m_0B = false;
+        w->m_style = 6;
+        w->m_fade = -1.0f;
+        w->m_fadeTime = -1.0f;
+        w->m_68 = false;
+        layers[layer + 2].mode = 0x10;
+        layers[layer + 1].mode = 8;
+        CFeSpriteDef *spr = g_feTexDict.Alloc(layer, texId);
+        CVec2 size(g_fe_56FD58, g_fe_56FDE8);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(0.0f, 0.0f);
+        w->m_handle = (int)spr;
+        spr->SetupRect(&anchor, &pivot, &size, &g_feListColour);
+        g_widgetMgr.m_w0F08.Func_CB5F0(1);
+        break;
+    }
+    }
+    return true;
+}
 
 // FUNCTION: 0x00077b20
 // Per-frame update: applies waiting car slots, draws the loading frame, frees the entry widget.

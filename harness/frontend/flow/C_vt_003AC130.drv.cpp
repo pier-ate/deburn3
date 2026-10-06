@@ -18,12 +18,13 @@ static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
 // 0xA6EE0: this=EAX, calls out.
-void COnlineScreen3ABDF4::Open()
+bool COnlineScreen3ABDF4::Open()
 {
     g_sink[3] = (int)this;
     W4A_NEEDS_ALIGNED();
     g_clob();
     g_sink[0] = 1;
+    return true;
 }
 void COnlineScreen3ABDF4::Slot0() { g_clob(); }
 void COnlineScreen3ABDF4::Slot1() {}

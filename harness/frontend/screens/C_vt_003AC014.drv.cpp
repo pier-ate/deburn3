@@ -3,6 +3,8 @@
 #define SS_R7B
 #define SS_SETTEXT
 #define SS_ALLOC
+#define SS_FADE
+#define SS_SETUPRECT
 #include "screen_standins.h"
 #include "frontend/flow.h"
 #include "game/eventrequest.h"
@@ -70,10 +72,27 @@ void C_vt_003AB4B8::Reset() { ALIGN_NEED(); CONV_STACK_THIS(); g_ssSink[3] = 1; 
 void C_vt_003AB4B8::Slot0(int arg) { g_ssSink[4] = arg; }
 void C_vt_003AB4B8::Release() { g_ssClob(); }
 
+// ---- 0x778D0 callees ----
+CgsID g_raceMusicId;
+float g_fe_56FDE8;
+CVec4 g_feListColour;
+void *volatile g_p19Escape3[] = { &g_raceMusicId, &g_fe_56FDE8, &g_feListColour };
+// 0xCB5F0: this=EBX, arg on the stack, ret 4.
+void C_vt_003AB5C0::Func_CB5F0(int arg)
+{
+    CONV_STACK(arg);
+    ALIGN_NEED();
+    g_ssClob();
+    g_ssSink[10] = (int)this;
+    g_ssClob();
+    g_ssSink[11] = (int)this + arg;
+}
+
 void C_vt_003AC014::Slot1() {}
 C_vt_003AC014 g_screen;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen;
     s->Slot0();
+    g_screen.Activate();    // 0x67851 (the screen pointer on the stack)
 }

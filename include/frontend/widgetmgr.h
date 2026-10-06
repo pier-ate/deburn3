@@ -413,6 +413,7 @@ class C_vt_003AB5C0 : public CFeWidget       // size <= 0x38
 {
     DECLARE_WIDGET_METHODS
 public:
+    void Func_CB5F0(int arg);           // 0xCB5F0 (this=EBX, arg on the stack, ret 4; p360_fron: added)
     struct CFeSpriteDef *m_0c;          // +0x0C (layer + 1)
     struct CFeSpriteDef *m_10;          // +0x10 (layer + 1)
     struct CFeSpriteDef *m_14;          // +0x14 (layer + 1)

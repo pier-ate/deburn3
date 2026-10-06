@@ -4890,3 +4890,7 @@ address,name,kind,convention,confidence,source,notes
 0x00405EB8,s_waitPivot,data,CVec2,medium,p359_fron,static (0.5,0.5)
 0x00405EC0,s_waitSize,data,CVec2,medium,p359_fron,static (64,112)
 0x00405EC8,s_waitAnchor,data,CVec2,medium,p359_fron,static (513,113)
+0x000A86D0,Func_A86D0,func,custom(eax),low,p360_fron,COnlineScreen3ABDF4 helper called by Open (this=EAX; and esp -16 frame); not decompiled
+0x000C1970,Func_C1970,func,custom(eax)+stack,low,p360_fron,C_vt_003AB540 set-up (this=EAX; mode on the stack; tail-jumps into 0xC1BD0); not decompiled
+0x000CB5F0,Func_CB5F0,func,custom(ebx)+stack,low,p360_fron,C_vt_003AB5C0 (g_widgetMgr+0xF08) set-up; this=EBX; ret 4; not decompiled
+0x0056FDE8,g_fe_56FDE8,data,-,low,p360_fron,float screen-height static (480 at run time) used with g_fe_56FD58

@@ -16,7 +16,8 @@ public:
                   STATE_5 = 5, STATE_6 = 6, STATE_7 = 7, STATE_LEAVEPROMPT = 8, STATE_WAITING = 9 };
 
     void ResetMenu();                   // 0xA7FF0 (this EDI)
-    void Open();                        // 0xA6EE0 (this EAX): entry point of the TU (not yet decompiled)
+    bool Open();                        // 0xA6EE0 (this EAX; returns true): entry point of the TU (p360_fron: was void)
+    void Func_A86D0();                  // 0xA86D0 (this EAX; p360_fron: added, not decompiled)
     void PollLeavePrompt();             // 0xA8E60 (this on the stack, ret 4): state 4
     void PollPrompt6();                 // 0xA93B0 (this on the stack, ret 4): state 6
     void LeaveState();                  // 0xA7FA0 (this ESI)

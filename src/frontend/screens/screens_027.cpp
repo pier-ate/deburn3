@@ -5,6 +5,8 @@
 #include "core/textbank.h"
 #include "core/conv.h"
 #include "vehicle/netsnapshot.h"
+#include "frontend/fescreen.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
 
 // FUNCTION: 0x00089950 ?ChoiceViewShow@@YG_NPAUCChoiceView@@H@Z
 // CChoiceView::Show: this=ESI, mode on the stack. Becomes the current screen and shows the icon row;
@@ -31,6 +33,108 @@ bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
         view->m_68 = mode;
     Func_89C70(self);
     return true;
+}
+
+// The choice screen's fields as Slot0 uses them (C_vt_003ABF7C, g_screenMgr+0x3294).
+struct CChoiceSlotView
+{
+    void          *vptr;                // +0x00
+    int            m_04;                // +0x04 the first choice (0..2)
+    int            m_08;                // +0x08 the second choice (0..2)
+    unsigned short m_0c;                // +0x0C the highlighted row
+    unsigned short m_0e;                // +0x0E the row count
+    char           pad10[0x64 - 0x10];
+    int            m_64;                // +0x64 which page is shown (0 = first choice, 1 = second)
+    int            m_68;                // +0x68 the highlighted row to show
+    int            m_6c;                // +0x6C
+};
+typedef char CheckSize_CChoiceSlotView[sizeof(CChoiceSlotView) == 0x70 ? 1 : -1];
+
+// FUNCTION: 0x00089a20 ?Slot0@C_vt_003ABF7C@@UAEXXZ (NONMATCHING only the row++ in the down-move: the game increments EDX in place (`inc edx`), we emit `lea ecx,[edx+1]`; tried: m_0c++, m_0c = m_0c + 1, ushort local, cast of cur + 1; everything else MATCHes)
+// Choice screen update: accept confirms the highlighted row (page 0 stores the first choice and moves
+// to page 1, page 1 stores the second and leaves), up/down move the highlight, back returns to page 0
+// or leaves.
+void C_vt_003ABF7C::Slot0()
+{
+    CChoiceSlotView *view = (CChoiceSlotView *)this;
+    if (g_feScreenPhase == 5) {
+        COnlinePlayerInput *pad = &g_onlinePlayers[g_onlineActivePlayer];
+        if (P23Raw<short>(pad, 0x40)) {
+            view->m_68 = view->m_0c;
+            switch (view->m_64) {
+            case 1:
+                switch (view->m_0c) {
+                case 0:
+                    view->m_08 = 0;
+                    break;
+                case 1:
+                    view->m_08 = 1;
+                    break;
+                case 2:
+                    view->m_08 = 2;
+                    break;
+                }
+                g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
+                g_fe_557A68 = 0;
+                g_feFlag_55927F = false;
+                g_feScreenTimer = g_fe_557838;
+                g_feScreenPhase = 3;
+                PlayFeStartSound();
+                break;
+            case 0:
+                switch (view->m_0c) {
+                case 0:
+                    view->m_04 = 0;
+                    break;
+                case 1:
+                    view->m_04 = 1;
+                    break;
+                case 2:
+                    view->m_04 = 2;
+                    break;
+                }
+                view->m_68 = 0;
+                view->m_6c = view->m_04;
+                view->m_64 = 1;
+                Func_89C70((CChoiceView *)this);
+                break;
+            }
+        } else if (P23Raw<short>(pad, 0x28) && view->m_0c != 0) {
+            view->m_0c--;
+            view->m_68 = view->m_0c;
+        } else if (P23Raw<short>(pad, 0x34) && (int)view->m_0c + 1 < (int)view->m_0e) {
+            view->m_0c++;
+            view->m_68 = view->m_0c;
+        } else if (P23Raw<short>(pad, 0x58)) {
+            switch (view->m_64) {
+            case 1:
+                switch (view->m_6c) {
+                case 2:
+                    view->m_64 = 0;
+                    view->m_68 = 2;
+                    break;
+                case 1:
+                    view->m_64 = 0;
+                    view->m_68 = 1;
+                    break;
+                case 0:
+                    view->m_68 = 0;
+                default:
+                    view->m_64 = 0;
+                    break;
+                }
+                Func_89C70((CChoiceView *)this);
+                break;
+            case 0:
+                g_fe_557A68 = 3;
+                g_feFlag_55927F = false;
+                g_feScreenTimer = g_fe_557838;
+                g_feScreenPhase = 4;
+                PlayFeBackSound();
+                break;
+            }
+        }
+    }
 }
 
 // FUNCTION: 0x00089dc0 ?Func_89DC0@C_vt_003ABE0C@@QAE_N_N@Z (NONMATCHING the screen pointer lives in EDI (the game: ESI, reloaded after the 0xD4700 call, `this` of Start/Update) and a few scratch registers (layer in ECX/EDX swapped) follow from that; frame, call order and store order match; tried: dead CVec4 for `and esp,-16`, escaped globals for the store order, member vs __stdcall free function)

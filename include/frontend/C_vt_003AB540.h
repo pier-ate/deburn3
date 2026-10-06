@@ -11,6 +11,7 @@ class C_vt_003AB540 : public CFeWidget
 public:
     void Slot0(int arg);                // 0x249B0 (shared, an empty `ret 4`)
     void Release();                     // 0xC1E60
+    void Func_C1970(int mode);          // 0xC1970 (this=EAX, mode on the stack, ret 4 via a tail jump; p360_fron: added, placeholder name)
     void Func_C1ED0(const unsigned short *text, const char *tag);   // 0xC1ED0 (this and tag on the stack, text=EDX, ret 8) (W4C: added; placeholder name)
 
     void Func_C21F0(int rows);          // 0xC21F0 (rows=EAX, this on the stack, ret 4): wraps the text rows wider than the box

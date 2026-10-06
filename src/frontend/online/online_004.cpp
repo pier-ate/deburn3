@@ -12,6 +12,79 @@
 #include "net/fesprites.h"               // CFeSpriteSetup::SetupPanelEx
 #include "frontend/C_vt_003AB5D8.h"
 #include "frontend/online/screens_C_vt_003ABE14.h"   // OnlineShowPrompt
+#include "frontend/online/screens_C_vt_003ABF04.h"   // g_feTextHeap
+#include "frontend/online/screens_C_vt_003ABF34.h"   // OnPlayerName
+#include "frontend/online/onlinefe.h"                // g_buddyClient, g_onlineLocales
+#include "frontend/C_vt_003AB540.h"
+#include "cg1/wstring.h"
+#include "cg1/buddyclient.h"
+#include "net/netsession_min.h"
+#include "core/textbank.h"
+#include "game/raceobj.h"
+#include "core/conv.h"
+
+// FUNCTION: 0x000a6ee0 ?Open@COnlineScreen3ABDF4@@QAE_NXZ (NONMATCHING the game keeps zero in EBX (xor ebx,ebx in both arms of the first test, bl stores, push ebx for every 0 arg, WStrFormat arg4 in EBX) and has a 0x1e0 frame; ours has no EBX and 0x1e4 (a NEED callee pads); callee stand-ins for 0xA86D0/0xC1970 still take this in ECX and WStrFormat sees arg2..4 constant-folded; the heap-bump loop is unrolled/hoisted differently; tried: for vs do-while loop, struct local for the name buffer, CVec4 stand-in for A86D0, ONL_WSTRFORMAT vs the real WStrFormat body)
+// Becomes the current screen: reserves the row texts, shows the lobby's name and the page widgets,
+// resets the menu and (unless the buddy client is in state 6) logs the player in to the buddy service
+// under the lobby name.
+bool COnlineScreen3ABDF4::Open()
+{
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    unsigned short **row = m_rows;
+    int n = 9;
+    do {
+        *row = g_feTextHeap;
+        g_feTextHeap += 0x20;
+        row++;
+        n--;
+    } while (n != 0);
+    m_454 = g_feTextHeap;
+    g_feTextHeap += 0x20;
+    m_458 = g_feTextHeap;
+    g_feTextHeap += 0x20;
+    Utf8ToUnicode(g_netSession.m_lobby.m_room + 0x1C, m_458, 0x20);
+    g_widgetMgr.m_w0A98.SetText(14, m_458);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w4160.Func_C1970(1);
+    g_netSession.m_lobby.m_buddyCb[0] = (int)OnPlayerName;
+    g_netSession.m_lobby.m_buddyCb[1] = (int)this;
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    ResetMenu();
+    Func_A86D0();
+
+    const unsigned short *format = g_textBank->strings[0xBF1];
+    struct { unsigned short text[30]; const unsigned short *override; } lobbyName;
+    lobbyName.override = 0;
+    Utf8ToUnicode(g_netSession.m_lobby.m_room + 0x1C, lobbyName.text, 30);
+    const unsigned short *name = lobbyName.override;
+    if (name == 0)
+        name = lobbyName.text;
+    unsigned short wide[102];
+    WStrFormat(wide, format, name, 0, 0, 0);
+    char user[104];
+    char password[104];
+    UnicodeToUtf8(wide, user, 100);
+    UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
+    const char *locale = g_onlineLocales[g_language];
+    strncpy(g_buddyClient.m_user, user, 100);
+    strncpy(g_buddyClient.m_password, password, 100);
+    strncpy(g_buddyClient.m_locale, locale, 3);
+    if (g_buddyClient.m_state != BUDDYSTATE_6) {
+        g_buddyClient.m_state = BUDDYSTATE_ONLINE;
+        BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+        BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_presence, &g_buddyClient, 0);
+    }
+    return true;
+}
 
 // FUNCTION: 0x000a7130 ?Slot0@COnlineScreen3ABDF4@@ (NONMATCHING the push ecx pad now matches; left: the game copies this to EAX at entry (its callees take this in EAX) and switches on ECX with movzx (m_state is probably unsigned char), ours keeps this in ECX and copies per arm; tried (esc21): (unsigned char) switch (fixes movzx only))
 // The per-frame update: dispatches on the menu state once the screen is fully faded in.
@@ -374,6 +447,86 @@ void COnlineScreen3ABDF4::PollLeavePrompt()
         g_widgetMgr.m_w0E70.Func_CCC90();
         CloseMenuWidget();
         ResetMenu();
+    }
+}
+
+// FUNCTION: 0x000a9120 ?Func_A9120@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING block layout: the game lays out the Left arm (CE080 + shared Play tail) right after the pad loop, then the back arm (Play, CDDD0, Release, A84A0), then Right/Up/...; we put the back arm first, inside the loop; same family as State1 0xAFF30; tried: back arm inside loop, goto back label placed after the Left arm)
+// State 5 (the page list is shown): navigation of the 0xF40 widget by the pads and the menu buttons;
+// back (any pad's sixth repeat) returns to the main menu.
+void COnlineScreen3ABDF4::Func_A9120()
+{
+    CONV_STACK_THIS();
+    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        if (p && p->menu.rep[6].pressed) {
+            g_sfx.Play(g_sfx.m_channelB, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);
+            w.Func_CDDD0(false, 0);
+            CloseMenuWidget();
+            Func_A84A0();
+            return;
+        }
+    }
+    if (g_race.input.MenuLeft(0)) {
+        w.Func_CE080();
+    playBack:
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        return;
+    }
+    if (g_race.input.MenuRight(0)) {
+        w.Func_CE140();
+        goto playBack;
+    }
+    if (g_race.input.MenuUp(0)) {
+        w.Func_CE200();
+        g_sfx.PlayKbMove();
+        return;
+    }
+    if (g_race.input.MenuDown(0)) {
+        w.Func_CE250();
+        g_sfx.PlayKbMove();
+        return;
+    }
+    if (g_race.input.MenuAccept(0)) {
+        w.Func_CF2E0(w.m_page.type, w.m_page.index);
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (g_race.input.MenuPressed12(0)) {
+        w.Func_CDF80();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (g_race.input.MenuPressed13(0)) {
+        w.SelectPage2();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        bool pressed = false;
+        if (p)
+            pressed = p->menu.rep[14].pressed != 0;
+        if (pressed) {
+            w.SelectPage3();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+    }
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        bool pressed = false;
+        if (p)
+            pressed = p->menu.rep[15].pressed != 0;
+        if (pressed) {
+            g_sfx.PlayKbSelect();
+            w.SelectPage4();
+            return;
+        }
     }
 }
 
