@@ -14,6 +14,65 @@
 #include "core/conv.h"
 #include "frontend/widgetmgr.h"
 #include "core/textbank.h"
+#include "input/options.h"            // g_sfxAltMixer
+
+extern const int g_soundtrackModeTextIds[2];     // 0x00391850 (.rdata, indexed by the soundtrack mode 0/1)
+void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen);
+void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song);
+void Func_837F0(C_vt_003ABED4 *screen);         // 0x837F0 (this=ESI; the layout, not yet decompiled)
+
+// FUNCTION: 0x00083500 (NONMATCHING the inlined SetMode(3) (same allocation failure as Slot1 0x848A0) takes the registers: this goes to the stack ([ebp+8], the original keeps it in EBX and puts the constant 3 in ESI) and the frame is `and esp,-8` where the game has -16; without the SetMode call this arrives in EBX; tried: direct call from HarnessEntry, noinline caller helper, CVec4 locals in the FadeTo/layout stand-ins, SS_R7B stand-ins, mode local / if-else forms)
+// Entering the soundtrack screen: sets up the caption, the hints and the fader, switches the music
+// player to mode 3 and starts the preview of the current soundtrack.
+bool C_vt_003ABED4::Activate()
+{
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    m_9B8 = (int)&g_musicPlayer;
+    m_9BC = (int)((char *)&g_musicPlayer + 0x4E4);
+    int mode;
+    if (g_options.m_3A) {
+        m_9C0 = 2;
+        mode = 1;
+    } else {
+        m_9C0 = 1;
+        mode = 0;
+    }
+    m_93C = *(int *)g_musicPlayer.m_534;
+    m_938 = 0;
+    if (g_sfxAltMixer) {
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x184]);
+        g_widgetMgr.m_w0D80.Func_D4700(g_soundtrackModeTextIds[mode], 0, 0xF);
+    } else {
+        g_widgetMgr.m_w0A98.SetText(0xE, (const unsigned short *)&g_musicPlayer.m_4ec[4]);
+        g_widgetMgr.m_w0D80.Func_D4700(g_soundtrackModeTextIds[mode], 0, 3);
+    }
+    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    int layer = fader.m_layer;
+    fader.m_64 = g_feFlag_55927D;
+    fader.m_active = true;
+    fader.m_0B = false;
+    fader.m_style = 9;
+    fader.m_fade = -1.0f;
+    fader.m_fadeTime = -1.0f;
+    fader.m_68 = false;
+    g_feHeapLayers[layer + 2].mode = 0x10;
+    g_feHeapLayers[layer + 1].mode = 8;
+    fader.FadeTo(fader.m_64 ? 1.0f : 0.8f);
+    fader.Update();
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_musicPlayer.SetMode(3);
+    SelectSoundtrack(((CMusicPreset *)m_9BC)->m_50, this);
+    RestartSongPreview(this, m_938);
+    Func_837F0(this);
+    return true;
+}
 
 // FUNCTION: 0x000848a0  (NONMATCHING: the inlined SetMode keeps a zero in EDI so m_9B8 = 0 is a register store and the cleanup code differs; same SetMode allocation failure as flow_013 / C_vt_003ABEFC; tried: store after SetMode, pointer to g_musicPlayer; p64: the header SetMode has five identical StopTrack copies whose `m_state = 0` stores count toward the zero register (5 + m_9B8 + the final one); open-coding with shared labels gives the game's immediates but a range check (test/jle/cmp 5/jg) instead of the table, two copies (cases 1,2,3,5 / 4) keep the table but still get EDI; the original must have five bodies with fewer zero uses)
 // Leaving the screen: stop the soundtrack preview and restore the normal music mode.

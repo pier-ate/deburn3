@@ -1,9 +1,12 @@
 // Harness driver for src/frontend/online/C_vt_003ABE84.cpp.
 #include "frontend/online/screens_C_vt_003ABE84.h"
 #define FE_STANDIN_PLAY
+#define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 #define ONL_ALIGNED_CALLEE
+#define ONL_WIDGETS
+#define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 
 #include "frontend/widgetmgr.h"
@@ -13,6 +16,13 @@
 #include "common/align.h"
 #include "assets/idlist.h"
 #include "assets/events.h"
+#include "assets/vehicledb.h"
+#include "frontend/flow_p15.h"
+extern const CgsID g_vehicleIds[kNumVehicleIds];
+const CgsID g_vehicleIds[kNumVehicleIds] = { 0x1111, 0x2222 };
+extern const CgsID g_trackVariants[kNumTrackVariants];
+const CgsID g_trackVariants[kNumTrackVariants] = { 0x3333, 0x4444 };
+void *volatile g_escapeBE84c[] = { (void *)g_vehicleIds, (void *)g_trackVariants };
 CIdList g_trackList;
 extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
 void *volatile g_escapeBE84b[] = { &g_trackList, (void *)g_optionTextIds };
@@ -91,4 +101,10 @@ extern "C" __declspec(dllexport) void HarnessEntry2(unsigned short count)
 {
     ALIGN_PROVIDER();
     g_screenBE84.ShowMenu(count);   // 0xB27B9: this=EDI
+}
+
+extern "C" __declspec(dllexport) int HarnessEntry3()
+{
+    ALIGN_PROVIDER();
+    return ((COnlineScreenSelection *)&g_screenBE84)->Func_B2520();    // 0x6F405: this=ESI
 }

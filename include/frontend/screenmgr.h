@@ -508,9 +508,10 @@ class C_vt_003ABED4 : public CScreenI12
 public:
     void Slot0();
     void Slot1();
-    void Activate();                    // 0x83500 (this=EBX, no stack arguments)
+    bool Activate();                    // 0x83500 (this=EBX, no stack arguments; returns true)
 
-    char m_04[0x93C - 0x04];
+    char m_04[0x938 - 0x04];
+    int  m_938;                         // +0x938 (cleared on entry; the song previewed)
     int  m_93C;                         // +0x93C option values, cleared by state C_vt_003AC184
     int  m_940;                         // +0x940
     char m_944[0x95C - 0x944];

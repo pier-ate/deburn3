@@ -14,7 +14,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 // 0x83500 stand-in: screen=EBX (kept, never written), no stack arguments, plain ret.
 static void (*volatile g_clob83500)();
 static volatile int g_sink83500[4];
-void C_vt_003ABED4::Activate()
+bool C_vt_003ABED4::Activate()
 {
     int *p = (int *)this;
     g_sink83500[0] = 1;
@@ -25,6 +25,7 @@ void C_vt_003ABED4::Activate()
         g_sink83500[3] = p[i] + n;
     }
     p[3] = 0;
+    return true;
 }
 
 C_vt_003AC184 g_state3E0;

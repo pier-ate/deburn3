@@ -118,13 +118,14 @@ bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
 }
 
 // 0xB2520: this=ESI (kept), calls out.
-void COnlineScreenSelection::Func_B2520()
+bool COnlineScreenSelection::Func_B2520()
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
     g_sink[7] = m_04;
     g_clob();
     g_sink[8] = m_04 + 1;
+    return true;
 }
 
 void COnlineScreenSelection::Slot0() {}

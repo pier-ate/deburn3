@@ -268,3 +268,6 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
     this->pos = *pos;
 }
 void *volatile g_ac03cEscape2[] = { &g_fe_570014, &g_fe_57005C, &g_feTexDict };
+// Callees of 0xBDA90 C_vt_003AB4E0::Release (p382), compiled in via C_vt_003AB4E0.cpp.
+void CFeNode::FreeChildren() { g_sink[20] = (int)this; g_clob(); }
+void CFeTexDict::Free(void *mem, int layer) { g_sink[21] = (int)mem + layer; g_clob(); }

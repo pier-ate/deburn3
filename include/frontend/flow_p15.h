@@ -12,7 +12,7 @@ class COnlineScreenSelection : public CScreen
 public:
     void Slot0();
     void Slot1();
-    void Func_B2520();                  // 0xB2520 (this ESI, no stack arguments)
+    bool Func_B2520();                  // 0xB2520 (this ESI, no stack arguments; returns true)
 
     int    m_04;                        // +0x04 1: the first vehicle is the host's
     CgsID  m_08;                        // +0x08 vehicle shown for the first choice

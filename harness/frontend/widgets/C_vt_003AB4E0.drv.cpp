@@ -105,7 +105,6 @@ void *volatile g_escape4E0[] = { &g_vehicleList, g_vehicleUnlocked, &g_feLobby, 
 
 int g_feScreenPhase;
 
-void C_vt_003AB4E0::Release() { g_feSink[6] = m_layer; }
 C_vt_003AB4E0 g_w4E0;
 
 CVec2 g_bddOut;
@@ -132,6 +131,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     r += (int)g_bddOut.x;
     BD0D0Caller(x);
     x->Func_BD9C0();
+    x->C_vt_003AB4E0::Release();
     x->BeginStepBack();
     Func_BCF50(x);
     r += FeLobbyPageTextId(dt);

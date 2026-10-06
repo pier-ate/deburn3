@@ -10,6 +10,7 @@
 #include "core/maths.h"
 #include "core/conv.h"
 #include "frontend/felobby.h"
+#include "cg1/fenode.h"
 #include "frontend/C_vt_003AB4E8.h"        // g_feShowCars
 #include "frontend/C_vt_003AB5D8.h"        // CFeSprite
 #include "frontend/fesprite.h"             // g_feTextColour
@@ -309,6 +310,66 @@ void C_vt_003AB4E0::Func_BD9C0()
             p[0] = 0;
         }
         p++;
+    }
+}
+
+// FUNCTION: 0x000bda90
+// Slot 1: frees the widget's sprites (the first with the out-of-line FeFree, the rest inlined) and the
+// root node's block, which is unlinked from its parent node's child list.
+void C_vt_003AB4E0::Release()
+{
+    m_active = false;
+    if (Raw<void *>(0x20C)) {
+        g_feTexDict.Free(Raw<void *>(0x20C), m_layer);
+        Raw<void *>(0x20C) = 0;
+    }
+    Func_BD9C0();
+    if (Raw<void *>(0x220)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x220), m_layer + 3);
+        Raw<void *>(0x220) = 0;
+    }
+    if (Raw<void *>(0x224)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x224), m_layer + 3);
+        Raw<void *>(0x224) = 0;
+    }
+    if (Raw<void *>(0x228)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x228), m_layer + 3);
+        Raw<void *>(0x228) = 0;
+    }
+    if (Raw<void *>(0x22C)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x22C), m_layer + 3);
+        Raw<void *>(0x22C) = 0;
+    }
+    CFeNode *node = Raw<CFeNode *>(0x214);
+    if (node) {
+        node->FreeChildren();
+        CFeBlockList *list = &node->parent->kids;
+        CFeBlock *block = (CFeBlock *)node - 1;
+        if (block->next)
+            block->next->prev = block->prev;
+        if (block->prev) {
+            block->prev->next = block->next;
+            block->prev = 0;
+        } else {
+            list->used = block->next;
+        }
+        block->next = list->heap->freeList;
+        if (block->next)
+            block->next->prev = block;
+        list->heap->freeList = block;
+        Raw<CFeNode *>(0x214) = 0;
+    }
+    if (Raw<void *>(0x210)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x210), m_layer + 2);
+        Raw<void *>(0x210) = 0;
+    }
+    if (Raw<void *>(0x218)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x218), m_layer + 2);
+        Raw<void *>(0x218) = 0;
+    }
+    if (Raw<void *>(0x21C)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x21C), m_layer + 2);
+        Raw<void *>(0x21C) = 0;
     }
 }
 
