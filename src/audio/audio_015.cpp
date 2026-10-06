@@ -2239,7 +2239,7 @@ void CTrackAudio::Func_14FE60(const CVec4 *pos, float t)
 extern unsigned g_audio3EC404;          // 0x003EC404 (12: one in this many alarm picks starts the loop)
 extern float g_audio3EC408;             // 0x003EC408 (volume of the alarm loop)
 
-// FUNCTION: 0x00151990 (NONMATCHING only scheduling of the velocity copy: the game loads g_audio3EC408 and pushes it between the velocity stores (EAX/push interleaved) while ours loads it after all three stores; racer addressing, convention, calls match (reading pos through a `const CVec3f *pp = &racer->m_pos` pointer makes the induction pointer racer+0x48 like the game: try it on 0x151B70/0x151D30); tried: z-first, active-first, CVec3f copy, pointer-walk racer, pp pointer)
+// FUNCTION: 0x00151990 (harness MATCH since esc35 escape fix; old note: only scheduling of the velocity copy: the game loads g_audio3EC408 and pushes it between the velocity stores (EAX/push interleaved) while ours loads it after all three stores; racer addressing, convention, calls match (reading pos through a `const CVec3f *pp = &racer->m_pos` pointer makes the induction pointer racer+0x48 like the game: try it on 0x151B70/0x151D30); tried: z-first, active-first, CVec3f copy, pointer-walk racer, pp pointer)
 // Keeps the car-alarm loop voice (+0x868): when a local racer's car is flagged it picks (additive
 // generator, one in g_audio3EC404) whether to start it, then moves and fades it with the car's
 // velocity; stops it when no local racer is flagged (this=ESI).

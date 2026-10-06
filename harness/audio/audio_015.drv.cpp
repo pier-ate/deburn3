@@ -14,7 +14,7 @@ float g_audio3EC410;
 float g_breakerRandScale;
 float g_audio3EC40C;
 int g_ambientFlag4A1DD0;
-void *volatile harness_escape_ta[] = {&g_trackAudio, &g_audio3EC410, &g_audio3EC40C, &g_ambientFlag4A1DD0, &g_breakerRandScale};
+void *volatile harness_escape_ta[] = {&g_trackAudio, &g_ambientFlag4A1DD0, &g_breakerRandScale};
 
 int g_audio3EC42C = -1;
 CValueDB *g_valueDB;
@@ -28,7 +28,7 @@ const char *g_trkGroup3EC3B4 = "grpB4";
 const char *g_trkGroup3EC3B8 = "grpB8";
 const char *g_trkGroup3EC3BC = "grpBC";
 const char *g_trkGroup3EC3C0 = "grpC0";
-void *volatile harness_escape_vdb[] = {&g_audio3EC418, &g_audio3EC41C};
+void *volatile harness_escape_vdb[] = {&g_audio3EC418};
 // 0x3EC414 is only ever read in the game (initialised data): not escaped, so LTCG knows no call writes it and
 // callers keep it in a register across calls (EBP in 0x14D5F0/0x14D8A0) (esc32).
 float g_trackAudioConeCos = 0.17364818f;
@@ -110,4 +110,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
 // HARNESS-LINK: /d2:"-inlT70 -inlfcsw20"
 unsigned g_audio3EC404 = 12;
 float g_audio3EC408;
-void *volatile harness_escape_ta2[] = {&g_audio3EC404, &g_audio3EC408};
+void *volatile harness_escape_ta2[] = {&g_audio3EC404};
