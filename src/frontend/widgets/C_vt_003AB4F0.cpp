@@ -7,6 +7,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/C_vt_003AB5D8.h"
+#include "frontend/feicons.h"
 
 // FUNCTION: 0x000ba980
 void C_vt_003AB4F0::Release()
@@ -214,3 +215,161 @@ void C_vt_003AB4F0::Slot0(int arg)
         m_65 = false;
     }
 }
+
+#ifdef B3_MVP
+// ---- MVP drafts (the boot loop: the intro movie screen opens the fader in mode 2) ----
+#include "app/feloader.h"
+#include "frontend/femisc.h"
+extern int     g_fe_4D4248;             // 0x004D4248 (g_feLoader+0x240)
+extern CVec4   g_feListColour;          // 0x00557980 (placeholder name)
+extern CVec2   g_feUnitUV5576B0[2];     // 0x005576B0 (uv0, uv1 of the unit rectangle)
+extern CTexture *g_feTexture464718;     // 0x00464718
+
+// FUNCTION: 0x000b9620 (NONMATCHING MVP draft from the disassembly; this on the stack, mode on the stack, ret 8)
+// Opens the fader/overlay in `mode`: 0/1 a 64..352 box (over the movie when the loader mode is 0x17), fading
+// to 0.8 / out; 2 the full-screen movie picture plus a 10x10 marker sprite; 3/6 a plain full-screen rectangle;
+// 5 the letterbox texture; 9 fade to 1.0/0.8; 10 the movie box fading in; 11 no sprite; others restart.
+bool C_vt_003AB4F0::Open(int mode)
+{
+    int layer = m_layer;
+    int texId = g_feTextureId;
+    m_active = true;
+    m_0B = false;
+    m_style = (char)mode;
+    m_64 = g_feFlag_55927D;
+    m_fade = -1.0f;
+    m_fadeTime = -1.0f;
+    m_68 = false;
+    g_feHeapLayers[layer + 2].mode = 16;
+    g_feHeapLayers[layer + 1].mode = 8;
+    CVec4 &tint = *(CVec4 *)((char *)this + 0x10);
+    switch (mode) {
+    case 0:
+    case 1: {
+        m_handle = (int)g_feTexDict.Alloc(layer, texId);
+        if (mode == 0) {
+            if (g_fe_4D4248 != 0x1A) {
+                g_feLoader.Func_154A0();
+                g_fe_4D4248 = 0x1A;
+            }
+        } else {
+            g_fe_4D4248 = 0x1A;
+        }
+        tint = *(const CVec4 *)g_feCameraTarget;
+        CVec2 size(g_fe_56FD58, 352.0f);
+        CVec2 anchor(0.0f, 64.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        if (g_fe_4D4244 == 0x17) {
+            g_feCamera.Setup((CFeSpriteDef *)m_handle, &size, &anchor, &tint, &pivot);
+        } else {
+            m_67 = false;
+            m_66 = false;
+            m_65 = true;
+            ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feListColour);
+        }
+        FadeTo(mode == 0 ? 0.8f : -1.0f);
+        Update();
+        return true;
+    }
+    case 2: {
+        CFeSpriteDef *spr = g_feTexDict.Alloc(layer, texId);
+        m_handle = (int)spr;
+        CVec2 size(g_fe_56FD58, 480.0f);
+        CVec2 anchor(0.0f, 0.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        g_feCamera.Setup(spr, &size, &anchor, (const CVec4 *)g_feCameraTarget, &pivot);
+        CFeSprite *mark = (CFeSprite *)g_feTexDict.Alloc(layer + 2, texId);
+        *(CFeSprite **)((char *)this + 0x38) = mark;
+        CVec2 pos(0.0f, 0.0f);
+        CVec2 mpivot(0.0f, 0.0f);
+        CVec2 msize(10.0f, 10.0f);
+        CVec4 colour(_mm_setzero_ps());
+        mark->SetImage(&pos, &mpivot, &msize, &colour, g_feTexture464658, &g_feUnitUV5576B0[0], &g_feUnitUV5576B0[1], 0);
+        return true;
+    }
+    case 3:
+    case 6: {
+        CFeSpriteDef *spr = g_feTexDict.Alloc(layer, texId);
+        m_handle = (int)spr;
+        CVec2 size(g_fe_56FD58, g_fe_56FDE8);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(0.0f, 0.0f);
+        spr->SetupRect(&anchor, &pivot, &size, &g_feListColour);
+        return true;
+    }
+    case 5: {
+        CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(layer, texId);
+        m_handle = (int)spr;
+        CVec2 pos(0.0f, 64.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 size(g_fe_56FD58, 384.0f);
+        spr->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget, g_feTexture464718, &g_feUnitUV5576B0[0],
+                      &g_feUnitUV5576B0[1], 0);
+        break;
+    }
+    case 7:
+        return true;
+    case 8:
+        if (!m_64)
+            return true;
+        // fall through
+    default:
+        Start(0);
+        Update();
+        return true;
+    case 9:
+        FadeTo(m_64 ? 1.0f : 0.8f);
+        Update();
+        return true;
+    case 10: {
+        m_67 = true;
+        m_66 = true;
+        m_fade = 0.0f;
+        CFeSpriteDef *spr = g_feTexDict.Alloc(layer, texId);
+        m_handle = (int)spr;
+        CVec2 size(g_fe_56FD58, 352.0f);
+        CVec2 anchor(0.0f, 64.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        g_feCamera.Setup(spr, &size, &anchor, (const CVec4 *)g_feCameraTarget, &pivot);
+        FadeTo(-1.0f);
+        Update();
+        return true;
+    }
+    case 11:
+        m_handle = 0;
+        tint = *(const CVec4 *)g_feCameraTarget;
+        break;
+    }
+    FadeTo(-1.0f);
+    Func_BA1C0(-1.0f);
+    return true;
+}
+
+// FUNCTION: 0x000ba990 (NONMATCHING MVP draft from the disassembly; this=EAX)
+// Closes the fader: frees its sprites (+0x20 layer, +0x4C/+0x58 layers 3/4, +0x50 layer 1, +0x54 layer 4, the
+// five +0x24 sprites in layer 1 and the five +0x38 sprites in layer 2).
+void C_vt_003AB4F0::Close()
+{
+    int layer = m_layer;
+    char *p = (char *)this;
+    m_67 = true;
+    m_66 = true;
+    m_65 = false;
+    void *&s20 = *(void **)(p + 0x20);
+    if (s20) { g_feTexDict.Free(s20, layer); s20 = 0; }
+    void *&s4c = *(void **)(p + 0x4C);
+    if (s4c) { g_feTexDict.Free(s4c, layer + 3); s4c = 0; }
+    void *&s58 = *(void **)(p + 0x58);
+    if (s58) { g_feTexDict.Free(s58, layer + 4); s58 = 0; }
+    void *&s50 = *(void **)(p + 0x50);
+    if (s50) { g_feTexDict.Free(s50, layer + 1); s50 = 0; }
+    void *&s54 = *(void **)(p + 0x54);
+    if (s54) { g_feTexDict.Free(s54, layer + 4); s54 = 0; }
+    void **a = (void **)(p + 0x24);
+    void **b = (void **)(p + 0x38);
+    for (int i = 0; i < 5; i++) {
+        if (a[i]) { g_feTexDict.FreeInline(a[i], layer + 1); a[i] = 0; }
+        if (b[i]) { g_feTexDict.FreeInline(b[i], layer + 2); b[i] = 0; }
+    }
+}
+#endif  // B3_MVP

@@ -273,7 +273,10 @@ class Blobs:
                 self.stats["dropped_init"] += 1
                 continue
             name = self.sym(tgt)
-            rt = self.region_of(tgt, end_ok=True)
+            # a region's end address can be an end-of-table pointer (DIR32) but, as a call/jmp target (REL32) or a
+            # known library function, it is the next function: the original's 0x214F01 `call 0x20F9AE`
+            # (XNetGetEthernetLinkStatus, right after the RW region) landed in the RW blob's int3 padding.
+            rt = self.region_of(tgt, end_ok=typ != "REL32" and tgt not in self.hits)
             if rt is None and rs["sec"] != ".text" and not name.startswith("__imp_") and tgt not in self.hits                     and self.section_of(tgt) not in (".text", ".rdata", ".data"):
                 # a data dword pointing into an XDK library section that isn't a known symbol start: mostly text or
                 # integers that look like addresses (0x2D2D2D "---"), else stale copies of library data; keep raw

@@ -1,0 +1,185 @@
+// The notice / intro-movie screen C_vt_003AC06C (g_screenMgr+0x37F8, 0x55CB88). Two TUs of
+// config/tu_split.csv share this file for now: screens_025 (0x86F70-0x871D0, Show) and C_vt_003AC06C
+// (0x871D0-0x87600, Slot0). Shown by the menu-flow states C_vt_003AC1E0 (0x67880) and others with text 0xF90
+// (the intro movies) or a message text id.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "frontend/fescreen.h"
+#include "frontend/screenmgr.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/feicons.h"
+#include "frontend/fecommon.h"
+#include "frontend/femisc.h"
+#include "app/feloader.h"
+#include "audio/musicplayer.h"
+#include "audio/sfxplayer.h"
+#include "game/raceobj.h"
+#include "core/textbank.h"
+
+#ifdef B3_MVP
+extern int         g_fe_4D4248;         // 0x004D4248 (g_feLoader+0x240: the notice style of the last Show)
+extern signed char g_fe_4AED44;         // 0x004AED44 (g_race+0x7BA4)
+extern CVec4       g_feListColour;      // 0x00557980 (placeholder name)
+extern float       g_fe_56FDE8;         // 0x0056FDE8
+
+// The screen's fields past the vptr (this in ECX).
+struct SNoticeScreen
+{
+    void *vptr;
+    int   step;                         // +0x04 Slot0's state: 0 load/stream, 1 set up, 2 wait for a button, 3/4 close
+    float value;                        // +0x08 the fade time Show was given
+    bool  needButton;                   // +0x0C
+    bool  streaming;                    // +0x0D the movie stream is ready (g_feLoader.StreamReady)
+    bool  loaded;                       // +0x0E the movie is loaded (g_feLoader.LoadMovie)
+    bool  message;                      // +0x0F a message text (not the movie text 0xF90)
+};
+
+// FUNCTION: 0x00086f70 (NONMATCHING MVP draft from the disassembly; no harness driver yet; this=ECX, textId=EAX,
+// style/arg/value on the stack, ret 0xC; the original returns true in AL)
+// Becomes the current screen. Text 0xF90 opens the full-screen backdrop for the intro movies; any other text
+// is shown as a message in the caption widget.
+void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
+{
+    SNoticeScreen *s = (SNoticeScreen *)this;
+    SetCurrentScreen(this);
+    if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
+        g_feLoader.Func_154A0();
+        g_feLoader.StopMovie();
+    }
+    g_fe_4D4248 = style;
+    s->step = 0;
+    s->needButton = arg;
+    s->streaming = false;
+    s->loaded = false;
+    s->message = textId != 0xF90;
+    s->value = value;
+    C_vt_003AB4F0 *w = &g_widgetMgr.m_w0000;
+    if (textId != 0xF90) {
+        g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[textId]);
+        g_widgetMgr.m_w0A7C.Refresh();
+        w->m_64 = g_feFlag_55927D;
+        w->m_active = true;
+        w->m_0B = false;
+        w->m_style = 4;
+        w->m_fade = -1.0f;
+        w->m_fadeTime = -1.0f;
+        w->m_68 = false;
+        int layer = w->m_layer;
+        g_feHeapLayers[layer + 2].mode = 16;
+        g_feHeapLayers[layer + 1].mode = 8;
+        w->Start(0);
+        w->Update();
+        if (s->needButton)
+            g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+    } else {
+        w->m_64 = g_feFlag_55927D;
+        w->m_active = true;
+        w->m_0B = false;
+        w->m_style = 3;
+        w->m_fade = -1.0f;
+        w->m_fadeTime = -1.0f;
+        w->m_68 = false;
+        int layer = w->m_layer;
+        g_feHeapLayers[layer + 2].mode = 16;
+        g_feHeapLayers[layer + 1].mode = 8;
+        CFeSpriteDef *spr = g_feTexDict.Alloc(layer, g_feTextureId);
+        w->m_handle = (int)spr;
+        CVec2 size(g_fe_56FD58, g_fe_56FDE8);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(0.0f, 0.0f);
+        spr->SetupRect(&anchor, &pivot, &size, &g_feListColour);
+        g_widgetMgr.m_w0F08.Func_CB5F0(0);
+    }
+}
+
+// FUNCTION: 0x000871d0 (NONMATCHING MVP draft from the disassembly; no harness driver yet; this=ECX)
+// Per-frame step while the screen is current (phase 5): 0 stops the front-end music and waits for the movie
+// to load and its stream to start; 1 opens the backdrop (message: a 64..352 box) or, for the movie, the plain
+// fade; 2 waits for a button when Show asked for one (or for the movie's end flag 0x4D4239); 3/4 close the
+// screen and the movie and report the result (3 = finished, 4 = skipped).
+void C_vt_003AC06C::Slot0()
+{
+    SNoticeScreen *s = (SNoticeScreen *)this;
+    if (g_feScreenPhase != 5)
+        return;
+    C_vt_003AB4F0 *w = &g_widgetMgr.m_w0000;
+    switch (s->step) {
+    case 0:
+        g_musicPlayer.SetMode(0);
+        if (!s->loaded) {
+            s->loaded = g_feLoader.LoadMovie();
+        } else if (!s->streaming) {
+            s->streaming = g_feLoader.StreamReady();
+        } else {
+            if (s->loaded)
+                s->step = 1;
+            return;
+        }
+        if (s->streaming && s->loaded)
+            s->step = 1;
+        return;
+    case 1:
+        w->m_active = false;
+        w->Close();
+        if (s->message) {
+            int layer = w->m_layer;
+            w->m_64 = g_feFlag_55927D;
+            w->m_fadeTime = -1.0f;
+            w->m_active = true;
+            w->m_0B = false;
+            w->m_style = 10;
+            w->m_68 = false;
+            g_feHeapLayers[layer + 2].mode = 16;
+            g_feHeapLayers[layer + 1].mode = 8;
+            w->m_67 = true;
+            w->m_66 = true;
+            w->m_fade = 0.0f;
+            CFeSpriteDef *spr = g_feTexDict.Alloc(layer, g_feTextureId);
+            w->m_handle = (int)spr;
+            CVec2 anchor(0.0f, 64.0f);
+            CVec2 size(g_fe_56FD58, 352.0f);
+            CVec2 pivot(0.0f, 0.0f);
+            g_feCamera.Setup(spr, &size, &anchor, (const CVec4 *)g_feCameraTarget, &pivot);
+            w->FadeTo(-1.0f);
+            w->Update();
+            w->m_fadeTime = s->value;
+        } else {
+            g_widgetMgr.m_w0F08.Release();
+            w->Open(2);
+        }
+        s->step = 2;
+        return;
+    case 2:
+        if (g_fe_4D4239) {
+            s->step = 3;
+            return;
+        }
+        if ((g_race.input.MenuAccept(0) || g_race.input.ButtonAPressed(0, true)) && s->needButton) {
+            unsigned st = (unsigned)g_fe_4D4248;
+            if (st > 9)
+                g_sfx.Func_141440();
+            s->step = 4;
+        }
+        return;
+    case 3:
+    case 4:
+        w->m_active = false;
+        w->Close();
+        g_feLoader.Func_154A0();
+        g_feLoader.StopMovie();
+        w->Open(3);
+        g_feScreenPhase = 3;
+        g_feFlag_55927F = false;
+        g_fe_557A60 = 0.0f;
+        g_feScreenTimer = 0.0f;
+        if (s->step == 3) {
+            g_fe_557A68 = 2;
+            g_fe_557A6C = g_fe_4AED44;
+        } else {
+            g_fe_557A6C = g_fe_4AED44;
+            g_fe_557A68 = 0;
+        }
+        return;
+    }
+}
+#endif  // B3_MVP

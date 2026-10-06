@@ -437,7 +437,7 @@ def main():
     ap.add_argument("--continue-faults", action="store_true", help="report faults but keep running")
     ap.add_argument("--skip-traps", action="store_true",
                     help="at a trap, return 0 to the caller (cdecl-style: only safe for no-argument callers)")
-    ap.add_argument("--max-skips", type=int, default=500)
+    ap.add_argument("--max-skips", type=int, default=100000)
     ap.add_argument("--snapshot", action="append", default=[],
                     help="at the first --break hit, save guest memory <0xVA>:<0xLEN>:<path> (repeatable; e.g. the "
                          "original's .data at its _main 0x156400, after the static initialisers: mvplink --xcu-snapshot)")
@@ -495,13 +495,14 @@ def main():
     text = next(((sx["va"], sx["va"] + sx["vsize"]) for sx in Xbe(xbe).sections if sx["name"] == ".text"),
                 (0, 0)) if xbe else (0, 0)
 
-    def backtrace(esp, n=256, keep=20):
-        """Stack scan: dwords that point into .text (likely return addresses), innermost first."""
+    def backtrace(esp, n=256, keep=20, rng=None):
+        """Stack scan: dwords that point into .text (or rng: (lo, hi)), likely return addresses, innermost first."""
+        lo, hi = rng or text
         b = g.mem(esp, n * 4) or b""
         out = []
         for i in range(len(b) // 4):
             v = struct.unpack_from("<I", b, 4 * i)[0]
-            if text[0] <= v < text[1]:
+            if lo <= v < hi:
                 out.append(f"{v:#x} {where(v)}")
                 if len(out) >= keep:
                     break
@@ -555,6 +556,10 @@ def main():
                 stuck = " (same as last sample)" if r["eip"] == last_eip else ""
                 last_eip = r["eip"]
                 report(f"sample eip={r['eip']:#x} {where(r['eip'])} esp={r['esp']:#x}{stuck}")
+                if not stuck and not (text[0] <= r["eip"] < text[1]):
+                    # outside the game's .text (kernel wait, library section): show who is waiting
+                    for line in backtrace(r["esp"], keep=12, rng=(text[0], 0x800000)):
+                        report("    bt " + line, shot=False)
                 g.resume(r["eip"], bps)
                 continue
             r = g.regs()
@@ -642,6 +647,8 @@ def main():
                     log.write(f"  skipped (popped {pop}, eax={'this' if ctor else hex(eax)})" + chr(10))
                     g.send("c")
                     continue
+                report(f"stopped at trap {name} (skipped {skipped}" +
+                       (f", --max-skips {a.max_skips} reached)" if skipped >= a.max_skips else ")"))
                 break
             if what and what.startswith("fault:"):
                 v = next(k for k, (n2) in VECTORS.items() if "fault:" + n2 == what)
