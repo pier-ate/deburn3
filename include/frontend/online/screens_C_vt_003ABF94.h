@@ -11,6 +11,7 @@ class COnlineScreen3ABF94 : public CScreen
 public:
     void Slot0();                       // 0x923F0
     void Slot1();                       // 0x20CD0 (the shared empty function)
+    bool Activate();                    // 0x921A0 (this EAX): makes this the current screen (called by the flow, not virtual)
     // 0x92160 (this EAX, textId ESI, value and enabled on the stack, ret 8): appends a menu entry.
     void AddEntry(int textId, int value, bool enabled);
     void EnterBrowse();                 // 0x95430 (this EAX): state 2, re-opens the list widgets

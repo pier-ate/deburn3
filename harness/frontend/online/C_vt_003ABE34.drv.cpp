@@ -85,8 +85,6 @@ static int g_onlineMsgInit = InitMessages();
 void COnlineScreen3ABE34::Func_B34F0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[10] = m_390; g_onlClob(); }
 // 0xB4350 is decompiled now (src); its callees:
 // 0xB4100 polls the pads (returns the character in EAX); 0xB3840 is tail-called.
-int OnlineReadPadChar() { g_onlClob(); return g_onlSink[13]; }
-void OnlineEnterWait() { g_onlClob(); g_onlSink[14] = 1; }
 extern "C" char g_xnetLinkStorage[0x100];
 char g_xnetLinkStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_xnetLink@@3VCXNetLink@@A=_g_xnetLinkStorage")

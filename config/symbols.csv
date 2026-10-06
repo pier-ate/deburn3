@@ -4879,3 +4879,14 @@ address,name,kind,convention,confidence,source,notes
 0x004A1D14,g_fxListNext,data,int,medium,p357_phys,next free index in g_fxListParticles
 0x00387470,g_fxPoolSizes,data,int[4],medium,p357_phys,
 0x00387480,g_fxPoolStarts,data,int[4],medium,p357_phys,
+0x0007E660,SaveMenuKey,func,esi=screen ecx=key,likely,p358_fron,save-delete prompt key handler (switch on state then key)
+0x0007F9D0,ShowSaveMessage,func,esi=flow edi=kind,likely,p358_fron,message box + hint for save-flow kind 0..15
+0x003963B4,g_c518Colours,data,,likely,p358_fron,int per kind: g_feFade colour index used by 0xC3E90
+0x0046465C,g_fe_46465C,data,,likely,p358_fron,CTexture* of the banner icon (g_carSlots+0x644)
+0x000921A0,COnlineScreen3ABF94::Activate,func,thiscall(EAX),medium,p359_fron,makes the buddy/lobby screen current; connects to buddy server when not connected
+0x0056F598,g_fe_56F598,data,float,low,p359_fron,height of the wait text box (xmm6 arg of SetupTextBox)
+0x004A30F8,g_fe_4A30F8,data,CVec2,low,p359_fron,(0,0) pivot used by the wait panel
+0x00405EB0,s_waitPos,data,CVec2,medium,p359_fron,static (0,168) in C_vt_003ABE34 TU
+0x00405EB8,s_waitPivot,data,CVec2,medium,p359_fron,static (0.5,0.5)
+0x00405EC0,s_waitSize,data,CVec2,medium,p359_fron,static (64,112)
+0x00405EC8,s_waitAnchor,data,CVec2,medium,p359_fron,static (513,113)

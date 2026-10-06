@@ -15,6 +15,7 @@
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"
 #include "net/fesprites.h"
+#include "core/conv.h"
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
@@ -54,6 +55,83 @@ void COnlineScreen3ABE54::Slot0()
             PollConfirm();
             break;
         }
+    }
+}
+
+// FUNCTION: 0x00098680 ?Func_98680@COnlineScreen3ABE54@@ (NONMATCHING block layout only, same as COnlineScreen3ABF94::PollPageInput: the game lays out Left arm + Play tail, then the pad-hit arm (CDDD0), then the Right arm jumping back to the Play tail; we put the hit arm after the Left test jump and the Play tail last; tried: early-return hit arm, goto into a block after the Left arm, Play written in both arms, goto playBack)
+// The keyboard widget's navigation by the pads and the menu buttons (states 1 and 2 of Slot0).
+void COnlineScreen3ABE54::Func_98680()
+{
+    CONV_STACK_THIS();
+    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        if (p && p->menu.rep[6].pressed)
+            goto closed;
+    }
+    if (g_race.input.MenuLeft(0)) {
+        w.Func_CE080();
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        return;
+    closed:
+        w.Func_CDDD0(false, 0);
+        m_e0 = 0;
+        return;
+    }
+    if (g_race.input.MenuRight(0)) {
+        w.Func_CE140();
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        return;
+    }
+    if (g_race.input.MenuUp(0)) {
+        w.Func_CE200();
+        g_sfx.PlayKbMove();
+        return;
+    }
+    if (g_race.input.MenuDown(0)) {
+        w.Func_CE250();
+        g_sfx.PlayKbMove();
+        return;
+    }
+    if (g_race.input.MenuPressed12(0)) {
+        w.Func_CDF80();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (g_race.input.MenuPressed13(0)) {
+        w.SelectPage2();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        bool pressed = false;
+        if (p)
+            pressed = p->menu.rep[14].pressed != 0;
+        if (pressed) {
+            w.SelectPage3();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+    }
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        bool pressed = false;
+        if (p)
+            pressed = p->menu.rep[15].pressed != 0;
+        if (pressed) {
+            g_sfx.PlayKbSelect();
+            w.SelectPage4();
+            return;
+        }
+    }
+    if (g_race.input.MenuAccept(0)) {
+        w.Func_CF2E0(w.m_page.type, w.m_page.index);
+        g_sfx.PlayKbSelect();
     }
 }
 

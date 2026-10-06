@@ -6,6 +6,10 @@
 #include "frontend/online/screens_C_vt_003ABF94.h"
 #include "net/netsession_min.h"
 #include "core/conv.h"
+#include "frontend/screenmgr.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"     // g_feTextHeap
+#include "cg1/lobbyclient.h"
+#include "cg1/buddyclient.h"
 
 // FUNCTION: 0x00092160 ?AddEntry@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
@@ -41,6 +45,73 @@ void COnlineScreen3ABF94::EnterBrowse()
     if (g_widgetMgr.m_w0D80.m_active)
         prompt->Release();
     g_widgetMgr.m_w0D80.Func_D4700(0x105, style, 3);
+}
+
+extern const char g_lobbyRequestData[];         // 0x003830E0 (screens_C_vt_003ABE74.h)
+
+// FUNCTION: 0x000921a0 ?Activate@COnlineScreen3ABF94@@ (NONMATCHING only the Func_D4700 argument set-up: game loads the buddy state into EAX, 6 into ECX, then `mov eax,0x105` after the compare and pushes ecx/eax (the same shape as 0x95430's, which keeps 0x105 in ESI); ours has state=ECX, style=EAX and `push 0x105`; everything else identical; tried: if/!= form, ternary (setcc), two full calls in an if/else)
+// Makes this the current screen: the text buffers, the title widgets and the list, then either
+// shows the sign-in-less prompt and connects to the buddy server (when not connected yet) or
+// just browses.
+bool COnlineScreen3ABF94::Activate()
+{
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    unsigned short *heap = g_feTextHeap;
+    g_feTextHeap += 0x300 / 2;
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    *(unsigned short **)((char *)this + 0x138) = heap;
+    m_textBase = 0x454;
+    void *buf = g_feTextHeap;
+    g_feTextHeap += 0x8A8 / 2;
+    m_buf158 = buf;
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1A]);
+    g_widgetMgr.m_w0000.Open(0);
+    int style = 6;
+    if (g_buddyClient.m_state != BUDDYSTATE_6)
+        style = 5;
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, style, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w4BF0.Func_BAB00((int)m_buf158);
+    m_view.pos = 0;
+    m_view.count = 1;
+    g_widgetMgr.m_w6078.Init(&m_view, &g_feListPivot, &g_feListAnchor, s_scrollHeight);
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    m_state = 2;
+    g_fe_5559A4 = true;
+    if (g_fe_55599C == 0)
+        g_fe_55599C = g_feTexDict.Alloc(g_widgetMgr.m_w4BF0.m_layer + 1, g_fe_555994);
+    g_widgetMgr.m_w4BF0.Func_BC3E0();
+    m_150 = false;
+    m_answer = false;
+    m_answered = false;
+    m_152 = false;
+    if (!g_buddyClient.m_connected) {
+        m_state = 0;
+        const unsigned short *text = g_textBank->strings[0x60];
+        const unsigned short *button1 = 0;
+        const unsigned short *button2 = 0;
+        if (g_promptButtons[3].first <= 9)
+            button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[3].first]];
+        if (g_promptButtons[3].second <= 9)
+            button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[3].second]];
+        g_widgetMgr.m_w0E70.SetPromptTexts(3, text, button1, button2, 1, false);
+        char host[0x100];
+        int port;
+        g_netSession.m_lobby.GetBuddyServer(host, sizeof(host), &port);
+        g_buddyClient.Connect(g_lobbyRequestData, g_netSession.m_lobby.m_gameList, (int)host, port);
+        g_fe_5559A4 = false;
+        if (g_fe_55599C) {
+            g_feTexDict.Free(g_fe_55599C, g_widgetMgr.m_w4BF0.m_layer + 1);
+            g_fe_55599C = 0;
+        }
+    }
+    return true;
 }
 
 // FUNCTION: 0x00092e70 ?CloseBusyDialog@COnlineScreen3ABF94@@ (NONMATCHING: only the argument set-up order of the Func_CDDD0 call (game `mov ecx; xor al,al; push 0`, ours `push 0; xor al,al; mov ecx`): the ONL_CDDD0 stand-in in online_standins.h, shared)

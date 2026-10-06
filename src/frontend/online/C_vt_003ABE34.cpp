@@ -19,6 +19,11 @@
 #include "frontend/felist.h"           // CFeListPos
 #include "frontend/screenmgr.h"         // CMenuItem
 #include "cg1/unicode.h"
+#include "frontend/feheap.h"
+#include "frontend/feicons.h"
+#include "frontend/online/onlinefe.h"
+#include "frontend/online/screens_C_vt_003AC0C0.h"    // g_feTextBoxParams
+#include "net/fesprites.h"
 #include "frontend/online/screens_xblserver.h"    // g_xnetLink
 #include <string.h>
 #include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
@@ -305,6 +310,108 @@ void COnlineScreen3ABE34::Func_B3340()
     items[1].enabled = false;
     g_widgetMgr.m_w0C8C.Setup(list, items);
     g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x76], false, false, 80.0f);
+}
+
+extern float g_fe_56F598;               // 0x0056F598 (height of the wait text box)
+extern CVec2 g_fe_4A30F8;               // 0x004A30F8 (0, 0)
+static CVec2 s_waitPos    = CVec2(0.0f, 168.0f);        // 0x405EB0 text box position
+static CVec2 s_waitPivot  = CVec2(0.5f, 0.5f);          // 0x405EB8
+static CVec2 s_waitSize   = CVec2(64.0f, 112.0f);       // 0x405EC0 panel size
+static CVec2 s_waitAnchor = CVec2(513.0f, 113.0f);      // 0x405EC8 panel anchor
+
+// FUNCTION: 0x000b3840 ?OnlineEnterWait@@YAXXZ (NONMATCHING callee-saved homes and param-store schedule: game text=EDI, texture=EBX (copy of ECX), box=ESI and every zero an immediate; ours hoists a zero constant into EBX after the text box call and homes text in EBX, texture in EDI; the rest of the instruction sequence is identical (same as 0x98BC0); tried: texture/text declaration order, flag store before the first Free (this one fixed the first block), SetupTextBox stand-in with this=ESI direct)
+// Leaves the open prompts and the passcode widget for the waiting state: replaces the help text
+// box and its panel, and shows the wait text (0x12) with the title bar (0x76).
+void OnlineEnterWait()
+{
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    if (g_fe_55496A) {
+        g_fe_55496A = false;
+        g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
+        if (g_fe_554994) {
+            g_feTexDict.Free(g_fe_554994, g_fe_554968);
+            g_fe_554994 = 0;
+        }
+        g_fe_554990 = 0;
+    }
+    int texture = g_feTextureId;
+    const unsigned short *text = g_textBank->strings[0x12];
+    CVec2 offset(0.0f, 0.0f);
+    g_feTextBoxParams.offset = offset;
+    g_feTextBoxParams.size = 32.0f;
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_0B = false;
+    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
+    box->SetupTextBox(g_fe_56F598, &s_waitPos, &s_waitPivot, &g_feFade, text,
+                      &g_feTextBoxParams, 3, 0);
+    g_fe_554990 = box;
+    g_fe_554994 = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
+    g_fe_554994 = panel;
+    panel->SetupPanelEx(&s_waitAnchor, &g_fe_4A30F8, &s_waitSize, 0x1b, 0);
+    g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x12], false, false, 80.0f);
+    if (g_widgetMgr.m_w0A98.m_active)
+        g_widgetMgr.m_w0A98.Release();
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x76]);
+    if (g_widgetMgr.m_w0C8C.m_active)
+        g_widgetMgr.m_w0C8C.Func_E3980();
+    if (g_widgetMgr.m_w7634.m_active) {
+        g_feTexDict.Free(g_widgetMgr.m_w7634.m_panel, g_widgetMgr.m_w7634.m_layer);
+        g_widgetMgr.m_w7634.m_panel = 0;
+        g_feTexDict.Free(g_widgetMgr.m_w7634.m_textSprite, g_widgetMgr.m_w7634.m_layer + 1);
+        g_widgetMgr.m_w7634.m_active = false;
+    }
+    if (g_widgetMgr.m_w0D80.m_active) {
+        CFeWidget *w = &g_widgetMgr.m_w0D80;
+        w->Release();
+    }
+    g_widgetMgr.m_w0D80.Func_D4700(0, 0, 0);
+}
+
+// 0xB4100's pad scan, expanded eight times: the pad list of every pad (CInput::GetPads with
+// player -1, inlined) and whether any of them has the menu repeat slot pressed.
+static __forceinline bool AnyPadPressed(int slot)
+{
+    CPad *list[kNumPads];
+    for (char i = 0; i < kNumPads; i++)
+        list[i] = &g_race.input.pads[i];
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = list[i];
+        bool pressed = false;
+        if (p)
+            pressed = p->menu.rep[slot].pressed != 0;
+        if (pressed)
+            return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x000b4100 ?OnlineReadPadChar@@YAHXZ
+// The character the pads type on the passcode screen (the menu slots 23-30 of any pad), 0 for none.
+int OnlineReadPadChar()
+{
+    if (AnyPadPressed(23))
+        return 1;
+    if (AnyPadPressed(24))
+        return 2;
+    if (AnyPadPressed(25))
+        return 3;
+    if (AnyPadPressed(26))
+        return 4;
+    if (AnyPadPressed(27))
+        return 9;
+    if (AnyPadPressed(28))
+        return 10;
+    if (AnyPadPressed(29))
+        return 5;
+    if (AnyPadPressed(30))
+        return 6;
+    return 0;
 }
 
 // Per message group: the text id and the prompt kind (0x003EB0D0, 8 bytes each).

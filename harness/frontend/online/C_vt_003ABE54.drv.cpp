@@ -20,8 +20,6 @@ void COnlineScreen3ABE54::Func_983E0()
     for (int i = 0; i < 4; i++) { g_ssClob(); g_ssSink[0] += p[i]; }
     g_ssSink[1] = p[5];
 }
-// 0x98680: this on the stack, ret 4.
-void COnlineScreen3ABE54::Func_98680() { CONV_STACK_THIS(); CVec2 v(1.0f, 2.0f); g_ssAlignedPtr = &v; g_ssSink[2] = m_e0; g_ssClob(); }
 // 0x98BC0: this=EAX, ECX unused, calls out (the tail of 0x988D0).
 // 0x988D0's callees.
 #include "common/xmmparam.h"
@@ -33,8 +31,6 @@ int g_buttonTextIds[10];
 CPromptButtons g_promptButtons[8];
 void *volatile g_promptEsc[] = { g_buttonTextIds, g_promptButtons };
 void *volatile g_fe572104Esc = g_fe_572104;
-bool CInput::MenuLeft(char player) { g_ssSink[16] = player; MenuSink(4, (int)this); return g_ssSink[21] != 0; }
-bool CInput::MenuRight(char player) { g_ssSink[16] = player; MenuSink(5, (int)this); return g_ssSink[22] != 0; }
 void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
 void C_vt_003AB4C8::SetItem(int item, int on, float scale)

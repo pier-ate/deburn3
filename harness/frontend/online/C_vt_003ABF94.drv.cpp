@@ -90,8 +90,14 @@ __declspec(noinline) void AlignedHelper(int n)
     AlignedCaller(n);
     AlignedCaller2(n);
 }
+// 0x6C965 and three more flow sites: `mov eax, g_screen; call 0x921A0`, no aligned frame.
+__declspec(noinline) bool ActivateCaller()
+{
+    return g_scrPtr->Activate();
+}
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
+    ActivateCaller();
     ALIGN_UNTRUSTED_CALL(PlainCaller());
     PromptCaller();
     AlignedHelper(n);
