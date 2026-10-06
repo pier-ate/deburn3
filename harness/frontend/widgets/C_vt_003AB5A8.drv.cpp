@@ -54,9 +54,12 @@ void C_vt_003AB5A8::Func_CF0D0(bool flag, int type, int index)
 // 0x4D6188 / 0x570E18 (globals of other TUs); 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
 #include "cg1/fenode.h"
 #include "render/eatrax.h"
+#include "net/netsession_min.h"
 CFont *g_fontSmall;
 float g_feTextLimit;
-void *volatile g_escapeFont[] = { &g_fontSmall, &g_feTextLimit };
+CNetEventSink *g_netEventSink;          // 0x567174 (0xCFA90)
+int g_netEventArg;                      // 0x567178
+void *volatile g_escapeFont[] = { &g_fontSmall, &g_feTextLimit, &g_netEventSink, &g_netEventArg };
 // A leaf that keeps XMM2 (the real shape, as in widgets_007.drv.cpp).
 __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {
@@ -181,6 +184,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     x->Func_CE140();
     x->Func_CFCC0();
     x->Func_CFDE0();
+    x->Func_CFA90((unsigned short)v);
     ALIGN_UNTRUSTED_CALL(g_w5A8.Slot0(g_feSink[0]));
     g_feSink[0] = g_fePageIds[0].Is(v, v + 1);
     ProviderCDDD0(v);

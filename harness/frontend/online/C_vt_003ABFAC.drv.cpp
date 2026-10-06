@@ -6,12 +6,19 @@ CTextBank *g_textBank;
 #define ONL_WIDGETMGR
 #define ONL_CDDD0
 #define ONL_ALIGNED_CALLEE
+#define ONL_PROMPTTEXTS
+#define ONL_LOBBY
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 
 void COnlineScreen3ABFAC::Slot0() {}
 void COnlineScreen3ABFAC::Slot1() {}
 COnlineScreen3ABFAC g_screenA, g_screenB;
+// g_menuFlow is a member of a bigger object in the game: raw storage.
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+void *volatile g_abfacEscape[] = { g_menuFlowStorage };
 
 // CDDD0 holds an aligned local, so its callers keep the stack aligned (the dead push ecx slot;
 // wave3-frontend-2 rule 4): it needs at least two aligned caller functions.
@@ -30,4 +37,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     AlignedCaller1();
     AlignedCaller2(n);
+    g_screenB.ConfirmName();
 }

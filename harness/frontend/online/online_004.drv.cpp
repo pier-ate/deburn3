@@ -35,16 +35,6 @@ void *g_fe_554954;
 void *volatile g_onlEscape4[] = { &g_fe_554954 };
 
 // Callees in this TU that are not decompiled yet.
-// 0xA80F0: this=EAX, calls out.
-void COnlineScreen3ABDF4::Func_A80F0() { ONL_ALIGNED_FRAME(); m_45c = m_state; m_state = 1; g_onlClob(); }
-// 0xA84A0: this=EDI (kept), calls out.
-void COnlineScreen3ABDF4::Func_A84A0()
-{
-    char *p = (char *)this;
-    g_onlClob();
-    for (int i = 0; i < 4; i++) { g_onlClob(); g_onlSink[2] += p[i]; }
-    g_onlSink[3] = p[6];
-}
 // 0xA71E0, 0xA7A00, 0xA8F80: this=EAX, calls out.
 void COnlineScreen3ABDF4::Func_A7A00() { ONL_ALIGNED_FRAME(); g_onlSink[5] = m_state; g_onlClob(); }
 // 0xA7410, 0xA9120: this on the stack (ret 4).
@@ -58,6 +48,7 @@ void COnlineScreen3ABDF4::Func_A76D0()
     int a = g_onlSink[9], b = g_onlSink[10];
     g_onlClob();
     g_onlSink[11] = p[1] + a + b;
+    Func_A84A0();
     g_onlClob();
     g_onlSink[12] = p[2] + a + b;
 }
@@ -118,6 +109,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     menu->RestoreState();
     menu->Func_A7D50();
     menu->UpdateMenu();
+    menu->Func_A84A0();
     // The lobby code takes the callbacks' addresses in aligned mode (R7c).
     ALIGN_TAKE((g_alignTaken = (void *)&OnlinePromptCallbackA, g_alignTaken = (void *)&OnlinePromptCallbackB));
 }

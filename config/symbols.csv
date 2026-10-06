@@ -4855,3 +4855,8 @@ address,name,kind,convention,confidence,source,notes
 0x00079DB0,PickRandomTrackAInRegion,function,stdcall,medium,p355_fron,PickRandomTrackA with a region filter; CgsID in EDX:EAX; callers 0x790E4 0x79732
 0x0021AD80,RankQueryFunc_21AD80,function,cdecl,low,p355_fron,rank query helper called (q; 0; -0x5B) from Func_B0E50; stores to m_start fields
 0x000B1EA0,Func_B1EA0,function,stdcall,low,p355_fron,ABF9C rank list fill (screen; first row); and esp,-16 frame; returns bool
+0x00091F10,COnlineScreen3ABFAC::ConfirmName,function,member(this=EBX),medium,p356_fron,checks typed account name (4..16 chars no leading digit) then RegisterAccount + prompt
+0x000CFA90,C_vt_003AB5A8::Func_CFA90,function,member(this=ESI;ret 4),medium,p356_fron,text entry key press (Enter/Backspace/insert)
+0x000A80F0,COnlineScreen3ABDF4::Func_A80F0,function,member(this=EAX),medium,p356_fron,enter state 1 and build the help text box
+0x000A84A0,COnlineScreen3ABDF4::Func_A84A0,function,member(this=EDI),medium,p356_fron,build buddy-name menu from roster flags
+0x00406C60,g_fe_406C60,data,CVec2,low,p356_fron,help box layout (4 CVec2 at 0x406C60..0x406C7F)

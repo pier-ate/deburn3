@@ -116,7 +116,7 @@ void COnlineScreen3ABDF4::Func_A8330()
     box.Raw<int>(0x1C) = 0;
     CFeSpriteDef *text = g_feTexDict.Alloc(box.m_layer + 1, root);
     box.m_0c = text;
-    text->SetupAnchoredRect(&s_listSize, &zero, m_pad50 + 8, &s_listAnchor, &g_feListColour);
+    text->SetupAnchoredRect(&s_listSize, &zero, m_pad58, &s_listAnchor, &g_feListColour);
     if (box.m_flags & 1) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(box.m_layer, root);
         box.m_10 = (int)back;
@@ -461,4 +461,88 @@ void COnlineScreen3ABDF4::Func_A8F80()
         CloseMenuWidget();
         ResetMenu();
     }
+}
+
+// FUNCTION: 0x000a84a0 ?Func_A84A0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING this=EDI and the flag logic match; the game computes &m_items (ESI) and &m_list (EBP) inside each arm of the m_464 test and keeps ESI/EBX/EBP saved (sub esp,8 + 3 pushes), ours hoists the leas before the compare (EBX) and saves fewer registers; tried: top locals, per-arm locals, phi locals, direct m_items/m_list)
+// State 3: rebuilds the buddy-name menu for the picked name. The roster entry's pending / online /
+// invited / blocked flags choose which of the five rows are greyed out (this EDI).
+void COnlineScreen3ABDF4::Func_A84A0()
+{
+    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    bool pending = entry ? BuddyRosterIsPending(entry) == 1 : false;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    bool online = entry ? BuddyRosterFlag(entry) == 1 : false;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    bool invited = entry ? BuddyRosterIsInvited(entry) == 1 : false;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    bool blocked = entry ? BuddyRosterIsBlocked(entry) == 1 : false;
+    bool plain = !pending && !invited && !blocked;
+    if (m_464 == m_gameList.pos) {
+        m_items[0].text = g_textBank->strings[0x4f];
+        m_items[0].enabled = false;
+        m_items[0].highlight = false;
+        m_list.count = 1;
+    } else {
+        m_items[0].text = g_textBank->strings[0x4e];
+        m_items[0].enabled = !(plain && g_buddyClient.m_connected);
+        m_items[0].highlight = false;
+        m_items[1].text = g_textBank->strings[0x1c];
+        m_items[1].enabled = !(pending && g_buddyClient.m_connected);
+        m_items[1].highlight = false;
+        m_items[2].text = g_textBank->strings[0x4f];
+        m_items[2].enabled = false;
+        m_items[2].highlight = false;
+        m_items[3].text = g_textBank->strings[0x1f];
+        m_items[3].enabled = online || !g_buddyClient.m_connected;
+        m_items[3].highlight = false;
+        m_items[4].text = g_textBank->strings[0x42b];
+        m_items[4].enabled = false;
+        m_items[4].highlight = false;
+        m_list.count = 5;
+    }
+    m_list.pos = 0;
+    CloseMenuWidget();
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, kScreenWidth, false);
+    m_state = STATE_3;
+    g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+}
+
+extern CVec2 g_fe_406C60;               // 0x00406C60 (placeholder names: the help box layout, 0xA80F0)
+extern CVec2 g_fe_406C68;               // 0x00406C68
+extern CVec2 g_fe_406C70;               // 0x00406C70
+extern CVec2 g_fe_406C78;               // 0x00406C78
+
+// FUNCTION: 0x000a80f0 ?Func_A80F0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING prelude, widget calls, global copies and frame match; same unsolved schedule as Func_A8BA0 after SetupAnchoredRect (game loads m_root early and stores pos.x as an integer from the temp; ours loads m_root late via xmm0), plus the EAX/ECX arg-load order of SetupAnchoredRect; tried: root local, named q copy, separate x/y stores)
+// Enters state 1 (remembering the old state in m_45c): closes the arrows widget and builds the
+// framed help text box with the prompt hint (this EAX). The box is laid out like Func_A8BA0's.
+void COnlineScreen3ABDF4::Func_A80F0()
+{
+    m_45c = m_state;
+    m_state = STATE_1;
+    CloseMenuWidget();
+    g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
+    g_widgetMgr.m_w0F40.m_3208 = 0x27E;
+    g_widgetMgr.m_w0F40.Func_CED80B(g_widgetMgr.m_w0F40.m_18 ^ g_widgetMgr.m_w0F40.m_19,
+                                    g_widgetMgr.m_w0F40.m_1A, g_widgetMgr.m_w0F40.m_1B);
+    g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x40000144, 0, 0xF);
+    C_vt_003AB540 &w = g_widgetMgr.m_w4160;
+    w.Raw<CVec2>(0x840) = g_fe_406C60;
+    w.Raw<CVec2>(0x848) = g_fe_406C68;
+    w.Raw<CVec2>(0x850) = g_fe_406C70;
+    w.Raw<CVec2>(0x858) = g_fe_406C78;
+    w.Raw<CVec2>(0x10) = g_fe_406C78;
+    w.Raw<float>(0xA8) = 16.0f;
+    {
+        CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
+        w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x858), &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x10), &anchor,
+                                   &g_feListColour);
+    }
+    CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x848) * w.Raw<CVec2>(0x850);
+    w.m_root->pos = CVec2(off.x, off.y + 2.0f);
+    w.m_root->size = CVec2(w.Raw<float>(0x850), w.Raw<float>(0x854));
+    ((CFeSpriteSetup *)w.m_864)->SetupPanelEx(&w.Raw<CVec2>(0x840), &w.Raw<CVec2>(0x848),
+                                              &w.Raw<CVec2>(0x850), 0x1D, 0);
+    w.Func_C21F0(9);
 }

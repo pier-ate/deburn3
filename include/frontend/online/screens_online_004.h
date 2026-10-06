@@ -39,8 +39,8 @@ public:
     short      m_26;                    // +0x26
     CFeListPos m_gameList;              // +0x28
     CFeListPos m_list;                  // +0x2C
-    CMenuItem  m_items[4];              // +0x30
-    char       m_pad50[0x180 - 0x50];
+    CMenuItem  m_items[5];              // +0x30 (the fifth is used by 0xA84A0 only)
+    char       m_pad58[0x180 - 0x58];
     char       m_styles[0x430 - 0x180]; // +0x180 nine 0x50-byte row records, the first 16 bytes a colour
     unsigned short *m_rows[9];          // +0x430
     unsigned short *m_454;              // +0x454

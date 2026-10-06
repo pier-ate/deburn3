@@ -16,6 +16,7 @@
 #include "net/fesprites.h"
 #include "frontend/fecommon.h"          // g_feTextureId
 #include "frontend/feheap.h"
+#include "net/netsession_min.h"          // g_netEventSink
 
 // 0x1C4A60 (sprite=ESI, caller-pop, an 8-aligned frame): render2d_005, not declared yet.
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);
@@ -360,6 +361,66 @@ void FeDrawScaledText(const SFeScaledText *text, const CVec2 *scale, const CVec2
     rect.size = style->scale * rect.size;
     rect.colour = Vec4Min(rect.colour * style->colour, one);
     ((void (*)(void *, void *))sprite.draw)(&rect, &sprite.invSize);
+}
+
+// FUNCTION: 0x000cfa90 ?Func_CFA90@C_vt_003AB5A8@@QAEXG@Z (NONMATCHING only the load schedule of the two WStrNCat/WStrNCpy tails in cases 8 and default: the game loads text, n, lea ecx, then max and pushes it, and pushes max before loading the dst for the final WStrNCpy; ours loads max first; everything else (prologue, case order, calls, conventions) matches; tried: arguments inline, rest local, room local, text/n/room locals)
+// One key press of the text entry (this=ESI): a fresh entry (flag +0x1D) is cleared by any key but
+// Enter; Enter (10) reports the event and empties the text, Backspace (8) deletes the character
+// before the cursor, a printable key is inserted at the cursor while there is room.
+void C_vt_003AB5A8::Func_CFA90(unsigned short key)
+{
+    UTF16 buf[64];
+    if (Raw<bool>(0x1D) && key != 10) {
+        Raw<bool>(0x1D) = false;
+        memset(Raw<UTF16 *>(0x30D4), 0, 0x40);
+        Raw<UTF16 *>(0x30CC) = Raw<UTF16 *>(0x30D4);
+        Raw<UTF16 *>(0x30D0) = Raw<UTF16 *>(0x30D4);
+        Raw<int>(0x0C) = 0;
+    }
+    switch (key) {
+    case 7:
+    case 9:
+    case 11:
+    case 12:
+    case 13:
+        return;
+    case 10:
+        if (g_netEventSink)
+            g_netEventSink->OnEvent(5, g_netEventArg, 0x1B, 0);
+        *Raw<UTF16 *>(0x30D4) = 0;
+        Raw<int>(0x0C) = 0;
+        Raw<UTF16 *>(0x30CC) = Raw<UTF16 *>(0x30D4);
+        Raw<UTF16 *>(0x30D0) = Raw<UTF16 *>(0x30D4);
+        return;
+    case 8: {
+        if (Raw<int>(0x0C) <= 0)
+            return;
+        UTF16 *end = WStrNCpy(buf, Raw<UTF16 *>(0x30D4), Raw<int>(0x0C));
+        UTF16 *rest = &Raw<UTF16 *>(0x30D4)[Raw<int>(0x0C)];
+        WStrNCat(end, rest, Raw<int>(0x320C));
+        WStrNCpy(Raw<UTF16 *>(0x30D4), buf, Raw<int>(0x320C));
+        Raw<UTF16 *>(0x30D0) = Raw<UTF16 *>(0x30D0) - 1;
+        Func_CFCC0();
+        Raw<bool>(0x1E) = true;
+        Raw<float>(0x20) = 0.0f;
+        return;
+    }
+    default: {
+        if (WStrLen(Raw<UTF16 *>(0x30D4)) >= Raw<int>(0x320C) - 1)
+            return;
+        UTF16 *end = WStrNCpy(buf, Raw<UTF16 *>(0x30D4), Raw<int>(0x0C) + 1);
+        while (*end != 0)
+            end++;
+        *end++ = key;
+        *end = 0;
+        UTF16 *rest = &Raw<UTF16 *>(0x30D4)[Raw<int>(0x0C)];
+        WStrNCat(end, rest, Raw<int>(0x320C));
+        WStrNCpy(Raw<UTF16 *>(0x30D4), buf, Raw<int>(0x320C));
+        Raw<UTF16 *>(0x30D0) = Raw<UTF16 *>(0x30D0) + 1;
+        Func_CFDE0();
+        return;
+    }
+    }
 }
 
 // FUNCTION: 0x000cfde0 ?Func_CFDE0@C_vt_003AB5A8@@QAEXXZ (NONMATCHING one load/add order in the loop head: the game loads cursor (EDX) then end (EAX) and does add edx,2; ours loads cursor into EAX and uses lea edx,[eax+2]; everything else identical; tried: ++Raw, Raw()++, cur/end locals, cur+1 local, WStrLen on the raw field vs local start)

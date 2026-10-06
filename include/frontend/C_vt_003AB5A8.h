@@ -48,6 +48,7 @@ public:
     void SelectPage4();                             // 0xCE040 (this=EAX)
     void Func_D0120(int value);                     // 0xD0120 (this=ECX, value=EAX)
     void Func_CFDE0();                              // 0xCFDE0 (this=EBX; not decompiled: adds a text line)
+    void Func_CFA90(unsigned short key);            // 0xCFA90 (this=ESI, key on the stack, ret 4): one key press of the text entry
     void Func_CFCC0();                              // 0xCFCC0 (this=EBX): takes a character off the shown text
     void Func_CE2B0();                              // 0xCE2B0 (this=EDI, caller-pop; not decompiled; p288_fron)
     void Func_CFF40();                              // 0xCFF40 (this=ESI; not decompiled: redraws the text)
