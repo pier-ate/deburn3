@@ -243,7 +243,7 @@ void C_vt_003ABEF4::Slot1()
     memcpy(&g_recordsShown, g_vehicleUnlocked, sizeof(g_recordsShown));
 }
 
-// FUNCTION: 0x0007dee0 (NONMATCHING the original pushes ebx right after the first compare (before the jne); ours pushes it only around the Func_D0890 call; everything else matches; tried: nested ifs, early returns, box reference local, ebx stand-in shapes)
+// FUNCTION: 0x0007dee0 (harness MATCH since p386; old note: the original pushes ebx right after the first compare (before the jne); ours pushes it only around the Func_D0890 call; everything else matches; tried: nested ifs, early returns, box reference local, ebx stand-in shapes)
 void FeProfileNameEntered(C_vt_003ABEF4 *screen)
 {
     int &state = *(int *)((char *)screen + 4);
