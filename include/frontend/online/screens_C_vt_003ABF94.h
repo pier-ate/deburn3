@@ -19,6 +19,7 @@ public:
     void PollDialog4();                 // 0x93890 (this on the stack, ret 4): state 4
     void PollPageInput();               // 0x938C0 (this on the stack, ret 4): page list navigation
     void PollDialog8();                 // 0x93AF0 (this on the stack, ret 4): state 8
+    void PollDialog10();                // 0x93B60 (this on the stack, ret 4): state 0xA, the typed-name check and the page keys (p410_fron)
     void PollDialog14();                // 0x95EE0 (this on the stack, ret 4): state 0x14
     void PollBrowseInput();             // 0x931B0 (this EDI): the browse list's accept / back / up / down keys
     void PollBlockPrompt();             // 0x94690 (this EBX): state with a block-confirm prompt (BlockEx mode 2)

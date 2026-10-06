@@ -18,17 +18,6 @@ void COnlineScreen3ABF34::ShowRows()
     g_f34Sink[0] = m_state;
     g_f34Sink[1] = m_top;
 }
-// 0xA01F0 Func_A01F0: this=EAX, calls out.
-void COnlineScreen3ABF34::Func_A01F0()
-{
-    CVec2 v(1.0f, 2.0f);
-    g_f34Aligned = &v;
-    char *data = (char *)this;
-    data[0] = 0;
-    data[1] = 0;
-    g_f34Clob();
-}
-
 // 0x1B8650 CNetSession::FindPlayerSlot: this=ECX, id=EDI; the real body (a leaf).
 int CNetSession::FindPlayerSlot(int id)
 {

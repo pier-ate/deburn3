@@ -146,6 +146,7 @@ public:
     void UpdateSelectPlayerPageMode();  // 0xA0BF0 (this=EDI): list navigation with the pad's up/down/accept of the active player
     void RebuildList();                 // 0xA3460 (this=EAX; not decompiled)
     void Func_9FE30();                  // 0x9FE30 (this=EAX; not decompiled)
+    void UpdateNormalPageMode();        // 0xA07F0 (this=EAX): the pop-up list's input (p410_fron)
     void Func_A01F0();                  // 0xA01F0 (this EAX): runs the chosen pop-up entry
     void SetRowCallbacks(int row);      // 0xA29C0 (row EAX, this ECX)
     void Func_A1450();                  // 0xA1450 (this=EAX)

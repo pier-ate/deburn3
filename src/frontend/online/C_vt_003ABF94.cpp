@@ -1011,3 +1011,134 @@ void COnlineScreen3ABF94::PollBrowseInput()
     if (g_race.input.MenuDown(0) && (int)m_pos + 1 < (int)m_count)
         m_pos++;
 }
+
+// FUNCTION: 0x00093b60 ?PollDialog10@COnlineScreen3ABF94@@ (NONMATCHING only the roster-name loop: the game keeps a top-tested loop (two back edges to the head, `xor edi,edi` before the m_ref load, `lea esi,[ebp+4]` recomputed after strncpy), ours rotates it (second copy of the NameAt call at the bottom, esi hoisted) which shifts every later jump; frame (0x24, two 0x10 buffers worth), the prompt block, the poll tail and the page-key arms match; tried: for(;;)+break, while((name=..)!=0), goto-loop (identical output), buffer 0x10 vs 0x20)
+// State 0xA: once the typed name is confirmed it is matched (ignoring case) against the roster and
+// the answer is asked; accepting it moves on to state 3, else the list is shown again. In the other
+// states the page list is steered by the menu keys.
+void COnlineScreen3ABF94::PollDialog10()
+{
+    CONV_STACK_THIS();
+    if (m_state == 0xA) {
+        if (m_152) {
+            bool known = m_150;
+            m_152 = false;
+            if (known) {
+                m_150 = false;
+                int i = 0;
+                const char *name;
+                char buffer[0x20];
+            nextName:
+                name = BuddyApiNameAt(g_buddyClient.m_ref, i);
+                if (name) {
+                    strncpy(buffer, name, 0x10);
+                    i++;
+                    if (_stricmp(buffer, m_pad04) == 0) {
+                        m_150 = true;
+                        strcpy(m_pad04, buffer);
+                    }
+                    goto nextName;
+                }
+            }
+            const unsigned short *text;
+            if (m_150) {
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                text = g_textBank->strings[0x4C];
+            } else {
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                text = g_textBank->strings[0x4D];
+            }
+            const unsigned short *const *strings = g_textBank->strings;
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[4].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[4].first]];
+            if (g_promptButtons[4].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[4].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+        }
+        if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
+            return;
+        if (m_150) {
+            m_150 = false;
+            strcpy(m_name, &m_pad04[0]);
+            m_state = 3;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            if (g_widgetMgr.m_w4BF0.m_active) {
+                g_widgetMgr.m_w4BF0.Release();
+                g_widgetMgr.m_w6078.Release();
+            }
+            Func_95510(1);
+        } else {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            EnterBrowse();
+            g_sfx.Func_141440();
+        }
+        return;
+    }
+    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    if (g_race.input.MenuLeft(0)) {
+        w.Func_CE080();
+    playBack:
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        return;
+    }
+    if (g_race.input.MenuRight(0)) {
+        w.Func_CE140();
+        goto playBack;
+    }
+    if (g_race.input.MenuUp(0)) {
+        w.Func_CE200();
+        g_sfx.PlayKbMove();
+        return;
+    }
+    if (g_race.input.MenuDown(0)) {
+        w.Func_CE250();
+        g_sfx.PlayKbMove();
+        return;
+    }
+    if (g_race.input.MenuAccept(0)) {
+        w.Func_CF2E0(w.m_page.type, w.m_page.index);
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (g_race.input.MenuPressed12(0)) {
+        w.Func_CDF80();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (g_race.input.MenuPressed13(0)) {
+        w.SelectPage2();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        bool pressed = false;
+        if (p)
+            pressed = p->menu.rep[14].pressed != 0;
+        if (pressed) {
+            w.SelectPage3();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+    }
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        bool pressed = false;
+        if (p)
+            pressed = p->menu.rep[15].pressed != 0;
+        if (pressed) {
+            g_sfx.PlayKbSelect();
+            w.SelectPage4();
+            return;
+        }
+    }
+    if (g_race.input.MenuBack(0)) {
+        CloseBusyDialog();
+        g_sfx.PlayKbDelete();
+    }
+}

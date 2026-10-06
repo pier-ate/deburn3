@@ -16,6 +16,8 @@
 #include "frontend/online/screens_C_vt_003ABE14.h"     // OnlineShowPrompt
 #include "cg1/wstring.h"
 #include "gamemodes/modec.h"
+#include "frontend/felist.h"
+#include "net/fesprites.h"
 
 // FUNCTION: 0x000a1ab0 ?Slot1@COnlineScreen3ABF34@@
 // Slot 1: forgets the lobby client's buddy callback.
@@ -1047,4 +1049,266 @@ void COnlineScreen3ABF34::Func_A2DC0()
             ShowRows();
         }
     }
+}
+
+// Placeholder layout of the buddy pop-up's panel (0x4054E0 size, 0x4054E8 anchor, 0x4A2FD8 pivot).
+static CVec2 s_popupSize = CVec2(48.0f, 192.0f);       // 0x4054E0
+static CVec2 s_popupAnchor = CVec2(544.0f, 176.0f);    // 0x4054E8
+extern CVec2 g_fe_4A2FD8;                              // 0x004A2FD8 (0, 0)
+extern void *g_fe_554954;                              // 0x00554954 (screens_C_vt_003ABE74.h)
+extern float g_fe_56EB58, g_fe_56EB20, g_fe_56EBB8;    // 0x0056EB58 / 0x0056EB20 / 0x0056EBB8 (the pop-up menu's width, y, x)
+
+// FUNCTION: 0x000a01f0 ?Func_A01F0@COnlineScreen3ABF34@@ (NONMATCHING the second entry (id 8) stores enabled via `sete cl` reusing the flags of the entry test (no fold), ours folds it to a constant 0 store and loads the text after the count differently; everything else (roster queries, the other entries, Setup call with pushed float immediates, panel) matches; tried: global re-read !m_connected in arm (reload, dl/al regs), local bool + !, offline-flag form, enabled-first order, int / unsigned char local ==0)
+// Builds the pop-up for the chosen player (state 3): closes the front end's other widgets, queries the
+// buddy roster for the player's name, lists the entries that apply (add buddy, ...) and shows them.
+void COnlineScreen3ABF34::Func_A01F0()
+{
+    m_state = 3;
+    if (g_widgetMgr.m_w0AC4.m_active)
+        g_widgetMgr.m_w0AC4.Func_F1DB0();
+    if (g_fe_55490A)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    if (g_widgetMgr.m_w6078.m_active)
+        g_widgetMgr.m_w6078.Release();
+    if (g_fe_55494A) {
+        void *sprite = g_fe_554954;
+        g_fe_55494A = false;
+        if (sprite) {
+            g_feTexDict.Free(sprite, g_fe_554948);
+            g_fe_554954 = 0;
+        }
+    }
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+
+    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, &At<char>(0x50));
+    bool pending;
+    if (!entry)
+        pending = false;
+    else
+        pending = BuddyRosterIsPending(entry) == 1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, &At<char>(0x50));
+    bool flagged;
+    if (!entry)
+        flagged = false;
+    else
+        flagged = BuddyRosterFlag(entry) == 1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, &At<char>(0x50));
+    bool invited;
+    if (!entry)
+        invited = false;
+    else
+        invited = BuddyRosterIsInvited(entry) == 1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, &At<char>(0x50));
+    bool blocked;
+    if (!entry)
+        blocked = false;
+    else
+        blocked = BuddyRosterIsBlocked(entry) == 1;
+
+    m_count = 0;
+    CNetPlayer *player = g_netSession.m_players[At<unsigned short>(4) + m_top];
+    if (!player) {
+        CMenuItem *item = &m_items[m_count];
+        item->text = g_textBank->strings[0x4F];
+        item->enabled = false;
+        item->highlight = false;
+        m_ids[m_count] = 9;
+        m_count++;
+    } else {
+        if (!invited && !blocked && !pending && g_buddyClient.m_connected)
+            AddEntry(0x4E, 7, false);
+        unsigned char link = g_buddyClient.m_connected;
+        if (link) {
+            CMenuItem *item = &m_items[m_count];
+            item->text = g_textBank->strings[0x1C];
+            item->highlight = false;
+            item->enabled = link == 0;
+            m_ids[m_count] = 8;
+            m_count++;
+        }
+        CMenuItem *item = &m_items[m_count];
+        item->text = g_textBank->strings[0x4F];
+        item->enabled = false;
+        item->highlight = false;
+        m_ids[m_count] = 9;
+        m_count++;
+        if (!flagged && g_buddyClient.m_connected)
+            AddEntry(0x1F, 0xA, false);
+        item = &m_items[m_count];
+        item->text = g_textBank->strings[0x42B];
+        item->enabled = false;
+        item->highlight = false;
+        m_ids[m_count] = 0xB;
+        m_count++;
+        if (g_netSession.IsGameOwner()) {
+            item = &m_items[m_count];
+            item->text = g_textBank->strings[0x398];
+            item->enabled = false;
+            item->highlight = false;
+            m_ids[m_count] = 0xC;
+            m_count++;
+        }
+    }
+    CFeListPos &list = At<CFeListPos>(0x1284);
+    list.count = m_count;
+    list.pos = 0;
+    if (m_count == 7)
+        g_widgetMgr.m_w0AC4.Setup(g_fe_56EBB8, g_fe_56EB20, 22.0f, 30.0f, &list, m_items, true, g_fe_56EB58, false);
+    else
+        g_widgetMgr.m_w0AC4.Setup(g_fe_56EBB8, g_fe_56EB20, 26.0f, 34.0f, &list, m_items, true, g_fe_56EB58, false);
+    CFeSpriteSetup *panel = g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60);
+    if (!panel) {
+        panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_widgetMgr.m_w0AC4.m_layer, g_widgetMgr.m_w0AC4.Raw<int>(0xA8));
+        g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60) = panel;
+    }
+    panel->SetupPanelEx(&s_popupAnchor, &g_fe_4A2FD8, &s_popupSize, 0x1F, 0);
+}
+
+// FUNCTION: 0x000a07f0 ?UpdateNormalPageMode@COnlineScreen3ABF34@@ (NONMATCHING two diffs: the 0x3C-byte lobby-info/params scratch sits at esp+0x10 here but at esp+0xC in the game (the game keeps the spare 4 bytes above it), and case 6 (kick prompt) loads g_textBank/g_promptButtons[7].first before the `cmp al,1` owner test with the else-arm after the join, ours tests first; rest of the switch incl. jump table matches; tried: separate locals / cast / union / union first / 0x40 pad, flags if-arms, ternary vs if-else text)
+// The pop-up list's input: up / down move the selection, accept runs the chosen entry (join, ask a
+// confirmation about the game's settings, cycle the voice mode, ...); also the kick prompt request.
+void COnlineScreen3ABF34::UpdateNormalPageMode()
+{
+    union {
+        SLobbyGameInfo info;
+        SLobbyGameParams params;
+    } scratch;
+    COnlinePlayerInput *input = &g_onlinePlayers[g_onlineActivePlayer];
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    lobby->GetGameInfo(&scratch.info);
+    CFeListPos &list = At<CFeListPos>(0x1284);
+    if (input->m_28 != 0) {
+        unsigned short pos = list.pos;
+        if (pos != 0) {
+            list.pos = pos - 1;
+            return;
+        }
+    }
+    if (input->m_34 != 0) {
+        unsigned short pos = list.pos;
+        if (pos + 1 < list.count) {
+            list.pos = pos + 1;
+            return;
+        }
+    }
+    if (OnlineConfirmPressed()) {
+        unsigned short pos = list.pos;
+        if (!m_items[pos].enabled) {
+            g_sfx.Func_141440();
+            switch (m_ids[pos]) {
+            case 0:
+                lobby->LockGame();
+                m_state = 0x11;
+                return;
+            case 1:
+                lobby->GetGameParams(&At<SLobbyGameParams>(0x131C));
+                At<int>(0x1330) &= ~1;
+                lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
+                m_state = 0xD;
+            {
+                const unsigned short *const *strings = g_textBank->strings;
+                const unsigned short *text = strings[0x39E];
+                const unsigned short *button1 = 0;
+                const unsigned short *button2 = 0;
+                if (g_promptButtons[0].first <= 9)
+                    button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+                if (g_promptButtons[0].second <= 9)
+                    button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+                g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+            }
+                At<int>(0x13A0) = 0x1E;
+                return;
+            case 2:
+                lobby->GetGameInfo(&At<SLobbyGameInfo>(0x12E0));
+                lobby->GetGameParams(&At<SLobbyGameParams>(0x131C));
+                At<int>(0x1330) &= ~1;
+                lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
+                m_state = 0xD;
+            {
+                const unsigned short *const *strings = g_textBank->strings;
+                const unsigned short *text = strings[0x39E];
+                const unsigned short *button1 = 0;
+                const unsigned short *button2 = 0;
+                if (g_promptButtons[0].first <= 9)
+                    button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+                if (g_promptButtons[0].second <= 9)
+                    button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+                g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+            }
+                At<int>(0x13A0) = 0x23;
+                return;
+            case 3: {
+                lobby->GetGameParams(&At<SLobbyGameParams>(0x131C));
+                unsigned flags;
+                if (g_fe_57C3CA)
+                    flags = At<unsigned>(0x1330) & ~2u;
+                else
+                    flags = At<unsigned>(0x1330) | 2u;
+                At<unsigned>(0x1330) = flags;
+                lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
+                m_state = 0xD;
+            {
+                const unsigned short *const *strings = g_textBank->strings;
+                const unsigned short *text = strings[0x39E];
+                const unsigned short *button1 = 0;
+                const unsigned short *button2 = 0;
+                if (g_promptButtons[0].first <= 9)
+                    button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+                if (g_promptButtons[0].second <= 9)
+                    button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+                g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+            }
+                At<int>(0x13A0) = 0x4E;
+                return;
+            }
+            case 4:
+                g_netComms.CycleVoiceMode();
+                ShowRows();
+                return;
+            case 5:
+                lobby->GetGameParams(&scratch.params);
+                scratch.params.m_params[2] &= ~1;
+                lobby->SetGameParams(&scratch.params);
+                m_state = 0xD;
+            {
+                const unsigned short *const *strings = g_textBank->strings;
+                const unsigned short *text = strings[0x39E];
+                const unsigned short *button1 = 0;
+                const unsigned short *button2 = 0;
+                if (g_promptButtons[0].first <= 9)
+                    button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+                if (g_promptButtons[0].second <= 9)
+                    button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+                g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+            }
+                At<int>(0x13A0) = 0x24;
+                return;
+            case 6: {
+                m_state = 9;
+                bool owner = g_netSession.IsGameOwner();
+                const unsigned short *const *strings = g_textBank->strings;
+                int first = g_promptButtons[7].first;
+                const unsigned short *text;
+                if (owner == true)
+                    text = strings[0x64];
+                else
+                    text = strings[0x3A1];
+                const unsigned short *button1 = 0;
+                const unsigned short *button2 = 0;
+                if (first <= 9)
+                    button1 = strings[g_buttonTextIds[first]];
+                if (g_promptButtons[7].second <= 9)
+                    button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
+                g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, false);
+                return;
+            }
+            default:
+                return;
+            }
+        }
+    }
+    if (input->m_58 != 0 && lobby->GetRequestStatus() == 2)
+        ShowRows();
 }

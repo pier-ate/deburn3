@@ -13,6 +13,7 @@ bool g_fe_5A3759, g_fe_5A375A;
 #define ONL_PROMPTTEXTS
 #define ONL_ERRORTEXT
 #define ONL_FEFREE
+#define ONL_SETUP_F0EA0
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 #include "core/vec4.h"
@@ -261,6 +262,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.Func_A2DC0();
     g_screenLobby.Func_9FA60();
     g_screenLobby.UpdateSelectPlayerPageMode();
+    g_screenLobby.UpdateNormalPageMode();
     g_screenLobby.UpdateNATData();
     g_screenLobby.Func_9F7D0();
     g_screenLobby.Func_9ED10(c);

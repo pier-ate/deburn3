@@ -49,6 +49,7 @@ void AlignedCaller(int n)
     g_screen.PollUninvitePrompt();
     g_screen.PollMarkPrompt();
     g_screen.PollDialog14();
+    g_screen.PollDialog10();
     g_screen.CloseBusyDialog();
 }
 void AlignedCaller2(int n)

@@ -38,6 +38,7 @@ void BuddyApiDestroy(BuddyApiRefT *ref);                                        
 void BuddyApiSetProduct(BuddyApiRefT *ref, const char *title, int sku, const char *locale);    // 0x211220
 int  BuddyApiConnect(BuddyApiRefT *ref, int addr, int port, const char *user, const char *path); // 0x212FB0
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *ref, const char *name);                               // 0x211580 by name
+const char *BuddyApiNameAt(BuddyApiRefT *ref, int index);                                       // 0x211270 (p410_fron: placeholder name; tail-jumps to 0x21E2D0 with ref+8; 0 past the end)
 BuddyRosterT *BuddyApiGetRoster(BuddyApiRefT *ref, int index);                                 // 0x2115C0 by index (0 past the end)
 int  BuddyApiRosterCount(BuddyApiRefT *ref);                                                    // 0x2115F0
 const char *BuddyRosterName(BuddyRosterT *entry);                                              // 0x211310

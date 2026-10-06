@@ -10,6 +10,7 @@ static volatile int g_pbSink[4];
 
 extern "C" {
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_pbEsc = n; g_pbSink[0] = (int)r; g_pbClob(); return (BuddyRosterT *)g_pbEsc; }
+const char *BuddyApiNameAt(BuddyApiRefT *r, int i) { g_pbEsc = r; g_pbSink[0] = i; g_pbClob(); return (const char *)g_pbEsc; }
 int BuddyRosterIsBlocked(BuddyRosterT *e) { g_pbEsc = e; g_pbClob(); return g_pbSink[1]; }
 int BuddyRosterIsInvited(BuddyRosterT *e) { g_pbEsc = e; g_pbSink[3] = 7; g_pbClob(); return g_pbSink[2]; }
 int BuddyRosterFlag(BuddyRosterT *e) { g_pbEsc = e; g_pbSink[3] = 9; g_pbClob(); return g_pbSink[1]; }
@@ -22,6 +23,7 @@ int BuddyApiBlockEx(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT
 { g_pbEsc = n; g_pbEsc = u; g_pbSink[0] = (int)r + m + (int)cb; g_pbClob(); return g_pbSink[0]; }
 }
 PIN_FUNC(BuddyApiFind);
+PIN_FUNC(BuddyApiNameAt);
 PIN_FUNC(BuddyRosterIsBlocked);
 PIN_FUNC(BuddyRosterIsInvited);
 PIN_FUNC(BuddyApiBlockEx);
