@@ -143,6 +143,9 @@ public:
     void ClosePopup();                  // 0xA2FC0 (this EAX)
     void ConfirmPrompt();               // 0xA1220 (this ESI)
     void PollPrompt();                  // 0x9F9C0 (this on the stack, ret 4)
+    void UpdateSelectPlayerPageMode();  // 0xA0BF0 (this=EDI): list navigation with the pad's up/down/accept of the active player
+    void RebuildList();                 // 0xA3460 (this=EAX; not decompiled)
+    void Func_9FE30();                  // 0x9FE30 (this=EAX; not decompiled)
     void Func_A01F0();                  // 0xA01F0 (this EAX): runs the chosen pop-up entry
     void SetRowCallbacks(int row);      // 0xA29C0 (row EAX, this ECX)
     void Func_A1450();                  // 0xA1450 (this=EAX)
@@ -222,11 +225,19 @@ extern bool g_fe_57C3CA;                        // 0x0057C3CA (placeholder)
 // signed byte at 0x4AED45). Only the fields the lobby screen reads.
 struct COnlinePlayerInput
 {
-    char  m_pad00[0x72];
+    char  m_pad00[0x28];
+    short m_28;                         // +0x28 up (0xA0BF0)
+    char  m_pad2a[0x34 - 0x2a];
+    short m_34;                         // +0x34 down
+    char  m_pad36[0x58 - 0x36];
+    short m_58;                         // +0x58 (0xA0BF0: the kick prompt request)
+    char  m_pad5a[0x72 - 0x5a];
     short m_72;                         // +0x72 (cleared when the screen reads it, 0x9FA60)
     char  m_pad74[0x7c - 0x74];
     short m_7C;                         // +0x7C nonzero while the player may start the game
-    char  m_pad7e[0x188 - 0x7e];
+    char  m_pad7e[0x88 - 0x7e];
+    short m_88;                         // +0x88 (0xA0BF0)
+    char  m_pad8a[0x188 - 0x8a];
 };
 extern COnlinePlayerInput g_onlinePlayers[];    // 0x004AE724
 extern signed char g_onlineActivePlayer;        // 0x004AED45

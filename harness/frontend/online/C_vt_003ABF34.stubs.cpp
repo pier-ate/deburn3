@@ -133,3 +133,31 @@ void C_vt_003AB5D8::Release() { ((F34Pinned *)this)->Touch(); g_f34Sink[10] = 1;
 void C_vt_003AB5D8::Slot0(int arg) {}
 // 0xED140 C_vt_003AB4A8::Func_ED140.
 void C_vt_003AB4A8::Func_ED140() { ((F34Pinned *)this)->Touch(); g_f34Sink[11] = 1; }
+
+// 0xA3460 RebuildList: this=EAX, calls out.
+void COnlineScreen3ABF34::RebuildList()
+{
+    char *data = (char *)this;
+    data[2] = 0;
+    g_f34Clob();
+    g_f34Sink[12] = 1;
+}
+// 0x9FE30 Func_9FE30: this=EAX, calls out.
+void COnlineScreen3ABF34::Func_9FE30()
+{
+    char *data = (char *)this;
+    data[3] = 0;
+    g_f34Clob();
+    g_f34Sink[13] = 1;
+}
+
+#include "gamemodes/modec.h"
+CPlayerKey g_localPlayerKey;
+void *volatile g_f34KeyEsc = &g_localPlayerKey;
+
+#include "audio/sfxplayer.h"
+#include "frontend/online/onlinefe.h"
+// 0x141400 CSfxPlayer::Func_141400: this=EAX, calls out.
+void CSfxPlayer::Func_141400() { g_f34Sink[14] = (int)this; g_f34Clob(); }
+bool g_fe_55494A;
+void *volatile g_f34Esc55494A = &g_fe_55494A;

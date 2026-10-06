@@ -5,9 +5,22 @@
 #include "game/input.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/xmmparam.h"
+#include "common/align.h"
+#include "core/textbank.h"
+#include "score/scoremessage.h"
+#include "frontend/online/screens_C_vt_003AC0C0.h"
 
 static void (*volatile g_clob)();
 static volatile int g_sk[8];
+static void *volatile g_ptrEsc;
+static volatile float g_fl, g_fl2;
+CTextBank *g_textBank;
+CFont *g_font;
+CFeTextBoxParams g_feTextBoxParams;
+float g_fe_570394;
+float g_fe_406E10, g_fe_406E14;
+void *volatile g_escB[] = { &g_textBank, &g_font, &g_fe_570394, &g_fe_406E10, &g_fe_406E14 };
 
 CFeHeapLayer *g_feHeapLayers;
 int           g_feNextLayer;
@@ -51,14 +64,42 @@ bool CInput::ActivePadsConnected()
     return g_sk[1] != 0;
 }
 
-// 0xC2FC0: this=EBX, both on the stack (ret 8).
-void C_vt_003AB4B8::CreateEntry(int slot, int car)
+// FormatInt 0x589E0: value=EAX, dst/fmt on the stack, caller-pop.
+void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 {
-    CONV_STACK(slot);
-    CONV_STACK(car);
-    g_sk[2] = slot + car;
+    CONV_STACK(dst);
+    CONV_STACK(fmt);
+    g_sk[2] = *value + 1;
     g_clob();
-    g_sk[3] = m_layer;
+    g_ptrEsc = (void *)dst;
+    g_ptrEsc = (void *)fmt;
+}
+// 0x1C2790 SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+                                const unsigned short *text, const void *params, int a, int b)
+{
+    g_fl = height;
+    XmmBusy6();
+    g_fl2 = height;
+    CONV_STACK(pos);
+    CONV_STACK(pivot);
+    CONV_STACK(fade);
+    CONV_STACK(text);
+    CONV_STACK(params);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    char *p = (char *)this;
+    g_clob();
+    g_sk[4] = p[8];
+    g_sk[5] = p[10];
+    g_sk[6] = p[9];
+    g_ptrEsc = (void *)pos;
+    g_ptrEsc = (void *)pivot;
+    g_ptrEsc = (void *)fade;
+    g_ptrEsc = (void *)text;
+    g_ptrEsc = (void *)params;
+    g_sk[0] = a + b;
 }
 
 void C_vt_003AB4B8::Release() {}

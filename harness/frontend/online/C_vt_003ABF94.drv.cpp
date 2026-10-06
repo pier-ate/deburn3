@@ -95,6 +95,7 @@ __declspec(noinline) bool ActivateCaller()
 {
     return g_scrPtr->Activate();
 }
+PIN_FUNC(LobbyGameInfoCb);          // 0x95190: no direct callers (registered by address)
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     ActivateCaller();

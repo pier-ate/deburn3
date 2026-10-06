@@ -10,6 +10,9 @@
 #include "frontend/online/screens_C_vt_003ABF04.h"     // g_feTextHeap
 #include "cg1/lobbyclient.h"
 #include "cg1/buddyclient.h"
+#include "render/graphicsmgr.h"
+#include "core/textbank.h"
+#include "frontend/C_vt_003AB5A8.h"
 
 // FUNCTION: 0x00092160 ?AddEntry@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
@@ -577,6 +580,80 @@ void LobbyPromptCb5(bool ok, void *user)
         g_widgetMgr.m_w0E70.Func_CCC90();
         FeSetPrompt(2, g_textBank->strings[0x42], 0, false);
     }
+}
+
+// FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCOnlineScreen3ABF94@@@Z (NONMATCHING the game has no frame (no push ebp/and esp, flags/ok read straight from [esp+N], bl=flags bit 4, edi holds the prompt text into one shared SetPromptTexts tail); ours becomes an `and esp,-8` provider (ebp frame, push ecx) because the shared ONL_ALIGNED_CALLEE stand-ins (CCC90, CDDD0, EnterBrowse) make >= 4 W callees, so everything shifts; tried: ternary/nested-if/goto-to-shared-prompt shapes; alignscan says the game function is not aligned)
+// The lobby's answer for a game lookup: shows an error prompt, or stores the host and session ids in
+// the screen and moves it to its next state.
+bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
+                     unsigned flags, COnlineScreen3ABF94 *screen)
+{
+    const unsigned short *text;
+    bool alt = (flags >> 4) & 1;
+    if (!ok) {
+        g_netSession.m_lobby.m_failed = false;
+        g_netSession.m_lobby.m_busy = false;
+        g_netSession.m_lobby.m_aborted = true;
+        goto errorPrompt;
+    }
+    if (userId != 0) {
+        if (alt) {
+            if (!g_graphicsManager.m_pal50) {
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                text = g_textBank->strings[0xB28];
+                goto prompt;
+            }
+        } else if (g_graphicsManager.m_pal50) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            text = g_textBank->strings[0xB27];
+            goto prompt;
+        }
+        if (userId > 0) {
+            strncpy(screen->m_hostName, name, 0x20);
+            screen->m_userId = userId;
+            screen->m_sessionId = sessionId;
+            if (g_fe_57BD1C) {
+                if (g_netSession.m_lobby.m_userId == userId) {
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    screen->EnterBrowse();
+                    return true;
+                }
+                g_netSession.Func_1B7CC0();
+                g_netSession.m_lobby.Func_1BAF70();
+            }
+            if (!flagB) {
+                screen->m_34 = false;
+                screen->m_state = 5;
+                return true;
+            }
+            screen->m_state = 6;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            C_vt_003AB5A8 &panel = g_widgetMgr.m_w0F40;
+            panel.Func_CDDD0(true, 0);
+            panel.m_3208 = 0xC43;
+            panel.Func_CED80(panel.m_18 ^ panel.m_19, panel.m_1A, panel.m_1B);
+            panel.Raw<int>(0x320C) = 0x11;
+            panel.SetText(g_textBank->strings[0x9AA], true);
+            return true;
+        }
+    }
+    if (sessionId > 0) {
+        strncpy(screen->m_hostName, g_lobbyRequestData, 0x20);
+        screen->m_sessionId = sessionId;
+        screen->m_34 = false;
+        g_fe_557A68 = 0x1F;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
+        return true;
+    }
+errorPrompt:
+    g_widgetMgr.m_w0E70.Func_CCC90();
+    text = g_textBank->strings[0x2B];
+prompt:
+    FeSetPrompt(2, text, 0, false);
+    return true;
 }
 
 // FUNCTION: 0x00095e60 ?LobbyPromptCb6@@YAX_NPAX@Z

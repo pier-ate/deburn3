@@ -113,4 +113,4 @@ bool C_vt_003AB4A0::Refresh()
 struct CAcPinned { __declspec(noinline) void Touch() { g_acSink[11] = (int)this; g_acClob(); } };
 typedef void (CAcPinned::*PFN_AcTouch)();
 PIN_METHOD(CAcPinned, Touch, PFN_AcTouch);
-void C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CAcPinned *)this)->Touch(); g_acSink[10] = 1; }
+bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CAcPinned *)this)->Touch(); g_acSink[10] = 1; return true; }

@@ -7,6 +7,9 @@
 #include "game/raceobj.h"
 #include "game/input.h"
 #include "core/conv.h"
+#include "core/textbank.h"
+#include "score/scoremessage.h"
+#include "frontend/online/screens_C_vt_003AC0C0.h"
 
 // FUNCTION: 0x000c2d90
 // Registers the widget (2 layers) and clears the two badge slots; the filler strings at +0x50 and
@@ -65,6 +68,51 @@ void C_vt_003AB4B8::Reset()
             m_frame[i] = 0;
         }
     }
+}
+
+extern float g_fe_570394;               // 0x00570394 (anchor of the player badges)
+extern float g_fe_406E10;               // 0x00406E10 badge frame padding (6, 6)
+extern float g_fe_406E14;               // 0x00406E14
+
+// FUNCTION: 0x000c2fc0 (NONMATCHING same instruction set/call order but different stack slots for the CVec2/CVec4 locals (game keeps zero in XMM7 and 1.0 in a reused register, one pivot/height slot block at +0x30..+0x38), the text-box params are written through this+slot*24 plus a separate slot*3+6 view for font/a/b, and the sprite padding global is read straight into XMM0/XMM2; tried: pos/height declaration order x2, params through pointer vs array view, padding as two floats)
+// Creates the badge of one local player: a text box with the player number and a black frame
+// around it.
+void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
+{
+    int layer = m_layer + 1;
+    int texture = g_feTextureId;
+    float height = g_fe_570394 - 40.0f;
+    CVec2 pos(50.0f, (float)slot * 135.0f + 105.0f);
+    m_label[slot] = (CFeSprite *)g_feTexDict.Alloc(layer, texture);
+    m_frame[slot] = (CFeSprite *)g_feTexDict.Alloc(layer, texture);
+    CFeTextBoxParams *all = (CFeTextBoxParams *)m_20;
+    all[slot].offset.x = 1.1f;
+    all[slot].offset.y = 1.1f;
+    all[slot].size = 28.8f;
+    all[slot].scale = 0.0f;
+    all[slot].font = g_font;
+    all[slot].a = -1;
+    all[slot].b = -1;
+    int number = car + 1;
+    UTF16 *text = (UTF16 *)((char *)this + 0x50 + slot * 0x100);
+    FormatInt(&number, text, (const UTF16 *)g_textBank->strings[1]);
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    CVec2 pivot(0.0f, 0.0f);
+    ((CFeSpriteDef *)m_label[slot])->SetupTextBox(height, &pos, &pivot, (const CFeFade *)&white, text, &all[slot], 0x67, 2);
+    CVec4 black;
+    black.x = 0.0f;
+    black.y = 0.0f;
+    black.z = 0.0f;
+    black.w = 1.0f;
+    CFeSprite *label = m_label[slot];
+    CVec2 pad(g_fe_406E10, g_fe_406E14);
+    CVec2 size = label->size + pad * 2.0f;
+    CVec2 anchor = label->pos - pad;
+    m_frame[slot]->Place(anchor, pivot, size, black, Draw2DSprite);
 }
 
 // FUNCTION: 0x000c3260 (NONMATCHING slot arrives in EBX (byte) and Free is out-of-line in the game; mine takes it on the stack; tried: 1 form)

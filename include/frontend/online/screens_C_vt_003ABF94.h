@@ -36,7 +36,12 @@ public:
         char                  pad[3];
     };
 
-    char   m_pad04[0x5c - 0x04];
+    char   m_pad04[0x14 - 0x04];
+    char   m_hostName[0x20];            // +0x014 (0x95190: strncpy target)
+    bool   m_34;                        // +0x034
+    char   m_pad35[0x54 - 0x35];
+    int    m_userId;                    // +0x054
+    int    m_sessionId;                 // +0x058
     CFeListPos m_view;                  // +0x5C first visible entry, entries (the scroll bar's list)
     unsigned short m_pos;               // +0x060 the selected entry (0x931B0)
     unsigned short m_count;             // +0x062 entries in the list
@@ -78,6 +83,9 @@ void LobbyPromptCb3(bool ok, void *user);         // 0x95010
 void LobbyPromptCb4(bool ok, void *user);         // 0x95090
 void LobbyPromptCb5(bool ok, void *user);         // 0x95110
 void LobbyPromptCb6(bool ok, void *user);         // 0x95E60
+// 0x95190 (cdecl, no direct callers: a lobby callback; the unused third argument is a placeholder)
+bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
+                     unsigned flags, COnlineScreen3ABF94 *screen);
 void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen);   // 0x94DF0 (state 10: the confirm prompt)
 void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen);   // 0x94F90
 

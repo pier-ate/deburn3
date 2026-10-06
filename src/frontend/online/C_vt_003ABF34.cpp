@@ -14,6 +14,7 @@
 #include "frontend/online/screens_C_vt_003ABF94.h"     // LobbyPromptCb0
 #include "frontend/online/screens_C_vt_003ABE14.h"     // OnlineShowPrompt
 #include "cg1/wstring.h"
+#include "gamemodes/modec.h"
 
 // FUNCTION: 0x000a1ab0 ?Slot1@COnlineScreen3ABF34@@
 // Slot 1: forgets the lobby client's buddy callback.
@@ -141,6 +142,93 @@ void COnlineScreen3ABF34::PollPrompt()
         Func_A01F0();
         PlayFeStartSound();
     }
+}
+
+// FUNCTION: 0x000a0bf0 ?UpdateSelectPlayerPageMode@COnlineScreen3ABF34@@ (NONMATCHING ~36 lines of 185 differ, all in the final kick-prompt block and the tail: the game loads g_promptButtons[7].first into ESI before the IsGameOwner branch (the text pick is an else-arm placed after the join) and ends with lea edx,[eax-1] / add ecx,edx on the 16-bit selection; ours loads it after and swaps the registers; tried: if/else vs ternary text, FeSetPrompt inline vs open-coded, first-index local, tail word-arith vs int locals)
+// The player list's input: the active player's up / down move the selection (scrolling the window
+// at the ends), accept copies the chosen player's name and runs the pop-up; also the host's
+// kick prompt and the page footer.
+void COnlineScreen3ABF34::UpdateSelectPlayerPageMode()
+{
+    COnlinePlayerInput *input = &g_onlinePlayers[g_onlineActivePlayer];
+    if (!g_fe_55494A) {
+        C_vt_003AB590 &w = g_widgetMgr.m_w4A10;
+        g_fe_55494A = true;
+        w.Raw<bool>(0xB) = false;
+        w.Raw<void *>(0xC) = &At<unsigned short>(4);
+        w.Raw<int>(0x18) = -1;
+        w.Raw<int>(0x1C) = 1;
+        w.Raw<void *>(0x10) = g_widgetMgr.m_w49D0.Raw<void *>(0xC);
+    }
+    int total = g_netSession.m_numPlayers + g_fe_4A1D4C;
+    if (input->m_28 != 0) {
+        unsigned short pos = At<unsigned short>(4);
+        if (pos != 0) {
+            At<unsigned short>(4) = pos - 1;
+            if (!g_sfx.m_verticalStarted) {
+                g_sfx.m_verticalStarted = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+            }
+            RebuildList();
+        } else if (m_top > 0) {
+            g_sfx.Func_141400();
+            m_top--;
+            RebuildList();
+        }
+    }
+    if (input->m_34 != 0) {
+        unsigned short pos = At<unsigned short>(4);
+        if (pos + 1 < At<unsigned short>(6)) {
+            At<unsigned short>(4) = pos + 1;
+            if (!g_sfx.m_verticalStarted) {
+                g_sfx.m_verticalStarted = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+            }
+            RebuildList();
+        } else if (m_top < total - ONLINE_VISIBLE_ROWS) {
+            g_sfx.Func_141400();
+            m_top++;
+            RebuildList();
+        }
+    } else if (OnlineConfirmPressed()) {
+        CNetPlayer *player = g_netSession.m_players[At<unsigned short>(4) + m_top];
+        g_sfx.Func_141440();
+        if (player)
+            strncpy(&At<char>(0x50), &PlayerAt<char>(player, 0x4B8), 0x10);
+        else
+            strncpy(&At<char>(0x50), (const char *)&g_localPlayerKey, 0x10);
+        Func_A01F0();
+    }
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    if (input->m_58 != 0 && lobby->GetRequestStatus() == 2) {
+        m_state = 9;
+        bool owner = g_netSession.IsGameOwner();
+        int first = g_promptButtons[7].first;
+        const unsigned short *text = owner == true ? g_textBank->strings[0x64] : g_textBank->strings[0x3A1];
+        const unsigned short *button1 = 0;
+        const unsigned short *button2 = 0;
+        if (first <= 9)
+            button1 = g_textBank->strings[g_buttonTextIds[first]];
+        if (g_promptButtons[7].second <= 9)
+            button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[7].second]];
+        g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, false);
+    } else if (input->m_88 != 0) {
+        Func_9FE30();
+    }
+    unsigned short sel = At<unsigned short>(4);
+    int top = m_top;
+    int count = At<int>(0x1388);
+    At<unsigned short>(0x1282) = (unsigned short)count;
+    if (sel + top >= count)
+        At<unsigned short>(0x1280) = (unsigned short)(count - 1);
+    else
+        At<unsigned short>(0x1280) = (unsigned short)(sel + top);
 }
 
 // FUNCTION: 0x000a4800 ?OnlineAveragePing@@
