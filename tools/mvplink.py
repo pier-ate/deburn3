@@ -1,0 +1,591 @@
+"""MVP executable link: the first XBE built from src/ (not byte-identical; a base to iterate on).
+
+usage: python tools/mvplink.py [--jobs N] [--relink] [--passes N] [--zero-data]
+
+Pipeline (docs/research/mvp-link.md):
+ 1. Compile every src/**/*.cpp with the game flags (/GL; same compile step as tools/ltcgfull.py) into
+    build/mvp/obj (--relink reuses them).
+ 2. Extract the code that has no source and no library from the XBE as relocatable COFF blobs, the way
+    tools/delink.py does: RenderWare (0x1D7036-0x20F9AE, 0x24D594-0x24DAD2), the EA online SDK
+    (0x210710-0x2276E9) and the XHV voice wrapper (0x241FE0-0x243215), plus the whole original .rdata
+    (minus the IAT) and .data as data blobs (RenderWare/EA data, game vtables and initialised tables).
+    Relocation sites are zeroed and point at symbols _f_<va> / _d_<va>, so the linker places everything anew.
+    Pointers into the .CRT$XCU initialiser code (0x25757B-0x2CC200) are dropped (the table copy is inert; our
+    own src initialisers run through the real CRT); low-confidence data relocations stay as raw bytes.
+ 3. Link src + blobs + the XDK libraries the original lists (xapilib, libcmt, libcpmt, d3d8ltcg,
+    xgraphicsltcg, dsound, xmv, xonlines, xvoice, xboxkrnl) as an Xbox executable, entry mainCRTStartup.
+    Pass 1 runs with /FORCE:UNRESOLVED only to learn the unresolved symbols and the src symbol map; then every
+    unresolved symbol is closed, in this order:
+      - alias (/ALTERNATENAME) to a real definition: blob symbol _f_/_d_<va> when the name's address is known
+        (config/symbols.csv, declaration comments, C_vt_<va> class names), an XDK library symbol at that
+        address (build/map/libhits.csv), or the src definition of a decompiled function at that address;
+      - otherwise a trap stub (functions; build/mvp/traps.csv) or zero-filled storage (data; data_zero.csv).
+    Later passes re-check (an alias whose target turned out missing becomes a trap) until the link has no
+    unresolved symbols; the final pass runs without /FORCE.
+ 4. imagebld with the original certificate fields (tools/blobrelink.imagebld_args) -> build/mvp/default.xbe.
+    The header can't take the original signature (the body differs), so tools/xbe_finalize.py is not applied.
+
+Trap stubs: `push offset "<symbol>"; call _MvpTrap; int3`. MvpTrap (build/mvp/mvp_support.cpp, non-/GL) prints
+"MVP trap: <symbol>" with OutputDebugStringA and breaks. Replace a trap by writing the function in src/.
+
+  --relink      skip compiling src/ (reuse build/mvp/obj)
+  --zero-data   don't alias unresolved data to the original .data/.rdata copies; zero-fill everything
+  --passes N    maximum link passes (default 4)
+Outputs: build/mvp/{default.exe,default.map,default.xbe (debug XOR keys, as imagebld writes it),
+default.retail.xbe (same body, retail XOR keys like the original),traps.csv,data_zero.csv,aliases.csv,link*.log,summary.json}
+"""
+import argparse
+import concurrent.futures
+import csv
+import glob
+import json
+import os
+import re
+import struct
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import xdk  # noqa: E402
+import harness  # noqa: E402
+import ltcgfull  # noqa: E402
+from blobrelink import imagebld_args, kernel_ordinal_names  # noqa: E402
+from coff import Coff  # noqa: E402
+from xbe import Xbe  # noqa: E402
+
+ROOT = xdk.ROOT
+OUT = os.path.join(ROOT, "build", "mvp")
+LIBS = ["xapilib.lib", "libcmt.lib", "libcpmt.lib", "d3d8ltcg.lib", "xgraphicsltcg.lib", "dsound.lib", "xmv.lib",
+        "xonlines.lib", "xvoice.lib", "xboxkrnl.lib"]
+# libhits.csv names the plain library a function matched; the LTCG flavour we link defines the same symbols
+LIB_EQUIV = {"d3d8.lib": "d3d8ltcg.lib", "xgraphics.lib": "xgraphicsltcg.lib", "xonline.lib": "xonlines.lib"}
+# XDK library data the extracted code uses directly (D3D8.h inlines in RenderWare's Xbox driver). Original VA, size,
+# library symbol; a blob reference to va+k becomes a relocation against the symbol with addend k. Evidence:
+# D3DDevice_SetTextureStageStateNotInline 0x355610 (TextureState [ecx*4+0x35D498], DirtyFlags read-or-write
+# [0x35FB50]), D3DDevice_BeginPush 0x351C20 (pDevice [0x35FB48]), docs/research/xbox-platform.md (RenderState).
+LIB_DATA = [(0x35FB48, 4, "_D3D__pDevice"), (0x35FB50, 4, "_D3D__DirtyFlags"),
+            (0x35FB58, 166 * 4, "_D3D__RenderState"), (0x35D498, 4 * 32 * 4, "_D3D__TextureState")]
+# CRT entry points libmatch couldn't name (alternate entries and asm), identified by disassembly (mvp1 report)
+MANUAL_LIB_NAMES = {0x24419D: "_malloc", 0x243A41: "_atoi", 0x245642: "_feof", 0x244E9C: "__CIpow",
+                    0x243AD0: "_strchr", 0x245C30: "_strcat"}
+INIT = (0x25757B, 0x2CC200)        # .CRT$XCU initialiser bodies (regenerated from src/)
+GAME = (0x11000, 0x1CF05E)
+
+
+def code_regions():
+    """Code to carry over from the XBE: RenderWare, the EA online SDK, the XHV voice wrapper (text_regions.csv)."""
+    out = []
+    for r in csv.DictReader(open(os.path.join(ROOT, "config", "text_regions.csv"), encoding="utf-8")):
+        lib = r["library"] or ""
+        if r["kind"] in ("rw", "unknown") or lib.startswith("EA online"):
+            a, b = int(r["start_va"], 16), int(r["end_va"], 16)
+            if out and out[-1][1] == a:
+                out[-1][1] = b
+            else:
+                out.append([a, b])
+    return [tuple(r) for r in out]
+
+
+# ------------------------------------------------------------------ blobs
+
+class Blobs:
+    def __init__(self, x, hits=None):
+        self.x = x
+        self.hits = hits or {}
+        self.funcs = {int(r["va"], 16) for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv")))}
+        n = 0
+        while struct.unpack_from("<I", x.read_va(x.kthunk + 4 * n, 4))[0]:
+            n += 1
+        self.iat = (x.kthunk, x.kthunk + 4 * (n + 1))
+        self.thunks = struct.unpack(f"<{n}I", x.read_va(x.kthunk, 4 * n))
+        self.ords = kernel_ordinal_names()
+        rd = next(s for s in x.sections if s["name"] == ".rdata")
+        da = next(s for s in x.sections if s["name"] == ".data")
+        self.regions = [dict(name=f"code_{a:06x}", sec=".text", start=a, end=b, chars=Coff.CODE, align=16)
+                        for a, b in code_regions()]
+        self.regions.append(dict(name="rdata", sec=".rdata", start=self.iat[1], end=rd["va"] + rd["vsize"],
+                                 chars=Coff.RDATA, align=32, raw_end=rd["va"] + rd["rsize"]))
+        self.regions.append(dict(name="data", sec=".data", start=da["va"], end=da["va"] + da["vsize"],
+                                 chars=Coff.DATA, align=32, raw_end=da["va"] + da["rsize"]))
+        self.relocs = [(int(r["site_va"], 16), r["type"], int(r["target_va"], 16), r["kind"], r["confidence"])
+                       for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "relocs.csv")))]
+        self.externals = {}     # symbol -> target va (referenced by blobs, defined elsewhere)
+        self.stats = dict(dropped_init=0, kept_low=0, baked_header=0)
+
+    def region_of(self, va, end_ok=False):
+        for r in self.regions:
+            if r["start"] <= va < r["end"] or (end_ok and va == r["end"]):
+                return r
+        return None
+
+    def section_of(self, va):
+        return next((s["name"] for s in self.x.sections if s["va"] <= va < s["va"] + s["vsize"]), None)
+
+    def is_code(self, va):
+        return any(s["va"] <= va < s["va"] + s["vsize"] and s["name"] not in (".rdata", ".data", ".data1", "DOLBY",
+                   "XON_RD") and not s["name"].startswith("$") for s in self.x.sections)
+
+    def sym(self, t):
+        if self.iat[0] <= t < self.iat[1] - 4 and (t - self.iat[0]) % 4 == 0:
+            return "__imp_" + self.ords[self.thunks[(t - self.iat[0]) // 4] & 0xFFFF]
+        # XDK sections hold code and data (D3D's state arrays sit in section D3D): only .text targets that aren't known
+        # function starts are guessed to be code (alternate entries such as __CIpow)
+        code = t in self.funcs or (self.section_of(t) == ".text" and not self.region_of(t))
+        return f"_f_{t:08x}" if code else f"_d_{t:08x}"
+
+    def build(self, extra_defs=()):
+        """Write one COFF per region. extra_defs: VAs that must be defined as _f_/_d_ symbols (alias targets)."""
+        x = self.x
+        first_va = min(s["va"] for s in x.sections)
+        defs = {id(r): {} for r in self.regions}
+        rels = {id(r): [] for r in self.regions}
+        self.externals, self.ext_from = {}, {}
+        self.stats = dict(dropped_init=0, kept_low=0, baked_header=0, kept_lib_section=0, lib_data=0)
+        for site, typ, tgt, kind, conf in self.relocs:
+            rs = self.region_of(site)
+            if rs is None:
+                continue
+            libd = next(((v, n) for v, sz, n in LIB_DATA if v <= tgt < v + sz), None)
+            if libd:
+                rels[id(rs)].append((site, typ, libd[1], tgt - libd[0]))
+                self.stats["lib_data"] += 1
+                continue
+            if conf == "low" and (kind == "data" or self.region_of(tgt, end_ok=True) is None):
+                self.stats["kept_low"] += 1      # likely an integer that looks like an address (0x40005, 0x2D2D2D)
+                continue
+            if tgt < first_va:
+                self.stats["baked_header"] += 1
+                continue
+            if INIT[0] <= tgt < INIT[1]:
+                rels[id(rs)].append((site, None, None, 0))     # zero the slot, no relocation
+                self.stats["dropped_init"] += 1
+                continue
+            name = self.sym(tgt)
+            rt = self.region_of(tgt, end_ok=True)
+            if rt is None and rs["sec"] != ".text" and not name.startswith("__imp_") and tgt not in self.hits                     and self.section_of(tgt) not in (".text", ".rdata", ".data"):
+                # a data dword pointing into an XDK library section that isn't a known symbol start: mostly text or
+                # integers that look like addresses (0x2D2D2D "---"), else stale copies of library data; keep raw
+                self.stats["kept_lib_section"] += 1
+                continue
+            if rt is not None:
+                defs[id(rt)][name] = tgt
+            elif not name.startswith("__imp_"):
+                self.externals[name] = tgt
+                self.ext_from.setdefault(name, set()).add("code" if rs["sec"] == ".text" else rs["name"])
+            rels[id(rs)].append((site, typ, name, 0))
+        for va in extra_defs:
+            rt = self.region_of(va)
+            if rt is not None:
+                defs[id(rt)][self.sym(va)] = va
+        objs = []
+        for r in self.regions:
+            base = r["start"] - r["start"] % r["align"]
+            raw_end = min(r.get("raw_end", r["end"]), r["end"])
+            data = bytearray(r["start"] - base) + bytearray(x.read_va(r["start"], max(0, raw_end - r["start"])))
+            data += bytes(r["end"] - base - len(data))
+            c = Coff()
+            idx = c.section(r["sec"], b"", r["chars"] & ~0x00F00000 | Coff.align_flag(r["align"]))
+            for site, typ, name, addend in rels[id(r)]:
+                struct.pack_into("<I", data, site - base, addend)    # i386 COFF addends are in place
+                if name:
+                    c.reloc(idx, site - base, name, Coff.DIR32 if typ == "DIR32" else Coff.REL32)
+            c.sections[idx - 1]["data"] = bytes(data)
+            c.sections[idx - 1]["size"] = len(data)
+            for name, va in sorted(defs[id(r)].items()):
+                c.symbol(name, idx, va - base)
+            p = os.path.join(OUT, "blobs", f"{r['name']}.obj")
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            c.write(p)
+            objs.append(p)
+        return objs
+
+
+# ------------------------------------------------------------------ names
+
+def classify(sym):
+    """'func' or 'data' from the decorated name."""
+    if sym.startswith(("??_7", "??_8", "??_R", "??_C")):
+        return "data"
+    if sym.startswith("?"):
+        m = re.match(r"\?{1,2}[^@]*(?:@[^@]+)*@@([0-9A-Z_$])", sym)
+        if m and m.group(1) in "01234":
+            return "data"
+        return "func"
+    if re.search(r"@\d+$", sym):
+        return "func"
+    return "cdata"   # undecorated C name: data or cdecl function
+
+
+def qualified(sym):
+    """Best-effort 'A::B::name' from a decorated name (no templates)."""
+    if sym.startswith("_"):
+        return re.sub(r"@\d+$", "", sym[1:].lstrip("@"))
+    m = re.match(r"\?(\?[0-1_]?[0-9A-Z]?)?([^?@][^@]*)?((?:@[^@?]+)*)@@", sym)
+    if not m:
+        return None
+    special, name, scopes = m.group(1), m.group(2), [s for s in m.group(3).split("@") if s]
+    if special in ("?0", "?1") and name:     # ctor / dtor: ??0Class@@
+        cls = [name] + scopes
+        return "::".join(reversed(cls)) + "::" + ("~" if special == "?1" else "") + name
+    if special:
+        return None
+    return "::".join(list(reversed(scopes)) + [name])
+
+
+def ident(sym):
+    q = qualified(sym)
+    return q.split("::")[-1] if q else None
+
+
+def load_name_maps():
+    funcs, datas = {}, {}
+    for r in csv.DictReader(open(os.path.join(ROOT, "config", "symbols.csv"), encoding="utf-8")):
+        try:
+            va = int(r["address"], 16)
+        except ValueError:
+            continue
+        (datas if r["kind"] == "data" else funcs).setdefault(r["name"], va)
+    for name, va in decl_function_addresses().items():
+        funcs.setdefault(name, va)
+    import datadefs
+    try:
+        datas.update(datadefs.data_address_map())
+    except Exception as e:   # noqa: BLE001 - the map is a best-effort helper
+        print("  datadefs.data_address_map failed:", e)
+    return funcs, datas
+
+
+def lib_public_symbols():
+    """Every public symbol of the linked XDK libraries (first linker member of each archive)."""
+    out = set()
+    for lib in LIBS:
+        d = open(os.path.join(xdk.XDK, "xbox", "lib", lib), "rb").read()
+        assert d[:7] == b"!<arch>"
+        size = int(d[8 + 48:8 + 58])
+        m = d[8 + 60:8 + 60 + size]
+        n = struct.unpack_from(">I", m)[0]
+        out.update(x.decode("latin-1") for x in m[4 + 4 * n:].split(b"\0")[:n])
+    return out
+
+
+def decl_function_addresses():
+    """{free function name: va} from declarations carrying an address comment, e.g.
+    `BuddyApiRefT *BuddyApiCreate(const char *product, const char *version);   // 0x212F60` (include/ and src/).
+    Names declared at several addresses are dropped."""
+    seen = {}
+    pat = re.compile(r"^[A-Za-z_][^;/{}=]*?\b([A-Za-z_][A-Za-z0-9_]*)\s*\([^;{}]*\)\s*;\s*//\s*(?:FUNCTION:?\s*)?(?:0x)?0*([0-9A-Fa-f]{5,6})\b")
+    for f in glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True) +             glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):
+        for line in open(f, encoding="utf-8", errors="replace"):
+            m = pat.match(line)        # top-level only (class members are indented)
+            if m:
+                seen.setdefault(m.group(1), set()).add(int(m.group(2), 16))
+    return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1 and 0x11000 <= next(iter(v)) < 0x2CC200}
+
+
+def libhits():
+    """{va: decorated library symbol} for XDK code the extracted blobs or src/ reference.
+    Sources, best first: build/d3dnames.csv (D3D, scored), Ghidra's XbSymbolDatabase names in
+    build/map/functions.csv (resolved to the one decorated public symbol of that name in the linked libraries),
+    then build/map/libhits.csv byte matches that are unambiguous among the linked libraries (thunks with identical
+    bytes, e.g. the IDirectSound_* wrappers, match several names and are skipped)."""
+    pub = lib_public_symbols()
+    out = {va: n for va, n in MANUAL_LIB_NAMES.items() if n in pub}
+    by_plain = {}
+    for p in pub:
+        m = re.match(r"_([A-Za-z_][A-Za-z0-9_]*)(?:@\d+)?$", p)
+        if m:
+            by_plain.setdefault(m.group(1), set()).add(p)
+    p = os.path.join(ROOT, "build", "d3dnames.csv")
+    if os.path.exists(p):
+        for r in csv.DictReader(open(p)):
+            if r["confidence"] == "high" and r["symbol"] in pub:
+                out.setdefault(int(r["va"], 16), r["symbol"])
+    for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv"))):
+        va, name = int(r["va"], 16), r["name"]
+        if va < GAME[1] or not name or name.startswith(("FUN_", "LAB_", "thunk_")):
+            continue
+        cand = by_plain.get(name, set())
+        if len(cand) == 1:
+            out.setdefault(va, next(iter(cand)))
+    cands = {}
+    for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "libhits.csv"))):
+        lib = LIB_EQUIV.get(r["lib"], r["lib"])
+        if lib in LIBS and r["symbol"] in pub:
+            cands.setdefault(int(r["address"], 16), set()).add(r["symbol"])
+    for va, c in cands.items():
+        if len(c) == 1:
+            out.setdefault(va, next(iter(c)))
+    return out
+
+
+# ------------------------------------------------------------------ link
+
+SUPPORT_CPP = r'''// generated by tools/mvplink.py: runtime support for the MVP link (not part of src/)
+extern "C" void __stdcall OutputDebugStringA(const char *);
+extern "C" void __cdecl MvpTrap(const char *name)
+{
+    OutputDebugStringA("MVP trap: ");
+    OutputDebugStringA(name);
+    OutputDebugStringA("\n");
+    for (;;)
+        __debugbreak();
+}
+'''
+
+
+def support_obj():
+    src = os.path.join(OUT, "mvp_support.cpp")
+    obj = os.path.join(OUT, "mvp_support.obj")
+    open(src, "w").write(SUPPORT_CPP)
+    r = xdk.run("cl", ["/nologo", "/c", "/O2", "/D_XBOX", src, f"/Fo{obj}"], capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(r.stdout + r.stderr)
+    return obj
+
+
+def stubs_obj(traps, zeros):
+    """Trap stubs (code) and zero-filled data definitions in one generated COFF."""
+    c = Coff()
+    code, strs, rel_s, rel_c = bytearray(), bytearray(), [], []
+    soffs = []
+    for name in traps:
+        soffs.append(len(strs))
+        strs += name.encode() + b"\0"
+    for i, name in enumerate(traps):
+        off = len(code)
+        code += b"\x68\0\0\0\0\xE8\0\0\0\0\xCC" + b"\xCC" * 5          # push str; call MvpTrap; int3
+        rel_s.append((off + 1, i))
+        rel_c.append(off + 6)
+    ti = c.section(".text", bytes(code), Coff.CODE)
+    si = c.section(".rdata", bytes(strs) or b"\0", Coff.RDATA)
+    for i, name in enumerate(traps):
+        c.symbol(f"__mvpstr{i}", si, soffs[i])
+    for off, i in rel_s:
+        c.reloc(ti, off, f"__mvpstr{i}", Coff.DIR32)
+    for off in rel_c:
+        c.reloc(ti, off, "_MvpTrap", Coff.REL32)
+    for i, name in enumerate(traps):
+        c.symbol(name, ti, 16 * i)
+    bss_off, bss_syms = 0, []
+    for name, size in zeros:
+        bss_syms.append((name, bss_off))
+        bss_off += (size + 15) & ~15
+    if zeros:
+        bi = c.section(".bss", None, Coff.BSS & ~0x00F00000 | Coff.align_flag(16), size=bss_off)
+        for name, off in bss_syms:
+            c.symbol(name, bi, off)
+    p = os.path.join(OUT, "mvp_stubs.obj")
+    c.write(p)
+    return p
+
+
+def link(objs, aliases, force, tag):
+    exe, mapf = os.path.join(OUT, "default.exe"), os.path.join(OUT, "default.map")
+    if os.path.exists(exe):
+        os.remove(exe)
+    rsp = os.path.join(OUT, f"link_{tag}.rsp")
+    with open(rsp, "w") as f:
+        f.write("\n".join(f'"{o}"' for o in objs) + "\n" + "\n".join(LIBS) + "\n")
+        for a, b in sorted(aliases.items()):
+            f.write(f"/ALTERNATENAME:{a}={b}\n")
+    args = ["/nologo", "/MACHINE:I386", "/SUBSYSTEM:XBOX", "/NODEFAULTLIB", "/ENTRY:mainCRTStartup", "/LTCG",
+            "/OPT:REF", "/FIXED:NO", f"/MAP:{mapf}", f"/OUT:{exe}", f"@{rsp}"]
+    if force:
+        args.insert(-3, "/FORCE:UNRESOLVED")
+    r = xdk.run("link", args, capture_output=True, text=True)
+    log = r.stdout + r.stderr
+    open(os.path.join(OUT, f"link_{tag}.log"), "w").write(log)
+    # the linker prints `"demangled" (decorated)` for C++ names and the bare name for C names
+    sym = r'(?:"[^"]*" \((\S+?)\)|(\S+))'
+    unresolved = {a or b for a, b in re.findall(r"LNK20(?:01|19): unresolved external symbol " + sym, log)}
+    dups = {a or b for a, b in re.findall(r"LNK2005: " + sym + " already defined", log)}
+    return r.returncode, log, unresolved, dups, os.path.exists(exe)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    ap.add_argument("--relink", action="store_true")
+    ap.add_argument("--zero-data", action="store_true")
+    ap.add_argument("--passes", type=int, default=4)
+    a = ap.parse_args()
+    os.makedirs(OUT, exist_ok=True)
+    ltcgfull.OUT = OUT       # compile_one/_obj_path write under build/mvp/obj
+    # (files starting with '_' are scratch variants other tools drop into src/, e.g. _variant_*.cpp)
+    srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
+                  if not os.path.basename(s).startswith("_"))
+    objs, failed = [], []
+    if a.relink:
+        objs = [(s, ltcgfull._obj_path(s)) for s in srcs if os.path.exists(ltcgfull._obj_path(s))]
+    else:
+        with concurrent.futures.ThreadPoolExecutor(a.jobs) as ex:
+            for src, obj, err in ex.map(ltcgfull.compile_one, srcs):
+                (failed.append((src, err.strip().splitlines()[-1])) if err else objs.append((src, obj)))
+    for s, e in failed:
+        print(f"  compile error, skipped: {os.path.relpath(s, ROOT)}: {e}")
+    print(f"compiled: {len(objs)} objects, {len(failed)} failures")
+
+    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    hits = libhits()
+    blobs = Blobs(x, hits)
+    blob_objs = blobs.build()
+    print(f"blobs: {len(blob_objs)} regions; {len(blobs.externals)} external targets; {blobs.stats}")
+    sup = support_obj()
+    fnames, dnames = load_name_maps()
+    src_objs = [o for _, o in objs]
+
+    # pass 1: diagnostic link (/FORCE:UNRESOLVED) for the unresolved list and the src symbol map
+    rc, log, unres, dups, ok = link(src_objs + blob_objs + [sup], {}, True, "pass1")
+    print(f"pass 1: rc={rc} unresolved={len(unres)} duplicates={len(dups)} image={'yes' if ok else 'no'}")
+    if not ok:
+        print("\n".join(l for l in log.splitlines() if "error" in l)[:4000])
+        sys.exit("pass 1 produced no image")
+    syms = harness.map_symbols(os.path.join(OUT, "default.map"))
+    objof = ltcgfull.map_objects(os.path.join(OUT, "default.map"))
+    src_va = {}   # decompiled function va -> decorated name in our link
+    for src, _ in objs:
+        for va_s, name in harness.find_targets([src]):
+            cand = ltcgfull._pick(syms, objof, name, src)
+            if len(cand) == 1:
+                src_va.setdefault(int(va_s, 16), cand[0])
+
+    aliases, traps, zeros, why = {}, {}, {}, {}
+    bad_alias = set()
+    for p in range(2, a.passes + 2):
+        extra = set()
+        dead = unres & set(aliases.values())     # alias targets (forced in by /INCLUDE) that don't exist
+        for s in [k for k, v in aliases.items() if v in dead]:
+            bad_alias.add(s)
+            del aliases[s]
+            unres = unres | {s}
+        for s in sorted(unres - dead):
+            if s in aliases:              # an alias target was itself missing: fall back
+                bad_alias.add(s)
+                del aliases[s]
+            target, va, how = resolve(s, blobs, fnames, dnames, hits, src_va, a.zero_data, bad_alias)
+            if target:
+                aliases[s] = target
+                why[s] = how
+                if target.startswith(("_f_", "_d_")):
+                    extra.add(int(target[3:], 16))
+            elif how == "trap":
+                traps[s] = va
+            else:
+                zeros[s] = va
+        blob_objs = blobs.build(extra | {int(t[3:], 16) for t in aliases.values() if t.startswith(("_f_", "_d_"))})
+        stub = stubs_obj(sorted(traps), [(n, zero_size(n)) for n in sorted(zeros)])
+        final = not unres or p == a.passes + 1
+        rc, log, unres, dups, ok = link(src_objs + blob_objs + [sup, stub], aliases, False, f"pass{p}")
+        print(f"pass {p}: rc={rc} unresolved={len(unres)} duplicates={len(dups)} aliases={len(aliases)} "
+              f"traps={len(traps)} zero-data={len(zeros)} image={'yes' if ok else 'no'}")
+        if ok and rc == 0 and not unres:
+            break
+        if final:
+            break
+    write_tables(traps, zeros, aliases, why, blobs.ext_from)
+    errs = [l for l in log.splitlines() if " error " in l or "fatal error" in l]
+    summary = dict(objects=len(objs), compile_failures=len(failed), aliases=len(aliases), traps=len(traps),
+                   zero_data=len(zeros), link_rc=rc, unresolved=len(unres), duplicates=sorted(dups)[:50],
+                   errors=errs[:50], blob_stats=blobs.stats,
+                   alias_kinds={k: sum(1 for v in why.values() if v == k) for k in set(why.values())})
+    if not (ok and rc == 0):
+        json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
+        print("\n".join(errs[:40]))
+        sys.exit("link failed; see build/mvp/link_pass*.log")
+    xbe_out = os.path.join(OUT, "default.xbe")
+    args = [s for s in imagebld_args(x, os.path.join(OUT, "default.exe"), xbe_out, OUT) if not s.startswith("/INSERTFILE")]
+    r = xdk.run("imagebld", args, capture_output=True, text=True)
+    open(os.path.join(OUT, "imagebld.log"), "w").write(r.stdout + r.stderr)
+    summary["imagebld_rc"] = r.returncode
+    json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
+    print((r.stdout + r.stderr).strip()[-2000:])
+    if r.returncode:
+        sys.exit("imagebld failed")
+    retail_keys(xbe_out, os.path.join(OUT, "default.retail.xbe"))
+    cats = {}
+    for n, va in traps.items():
+        k = "src" if n not in blobs.ext_from else "blob"
+        cats[k] = cats.get(k, 0) + 1
+    summary["traps_by_referrer"] = cats
+    json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
+    print(f"stubbed: {len(traps)} trap functions ({cats}), {len(zeros)} zero-filled data; "
+          f"aliased: {summary['alias_kinds']}")
+    print(f"{xbe_out}: {os.path.getsize(xbe_out)} bytes; aliases {len(aliases)}, traps {len(traps)}, "
+          f"zero-data {len(zeros)}")
+
+
+def retail_keys(src, dst):
+    """imagebld writes a debug-keyed XBE (entry ^ 0x94859D4B, kernel thunk ^ 0xEFB1F152). The original is retail-keyed
+    (0xA8FC57AB / 0x5B6D40B6); write a copy re-keyed for retail (the RSA signature is invalid either way)."""
+    d = bytearray(open(src, "rb").read())
+    for off, dbg, ret in ((0x128, 0x94859D4B, 0xA8FC57AB), (0x158, 0xEFB1F152, 0x5B6D40B6)):
+        struct.pack_into("<I", d, off, struct.unpack_from("<I", d, off)[0] ^ dbg ^ ret)
+    open(dst, "wb").write(d)
+
+
+def resolve(s, blobs, fnames, dnames, hits, src_va, zero_data, bad):
+    """-> (alias target or None, va or None, how)."""
+    m = re.match(r"_([fd])_([0-9a-f]{8})$", s)
+    if m:                                         # a blob reference to code/data outside the blobs
+        va = int(m.group(2), 16)
+        if s not in bad:
+            if va in hits:
+                return hits[va], va, "libhits"
+            if va in src_va:
+                return src_va[va], va, "src"
+        return None, va, "trap" if m.group(1) == "f" else "zero"
+    kind = classify(s)
+    q = qualified(s) or ""
+    if kind == "func" or (kind == "cdata" and q in fnames):
+        va = fnames.get(q)
+        if va is not None and s not in bad:
+            if blobs.region_of(va):
+                return blobs.sym(va) if blobs.sym(va).startswith("_f_") else f"_f_{va:08x}", va, "blob-func"
+            if va in hits:
+                return hits[va], va, "libhits"
+            if va in src_va and src_va[va] != s:
+                return src_va[va], va, "src-other-name"
+        return None, va, "trap"
+    # data
+    idn = q.split("::")[-1] if q else None
+    va = dnames.get(q) or dnames.get(idn)
+    if va is None:
+        mv = re.search(r"C_vt_([0-9A-F]{6,8})", s)
+        if mv and s.startswith("??_7"):
+            va = int(mv.group(1), 16)
+    libd = next((n for v, sz, n in LIB_DATA if v == va), None)
+    if libd and s not in bad:
+        return libd, va, "lib-data"
+    if va is not None and not zero_data and s not in bad and blobs.region_of(va):
+        return f"_d_{va:08x}", va, "blob-data"
+    if kind == "cdata" and va is None:
+        return None, None, "trap" if not s.startswith(("_g_", "_s_")) and re.match(r"_[A-Z]", s) else "zero"
+    return None, va, "zero"
+
+
+def zero_size(name):
+    """Zero-fill size. symbols.csv has no sizes and declarations are often incomplete arrays, so every zero-filled
+    symbol gets a conservative 16 KB (55 symbols ~ 0.9 MB of .bss; g_rwXbStageState alone is 34*4*4 bytes)."""
+    return 0x4000
+
+
+def write_tables(traps, zeros, aliases, why, ext_from):
+    with open(os.path.join(OUT, "traps.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "symbol", "va", "referenced_from"])
+        for i, n in enumerate(sorted(traps)):
+            w.writerow([i, n, f"0x{traps[n]:08X}" if traps[n] is not None else "",
+                        "+".join(sorted(ext_from.get(n, {"src"})))])
+    with open(os.path.join(OUT, "data_zero.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["symbol", "va", "size"])
+        for n in sorted(zeros):
+            w.writerow([n, f"0x{zeros[n]:08X}" if zeros[n] is not None else "", zero_size(n)])
+    with open(os.path.join(OUT, "aliases.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["symbol", "target", "how"])
+        for n in sorted(aliases):
+            w.writerow([n, aliases[n], why.get(n, "")])
+
+
+if __name__ == "__main__":
+    main()

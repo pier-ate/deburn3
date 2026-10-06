@@ -1,0 +1,139 @@
+# MVP link: the first XBE built from `src/` (2026-10-06)
+
+`python tools/mvplink.py` builds `build/mvp/default.xbe` from the decompiled game source, without `/FORCE`.
+It is **not** byte-identical and not expected to be; it is the base the boot-and-fix loop iterates on. The
+census that led here is `mvp-link-census.md`.
+
+First result: 494 objects, 0 compile failures; final link `rc=0`, 0 unresolved, 0 duplicates; imagebld `rc=0`;
+`default.xbe` 6,037,504 bytes (image size 0x605000; the original is 0x768200). Link time is about 30 s per pass
+with `--relink`, about 2.5 min with the compile.
+
+## How it works
+
+1. **Compile** every `src/**/*.cpp` with the game flags (`/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`), through
+   `ltcgfull.compile_one` with its output directory redirected to `build/mvp/obj`. Files whose name starts with
+   `_` are skipped: they are scratch variants that the permuter or agents drop into `src/`, for example
+   `src/frontend/flow/_variant_15884_*.cpp`, which duplicated `OnMessage` definitions (LNK2005).
+2. **Extract the code that has neither source nor a library** as relocatable COFF blobs, using the method of
+   `tools/delink.py` (relocation sites zeroed, relocations against `_f_<va>` / `_d_<va>`). Regions come from
+   `config/text_regions.csv`:
+   - RenderWare `0x1D7036`–`0x20F9AE` and `0x24D594`–`0x24DAD2`;
+   - the EA online SDK `0x210710`–`0x2276E9`;
+   - the XHV voice wrapper `0x241FE0`–`0x243215`;
+   - the whole original `.rdata` (minus the IAT) and `.data`, as two data blobs. These carry RenderWare's and
+     EA's data, the game's vtables and the initialised tables.
+
+   Each blob starts at its original address modulo 16 (code) or 32 (data), so `movaps` alignment survives.
+   Blob symbols are defined on demand: every relocation target, plus every address that an alias needs.
+   Rules applied to the original relocations (`build/map/relocs.csv`):
+   - pointers into the `.CRT$XCU` initialiser bodies `0x25757B`–`0x2CC200` are zeroed. There are 13,962; the
+     copy of the table is inert data, and our own initialisers run through the real CRT (`___xc_a`..`___xc_z`).
+   - low-confidence relocations whose target is outside the blobs keep their raw bytes (5,389). Most are integers
+     that look like addresses, such as the D3D render-state values `0x40005`, `0x30411` in RenderWare code, or
+     `0x2D2D2D` ("---").
+   - data dwords that point into an XDK section and aren't a known symbol start keep their raw bytes (17).
+   - references into D3D's state globals become relocations against the real library symbols with an in-place
+     addend (163). See `LIB_DATA` in the tool. The table, with evidence:
+
+     | Original VA | Size | Symbol | Evidence |
+     |---|---|---|---|
+     | `0x35FB48` | 4 | `D3D__pDevice` | `D3DDevice_BeginPush` `0x351C20` |
+     | `0x35FB50` | 4 | `D3D__DirtyFlags` | read-OR-write in `D3DDevice_SetTextureStageStateNotInline` `0x355610` |
+     | `0x35FB58` | 166×4 | `D3D__RenderState` | xbox-platform.md |
+     | `0x35D498` | 4×32×4 | `D3D__TextureState` | `[ecx*4+0x35D498]` in `0x355610` |
+3. **Link** the src objects, the blobs, `mvp_support.obj` (`MvpTrap`) and the XDK libraries the original lists
+   (`xapilib libcmt libcpmt d3d8ltcg xgraphicsltcg dsound xmv xonlines xvoice xboxkrnl`). Flags:
+   `/SUBSYSTEM:XBOX /NODEFAULTLIB /ENTRY:mainCRTStartup /LTCG /OPT:REF /FIXED:NO`. The entry point is the real
+   `xapi0.obj` `mainCRTStartup`, which calls our `_main` (`0x156400`, `src/assets/assets_001.cpp`). TLS
+   (`__tls_used`) and the `.XBLD$V` library records come from the libraries.
+   - Pass 1 adds `/FORCE:UNRESOLVED`, only to collect the unresolved list and a map. The map gives
+     decompiled VA → decorated symbol, through `harness.find_targets` + `ltcgfull._pick`.
+   - Every unresolved symbol is then closed, in this order:
+     1. **Alias** (`/ALTERNATENAME:<sym>=<target>`):
+        - `blob-func`: a game declaration's address lies in an extracted region; the alias goes to
+          `_f_<va>`.
+        - `blob-data`: a data symbol's address is in `.rdata`/`.data`; the alias goes to `_d_<va>`, so the global
+          carries the **original initialised bytes**.
+        - `libhits`: the address is a library function. Names come from `build/d3dnames.csv`, then Ghidra's
+          XbSymbolDatabase names in `build/map/functions.csv` resolved to the linked libraries' public symbols,
+          then unambiguous `build/map/libhits.csv` byte matches, plus `MANUAL_LIB_NAMES` for six CRT entries
+          found by disassembly (`_malloc` `0x24419D`, `_atoi` `0x243A41`, `_feof` `0x245642`, `__CIpow`
+          `0x244E9C`, `_strchr` `0x243AD0`, `_strcat` `0x245C30`).
+        - `src`: a blob points at a decompiled function.
+        - `src-other-name`: a declared name whose address is a decompiled function defined under another name
+          ("one function, two names").
+        - `lib-data`: `g_pD3DDevice` → `_D3D__pDevice`.
+
+        Addresses come from `config/symbols.csv`, from `// 0x...` comments on declarations (free functions in
+        `include/` and `src/`; data through `datadefs.data_address_map`), and from the `C_vt_<va>` names of
+        vtables.
+     2. Otherwise a **trap stub** (functions), which goes to `traps.csv`.
+     3. Otherwise **zero-filled storage** (data), which goes to `data_zero.csv`. Each symbol gets 16 KB, because
+        the sizes are unknown.
+   - The final pass runs without `/FORCE`. An alias whose target doesn't exist (for example the IPP FFT
+     routines inside xvoice) becomes a trap in the next pass.
+4. **imagebld** runs with the original certificate fields (`blobrelink.imagebld_args`, minus the `.XTLID`
+   insert: imagebld generates it). imagebld writes **debug XOR keys** (entry `^0x94859D4B`, kernel thunk
+   `^0xEFB1F152`). The tool also writes `default.retail.xbe` with the original's retail keys (`0xA8FC57AB` /
+   `0x5B6D40B6`). `xbe_finalize.py` is not applied: the body differs, so the original signature can't apply.
+   Neither file has a valid RSA signature.
+
+Trap stub: `push offset "<decorated name>"; call _MvpTrap; int3`. `MvpTrap` sends `MVP trap: <name>` through
+`OutputDebugStringA` and then runs `__debugbreak()` in a loop. The debugger output names the missing function
+directly. `traps.csv` maps id → symbol → original VA, and records whether the reference came from `src` or from a
+blob (`code`, `rdata`, `data`).
+
+## What is stubbed (first run)
+
+| | Count | Notes |
+|---|---|---|
+| Aliases | 2,393 | blob-data 1,638, libhits 299, blob-func 235, src 213, src-other-name 7, lib-data 1 |
+| Traps, referenced from src | 558 | 239 have a known VA (undecompiled game functions), 319 have no address (names with no symbols.csv row or address comment: two-name cases, stand-in names, unwritten virtual slots) |
+| Traps, referenced from blobs | 621 | 591 from `.rdata`: vtable/table slots of undecompiled game functions. 15 from extracted code: game functions `0x1D4C0`, `0x24B90`, `0x175A00`, `0x1B35F0`, `0x1B9050`, `0x1B9070`; xvoice internals `0x24DFE6`–`0x24E308`; XONLINE `0x31AB0B`; XNET `0x339511`; and `0x20000`, a false code relocation. The rest are stale library-data copies. |
+| Zero-filled data | 54 | 36 game globals with no known address. RenderWare Xbox-driver globals `g_rwXbStageState`, `g_rwXbRenderStateList`, … (C names, no address). D3D-section data `0x35BE90`–`0x35BEB0` (used by the EA SDK; not D3D's public globals), XPP `0x362C60`/`0x362CE8`, `.data1` `0x773794`. |
+
+## Known blockers and risks (runtime; the link itself is clean)
+
+1. **Traps:** every call into a missing function stops the game with its name. This is the main
+   iteration list.
+2. **RenderWare globals that src names without an address** (`g_rwXb*`, `rwcore.h`) are zero-filled
+   *separately* from the RenderWare blob's own copy, so game code and RenderWare see different state. Fix: find
+   their VAs and add `// 0x...` comments or symbols.csv rows; the next run aliases them into the blob.
+3. **Two copies of game globals that src defines.** Our definition is used by src. The original copy inside the
+   `.data` blob is used by blob code and blob data (RenderWare/EA callbacks, tables that point at it). This only
+   matters where blob code or data refers to game globals. It disappears when the data blobs are replaced by real
+   data definitions (track 2).
+4. **Calling conventions across the alias boundary.** A src function reached only from a blob (a table slot) or
+   through a two-name alias is invisible to LTCG as address-taken, so it may get a custom register convention.
+   The virtual methods checked use standard `thiscall` (`?OnMessage@C_vt_003AC10C` reads `[ebp+8]`, `this` in
+   ECX), but this is not proven for every callback. Remedy if it bites: `/EXPORT` those symbols, as
+   `ltcgfull.export_names` does.
+5. **5,389 low-confidence data relocations keep their raw bytes.** Any that are real pointers still hold
+   original-layout addresses.
+6. Library data copies inside the `.data` blob (D3D/DSOUND/XNET tables) are stale duplicates. They are harmless
+   unless something outside the libraries reads them; `D3D__*` state is already redirected.
+7. **No valid signature.** Run it on a debug kernel/devkit or an emulator that doesn't check signatures
+   (`default.xbe` is debug-keyed, `default.retail.xbe` retail-keyed). Boot hasn't been tried.
+
+## Iterating
+
+- **Replace a trap with a real body:** write the function in `src/`. The next `mvplink.py` run sees the symbol
+  defined, and the trap disappears from `traps.csv`. For a trap listed with a VA but referenced under a
+  different name, add the address comment or symbols.csv row instead; the tool then aliases it.
+- **Replace zero data:** give the declaration an address comment (alias into the original bytes), or define it
+  in `src/` (track 2).
+- **More library data or names:** extend `LIB_DATA` / `MANUAL_LIB_NAMES` in the tool.
+- `--relink` skips the compile. `--zero-data` disables the blob-data aliasing, to test the src data definitions
+  alone.
+
+## Facts learned on the way
+
+- `/ALTERNATENAME:a=b` resolves `a` to `b` for LTCG objects too, both functions and data. The tool also emits
+  `/INCLUDE:b` for library targets, so that a library member is pulled even when nothing else references it. This
+  is a precaution: it was not measured separately. Library names must be **public** symbols of the archive (the tool
+  reads each `.lib`'s first linker member). Byte matches against internal routines (xvoice's IPP `_cFFT_2`,
+  `_rFFT_2`, ...) fail as aliases.
+- With `/SUBSYSTEM:XBOX` the section alignment limit is 32. A COFF section that asks for 64 fails with
+  `LNK1164: section alignment (64) greater than /ALIGN value`.
+- The linker prints unresolved C++ symbols as `"demangled" (decorated)`. Parse the parenthesised name.
+- imagebld writes debug XOR keys by default (see above).
