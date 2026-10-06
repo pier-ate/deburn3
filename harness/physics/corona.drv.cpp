@@ -26,6 +26,8 @@ volatile int g_s1, g_s2, g_s3, g_s4;
 CTrackAudio g_trackAudio;                   // 0x0040F270
 // g_fxTable60DFD0: defined in src/physics/corona.cpp (tools/datadefs.py)
 void *volatile harness_escape2[] = {&g_trackAudio};
+SFxSurfaceKind g_fxSurfaceKinds[27];          // 0x003A3BF8 (.rdata table)
+void *volatile harness_escape379[] = {g_fxSurfaceKinds};
 // 0x14E510: pos=EAX, idx=ECX, this and two more dwords on the stack, ret 0xC.
 void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, bool one, float f)
 {
@@ -182,22 +184,20 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
     g_fp();
     g_s2 = (int)(intensity + dt);
 }
-// 0x1807C0: seven stack dwords, ret 0x1C.
-void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, const CMatrix *zero, SFxPoints *pts, bool one, signed char minusOne)
+// 0x184BE0 is the real body in src/physics/corona.cpp (p379_phys).
+typedef void (SFxCrashCarEx::*PFN_184BE0)(CCoronaFx *, SFxPoints);
+PIN_METHOD(SFxCrashCarEx, DoVehicleSub184BE0, PFN_184BE0);   // 0x184BE0: this=ECX
+float g_fxEmitFracA;                        // 0x007547D0
+float g_fxEmitFracB;                        // 0x007547D4
+void *volatile harness_escape_emit[] = {&g_fxEmitFracA, &g_fxEmitFracB};
+// 0x18AB50: this=EAX (g_fxFireSys), three stack dwords, ret 0xC; realigns the stack.
+void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
 {
-    CONV_STACK(fx); CONV_STACK(car); CONV_STACK(wheel); CONV_STACK(zero); CONV_STACK(pts); CONV_STACK(one); CONV_STACK(minusOne);
-    g_s1 = (int)fx + (int)car + wheel + (int)zero + (int)pts + one + minusOne;
-    g_fp();
-    g_s2 = pts->a;
-}
-// 0x184BE0: this=ECX, fx and the two point floats on the stack, ret 0xC; realigns the stack.
-void SFxCrashCarEx::DoVehicleSub184BE0(CCoronaFx *fx, SFxPoints pts)
-{
-    CONV_STACK(fx); CONV_STACK(pts);
+    CONV_STACK(p); CONV_STACK(up); CONV_STACK(vel);
     ALIGN_NEED();
-    g_s1 = (int)fx + (int)this;
+    g_s1 <<= g_s4;
+    g_s1 += (int)p + (int)up + (int)vel + (int)this;
     g_fp();
-    g_s2 = (int)(pts.a + pts.b);
 }
 // 0x18A170: this=ECX, three stack dwords, ret 0xC; realigns the stack.
 void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)

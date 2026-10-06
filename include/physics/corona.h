@@ -126,7 +126,7 @@ extern float g_fxPtsScaleD;             // 0x0041A550
 extern float g_fxPtsOffB;               // 0x0041A554
 extern float g_fxPtsScaleA;             // 0x0041A558
 // 0x1807C0 (all on the stack, ret 0x1C; not yet decompiled).
-void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, const CMatrix *mat, SFxPoints *pts, bool flag, signed char sel);
+void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, const CMatrix *mat, SFxPoints *pts, int flag, signed char sel);
 // 0x181900 (car=EAX, pts=EDI, fx on the stack, ret 4; CB3EffectsManager::UpdateCrashingVehicleEffectsPoints; not yet decompiled).
 void __stdcall FxUpdatePoints(CCoronaFx *fx, SFxPoints *pts, SFxCrashCar *car);
 // 0x1462B0 (snd=EBX, car=EDI; audio_014, not yet decompiled).
@@ -287,7 +287,7 @@ struct SFxFirePts { char pad00[0x1690]; SFxGlowPoint *pts; char pad1694[0x16B7 -
 struct SFxFireDef { CMatrix m; SFxFirePts *fire; char pad44[0x54 - 0x44]; float m_54; };   // the car def: matrix at +0, point block at +0x40, +0x54 age
 struct SFxFireDmg { char pad00[0x49C]; float heat; char pad4A0[0x1015 - 0x4A0]; unsigned char flags; unsigned char mask; };   // +0x49C burn amount, +0x1015 pending effects, +0x1016 point bits
 // 0x189D50 (this=EAX = g_fxFireSys, three stack dwords, ret 0xC; not yet decompiled): spawns one flame at pos.
-struct SFxFireSys { void Spawn(CVec4 *pos, float intensity, float dt); };
+struct SFxFireSys { void Spawn(CVec4 *pos, float intensity, float dt); void Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel); /* 0x18AB50 (this=EAX, three stack dwords, ret 0xC) */ };
 extern SFxFireSys g_fxFireSys;          // 0x0060E200
 
 // ---- added by p275_phys: 0x181900 (per-car crash effect points) ----
@@ -416,5 +416,13 @@ extern CVec4 g_fxHitShift;              // 0x00416190
 
 // 0x183EF0 (src=EAX, carA=EBX, fx and carB on the stack, ret 8; caller 0x183CAE): hit effects between two cars.
 void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CCoronaFx *fx, SFxRumbleCar *carB);
+
+// ---- added by p379_phys ----
+// One 0x3A3BF8 entry (stride 0x10): the three colour targets of a surface kind.
+struct SFxSurfaceKind { float t0, t1, t2; signed char sel; unsigned char m_0d; char pad0e[2]; };
+extern SFxSurfaceKind g_fxSurfaceKinds[];       // 0x003A3BF8
+
+extern float g_fxEmitFracA;             // 0x007547D0 (.data, fractional emit count carried between frames)
+extern float g_fxEmitFracB;             // 0x007547D4
 
 #endif

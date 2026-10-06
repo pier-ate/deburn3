@@ -426,6 +426,149 @@ struct SFxRacerSmoke
     int            m_10bc;                                 // +0x10BC
 };
 
+// One wheel effect record of a car (0xC0 bytes each, from car+0x820).
+struct SFxWheelRec
+{
+    CVec4         m_00;                 // +0x00 position this frame
+    CVec4         pos;                  // +0x10
+    CVec4         nrm;                  // +0x20 skid normal
+    CVec4         prev;                 // +0x30 position last frame
+    char          pad40[0x50 - 0x40];
+    float         m_50;                 // +0x50
+    char          pad54[0x5C - 0x54];
+    float         m_5c;                 // +0x5C
+    char          pad60[0x78 - 0x60];
+    int           mode;                 // +0x78
+    char          pad7C[0x80 - 0x7C];
+    CSkidTrail    trail;                // +0x80
+    char          pad98[0xA0 - 0x98];
+    unsigned char col[3];               // +0xA0 smoke / dust / dirt intensities
+    char          padA3[0xA4 - 0xA3];
+    char          flags[4];             // +0xA4 the per-effect fraction bytes
+    char          padA8[0xB0 - 0xA8];
+    unsigned char kind;                 // +0xB0 surface kind
+    char          padB1[0xB3 - 0xB1];
+    bool          active;               // +0xB3
+    char          padB4[0xC0 - 0xB4];
+};
+typedef char CheckSize_SFxWheelRec[sizeof(SFxWheelRec) == 0xC0 ? 1 : -1];
+
+// The effects object's per-frame fields the wheel code reads.
+struct SFxWheelFx { char pad00[0x6457C]; float step; float vscale; };
+
+// FUNCTION: 0x001807c0 ?FxWheelEffect@@YGXPAUCCoronaFx@@PAUSFxCrashCar@@HPBUCMatrix@@PAUSFxPoints@@HC@Z (NONMATCHING structure/frame (0x84)/call order match; differs: the original keeps kind in EDI/sk in ESI/w in EBX and fx reloaded into EDI late (ours sk=ESI w=EBX but the XMM zero/vector registers are numbered differently), the three CVec4 slots are old=0x30 new=0x40 vel=0x50 (ours vel=0x30 old=0x40 new=0x50), and the first SpawnSparks call pushes the raw bool in EAX (ours movzx); tried: bool/int flag, shared e/d vector, local declaration order, SFxWheelRec field names)
+// Per-wheel crash effects: skid points for the surface the wheel runs on, then the colour fades
+// and the spark/smoke streaks along the wheel's last-frame path.
+void __stdcall FxWheelEffect(CCoronaFx *fxArg, SFxCrashCar *car, int wheelIdx, const CMatrix *mat, SFxPoints *pts, int flag, signed char sel)
+{
+    SFxWheelFx *fx = (SFxWheelFx *)fxArg;
+    SFxWheelRec *w = (SFxWheelRec *)((char *)car + 0x820) + wheelIdx;
+    bool active = w->active;
+    bool wet = ((unsigned char *)car)[0x215] == 1;
+    unsigned kind = w->kind;
+    CVec4 off, e, vel, newPos, oldPos;
+    off.x = 0.0f;
+    off.y = 0.125f;
+    off.z = 0.0f;
+    float scale = 0.0f;
+    SFxSurfaceKind *sk = &g_fxSurfaceKinds[kind];
+    bool doAdd = active;
+    if (active) {
+        if (!wet || (g_playerFlows[sel].m_flags & 0x20) == 0 || (wheelIdx != 0 && wheelIdx != 1)) {
+            if (kind == 4 || kind == 0xE) {
+                w->trail.AddPoint((CSkidMgr *)((char *)fxArg + 0x3A370), 2, w->pos, w->nrm, mat);
+                doAdd = false;
+            } else if (kind == 0xB) {
+                w->trail.AddPoint((CSkidMgr *)((char *)fxArg + 0x3A370), 3, w->pos, w->nrm, mat);
+                doAdd = false;
+            }
+        } else {
+            doAdd = false;
+        }
+    }
+    if (w->active) {
+        switch (w->mode) {
+        case 1:
+            doAdd = false;
+        case 2: case 3: case 5: case 6:
+            scale = 1.0f;
+        case 4:
+            if (doAdd)
+                w->trail.AddPoint((CSkidMgr *)((char *)fxArg + 0x3A370), 1, w->pos, w->nrm, mat);
+        }
+    }
+    int kindIdx = 0x1A;
+    float t0, t1, t2;
+    if (active) {
+        if ((unsigned)wheelIdx > 1)
+            kindIdx = sk->sel;
+        t0 = sk->t0 * scale;
+        t1 = sk->t1;
+        t2 = sk->t2;
+    } else {
+        t0 = t1 = t2 = 0.0f;
+    }
+    FxFadeByte(&w->col[0], t0, fx->step);
+    FxFadeByte(&w->col[1], t1, fx->step);
+    FxFadeByte(&w->col[2], t2, fx->step);
+    if (kindIdx == 0x1A && !w->col[1] && !w->col[0] && !w->col[2])
+        return;
+    e = Vec4Sub(w->m_00, w->prev);
+    vel = e * fx->vscale;
+    float len = e.Length();
+    if (len > 100.0f) {
+        e.x = 0.0f; e.y = 0.0f; e.z = 0.0f;
+        vel.x = 0.0f; vel.y = 0.0f; vel.z = 0.0f;
+        len = 0.0f;
+    }
+    float fade = 1.0f;
+    if ((unsigned)wheelIdx >= 2) {
+        float f = w->m_5c * w->m_50;
+        const CVec4 *up = (const CVec4 *)(((SFxCrashCar *)car)->def + 0x20);
+        vel = Vec4Sub(vel, (*up * f) * 0.2f);
+        if (w->mode == 1) {
+            e = (vel * (0.0f - fx->step)) * 0.2f;
+            len = fx->step * f * 0.2f;
+        }
+        float vl = fx->step * vel.Length();
+        if (len < vl) {
+            if (vl > len * 2.0f)
+                fade = 2.0f;
+            else
+                fade = vl / len;
+        }
+    }
+    if (0.001f > len)
+        return;
+    oldPos = Vec4Add(w->pos, off);
+    newPos = Vec4Sub(oldPos, e);
+    if (mat) {
+        newPos = TransformPoint(*mat, newPos);
+        oldPos = TransformPoint(*mat, oldPos);
+    }
+    const CVec2 *uv = (const CVec2 *)pts;
+    if (w->col[0]) {
+        float c = (float)w->col[0] * 0.003921569f;
+        bool a = (char)flag && wet;
+        float c2 = c * 2.0f;
+        SpawnSparksAlongLine(0, fxArg, &newPos, &oldPos, &vel, len, (c * 0.25f + 0.75f) * fade, uv, MinF(c2, 1.0f), &w->flags[0], a, flag);
+        if (wet)
+            SpawnSparksAlongLine(1, fxArg, &newPos, &oldPos, &vel, len, 1.0f, uv, MinF(c2, 1.0f), &w->flags[0], 1, 0);
+    }
+    if (w->col[1]) {
+        float c = (float)w->col[1] * 0.003921569f;
+        float c2 = c * 2.0f;
+        SpawnSparksAlongLine(3, fxArg, &newPos, &oldPos, &vel, len, (c * 0.25f + 0.75f) * fade, uv, MinF(c2, 1.0f), &w->flags[1], 0, flag);
+    }
+    if (w->col[2]) {
+        float c = (float)w->col[2] * 0.003921569f;
+        float c2 = c * 2.0f;
+        SpawnSparksAlongLine(4, fxArg, &newPos, &oldPos, &vel, len, (c * 0.25f + 0.75f) * fade, uv, MinF(c2, 1.0f), &w->flags[2], 0, flag);
+    }
+    if (kindIdx != 0x1A)
+        SpawnSparksAlongLine(kindIdx, fxArg, &newPos, &oldPos, &vel, len, fade, uv, 1.0f, &w->flags[3], 0, flag);
+}
+
 // FUNCTION: 0x00180EE0 (NONMATCHING convention (racer=EAX, ret 8), the FP arithmetic order, constants, two inlined TransformPoint/TransformDirection, FxSpawnSteam call set-up and loop match; differs: the game reuses EAX for the block pointer (mov eax,[eax+0x50] after the matrix copy, byte count in AL, fx in ECX) where we take the block into ESI/CL and fx into EAX, and its scalar spill slots are intensity=[esp+0x24], k=[esp+0x2c] (ours the other way round; declaration order and inlining k into the call do not change it); tried: early return vs wrapping if, do-while with byte count, dt/k/intensity declaration orders, k inlined in the call)
 // A steam puff at every point of the racer's smoke list while it is not yet worn out (m_64 < 9) and the
 // damage counter is below 9999; the puffs grow with the damage, the intensity peaks mid-way.
@@ -1305,6 +1448,154 @@ void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CCoronaFx 
             FxHitRumble0(amount, racerB->m_27d0);
         }
     }
+}
+
+// The car record as 0x184BE0 sees it: velocity, the two row vectors of the body box, the matrix.
+struct SFxBurnDmg { char pad00[0x49C]; float heat; char pad4A0[0xFF0 - 0x4A0]; CVec4 m_ff0; char pad1000[0x1015 - 0x1000]; unsigned char flags; };
+struct SFxBurnCar
+{
+    char          pad00[0xB0];
+    CVec4         vel;                  // +0xB0
+    char          padC0[0x1D0 - 0xC0];
+    CVec4         m_1d0;                // +0x1D0
+    CVec4         m_1e0;                // +0x1E0
+    char          pad1F0[0x204 - 0x1F0];
+    const CMatrix *m_204;               // +0x204
+    char          pad208[0x215 - 0x208];
+    unsigned char m_215;                // +0x215
+    char          pad216[0xCC0 - 0x216];
+    char         *def;                  // +0xCC0
+    SFxBurnDmg   *damage;               // +0xCC4
+};
+// One streak particle (0x30 bytes) and the ring of them (0x1C bytes; two of them at fx+0x990).
+struct SFxStreakPart { float x, y, z, time, vx, vy, vz, m_1c, v1, v0, one, life; };
+struct SFxStreakList { SFxStreakPart *items; int count; int cursor; int m_0c; int m_10; float interval; float last; };
+struct SFxStreakPool { SFxStreakList list[2]; char pad38[0xBC - 0x38]; float time; };
+struct SFxBurnFx { char pad00[0x990]; SFxStreakPool pool; char padA50[0x64558 - 0x990 - sizeof(SFxStreakPool)]; CRandom rng; char pad64560[0x64578 - 0x64560]; float time; float step; };
+typedef char CheckSize_SFxBurnFx[(sizeof(SFxStreakPool) == 0xC0 && offsetof(SFxBurnFx, rng) == 0x64558 && offsetof(SFxBurnFx, time) == 0x64578) ? 1 : -1];
+
+// FUNCTION: 0x00184be0 ?DoVehicleSub184BE0@SFxCrashCarEx@@QAEXPAUCCoronaFx@@USFxPoints@@@Z (NONMATCHING first half transcribed and this=ECX/pts/0x180650 call match; differs: frame 0x134 vs ours 0xd4 (the game spills the b0/v60/c0/v40/d0/v20 vectors to stack slots 0x80-0x130), the 0x18ab50 stand-in takes this on the stack/ESI instead of EAX (so its call-site differs), and the loop body is not compared past the emit-count split; tried: movaps copies via assign, PIN_METHOD for this=ECX, stand-in this-first/after/shift-busy-ECX)
+// A burning car's flame sparks: once the burn flag is set the flame object is placed at the car's
+// damage point, then for the rest of the burn (fading with its age) streak particles are emitted
+// across the car's body box into the two streak rings, trailing the car's own velocity.
+void SFxCrashCarEx::DoVehicleSub184BE0(CCoronaFx *fxArg, SFxPoints pts)
+{
+    SFxBurnCar *car = (SFxBurnCar *)this;
+    SFxBurnFx *fx = (SFxBurnFx *)fxArg;
+    SFxBurnDmg *dmg = car->damage;
+    CVec4 vel;
+    vel = car->vel;
+    float age = fx->time - ((float *)dmg)[0xFFC / 4];
+    const CMatrix *m = car->m_204;
+    if ((dmg->flags & 4) && age > 0.025f) {
+        float heat = MinF(dmg->heat, 1.0f);
+        CVec4 q;
+        q = car->damage->m_ff0;
+        CVec4 p;
+        p.x = q.x * 0.5f;
+        p.y = 0.0f;
+        p.z = MaxF(0.0f, q.z + 0.25f);
+        p = TransformPoint(*m, p);
+        CVec4 up;
+        up = m->row[1];
+        float top = m->row[3].y - heat;
+        p.y = MinF(p.y, top);
+        g_fxFireSys.Func18AB50(&p, &up, &vel);
+        car->damage->flags &= 0xFB;
+    }
+    if (car->m_215 == 1)
+        age *= 0.5f;
+    else
+        age *= 1.3333334f;
+    float life = 1.0f - age * age;
+    if (life <= 0.0f) {
+        car->damage->flags &= 0xFD;
+        return;
+    }
+    float speed = vel.Length();
+    float n = fx->step * speed * life * 10.0f;
+    FxPoints180650((const float *)(car->def + 0x5C), &pts);
+    float nb = n * 0.0f + g_fxEmitFracB;
+    float na = n + g_fxEmitFracA;
+    int ib = (int)nb;
+    int ia = (int)na;
+    g_fxEmitFracB = nb - (float)ib;
+    g_fxEmitFracA = na - (float)ia;
+    int count = ia + ib;
+    if (count <= 0)
+        return;
+    CVec4 a, b;
+    a = car->m_1d0;
+    b = car->m_1e0;
+    CVec4 r0 = m->row[0] * (a.x - b.x);
+    CVec4 r2 = m->row[2] * (a.z - b.z);
+    CVec4 center = Vec4Add(Vec4Add(Vec4Add(m->row[3], m->row[0] * b.x), m->row[2] * b.z), Vec4Add(r0, r2) * 0.5f);
+    r0 = r0 * life;
+    r2 = r2 * life;
+    CVec4 b0 = r0 * -0.5f;
+    CVec4 v60 = Vec4Sub(r0 * 0.5f, b0);
+    CVec4 c0 = r2 * -0.5f;
+    CVec4 v40 = Vec4Sub(r2 * 0.5f, c0);
+    CVec4 d0 = vel * 0.1f;
+    CVec4 v20 = Vec4Sub(vel * 0.3f, d0);
+    SFxRandRange range;
+    CVec4 hi;
+    hi.x = -1.2f;
+    hi.y = 0.8f;
+    hi.z = pts.b * 3.5f;
+    hi.w = pts.a * 0.6f;
+    range.base.x = -0.8f;
+    range.base.y = -0.8f;
+    range.base.z = pts.b * 0.5f;
+    range.base.w = pts.a * 0.1f;
+    range.scale = Vec4Sub(hi, range.base);
+    CRandom *rng = &fx->rng;
+    do {
+        CVec4 r = rng->Vec4InRange(&range);
+        unsigned i1 = rng->Int();
+        float t1 = (float)i1 * g_breakerRandScale;
+        unsigned i2 = rng->Int();
+        float t2 = (float)i2 * g_breakerRandScale;
+        unsigned i3 = rng->Int();
+        float t3 = (float)i3 * g_breakerRandScale;
+        CVec4 off = Vec4Add(Vec4Add(Vec4Add(b0, v60 * t2), c0), v40 * t1);
+        CVec4 pos = Vec4Add(center, off);
+        CVec4 v2 = Vec4Add(Vec4Add(off * r.x, d0), v20 * t3);
+        float u, v;
+        if (r.z < 1.0f) {
+            u = r.z;
+            v = r.w;
+            if (1.0f < r.w + r.z)
+                v = 1.0f - r.z;
+        } else {
+            u = 1.0f;
+            v = 0.0f;
+        }
+        float now = fx->time;
+        SFxStreakList *list = &fx->pool.list[1];
+        if (count <= ib)
+            list = &fx->pool.list[0];
+        SFxStreakPart *part = &list->items[list->cursor];
+        if (list->interval <= fx->pool.time - part->time) {
+            part->x = pos.x;
+            part->y = pos.y;
+            part->z = pos.z;
+            part->time = now;
+            part->vx = v2.x;
+            part->vy = v2.y;
+            part->vz = v2.z;
+            part->m_1c = r.y;
+            part->v0 = u * 0.5f;
+            part->v1 = u * 0.5f + v;
+            part->one = 1.0f;
+            part->life = life;
+            list->last = now;
+            if (list->cursor == 0)
+                list->cursor = list->count;
+            list->cursor--;
+        }
+        count--;
+    } while (count != 0);
 }
 
 // FUNCTION: 0x00184ad0 (NONMATCHING convention (car=EAX, kind=EDI, three stack args, ret 0xC) and flow match; the game returns both VelocityAt results through one temp slot that is also vel2 (frame 0x48, vel1 at 0x30, vel2/temp at 0x40) where we keep three separate slots (frame 0x58); also mov eax,table before lea ecx,vel2 swapped; tried: vel1/vel2 declaration order, direct-init of vel2 (drops the copy), assignment forms, CVec4 p copy forms)

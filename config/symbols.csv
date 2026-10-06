@@ -4971,3 +4971,7 @@ address,name,kind,convention,confidence,source,notes
 0x004A1D50,g_fe4A1D50,data,,low,p374_fron,texture-heap block (layer+8) freed by Func_E0E80
 0x004A1D54,g_fe4A1D54,data,,low,p374_fron,bool flag cleared by Func_E0E80
 0x00571668,g_fe571668,data,,low,p374_fron,dynamic float 0.0 stored to +0x704
+0x003A3BF8,g_fxSurfaceKinds,data,,medium,p379_phys,16-byte entries: 3 colour-target floats + signed char sel at +0xC + byte at +0xD (flag)
+0x007547D0,g_fxEmitFracA,data,,medium,p379_phys,fractional flame-emit count carried between frames (0x184BE0)
+0x007547D4,g_fxEmitFracB,data,,medium,p379_phys,second fractional emit accumulator (weight 0.0 in 0x184BE0)
+0x0018AB50,SFxFireSys::Func18AB50,function,this=EAX stack(p;up;vel) ret 0xC,medium,p379_phys,places the flame object at the damage point (called from 0x184BE0)
