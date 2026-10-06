@@ -1008,6 +1008,92 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
 float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
                           const unsigned short **next, bool flag);
 
+#ifdef B3_MVP   // MVP draft: the harness drivers keep their register stand-in for it
+// FUNCTION: 0x001c1060 FeWrapLine (NONMATCHING MVP draft from the disassembly (mvploop8); the game's result
+// register is uninitialised on one path (the "no break" exit with flag set), here 0)
+// Skips leading spaces/newlines (stores the line start in *cursor), then walks the line measuring in font
+// units: a newline ends it; past the width limit the line breaks at the last space (or, with `flag` and no
+// space yet, at the current character). *next gets where the next line starts; returns the line width.
+float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
+                          const unsigned short **next, bool flag)
+{
+    float limit = scale / font->texSize.x;
+    bool sawSpace = false;
+    unsigned short c = *text;
+    while (c == ' ' || c == 0x0A) {
+        c = *++text;
+        if (!c) {
+            *cursor = text;
+            *next = text;
+            return 0.0f;
+        }
+    }
+    *cursor = text;
+    const CFontGlyph *g = font->Find(*text);
+    const unsigned short *p = text + 1;
+    c = *p;
+    float x = 0.0f - g->offset.x;
+    float best = 0.0f;
+    const unsigned short *brk = 0;
+    if (c) {
+        do {
+            if (c == 0x0A) {
+                float e = g->offset.x + g->uvSize.x + x;
+                if (e >= limit && sawSpace) {
+                    *next = brk;
+                    return best * font->texSize.x;
+                }
+                *next = p;
+                return e * font->texSize.x;
+            }
+            if (c == ' ') {
+                float e = g->offset.x + g->uvSize.x + x;
+                sawSpace = true;
+                if (e >= limit) {
+                    if (brk) {
+                        *next = brk;
+                        return best * font->texSize.x;
+                    }
+                    goto tail;
+                }
+                brk = p;
+                best = e;
+            }
+            if (flag && !sawSpace) {
+                float e = g->offset.x + g->uvSize.x + x;
+                if (limit > e)
+                    best = e;
+            }
+            x = g->advance + x;
+            g = font->Find(c);
+            if (flag && !sawSpace && x >= limit) {
+                *next = p - 1;
+                return ((x - g->advance) + g->offset.x + g->uvSize.x) * font->texSize.x;
+            }
+            c = *++p;
+        } while (c);
+        if (brk)
+            goto check;
+    }
+tail:
+    if (!flag)
+        goto whole;
+check:
+    if (g->offset.x + g->uvSize.x + x < limit)
+        goto whole;
+    if (brk) {
+        *next = brk;
+        return best * font->texSize.x;
+    }
+    if (flag)
+        *next = p - 1;
+    return best * font->texSize.x;
+whole:
+    *next = p;
+    return (g->offset.x + g->uvSize.x + x) * font->texSize.x;
+}
+#endif // B3_MVP
+
 struct CFeTextBoxLayout                 // the 0x571DA0 block's tail (CFeTextBoxParams)
 {
     CVec2  offset;                      // +0x00
@@ -1046,7 +1132,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     this->pos = CVec2(pos->x - t.x, pos->y - t.y);
     this->size = CVec2(height, boxH);
     colour = *(const CVec4 *)fade;
-    draw = g_2dTextDraw[b];
+    draw = g_2dTextBoxDraw[b];         // mvploop8: the box table 0x3A7B18 (was g_2dTextDraw, 0x3A7ADC)
 }
 
 // FUNCTION: 0x001c4030 (NONMATCHING esc40: the copy is now the plain WStrCopy 0x1B2DF0 (R6e), called out of line as in the game without inline_depth(0) or a link switch; left: from the entry, the game loads the cell (ebx=[ebp+0x18]) after `push ebx` and calls WStrCopy before the font-width setup, ours loads it into EDX first and keeps the text in EBX, and the ellipsis is the literal at 0x3A7B60 in the game where ours builds 0x2026,0 on the stack; the rest (fit loop, HudFontTextWidth/WStrCat calls, SetupTextBox args, xf transform and draw callback) is in the game's shape; tried: inline_depth(0) around the whole function (turns every CVec2/CVec4 operator into calls), __forceinline FitPlace/FitDraw helpers)

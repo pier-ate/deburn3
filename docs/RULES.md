@@ -22,6 +22,8 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - The harness ends a function at a direct backward `jmp` that nothing branches past (a loop or a shared tail placed last), and follows switch jump tables. If the extent still looks wrong (a false start inside the function), say so in the report and give the address.
 
 - **A harness MATCH does not check callee identity.** The diff masks addresses, so a call to (or stored pointer of) the wrong function with the same convention still matches. Write the callee the disassembly names (`call 0x1C7710` = Draw2DPoly/Draw2DTexturedStrip, not Draw2DRects 0x1C7430), and run `python tools/mvpcallcheck.py` after an MVP link (ltcg-matching.md "Callee identity").
+- The same holds for **data identity**: a table indexed at run time (SetupTextBox 0x1C2790 reads `[ecx*4+0x3A7B18]`, src used g_2dTextDraw 0x3A7ADC) and per-TU constants with dynamic initialisers (C_vt_003AB538 kBarSlide was 244, the original's .data at _main says 28.0) pass the harness; check them against the disassembly / `build/mvp/xcu_snapshot.bin` (mvploop8).
+- Give every `extern` its own line and `// 0x<va>` comment: mvplink takes one address per declaration line, so `extern float a, b, c; // 0x57131C...` left a and b zero-filled in the MVP link (help bar drawn at y = 0, mvploop8). `build/mvp/data_zero.csv` lists such symbols.
 
 ## Files
 - src/<tu>.cpp = one original TU (ranges config/tu_split.csv); types in include/ (only ADD declarations to shared headers).

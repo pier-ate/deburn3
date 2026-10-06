@@ -135,6 +135,7 @@ void DrawFeCaptionTextB(CFeSpriteDef *spr, void *ctx);  // 0x1C5500
 
 // The 2D library's text draw callbacks (0x3A7ADC, .rdata), indexed by style; 0x1C1BF0 picks one.
 extern PFN_FeSpriteDraw const g_2dTextDraw[];   // 0x003A7ADC
+extern PFN_FeSpriteDraw const g_2dTextBoxDraw[]; // 0x003A7B18 (SetupTextBox: 0x1C2BC0, 0x1C2D90, 0x1C3020)
 extern PFN_FeSpriteDraw const g_2dTextDrawB[];  // 0x003A7B80 (a second set: 0x1C51A0, 0x1C5230, 0x1C5330)
 
 extern CVec2 g_feButtonSizes[];         // 0x00408BA0 (per button glyph)

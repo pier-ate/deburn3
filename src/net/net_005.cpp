@@ -75,3 +75,57 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx)
     Draw2DColouredVerts(pts, &origin, 6, uvs, colours);
 }
 #endif
+
+#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
+extern C2DTexture *g_feBarTexture;      // 0x00464654 (g_carSlots+0x63C; placeholder name)
+extern float g_barTipWidth;             // 0x00409880 (12.5)
+extern float g_feBarUv[11];             // 0x0057284C (0x57284C..0x572874: 0.03125, 0.453125, 0.46875, .., 0.03125, 0.03125, 0.421875, 0.46875)
+
+// FUNCTION: 0x000fb900 DrawFeBar (NONMATCHING MVP draft from the disassembly (mvploop8))
+// The selection bar: two 6-point strips with the bar texture, one from the left edge to the left tip at
+// pos.x + a (m_28), one from the right tip at pos.x + a + b (m_2C) to the right edge; the outer two points
+// of each strip are transparent, so the bar fades out towards the screen edges.
+void DrawFeBar(CFeSpriteDef *spr, void *ctxp)
+{
+    const float *t = (const float *)ctxp;   // +0x20 invSize, +0x28 a, +0x2C b
+    float w = spr->size.x * t[0];
+    float tipW = w * g_barTipWidth;
+    float tipH = spr->size.y * t[1] * g_barHeight;
+    float gap = t[3] * w;
+    Set2DTexture(g_feBarTexture);
+    CVec4 cols[6];
+    for (int i = 0; i < 4; i++)
+        cols[i] = spr->colour;
+    cols[4] = spr->colour;
+    cols[4].w = 0.0f;
+    cols[5] = cols[4];
+    const float *k = g_feBarUv;             // k[0] = 0x57284C ... k[10] = 0x572874
+    CVec2 uvs[6];
+    uvs[0] = CVec2(k[7], k[8]);
+    uvs[1] = CVec2(k[7], k[10]);
+    uvs[2] = CVec2(k[9], k[8]);
+    uvs[3] = CVec2(k[9], k[10]);
+    uvs[4] = CVec2(k[1], k[0]);
+    uvs[5] = CVec2(k[1], k[2]);
+    float top = spr->pos.y;
+    float bottom = spr->pos.y + spr->size.y;
+    CVec2 pts[6];
+    float x = spr->pos.x + t[2] * w;
+    pts[0] = CVec2(x, top);
+    pts[1] = CVec2(x, bottom);
+    pts[2] = CVec2(x - tipW, bottom - tipH);
+    pts[3] = CVec2(x - tipW, bottom);
+    pts[4] = CVec2(spr->pos.x, top);
+    pts[5] = CVec2(spr->pos.x, bottom);
+    CVec2 zero(0.0f, 0.0f);
+    Draw2DColouredVerts(pts, &zero, 6, uvs, cols);
+    x += gap;
+    pts[0] = CVec2(x, top);
+    pts[1] = CVec2(x, bottom);
+    pts[2] = CVec2(x + tipW, top);
+    pts[3] = CVec2(x + tipW, top + tipH);
+    pts[4] = CVec2(spr->pos.x + spr->size.x, top);
+    pts[5] = CVec2(spr->pos.x + spr->size.x, bottom);
+    Draw2DColouredVerts(pts, &zero, 6, uvs, cols);
+}
+#endif // B3_MVP

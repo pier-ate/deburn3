@@ -10,10 +10,19 @@
 #include "core/conv.h"
 #include "frontend/online/onlinefe.h"
 #include "cg1/buddyclient.h"
+#include "audio/sfxplayer.h"
+#include "frontend/C_vt_003AB5D8.h"
 
 extern CVec2 g_feLayoutPos[];           // 0x00407EB0 (.data pairs: anchors of the prompt row)
 extern CVec4 g_feFadeColour2;
-extern float g_fe_57131c, g_fe_571318, g_fe_57134c, g_fe_571394, g_fe_571348, g_fe_571368;  // .data tuning floats 0x57131C...
+// .data tuning floats (one declaration each: mvplink reads one address per line; with the shared line
+// g_fe_57131c/g_fe_57134c were zero-filled in the MVP link and the help bar sat at y = 0, mvploop8)
+extern float g_fe_57131c;               // 0x0057131C (504.0: help bar y when hidden)
+extern float g_fe_571318;               // 0x00571318
+extern float g_fe_57134c;               // 0x0057134C
+extern float g_fe_571394;               // 0x00571394 (-61.5: help bar slide)
+extern float g_fe_571348;               // 0x00571348
+extern float g_fe_571368;               // 0x00571368
 extern float g_fe_57132c;               // 0x0057132C (.data: width limit when no neighbour hint is visible)
 extern float g_hintScale[];             // 0x00397AF8 (.rdata: default scale per hint slot)           // 0x00557950 (g_feFade+0xD0)
 void DrawFeTextCB(CFeSpriteDef *spr, void *ctx);    // 0x001C51A0 (2D library text draw callback)
@@ -304,6 +313,135 @@ void C_vt_003AB5D0::Func_D4C80()
         }
     }
 }
+
+#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
+// Slot0 (0xD5180) data: the help bar's rest y (g_fe_57131C + g_fe_571394 = 442.5) and slide rate, the
+// notification arrow's y, its icon textures (g_feIconTextures) and the front-end sound channel.
+extern float g_fe_571364;               // 0x00571364 (442.5: notification icon y)
+extern float g_fe_5712F4;               // 0x005712F4 (2.5 = 1 / 0.4 s)
+extern int   g_feSfxChannel;            // 0x004115DC (front-end sound channel)
+extern CVec2 g_feUnitUV5576B0[2];       // 0x005576B0 (uv0, uv1 of the unit rectangle)
+
+static inline void SlideHint(CFeSpriteDef *spr, float y)
+{
+    spr->pos.x = spr->pos.x;
+    spr->pos.y = y - spr->size.y * 0.5f;
+}
+
+// FUNCTION: 0x000d5180 ?Slot0@C_vt_003AB5D0@@UAEXH@Z (NONMATCHING MVP draft from the disassembly (mvploop8))
+// Per frame (dt on the stack): when the bar shows the online hints (bit 6 / bit 36), a buddy message,
+// invite or game invite lights the notification icon (+0xA4) and plays the alert once per kind
+// (+0xB0..+0xB2). Then, in screen phases 2-5, the bar slides in (2, 5) or out (3, 4, or +0xAC set) over
+// 0.4 s: every hint sprite on the bottom row (y >= 416) and its label follow.
+void C_vt_003AB5D0::Slot0(int arg)
+{
+    float dt = *(float *)&arg;
+    int parent = g_feTextureId;
+    bool lit = false;
+    int icon;
+    unsigned __int64 shown = Raw<unsigned __int64>(0x10);
+    if ((shown & 0x40) || (shown & 0x1000000000ui64)) {
+        if (g_buddyClient.HasGameInvites()) {
+            if (!Raw<bool>(0xB1)) {
+                g_sfx.Play(g_feSfxChannel, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+                Raw<bool>(0xB1) = true;
+            }
+            icon = 0x83;
+            lit = true;
+        }
+        if (g_buddyClient.HasInvites()) {
+            if (!Raw<bool>(0xB2)) {
+                g_sfx.Play(g_feSfxChannel, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+                Raw<bool>(0xB2) = true;
+            }
+            if (!lit) {
+                icon = 0x7D;
+                lit = true;
+            }
+        }
+        if (g_buddyClient.HasMessages()) {
+            if (!Raw<bool>(0xB0)) {
+                g_sfx.Play(g_feSfxChannel, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+                Raw<bool>(0xB0) = true;
+            }
+            if (!lit) {
+                icon = 0x7F;
+                lit = true;
+            }
+        } else {
+            Raw<bool>(0xB0) = false;
+        }
+        if (lit) {
+            CFeSprite *spr = Raw<CFeSprite *>(0xA4);
+            if (!spr) {
+                spr = (CFeSprite *)g_feTexDict.Alloc(m_layer, parent);
+                Raw<CFeSprite *>(0xA4) = spr;
+                CVec2 pivot(0.0f, 0.5f);
+                CVec4 colour;
+                colour.x = 1.0f; colour.y = 1.0f; colour.z = 1.0f; colour.w = 1.0f;
+                CVec2 size(24.0f, 24.0f);
+                CVec2 pos((Raw<CFeSpriteDef *>(0x58)->pos.x - 24.0f) - 3.0f, g_fe_571364);
+                spr->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[icon],
+                              &g_feUnitUV5576B0[0], &g_feUnitUV5576B0[1], 0);
+                Func_D4C80();
+            } else {
+                *(C2DTexture **)((char *)spr + 0x30) = g_feIconTextures[icon];
+                *(int *)((char *)spr + 0x34) = 0;
+            }
+        }
+    }
+    float t;
+    float &timer = Raw<float>(0xA8);
+    switch (g_feScreenPhase) {
+    case 2:
+    case 5:
+        if (!Raw<bool>(0xAC)) {
+            timer += dt;
+            if (timer >= 0.4f) {
+                timer = 0.4f;
+                t = 1.0f;
+            } else {
+                t = timer * g_fe_5712F4;
+            }
+            break;
+        }
+        // fall through: the bar is held hidden
+    case 3:
+    case 4:
+        timer -= dt;
+        if (0.0f >= timer) {
+            timer = 0.0f;
+            t = 0.0f;
+        } else {
+            t = timer * g_fe_5712F4;
+        }
+        break;
+    default:
+        return;
+    }
+    float y = g_fe_571394 * t + g_fe_57131c;
+    for (int i = 0; i < 11; i++) {
+        CFeSpriteDef *hint = Raw<CFeSpritePtr>(0x1C + i * 4);
+        if (hint && hint->pos.y >= 416.0f) {
+            SlideHint(hint, y);
+            SlideHint(Raw<CFeSpritePtr>(0x48 + i * 4), y);
+        }
+    }
+    for (int i = 0; i < 5; i++) {
+        CFeSpriteDef *hint = Raw<CFeSpritePtr>(0x74 + i * 4);
+        if (hint && hint->pos.y >= 416.0f) {
+            SlideHint(hint, y);
+            SlideHint(Raw<CFeSpritePtr>(0x88 + i * 4), y);
+        }
+    }
+    if (Raw<CFeSpritePtr>(0x9C)) {
+        SlideHint(Raw<CFeSpritePtr>(0x9C), y);
+        SlideHint(Raw<CFeSpritePtr>(0xA0), y);
+    }
+    if (Raw<CFeSpritePtr>(0xA4))
+        SlideHint(Raw<CFeSpritePtr>(0xA4), y);
+}
+#endif // B3_MVP
 
 // FUNCTION: 0x000d5da0
 void C_vt_003AB5D0::Func_D5DA0(int a, int b, int c)

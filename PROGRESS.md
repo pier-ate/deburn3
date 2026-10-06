@@ -42,6 +42,8 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
+- **MVP boot loop round 7 (2026-10-07):** the title screen now looks like the original's, and START (new `xemurun --keys`) starts the transition to SELECT OPTION. That popup traps: 0xD0890, 0xF24A0/0xF2570, 0xD5180, 0xF7C20. Root causes were three harness-MATCH functions with the wrong callee or callback (Draw2DTextA, SetImage, DrawHelpBox): the harness masks addresses. New check: `tools/mvpcallcheck.py`. Report: build/reports/mvp_loop.txt, round 7.
+
 - **4 concurrent agents**, mixed: batches (frontend is the only steady source, ~0.5–1 match each; physics/vehicle need the esc42 layouts and still mostly miss on register homes) and cluster escalations (esc29–esc42 below). Land with `python tools/cycle.py --cut N` (`--subs frontend,cg1,ai,audio,game,hud,camera,world,net`, `--maxsize 0x1000`); targeted cuts with `VAS=0x..,0x.. MAXSIZE=0x2000 python tools/mkbatch.py <name> src 4`.
 - **Permuter batch 12** (`--all-nonmatching --max-size 0x600 --time-per 150`, log build/permuter/batch12.log, 1,287 functions). Batches 10+11 matched 105/1,127. Apply with `--apply-matches --skip <busy TUs>`.
 - **Escalation file claims:** build/esc/claimed.txt. Clear an escalation's lines as soon as it lands (p406 lost a run to a stale claim).

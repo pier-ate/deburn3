@@ -1,0 +1,67 @@
+// Menu-flow state C_vt_003AC1C0 (g_menuFlow+0x398) (config/tu_split.csv tu 137, 0x68620-0x68980): the
+// profile screen (g_screenMgr.m_s1810, C_vt_003ABEF4) after SELECT OPTION -> NEW PROFILE.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "core/hconst/h7.h"
+#include "frontend/flow.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/screens_016.h"
+#include "frontend/screens_017.h"
+#include "gamemodes/savestate.h"        // g_saveFlow
+#include "core/conv.h"
+
+extern bool g_race_2D09C;               // 0x004D423C (g_race+0x2D09C: profile reset pending)
+
+#ifdef B3_MVP   // MVP draft: no harness driver yet
+// FUNCTION: 0x00068620 ?OnMessage@C_vt_003AC1C0@@UAEXHHHH@Z (NONMATCHING MVP draft from build/decomp + the disassembly (mvploop8))
+// Enter: starts the profile screen. Update: runs the save flow's current state. Results: 3 = back (to state
+// 0x338, or 0x4F0 after a profile reset), 4 = on to state 0xC0 (clears the reset flag), 0x1A / 0x1B = the
+// name entry confirmed / entered, 0x2E..0x3C = profile-menu keys, 0x31 also closes the message box.
+void C_vt_003AC1C0::OnMessage(int msg, int a, int b, int c)
+{
+    C_vt_003ABEF4 *screen = &g_screenMgr.m_s1810;
+    SProfileScreenView *view = (SProfileScreenView *)screen;
+    if (msg == FLOW_MSG_ENTER) {
+        FeProfileScreenStart(screen);
+    } else if (msg == STATEMSG_UPDATE) {
+        if (g_saveFlow.m_current)
+            g_saveFlow.m_current->OnMessage(STATEMSG_UPDATE, g_saveFlow.m_context, 0, 0);
+    } else if (msg == FLOW_MSG_RESULT) {
+        switch (b) {
+        case 3:
+            if (!g_race_2D09C)
+                g_menuFlow.SetState(kState_338, 0);
+            else
+                g_menuFlow.SetState(kState_4F0, 0);
+            return;
+        case 4:
+            g_race_2D09C = false;
+            g_menuFlow.SetState(kState_0C0, 0);
+            return;
+        case 0x1A:
+            FeProfileNameConfirm(screen);
+            return;
+        case 0x1B:
+            FeProfileNameEntered(screen);
+            return;
+        case 0x31:
+            switch (view->state) {
+            case 0: case 5: case 0xD: case 0x10:
+                view->state = 2;
+                if (g_widgetMgr.m_w68F0.m_active)
+                    g_widgetMgr.m_w68F0.Release();
+                return;
+            case 3: case 0xC:
+                view->state = 2;
+                FeProfileMenuSetup(2, screen);
+                return;
+            }
+            return;
+        case 0x2E: case 0x2F: case 0x30: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36:
+        case 0x37: case 0x38: case 0x39: case 0x3A: case 0x3B: case 0x3C:
+            FeProfileMenuKey(b, screen);
+            return;
+        }
+    }
+}
+#endif // B3_MVP

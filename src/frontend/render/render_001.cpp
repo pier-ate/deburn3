@@ -60,3 +60,76 @@ void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctxp)
     corners[1] = (spr->pos + spr->size) - inset;
     Draw2DRects(corners, (const C2DColour *)&spr->colour, &origin, 1, (const CVec2 *)&g_feGlyphUvA[ctx->glyph]);
 }
+
+#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
+// The flag box (0xF24A0 / 0xF2570): a 2x2 grid of glyph cells from g_feFlagBoxTexture, each drawn in the
+// "on" or "off" colour by one flag byte at +0x20. Cell sizes and UV rects are this TU's dynamically
+// initialised constants (their values come from the original's .data: the MVP link overlays the snapshot).
+extern C2DTexture *g_feFlagBoxTexture;  // 0x00464688 (g_carSlots+0x670; placeholder name)
+extern CVec4 g_feFadeColour3;           // 0x00557960 (g_feFade+0xE0; the "off" cell colour)
+extern float g_feFlagBoxSize;           // 0x00572428 (32.0: box width and height)
+extern CVec2 g_feFlagCellK0;            // 0x005723D0 cell 0/1 size factors
+extern CVec2 g_feFlagCellK1;            // 0x005723E8 cell 0/1 x offset, cell 1 y offset factors
+extern CVec2 g_feFlagCellK2;            // 0x00572438 cell 2/3 size factors
+extern CVec2 g_feFlagCellK3;            // 0x00572440 cell 3 x offset, cells 2/3 y offset factors
+extern CVec2 g_feFlagUv0[2];            // 0x005723A8
+extern CVec2 g_feFlagUv1[2];            // 0x00572410
+extern CVec2 g_feFlagUv2[2];            // 0x005723C0
+extern CVec2 g_feFlagUv3[2];            // 0x005723F8
+
+void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx);       // 0x000F2570
+
+// FUNCTION: 0x000f24a0 (NONMATCHING MVP draft from the disassembly (mvploop8))
+void CFeSpriteDef::SetupFlagBox(const CVec2 *anchor, const CVec2 *pivot, int flags)
+{
+    unsigned char *f = (unsigned char *)this + 0x20;
+    f[0] = 0; f[1] = 0; f[2] = 0; f[3] = 0;
+    float s = g_feFlagBoxSize;
+    if (flags & 1) f[0] = 1;
+    if (flags & 2) f[1] = 1;
+    if (flags & 4) f[2] = 1;
+    if (flags & 8) f[3] = 1;
+    pos.x = anchor->x - pivot->x * s;
+    pos.y = anchor->y - pivot->y * s;
+    size.x = s;
+    size.y = s;
+    colour = g_feWhite;
+    draw = DrawFeFlagBox;
+}
+
+// FUNCTION: 0x000f2570 DrawFeFlagBox (NONMATCHING MVP draft from the disassembly (mvploop8); the game also
+// builds a dead 6-corner array from spr->pos, omitted)
+// Draw callback of SetupFlagBox: ctx points at the four flag bytes (+0x20). The cell geometry is
+// computed once from the first box drawn (function statics 0x754BB8..0x754BDC, guard 0x754BE0).
+void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx)
+{
+    static CVec2 s_off3, s_off1, s_size23, s_size01;
+    static bool s_init;
+    const signed char *flags = (const signed char *)ctx;
+    if (!s_init) {
+        s_off3   = CVec2(spr->size.x * g_feFlagCellK3.x, spr->size.y * g_feFlagCellK3.y);
+        s_off1   = CVec2(spr->size.x * g_feFlagCellK1.x, spr->size.y * g_feFlagCellK1.y);
+        s_size23 = CVec2(spr->size.x * g_feFlagCellK2.x, spr->size.y * g_feFlagCellK2.y);
+        s_size01 = CVec2(spr->size.x * g_feFlagCellK0.x, spr->size.y * g_feFlagCellK0.y);
+        s_init = true;
+    }
+    CVec4 colours[2];
+    colours[0].v = _mm_mul_ps(g_feFadeColour3.v, spr->colour.v);
+    colours[1].v = _mm_mul_ps(g_feFadeColour2.v, spr->colour.v);
+    Set2DTexture(g_feFlagBoxTexture);
+    CVec2 c[2];
+    c[0] = CVec2(s_off1.x, 0.0f);
+    c[1] = CVec2(s_off1.x + s_size01.x, s_size01.y);
+    Draw2DRects(c, (const C2DColour *)&colours[flags[0]], &spr->pos, 1, g_feFlagUv0);
+    c[0] = CVec2(s_off1.x, s_off1.y);
+    c[1] = CVec2(s_off1.x + s_size01.x, s_off1.y + s_size01.y);
+    Draw2DRects(c, (const C2DColour *)&colours[flags[1]], &spr->pos, 1, g_feFlagUv1);
+    c[0] = CVec2(0.0f, s_off3.y);
+    c[1] = CVec2(s_size23.x, s_off3.y + s_size23.y);
+    Draw2DRects(c, (const C2DColour *)&colours[flags[2]], &spr->pos, 1, g_feFlagUv2);
+    c[0] = CVec2(s_off3.x, s_off3.y);
+    c[1] = CVec2(s_off3.x + s_size23.x, s_off3.y + s_size23.y);
+    Draw2DRects(c, (const C2DColour *)&colours[flags[3]], &spr->pos, 1, g_feFlagUv3);
+}
+#endif // B3_MVP
+

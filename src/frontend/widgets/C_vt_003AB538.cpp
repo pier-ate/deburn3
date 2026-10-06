@@ -6,6 +6,7 @@
 #include "core/hconst/h7.h"
 #include <stdio.h>
 #include "frontend/widgetmgr.h"
+#include "audio/sfxplayer.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/feicons.h"
@@ -21,7 +22,7 @@
 
 // Per-TU constants (their own .bss copies with dynamic initialisers; 0x571098, 0x571118).
 static float kBarEdge  = 640.0f;
-static float kBarSlide = 6.0f * 40.0f + 4.0f;
+static float kBarSlide = 0.6f * 40.0f + 4.0f;     // 28.0 at runtime (the original's .data at _main; mvploop8: was 6.0f * 40.0f + 4.0f = 244, the selection bar sat at the panel edges)
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 int  NewestSaveSlot();                  // 0x000D29C0
@@ -32,6 +33,8 @@ extern float g_fe_571074;               // 0x00571074 (g_fe_407C58 - 32.0, XCU i
 extern int   g_saveSpaceNeeded;         // 0x0044CB14 (profile block)
 extern int   g_fe_5710B0;               // 0x005710B0
 extern float g_fe_5710B8;               // 0x005710B8 (XCU init 0x2AC270)
+extern CVec2 g_feScreenCentre;          // 0x00407C68 (320, 240)
+extern unsigned short *g_feTextHeap;    // 0x00559278 screen text bump allocator (64 bytes per text)
 
 // A UTF-16 argument for WStrFormat: either a caller's string or a decimal number (0xD2B90, 0xD2A90).
 struct SWStrArg
@@ -62,6 +65,174 @@ void C_vt_003AB538::Func_D0860(int textId, int a, int b, bool flag, int c)
 {
     Func_D0890(flag, a, g_textBank->strings[textId], b, c);
 }
+
+#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
+// FUNCTION: 0x000d0890 (NONMATCHING MVP draft from the disassembly (mvploop8): the item-sprite set-up of the loop is
+// the game's inlined copy of Func_D1830(false, i, 320) and the selection bar its inlined Func_D1930(0); called out of
+// line here)
+// Lays out the message box: mode (+0x90) 0 = text only, 1-4 = text and choices, 5 = choices only, 6 = save
+// slots. The panel goes to +0x88, the text sprite to +0x8C, one label per item to +0x38.., the bar to +0x4C.
+void C_vt_003AB538::Func_D0890(bool flag, int mode, const unsigned short *text, int sel, int wide)
+{
+    m_active = true;
+    m_0B = false;
+    int parent = g_feTextureId;
+    Raw<char>(0x90) = (char)mode;
+    Raw<bool>(0x6C) = flag;
+    Raw<float>(0xF4) = 0.0f;
+    Raw<CFeSpriteDef *>(0x88) = g_feTexDict.Alloc(m_layer, parent);
+    if (Raw<char>(0x90) != 5)
+        Raw<CFeSpriteDef *>(0x8C) = g_feTexDict.Alloc(m_layer + 1, parent);
+    if (Raw<char>(0x90) == 6) {
+        Raw<unsigned short *>(0x5DC) = g_feTextHeap;
+        g_feTextHeap += 0x20;
+    }
+    Raw<float>(0x70) = 0.0f;
+    Raw<float>(0x74) = 0.0f;
+    Raw<float>(0x7C) = 1.0f;
+    Raw<CFont *>(0x80) = g_font;
+    Raw<float>(0x78) = 30.0f;
+    Raw<short>(0x84) = -1;
+    Raw<short>(0x86) = -1;
+    for (int i = 0; i < 5; i++)
+        Raw<CFeSpriteDef *>(0x38 + i * 4) = 0;
+    int count = Func_D19F0((unsigned)sel);
+    Raw<int>(0x50) = -1;
+    Raw<float>(0x64) = -1.0f;
+    CVec2 size = Func_D1E10(text, count);
+    int panelFlags = wide ? 0x11B : 0x1B;
+    CVec2 pivot(0.5f, 0.5f);
+    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x88))->SetupPanelEx(&g_feScreenCentre, &pivot, &size, panelFlags, 0);
+    for (int i = 0; i < count; i++) {
+        Raw<CFeSpriteDef *>(0x38 + i * 4) = g_feTexDict.Alloc(m_layer + 1, parent);
+        Func_D1830(false, i, 320.0f);
+    }
+    if (Raw<char>(0x90) != 5 && Raw<char>(0x90) != 6) {
+        CVec2 tpivot(0.5f, 0.0f);
+        CVec2 tpos(320.0f, Raw<CFeSpriteDef *>(0x88)->pos.y + g_fe_5710B8);
+        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, &tpos, &tpivot, &g_feFade, text, &Raw<char>(0x70), 3, 0);
+    }
+    if (Raw<char>(0x90) == 6)
+        Func_D2020(Raw<int>(0x68));
+    Raw<CFeSpriteDef *>(0x4C) = 0;
+    if (count > 0) {
+        Raw<CFeSpriteDef *>(0x4C) = g_feTexDict.Alloc(m_layer + 1, parent);
+        Func_D1930(0.0f);
+    }
+}
+#endif // B3_MVP
+
+#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
+extern float g_fe_571124;               // 0x00571124 (0.4: item slide-in duration)
+extern float g_fe_5710F0;               // 0x005710F0 (2.5 = 1 / 0.4)
+extern float g_fe_57109C;               // 0x0057109C (2.5: selection pulse rate)
+
+// FUNCTION: 0x000d0d80 ?Slot0@C_vt_003AB538@@UAEXH@Z (NONMATCHING MVP draft from the disassembly (mvploop8))
+// Per frame (dt on the stack). Phase 2: the items slide in from the left one after another, the bar
+// follows. Phases 3/4: (once) every label is laid out again with the selected one highlighted; the
+// items fade with the transition and the selected one pulses. Phase 5: a cursor move re-lays the old and
+// new labels (and plays the move sound), and the selected label pulses for 0.4 s.
+void C_vt_003AB538::Slot0(int arg)
+{
+    float dt = *(float *)&arg;
+    float slide = g_fe_571124;
+    float rate = g_fe_5710F0;
+    float t = g_fe_557A60;
+    if (!Raw<char>(0x90))
+        return;
+    unsigned n = Raw<unsigned short>(0x0E);
+    if (!n)
+        return;
+    switch (g_feScreenPhase) {
+    case 2: {
+        for (int i = 0; i < (int)n; i++) {
+            float start = (float)i * (0.6f / (float)n);
+            float v = t;
+            if (v <= start)
+                v = start;
+            if (slide + start <= v)
+                v = slide + start;
+            CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + i * 4);
+            spr->pos.x = (320.0f - (1.0f - (v - start) * rate) * 400.0f) - spr->size.x * 0.5f;
+            spr->pos.y = spr->pos.y;
+        }
+        Func_D1930(t);
+        return;
+    }
+    case 3:
+    case 4: {
+        unsigned sel = g_feScreenPhase == 3 ? Raw<unsigned short>(0x0C) : 0xFFFFFFFFu;
+        if (Raw<int>(0x50) > -1) {
+            Raw<int>(0x50) = -1;
+            for (unsigned i = 0; (int)i < (int)n; i++) {
+                if (i == sel) {
+                    Func_D1830(true, i, 320.0f);
+                    Raw<CFeSpriteDef *>(0x38 + i * 4)->m_2C = -1.0f;
+                } else {
+                    Func_D1830(false, i, 320.0f);
+                }
+            }
+        }
+        float a, pulse;
+        if (t >= 0.5f) {
+            a = 1.0f;
+            pulse = -1.0f;
+        } else {
+            a = t * 2.0f;
+            pulse = 1.0f - a;
+        }
+        for (unsigned i = 0; (int)i < (int)n; i++) {
+            CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + i * 4);
+            if (i == sel) {
+                spr->m_2C = pulse >= 0.0f ? pulse + 2.0f : -1.0f;
+            } else {
+                float r = spr->colour.x, g = spr->colour.y, b = spr->colour.z;
+                if (Raw<bool>(0x6C) && Raw<bool>(0x14 + i * 8)) {
+                    r = g_feColourHighlight.x;
+                    g = g_feColourHighlight.y;
+                    b = g_feColourHighlight.z;
+                }
+                spr->colour.x = r;
+                spr->colour.y = g;
+                spr->colour.z = b;
+                spr->colour.w = a;
+            }
+        }
+        break;
+    }
+    case 5: {
+        unsigned cur = Raw<unsigned short>(0x0C);
+        if (cur != (unsigned)Raw<int>(0x50)) {
+            if (Raw<int>(0x50) < 0) {
+                for (int i = 0; i < (int)n; i++) {
+                    CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + i * 4);
+                    spr->pos.x = 320.0f - spr->size.x * 0.5f;
+                    spr->pos.y = spr->pos.y;
+                }
+            } else {
+                Func_D1830(false, Raw<int>(0x50), 320.0f);
+            }
+            g_sfx.Func_141400();
+            Raw<int>(0x50) = Raw<unsigned short>(0x0C);
+            Func_D1830(true, Raw<int>(0x50), 320.0f);
+            Func_D1930(1.0f);
+        }
+        float &pt = Raw<float>(0x64);
+        if (pt >= 0.0f) {
+            pt += dt;
+            float v = pt * g_fe_57109C;
+            if (pt >= 0.4f)
+                v = -1.0f;
+            Raw<CFeSpriteDef *>(0x38 + Raw<int>(0x50) * 4)->m_2C = v;
+        }
+        return;
+    }
+    default:
+        return;
+    }
+    Func_D1930(t);
+}
+#endif // B3_MVP
 
 // FUNCTION: 0x000d1830
 void C_vt_003AB538::Func_D1830(bool flag, int index, float x)

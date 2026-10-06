@@ -367,6 +367,12 @@ def send_key(pid, key, up=False):
         if up:
             u.PostMessageW(hwnd, 0x0101, vk, 1 | (sc << 16) | ext | 0xC0000000)    # WM_KEYUP
         else:
+            # mvploop8: presses were dropped in some runs (the window had lost keyboard focus, which makes SDL
+            # reset its key state); bring xemu's window to the front first (best effort, no wait).
+            try:
+                u.SetForegroundWindow(hwnd)
+            except Exception:
+                pass
             u.PostMessageW(hwnd, 0x0100, vk, 1 | (sc << 16) | ext)                 # WM_KEYDOWN
     return True
 
