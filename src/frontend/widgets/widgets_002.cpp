@@ -7,6 +7,7 @@
 #include "frontend/feicons.h"
 #include "core/conv.h"
 #include "audio/sfxplayer.h"
+#include "audio/soundmgr.h"
 
 // FUNCTION: 0x000b69a0
 // Frees the tally's sprites and zeroes the clock.
@@ -257,6 +258,240 @@ void CFeTallyObj::Init(CFeTexDict *dict, int layerA, int layerB)
     m_b57 = 0;
     m_b58 = 0;
 }
+
+// Prompt text on the tally's own sprite (m_0c): centred at the top, `style` picks the layout.
+static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int style, const CVec4 *colour)
+{
+    CVec2 pos(0.0f, 0.0f);
+    CVec2 pivot(0.5f, 0.0f);
+    ((CHudSprite *)t->m_0c)->SetPromptText(g_font, text, &pos, &pivot, colour, style, 0, 0, 52.0f, 0, FLT_MAX);
+}
+
+// Records row `i`'s rest rect (pos, size) and starts its pop-in clock.
+static __forceinline void TallyCapture(CFeTallyObj *t, int i, const wchar_t *text)
+{
+    CFeSpriteDef *s = t->m_sprite[i];
+    t->m_v[0][i] = s->pos;
+    t->m_v[1][i] = s->size;
+    ((const wchar_t **)((char *)t + 0x40))[i] = text;
+    t->m_4c = g_audioTime;
+    t->m_b50[i] = 1;
+    t->m_b52[i] = 0;
+    t->m_b54[i] = 0;
+}
+
+// FUNCTION: 0x000b7a30 ?FeTallySetMode@@YGXPBGPAUCFeTallyObj@@H0HHH@Z (NONMATCHING the game has text=EAX (copied to EBX) and t=ECX, ours puts text on the stack and t in EAX, so every offset and the prologue differ; the case bodies and jump table follow the original (14 cases, tail-merged prompt calls not checked); tried: member function, free __stdcall (text, t, ...))
+// Sets the tally's prompt state: `mode` selects the prompt style / the row-slide set-up (0-13).
+void __stdcall FeTallySetMode(const wchar_t *text, CFeTallyObj *t, int parent, const wchar_t *text2, int mode, int inv, int inv2)
+{
+    *(int *)((char *)t + 0x48) = parent;
+    if (!t->m_0c)
+        t->m_0c = t->m_dict->Alloc(t->m_layerA, parent);
+    switch (mode) {
+    case 0:
+        t->FreeAll();
+        t->FreeSprites();
+        ShowPrompt(t, text, 1, &g_feColourOne);
+        break;
+    case 1:
+        t->FreeSprites();
+        ShowPrompt(t, text, 4, &g_feColourOne);
+        break;
+    case 2:
+        t->FreeAll();
+        t->FreeSprites();
+        ShowPrompt(t, text, 1, &g_feColourOne);
+        break;
+    case 3:
+        t->FreeAll();
+        t->FreeSprites();
+        ShowPrompt(t, text, 2, &g_feColourOne);
+        break;
+    case 4:
+        t->FreeAll();
+        t->FreeSprites();
+        ShowPrompt(t, text, 3, &g_feColourOne);
+        break;
+    case 5:
+        if (!t->m_sprite[0] && text)
+            t->ShowCentre(parent, false, text);
+        TallyCapture(t, 0, text);
+        t->m_b56 = 1;
+        break;
+    case 6:
+        for (int i = 0; i < 2; i++) {
+            if (!t->m_sprite[i]) {
+                if (i == 0) {
+                    if (!text)
+                        continue;
+                    t->ShowLeft(parent, false, text);
+                } else {
+                    if (!text2)
+                        continue;
+                    t->ShowRight(parent, false, text2);
+                }
+            }
+            TallyCapture(t, i, i == 0 ? text : text2);
+            t->m_b56 = 0;
+        }
+        break;
+    case 7:
+        t->FreeSprites();
+        t->Rebuild(parent, inv);
+        break;
+    case 8:
+        t->FreeSprites();
+        t->RebuildPair(inv, parent, inv2);
+        break;
+    case 9:
+        for (int i = 0; i < 2; i++) {
+            if (t->m_extra[i]) {
+                t->m_extra[i]->mode = 1;
+                *(float *)&t->m_extra[i]->m_28 = 0.0f;
+            }
+        }
+        break;
+    case 10:
+        t->m_b57 = 1;
+        break;
+    case 11:
+        if (inv) {
+            for (int i = 0; i < 2; i++) {
+                if (t->m_extra[i]) {
+                    t->m_extra[i]->mode = 1;
+                    *(float *)&t->m_extra[i]->m_28 = 0.0f;
+                }
+            }
+        } else {
+            for (int i = 0; i < 2; i++) {
+                if (t->m_extra[i]) {
+                    t->m_extra[i]->mode = 0x21;
+                    t->m_extra[i]->kind |= 1;
+                    *(float *)&t->m_extra[i]->m_28 = 0.0f;
+                }
+            }
+        }
+        break;
+    case 12:
+        t->FreeSprites();
+        t->FreeAll();
+        t->Rebuild(parent, inv);
+        ShowPrompt(t, text, 5, &g_hudWhite);
+        break;
+    case 13:
+        t->m_b58 = 1;
+        break;
+    }
+}
+
+// Tally timing constants: dynamic .data initialisers, plain globals (the game reloads them after calls).
+float g_fe_56FB98 = 0.336f;     // 0x0056FB98 show delay, first cue
+float g_fe_56FBC4 = 0.4f;       // 0x0056FBC4 growth peak
+float g_fe_56FBE8 = 200.0f;     // 0x0056FBE8 slide distance
+float g_fe_56FC40 = 0.496f;     // 0x0056FC40 show delay, second cue
+
+// FUNCTION: 0x000b7e60 ?Update@CFeTally@@QAEXM@Z (NONMATCHING structure agrees, registers differ: game keeps elapsed in XMM3 and reuses temp slots (frame 0x28 vs ours 0x38), extra[0] addressed via a cached &m_extra[0] in EDI; tried: cached parent local, static vs extern timing globals, operand order of grow/pos sums, named vs temporary CVec2, pointer-walk over m_extra)
+// Per-frame update of the tally's prompt rows: pops the row sprites in over time, then slides the
+// two extra sprites (m_extra) off screen.
+void CFeTally::Update(float dt)
+{
+    CFeTallyObj *t = (CFeTallyObj *)this;
+#define TALLY_TEXT(i) (((const wchar_t **)((char *)t + 0x40))[i])
+#define TALLY_PARENT (*(int *)((char *)t + 0x48))
+    float elapsed = g_audioTime - t->m_4c;
+    for (int i = 0; i < 2; i++) {
+        if (!t->m_b50[i] || !t->m_sprite[i])
+            continue;
+        if (elapsed > 0.8f) {
+            t->m_b50[i] = 0;
+            t->m_sprite[i]->size = t->m_v[1][i];
+            t->m_sprite[i]->pos = t->m_v[0][i];
+            continue;
+        }
+        if (TALLY_TEXT(i)) {
+            if (!t->m_b52[i] && elapsed > g_fe_56FB98) {
+                if (i == 0) {
+                    if (t->m_b56)
+                        t->ShowCentre(TALLY_PARENT, true, TALLY_TEXT(0));
+                    else
+                        t->ShowLeft(TALLY_PARENT, true, TALLY_TEXT(0));
+                } else {
+                    t->ShowRight(TALLY_PARENT, true, TALLY_TEXT(i));
+                }
+                t->m_b52[i] = 1;
+            }
+            if (!t->m_b54[i] && elapsed > g_fe_56FC40) {
+                if (i == 0) {
+                    if (t->m_b56)
+                        t->ShowCentre(TALLY_PARENT, false, TALLY_TEXT(0));
+                    else
+                        t->ShowLeft(TALLY_PARENT, false, TALLY_TEXT(0));
+                } else {
+                    t->ShowRight(TALLY_PARENT, false, TALLY_TEXT(i));
+                }
+                t->m_b54[i] = 1;
+            }
+        }
+        float f = elapsed;
+        if (elapsed > g_fe_56FBC4)
+            f = g_fe_56FBC4 - (elapsed - g_fe_56FBC4);
+        f = f * 0.5f;
+        CVec2 grow = t->m_v[1][i] * f;
+        t->m_sprite[i]->size = grow + t->m_v[1][i];
+        t->m_sprite[i]->pos = grow * -0.5f + t->m_v[0][i];
+    }
+    for (int i = 0; i < 2; i++) {
+        if (t->m_extra[i])
+            *(float *)&t->m_extra[i]->m_28 += dt;
+    }
+    if (t->m_b58) {
+        CFeSpriteDef *s = t->m_extra[0];
+        CVec2 p = s->pos;
+        if (p.y >= 255.0f) {
+            p.y = 255.0f;
+            s->pos = p;
+            char *tail = (char *)t->m_extra[0] + 0x20;
+            *(tail + 0xc) = 2;
+            *(float *)(tail + 8) = 0.0f;
+            t->m_b58 = 0;
+        } else {
+            p.y = p.y + g_fe_56FBE8 / (1.0f / dt);
+            s->pos = p;
+        }
+    }
+    if (t->m_b57) {
+        CFeSpriteDef *s = t->m_extra[0];
+        if (s) {
+            CVec2 q = s->pos + s->size * CVec2(0.5f, 0.0f);
+            if (q.x >= 0.0f) {
+                s->pos = CVec2(0.0f, q.y) - s->size * CVec2(0.5f, 0.0f);
+                t->m_b57 = 0;
+                if (t->m_extra[1]) {
+                    t->m_dict->Free(t->m_extra[1], t->m_layerB);
+                    t->m_extra[1] = 0;
+                }
+            } else {
+                s->pos = CVec2(q.x + 120.0f / (0.8f / dt), q.y) - s->size * CVec2(0.5f, 0.0f);
+            }
+        }
+        s = t->m_extra[1];
+        if (s && t->m_b57) {
+            CVec2 q = s->size * CVec2(0.5f, 0.0f) + s->pos;
+            if (q.x <= 0.0f) {
+                s->pos = CVec2(0.0f, q.y) - s->size * CVec2(0.5f, 0.0f);
+                t->m_b57 = 0;
+                if (t->m_extra[0]) {
+                    t->m_dict->Free(t->m_extra[0], t->m_layerB);
+                    t->m_extra[0] = 0;
+                }
+            } else {
+                s->pos = CVec2(q.x - 120.0f / (0.8f / dt), q.y) - s->size * CVec2(0.5f, 0.0f);
+            }
+        }
+    }
+}
+#undef TALLY_TEXT
+#undef TALLY_PARENT
 
 // FUNCTION: 0x000b8360
 // Returns the two row sprites to the heap.

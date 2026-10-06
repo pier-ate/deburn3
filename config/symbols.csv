@@ -5169,3 +5169,9 @@ address,name,kind,convention,confidence,source,notes
 0x00395708,kLayoutLayer,data,uchar[5],medium,p414_fron,per-element heap layer offset for C_vt_003AB478::Layout
 0x00089330,Func_89330,function,stdcall(screen on stack; ret 4; and esp -16),low,p415_fron,leaderboard screen layout; not decompiled
 0x0009E160,COnlineScreen3ABE7C::Func_9E160,function,custom(this=EAX; and esp -16),medium,p415_fron,lays out the 10x5 friends table (columns rows cells labels bars)
+0x000B7A30,FeTallySetMode,func,stdcall(text=EAX t=ECX),low,p416_fron,tally prompt state switch (14 cases)
+0x000B7E60,CFeTally::Update,func,thiscall(this=EAX dt stack),low,p416_fron,tally row pop-in and extra sprite slide
+0x0056FB98,g_fe_56FB98,data,float,likely,p416_fron,tally first show delay 0.336 (XCU 0x2A1A20)
+0x0056FBC4,g_fe_56FBC4,data,float,likely,p416_fron,tally growth peak time 0.4 (XCU 0x2A1A00)
+0x0056FBE8,g_fe_56FBE8,data,float,likely,p416_fron,tally slide distance 200 (XCU 0x2A19E0)
+0x0056FC40,g_fe_56FC40,data,float,likely,p416_fron,tally second show delay 0.496 (XCU 0x2A1A40)

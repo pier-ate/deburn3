@@ -13,9 +13,12 @@ static CVec2 *volatile g_al;
 
 CFeHeapLayer *g_feHeapLayers;
 CFeTexDict    g_feTexDict;
+extern float g_fe_56FB98, g_fe_56FBC4, g_fe_56FBE8, g_fe_56FC40;
+float         g_audioTime;              // 0x004AE200
 CFont        *g_font;
 CVec4         g_feColourOne;
-void *volatile g_escape002[] = { &g_feHeapLayers, &g_font, &g_feColourOne };
+CVec4         g_hudWhite;
+void *volatile g_escape002[] = { &g_feHeapLayers, &g_font, &g_feColourOne, &g_hudWhite, &g_audioTime, &g_fe_56FB98, &g_fe_56FBC4, &g_fe_56FBE8, &g_fe_56FC40 };
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
 void CFeTexDict::Free(void *mem, int layer)
@@ -90,6 +93,18 @@ static __declspec(noinline) void RebuildPairCaller(CFeTallyObj *t, int a, int b,
     t->RebuildPair(a, b, c);
 }
 
+static __declspec(noinline) void UpdateCaller(CFeTallyObj *t, float dt)
+{
+    ALIGNED_FRAME();
+    ((CFeTally *)t)->Update(dt);
+}
+
+static __declspec(noinline) void SetModeCaller(CFeTallyObj *t, const wchar_t *text, int parent, int mode, int a, int b)
+{
+    ALIGNED_FRAME();
+    FeTallySetMode(text, t, parent, text, mode, a, b);
+}
+
 static __declspec(noinline) void InitCaller(CFeTallyObj *t)
 {
     ALIGNED_FRAME();
@@ -124,4 +139,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003AB488 *w, int parent,
     t->Rebuild(parent, idx);
     RebuildPairCaller(t, idx, parent, mode);
     t->FreeSprites();
+    UpdateCaller(t, g_audioTime);
+    SetModeCaller(t, text, parent, mode, idx, parent);
 }
