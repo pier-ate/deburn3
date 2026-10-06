@@ -322,6 +322,18 @@ def harness_files(tu):
     if tu:
         stem = os.path.splitext(tu.replace('\\', '/'))[0].replace('src/', 'harness/', 1)
         fs = [p for p in fs if rel(p).startswith(stem + '.') or rel(p).startswith(stem + '_')]
+        # esc38: also the harness headers those files #include (shared stand-in headers such as
+        # harness/audio/soundcore.standins.h carry escape arrays too), transitively.
+        todo, seen = list(fs), set(os.path.normcase(os.path.abspath(p)) for p in fs)
+        while todo:
+            p = todo.pop()
+            for inc in re.findall(r'#\s*include\s+"([^"]+)"', open(p, encoding='utf-8', errors='replace').read()):
+                for base in (os.path.dirname(p), os.path.join(ROOT, 'harness')):
+                    q = os.path.normcase(os.path.abspath(os.path.join(base, inc)))
+                    if os.path.isfile(q) and q.startswith(os.path.normcase(os.path.join(ROOT, 'harness'))):
+                        if q not in seen:
+                            seen.add(q); fs.append(q); todo.append(q)
+                        break
     return fs
 
 

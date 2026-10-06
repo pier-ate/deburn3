@@ -277,4 +277,15 @@ inline bool IsNearZero(float x)
     return false;
 }
 
+// Linear interpolation between two endpoints (esc38). The step goes in its own statement: written as
+// one expression `a + (b - a) * t` with constant endpoints, VC folds `x * -c + d` into `d - x * c`
+// (movss d; subss), while the game multiplies by the negative constant and adds the end point from
+// memory (`mulss [-0.2]; addss [1.2]`, 0xC4450). The odd constants this leaves in .rdata
+// (0.20000005 = 1.2f - 1.0f) are the sign that a lerp between literal end points was used.
+inline float LerpF(float a, float b, float t)
+{
+    float d = (b - a) * t;
+    return d + a;
+}
+
 #endif

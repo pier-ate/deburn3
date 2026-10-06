@@ -1230,3 +1230,44 @@ convention problems at all: the register follows from something else, and fixing
   every iteration under pressure; tried index, walk, volatile and start-local forms: 32+ diffs) and
   CAudioGame1150::Init 0x14B3D0 (this is already ESI direct; left are a separate `xor eax,eax` for 0x514/0x518
   and the XMM3 hoist; an inline member Clear() for the pair is merged into the BL zero).
+
+## esc38: "XMM numbering only" diffs that were not register ties
+
+esc38 took the 50 NONMATCHING functions whose note says the diff is only/mainly XMM numbering
+(build/esc/xmm.txt) and looked for the cause outside the register allocator. Two were matched,
+both by fixing something that the note did not mention; the pure ties stayed unsolved.
+
+- **`x * -c + d` is folded to `d - x * c`.** VC rewrites a multiply by a negative constant followed
+  by an add, written in one expression, into `movss d; subss` with the positive constant
+  (lab: `p->x = (p->y - a) * b * -0.2f + 1.2f` gives `mulss [0.2]; movss xmm1,[1.2]; subss xmm1,xmm0`;
+  the same with an inline `a + (b - a) * t` lerp helper). It keeps `mulss [-c]; addss [d]` when the
+  product and the add are separate statements (`float s = x * -c; s + d`, or `s *= -c; s += d`).
+  The folded form holds one more value in a register, which re-homed every XMM in 0xC4450
+  (C_vt_003AB4B0::Animate). Its .rdata also showed the source: 0.20000005 and -0.20000005 are
+  `1.2f - 1.0f` and `1.0f - 1.2f`, not the literal 0.2f (0.2f is 0.20000000). The function is a lerp
+  between literal end points: `LerpF(a, b, t)` in core/maths.h (`d = (b - a) * t; return d + a;`),
+  with colour.w stored after the lerp and g_fe_5704D4 read directly instead of through a local
+  (the local made the entry load the end time before m_time). That gives a MATCH. The harness masks
+  constant addresses, so it does **not** check constant values. A wrong literal (0.2f instead of
+  1.2f - 1.0f) passes the harness and only fails the final link. To find candidates,
+  `python tools/oddconst.py 0x<va>...` lists the .rdata floats a function uses
+  that are not the nearest float of a short decimal. Over all NONMATCHING functions most are unit
+  factors (13.4112 = 30 mph in m/s, 180/pi). 0x2EF90 (0.8164290 + 0.1835710 = 1) and 0x313E0
+  (-0.429043) look like folded literal expressions.
+- **A wrongly escaped read-only global changes XMM homes.** 0x135740 CSoundMgr::SetSfxVolume had
+  "XMM0/XMM1 swapped between the clamped volume and the products". harness/audio/soundcore.standins.h
+  escaped g_sfxGainCScale (0x3EC424, .data 0.3). The game only reads it (5 reads, no write and no
+  address taken: build/standinaudit_cache.json). Removing it from the escape array gives a MATCH with
+  no other change. Escaped, the load cannot pass the `m_sfxGain` store, so the product is computed
+  after it in a different register. tools/standinaudit.py `--tu` missed it because it only scanned
+  harness files named after the TU. It now also follows their `#include "..."` harness headers.
+  Removing five more NEVER-WRITTEN escapes changed no status (C_vt_003AD188, C_vt_003AB578,
+  carstats, game_010, strikeout). They were kept because the build is more faithful without them.
+- **Two-value ties are robust in VC7.1 (lab, build/agent_esc38/lab).** For `a = g1; ...; b = g2;
+  store b; if (a != -1) z = a + b;` the operand order of `a + b` vs `b + a`, the store order,
+  declaration order, inline getters, an inline Add helper, `+=` forms and a ternary all compile to the
+  same bytes (ICF folds them). The value whose first use is a store (b) gets the lower register and
+  the sum. One more use flips it (an extra `m_38 = duration` gives duration XMM0, but the sum stays
+  in now's register). So a pure tie like 0x169490 cannot be steered by order. Something
+  in the game's function must differ: an extra use, a store of the other value, or an aliasing
+  barrier. Neither /Op, /Ob2, /Oa nor /Ow changed 0x169490.
