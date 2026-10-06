@@ -8,6 +8,8 @@
 #include "rw/rwcore.h"
 #include "render/flare.h"
 #include "render/graphicsmgr.h"
+#include "game/gameobj.h"
+#include "render/radialblur.h"
 
 extern CTexDict *g_hudTextures;         // 0x004D1FE0 (declared in hud/hudwidget.h)
 
@@ -228,6 +230,149 @@ void FlushFlareB()
     g_rsValueTab[0x3e] = 0x302;
     QUEUE_RS(0x3f);
     g_rsValueTab[0x3f] = 0x303;
+}
+
+// ---- 0x33740: draws the sun flare quad and its ghost sprites (called from EntityMgr_Prepare 0x1AE5F7) ----
+// Globals read/written (placeholder names; defined by the harness driver / datadefs).
+extern float g_flareFade;               // 0x0045D180 (fade, scaled by the visible fraction)
+extern int   g_flareAlpha;              // 0x0045D170 (alpha byte of the ghost colours)
+extern bool  g_flareNoZ;                // 0x0045D188
+extern bool  g_flareGhosts;             // 0x0041A4A4
+extern CFlareVertex g_flareSunVerts[4]; // 0x004D9320 (stride 0x30)
+extern CTexture *g_rwXbStageTexture1;   // 0x0075DB74
+extern float g_worldTime;               // 0x0060EA20 (debug/entitymgr.h)
+extern void *g_pD3DDevice;              // 0x0035FB48
+extern "C" int  _ftol2(float);
+void D3D_DestroyResource(void *res);    // 0x0034C750 (resource in EDI)
+
+// One ghost of the flare (0x18 bytes at 0x386A70): position along the sun axis, size, rgb scale, uv set.
+struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
+extern const SFlareGhost g_flareGhostTab[12];       // 0x00386A70
+extern const CFlareVertex g_flareGhostUV[8];        // 0x003FB9E0 (stride 0x20: uv pairs of the four corners)
+
+static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, float x1, float y1)
+{
+    v[0].x = x0; v[0].y = y0;
+    v[1].x = x0; v[1].y = y1;
+    v[2].x = x1; v[2].y = y1;
+    v[3].x = x1; v[3].y = y0;
+    for (int i = 0; i < 4; i++) { v[i].z = 0.9f; v[i].rhw = 1.0f; }
+}
+
+// FUNCTION: 0x00033740 (NONMATCHING structure follows the game: clamps (cmovg, MinF), colour pack, ghost loop, inlined d3d palette release; schedule differs from the first load: the game loads the four screen/projection globals in a different interleaving and keeps rect corners in [esp+0x14..0x20] with frame 0x54 vs ours 0x64; the ghost/UV tables 0x386A70/0x3FB9E0 are assumed layouts; tried: ternary clamps, MinF for the visible fraction, hoisting the four rect floats before the range test)
+void FlushFlareC()
+{
+    if (g_flareBehind)
+        return;
+    float cx = g_flareScreenW * g_flareProjX;
+    float halfW = g_flareInvFov * g_flareSizeX;
+    float cy = g_flareScreenH * g_flareProjY;
+    float halfH = g_flareAspect * halfW;
+    float left = cx - halfW;
+    float top = cy - halfH;
+    float bottom = cy + halfH;
+    float right = cx + halfW;
+    if (!(-6.5f < cx) || !(-6.5f < cy) || !(cx < (float)g_flareWidth + 6.5f) || !(cy < (float)g_flareHeight + 6.5f))
+        return;
+    int x0 = (int)(cx - 7.0f);
+    int y0 = (int)(cy - 7.0f);
+    if (x0 < 0) x0 = 0;
+    int x1 = (int)(cx + 7.0f);
+    if (x1 > g_flareWidth) x1 = g_flareWidth;
+    if (y0 < 0) y0 = 0;
+    int y1 = (int)(cy + 7.0f);
+    if (y1 > g_flareHeight) y1 = g_flareHeight;
+    float vis = (float)((y1 - y0) * (x1 - x0)) * 0.0051020407f;
+    vis = MinF(vis, 1.0f);
+    C2DTexture *tex = (C2DTexture *)g_flareArg;
+    if (tex == 0) {
+        g_2dBoundTexture = 0;
+        D3DDevice_SetPalette(0, 0);
+    } else {
+        g_2dBoundTexture = tex;
+        D3DDevice_SetPalette(0, tex->palette);
+    }
+    g_flareSunVerts[0].z = g_flareSunVerts[1].z = g_flareSunVerts[2].z = g_flareSunVerts[3].z = 0.9f;
+    g_flareSunVerts[0].rhw = g_flareSunVerts[1].rhw = g_flareSunVerts[2].rhw = g_flareSunVerts[3].rhw = 1.0f;
+    g_flareSunVerts[0].u = 0.0f; g_flareSunVerts[0].v = 0.0f;
+    g_flareSunVerts[1].u = 1.0f; g_flareSunVerts[1].v = 0.0f;
+    g_flareSunVerts[2].u = 1.0f; g_flareSunVerts[2].v = 0.5f;
+    g_flareSunVerts[3].u = 0.0f; g_flareSunVerts[3].v = 0.5f;
+    g_flareFade = vis * g_flareFade;
+    g_flareSunVerts[0].x = left; g_flareSunVerts[0].y = top;
+    g_flareSunVerts[1].x = left; g_flareSunVerts[1].y = bottom;
+    g_flareSunVerts[2].x = right; g_flareSunVerts[2].y = bottom;
+    g_flareSunVerts[3].x = right; g_flareSunVerts[3].y = top;
+    CVec4 col = g_flareSunB;
+    col *= g_flareFade;
+    unsigned int r = (unsigned int)_ftol2(col.x);
+    unsigned int g = (unsigned int)_ftol2(col.y);
+    unsigned int b = (unsigned int)_ftol2(col.z);
+    int a = _ftol2(g_flareFade * 255.0f);
+    unsigned int colour = ((a << 8 | (r & 0xff)) << 8 | (g & 0xff)) << 8 | (b & 0xff);
+    g_flareSunVerts[0].colour = g_flareSunVerts[1].colour = g_flareSunVerts[2].colour = g_flareSunVerts[3].colour = colour;
+    RwXbSetRenderStateOOL(0x8f, g_flareNoZ ? 0 : 1);
+    RwXbSetRenderStateOOL(0x3b, 1);
+    RwXbSetRenderStateOOL(0x3c, 0);
+    RwXbSetRenderStateOOL(0x3e, 1);
+    RwXbSetRenderStateOOL(0x3f, 1);
+    RwXbSetRenderStateOOL(0x93, 0);
+    BlurSlotSet(0, 0xc, 5);
+    BlurSlotSet(0, 0xe, 2);
+    BlurSlotSet(0, 0xf, 0);
+    BlurSlotSet(0, 0x10, 2);
+    BlurSlotSet(0, 0x12, 0);
+    RwXbSetVertexShader(0x144);
+    RwXbSetPixelShader(0);
+    RwXbDrawWithState(8, 4, (int)g_flareSunVerts, 0x30);
+    if (g_flareGhosts) {
+        float seed = g_worldTime * g_worldTime * 0.93456787f;
+        seed = seed - (float)(int)seed;
+        BlurSlotSet(0, 0xf, 0);
+        BlurSlotSet(0, 0x10, 0);
+        for (const SFlareGhost *gh = g_flareGhostTab; gh < g_flareGhostTab + 12; gh++) {
+            seed = (seed - 0.93456787f) * (seed - 0.93456787f);
+            int bits = *(int *)&seed;
+            int scale = (0x3fc - (((bits >> 8 ^ bits) >> 8 ^ bits) & 0xff)) * 0x40;
+            float mx = (float)(g_flareWidth / 2);
+            float my = (float)(g_flareHeight / 2);
+            float px = (cx - mx) * gh->pos + mx;
+            float py = (cy - my) * gh->pos + my;
+            float sx = gh->size * halfW * 0.5f;
+            float sy = gh->size * halfH * 0.5f;
+            const float *uv = (const float *)&g_flareGhostUV[gh->uvSet];
+            g_flareSunVerts[0].u = uv[0]; g_flareSunVerts[0].v = uv[1];
+            g_flareSunVerts[1].u = uv[2]; g_flareSunVerts[1].v = uv[3];
+            g_flareSunVerts[2].u = uv[4]; g_flareSunVerts[2].v = uv[5];
+            g_flareSunVerts[3].u = uv[6]; g_flareSunVerts[3].v = uv[7];
+            unsigned int c = (((int)((float)((int)(r * scale) / 0xff00) * gh->r) & 0xffU | g_flareAlpha << 8) << 8 |
+                              (int)((float)((int)(g * scale) / 0xff00) * gh->g) & 0xffU) << 8 |
+                             (int)((float)((int)(b * scale) / 0xff00) * gh->b) & 0xffU;
+            FlareCorners(g_flareSunVerts, px - sx, py - sy, px + sx, py + sy);
+            g_flareSunVerts[0].colour = g_flareSunVerts[1].colour = g_flareSunVerts[2].colour = g_flareSunVerts[3].colour = c;
+            RwXbDrawWithState(8, 4, (int)g_flareSunVerts, 0x30);
+        }
+    }
+    BlurSlotSet(0, 0xc, 1);
+    BlurSlotSet(1, 0xc, 1);
+    BlurSlotSet(1, 0x10, 1);
+    RwXbSetRenderStateOOL(0x8f, 1);
+    RwXbSetRenderStateOOL(0x93, 0x900);
+    RwXbSetRenderStateOOL(0x3e, 0x302);
+    RwXbSetRenderStateOOL(0x3f, 0x303);
+    char *dev = (char *)g_pD3DDevice;
+    g_2dBoundTexture = 0;
+    g_rwXbStageTexture1 = 0;
+    unsigned int *res = *(unsigned int **)(dev + 0xf98);
+    if (res) {
+        res[2] = *(unsigned int *)(dev + 0x2c);
+        unsigned int *r2 = *(unsigned int **)(dev + 0xf98);
+        unsigned int cnt = *r2 - 0x80000;
+        *r2 = cnt;
+        if ((cnt & 0x78ffff) == 0)
+            D3D_DestroyResource(r2);
+    }
+    *(unsigned int *)(dev + 0xf98) = 0;
 }
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====

@@ -1,5 +1,21 @@
 // Harness driver for src/render/render_022.cpp: call sites shaped like those in 0x459C0.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "render/radialblur.h"
+#include "core/matrix.h"
+#include "app/racetask.h"
+#include "audio/soundmgr.h"
+#include "debug/entitymgr.h"
+#include "race/playerflow.h"
+#include "game/racers.h"
+#include "hud/racestate.h"
+#include "render/water.h"
+#include "common/conv.h"
+#include "common/align.h"
+#pragma inline_depth(0)
+#include "../../src/core/vec4.cpp"
+#include "../../src/app/app_001.cpp"
+#include "../../src/render/render_005.cpp"
+#pragma inline_depth()
 
 CVec4 g_blurDir;                        // 0x0054F230
 CVec4 g_vecs[4];
@@ -26,4 +42,27 @@ extern "C" __declspec(dllexport) float HarnessEntry(float s, float t)
     CVec4 r = DivideInPlace(v, s);
     g_vecs[2] = r;
     return LengthV(v);
+}
+
+// ---- 0x459C0 (BlurSetup) ----
+struct SBlurParams;
+bool BlurSetup(int player, SBlurParams *p);
+CVec4 g_blurOne;                        // 0x003FC750
+CViewCamera *g_currentView;
+float g_audioTime, g_worldTime;
+CRaceState g_raceState;
+extern "C" char g_playerFlowsStorage[0xC50 * 2];
+char g_playerFlowsStorage[0xC50 * 2];
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+bool CPlayerFlow::TestFlag(int bit) const
+{
+    return (m_flags & ((unsigned __int64)1 << bit)) != 0;
+}
+static void (*volatile g_fp)();
+static void *volatile g_normEscape;
+void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
+void *volatile harness_escape[] = { &g_blurDir, &g_blurOne, &g_currentView, &g_audioTime, &g_worldTime, &g_raceState, g_playerFlowsStorage };
+extern "C" __declspec(dllexport) bool HarnessBlur(SBlurParams *p, int player)
+{
+    return BlurSetup(player, p);
 }

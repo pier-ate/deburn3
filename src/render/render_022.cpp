@@ -4,6 +4,14 @@
 // 0x36220, 0x328B0) that each need a stand-in with matching register usage first.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "render/radialblur.h"
+#include "core/matrix.h"
+#include "app/racetask.h"
+#include "audio/soundmgr.h"
+#include "debug/entitymgr.h"
+#include "race/playerflow.h"
+#include "game/racers.h"
+#include "hud/racestate.h"
+#include "render/water.h"
 
 // FUNCTION: 0x000458c0
 // Divides v in place and returns a copy (the caller keeps using v: 0x45CD4, then 0x13C10).
@@ -24,3 +32,125 @@ CVec4 CosV(const CVec4 &a)
     r.w = CosF(a.w);
     return r;
 }
+
+// ---- 0x459C0: the radial-blur set-up (called from EntityMgr_Prepare 0x1AE620 per player) ----
+// The block it fills lives at g_currentView2 + 0x60 (0x24+ bytes, placeholder names).
+struct SBlurParams
+{
+    CVec4 pos;                          // +0x00 view position + 10 * forward
+    float f10, f14;                     // +0x10 blur centre (0.5 +- offset)
+    float f18, f1c;                     // +0x18 blur scale
+    float f20;                          // +0x20 blur strength
+    float f24;                          // +0x24 time stamp (g_audioTime)
+};
+
+// Field view of the racer for the blur: the boost car (+0x2440), and three values read for the
+// player (offsets checked against g_raceState.racerPool; the blur uses 0x73B388/8C/BE).
+struct CBlurRacerView
+{
+    char       pad0000[0x11B8];
+    float      f11B8, f11BC;
+    char       pad11C0[0x11EE - 0x11C0];
+    bool       f11EE;
+    char       pad11EF[0x2440 - 0x11EF];
+    CPlayerCar *car;                    // +0x2440 g_playerCar for racerPool[0]
+    char       pad2444[0x27E0 - 0x2444];
+};
+typedef char CheckSize_CBlurRacerView[sizeof(CBlurRacerView) == 0x27E0 ? 1 : -1];
+
+extern CVec4 g_blurDir;                 // 0x0054F230
+extern CVec4 g_blurOne;                 // 0x003FC750
+
+// FUNCTION: 0x000459c0 (NONMATCHING convention EAX=player/EDI=p matches; the ToMatrix result is kept in registers in the game (rows to xmm6/xmm3/xmm4, row1 spilled) and the matrix local is rebuilt only for NormaliseLook, ours copies all rows into a local, frame 0xa8 vs 0xc8; racer fields reached as [ebx+0x73c610] in the game; tried: pragma inline_depth(0) (calls CMatrix::operator= out of line), HARNESS-LINK inlT56, m = f() vs CMatrix m = f(), racer view macro vs pointer local, old pos as .v copy)
+bool BlurSetup(int player, SBlurParams *p)
+{
+#define racer (((CBlurRacerView *)g_raceState.racerPool)[player])
+    CVec4 oldPos;
+    oldPos.v = p->pos.v;
+    float oldTime = p->f24;
+    float now = g_audioTime;
+    CMatrix view = ((CQuatPos *)((char *)*(void **)((char *)g_currentView + 0x68) + 0x20))->ToMatrix();
+    float ten = 10.0f;
+    p->pos.v = _mm_add_ps(view.row[3].v, _mm_mul_ps(view.row[2].v, _mm_load1_ps(&ten)));
+    p->f24 = now;
+    p->f20 = 0.0f;
+    if (racer.car)
+    {
+        float last = racer.car->lastBoostTime;
+        if (last > 0.0f && !(g_playerFlows[player].m_flags & 0x2000))
+        {
+            float t = g_worldTime - last;
+            if (t < 0.3f)
+            {
+                CVec4 k;
+                float tt = t;
+                k.v = _mm_mul_ps(g_blurDir.v, _mm_load1_ps(&tt));
+                CVec4 c = CosV(k);
+                c *= g_blurOne;
+                p->f10 = c.y + c.x;
+                p->f14 = c.w + c.z;
+                float len = Sqrt(p->f10 * p->f10 + p->f14 * p->f14);
+                p->f10 += 0.5f;
+                p->f14 += 0.5f;
+                len += 0.5f;
+                float u = t * 3.3333333f;
+                float s = 1.0f - u * u;
+                p->f20 = s;
+                float v = 1.0f - ((s * 0.9f + 0.1f) / len) * 0.012f;
+                p->f18 = v;
+                p->f1c = v;
+                return true;
+            }
+        }
+        float a = racer.f11B8 - 1.0f;
+        float b = racer.f11BC - 1.0f;
+        bool strong = (g_playerFlows[player].m_flags & 0x400) != 0;
+        if (!strong)
+        {
+            if (!racer.f11EE)
+                return false;
+            if (!((1.0f - a * a) * (1.0f - b * b) * 0.65f > 0.0f))
+                return false;
+        }
+        float dt = now - oldTime;
+        NormaliseLook(&view);
+        CVec4 q = TransformPoint(view, oldPos);
+        if (dt > 0.0f)
+        {
+            q.z -= 10.0f;
+            float d = dt;
+            CVec4 w = q;
+            w.v = _mm_div_ps(w.v, _mm_load1_ps(&d));
+            float amount = (w.Length() - 1.0f) * 0.020408163f;
+            if (amount >= 0.007843138f)
+            {
+                if (amount > 1.0f)
+                    amount = 1.0f;
+                if (q.z < 0.0f)
+                    q = -q;
+                float mn = MaxF(q.z, 0.01f);
+                q *= 0.998f / mn;
+                float ox = q.x > 0.0f ? 0.0f : 1.0f;
+                float oy = q.y > 0.0f ? 0.0f : 1.0f;
+                p->f14 = q.y + 0.5f;
+                p->f10 = q.x + 0.5f;
+                float dx = p->f10 - ox;
+                float dy = p->f14 - oy;
+                float len = Sqrt(dy * dy + dx * dx);
+                float v = 1.0f - ((amount * 0.5f + 0.5f) / len) * 0.012f;
+                p->f18 = v;
+                p->f1c = v;
+                p->f20 = amount;
+                if (racer.f11EE && (g_playerFlows[player].TestFlag(2) || g_playerFlows[player].TestFlag(5)))
+                {
+                    float a2 = racer.f11B8 - 1.0f;
+                    float b2 = racer.f11BC - 1.0f;
+                    p->f20 = (1.0f - a2 * a2) * (1.0f - b2 * b2) * 0.65f * amount;
+                }
+            }
+        }
+        return true;
+    }
+    return false;
+}
+#undef racer

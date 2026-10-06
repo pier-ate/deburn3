@@ -4894,3 +4894,12 @@ address,name,kind,convention,confidence,source,notes
 0x000C1970,Func_C1970,func,custom(eax)+stack,low,p360_fron,C_vt_003AB540 set-up (this=EAX; mode on the stack; tail-jumps into 0xC1BD0); not decompiled
 0x000CB5F0,Func_CB5F0,func,custom(ebx)+stack,low,p360_fron,C_vt_003AB5C0 (g_widgetMgr+0xF08) set-up; this=EBX; ret 4; not decompiled
 0x0056FDE8,g_fe_56FDE8,data,-,low,p360_fron,float screen-height static (480 at run time) used with g_fe_56FD58
+0x000459C0,BlurSetup,function,custom(player=EAX;p=EDI),low,p362_rend,radial blur set-up per player; fills block at g_currentView2+0x60; caller EntityMgr_Prepare 0x1AE620
+0x00033740,FlushFlareC,function,cdecl,low,p362_rend,draws the sun flare quad and 12 ghosts; callers 0x1AE5F7 0x1AEA51
+0x004D9320,g_flareSunVerts,data,,medium,p362_rend,4 CFlareVertex stride 0x30
+0x0045D180,g_flareFade,data,,medium,p362_rend,float visible-fraction scaled fade
+0x0045D170,g_flareAlpha,data,,low,p362_rend,int alpha byte of ghost colours
+0x0045D188,g_flareNoZ,data,,low,p362_rend,bool: render state 0x8f = !flag
+0x0041A4A4,g_flareGhosts,data,,low,p362_rend,bool: draw ghost sprites
+0x00386A70,g_flareGhostTab,data,,medium,p362_rend,12 x {pos,size,r,g,b,uvSet}
+0x003FB9E0,g_flareGhostUV,data,,medium,p362_rend,8 x 0x20 uv sets

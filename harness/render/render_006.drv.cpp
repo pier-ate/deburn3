@@ -8,6 +8,7 @@
 #include "common/align.h"
 #include "core/matrix.h"
 void FlushFlareB();
+void FlushFlareC();
 
 CFlareVertex g_flareVerts[4];
 CFlareCorner g_flareCorners[4];
@@ -47,6 +48,43 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTexture *tex, int arg, void 
     InitFlareQuad();
     SetFlareTextures(tex, arg, tex2);
     FlushFlareB();
+    FlushFlareC();
     // 0x188F6E etc: a=EAX, p=EDI, two floats pushed.
     SetupFlareA(&g_flareA, &g_flareP, g_flareH, g_flareS);
 }
+
+// ---- 0x33740 (FlushFlareC) stand-ins and data ----
+#include "render/radialblur.h"
+#include "game/gameobj.h"
+float g_flareFade; int g_flareAlpha; bool g_flareNoZ, g_flareGhosts;
+CFlareVertex g_flareSunVerts[4];
+CTexture *g_rwXbStageTexture1;
+float g_worldTime;
+void *g_pD3DDevice;
+float g_flareSizeY_unused;
+struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
+const SFlareGhost g_flareGhostTab[12] = { {0.1f, 0.2f, 1, 1, 1, 0}, {0.2f, 0.3f, 1, 1, 1, 1}, {0.3f, 0.4f, 1, 1, 1, 2}, {0.4f, 0.5f, 1, 1, 1, 3}, {0.5f, 0.2f, 1, 1, 1, 4}, {0.6f, 0.2f, 1, 1, 1, 5}, {0.7f, 0.2f, 1, 1, 1, 6}, {0.8f, 0.2f, 1, 1, 1, 7}, {0.9f, 0.2f, 1, 1, 1, 0}, {1.0f, 0.2f, 1, 1, 1, 1}, {1.1f, 0.2f, 1, 1, 1, 2}, {1.2f, 0.2f, 1, 1, 1, 3} };
+const CFlareVertex g_flareGhostUV[8] = {};
+static volatile unsigned g_oolSink;
+static void (*volatile g_oolFp)();
+static void __fastcall OolSink(int a, unsigned b) { g_oolSink = a + b; g_oolFp(); }
+void *volatile g_oolPin = (void *)&OolSink;
+__declspec(noinline) void RwXbSetRenderStateOOL(unsigned state, unsigned value)   // 0x15750 (state=EAX, value=EDX)
+{
+    g_oolSink = state;
+    OolSink(0, value);
+}
+// 0x313A0 BlurSlotSet: the matched body (slot ECX, id ESI, value EDI).
+int g_blurSlotQueued[256], g_blurSlotValue[256], g_blurSlotCount[4], g_blurSlotList[256];
+void BlurSlotSet(int slot, int id, int value)
+{
+    if (!g_blurSlotQueued[slot + id * 4]) {
+        int n = g_blurSlotCount[slot];
+        g_blurSlotList[slot + n * 4] = id;
+        g_blurSlotQueued[slot + id * 4] = 1;
+        g_blurSlotCount[slot] = n + 1;
+    }
+    g_blurSlotValue[slot + id * 4] = value;
+}
+void D3D_DestroyResource(void *res) { g_fp(); }
+void *volatile harness_escape_c[] = { &g_flareFade, &g_flareAlpha, &g_flareNoZ, &g_flareGhosts, g_flareSunVerts, &g_rwXbStageTexture1, &g_pD3DDevice };
