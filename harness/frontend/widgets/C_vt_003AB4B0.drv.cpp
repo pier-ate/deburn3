@@ -21,3 +21,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
     w->Slot0(dt);
     w->Release();
 }
+
+extern "C" __declspec(dllexport) void HarnessEntry2(C_vt_003AB4B0 *w)
+{
+    w->Func_C4170();
+}

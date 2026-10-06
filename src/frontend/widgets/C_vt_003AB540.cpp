@@ -8,12 +8,31 @@
 #include "core/conv.h"
 #include "cg1/fenode.h"
 #include <string.h>
+extern unsigned short *g_feTextHeap;            // 0x00559278 (frontend/online/screens_C_vt_003ABF04.h)
 
 struct CFont;
 extern CFont *g_fontSmall;              // 0x004D6188
 // 0x001C1060 (render2d_005; cursor=ECX, text=EDX, font=EDI, scale=XMM3, next and flag on the stack, ret 8)
 float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
                           const unsigned short **next, bool flag);
+
+// FUNCTION: 0x000c1970
+// Gives the ten text rows their buffers from the screen-text heap (a short one, 0x22 bytes, and a
+// long one, 0x80 bytes, each) and goes on to the set-up (0xC1BD0, a tail call).
+void C_vt_003AB540::Func_C1970(int mode)
+{
+    for (int i = 0; i < 10; i++) {
+        unsigned short *s = g_feTextHeap;
+        g_feTextHeap += 0x11;
+        Raw<unsigned short *>(0x7F0 + i * 4) = s;
+        *s = 0;
+        unsigned short *l = g_feTextHeap;
+        g_feTextHeap += 0x40;
+        Raw<unsigned short *>(0x818 + i * 4) = l;
+        *l = 0;
+    }
+    Func_C1BD0(mode);
+}
 
 // FUNCTION: 0x000c1e60
 // Slot 1: free the two sprites and the clip node.

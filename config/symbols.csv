@@ -4913,3 +4913,11 @@ address,name,kind,convention,confidence,source,notes
 0x003C846C,g_fxJoltScale0,data,,medium,p363_phys,rumble amount scale
 0x003C8470,g_fxJoltTime0,data,,medium,p363_phys,rumble time
 0x00416190,g_fxHitShift,data,,medium,p363_phys,CVec4 added to the hit position for type-2 contacts
+0x000C1BD0,C_vt_003AB540::Func_C1BD0,func,this=eax mode=stack ret 4,likely,p364_fron,set-up of the text-box widget (not decompiled)
+0x0006D100,C_vt_003AC1A8::OnMessage,func,this=ecx ret 0x10,likely,p364_fron,keyboard-result state of the online lobby (slot 0)
+0x0006DAC0,CLobbyFlowState::HandleResult,func,this=eax result=ecx,likely,p364_fron,acts on lobby screen result codes 0..0x2C
+0x00098E80,OpenOnlineScreen98E80,func,__stdcall (screen request) ret 8,low,p364_fron,opens an online screen with the request block at g_screenMgr.m_s4BFC+4
+0x000995F0,OpenOnlineScreen995F0,func,request=eax screen+flag stack ret 8,low,p364_fron,opens C_vt_003ABECC (0x564900) with a request block
+0x00463C67,g_fe_463C67,data,,low,p364_fron,bool set to 1 by 0x6DAC0 after logging out of the lobby
+0x00564900,g_screenMgr.m_sB570,data,,high,p364_fron,= g_screenMgr+0xB570 (C_vt_003ABECC); bytes +0x701/+0x702 cleared by 0x6D100
+0x0055DF90,g_screenMgr.m_s4BFC+4,data,,medium,p364_fron,request block (0x3C bytes) of the keyboard/password screens; fields +8 mode, +0xC track lo, +0x14 mode id, +0x18 flags, +0x1F byte, +0x20 track hi, +0x24/+0x28 event

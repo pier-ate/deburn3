@@ -9,6 +9,104 @@
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"         // g_feScreenPhase
 #include "frontend/widgetmgr.h"         // g_widgetMgr (the row widget at +0x6620)
+#include "frontend/loadscreen.h"        // g_frontEndRequest
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap
+#include "hud/hudwidget.h"              // CHudSprite::SetPromptText
+#include "hud/timerwidget.h"            // FormatTitleText
+#include <float.h>
+
+// 0x1C1530 CFeNode::AddChild inlined (as in C_vt_003AB4A0.cpp): parent, position, size, colour.
+static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = parent;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    return n;
+}
+static __forceinline void FeResetRect(CFeSpriteDef *n)
+{
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+}
+
+extern float g_fe_570510;               // 0x00570510 x of the root
+extern CVec4 g_fe_4A32C0;               // 0x004A32C0 colour of the root
+
+// FUNCTION: 0x000c4170 ?Func_C4170@C_vt_003AB4B0@@QAE_NXZ (NONMATCHING frame, flow, strlen/FormatTitleText/SetPromptText calls and pos/pivot locals match; only the inlined AddChild's and FeResetRect's 8 node stores come out size/colour first then pos (game: pos first, ascending), and g_feTextureId is loaded before the two byte stores (game: after); tried: parent local before/after m_time, store order in the helpers, CVec2 assignment for pos, tex read inline)
+// Set-up (this=ESI): the root node, then the two captions of the pending front-end request laid
+// out with SetPromptText on their own sprites.
+bool C_vt_003AB4B0::Func_C4170()
+{
+    m_active = true;
+    m_0B = false;
+    m_time = 0.0f;
+    CFeNode *parent = (CFeNode *)g_feTextureId;
+    int layer = m_layer;
+    m_root = (CFeSpriteDef *)FeAddChildInline(parent);
+    FeResetRect(m_root);
+    m_root->pos = CVec2(g_fe_570510, 120.0f);
+    m_root->colour = g_fe_4A32C0;
+    const unsigned short *text = ((const unsigned short **)&g_frontEndRequest)[1];
+    if (text) {
+        int len = 0;
+        while (text[len])
+            len++;
+        unsigned short *dst = g_feTextHeap;
+        int n = len * 4;
+        g_feTextHeap = dst + n;
+        FormatTitleText((wchar_t *)dst, (const wchar_t *)text, n, false);
+        m_spriteA = g_feTexDict.Alloc(layer, (int)m_root);
+        CVec2 pivot(0.5f, 0.5f);
+        CVec2 pos(0.0f, 0.0f);
+        ((CHudSprite *)m_spriteA)->SetPromptText(g_font, (const wchar_t *)dst, &pos, &pivot,
+                                                 (const CVec4 *)g_feCameraTarget,
+                                                 ((int *)&g_frontEndRequest)[3], 1, 0, 42.0f, 0, FLT_MAX);
+    }
+    text = ((const unsigned short **)&g_frontEndRequest)[2];
+    if (text) {
+        int len = 0;
+        while (text[len])
+            len++;
+        unsigned short *dst = g_feTextHeap;
+        int n = len * 4;
+        g_feTextHeap = dst + n;
+        FormatTitleText((wchar_t *)dst, (const wchar_t *)text, n, false);
+        m_spriteB = g_feTexDict.Alloc(layer, (int)m_root);
+        CVec2 pivot(0.5f, 0.0f);
+        CVec2 pos(0.0f, 22.0f);
+        ((CHudSprite *)m_spriteB)->SetPromptText(g_font, (const wchar_t *)dst, &pos, &pivot,
+                                                 (const CVec4 *)&g_fe_4A32C0,
+                                                 ((int *)&g_frontEndRequest)[3], 1, 0, 28.0f, 0, FLT_MAX);
+    }
+    return true;
+}
 
 // FUNCTION: 0x000c43c0
 // Slot 0: animate while the screen opens (2) or is idle (5); fade with the screen otherwise.

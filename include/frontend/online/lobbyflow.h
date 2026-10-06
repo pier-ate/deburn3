@@ -19,7 +19,14 @@ struct CLobbyFlowState
     void JoinResult(int result);        // 0x6E060 (result EAX, this on the stack, ret 4)
     void ShowLobbyCar();                // 0x6DE50 (this on the stack, ret 4): shows the lobby car pick for the game's class
     void ApplyHostResult(int result);   // 0x6D9C0 (this ESI, result EAX; p174_fe: added, placeholder name)
+    void HandleResult(int result);      // 0x6DAC0 (this EAX, result ECX; p364_fron: added, placeholder name): acts on a lobby screen result code (0..0x2C)
 };
+
+// 0x98E80 / 0x995F0 (p364_fron, placeholder names): open the online screen `screen` with the
+// request block `request` (= g_screenMgr.m_s4BFC + 4, 0x55DF90). 0x98E80 takes both on the stack
+// (ret 8); 0x995F0 takes the request in EAX and (screen, flag) on the stack (ret 8).
+void __stdcall OpenOnlineScreen98E80(void *screen, void *request);
+void __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag);
 
 void LobbyFlowStartGame(int result);                             // 0x6DE20 (result EAX)
 

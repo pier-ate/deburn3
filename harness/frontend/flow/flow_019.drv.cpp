@@ -7,6 +7,7 @@
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #include "assets/idlist.h"
 #include "camera/cartables.h"
+#include "frontend/online/screens_C_vt_003ABE54.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -133,16 +134,113 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, int isT
     g_clob();
 }
 
-void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_fe_463B70, &g_fe_463B74, g_tourRaceArgs, g_fe_463B2C, &g_fe_57C3CA, &g_fe_5A3759, &g_fe_5A375A };
+// ---- 0x6D100 (C_vt_003AC1A8::OnMessage) callees ----
+unsigned char g_fe_564900[0x1000];
+extern "C" LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag) { g_sink[0] = (int)lobby + tag; g_clob(); return (LobbyInfoT *)g_sink[1]; }
+void SetTitleKey(const char *key) { g_sink[2] = (int)key; g_clob(); }
+// 0x1B7AB0: this=ECX, id on the stack (ret 4).
+void CNetSession::Func_1B7AB0(int id) { CONV_STACK(id); g_sink[3] = (int)this + id; g_clob(); }
+// 0x1B81B0: this=ECX.
+void CNetSession::Func_1B81B0() { g_sink[4] = (int)this; g_clob(); }
+void *volatile g_pinLobbyApi[] = { (void *)&LobbyApiGetInfo, (void *)&SetTitleKey };
+typedef void (CNetSession::*PFN_N1)(int);
+typedef void (CNetSession::*PFN_N0)();
+PIN_METHOD(CNetSession, Func_1B7AB0, PFN_N1);
+PIN_METHOD(CNetSession, Func_1B81B0, PFN_N0);
+// 0x1B7CC0: this=ESI (kept), calls out.
+void CNetSession::Func_1B7CC0() { g_clob(); g_sink[5] = m_numPlayers; g_sink[6] = m_localPlayerId; }
+// 0xFDAC0: this=EDI (kept), calls out.
+void CNetSession::Func_FDAC0()
+{
+    char *p = (char *)this;
+    g_clob();
+    for (int i = 0; i < 4; i++) {
+        g_clob();
+        g_sink[7] += p[i];
+    }
+    g_sink[0] = p[5];
+}
+// 0x98050: this on the stack (ret 4).
+bool COnlineScreen3ABE54::Activate() { CONV_STACK_THIS(); ALIGN_NEED(); g_sink[1] = (int)this; g_clob(); return true; }
+// 0x989F0: this=EDI (kept).
+void COnlineScreen3ABE54::Func_989F0()
+{
+    char *p = (char *)this;
+    g_clob();
+    for (int i = 0; i < 4; i++) {
+        g_clob();
+        g_sink[2] += p[i];
+    }
+    g_sink[3] = p[5];
+}
+// 0x98B70: this=EAX.
+void COnlineScreen3ABE54::ClearResult() { g_sink[4] = (int)this; g_clob(); }
+// 0x98E80: both on the stack (ret 8); holds an 8-aligned frame.
+void __stdcall OpenOnlineScreen98E80(void *screen, void *request)
+{
+    CONV_STACK(screen);
+    CONV_STACK(request);
+    ALIGN_NEED();
+    g_sink[5] = (int)screen + (int)request;
+    g_clob();
+}
+// 0x995F0: request=EAX, screen and flag on the stack (ret 8).
+void __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag)
+{
+    CONV_STACK(screen);
+    CONV_STACK(flag);
+    ALIGN_NEED();
+    g_sink[6] = (int)request;
+    g_clob();
+    g_sink[7] = (int)screen + flag;
+}
+
+// ---- 0x6DAC0 (CLobbyFlowState::HandleResult) callees ----
+#include "game/eventrequest.h"
+#include "frontend/flow_p15.h"
+#include "frontend/online/screens_C_vt_003ABE04.h"
+int g_fe_463B0C, g_fe_463AF0;
+bool g_fe_463C67;
+// 0xFE4D0: this=EAX, full on the stack (ret 4).
+void CNetSession::Func_FE4D0(bool full) { CONV_STACK(full); g_sink[2] = (int)this; g_clob(); g_sink[3] = full; }
+// 0x5E8C0: this=EAX.
+void CEventRequest::Start() { g_sink[4] = (int)this; g_clob(); }
+// 0xA2DC0 / 0xA3000 / 0xA2FC0: this=EAX.
+void COnlineScreen3ABF34::Func_A2DC0() { g_sink[5] = (int)this; g_clob(); }
+void COnlineScreen3ABF34::ShowDetail() { g_sink[6] = (int)this; g_clob(); g_sink[7] = 1; }
+void COnlineScreen3ABF34::ClosePopup() { g_sink[0] = (int)this; g_clob(); g_sink[1] = 2; }
+// 0x977D0: persona=EAX, this and mode on the stack (ret 8); holds an 8-aligned frame.
+bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(mode);
+    g_sink[2] = (int)persona;
+    ALIGN_NEED();
+    g_clob();
+    return true;
+}
+// 0xADFE0: both on the stack (ret 8).
+void __stdcall OnlineListOpenOn(void *list, void *settings)
+{
+    CONV_STACK(list);
+    CONV_STACK(settings);
+    g_sink[3] = (int)list + (int)settings;
+    g_clob();
+}
+
+void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_fe_463B70, &g_fe_463B74, g_tourRaceArgs, g_fe_463B2C, &g_fe_57C3CA, &g_fe_5A3759, &g_fe_5A375A, g_fe_564900, &g_fe_463B00, &g_tourTrack, &g_tourEvent, &g_fe_463B0C, &g_fe_463C67, &g_fe_463AF0 };
 
 CLobbyFlowState g_state;
 C_vt_003AC144 g_state144;
+C_vt_003AC1A8 g_state1A8;
 extern "C" __declspec(dllexport) void HarnessEntry(int result)
 {
     g_state.ApplyResult(result);
     LobbyFlowStartGame(result);
     g_state.JoinResult(result);
     g_state.ApplyHostResult(result);
+    g_state.HandleResult(result);
     g_state.ShowLobbyCar();
     g_state144.OnMessage(result, 0, result + 1, result + 2);
+    g_state1A8.OnMessage(result, 0, result + 1, result + 2);
 }

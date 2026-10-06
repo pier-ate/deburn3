@@ -4,10 +4,16 @@
 #include "core/hconst/h7.h"
 #include "frontend/online/lobbyflow.h"
 #include "core/conv.h"
+#include <string.h>
 #include "frontend/flowscreens.h"
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #include "assets/idlist.h"
 #include "camera/cartables.h"
+#include "frontend/online/screens_C_vt_003ABE54.h"
+#include "cg1/xnetlink.h"               // SetTitleKey
+#include "game/eventrequest.h"
+#include "frontend/flow_p15.h"             // OnlineListOpenOn
+#include "frontend/online/screens_C_vt_003ABE04.h"
 
 static inline COnlineScreen3ABF34 *LobbyScreen() { return (COnlineScreen3ABF34 *)&g_screenMgr.m_s3810; }
 
@@ -23,6 +29,106 @@ static inline SFlowState144 *View144(C_vt_003AC144 *s)
 }
 
 extern int g_tourRaceArgs[];            // 0x00463BB0 (src/track/C_vt_003AA0F8.cpp)
+
+struct SFlowState1A8 : CState
+{
+    int m_mode;                         // +0x18
+};
+static inline SFlowState1A8 *View1A8(C_vt_003AC1A8 *s)
+{
+    return static_cast<SFlowState1A8 *>(static_cast<CState *>(s));
+}
+
+extern unsigned char g_fe_564900[];     // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, C_vt_003ABECC)
+
+// FUNCTION: 0x0006d100 ?OnMessage@C_vt_003AC1A8@@ (NONMATCHING frame, dispatch, jump table and every call match; only the state-1 arm's four tour stores schedule differently: game loads 9C/B0, stores track.lo, loads B4, stores track.hi, loads B8, pushes the two screen constants, then stores event.lo/hi; ours loads three values first and stores before the pushes; tried: CgsID 64-bit compose, lo/hi locals per pair, escaping g_tourTrack/g_tourEvent/g_fe_463B00)
+// Message handler of the keyboard-result state: msg 0 clears the request block (g_screenMgr.m_s4BFC+4),
+// msg 3 resets the lobby session and reopens the keyboard, msg 5 acts on a screen result (a) by the
+// sub-state (m_mode): 0..2 go through the lobby list set-up, 3 returns to the previous screen.
+void C_vt_003AC1A8::OnMessage(int msg, int context, int a, int b)
+{
+    CONV_ALIGN_NEED();      // the original holds an 8-aligned temporary here (deleted)
+    COnlineScreen3ABE54 *kbd = (COnlineScreen3ABE54 *)&g_screenMgr.m_s4BFC;
+    char *req = (char *)&g_screenMgr.m_s4BFC + 4;
+    switch (msg) {
+    case 5:
+        switch (a) {
+        case 0:
+        case 1:
+        case 2:
+            switch (View1A8(this)->m_mode) {
+            case 2:
+                g_netSession.Func_1B7AB0(g_netSession.m_lobby.m_userId);
+                g_netSession.Func_1B81B0();
+                {
+                    const char *info = (const char *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self');
+                    SetTitleKey(info == 0 ? 0 : info + 0x198);
+                }
+                g_menuFlow.SetState(kState_590, 0);
+                break;
+            case 1:
+                g_fe_463B00 = FieldAt<int>(req, 0x14);
+                View1A8(this)->m_mode = 2;
+                {
+                    unsigned lo = FieldAt<unsigned>(req, 0xC);
+                    unsigned hi = FieldAt<unsigned>(req, 0x20);
+                    ((unsigned *)&g_tourTrack)[0] = lo;
+                    ((unsigned *)&g_tourTrack)[1] = hi;
+                }
+                {
+                    unsigned lo = FieldAt<unsigned>(req, 0x24);
+                    unsigned hi = FieldAt<unsigned>(req, 0x28);
+                    ((unsigned *)&g_tourEvent)[0] = lo;
+                    ((unsigned *)&g_tourEvent)[1] = hi;
+                }
+                OpenOnlineScreen98E80(&g_screenMgr.m_s4CEC, req);
+                break;
+            case 0:
+                View1A8(this)->m_mode = 1;
+                g_fe_564900[0x701] = 0;
+                g_fe_564900[0x702] = 0;
+                OpenOnlineScreen995F0(req, g_fe_564900, true);
+                break;
+            }
+            break;
+        case 3:
+            switch (View1A8(this)->m_mode) {
+            case 0:
+            case 2:
+                g_menuFlow.SetState(kState_928, 0);
+                break;
+            case 1:
+                View1A8(this)->m_mode = 0;
+                kbd->Activate();
+                break;
+            }
+            break;
+        case 0x1B:
+            if (View1A8(this)->m_mode == 0)
+                kbd->Func_989F0();
+            break;
+        case 0x1A:
+            if (View1A8(this)->m_mode == 0)
+                kbd->ClearResult();
+            break;
+        case 0x19:
+            return;
+        }
+        break;
+    case 3:
+        View1A8(this)->m_mode = 0;
+        g_netSession.Func_1B7CC0();
+        g_netSession.Func_FDAC0();
+        kbd->Activate();
+        break;
+    case 0:
+        memset(req, 0, 0x3C);
+        FieldAt<int>(req, 8) = 6;
+        FieldAt<unsigned char>(req, 0x1F) = 3;
+        FieldAt<unsigned>(req, 0x18) = (FieldAt<unsigned>(req, 0x18) & 0xFF01FFFF) | 0x10000;
+        break;
+    }
+}
 
 // FUNCTION: 0x0006d360 ?OnMessage@C_vt_003AC144@@
 // Message handler of the lobby-result state: msg 3 resets the sub-state and the lobby screen's dialog,
@@ -107,6 +213,91 @@ void CLobbyFlowState::ApplyHostResult(int result)
             g_netSession.m_lobby.GetGameInfo(&info);
             scr->Open((int)info.m_name);
         }
+    }
+}
+
+extern bool g_fe_463C67;                // 0x00463C67
+extern int  g_fe_463AF0;                // 0x00463AF0 (frontend/flow.h)
+
+// FUNCTION: 0x0006dac0 ?HandleResult@CLobbyFlowState@@ (NONMATCHING the game saves EBX/EBP/ESI/EDI at entry (sub esp,0x44; one epilogue per case) where ours pushes EBX/EBP lazily inside the case-0..2 arm (sub esp,0x40; Lazy saves, unsolved); every case body, call set-up and the loop's address arithmetic read the same in the diff; tried: local flag in the info struct pad, non-LTCG Lobby stand-ins)
+// Acts on a result code of the lobby screen (this=EAX, result=ECX): 0..2 collects the lobby's players
+// into the tour tables and leaves the lobby, the rest open the next screen or state.
+void CLobbyFlowState::HandleResult(int result)
+{
+    switch (result) {
+    case 29:
+        g_fe_463B70 = 0;
+        g_fe_463B74 = 0;
+        g_netSession.Func_1B7CC0();
+        g_menuFlow.SetState(kState_928, 0);
+        break;
+    case 0:
+    case 1:
+    case 2: {
+        struct { char pad[3]; bool found; SLobbyGameInfo info; } w;
+        w.found = false;
+        g_netSession.m_lobby.GetGameInfo(&w.info);
+        int mode = w.info.m_mode;
+        g_fe_463B0C = g_netSession.m_numPlayers;
+        for (int i = 0; i < g_fe_463B0C; i++) {
+            CNetPlayer *player = g_netSession.m_players[i];
+            if (player == 0) {
+                w.found = true;
+                g_fe_463B70 = *(int *)((char *)&g_netSession + 0x9A38);
+                g_fe_463B74 = *(int *)((char *)&g_netSession + 0x9A3C);
+                if (mode == 1)
+                    g_tourRaceArgs[0] = g_fe_57C3CA ? 6 : 7;
+                else
+                    g_tourRaceArgs[0] = *(int *)((char *)&g_netSession + 0x9A40);
+            } else {
+                int slot = w.found ? i : i + 1;
+                (&g_fe_463B70)[slot * 2] = PlayerAt<int>(player, 0x4D8);
+                (&g_fe_463B70)[slot * 2 + 1] = PlayerAt<int>(player, 0x4DC);
+                if (mode == 1)
+                    g_tourRaceArgs[slot] = PlayerAt<char>(player, 0x4EA) ? 6 : 7;
+                else
+                    g_tourRaceArgs[slot] = PlayerAt<int>(player, 0x4E0);
+            }
+        }
+        LobbyApiDestroySession(g_netSession.m_lobby.m_session);
+        g_netSession.m_lobby.m_session = 0;
+        LobbyApiLogout(g_netSession.m_lobby.m_lobby, 0);
+        CLobbyClient *lobby = &g_netSession.m_lobby;
+        lobby->m_loggedIn = false;
+        lobby->GetRequestStatus();
+        g_fe_463C67 = true;
+        g_netSession.Func_FE4D0(true);
+        ((CEventRequest *)&g_fe_463AF0)->Start();
+        break;
+    }
+    case 30:
+        m_done = 0;
+        ShowLobbyCar();
+        break;
+    case 27:
+        LobbyScreen()->Func_A2DC0();
+        break;
+    case 25:
+        LobbyScreen()->ShowDetail();
+        break;
+    case 26:
+        LobbyScreen()->ClosePopup();
+        break;
+    case 35:
+        m_done = 2;
+        OpenOnlineScreen995F0(&LobbyScreen()->At<char>(0x1270), g_fe_564900, false);
+        break;
+    case 36:
+        g_menuFlow.SetState(kState_6F8, 0);
+        break;
+    case 42:
+        m_done = 4;
+        ((COnlineScreen3ABE04 *)&g_screenMgr.m_s6BE0)->Activate((const unsigned short *)&LobbyScreen()->At<char>(0x50), 0);
+        break;
+    case 44:
+        m_done = 4;
+        OnlineListOpenOn(&g_screenMgr.m_sBDA0, &LobbyScreen()->At<char>(0x50));
+        break;
     }
 }
 
