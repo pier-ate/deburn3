@@ -25,8 +25,7 @@ struct CTimedScreenView
     float m_08;                         // +0x08 time at which the race result is committed
 };
 
-// 0xC8F10 (C_vt_003AB490 set-up from a style id; both arguments on the stack, ret 8).
-void __stdcall Func_C8F10(C_vt_003AB490 *widget, int style);
+// 0xC8F10 FeTitleSetStyle (frontend/widgetmgr.h).
 
 // FUNCTION: 0x00076010
 // Becomes the current screen (phase 0), stamps the pads' last-activity time and, depending on
@@ -99,7 +98,7 @@ void C_vt_003ABE6C::Func_76110()
     if (text)
         g_widgetMgr.m_w0A98.SetText(style, text);
     else
-        Func_C8F10(&g_widgetMgr.m_w0A98, style);
+        FeTitleSetStyle(&g_widgetMgr.m_w0A98, style);
     g_widgetMgr.m_w6620.Func_E5390();
     g_widgetMgr.m_w0A60.Func_C4170();
 

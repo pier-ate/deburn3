@@ -47,9 +47,7 @@ float g_fe_570758;
 float g_fe_570760;
 float g_fe_5707C0;
 
-// 0xC8F10 (this and style on the stack, ret 8; an 8-aligned frame): sets the style up and
-// activates the widget.
-bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style);
+// 0xC8F10 FeTitleSetStyle: declared in frontend/widgetmgr.h (an 8-aligned frame).
 extern float g_fe_5707B0;               // 0x005707B0
 extern float g_fe_5707EC;               // 0x005707EC
 extern float g_fe_570748;               // 0x00570748
@@ -433,7 +431,7 @@ void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style)
             Utf8ToUnicode((const char *)&slot->m_04, name, 30);
             WStrFormat(buf, fmt, playerName ? playerName : name, 0, 0, 0);
         } else {
-            WStrCpy(buf, g_textBank->strings[2569]);
+            WStrCopy(buf, g_textBank->strings[2569]);
         }
     } else if (style < 2) {
         name[0] = 0;

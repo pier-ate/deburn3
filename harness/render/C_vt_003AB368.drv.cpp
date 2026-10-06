@@ -20,7 +20,7 @@ C2DTexture *g_boostSpriteTex;
 float g_spriteTuneA, g_spriteTuneB, g_spriteTuneC;
 C2DTexture *g_2dTexture, *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
-void *volatile g_boostSpriteEsc[] = { &g_boostSpriteTint, &g_boostSpriteTex, &g_spriteTuneA, &g_spriteTuneB, &g_spriteTuneC,
+void *volatile g_boostSpriteEsc[] = { &g_boostSpriteTex, &g_spriteTuneA, &g_spriteTuneB, &g_spriteTuneC,
                                       &g_2dTexture, &g_2dBoundTexture, &g_2dBatchCount, (void *)&D3DDevice_SetPalette };
 void Flush2D() { g_hook(0); g_2dBatchCount = 0; }
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *pal) { g_esc = pal; g_hook(stage); }

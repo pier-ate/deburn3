@@ -1,9 +1,10 @@
 // Harness driver for src/cg1/online/online_002.cpp.
 #include "cg1/netclock.h"
+#include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #include "net/lobby_vstubs.h"
 
 static void (*volatile g_fp)();
-int CLobbyClient::GetHostPlayerId() { return m_error; }
+int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return m_error; }
 
 // online_001 0x1B7160 / 0x1B7240: player=EAX, in=ECX, out=EDX (+5 stack, callee-pop) / id=ECX.
 #include "common/conv.h"

@@ -20,7 +20,7 @@ CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
 float g_fe_570394;
 float g_fe_406E10, g_fe_406E14;
-void *volatile g_escB[] = { &g_textBank, &g_font, &g_fe_570394, &g_fe_406E10, &g_fe_406E14 };
+void *volatile g_escB[] = { &g_textBank, &g_font, &g_fe_570394 };
 
 CFeHeapLayer *g_feHeapLayers;
 int           g_feNextLayer;

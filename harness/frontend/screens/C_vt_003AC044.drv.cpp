@@ -3,6 +3,7 @@
 #define SS_SETTEXT
 #define SS_D4700
 #include "screen_standins.h"
+#include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #include "frontend/C_vt_003AB4E0.h"
 #include "core/textbank.h"
 #include "cg1/wstring.h"
@@ -46,7 +47,7 @@ unsigned char C_vt_003AB4E0::EntryFlag(int index) { return ((unsigned char *)thi
 // 0xBDF10 CanPageForward (this=EAX): a leaf.
 bool C_vt_003AB4E0::CanPageForward() { return ((int *)this)[0x244 / 4] > 0; }
 // 0xBDF90.
-bool FeLobbyCursorHasVariants() { return g_ssSink[30] > 1; }
+bool FeLobbyCursorHasVariants() { ASM_OPAQUE(); return g_ssSink[30] > 1; }
 // 0xCAD90 Release (virtual slot 1, called directly): this=ECX.
 void C_vt_003AB4C0::Release() { g_ssSink[24] = (int)this; g_ssClob(); }
 void C_vt_003AB4C0::Slot0(int arg) { g_ssSink[4] = arg; }

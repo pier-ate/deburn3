@@ -4,7 +4,7 @@
 #include "net/netsession_min.h"
 
 #include "lobby_vstubs.h"
-int CLobbyClient::GetHostPlayerId() { return 3; }
+int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
 
 static int  CrtSink(const void *p) { return *(const int *)p; }
 static int (*volatile g_crt)(const void *) = CrtSink;

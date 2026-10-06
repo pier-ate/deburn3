@@ -10,7 +10,7 @@
 #include "frontend/menuflow.h"
 #include "frontend/online/onlinefe.h"
 #include "common/conv.h"
-int CLobbyClient::GetHostPlayerId() { return 3; }
+int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
 
 void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
 void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session);

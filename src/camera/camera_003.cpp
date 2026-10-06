@@ -5,10 +5,19 @@
 #include "core/defs.h"
 #include "camera/screenlayout.h"
 
-// FUNCTION: 0x001587e0 ?GetLayoutPoint@@ (NONMATCHING: index addressing)
-// The game computes the byte offset once (`shl ecx,2`) and loads [ecx+table], [ecx+table+2]; every
-// shape tried (field access, pointer, reference, short[][2], byte-offset cast) uses [ecx*4+table].
-HEADER_INLINE(CVec2 GetLayoutPoint(int layout, int index))
+// FUNCTION: 0x001587e0 ?GetLayoutPointAt@@ (NONMATCHING: index addressing)
+// The plain twin of the header inline GetLayoutPoint (R6e: 0xE0080 keeps XMM1/XMM7 across the
+// call, so this is not a COMDAT copy; esc41). The game computes the byte offset once (`shl ecx,2`)
+// and loads [ecx+table], [ecx+table+2]; every shape tried (field access, pointer, reference,
+// short[][2], byte-offset cast) uses [ecx*4+table].
+CVec2 GetLayoutPointAt(int layout, int index)
+{
+    int i = LayoutBase(layout) + index;
+    CVec2 r;
+    r.x = (float)g_layoutPoints[i].x;
+    r.y = (float)g_layoutPoints[i].y;
+    return r;
+}
 
 // FUNCTION: 0x00158840 ?GetLayoutBoxPos@@
 HEADER_INLINE(CVec2 GetLayoutBoxPos(int layout, int index))

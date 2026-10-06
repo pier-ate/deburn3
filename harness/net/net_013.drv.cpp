@@ -1,7 +1,8 @@
 // Harness driver for src/net/net_013.cpp (with the real src/net/net_006.cpp as Receive).
 #include "net/netsession_min.h"
+#include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #include "lobby_vstubs.h"
-int CLobbyClient::GetHostPlayerId() { return 3; }
+int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
 
 struct CNetMsgBlocks : CNetMsgHeader
 {

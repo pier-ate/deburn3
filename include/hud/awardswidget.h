@@ -64,10 +64,5 @@ extern char  g_awardedAt[];             // 0x003AB3E8 " AWARDED AT " (.rdata)
 void HudDrawFontText(CHudSprite *spr, void *ctx);   // 0x001C5330 (via 0x3A7B88)
 extern HudDrawFn g_hudFontTextDraw;     // 0x003A7B88
 
-// cg1/wstring.h's WStrCpy (out-of-line copy 0x001B2DF0, dst=EAX, src=ECX) returns the end of the
-// copy (0x5A225 writes the minus sign through it). cg1/wstring.h now returns UTF16* (esc4); this
-// alias stays until awards.cpp 0x5A010 is reworked against the real WStrCpy (its harness stand-in
-// is hud_text_standins.h).
-wchar_t *WStrCpyEnd(wchar_t *dst, const wchar_t *src);
 
 #endif

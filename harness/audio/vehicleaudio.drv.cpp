@@ -112,7 +112,7 @@ float g_wheelSlipScale[7] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
 float g_layerPitchBase[2] = {1000.0f, -1000.0f};
 float g_slipPositiveScale = 0.025f, g_slipLimitHi = 20.0f, g_slipLimitLo = 20.0f;
 void *volatile harness_escape_layertune[] = {&g_slipRateLo, &g_slipRateHi, &g_humanLayerScale, g_wheelSlipScale, g_layerPitchBase, &g_slipPositiveScale, &g_slipLimitHi, &g_slipLimitLo};
-void *volatile harness_escape_dbg[] = {&g_engineSoundDebug, &g_engineStepForward, &g_engineStepRight};
+void *volatile harness_escape_dbg[] = {&g_engineSoundDebug};
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) void HarnessEntry(CVehicleAudio *va, const char *name, CRacer *racer, CVehicleAudioSet *set)
 {

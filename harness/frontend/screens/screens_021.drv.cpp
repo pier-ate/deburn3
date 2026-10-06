@@ -1,5 +1,6 @@
 // Harness driver for src/frontend/screens/screens_021.cpp.
 #include "gamemodes/racestats.h"
+#include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pulls in <xtl.h>)
 #define SS_GLOBALS
 #define SS_FADE
@@ -134,7 +135,7 @@ void C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, cons
 CVec4 g_feColourSelected;
 float g_fe_56BD78;
 CFont *g_fontSmall;
-void DrawFeCellFitB() { g_ssSink[12] = 1; }
+void DrawFeCellFitB() { ASM_OPAQUE(); g_ssSink[12] = 1; }
 void FeDrawCellText() { g_ssSink[13] = 1; }
 void *volatile g_goalEsc[] = { &g_feColourSelected, &g_fe_56BD78, &g_fontSmall };
 

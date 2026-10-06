@@ -12,7 +12,7 @@ static int g_s349;
 float g_41A4AC;                         // 0x0041A4AC (.data, 0.5)
 float g_5A39EC;                         // 0x005A39EC (.data, 0.0)
 float g_5A3A10;                         // 0x005A3A10 (.data, 0.0)
-void *volatile harness_escape_p349[] = { &g_41A4AC, &g_5A39EC, &g_5A3A10 };
+void *volatile harness_escape_p349[] = { &g_5A39EC, &g_5A3A10 };
 
 // 0xFF0E0: a=EAX, b=ECX, result in XMM0 (a leaf; the real body, kept out of line).
 __declspec(noinline) float ClampedDot(const CVec4 &a, const CVec4 &b)

@@ -34,7 +34,7 @@ void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_on
 #include "frontend/widgetmgr.h"
 #include "core/conv.h"
 CVec2 g_fe_406C80, g_fe_406C88, g_fe_4A3270;
-void *volatile g_a8ba0Escape[] = { &g_fe_406C80, &g_fe_406C88, &g_fe_4A3270 };
+void *volatile g_a8ba0Escape[] = { &g_fe_4A3270 };
 // 0xC21F0 C_vt_003AB540::Func_C21F0: rows=EAX, this on the stack, ret 4; calls out.
 void C_vt_003AB540::Func_C21F0(int rows)
 {

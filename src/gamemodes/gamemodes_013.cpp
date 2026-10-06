@@ -2,6 +2,7 @@
 // online base (CModeCOnline), 0x3A9528 / 0x3AA240 (CModeCStated) and 0x3A98A0. Sibling TUs:
 // gamemodes_009 (0x3A9280), gamemodes_011 (0x3A9EA0).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "net/sessionhost.h"         // IsSessionHost (esc41)
 #include "gamemodes/modec.h"
 #include "game/raceobj.h"
 #include <string.h>
@@ -1250,7 +1251,7 @@ void C_vt_003A98A0::V51()
 bool C_vt_003A98A0::V52()
 {
     if (LobbyIface().IsConnected() || g_5A3759) {
-        if (g_5A375A) {
+        if (g_fe_5A375A) {
             if (!LobbyIface().IsGameOwner())
                 return false;
         } else if (g_netSession.m_hostPlayerId != g_netSession.m_localPlayerId) {
@@ -1496,17 +1497,6 @@ int __stdcall Func_2B3B0(int key, int id)
     return 7;
 }
 
-// Host test shared by the group C session modes (also gamemodes_009 0x28310, gamemodes_011 0x288A0):
-// inlined, its returns are jump-threaded into the caller's test (esc23 'Block layout').
-static __forceinline bool IsSessionHost()
-{
-    if (g_5A375A)
-        return LobbyIface().IsGameOwner();
-    if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId)
-        return true;
-    return false;
-}
-
 // FUNCTION: 0x0002a440 ?Func_2A440@@YG_NPAVCModeCOnline@@@Z (NONMATCHING layout now matches via IsSessionHost (esc23); left: the game widens the clock (movzx ecx,ax; push ecx) before the Reply push, i.e. Reply's stamp parameter is probably int/unsigned in the game (it stores the low word): change CNetMsgPairTable::Reply in netclock.h + C_vt_003AC6F8 + the 013 driver copy; same push in 0x2A180)
 // Per-frame online upkeep of a group C mode. Until the mode has flagged itself (m_51) the host side
 // answers the clients' clock requests and a client syncs its clock to the host; then, when the clock
@@ -1515,7 +1505,7 @@ static __forceinline bool IsSessionHost()
 bool __stdcall Func_2A440(CModeCOnline *mode)
 {
     if (!mode->m_51) {
-        if ((LobbyIface().IsConnected() || g_5A3759) && IsSessionHost()) {
+        if ((LobbyIface().IsConnected() || g_5A3759) && IsSessionHost(&LobbyIface())) {
             unsigned short clock = (unsigned short)g_netClock;
             if (clock == 0xFFFF)
                 clock = 0;
@@ -1801,7 +1791,7 @@ void C_vt_003AA240::V02()
 bool __stdcall Func_2A180(CModeCOnline *volatile mode)
 {
     if (LobbyIface().IsConnected() || g_5A3759) {
-        if (g_5A375A) {
+        if (g_fe_5A375A) {
             if (!LobbyIface().IsGameOwner())
                 goto sync;
         } else if (g_netSession.m_hostPlayerId != g_netSession.m_localPlayerId) {

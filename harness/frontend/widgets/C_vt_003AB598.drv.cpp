@@ -1,5 +1,6 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB598.cpp.
 #include "frontend/C_vt_003AB598.h"
+#include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #define FE_W3B_SET
 #define FE_FONTTEXT
 #define FE_WIDGETMGR
@@ -28,7 +29,7 @@ char g_specialStorage[0x1C0];
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_slideSink = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 // 0x1C51A0 Draw2DTextB (callback address)
-void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { g_slideSink = (int)ctx; }
+void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE(); g_slideSink = (int)ctx; }
 CVec4 g_feBackdropColour;
 float g_fe_571474, g_fe_571450, g_fe_571408, g_fe_571464;
 CTexture *g_feTexture46467C;

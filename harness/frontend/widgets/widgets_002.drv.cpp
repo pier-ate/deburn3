@@ -82,7 +82,7 @@ void CSfxPlayer::PlayHBreak()
     g_sk[15] = *(int *)this;
 }
 
-void DrawTallySprite(CFeSpriteDef *spr, void *ctx) { g_sk[11] = (int)spr; }
+void DrawTallySprite(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sk[11] = (int)spr; }
 
 static __declspec(noinline) void RebuildPairCaller(CFeTallyObj *t, int a, int b, int c)
 {

@@ -1,5 +1,6 @@
 // Harness driver for src/frontend/widgets/widgets_010.cpp.
 #include "frontend/widgetmgr.h"
+#include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #include "frontend/screenmgr.h"
 #include "frontend/fetextpos.h"
 #include "../../../src/net/net_004.cpp"
@@ -47,7 +48,7 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
     XmmBusy4();
 }
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_feSink[2] = (int)spr; }
-void DrawFeCaptionText(CFeSpriteDef *spr, void *ctx) { g_feSink[3] = (int)spr; }
+void DrawFeCaptionText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[3] = (int)spr; }
 int g_feScreenPhase;
 CFeFade g_feFade;
 CTextBank *g_textBank;

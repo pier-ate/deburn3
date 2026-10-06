@@ -48,7 +48,7 @@ static int g_sink14;
 volatile float g_timeNow;
 unsigned char g_playerOrder[8];
 int g_playerScore[8];
-bool g_5A3759, g_5A375A;
+bool g_5A3759, g_fe_5A375A;
 int  g_rwXbRenderStateNumDirty;
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
 CLocalSlot g_localSlotA, g_localSlotB;

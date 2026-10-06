@@ -1,6 +1,7 @@
 // Group C mode 0x3A9280, part 1: its virtual overrides 0x27D40-0x28440 (config/tu_split.csv tu 41).
 // This is the online race flow (net session 0x572980): a state machine in m_state (0..0x11).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4 H6 H7
+#include "net/sessionhost.h"         // IsSessionHost (esc41)
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
 #include "gamemodes/modec.h"
@@ -270,24 +271,13 @@ void C_vt_003A9280::V51()
     ResetState();
 }
 
-// Host test shared by the group C session modes (also gamemodes_011 0x288A0): inlined, its two
-// returns are jump-threaded into the caller's test (esc23 'Block layout').
-static __forceinline bool IsSessionHost()
-{
-    if (g_5A375A)
-        return LobbyIface().IsGameOwner();
-    if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId)
-        return true;
-    return false;
-}
-
 // FUNCTION: 0x00028310
 // True when this player may end the session: connected (or in a game), the host or the game's
 // owner, and either the lap target is reached or the mode is in its finish states (12, 13, 15).
 bool C_vt_003A9280::V52()
 {
     if (LobbyIface().IsConnected() || g_5A3759) {
-        if (IsSessionHost()) {
+        if (IsSessionHost(&LobbyIface())) {
             if (V62() >= g_race.current->GetLapCount())
                 return true;
             if (m_state >= 12 && (m_state <= 13 || m_state == 15))

@@ -1,6 +1,7 @@
 // Online front-end screens' shared helpers (config/tu_split.csv tu 239, 0x89FE0-0x8BD20: headers
 // H1 H2 H3 H4 H5 H6). C_vt_003ABF04 itself is slots 0..3 at 0x88CC0/0x20CD0/0x8B300/0x8A2F0.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "net/sessionhost.h"         // IsSessionHost (esc41)
 #include "core/hconst/h6.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include <stdlib.h>
@@ -246,24 +247,13 @@ void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
     }
 }
 
-// Session host test (as gamemodes_013 IsSessionHost): inlined, its returns are jump-threaded into the
-// caller's if, which puts the host==local compare after the common tail (esc33).
-static __forceinline bool FeIsSessionHost(CLobbyClient *lobby)
-{
-    if (g_fe_5A375A)
-        return lobby->IsGameOwner();
-    if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId)
-        return true;
-    return false;
-}
-
 // FUNCTION: 0x0008aff0
 // Leaves the screen (phase 3, state 0x41): the session controller flags the players first, then
 // the confirm jingle plays once.
 void BoardShow2()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if ((lobby->IsConnected() || g_fe_5A3759) && FeIsSessionHost(lobby))
+    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
         MarkPlayersPending2();
     g_fe_557A68 = 0x41;
     g_feFlag_55927F = false;
@@ -564,7 +554,7 @@ void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *b
         return;
     const unsigned short *text = item->text;
     if (buf) {
-        WStrCpy(buf, item->text);
+        WStrCopy(buf, item->text);
         float w = HudFontTextWidth(item->font, buf) * item->height;
         if (w > maxSize->x) {
             float ell = HudFontTextWidth(item->font, L"& ") * item->height;

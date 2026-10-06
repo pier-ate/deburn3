@@ -246,10 +246,12 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     CFont *font2 = g_fontSlots[2].font;
     CFont *font0 = g_fontSlots[0].font;
     CFont *font1 = g_fontSlots[1].font;
-    g_blurTune.f00 = 0.0399438f;
-    g_blurTune.f10 = 0.183571f;
-    g_blurTune.f04 = 0.960056f;
-    g_blurTune.f14 = 0.816429f;
+    // Exact .rdata values (0x3B18C8..D4; esc41: 0.0399438f/0.960056f/0.183571f were one ulp or more
+    // off, which the harness can't see because it masks constants). f10 + f14 == 1 exactly.
+    g_blurTune.f00 = 0.039943766f;      // 0x3D239C13
+    g_blurTune.f10 = 0.18357098f;       // 0x3E3BFA08
+    g_blurTune.f04 = 0.96005625f;       // 0x3F75C63F
+    g_blurTune.f14 = 0.816429f;         // 0x3F51017E
     g_blurTune.f18 = 1.0f;
     g_blurTune.f1c = 1.0f;
     g_blurTune.f08 = 1.0f;

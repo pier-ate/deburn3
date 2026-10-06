@@ -4,6 +4,7 @@
 //
 // The module starts with the out-of-line copy of core/maths.h's IsNearZero (0x19FB0).
 #include "core/conv.h"
+#include "net/sessionhost.h"         // IsSessionHost (esc41)
 #include "core/defs.h"
 #include "core/maths.h"
 #include "app/racetask.h"
@@ -302,18 +303,6 @@ bool CNetRaceTask::Start()
     }
 }
 
-// Host test (the inline the group C session modes share, gamemodes_013 IsSessionHost): its returns are
-// jump-threaded into the caller's if (esc23 'Block layout'), which puts one UnregisterAll block after the
-// IsGameOwner test with the host==local compare after it (esc33).
-static __forceinline bool NetIsSessionHost(CLobbyClient *lobby)
-{
-    if (g_fe_5A375A)
-        return lobby->IsGameOwner();
-    if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId)
-        return true;
-    return false;
-}
-
 // FUNCTION: 0x0001adf0 ?Stop@CNetRaceTask@@UAEXXZ
 void CNetRaceTask::Stop()
 {
@@ -325,7 +314,7 @@ void CNetRaceTask::Stop()
     CLobbyClient *lobby = &g_netSession.m_lobby;
     CNetMsgPairTable *pairTable = (CNetMsgPairTable *)((char *)&g_netSession + 0x30D90);
     SNetMsgPair *pair = (SNetMsgPair *)((char *)&g_netSession + 0x30D10);
-    if ((lobby->IsConnected() || g_fe_5A3759) && NetIsSessionHost(lobby))
+    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
         pairTable->UnregisterAll();
     else
         pair->Func_1B88F0();

@@ -34,7 +34,7 @@ bool CLobbyIface::IsGameOwner() { g_fp(); return g_sink11 == 3; }
 void CStateMachine::Notify(int a, int b) { g_sink11 = a + b; }
 void CModeCOnline::Func_29BF0() { g_fp(); g_sink11 = 3; }
 void CModeCOnline::ResetState() { g_fp(); g_sink11 = 2; }
-bool g_5A3759, g_5A375A;
+bool g_5A3759, g_fe_5A375A;
 int  g_rwXbRenderStateNumDirty;
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
 CLocalSlot g_localSlotA, g_localSlotB;

@@ -1,6 +1,7 @@
 // Group C mode 0x3A9EA0: its overrides 0x28450-0x28900 (config/tu_split.csv tu 43). The sibling
 // of 0x3A9280 (gamemodes_009) with another set of flags; slots 0, 4, 5 are shared with it.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "net/sessionhost.h"         // IsSessionHost (esc41)
 #include "gamemodes/modec.h"
 #include "game/raceobj.h"
 #include "audio/musicplayer.h"
@@ -199,22 +200,11 @@ void C_vt_003A9EA0::V51()
     ResetState();
 }
 
-// Host test shared by the group C session modes (also gamemodes_009 0x28310, gamemodes_013 0x2A440):
-// inlined, its returns are jump-threaded into the caller's test (esc23 'Block layout').
-static __forceinline bool IsSessionHost()
-{
-    if (g_5A375A)
-        return LobbyIface().IsGameOwner();
-    if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId)
-        return true;
-    return false;
-}
-
 // FUNCTION: 0x000288a0
 bool C_vt_003A9EA0::V52()
 {
     if (LobbyIface().IsConnected() || g_5A3759) {
-        if (IsSessionHost() && m_state >= 10 && m_state <= 12)
+        if (IsSessionHost(&LobbyIface()) && m_state >= 10 && m_state <= 12)
             return true;
     }
     return false;

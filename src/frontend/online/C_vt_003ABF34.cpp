@@ -1,6 +1,7 @@
 // Online lobby screen C_vt_003ABF34 (config/tu_split.csv tu 258, 0x9EA20-0xA4900, .CRT$XCU
 // segment 245: headers H1 H2 H3 H5 H4 H6).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "net/sessionhost.h"         // IsSessionHost (esc41)
 #include "core/hconst/h6.h"
 #include <string.h>
 #include "frontend/online/screens_C_vt_003ABF34.h"
@@ -79,14 +80,8 @@ void COnlineScreen3ABF34::SetRowCallbacks(int row)
 bool OnlineConfirmPressed()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if (lobby->IsConnected() || g_fe_5A3759) {
-        if (g_fe_5A375A) {
-            if (lobby->IsGameOwner())
-                return g_race.input.MenuSelect(0);
-        } else if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId) {
-            return g_race.input.MenuSelect(0);
-        }
-    }
+    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
+        return g_race.input.MenuSelect(0);
     return g_race.input.MenuAccept(0);
 }
 

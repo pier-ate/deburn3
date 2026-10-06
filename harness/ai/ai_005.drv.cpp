@@ -66,7 +66,7 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
 }
 // 0x16FCD0: this=ECX, channel=EDX (kept), three stack args, ret 0xC.
 void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *b, float *c)
-{
+{ ASM_OPAQUE();
     CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     *a = (float)m_a[channel];
     *b = (float)m_b[channel];

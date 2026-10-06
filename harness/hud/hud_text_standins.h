@@ -92,14 +92,3 @@ void CHudSprite::SetFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivo
 void HudDrawFontText(CHudSprite *spr, void *ctx) { spr->v = 4.0f; }
 HudDrawFn g_hudFontTextDraw = HudDrawFontText;
 
-// ---- 0x1B2DF0 WStrCpy (dst=EAX, src=ECX), returning the end of the copy.
-wchar_t *WStrCpyEnd(wchar_t *dst, const wchar_t *src)
-{
-    *dst = *src;
-    while (*src != 0) {
-        src++;
-        dst++;
-        *dst = *src;
-    }
-    return dst;
-}

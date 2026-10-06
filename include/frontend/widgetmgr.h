@@ -52,6 +52,11 @@ private:
     char m_data[0x10];
 };
 
+// 0xC8F10 (C_vt_003AB490.cpp; widget and style on the stack, ret 8, returns true): sets the title
+// widget's style up and activates it. One declaration for every caller (esc41: C_vt_003ABE6C and
+// screens_026 had it as `void Func_C8F10`).
+bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style);
+
 class C_vt_003AB4A0 : public CFeWidget       // size <= 0x1c
 {
     DECLARE_WIDGET_METHODS

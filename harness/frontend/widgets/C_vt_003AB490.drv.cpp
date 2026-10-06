@@ -152,7 +152,7 @@ void CSfxPlayer::PlayMedal(int medal, bool ding)
 #include "game/racers.h"
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord);   // 0x5A920
 void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style);                     // 0xC8CD0
-bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style);                       // 0xC8F10
+// 0xC8F10 FeTitleSetStyle: frontend/widgetmgr.h
 CTextBank *g_textBank;
 extern "C" char g_netSessionStorage[0x31000];   // no vtable of CLobbyClient wanted
 char g_netSessionStorage[0x31000];

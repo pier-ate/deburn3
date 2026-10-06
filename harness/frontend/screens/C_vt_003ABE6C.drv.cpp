@@ -69,14 +69,15 @@ void __stdcall Func_61FC0(const void *request)
     g_ssClob();
     g_ssSink[1] = (int)request;
 }
-// 0xC8F10 (both on the stack, ret 8).
-void __stdcall Func_C8F10(C_vt_003AB490 *widget, int style)
+// 0xC8F10 FeTitleSetStyle (both on the stack, ret 8, returns true).
+bool __stdcall FeTitleSetStyle(C_vt_003AB490 *widget, int style)
 {
     CONV_STACK(widget);
     CONV_STACK(style);
     SS_NEED();
     g_ssClob();
     g_ssSink[2] = style + (int)widget;
+    return true;
 }
 // 0xE5390 (this=EAX): calls out.
 bool C_vt_003AB500::Func_E5390() { g_ssSink[3] = (int)this; g_ssClob(); return true; }

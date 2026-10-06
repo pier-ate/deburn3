@@ -21,7 +21,7 @@ PIN_FUNC(_stricmp);
 PIN_FUNC(strncpy);
 
 #include "lobby_vstubs.h"
-int CLobbyClient::GetHostPlayerId() { return 3; }
+int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
 
 CNetSession    g_netSession;
 CRecentPlayers g_recent[2];

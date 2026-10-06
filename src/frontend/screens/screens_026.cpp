@@ -177,10 +177,9 @@ void CMaskScreenView::RefreshButtons()
 }
 
 #if 0
-// 0xC8F10 (both on the stack, ret 8; C_vt_003AB490.cpp): sets the caption style without a text.
-void __stdcall Func_C8F10(C_vt_003AB490 *widget, int style);
+// 0xC8F10 FeTitleSetStyle (frontend/widgetmgr.h): sets the caption style without a text.
 
-// FUNCTION: 0x00087900 (NONMATCHING not compiled: body kept under #if 0 because the real Init changes its callers' conventions; this=stack+EBP here vs EBX, no and-esp-16 frame; needs includes frontend/loadscreen.h, C_vt_003ABEE4.h, feheap.h, online/screens_C_vt_003ABF04.h and stand-ins for Start/Update/C8F10/FormatTextArgs/MakeCurrent/SetText/Refresh)
+// FUNCTION: 0x00087900 (NONMATCHING not compiled: body kept under #if 0 because the real Init changes its callers' conventions; this=stack+EBP here vs EBX, no and-esp-16 frame; needs includes frontend/loadscreen.h, C_vt_003ABEE4.h, feheap.h, online/screens_C_vt_003ABF04.h and stand-ins for Start/Update/FeTitleSetStyle/FormatTextArgs/MakeCurrent/SetText/Refresh)
 // Opens the screen: `list` is the (position, count) pair of the menu list (null: none), `id` the
 // text id of the caption (>= 0xF90: no text).
 void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
@@ -253,7 +252,7 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
         g_widgetMgr.m_w0A98.SetText(style, caption);
     } else {
         caption = 0;
-        Func_C8F10(&g_widgetMgr.m_w0A98, style);
+        FeTitleSetStyle(&g_widgetMgr.m_w0A98, style);
     }
     g_widgetMgr.m_w0A7C.Refresh();
     RefreshButtons();

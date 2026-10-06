@@ -47,6 +47,11 @@ inline CVec2 GetLayoutPoint(int layout, int index)
     return r;
 }
 
+// Two definitions of the point lookup (RULES R6e): GetLayoutPoint above is the header inline
+// expanded in place (0xE1AF0); GetLayoutPointAt is the plain function at 0x001587E0
+// (camera_003.cpp), called by 0xE0080 (keeps XMM1/XMM7 across it) and 0xE1F10 (esc40/esc41).
+CVec2 GetLayoutPointAt(int layout, int index);
+
 // 0x00158840 (layout=ECX, return slot=EAX, index on the stack)
 inline CVec2 GetLayoutBoxPos(int layout, int index)
 {

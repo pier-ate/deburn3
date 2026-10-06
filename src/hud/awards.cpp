@@ -6,6 +6,7 @@
 #include <float.h>
 #include <string.h>
 #include "cg1/unicode.h"
+#include "cg1/wstring.h"               // WStrCopy 0x1B2DF0 (plain copy, R6e)
 #include "core/conv.h"
 
 // FUNCTION: 0x00059d20  (NONMATCHING: the game reloads m_root after storing each AllocSprite result; the bar u/v/pos scheduling)
@@ -80,7 +81,7 @@ void CAwardsWidget::Update(float dt)
         Refresh();
 }
 
-// FUNCTION: 0x0005a010  (NONMATCHING: first draft; frame 0x10 bytes larger, the label/count text set-up and the award branch scheduled differently. WStrCpyEnd and SetFontText stand-ins are approximate)
+// FUNCTION: 0x0005a010  (NONMATCHING: first draft; frame 0x10 bytes larger, the label/count text set-up and the award branch scheduled differently. SetFontText stand-in is approximate; the copy is the plain WStrCopy 0x1B2DF0 (esc41))
 
 void CAwardsWidget::Refresh()
 {
@@ -123,7 +124,7 @@ void CAwardsWidget::Refresh()
     float height = m_pulse * 10.0f * 10.0f + 20.0f;
     wchar_t wideAt[16];
     Utf8ToUnicode(at, wideAt, 15);
-    FormatInt(WStrCpyEnd(m_nextText, wideAt), threshold);
+    FormatInt((wchar_t *)WStrCopy((UTF16 *)m_nextText, (const UTF16 *)wideAt), threshold);
 
     CVec2 zero(0.0f, 0.0f);
     CVec2 pos(0.0f, m_label->size.y + m_label->pos.y + 2.0f);

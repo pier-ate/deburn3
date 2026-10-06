@@ -100,8 +100,7 @@ extern "C" __declspec(dllexport) void HarnessEntry2(C_vt_003AB540 *w, int mode)
 CVec2 g_fe_406C60[4], g_fe_406C90[4], g_fe_406CB0[4], g_fe_406C80, g_fe_4A3270, g_fe_406C88;
 float g_fe_5701F0, g_fe_5701FC;
 CVec4 g_feListColour, g_feWhite;
-void *volatile g_escape540b[] = { g_fe_406C60, g_fe_406C90, g_fe_406CB0, &g_fe_406C80, &g_fe_4A3270, &g_fe_406C88,
-                                  &g_fe_5701F0, &g_fe_5701FC, &g_feListColour };
+void *volatile g_escape540b[] = { g_fe_406C90, g_fe_406CB0, &g_fe_4A3270, &g_fe_5701F0, &g_fe_5701FC, &g_feListColour };
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
 void CFeSpriteDef::SetupAnchoredRect(const CVec2 *size, const CVec2 *pivot, const void *data, const CVec2 *anchor, const CVec4 *colour)
 {

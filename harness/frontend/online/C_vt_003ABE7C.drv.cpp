@@ -1,5 +1,6 @@
 // Harness driver for src/frontend/online/C_vt_003ABE7C.cpp.
 #include "frontend/online/screens_C_vt_003ABE7C.h"
+#include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 CTextBank *g_textBank;
@@ -47,7 +48,7 @@ void *g_fe_554954;
 void *volatile g_escape4900[] = { &g_fe_55490A, &g_fe_55494A, &g_fe_554948, &g_fe_554954 };
 void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 void C_vt_003AB5D8::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[9] = 1; }
-void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_onlSink[1] = 11; }
+void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { ASM_OPAQUE(); g_onlSink[1] = 11; }
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSink[2] = 22; }
 void FeDrawCell() { g_onlSink[4] = 33; }
 void FeDrawCellText() { g_onlSink[5] = 44; }

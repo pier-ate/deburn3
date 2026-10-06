@@ -19,7 +19,7 @@ typedef void (CLobbyClient::*PFN_Query)(int, int, int, int, CLobbyClient::Player
 PIN_METHOD(CLobbyClient, QueryPlayers, PFN_Query);
 
 #include "lobby_vstubs.h"
-int  CLobbyClient::GetHostPlayerId() { return 0; }
+int  CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 0; }
 
 int g_sink;
 extern "C" __declspec(dllexport) void HarnessEntry()

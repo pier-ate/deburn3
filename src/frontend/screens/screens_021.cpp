@@ -145,10 +145,10 @@ CgsID CarBOf(const SProfileRecord *r);  // 0x0001BBA0 (record=EAX)
 #include "camera/tracktables.h"
 #include "frontend/C_vt_003ABEE4.h"
 
-// A macro: inline_depth(0) below (WStrCpy out of line) would also keep a helper function out of line.
+// A macro (historical: an inline_depth(0) region around WStrCpy would have kept a helper out of line; esc41 dropped that region).
 #define FormatSigned(out_, value_)                                                      do {                                                                                    UTF16 *o_ = (out_);                                                                 int    v_ = (value_);                                                               if (v_ < 0) {                                                                           *o_++ = g_minusSign;                                                                v_ = -v_;                                                                       }                                                                                   IntToWStr(o_, v_, 1, g_thousandSep);                                            } while (0)
 
-#pragma inline_depth(0)                 // the game calls WStrCpy (0x1B2DF0) out of line here
+// The game calls the plain WStrCopy (0x1B2DF0, R6e) out of line here (esc41: was inline_depth(0) around WStrCpy).
 // FUNCTION: 0x00081bb0 FormatGoalText (NONMATCHING prologue, switch table, cases 0-10, 12-29 match; the game keeps case 11's sign handling as its own full copy (dx temp) while ours merges its minus-sign arm into the shared case 1..10 tail (ax temp); tried: per-case returns, break to a tail after the switch, goto into case 10 (tail laid out there), reordered case-11 statements, case 13 own copy)
 // Writes goal `goal`'s name (mode 0) or its current value text (mode 1) into `out`.
 bool FormatGoalText(int goal, int mode, UTF16 *out)
@@ -157,7 +157,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     if (mode == 0) {
         const UTF16 *text = g_textBank->strings[g_goalNameIds[goal]];
         if (text) {
-            WStrCpy(out, text);
+            WStrCopy(out, text);
             return true;
         }
         out[0] = '?';
@@ -205,11 +205,11 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
             int textId = car > -1 ? g_carTextIds[car] : 0x4EA;
             const UTF16 *text = g_textBank->strings[textId];
             if (text) {
-                WStrCpy(out, text);
+                WStrCopy(out, text);
                 return true;
             }
         }
-        WStrCpy(out, L"--");
+        WStrCopy(out, L"--");
         return true;
     }
     case 20:
@@ -217,15 +217,15 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
             FormatDistanceText(out, g_44D134);
             return true;
         }
-        WStrCpy(out, L"--");
+        WStrCopy(out, L"--");
         return true;
     case 21:
         if (g_44D134 > 0.0f) {
             const UTF16 *text = g_textBank->strings[GetTrackNameId(FindTrackIndex(SelectedTrackA()))];
-            WStrCpy(out, text);
+            WStrCopy(out, text);
             return true;
         }
-        WStrCpy(out, L"--");
+        WStrCopy(out, L"--");
         return true;
     case 22:
         if (g_44D134 > 0.0f) {
@@ -236,28 +236,28 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
                     int textId = car > -1 ? g_carTextIds[car] : 0x4EA;
                     const UTF16 *text = g_textBank->strings[textId];
                     if (text) {
-                        WStrCpy(out, text);
+                        WStrCopy(out, text);
                         return true;
                     }
                 }
             }
         }
-        WStrCpy(out, L"--");
+        WStrCopy(out, L"--");
         return true;
     case 23:
         if (g_44D13C > 0.0f) {
             FormatDistanceText(out, g_44D13C);
             return true;
         }
-        WStrCpy(out, L"--");
+        WStrCopy(out, L"--");
         return true;
     case 24:
         if (g_44D13C > 0.0f) {
             const UTF16 *text = g_textBank->strings[GetTrackNameId(FindTrackIndex(SelectedTrackB()))];
-            WStrCpy(out, text);
+            WStrCopy(out, text);
             return true;
         }
-        WStrCpy(out, L"--");
+        WStrCopy(out, L"--");
         return true;
     case 25:
         if (g_44D13C > 0.0f) {
@@ -268,13 +268,13 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
                     int textId = car > -1 ? g_carTextIds[car] : 0x4EA;
                     const UTF16 *text = g_textBank->strings[textId];
                     if (text) {
-                        WStrCpy(out, text);
+                        WStrCopy(out, text);
                         return true;
                     }
                 }
             }
         }
-        WStrCpy(out, L"--");
+        WStrCopy(out, L"--");
         return true;
     case 26: FormatBankText(out, g_numCarsUnlocked, 0x43); return true;
     case 27: FormatBankText(out, g_numGoalsDoneB, 0x14); return true;
@@ -285,7 +285,6 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     }
     return true;
 }
-#pragma inline_depth()
 
 // FUNCTION: 0x00082290
 // Fills the five visible rows: the goal's name (m_data+0x2BC + 0x58 * row) and its description.

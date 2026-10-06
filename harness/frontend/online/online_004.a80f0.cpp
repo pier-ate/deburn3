@@ -3,7 +3,7 @@
 #include "frontend/C_vt_003AB5A8.h"
 #include "core/conv.h"
 CVec2 g_fe_406C60, g_fe_406C68, g_fe_406C70, g_fe_406C78;
-void *volatile g_a80f0Escape[] = { &g_fe_406C60, &g_fe_406C68, &g_fe_406C70, &g_fe_406C78 };
+void *volatile g_a80f0Escape[] = { 0 };
 static void (*volatile g_a80f0Clob)();
 static volatile int g_a80f0Sink[4];
 // 0xCED80: this, a and b on the stack, flag=AL, ret 0xC.

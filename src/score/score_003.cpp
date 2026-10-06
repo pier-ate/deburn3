@@ -79,11 +79,11 @@ void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
             int degrees = msg->count * 180;
             FormatInt(&degrees, dst, text);
         } else if (msg->count >= 2 && msg->count <= 3) {
-            WStrCpy(dst, g_textBank->strings[g_scoreMessageTypes[msg->type].ids[msg->count]]);
+            WStrCopy(dst, g_textBank->strings[g_scoreMessageTypes[msg->type].ids[msg->count]]);
         } else {
             FormatInt(&msg->count, dst, text);
         }
     } else {
-        WStrCpy(dst, text);
+        WStrCopy(dst, text);
     }
 }

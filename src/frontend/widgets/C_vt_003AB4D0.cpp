@@ -786,7 +786,7 @@ void FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag)
     }
 }
 
-// FUNCTION: 0x000e0080 ?Func_E0080@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING the body shape follows (EBP frame, ClampF spill pattern, four out-of-line GetLayoutPoint calls with -inlT56) but LTCG keeps the declared convention here (this EAX copied to ESI, dt on the stack, ret 4) where the game has this=ESI direct, dt=XMM0, caller-pop, so every register/offset after the entry differs; tried: dt + timer, ternary clamp, CVec2 instead of CVec4 caller frame, slot declaration order; unsolved why the game is customised)
+// FUNCTION: 0x000e0080 ?Func_E0080@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING the body shape follows (EBP frame, ClampF spill pattern, four calls of the plain GetLayoutPointAt 0x1587E0 (R6e, esc41)) but LTCG keeps the declared convention here (this EAX copied to ESI, dt on the stack, ret 4) where the game has this=ESI direct, dt=XMM0, caller-pop, so every register/offset after the entry differs; tried: dt + timer, ternary clamp, CVec2 instead of CVec4 caller frame, slot declaration order; unsolved why the game is customised)
 // Advances the picker's reveal timer (+0x708, clamped to 0..1.2): below 0.4 it only runs the
 // early phase (E09F0); after that both slide slots follow the current layout point, the first
 // one towards it and the second one away from it, by u = (t - 0.4) * 1.25.
@@ -805,15 +805,15 @@ void C_vt_003AB4D0::Func_E0080(float dt)
     if (!a->spr0)
         Func_DF960();
     if (!a->reverse) {
-        FeSlotSlideTo(&GetLayoutPoint(m_region, m_pos), a, u);
+        FeSlotSlideTo(&GetLayoutPointAt(m_region, m_pos), a, u);
         float w = a->spr0->size.x / Raw<CFeSpriteDef *>(0x228)->size.x;
-        CVec2 p = GetLayoutPoint(m_region, m_pos);
+        CVec2 p = GetLayoutPointAt(m_region, m_pos);
         CVec2 v(p.x + w, p.y);
         FeSlotSlideFrom(&v, b, u, 0);
     } else {
-        FeSlotSlideFrom(&GetLayoutPoint(m_region, m_pos), b, u, 0);
+        FeSlotSlideFrom(&GetLayoutPointAt(m_region, m_pos), b, u, 0);
         float w = b->spr1->size.x / Raw<CFeSpriteDef *>(0x228)->size.x;
-        CVec2 p = GetLayoutPoint(m_region, m_pos);
+        CVec2 p = GetLayoutPointAt(m_region, m_pos);
         CVec2 v(p.x - w, p.y);
         FeSlotSlideTo(&v, a, u);
     }
@@ -918,7 +918,7 @@ void C_vt_003AB4D0::Func_E1F10(float dt)
         Raw<float>(0x708) = 0.0f;
         Raw<signed char>(0x8E4) = 2;
         Raw<bool>(0x290) = true;
-        CVec2 p = GetLayoutPoint(m_region, m_pos);
+        CVec2 p = GetLayoutPointAt(m_region, m_pos);
         Raw<float>(0x28) = p.x;
         Raw<float>(0x2C) = p.y;
         Func_E1AF0(dt);

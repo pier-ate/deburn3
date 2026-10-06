@@ -54,10 +54,11 @@ struct SCarPartModel
     signed char    m_00d;               // +0x00D second count (0x12C670)
     char           pad00e[0x90 - 0x0E];
     SCarPartAnchor anchors[7];          // +0x090 (0x128C30, 0x12AD60, 0x12D460, 0x12E450 .y/.z, 0x130C80)
-    // +0x250..+0x570: 0x12FEE0 copies twelve rows from +0x270 + k*0x40 (k = 2*part + {0,1}) into
-    // damage +0xC00; that overlaps anchors[7] (+0x250..+0x290), so the anchor count may be 7 with a
-    // 0x40-record list behind it. Unresolved.
-    char           pad250[0x570 - 0x250];
+    // +0x070..+0x270 is also an array of eight CMatrix ("inputs", 0x40 each; 0x12FEE0 copies them to damage
+    // partInput[i]); anchors[] above is a view of the same bytes (anchors[i].a = inputs[i].row[2]).
+    // +0x270..+0x570: twelve CMatrix, two per part (0x12FEE0 copies pairRest[2*part + j] to damage partPairB).
+    char           pad250[0x270 - 0x250];
+    CMatrix        pairRest[12];        // +0x270
     CMatrix        partRest[20];        // +0x570 rest matrix per part (0x128680 ModelPartMatrix)
     float          partScale[8];        // +0xA70 (0x128C30, 0x12AD60, 0x130C80 reads [0] and [3])
     int            m_a90[12];           // +0xA90 copied to damage +0xF30, two per part (0x12FEE0)
@@ -75,7 +76,9 @@ struct SCarPartModel
                                         //         (+0x168C, 0x181610, 0x12C5F0), [11] = fire (+0x1690, 0x181780)
     char           pad1694[0x16AC - 0x1694];
     unsigned char  pointCounts[12];     // +0x16AC [10] = steam (+0x16B6), [11] = fire (+0x16B7)
+    const CMatrix *inputs() const { return (const CMatrix *)((const char *)this + 0x70); }   // 8 matrices
 };
+CARDAMAGE_OFFSET_CHECK(SCarPartModel, pairRest, 0x270);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, anchors, 0x90);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, partRest, 0x570);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, partScale, 0xA70);
@@ -151,6 +154,9 @@ struct SCarPartFx
     signed char     pairB;              // +0x185
     char            pad186[0x18C - 0x186];
     int             m_18c;              // +0x18C
+    // 0x1318F0 (physics_002; this=EAX, def and damage on the stack, ret 8): bind to the definition's model,
+    // fit the part box extents and anchor rows, then Reset (0x12FEE0). Returns true.
+    bool Func_1318F0(SCarDefinition *def, SCarDamage *damage);
 };
 CARDAMAGE_OFFSET_CHECK(SCarPartFx, def, 0x10);
 CARDAMAGE_OFFSET_CHECK(SCarPartFx, hits, 0x80);

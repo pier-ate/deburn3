@@ -24,9 +24,9 @@ void DrawBox(int layout, int index, float f)
 extern "C" __declspec(dllexport) void HarnessEntry(CWidget *w, int i, float f)
 {
     // 0xE0139: push index; mov ecx,[esi+0x254]; lea eax,[ebp-0x20]; call; add esp,4; mov ecx,eax
-    CVec2 a = GetLayoutPoint(w->layout, i);
+    CVec2 a = GetLayoutPointAt(w->layout, i);
     UsePoint(&a, 0);
-    CVec2 a2 = GetLayoutPoint(w->layout, i + 1);
+    CVec2 a2 = GetLayoutPointAt(w->layout, i + 1);
     UsePoint(&a2, 3);
     // 0xDAF7C: push edi; mov ecx,esi; lea eax,[esp+..]; call; movss xmm0,[eax]; addss
     CVec2 b = GetLayoutBoxPos(w->layout, i);

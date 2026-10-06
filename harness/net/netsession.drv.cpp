@@ -13,7 +13,7 @@ int g_netClock;
 int g_netTick;
 bool g_pal50Hz;
 unsigned g_netClock32;
-int CLobbyClient::GetHostPlayerId() { return 3; }
+int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
 
 CNetSession g_netSession;
 char g_lobbyAddrText[16];

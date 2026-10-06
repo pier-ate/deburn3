@@ -1,5 +1,6 @@
 // Harness driver for src/render/render_026.cpp.
 #include "render/hudbar.h"
+#include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 
 // Stand-ins for the 2D library (other TU) and D3D.
 C2DTexture  *g_2dTexture;
@@ -33,7 +34,7 @@ int       g_2dPrim;                     // 0x004A1AD0
 float     g_colourScale = 255.0f;
 
 unsigned PackColour(const C2DColour *c)                 // 0x1C6920 (colour in ECX)
-{
+{ ASM_OPAQUE();
     int a = (int)(c->a * g_colourScale);
     int r = (int)(c->r * g_colourScale);
     int g = (int)(c->g * g_colourScale);

@@ -1,5 +1,6 @@
 // Stand-in callees for src/hud/C_vt_003AB32C.cpp.
 #include "hud/hud3ab32cwidget.h"
+#include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #include "score/scoremessage.h"
 #include "core/conv.h"
 #define HUD_REAL_WIDGET_BASE
@@ -21,7 +22,7 @@ void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
 
 // 0x4E450 draw callback (address only).
 void HudDrawPopupBar(CHudSprite *spr, void *ctx)
-{
+{ ASM_OPAQUE();
     g_sink = (int)spr + (int)ctx;
 }
 

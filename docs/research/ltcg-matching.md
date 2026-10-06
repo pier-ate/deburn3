@@ -1361,3 +1361,25 @@ Note: a mixed split inside one caller (0x19A10 calls 0x19900 and expands the sam
 there are two definitions, the source can call either one at each site. Also, a "module head" position (0x19900,
 0x211B0) does not prove a COMDAT copy. A plain function can be the first one defined in its TU. The clobber evidence
 decides.
+
+## esc41: consolidating dual helpers, shared inlines and stand-in audits (2026-10)
+
+- WStrCopy 0x1B2DF0: every one of its 17 call sites (callers list from `xbedis --callers`) calls the plain
+  function, including the tail-merged ones in FormatGoalText 0x81BB0 (3 calls cover 13 source copies).
+  awards 0x5A010, screens_021 0x81BB0 (inline_depth(0) region removed), C_vt_003ABF04 0x8A340, C_vt_003AB490
+  0xC8CD0 and score_003 0x17A720 now call WStrCopy; statuses unchanged (0x17A720 stays MATCH with a plain
+  WStrCopy stand-in, harness/score/score_003.wstr.cpp). The awards-only alias WStrCpyEnd is gone.
+- GetLayoutPoint 0x1587E0 is the plain twin GetLayoutPointAt (camera_003.cpp), used by 0xE0080 (4 calls) and
+  0xE1F10; 0xE1AF0 keeps the header inline. Statuses unchanged (0x1587E0's `shl ecx,2` index form is still
+  open: the plain definition compiles like the COMDAT copy did).
+- IsSessionHost: one `__forceinline` template in include/net/sessionhost.h replaces five static copies
+  (gamemodes_009/011/013, worldtime, C_vt_003ABF04) without status change, and improves flow_019 0x6DE50
+  (score 276 -> 243); C_vt_003ABF34 0xA41B0 stays MATCH with it. The template takes the lobby pointer
+  (CLobbyClient, or the game modes' CLobbyIface view) so IsGameOwner is called through it (no devirtualising).
+- Stand-in audit (standinaudit.py): of 26 single-TU ASM stand-ins given ASM_OPAQUE(), all were status-neutral
+  except C_vt_003B1204 (0x170820 lost), and `--score all` showed 0x1204C0 stand-ins worse in gamemodes_007,
+  vehicle_001, vehicle_005 too: Func_1204C0's original is not opaque in the way ASM_OPAQUE models (left plain).
+  Escape drops: kept audio_020 (0x1554A0 36 -> 18) and the neutral ones; reverted g_sfxAltMixer (ABED4 0x83500
+  worse), g_fe_406EC0/C4 (AB518 0xC3370 worse), g_audioBufA (gameobj 0x16D00 worse).
+- 0x2EF90 literals: 0.0399438f/0.960056f/0.183571f were not the .rdata values (0x3D239C13, 0x3F75C63F,
+  0x3E3BFA08); 9-digit literals now. 0x313E0's -0.429043 is `L * -c1` folded and already right.
