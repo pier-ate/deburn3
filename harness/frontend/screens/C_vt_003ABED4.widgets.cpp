@@ -4,6 +4,7 @@
 #include "frontend/widgetmgr.h"
 #include "common/conv.h"
 #include "core/vec4.h"
+#include "cg1/wstring.h"
 
 static void (*volatile g_nsFp)();
 static volatile int g_nsSink[4];
@@ -15,11 +16,23 @@ void C_vt_003AB490::Release()
     g_nsSink[1] = m_layer;
 }
 
-void __stdcall Func_84570(C_vt_003ABED4 *screen)
+// 0x1B2E60 WStrCat: dst=EAX, src=ECX; a leaf (the real body, partly inlined into 0x84570).
+void WStrCat(UTF16 *dst, const UTF16 *src)
 {
-    CONV_STACK(screen);
-    CVec4 v;                            // 0x84570 has an `and esp,-16` frame
-    g_nsSink[3] = (int)&v;
-    g_nsSink[2] = (int)screen;
-    g_nsFp();
+    while (*dst != 0)
+        dst++;
+    *dst = *src;
+    while (*src != 0)
+        *++dst = *++src;
+}
+
+// 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits/separator on the stack, cdecl; a leaf that writes
+// only through dst (the real body's loop made LTCG move dst to the stack).
+UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+{
+    CONV_STACK(minDigits);
+    CONV_STACK(separator);
+    dst[0] = (UTF16)(value + minDigits + separator);
+    dst[1] = 0;
+    return dst;
 }

@@ -16,8 +16,12 @@
 #include "score/scoremessage.h"
 #include "gamemodes/savestate.h"
 #include "game/locks.h"
+#include "frontend/menuflow.h"
 
 // Globals and calls owned by other TUs.
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 SProfileRecord *g_profile;
 unsigned short *g_feTextHeap;
 bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
@@ -43,16 +47,7 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 void ShowPrompt6Off() { g_ssSink[27]++; g_ssClob(); }
 void StartLoad() { g_ssSink[21]++; g_ssClob(); }
 void SwitchSaveFlow() { g_ssSink[28]++; g_ssClob(); }
-// 0x7D8B0 (not decompiled): mode=EDI, screen=ESI.
-void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
-{
-    g_ssClob();
-    g_ssSink[29] = mode;
-    g_ssSink[30] = (int)screen;
-    g_ssClob();
-    g_ssSink[29] = mode;
-    g_ssSink[30] = (int)screen;
-}
+void HideHintWidget() { g_ssSink[24]++; g_ssClob(); }
 // 0x189C0 ResetSaveFlows: no arguments, calls out.
 void ResetSaveFlows() { g_ssSink[0]++; g_ssClob(); }
 // 0x1BE60 ApplyProfile: record=EAX (profile_001 stand-in shape).
@@ -132,5 +127,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     FeProfileNameEntered(&g_screenMgr.m_s1810);     // mov esi,0x55ABA0
     FeProfileNameConfirm(&g_screenMgr.m_s1810);     // mov eax,0x55ABA0
     DeleteStart();
+    FeProfileMenuSetup(g_ssSink[30], &g_screenMgr.m_s1810);    // mov edi,mode; mov esi,0x55ABA0
     FeProfileMenuKey(g_ssSink[31], &g_screenMgr.m_s1810);     // mov eax,key; mov ecx,0x55ABA0
 }

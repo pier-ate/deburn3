@@ -22,14 +22,18 @@ void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song);
 void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen);
 void __stdcall ApplySoundtrackFlags(C_vt_003ABED4 *screen);
 void __stdcall NextSoundtrack(C_vt_003ABED4 *screen);
+void __stdcall Func_84570(C_vt_003ABED4 *screen);
 volatile int g_drvSink;
 
 void C_vt_003ABED4::Slot0() { g_ssClob(); }
 C_vt_003ABED4 g_screen;
 extern const int g_soundtrackModeTextIds[2];
 const int g_soundtrackModeTextIds[2] = { 0x2800010a, 0x3000010a };
+extern const int g_songChoiceTextIds[4];
+const int g_songChoiceTextIds[4] = { 0x1c1, 0x1c2, 0x1c3, 0x1c4 };
+UTF16 g_lineBreak[2] = { 10, 0 };
 bool g_sfxAltMixer;
-void *volatile g_actEsc[] = { (void *)g_soundtrackModeTextIds, &g_sfxAltMixer };
+void *volatile g_actEsc[] = { (void *)g_soundtrackModeTextIds, (void *)g_songChoiceTextIds, g_lineBreak, &g_sfxAltMixer };
 
 // 0xB9D10 FadeTo: this=ESI, t on the stack, ret 4; an aligned (and esp,-16) frame.
 void C_vt_003AB4F0::FadeTo(float target)
@@ -61,6 +65,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_drvSink = g_screen.SetSongChoice(g_drvSink, 1);
     g_screen.Activate();
     ALIGN_UNTRUSTED_CALL(NextSoundtrack(&g_screen));   // 0x84ba0: no direct callers
+    Func_84570(&g_screen);                              // 0x837F0: push esi
     ApplySongOptions();
     ApplySoundtrackFlags(&g_screen);
     RestartSongPreview(&g_screen, g_screen.m_93C);

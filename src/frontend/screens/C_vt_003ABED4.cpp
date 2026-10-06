@@ -15,10 +15,16 @@
 #include "frontend/widgetmgr.h"
 #include "core/textbank.h"
 #include "input/options.h"            // g_sfxAltMixer
+#include "cg1/wstring.h"
+#include "core/maths.h"
+#include "core/vec4.h"
 
 extern const int g_soundtrackModeTextIds[2];     // 0x00391850 (.rdata, indexed by the soundtrack mode 0/1)
 void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen);
 void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song);
+extern const int g_songChoiceTextIds[4];        // 0x00391840 (.rdata, text ids by song choice)
+extern UTF16 g_lineBreak[2];                    // 0x003EAFE0 (.data, the line break)
+int SongFlagsToChoice(unsigned flags);
 void Func_837F0(C_vt_003ABED4 *screen);         // 0x837F0 (this=ESI; the layout, not yet decompiled)
 
 // FUNCTION: 0x00083500 (NONMATCHING the inlined SetMode(3) (same allocation failure as Slot1 0x848A0) takes the registers: this goes to the stack ([ebp+8], the original keeps it in EBX and puts the constant 3 in ESI) and the frame is `and esp,-8` where the game has -16; without the SetMode call this arrives in EBX; tried: direct call from HarnessEntry, noinline caller helper, CVec4 locals in the FadeTo/layout stand-ins, SS_R7B stand-ins, mode local / if-else forms)
@@ -182,6 +188,83 @@ void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen)
 }
 
 void __stdcall Func_84570(C_vt_003ABED4 *screen);      // 0x84570 (ret 4; not yet decompiled)
+
+// The game expands SongFlagsToChoice (0x849D0) into 0x84570.
+static __forceinline int SongChoiceInline(unsigned flags)
+{
+    switch (flags & 7) {
+    case 1:
+        return 1;
+    case 4:
+        return 2;
+    case 7:
+        return 0;
+    }
+    return 3;
+}
+
+// The line break is appended with the header-inline string helpers (the game expands it at both sites).
+static __forceinline void AppendLineBreak(UTF16 *s)
+{
+    while (*s != 0)
+        s++;
+    WStrCpy(s, g_lineBreak);
+}
+
+// FUNCTION: 0x00084570 (NONMATCHING structure and frame (and esp,-16; sub esp,0x64) match; ours homes song/line1 in EDI/EBX where the game has EBX/EDI, IntToWStr stand-in takes value in EDX, and the game strcat/WStrCpy of the separator is expanded with a different shape; tried: WStrCat calls, WStrLen idx form, forceinline pointer-walk helper, inline WStrCat stand-in (becomes cdecl), row load order, unsigned char flags)
+// Refreshes the three visible rows of the soundtrack list (the selected song m_938 and its
+// neighbours): the row number, the "album/title/artist" lines, the second line with the song's
+// menu/race setting, and the row colour fading out with the distance from the selected row.
+__declspec(noinline) void __stdcall Func_84570(C_vt_003ABED4 *screen)
+{
+    char *base = (char *)screen;
+    for (int i = 0; i < 3; i++) {
+        UTF16 *number = (UTF16 *)(base + 0x04 + 6 * i);
+        UTF16 *line1 = (UTF16 *)(base + 0x110 + 0x100 * i);
+        UTF16 *line2 = (UTF16 *)(base + 0x580 + 0x40 * i);
+        int song = screen->m_938 + i - 1;
+        CSoundtrackInfo *info;
+        if (song < 0 || (unsigned)song >= (info = (CSoundtrackInfo *)screen->m_9BC)->m_songCount) {
+            *number = 0;
+            void *row = *(void **)(base + 0x92C + 4 * i);
+            *line1 = 0;
+            *line2 = 0;
+            if (row) {
+                CVec4 clear;
+                clear.x = 0.0f;
+                clear.y = 0.0f;
+                clear.z = 0.0f;
+                clear.w = 0.0f;
+                *(CVec4 *)((char *)row + 0x10) = clear;
+            }
+            continue;
+        }
+        IntToWStr(number, song + 1, 0, 0);
+        CMusicEntry entry;
+        if (((CSoundtrackInfo *)screen->m_9BC)->m_54) {
+            ((CSoundtrackInfo *)screen->m_9BC)->GetSong(song, &entry, 0, 0);
+            WStrCpy(line1, g_textBank->strings[entry.albumId]);
+            AppendLineBreak(line1);
+            WStrCat(line1, g_textBank->strings[entry.titleId]);
+            AppendLineBreak(line1);
+            WStrCat(line1, g_textBank->strings[entry.artistId]);
+            WStrCpy(line2, g_textBank->strings[g_songChoiceTextIds[SongChoiceInline(*(unsigned char *)&entry.flags)]]);
+        } else {
+            WStrCpy(line1, g_lineBreak);
+            ((CSoundtrackInfo *)screen->m_9BC)->GetSong(song, &entry, line1 + 1, 0x20);
+            *line2 = 0;
+        }
+        CVec4 color;
+        float a = kVec4One - AbsInt(i - 1) * 0.4f;
+        color.x = kVec4One;
+        color.y = kVec4One;
+        color.z = kVec4One;
+        color.w = a;
+        void *row = *(void **)(base + 0x92C + 4 * i);
+        if (row)
+            *(CVec4 *)((char *)row + 0x10) = color;
+    }
+}
 
 // FUNCTION: 0x00084ba0 (NONMATCHING the body's instructions follow the original but ours gets an `and esp,-8` frame (sub esp,0x5c, screen in [ebp+8]) and a rotated loop entry (jmp to the loop test) where the game has a plain 0x58-byte frame and a top-tested do-while; the frame disappears without the do-while back edge; tried: do/while, for(;;)+break, named preset.count, stand-in CVec4 for 0x84570, ALIGN_UNTRUSTED_CALL in the driver)
 // Steps to the next soundtrack that has songs (wrapping to the built-in one), selects it, restarts

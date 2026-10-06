@@ -1,3 +1,4 @@
+#include "common/pin.h"
 // Harness driver for src/frontend/widgets/C_vt_003AB4D0.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #define FE_WIDGETMGR
@@ -25,7 +26,7 @@ void *volatile g_drvEscapeLayers = &g_feHeapLayers;
 char       g_feCameraTarget[16];
 CVec4      g_feColourFade, g_feColourOn, g_feColourOff;
 float      g_feBlendScale;
-void *volatile g_drvEscape[] = { &g_feColourFade, &g_feColourOn, &g_feColourOff, &g_feBlendScale,
+void *volatile g_drvEscape[] = { &g_feColourFade, &g_feBlendScale,
                                  g_feCameraTarget, &g_profile };
 static volatile int g_sink[8];
 
@@ -67,7 +68,7 @@ void C_vt_003AB4D0::Rebuild()
     g_feClob();
 }
 
-void FeDrawFlash(CFeFlashSprite *spr, void *ctx) { g_sink[0] = (int)spr; }   // 0xD77A0
+void FeDrawFlash(CFeFlashSprite *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_sink[0] = (int)spr; }   // 0xD77A0
 void *volatile g_drvEscape2[] = { (void *)FeDrawFlash };
 
 // --- 0xD9730 Slot0 (in src): its callees and globals ---
@@ -81,6 +82,7 @@ void C_vt_003AB4D0::Func_DE220(float t)     // this=ESI, t=XMM0, realigns the st
     g_feClob();
     g_sink[2] += (int)this;
 }
+// esc35: the game body has fsin (0xE168D) but ASM_OPAQUE() here costs 0xE1F10 (142->156): left transparent, unexplained
 // 0xE12D0: this=EAX, t and flag on the stack, ret 8; 8-aligned? (realigns the stack).
 void C_vt_003AB4D0::Func_E12D0(float t, bool flag)
 {
@@ -146,7 +148,7 @@ void C_vt_003AB4D0::Func_DA910(float t)
 static void *volatile g_psink[4];
 static volatile float g_fsink[4];
 float g_barHeight;
-void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }
+void DrawFeBar(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */ g_sink[7] = (int)spr; }
 #include "../../../src/net/net_005.cpp"
 // 0xD6D20: three stack args (ret 0xC), realigns the stack.
 void __stdcall Func_D6D20(void *entry, float alpha, int flag)
@@ -195,7 +197,7 @@ SPickList5 g_fe_419B90[4];
 SPickList2 g_fe_41A360[32];
 float g_fe_39F530[8];
 CCarSlots g_carSlots;
-void *volatile g_drvEscapeE1CA0[] = { &g_carSlots, g_fe_419B90, g_fe_41A360, g_fe_39F530 };
+void *volatile g_drvEscapeE1CA0[] = { &g_carSlots, g_fe_419B90, g_fe_41A360 };
 static __declspec(noinline) void CallE1CA0(float t)
 {
     CVec4 al;
@@ -234,7 +236,7 @@ static __declspec(noinline) void CallE0E80()
 void C_vt_003AB4D0::Func_DF960() { CVec4 al; al.x = 1.0f; g_psink[1] = &al; g_sink[3] = (int)this; g_feClob(); g_sink[4] += (int)this; }
 // 0xD6670 / 0xD6980: p=ECX, slot=EDI, u=XMM0 (the second also a flag on the stack, ret 4); both realign the stack.
 void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u)
-{
+{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CVec4 al; al.x = u;
     g_psink[1] = &al; g_psink[2] = (void *)p; g_psink[3] = slot;
     g_feClob();

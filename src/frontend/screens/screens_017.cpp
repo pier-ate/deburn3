@@ -15,6 +15,7 @@
 #include "score/scoremessage.h"
 #include "gamemodes/savestate.h"
 #include "game/locks.h"
+#include "frontend/menuflow.h"
 #include <string.h>
 
 // The fixed profile blocks the loader refreshes (see savegame.cpp): g_vehicleUnlocked is the
@@ -25,6 +26,84 @@ extern SRecordHead g_recordsShown;      // 0x0044D4B8
 extern int g_saveSpaceNeeded;           // 0x0044CB14 (profile block)
 extern int g_saveSpaceFree;             // 0x0044CB18
 void ShowPrompt6Off();                  // 0x00080170 (screens_019)
+void HideHintWidget();                  // 0x00080270 (screens_019)
+
+#define PROFILE_PROMPT(IDX)     g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[IDX], 1, 0);     if (g_widgetMgr.m_w0D80.m_active)         g_widgetMgr.m_w0D80.Release();     g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);     return;
+// FUNCTION: 0x0007d8b0
+// Opens the prompt for a profile/save menu state (mode=EDI, screen=ESI): the hint widget text and
+// the prompt box for each of the 16 modes.
+__declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
+{
+    int &state = *(int *)((char *)screen + 4);
+    if (g_widgetMgr.m_w68F0.m_active)
+        g_widgetMgr.m_w68F0.Release();
+    int value;
+    switch (mode) {
+    case 1:
+        PROFILE_PROMPT(0x2310 / 4)
+    case 6:
+        PROFILE_PROMPT(0x22F0 / 4)
+    case 10:
+        PROFILE_PROMPT(0x218 / 4)
+    case 7:
+        PROFILE_PROMPT(0x22F4 / 4)
+    case 0:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x2304 / 4], 0, 0);
+        HideHintWidget();
+        return;
+    case 3:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x2300 / 4], 0, 0);
+        HideHintWidget();
+        return;
+    case 4:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x22EC / 4], 0, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+        *((char *)&g_menuFlow + 0x4D1) = 0;
+        *((char *)&g_menuFlow + 0x4D2) = 0;
+        return;
+    case 5:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x22B8 / 4], 0, 0);
+    case 12:
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+        return;
+    case 8:
+        PROFILE_PROMPT(0x22F8 / 4)
+    case 9:
+        g_saveSpaceFree = g_saveDevice.m_freeClusters;
+        value = g_saveSpaceNeeded - g_saveSpaceFree;
+        FormatInt(&value, *(UTF16 **)((char *)screen + 0xC), g_textBank->strings[0x214 / 4]);
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, *(const unsigned short **)((char *)screen + 0xC), 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+        return;
+    case 14:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x220 / 4], 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        if (state == 0x12)
+            g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+        else
+            g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+        return;
+    case 15:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x22E0 / 4], 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        if (state == 0x12) {
+            g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+            return;
+        }
+        g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+        return;
+    default:
+        return;
+    }
+}
 
 // FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXHPAVC_vt_003ABEF4@@@Z (NONMATCHING all blocks, tables, registers match except state 5: the game's `key==0x31` there is `jmp 0x7dc09` into the state-0/0x31 block (state=2; close prompt), ours a 0x20-byte inline copy; so later offsets shift; tried: goto into the 0x31 label (compiler moves the shared block to the end and hoists state=2), goto to a shared close-prompt label for state 6/0x32, separate vs grouped 0x32/0x36-0x39 arms (dword table needs separate), mode local for the EDI constant)
 // Profile/save menu key handler (key=EAX, screen=ECX; called with g_screenMgr.m_s1810 from
