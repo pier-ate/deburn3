@@ -28,6 +28,11 @@ public:
     void PollMarkPrompt();              // 0x942B0 (this on the stack, ret 4): named-request confirm prompt
     void PollInvitePrompt2();           // 0x94C00 (this EBX): BlockEx mode 3
     void Func_932B0();                  // 0x932B0 (this EAX): not decompiled yet (the accept action)
+    void PollNameEntry();               // 0x92B30 (this EAX): states 6, 7 and 9: the typed name is confirmed / sent
+    void PollRosterList();              // 0x92EA0 (this EBX): the roster list's accept / back / pad keys
+    void PollBuddyPrompt();             // 0x93F40 (this on the stack, ret 4): the buddy action prompts (m_pad0f0 = sub state)
+    void Func_95510(int arg);           // 0x95510 (this EAX, arg on the stack, ret 4): not decompiled yet
+    int  &SubState() { return m_pad0f0; }
 
     struct SEntry
     {
@@ -88,5 +93,6 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
                      unsigned flags, COnlineScreen3ABF94 *screen);
 void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen);   // 0x94DF0 (state 10: the confirm prompt)
 void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen);   // 0x94F90
+void LobbyAddDone(bool ok, COnlineScreen3ABF94 *screen);     // 0x94DD0 (not decompiled yet)
 
 #endif

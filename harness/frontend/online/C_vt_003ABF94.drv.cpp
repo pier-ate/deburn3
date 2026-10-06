@@ -11,6 +11,8 @@ CTextBank *g_textBank;
 #define ONL_POLL
 #define ONL_CCC90
 #define ONL_ESCAPE_SCREEN_GLOBALS
+#define ONL_A7D50
+#define ONL_REL_AB5D8
 #include "online_standins.h"
 #include "common/align.h"
 
@@ -64,6 +66,7 @@ __declspec(noinline) void PlainCaller()
 {
     COnlineScreen3ABF94 *s = g_scrPtr;
     s->PollBrowseInput();
+    s->PollNameEntry();
     g_brClob();
     s->AddEntry(1, 2, true);
 }
@@ -79,6 +82,8 @@ __declspec(noinline) void PromptCaller()
     case 0xf: s->PollInvitePrompt0(); break;
     case 0x10: s->PollInvitePrompt1(); break;
     case 0x11: s->PollInvitePrompt2(); break;
+    case 0x12: s->PollRosterList(); break;
+    case 0x13: s->PollBuddyPrompt(); break;
     }
 }
 // The aligned frame lives in its own helper: an aligned HarnessEntry made every helper it calls, even through
@@ -105,5 +110,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     ALIGN_TAKE((g_alignTaken = (void *)&LobbyPromptCb0, g_alignTaken = (void *)&LobbyPromptCb1,
                 g_alignTaken = (void *)&LobbyPromptCb3, g_alignTaken = (void *)&LobbyPromptCb4,
                 g_alignTaken = (void *)&LobbyPromptCb5, g_alignTaken = (void *)&LobbyPromptCb6,
-                g_alignTaken = (void *)&LobbyPromptCb2, g_alignTaken = (void *)&LobbyPromptCb7));
+                g_alignTaken = (void *)&LobbyPromptCb2, g_alignTaken = (void *)&LobbyAddDone, g_alignTaken = (void *)&LobbyPromptCb7));
 }

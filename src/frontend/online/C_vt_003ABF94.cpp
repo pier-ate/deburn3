@@ -13,6 +13,9 @@
 #include "render/graphicsmgr.h"
 #include "core/textbank.h"
 #include "frontend/C_vt_003AB5A8.h"
+#include "cg1/unicode.h"
+#include "cg1/wstring.h"
+#include "frontend/online/screens_C_vt_003ABE14.h"     // OnlineShowPrompt
 
 // FUNCTION: 0x00092160 ?AddEntry@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
@@ -117,6 +120,80 @@ bool COnlineScreen3ABF94::Activate()
     return true;
 }
 
+// FUNCTION: 0x00092b30 ?PollNameEntry@COnlineScreen3ABF94@@ (NONMATCHING block layout + one compare: the game keeps the EARLIER `call CloseBusyDialog` copy (right after the AddBuddy arm; the state-7 len test jumps back to it) and puts the shared FeSetPrompt(2) tail LAST (after state 7's error arm), ours is the reverse; also `test eax,eax` after _stricmp where ours has `cmp eax,ebx` (the direct `if (_stricmp(..) == 0)` form gives test but stores m_state before the call); everything else identical; tried: if(!same), swapped AddBuddy arms (fixed that one), goto label in the else of state 9 / break layouts, direct _stricmp compare, bool temp)
+// States 9, 7 and 6: the name typed into the 0xF40 widget is added as a buddy (9), sent as a message (7)
+// or copied into the entry (6).
+void COnlineScreen3ABF94::PollNameEntry()
+{
+    switch (m_state) {
+    case 9: {
+        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+        if (WStrLen(name) > 0) {
+            char *buddy = (char *)this + 4;
+            UnicodeToUtf8(name, buddy, 0x10);
+            int same = _stricmp(buddy, (const char *)&g_netSession + 0x9704);
+            m_state = 10;
+            g_fe_5559A4 = false;
+            if (same == 0) {
+                if (g_fe_55599C) {
+                    g_feTexDict.Free(g_fe_55599C, g_widgetMgr.m_w4BF0.m_layer + 1);
+                    g_fe_55599C = 0;
+                }
+                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0x54], 0, false);
+            } else {
+                if (g_fe_55599C) {
+                    g_feTexDict.Free(g_fe_55599C, g_widgetMgr.m_w4BF0.m_layer + 1);
+                    g_fe_55599C = 0;
+                }
+                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+                m_150 = false;
+                m_152 = false;
+                if (g_buddyClient.AddBuddy(buddy, (BuddyDoneT)LobbyAddDone, this) == 0) {
+                    if (g_widgetMgr.m_w0E70.m_active)
+                        g_widgetMgr.m_w0E70.Func_CCC90();
+                    FeSetPrompt(0, g_textBank->strings[0x4B], 0xF, false);
+                } else
+                    EnterBrowse();
+            }
+        } else
+            CloseBusyDialog();
+        break;
+    }
+    case 7: {
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
+        if (WStrLen(name) > 0) {
+            char text[200];
+            m_state = 8;
+            UnicodeToUtf8(name, text, 200);
+            g_buddyClient.m_110Done = OnlineShowPrompt;
+            g_buddyClient.m_110User = this;
+            int error = BuddyTranslateError(
+                BuddyApiSendText(g_buddyClient.m_ref, m_name, text, BuddyErrorCallback, &g_buddyClient));
+            if (error == 0) {
+                g_widgetMgr.m_w4BF0.Func_BC490(text);
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
+            } else {
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
+            }
+        } else
+            CloseBusyDialog();
+        break;
+    }
+    case 6:
+        UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4), (char *)&m_34, 0xC8);
+        m_state = 5;
+        break;
+    }
+}
+
 // FUNCTION: 0x00092e70 ?CloseBusyDialog@COnlineScreen3ABF94@@ (NONMATCHING: only the argument set-up order of the Func_CDDD0 call (game `mov ecx; xor al,al; push 0`, ours `push 0; xor al,al; mov ecx`): the ONL_CDDD0 stand-in in online_standins.h, shared)
 void COnlineScreen3ABF94::CloseBusyDialog()
 {
@@ -126,6 +203,103 @@ void COnlineScreen3ABF94::CloseBusyDialog()
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
         EnterBrowse();
         break;
+    }
+}
+
+// FUNCTION: 0x00092ea0 ?PollRosterList@COnlineScreen3ABF94@@
+// The roster list: the pad's list keys re-open the prompt overlay for the selected buddy, accept opens
+// the buddy actions, back plays the cue and the two extra pad buttons toggle the presence / open the pages.
+void COnlineScreen3ABF94::PollRosterList()
+{
+    // The two pad arrays are separate scopes (a shared one moves `name` in the frame: R-frame, p397).
+    char name[16];
+    if (g_widgetMgr.m_w4BF0.Func_BC2F0()) {
+        g_widgetMgr.m_w4BF0.Func_BC490(name);
+        BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, name);
+        if (entry)
+            BuddyRosterFlag(entry);
+        int lo = g_widgetMgr.m_w0D80.Raw<int>(0x10);
+        int hi = g_widgetMgr.m_w0D80.Raw<int>(0x14);
+        lo |= 4;
+        if (g_widgetMgr.m_w0D80.m_active) {
+            CFeWidget *widget = &g_widgetMgr.m_w0D80;
+            widget->Release();
+        }
+        g_widgetMgr.m_w0D80.Func_D4700(lo, hi, 3);
+        return;
+    }
+    if (g_race.input.MenuAccept(0) && BuddyApiRosterCount(g_buddyClient.m_ref) > 0) {
+        g_sfx.Func_141440();
+        g_widgetMgr.m_w4BF0.Func_BC490(m_name);
+        m_state = 3;
+        Func_95510(0);
+        g_widgetMgr.m_w4BF0.Release();
+        g_widgetMgr.m_w6078.Release();
+        return;
+    }
+    if (g_race.input.MenuBack(0)) {
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    {
+        CPad *pads[kNumPads];
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[21].pressed != 0;
+            if (pressed) {
+                int lo = g_widgetMgr.m_w0D80.Raw<int>(0x10);
+                int hi = g_widgetMgr.m_w0D80.Raw<int>(0x14);
+                hi &= ~3;
+                g_sfx.Func_141440();
+                if (g_buddyClient.m_state == BUDDYSTATE_6) {
+                    g_buddyClient.m_state = BUDDYSTATE_ONLINE;
+                    BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+                    BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_presence, &g_buddyClient, 0);
+                    hi |= 1;
+                } else {
+                    g_buddyClient.m_state = BUDDYSTATE_6;
+                    BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+                    BuddyApiPresence(g_buddyClient.m_ref, 0, g_buddyClient.m_presence, &g_buddyClient, 0);
+                    hi |= 2;
+                }
+                if (g_widgetMgr.m_w0D80.m_active) {
+                    CFeWidget *widget = &g_widgetMgr.m_w0D80;
+                    widget->Release();
+                }
+                g_widgetMgr.m_w0D80.Func_D4700(lo, hi, 3);
+                return;
+            }
+        }
+    }
+    {
+        CPad *pads[kNumPads];
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[22].pressed != 0;
+            if (pressed) {
+                m_state = 9;
+                g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
+                g_widgetMgr.m_w0F40.Func_D0120(0x280);
+                g_widgetMgr.m_w0F40.Raw<int>(0x320C) = 0x10;
+                return;
+            }
+        }
     }
 }
 
@@ -235,6 +409,121 @@ void COnlineScreen3ABF94::PollDialog14()
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {
         g_widgetMgr.m_w0E70.Func_CCC90();
         EnterBrowse();
+    }
+}
+
+// FUNCTION: 0x00093f40 ?PollBuddyPrompt@COnlineScreen3ABF94@@ (NONMATCHING only the no-request else arm: the game reloads the whole dword [esp+0x1c] of the IsPending flag (`mov eax,[esp+0x1c]`, a real load, then test) and branches on it, ours knows the flag is false there and jumps straight to the success prompt; everything else (slots, order, switch) identical; tried: `r = pending` (bool), `*(int *)&pending`, union {bool; int}, int slot with (bool *) cast: the dword forms move the three flag slots (game 0x17/0x16/0x1c))
+// The buddy action prompts (sub state in m_pad0f0): the answer to the first prompt starts an
+// uninvite / remove / invite request, each follow-up prompt chains the next request, 4 shows the result.
+void COnlineScreen3ABF94::PollBuddyPrompt()
+{
+    CONV_STACK_THIS();
+    int result = g_widgetMgr.m_w0E70.Poll(0, true);
+    int r;
+    bool inGame;
+    bool pending;
+    switch (SubState()) {
+    case 0:
+        if (result == 4) {
+            bool flag;
+            g_sfx.Func_141440();
+            m_answer = false;
+            m_answered = false;
+            g_buddyClient.GetBuddyFlag(m_name, &flag);
+            g_buddyClient.IsInGame(m_name, &inGame);
+            g_buddyClient.IsPending(m_name, &pending);
+            if (flag) {
+                SubState() = 1;
+                r = g_buddyClient.Uninvite(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+            } else if (inGame) {
+                SubState() = 2;
+                r = g_buddyClient.RemoveBuddy(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+            } else if (pending) {
+                SubState() = 3;
+                r = g_buddyClient.Invite(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+            } else
+                r = pending;
+            if (r == 0) {
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(0, g_textBank->strings[0x34], 0xF, false);
+                return;
+            }
+            SubState() = 4;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(2, g_textBank->strings[0x36], 0, false);
+        } else if (result == 5) {
+            g_sfx.Func_141480();
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            EnterBrowse();
+        }
+        break;
+    case 1:
+        if (!m_answered)
+            return;
+        if (m_answer) {
+            m_answered = false;
+            g_buddyClient.IsInGame(m_name, &inGame);
+            g_buddyClient.IsPending(m_name, &pending);
+            if (inGame) {
+                SubState() = 2;
+                r = g_buddyClient.RemoveBuddy(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+            } else if (pending) {
+                SubState() = 3;
+                r = g_buddyClient.Invite(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+            } else {
+                SubState() = 4;
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0x35], 0, false);
+                return;
+            }
+            if (r == 0)
+                return;
+        }
+        SubState() = 4;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x36], 0, false);
+        break;
+    case 2:
+        if (!m_answered)
+            return;
+        if (m_answer) {
+            m_answered = false;
+            g_buddyClient.IsPending(m_name, &pending);
+            if (pending) {
+                SubState() = 3;
+                r = g_buddyClient.Invite(m_name, (BuddyDoneT)LobbyPromptCb2, this);
+            } else {
+                SubState() = 4;
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0x35], 0, false);
+                return;
+            }
+            if (r == 0)
+                return;
+        }
+        SubState() = 4;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x36], 0, false);
+        break;
+    case 3:
+        if (!m_answered)
+            return;
+        SubState() = 4;
+        if (m_answer) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(2, g_textBank->strings[0x35], 0, false);
+        } else {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(2, g_textBank->strings[0x36], 0, false);
+        }
+        break;
+    case 4:
+        if (result == 0) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            EnterBrowse();
+            g_sfx.Func_141440();
+        }
+        break;
     }
 }
 
