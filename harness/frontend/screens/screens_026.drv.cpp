@@ -6,6 +6,9 @@
 #define SS_POLL
 #define SS_SETPROMPT
 #define SS_F0EA0
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_R7B
 #include "screen_standins.h"
 #include "frontend/screens_026.h"
 #include "frontend/C_vt_003AC150.h"
@@ -258,5 +261,43 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     v->PromptCountdown();
     CScreenItemI14 *s = &g_screenA4;
     s->Slot0();
+    Func_88890(0x220000, &g_screenA4);
 }
 
+
+// --- 0x88890 (Func_88890) callees ---
+// 0x89FE0 Open: this=EAX, flags on the stack, ret 4.
+bool COnlineScreen3ABF84::Open(unsigned flags)
+{
+    CONV_STACK(flags);
+    g_ssSink[19] = (int)this;
+    g_ssClob();
+    g_ssSink[20] = flags;
+    return true;
+}
+// 0xB9C30 / 0xBA100 C_vt_003AB4F0::Start / Update (this=ESI); Start holds a 16-aligned object.
+static CVec4 *volatile g_026Align16;
+void C_vt_003AB4F0::Start(int mode)
+{
+    CONV_STACK(mode);
+    CVec4 v16; g_026Align16 = &v16;
+    g_ssClob();
+    m_style = (char)mode;
+    m_fade = 1.0f;
+}
+void C_vt_003AB4F0::Update()
+{
+    SS_NEED();
+    g_ssClob();
+    m_fade += m_fadeTime;
+}
+// 0x89330: screen on the stack, ret 4, 16-aligned frame.
+void __stdcall Func_89330(C_vt_003ABEA4 *screen)
+{
+    CONV_STACK(screen);
+    CVec4 v16; g_026Align16 = &v16;
+    g_ssClob();
+    g_ssSink[21] = (int)screen;
+}
+SOnlineBoardRow g_onlineBoard[8];
+void *volatile g_026Escape3[] = { g_onlineBoard, &g_feHeapLayers };

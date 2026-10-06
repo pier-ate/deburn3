@@ -2,6 +2,7 @@
 #include "frontend/online/screens_C_vt_003ABE7C.h"
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 #define FE_DEFINE_SCREEN_GLOBALS
+#define FE_STANDIN_FADE
 #include "../fe_standins.h"
 CTextBank *g_textBank;
 bool g_fe_4D617E;
@@ -82,6 +83,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
     g_screenFriends.ShowLobbyError(index);
     r += g_screenFriends.JoinEntry(index);
     g_screenFriends.Func_9E880();
+    r += g_screenFriends.Func_9C360((const char *)&g_screenFriends, index, (const char *)&g_feFade, index + 4);
+    g_screenFriends.Func_9E160();
     return r;
 }
 
@@ -166,3 +169,9 @@ bool C_vt_003AB550::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *tex
     g_onlSink[22] = (int)textPos + (int)textPivot + (int)anchor + (int)pivot + (int)size + text + mode + a9 + a10 + (int)height + (int)unused;
     return p[5] != 0;
 }
+
+int g_fe_557740[4];
+int g_46469C;
+CVec4 g_feTextColour;
+CFont *g_fontSmall;
+void *volatile g_escapeBars[] = { g_fe_557740, &g_46469C, &g_fontSmall, &g_feTextColour };

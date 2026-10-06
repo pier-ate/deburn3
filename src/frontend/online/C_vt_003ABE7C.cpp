@@ -1,5 +1,6 @@
 // Online friends list C_vt_003ABE7C (config/tu_split.csv tu 257, 0x9C330-0x9EA20, .CRT$XCU segment
 // 244: headers H1 H2 H3 H5 H4 H6).
+#include "core/conv.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include <stdio.h>
@@ -11,6 +12,166 @@
 #include "core/textbank.h"
 #include "cg1/lobbyclient.h"
 #include "camera/tracktables.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap, RawAt
+#include "frontend/online/screens_C_vt_003AC0C0.h"      // g_feTextBoxParams
+#include "frontend/C_vt_003AB4C0.h"
+#include "frontend/feicons.h"
+#include "frontend/fecommon.h"
+#include "frontend/felist.h"
+#include "net/fesprites.h"
+#include "frontend/menuflow.h"
+extern const char g_lobbyRequestData[];        // 0x003830E0 ""
+#include "frontend/fesprite.h"                          // g_feTextColour
+
+extern char g_fe_559F8C[];                      // 0x00559F8C
+extern CFeHelpText g_fe_46889C;                 // 0x0046889C the single help entry
+extern const unsigned short *g_fe_553F44;       // 0x00553F44 the text being typed (UTF-16)
+extern CVec2 g_feJoinTextPos;                   // 0x004053B0 {0, 168}
+extern CVec2 g_feJoinTextPivot;                 // 0x004053B8 {0.5, 0.5}
+extern CVec2 g_feJoinAnchor;                    // 0x004053C0 {64, 112}
+extern CVec2 g_feJoinSize;                      // 0x004053C8
+extern CVec2 g_feJoinPivot;                     // 0x004A2FB0
+extern float g_feJoinUnused;                    // 0x0056EA84
+
+// FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@ (NONMATCHING the game keeps this in ESI and a zero in EBX for the whole body (xor ebx,ebx at entry; push ebx / mov [m],bl / cmp word [p],bx) and the 9-slot text-heap loop is rolled with one pointer; ours uses immediate zeros, this in EBX and the strlen loop in EAX/EDX; tried: do-while pointer walk (rolled the loop), CONV_STACK_THIS)
+// Opens the friends list (the "join friend" screen): allocates the screen's text blocks, shows the
+// title, the help bar and the text box with its panel; remembers the host and room names of a game
+// being joined and asks the lobby to move to its room, or else clears both tables and asks the
+// lobby for the list of games.
+bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const char *roomName, int value)
+{
+    CONV_STACK_THIS();
+    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    unsigned short *text = g_feTextHeap;
+    g_feTextHeap += 0x20;
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    RawAt<unsigned short *>(this, 0x1270) = text;
+    unsigned short **slots = &RawAt<unsigned short *>(this, 0x1224);
+    int left = 9;
+    do {
+        text = g_feTextHeap;
+        g_feTextHeap += 0x20;
+        slots[10] = text;
+        text = g_feTextHeap;
+        g_feTextHeap += 6;
+        slots[0] = text;
+        slots++;
+    } while (--left);
+    const unsigned short *title = g_textBank->strings[0x1C8 / 4];
+    text = g_feTextHeap;
+    g_feTextHeap = text + WStrLen(title) + 0x20;
+    RawAt<unsigned short *>(this, 0x1274) = text;
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xE28 / 4]);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x41, 0, 0);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    Func_9E160();
+
+    g_fe_46889C.text = g_textBank->strings[0x1BC / 4];
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.list.count = 1;
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
+
+    const unsigned short *boxText = g_textBank->strings[0x1BC / 4];
+    int texture = g_feTextureId;
+    CVec2 offset(0.0f, 0.0f);
+    g_feTextBoxParams.offset = offset;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.size = 32.0f;
+    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_0B = false;
+    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
+    g_fe_554990 = box;
+    box->SetupTextBox(g_feJoinUnused, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feFade, boxText,
+                      &g_feTextBoxParams, 0x67, 0);
+    g_fe_554994 = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
+    g_fe_554994 = panel;
+    panel->SetupPanelEx(&g_feJoinAnchor, &g_feJoinPivot, &g_feJoinSize, 0x1B, 0);
+
+    RawAt<char>(&g_netSession, 0x9A56) = 0;
+    if (hostName) {
+        RawAt<int>(this, 0x1B10) = value;
+        RawAt<char>(this, 0x1B15) = 3;
+        char *dst = &RawAt<char>(this, 0x15C4);
+        char c;
+        int i = 0;
+        do {
+            c = hostName[i];
+            dst[i] = c;
+            i++;
+        } while (c);
+        dst = &RawAt<char>(this, 0x15A4);
+        i = 0;
+        do {
+            c = roomName[i];
+            dst[i] = c;
+            i++;
+        } while (c);
+        const unsigned short *const *strings = g_textBank->strings;
+        const unsigned short *prompt = strings[0xA8 / 4];
+        const unsigned short *button1 = 0;
+        const unsigned short *button2 = 0;
+        if (g_promptButtons[0].first <= 9)
+            button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+        if (g_promptButtons[0].second <= 9)
+            button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+        g_widgetMgr.m_w0E70.SetPromptTexts(0, prompt, button1, button2, 0xF, false);
+        g_netSession.m_lobby.SelectRoom(roomId);
+        RawAt<int>(&g_menuFlow, 0x6AC) = roomId;
+        return true;
+    }
+    RawAt<int>(this, 0x1B00) = 0;
+    RawAt<int>(this, 0x1B04) = 0;
+    RawAt<char>(this, 0x1B14) = 0;
+    RawAt<short>(this, 0x1AF8) = 0;
+    RawAt<short>(this, 0x1AFA) = 1;
+    RawAt<char>(this, 0x15C4) = 0;
+    RawAt<char>(this, 0x15A4) = 0;
+    RawAt<int>(this, 0x1B10) = -1;
+    m_count = 0;
+    RawAt<int>(this, 0x1B0C) = 0;
+    SOnlineListEntry1 *listA = (SOnlineListEntry1 *)((char *)this + 0x15E8);
+    SOnlineListEntry1 *listB = (SOnlineListEntry1 *)((char *)this + 0x1870);
+    for (int n = 0; n < 9; n++) {
+        SOnlineListEntry1 &b = listB[n];
+        SOnlineListEntry1 &a = listA[n];
+        b.m_3C = 0;
+        sprintf(b.name, g_lobbyRequestData);
+        b.id = 0;
+        b.m_08 = 0;
+        b.m_0C = 0;
+        b.m_34 = 0;
+        b.m_38 = 0;
+        b.m_44 = 0;
+        b.m_40 = -1;
+        a.m_3C = 0;
+        sprintf(a.name, g_lobbyRequestData);
+        a.m_34 = -1;
+        a.m_38 = -1;
+        a.m_40 = -1;
+        a.id = 0;
+        a.m_08 = 0;
+        a.m_0C = 0;
+        a.m_44 = 0;
+        a.m_30 = 5;
+    }
+    int first = RawAt<int>(this, 0x1B04);
+    RawAt<char>(this, 0x15A4) = 0;
+    g_netSession.m_lobby.ListGamesRange(first, 9, 0x3C, (LobbyGameListCb)OnlineListGameCb, this);
+    m_state = 0;
+    return true;
+}
 
 // FUNCTION: 0x0009c790 ?ShowLobbyError@COnlineScreen3ABE7C@@
 // Closes the list's widgets and shows the lobby error `code` as a prompt (-0x26: the "full" text).
@@ -122,6 +283,121 @@ int COnlineScreen3ABE7C::IsEntryJoinable(int index)
     return 0;
 }
 
+// The list's layout block at +0x1270 (0xDC bytes), set up by 0x9E160: ten column and five row
+// descriptors and the pointer to the cell table (Cell(0) at +0x134C).
+struct SOnlineGridCol { float x, w; bool flag; };           // 0xC bytes
+struct SOnlineGridRow { float x, w; bool flag; };           // 0xC bytes
+struct SOnlineGrid
+{
+    unsigned short *text;               // +0x00
+    unsigned short *title;              // +0x04
+    float           origin[2];          // +0x08 (a CVec2 written as a unit)
+    int             cols;               // +0x10
+    int             rows;               // +0x14
+    SOnlineGridCol *colTable;           // +0x18
+    SOnlineGridRow *rowTable;           // +0x1C
+    void           *cells;              // +0x20
+    unsigned short *text2;              // +0x24
+    SOnlineGridCol  colData[10];        // +0x28
+    SOnlineGridRow  rowData[5];         // +0xA0
+};
+typedef char CheckSize_SOnlineGrid[sizeof(SOnlineGrid) == 0x134C - 0x1270 ? 1 : -1];
+extern int g_fe_557740[4];              // 0x00557740 four words copied into every bar
+extern int g_46469C;                    // 0x0046469C
+extern CFont *g_fontSmall;              // 0x004D6188
+
+// FUNCTION: 0x0009e160 (NONMATCHING not compared past the grid set-up: the game keeps this in EAX with zero in EBX and writes the CVec2(-1,-1) temp as two dwords from a stack slot (mov esi,[esp+18h]); ours keeps this in ECX, immediate zeros and a different store schedule; the nested i/j loops follow the game structure but are untried; tried: 1 build)
+// Lays the five-column table out: the column and row tables, then for each of the ten rows the
+// cells, labels and bars (row 0 is the caption row; column 0 holds the row's highlight bar).
+void COnlineScreen3ABE7C::Func_9E160()
+{
+    SOnlineGrid *grid = (SOnlineGrid *)((char *)this + 0x1270);
+    grid->rowData[1].w = 238.0f;
+    grid->cells = (char *)this + 0x134C;
+    grid->rowData[2].w = 10.0f;
+    *(CVec2 *)grid->origin = CVec2(-1.0f, -1.0f);
+    grid->rowData[2].x = 105.0f;
+    grid->text2 = grid->text;
+    grid->rowData[0].x = 7.0f;
+    grid->rowData[3].w = 78.0f;
+    grid->rowData[4].w = 70.0f;
+    grid->colData[0].x = 5.0f;
+    grid->colTable = grid->colData;
+    grid->rowTable = grid->rowData;
+    grid->rowData[1].x = 5.0f;
+    grid->rowData[3].x = 5.0f;
+    grid->rowData[4].x = 5.0f;
+    grid->cols = 10;
+    grid->rows = 5;
+    grid->rowData[0].w = 11.0f;
+    grid->rowData[0].flag = false;
+    grid->rowData[1].flag = false;
+    grid->rowData[2].flag = false;
+    grid->rowData[3].flag = false;
+    grid->rowData[4].flag = false;
+    grid->colData[0].w = 24.0f;
+    grid->colData[0].flag = false;
+    grid->colData[1].x = 0.0f;
+    grid->colData[1].w = 24.0f;
+    grid->colData[1].flag = false;
+    for (int k = 2; k < 10; k++) {
+        grid->colData[k].x = 1.0f;
+        grid->colData[k].w = 24.0f;
+        grid->colData[k].flag = false;
+    }
+    for (int i = 0; i < 10; i++) {
+        for (int j = 0; j < 5; j++) {
+            int n = i * 5 + j;
+            if (j == 0) {
+                if (i > 0) {
+                    SOnlineBar &bar = Bar(i - 1);
+                    RawAt<CVec2>(&bar, 0x10) = CVec2(11.0f, 14.0f);
+                    bar.colour = g_feFade.colour;
+                    RawAt<int>(&bar, 0x30) = g_46469C;
+                    RawAt<int>(&bar, 0x20) = g_fe_557740[0];
+                    RawAt<int>(&bar, 0x24) = g_fe_557740[1];
+                    RawAt<int>(&bar, 0x28) = g_fe_557740[2];
+                    RawAt<int>(&bar, 0x2C) = g_fe_557740[3];
+                    RawAt<CVec2>(&bar, 0x18) = CVec2(0.5f, 0.5f);
+                    Cell(n).data = &bar;
+                }
+                Cell(n).draw = 0;
+                Cell(n).drawText = 0;
+                continue;
+            }
+            if (i == 0) {
+                Label(n).colour = g_feTextColour;
+                Label(n).text = g_textBank->strings[g_onlineRowTexts2[j]];
+                Cell(n).draw = FeDrawCell;
+                Cell(n).drawText = FeDrawCellText;
+            } else {
+                Label(n).colour = g_feFade.colour;
+                if (j == 1) {
+                    Label(n).text = RawAt<unsigned short *>(this, 0x1248 + i * 4);
+                    Cell(n).draw = FeDrawCell;
+                    Cell(n).drawText = FeDrawCellText;
+                } else if (j == 4) {
+                    Label(n).text = m_rowText[i - 1];
+                    Cell(n).draw = FeDrawCell;
+                    Cell(n).drawText = FeDrawCellText;
+                } else {
+                    Cell(n).draw = 0;
+                    Label(n).text = 0;
+                    Cell(n).drawText = 0;
+                }
+            }
+            if (j == 4)
+                RawAt<CVec2>(&Label(n), 0x10) = CVec2(0.5f, 0.0f);
+            else
+                RawAt<CVec2>(&Label(n), 0x10) = CVec2(0.0f, 0.0f);
+            RawAt<float>(&Label(n), 0x20) = 24.0f;
+            RawAt<CFont *>(&Label(n), 0x24) = g_fontSmall;
+            RawAt<int>(&Label(n), 0x2C) = 0;
+            Cell(n).data = (char *)&Label(n) - 0x20;
+        }
+    }
+}
+
 // FUNCTION: 0x0009e590 ?SetRowIcon@COnlineScreen3ABE7C@@
 // Shows or hides the icon of column 0 of a table row and tints the row's bar by whether the entry
 // can be joined.
@@ -220,13 +496,6 @@ void COnlineScreen3ABE7C::SetRowCount(int cur, int row, int max)
         Label(row * 5 + 9).colour = g_feColourHighlight;
 }
 
-extern const unsigned short *g_fe_553F44;       // 0x00553F44 the text being typed (UTF-16)
-extern CVec2 g_feJoinTextPos;                   // 0x004053B0 {0, 168}
-extern CVec2 g_feJoinTextPivot;                 // 0x004053B8 {0.5, 0.5}
-extern CVec2 g_feJoinAnchor;                    // 0x004053C0 {64, 112}
-extern CVec2 g_feJoinSize;                      // 0x004053C8
-extern CVec2 g_feJoinPivot;                     // 0x004A2FB0
-extern float g_feJoinUnused;                    // 0x0056EA84
 
 // FUNCTION: 0x0009e880 ?Func_9E880@COnlineScreen3ABE7C@@ (NONMATCHING only the FormatWithText arg load order: the game loads the text bank/fmt chain, stores text[0], then loads this+0x1274 and pushes it after the add esp; ours loads this+0x1274 first; tried: fmt local, dst local, array assigned vs initialised, inline fmt)
 // Confirms the typed password (state 5): joins the entry, then swaps the dialog for the "joining"

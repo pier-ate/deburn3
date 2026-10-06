@@ -29,7 +29,7 @@ int   g_fe_463B70, g_fe_463B74;
 int   g_tourRaceArgs[4];
 
 // 0x9C360: this and four ints on the stack (ret 0x14); holds an 8-aligned object in the original.
-void COnlineScreen3ABE7C::Func_9C360(int a, int b, int c, int d)
+bool COnlineScreen3ABE7C::Func_9C360(const char *a, int b, const char *c, int d)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -37,8 +37,9 @@ void COnlineScreen3ABE7C::Func_9C360(int a, int b, int c, int d)
     CONV_STACK(c);
     CONV_STACK(d);
     ALIGN_NEED();
-    g_sink[2] = (int)this + a + b + c + d;
+    g_sink[2] = (int)this + (int)a + b + (int)c + d;
     g_clob();
+    return true;
 }
 // 0x9E880: this in ESI.
 void COnlineScreen3ABE7C::Func_9E880()

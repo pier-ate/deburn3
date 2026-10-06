@@ -5167,3 +5167,5 @@ address,name,kind,convention,confidence,source,notes
 0x00557740,g_fe_557740,data,CVec4,low,p414_fron,second cell colour of the online table rows
 0x003956E0,kLayoutFadeTime,data,float[5],medium,p414_fron,per-element fade duration for C_vt_003AB478::Layout
 0x00395708,kLayoutLayer,data,uchar[5],medium,p414_fron,per-element heap layer offset for C_vt_003AB478::Layout
+0x00089330,Func_89330,function,stdcall(screen on stack; ret 4; and esp -16),low,p415_fron,leaderboard screen layout; not decompiled
+0x0009E160,COnlineScreen3ABE7C::Func_9E160,function,custom(this=EAX; and esp -16),medium,p415_fron,lays out the 10x5 friends table (columns rows cells labels bars)

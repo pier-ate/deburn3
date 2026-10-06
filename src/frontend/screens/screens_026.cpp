@@ -633,6 +633,76 @@ void CMaskScreenView::Func_887C0()
     }
 }
 
+// 0x89330 (screen on the stack, ret 4, `and esp,-16` frame; same TU, not decompiled yet): sets up the
+// leaderboard screen's widgets.
+void __stdcall Func_89330(C_vt_003ABEA4 *screen);
+
+// One row of g_onlineBoard as the reset below writes it (SOnlineBoardRow keeps the rest as padding).
+struct SBoardRowReset
+{
+    char  m_used, m_b1, m_b2, m_b3;     // +0x00
+    int   m_04;
+    float m_08, m_0C;
+    int   m_10, m_14;
+    int   m_18, m_1C, m_20, m_24;
+    char  m_28, m_29, m_2A, m_2B;
+    int   m_score, m_30, m_34;
+};
+typedef char CheckSize_SBoardRowReset[sizeof(SBoardRowReset) == sizeof(SOnlineBoardRow) ? 1 : -1];
+
+// FUNCTION: 0x00088890 (NONMATCHING only the fader tail schedule: the game keeps the layer in ECX, computes layer+1/+2 first and loads the 55927D flag after them (mov cl); ours loads the flag first so the layer lands in EAX/EDX; board reset, prologue and calls match; tried: store orders, outer/inner locals, flag local)
+// Opens a leaderboard screen with the widget mask `mask`: clears the eight board rows, shows the
+// title text and starts the fade (Open 0x89FE0, then Func_89330 lays the screen out).
+bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
+{
+    CVec4 conv16;
+    (void)conv16;
+    reinterpret_cast<COnlineScreen3ABF84 *>(screen)->Open(mask);
+    SBoardRowReset *rows = reinterpret_cast<SBoardRowReset *>(g_onlineBoard);
+    for (int i = 0; i < 8; i++) {
+        SBoardRowReset &r = rows[i];
+        r.m_used = 0;
+        r.m_b1 = 0;
+        r.m_b2 = 0;
+        r.m_b3 = 0;
+        r.m_04 = 0;
+        r.m_08 = 0.0f;
+        r.m_0C = 0.0f;
+        r.m_10 = 0;
+        r.m_1C = 0;
+        r.m_18 = 0;
+        r.m_20 = 0;
+        r.m_24 = 0;
+        r.m_28 = 0;
+        r.m_29 = 0;
+        r.m_score = 0;
+        r.m_30 = 0;
+        r.m_34 = 0;
+    }
+    g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0x904 / 4]);
+    g_widgetMgr.m_w0A7C.Refresh();
+
+    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    int layer = fader.m_layer;
+    int outer = layer + 1;
+    int inner = layer + 2;
+    fader.m_active = true;
+    fader.m_0B = false;
+    fader.m_style = 8;
+    fader.m_64 = g_feFlag_55927D;
+    fader.m_fade = -1.0f;
+    fader.m_fadeTime = -1.0f;
+    fader.m_68 = false;
+    g_feHeapLayers[inner].mode = 16;
+    g_feHeapLayers[outer].mode = 8;
+    if (fader.m_64) {
+        fader.Start(0);
+        fader.Update();
+    }
+    Func_89330(screen);
+    return true;
+}
+
 // FUNCTION: 0x000892f0
 int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b)
 {

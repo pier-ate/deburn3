@@ -64,7 +64,8 @@ public:
     void SetRowHeader(int row, int kind);   // 0x9E600 (this EDI, row EAX, kind ECX)
     void SetRowLabel(int row, int textIndex);   // 0x9E740 (this ECX, row EAX, textIndex EDX)
     void SetRowCount(int cur, int row, int max);    // 0x9E7D0 (this EDI, cur EAX, row ECX, max on the stack, ret 4)
-    void Func_9C360(int a, int b, int c, int d);    // 0x9C360 (this and four ints on the stack, ret 0x14; p174_fe: added, placeholder name)
+    bool Func_9C360(const char *hostName, int roomId, const char *roomName, int value);    // 0x9C360 (this and four ints on the stack, ret 0x14; p174_fe: added, placeholder name)
+    void Func_9E160();                  // 0x9E160 (this EAX): lays the five-column table out (not decompiled yet)
     void Func_9E880();                  // 0x9E880 (this ESI; p174_fe: added, placeholder name)
     bool JoinEntry(int index);          // 0x9D490 (this ECX, index EAX; p172_fe, placeholder name): joins the lobby game of list entry `index`
 

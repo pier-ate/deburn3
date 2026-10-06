@@ -86,13 +86,14 @@ bool CMaskScreenView::Func_87B40(const unsigned short *list, bool a)
 }
 // p49_hot stand-ins (callees of OnMessage / Enter1 / OnButton, not decompiled).
 // 0x88890 / 0x8B210: mask=EAX, screen on the stack, ret 4.
-void __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
+bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
 {
     CONV_STACK(screen);
     g_onlSink[15] = mask;
     W4A_NEEDS_ALIGNED();
     g_onlClob();
     g_onlSink[16] = (int)screen;
+    return true;
 }
 bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
 {
