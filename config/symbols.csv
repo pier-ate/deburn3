@@ -4932,3 +4932,9 @@ address,name,kind,convention,confidence,source,notes
 0x0041A360,g_fe_41A360,data,,medium,p366_fron,per-event panel point lists: {items,count} (9/12/7 per region)
 0x0039F530,g_fe_39F530,data,,low,p366_fron,per-track float scale (x0.2 for the panel f argument)
 0x005715B0,g_fe_5715B0,data,,low,p366_fron,scale of the entry blink clock (g_fe_5715A8+8)
+0x000EFC60,C_vt_003AB4C8::Func_EFC60,function,thiscall-ltcg,medium,p367_fron,selector arrows of an item (this=EAX; item stack; x=XMM5; ret 4)
+0x000CF820,FeDrawArrowCell,function,cdecl,medium,p367_fron,draw callback: cell then 3-point arrow via Draw2DStrip; no direct callers
+0x004646C8,g_feTexture4646C8,data,,medium,p367_fron,CTexture* used by the arrow sprites of C_vt_003AB4C8
+0x004A33A0,g_fe_4A33A0,data,,medium,p367_fron,CVec4 marker colour compared by FeDrawArrowCell (text cell)
+0x005720F0,g_fe_5720F0,data,,low,p367_fron,float scale passed to SetItem by Func_EF170
+0x00572044,g_fe_572044,data,,low,p367_fron,dword (float bits) label anchor x passed to Func_EF450 by Func_EF170

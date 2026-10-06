@@ -10,6 +10,11 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"
+#include "frontend/menudesc.h"
+#define FE_WIDGETMGR
+#define FE_FEFREE
+#define FE_ALLOC
+#include "widget_standins.h"
 
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
@@ -103,6 +108,44 @@ __declspec(noinline) void BarCallerB(float t)
     g_w4C8.MoveBar(t);
 }
 
+// 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
+static void __fastcall SinkFast4C8(int a, int b) { g_sink[10] = a + b; g_clob(); }
+PIN_FUNC(SinkFast4C8);
+void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(b);
+    SinkFast4C8(0, c);
+    g_sink[11] = a + b + (int)this;
+}
+CTexture *g_feTexture4646C8;
+int g_feTextureId;
+CFeHeapLayer *g_feHeapLayers;
+unsigned short *g_feTextHeap;
+float g_fe_5720F0;
+int g_fe_572044;
+void *volatile g_esc4C8c[] = { &g_feTextureId, &g_feHeapLayers, &g_feTextHeap, &g_fe_5720F0, &g_fe_572044 };
+CVec4 g_feColourSelected;
+void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink[12] = (int)spr; }
+#include "frontend/widgets/fe_setimage.h"
+CFeUVRect g_feIconUVs[24];
+void *volatile g_esc4C8b[] = { &g_feTexture4646C8, &g_feColourSelected, g_feIconUVs };
+
+static __declspec(noinline) void ArrowCaller(int item, float x)
+{
+    FE_ALIGNED_FRAME();
+    g_w4C8.Func_EFC60(item, x);
+}
+
+static __declspec(noinline) void MenuOpenCaller(const SMenuHeader *h, float cx, const SMenuBody *b)
+{
+    FE_ALIGNED_FRAME();
+    g_w4C8.Func_EF170(h, cx, b);
+}
+const SMenuHeader *volatile g_menuHdr;
+const SMenuBody *volatile g_menuBody;
+
 extern "C" __declspec(dllexport) int HarnessEntry(int item, bool on, float t)
 {
     C_vt_003AB4C8 *w = &g_w4C8;
@@ -111,6 +154,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(int item, bool on, float t)
     w->SetItemEnabled(on, item);        // 0x7983E: esi=this, al, edi
     BarCallerA(t);
     BarCallerB(t);
+    ArrowCaller(item, t);
+    MenuOpenCaller(g_menuHdr, t, g_menuBody);
     g_w558.Init();                      // 0x6076E: lea eax,[edi+0xAC4]
     g_mgr4C8.m_w4C8.Init();             // 0x60784: lea eax,[edi+0xB9C]; call (0xEF060)
     return 0;

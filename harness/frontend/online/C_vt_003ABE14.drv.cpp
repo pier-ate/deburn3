@@ -73,14 +73,6 @@ bool C_vt_003AB560::Func_BC490(char *out)
 }
 
 // 0xB03B0 State3 is a real function now (src). Its NONMATCHING pad (push ecx) is the alignment mode.
-// State handlers not in this case. 0xAFCD0: this=EAX, calls out.
-void COnlineScreen3ABE14::State0()
-{
-    ONL_ALIGNED_FRAME();
-    *(char *)&m_list = (char)m_state;
-    m_state = 1;
-    g_onlClob();
-}
 void COnlineScreen3ABE14::Slot1() {}    // 0x20CD0, the shared empty function
 COnlineScreen3ABE14 g_screen6DF4;
 void (*volatile g_onlPinCb)(bool, void *);

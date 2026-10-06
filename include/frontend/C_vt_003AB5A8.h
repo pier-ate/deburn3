@@ -19,6 +19,25 @@ struct CFeIdPair
 };
 extern const CFeIdPair g_fePageIds[];   // 0x003973C4
 
+// p367_fron (added; placeholder names): the cell drawn by 0xCF820 (an image/text box at +0, then a
+// tint, the arrow offset and two flags). +0x10/+0x18 are the SFeScaledText / CFeImageBox view.
+struct CFeArrowCell
+{
+    CVec4 colour;                       // +0x00 compared against g_fe_4A33A0: equal = text cell
+    CVec2 pivot;                        // +0x10
+    CVec2 size;                         // +0x18
+    CVec4 tint;                         // +0x20
+    CVec2 arrowScale;                   // +0x30 the arrow's offset in units of size
+    char  m_38;
+    bool  visible;                      // +0x39
+    bool  pointsRight;                  // +0x3A
+};
+// 0xCF820 (a draw callback, no direct callers; stack args, caller-pop; `and esp,-16` frame): draws
+// the cell through FeDrawScaledText / DrawFeIconAnchored, then its three-point arrow with
+// Draw2DStrip. The third argument is unused.
+void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const struct CFeIconXform *xf,
+                     const CFeArrowCell *cell);
+
 class C_vt_003AB5A8 : public CFeWidget
 {
 public:

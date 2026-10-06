@@ -363,6 +363,52 @@ void FeDrawScaledText(const SFeScaledText *text, const CVec2 *scale, const CVec2
     ((void (*)(void *, void *))sprite.draw)(&rect, &sprite.invSize);
 }
 
+extern CVec4 g_fe_4A33A0;               // 0x004A33A0 (the "text cell" marker colour)
+void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count);  // 0x1C7C90
+
+// FUNCTION: 0x000cf820 (NONMATCHING structure, branch layout, calls and the pointsRight arms match; ours has frame 0x94 against 0x74 (game shares [esp+0x20..] between the clamped colour / pos*scale / size*arrowScale temporaries and [esp+0x40] between the tint and the points) and a different load order of the products; the 0xCF640 callee arrives with text in EDX (its own NONMATCHING); tried: tint in an inner block, pts brace-init, unnamed scaled/base, tint inline in Vec4Min)
+// A draw callback (no direct callers): draws the cell, then its small arrow triangle.
+void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const CFeIconXform *xf,
+                     const CFeArrowCell *cell)
+{
+    CVec4 one;
+    one.x = 1.0f;
+    one.y = 1.0f;
+    one.z = 1.0f;
+    one.w = 1.0f;
+    if (!cell->visible)
+        return;
+    if (FeVec4Equal(g_fe_4A33A0, cell->colour))
+        FeDrawScaledText((const SFeScaledText *)cell, size, pos, (const SFeTextStyle *)xf);
+    else
+        DrawFeIconAnchored((const CFeImageBox *)cell, xf, pos, size);
+    CVec2 scaled = *pos * xf->scale;
+    SFeIconRect out;
+    out.pos = xf->offset + scaled;
+    CVec4 tint = cell->tint * xf->tint;
+    out.colour = Vec4Min(tint, one);
+    CVec2 base = out.pos + cell->size * cell->arrowScale;
+    CVec2 pts[3];
+    pts[0] = base;
+    pts[1] = base;
+    pts[2] = base;
+    if (cell->pointsRight) {
+        pts[0].x -= 4.0f;
+        pts[1].x += 4.0f;
+        pts[1].y -= 8.0f;
+        pts[2].x += 4.0f;
+        pts[2].y += 8.0f;
+    } else {
+        pts[0].x += 4.0f;
+        pts[1].x -= 4.0f;
+        pts[1].y -= 8.0f;
+        pts[2].x -= 4.0f;
+        pts[2].y += 8.0f;
+    }
+    CVec2 zero(0.0f, 0.0f);
+    Draw2DStrip(pts, &out.colour, &zero, 3);
+}
+
 // FUNCTION: 0x000cfa90 ?Func_CFA90@C_vt_003AB5A8@@QAEXG@Z (NONMATCHING only the load schedule of the two WStrNCat/WStrNCpy tails in cases 8 and default: the game loads text, n, lea ecx, then max and pushes it, and pushes max before loading the dst for the final WStrNCpy; ours loads max first; everything else (prologue, case order, calls, conventions) matches; tried: arguments inline, rest local, room local, text/n/room locals)
 // One key press of the text entry (this=ESI): a fresh entry (flag +0x1D) is cleared by any key but
 // Enter; Enter (10) reports the event and empties the text, Backspace (8) deletes the character

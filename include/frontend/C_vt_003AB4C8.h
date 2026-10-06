@@ -42,6 +42,10 @@ public:
     // 0xEF450 (this, item, first word of the item's sprite, selected on the stack, ret 0x10):
     // not decompiled.
     void Func_EF450(int item, int firstWord, bool selected);
+    // 0xEFC60 (p367_fron added; placeholder name): shows (or, for a disabled / non-selectable
+    // item, frees) the two arrow sprites at m_A4/m_A8 beside the item; this=EAX, item on the
+    // stack, x=XMM5, ret 4.
+    void Func_EFC60(int item, float x);
     // The item records at m_10 (0x14 bytes each).
     struct CItem4C8 *Items() const { return (struct CItem4C8 *)m_10; }
 

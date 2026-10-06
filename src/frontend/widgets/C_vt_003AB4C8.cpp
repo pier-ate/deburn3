@@ -12,6 +12,8 @@
 #include "core/conv.h"
 #include "frontend/feicons.h"
 #include "cg1/fenode.h"
+#include "frontend/C_vt_003AB5D8.h"       // CFeSprite, g_feIconUVs
+#include "frontend/menudesc.h"
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 extern CFont *g_fontSmall;              // 0x004D6188
@@ -47,6 +49,168 @@ void C_vt_003AB4C8::Init()
     m_D0 = 0;
     m_D4 = 0;
     m_D8 = 0;
+}
+
+extern CVec4 g_feColourSelected;        // 0x00557890 (g_feFade+0x10)
+extern CTexture *g_feTexture4646C8;     // 0x004646C8 the front end's arrow/icon texture
+
+// FUNCTION: 0x000efc60 (NONMATCHING structure, branches, both SetImage/Alloc/Free/D4700 sequences and conventions match; x arrives in XMM3 (game XMM5) because ours loads the 5.0/21.0/0.5 constants on demand (game hoists 1.0, 5.0, 12, 21, 0.5 into XMM0,6,2,3,4 before the first call and keeps them for the second) and the frame is 0x28 against 0x20; tried: all CVec2 locals before the Allocs, both positions before the first call, named 0.5 local)
+// Selector arrows of an item (this=ESI, item on the stack, x=XMM5): a selectable, enabled item
+// gets a left arrow at x - 5 and a right arrow behind its first label (right of the label's
+// width); anything else frees both. The 0xD80 widget is re-opened with the 0x100 flag.
+void C_vt_003AB4C8::Func_EFC60(int item, float x)
+{
+    int layer = m_layer + 2;
+    CItem4C8 *it = &Items()[item];
+    unsigned char type = it->type;
+    float y = (float)item * 32.0f + Raw<float>(0xE4);
+    if ((type == 3 || type == 4 || type == 5 || type == 2 || type == 6 || type == 7 || type == 8) &&
+        !it->disabled) {
+        if (m_A4 == 0)
+            m_A4 = (int)g_feTexDict.Alloc(layer, m_D8);
+        if (m_A8 == 0)
+            m_A8 = (int)g_feTexDict.Alloc(layer, m_D8);
+        CVec2 size(12.0f, 21.0f);
+        CVec2 pivot(1.0f, 0.5f);
+        CVec2 pos(x - 5.0f, y);
+        ((CFeSprite *)m_A4)->SetImage(&pos, &pivot, &size, &g_feColourSelected, g_feTexture4646C8,
+                                      &g_feIconUVs[19].uv0, &g_feIconUVs[19].uv1, 0);
+        CVec2 pivot2(0.0f, 0.5f);
+        CVec2 pos2(((CFeSprite *)m_lists[1][item])->size.x + x + 5.0f, y);
+        ((CFeSprite *)m_A8)->SetImage(&pos2, &pivot2, &size, &g_feColourSelected, g_feTexture4646C8,
+                                      &g_feIconUVs[20].uv0, &g_feIconUVs[20].uv1, 0);
+        if (g_widgetMgr.m_w0D80.m_active) {
+            CFeWidget *w = &g_widgetMgr.m_w0D80;
+            int a = w->Raw<int>(0x10);
+            int b = w->Raw<int>(0x14);
+            w->Release();
+            g_widgetMgr.m_w0D80.Func_D4700(a | 0x100, b, 0xF);
+        } else {
+            g_widgetMgr.m_w0D80.Func_D4700(0x100, 0, 0xF);
+        }
+        Raw<float>(0xE8) = 0.0f;
+        Raw<float>(0xEC) = 1.0f;
+    } else {
+        if (m_A4 != 0) {
+            g_feTexDict.Free((void *)m_A4, layer);
+            m_A4 = 0;
+        }
+        if (m_A8 != 0) {
+            g_feTexDict.Free((void *)m_A8, layer);
+            m_A8 = 0;
+        }
+        if (g_widgetMgr.m_w0D80.m_active) {
+            CFeWidget *w = &g_widgetMgr.m_w0D80;
+            int a = w->Raw<int>(0x10);
+            int b = w->Raw<int>(0x14);
+            w->Release();
+            g_widgetMgr.m_w0D80.Func_D4700(a | 0x100, b, 3);
+        }
+    }
+}
+
+extern float g_fe_5720F0;               // 0x005720F0 (the scale a fresh item is set to)
+extern int g_fe_572044;                 // 0x00572044 (the label anchor x of a fresh item, a float bit pattern)
+extern unsigned short *g_feTextHeap;    // 0x00559278 front-end text heap (screens_C_vt_003ABF04.h)
+
+// 0x1C1530 CFeNode::AddChild inlined into the widget (as in C_vt_003AB490.cpp).
+static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+static __forceinline void FeResetRect(CFeSpriteDef *n)
+{
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+}
+static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
+{
+    CVec2 p(x, y);
+    n->pos = p;
+}
+static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
+{
+    CVec2 p(x, y);
+    n->size = p;
+}
+
+// FUNCTION: 0x000ef170 ?Func_EF170@C_vt_003AB4C8@@QAEXPBUSMenuHeader@@MPBUSMenuBody@@@Z (NONMATCHING the two inlined CFeNode::AddChild copies: the game branches `jne alloc; xor eax,eax; jmp stores` (null block materialised as 0) where ours jumps straight to the stores, which shifts every later offset; prologue order (movsx first, saved layer before the [esi+0xc] stores) now matches except the body load; also the game returns bool (mov al,1; header declares void, 10 callers ignore it); tried: layer read at the top, layer read late; AddChild copied from 0x1C1530 as in C_vt_003AB490.cpp)
+// Opens the menu (this=ESI, header=EAX, centreX=XMM1, body on the stack): two root nodes under
+// the front end's root (the item column frame at m_D4, the item parent at m_D8), a label sprite
+// per column entry (SetItem / Func_EF450), the highlight bar (m_D0) and the bar's position.
+void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+{
+    int layer = m_layer;
+    m_active = true;
+    m_0B = false;
+    CFeNode *root = (CFeNode *)g_feTextureId;
+    Raw<float>(0xE0) = -1.0f;
+    m_0C = (int)header;
+    m_10 = (int)body;
+    Raw<int>(0xDC) = -1;
+    float h = (float)header->columns * 32.0f;
+    Raw<float>(0xE4) = centreX - h * 0.5f;
+    m_D4 = (int)FeAddChildInline(root);
+    FeResetRect((CFeSpriteDef *)m_D4);
+    FeSetPos((CFeSpriteDef *)m_D4, g_fe_572104[0], Raw<float>(0xE4) - 48.0f);
+    FeSetSize((CFeSpriteDef *)m_D4, g_fe_408A28 - 5.0f, h + 64.0f);
+    g_feHeapLayers[m_layer + 3].m_0C = m_D4;
+    m_D8 = (int)FeAddChildInline(root);
+    FeResetRect((CFeSpriteDef *)m_D8);
+    if (((SMenuHeader *)m_0C)->columns > 0) {
+        const SMenuBody *item = body;
+        int i = 0;
+        do {
+            m_lists[0][i] = g_feTexDict.Alloc(layer + 1, m_D8);
+            m_lists[1][i] = 0;
+            m_lists[2][i] = 0;
+            m_lists[3][i] = 0;
+            if (item->kind != 0) {
+                if (item->kind == 5 && m_extra[i] == 0) {
+                    unsigned short *text = g_feTextHeap;
+                    g_feTextHeap = text + 6;
+                    m_extra[i] = text;
+                    *text = 0;
+                }
+                SetItem(i, false, g_fe_5720F0);
+            }
+            Func_EF450(i, g_fe_572044, false);
+            item++;
+            i++;
+        } while (i < ((SMenuHeader *)m_0C)->columns);
+    }
+    m_D0 = (int)g_feTexDict.Alloc(layer, m_D8);
+    MoveBar(0.0f);
 }
 
 // FUNCTION: 0x000ef450

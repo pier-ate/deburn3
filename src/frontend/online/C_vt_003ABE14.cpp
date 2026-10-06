@@ -90,6 +90,68 @@ bool COnlineScreen3ABE14::Activate()
     return true;
 }
 
+// FUNCTION: 0x000afcd0 ?State0@COnlineScreen3ABE14@@
+// State 0 (the menu is shown): accept runs the highlighted entry (1 opens the page list, 0 and 2
+// ask a two-button question, 3 leaves the screen); back asks the leave question; up/down move
+// the cursor.
+void COnlineScreen3ABE14::State0()
+{
+    if (g_race.input.MenuAccept(0)) {
+        switch (m_list.pos) {
+        case 1:
+            m_state = 1;
+            g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
+            g_widgetMgr.m_w0F40.Func_D0120(0x27E);
+            break;
+        case 0: {
+            m_state = 3;
+            const unsigned short *text = g_textBank->strings[0x32];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[4].first <= 9)
+                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[4].first]];
+            if (g_promptButtons[4].second <= 9)
+                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[4].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(4, text, button1, button2, 1, false);
+            break;
+        }
+        case 2: {
+            m_state = 4;
+            const unsigned short *text = g_textBank->strings[0x47];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[7].first <= 9)
+                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[7].first]];
+            if (g_promptButtons[7].second <= 9)
+                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[7].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, false);
+            break;
+        }
+        case 3:
+            g_fe_557A68 = 0x26;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+            break;
+        }
+    } else if (g_race.input.MenuBack(0)) {
+        const unsigned short *text = g_textBank->strings[0x32];
+        const unsigned short *button1 = 0;
+        const unsigned short *button2 = 0;
+        if (g_promptButtons[4].first <= 9)
+            button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[4].first]];
+        if (g_promptButtons[4].second <= 9)
+            button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[4].second]];
+        g_widgetMgr.m_w0E70.SetPromptTexts(4, text, button1, button2, 1, false);
+        m_state = 3;
+    } else if (g_race.input.MenuUp(0) && m_list.pos != 0) {
+        m_list.pos--;
+    } else if (g_race.input.MenuDown(0) && m_list.pos + 1 < m_list.count) {
+        m_list.pos++;
+    }
+}
+
 // FUNCTION: 0x000aff30 ?State1@COnlineScreen3ABE14@@ (NONMATCHING block layout: the original lays out the Right (CE140) arm, then the pad-hit CE080 arm, then the shared Play tail, then the Up arm (jumping back to Play); we place CE080+Play first; tried: hit||right merged, hit-first with goto, goto-left at the end, else-if chain with tail, !hit nesting)
 // State 1 (the page list is shown): navigation of the 0xF40 widget by the pads and the menu
 // buttons, back returns to state 0.

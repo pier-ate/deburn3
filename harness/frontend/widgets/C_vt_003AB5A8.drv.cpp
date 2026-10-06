@@ -156,6 +156,32 @@ PFN_FeTouch volatile g_fePinTouch = &CFePinned::Touch;
 void C_vt_003AB5D0::Release() { ((CFePinned *)this)->Touch(); g_feSink[25] = 1; }
 void C_vt_003AB5D0::Slot0(int arg) { g_feSink[26] = arg; }
 CVec2 *volatile g_scaleArg;
+// 0x1C4510 DrawFeIconAnchored: icon=EAX, xf=ECX, pos and size on the stack, caller-pop; realigns to 16.
+void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const CVec2 *pos, const CVec2 *size)
+{
+    CONV_STACK(pos);
+    CONV_STACK(size);
+    CVec4 v; v.x = 1.0f;
+    static CVec4 *volatile keep; keep = &v;
+    g_feSink[28] = (int)icon + (int)xf;
+    g_feClob();
+    g_feSink[30] = (int)pos + (int)size;
+}
+// 0x1C7C90 Draw2DStrip: pts=EAX, colour=ECX, origin and count on the stack, caller-pop; 8-aligned frame.
+void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count)
+{
+    CONV_STACK(origin);
+    CONV_STACK(count);
+    ALIGN_NEED();
+    g_feSink[31] = (int)pts;
+    g_feClob();
+    g_feSink[28] = (int)colour;
+    g_feClob();
+    g_feSink[29] = (int)origin + count;
+}
+CVec4 g_fe_4A33A0;
+void *volatile g_escape4A33 = &g_fe_4A33A0;
+PIN_FUNC(FeDrawArrowCell);
 extern "C" __declspec(dllexport) void HarnessEntry2(const SFeScaledText *t, const SFeTextStyle *st)
 {
     FeDrawScaledText(t, g_scaleArg, g_scaleArg + 1, st);    // 0xCF54E: from 0xCF510 (and esp,-16 frame)

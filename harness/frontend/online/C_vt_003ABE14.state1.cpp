@@ -134,3 +134,6 @@ PIN_FUNC(BuddyRosterKind);
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_s1Clob(); }
 bool CPad::IsComboHeld() { g_s1Clob(); return g_s1Sink[36] != 0; }
 void *volatile g_s1FadeEsc = &g_feFade;
+
+// 0xD0120 C_vt_003AB5A8::Func_D0120: this=ECX, value=EAX, tail-called by State0; calls out.
+void C_vt_003AB5A8::Func_D0120(int value) { g_s1Sink[14] = value; g_s1Sink[15] = (int)this; g_s1Clob(); }
