@@ -30,6 +30,8 @@ public:
     void UpdateBounds();
     // 0xCA200 (p244_fe; this=ESI, text on the stack, ret 4): the one-line prompt box.
     bool Func_CA200(const unsigned short *text);
+    // 0xCA3A0 (this=EBX, two texts on the stack, ret 8): the two-line prompt box (second text optional).
+    bool Func_CA3A0(const unsigned short *text, const unsigned short *text2);
 
     char          m_0C[0x14 - 0x0C];
     CFeSpriteDef *m_sprites[4];         // +0x14 on layer m_layer (freed 0, 1, 3, 2)

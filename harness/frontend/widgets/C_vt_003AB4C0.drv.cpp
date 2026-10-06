@@ -16,10 +16,11 @@
 void C_vt_003AB4C0::Slot0(int arg) { g_feSink[6] = arg; }
 C_vt_003AB4C0 g_w4C0;
 CFeHelpText g_fe_46889C;
-float g_fe_570848, g_fe_570868, g_fe_57087C;
+float g_fe_570848, g_fe_570868, g_fe_57087C, g_fe_570820;
+unsigned short *g_feTextHeap;
 CVec4 g_fe_5578B0;
 CFont *g_font;
-void *volatile g_escape4C0[] = { &g_feTextureId, &g_fe_46889C, &g_fe_570848, &g_fe_570868, &g_fe_57087C, &g_fe_5578B0, &g_font };
+void *volatile g_escape4C0[] = { &g_feTextureId, &g_fe_46889C, &g_fe_570848, &g_fe_570868, &g_fe_57087C, &g_fe_5578B0, &g_font, &g_fe_570820, &g_feTextHeap };
 // 0xC9B00 line layout: five stack arguments, EBP frame with an 8-aligned local, returns the rect count.
 int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeSpriteDef *spr, CFeHelpCtx *ctx)
 {
@@ -115,6 +116,10 @@ __declspec(noinline) void MoneyCaller(int v, bool last) { g_w4C0.Func_CA700(v, l
 static __declspec(noinline) void NoAlignCaller() { ALIGN_UNTRUSTED_CALL(g_w4C0.Func_C9F50()); }
 static void (*volatile g_noAlign)() = &NoAlignCaller;
 
+static const unsigned short *volatile g_ca3a0Text;
+static __declspec(noinline) void CallCA3A0() { g_w4C0.Func_CA3A0(g_ca3a0Text, g_ca3a0Text + 1); }   // 0x72BA3: this=EBX
+static void (*volatile g_callCA3A0)() = &CallCA3A0;
+
 static CFeSpriteDef g_helpSpr;
 static __declspec(noinline) void CallDrawHelp() { DrawHelpBox(&g_helpSpr, &g_fe_46889C); }
 
@@ -125,6 +130,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *text, b
     g_w4C0.UpdateBounds();
     g_w4C0.Func_CA200(text);
     g_noAlign();
+    g_callCA3A0();
     g_w4C0.SetText(text, a, b, w);
     CallDrawHelp();
     MoneyCaller((int)w, a);

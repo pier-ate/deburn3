@@ -17,6 +17,8 @@
 #include "frontend/online/screens_C_vt_003ABE14.h"     // OnlineShowPrompt
 #include "frontend/online/screens_C_vt_003ABF34.h"     // OnlineIsController
 #include "frontend/online/screens_C_vt_003ABF94.h"     // LobbyPromptCb0
+#include "net/fesprites.h"
+#include "frontend/feheap.h"
 
 // The fields OnlineFriendsActivate fills (COnlineScreen3AC0F0 keeps them as padding).
 struct CFriendsScreenView
@@ -164,6 +166,82 @@ struct COnlineNavView
     char  m_pad5a[0x88 - 0x5a];
     short m_home;                       // +0x88
 };
+
+extern float g_fe_56F140;               // 0x0056F140 menu y
+extern float g_fe_56F154;               // 0x0056F154 menu width
+extern float g_fe_56F1AC;               // 0x0056F1AC menu x
+extern CVec2 g_fe_405AB0;               // 0x00405AB0 panel anchor (48, 112)
+extern CVec2 g_fe_405AB8;               // 0x00405AB8 panel size (544, 288)
+extern CVec2 g_fe_4A3088;               // 0x004A3088 panel pivot
+
+// One buddy-roster flag of the persona (the game inlines the lookup + test at every use).
+template <int (*Test)(BuddyRosterT *)>
+static __forceinline bool RosterFlag(const char *name)
+{
+    BuddyRosterT *e = BuddyApiFind(g_buddyClient.m_ref, name);
+    if (!e)
+        return false;
+    return Test(e) == 1;
+}
+
+// COnlineScreen3AC0F0::AddItem inlined (the game calls it out of line only for the first entry).
+static __forceinline void AddItemInline(COnlineScreen3AC0F0 *s, int value, bool enabled, int textId)
+{
+    CMenuItem *item = &s->m_items[s->m_numItems];
+    item->text = g_textBank->strings[textId];
+    item->enabled = enabled;
+    item->highlight = false;
+    s->m_values[s->m_numItems] = value;
+    s->m_numItems++;
+}
+
+// FUNCTION: 0x000abe10 ?BuildMenu@COnlineScreen3AC0F0@@ (NONMATCHING prologue, widget closes, the four roster flags, the AddItem/inline sites 0-1 and the branch layout match (one shared copy of the blocked item); left: item 2 (game loads m_connected into CL once and reuses its cmp for `enabled = !connected` after the text store; ours folds it to a constant false or re-reads memory) and the g_textBank load register order in the inline sites; tried: separate item-1 copies, shared copy, !connected re-read, online local)
+// Closes the widgets and builds the persona menu from what the buddy list reports (pending, invited,
+// blocked, flagged), then lays it out with the vertical menu widget and a backing panel.
+void COnlineScreen3AC0F0::BuildMenu()
+{
+    m_state = STATE_MENU;
+    if (g_widgetMgr.m_w0AC4.m_active)
+        g_widgetMgr.m_w0AC4.Release();
+    if (g_widgetMgr.m_w49D0.m_active)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    if (g_widgetMgr.m_w4A10.m_active) {
+        g_widgetMgr.m_w4A10.m_active = false;
+        if (g_fe_554954) {
+            g_feTexDict.Free(g_fe_554954, g_widgetMgr.m_w4A10.m_layer);
+            g_fe_554954 = 0;
+        }
+    }
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    bool pending = RosterFlag<BuddyRosterIsPending>(m_name);
+    bool flagged = RosterFlag<BuddyRosterFlag>(m_name);
+    bool invited = RosterFlag<BuddyRosterIsInvited>(m_name);
+    bool blocked = RosterFlag<BuddyRosterIsBlocked>(m_name);
+    m_numItems = 0;
+    if (!invited && !blocked) {
+        if (!pending && g_buddyClient.m_connected)
+            AddItem(0, false, 0x4e);
+    } else if (blocked && g_buddyClient.m_connected) {
+        AddItemInline(this, 1, false, 0x25);
+    }
+    bool online = g_buddyClient.m_connected;
+    if (online && pending)
+        AddItemInline(this, 2, !online, 0x1c);
+    AddItemInline(this, 3, false, 0x4f);
+    if (!flagged && g_buddyClient.m_connected)
+        AddItemInline(this, 4, false, 0x1f);
+    AddItemInline(this, 5, false, 0x42b);
+    m_menuList.pos = 0;
+    m_menuList.count = m_numItems;
+    g_widgetMgr.m_w0AC4.Setup(g_fe_56F1AC, g_fe_56F140, 26.0f, 34.0f, &m_menuList, m_items, true,
+                              g_fe_56F154, false);
+    CFeSpriteSetup *&panel = g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60);
+    if (!panel)
+        panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_widgetMgr.m_w0AC4.m_layer,
+                                                    g_widgetMgr.m_w0AC4.Raw<int>(0xa8));
+    panel->SetupPanelEx(&g_fe_405AB0, &g_fe_4A3088, &g_fe_405AB8, 0x1f, 0);
+}
 
 // FUNCTION: 0x000ac170 ?Func_AC170@COnlineScreen3AC0F0@@
 // State 0: the persona list. Up/down move the cursor (CSfxPlayer's vertical cue is expanded at

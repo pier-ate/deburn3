@@ -37,6 +37,7 @@ public:
     void Release();                     // 0xC1530 (this=ECX)
 
     void Init();                        // 0xBFC40 (this=ESI)
+    bool Func_BFCB0(bool flash, char m90);  // 0xBFCB0 (this=EBX, flash=AL, m90=CL): Open, returns true
     void SetSelection(CgsID id, int c);    // 0xC0020 (this=EAX, the id and flag on the stack, ret 0xC)
     void SetSlotFlag(int v);           // 0xC0060 (this=EAX, v on the stack, ret 4)
     void StartFlash(float length);      // 0xC1270 (this=EAX, length on the stack, ret 4)

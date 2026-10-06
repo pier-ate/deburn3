@@ -19,6 +19,10 @@
 #include "cg1/cgsid.h"
 #include "cg1/viewcamera.h"
 #include "audio/soundmgr.h"       // g_audio4AE1FC
+#include "app/feloader.h"
+#include "camera/cartables.h"
+#include "track/texdict.h"
+#include "frontend/fesprite.h"
 #include <stdio.h>
 
 // FUNCTION: 0x000bfae0 ?AtanDeg@@YAMM@Z
@@ -81,6 +85,98 @@ void C_vt_003AB4E8::Init()
     m_0c = 0;
     m_slotA = -1;
     m_slotB = -1;
+}
+
+extern CVec2 g_fe_406B50;               // 0x00406B50 (0, 64) image anchor
+extern CVec2 g_fe_406B58;               // 0x00406B58 (640, 352) image size
+extern CVec2 g_fe_406B90;               // 0x00406B90 (1, 1)
+extern CVec2 g_fe_4A3250;               // 0x004A3250 pivot (0, 0)
+extern CVec2 g_fe_4A3258;               // 0x004A3258 uv0 (0, 0)
+extern const int g_vehicleCategory[];
+extern CViewCamera g_viewCamera;        // 0x004D6200   // 0x0039FEA8
+
+// The fade sprite's image set-up (inlined): the colour is built in the helper's own frame.
+static __forceinline void SetFadeImage(CFeSprite *spr, CTexture *texture, float alpha)
+{
+    CVec4 colour;
+    colour = *(const CVec4 *)g_feCameraTarget;
+    colour.w = alpha;
+    spr->SetImage(&g_fe_406B50, &g_fe_4A3250, &g_fe_406B58, &colour, texture, &g_fe_4A3258,
+                  &g_fe_406B90, 0);
+}
+
+// FUNCTION: 0x000bfcb0 (NONMATCHING EBX this/AL/CL and the body shape match (driver helper without vector locals); left: the SetImage stand-in takes uv1 in EAX and size on the stack here (game: size=ECX, uv1=EDX, pivot=EDI; R11 limit from this frame's CVec4 colour local, which the game also has) and the head stores/zero-edi are scheduled differently; tried: tex local, CgsID halves, colour in __forceinline helper, ternary vs if for 180, aligned caller helper (re-homes EBX))
+// Opens the view (this=EBX, flash=AL, m90=CL): allocates the fade image sprite (flash == false) or
+// the flash sprite, looks up the five "Camchange" textures, resets the showroom slots and the viewer.
+bool C_vt_003AB4E8::Func_BFCB0(bool flash, char m90)
+{
+    m_b4 = 0.0f;
+    *(int *)(m_b8 + 4) = 0x02B9D6F8;
+    *(int *)m_b8 = 0xFD462907;
+    m_active = true;
+    m_0B = false;
+    int tex = g_feTextureId;
+    m_90 = m90;
+    m_e4 = flash;
+    m_fade = 0;
+    m_flash = 0;
+    if (!flash) {
+        g_feHeapLayers[m_layer].mode = 8;
+        m_fade = (CFeSprite *)g_feTexDict.Alloc(m_layer, tex);
+    } else {
+        g_feHeapLayers[m_layer].mode = 2;
+        m_flash = (CFeSprite *)g_feTexDict.Alloc(m_layer, tex);
+    }
+    m_c0 = 1.0f;
+    *(float *)m_c4 = 0.0f;
+    m_c8 = 0.0f;
+    m_d0[0] = (int)g_feTextures->Find("Camchange");
+    m_d0[1] = (int)g_feTextures->Find("Camchange2");
+    m_d0[2] = (int)g_feTextures->Find("Camchange3");
+    m_d0[3] = (int)g_feTextures->Find("Camchange4");
+    m_d0[4] = (int)g_feTextures->Find("Camchange5");
+    if (m_fade)
+        SetFadeImage(m_fade, (CTexture *)m_d0[0], m_c0);
+    if (m_flash) {
+        CVec4 colour;
+        colour = *(const CVec4 *)g_feCameraTarget;
+        colour.w = 0.0f;
+        m_flash->Place(g_fe_406B50, g_fe_4A3250, g_fe_406B58, colour, Draw2DSprite);
+    }
+    C_vt_003A9AEC *comp = &m_component;
+    comp->Slot2();
+    g_viewCamera.m_target = (CViewTarget *)comp;
+    *(CViewCamera **)((char *)comp + 0x40) = &g_viewCamera;
+    float turn = 180.0f;
+    float dist = 9.0f;
+    if (m_e4)
+        turn = 0.0f;
+    m_88 = turn;
+    m_8c = 1.0f;
+    m_80 = 1.0f;
+    m_84 = dist;
+    m_ac = 0;
+    m_slotA = -1;
+    m_slotB = -1;
+    (*(CVec4 *)m_70).v = _mm_setzero_ps();
+    *(int *)((char *)&g_feShowCars[0] + 0x1970) = -1;
+    *(int *)((char *)&g_feShowCars[0] + 0x1974) = -1;
+    int idx = FindCarIndex(-1);
+    *(int *)((char *)&g_feShowCars[0] + 0x1980) = idx == -1 ? 0 : g_vehicleCategory[idx];
+    *(int *)((char *)&g_feShowCars[1] + 0x1970) = -1;
+    *(int *)((char *)&g_feShowCars[1] + 0x1974) = -1;
+    idx = FindCarIndex(-1);
+    *(int *)((char *)&g_feShowCars[1] + 0x1980) = idx == -1 ? 0 : g_vehicleCategory[idx];
+    m_vehicle = 0;
+    m_a4 = 0;
+    m_a8 = 0;
+    m_flashing = false;
+    g_feLoader.Func_154A0();
+    g_feLoader.StopMovie();
+    g_viewCamera.m_target = (CViewTarget *)comp;
+    *(CViewCamera **)((char *)comp + 0x40) = &g_viewCamera;
+    m_0c = 0;
+    return true;
 }
 
 // FUNCTION: 0x000c0020

@@ -318,6 +318,67 @@ bool C_vt_003AB4C0::Func_CA200(const unsigned short *text)
     return true;
 }
 
+extern float g_fe_570820;               // 0x00570820
+extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
+
+// FUNCTION: 0x000ca3a0 (NONMATCHING convention (this=EBX, ret 8), prologue and Alloc/SetText/CA700 call shapes agree; left: frame 0x58 vs 0x48 (extra stack locals), g_feTextHeap bump (game: load, ecx=copy, add, store, then store member; ours lea form), the inlined AddChild null arm (game `jne body; xor eax,eax; jmp`, same as Func_CA200/SetHelp) and its colour stores; tried: named t0/t1 heap copies, ++ form, tex first, shared pos/pivot locals, FeAddChildInlineC)
+// Builds the two-line prompt box (this=EBX, text and optional text2 on the stack, ret 8): up to four
+// sprites on the layer, a root node (a child of the front end's root) and the two text lines laid out
+// by CFeSprite::SetText, the second one on the right.
+bool C_vt_003AB4C0::Func_CA3A0(const unsigned short *text, const unsigned short *text2)
+{
+    int tex = g_feTextureId;
+    m_active = true;
+    m_0B = false;
+    unsigned short *t0 = g_feTextHeap;
+    g_feTextHeap = t0 + 16;
+    Raw<unsigned short *>(0x48) = t0;
+    unsigned short *t1 = g_feTextHeap;
+    g_feTextHeap = t1 + 16;
+    Raw<unsigned short *>(0x4c) = t1;
+    bool two = text2 != 0;
+    m_sprites[0] = g_feTexDict.Alloc(m_layer, tex);
+    m_sprites[1] = g_feTexDict.Alloc(m_layer, tex);
+    if (two) {
+        m_sprites[3] = g_feTexDict.Alloc(m_layer, tex);
+        m_sprites[2] = g_feTexDict.Alloc(m_layer, tex);
+    }
+    m_root = (CFeSpriteDef *)FeAddChildInlineC((CFeNode *)tex);
+    FeResetRect(m_root);
+    float px = g_fe_570868;
+    float w = g_fe_57087C;
+    m_root->pos = CVec2(px - w * 0.5f, g_fe_570848 - 14.0f);
+    m_root->size = CVec2(w, 28.0f);
+    g_feHeapLayers[m_layer].m_0C = (int)m_root;
+    Raw<int>(0xc) = 0;
+    Raw<int>(0x10) = 0;
+    Raw<signed char>(0x6d) = -1;
+    Raw<signed char>(0x6e) = two + 1;
+    CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
+    CVec4 colour2;
+    colour2 = g_hudColourHi;
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 pos(45.0f, g_fe_570848);
+    ((CFeSprite *)m_sprites[0])->SetText(&pos, &colour, &colour2, 27.0f, 1.25f, 1, FLT_MAX, &pivot, text);
+    Func_CA700(0, false);
+    if (two) {
+        pivot = CVec2(0.0f, 0.5f);
+        pos = CVec2(g_fe_570820 - 120.0f, g_fe_570848);
+        ((CFeSprite *)m_sprites[3])->SetText(&pos, &colour, &colour2, 27.0f, 1.25f, 1, FLT_MAX, &pivot, text2);
+        Func_CA700(1, false);
+    }
+    for (int i = 0; i < 2; i++) {
+        Raw<float>(0x54 + i * 4) = -1.0f;
+        Raw<char>(0x6f + i) = 0;
+    }
+    Raw<float>(0x5c) = 0.0f;
+    Raw<float>(0x60) = 0.0f;
+    Raw<float>(0x64) = 0.0f;
+    Raw<float>(0x68) = 0.0f;
+    Raw<char>(0x6c) = 0;
+    return true;
+}
+
 // FUNCTION: 0x000c9990
 // Draw callback of the help box sprite: scrolls the text (ctx: text, offset, width) across the box
 // in lines laid out by 0xC9B00, binds the font's texture and draws the glyph rectangles of each.

@@ -5038,3 +5038,13 @@ address,name,kind,convention,confidence,source,notes
 0x000C9460,C_vt_003AB490::Slot0,function,thiscall,high,p390_fron,title widget update(dt): slide in/out by g_feScreenPhase
 0x00082BB0,C_vt_003ABFD4::Slot0,function,thiscall,high,p390_fron,sound options idle input (up/down/left/right/select/back)
 0x004AED44,g_race.input.m_b38,data,,high,p390_fron,movsx'd by the sound screen (0x82BB0); 0x4AED45 = padOfPlayer[0]
+0x000ABE10,COnlineScreen3AC0F0::BuildMenu,function,this=EAX,medium,p393_fron,builds the persona menu from buddy roster flags
+0x000BFCB0,C_vt_003AB4E8::Open,function,this=EBX al=flash cl=m90,medium,p393_fron,opens the car-stats view (fade/flash sprite + Camchange textures)
+0x000CA3A0,C_vt_003AB4C0::OpenTwoLine,function,this=EBX stack=text;text2 ret 8,medium,p393_fron,two-line prompt box
+0x00405AB0,g_fe_405AB0,data,CVec2 (48 112),medium,p393_fron,BuildMenu panel anchor
+0x00405AB8,g_fe_405AB8,data,CVec2 (544 288),medium,p393_fron,BuildMenu panel size
+0x00406B50,g_fe_406B50,data,CVec2 (0 64),medium,p393_fron,car-stats image anchor
+0x00406B58,g_fe_406B58,data,CVec2 (640 352),medium,p393_fron,car-stats image size
+0x0056F140,g_fe_56F140,data,float,low,p393_fron,BuildMenu menu y
+0x0056F154,g_fe_56F154,data,float,low,p393_fron,BuildMenu menu width
+0x0056F1AC,g_fe_56F1AC,data,float,low,p393_fron,BuildMenu menu x

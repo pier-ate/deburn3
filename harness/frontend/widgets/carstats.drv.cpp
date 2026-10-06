@@ -1,6 +1,7 @@
 // Harness driver for src/frontend/widgets/carstats.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #define FE_FEFREE
+#define FE_ALLOC
 #include "frontend/widgetmgr.h"
 #include "frontend/feicons.h"
 #include "core/maths.h"
@@ -11,6 +12,9 @@
 #include "camera/C_vt_003A93BC.h"
 #include "cg1/viewcamera.h"
 #include "frontend/widgets/widget_standins.h"
+#include "app/feloader.h"
+#include "camera/cartables.h"
+#include "track/texdict.h"
 
 CValueDB *g_valueDB;
 CFeHeapLayer *g_feHeapLayers;
@@ -105,6 +109,17 @@ CMatrix g_lookM, g_lookOut;
 // 0x126520 and others: LookBasis(dir=EAX, up=ECX, slot=EBX), called from a frame with no vector locals.
 static __declspec(noinline) void CallLookBasis() { g_lookOut = LookBasis(g_vecs[0], g_vecs[1]); }
 
+static __declspec(noinline) void CallOpen(char flag) { g_w4E8.Func_BFCB0(flag != 0, flag); }   // 0x71324: al, cl, this=EBX
+
+static __declspec(noinline) void VecWork(float t)
+{
+    CVec4 va = g_vecs[0], vb = g_vecs[1];
+    g_vecs[2] = va -= vb;                   // 0x106E5A
+    g_sinkF = AtanDeg(t);
+    CallLookBasis();
+    g_lookOut = CamLookAt(&g_lookM, &g_vecs[2], &g_vecs[3]);   // 0xC08AD
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(float t, int a, char flag, float len)
 {
     g_w4E8.Init();                          // 0x60612: this=ESI
@@ -115,12 +130,48 @@ extern "C" __declspec(dllexport) void HarnessEntry(float t, int a, char flag, fl
     RegisterVehicleValues(&g_w4E8, a);      // 0xC046D: push slot; push this
     g_w4E8.UnregisterValues(a);             // 0xC028B: this pushed, slot in ESI
     g_w4E8.UnregisterValues(a + 1);
-    CVec4 va = g_vecs[0], vb = g_vecs[1];
-    g_vecs[2] = va -= vb;                   // 0x106E5A
-    g_sinkF = AtanDeg(t);
-    CallLookBasis();
-    g_lookOut = CamLookAt(&g_lookM, &g_vecs[2], &g_vecs[3]);   // 0xC08AD
+    VecWork(t);
     CFeWidget *w = &g_w4E8;
     w->Slot0(a);                            // vtable slot 0
+    CallOpen(flag);
     w->Release();                           // 0x71F15: this=ECX                   // 0xC0597
 }
+
+// ---- 0xBFCB0 (Func_BFCB0) callees ----
+static volatile int g_bfSink[8];
+CVec2 g_fe_406B50, g_fe_406B58, g_fe_406B90, g_fe_4A3250, g_fe_4A3258;
+extern const int g_vehicleCategory[8]; const int g_vehicleCategory[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
+int g_feTextureId;
+CTexDict *g_feTextures;
+CFeLoader g_feLoader;
+void *volatile g_escapeBF[] = { &g_fe_406B50, &g_fe_406B58, &g_fe_406B90, &g_fe_4A3250, &g_fe_4A3258,
+                                &g_feTextures, &g_feLoader, &g_feTextureId, (void *)g_vehicleCategory };
+// 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
+CTexture *CTexDict::Find(const char *name)
+{
+    CONV_STACK(name);
+    g_bfSink[0] = (int)name;
+    g_feClob();
+    g_bfSink[1] = count;
+    return entries[g_bfSink[1]].tex;
+}
+// 0x158A60 FindCarIndex: id on the stack (two dwords), caller-pop.
+int FindCarIndex(CgsID id)
+{
+    g_bfSink[2] = (int)id;
+    g_feClob();
+    return g_bfSink[2];
+}
+// 0x154A0: this=EDI (kept), calls out.
+void CFeLoader::Func_154A0()
+{
+    char *p = (char *)g_bfSink[3];
+    g_feClob();
+    p[0x60] = pad[0x230];
+    g_feClob();
+    p[0x61] = pad[0x231];
+}
+// 0x152E0: this on the stack, ret 4.
+void CFeLoader::StopMovie() { CONV_STACK_THIS(); g_feClob(); g_bfSink[4] = 1; }
+void Draw2DSprite(CFeSprite *spr, void *ctx) { g_bfSink[5] = (int)spr; }
+#include "frontend/widgets/fe_setimage.h"

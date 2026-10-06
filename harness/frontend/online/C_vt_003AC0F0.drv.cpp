@@ -7,6 +7,7 @@
 CTextBank *g_textBank;
 #define ONL_ALIGNED_CALLEE
 #define ONL_WIDGETS
+#define ONL_SETUP_F0EA0
 #define ONL_WIDGETMGR
 #define ONL_CDDD0
 #define ONL_POLL
@@ -43,6 +44,8 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 }
 void *volatile g_onlEscapeAC[] = { &g_fe_554954 };
 
+// 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX, calls out.
+void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[29] = 3; }
 // 0xECA20 C_vt_003AB4A8::Func_ECA20: this and four pointers on the stack (ret 0x14), calls out.
 bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
 {
@@ -66,8 +69,6 @@ void CSfxPlayer::Func_141440()
     }
 }
 
-// Not decompiled yet. 0xABE10: this=EAX, calls out.
-void COnlineScreen3AC0F0::BuildMenu() { ALIGN_NEED(); g_onlSink[2] = m_state; g_onlClob(); }
 // 0xAB9C0's callees (not decompiled): state handlers that hold aligned objects.
 void COnlineScreen3AC0F0::Func_ABB90() { ALIGN_NEED(); g_onlSink[5] = (int)this; g_onlClob(); g_onlSink[6] = (int)this; }
 extern "C" char g_buddyClientStorage[0x124];
@@ -82,6 +83,9 @@ int BuddyApiNamedRequest(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT c
 { g_budEsc = n; g_budEsc = u; g_onlSink[21] = (int)r + (int)cb; g_onlClob(); return g_onlSink[21]; }
 void BuddyRosterSetMark(BuddyRosterT *e, int m) { g_budEsc = e; g_onlSink[22] = m; g_onlClob(); }
 int BuddyRosterIsBlocked(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19]; }
+int BuddyRosterIsPending(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[17]; }
+int BuddyRosterFlag(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[18]; }
+int BuddyRosterIsInvited(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19] + 1; }
 int BuddyApiBlockEx(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = u; g_onlSink[19] = (int)r + m + (int)cb; g_onlClob(); return g_onlSink[19]; }
 }
@@ -95,6 +99,9 @@ bool g_fe_5A3759, g_fe_5A375A;
 void BuddyF0Callback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[25] = error; }
 void LobbyPromptCb0(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
 PIN_FUNC(BuddyRosterIsBlocked);
+PIN_FUNC(BuddyRosterIsPending);
+PIN_FUNC(BuddyRosterFlag);
+PIN_FUNC(BuddyRosterIsInvited);
 PIN_FUNC(BuddyApiBlockEx);
 // online_008 0x1BE3A0: error code (EAX) -> game error; a leaf that only touches EAX.
 int BuddyTranslateError(int code)
