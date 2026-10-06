@@ -11,11 +11,16 @@
 #include "game/racers.h"
 #include "race/playerflow.h"
 #include "core/matrix.h"
+#include "game/raceobj.h"
 #include "core/maths.h"
 #include "debug/entitymgr.h"
 #include "ai/airoad.h"
 #include "render/water.h"
 #include "render/trails.h"
+#include <stddef.h>
+inline void *operator new(size_t, void *p, int) throw() { return p; }
+inline void operator delete(void *, void *, int) throw() {}
+#include "render/sparks.h"
 
 // 0x17E490 (EAX = return slot, EDX = placement): the third column of the placement's rotation,
 // from the quaternion scaled by sqrt(2).
@@ -742,6 +747,110 @@ extern CTexDict *g_hudTextures;         // 0x004D1FE0 (hud/hudwidget.h)
 
 static __forceinline CVec4 FxEnvColour() { return *(const CVec4 *)&g_environment.m_pad00[0x60]; }
 
+// ---- p357_phys: 0x17E8A0 (CB3EffectsManager::Construct) ----
+struct SFxSparkSetup                    // a CSparkPool seen from its set-up code (stride 0xE150)
+{
+    char               pad0000[0xE10C];
+    char               padE10C[4];
+    const SFxSparkDef *def;             // +0xE110
+    char               padE114[0xE11C - 0xE114];
+    int                m_e11c;          // +0xE11C
+    float              size;            // +0xE120
+    char               padE124[4];
+    int                m_e128;          // +0xE128
+    int                m_e12c;          // +0xE12C
+    float              colA[4];         // +0xE130
+    float              colB[4];         // +0xE140
+};
+struct SFxConstructView
+{
+    float              m_00, m_04;      // +0x00
+    int                m_08;            // +0x08
+    SFxList            lists[3];        // +0x0C
+    CShapeParticlePool pools[4];        // +0x30
+    char               layers[24][0x100];   // +0x90 (CStreak)
+    SFxSparkSetup      sparks[4];       // +0x1890 (CSparkPool, stride 0xE150)
+    SFxTrailSlot       trails[6];       // +0x39DD0
+    char               pad3A370[0x5AD70 - 0x3A370];
+    void              *m_ad70;          // +0x5AD70
+    char               pad5AD74[4];
+    int                m_ad78;          // +0x5AD78
+    char               pad5AD7C[0x5B9A4 - 0x5AD7C];
+    int                m_b9a4;          // +0x5B9A4
+    int                m_b9a8;          // +0x5B9A8
+    char               pad5B9AC[4];
+    char               scrapeMgr[0x644D0 - 0x5B9B0];   // +0x5B9B0
+    CVec4              dirs[6];         // +0x644D0
+};
+
+static __forceinline void FxAllocList(SFxList &l, int &n, int count)
+{
+    l.items = &g_fxListParticles[n];
+    l.start = (unsigned short)n;
+    l.end = (unsigned short)count;
+    n += count;
+}
+static __forceinline void FxScale255(float *d, const float *c)
+{
+    float w = c[3], z = c[2], y = c[1], x = c[0];
+    d[2] = z * 255.0f;
+    d[1] = y * 255.0f;
+    d[0] = x * 255.0f;
+    d[3] = w * 255.0f;
+}
+
+// FUNCTION: 0x0017e8a0 ?Construct@CCoronaFx@@QAEXXZ (NONMATCHING convention (this=EBX direct, no stack), prologue, loops (pools EDI/ESI, 24 streaks, 6 trails), calls, ctor without null check and constants match; differs: the game stores m_ad78=0x80 before m_ad70, interleaves the three list set-ups differently (items/start/end store order and when n advances), and in the four spark colour blocks loads w,z,y,x then multiplies/stores z,y,x,w with xmm0=255 hoisted first while ours orders mul/store (z,x,y or x,y,z); tried: placement new (null check stays; explicit ctor call fixes it), FxAllocList helper, colour helper in z,y,x,w and x,y,z,w store order, args vs named w,z,y,x loads)
+// CB3EffectsManager::Construct (this in EBX): the object's one-time set-up (trail memory, scrape
+// manager, list windows into the shared particle array, shape pools, layers, spark and trail
+// defaults, direction table).
+void CCoronaFx::Construct()
+{
+    SFxConstructView *f = (SFxConstructView *)this;
+    g_trailMemoryUsed = 0;
+    AllocTrailMemory();
+    f->m_ad70 = (char *)f + 0x5AD7C;
+    f->m_ad78 = 0x80;
+    g_trailRng.b = 0x02B9D6F8;
+    g_trailRng.a = (int)0xFD462907;
+    f->m_b9a8 = -1;
+    f->m_b9a4 = 0;
+    ((CScrapeMgr *)f->scrapeMgr)->CScrapeMgr::CScrapeMgr();
+    int n = g_fxListNext;
+    f->m_08 = 0;
+    f->m_00 = 0.0f;
+    f->m_04 = 0.0f;
+    FxAllocList(f->lists[0], n, 0x7E);
+    FxAllocList(f->lists[1], n, 0x48);
+    FxAllocList(f->lists[2], n, 0x48);
+    g_fxListNext = n;
+    for (int i = 0; i < 4; i++) {
+        f->pools[i].particles = (CShapeParticle *)(g_fxShapeParticles + g_fxPoolStarts[i] * 0x60);
+        f->pools[i].maxParticles = g_fxPoolSizes[i];
+        f->pools[i].CreateShape(i);
+    }
+    for (int i = 0; i < 24; i++)
+        ((CStreak *)f->layers[i])->Init(i);
+    for (int i = 0; i < 4; i++) {
+        SFxSparkSetup &s = f->sparks[i];
+        s.def = &g_fxSparkDefs[i];
+        FxScale255(s.colA, g_fxSparkDefs[i].colA);
+        FxScale255(s.colB, s.def->colB);
+        s.m_e128 = s.def->m_04;
+        s.m_e12c = s.def->m_08;
+        s.size = s.def->size * 1.75f;
+        s.m_e11c = s.def->m_44;
+    }
+    for (int i = 0; i < 6; i++)
+        ((CTrail *)&f->trails[i])->Init(i);
+    f->dirs[0].x = -1.0f; f->dirs[0].y = 0.0f; f->dirs[0].z = 0.0f;
+    f->dirs[1].x = 1.0f;  f->dirs[1].y = 0.0f; f->dirs[1].z = 0.0f;
+    f->dirs[2].x = 0.0f;  f->dirs[2].y = 1.0f; f->dirs[2].z = 0.0f;
+    f->dirs[3].x = 0.0f;  f->dirs[3].y = -1.0f; f->dirs[3].z = 0.0f;
+    f->dirs[4].x = 0.0f;  f->dirs[4].y = 0.0f; f->dirs[4].z = 1.0f;
+    f->dirs[5].x = 0.0f;  f->dirs[5].y = 0.0f; f->dirs[5].z = -1.0f;
+    g_trailMemoryUsed = -1;
+}
+
 // FUNCTION: 0x0017ee00 FxInit17EE00 (NONMATCHING only the ambient-tint prelude differs: the game hoists 0.001 into xmm4 before loading the four environment dwords in z,y,x,w order and copies them to three CVec4 temporaries stored in a different order, then compares jb; ours loads y,z,x, keeps the 0.001 as a memory operand and orders the temporaries differently; the rest (lists, pools, layers, sparks, trails, skid/scrape init, seeds) matches instruction for instruction apart from jump offsets; tried: one env copy, three named CVec4 copies in both lane orders, per-lane temporaries, 0.001f < sum vs sum > 0.001f, swapped if/else arms)
 // CB3EffectsManager::Init: resets every pool and list, the ambient tint from the environment, the
 // textures, and seeds the generators.
@@ -991,6 +1100,105 @@ CVec4 CRandom::Vec4InRange(const SFxRandRange *volatile range)
     CVec4 r;
     r.v = _mm_add_ps(rr->base.v, _mm_mul_ps(rr->scale.v, s.v));
     return r;
+}
+
+// ---- p357_phys: 0x184590 ----
+// CInput::JoltSmall / JoltLarge as the game expands them (header inlines; src/game/game_004.cpp).
+static __forceinline void FxJoltSmall(char player, float time)
+{
+    CInput *in = &g_race.input;
+    if (in->rumbleOff || g_752D33 || g_557A70)
+        return;
+    if (in->CanRumble(player, 1) && time > in->smallTime[player])
+        in->smallTime[player] = time;
+}
+static __forceinline void FxJoltLarge(char player, float amount, float time, float fade)
+{
+    CInput *in = &g_race.input;
+    if (in->rumbleOff || g_752D33 || g_557A70)
+        return;
+    if (in->CanRumble(player, 1) && amount > in->largeAmount[player]) {
+        in->largeTime[player] = time;
+        in->largeFade[player] = fade;
+        in->largeAmount[player] = amount;
+        if (amount > 0.999999f)
+            in->largeAmount[player] = 0.999999f;
+    }
+}
+char g_fxTable60DFC0;                                   // 0x0060dfc0
+struct SFxCarA4 { char pad00[0xA4]; float m_a4; };      // +0xA4 (a car's reference height)
+
+// FUNCTION: 0x00184590 ?FxHitEffects@@YGXPBUSFxHitSrc@@PAUSFxRumbleCar@@PAUCCoronaFx@@PAUSFxHitEnt@@@Z (NONMATCHING convention (src=EAX, car=ECX, ret 8), call set-ups, frame 0x54 and the rumble tail logic are as the game but the register homes differ: game src=EBX (reused for h later), car=EDI, n=ESI, ours src=EDI, car=EBX, n=EDX; game loads dist into XMM0 before each compare (comiss xmm1,xmm0) and keeps 20000 in XMM2, ours compares against memory; the n/k blocks are scheduled differently; vel2 = vel1 - vel2 goes through xmm1 in ours; tried: if (alt) first, ClampF for both clamps; not tried: dist as a local, k/n helpers)
+// Sparks and steam for a contact (scaled by its distance), the kick-up of 0x188600, and the
+// controller jolt for the player's car when the relative speed is high enough.
+void __stdcall FxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CCoronaFx *fx, SFxHitEnt *e)
+{
+    CVec4 p;
+    p = src->pos;
+    CVec4 vel1;
+    vel1 = ((const CPlayerCar *)car)->VelocityAt(&p);
+    CVec4 vel2;
+    vel2 = FxHitVelocity(e, &p);
+    bool hit = car->m_210;
+    bool noRacer = car->racer->m_1920 == 0;
+    float k;
+    if (!hit || src->dist <= 1500.0f)
+        k = 0.0f;
+    else if (src->dist < 20000.0f)
+        k = (src->dist - 1500.0f) * 0.000810811f;
+    else
+        k = 25.0f;
+    int n;
+    if (e->kind == 3)
+        n = 0;
+    else if (src->dist > 700.0f) {
+        if (src->dist < 20000.0f)
+            n = (int)((src->dist - 700.0f) * 0.000751295f);
+        else
+            n = 24;
+    } else
+        n = 0;
+    float h;
+    if (e->kind == 3)
+        h = p.y - ((SFxCarA4 *)e->car)->m_a4;
+    else
+        h = (car->dmg->m_49c + p.y) - *(float *)(car->def + 0x34);
+    if (n != 0 || k >= 1.0f) {
+        SFxPoints pts;
+        FxPoints180650((const float *)(car->def + 0x5C), &pts);
+        if (n != 0)
+            FxBurst1834E0(fx, &p, &vel1, &g_vecUp, (float)n, h, &pts, hit, &vel2);
+        if (k > 0.0f)
+            FxSpawnSteam(2, fx, &p, &vel1, &vel2, k, &pts, 1.0f, 0, false, true);
+    }
+    if (noRacer)
+        p = FxPlacePos((SFxPlaceCar *)car, &p);
+    FxSub188600(fx, &vel2, &g_fxTable60DFC0, &p, &vel1, h, 1.0f, hit);
+    if (noRacer) {
+        vel2.v = _mm_sub_ps(vel1.v, vel2.v);
+        SFxRumbleRacer *racer = car->racer;
+        if (!(LengthSq(vel2) < 2.3283064e-10f)) {
+            float dot = car->m_vec->Dot(vel2);
+            float sp = vel2.Length() * 0.05f;
+            float amount = ClampF(sp * sp, 0.0f, 1.0f);
+            float side = ClampF(-dot, -1.0f, 1.0f);
+            (void)side;
+            char player = (char)racer->m_27d0;
+            if (racer->m_18fa != 0) {
+                amount = amount * g_fxJoltScaleB;
+                switch (g_fxJoltModeB) {
+                case 0: FxJoltSmall(player, g_fxJoltTimeB); break;
+                case 1: FxJoltLarge(player, amount, g_fxJoltTimeB, g_fxJoltFadeB); break;
+                }
+            } else {
+                amount = amount * g_fxJoltScaleA;
+                switch (g_fxJoltModeA) {
+                case 0: FxJoltSmall(player, g_fxJoltTimeA); break;
+                case 1: FxJoltLarge(player, amount, g_fxJoltTimeA, g_fxJoltFadeA); break;
+                }
+            }
+        }
+    }
 }
 
 // FUNCTION: 0x00184ad0 (NONMATCHING convention (car=EAX, kind=EDI, three stack args, ret 0xC) and flow match; the game returns both VelocityAt results through one temp slot that is also vel2 (frame 0x48, vel1 at 0x30, vel2/temp at 0x40) where we keep three separate slots (frame 0x58); also mov eax,table before lea ecx,vel2 swapped; tried: vel1/vel2 declaration order, direct-init of vel2 (drops the copy), assignment forms, CVec4 p copy forms)

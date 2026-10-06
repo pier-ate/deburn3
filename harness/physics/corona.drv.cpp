@@ -330,8 +330,11 @@ static __declspec(noinline) void CallBurst1834E0(const CVec4 *end, const CVec4 *
     FxBurst1834E0(&g_fx, pos, start, &g_vecUp, count, count, pts, flag, end);   // 0x1840f6: push g_vecUp ... eax = end
 }
 static void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate, float h, bool big);
+static void CallConstruct();
 extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
 {
+    CallConstruct();
+    FxHitEffects((const SFxHitSrc *)a, (SFxRumbleCar *)hc, &g_fx, e);   // 0x183cc1: eax = src, ecx = car, push e; push fx
     CallInit17EE00();
     CallBurst(a, b, vel, size, size, arg != 0);
     CallPlacePos((SFxPlaceCar *)hc, a);
@@ -407,6 +410,7 @@ bool CScrapeMgr::Init()
     if (m_8B14 == -1) m_8B14 = 0;
     return true;
 }
+static __declspec(noinline) void CallConstruct() { g_fx.Construct(); }   // 0x1a9f7a: mov ebx,0x5a9a00
 static __declspec(noinline) void CallInit17EE00() { FxInit17EE00(&g_fx); }   // 0x1aa5cb: push 0x5a9a00
 
 // ---- p345_phys: 0x182CB0 ----

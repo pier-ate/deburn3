@@ -4860,3 +4860,22 @@ address,name,kind,convention,confidence,source,notes
 0x000A80F0,COnlineScreen3ABDF4::Func_A80F0,function,member(this=EAX),medium,p356_fron,enter state 1 and build the help text box
 0x000A84A0,COnlineScreen3ABDF4::Func_A84A0,function,member(this=EDI),medium,p356_fron,build buddy-name menu from roster flags
 0x00406C60,g_fe_406C60,data,CVec2,low,p356_fron,help box layout (4 CVec2 at 0x406C60..0x406C7F)
+0x00184590,FxHitEffects,function,custom (src=EAX car=ECX stack fx e; ret 8),medium,p357_phys,contact sparks/steam + controller jolt
+0x0012BEB0,CPartDyn::Func_12BEB0,function,custom (this=EAX; ret 8),medium,p357_phys,per-part sound/effect update
+0x0012C860,CPartDyn::Func_12C860,function,custom (this=EAX),low,p357_phys,per-part wear/flip update; real size 0x686
+0x0060DFC0,g_fxTable60DFC0,data,,medium,p357_phys,table passed by address to FxSub188600 (0x60DFD0 is the other entry)
+0x004A1CB8,g_fxJoltModeA,data,int,medium,p357_phys,0 small motor 1 large (hit rumble, non-player-flag)
+0x004A1CBC,g_fxJoltFadeA,data,float,medium,p357_phys,large-motor fade
+0x004A1CC0,g_fxJoltModeB,data,int,medium,p357_phys,same for the flagged racer
+0x004A1CC4,g_fxJoltFadeB,data,float,medium,p357_phys,
+0x003C8474,g_fxJoltScaleA,data,float 1.0,medium,p357_phys,
+0x003C8478,g_fxJoltTimeA,data,float 0.05,medium,p357_phys,
+0x003C847C,g_fxJoltScaleB,data,float 1.0,medium,p357_phys,
+0x003C8480,g_fxJoltTimeB,data,float 0.1,medium,p357_phys,
+0x0045D1A0,g_trailRng,data,CRandom,medium,p357_phys,seeded 0xFD462907/0x02B9D6F8 by 0x17E8A0
+0x003EADE8,g_fxSparkDefs,data,SFxSparkDef[4],medium,p357_phys,stride 0x50
+0x0045D4C0,g_fxListParticles,data,SFxParticle[],medium,p357_phys,stride 0x30
+0x00549FE0,g_fxShapeParticles,data,,medium,p357_phys,stride 0x60
+0x004A1D14,g_fxListNext,data,int,medium,p357_phys,next free index in g_fxListParticles
+0x00387470,g_fxPoolSizes,data,int[4],medium,p357_phys,
+0x00387480,g_fxPoolStarts,data,int[4],medium,p357_phys,

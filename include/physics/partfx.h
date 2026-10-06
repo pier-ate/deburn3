@@ -138,6 +138,18 @@ struct CPartDyn
     bool          Func_12F8E0(int type);                                // 0x12F8E0 (type=EAX, this=ECX)
     // ---- added by p298_phys ----
     void          Func_12C670(float a);                                 // 0x12C670 (this=EAX, a on the stack, ret 4)
+    // ---- added by p357_phys ----
+    // 0x12BEB0 (this=EAX, a/b on the stack, ret 8): per-part sound/effect update for the two parts at +0x184/+0x185.
+    void          Func_12BEB0(float a, float b);
+    // 0x12C860 (this=EAX): marks/rotates parts according to the pose state.
+    void          Func_12C860();
+    char           pad15C[0x160 - 0x15C];
+    float          m_160[6];            // +0x160
+    float          m_178;               // +0x178
+    float          m_17c;               // +0x17C
+    float          m_180;               // +0x180
+    signed char    m_184;               // +0x184 (part kind of the first pair member)
+    signed char    m_185;               // +0x185
 };
 
 // 0x12F9B0 (dir=EDI, hits=ESI, pos and t on the stack, ret 8): free function, as `this` would not take ESI.

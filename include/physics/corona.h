@@ -69,6 +69,7 @@ struct CCoronaFx
     char                pad6457C[8];    // p72_phys
     unsigned            m_64584;        // +0x64584 (bit 0 flips the wheel order)
 
+    void Construct();                   // 0x17E8A0 (this in EBX; CB3EffectsManager::Construct)
     void ClearLists();                  // 0x17F6E0 (this in EAX)
     void ResetAnchor();                 // 0x17F670 (this in EDI)
     void Render(int view);              // 0x17F770 (this in ESI, ret 4)
@@ -342,5 +343,56 @@ void __stdcall FxBurst1834E0(CCoronaFx *fx, const CVec4 *pos, const CVec4 *start
 bool __stdcall FxInit17EE00(CCoronaFx *fx);
 // 0x182CB0 (dir=EAX, fx/pos/vel/rate/h/big on the stack, ret 0x18; caller 0x1885CB): trail points and sparks along a segment.
 void __stdcall FxBurst182CB0(const CVec4 *dir, CCoronaFx *fx, const CVec4 *pos, const CVec4 *vel, float rate, float h, bool big);
+
+// ---- added by p357_phys (0x17E8A0 Construct) ----
+// One spark tuning record (.data, stride 0x50, 0x3EADE8..).
+struct SFxSparkDef
+{
+    const char *name;                   // +0x00
+    int         m_04;                   // +0x04
+    int         m_08;                   // +0x08
+    char        pad0C[4];
+    float       size;                   // +0x10
+    float       colA[4];                // +0x14
+    float       colB[4];                // +0x24
+    char        pad34[0x44 - 0x34];
+    int         m_44;                   // +0x44
+    char        pad48[0x50 - 0x48];
+};
+extern SFxSparkDef g_fxSparkDefs[4];    // 0x003EADE8
+extern int g_fxPoolSizes[4];            // 0x00387470
+extern int g_fxPoolStarts[4];           // 0x00387480
+extern char g_fxShapeParticles[];       // 0x00549FE0 (0x60 bytes each)
+extern SFxParticle g_fxListParticles[]; // 0x0045D4C0 (0x30 bytes each)
+extern int g_fxListNext;                // 0x004A1D14
+extern CRandom g_trailRng;              // 0x0045D1A0
+
+
+// ---- added by p357_phys: 0x184590 (hit effects: sparks, steam and rumble for one contact) ----
+struct SFxRumbleRacer { char pad00[0x18FA]; char m_18fa; char pad18FB[0x1920 - 0x18FB]; int m_1920; char pad1924[0x27D0 - 0x1924]; int m_27d0; };
+struct SFxRumbleCar                      // the car record as 0x184590 sees it
+{
+    char            pad000[0x204];
+    const CVec4    *m_vec;              // +0x204
+    char            pad208[8];
+    bool            m_210;              // +0x210
+    char            pad211[0xCC0 - 0x211];
+    char           *def;                // +0xCC0 (+0x34 float, +0x5C the point source)
+    SFxImpDmg      *dmg;                // +0xCC4 (+0x49C float)
+    char            padCC8[0x13F4 - 0xCC8];
+    SFxRumbleRacer *racer;              // +0x13F4
+};
+struct SFxHitSrc { CVec4 pos; char pad10[0x10]; float dist; };    // +0x00 contact position, +0x20 a distance
+// 0x184590 (src=EAX, car=ECX, fx and e on the stack, ret 8; caller 0x183CC1).
+void __stdcall FxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CCoronaFx *fx, SFxHitEnt *e);
+extern char g_fxTable60DFC0;            // 0x0060DFC0
+extern int   g_fxJoltModeA;             // 0x004A1CB8 (0 small motor, 1 large)
+extern float g_fxJoltFadeA;             // 0x004A1CBC
+extern int   g_fxJoltModeB;             // 0x004A1CC0
+extern float g_fxJoltFadeB;             // 0x004A1CC4
+extern float g_fxJoltScaleA;            // 0x003C8474
+extern float g_fxJoltTimeA;             // 0x003C8478
+extern float g_fxJoltScaleB;            // 0x003C847C
+extern float g_fxJoltTimeB;             // 0x003C8480
 
 #endif

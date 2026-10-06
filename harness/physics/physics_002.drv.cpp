@@ -37,6 +37,13 @@ static __declspec(noinline) void CallAnchor(CPartFxEnd *fx, bool wide, CVec4 *ou
 }
 CVec4 g_dA, g_dB, g_dC, g_dOut;
 float g_dF1, g_dF2;
+static __declspec(noinline) void CallSnd(CPartDyn *p)
+{
+#if 0
+    p->Func_12BEB0(p->m_17c, p->m_180);     // 0x12eb04: push [edi+0x180]; push [edi+0x17c]; mov eax,edi
+    p->Func_12C860();                       // 0x12eb83: mov eax,edi
+#endif
+}
 static __declspec(noinline) void CallDyn(CPartDyn *p, float t, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc, int sel)
 {
     p->Func_12C670(t);                      // 0x124709: push [esi+0x17c]; mov eax,esi
@@ -174,6 +181,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
     CallPairs(fx, dyn, part);
     CallNearest(fx, (CVec4 *)pa);
     CallDyn(dyn, t, bounds, pa, pb, pc, sel);
+    CallSnd(dyn);
     CallP72(fx, part, pa, t, bounds, (CMatrix *)pb, (CMatrix *)pc);
     fx->MarkPart(id);                       // 0x129f97: esi = this, edi = id, both reused after
     g_fp2();
