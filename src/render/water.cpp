@@ -344,7 +344,7 @@ void __stdcall NormaliseLook(CMatrix *m)
 // FUNCTION: 0x00040F90
 // Sets the render states and the four stages' first two texture-stage states of a screen-blur
 // style pass (through the RenderWare Xbox driver's queues) and selects its vertex and pixel shader.
-void SetBlurPassStates()
+void SetWaterBlurPassStates()
 {
     RwXbSetRenderState(0x3B, 0);
     RwXbSetRenderState(0x3C, 0);
