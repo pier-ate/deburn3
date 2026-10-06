@@ -1,5 +1,6 @@
 // Harness driver for src/cg1/render2d/render2d_001.cpp.
 #include "cg1/spheretree.h"
+#include "cg1/twod.h"
 #include "common/conv.h"
 #include "common/pin.h"
 
@@ -21,6 +22,8 @@ int SphereTest(SSphereNode *node, const CVec4 *query, SSphereHit *out)
 }
 
 CSphereQueryTree g_tree;
+C2DTexture *g_2dBoundTexture;
+void *volatile harness_escape[] = { &g_2dBoundTexture };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which, CSphereQueryTree *tree, SSphereNode *node, const CVec4 *query,
                                                    SphereQueryFn fn, void *ctx)
@@ -28,5 +31,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CSphereQueryTree *
     switch (which) {
     case 0: tree->RemoveChild(node); break;
     case 1: tree->Query(query, fn, ctx); break;
+    case 2: Reset2DRenderState(); break;
     }
 }

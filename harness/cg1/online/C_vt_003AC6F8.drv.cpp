@@ -193,7 +193,7 @@ void LobbyIgnoreCallback(LobbyApiRefT *, int, void *) {}
 
 // 0x1BCA20: code=ECX; touches only EAX/ECX (callers keep EDX live across it).
 static volatile int g_errBase;
-int LobbyTranslateError(int code) { return g_errBase >> code; }
+int LobbyTranslateError(int code) { return g_errBase >> code; }   // 0x1BCA20 stand-in (body disabled in src)
 
 // The slots this TU doesn't define.
 #define LOBBY_V(n) void CLobbyClient::Vfn##n() { g_lib(100 + 1##n - 100); }

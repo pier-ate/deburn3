@@ -2048,3 +2048,116 @@ int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
     LobbyApiSend(lobby, LOBBYCMD_GAMESET, rec, LobbyCallback, this);
     return GetRequestStatus();
 }
+
+#if 0
+// DISABLED-FUNCTION: 0x001bca20 (harness MATCH, but its real body makes the matching LobbyGameCallback 0x1BAF10 differ: c2 then treats it as clobbering EDX)
+int LobbyTranslateError(int code)
+{
+    int status = 0;
+    switch (code) {
+    case 'asta': status = -1049; break;
+    case 'ajoi': status = -50; break;
+    case 'aght': status = -1048; break;
+    case 'aunr': status = -1027; break;
+    case 'badc': status = -1025; break;
+    case 'auth': status = -1011; break;
+    case 'blak': status = -1029; break;
+    case 'born': status = -1032; break;
+    case 'bogu': status = -1007; break;
+    case 'busy': status = -55; break;
+    case 'cdev': status = -1045; break;
+    case 'canc': status = -1052; break;
+    case 'chal': status = -1017; break;
+    case 'defp': status = -1004; break;
+    case 'dber': status = -1002; break;
+    case 'chet': status = -1036; break;
+    case 'dete': status = -1009; break;
+    case 'down': status = -2; break;
+    case 'disa': status = -1018; break;
+    case 'dupl': status = -7; break;
+    case 'elen': status = -49; break;
+    case 'econ': status = -43; break;
+    case 'filt': status = -37; break;
+    case 'gend': status = -1033; break;
+    case 'full': status = -17; break;
+    case 'ghst': status = -1046; break;
+    case 'iadr': status = -45; break;
+    case 'host': status = -27; break;
+    case 'gpar': status = -40; break;
+    case 'igam': status = -44; break;
+    case 'imst': status = -1000; break;
+    case 'igno': status = -1016; break;
+    case 'inam': status = -48; break;
+    case 'inop': status = -1051; break;
+    case 'ingm': status = -28; break;
+    case 'inps': status = -1044; break;
+    case 'ipas': status = -47; break;
+    case 'invp': status = -22; break;
+    case 'iper': status = -1001; break;
+    case 'kick': status = -1010; break;
+    case 'join': status = -1040; break;
+    case 'itrn': status = -1039; break;
+    case 'kikh': status = -1020; break;
+    case 'logn': status = -6; break;
+    case 'lock': status = -38; break;
+    case 'mail': status = -1030; break;
+    case 'maut': status = -1005; break;
+    case 'many': status = -1035; break;
+    case 'maxp': status = -1003; break;
+    case 'miss': status = -21; break;
+    case 'maxt': status = -1042; break;
+    case 'neml': status = -42; break;
+    case 'nfnd': status = -52; break;
+    case 'new0': status = -1012; break;
+    case 'nepl': status = -1047; break;
+    case 'ngam': status = -34; break;
+    case 'nkik': status = -1028; break;
+    case 'nght': status = -54; break;
+    case 'nlok': status = -1059; break;
+    case 'nown': status = -36; break;
+    case 'nmem': status = -1055; break;
+    case 'npla': status = -46; break;
+    case 'nrom': status = -33; break;
+    case 'npri': status = -32; break;
+    case 'nspc': status = -51; break;
+    case 'over': status = -1024; break;
+    case 'onln': status = -1026; break;
+    case 'nsrv': status = -1038; break;
+    case 'part': status = -1054; break;
+    case 'paut': status = -1006; break;
+    case 'pass': status = -20; break;
+    case 'pmal': status = -1031; break;
+    case 'quit': status = -1022; break;
+    case 'pset': status = -1013; break;
+    case 'rang': status = -26; break;
+    case 'raut': status = -41; break;
+    case 'rank': status = -1021; break;
+    case 'room': status = -35; break;
+    case 'self': status = -29; break;
+    case 'same': status = -1015; break;
+    case 'rsrv': status = -39; break;
+    case 'serv': status = -56; break;
+    case 'soon': status = -1023; break;
+    case 'shar': status = -1061; break;
+    case 'spam': status = -1034; break;
+    case 'team': status = -1041; break;
+    case 'strt': status = -1008; break;
+    case 'time': status = -12; break;
+    case 'tooy': status = -1037; break;
+    case 'tmip': status = -1060; break;
+    case 'tosa': status = -1014; break;
+    case 'ufmt': status = -1050; break;
+    case 'tsta': status = -1043; break;
+    case 'ugam': status = -25; break;
+    case 'umac': status = -31; break;
+    case 'ulst': status = -30; break;
+    case 'urom': status = -23; break;
+    case 'uust': status = -1056; break;
+    case 'uusr': status = -24; break;
+    case 'uviw': status = -1053; break;
+    case 'xist': status = -53; break;
+    case 'wolf': status = -1019; break;
+    }
+    return status;
+}
+#endif

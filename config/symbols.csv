@@ -4830,3 +4830,5 @@ address,name,kind,convention,confidence,source,notes
 0x00463BE0,g_tourTracks,data,CgsID[],low,p347_fron,vehicle picked per tour round (indexed by C_vt_003AC16C m_index); 8-byte entries
 0x0006B380,C_vt_003AC16C::OnMessage,func,thiscall,low,p347_fron,tour vehicle-pick state (NONMATCHING)
 0x000AB520,C_vt_003AC0B8::Slot0,func,thiscall,low,p347_fron,per-frame input of the game-filter screen (NONMATCHING)
+0x001BCA20,LobbyTranslateError,function,custom(code=ECX),high,p352_cg1,fourcc lobby error -> client status
+0x001BF760,Reset2DRenderState,function,custom,high,p352_cg1,2D lib default RwXb render/stage states then flush

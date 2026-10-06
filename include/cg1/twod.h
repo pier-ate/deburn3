@@ -80,4 +80,7 @@ void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *ori
 // 0x001C7960 (pts=EAX; origin, count, uvs, colours on the stack): strip with a uv and a colour per point.
 void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs, const CVec4 *colours);
 
+// 0x001BF760: resets the RenderWare Xbox render/stage states to the 2D library defaults (tail-jumps RwXbFlushRenderStates).
+void Reset2DRenderState();
+
 #endif
