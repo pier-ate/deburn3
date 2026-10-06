@@ -41,8 +41,12 @@ public:
     void PollDownload();                // 0xA5890 (this EAX): the terms text arrived or failed
     void ShowTermsText();               // 0xA59A0 (this EAX): the text box with the scroll bar
     void PollTermsPrompt(); // 0xA5EE0 (this on the stack): the accept / decline prompt answer
+    void PollTermsText();               // 0xA5AA0 (this EAX; not decompiled): scrolls the terms text, state 10
 
-    char  m_pad04[0x11 - 0x04];
+    unsigned short *m_04;               // +0x04 this screen's slice of the front-end text heap
+    const char *m_name;                 // +0x08 persona (OnlineTermsShow)
+    const char *m_tag;                  // +0x0C
+    bool  m_flag;                       // +0x10
     char  m_state;                      // +0x11
     bool  m_agreed;                     // +0x12 (p37_fe: was char; the game passes the bytes as bool arguments)
     bool  m_accepted;                   // +0x13 (p37_fe: was m_pad13)
@@ -50,6 +54,8 @@ public:
     void *m_download;                   // +0x18 the lobby client's web buffer (p37_fe)
     CFeListPos m_list;                  // +0x1C scroll bar list (p37_fe)
 };
+
+typedef char CheckOff_AC0C0_state[offsetof(COnlineScreen3AC0C0, m_state) == 0x11 ? 1 : -1];
 
 void StartTosDownload();                // 0xA5800 (p37_fe)
 

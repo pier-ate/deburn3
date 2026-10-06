@@ -1,10 +1,13 @@
 // Harness driver for src/frontend/screens/C_vt_003ABF5C.cpp.
 #define SS_R7B
 #define SS_GLOBALS
+#define SS_PLAY
 #include "screen_standins.h"
 #include "frontend/felobby.h"
 #include "frontend/C_vt_003AB4C0.h"
 #include "camera/cartables.h"
+#include "frontend/C_vt_003AB4E0.h"
+#include "frontend/C_vt_003AB4E8.h"
 
 CFeLobby g_feLobby;
 CFeHelpText g_fe_46889C;
@@ -44,12 +47,38 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
 void C_vt_003AB4C0::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
 void C_vt_003AB4C0::Slot0(int arg) { g_ssSink[4] = arg; }
 
-void C_vt_003ABF5C::Slot0() {}
+// 0x17810.. (this=EDX, player=AL, returns AL): pinned __fastcall sink gives EDX.
+static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
+PIN_FUNC(MenuSink);
+bool CInput::MenuBack(char player) { g_ssSink[16] = player; MenuSink(6, (int)this); return g_ssSink[17] != 0; }
+bool CInput::MenuUp(char player) { g_ssSink[16] = player; MenuSink(2, (int)this); return g_ssSink[18] != 0; }
+bool CInput::MenuDown(char player) { g_ssSink[16] = player; MenuSink(3, (int)this); return g_ssSink[19] != 0; }
+bool CInput::MenuLeft(char player) { g_ssSink[16] = player; MenuSink(0, (int)this); return g_ssSink[21] != 0; }
+bool CInput::MenuRight(char player) { g_ssSink[16] = player; MenuSink(1, (int)this); return g_ssSink[22] != 0; }
+// 0xBDED0.. (this=EAX): leaves.
+bool C_vt_003AB4E0::CanStepForward() { ALIGN_NEED(); g_ssSink[23] = (int)this; g_ssClob(); return g_ssSink[24] != 0; }
+bool C_vt_003AB4E0::CanPageBack() { ALIGN_NEED(); g_ssSink[25] = (int)this; g_ssClob(); return g_ssSink[26] != 0; }
+bool C_vt_003AB4E0::CanPageForward() { ALIGN_NEED(); g_ssSink[27] = (int)this; g_ssClob(); return g_ssSink[28] != 0; }
+void C_vt_003AB4E0::BeginStepBack() { ALIGN_NEED(); g_ssSink[1] = (int)this; g_ssClob(); }
+void C_vt_003AB4E0::BeginStepForward() { ALIGN_NEED(); g_ssSink[2] = (int)this; g_ssClob(); }
+void C_vt_003AB4E0::BeginPageBack() { ALIGN_NEED(); g_ssSink[3] = (int)this; g_ssClob(); }
+void C_vt_003AB4E0::BeginPageForward() { ALIGN_NEED(); g_ssSink[4] = (int)this; g_ssClob(); }
+// 0xBEAE0 EntryFlag: this=EAX, index=EDX.
+static void __fastcall EfSink(int a, int b) { g_ssSink[29] = a + b; g_ssClob(); }
+PIN_FUNC(EfSink);
+unsigned char C_vt_003AB4E0::EntryFlag(int index) { ALIGN_NEED(); g_ssSink[31] = (int)this; EfSink(0, index); return (unsigned char)g_ssSink[30]; }
+// 0xBEB10 SlotIndex: this=ECX, slot=EAX.
+int CFeLobby::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[7] = slot; g_ssSink[8] <<= (int)this; g_ssClob(); return g_ssSink[9]; }
+// 0xC0020 SetSelection: this=EAX, three stack args, ret 0xC.
+void C_vt_003AB4E8::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c); ALIGN_NEED(); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = (int)id + c; }
+// 0x141400 (this=EAX).
+void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 void C_vt_003ABF5C::Slot1() {}
 C_vt_003ABF5C g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ALIGN_PROVIDER();               // the caller (0x80DE0) has an `and esp,-8` frame
-    g_screen.Func_80FF0();          // 0x80EA5: this=ESI
+    CScreen *vs = &g_screen;
+    vs->Slot0();                    // virtual: no direct callers
 }

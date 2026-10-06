@@ -1,6 +1,9 @@
 // Harness driver for src/frontend/flow/C_vt_003AC164.cpp.
 #include "frontend/flow_p15.h"
 #include "common/conv.h"
+#include "common/pin.h"
+#include "frontend/online/onlinefe.h"
+#include "core/textbank.h"
 #include "w4a_align.h"
 #include "frontend/screenmgr.h"
 #include "frontend/online/screens_C_vt_003ABE04.h"
@@ -74,7 +77,37 @@ void COnlineScreen3AC0F0::ResumeFromState3() { g_sink[7] = (int)this; g_clob(); 
 void COnlineScreen3ABDFC::Slot0() {}
 void COnlineScreen3ABDFC::Slot1() {}
 
-void C_vt_003AC164::OnMessage(int, int, int, int) {}
+// p346: OnMessage (0x6E730) callees.
+CTextBank *g_textBank;
+int g_language;
+const char *const g_onlineLocales[8] = { 0 };
+extern "C" char g_buddyClientStorage[0x124];
+char g_buddyClientStorage[0x124];
+#pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
+void *volatile g_flow164Escape[] = { g_buddyClientStorage, &g_textBank };
+#include "../../../src/cg1/string/unicode.cpp"
+static void *volatile g_bdEsc[8];
+// EA's non-LTCG buddy API (cdecl, pointer arguments escape).
+extern "C" void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
+{ g_bdEsc[2] = ref; g_bdEsc[3] = (void *)password; g_bdEsc[4] = (void *)locale; g_clob(); }
+extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags)
+{ g_bdEsc[2] = ref; g_bdEsc[5] = user; g_sink[14] = state + info + flags; g_clob(); }
+PIN_FUNC(BuddyApiLogin);
+PIN_FUNC(BuddyApiPresence);
+// 0x1BDA40 CBuddyClient::SetLogin: user=EAX, this=ECX, password and locale on the stack (ret 8).
+struct CPin164 { void Touch(); };
+void CPin164::Touch() { g_sink[15] = (int)this; g_clob(); }
+typedef void (CPin164::*PFN_Touch164)();
+PFN_Touch164 volatile g_pinTouch164 = &CPin164::Touch;
+void CBuddyClient::SetLogin(const char *user, const char *password, const char *locale)
+{
+    CONV_STACK(password);
+    CONV_STACK(locale);
+    g_sink[9] = (int)user;
+    ((CPin164 *)this)->Touch();
+    g_sink[8] = (int)password + (int)locale;
+}
+
 C_vt_003AC164 g_state5B0;
 
 void __stdcall FlowState164_6EA50(int result, C_vt_003AC164 *state);
@@ -107,6 +140,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
     case 3: ExtraCallerB(b); break;
     case 4: FlowState164_6EAC0(b, s); break;
     case 5: FlowState164_6E950(b, s); break;
+    default: s->C_vt_003AC164::OnMessage(sel - 10, 0, b, 0); break;     // virtual: no direct callers
     }
 }
 #include "flow_013.state.cpp"

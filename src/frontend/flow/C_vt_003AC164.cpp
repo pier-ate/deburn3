@@ -10,6 +10,9 @@
 #include "frontend/online/screens_C_vt_003ABE04.h"
 #include "frontend/online/screens_C_vt_003AC0F0.h"
 #include "frontend/online/screens_C_vt_003AC08C.h"
+#include "frontend/online/onlinefe.h"
+#include "cg1/unicode.h"
+#include "core/textbank.h"
 
 void __stdcall OnlineListOpen(C_vt_003AC08C *screen, int a, int b);     // 0xA4900
 
@@ -138,5 +141,71 @@ void FlowState164_6E950(int result, C_vt_003AC164 *state)
             break;
         }
         break;
+    }
+}
+
+// FUNCTION: 0x0006e730 ?OnMessage@C_vt_003AC164@@ (NONMATCHING only the mode 3 / mode 4 result blocks: the game has two identical `push ecx; call 0x6EBA0` blocks, ours merges them into one (the jump table has 3 targets, 15 bytes shorter, so later branch offsets differ); tried: separate case labels)
+// The online hub state: entering it from the lobby state (kState_6F8) reopens the sub-screen of the
+// sub-state it was left in, entering it from kState_928 (the card / profile state) starts the buddy
+// login and opens the list screen; sub-screen results go to the handlers above.
+void C_vt_003AC164::OnMessage(int msg, int a, int b, int c)
+{
+    SFlowState164 *self = View(this);
+    switch (msg) {
+    case FLOW_MSG_INIT:
+        self->m_mode = 0;
+        return;
+    case FLOW_MSG_ENTER: {
+        CgsID from = reinterpret_cast<CState *>(b)->m_id;
+        if (from == kState_6F8) {
+            switch (self->m_mode) {
+            case 1:
+                OnlineListOpen(&g_screenMgr.m_s7D70, -1, 0);
+                return;
+            case 2:
+                OnlineFriendsActivate(&g_screenMgr.m_sD020);
+                return;
+            case 3:
+                reinterpret_cast<COnlineScreen3ABE04 *>(&g_screenMgr.m_s6BE0)
+                    ->Activate(reinterpret_cast<const unsigned short *>(FriendsScreen()->m_name), 0);
+                return;
+            case 4:
+                OnlineListOpenOn(&g_screenMgr.m_sBDA0, FriendsScreen()->m_name);
+                return;
+            }
+        } else if (from == kState_928) {
+            self->m_mode = 1;
+            OnlineListOpen(&g_screenMgr.m_s7D70, -1, 0);
+            char user[104];
+            char password[104];
+            UnicodeToUtf8(g_textBank->strings[0x16], user, 100);
+            UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
+            g_buddyClient.SetLogin(user, password, g_onlineLocales[g_language]);
+            FeBuddyLogin(&g_buddyClient);
+            return;
+        } else {
+            self->m_mode = 0;
+        }
+        reinterpret_cast<COnlineScreen3ABDFC *>(&g_screenMgr.m_s4BC0)->Activate();
+        return;
+    }
+    case FLOW_MSG_RESULT:
+        switch (self->m_mode) {
+        case 1:
+            FlowState164_6EA50(b, this);
+            return;
+        case 2:
+            FlowState164_6EAC0(b, this);
+            return;
+        case 3:
+            FlowState164_6EBA0(b, this);
+            return;
+        case 4:
+            FlowState164_6EBA0(b, this);
+            return;
+        default:
+            FlowState164_6E950(b, this);
+            return;
+        }
     }
 }

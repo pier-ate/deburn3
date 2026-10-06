@@ -4825,3 +4825,5 @@ address,name,kind,convention,confidence,source,notes
 0x00571AEC,g_fe_571AEC,data,float,low,p348_fron,Select row pitch
 0x00571BD0,g_fe_571BD0,data,float,low,p348_fron,Select panel x
 0x00571BD4,g_fe_571BD4,data,float,low,p348_fron,Select panel y (no-scroll case)
+0x000A52F0,OnlineTermsShow,func,stdcall screen+3 stack ret 0x10,likely,p346_fron,sets up the terms-of-service screen at g_screenMgr+0x6C3C; callers 0x6E0C0 0x6E4C0
+0x000A5AA0,COnlineScreen3AC0C0::PollTermsText,func,this=eax,likely,p346_fron,state 10 poll of the terms screen (not decompiled)

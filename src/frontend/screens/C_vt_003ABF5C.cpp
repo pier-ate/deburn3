@@ -8,8 +8,17 @@
 #include "frontend/C_vt_003AB4C0.h"
 #include "camera/cartables.h"
 #include "core/textbank.h"
+#include "core/conv.h"
+#include "frontend/C_vt_003AB4E0.h"
+#include "frontend/C_vt_003AB4E8.h"
+#include "frontend/fecommon.h"
+#include "frontend/fescreen.h"
+#include "audio/sfxplayer.h"
+#include "game/raceobj.h"
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
+
+
 
 // This screen's +0x10 member (the private m_data of C_vt_003ABF5C starts at +4).
 // MERGE ITEM: name it in the class (bool m_shown).
@@ -33,4 +42,52 @@ void C_vt_003ABF5C::Func_80FF0()
         g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
         Shown(this) = false;
     }
+}
+
+// FUNCTION: 0x00080de0
+// The car-pick screen's update: back leaves, the pad moves the selection (step / page) and the
+// selected car (when its slot is usable) goes to the car-stats widget.
+void C_vt_003ABF5C::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    if (g_race.input.MenuBack(0)) {
+        g_fe_557A68 = 3;
+        g_feScreenPhase = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        PlayFeStartSound();
+        return;
+    }
+    if (*(int *)((char *)this + 4) <= 0)
+        return;
+    Func_80FF0();
+    int sel = -1;
+    if (g_race.input.MenuUp(0) && g_feLobby.m_state == 0 && g_feLobby.m_selected > 0) {
+        ((C_vt_003AB4E0 *)&g_feLobby)->BeginStepBack();
+        sel = g_feLobby.m_selected;
+        g_sfx.Func_141400();
+    }
+    if (g_race.input.MenuDown(0) && ((C_vt_003AB4E0 *)&g_feLobby)->CanStepForward()) {
+        ((C_vt_003AB4E0 *)&g_feLobby)->BeginStepForward();
+        sel = g_feLobby.m_selected;
+        g_sfx.Func_141400();
+    }
+    if (g_race.input.MenuLeft(0) && ((C_vt_003AB4E0 *)&g_feLobby)->CanPageBack()) {
+        ((C_vt_003AB4E0 *)&g_feLobby)->BeginPageBack();
+        sel = g_feLobby.m_selected;
+        g_sfx.Func_141400();
+    }
+    if (g_race.input.MenuRight(0) && ((C_vt_003AB4E0 *)&g_feLobby)->CanPageForward()) {
+        ((C_vt_003AB4E0 *)&g_feLobby)->BeginPageForward();
+        sel = g_feLobby.m_selected;
+        g_sfx.Func_141400();
+    }
+    if (sel < 0)
+        return;
+    unsigned __int64 car = g_feLobby.SlotCar(sel);
+    if (car != 0 && ((C_vt_003AB4E0 *)&g_feLobby)->EntryFlag(sel))
+        g_widgetMgr.m_w60C0.SetSelection(car, g_feLobby.SlotIndex(sel));
+    else
+        g_widgetMgr.m_w60C0.SetSelection(0, 0);
 }

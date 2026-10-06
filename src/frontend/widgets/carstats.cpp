@@ -84,7 +84,7 @@ void C_vt_003AB4E8::Init()
 }
 
 // FUNCTION: 0x000c0020
-void C_vt_003AB4E8::SetSelection(CgsID id, bool c)
+void C_vt_003AB4E8::SetSelection(CgsID id, int c)
 {
     m_vehicle = id;
     m_a0 = c;

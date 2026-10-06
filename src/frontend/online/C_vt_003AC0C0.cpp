@@ -5,8 +5,12 @@
 #include <math.h>
 #include "frontend/online/screens_C_vt_003AC0C0.h"
 #include "net/fesprites.h"
+#include "core/conv.h"
+#include "net/netvoice.h"
 
 extern const char g_lobbyRequestData[];         // 0x003830E0 (screens_C_vt_003ABE74.h)
+extern unsigned short *g_feTextHeap;            // 0x00559278 (screens_C_vt_003ABF04.h)
+extern CFeHelpText g_fe_46889C;                 // 0x0046889C (screens_C_vt_003ABE4C.cpp)
 char *SkipBlockHeader(char *text);              // 0x00104800 (vehicle/vehiclesim.h)
 
 // Initialised data at 0x405630-0x405660 (the terms text box and its prompt panel).
@@ -228,4 +232,142 @@ void COnlineScreen3AC0C0::PollTermsPrompt()
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
     g_fe_554994 = panel;
     panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3000, &s_panelSize, 0x1b, 0);
+}
+
+// FUNCTION: 0x000a52f0 ?OnlineTermsShow@@YG_NPAVC_vt_003AC0C0@@PBD1_N@Z (NONMATCHING the game keeps the zero in EBX and re-reads `screen` from [ebp+8] twice (start, end); ours holds `screen` in EBX (9 uses) so every zero becomes an immediate store and the order of the first stores differs; tried: CONV_STACK/CONV_STACK_ASM(screen), separate casts at start and end, volatile param (changes the mangled name))
+// Opens the terms-of-service screen for a persona: resets the front-end transition state, sets up
+// the entry widgets (title, help text, text box and panel) and logs in to the lobby.
+bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag)
+{
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = screen;
+    ((COnlineScreen3AC0C0 *)screen)->m_04 = g_feTextHeap;
+    g_feTextHeap += 0x12;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[0x62]);
+    g_widgetMgr.m_w0000.Open(0);
+    g_fe_46889C.text = g_textBank->strings[0xA2];
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.list.count = 1;
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
+    g_widgetMgr.m_w0D80.Func_D4700(0, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    const unsigned short *text = g_textBank->strings[0xA3];
+    CVec2 offset(0.0f, 0.0f);
+    g_feTextBoxParams.offset = offset;
+    g_feTextBoxParams.size = 32.0f;
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    int texture = g_feTextureId;
+    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_0B = false;
+    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
+    box->SetupTextBox(g_fe_56ECCC, &s_boxPos, &s_boxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
+    g_fe_554990 = box;
+    g_fe_554994 = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
+    g_fe_554994 = panel;
+    panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3000, &s_panelSize, 0x1b, 0);
+    COnlineScreen3AC0C0 *s = (COnlineScreen3AC0C0 *)screen;
+    s->m_name = name;
+    s->m_tag = tag;
+    s->m_flag = flag;
+    s->m_state = 0;
+    g_netSession.m_lobby.Login(name, tag, 0);
+    s->m_text = 0;
+    s->m_download = 0;
+    return true;
+}
+
+// FUNCTION: 0x000a5500 ?Slot0@COnlineScreen3AC0C0@@
+// Per-frame update of the terms-of-service screen: runs the state machine in m_state (lobby
+// connect, download, text, accept prompt) while the screen is showing (phase 5).
+void COnlineScreen3AC0C0::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    switch (m_state) {
+    case 0: {
+        CLobbyClient *lobby = &g_netSession.m_lobby;
+        switch (lobby->GetRequestStatus()) {
+        case 0:
+            return;
+        case 1: {
+            int error = lobby->m_resultCount;
+            lobby->m_failed = false;
+            lobby->m_busy = false;
+            lobby->m_aborted = true;
+            if (error != 0) {
+                m_state = 7;
+                g_widgetMgr.m_w4A30.Release();
+                FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(error)], 0, false);
+            }
+            break;
+        }
+        case 2:
+            g_netComms.VoiceInit();
+            HandleLobbyStatus();
+            return;
+        }
+        break;
+    }
+    case 9:
+        PollDownload();
+        break;
+    case 10:
+        PollTermsText();
+        break;
+    case 11:
+        PollAccept();
+        break;
+    case 12:
+        PollTermsPrompt();
+        break;
+    case 13:
+        PollDone();
+        break;
+    case 8: {
+        CLobbyClient *lobby = &g_netSession.m_lobby;
+        switch (lobby->GetRequestStatus()) {
+        case 0:
+            return;
+        case 1: {
+            int error = lobby->m_resultCount;
+            lobby->m_failed = false;
+            lobby->m_busy = false;
+            lobby->m_aborted = true;
+            if (error != 0) {
+                m_state = 7;
+                g_widgetMgr.m_w4A30.Release();
+                FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(error)], 0xf, false);
+            }
+            break;
+        }
+        case 2:
+            g_fe_557A68 = 0x13;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+            break;
+        }
+        break;
+    }
+    case 7:
+        if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
+            g_fe_557A68 = 0x17;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+        }
+        break;
+    }
 }
