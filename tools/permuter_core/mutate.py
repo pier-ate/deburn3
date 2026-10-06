@@ -1045,3 +1045,384 @@ def drop_unused(root, ctx, rng):
                     return True
     return False
 
+
+
+# ------------------------------------------------------------------------------------------------
+# Local-variable structure (esc46/esc47, docs/research/ltcg-matching.md): VC7.1 colours stack slots by the
+# variables' structure, not by names or declaration order. One local reused for two disjoint roles vs two
+# locals swaps slots (0x79BF0, 0x79DB0); block-scoped temporaries share slots, function-scope ones never do
+# (0x159C90; frames of 0x1868A0, 0xCD350). These four mutators change that structure and nothing else. Each
+# declines when it can't show the rewrite keeps the meaning: address taken, inline asm, goto/user labels,
+# a loop or switch between the two regions, case labels after a new declaration, const/static/reference/
+# array locals, aggregate initialisers.
+
+LOOPS = ("for", "while", "do")
+
+
+def _no_local_rewrites(root):
+    """goto / user labels (a jump could enter a renamed region). Inline asm is fine: its operands are
+    matched by word (_uses, _subst)."""
+    for x in walk(root):
+        if x.kind == "goto":
+            return True
+        if x.kind == "label" and x.toks and x.toks[0] not in ("case", "default"):
+            return True
+    return False
+
+
+def _plain_local(toks):
+    """(type tokens, name, init or None) of a single-declarator local that is not static/const/volatile/
+    reference/array and has no aggregate initialiser, else None."""
+    if not toks or not is_decl(toks):
+        return None
+    p = decl_parts(toks)
+    if not p:
+        return None
+    ty, name, init = p
+    if not ty or any(t in ("static", "const", "volatile", "extern", "register", "&", "typedef") for t in ty):
+        return None
+    if init is not None and (not init or "{" in init):
+        return None
+    return p
+
+
+def _addr_taken(root, name):
+    """`&name` in unary position anywhere in the function (the local's address may escape)."""
+    for x in walk(root):
+        for attr in ("toks", "cond", "init", "inc"):
+            v = getattr(x, attr)
+            if not v:
+                continue
+            for k in range(1, len(v)):
+                if v[k] == name and v[k - 1] == "&":
+                    prev = v[k - 2] if k > 1 else None
+                    if prev is None or not (is_id(prev) and prev not in STMT_KW or is_num(prev) or prev in (")", "]")):
+                        return True
+    return False
+
+
+def _word(name):
+    return re.compile(r"(?<![\w.$@])" + re.escape(name) + r"(?![\w])")
+
+
+def _uses(s, name):
+    """References to identifier `name` in a statement subtree, including operands of `__asm` statements
+    (one token each: matched as words)."""
+    n = ident_uses(all_tokens(s), name)
+    for x in walk(s):
+        if x.kind == "asm":
+            n += len(_word(name).findall(x.toks[0]))
+    return n
+
+
+def _subst(s, name, new):
+    """subst_ident(s, name, [new]) that also renames the operand in `__asm` statements."""
+    subst_ident(s, name, [new])
+    for x in walk(s):
+        if x.kind == "asm":
+            x.toks = [_word(name).sub(new, x.toks[0])]
+
+
+def _refs(stmts, name):
+    return sum(_uses(s, name) for s in stmts)
+
+
+def _ref_idx(L, name, lo=0):
+    return [k for k in range(lo, len(L)) if _uses(L[k], name)]
+
+
+def _subblocks(blk):
+    """(block, path, via) for `blk` and every block below it: path = [(stmts list, index)] of the enclosing
+    statements from `blk` down; via = the compound statements crossed (if/for/while/do/switch/bare block)."""
+    out = []
+
+    def rec(b, path, via):
+        out.append((b, path, via))
+        for k, s in enumerate(b.stmts):
+            down(s, path + [(b.stmts, k)], via)
+
+    def down(s, path, via):
+        if s.kind == "block":
+            rec(s, path, via + [s])
+        else:
+            for c in (s.body, s.els):
+                if c is not None:
+                    down(c, path, via + [s])
+
+    rec(blk, [], [])
+    return out
+
+
+def _local_decls(blk):
+    """(block, index, path, via, decl parts) of every plain local declared in `blk` or below it."""
+    out = []
+    for b, path, via in _subblocks(blk):
+        for k, s in enumerate(b.stmts):
+            if s.kind == "decl" and (p := _plain_local(s.toks)):
+                out.append((b, k, path, via, p))
+    return out
+
+
+def _for_decls(s):
+    """(for statement, decl parts) of every `for (T x = E; ...)` in the subtree of s."""
+    return [(f, p) for f in walk(s) if f.kind == "for" and f.init and (p := _plain_local(f.init)) and p[2] is not None]
+
+
+def _for_scope(f, name, rep):
+    """Substitute in a for statement's condition, increment and body (the scope of its init declaration)."""
+    for attr in ("cond", "inc"):
+        v = getattr(f, attr)
+        if v:
+            setattr(f, attr, replace_seq(v, [name], rep)[0])
+    _subst(f.body, name, rep[0])
+
+
+def _pure_write(s, name):
+    """E of a statement `name = E;` whose E doesn't read name, else None."""
+    if s.kind == "expr" and len(s.toks) > 2 and s.toks[0] == name and s.toks[1] == "=" \
+            and top_assigns(s.toks) == [1] and not ident_uses(s.toks[2:], name):
+        return s.toks[2:]
+    return None
+
+
+def _for_write(f, name):
+    """E of a `for (name = E; ...)` whose E doesn't read name, else None."""
+    v = f.init
+    if f.kind == "for" and v and len(v) > 2 and v[0] == name and v[1] == "=" and top_assigns(v) == [1] \
+            and not ident_uses(v[2:], name):
+        return v[2:]
+    return None
+
+
+@mutator(3)
+def merge_locals(root, ctx, rng):
+    """Use one local for two same-type locals with disjoint live ranges: the second's declaration goes (its
+    initialiser becomes an assignment) and its uses take the first's name. One variable reused for two roles
+    colours its stack slot differently from two packed variables (esc46: 0x79BF0, 0x79DB0)."""
+    if _no_local_rewrites(root):
+        return False
+    cands = []
+    for blk, ia, _, _, (ta, a, _) in _local_decls(root):
+        L = blk.stmts
+        if _addr_taken(root, a):
+            continue
+        last_a = max([ia] + _ref_idx(L, a, ia + 1))
+        # b declared in the same list, every use of b after a's last use
+        for k, s in enumerate(L):
+            pb = _plain_local(s.toks) if s.kind == "decl" else None
+            if not pb or k == ia or pb[1] == a or pb[0] != ta or _addr_taken(root, pb[1]):
+                continue
+            rb = _ref_idx(L, pb[1], k + 1)
+            if not rb:
+                continue
+            j = k if k > last_a else min(rb)
+            if last_a >= j or (k < j and pb[2] is not None):
+                continue                # overlapping, or b's initialiser would run inside a's live range
+            cands.append(("list", L, k, j, a, pb))
+        # b declared deeper, inside a statement after a's last use (no reference to a from there on)
+        for jb in range(last_a + 1, len(L)):
+            for b2, kb, path, _, pb in _local_decls(block([L[jb]])):
+                if path and pb[0] == ta and pb[1] != a and not _addr_taken(root, pb[1]):
+                    cands.append(("list", b2.stmts, kb, kb, a, pb))
+            for f, pb in _for_decls(L[jb]):
+                if pb[0] == ta and pb[1] != a and not _addr_taken(root, pb[1]):
+                    cands.append(("for", f, None, None, a, pb))
+    if not cands:
+        return False
+    kind, holder, k, j, a, (tb, b, initb) = rng.choice(cands)
+    if kind == "for":
+        holder.init = [a, "="] + initb
+        _for_scope(holder, b, [a])
+        return True
+    M = holder
+    for st in M[k + 1:]:
+        _subst(st, b, a)
+    if initb is None:
+        del M[k]
+    else:
+        M[k] = S("expr", toks=[a, "="] + initb)
+    return True
+
+
+@mutator(3)
+def split_local(root, ctx, rng):
+    """Give a later, independent use of a local its own new local: `x = E; ...x...` whose old value is dead
+    from there on -> `T x_0 = E; ...x_0...`, and `for (x = E; ...)` -> `for (T x_0 = E; ...)` when x isn't
+    read after the loop. The inverse of merge_locals."""
+    if _no_local_rewrites(root):
+        return False
+    cands = []
+    for blk, i, _, _, (ty, x, _) in _local_decls(root):
+        if _addr_taken(root, x):
+            continue
+        L = blk.stmts
+        total = _refs(L[i + 1:], x)    # uses after the declaration; the old name must keep at least one
+        for M, path, via in _subblocks(blk):
+            if M is not blk and (not path or path[0][1] <= i):
+                continue                # only below statements after the declaration
+            if any(v.kind in LOOPS or v.kind == "switch" for v in via):
+                continue                # a loop could carry the old value into the renamed region
+            if any(_refs(lst[idx + 1:], x) for lst, idx in path):
+                continue                # x is read after the region
+            lo = i + 1 if M is blk else 0
+            for j in range(lo, len(M.stmts)):
+                s = M.stmts[j]
+                if (_pure_write(s, x) is not None or _asm_write(s, x)) and _refs(M.stmts[j + 1:], x) \
+                        and total - _refs(M.stmts[j:], x) > 0:
+                    if not any(t.kind == "label" for t in M.stmts[j + 1:]):
+                        cands.append(("stmt", M.stmts, j, x, ty))
+                elif s.kind == "for" and _for_write(s, x) is not None and not _refs(M.stmts[j + 1:], x) \
+                        and total - _refs([s], x) > 0:
+                    cands.append(("for", s, None, x, ty))
+    if not cands:
+        return False
+    kind, holder, j, x, ty = rng.choice(cands)
+    nx = fresh(root, ctx, x + "_")
+    if kind == "for":
+        holder.init = list(ty) + [nx, "="] + holder.init[2:]
+        _for_scope(holder, x, [nx])
+        return True
+    M = holder
+    for st in M[j + 1:]:
+        _subst(st, x, nx)
+    if M[j].kind == "asm":
+        _subst(M[j], x, nx)
+        M.insert(j, S("decl", toks=list(ty) + [nx]))
+    else:
+        M[j] = S("decl", toks=list(ty) + [nx, "="] + M[j].toks[2:])
+    return True
+
+
+ASM_STORE = re.compile(r"^_?_asm\s+(?:fstp|fst|fistp|fist|mov)\s+(?:(?:dword|word|byte|qword)\s+ptr\s+)?(\w+)\s*(?:,\s*\w+\s*)?$")
+
+
+def _asm_write(s, name):
+    """A one-line `__asm fstp x` / `__asm mov x, reg` that only stores to local x (no read of it)."""
+    if s.kind != "asm":
+        return False
+    m = ASM_STORE.match(s.toks[0].strip())
+    return bool(m and m.group(1) == name)
+
+
+def _simple_init(init):
+    return init is None or (len(init) == 1 and (is_num(init[0]) or init[0] in ("true", "false", "NULL"))) or \
+        (len(init) == 2 and init[0] == "-" and is_num(init[1]))
+
+
+@mutator(3)
+def scope_local(root, ctx, rng):
+    """Narrow a local's scope: wrap its declaration and all of its uses (contiguous statements) in a new
+    `{ }` block, move its declaration into the inner block that holds every use, or into the for header
+    that is its only use. Block-scoped temporaries share stack slots, function-scope ones never do (esc46
+    0x159C90; esc47 0x1868A0, 0xCD350)."""
+    if _no_local_rewrites(root):
+        return False
+    cands = []
+    for blk, i, _, bvia, (ty, x, init) in _local_decls(root):
+        L = blk.stmts
+        if _addr_taken(root, x):
+            continue
+        r = _ref_idx(L, x, i + 1)
+        if not r:
+            continue
+        k = max(r)
+        rng_ = L[i:k + 1]
+        # (a) a new block around L[i..k]: no declaration in it may be used after it, no labels or pins in it
+        if not (i == 0 and k == len(L) - 1 and blk is not root) and not (bvia and bvia[-1].kind == "switch"):
+            ok = True
+            for s in rng_:
+                if s.kind in ("label", "pp") or fixed(s, ctx) or any(t.kind == "label" for t in walk(s)):
+                    ok = False
+                    break
+                if s.kind == "decl":
+                    p = decl_parts(s.toks)
+                    if not p or _refs(L[k + 1:], p[1]):
+                        ok = False
+                        break
+            if ok:
+                cands.append(("wrap", L, i, k, x))
+        # (b) / (c): every use inside one statement
+        if len(r) != 1:
+            continue
+        s0 = L[r[0]]
+        if sum(1 for d in _local_decls(block([s0])) if d[4][1] == x) or any(p[1] == x for _, p in _for_decls(s0)):
+            continue                    # shadowed below: leave it
+        for M, path, via in _subblocks(block([s0])):
+            if not path or _refs(M.stmts, x) != _refs([s0], x):
+                continue
+            if via and via[-1].kind == "switch":
+                continue                # a declaration at the top of a switch body is never executed
+            first = next(q for q in range(len(M.stmts)) if _uses(M.stmts[q], x))
+            if any(t.kind == "label" for q in M.stmts[:first + 1] for t in walk(q)):
+                continue
+            loops = any(v.kind in LOOPS for v in via)
+            if (not loops and _simple_init(init)) or (init is None and _pure_write(M.stmts[first], x) is not None):
+                cands.append(("into", M.stmts, first, i, L, x))
+        if s0.kind == "for" and _for_write(s0, x) is not None and _simple_init(init):
+            cands.append(("for", s0, None, i, L, x))
+    if not cands:
+        return False
+    c = rng.choice(cands)
+    if c[0] == "wrap":
+        _, L, i, k, x = c
+        L[i:k + 1] = [block(L[i:k + 1])]
+        return True
+    kind, holder, first, i, L, x = c
+    d = L[i]
+    ty, _, _ = decl_parts(d.toks)
+    if kind == "for":
+        holder.init = list(ty) + holder.init
+        del L[i]
+        return True
+    M = holder
+    w = _pure_write(M[first], x)
+    if w is not None and rng.random() < 0.7:
+        M[first] = S("decl", toks=list(ty) + [x, "="] + w)
+    else:
+        M.insert(rng.choice([0, first]), d)
+    L.remove(d)
+    return True
+
+
+@mutator(3)
+def hoist_local(root, ctx, rng):
+    """Move a block-scoped local (or a for-header declaration) to function scope: the declaration joins the
+    function's leading declarations and its initialiser becomes an assignment (renamed when the name is used
+    elsewhere). The inverse of scope_local."""
+    if _no_local_rewrites(root):
+        return False
+    cands = []
+    for blk, k, path, via, p in _local_decls(root):
+        if blk is not root:
+            cands.append(("decl", blk.stmts, k, p))
+    for f, p in _for_decls(root):
+        cands.append(("for", f, None, p))
+    if not cands:
+        return False
+    kind, holder, k, (ty, x, init) = rng.choice(cands)
+    if kind == "decl":
+        scope = holder[k:]
+        inside = _refs(scope, x)
+    else:
+        inside = ident_uses(holder.init, x) + _refs([S("expr", toks=(holder.cond or []) + (holder.inc or [])), holder.body], x)
+    name = x
+    if _uses(root, x) != inside or x in {n for _, n in ctx.params}:
+        name = fresh(root, ctx, x + "_")
+    if kind == "decl":
+        for st in holder[k + 1:]:
+            _subst(st, x, name)
+        if init is None:
+            del holder[k]
+        else:
+            holder[k] = S("expr", toks=[name, "="] + init)
+    else:
+        holder.init = [name, "="] + init
+        _for_scope(holder, x, [name])
+    p0 = 0
+    while p0 < len(root.stmts) and (root.stmts[p0].kind == "pp" or fixed(root.stmts[p0], ctx)):
+        p0 += 1
+    p1 = p0
+    while p1 < len(root.stmts) and root.stmts[p1].kind == "decl":
+        p1 += 1
+    root.stmts.insert(rng.randint(p0, p1), S("decl", toks=list(ty) + [name]))
+    return True

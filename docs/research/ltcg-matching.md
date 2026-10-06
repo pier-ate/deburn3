@@ -1536,6 +1536,12 @@ Recipes that matched:
   one *block-scoped* result per expansion, `{ float r; fld rad; fsin; fstp r; sc.x = r; }` twice, as the
   inlined helpers had. Two function-scope temps (sn, cosv) took two slots and moved sc/p (18 diff lines);
   one shared `float t` fixed sc/p but swapped rad and t (7); the scoped pair: MATCH.
+  *esc48 correction:* block scope isn't what matters here. Two function-scope temps `float t; float t_0;`,
+  declared together right after `CVec4 sc;` inside the `#if` (the permuter's split of the shared `t`), also
+  MATCH (harness, `build/agent_esc48/vt/`), as does `t_0` declared just before its `fstp`. So the fix is two
+  variables instead of one shared variable, declared where the scoped pair was; esc46's sn/cosv pair
+  differed in some other way, probably where it was declared. Don't read this case as "function-scope temps
+  never share a slot".
 - 0x162440 (partial): the box corners a/b declared once at function scope and shared by the three loops
   fixed the loop-2/3 box slots (89 -> 78 diff lines); a/b still swapped as a pair, plus an unrelated
   byte-count spill.

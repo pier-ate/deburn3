@@ -164,6 +164,10 @@ codes are unchanged.
 | `access_form` | 2 | `&X[i]` → `X + i`, `X[i]` → `*(X + i)`, `p->f` → `(*p).f` |
 | `access_simplify` | 2 | The reverse: `(*p).f` → `p->f`, `*(X + i)` → `X[i]`, `(X + 0)` → `X` |
 | `drop_unused` | 1 | Delete a local that is never read (when its initialiser has no call) |
+| `merge_locals` | 3 | Use one local for two same-type locals with disjoint live ranges: the second declaration goes (its initialiser becomes an assignment), its uses take the first name. Also `for (T j = ...)` -> `for (a = ...)` (esc46: 0x79BF0, 0x79DB0) |
+| `split_local` | 3 | The inverse: a later `x = E;` (or `__asm fstp x` / `mov x, reg`) whose old value is dead from there on starts a new local `T x_0 = E;`; `for (x = E; ...)` -> `for (T x_0 = E; ...)` when x is not read after the loop |
+| `scope_local` | 3 | Narrow a local's scope: wrap its declaration and all its uses in a new `{ }` block, move the declaration into the inner block holding every use, or into the `for` header that is its only use (esc46 0x159C90; esc47 0x1868A0, 0xCD350) |
+| `hoist_local` | 3 | The inverse: move a block-scoped or `for`-header local to the function's leading declarations (initialiser -> assignment; renamed when the name is used elsewhere) |
 
 New temporaries get the expression's declared type when it can be worked out, and otherwise the mutation isn't
 made. There is no fallback to `int`, and no `auto`, which VC 7.1 lacks. The typer (`Ctx.guess` in
@@ -203,6 +207,40 @@ The R-RNG step order, the ICF folds and the parameter conventions set by stand-i
 if it has **the same or a better score and fewer tokens**. The phase takes 25% of `--time`, clamped to
 20–120 s; set it with `--cleanup S`, where 0 turns it off. It also stops after 12 × jobs compiled misses in a
 row.
+
+### Local-variable structure (esc48, 2026-10-06)
+
+VC7.1 colours stack slots by the variables' structure, not their names or declaration order (esc46/esc47 in
+`ltcg-matching.md`): one local reused for two roles vs two locals; block-scoped vs function-scope
+temporaries. `merge_locals`/`split_local` and `scope_local`/`hoist_local` are two inverse pairs that change
+only that structure. They use a deliberately simple liveness model (statement indices within one block list)
+and decline when they can't show that the rewrite keeps the meaning:
+- either local has its address taken (`&x` in unary position), or the function has `goto` or user labels;
+- split: a loop or `switch` lies between the declaration's block and the new region, the old local is read
+  after the region, a `case` label follows the new declaration, or the old name would be left unused;
+- merge: the two ranges overlap by index, or the second local's initialiser would run inside the first's
+  range. The types must be token-identical;
+- scope into an inner block inside a loop: only for an uninitialised local whose first use there is a pure
+  write. Never at the top of a `switch` body. A wrap never encloses a `#if`, a label, a `CONV_` pin or a
+  declaration used after the block;
+- const, static, volatile, reference, array and aggregate-initialised locals are never touched.
+
+Inline asm is allowed. The operands of an `__asm` statement are matched and renamed as words, and a one-line
+`__asm fstp x` / `mov x, reg` counts as a pure write for `split_local`. A fuzz over all 3699 annotated bodies
+in `src/` (6 seeds x 4 mutators) raised no exceptions, and every result re-parsed. No variant from the new
+mutators failed to build in the test runs below.
+
+Tests (dev copy, `--jobs 4`, run beside permuter batch 12; harness evidence only):
+- **0x79BF0**, rebuilt in its pre-esc46 shape (a separate `int n = 0` pick counter, score 12): score 0 in
+  55 s with only the four new mutators enabled (`merge_locals` + `hoist_local`). This rediscovered the esc46
+  fix (`count = 0;` reuse).
+- **0x159C90**, rebuilt in its pre-esc46 shape (one shared function-scope `float t` for both asm results,
+  score 7): score 0 in 12 s (`split_local` x2 + `merge_locals`). The result is two function-scope temporaries
+  `float t; ... float t_0;`. Moving `float t_0;` up next to `float t;` also gives a MATCH, so for this
+  function the cause is two variables vs one, not block scope (see esc48 in `ltcg-matching.md`).
+- **0x162440** (current source, score 83): no gain from the new mutators in 150 s on their own. A 420 s run
+  with all mutators reached 68 through the older ones (`swap_adjacent`, `reorder_decls`, `introduce_temp`,
+  `inline_local`, `cast_toggle`); it was not applied, because it is not a match.
 
 ## Tidy pass
 
