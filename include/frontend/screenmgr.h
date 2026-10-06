@@ -318,6 +318,7 @@ public:
     void Slot1();
     bool Activate();                    // 0x6FCF0 (this=ESI; p19_fe)
     void Func_709E0();                  // 0x709E0 (this=EAX; p19_fe, placeholder name)
+    void Func_70400(int key);           // 0x70400 (this=ESI, key=ECX; not decompiled; p399: key 0x2E..0x3C of the save-confirm flow)
 private:
     char m_data[0xc];
 };

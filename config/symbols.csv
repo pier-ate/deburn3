@@ -5087,3 +5087,6 @@ address,name,kind,convention,confidence,source,notes
 0x000A30D0,COnlineScreen3ABF34::UpdateHints,func,stdcall(this on stack ret 4),low,p397_fron,prompt-hint overlay + list item enable refresh; not decompiled
 0x00130C80,CPartBoxProbe::Func_130C80,function,member-edx-stack18,low,p400_phys,part box corner snap to collision mesh (probes 0x130B40 types 8/7/6)
 0x0040AFA0,g_partProbeAxis,data,-,medium,p400_phys,four CVec4 probe fractions passed to 0x130B40 by 0x130C80
+0x00064580,C_vt_003AC10C::OnMessage,func,thiscall ret 0x10,likely,p399_fron,load-confirm flow state at g_menuFlow+0x4D8; NONMATCHING block layout
+0x00070400,C_vt_003ABE4C::Func_70400,func,this=esi key=ecx,likely,p399_fron,screen at g_screenMgr+0x3174 handles save-confirm result keys 0x2E..0x3C
+0x0055C504,g_screenMgr.m_s3174,data,,likely,p399_fron,C_vt_003ABE4C screen (state int at +4 = 0x55C508)

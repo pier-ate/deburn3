@@ -10,6 +10,9 @@
 #include "frontend/online/screens_C_vt_003ABECC.h"      // g_vehicleUnlocked
 #include "game/eventrequest.h"
 #include "game/savegame.h"
+#include "gamemodes/savestate.h"
+#include "frontend/C_vt_003AB4C0.h"
+#include "vehicle/netsnapshot.h"
 #include <string.h>
 
 // Bytes of g_frontEndRequest the flow helpers poll (+0xD0, +0xD3; not yet in CFrontEndRequest).
@@ -26,7 +29,7 @@ struct CFlowCtx2D
 
 // FUNCTION: 0x00064500
 // Picks the next menu-flow state from the request flags.
-void FlowPickNext()
+__declspec(noinline) void FlowPickNext()
 {
     if (g_fe_463D48) {
         g_menuFlow.SetState(kState_260, 0);
@@ -36,6 +39,130 @@ void FlowPickNext()
         g_menuFlow.SetState(kState_260, 0);
     } else {
         g_menuFlow.SetState(kState_100, 0x3D);
+    }
+}
+
+// The load-confirm flow state's check bytes and the screen state at g_screenMgr+0x3174+4.
+extern bool g_fe_463CE6;                // 0x00463CE6 (g_frontEndRequest+0x6E)
+extern bool g_fe_4D423D;                // 0x004D423D (g_race+0x2D09D)
+extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (vtable 0x3AAE00)
+extern CFeHelpText g_fe_46889C;         // 0x0046889C
+#define kFeBlankText ((const unsigned short *)L"  ")      // 0x38E8A8 (pooled literal)
+static const CgsID kFlowSaveIdle   = 0x93CB4D00AA95607Fui64;    // g_saveFlow
+static const CgsID kFlowMasterIdle = 0x93D12267889D607Fui64;    // g_saveFlowMaster
+#define g_flowSaveScr g_screenMgr.m_s3174
+#define g_flowSaveScrState (*(int *)((char *)&g_flowSaveScr + 4))   // 0x0055C508
+
+// The shared tail of results 0x31/0x32: sets state 3, tears down the message/help widgets and opens both save flows.
+static __forceinline void OpenSaveFlows()
+{
+    g_flowSaveScrState = 3;
+    if (g_widgetMgr.m_w68F0.m_active)
+        g_widgetMgr.m_w68F0.Release();
+    if (g_widgetMgr.m_w0D08.m_active)
+        g_widgetMgr.m_w0D08.Release();
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.list.count = 1;
+    g_fe_46889C.text = kFeBlankText;
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    if (g_widgetMgr.m_w0D80.m_active)
+        g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+    g_saveFlow.SetState(kFlowSaveIdle, 0);
+    g_saveFlowMaster.SetState(kFlowMasterIdle, 0);
+}
+
+// FUNCTION: 0x00064580 ?OnMessage@C_vt_003AC10C@@UAEXHHHH@Z (NONMATCHING all instructions match but block layout: the game keeps the first copies of the shared FlowPickNext() call (right after the case-2 SetState arm; ENTER jumps back to it) and of the open-save-flows tail (inside case 0x31; 0x32 jumps into it), we merge both at the last copy; tried: noinline FlowPickNext, goto label pickNext, OpenSaveFlows written twice (needed for the esi=3 constant), goto open)
+// The load-confirm flow state (g_menuFlow+0x4D8): forwards screen results to the screen at
+// g_screenMgr+0x3174 and, when the memory unit check passes, opens the save flows.
+void C_vt_003AC10C::OnMessage(int msg, int a, int b, int c)
+{
+    switch (msg) {
+    case STATEMSG_NOTIFY:
+        switch (b) {
+        case 2:
+            if (g_fe_4D423D) {
+                g_menuFlow.SetState(kState_368, 0);
+                return;
+            }
+        pickNext:
+            FlowPickNext();
+            return;
+        case 0x31:
+            if (g_flowSaveScrState == 2) {
+                int dev = g_saveDevice.m_state;
+                if (dev != 0 && dev != 0xD) {
+                    g_flowSaveScrState = 0x10;
+                    return;
+                }
+                OpenSaveFlows();
+            }
+            return;
+        case 0x30:
+            if (g_flowSaveScrState == 2)
+                return;
+            if (g_flowSaveScrState == 3)
+                return;
+            return;
+        case 0x2E:
+            g_flowSaveScr.Func_70400(0x2E);
+            return;
+        case 0x32:
+            if (g_flowSaveScrState == 2) {
+                int dev = g_saveDevice.m_state;
+                if (dev != 0 && dev != 0xD) {
+                    g_flowSaveScrState = 0x10;
+                    return;
+                }
+                OpenSaveFlows();
+            }
+            return;
+        case 0x35:
+            g_flowSaveScr.Func_70400(0x35);
+            return;
+        case 0x34:
+            g_flowSaveScr.Func_70400(0x34);
+            return;
+        case 0x36:
+            g_flowSaveScr.Func_70400(0x36);
+            return;
+        case 0x37:
+            g_flowSaveScr.Func_70400(0x37);
+            return;
+        case 0x38:
+            g_flowSaveScr.Func_70400(0x38);
+            return;
+        case 0x39:
+            g_flowSaveScr.Func_70400(0x39);
+            return;
+        case 0x3C:
+            g_flowSaveScr.Func_70400(0x3C);
+            return;
+        case 0x3B:
+            g_flowSaveScr.Func_70400(0x3B);
+            return;
+        case 0x2F:
+            g_flowSaveScr.Func_70400(0x2F);
+            return;
+        case 0x3A:
+            g_flowSaveScr.Func_70400(0x3A);
+            return;
+        }
+        return;
+
+    case STATEMSG_UPDATE:
+        UpdateStateMachine(&g_saveFlow);
+        return;
+
+    case STATEMSG_ENTER:
+        if (!g_fe_463CE5 && !g_fe_463CE6)
+            goto pickNext;
+        if (g_gameMode == 4) {
+            g_menuFlow.SetState(kState_0C0, 0);
+            return;
+        }
+        g_flowSaveScr.Activate();
+        return;
     }
 }
 

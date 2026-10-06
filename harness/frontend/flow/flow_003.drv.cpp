@@ -1,14 +1,19 @@
 // Harness driver for src/frontend/flow/flow_003.cpp.
+#define SS_R7B
+#define SS_GLOBALS
+#define SS_D4700
+#include "../screens/screen_standins.h"
+#include "../flow/w4a_align.h"
 #include "frontend/flow.h"
 #include "frontend/screens_026.h"
 #include "common/conv.h"
+#include "gamemodes/savestate.h"
+#include "frontend/C_vt_003AB4C0.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-extern "C" int __cdecl _purecall() { return 0; }
 
-CRaceObj g_race;
 bool g_fe_463D48, g_fe_463D4B;
 bool g_fe_463D4D, g_fe_463D4E, g_fe_463D4F, g_fe_463D51;
 void *volatile g_escape[] = { &g_fe_463D48, &g_fe_463D4B };
@@ -37,6 +42,52 @@ void __stdcall FlowStepA(C_vt_003AC15C *s) { CONV_STACK(s); ALIGN_NEED(); CVec4 
 void __stdcall FlowStepB(C_vt_003AC15C *s) { CONV_STACK(s); ALIGN_NEED(); CVec4 v; g_sink = &v; g_sink = s; g_clob(); g_sink = (void *)1; }
 void __stdcall FlowStepC(C_vt_003AC15C *s) { CONV_STACK(s); ALIGN_NEED(); CVec4 v; g_sink = &v; g_sink = s; g_clob(); g_sink = (void *)2; }
 C_vt_003AC15C g_state260;
+C_vt_003AC10C g_state4D8;
+bool g_fe_463CE6, g_fe_4D423D;
+int g_gameMode;
+extern "C" char g_saveFlowStorage[0x40];
+extern "C" char g_saveFlowMasterStorage[0x40];
+char g_saveFlowStorage[0x40];
+char g_saveFlowMasterStorage[0x40];
+#pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=_g_saveFlowStorage")
+#pragma comment(linker, "/alternatename:?g_saveFlowMaster@@3VCStateMachine@@A=_g_saveFlowMasterStorage")
+CSaveDevice g_saveDevice;
+CFeHelpText g_fe_46889C;
+void *volatile g_flowEscape2[] = { &g_fe_463CE6, &g_fe_4D423D, &g_gameMode, &g_saveDevice, &g_fe_46889C };
+// 0x6FCF0 Activate: this=ESI. 0x70400: this=ESI, key=ECX.
+bool C_vt_003ABE4C::Activate() { g_ssClob(); g_ssSink[0] = (int)this; g_ssClob(); g_ssSink[1] = (int)this; return true; }
+void C_vt_003ABE4C::Func_70400(int key)
+{
+    int st = *(int *)((char *)this + 4);
+    g_ssSink[2] = g_ssSink[5] << key;
+    g_ssClob();
+    g_ssSink[3] = st + (int)this;
+    g_ssClob();
+    g_ssSink[4] = (int)this;
+}
+void C_vt_003ABE4C::Slot0() {}
+void C_vt_003ABE4C::Slot1() {}
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+{
+    ALIGN_NEED();
+    CONV_STACK(list);
+    CONV_STACK(b);
+    g_ssF[11] = width;
+    g_ssSink[2] = (int)this + m_layer;
+    int x = g_ssSink[12] + 1;
+    int y = g_ssSink[12] + 2;
+    g_ssClob();
+    g_ssSink[13] = x + (int)list + b;
+    g_ssSink[14] = y + (int)help->text;
+    g_ssClob();
+    g_ssSink[15] = x + y + (int)help;
+}
+void C_vt_003AB4C0::Release() { ALIGN_NEED(); g_ssSink[6] = 2; ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB4C0::Slot0(int arg) { g_ssSink[4] = arg; }
+void C_vt_003AB538::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB538::Slot0(int arg) {}
+void C_vt_003AB5D0::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
+void C_vt_003AB5D0::Slot0(int arg) {}
 void *volatile g_flowEscape[] = { &g_fe_463CE5, &g_fe_463D50, &g_fe_463CE9, &g_fe_463CE8, &g_fe_464015, &g_fe_4A1D44, &g_fe_463C98, &g_vehicleUnlocked, &g_profileCopyB, &g_frontEndRequest };
 
 struct CFlowCtx2D { char pad00[0x2D]; bool m_2d; int m_2dPad; int m_2dPad2; };
@@ -49,4 +100,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFlowCtx2D *ctx)
     FlowRequestState(ctx);
     CState *st = &g_state260;
     st->OnMessage((int)ctx->m_2dPad, 0, (int)ctx->m_2dPad2, 0);
+    CState *st2 = &g_state4D8;
+    st2->OnMessage((int)ctx->m_2dPad, 0, (int)ctx->m_2dPad2, 0);
 }
