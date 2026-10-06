@@ -1988,9 +1988,7 @@ struct CRumbleCarView
     bool             m_4AC4;            // +0x4AC4
 };
 
-// CPad::Button16 is called out of line here (the inline budget of this big function is spent).
-#pragma inline_depth(0)
-// FUNCTION: 0x00117f90 (NONMATCHING one reload only: after the out-of-line CPad::Button16 call (0x211B0, clobbers xmm0/xmm1 only) the game keeps 0.1f in xmm2, ours reloads it because the harness copy of Button16 is an inline COMDAT that LTCG treats as clobbering all XMM; the rest of the body matched in the last compare, offsets shift after that; tried: reload of racer locals, CCarControls pointer vs member bytes, unsigned ftol casts, inline_depth(0))
+// FUNCTION: 0x00117f90 (NONMATCHING: esc40: the Button16 reload is fixed: the call goes to the plain CPad::ClampedButton16 0x211B0 (R6e), and 0.1f stays in xmm2 across it as in the game (no inline_depth(0)); left, also present with inline_depth(0) as of esc40: Receive 0x18FFB0 gets this in ESI (game EAX, stand-in convention), two `sub cl/dl,al` where the game adds, `(int)(m_1408 * 127.0f)` goes through _ftol (game mulss + cvttss2si), and the TimeSinceMarkC 0x198210 call pushes this (game EAX=this); tried earlier: reload of racer locals, CCarControls pointer vs member bytes, unsigned ftol casts)
 void CVehicle::Func_117F90()
 {
     CRumbleCarView *c = (CRumbleCarView *)this;
@@ -2024,7 +2022,7 @@ void CVehicle::Func_117F90()
     bool boosting = c->m_4AC4;
     if (c->m_racer->m_11F1 && c->m_racer->m_11EE)
         boosting = true;
-    if ((pad->Button16() > 0.1f && c->m_gear > 0) || boosting)
+    if ((pad->ClampedButton16() > 0.1f && c->m_gear > 0) || boosting)
         c->m_13FC |= 4;
     if (pad->Button14() > 0.1f)
         c->m_13FC |= 8;
@@ -2098,4 +2096,3 @@ void CVehicle::Func_117F90()
     c->m_boostScale = boost;
     ((CPlayerCar *)this)->Func_11ECF0();
 }
-#pragma inline_depth()

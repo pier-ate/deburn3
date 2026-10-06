@@ -74,9 +74,11 @@ struct CPadRepeat                       // 12 bytes
     float last;                         // +0x4 previous value
     float timer;                        // +0x8 time to the next repeat
 
-    // Out of line at 0x19900 for the repeating menu sites; the four non-repeating ones (0x19E50)
-    // are expanded in place, so the body lives in a forceinline UpdateBody.
-    __declspec(noinline) void Update(float dt, float value, int repeat) { UpdateBody(dt, value, repeat); }
+    // Two definitions of one body (RULES R6e): Update is a plain function (game_009.cpp, 0x19900),
+    // called by the five repeating menu sites, whose caller keeps EDX/XMM5 across it; the four
+    // non-repeating sites (0x19E50) expand the header inline UpdateBody. Not noinline: a COMDAT
+    // copy clobbers every scratch register.
+    void Update(float dt, float value, int repeat);
     __forceinline void UpdateBody(float dt, float value, int repeat)
     {
         pressed = 0;
@@ -180,8 +182,11 @@ struct CPad
     float Button17();                   // 0x00021080
     float Button18();                   // 0x000210E0
     float Button19Press();              // 0x00021140
-    // Header inline (LTCG inlines it into CButtonWidget::Update, 0x51230); the out-of-line copy
-    // at 0x000211B0 heads app_006, which is its first out-of-line user (0x1180B9).
+    // Two definitions of one body (RULES R6e): the header inline Button16 is expanded in
+    // CButtonWidget::Update (0x51230); ClampedButton16 is the plain function at 0x000211B0
+    // (app_006.cpp; this=ECX, ret XMM0, clobbers XMM0/XMM1 only), called by CVehicle::Func_117F90
+    // (0x1180B9), which keeps 0.1f in XMM2 across the call.
+    float ClampedButton16();
     float Button16()
     {
         float v = Value(16);

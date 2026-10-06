@@ -411,8 +411,7 @@ struct CFlowRecordS
 // 0x1942F0 (no src yet): true when `a` is ahead of `b` (b=EDI, a=ESI).
 bool RacerAhead(CRaceProgress *b, CRaceProgress *a);
 
-#pragma inline_depth(0)                 // 0x194400 (LapProgress) is called out of line here
-// FUNCTION: 0x00164200 (NONMATCHING: same logic, but the original keeps the score in XMM4 across the out-of-line calls, holds the entry in ESI (mov esi,eax) and reloads e->m_car at each use, ours takes the entry in ECX and spills the score; the callee stand-ins (0x1942F0 b=EDI/a=ESI) are not reproduced faithfully either; tried: dead CVec4 for the 16-aligned frame, signed/unsigned kind, __stdcall free function, integer-only stand-in clobbers)
+// FUNCTION: 0x00164200 (NONMATCHING: esc40: the two lap-progress calls go to the plain CRaceProgress::GetLapProgress 0x194400 (R6e), so the first result now stays in an XMM register across the second call as in the game (no spill); left: the convention: the game takes e in EAX (mov esi,eax) and rec on the stack (ret 4) inside a 16-aligned frame (and esp,-16; push ecx), ours gets e=ECX, rec=EBX, no frame (the dead CVec4 is dropped, also under inline_depth(0)); the 0x1942F0 stand-in (b=EDI/a=ESI) is not faithful either; tried earlier: dead CVec4 for the frame, signed char kind, switch forms)
 // Scores how interesting an entry's car is for the flow camera (e=EAX, rec on the stack, ret 4).
 float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
 {
@@ -437,7 +436,7 @@ float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
         CRaceProgress *pa = &car->m_racer->progress;
         score = 0.0f;
         if (RacerAhead(pb, pa) && !car->m_210) {
-            float d = pb->LapProgress() - pa->LapProgress();
+            float d = pb->GetLapProgress() - pa->GetLapProgress();
             if (500.0f > d) {
                 d = d * 0.002f;
                 rec->m_1048 = true;
@@ -455,7 +454,6 @@ float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
     }
     return score;
 }
-#pragma inline_depth()
 
 // Camera control block filled by CCamCtl::Select: the shot's matrix first.
 struct CFlowShotCtl

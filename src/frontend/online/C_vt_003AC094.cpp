@@ -19,10 +19,9 @@ extern const int g_carTextIds[];        // 0x0039FFB8 (.rdata: text id per car)
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
 // Formats a signed number with the thousands separator (the game shares this tail between the cases).
-// A macro: inline_depth(0) below (WStrCpy out of line) would also keep a helper function out of line.
+// A macro (a helper function was tried too).
 #define FORMAT_SIGNED(dst, val)                     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       *p_++ = g_minusSign;                            v_ = -v_;                                   }                                               IntToWStr(p_, v_, 1, g_thousandSep);        } while (0)
 
-#pragma inline_depth(0)             // the game calls WStrCpy (0x1B2DF0) out of line here
 // FUNCTION: 0x000aee30 (NONMATCHING structure and every case body match except register roles: with IntToWStr's real convention (value=ECX) we get this=ECX/index=EAX (game this=EAX/index=ECX) and the bank/table loads of cases 9, 11 are ordered bank-first; with a value=EDX stand-in the roles matched; tried: macro vs forceinline helper, unsigned value, bank local, inline_depth(0) for the out-of-line WStrCpy)
 // Writes the text of option `index` into dst: with flag 0 its caption, otherwise its current value
 // (this = EAX, index = ECX under LTCG).
@@ -31,7 +30,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
     if (flag == 0) {
         const UTF16 *text = g_textBank->strings[s_captionIds[index]];
         if (text) {
-            WStrCpy(dst, text);
+            WStrCopy(dst, text);
         } else {
             dst[0] = '?';
             dst[1] = 0;
@@ -122,7 +121,6 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
     }
     return true;
 }
-#pragma inline_depth()
 
 // FUNCTION: 0x000af380 ?UpdateList@COnlineScreen3AC094@@ (NONMATCHING the game's strength-reduced base pointer is the sprite array (+0xBE4, text at -0x384, other at -0x5D8) and its WStrCpy copy uses the dst-src offset form; ours bases on m_text and walks both; tried: baseline, sprite local first, three pointer walks, sprite-only walk)
 // Fills the seven rows around the selected caption: the text, and a colour that fades with the

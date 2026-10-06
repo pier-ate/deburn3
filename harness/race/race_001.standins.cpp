@@ -336,3 +336,11 @@ void CSphereTree::Update()
     g_sink3 = m_numFree;
     g_sink3 = m_numLevels;
 }
+
+// 0x194400 CRaceProgress::GetLapProgress (score.cpp): the plain copy of LapProgress (R6e), real body.
+float CRaceProgress::GetLapProgress()
+{
+    if (lapStart == -1.0f)
+        return 0.0f;
+    return LapDistance() - lapStart;
+}

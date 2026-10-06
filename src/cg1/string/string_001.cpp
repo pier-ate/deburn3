@@ -2,8 +2,18 @@
 #include "core/defs.h"
 #include "cg1/wstring.h"
 
-// FUNCTION: 0x001b2df0 ?WStrCpy@@YAPAGPAGPBG@Z
-HEADER_INLINE(UTF16 *WStrCpy(UTF16 *dst, const UTF16 *src))
+// FUNCTION: 0x001b2df0 ?WStrCopy@@YAPAGPAGPBG@Z
+// The plain copy of the header inline WStrCpy (cg1/wstring.h; R6e).
+UTF16 *WStrCopy(UTF16 *dst, const UTF16 *src)
+{
+    *dst = *src;
+    while (*src != 0) {
+        src++;
+        dst++;
+        *dst = *src;
+    }
+    return dst;
+}
 
 // FUNCTION: 0x001b2e20
 // Returns the terminator written, or the end of the copy.

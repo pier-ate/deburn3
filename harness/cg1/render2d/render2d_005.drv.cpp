@@ -1,5 +1,5 @@
 // Harness driver for src/cg1/render2d/render2d_005.cpp.
-// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
+// HARNESS-LINK: /d2:"-inlfcsw20"
 #include "cg1/fenode.h"
 #include "frontend/fedraw.h"
 #include "frontend/fesprite.h"

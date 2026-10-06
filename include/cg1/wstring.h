@@ -19,6 +19,12 @@ inline UTF16 *WStrCpy(UTF16 *dst, const UTF16 *src)
     return dst;
 }
 
+// Two definitions of the copy (RULES R6e): WStrCpy above is the header inline expanded in place;
+// WStrCopy is the plain function at 0x001B2DF0 (string_001.cpp; dst=EAX, src=ECX, returns the end),
+// which the game calls from 11 functions (render2d_005 0x1C3750/0x1C3A80/0x1C4030,
+// 0xAEE30, 0x5A010, ...).
+UTF16 *WStrCopy(UTF16 *dst, const UTF16 *src);
+
 inline int WStrLen(const UTF16 *s)
 {
     int n = 0;

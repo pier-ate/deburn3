@@ -1328,3 +1328,36 @@ Then the original had two definitions: a header inline, and a plain function wit
 call target's address. Give the plain one its own name or type (a derived type for constructors) and use it at the
 out-of-line sites. Do not use `inline_depth(0)` or a `noinline` stand-in: both are COMDAT-like and clobber all
 scratch registers.
+
+### esc40: finding the other dual helpers (tools/dualhelpers.py)
+
+`python tools/dualhelpers.py` lists every small callee (calls.csv, size <= 0x140, >= 2 callers) whose callers keep a
+scratch register the callee does not write (ECX, EDX, XMM0-7) alive across the call: read after the call before any
+write (linear scan to the next call/ret/jmp; `push ecx` slot reservations and the merged destination of
+movss/cvtsi2ss/sqrtss are not counted as reads). `keep` > 0 means the callers know the callee's real clobber set, so
+it is a plain function, not a COMDAT copy of a header inline (R6b). `--va 0x.. -v` lists every caller. On
+0x1CD180 it reports keep=12 of 16 callers (EDX:6, XMM3:8, XMM4:4), the esc39 evidence.
+
+Every HEADER_INLINE / "out-of-line copy" in src/ was run through it (build/agent_esc40/oolkeep.txt). The maths block
+0x114E0-0x11FA8 and app_001's 0x13B80-0x13E50 (Min, Max, CVec4 operators, Normalise 86 callers, CMatrix::operator*
+41, Length 30, Dot 32, TransformPoint 50, ...) all have keep=0: they behave as COMDAT copies, and the
+`inline_depth(0)` that calls them out of line is the right model there. Five did not:
+
+| plain copy | callers (keep) | kept | inline twin | outcome |
+|---|---|---|---|---|
+| 0x194400 CRaceProgress::GetLapProgress (score.cpp) | 1 (1) | XMM5 | LapProgress (racers.h) | 0x194400 MATCH; 0x164200 keeps the first result across the second call now; its convention (e=EAX, rec on the stack, aligned frame) still differs |
+| 0x0211B0 CPad::ClampedButton16 (app_006) | 1 (1) | XMM2 (0.1f) | Button16 (input.h; expanded in 0x51230) | 0x211B0 MATCH; the 0.1f reload in 0x117F90 is gone (it has other, unrelated diffs) |
+| 0x019900 CPadRepeat::Update (game_009) | 1 (1) | EDX, XMM5 | UpdateBody (input.h; 4 non-repeating sites in the same caller) | 0x19900 MATCH; 0x19A10 now gets pad in EDI, EBX=0 and EDX kept across the 5 calls as in the game (was pad on the stack); left: one clamp's XMM numbering |
+| 0x1587E0 GetLayoutPoint (camera_003) | 2 (1) | XMM1, XMM7 | expanded in camera_004 / C_vt_003AB4D0 | not done (C_vt_003AB4D0 was in an in-flight batch) |
+| 0x1C68C0 CFeTexDict::Free | 87 (5) | XMM0-4 | FreeInline (feheap.h) | already modelled as two definitions (W4D) |
+
+WStrCpy 0x1B2DF0 has keep=0 (its 11 callers hold nothing live across it), but it sits mid-module in string_001 and is
+also expanded (WStrFormat and others), so it is modelled the same way: a plain `WStrCopy` (cg1/wstring.h, defined in
+string_001.cpp). That removed `inline_depth(0)` from 0xAEE30 and the `/d2:"-inlT56"` HARNESS-LINK from render2d_005,
+with no change to any result (0x1B2DF0 MATCH). With keep=0 a plain function and a COMDAT copy give the same caller
+code, so either model is fine; prefer the plain one, since `inline_depth(0)` also pushes every other helper out of line.
+
+Note: a mixed split inside one caller (0x19A10 calls 0x19900 and expands the same body) is not a counter-example. Once
+there are two definitions, the source can call either one at each site. Also, a "module head" position (0x19900,
+0x211B0) does not prove a COMDAT copy. A plain function can be the first one defined in its TU. The clobber evidence
+decides.

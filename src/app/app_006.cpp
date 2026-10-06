@@ -2,9 +2,15 @@
 #include "core/defs.h"
 #include "game/input.h"
 
-// FUNCTION: 0x000211b0 ?Button16@CPad@@
-// Out-of-line copy of the header inline (include/game/input.h).
-HEADER_INLINE(float CPad::Button16())
+// FUNCTION: 0x000211b0 ?ClampedButton16@CPad@@
+// The plain copy of the header inline CPad::Button16 (include/game/input.h; R6e).
+float CPad::ClampedButton16()
+{
+    float v = Value(16);
+    if (v > 1.0f)
+        v = 1.0f;
+    return v;
+}
 
 // FUNCTION: 0x00021210
 // A fixed button combination: 18, 22 and 23 held, 12, 13, 17, 19, 20 and 21 released.

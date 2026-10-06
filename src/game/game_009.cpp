@@ -1,6 +1,6 @@
-// Menu input from a pad (config/tu_split.csv tu 17, 0x198E0-0x19FB0). The first two functions are
-// out-of-line copies of header inlines (include/game/input.h), placed at the start of the first
-// module that calls them out of line.
+// Menu input from a pad (config/tu_split.csv tu 17, 0x198E0-0x19FB0). MaxF is an out-of-line copy of a
+// header inline; CPadRepeat::Update is a plain function whose inline twin is CPadRepeat::UpdateBody
+// (include/game/input.h; RULES R6e, esc40).
 #include "core/defs.h"
 #include "game/input.h"
 
@@ -8,7 +8,11 @@
 HEADER_INLINE(float MaxF(float a, float b))
 
 // FUNCTION: 0x00019900 ?Update@CPadRepeat@@
-HEADER_INLINE(void CPadRepeat::Update(float dt, float value, int repeat))
+// The plain copy of CPadRepeat::UpdateBody (the header inline expanded at the non-repeating sites).
+void CPadRepeat::Update(float dt, float value, int repeat)
+{
+    UpdateBody(dt, value, repeat);
+}
 
 // Bends the stick past 3/4 into the digital value: (|s|-0.75)*4, squared.
 static inline float StickBoost(float digital, float stick)
@@ -23,7 +27,7 @@ static inline float StickBoost(float digital, float stick)
     return digital;
 }
 
-// FUNCTION: 0x00019a10  (NONMATCHING: the original takes pad in EDI and this in EDX with ebx=0 as a zero register; this build passes pad on the stack, so register allocation differs throughout. Logic and block order follow the original. p65_const: the original calls CPadRepeat::Update out of line (0x19900) for the 5 repeating sites and expands the 4 non-repeating ones inline (cmp word [edx+0x142],bx at 0x19E50): now Update is noinline + UpdateBody forceinline in input.h, which reproduces that split; remaining difference: pad arrives on the stack here (EBP) instead of EDI, so no EBX zero register (original: 9 byte compares of device->connected + range checks against bl/ebx); with all sites noinline pad lands in EBX instead)
+// FUNCTION: 0x00019a10  (NONMATCHING: esc40: with CPadRepeat::Update a plain function (R6e) pad now arrives in EDI, EBX is the zero register and EDX (this) survives the five out-of-line Update calls as in the game; left: the stick clamps (-1..1) keep the result in a fresh XMM (movaps xmm0,xmm1 before the branch) where the game clamps h in place in xmm1, which shifts the XMM numbering of the rest; earlier: noinline Update (COMDAT, clobbers all) put pad on the stack)
 void CMenuInput::Update(CPad *pad, float dt)
 {
     // Left stick: keep only the dominant axis.

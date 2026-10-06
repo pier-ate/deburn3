@@ -8,8 +8,8 @@ const UTF16 *g_text[8];
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) void HarnessCopies(int i)
 {
-    WStrCpy(g_buf[0], g_text[0]);
-    WStrCpy(g_buf[1], g_text[i]);
+    WStrCopy(g_buf[0], g_text[0]);
+    WStrCopy(g_buf[1], g_text[i]);
     g_sink += *WStrNCpy(g_buf[2], g_text[1], 0x20);
     WStrNCpy(g_buf[3], g_text[2], i);
     WStrCat(g_buf[0], g_text[3]);

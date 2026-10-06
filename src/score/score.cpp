@@ -128,9 +128,14 @@ bool CRaceProgress::TimeSinceMarkC(float margin)
     }
 }
 
-// FUNCTION: 0x00194400 ?LapProgress@CRaceProgress@@QAEMXZ
-// Out-of-line copy of the header inline CRaceProgress::LapProgress (include/game/racers.h);
-// the harness driver forces it with inline_depth(0).
+// FUNCTION: 0x00194400 ?GetLapProgress@CRaceProgress@@QAEMXZ
+// Plain copy of the header inline CRaceProgress::LapProgress (include/game/racers.h; R6e).
+float CRaceProgress::GetLapProgress()
+{
+    if (lapStart == -1.0f)
+        return 0.0f;
+    return LapDistance() - lapStart;
+}
 
 // FUNCTION: 0x00190220 ?Prepare@CSnapshotBuffer@@
 // Takes the snapshot buffer lock the first time a snapshot is received and resets the buffer.

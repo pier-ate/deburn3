@@ -80,6 +80,10 @@ struct CRaceProgress
 
     // Distance covered within the current lap, interpolated between splits.
     inline float SplitDistance();
+    // The plain copy of LapProgress (score.cpp, 0x00194400; this=ECX, ret XMM0). The game has two
+    // definitions of this body (RULES R6e): FlowEntryScore 0x164200 calls this one and keeps XMM5
+    // across it; the other users expand the inline LapProgress.
+    float GetLapProgress();
     // Distance covered since lapStart, or 0 if there is no lap start.
     float LapProgress()
     {

@@ -177,7 +177,7 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (a->progress.TimeSinceMarkB(1.0f)) r += 3;
     if (b->progress.TimeSinceMarkC(1.0f)) r += 4;
     // 0x164270: lap progress
-    r += a->progress.LapProgress();
+    r += a->progress.GetLapProgress();
     // net flag setters: mov edi,[racer slot]; mov esi,0x572980
     int slot = *((signed char *)a + 0x19bc);
     // 0x1979e0 (eax = opponent+0x10d0, ecx = other opponent)

@@ -779,7 +779,7 @@ struct CFeStyledCell
     unsigned int          style;        // +0x4C (0: plain font text, 1/2: styled text, 3: caption)
 };
 
-// FUNCTION: 0x001c3750 (NONMATCHING the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (the driver needs the -inlT56 link switch so WStrCpy stays out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis)
+// FUNCTION: 0x001c3750 (NONMATCHING the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (WStrCpy is the plain WStrCopy 0x1B2DF0, R6e; esc40 dropped the -inlT56 link switch that kept a COMDAT copy out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis)
 // Draws a styled cell's text transformed by xf like DrawFeCellTextXformA (0x1C3DB0), after fitting it to the
 // width limit->x (set B: draw callbacks 0x1C51A0 / 0x1C5500): the cell's string is copied into buf and cut back (with an
 // ellipsis) until it fits, the cell's height being the glyph width scale. buf may be null: then the cell's own
@@ -795,7 +795,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
         return;
     const unsigned short *text;
     if (buf) {
-        WStrCpy(buf, cell->text);
+        WStrCopy(buf, cell->text);
         CFont *font = cell->font;
         text = buf;
         if (HudFontTextWidth(font, buf) * cell->height > limit->x) {
@@ -842,7 +842,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
 }
 
-// FUNCTION: 0x001c3a80 (NONMATCHING the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (the driver needs the -inlT56 link switch so WStrCpy stays out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis)
+// FUNCTION: 0x001c3a80 (NONMATCHING the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (WStrCpy is the plain WStrCopy 0x1B2DF0, R6e; esc40 dropped the -inlT56 link switch that kept a COMDAT copy out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis)
 // Draws a styled cell's text transformed by xf like DrawFeCellTextXformA (0x1C3DB0), after fitting it to the
 // width limit->x (set A: draw callbacks 0x1C2080 / 0x1C2210): the cell's string is copied into buf and cut back (with an
 // ellipsis) until it fits, the cell's height being the glyph width scale. buf may be null: then the cell's own
@@ -858,7 +858,7 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
         return;
     const unsigned short *text;
     if (buf) {
-        WStrCpy(buf, cell->text);
+        WStrCopy(buf, cell->text);
         CFont *font = cell->font;
         text = buf;
         if (HudFontTextWidth(font, buf) * cell->height > limit->x) {
@@ -1045,7 +1045,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     draw = g_2dTextDraw[b];
 }
 
-// FUNCTION: 0x001c4030 (NONMATCHING the game calls the out-of-line WStrCpy 0x1B2DF0 (eax=buf, ecx=cell->text) while ours inlines the copy; #pragma inline_depth(0) forces the call but then also turns every CVec2/CVec4 operator, Vec4Min and the sprite math into calls (forceinline helpers do not escape it), so the pragma is left off; the rest (fit loop, HudFontTextWidth/WStrCat calls, SetupTextBox args, xf transform and draw callback) is in the game's shape; tried: pragma around the whole function, __forceinline FitPlace/FitDraw helpers outside the pragma)
+// FUNCTION: 0x001c4030 (NONMATCHING esc40: the copy is now the plain WStrCopy 0x1B2DF0 (R6e), called out of line as in the game without inline_depth(0) or a link switch; left: from the entry, the game loads the cell (ebx=[ebp+0x18]) after `push ebx` and calls WStrCopy before the font-width setup, ours loads it into EDX first and keeps the text in EBX, and the ellipsis is the literal at 0x3A7B60 in the game where ours builds 0x2026,0 on the stack; the rest (fit loop, HudFontTextWidth/WStrCat calls, SetupTextBox args, xf transform and draw callback) is in the game's shape; tried: inline_depth(0) around the whole function (turns every CVec2/CVec4 operator into calls), __forceinline FitPlace/FitDraw helpers)
 // Draws a cell's text transformed by xf like DrawFeCellTextXformA, after fitting it to the width limit->x:
 // the cell's string is copied into buf and cut back (with an ellipsis) until it fits. buf may be null:
 // then the cell's own string is used unchanged. The origin is pos + limit * cell pivot.
@@ -1061,7 +1061,7 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
     const unsigned short *text;
     const CFeTextBoxLayout *params = (const CFeTextBoxLayout *)cell->params;
     if (buf) {
-        WStrCpy(buf, cell->text);
+        WStrCopy(buf, cell->text);
         CFont *font = params->font;
         text = buf;
         if (HudFontTextWidth(font, buf) * params->size > limit->x) {
